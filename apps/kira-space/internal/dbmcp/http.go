@@ -14,8 +14,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// closeHTTPGraceTimeout bounds Shutdown, which blocks until every handler returns and would hang app quit on a handler
-// parked in ApprovalBroker.Request; stopLocked abandons first, so this is the hard backstop.
+// closeHTTPGraceTimeout is Shutdown's hard backstop: a handler parked in ApprovalBroker.Request
+// would hang quit.
 const closeHTTPGraceTimeout = 5 * time.Second
 
 // mcpPath is the endpoint path every `claude mcp add --transport http` example ends in.
@@ -30,8 +30,7 @@ type requestContextKeyType struct{}
 
 var requestContextKey requestContextKeyType
 
-// withRequestContext stores the request context for tool handlers: go-sdk v1.8.0 detaches the handler context from the
-// request, and a client cancel arrives on a separate stateless POST, so a disconnect would never reach the handler.
+// go-sdk v1.8.0 detaches the handler ctx, so store the request's to see client cancels.
 func withRequestContext(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		reqCtx := r.Context()
@@ -65,8 +64,7 @@ func originFrom(ctx context.Context) ApprovalOrigin {
 
 const maxClientBytes = 64
 
-// clientFromUserAgent turns "claude-code/2.1.318 (cli)" into "Claude Code 2.1.318": the first
-// product token only, printable ASCII, at most 64 bytes.
+// clientFromUserAgent turns "claude-code/2.1.318 (cli)" into "Claude Code 2.1.318" (64 bytes max).
 func clientFromUserAgent(ua string) string {
 	product, _, _ := strings.Cut(strings.TrimSpace(ua), " ")
 	name, version, _ := strings.Cut(product, "/")
@@ -88,7 +86,7 @@ func clientFromUserAgent(ua string) string {
 	return out
 }
 
-// maxRequestBytes caps one MCP request body: tools send kilobytes, a run_query script a little more.
+// maxRequestBytes caps one MCP request body at 8 MiB; tools send kilobytes.
 const maxRequestBytes = 8 << 20
 
 func limitBody(next http.Handler) http.Handler {
@@ -98,8 +96,8 @@ func limitBody(next http.Handler) http.Handler {
 	})
 }
 
-// bindRequestCancellation returns ctx cancelled when the HTTP request stored by
-// withRequestContext ends (client gone). Without a stored request context it is a plain child.
+// bindRequestCancellation returns ctx cancelled when the stored HTTP request ends; else a plain
+// child.
 func bindRequestCancellation(ctx context.Context) (context.Context, context.CancelFunc) {
 	ctx, cancel := context.WithCancel(ctx)
 	if reqCtx, ok := ctx.Value(requestContextKey).(context.Context); ok {
@@ -109,9 +107,7 @@ func bindRequestCancellation(ctx context.Context) (context.Context, context.Canc
 	return ctx, cancel
 }
 
-// bindHTTP binds loopback only on DefaultPort and refuses a conflict rather than falling back to an
-// ephemeral port: existing registrations name DefaultPort, so a fallback could send Claude Code's live
-// bearer token to another local uid's listener.
+// bindHTTP never falls back to another port, which could send the bearer token to another uid.
 func (s *Server) bindHTTP() error {
 	port := DefaultPort
 	switch p := s.cfg.Port; {
@@ -136,27 +132,26 @@ func (s *Server) bindHTTP() error {
 
 	verifier := s.tokenVerifier()
 	protected := auth.RequireBearerToken(verifier, &auth.RequireBearerTokenOptions{
-		// mcpauth.Check tests expiry itself with an actionable OutcomeExpired message; the SDK's check would see a zero
-		// TokenInfo.Expiration (see tokenVerifier) and emit a flat "token missing expiration" body, so it stays opted out.
+		// Opted out: mcpauth.Check tests expiry itself with an actionable message.
 		AllowMissingExpiration: true,
 	})(withRequestContext(limitBody(handler)))
 
-	// go-sdk applies DNS-rebinding protection by default but not cross-origin protection unless the caller wraps the
-	// handler: a browser tab on another origin must not reach a loopback listener.
+	// go-sdk gives no cross-origin protection by default; a browser tab must not reach loopback.
 	mux := http.NewServeMux()
 	mux.Handle(mcpPath, http.NewCrossOriginProtection().Handler(protected))
 
 	s.listener = ln
 	s.http = &http.Server{
 		Handler: mux,
-		// ReadHeaderTimeout bounds a slowloris client; IdleTimeout reclaims a connection that never sends a second request.
+		// ReadHeaderTimeout bounds slowloris; IdleTimeout reclaims connections sending no second
+		// request.
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
 	return nil
 }
 
-// tokenVerifier reads the current record under s.tokenMu on every request, so a Regenerate mid-flight is picked up by the next one.
+// tokenVerifier reads the record under s.tokenMu per request, so Regenerate applies at once.
 func (s *Server) tokenVerifier() auth.TokenVerifier {
 	if s.cfg.Sessions != nil {
 		return s.cfg.Sessions.verifier()
@@ -168,17 +163,18 @@ func (s *Server) tokenVerifier() auth.TokenVerifier {
 	})
 }
 
-// Port returns the bound port: DefaultPort unless Config.Port overrides it (bindHTTP never falls back).
+// Port returns the bound port: DefaultPort unless Config.Port overrides it.
 func (s *Server) Port() int {
 	return s.listener.Addr().(*net.TCPAddr).Port
 }
 
-// URL returns this instance's own MCP endpoint, e.g. "http://127.0.0.1:8766/mcp".
+// URL returns this instance's MCP endpoint.
 func (s *Server) URL() string {
 	return fmt.Sprintf("http://127.0.0.1:%d%s", s.Port(), mcpPath)
 }
 
-// Serve blocks accepting connections on the bound listener until Close or a listener failure; bridge/dbmcp.go runs it in a goroutine.
+// Serve accepts connections until Close or listener failure; bridge/dbmcp.go runs it in a
+// goroutine.
 func (s *Server) Serve() error {
 	err := s.http.Serve(s.listener)
 	if err != nil && errors.Is(err, http.ErrServerClosed) {
@@ -194,8 +190,7 @@ func (s *Server) closeHTTP() error {
 	ctx, cancel := context.WithTimeout(context.Background(), closeHTTPGraceTimeout)
 	defer cancel()
 	if err := s.http.Shutdown(ctx); err != nil {
-		// Shutdown's deadline lapsed or it failed: Close never blocks on an in-flight handler, so it drops open connections
-		// rather than hang app quit.
+		// Shutdown lapsed or failed: drop open connections rather than hang app quit.
 		_ = s.http.Close()
 		return err
 	}

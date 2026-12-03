@@ -6,10 +6,9 @@ import (
 	"unicode"
 )
 
-// fields.go: the approval card's typed fields. Built in the same walk as the token line, from the same scan
-// events and masked argv, so the card never disagrees with what ran.
+// fields.go: card fields, built in the token line's walk so card and run agree.
 
-// FieldNone as a Flag.Field or Verb.Pos entry: no field, the header or another view already shows it.
+// FieldNone as a Flag.Field or Verb.Pos entry means no field: another view already shows it.
 const FieldNone = "-"
 
 // Field is one labelled fact of a command: what the card shows instead of the command line.
@@ -21,10 +20,10 @@ type Field struct {
 	Values []FieldValue `json:"values"`
 	head   bool         // action or positional before `--`: Result.Title reads these
 	rank   Rank
-	order  int // position inside the band: table order, never argv order
+	order  int // inside the band: table order, not argv
 }
 
-// FieldValue is one value of a field in argv order. No parts: a boolean flag that is on.
+// FieldValue is one field value in argv order; no parts means a flag that is on.
 type FieldValue struct {
 	Parts []Token `json:"parts"`
 	Note  string  `json:"note,omitempty"`
@@ -49,7 +48,7 @@ func camel(s string) string {
 	return b.String()
 }
 
-// fieldID is the field a table flag fills: its Field override, else its camelCased long name.
+// fieldID is a table flag's Field override, else its camelCased long name.
 func fieldID(f Flag) string {
 	if f.Field != "" {
 		return f.Field
@@ -57,7 +56,7 @@ func fieldID(f Flag) string {
 	return camel(f.Long)
 }
 
-// gitFieldIDs overrides the field id of a git flag by canonical name, or `verb:canon` for one verb.
+// gitFieldIDs overrides git flag field ids by canonical name, or `verb:canon` for one verb.
 var gitFieldIDs = map[string]string{
 	"D": "forceDelete", "r": "recursive", "x": "ignored", "d": "directories", "L": "lines", "e": "pattern",
 	"b": "newBranch", "create": "newBranch", "unified": "contextLines", "cached": "staged",
@@ -189,7 +188,7 @@ func newFieldBuilder(pos []string) *fieldBuilder {
 	return &fieldBuilder{pos: pos, byID: map[string]*Field{}}
 }
 
-// get returns the field id, creating it with rank and order; the first occurrence keeps them.
+// get returns the field id, creating it; the first occurrence keeps rank and order.
 func (b *fieldBuilder) get(id string, rank Rank, order int, head bool) *Field {
 	if f, ok := b.byID[id]; ok {
 		return f
@@ -208,7 +207,7 @@ func (b *fieldBuilder) add(id string, rank Rank, order int, head bool, shape Sha
 	if f.Shape == "" {
 		f.Shape = shape
 	}
-	// One note per fact: a repeat of an earlier value's note keeps its tone only.
+	// One note per fact: a repeat keeps its tone only.
 	if v.Note != "" && slices.ContainsFunc(f.Values, func(o FieldValue) bool { return o.Note == v.Note }) {
 		v.Note = ""
 	}
@@ -225,7 +224,7 @@ func (b *fieldBuilder) action(word string) {
 	f.Values[0].Parts = append(f.Values[0].Parts, p)
 }
 
-// positional adds the next positional to the field the verb's Pos names; the last entry repeats.
+// positional adds the next positional to the verb's Pos field; the last entry repeats.
 func (b *fieldBuilder) positional(text string, kind TokenKind, head bool) {
 	id := "args"
 	if n := len(b.pos); n > 0 {
@@ -292,14 +291,14 @@ func redirectField(rd Redirect) (id string, v FieldValue) {
 	return id, FieldValue{Parts: []Token{{Text: rd.As, Kind: KindPath}}}
 }
 
-// pathsOrder sorts git's paths after the positionals; redirectOrder sorts redirects after the other storage.
+// pathsOrder sorts git's paths after positionals; redirectOrder sorts redirects after other
+// storage.
 const (
 	pathsOrder    = 1 << 10
 	redirectOrder = 1 << 20
 )
 
-// band is the field's rank band: a scope or option field with an error-tone value moves into effect, so a
-// danger flag sits visible, once, right after the input. Subjects and inputs stay (replicas 0, -X DELETE).
+// band lifts error-tone scope and option fields into effect; subjects and inputs stay.
 func (f Field) band() Rank {
 	if f.rank != RankSubject && f.rank != RankInput && f.rank != rankAction && slices.ContainsFunc(f.Values, func(v FieldValue) bool { return v.Tone == ToneError }) {
 		return RankEffect
@@ -307,7 +306,7 @@ func (f Field) band() Rank {
 	return f.rank
 }
 
-// cmpFields orders fields: band, valued before valueless (a band's pills end it), then table order.
+// cmpFields orders by band, valued before valueless, then table order.
 func cmpFields(x, y Field) int {
 	if c := x.band().index() - y.band().index(); c != 0 {
 		return c
@@ -321,7 +320,7 @@ func cmpFields(x, y Field) int {
 	return x.order - y.order
 }
 
-// valued reports whether the field has a value to show: a flag that is on shows none.
+// valued reports whether the field has a value to show; an on flag shows none.
 func (f Field) valued() bool {
 	return slices.ContainsFunc(f.Values, func(v FieldValue) bool { return len(v.Parts) > 0 })
 }

@@ -18,8 +18,8 @@ func init() {
 
 var relationKinds = map[string]bool{"table": true, "view": true, "matview": true}
 
-// connState holds handle/readOnly, written by Connect/Disconnect while ops read them (a real data race).
-// Guarded via adapters.Guarded.
+// connState holds handle/readOnly, which Connect/Disconnect write while ops read; guarded via
+// adapters.Guarded.
 type connState struct {
 	handle   *Handle
 	readOnly bool
@@ -57,8 +57,7 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	if err != nil {
 		return adapters.ConnectInfo{}, err
 	}
-	// assigned before the probe runs, not after it succeeds — Disconnect must reach the handle
-	// from the instant OpenClient returns.
+	// assigned before the probe, so Disconnect reaches the handle once OpenClient returns.
 	a.setConnected(handle)
 
 	rows, err := RunCatalogQuery[struct {
@@ -97,7 +96,7 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 
 // Disconnect closes the connection.
 func (a *Adapter) Disconnect(ctx context.Context) error {
-	// Cancel every tracked running query (KILL QUERY) before Drain, whose wait is bounded by ctx.
+	// Cancel every tracked running query (KILL QUERY) before Drain, whose wait ctx bounds.
 	for _, opID := range a.tracker.Snapshot() {
 		_, _ = a.Cancel(ctx, opID)
 	}
@@ -185,8 +184,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 
 	objectSegment := segments[1]
 	if len(segments) == 2 {
-		// Adapter rule 5: Children returns [] for a leaf, never an error — a table/view/matview's
-		// columns live in describe()/definition().
+		// Adapter rule 5: Children returns [] for a leaf, never an error.
 		if relationKinds[objectSegment.Kind] {
 			return adapters.TreeChildren{Nodes: []model.TreeNode{}}, nil
 		}
@@ -196,8 +194,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 	return adapters.TreeChildren{}, adapters.Contract("unrecognized path depth", nil)
 }
 
-// requireRelationPath is the shared path check; the object segment accepts relationKinds (table, view,
-// matview).
+// requireRelationPath is the shared path check; the object segment accepts relationKinds.
 func requireRelationPath(path model.NodePath, opName string) (databaseSegment, objectSegment model.PathSegment, err error) {
 	segs, err := adapters.RequirePath(path, opName, adapters.Seg("database"), adapters.Seg("table", "table", "view", "matview"))
 	if err != nil {
@@ -223,7 +220,7 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	if err != nil {
 		return model.ObjectMeta{}, err
 	}
-	// Sequential, not concurrent: every catalog query for this op goes through the same tracked query_id sequence.
+	// Sequential: every catalog query for this op shares one tracked query_id sequence.
 	indexes, err := listIndexes(ctx, handle, seq.next(a), op, track, databaseSegment.Name, objectSegment.Name, target.PrimaryKeyExpression)
 	if err != nil {
 		return model.ObjectMeta{}, err
@@ -237,15 +234,14 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	return model.ObjectMeta{
 		Path: model.EncodePath(path.Segments), Kind: objectSegment.Kind, Name: objectSegment.Name,
 		QualifiedName: databaseSegment.Name + "." + objectSegment.Name, Columns: target.Columns,
-		// A MergeTree PRIMARY KEY is a sparse index, not uniqueness: never ObjectMeta.PrimaryKey, and
-		// toColumnMeta reports IsPrimaryKey false.
+		// A MergeTree PRIMARY KEY is a sparse index, not uniqueness: ObjectMeta.PrimaryKey stays
+		// nil.
 		PrimaryKey: nil, ForeignKeys: []model.ForeignKeyMeta{}, ReferencedBy: []model.ForeignKeyMeta{},
 		Indexes: indexes, RowEstimate: totalRows, Comment: target.Comment,
 	}, nil
 }
 
-// SchemaColumns lists every relation with columns in two queries (relevantTables plus one system.columns),
-// not one per table.
+// SchemaColumns lists every relation with columns in two queries, not one per table.
 func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error) {
 	segs, err := adapters.RequirePath(path, "schemaColumns", adapters.Seg("database"))
 	if err != nil {
@@ -360,8 +356,7 @@ func (a *Adapter) DownloadObject(context.Context, model.ObjectDownloadRequest, *
 	return model.ObjectTransferResult{}, adapters.Unsupported("clickhouse", "file transfer")
 }
 
-// KeyTypes — caps.KeyTypes is false; unreachable. A table's rows have no per-item engine-level
-// "type" the way a redis key does.
+// KeyTypes is unreachable: caps.KeyTypes is false, and table rows have no engine-level type.
 func (a *Adapter) KeyTypes(context.Context, []model.NodePath, *adapters.OpCtx) ([]string, error) {
 	return nil, adapters.Unsupported("clickhouse", "key types")
 }

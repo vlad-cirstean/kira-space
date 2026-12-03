@@ -19,17 +19,19 @@ func init() {
 	})
 }
 
-// disconnectTimeout bounds client.Disconnect, which otherwise waits for every in-use connection; Router.Connect's reconnect passes an unbounded ctx.
+// disconnectTimeout bounds client.Disconnect, since Router.Connect's reconnect passes an unbounded
+// ctx.
 const disconnectTimeout = 10 * time.Second
 
-// connState holds the fields Connect/Disconnect write while ops read them; guarded via adapters.Guarded.
+// connState holds fields Connect/Disconnect write while ops read; guarded via adapters.Guarded.
 type connState struct {
 	client          *mongodriver.Client
 	defaultDatabase *string
 	readOnly        bool
 }
 
-// Adapter holds one pooled *mongo.Client; the driver pool handles concurrency and client.Database(name) is a cheap handle.
+// Adapter holds one pooled *mongo.Client; the driver pool handles concurrency and Database(name) is
+// cheap.
 type Adapter struct {
 	deps adapters.Deps
 
@@ -48,7 +50,7 @@ func (a *Adapter) setConnected(client *mongodriver.Client, defaultDatabase *stri
 	})
 }
 
-// clearConnected writes, under lock, after client.Disconnect (a network call, run with no lock held) returns.
+// clearConnected writes under lock after client.Disconnect, a network call run unlocked.
 func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) {
 		s.client = nil
@@ -56,7 +58,7 @@ func (a *Adapter) clearConnected() {
 	})
 }
 
-// queryHandle is one tracked driver call, pointer-unique so a stale release never deletes a later registration for the same op.
+// queryHandle is pointer-unique so a stale release never deletes a later registration.
 type queryHandle struct {
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -78,7 +80,7 @@ func (a *Adapter) trackerFor(opID string) TrackQuery {
 	}
 }
 
-// runTracked runs issue under RunWithAbortRace on a ctx Cancel can stop; RunWithAbortRace's detached ctx has no cancel path.
+// runTracked gives RunWithAbortRace a ctx Cancel can stop; its detached ctx cannot.
 func runTracked[T any](ctx context.Context, track TrackQuery, issue func(context.Context) (T, error)) (T, error) {
 	release, h := track()
 	return adapters.RunWithAbortRace(ctx, release, func(qctx context.Context) (T, error) {
@@ -109,8 +111,8 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 		_ = handle.Client.Disconnect(context.Background())
 		return adapters.ConnectInfo{}, mapError(err)
 	}
-	// buildInfo needs no auth before 8.0; this fails with Unauthorized on any auth-enabled server
-	// when no credentials were sent, and returns an empty list for a user with no privileges.
+	// buildInfo needs no auth before 8.0; this fails Unauthorized without credentials, empty
+	// without privileges.
 	err = handle.Client.Database("admin").RunCommand(ctx, bson.D{
 		{Key: "listDatabases", Value: 1}, {Key: "nameOnly", Value: true}, {Key: "authorizedDatabases", Value: true},
 	}).Err()
@@ -216,7 +218,8 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 	return adapters.TreeChildren{}, adapters.Contract("unrecognized path depth", nil)
 }
 
-// requireTwoSegmentObjectPath checks database/collection; both kinds are exact because Describe/Definition never branch on Kind.
+// requireTwoSegmentObjectPath checks database/collection; kinds are exact since Describe/Definition
+// never branch on Kind.
 func requireTwoSegmentObjectPath(path model.NodePath, opName string) (databaseSegment, objectSegment model.PathSegment, err error) {
 	segs, err := adapters.RequirePath(path, opName, adapters.Seg("database"), adapters.Seg("collection"))
 	if err != nil {
@@ -363,18 +366,19 @@ func (a *Adapter) KeyTypes(ctx context.Context, paths []model.NodePath, op *adap
 }
 
 type currentOpEntry struct {
-	// Not necessarily a plain number (can be shard-qualified), so it round-trips to killOp verbatim.
+	// Not always a plain number (can be shard-qualified), so it round-trips to killOp verbatim.
 	OpID any `bson:"opid"`
 }
 
-// Cancel is the fallback: RunWithAbortRace is primary; $currentOp (allUsers: false) plus killOp, matched by the comment: opId tag, covers an op the client stopped waiting on.
+// Cancel is the fallback after RunWithAbortRace: $currentOp plus killOp, matched by the comment:
+// opId tag.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	client := a.state.Load().client
 	if client == nil {
 		return false, nil
 	}
-	// killOp needs the command executing server-side; the handle covers the gaps. Cancel the handle only
-	// when killOp found nothing, since a killed op ends with the server's error.
+	// killOp needs the command executing server-side; cancel the handle only when killOp found
+	// nothing.
 	h, tracked := a.tracker.PopRunning(opID)
 	killed := a.killOp(ctx, client, opID)
 	if tracked && !killed {

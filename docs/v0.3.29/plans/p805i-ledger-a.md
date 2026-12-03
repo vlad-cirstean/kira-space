@@ -58,6 +58,14 @@
 - apps/kira-space/internal/adapters/redis/client.go budget: remaining comments are one-line whys or exported docs held by R3.
 - apps/kira-space/internal/adapters/s3/s3_test.go budget: remaining comments are one-line whys or exported docs held by R3.
 - apps/kira-space/internal/storage/repos/proofcache.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/clickhouse/adapter.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/clickhouse/catalog.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/mongo/adapter.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/postgres/catalog.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/testsupport/spec.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/dbaudit/recorder.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/execcmd/fields.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/keptvars/store.go budget: remaining comments are one-line whys or exported docs held by R3.
 
 ## Cross-stream
 

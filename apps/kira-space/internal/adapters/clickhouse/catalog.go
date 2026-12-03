@@ -50,7 +50,7 @@ type systemTableRow struct {
 	CreateTableQuery string  `json:"create_table_query"`
 }
 
-// 64-bit counts are cast to strings server-side so the catalog decode needs no number handling.
+// 64-bit counts are cast to strings server-side, so decoding needs no number handling.
 const tableColumns = "database, name, engine, comment, toString(total_rows) AS total_rows, sorting_key, primary_key, partition_key, create_table_query"
 
 func relevantTables(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, schema string) ([]systemTableRow, error) {
@@ -59,7 +59,7 @@ func relevantTables(ctx context.Context, h *Handle, queryID string, op *adapters
 	 ORDER BY name`, op, track, map[string]string{"db": schema})
 }
 
-// kindForEngine maps an engine name to the object kind; everything else (MergeTree family, Dictionary, Log, Memory) reads through SELECT.
+// kindForEngine maps an engine name to an object kind; all others read through SELECT.
 func kindForEngine(engine string) string {
 	switch engine {
 	case "View":
@@ -71,14 +71,15 @@ func kindForEngine(engine string) string {
 	}
 }
 
-// listTablesAndViews lists tables, views and materialized views of a database, ungrouped; the renderer folders view/matview.
+// listTablesAndViews lists a database's tables, views and matviews, ungrouped; the renderer folders
+// them.
 func listTablesAndViews(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, schema string) ([]model.TreeNode, error) {
 	tables, err := relevantTables(ctx, h, queryID, op, track, schema)
 	if err != nil {
 		return nil, err
 	}
-	// lessTable allocates two ToLower copies per comparison and insertion sort is O(n²): use
-	// sort.SliceStable on precomputed lowercase names.
+	// Sort with sort.SliceStable on precomputed lowercase names: per-comparison ToLower copies are
+	// costly.
 	lowerNames := make([]string, len(tables))
 	for i, row := range tables {
 		lowerNames[i] = strings.ToLower(row.Name)
@@ -121,8 +122,7 @@ func tableRank(t systemTableRow) int {
 	return 1
 }
 
-// lessTableIdx is lessTable's rule (tables before views, then case-insensitive name) over a precomputed
-// lowercase slice.
+// lessTableIdx is lessTable's rule over a precomputed lowercase slice.
 func lessTableIdx(tables []systemTableRow, lowerNames []string, i, j int) bool {
 	ra, rb := tableRank(tables[i]), tableRank(tables[j])
 	if ra != rb {
@@ -135,8 +135,7 @@ func lessTableIdx(tables []systemTableRow, lowerNames []string, i, j int) bool {
 type systemColumnRow struct {
 	Name string `json:"name"`
 	Type string `json:"type"`
-	// Position is UInt64 in system.columns; the SQL casts it to a string (aliased apart from the
-	// column so ORDER BY position stays numeric) and toColumnMeta parses it.
+	// SQL casts Position to a string aliased apart from the column, keeping ORDER BY numeric.
 	Position          string `json:"position_text"`
 	DefaultKind       string `json:"default_kind"`
 	DefaultExpression string `json:"default_expression"`
@@ -150,8 +149,7 @@ func listColumnsRaw(ctx context.Context, h *Handle, queryID string, op *adapters
 	 ORDER BY position`, op, track, map[string]string{"db": schema, "tbl": table})
 }
 
-// Nullability lives in the type string. isPrimaryKey is always false: a sparse index would claim
-// nonexistent uniqueness.
+// Nullability lives in the type; isPrimaryKey stays false (sparse index, not unique).
 func toColumnMeta(row systemColumnRow) model.ColumnMeta {
 	_, nullable := unwrapType(row.Type)
 	var def *string
@@ -169,8 +167,7 @@ func toColumnMeta(row systemColumnRow) model.ColumnMeta {
 	}
 }
 
-// listSchemaColumns joins relevantTables (system engines excluded) against one schema-wide system.columns
-// query.
+// listSchemaColumns joins relevantTables against one schema-wide system.columns query.
 func listSchemaColumns(ctx context.Context, h *Handle, tablesQueryID, columnsQueryID string, op *adapters.OpCtx, track TrackQuery, schema string) ([]model.RelationColumns, error) {
 	tables, err := relevantTables(ctx, h, tablesQueryID, op, track, schema)
 	if err != nil {
@@ -198,8 +195,7 @@ func listSchemaColumns(ctx context.Context, h *Handle, tablesQueryID, columnsQue
 	for _, row := range rows {
 		rc, ok := byName[row.Table]
 		if !ok {
-			// Skip columns of shadow/.inner tables that relevantTables excluded; the tree does not show
-			// them.
+			// Skip columns of shadow/.inner tables that relevantTables excluded.
 			continue
 		}
 		rc.Columns = append(rc.Columns, toColumnMeta(row.systemColumnRow))
@@ -236,8 +232,7 @@ func splitTopLevelCommas(expr string) []string {
 	return parts
 }
 
-// listIndexes returns system.data_skipping_indices plus one synthetic sparse-primary entry (it drives
-// MergeTree behaviour). unique is false: neither is a uniqueness constraint.
+// listIndexes returns skipping indices plus a synthetic sparse-primary entry; none is unique.
 func listIndexes(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, schema, table, primaryKeyExpression string) ([]model.IndexMeta, error) {
 	skipping, err := RunCatalogQuery[struct {
 		Name string `json:"name"`
@@ -270,11 +265,11 @@ type constraintRow struct {
 	Expression string
 }
 
-// checkConstraintRE matches only CONSTRAINT ... CHECK ... clauses: 'ASSUME' is an optimizer hint, not a constraint.
+// checkConstraintRE matches only CONSTRAINT ... CHECK clauses: ASSUME is an optimizer hint.
 var checkConstraintRE = regexp.MustCompile(`(?is)^CONSTRAINT\s+(` + "`" + `(?:[^` + "`" + `]|` + "``" + `)+` + "`" + `|\S+)\s+CHECK\s+([\s\S]+)$`)
 
-// system.constraints does not exist on clickhouse-server:26.3, so CHECK constraints are parsed from the
-// CREATE TABLE DDL.
+// system.constraints is missing on clickhouse-server:26.3, so CHECKs are parsed from the CREATE
+// TABLE DDL.
 func listCheckConstraints(createTableQuery string) []constraintRow {
 	start := strings.IndexByte(createTableQuery, '(')
 	if start == -1 {
@@ -320,16 +315,14 @@ func listCheckConstraints(createTableQuery string) []constraintRow {
 type ReadTarget struct {
 	QualifiedName QualifiedName
 	Columns       []model.ColumnMeta
-	// GeneratedColumns: MATERIALIZED/ALIAS columns are readable (this adapter never emits
-	// SELECT *) but refuse an INSERT.
+	// GeneratedColumns: MATERIALIZED/ALIAS columns are readable but refuse an INSERT.
 	GeneratedColumns map[string]bool
 	Engine           string
-	// SortingKey is the sorting-key expression text, used verbatim as the default ORDER BY when no sort is requested; "" if none.
+	// SortingKey is the sorting-key text, the default ORDER BY; "" if none.
 	SortingKey           string
 	PrimaryKeyExpression string
 	PartitionKey         string
-	// TotalRows: exact when ClickHouse can answer cheaply from part metadata, else nil —
-	// never 0.
+	// TotalRows is exact when part metadata answers cheaply, else nil, never 0.
 	TotalRows        *int64
 	Comment          *string
 	CreateTableQuery string

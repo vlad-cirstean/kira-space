@@ -7,8 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// CacheStats is the cache-stats wire payload. The JSON tags are required: without them encoding/json emits "L2Bytes"
-// and the renderer's zod parse fails.
+// CacheStats is the cache-stats wire payload; JSON tags are required, or the renderer's zod parse
+// fails.
 type CacheStats struct {
 	L2Bytes       int `json:"l2Bytes"`
 	L2BudgetBytes int `json:"l2BudgetBytes"`
@@ -20,8 +20,8 @@ type CacheStats struct {
 
 func (a CacheStats) equal(b CacheStats) bool { return a == b }
 
-// Cache is L2 (pages) plus L3 (counts) plus the throttled stats-changed notification, built by main.go and held by
-// the router; one mutex guards pages, counts and the listener and throttle state together, since the byte LRU has none.
+// Cache is L2 pages plus L3 counts plus the throttled stats-changed notification, guarded by one
+// mutex.
 type Cache struct {
 	log func(level, message string)
 
@@ -36,7 +36,8 @@ type Cache struct {
 	throttled      bool
 }
 
-// NewCache constructs a Cache with an initial L2 budget. log receives "warn" for the half-budget refusal; pass nil to discard it.
+// NewCache constructs a Cache with an initial L2 budget; log gets "warn" for the half-budget
+// refusal.
 func NewCache(l2BudgetBytes int, log func(level, message string)) *Cache {
 	if log == nil {
 		log = func(string, string) {}
@@ -59,8 +60,7 @@ func (c *Cache) currentStatsLocked() CacheStats {
 	}
 }
 
-// scheduleEmitLocked throttles to at most 1 Hz via time.AfterFunc, not a ticker: a ticker fires while idle, and the
-// status bar relies on an idle app posting nothing. Call with c.mu held.
+// scheduleEmitLocked throttles to 1 Hz with AfterFunc so an idle app posts nothing; hold c.mu.
 func (c *Cache) scheduleEmitLocked() {
 	if c.throttled {
 		return
@@ -93,8 +93,8 @@ func (c *Cache) Configure(l2BudgetBytes int) {
 	c.scheduleEmitLocked()
 }
 
-// ReadPage returns the cached page for key. The caller computes key via PageCacheKey(req) once and reuses it for
-// StorePage on a miss: a hit costs one map lookup, not a hash plus a lookup.
+// ReadPage returns the cached page for key, which callers compute once and reuse for StorePage on a
+// miss.
 func (c *Cache) ReadPage(key string) (page.Page, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -103,7 +103,7 @@ func (c *Cache) ReadPage(key string) (page.Page, bool) {
 	return p, ok
 }
 
-// StorePage stores unconditionally, for callers (tests) with no invalidation race; Dispatcher.Read uses StorePageIfCurrent.
+// StorePage stores unconditionally for tests; Dispatcher.Read uses StorePageIfCurrent.
 func (c *Cache) StorePage(key, label string, req ReadRequest, p page.Page) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -111,16 +111,16 @@ func (c *Cache) StorePage(key, label string, req ReadRequest, p page.Page) {
 	c.scheduleEmitLocked()
 }
 
-// CurrentGeneration captures connectionID/path's invalidation generation. Read and Count call it right after a cache
-// miss, before the underlying op, and pass the result to the StoreXIfCurrent call.
+// CurrentGeneration captures a target's invalidation generation, taken after a cache miss and
+// passed to StoreXIfCurrent.
 func (c *Cache) CurrentGeneration(connectionID, path string) GenerationSnapshot {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.gen.snapshot(connectionID, path)
 }
 
-// StorePageIfCurrent stores only when gen (from CurrentGeneration before the op was issued) still matches,
-// so a miss that raced an invalidation or drop never caches its stale result as fresh.
+// StorePageIfCurrent stores only when gen still matches, so a miss that raced an invalidation never
+// caches stale.
 func (c *Cache) StorePageIfCurrent(key, label string, req ReadRequest, p page.Page, gen GenerationSnapshot) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -146,7 +146,8 @@ func (c *Cache) StoreCount(connectionID, path string, filter *string, value int6
 	c.scheduleEmitLocked()
 }
 
-// StoreCountIfCurrent is StoreCount guarded like StorePageIfCurrent; slow count queries on large tables widen the race window.
+// StoreCountIfCurrent is StoreCount guarded like StorePageIfCurrent, as slow counts widen the race
+// window.
 func (c *Cache) StoreCountIfCurrent(connectionID, path string, filter *string, value int64, exact bool, gen GenerationSnapshot) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -157,7 +158,7 @@ func (c *Cache) StoreCountIfCurrent(connectionID, path string, filter *string, v
 	c.scheduleEmitLocked()
 }
 
-// DropTarget drops both pages and counts hard, for an explicit Refresh (DATA_OP.invalidate, scope 'all').
+// DropTarget drops pages and counts hard, for an explicit Refresh.
 func (c *Cache) DropTarget(connectionID, path string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -167,8 +168,8 @@ func (c *Cache) DropTarget(connectionID, path string) {
 	c.scheduleEmitLocked()
 }
 
-// InvalidateAfterMutation drops the target's pages (they may be wrong) but only marks counts stale: the pager keeps
-// the last total, greyed, until the user refreshes.
+// InvalidateAfterMutation drops the target's pages but only marks counts stale, so the pager keeps
+// its greyed total.
 func (c *Cache) InvalidateAfterMutation(connectionID, path string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -178,7 +179,7 @@ func (c *Cache) InvalidateAfterMutation(connectionID, path string) {
 	c.scheduleEmitLocked()
 }
 
-// DropPagesOnly drops pages and keeps the stale count (DATA_OP.invalidate scope 'pages', the post-mutation reload).
+// DropPagesOnly drops pages and keeps the stale count (the post-mutation reload).
 func (c *Cache) DropPagesOnly(connectionID, path string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

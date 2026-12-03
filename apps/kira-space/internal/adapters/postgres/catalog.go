@@ -10,11 +10,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// queryExec runs a catalog query so it stays cancellable and command-logged; scan is called once per row.
+// queryExec runs a catalog query, cancellable and command-logged; scan is called per row.
 type queryExec func(ctx context.Context, sql string, params []any, scan func(pgx.Rows) error) error
 
-// execFor runs queries via RunWithAbortRace on a ctx detached from the op's, so a cancel cannot close the
-// pinned conn.
+// execFor detaches ctx from the op, so cancel never closes the pinned conn.
 func execFor(conn *trackedConn, op *adapters.OpCtx, track TrackQuery) queryExec {
 	return func(ctx context.Context, sql string, params []any, scan func(pgx.Rows) error) error {
 		op.SetCommand(sql)
@@ -117,8 +116,8 @@ var relkindToNodeKind = map[string]string{
 	"r": "table", "p": "table", "v": "view", "m": "matview", "S": "sequence",
 }
 
-// listRelationsAndFunctions lists a schema's children: the objects themselves with no Tables/Views folder nodes, functions
-// sharing the level.
+// listRelationsAndFunctions lists a schema's children with no folder nodes; functions share the
+// level.
 func listRelationsAndFunctions(ctx context.Context, exec queryExec, databaseSegment, schema string) ([]model.TreeNode, error) {
 	var nodes []model.TreeNode
 	err := exec(ctx, `SELECT c.relname AS name, c.relkind,
@@ -186,8 +185,8 @@ func listRelationsAndFunctions(ctx context.Context, exec queryExec, databaseSegm
 	return nodes, err
 }
 
-// listPartitions lists a table's declarative partitions. A partition keeps its own schema in its
-// path so Describe/Read resolve it like any table; legacy inheritance children stay top-level.
+// listPartitions lists declarative partitions, each with its own schema path; inheritance children
+// stay top-level.
 func listPartitions(ctx context.Context, exec queryExec, databaseSegment, schema, table string) ([]model.TreeNode, error) {
 	nodes := []model.TreeNode{}
 	err := exec(ctx, `SELECT c.relname, n.nspname, c.relkind, c.reltuples::bigint
@@ -230,7 +229,7 @@ type RelationInfo struct {
 	RowEstimate *int64
 }
 
-// getRelationInfo is Describe's OID lookup, also pulling the comment and row estimate so ObjectMeta needs no second round trip.
+// getRelationInfo is Describe's OID lookup, also fetching comment and row estimate.
 func getRelationInfo(ctx context.Context, exec queryExec, schema, table string) (RelationInfo, error) {
 	var info RelationInfo
 	found := false
@@ -259,7 +258,8 @@ func getRelationInfo(ctx context.Context, exec queryExec, schema, table string) 
 	return info, nil
 }
 
-// listColumns returns raw columns with IsPrimaryKey false; callers fold in the primary-key list from listIndexes.
+// listColumns returns raw columns, IsPrimaryKey false; callers fold in the key list from
+// listIndexes.
 func listColumns(ctx context.Context, exec queryExec, schema, table string) ([]model.ColumnMeta, error) {
 	var columns []model.ColumnMeta
 	err := exec(ctx, `SELECT a.attname AS name, a.attnum AS position,
@@ -287,8 +287,8 @@ func listColumns(ctx context.Context, exec queryExec, schema, table string) ([]m
 	return columns, err
 }
 
-// listSchemaColumns widens listColumns schema-wide, with one LEFT JOIN on pg_index for IsPrimaryKey (cheap,
-// no full index/FK graph).
+// listSchemaColumns widens listColumns schema-wide; one LEFT JOIN on pg_index gives IsPrimaryKey
+// cheaply.
 func listSchemaColumns(ctx context.Context, exec queryExec, schema string) ([]model.RelationColumns, error) {
 	byName := map[string]*model.RelationColumns{}
 	var order []string
@@ -369,13 +369,13 @@ type ReadTarget struct {
 	UniqueKeys [][]string
 }
 
-// QualifiedName is the schema/relation pair every SQL statement here quotes and joins itself, never interpolated raw.
+// QualifiedName is the schema/relation pair SQL here quotes and joins itself, never interpolated
+// raw.
 type QualifiedName struct {
 	Schema, Relation string
 }
 
-// getReadTarget resolves the read path's relation shape in one shot, fresh on every uncached read, right before the data
-// statement.
+// getReadTarget resolves the relation shape fresh on each uncached read.
 func getReadTarget(ctx context.Context, exec queryExec, schema, relation string) (ReadTarget, error) {
 	info, err := getRelationInfo(ctx, exec, schema, relation)
 	if err != nil {
@@ -411,8 +411,7 @@ func mapConstraintAction(code *string) *string {
 	return &action
 }
 
-// foreignKeyEdge pairs the rendered meta with the other table's raw schema/table; ForeignKeyMeta only holds
-// the encoded ReferencedPath, which needs databaseSegment.
+// foreignKeyEdge pairs the meta with the other table's raw schema/table; ReferencedPath is encoded.
 type foreignKeyEdge struct {
 	meta                              model.ForeignKeyMeta
 	referencedSchema, referencedTable string
@@ -449,8 +448,7 @@ func queryForeignKeyEdges(ctx context.Context, exec queryExec, relOID, direction
 			}
 			meta := model.ForeignKeyMeta{Name: name, OnDelete: mapConstraintAction(onDelete), OnUpdate: mapConstraintAction(onUpdate)}
 			edge := foreignKeyEdge{meta: meta}
-			// Outbound: I am conrelid, so my own columns are conkey (columns) and the other table
-			// is confrelid (ref_*).
+			// Outbound: my columns are conkey (I am conrelid); the other table is confrelid.
 			if direction == "inbound" {
 				edge.meta.Columns = refColumns
 				edge.meta.ReferencedColumns = columns
@@ -479,8 +477,8 @@ func edgesToForeignKeys(edges []foreignKeyEdge, databaseSegment string) []model.
 	return metas
 }
 
-// listForeignKeys lists outbound FKs: columns are this table's (conkey, conrelid = me); referencedPath and
-// referencedColumns describe the other table.
+// listForeignKeys lists outbound FKs: conkey columns are this table's; referenced* describe the
+// other.
 func listForeignKeys(ctx context.Context, exec queryExec, relOID, databaseSegment string) ([]model.ForeignKeyMeta, error) {
 	edges, err := queryForeignKeyEdges(ctx, exec, relOID, "outbound")
 	if err != nil {
@@ -489,7 +487,7 @@ func listForeignKeys(ctx context.Context, exec queryExec, relOID, databaseSegmen
 	return edgesToForeignKeys(edges, databaseSegment), nil
 }
 
-// listReferencedBy lists inbound FKs, the mirror image of listForeignKeys (see queryForeignKeyEdges).
+// listReferencedBy lists inbound FKs, mirroring listForeignKeys.
 func listReferencedBy(ctx context.Context, exec queryExec, relOID, databaseSegment string) ([]model.ForeignKeyMeta, error) {
 	edges, err := queryForeignKeyEdges(ctx, exec, relOID, "inbound")
 	if err != nil {

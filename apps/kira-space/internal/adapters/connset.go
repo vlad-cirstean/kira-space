@@ -6,21 +6,19 @@ import (
 	"sync"
 )
 
-// ErrConnSetClosed is Get's own error once CloseAll has run (a "not connected" state
-// for whatever key was asked for), distinct from a real dial failure.
+// ErrConnSetClosed is Get's error once CloseAll has run, distinct from a dial failure.
 var ErrConnSetClosed = errors.New("adapters: connection set is closed")
 
-// connSetDialInFlight is one in-progress dial; done closes on success or failure. Waiters re-run Get's
-// loop, which finds the conn or dials itself.
+// connSetDialInFlight is one in-progress dial; waiters re-run Get's loop after done closes.
 type connSetDialInFlight struct {
 	done chan struct{}
 }
 
 // ConnSetOptions configures a ConnSet; Dial and Close are its only dialect-specific parts.
 type ConnSetOptions[K comparable, C any] struct {
-	// Dial opens a fresh entry for key. Called with no lock held — a real network round trip.
+	// Dial opens a fresh entry for key, with no lock held.
 	Dial func(ctx context.Context, key K) (C, error)
-	// Close releases an entry evicted by Get or returned by CloseAll. Called with no lock held.
+	// Close releases an entry evicted by Get or returned by CloseAll; no lock held.
 	Close func(ctx context.Context, entry C)
 	// Max is the most entries ConnSet keeps open at once.
 	Max int
@@ -28,13 +26,13 @@ type ConnSetOptions[K comparable, C any] struct {
 	Primary K
 }
 
-// ConnSet is a single-flight LRU set of connections, one per key, capped at Max, shared by postgres, mysqlfamily and
-// redis. Not a pool: a pool cannot say which physical connection ran a query, which pg_cancel_backend needs.
+// ConnSet is a single-flight LRU set, one connection per key; a pool cannot serve
+// pg_cancel_backend.
 type ConnSet[K comparable, C any] struct {
 	opts ConnSetOptions[K, C]
 
 	mu sync.Mutex
-	// Set once by CloseAll: Get refuses new dials, and an in-flight dial closes its own entry instead of storing it.
+	// Set by CloseAll: Get refuses new dials, and in-flight dials close their own entry.
 	closed  bool
 	conns   map[K]C
 	lru     []K
@@ -50,8 +48,8 @@ func NewConnSet[K comparable, C any](opts ConnSetOptions[K, C]) *ConnSet[K, C] {
 	}
 }
 
-// Get returns key's entry, opening one via Dial if none exists yet and evicting the
-// least-recently-used non-Primary entry first if the set is full.
+// Get returns key's entry, dialing if absent and evicting the least-recently-used non-Primary entry
+// when full.
 func (s *ConnSet[K, C]) Get(ctx context.Context, key K) (C, error) {
 	for {
 		s.mu.Lock()
@@ -76,13 +74,12 @@ func (s *ConnSet[K, C]) Get(ctx context.Context, key K) (C, error) {
 				return zero, ctx.Err()
 			}
 		}
-		// This goroutine is now the one dialing key — every concurrent caller for the same key takes
-		// the branch above instead, until waiter.done closes.
+		// This goroutine now dials key; concurrent callers for it wait until waiter.done closes.
 		waiter := &connSetDialInFlight{done: make(chan struct{})}
 		s.dialing[key] = waiter
 		var victim C
 		var hasVictim bool
-		// In-flight dials count against Max, or concurrent first opens could all pass and exceed it.
+		// In-flight dials count against Max, or concurrent first opens could exceed it.
 		if len(s.conns)+len(s.dialing) > s.opts.Max {
 			victim, hasVictim = s.detachLRULocked()
 		}
@@ -106,7 +103,8 @@ func (s *ConnSet[K, C]) Get(ctx context.Context, key K) (C, error) {
 		close(waiter.done)
 
 		if err == nil && closedNow {
-			// CloseAll's snapshot excluded this in-flight entry, so close it here and report not connected.
+			// CloseAll's snapshot excluded this in-flight entry: close it here, report not
+			// connected.
 			s.opts.Close(ctx, entry)
 			var zero C
 			return zero, ErrConnSetClosed
@@ -115,8 +113,7 @@ func (s *ConnSet[K, C]) Get(ctx context.Context, key K) (C, error) {
 	}
 }
 
-// Current returns key's live entry without dialing; ok is false when never opened, evicted or closed.
-// Callers re-check against it after locking: an LRU eviction Close can race the entry lock.
+// Current returns key's live entry without dialing; ok is false if never opened, evicted or closed.
 func (s *ConnSet[K, C]) Current(key K) (entry C, ok bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -134,8 +131,7 @@ func (s *ConnSet[K, C]) touchLocked(key K) {
 	s.lru = append(s.lru, key)
 }
 
-// detachLRULocked removes the least-recently-used non-Primary entry under mu and returns it for the caller
-// to Close after unlocking. hasVictim is false when all are Primary.
+// detachLRULocked removes the LRU non-Primary entry for the caller to Close unlocked.
 func (s *ConnSet[K, C]) detachLRULocked() (victim C, hasVictim bool) {
 	var victimKey K
 	for _, k := range s.lru {
@@ -159,8 +155,7 @@ func (s *ConnSet[K, C]) detachLRULocked() (victim C, hasVictim bool) {
 	return victim, true
 }
 
-// Drop removes key's entry when it is still entry and closes it — for an entry found unusable (a
-// dead connection) rather than evicted. A no-op when key already maps to something else.
+// Drop removes and closes key's entry if it is still entry, for an unusable one.
 func (s *ConnSet[K, C]) Drop(ctx context.Context, key K, entry C) {
 	s.mu.Lock()
 	current, ok := s.conns[key]
