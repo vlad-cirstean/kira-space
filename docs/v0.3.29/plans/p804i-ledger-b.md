@@ -1,4 +1,4 @@
-# P805 iter2 ledger, Stream B
+# P804 iter2 ledger, Stream B
 
 - apps/kira-space/internal/gitclient/runner.go:1 (29 words): package doc.
 - apps/kira-space/internal/gitclient/runner.go:73 (57 words): grammar table, one entry per forced `-c` option.

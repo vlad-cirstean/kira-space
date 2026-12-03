@@ -1,4 +1,4 @@
-# P805 iter2 ledger, Stream A
+# P804 iter2 ledger, Stream A
 
 - apps/kira-space/internal/dbmcp/server.go:1 (45 words): package doc.
 - apps/kira-space/internal/dbmcp/server.go:456 (36 words): upstream-bug workaround, go-sdk panic recovery.

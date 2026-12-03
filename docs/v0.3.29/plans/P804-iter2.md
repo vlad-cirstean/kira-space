@@ -1,21 +1,21 @@
-# P805 iter2: shrink comment words
+# P804 iter2: shrink comment words
 
-Owner direction 2026-12-03: P805 pass 1 cut comment-only lines 57,688 to 43,230 (-25%) but words only
+Owner direction 2026-12-03: P804 pass 1 cut comment-only lines 57,688 to 43,230 (-25%) but words only
 693,234 to 589,404 (-15%). Streams also joined multi-line comments into long single lines (lines over
 140 chars: 88 to 2,703; 962 over 200; longest 549), so the line count overstates the cut. Iter2 cuts
 words. Budgets count words and sentences per comment, never wrapped lines. Acceptance is in words.
 
-`plans/P805.md` stays the reference: Scope, G/S rules, R1, R3, R5, R7-R9, Never touch, Proof, Streams
+`plans/P804.md` stays the reference: Scope, G/S rules, R1, R3, R5, R7-R9, Never touch, Proof, Streams
 (ownership by `batches.py`), Cross-stream and Landing apply unless this plan changes them. R2 (line
 budget) and R6 (line ledger) are replaced by W1-W6. Comment-only phase: no code, string, test title,
 file name or behaviour change. 7 streams (owner override of the 3-stream cap stands).
 
 ## Base
 
-- BASE2 = `5f71f06bd` (chapter HEAD before this plan; holds all 7 P805 streams and guard N22). Proofs
+- BASE2 = `5f71f06bd` (chapter HEAD before this plan; holds all 7 P804 streams and guard N22). Proofs
   run against BASE2. Before spawning: `git diff --stat 5f71f06bd HEAD -- . ':!docs'` is empty.
 - PRE802 = `4af2c4f99` stays the source for recovering a lost why (R8).
-- `$S` = `/tmp/claude-0/-home-user-kira-space/ea76eb03-3162-5100-9920-24a358a68259/scratchpad/p805/`.
+- `$S` = `/tmp/claude-0/-home-user-kira-space/ea76eb03-3162-5100-9920-24a358a68259/scratchpad/p804/`.
   New: `iter2-scan.py`, `iter2-check.py`, `i2-base.jsonl` (per-file stats at BASE2),
   `i2-base-g.jsonl` (every comment at BASE2). Scratchpad wiped: rebuild per Appendix A; re-measure
   BASE2 in a detached worktree (`GDUMP=$S/i2-base-g.jsonl bun $S/comment-stats.ts $S/gocomments.bin
@@ -26,7 +26,7 @@ BASE2 numbers (measured): words 589,404; comment-only lines 43,230; trailing 2,7
 ceiling: 17,015 (10,175 at 15-24 words, 6,840 over 24). Comment lines over 100 columns: 11,747.
 Go exported docs over one sentence (scanner, all files): 1,511. Worklist: 3,868 files.
 
-## Rules (W1-W6, plus P805 rules kept)
+## Rules (W1-W6, plus P804 rules kept)
 
 - W1 word ceiling per comment (group of adjacent comment lines, or trailing comment):
   - trailing comment: 8 words;
@@ -48,7 +48,7 @@ Go exported docs over one sentence (scanner, all files): 1,511. Worklist: 3,868 
   `A. B.` with B the reason becomes `A: B.` or `A, since B.` only when shorter.
 - W5 width: no comment line over 100 columns (tab = 4). Rewrap joined lines after cutting. Exempt:
   directive lines, a line holding a URL, a single unbreakable token. Guard N23 enforces after landing.
-- W6 ledger `docs/v0.3.29/plans/p805i-ledger-<x>.md` (format below): one entry per kept comment over
+- W6 ledger `docs/v0.3.29/plans/p804i-ledger-<x>.md` (format below): one entry per kept comment over
   24 words or multi-sentence Go exported doc, one `budget:` line per W2 miss, one line per dead-pointer
   false positive. Committed with the files it covers.
 - Kept: R1 survival test first (delete beats shorten), R3, R7 terse style and no invented
@@ -70,7 +70,7 @@ it, repoSettings.set refuses it (E_READ_ONLY).` 24 words; code literals keep the
 
 ## Review findings to fix (owning stream, first commit of its first implementer)
 
-Source: P805 quality review (`/tmp/claude-0/p805-review-findings.md`, not durable; text below binds).
+Source: P804 quality review (`/tmp/claude-0/p804-review-findings.md`, not durable; text below binds).
 Kinds: a lost why, b garbled, c fails survival test.
 
 1. A `internal/dbmcp/approval.go:402` b: ends "...slip between." Make it "...slip between the check
@@ -114,13 +114,13 @@ Paths 1-7, 10-12 and 17 drop `apps/kira-space/`. Line numbers are at the review 
 
 ## Streams and targets
 
-Ownership, worktree model and Cross-stream rule as P805. Setup (orchestrator): remove the pass-1
-worktrees `.claude/worktrees/p805-{A..G}` and `p805-review` once `git branch --merged
-chapter/v0.3.29` lists each `p805-<x>`; delete those branches. Then per stream `git worktree add
-.claude/worktrees/p805i-<x> -b p805i-<x> chapter/v0.3.29`, head check, `sh
+Ownership, worktree model and Cross-stream rule as P804. Setup (orchestrator): remove the pass-1
+worktrees `.claude/worktrees/p804-{A..G}` and `p804-review` once `git branch --merged
+chapter/v0.3.29` lists each `p804-<x>`; delete those branches. Then per stream `git worktree add
+.claude/worktrees/p804i-<x> -b p804i-<x> chapter/v0.3.29`, head check, `sh
 scripts/prepare-worktree.sh`. Local branches only, never pushed.
 
-Targets in words (BASE2 per `iter2-check.py`; acceptance uses `compare.ts`). Streams P805 cut least get
+Targets in words (BASE2 per `iter2-check.py`; acceptance uses `compare.ts`). Streams P804 cut least get
 the deeper cut.
 
 | Stream | BASE2 words | Target | Cut | Worklist files | Heaviest files (words) |
@@ -170,7 +170,7 @@ Estimate from the ceilings: -29% to -34%. Targets are reported, not a stop rule:
 GDUMP=$S/g-i-<x>.jsonl bun $S/comment-stats.ts $S/gocomments.bin >/dev/null
 python3 -I $S/iter2-check.py $S/g-i-<x>.jsonl <X> 5f71f06bd     # width, ledger, budget, dead: 0
 python3 -I $S/n22.py $S/g-i-<x>.jsonl <X>                       # 0 hits
-$S/gotok.bin 5f71f06bd && bun $S/p805-proof.ts 5f71f06bd && python3 -I $S/hunks.py 5f71f06bd
+$S/gotok.bin 5f71f06bd && bun $S/p804-proof.ts 5f71f06bd && python3 -I $S/hunks.py 5f71f06bd
 ```
 
 Then commit; the hook runs normally, never `--no-verify` on a commit that ships. Raw output where
@@ -179,7 +179,7 @@ every line counts: `rtk bypass <cmd>`; count with `grep -c` / `wc -l`.
 ### Ledger format
 
 ```md
-# P805 iter2 ledger, Stream <X>
+# P804 iter2 ledger, Stream <X>
 
 - apps/kira-space/internal/bridge/adewire/wire.go:12 (41 words): wire format, frame fields in order.
 - packages/git-ipc/src/contract.ts budget: wire contract, one doc per setting key.
@@ -196,7 +196,7 @@ every line counts: `rtk bypass <cmd>`; count with `grep -c` / `wc -l`.
 ### Stream end (max 3 streams at once)
 
 `iter2-check.py ... --final` green (every worklist file finished, no unledgered over-ceiling or
-wide comment); three proofs; P805 stream-end checks (build, vet, lint, typecheck, `lint:dead`,
+wide comment); three proofs; P804 stream-end checks (build, vet, lint, typecheck, `lint:dead`,
 `test:unit`, conventiontest set; D/E `bun run build`; F `tests/claude` vet; G `verify:packaging`);
 `compare.ts $S/i2-base.jsonl <after>` words vs the stream target, reported.
 
@@ -205,7 +205,7 @@ wide comment); three proofs; P805 stream-end checks (build, vet, lint, typecheck
 1. Orchestrator per finished stream: rerun proofs, `iter2-check.py --final`, `n22.py`; read 10 random
    hunks (`rtk bypass git diff 5f71f06bd -- . ':!docs'`) against W1-W6 and R1/R8; a miss goes back
    to that stream.
-2. Rebase each `p805i-<x>` onto `chapter/v0.3.29` in finishing order, fast-forward. A conflict outside
+2. Rebase each `p804i-<x>` onto `chapter/v0.3.29` in finishing order, fast-forward. A conflict outside
    a ledger is an ownership error: stop. Then remove worktrees and branches.
 3. Landed tree: proofs against BASE2; `bun run lint`, `typecheck`, `lint:go`, `go build ./...`,
    `test:unit`, `verify:packaging`; `bun scripts/check-conventions.ts` (N22 0 hits).
@@ -236,7 +236,7 @@ heaviest, 3 random), 42 files, plus every ledger `budget:` line. Check each comm
 why (R1 inverted), text now false, a kept comment failing R1, over ceiling without a ledger entry, Go
 exported doc over one sentence, invented abbreviation, broken sentence, plan/probe ids. Its prompt
 restates: real `codegraph_explore` calls before Read/Grep for symbol questions; `rtk bypass` for
-diffs. Findings to `plans/P805-iter2-review.md`, committed before fixes. 2+ findings of kind a or b in
+diffs. Findings to `plans/P804-iter2-review.md`, committed before fixes. 2+ findings of kind a or b in
 one stream's sample sends that stream's 20 heaviest files back for a check. One Sonnet fixer, proofs
 green, findings file deleted once fixed. Orchestrator greps the reviewer's tool log for real
 `codegraph_explore` calls before accepting.
@@ -271,5 +271,5 @@ positives), N23 hits fixed, sample findings, checks run.
   without `budget:` line, dead pointer not under `## False positives`. `--final` also fails on any
   stream file with an over-ceiling or wide comment that is not finished. File words read from
   `i2-base-g.jsonl`.
-- Proof scripts, `comment-stats.ts`, `batches.py`, `n22.py`: unchanged from P805 Appendix A; pass
+- Proof scripts, `comment-stats.ts`, `batches.py`, `n22.py`: unchanged from P804 Appendix A; pass
   `5f71f06bd` as base.

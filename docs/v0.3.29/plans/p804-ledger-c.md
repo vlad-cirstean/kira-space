@@ -1,4 +1,4 @@
-# P805 ledger, Stream C
+# P804 ledger, Stream C
 
 Comments kept over 2 lines, one entry each; line = first line at the commit that keeps it.
 
