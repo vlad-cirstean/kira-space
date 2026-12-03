@@ -96,9 +96,7 @@ export function useTaskLinks(
 
   const add = (line: string) => addLink.mutateAsync({ taskId: toValue(task).id, text: line });
 
-  /**
-   * Opens a link in the browser. Returns false when it has no url, so the caller shows the card.
-   */
+  /** Opens a link in the browser; false when it has no url, so the caller shows the card. */
   function openLink(item: LinkItem): boolean {
     if (!item.url) return false;
     fireAndForget(control.openExternal(item.url), 'ade.links');

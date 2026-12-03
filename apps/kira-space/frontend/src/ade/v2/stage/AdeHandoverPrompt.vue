@@ -13,11 +13,8 @@ const props = defineProps<{ entry: RoutedPrompt; more: number }>();
 const emit = defineEmits<{ hide: [] }>();
 const store = useAdeStageDialogStore();
 
-// The dialog opens once, with the text and link strip in its first frame. The board snapshot can
-// trail the prompt, so the draft comes from the DB-only handovers read. Artifacts can be slow
-// (host and git reads): wait for them only briefly, never fail on them. Only that first open waits for
-// fresh data: a later board push refetches the reads and must not close and reseed the dialog
-// under the user's typed notes.
+// The dialog opens once, with the text and link strip in its first frame. The board snapshot can trail the prompt, so the draft comes from the DB-only handovers read. Artifacts can be slow (host and git reads): wait briefly, never fail on them.
+// Only that first open waits for fresh data: a later board push refetches the reads and must not close and reseed the dialog under the user's typed notes.
 const handovers = useHandovers(() => props.entry.ref);
 const artifacts = useTaskArtifacts(() => props.entry.ref);
 const ARTIFACTS_GRACE_MS = 400;

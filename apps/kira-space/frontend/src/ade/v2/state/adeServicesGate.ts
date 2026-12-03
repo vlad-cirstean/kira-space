@@ -5,9 +5,7 @@ import { reactive, ref } from 'vue';
 import { needsStart, requiredServicesKey } from '../services/requiredServices';
 import type { RequiredService, RequiredServices } from '../wire';
 
-// The ask before work starts on a task whose repos need services that are not running.
-// `ask` opens the dialog and resolves true when the start may go on, false when it is cancelled or
-// handed to the run dialog. One concern: that ask and its memory.
+// The ask before work starts on a task whose repos need services that are not running. `ask` opens the dialog and resolves true when the start may go on, false when cancelled or handed to the run dialog.
 export const useAdeServicesGateStore = defineStore('adeServicesGate', () => {
   const runDialog = useScriptRunDialogStore();
 

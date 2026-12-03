@@ -1,11 +1,9 @@
 import type { QueryClient, QueryKey } from '@tanstack/vue-query';
 
 /**
- * Single-flight refetch of one query for a stream of push signals. Idle, a signal refetches at once;
- * while a fetch runs, signals only mark it dirty and one more fetch follows when it settles. A running
- * fetch is never cancelled (the default `invalidateQueries` restarts it, and the backend still
- * finishes the discarded call). A fetch the gate did not start (mutation settle, mount) may have read
- * its snapshot before this signal, so the gate waits it out and fetches again rather than joining it.
+ * Single-flight refetch of one query for a stream of push signals. Idle, a signal refetches at once; while a fetch runs, signals mark it dirty and one more follows when it settles.
+ * A running fetch is never cancelled (`invalidateQueries` restarts it and the backend still finishes the discarded call).
+ * A fetch the gate did not start (mutation settle, mount) may predate this signal, so the gate waits it out and fetches again instead of joining it.
  */
 export function createRefetchGate(queryClient: QueryClient, queryKey: QueryKey) {
   let running = false;

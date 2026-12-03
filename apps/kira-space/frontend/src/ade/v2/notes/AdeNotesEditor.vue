@@ -15,9 +15,8 @@ import { parseWithLineBreaks } from './notesDoc';
 import { notesExtensions } from './notesExtensions';
 import { noteProse } from './prose';
 
-// Notes editor: TipTap + `@tiptap/markdown`. Takes and emits Markdown only; ProseMirror JSON never
-// reaches the wire. It emits only after a user edit: Markdown parse and serialize normalizes text,
-// so an untouched editor must not report a changed string.
+// Notes editor: TipTap + `@tiptap/markdown`; takes and emits Markdown only (ProseMirror JSON never reaches the wire).
+// Emits only after a user edit: Markdown parse/serialize normalizes text, so an untouched editor must not report a changed string.
 const props = defineProps<{
   /** No toolbar, no edits. */
   readonly?: boolean;

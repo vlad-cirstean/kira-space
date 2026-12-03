@@ -16,9 +16,7 @@ const useWindowPresence = createSharedComposable(() => ({
   focused: useWindowFocus(),
 }));
 
-/** Marks a finished session viewed. The user views it while `active` (its pane or log is shown) in
- *  a visible, focused window. A pane shown after the finish waits out a short dwell; a pane already
- *  watched when the session finishes is marked at once. */
+/** Marks a finished session viewed while `active` (its pane or log is shown) in a visible, focused window. A pane shown after the finish waits out a short dwell; one already watched when the session finishes is marked at once. */
 export function useMarkSeenOnView(
   sessionId: MaybeRefOrGetter<string>,
   unseen: MaybeRefOrGetter<boolean>,

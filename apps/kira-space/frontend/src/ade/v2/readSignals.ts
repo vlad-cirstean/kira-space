@@ -24,9 +24,8 @@ export interface AdeSignalSource {
   onLog(cb: (event: LogEvent) => void): () => void;
 }
 
-/** Cache upkeep for the read queries, shared by both apps. Every board push re-reads the board and
- *  PR facts (through a single-flight gate, and the PR facts only when refs changed); sessions and workflows pushes re-read their list; a runs push merges into
- *  the cached board; a log push appends to the cached log. */
+/** Cache upkeep for the read queries, shared by both apps. A board push re-reads the board and PR facts (single-flight gate; PR facts only when refs changed); sessions and workflows pushes re-read their list;
+ *  a runs push merges into the cached board; a log push appends to the cached log. */
 export function installAdeReadSignals(queryClient: QueryClient, source: AdeSignalSource): void {
   const boardGate = createRefetchGate(queryClient, boardKey);
   const changeRequestsGate = createRefetchGate(queryClient, changeRequestsKey);

@@ -7,11 +7,7 @@ export interface AttachFact {
   tip: string;
 }
 
-/**
- * Detached: the row's worktree was left for another place that has the branch now. Shared: another
- * live task row has the same branch and this one holds it. A row with neither shows nothing.
- * `titleOf` names a task by id.
- */
+/** Detached: the row's worktree was left for another place that has the branch now. Shared: another live task row has the same branch and this one holds it. A row with neither shows nothing. `titleOf` names a task by id. */
 export function attachOf(br: Branch, titleOf: (taskId: string) => string): AttachFact | null {
   const d = br.detached;
   if (d) {

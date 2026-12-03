@@ -34,8 +34,7 @@ import AdeRunSandboxBadge from './AdeRunSandboxBadge.vue';
 import AdeSetupProgress from './AdeSetupProgress.vue';
 import { ADE_ROW_GLYPH, ADE_ROW_STATUS, rowMeta } from './adeRow';
 
-// One step of the Workflow block: header (state chip, action slot, name, mode), the step row, then
-// its per-repo run lines.
+// One step of the Workflow block: header (state chip, action slot, name, mode), the step row, then its per-repo run lines.
 const props = defineProps<{ block: StepBlock; card: CardModel }>();
 const ui = useAdeBoardUiStore();
 const takeOver = useAdeTakeOverStore();
@@ -90,7 +89,6 @@ function onMenu(ev: MouseEvent): void {
   }
   contextMenu.openContextMenu(ev, items);
 }
-/** The row of a run line held back by its branch's prepare script. */
 // A failed step that reported detail (reason, conflicted files, last git error) shows it.
 const reportRun = (runId: string) => {
   const r = props.card.task.runs.find((x) => x.id === runId);

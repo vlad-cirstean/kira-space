@@ -15,10 +15,7 @@ export function normalizeBoardEvent(raw: BoardChangedEvent | null | undefined): 
   };
 }
 
-/**
- * Invalidates a per-task query family (`[...prefix, taskId, ...]`): only the pushed tasks when the
- * push names them, the whole family otherwise.
- */
+/** Invalidates a per-task query family (`[...prefix, taskId, ...]`): only the pushed tasks when the push names them, else the whole family. */
 export function invalidateTaskFamily(
   queryClient: QueryClient,
   prefix: readonly unknown[],

@@ -14,11 +14,7 @@ import {
   useUpdateTask,
 } from '../queries';
 
-/**
- * The task writes every card, menu and panel button shares: one mutation observer each instead of
- * about fifteen per card. A write's own pending state lives in `adeOps` (per task, shown
- * everywhere); only the review window, which has no op, reads pending from the mutation cache.
- */
+/** The task writes every card, menu and panel button shares: one mutation observer each instead of about fifteen per card. A write's pending state lives in `adeOps` (per task); only the review window, which has no op, reads it from the mutation cache. */
 function buildTaskWrites() {
   const setPlan = useSetPlan();
   const shelve = useShelveTask();

@@ -10,11 +10,7 @@ export interface HostCommentTarget {
   blocked: string;
 }
 
-/**
- * The change request a line comment on a committed tab of the window's branch posts to. Shares the
- * header's `changeRequest.reviewState` query, so it adds no host call. `null` while the branch has no
- * readable change request.
- */
+/** The change request a line comment on a committed tab of the window's branch posts to; shares the header's `changeRequest.reviewState` query, so it adds no host call. `null` while the branch has no readable change request. */
 export function useHostLineComment(
   target: () => ReviewWindowTarget,
   branchTip: string,
