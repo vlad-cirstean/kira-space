@@ -5,7 +5,7 @@ import { tabNeedsReconnect } from '../views/shared/useConnectionGate';
 import { useConnectionsStore } from './connections';
 
 export const useStaleDataStore = defineStore('staleData', () => {
-  // dataKey -> connection session (`ConnectionState.since`) the shown data was read under.
+  // The connection session (`ConnectionState.since`) each dataKey's shown data was read under.
   const sessions = reactive<Record<string, number | null>>({});
 
   function stamp(dataKey: string, connectionId: string): void {

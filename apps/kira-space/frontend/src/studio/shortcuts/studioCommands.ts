@@ -2,9 +2,8 @@ import { t } from '@theme/i18n';
 import { runCommand } from '@workbench/shortcuts/commands';
 import type { PaletteCommand } from '@workbench/shortcuts/palette';
 
-/** API-mode palette commands. A command belongs here only when its sole other path is a
- *  right-click menu or an empty-start button: anything with a visible control, menu-bar item or
- *  chord is not listed. CollectionsPanel.vue registers each, so both are no-ops outside API mode. */
+/** API-mode palette commands. Listed only when a command's sole other path is a right-click menu or empty-start button; anything with a visible control, menu-bar item or chord is not.
+ * CollectionsPanel.vue registers each, so both are no-ops outside API mode. */
 export function studioPaletteCommands(): PaletteCommand[] {
   return [
     {
