@@ -13,11 +13,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// backend half: a console result is bounded (rows, bytes, per-cell bytes) and one slow data op
-// never blocks the session. tests/ui/studio/console-large-result.spec.ts copies these shapes.
+// backend half: a console result is bounded (rows, bytes, cell bytes) and a slow data op never
+// blocks the session; tests/ui/studio/console-large-result.spec.ts mirrors it.
 
-// 12,000 rows of one 80,000-char cell: past the row cap, and past MaxCellBytes per cell, so the byte
-// budget stops the page after about 56 MiB / 64 KiB rows.
+// 12,000 rows of one 80,000-char cell: past the row cap and MaxCellBytes, so the byte budget stops
+// the page.
 func TestConsoleLargeResultCapped(t *testing.T) {
 	app := flowharness.New(t)
 	path := filepath.Join(t.TempDir(), "large.db")
@@ -55,8 +55,8 @@ select i, hex(zeroblob(40000)) as body from n`)
 	}
 }
 
-// A slow statement runs on its own op: a read on a second connection still answers, Cancel reaches
-// the statement, and the execute ends E_CANCELLED.
+// A slow statement runs on its own op: a second connection's read still answers, Cancel reaches it,
+// the execute ends E_CANCELLED.
 func TestConsoleSlowQueryResponsiveAndCancellable(t *testing.T) {
 	app := flowharness.New(t)
 	path := filepath.Join(t.TempDir(), "slow.db")
@@ -83,7 +83,7 @@ func TestConsoleSlowQueryResponsiveAndCancellable(t *testing.T) {
 		t.Fatal("Read did not answer within 5s while a statement ran")
 	}
 
-	// The fire is async: Cancel before the op registers answers false (the cancel is only remembered).
+	// The fire is async: Cancel before the op registers answers false, remembering the cancel.
 	deadline := time.Now().Add(5 * time.Second)
 	for !slices.ContainsFunc(app.W.Router.RunningOps(), func(o adapterhost.RunningOp) bool { return o.OpID == opID }) {
 		if time.Now().After(deadline) {

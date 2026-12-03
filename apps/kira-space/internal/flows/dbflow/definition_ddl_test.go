@@ -17,8 +17,8 @@ import (
 // J-DEF-010 / J-DEF-001 (contract studio-definition): the DDL the Definition tab shows recreates
 // the table.
 
-// describeOf returns a table's metadata and definition with the fields that name the database
-// (paths, row estimates) blanked, so two databases compare equal.
+// describeOf returns a table's metadata and definition with database-naming fields blanked, so two
+// databases compare equal.
 func describeOf(t *testing.T, app *flowharness.App, connID, name string) (model.ObjectMeta, model.ObjectDefinition) {
 	t.Helper()
 	path := tableNodePath(t, app, connID, name)
@@ -115,8 +115,8 @@ func TestDefinitionDDLRecreatesTableSQLite(t *testing.T) {
 	app.Contract(t, "studio-definition", "sqlite#copy", definitionCopy(childDef))
 }
 
-// definitionCopy is what the tab's Copy button writes: each statement ends with a semicolon,
-// separated by a blank line.
+// definitionCopy is the tab's Copy output: statements end with a semicolon, separated by a blank
+// line.
 func definitionCopy(d model.ObjectDefinition) string {
 	out := make([]string, len(d.Statements))
 	for i, s := range d.Statements {

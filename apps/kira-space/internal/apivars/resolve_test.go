@@ -74,8 +74,8 @@ func TestResolveAgainstTheSharedCorpus(t *testing.T) {
 	}
 }
 
-// newResolveService opens a real SQLite database through the real migrations and loads one collection file;
-// addSecret saves a secret and rewrites that file to reference it.
+// newResolveService opens a real migrated SQLite database and one collection file; addSecret saves
+// a secret and references it.
 func newResolveService(t *testing.T) (svc *apivars.Service, collectionID string, addSecret func(name, value string)) {
 	t.Helper()
 	t.Setenv("KIRA_INSECURE_SECRETS", "1")
@@ -101,7 +101,7 @@ func newResolveService(t *testing.T) (svc *apivars.Service, collectionID string,
 	return apivars.New(repos.NewVariables(db.DB, cipher), nil, fx.Secrets), cols[0].ID, addSecret
 }
 
-// findUsed reports whether name is in used and what it rendered to, ignoring entry order.
+// findUsed reports whether name is in used and what it rendered to, ignoring order.
 func findUsed(used []apivars.UsedSecret, name string) (apivars.UsedSecret, bool) {
 	for _, u := range used {
 		if u.Name == name {
@@ -154,8 +154,7 @@ func TestResolveRequestReturnsExactlyTheSecretsItSubstituted(t *testing.T) {
 		}
 	})
 
-	// OQ-API-2: a reference that names no secret reaches stage 2 only when no variable defines it (the
-	// renderer resolved every plain one).
+	// OQ-API-2: a reference naming no secret reaches stage 2 only when no variable defines it.
 	t.Run("an unresolved reference fails the send and is listed once", func(t *testing.T) {
 		_, _, _, used, err := svc.ResolveRequest(
 			"https://api.example.com/orders?a={{base url}}&b={{missing | upper}}&c={{base url}}",
@@ -174,8 +173,8 @@ func TestResolveRequestReturnsExactlyTheSecretsItSubstituted(t *testing.T) {
 		}
 	})
 
-	// A piped secret's UsedSecret.Rendered is the *transformed* form, not the plaintext — the
-	// property apivars.Replacer is built on.
+	// A piped secret's UsedSecret.Rendered is the transformed form, not the plaintext: what
+	// apivars.Replacer relies on.
 	t.Run("a piped secret's Rendered is the transformed form, not the plaintext", func(t *testing.T) {
 		addSecret("piped", "hunter2")
 
@@ -200,7 +199,8 @@ func TestResolveRequestReturnsExactlyTheSecretsItSubstituted(t *testing.T) {
 		}
 	})
 
-	// A secret used plainly and piped in one request gives two entries, one per distinct (Name, Placeholder).
+	// A secret used plainly and piped in one request gives two entries, one per (Name,
+	// Placeholder).
 	t.Run("a secret used both plainly and piped records two distinct entries", func(t *testing.T) {
 		addSecret("dual", "s3cr3t")
 

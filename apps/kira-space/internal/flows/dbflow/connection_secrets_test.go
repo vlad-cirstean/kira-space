@@ -15,8 +15,7 @@ import (
 // stalePassword stands in for a rotated-away secret.
 const stalePassword = "stale-password-0e4"
 
-// connectState connects id and returns the state; a refused connect and an error state both come
-// back as "error".
+// connectState connects id and returns its state; a refused connect reads "error".
 func connectState(t *testing.T, app *flowharness.App, id string) string {
 	t.Helper()
 	st, err := app.W.Connections.Connect(bridge.ConnectionsIDArgs{ID: id})
@@ -46,9 +45,8 @@ func leaks(t *testing.T, root, secret string) []string {
 	return found
 }
 
-// J-CONN-001 (contract paste-credentials): a pasted `.env` block becomes one UpdateCredentials call;
-// the connection file never holds the password and the connection reconnects after a relaunch.
-// tests/ui/studio/connection-paste-credentials.spec.ts pastes the same block and asserts the call.
+// J-CONN-001 (contract paste-credentials): a pasted `.env` block becomes one UpdateCredentials
+// call; the file never holds the password, and a relaunch reconnects.
 func TestPasteCredentialsSurviveRestart(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartPostgres(t)
@@ -92,8 +90,8 @@ func TestPasteCredentialsSurviveRestart(t *testing.T) {
 	}
 }
 
-// J-CONN-002: a duplicate owns its password. Rotating the copy's secret leaves the original
-// connecting with the old one; the copy fails until its own secret is right.
+// J-CONN-002: a duplicate owns its password; rotating the copy's secret leaves the original
+// connecting.
 func TestDuplicateRotatesIndependently(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartPostgres(t)

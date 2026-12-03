@@ -25,7 +25,7 @@ const removeScenario = "ade-worktree-remove"
 
 var rowMask = flowharness.Mask("id", "taskId", "codeRepoId", "worktree", "addedAt", "tip", "base", "setup", "createdAt", "dirtyToken")
 
-// agentCreate creates name for the task as the agent does, with git worktree add through exec, and
+// agentCreate creates name for the task as the agent does, via git worktree add through exec, and
 // returns its row.
 func (f *brFixture) agentCreate(t *testing.T, repo, name string) adewire.Branch {
 	t.Helper()
@@ -229,7 +229,7 @@ func TestUserWorktreeRemoveNoConfirm(t *testing.T) {
 	if _, err := f.app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: dirty.ID, Name: "feat/user-other"}); errCode(err) != "E_BAD_REQUEST" {
 		t.Fatalf("SetTaskBranch dirty = %v, want E_BAD_REQUEST", err)
 	}
-	// Refresh first: the board is a cache and the file write above reaches it only through the watcher.
+	// Refresh first: the board is a cache that the watcher alone updates after the file write.
 	fresh := freshBranch(t, f.app, f.task.ID, f.api)
 	f.app.Contract(t, removeScenario, "AdeTaskService.Board#dirty", fresh, rowMask)
 	seen := fresh.DirtyToken

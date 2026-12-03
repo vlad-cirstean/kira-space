@@ -8,8 +8,8 @@ import (
 	"testing/synctest"
 )
 
-// The route table is the whole API surface. This walks every method against every allowlisted and
-// a set of tempting-but-forbidden paths: only the table's own pairs may reach a handler.
+// The route table is the whole API surface: every method against every allowlisted and tempting
+// forbidden path; only the table's pairs reach a handler.
 func TestRoutes_OnlyAllowlistedPairsReachHandlers(t *testing.T) {
 	t.Parallel()
 	s, store, _ := newTestServer(t)
@@ -44,8 +44,7 @@ func TestRoutes_OnlyAllowlistedPairsReachHandlers(t *testing.T) {
 	}
 }
 
-// Every row that is not a read must be guarded: a permission, an audit action, POST (the one exception is
-// the WebSocket upgrade, a GET behind the agent input permission), and only the pairing row is open.
+// Every non-read row is guarded by a permission, an audit action or POST; only pairing is open.
 func TestRoutes_WriteRowsAreGuarded(t *testing.T) {
 	t.Parallel()
 	s, _, _ := newTestServer(t)
@@ -130,8 +129,8 @@ func TestStatic_ShellAndFallback(t *testing.T) {
 
 func TestRoutes_ConcurrentBoardReadsShareOneFetch(t *testing.T) {
 	t.Parallel()
-	// synctest.Wait returns once all five requests are durably blocked: one inside the gated fetch, four
-	// joined on the flight.
+	// synctest.Wait returns once all five requests are durably blocked: one in the gated fetch,
+	// four joined on the flight.
 	s, store, reader := newTestServer(t)
 	cookie := store.addDevice(t, "dev1")
 	synctest.Test(t, func(t *testing.T) {

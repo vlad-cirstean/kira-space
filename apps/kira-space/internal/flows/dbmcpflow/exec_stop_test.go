@@ -18,8 +18,8 @@ import (
 
 const execStopKey = "dbmcp-exec-stop"
 
-// TestExecStop: an exec run shows as a running row in the Operations panel, Stop ends its whole
-// process group, and the agent gets what the command printed so far.
+// TestExecStop: an exec run shows as a running row, Stop ends its process group, and the agent gets
+// the output so far.
 func TestExecStop(t *testing.T) {
 	captureLog(t)
 	k := newExecFixture(t)
@@ -158,8 +158,8 @@ func readPids(t *testing.T, path string) (pid, child int) {
 	return pid, child
 }
 
-// assertGone waits for the process, its child and the whole group to be gone: ESRCH on each. The leader
-// is the group id (Setpgid).
+// assertGone waits until the process, its child and the group are gone (ESRCH); the leader is the
+// group id (Setpgid).
 func assertGone(t *testing.T, pid, child int) {
 	t.Helper()
 	gone := func(p int) bool { return syscall.Kill(p, 0) == syscall.ESRCH }

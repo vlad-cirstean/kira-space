@@ -36,7 +36,8 @@ func (s *Service) Reveal(variableID string, confirmed bool) RevealResult {
 	return s.reveal(revealReason, variableID, confirmed, s.revealVariable, "variable")
 }
 
-// RevealHistory is Reveal for api_variable_history: an old value is as sensitive as the current one.
+// RevealHistory is Reveal for api_variable_history: an old value is as sensitive as the current
+// one.
 func (s *Service) RevealHistory(historyID string, confirmed bool) RevealResult {
 	if historyID == "" {
 		msg := "historyId is required"
@@ -45,8 +46,8 @@ func (s *Service) RevealHistory(historyID string, confirmed bool) RevealResult {
 	return s.reveal(revealReason, historyID, confirmed, s.deps.Repo.RevealHistoryValue, "variable history entry")
 }
 
-// revealVariable opens the secret a variable row points at. A secret that is not set is an error the
-// caller turns into an error result.
+// revealVariable opens the secret a variable row points at; an unset secret is an error the caller
+// turns into an error result.
 func (s *Service) revealVariable(variableID string) (string, error) {
 	ref, err := s.deps.Repo.SecretRefOf(variableID)
 	if err != nil {

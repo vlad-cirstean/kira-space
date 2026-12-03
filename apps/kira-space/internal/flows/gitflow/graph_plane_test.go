@@ -11,8 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// The graph rows ride the gitgraph data plane; every other graph call is a GitService method on the
-// same window Conn.
+// Graph rows ride the gitgraph data plane; every other graph call is a GitService method.
 func TestGitGraphPlane(t *testing.T) {
 	const scenario = "git-graph-plane"
 	app := flowharness.New(t)
@@ -96,7 +95,8 @@ func TestGitGraphPlane(t *testing.T) {
 		t.Fatalf("stream after redial = %d chunks, want 3", got)
 	}
 
-	// Refusals: bad params end the stream with an error; a duplicate live id leaves the first alone.
+	// Refusals: bad params end the stream with an error; a duplicate live id leaves the first
+	// alone.
 	_, ok, err := gs.Stream("graph.stream", m{"repoId": ""}, 1).Next()
 	if ok || flowharness.ErrorCode(err) != string(ipcerr.CodeContract) {
 		t.Fatalf("empty repoId: ok=%v err=%v, want %s", ok, err, ipcerr.CodeContract)

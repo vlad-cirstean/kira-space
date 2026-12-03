@@ -11,8 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// GitHostService opens a change request in the OS browser, since a bare `<a href>` would navigate the app
-// window. gitrpc composes the URL; this service re-validates scheme, host and path before Browser.OpenURL.
+// GitHostService opens a change request in the OS browser, re-validating scheme, host and path
+// first.
 type GitHostService struct {
 	Deps    appcore.Deps
 	Browser Browser
@@ -23,8 +23,7 @@ type OpenChangeRequestURLArgs struct {
 	URL string `json:"url"`
 }
 
-// OpenChangeRequestURL opens args.URL in the OS browser, refusing any URL no provider accepts:
-// BrowserManager.OpenURL validates nothing, and macOS `open` acts on any scheme it knows.
+// OpenChangeRequestURL refuses any URL no provider accepts: macOS `open` acts on any scheme.
 func (s *GitHostService) OpenChangeRequestURL(args OpenChangeRequestURLArgs) error {
 	var hosts *githost.Registry
 	if s.Deps.GitRegistry != nil {
@@ -47,8 +46,7 @@ func (s *GitHostService) Providers() githost.Providers {
 	return githost.Providers{Providers: hosts.Infos()}
 }
 
-// Tools probes every code host CLI, concurrently, and returns each with its setup steps. Refresh
-// bypasses the cached probes.
+// Tools probes every code host CLI concurrently; Refresh bypasses the cache.
 func (s *GitHostService) Tools(ctx context.Context, args ToolsArgs) (ToolsResult, error) {
 	var hosts *githost.Registry
 	if s.Deps.GitRegistry != nil {

@@ -18,7 +18,7 @@ type legacyStep struct {
 	view, desc, payload string
 }
 
-// legacyProof inserts a closed proof session as the tool era stored it: linked to a task, no folder.
+// legacyProof inserts a closed proof session as the tool era stored it: task-linked, no folder.
 func legacyProof(t *testing.T, f *fixture, id, name string, taskID string, steps []legacyStep, pending []legacyStep) {
 	t.Helper()
 	db := f.app.DB()
@@ -54,8 +54,8 @@ func legacyProof(t *testing.T, f *fixture, id, name string, taskID string, steps
 	}
 }
 
-// Linked sessions become folders with their images as .jpg files; a pending edit lands on disk with its
-// review pending; taskless sessions are deleted.
+// Linked sessions become folders with .jpg images; a pending edit lands on disk with its review
+// pending; taskless sessions are deleted.
 func TestProofMigration(t *testing.T) {
 	f := newFixture(t)
 	jpg := jpegBytes(t, 32, 24)
@@ -68,8 +68,8 @@ func TestProofMigration(t *testing.T) {
 		[]legacyStep{{"keyvalue", "Keep", kv}, {"keyvalue", "New step", `{"entries":[{"field":"x","value":"2"}]}`}})
 	legacyProof(t, f, "legacy-c", "Nobody's proof", "", []legacyStep{{"keyvalue", "Stats", kv}}, nil)
 
-	// The first boot's migration may have marked the task done before the legacy rows existed; shutdown
-	// ends it, then the markers go so the next boot migrates the planted rows.
+	// The first boot's migration may mark the task done before the legacy rows exist; shutdown ends
+	// it and the markers go.
 	f.app.RestartAfter(func(db *sql.DB) {
 		if _, err := db.Exec(`DELETE FROM task_files_migration`); err != nil {
 			t.Fatal(err)
