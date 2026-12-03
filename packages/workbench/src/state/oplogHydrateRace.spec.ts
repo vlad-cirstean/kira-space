@@ -1,9 +1,5 @@
-// hydrateOps used to subscribe to onOpUpdate only AFTER opsRecent's own snapshot
-// await resolved — an op that both started and finished in that gap left a permanently 'running'
-// row in the snapshot, since the old subscribe never saw its update at all.
-//
-// A fake OpLogControl replaces the window/bridge stub, and each test
-// gets its own Pinia instance instead of one shared module-level store.
+// hydrateOps subscribed to onOpUpdate only after the opsRecent snapshot resolved, so an op that
+// started and finished in that gap stayed 'running' forever. Fake OpLogControl, one Pinia per test.
 import { describe, expect, test } from 'bun:test';
 import type { OpLogRecord } from '@shared/domain/ops';
 import { createPinia, setActivePinia } from 'pinia';
@@ -42,14 +38,12 @@ describe('createOpLogStore hydrateOps subscribe/snapshot race (F7)', () => {
     const hydrating = opsStore.hydrateOps();
     expect(opsStore.hydrated).toBe(false);
 
-    // The snapshot itself is still in flight (recent() not yet resolved) — this is the exact gap
-    // the old code had no subscription open for yet. Deliver a start, then a finish, for an op the
-    // snapshot below never saw at all (it started after the snapshot's own DB read).
+    // Snapshot still in flight: the gap the old code had no subscription for. Deliver a start then
+    // a finish for an op the snapshot never saw.
     deliver(record({ id: 'op-race', status: 'running' }));
     deliver(record({ id: 'op-race', status: 'ok', durationMs: 5 }));
 
-    // The snapshot resolves with no knowledge of op-race — a real op-log read that ran before it
-    // started.
+    // The snapshot resolves without op-race (its DB read ran before it started).
     snapshotGate.resolve([record({ id: 'seed', status: 'ok', durationMs: 1 })]);
     await hydrating;
     expect(opsStore.hydrated).toBe(true);
@@ -74,8 +68,7 @@ describe('createOpLogStore hydrateOps subscribe/snapshot race (F7)', () => {
 
     const hydrating = opsStore.hydrateOps();
 
-    // op-2 is 'running' in the snapshot the DB read is about to return (below) — but it finishes
-    // for real before that snapshot promise settles here.
+    // op-2 is 'running' in the snapshot about to return but finishes before it settles.
     deliver(record({ id: 'op-2', status: 'ok', durationMs: 9 }));
     snapshotGate.resolve([record({ id: 'op-2', status: 'running' })]);
     await hydrating;

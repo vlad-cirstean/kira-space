@@ -20,5 +20,7 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 - packages/workbench/src/testing/ui/perfProbe.ts:4 (3 lines): why probes assert nothing, macOS RSS gap and the retired footprint reader's commit.
 - packages/workbench/src/testing/ui/server.ts:5 (4 lines): `//go:embed` directive text, machine-read, untouched.
 - packages/workbench/src/approvals/registry.ts:47 (5 lines): approval kind contract, which field draws which part of the card.
+- packages/workbench/src/state/queryClient.ts:3 (10 lines): query-key convention, desktop and remote profiles, gcTime rule.
+- packages/workbench/src/lib/window.ts:1 (5 lines): window key contract and why the fallback must not touch `location`.
 
 ## Cross-stream

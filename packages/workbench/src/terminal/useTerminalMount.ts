@@ -10,8 +10,7 @@ export type TerminalMountTabState = Pick<
   'codeRepoId' | 'cwd' | 'command' | 'launchKind'
 > & { scriptId?: string; launchToken?: string };
 
-/** The subset of createTerminalsStore.ts's own TerminalSession this needs — status/exitCode/error
- *  drive footerText below, nothing else. */
+/** The slice of TerminalSession this needs (status/exitCode/error drive footerText). */
 export interface TerminalMountSession {
   status: 'starting' | 'running' | 'exited' | 'failed';
   exitCode: number | null;
@@ -20,14 +19,11 @@ export interface TerminalMountSession {
 
 export interface UseTerminalMountOptions {
   tabId: string;
-  /** Read once, at the tab's very first mount — never watched (this component is keyed by tab.id,
-   *  so its identity never changes across this instance's lifetime; a session, once open, is never
-   *  reopened for the same tab). */
+  /** Read once at the tab's first mount, never watched: the component is keyed by tab.id and
+   * a session is never reopened for the same tab. */
   tabState: TerminalMountTabState;
-  /** The caller's own template ref (`<div ref="container" />`) — kept caller-owned, not created
-   *  and returned here, so each view's own `container` binding stays a real script reference (not
-   *  a `noUnusedVariables` false positive: biome's linter has no Vue-template awareness of a
-   *  `ref="container"` binding, only of `container` being read somewhere in `<script>`). */
+  /** The caller's own template ref, so its `container` binding stays a real script reference
+   * (biome cannot see `ref="container"` in templates). */
   container: Ref<HTMLElement | null>;
   rendererDeps: TerminalRendererDeps;
   terminalSession: (tabId: string) => TerminalMountSession | undefined;
@@ -103,8 +99,7 @@ export function useTerminalMount(options: UseTerminalMountOptions) {
     container.value.appendChild(host);
     mod.openTerminalIfNeeded(tabId);
 
-    // openTerminalSession only on the tab's very first mount — a remount (switching
-    // back to an already-open terminal) reattaches the same live session, never spawns a second one.
+    // Only the tab's first mount opens a session; a remount reattaches the live one.
     const isFirstOpen = !terminalSession(tabId);
     const dims = mod.fitTerminal(tabId) ?? { cols: 80, rows: 24 };
     if (pendingFocus) {
@@ -126,13 +121,8 @@ export function useTerminalMount(options: UseTerminalMountOptions) {
       );
     }
 
-    // A ResizeObserver callback can still fire every frame while a pane animates, so the fit runs at
-    // most once per animation frame and the pty hears only a settled, changed size (`reportSize`).
-    // not useResizeObserver — this construction sits after `await loadTerminalRenderer()`
-    // above, past the point Vue's synchronous "current instance" tracking a composable's automatic
-    // onUnmounted registration relies on; moving it earlier would mean guarding every callback
-    // invocation against `renderer` still being null, a real behavior change for a mechanical
-    // conversion. Declined, named per CLAUDE.md's library rule.
+    // Fit runs once per animation frame; the pty hears only a settled, changed size. Not
+    // useResizeObserver: this runs after an await, past Vue's instance tracking.
     resizeObserver = new ResizeObserver(() => {
       if (frame) return;
       frame = requestAnimationFrame(() => {
@@ -146,9 +136,8 @@ export function useTerminalMount(options: UseTerminalMountOptions) {
 
   onMounted(() => void mount());
 
-  // A mere tab switch away: the ResizeObserver stops (nothing to measure while hidden), and the
-  // host detaches with its parent — the live Terminal and its Go-side pty both survive.
-  // Only a real close tears them down (the app's dropResources, terminal-kind entry).
+  // A tab switch only stops the observer and detaches the host; the live Terminal and its pty
+  // survive. Only a real close tears them down (dropResources).
   onUnmounted(() => {
     resizeObserver?.disconnect();
     resizeObserver = null;
@@ -156,8 +145,7 @@ export function useTerminalMount(options: UseTerminalMountOptions) {
     frame = 0;
   });
 
-  // The Appearance "Data font" setting is read live, not only at mount — a change while this
-  // terminal is open re-applies immediately.
+  // The "Data font" setting is read live: a change while open re-applies immediately.
   watch(
     () => {
       const a = rendererDeps.appearance();

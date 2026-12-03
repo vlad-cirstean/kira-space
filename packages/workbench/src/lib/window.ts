@@ -1,16 +1,8 @@
-// windowKey identifies which workbench this page is: the shell mints a UUID per window
-// and hands it over as `/?window=<key>`, since it must be readable synchronously at module load —
-// before hydrateTabs() ever runs — and an async round trip (Window.Name() from
-// `@wailsio/runtime`) can't give that guarantee (it isn't even reliable across build modes; see
-// docs/HISTORY.md).
-//
-// Absent or unrecognised falls back to "main": tests/ui (a plain static file server, no
-// `?window=`) and tests/e2e-real's plain Chromium tab both see this fallback and keep working
-// unchanged with a single implicit workbench — as does tests/unit's plain `bun test` process,
-// which has no `location` global at all (no DOM, no webview): control.ts imports this module at
-// its own top level, so a hard `location.search` reference here would throw during module
-// evaluation and poison every other spec that imports control transitively (its shared module
-// registry, per @workbench/testing/unit/wailsRuntime's own comment on that exact hazard).
+// windowKey identifies this workbench: the shell mints a UUID per window as `/?window=<key>`, read
+// synchronously at module load (async Window.Name() cannot guarantee that).
+// Absent or unrecognised falls back to "main", for tests/ui, tests/e2e-real and bun tests with no
+// `location` global: control.ts imports this at top level, so a hard `location.search` would poison
+// every spec importing control.
 export const windowKey =
   typeof location === 'undefined'
     ? 'main'

@@ -1,21 +1,15 @@
 import { QueryClient } from '@tanstack/vue-query';
 
-// Query key convention: a flat `[domain, ...ids]` tuple, e.g. `['schema', connectionId]`.
-//
-// One factory, two profiles. Both treat cached data as fresh forever (`staleTime: Infinity`): reads
-// are push-invalidated (Wails events on desktop, SSE on the phone), so a mount never refetches. A
-// query that must refetch on mount (a poll, a preview of local state) says `staleTime: 0` itself.
-//
-// - desktop (`remote: false`): every query resolves over the Wails bridge to the local Go process,
-//   so a failure is a real backend error, not a transient one worth repeating; window focus changes
-//   nothing. Ignores the webview's network state (`networkMode: 'always'`, no reconnect refetch):
-//   `onlineManager` flips on a window `offline` event that says nothing about the bridge.
-// - remote (`remote: true`, the phone UI over HTTP): one retry, and a refocus or reconnect
-//   refetches. Pauses while the browser is offline and resumes on reconnect; writes carry
-//   idempotency keys.
-// `gcTime` for a key with bounded cardinality: a singleton, an app-wide list, or a key removed when
-// its owner (tab, item, collection) goes away. Every use names its removal. Input-keyed keys
-// (completions, previews, search) keep the 5 min default: they grow without bound.
+// Query keys: flat `[domain, ...ids]` tuples. One factory, two profiles; both treat data as fresh
+// forever (`staleTime: Infinity`) because reads are push-invalidated; a query that must refetch on
+// mount says `staleTime: 0`.
+// desktop (`remote: false`): queries hit the local Go process, so failures are real, not transient:
+// no retry, no refocus refetch, `networkMode: 'always'` (webview `offline` events say nothing about
+// the bridge).
+// remote (phone UI over HTTP): one retry, refetch on refocus and reconnect, pauses offline; writes
+// carry idempotency keys.
+// `gcTime` for a bounded-cardinality key (singleton, app-wide list, or removed with its owner);
+// every use names its removal. Input-keyed keys keep the 5 min default.
 export const KEEP_WHILE_OPEN = Number.POSITIVE_INFINITY;
 
 export function createQueryClient({ remote }: { remote: boolean }): QueryClient {
@@ -42,6 +36,6 @@ export function createQueryClient({ remote }: { remote: boolean }): QueryClient 
   });
 }
 
-// The desktop app's client, exported so non-component code (Pinia store bodies, signal installers)
-// can invalidate; main.ts hands it to VueQueryPlugin rather than letting the plugin construct its own.
+// Desktop client, exported so non-component code (stores, signal installers) can invalidate;
+// main.ts hands it to VueQueryPlugin.
 export const queryClient = createQueryClient({ remote: false });

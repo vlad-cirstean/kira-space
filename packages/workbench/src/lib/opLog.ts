@@ -5,9 +5,8 @@ import { copyAndAnnounce } from '../behaviour/clipboard';
 import { monthNames } from '../behaviour/format';
 import type { MenuItem } from '../state/contextMenu';
 
-// OpLogPanel.vue's own column contract. `columns` is a plain prop array, so a consumer states its
-// column set (order, width, drop priority) in one place and gets the header row for free. Kept out
-// of the .vue file so a wrapper's own .ts can import it.
+// OpLogPanel's column contract: a consumer states its column set (order, width, drop priority) in
+// one place and gets the header row. Kept out of the .vue so a wrapper's .ts can import it.
 export interface OpLogColumn {
   id: string;
   label: string;
@@ -23,7 +22,6 @@ export const COMMAND_MIN_PX = 240;
 export const COLUMN_GAP_PX = 8;
 export const PANEL_PAD_PX = 8;
 
-/** One labelled value in an expanded record. */
 export interface OpLogField {
   label: string;
   value: string;
@@ -40,7 +38,6 @@ export interface OpLogStep {
   stderr: string | null;
 }
 
-/** One extra line under an expanded record. */
 export interface OpLogDetailLine {
   text: string;
   tone?: 'error';
@@ -96,7 +93,6 @@ export function fitColumns(
   return kept;
 }
 
-/** The CSS grid-template-columns for a fitted column list. */
 export function gridTemplateFor(columns: readonly OpLogColumn[]): string {
   return columns
     .map((c) => (c.id === 'command' ? `minmax(${COMMAND_MIN_PX}px, 1fr)` : c.width))
@@ -114,9 +110,8 @@ export function formatOpTime(startedAt: string, now: number): string {
   return `${monthNames('short')[at.getMonth()]} ${at.getDate()} ${clock}`;
 }
 
-// The context-menu items every op-log row gets: Copy command, Copy error, Copy details (only when
-// the caller passes `details`), a separator, Cancel. Consumers find items by `id`, never by
-// position. `canCancel` false disables Cancel for a running row that cannot be cancelled.
+// Context-menu items every op-log row gets: Copy command, Copy error, Copy details (with
+// `details`), separator, Cancel. Find items by `id`; `canCancel` false disables Cancel.
 export function opLogMenuItems<R extends OpLogRecord>(
   record: R,
   cancel: () => void,

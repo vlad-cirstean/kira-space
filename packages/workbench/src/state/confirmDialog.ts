@@ -26,9 +26,8 @@ export interface ChooseOptions {
   tone: 'danger' | 'primary';
 }
 
-// Replaces window.confirm() for every destructive action in the app. A native confirm panel
-// blocks the renderer, steals window focus (closing any open context menu) and is not reliably
-// auto-acceptable by Playwright; an ordinary Teleported HTML dialog has none of those problems.
+// Replaces window.confirm(): a native panel blocks the renderer, steals window focus (closing open
+// context menus) and is not reliably auto-acceptable by Playwright.
 export const useConfirmDialogStore = defineStore('confirmDialog', () => {
   const state = reactive({
     open: false,
@@ -41,7 +40,6 @@ export const useConfirmDialogStore = defineStore('confirmDialog', () => {
     resolve: null as ((choice: ConfirmChoice) => void) | null,
   });
 
-  // Work to do on confirm: the dialog stays open with a busy button and shows a rejection inline.
   // queryClient is explicit: the store is built before any component mounts.
   const runner = useAsyncAction(
     async () => {
