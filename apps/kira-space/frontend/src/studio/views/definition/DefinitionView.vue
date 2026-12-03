@@ -132,7 +132,7 @@ function setPane(value: 'structure' | 'source'): void {
 }
 
 // Mongo collections have documents, not columns/constraints (D9/D11's scope is SQL relations);
-// Indexes is the one section every kind shares (P8's D10).
+// Indexes is the one section every kind shares.
 const isCollection = computed(() => definition.value?.kind === 'collection');
 const foreignKeyColumnNames = computed(
   () => new Set(meta.value?.foreignKeys.flatMap((fk) => fk.columns) ?? []),

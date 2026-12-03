@@ -84,7 +84,7 @@ export interface BranchLine2 {
   divider: boolean;
 }
 
-/** Quiet second line: context · merged · divider · deployed (SPEC2 §4.1). */
+/** Quiet second line: context · merged · divider · deployed. */
 export function branchLine2(b: Branch, graph: BranchGraph, prTitle: string): BranchLine2 {
   const merged = integrationChips(b);
   const deployed = deploymentChips(b);

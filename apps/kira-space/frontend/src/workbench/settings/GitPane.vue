@@ -29,7 +29,7 @@ function onFetchAutoIntervalInput(e: Event): void {
   props.draft.git.fetchAutoIntervalMinutes = Number((e.target as HTMLInputElement).value);
 }
 
-// P92 item 9: an emptied field writes 0 (the "follow appearance.fontSize" sentinel), same rule
+// An emptied field writes 0 (the "follow appearance.fontSize" sentinel), same rule
 // applyAppearance() reads — not NaN, which a plain Number(...) would let through unnoticed for a
 // genuinely blank input.
 function onGraphFontSizeInput(e: Event): void {
@@ -68,7 +68,7 @@ const fetchAutoIntervalError = computed<string | null>(() => {
 });
 props.registerFieldError('git.fetchAutoIntervalMinutes', fetchAutoIntervalError);
 
-// P92 item 9: 0 is the valid "follow appearance.fontSize" sentinel, but 1..8 is below
+// 0 is the valid "follow appearance.fontSize" sentinel, but 1..8 is below
 // FONT_SIZE_RANGE.min and unreadable — reject that gap here, in the control, since the schema
 // itself accepts the full 0..max range (a stored out-of-range value must still hydrate).
 const graphFontSizeError = computed<string | null>(() => {

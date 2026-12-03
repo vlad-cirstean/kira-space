@@ -32,7 +32,7 @@ const ELIGIBLE_BY_TYPE_CLASS: Record<TypeClass, readonly CellFormat[]> = {
   other: CELL_FORMATS,
 };
 
-// equal-score ties break on this order, highest first. P42 D23: uuid/url removed — every
+// equal-score ties break on this order, highest first. uuid/url removed — every
 // remaining format here still has an entry (Array.indexOf returns -1, and -1 sorts first, for
 // anything missing one).
 const PRECEDENCE: readonly CellFormat[] = [

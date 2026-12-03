@@ -46,7 +46,7 @@ function containerRowMenu(
         ),
     },
     // Gates itself on caps.fileTransfer/canInsert — a no-op list for redis's own 'namespace' rows
-    // (P33 D3), the same as project/menus.ts's own namespaceMenu-vs-prefixMenu split used to be.
+    // like project/menus.ts's namespaceMenu-vs-prefixMenu split.
     ...(stale ? [] : useObjectStoreStore().uploadMenuItem(connectionId, node.path, tabId)),
   ];
 }
@@ -112,7 +112,7 @@ function objectRowMenu(
       disabled: stale,
       ...(stale ? { hint: t('studio.common.connectionLost.tooltip') } : {}),
       shortcut: 'tree.delete',
-      // P43 F6/D8: this runs inside contextMenu.ts's own `void item.run()` — an unhandled
+      // This runs inside contextMenu.ts's own `void item.run()` — an unhandled
       // rejection there is guaranteed, not merely possible, so the catch belongs here.
       run: async () => {
         if (

@@ -144,9 +144,9 @@ interface CopyAsCurlDialogState {
   defaultContentType: string;
   collectionId: string;
   environmentId: string;
-  /** Every distinct secret name stage 1 deferred, in first-encountered order (D10 step 1). */
+  /** Every distinct secret name stage 1 deferred, in first-encountered order. */
   deferredNames: string[];
-  /** D10 step 3/§0.3: a second transient map with `revealedValues`' identical discipline — dropped
+  /** A second transient map with `revealedValues`' identical discipline — dropped
    *  on close, keyed by *name* here (not variable id) since that is what a `{{name}}` span carries. */
   revealedSecretValues: Record<string, string>;
   /** A reveal failure's message — this dialog's own sink, never `variablesDialogState.error`
@@ -224,7 +224,7 @@ export const useCopyAsCurlStore = defineStore('copyAsCurl', () => {
     useVariableSetStore().clearRevealed();
   }
 
-  /** D10 step 2/4: the command for the *current* reveal state — masked (every deferred span still
+  /** The command for the *current* reveal state — masked (every deferred span still
    *  literal `{{name}}`) until revealSecretValues() has filled some or all of them in. Pure over the
    *  store's own reactive fields, so a `computed()` wrapping this in the dialog re-renders exactly
    *  when one of them changes. */

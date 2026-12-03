@@ -36,7 +36,7 @@ interface SectionMeta {
 
 const repoId = repoIdOfTab(props.tab);
 
-// Plan §7.3: first section expanded on mount, the rest collapsed.
+// Plan: first section expanded on mount, the rest collapsed.
 const sections = reactive<SectionMeta[]>(
   props.tab.state.files.map((path, index) => ({ path, expanded: index === 0 })),
 );

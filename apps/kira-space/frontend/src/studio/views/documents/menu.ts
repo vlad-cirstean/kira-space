@@ -155,7 +155,7 @@ export function rowMenu(
       label: deleteGate.deletable ? t('common.action.delete.label') : deleteGate.label,
       danger: true,
       disabled: !deleteGate.deletable,
-      // P43 F6/D8: this runs inside contextMenu.ts's own `void item.run()` — an unhandled
+      // This runs inside contextMenu.ts's own `void item.run()` — an unhandled
       // rejection there is guaranteed, not merely possible, so the catch belongs here.
       run: async () => {
         if (!(await confirmDeleteDocument(id))) return;

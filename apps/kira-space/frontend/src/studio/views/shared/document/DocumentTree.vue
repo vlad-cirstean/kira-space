@@ -6,7 +6,7 @@ import { computed, ref } from 'vue';
 import { useDocumentRowsStore } from './rows';
 
 // One expanded document's body, rendered as flat indented key/value lines out of visibleLines()
-// (P27 D19) — no CodeMirror, no per-node component recursion, so the DOM cost here is linear in
+// — no CodeMirror, no per-node component recursion, so the DOM cost here is linear in
 // what is actually on screen rather than in the document's total node count.
 const props = defineProps<{ tabId: string; row: number }>();
 const emit = defineEmits<{ togglePath: [path: string] }>();

@@ -52,7 +52,7 @@ function searchNow(q: string): void {
 
 // A Fetch more/poll/page change calls setPage and bumps pageVersion.n —
 // re-scan against the new page (runSearch already resets index to the first match, or -1,
-// per D23) without auto-scrolling; a background poll must not move the viewport under the user.
+// per) without auto-scrolling; a background poll must not move the viewport under the user.
 watch(page, () => {
   if (query.value !== '') streamSearchStore.runSearch(props.tabId, query.value);
 });

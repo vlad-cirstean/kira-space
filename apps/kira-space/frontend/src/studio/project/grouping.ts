@@ -31,8 +31,8 @@ const PLURAL_KEYS: Record<NodeKind, MessageKey> = {
   object: 'studio.project.filtersDialog.objects.heading.label',
 };
 
-// MariaDB's and MySQL's `function` nodes include stored procedures (P34 F21b), and §5.1 calls that
-// level "routines".
+// MariaDB's and MySQL's `function` nodes include stored procedures, so they count as
+// "routines".
 function isRoutineKind(kind: NodeKind, connectionKind: ConnectionKind): boolean {
   return kind === 'function' && (connectionKind === 'mariadb' || connectionKind === 'mysql');
 }

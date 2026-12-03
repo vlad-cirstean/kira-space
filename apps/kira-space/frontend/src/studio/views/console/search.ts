@@ -24,8 +24,7 @@ export interface Match {
   end: number;
 }
 
-// Searches the active result set's loaded page only, never the server (§8.5's D28, every other
-// view's own precedent).
+// Searches the active result set's loaded page only, never the server, like every other view.
 const runSearch: RunSearch<Match> = (tabId, q, onProgress) => {
   const page = useConsoleViewStore().activePage(tabId);
   if (!page || q.text === '') return emptyScan();

@@ -148,7 +148,7 @@ async function mountShell(): Promise<void> {
   // stuck/erroring OS power-assertion call must never block this app's own boot the way it's
   // allowed to gate Kira Studio's (that app's own main.ts keeps it in the critical group).
 
-  // F2: git credential prompts, terminals (new-terminal defaults) and the rest are not on
+  // Git credential prompts, terminals (new-terminal defaults) and the rest are not on
   // the critical path to a rendered shell — Promise.allSettled so one of these hitting a DB error
   // never takes down the whole window the way it did bundled into the Promise.all above.
   const optional = await Promise.allSettled([
@@ -158,8 +158,8 @@ async function mountShell(): Promise<void> {
     terminalsStore.hydrateTerminalDefaults(),
     customScriptsStore.hydrateCustomScripts(),
     keepAwakeStore.initKeepAwake(),
-    // P129 Part 3 §2.8 item 1: the boot-time hydrate for the ade module's own agent-activity store
-    // (repo tabs' needs-input badge, §0.15) — a stuck/erroring subscribe must never block the rest
+    // The boot-time hydrate for the ade module's own agent-activity store
+    // (repo tabs' needs-input badge) — a stuck/erroring subscribe must never block the rest
     // of this app's own boot, same reasoning as every other member of this group.
     agentSessionsStore.initAgentSessions(),
     // The op log dock's snapshot. A failed hydrate still goes live (createOpLogStore).

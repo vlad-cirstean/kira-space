@@ -345,7 +345,7 @@ function connectionMenu(row: TreeRowVm): MenuItem[] {
       icon: ICON.filter,
       run: () => useFiltersDialogStore().openFiltersDialog(row.connectionId, row.path),
     },
-    // P18 (v1.1) D3: a SQL-only surface, same gate the console's own SQL behaviours use.
+    // A SQL-only surface, same gate the console's own SQL behaviours use.
     ...(schemaDialectFor(record?.kind) !== undefined
       ? [
           {

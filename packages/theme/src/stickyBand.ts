@@ -19,7 +19,7 @@ export interface StickySlot<T> {
   top: number;
 }
 
-/** Connection + database + schema. Deeper ancestors (a group folder, P19) are not worth a third
+/** Connection + database + schema. Deeper ancestors (a group folder) are not worth a third
  * of a narrow panel; the outermost levels are the ones that answer "where am I". */
 export const STICKY_MAX_ROWS = 3;
 

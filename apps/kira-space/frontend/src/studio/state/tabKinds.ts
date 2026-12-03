@@ -104,7 +104,7 @@ function incognitoMenuExtras(tab: TabRecord): MenuItem[] {
   ];
 }
 
-// Every Studio kind (F11): a tab addresses a tree node, so "Reveal in project panel" makes sense
+// Every Studio kind: a tab addresses a tree node, so "Reveal in project panel" makes sense
 // for all seven — an Api tab kind (P2+) supplies its own menuExtras instead, or none at all.
 function revealInProjectPanel(tab: TabRecord): MenuItem[] {
   return [
@@ -125,7 +125,7 @@ function revealInProjectPanel(tab: TabRecord): MenuItem[] {
 }
 
 function noDrop(): void {
-  // definition/browse have no page store of their own (F12) — nothing to free.
+  // definition/browse have no page store of their own — nothing to free.
 }
 
 // The database and API modules' kinds; state/tabKinds.ts merges them into the one TAB_KINDS.
@@ -256,7 +256,7 @@ export const STUDIO_TAB_KINDS: TabKindRegistry<
     isDirty: (id) => useApiTabCloseStore().closeState(id) !== 'clean',
     confirmClose: (id) => useApiTabCloseStore().confirmClose(id),
     dropResources: noDrop,
-    // There is no project panel to reveal an HTTP request into. P71 §5.2: the incognito
+    // There is no project panel to reveal an HTTP request into. the incognito
     // toggle is the one thing this kind appends instead.
     menuExtras: incognitoMenuExtras,
     parseState: parseStateWith(httpRequestTabStateSchema),
@@ -290,7 +290,7 @@ export const STUDIO_TAB_KINDS: TabKindRegistry<
     isDirty: (id) => useApiTabCloseStore().closeState(id) !== 'clean',
     confirmClose: (id) => useApiTabCloseStore().confirmClose(id),
     dropResources: noDrop,
-    // There is no project panel to reveal a gRPC request into. P71 §5.2: 'http-request''s own
+    // There is no project panel to reveal a gRPC request into. 'http-request''s own
     // incognitoMenuExtras.
     menuExtras: incognitoMenuExtras,
     parseState: parseStateWith(grpcRequestTabStateSchema),

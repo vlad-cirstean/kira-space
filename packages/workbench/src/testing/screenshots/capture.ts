@@ -13,7 +13,7 @@ const OUT_DIR = join(ROOT_DIR, 'screenshots');
 export const WINDOW = { width: 1024, height: 640 } as const;
 export const SCALE = 2;
 /** macOS 26 window frame, CSS px rendered at `SCALE`. Provisional until applied from a macOS 26
- *  reference screenshot (P549 step 7). The button art itself is `assets/traffic-lights.svg`. */
+ *  reference screenshot. The button art itself is `assets/traffic-lights.svg`. */
 export const FRAME = {
   radius: 16,
   /** Transparent canvas around the window; holds the baked shadow. */

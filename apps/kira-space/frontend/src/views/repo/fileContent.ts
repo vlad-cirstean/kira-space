@@ -1,7 +1,7 @@
 import type { FileStat } from '@shared/domain/repo';
 import { t } from '@theme/i18n';
 import { errorText } from '@workbench/bridge/codedError';
-// P94 pass 3 §4.3: RepoFileView.vue's mount() read its file two different ways (worktree vs a
+// RepoFileView.vue's mount() read its file two different ways (worktree vs a
 // revision-pinned tab) with near-duplicate try/catch/error-message plumbing around each — lifted
 // out as one pure(ish) async call so mount() itself only branches on the result.
 

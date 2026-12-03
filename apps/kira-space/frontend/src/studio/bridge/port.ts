@@ -27,7 +27,7 @@ const eventListeners = new Map<string, Set<(payload: unknown) => void>>();
 // aborts), which is what retires src/main/index.ts's own `generation` counter — nothing here
 // re-implements it.
 const socket = Stream('engine');
-// P11 F4: WailsSocket wraps the payload in a Blob if binaryType === 'blob'. It defaults to
+// WailsSocket wraps the payload in a Blob if binaryType === 'blob'. It defaults to
 // 'arraybuffer', but this is set explicitly anyway — one line that removes a silent-Blob failure
 // mode across three socket implementations (WailsSocket, native WebSocket, the test mock).
 socket.binaryType = 'arraybuffer';

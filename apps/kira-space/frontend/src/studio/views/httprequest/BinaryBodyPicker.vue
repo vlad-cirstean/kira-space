@@ -17,7 +17,7 @@ import { chooseBodyFile } from './files';
 const props = defineProps<{ tab: HttpRequestTabRecord }>();
 
 // An imported `--data-binary @path` has no size to supply (the renderer never reads a
-// file's bytes, P3 D4) — `size: 0` is that "unknown" state, and formatBytes(0) would print a
+// file's bytes) — `size: 0` is that "unknown" state, and formatBytes(0) would print a
 // misleading "(0 B)" for it, so the parenthetical is omitted entirely rather than lying about it.
 const caption = computed(() => {
   const file = props.tab.state.binaryFile;

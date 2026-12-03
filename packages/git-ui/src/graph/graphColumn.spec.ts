@@ -3,7 +3,7 @@ import { CommitStore, identityRowPlan, type LayoutChunk } from '@kira/git-core';
 import { readSlice } from './graphColumn.ts';
 import { type EdgeSegment, LayoutStore } from './layoutStore.ts';
 
-// P168 Part 18 F1: grouped mode publishes a new plan before its layout lands.
+// Grouped mode publishes a new plan before its layout lands.
 describe('readSlice', () => {
   test('draws no lane while the layout belongs to an older plan', () => {
     const store = new CommitStore();

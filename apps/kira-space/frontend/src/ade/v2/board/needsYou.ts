@@ -5,7 +5,7 @@ import type { Board, Branch, Run, Session } from '../wire';
 import type { StepProgress, TaskProgress } from './progress';
 import { runsOnLabel } from './workflowForm';
 
-// Needs-you list (SPEC2 §11), mockup v2 lines 2490-2520. No CI item: D9 has no CI badge.
+// Needs-you list, mockup v2 lines 2490-2520. No CI item: D9 has no CI badge.
 
 export type NeedsKind =
   | 'stuck run'
@@ -17,7 +17,7 @@ export type NeedsKind =
   | 'setup failed'
   | 'stale merge';
 
-/** Most urgent first (SPEC2 §11); ties break oldest first. */
+/** Most urgent first; ties break oldest first. */
 export const NEEDS_RANK: readonly NeedsKind[] = [
   'stuck run',
   'failed',

@@ -451,7 +451,7 @@ function onKeyValueRowContextMenuFromEvent(e: MouseEvent): void {
       @scroll="onDocScroll"
     >
       <div class="relative" :style="{ height: `${docVirtual.totalSize.value}px` }">
-        <!-- P48 F10-F12: read-only DocumentRow copy, no pointer cursor outside its head. -->
+        <!-- Read-only DocumentRow copy, no pointer cursor outside its head. -->
         <DocumentRow
           v-for="{ vi, view } in visibleDocRows"
           :key="String(vi.key)"

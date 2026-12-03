@@ -8,7 +8,7 @@ import type { TaskProgress } from './progress';
 import { type RebaseAct, rebaseActs } from './rebaseActions';
 
 // Card tag and actions: task step action and branch tag + action, both first-match tables
-// (SPEC2 §4.2, mockup v2 lines 1855-1856 and 1934-1957).
+// (SPEC2, mockup v2 lines 1855-1856 and 1934-1957).
 
 export type Tone = 'amber' | 'red' | 'green' | 'blue' | 'purple' | 'grey';
 

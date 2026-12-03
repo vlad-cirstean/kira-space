@@ -13,7 +13,7 @@ import { data } from '../bridge/data';
 import { useConnectionsStore } from './connections';
 
 // Lives in state/ (not views/keyvalue/) because project/menus.ts must be able to open
-// the upload dialog without importing a views/ module sideways (§11's dependency rule, F17) — the
+// the upload dialog without importing a views/ module sideways (the dependency rule) — the
 // tree's own bucket/prefix rows are a second entry point alongside the object tab's own toolbar.
 export const useObjectStoreStore = defineStore('objectStore', () => {
   const state = reactive({

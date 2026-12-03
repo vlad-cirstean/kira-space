@@ -19,7 +19,7 @@ export const useConnectionsStore = defineStore('connections', () => {
     secretStorage: null,
   });
 
-  // P39 iter2 F8: connectionsState.records is a plain array — every one of its twenty-six
+  // ConnectionsState.records is a plain array — every one of its twenty-six
   // find-by-id call sites re-derived this same predicate. Accepts null/undefined so a call site's
   // own `connectionId ? … : undefined` ternary collapses into the call.
   function connectionRecord(id: string | null | undefined): ConnectionSummary | undefined {
@@ -54,7 +54,7 @@ export const useConnectionsStore = defineStore('connections', () => {
     });
   }
 
-  // P57 finding: `onConnectionsChanged`'s own full-replace (above) and this function's optimistic
+  // `onConnectionsChanged`'s own full-replace (above) and this function's optimistic
   // append are independently scheduled — the Wails server-mode transport (tests/e2e-real/) delivers
   // the event on an independent WebSocket ahead of the bound call's own HTTP response often enough
   // to expose it, and nothing in the desktop transport actually guarantees the opposite order

@@ -70,7 +70,7 @@ export function createPageNavigation<
     await host.load(id, cursor, prevIndex);
   }
 
-  // F7: same in-flight guard as goNext, same reason — a stray second click must
+  // Same in-flight guard as goNext, same reason — a stray second click must
   // not stack a second optimistic pageIndex move on top of one whose load hasn't landed yet.
   async function goPrev(id: string): Promise<void> {
     const tab = host.tab(id);

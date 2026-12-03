@@ -30,8 +30,8 @@ export interface MountHandle {
 export interface MountOptions {
   readonly transport: Transport;
   readonly viewState: ViewStateStore;
-  /** `docs/plans/P7.md` W9: which root to mount — `AppRoot` (the panel, P0-P6) or `ReviewView`
-   *  (the sidebar, §6.8). Defaults to `"graph"` so every pre-P7 call site (and every test that
+  /** Which root to mount — `AppRoot` (the panel) or `ReviewView`
+   *  (the sidebar). Defaults to `"graph"` so every existing call site (and every test that
    *  constructs `MountOptions` without this field) keeps mounting exactly what it always did. */
   readonly view?: 'graph' | 'review';
   /** Only meaningful when `view === "review"` — the cold-bootstrap arm of D40's "how the view
@@ -65,8 +65,8 @@ export interface MountOptions {
   readonly onShowOperations?: () => void;
   /** Repo identity for the view head above the toolbar (graph and review views). */
   readonly repoHead?: RepoHead;
-  /** Review view only: keeps filter, selection, expanded rows and scroll across an unmount
-   *  (P660 Part 2). Every entry key starts with `key`; the host drops that prefix. */
+  /** Review view only: keeps filter, selection, expanded rows and scroll across an unmount.
+   * Every entry key starts with `key`; the host drops that prefix. */
   readonly keep?: { readonly state: KeptViewState; readonly key: string };
 }
 
@@ -77,7 +77,7 @@ export interface MountOptions {
  * which root this call mounts.
  */
 export function mount(container: Element, opts: MountOptions): MountHandle {
-  // §5.1 perf budgets are measured from navigation start (the implicit start of a
+  // Perf budgets are measured from navigation start (the implicit start of a
   // timeOrigin-relative measure); this marks the point the app's own bundle has parsed
   // and begun mounting. App.vue/ReviewView.vue each mark first-paint once mounted (W18 needs it
   // from both roots).

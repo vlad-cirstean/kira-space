@@ -42,9 +42,8 @@ export interface PageSearchApi<M extends { row: number }> {
 
 export type RunSearch<M extends { row: number }> = PageSearchApi<M>['runSearch'];
 
-/** The per-tab match record + its tab-close cleanup registration, once per view module. Moved
- *  here from scan.ts (P39 iter3 F4/D3) — this is about per-tab search *state*, not scanning,
- *  and createPageSearch below is its only caller. */
+/** The per-tab match record + its tab-close cleanup registration, once per view module. This is per-tab search *state*, not scanning;
+ *  createPageSearch below is its only caller. */
 function createSearchState<M extends { row: number }>(): {
   searchState: PageSearchApi<M>['searchState'];
   clearSearchState(tabId: string): void;

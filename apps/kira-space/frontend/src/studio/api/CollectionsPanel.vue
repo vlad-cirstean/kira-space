@@ -53,7 +53,7 @@ function onSearch(value: string): void {
   collectionsStore.search = value;
 }
 
-// P104 §3, P107 T1-17: PanelShell's own header/search-reveal/type-ahead-redirect logic, via the
+// PanelShell's own header/search-reveal/type-ahead-redirect logic, via the
 // shared usePanelHeaderSearch composable rather than an inline copy.
 const rootEl = useTemplateRef<HTMLElement>('rootEl');
 const { showSearch, toggleSearch } = usePanelHeaderSearch(rootEl, {

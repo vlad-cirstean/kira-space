@@ -4,7 +4,7 @@ import { reactive, toRefs } from 'vue';
 import { useSettingsStore } from '../../state/settings';
 import { control } from '../bridge/control';
 
-// M1 §6.2: the Database MCP section's own store — a status-plus-last-action shape, hydrated at
+// The Database MCP section's own store — a status-plus-last-action shape, hydrated at
 // boot (main.ts).
 const DEFAULT_STATUS: DbMcpStatus = {
   running: false,

@@ -1,4 +1,4 @@
-/* P110 I2-18 (M8): the app-owned `{{variable}}` decoration classes that both engines paint --
+/* The app-owned `{{variable}}` decoration classes that both engines paint --
    MonacoHost.vue's own tokenizer output (theme.ts's `.cm-kira-*` -> `.kira-ed-*` rename) and
    AutocompleteField.vue's `v-html` overlay (api/state/variableCompletion.ts's `classFor`). Both
    copies carried byte-identical declarations under their own `:deep()`/scoped selector.

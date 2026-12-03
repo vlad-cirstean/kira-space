@@ -134,7 +134,7 @@ function nextMonth(): void {
   }
 }
 
-// D33a: "the prev/next arrows stay and act on whatever the current mode pages" — one month in
+// "the prev/next arrows stay and act on whatever the current mode pages" — one month in
 // the day grid, one year in the month grid, one 16-year block in the year grid.
 function pagePrev(): void {
   if (mode.value === 'days') prevMonth();
@@ -253,7 +253,7 @@ const secondText = computed<string>({
         @click="pagePrev"
       />
       <TextTooltip :text="t('studio.dateTimePicker.cycleView.tooltip')">
-        <!-- P42 D33a: a plain <button> now, so the label itself is the mode-cycling control --
+        <!-- A plain <button> now, so the label itself is the mode-cycling control --
                reset to look like the <span> it replaces rather than a bordered control. -->
         <Button
           type="button"

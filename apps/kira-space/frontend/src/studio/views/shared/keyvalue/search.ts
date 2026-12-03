@@ -11,8 +11,8 @@ export interface Match {
   end: number;
 }
 
-// Searches the loaded page only, never the server — same discipline as grid/search.ts (§8.5's
-// D28), applied to keyvalue's own two-column shape.
+// Searches the loaded page only, never the server — same discipline as grid/search.ts,
+// applied to keyvalue's own two-column shape.
 const runSearch: RunSearch<Match> = (tabId, q, onProgress) => {
   const page = getPage(tabId);
   // KeyValueView.vue reports its own visible window (VirtualList's visible-range

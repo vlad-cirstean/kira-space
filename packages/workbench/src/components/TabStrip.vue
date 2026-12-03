@@ -283,7 +283,7 @@ watch(
   { immediate: true },
 );
 
-// P31 D7/F9: this strip's own horizontal scrollbar is deliberately thin/subtle — without this, the
+// This strip's own horizontal scrollbar is deliberately thin/subtle — without this, the
 // strip is reachable only by trackpad.
 function onWheel(e: WheelEvent): void {
   if (wheelToHorizontal(stripRef.value, e)) e.preventDefault();

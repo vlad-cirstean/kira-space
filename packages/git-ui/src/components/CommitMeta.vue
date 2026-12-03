@@ -116,7 +116,7 @@ const SIGNATURE_TEXT: Readonly<Record<string, MessageKey>> = {
   E: 'git.signature.uncheckable.status',
 };
 
-/** `undefined` for an unsigned commit (`status: "N"`) — §6.4/W7: "an unsigned commit shows no
+/** `undefined` for an unsigned commit (`status: "N"`) —: "an unsigned commit shows no
  *  row, not an empty one". */
 const signatureText = computed<string | undefined>(() => {
   const signature = props.detail?.signature;

@@ -26,7 +26,7 @@ export const useRepoLinksStore = defineStore('repoLinks', () => {
 
   /** One batched `RepoWorktreeLinks` call — every row, no `ids` scoping (§4.2: both callers
    *  refresh the whole list). A row RepoWorktreeLinks could not read comes back with
-   *  `parentId: ''` already (the Go side's own safe default, §4.2) — nothing extra to
+   *  `parentId: ''` already (the Go side's own safe default) — nothing extra to
    *  special-case here. */
   async function refreshRepoWorktreeLinks(): Promise<void> {
     const rows = await control.codeWorkspaceRepoWorktreeLinks();
@@ -42,7 +42,7 @@ export const useRepoLinksStore = defineStore('repoLinks', () => {
     byRepoId.set(childId, parentId);
   }
 
-  // §4.4 trigger 2: an import, a remove, or a P82 worktree switch changes the row set — a new row
+  // An import, a remove, or a worktree switch changes the row set — a new row
   // must not render as a flash-then-vanish duplicate, and a removed one must not linger in the
   // map.
   watch(

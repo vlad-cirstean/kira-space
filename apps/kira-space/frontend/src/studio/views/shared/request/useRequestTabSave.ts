@@ -22,7 +22,7 @@ export interface UseRequestTabSaveOptions<T> {
 export function useRequestTabSave<T>(options: UseRequestTabSaveOptions<T>) {
   function onSave(): void {
     if (options.incognito()) return;
-    // P108 F4: still finding out whether this itemId is a genuinely saved row or an orphan —
+    // Still finding out whether this itemId is a genuinely saved row or an orphan —
     // wait rather than guessing (the UI disables the Save button for the same reason, but this
     // guard also covers the api.save command/shortcut, which the disabled attribute doesn't).
     if (options.unresolved?.()) return;

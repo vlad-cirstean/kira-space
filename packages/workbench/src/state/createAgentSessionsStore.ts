@@ -33,8 +33,7 @@ export function createAgentSessionsStore(control: AgentSessionsControl) {
     });
 
     // Replaces the session list wholesale and prunes activity of every terminal id no longer
-    // listed — what makes a killed tab's activity disappear even when SessionEnd never arrived
-    // (§13 rule 5).
+    // listed — what makes a killed tab's activity disappear even when SessionEnd never arrived.
     function applySessions(event: AgentSessionsEvent): void {
       state.sessions = event.sessions;
       const live = new Set(event.sessions.map((s) => s.terminalId));

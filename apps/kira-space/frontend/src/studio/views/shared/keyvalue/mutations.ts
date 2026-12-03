@@ -59,7 +59,7 @@ export async function deleteKey(viewKey: string, keyName: string): Promise<void>
   // The key is gone, but reload still runs so no stale rows linger; the read surfaces the ordinary "key no longer
   // exists" condition.
   await mutate(viewKey, [{ kind: 'delete', key: { [KEY_SENTINEL]: keyName } }], (host) => {
-    // P43 F11/D15: a deleted key's own container level (the level a Browse tab shows) just lost
+    // A deleted key's own container level (the level a Browse tab shows) just lost
     // a member — a no-op when no Browse tab is open (browseInvalidate's own contract).
     browseInvalidate(host.connectionId, pathParent(host.path) ?? '');
   });
@@ -89,7 +89,7 @@ export async function addKey(
       },
     ],
   });
-  // P43 F11/D15: the new key's own container level just gained a member.
+  // The new key's own container level just gained a member.
   browseInvalidate(host.connectionId, pathParent(host.path) ?? '');
   const databaseSegment = decodePath(host.connectionId, host.path).segments.find(
     (s) => s.kind === 'database',

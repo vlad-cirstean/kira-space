@@ -75,7 +75,7 @@ const saveMutation = useMutation({
   onSuccess: invalidate,
 });
 
-// P107 T2-19: shared in-app substitute for window.prompt() (Electron's renderer doesn't implement
+// Shared in-app substitute for window.prompt() (Electron's renderer doesn't implement
 // it) — see packages/workbench/src/prompt/useTextPrompt.ts.
 const {
   prompt: textPrompt,

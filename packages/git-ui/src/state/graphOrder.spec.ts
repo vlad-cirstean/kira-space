@@ -18,7 +18,7 @@ function commit(n: number, parents: number[]) {
 }
 
 describe('GraphOrderState expansion survives a partial-store rebuild', () => {
-  // P168 Part 18 F7: a restart-at-zero re-walk rebuilds before older branches have streamed in.
+  // A restart-at-zero re-walk rebuilds before older branches have streamed in.
   test('expanded group keeps its key while its rows are not loaded yet', () => {
     const order = new GraphOrderState();
     order.setCollapseEnabled(true);

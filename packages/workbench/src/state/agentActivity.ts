@@ -22,7 +22,7 @@ function emptyActivity(sessionId: string | null, now: number): AgentActivity {
 }
 
 function reduceNotification(base: AgentActivity, event: AgentEvent, now: number): AgentActivity {
-  // idle_prompt/auth_success: an idle session is not "needs input" (design §1) — phase stays
+  // idle_prompt/auth_success: an idle session is not "needs input" (design) — phase stays
   // put and message is not overwritten with text that was never a request for input.
   if (event.notificationType === 'idle_prompt' || event.notificationType === 'auth_success') {
     return { ...base, at: now };
@@ -91,8 +91,8 @@ export function reduceAgentActivity(
       // wakeArmed carries a session into 'waiting' (waiting on monitor) instead of 'idle' — the
       // one signal this reducer has that the session is expecting an external event, not the user.
       const phase = base.wakeArmed ? 'waiting' : 'idle';
-      // Clears everything else (P86 §13 rule 4), which is what heals a session that lost a
-      // PostToolUse to the listener's own bounds (internal/harness/claude/hooks/http.go §6.1).
+      // Clears everything else, which is what heals a session that lost a
+      // PostToolUse to the listener's own bounds (internal/harness/claude/hooks/http.go).
       return {
         ...base,
         phase,

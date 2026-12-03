@@ -2,7 +2,7 @@ import { fetchRequiredServices, needsStart } from '../services/requiredServices'
 import type { RequiredService } from '../wire';
 import { useAdeServicesGateStore } from './adeServicesGate';
 
-// The ask is advisory: a failed read of the services never blocks a start (P697 review R1-3).
+// The ask is advisory: a failed read of the services never blocks a start.
 /** Asks about the task's required services before a user start. */
 export function useServicesGate() {
   const gate = useAdeServicesGateStore();

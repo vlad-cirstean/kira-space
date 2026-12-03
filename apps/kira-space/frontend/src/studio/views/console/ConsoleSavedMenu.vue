@@ -39,7 +39,7 @@ const savedQuery = useQuery(() => {
 });
 const saved = computed<SavedConsoleQuery[]>(() => savedQuery.data.value ?? []);
 
-// P107 T2-19: shared in-app substitute for window.prompt() — see
+// Shared in-app substitute for window.prompt() — see
 // packages/workbench/src/prompt/useTextPrompt.ts (same one FilterHistoryMenu.vue uses).
 const {
   prompt: textPrompt,

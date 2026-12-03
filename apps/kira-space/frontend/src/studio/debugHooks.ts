@@ -33,7 +33,7 @@ import {
 import { useStreamSearchStore } from './views/stream/search';
 
 /** What `window.__kiraRetention` reports for one of the five page stores — the decode/view
- *  caches `__kiraRetainedBytes` cannot see, since that sums `page.byteSize` only (F2). */
+ *  caches `__kiraRetainedBytes` cannot see, since that sums `page.byteSize` only. */
 interface KiraRetentionStoreStats {
   entries: number;
   pageBytes: number;
@@ -58,11 +58,11 @@ interface KiraRetentionSnapshot {
     console: number;
     stream: number;
   };
-  /** F8/C7: distinct `chunk.data.buffer` identities across every page every store holds, and
+  /** Distinct `chunk.data.buffer` identities across every page every store holds, and
    *  their summed byte length — the one figure `totalRetainedBytes()` structurally cannot see,
    *  since a multi-page ExecuteResponse frame shares one ArrayBuffer across every page it carried. */
   frameBuffers: { count: number; bytes: number };
-  /** explainResults.ts's own module-level plan store (P12 round 1 finding #10) — entirely
+  /** explainResults.ts's own module-level plan store — entirely
    *  separate from `stores.console` above, which only covers resultPages.ts's page store. */
   explainPlans: number;
 }

@@ -59,7 +59,7 @@ export const useRepoHeadsStore = defineStore('repoHeads', () => {
     }
   }
 
-  // §12.3 trigger 2: an import, a remove, or a P82 worktree switch changes the row set — a new row
+  // An import, a remove, or a worktree switch changes the row set — a new row
   // must not render headless, and a removed one must not linger in the map.
   watch(
     () => [codeReposStore.records, visibility.showHidden] as const,

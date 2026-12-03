@@ -51,7 +51,7 @@ export function useInlineBlame(): InlineBlameHandle {
 
   function attach({ source, reveal, editor, mod }: InlineBlameAttachParams): void {
     if (blameController) return;
-    // 7d (moved, P76 §4/§5.3): one lease for this mount, shared by the status item and the
+    // 7d (moved): one lease for this mount, shared by the status item and the
     // annotation's reveal action — the controller has no transport of its own, so whoever leases
     // it disposes it.
     const lease = reveal ? gitTransportFor(reveal.workspaceRepoId) : undefined;

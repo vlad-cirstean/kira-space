@@ -32,7 +32,7 @@ async function mountReview(): Promise<void> {
   }
   if (!container.value) return; // unmounted (workspace closed) before this ran.
 
-  // §8.4/S13: review.open's own cold-mount hand-off (hostHandlers.ts) — consumed once, so a later
+  // Review.open's own cold-mount hand-off (hostHandlers.ts) — consumed once, so a later
   // remount (there isn't one, this component mounts exactly once per workspace, S14) never
   // re-applies a stale target.
   const target = takePendingReviewTarget(props.repoId);

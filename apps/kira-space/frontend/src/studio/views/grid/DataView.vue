@@ -153,7 +153,7 @@ async function onCommit(): Promise<void> {
 
 function onDiscard(): void {
   pendingChangesStore.discardPending(props.tab.id);
-  // P43 F5/D7: a discard resolves the very staging that a prior actionError was about — an error
+  // A discard resolves the very staging that a prior actionError was about — an error
   // strip surviving it would be pointing at a change that no longer exists.
   gridViewStore.setActionError(props.tab.id, null);
 }
@@ -381,7 +381,7 @@ function onCloseSearch(): void {
           >
             <AlertDescription>{{ rt.error.message }}</AlertDescription>
           </Alert>
-          <!-- P43 F5/D7: a failed commit, distinct from a failed load above — the grid is still
+          <!-- A failed commit, distinct from a failed load above — the grid is still
                showing a perfectly valid page, only the write was refused. -->
           <Alert
             strip

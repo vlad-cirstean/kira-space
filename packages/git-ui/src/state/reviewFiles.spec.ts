@@ -226,7 +226,7 @@ describe('ReviewFilesState — a failed mark() surfaces on markError instead of 
   });
 });
 
-// P168 Part 18 F9: a mark made while another is in flight used to be dropped silently.
+// A mark made while another is in flight used to be dropped silently.
 describe('ReviewFilesState — marks queue instead of dropping', () => {
   test('a second mark during an in-flight one is sent after it, in order', async () => {
     const transport = new FakeTransport();

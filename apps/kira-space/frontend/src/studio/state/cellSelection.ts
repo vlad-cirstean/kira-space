@@ -10,7 +10,7 @@ export interface SelectedCell {
   connectionId: string | null;
   /** Encoded NodePath of the tab's target — the override key's second component. */
   path: string;
-  /** Index into the page's own `columns`/`chunks`, never a display position (§0 note 4). */
+  /** Index into the page's own `columns`/`chunks`, never a display position. */
   columnIndex: number;
   column: ColumnDescriptor;
   /** Row index within the loaded page, 0-based, as the grid's gutter shows it minus one. */
@@ -36,7 +36,7 @@ export interface SelectedCell {
    *  own `onBeforeEditCell` does; `undefined` means "this view has no generated-column concept"
    *  (every publisher other than the grid), treated identically to `false`. */
   generated?: boolean;
-  /** F3: this row is staged for delete right now. Republished whenever that changes (not just
+  /** This row is staged for delete right now. Republished whenever that changes (not just
    *  when the selection itself moves) so the dock can't go on offering Save for a row the grid
    *  would refuse it for — `pendingChanges.ts`'s own `stageEdit` already refuses it silently. */
   pendingDelete?: boolean;

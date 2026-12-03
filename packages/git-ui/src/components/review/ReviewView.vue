@@ -57,13 +57,13 @@ const refsState = new RefsState(bridge);
 const review = shallowRef<ReviewSessionState | undefined>(undefined);
 const reviewFiles = shallowRef<ReviewFilesState | undefined>(undefined);
 const reviewComments = shallowRef<ReviewCommentsState | undefined>(undefined);
-// P108 F12: this instance's own root, so a document-level handler below can tell a key/click that
+// This instance's own root, so a document-level handler below can tell a key/click that
 // landed inside it from one that landed in a sibling mount (a graph tab, another review sidebar).
 const rootEl = useTemplateRef<HTMLElement>('rootEl');
 const repoId = ref<string | undefined>(undefined);
 const noActiveRepo = ref(false);
 // Same treatment as App.vue's own boot error — "Loading…" forever is not an acceptable
-// rendering of a failed bootstrap() (F7).
+// rendering of a failed bootstrap().
 const boot = useAsyncAction(() => bootstrap());
 const bootError = boot.error;
 
@@ -396,7 +396,7 @@ useReviewAnnouncements(review, announce);
     class="flex flex-col h-full w-full relative bg-bg text-fg font-ui text-graph-md overflow-hidden"
     :data-connection-state="connectionState"
   >
-    <!-- MountRoot.vue's own TooltipProvider (Part 2 §3.5) already wraps this
+    <!-- MountRoot.vue's own TooltipProvider (Part 2) already wraps this
          root, so no tooltip surface of this component's own is needed. -->
     <span class="sr-only" data-testid="connection-state">{{ connectionState }}</span>
     <div class="sr-only" role="status" aria-live="polite" data-testid="live-announcements">

@@ -15,7 +15,7 @@ import { classifyLoadError, createRuntimeStore } from '../shared/viewOp';
 interface BrowseViewRuntime {
   status: 'idle' | 'loading' | 'error';
   error: { code: string; message: string } | null;
-  /** P43 F6/D7: the last *action* (a key/object delete from this level) that failed, verbatim
+  /** The last *action* (a key/object delete from this level) that failed, verbatim
    *  from the server — sibling to `error` (a failed *load*), never a reuse of it. Cleared by the
    *  next successful action or load. */
   actionError: string | null;
@@ -282,7 +282,7 @@ export const useBrowseViewStore = defineStore('browseView', () => {
     selectRow,
     ensureKeyTypes,
     invalidateLevel,
-    /** P43 F6/D7: written by browse/menu.ts's own catch around a row's Delete item. */
+    /** Written by browse/menu.ts's own catch around a row's Delete item. */
     setActionError,
   };
 });

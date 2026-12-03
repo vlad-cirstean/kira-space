@@ -382,7 +382,7 @@ onMounted(() => {
     >
       <AlertDescription>{{ rt.error.message }}</AlertDescription>
     </Alert>
-    <!-- P43 F6/D7: a failed delete from this level, distinct from a failed load above. -->
+    <!-- A failed delete from this level, distinct from a failed load above. -->
     <Alert strip v-if="rt?.actionError" variant="error" data-testid="browse-action-error">
       <AlertDescription>{{ rt.actionError }}</AlertDescription>
     </Alert>

@@ -23,7 +23,7 @@ export const ACTION_ICONS = {
 
 export type IconAction = keyof typeof ACTION_ICONS;
 
-/** Mapping of `refBadges.ts`'s badge kinds to codicon names (P4 W7, table) — kept
+/** Mapping of `refBadges.ts`'s badge kinds to codicon names, kept
  *  separate from `ACTION_ICONS` because these decorate a `DecorationRef` kind, not an action. */
 export const BADGE_ICONS = {
   localBranch: 'git-branch',

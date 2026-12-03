@@ -22,7 +22,7 @@ export interface UseTerminalMountOptions {
   tabId: string;
   /** Read once, at the tab's very first mount — never watched (this component is keyed by tab.id,
    *  so its identity never changes across this instance's lifetime; a session, once open, is never
-   *  reopened for the same tab, §7.3/§7.4 below). */
+   *  reopened for the same tab). */
   tabState: TerminalMountTabState;
   /** The caller's own template ref (`<div ref="container" />`) — kept caller-owned, not created
    *  and returned here, so each view's own `container` binding stays a real script reference (not

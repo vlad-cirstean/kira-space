@@ -26,7 +26,7 @@ import { setPage } from './page';
 interface DocumentViewRuntime extends PagedViewRuntime {
   rowCount: number;
   prevToken: string | null;
-  /** P43 F3/D4: highlight-only local UI state, narrowed to a single row index since a document has
+  /** Highlight-only local UI state, narrowed to a single row index since a document has
    *  no columns to select within — this view mounts no cell editor dock to publish into at all. */
   selectedRow: number | null;
   /** Unapplied filter-row text; `null` shows the committed value. Survives a tab switch. */
@@ -132,7 +132,7 @@ export const useDocumentViewStore = defineStore('documentView', () => {
   });
 
   function setSearch(tabId: string, text: string): void {
-    // P43 F7/D10: same reasoning as views/grid/state.ts's setFilter — a count taken under the
+    // Same reasoning as views/grid/state.ts's setFilter — a count taken under the
     // previous search text answers a different question, not a drifted answer to this one.
     clearCount(ensureRuntime(tabId));
     void restart(tabId, { search: text });

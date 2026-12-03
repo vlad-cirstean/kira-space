@@ -85,7 +85,7 @@ function mcpDescriptionFirstLine(conn: ConnectionSummary): string {
               <FieldDescription v-if="mcpDescriptionFirstLine(conn)">{{
                 mcpDescriptionFirstLine(conn)
               }}</FieldDescription>
-              <!-- M5 §7.5: extends this existing read-only glance — no second full editor
+              <!-- Extends this existing read-only glance — no second full editor
                here (M2's own established split); editing lives in the connection's own
                Privacy tab. -->
               <FieldDescription

@@ -22,7 +22,7 @@ export type { TimelineEntry };
 // Pure port of mockup v2 `renderVals()` lines 1527-1572 (task order) and 1864-1985 (first-10 cap,
 // hours, bands) on the wire types. No clock read: `today` and `localDayOf` are inputs.
 
-/** SPEC2 §4: only the first 10 work items are shown until the user loads the rest. */
+/** Only the first 10 work items are shown until the user loads the rest. */
 export const ITEM_LIMIT = 10;
 /** Day bands shown from today; work dated further out sits in the tail band. */
 export const WINDOW_DAYS = 7;

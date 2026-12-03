@@ -38,7 +38,7 @@ import { useGrpcRequestViewStore } from './state';
 
 // Three segments — Messages · Metadata · History — and deliberately no Raw (D14
 // answers P9 OQ-9: absent, not a degraded pane — the message list and this status line
-// already are the honest view for this protocol, F7).
+// already are the honest view for this protocol).
 const props = defineProps<{ tab: GrpcRequestTabRecord }>();
 const grpcRequestViewStore = useGrpcRequestViewStore();
 const grpcCallHistoryStore = useGrpcCallHistoryStore();

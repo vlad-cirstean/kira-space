@@ -32,7 +32,7 @@ const maskedNames = computed(() =>
 const hasRevealedAny = computed(() => Object.keys(copyAsCurlStore.revealedSecretValues).length > 0);
 
 const stripTone = computed<'info' | 'warn'>(() => (hasRevealedAny.value ? 'warn' : 'info'));
-// D10 step 5: "the strip says which names are still masked" — true whether nothing has been
+// "the strip says which names are still masked" — true whether nothing has been
 // revealed yet, or a reveal for one name succeeded while another was cancelled/errored/declined.
 const stripText = computed(() => {
   const masked = maskedNames.value;
@@ -46,7 +46,7 @@ const stripText = computed(() => {
   );
 });
 
-// P6 D12 fact 2: {{$…}} values are frozen into the command on open (D10 whole reason to exist) —
+// {{$…}} values are frozen into the command on open —
 // a `resolved` ref whose name still starts with '$' is exactly a generated dynamic value, since a
 // deferred (secret) ref never reaches 'resolved' until applySecretValues fills it in later.
 const hasDynamicValue = computed(() =>

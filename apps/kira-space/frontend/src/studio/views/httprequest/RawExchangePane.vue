@@ -16,7 +16,7 @@ import { useHttpHistoryViewing } from './history';
 import { useHttpRequestViewStore } from './state';
 
 // The inspector — the SPEC's own "view the exact bytes sent and received", with
-// its fidelity stated rather than assumed. F16: lives here (views/httprequest/), not http/, because
+// its fidelity stated rather than assumed. lives here (views/httprequest/), not http/, because
 // it is mounted from inside ResponsePane.vue and needs MonacoHost/theme/primitives.
 const props = defineProps<{
   tab: HttpRequestTabRecord;
@@ -71,7 +71,7 @@ const storedResponseText = computed(() => {
   return `${buildResponseHead(response.value)}\n\n${response.value.body}`;
 });
 
-// requestBodyStorageTruncated finally gets a reader (F8) — this is the one place a
+// requestBodyStorageTruncated finally gets a reader — this is the one place a
 // stored entry's request can be seen at all, so it is also the one place this flag can be shown.
 const requestBodyStorageTruncated = computed(
   () => viewingStored.value?.snapshot.requestBodyStorageTruncated ?? false,

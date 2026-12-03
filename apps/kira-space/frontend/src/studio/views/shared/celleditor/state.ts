@@ -37,14 +37,14 @@ export const useCellEditorFormatStore = defineStore('cellEditorFormat', () => {
   }
 
   /** connection-read-only wins, so forced case is always the visible one. `null` means the
-   * cell is genuinely editable in the grid — the panel itself stays read-only regardless
-   *  (D4), but no chip is shown for it. */
+   * cell is genuinely editable in the grid — the panel itself stays read-only regardless,
+   * but no chip is shown for it. */
   function readOnlyReasonFor(cell: SelectedCell): ReadOnlyReason | null {
     if (cell.stale) return 'connection-lost';
     if (cell.masked) return 'masked';
     const record = useConnectionsStore().connectionRecord(cell.connectionId);
     if (record?.readOnly) return 'connection-read-only';
-    // F3: same order the grid gate uses (onBeforeEditCell: !canEditTable() || isDeleted, then
+    // Same order the grid gate uses (onBeforeEditCell: !canEditTable() || isDeleted, then
     // generated, then truncated) — connection-read-only above is canEditTable()'s own veto.
     if (cell.pendingDelete) return 'pending-delete';
     if (cell.generated) return 'generated-column';

@@ -116,7 +116,7 @@ function warningLabel(code: string): string {
   return key ? t(key) : code;
 }
 
-// row.error is "<code>: <detail>" (a resolveFields skip, D11) or a bare code/message. Only the
+// row.error is "<code>: <detail>" (a resolveFields skip) or a bare code/message. Only the
 // leading segment is a known reason code; an unmapped prefix (a Creator/Validate error) falls
 // back to the raw text.
 function reportErrorLabel(row: DataGripReportRow): string {

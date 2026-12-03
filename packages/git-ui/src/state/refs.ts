@@ -26,7 +26,7 @@ export class RefsState {
 
   readonly #bridge: BridgeClient;
   readonly #repo: RepoScopedReload;
-  /** F5: a `refsChanged` event fired twice in quick succession can reply out of order — only the
+  /** A `refsChanged` event fired twice in quick succession can reply out of order — only the
    *  latest issued `reload()` is ever allowed to apply. */
   readonly #reloadRequest = createLatestRequest<ResultOf<'refs.list'>>(isCancelledTransport);
 

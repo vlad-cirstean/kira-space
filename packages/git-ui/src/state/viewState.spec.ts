@@ -8,7 +8,7 @@ import {
 } from './viewState.ts';
 
 /** A v8-shaped blob, matching `PersistedViewState`'s current fields exactly (adds
- *  `collapseBranches`, P93 §4.4). */
+ *  `collapseBranches`). */
 function v8Blob(overrides: Partial<PersistedViewState> = {}): PersistedViewState {
   return {
     version: 8,
@@ -170,7 +170,7 @@ describe('parsePersistedViewState — P93 §4.4 version 7 -> 8', () => {
     expect(store.read()).toBeNull();
   });
 
-  // G23 D12/F11: the four search toggles/scope round-trip like every other field — a v8 blob
+  // The four search toggles/scope round-trip like every other field — a v8 blob
   // with non-default values for all four survives read() back unchanged.
   test('a v8 blob with non-default search toggles/scope round-trips exactly', () => {
     const blob = v8Blob({
@@ -185,7 +185,7 @@ describe('parsePersistedViewState — P93 §4.4 version 7 -> 8', () => {
     expect(store.read()).toEqual(blob);
   });
 
-  // G-UX D9: searchOpen round-trips like every other boolean field.
+  // G-UX: searchOpen round-trips like every other boolean field.
   test('a v8 blob with searchOpen: true round-trips exactly', () => {
     const blob = v8Blob({ searchOpen: true });
     expect(parsePersistedViewState(blob)).toEqual(blob);

@@ -57,7 +57,7 @@ export const useConfirmDialogStore = defineStore('confirmDialog', () => {
     options: ConfirmOptions & { secondaryLabel?: string },
     resolve: (choice: ConfirmChoice) => void,
   ): void {
-    // F9: a second call before the first settles would otherwise overwrite `state.resolve`,
+    // A second call before the first settles would otherwise overwrite `state.resolve`,
     // leaving the first caller's promise pending forever. Settle it (as a decline) first.
     state.resolve?.('cancel');
     state.title = options.title;

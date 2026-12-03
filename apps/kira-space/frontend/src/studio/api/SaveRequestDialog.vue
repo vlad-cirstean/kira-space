@@ -38,7 +38,7 @@ const {
   if (failure !== null) throw new Error(failure);
 });
 
-/** Every collection, each carrying its own folders as a real <optgroup> (F7) — the value encodes
+/** Every collection, each carrying its own folders as a real <optgroup> — the value encodes
  *  both halves because a folder id alone does not say which collection it belongs to. */
 const collectionTargets = computed(() =>
   collectionsStore.collections.map((collection) => ({

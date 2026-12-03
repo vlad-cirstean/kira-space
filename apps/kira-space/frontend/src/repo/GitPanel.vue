@@ -101,10 +101,10 @@ const { showSearch, toggleSearch } = usePanelHeaderSearch(rootEl, {
 });
 
 onMounted(() => {
-  // P83 plan §12.3 trigger 1: the panel is mounted for as long as the Git module is, so this is
+  // The panel is mounted for as long as the Git module is, so this is
   // once per session, not once per render.
   void repoHeadsStore.refreshRepoHeads();
-  // P84 §4.4 trigger 1: same reasoning — one batched worktree-parent read per session, not once
+  // Same reasoning — one batched worktree-parent read per session, not once
   // per row.
   void repoLinksStore.refreshRepoWorktreeLinks();
 });

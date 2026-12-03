@@ -39,7 +39,7 @@ const candidateOptions = computed<PickerOption[]>(() =>
 );
 
 // `transport-closed` (the host disconnecting mid-request) is hidden outright — this panel
-// is about to be replaced by the boot-error banner (F8) rather than needing its own copy of it.
+// is about to be replaced by the boot-error banner rather than needing its own copy of it.
 const pick = useAsyncAction(
   async (option: PickerOption) => {
     const result = await props.repoState.open(option.value);

@@ -85,7 +85,7 @@ function worktreeRecordId(path: string): string {
 }
 
 // A row with a non-empty parentId never renders at the top level — only nested under its
-// anchor's twisty (`worktreeEntries` below). §4.4: reads this panel's own PanelShell search box
+// anchor's twisty (`worktreeEntries` below). reads this panel's own PanelShell search box
 // (`props.search`), not the Studio tree's own `treeState.search`.
 const filteredRepos = computed<RepoSummary[]>(() => {
   const topLevel = visibility.listed;
@@ -93,7 +93,7 @@ const filteredRepos = computed<RepoSummary[]>(() => {
 });
 const hueById = computed(() => new Map(filteredRepos.value.map((r) => [r.id, hueOfName(r.color)])));
 
-// P107 T2-19: shared in-app substitute for window.prompt() (Electron's renderer doesn't implement
+// Shared in-app substitute for window.prompt() (Electron's renderer doesn't implement
 // it) — see packages/workbench/src/prompt/useTextPrompt.ts.
 const {
   prompt: textPrompt,
@@ -254,7 +254,7 @@ function repoMenuItems(repo: RepoSummary): MenuItem[] {
       rename: () => startRepoRename(repo.id),
       // Collapse first, so the lease release is synchronous with the close instead of a
       // watch flush later — the same reason quickOpen.ts:178 exposes dropQuickOpen alongside its
-      // own watch. The §6.6 watch would collapse it anyway.
+      // own watch. That watch would collapse it anyway.
       close: () => closeRepo(repo.id),
       remove: () => onRemoveRepo(repo.id, repo.name),
     }),

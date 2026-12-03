@@ -40,7 +40,7 @@ const httpHistoryStore = useHttpHistoryStore();
 const rt = computed(() => httpRequestViewStore.runtime[props.tab.id]);
 // The list (count only here; the History pane's own observer enables it) and the viewed
 // entry's snapshot are TanStack queries — the list's initial fetch and the itemId-change refetch
-// (Save as… adopts a scratch tab's history, P8 D14/C5) are the composable's own prefetch.
+// (Save as… adopts a scratch tab's history) are the composable's own prefetch.
 const { entries: historyEntries } = useHttpHistoryList(() => props.tab);
 const { viewing } = useHttpHistoryViewing(() => props.tab.id);
 
@@ -123,11 +123,11 @@ const redirectCaption = computed(() => {
 });
 
 // A view toggle, never an edit — Pretty shows the formatted body, Raw the bytes exactly
-// as received. Neither ever mutates response.body itself (it is read-only runtime state, D6).
+// as received. Neither ever mutates response.body itself (it is read-only runtime state).
 
 // The two storage notices — only meaningful while viewing a stored entry (the live
 // response carries neither flag). Separate from, and additional to, bodyTruncated's own transfer
-// message (F9) — one is about the transfer, the other about what history chose to keep.
+// message — one is about the transfer, the other about what history chose to keep.
 const bodyStorageTruncated = computed(() => viewing.value?.snapshot.bodyStorageTruncated ?? false);
 const requestFieldsElided = computed(() => viewing.value?.snapshot.requestFieldsElided ?? false);
 const bodyNotStored = computed(() => (viewing.value ? !viewing.value.snapshot.bodyStored : false));

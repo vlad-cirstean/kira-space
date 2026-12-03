@@ -49,7 +49,7 @@ export class StashState {
   readonly #bridge: BridgeClient;
   readonly #repo: RepoScopedReload;
   #showController: AbortController | undefined;
-  /** F5: a `refsChanged` event fired twice in quick succession can reply out of order. */
+  /** A `refsChanged` event fired twice in quick succession can reply out of order. */
   readonly #reloadRequest = createLatestRequest<ResultOf<'stash.list'>>(isCancelledTransport);
 
   constructor(bridge: BridgeClient) {
@@ -85,7 +85,7 @@ export class StashState {
     if (repoId === undefined) return;
     // A repo switch (or close) that lands while this request was in flight must not let a stale
     // reply overwrite the newer repo's own state — the same guard `RefsState.reload` makes — and
-    // F5: two `refsChanged` events in quick succession must not let the older one land last.
+    // Two `refsChanged` events in quick succession must not let the older one land last.
     const outcome = await this.#reloadRequest.run(
       (signal) => this.#bridge.request('stash.list', { repoId }, signal),
       () => this.#repo.isCurrent(repoId),

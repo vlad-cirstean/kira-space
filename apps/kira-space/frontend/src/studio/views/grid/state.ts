@@ -201,7 +201,7 @@ export const useGridViewStore = defineStore('gridView', () => {
     // `runCount` reads the stale L3 entry (cache hit, not op-logged) instead of recounting. Skipped without a prior
     // count.
     if (runtime[tabId]?.count) await runCount(tabId);
-    // P43 F10/D14: a second tab open on this same table kept rendering rows this commit just
+    // A second tab open on this same table kept rendering rows this commit just
     // changed — this tab is already correcting itself above, so it is the one excepted here.
     reloadTabsForTarget(tab.connectionId, tab.path, tabId);
   }

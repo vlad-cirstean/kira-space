@@ -1,5 +1,5 @@
 /**
- * `docs/plans/P4.md` W8: this file exports only *which class* a lane gets, never a colour value.
+ * This file exports only *which class* a lane gets, never a colour value.
  * The lane colours are `--color-graph-lane-N` in `theme/git.css`; SVG reads them through the
  * `stroke-`/`fill-` utilities below, so a theme change reaches the graph with no JavaScript.
  */

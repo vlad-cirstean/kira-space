@@ -28,7 +28,7 @@ export interface StatementRefs {
   cteNames: Set<string>;
 }
 
-// F2: the keywords getAliases stops an alias scan at.
+// The keywords getAliases stops an alias scan at.
 const END_FROM = new Set([
   'where',
   'group',
@@ -47,7 +47,7 @@ const END_FROM = new Set([
 
 const JOIN_START = new Set(['join', 'left', 'right', 'inner', 'full', 'cross', 'natural']);
 
-// P94 pass 3 §4.3: folds every keyword-set check refsInStatement's own loop made into one lookup.
+// Folds every keyword-set check refsInStatement's own loop made into one lookup.
 function classifyKeyword(t: LNode, source: string): 'end' | 'join' | 'on' | 'using' | undefined {
   if (t.name !== 'Keyword') return undefined;
   const w = text(t, source).toLowerCase();

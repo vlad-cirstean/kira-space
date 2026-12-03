@@ -4,7 +4,7 @@ import { announceApp } from '@workbench/behaviour/liveRegion';
 import type { MenuItem } from '@workbench/state/contextMenu';
 import type { StreamRow } from './page';
 
-// Read-only view (P10's D13) — copy-only per-row menu, no edit/delete rows anywhere. Mirrors
+// Read-only view — copy-only per-row menu, no edit/delete rows anywhere. Mirrors
 // keyvalue/menu.ts; key/body only (no body for a tombstone) (headers/attrs/timestamp are visible inline but rarely
 // what someone wants to paste elsewhere).
 export function rowMenu(row: StreamRow | null, onError: (message: string) => void): MenuItem[] {

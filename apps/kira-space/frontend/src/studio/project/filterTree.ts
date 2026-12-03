@@ -19,7 +19,7 @@ export interface FilterKindRow {
 }
 
 /** One row of the expandable object tree. Flat + `depth`, the same shape the real tree uses
- *  (F1) — so the dialog needs no recursive component and no second indentation convention. */
+ * — so the dialog needs no recursive component and no second indentation convention. */
 export interface FilterNodeRow {
   path: string;
   name: string;
@@ -153,7 +153,7 @@ export function nodeRows(
   return rows;
 }
 
-/** The mockup's live-consequence strip (F9): nodes the tree will show, of nodes cached. Flat over
+/** The mockup's live-consequence strip: nodes the tree will show, of nodes cached. Flat over
  *  every cached node under the connection, matching the tree's own per-node isVisible() check —
  *  same shape the old dialog's preview computed. */
 export function previewCounts(

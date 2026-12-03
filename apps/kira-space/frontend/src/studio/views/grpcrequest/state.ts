@@ -114,7 +114,7 @@ function applyGrpcEvent(tabId: string, rt: GrpcRequestViewRuntime, event: GrpcCa
       rt.status = 'idle';
       rt.result = event.status ?? rt.result;
     }
-    // P108 F1: dedupe against call()'s own return-path notify (see `notifiedCallId` doc) —
+    // Dedupe against call()'s own return-path notify (see `notifiedCallId` doc) —
     // whichever of the two observes this call's completion first wins.
     if (rt.notifiedCallId !== event.callId) {
       rt.notifiedCallId = event.callId;
@@ -130,7 +130,7 @@ export const useGrpcRequestViewStore = defineStore('grpcRequestView', () => {
     onClose: (_tabId, rt) => stopOp(rt),
   });
 
-  // ---- D7/D8: the call itself ----
+  // ---- the call itself ----
 
   let subscribedToGrpcCall = false;
   function ensureGrpcCallSubscription(): void {
@@ -224,7 +224,7 @@ export const useGrpcRequestViewStore = defineStore('grpcRequestView', () => {
         rt.trueMessageCount = result.messages.length;
         rt.messageBytes = result.messages.reduce((n, m) => n + m.wireBytes, 0);
       }
-      // P108 F1: dedupe against applyGrpcEvent's own terminal-event notify (see `notifiedCallId`
+      // Dedupe against applyGrpcEvent's own terminal-event notify (see `notifiedCallId`
       // doc) — for a streaming call the terminal event may already have recorded this callId.
       if (rt.notifiedCallId !== opId) {
         rt.notifiedCallId = opId;

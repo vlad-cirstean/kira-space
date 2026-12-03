@@ -214,7 +214,7 @@ const studioControl = {
     cb: (event: { connectionId: string; visibility: TreeVisibility }) => void,
   ): (() => void) => on(CHANNEL.connectionFiltersChanged, cb),
 
-  // M5 §7.2/§9: the Privacy tab, the grid header menu, and the grid preview's own local tag
+  // The Privacy tab, the grid header menu, and the grid preview's own local tag
   // computation all share these — see state/maskRules.ts for the one store that wraps them.
   maskRulesList: (connectionId: string): Promise<MaskRule[]> =>
     unwrap(MaskRulesService.List({ connectionId })).then((r) => trust<MaskRule[]>(r ?? [])),

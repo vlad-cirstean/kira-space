@@ -12,7 +12,7 @@ const ROOT_DIR = resolve(__dirname, '../../../..');
 // building at once would race on the same output paths.
 const LOCK_PATH = resolve(ROOT_DIR, '.e2e-real-build.lock');
 
-// staleLockAgeMs is the age-based backstop (F10, P108 Part 6): a lock this old is reclaimed
+// staleLockAgeMs is the age-based backstop: a lock this old is reclaimed
 // regardless of whether its own owner PID looks alive — generous past this repo's own build time,
 // so it only ever fires for a genuinely abandoned lock, never a real in-progress build.
 const staleLockAgeMs = 10 * 60 * 1000; // 10 minutes
@@ -60,7 +60,7 @@ export async function acquireBuildLock(lockPath: string = LOCK_PATH): Promise<()
   for (;;) {
     try {
       const handle = await open(lockPath, 'wx');
-      // The owning process's own pid — F10: what isLockStale reads back to decide whether a
+      // The owning process's own pid —: what isLockStale reads back to decide whether a
       // later caller's lock is abandoned.
       await handle.writeFile(String(process.pid));
       await handle.close();

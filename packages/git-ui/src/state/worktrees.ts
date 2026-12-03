@@ -32,7 +32,7 @@ export class WorktreeState {
 
   readonly #bridge: BridgeClient;
   readonly #repo: RepoScopedReload;
-  /** F5: a `refsChanged` event fired twice in quick succession can reply out of order — only the
+  /** A `refsChanged` event fired twice in quick succession can reply out of order — only the
    *  latest issued `reload()` is ever allowed to apply. */
   readonly #reloadRequest = createLatestRequest<ResultOf<'worktree.list'>>(isCancelledTransport);
 
@@ -61,7 +61,7 @@ export class WorktreeState {
     if (repoId === undefined) return;
     // A repo switch (or close) that lands while this request was in flight must not let a stale
     // reply overwrite the newer repo's own state — the same guard `RefsState.reload` makes — and
-    // F5: two `refsChanged` events in quick succession must not let the older one land last.
+    // Two `refsChanged` events in quick succession must not let the older one land last.
     const outcome = await this.#reloadRequest.run(
       (signal) => this.#bridge.request('worktree.list', { repoId }, signal),
       () => this.#repo.isCurrent(repoId),

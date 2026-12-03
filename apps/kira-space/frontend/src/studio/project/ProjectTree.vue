@@ -176,7 +176,7 @@ async function rowMenuItems(row: TreeRowVm): Promise<MenuItem[]> {
     try {
       await treeStore.loadSavedQueries(row.connectionId, row.path);
     } catch {
-      // P108 Part 12 F11: a queriesList rejection (DB failure) must not leave the menu unopened
+      // A queriesList rejection (DB failure) must not leave the menu unopened
       // and an unhandled rejection behind — menuForRow() just renders an empty "Saved filters ▸"
       // submenu (treeStore.savedQueries has no entry for this row) instead.
     }

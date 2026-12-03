@@ -144,7 +144,7 @@ const lines = computed<FileLine[]>(() =>
       />
     </AlertAction>
   </Alert>
-  <!-- P108 F10: every tree mutation (create/rename/delete/duplicate/save/import/export) used to
+  <!-- Every tree mutation (create/rename/delete/duplicate/save/import/export) used to
        let its own failure throw uncaught from a fire-and-forget `void` call — nothing told the
        user why a row didn't change. -->
   <Alert v-if="collectionsStore.error" variant="error" strip data-testid="collections-error">

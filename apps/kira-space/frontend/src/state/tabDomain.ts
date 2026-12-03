@@ -59,8 +59,8 @@ export const repoGraphTabStateSchema = /*#__PURE__*/ z.object({
 });
 export type RepoGraphTabState = z.infer<typeof repoGraphTabStateSchema>;
 
-// revealLine is the one thing worth remembering across a restore. P67c D12: source
-// is the default for every file type this app opens, markdown included. P74 §7.3: non-null `rev`
+// revealLine is the one thing worth remembering across a restore. source
+// is the default for every file type this app opens, markdown included. non-null `rev`
 // means this tab shows `path` at that revision, read-only, via `file.read` — not the worktree file.
 export const repoFileTabStateSchema = /*#__PURE__*/ z.object({
   revealLine: z.number().int().min(1).nullable().default(null),
@@ -88,7 +88,7 @@ const reviewRefSchema = /*#__PURE__*/ z.object({
 export type ReviewRef = z.infer<typeof reviewRefSchema>;
 
 // A diff tab's session state — both null (the default) is C6's own HEAD-vs-worktree
-// comparison; a commit diff's view reads `left`/`right` as the two revisions. C11 §7.5: review
+// comparison; a commit diff's view reads `left`/`right` as the two revisions. review
 // turns on the gutter/comment-thread layer over the same left/right pair.
 export const repoDiffTabStateSchema = /*#__PURE__*/ z.object({
   left: z.string().nullable().default(null),
@@ -102,7 +102,7 @@ export const repoDiffTabStateSchema = /*#__PURE__*/ z.object({
 });
 export type RepoDiffTabState = z.infer<typeof repoDiffTabStateSchema>;
 
-// P92 item 5: one commit's whole changed-file set, in one tab (VS Code's multi-file diff).
+// One commit's whole changed-file set, in one tab (VS Code's multi-file diff).
 // `files` is the commit's own file order, captured at open time.
 export const repoMultiDiffTabStateSchema = /*#__PURE__*/ z.object({
   left: z.string(),
@@ -124,7 +124,7 @@ const studioTabKindSchema = /*#__PURE__*/ z.enum([
   'stream',
   'console',
   'browse',
-  // The first Api-mode kind (§2 F1) — four vocabularies join it, this one plus
+  // The first Api-mode kind — four vocabularies join it, this one plus
   // STUDIO_TAB_KIND_MODE below and Go's own model.RenderableTabKinds.
   'http-request',
   // The second kind inside the 'api' mode — a protocol AND a surface, following
@@ -176,7 +176,7 @@ export const definitionTabStateSchema = /*#__PURE__*/ z.object({
 export type DefinitionTabState = z.infer<typeof definitionTabStateSchema>;
 
 // Only the editor's own text is session state — the last run's results are runtime-only.
-// `newResultSet` (P40 D6, re-flipped back on P46-2): the toolbar toggle deciding whether a run
+// `newResultSet`: the toolbar toggle deciding whether a run
 // appends a new result set (stacking) or replaces the current one with a fresh single result.
 export const consoleTabStateSchema = /*#__PURE__*/ z.object({
   text: z.string(),
@@ -386,7 +386,7 @@ export function defaultRepoDiffTabState(
   };
 }
 
-/** P92 item 5: `files` is captured at open time (the commit's own order) — the caller's job. */
+/** `files` is captured at open time (the commit's own order) — the caller's job. */
 export function defaultRepoMultiDiffTabState(
   files: string[],
   revision: { left: string; right: string; leftLabel: string; rightLabel: string },

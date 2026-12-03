@@ -46,8 +46,7 @@
   --color-ok: var(--kira-ok);
   --color-info: var(--kira-info);
   --color-agent: var(--kira-agent);
-  /* P104 completion pass: the "is this filtered/active?" indicator dot's own colour -- §1.4's
-     "existing colour utilities" disposition, missing an actual @theme entry until now. */
+  /* Colour of the "is this filtered/active?" indicator dot. */
   --color-state-on: var(--kira-state-on);
   --color-warn-text: var(--kira-warn-text);
   --color-note-text: var(--kira-note-text);

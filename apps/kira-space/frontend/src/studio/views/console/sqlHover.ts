@@ -93,7 +93,7 @@ function resolveHover(
       const statement = statementsWithRefs(dialect, doc, root).find(
         (s) => s.statement.from <= pos && pos <= s.statement.to,
       );
-      // P12 round 2 finding #7: a CTE shadowing a real DDL table name must resolve to nothing
+      // A CTE shadowing a real DDL table name must resolve to nothing
       // here, not the base table it shadows — same "false positive worse than missing" rule
       // sqlDiagnostics.ts's own resolveAliasMap follows, applied to hover instead of a diagnostic.
       let table: DdlTable | undefined;

@@ -50,7 +50,7 @@
   grid-area: 1 / 1;
   resize: none;
   overflow-y: auto;
-  /* CSS Box Alignment §8.3: a grid item's `normal` alignment behaves as `stretch` *except* for a
+  /* CSS Box Alignment: a grid item's `normal` alignment behaves as `stretch` *except* for a
      replaced box with an intrinsic size in that axis — and a <textarea> counts, via its `rows`
      attribute. Unstretched, it sat at its own 1-row intrinsic height inside a track the ::after
      replica had already grown to fit, so it scrolled from row 2 on, regardless of the padding fix

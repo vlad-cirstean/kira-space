@@ -48,7 +48,7 @@ function unknownRelationDiagnostics(
   return out;
 }
 
-/** D7 rule 2: `alias.column`/`table.column` where the alias/table *is* known and the column is
+/** `alias.column`/`table.column` where the alias/table *is* known and the column is
  *  not — only qualified references, never a bare unqualified name (that needs a real binder). */
 function unknownColumnDiagnostics(
   aliasMap: ReadonlyMap<string, DdlTable | null>,

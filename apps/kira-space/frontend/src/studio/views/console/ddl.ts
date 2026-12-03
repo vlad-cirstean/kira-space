@@ -25,7 +25,7 @@ export interface DdlColumn {
   notNull?: boolean;
   unique?: boolean;
   /** Set when a `CREATE INDEX` in the same document names this column — surfaced as an INDEXED
-   *  flag on the column's hover tooltip (sqlHover.ts's columnFlags, P12 round 1 finding #18). */
+   *  flag on the column's hover tooltip (sqlHover.ts's columnFlags). */
   indexed?: boolean;
   references?: { table: string; column?: string };
   /** From a `COMMENT ON COLUMN … IS '…'` statement — the hover's description line. */

@@ -41,7 +41,7 @@ import {
 } from './filterTree';
 import { useFiltersDialogStore, useTreeStore } from './state/tree';
 
-// P28 D10-D19: checkboxes, not rules. Two sections over the same cached-node model — Object
+// Checkboxes, not rules. Two sections over the same cached-node model — Object
 // types (kind, flat) and Objects (path, expandable) — plus a live-consequence strip. Nothing here
 // fetches; the dialog offers exactly what the tree has already cached.
 

@@ -59,7 +59,7 @@ export class ReviewCommentsState {
   }
 
   /** D10's own "on becoming the active pane" and "after every [editor-side] mutation"
-   *  (`refreshReviewComments`, D19) — a plain re-fetch against the current target. */
+   *  (`refreshReviewComments`) — a plain re-fetch against the current target. */
   async reload(): Promise<void> {
     await this.#load();
   }

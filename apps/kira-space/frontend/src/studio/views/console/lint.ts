@@ -71,7 +71,7 @@ function scanStringLiteral(text: string, i: number): { next: number; closed: boo
   return { next: n, closed: false };
 }
 
-// Exported for its own direct table-driven test (P94 pass 3 §6 item 1) — this function had zero
+// Exported for its own direct table-driven test — this function had zero
 // prior coverage, direct or indirect, before that pass's refactor.
 export function lintMongoBrackets(text: string): ConsoleDiagnostic[] {
   const issues: ConsoleDiagnostic[] = [];

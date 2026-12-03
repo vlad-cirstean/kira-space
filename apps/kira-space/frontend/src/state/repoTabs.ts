@@ -55,7 +55,7 @@ export function openRepoFileTab(
   let result: OpenTabResult;
   if (existing) {
     tabsStore.activateTab(existing.id);
-    // §5.2 rule 1's own "a permanent open promotes the workspace's current preview tab" —
+    // A permanent open promotes the workspace's current preview tab —
     // `openTab`'s own reuse branch does this; this wrapper's own reuse path needs the identical
     // rule since it never reaches openTab's (same reasoning as openRepoCommitDiffTab's own).
     if (!opts.preview) tabsStore.removeFromPreviewCohort(workspaceId, existing.id);
@@ -73,7 +73,7 @@ export function openRepoFileTab(
       },
     );
   }
-  // §5.2 rule 1: "Apply reveal either way" — a fresh tab's makeState() already carries it, so this
+  // Apply reveal either way: a fresh tab's makeState() already carries it, so this
   // only does real work for a reused tab (and is a same-value no-op, via skipUnchanged, otherwise).
   if (revealLine !== null) tabsStore.patchRepoFileTabState(result.id, { revealLine });
   // requestReveal is what actually moves the cursor when the tab's editor is already mounted
@@ -151,7 +151,7 @@ function reuseOrOpenRepoDiffTab(opts: {
   });
   if (existing) {
     if (opts.pinned) {
-      // §5.2 rule 1's own "a permanent open promotes the workspace's current preview tab" —
+      //.2 rule 1's own "a permanent open promotes the workspace's current preview tab" —
       // openTab's own reuse branch does this; this wrapper's own reuse path needs the identical
       // rule since it never reaches openTab's.
       tabsStore.removeFromPreviewCohort(workspaceId, existing.id);
@@ -181,7 +181,7 @@ function reuseOrOpenRepoDiffTab(opts: {
   );
 }
 
-// C10 §6.1 (S15): a *commit* diff — two revisions of one path, neither of which is the worktree.
+// A *commit* diff — two revisions of one path, neither of which is the worktree.
 export function openRepoCommitDiffTab(
   repoId: string,
   path: string,

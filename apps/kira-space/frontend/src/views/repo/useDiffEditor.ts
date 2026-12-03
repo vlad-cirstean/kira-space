@@ -423,7 +423,7 @@ export function useDiffEditor(
         minimumLineCount: 3,
         revealLineCount: 20,
       },
-      // §7.3 gotcha 1: the registered option default and the .d.ts prose disagree — set explicitly
+      // Gotcha: the registered option default and the .d.ts prose disagree — set explicitly
       // (off: the review marks live in the line numbers and hunk rows) rather than depend on either being right in a future Monaco bump.
       // The plain diff passes nothing, unchanged from before this phase.
       ...(review ? { glyphMargin: false } : {}),

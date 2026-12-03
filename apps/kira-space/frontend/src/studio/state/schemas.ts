@@ -42,7 +42,7 @@ export function schemaQueryOptions(connectionId: string): {
     queryFn: async () => {
       const generation = writeGeneration.get(connectionId) ?? 0;
       const ddl = await control.schemaGet(connectionId).then((r) => r.ddl);
-      // F1: a local saveDdl or a remote applyRemote committed straight into the cache (bumping
+      // A local saveDdl or a remote applyRemote committed straight into the cache (bumping
       // the generation) while this fetch was in flight — that write is newer than this response,
       // so keep it instead of overwriting it with this fetch's now-stale result.
       if ((writeGeneration.get(connectionId) ?? 0) !== generation) {
@@ -179,7 +179,7 @@ export function initSchemaSync(): void {
     for (const query of queryClient.getQueryCache().findAll({ queryKey: ['schema'] })) {
       const id = query.queryKey[1] as string;
       if (!liveIds.has(id)) {
-        // P12 round 1 finding #11: parsedCache is keyed on connectionId too, and this module's
+        // ParsedCache is keyed on connectionId too, and this module's
         // own comment above claims dropping a deleted connection's entry is the only cleanup it
         // owns — measured ~521 KiB per stale entry left behind without this.
         queryClient.removeQueries({ queryKey: query.queryKey });
