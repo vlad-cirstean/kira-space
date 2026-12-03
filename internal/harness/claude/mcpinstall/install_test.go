@@ -12,9 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// TestQuoteRoundTrips guards the one property Command/Install's own headersHelper value
-// depends on: wrapping in single quotes must survive a POSIX shell splitting the resulting
-// string on whitespace, including a path that itself contains a single quote.
+// TestQuoteRoundTrips guards what Command and Install's headersHelper depend on: single-quote wrapping survives a POSIX
+// shell splitting on whitespace, including a path holding a single quote.
 func TestQuoteRoundTrips(t *testing.T) {
 	cases := []string{
 		"/plain/path/mcp-header-helper.sh",
@@ -29,9 +28,8 @@ func TestQuoteRoundTrips(t *testing.T) {
 	}
 }
 
-// TestCommandRoundTripsThroughShell guards the copy-paste text, run through a
-// real shell, must hand `claude` the same argv Install passes, including for a helper path with a
-// space or a single quote.
+// TestCommandRoundTripsThroughShell: the copy-paste text, run through a real shell, hands `claude` the same argv Install
+// passes, even for a helper path with a space or single quote.
 func TestCommandRoundTripsThroughShell(t *testing.T) {
 	if _, err := exec.LookPath("sh"); err != nil {
 		t.Skip("no sh")
@@ -55,10 +53,8 @@ func TestCommandRoundTripsThroughShell(t *testing.T) {
 	}
 }
 
-// TestInstallRefusesRelativeHeaderHelperPath: a relative helperPath resolves against
-// Claude Code's own cwd, not Kira's (reachable when os.UserHomeDir fails and kirapaths.Home falls
-// back to a relative path) — Install must refuse outright rather than register a headersHelper
-// that silently reads the wrong file.
+// TestInstallRefusesRelativeHeaderHelperPath: a relative helperPath resolves against Claude Code's cwd, not Kira's (reachable when
+// os.UserHomeDir fails), so Install must refuse rather than register a headersHelper that reads the wrong file.
 func TestInstallRefusesRelativeHeaderHelperPath(t *testing.T) {
 	ran := false
 	installer := New(Deps{

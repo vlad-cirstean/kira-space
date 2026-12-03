@@ -41,21 +41,16 @@ func acceleratorTemplate() []shell.Section {
 			Label: "Window",
 			Items: []shell.Item{
 				{Kind: shell.ItemRole, Role: application.Minimise},
-				// Wails' parseAccelerator accepts "Ctrl", never "Control" — the exact trap this
-				// test exists to catch (menuitem.go:275-287 drops an unparseable accelerator
-				// silently rather than erroring).
+				// Wails' parseAccelerator accepts "Ctrl", never "Control": the trap this test catches (an unparseable accelerator is dropped silently).
 				{Kind: shell.ItemRole, Role: application.CloseWindow, Accelerator: "Ctrl+Tab"},
 			},
 		},
 	}
 }
 
-// TestBuildMenuAcceleratorsAllParse walks the real built *application.Menu alongside the
-// Wails-free template that produced it (same item count and order — BuildMenu appends exactly one
-// built item per template item, separators included) and asserts that every template item
-// carrying a non-empty Accelerator parsed: this is the test that catches
-// SetAccelerator's silent failure mode (menuitem.go:275-287); without it a mistranslation is
-// invisible.
+// TestBuildMenuAcceleratorsAllParse walks the built *application.Menu beside its Wails-free template (same count and order:
+// BuildMenu appends one built item per template item, separators included) and asserts every non-empty Accelerator parsed;
+// it catches SetAccelerator's silent failure.
 func TestBuildMenuAcceleratorsAllParse(t *testing.T) {
 	const appName = "Shell Test"
 	events := appevent.NewEvents(noopEmitter{})

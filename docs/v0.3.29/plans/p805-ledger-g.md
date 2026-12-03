@@ -13,6 +13,8 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 - internal/shell/wails.go:43 (3 lines): construction-order invariant, why attach must follow application.New.
 - internal/shell/wails.go:51 (3 lines): wire-binding constraint, why the adapter takes plain parameters.
 - internal/shell/window.go:30 (4 lines): constraint list, key read at boot and WindowRuntimeReady timing.
+- internal/shell/accel.go:5 (3 lines): upstream Wails accelerator behaviour that forces the modifier vocabulary.
+- internal/shell/menu_test.go:51 (3 lines): what the test catches, SetAccelerator silent failure.
 
 ## Cross-stream
 

@@ -56,9 +56,8 @@ func (*Provider) SandboxDenies(readOnly bool, readDirs []string, network bool) [
 	return out
 }
 
-// APIHosts is anthropic.com, claude.ai and claude.com with their subdomains, the hosts of the
-// base-URL variables, and the cloud providers' suffixes when the matching CLAUDE_CODE_USE_* switch
-// is on.
+// APIHosts is anthropic.com, claude.ai and claude.com with subdomains, the base-URL variables' hosts, and the cloud
+// providers' suffixes when the matching CLAUDE_CODE_USE_* switch is on.
 func (*Provider) APIHosts(getenv func(string) string) (exact, suffixes []string) {
 	for _, k := range []string{"ANTHROPIC_BASE_URL", "ANTHROPIC_BEDROCK_BASE_URL", "ANTHROPIC_VERTEX_BASE_URL"} {
 		if u, err := url.Parse(getenv(k)); err == nil && u.Hostname() != "" {

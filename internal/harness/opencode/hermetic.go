@@ -108,9 +108,8 @@ func profileConfigHome() string {
 	return v
 }
 
-// redirectConfigHome makes a config home under dir that links every entry of the real one except
-// OpenCode's own, so git and other tools keep their config while user MCP servers, the global
-// AGENTS.md and other OpenCode config drop out. Login lives in the data dir and stays.
+// redirectConfigHome builds a config home under dir linking every entry of the real one except OpenCode's, so git and other
+// tools keep their config while user MCP servers, the global AGENTS.md and other OpenCode config drop out. Login lives in the data dir and stays.
 func redirectConfigHome(dir string, environ []string) (string, error) {
 	real := ""
 	for _, kv := range environ {

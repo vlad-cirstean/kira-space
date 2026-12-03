@@ -43,9 +43,8 @@ func newAttachedWindow(t *testing.T) (*application.WebviewWindow, *fakeWindowSto
 	return win, newFakeWindowStore()
 }
 
-// TestAttach_PersistsResizeAfterDebounce is the positive control for the regression test below: it
-// proves a resize dispatched to an attached window really does reach persist() after the debounce
-// window, so TestAttach_DetachStopsPersisting's negative assertion means what it claims.
+// TestAttach_PersistsResizeAfterDebounce is the positive control for TestAttach_DetachStopsPersisting: a resize reaches
+// persist() after the debounce, so the negative assertion means what it claims.
 func TestAttach_PersistsResizeAfterDebounce(t *testing.T) {
 	win, windows := newAttachedWindow(t)
 	shell.Attach(win, shell.WindowDeps{Windows: windows, StartedAt: time.Now()}, "main")
@@ -58,10 +57,8 @@ func TestAttach_PersistsResizeAfterDebounce(t *testing.T) {
 	}
 }
 
-// TestAttach_DetachStopsPersisting covers what a unit test can of a shutdown race: a resize or move landing during the shutdown
-// flush-wait (after beforeFlush runs, before teardown closes the DB) could fire persist() against a store whose DB was mid-close.
-// main.go's wiring has no test seam short of standing up the whole app; the invariant it relies on is testable: once detach runs,
-// nothing it unsubscribed fires persist() again. A WindowDidResize dispatched after detach() no longer calls SetBounds.
+// TestAttach_DetachStopsPersisting guards a shutdown race: a resize or move during the flush-wait (after beforeFlush, before
+// teardown closes the DB) could fire persist() on a half-closed store. Once detach runs, a WindowDidResize no longer calls SetBounds.
 func TestAttach_DetachStopsPersisting(t *testing.T) {
 	win, windows := newAttachedWindow(t)
 	detach := shell.Attach(win, shell.WindowDeps{Windows: windows, StartedAt: time.Now()}, "main")
@@ -82,11 +79,8 @@ func TestAttach_DetachStopsPersisting(t *testing.T) {
 	}
 }
 
-// TestDefaultBounds covers the clamp arithmetic — a large screen leaves the 1280×800
-// default untouched, a screen exactly that size still shrinks it (the margin, not just an
-// inequality, is what's under test), a small screen floors at the app's own minimum rather than
-// the screen's, and a nil or empty work area — the case this app's own startup order hits today,
-// per Options' doc comment — falls back to exactly today's unclamped default.
+// TestDefaultBounds covers the clamp arithmetic: a large screen leaves 1280×800 alone, an exactly-that-size screen still shrinks
+// it (the margin is under test), a small screen floors at the app's minimum, a nil or empty work area gives the unclamped default.
 func TestDefaultBounds(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -139,9 +133,8 @@ func TestDefaultBounds(t *testing.T) {
 	}
 }
 
-// TestOptions_CustomTitleBarPosture pins a posture value asserted so a revert to
-// Frameless (which would silently hide the traffic lights) or to the stale #18181B background
-// is never silent, the same shape TestHarden_DenyByDefaultPosture (security_test.go) uses.
+// TestOptions_CustomTitleBarPosture pins the posture so a revert to Frameless (hides the traffic lights) or the stale
+// #18181B background is never silent, like TestHarden_DenyByDefaultPosture.
 func TestOptions_CustomTitleBarPosture(t *testing.T) {
 	opts := shell.Options(shell.Harden(), shell.WindowRecord{Key: "main"}, nil, shell.Config{WindowTitle: "Shell Test"})
 
@@ -162,9 +155,7 @@ func TestOptions_CustomTitleBarPosture(t *testing.T) {
 	}
 }
 
-// TestOptions_StoredBoundsOverrideTheClamp proves the clamp applies only to the no-stored-
-// rectangle path: a window with a persisted rectangle restores it exactly, regardless of what the
-// primary screen's work area would otherwise clamp the default to.
+// TestOptions_StoredBoundsOverrideTheClamp: the clamp applies only without a stored rectangle; a persisted one restores exactly.
 func TestOptions_StoredBoundsOverrideTheClamp(t *testing.T) {
 	rec := shell.WindowRecord{
 		Key:    "main",

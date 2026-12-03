@@ -7,9 +7,8 @@ import (
 
 const eventQueueCap = 1024
 
-// Each terminal with events waiting has its own lane drained by one goroutine that exits when the
-// lane is empty, so a slow handler (an OS notification, a probe of the main thread) delays only its
-// own terminal's later events.
+// Each terminal with queued events has its own lane, drained by one goroutine that exits when the lane empties, so a slow
+// handler (OS notification, main-thread probe) delays only its own terminal.
 type eventQueue struct {
 	fn func(AgentEvent)
 
