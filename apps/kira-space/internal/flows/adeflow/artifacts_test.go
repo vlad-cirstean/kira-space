@@ -31,17 +31,16 @@ const (
 
 var artMask = flowharness.Mask("id", "createdAt", "ref", "secondary", "taskId", "sessionId")
 
-// reportFiles is links.yaml with the slots the task already holds plus the items.
 func reportFiles(items ...map[string]any) map[string]string {
 	return map[string]string{"links.yaml": linksYAML(artSlots, items...)}
 }
 
-// reportCall saves reportFiles with no tool call: the watcher or the finish flush applies it.
+// reportCall saves reportFiles with no tool call; the watcher or finish flush applies it.
 func reportCall(items ...map[string]any) fakeagent.MCPCall {
 	return fakeagent.MCPCall{Files: reportFiles(items...)}
 }
 
-// artSlots keeps the Jira and PR slots TestTaskArtifacts sets, so a rewrite of links.yaml does not clear them.
+// artSlots keeps the Jira and PR slots so a rewrite does not clear them.
 const artSlots = "jira: {key: KIRA-12, url: \"https://jira.test/browse/KIRA-12\"}\npr: " + artIssue + "\n"
 
 func linksYAML(slots string, items ...map[string]any) string {
@@ -64,7 +63,6 @@ func artItem(kind, title, url, ref string) map[string]any {
 	return map[string]any{"kind": kind, "title": title, "url": url, "ref": ref}
 }
 
-// mcpReply reads a recorded tool result: the isError text, or the listing a finishing call appended.
 func mcpReply(t *testing.T, app *flowharness.App, name string) (text string, list agentmcp.TaskArtifacts) {
 	t.Helper()
 	var raw []byte
@@ -128,8 +126,8 @@ func TestTaskArtifacts(t *testing.T) {
 		Number: 7, Title: "Fix login", State: "open", HeadRef: artBranch, HeadOwner: "acme", BaseRef: "main", URL: artPRURL,
 	})
 	f := newRunFixtureWith(t, []fakeagent.Action{
-		// The first report is saved before the shell: the watcher applies it while the run waits. The
-		// second renames the preview and is applied by the finish flush.
+		// The first report is saved before the shell, applied by the watcher; the second renames
+		// the preview, applied by the finish flush.
 		{TaskFiles: reportFiles(design, artItem("deployment", "Preview", artPreview, ""), thePR),
 			Sh: rvImplement + " && until [ -f " + ready + " ]; do sleep 0.1; done", MCP: []fakeagent.MCPCall{
 				reportCall(design, artItem("deployment", "Preview env", artPreview, ""), thePR),
@@ -151,7 +149,6 @@ func TestTaskArtifacts(t *testing.T) {
 	testx.WaitUntil(t, waitFor, func() bool {
 		return branchOf(t, board(t, app), f.taskID, f.repoID).Ahead == 1
 	})
-	// main holds the branch tip, so the prod script's HEAD contains it.
 	gitOut(t, f.repo.Dir, "merge", "-q", "--ff-only", artBranch)
 	setRepoFile(t, app, f.repoID, func(rf *repocfg.File) {
 		rf.Environments = []repocfg.Environment{{Name: "prod", DeployedSHAScript: "git rev-parse HEAD"}}
@@ -160,8 +157,8 @@ func TestTaskArtifacts(t *testing.T) {
 		br := branchOf(t, board(t, app), f.taskID, f.repoID)
 		return len(br.Deployments) == 1 && br.Deployments[0].Status == "deployed"
 	})
-	// The panel's gather answers from caches; its background confirm warms the repo's change-request
-	// cache with the host's PR, which the quick finish reply reads.
+	// The panel's gather answers from caches; its confirm warms the change-request cache the quick
+	// finish reply reads.
 	testx.WaitUntil(t, waitFor, func() bool {
 		_, ok := findArtifact(artifactsOf(t, app, f.taskID), "changeRequest", "Fix login")
 		return ok
@@ -171,8 +168,7 @@ func TestTaskArtifacts(t *testing.T) {
 	}
 	waitRun(t, app, f.taskID, "one", "done")
 
-	// 1. The finishing reply is built from local data: cached PR, branch, stored rows; no deployment from git, no gap.
-	// The reported PR folds into the PR.
+	// 1) The finishing reply uses local data: no deployment, no gap; the reported PR folds in.
 	_, list := mcpReply(t, app, "mcp-step.finish-1.json")
 	kinds := map[string]int{}
 	for _, a := range list.Artifacts {
@@ -214,7 +210,6 @@ func TestTaskArtifacts(t *testing.T) {
 	}
 	app.Contract(t, "ade-artifacts", "AdeTaskService.Artifacts", res, artMask)
 
-	// 2. Reporting the same URL again updates the row.
 	preview := 0
 	for _, a := range res.Artifacts {
 		if a.URL == artPreview {
@@ -228,7 +223,7 @@ func TestTaskArtifacts(t *testing.T) {
 		t.Fatalf("preview rows = %d, want 1", preview)
 	}
 
-	// 3. An invalid links.yaml is reported as invalid and stores nothing.
+	// 3) An invalid links file reports invalid and stores nothing.
 	folder := dfFolder(t, app, f.taskID)
 	for _, bad := range []map[string]any{
 		artItem("link", "bad", "javascript:alert(1)", ""), artItem("branch", "b", "", "b"), artItem("doc", "nothing", "", ""),
@@ -248,7 +243,6 @@ func TestTaskArtifacts(t *testing.T) {
 		t.Fatalf("stored rows = %d, want the doc and the preview; the reported PR folds into the detected one", stored)
 	}
 
-	// 4. The bridge adds a user row, removes one, and refuses a detected id.
 	add := adewire.AddLinkArgs{TaskID: f.taskID, Text: "Runbook https://wiki.example/runbook"}
 	app.Contract(t, "ade-artifacts", "args:AdeTaskService.AddLink", add)
 	added, err := app.W.AdeTask.AddLink(ctx, add)
@@ -278,7 +272,6 @@ func TestTaskArtifacts(t *testing.T) {
 		t.Fatalf("artifacts after add and remove = %+v", after.Artifacts)
 	}
 
-	// 5. An interactive session that saves nothing leaves the links as they are.
 	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 	launch, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: f.taskID})
 	if err != nil {
@@ -294,7 +287,7 @@ func TestTaskArtifacts(t *testing.T) {
 	}
 	waitSession(t, app, launch.SessionID, "stopped")
 
-	// 6. A host that fails leaves no gap in the agent's reply (it never asks); the panel still shows one.
+	// 6) A failing host leaves no gap in the agent's reply; the panel shows one.
 	app.Restart()
 	forge.SetOffline(true)
 	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
@@ -304,8 +297,8 @@ func TestTaskArtifacts(t *testing.T) {
 	}
 	openLaunch(t, app, second)
 	waitSession(t, app, second.SessionID, "running")
-	// The panel's first answer reads caches and shows no gap; the confirm learns the host is down,
-	// pushes the task, and the next answer carries the gap.
+	// The panel's first answer shows no gap; the confirm learns the host is down and the next
+	// answer has it.
 	var gaps []adewire.ArtifactGap
 	testx.WaitUntil(t, waitFor, func() bool {
 		gaps = artifactsOf(t, app, f.taskID).Gaps
@@ -320,15 +313,15 @@ func TestTaskArtifacts(t *testing.T) {
 	waitSession(t, app, second.SessionID, "stopped")
 	app.Contract(t, "ade-artifacts", "AdeTaskService.Artifacts#gap", artifactsOf(t, app, f.taskID), artMask)
 
-	// 7. An archived task keeps its PR from the archive snapshot, no deployment, and takes no new row.
+	// 7) An archived task keeps its archived PR, no deployment, no new row.
 	forge.SetOffline(false)
 	if err := app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: f.taskID}); err != nil {
 		t.Fatal(err)
 	}
 	app.Restart()
 	forge.SetOffline(true)
-	// The first answer carries no gap (the host kind is unknown after a restart); the confirm job
-	// learns the host is down and pushes, and the next answer has it.
+	// The first answer has no gap (host kind unknown after a restart); the confirm job then pushes
+	// the gap.
 	var arch adewire.ArtifactsResult
 	testx.WaitUntil(t, waitFor, func() bool {
 		arch = artifactsOf(t, app, f.taskID)
@@ -349,15 +342,13 @@ func TestTaskArtifacts(t *testing.T) {
 	app.Contract(t, "ade-artifacts", "AdeTaskService.Artifacts#archived", arch, artMask)
 }
 
-// J-LINK-011: an agent writes 201 links. The task keeps exactly the cap, the refused pass says why and
-// stores nothing, and no earlier link is dropped.
+// An agent writes 201 links: the task keeps the cap, the refused pass says why and stores nothing.
 func TestTaskArtifactsCapAtTwoHundred(t *testing.T) {
 	const capN = agentmcp.MaxArtifactsPerTask
 	var items []map[string]any
 	for i := 0; i <= capN; i++ {
 		items = append(items, artItem("link", "Link "+strconv.Itoa(i), "https://x.example/"+strconv.Itoa(i), ""))
 	}
-	// The first 200 are accepted; the 201st is refused; a rename of a known link at the cap is accepted.
 	renamed := append([]map[string]any{artItem("link", "Link 0 again", "https://x.example/0", "")}, items[1:capN]...)
 	f := newRunFixture(t, []fakeagent.Action{{Name: "done"}}, agentStep("one", ""))
 	folder := dfFolder(t, f.app, f.taskID)

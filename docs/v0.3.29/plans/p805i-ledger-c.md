@@ -15,6 +15,8 @@
 - apps/kira-space/internal/localauth/localauth.go:1 (41 words): package doc, security model of the reveal gate.
 - apps/kira-space/internal/postman/write.go:1 (59 words): grammar, the origin re-emit rule.
 - apps/kira-space/internal/apifiles/lifecycle.go:277 (31 words): multi-step invariant, MoveItems copy-repoint-cut order.
+- apps/kira-space/internal/httpclient/wire.go:1 (35 words): file doc, wire fidelity contract.
+- apps/kira-space/internal/sessionrestore/sessionrestore.go:1 (32 words): package doc.
 
 ## Cross-stream
 

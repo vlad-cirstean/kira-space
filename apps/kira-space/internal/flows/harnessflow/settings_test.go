@@ -44,7 +44,6 @@ claude:
   skip_hooks: []
 `
 
-// appFiles lists the per-run settings files left under root.
 func appFiles(t *testing.T, root string) []string {
 	t.Helper()
 	var out []string
@@ -70,7 +69,6 @@ func saveSettings(t *testing.T, app *flowharness.App, text string) agentcfg.View
 	return v
 }
 
-// mcpWith returns the recorded --mcp-config copy that holds want.
 func mcpWith(t *testing.T, stem, want string) string {
 	t.Helper()
 	files, _ := filepath.Glob(stem + ".mcp*")
@@ -93,7 +91,6 @@ func noMCPWith(t *testing.T, stem, unwanted string) {
 	}
 }
 
-// columnsHolding names every column of every table of db whose text contains needle.
 func columnsHolding(t *testing.T, db *sql.DB, needle string) []string {
 	t.Helper()
 	tables, err := db.Query(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`)
@@ -138,9 +135,8 @@ func columnsHolding(t *testing.T, db *sql.DB, needle string) []string {
 	return hits
 }
 
-// TestAgentSettingsReachEveryLaunch: the settings saved through the editor's bound service reach
-// every launch that takes them (interactive, Take over, headless ADE steps, Continue in terminal),
-// never an isolated smart script, and no plaintext secret lands anywhere kept.
+// TestAgentSettingsReachEveryLaunch: saved settings reach every launch that takes them, never an
+// isolated smart script, and no plaintext secret lands anywhere kept.
 func TestAgentSettingsReachEveryLaunch(t *testing.T) {
 	secret := "p453-" + strings.ReplaceAll(uuid.NewString(), "-", "")
 	t.Setenv(fakeagent.EnvRecordEnv, "P453_MARK")
@@ -159,13 +155,12 @@ func TestAgentSettingsReachEveryLaunch(t *testing.T) {
 	rec := newRecorder(t, app)
 	svc := app.W.AgentSettingsSvc
 
-	// Nothing saved yet: no file, storage available, each provider listed without files.
+	// Nothing saved yet: no file, providers listed without files.
 	v, err := svc.Get()
 	if err != nil || v.Exists || !v.Storage.Available || len(v.Providers) != 3 {
 		t.Fatalf("Get = %+v, %v, want no file, storage and three providers", v, err)
 	}
 
-	// Save and set the secret through the bound service.
 	saveSettings(t, app, settingsYAML)
 	if _, err := svc.SetSecret(agentcfg.SetSecretArgs{Name: "gh-token", Value: secret}); err != nil {
 		t.Fatalf("SetSecret: %v", err)
@@ -203,7 +198,6 @@ func TestAgentSettingsReachEveryLaunch(t *testing.T) {
 		t.Fatal("the view holds the secret value")
 	}
 
-	// Claude interactive: an ad hoc session on a task branch.
 	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: window})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
@@ -262,7 +256,6 @@ func TestAgentSettingsReachEveryLaunch(t *testing.T) {
 	testx.WaitUntil(t, waitFor, func() bool { return latestRun(t, app, tk.ID, "one").State == "done" })
 	testx.WaitUntil(t, waitFor, func() bool { return len(appFiles(t, app.SpaceHome)) == 0 })
 
-	// A smart script is isolated: no app file, no app env.
 	smart := smartRun(t, app, "ask", "sonnet")
 	stem = rec.nextStem()
 	noMCPWith(t, stem, `"gh"`)
@@ -270,7 +263,7 @@ func TestAgentSettingsReachEveryLaunch(t *testing.T) {
 		t.Fatal("an isolated smart script got the app env")
 	}
 
-	// Continue in terminal gets the app file and the env through the token.
+	// Continue in terminal gets the app file and env through the token.
 	resume, err := app.W.ScriptRuns.ResumeCommand(scriptruns.ResumeCommandArgs{RunID: smart.ID})
 	if err != nil || !strings.Contains(resume.Command, "--mcp-config") || resume.Token == "" {
 		t.Fatalf("ResumeCommand = %+v, %v, want an app file and a token", resume, err)
@@ -291,7 +284,7 @@ func TestAgentSettingsReachEveryLaunch(t *testing.T) {
 	}
 	testx.WaitUntil(t, waitFor, func() bool { return len(appFiles(t, app.SpaceHome)) == 0 })
 
-	// The fake provider: interactive and headless runs record the resolved config.
+	// The fake provider records the resolved config for interactive and headless runs.
 	setProvider(t, app, fakeprovider.ID)
 	step, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: tk.ID})
 	if err != nil {
@@ -307,7 +300,6 @@ func TestAgentSettingsReachEveryLaunch(t *testing.T) {
 	}
 	setProvider(t, app, "claude")
 
-	// A missing secret fails the launch by name and writes nothing.
 	if _, err := svc.DeleteSecret(agentcfg.DeleteSecretArgs{Name: "gh-token"}); err != nil {
 		t.Fatal(err)
 	}
@@ -322,14 +314,13 @@ func TestAgentSettingsReachEveryLaunch(t *testing.T) {
 		t.Fatalf("a failed launch left %v", got)
 	}
 
-	// An invalid edit keeps the last good settings and reports its line.
 	broken := strings.Replace(settingsYAML, "event: session_start", "event: nope", 1)
 	bv := saveSettings(t, app, broken)
 	if bv.Problem == nil || bv.Problem.Line == 0 || !bv.LastGood {
 		t.Fatalf("view of an invalid edit = %+v, want a problem line and last good", bv)
 	}
 
-	// No plaintext secret in the database, the sealed store, or any file kept under the app homes.
+	// No plaintext secret in the database, sealed store or app homes.
 	if hits := columnsHolding(t, app.DB(), secret); len(hits) != 0 {
 		t.Fatalf("kira.db holds the secret in %v", hits)
 	}
@@ -354,7 +345,6 @@ func TestAgentSettingsReachEveryLaunch(t *testing.T) {
 		return nil
 	})
 
-	// Crash leftovers are swept at the next start.
 	left := filepath.Join(app.SpaceHome, "ade/runs", "x-app.mcp.json")
 	if err := os.MkdirAll(filepath.Dir(left), 0o700); err != nil {
 		t.Fatal(err)
@@ -386,8 +376,7 @@ opencode:
   model: anthropic/claude-sonnet-4-5
 `
 
-// contentDoc is the OPENCODE_CONFIG_CONTENT document of a recorded launch, without Kira's own
-// `instructions`, as a map.
+// contentDoc is a launch's OPENCODE_CONFIG_CONTENT as a map, without Kira's `instructions`.
 func contentDoc(t *testing.T, content string) map[string]json.RawMessage {
 	t.Helper()
 	var doc map[string]json.RawMessage
@@ -398,9 +387,8 @@ func contentDoc(t *testing.T, content string) map[string]json.RawMessage {
 	return doc
 }
 
-// TestAgentSettingsOpenCode: the non-secret settings reach OpenCode through OPENCODE_CONFIG_CONTENT
-// and the MCP servers, with their resolved secret, through a private OPENCODE_CONFIG file that goes
-// with the launch, on a TUI launch and a headless step.
+// TestAgentSettingsOpenCode: non-secret settings reach OpenCode through OPENCODE_CONFIG_CONTENT;
+// MCP servers with resolved secrets use a private OPENCODE_CONFIG file that goes with the launch.
 func TestAgentSettingsOpenCode(t *testing.T) {
 	secret := "p453-" + strings.ReplaceAll(uuid.NewString(), "-", "")
 	t.Setenv(fakeagent.EnvRecordEnv, "P453_MARK")
@@ -418,7 +406,7 @@ func TestAgentSettingsOpenCode(t *testing.T) {
 		t.Fatalf("SetSecret: %v", err)
 	}
 
-	// The view shows the content document and the mcp file with the reference verbatim and the notes of what is not applied.
+	// The view shows the content document and mcp file with the reference verbatim.
 	v, err := svc.Get()
 	if err != nil || v.Problem != nil {
 		t.Fatalf("Get = %+v, %v", v, err)
@@ -443,7 +431,8 @@ func TestAgentSettingsOpenCode(t *testing.T) {
 		t.Fatal("the view holds the secret value")
 	}
 
-	// TUI: the content document has the model, deny and allow rules and no secret; the config file has the resolved header.
+	// TUI: the content document has model and rules, no secret; the config file has the resolved
+	// header.
 	tk := task(t, app, repoRec.ID, "ocset", ocWorkflow("ocset", ""))
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchOf(t, app, tk.ID, repoRec.ID).ID, Name: "feat/api-ocset"})
 	if err != nil {
@@ -485,7 +474,7 @@ func TestAgentSettingsOpenCode(t *testing.T) {
 	if !bytes.Equal(gb, wb) {
 		t.Fatalf("launch document = %s, view = %s, want equal", gb, wb)
 	}
-	// The private file lives while the launch does (0600) and goes with it; nothing else on disk ever holds the secret.
+	// The private file (0600) goes with the launch; nothing else on disk holds the secret.
 	files := appFiles(t, app.SpaceHome)
 	if len(files) != 1 {
 		t.Fatalf("app files = %v, want the one mcp file", files)
@@ -507,7 +496,6 @@ func TestAgentSettingsOpenCode(t *testing.T) {
 		return nil
 	})
 
-	// Headless: the step gets the same servers and model, the deny rule, and the env.
 	flow := task(t, app, repoRec.ID, "ochead", ocAgentFlow("ochead", ""))
 	headBr := branchOf(t, app, flow.ID, repoRec.ID)
 	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: flow.ID, BranchNames: map[string]string{headBr.ID: "feat/api-ochead"}}); err != nil {
