@@ -74,16 +74,11 @@ func (r *GrpcHistoryRepo) Record(rec model.GrpcCallHistoryRecord) error {
 		historyRecordInput{TabID: rec.TabID, ItemID: rec.ItemID, EnvironmentID: rec.EnvironmentID},
 		grpcHistoryPerScopeCap, grpcHistoryByteBudget,
 		func() ([]byte, error) {
-			// The request message, capped at 256 KiB — response_history.go's own
-			// maxHistoryBodyBytes (same package: "the request body a user typed" is one policy, not
-			// two). This was the one free-form string in either history table with no per-entry cap
-			// at all, which broke the global sweep's own safety invariant — the sweep is safe
-			// only because no single row can exceed its budget, and an uncapped multi-MiB request
-			// message could make the running-sum window match zero rows, deleting the entire table
-			// including the row just inserted. maxGrpcMessageBytes (64 KiB) stays reserved for
-			// *response* messages, of which a call can store up to maxGrpcStoredMessages of; a
-			// request message is exactly one per entry, so it gets HTTP's own request-body cap
-			// instead.
+			// The request message is capped at 256 KiB, response_history.go's maxHistoryBodyBytes (same package: "the request body a
+			// user typed" is one policy). The global sweep is safe only because no single row can exceed its budget; an uncapped
+			// multi-MiB request message could make the running-sum window match zero rows and delete the entire table, including the row
+			// just inserted. maxGrpcMessageBytes (64 KiB) stays reserved for response messages, of which a call stores up to
+			// maxGrpcStoredMessages; a request message is one per entry, so it gets HTTP's request-body cap.
 			message := rec.Message
 			requestMessageTruncated := false
 			if len(message) > maxHistoryBodyBytes {

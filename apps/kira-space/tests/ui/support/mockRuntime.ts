@@ -528,19 +528,12 @@ const EMPTY_OBJECT_META = {
   comment: null,
 };
 
-// A call this mock never expects a fixture to cover, answered the same way regardless of a
-// spec's own args — pre-serialised JSON, keyed by channel; used only when a channel has *no*
-// fixture-supplied snapshot at all (a spec that provides its own still wins). Every member here is
-// one of main.ts's own unconditional-every-boot Promise.all calls (bootstrap()'s own doc comment)
-// no committed fixture will ever snapshot, or a fire-and-forget call no spec asserts on the echo
-// of — the same reasoning Kira Studio's own WILDCARD_DEFAULTS carries per entry, trimmed to this
-// app's own boot sequence. `windowsEnsure` joins this table with a static `'git'`
-// answer, unlike Kira Studio's own copy — this app has no existing spec whose boot mode needs
-// inferring from an already-provided fixture (Studio's own inferredBootMode helper exists only
-// because some of its specs restore an Api-mode tab as active); every Space spec boots into `git`
-// today, and a spec that wants `terminal`/`ade` instead (modules.spec.ts) provides its own
-// `windowsEnsure` snapshot, which always wins over this default.
-// P554: no shared repository; specs that exercise config sync provide their own status.
+// A call this mock never expects a fixture to cover, answered the same way regardless of a spec's args: pre-serialised JSON,
+// keyed by channel, used only when a channel has no fixture-supplied snapshot (a spec that provides its own wins). Every
+// member is one of main.ts's unconditional-every-boot Promise.all calls (bootstrap()'s doc comment) that no committed
+// fixture will snapshot, or a fire-and-forget call no spec asserts the echo of. `windowsEnsure` has a static `'git'` answer:
+// every Space spec boots into `git`, and a spec that wants `terminal`/`ade` (modules.spec.ts) provides its own
+// `windowsEnsure` snapshot, which wins over this default.
 const IDLE_CONFIG_SYNC = {
   configured: false,
   url: '',

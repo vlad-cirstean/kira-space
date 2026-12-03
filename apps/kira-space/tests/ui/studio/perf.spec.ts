@@ -145,19 +145,15 @@ test('perf tripwires — scroll frame time, DOM cell bound, retained bytes', asy
   const p50 = percentile(deltas, 50);
   const p95 = percentile(deltas, 95);
   console.log(`perf.spec.ts scroll frame time: p50=${p50.toFixed(1)}ms p95=${p95.toFixed(1)}ms`);
-  // Deliberately looser than budgets.spec.ts's 8 ms budget — this is a tripwire, not a benchmark,
-  // and this reasoning is unaffected by tier: it catches "someone made the grid re-render every
-  // row per frame", it does not certify the real budget.
+  // Deliberately looser than budgets.spec.ts's 8 ms budget: a tripwire, not a benchmark. It catches "someone made the grid
+  // re-render every row per frame", not the real budget.
   //
-  // Raw rAF-to-rAF deltas (unlike budgets.spec.ts's own scroll assertion, which
-  // measures isolated app work via `__kiraGridScrollWorkStart`) also carry this environment's own
-  // frame-pump cadence — and this sandbox's headless WebKit consistently paces at ~35 ms/frame
-  // (p50) even at idle (load average 0.1-0.3, no other containers running), not the ~60 fps a 24 ms
-  // budget assumes. Confirmed non-flaky across 3 repeated runs (p95 37-39 ms every time, not a
-  // one-off spike) — this is the same "frame-scheduling artifact, not app work" class the
-  // L-H scroll-response caveat already documents for the p95 axis specifically. Raised to 80 ms:
-  // still tight enough to fail hard on an actual regression (an unvirtualized full-table render
-  // would blow well past it), loose enough to not chase this sandbox's own baseline cadence.
+  // Raw rAF-to-rAF deltas (unlike budgets.spec.ts's scroll assertion, which measures isolated app work via
+  // `__kiraGridScrollWorkStart`) carry this environment's frame-pump cadence: this sandbox's headless WebKit paces at ~35
+  // ms/frame (p50) even at idle (load average 0.1-0.3, no other containers), not the ~60 fps a 24 ms budget assumes. Not flaky
+  // across 3 repeated runs (p95 37-39 ms every time); a frame-scheduling artifact, not app work, the class the L-H
+  // scroll-response caveat documents for the p95 axis. Raised to 80 ms: tight enough to fail on a real regression (an
+  // unvirtualized full-table render would blow well past it), loose enough to not chase this sandbox's baseline cadence.
   expect(p95).toBeLessThan(80);
   expect(Math.max(...cellCounts)).toBeLessThan(1500);
 

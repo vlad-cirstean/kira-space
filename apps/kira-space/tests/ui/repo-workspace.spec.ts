@@ -1013,17 +1013,14 @@ test('the Git panel top-level tabs render at 4px radius with normal letter spaci
   expect(reposSpacing).toBe('normal');
 });
 
-// The desktop app's own DOM-level check for the collapse feature —
-// `repo-graph-branch-order.spec.ts` already covers the toolbar toggle, the
-// fork lanes and the no-overlap/no-scrollbar cases in detail; this only exercises what is
-// specific to the desktop host: `RepoGraphView.vue`'s kept-mounted model (a tab switch away and back
-// keeps the mounted `git-ui` app alive, hidden with v-show, `MainView.vue`) and `revealAndSelectSha`'s auto-expand-on-search-reveal path
-// (`App.vue:490`). `buildMultiBranchChunk`/`buildMultiBranchRefsList` (`graphStreamFixture.ts`)
-// port `fakeGraphHost.ts`'s own fixture table — see that file's doc comment for the row/parent
-// layout: `main` (HEAD, 3 commits, never collapses), `feature-newer` (5 commits, collapses by
-// default), `feature-older` (2 commits, always full). Display follows store order.
-// Collapsed-by-default: `F0, [placeholder], G0, G1, M0, M1, M2` (7 rows, row 6 last); fully
-// expanded: 10 rows (row 9 last).
+// DOM-level check of the graph collapse feature on the desktop host. `repo-graph-branch-order.spec.ts` covers the toolbar
+// toggle, the fork lanes and the no-overlap/no-scrollbar cases; this exercises what is specific to the desktop host:
+// `RepoGraphView.vue`'s kept-mounted model (a tab switch away and back keeps the mounted `git-ui` app alive, hidden with
+// v-show, `MainView.vue`) and `revealAndSelectSha`'s auto-expand-on-search-reveal path (`App.vue:490`).
+// `buildMultiBranchChunk`/`buildMultiBranchRefsList` (`graphStreamFixture.ts`) port `fakeGraphHost.ts`'s fixture table (see
+// its doc comment for the row/parent layout): `main` (HEAD, 3 commits, never collapses), `feature-newer` (5 commits, collapses
+// by default), `feature-older` (2 commits, always full). Display follows store order.
+// Collapsed by default: `F0, [placeholder], G0, G1, M0, M1, M2` (7 rows, row 6 last); fully expanded: 10 rows (row 9 last).
 test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
   function multiBranchResults(extraResults?: Record<string, unknown>): Record<string, unknown> {
     return {

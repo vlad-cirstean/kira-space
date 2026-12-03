@@ -21,16 +21,12 @@ setActivePinia(pinia);
 const { data } = await import('../../../frontend/src/studio/bridge/data');
 restoreAfterEach(data);
 const { control } = await import('../../../frontend/src/studio/bridge/control');
-// createTabsStore's saveIfChanged now serialises every save through one
-// persistent chain — a real (never-settling in this harness) control.tabsSave triggered
-// incidentally by opening a tab below would otherwise wedge every later spec's own tabsSave
-// assertions for the rest of the process. This spec doesn't test persistence, so give it a
-// benign default -- set *before* restoreAfterEach snapshots control, not in beforeEach: the
-// enqueued save this triggers can settle on a tick past this file's own afterEach (confirmed
-// via stream-count-honors-filter.spec.ts's identical hazard: only reproduces with ~90+ other
-// spec files loaded, never in isolation), so a beforeEach/afterEach-scoped override races the
-// chain back onto the hanging default and wedges it permanently for every later spec in the
-// process.
+// createTabsStore's saveIfChanged serialises every save through one persistent chain. A control.tabsSave triggered
+// incidentally by opening a tab below never settles in this harness and would wedge every later spec's tabsSave assertions for
+// the rest of the process. This spec does not test persistence, so give it a benign default, set before restoreAfterEach
+// snapshots control, not in beforeEach: the enqueued save can settle on a tick past this file's afterEach (same hazard as
+// stream-count-honors-filter.spec.ts; only reproduces with ~90+ spec files loaded), so a beforeEach/afterEach-scoped override
+// races the chain back onto the hanging default and wedges it permanently for every later spec in the process.
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 restoreAfterEach(control);
 await benignTabsSave();

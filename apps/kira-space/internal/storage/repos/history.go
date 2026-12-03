@@ -203,16 +203,12 @@ func (h historyTable[T]) Record(
 	return id, nil
 }
 
-// GetHistory is the lookup-by-id shape both grpc_history.go's and response_history.go's own Get
-// share: query the summary columns plus snapshot_json in one row and hand it to
-// scanAndAssemble. A package-level function, not a historyTable[T] method: Get's result is never
-// T (List's own summary Entry) but each table's own richer Snapshot, and Go allows no additional
-// type parameter on a method beyond its receiver's own — the doc's own stated
-// `Get(db, id string) (T, error)` does not typecheck against historyTable[T] for that reason.
-// scanAndAssemble does the summary-column Scan, the snapshot_json Scan and its json.Unmarshal,
-// and the final Snapshot struct literal in one closure, wrapping its own two distinct errors
-// ("get" for a Scan failure, "decode snapshot %s" for an Unmarshal one) exactly as each table's
-// own Get always did — collapsing them into one message here would lose that distinction.
+// GetHistory is the lookup-by-id shape both grpc_history.go's and response_history.go's Get share: query the summary columns
+// plus snapshot_json in one row and hand it to scanAndAssemble. It is a package-level function, not a historyTable[T] method:
+// Get's result is each table's richer Snapshot, never T (List's summary Entry), and Go allows no type parameter on a method
+// beyond the receiver's. scanAndAssemble does the summary-column Scan, the snapshot_json Scan and json.Unmarshal, and the
+// Snapshot struct literal in one closure, wrapping its two distinct errors ("get" for a Scan failure, "decode snapshot %s"
+// for an Unmarshal one); one shared message would lose that distinction.
 func GetHistory[S any](db *sql.DB, d sqlb.Dialect, c historyColumns, columns []string, id string, scanAndAssemble func(rowScanner) (S, error)) (S, error) {
 	sb := d.Select(append(append([]string{}, columns...), c.SnapshotJSON)...).From(c.Table)
 	sb.Where(sb.Equal(c.ID, id))

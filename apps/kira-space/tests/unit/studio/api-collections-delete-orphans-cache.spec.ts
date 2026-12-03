@@ -1,14 +1,10 @@
-// A folder or a collection leaves the tree (its file was edited or removed, in this window or
-// another) and every descendant request leaves with it. The reconcile after the tree refresh must
-// purge every *descendant* request's cached HttpSavedRequest/GrpcSavedRequest, not just one entry.
-// The orphan rule
-// (HttpRequestView.vue: canSave depends on the apiSavedRequestKey query reading non-null) then
-// silently misbehaved for any tab open on one of those orphaned descendants: the stale cache entry
-// made the tab look saveable when its row no longer existed at all.
+// A folder or a collection leaves the tree (its file was edited or removed, in this window or another) and every descendant
+// request leaves with it. The reconcile after the tree refresh must purge every descendant request's cached
+// HttpSavedRequest/GrpcSavedRequest, not one entry. Otherwise a tab open on an orphaned descendant looks saveable (the orphan
+// rule, HttpRequestView.vue: canSave depends on the apiSavedRequestKey query reading non-null) when its row no longer exists.
 //
-// Asserts against the apiSavedRequestKey query cache directly (queryClient.getQueryData), which is
-// what reconcileTree writes `null` into for the whole orphaned subtree. The refresh is driven the
-// way a `kira:api:dataChanged` {kind:'tree'} broadcast drives it.
+// Asserts against the apiSavedRequestKey query cache directly (queryClient.getQueryData), which reconcileTree writes `null`
+// into for the whole orphaned subtree. The refresh is driven as a `kira:api:dataChanged` {kind:'tree'} broadcast drives it.
 import '@workbench/testing/unit/window';
 
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -28,19 +24,15 @@ import {
 setActivePinia(pinia);
 
 const { control } = await import('../../../frontend/src/studio/bridge/control');
-// wailsRuntime.ts's mocked transport deliberately never settles an unmocked call —
-// useCollectionsStore below mounts a permanent, eager `useQuery` for the tree the moment the store
-// is created, so it needs a resolving default in place *before* that first call, or its own
-// initial fetch hangs forever and wedges every later invalidateQueries-triggered refetch
-// (refreshApiQuery) behind it. Set before restoreAfterEach's own snapshot,
-// so each test's afterEach restores to this benign default rather than reintroducing the hang.
+// wailsRuntime.ts's mocked transport never settles an unmocked call. useCollectionsStore mounts a permanent, eager `useQuery`
+// for the tree when the store is created, so it needs a resolving default before that first call, or its initial fetch hangs
+// and wedges every later invalidateQueries-triggered refetch (refreshApiQuery). Set before restoreAfterEach's snapshot, so each
+// test's afterEach restores to this benign default.
 //
-// restoreAfterEach's own snapshot is taken *after* this override (deliberately, so the
-// per-test reset keeps the benign default) — which never restores the *true* original, and
-// `control` is one process-wide singleton (restoreAfterEach.ts's own documented hazard: a spec's
-// stub that outlives its file leaks into whatever runs next in the same bun test process).
-// Captured here and restored in afterAll, so bridge-unwrap.spec.ts's generic "every control method
-// rejects" check never sees this file's own default once this file's own tests are done.
+// That snapshot is taken after this override, so it never restores the true original, and `control` is one process-wide
+// singleton (restoreAfterEach.ts documents the hazard: a stub that outlives its file leaks into whatever runs next in the same
+// bun test process). The original is captured here and restored in afterAll, so bridge-unwrap.spec.ts's "every control method
+// rejects" check never sees this file's default.
 const originalCollectionsList = control.collectionsList;
 afterAll(() => {
   control.collectionsList = originalCollectionsList;

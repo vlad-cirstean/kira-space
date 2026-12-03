@@ -1,16 +1,12 @@
-// Real-interaction fix (reported bug — column widths reset on every subsequent query in the same
-// session): ConsoleSlickGrid.vue's own header used to say "no persisted column widths — always the
-// measured/default width, reset on every remount" as a deliberate design decision, because every
-// query run swaps `pageKey` (ConsoleResultGrid.vue's own `:key`), remounting the grid component
-// from scratch. consoleColumnWidths/setConsoleColumnWidths (state.ts) give that remount something
-// to read that survives it — a plain field on the tab's own ConsoleViewRuntime record, which lives
-// for the tab's whole open lifetime (the "session" the bug report names) and is discarded only
-// when that record itself is (registerTabRuntimeCleanup, on tab close — a genuinely new session).
+// Console column widths must survive every subsequent query in the same session. Every query run swaps `pageKey`
+// (ConsoleResultGrid.vue's `:key`), remounting the grid from scratch, so ConsoleSlickGrid.vue cannot keep widths itself.
+// consoleColumnWidths/setConsoleColumnWidths (state.ts) give the remount something to read: a plain field on the tab's
+// ConsoleViewRuntime record, which lives for the tab's whole open lifetime (the "session") and is discarded only when that
+// record is (registerTabRuntimeCleanup, on tab close).
 //
-// console/state.ts transitively reaches bridge/control.ts -> '/wails/runtime.js' at module scope
-// (control.ts's own top-level service-binding imports), hence the dynamic import after
-// @workbench/testing/unit/window's mock.module registration — the same pattern
-// console-run-after-tab-close.spec.ts already uses.
+// console/state.ts transitively reaches bridge/control.ts -> '/wails/runtime.js' at module scope (control.ts's top-level
+// service-binding imports), hence the dynamic import after @workbench/testing/unit/window's mock.module registration, the
+// pattern console-run-after-tab-close.spec.ts uses.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';

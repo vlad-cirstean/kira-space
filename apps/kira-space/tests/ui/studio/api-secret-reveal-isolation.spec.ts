@@ -10,19 +10,15 @@ import {
   openVariablesTab,
 } from './support/apiRows';
 
-// revealedValues (state/variables.ts) is shared between the Variables
-// tab and the Copy-as-curl dialog's own revealSecretValues loop (curl.ts), but only
-// closeVariablesDialog used to clear it — closeCopyAsCurlDialog cleared only its own, separate
-// revealedSecretValues map. A secret revealed via Copy-as-curl left a stale entry that the
-// Variables tab trusted in place of its own re-auth gate, showing the secret with no reveal call
-// — no re-auth — at all. Separately,
-// revealedHistoryValues (the Variables grid's own per-row history popover) leaked across rows for the
-// same reason: switching from one row's popover to another's unmounts the first via `v-if` without
-// ever firing its own `@close`.
+// revealedValues (state/variables.ts) is shared between the Variables tab and the Copy-as-curl dialog's revealSecretValues
+// loop (curl.ts). Only closeVariablesDialog cleared it, while closeCopyAsCurlDialog cleared its own separate
+// revealedSecretValues map. A secret revealed via Copy-as-curl left a stale entry the Variables tab trusted in place of its
+// own re-auth gate, showing the secret with no reveal call. Separately, revealedHistoryValues (the Variables grid's per-row
+// history popover) leaked across rows: switching from one row's popover to another's unmounts the first via `v-if` without
+// firing its `@close`.
 //
-// Both are fixed by clearing the shared map at every point that can populate it (or supersede it),
-// not only its own dialog's clean-close path — this pins that a reveal from one dialog/popover
-// never lets a *different*, later one skip a real reveal call.
+// Both are fixed by clearing the shared map at every point that can populate or supersede it, not only its own dialog's
+// clean-close path. This pins that a reveal from one dialog/popover never lets a different, later one skip a real reveal call.
 
 const NOW = '2026-01-01T00:00:00.000Z';
 

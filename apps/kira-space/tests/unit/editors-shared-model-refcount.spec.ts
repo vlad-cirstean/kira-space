@@ -1,15 +1,12 @@
-// openRepoCommitDiffTab/openRepoReviewDiffTab deliberately keep two tabs open for what can
-// be an identical (path, left, right) revision pair, so monaco.ts's repoRevisionDiffUris (keyed by
-// revision alone) hands both tabs the exact same cached model objects via getOrCreateModel.
-// dropRepoDiffTab used to dispose every uri its own closing tab held, unconditionally -- closing
-// the first of two such tabs disposed models the second tab was still actively displaying, leaving
-// it blank or throwing. This pins that a model shared by two open tabs survives one tab closing,
-// and is only disposed once its last referencing tab closes too -- while a uri unique to
-// one tab still disposes exactly when that tab closes, same as before.
+// openRepoCommitDiffTab/openRepoReviewDiffTab keep two tabs open for what can be an identical (path, left, right) revision
+// pair, so monaco.ts's repoRevisionDiffUris (keyed by revision alone) hands both tabs the same cached model objects via
+// getOrCreateModel. dropRepoDiffTab must not dispose a uri its closing tab shares: disposing it would blank the other tab
+// or make it throw. This pins that a model shared by two open tabs survives one tab closing and is disposed once its last
+// referencing tab closes, while a uri unique to one tab disposes when that tab closes.
 //
-// No DOM/monaco-editor needed: getOrCreateModel/registerDiffEditor/dropRepoDiffTab all take the
-// Monaco module or editor instance as a plain parameter rather than importing the real package, so
-// a structurally-faithful fake exercises the real caching/refcounting code paths untouched.
+// No DOM/monaco-editor needed: getOrCreateModel/registerDiffEditor/dropRepoDiffTab take the Monaco module or editor instance
+// as a plain parameter rather than importing the package, so a structurally faithful fake exercises the real
+// caching/refcounting paths.
 import { describe, expect, test } from 'bun:test';
 import type { MonacoModule } from '../../frontend/src/views/repo/monaco';
 

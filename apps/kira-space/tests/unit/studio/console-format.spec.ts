@@ -1,14 +1,11 @@
-// formatConsoleText's Mongo branch is a composed statement parser (mongoStatement.ts) +
-// argument splitter + emitter (ejson.ts's beautifyShellText) with real boundary cases — nested
-// constructor calls, an empty argument list, a trailing comma — the "parser or splitter with
-// several interacting lexical rules" CLAUDE.md's own bar names explicitly. The SQL branch is a
-// per-kind dialect lookup plus a library call, plumbing well below that bar, and is covered by
-// tests/ui/console-format.spec.ts alone.
+// formatConsoleText's Mongo branch is a composed statement parser (mongoStatement.ts) + argument splitter + emitter (ejson.ts's
+// beautifyShellText) with real boundary cases (nested constructor calls, an empty argument list, a trailing comma): the "parser
+// or splitter with several interacting lexical rules" CLAUDE.md's bar names. The SQL branch is a per-kind dialect lookup plus
+// a library call, well below that bar, and is covered by tests/ui/console-format.spec.ts alone.
 //
-// Every case below now carries its own `failures: []` — formatConsoleText's return shape
-// gained a per-statement `failures` array, and the cases at the bottom exercise it directly:
-// one statement failing no longer takes its neighbours down with it, and the statement COUNT
-// survives every case (what the caret-by-index mapping in ConsoleView.onFormat depends on).
+// Every case carries its own `failures: []`: formatConsoleText returns a per-statement `failures` array, and the cases at the
+// bottom exercise it directly. One failing statement does not take its neighbours down, and the statement COUNT survives
+// every case (what the caret-by-index mapping in ConsoleView.onFormat depends on).
 import { describe, expect, test } from 'bun:test';
 import { splitSqlScript } from '@shared/domain/sqlSplit';
 import {

@@ -2,16 +2,12 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 
-// Ported from tests/e2e/workbench.spec.ts. Five of its seven scenarios asserted real
-// persistence across a relaunch (panel visibility, settings appearance/Advanced sections, word
-// wrap, a narrowed-patch write leaving other sections untouched) — real writes surviving a real
-// process restart, backed by src/main's own storage. This tier's `relaunch()` has no backing
-// store at all (a fresh page + fresh mocks every time, tests/ui/fixtures.ts's own doc comment),
-// so those five scenarios have no equivalent here and are not ported; they are also not covered
-// by tests/e2e/sqlite.spec.ts (the one full-stack anchor kept, and the rule is that its
-// assertions do not grow to cover what this port drops), so this is a real, acknowledged
-// coverage loss — see docs/CLAUDE.md's findings. Only the two
-// scenarios below asserted pure rendering with no relaunch-persistence claim.
+// Five of tests/e2e/workbench.spec.ts's seven scenarios asserted real persistence across a relaunch (panel visibility,
+// settings appearance/Advanced sections, word wrap, a narrowed-patch write leaving other sections untouched), backed by
+// src/main's storage. This tier's `relaunch()` has no backing store (a fresh page and fresh mocks every time,
+// tests/ui/fixtures.ts's doc comment), so those five are not ported, and tests/e2e/sqlite.spec.ts (the one full-stack anchor
+// kept, whose assertions must not grow to cover what this drops) does not cover them: an acknowledged coverage loss. Only
+// the two scenarios below assert pure rendering with no relaunch-persistence claim.
 
 test('the workbench is inset from the window edge on two sides, none from the title bar (P31 D8)', async ({
   kira,

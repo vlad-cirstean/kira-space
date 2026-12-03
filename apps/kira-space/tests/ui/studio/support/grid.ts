@@ -100,16 +100,16 @@ export function nullMarker(cell: Locator): Locator {
   return cell.locator(':scope.cell-null, :scope .cell-null');
 }
 
-/** `viewport.scrollTop += deltaPx`, then count the DOM mutations (`childList` +
- *  `subtree` + `attributes`) that follow. Waits for actual quiescence first — no MutationObserver
- *  records across `quietFrames` consecutive animation frames (default 6, `slick-grid.spec.ts`'s
- *  own convergence horizon) — rather than a fixed sleep, since a scroll into never-rendered
- *  territory converges over several self-scheduled catch-up renders (`kiraSlickGrid.ts`'s re-arming
- *  chase loop), not instantly. The quiet wait and the measurement live in one `page.evaluate`, so
- *  no round trip between them can let a catch-up render slip in unobserved.
+/**
+ * `viewport.scrollTop += deltaPx`, then count the DOM mutations (`childList` + `subtree` + `attributes`) that follow. Waits
+ *  for quiescence first (no MutationObserver records across `quietFrames` consecutive animation frames, default 6,
+ *  `slick-grid.spec.ts`'s convergence horizon) rather than a fixed sleep, since a scroll into never-rendered territory
+ *  converges over several self-scheduled catch-up renders (`kiraSlickGrid.ts`'s re-arming chase loop). The quiet wait and the
+ *  measurement live in one `page.evaluate`, so no round trip between them can let a catch-up render slip in unobserved.
  *
- *  Throws (via the in-page `Promise` rejecting) if the grid never goes quiet within `timeoutMs`
- *  (default 10_000) — a real hang, not a false "zero mutations" pass. */
+ *  Throws (via the in-page `Promise` rejecting) if the grid never goes quiet within `timeoutMs` (default 10_000): a real
+ *  hang, not a false "zero mutations" pass.
+ */
 export function mutationsForScroll(
   viewport: Locator,
   deltaPx: number,

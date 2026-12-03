@@ -1,8 +1,8 @@
 package claude
 
-// P643 benchmark flows F1b and F3b: read an existing large artifact and revise a small part of it, twice.
-// A run is two `claude -p` passes over the same task state; the cell is the sum, and the per-pass records
-// (Flow "F1b#1", "F1b#2") feed the crossover table. Not gated: new flows, reported for information.
+// Benchmark flows F1b and F3b: read an existing large artifact and revise a small part of it, twice. A run is two `claude -p`
+// passes over the same task state; the cell is the sum, and the per-pass records (Flow "F1b#1", "F1b#2") feed the crossover
+// table. Not gated: new flows, reported for information.
 //
 //	F1b handover revision. T: the handover is in the prompt and every pass resends it whole in finish_step's
 //	    summary (today's only handover call). R: the handover is handovers/draft-implement.md; the model edits

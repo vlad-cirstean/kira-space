@@ -2,18 +2,14 @@ import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
 import type { PackedCommitChunk } from '@kira/git-ipc';
 import { encodeStreamPayload } from '@kira/git-ipc/codec';
 
-// `gitStreamMock.ts`'s own doc comment flags `graph.stream` as a known gap
-// — its `resultByMethod` dict only ever answers a plain unary `req`/`res`, and `graph.stream`
-// opens as a `t: 'open'` stream, pushing `t: 'chunk'` frames that carry one real binary payload
-// (the packed commit rows, FlatBuffers-encoded by `graphChunkCodec.ts`'s `toWire`, wrapped by
-// `encodeStreamPayload`). That payload has to cross `page.evaluate`'s own JSON-only argument
-// boundary, so this file does the real FlatBuffers encoding here, in Node (reusing the actual
-// codec rather than hand-rolling a second copy of `toWire`'s wire format — CLAUDE.md's own
-// library-over-hand-roll rule) and hands `installGitStreamMock` the JSON-safe scalar fields plus
-// the one binary blob (base64) separately — assembling the actual `0x00 | uint32BE headerLen |
-// headerJSON | blob…` blob frame (`blobFrame.ts`'s own layout, run here in the direction that
-// file never needs: the real client never sends one) happens in `gitStreamMock.ts` itself, since
-// only there does the request's own runtime `id`/`version` exist to fill in the header.
+// `gitStreamMock.ts` flags `graph.stream` as a known gap: its `resultByMethod` dict answers only a plain unary `req`/`res`,
+// while `graph.stream` opens as a `t: 'open'` stream and pushes `t: 'chunk'` frames carrying one binary payload (the packed
+// commit rows, FlatBuffers-encoded by `graphChunkCodec.ts`'s `toWire`, wrapped by `encodeStreamPayload`). That payload cannot
+// cross `page.evaluate`'s JSON-only argument boundary, so this file does the FlatBuffers encoding in Node (reusing the real
+// codec rather than hand-rolling a second copy of `toWire`'s wire format) and hands `installGitStreamMock` the JSON-safe scalar
+// fields plus the one binary blob (base64) separately. `gitStreamMock.ts` assembles the blob frame
+// (`0x00 | uint32BE headerLen | headerJSON | blob…`, `blobFrame.ts`'s layout, run in the direction the real client never
+// needs: it never sends one), since only there does the request's runtime `id`/`version` exist to fill in the header.
 
 const WIDEST_SAMPLE_TIMESTAMP = Date.UTC(2024, 11, 30, 22, 48) / 1000;
 

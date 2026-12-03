@@ -483,17 +483,12 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
   });
 
   // --- 5. at rest, the mounted row band covers at least the strictly-visible viewport -------------
-  // Originally an A/B against a second, freshly-relaunched page running the incumbent tanstack
-  // engine ("matches or exceeds the incumbent's own coverage") — dropped at P22 Pass B's cutover
-  // (C17): `relaunch()` no longer has an incumbent to boot at all (DataView.vue mounts
-  // SlickGridHost.vue unconditionally now), so a second `relaunch()` here would just open another
-  // SlickGrid page and compare it to itself. The real invariant this was standing in for — the
-  // mounted row band must cover at least the viewport's own visible height, with no gap a user
-  // could scroll into and see blank rows — is asserted directly instead.
-  // P81 §4.5: was a fixed `waitForTimeout(100)` ahead of a one-shot lower-bound assertion — an
-  // unfinished catch-up render (same convergence §3a proves takes ~10 frames) makes the band too
-  // short under load. `expect.poll` on the coverage measurement itself is the idiomatic Playwright
-  // answer for a lower bound after a settle; the bound stays exactly what it was.
+  // The mounted row band must cover at least the viewport's visible height, with no gap a user could scroll into and see
+  // blank rows. (An A/B against a second relaunched page on another engine no longer exists: DataView.vue mounts
+  // SlickGridHost.vue unconditionally, so a second `relaunch()` would compare a SlickGrid page to itself.)
+  // `expect.poll` on the coverage measurement, not a fixed `waitForTimeout`: an unfinished catch-up render (the convergence
+  // §3a shows takes ~10 frames) makes the band too short under load, and polling is the idiomatic Playwright answer for a
+  // lower bound after a settle.
   const slickBand = () =>
     page.evaluate(() => {
       const els = Array.from(
@@ -623,17 +618,15 @@ test('P22 iter2-pacing — a catch-up render never shares a frame with a scroll-
   expect(hasDoubledFrame).toBe(true);
 });
 
-// A chase armed just before teardown, and still pending (not yet fired) at
-// the moment `grid.destroy(true)` runs, must not re-enter render() afterwards. Against fce3e54
-// this throws: the pending rAF fires one frame later, re-enters render() past destroy(), and
-// dereferences an element SlickGrid's own destroy() already nulled — `!this.initialized` doesn't
-// catch it because destroy() never clears that flag.
+// A chase armed just before teardown, and still pending at the moment `grid.destroy(true)` runs, must not re-enter render()
+// afterwards. Against fce3e54 this throws: the pending rAF fires one frame later, re-enters render() past destroy(), and
+// dereferences an element SlickGrid's destroy() already nulled (`!this.initialized` does not catch it because destroy() never
+// clears that flag).
 //
-// Timing, deliberately engineered rather than raced: `chaseQuietMsOverride` (300ms) is set long
-// enough that the scroll-triggered chase is still armed (re-arming, not yet rendering) by the time
-// the tab-close click resolves — Playwright's own action + assertion round-trip reliably takes
-// tens of ms, well under 300 — and short enough that the wait *after* close reliably crosses it,
-// so the previously-armed callback's quiet check flips true and it attempts to render.
+// Timing is engineered, not raced: `chaseQuietMsOverride` (300ms) is long enough that the scroll-triggered chase is still
+// armed (re-arming, not yet rendering) when the tab-close click resolves (Playwright's action + assertion round trip takes
+// tens of ms, well under 300), and short enough that the wait after close crosses it, so the armed callback's quiet check
+// flips true and it attempts to render.
 test('P22 iter2-pacing — tearing down the grid with a catch-up render still armed', async ({
   relaunch,
 }) => {
@@ -765,17 +758,15 @@ test('P22 postscript follow-up — grid teardown actually removes the document s
   expect(await netListeners()).toBe(0); // destroy() must see the real handler and remove it.
 });
 
-// The gesture-onset defect's own sandbox-provable gates.
+// Sandbox-provable gates for the gesture-onset defect.
 //
-// What this proves, and what it does not. It gates the *mechanism*: no render pass sizes its
-// runway as if the grid were standing still while the viewport is measurably moving. That is a
-// property of this app's own sampling policy plus DOM event-listener ordering (spec-defined
-// registration order on one target), so it is engine-independent and provable here — unlike the
-// perceived "content isn't fully rendered for a few frames at the start of a fling" symptom that
-// motivated it, which needs the real macOS compositor and is docs/PERF.md's job.
+// This gates the mechanism: no render pass sizes its runway as if the grid were standing still while the viewport is
+// measurably moving. That is a property of this app's sampling policy plus DOM event-listener ordering (spec-defined
+// registration order on one target), so it is engine-independent and provable here, unlike the perceived "content isn't fully
+// rendered for a few frames at the start of a fling" symptom, which needs the real macOS compositor (docs/PERF.md).
 //
-// Three separate rest-to-motion transitions per recording, not one: the defect is one frame per
-// gesture, so a single fling gives a one-frame margin and a flaky gate.
+// Three separate rest-to-motion transitions per recording, not one: the defect is one frame per gesture, so a single fling
+// gives a one-frame margin and a flaky gate.
 async function flingFromRest(
   page: import('@playwright/test').Page,
   viewport: ReturnType<typeof rightViewport>,

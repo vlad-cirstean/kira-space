@@ -154,17 +154,14 @@ describe('P74 §5.2: the preview cohort ("Open all changes")', () => {
     expect(tabsForWorkspace(ws).map((t) => t.id)).toEqual([a.id, b.id, permanent.id]);
   });
 
-  // Evicting a large cohort ("Open all changes" on a many-file commit) used to call
-  // tabsStore.closeTab() per evicted tab, each doing its own synchronous full-array
-  // control.tabsSave() round trip. Asserts the whole eviction now costs exactly one.
+  // Evicting a large cohort ("Open all changes" on a many-file commit) must cost exactly one full-array
+  // control.tabsSave round trip, not one per evicted tab.
   //
-  // createTabsStore's saveIfChanged now serialises every save through one
-  // promise chain (enqueueSave) — the actual host.control.tabsSave call always happens on a later
-  // microtask, never synchronously inside saveNow() itself, unlike before this fix. The counting
-  // wrapper below must stay installed until that queued link has run (a `setTimeout(0)`
-  // drains every pending microtask first, with time to spare since nothing here has a real async
-  // delay of its own), not restored synchronously in a `finally` right after the call that queued
-  // it, or it would be swapped back out before the chain ever reads it.
+  // createTabsStore's saveIfChanged serialises every save through one promise chain (enqueueSave), so the
+  // host.control.tabsSave call happens on a later microtask, never synchronously inside saveNow(). The counting wrapper below
+  // must stay installed until that queued link has run (a `setTimeout(0)` drains every pending microtask first), not be
+  // restored synchronously in a `finally` right after the call that queued it, or it would be swapped out before the chain
+  // reads it.
   test('evicting a large cohort in one go saves exactly once', async () => {
     const ws = freshWorkspace();
     openFile(ws, 'seed.ts', true, false);

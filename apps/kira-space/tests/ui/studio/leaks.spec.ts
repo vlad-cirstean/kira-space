@@ -293,17 +293,13 @@ test('leak sweep — tab/store symmetry, connection delete purges the tree', asy
   await acceptConfirm(page);
   await expect(connectionRootRow(page, 'Leaks A')).toHaveCount(0, { timeout: 10_000 });
 
-  // P57 M5 finding: the rest of the original scenario ("A's two tabs are gone" and "the tree
-  // store no longer holds A's connection id") does not port. Both are wired to the
-  // `connectionsChanged` *event* specifically, not to a reactive watch over the local state
-  // `deleteConnection()` already updates directly:
-  //   - state/tabs.ts's stale-tab-close (D7) subscribes `control.onConnectionsChanged`.
-  //   - project/state/tree.ts's own `knownConnectionIds` pruning (its own comment: "onConnectionsChanged
-  //     (below) rather than off deleteConnection() directly, so every deletion...") is the same
-  //     deliberate design, not an accident either half could route around.
-  // `mockRuntime.ts` answers control-plane requests only — it has no `Events.On` analogue at all
-  // (the same structural gap `tests/ui/interaction.spec.ts`'s own header comment already names for
-  // its dropped Operations-panel scenario) — so this channel never fires here, and neither
-  // consumer ever prunes. The row disappearing above is a genuinely different, direct-state code
-  // path (confirmed real, not a mock artifact) and is as much of F6/D6 as this tier can verify.
+  // The rest of the original scenario ("A's two tabs are gone" and "the tree store no longer holds A's connection id") does
+  // not port. Both are wired to the `connectionsChanged` event, not to a reactive watch over the local state
+  // `deleteConnection()` updates directly:
+  //   - state/tabs.ts's stale-tab-close subscribes `control.onConnectionsChanged`.
+  //   - project/state/tree.ts's `knownConnectionIds` pruning is deliberately event-driven (see its comment on
+  //     onConnectionsChanged).
+  // `mockRuntime.ts` answers control-plane requests only and has no `Events.On` analogue (the gap `tests/ui/interaction.spec.ts`'s
+  // header names for its dropped Operations-panel scenario), so this channel never fires here and neither consumer prunes.
+  // The row disappearing above is a different, direct-state code path (confirmed real, not a mock artifact).
 });

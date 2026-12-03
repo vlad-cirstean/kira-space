@@ -57,16 +57,13 @@ func IsCollectionItemKind(kind string) bool {
 	return kind == CollectionItemFolder || kind == CollectionItemRequest
 }
 
-// model.SavedRequest is what a saved collection request *is* — deliberately field-identical
-// to the request half of packages/shared/domain/http.ts's httpRequestTabStateSchema, so the
-// renderer can spread it straight into tab state. It is NOT tabs.state_json (the four UI-only
-// pane fields stay out — saving them would make scrolling a pane mark a request dirty) and it is
-// NOT httpclient.Body (the wire body drops disabled rows, which is the one thing a saved request
-// must keep).
+// model.SavedRequest is a saved collection request, field-identical to the request half of packages/shared/domain/http.ts's
+// httpRequestTabStateSchema, so the renderer can spread it into tab state. It is not tabs.state_json (the four UI-only pane
+// fields stay out: saving them would make scrolling a pane mark a request dirty) and not httpclient.Body (the wire body drops
+// disabled rows, which a saved request must keep).
 //
-// Method is a plain string, not a closed enum: Postman's own method list is 15 values plus any
-// custom string, and a value this app's builder cannot show is coerced at exactly one
-// renderer boundary, not silently rejected at the storage layer.
+// Method is a plain string, not a closed enum: Postman's method list is 15 values plus any custom string, and a value this
+// app's builder cannot show is coerced at one renderer boundary, not rejected at the storage layer.
 type SavedRequest struct {
 	Method       string           `json:"method"`
 	URL          string           `json:"url"`

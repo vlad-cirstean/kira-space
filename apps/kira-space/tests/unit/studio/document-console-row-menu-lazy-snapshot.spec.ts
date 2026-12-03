@@ -1,14 +1,11 @@
-// P21 round 2 performance finding 2: the exact eager-row-menu-snapshot pattern round 1 fixed in
-// views/grid/menu.ts (grid-row-menu-lazy-snapshot.spec.ts) existed unfixed in two sibling menus —
-// documents/menu.ts's rowMenu (a whole-page `_id` decode built at right-click time, even though
-// setAllExpanded's own `true`/Expand-all branch never reads it at all) and
-// console/menu.ts's rowAsJsonMenu (a whole-page decode/JSON.stringify built at right-click
-// time for ConsoleResultGrid.vue's document/key-value branches). Both `allIds`/`allJson` are
-// thunks now, invoked only inside the "all" item's own run().
+// Row menus must build their whole-page snapshot lazily, as views/grid/menu.ts does (grid-row-menu-lazy-snapshot.spec.ts).
+// documents/menu.ts's rowMenu (a whole-page `_id` decode at right-click time, though setAllExpanded's Expand-all branch never
+// reads it) and console/menu.ts's rowAsJsonMenu (a whole-page decode/JSON.stringify at right-click time for
+// ConsoleResultGrid.vue's document/key-value branches) take `allIds`/`allJson` as thunks, invoked only inside the "all" item's
+// run().
 //
-// menu.ts transitively reaches bridge/data.ts -> '/wails/runtime.js' at module scope, so this has
-// to be a dynamic import() after @workbench/testing/unit/window's mock.module registration has run (the same
-// pattern grid-row-menu-lazy-snapshot.spec.ts already uses).
+// menu.ts transitively reaches bridge/data.ts -> '/wails/runtime.js' at module scope, so this must be a dynamic import() after
+// @workbench/testing/unit/window's mock.module registration (the pattern grid-row-menu-lazy-snapshot.spec.ts uses).
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';

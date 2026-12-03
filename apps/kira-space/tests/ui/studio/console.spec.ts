@@ -30,17 +30,11 @@ import {
 } from './support/postgresFixture';
 import { connectionRow, expandRow, openRowMenu } from './support/tree';
 
-// Ported from tests/e2e/console.spec.ts, against real captures of app.order_items'
-// execute() responses (scripts/capture-postgres-tree.ts, including the real "relation ... does
-// not exist" error text). Scenario 6 (session restore) is dropped — no backing store in this
-// tier, same category as workbench.spec.ts's five. Scenario 7 (undo/redo) keeps only its
-// keyboard-driven half: Monaco's own undo/redo model is pure client-side and fully portable, but
-// the native Electron Edit▸Undo/Redo menu path (role: 'undo'/'redo' dispatched through
-// ElectronApplication.evaluate) has no equivalent here — there is no ElectronApplication, and
-// ConsoleView.vue's own MonacoHost instance already handles the identical keyboard accelerator
-// either way, so nothing about the *feature* goes untested, only one of two ways of triggering it.
-// The op-count bookkeeping the original had no equivalent of here (window.kira never existed in
-// this test) is not reintroduced — see definition.spec.ts's own note on the same subject.
+// Real captures of app.order_items' execute() responses (scripts/capture-postgres-tree.ts, including the real "relation ...
+// does not exist" error text). No session-restore scenario: this tier has no backing store. The undo/redo scenario keeps only
+// its keyboard half: Monaco's undo/redo model is client-side and portable, but the native Edit>Undo/Redo menu path (role:
+// 'undo'/'redo' dispatched through ElectronApplication.evaluate) has no equivalent here, and ConsoleView.vue's MonacoHost
+// handles the same keyboard accelerator either way. No op-count bookkeeping (see definition.spec.ts's note on the same subject).
 
 const UNDO_KEY = process.platform === 'darwin' ? 'Meta+z' : 'Control+z';
 const REDO_KEY = process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+y';
