@@ -1,5 +1,5 @@
-// The tabId to editor registry. Model lifecycle: a tab switch unmounts the Vue component but must not lose the loaded buffer, so the widget disposes on unmount while the model stays cached (monaco.ts modelCache) until the tab closes. Also the seam live editors, definition/hover providers and gutter decorations attach to.
-// One entry shape covers a repo-file tab's model/editor and a repo-diff tab's pair, so closeTab's single dropResources call has one place to look; editorForTab returns a standalone code editor only.
+// Editor registry by tabId. Unmount disposes the widget; the model stays cached until the tab
+// closes, so a tab switch keeps the buffer.
 import { disposeModel } from './monaco';
 
 type StandaloneEditor = import('monaco-editor').editor.IStandaloneCodeEditor;
@@ -8,8 +8,10 @@ type StandaloneDiffEditor = import('monaco-editor').editor.IStandaloneDiffEditor
 type CodeViewState = import('monaco-editor').editor.ICodeEditorViewState;
 type DiffViewState = import('monaco-editor').editor.IDiffEditorViewState;
 
-/** What a mount read from disk and the model versions that held it afterwards. A later mount asks
- *  the backend to skip a side that still matches, and only while the model is still unedited. */
+/**
+ * What a mount read from disk and the model versions holding it: a later mount skips a matching
+ * side only while unedited.
+ */
 export interface KnownRead {
   stat?: import('@shared/domain/repo').FileStat;
   headOid?: string;
@@ -26,8 +28,8 @@ interface RepoEditorEntry {
 
 const entries = new Map<string, RepoEditorEntry>();
 
-// openRepoCommitDiffTab/openRepoReviewDiffTab keep separate tabs for an identical (path, left, right) pair, but monaco.ts's repoRevisionDiffUris keys models by revision alone, so such tabs share cached models.
-// Track which open tabs reference each uri and dispose it only when the last one closes.
+// Diff tabs with one (path, left, right) pair share models (`repoRevisionDiffUris` keys by
+// revision): dispose a uri on its last close.
 const tabIdsByUri = new Map<string, Set<string>>();
 
 function addRefs(tabId: string, uris: readonly string[]): void {
@@ -41,8 +43,10 @@ function addRefs(tabId: string, uris: readonly string[]): void {
   }
 }
 
-/** Drops tabId's own reference to each of `uris`, returning only the ones now unreferenced by any
- *  open tab — the sole set actually safe to hand to disposeModel. */
+/**
+ * Drops tabId's reference to each of `uris`, returning those no open tab references: the only ones
+ * safe for disposeModel.
+ */
 function releaseRefs(tabId: string, uris: readonly string[]): string[] {
   const releasable: string[] = [];
   for (const uri of uris) {
@@ -57,8 +61,10 @@ function releaseRefs(tabId: string, uris: readonly string[]): string[] {
   return releasable;
 }
 
-/** Called on mount and every remount; replaces any previous entry. Returns true when a view state
- *  saved by the last unmount was restored, so the caller skips its persisted-line reveal. */
+/**
+ * Called on mount and remount; replaces any previous entry. Returns true when saved view state was
+ * restored, so the caller skips its line reveal.
+ */
 export function registerEditor(tabId: string, uri: string, editor: StandaloneEditor): boolean {
   const prior = entries.get(tabId);
   const viewState = prior?.viewState ?? null;
@@ -70,8 +76,7 @@ export function registerEditor(tabId: string, uri: string, editor: StandaloneEdi
   return true;
 }
 
-/** repo-diff's own counterpart to registerEditor — two model uris (HEAD, worktree), one diff
- *  editor widget. */
+/** repo-diff's counterpart to registerEditor: two model uris, one diff editor widget. */
 export function registerDiffEditor(
   tabId: string,
   uris: string[],
@@ -85,7 +90,8 @@ export function registerDiffEditor(
   if (viewState) editor.restoreViewState(viewState as DiffViewState);
 }
 
-// A remount recomputes identical uris (pure function of the tab's revision pair/path), so this is normally a no-op; re-registering a tabId against a different uri without a close would otherwise never release the stale ref.
+// A remount recomputes identical uris, so this is normally a no-op; a different uri without a close
+// would never release the stale ref.
 function releaseUnusedPriorRefs(tabId: string, nextUris: readonly string[]): void {
   const prior = entries.get(tabId);
   if (!prior) return;
@@ -106,16 +112,20 @@ export function knownRead(tabId: string, currentVersionIds: readonly number[]): 
   return known.versionIds.every((v, i) => v === currentVersionIds[i]) ? known : null;
 }
 
-/** Detaches models before dispose: a widget disposed with cached models still attached stays
- *  reachable from them (view model, sash and theme listeners). */
+/**
+ * Detaches models before dispose: a widget disposed with models attached stays reachable from them
+ * (listeners).
+ */
 function releaseWidget(entry: RepoEditorEntry): void {
   entry.editor?.setModel(null);
   entry.editor?.dispose();
   entry.editor = null;
 }
 
-/** Called on Vue unmount (tab switch, not close): disposes the widget, keeps the uris so
- *  dropResources can still dispose the model(s) if the tab closes while unmounted. */
+/**
+ * Called on Vue unmount (tab switch): disposes the widget, keeps the uris so dropResources can
+ * dispose the models if the tab closes unmounted.
+ */
 export function unmountEditor(tabId: string): void {
   const entry = entries.get(tabId);
   if (!entry) return;
@@ -123,8 +133,10 @@ export function unmountEditor(tabId: string): void {
   releaseWidget(entry);
 }
 
-/** state/tabKinds.ts `dropResources(tabId)` hook, the tab is closing. Disposes the live widget and
- *  the cached models no other open tab references (releaseRefs), and forgets the tab. */
+/**
+ * `dropResources(tabId)` hook: disposes the live widget and cached models no other tab references,
+ * and forgets the tab.
+ */
 export function dropRepoFileTab(tabId: string): void {
   const entry = entries.get(tabId);
   if (!entry) return;
@@ -133,18 +145,22 @@ export function dropRepoFileTab(tabId: string): void {
   entries.delete(tabId);
 }
 
-/** local-file's own dropResources: same body as dropRepoFileTab, named per kind like the others. */
+/** local-file's dropResources: same body as dropRepoFileTab. */
 export function dropLocalFileTab(tabId: string): void {
   dropRepoFileTab(tabId);
 }
 
-/** repo-diff's dropResources. Same body as dropRepoFileTab, named separately because tabKinds.ts
- *  wires one name per kind. */
+/**
+ * repo-diff's dropResources: same body, named separately since tabKinds.ts wires one name per kind.
+ */
 export function dropRepoDiffTab(tabId: string): void {
   dropRepoFileTab(tabId);
 }
 
-/** repo-multi-diff's dropResources. Several diff editors register under one tab id, keyed `${tabId}:${path}` (useDiffEditor.ts editorKey), so every entry of this tab is dropped, not one exact key. */
+/**
+ * repo-multi-diff's dropResources: several diff editors register under `${tabId}:${path}`, so drop
+ * every entry of this tab.
+ */
 export function dropRepoMultiDiffTab(tabId: string): void {
   const prefix = `${tabId}:`;
   for (const key of [...entries.keys()]) {

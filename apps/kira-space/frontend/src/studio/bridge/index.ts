@@ -83,7 +83,8 @@ import { control as hubControl } from '../../bridge';
 import type { ExecToolsResult } from '../../state/execToolsDomain';
 import { apiControl } from './apiControl';
 
-// Composition root: combines coreControl.ts, this file's methods and apiControl.ts into the one `control` object (control.ts re-exports it). The three are independent and depend only on rpc.ts's on/trust/unwrap/windowKey.
+// Composition root: merges coreControl.ts, this file and apiControl.ts into `control`; the three
+// are independent.
 const studioControl = {
   appInfo: (): Promise<WailsModels.AppInfo> => unwrap(AppService.Info()),
   onNewConnection: (cb: () => void): (() => void) => on(CHANNEL.newConnection, cb),
@@ -111,8 +112,7 @@ const studioControl = {
     unwrap(ConnectionsService.Reorder({ ids })).then((r) => trust<ConnectionSummary[]>(r ?? [])),
   connectionsCreate: (input: ConnectionInput): Promise<ConnectionSummary> =>
     unwrap(ConnectionsService.Create(input)).then((r) => trust<ConnectionSummary>(r)),
-  // Writes the username into the connection's file and seals the password; a nil field is kept.
-  // Go reconnects a live connection.
+  // Writes the username into the connection file and seals the password; a nil field is kept.
   connectionsUpdateCredentials: (
     id: string,
     credentials: { username?: string; password?: string },
@@ -126,9 +126,10 @@ const studioControl = {
     ),
   connectionsDuplicate: (id: string): Promise<ConnectionSummary> =>
     unwrap(ConnectionsService.Duplicate({ id })).then((r) => trust<ConnectionSummary>(r)),
-  // Go-side name is Remove, not Delete — read the .go file, do not assume lowerCamel.
+  // Go-side name is Remove, not Delete.
   connectionsDelete: (id: string): Promise<void> => unwrap(ConnectionsService.Delete({ id })),
-  // Outcome is revealed | cancelled | confirmation-required | error; the backend honours `confirmed` only on the confirmation-required path (a Mac whose LocalAuthentication works ignores it).
+  // Outcome: revealed | cancelled | confirmation-required | error; `confirmed` counts only on
+  // confirmation-required.
   connectionsReveal: (
     id: string,
     confirmed: boolean,
@@ -138,8 +139,8 @@ const studioControl = {
     error: string | null;
     outcome: string;
   }> => unwrap(ConnectionsService.Reveal({ id, confirmed })),
-  // Tests the saved file. The generated TestResult's serverVersion/error are
-  // `string | null | undefined`; normalized here to `string | undefined`.
+  // Tests the saved file; serverVersion/error normalize from `string | null | undefined` to `string
+  // | undefined`.
   connectionsTest: (
     id: string,
   ): Promise<{
@@ -163,8 +164,7 @@ const studioControl = {
   connectionsSecretsStatus: (): Promise<SecretStorageStatus> =>
     unwrap(ConnectionsService.SecretsStatus()).then((r) => trust<SecretStorageStatus>(r)),
 
-  // The connection files' status and text, and the secret names they reference; SetSecret is
-  // write-only, no call returns a value.
+  // Connection file status and text, plus referenced secret names; SetSecret is write-only.
   connectionConfigView: (): Promise<ConnectionConfigView> =>
     unwrap(ConnectionConfigService.View()).then((r) => trust<ConnectionConfigView>(r)),
   connectionConfigFile: (file: string): Promise<ConnectionFileDetail> =>
@@ -205,11 +205,11 @@ const studioControl = {
     cb: (event: { connectionId: string; visibility: TreeVisibility }) => void,
   ): (() => void) => on(CHANNEL.connectionFiltersChanged, cb),
 
-  // The Privacy tab, the grid header menu, and the grid preview's own local tag
-  // computation all share these — see state/maskRules.ts for the one store that wraps them.
+  // Shared by the Privacy tab, grid header menu and grid preview; state/maskRules.ts wraps them.
   maskRulesList: (connectionId: string): Promise<MaskRule[]> =>
     unwrap(MaskRulesService.List({ connectionId })).then((r) => trust<MaskRule[]>(r ?? [])),
-  // The generated MaskRuleFields.kind is a TS `enum` (wails3 turns Go's named MaskKind consts into one, unlike this app's plain-`string` const fields), so a string-literal object is not assignable; this widens at the call boundary as `trust` narrows on the way out (rpc.ts), since the Go value is always a valid member.
+  // Generated `MaskRuleFields.kind` is a TS `enum`, so a string literal is not assignable; widen at
+  // the boundary.
   maskRulesUpsert: (connectionId: string, fields: MaskRuleFields): Promise<MaskRule> =>
     unwrap(
       MaskRulesService.Upsert({
@@ -222,11 +222,12 @@ const studioControl = {
     unwrap(MaskRulesService.RegenerateKey({ connectionId })),
   maskRulesCounts: (): Promise<Record<string, number>> =>
     unwrap(MaskRulesService.Counts()).then((r) => trust<Record<string, number>>(r ?? {})),
-  // The raw correlation key, hex-encoded — the one seam that sends it to the renderer, for
-  // the grid preview's own local tag computation. "" means the connection needs no key.
+  // Raw correlation key, hex-encoded, for the grid preview's local tag computation; "" means no key
+  // needed.
   maskRulesCorrelationKey: (connectionId: string): Promise<string> =>
     unwrap(MaskRulesService.CorrelationKey({ connectionId })),
-  // schemaChanged's shape; state/maskRules.ts initMaskRulesSync is the one subscriber, so a rule changed in one window reaches every window's query cache instead of staying stale.
+  // schemaChanged shape; initMaskRulesSync subscribes so a rule change reaches every window's
+  // cache.
   onMaskRulesChanged: (cb: (event: MaskRulesChangedEvent) => void): (() => void) =>
     on(CHANNEL.maskRulesChanged, cb),
   onSavedQueriesChanged: (cb: (event: SavedQueriesChangedEvent) => void): (() => void) =>
@@ -240,7 +241,8 @@ const studioControl = {
   onConnectionsChanged: (cb: (records: ConnectionSummary[]) => void): (() => void) =>
     on(CHANNEL.connectionsChanged, cb),
 
-  // Only the project path crosses the bridge: Scan reads files only, Import fetches and decrypts a password inside Go, and neither returns one to the renderer.
+  // Only the project path crosses: Scan reads files only, Import decrypts inside Go, neither
+  // returns a password.
   datagripScan: (path: string): Promise<DataGripPreview> =>
     unwrap<DataGripModels.Preview>(DataGripService.Scan({ path })).then((r) =>
       trust<DataGripPreview>({
@@ -266,8 +268,8 @@ const studioControl = {
         nodes: r.nodes ?? [],
       }),
     ),
-  // A batch of paths, answered with each one's engine-level type, in order — Redis
-  // only (Caps().keyTypes gates every call site; every other adapter would just throw).
+  // Batch of paths answered with engine-level types in order; Redis only, gated by
+  // `Caps().keyTypes`.
   treeKeyTypes: (connectionId: string, paths: string[]): Promise<string[]> =>
     unwrap<Awaited<ReturnType<typeof TreeService.KeyTypes>>>(
       TreeService.KeyTypes({ connectionId, paths }),
@@ -300,8 +302,8 @@ const studioControl = {
         tabId: tabId ?? null,
       }),
     ).then((r) => trust<{ definition: ObjectDefinition; source: 'cache' | 'server' }>(r)),
-  // SchemaColumns' own bridge call — args reuse Describe/Definition's own four-field
-  // shape (tabId unused: a schema-wide fetch is not tagged to one tab's op-log row).
+  // SchemaColumns bridge call; args reuse Describe/Definition's shape, tabId unused (schema-wide
+  // fetch).
   treeSchemaColumns: (
     connectionId: string,
     path: string,
@@ -323,7 +325,7 @@ const studioControl = {
   treeInvalidate: (connectionId: string, path?: string): Promise<void> =>
     unwrap(TreeService.Invalidate({ connectionId, path: path ?? null })),
 
-  // Go composes, runs and parses the EXPLAIN (queryplan); an op-logged, Stop-cancellable execute.
+  // Go composes, runs and parses the EXPLAIN; op-logged and Stop-cancellable.
   consoleExplain: (
     args: WailsModels.ConsoleExplainArgs,
   ): Promise<WailsModels.ConsoleExplainResult> =>
@@ -352,15 +354,15 @@ const studioControl = {
     unwrap(KeptVarsService.List()).then((r) => keptListSchema.parse(r)),
   keptValue: (id: string): Promise<KeptValue> =>
     unwrap(KeptVarsService.Value({ id })).then((r) => keptValueSchema.parse(r)),
-  // Never rejects on a refusal: the outcome names it (revealed | cancelled | confirmation-required | error).
+  // Never rejects on refusal: the outcome names it.
   keptReveal: (id: string, confirmed: boolean): Promise<RevealResult> =>
     unwrap(KeptVarsService.Reveal({ id, confirmed })).then((r) => trust<RevealResult>(r)),
-  // A secret value a held result will keep: same outcomes, read from the held result by request id and name.
+  // A held result's secret value: same outcomes, read by request id and name.
   keptRevealStaged: (requestId: string, name: string, confirmed: boolean): Promise<RevealResult> =>
     unwrap(KeptVarsService.RevealStaged({ requestId, name, confirmed })).then((r) =>
       trust<RevealResult>(r),
     ),
-  // Drops one value a held result would keep: it is not stored on send.
+  // Drops one value a held result would keep.
   keptDropStaged: (requestId: string, name: string): Promise<void> =>
     unwrap(KeptVarsService.DropStaged({ requestId, name })),
   keptClear: (ids: string[]): Promise<number> => unwrap(KeptVarsService.Clear({ ids })),
@@ -438,7 +440,8 @@ const studioControl = {
     unwrap(ProofService.CloseShotClip({ clipId })),
   onProofChanged: (cb: (event: ProofChanged) => void): (() => void) => on(CHANNEL.proofChanged, cb),
 
-  // Go's SavedQuery is one flat struct with `kind: string` and `body: json.RawMessage` (typed `any` in the bindings), not the domain's discriminated union: Go has no sum types, so the body is opaque JSON and the discriminant a string. `trust` narrows both, assuming the server always writes a valid shape.
+  // Go's SavedQuery is flat (`kind: string`, `body: json.RawMessage`), not the domain union;
+  // `trust` narrows both.
   queriesList: (connectionId: string, path: string): Promise<SavedFilterQuery[]> =>
     unwrap(QueriesService.List({ connectionId, path })).then((r) =>
       trust<SavedFilterQuery[]>(r ?? []),
@@ -463,8 +466,9 @@ const studioControl = {
     pinned: boolean;
   }): Promise<SavedConsoleQuery> =>
     unwrap(QueriesService.SaveConsole(args)).then((r) => trust<SavedConsoleQuery>(r)),
-  /** `expect` is the name and pin state this window last read: a stored query that differs
-   *  answers `E_CONFLICT`. */
+  /**
+   * `expect` is the name and pin state last read; a differing stored query answers `E_CONFLICT`.
+   */
   queriesUpdate: (
     id: string,
     patch: { name?: string; pinned?: boolean },
@@ -503,7 +507,7 @@ const studioControl = {
     on(CHANNEL.schemaChanged, cb),
 };
 
-// Studio's control: the hub's shared and Space methods, with the Studio-bound ones layered on top.
+// Studio's control: shared and Space methods plus the Studio-bound ones.
 export const control = {
   ...hubControl,
   ...apiControl,

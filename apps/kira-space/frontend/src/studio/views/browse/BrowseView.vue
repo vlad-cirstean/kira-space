@@ -73,7 +73,7 @@ const stale = computed(() => browseViewStore.isStale(props.tab.id));
 const hasNodes = computed(() => (rt.value?.nodes.length ?? 0) > 0);
 const showGate = computed(() => needsReconnect.value && !hasNodes.value);
 
-// '' in session state means "the tab's own container path".
+// ''
 const currentLevelPath = computed(() =>
   props.tab.state.levelPath === '' ? props.tab.path : props.tab.state.levelPath,
 );
@@ -85,11 +85,11 @@ const headerIcon = computed(() => nodeIcon(targetTail.value?.kind ?? 'database')
 const connRecord = computed(() => connectionsStore.connectionRecord(props.tab.connectionId));
 const pathPrefix = computed(() => (connRecord.value?.name ? `${connRecord.value.name} / ` : ''));
 
-// railColor mirrors ViewChrome.vue's `envColor ?? (connection ? connection.color ?? null : undefined)`; this view has no envColor.
+// Connection colour; undefined without a connection.
 const railColor = computed(() => (connRecord.value ? (connRecord.value.color ?? null) : undefined));
 const runState = useRunState(() => props.tab.id);
 
-// The breadcrumb: one crumb per path segment, each a goToLevel jump target, not just the parent Up covers.
+// One crumb per path segment, each a goToLevel jump target.
 const crumbs = computed(() => {
   if (!props.tab.connectionId) return [];
   const decoded = decodePath(props.tab.connectionId, currentLevelPath.value);
@@ -114,13 +114,13 @@ function onReload(): void {
   );
 }
 
-// A plain substring filter over the loaded level, never a second server call.
+// Substring filter over the loaded level, never a server call.
 const filterText = computed({
   get: () => rt.value?.filter ?? '',
   set: (v: string) => browseViewStore.setFilter(props.tab.id, v),
 });
 
-// Shared search idiom (HttpRequestView.vue's toggleFieldFilter). Runtime store, not tab state: a lens, not a setting; kept across tab switches.
+// Runtime store, not tab state: a lens, not a setting.
 const filterOpen = computed(() => rt.value?.filterOpen ?? false);
 function toggleFilter(): void {
   const open = !filterOpen.value;
@@ -142,15 +142,14 @@ const countText = computed(() => {
   return t('studio.browse.count.status', { count: total });
 });
 
-// The vertical split's state. `listWidth` mirrors HttpRequestView.vue's requestPaneHeight persistence: `0` means the default, so a tab saved before this field existed restores unchanged.
+// `listWidth` `0` means the default, so tabs saved before this field restore unchanged.
 const DEFAULT_LIST_WIDTH = 320;
 const listPane = useLiveSize(
   () => props.tab.state.listWidth || DEFAULT_LIST_WIDTH,
   (size) => tabsStore.patchBrowseTabState(props.tab.id, { listWidth: size }),
 );
 
-// The detail pane previews the selected row when it's a leaf (hasChildren: false) — a container
-// row, or nothing selected, has no value of its own to show.
+// The detail pane previews the selected leaf only.
 const selectedNode = computed<TreeNode | null>(() => {
   const selected = rt.value?.selected;
   if (!selected) return null;
@@ -164,8 +163,8 @@ const emptyPreviewLabel = computed(() =>
 );
 const emptyPreviewIcon = computed(() => (targetTail.value?.kind === 'bucket' ? 'file' : 'tag'));
 
-// A non-tab viewKey registered once for this tab's lifetime: its resolver reads `rt` fresh each call. `path` reads `rt.selected` directly, not `selectedNode`/`previewable`:
-// KeyValuePane mounts only while `previewable` holds.
+// A non-tab viewKey registered once per tab lifetime; its resolver reads `rt` fresh. `path` reads
+// `rt.selected` directly: KeyValuePane mounts only while `previewable` holds.
 const previewKey = `${props.tab.id}::preview`;
 registerKeyValueHost(previewKey, (): KeyValueHost | null => {
   const r = rt.value;
@@ -186,25 +185,23 @@ registerKeyValueHost(previewKey, (): KeyValueHost | null => {
 });
 onUnmounted(() => unregisterKeyValueHost(previewKey));
 
-// A single click only selects the row: the detail pane reacts to `rt.selected` (KeyValuePane's watch on its resolved host path), so no separate load call belongs here.
+// A single click only selects; the detail pane reacts to `rt.selected`.
 function onRowClick(node: TreeNode): void {
   browseViewStore.selectRow(props.tab.id, node.path);
 }
 
-// Gates the whole per-type fetch — an S3 browse tab (caps.keyTypes false) never issues
-// treeKeyTypes at all, not just gets an empty answer from it.
+// Gates the whole per-type fetch: S3 (caps.keyTypes false) never calls treeKeyTypes.
 const supportsKeyTypes = computed(
   () => !!connectionsStore.states[props.tab.connectionId ?? '']?.caps?.keyTypes,
 );
 
-// Reads through `keyTypesVersion` so this re-renders when ensureKeyTypes fills a path: `rt.keyTypes` is markRaw'd, so Map mutation is invisible to Vue.
+// Reads `keyTypesVersion` because `rt.keyTypes` is markRaw'd.
 function keyType(path: string): string | undefined {
   void rt.value?.keyTypesVersion;
   return rt.value?.keyTypes.get(path);
 }
 
-// VirtualList's `visible` emit fires up to once per frame during a fling; path-level dedup in ensureKeyTypes prevents repeated work, not the round trip.
-// Debounced by the 150ms used elsewhere, so a fling settles on one call for its final window.
+// `visible` fires up to once per frame in a fling; debounce 150ms so it settles on one call.
 const ensureKeyTypesDebounced = useDebounceFn((range: { start: number; end: number }) => {
   const nodes = filteredNodes.value;
   const paths: string[] = [];
@@ -216,7 +213,7 @@ const ensureKeyTypesDebounced = useDebounceFn((range: { start: number; end: numb
 }, TIMING.search);
 onBeforeUnmount(() => ensureKeyTypesDebounced.cancel());
 
-// A container descends; a leaf previews in the split. The context menu opens a standalone tab.
+// A container descends; a leaf previews in the split; the context menu opens a tab.
 function onRowOpen(node: TreeNode): void {
   if (node.hasChildren) {
     void browseViewStore.descend(props.tab.id, node.path);
@@ -225,7 +222,7 @@ function onRowOpen(node: TreeNode): void {
   onRowClick(node);
 }
 
-// The same caps.fileTransfer + canInsert + not-read-only gate as uploadMenuItem, surfaced as a toolbar button too, not only via a container row's context menu.
+// Same gate as uploadMenuItem, surfaced as a toolbar button too.
 const canUpload = computed(() => {
   const caps = connectionsStore.states[props.tab.connectionId ?? '']?.caps;
   const record = connectionsStore.connectionRecord(props.tab.connectionId);
@@ -316,7 +313,8 @@ onMounted(() => {
           @click="onReload"
         />
       </div>
-      <!-- Navigator-scoped controls (back, breadcrumb, count) live in the list pane's .list-head band; this toolbar keeps only view-scoped ones: filter, upload, refresh/stop. -->
+      <!-- Navigator-scoped controls live in the list pane's .list-head band; this toolbar keeps -->
+      <!-- filter, upload, refresh/stop. -->
       <TooltipIconButton
         :icon="ICON.search"
         :label="t('common.action.filter.label')"
@@ -363,18 +361,18 @@ onMounted(() => {
     >
       <AlertDescription>{{ rt.error.message }}</AlertDescription>
     </Alert>
-    <!-- A failed delete from this level, distinct from a failed load above. -->
+    <!-- A failed delete, distinct from a failed load. -->
     <Alert strip v-if="rt?.actionError" variant="error" data-testid="browse-action-error">
       <AlertDescription>{{ rt.actionError }}</AlertDescription>
     </Alert>
-    <!-- The adapter's round budget cut this listing short: nothing failed, it is incomplete. -->
+    <!-- The adapter's round budget cut this listing short: incomplete, not failed. -->
     <Alert strip v-if="rt?.truncated" variant="warn" data-testid="browse-truncated">
       <AlertDescription>
         {{ t('studio.browse.truncated.body') }}
       </AlertDescription>
     </Alert>
 
-    <!-- Only the body (the whole split: list pane, splitter, detail pane) swaps for the reconnect gate; the chrome above always renders. -->
+    <!-- Only the body swaps for the reconnect gate. -->
     <EmptyState
       v-if="showGate"
       data-testid="browse-reconnect"
@@ -393,7 +391,8 @@ onMounted(() => {
     </EmptyState>
     <div v-else class="flex flex-row flex-1 min-h-0">
       <div class="min-w-0 flex flex-col min-h-0" :style="{ flex: `0 1 ${listPane.size.value}px` }">
-        <!-- Back + breadcrumb + count: navigator-scoped controls in the pane whose list they act on, reusing the 26px toolbar utility band. -->
+        <!-- Back, breadcrumb and count sit in the pane whose list they act on, in the 26px -->
+        <!-- toolbar utility band. -->
         <ViewToolbar data-testid="browse-list-head">
           <TooltipIconButton
             :icon="ICON.back"
@@ -474,7 +473,7 @@ onMounted(() => {
                 @click="onRowClick(item.node)"
                 @dblclick="onRowOpen(item.node)"
               >
-                <!-- A redis key's icon becomes its per-type glyph once its TYPE arrived (redisTypeIcon falls back to the generic key glyph). -->
+                <!-- A redis key shows its per-type glyph once its TYPE arrived. -->
                 <span class="size-4 flex items-center justify-center shrink-0 text-muted-foreground"
                   ><CodiconIcon
                     :name="

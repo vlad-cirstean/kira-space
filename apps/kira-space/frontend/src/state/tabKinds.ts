@@ -45,19 +45,18 @@ import {
 } from './tabDomain';
 import { useTerminalsStore } from './terminals';
 
-// kira-space's tab-kind registry, split from workbench/tabViews.ts like Studio's state/tabKinds.ts, trimmed to this app's five kinds (repo-graph/repo-file/repo-diff/repo-multi-diff/terminal). Entries match Studio's except the workspace-key lookups: TabRecord.workspaceId is the bare repoId (no `repo:` prefix), and railColor uses PaletteColor directly.
-// `SpaceTabKind` lives in state/tabDomain.ts; `TabKindDef` is `@workbench/tabs/types`'s generic contract, instantiated via `TabKindRegistry`.
+// Tab-kind registry for this app's five kinds, split from workbench/tabViews.ts.
+// `TabRecord.workspaceId` is the bare repoId; railColor uses PaletteColor.
 
-/** A codicon name, or a file path whose icon comes from the shared seti set
- *  (`repo/fileIcon.ts`) — the same rule the repo file tree and the diff tree already use. */
+/** Codicon name, or a file path whose icon comes from the shared seti set (`repo/fileIcon.ts`). */
 type TabIcon = string | { readonly filePath: string };
 
 function noDrop(): void {
-  // repo-graph has no page store of its own — nothing to free.
+  // repo-graph has no page store to free.
 }
 
-// A repo-file tab's `path` is a plain repository-relative path, not an encoded NodePath, so it gets a basename-only title rather than pathTail's "kind:name" parsing.
-// Also used for repo-diff titles (repoDiffTitle below); asRepoFileTab returns null there, so the revision suffix appears only on a repo-file tab pinned to a revision.
+// A repo-file `path` is repo-relative, not an encoded NodePath: basename-only title, also used by
+// repo-diff titles.
 function repoFileTitle(tab: TabRecord): string {
   const idx = tab.path.lastIndexOf('/');
   const base = idx < 0 ? tab.path : tab.path.slice(idx + 1);
@@ -65,7 +64,7 @@ function repoFileTitle(tab: TabRecord): string {
   return rev == null ? base : `${base} (${shortSha(rev)})`;
 }
 
-// Basename-only like repoFileTitle, plus a suffix telling a diff tab from a file tab on the same path. A commit diff (revision pair present) is titled with both short shas, so two commits' diffs of one file read as different tabs.
+// Basename plus a suffix telling a diff tab from a file tab; a commit diff shows both short shas.
 function repoDiffTitle(tab: TabRecord): string {
   const diff = tab as RepoDiffTabRecord;
   if (diff.state.left !== null && diff.state.right !== null) {
@@ -76,15 +75,14 @@ function repoDiffTitle(tab: TabRecord): string {
   return `${repoFileTitle(tab)} (Working Tree)`;
 }
 
-// No `repoFileTitle`-style basename — `path` doesn't exist on this kind (it covers a whole
-// commit's file set, not one file), so the title is the revision pair plus a file count.
+// No `path` here (a whole commit's file set): title is the revision pair plus a file count.
 function repoMultiDiffTitle(tab: TabRecord): string {
   const diff = tab as RepoMultiDiffTabRecord;
   const count = diff.state.files.length;
   return `${diff.state.leftLabel} ↔ ${diff.state.rightLabel} (${count} file${count === 1 ? '' : 's'})`;
 }
 
-// A repo tab's rail carries its repository's chosen colour; 'none' keeps the reserved slot empty.
+// Rail carries the repository's chosen colour; 'none' keeps the slot empty.
 function repoRailColor(tab: TabRecord): PaletteColor | undefined {
   const color = useRepoLinksStore().repoColorOf(tab.workspaceId);
   return color === 'none' ? undefined : color;
@@ -98,8 +96,8 @@ const SPACE_TAB_KINDS: TabKindRegistry<SpaceTabKind, TabRecord, TabIcon, Palette
     icon: () => 'source-control',
     railColor: repoRailColor,
     defaultState: (): RepoGraphTabState => defaultRepoGraphTabState(),
-    // Never actually reached (`pinned: true` refuses duplication, state/tabs.ts), but a real
-    // default rather than `{}` keeps this consistent with every other kind's own duplicateState.
+    // Never reached (`pinned: true` refuses duplication), but a real default beats `{}` for
+    // consistency.
     duplicateState: (_tab: RepoGraphTabRecord): RepoGraphTabState => defaultRepoGraphTabState(),
     dropResources: noDrop,
     menuExtras: () => [],
@@ -107,8 +105,7 @@ const SPACE_TAB_KINDS: TabKindRegistry<SpaceTabKind, TabRecord, TabIcon, Palette
     pinned: true,
     keepMounted: true,
   },
-  // One opened repository file, rendered by Monaco (read-only). The same seti icon the task Files
-  // tree shows for this path (AdeFileTreeRow.vue's fileIconStyle, repo/fileIcon.ts).
+  // One opened repository file, rendered read-only by Monaco, with the task Files tree's seti icon.
   'repo-file': {
     mode: SPACE_TAB_KIND_MODE['repo-file'],
     title: repoFileTitle,
@@ -116,20 +113,19 @@ const SPACE_TAB_KINDS: TabKindRegistry<SpaceTabKind, TabRecord, TabIcon, Palette
     railColor: repoRailColor,
     defaultState: (): RepoFileTabState => defaultRepoFileTabState(),
     duplicateState: (tab: RepoFileTabRecord): RepoFileTabState => ({ ...tab.state }),
-    // Disposes the live editor widget (if any) and the cached model — RepoFileView.vue's own
-    // unmount (a mere tab switch) never reaches this; only an actual close does.
+    // Disposes the live editor widget and cached model; only a real close reaches this, not a tab
+    // switch.
     dropResources: (tabId) => dropRepoFileTab(tabId),
     menuExtras: () => [],
     parseState: parseStateWith(repoFileTabStateSchema),
-    // An edit buffer with unsaved changes: closing the tab asks to discard first.
+    // Unsaved edit buffer: closing asks to discard first.
     isDirty: (tabId) => useFileEditStore().isDirty(tabId),
     badge: (tab) =>
       useFileEditStore().isDirty(tab.id)
         ? { icon: 'circle-filled', tooltip: t('common.state.unsavedChanges.status') }
         : null,
   },
-  // An externally opened file outside every imported repository (`path` is absolute): the title
-  // is the basename. No rail colour: no repository behind it.
+  // File outside every imported repository (`path` absolute): basename title, no rail colour.
   'local-file': {
     mode: SPACE_TAB_KIND_MODE['local-file'],
     title: repoFileTitle,
@@ -141,30 +137,31 @@ const SPACE_TAB_KINDS: TabKindRegistry<SpaceTabKind, TabRecord, TabIcon, Palette
     menuExtras: () => [],
     parseState: parseStateWith(localFileTabStateSchema),
   },
-  // A HEAD-vs-worktree diff, opened from "Open changes": read-only, same shape as 'repo-file'; no badge, no pinned.
+  // HEAD-vs-worktree diff from "Open changes": read-only, like 'repo-file'.
   'repo-diff': {
     mode: SPACE_TAB_KIND_MODE['repo-diff'],
     title: repoDiffTitle,
     icon: () => 'git-compare',
     railColor: repoRailColor,
     defaultState: (): RepoDiffTabState => defaultRepoDiffTabState(),
-    // A commit diff's revision pair must survive duplication — resetting to `{}` would silently
-    // turn a duplicated commit-diff tab into a HEAD-vs-worktree one.
+    // A commit diff's revision pair must survive duplication; `{}` would turn it into a
+    // HEAD-vs-worktree diff.
     duplicateState: (tab: RepoDiffTabRecord): RepoDiffTabState => ({ ...tab.state }),
     dropResources: (tabId) => dropRepoDiffTab(tabId),
     menuExtras: () => [],
     parseState: parseStateWith(repoDiffTabStateSchema),
   },
-  // One commit's whole changed-file set, one tab: read-only, same shape as 'repo-diff'; no badge, no pinned.
+  // One commit's changed-file set: read-only, like 'repo-diff'.
   'repo-multi-diff': {
     mode: SPACE_TAB_KIND_MODE['repo-multi-diff'],
     title: repoMultiDiffTitle,
     icon: () => 'diff-multiple',
     railColor: repoRailColor,
-    // Never reached through a generic "new tab of this kind" affordance (openRepoMultiDiffTab supplies a real files/revision pair); this placeholder only satisfies TabKindDef's required member.
+    // Placeholder satisfying TabKindDef; openRepoMultiDiffTab supplies the real files/revision
+    // pair.
     defaultState: (): RepoMultiDiffTabState =>
       defaultRepoMultiDiffTabState([], { left: '', right: '', leftLabel: '', rightLabel: '' }),
-    // files/review are copied fresh so editing the duplicate's state cannot reach back into the original's.
+    // files/review are copied fresh so editing the duplicate cannot reach the original.
     duplicateState: (tab: RepoMultiDiffTabRecord): RepoMultiDiffTabState => ({
       ...tab.state,
       files: [...tab.state.files],
@@ -174,7 +171,8 @@ const SPACE_TAB_KINDS: TabKindRegistry<SpaceTabKind, TabRecord, TabIcon, Palette
     menuExtras: () => [],
     parseState: parseStateWith(repoMultiDiffTabStateSchema),
   },
-  // An embedded shell at one worktree's directory, rendered with @xterm/xterm. A launch's label (script name, 'Claude Code') wins over the cwd basename. The descriptor is workbench's shared terminalTabKind.
+  // Embedded shell at a worktree's directory, rendered with @xterm/xterm; a launch label wins over
+  // the cwd basename.
   terminal: terminalTabKind<'terminal', TabRecord, TabIcon, PaletteColor, MenuItem>(
     SPACE_TAB_KIND_MODE.terminal,
     (tabId) => useTerminalsStore().closeTerminalSession(tabId),

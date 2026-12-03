@@ -8,13 +8,12 @@ import { beautifyShellText } from '../shared/document/ejson';
 import { hashCommentsFor, lexOptionsFor, sqlDialectFor } from '../shared/sqlIdent';
 import { findMatchingParen, MONGO_STATEMENT_RE, splitTopLevelArgs } from './mongoStatement';
 
-/** True for the five SQL kinds and MongoDB, the only consoles with a real formatter; Redis is a flat token list,
- *  kafka/sqs/s3 have no console. */
+/** True for the five SQL kinds and MongoDB, the only consoles with a real formatter. */
 export function canFormatConsole(kind: ConnectionKind | undefined): boolean {
   return kind === 'mongodb' || sqlDialectFor(kind) !== undefined;
 }
 
-/** The editor language a console of this kind uses. */
+/** '' */
 export function consoleLanguageFor(kind: ConnectionKind | undefined): EditorLanguageId {
   if (kind === 'mongodb') return 'mongo';
   if (kind === 'redis') return 'redis';
@@ -24,7 +23,7 @@ export function consoleLanguageFor(kind: ConnectionKind | undefined): EditorLang
 
 type SqlFormatterModule = typeof import('./sqlFormatterEntry');
 
-// Memoised so only the first Format press ever pays the import cost.
+// Memoised so only the first Format press pays the import.
 let sqlFormatterModule: Promise<SqlFormatterModule> | undefined;
 function loadSqlFormatter(): Promise<SqlFormatterModule> {
   sqlFormatterModule ??= import('./sqlFormatterEntry').catch((e: unknown) => {
@@ -34,8 +33,8 @@ function loadSqlFormatter(): Promise<SqlFormatterModule> {
   return sqlFormatterModule;
 }
 
-// Keyed on ConnectionKind, not sqlIdent's SqlDialect: that union collapses MariaDB and MySQL, which sql-formatter
-// ships separately.
+// Keyed on ConnectionKind: SqlDialect collapses MariaDB and MySQL, which sql-formatter ships
+// separately.
 function formatterDialectFor(mod: SqlFormatterModule, kind: ConnectionKind) {
   switch (kind) {
     case 'postgres':
@@ -53,8 +52,8 @@ function formatterDialectFor(mod: SqlFormatterModule, kind: ConnectionKind) {
   }
 }
 
-// keywordCase stays 'preserve': 'upper' rewrites an identifier colliding with a keyword (a `database` column becomes
-// `DATABASE`), wrong for ClickHouse's case-sensitive identifiers.
+// keywordCase stays 'preserve': 'upper' rewrites an identifier colliding with a keyword, wrong for
+// ClickHouse.
 const SQL_FORMAT_OPTIONS = {
   tabWidth: 2,
   useTabs: false,
@@ -63,14 +62,14 @@ const SQL_FORMAT_OPTIONS = {
   linesBetweenQueries: 1,
 } as const;
 
-// A parse failure's message is a multi-thousand-character nearley dump: only the first line is fit to show.
+// A parse failure message is a multi-thousand-character nearley dump: show the first line.
 function firstLine(message: string): string {
   const idx = message.indexOf('\n');
   return idx === -1 ? message : message.slice(0, idx);
 }
 
-// One statement matched, method-checked and argument-beautified as lintMongoConsole walks it; refusals use the
-// linter's wording so they never contradict.
+// One statement matched, method-checked and beautified as lintMongoConsole walks it; refusals use
+// the linter's wording.
 function formatMongoStatement(
   stmt: string,
 ): { text: string; reason?: undefined } | { reason: CatalogReason } {
@@ -94,8 +93,8 @@ function formatMongoStatement(
 
   const openParen = match.index + full.length - 1;
   const closeParen = findMatchingParen(stmt, openParen);
-  // The return rebuilds from collection/method/args, dropping a chained `.limit(5)` or trailing comment; the Go
-  // console rejects trailing content, so refuse and keep the statement verbatim.
+  // The return rebuilds from collection/method/args, dropping a chained `.limit(5)` or trailing
+  // comment; Go rejects trailing content, so refuse.
   if (stmt.slice(closeParen + 1).trim().length > 0) {
     return { reason: { key: 'studio.console.format.trailing.error' } };
   }
@@ -114,7 +113,7 @@ function formatMongoStatement(
   if (args.length === 0) return { text: `db.${collection}.${method}()` };
   if (args.length === 1) return { text: `db.${collection}.${method}(${args[0]})` };
 
-  // Two or more arguments: one per line at indent 2, each argument's continuation lines shifted by two spaces (mongosh's rendering of an updateOne/aggregate call).
+  // Two or more arguments: one per line at indent 2 (mongosh's rendering).
   const indented = args
     .map((arg) =>
       arg
@@ -126,8 +125,8 @@ function formatMongoStatement(
   return { text: `db.${collection}.${method}(\n${indented}\n)` };
 }
 
-// `stmt.text` never carries its ';'. If the last line ends in a line comment, a plain join(';\n\n') puts the ';' inside it and the splitter sees one statement, so Format changed what Run all executes.
-// An extra '\n' moves the ';' to its own line (as adapters.JoinConsoleStatements); a substring check suffices, a false positive only adds a blank line.
+// `stmt.text` has no ';': after a trailing line comment a plain join puts it inside the comment, so
+// add '\n'.
 export function joinFormattedStatements(
   statements: readonly string[],
   hashComments: boolean,
@@ -144,8 +143,8 @@ function endsInLineComment(stmt: string, hashComments: boolean): boolean {
   return lastLine.includes('--') || (hashComments && lastLine.includes('#'));
 }
 
-// Script with `DELIMITER` lines (MySQL/MariaDB): directives stay in place and each statement keeps
-// its own terminator, so the output re-splits to the same statements and delimiters.
+// `DELIMITER` scripts (MySQL/MariaDB): directives stay, each statement keeps its terminator, so
+// output re-splits identically.
 function rebuildWithDirectives(
   text: string,
   statements: readonly SqlStatement[],
@@ -179,37 +178,40 @@ function rebuildWithDirectives(
 }
 
 interface FormatFailure {
-  /** Which statement, 0-based: the same index the caret mapping walks the before/after split by. */
+  /** 0-based, the index the caret mapping walks. */
   index: number;
   reason: CatalogReason;
 }
 
 export interface FormatResult {
   text: string;
-  /** False only when NOTHING formatted (text untouched, one reason shown); true when any statement formatted, so a
-   *  broken neighbour does not take the press down. */
+  /**
+   * False only when NOTHING formatted; true when any statement did, so a broken neighbour does not
+   * fail the press.
+   */
   ok: boolean;
-  /** Present only when `ok` is false, mirroring BeautifyResult's `reason`; single-statement callers still read it. */
+  /** '' */
   reason?: CatalogReason;
-  /** One entry per statement Format could not touch; empty when every statement formatted or the document is whitespace-only. */
+  /**
+   * Statements Format could not touch; empty when all formatted.
+   */
   failures: FormatFailure[];
 }
 
-// Each statement that formats, formats; a rejected one is emitted verbatim so statement count and caret-by-index
-// mapping survive. Splits as Run all (`splitSqlStatements`), rejoins with `;\n\n`.
+// A rejected statement is emitted verbatim so statement count and caret mapping survive.
 export async function formatConsoleText(kind: ConnectionKind, text: string): Promise<FormatResult> {
   if (text.trim().length === 0) return { text, ok: true, failures: [] };
 
   const dialect = sqlDialectFor(kind);
-  // Same per-dialect lexical options as ConsoleView.vue's `splitOptionsFor`: Format must split exactly as the run
-  // it formats for, or the caret mapping points at the wrong statement.
+  // Same lexical options as ConsoleView.vue's `splitOptionsFor`: Format must split as the run does,
+  // or the caret maps wrongly.
   const { statements, directives } = splitSqlScript(text, {
     ...lexOptionsFor(dialect),
     slashSlashComments: kind === 'mongodb',
   });
   if (statements.length === 0) return { text, ok: true, failures: [] };
 
-  // Resolve once outside the map so the SQL dialect lookup (async import) happens once, not per statement.
+  // The dialect lookup is an async import: resolve once outside the map.
   let formatOne: (
     stmtText: string,
   ) => { text: string; reason?: undefined } | { reason: CatalogReason };
@@ -259,8 +261,8 @@ export async function formatConsoleText(kind: ConnectionKind, text: string): Pro
   if (failures.length === statements.length) {
     return { text, ok: false, reason: failures[0]?.reason, failures };
   }
-  // `splitSqlStatements` slices up to each terminator, so a plain join emits N-1 semicolons and deletes the last on
-  // every press; the terminator belongs to the source.
+  // `splitSqlStatements` slices up to each terminator, so a plain join deletes the last one on
+  // every press.
   if (directives.length > 0) {
     const rebuilt = rebuildWithDirectives(
       text,

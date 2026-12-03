@@ -69,8 +69,8 @@ import { drop as dropStreamPagesForTab } from '../views/stream/page';
 import { useConnectionsStore } from './connections';
 import { useTabIncognitoStore } from './tabIncognito';
 
-// The tab-kind registry, split from workbench/tabViews.ts by the lint rules: this half is component-free (title, icon, railColor, dropResources, menuExtras, state constructors), so it lives in state/ without the state/ to workbench/ edge biome.json forbids.
-// `TabKindDef` is `@workbench/tabs/types`'s generic contract, instantiated once via `TabKindRegistry`; TabIcon stays a string alias.
+// Component-free half of the tab-kind registry, split from workbench/tabViews.ts so state/ avoids a
+// workbench edge biome.json forbids.
 type TabIcon = string;
 
 const KIND_ICON: Record<string, string> = {
@@ -83,7 +83,8 @@ function railColor(tab: TabRecord): PaletteColor | undefined {
   return useConnectionsStore().connectionRecord(tab.connectionId)?.color;
 }
 
-// Both request kinds' tab context-menu entry; `setIncognito`'s listener (state/tabs.ts) flushes the tab's row on the on-transition.
+// Both request kinds' context-menu entry; `setIncognito`'s listener flushes the tab's row on the
+// on-transition.
 function incognitoMenuExtras(tab: TabRecord): MenuItem[] {
   const tabIncognitoStore = useTabIncognitoStore();
   return [
@@ -99,7 +100,7 @@ function incognitoMenuExtras(tab: TabRecord): MenuItem[] {
   ];
 }
 
-// Every Studio kind addresses a tree node, so "Reveal in project panel" fits all seven; an Api kind supplies its own menuExtras or none.
+// Every Studio kind addresses a tree node, so "Reveal in project panel" fits all seven.
 function revealInProjectPanel(tab: TabRecord): MenuItem[] {
   return [
     {
@@ -109,7 +110,7 @@ function revealInProjectPanel(tab: TabRecord): MenuItem[] {
       icon: 'target',
       run: () => {
         if (!tab.connectionId) return;
-        // A hidden panel has no mounted tree to scroll, so the reveal would silently do nothing.
+        // A hidden panel has no mounted tree, so reveal would do nothing.
         const layoutStore = useLayoutStore();
         if (!layoutStore.panel.project.visible) layoutStore.toggleProjectPanel();
         void useTreeStore().revealPath(tab.connectionId, tab.path);
@@ -119,10 +120,10 @@ function revealInProjectPanel(tab: TabRecord): MenuItem[] {
 }
 
 function noDrop(): void {
-  // definition/browse have no page store of their own — nothing to free.
+  // definition/browse have no page store to free.
 }
 
-// The database and API modules' kinds; state/tabKinds.ts merges them into the one TAB_KINDS.
+// Database and API module kinds, merged into TAB_KINDS.
 export const STUDIO_TAB_KINDS: TabKindRegistry<
   StudioTabKind,
   TabRecord,
@@ -185,7 +186,7 @@ export const STUDIO_TAB_KINDS: TabKindRegistry<
   keyvalue: {
     mode: STUDIO_TAB_KIND_MODE.keyvalue,
     title: tabTitle,
-    // A 'keyvalue' tab is a redis key or an s3 object; pathTail's node kind tells them apart.
+    // A 'keyvalue' tab is a redis key or s3 object; pathTail's node kind tells which.
     icon: (tab) => (pathTail(tab.path)?.kind === 'object' ? 'file' : 'symbol-key'),
     railColor,
     defaultState: () => defaultKeyValueTabState(useSettingsStore().data.defaultPageSize),
@@ -215,7 +216,7 @@ export const STUDIO_TAB_KINDS: TabKindRegistry<
     railColor,
     defaultState: () => defaultBrowseTabState(),
     duplicateState: (_tab: BrowseTabRecord): BrowseTabState => defaultBrowseTabState(),
-    // The split's preview pane keys its page under `${tabId}::preview`; dropResources runs on close and disconnect, freeing both.
+    // The split preview keys its page under `${tabId}::preview`; dropResources frees both.
     dropResources: (id) => dropKeyValuePagesForTab(`${id}::preview`),
     menuExtras: revealInProjectPanel,
     parseState: parseStateWith(browseTabStateSchema),
@@ -224,11 +225,11 @@ export const STUDIO_TAB_KINDS: TabKindRegistry<
     mode: STUDIO_TAB_KIND_MODE['http-request'],
     title: (tab) => httpRequestTitle((tab as HttpRequestTabRecord).state),
     icon: () => 'globe',
-    // No connection, so no rail (TabStrip's rail resolves undefined to transparent).
+    // No connection, so no rail.
     railColor: () => undefined,
     defaultState: () => defaultHttpRequestTabState(),
-    // Unlike other kinds' "same target, fresh default state", an HTTP request's state is the request, so duplicating it to try a variant is the point. headers/urlEncoded/formData are deep-copied (a shallow spread would share row objects); binaryFile is copied fresh.
-    // Clearing `itemId` keeps `path` honest: the copy carries the original's path, and a set itemId would make openTab's reuse lookup activate the copy on the next open of the original.
+    // Duplicate keeps the request. Deep-copy headers/urlEncoded/formData; clear `itemId` so
+    // openTab's reuse lookup does not activate the copy.
     duplicateState: (tab: HttpRequestTabRecord): HttpRequestTabState => ({
       ...tab.state,
       itemId: null,
@@ -238,14 +239,14 @@ export const STUDIO_TAB_KINDS: TabKindRegistry<
       formData: tab.state.formData.map((f) => ({ ...f })),
       binaryFile: tab.state.binaryFile ? { ...tab.state.binaryFile } : null,
     }),
-    // The response lives in views/httprequest/state.ts's runtime store, freed by cleanupTabRuntime; no page store to drop.
+    // Response lives in views/httprequest/state.ts's runtime store; no page store to drop.
     isDirty: (id) => useApiTabCloseStore().closeState(id) !== 'clean',
     confirmClose: (id) => useApiTabCloseStore().confirmClose(id),
     dropResources: noDrop,
-    // No project panel to reveal an HTTP request into; the incognito toggle is the one item this kind appends.
+    // No project panel to reveal into; incognito is the one appended item.
     menuExtras: incognitoMenuExtras,
     parseState: parseStateWith(httpRequestTabStateSchema),
-    // Answers a question about a tab you are not looking at; gRPC is left out (a call always has a message body, so the mark would be on every tab).
+    // Answers a question about an unseen tab; gRPC is left out since every call has a body.
     badge: (tab) =>
       hasRequestBody((tab as HttpRequestTabRecord).state)
         ? { icon: 'symbol-namespace', tooltip: t('studio.tabs.requestHasBody.tooltip') }
@@ -254,12 +255,12 @@ export const STUDIO_TAB_KINDS: TabKindRegistry<
   'grpc-request': {
     mode: STUDIO_TAB_KIND_MODE['grpc-request'],
     title: (tab) => grpcRequestTitle((tab as GrpcRequestTabRecord).state),
-    // Distinct from 'globe' at a glance in a strip holding both kinds.
+    // Distinct from 'globe' in a strip holding both kinds.
     icon: () => 'symbol-interface',
     // No connection, so no rail.
     railColor: () => undefined,
     defaultState: () => defaultGrpcRequestTabState(),
-    // Like 'http-request': a gRPC request's state is the request, so a duplicate keeps it.
+    // Like 'http-request': the state is the request, so a duplicate keeps it.
     duplicateState: (tab: GrpcRequestTabRecord): GrpcRequestTabState => ({
       ...tab.state,
       itemId: null,
@@ -267,31 +268,35 @@ export const STUDIO_TAB_KINDS: TabKindRegistry<
       importPaths: [...tab.state.importPaths],
       metadata: tab.state.metadata.map((m) => ({ ...m })),
     }),
-    // The runtime (and a running call) lives in views/grpcrequest/state.ts, freed and cancelled by registerTabRuntimeCleanup, not this hook.
+    // Runtime and running call live in views/grpcrequest/state.ts, freed by
+    // registerTabRuntimeCleanup.
     isDirty: (id) => useApiTabCloseStore().closeState(id) !== 'clean',
     confirmClose: (id) => useApiTabCloseStore().confirmClose(id),
     dropResources: noDrop,
-    // No project panel to reveal a gRPC request into; same incognitoMenuExtras as 'http-request'.
+    // No project panel to reveal into; incognito only, as 'http-request'.
     menuExtras: incognitoMenuExtras,
     parseState: parseStateWith(grpcRequestTabStateSchema),
   },
-  // The Variables tab (kind `environments`): no state, one fixed `path`, so openTab's `reuse: true` yields exactly one.
+  // Variables tab (kind `environments`): no state, one fixed `path`, so openTab's `reuse: true`
+  // yields one.
   environments: {
     mode: STUDIO_TAB_KIND_MODE.environments,
     title: () => t('common.module.variables.label'),
     icon: () => ICON.variables,
     railColor: () => undefined,
     defaultState: (): EnvironmentsTabState => ({}),
-    // Nothing to vary, so a duplicate is the same tab, which is why `reuse: true` is correct.
+    // Nothing to vary: a duplicate is the same tab.
     duplicateState: (): EnvironmentsTabState => ({}),
-    // The environment list lives in api/state/variables.ts and is shared by every Api surface; this tab owns none of it, so closing frees nothing.
+    // Environment list lives in api/state/variables.ts; this tab owns none, so closing frees
+    // nothing.
     dropResources: noDrop,
     menuExtras: () => [],
     parseState: parseStateWith(environmentsTabStateSchema),
   },
 };
 
-// Restore only: a saved `variable-set` row (older per-owner variables) comes back as the one Variables tab. Drop at v0.4.0 (minor bump rule): no install then holds such a row.
+// Restore only: a saved `variable-set` row comes back as the Variables tab. Drop at v0.4.0 (minor
+// bump rule).
 export function restoreLegacyVariableTabs<T extends { kind: string; path: string; state: unknown }>(
   rows: readonly T[],
 ): T[] {

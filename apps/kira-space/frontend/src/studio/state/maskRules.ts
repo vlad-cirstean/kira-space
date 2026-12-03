@@ -1,5 +1,5 @@
-// The one store the grid header menu (menu.ts) and the grid preview (maskPreview.ts, via SlickGridHost.vue) share, as state/schemas.ts. A rule takes effect immediately (not part of the connection's save/cancel draft).
-// The rule list and masked-column counts live in TanStack Query's cache (queryKeys below): a connectionId absent from `['maskRules', id]` means never loaded (schemas.ts convention), and every caller goes through a `useQuery` (SlickGridHost.vue) whose auto-fetch covers loading.
+// Store shared by the grid header menu and preview. A rule applies immediately, outside the
+// connection's draft. Rules live in TanStack Query's cache.
 
 import type { MaskRule, MaskRuleFields } from '@shared/domain/mask';
 import type { MaskRulesChangedEvent } from '@shared/protocol/events';
@@ -19,7 +19,8 @@ export function maskRulesFor(connectionId: string): MaskRule[] {
 export async function loadMaskRules(connectionId: string): Promise<MaskRule[]> {
   const rules = await control.maskRulesList(connectionId);
   queryClient.setQueryData(maskRulesQueryKey(connectionId), rules);
-  // Written in the same synchronous step as the full list, not re-fetched: DataToolbar.vue's `hasMaskRules` reads this map, and a rule written from the header menu (menu.ts markColumnMaskKind) must show the toggle in the same tick it calls setMaskPreview(tabId, true).
+  // Written in the same step as the full list, not refetched: DataToolbar.vue's `hasMaskRules` must
+  // show the toggle the tick `setMaskPreview(tabId, true)` runs.
   queryClient.setQueryData<Record<string, number>>(maskRuleCountsQueryKey, (old) => ({
     ...old,
     [connectionId]: rules.length,
@@ -27,14 +28,16 @@ export async function loadMaskRules(connectionId: string): Promise<MaskRule[]> {
   return rules;
 }
 
-// upsert/remove re-call loadMaskRules synchronously (not `useMutation` + `invalidateQueries`): callers read maskRulesFor/hasMaskRules right after (menu.ts existingMaskRule), and `invalidateQueries` refetches only an active observer. As schemas.ts saveDdl.
+// upsert/remove re-call loadMaskRules synchronously: callers read rules right after, and
+// `invalidateQueries` refetches only an active observer.
 export async function upsertMaskRule(
   connectionId: string,
   fields: MaskRuleFields,
 ): Promise<MaskRule> {
   const rule = await control.maskRulesUpsert(connectionId, fields);
   await loadMaskRules(connectionId);
-  // A rule can start or stop correlating on this edit, but the cached key stays valid either way (only an explicit regenerate invalidates keys), so it is left alone.
+  // A rule can start or stop correlating, but the cached key stays valid (only regenerate
+  // invalidates keys), so leave it.
   return rule;
 }
 
@@ -45,19 +48,17 @@ export async function removeMaskRule(connectionId: string, id: string): Promise<
 
 export async function regenerateMaskKey(connectionId: string): Promise<void> {
   await control.maskRulesRegenerateKey(connectionId);
-  // Force the next correlationKeyFor to refetch: every existing tag is now stale.
+  // Force the next correlationKeyFor to refetch: every existing tag is stale.
   invalidateCorrelationKey(connectionId);
-  // The grid's masking preview watches this query's data identity; a shallow copy re-runs it so a
-  // tab keeps no tag computed under the old key.
+  // The masking preview watches this query's data identity; a shallow copy re-runs it so no tag
+  // computed under the old key survives.
   const rules = queryClient.getQueryData<MaskRule[]>(maskRulesQueryKey(connectionId));
   if (rules) queryClient.setQueryData(maskRulesQueryKey(connectionId), [...rules]);
 }
 
-// A plain memoised cache, not TanStack Query — never read reactively by any component (only
-// correlationKeyFor below reads it), so it needs none of Query's cache/invalidation machinery.
+// A plain memoised cache, not TanStack Query: only correlationKeyFor reads it, never reactively.
 const correlationKeys: Record<string, string> = {};
-// Bumped on every key rotation: a correlationKeyFor fetch that started before one must not write
-// its (now stale) key back.
+// Bumped on every key rotation: a fetch that started before one must not write its stale key back.
 const keyGeneration: Record<string, number> = {};
 
 function invalidateCorrelationKey(connectionId: string): void {
@@ -73,7 +74,10 @@ function hexToBytes(hex: string): Uint8Array {
   return bytes;
 }
 
-/** Resolves connectionId's correlation key, fetching and caching it on first use. `null` means no key is needed (no correlating rule), a real miss, not loading; the grid preview's tag cache then degrades to no tag, per maskPreview.ts's fail-closed comment. */
+/**
+ * Resolves connectionId's correlation key, caching on first use. `null` means no key needed, not
+ * loading; the preview then degrades to no tag.
+ */
 export async function correlationKeyFor(connectionId: string): Promise<Uint8Array | null> {
   let hex = correlationKeys[connectionId];
   if (hex === undefined) {
@@ -84,38 +88,45 @@ export async function correlationKeyFor(connectionId: string): Promise<Uint8Arra
   return hex ? hexToBytes(hex) : null;
 }
 
-/** The Settings glance's own backend — every connection id with at least one rule, mapped
- *  to its rule count, loaded in one batch call. */
+/**
+ * Settings glance backend: every connection id with a rule mapped to its rule count, in one batch
+ * call.
+ */
 export async function loadMaskRuleCounts(): Promise<Record<string, number>> {
   const counts = await control.maskRulesCounts();
   queryClient.setQueryData(maskRuleCountsQueryKey, counts);
   return counts;
 }
 
-// The push already carries the fresh rule list (bridge/maskrules.go broadcastRules), so write it straight into the cache, as loadMaskRules' two cache writes. No writeGeneration guard (schemas.ts has one): a rule takes effect immediately, so no local draft races.
+// The push already carries the fresh rule list, so write it straight into the cache; no
+// writeGeneration guard, as no local draft races.
 function applyRemote(event: MaskRulesChangedEvent): void {
   queryClient.setQueryData(maskRulesQueryKey(event.connectionId), event.rules);
   queryClient.setQueryData<Record<string, number>>(maskRuleCountsQueryKey, (old) => ({
     ...old,
     [event.connectionId]: event.rules.length,
   }));
-  // A key rotation elsewhere makes this window's cached correlation key wrong, so drop it: the next correlationKeyFor re-fetches, as a local regenerate does for the window that ran it.
+  // A key rotation elsewhere stales this window's cached key: drop it so the next correlationKeyFor
+  // refetches.
   if (event.keyRegenerated) invalidateCorrelationKey(event.connectionId);
 }
 
 let unsubscribeChanged: (() => void) | null = null;
 let unsubscribeConnectionsChanged: (() => void) | null = null;
 
-/** main.ts's boot sequence, beside initSchemaSync: live before any Privacy tab, header menu or grid preview mounts, or a rule changed in another window leaves this window's `['maskRules', connectionId]` cache (Settings counts, Privacy list, preview tags) stale. */
+/**
+ * Live before any Privacy tab, header menu or grid preview mounts, or another window's rule change
+ * leaves this cache stale.
+ */
 export function initMaskRulesSync(): void {
-  // One entry per connection plus one counts map; the connectionsChanged listener below removes a
-  // deleted connection's entry, so keeping them while unobserved stays bounded.
+  // One entry per connection plus one counts map; the connectionsChanged listener removes a deleted
+  // connection's entry, so this stays bounded.
   queryClient.setQueryDefaults(['maskRules'], { gcTime: KEEP_WHILE_OPEN });
   queryClient.setQueryDefaults(maskRuleCountsQueryKey, { gcTime: KEEP_WHILE_OPEN });
   unsubscribeChanged?.();
   unsubscribeChanged = control.onMaskRulesChanged(applyRemote);
 
-  // A deleted connection keeps no rules, counts or key (state/schemas.ts's own cleanup shape).
+  // A deleted connection keeps no rules, counts or key.
   unsubscribeConnectionsChanged?.();
   unsubscribeConnectionsChanged = control.onConnectionsChanged((records) => {
     const liveIds = new Set(records.map((r) => r.id));

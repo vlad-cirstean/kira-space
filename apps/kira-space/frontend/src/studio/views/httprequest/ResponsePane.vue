@@ -38,12 +38,13 @@ const httpRequestViewStore = useHttpRequestViewStore();
 const httpHistoryStore = useHttpHistoryStore();
 
 const rt = computed(() => httpRequestViewStore.runtime[props.tab.id]);
-// The list (count only here; the History pane's observer enables it) and the viewed entry's snapshot are TanStack queries; the initial fetch and itemId-change refetch
-// (Save as… adopts a scratch tab's history) are the composable's prefetch.
+// The list (count only here) and the viewed entry's snapshot are TanStack queries; the composable
+// prefetches the initial and itemId-change fetch.
 const { entries: historyEntries } = useHttpHistoryList(() => props.tab);
 const { viewing } = useHttpHistoryViewing(() => props.tab.id);
 
-// The dialog mounts only while a compare is in flight: reached only from an explicit click, so Monaco's chunk stays unfetched until then.
+// The dialog mounts only during a compare, from an explicit click, so Monaco's chunk stays
+// unfetched until then.
 const compareIds = ref<[string, string] | null>(null);
 function onCompare(ids: [string, string]): void {
   compareIds.value = ids;
@@ -52,7 +53,8 @@ function closeCompare(): void {
   compareIds.value = null;
 }
 
-// The source: a selected history entry's response, the live one, or none. Every consumer below reads only this object.
+// The source: a selected history entry's response, the live one, or none; every consumer reads only
+// this.
 const response = computed(() => viewing.value?.snapshot.response ?? rt.value?.response ?? null);
 
 const hasHistory = computed(() => historyEntries.value.length > 0);
@@ -70,11 +72,13 @@ const RESPONSE_PANE_OPTIONS = computed(() => [
     label: t('common.module.history.label'),
     testid: 'http-response-pane-history',
   },
-  // The fourth segment is never on screen with the body's Pretty/Raw toggle (gated on responsePane === 'body'), so the shared "Raw" label never collides.
+  // The fourth segment never shows with the body's Pretty/Raw toggle (gated on responsePane ===
+  // 'body'), so "Raw" never collides.
   { value: 'raw' as const, label: t('common.raw.label'), testid: 'http-response-pane-raw' },
 ]);
 
-// HttpResponsePane, not an inline literal: the schema is the source of truth for the pane vocabulary, so a widened schema cannot desync this handler's type.
+// HttpResponsePane, not an inline literal: the schema owns the pane vocabulary, so a widened schema
+// cannot desync this handler.
 function setResponsePane(pane: HttpResponsePane): void {
   patchHttpRequestTabState(props.tab.id, { responsePane: pane });
 }
@@ -83,7 +87,8 @@ function viewHistory(): void {
   setResponsePane('history');
 }
 
-// Format detection and pretty text come from one worker pass per received body; the pretty text is retained only while Pretty view is selected. `format` is `undefined` while pending.
+// One worker pass per body gives format and pretty text; pretty text is kept only while Pretty is
+// selected. `format` is undefined while pending.
 const {
   format: prettyFormat,
   bodyText,
@@ -113,9 +118,10 @@ const redirectCaption = computed(() => {
   return t('studio.http.response.redirects.status', { count: n, url: r.finalUrl });
 });
 
-// A view toggle, never an edit: Pretty shows the formatted body, Raw the bytes as received; neither mutates response.body.
+// A view toggle, never an edit: neither mutates response.body.
 
-// The two storage notices apply only to a stored entry (the live response carries neither flag); distinct from bodyTruncated's transfer message: this is about what history chose to keep.
+// Storage notices apply only to a stored entry (the live response carries neither flag); distinct
+// from bodyTruncated's transfer message.
 const bodyStorageTruncated = computed(() => viewing.value?.snapshot.bodyStorageTruncated ?? false);
 const requestFieldsElided = computed(() => viewing.value?.snapshot.requestFieldsElided ?? false);
 const bodyNotStored = computed(() => (viewing.value ? !viewing.value.snapshot.bodyStored : false));
@@ -130,8 +136,8 @@ function onBackToLatest(): void {
   httpHistoryStore.backToLatest(props.tab.id);
 }
 
-// The headers pane's own filter matches name OR value (unlike the variables filter: a header value is what is hunted, is server-provided, and never a secret's plaintext).
-// Per-tab runtime, not tab state: a lens over what is on screen, not a setting.
+// The headers filter matches name OR value (a header value is server-provided, never a secret's
+// plaintext). Per-tab runtime: a lens, not a setting.
 const headerFilter = computed({
   get: () => rt.value?.headerFilter ?? '',
   set: (v: string) => httpRequestViewStore.setHeaderFilter(props.tab.id, v),
@@ -143,7 +149,8 @@ const filteredHeaders = computed(() => {
   );
 });
 
-// The find bar over the response body and the raw exchange's two documents. Component-local, not tab state: a lens, not a setting.
+// Find bar over the response body and the raw exchange's two documents. Component-local: a lens,
+// not a setting.
 const findOpen = useKeptState(() => tabViewKey(props.tab.id, 'response:findOpen'), false);
 function toggleFind(): void {
   findOpen.value = !findOpen.value;
@@ -161,14 +168,16 @@ const rawPaneRef = ref<{
   responseHost: FindBarHost | null;
   getDocs: () => { request: string; response: string };
 } | null>(null);
-// The options object joins the exposed pair: the painted highlight must use the same toggles the bar counts and steps through.
+// The options join the exposed pair: the painted highlight must use the toggles the bar counts
+// with.
 const findBarRef = ref<{
   query: string;
   currentGlobal: number;
   options: FindOptions;
 } | null>(null);
 
-// One target for the Body pane, two (request wire, response wire) for Raw: the only panes with a `rangeHighlights` compartment free (the request body's is taken by {{variable}} colouring).
+// One target for Body, two (request wire, response wire) for Raw: the only panes with a free
+// `rangeHighlights` compartment.
 const findTargets = computed<readonly FindBarTarget[]>(() => {
   if (!findOpen.value) return [];
   if (props.tab.state.responsePane === 'body') {
@@ -185,8 +194,8 @@ const findTargets = computed<readonly FindBarTarget[]>(() => {
   return [];
 });
 
-// Paints exactly the matches the bar counts onto whichever editor(s) are on screen. Reads `findBarRef`'s `query`/`currentGlobal` (and `findTargets`) synchronously in this computed's own evaluation,
-// not inside the returned closures, so each editor's `rangeHighlights` prop reference changes exactly when the query or current match does (MonacoHost repaints on that watch).
+// Paints the matches the bar counts. Reads `findBarRef` synchronously here, not in closures, so
+// `rangeHighlights` changes exactly with query or current match.
 const perTargetHighlighters = computed<((doc: string) => readonly RangeHighlight[])[]>(() => {
   const bar = findBarRef.value;
   const query = bar?.query ?? '';
@@ -208,7 +217,8 @@ const rawResponseHighlights = computed(() => perTargetHighlighters.value[1]);
 
 let unregisterCommands: Array<() => void> = [];
 onMounted(() => {
-  // Opened from the status row's search button and by view.find, mounted only while this tab is active (as DataView.vue).
+  // Opened from the status row's search button and by view.find, mounted only while this tab is
+  // active.
   unregisterCommands = [registerCommand('view.find', toggleFind)];
 });
 onUnmounted(() => {
@@ -250,7 +260,8 @@ onUnmounted(() => {
         />
       </template>
       <span v-else class="ml-auto" />
-      <!-- Only Body and Raw have a free rangeHighlights compartment: Headers has its own filter (D12), History is a list, not one searchable document. -->
+      <!-- Only Body and Raw have a free rangeHighlights compartment: Headers has its own -->
+      <!-- filter, History is a list. -->
       <TooltipIconButton
         v-if="tab.state.responsePane === 'body' || tab.state.responsePane === 'raw'"
         :icon="ICON.search"
@@ -268,7 +279,8 @@ onUnmounted(() => {
       />
     </ViewToolbar>
 
-    <!-- Directly below the toolbar it belongs to and above the content it searches, as the data and document views' SearchToolbar. -->
+    <!-- Directly below the toolbar it belongs to and above the content it searches, as in -->
+    <!-- SearchToolbar. -->
     <ResponseFindBar
       v-if="findOpen && (tab.state.responsePane === 'body' || tab.state.responsePane === 'raw')"
       ref="findBarRef"

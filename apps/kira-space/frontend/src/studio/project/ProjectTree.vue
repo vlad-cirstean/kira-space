@@ -32,21 +32,23 @@ const treeStore = useTreeStore();
 const connectionDialogStore = useConnectionDialogStore();
 const config = useConnectionConfig();
 
-// A file that never held a valid connection has no row; list it so it can be fixed.
+// List a file with no valid connection so it can be fixed.
 const brokenFiles = computed(() =>
   (config.data.value?.files ?? []).filter((f) => f.problem !== null && f.id === ''),
 );
 
-// Double-click opens a data tab for a relation instead of toggling the twisty (the twisty button already does).
+// Double-click opens a data tab for a relation; the twisty toggles.
 const OPENABLE_KINDS = new Set(['table', 'view', 'matview']);
-// A collection opens the same way, but into a 'document' tab — not the grid's 'data' tab.
+// A collection opens a 'document' tab, not 'data'.
 const DOCUMENT_OPENABLE_KINDS = new Set(['collection']);
-// A redis key opens into a 'keyvalue' tab ('namespace'/'database' stay expand-only, as mongo's 'database'); an s3 object reuses that tab kind (see page.ts), 'prefix'/'bucket' stay expand-only.
+// A redis key or s3 object opens a 'keyvalue' tab; 'namespace', 'database', 'prefix', 'bucket' stay
+// expand-only.
 const KEYVALUE_OPENABLE_KINDS = new Set(['key', 'object']);
-// A kafka topic or sqs queue opens a 'stream' tab; 'partition'/'consumerGroup' are browse-only leaves (onOpen's hasChildren guard makes double-click a no-op, as for column/index leaves).
+// A kafka topic or sqs queue opens a 'stream' tab; 'partition' and 'consumerGroup' are browse-only
+// leaves.
 const STREAM_OPENABLE_KINDS = new Set(['topic', 'queue']);
-// A redis `database` / s3 `bucket` row on a connection whose caps say its key space is unbounded: double-click/Enter opens a Browse tab, not expand/collapse.
-// Gated on the capability, never row kind alone (`database` is shared by six engines that stay expand-only) or connection kind (the UI reads only Caps, ARCHITECTURE.md).
+// Unbounded-key-space `database`/`bucket` rows open Browse; gate on the capability, never row kind
+// (six engines share `database`).
 function isKeyBrowserRow(row: TreeRowVm): boolean {
   if (row.kind !== 'database' && row.kind !== 'bucket') return false;
   return connectionsStore.states[row.connectionId]?.caps?.keyBrowser === true;
@@ -54,7 +56,7 @@ function isKeyBrowserRow(row: TreeRowVm): boolean {
 
 const { single: rowHeight } = useRowHeight();
 
-// TreeHost's recipe (virtualization, pinned ancestor band, reveal-scroll) inlined via the shared useTreeVirtualRows composable, not a wrapper component.
+// TreeHost's recipe via useTreeVirtualRows, not a wrapper component.
 const scrollEl = ref<HTMLElement | null>(null);
 const { virtualItems, totalSize, band, onScroll, revealKey } = useTreeVirtualRows({
   rows: () => treeStore.visibleRows,
@@ -83,9 +85,9 @@ function dragProps(row: TreeRowVm) {
   };
 }
 
-// initTreeSync/initSchemaSync/initSchemaColumnsSync are wired from main.ts's bootstrap(), so they run whether or not this panel mounts.
+// Bootstrap wires the sync inits, so they run whether or not this panel mounts.
 
-// revealPath() sets pendingScrollKey once expansion and selection are done; scrolling happens here a tick later, once treeStore.visibleRows reflects the expanded nodes (revealKey() does the frame wait, index lookup and band-inset scroll).
+// Scroll a tick after revealPath() finishes, once visibleRows reflects the expansion.
 watch(
   () => treeStore.pendingScrollKey,
   async (key) => {
@@ -93,7 +95,7 @@ watch(
     treeStore.pendingScrollKey = null;
     await revealKey(key);
   },
-  // A reveal requested while the panel was hidden leaves its key set; scroll once the tree mounts.
+  // A reveal requested while hidden scrolls once the tree mounts.
   { immediate: true },
 );
 
@@ -101,7 +103,8 @@ function onSelect(row: TreeRowVm): void {
   treeStore.selectRow(row.key);
 }
 
-// The twisty always expands/collapses. A group row has no adapter path (a view over its parent's fetched children), so it toggles treeStore.expanded directly: expand()/collapse() would connect and issue IPC for a synthetic path.
+// A group row has no adapter path, so the twisty toggles treeStore.expanded directly, not
+// expand()/collapse() (IPC).
 function onToggle(row: TreeRowVm): void {
   if (row.kind === 'group') {
     treeStore.toggleGroup(row.connectionId, row.path);
@@ -111,9 +114,10 @@ function onToggle(row: TreeRowVm): void {
   else void treeStore.expand(row.connectionId, row.path);
 }
 
-// Double-clicking a row with an open tab for the same (connectionId, path) refocuses it; a fresh tab fetches on mount, so only the reused case needs an explicit reload.
+// Reusing an open tab for the same (connectionId, path) needs an explicit reload; a fresh tab
+// fetches on mount.
 function onOpen(row: TreeRowVm): void {
-  // A group folder only ever toggles on double-click — it opens nothing.
+  // A group folder only toggles on double-click.
   if (row.kind === 'group') {
     treeStore.toggleGroup(row.connectionId, row.path);
     return;
@@ -143,37 +147,40 @@ function onOpen(row: TreeRowVm): void {
     if (reused) reloadTab('browse', id);
     return;
   }
-  // A childless, non-openable leaf (column, index) has nothing to open or expand; TreeRow.vue emits 'open' unconditionally, so this guard keeps dblclick a no-op there.
+  // A childless non-openable leaf has nothing to open; TreeRow emits 'open' unconditionally, so
+  // guard here.
   if (!row.hasChildren) return;
   if (row.expanded) treeStore.collapse(row.connectionId, row.path);
   else void treeStore.expand(row.connectionId, row.path);
 }
 
 async function rowMenuItems(row: TreeRowVm): Promise<MenuItem[]> {
-  // The "Saved filters" submenu is built synchronously by menuForRow() from treeStore.savedQueries, so it must be populated by the time the menu opens.
+  // menuForRow() builds "Saved filters" synchronously, so savedQueries must be populated before the
+  // menu opens.
   if (OPENABLE_KINDS.has(row.kind)) {
     try {
       await treeStore.loadSavedQueries(row.connectionId, row.path);
     } catch {
-      // A queriesList rejection (DB failure) must not leave the menu unopened with an unhandled rejection: menuForRow() renders an empty "Saved filters" submenu instead.
+      // A queriesList rejection must not leave the menu unopened; menuForRow() renders an empty
+      // submenu.
     }
   }
   return menuForRow(row);
 }
 
 async function onContextMenu(row: TreeRowVm, event: MouseEvent): Promise<void> {
-  // Right-click selects the row (without opening anything) before its menu opens.
+  // Right-click selects the row before its menu opens.
   nav.contextMenu(row, event, await rowMenuItems(row));
 }
 
 function onBackgroundContextMenu(event: MouseEvent): void {
-  // TreeRow.vue stops propagation on its own contextmenu handler, so only a right-click on
-  // the empty area below/around the rows (the virtual list's spacer divs) ever reaches here.
+  // TreeRow stops contextmenu propagation, so only empty-area right-clicks reach here.
   event.preventDefault();
   contextMenuStore.openContextMenu(event, emptyBackgroundMenu());
 }
 
-// Arrows, Home/End, Right/Left expand and parent, Enter (the row's primary action, as double-click), Space and Shift+F10 come from the shared list navigation; the selection is the roving stop, and pinned band rows have no tabindex.
+// Keyboard navigation comes from the shared list; the selection is the roving stop, pinned rows
+// have no tabindex.
 const activeKey = computed({
   get: () => treeStore.selected,
   set: (key) => {
@@ -203,7 +210,7 @@ const nav = useListNavigation<TreeRowVm>({
   rowSelector: () => '[role="treeitem"][tabindex="0"]',
 });
 
-// Dispatches through the menu builder, so disabled gating and the printed chord stay in one place.
+// Dispatch through the menu builder so disabled gating and the chord stay in one place.
 function viaMenu(id: ShortcutId): (key: string) => void {
   return (key) => {
     const row = treeStore.visibleRows.find((r) => r.key === key);
@@ -217,7 +224,7 @@ useTreeShortcuts(nav, {
   'tree.delete': viaMenu('tree.delete'),
 });
 
-// The tree background has no interactive role of its own: bind its listener via VueUse.
+// Background has no interactive role: bind via VueUse.
 const treeBodyEl = useTemplateRef<HTMLElement>('treeBodyEl');
 useEventListener(treeBodyEl, 'contextmenu', onBackgroundContextMenu);
 </script>

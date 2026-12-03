@@ -11,16 +11,17 @@ import { type DdlSchema, EMPTY_DDL_SCHEMA, parseDdl } from '../views/console/ddl
 import { sqlKeywordCompletionSource } from '../views/console/sqlKeywordCompletion';
 import { type SqlDialect, sqlDialectFor } from '../views/shared/sqlIdent';
 
-// Each connection's pasted DDL document, app-wide, keyed by connectionId; no saved document means no entry. The text lives in TanStack Query's cache: ensureQueryData's in-flight dedupe covers concurrent loads and a rejection is not cached.
+// Each connection's pasted DDL, app-wide by connectionId, cached in TanStack Query: in-flight
+// dedupe covers concurrent loads; a rejection is not cached.
 export function schemaQueryKey(connectionId: string): readonly ['schema', string] {
   return ['schema', connectionId] as const;
 }
 
-// Per-connection counter bumped by every authoritative write into the schema query cache (saveDdl, applyRemote, via commitDdl), so schemaQueryOptions's queryFn can tell a stale in-flight fetch from a fresh one.
-// "Prefer whatever's cached" made a remote push permanently invisible: applyRemote's refetch re-returned the old value.
+// Per-connection counter bumped by each authoritative schema cache write, so queryFn can tell a
+// stale in-flight fetch from a fresh one.
 const writeGeneration = new Map<string, number>();
 
-/** Writes `ddl` into the query cache and bumps the write generation, so a queryFn fetch already in flight (captured generation) knows its result is stale and does not overwrite this write. */
+/** Writes `ddl` into the cache and bumps the generation so an in-flight fetch knows it is stale. */
 function commitDdl(connectionId: string, ddl: string): void {
   queryClient.setQueryData(schemaQueryKey(connectionId), ddl);
   writeGeneration.set(connectionId, (writeGeneration.get(connectionId) ?? 0) + 1);
@@ -35,7 +36,7 @@ export function schemaQueryOptions(connectionId: string): {
     queryFn: async () => {
       const generation = writeGeneration.get(connectionId) ?? 0;
       const ddl = await control.schemaGet(connectionId).then((r) => r.ddl);
-      // A local saveDdl or remote applyRemote committed into the cache while this fetch was in flight: that write is newer than this response, so keep it.
+      // A save or remote push committed during this fetch is newer than the response: keep it.
       if ((writeGeneration.get(connectionId) ?? 0) !== generation) {
         return queryClient.getQueryData<string>(schemaQueryKey(connectionId)) ?? ddl;
       }
@@ -44,12 +45,18 @@ export function schemaQueryOptions(connectionId: string): {
   };
 }
 
-/** Memoised per connectionId; Query's in-flight dedupe means one fetch per connection per session, shared with any component's `useQuery` for the same key. */
+/**
+ * Memoised per connectionId; in-flight dedupe means one fetch per connection, shared with
+ * `useQuery` on the key.
+ */
 export function ensureDdl(connectionId: string): Promise<string> {
   return queryClient.ensureQueryData(schemaQueryOptions(connectionId));
 }
 
-/** SchemaDialog.vue's Save: writes into the cache entry ensureDdl reads, via commitDdl, so a save during an in-flight fetch is picked up, not clobbered. A plain function (not only a `mutationFn`) so it is callable outside a component. */
+/**
+ * SchemaDialog.vue's Save: writes via commitDdl so an in-flight fetch cannot clobber it; plain
+ * function, callable outside components.
+ */
 export async function saveDdl(connectionId: string, ddl: string): Promise<string> {
   const result = await control.schemaSet(connectionId, ddl);
   commitDdl(connectionId, result.ddl);
@@ -82,10 +89,10 @@ export const useSchemaDialogStore = defineStore('schemaDialog', () => {
   return { ...toRefs(dialog), openSchemaDialog, closeSchemaDialog };
 });
 
-// Memoised per connectionId and keyed by the raw text: a cheap `===` against the one string per connection the caller holds, so a console keystroke never re-parses the DDL.
+// Memoised per connectionId and keyed by raw text, so a console keystroke never re-parses the DDL.
 const parsedCache = new Map<string, { text: string; schema: DdlSchema }>();
 
-/** The parsed DdlSchema for the connection's DDL `text`; empty when there is none or `dialect` is undefined (non-SQL consoles never call this). Takes `text` from the caller's query read, so this stays a plain memoised parse. */
+/** Parsed DdlSchema for the connection's DDL `text`; empty with no text or undefined `dialect`. */
 export function ddlSchemaFor(
   connectionId: string,
   text: string | undefined,
@@ -99,14 +106,21 @@ export function ddlSchemaFor(
   return schema;
 }
 
-// project/ (SchemaDialog.vue, menus.ts) must not import views/: these four wrappers are its dispatch into the SQL surface (views/shared/sqlIdent.ts, views/console/ddl.ts, views/console/sqlKeywordCompletion.ts), as state/viewCommands.ts does for other project/ callers.
+// project/ must not import views/: these four wrappers dispatch into the SQL surface, as
+// state/viewCommands.ts does.
 
-/** undefined for a kind with no SQL surface: SchemaDialog.vue's guard for whether a connection has a DDL document, and MonacoHost.vue's `sql-dialect` prop. */
+/**
+ * undefined for a kind with no SQL surface: SchemaDialog.vue's guard and MonacoHost.vue's
+ * `sql-dialect` prop.
+ */
 export function schemaDialectFor(kind: ConnectionKind | undefined): SqlDialect | undefined {
   return sqlDialectFor(kind);
 }
 
-/** SchemaDialog.vue passes `:autocomplete="true"` with no `completionSources`, and MonacoHost.vue's `override`-shaped prop has no implicit keyword fallback, so this is that keyword/type source. Undefined for a kind with no SQL surface, as `schemaDialectFor`. */
+/**
+ * MonacoHost.vue's `override`-shaped prop has no keyword fallback, so this is the keyword/type
+ * source; undefined without a SQL surface.
+ */
 export function sqlKeywordCompletionSourceFor(
   kind: ConnectionKind | undefined,
 ): EditorCompletionSource | undefined {
@@ -114,8 +128,9 @@ export function sqlKeywordCompletionSourceFor(
   return dialect && sqlKeywordCompletionSource(dialect);
 }
 
-/** the live parse summary — "N tables, M columns", or an explanatory line when nothing was
- *  recognised; null while there's nothing to summarise yet (empty text, or no SQL dialect). */
+/**
+ * Live parse summary ("N tables, M columns" or an explanation); null while nothing to summarise.
+ */
 export function ddlParseSummary(kind: ConnectionKind | undefined, text: string): string | null {
   if (!text.trim()) return null;
   const dialect = sqlDialectFor(kind);
@@ -130,15 +145,16 @@ export function ddlParseSummary(kind: ConnectionKind | undefined, text: string):
 }
 
 function applyRemote(ddl: ConnectionDdl): void {
-  // The push carries the fresh DDL, so write it into the cache (via commitDdl) instead of invalidate and refetch, which hit schemaQueryOptions's "prefer cache" guard and never moved the cache forward.
-  // An active observer picks it up; commitDdl's generation bump also protects the write from an in-flight fetch.
+  // The push carries the fresh DDL: write it via commitDdl, since invalidate and refetch hit the
+  // "prefer cache" guard and never advanced the cache.
   commitDdl(ddl.connectionId, ddl.ddl);
 }
 
 let unsubscribeChanged: (() => void) | null = null;
 let unsubscribeConnectionsChanged: (() => void) | null = null;
 
-// A document lives as long as its connection (nothing here evicts on disconnect, unlike project/state/tree.ts), so the only cleanup is dropping a deleted connection's entry.
+// A document lives as long as its connection; the only cleanup is dropping a deleted connection's
+// entry.
 export function initSchemaSync(): void {
   unsubscribeChanged?.();
   unsubscribeChanged = control.onSchemaChanged(applyRemote);
@@ -149,7 +165,7 @@ export function initSchemaSync(): void {
     for (const query of queryClient.getQueryCache().findAll({ queryKey: ['schema'] })) {
       const id = query.queryKey[1] as string;
       if (!liveIds.has(id)) {
-        // ParsedCache is keyed on connectionId too: measured ~521 KiB per stale entry left behind without this.
+        // ParsedCache is keyed on connectionId too: ~521 KiB per stale entry otherwise.
         queryClient.removeQueries({ queryKey: query.queryKey });
         parsedCache.delete(id);
       }
