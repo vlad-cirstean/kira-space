@@ -9,6 +9,7 @@
 - apps/kira-space/internal/apivars/resolve.go:413 (38 words): security model, stage 2 resolve.
 - apps/kira-space/internal/preconnect/supervisor.go:144 (70 words): multi-step contract, Start.
 - apps/kira-space/internal/preconnect/supervisor.go:470 (62 words): multi-step invariant, killEntry signalling.
+- apps/kira-space/internal/mcpauth/token.go:99 (54 words): security model, plaintext helper mirror exception.
 
 ## Cross-stream
 
