@@ -14,9 +14,8 @@ import {
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// UI half of captureflow/capture_test.go and adeflow/capturereview_test.go: the Go flows write
-// tests/contract/capture.json (one item per kind, the confirm results); this spec renders them in
-// the popup and checks the keyboard model.
+// UI half of captureflow/capture_test.go and adeflow/capturereview_test.go: the Go flows write tests/contract/capture.json;
+// this spec renders it in the popup and checks the keyboard model.
 
 const CONFIRM_LATER = { channel: IPC.captureConfirm, response: laterResult };
 const DISMISS = { channel: IPC.captureDismiss, response: null };

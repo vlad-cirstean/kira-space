@@ -60,7 +60,6 @@ test('a reload after a save shows the saved text', async ({ relaunch }) => {
   const saved = view({ text: 'Use spaces.\n', hash: 'h2' });
   const { window: page } = await openContext(relaunch, {}, [
     { channel: IPC.agentContextSave, response: saved },
-    // The second answer to Get is what the file holds after the save.
     { channel: IPC.agentContextGet, response: saved },
   ]);
   await replaceCodeEditorText(page, page.locator(t('ade-context-text')), 'Use spaces.\n');

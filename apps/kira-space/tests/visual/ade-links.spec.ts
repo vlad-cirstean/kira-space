@@ -56,7 +56,6 @@ test('the related links', async ({ relaunch }) => {
   await expect(strip).toHaveScreenshot('ade-links-related.png');
 });
 
-// A realistic task: the categories contract (pull requests, tickets, branch, docs, chat, design, other).
 const sample = () =>
   contract<{ artifacts: ArtifactFx[] }>(
     'ade-link-categories',

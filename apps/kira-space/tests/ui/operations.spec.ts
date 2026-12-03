@@ -53,7 +53,6 @@ test('the dock spans the full shell width, flush under project and main', async 
   ]);
   if (!projectBox || !mainBox || !dockBox) throw new Error('bounding boxes not found');
 
-  // ±0.5px: Playwright geometry can land on a sub-pixel boundary even at integer CSS values.
   expect(Math.abs(dockBox.x - projectBox.x)).toBeLessThanOrEqual(0.5);
   expect(Math.abs(dockBox.x + dockBox.width - (mainBox.x + mainBox.width))).toBeLessThanOrEqual(
     0.5,

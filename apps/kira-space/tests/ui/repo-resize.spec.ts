@@ -26,7 +26,6 @@ test('detail pane — drag, arrows, Home and End resize within bounds', async ({
   const min = Number(await handle.getAttribute('aria-valuemin'));
   const max = Number(await handle.getAttribute('aria-valuemax'));
 
-  // The pane sits on the right: dragging the handle left widens it.
   await dragBy(page, handle, -60);
   await expect.poll(() => now(handle)).toBeGreaterThan(start + 40);
   const dragged = await now(handle);

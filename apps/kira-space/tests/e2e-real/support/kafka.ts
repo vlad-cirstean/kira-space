@@ -1,5 +1,4 @@
-// Re-exports the DB suite's Testcontainers harness so tests/e2e-real/*.spec.ts can start the same
-// real Kafka container without duplicating it, mirroring support/postgres.ts's own precedent.
+// Re-exports the DB suite's Testcontainers harness so e2e-real specs start the same real Kafka container (as support/postgres.ts does).
 export {
   type KafkaFixture,
   startKafka,

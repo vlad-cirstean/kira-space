@@ -157,7 +157,6 @@ test('a broken step file shows its problem in Form mode', async ({ relaunch }) =
     },
   ]);
   await openSteps(page);
-  // A broken file opens in YAML mode; switch to Form.
   await expect(page.locator(t('config-file-problem'))).toContainText('Can’t be read');
   await page.locator(t('ade-step-mode-form')).click();
   await expect(page.locator(t('config-file-problem'))).toContainText('Can’t be read');

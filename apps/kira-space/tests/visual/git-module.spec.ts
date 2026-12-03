@@ -25,7 +25,6 @@ const IDENTITY = {
   timestamp: Math.floor(NOW_SECONDS),
 };
 
-// Row 0 merges rows 1 and 2, which both fork from row 3; the rest is a straight line.
 const SUBJECTS = [
   "Merge branch 'feature/search' into main",
   'Add search box to the toolbar',

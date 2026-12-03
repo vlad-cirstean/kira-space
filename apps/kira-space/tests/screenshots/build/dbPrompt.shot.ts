@@ -39,7 +39,6 @@ test('build db prompt: approvals', async ({ relaunch, consoleErrors }) => {
 test('build db prompt: audit trail', async ({ relaunch, consoleErrors }) => {
   const { window: win } = await relaunch({
     ...STORY_LAUNCH,
-    // Taller, so the crop holds whole audit entries instead of cutting one at the window edge.
     viewport: { width: 1024, height: 1100 },
     control: storyBoard([{ channel: IPC.adeTaskDbAudit, response: { entries: storyDbAudit() } }]),
   });

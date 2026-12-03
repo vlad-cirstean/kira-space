@@ -100,7 +100,6 @@ test('proof window, compare mode with a pending edit (P420)', async ({ relaunch,
   await expect(page.locator(WINDOW)).toHaveScreenshot('proof-compare-pending.png');
 });
 
-// One baseline per markdown shape a reader sees; payloads come from the Go-written contract.
 test.describe('proof markdown', () => {
   test.use({ timezoneId: 'UTC' });
 

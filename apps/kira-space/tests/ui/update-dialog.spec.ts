@@ -43,7 +43,6 @@ test('update available: the routed dialog shows, Later dismisses it, the item re
   const item = window.locator('[data-testid="update-available"]');
   await expect(item).toBeVisible();
   await expect(item).toHaveText('Update 1.3.0');
-  // The update item sits first in the status bar's left group, never in the right.
   await expect(
     window.locator('[data-testid="status-bar-left"] [data-testid="update-available"]'),
   ).toBeVisible();
