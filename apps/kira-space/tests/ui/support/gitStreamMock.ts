@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import type { GraphStreamChunkFixture } from './graphStreamFixture';
 
-// The bound GitService methods the transport routes off the stream, by the Wails call name POSTed to /wails/runtime.
+// Bound GitService methods the transport routes off the stream, by the Wails call name POSTed to
+// /wails/runtime.
 const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 const BOUND_GIT_WIRE: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries({
@@ -63,7 +64,6 @@ const BOUND_GIT_WIRE: Readonly<Record<string, string>> = Object.fromEntries(
   }).map(([name, wire]) => [`${BRIDGE_PKG}.GitService.${name}`, wire]),
 );
 
-// Also the runtime mock's `gitHostProviders`: a spec's `gitHost.providers` result answers here, else it falls through.
 const GIT_HOST_PROVIDERS_CALL = `${BRIDGE_PKG}.GitHostService.Providers`;
 
 // ResetWindow is no git request: the transport awaits it once per page load before any git call.
@@ -84,21 +84,18 @@ function installArgs(args: GitStreamMockArgs): InstallArgs {
   };
 }
 
-// Git requests are bound GitService calls (patched fetch); only graph rows ride the `gitgraph` Wails Stream, via `window._wails.streamFactory`.
-// Answers app.init, repo.list and refs.list; every other method hangs, which bootstrap() tolerates. `extraResults`/`graphStreamChunks` are additive, so other callers keep hanging.
-// The socket starts CONNECTING and opens after a macrotask, and `send()` throws while CONNECTING, as the real WailsSocket does; repo-graph-lifecycle.spec.ts's two regressions would otherwise pass vacuously.
-// `installGitStreamMock` (`page.evaluate`) installs per spec before the first transport click; `installGitStreamMockOnInit` (`page.addInitScript`) is for a boot that opens the transport itself.
-// `addInitScript` JSON-serializes args, so `undefined` drops the key and hangs that method: pass `'repo.open': null`, not `undefined`.
+// Git requests are bound GitService calls; only graph rows ride the Wails Stream.
+// Over addInitScript JSON pass `'repo.open': null`, not `undefined`.
 export interface GitStreamMockArgs {
   repoId: string;
   extraResults?: Record<string, unknown>;
   graphStreamChunks?: readonly GraphStreamChunkFixture[];
-  /** Per-open chunk lists: open N answers list N, the last list repeats. Wins over
-   *  `graphStreamChunks` when both are given. */
+  /**
+   * Per-open chunk lists: open N answers list N, the last repeats. Wins over `graphStreamChunks`.
+   */
   graphStreamOpens?: readonly (readonly GraphStreamChunkFixture[])[];
   /** Chunks past this index of the held open are held until `gitStreamRelease`. */
   graphStreamHoldAfter?: number;
-  /** Which open `graphStreamHoldAfter` applies to; the first by default. */
   graphStreamHoldOpen?: number;
 }
 
@@ -116,7 +113,6 @@ function installInBrowser({
   (window as unknown as { _wails: typeof w })._wails = w;
   const existingFactory = w.streamFactory;
 
-  // Every bound method name seen, answered or not, for `gitStreamRequests`; reset per install.
   (window as unknown as { __kiraGitRequests: string[] }).__kiraGitRequests = [];
   const graphFrames: unknown[] = [];
   (window as unknown as { __kiraGitGraphFrames: unknown[] }).__kiraGitGraphFrames = graphFrames;
@@ -184,7 +180,8 @@ function installInBrowser({
     });
   }
 
-  // Assembled here, not decoded: blobFrame.ts has no encoder because the real client never sends a blob.
+  // Assembled here, not decoded: blobFrame.ts has no encoder because the real client never sends a
+  // blob.
   function deliverGraphStreamChunk(
     socket: MockSocket,
     id: string,
@@ -280,7 +277,8 @@ function installInBrowser({
     return failure ? { failure } : { result: answer };
   }
 
-  // A /wails/runtime POST naming a GitService method is answered here; the rest falls through to page.route.
+  // A /wails/runtime POST naming a GitService method is answered here; the rest falls through to
+  // page.route.
   const nativeFetch = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const href = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -294,7 +292,8 @@ function installInBrowser({
         method?: number;
         args?: { methodName?: string; args?: unknown[] };
       };
-      // A cancel call (aborted git request) is accepted by the real backend; the page.route mock has no entry.
+      // The real backend accepts a cancel call (aborted git request); the page.route mock has no
+      // entry.
       if (
         envelope.object === 10 &&
         envelope.method === 0 &&
@@ -364,7 +363,7 @@ function installInBrowser({
           cancelled.add(id);
           return;
         }
-        // Only `open` is answered, and only with supplied chunks; `credit` frames are logged only.
+        // Only `open` is answered, with supplied chunks; `credit` frames are logged only.
         const openChunks = graphStreamOpens
           ? graphStreamOpens[Math.min(streamOpenCount, graphStreamOpens.length - 1)]
           : graphStreamChunks;
@@ -412,7 +411,6 @@ function installInBrowser({
   };
 }
 
-/** `extraResults`/`graphStreamChunks` are additive — see the module doc comment above. */
 export async function installGitStreamMock(
   page: Page,
   gitRepoId: string,
@@ -442,15 +440,16 @@ export async function installGitStreamMockOnInit(
   await page.addInitScript(installInBrowser, installArgs(args));
 }
 
-/** The git-mock method request log — every method seen in a `t: 'req'` frame, in order, whether
- *  or not it was answered. Mirrors `mockStream.ts`'s own `ops()`. */
+/**
+ * Every method seen in a `t: 'req'` frame, in order, answered or not. Mirrors `mockStream.ts`'s
+ * `ops()`.
+ */
 export async function gitStreamRequests(page: Page): Promise<string[]> {
   return page.evaluate(
     () => (window as unknown as { __kiraGitRequests?: string[] }).__kiraGitRequests ?? [],
   );
 }
 
-/** Every frame the page sent on the `gitgraph` stream (`open`, `credit`, `cancel`), in order. */
 export async function gitGraphFrames(
   page: Page,
 ): Promise<{ t: string; id?: string; windowKey?: string; credit?: number; params?: unknown }[]> {
@@ -459,28 +458,24 @@ export async function gitGraphFrames(
   );
 }
 
-/** How many `gitgraph` sockets the page has dialed. */
 export async function gitGraphDials(page: Page): Promise<number> {
   return page.evaluate(() =>
     (window as unknown as { __kiraGitGraphDials: () => number }).__kiraGitGraphDials(),
   );
 }
 
-/** Closes the newest `gitgraph` socket from the server side. */
 export async function gitGraphClose(page: Page): Promise<void> {
   await page.evaluate(() =>
     (window as unknown as { __kiraGitGraphClose: () => void }).__kiraGitGraphClose(),
   );
 }
 
-/** The window key of every bound GitService call so far, in order. */
 export async function gitBoundWindowKeys(page: Page): Promise<string[]> {
   return page.evaluate(
     () => (window as unknown as { __kiraGitWindowKeys?: string[] }).__kiraGitWindowKeys ?? [],
   );
 }
 
-/** The params of every request sent for `method`, in order. */
 export async function gitStreamParams(page: Page, method: string): Promise<unknown[]> {
   return page.evaluate(
     (m) =>
@@ -494,8 +489,10 @@ export async function gitStreamParams(page: Page, method: string): Promise<unkno
   );
 }
 
-/** Pushes a server event (`t: 'evt'`) to every open git socket, the way the daemon announces
- *  `repo.changed` or `autoFetch.changed`. */
+/**
+ * Pushes a server event (`t: 'evt'`) to every open git socket, as the daemon announces
+ * `repo.changed`.
+ */
 export async function gitStreamEmit(page: Page, method: string, payload: unknown): Promise<void> {
   await page.evaluate(
     ({ method, payload }) =>
@@ -508,7 +505,6 @@ export async function gitStreamEmit(page: Page, method: string, payload: unknown
   );
 }
 
-/** How many chunks the `open`th `graph.stream` open has delivered so far. */
 export async function gitStreamDelivered(page: Page, open: number): Promise<number> {
   return page.evaluate(
     (n) => (window as unknown as { __kiraGitDelivered?: number[] }).__kiraGitDelivered?.[n] ?? 0,
@@ -516,14 +512,12 @@ export async function gitStreamDelivered(page: Page, open: number): Promise<numb
   );
 }
 
-/** Delivers the chunks `graphStreamHoldAfter` held back, then ends the held stream. */
 export async function gitStreamRelease(page: Page): Promise<void> {
   await page.evaluate(() =>
     (window as unknown as { __kiraGitRelease: () => void }).__kiraGitRelease(),
   );
 }
 
-/** Delivers the next held chunk; the stream ends once the last one is out. */
 export async function gitStreamReleaseNext(page: Page): Promise<void> {
   await page.evaluate(() =>
     (window as unknown as { __kiraGitReleaseNext: () => void }).__kiraGitReleaseNext(),

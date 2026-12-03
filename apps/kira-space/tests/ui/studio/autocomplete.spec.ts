@@ -32,8 +32,8 @@ import {
 } from './support/redisFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// MariaDB, MongoDB and Redis fixtures are captured from real containers (`scripts/capture-tree.ts`), so containers are needed only at capture time.
-// 'orange' is not in `CONNECTION_COLOR_CHOICES` (valid only as a stored value), so connections use 'amber', the nearest offered hue.
+// MariaDB, MongoDB and Redis fixtures come from real containers;
+// 'orange' is not in `CONNECTION_COLOR_CHOICES`, so connections use 'amber'.
 
 test.describe.configure({ timeout: 60_000 });
 
@@ -106,7 +106,6 @@ test('autocomplete — SQL filter row (WHERE)', async ({ relaunch, consoleErrors
   const suggestions = page.locator('.autocomplete-suggestions li');
   await expect(suggestions.filter({ hasText: 'quantity' })).toBeVisible({ timeout: 5_000 });
 
-  // Tab accepts the top match without running the query: the grid must not have refetched yet.
   await page.keyboard.press('Tab');
   await expect(whereInput).toHaveValue('quantity');
   await expect(suggestions).toHaveCount(0);
@@ -167,7 +166,6 @@ function readOpsCount(ops: { op: string }[], op: string): number {
   return ops.filter((o) => o.op === op).length;
 }
 
-// The FILTER label lights up like SORT, an idle blur is a no-op, and Escape reverts an unsent edit.
 test('Mongo filter row — the FILTER label lights up, an idle blur is a no-op, Escape reverts', async ({
   relaunch,
   consoleErrors,
@@ -207,7 +205,8 @@ test('Mongo filter row — the FILTER label lights up, an idle blur is a no-op, 
   });
 
   const filterInput = page.locator('[data-testid="document-search"]');
-  // AutocompleteField's prefix label is a sibling of the real input, not a descendant; `data-testid` lands on the input via `$attrs`.
+  // AutocompleteField's prefix label is a sibling of the input, not a descendant; `data-testid`
+  // lands on the input via `$attrs`.
   const filterLabel = page
     .locator('.p-input:has([data-testid="document-search"]) span')
     .filter({ hasText: 'FILTER' });
@@ -225,7 +224,8 @@ test('Mongo filter row — the FILTER label lights up, an idle blur is a no-op, 
     timeout: 10_000,
   });
 
-  // An idle blur must not repage the collection, discard the exact count just run, or issue a second read/count round trip.
+  // An idle blur must not repage the collection, discard the exact count, or issue a second
+  // read/count round trip.
   const opsBeforeBlur = await stream.ops();
   await filterInput.click();
   await filterInput.evaluate((el) => (el as HTMLElement).blur());
@@ -248,7 +248,6 @@ test('Mongo filter row — the FILTER label lights up, an idle blur is a no-op, 
   expect(consoleErrors).toEqual([]);
 });
 
-// Copy-document cases live here because this file owns the connectMongo/mongoCreateArgs helpers.
 test('Mongo document row — Copy document / Copy as JSON / Copy _id', async ({
   relaunch,
   consoleErrors,
@@ -275,7 +274,7 @@ test('Mongo document row — Copy document / Copy as JSON / Copy _id', async ({
 
   await installClipboardSpy(page);
 
-  // Copy document is a named-format submenu: open it as interaction.spec.ts's openSubmenu does (hover the parent, wait for the panel).
+  // Copy document is a named-format submenu: open it as interaction.spec.ts's openSubmenu does.
   await firstRow.click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.locator('[data-testid="menu-item-copy-document-submenu"]').hover();
@@ -286,7 +285,7 @@ test('Mongo document row — Copy document / Copy as JSON / Copy _id', async ({
   expect(copiedDoc).toContain('ObjectId("000000000000000000000000")');
   expect(copiedDoc).toContain('"name": "widget-0"');
 
-  // "Plain JSON" strips every $-prefixed wrapper: the ObjectId becomes a bare hex string, not `{"$oid": ...}`.
+  // "Plain JSON" strips every $-prefixed wrapper: the ObjectId becomes a bare hex string.
   await firstRow.click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.locator('[data-testid="menu-item-copy-document-submenu"]').hover();
@@ -300,7 +299,8 @@ test('Mongo document row — Copy document / Copy as JSON / Copy _id', async ({
     name: 'widget-0',
   });
 
-  // The same "Canonical Extended JSON" item as the console's document result (console/menu.ts), not the shell form above.
+  // Same "Canonical Extended JSON" item as the console's document result (console/menu.ts), not the
+  // shell form above.
   await firstRow.click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.locator('[data-testid="menu-item-copy-document-submenu"]').hover();
@@ -312,7 +312,6 @@ test('Mongo document row — Copy document / Copy as JSON / Copy _id', async ({
   expect(copiedJson).toContain('"name": "widget-0"');
   expect(copiedJson).not.toContain('ObjectId(');
 
-  // Relaxed Extended JSON keeps $oid wrapped (no relaxed ObjectId variant).
   await firstRow.click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.locator('[data-testid="menu-item-copy-document-submenu"]').hover();
@@ -405,7 +404,6 @@ test('autocomplete — console shows SQL keywords on a resolved dialect (MariaDB
   expect(consoleErrors).toEqual([]);
 });
 
-// Cosmetic only: the widget is interactive and the dark chrome hides the gap.
 test('autocomplete — the plain-field popup and the console popup both render, in the same data font (D8)', async ({
   relaunch,
   consoleErrors,
@@ -446,7 +444,8 @@ test('autocomplete — the plain-field popup and the console popup both render, 
   await page.keyboard.type('SEL');
   const suggestWidget = page.locator('.suggest-widget.visible');
   await expect(suggestWidget).toBeVisible({ timeout: 5_000 });
-  // Each suggestion row's `.main` div carries the data font as an inline style from MonacoHost's `fontFamily`, unlike the widget chrome.
+  // Each suggestion row's `.main` div carries the data font inline from MonacoHost's `fontFamily`,
+  // unlike the widget chrome.
   const suggestRowFont = await suggestWidget
     .locator('.monaco-list-row .main')
     .first()
@@ -456,7 +455,8 @@ test('autocomplete — the plain-field popup and the console popup both render, 
   expect(consoleErrors).toEqual([]);
 });
 
-// Prec.highest on the completion keymap keeps CodeMirror's defaultKeymap from shadowing ArrowUp/ArrowDown, independent of array order.
+// Prec.highest on the completion keymap keeps CodeMirror's defaultKeymap from shadowing
+// ArrowUp/ArrowDown.
 test('autocomplete — arrow keys navigate the completion popup, Tab still accepts, Enter still newlines (P31 D36/D37)', async ({
   relaunch,
   consoleErrors,
@@ -483,7 +483,8 @@ test('autocomplete — arrow keys navigate the completion popup, Tab still accep
   const tooltip = page.locator('.suggest-widget.visible');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
 
-  // Monaco's suggest widget renders rows as `div.monaco-list-row[role="option"]` and marks the highlighted one with `focused` plus the listbox's `aria-activedescendant`, not `aria-selected`.
+  // Monaco's suggest widget marks the highlighted `div.monaco-list-row[role="option"]` with
+  // `focused` plus the listbox's `aria-activedescendant`, not `aria-selected`.
   const options = tooltip.locator('.monaco-list-row[role="option"]');
   await expect(options.first()).toHaveClass(/focused/);
   await page.keyboard.press('ArrowDown');
@@ -524,7 +525,8 @@ test('autocomplete — Mongo console completes collections, methods and operator
 
   await connectMongo(page, 'Mongo', 'green', { expand: true, dbPath: MONGO_DB_PATH });
 
-  // The console gets its own `mongo` mode, not `language="sql"`: `find` is not a SQL keyword and completion offers only what mongo/console.ts accepts.
+  // The console gets its own `mongo` mode, not `language="sql"`: `find` is not a SQL keyword, and
+  // completion offers only what mongo/console.ts accepts.
   await openConsoleFromMenu(page, MONGO_DB_PATH);
   const mongoConsole = page.locator('[data-testid="console-view"]');
   await expect(mongoConsole).toBeVisible();
@@ -534,7 +536,8 @@ test('autocomplete — Mongo console completes collections, methods and operator
   await page.keyboard.type('db.');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('widgets');
-  // Unfiltered collections sort alphabetically, so Tab would accept the first, not "widgets": click the exact option.
+  // Unfiltered collections sort alphabetically, so Tab would accept the first, not "widgets": click
+  // the exact option.
   await tooltip.getByText('widgets', { exact: true }).click();
   await expect(mongoConsole.locator('.view-lines')).toContainText('db.widgets');
 
@@ -542,11 +545,10 @@ test('autocomplete — Mongo console completes collections, methods and operator
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('find');
   await expect(tooltip).toContainText('aggregate');
-  // Methods sort alphabetically when unfiltered (aggregate first): click the exact option.
   await tooltip.getByText('find', { exact: true }).click();
   await expect(mongoConsole.locator('.view-lines')).toContainText('db.widgets.find');
 
-  // Position 3: a `$`-prefixed token offers the query-operator vocabulary and no SQL keyword (mongo mode never registers lang-sql's source).
+  // Position 3: a `$`-prefixed token offers the query-operator vocabulary and no SQL keyword.
   await page.keyboard.type('({ name: $');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('$eq');
@@ -574,7 +576,8 @@ test('autocomplete — Mongo console degrades to methods/operators when the data
   ];
   const { window: page } = await relaunch({ control: CONTROL });
 
-  // The database node is never expanded: no `treeState.children` entry, so collection-name completion has nothing; method and operator positions do not depend on it.
+  // The database node is never expanded: no `treeState.children` entry, so collection-name
+  // completion has nothing.
   await connectMongo(page, 'Mongo', 'green', { expand: false });
   await openRowMenu(page, '');
   await page.click('[data-testid="menu-item-open-console"]');
@@ -584,7 +587,6 @@ test('autocomplete — Mongo console degrades to methods/operators when the data
 
   await mongoConsole.locator('.view-lines').click();
   await page.keyboard.type('db.');
-  // Absence of a popup: no event to await.
   await page.waitForTimeout(300);
   await expect(tooltip).toHaveCount(0);
 
@@ -595,7 +597,8 @@ test('autocomplete — Mongo console degrades to methods/operators when the data
   expect(consoleErrors).toEqual([]);
 });
 
-// Mongo has no field-level schema: the console samples the documents the collection's document view has loaded, keyed by (connectionId, database, collection), never cached server-side.
+// Mongo has no field-level schema: the console samples documents the collection's view has loaded,
+// keyed by (connectionId, database, collection).
 test("autocomplete — Mongo console offers a loaded collection's own field names inside a filter literal (D8)", async ({
   relaunch,
   consoleErrors,
@@ -616,7 +619,6 @@ test("autocomplete — Mongo console offers a loaded collection's own field name
 
   await connectMongo(page, 'Mongo', 'green', { expand: true, dbPath: MONGO_DB_PATH });
 
-  // Opening widgets' document view fills the sample; the console itself never fetches for this.
   await (await findRow(page, WIDGETS_PATH)).dblclick();
   const docView = page.locator('[data-testid="document-view"]');
   await expect(docView).toBeVisible();
@@ -633,11 +635,12 @@ test("autocomplete — Mongo console offers a loaded collection's own field name
   await page.keyboard.type('db.widgets.find({n');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('name');
-  // The BSON constructors are still offered, merged not replaced; the fuzzy filter narrows to what a bare "n" matches (Number* constructors).
+  // The BSON constructors are still offered, merged not replaced; the fuzzy filter narrows a bare
+  // "n" to Number* constructors.
   await expect(tooltip).toContainText('NumberLong');
   await page.keyboard.press('Escape');
 
-  // A collection nobody has browsed offers only the constructors: this connection's sample saw only `widgets`.
+  // A collection nobody has browsed offers only the constructors.
   await page.keyboard.press('Control+a');
   await page.keyboard.press('Backspace');
   await page.keyboard.type('db.big_widgets.find({n');
@@ -683,7 +686,6 @@ test('autocomplete — Redis console completes command names on the first token 
   await expect(redisConsole.locator('.view-lines')).toContainText('GET');
 
   await page.keyboard.type(' somek');
-  // Absence of a popup: no event to await.
   await page.waitForTimeout(300);
   await expect(tooltip).toHaveCount(0);
 
@@ -755,7 +757,6 @@ test('console lint — Mongo diagnostics (D24)', async ({ relaunch, consoleError
   await expect(methodConsole).toBeVisible();
   await methodConsole.locator('.view-lines').click();
   await page.keyboard.type('db.widgets.upsert({})');
-  // An explicit short wait, not just `toHaveCount` polling, makes this reliable.
   await page.waitForTimeout(500);
 
   const underline = methodConsole.locator('.squiggly-error');
@@ -766,7 +767,8 @@ test('console lint — Mongo diagnostics (D24)', async ({ relaunch, consoleError
   await expect(markerHover).toContainText('upsert');
   await page.mouse.move(0, 0);
 
-  // The argument is validated against the app's Mongo shell-literal grammar, not JSON.parse (which would reject valid shell input).
+  // The argument is validated against the app's Mongo shell-literal grammar, not JSON.parse (which
+  // would reject valid shell input).
   await openConsoleFromMenu(page, MONGO_DB_PATH);
   const brokenArgConsole = page.locator('[data-testid="console-view"]');
   await expect(brokenArgConsole).toBeVisible();
@@ -778,7 +780,6 @@ test('console lint — Mongo diagnostics (D24)', async ({ relaunch, consoleError
   const shellLiteralConsole = page.locator('[data-testid="console-view"]');
   await expect(shellLiteralConsole).toBeVisible();
   await shellLiteralConsole.locator('.view-lines').click();
-  // A shell constructor call and an unquoted key are valid shell literals though neither survives JSON.parse.
   await page.keyboard.type('db.widgets.find({_id: ObjectId("507f191e810c19729de860ea")})');
   await expect(shellLiteralConsole.locator('.squiggly-error')).toHaveCount(0, {
     timeout: 5_000,
