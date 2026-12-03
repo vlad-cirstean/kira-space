@@ -1,21 +1,15 @@
-/* P16 design system (docs/design/kira-design-system), ported 1:1 from parts/_style.css's P1-P12
-   and its named LAWs at P71-P104 into reusable classes on the real token set (tokens.css). P110
-   converted every primitive here to a Tailwind utility string or a component variant — see
-   docs/HISTORY.md (v1.9 P110) (commits B14-B30) and
-   scripts/check-theme-classes.sh for the retired-name-to-replacement list. Only the P4 input law's
-   `.p-input.is-grow` remains (B31): no Tailwind utility captures its auto-grow math, and it must
-   stay unlayered CSS to keep beating a layered utility by construction — see its own comment
-   below. */
+/* Reusable classes on the real token set (tokens.css). Every primitive is now a Tailwind utility
+   string or a component variant (retired names: scripts/check-theme-classes.sh). Only the input
+   law's `.p-input.is-grow` remains: no Tailwind utility captures its auto-grow math, and it must
+   stay unlayered CSS to keep beating a layered utility by construction. */
 
 /* ---------- P4 input ---------- */
-/* The box rule, focus/invalid states, spin-button hide and stepper block that used to
-   live here are folded into InputGroup's own `kira` variant (packages/theme/src/components/ui/
-   input-group) and AutocompleteField.vue's own template utilities — see that variant's doc comment
-   for the full token mapping. `.p-input`/`.is-grow` below are B31's own residue: the class name
-   stays applied (unconditionally, on AutocompleteField's own InputGroup box) purely as this
-   compound selector's own hook — the auto-grow math has no Tailwind utility equivalent (a CSS grid
-   sizing replica, clamped padding-block calc), and this unlayered rule must keep beating the `kira`
-   variant's own `h-control`/`items-center` layered utilities by construction. */
+/* The box rule, focus/invalid states and stepper live in InputGroup's `kira` variant
+   (packages/theme/src/components/ui/input-group) and AutocompleteField.vue's template utilities.
+   `.p-input`/`.is-grow` below stay as a compound-selector hook on AutocompleteField's InputGroup
+   box: the auto-grow math (CSS grid sizing replica, clamped padding-block calc) has no Tailwind
+   equivalent, and this unlayered rule must beat the variant's layered `h-control`/`items-center`
+   utilities by construction. */
 /* opt-in 4-row auto-grow (AutocompleteField.vue's own `grow` prop) — a CSS
    grid replica sized by the same text, clamped to 4 lines, with no JS height write per keystroke.
    `field-sizing: content` is Chromium-only (this app ships on WebKitGTK/WKWebView too) and a JS
@@ -62,13 +56,10 @@
      replica had already grown to fit, so it scrolled from row 2 on, regardless of the padding fix
      below. This is what makes it fill the track like the replica next to it. */
   align-self: stretch;
-  /* The UA gives a textarea `padding: 2px`, which AutocompleteField.vue's own `border-0`/
-     utility reset on the real <textarea> does not clear either. The ::after replica that sizes
-     this grid track has none, so the textarea
-     wrapped ~4px earlier than the replica measured and was ~4px shorter than the track it was
-     stretched to — it scrolled before the box finished growing, at a boundary that moved with the
-     font size. These three declarations are what make the replica's box and this one the same
-     box. */
+  /* The UA gives a textarea `padding: 2px` that AutocompleteField.vue's `border-0`/utility reset
+     does not clear; the ::after replica sizing this grid track has none, so the textarea wrapped
+     ~4px earlier and sat ~4px shorter than the track, scrolling before the box finished growing.
+     These declarations make the two boxes identical. */
   padding: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

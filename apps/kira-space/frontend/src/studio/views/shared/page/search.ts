@@ -18,11 +18,10 @@ export interface PageSearchApi<M extends { row: number }> {
     ) => void,
   ): SearchHandle<M>;
   clearSearchState(tabId: string): void;
-  /** `pending` is set on every partial (mid-scan) publication and absent on the
-   *  completed one — the toolbar's own read of "has this scan actually finished" (matchedRows
-   *  below returns null while it's set, so filtering never hides a row the scan hasn't reached
-   *  yet). P5 C4/F6: `found` is the scan's true, uncapped match count — present whenever `matches`
-   *  is (mid-scan and completed alike), `undefined` only for a tab with no search state at all. */
+  /** `pending` is set on every partial (mid-scan) publication and absent on the completed one: the
+   *  toolbar's "has this scan finished" read (matchedRows returns null while set, so filtering
+   *  never hides a row the scan has not reached). `found` is the true, uncapped match count,
+   *  present whenever `matches` is; `undefined` only for a tab with no search state. */
   searchState: Record<
     string,
     {
@@ -52,12 +51,10 @@ function createSearchState<M extends { row: number }>(): {
   clearSearchState(tabId: string): void;
   matchedRows(tabId: string): number[] | null;
 } {
-  // Every writer (SearchToolbar.vue's startSearch/goNext/goPrev) replaces a tab's whole
-  // entry atomically — a scan publishes a brand-new `matches` array wholesale, never pushes into an
-  // existing one — so nothing below the top level needs field-by-field reactivity. `reactive()`
-  // used to deep-wrap every match object in every tab's array (thousands, for a large scan) in a
-  // Proxy for no benefit; shallowReactive tracks exactly what's mutated: `searchState[id]`
-  // being set to a new value.
+  // Every writer (SearchToolbar.vue's startSearch/goNext/goPrev) replaces a tab's whole entry
+  // atomically (a scan publishes a new `matches` array, never pushes into one), so nothing below the
+  // top level needs reactivity. `reactive()` deep-wrapped every match in a Proxy for no benefit;
+  // shallowReactive tracks `searchState[id]` being set.
   const searchState = shallowReactive({} as PageSearchApi<M>['searchState']);
 
   function clearSearchState(tabId: string): void {
@@ -125,17 +122,13 @@ export function createSinglePageSearch<M extends { row: number }>(
   });
 }
 
-// The deleted DataGrid.vue, KeyValueView.vue and ConsoleResultGrid.vue each built this same
-// plus current-match computed, rebuilt only when the search result changes (a completed scan or
-// prev/next), not per cell — differing only in `col`'s type ('field' | 'value' for a key/value row,
-// a page column index everywhere else). `tabId` is a function, not a plain string, so the computed
-// re-tracks when a caller's own prop changes.
+// The match set plus current-match computed that DocumentView.vue, KeyValueView.vue and
+// ConsoleResultGrid.vue each built, rebuilt only when the search result changes (a completed scan
+// or prev/next), not per cell. `col`'s type differs ('field' | 'value' for key/value, a page column
+// index elsewhere). `tabId` is a function so the computed re-tracks when a caller's prop changes.
 //
-// This used to build a Set<string> of `${row}:${col}` template-literal keys — a string
-// allocation and concatenation per match, on every rebuild, purely to give `has` an O(1) lookup a
-// nested Map/Set gets for free with no string keys at all (row is already a native number; col is
-// whatever primitive type C already is). Mirrors DocumentView.vue's own docMatchIndex, which never
-// had this problem since it never used createMatchIndex.
+// A nested Map/Set gives `has` O(1) lookup without a `${row}:${col}` string allocation per match
+// per rebuild (row is a native number; col is whatever primitive C already is).
 export function createMatchIndex<C>(
   state: Record<string, { matches: { row: number; col: C }[]; index: number }>,
   tabId: () => string,
@@ -143,17 +136,12 @@ export function createMatchIndex<C>(
   has(row: number, col: C): boolean;
   isCurrent(row: number, col: C): boolean;
 } | null> {
-  // byRow used to rebuild from scratch on *every* call —
-  // including a bare Next/Prev, which only moves `index` by one (SearchToolbar.vue's
-  // goNext/goPrev replace the whole entry with `{ ...e, index }`, so this computed's own tracked
-  // dependency — `state[tabId()]`'s reference — changes even though `entry.matches` itself is the
-  // *same* array both times, spread-copied by reference, not cloned). Vue's computed caching can
-  // only invalidate at the granularity of "did any dependency I read change", not "did this one
-  // field change" — reactive() has no visibility into a plain object's own nested fields once
-  // `searchState` is only shallowReactive — so this adds
-  // its own manual memo keyed on `entry.matches`' identity: pressing Next/Prev rebuilds nothing
-  // (byRow is reused as-is), and only a genuinely new match array (a fresh scan tick or a
-  // completed scan) pays the O(matches) rebuild.
+  // A bare Next/Prev moves only `index` (SearchToolbar.vue's goNext/goPrev replace the entry with
+  // `{ ...e, index }`), so this computed's tracked dependency, `state[tabId()]`'s reference,
+  // changes though `entry.matches` is the same array. Vue's computed cannot see nested fields of a
+  // shallowReactive state, so this keeps its own memo keyed on `entry.matches` identity: Next/Prev
+  // rebuilds nothing, only a new match array (scan tick or completed scan) pays the O(matches)
+  // rebuild.
   let lastMatches: { row: number; col: C }[] | null = null;
   let lastByRow: Map<number, Set<C>> | null = null;
 

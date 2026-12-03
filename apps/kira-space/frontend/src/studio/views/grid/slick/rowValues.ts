@@ -10,11 +10,9 @@ import { type FkNavContext, foreignKeyNavItems, referencedByItems } from '../men
 import { cell } from '../page';
 import { usePendingChangesStore } from '../pendingChanges';
 
-// The small module DataGrid.vue kept inline, extracted so both the three context menus and the
-// clipboard and the FK/PK nav button can share one copy of it, and so DataGrid.vue can be deleted
-// in one commit later rather than picked apart. No SlickGrid API appears anywhere in this file —
-// every function here is content, the same behaviour DataGrid.vue's own identically-named methods
-// had, taking the page/column order/tabId it used to close over as plain parameters instead.
+// Content helpers shared by the three context menus, the clipboard and the FK/PK nav button. No
+// SlickGrid API appears in this file; each function takes the page/column order/tabId as plain
+// parameters.
 
 export interface DisplayCellView {
   text: string;
@@ -79,13 +77,12 @@ export function rowSnapshot(
 // every existing `from './slick/rowValues'` site (SlickGridHost.vue) is unchanged.
 export { rowsForColumnOps, visibleRowsInSpan };
 
-/** Paste's own version of the same rule: a paste starting at `startRow`
- *  writes `count` clipboard rows in order, but `startRow + ri` (the old, purely arithmetic target)
- *  can land on a row the active filter is hiding. The ri-th clipboard row instead lands on the
- *  ri-th *visible* page row at or after `startRow` — `displayRows` only ever holds real, loaded
- *  page rows (never a pending-insert index), so once the walk runs past the last of them it
- *  continues contiguously from `Math.max(startRow, rowCount)`, the pending-insert region, which is
- *  never filtered (mirrors `isRowVisible`'s own pending-insert-is-always-visible rule). */
+/** Paste's version of the same rule: a paste starting at `startRow` writes `count` clipboard rows
+ *  in order, but `startRow + ri` can land on a row the active filter hides. The ri-th clipboard row
+ *  instead lands on the ri-th visible page row at or after `startRow`. `displayRows` holds only
+ *  real loaded rows, so past the last of them the walk continues contiguously from
+ *  `Math.max(startRow, rowCount)`, the pending-insert region, which is never filtered (as
+ *  `isRowVisible`). */
 export function pasteTargetRows(
   displayRows: readonly number[] | null,
   rowCount: number,
@@ -104,20 +101,13 @@ export function pasteTargetRows(
   return out;
 }
 
-/** Real-interaction fix (reported bug family — right-click Copy on a multi-row selection was a
- *  no-op, Delete did nothing for a column or whole-table selection, and the keyboard shortcut and
- *  the right-click menu could each reach a different answer for the same selection): the single
- *  conversion every "act on whatever rows the current selection covers" call site must go through
- *  — SlickGridHost.vue's own onKeydown (Delete/Duplicate), its onGridContextMenu (right-click,
- *  routes to rowMenu() the same way the gutter path always has), and DataToolbar.vue's own
- *  toolbar Delete button. Before this, each of those three hand-rolled its own row/cell/range
- *  switch, and none of the three ever grew a `column` branch — a `Selection.kind` this file (and
- *  onCopy, which already handles all four kinds) has covered,
- *  never plumbed through to Delete. One switch, covering every `Selection` kind that exists,
- *  is the fix: a kind newly needs coverage here exactly once, not in three call sites that can
- *  silently drift out of sync with each other.
- *  `displayRows`/`rowCount` mirror `visibleRowsInSpan`'s own contract (real page rows only,
- *  honouring an active search filter); ascending order, no duplicates. */
+/** The single conversion every "act on whatever rows the selection covers" call site goes
+ *  through: SlickGridHost.vue's onKeydown (Delete/Duplicate) and onGridContextMenu, and
+ *  DataToolbar.vue's Delete button. Each had hand-rolled its own row/cell/range switch and none
+ *  handled `column`, so Delete did nothing for a column or whole-table selection and the keyboard
+ *  and right-click paths could disagree. One switch covers every `Selection` kind.
+ *  `displayRows`/`rowCount` mirror `visibleRowsInSpan`'s contract (real page rows only, honouring
+ *  an active search filter); ascending order, no duplicates. */
 export function rowsForSelection(
   sel: Selection,
   displayRows: readonly number[] | null,
@@ -228,12 +218,10 @@ export interface CellNavEntry {
   items: MenuItem[];
 }
 
-/** The single source of truth for a cell's nav affordance — both the button
- *  and the cell menu's FK/PK items read this, so they can never disagree about what's showing.
- *  'fk' wins over 'pk' when a cell is somehow both; null before meta has loaded or when
- *  there's nothing navigable. Unlike DataGrid.vue's own version, this does not veto on "is this
- *  cell being edited" — that is a SlickGrid-editor concept, and this module carries no
- *  SlickGrid API by design; the placement call site is where that veto belongs. */
+/** The single source of truth for a cell's nav affordance: the button and the cell menu's FK/PK
+ *  items both read it. 'fk' wins over 'pk' when a cell is both; null before meta loads or when
+ *  nothing is navigable. It does not veto on "cell is being edited" (a SlickGrid-editor concept,
+ *  absent here by design); the placement call site owns that veto. */
 export function cellNavEntry(
   tabId: string,
   page: TabularPage | null,

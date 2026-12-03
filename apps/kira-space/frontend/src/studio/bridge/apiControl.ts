@@ -46,39 +46,27 @@ import { CHANNEL } from '@shared/protocol/events';
 import { on, trust, unwrap, windowKey } from '@workbench/bridge/rpc';
 import type { FormEdit } from '@workbench/config/configForm';
 
-// The module's own binding surface — the 39 of 106 methods whose prefix is httpSend, grpc*,
-// onGrpcCall, collections*, variables*, history* or grpcHistory*. Every call site is unchanged
-// (bridge/index.ts composes this into the one exported `control` object — that composition, and
-// this file's own on/trust/unwrap/windowKey import, moved out of control.ts and into
-// rpc.ts/index.ts so this file never imports control.ts, which composes it back in), and
-// mockRuntime.ts's channel map is unchanged — this is a source-file split, not a binding-surface
-// change.
+// The Api module's binding surface: the methods prefixed httpSend, grpc*, onGrpcCall,
+// collections*, variables*, history* or grpcHistory*. bridge/index.ts composes this into the one
+// exported `control`; this file never imports control.ts, which composes it back in.
 
-// model.VariableScope is a named Go string type (unlike, say, model.CollectionItem.Kind, which is
-// a plain `string`), so the generator emits a real TS `enum` for it — a plain 'collection' |
-// 'environment' literal is not structurally assignable to that nominal type. The same documented
-// widen-then-narrow `trust` already applies to every bound *result*; this is its one *argument*-
-// side counterpart, needed only because this is the one bound call whose input carries a Go named
-// enum type at all.
+// model.VariableScope is a named Go string type, so the generator emits a real TS `enum` and a
+// plain 'collection' | 'environment' literal is not assignable. The same widen-then-narrow `trust`
+// applies to results; this is its one argument-side counterpart, since this is the one bound call
+// whose input carries a Go named enum.
 function scopeArg(scope: VariableScope): WailsStorageModels.VariableScope {
   return scope as unknown as WailsStorageModels.VariableScope;
 }
 
 export const apiControl = {
-  // Runs through the same op scheduler/op log the DB adapters use (opId is
-  // renderer-minted, exactly like every data-plane op's own beginOp) — never the webview's own
-  // fetch (docs/ARCHITECTURE.md's "Go owns the network"). The generated Send drops the injected
-  // ctx parameter from its TS signature — Wails still passes it through server-side, so a
-  // window closing mid-request still aborts it. collectionId/environmentId name the scope
-  // stage 2 (Go) resolves secrets against — both '' is valid (a scratch tab, no environment).
-  // itemId travels alongside so Go can record a response-history entry under the right
-  // scope — '' for a scratch tab, exactly like collectionId/environmentId's own "possibly empty"
-  // shape above. Optional here: a missing field decodes as Go's zero value ("") on the wire.
-  // incognito mirrors itemId's own optional-on-the-TS-side shape — a missing field
-  // decodes as Go's zero value (false) on the wire.
-  // options carries the per-request overrides of the seven api settings leaves — state.ts's
-  // send() builds it from tab.state.settings with every null leaf dropped (buildSettingsWire), so
-  // Go's Options only ever sees the leaves this request overrides.
+  // Runs through the same op scheduler/op log as the DB adapters (opId is renderer-minted, like
+  // every data-plane op's beginOp), never the webview's fetch (docs/ARCHITECTURE.md's "Go owns the
+  // network"). The generated Send drops the injected ctx from its TS signature; Wails still passes
+  // it server-side, so a window closing mid-request aborts it. collectionId/environmentId name the
+  // scope Go resolves secrets against; both '' is valid (a scratch tab, no environment). itemId lets
+  // Go record a response-history entry under the right scope. itemId and incognito are optional
+  // here: a missing field decodes as Go's zero value. options carries the per-request overrides of
+  // the api settings leaves (state.ts's send() builds it via buildSettingsWire, null leaves dropped).
   httpSend: (args: {
     opId: string;
     tabId: string;
@@ -162,12 +150,10 @@ export const apiControl = {
   onApiDataChanged: (cb: (event: ApiDataChangedEvent) => void): (() => void) =>
     on(CHANNEL.apiDataChanged, cb),
 
-  // Wrappers over CollectionsService. These stay typed against the generated models
-  // rather than `trust<T>()`-ing a domain type, because the one place a saved request's shape
-  // genuinely has to be trusted is where it becomes tab state — `openCollectionRequestTab` Zod-
-  // parses it there, which is the app's single trust boundary for this document rather than
-  // a second one here. Only a *path* ever crosses this bridge for import/export, never a file's
-  // bytes: Go reads and Go writes.
+  // Wrappers over CollectionsService, typed against the generated models rather than `trust<T>()`:
+  // the one place a saved request's shape must be trusted is where it becomes tab state
+  // (`openCollectionRequestTab` Zod-parses it), the app's single trust boundary for this document.
+  // Only a path crosses this bridge for import/export, never file bytes: Go reads and writes.
   collectionsList: (): Promise<{
     collections: WailsModels.CollectionSummary[];
     items: WailsModels.ItemSummary[];

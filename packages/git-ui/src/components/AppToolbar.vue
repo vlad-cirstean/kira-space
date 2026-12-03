@@ -1,22 +1,15 @@
 <script setup lang="ts">
 /**
- * The toolbar: `[repo ▾] [branch ▾] │ ⟳ │ Fetch Pull Push │ Stash ▾ │ ⚙`. The second group — the
- * branch/tag picker — is there since it needs the ref list and op executor. The trailing `⚙` is a settings gear: the gear opens
- * `App.vue`'s own `RepoSettingsDialog.vue`, this toolbar owning no dialog state of its own
- * (`openRepoSettings` emit), the same shape `stashChanges` already follows.
- *
- * `SearchBox.vue` is out of this row entirely — a row of its own, below the toolbar,
- * toggled rather than always rendered (`App.vue` owns it now, alongside `AppToolbar`, not this
- * component).
+ * The toolbar: `[repo ▾] [branch ▾] │ ⟳ │ Fetch Pull Push │ Stash ▾ │ ⚙`. The trailing gear opens
+ * `App.vue`'s `RepoSettingsDialog.vue`; this toolbar owns no dialog state (`openRepoSettings` emit),
+ * like `stashChanges`. `SearchBox.vue` is not in this row: `App.vue` owns it, toggled, below.
  *
  * Chrome: `ViewToolbar` (the app's bar height, border and padding), Kira's radius and shadow tiers.
  *
- * There is no `remotes.list` endpoint (per `rowMenuModel.ts`'s own
- * `remoteNamesFrom` doc comment) and remote *management* is out of scope entirely, so this
- * toolbar reads remote names from whatever remote-tracking branches already
- * loaded and targets the current branch's upstream remote, else `origin`, else the first name —
- * `defaultRemote` below. Fetch/Pull/Push are absent (not disabled) when no remote is
- * known at all: there is nothing to name in the tooltip and no useful default to pick.
+ * There is no `remotes.list` endpoint (`rowMenuModel.ts`'s `remoteNamesFrom`) and remote management
+ * is out of scope, so remote names come from the loaded remote-tracking branches, and the target is
+ * the current branch's upstream remote, else `origin`, else the first name (`defaultRemote`).
+ * Fetch/Pull/Push are absent (not disabled) when no remote is known: nothing to name in the tooltip.
  */
 import type { StashEntry } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
@@ -47,14 +40,12 @@ import type { StashState } from '../state/stash.ts';
 import type { WorktreeCreateSeed, WorktreeState } from '../state/worktrees.ts';
 import PullStrategyPicker from './PullStrategyPicker.vue';
 import RefreshButton from './RefreshButton.vue';
-// Plain (not `import type`) imports, for two different reasons. RefsPopover: vue-tsc needs the
-// real import to infer the template's inline @branchFromStash handler's parameter type from
-// RefsPopover's own emits declaration — a type-only import here breaks that inference (TS7006).
-// PullStrategyPicker and RefreshButton: a .vue default export is a *value* — the component object
-// the template instantiates. `import type` erases it, and Vue then renders the tag as an unknown
-// element with nothing inside it. The script's only reference to RefreshButton is
-// `InstanceType<typeof …>`, so biome's useImportType cannot tell (it is off for `**/*.vue` in
-// `biome.json` for exactly this class of false positive); the template is the real caller.
+// Plain (not `import type`) imports. RefsPopover: vue-tsc needs the real import to infer the
+// template's inline @branchFromStash handler parameter type from its emits (a type-only import
+// breaks that, TS7006). PullStrategyPicker and RefreshButton: a .vue default export is a value, the
+// component the template instantiates; `import type` erases it and Vue renders an unknown element.
+// The script only references RefreshButton via `InstanceType<typeof …>`, so biome's useImportType
+// cannot tell (off for `**/*.vue` in `biome.json` for this false positive).
 import RefsPopover from './RefsPopover.vue';
 
 const props = defineProps<{
@@ -215,11 +206,9 @@ const progressText = computed(() => {
   return progress.remote ? t('git.toolbar.progressRemote.status', { phase }) : phase;
 });
 
-/** The cancellability table, read into the toolbar's own affordance: only fetch and pull's own
- *  fetch phase are killable, so the button is disabled-with-reason for the other three kinds
- *  rather than hidden — clicking it while, say, a push is in flight is a legitimate thing to try,
- *  and `remote.cancel` answers honestly (`cancelled: false`) either way (the "cancel is
- *  refused mid-push" criterion). */
+/** The cancellability table as the toolbar's affordance: only fetch and pull's fetch phase are
+ *  killable, so the button is disabled-with-reason for the other kinds rather than hidden; clicking
+ *  during, say, a push is legitimate and `remote.cancel` answers honestly (`cancelled: false`). */
 const cancelDisabledReason = computed(() => {
   switch (props.opsState.activeRemoteOp.value) {
     case 'fetch':

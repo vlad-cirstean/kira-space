@@ -24,8 +24,8 @@ declare global {
   interface Window {
     __kiraGridScrollWorkStart?: (t: number) => void;
     __kiraGridTuning?: {
-      /** Overrides columns.ts's CHASE_QUIET_MS; read fresh per chase callback. 0 restores "fire on
-       *  the very next rAF, unconditionally", so a real-Mac A/B (docs/PERF.md) is a console line. */
+      /** Overrides columns.ts's CHASE_QUIET_MS, read fresh per chase callback. 0 fires on the very
+       *  next rAF, so a real-Mac A/B (docs/PERF.md) is a console line. */
       chaseQuietMsOverride?: number;
       /** `false` drops the chase's per-frame gate, leaving the CHASE_QUIET_MS wall-clock one (see
        *  `scheduleChase`). `chaseQuietMsOverride = 0` still disables both. */
@@ -104,22 +104,21 @@ function ensureColumnRules(columnCount: number): void {
 
 /**
  * A thin `SlickGrid` subclass overriding `getRenderedRange`, the single coupling point to SlickGrid
- * internals. SlickGrid's runway (3 rows/side) is smaller than this app's (~20 rows/side) and not
- * velocity-scaled; adopting it would worsen fast-scroll. Direction comes from the host's velocity
- * sampler, which discards a discrete jump as "at rest", not from protected `vScrollDir`.
- * **On a `slickgrid` bump, re-check that `render()` still calls `this.getRenderedRange()` and that it
- * returns `{ top, bottom, leftPx, rightPx }`.**
+ * internals. SlickGrid's runway (3 rows/side) is smaller than this app's (~20) and not
+ * velocity-scaled. Direction comes from the host's velocity sampler, which discards a discrete jump
+ * as "at rest", not from protected `vScrollDir`.
  *
  * `setScroller` reparents the scrolling `.slick-header` into the viewport as a sticky strip, so
- * header and rows share one native scroller. The gutter (column 0, `alwaysRenderColumn`) is a per-row
- * `position: sticky` cell. `getBoundingClientRect` on the viewport reports only the rows band, the box
- * `Utils.height`/`Utils.offset` assume.
+ * header and rows share one native scroller. The gutter (column 0, `alwaysRenderColumn`) is a
+ * per-row `position: sticky` cell. `getBoundingClientRect` on the viewport reports only the rows
+ * band, the box `Utils.height`/`Utils.offset` assume.
  *
- * Also re-check on a bump: `setScroller` still picks `_headerScrollContainer` and
+ * **On a `slickgrid` bump, re-check:** `render()` still calls `this.getRenderedRange()` returning
+ * `{ top, bottom, leftPx, rightPx }`; `setScroller` still picks `_headerScrollContainer` and
  * `_viewportScrollContainerY`; measurements still go through `Utils.height`/`Utils.offset`;
- * `scrollToX` still writes `translate3d` on header columns (neutralized in CSS); `_handleScroll`'s 0.8
- * viewport-width horizontal threshold still needs the 20 px override below; `alwaysRenderColumn` still
- * exempts a column from horizontal culling.
+ * `scrollToX` still writes `translate3d` on header columns (neutralized in CSS); `_handleScroll`'s
+ * 0.8 viewport-width horizontal threshold still needs the 20 px override below;
+ * `alwaysRenderColumn` still exempts a column from horizontal culling.
  */
 // `Column<T>`'s `field` is a recursive PathsToStringProps<T> that RowHandle cannot satisfy for
 // arbitrary db column names; widened to `any`.
@@ -182,16 +181,15 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
     });
   }
 
-  /** A catch-up render is gated on scroll *quiescence*, not a frame token: the intra-frame order of a
+  /** A catch-up render is gated on scroll quiescence, not a frame token: the intra-frame order of a
    *  scroll-driven render and a same-frame chase differs between engines. Terminates: `chaseWanted`
-   *  clears once a render reaches `target`, and `target` shrinks as the grid goes quiet (`velocity()`
+   *  clears once a render reaches `target`, which shrinks as the grid goes quiet (`velocity()`
    *  reports zero 150 ms after the last sample).
    *
-   *  The wall-clock half alone is not enough: `CHASE_QUIET_MS` is 24 ms but real frames run p50 32 ms,
-   *  so the gate opened on frames carrying a scroll-driven render (7-9 doubled frames of ~80). A
-   *  per-frame gate joins it: no native `scroll` event arrived between the previous animation frame
-   *  and this one, read as a sequence number. After a fling the chase converges from the second quiet
-   *  frame. */
+   *  The wall-clock half alone fails: `CHASE_QUIET_MS` is 24 ms but real frames run p50 32 ms, so
+   *  the gate opened on frames carrying a scroll-driven render. A per-frame gate joins it: no native
+   *  `scroll` event between the previous animation frame and this one, read as a sequence number.
+   *  After a fling the chase converges from the second quiet frame. */
   private scheduleChase(): void {
     if (this.chaseHandle) return;
     this.chaseHandle = requestAnimationFrame(() => {

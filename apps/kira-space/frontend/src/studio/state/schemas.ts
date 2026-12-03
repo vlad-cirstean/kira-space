@@ -11,24 +11,18 @@ import { type DdlSchema, EMPTY_DDL_SCHEMA, parseDdl } from '../views/console/ddl
 import { sqlKeywordCompletionSource } from '../views/console/sqlKeywordCompletion';
 import { type SqlDialect, sqlDialectFor } from '../views/shared/sqlIdent';
 
-// Each connection's own pasted DDL document — app-wide like
-// connections/settings/layout (docs/ARCHITECTURE.md's UI architecture section), keyed by
-// connectionId. A connection with no saved document has no entry, matching the "absent
-// until the user writes one" (never an error, never a placeholder row).
-//
-// The text itself lives in TanStack Query's cache under this key, not in a reactive —
-// ensureQueryData's own in-flight dedupe replaces the old hand-written pendingLoads map, and its
-// cache replaces the old byConnection. A rejection is not cached, matching the old `finally` evict.
+// Each connection's pasted DDL document, app-wide like connections/settings/layout
+// (docs/ARCHITECTURE.md UI architecture), keyed by connectionId. No saved document means no entry
+// (never an error or placeholder row). The text lives in TanStack Query's cache under this key:
+// ensureQueryData's in-flight dedupe covers concurrent loads, and a rejection is not cached.
 export function schemaQueryKey(connectionId: string): readonly ['schema', string] {
   return ['schema', connectionId] as const;
 }
 
-// Per-connection counter bumped by every authoritative write straight into the schema query
-// cache (saveDdl and applyRemote below, both through commitDdl) — lets schemaQueryOptions's
-// queryFn tell a stale in-flight fetch apart from a fresh one, without falling back to "prefer
-// whatever's cached", which made a genuine remote push permanently invisible: applyRemote's
-// invalidateQueries always triggered a refetch, and that refetch's queryFn always re-returned the
-// old cached value, so the cache could never move on a remote write.
+// Per-connection counter bumped by every authoritative write into the schema query cache (saveDdl
+// and applyRemote, both through commitDdl). It lets schemaQueryOptions's queryFn tell a stale
+// in-flight fetch from a fresh one without "prefer whatever's cached", which made a remote push
+// permanently invisible: applyRemote's refetch always re-returned the old cached value.
 const writeGeneration = new Map<string, number>();
 
 /** Writes `ddl` into the query cache for `connectionId` and bumps its write generation, so a
@@ -66,12 +60,10 @@ export function ensureDdl(connectionId: string): Promise<string> {
   return queryClient.ensureQueryData(schemaQueryOptions(connectionId));
 }
 
-/** SchemaDialog.vue's own Save — writes the saved text straight into the same query cache entry
- *  ensureDdl reads, via commitDdl, which is what schemaQueryOptions's own queryFn comment above
- *  protects: a save landing while a fetch is still in flight is picked up by that fetch's own
- *  resolution instead of being clobbered by it. A plain function (not just a `useMutation`
- *  `mutationFn`) so it stays directly callable/testable outside a component, the same way
- *  `ensureDdl` already is. */
+/** SchemaDialog.vue's Save: writes straight into the query cache entry ensureDdl reads, via
+ *  commitDdl, so a save landing while a fetch is in flight is picked up by that fetch instead of
+ *  clobbered. A plain function (not only a `useMutation` `mutationFn`) so it is callable outside a
+ *  component, as `ensureDdl` is. */
 export async function saveDdl(connectionId: string, ddl: string): Promise<string> {
   const result = await control.schemaSet(connectionId, ddl);
   commitDdl(connectionId, result.ddl);
@@ -138,11 +130,9 @@ export function schemaDialectFor(kind: ConnectionKind | undefined): SqlDialect |
   return sqlDialectFor(kind);
 }
 
-/** SchemaDialog.vue passes `:autocomplete="true"` with no `completionSources` and used
- *  to rely on lang-sql's own implicit language-data keyword source (its own now-stale comment at
- *  the mount site said so). `MonacoHost.vue`'s `override`-shaped `completionSources` prop has no
- *  such implicit fallback, so this is that keyword/type source, made explicit — undefined for a
- *  kind with no SQL surface, matching `schemaDialectFor`. */
+/** SchemaDialog.vue passes `:autocomplete="true"` with no `completionSources`; `MonacoHost.vue`'s
+ *  `override`-shaped prop has no implicit keyword fallback, so this is that keyword/type source,
+ *  explicit. Undefined for a kind with no SQL surface, matching `schemaDialectFor`. */
 export function sqlKeywordCompletionSourceFor(
   kind: ConnectionKind | undefined,
 ): EditorCompletionSource | undefined {
@@ -166,13 +156,10 @@ export function ddlParseSummary(kind: ConnectionKind | undefined, text: string):
 }
 
 function applyRemote(ddl: ConnectionDdl): void {
-  // The push already carries the fresh DDL, so write it straight into the cache (via commitDdl)
-  // rather than invalidating and refetching — an invalidate-driven refetch always ran into
-  // schemaQueryOptions's own "prefer cache" guard and could never move the cache forward. An active
-  // observer (an open SchemaDialog or console on this connection) picks this up the same way any
-  // other queryClient.setQueryData does: reactively, with no refetch.
-  // commitDdl's generation bump also protects this write from a fetch that was already in flight
-  // when this push landed.
+  // The push carries the fresh DDL, so write it straight into the cache (via commitDdl) rather than
+  // invalidate and refetch, which ran into schemaQueryOptions's "prefer cache" guard and could never
+  // move the cache forward. An active observer (open SchemaDialog or console) picks it up reactively.
+  // commitDdl's generation bump also protects this write from a fetch already in flight.
   commitDdl(ddl.connectionId, ddl.ddl);
 }
 

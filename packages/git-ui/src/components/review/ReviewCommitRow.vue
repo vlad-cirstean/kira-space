@@ -2,15 +2,15 @@
 import type { CommitStore } from '@kira/git-core';
 import { TransportError } from '@kira/git-ipc';
 /**
- * One commit in the review list. Collapsed: disclosure triangle, subject, short sha (click copies it),
- * author, relative date. Expanded: `FileTree.vue` over this row's `DetailState` (`ReviewSessionState.expand`
- * fetches `commit.detail` on first expansion and keeps it for the session; this component fetches
- * nothing). `→`/`←`/`Enter` toggle expansion (`ReviewView`'s `useListNavigation`). The context menu is
- * copy-sha/copy-message only (`buildReadOnlyRowMenu`): no checkout/branch/tag/revert.
+ * One commit in the review list. Collapsed: disclosure triangle, subject, short sha (click copies),
+ * author, relative date. Expanded: `FileTree.vue` over this row's `DetailState`
+ * (`ReviewSessionState.expand` fetches `commit.detail` on first expansion and keeps it; this
+ * component fetches nothing). Arrow keys/`Enter` toggle expansion (`ReviewView`'s
+ * `useListNavigation`). The context menu is copy-sha/copy-message only (`buildReadOnlyRowMenu`).
  *
- * Opening a file calls `actions.openInEditor` directly, like `DetailPane.vue`'s tree. `list-mode`/`filter`
- * are props from `ReviewView.vue`'s one panel-level toolbar, so every row's `FileTree` renders no
- * toolbar (`show-toolbar="false"`).
+ * Opening a file calls `actions.openInEditor` directly, like `DetailPane.vue`'s tree. `list-mode`/
+ * `filter` come from `ReviewView.vue`'s one panel-level toolbar, so every row's `FileTree` renders
+ * no toolbar (`show-toolbar="false"`).
  */
 import InlineState from '@theme/components/InlineState.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
@@ -61,11 +61,8 @@ const dateText = computed(() =>
   commit.value ? formatAgeCompact(commit.value.committer.timestamp) : '',
 );
 
-/** The row-action cluster (Open all changes, Open in graph) sits inside this
- *  header; a click on it is not a request to expand the row. Guarded here rather than stopped at
- *  each action. "Open in graph" is a plain button now (no more `command:` anchor VS
- *  Code's own bubble-phase link interceptor needed to see), but the guard stays — it is still
- *  correct for keeping either action's click from also toggling the row. */
+/** The row-action cluster (Open all changes, Open in graph) sits inside this header; a click on it
+ *  is not a request to expand the row. Guarded here rather than stopped at each action. */
 function onRowClick(event: MouseEvent): void {
   if ((event.target as Element | null)?.closest('[data-testid="review-row-actions"]')) return;
   emit('focusRow');
@@ -84,11 +81,9 @@ function onContextMenu(event: MouseEvent): void {
   rowMenu.openAt(event, buildReadOnlyRowMenu(), onMenuSelect);
 }
 
-// `props.actions` (the session-level `rowActions` bundle, see this component's own doc
-// comment above) is reachable on a collapsed row exactly like an expanded one — `props.expansion`
-// is `undefined` until the row has been expanded at least once, so building this menu from
-// `expansion?.actions` left Copy SHA/Copy message disabled (or a no-op) on every never-expanded
-// row, the same bug `openAllChanges` above was already fixed for.
+// `props.actions` (the session-level `rowActions` bundle) is reachable on a collapsed row like an
+// expanded one; `props.expansion` is `undefined` until first expansion, so building this menu from
+// `expansion?.actions` left Copy SHA/Copy message dead on every never-expanded row.
 function onMenuSelect(id: string): void {
   const c = commit.value;
   if (!c) return;
@@ -97,12 +92,11 @@ function onMenuSelect(id: string): void {
     props.actions.copy(c.subject, t('git.copy.commitMessage.announce'));
 }
 
-// "Open all changes": one awaited `openAllChanges` call rather than N unawaited `openInEditor` calls,
-// which fired in one tick with a bare `void`: 1 of 14 opening and 13 rejecting looked like "it only
-// shows one file's diff", with no announcement or error surface. This awaits the single host round
-// trip and announces the real outcome. No expansion precondition: `props.actions` is reachable on a
-// collapsed row. `parentIndex` is `undefined` until the row has been expanded; the host default
-// (parent 0) is what an unexpanded row would show anyway.
+// "Open all changes": one awaited `openAllChanges` call, not N unawaited `openInEditor` calls
+// (1 of 14 opening and 13 rejecting looked like "it only shows one file's diff", with no error
+// surface). Awaits the single host round trip and announces the real outcome. No expansion
+// precondition: `props.actions` is reachable on a collapsed row. `parentIndex` is `undefined` until
+// expanded; the host default (parent 0) is what an unexpanded row shows anyway.
 async function openAllChanges(): Promise<void> {
   // No stopPropagation() here: `onRowClick`'s review-row-actions guard covers the whole action cluster.
   await openAllChangesAnnounced(props.actions, {
