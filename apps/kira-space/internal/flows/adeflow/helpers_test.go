@@ -36,7 +36,7 @@ func importRepo(t *testing.T, app *flowharness.App, dir string) model.CodeRepo {
 	return rec
 }
 
-// cloneWithMain returns a clone at dir of a fresh bare remote holding one commit on main.
+// cloneWithMain returns a clone of a fresh bare remote holding one commit on main.
 func cloneWithMain(app *flowharness.App, dir string) (*flowharness.Repo, *flowharness.Bare) {
 	name := filepath.Base(dir)
 	bare := app.NewBare(name + "-remote")
@@ -55,7 +55,7 @@ func board(t *testing.T, app *flowharness.App) adewire.Board {
 	return b
 }
 
-// freshBranch is the board row of repoID after a synchronous refresh, so its dirtyToken matches the disk now.
+// freshBranch is repoID's board row after a synchronous refresh, so dirtyToken matches disk.
 func freshBranch(t *testing.T, app *flowharness.App, taskID, repoID string) adewire.Branch {
 	t.Helper()
 	if _, err := app.W.AdeTask.Refresh(ctx, adewire.RefreshArgs{CodeRepoIDs: []string{repoID}}); err != nil {
@@ -64,8 +64,8 @@ func freshBranch(t *testing.T, app *flowharness.App, taskID, repoID string) adew
 	return branchOf(t, board(t, app), taskID, repoID)
 }
 
-// settledBranch is the board row once its async rebase check has a result: the check follows a tip
-// change on its own goroutine, so a row read right after a refresh can still say "checking".
+// settledBranch is the board row once its async rebase check has a result; a row read right after a
+// refresh can still say "checking".
 func settledBranch(t *testing.T, app *flowharness.App, taskID, repoID string) adewire.Branch {
 	t.Helper()
 	var br adewire.Branch
@@ -76,8 +76,8 @@ func settledBranch(t *testing.T, app *flowharness.App, taskID, repoID string) ad
 	return br
 }
 
-// archiveConfirmed archives as the dialog's Delete anyway does: it sends the token of every dirty
-// worktree ArchiveRisk lists.
+// archiveConfirmed archives as the dialog's Delete anyway does, sending every dirty worktree's
+// token.
 func archiveConfirmed(t *testing.T, app *flowharness.App, taskID string) error {
 	t.Helper()
 	risk, err := app.W.AdeTask.ArchiveRisk(ctx, adewire.TaskArgs{TaskID: taskID})
@@ -150,7 +150,7 @@ func agentStep(id, extra string) string {
 	return "  - id: " + id + "\n    name: " + id + "\n    kind: agent\n    runs_on: each repo\n    timeout: 1m\n    prompt: work on {branch} in {repo}\n" + extra
 }
 
-// latestRun returns the newest run of the task's step on the repo's branch, from the board.
+// latestRun returns the newest run of the task's step on the repo's branch.
 func latestRun(t *testing.T, app *flowharness.App, taskID, stepID string) (adewire.Run, bool) {
 	t.Helper()
 	b := board(t, app)

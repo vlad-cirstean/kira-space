@@ -25,8 +25,8 @@ func redisClient(t *testing.T, fx *testsupport.RedisFixture) *goredis.Client {
 
 func redisSet(key, value string) model.RowValues { return vals("_key", key, "$value", value) }
 
-// J-KV-010 (contract studio-redis-edit): saving a string keeps its TTL, writes the exact bytes, and
-// never recreates a key that expired or was deleted after the user read it.
+// J-KV-010 (contract studio-redis-edit): a string save keeps the TTL, writes exact bytes, never
+// recreates a gone key.
 func TestRedisEditKeepsTTLAndNeverResurrects(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartRedis(t)
@@ -56,11 +56,11 @@ func TestRedisEditKeepsTTLAndNeverResurrects(t *testing.T) {
 		t.Fatalf("TTL after edit = %v, want it kept", ttl)
 	}
 
-	// The popover's single-line input cannot carry CR/LF, so the UI half sends this text instead.
+	// The popover's single-line input cannot carry CR/LF, so the UI half sends this text.
 	uiOps := []model.MutationRowOp{upd(vals("_key", "flow:ttl"), vals("$value", "tab\t\"q\" ünï 😀 "))}
 	app.Contract(t, "studio-redis-edit", "mutate:ui-ops", flowharness.MutateWire(conn.ID, db, uiOps), contractMask)
 
-	// The key expires between read and save: the save fails and the key stays gone.
+	// The key expires between read and save: the save fails, the key stays gone.
 	second.Set(ctx, "flow:gone", "v", 0)
 	second.PExpire(ctx, "flow:gone", time.Millisecond)
 	testx.WaitUntil(t, 5*time.Second, func() bool { n, _ := second.Exists(ctx, "flow:gone").Result(); return n == 0 })
@@ -95,9 +95,8 @@ func redisKeyPath(name string) string {
 	return model.EncodePath([]model.PathSegment{{Kind: "database", Name: "db0"}, {Kind: "key", Name: name}})
 }
 
-// J-KV-010: a hash, list, set and sorted set show their members; the engine edits strings only, so an
-// edit of any other type is refused naming the type, changes nothing and keeps the TTL; a hash of
-// thousands of fields pages by cursor without losing or repeating a field.
+// J-KV-010: non-string edits are refused naming the type; a huge hash pages by cursor without
+// losing fields.
 func TestRedisKeyTypesReadAndRefuseEdit(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartRedis(t)

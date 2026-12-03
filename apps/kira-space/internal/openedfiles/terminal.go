@@ -10,11 +10,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// ErrNotOpenable is OpenTerminalPath's error for a path that is not an existing, supported regular file.
+// ErrNotOpenable is OpenTerminalPath's error for a path that is not an existing supported regular
+// file.
 var ErrNotOpenable = errors.New("not an openable file")
 
-// TerminalPath turns a path printed in a terminal into an absolute one: `~` and `~/x` expand
-// against home, a relative path joins cwd. `~user` forms and a relative path with no cwd give false.
+// TerminalPath makes a terminal-printed path absolute: `~` expands against home, relative joins
+// cwd, else false.
 func TerminalPath(raw, cwd, home string) (string, bool) {
 	switch {
 	case raw == "":
@@ -35,8 +36,8 @@ func TerminalPath(raw, cwd, home string) (string, bool) {
 	}
 }
 
-// terminalCandidates lists the absolute paths raw may name, in try order: raw against each cwd,
-// then, for a relative raw with a git diff `a/` or `b/` prefix, the stripped path against each cwd.
+// terminalCandidates lists the absolute paths raw may name in try order: raw against each cwd, then
+// a relative a/ or b/ git-diff path stripped.
 func terminalCandidates(raw string, cwds []string, home string) []string {
 	var out []string
 	add := func(r string) {
@@ -66,8 +67,7 @@ func firstOpenable(repos []repoRoot, raw string, cwds []string, home string) (Ta
 	return Target{}, "", false
 }
 
-// Openable returns per path the absolute path of the file it names, or "" when none is openable.
-// cwds are tried in order.
+// Openable returns each path's absolute file path, "" when none; cwds are tried in order.
 func (s *Service) Openable(cwds []string, home string, paths []string) []string {
 	repos := resolveRepos(s.repos())
 	out := make([]string, len(paths))
@@ -79,8 +79,8 @@ func (s *Service) Openable(cwds []string, home string, paths []string) []string 
 	return out
 }
 
-// OpenTerminalPath opens the file raw names, placing the cursor at line and col (zero for none), in
-// a window of its own.
+// OpenTerminalPath opens the file raw names in its own window, cursor at line and col (zero for
+// none).
 func (s *Service) OpenTerminalPath(raw string, cwds []string, home string, line, col int) error {
 	t, _, ok := firstOpenable(resolveRepos(s.repos()), raw, cwds, home)
 	if !ok {

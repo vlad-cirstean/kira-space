@@ -14,11 +14,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
-// merged into main. Contract ade-merged: tests/ui/ade-v2-merged.spec.ts serves each case's
-// branch as a fixture row and asserts the same merged state in the UI. Keyed by case.
+// merged into main. Contract ade-merged: tests/ui/ade-v2-merged.spec.ts asserts the same merged
+// state per case.
 
-// anyRemoteForge claims whatever origin URL the repo has, so a real bare origin still fetches while
-// the fake host answers the change request lookups.
+// anyRemoteForge claims any origin URL, so a real bare origin still fetches while the fake host
+// answers lookups.
 type anyRemoteForge struct{ *fakehost.Forge }
 
 func (anyRemoteForge) ParseRemote(string) (githost.Repo, bool) {
@@ -45,7 +45,7 @@ func newMergedFx(t *testing.T) *mergedFx {
 	return &mergedFx{baseFx: f, forge: forge, other: bare.Clone(filepath.Join(app.Work, "other"))}
 }
 
-// adopt attaches the pushed branch as a new task's branch and returns its board row.
+// adopt attaches the pushed branch as a new task's branch, returning its row.
 func (f *mergedFx) adopt(t *testing.T, name string) adewire.Branch {
 	t.Helper()
 	if _, err := f.app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: f.repoID, Name: name}); err != nil {
@@ -65,7 +65,7 @@ func (f *mergedFx) named(t *testing.T, name string) adewire.Branch {
 	return adewire.Branch{}
 }
 
-// started creates a task on base and starts its branch, which holds no own commit.
+// started creates a task on base and starts its branch, holding no own commit.
 func (f *mergedFx) started(t *testing.T, title, name string, base adewire.BaseChoice) adewire.Branch {
 	t.Helper()
 	task, err := f.app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{
@@ -83,7 +83,8 @@ func (f *mergedFx) started(t *testing.T, title, name string, base adewire.BaseCh
 	return f.named(t, name)
 }
 
-// mergeOnRemote merges origin/branch into main on the remote with mode (--no-ff, --ff-only, --squash).
+// mergeOnRemote merges origin/branch into main on the remote with mode (--no-ff, --ff-only,
+// --squash).
 func (f *mergedFx) mergeOnRemote(t *testing.T, branch, mode string) {
 	t.Helper()
 	f.other.Git("fetch", "-q")
@@ -106,7 +107,7 @@ func (f *mergedFx) followUp(t *testing.T, br adewire.Branch, file string) string
 	return gitOut(t, br.Worktree, "rev-parse", "HEAD")
 }
 
-// settle refreshes and waits for the PR merge tail, then returns the branch from a fresh board.
+// settle refreshes, waits for the PR merge tail, returns the fresh board's branch.
 func (f *mergedFx) settle(t *testing.T, name string) adewire.Branch {
 	t.Helper()
 	f.refresh(t)
@@ -235,8 +236,7 @@ func TestMergedIntoMain(t *testing.T) {
 		f.wantMerged(t, br, false)
 	})
 
-	// The first build recounts against the resolved base and keeps a merge with evidence of own
-	// commits.
+	// The first build recounts against the resolved base and keeps a merge showing own commits.
 	t.Run("upgraded stacked row", func(t *testing.T) {
 		legacy := func(t *testing.T, f *mergedFx, name string) {
 			t.Helper()

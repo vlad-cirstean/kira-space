@@ -49,7 +49,7 @@ type reviewFx struct {
 	gs  *flowharness.GitStream
 }
 
-// seqCommentIDs numbers new review comments "1", "2", ... so a scripted agent can name them.
+// seqCommentIDs numbers new review comments "1", "2", ... for scripted agents.
 func seqCommentIDs(t *testing.T) {
 	t.Helper()
 	orig, n := gitreview.NewCommentID, 0
@@ -64,7 +64,6 @@ func newReviewFx(t *testing.T, sendTo string, actions ...fakeagent.Action) *revi
 	return &reviewFx{runFixture: newRunFixture(t, actions, steps)}
 }
 
-// toReview starts the task and waits for the review run to wait for the user.
 func (f *reviewFx) toReview(t *testing.T, branch string) adewire.Run {
 	t.Helper()
 	f.start(t, branch)
@@ -193,7 +192,7 @@ func TestReviewStepWaits(t *testing.T) {
 	}
 	f.app.Contract(t, rvScenario, "AdeTaskService.ReviewStep#waiting", st, rvMask)
 
-	// The review window keeps its comments: the session is pinned for as long as the task lives.
+	// The review window keeps its comments: the session is pinned while the task lives.
 	f.window(t)
 	if got := f.comment(t, 1, "keep me", ""); got.Kind != "change" || got.State != "open" {
 		t.Fatalf("comment = %+v, want an open change", got)
@@ -486,7 +485,7 @@ func TestReviewRefusals(t *testing.T) {
 		t.Fatalf("comments after a round that replied to nothing = %+v, want the comment still open", got)
 	}
 
-	// A reply to an id the round was not sent comes back as an invalid item and stores nothing.
+	// A reply to an unsent id comes back as an invalid item and stores nothing.
 	if err := f.send("", ""); err != nil {
 		t.Fatal(err)
 	}
@@ -500,7 +499,7 @@ func TestReviewRefusals(t *testing.T) {
 	}
 }
 
-// the interactive review agent takes the user's open comments through one button. Contract
+// the interactive review agent takes the user's open comments through one button; Contract
 // ade-review-forward: tests/ui/ade-v2-review.spec.ts reads these.
 func TestReviewForwardComments(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
@@ -600,7 +599,7 @@ func TestReviewLoopAnchorsDriftAcrossRework(t *testing.T) {
 	if impl.Attempt != 2 {
 		t.Fatalf("implement = %+v, want attempt 2 after one send-back", impl)
 	}
-	// A history rewrite (the same tree under a new commit) keeps the comment on its line.
+	// A history rewrite (same tree, new commit) keeps the comment on its line.
 	gitOut(t, f.br.Worktree, "commit", "-q", "--amend", "-m", "reworded")
 	rewritten := gitOut(t, f.br.Worktree, "rev-parse", "HEAD")
 	if rewritten == head {
