@@ -41,7 +41,6 @@ func (hostFS) Chmod(n string, m fs.FileMode) error                       { retur
 func (hostFS) Readlink(n string) (string, error)                         { return os.Readlink(n) }
 func (hostFS) Symlink(a, b string) error                                 { return os.Symlink(a, b) }
 
-// target is one resolved name: where to run, what to call it in errors.
 type target struct {
 	fsys  fsys
 	root  *os.Root    // nil host-wide
@@ -159,7 +158,6 @@ func (s *Service) resolve(name string, root, followLeaf bool) (*target, error) {
 	return t, nil
 }
 
-// walk Lstats every component of clean through the root (rule 3).
 func (t *target) walk(clean string) error {
 	if clean == "." {
 		fi, err := t.root.Lstat(".")
@@ -193,7 +191,6 @@ func (t *target) walk(clean string) error {
 	return nil
 }
 
-// contain is rule 2: clean's resolved name relative to the resolved root.
 func (s *Service) contain(clean string, followLeaf bool) (string, error) {
 	if clean == "." {
 		return ".", nil
@@ -214,8 +211,6 @@ func (s *Service) contain(clean string, followLeaf bool) (string, error) {
 	return s.under(resolved)
 }
 
-// resolveExisting EvalSymlinks p, falling back to the deepest existing ancestor plus the missing
-// tail.
 func (s *Service) resolveExisting(p, clean string) (string, error) {
 	tail := ""
 	cur := filepath.Clean(p)

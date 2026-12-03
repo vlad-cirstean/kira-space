@@ -23,15 +23,12 @@ func (e *Service[S, ST]) StatusLocked() ST {
 	return e.StatusFn(e.Server, e.lastErr)
 }
 
-// Status reads the embedded instance's current state — never starts or stops anything.
 func (e *Service[S, ST]) Status() ST {
 	e.Mu.Lock()
 	defer e.Mu.Unlock()
 	return e.StatusLocked()
 }
 
-// startLocked constructs and starts a new embedded instance if one is not already running. Mu must
-// be held by the caller.
 func (e *Service[S, ST]) startLocked(enable bool) error {
 	var zero S
 	if e.Server != zero {
@@ -47,7 +44,6 @@ func (e *Service[S, ST]) startLocked(enable bool) error {
 	return nil
 }
 
-// stopLocked stops and drops the embedded instance, if any. Mu must be held by the caller.
 func (e *Service[S, ST]) stopLocked() {
 	e.lastErr = nil
 	var zero S

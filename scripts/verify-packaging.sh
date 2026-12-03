@@ -63,7 +63,6 @@ else
   note "skipped S6 — apps/kira-space/frontend/dist/assets not present (run 'bun run build' first)"
 fi
 
-# Every window.__kira* assignment in main.ts sits inside the `if (__KIRA_DEBUG_HOOKS__)` block.
 MAIN_TS="apps/kira-space/frontend/src/main.ts"
 if [ ! -f "$MAIN_TS" ]; then
   fail "main.ts missing" "$MAIN_TS not found — this check needs updating along with it"
@@ -185,7 +184,6 @@ if ! bun scripts/check-install-step.ts; then
   fail "installer stepping drifted" "scripts/install.sh's index_next_step or apiToIndex disagrees with internal/releaseline's table"
 fi
 
-# The request log proves the normal path makes no API call.
 if ! bun scripts/check-install-resolve.ts; then
   fail "installer resolve drifted" "scripts/install.sh no longer resolves and verifies releases as scripts/check-install-resolve.ts expects"
 fi
@@ -271,7 +269,6 @@ else
     note "skipped A3 — PlistBuddy not available on this runner"
   fi
 
-  # A5: the bundle reports the version build/config.yml holds.
   if command -v /usr/libexec/PlistBuddy >/dev/null 2>&1; then
     WANT_VERSION="$(sed -n 's/^  version: *"\([^"]*\)".*/\1/p' apps/kira-space/build/config.yml | head -1)"
     GOT_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist" 2>/dev/null || echo '')"
@@ -299,7 +296,6 @@ else
     note "skipped A6 — vtool not available on this runner"
   fi
 
-  # A7: Assets.car ships with the appicon icon, named by CFBundleIconName.
   if [ ! -f "$APP/Contents/Resources/Assets.car" ]; then
     fail "Assets.car missing" "$APP/Contents/Resources/Assets.car not found; actool 26 compiles appicon.icon on macos-26 (P349)"
   fi

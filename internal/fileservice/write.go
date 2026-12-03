@@ -10,7 +10,6 @@ import (
 	"github.com/google/renameio/v2"
 )
 
-// Pending is a streamed atomic write: Write the bytes, then Commit or Discard.
 type Pending struct {
 	pf   *renameio.PendingFile
 	sub  *os.Root // rooted: the target's dir as a root
@@ -24,7 +23,6 @@ type Pending struct {
 	exclusive bool
 }
 
-// Write appends to the temp file; the target is untouched until Commit.
 func (p *Pending) Write(b []byte) (int, error) {
 	n, err := p.pf.Write(b)
 	return n, wrapErr("write", p.disp, err)
@@ -87,7 +85,6 @@ func (p *Pending) linkExclusive() error {
 	return nil
 }
 
-// Discard removes the temp file; idempotent and safe after Commit.
 func (p *Pending) Discard() error {
 	if p.done {
 		return nil
@@ -284,7 +281,6 @@ func (s *Service) TempDir(dir, pattern string) (string, func(), error) {
 	return p, func() { _ = os.RemoveAll(p) }, nil
 }
 
-// Mkdir makes one dir; ErrExist when it is there.
 func (s *Service) Mkdir(name string) error {
 	t, err := s.resolve(name, false, true)
 	if err != nil {

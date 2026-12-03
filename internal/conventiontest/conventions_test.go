@@ -16,7 +16,6 @@ import (
 	"testing"
 )
 
-// permanentExemptions are `G<n> <path>` pairs that stay forever, each with its reason.
 var permanentExemptions = map[string]string{
 	"G5 internal/harness/claude/sandbox.go":        "names ~/.claude.json as a sandbox write path; Kira never opens it",
 	"G5 internal/harness/opencode/hooks/server.go": "writes Kira's own opencode.json into its private temp dir; never the user's",
@@ -60,7 +59,6 @@ var fileCallFiles = map[string]string{
 	"internal/terminal/validate.go":                   "probes the shell binary",
 }
 
-// fileCalls are the os functions G8 bans; use internal/fileservice.
 var fileCalls = map[string]bool{
 	"ReadFile": true, "WriteFile": true, "Open": true, "OpenFile": true, "Create": true, "CreateTemp": true,
 	"MkdirTemp": true, "Mkdir": true, "MkdirAll": true, "Remove": true, "RemoveAll": true, "Rename": true,
@@ -71,7 +69,6 @@ var fileCalls = map[string]bool{
 
 var walkCalls = map[string]bool{"Walk": true, "WalkDir": true, "EvalSymlinks": true, "Glob": true}
 
-// fileImports are the packages only the allowlist may import (G8).
 var fileImports = map[string]bool{
 	"io/ioutil":                                          true,
 	"github.com/google/renameio/v2":                      true,
@@ -93,7 +90,6 @@ func fileCallAllowed(rel string) string {
 	return ""
 }
 
-// idGenerators are the packages only internal/ids may import (G6).
 var idGenerators = map[string]bool{
 	"github.com/google/uuid":          true,
 	"github.com/matoous/go-nanoid/v2": true,
@@ -447,7 +443,6 @@ func hasAdjacent(c *ast.CompositeLit, first, second string) bool {
 	return false
 }
 
-// isHeaderWrite reports <x>.Header.Set/Add(...), the request-header form; Get stays allowed.
 func isHeaderWrite(x *ast.CallExpr) bool {
 	sel, ok := x.Fun.(*ast.SelectorExpr)
 	if !ok || (sel.Sel.Name != "Set" && sel.Sel.Name != "Add") {
@@ -457,7 +452,6 @@ func isHeaderWrite(x *ast.CallExpr) bool {
 	return ok && h.Sel.Name == "Header"
 }
 
-// credentialCall flags env and home-dir reads; os.Environ passthrough stays allowed.
 func credentialCall(x *ast.CallExpr) string {
 	sel, ok := x.Fun.(*ast.SelectorExpr)
 	if !ok {

@@ -27,9 +27,8 @@ var pluginJS []byte
 
 const (
 	closeHTTPGraceTimeout = 5 * time.Second
-	// maxHookPayloadBytes bounds one request body; the plugin sends a few short fields.
-	maxHookPayloadBytes = 64 * 1024
-	maxHookMessageBytes = 200
+	maxHookPayloadBytes   = 64 * 1024
+	maxHookMessageBytes   = 200
 )
 
 // hookEvents maps the plugin's event type to the neutral kind (U12, UNVERIFIED); a type not listed
@@ -44,7 +43,6 @@ var hookEvents = map[string]harness.EventKind{
 	"message.updated":     harness.EventPrompt,
 }
 
-// hookRequest is the body the plugin posts: only these fields are ever read.
 type hookRequest struct {
 	Type      string `json:"type"`
 	SessionID string `json:"sessionID"`
@@ -87,7 +85,6 @@ func New(opts harness.HookOptions) (*Server, error) {
 	return s, nil
 }
 
-// Status reports the running listener; SettingsPath is the plugin file.
 func (s *Server) Status() harness.HookStatus {
 	return harness.HookStatus{Running: true, SettingsPath: s.pluginPath}
 }
@@ -153,7 +150,6 @@ func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-// truncate bounds s to maxHookMessageBytes on a rune boundary.
 func truncate(s string) string {
 	if len(s) <= maxHookMessageBytes {
 		return s

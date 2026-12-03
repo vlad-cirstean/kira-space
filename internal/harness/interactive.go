@@ -1,7 +1,6 @@
 package harness
 
 type Launch struct {
-	// Command is the shell command line, without its first prompt.
 	Command string
 	// Env is KEY=value entries the agent process gets; never sent over the bridge.
 	Env []string
@@ -17,7 +16,6 @@ type Launch struct {
 
 type Interactive interface {
 	InteractiveCommand(s InteractiveSpec) Launch
-	// WithPrompt appends the first prompt after any trailing variadic flag.
 	WithPrompt(command, prompt string) string
 }
 
@@ -32,8 +30,7 @@ type InteractiveSpec struct {
 	// as a flag or env.
 	MCPConfig    string
 	AllowedTools []string
-	// Stage is the step's values for this provider; nil = defaults.
-	Stage StageValues
+	Stage        StageValues
 	// ContextFile is the absolute path of the app's agent context (Markdown) for this launch; "" =
 	// none.
 	ContextFile string
@@ -43,9 +40,7 @@ type InteractiveSpec struct {
 	// Hermetic loads none of the user's own agent config; only the provider maps it.
 	Hermetic bool
 	// IsolationDir is a Kira-owned 0700 dir an Isolator prepared for this launch; "" none.
-	IsolationDir string
-	// Sandbox wraps the agent; nil runs it plain.
-	Sandbox *SandboxExec
-	// DisallowedTools are denied; a deny beats every allow.
+	IsolationDir    string
+	Sandbox         *SandboxExec
 	DisallowedTools []string
 }

@@ -69,7 +69,6 @@ func newScope(o Options) (*scope, error) {
 	return s, nil
 }
 
-// topRoots are the disk spellings of roots not nested in another root.
 func (s *scope) topRoots() []string {
 	var out []string
 	for i, r := range s.roots {
@@ -156,7 +155,6 @@ func (s *scope) watched(key, disk string) bool {
 	return yes
 }
 
-// watchTree decides dir and, if watched, every dir below it that qualifies.
 func (s *scope) watchTree(key, disk string) {
 	if !s.watched(key, disk) {
 		return
@@ -176,7 +174,6 @@ func (s *scope) watchTree(key, disk string) {
 	}
 }
 
-// walkAll watches every root and the qualifying tree below it.
 func (s *scope) walkAll() error {
 	for _, r := range s.roots {
 		if err := s.add(r.disk); err != nil {
@@ -187,7 +184,6 @@ func (s *scope) walkAll() error {
 	return nil
 }
 
-// rescan forgets every verdict and walks again; fsnotify re-adds what went missing.
 func (s *scope) rescan() {
 	clear(s.decided)
 	if err := s.walkAll(); err != nil && !errors.Is(err, fs.ErrNotExist) {

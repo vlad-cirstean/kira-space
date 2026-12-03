@@ -159,7 +159,6 @@ function findClassAttrs(node: ElementNode): {
   return { staticClass, classExpAst, line };
 }
 
-// Fail 1: merging the static tokens against themselves changes the set.
 function checkStaticSelfConflict(
   staticTokens: string[],
   relPath: string,
@@ -177,7 +176,6 @@ function checkStaticSelfConflict(
   }
 }
 
-// Fail 2: merging the static tokens plus one conditional literal drops a static token.
 function checkStaticVsConditional(
   classExpAst: unknown,
   staticTokens: string[],
@@ -294,7 +292,6 @@ const UTILITY_PREFIX: Record<string, string> = {
   leading: 'leading',
 };
 
-// Distinct family (e.g. text-red-500 vs text-X): both must survive.
 function checkDistinctFamily(
   own: string,
   distinctBaseline: string,
@@ -313,8 +310,6 @@ function checkDistinctFamily(
   }
 }
 
-// Same family (text-xs vs text-X): exactly one must survive, proving a real merge group conflicting
-// with its own family.
 function checkSameFamily(
   own: string,
   group: string,

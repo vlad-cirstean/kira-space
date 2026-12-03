@@ -16,11 +16,9 @@ type HookHost interface {
 type HookOptions struct {
 	// OnEvent runs once per accepted event through Hooks on a per-terminal lane, in arrival order,
 	// never after Hooks.Stop returns (the hub guarantees that).
-	OnEvent func(AgentEvent)
-	// OnStatusLine receives rate limits a TUI session reports.
+	OnEvent      func(AgentEvent)
 	OnStatusLine func(terminalID string, rl RateLimits)
-	// StatusLine reports whether a new launch gets the usage feed; read per launch.
-	StatusLine func() bool
+	StatusLine   func() bool
 }
 
 type HookListener interface {
@@ -40,8 +38,7 @@ type ConfigMerger interface {
 }
 
 type HookStatus struct {
-	Running bool
-	// SettingsPath is the generated settings file, "" while stopped.
+	Running      bool
 	SettingsPath string
 }
 
@@ -62,25 +59,23 @@ const (
 
 // AgentEvent is one session event: TerminalID from the launch, the rest from the agent's payload.
 type AgentEvent struct {
-	TerminalID       string    `json:"terminalId"`
-	Event            EventKind `json:"event"`
-	SessionID        string    `json:"sessionId"`
-	Cwd              string    `json:"cwd"`
-	ToolName         string    `json:"toolName"`
-	ToolUseID        string    `json:"toolUseId"`
-	NotificationType string    `json:"notificationType"`
-	Message          string    `json:"message"`
-	Source           string    `json:"source"`
-	Reason           string    `json:"reason"`
-	// LastAssistantMessage is Stop's reply text, bounded like Message.
-	LastAssistantMessage string `json:"lastAssistantMessage"`
+	TerminalID           string    `json:"terminalId"`
+	Event                EventKind `json:"event"`
+	SessionID            string    `json:"sessionId"`
+	Cwd                  string    `json:"cwd"`
+	ToolName             string    `json:"toolName"`
+	ToolUseID            string    `json:"toolUseId"`
+	NotificationType     string    `json:"notificationType"`
+	Message              string    `json:"message"`
+	Source               string    `json:"source"`
+	Reason               string    `json:"reason"`
+	LastAssistantMessage string    `json:"lastAssistantMessage"`
 	// AgentID is set when a subagent fired the event; "" for the main session.
 	AgentID string `json:"agentId"`
 	// Background is the live background task count after a Stop or SubagentStop, else 0.
 	Background int `json:"background"`
 	// Wakes: a tool start that arms a self-wake, so the next turn end is not "finished".
-	Wakes bool `json:"-"`
-	// NeedsInput: a notification that asks the user to act.
+	Wakes      bool `json:"-"`
 	NeedsInput bool `json:"-"`
 }
 
@@ -94,7 +89,6 @@ type Hooks struct {
 	q         *eventQueue
 }
 
-// NewHooks builds a hub; nothing is started yet.
 func NewHooks(reg *Registry, opts HookOptions) *Hooks {
 	return &Hooks{reg: reg, opts: opts, listeners: map[string]HookListener{}}
 }
