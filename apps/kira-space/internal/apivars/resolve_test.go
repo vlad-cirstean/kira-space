@@ -74,8 +74,8 @@ func TestResolveAgainstTheSharedCorpus(t *testing.T) {
 	}
 }
 
-// newResolveService opens a real (tmpfile-backed) SQLite database through the real migrations and loads one
-// collection file; addSecret saves a secret and rewrites that file to reference it.
+// newResolveService opens a real SQLite database through the real migrations and loads one collection file;
+// addSecret saves a secret and rewrites that file to reference it.
 func newResolveService(t *testing.T) (svc *apivars.Service, collectionID string, addSecret func(name, value string)) {
 	t.Helper()
 	t.Setenv("KIRA_INSECURE_SECRETS", "1")
@@ -101,8 +101,7 @@ func newResolveService(t *testing.T) (svc *apivars.Service, collectionID string,
 	return apivars.New(repos.NewVariables(db.DB, cipher), nil, fx.Secrets), cols[0].ID, addSecret
 }
 
-// findUsed is resolve_test.go's own small lookup over ResolveRequest/Resolver.Used()'s []UsedSecret — a
-// test still wants "is this name in there, and what did it render to", without caring about entry order.
+// findUsed reports whether name is in used and what it rendered to, ignoring entry order.
 func findUsed(used []apivars.UsedSecret, name string) (apivars.UsedSecret, bool) {
 	for _, u := range used {
 		if u.Name == name {
@@ -201,8 +200,7 @@ func TestResolveRequestReturnsExactlyTheSecretsItSubstituted(t *testing.T) {
 		}
 	})
 
-	// (d): a secret used both plainly and piped in one request produces two entries, one per
-	// distinct (Name, Placeholder) — the case a name-keyed model could not represent at all.
+	// A secret used plainly and piped in one request gives two entries, one per distinct (Name, Placeholder).
 	t.Run("a secret used both plainly and piped records two distinct entries", func(t *testing.T) {
 		addSecret("dual", "s3cr3t")
 

@@ -98,8 +98,8 @@ func (s *Store) dropOrigins(stem string) {
 	}
 }
 
-// ImportCollection writes a parsed Postman collection as a collection file and returns its stem.
-// The Postman origins of the collection and its items are kept in the rows, for a faithful export.
+// ImportCollection writes a parsed Postman collection as a collection file and returns its stem, keeping the
+// Postman origins in the rows for a faithful export.
 func (s *Store) ImportCollection(tree *postman.Tree) (string, error) {
 	s.mu.Lock()
 	s.pend = &Changes{}
@@ -156,8 +156,8 @@ func (s *Store) freeStem(ext, base string) string {
 	return freeName(base, func(c string) bool { return fileExists(s.o.Dir, c+ext) })
 }
 
-// ImportEnvironment writes a parsed Postman environment as an environment file and returns its stem.
-// Secret values are sealed first, so a store that cannot seal leaves nothing written.
+// ImportEnvironment writes a parsed Postman environment as an environment file and returns its stem; secrets
+// are sealed first, so a store that cannot seal leaves nothing written.
 func (s *Store) ImportEnvironment(env *postman.Environment) (string, error) {
 	s.mu.Lock()
 	s.pend = &Changes{}

@@ -95,7 +95,7 @@ func wantBadRequest(t *testing.T, what string, err error) {
 
 var stampRe = regexp.MustCompile(`\d{8}T\d{6}Z(-\d+)?`)
 
-// stable gives the contract run-independent backup stamps: entry i of n, newest first, is i seconds
+// stableBackups gives the contract run-independent backup stamps: entry i of n, newest first, is i seconds
 // before a fixed time.
 func stableBackups(list []agentport.Backup) []agentport.Backup {
 	out := make([]agentport.Backup, len(list))
@@ -145,9 +145,8 @@ func countBackups(t *testing.T, app *flowharness.App, provider string) int {
 	return len(all)
 }
 
-// TestAgentPortClaudeJourney is J-HAR-002: import from a user Claude config (hooks, MCP servers with
-// secrets, statusline), preview masked, apply, export back after edits, list the backups, undo
-// through one. Frontend half: ade-agent-port.spec.ts, "journey".
+// TestAgentPortClaudeJourney is J-HAR-002: import a user Claude config, preview masked, apply, export after edits,
+// undo through a backup. Frontend half: ade-agent-port.spec.ts, "journey".
 func TestAgentPortClaudeJourney(t *testing.T) {
 	defer claude.SetMCPListTTL(0)()
 	lit := journeyLiterals("JIRA", "APIKEY", "OAUTH", "GH", "NOTES", "TEAM")

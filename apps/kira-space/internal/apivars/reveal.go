@@ -12,8 +12,7 @@ import (
 // revealReason mirrors connections.revealReason — LAContext.evaluatePolicy's localizedReason.
 const revealReason = "reveal a saved variable value."
 
-// The same four-outcome vocabulary connections.RevealResult already established, redeclared rather
-// than imported — see the package doc for why.
+// The four reveal outcomes of connections.RevealResult, redeclared rather than imported.
 const (
 	OutcomeRevealed             = "revealed"
 	OutcomeCancelled            = "cancelled"
@@ -28,8 +27,7 @@ type RevealResult struct {
 	Outcome string  `json:"outcome"`
 }
 
-// Reveal never errors: an undecryptable secret, a declined prompt, or a required confirmation all
-// come back as a RevealResult naming its own Outcome, not a rejected call.
+// Reveal never errors: every failure comes back as a RevealResult with its own Outcome.
 func (s *Service) Reveal(variableID string, confirmed bool) RevealResult {
 	if variableID == "" {
 		msg := "variableId is required"
@@ -38,8 +36,7 @@ func (s *Service) Reveal(variableID string, confirmed bool) RevealResult {
 	return s.reveal(revealReason, variableID, confirmed, s.revealVariable, "variable")
 }
 
-// RevealHistory is Reveal's sibling over api_variable_history — a secret's old value is exactly
-// as sensitive as its current one, so it goes through the same gate.
+// RevealHistory is Reveal for api_variable_history: an old value is as sensitive as the current one.
 func (s *Service) RevealHistory(historyID string, confirmed bool) RevealResult {
 	if historyID == "" {
 		msg := "historyId is required"
@@ -76,7 +73,7 @@ func (s *Service) reveal(reason, id string, confirmed bool, decrypt func(string)
 		slog.Warn("local authentication errored before reveal", "scope", "apivars", "subject", subject, "id", id, "err", msg)
 		return RevealResult{Outcome: OutcomeError, Error: &msg}
 	case localauth.GateCancelled:
-		// (inherited via ): the user cancelled on purpose — no message, that would nag.
+		// The user cancelled on purpose: no message, that would nag.
 		return RevealResult{Outcome: OutcomeCancelled}
 	case localauth.GateConfirmationRequired:
 		return RevealResult{Outcome: OutcomeConfirmationRequired}
@@ -85,7 +82,7 @@ func (s *Service) reveal(reason, id string, confirmed bool, decrypt func(string)
 		slog.Warn("reveal failed", "scope", "apivars", "subject", subject, "id", id, "err", msg)
 		return RevealResult{Outcome: OutcomeError, Error: &msg}
 	}
-	// the subject, never the value — connections.Service.Reveal's own precedent.
+	// Log the subject, never the value (same as connections.Service.Reveal).
 	slog.Info("secret revealed", "scope", "apivars", "subject", subject, "id", id)
 	return RevealResult{Outcome: OutcomeRevealed, Value: value}
 }

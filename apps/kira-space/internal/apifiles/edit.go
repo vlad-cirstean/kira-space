@@ -94,8 +94,8 @@ func rootItems(root *yaml.Node) *yaml.Node {
 	return nil
 }
 
-// ItemExpect is what the caller last read of one saved request. Every non-nil part must still
-// hold in the file: the item's name, its http node, its grpc node.
+// ItemExpect is what the caller last read of one saved request: every non-nil part (name, http node, grpc
+// node) must still hold in the file.
 type ItemExpect struct {
 	Name *string
 	HTTP *HTTP

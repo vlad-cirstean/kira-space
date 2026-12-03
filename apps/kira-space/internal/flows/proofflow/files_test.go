@@ -87,7 +87,7 @@ func TestProofFiles(t *testing.T) {
 	jpg := jpegBytes(t, 64, 48)
 	const audit = `{"columns":[{"name":"n","type":"number"}],"rows":[[1],[2]]}`
 
-	// 1. A new proof folder plus submit: accepted, linked, the the reply names it.
+	// 1. A new proof folder plus submit: accepted, linked, the reply names it.
 	f.put(t, "proofs/checkout-fix/proof.md", []byte(filesProofMD))
 	f.put(t, "proofs/checkout-fix/shot.jpg", jpg)
 	f.put(t, "proofs/checkout-fix/audit.json", []byte(audit))

@@ -65,10 +65,8 @@ func forgivingBase64Decode(s string) ([]byte, error) {
 	return base64.RawStdEncoding.DecodeString(stripped)
 }
 
-// applyTransform is one ApplyPipeline step. base64/base64decode use standard padded base64; base64decode
-// and urldecode also require valid UTF-8 (TS's TextDecoder and decodeURIComponent throw; url.QueryUnescape
-// alone returns invalid UTF-8 for `%FF`). upper/lower never fail; urlencode/urldecode are
-// url.QueryEscape/QueryUnescape.
+// applyTransform is one ApplyPipeline step; base64decode and urldecode also require valid UTF-8, as TS's
+// TextDecoder and decodeURIComponent throw (url.QueryUnescape alone accepts `%FF`).
 func applyTransform(name, s string) (string, bool) {
 	switch name {
 	case "base64":
@@ -96,9 +94,8 @@ func applyTransform(name, s string) (string, bool) {
 	}
 }
 
-// ApplyPipeline applies transforms left to right, returning ok=false at the first failure (nothing emitted
-// half-transformed). An empty pipeline returns value unchanged. An unrecognised name fails instead of
-// panicking, so an unvalidated pipeline fails safe.
+// ApplyPipeline applies transforms left to right and returns ok=false at the first failure, an empty pipeline
+// unchanged; an unknown name fails safe instead of panicking.
 func ApplyPipeline(pipeline []string, value string) (string, bool) {
 	out := value
 	for _, name := range pipeline {

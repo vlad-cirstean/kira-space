@@ -195,7 +195,7 @@ func collectionStandIn(doc any, n int) any {
 	return map[string]any{"id": free, "name": "skipped", "items": []any{}}
 }
 
-// Decoders holds the two file decoders and their AGENTS.md models.
+// decoders holds the two file decoders and their AGENTS.md models.
 type decoders struct {
 	collection     configfs.DecodeFunc[CollectionFile]
 	collectionLoad configfs.DecodeFunc[CollectionFile]

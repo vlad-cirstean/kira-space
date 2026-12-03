@@ -30,9 +30,8 @@ var (
 	ErrEditInvalid  = errors.New("apifiles: invalid variable edit")
 )
 
-// VariableEdit is one change to one variable of one collection or environment file. Pointer fields
-// tell "not sent" from an empty value. Scope is collection or environment, OwnerID the row id of that
-// owner.
+// VariableEdit is one change to one variable of one collection or environment file; pointer fields tell "not
+// sent" from empty, Scope is collection or environment, OwnerID the owner's row id.
 type VariableEdit struct {
 	Scope   string `json:"scope"`
 	OwnerID string `json:"ownerId"`
@@ -70,9 +69,8 @@ type editRun struct {
 
 type secretPut struct{ name, value string }
 
-// EditVariables applies the edits to the variable lists of the files they name, as YAML node edits
-// (comments and key order stay). Edits are grouped by file and applied in order. A file with a
-// problem is refused with BrokenError and nothing is written.
+// EditVariables applies the edits to the files' variable lists as YAML node edits (comments and key order stay),
+// grouped by file and in order; a file with a problem gives BrokenError and nothing is written.
 func (s *Store) EditVariables(edits []VariableEdit) error {
 	if len(edits) == 0 {
 		return nil

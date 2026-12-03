@@ -12,8 +12,8 @@ import (
 // ErrInvalidOrder marks a reorder with no ids, an unknown id or a repeated id.
 var ErrInvalidOrder = errors.New("apifiles: the order is not valid")
 
-// ReorderCollections puts the listed collections first, in that order; ids left out keep their relative
-// order after them. Order is app state in sort_order, not in the files.
+// ReorderCollections puts the listed collections first, in that order, ids left out keeping their relative order
+// after them; order is app state in sort_order, not in the files.
 func (s *Store) ReorderCollections(ids []string) error {
 	c := kiraschema.APICollections
 	return s.reorderTable(sqlb.SortSet{Table: c.Table, Key: c.ID, Order: c.SortOrder}, []string{c.SortOrder, c.Name, c.Stem}, ids, func(ch *Changes) { ch.Tree = true })

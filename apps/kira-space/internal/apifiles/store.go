@@ -30,7 +30,7 @@ type Options struct {
 	OnChange func(Changes)
 }
 
-// Store keeps the api_* tables in step with the files: files to the DB only. It is long-lived.
+// Store keeps the api_* tables in step with the files, one way: files to DB.
 type Store struct {
 	o            Options
 	dec          decoders
@@ -68,8 +68,8 @@ func (s *Store) Dir() string { return s.o.Dir }
 // Folder is the api module folder name under <home>/config.
 const Folder = "api"
 
-// Start loads the folder, writes AGENTS.md and watches the folder. A failure of the docs or the
-// watch is logged and never fatal.
+// Start loads the folder, writes AGENTS.md and watches the folder; a failure of the docs or the watch is logged,
+// never fatal.
 func (s *Store) Start() {
 	s.Sync()
 	model, err := DocModel()
@@ -493,9 +493,8 @@ func (s *Store) collectionFile(collectionID string) (string, error) {
 	return stem.String + CollectionExt, nil
 }
 
-// editCollection applies fn to the collection file's text and saves it, retrying once when the file
-// changed meanwhile. A file with a problem is never edited, and an edit that would make the file
-// invalid is not written.
+// editCollection applies fn to the collection file's text and saves it, retrying once when the file changed
+// meanwhile; a file with a problem is never edited and an invalid edit is not written.
 func (s *Store) editCollection(file string, fn func(src []byte) ([]byte, error)) error {
 	s.mu.Lock()
 	s.pend = &Changes{}

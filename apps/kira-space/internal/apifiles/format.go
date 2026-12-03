@@ -1,6 +1,5 @@
-// Package apifiles keeps the Api module's collections and environments as config files in
-// <home>/config/api; the files are the source of truth and the api_* tables a projection written only here.
-// Secret values stay out of the files: a variable names a secret whose sealed value lives in the app DB.
+// Package apifiles keeps the Api module's collections and environments as config files in <home>/config/api:
+// files are the source of truth, the api_* tables a projection written only here; secret values stay out.
 package apifiles
 
 import (
@@ -155,8 +154,8 @@ func orDefault(v, def string) string {
 	return v
 }
 
-// Saved converts the file form to the stored request. Slices and the map are never nil, so the
-// stored JSON holds [] and {} like every row saved before.
+// Saved converts the file form to the stored request, with slices and map never nil so the stored JSON holds []
+// and {} like every row saved before.
 func (h HTTP) Saved() model.SavedRequest {
 	r := model.SavedRequest{
 		Method: h.Method, URL: h.URL, BodyMode: bodyModeNone, CodeLanguage: langJSON,

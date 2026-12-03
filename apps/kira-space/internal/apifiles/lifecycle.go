@@ -280,10 +280,9 @@ type moveGroup struct {
 	keys       []string
 }
 
-// MoveItems moves requests and folders with their subtrees under parentID (the collection root when nil) of
-// collectionID, before beforeID or last. Within a file rows stay; across files items are copied into the
-// target, history re-pointed, then cut from the source, so a failed step never loses or doubles an item.
-// The result maps each moved row id to its new id.
+// MoveItems moves requests and folders with their subtrees under parentID (root when nil) of collectionID,
+// before beforeID or last, and maps each moved row id to its new id. Across files it copies, re-points
+// history, then cuts, so a failed step never loses or doubles an item.
 func (s *Store) MoveItems(itemIDs []string, collectionID string, parentID, beforeID *string) (map[string]string, error) {
 	dest, err := s.collectionFile(collectionID)
 	if err != nil {
@@ -558,9 +557,8 @@ func (s *Store) DeleteEnvironment(id string) error {
 	return s.deleteFiles([]string{file})
 }
 
-// DuplicateEnvironment copies the environment file under a free stem, named "<name> copy", and returns
-// the new row id. Each secret variable gets its own secret in the copy, sealed with the value of the
-// original, so editing the copy never overwrites the original's secret.
+// DuplicateEnvironment copies the environment file under a free stem, named "<name> copy", and returns the new
+// row id; each secret gets its own copy, so editing the duplicate never overwrites the original's secret.
 func (s *Store) DuplicateEnvironment(id string) (string, error) {
 	file, err := s.environmentFile(id)
 	if err != nil {

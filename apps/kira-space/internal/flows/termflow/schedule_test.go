@@ -85,7 +85,7 @@ func scheduledRuns(t *testing.T, app *flowharness.App, scriptID string) []script
 	return out
 }
 
-// waitRun waits for the oldest scheduled run of a script in state, counting from the n-th (0-based, oldest first).
+// waitSched waits for the oldest scheduled run of a script in state, counting from the n-th (0-based, oldest first).
 func waitSched(t *testing.T, app *flowharness.App, scriptID string, n int, state string) scriptruns.Run {
 	t.Helper()
 	var got scriptruns.Run
