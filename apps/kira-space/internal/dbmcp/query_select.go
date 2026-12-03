@@ -17,21 +17,19 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// run_query's select and keep are result filters only: they run after execute, masking and review, read only the
-// rendered (masked) result and cannot change the statement, mode, lane or verdict. Same jq model as exec.
+// select and keep read only the rendered result, never changing the statement or verdict.
 const queryNothingRan = "Nothing ran."
 
 // queryFilters are the compiled select and keep of one run_query call.
 type queryFilters struct {
-	// Select and Keeps are what the approval card shows: the jq text and the names keep stores. Never a keep filter.
+	// Select and Keeps show on the approval card: the jq text and keep names.
 	Select string
 	Keeps  []string
 	sel    *gojq.Code
 	keeps  *execKeep
 }
 
-// openQueryFilters compiles select and keep before the connection is touched. nil without either. A non-nil
-// result is the refusal.
+// openQueryFilters compiles select and keep before connecting; a non-nil result is the refusal.
 func (s *Server) openQueryFilters(args runQueryArgs) (*queryFilters, *mcp.CallToolResult) {
 	if args.Select == "" && len(args.Keep) == 0 {
 		return nil, nil
@@ -47,7 +45,7 @@ func (s *Server) openQueryFilters(args runQueryArgs) (*queryFilters, *mcp.CallTo
 	return f, nil
 }
 
-// queryOutcome is what the final point needs: the rendered result the filters read and what they made of it.
+// queryOutcome holds the rendered result the filters read and what they made of it.
 type queryOutcome struct {
 	// Raw is the rendered result the filters read.
 	Raw string
@@ -57,7 +55,7 @@ type queryOutcome struct {
 	Input    queryInput
 	// base is the unfiltered result, returned when only keep ran.
 	base *mcp.CallToolResult
-	// staged holds the keep values until the result is final; failedKeeps are the names no value was made for.
+	// staged holds keep values until the result is final; failedKeeps lack a value.
 	staged      *keptRun
 	failedKeeps []keptFailure
 }
@@ -68,7 +66,7 @@ type queryInput struct {
 	Truncated bool `json:"truncated,omitempty"`
 }
 
-// queryInputOf reads the result's counts from its parsed envelope; zero for a body that is not one.
+// queryInputOf reads counts from the parsed envelope; zero for any other body.
 func queryInputOf(input any) queryInput {
 	var in queryInput
 	if m, ok := input.(map[string]any); ok {
@@ -81,7 +79,7 @@ func queryInputOf(input any) queryInput {
 	return in
 }
 
-// selectQuery runs select and keep on the rendered result. The query already ran either way.
+// selectQuery runs select and keep on the rendered result; the query ran either way.
 func (s *Server) selectQuery(ctx context.Context, rv queryResolution, res *mcp.CallToolResult) *queryOutcome {
 	f := rv.filters
 	raw := resultText(res)
@@ -104,7 +102,7 @@ func (s *Server) selectQuery(ctx context.Context, rv queryResolution, res *mcp.C
 	return o
 }
 
-// querySelected is the agent's result when select ran: the same keys as exec's, plus the result's own counts.
+// querySelected is the agent's result when select ran: exec's keys plus the result's counts.
 type querySelected struct {
 	execcmd.SelectResult
 	RowCount   int           `json:"rowCount"`
@@ -113,7 +111,7 @@ type querySelected struct {
 	TempNotSet []keptFailure `json:"tempNotSet,omitempty"`
 }
 
-// agentResult is the failure text, the select result, or the rendered result with the keep outcome.
+// agentResult is the failure text, select result, or rendered result with keep outcome.
 func (o *queryOutcome) agentResult(saved []keptSummary, failed []keptFailure) (*mcp.CallToolResult, any, error) {
 	if o.Failure != "" {
 		return errResult(o.Failure)
@@ -143,8 +141,7 @@ func (o *queryOutcome) agentResult(saved []keptSummary, failed []keptFailure) (*
 	return textResult(o.Raw[:len(o.Raw)-1] + tail + "}")
 }
 
-// heldOf is the review entry of a filtered result: the text the agent gets on Send, the rendered result the
-// filters read, the filters and the values keep will store.
+// heldOf builds the review entry: Send text, rendered result, filters and keep values.
 func (o *queryOutcome) heldOf(rv queryResolution, res *mcp.CallToolResult, err error) ApprovalResponse {
 	held := ApprovalResponse{IsError: true, Requested: rv.reviewRequested}
 	if res != nil {
@@ -154,7 +151,7 @@ func (o *queryOutcome) heldOf(rv queryResolution, res *mcp.CallToolResult, err e
 		held.Text = err.Error()
 	}
 	held.Select, held.Keeps = rv.filters.Select, rv.filters.Keeps
-	// Raw is held for keep-only too: the review's raw view shows the rows keep reads.
+	// Raw is held for keep-only too: the raw view shows the rows keep reads.
 	held.Raw = o.Raw
 	if o.Failure == "" {
 		held.Keep = o.staged.stagedViews()
@@ -164,8 +161,8 @@ func (o *queryOutcome) heldOf(rv queryResolution, res *mcp.CallToolResult, err e
 	return held
 }
 
-// keptSourceOfQuery is where a value kept by this query comes from. Request is display text: the statement as
-// the connection's adapter would keep it in an audit trail, or its length when it cannot be redacted.
+// keptSourceOfQuery gives a kept value's origin; Request is the redacted statement, else its
+// length.
 func (s *Server) keptSourceOfQuery(ctx context.Context, args runQueryArgs, rv queryResolution) keptvars.Source {
 	statement := ""
 	if r, ok := s.cfg.Query.(interface {
@@ -184,13 +181,13 @@ func (s *Server) keptSourceOfQuery(ctx context.Context, args runQueryArgs, rv qu
 	}
 }
 
-// deliverQuery is the one point where an executed query's agent-bound result is final: the review runs first
-// when it is on, then the values keep staged are stored. Every way out but this point drops them.
+// deliverQuery finalizes the agent result: review first, then store staged keeps; other exits drop
+// them.
 func (s *Server) deliverQuery(ctx context.Context, args runQueryArgs, rv queryResolution, rendered maskset, res *mcp.CallToolResult, out any, err error, o *queryOutcome) (*mcp.CallToolResult, any, error) {
 	if o != nil {
 		defer o.staged.drop()
 	}
-	// Read after the run: the user may have changed the setting while the query ran.
+	// Read after the run: the user may change the setting meanwhile.
 	if rv.reviewRequested || s.reviewFor(rv.summary, rv.mode, rv.class) {
 		if o == nil {
 			return s.reviewResponse(ctx, args, rv, rendered, res, out, err)
@@ -207,7 +204,7 @@ func (s *Server) deliverQuery(ctx context.Context, args runQueryArgs, rv queryRe
 	return res, out, err
 }
 
-// filterHashOf is the hash an exemption binds: select plus the sorted keep names and filters. "" without either.
+// filterHashOf is the hash an exemption binds: select plus sorted keep names and filters.
 func filterHashOf(selectExpr string, keep map[string]string) string {
 	if selectExpr == "" && len(keep) == 0 {
 		return ""

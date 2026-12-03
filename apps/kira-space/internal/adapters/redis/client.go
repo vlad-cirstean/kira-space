@@ -36,8 +36,7 @@ type connectFields struct {
 func resolveFields(cfg model.ResolvedConnectionConfig, log func(level, message string)) (connectFields, int, error) {
 	var host, username, password, database string
 	var port int
-	// uriWantsTLS is true only for the standard `rediss://` scheme — the universally documented
-	// spelling for a TLS Redis connection.
+	// uriWantsTLS is true only for the `rediss://` scheme.
 	uriWantsTLS := false
 
 	if cfg.Mode == "uri" && cfg.URI != nil && *cfg.URI != "" {
@@ -85,7 +84,7 @@ func resolveFields(cfg model.ResolvedConnectionConfig, log func(level, message s
 		return connectFields{}, 0, err
 	}
 	switch {
-	// require/prefer/verify-full all verify, matching Kafka: unverified "require" accepts any certificate.
+	// require/prefer/verify-full verify like Kafka; unverified accepts any certificate.
 	case sslEnabled && adapters.SkipsVerification(sslmode):
 		tlsConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // explicit opt-out, not the default
 	case sslEnabled:
@@ -123,8 +122,7 @@ type dbConnectionSet struct {
 	subInfo map[string]bool
 }
 
-// clientEntry counts the ops using one db index's client, so an LRU eviction cannot close it
-// under a running op: the close waits for the last release.
+// clientEntry counts ops on one client so eviction closes only after the last release.
 type clientEntry struct {
 	client *goredis.Client
 
@@ -153,7 +151,7 @@ func (e *clientEntry) release() {
 	}
 }
 
-// retire marks the entry evicted and closes it now, or on the last release when force is false.
+// retire marks the entry evicted; closes now, or on last release unless force.
 func (e *clientEntry) retire(force bool) {
 	e.mu.Lock()
 	e.retired = true
@@ -168,8 +166,8 @@ func newDbConnectionSet(fields connectFields, defaultDbIndex int, log func(level
 	s := &dbConnectionSet{fields: fields, defaultDbIndex: defaultDbIndex, log: log}
 	s.inner = adapters.NewConnSet(adapters.ConnSetOptions[int, *clientEntry]{
 		Dial: s.dial,
-		// A goredis.Client is concurrency-safe and pools itself, so no per-connection lock; eviction defers
-		// close to the last user.
+		// go-redis clients are concurrency-safe and pool themselves: no lock, close waits for last
+		// user.
 		Close:   func(_ context.Context, e *clientEntry) { e.retire(s.closing.Load()) },
 		Max:     maxConnections,
 		Primary: defaultDbIndex,
@@ -177,13 +175,12 @@ func newDbConnectionSet(fields connectFields, defaultDbIndex int, log func(level
 	return s
 }
 
-// redisPing is a package var (like pgxConnect, mysqlNewConnector) so tests can fake delay and outcome to
-// observe get()'s single-flight. goredis.NewClient dials lazily, so Ping is dial's one network round trip.
+// redisPing is a var so tests can fake delay; NewClient dials lazily, Ping does.
 var redisPing = func(ctx context.Context, client *goredis.Client) error {
 	return client.Ping(ctx).Err()
 }
 
-// dial is get()'s single-attempt dial, split out so get() calls it with no lock held; redisPing is a network round trip.
+// dial is get()'s single dial attempt, split out so get() holds no lock.
 func (s *dbConnectionSet) dial(ctx context.Context, dbIndex int) (*clientEntry, error) {
 	opts := &goredis.Options{
 		// net.JoinHostPort brackets an IPv6 literal; a bare "%s:%d" produces an invalid address.
@@ -191,11 +188,9 @@ func (s *dbConnectionSet) dial(ctx context.Context, dbIndex int) (*clientEntry, 
 		Username: s.fields.username,
 		Password: s.fields.password,
 		DB:       dbIndex,
-		// ClientName (SETNAME) needs a privilege ACL users may lack and go-redis cannot tolerate its
-		// failure, so it is dropped.
+		// ClientName dropped: SETNAME needs ACL privilege and go-redis cannot tolerate failure.
 		DialTimeout: connectTimeout,
-		// RESP2, not go-redis's RESP3 default: the per-type readers expect HGETALL/CONFIG GET as flat
-		// arrays.
+		// RESP2, not go-redis's RESP3 default: readers expect HGETALL/CONFIG GET as flat arrays.
 		Protocol: 2,
 		PoolSize: s.fields.poolSize,
 	}
@@ -203,8 +198,7 @@ func (s *dbConnectionSet) dial(ctx context.Context, dbIndex int) (*clientEntry, 
 		opts.TLSConfig = s.fields.tlsConfig
 	}
 	client := goredis.NewClient(opts)
-	// go-redis reads without watching ctx, so a cancelled dial would wait out the read timeout;
-	// closing the client fails the pending read.
+	// go-redis reads ignore ctx, so closing the client fails a cancelled dial's pending read.
 	pingErr := make(chan error, 1)
 	go func() { pingErr <- redisPing(ctx, client) }()
 	select {
@@ -220,8 +214,7 @@ func (s *dbConnectionSet) dial(ctx context.Context, dbIndex int) (*clientEntry, 
 	return &clientEntry{client: client}, nil
 }
 
-// get returns dbIndex's connection, opening one via adapters.ConnSet if none exists yet. The
-// caller must call release when its op ends.
+// get returns dbIndex's connection, dialing if absent; the caller must call release.
 func (s *dbConnectionSet) get(ctx context.Context, dbIndex int) (*goredis.Client, func(), error) {
 	for {
 		e, err := s.inner.Get(ctx, dbIndex)
@@ -239,8 +232,8 @@ func (s *dbConnectionSet) primary(ctx context.Context) (*goredis.Client, func(),
 	return s.get(ctx, s.defaultDbIndex)
 }
 
-// isReadOnlyCommand asks Redis's COMMAND table instead of keeping a list: authoritative for Lua
-// (EVAL/EVALSHA/FCALL) and admin commands. Unknown commands count as writes.
+// isReadOnlyCommand asks Redis's COMMAND table, authoritative for Lua and admin; unknown counts as
+// write.
 func (s *dbConnectionSet) isReadOnlyCommand(ctx context.Context, client *goredis.Client, name string, args []string) bool {
 	s.cmdMu.Lock()
 	defer s.cmdMu.Unlock()
@@ -259,16 +252,15 @@ func (s *dbConnectionSet) isReadOnlyCommand(ctx context.Context, client *goredis
 	if info.ReadOnly {
 		return true
 	}
-	// A container command (XINFO, OBJECT, MEMORY, ...) carries no flags at top level; each
-	// subcommand holds its own, so ask for `container|sub`.
+	// A container command (XINFO, OBJECT) holds flags per subcommand, so ask `container|sub`.
 	if len(info.Flags) == 0 && len(args) > 0 {
 		return s.subcommandReadOnly(ctx, client, strings.ToLower(name)+"|"+strings.ToLower(args[0]))
 	}
 	return false
 }
 
-// subcommandReadOnly is isReadOnlyCommand's container lookup, with cmdMu held. An unknown
-// subcommand or a failed lookup is a write, and a failure is not cached.
+// subcommandReadOnly looks up container subcommands with cmdMu held; failures count as writes,
+// uncached.
 func (s *dbConnectionSet) subcommandReadOnly(ctx context.Context, client *goredis.Client, full string) bool {
 	if v, ok := s.subInfo[full]; ok {
 		return v

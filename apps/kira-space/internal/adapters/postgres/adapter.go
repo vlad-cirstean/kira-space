@@ -17,8 +17,7 @@ func init() {
 	})
 }
 
-// connState holds the fields Connect/Disconnect write while ops read them (a race-detector-confirmed race).
-// Guarded together via adapters.Guarded; shared shape with mysqlfamily via relational.ConnState.
+// connState holds fields Connect/Disconnect write while ops read; guarded via adapters.Guarded.
 type connState = relational.ConnState[*ConnSet]
 
 // Adapter is the postgres adapter.
@@ -30,19 +29,17 @@ type Adapter struct {
 	tracker adapters.QueryTracker[RunningQuery]
 }
 
-// setConnSet writes ConnSet/Cfg together before anything opens, so Disconnect can reach the handle and a
-// probe failure never leaks it.
+// setConnSet writes ConnSet/Cfg before anything opens, so Disconnect reaches the handle.
 func (a *Adapter) setConnSet(connSet *ConnSet, cfg *model.ResolvedConnectionConfig) {
 	a.state.Update(func(s *connState) { s.ConnSet = connSet; s.Cfg = cfg })
 }
 
-// setConnected is Connect's own locked write of the two fields only a successful probe fills in.
+// setConnected is Connect's locked write of the fields a successful probe fills.
 func (a *Adapter) setConnected(primaryDatabase string, readOnly bool) {
 	a.state.Update(func(s *connState) { s.PrimaryDatabase = primaryDatabase; s.ReadOnly = readOnly })
 }
 
-// clearConnected is Disconnect's own locked write, once CloseAll (a real network call, run with no
-// lock held) has returned. readOnly is deliberately left set.
+// clearConnected is Disconnect's locked write after CloseAll returns; readOnly stays set.
 func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) { s.ConnSet = nil; s.PrimaryDatabase = "" })
 }
@@ -71,7 +68,7 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 			return rows.Scan(&serverVersion, &database, &encoding)
 		})
 	if execErr != nil {
-		// release() must run before Disconnect: CloseAll takes this entry's lock and sync.Mutex is not reentrant.
+		// release() must run before Disconnect: CloseAll takes this entry's lock, not reentrant.
 		release()
 		_ = a.Disconnect(context.Background())
 		return adapters.ConnectInfo{}, execErr
@@ -91,14 +88,13 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	}, nil
 }
 
-// Disconnect delegates to relational.Disconnect (shared with mysqlfamily): cancel then drain, Drain bounded by ctx.
+// Disconnect delegates to relational.Disconnect: cancel, then drain bounded by ctx.
 func (a *Adapter) Disconnect(ctx context.Context) error {
 	return relational.Disconnect(ctx, a.tracker.Snapshot(), a.Cancel, a.tracker.Drain, a.state.Load().ConnSet,
 		func(cs *ConnSet, ctx context.Context) { cs.CloseAll(ctx) }, a.clearConnected)
 }
 
-// requireClient returns database's connection and a release func to call exactly once; it holds the
-// per-connection lock until then.
+// requireClient returns a connection and a release func; the per-connection lock holds until then.
 func (a *Adapter) requireClient(ctx context.Context, database string) (*trackedConn, func(), error) {
 	connSet, err := adapters.RequireConnected(a.state.Load().ConnSet)
 	if err != nil {
@@ -107,8 +103,8 @@ func (a *Adapter) requireClient(ctx context.Context, database string) (*trackedC
 	return connSet.Acquire(ctx, database)
 }
 
-// Ping is adapters.Pinger: one round trip on the primary connection. A failed ping leaves pgx's
-// conn closed, so the next Acquire redials.
+// Ping is adapters.Pinger: one primary round trip; a failed ping closes the pgx conn, next Acquire
+// redials.
 func (a *Adapter) Ping(ctx context.Context) error {
 	conn, release, err := a.requireClient(ctx, "")
 	if err != nil {
@@ -235,8 +231,7 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	}, nil
 }
 
-// SchemaColumns is the schema-wide sibling of Describe: every relation in a schema together with
-// its columns, in one round trip.
+// SchemaColumns is Describe's schema-wide sibling: every relation with its columns, one round trip.
 func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error) {
 	segs, err := adapters.RequirePath(path, "schemaColumns", adapters.Seg("database"), adapters.Seg("schema"))
 	if err != nil {
@@ -265,7 +260,7 @@ var definitionSupportedKinds = map[string]bool{"table": true, "view": true, "mat
 
 // Definition returns the object's definition.
 func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error) {
-	// Object segment unconstrained as in Describe; definitionSupportedKinds is a narrower filter on top.
+	// Object segment unconstrained, as in Describe; definitionSupportedKinds narrows it.
 	segs, err := adapters.RequirePath(path, "definition", adapters.Seg("database"), adapters.Seg("schema"), adapters.AnySeg("table"))
 	if err != nil {
 		return model.ObjectDefinition{}, err
@@ -286,8 +281,8 @@ func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapt
 
 // Read returns one page of rows.
 func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error) {
-	// unlike Describe/Definition above, the object segment is kind-checked here — Read only
-	// ever targets a table/view/matview, never a bare function or sequence.
+	// Unlike Describe/Definition, the object segment is kind-checked: Read targets only
+	// table/view/matview.
 	segs, err := adapters.RequirePath(req.Path, "read", adapters.Seg("database"), adapters.Seg("schema"), adapters.Seg("table", "table", "view", "matview"))
 	if err != nil {
 		return nil, err
@@ -322,7 +317,8 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 	return result, nil
 }
 
-// Count returns a row count. It resolves only the qualified name, not the three catalog queries getReadTarget costs.
+// Count returns a row count, resolving only the qualified name, not getReadTarget's three catalog
+// queries.
 func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error) {
 	segs, err := adapters.RequirePath(req.Path, "count", adapters.Seg("database"), adapters.Seg("schema"), adapters.Seg("table", "table", "view", "matview"))
 	if err != nil {
@@ -443,8 +439,7 @@ func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return cancelled, nil
 }
 
-// trackerFor registers the running query and returns its release. The identity check lets a multi-statement
-// op's earlier statement settle after a later one started without unregistering it (shared opId).
+// trackerFor registers the running query; its release checks identity, since opId is shared.
 func (a *Adapter) trackerFor(opID string) TrackQuery {
 	return a.tracker.TrackerFor(opID)
 }

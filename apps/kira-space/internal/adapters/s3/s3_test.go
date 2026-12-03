@@ -47,7 +47,7 @@ func bucketPath(fixture *testsupport.S3Fixture, name string) model.NodePath {
 	return nodePath(fixture, testsupport.Seg("bucket", name))
 }
 
-// objectPath builds a path; resolveObjectTarget only reads the first (bucket) and last (object) segment.
+// objectPath builds a path; only the bucket and object segments are read.
 func objectPath(fixture *testsupport.S3Fixture, bucket, key string) model.NodePath {
 	return nodePath(fixture, testsupport.Seg("bucket", bucket), testsupport.Seg("object", key))
 }
@@ -102,7 +102,7 @@ func TestS3_Connect_UnparseableURI(t *testing.T) {
 }
 
 func TestS3_Connect_ProfileNotFoundIsAuthError(t *testing.T) {
-	testsupport.StartS3(t) // Docker gate only — the connect below never reaches the container
+	testsupport.StartS3(t) // Docker gate only; connect never reaches container
 
 	a := newAdapter(t)
 	cfg := model.ResolvedConnectionConfig{
@@ -723,7 +723,7 @@ func TestS3_DownloadObject_CancelledMidStreamLeavesNoFile(t *testing.T) {
 		}, adapters.NewOpCtx("op-26mid"))
 		errCh <- err
 	}()
-	cancel() // races the copy — either wins, both leave no file behind
+	cancel() // either wins the copy race; no file left
 
 	err := <-errCh
 	if err == nil {

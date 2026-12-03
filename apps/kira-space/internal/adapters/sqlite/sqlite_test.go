@@ -1,5 +1,5 @@
-// SQLite adapter conformance. Load-bearing cases: value-follows-the-value codec, real modernc decltype
-// coercion, real cancellation, and "cancel then reuse" on one connection.
+// SQLite conformance; load-bearing: value-follows-value codec, decltype coercion, cancellation,
+// cancel-then-reuse.
 package sqlite_test
 
 import (
@@ -86,8 +86,7 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// ops racing Disconnect either run or are refused, never Add to a WaitGroup a Wait is
-	// already running on (a panic) or run on a database whose close is pending. Run with -race.
+	// ops racing Disconnect run or are refused, never Add during Wait. Run with -race.
 	t.Run("disconnect racing new ops neither panics nor leaks work onto a closing database", func(t *testing.T) {
 		for i := 0; i < 25; i++ {
 			a := newAdapter(t)
@@ -188,8 +187,7 @@ func TestSqlite(t *testing.T) {
 		if kindOf["orders"] != "table" || kindOf["order_summary"] != "view" {
 			t.Errorf("object kinds = %+v, want orders=table order_summary=view", kindOf)
 		}
-		// fts_docs is a real table (shown), but its own shadow bookkeeping tables and
-		// every sqlite_-prefixed name must never appear.
+		// fts_docs shows as a table, but its shadow tables and sqlite_-prefixed names must not.
 		if kindOf["fts_docs"] != "table" {
 			t.Errorf("fts_docs kind = %q, want table", kindOf["fts_docs"])
 		}
@@ -247,15 +245,14 @@ func TestSqlite(t *testing.T) {
 		if len(orderItems.Columns) == 0 {
 			t.Fatal("order_items has no columns")
 		}
-		// SQLite's own Position is table_xinfo's 0-based `cid`, not a 1-based ordinal (listColumns'
-		// own convention, unchanged here).
+		// Position is table_xinfo's 0-based `cid`, not a 1-based ordinal.
 		for i, col := range orderItems.Columns {
 			if col.Position != i {
 				t.Errorf("order_items.Columns[%d].Position = %d, want cid %d", i, col.Position, i)
 			}
 		}
 
-		// Every column's DataType and IsPrimaryKey match Describe's, which shared supply depends on.
+		// DataType and IsPrimaryKey match Describe's, which shared supply depends on.
 		meta, err := a.Describe(ctx, nodePath(cfg.ID, seg("database", "main"), seg("table", "order_items")), adapters.NewOpCtx("op-schema-columns-2"))
 		if err != nil {
 			t.Fatalf("Describe: %v", err)
@@ -428,8 +425,8 @@ func TestSqlite(t *testing.T) {
 			t.Errorf("page-before's first id = %v, want 1 (display order preserved)", backFirstID)
 		}
 
-		// A "before" page is fetched descending and reversed for display, so readPage must swap its tracked
-		// first/last raw rows along with builder.Reverse(), or NextToken is built from the wrong row.
+		// Before pages fetch descending: readPage swaps first/last raw rows, else NextToken is
+		// wrong.
 		if backPage.Position.NextToken == nil {
 			t.Fatal("expected a NextToken on the page-before result")
 		}
@@ -504,7 +501,7 @@ func TestSqlite(t *testing.T) {
 			t.Fatalf("Execute: %v", err)
 		}
 		p := pages[0].(page.TabularPage)
-		// 2000-byte cells: row 2 starts under the cap (2000 < 3000), row 3 starts over it (4000).
+		// 2000-byte cells: row 2 starts under the cap, row 3 over.
 		if p.RowCount != 2 || !p.Position.Truncated {
 			t.Fatalf("RowCount = %d, Truncated = %v, want 2, true", p.RowCount, p.Position.Truncated)
 		}
@@ -582,8 +579,8 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// The cancel-between-BEGIN-IMMEDIATE-and-COMMIT test is in mutate_internal_test.go: runOnConn keeps
-	// Adapter.Mutate's ctx out of mutate(), so only a same-package direct call lands inside that sequence.
+	// The cancel-between-BEGIN-IMMEDIATE-and-COMMIT test is in mutate_internal_test.go, the only
+	// same-package call.
 
 	t.Run("mutate: no primary key is E_UNSUPPORTED", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
@@ -818,8 +815,7 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// whole argument, and spec 35's own table: the codec follows the value's own Go type,
-	// never the column's declared type.
+	// The codec follows the value's Go type, never the column's declared type.
 	t.Run("the value codec follows the value, not the declared type", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		probe, err := sql.Open("sqlite", "file:"+fixture.Path)
@@ -892,8 +888,7 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// The driver re-parses date-looking TEXT in DATE/DATETIME/TIMESTAMP columns into time.Time; selectExpr
-	// routes around it. Without it cells render Go's default time string.
+	// The driver re-parses date-looking TEXT into time.Time; selectExpr routes around it.
 	t.Run("BOOLEAN renders 0/1, DATETIME/DATE render their stored text unmodified", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		p, err := a.Read(context.Background(), adapters.ReadRequest{
@@ -944,7 +939,7 @@ func TestSqlite(t *testing.T) {
 			time.Sleep(20 * time.Millisecond)
 		}
 		time.Sleep(200 * time.Millisecond) // let the statement actually start stepping
-		cancelLocal()                      // unblocks the local wait only — see adapter.go's runOnConn
+		cancelLocal()                      // unblocks only the local wait; see runOnConn
 
 		ok, err := a.Cancel(context.Background(), "op-cancel")
 		if err != nil {
@@ -995,7 +990,7 @@ func TestSqlite(t *testing.T) {
 			}
 			time.Sleep(20 * time.Millisecond)
 		}
-		time.Sleep(200 * time.Millisecond) // let op A actually hold the sole pooled connection
+		time.Sleep(200 * time.Millisecond) // let op A hold the sole pooled connection
 
 		t.Cleanup(func() {
 			_, _ = a.Cancel(context.Background(), "op-pool-a")
@@ -1015,7 +1010,7 @@ func TestSqlite(t *testing.T) {
 			errChB <- err
 		}()
 
-		time.Sleep(100 * time.Millisecond) // let op B actually reach the blocking db.Conn(ctxB) call
+		time.Sleep(100 * time.Millisecond) // let op B reach the blocking db.Conn(ctxB)
 		cancelB()
 
 		select {
@@ -1123,8 +1118,8 @@ func TestSqlite_PingFileRemoved(t *testing.T) {
 	}
 }
 
-// DB MCP expensive-query check: EXPLAIN QUERY PLAN runs on the lane and parses to a plan. SQLite has
-// no row estimate, so the check never refuses it as expensive.
+// TestSqlite_ExplainPlan: EXPLAIN QUERY PLAN parses, and with no row estimate never refuses as
+// expensive.
 func TestSqlite_ExplainPlan(t *testing.T) {
 	fixture := testsupport.StartSqlite(t)
 	testsupport.RunScenarios(t, connectedAdapter(t, fixture.Config), fixture.Config, sqliteExplainPlan(fixture.Config.ID))
