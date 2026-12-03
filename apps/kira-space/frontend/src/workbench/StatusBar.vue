@@ -64,8 +64,7 @@ const opItems = computed<RunningOpItem[]>(() =>
 );
 const items = computed(() => [...opItems.value, ...automationItems.value]);
 
-// 'none' and 'uncommitted' both render nothing — an always-present "Uncommitted" readout
-// is the extension's own choice; this bar hides items with nothing to say instead.
+// 'none' and 'uncommitted' both render nothing: this bar hides items with nothing to say.
 const blame = computed(() =>
   blameStatusStore.status.kind === 'resolved' ? blameStatusStore.status : null,
 );
@@ -89,7 +88,6 @@ function onRevealBlameCommit(): void {
         :current-version="appUpdateStore.currentVersion"
         @open="appUpdateStore.openUpdateDialog()"
       />
-      <!-- left-side item. -->
       <StatusBarItem
         v-if="blame"
         icon="git-commit"

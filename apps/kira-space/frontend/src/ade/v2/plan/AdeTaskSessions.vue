@@ -8,9 +8,7 @@ import AdeActivityIcon from '../AdeActivityIcon.vue';
 import type { TaskSessions } from '../board/taskSessions';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 
-// Card indicator of the task's agent sessions: needs input, working, finished not viewed, or all
-// finished. Click opens
-// the task's Sessions tab.
+// Card indicator of the task's agent sessions: needs input, working, finished not viewed, or all finished. Click opens the task's Sessions tab.
 const props = withDefaults(
   defineProps<{ taskId: string; sessions: TaskSessions; size?: 'md' | 'lg' }>(),
   { size: 'md' },

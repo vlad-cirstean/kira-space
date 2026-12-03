@@ -43,13 +43,10 @@ async function write(patch: Partial<TaskPatch>): Promise<boolean> {
   return surface.run(() => update.mutateAsync({ taskId: task.value.id, patch: taskPatch(patch) }));
 }
 
-// ---- status
 const why = computed(() => statusWhy(task.value, props.card.blocked, props.card.progress));
 
-// ---- estimate
 const spanDays = computed(() => props.card.entry.span);
 
-// ---- kind
 const toggle = computed(() => orchestratorToggle(props.card));
 
 const bodyEl = useTemplateRef<HTMLElement>('bodyEl');

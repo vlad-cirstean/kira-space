@@ -49,9 +49,8 @@ import AdeStepInspector from './AdeStepInspector.vue';
 import AdeStepNode from './AdeStepNode.vue';
 import { useStepRemoval } from './useStepRemoval';
 
-// Graph mode: edits a local draft of the last valid workflow as a canvas of steps, one
-// connector per step result; Save writes it whole, Discard drops the edits. Layout is automatic and
-// locked: top to bottom, one node size, native vertical scroll, no zoom or pan.
+// Graph mode: edits a local draft of the last valid workflow as a canvas of steps, one connector per step result; Save writes it whole, Discard drops the edits.
+// Layout is automatic and locked: top to bottom, one node size, native vertical scroll, no zoom or pan.
 const props = defineProps<{ entry: WorkflowEntry }>();
 const wfUi = useAdeWorkflowsUiStore();
 const draft = useAdeWorkflowDraftStore();

@@ -10,8 +10,7 @@ import type { SessionView } from '../sessions/sessionView';
 import { useAdeTakeOverStore } from '../state/adeTakeOver';
 import { useNeedsAction } from './useNeedsAction';
 
-// One session row of All sessions (mockup `agents`): glyph, state, age, button, id, repo, step and
-// where it runs. A click opens it in its Sessions tab.
+// One session row of All sessions: glyph, state, age, button, id, repo, step and where it runs. A click opens it in its Sessions tab.
 const props = defineProps<{ view: SessionView; archived: boolean }>();
 
 const takeOver = useAdeTakeOverStore();

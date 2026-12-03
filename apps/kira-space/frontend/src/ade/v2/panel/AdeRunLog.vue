@@ -5,8 +5,7 @@ import { computed } from 'vue';
 import { useLog } from '../readQueries';
 import type { LogChunk, LogKind } from '../wire';
 
-// Inline log of one run or worktree setup (R28): the first page, then pushed chunks, following the
-// tail unless the reader scrolled up.
+// Inline log of one run or worktree setup: the first page, then pushed chunks, following the tail unless the reader scrolled up.
 const props = defineProps<{ kind: LogKind; id: string; maxHeight?: string }>();
 
 const log = useLog(
