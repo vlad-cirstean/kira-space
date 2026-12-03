@@ -9,7 +9,7 @@ import { logKey } from '../queries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import AdeSetupProgress from './AdeSetupProgress.vue';
 
-// Details tab Worktree setup block (SPEC2 section 6.1): the branch's setup status with its log.
+// Details tab Worktree setup block: the branch's setup status with its log.
 const props = defineProps<{ row: CardModel['rows'][number] }>();
 const ui = useAdeBoardUiStore();
 const root = ref<HTMLElement | null>(null);

@@ -17,7 +17,7 @@ import AdeStepBlock from './AdeStepBlock.vue';
 import AdeStepMover from './AdeStepMover.vue';
 import { useSwitchWorkflow } from './useSwitchWorkflow';
 
-// Task tab Workflow section (SPEC2 section 7): the workflow picker, then one block per step.
+// Task tab Workflow section: the workflow picker, then one block per step.
 const props = defineProps<{ card: CardModel }>();
 const wfUi = useAdeWorkflowsUiStore();
 const { options, switchTo } = useSwitchWorkflow();
