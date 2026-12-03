@@ -59,9 +59,7 @@ describe('runChunkedScan — frame semantics (P44 F45)', () => {
   });
 
   test('2b (P21 round 3 finding 1). chunkRowsForColumns shrinks the per-frame row budget for a wide table', () => {
-    // docs/PERF.md's own wide fixture: 60 columns. 2000 rows/frame × 60 cols is the pre-fix
-    // per-frame cost this exists to cut down; the post-fix budget must land well under it while
-    // never exceeding the original CHUNK_ROWS (a narrow table must not get slower).
+    // docs/PERF.md's wide fixture: 60 columns. 2000 rows/frame x 60 cols is the old per-frame cost; the budget must land well under it without exceeding CHUNK_ROWS (a narrow table must not slow).
     expect(chunkRowsForColumns(60)).toBeLessThan(200);
     expect(chunkRowsForColumns(60)).toBeGreaterThan(0);
     // A 1-2 column page (keyValueRowScanner's own fixed shape, or a narrow table) sees no

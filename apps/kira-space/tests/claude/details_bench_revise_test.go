@@ -1,15 +1,8 @@
 package claude
 
-// Benchmark flows F1b and F3b: read an existing large artifact and revise a small part of it, twice. A run is two `claude -p`
-// passes over the same task state; the cell is the sum, and the per-pass records (Flow "F1b#1", "F1b#2") feed the crossover
-// table. Not gated: new flows, reported for information.
-//
-//	F1b handover revision. T: the handover is in the prompt and every pass resends it whole in finish_step's
-//	    summary (today's only handover call). R: the handover is handovers/draft-implement.md; the model edits
-//	    it, then state step.finish.
-//	F3b proof revision. T: the table rows are in the prompt (proof_list lists only ordinals), proof_save resends
-//	    every step (keepOrdinal for the untouched ones). R: proof.md and its data files in the task folder,
-//	    then state step.finish files the edit.
+// Benchmark flows F1b and F3b: read a large artifact and revise a small part, twice. A run is two `claude -p` passes over one task state; the cell is the sum and per-pass records (Flow "F1b#1", "F1b#2") feed the crossover table. Not gated.
+// F1b handover revision. T: the handover is in the prompt and each pass resends it whole in finish_step's summary. R: handovers/draft-implement.md, edited by the model, then state step.finish.
+// F3b proof revision. T: rows are in the prompt (proof_list lists only ordinals) and proof_save resends every step (keepOrdinal for untouched). R: proof.md and data files in the task folder, then state step.finish.
 
 import (
 	"context"
@@ -406,9 +399,7 @@ func benchPassTable(recs []spikeRec, flows, arms []string) string {
 	return b.String()
 }
 
-// TestDetailsBenchReviseServes checks, with no claude and no tokens, that both arms seed and serve F1b and
-// F3b, that the oracles accept a correct revision of each pass and refuse the untouched start, and that a
-// second pass works over the first pass's state.
+// TestDetailsBenchReviseServes checks, with no claude and no tokens, that both arms seed and serve F1b and F3b, the oracles accept a correct revision of each pass and refuse the untouched start, and a second pass works over the first's state.
 func TestDetailsBenchReviseServes(t *testing.T) {
 	base := loadBenchBaseline(t)
 	defer func() { benchSetup = nil }()

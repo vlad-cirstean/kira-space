@@ -84,9 +84,8 @@ func requireNoRunFiles(t *testing.T, root string) {
 	})
 }
 
-// TestAgentSettingsClaude checks the real claude applies the agent settings: a headless ADE step and a
-// terminal session both run the user hook and the stdio server with the resolved secret, Kira's own
-// hooks keep working beside the user's, and no run file stays behind.
+// TestAgentSettingsClaude checks the real claude applies the agent settings: a headless ADE step and a terminal session both run the user hook and the stdio server with the resolved secret,
+// Kira's hooks keep working beside the user's, and no run file stays behind.
 func TestAgentSettingsClaude(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	p := saveAgentSettings(t, f)

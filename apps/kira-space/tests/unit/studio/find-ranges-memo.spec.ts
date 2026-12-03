@@ -1,6 +1,5 @@
-// The probe counts RegExp.prototype.exec calls: the walk is a compiled pattern
-// (editor/searchPattern.ts, shared with the data views' scanner), so a toLowerCase probe would
-// count zero on hit and miss alike and pass vacuously.
+// The probe counts RegExp.prototype.exec calls: the walk is a compiled pattern (editor/searchPattern.ts),
+// so a toLowerCase probe would count zero on hit and miss alike and pass vacuously.
 import { describe, expect, test } from 'bun:test';
 import { findRanges } from '../../../frontend/src/studio/editor/findRanges';
 

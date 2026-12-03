@@ -1,7 +1,5 @@
-// Package fakeaz is an in-process stand-in for the Azure CLI in flow tests. It is both the
-// cliprobe.Locator and the azure.Runner, so no process spawns and the host's real az is never reached.
-// It answers every argv the real provider builds, projections included, and fails any
-// organization-scoped call that lacks `--detect false`, so a flow guards the provider's argv helper.
+// Package fakeaz is an in-process Azure CLI stand-in for flow tests: it is both the cliprobe.Locator and the azure.Runner, so no process spawns and the host's az is never reached.
+// It answers every argv the real provider builds and fails any organization-scoped call lacking `--detect false`, guarding the provider's argv helper.
 package fakeaz
 
 import (
@@ -172,9 +170,8 @@ func (a *Az) ThreadContexts(id int) []ThreadContext {
 	return slices.Clone(a.contexts[id])
 }
 
-// Calls returns every recorded call, in order: "version", "defaults", "project-list", "account",
-// "pr-list:<repo key>:<status>", "pr-probe:<repo key>", "pr-show:<id>", "policy:<id>", "vote:<id>:<vote>",
-// "invoke:<resource>:<repo key>".
+// Calls returns every recorded call in order: "version", "defaults", "project-list", "account", "pr-list:<repo>:<status>", "pr-probe:<repo>", "pr-show:<id>",
+// "policy:<id>", "vote:<id>:<vote>", "invoke:<resource>:<repo>".
 func (a *Az) Calls() []string {
 	a.mu.Lock()
 	defer a.mu.Unlock()

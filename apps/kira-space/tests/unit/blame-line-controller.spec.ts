@@ -63,9 +63,7 @@ interface PendingCall {
   reject(err: unknown): void;
 }
 
-/** Answers the bound `RepoOpen`/`RepoClose` immediately and `BlameLine` per call, left to the test
- *  to resolve/reject. `repo.changed` is a real Wails event so the controller's own subscription can
- *  be driven directly. */
+/** Answers bound `RepoOpen`/`RepoClose` at once and `BlameLine` per call, left to the test to resolve or reject; `repo.changed` is a real Wails event the test drives. */
 function fakeBlameCalls(): {
   calls: PendingCall[];
   emitRepoChanged: (repoId: string) => void;

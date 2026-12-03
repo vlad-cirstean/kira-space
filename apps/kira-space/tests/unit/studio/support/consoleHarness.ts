@@ -5,9 +5,7 @@ import { setActivePinia } from 'pinia';
 import { pinia } from '../../../../frontend/src/state/pinia';
 import { benignTabsSave } from './benignTabsSave.ts';
 
-/** Shared pinia/bridge/store bootstrap for the console-*.spec.ts run()/stop() race tests —
- *  each spec drives ConsoleViewStore end to end against real store wiring. Pass
- *  `control: true` for the specs that also stub the control bridge (opsCancel). */
+/** Shared pinia/bridge/store bootstrap for console-*.spec.ts run()/stop() race tests; pass `control: true` to also stub the control bridge (opsCancel). */
 export async function bootstrapConsole(opts: { control?: boolean } = {}) {
   setActivePinia(pinia);
 

@@ -1,14 +1,6 @@
-//  - A cell is untrusted database content, but CSV/TSV copy handed it straight to a spreadsheet: a value starting with
-//    `=`/`+`/`-`/`@` is evaluated as a formula on paste (CWE-1236).
-//  - The TSV branch of parseDelimited must drop the trailing empty row as the CSV branch does, or paste blanks or inserts an
-//    extra row.
-//  - rowsToTsv/columnsToTsv must not emit tab/newline verbatim, or a cell containing either corrupts the row layout on a
-//    copy-paste round trip.
-//
-// The formula-injection guard is not applied to TSV. TSV is Plain Copy's format, not an explicit spreadsheet-bound export:
-// guarding it would write `'-5` to the clipboard for a plain copy of `-5`, and pasting it into this app's own grid would stage
-// the literal `'-5`, corrupting a same-app round trip to guard against a spreadsheet paste that is not happening. csvField
-// (Copy as CSV, an explicit spreadsheet-bound format) and rowsToInsert (a literal handed to a SQL client) keep the guard.
+// Cell content is untrusted: CSV/TSV copy must not hand `=`/`+`/`-`/`@`-leading values to a spreadsheet as formulas (CWE-1236).
+// parseDelimited's TSV branch drops the trailing empty row as CSV does; rowsToTsv/columnsToTsv never emit raw tab or newline, which would corrupt the row layout on a round trip.
+// The formula guard stays off TSV, Plain Copy's format: guarding it would copy `'-5` for `-5` and corrupt a same-app paste. csvField (Copy as CSV) and rowsToInsert keep the guard.
 import { describe, expect, test } from 'bun:test';
 import {
   columnsToTsv,

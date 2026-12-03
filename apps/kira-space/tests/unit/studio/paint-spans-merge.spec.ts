@@ -74,9 +74,7 @@ describe('mergeHighlightRanges', () => {
     ]);
   });
 
-  // A real case colorize() produces (verified against the pinned 0.56.0): it can split one token's
-  // text across two adjacent `mtkN` spans for reasons unrelated to tokenization (an internal render
-  // chunk boundary).
+  // A real case colorize() produces (pinned 0.56.0): it can split one token across two adjacent `mtkN` spans at an internal render chunk boundary.
   test('a highlight spanning a same-class base-run boundary coalesces into one run', () => {
     const base = [
       { from: 0, to: 6, classes: ['mtk1'] },

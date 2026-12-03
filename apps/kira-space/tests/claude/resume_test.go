@@ -100,9 +100,7 @@ func (f *adeFixture) stepRun(t *testing.T, taskID string) adewire.Run {
 	return best
 }
 
-// TestAdeResumeRun cuts a real agent off mid Bash call with an app restart, resumes it, releases the
-// call and expects the same Claude session to finish through state step.finish. The CLI's interrupted tool_result
-// line is not in the run log, so the check is the shared Claude session id.
+// TestAdeResumeRun cuts a real agent off mid Bash call with an app restart, resumes it, releases the call and expects the same Claude session to finish through state step.finish; the interrupted tool_result line is not in the run log, so the check is the session id.
 func TestAdeResumeRun(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	flag := filepath.Join(t.TempDir(), "flag")

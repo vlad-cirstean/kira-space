@@ -448,9 +448,7 @@ func TestAdeRebaseRun(t *testing.T) {
 	}
 }
 
-// TestAdeDetailsOnSave runs a step that files a link in links.yaml and writes its draft: Kira applies both on
-// save (or at state step.finish, its flush), the link lands as an agent artifact and the draft as the run's
-// handover. The agent calls no tool for it.
+// TestAdeDetailsOnSave runs a step that files a link in links.yaml and writes its draft: Kira applies both on save (or at step.finish), the link lands as an agent artifact and the draft as the handover; no tool call.
 func TestAdeDetailsOnSave(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	step := "  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 3m\n" +

@@ -50,9 +50,7 @@ let historyListCalls = 0;
   return [];
 };
 
-// Captured once, at module scope, so every test below (and any earlier spec file's own call() in
-// this shared bun test process) shares the same captured callback rather than each expecting its
-// own fresh registration.
+// Captured once at module scope, so every test (and earlier spec files' call() in this shared bun process) shares one callback rather than a fresh registration each.
 let capturedCallback: ((event: GrpcCallEvent) => void) | null = null;
 // biome-ignore lint/suspicious/noExplicitAny: a minimal fake, not the real onGrpcCall
 (control as any).onGrpcCall = (cb: (event: GrpcCallEvent) => void) => {

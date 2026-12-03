@@ -53,9 +53,7 @@ describe('apps/kira-space/frontend/src/studio/bridge/control.ts — unwrap (P57 
       }),
     );
 
-    // Event subscriptions (on*) and appFlushed/windowFlushed (void, fire-and-forget) call no bound
-    // method and return no promise; everything else in `control` is a request/response call unwrap
-    // must guard.
+    // Event subscriptions (on*) and appFlushed/windowFlushed (void) call no bound method and return no promise; everything else in `control` is a call unwrap must guard.
     const leakProne = new Set([
       'tabsSave',
       'collectionsList',

@@ -45,9 +45,7 @@ describe('sortSpecToText / parseSortText round-trip (finding 5)', () => {
     // 2. The box re-renders itself from the committed sort (DocumentView.vue's own watcher).
     const rerendered = sortSpecToText(typed);
 
-    // 3. The user presses Enter again (or edits anything else) — re-parsing the box's own
-    //    rendered text must recover the same field, not silently match a shorter bare key
-    //    (the pre-fix bug: "{ first-name: -1 }" re-parsed as column "name").
+    // 3. Pressing Enter again re-parses the box's rendered text and must recover the same field, not a shorter bare key (the old bug: "{ first-name: -1 }" re-parsed as column "name").
     const reparsed = parseSortText(rerendered);
     expect(reparsed).toEqual(structured('first-name', 'desc'));
   });

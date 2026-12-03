@@ -16,15 +16,9 @@ function countingMatches<T>(items: T[]): { array: T[]; iterations: () => number 
   return { array: proxy, iterations: () => count };
 }
 
-// Two properties of shared/page/search.ts (and SearchToolbar.vue's goNext/goPrev, which this file cannot reach because it is
-// a .vue SFC; a "whole entry, never a nested mutation" comment covers them).
-//
-// 1. searchState is a shallowReactive: every writer replaces a tab's entry wholesale, so deep-wrapping every match object
-//    (potentially thousands for a large scan) in a Proxy would be waste. Test 1 confirms it; test 2 confirms a whole-entry
-//    replacement is still tracked.
-// 2. createMatchIndex uses a nested Map<number, Set<C>> with native keys, not a Set<string> of `${row}:${col}` keys that
-//    would allocate a string per match on every recompute. Tests 3-5 exercise has()/isCurrent() against it, including the
-//    string-typed `col` a key/value row uses.
+// Two properties of shared/page/search.ts (SearchToolbar.vue's goNext/goPrev are a .vue SFC this file cannot reach):
+// 1. searchState is a shallowReactive: writers replace a tab's entry wholesale, so deep-wrapping thousands of matches in Proxies is waste (tests 1-2).
+// 2. createMatchIndex uses a nested Map<number, Set<C>> with native keys, not a Set<string> of `${row}:${col}` that allocates per match on every recompute (tests 3-5, including a string-typed `col`).
 
 describe('searchState reactivity (P2 R1)', () => {
   test('1. createPageSearch builds a shallow-reactive searchState, not a deep one', () => {

@@ -195,11 +195,8 @@ describe("formatConsoleText — D12 preserves the document's own trailing termin
   });
 });
 
-// `stmt.text` never carries its own ';' — when a formatted statement's own last
-// line holds a line comment, a plain join(';\n\n') put the ';' inside that comment, and the
-// splitter then saw one statement instead of two on the next Run all/Format press. Splitter rules
-// (what counts as "the last line's own comment") interacting with the rejoin — the bar this
-// codebase's unit tests apply.
+// `stmt.text` never carries its own ';': when a formatted statement's last line holds a line comment, a plain join(';\n\n') put the ';' inside it and the splitter saw one statement, not two.
+// The splitter's last-line-comment rules interact with the rejoin, which earns the unit test.
 describe('joinFormattedStatements — F9', () => {
   test('no trailing comment: an ordinary join, unchanged', () => {
     expect(joinFormattedStatements(['SELECT 1', 'SELECT 2'], false)).toBe('SELECT 1;\n\nSELECT 2');

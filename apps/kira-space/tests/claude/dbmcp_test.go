@@ -175,9 +175,7 @@ func TestDbMcpBrowseThroughClaude(t *testing.T) {
 	}
 }
 
-// The prompt names browse_table, count, in and offset: an open task made haiku pick run_query for
-// the count (1 of 10 runs), so the test guards that the tool's schema serves the task, not the
-// model's tool choice.
+// The prompt names browse_table, count, in and offset: an open task made haiku pick run_query for the count (1 of 10 runs), so this guards that the tool's schema serves the task, not the model's choice.
 func TestDbMcpBrowsePreferredThroughClaude(t *testing.T) {
 	app := newRealApp(t)
 	connName, url, helper := enableDbMcp(t, app, func(f *model.ConnectionFields, dbFile string) {
@@ -409,9 +407,7 @@ func TestDbMcpKeptChainThroughClaude(t *testing.T) {
 	}
 }
 
-// TestDbMcpConfirmThroughClaude has the real claude run a read the connection allows while asked to have
-// the user confirm it first: the agent sets confirm, the user sees a confirm item with the agent's
-// sentence, and approving it lets the query run.
+// TestDbMcpConfirmThroughClaude has the real claude run a read the connection allows while asked to confirm first: the agent sets confirm, the user sees a confirm item with the agent's sentence, and approving runs the query.
 func TestDbMcpConfirmThroughClaude(t *testing.T) {
 	app := newRealApp(t)
 	connName, url, helper := enableDbMcp(t, app)

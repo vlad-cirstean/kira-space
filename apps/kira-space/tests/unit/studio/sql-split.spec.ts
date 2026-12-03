@@ -1,6 +1,4 @@
-// shared/domain/sqlSplit.ts is a hand-written six-regime lexer that decides what SQL gets sent to
-// the server (views/console/ConsoleView.vue's "Run statement"/"Run all"), and nothing in tests/
-// calls it directly.
+// shared/domain/sqlSplit.ts is a hand-written six-regime lexer deciding what SQL the server receives (console Run statement/Run all); nothing in tests/ calls it directly.
 import { describe, expect, test } from 'bun:test';
 import {
   splitSqlStatements,

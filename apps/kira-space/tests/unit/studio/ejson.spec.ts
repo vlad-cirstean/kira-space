@@ -183,9 +183,7 @@ describe("parseIdLabel — DocumentPage.ids' own EJSON text", () => {
   });
 });
 
-// The third copy format — Relaxed Extended JSON only ever changes number/date representation
-// (spec-defined, not this app's own invention); every other wrapper is byte- identical to
-// canonical.
+// Relaxed Extended JSON only changes number/date representation (spec-defined); every other wrapper is byte-identical to canonical.
 describe('toRelaxedText — canonical -> Relaxed Extended JSON v2', () => {
   test('$numberInt/$numberLong/a finite $numberDouble unwrap to a bare JSON number', () => {
     expect(toRelaxedText('{"a":{"$numberInt":"5"},"b":{"$numberLong":"123"}}')).toBe(
@@ -230,9 +228,7 @@ describe('toRelaxedText — canonical -> Relaxed Extended JSON v2', () => {
   });
 });
 
-// The normal copy button must yield plain JSON, not JSON wrapped in Mongo/BSON type annotations, e.g.
-// `{"$date": …}`/`{"$oid": …}`, not plain JSON: toPlainJson resolves every wrapper down to its
-// plain-JSON equivalent, with no `$`-prefixed key surviving anywhere in the output.
+// The normal copy button yields plain JSON, not Mongo/BSON annotations: toPlainJson resolves every wrapper, leaving no `$`-prefixed key.
 describe('toPlainJson — every BSON wrapper resolves to a plain JSON value, no $-prefixed keys survive', () => {
   test('$oid becomes a plain string', () => {
     expect(toPlainJson('{"_id":{"$oid":"507f1f77bcf86cd799439011"}}')).toBe(

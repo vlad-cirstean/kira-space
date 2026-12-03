@@ -19,10 +19,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// DataStream is a client of the engine data plane (bridge.ServeEngineStream over an in-memory
-// connection), the way the renderer's bridge/data.ts is: JSON request frames in, FlatBuffers
-// frames out. It is the only way to drive grid read, count, preview and mutate, which have no bound
-// service method.
+// DataStream is a client of the engine data plane (bridge.ServeEngineStream over an in-memory connection) like bridge/data.ts: JSON request frames in, FlatBuffers frames out.
+// It is the only way to drive grid read, count, preview and mutate, which have no bound service method.
 type DataStream struct {
 	t    testing.TB
 	conn *pipeConn

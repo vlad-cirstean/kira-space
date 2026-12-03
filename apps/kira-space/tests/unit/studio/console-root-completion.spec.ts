@@ -1,10 +1,5 @@
-// A console opened at a connection's ROOT (path === '') has no database:/schema: segment for
-// containerPathFor/consoleRelationNames to walk to — both returned null/[] immediately, so a root
-// console (the ordinary "right-click a connection → Open query console" action) got no
-// schema-aware completion at all, even when the tree already had everything it needed cached.
-// Neither function had any test coverage before this file (the census found zero —
-// tests/unit/autocomplete-tokenizers.spec.ts, despite its name, covers only theme/completion.ts's
-// plain-field tokenizers).
+// A console opened at a connection's ROOT (path === '') has no database:/schema: segment for containerPathFor/consoleRelationNames to walk,
+// so both returned null/[] and a root console got no schema-aware completion even with a warm tree cache.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';

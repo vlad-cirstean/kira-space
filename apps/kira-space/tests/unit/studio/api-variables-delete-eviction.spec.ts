@@ -98,9 +98,7 @@ function variable(id: string, ownerId: string): ApiVariable {
   };
 }
 
-/** the reactivity rule: notifyManager batches with setTimeout(0), so a reactive reader
- *  (the `environments` computed, and the incognito-eviction watch over it) lags a resolved
- *  refetch by one macrotask — this waits that tick out. */
+/** notifyManager batches with setTimeout(0), so a reactive reader (`environments`, the incognito-eviction watch) lags a refetch by one macrotask; wait that tick out. */
 function flush(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }

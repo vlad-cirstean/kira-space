@@ -1,6 +1,4 @@
-// views/browse/state.ts's load() supersession guard and views/shared/keyvalue/state.ts's
-// cursor-strategy reload fallback are otherwise pinned only by Docker-gated Playwright steps that
-// cannot force the race they guard against.
+// load() supersession in views/browse/state.ts and the cursor-strategy reload fallback in views/shared/keyvalue/state.ts are otherwise pinned only by Docker-gated Playwright steps that cannot force their race.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';

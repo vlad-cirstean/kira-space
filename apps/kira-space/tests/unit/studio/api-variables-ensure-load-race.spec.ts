@@ -72,9 +72,7 @@ describe('loadVariableRows / refreshApiQuery race handling (P108 F2 successor)',
     await inFlight;
     await refreshing;
 
-    // What it still guarantees is that the query is left marked invalidated, so the *next* read — a
-    // real send(), never this test's own probe — does not keep trusting the stale reply and fetches
-    // again.
+    // It still leaves the query marked invalidated, so the next read (a real send(), not this probe) refetches instead of trusting the stale reply.
     const after = await loadVariableRows('collection', collectionId);
     expect(after).toEqual([variable({ id: 'fresh', value: 'fresh-value' })]);
     expect(call).toBe(2);

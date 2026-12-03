@@ -1,15 +1,6 @@
 // Two properties of project/state/tree.ts.
-//
-// 1. `children` (a Record<rowKey, TreeNode[]>, the tree's node cache) is its own nested shallowReactive. A big expanded
-//    schema or a Redis namespace can cache thousands of TreeNode objects (plus badges arrays); deep reactive() would wrap
-//    each in a Proxy, but the only two writers (loadChildren, dropConnectionState) replace or delete a whole rowKey entry,
-//    never a cached node's field. Test 1 confirms it; test 2 confirms the whole-entry replace/delete contract is still
-//    tracked. Test 3 guards the easy-to-break part: `expanded`/`loading` are Sets mutated in place (.add()/.delete()), which
-//    stay tracked only under deep reactivity, so treeState itself stays a real reactive() and only `children` opts out.
-//
-// 2. searchResult's buildRows/buildNodeRow recurse over every cached node for every connection on every recompute, and
-//    SearchBox.vue/ProjectPanel.vue write into treeState.search on every keystroke. Test 4 confirms a burst of synchronous
-//    writes (a fast typist) produces one settled update, not one per character.
+// 1. `children` (the node cache) is its own shallowReactive: writers replace or delete whole rowKey entries, never a node's field, so deep reactive() would Proxy thousands of nodes for nothing (tests 1-2); `expanded`/`loading` are Sets mutated in place, tracked only under deep reactivity, so treeState stays reactive() (test 3).
+// 2. searchResult recomputes over every cached node and SearchBox.vue writes treeState.search per keystroke: a burst of synchronous writes must settle into one update (test 4).
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';

@@ -1,6 +1,4 @@
-// ensureKeyTypes' own dedupe/supersede logic — interacting rules over an in-flight set plus a
-// loadSeq guard, the "cache invalidation with interacting rules" case CLAUDE.md's own testing bar
-// names.
+// ensureKeyTypes' dedupe/supersede logic: interacting rules over an in-flight set plus a loadSeq guard, the cache-invalidation case the testing bar names.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';

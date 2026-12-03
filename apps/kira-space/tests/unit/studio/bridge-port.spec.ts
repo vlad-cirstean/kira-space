@@ -5,9 +5,7 @@ import { getStream } from '@workbench/testing/unit/wailsRuntime';
 import * as flatbuffers from 'flatbuffers';
 import { encodeFrame, type FrameSpec } from '../../support/encodeFrame';
 
-// port.ts calls Stream('engine') once at module scope, so every test in this file drives the one
-// resulting connection through the same fake — matching how the real module uses the runtime,
-// rather than one fresh socket per test.
+// port.ts calls Stream('engine') once at module scope, so every test drives that one connection through the same fake, as the real module uses the runtime.
 const { ready, request, onPortEvent } = await import('../../../frontend/src/studio/bridge/port');
 const socket: FakeSocket = getStream('engine');
 

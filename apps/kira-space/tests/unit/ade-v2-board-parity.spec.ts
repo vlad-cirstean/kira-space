@@ -30,16 +30,13 @@ import {
 } from './support/adeV2Fixtures';
 import { type MockupComponent, runMockupV2 } from './support/mockupV2Oracle';
 
-// Parity: the board logic over the fixtures equals the mockup's `renderVals()` for status, step label and percent, task
-// action, branch tag and actions, base marker, day bands and the Needs-you list. The fixtures describe the mockup's default
-// data, with four input normalizations the mockup derives itself and the wire carries as backend facts:
-//   1. a running headless run whose session waits for input is `stuck` (the mockup reads the session);
-//   2. `pairs` are recomputed from each branch's file list, and a pair conflicts when one side is a
-//      review item (the mockup's file-overlap rule; the backend uses git merge-tree);
-//   3. `now` is 3m 40s after the `preparing` worktree setup started;
-//   4. the fixture's `tk01` session (a take-over the mockup only creates on click) is dropped.
-// Deliberate divergences (asserted in DIVERGENCE, never skipped): CI failing is dropped; the 7-day window folds later day
-// bands into Further out; undated tasks leave the plan for the Later tab.
+// Parity: board logic over the fixtures equals the mockup's `renderVals()` (status, step label, percent, actions, tags, base marker, day bands, Needs-you list),
+// after four input normalizations the mockup derives itself:
+//   1. a running headless run whose session waits for input is `stuck`;
+//   2. `pairs` are recomputed from file lists; a pair conflicts when one side is a review item (the backend uses git merge-tree);
+//   3. `now` is 3m 40s after the `preparing` setup started;
+//   4. the `tk01` session (a take-over the mockup creates on click) is dropped.
+// Divergences are asserted in DIVERGENCE, never skipped: CI failing is dropped, the 7-day window folds later bands into Further out, undated tasks go to Later.
 
 const NOW = 1790067000000 + 220_000;
 const TODAY = '2026-09-22';

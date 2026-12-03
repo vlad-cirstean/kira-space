@@ -1,12 +1,5 @@
-// rowHeight (for an expanded row) must not re-run parseRow -> parseDocument (a full EJSON parse) and visibleLines (a tree
-// walk) on every call. pruneRows evicts parseCache outside the visible window on every scroll, so bumping rowsVersion for one
-// row's togglePath would otherwise re-parse every other expanded document on the page from scratch to recompute an unchanged
-// line count. lineCounts survives pruneRows and is invalidated only by togglePath (the one row whose expansion changed) and
-// resetRows/dropRows (the whole scope). This file proves that end to end by counting real parseDocument calls through
-// registerDocumentRows' RowSource contract, the seam documents/page.ts and console/resultPages.ts register against.
-//
-// rows.ts imports vue's reactive() and state/tabRuntime.ts (registerTabRuntimeCleanup), neither of which reaches
-// window/bridge, so no window stub is needed.
+// rowHeight for an expanded row must not re-run parseRow/parseDocument (full EJSON parse) and visibleLines on every call: pruneRows evicts parseCache on scroll,
+// so bumping rowsVersion for one togglePath would otherwise re-parse every expanded document. lineCounts survives pruneRows; only togglePath, resetRows and dropRows invalidate it.
 import { describe, expect, test } from 'bun:test';
 import { compareNatural } from '@workbench/behaviour/match';
 import { setActivePinia } from 'pinia';
@@ -34,8 +27,7 @@ const originalJSONParse = JSON.parse;
 
 function withParseCounting<T>(fn: () => T): T {
   parseCalls = 0;
-  // rows.ts's own parseDocument (ejson.ts) is built on JSON.parse, with no exported hook of its
-  // own to spy on, so this instruments the built-in directly for the duration of one call.
+  // parseDocument (ejson.ts) is built on JSON.parse with no exported hook, so this instruments the built-in for one call.
   // biome-ignore lint/suspicious/noExplicitAny: instrumenting a built-in for one assertion
   (JSON as any).parse = (...args: Parameters<typeof JSON.parse>) => {
     parseCalls++;

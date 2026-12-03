@@ -1,6 +1,5 @@
-// Stop was a no-op while auto-explain's pre-run EXPLAIN batch was in flight — rt.opId held the
-// *real* run's future id, which the backend had never registered, so stopOp's
-// control.opsCancel(rt.opId) call landed on nothing.
+// Stop was a no-op while auto-explain's pre-run EXPLAIN batch ran: rt.opId held the real run's future id, which the backend never registered,
+// so opsCancel hit nothing.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';

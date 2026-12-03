@@ -95,9 +95,7 @@ func readPayloads(t *testing.T, capture string) []map[string]any {
 	return out
 }
 
-// TestHookPayloadContract catches CLI payload drift: the fields internal/harness/claude/hooks/http.go's
-// hookRequest decodes (unexported; the always-present and per-event ones are listed below) must be
-// in what the installed CLI sends, and the CLI must accept every event the hooks file names.
+// TestHookPayloadContract catches CLI payload drift: the fields hookRequest (internal/harness/claude/hooks/http.go) decodes must be in what the installed CLI sends, and the CLI must accept every event the hooks file names.
 func TestHookPayloadContract(t *testing.T) {
 	repo := flowRepo(t)
 	app := newRealApp(t, repo)
@@ -148,9 +146,7 @@ func TestHookPayloadContract(t *testing.T) {
 	}
 }
 
-// TestHookBackgroundTasks pins the payload facts the background status relies on: a Stop lists
-// running background tasks (id, type, status), a subagent's SubagentStop carries its agent_id, and
-// the last Stop, after the tasks ended, lists none. claude -p stays alive until they end.
+// TestHookBackgroundTasks pins the payload facts background status relies on: a Stop lists running background tasks (id, type, status), a subagent's SubagentStop carries its agent_id, and the last Stop lists none. claude -p stays alive until they end.
 func TestHookBackgroundTasks(t *testing.T) {
 	repo := flowRepo(t)
 	app := newRealApp(t, repo)
