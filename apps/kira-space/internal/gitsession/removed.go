@@ -14,8 +14,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 )
 
-// removed.go: reviewed lines that left the current content.
-
 // maxRemovedTextBytes bounds one entry's text on the wire; the full text stays stored.
 const maxRemovedTextBytes = 64 << 10
 
@@ -57,10 +55,8 @@ func workingSource(rec gitreview.WorkingRecord) gitreview.RemovedSource {
 	}
 }
 
-// captureCommitted stores the reviewed lines of rec that hunks (snapshot to current) delete, or a
-// whole-file row for a fully reviewed non-text record whose file is gone. unparsed marks a delta
-// without usable hunks (patch over the cap, binary current side): every reviewed line counts as
-// removed, as when the file is gone.
+// captureCommitted stores rec's reviewed lines that hunks (snapshot to current) delete, or a whole-file row for a
+// fully reviewed non-text record whose file is gone. unparsed (no usable hunks: patch over the cap, binary side) counts every reviewed line as removed.
 func (e *RepoEntry) captureCommitted(ctx context.Context, branch string, rec gitreview.FileRecord, snapshot []byte, hunks []porcelain.DiffHunk, currentAbsent, unparsed bool) error {
 	repo := e.Summary.RepoID
 	switch rec.ContentKind {
@@ -83,9 +79,8 @@ func (e *RepoEntry) captureCommitted(ctx context.Context, branch string, rec git
 	return nil
 }
 
-// captureWorking is captureCommitted for an uncommitted record against cur. hunks is the
-// snapshot-to-cur delta, nil when unchanged or not computed; unparsed marks a text delta without
-// usable hunks (patch over the cap).
+// captureWorking is captureCommitted for an uncommitted record against cur; hunks is the snapshot-to-cur delta
+// (nil when unchanged or not computed), unparsed a text delta without usable hunks.
 func (e *RepoEntry) captureWorking(ctx context.Context, branch string, rec gitreview.WorkingRecord, snapshot []byte, cur WorkingContent, hunks []porcelain.DiffHunk, unparsed bool) error {
 	repo := e.Summary.RepoID
 	switch rec.ContentKind {
@@ -134,7 +129,6 @@ func hasWorkingReview(rec gitreview.WorkingRecord) bool {
 	return false
 }
 
-// unparsedBody reports a diff body that carries no hunks to read deletions from.
 func unparsedBody(b porcelain.FileDiffBody) bool {
 	return b.Kind == porcelain.BodyTooLarge || b.Kind == porcelain.BodyBinary || b.Kind == porcelain.BodyLFSPointer
 }
@@ -146,9 +140,8 @@ func oidKey(oid string) string {
 	return oid
 }
 
-// RemovedSinceReview captures reviewed lines gone from the branch tip, then lists every stored
-// undismissed block of the branch (both origins). A failed capture is logged and the stored blocks
-// still list; a canceled context fails the call.
+// RemovedSinceReview captures reviewed lines gone from the branch tip, then lists every undismissed stored block
+// (both origins). A failed capture is logged and the stored blocks still list; a canceled context fails the call.
 func (e *RepoEntry) RemovedSinceReview(ctx context.Context, base, branch string) (ReviewRemovedResult, error) {
 	if err := e.captureCommittedRemoved(ctx, base, branch); err != nil {
 		if ctx.Err() != nil {
@@ -173,7 +166,7 @@ func (e *RepoEntry) captureCommittedRemoved(ctx context.Context, base, branch st
 		return err
 	}
 
-	renamed := map[string]string{} // old path -> new path
+	renamed := map[string]string{}
 	for _, f := range res.Files {
 		if src := renameSource(records, f.Change); src != "" {
 			renamed[src] = f.Change.Path

@@ -10,24 +10,21 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 )
 
-// headStateFromStatusBranch calls gitpreflight's own HeadStateFromBranch — status --branch's
-// header already carries HEAD's identity for free, so statusAndInProgress can refresh the entry's
-// live head without a third rev-parse/symbolic-ref spawn.
+// headStateFromStatusBranch derives HEAD state from status --branch's header, so statusAndInProgress refreshes
+// the live head without a third rev-parse/symbolic-ref spawn.
 func headStateFromStatusBranch(b porcelain.StatusBranchInfo) gitclient.HeadState {
 	return gitclient.HeadState(gitpreflight.HeadStateFromBranch(b))
 }
 
-// statusAndInProgress is the join point: the one place ParseStatus, gitops.ReadInProgressStateFiles
-// and gitpreflight.ClassifyInProgress meet, so status.get, both pre-flights and RunOp's read-back
-// all pay exactly one status spawn and can never disagree about what "in progress" means.
+// statusAndInProgress is the join point of ParseStatus, ReadInProgressStateFiles and ClassifyInProgress: status.get,
+// both preflights and RunOp's read-back pay one status spawn and cannot disagree on "in progress".
 func (e *RepoEntry) statusAndInProgress(ctx context.Context) (porcelain.StatusResult, *gitpreflight.InProgressOperation, error) {
 	var statusResult porcelain.StatusResult
 	var stateFiles gitpreflight.InProgressStateFiles
 	var statusErr error
 
-	// Captured before the spawns below — see Refs' own identical guard and cacheGeneration's own
-	// doc comment. setHead below is skipped, not just this method's own cache, since a stale head
-	// is exactly the same "serve pre-change data after the change already invalidated it" hazard.
+	// Read before the spawns (see cacheGeneration); setHead is skipped too, since a stale head is the same hazard:
+	// pre-change data served after invalidation.
 	gen := e.cacheGeneration()
 
 	var wg sync.WaitGroup
@@ -43,8 +40,7 @@ func (e *RepoEntry) statusAndInProgress(ctx context.Context) (porcelain.StatusRe
 	}()
 	go func() {
 		defer wg.Done()
-		// A plain filesystem read, not a git spawn — no read-pool slot needed, and no serialization
-		// concern against a concurrent Write.
+		// A plain filesystem read, not a git spawn: no read-pool slot, no serialization against a concurrent Write.
 		stateFiles = gitops.ReadInProgressStateFiles(e.Summary.GitDir)
 	}()
 	wg.Wait()
@@ -59,10 +55,8 @@ func (e *RepoEntry) statusAndInProgress(ctx context.Context) (porcelain.StatusRe
 	return statusResult, inProgress, nil
 }
 
-// Status is status.get's own query — the wire-shaped, display-capped summary. The verdict
-// pre-flight needs is always computed over the FULL, uncapped set: preflight.go's own callers read
-// gitpreflight.DirtyPaths directly off statusAndInProgress's raw StatusResult, never off this
-// method's own capped list.
+// Status is status.get: the wire-shaped, display-capped summary. Preflight verdicts use the full uncapped set
+// (preflight.go reads DirtyPaths off statusAndInProgress's raw result, never this capped list).
 func (e *RepoEntry) Status(ctx context.Context) (gitpreflight.StatusSummary, error) {
 	statusResult, inProgress, err := e.statusAndInProgress(ctx)
 	if err != nil {

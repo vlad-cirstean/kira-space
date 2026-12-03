@@ -10,9 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 )
 
-// rewrittenPaths reads the paths target's checkout would rewrite. target is a bare argv token: a leading
-// "-" would be read by git diff as a flag (`--output=<path>`, an arbitrary file write). validOpArg guards
-// it.
+// rewrittenPaths reads the paths target's checkout would rewrite. target is a bare argv token: a leading "-" would
+// be read by git diff as a flag (`--output=<path>`, an arbitrary file write); validOpArg guards it.
 func (e *RepoEntry) rewrittenPaths(ctx context.Context, target string) ([]string, error) {
 	if err := validOpArg("target", target); err != nil {
 		return nil, err
@@ -28,9 +27,8 @@ func (e *RepoEntry) rewrittenPaths(ctx context.Context, target string) ([]string
 	return out, nil
 }
 
-// PreflightCheckout is preflight.checkout's own orchestration: gather the reads in parallel,
-// resolve the wire's bare target against a FRESH ref snapshot (never the cache), call the pure
-// classifier.
+// PreflightCheckout is preflight.checkout: gather the reads in parallel, resolve the bare target against a fresh
+// ref snapshot (never the cache), call the pure classifier.
 func (e *RepoEntry) PreflightCheckout(ctx context.Context, target, mode string) (gitpreflight.CheckoutPreflight, error) {
 	snapshot, err := e.refsSnapshot(ctx)
 	if err != nil {
@@ -71,15 +69,14 @@ func (e *RepoEntry) PreflightCheckout(ctx context.Context, target, mode string) 
 	}), nil
 }
 
-// resolvedCommit is resolveCommit's own return shape — a commit's canonical sha and subject.
+// resolvedCommit is a commit's canonical sha and subject.
 type resolvedCommit struct {
 	Sha     string
 	Subject string
 }
 
-// resolveCommit resolves ref to its canonical sha and subject, or (nil, nil) when unresolvable (exit 128).
-// Only caller: WorktreeAddPreflight's start point. A leading "-" returns (nil, nil): `git show` would read
-// it as a flag (`--output=<path>`).
+// resolveCommit resolves ref to its canonical sha and subject, or (nil, nil) when unresolvable (exit 128) or ref
+// starts with "-" (`git show` would read it as a flag, `--output=<path>`). Only caller: WorktreeAddPreflight.
 func (e *RepoEntry) resolveCommit(ctx context.Context, ref string) (*resolvedCommit, error) {
 	if ref == "" || strings.HasPrefix(ref, "-") {
 		return nil, nil
@@ -98,9 +95,8 @@ func (e *RepoEntry) resolveCommit(ctx context.Context, ref string) (*resolvedCom
 	return &resolvedCommit{Sha: parsed.SHA, Subject: parsed.Subject}, nil
 }
 
-// isAncestorOrNot runs `merge-base --is-ancestor a b` — exit 0 yes, exit 1 or 128 (a genuinely
-// unresolvable ref, which cannot reach preflightCherryPick's own alreadyApplied read from a normal
-// graph-row sha, but this read must not itself become a hard failure over one) no.
+// isAncestorOrNot runs `merge-base --is-ancestor a b`: exit 0 yes; exit 1 or 128 (an unresolvable ref) no, so one
+// bad ref is not a hard failure.
 func (e *RepoEntry) isAncestorOrNot(ctx context.Context, a, b string) (bool, error) {
 	res, err := e.runAllowingExit(ctx, []string{"merge-base", "--is-ancestor", a, b}, 0, 1, 128)
 	if err != nil {
@@ -109,10 +105,8 @@ func (e *RepoEntry) isAncestorOrNot(ctx context.Context, a, b string) (bool, err
 	return res.ExitCode == 0, nil
 }
 
-// PreflightStashBranch is preflight.stashBranch's own orchestration: re-resolves the stash entry
-// fresh, then reuses the PreflightCheckout-shaped classification path at the stash's own base as
-// the target ("no pop prediction — clean by construction", so this reuses ClassifyCheckout), plus
-// the branch-name validation ClassifyStashBranch itself performs.
+// PreflightStashBranch is preflight.stashBranch: re-resolves the stash entry fresh, then reuses the checkout
+// classification at the stash's base (no pop prediction: clean by construction), plus ClassifyStashBranch's branch-name validation.
 func (e *RepoEntry) PreflightStashBranch(ctx context.Context, sha, branch string) (gitpreflight.StashBranchPreflight, error) {
 	entry, err := e.resolveStashEntry(ctx, sha)
 	if err != nil {

@@ -6,15 +6,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 )
 
-// subscriber coalesces per-connection delivery: note() never blocks or allocates (ORs a flag under a small
-// mutex, non-blocking wake) and one goroutine per subscriber delivers at most once per signal kind.
-// Coalescing lives in the flags, so a burst never queues N deliveries and a stuck client gets one
-// repo.changed when unstuck.
+// subscriber coalesces per-connection delivery: note() never blocks or allocates (ORs a flag, non-blocking wake)
+// and one goroutine delivers at most once per signal kind, so a burst never queues N deliveries and a stuck client gets one repo.changed when unstuck.
 type subscriber struct {
 	repoID string
-	// deliver ends in a connection's emit, which can itself block on a full send
-	// buffer behind a wedged socket — precisely why it only ever runs on this subscriber's own
-	// goroutine, never on the watcher's.
+	// deliver ends in a connection's emit, which can block on a full send buffer behind a wedged socket, so it only
+	// runs on this subscriber's goroutine, never the watcher's.
 	deliver func(Event)
 
 	mu       sync.Mutex
@@ -37,7 +34,7 @@ func newSubscriber(repoID string, deliver func(Event)) *subscriber {
 	return s
 }
 
-// note is called from the watcher's own goroutine (RepoEntry.note) — it must never block.
+// note is called from the watcher's goroutine (RepoEntry.note) and must never block.
 func (s *subscriber) note(sig gitclient.Signal) {
 	s.mu.Lock()
 	switch sig {

@@ -7,10 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsearch"
 )
 
-// Search runs gitsearch.Scan over this walk's rev set (w.spec) so every hit is a revealable graph row,
-// inside entry.Repo.Read (a scan terminates; unlike logsession's direct spawn it cannot hold a slot
-// forever). A new call cancels the previous scan. searchGen lets an older deferred cleanup tell it is
-// superseded, so it cannot nil a newer call's searchCancel.
+// Search runs gitsearch.Scan over w.spec's rev set, so every hit is a revealable row, inside Repo.Read (a scan
+// terminates; logsession's spawn would hold a slot forever). A new call cancels the previous scan; searchGen stops an older deferred cleanup from nilling a newer searchCancel.
 func (w *Walk) Search(ctx context.Context, q gitsearch.Query, limit int) (gitsearch.Result, error) {
 	matcher, err := gitsearch.Compile(q)
 	if err != nil {

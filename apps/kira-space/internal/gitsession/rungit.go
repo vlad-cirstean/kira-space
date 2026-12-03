@@ -22,8 +22,8 @@ const (
 // in a large repository never sits whole in memory.
 const GitStdoutTail = 2 << 20
 
-// RunGit runs one git command an agent asked for in dir and returns its result with stdout capped to the last GitStdoutTail bytes (Result.StdoutTruncated); a non-zero exit is
-// not an error. args is the verb and its arguments, without -C.
+// RunGit runs one git command an agent asked for in dir and returns its result with stdout capped to the last
+// GitStdoutTail bytes (Result.StdoutTruncated); a non-zero exit is not an error. args is the verb and its arguments, without -C.
 func (e *RepoEntry) RunGit(ctx context.Context, dir string, args, env []string, kind GitRunKind) (gitclient.Result, error) {
 	spec := gitclient.Spec{Dir: dir, Args: args, Env: env, StdoutTail: GitStdoutTail}
 	run := func(ctx context.Context) (gitclient.Result, error) {
