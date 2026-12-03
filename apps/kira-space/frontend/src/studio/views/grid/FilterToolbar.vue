@@ -31,10 +31,10 @@ const gridViewStore = useGridViewStore();
 
 const rt = computed(() => gridViewStore.runtime[props.tab.id]);
 
-// The failure itself shows in DataView.vue's error strip; this points at the field that caused it.
+// The failure shows in DataView.vue's error strip; this points at the causing field.
 const hasError = computed(() => rt.value?.status === 'error');
 
-// Same dialect as PreviewCommandPanel.vue/ConsoleView.vue; undefined for non-SQL kinds, which filterCompletion.ts treats as non-Postgres.
+// Same dialect as PreviewCommandPanel.vue; `undefined` for non-SQL kinds, treated as non-Postgres.
 const dialect = computed(() =>
   sqlDialectFor(connectionsStore.connectionRecord(props.tab.connectionId)?.kind),
 );
@@ -54,7 +54,7 @@ function sortToText(sort: SortSpec | null): string {
     .join(', ');
 }
 
-// Typed-but-unapplied text lives in the runtime store: tab-next/tab-prev switch tabs without a blur, which would drop it.
+// Draft text lives in the runtime store: tab switches without a blur would drop it.
 const whereText = computed({
   get: () => gridViewStore.runtime[props.tab.id]?.whereDraft ?? props.tab.state.filter ?? '',
   set: (v: string) => gridViewStore.setFilterDraft(props.tab.id, { where: v }),
@@ -64,8 +64,8 @@ const orderByText = computed({
   set: (v: string) => gridViewStore.setFilterDraft(props.tab.id, { orderBy: v }),
 });
 
-// Watch two primitive getters, not `watch(tab)`: `patchDataTabState` mutates `tab.state` in place, so a non-deep watch misses it (the
-// ORDER BY field went stale after a header click). An external change wins over any draft. Not immediate: a remount keeps the draft.
+// Watch two primitive getters: `patchDataTabState` mutates `tab.state` in place, so `watch(tab)`
+// misses it. External change beats a draft.
 watch(
   () => props.tab.state.filter,
   () => gridViewStore.setFilterDraft(props.tab.id, { where: null }),
@@ -77,7 +77,7 @@ watch(
 
 function recordHistory(where: string | null, orderBy: SortSpec | null): void {
   if (!props.tab.connectionId) return;
-  // A no-op filter (both null) is dropped server-side — nothing to special-case here.
+  // A no-op filter (both null) is dropped server-side.
   fireAndForget(
     control.queriesHistoryRecord(props.tab.connectionId, props.tab.path, where, orderBy),
     'recordFilterHistory',
@@ -86,7 +86,8 @@ function recordHistory(where: string | null, orderBy: SortSpec | null): void {
 
 async function applyWhere(): Promise<void> {
   const value = whereText.value.trim() === '' ? null : whereText.value.trim();
-  // A blur fires on every focus loss: re-applying an unchanged WHERE would reset paging/count and race an in-flight runCount.
+  // Blur fires on every focus loss; re-applying an unchanged WHERE would reset paging and race
+  // `runCount`.
   if (value === (props.tab.state.filter ?? null)) {
     gridViewStore.setFilterDraft(props.tab.id, { where: null });
     return;
@@ -104,7 +105,7 @@ async function applyOrderBy(): Promise<void> {
   recordHistory(props.tab.state.filter, sort);
 }
 
-// The filter row is permanent (Clear, never close): empties both fields and refetches via the same setFilter/setSort as the blur handlers.
+// Permanent filter row: Clear empties both fields and refetches via `setFilter`/`setSort`.
 async function onClear(): Promise<void> {
   gridViewStore.setFilterDraft(props.tab.id, { where: '', orderBy: '' });
   await gridViewStore.setFilter(props.tab.id, null);
@@ -113,7 +114,7 @@ async function onClear(): Promise<void> {
   recordHistory(null, null);
 }
 
-// AutocompleteField's `@escape` fires only once its dropdown is closed, so blurring the active element blurs the field.
+// AutocompleteField's `@escape` fires only once its dropdown is closed.
 function onWhereEscape(): void {
   gridViewStore.setFilterDraft(props.tab.id, { where: null });
   (document.activeElement as HTMLElement | null)?.blur();
@@ -124,7 +125,7 @@ function onOrderByEscape(): void {
 }
 
 const historyOpen = ref(false);
-// PopoverAnchor's `:reference` takes the trigger's DOM node directly (the `.$el` idiom, as in ConsoleView.vue's savedMenuTriggerEl).
+// PopoverAnchor's `:reference` takes the trigger's DOM node directly.
 const historyTriggerEl = ref<{ $el: HTMLElement } | null>(null);
 
 function applyFromHistory(where: string | null, orderBy: SortSpec | null): void {
@@ -137,7 +138,7 @@ function applyFromHistory(where: string | null, orderBy: SortSpec | null): void 
 </script>
 
 <template>
-  <!-- One row, two prefixed inputs, one verb: permanent, so Clear rather than a close button that would change the grid's height. -->
+  <!-- Permanent row, so Clear rather than a close button that would change the grid height. -->
   <div class="relative">
     <TooltipIconButton
       :icon="ICON.history"

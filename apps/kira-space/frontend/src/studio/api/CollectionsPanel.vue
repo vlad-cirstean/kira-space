@@ -25,20 +25,21 @@ const collectionsStore = useCollectionsStore();
 const importCurlStore = useImportCurlStore();
 const variablesStore = useVariablesStore();
 
-// A real tree mounted through the panel-shell geometry of ProjectPanel.vue; the header's `new-request` testid is the one front door (tests/ui/api-ui-consistency.spec.ts asserts the empty-state duplicates do not exist).
-// `empty` means no collections only (this panel shows collections alone) and gates the search box.
+// Tree in ProjectPanel.vue's panel-shell geometry; header `new-request` testid is the one front
+// door. `empty` means no collections and gates the search box.
 const empty = computed(() => collectionsStore.collections.length === 0);
 
-// useCollectionsStore's app-lifetime query observer fetches the tree on store creation, so nothing triggers on mount; PanelShell renders #body once `empty` reads false, following the query's data.
+// The store's app-lifetime query observer fetches on creation; PanelShell renders #body once
+// `empty` is false.
 
-// Runtime-only collapse state for the two categories (a panel section is not worth a storage round trip, as ConsoleViewRuntime). Collections starts expanded; Environments starts collapsed.
+// Runtime-only collapse state, not worth storage. Collections starts expanded, Environments
+// collapsed.
 const collectionsExpanded = ref(true);
 function onSearch(value: string): void {
   collectionsStore.search = value;
 }
 
-// PanelShell's own header/search-reveal/type-ahead-redirect logic, via the
-// shared usePanelHeaderSearch composable rather than an inline copy.
+// Shared usePanelHeaderSearch composable, not an inline copy of PanelShell's search logic.
 const rootEl = useTemplateRef<HTMLElement>('rootEl');
 const { showSearch, toggleSearch } = usePanelHeaderSearch(rootEl, {
   stateKey: 'api:panel',
@@ -63,7 +64,7 @@ function onImportCurl(): void {
   importCurlStore.openImportCurlDialog();
 }
 
-// Palette entries Dynamic values… and Import from curl…, which have no visible control; registered by the panel (mounted for all of Api mode) since none is tab-scoped.
+// Palette entries without a visible control, registered here since none is tab-scoped.
 let unregisterCommands: Array<() => void> = [];
 onMounted(() => {
   unregisterCommands = [
@@ -128,7 +129,7 @@ onUnmounted(() => {
       <div class="min-h-0 flex-1">
         <div class="flex h-full min-h-0 flex-col">
           <ImportReportStrip />
-          <!-- Collections category: flex 1 always, so its collapse (rarer than environments', which starts collapsed) never fights the environments category's 40% cap. -->
+          <!-- Flex 1 always, so collapse never fights the environments 40% cap. -->
           <div class="flex flex-1 min-h-0 flex-col" :class="{ collapsed: !collectionsExpanded }">
             <SectionHeading
               :label="t('studio.api.collections.title')"

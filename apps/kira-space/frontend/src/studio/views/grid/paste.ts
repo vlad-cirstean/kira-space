@@ -1,4 +1,4 @@
-// Pure target resolution and cell staging for SlickGridHost.vue's `onPaste`; the SFC keeps the guards and the clipboard read.
+// Target resolution and cell staging for SlickGridHost.vue's `onPaste`.
 import type { TabularPage } from '@shared/protocol/page';
 import type { Selection } from '../shared/slick/selection';
 import { usePendingChangesStore } from './pendingChanges';
@@ -6,12 +6,14 @@ import { pasteTargetRows } from './slick/rowValues';
 
 export interface PasteTarget {
   startCol: number;
-  /** Page row for pasted row `ri`, or `undefined`/negative to skip (a `range` target list can run out before the clipboard). */
+  /** Page row for pasted row `ri`; `undefined` or negative skips (a `range` list can run out). */
   rowAt: (ri: number) => number | undefined;
 }
 
-/** Every kind uses the filter-aware mapping `range` uses: plain `startRow + ri` could hit a row the search filter hides (invisible write).
- * `row` kind: clipboard row `ri` maps to the `ri`-th selected row, extras continue into the insert region; `cell`: same walk from one anchor. */
+/**
+ * Every kind uses `range`'s filter-aware mapping: plain `startRow + ri` could write a row the
+ * search filter hides.
+ */
 export function resolvePasteTarget(
   sel: Extract<Selection, { kind: 'cell' | 'range' | 'row' }>,
   page: TabularPage,
@@ -42,14 +44,19 @@ function columnIsGenerated(page: TabularPage, name: string): boolean {
   return page.columns.find((c) => c.name === name)?.generated ?? false;
 }
 
-/** An empty pasted field is NULL in a nullable column (OQ-GRID-1), `''` where NULL is refused: TSV cannot spell NULL, and `''`
- * breaks a nullable int or timestamp at commit. */
+/**
+ * Empty pasted field is NULL in a nullable column, `''` where NULL is refused: TSV cannot spell
+ * NULL.
+ */
 function pastedValue(page: TabularPage, name: string, text: string): string | null {
   if (text !== '') return text;
   return page.columns.find((c) => c.name === name)?.nullable ? null : text;
 }
 
-/** Stages one clipboard row at `startCol..`: an existing page row via `stageEdit`, a new one (`isNewRow`) via `stageInsertValue`, skipping generated columns. */
+/**
+ * Stages one clipboard row from `startCol`: `stageEdit` for page rows, `stageInsertValue` for new
+ * ones.
+ */
 function stagePastedRow(
   tabId: string,
   page: TabularPage,
@@ -74,7 +81,7 @@ function stagePastedRow(
         );
       }
     } else if (!columnIsGenerated(page, name)) {
-      // A generated column is server-computed: pasting into one on an existing row would stage an UPDATE the engine refuses at commit.
+      // Generated columns are server-computed; staging an UPDATE into one is refused at commit.
       const value = pastedValue(page, name, cols[ci] as string);
       if (value === null) pendingChangesStore.stageNull(tabId, row, name);
       else pendingChangesStore.stageEdit(tabId, row, name, value);
@@ -82,8 +89,10 @@ function stagePastedRow(
   }
 }
 
-/** Stages every pasted cell at `target`; new rows (`row >= page.rowCount`) go via `addInsertRow`/`stageInsertValue`, a staged insert
- * updates in place. Returns touched display rows, reused inserts included. */
+/**
+ * Stages every pasted cell at `target`, adding rows past `page.rowCount`; returns touched display
+ * rows.
+ */
 export function applyPastedCells(
   tabId: string,
   page: TabularPage,
@@ -91,7 +100,7 @@ export function applyPastedCells(
   target: PasteTarget,
   parsed: readonly (readonly string[])[],
 ): ReadonlySet<number> {
-  // Same rule for inserts: a generated column is dropped rather than staged into an insert the server rejects.
+  // Same rule for inserts: drop generated columns.
   const insertColumns = columns.filter((name) => !columnIsGenerated(page, name));
   const insertIds = new Map<number, string>();
   const pendingChangesStore = usePendingChangesStore();

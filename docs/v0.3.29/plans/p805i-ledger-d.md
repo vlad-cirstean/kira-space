@@ -171,3 +171,6 @@
 - apps/kira-space/frontend/src/studio/views/shared/page/store.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~25% of BASE2
 - apps/kira-space/frontend/src/studio/views/shared/viewOp.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~25% of BASE2
 - apps/kira-space/frontend/src/views/repo/ReviewThread.vue budget: remaining comments are per-constraint whys (view/state invariants); cut ~25% of BASE2
+- apps/kira-space/frontend/src/studio/api/CollectionsPanel.vue:110 (34 words): frozen multi-line template HTML comment, hunks proof forbids edit
+- apps/kira-space/frontend/src/studio/api/CollectionsPanel.vue:110 width: frozen multi-line template HTML comment, hunks proof forbids edit
+- apps/kira-space/frontend/src/studio/api/CollectionsPanel.vue:111 width: frozen multi-line template HTML comment, hunks proof forbids edit
