@@ -14,7 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// quoteIdent is read.ts's quoteIdent.
+// quoteIdent quotes a SQLite identifier with double quotes.
 var quoteIdent = adapters.QuoteIdentDouble
 
 var (
@@ -22,8 +22,8 @@ var (
 	temporalType = regexp.MustCompile(`^(DATE|DATETIME|TIMESTAMP)$`)
 )
 
-// typeClassFor is read.ts's: SQLite's five type-affinity rules over the declared type string, plus BOOLEAN,
-// the DATE family and JSON. 'other' for an undeclared or STRICT ANY column.
+// typeClassFor maps SQLite's five type-affinity rules over the declared type string, plus BOOLEAN, the DATE family and JSON;
+// 'other' for an undeclared or STRICT ANY column.
 func typeClassFor(declaredType string) page.TypeClass {
 	base := strings.ToUpper(strings.TrimSpace(declaredType))
 	switch {
@@ -48,9 +48,8 @@ func typeClassFor(declaredType string) page.TypeClass {
 	}
 }
 
-// resolveKeysetColumnMeta is read.ts's own inline helper: a rowid table's own rowid is not a
-// declared column, so it needs a synthetic ColumnMeta only for fetch purposes when it is the chosen
-// tiebreaker — never added to target.Columns, never shown as a page column.
+// resolveKeysetColumnMeta builds a synthetic ColumnMeta for a rowid table's rowid when it is the chosen tiebreaker: it is not
+// a declared column, so it is fetched but never added to target.Columns or shown.
 func resolveKeysetColumnMeta(target ReadTarget, name string) (model.ColumnMeta, error) {
 	for _, c := range target.Columns {
 		if c.Name == name {
@@ -63,23 +62,20 @@ func resolveKeysetColumnMeta(target ReadTarget, name string) (model.ColumnMeta, 
 	return model.ColumnMeta{}, adapters.New(adapters.CodeQuery, "keyset tiebreaker column not found: "+name, nil)
 }
 
-// selectExpr wraps an identifier to avoid a modernc behaviour: Next() re-parses TEXT into time.Time for
-// DATE/DATETIME/TIMESTAMP columns when the text looks like a date (verified in rows.go and live), with no
-// DSN option to disable it.
+// selectExpr wraps an identifier because modernc's Next() re-parses date-looking TEXT in DATE/DATETIME/TIMESTAMP
+// columns into time.Time, with no DSN option to disable it.
 func selectExpr(ident string) string {
 	return "CASE WHEN typeof(" + ident + ") = 'text' THEN " + ident + " || '' ELSE " + ident + " END"
 }
 
-// readReq is adapter.ts's ReadRequest minus Path.
+// readReq is ReadRequest minus Path.
 type readReq = adapters.ReadReq
 
 func questionPlaceholder(int) string { return "?" }
 
-// readPage is read.ts's readPage.
+// readPage reads one page of a table or view.
 func readPage(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, target ReadTarget, req readReq) (page.TabularPage, error) {
-	// the fallback chain is primary key, else a unique (all-NOT-NULL) index, else — a step
-	// further than the other SQL adapters can offer — the table's own implicit rowid, which every
-	// rowid table has for free regardless of whether it declares a primary key at all.
+	// The tiebreaker fallback chain is primary key, else a unique (all-NOT-NULL) index, else the table's implicit rowid.
 	var extraTiebreaker []string
 	if target.RowidColumn != nil {
 		extraTiebreaker = []string{*target.RowidColumn}
@@ -128,15 +124,12 @@ func readPage(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, target Re
 	query := adapters.BuildPageSQL(relationSQL, selectList, whereSQL, plan.OrderBySQL, req, questionPlaceholder, addParam)
 	params := *paramsPtr
 
-	// Streamed into the builder, not materialized: BuildKeysetPosition's CellAt reads only the first and
-	// last displayed row, the only full-width fetch rows kept. "LIMIT pageSize+1" yields at most one extra
-	// row, which the callback declines to push or track.
+	// Streamed into the builder, not materialized: BuildKeysetPosition's CellAt reads only the first and last displayed row;
+	// "LIMIT pageSize+1" yields at most one extra row, which the callback declines to push or track.
 	builder := page.NewTabularPageBuilder(columns)
 	var collector adapters.KeysetPageCollector
 	var firstRow, lastRow []any
-	// cells is pure AppendRow scratch — unlike row (retained below via firstRow/lastRow), AppendRow
-	// copies every cell into the builder's own scratch buffers synchronously and never keeps cells
-	// itself, so one allocation for the whole page is enough instead of one per row (P2 R2, #95).
+	// cells is AppendRow scratch: AppendRow copies every cell synchronously and keeps none, so one allocation serves the whole page.
 	cells := make([]*string, len(projectedColumns))
 	err = streamArrayQuery(ctx, conn, query, params, op, true, func(row []any) error {
 		if !collector.Track(req.PageSize) {
@@ -170,7 +163,7 @@ func readPage(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, target Re
 		})
 }
 
-// countRows is read.ts's countRows.
+// countRows counts a table's rows under the filter and conditions.
 func countRows(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, target QualifiedName, filter *string, conds []model.Condition, columns []model.ColumnMeta) (adapters.CountResult, error) {
 	relationSQL := quoteIdent(target.Database) + "." + quoteIdent(target.Table)
 	addParam, paramsPtr := adapters.NewParamAccumulator()
@@ -195,9 +188,8 @@ func countRows(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, target Q
 	return adapters.CountResult{Value: value, Exact: true}, nil
 }
 
-// toCellText switches on the value's Go type, not the declared column type (SQLite is dynamically typed).
-// The time.Time case is reached only from the console running raw SQL against a date-typed column, which
-// selectExpr cannot rewrite.
+// toCellText switches on the value's Go type, not the declared type (SQLite is dynamically typed); time.Time arrives
+// only from console raw SQL on a date-typed column, which selectExpr cannot rewrite.
 func toCellText(value any) *string {
 	if value == nil {
 		return nil

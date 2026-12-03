@@ -56,8 +56,7 @@ func TestSqlite_AuthMatrix(t *testing.T) {
 					[]string{"CREATE TABLE p26_ro_matrix_scratch (id INTEGER)"},
 					adapters.CodeUnsupported,
 				),
-				// : a read-only file under the lane. The write targets a seeded table, since this
-				// connection cannot create a scratch one.
+				// A read-only file under the lane; the write targets a seeded table since this connection cannot create one.
 				testsupport.ReadLaneRefusesWrite(testsupport.ReadLaneCase{
 					Path:  testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "main")),
 					Write: "INSERT INTO regions (id, name) VALUES (9602, 'p602')", WantErr: "readonly",
@@ -106,8 +105,7 @@ func TestSqlite_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{FailWith: adapters.CodeConnect},
 		},
 		{
-			// client.go's own comment: net/url.Parse's Path comes back one leading slash short of
-			// the real absolute path, so the URI needs four slashes after the scheme, not three.
+			// net/url.Parse's Path comes back one leading slash short of the absolute path, so the URI needs four slashes after the scheme.
 			Name: "uri mode, sqlite:////abs/path",
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
 				c.Mode = "uri"

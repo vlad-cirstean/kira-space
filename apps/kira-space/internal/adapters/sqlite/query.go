@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// The patterns assertSingleStatement strips after the first top-level ';' (whitespace, one trailing ';',
-// SQL comments, as query.ts), as regexes since the remainder opens outside any string literal.
+// The patterns assertSingleStatement strips after the first top-level ';' (whitespace, one trailing ';', SQL comments), as
+// regexes since the remainder opens outside any string literal.
 var (
 	commentLine           = regexp.MustCompile(`--[^\n]*`)
 	commentBlock          = regexp.MustCompile(`(?s)/\*.*?\*/`)
@@ -114,9 +114,8 @@ func scanBacktickArm(s string, i int) (nextIndex, nextState int) {
 	return scanQuoteArm(s, i, '`', scanBacktick)
 }
 
-// firstTopLevelSemicolon returns the byte index of the first ';' outside comments and quoted literals, or
-// -1. database/sql exposes no driver-consumed signal (modernc detects multi-statement via pzTail
-// internally), so the text is parsed.
+// firstTopLevelSemicolon returns the byte index of the first ';' outside comments and quoted literals, or -1.
+// The text is parsed because database/sql exposes no driver-consumed signal.
 func firstTopLevelSemicolon(s string) int {
 	state := scanNormal
 	trigger := createTrigger.MatchString(s)
@@ -156,9 +155,8 @@ func firstTopLevelSemicolon(s string) int {
 	return -1
 }
 
-// assertSingleStatement tolerates only whitespace, one trailing ';' and comments after the first top-level
-// ';'; anything else is a smuggled second statement. modernc runs a multi-statement string in full, so the
-// check must precede the driver.
+// assertSingleStatement tolerates only whitespace, one trailing ';' and comments after the first top-level ';'.
+// It must precede the driver, which runs a multi-statement string in full.
 func assertSingleStatement(sqlText string) error {
 	idx := firstTopLevelSemicolon(sqlText)
 	if idx < 0 {
@@ -175,9 +173,8 @@ func assertSingleStatement(sqlText string) error {
 
 var setCommand = adapters.SetCommand
 
-// runRows is query.ts's runQuery with a per-row scan callback (like mysqlfamily/catalog.go's queryExec),
-// used by catalog.go's pragma reads and read.go's row reads. ctx is always the adapter-owned driverCtx
-// (adapter.go's runOnConn).
+// runRows runs a query with a per-row scan callback, used by catalog.go's pragma reads and read.go's row reads; ctx is
+// always the adapter-owned driverCtx.
 func runRows(ctx context.Context, conn *sql.Conn, sqlText string, params []any, op *adapters.OpCtx, logParams bool, scan func(*sql.Rows) error) error {
 	setCommand(op, sqlText, params, logParams)
 	if err := assertSingleStatement(sqlText); err != nil {
@@ -203,14 +200,10 @@ func runRows(ctx context.Context, conn *sql.Conn, sqlText string, params []any, 
 	return nil
 }
 
-// runArrayQuery scans every row positionally into []any with the driver's native cell value
-// (nil/int64/float64/string/[]byte; DATE/DATETIME/TIMESTAMP columns are coerced, see selectExpr and
-// toCellText). int64 is exact, so no big-int option is needed.
+// runArrayQuery scans rows positionally into []any with the driver's native values; int64 is exact, so no big-int option.
 func runArrayQuery(ctx context.Context, conn *sql.Conn, sqlText string, params []any, op *adapters.OpCtx, logParams bool) ([][]any, error) {
 	var out [][]any
-	// The column count is fixed for the life of rows — rows.Columns() itself allocates a fresh
-	// []string every call, so calling it once (P2 R2, task #95) instead of on every row cuts one
-	// allocation the row count never actually needs.
+	// The column count is fixed for the life of rows; rows.Columns() allocates a fresh []string every call, so call it once.
 	var numCols int
 	var gotCols bool
 	err := runRows(ctx, conn, sqlText, params, op, logParams, func(rows *sql.Rows) error {
@@ -263,9 +256,7 @@ func streamArrayQuery(ctx context.Context, conn *sql.Conn, sqlText string, param
 	})
 }
 
-// runCommand is mutate.ts's runQuery-for-writes counterpart — INSERT/UPDATE/DELETE, never SELECT.
-// suppressCommand mirrors mutate.ts's own "setCommand was already called once for the whole batch"
-// rule (P5 precedent).
+// runCommand runs INSERT, UPDATE or DELETE, never SELECT. suppressCommand means setCommand was already called once for the whole batch.
 func runCommand(ctx context.Context, conn *sql.Conn, sqlText string, params []any, op *adapters.OpCtx, suppressCommand bool) (int64, error) {
 	if !suppressCommand {
 		op.SetCommand(sqlText)

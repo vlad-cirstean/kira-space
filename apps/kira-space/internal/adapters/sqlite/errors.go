@@ -10,9 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// SQLite primary result codes (sqlite3.h): an extended code (2067 for SQLITE_CONSTRAINT_UNIQUE) has the
-// primary code in its low byte, as errors.ts assumes; modernc.org/sqlite's *Error.Code() re-derived against
-// the real driver.
+// SQLite primary result codes (sqlite3.h): an extended code (2067 for SQLITE_CONSTRAINT_UNIQUE) has the primary code in its low byte.
 const (
 	cantOpen = 14
 	notADB   = 26
@@ -45,8 +43,7 @@ func mapError(err error) error {
 		return adapters.New(adapters.CodeQuery, se.Error(), err)
 	}
 
-	// database/sql's own "the handle/conn/tx is already gone" sentinels — the Go analogue of
-	// node:sqlite's ERR_INVALID_STATE (a statement used after the database closed).
+	// database/sql's "handle/conn/tx is already gone" sentinels: a statement used after the database closed.
 	if errors.Is(err, sql.ErrConnDone) || errors.Is(err, sql.ErrTxDone) || errors.Is(err, driver.ErrBadConn) {
 		return adapters.New(adapters.CodeConnect, err.Error(), err)
 	}

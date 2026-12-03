@@ -16,9 +16,8 @@ func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapte
 	return adapters.ClassifySQL(statement, adapters.SQLiteDialect), nil
 }
 
-// columnsFor is console.ts's: a column's declared origin type ('INTEGER', 'TEXT', "" for an expression), as
-// pragma_table_xinfo; typeClassFor is the read path's. execute() never consults the catalog, so console
-// results are read-only.
+// columnsFor builds descriptors from each column's declared origin type ('INTEGER', 'TEXT', "" for an expression) as in
+// pragma_table_xinfo; execute() never consults the catalog, so console results are read-only.
 func columnsFor(names, declTypes []string) []page.ColumnDescriptor {
 	columns := make([]page.ColumnDescriptor, len(names))
 	for i, name := range names {
@@ -90,7 +89,7 @@ func runOneStatement(ctx context.Context, conn *sql.Conn, sqlText string, args [
 	return builder.Finish(page.CappedPosition(builder.RowCount(), truncated)), nil
 }
 
-// execute is console.ts's own execute.
+// execute runs the console batch on one connection under the shared result cap.
 func execute(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, statements []string, params []model.BindParam, limit page.ResultCap) ([]page.Page, error) {
 	if len(statements) == 0 {
 		return nil, adapters.T(adapters.CodeQuery, "backend.studio.adapter.noStatements.body", nil, nil)
@@ -99,7 +98,7 @@ func execute(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, statements
 	if err != nil {
 		return nil, err
 	}
-	// One op-log row for the whole batch (P5 precedent), not one per statement.
+	// One op-log row for the whole batch, not one per statement.
 	op.SetCommand(adapters.CommandWithParams(adapters.JoinConsoleStatements(statements, "--"), params, adapters.ParamQuestion))
 
 	pages := make([]page.Page, len(statements))
@@ -117,10 +116,8 @@ func execute(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, statements
 	return pages, nil
 }
 
-// reportTransaction records the session's transaction state on op. modernc.org/sqlite lacks
-// sqlite3_get_autocommit, so it probes: BEGIN fails with "cannot start a transaction within a transaction"
-// when one is open, and a successful BEGIN is rolled back at once. The probe has its own deadline, so a
-// cancelled batch still reports.
+// reportTransaction probes the transaction state because modernc lacks sqlite3_get_autocommit: BEGIN fails inside a
+// transaction, and a successful BEGIN is rolled back. The probe has its own deadline so a cancelled batch still reports.
 func reportTransaction(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx) {
 	probeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()

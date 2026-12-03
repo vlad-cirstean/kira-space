@@ -10,8 +10,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-// countingExecutor wraps a real *sql.Conn as a QueryExecutor, counting how many queries actually
-// ran — the direct measure of the N+1 this finding is about.
+// countingExecutor counts the queries run, the direct measure of the N+1.
 func countingExecutor(conn *sql.Conn) (QueryExecutor, *int) {
 	calls := 0
 	exec := func(query string, params []any, scan func(*sql.Rows) error) error {

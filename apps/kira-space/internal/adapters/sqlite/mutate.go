@@ -9,18 +9,16 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// endTransactionTimeout bounds the cleanup ROLLBACK (as postgres and mysqlfamily console.go). It must run
-// even on a cancelled ctx, since ExecContext refuses without reaching the driver, which would leave the
-// pooled conn inside a stale BEGIN IMMEDIATE.
+// endTransactionTimeout bounds the cleanup ROLLBACK. It must run even on a cancelled ctx, which ExecContext refuses without
+// reaching the driver, leaving the pooled conn inside a stale BEGIN IMMEDIATE.
 const endTransactionTimeout = 5 * time.Second
 
-// literalRenderer adapts sqlmutate.go's LiteralRenderer to the adapters.ValueRenderer shape
-// RenderRowOp expects — preview() never touches params, so this closure just ignores it.
+// literalRenderer adapts LiteralRenderer to adapters.ValueRenderer; preview never touches params.
 func literalRenderer(name string, value *string, _ *[]any) (string, error) {
 	return adapters.LiteralRenderer(name, value)
 }
 
-// preview is mutate.ts's preview — synchronous: no catalog lookup, no network.
+// preview is synchronous: no catalog lookup, no network.
 func preview(plan model.MutationPlan) ([]string, error) {
 	database, table, err := adapters.ResolveDatabaseTablePath(plan.Path)
 	if err != nil {
@@ -30,16 +28,14 @@ func preview(plan model.MutationPlan) ([]string, error) {
 	return adapters.PreviewSQLMutation(plan, relationSQL, literalRenderer, quoteIdent)
 }
 
-// mutate is mutate.ts's own — BEGIN IMMEDIATE, not a deferred BEGIN, so a contended file fails
-// before a single row has changed rather than mid-batch.
+// mutate uses BEGIN IMMEDIATE, not a deferred BEGIN, so a contended file fails before a row has changed rather than mid-batch.
 func mutate(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, readOnly bool, plan model.MutationPlan) (model.MutationResult, error) {
 	resolve := func() (relationSQL, qualifiedName string, columns []model.ColumnMeta, primaryKey []string, err error) {
 		database, table, err := adapters.ResolveDatabaseTablePath(plan.Path)
 		if err != nil {
 			return "", "", nil, nil, err
 		}
-		// Fresh in this same op — never trusts a column name the renderer sent without re-checking it
-		// against the catalog right now (same discipline resolveProjection uses on the read path).
+		// Fresh in this same op: never trusts a column name the renderer sent without re-checking it against the catalog.
 		exec := execFor(ctx, conn, op)
 		target, err := getReadTarget(exec, database, table)
 		if err != nil {
@@ -53,16 +49,14 @@ func mutate(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, readOnly bo
 	execCommand := func(sqlText string, params []any) (int64, error) {
 		return runCommand(ctx, conn, sqlText, params, op, true)
 	}
-	// rollback runs on its own detached, timeout-bounded ctx (RunSQLMutation's rule): on a cancelled ctx
-	// ExecContext never reaches the driver, leaving the pooled conn stuck inside BEGIN IMMEDIATE.
+	// rollback runs on its own detached, timeout-bounded ctx: on a cancelled ctx ExecContext never reaches the driver.
 	rollback := func(ctx context.Context) {
 		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), endTransactionTimeout)
 		defer cancel()
 		_, _ = runCommand(cleanupCtx, conn, "ROLLBACK", nil, op, true)
 	}
 
-	// the table's own rowid, even when it exists and is used internally for keyset paging, is never
-	// an acceptable key here — it is not a column the renderer ever shows.
+	// The table's rowid, though used internally for keyset paging, is never an acceptable key: the renderer never shows it.
 	return adapters.RunRelationalMutate(ctx, op, readOnly, plan, adapters.RelationalMutateDeps{
 		Resolve: resolve, Quote: quoteIdent, Placeholder: questionPlaceholder,
 		TypeClassFor: typeClassFor, LiteralRenderer: literalRenderer,

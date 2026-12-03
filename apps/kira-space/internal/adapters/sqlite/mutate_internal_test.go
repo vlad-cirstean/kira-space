@@ -94,8 +94,7 @@ func TestMutateCancelledMidTransactionDoesNotLeakOpenTransaction(t *testing.T) {
 		ctx := newFlippingCtx(after)
 		err := runMutate(ctx, "op-cancel", orderItemsQuantityPlan("1", "77"))
 		if err == nil {
-			// This `after` fell past every ctx check mutate() makes (COMMIT included) — the mutate
-			// ran to completion normally. Reset row 1 and move on.
+			// This `after` fell past every ctx check mutate() makes, so the mutate completed; reset row 1.
 			if got := readQuantity("1"); got != "77" {
 				t.Fatalf("after=%d: mutate reported success but quantity = %s, want 77", after, got)
 			}

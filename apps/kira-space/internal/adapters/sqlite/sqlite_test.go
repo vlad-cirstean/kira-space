@@ -42,7 +42,6 @@ var (
 	strp         = testsupport.Strp
 )
 
-// nodePath is testsupport.NodePath.
 var nodePath = testsupport.NodePath
 
 func newAdapter(t *testing.T) adapters.Adapter {
@@ -220,8 +219,7 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// SchemaColumns is Describe's schema-wide sibling — every relation in one container
-	// together with its columns, in one query, never one per relation.
+	// SchemaColumns returns every relation with its columns in one query, never one per relation.
 	t.Run("SchemaColumns: relations with their columns, byte-identical to Describe", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		ctx := context.Background()
@@ -257,8 +255,7 @@ func TestSqlite(t *testing.T) {
 			}
 		}
 
-		// Every column's DataType (and IsPrimaryKey) must be byte-identical to what Describe
-		// reports for the same column — the property shared supply depends on.
+		// Every column's DataType and IsPrimaryKey match Describe's, which shared supply depends on.
 		meta, err := a.Describe(ctx, nodePath(cfg.ID, seg("database", "main"), seg("table", "order_items")), adapters.NewOpCtx("op-schema-columns-2"))
 		if err != nil {
 			t.Fatalf("Describe: %v", err)
@@ -472,8 +469,6 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// caps.go declares ServerFilter/Projection both true; there was no Filter test at all before
-	// this, and Projection appeared only inside a value-codec test.
 	testsupport.RunScenarios(t, connectedAdapter(t, cfg), cfg,
 		testsupport.PingAnswers(),
 		testsupport.FilterNarrowsResult(
@@ -1142,7 +1137,7 @@ func sqliteExplainPlan(connID string) testsupport.Scenario {
 	})
 }
 
-// : bound parameters on the console path. The probes need no table beyond the seeded regions.
+// Bound parameters on the console path; the probes need only the seeded regions.
 func TestSqlite_BoundParams(t *testing.T) {
 	fixture := testsupport.StartSqlite(t)
 	testsupport.RunScenarios(t, connectedAdapter(t, fixture.Config), fixture.Config, sqliteBoundParams(fixture.Config.ID, true))

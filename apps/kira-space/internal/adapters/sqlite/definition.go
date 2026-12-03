@@ -9,9 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// buildConstraints is definition.ts's own — SQLite has no CHECK-constraint catalog at all; a
-// CHECK is visible only inside the CREATE statement's own text, which the Source pane already shows
-// verbatim.
+// buildConstraints: SQLite has no CHECK-constraint catalog; a CHECK is visible only in the CREATE text the Source pane shows.
 func buildConstraints(exec QueryExecutor, schema, table string, target ReadTarget) ([]model.ConstraintMeta, error) {
 	var constraints []model.ConstraintMeta
 	if len(target.PrimaryKey) > 0 {
@@ -70,16 +68,13 @@ func buildConstraints(exec QueryExecutor, schema, table string, target ReadTarge
 	return constraints, nil
 }
 
-// buildDefinition is definition.ts's own. SHOW CREATE TABLE has no SQLite analogue —
-// sqlite_master.sql already *is* the CREATE statement as the user (or a prior migration) wrote it,
-// verbatim, so this is "asked, never composed" in its simplest possible form.
+// buildDefinition returns sqlite_master.sql verbatim: it already is the CREATE statement, so it is asked, never composed.
 func buildDefinition(exec QueryExecutor, segments []model.PathSegment, schema string, kind, name string) (model.ObjectDefinition, error) {
 	masterType := "table"
 	if kind == "view" {
 		masterType = "view"
 	}
-	// quoted "<schema>".sqlite_master — an unqualified sqlite_master always resolves to "main",
-	// which can shadow a same-named table/view in an ATTACHed or TEMP schema.
+	// Quoted "<schema>".sqlite_master: unqualified, it resolves to "main" and can shadow a same-named ATTACHed or TEMP table.
 	var raw sql.NullString
 	found := false
 	err := exec("SELECT sql FROM "+quoteIdent(schema)+".sqlite_master WHERE type = ? AND name = ?", []any{masterType, name}, func(r *sql.Rows) error {
@@ -98,9 +93,8 @@ func buildDefinition(exec QueryExecutor, segments []model.PathSegment, schema st
 	var constraints []model.ConstraintMeta
 	var notes []string
 	if kind == "table" {
-		// Explicit indexes are separate catalog rows; without them the copied DDL recreates a
-		// table that scans where the source seeks. Autoindexes carry no SQL and come back with the
-		// constraint that made them.
+		// Explicit indexes are separate catalog rows; without them the copied DDL recreates a table that scans where the
+		// source seeks. Autoindexes carry no SQL and come back with their constraint.
 		err := exec("SELECT sql FROM "+quoteIdent(schema)+".sqlite_master WHERE type = 'index' AND tbl_name = ? AND sql IS NOT NULL ORDER BY rowid", []any{name}, func(r *sql.Rows) error {
 			var idx string
 			if err := r.Scan(&idx); err != nil {
