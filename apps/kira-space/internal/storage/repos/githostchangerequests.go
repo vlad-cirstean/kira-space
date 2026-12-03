@@ -14,9 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// GitHostChangeRequestsRepo reads and writes `git_host_change_requests` and `git_host_sync_state`:
-// the persisted change request index of each code host repository, keyed by repo_key so two clones
-// of one repository share rows.
+// GitHostChangeRequestsRepo reads and writes `git_host_change_requests` and `git_host_sync_state`, keyed by repo_key so clones of one repository share rows.
 type GitHostChangeRequestsRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect

@@ -16,9 +16,7 @@ const (
 	historyPerScopeLimit = 30
 )
 
-// A var, not a const, only so SetHistoryByteBudgetForTest (response_history_internal_test.go) can
-// shrink it for one test — the cross-scope eviction case, which needs Record's own real sweep to
-// fire without reproducing 128 MiB of real rows.
+// A var, not a const, so SetHistoryByteBudgetForTest can shrink it to fire the cross-scope sweep without 128 MiB of rows.
 var historyByteBudget = 128 * 1024 * 1024
 
 type ResponseHistoryRepo struct {
@@ -166,10 +164,7 @@ func (r *ResponseHistoryRepo) List(scopeKey string) ([]model.ResponseHistoryEntr
 	return responseHistoryTable.List(r.DB, r.Dialect, scopeKey)
 }
 
-// Get decodes one row's snapshot_json and rebuilds Entry from the row's own summary columns
-// — a corrupt snapshot_json is reported, not silently blanked, since Get is a single-entry
-// lookup rather than a list a bad row could otherwise blank entirely (repos/saved_queries.go's
-// posture is for List, not Get). GetHistory runs the shared query, this closure does the rest.
+// Get decodes one row's snapshot_json and rebuilds Entry from the summary columns; a corrupt snapshot_json is reported, not blanked, since Get is a single-entry lookup.
 func (r *ResponseHistoryRepo) Get(id string) (model.ResponseHistorySnapshot, error) {
 	return GetHistory(r.DB, r.Dialect, responseHistoryColumns, responseHistoryEntryColumns, id, func(row rowScanner) (model.ResponseHistorySnapshot, error) {
 		var (
@@ -226,10 +221,7 @@ func (r *ResponseHistoryRepo) Adopt(tabID, itemID string) (int, error) {
 	return responseHistoryTable.Adopt(r.DB, r.Dialect, tabID, itemID)
 }
 
-// SweepOrphans deletes a scratch tab's history once its tab is gone — run once at launch
-// (main.go, beside oplog's own startup prune). tabs is the liveness oracle: TabsRepo.Save
-// rewrites a window's whole tab set but always re-inserts what is currently open, so a row absent
-// there is a tab that was actually closed.
+// SweepOrphans deletes a scratch tab's history once its tab is gone; run once at launch. tabs is the liveness oracle: TabsRepo.Save re-inserts every open tab.
 func (r *ResponseHistoryRepo) SweepOrphans() error {
 	return responseHistoryTable.SweepOrphans(r.DB, r.Dialect)
 }

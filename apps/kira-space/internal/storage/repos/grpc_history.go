@@ -36,9 +36,7 @@ type storedGrpcSnapshot struct {
 	MessagesElided          bool                            `json:"messagesElided"`
 	Header                  []model.SavedGrpcMetaRow        `json:"header"`
 	Trailer                 []model.SavedGrpcMetaRow        `json:"trailer"`
-	// A single call carrying enough of them to push the marshaled snapshot past half the global byte
-	// budget on its own would break the sweep's own safety invariant ("no single row can exceed the
-	// budget") and empty the whole table, including the row just inserted.
+	// A single call this large would break the sweep's invariant that no row exceeds the budget and empty the table, including the row just inserted.
 	MetadataElided bool `json:"metadataElided,omitempty"`
 }
 
@@ -85,9 +83,7 @@ func (r *GrpcHistoryRepo) Record(rec model.GrpcCallHistoryRecord) error {
 			return json.Marshal(snap)
 		},
 		func() ([]byte, error) {
-			// Cap the snapshot as a whole, not just field by field — Message and Messages are already
-			// bounded (256 KiB / 100 × 64 KiB, well under half the budget), so a snapshot this large can
-			// only mean Metadata/Header/Trailer (still uncapped) grew unreasonably.
+			// Cap the snapshot as a whole: Message and Messages are already bounded, so a large snapshot means Metadata/Header/Trailer grew.
 			snap.Metadata = nil
 			snap.Header = nil
 			snap.Trailer = nil

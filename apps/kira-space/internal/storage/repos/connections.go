@@ -147,9 +147,7 @@ func scanConnectionRow(row rowScanner) (*model.ConnectionSummary, error) {
 	return &c, nil
 }
 
-// List orders by sort_order ASC, name ASC (the name tiebreak connections.ts's own listConnections
-// applies — two rows sharing a sort_order must not come back in arbitrary order) and never selects
-// password.
+// List orders by sort_order, then name (two rows sharing a sort_order must not come back in arbitrary order) and never selects password.
 func (r *ConnectionsRepo) List() ([]model.ConnectionSummary, error) {
 	c := kiraschema.Connections
 	sb := r.Dialect.Select(connectionSelectColumns...).From(c.Table).OrderBy(c.SortOrder+" ASC", c.Name+" ASC")

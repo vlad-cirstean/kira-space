@@ -62,10 +62,7 @@ func (r *MetadataCacheRepo) Get(connectionID, path, kind string) (json.RawMessag
 	return payload[kind], fetchedAtFor(payload, kind), nil
 }
 
-// Put merges payload into the existing row's {children?, describe?, definition?, columns?} object
-// (the unique index is (connection_id, path) — kind is not part of the key, so a 'children' payload
-// and a 'describe' payload for the same path share one row) and stamps this kind's own entry in the
-// reserved fetchedAt map — every other kind's payload AND fetch time is left untouched.
+// Put merges payload into the row's {children?, describe?, definition?, columns?} object (the unique index is (connection_id, path), so kinds share a row) and stamps this kind's fetchedAt; other kinds are untouched.
 func (r *MetadataCacheRepo) Put(connectionID, path, kind string, payload json.RawMessage) error {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -124,8 +121,7 @@ func (r *MetadataCacheRepo) Put(connectionID, path, kind string, payload json.Ra
 	return nil
 }
 
-// Drop clears one cached path (path == "" clears the whole connection — see DropConnection for
-// the explicit form callers should prefer for that case).
+// Drop clears one cached path; path == "" clears the whole connection (prefer DropConnection for that).
 func (r *MetadataCacheRepo) Drop(connectionID, path string) error {
 	c := kiraschema.ConnectionMetadataCache
 	del := r.Dialect.DeleteFrom(c.Table)

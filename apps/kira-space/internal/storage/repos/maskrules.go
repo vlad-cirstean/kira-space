@@ -44,9 +44,7 @@ func scanMaskRuleRow(row rowScanner) (model.MaskRule, error) {
 	return r, nil
 }
 
-// ListForConnection orders by lower(table_name), lower(column_name) — deterministic and matching
-// the unique index's own ordering, so two rules that would collide under the case-insensitive
-// constraint never come back in arbitrary order relative to each other.
+// ListForConnection orders by lower(table_name), lower(column_name), matching the unique index so case-colliding rules never come back arbitrarily.
 func (r *MaskRulesRepo) ListForConnection(connectionID string) ([]model.MaskRule, error) {
 	c := kiraschema.ConnectionMaskRules
 	sb := r.Dialect.Select(maskRulesSelectColumns...).From(c.Table)
@@ -89,9 +87,7 @@ func (r *MaskRulesRepo) Get(id string) (*model.MaskRule, error) {
 	return rec, nil
 }
 
-// CountByConnection returns every connection id that has at least one rule, mapped to its rule
-// count — the Settings glance's own backend, and the "does this connection have any rules
-// at all" check the document/stream refusal and the toolbar-button visibility both need.
+// CountByConnection maps every connection id with a rule to its rule count, for the Settings glance and the document/stream refusal.
 func (r *MaskRulesRepo) CountByConnection() (map[string]int, error) {
 	c := kiraschema.ConnectionMaskRules
 	sb := r.Dialect.Select(c.ConnectionID, "COUNT(*)").From(c.Table).GroupBy(c.ConnectionID)

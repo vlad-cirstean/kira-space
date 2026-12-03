@@ -150,9 +150,7 @@ func (r *VariablesRepo) List(scope model.VariableScope, ownerID string) ([]model
 	return out, nil
 }
 
-// Upsert creates (id == "") or updates one variable. value is a three-state pointer — nil = leave
-// the stored value untouched, matching connections.Input.Password's own "nil = unchanged" contract
-// (connections/input.go).
+// Upsert creates (id == "") or updates one variable; value is a three-state pointer where nil leaves the stored value untouched.
 
 // History returns one variable's prior values, newest first — never a secret's plaintext or
 // ciphertext (the same list-projection discipline as List above). Reveal is the gated path to one.

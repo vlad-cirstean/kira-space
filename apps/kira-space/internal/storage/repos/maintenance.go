@@ -6,21 +6,15 @@ import (
 	"log/slog"
 )
 
-// reclaimThresholdBytes is the trigger for running incremental_vacuum at startup — not zero, since
-// incremental_vacuum moves pages and doing that for a few hundred kilobytes on every launch is
-// churn with no user-visible benefit.
+// reclaimThresholdBytes triggers incremental_vacuum at startup; below it the page moves are churn with no user-visible benefit.
 const reclaimThresholdBytes = 16 * 1024 * 1024
 
-// Maintenance is repository-adjacent housekeeping that acts on the database file as a whole
-// rather than on one table — a separate type from Repos (repos.go) since it owns no table of its
-// own.
+// Maintenance is housekeeping on the whole database file rather than one table, so it is separate from Repos.
 type Maintenance struct {
 	DB *sql.DB
 }
 
-// Run once at startup, beside the two SweepOrphans calls already there (main.go) — quit is when a
-// write must not be the thing that goes wrong, the same reason every other sweep in this app runs
-// at launch rather than at exit.
+// Run once at startup beside the two SweepOrphans calls: quit is when a write must not go wrong, like every other sweep here.
 func (m *Maintenance) Reclaim() error {
 	var autoVacuum int
 	if err := m.DB.QueryRow(`PRAGMA auto_vacuum`).Scan(&autoVacuum); err != nil {

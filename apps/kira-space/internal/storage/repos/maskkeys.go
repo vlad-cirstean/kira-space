@@ -21,10 +21,7 @@ type Cipher interface {
 // maskKeyBytes is the correlation key's own size (plan: "32 random bytes, per connection").
 const maskKeyBytes = 32
 
-// MaskKeysRepo is the only file in this tree that reads or writes
-// connections.mask_correlation_key. It is deliberately not part of
-// ConnectionFields (model/connection.go), so a key can never reach the renderer, the
-// connection URI, or the Copy URI menu item.
+// MaskKeysRepo is the only reader and writer of connections.mask_correlation_key, kept out of ConnectionFields so a key never reaches the renderer, URI or Copy URI.
 type MaskKeysRepo struct {
 	db      *sql.DB
 	cipher  Cipher
@@ -100,9 +97,7 @@ func (r *MaskKeysRepo) EnsureKey(connectionID string) ([]byte, error) {
 	return key, nil
 }
 
-// Regenerate mints and persists a brand-new key unconditionally, discarding whatever key (if any)
-// existed before — the Privacy tab's own explicit "Regenerate correlation key" action,
-// never automatic. Every masked correlation tag for this connection changes as a result.
+// Regenerate mints a new key unconditionally, discarding any old one: the explicit Privacy-tab action, never automatic; every masked correlation tag for the connection changes.
 func (r *MaskKeysRepo) Regenerate(connectionID string) error {
 	key := make([]byte, maskKeyBytes)
 	if _, err := rand.Read(key); err != nil {

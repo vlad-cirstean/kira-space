@@ -17,14 +17,10 @@ import (
 // historyLimit mirrors filter-history.ts's HISTORY_LIMIT.
 const historyLimit = 20
 
-// connection_filter_history was capped per (connection_id, path) but had no bound on the number of
-// paths a connection accumulates — every table/collection a person has ever filtered, on a
-// connection they have never deleted, with no liveness oracle to sweep a dropped one.
+// connection_filter_history was capped per (connection_id, path) but unbounded in paths; there is no liveness oracle to sweep a dropped one.
 const historyPerConnectionLimit = 200 * historyLimit
 
-// maxFilterTextBytes caps where_text and the encoded order_by_json — a filter predicate is a line a
-// person typed into a filter box, not a pasted document; 4 KiB is ~4,000 characters, past every
-// Mongo filter document this app's own tests use.
+// maxFilterTextBytes caps where_text and the encoded order_by_json: a filter is a typed line, not a pasted document; 4 KiB passes every Mongo filter the tests use.
 const maxFilterTextBytes = 4 * 1024
 
 // capFilterText applies maxFilterTextBytes to where_text — a value that may be absent (nil stays
@@ -61,9 +57,7 @@ func capUTF8(s string, maxBytes int) string {
 	return string(truncateUTF8ToBoundary([]byte(s), maxBytes))
 }
 
-// capOrderByJSON is order_by_json's own cap: unlike where_text, this value is encoded JSON, and
-// truncating it at any offset — even a valid UTF-8 rune boundary — still leaves invalid JSON
-// behind.
+// capOrderByJSON caps encoded JSON, which truncation at any offset leaves invalid, unlike where_text.
 func capOrderByJSON(s *string) *string {
 	if s == nil || len(*s) <= maxFilterTextBytes {
 		return s

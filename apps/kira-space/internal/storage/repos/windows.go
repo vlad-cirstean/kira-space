@@ -11,9 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// WindowsRepo reads and writes the `windows` table — one row per workbench that is
-// either open right now or was the last time the app quit, plus this app's own per-window module
-// mode (migration 0003_p128_window_mode.sql).
+// WindowsRepo reads and writes the `windows` table: one row per workbench open now or at the last quit, plus its per-window module mode.
 type WindowsRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
@@ -91,9 +89,7 @@ func (r *WindowsRepo) SetBounds(key string, b model.WindowBounds) error {
 	return r.shared().SetBounds(key, b)
 }
 
-// Delete removes one window's row. ON DELETE CASCADE` to clean up that window's tabs too — a
-// DB-level constraint, so this app's own tabs (0002_p100_tabs_layout.sql) cascade the same way
-// regardless of which Go code issues the DELETE.
+// Delete removes one window's row; ON DELETE CASCADE removes its tabs too, whichever Go code issues the DELETE.
 func (r *WindowsRepo) Delete(key string) error {
 	return r.shared().Delete(key)
 }

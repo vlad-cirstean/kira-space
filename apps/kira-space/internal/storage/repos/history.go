@@ -10,9 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// Record/Get/Clear stay outside this generic: each table's own Record applies a genuinely different
-// cap policy and Get decodes a differently-shaped snapshot_json — folding either in would hide real
-// per-table policy behind a shared shape that does not fit.
+// Record/Get/Clear stay outside this generic: each table has a different cap policy and snapshot shape.
 type historyTable[T any] struct {
 	scope string
 	cols  historyColumns
@@ -27,8 +25,7 @@ type historyColumns struct {
 	Time                                                          string // called_at / sent_at
 }
 
-// List is the summary projection, newest first — ≤ the caller's own per-scope cap by construction
-// (each table's own Record trim).
+// List is the summary projection, newest first, at most the per-scope cap by construction.
 func (h historyTable[T]) List(db *sql.DB, d sqlb.Dialect, scopeKey string) ([]T, error) {
 	sb := d.Select(h.columns...).From(h.cols.Table)
 	sb.Where(sb.Equal(h.cols.ScopeKey, scopeKey)).OrderBy(h.cols.Time+" DESC", sqlb.RowID+" DESC")
@@ -93,19 +90,8 @@ type historyRecordInput struct {
 	TabID, ItemID, EnvironmentID string
 }
 
-// Record is the transaction/environment-resolve/elide-once/insert/cap/sweep/commit chain grpc_history.go's and
-// response_history.go's Record share, around the two tables' different snapshot shape and INSERT column list:
-//
-//   - build returns the caller's snapshot, already marshaled. Neither snapshot struct carries the resolved environment name (only
-//     each INSERT's `environment` column does), so build takes no argument.
-//   - elide is called once, only if build's result would push the row past half byteBudget. It closes over the snapshot build
-//     constructed (a generic method cannot add a type parameter beyond the receiver's T), drops the fields that oversize the row
-//     and remarshals.
-//   - insert receives what the per-table INSERT needs beyond rec (id, itemID, resolved timestamp/environment, storedBytes, the
-//     final snapshotJSON) and runs its column-specific statement.
-//
-// perScopeCap/byteBudget are per-table. The cap DELETE and the global byte sweep are identical SQL, parameterized by
-// h.table/h.timeColumn like List/Delete/Adopt/SweepOrphans above.
+// Record is the transaction, resolve, elide-once, insert, cap and sweep chain both history tables share; build, elide and insert
+// carry the per-table snapshot and INSERT. elide runs once, only if build's result would pass half of byteBudget.
 func (h historyTable[T]) Record(
 	db *sql.DB, d sqlb.Dialect, in historyRecordInput, perScopeCap, byteBudget int,
 	build func() ([]byte, error),
@@ -192,12 +178,8 @@ func (h historyTable[T]) Record(
 	return id, nil
 }
 
-// GetHistory is the lookup-by-id shape both grpc_history.go's and response_history.go's Get share: query the summary columns
-// plus snapshot_json in one row and hand it to scanAndAssemble. It is a package-level function, not a historyTable[T] method:
-// Get's result is each table's richer Snapshot, never T (List's summary Entry), and Go allows no type parameter on a method
-// beyond the receiver's. scanAndAssemble does the summary-column Scan, the snapshot_json Scan and json.Unmarshal, and the
-// Snapshot struct literal in one closure, wrapping its two distinct errors ("get" for a Scan failure, "decode snapshot %s"
-// for an Unmarshal one); one shared message would lose that distinction.
+// GetHistory is the lookup-by-id both Get methods share; it is a function, not a historyTable[T] method, since Get returns each
+// table's richer Snapshot and Go allows no method type parameter. scanAndAssemble keeps the "get" and "decode snapshot" errors distinct.
 func GetHistory[S any](db *sql.DB, d sqlb.Dialect, c historyColumns, columns []string, id string, scanAndAssemble func(rowScanner) (S, error)) (S, error) {
 	sb := d.Select(append(append([]string{}, columns...), c.SnapshotJSON)...).From(c.Table)
 	sb.Where(sb.Equal(c.ID, id))

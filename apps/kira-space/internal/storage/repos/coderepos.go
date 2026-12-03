@@ -65,10 +65,7 @@ func (r *CodeReposRepo) Get(id string) (*model.CodeRepo, error) {
 // ErrCodeRepoExists reports a Create that hit the unique repo_id index (a concurrent import).
 var ErrCodeRepoExists = errors.New("repos: code repo already exists")
 
-// Create inserts a new row, sort_order set to one past the current max — repo_id's UNIQUE index is
-// what actually refuses importing the same checkout twice; the caller
-// (CodeWorkspaceService.ImportRepo) checks first only to return a friendlier error than a raw
-// constraint violation.
+// Create inserts a row one past the current max sort_order; repo_id's UNIQUE index refuses a duplicate checkout, the caller checks first for a friendlier error.
 func (r *CodeReposRepo) Create(rec model.CodeRepo) (model.CodeRepo, error) {
 	c := kiraschema.CodeRepos
 	sortOrder, err := sqlb.NextSortOrder(r.DB, r.Dialect, c.Table, c.SortOrder, nil)

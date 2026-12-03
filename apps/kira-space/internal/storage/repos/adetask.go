@@ -909,9 +909,7 @@ func (r *AdeTaskRepo) SetPlan(order []string, days map[string]*string) error {
 	return nil
 }
 
-// Shelve moves the live task onto the Later (backlog false) or Backlog shelf, dropping its day, and
-// places it right before beforeID, or after the last task on that shelf when beforeID is empty (end
-// of the order for an empty shelf). beforeID must be on the same shelf, else ErrShelfTarget.
+// Shelve moves the live task onto the Later or Backlog shelf, dropping its day, right before beforeID (or last when empty); beforeID must be on the same shelf, else ErrShelfTarget.
 func (r *AdeTaskRepo) Shelve(taskID string, backlog bool, beforeID string) error {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -1202,9 +1200,7 @@ func (r *AdeTaskRepo) SetBranchName(id, name string) error {
 	return nil
 }
 
-// SetBranchNameShared sets the name and the adopted flag of a row in one statement, so the live-name
-// index never sees a row that shares a name as its owner. adopted = true marks a row that shares name with
-// the live owner row; "" and false undo it.
+// SetBranchNameShared sets the name and adopted flag in one statement so the live-name index never sees a sharing row as owner; adopted marks a row sharing the live owner's name.
 func (r *AdeTaskRepo) SetBranchNameShared(id, name string, adopted bool) error {
 	bc := kiraschema.AdeTaskBranches
 	ub := r.Dialect.Update(bc.Table)
@@ -1395,9 +1391,7 @@ func (r *AdeTaskRepo) ReplaceWorktreeDir(branchID, old, next string) error {
 	return nil
 }
 
-// SetEntryStep sets the step the task last entered ("done" when finished). since, when not nil,
-// replaces the pass watermark ({"<stepId>/<branchId>": attempt}); nil keeps it. handoff, when not
-// nil, is applied in the same transaction, so a move and its handover never land apart.
+// SetEntryStep sets the step the task last entered ("done" when finished). A non-nil since replaces the pass watermark; a non-nil handoff applies in the same transaction.
 func (r *AdeTaskRepo) SetEntryStep(taskID, stepID string, since map[string]int, handoff *model.AdeHandoff) error {
 	tx, err := r.DB.Begin()
 	if err != nil {
