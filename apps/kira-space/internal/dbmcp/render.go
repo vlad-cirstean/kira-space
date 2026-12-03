@@ -315,23 +315,18 @@ func statementIdentifierWords(statement string) map[string]bool {
 	return words
 }
 
-// maskedColumnRenamedOrHidden reports the first masked column name ( Set.Rules, already lowercased)
-// that statement's own text mentions by word but that the actual result set (columns) carries no
-// exact-name column for — i.e. an alias (`SELECT email AS e`), a wrapping expression (`SELECT
-// lower(email)`), or a subquery plausibly renamed or transformed it. Without this check,
-// columnRules's exact-name-only match sees nothing to mask on that result column and the real value
-// returns unmasked — under-masking, the opposite of this design's stated over-mask-on-ambiguity
-// intent (mask.Set.RuleFor's own doc comment). An exact-name column being present is not by itself
-// proof every mention of that column was rendered under a name columnRules can match: `SELECT
-// email, email AS leak FROM customers` carries "email" under its own name *and* a second,
-// differently-named projection of the same column — the first occurrence must not excuse the
-// second. maskColumnRenamedViaAlias catches that second case once the masked name is confirmed
-// present. The third return, viaAlias, distinguishes the two refusal shapes for the caller's error
-// message: true when the masked column is present under its own name yet also re-projected under
-// another (an actual rename/transform this scan found evidence of); false when it is simply absent
-// from the result set but mentioned somewhere in the statement — a WHERE/JOIN filter is the
-// common, entirely legitimate case, indistinguishable here from an actual rename this text scan
-// can't see through, so both are refused, but only the alias case may claim a rename or transform.
+// maskedColumnRenamedOrHidden returns the first masked column name (Set.Rules, lowercased) that the
+// statement text mentions by word but whose exact name no result column carries: an alias (`SELECT
+// email AS e`), a wrapping expression (`SELECT lower(email)`) or a subquery plausibly renamed it.
+// columnRules matches exact names only, so without this the real value would return unmasked:
+// under-masking, against the over-mask-on-ambiguity intent (mask.Set.RuleFor). An exact-name column
+// is not proof every mention was rendered under a matchable name: `SELECT email, email AS leak FROM
+// customers` re-projects the column, so the first occurrence must not excuse the second;
+// maskColumnRenamedViaAlias catches that once the name is confirmed present. viaAlias picks the
+// refusal wording: true when the masked column is present under its own name and also re-projected
+// (an actual rename or transform); false when it is only absent from the result but mentioned in
+// the statement (usually a legitimate WHERE/JOIN filter, indistinguishable here from a rename the
+// text scan cannot see through). Both are refused, but only the alias case may claim a rename.
 func maskedColumnRenamedOrHidden(statement string, mk *maskset, columns []page.ColumnDescriptor) (name string, hidden, viaAlias bool) {
 	if mk == nil || mk.Empty() || statement == "" {
 		return "", false, false
@@ -668,18 +663,14 @@ func newColumnUnreviewedRefusedError(column string, viaAlias bool) error {
 	)}
 }
 
-// riskyResultTypeClasses is the generic guard: a column's
-// own name matching a mask rule is not the only way a masked value reaches the client — any
-// column whose type can itself carry a whole row or several columns' worth of data bypasses
-// name-based matching entirely once the real value is wrapped inside it, with no per-column
-// textual trace maskedColumnRenamedOrHidden's word-scan could ever catch: verified real against
-// Postgres (`SELECT json_agg(t) FROM (SELECT * FROM customers LIMIT 10) t`, `SELECT row_to_json(c)
-// FROM customers c`, `SELECT to_jsonb(c) FROM customers c`, `SELECT c FROM customers c` — the last
-// one a composite/row value, which postgres/console.go's own pg_type.typtype check now tags
-// TypeClassOther specifically so it lands here too) and ClickHouse (an array/JSON aggregate over
-// *). Fails closed, with no "is this actually safe" exception: this project's document/stream page
-// refusal (renderPage's DocumentPage/StreamPage cases, above) already takes exactly this stance —
-// refused outright on any masked connection, never conditionally.
+// riskyResultTypeClasses is the generic guard: a column whose type can carry a whole row or several
+// columns' data bypasses name-based matching once the real value is wrapped inside it, with no
+// textual trace for maskedColumnRenamedOrHidden's word scan. Verified on Postgres (`SELECT
+// json_agg(t) FROM (SELECT * FROM customers LIMIT 10) t`, `row_to_json(c)`, `to_jsonb(c)`, `SELECT c
+// FROM customers c`, the last a composite value that postgres/console.go's pg_type.typtype check
+// tags TypeClassOther so it lands here) and ClickHouse (an array/JSON aggregate over *). Fails
+// closed with no "actually safe" exception, as renderPage's DocumentPage/StreamPage cases refuse
+// outright on any masked connection.
 func riskyResultTypeClasses(columns []page.ColumnDescriptor) (name string, found bool) {
 	for _, c := range columns {
 		if c.TypeClass == page.TypeClassJSON || c.TypeClass == page.TypeClassOther {
@@ -828,16 +819,13 @@ func renderPage(p page.Page, maxRows int, plan *planSummary, mk *maskset, statem
 	}
 }
 
-// withAdditionalStatementResultsNote marks rendered (a run_query result, always one of the concrete
+// withAdditionalStatementResultsNote marks rendered (a run_query result, one of the concrete
 // *Result structs above) with the count of further statement results the adapter produced but this
-// call did not render — e.g. `args.SQL` held more than one `;`-separated statement, and only the
-// first one's page is ever projected. Without this, extra statements ran (a write among them,
-// possibly) with no sign in the response that anything but the shown result happened. Sets
-// planEnvelope's own fields directly on rendered's concrete type instead of a
-// marshal/unmarshal/remarshal round trip through a generic map: the previous shape serialized the
-// whole result three times over — once here to get JSON bytes, once back into a map to add two
-// fields, and a third time in jsonResult's own final Marshal — real, avoidable cost proportional
-// to the result's own size (a run_query response can carry up to 2000 rows).
+// call did not render (`args.SQL` held several `;`-separated statements and only the first page is
+// projected). Without it extra statements, possibly a write, ran with no sign in the response. It
+// sets planEnvelope's fields directly on the concrete type instead of a marshal/unmarshal/remarshal
+// round trip through a generic map, which serialized the result three times, a cost proportional to
+// result size (a run_query response can carry up to 2000 rows).
 func withAdditionalStatementResultsNote(rendered any, extraPages int) any {
 	switch r := rendered.(type) {
 	case tabularResult:

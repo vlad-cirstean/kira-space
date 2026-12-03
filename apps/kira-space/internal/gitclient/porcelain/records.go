@@ -5,18 +5,16 @@ import (
 	"errors"
 )
 
-// fieldDelim is `%x1f` (unit separator) — the delimiter every log/for-each-ref format string in
-// this package uses between fields within one record. The record delimiter itself is always NUL
-// (git's own `-z`), never this byte, which is what lets the final field safely contain a literal
-// 0x1f (a pathological commit subject) without corrupting the split (SplitLimitedFields, below).
+// fieldDelim is `%x1f` (unit separator), the field delimiter within one record for the formats that
+// still use it. The record delimiter is always NUL (git's `-z`), so the final field may contain a
+// literal 0x1f (a pathological commit subject) without corrupting the split (SplitLimitedFields).
 //
-// LogFormat/ScanFormat and RefsFormat/TagRefsFormat do NOT use fieldDelim any more: a
-// hostile author/committer/tagger name or email CAN carry a literal 0x1f (verified with
-// GIT_AUTHOR_NAME=$'Mal\x1fory'), which would silently shift every field after it when that field
-// is not last. Those formats are NUL-delimited instead (FieldGrouper/splitOneNULRecord, below) —
-// NUL is the one byte git guarantees can never appear inside any of its own field values.
-// fieldDelim stays 0x1f only where the hostile field is provably already last (StashFormat's own
-// %gs) — SplitLimitedFields' absorb-the-last-field behavior is exactly what makes 0x1f safe there.
+// LogFormat/ScanFormat and RefsFormat/TagRefsFormat are NUL-delimited instead (FieldGrouper,
+// splitOneNULRecord): a hostile author/committer/tagger name or email can carry a literal 0x1f
+// (verified with GIT_AUTHOR_NAME=$'Mal\x1fory') and silently shift every following field unless it
+// is last. NUL is the one byte git guarantees never appears in a field value. fieldDelim stays
+// only where the hostile field is provably last (StashFormat's %gs), where SplitLimitedFields'
+// absorb-the-last-field behaviour makes 0x1f safe.
 const fieldDelim = 0x1f
 
 // maxRemainderBytes bounds how much unterminated data RecordSplitter buffers across Push calls —

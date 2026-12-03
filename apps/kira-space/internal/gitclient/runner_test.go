@@ -237,15 +237,12 @@ func TestStart_CancellationKillsAndUnblocksReader(t *testing.T) {
 	}
 }
 
-// TestStart_CancellationStopsEscalationTimerAfterCleanExit: cmd.Cancel's own SIGKILL-escalation
-// timer (armed on SIGTERM, to fire after gracefulStopDelay) used to never be stopped once the
-// process exited — a clean SIGTERM exit (the overwhelmingly common case, exactly what this test's
-// shim does) still left the timer ticking toward a SIGKILL nothing needs, each one a live goroutine
-// referencing this process for the whole gracefulStopDelay window; narrower but real, a SIGKILL
-// later fired at a pid that has since been reused by an unrelated process group would land on the
-// wrong target. gracefulStopDelay and killGroup are both package vars specifically so this test can
-// shrink the window and observe the escalation directly, rather than relying on an
-// on-demand-unreproducible real pid reuse.
+// TestStart_CancellationStopsEscalationTimerAfterCleanExit: cmd.Cancel's SIGKILL-escalation timer
+// (armed on SIGTERM, firing after gracefulStopDelay) must stop once the process exits. A clean
+// SIGTERM exit (this test's shim) would otherwise leave a live goroutine for the whole delay and a
+// later SIGKILL at a reused pid could hit the wrong process group. gracefulStopDelay and killGroup
+// are package vars so the test shrinks the window and observes the escalation directly instead of
+// depending on real pid reuse.
 func TestStart_CancellationStopsEscalationTimerAfterCleanExit(t *testing.T) {
 	requireExecGit(t)
 	r := NewExecRunner()

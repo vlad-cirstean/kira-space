@@ -377,16 +377,12 @@ func TestConn_DisableAutoFetch_OptsThisConnOutOfArming(t *testing.T) {
 	}
 }
 
-// TestRegistry_ReconcileAutoFetch_NeverArmsAQuietOnlyEntry is a real gap in the fix.
-// DisableAutoFetch/AcquireQuiet correctly stopped the native mount's own repo.open from arming
-// a brand-new entry directly, but ReconcileAutoFetch (called from bridge/settings.go whenever the
-// user changes fetch.autoIntervalMinutes in Settings) called EnsureAutoFetch on EVERY constructed
-// entry with no memory of how each was acquired — so a repository opened ONLY through the native
-// git-graph/review UI still got armed the moment the user set a positive interval in Settings,
-// defeating the "provably read-only" guarantee for that surface. This proves: (1) a quiet-only
-// entry stays unarmed across a ReconcileAutoFetch call, and (2) once a real (non-quiet) Conn also
-// opens that same repository, ReconcileAutoFetch can arm it correctly — the "starts quiet-only,
-// later gets a real paired connection" case the fix has to handle without over-correcting.
+// TestRegistry_ReconcileAutoFetch_NeverArmsAQuietOnlyEntry: ReconcileAutoFetch (called from
+// bridge/settings.go when fetch.autoIntervalMinutes changes) called EnsureAutoFetch on every
+// entry without knowing how each was acquired, so a repository opened only through the native
+// git-graph/review UI got armed, breaking its read-only guarantee. Proves (1) a quiet-only entry
+// stays unarmed across ReconcileAutoFetch, and (2) once a real (non-quiet) Conn also opens it,
+// ReconcileAutoFetch arms it.
 func TestRegistry_ReconcileAutoFetch_NeverArmsAQuietOnlyEntry(t *testing.T) {
 	t.Parallel()
 	reg := newTestRegistry()

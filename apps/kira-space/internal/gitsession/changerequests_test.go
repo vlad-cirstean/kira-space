@@ -525,15 +525,12 @@ func (r *singleFlightGhRunner) snapshotCallCount() int {
 	return r.snapshotCalls
 }
 
-// TestEnsureSnapshot_SingleFlightOnColdCache is G32 round-3 performance review, finding #6's own
-// regression proof: PR_ENSURE_SNAPSHOT_CONCURRENCY (packages/git-ui/src/state/pr.ts) fires up to 6
-// concurrent branch.resolveChangeRequest RPCs at once to warm a branch picker on a cold cache.
-// Before claimSnapshotFetch/finishSnapshotFetch existed, ensureSnapshot's own cache-miss branch had
-// no coordination between concurrent callers at all, so all 6 independently ran their own full
-// OpenPulls fetch. This fires 6 concurrent ensureSnapshot calls, holds the first real fetch open
-// until every goroutine has had a chance to reach the cache-miss branch, then releases it — and
-// asserts the gh runner's own snapshot endpoint was reached exactly once, with every caller still
-// getting the SAME correct snapshot back.
+// TestEnsureSnapshot_SingleFlightOnColdCache: PR_ENSURE_SNAPSHOT_CONCURRENCY
+// (packages/git-ui/src/state/pr.ts) fires up to 6 concurrent branch.resolveChangeRequest RPCs to
+// warm a branch picker on a cold cache, and without claimSnapshotFetch/finishSnapshotFetch all 6 ran
+// a full OpenPulls fetch. The test fires 6 concurrent ensureSnapshot calls, holds the first fetch
+// open until every goroutine reached the cache-miss branch, then releases it, and asserts the
+// snapshot endpoint was hit once and every caller got the same snapshot.
 func TestEnsureSnapshot_SingleFlightOnColdCache(t *testing.T) {
 	t.Parallel()
 	reg := NewRegistry(githubRemoteRunner{url: "https://github.com/acme/widgets.git"})

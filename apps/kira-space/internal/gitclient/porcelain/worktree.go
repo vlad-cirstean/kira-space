@@ -30,15 +30,12 @@ type WorktreeRecord struct {
 	Prunable       bool
 }
 
-// ParseWorktreeList parses WorktreeListArgs' own raw stdout: each attribute line is
-// NUL-terminated (never LF — `-z` changes ALL of this subcommand's line terminators, not just the
-// record separator), and one extra NUL ends each record, so two consecutive NUL bytes mark a
-// record boundary. Splitting the whole byte stream on a single NUL delimiter therefore yields the
-// attribute lines directly, with an empty token appearing exactly at each record boundary (and a
-// final trailing empty token after the stream's own closing double-NUL) — no RecordSplitter/
-// allRecords framing here, since those assume exactly one NUL per record, not one per attribute.
-// An unrecognised attribute (a future git version's addition) is ignored, per the doc comment
-// on WorktreeEntry — never an error.
+// ParseWorktreeList parses WorktreeListArgs' raw stdout: each attribute line is NUL-terminated
+// (`-z` changes all line terminators of this subcommand, not just the record separator) and one
+// extra NUL ends each record, so two consecutive NULs mark a record boundary. Splitting on a single
+// NUL yields the attribute lines, with an empty token at each record boundary and one after the
+// closing double-NUL. RecordSplitter/allRecords do not fit: they assume one NUL per record. An
+// unrecognised attribute (a future git version) is ignored, never an error (see WorktreeEntry).
 func ParseWorktreeList(raw []byte) ([]WorktreeRecord, error) {
 	tokens := bytes.Split(raw, []byte{0})
 	// The final split token is always "" (the stream's own closing double-NUL produces two

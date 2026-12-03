@@ -20,15 +20,13 @@ const DefaultSearchLimit = gitsearch.DefaultLimit
 // can refuse them.
 const MaxSearchLimit = DefaultSearchLimit * 10
 
-// handleSearchRun serves search.run: the git-backed tail scan. search.run carries no
-// `range`/`scope` of its own (contract.ts's own doc comment: "the tail scan is commits-only"); this
-// resolves and, if needed, lazily opens the connection's current GRAPH walk exactly as
-// graph.loadMore/graph.stream already do when no walk has been opened yet, so a client that calls
-// search.run before ever touching the graph still gets a real answer over the same rev set the
-// graph would show. handleSearchRun stays on its own hand-rolled dispatch, same reason as
-// graph.go's own four handlers just above it in the doc: it resolves through c.Walk, not entryFor,
-// and lazily opens the walk rather than erroring on an unheld repo. Only the plain "repoId is
-// required" check is shared, via requireNonEmpty.
+// handleSearchRun serves search.run, the git-backed tail scan. search.run carries no `range` or
+// `scope` (contract.ts: "the tail scan is commits-only"), so this resolves, and lazily opens if
+// needed, the connection's current graph walk as graph.loadMore/graph.stream do, so a client calling
+// search.run before touching the graph gets an answer over the rev set the graph would show. It
+// keeps hand-rolled dispatch for the reason of graph.go's four handlers: it resolves through
+// c.Walk, not entryFor, and opens the walk lazily rather than erroring on an unheld repo. Only the
+// "repoId is required" check is shared, via requireNonEmpty.
 func (r *Router) handleSearchRun(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	var p SearchRunParams
 	if err := json.Unmarshal(params, &p); err != nil {

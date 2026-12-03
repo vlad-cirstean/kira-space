@@ -229,16 +229,14 @@ func (e *RepoEntry) anchorAll(ctx context.Context, at string, cs []gitreview.Com
 	return out, nil
 }
 
-// anchorOne is the three-tier resolution for one comment, verbatim:
+// anchorOne resolves one comment in three tiers:
 //
-//  0. blobOID(at, c.Path) == c.AnchorBlobOID — byte-identical content, no diff at all: exact.
-//  1. merge-base --is-ancestor c.AnchorSHA at, exit 0 — an ordinary git diff maps the range
-//     forward through gitreview.ProjectRanges, unchanged (no new arithmetic): a non-empty
-//     result is projected (unioned, since a projection can split a range across an insertion), an
-//     empty one is removed (the lines no longer exist).
-//  2. exit 1 (unreachable but present, the common rewrite case) or exit 128 (genuinely pruned) —
-//     both take stale: there is no honest mapping to compute, so the original range and sha are
-//     reported rather than guessed. Any other exit is the classified error.
+//  0. blobOID(at, c.Path) == c.AnchorBlobOID: byte-identical, exact.
+//  1. merge-base --is-ancestor c.AnchorSHA at exits 0: an ordinary git diff maps the range forward
+//     through gitreview.ProjectRanges; a non-empty result is projected (unioned, since a projection
+//     can split a range across an insertion), an empty one is removed.
+//  2. exit 1 (unreachable but present, the common rewrite case) or 128 (pruned): stale, with the
+//     original range and sha reported rather than guessed. Any other exit is the classified error.
 //
 // A working-origin comment skips the tiers: anchor "uncommitted", stored range.
 func (e *RepoEntry) anchorOne(

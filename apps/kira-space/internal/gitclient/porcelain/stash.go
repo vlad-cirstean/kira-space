@@ -7,16 +7,13 @@ import (
 	"strings"
 )
 
-// StashFormat is stash.list's own five-field format string: %gd (the stash@{N} reflog
-// selector — read back as StashEntry.Index, decoupled from output order, since a stack mutation
-// elsewhere can shift it between reads), %H (the stash commit's own sha), %P (every parent,
-// space-separated — baseSha first, indexSha second, untrackedSha third iff -u was used, mirroring
-// @kira/git-core's model/stash.ts "Parent 1/2/3" doc comments exactly), %at (push time), %gs (the
-// REFLOG subject, NOT %s — see StashEntry.Message's own doc comment on why) — %gs is LAST, not
-// fourth: git keeps a literal 0x1f inside a hostile default stash message (it embeds the
-// HEAD commit's own subject verbatim, e.g. "WIP on main: " + a subject containing 0x1f), which
-// would otherwise shift %at into the message and corrupt every field after it — the same reason
-// %s sits last in LogFormat.
+// StashFormat is stash.list's five-field format: %gd (the stash@{N} selector, read as
+// StashEntry.Index, decoupled from output order since a stack mutation elsewhere can shift it), %H
+// (the stash commit), %P (all parents space-separated: baseSha, indexSha, untrackedSha iff -u,
+// mirroring @kira/git-core model/stash.ts), %at (push time), %gs (the reflog subject, not %s; see
+// StashEntry.Message). %gs is last: git keeps a literal 0x1f inside a hostile default stash message
+// (it embeds the HEAD subject verbatim), which would otherwise shift %at into the message, the same
+// reason %s sits last in LogFormat.
 const StashFormat = "%gd%x1f%H%x1f%P%x1f%at%x1f%gs"
 
 const stashFormatFieldCount = 5

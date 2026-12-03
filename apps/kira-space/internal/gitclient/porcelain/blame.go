@@ -29,15 +29,11 @@ func IsUncommittedBlameSHA(sha string) bool {
 }
 
 // BlameLineArgs is the single-line spawn: `git blame --line-porcelain -L <line>,<line> [<rev>] --
-// <path>`. Probed directly: a range of exactly one line always produces exactly one, fully-headered
-// hunk — the "same commit mentioned twice, second mention abbreviated" complication real
-// `--porcelain` output can have never arises for a one-line request, which is what keeps
-// ParseBlameLine (below) a single-hunk parser rather than a general multi-hunk one. `--` before
-// path is load-bearing the same way it is in FileDiffArgs: a path this app receives is never
-// trusted not to start with `-`, and `--` makes the following token unambiguously a pathspec
-// regardless of its content — no separate option-injection guard is needed for path the way
-// validRefArg guards a sha/rev string in gitrpc (path's own safety is filepath.Rel/escape-checked
-// one layer up, in gitsession, the same way GoToTarget already is).
+// <path>`. A one-line range always yields exactly one fully-headered hunk (the "same commit twice,
+// second abbreviated" case of `--porcelain` never arises), which keeps ParseBlameLine a
+// single-hunk parser. `--` before path makes it unambiguously a pathspec even when it starts with
+// `-`, so no option-injection guard is needed as validRefArg is for revs in gitrpc (path safety is
+// escape-checked in gitsession, as GoToTarget does).
 func BlameLineArgs(rev, path string, line int) []string {
 	args := []string{"blame", "--line-porcelain", "-L", fmt.Sprintf("%d,%d", line, line)}
 	if rev != "" {

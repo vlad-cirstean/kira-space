@@ -1,13 +1,12 @@
-// Package dbmcp is the local DB MCP server (docs/HISTORY.md (v1.7 M1)): a protocol front end that
-// lists this app's own connections, browses their metadata and runs a query — through the
-// existing adapter layer (internal/adapterhost, internal/tree, internal/connections), never a
-// parallel path. Transport is go-sdk/mcp over a loopback-only Streamable HTTP listener (DefaultPort
-// 8766), with mcpauth minting and verifying its own bearer token and its own token file,
-// independent of the rest of the app beyond the Space home itself.
+// Package dbmcp is the local DB MCP server: a protocol front end that lists this app's connections,
+// browses their metadata and runs a query through the existing adapter layer (internal/adapterhost,
+// internal/tree, internal/connections), never a parallel path. Transport is go-sdk/mcp over a
+// loopback-only Streamable HTTP listener (DefaultPort 8766); mcpauth mints and verifies its own
+// bearer token and token file, independent of the rest of the app beyond the Space home.
 //
-// There is no headless binary: the DB server needs the app's own live adapters, keychain-backed
-// secrets and op-log/throttle/cancel machinery, none of which a second process could reach without
-// duplicating them. It runs when Kira Space runs, embedded only (internal/bridge/dbmcp.go).
+// There is no headless binary: the server needs the app's live adapters, keychain-backed secrets
+// and op-log/throttle/cancel machinery, which a second process could not reach without duplicating
+// them. It runs when Kira Space runs, embedded only (internal/bridge/dbmcp.go).
 package dbmcp
 
 import (
@@ -490,15 +489,14 @@ func browseTableSchema(src llmprompts.Source) *jsonschema.Schema {
 	return sch
 }
 
-// withPanicRecovery wraps every MCP tool handler mcp.AddTool registers: go-sdk v1.8.0 runs
-// each request in its own goroutine with no recover() anywhere in the module, so an unguarded nil
-// deref or index panic in any handler — render.go scanning client SQL, queryplan parsing server
-// EXPLAIN output, a mask transform, a tree.Service call — kills the whole desktop app, including
-// every open editor and terminal, from an authenticated local client. Generic over the handler's
-// own args type so every tool shares one wrapper rather than six hand-duplicated ones; every
-// handler here returns `any` as its result type (tools.go), so that half is fixed. The recovered
-// message never repeats the panic value: on a masked connection it could carry a row's own data
-// (mirrors maskedToolError's posture) — only the stack goes to the log.
+// withPanicRecovery wraps every MCP tool handler mcp.AddTool registers: go-sdk v1.8.0 runs each
+// request in its own goroutine with no recover(), so a nil deref or index panic in any handler
+// (render.go scanning client SQL, queryplan parsing EXPLAIN output, a mask transform, a tree.Service
+// call) would kill the whole desktop app, every open editor and terminal included, from an
+// authenticated local client. Generic over the handler's args type so all tools share one wrapper;
+// every handler returns `any` (tools.go). The recovered message never repeats the panic value (on a
+// masked connection it could carry row data; mirrors maskedToolError); only the stack goes to the
+// log.
 func withPanicRecovery[In any](s *Server, name string, h func(context.Context, *mcp.CallToolRequest, In) (*mcp.CallToolResult, any, error)) func(context.Context, *mcp.CallToolRequest, In) (*mcp.CallToolResult, any, error) {
 	return func(ctx context.Context, req *mcp.CallToolRequest, in In) (res *mcp.CallToolResult, out any, err error) {
 		defer func() {

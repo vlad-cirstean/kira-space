@@ -92,15 +92,11 @@ func runOutput(t *testing.T, dir string, args ...string) string {
 	return string(out)
 }
 
-// TestBlob_NewlineInRevDoesNotDesyncTheSharedSession: Blob used to sniff only `path` for a newline
-// (the batch protocol's one-line-per-request limit), not `rev` — so a newline embedded in `rev`
-// still reached the shared, persistent cat-file session's normal Read/Check path. Git then read the
-// embedded newline as a SECOND request line, but this code only ever consumes ONE response per
-// call, leaving a leftover response sitting in the session's own buffered reader — silently
-// answering the NEXT, entirely unrelated caller sharing this RepoEntry's session (every connection
-// on the repository, the split rule) with stale, misaligned data. Proven here by an evil rev
-// followed immediately by an ordinary, correct call: the second call must see its own real content,
-// not corruption left behind by the first.
+// TestBlob_NewlineInRevDoesNotDesyncTheSharedSession: a newline embedded in `rev` reached the shared
+// cat-file session, where git read it as a second request line while only one response is
+// consumed. The leftover response then answers the next, unrelated caller on the RepoEntry's session
+// (every connection on the repository) with stale, misaligned data. An evil rev followed by an
+// ordinary call proves the second call sees its own content.
 func TestBlob_NewlineInRevDoesNotDesyncTheSharedSession(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)

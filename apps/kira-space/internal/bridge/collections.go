@@ -20,17 +20,16 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// CollectionsService is the QueriesService shape (a typed-struct wrapper per method, with an
-// explicit guard and an ipcerr translation). **Go reads and writes the file.** CHUNK_THRESHOLD is
-// 512 KiB with a serial fetch per chunk and an outright refusal above a 64 MiB assembled body, so a
-// 10-50 MB collection through the renderer would be 20-100 serial round trips and, above the
-// ceiling, an unattributable "assembled body too large". **No op-log row and no new op kind.** The
-// ring-and-Stop machinery ARCHITECTURE.md's ~150 ms invariant refers to is ViewChrome +
-// useRunState(tabId), which is per tab; an import initiated from the left panel has no tab, so
-// joining the op log would buy an Operations-panel row and nothing the user is looking at.
-// Cancelling a single all-or-nothing local transaction has no useful semantics either. The panel's
-// own header action carries a spinner instead, and Wails handles each bound call in its own
-// goroutine, so a long import blocks that call and nothing else.
+// CollectionsService follows QueriesService (a typed-struct wrapper per method with an explicit
+// guard and ipcerr translation). Go reads and writes the file: CHUNK_THRESHOLD is 512 KiB with a
+// serial fetch per chunk and a refusal above a 64 MiB assembled body, so a 10-50 MB collection
+// through the renderer would be 20-100 serial round trips and, above the ceiling, an unattributable
+// "assembled body too large". No op-log row and no new op kind: the ring-and-Stop machinery of
+// ARCHITECTURE.md's ~150 ms invariant is ViewChrome + useRunState(tabId), per tab, and an import
+// from the left panel has no tab, so joining the op log would add an Operations-panel row nobody
+// is watching. Cancelling one all-or-nothing local transaction has no useful semantics either. The
+// panel header action carries a spinner, and Wails runs each bound call on its own goroutine, so a
+// long import blocks only that call.
 type CollectionsService struct {
 	Deps  appcore.Deps
 	Files *apifiles.Store

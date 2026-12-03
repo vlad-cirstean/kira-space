@@ -49,15 +49,12 @@ type Registry struct {
 	// LingerFor is the refcount-zero grace period, a field rather than a constant so tests can
 	// shrink it to a few milliseconds. Zero means "use defaultLingerFor" — set by NewRegistry.
 	LingerFor time.Duration
-	// Settings is the server-owned settings accessor: the protected-branch pattern list and the
-	// auto-fetch interval, read fresh on every push pre-flight/run and every auto-fetch tick —
-	// never cached, since a stale protected-branch list is a safety bug. A plain func rather than
-	// an interface so this package keeps importing only gitclient and stdlib (main.go supplies the
-	// real one, backed by storage/repos.SettingsRepo; tests set it directly, the same seam
-	// NewWatcher/LingerFor already are). gitPath is the same closure-injected,
-	// read-fresh-never-cached leaf of the same server-owned settings table, threaded through so
-	// gitrpc's Discovery.Status call sites can resolve a real configured path instead of a
-	// hardcoded "".
+	// Settings is the server-owned settings accessor: protected-branch pattern list and auto-fetch
+	// interval, read fresh on every push pre-flight/run and auto-fetch tick, never cached (a stale
+	// protected-branch list is a safety bug). A plain func so this package imports only gitclient and
+	// stdlib (main.go supplies the real one, backed by storage/repos.SettingsRepo; tests set it
+	// directly, like NewWatcher/LingerFor). gitPath is the same read-fresh leaf, so gitrpc's
+	// Discovery.Status call sites resolve the configured path instead of a hardcoded "".
 	Settings func() (protectedBranches []string, autoFetchMinutes int, gitPath string)
 
 	// RepoSettingsGet/RepoSettingsSet are the closures: the seven per-repo display
@@ -125,15 +122,12 @@ func (reg *Registry) Acquire(ctx context.Context, gitPath, path string) (*RepoEn
 	return reg.acquire(ctx, gitPath, path, false)
 }
 
-// AcquireQuiet is Acquire, except a brand-new entry's auto-fetch timer is never armed at
-// construction — Conn.Open's own call for a Conn with noAutoFetch set (the native git-graph
-// mount), so its repo.open can never be what arms one. Identical to Acquire in every other respect,
-// REUSED-entry case included: joining an entry someone else already constructed (and may already
-// have armed) is untouched by this — this only ever affects the one moment a brand-new entry is
-// constructed by this call. Also never marks the entry eligible for a LATER arming
-// (markAcquiredNonQuiet) — an entry only ever acquired quietly stays permanently ineligible for
-// EnsureAutoFetch/ReconcileAutoFetch, even across a settings change, until some real (Acquire)
-// caller reaches it.
+// AcquireQuiet is Acquire, except a brand-new entry's auto-fetch timer is not armed at
+// construction (Conn.Open for a Conn with noAutoFetch, the native git-graph mount). Otherwise
+// identical, including reuse: joining an entry another connection constructed (and may have armed)
+// is untouched. It also never marks the entry eligible for later arming (markAcquiredNonQuiet): an
+// entry only acquired quietly stays ineligible for EnsureAutoFetch/ReconcileAutoFetch, across
+// settings changes, until a real Acquire reaches it.
 func (reg *Registry) AcquireQuiet(ctx context.Context, gitPath, path string) (*RepoEntry, func(), error) {
 	return reg.acquire(ctx, gitPath, path, true)
 }
@@ -257,18 +251,13 @@ func (reg *Registry) expire(repoID string) {
 	sl.entry.teardown()
 }
 
-// IsOpen is the cross-window query — the first query this Registry has ever answered
-// about another connection's state rather than its own caller's: does repoID currently have at
-// least one live connection holding it open (refs > 0)? A LINGERING entry (refcount zero, mid
-// grace-period after every window that had it open has already closed) answers false: nothing is
-// showing that repository right now, so a `worktree remove` targeting it would not yank a
-// window out from under anyone — only an entry some connection is genuinely holding open answers
-// true. Used with the TARGET worktree's own repoID (its absolute root path, since a linked
-// worktree is its own RepoEntry with its own RepoID) — the calling connection's own ref lives
-// under ITS OWN repoID, which is a different key whenever the target is a DIFFERENT worktree, so
-// this never confuses "open in another window" with "this is the window asking" (ClassifyWorktree
-// Remove's own currentWorktree blocker already covers that case by comparing paths directly, not
-// through this method).
+// IsOpen is the cross-window query: does repoID have at least one live connection holding it open
+// (refs > 0)? A lingering entry (refcount zero, in its grace period) answers false: nothing shows
+// that repository, so a `worktree remove` targeting it would not yank a window from anyone. Call
+// it with the target worktree's repoID (its absolute root path; a linked worktree is its own
+// RepoEntry): the calling connection's ref lives under its own repoID, a different key whenever the
+// target is another worktree, so this never confuses "open elsewhere" with "the asking window"
+// (ClassifyWorktreeRemove's currentWorktree blocker compares paths for that).
 func (reg *Registry) IsOpen(repoID string) bool {
 	reg.mu.Lock()
 	defer reg.mu.Unlock()
@@ -276,22 +265,16 @@ func (reg *Registry) IsOpen(repoID string) bool {
 	return ok && sl.refs > 0
 }
 
-// ReconcileAutoFetch calls EnsureAutoFetch on every entry this Registry currently has constructed
-// — held by at least one connection, or still lingering through its post-refcount-zero grace
-// period. EnsureAutoFetch's only OTHER caller is Conn.Open (the off→on path) — nothing at all
-// calls it when fetch.autoInterval changes for a repository that is already open, since that
-// setting is instance-wide (Registry.Settings, backed by storage/repos.SettingsRepo — a different
-// store from the per-repo RepoSettingsGet/Set pair above) and gets written from Kira Space's own
-// settings pane (bridge/settings.go's SettingsService.Set), a call this domain package cannot see
-// or be called from directly (it must not import internal/bridge, internal/layering_test.go's own
-// rule) — so the caller is main.go's own composition instead, via this method, mirroring how
-// SettingsService.Set already pushes a changed cache budget to Router.PushCacheConfig. Once a
-// repository's own timer has been cleared by pauseAutoFetch (interval read 0 at some point), this
-// is genuinely the ONLY way it can ever restart without a fresh repo.open. EnsureAutoFetch itself
-// no-ops for an entry that has never had a non-quiet acquirer, so this fan-out is safe to call
-// unconditionally over every constructed entry regardless of how each was acquired — a repository
-// the native git-graph/review UI alone has ever opened (AcquireQuiet) stays unarmed here exactly as
-// it does everywhere else.
+// ReconcileAutoFetch calls EnsureAutoFetch on every entry this Registry has constructed, held by a
+// connection or lingering in its grace period. EnsureAutoFetch's only other caller is Conn.Open
+// (the off-to-on path); nothing calls it when fetch.autoInterval changes for an open repository.
+// That setting is instance-wide (Registry.Settings, backed by storage/repos.SettingsRepo) and
+// written from the settings pane (bridge/settings.go SettingsService.Set), which this domain
+// package cannot be called from (it must not import internal/bridge, see layering_test.go), so
+// main.go's composition calls this method, as SettingsService.Set pushes a changed cache budget to
+// Router.PushCacheConfig. After pauseAutoFetch cleared a timer (interval read 0), this is the only
+// way to restart it without a fresh repo.open. EnsureAutoFetch no-ops for an entry never acquired
+// non-quietly, so the fan-out is safe over every entry.
 func (reg *Registry) ReconcileAutoFetch() {
 	reg.mu.Lock()
 	entries := make([]*RepoEntry, 0, len(reg.entries))

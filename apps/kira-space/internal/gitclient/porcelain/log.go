@@ -18,21 +18,16 @@ const LogFormat = "%H%x00%P%x00%an%x00%ae%x00%at%x00%cn%x00%ce%x00%ct%x00%D%x00%
 // FieldCount is LogFormat's own field count.
 const FieldCount = 10
 
-// logBaseArgs is the walk's fixed argv prefix, shared by every consumer of LogFormat: decorate=
-// full is load-bearing (short ref names cannot be classified — see parseDecorationToken),
-// date-order keeps children before parents, which the graph's lanes need (grouping of sibling
-// branches is client-side), and -z terminates each record with the same NUL byte LogFormat's own
-// %x00 already uses between fields — the format's own last field carries no trailing delimiter,
-// so -z's automatic per-record NUL lands exactly once, right after it, with no double delimiter and
-// nothing to strip. Field and record boundaries are the same byte here, which is exactly why
-// porcelain.FieldGrouper groups a flat NUL-field stream by a fixed count rather than a
-// distinguishable record delimiter. --decorate-refs-exclude (the log-decoration half —
-// HeadsRefsArgs' own doc comment covers the refs.list half) drops refs/remotes/<remote>/HEAD, the
-// symbolic pointer every `git clone`d repo carries, from %D before parseDecorationToken ever sees
-// it — without this the default branch's graph row carried a duplicate, phantom "origin/HEAD"
-// badge alongside its real tracking badge. format is LogFormat for the paged walk
-// (LogSessionArgs/LogSessionSkipArgs) and ScanFormat for the tail scan (LogScanArgs) — the two
-// walks' argv otherwise differ in exactly one token, LogScanArgs' own doc comment.
+// logBaseArgs is the walk's fixed argv prefix for every LogFormat consumer. decorate=full is
+// load-bearing (short ref names cannot be classified, see parseDecorationToken); date-order keeps
+// children before parents for the graph lanes (sibling grouping is client-side); -z ends each
+// record with the NUL LogFormat already uses between fields (the last field has no trailing
+// delimiter, so the record NUL lands once), which is why porcelain.FieldGrouper groups a flat
+// NUL-field stream by fixed count. --decorate-refs-exclude drops refs/remotes/<remote>/HEAD (the
+// symbolic pointer every clone carries) from %D, avoiding a phantom "origin/HEAD" badge (see
+// HeadsRefsArgs for the refs.list half). format is LogFormat for the paged walk
+// (LogSessionArgs/LogSessionSkipArgs) and ScanFormat for the tail scan (LogScanArgs), whose argv
+// otherwise differs in one token.
 func logBaseArgs(format string) []string {
 	return []string{
 		"log", "--decorate=full", "--decorate-refs-exclude=refs/remotes/*/HEAD",
@@ -47,15 +42,13 @@ func RangeToken(r RangeSpec) string {
 	return r.Base + ".." + r.Branch
 }
 
-// RevSetArgs returns the argv fragment selecting spec's rev set — shared by the paged walk, the
-// remaining-count query (`rev-list --count`) and the tail scan (LogScanArgs), so all three agree on
-// exactly the same commits in exactly the same order. `--all` lists EVERY ref under refs/, this
-// app's own `refs/kira/*` namespace included, so the `--all` arm always excludes it first —
-// `--exclude` must PRECEDE the `--all` it modifies, and is a harmless no-op when nothing under that
-// prefix exists yet. `--exclude=refs/stash` is added ADDITIONALLY when spec.ExcludeStash is set
-// (the decidable "off" half of kiraSpace.stash.showInGraph) — never for the `head` scope or a
-// ranged walk, where RevSetArgs does not sweep `--all` at all and an exclusion would be
-// meaningless.
+// RevSetArgs returns the argv fragment selecting spec's rev set, shared by the paged walk, the
+// remaining-count query (`rev-list --count`) and the tail scan (LogScanArgs) so all three see the
+// same commits in the same order. `--all` lists every ref under refs/, including this app's
+// `refs/kira/*`, so that arm first excludes it (`--exclude` must precede the `--all` it modifies;
+// harmless when nothing exists). `--exclude=refs/stash` is added when spec.ExcludeStash is set (the
+// "off" half of kiraSpace.stash.showInGraph), never for the `head` scope or a ranged walk, which do
+// not sweep `--all`.
 func RevSetArgs(spec WalkSpec) []string {
 	var args []string
 	switch {
@@ -100,15 +93,13 @@ const ScanFormat = LogFormat + "%x00%b"
 // ScanFieldCount is ScanFormat's own field count.
 const ScanFieldCount = 11
 
-// LogScanArgs is the tail-scan argv: the same log vocabulary and the same WalkArgs(spec) call
-// LogSessionArgs makes, with ScanFormat in place of LogFormat — this is what makes the ordering
-// property hold: the paging walk and the scan are the same --date-order walk over the same rev
-// set, so the loaded rows are a PREFIX of the scan's sequence and git-ui's buildCommitHits can
-// concatenate the two halves without sorting anything. --decorate=full (and its own
-// --decorate-refs-exclude, logBaseArgs' own doc comment) is kept even though ParseScanRecord
-// discards %D unparsed — dropping either would change %D's own *content*,
-// and the whole point of this function is that its argv differs from LogSessionArgs' in exactly
-// one token (the format string).
+// LogScanArgs is the tail-scan argv: the same WalkArgs(spec) as LogSessionArgs with ScanFormat in
+// place of LogFormat. That keeps the ordering property: paging walk and scan are one --date-order
+// walk over one rev set, so loaded rows are a prefix of the scan sequence and git-ui's
+// buildCommitHits concatenates the halves without sorting. --decorate=full and its
+// --decorate-refs-exclude (see logBaseArgs) stay even though ParseScanRecord discards %D: dropping
+// either changes %D's content, and the argv must differ from LogSessionArgs in exactly the format
+// token.
 func LogScanArgs(spec WalkSpec) []string {
 	return append(logBaseArgs(ScanFormat), WalkArgs(spec)...)
 }

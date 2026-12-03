@@ -62,16 +62,13 @@ type Conn struct {
 	emitMu sync.RWMutex
 	emitFn func(method string, payload any)
 
-	// noAutoFetch is the opt-out: the native git-graph mount's own Conn (bridge/ gitwindows.go's
-	// GitWindows) sets this before serving any request, so its own repo.open never arms a
-	// RepoEntry's background auto-fetch timer (autofetch.go) — restoring the read-only claim of
-	// docs/ARCHITECTURE.md's "Git graph in the native workspace" section for that surface
-	// specifically. Set once, before this Conn is handed to anything that could call Open
-	// concurrently (a plain field, not mutex-guarded, on that basis) — see DisableAutoFetch's own
-	// doc comment. Every other Conn leaves this false and keeps today's behaviour unchanged:
-	// RepoEntry is shared per-repository across every connection regardless, so any OTHER
-	// already-open connection on the same repository can still have armed its timer — this only
-	// stops the native mount's OWN repo.open from being what arms it.
+	// noAutoFetch is the opt-out: the native git-graph mount's Conn (bridge/gitwindows.go GitWindows)
+	// sets it before serving any request, so its repo.open never arms a RepoEntry's auto-fetch timer
+	// (autofetch.go), keeping the read-only claim of docs/ARCHITECTURE.md "Git graph in the native
+	// workspace". Set once, before the Conn can reach concurrent Open (a plain field, not
+	// mutex-guarded; see DisableAutoFetch). RepoEntry is shared per repository, so another open
+	// connection on the same repository may still have armed its timer; this only stops the native
+	// mount's own repo.open from arming it.
 	noAutoFetch bool
 
 	mu     sync.Mutex
@@ -332,18 +329,13 @@ func disposePair(pair *walkPair) {
 	}
 }
 
-// Walk returns this connection's Walk for repoID — created lazily on first call, rebuilt (the old
-// one disposed) whenever spec no longer matches what it was built with (a scope or range change,
-// the #ensureReviewWalk shape). spec.Range == nil selects the graph slot; spec.Range != nil selects
-// the review slot — both slots live in one walkPair per repoID, so a ranged request can never
-// disturb the graph's own walk and vice versa. Reviewing a second branch replaces the first review
-// walk; there is never more than one per (connection, repository). pageSize (the graph.pageSize)
-// only takes effect on first construction of a given slot — the underlying log session's own page
-// size is fixed at Open time and a later call with a different value does not rebuild an
-// otherwise-matching walk; it is not part of matchesSpec. precomputedTotal is threaded into a
-// freshly-built walk only — an already-matching walk reused here keeps whatever total it already
-// has (a peeked count is a hint for the walk's own FIRST open, never a value that overwrites a walk
-// already under way).
+// Walk returns this connection's Walk for repoID: created lazily, rebuilt (old one disposed) when
+// spec no longer matches (scope or range change). spec.Range == nil selects the graph slot, non-nil
+// the review slot; both live in one walkPair per repoID, so a ranged request never disturbs the
+// graph walk. Reviewing a second branch replaces the first review walk. pageSize applies only on
+// first construction of a slot (the log session's page size is fixed at Open) and is not part of
+// matchesSpec. precomputedTotal is used only for a freshly built walk: a peeked count is a hint for
+// the first open, never an overwrite of a walk under way.
 func (c *Conn) Walk(repoID string, gitPath string, spec porcelain.WalkSpec, pageSize int, precomputedTotal *int) (*Walk, error) {
 	c.mu.Lock()
 

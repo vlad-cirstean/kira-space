@@ -285,15 +285,11 @@ func (s *Session) Check(ctx context.Context, rev string) (ObjectInfo, error) {
 	return info, nil
 }
 
-// CheckMany resolves every rev in revs via ONE --batch-check round trip — one write of all of
-// them, then all their header lines read back in the same order — rather than one request() call
-// (one write, one read, under the process's own single-request mutex) per rev:
-// `cat-file --batch-check` is explicitly designed to take many revisions in one write and stream
-// back all the answers, the whole point of a persistent process in the first place. The returned
-// slice is the same length as revs, in the same order; a rev git could not resolve gets a zero
-// ObjectInfo at its own index (Check's own ErrMissing becomes a per-Go-error return for a single
-// rev, but a batch of N cannot fail some and succeed others through one error return, so
-// "missing" is a zero-value slot here instead).
+// CheckMany resolves every rev in revs via one --batch-check round trip (one write, all header lines
+// read back in order) instead of one request() per rev under the single-request mutex. The result
+// has len(revs) entries in order; an unresolvable rev gets a zero ObjectInfo at its index, since a
+// batch of N cannot fail some and succeed others through one error return (Check's ErrMissing is
+// per single rev).
 func (s *Session) CheckMany(ctx context.Context, revs []string) ([]ObjectInfo, error) {
 	if len(revs) == 0 {
 		return nil, nil

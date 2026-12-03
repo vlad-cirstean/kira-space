@@ -89,19 +89,14 @@ func (e *RepoEntry) startAutoFetch(minutes int) {
 	e.autoFetch.timer = time.AfterFunc(time.Duration(minutes)*time.Minute, e.autoFetchTick)
 }
 
-// EnsureAutoFetch re-reads this entry's current settings and arms the timer if the interval is now
-// non-zero — called from Conn.Open on the path that stores a new hold, and from
-// Registry.ReconcileAutoFetch, the OTHER off→on path: a user flipping fetch.autoInterval from 0
-// back to a positive value while the repository is already open, with no repo.open in between to
-// reach this any other way (ReconcileAutoFetch's own comment traces the rest of that call chain up
-// to bridge/settings.go). startAutoFetch already no-ops when a timer is already running, the entry
-// is `disabled` (torn down) or `stopped` (permanent failure, cleared only by rearmAutoFetch), so
-// calling this redundantly (both an open AND a settings change, or several windows) arms exactly
-// one timer. Also no-ops entirely when this entry has never had a non-quiet acquirer (see
-// markAcquiredNonQuiet) — otherwise ReconcileAutoFetch, which arms every constructed entry with
-// no memory of how each was acquired, could arm a repository the native git-graph/review UI alone
-// has ever opened (AcquireQuiet), defeating that surface's own "provably read-only" guarantee the
-// moment the user set a positive fetch interval in Settings.
+// EnsureAutoFetch re-reads this entry's settings and arms the timer if the interval is non-zero.
+// Called from Conn.Open when it stores a new hold, and from Registry.ReconcileAutoFetch, the other
+// off-to-on path: a user raising fetch.autoInterval from 0 while the repository is open. startAutoFetch
+// no-ops when a timer runs, the entry is `disabled` (torn down) or `stopped` (permanent failure,
+// cleared by rearmAutoFetch), so redundant calls arm exactly one timer. Also no-ops for an entry that
+// never had a non-quiet acquirer (markAcquiredNonQuiet): ReconcileAutoFetch arms every entry without
+// knowing how it was acquired, and arming one the native git-graph/review UI alone opened
+// (AcquireQuiet) would break that surface's read-only guarantee.
 func (e *RepoEntry) EnsureAutoFetch() {
 	if !e.hasNonQuietAcquirer() {
 		return

@@ -347,19 +347,18 @@ func (e *RepoEntry) parseAndResolve(ctx context.Context, raw []byte) (porcelain.
 	return parsed, body, nil
 }
 
-// FileDelta is the three-tier "what changed since you reviewed" selection, verbatim:
+// FileDelta is the three-tier "what changed since you reviewed" selection:
 //
-//  0. blob-oid equality — exact, no diff at all, and the only tier that answers correctly
-//     when the snapshot commit has been pruned AND the content is unchanged.
-//  1. merge-base --is-ancestor: the snapshot sha is still reachable, an ordinary git diff is
-//     exact and the stored blob is never read.
-//  2. diff --no-index against the decompressed stored blob: history was rewritten (exit 1, the
-//     common amend/rebase/squash case) or the sha is genuinely pruned (exit 128) — both
-//     take the slow path. A non-text snapshot has nothing to diff against: snapshotUnavailable.
+//  0. blob-oid equality: exact, no diff, and the only tier that answers correctly when the
+//     snapshot commit is pruned and the content unchanged.
+//  1. merge-base --is-ancestor: the snapshot sha is reachable, an ordinary git diff is exact, and
+//     the stored blob is never read.
+//  2. diff --no-index against the decompressed stored blob: history was rewritten (exit 1, amend
+//     or rebase or squash) or the sha is pruned (exit 128). A non-text snapshot has nothing to
+//     diff against: snapshotUnavailable.
 //
-// Do not collapse this to two tiers — tier 0 is not an optimisation, it is the only tier that
-// answers correctly when the snapshot commit is pruned AND unchanged, and it is what keeps
-// RangeFiles from spawning a diff per file.
+// Do not collapse to two tiers: tier 0 is the only correct answer for pruned and unchanged, and it
+// keeps RangeFiles from spawning a diff per file.
 func (e *RepoEntry) FileDelta(ctx context.Context, branch, path string, rec gitreview.FileRecord, snapshot []byte, tip string) (deltaResult, error) {
 	currentOID, err := e.blobOID(ctx, tip, path)
 	if err != nil {
@@ -831,15 +830,12 @@ func (e *RepoEntry) prepareMark(ctx context.Context, tip, branch, path string, r
 		}
 	}
 
-	// The "given absent => the whole file" used to materialize as
-	// gitreview.Expand(currentLineCount) and rely on normalizeState's own CountLines(next) ==
-	// lineCount check to fold that back into "full". That breaks for any file that snapshots at
-	// lineCount 0 — deleted at the branch tip, binary, too-large, or genuinely empty: Expand(0) is
-	// nil, so `next` is empty regardless of `reviewed`, and normalizeState reads an empty range set
-	// as "partial" with no ranges, which reviewFileStatus maps straight back to "none" — the file
-	// can never be marked reviewed. "the whole file" is a state, not a materialized range, so it is
-	// set directly here, independent of whether this file currently has any lines to materialize a
-	// range over.
+	// "given absent => the whole file" is a state, not a materialized range. Materializing it as
+	// gitreview.Expand(currentLineCount) and relying on normalizeState's CountLines(next) == lineCount
+	// fold breaks for a file that snapshots at lineCount 0 (deleted at the tip, binary, too large,
+	// empty): Expand(0) is nil, so normalizeState reads an empty range set as "partial" with no ranges,
+	// reviewFileStatus maps that to "none", and the file can never be marked reviewed. Set directly
+	// here, independent of whether the file has lines.
 	var state string
 	var storedRanges []gitreview.LineRange
 	if ranges == nil {

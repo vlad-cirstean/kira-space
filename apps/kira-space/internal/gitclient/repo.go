@@ -34,15 +34,13 @@ type RepoSummary struct {
 // maxConcurrentReads bounds a repo's own read pool.
 const maxConcurrentReads = 4
 
-// Repo is one open repository: its identity plus the concurrency discipline every operation
-// against it goes through — a reader-writer gate, not two independent pools: Write needs the
-// repository entirely to itself (no concurrent Read, no concurrent Write), Read bounds itself to
-// maxConcurrentReads but never runs alongside a Write. A blocked Read or Write retries against a
-// closed-and-replaced `waitCh` rather than parking on a single channel's own token (repo_test.go's
-// own reasoning: acquiring a *set* of N tokens for Write, from the same pool Read draws single
-// tokens would wait on each other forever), which is the standard broadcast-and-recheck shape for
-// a condition variable that must also honour ctx cancellation (sync.Cond itself has no
-// context-aware Wait to build that on).
+// Repo is one open repository: its identity plus the concurrency discipline every operation goes
+// through, a reader-writer gate: Write needs the repository entirely to itself, Read bounds itself
+// to maxConcurrentReads and never runs alongside a Write. A blocked Read or Write retries against a
+// closed-and-replaced `waitCh` instead of parking on one channel token (acquiring a set of N tokens
+// for Write from the pool Read draws single tokens from would wait forever): the broadcast-and-
+// recheck shape of a condition variable that also honours ctx cancellation (sync.Cond has no
+// context-aware Wait).
 type Repo struct {
 	Summary RepoSummary
 

@@ -154,17 +154,13 @@ func TestConcurrent_UnsubscribeAfterTeardown(t *testing.T) {
 	}
 }
 
-// TestConcurrent_SubscribeSameConnNeverOrphansTheWinner is the regression proof (probe: 8
-// concurrent Opens x 200 trials, 27/200 ended with zero subscribers).
-// Two (or more) concurrent Subscribe calls for the SAME conn id — conn.Open's own real race, two
-// repo.open requests for one repo dispatched on their own goroutines, each calling
-// entry.Subscribe(c.ID, ...) before either learns which one "wins" c.held — used to collide on
-// subs' old ConnID key: the second call's subscriber silently overwrote the first's (orphaning its
-// goroutine), and whichever call's own unsubscribe fired first then deleted-and-closed whatever
-// currently occupied that slot — the OTHER call's subscriber — leaving the repo/conn pair with
-// zero subscribers registered (no repo.changed delivery) until the next repo.open. On the pre-fix
-// tree this fails intermittently: some trials end with 0 remaining subscribers instead of 1, or
-// the surviving subscriber never receives the signal this test sends afterward.
+// TestConcurrent_SubscribeSameConnNeverOrphansTheWinner (probe: 8 concurrent Opens x 200 trials, 27
+// ended with zero subscribers). Two concurrent Subscribe calls for the same conn id (conn.Open's
+// race: two repo.open requests for one repo, each calling entry.Subscribe(c.ID, ...) before either
+// learns who wins c.held) collided on subs' ConnID key: the second subscriber overwrote the first
+// (orphaning its goroutine), and whichever unsubscribe fired first deleted and closed the other
+// call's subscriber, leaving zero subscribers and no repo.changed until the next repo.open. Without
+// the fix some trials end with 0 subscribers, or the survivor never gets the signal.
 func TestConcurrent_SubscribeSameConnNeverOrphansTheWinner(t *testing.T) {
 	const trials = 200
 	const concurrent = 8

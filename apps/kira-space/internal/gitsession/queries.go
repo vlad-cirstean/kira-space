@@ -385,16 +385,13 @@ func (e *RepoEntry) Blob(ctx context.Context, rev, path string) (BlobResult, err
 	var info catfile.ObjectInfo
 	var content []byte
 	var err error
-	// This used to sniff only `path` for a newline, not `rev` — but `full` (what crosses the
-	// batch protocol's stdin) is `rev + ":" + path`, and the persistent cat-file session is one
-	// line in, one line out (catfile/session.go). A newline anywhere in `full` — rev included,
-	// and rev is client- supplied directly via file.read's own FileReadParams.Rev, validRefArg only
-	// rejects empty and a leading "-" — makes git read it as TWO requests while only one response
-	// gets consumed here; the leftover response line then answers the NEXT unrelated caller on this
-	// same, connection-shared session, silently, for the life of the RepoEntry (readHeader still
-	// parses a shifted header fine, so nothing errors and the circuit breaker never trips).
-	// readCurrentContent, blobOID and blobOIDs (incremental.go) have the identical `full`-vs-`path`
-	// gap, fixed the same way.
+	// A newline anywhere in `full` (what crosses the batch protocol's stdin: `rev + ":" + path`) breaks
+	// the persistent cat-file session, which is one line in and one line out (catfile/session.go). rev
+	// is client-supplied (file.read FileReadParams.Rev; validRefArg rejects only empty and a leading
+	// "-"), so git would read a newline as two requests while one response is consumed; the leftover
+	// line answers the next unrelated caller on the shared session for the life of the RepoEntry
+	// (readHeader still parses a shifted header, so nothing errors and the circuit breaker never trips).
+	// readCurrentContent, blobOID and blobOIDs (incremental.go) share the check.
 	if strings.ContainsRune(full, '\n') {
 		info, content, err = session.ReadOneShot(ctx, full)
 	} else {

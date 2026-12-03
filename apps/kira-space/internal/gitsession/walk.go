@@ -243,16 +243,13 @@ func (w *Walk) readPageLocked(ctx context.Context) (appended int, err error) {
 			w.store.Append(cr)
 		})
 		if rerr != nil {
-			// F2 cross-chunk fix (Part 14) reset the whole walk on EVERY ReadPage error, not just a
-			// permanently-failed session — but a plain client cancel (a `cancel` frame cancels
-			// ctx; logsession.readChunkLocked returns ctx.Err() with readCount left exact, fully
-			// resumable) or a transient spawn/snapshot/read failure hit this same branch and
-			// wrongly discarded the whole loaded store, breaking the "rows already read are kept"
-			// contract. Reset only when the session reports itself permanently failed
-			// (logsession.Session.Failed, a small Part 14 addition made for this) — a split/parse
-			// error really does leave the session's stream position desynced from readCount, so the
-			// NEXT attempt must open a fresh one; every other error is this one read's own problem;
-			// this call still surfaces rerr to its own caller either way.
+			// Reset the whole walk only when the log session reports itself permanently failed
+			// (logsession.Session.Failed). A plain client cancel (a `cancel` frame cancels ctx;
+			// logsession.readChunkLocked returns ctx.Err() with readCount exact and resumable) or a transient
+			// spawn/snapshot/read failure must not discard the loaded store: "rows already read are kept". A
+			// split or parse error leaves the session's stream position desynced from readCount, so the next
+			// attempt must open a fresh one; any other error is this read's own problem. This call surfaces
+			// rerr to its caller either way.
 			if w.log.Failed() {
 				w.resetLocked()
 			}

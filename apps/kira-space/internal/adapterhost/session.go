@@ -140,25 +140,19 @@ func (s *Session) enqueueLocal(frame []byte) {
 	}
 }
 
-// enqueueResponse is HandleDataFrame's own path for a response frame, correlated by id with a
-// renderer-side pending request (port.ts's `pending` map). Unlike enqueueLocal's events, silently
-// dropping this frame would leave that request unanswered forever: a data op's request has no
-// client-side timeout of its own (cancellation is meant to be the only escape hatch),
-// and cancellation itself only resolves the pending promise by producing a response through this
-// same path. So this never drops: it blocks for room in the queue instead (safe because
-// HandleDataFrame already runs on its own goroutine per inbound frame — this never serialises
-// behind the next Receive()), unblocking either once the writer drains the queue or once the
-// session closes, at which point port.ts's own onclose already rejects every pending request.
+// enqueueResponse is HandleDataFrame's path for a response frame, correlated by id with a
+// renderer-side pending request (port.ts `pending`). Unlike enqueueLocal's events, dropping it would
+// leave that request unanswered forever: a data op's request has no client timeout (cancellation is
+// the only escape and itself resolves the promise through this path). So it never drops: it blocks
+// for room, safe because HandleDataFrame runs on its own goroutine per inbound frame, until the
+// writer drains or the session closes (port.ts onclose then rejects every pending request).
 //
-// "room in the queue" used to mean only the channel's own sessionQueueFrames
-// (64) capacity — a burst of large data-plane pages, each well under maxDataFrameBytes on its
-// own, could sit in the queue simultaneously with nothing checking their combined size against
-// sessionQueueBytes (32 MiB) at all, since the byte counter was updated but never consulted here.
-// The wait loop below mirrors enqueue's own check (current queuedBytes against the budget, not
-// queuedBytes-plus-this-frame — a single frame up to maxDataFrameBytes must still get through
-// while the queue is otherwise empty, rather than deadlocking against a budget smaller than the
-// frame itself) before attempting the channel send, parking on roomFreed in between attempts
-// instead of busy-polling.
+// "Room" covers both the channel's sessionQueueFrames (64) and the sessionQueueBytes (32 MiB)
+// budget: a burst of large data-plane pages, each under maxDataFrameBytes, could otherwise sit
+// queued with their combined size unchecked. The loop mirrors enqueue's check (current queuedBytes
+// against the budget, not plus this frame: a frame up to maxDataFrameBytes must pass while the
+// queue is empty, not deadlock against a smaller budget), parking on roomFreed instead of
+// busy-polling.
 func (s *Session) enqueueResponse(frame []byte) {
 	for {
 		if s.queuedBytes.Load() < sessionQueueBytes {

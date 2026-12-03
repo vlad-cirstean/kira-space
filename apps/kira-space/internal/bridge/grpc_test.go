@@ -171,15 +171,11 @@ func newGrpcServiceForTest(t *testing.T) (svc *GrpcService, db *storage.DB, seed
 	return svc, db, seedProbes
 }
 
-// TestRecordGrpcHistory_NeverPersistsResolvedSecrets is the masking checklist's own
-// persistence-round-trip case, mirroring bridge/http_test.go's
-// TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting: a call's target, metadata
-// and message JSON can each carry a resolved secret at the point grpcclient.Unary/ServerStream
-// use them (the "the reflection call... and the descriptor cache key" checklist rows apply the
-// identical discipline one call earlier, in-memory only, with nothing to persist to round-trip
-// in the first place) — but recordGrpcHistory is handed the UNRESOLVED args, so what reaches
-// api_grpc_history, read back as a raw column straight out of a real migrated SQLite database,
-// must still be spelled {{name}}, never the live value.
+// TestRecordGrpcHistory_NeverPersistsResolvedSecrets is the persistence round trip of the masking
+// checklist, mirroring bridge/http_test.go TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting:
+// a call's target, metadata and message JSON can carry a resolved secret when grpcclient.Unary or
+// ServerStream use them, but recordGrpcHistory gets the unresolved args, so api_grpc_history, read
+// back raw from a real migrated SQLite database, must still say {{name}}.
 func TestRecordGrpcHistory_NeverPersistsResolvedSecrets(t *testing.T) {
 	svc, db, seedProbes := newGrpcServiceForTest(t)
 	const secretToken = "sk_live_super_secret_token"
@@ -415,16 +411,12 @@ func (r *raceCheckEmitter) EmitTo(windowKey string, name string, data any) {
 }
 func (r *raceCheckEmitter) EmitFocused(name string, data any) {}
 
-// TestRunServerStream_RecordsHistoryBeforeEmittingTerminalEvent: a server-streaming call's renderer
-// is woken by runServerStream's own terminal event, not by Call's return value the way a unary
-// call's renderer is — so if the row is recorded only after that event goes out (the old code:
-// Call's own recordGrpcHistory ran only after runServerStream had already returned), a History pane
-// already open for this tab can immediately re-list in reaction to the event and be answered before
-// the insert lands, dropping the just-finished call from the list until some unrelated later
-// refresh. This swaps in a fake serverStreamFn (no real network round trip needed — the ordering
-// bug is entirely on the Go side) and an emitter that checks, synchronously and at the moment the
-// terminal event fires, whether the row already exists. It fails against the pre-fix ordering and
-// passes once recordGrpcHistory runs before coalescer.finish inside runServerStream itself.
+// TestRunServerStream_RecordsHistoryBeforeEmittingTerminalEvent: a streaming call's renderer wakes
+// on runServerStream's terminal event, not Call's return. If the row records after that event, an
+// open History pane can re-list in reaction and be answered before the insert lands, dropping the
+// finished call until an unrelated refresh. The test swaps in a fake serverStreamFn (the ordering
+// is purely Go-side) and an emitter that checks, synchronously when the terminal event fires,
+// whether the row exists.
 func TestRunServerStream_RecordsHistoryBeforeEmittingTerminalEvent(t *testing.T) {
 	svc, _, _ := newGrpcServiceForTest(t)
 

@@ -144,16 +144,15 @@ type exemptionArgs struct {
 	Reason string `json:"reason"`
 }
 
-// runQuery builds an adapterhost.ExecuteRequestWire and calls Query.Execute — literally the
-// method case "data:execute" calls for the console, so throttling, op-logging, cancellation, panic
-// recovery and each adapter's own read-only wrap all apply with nothing re-implemented. The gate
-// order: resolve the connection → check the declared mode → refuse before connecting when the
-// declared mode's permission denies → clamp maxRows → connect → tighten-only classifier check
-// (a statement that looks more powerful than its mode is refused, never run) → table allow list
-// → claim an exemption → the one EXPLAIN when McpAutoExplain is on and the classifier says read
-// → pre-limits (a hit refuses before any approval) → at most one approval, for a prompt verdict
-// on the declared mode → execute (read on the read lane, write and ddl on the main connection)
-// → render.
+// runQuery builds an adapterhost.ExecuteRequestWire and calls Query.Execute, the method case
+// "data:execute" calls for the console, so throttling, op-logging, cancellation, panic recovery and
+// each adapter's read-only wrap apply with nothing re-implemented. Gate order: resolve the
+// connection; check the declared mode; refuse before connecting when its permission denies; clamp
+// maxRows; connect; tighten-only classifier check (a statement more powerful than its mode is
+// refused, never run); table allow list; claim an exemption; the one EXPLAIN when McpAutoExplain is
+// on and the classifier says read; pre-limits (a hit refuses before any approval); at most one
+// approval, for a prompt verdict on the declared mode; execute (read on the read lane, write and
+// ddl on the main connection); render.
 func (s *Server) runQuery(ctx context.Context, req *mcp.CallToolRequest, args runQueryArgs) (*mcp.CallToolResult, any, error) {
 	confirm, refusal := confirmText(args.Confirm, queryNothingRan)
 	if refusal != "" {

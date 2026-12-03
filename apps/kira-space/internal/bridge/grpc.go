@@ -45,17 +45,14 @@ func validDescriptorMode(mode string) bool {
 	return mode == string(grpcclient.SourceReflection) || mode == string(grpcclient.SourceProto)
 }
 
-// resolveGrpcSource is Describe's own stage 2 for a descriptor source: target and metadata are the
-// two substitutable fields — protoPath/importPaths/caFile are picker-supplied local paths, never
-// substituted (the rule for a form-data file row's path, re-handed rather than reopened).
-// A .proto descriptor source resolves nothing, because Describe needs no target to reach one — a
-// .proto file is read straight off disk. This short-circuit is correct only for Describe: Call
-// dials a real network target regardless of which descriptor source supplies its schema, so it
-// uses resolveGrpcCallSource below instead, which never skips target/metadata resolution.
-// used accumulates into whatever slice the caller points at, so a single resolver's masking
-// replacer covers a whole bridge method (each entry is a distinct (Name, Placeholder)
-// pair now, not a name→value map — a resolver's own Used() already dedupes within itself, and this
-// function's only caller ever calls it once per resolver, so no further dedupe is needed here).
+// resolveGrpcSource is Describe's stage 2 for a descriptor source: target and metadata are the
+// substitutable fields; protoPath/importPaths/caFile are picker-supplied local paths, never
+// substituted. A .proto source resolves nothing because Describe needs no target (the file is read
+// off disk). That short-circuit holds only for Describe: Call dials a real network target whatever
+// supplies its schema, so it uses resolveGrpcCallSource, which never skips resolution. used
+// accumulates into the caller's slice, so one resolver's masking replacer covers a whole bridge
+// method (entries are (Name, Placeholder) pairs; a resolver's Used() already dedupes and the only
+// caller calls once per resolver).
 func (s *GrpcService) resolveGrpcSource(args GrpcDescribeArgs, used *[]apivars.UsedSecret) (grpcclient.Source, error) {
 	src := grpcclient.Source{
 		Mode: grpcclient.SourceMode(args.DescriptorMode), Target: args.Target, TLS: args.TLS,
@@ -311,20 +308,16 @@ func (s *GrpcService) Call(ctx context.Context, args GrpcCallArgs) (grpcclient.C
 	return result, nil
 }
 
-// recordGrpcHistory is the rule verbatim, applied to gRPC: recorded from args (stage 1 — the
-// target/method/metadata/message as the user typed them, a secret still spelled {{name}}), never
-// from the resolved values — best-effort, exactly as bridge/http.go's own Record call is: a
-// failed insert logs and the call still returns its result. Only a completed call is ever recorded
-// — a cancellation that received messages is still a completed call, which is why streaming.go's
-// coalescer's `finish` always carries the true partial count for that path too. A unary call is
-// recorded here, from Call's own RunOp closure, once grpcclient.Unary has returned — the renderer
-// can only learn the outcome by awaiting Call's own promise, so by construction it never observes a
-// state where the call finished but its history row does not exist yet. A *streaming* call is
-// recorded from inside runServerStream instead, before its own terminal event goes out over the
-// push channel: the renderer there is woken by that event rather than by Call's return, so
-// recording after runServerStream returns (i.e. from here) would leave the same window open
-// recordGrpcHistory's very existence is meant to close. Call itself skips recording for a streaming
-// call (`if !args.Streaming`) precisely because runServerStream already did it.
+// recordGrpcHistory records from args (stage 1: target/method/metadata/message as typed, a secret
+// still spelled {{name}}), never from resolved values. Best-effort like bridge/http.go's Record: a
+// failed insert logs and the call still returns. Only a completed call is recorded; a cancellation
+// that received messages is a completed call, so streaming.go's coalescer `finish` carries the true
+// partial count. A unary call records here, from Call's RunOp closure after grpcclient.Unary
+// returns: the renderer learns the outcome by awaiting Call's promise, so it never sees a finished
+// call whose history row is missing. A streaming call records inside runServerStream before its
+// terminal event goes out, because the renderer wakes on that event, not on Call's return; recording
+// from here would reopen the window. Call skips recording for streaming (`if !args.Streaming`) for
+// that reason.
 func (s *GrpcService) recordGrpcHistory(args GrpcCallArgs, result grpcclient.CallResult) {
 	// : one guard covers all four call sites (unary and streaming) — nothing about an incognito
 	// call reaches SQLite.
@@ -446,15 +439,12 @@ func (c *grpcCoalescer) flush(msgs []grpcclient.Message, done bool, final grpcCo
 // wireProxyFunc is this codebase's existing precedent for the same seam-by-var shape).
 var serverStreamFn = grpcclient.ServerStream
 
-// runServerStream is own call: one op stays open for the life of the stream (P2 F12: a long-held
-// bound call does not block the control plane), pushing every message through the coalescer above,
-// and returning the terminal CallResult so a caller that misses every event still ends in a correct
-// final state. For a unary call the renderer only learns the outcome by awaiting Call's own
-// promise, so bridge/http.go's own ordering (Record inside the send closure, before the send
-// resolves) is automatically preserved. Recording here, before finish, closes that window the same
-// way http.go's ordering already does for its one code path. Call itself no longer records for a
-// streaming call (see its own `if !args.Streaming` guards) — recording twice would double-insert
-// the row.
+// runServerStream keeps one op open for the life of the stream (a long-held bound call does not
+// block the control plane), pushes every message through the coalescer, and returns the terminal
+// CallResult so a caller that missed every event still ends correct. It records history before
+// finish, as http.go records inside the send closure before the send resolves, so a renderer woken
+// by the terminal event finds the row. Call does not record streaming calls (see its
+// `if !args.Streaming` guards): recording twice would double-insert.
 func (s *GrpcService) runServerStream(ctx context.Context, args GrpcCallArgs, req grpcclient.CallRequest, used []apivars.UsedSecret) (grpcclient.CallResult, error) {
 	coalescer := newGrpcCoalescer(s.Deps.Events, args.WindowKey, args.OpID)
 

@@ -177,18 +177,13 @@ func remoteTipsEqual(current, expected *string) bool {
 	return *current == *expected
 }
 
-// resolveUpstreamRemoteBranch is fetch/pull/push's own shared upstream lookup: a branch's
-// already-configured upstream can name
-// ANY branch on the remote, not just one sharing the local branch's own name (`git checkout -b
-// feat origin/main`, or any fork workflow, produces exactly this) — %(upstream) (the SAME
-// for-each-ref field `PullPreflight` already trusts) is the one source of
-// truth for "where does this branch's history already live on <remote>," never a same-name guess.
-// Returns the remote-side branch name to fetch from / push to, and whether an upstream configured
-// for THIS remote specifically was found. When it wasn't (no upstream at all, a purely local
-// upstream, or an upstream on a different remote than the one this call is about), `branch` itself
-// is returned unchanged — the pre-existing same-name behavior for every case outside this bug's
-// actual scope (a branch that has genuinely never been pushed still gets the same "try the
-// same-named ref, fail with a real git error if it's not there" behavior it always has).
+// resolveUpstreamRemoteBranch is fetch/pull/push's shared upstream lookup. A configured upstream can
+// name any branch on the remote, not just the local branch's name (`git checkout -b feat
+// origin/main`, any fork workflow); %(upstream) (the for-each-ref field PullPreflight trusts) is
+// the source of truth, never a same-name guess. Returns the remote-side branch name to fetch or
+// push, and whether an upstream configured for this remote was found. Otherwise (no upstream, a
+// purely local one, or one on a different remote) it returns `branch` unchanged: a never-pushed
+// branch still tries the same-named ref and fails with a real git error if absent.
 func (e *RepoEntry) resolveUpstreamRemoteBranch(ctx context.Context, remote, branch string) (remoteBranch string, hasUpstream bool, err error) {
 	snapshot, err := e.refsSnapshot(ctx)
 	if err != nil {
@@ -282,18 +277,18 @@ func (e *RepoEntry) remoteResultNoSpawn(ctx context.Context, opErr *RemoteOpErro
 	return RemoteOpResult{OK: false, Error: opErr, Updates: []gitops.RefUpdate{}, Head: head, InProgress: inProgress}, nil
 }
 
-// RunRemote is remote.run's own executor, in this exact order:
+// RunRemote executes remote.run, in order:
 //
-//  0. ctx is already detached from the request by gitrpc — wrapped here in the
-//     entry's own WithCancel, which is what remote.cancel and teardown's forceCancel act on.
-//  1. claim the shared slot; already claimed -> {ok:false, OperationInProgress} with NO write.
-//  2. protected-branch re-check for forcePush/deleteRemoteBranch -> {ok:false, ProtectedBranch}.
-//  3. forcePush only: re-read the remote tip and compare with expectedRemoteTip
-//     -> {ok:false, LeaseViolation} BEFORE any push spawns.
+//  0. ctx is already detached from the request by gitrpc; wrap it in the entry's WithCancel, which
+//     remote.cancel and teardown's forceCancel act on.
+//  1. claim the shared slot; already claimed gives {ok:false, OperationInProgress}, no write.
+//  2. protected-branch re-check for forcePush/deleteRemoteBranch: {ok:false, ProtectedBranch}.
+//  3. forcePush only: re-read the remote tip and compare with expectedRemoteTip, else
+//     {ok:false, LeaseViolation}, before any push spawns.
 //  4. askpass: interpose or not, never for a nil conn.
-//     5/6/7: per-kind spawn, below — fetch/push family/pull.
-//  8. read back head + in-progress, ALWAYS — success, failure or cancellation.
-//  9. release the slot (deferred, so it holds across every early return) and return.
+//     5-7. per-kind spawn: fetch, push family, pull.
+//  8. read back head and in-progress, always (success, failure or cancellation).
+//  9. release the slot (deferred, so it holds across early returns) and return.
 func (e *RepoEntry) RunRemote(ctx context.Context, conn *Conn, params RemoteOpParams, deps RemoteDeps) (result RemoteOpResult, runErr error) {
 	// A nil conn is auto-fetch: background, never logged here (autoFetchTick logs its own stop).
 	var logOp *oplog.Op
@@ -592,15 +587,13 @@ func (e *RepoEntry) runPullOp(roCtx, spawnCtx context.Context, conn *Conn, deps 
 
 	var opErr *RemoteOpError
 	writeErr := e.Repo.Write(roCtx, func(wctx context.Context) error {
-		// The fetch above can take an arbitrary amount of wall-clock time (network, credential
-		// prompt) during which another window/terminal can check out a different branch — the
-		// merge/rebase below would then silently write onto that branch instead, with no error.
-		// e.Head's own cache is staleness-gated by the watcher's 200ms-debounced update (or a local
-		// write) — a slower concurrent status read's own setHead can clear that staleness right
-		// when this check needs it to still be pending, and checking before Repo.Write is taken at
-		// all leaves a window for another window's checkout to land between the check and the
-		// write. Both close at once by re-resolving fresh (never cached) HERE, inside the same
-		// Repo.Write acquisition the merge/rebase spawns under, immediately before it spawns.
+		// The fetch above can take arbitrary wall-clock time (network, credential prompt), during which
+		// another window or terminal can check out a different branch; the merge/rebase would then write
+		// onto that branch with no error. e.Head's cache is staleness-gated by the watcher's 200ms-debounced
+		// update, and a slower concurrent status read's setHead can clear that staleness exactly when this
+		// check needs it, while checking before Repo.Write leaves a window for a checkout between check and
+		// write. Both close by re-resolving fresh (never cached) here, inside the same Repo.Write
+		// acquisition the merge/rebase spawns under, immediately before it spawns.
 		head, herr := gitclient.ResolveHead(wctx, e.Repo.Runner(), e.Repo.GitPath(), repoWorkingDir(e.Summary))
 		if herr != nil {
 			return herr

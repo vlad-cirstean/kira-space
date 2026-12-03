@@ -144,16 +144,13 @@ func (*reconnectStubAdapter) Connect(context.Context, model.ResolvedConnectionCo
 func (*reconnectStubAdapter) Disconnect(context.Context) error { return nil }
 func (*reconnectStubAdapter) Caps() adapters.Caps              { return adapters.Caps{} }
 
-// End to end: Router.Disconnect racing a concurrent reconnect for the same
-// connection id must never have its own (possibly slow) teardown of the old adapter delete
-// whatever newer adapter the reconnect has since installed. Pre-fix, Disconnect captured the old
-// adapter, waited on its Disconnect, and only then deleted-by-bare-id — so a reconnect that
-// installed a new adapter *while that wait was still in flight* had it deleted out from under it
-// the moment the old wait finally returned (confirmed: this test hangs, then fails, against the
-// pre-fix Connect/Disconnect via a scoped `git stash` on router.go/live.go, since pre-fix Connect's
-// own reconnect branch also redundantly calls the still-registered old adapter's own Disconnect,
-// which blocks on the same gate this test only releases after the reconnect has already
-// returned — a real deadlock, not just a wrong answer).
+// End to end: Router.Disconnect racing a reconnect for the same connection id must not let its
+// possibly slow teardown of the old adapter delete the newer adapter the reconnect installed.
+// Disconnect used to capture the old adapter, wait on its Disconnect, then delete by bare id, so an
+// adapter installed while the wait was in flight was deleted when the wait returned. Against that
+// code this test hangs then fails (confirmed via a scoped `git stash` on router.go/live.go): the old
+// Connect's reconnect branch also called the registered old adapter's Disconnect, which blocks on
+// the gate this test releases only after the reconnect returned, a real deadlock.
 func TestRouter_ConcurrentDisconnectAndReconnect_NeverLosesTheNewerAdapter(t *testing.T) {
 	const kindB = "test-f2-e2e-b"
 	slowA := &gatedDisconnectAdapter{started: make(chan struct{}), release: make(chan struct{})}

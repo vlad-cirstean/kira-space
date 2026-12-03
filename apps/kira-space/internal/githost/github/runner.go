@@ -50,22 +50,19 @@ func (w *boundedWriter) Write(p []byte) (int, error) {
 	return n, nil
 }
 
-// ghHygieneEnv is the exact table, appended after os.Environ() (later entries win on a duplicate
-// key):
-//   - GH_PROMPT_DISABLED=1 — gh must never block on an interactive prompt.
-//   - GH_NO_UPDATE_NOTIFIER=1 — suppresses gh's own background release-check network call.
-//   - GH_PAGER=, PAGER=cat — the --no-pager equivalent; gh has no --no-pager flag of its own.
-//   - NO_COLOR=1, CLICOLOR=0 — no ANSI escapes in output this package parses as JSON/plain text.
-//   - GH_REPO= — cleared always: an inherited GH_REPO would silently retarget every `gh api` call
-//     away from the --hostname/path this package explicitly builds.
-//   - GIT_TERMINAL_PROMPT=0 — gh shells out to git on some code paths (e.g. credential checks).
-//   - LC_ALL=C — errors.go classifies by English substring match, exactly like gitclient's own
-//     hygieneEnv comment for the identical reason.
+// ghHygieneEnv is appended after os.Environ() (later entries win on a duplicate key):
+//   - GH_PROMPT_DISABLED=1: gh never blocks on an interactive prompt.
+//   - GH_NO_UPDATE_NOTIFIER=1: suppresses gh's background release-check network call.
+//   - GH_PAGER=, PAGER=cat: the --no-pager equivalent; gh has no such flag.
+//   - NO_COLOR=1, CLICOLOR=0: no ANSI escapes in output parsed as JSON or plain text.
+//   - GH_REPO= (always cleared): an inherited GH_REPO would retarget every `gh api` call away from
+//     the --hostname/path built here.
+//   - GIT_TERMINAL_PROMPT=0: gh shells out to git on some paths (credential checks).
+//   - LC_ALL=C: errors.go classifies by English substring, as gitclient's hygieneEnv does.
 //
-// Deliberately NOT here, and never anywhere else in this package: GH_TOKEN, GITHUB_TOKEN. Both are
-// inherited exactly as the calling process's own environment already has them (os.Environ(), below)
-// — never read, overridden, cleared, or logged. This is the literal implementation of "own no
-// credentials of any kind".
+// GH_TOKEN and GITHUB_TOKEN are deliberately absent, and appear nowhere else in this package: both
+// are inherited from the process environment, never read, overridden, cleared or logged ("own no
+// credentials of any kind").
 var ghHygieneEnv = []string{
 	"GH_PROMPT_DISABLED=1",
 	"GH_NO_UPDATE_NOTIFIER=1",

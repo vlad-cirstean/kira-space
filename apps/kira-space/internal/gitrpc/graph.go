@@ -215,18 +215,15 @@ func (r *Router) handleGraphReportFailure(_ context.Context, c *gitsession.Conn,
 	return struct{}{}, nil
 }
 
-// handleGraphStream serves graph.stream: upstream's streamGraph, via gitsession.Walk.Stream —
-// every emitted StreamChunk is packed to a FlatBuffer (gitstore.EncodeChunkFrame) and handed to the
-// plane's emit as the chunk envelope's out-of-band blob. Conn.Walk reuses the SAME *Walk (and so
-// the same w.store/w.marks cache) across every graph.stream call for one range spec, exactly like
-// the graph's own non-ranged walk — review.ts's own loadMore does a graph.loadMore (pages the
-// walk) followed immediately by a graph.stream re-open, and that re-open used to always start at
-// row 0, re-sending and re-decoding every row already applied from the walk's own cache, THROWN
-// AWAY AND REBUILT client-side each time (packedStream.ts's own from===0-with-existing-rows reset
-// rule) — quadratic in the number of pages loaded. resumeThroughRow is now honored exactly like
-// the non-ranged path: Walk.Stream's own clamping (a value past what is cached, or with no matching
-// dictionary mark, safely falls back to 0) is what makes trusting it safe, not whether the walk
-// happens to be ranged.
+// handleGraphStream serves graph.stream via gitsession.Walk.Stream: every StreamChunk is packed to a
+// FlatBuffer (gitstore.EncodeChunkFrame) and handed to emit as the chunk envelope's out-of-band
+// blob. Conn.Walk reuses the same *Walk (and its w.store/w.marks cache) across every graph.stream
+// call for one range spec, like the non-ranged walk. review.ts loadMore calls graph.loadMore
+// then re-opens graph.stream; a re-open starting at row 0 would re-send and re-decode every cached
+// row, which the client throws away and rebuilds (packedStream.ts from===0 reset), quadratic in
+// pages loaded. So resumeThroughRow is honored as on the non-ranged path: Walk.Stream's clamping (a
+// value past the cache, or with no matching dictionary mark, falls back to 0) makes trusting it
+// safe whether or not the walk is ranged.
 func (r *Router) handleGraphStream(ctx context.Context, c *gitsession.Conn, params json.RawMessage, emit func(payload any, blob []byte) error) error {
 	var p GraphStreamParams
 	if err := json.Unmarshal(params, &p); err != nil {

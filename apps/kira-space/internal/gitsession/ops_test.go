@@ -387,15 +387,12 @@ func initMidMergeRepo(t *testing.T) (dir string) {
 	return dir
 }
 
-// TestRunOp_AutoStashCheckout_SwitchFailureMentionsTheStash is F12's own regression proof:
-// prepareCheckout's own doc comment claimed the auto-stash's `stash push` and its `switch` ran as
-// one atomic unit, but each argv took Repo.Write SEPARATELY — and even once made genuinely atomic
-// (runWriteArgvList), a real git-level switch failure AFTER a real, successful stash push must not
-// leave that fact silent: the error message names the exact stash ref. Target "doesnotexist"
-// resolves to neither a branch, tag nor remote branch, falling to resolveCheckoutTarget's own "sha"
-// kind — a real `git switch --detach doesnotexist` fails with a genuine (classified,
-// non-zero-exit) git error, not a Go-level spawn error, so this exercises the opErr path
-// runWriteArgvList's own failedAt tracks, not F9's werr path.
+// TestRunOp_AutoStashCheckout_SwitchFailureMentionsTheStash: a real git-level switch failure after
+// a successful stash push must not leave that fact silent; the error names the exact stash ref.
+// Target "doesnotexist" resolves to no branch, tag or remote branch and falls to
+// resolveCheckoutTarget's "sha" kind, so `git switch --detach doesnotexist` fails with a classified
+// non-zero-exit git error (not a Go spawn error), exercising the opErr path runWriteArgvList's
+// failedAt tracks, not the werr path.
 func TestRunOp_AutoStashCheckout_SwitchFailureMentionsTheStash(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)

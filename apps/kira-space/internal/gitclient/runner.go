@@ -48,17 +48,14 @@ type Spec struct {
 	// called after Wait returns. A panic in it would take the drain goroutine down, so gitops' own
 	// progress pump is written not to panic; nothing else is defended here.
 	OnStderr func([]byte)
-	// Setsid opts one spawn into a new session: the child loses any controlling terminal, which
-	// closes the one remaining no-hang gap `GIT_TERMINAL_PROMPT=0` does not — ssh reads a
-	// passphrase straight from /dev/tty when one exists (consulting SSH_ASKPASS only when it does
-	// not), and so does gpg's pinentry for a commit-signing passphrase, or a custom merge driver
-	// writing to a tty. G7 opted in every remote-op spawn; G8 extends this to every LOCAL WRITE
-	// spawn too (op.run's kinds, pull's integrate phase) — a write can invoke exactly the same
-	// interactive helpers a remote op can, and a hang there blocks Repo.Write, which blocks every
-	// read in every window sharing the repository, the worst blocking outcome in the whole
-	// concurrency model. Every READ spawn (log, diff, status, cat-file, rev-parse, for-each-ref)
-	// stays on Setpgid — a read cannot trigger an interactive prompt, so it is safe by
-	// construction and untouched since G2.
+	// Setsid opts one spawn into a new session: the child loses any controlling terminal, closing the
+	// no-hang gap `GIT_TERMINAL_PROMPT=0` leaves, since ssh reads a passphrase from /dev/tty when one
+	// exists (SSH_ASKPASS only without one), as do gpg's pinentry for a signing passphrase and a custom
+	// merge driver writing to a tty. Every remote-op spawn and every local write spawn (op.run's kinds,
+	// pull's integrate phase) opts in: a write can invoke the same interactive helpers, and a hang
+	// blocks Repo.Write, which blocks every read in every window sharing the repository. Read spawns
+	// (log, diff, status, cat-file, rev-parse, for-each-ref) stay on Setpgid: a read cannot trigger a
+	// prompt.
 	Setsid bool
 	// OKExits are exit codes the caller reads as an answer, not a failure (`merge-base
 	// --is-ancestor` exiting 1). The op log records them as ok.
@@ -86,15 +83,12 @@ type Result struct {
 	StdoutTruncated bool
 }
 
-// gracefulStopDelay bounds every graceful-stop window this package uses: on cancellation or
-// explicit Close, the process group is sent SIGTERM and given this long to exit before escalating
-// to SIGKILL — long enough for git to unwind an in-progress write cleanly, short enough that a
-// Stop button or a window close is never left waiting on a hung child indefinitely. Matches this
-// repo's own precedent (internal/preconnect/supervisor.go's killGrace) and upstream's
-// SIGKILL_GRACE_MS. A var, not a const (mirrors internal/preconnect/supervisor.go's own
-// killGrace/settleWindow precedent): runner_test.go lowers it so a regression test — proving
-// cmd.Cancel's escalation timer is stopped once the process exits cleanly, not left armed toward a
-// SIGKILL nothing needs — doesn't cost 2s of real wall-clock time.
+// gracefulStopDelay bounds every graceful-stop window here: on cancellation or Close the process
+// group gets SIGTERM and this long to exit before SIGKILL, long enough for git to unwind a write,
+// short enough that a Stop button or window close never waits on a hung child. Matches
+// internal/preconnect/supervisor.go killGrace and upstream SIGKILL_GRACE_MS. A var, not a const:
+// runner_test.go lowers it so the test proving cmd.Cancel's escalation timer stops after a clean
+// exit does not cost 2s of wall clock.
 var gracefulStopDelay = 2 * time.Second
 
 // maxStderrBytes/stderrTruncationMarker bound how much of a child's stderr this package retains
@@ -105,32 +99,22 @@ const maxStderrBytes = 1 << 20
 
 const stderrTruncationMarker = "\n…[stderr truncated]"
 
-// configOverrides are `-c` overrides applied to every spawn, first in argv, ahead of the caller's
-// own subcommand:
-//   - core.quotepath=false — non-ASCII paths as UTF-8 bytes, not octal escapes.
-//   - core.precomposeunicode=true — G27 makes git precompose the names it reads from
-//     `readdir` (the only place git's own output can disagree with itself about a repository-
-//     relative path, G27 F3), so `status`'s untracked/ignored entries agree with the index/tree
-//     inside one command's output. This is a restatement of the value git itself writes into
-//     `.git/config` at `init`/`clone` on macOS for essentially every repository, and is
-//     accepted without error by a git built without PRECOMPOSE_UNICODE support (G27 P2), so it is
-//     safe on every platform this app runs on.
-//   - color.ui=false — a user's color.ui=always must not inject ANSI escapes into output this
-//     app parses.
-//   - color.diff=false — color.diff outranks color.ui, so a user's color.diff=always would colour
-//     patch output and make `patch-id` see no patch.
-//   - log.showSignature=false — nor log.showSignature=true inject PGP blocks into `git log`'s
-//     record framing.
-//   - i18n.logOutputEncoding=UTF-8 — commit text arrives in a known encoding, not the repo's own
-//     configured (and possibly unset) one.
-//   - diff.suppressBlankEmpty=false (F3 Part 14 review F4) — a user's own diff.suppressBlankEmpty=
-//     true (verified against real git 2.43) makes `diff-tree -p`/`diff` print a bare empty line
-//     (no leading " ") for a blank CONTEXT line inside a hunk, instead of the single space every
-//     unified-diff context line otherwise starts with — porcelain/diff.go's parseOneHunk rejects
-//     that as "empty content line inside a hunk", breaking every commit file diff, drift re-map
-//     and review diff whose hunk happens to contain a blank context line. Explicit override, not
-//     just defense-in-depth on the parser side, since a differently-configured git could still
-//     reach this parser some other way (a future direct-git-binary path, a test harness).
+// configOverrides are `-c` overrides on every spawn, first in argv, ahead of the subcommand:
+//   - core.quotepath=false: non-ASCII paths as UTF-8 bytes, not octal escapes.
+//   - core.precomposeunicode=true: git precomposes names read from `readdir` (the one place its
+//     output can disagree with itself about a relative path), so `status`'s untracked/ignored
+//     entries agree with the index/tree within one command. It restates what git writes into
+//     `.git/config` on macOS and a git built without PRECOMPOSE_UNICODE accepts it, so it is safe
+//     on every platform.
+//   - color.ui=false: a user's color.ui=always must not inject ANSI escapes into parsed output.
+//   - color.diff=false: color.diff outranks color.ui, and colour would make `patch-id` see no patch.
+//   - log.showSignature=false: no PGP blocks in `git log` record framing.
+//   - i18n.logOutputEncoding=UTF-8: commit text arrives in a known encoding.
+//   - diff.suppressBlankEmpty=false: with it true (verified on git 2.43) `diff-tree -p`/`diff`
+//     print a bare empty line, not " ", for a blank context line in a hunk, which parseOneHunk
+//     rejects as "empty content line inside a hunk", breaking commit file diffs, drift re-map and
+//     review diffs. Explicit override, not only a parser defense, since another git path (a future
+//     direct binary, a test harness) could reach the parser.
 var configOverrides = []string{
 	"-c", "core.quotepath=false",
 	"-c", "core.precomposeunicode=true", // G27 D3
@@ -141,21 +125,16 @@ var configOverrides = []string{
 	"-c", "diff.suppressBlankEmpty=false",
 }
 
-// hygieneEnv is the fixed environment every spawned git process gets, appended onto the parent's
-// own os.Environ() rather than replacing it (git still needs HOME, PATH, SSH_AUTH_SOCK, etc.) —
-// later entries win on a duplicate key, which is how these override anything already set:
-//   - GIT_TERMINAL_PROMPT=0 — git must never block this app waiting on an interactive credential
-//     prompt in a terminal that does not exist.
-//   - GIT_OPTIONAL_LOCKS=0 — belt-and-suspenders alongside the --no-optional-locks argv flag
-//     (Spec.ReadOnly): some git subcommands only honour the env var, not the flag.
-//   - GIT_PAGER=cat — paired with --no-pager in buildArgv; some git plumbing still consults
-//     GIT_PAGER directly.
-//   - GIT_EDITOR=true — no interactive editor exists here; without this, an operation like
-//     `merge --continue` blocks forever and leaves MERGE_HEAD in place.
-//   - LC_ALL=C — already load-bearing: errors.go classifies stderr by English
-//     substring match, and this is what guarantees git's own messages are in English regardless of
-//     the machine's locale. LC_ALL also overrides LANG/LC_MESSAGES per POSIX, so nothing else needs
-//     unsetting.
+// hygieneEnv is the fixed environment every spawned git process gets, appended to os.Environ()
+// (git still needs HOME, PATH, SSH_AUTH_SOCK); later entries win on a duplicate key:
+//   - GIT_TERMINAL_PROMPT=0: git never blocks on a credential prompt in a nonexistent terminal.
+//   - GIT_OPTIONAL_LOCKS=0: alongside --no-optional-locks (Spec.ReadOnly); some subcommands honour
+//     only the env var.
+//   - GIT_PAGER=cat: paired with --no-pager in buildArgv; some plumbing consults GIT_PAGER.
+//   - GIT_EDITOR=true: no editor exists; otherwise `merge --continue` blocks forever leaving
+//     MERGE_HEAD.
+//   - LC_ALL=C: errors.go classifies stderr by English substring, so git's messages must be
+//     English regardless of locale. LC_ALL overrides LANG/LC_MESSAGES per POSIX.
 var hygieneEnv = []string{
 	"GIT_TERMINAL_PROMPT=0",
 	"GIT_OPTIONAL_LOCKS=0",
@@ -164,15 +143,12 @@ var hygieneEnv = []string{
 	"LC_ALL=C",
 }
 
-// gitRedirectEnvKeys retarget every git spawn to a DIFFERENT repository regardless of
-// Spec.Dir when inherited from this process's own parent (a wrapper script, an IDE task runner):
-// GIT_DIR/GIT_WORK_TREE point git at a whole different repo/worktree; GIT_INDEX_FILE, GIT_OBJECT_
-// DIRECTORY and GIT_COMMON_DIR retarget the index/object store/shared dir of whatever repo IS
-// used; GIT_NAMESPACE silently prefixes every ref this app reads or writes. Stripped from the base
-// environment before spawning (not merely overridden with an empty value — git does not treat an
-// empty GIT_DIR the same as unset) — the same precaution githost/github's own GH_REPO= clear takes
-// for `gh api`, applied by removal here since these can't be safely neutralised with an empty
-// value.
+// gitRedirectEnvKeys would retarget a git spawn to a different repository regardless of Spec.Dir
+// when inherited from the parent (wrapper script, IDE task runner): GIT_DIR/GIT_WORK_TREE point at
+// another repo/worktree; GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY and GIT_COMMON_DIR retarget the
+// index, object store or shared dir; GIT_NAMESPACE prefixes every ref. Stripped from the base
+// environment, not overridden with an empty value (git does not treat an empty GIT_DIR as unset),
+// like githost/github's GH_REPO= clear for `gh api`.
 var gitRedirectEnvKeys = []string{
 	"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_COMMON_DIR", "GIT_NAMESPACE",
 }
@@ -317,21 +293,14 @@ func (execRunner) Start(ctx context.Context, gitPath string, spec Spec) (Process
 	} else {
 		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	}
-	// Replaces exec.CommandContext's default Cancel (an immediate, ungraceful Process.Kill()) with
-	// a group SIGTERM, escalating to a group SIGKILL after gracefulStopDelay if the group hasn't
-	// exited by then. This — not cmd.WaitDelay's own escalation, which reaches only the direct
-	// child and never the pipes obtained via *Pipe() below — is what unblocks a Stdout reader
-	// parked behind a grandchild that outlived git itself: only a group-wide kill reaches that
-	// grandchild and lets it close its own copy of the pipe. stopEscalate is read by
-	// execProcess.reap, below, once cmd.Wait has returned — without stopping it there, a group
-	// that exits cleanly on SIGTERM (the overwhelmingly common case) still left this timer armed
-	// for the full gracefulStopDelay, each one a live goroutine referencing this cmd, and —
-	// narrower but real — a SIGKILL fired at cmd.Process.Pid's process GROUP after that delay
-	// could land on an unrelated group that has since reused the same pid. Calling stopEscalate
-	// only after cmd.Wait returns is safe with no lock: Wait is documented to block until any
-	// goroutine running Cancel has finished, which is exactly the happens-before this needs
-	// (execProcess.Close, just below, already relies on the identical guarantee for its own,
-	// separately-armed escalate timer).
+	// Replaces exec.CommandContext's default Cancel (immediate Process.Kill()) with a group SIGTERM,
+	// escalating to a group SIGKILL after gracefulStopDelay. cmd.WaitDelay's escalation reaches only the
+	// direct child, not the *Pipe() pipes, so only a group-wide kill unblocks a Stdout reader parked
+	// behind a grandchild that outlived git. execProcess.reap stops stopEscalate after cmd.Wait
+	// returns: left armed, a group that exits cleanly on SIGTERM keeps a live goroutine for the full
+	// delay, and a later SIGKILL at the process group could hit an unrelated group that reused the pid.
+	// Stopping after Wait needs no lock: Wait blocks until any Cancel goroutine finishes
+	// (execProcess.Close relies on the same guarantee for its own escalate timer).
 	stopEscalate := procgroup.GracefulCancel(cmd, gracefulStopDelay, killGroup)
 
 	if spec.buffered {
@@ -587,16 +556,12 @@ func (p *bufferedExecProcess) Stdin() io.WriteCloser { return nil }
 func (p *bufferedExecProcess) reap() {
 	err := p.cmd.Wait()
 	p.stopEscalate()
-	// cmd.ProcessState is set once the DIRECT CHILD itself has exited — before Wait ever gets to
-	// the separate "wait for the I/O copy goroutines" phase WaitDelay bounds — so it is populated
-	// for a clean exit, a non-zero exit (err is *exec.ExitError), AND the scenario: a grandchild
-	// still holding cmd.Stdout/cmd.Stderr's write end open after the direct child has already
-	// exited, which surfaces as a distinct "WaitDelay expired before I/O complete" error, not an
-	// *exec.ExitError. That last case is not a spawn/reap failure — the command itself completed;
-	// the data captured in stdout/stderr up to the forced close is exactly what the direct child
-	// wrote (it has already exited, so it wrote nothing more after that point), only possibly
-	// missing whatever a STILL-RUNNING grandchild might separately write to the same fd — never
-	// the case for git's own child processes.
+	// cmd.ProcessState is set once the direct child exits, before Wait reaches the I/O-copy phase
+	// WaitDelay bounds, so it is populated for a clean exit, a non-zero exit (*exec.ExitError), and a
+	// grandchild still holding the stdout/stderr write end after the child exited (a distinct
+	// "WaitDelay expired before I/O complete" error). That last case is not a spawn/reap failure: the
+	// command completed and stdout/stderr hold exactly what the exited child wrote, missing only what
+	// a still-running grandchild might write, which never happens for git's own children.
 	if p.cmd.ProcessState != nil {
 		p.waitResult = Result{Stdout: p.stdout.Bytes(), Stderr: p.stderr.buf.Bytes(), ExitCode: p.cmd.ProcessState.ExitCode()}
 		if p.tail != nil {

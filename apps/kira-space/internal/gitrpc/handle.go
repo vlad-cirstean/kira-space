@@ -9,16 +9,14 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// handleRepoCall is the thin-dispatch shape refs.go, stack.go and detail.go's own read handlers
-// each rebuilt per op: decode params, resolve c's held RepoEntry, call one RepoEntry
-// method, return the result. Each op differs in more than param/method/result type — required-
-// field rules vary (a bare repoId check vs. preflight.checkout's target+mode, commit.detail's
-// sha+validRefArg) and so does the error mapper (mapGitError vs. detail.go's own mapDetailError,
-// for the four queries whose closed error vocabulary needs its own BadRequest mapping) — so those
-// two live in the caller's own closures rather than being generic parameters no single shape would
-// fit: resolve both validates and extracts repoId in one step (the two were never separable — a
-// missing repoId IS the validation failure), and call returns its own already wire-mapped error
-// exactly as its non-generic predecessor did.
+// handleRepoCall is the thin-dispatch shape for read handlers (refs.go, stack.go, detail.go): decode
+// params, resolve c's held RepoEntry, call one RepoEntry method, return the result. Required-field
+// rules vary (a bare repoId check vs. preflight.checkout's target+mode, commit.detail's
+// sha+validRefArg) and so does the error mapper (mapGitError vs. detail.go's mapDetailError, for
+// queries whose closed error vocabulary needs its own BadRequest mapping), so those live in the
+// caller's closures, not generic parameters no single shape fits. resolve validates and extracts
+// repoId in one step (a missing repoId is the validation failure); call returns its own already
+// wire-mapped error.
 func handleRepoCall[P, R any](
 	ctx context.Context,
 	c *gitsession.Conn,

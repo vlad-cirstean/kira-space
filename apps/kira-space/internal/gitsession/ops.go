@@ -131,15 +131,13 @@ type prepared struct {
 // opSpec is one opTable entry.
 type opSpec struct {
 	Prepare func(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error)
-	// Reclassify: nil for every kind that does not need it (fourteen of seventeen served kinds).
-	// When set, called AFTER the write loop and AFTER the post-write
-	// statusAndInProgress read RunOp already performs — reusing that read, not adding a second one
-	// — with the raw OpError the stderr-only classification produced (nil on a clean exit), the
-	// fresh porcelain.StatusResult, and the fresh *gitpreflight.InProgressOperation (nil when
-	// nothing is in progress). An empty cherry-pick is distinguishable from every other clean-tree
-	// pick failure ONLY by CHERRY_PICK_HEAD still being set, which lives in the in-progress
-	// classification, never in status output. Returns the OpError RunOp should report; a kind with
-	// no Reclassify keeps the stderr-only result unchanged.
+	// Reclassify: nil for kinds that do not need it (fourteen of seventeen served kinds). When set, it
+	// runs after the write loop and after RunOp's post-write statusAndInProgress read (reusing that
+	// read), with the raw OpError from stderr-only classification (nil on clean exit), the fresh
+	// porcelain.StatusResult and the fresh *gitpreflight.InProgressOperation (nil when none). An empty
+	// cherry-pick differs from other clean-tree pick failures only by CHERRY_PICK_HEAD still being set,
+	// which lives in the in-progress classification, not status output. Returns the OpError RunOp
+	// reports; a kind without Reclassify keeps the stderr-only result.
 	Reclassify func(opErr *OpError, status porcelain.StatusResult, inProgress *gitpreflight.InProgressOperation) *OpError
 }
 
@@ -160,17 +158,13 @@ var opTable = map[string]opSpec{
 	"worktreeRemove": {Prepare: prepareWorktreeRemove},
 }
 
-// prepareCheckout is checkout's own Prepare, widened by the auto-stash arm: when
-// op.AutoStash is set, a whole-tree `stash push [-u]` argv is PREPENDED to the switch argv this
-// function already built, so both run in order under RunOp's own single e.Repo.Write acquisition
-// (this claim did not hold until runWriteArgvList replaced the old per-argv runWriteArgv loop —
-// each argv used to take Repo.Write SEPARATELY, leaving a real window for another write to land
-// between the stash and the switch) — there is no window in which the tree is stashed and the
-// switch never happened. If the switch still fails after the stash succeeded (a real git-level
-// conflict, not a race), RunOp appends the exact stash ref to the error message (autoStashApplied)
-// rather than leaving that fact silent. Never pops back — the entry stays in the stash list,
-// tagged with the CURRENT branch via git's own reflog-
-// subject convention, cross-branch apply is the deliberate, user-initiated recovery path.
+// prepareCheckout is checkout's Prepare, widened by auto-stash: when op.AutoStash is set, a
+// whole-tree `stash push [-u]` argv is prepended to the switch argv, so both run in order under
+// RunOp's single e.Repo.Write acquisition (runWriteArgvList): no window where the tree is stashed
+// and the switch never happened. If the switch fails after the stash succeeded (a real git
+// conflict, not a race), RunOp appends the exact stash ref to the error (autoStashApplied). It
+// never pops back: the entry stays in the stash list tagged with the current branch via git's
+// reflog-subject convention; cross-branch apply is the deliberate, user-initiated recovery.
 func prepareCheckout(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error) {
 	// op.Target reaches SwitchArgs/SwitchDetachArgs/SwitchCreateTrackingArgs as a bare argv token
 	// below — unresolved (the "sha" fallback in resolveCheckoutTarget) when it does not match a
@@ -442,18 +436,15 @@ func (e *RepoEntry) runWriteArgvList(ctx context.Context, argvList [][]string) (
 	return opErr, failedAt, err
 }
 
-// RunOp is op.run's own executor, in this exact order:
-//  0. ctx is already detached from the request by the caller (gitrpc) — RunOp does not detach
-//     it itself, it only ever sees the already-detached one.
-//  1. spec, ok := opTable[op.Kind]; !ok -> ErrUnservedOpKind.
-//  2. prepared, err := spec.Prepare(...) — argv. earlyError short-circuits with no write ever
-//     spawned.
-//  3. Each argv is written in order through e.Repo.Write (cross-connection serial) — the
-//     first classified failure stops the remaining argv (there is at most one entry beyond the
-//     first for any kind this phase serves, so this only matters for branchCreate+track).
-//  4. Read back head + in-progress state, ALWAYS (a conflicting stash pop fails and leaves
-//     unmerged paths; this is what surfaces it here rather than a watcher tick). A read error
-//     degrades to the last known head; the write is still reported.
+// RunOp executes op.run, in order:
+//  0. ctx is already detached from the request by the caller (gitrpc); RunOp does not detach it.
+//  1. spec, ok := opTable[op.Kind]; !ok gives ErrUnservedOpKind.
+//  2. prepared, err := spec.Prepare(...) yields argv. earlyError short-circuits before any write.
+//  3. Each argv writes in order through e.Repo.Write (cross-connection serial); the first
+//     classified failure stops the rest (at most one extra argv, for branchCreate+track).
+//  4. Read back head and in-progress state ALWAYS (a conflicting stash pop leaves unmerged
+//     paths; this surfaces it without a watcher tick). A read error degrades to the last known
+//     head; the write is still reported.
 //  5. Return OpResult{ok, error, head, inProgress}.
 func (e *RepoEntry) RunOp(ctx context.Context, conn ConnID, connLabel string, op OpRequest) (result OpResult, runErr error) {
 	spec, ok := opTable[op.Kind]
