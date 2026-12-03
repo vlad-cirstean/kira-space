@@ -135,3 +135,9 @@
 - apps/kira-space/frontend/src/studio/views/shared/document/rows.ts:1 (30 words): multi-step invariant, cache lifetimes
 - apps/kira-space/frontend/src/studio/views/shared/document/rows.ts:53 (30 words): multi-step invariant, cache lifetimes
 - apps/kira-space/frontend/src/studio/views/shared/document/rows.ts:242 (30 words): multi-step invariant, cache lifetimes
+- apps/kira-space/frontend/src/studio/editor/MonacoHost.vue:759 width: frozen multi-line template HTML comment, hunks proof forbids edit
+- apps/kira-space/frontend/src/studio/editor/MonacoHost.vue:760 width: frozen multi-line template HTML comment, hunks proof forbids edit
+- apps/kira-space/frontend/src/studio/editor/MonacoHost.vue:761 width: frozen multi-line template HTML comment, hunks proof forbids edit
+- apps/kira-space/frontend/src/studio/editor/MonacoHost.vue:765 width: frozen multi-line template HTML comment, hunks proof forbids edit
+- apps/kira-space/frontend/src/studio/editor/MonacoHost.vue:766 width: frozen multi-line template HTML comment, hunks proof forbids edit
+- apps/kira-space/frontend/src/studio/views/shared/fields/FieldRowsTable.vue:252 width: frozen multi-line template HTML comment, hunks proof forbids edit
