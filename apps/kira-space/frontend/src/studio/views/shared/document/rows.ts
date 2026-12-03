@@ -1,8 +1,7 @@
-// The row model the virtualized document list reads: one memoized parse per page row, the
-// per-path expansion set, and the exact row height. Plain Maps/Sets keyed by row and by path —
-// never reactive — with `rowsVersion` as the one reactive surface, mirroring documents/page.ts's
-// own `pageVersion`. A `reactive()` tree here would put a Proxy around every node of every document
-// on the page, which is exactly the frame budget this phase exists to protect.
+// The row model the virtualized document list reads: one memoized parse per page row, the per-path
+// expansion set, and the exact row height. Plain Maps/Sets keyed by row and path, never reactive, with
+// `rowsVersion` as the one reactive surface (like documents/page.ts's `pageVersion`): a `reactive()` tree
+// would Proxy every node of every document on the page, which is the frame budget this protects.
 
 import { formatBytes } from '@workbench/behaviour/format';
 import { registerTabRuntimeCleanup } from '@workbench/state/tabRuntime';
@@ -10,11 +9,10 @@ import { defineStore } from 'pinia';
 import { reactive } from 'vue';
 import { type BsonType, type DocNode, parseDocument, parseIdLabel } from './ejson';
 
-// This module used to import documentRow from views/documents/page.ts directly — the one edge
-// that blocked the move here, since views/console/ may not import views/documents/*
-// (biome.json's views/<kind>/* rule). A registered source replaces it: the view that owns a
-// scope (a document tab's id, or a console result's key) registers where its rows come from,
-// and every function below still calls the same-shaped local documentRow().
+// A registered source replaces a direct `documentRow` import from views/documents/page.ts, which
+// views/console/ may not make (biome.json's views/<kind>/* rule). The view owning a scope (a document
+// tab id, or a console result key) registers where its rows come from, and every function below calls the
+// same-shaped local `documentRow()`.
 type RowSource = (
   row: number,
 ) => { id: string; body: string; isTruncated?: boolean; bodyByteLength: number } | null;
@@ -26,11 +24,11 @@ export interface DocumentRowView {
   /** parseIdLabel().text — what the head shows and Copy _id copies. */
   idLabel: string;
   idType: BsonType;
-  /** '7 fields' (F8's mockup badge). */
+  /** '7 fields' badge. */
   fieldCount: number;
   byteLabel: string;
   isTruncated: boolean;
-  /** null => D22's raw-text fallback. */
+  /** null => raw-text fallback. */
   root: DocNode | null;
 }
 
@@ -53,19 +51,15 @@ interface TabRows {
   /** Paths toggled from the scope's default: opened when the scope is closed by default, closed
    *  when it opens nested fields by default. */
   expandedPaths: Map<number, Set<string>>;
-  // `rowHeight`'s answer for an expanded row is a single
-  // integer (the visible-line count) — a few bytes, against a whole DocNode tree in parseCache —
-  // but it used to be derived from parseCache/visibleLines on every call, so `pruneRows` evicting
-  // parseCache outside the visible window meant every rowHeights
-  // recompute after a scroll re-parsed every expanded document on the page from scratch, to
-  // answer a question whose answer hadn't changed. `lineCounts` is deliberately NOT touched by
-  // pruneRows below — it survives exactly what parseCache doesn't — and is invalidated only where
-  // the line count can change: togglePath (this row's own expansion set changed) and a
-  // full resetRows/dropRows (the whole page, or scope, is gone). `null` caches the "no root, raw
-  // fallback" case so a document that failed to parse doesn't retry parsing it every call either.
+  // `rowHeight` for an expanded row is one integer (the visible-line count), a few bytes against a whole
+  // DocNode tree in `parseCache`. Deriving it from `parseCache`/`visibleLines` each call meant `pruneRows`
+  // evicting parseCache outside the window made every rowHeights recompute after a scroll re-parse every
+  // expanded document. `lineCounts` is not touched by `pruneRows`; it is invalidated only where the count
+  // can change: `togglePath` (this row's expansion set) and a full `resetRows`/`dropRows` (page or scope
+  // gone). `null` caches the "no root, raw fallback" case so an unparseable document is not re-parsed per call.
   lineCounts: Map<number, number | null>;
-  /** Changes on every reset, and is never reused by a recreated entry: an off-thread result
-   *  carries the generation it was requested for and is dropped when it no longer matches. */
+  /** Changes on every reset, never reused by a recreated entry: an off-thread result carries the
+   *  generation it was requested for and is dropped when it no longer matches. */
   generation: number;
   /** Sum and count of the non-null `lineCounts`, for the estimate `knownRowHeight` gives rows
    *  nothing has counted yet. */
@@ -99,9 +93,8 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
    *  a count fill does not re-run every mounted tree's visible lines. */
   const lineCountsVersion = reactive({ n: 0 });
 
-  /** Where `scope`'s rows come from — the document tab registers documents/page.ts's own
-   *  documentRow on mount and unregisters on unmount; a console result set does the same with
-   *  console/resultPages.ts's documentRow (P42 D11). */
+  /** Where `scope`'s rows come from: a document tab registers documents/page.ts's `documentRow` on mount
+   *  and unregisters on unmount; a console result set does the same with console/resultPages.ts's. */
   function registerDocumentRows(
     scope: string,
     source: RowSource,
@@ -166,9 +159,7 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
       root: parseDocument(doc.body),
       idLabel: idLabel.text,
       idType: idLabel.bsonType,
-      // P2 R2 (task #99): bodyByteLength comes straight from the wire's own chunk offsets (the
-      // RowSource's own doc comment) — this used to re-encode the already-decoded `doc.body` string
-      // back to UTF-8 with a fresh TextEncoder just to read its byte length.
+      // `bodyByteLength` comes from the wire's chunk offsets (see `RowSource`), avoiding a re-encode of `doc.body` to UTF-8 for its length.
       byteLabel: formatBytes(doc.bodyByteLength),
     };
     entry.parseCache.set(row, parsed);
@@ -209,8 +200,7 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
     const set = expandedPathsFor(tabId, row);
     if (set.has(path)) set.delete(path);
     else set.add(path);
-    // This row's own visible-line count just changed — the one cached answer that must not survive
-    // this call, unlike every other row's on the page (finding 4).
+    // This row's visible-line count just changed: the one cached answer that must not survive this call.
     const entry = ensureTabRows(tabId);
     const old = entry.lineCounts.get(row);
     if (typeof old === 'number') {
@@ -257,18 +247,14 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
     rowsVersion.n++;
   }
 
-  /** Prunes `parseCache` to the visible window (widened by VirtualList's own overscan —
-   *  already folded into the caller's `start`/`end`, `DocumentView.vue`'s `onVisibleRange`). The
-   *  O(rowCount) parse pass a page's initial load needs — VirtualList's own exact-height math needs
-   *  every *expanded* row's line count, and every document defaults to expanded — no
-   *  longer stays retained for the whole page once the window has moved past a row.
+  /** Prunes `parseCache` to the visible window (widened by VirtualList's overscan, already in the caller's
+   *  `start`/`end` from `DocumentView.vue`'s `onVisibleRange`). The O(rowCount) parse a page's initial load
+   *  needs (VirtualList's exact-height math wants every expanded row's line count, and every document
+   *  defaults to expanded) is not retained once the window moves on.
    *
-   *  `expandedPaths` is pruned too, but only for a row whose set is *empty* — a row the user
-   *  drilled a nested field into keeps its expansion memory regardless of scroll position,
-   *  so expanding a document, scrolling far away and scrolling back still shows it expanded.
-   *  `lineCounts` is never pruned here at all — it is the answer `rowHeight` needs for
-   *  every row on the page, not just the visible window, and costs a few bytes/row against a whole
-   *  `DocNode` tree. */
+   *  `expandedPaths` is pruned only for a row whose set is empty: a row with a nested field drilled into keeps
+   *  its expansion memory regardless of scroll position. `lineCounts` is never pruned: `rowHeight` needs it
+   *  for every row on the page, at a few bytes/row against a whole `DocNode` tree. */
   function pruneRows(scope: string, start: number, end: number): void {
     const entry = tabRows.get(scope);
     if (!entry) return;
@@ -280,14 +266,11 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
     }
   }
 
-  /** Releases everything this module holds for one scope — a closed document
-   *  tab, or a closed console result set whose key nothing can ever match again (state.ts's own
-   *  `nextSeq`). Distinct from `resetRows` above, which keeps the entry because the same scope is
-   *  about to hold a *new* page — `dropRows` is for a scope that is never coming back. Registered
-   *  as a tab-runtime cleanup: a document tab's own scope is its tab id, so the same close path
-   *  every other per-tab store already uses (state/tabRuntime.ts) covers it for free; console
-   *  result scopes are dropped explicitly by console/state.ts instead, since a result set's own
-   *  lifetime is shorter than its tab's. */
+  /** Releases everything held for one scope: a closed document tab, or a closed console result set whose
+   *  key nothing can match again (`nextSeq` in state.ts). Unlike `resetRows`, which keeps the entry because
+   *  the scope is about to hold a new page, `dropRows` is for a scope never coming back. Registered as a
+   *  tab-runtime cleanup (a document tab's scope is its tab id, covered by `state/tabRuntime.ts`); console
+   *  result scopes are dropped explicitly by console/state.ts, since a result set's lifetime is shorter than its tab's. */
   function dropRows(scope: string): void {
     tabRows.delete(scope);
     openScopes.delete(scope);
@@ -296,9 +279,8 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
 
   registerTabRuntimeCleanup(dropRows);
 
-  /** Playwright-only (main.ts's `window.__kiraRetention`, C1) — F4's own subject: `parseCache`'s
-   *  row count and the total `DocNode` count across every cached tree, neither of which
-   *  `totalRetainedBytes()` (page store's own `byteSize` sum) can see. */
+  /** Playwright-only (main.ts's `window.__kiraRetention`): `parseCache`'s row count and the total `DocNode`
+   *  count across cached trees, neither visible to `totalRetainedBytes()` (the page store's `byteSize` sum). */
   function retentionSnapshot(): {
     tabScopes: number;
     parseCacheRows: number;
@@ -316,28 +298,23 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
   }
 
   /**
-   * The exact pixel height of row `i`, with no measurement (D20): a head plus, when expanded, one
-   * line per visible node — or the fixed editor height while this row is the one being edited, or
-   * while it fell back to raw text (D22 — an arbitrarily wrapped `<pre>` isn't exactly measurable
-   * either, so it gets the same fixed allowance rather than a false claim of precision).
+   * The exact pixel height of row `i`, with no measurement: a head plus, when expanded, one line per visible
+   * node; or the fixed editor height while this row is being edited or fell back to raw text (an
+   * arbitrarily wrapped `<pre>` is not exactly measurable either, so it gets the same fixed allowance).
    *
-   * `isExpanded` is supplied by the caller (state.ts's `isDocumentExpanded`) rather than looked up
-   * here — this module and state.ts would otherwise import each other (documents/page.ts already does,
-   * below, for `resetRows`), and one circular edge is enough. `hasSearchPreview` is the same kind
-   * of caller-supplied flag (P31 D20): DocumentView.vue's own documents/search.ts-derived state, adding
-   * one line's worth of height for the collapsed row's `<mark>`-highlighted preview line.
+   * `isExpanded` is caller-supplied (state.ts's `isDocumentExpanded`): this module and state.ts would
+   * otherwise import each other (documents/page.ts already does, for `resetRows`), and one circular edge is
+   * enough. `hasSearchPreview` is a caller-supplied flag too (DocumentView.vue's documents/search.ts-derived
+   * state), adding one line for the collapsed row's `<mark>`-highlighted preview.
    *
-   * P5 C2/F4: `editingRow` is a page-row index, not a document id — the caller already knows which
-   * row it started editing (it's the one the Edit click came from), so this never has to decode a
-   * row's id purely to answer "is this the one being edited". Combined with `isExpanded`, a
-   * collapsed, unedited, non-preview row — the common case for every row outside the rendered
-   * window — returns `HEAD_H` with no `documentRow` and no `parseRow` call at all.
+   * `editingRow` is a page-row index, not a document id: the caller knows which row it started editing, so
+   * this never decodes an id just to ask "is this the one being edited". With `isExpanded`, a collapsed,
+   * unedited, non-preview row (the common case outside the rendered window) returns `HEAD_H` with no
+   * `documentRow` or `parseRow` call.
    *
-   * P21 round 3 performance finding 4: an expanded row's line count is read from `lineCounts` first
-   * — populated the first time this row is asked about after its expansion set last changed, kept
-   * (unlike `parseCache`) across `pruneRows` — so a `rowsVersion` bump from toggling *one* row's
-   * expansion (or from a scroll, which changes nothing about any row's own line count) no longer
-   * re-parses every other expanded document on the page just to answer the same question again.
+   * An expanded row's line count is read from `lineCounts` first (set the first time the row is asked about
+   * after its expansion set changed, kept across `pruneRows` unlike `parseCache`), so toggling one row or
+   * scrolling does not re-parse every other expanded document.
    */
   function rowHeight(
     tabId: string,
@@ -360,9 +337,9 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
   }
 
   /**
-   * `rowHeight` for a caller that covers a whole page: an expanded row nothing has counted yet gets
-   * the running mean of the counted rows instead of a decode and parse, so the cost stays bounded
-   * by what the caller fills (`fillLineCounts` for the window, `primeLineCounts` for the page).
+   * `rowHeight` for a caller covering a whole page: an expanded row nothing has counted gets the running
+   * mean of counted rows instead of a decode and parse, so cost is bounded by what the caller fills
+   * (`fillLineCounts` for the window, `primeLineCounts` for the page).
    */
   function knownRowHeight(
     tabId: string,
@@ -401,11 +378,10 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
   }
 
   /**
-   * Fills line counts from the worker for the rows from `from` on (`-1` is the raw-fallback
-   * `null`), one batch of the page at a time. A row already
-   * counted, or with nested paths expanded, keeps its own answer: the worker counts the first layer
-   * only, so an open-nested scope is skipped (its exact `fillLineCounts` and the running mean
-   * cover it). No-op when the page was replaced or the scope dropped since the request.
+   * Fills line counts from the worker for rows from `from` on (`-1` is the raw-fallback `null`), one batch
+   * of the page at a time. A row already counted, or with nested paths expanded, keeps its answer: the
+   * worker counts the first layer only, so an open-nested scope is skipped (exact `fillLineCounts` and the
+   * running mean cover it). No-op when the page was replaced or the scope dropped since the request.
    */
   function primeLineCounts(
     tabId: string,
