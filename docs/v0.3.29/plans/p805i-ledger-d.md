@@ -178,3 +178,5 @@
 - apps/kira-space/frontend/src/studio/api/ImportCurlDialog.vue:73 width: frozen multi-line template HTML comment, hunks proof forbids edit
 - apps/kira-space/frontend/src/studio/api/ImportCurlDialog.vue:72 (28 words): frozen multi-line template HTML comment, hunks proof forbids edit
 - apps/kira-space/frontend/src/repo/git/graphStream.ts:13 (33 words): upstream-bug workaround, comment block of a ts-ignore directive
+- apps/kira-space/frontend/src/studio/views/documents/RowActionButton.vue:13 width: frozen multi-line template HTML comment, hunks proof forbids edit
+- apps/kira-space/frontend/src/studio/views/documents/RowActionButton.vue:13 (27 words): frozen multi-line template HTML comment, hunks proof forbids edit

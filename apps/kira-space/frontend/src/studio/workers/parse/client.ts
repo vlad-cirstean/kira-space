@@ -36,7 +36,10 @@ export interface ParseClient {
   run<K extends JobKind>(kind: K, input: JobInput<K>, opts?: RunOptions): Promise<JobOutput<K>>;
 }
 
-/** One lazily started worker, one job in flight, FIFO queue. A worker failure never fails a job: pending jobs run inline and the next job spawns a fresh worker. */
+/**
+ * One lazy worker, one job in flight, FIFO queue. A worker failure fails no job: pending jobs run
+ * inline; next spawns a fresh worker.
+ */
 export function createParseClient(makeWorker: () => WorkerLike): ParseClient {
   let worker: WorkerLike | null = null;
   let running: Job | null = null;

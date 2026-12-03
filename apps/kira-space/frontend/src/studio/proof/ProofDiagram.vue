@@ -81,7 +81,7 @@ watch(failure, (err) => {
     data-testid="proof-diagram"
     :data-diagram-type="diagramType"
   >
-    <!-- svg is sanitized twice: mermaid strict mode, then a private DOMPurify pass (diagramRender.ts). -->
+    <!-- svg sanitized twice: mermaid strict mode, then DOMPurify (diagramRender.ts). -->
     <div class="select-text overflow-x-auto py-2" v-html="svg"></div>
   </figure>
 </template>

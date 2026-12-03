@@ -38,10 +38,10 @@ export function useStreamGate(tab: () => StreamTabRecord) {
   const isBatch = computed(() => caps.value?.pagination === 'batch');
   // The UI reads Caps, not connection.kind, to decide what to offer; kind only picks wording.
   const isKafka = computed(() => connRecord.value?.kind === 'kafka');
-  // Caps are static per adapter; the connection's read-only flag narrows them here.
-  // Shown page outlived its connection: kept, read-only, behind StaleDataStrip.
+  // Caps are static per adapter; read-only narrows them. A stale page stays, read-only, behind
+  // StaleDataStrip.
   const stale = computed(() => streamViewStore.isStale(tab().id));
-  // Caps clear on disconnect; the last live ones keep Send/Delete visible (disabled) behind the strip.
+  // Caps clear on disconnect; last live caps keep Send/Delete visible, disabled.
   const lastCaps = ref(caps.value);
   watch(caps, (c) => {
     if (c) lastCaps.value = c;

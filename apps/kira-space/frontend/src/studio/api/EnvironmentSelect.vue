@@ -14,9 +14,11 @@ import { useVariablesStore } from './state/variables';
 
 const variablesStore = useVariablesStore();
 
-// Right-aligned in the request views' `#toolbar-2` slot, visible with no environments. App-drawn popover anchored `end` (trigger sits at the toolbar's right edge), since each row carries a colour dot.
+// Right-aligned in the request views' `#toolbar-2` slot, visible with no environments. Popover
+// anchored `end`: each row has a colour dot.
 
-// Optional tabId, passed by both request views so an incognito tab gets its own in-memory override. environmentIdForTab/selectEnvironmentForTab fall back to the app-wide behaviour for other tabs, and `isIncognito('')` is false, so no tab context needs no branch.
+// Optional tabId gives an incognito tab its own in-memory override; other tabs use app-wide
+// behaviour, and `isIncognito` of empty is false.
 const props = withDefaults(defineProps<{ tabId?: string }>(), { tabId: '' });
 
 const activeEnvironmentId = computed(() => variablesStore.environmentIdForTab(props.tabId));

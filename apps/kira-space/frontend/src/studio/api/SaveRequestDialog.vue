@@ -22,7 +22,8 @@ import { useSaveRequestDialogStore } from './state/saveRequestDialog';
 const collectionsStore = useCollectionsStore();
 const saveDialogStore = useSaveRequestDialogStore();
 
-// Save as…: a name field and an indented native select of every collection and folder, on DialogFrame. Driven by useSaveRequestDialogStore so the request view opens it without importing this component (same shape as state/objectStore.ts's upload dialog).
+// Save as: name field and native select of collections and folders, on DialogFrame. Driven by
+// useSaveRequestDialogStore so request views open it without importing this.
 const name = ref('');
 const target = ref('');
 const {
@@ -35,8 +36,10 @@ const {
   if (failure !== null) throw new Error(failure);
 });
 
-/** Every collection, each carrying its own folders as a real <optgroup> — the value encodes
- *  both halves because a folder id alone does not say which collection it belongs to. */
+/**
+ * Each collection carries its folders as a real <optgroup>; the value encodes both halves because a
+ * folder id alone omits its collection.
+ */
 const collectionTargets = computed(() =>
   collectionsStore.collections.map((collection) => ({
     id: collection.id,

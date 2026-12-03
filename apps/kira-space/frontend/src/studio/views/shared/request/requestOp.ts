@@ -43,8 +43,10 @@ export function stopRequest(rt: RequestViewRuntime | undefined): void {
   stopOp(rt);
 }
 
-/** Clears opId and preflight; cancelled sets status and returns null; otherwise sets status
- *  'error' and returns the failure for the caller's own error fields. */
+/**
+ * Clears opId and preflight; cancelled sets status and returns null; else sets status `error` and
+ * returns the failure.
+ */
 export function settleRequestFailure(rt: RequestViewRuntime, err: unknown): LoadFailure | null {
   rt.opId = null;
   rt.preflight = false;

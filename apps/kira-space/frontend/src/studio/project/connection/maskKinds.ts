@@ -36,7 +36,7 @@ const MASK_SAMPLE: Record<MaskKind, MessageKey> = {
   redact: 'studio.project.connectionDialog.privacy.sampleRedact.example',
 };
 
-// A number is many-to-one (a bucket) and a date is a poor join key, so neither correlates by default.
+// A number is many-to-one (bucket) and a date is a poor join key: neither correlates by default.
 export function defaultCorrelateFor(kind: MaskKind): boolean {
   return kind !== 'number' && kind !== 'date';
 }
@@ -45,7 +45,7 @@ function isMaskKind(kind: string): kind is MaskKind {
   return MASK_KIND_OPTIONS.some((o) => o.value === kind);
 }
 
-/** What the agent sees for a fixed sample of `rule.kind`; the tag is a sample, no key is involved. */
+/** What the agent sees for a fixed `rule.kind` sample; no key involved. */
 export function maskExample(rule: { kind: string; keep_hint?: boolean; correlate?: boolean }): {
   input: string;
   output: string;

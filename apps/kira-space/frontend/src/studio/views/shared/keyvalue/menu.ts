@@ -3,8 +3,9 @@ import { t } from '@theme/i18n';
 import { copyAndAnnounce } from '@workbench/behaviour/clipboard';
 import type { MenuItem } from '@workbench/state/contextMenu';
 
-// Copy is always available; Download/Edit/Delete are appended per the connection's caps. Edit's gate (`editable`/`editUnavailableLabel`) is the caller's
-// (Redis: string keys; S3: size/truncation/UTF-8). Shown disabled with a reason, not omitted, so the limit is visible.
+// Copy always; Download/Edit/Delete per connection caps. Edit gate
+// (`editable`/`editUnavailableLabel`) is the caller's. Shown disabled with a reason, not omitted,
+// so the limit is visible.
 export function rowMenu(opts: {
   field: string;
   value: string;
@@ -62,8 +63,8 @@ export function rowMenu(opts: {
   }
 
   if (opts.canDelete) {
-    // DEL/DeleteObject are type-agnostic and remove the whole item: the label says "key"/"object", not "row", so a right-click on one hash field
-    // does not read as deleting only that field.
+    // DEL/DeleteObject remove the whole item: label says "key"/"object", not "row", so
+    // right-clicking one hash field does not read as deleting only it.
     items.push({
       type: 'item',
       id: 'delete-key',

@@ -3,7 +3,7 @@ import type { DiagramTheme } from './diagramTheme';
 
 const MAX_SVG_BYTES = 2 << 20;
 const MAX_ERROR_CHARS = 500;
-// Mermaid's default locked keys plus the ones this renderer sets, so a diagram cannot override them.
+// Mermaid default locked keys plus this renderer's, so a diagram cannot override them.
 const SECURE_KEYS = [
   'secure',
   'securityLevel',

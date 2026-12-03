@@ -14,8 +14,8 @@ import { useConnectionDialogStore } from '../../state/connectionDialogs';
 import { useConnectionsStore } from '../../state/connections';
 import { loadMaskRuleCounts, maskRuleCountsQueryKey } from '../../state/maskRules';
 
-// Studio MCP settings: which connections the server exposes. Exposure and the permission modes live
-// in the connection's file; this list is a glance plus the way into the file.
+// Which connections the server exposes. Exposure and permission modes live in the connection file;
+// this list is a glance plus the way in.
 defineProps<SettingsPaneProps>();
 
 const connectionsStore = useConnectionsStore();

@@ -32,7 +32,10 @@ export function rawLines(tokens: readonly ExecToken[]): ExecToken[][] {
 
 export type OutsideNote = ExecPayload['notes'][number];
 
-/** Puts each outside note on the raw line holding its flag token as written (`note.arg`). A note with no arg, no such token, or a line already noted stays in `rest` for the card's fallback row. */
+/**
+ * Puts each outside note on the raw line holding its flag token (`note.arg`). No arg, no token, or
+ * an already-noted line stays in `rest`.
+ */
 export function attachNotes(
   lines: readonly (readonly ExecToken[])[],
   notes: readonly OutsideNote[],

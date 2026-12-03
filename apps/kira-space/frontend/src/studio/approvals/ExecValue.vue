@@ -9,8 +9,8 @@ import ExecTokenText from './ExecTokenText.vue';
 import { kindIcon } from './execGlyphs';
 import { tokenClass } from './execTokens';
 
-// One value of a field by the shape the backend gave it: mounts and ports with arrows, KEY=VALUE as a pill,
-// kubectl kinds as icon badges, short single words as chips. Anything else is the token line.
+// One field value by shape: mounts/ports with arrows, KEY=VALUE pill, kubectl kinds as icon badges,
+// short words as chips, else token line.
 const props = defineProps<{ value: ExecFieldValue; shape: string; fieldId: string }>();
 
 // Chips that may hold long text wrap inside the card instead of clipping.

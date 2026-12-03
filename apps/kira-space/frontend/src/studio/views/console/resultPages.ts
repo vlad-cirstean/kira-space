@@ -11,13 +11,13 @@ import {
 } from '../shared/page/rowViews';
 import { createPageStore, pageModuleApi } from '../shared/page/store';
 
-// Page store widened to tabular SQL or document Mongo shell pages; grid/page.ts stays tabular-only.
-// Built on the factory in views/shared/page/store.ts (two-level decode cache, visible-window pruning).
+// Page store for tabular SQL or document Mongo pages; grid/page.ts stays tabular-only. Built on
+// views/shared/page/store.ts.
 const store = createPageStore<Page>();
 
 export const {
   pageVersion,
-  /** Lets state.ts setActiveResult raise the "page this scope resolves to changed" signal without touching the counter. */
+  /** Lets state.ts setActiveResult signal a scope change without touching the counter. */
   bumpPageVersion,
   setPage,
   getPage,

@@ -18,7 +18,8 @@ import { guardedSavedWrite } from '../../state/guardedSavedWrite';
 import SavedListMenu from '../shared/SavedListMenu.vue';
 import { setText } from './state';
 
-// Saved-only sibling of FilterHistoryMenu, scoped to one tab's connectionId/path, on the shared SavedListMenu shell.
+// Saved-only sibling of FilterHistoryMenu for one tab's connectionId/path, on the SavedListMenu
+// shell.
 const props = defineProps<{ tabId: string }>();
 const emit = defineEmits<{ close: [] }>();
 
@@ -38,7 +39,7 @@ const savedQuery = useQuery(() => {
 });
 const saved = computed<SavedConsoleQuery[]>(() => savedQuery.data.value ?? []);
 
-// In-app substitute for window.prompt(); packages/workbench/src/prompt/useTextPrompt.ts, as FilterHistoryMenu.vue.
+// In-app window.prompt() substitute; see useTextPrompt.ts and FilterHistoryMenu.vue.
 const {
   prompt: textPrompt,
   open: promptText,
@@ -142,7 +143,8 @@ const saveCurrent = (): Promise<boolean> =>
       <Alert v-if="error" variant="error" data-testid="console-saved-error">
         <AlertDescription>{{ error }}</AlertDescription>
       </Alert>
-      <!-- Stays inside PopoverContent: a sibling would move focus outside its dismiss layer and close the menu before the prompt shows. -->
+      <!-- Stays inside PopoverContent: a sibling moves focus outside the dismiss layer and -->
+      <!-- closes the menu before the prompt shows. -->
       <TextPromptDialog
         v-if="textPrompt"
         :title="textPrompt.title"

@@ -1,10 +1,10 @@
 import type { PageSize } from '@shared/domain/tabs';
 import { useTabsStore } from '../../../../state/tabs';
 
-// Seam letting keyvalue/ state, mutations and KeyValuePane address a real KeyValue tab or the browse split's preview
-// pane (`${tab.id}::preview`) through one shape. A real tab never registers; `resolveTabHost` is the fallback.
+// Seam addressing a real KeyValue tab or the browse preview pane (`${tab.id}::preview`) through one
+// shape. Real tabs never register; `resolveTabHost` is the fallback.
 export interface KeyValueHost {
-  /** Tab whose reconnect gate and stale stamp govern this view: itself, or the owning browse tab. */
+  /** Tab whose reconnect gate and stale stamp govern this view: itself or the owning browse tab. */
   gateTabId: string;
   connectionId: string | null;
   path: string;
@@ -23,7 +23,7 @@ export function unregisterKeyValueHost(viewKey: string): void {
   registry.delete(viewKey);
 }
 
-// Tab-backed fallback: a viewKey that resolves to a real KeyValueTabRecord is served from that tab's state with no
+// Tab-backed fallback: a viewKey resolving to a real KeyValueTabRecord uses that tab's state, no
 // registration.
 function resolveTabHost(viewKey: string): KeyValueHost | null {
   const tabsStore = useTabsStore();

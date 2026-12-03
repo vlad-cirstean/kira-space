@@ -47,8 +47,8 @@ export function useConsoleFormat(opts: {
   function restoreCursor(text: string, splitOptions: SplitSqlOptions, beforeIndex: number): void {
     if (beforeIndex < 0) return;
     const target = splitSqlStatements(text, splitOptions)[beforeIndex];
-    // `target.start` still covers the blank line the formatter's joiner inserts, which `statementAtOffset` attributes
-    // to the preceding statement: skip past it.
+    // `target.start` covers the blank line the formatter joiner inserts, which `statementAtOffset`
+    // gives the preceding statement: skip it.
     const target0 = target ? trimmedStatementStart(text, target) : 0;
     void nextTick().then(() => opts.editorHost.value?.setCursor(target0));
   }
@@ -87,8 +87,8 @@ export function useConsoleFormat(opts: {
     );
     formatting.value = true;
     void (async () => {
-      // Over the inline threshold the whole pass runs in the shared parse worker: a pasted
-      // multi-hundred-KB dump would otherwise block the main thread.
+      // Over the inline threshold the pass runs in the shared parse worker: a pasted
+      // multi-hundred-KB dump would block the main thread.
       let result: FormatOutcome;
       try {
         result =

@@ -1,7 +1,7 @@
 import type { FieldSpec } from '@workbench/config/configForm';
 
-// Every leaf the connection form writes, in the file's own keys. A value equal to its default is
-// removed, as the file format omits it. Keys not listed (options, tree, schema_ddl) are never sent.
+// Every leaf the connection form writes, in the file keys. A default-equal value is removed.
+// Unlisted keys (options, tree, schema_ddl) are never sent.
 export const CONNECTION_FIELDS: readonly FieldSpec[] = [
   { path: ['name'] },
   { path: ['kind'] },

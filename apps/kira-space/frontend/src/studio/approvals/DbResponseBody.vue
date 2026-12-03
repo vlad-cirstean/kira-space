@@ -16,8 +16,8 @@ import ResultReview from './ResultReview.vue';
 import ReviewRequest from './ReviewRequest.vue';
 import StagedKeepList from './StagedKeepList.vue';
 
-// The held run_query result. Without a select: the rows and the exact bytes the agent gets on Send. With one:
-// the result the agent gets and the rows it read are two views, then the filter and the values it keeps. Every byte shown comes from the pending-response query, never from the item payload.
+// Held run_query result: rows and exact bytes the agent gets on Send; with a select, also rows read
+// and filter.
 const props = defineProps<{ item: ApprovalItem }>();
 
 const payload = computed(() => dbResponsePayloadSchema.parse(props.item.payload));

@@ -14,8 +14,8 @@ import { useVariableSetStore } from './state/variables';
 
 const variableSetStore = useVariableSetStore();
 
-// Per-row history popover: PopoverContent anchored to the cell's history item via VariablesMatrix.vue's PopoverAnchor; its Popover owns open state and the closeHistoryMenu() side effect.
-// Each entry shows relative time and value (masked for a secret, with its own gated eye: an old secret is as sensitive as the current). Read-only: a file edit is the way back.
+// Per-row history popover anchored via VariablesMatrix.vue PopoverAnchor. Entries show relative
+// time and value (a secret masked, own gated eye). Read-only: a file edit reverts.
 
 // Client-side re-mask of an already revealed entry: no IPC, no prompt.
 const hidden = reactive(new Set<string>());

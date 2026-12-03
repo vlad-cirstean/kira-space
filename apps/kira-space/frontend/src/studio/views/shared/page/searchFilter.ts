@@ -2,8 +2,8 @@ import { registerTabRuntimeCleanup } from '@workbench/state/tabRuntime';
 import { defineStore } from 'pinia';
 import { reactive } from 'vue';
 
-// Shared find-bar toggle state for grid/documents/keyvalue/stream: one module, one cleanup registration. Also holds
-// each tab's find-bar input (query + toggles) so a tab switch that unmounts the bar can restore it.
+// Find-bar toggle state shared by grid/documents/keyvalue/stream, one cleanup registration. Also
+// holds each tab's query and toggles, restored after a tab switch.
 export interface FindInput {
   query: string;
   matchCase: boolean;
@@ -54,8 +54,8 @@ export const usePageSearchFilterStore = defineStore('pageSearchFilter', () => {
 
   registerTabRuntimeCleanup(clearSearchFilterState);
 
-  // Ascending, de-duplicated page-row indices with a match, or `null` when the filter is off or no completed scan
-  // exists. Scanners emit ascending rows, so one pass, no sort, no Set.
+  // Ascending, de-duplicated matching page rows, or `null` when filter is off or no scan completed.
+  // Scanners emit ascending rows: no sort, no Set.
   function matchedRowsOf(
     tabId: string,
     matches: ReadonlyArray<{ row: number }> | undefined,

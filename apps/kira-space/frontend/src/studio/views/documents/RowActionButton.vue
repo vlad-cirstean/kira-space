@@ -2,8 +2,8 @@
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import { Button } from '@theme/components/ui/button';
 
-// Per-row icon button without its own Tooltip: 2 reka Tooltip instances per row cost ~51 ms per fast-flick frame.
-// DocumentView.vue owns one shared tooltip and reads `data-tip` through delegated pointer/focus listeners.
+// Per-row icon button without Tooltip: 2 reka Tooltip instances per row cost ~51 ms per fast-flick
+// frame. DocumentView.vue owns one shared tooltip.
 defineOptions({ inheritAttrs: false });
 
 defineProps<{ icon: string; label: string; disabled?: boolean }>();
