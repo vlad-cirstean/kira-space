@@ -21,17 +21,15 @@ import AdeLinkRow from './AdeLinkRow.vue';
 import { CATEGORY_ICON, CATEGORY_LABEL, type LinkItem, type LinkSection } from './linkGroups';
 import { useTaskLinks } from './useTaskLinks';
 
-// The task's links as category sections (Pull requests, Tickets, Branches, Deployments, Docs, Chat, Design, Other) in balanced CSS columns. The task's own (main) links sit in a bordered card, related ones follow muted.
-// Row click opens the link; right-click, Space or Alt+Down open its card; `+` opens the add popover. `edit` changes links (Details), `add` only adds (handoff dialogs), `view` is read-only. Rows share one tab stop; arrows move in reading order.
+// `edit` changes links, `add` only adds (handoff dialogs), `view` is read-only. Rows share one tab
+// stop; arrows move in reading order.
 const props = withDefaults(
   defineProps<{
     task: Task;
     mode: 'edit' | 'view' | 'add';
-    /** Archived Details: the session button hands the id up instead of selecting. */
     archived?: boolean;
-    /** Dialogs: caps the sections' height; they scroll inside so the notes keep the room. */
     capped?: boolean;
-    /** False while a mounted tab is hidden: the links query pauses and refetches when shown again. */
+    /** False while a mounted tab is hidden: the links query pauses. */
     active?: boolean;
   }>(),
   { active: true },
@@ -39,7 +37,6 @@ const props = withDefaults(
 const emit = defineEmits<{ openSession: [sessionId: string] }>();
 
 const links = useTaskLinks(() => props.task, { enabled: () => props.active });
-// The skeleton waits SPINNER_DELAY so a fast first answer never flashes it.
 const showSkeleton = useSpinnerDelay(
   () => links.query.isPending.value || links.query.data.value === undefined,
 );
@@ -58,12 +55,11 @@ function openCard(item: LinkItem): void {
   setOpen(item.key, true);
 }
 
-// Opens the link, else its card: nothing is left to do for a link with no target.
 function openItem(item: LinkItem): void {
   if (!links.openLink(item)) openCard(item);
 }
 
-// No trigger returns focus on close: put it back on the row, unless a pointer outside closed it.
+// Put focus back on the row unless a pointer outside closed it (no trigger returns it).
 function onCardClose(e: Event, item: LinkItem): void {
   if (e.defaultPrevented) return;
   e.preventDefault();
@@ -88,8 +84,8 @@ const allItems = (sections: readonly LinkSection[]): LinkItem[] =>
 
 const BOX_MAX = 5;
 
-// A category becomes whole boxes of at most BOX_MAX rows, split evenly (10 is 5+5, 7 is 4+3). Each box
-// repeats the header and holds its own main card, then its related rows, so no card is ever fragmented.
+// Boxes of at most BOX_MAX rows, split evenly (10 is 5+5); each repeats the header, so no card
+// fragments.
 const boxesOf = (s: LinkSection) => {
   const items = [...s.main, ...s.related];
   const size = Math.ceil(items.length / Math.ceil(items.length / BOX_MAX));
@@ -107,7 +103,7 @@ const boxesOf = (s: LinkSection) => {
 
 const boxesById = computed(() => new Map(links.sections.value.map((s) => [s.id, boxesOf(s)])));
 
-// A removed link leaves a gap: focus moves to the row that takes its place, else the `+`.
+// A removed link leaves a gap: focus the row that takes its place, else the `+`.
 let focusAfter: number | null = null;
 watch(
   () => links.sections.value,
@@ -138,7 +134,6 @@ async function removeFocused(item: LinkItem, el: HTMLElement): Promise<void> {
 const itemOf = (el: HTMLElement): LinkItem | undefined =>
   allItems(links.sections.value).find((i) => i.key === el.dataset.key);
 
-// One handler for the strip: row keys (open, edit, remove, card) and `+`; arrows, Home and End belong to the roving group.
 function onKeydown(e: KeyboardEvent): void {
   if (e.isComposing || e.defaultPrevented) return;
   const el = (e.target as HTMLElement).closest<HTMLElement>('[data-testid="ade-links-row"]');
@@ -218,8 +213,8 @@ useEventListener(root, 'paste', (e: ClipboardEvent) => {
       :data-capped="capped ? 'true' : undefined"
       @keydown="onKeydown"
     >
-      <!-- Multi-column flow: headers and rows fill balanced columns, the width sets the count. It sits
-           inside the scroller (not on it) so a height cap never turns the overflow into extra columns. -->
+      <!-- Balanced columns, width sets the count; inside the scroller so a height cap never
+           turns overflow into extra columns. -->
       <div class="columns-[200px] gap-x-[28px]" data-testid="ade-links-flow">
         <section
           v-for="s in links.sections.value"
@@ -228,8 +223,8 @@ useEventListener(root, 'paste', (e: ClipboardEvent) => {
           data-testid="ade-links-section"
           :data-category="s.id"
         >
-          <!-- One edge for header icon, card border and related group; the same border plus padding on both groups gives every row the same text indent.
-               Bottom padding (not margin, 22px) spaces boxes so every header sits at the same offset in any column. -->
+          <!-- One edge for header icon, card border and related group. Bottom padding (not
+               margin, 22px) aligns every header across columns. -->
           <div
             v-for="box in boxesById.get(s.id)"
             :key="box.key"

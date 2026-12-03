@@ -21,6 +21,7 @@
 - packages/git-ui/src/graph/layoutClient.ts:1 (41 words): upstream-bug workaround, extension webview module Worker SecurityError fallback.
 - packages/workbench/src/state/createOpLogStore.ts:100 (36 words): multi-step invariant, subscribe-before-snapshot buffer replay.
 - packages/workbench/src/testing/unit/wailsRuntime.ts:4 (56 words): upstream-bug workaround, Bun mock.module and TypeScript module-path limits.
+- packages/workbench/src/editor/monacoEntry.ts:58 (36 words): upstream-bug workaround, shared TS/JS tokenizer lacks decorators.
 
 ## Cross-stream
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-/** Subject/facts/actions header plus, behind one "Show more", body, identities, trailers, refs, signature, change request. Mounts once. Message linkification and ref badges are built via `appendLinkifiedText`/`buildRefBadges`, not `v-html`: a commit message is untrusted. */
+/** Subject/facts/actions header plus, behind one "Show more", the rest. Messages are linkified
+ * and badged without `v-html`: a commit message is untrusted. */
 import { shortSha } from '@kira/git-core';
 import type { ChangeRequestLookup, ChangeRequestRecord, GitHostInfo } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
@@ -32,11 +33,10 @@ import type { DetailActions } from '../state/detailActions.ts';
 const props = defineProps<{
   detail: CommitDetail | undefined;
   actions: DetailActions;
-  /** Selected commit's PR lookup (`ChangeRequestState.selected`); `undefined` while nothing is selected or in flight. */
+  /** `undefined` while nothing is selected or in flight. */
   changeRequestResult?: ChangeRequestLookup;
-  /** Any PR this commit is on; drives the facts-row icon, distinct from `changeRequestResult` (selected commit only). */
+  /** Drives the facts-row icon; any PR this commit is on. */
   changeRequestForCommit?: readonly ChangeRequestRecord[];
-  /** The repo's code host (`ChangeRequestState.host`); its words name change requests here. */
   host?: GitHostInfo | null;
 }>();
 
@@ -45,10 +45,9 @@ const words = computed(() => hostWords(props.host));
 const bodyEl = ref<HTMLParagraphElement | null>(null);
 const decorationEl = ref<HTMLSpanElement | null>(null);
 
-/** One "Show more" state gating body, identities, trailers, Refs/Signature/PR; resets on every new commit. */
+/** Gates body, identities, trailers, Refs/Signature/PR; resets on every new commit. */
 const expanded = ref(false);
 
-/** One `<p>` per blank-line-separated paragraph; `appendLinkifiedText` joins a paragraph's lines with `\n`. */
 const bodyParagraphs = computed<string[]>(() => {
   const body = props.detail?.body ?? '';
   if (body.trim() === '') return [];
@@ -78,7 +77,8 @@ function renderDecoration(): void {
   if (badges) container.appendChild(badges);
 }
 
-/** `bodyEl` stays mounted (only hidden) so this watch reacts to a commit/body change, not to "Show more". */
+/** `bodyEl` stays mounted (hidden), so this watch reacts to a commit/body change, not "Show
+ * more". */
 watch(
   [() => props.detail, bodyEl],
   () => {
@@ -92,8 +92,8 @@ watch([() => props.detail?.decoration, decorationEl], () => void nextTick(render
   immediate: true,
 });
 
-/** One identity row when author and committer match at the same moment; both once any part differs (rebase,
- *  cherry-pick, `--author`). */
+/** One identity row when author and committer match; both once any part differs (rebase,
+ * cherry-pick, `--author`). */
 const committerDiffersFromAuthor = computed(() => {
   const detail = props.detail;
   if (!detail) return false;
@@ -114,8 +114,7 @@ const SIGNATURE_TEXT: Readonly<Record<string, MessageKey>> = {
   E: 'git.signature.uncheckable.status',
 };
 
-/** `undefined` for an unsigned commit (`status: "N"`) —: "an unsigned commit shows no
- *  row, not an empty one". */
+/** `undefined` for an unsigned commit (`status: "N"`): no row, not an empty one. */
 const signatureText = computed<string | undefined>(() => {
   const signature = props.detail?.signature;
   if (!signature || signature.status === 'N') return undefined;
@@ -126,8 +125,8 @@ const signatureText = computed<string | undefined>(() => {
     : text;
 });
 
-/** Change request row: PR lines, "No change request", or `unavailable` (`Status.Reason`, the only place telling a
- *  user to log in to the host CLI). `undefined` for both `disabled` and unresolved. */
+/** Change request row: PR lines, "No change request", or `unavailable` (`Status.Reason` tells
+ * the user to log in). `undefined` for `disabled` and unresolved. */
 
 interface ChangeRequestDetailView {
   readonly kind: 'changeRequests' | 'none' | 'unavailable';
@@ -166,8 +165,8 @@ const changeRequestDetail = computed<ChangeRequestDetailView | undefined>(() => 
   };
 });
 
-/** Whether the Refs/Signature/PR block has content. Reads `detail.decoration.length`, not `decorationEl`: needed from
- *  props before `renderDecoration`'s `nextTick`, while `decorationEl` mounts only when `expanded`. */
+/** Reads `detail.decoration.length`, not `decorationEl`: needed before `renderDecoration`'s
+ * `nextTick`, and `decorationEl` mounts only when `expanded`. */
 const hasDetails = computed(
   () =>
     (props.detail?.decoration.length ?? 0) > 0 ||
@@ -185,7 +184,6 @@ interface TrailerRow {
   readonly raw: string;
 }
 
-/** `Co-authored-by`/`Signed-off-by` parse `Name <email>` into secondary-styled parts; other trailers render verbatim. */
 const trailerRows = computed<TrailerRow[]>(() =>
   (props.detail?.trailers ?? []).map((trailer) => {
     if (COAUTHOR_TOKENS.has(trailer.token)) {
@@ -199,16 +197,14 @@ const trailerRows = computed<TrailerRow[]>(() =>
   }),
 );
 
-/** G-UX (item 6): the facts row's own copy path — the only sha-copy affordance this pane offers
- *  now (the old header copy button copied the full *message*, not the sha, and is gone). */
+/** The facts row's copy path, the only sha-copy affordance here. */
 function copySha(): void {
   const sha = props.detail?.sha;
   if (!sha) return;
   props.actions.copy(sha, t('git.copy.fullSha.announce'));
 }
 
-/** "Open all changes", as `ReviewCommitRow.vue`; `detail` already carries the full file list, so no expand-first
- *  check. */
+/** `detail` already carries the full file list, so no expand-first check. */
 async function openAllChanges(): Promise<void> {
   const detail = props.detail;
   if (!detail) return;
@@ -218,8 +214,7 @@ async function openAllChanges(): Promise<void> {
   });
 }
 
-/** The change request row's own external-open action, and the facts-row icon's
- *  — one open path for both, never two. */
+/** One open path for the change request row and the facts-row icon. */
 async function openChangeRequest(number: number): Promise<void> {
   try {
     await props.actions.openChangeRequest({ number });
@@ -236,7 +231,6 @@ async function openChangeRequest(number: number): Promise<void> {
 /** The message body's own linkified URLs (`renderBody`, above). */
 const openLink = createOpenExternal((url) => props.actions.openExternalLink(url));
 
-/** Facts-row icon: the first PR `changeRequestForCommit` names (`bySha` is in practice length 1). */
 const changeRequestIcon = computed(() => {
   const first = props.changeRequestForCommit?.[0];
   if (!first) return undefined;

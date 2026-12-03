@@ -18,8 +18,6 @@ import { AUTO_REFRESH_COALESCE_MS } from './refreshTiming.ts';
 
 export type ReviewFileDiffBody = ResultOf<'review.fileDiff'>['body'];
 
-/** `copied`/`typeChanged`/`unmerged` fold to `modified`; only `added` and `deleted` empty a
- * side. */
 function rangeDiffStatus(kind: FileChangeKind): 'added' | 'deleted' | 'modified' | 'renamed' {
   switch (kind) {
     case 'added':
@@ -31,8 +29,7 @@ function rangeDiffStatus(kind: FileChangeKind): 'added' | 'deleted' | 'modified'
   }
 }
 
-/** Base is needed only by the two read methods; `review.mark` is a fact about repo, branch
- * and path. */
+/** Base is needed only by the two read methods; `review.mark` is about repo, branch and path. */
 export interface ReviewFilesTarget {
   readonly repoId: string;
   readonly branch: string;
@@ -57,13 +54,11 @@ function sameChanges(current: readonly FileChange[], next: readonly ReviewFileEn
 /** `DetailState`'s supersede-and-verify over `review.files`/`review.fileDiff`/`review.mark`. */
 export class ReviewFilesState {
   readonly files: ShallowRef<readonly ReviewFileEntry[]> = shallowRef([]);
-  /** Replaced only when the list itself changes: a mark rewrites `files` and must not make
-   * the file tree fold again. */
+  /** Replaced only when the list changes: a mark rewrites `files` and must not re-fold the tree. */
   readonly changes: ShallowRef<readonly FileChange[]> = shallowRef([]);
   readonly loading: ShallowRef<boolean> = shallowRef(false);
   readonly loadError: ShallowRef<string | undefined> = shallowRef(undefined);
-  // `mergeBase` is `range` mode's left side (three-dot set, not a two-dot diff against
-  // `target.base`).
+  // `range` mode's left side: a three-dot set, not a two-dot diff against `target.base`.
   #branchTip: string | undefined;
   #mergeBase: string | undefined;
 
@@ -72,20 +67,16 @@ export class ReviewFilesState {
   readonly deltaSource: ShallowRef<ReviewDeltaSource | undefined> = shallowRef(undefined);
   readonly body: ShallowRef<ReviewFileDiffBody | undefined> = shallowRef(undefined);
   readonly reviewedRanges: ShallowRef<readonly LineRange[]> = shallowRef([]);
-  /** Base for `sinceReview` mode; `null` means never reviewed, falling back to `range`. */
+  /** `null` means never reviewed, falling back to `range`. */
   readonly reviewedAtSha: ShallowRef<string | null | undefined> = shallowRef(undefined);
   readonly diffError: ShallowRef<string | undefined> = shallowRef(undefined);
 
-  /** In flight or queued: the header buttons disable so a double click cannot race two
-   * writes. */
   readonly pending: ShallowRef<boolean> = shallowRef(false);
-  // Callers use `void mark(...)`, so a rejection would be unhandled and the checkbox silently
-  // revert.
+  // Surfaced here, since `void mark(...)` callers would leave a rejection unhandled.
   readonly markError: ShallowRef<string | undefined> = shallowRef(undefined);
 
   readonly #bridge: BridgeClient;
   #target: ReviewFilesTarget | undefined;
-  /** Marks run one at a time, in call order; `#runMark` never rejects. */
   #markChain: Promise<void> = Promise.resolve();
   #markState = { count: 0 };
   #lastQueuedKey: string | undefined;
@@ -97,8 +88,7 @@ export class ReviewFilesState {
 
   constructor(bridge: BridgeClient) {
     this.#bridge = bridge;
-    // A new commit keeps the target triple, so `setTarget` never re-runs; the ref write is the only
-    // staleness signal.
+    // A new commit keeps the target triple; the ref write is the only staleness signal.
     this.#unsubscribeChanged = bridge.on('repo.changed', (event) => {
       if (event.kind !== 'refsChanged') return;
       if (this.#target?.repoId !== event.repoId) return;
@@ -119,8 +109,8 @@ export class ReviewFilesState {
     this.markError.value = undefined;
     this.selectedPath.value = null;
     this.#clearDiff();
-    // `finally` clears `pending` only if `#target` is unchanged: a `setTarget` mid-mark swaps
-    // identity and would latch `pending` true.
+    // `finally` clears `pending` only if `#target` is unchanged, or a `setTarget` mid-mark would
+    // latch it true.
     this.pending.value = false;
     this.#markState = { count: 0 };
     this.#markChain = Promise.resolve();
@@ -164,8 +154,8 @@ export class ReviewFilesState {
     });
   }
 
-  /** Re-selecting re-opens (its tab may have closed). `#loadDiff` runs alongside for
-   * metadata only. `opts.pinned` is `true` for double click or `Enter`. */
+  /** Re-selecting re-opens (its tab may have closed); `#loadDiff` runs alongside for metadata
+   * only. */
   selectFile(path: string, opts: { pinned?: boolean } = {}): void {
     const changed = this.selectedPath.value !== path;
     this.selectedPath.value = path;
@@ -173,7 +163,6 @@ export class ReviewFilesState {
     void this.#openInEditor(opts.pinned ?? false);
   }
 
-  /** Moves the selection to a file the host already shows; never opens it. */
   followFile(path: string): void {
     if (this.selectedPath.value === path) return;
     this.selectedPath.value = path;
@@ -189,13 +178,12 @@ export class ReviewFilesState {
     this.diffMode.value = mode;
     if (this.selectedPath.value !== null) {
       void this.#loadDiff();
-      // A mode change re-showing the same file is navigational, never pinned.
       void this.#openInEditor(false);
     }
   }
 
-  /** `sinceReview` uses `reviewedAtSha` only if changed since, else `#mergeBase`; `range`
-   * always `#mergeBase`. Fire-and-forget. */
+  /** `sinceReview` uses `reviewedAtSha` only if changed since, else `#mergeBase`; `range` always
+   * `#mergeBase`. */
   async #openInEditor(pinned: boolean): Promise<void> {
     const target = this.#target;
     const path = this.selectedPath.value;
@@ -204,8 +192,8 @@ export class ReviewFilesState {
     const entry = this.files.value.find((e) => e.change.path === path);
     if (!entry) return;
     const change = entry.change;
-    // Use the file's own sha from the list (`#loadDiff`'s ref lags the click). A reviewed file with no change since
-    // keeps the full branch diff, as on GitHub.
+    // Use the file's own sha (`#loadDiff`'s ref lags the click). A reviewed file unchanged since
+    // keeps the full branch diff.
     const review = entry.review;
     const sinceReview =
       this.diffMode.value === 'sinceReview' && review.kind !== 'none' && review.changedSinceReview
@@ -261,12 +249,11 @@ export class ReviewFilesState {
     this.diffError.value = undefined;
   }
 
-  /** Applies the returned status in memory; re-fetches the diff when path is the open file. */
   async mark(path: string, reviewed: boolean, ranges?: readonly LineRange[]): Promise<void> {
     const target = this.#target;
     if (!target) return;
-    // Queued, never dropped, so ticks reach the server in order; only an identical whole-file
-    // repeat of the newest queued mark is a no-op.
+    // Queued so ticks reach the server in order; only an identical whole-file repeat of the newest
+    // queued mark is a no-op.
     const key = ranges === undefined ? `${path}\0${reviewed}` : undefined;
     if (key !== undefined && key === this.#lastQueuedKey) return;
     this.#lastQueuedKey = key;
@@ -278,8 +265,6 @@ export class ReviewFilesState {
     await run;
   }
 
-  /** Queued with `mark()`. A failure reloads the list: earlier files in the batch may have
-   * been written. */
   async markMany(paths: readonly string[], reviewed: boolean): Promise<void> {
     const target = this.#target;
     if (!target || paths.length === 0) return;
@@ -364,8 +349,8 @@ export class ReviewFilesState {
     }
   }
 
-  /** An editor-side range mark emits no `repo.changed` (touches `review.db`, not refs), so
-   * the list would go stale. No-op without a target. */
+  /** An editor-side range mark emits no `repo.changed` (it touches `review.db`, not refs), so
+   * the list would go stale. */
   reload(): void {
     if (this.#target) void this.#loadFiles();
   }

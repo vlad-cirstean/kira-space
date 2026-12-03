@@ -23,32 +23,28 @@ import {
 import { type DeliverTarget, deliver, type LaunchDeps } from './deliver';
 import type { TurnOutcome, TurnWatch } from './turnWatch';
 
-// The Send button's delivery per dialog kind. Deps are injected (mutations, `adeTurns`, store
-// writers) so the flow has no Vue and the specs drive it with fakes.
+// Deps are injected so the flow has no Vue and specs drive it with fakes.
 
 export interface FlowDeps {
   ctx: DialogCtx;
   launch: LaunchDeps;
   turns: { watch: (terminalId: string, opts: { requireSubmit: boolean }) => TurnWatch };
-  /** Resolves once the server accepts the rebase (it runs in the background); a refusal rejects. */
+  /** Resolves once the server accepts (it runs in the background); a refusal rejects. */
   rebase: (args: RebaseArgs) => Promise<unknown>;
   setBranchBase: (args: SetBranchBaseArgs) => Promise<void>;
   recordMerge: (args: RecordMergeArgs) => Promise<void>;
   archiveTask: (args: ArchiveTaskArgs) => Promise<void>;
   archiveRisk: (args: TaskArgs) => Promise<ArchiveRisk>;
-  /** Asks the person to confirm archiving a task with nothing at risk. */
   confirmArchive: (taskId: string) => Promise<boolean>;
   /** In-flight keys (`rebase:<branch>`, `merge:<branch>:<target>`, `archive:<task>`). */
   pending: { add: (key: string) => void; remove: (key: string) => void };
   /** A failure while the dialog is open. */
   setError: (message: string) => void;
-  /** The launch hit a worktree still being prepared: hold the dialog open and retry when ready. */
+  /** A worktree still being prepared: hold the dialog open and retry when ready. */
   waitForSetup: () => void;
-  /** A failure after the dialog closed, shown in the task's panel header. */
   setActionError: (taskId: string, message: string) => void;
   closeDialog: () => void;
   openDialog: (spec: DialogSpec) => void;
-  /** A launch created a session: select it in its Sessions tab. */
   opened: (e: OpenSessionEvent) => void;
 }
 
@@ -62,7 +58,6 @@ const BLOCKED_REASON = {
 const blockedReason = (reason: string): string =>
   reason in BLOCKED_REASON ? t(BLOCKED_REASON[reason as keyof typeof BLOCKED_REASON]) : reason;
 
-/** A launch failure shown in the dialog; a worktree still being prepared holds it open instead. */
 function failInDialog(deps: FlowDeps, err: unknown): void {
   if (isPreparing(err)) deps.waitForSetup();
   else deps.setError(errorText(err));
@@ -72,7 +67,7 @@ function messageOf(deps: FlowDeps, spec: DialogSpec, state: DialogState): string
   return state.msg ?? templateFor(deps.ctx, spec, state);
 }
 
-/** `choice` is a running session's id, or `'new'`: a fresh launch on the branch. */
+/** `choice` is a running session's id, or `'new'`. */
 function targetFor(
   deps: FlowDeps,
   branchId: string,
@@ -92,7 +87,6 @@ function announce(deps: FlowDeps, launch: Launch | null, taskId: string, branchI
   if (launch) deps.opened({ taskId, branchId, sessionId: launch.sessionId });
 }
 
-/** Delivers to the dialog's one branch target, arming the turn watch at the right moment. */
 async function deliverToBranch(
   deps: FlowDeps,
   spec: DialogSpec,
@@ -112,14 +106,14 @@ async function deliverToBranch(
     );
     return { watch, launch };
   } catch (err) {
-    // The watch can already be armed for the very delivery that failed: cancel it or it leaks.
+    // The watch can already be armed for the failed delivery: cancel it or it leaks.
     (watch as TurnWatch | null)?.cancel();
     throw err;
   }
 }
 
-/** Rebase / queue / change base: the server runs the rebase in the background, so the dialog closes once it accepts; a refusal (dirty worktree, bad `onto`) stays inline.
- *  A draft branch only stores its base. */
+/** The rebase runs in the background, so the dialog closes on accept; a refusal stays inline. A
+ * draft only stores its base. */
 async function sendRebase(deps: FlowDeps, spec: DialogSpec, state: DialogState): Promise<void> {
   const branchId = spec.branchId ?? '';
   const key = `rebase:${branchId}`;
@@ -145,7 +139,7 @@ async function sendRebase(deps: FlowDeps, spec: DialogSpec, state: DialogState):
   }
 }
 
-/** Merge: recorded only when the dialog's own turn finishes (`Stop`), never on `SessionEnd`. */
+/** Recorded only when the dialog's own turn finishes (`Stop`), never on `SessionEnd`. */
 async function sendMerge(deps: FlowDeps, spec: DialogSpec, state: DialogState): Promise<void> {
   const branchId = spec.branchId ?? '';
   const target = spec.target ?? '';
@@ -199,7 +193,6 @@ async function sendLaunch(deps: FlowDeps, spec: DialogSpec, state: DialogState):
   }
 }
 
-/** After every watched turn ends: archive when nothing is at risk, else reopen with fresh risk. */
 async function onArchiveTurns(
   deps: FlowDeps,
   taskId: string,
@@ -246,7 +239,7 @@ async function sendArchive(deps: FlowDeps, spec: DialogSpec, state: DialogState)
       failInDialog(deps, err);
       return;
     }
-    // Some branches already have the prompt: close, so Send cannot repeat it to them.
+    // Some branches already have the prompt: close, so Send cannot repeat it.
     deps.setActionError(
       taskId,
       t('space.ade.flow.archivePartial.error', {
@@ -274,7 +267,7 @@ function blockedText(deps: FlowDeps, risk: ArchiveRisk): string {
   return t('space.ade.flow.cantArchive.error', { parts: parts.join('; ') });
 }
 
-/** Reads the risk and archives when clear, after `confirm` asks when set. A blocked branch is an action error; work at risk opens the dialog. */
+/** A blocked branch is an action error; work at risk opens the dialog. */
 async function archiveIfClear(deps: FlowDeps, taskId: string, confirm = false): Promise<void> {
   const risk = await deps.archiveRisk({ taskId });
   if (risk.branches.some((r) => r.blocked !== '')) {
@@ -289,7 +282,6 @@ async function archiveIfClear(deps: FlowDeps, taskId: string, confirm = false): 
   await deps.archiveTask({ taskId, discardTokens: {} });
 }
 
-/** The Archive click: nothing at risk asks to confirm, else the dialog. */
 export async function requestArchive(deps: FlowDeps, taskId: string): Promise<void> {
   const key = `archive:${taskId}`;
   deps.pending.add(key);
@@ -302,8 +294,8 @@ export async function requestArchive(deps: FlowDeps, taskId: string): Promise<vo
   }
 }
 
-/** The archive dialog's `Delete anyway`: the dialog is the confirmation, and it carries the token of
- *  each dirty worktree it listed, so a worktree that changed since is refused, not deleted. */
+/** The dialog is the confirmation; each dirty worktree's token means one changed since is
+ * refused, not deleted. */
 export async function deleteAnyway(deps: FlowDeps, spec: DialogSpec): Promise<void> {
   const discardTokens: Record<string, string> = {};
   for (const r of spec.risk?.branches ?? []) {

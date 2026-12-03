@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/** Search box: text input, three `aria-pressed` toggles (case, whole-word, regex), Commits/Refs/Both scope, `n of N` count, regex error via `aria-describedby`, and `SearchResults.vue`'s dropdown. The dropdown lives here, not `App.vue`: an ARIA combobox keeps DOM focus on the input, so key handling sits with its `keydown`.
- *  `Enter`: `descendant.activeIndex` `-1` steps `next()`/`previous()` over commit matches; after an arrow it accepts that option and `Shift+Enter` no-ops. `Escape` is two-stage: dropdown open dismisses only it, else clears the query and refocuses the grid; an empty box falls through to `App.vue`'s Esc chain. `/` and `Ctrl/Cmd+F` live in `App.vue`. Dropdown and regex error share one non-modal exclusive `Popover` via `PopoverAnchor`. */
+/** ARIA combobox: DOM focus stays on the input, so the dropdown and its key handling live here,
+ * not in `App.vue`. */
 import type { SearchScope } from '@kira/git-core';
 import InlineState from '@theme/components/InlineState.vue';
 import SearchField from '@theme/components/SearchField.vue';
@@ -32,8 +32,7 @@ const searchInputEl = useTemplateRef<{ $el: Element }>('searchInputEl');
 
 const ERROR_ID = 'git-search-error';
 
-/** `n of N` mirrors what `Enter`/`Shift+Enter` step through (commit matches), so it is hidden in `Refs` scope;
- *  `SearchResults.vue` shows ref-hit counts. */
+/** Hidden in `Refs` scope: it mirrors what `Enter` steps through (commit matches). */
 const countLabel = computed(() => {
   if (props.search.compiled.value.kind !== 'ok') return '';
   if (props.search.scope.value === 'refs') return '';
@@ -61,25 +60,24 @@ const dropdownVisible = computed(
   () => props.search.compiled.value.kind === 'ok' && !dropdownDismissed.value,
 );
 
-// One non-modal Popover shows the dropdown or the regex error (exclusive: results need `compiled.kind === 'ok'`).
+// Exclusive: results need `compiled.kind === 'ok'`.
 const popoverOpen = computed(() => !!props.search.error.value || dropdownVisible.value);
 
 function onPopoverOpenChange(value: boolean): void {
   if (value) return;
-  // The error is passive and clears only on a query change: ignore a reka-driven close while it shows.
+  // The error is passive and clears on a query change: ignore a reka-driven close while it shows.
   if (props.search.error.value) return;
   dropdownDismissed.value = true;
 }
 
-// Clicks/focus inside this row (the popover anchor) must not count as "outside", or the portaled content gets a
-// doubled close.
+// Clicks inside the popover anchor must not count as "outside", or the portaled content
+// double-closes.
 function ignoreOwnRow(e: CustomEvent<{ originalEvent: PointerEvent | FocusEvent }>): void {
   const target = e.detail.originalEvent.target as Node | null;
   if (target && rootEl.value?.contains(target)) e.preventDefault();
 }
 
-// Focus stays in the input; arrows move `aria-activedescendant`. Enter selects only once an arrow
-// moved the cursor, otherwise it steps commit matches (judgment call 6 above).
+// Enter selects only once an arrow moved the cursor, else it steps commit matches.
 const descendant = useActiveDescendant<SearchOption>({
   items: () => resultsModel.value.flatOptions,
   optionId: (option) => option.id,
@@ -90,8 +88,8 @@ const highlightedOption = computed<SearchOption | undefined>(
   () => resultsModel.value.flatOptions[descendant.activeIndex.value],
 );
 
-/** On-demand override, shown only when it is the actual reason the tail has not run (not for a too-short query or
- *  `Refs` scope). */
+/** Shown only when it is the actual reason the tail has not run (not a too-short query or `Refs`
+ * scope). */
 const showBodySearchAffordance = computed(
   () =>
     props.search.compiled.value.kind === 'ok' &&
@@ -101,8 +99,8 @@ const showBodySearchAffordance = computed(
     props.search.tailSkippedByExhaustion.value,
 );
 
-// Typing (or a toggle/scope change producing a new query) reopens a dismissed dropdown and drops the
-// option an earlier query's arrow nav reached: that cursor means nothing once the list is rebuilt.
+// A new query reopens a dismissed dropdown and drops the arrow cursor, meaningless once the list
+// rebuilds.
 watch(
   () => props.search.compiled.value,
   () => {
@@ -121,8 +119,8 @@ function selectOption(option: SearchOption): void {
   emit('select', option);
 }
 
-/** `RegExp`'s message embeds the whole compiled source (`/ab(/: Unterminated group`), which
- *  changes on every keystroke and would re-announce the alert each time. Only the error kind stays. */
+/** `RegExp`'s message embeds the compiled source, which changes every keystroke and would
+ * re-announce the alert; only the error kind stays. */
 const errorText = computed(() => props.search.error.value?.replace(/^\/[\s\S]*\/[a-z]*: /, ''));
 
 function onKeydown(event: KeyboardEvent): void {

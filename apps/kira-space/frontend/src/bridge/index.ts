@@ -119,7 +119,6 @@ import type { CliToolsResult } from '../state/cliToolsDomain';
 import type { SpaceOpRecord } from '../state/opsDomain';
 import { coreControl } from './coreControl';
 
-// Composition root: the core calls (coreControl.ts) plus the calls defined here (`spaceControl`) become the one `control` object.
 const spaceControl = {
   customScriptsList: (): Promise<ScriptsSnapshot> =>
     unwrap(CustomScriptsService.List()).then((r) => scriptsSnapshotOf(r)),
@@ -321,8 +320,8 @@ const spaceControl = {
   onMobilePairingChanged: (cb: (snap: MobilePairingSnapshot) => void): (() => void) =>
     on(CHANNEL.mobilePairing, cb),
 
-  // Native code-viewing workspace: repo import/rename/reorder/remove plus the read primitives (ListFiles/ReadFile).
-  // A rejected call carries a structured ipcerr that unwrap() turns into a rejected promise.
+  // Native code-viewing workspace; a rejected call carries a structured ipcerr that unwrap() turns
+  // into a rejection.
   codeWorkspaceListRepos: (): Promise<RepoSummary[]> =>
     unwrap(CodeWorkspaceService.ListRepos()).then((r) => trust<RepoSummary[]>(r ?? [])),
   codeWorkspaceRepoHeads: (
@@ -363,7 +362,6 @@ const spaceControl = {
       trust<WriteFileResult>(r),
     ),
 
-  // Shared config: one shared Git repository pulled into the config folders.
   configSyncStatus: (): Promise<ConfigSyncStatus> =>
     unwrap(ConfigSyncService.Status()).then((r) => trust<ConfigSyncStatus>(r)),
   onConfigSyncChanged: (cb: (status: ConfigSyncStatus) => void): (() => void) =>
@@ -408,8 +406,8 @@ const spaceControl = {
   configSyncIsReviewWindow: (args: { windowKey: string }): Promise<boolean> =>
     unwrap(ConfigSyncService.IsReviewWindow(args)).then((r) => trust<boolean>(r)),
 
-  // External opens: whether this window is the files window, the files waiting for it (once per
-  // drain), and a standalone file's content.
+  // External opens: the files window check, its waiting files (once per drain), a standalone file's
+  // content.
   openedFilesIsFilesWindow: (args: { windowKey: string }): Promise<boolean> =>
     unwrap(OpenedFilesService.IsFilesWindow(args)).then((r) => trust<boolean>(r)),
   onOpenedFilesArrived: (cb: () => void): (() => void) => on(CHANNEL_OPENED_FILES_ARRIVED, cb),
@@ -419,7 +417,6 @@ const spaceControl = {
     ),
   openedFilesRead: (path: string): Promise<FileContent> =>
     unwrap(OpenedFilesService.Read({ path })).then((r) => trust<FileContent>(r)),
-  // Terminal file links: which printed paths are openable files, and open one in Kira Space.
   openedFilesTerminalResolve: (args: OpenedFilesTerminalResolveArgs): Promise<(string | null)[]> =>
     unwrap<{ paths: string[] | null }>(OpenedFilesService.TerminalResolve(args)).then((r) =>
       (r.paths ?? []).map((p) => p || null),
@@ -427,8 +424,7 @@ const spaceControl = {
   openedFilesTerminalOpen: (args: OpenedFilesTerminalOpenArgs): Promise<void> =>
     unwrap(OpenedFilesService.TerminalOpen(args)),
 
-  // Default app for code and data files: the live handler of every associated extension, and the
-  // switch that makes Kira Space (or the previous app) the default for some of them.
+  // Default app for code and data files: live handler status, and the switch.
   fileHandlersStatus: (): Promise<FileHandlersStatus> =>
     unwrap(FileHandlersService.Status()).then((r) => trust<FileHandlersStatus>(r)),
   fileHandlersSet: (exts: string[], on: boolean): Promise<FileHandlersSetResult> =>
@@ -436,7 +432,7 @@ const spaceControl = {
       trust<FileHandlersSetResult>({ unrestored: r.unrestored ?? [] }),
     ),
 
-  // Index lifecycle (fire-and-forget: a failed start/stop must never block opening or leaving a workspace) plus the diff read.
+  // Fire-and-forget: a failed index start/stop must never block opening or leaving a workspace.
   codeWorkspaceOpenWorkspace: (id: string): Promise<void> =>
     unwrap(CodeWorkspaceService.OpenWorkspace({ id })),
   codeWorkspaceCloseWorkspace: (id: string): Promise<void> =>
@@ -450,8 +446,8 @@ const spaceControl = {
 
   onCodeSearch: (cb: (event: CodeSearchEvent) => void): (() => void) => on(CHANNEL.codeSearch, cb),
 
-  // Agent-monitor surface: `terminalAgentSessions`/`onAgentSessions`/`onAgentEvent` satisfy `AgentSessionsControl` structurally
-  // (no adapter, as `createAgentSessionsStore` documents).
+  // Satisfy `AgentSessionsControl` structurally, no adapter (as `createAgentSessionsStore`
+  // documents).
   terminalAgentSessions: (): Promise<AgentSessionsEvent> =>
     unwrap(TerminalService.AgentSessions()).then((r) => trust<AgentSessionsEvent>(r)),
   onAgentSessions: (cb: (event: AgentSessionsEvent) => void): (() => void) =>
@@ -465,7 +461,7 @@ const spaceControl = {
   onOpUpdate: (cb: (record: SpaceOpRecord) => void): (() => void) => on(CHANNEL.opUpdate, cb),
   onOpBatch: (cb: (records: SpaceOpRecord[]) => void): (() => void) => on(CHANNEL.opBatch, cb),
 
-  // AdeTaskService (v2 task board). Types from ../ade/v2/wire; payload-free pushes invalidate queries.
+  // Payload-free pushes invalidate queries.
   adeTaskBoard: (): Promise<V2.Board> =>
     unwrap(AdeTaskService.Board()).then((r) => trust<V2.Board>(r)),
   adeTaskChangeRequests: (): Promise<V2.ChangeRequestsResult> =>
@@ -700,8 +696,8 @@ const spaceControl = {
     unwrap(AdeTaskService.FilesWindowTarget(args)).then((r) =>
       trust<V2.TaskFilesWindowTarget | null>(r),
     ),
-  // Task Files window: the read-only file view of a task branch's worktree. The worktree root comes
-  // from the branch row; only a branch id and a relative path cross the boundary.
+  // Read-only file view of a task branch's worktree: only a branch id and a relative path cross the
+  // boundary.
   adeTaskFiles: (args: V2.BranchArgs): Promise<V2.TaskFileListing> =>
     unwrap<Awaited<ReturnType<typeof AdeTaskService.TaskFiles>>>(
       AdeTaskService.TaskFiles(args),
@@ -716,8 +712,8 @@ const spaceControl = {
     ),
   adeTaskFileRead: (branchId: string, path: string, ifStat?: FileStat): Promise<FileRead> =>
     unwrap(AdeTaskService.TaskFileRead({ branchId, path, ifStat })).then((r) => trust<FileRead>(r)),
-  // One 1-based line of a task worktree file (the main worktree for a row without one); the
-  // all-zero sha marks an uncommitted line. Not cancellable: the bound promise has no abort.
+  // One 1-based line; the all-zero sha marks an uncommitted line. Not cancellable: the bound
+  // promise has no abort.
   adeTaskFileBlame: (
     branchId: string,
     path: string,
@@ -726,7 +722,7 @@ const spaceControl = {
     unwrap(AdeTaskService.TaskFileBlame({ branchId, path, line })).then((r) =>
       trust<ResultOf<'blame.line'>>(r),
     ),
-  // Returns as soon as the scan starts; results stream on onCodeSearch, matched by searchId.
+  // Results stream on onCodeSearch, matched by searchId.
   adeTaskFilesSearch: (branchId: string, req: SearchRequest): Promise<{ searchId: string }> =>
     unwrap(AdeTaskService.TaskFilesSearch({ branchId, windowKey, ...req })).then((r) =>
       trust<{ searchId: string }>(r),
@@ -811,8 +807,8 @@ const spaceControl = {
   onAdeTaskOpenSession: (cb: (event: V2.OpenSessionEvent) => void): (() => void) =>
     on(CHANNEL.adeTaskOpenSession, cb),
 
-  // Desktop agent notifications. The window reports what it shows; a notification click
-  // pushes the reveal events back to the owning window.
+  // The window reports what it shows; a notification click pushes reveal events back to the owning
+  // window.
   agentNotifyReportFocus: (args: Omit<AgentNotifyFocus, 'windowKey'>): Promise<void> =>
     unwrap(AgentNotifyService.ReportFocus({ windowKey, ...args })),
   agentNotifySendTest: (): Promise<void> => unwrap(AgentNotifyService.SendTest()),
@@ -854,5 +850,4 @@ interface AgentNotifyFocus {
   activeScriptRunId: string;
 }
 
-// Core calls plus Space's own; studio/bridge/index.ts layers its Studio-bound methods over this object.
 export const control = { ...coreControl, ...spaceControl };
