@@ -8,16 +8,15 @@ const MAX_RECORDS = 500;
 const MAX_BACKGROUND = 300;
 const HYDRATE_LIMIT = 200;
 
-// Hydrate/subscribe/filter logic of an op log, generic over the record type. `control` wraps the app's bound bridge call; `searchText` is the one filter extra (the connection-name match). Lives in the package because the oplog specs drive it with a fake control.
+// Generic over the record type. `searchText` is the one filter extra. Lives in the package because
+// oplog specs drive it with a fake control.
 export interface OpLogControl<R extends OpLogRecord> {
   recent(limit: number): Promise<R[]>;
   onUpdate(cb: (record: R) => void): () => void;
-  /** Coalesced pushes (Space's background reads); each record applies like an update. */
   onBatch?(cb: (records: R[]) => void): () => void;
   cancel(id: string): Promise<void>;
 }
 
-/** The panel's one filter: status tab, then the free text over command, kind, error and `extra`. */
 export function opLogMatches(
   record: OpLogRecord,
   filterText: string,
@@ -39,7 +38,6 @@ export interface OpLogStoreOptions<R extends OpLogRecord> {
   searchText?: (record: R) => string;
   /** Marks high-volume records: a separate 300-row lane, hidden until `showBackground`. */
   background?: (record: R) => boolean;
-  /** Value the facet dropdown filters on (module; a database op: its connection). */
   facet?: (record: R) => string;
 }
 
@@ -47,16 +45,16 @@ export function createOpLogStore<R extends OpLogRecord>(options: OpLogStoreOptio
   const { control, searchText, background, facet } = options;
 
   return defineStore('opLog', () => {
-    // Vue's `reactive<T>` return type recomputes a nominally different type for a generic `R`; this cast restores the plain type with no runtime change (as createTabsStore.ts).
+    // Vue's `reactive<T>` recomputes a different type for a generic `R`; this cast restores it (as
+    // createTabsStore.ts).
     const state = reactive({
       records: [] as R[], // newest first
       filterText: '',
       statusFilter: 'all' as 'all' | 'running' | 'error',
       // Selected facet values; empty means all.
       facetValues: [] as string[],
-      // False until the first snapshot lands (or fails): the panel shows a loading skeleton.
       hydrated: false,
-      // Rows derived from other stores (automation runs) older than this stay hidden after Clear.
+      // Rows from other stores older than this stay hidden after Clear.
       clearedAt: 0,
     }) as {
       records: R[];
@@ -71,8 +69,6 @@ export function createOpLogStore<R extends OpLogRecord>(options: OpLogStoreOptio
     let unsubscribe: (() => void) | null = null;
     let unsubscribeBatch: (() => void) | null = null;
 
-    // Shared by the live path and hydrateOps' buffer replay: a 'running' row replaced by its
-    // finished self, or a new op unshifted newest-first.
     function applyUpdate(records: R[], raw: R): void {
       const idx = records.findIndex((r) => r.id === raw.id);
       if (idx >= 0) {
@@ -83,7 +79,6 @@ export function createOpLogStore<R extends OpLogRecord>(options: OpLogStoreOptio
       }
     }
 
-    // Drops the oldest row of the lane the new record joined.
     function trimLane(records: R[], isBackground: boolean): void {
       const cap = isBackground ? MAX_BACKGROUND : MAX_RECORDS;
       let count = 0;
@@ -97,8 +92,9 @@ export function createOpLogStore<R extends OpLogRecord>(options: OpLogStoreOptio
     }
 
     async function hydrateOps(): Promise<void> {
-      // markRaw marks these immutable wire records so Vue never wraps them: every op emits op:start then op:end, each running an O(500) findIndex over this deep-reactive array, and each comparison on a nested proxy was a trap.
-      // Subscribe BEFORE the opsRecent await: an op that started and finished in that gap would leave a permanently 'running' row in the snapshot. Updates arriving before the snapshot lands are buffered by id (a start-then-finish pair collapses to its final state), then replayed in arrival order over the snapshot, matching applyUpdate's newest-first unshift for an id the snapshot lacked. `live` then flips the handler to apply live.
+      // markRaw: each comparison on a nested proxy was a trap. Subscribe BEFORE the opsRecent
+      // await, or an op finishing in the gap leaves a permanent 'running' row; early updates buffer
+      // by id, then replay over the snapshot.
       let live = false;
       const buffered = new Map<string, R>();
       unsubscribe?.();
@@ -117,8 +113,8 @@ export function createOpLogStore<R extends OpLogRecord>(options: OpLogStoreOptio
           for (const record of records) receive(record);
         }) ?? null;
 
-      // A rejected snapshot still flips to live: without it the buffer grows forever and no live
-      // update ever applies. The caller still sees the failure.
+      // A rejected snapshot still flips to live, or the buffer grows forever and no live update
+      // applies.
       let records: R[] = [];
       let failure: unknown;
       try {
@@ -133,7 +129,6 @@ export function createOpLogStore<R extends OpLogRecord>(options: OpLogStoreOptio
       if (failure !== undefined) throw failure;
     }
 
-    // Clears this window's list only — the clear-hint prop states the retention story.
     function clearOps(): void {
       state.records = [];
       state.clearedAt = Date.now();
@@ -145,7 +140,6 @@ export function createOpLogStore<R extends OpLogRecord>(options: OpLogStoreOptio
       state.facetValues = [];
     }
 
-    /** True when the facet filter lets `value` through; for rows the wrapper merges in itself. */
     function facetAllows(value: string): boolean {
       return state.facetValues.length === 0 || state.facetValues.includes(value);
     }

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { CommitStore } from '@kira/git-core';
 import { TransportError } from '@kira/git-ipc';
-/** One commit in the review list: collapsed (triangle, subject, short sha, author, date) or expanded (`FileTree.vue` over this row's `DetailState`, fetched by `ReviewSessionState.expand`). Arrow/`Enter` toggle; the context menu is copy-sha/message only. Opening a file calls `actions.openInEditor` directly; `list-mode`/`filter` come from the panel toolbar. */
+/** Collapsed or expanded (`FileTree.vue` over this row's `DetailState`). Arrow/`Enter` toggle;
+ * the context menu is copy-sha/message only. */
 import InlineState from '@theme/components/InlineState.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { t } from '@theme/i18n';
@@ -29,11 +30,9 @@ const props = defineProps<{
   expansion: ReviewExpansion | undefined;
   /** Session-level row-action bundle; reachable on collapsed rows, unlike `expansion?.actions`. */
   actions: DetailActions;
-  /** Roving-tabindex cursor (`FileTree.vue`'s tree/treeitem pattern); `ReviewView.vue` owns which row
-   *  is the cursor across the list. */
+  /** Roving-tabindex cursor; `ReviewView.vue` owns which row is the cursor. */
   focused: boolean;
-  /** `ReviewView.vue`'s one panel-level toolbar state, forwarded to this row's own
-   *  `FileTree` (which renders no toolbar of its own). */
+  /** `ReviewView.vue`'s panel-level toolbar state, forwarded to this row's `FileTree`. */
   listMode: FileListMode;
   filter: string;
 }>();
@@ -49,16 +48,16 @@ const dateText = computed(() =>
   commit.value ? formatAgeCompact(commit.value.committer.timestamp) : '',
 );
 
-/** The row-action cluster (Open all changes, Open in graph) sits inside this header; a click on it
- *  is not a request to expand the row. Guarded here rather than stopped at each action. */
+/** A click on the row-action cluster must not expand the row; guarded here rather than stopped
+ * at each action. */
 function onRowClick(event: MouseEvent): void {
   if ((event.target as Element | null)?.closest('[data-testid="review-row-actions"]')) return;
   emit('focusRow');
   emit('toggle');
 }
 
-// The row's `role="treeitem"` + `@keydown` already own keyboard access; this header is a click
-// sub-region of it, so the listener attaches off-template instead of adding a second tab stop.
+// The row's `role="treeitem"` + `@keydown` own keyboard access, so the listener attaches
+// off-template to avoid a second tab stop.
 const headerEl = useTemplateRef<HTMLElement>('headerEl');
 useEventListener(headerEl, 'click', onRowClick);
 
@@ -69,8 +68,8 @@ function onContextMenu(event: MouseEvent): void {
   rowMenu.openAt(event, buildReadOnlyRowMenu(), onMenuSelect);
 }
 
-// Build from `props.actions`, not `expansion?.actions` (undefined until first expansion), or Copy SHA/Copy message
-// die on never-expanded rows.
+// Build from `props.actions`, not `expansion?.actions` (undefined until first expansion), or Copy
+// SHA/message die on never-expanded rows.
 function onMenuSelect(id: string): void {
   const c = commit.value;
   if (!c) return;
@@ -79,17 +78,16 @@ function onMenuSelect(id: string): void {
     props.actions.copy(c.subject, t('git.copy.commitMessage.announce'));
 }
 
-// One awaited `openAllChanges`, not N unawaited `openInEditor` (13 silent rejections looked like "shows one diff");
-// announces the real outcome. `parentIndex` is `undefined` until expanded; the host default (parent 0) matches.
+// One awaited `openAllChanges`, not N unawaited `openInEditor`: 13 silent rejections looked like
+// "shows one diff".
 async function openAllChanges(): Promise<void> {
-  // No stopPropagation() here: `onRowClick`'s review-row-actions guard covers the whole action cluster.
   await openAllChangesAnnounced(props.actions, {
     sha: props.sha,
     parentIndex: props.expansion?.detail.parentIndex.value,
   });
 }
 
-// A real request the host answers locally (a `command:` anchor is inert in a Wails WebView).
+// A `command:` anchor is inert in a Wails WebView.
 async function revealInGraph(): Promise<void> {
   try {
     const { revealed } = await props.actions.revealInGraph({ sha: props.sha });
@@ -97,19 +95,18 @@ async function revealInGraph(): Promise<void> {
       props.actions.announce(t('git.review.commit.noGraph.error'));
     }
   } catch (err) {
-    // Template handler: with no `app.config.errorHandler` a rejection never reached the user. `transport-closed` is
-    // ignored: nothing left to announce to.
+    // With no `app.config.errorHandler` a rejection never reached the user; `transport-closed` is
+    // ignored.
     if (err instanceof TransportError && err.code === 'transport-closed') return;
     props.actions.announce(t('git.async.revealCommit.error', { error: errorText(err) }));
   }
 }
 
-// Opens the host's diff; `parentIndex` is the row's merge-parent selection that `commit.detail` was fetched against.
 function onOpenFile(index: number, pinned: boolean): void {
   const exp = props.expansion;
   const file = exp?.detail.detail.value?.files[index];
   if (!exp || !file) return;
-  // A rejection here (transport drop, bad host-side path) must not become a silent unhandled rejection.
+  // A rejection (transport drop, bad host path) must not go unhandled.
   exp.actions
     .openInEditor({
       sha: props.sha,
@@ -135,8 +132,8 @@ function onOpenFile(index: number, pinned: boolean): void {
     :data-testid="`review-row-${sha}`"
     @contextmenu="onContextMenu"
   >
-    <!-- Only the header toggles: a file-row click inside the body would bubble and collapse. Hover tint is
-         header-scoped: the body's diff-deleted-fg drops below 4.5:1 contrast against it in dark theme. -->
+    <!-- Only the header toggles, since a body click would bubble. Hover tint is header-scoped:
+         diff-deleted-fg drops below 4.5:1 against it in dark theme. -->
     <div
       data-testid="review-row-header"
       ref="headerEl"
@@ -150,7 +147,6 @@ function onOpenFile(index: number, pinned: boolean): void {
           emit('toggle');
         "
       />
-      <!-- Two lines: subject on its own full-width line; author/date/sha, muted, below it. -->
       <span class="flex flex-col gap-0.5 flex-1 min-w-0">
         <span class="truncate">{{ commit.subject }}</span>
         <span
@@ -163,8 +159,8 @@ function onOpenFile(index: number, pinned: boolean): void {
           <Identifier class="shrink-0" :value="sha" :short="shaLabel" />
         </span>
       </span>
-      <!-- Inline icon actions, revealed on hover/focus-within and always for the roving-focus row.
-           `data-testid="review-row-actions"` is also the `onRowClick` guard hook. -->
+      <!-- Revealed on hover/focus-within and for the roving-focus row;
+           `data-testid="review-row-actions"` is the `onRowClick` guard hook. -->
       <span
         data-testid="review-row-actions"
         :class="[
@@ -179,7 +175,6 @@ function onOpenFile(index: number, pinned: boolean): void {
           :label="t('git.commit.openAllChanges.tooltip')"
           @click="openAllChanges"
         />
-        <!-- The `onRowClick` review-row-actions guard keeps this click from toggling the row. -->
         <TooltipIconButton
           icon="git-commit"
           :label="t('git.review.commit.openInGraph.tooltip')"

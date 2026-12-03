@@ -4,7 +4,6 @@ import { shortcutFor } from '../shortcuts/keys';
 import { type ContextMenuOptions, type MenuItem, useContextMenuStore } from '../state/contextMenu';
 import { TIMING } from './timing';
 
-/** What the key rules need to know about one row. */
 export interface NavRow {
   key: string;
   disabled?: boolean;
@@ -49,7 +48,8 @@ function treeLeft(rows: readonly NavRow[], active: number): NavAction {
   return NONE;
 }
 
-/** The one key rule set for every list and tree: Up/Down skip disabled rows without wrapping, Home/End jump to the ends, tree Right expands or enters the first child, tree Left collapses or goes to the parent (WAI-ARIA tree pattern). `active` is -1 when no row holds the roving stop. */
+/** WAI-ARIA tree keys; Up/Down skip disabled rows without wrapping. `active` is -1 when no row
+ * holds the roving stop. */
 export function navigate(
   rows: readonly NavRow[],
   active: number,
@@ -70,12 +70,12 @@ export function navigate(
   return NONE;
 }
 
-/** First-letter type-ahead: a single character (or the same one repeated) cycles through rows starting with it; a longer buffer matches its prefix from the active row. The buffer resets after `timeout` ms without a key. */
+/** One repeated character cycles rows starting with it; a longer buffer prefix-matches from the
+ * active row. Resets after `timeout` ms. */
 export function createTypeahead(now: () => number = Date.now, timeout: number = TIMING.typeahead) {
   let buffer = '';
   let last = Number.NEGATIVE_INFINITY;
   return {
-    /** Index of the row to activate for `char`, or -1. */
     press(char: string, rows: readonly (string | null)[], active: number): number {
       const t = now();
       buffer = t - last > timeout ? char : buffer + char;
@@ -98,7 +98,8 @@ export function createTypeahead(now: () => number = Date.now, timeout: number = 
   };
 }
 
-/** A focus request that may land before its row exists (a virtual list scrolls first, renders next). `request` tries at once; `flush` retries after each render until the row is there. A newer request replaces an unmet older one. */
+/** A request may land before its row renders (virtual list scrolls first); `flush` retries after
+ * each render. A newer request replaces it. */
 export function createPendingFocus(attempt: (key: string) => boolean) {
   let pending: string | null = null;
   return {
@@ -121,7 +122,7 @@ export interface ListNavigationOptions<T> {
   items: () => readonly T[];
   key: (item: T) => string;
   isDisabled?: (item: T) => boolean;
-  /** The roving stop. Selection-driven lists pass a ref bound to their selection. */
+  /** Selection-driven lists pass a ref bound to their selection. */
   activeKey: Ref<string | null>;
   /** Space, and Up/Down/Home/End too when `selectOnMove`. */
   onSelect?: (item: T, info: { reason: 'key' | 'move' }) => void;
@@ -130,9 +131,7 @@ export interface ListNavigationOptions<T> {
   onOpen?: (item: T) => void;
   /** ContextMenu key and Shift+F10, with the row's rect. */
   onMenu?: (item: T, rect: DOMRect) => void | Promise<void>;
-  /** Shift+Up/Down/Home/End: moves the roving stop and extends a selection to the new row. */
   onExtend?: (item: T) => void;
-  /** Up from the first row (a filter field above the list). */
   onExitTop?: () => void;
   tree?: {
     depth: (item: T) => number;
@@ -141,11 +140,10 @@ export interface ListNavigationOptions<T> {
     expand: (item: T) => void;
     collapse: (item: T) => void;
   };
-  /** Row text for first-letter type-ahead. Leave unset on a list whose panel has a search field. */
+  /** Leave unset on a list whose panel has a search field. */
   typeahead?: (item: T) => string;
-  /** Bring a row's index into view before it is focused (virtual lists). */
   scrollToIndex?: (index: number, key: string) => void | Promise<void>;
-  /** Re-read after each render; a change retries a focus request still waiting for its row. */
+  /** A change retries a focus request still waiting for its row. */
   rendered?: () => unknown;
   /** CSS selector of one row. Default: `[data-nav-key="<key>"]` (see `rowProps`). */
   rowSelector?: (key: string) => string;
@@ -193,7 +191,6 @@ export function useListNavigation<T>(opts: ListNavigationOptions<T>) {
 
   if (opts.rendered) watch(opts.rendered, () => pendingFocus.flush(), { flush: 'post' });
 
-  /** Make `key` the roving stop, scroll it in, and focus its row once it renders. */
   async function focusKey(key: string): Promise<void> {
     const index = opts.items().findIndex((item) => opts.key(item) === key);
     if (index < 0) return;
@@ -231,7 +228,7 @@ export function useListNavigation<T>(opts: ListNavigationOptions<T>) {
   function onActivationKey(e: KeyboardEvent, cx: KeyContext): boolean {
     if (e.key !== 'Enter' && e.key !== ' ') return false;
     if (cx.item === undefined || e.shiftKey) return true;
-    // Only the row itself: a button nested in it keeps its own Enter and Space.
+    // A button nested in the row keeps its own Enter and Space.
     if (cx.target !== rowElement(opts.key(cx.item))) return true;
     if (e.key === 'Enter' && opts.onOpen) {
       e.preventDefault();
@@ -261,7 +258,7 @@ export function useListNavigation<T>(opts: ListNavigationOptions<T>) {
     const action = navigate(cx.view, cx.activeIndex, e.key, opts.tree !== undefined);
     if (action.kind === 'move') {
       const item = cx.list[action.index];
-      // Extend first: focusKey then sets the stop the extension already moved to.
+      // Extend first, since focusKey then sets the stop.
       opts.onExtend(item);
       void focusKey(opts.key(item));
     }
@@ -286,7 +283,7 @@ export function useListNavigation<T>(opts: ListNavigationOptions<T>) {
     if (!target || target.closest(TEXT_FIELD)) return;
     const list = opts.items();
     const view = rows();
-    // Focus wins over the roving stop: a selection reset behind a focused row must not strand Home/Up.
+    // A selection reset behind a focused row must not strand Home/Up.
     const focusedKey = target.closest<HTMLElement>('[data-nav-key]')?.dataset.navKey;
     const focusedIndex =
       focusedKey === undefined ? -1 : view.findIndex((r) => r.key === focusedKey);
@@ -311,8 +308,7 @@ export function useListNavigation<T>(opts: ListNavigationOptions<T>) {
 
   const contextMenuStore = useContextMenuStore();
 
-  /** Right-click handler body: selects `item` first, then opens the shared menu at the pointer;
-   *  closing the menu returns focus to the row. */
+  /** Selects `item` first; closing the menu returns focus to the row. */
   function contextMenu(
     item: T,
     event: MouseEvent,
@@ -328,7 +324,6 @@ export function useListNavigation<T>(opts: ListNavigationOptions<T>) {
     });
   }
 
-  /** Bind on a row: `v-bind="nav.rowProps(key)"` (roving tabindex, key attribute, focus tracking). */
   function rowProps(key: string) {
     return {
       'data-nav-key': key,

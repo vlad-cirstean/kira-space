@@ -3,23 +3,25 @@ import { useResizeObserver } from '@vueuse/core';
 import { computed, type MaybeRefOrGetter, onMounted, type Ref, ref, watch } from 'vue';
 import { useKeptScroll } from './viewState';
 
-// The consuming files' scoped `.virtual-row`/`.sticky-row` copies were restored after base.css's shared `@utility` was reverted: an unlayered scoped rule is required to beat a row's unlayered `.tree-row { position: relative }`, which a Tailwind-layered `@utility` always loses.
-// Now that every row's own `position: relative` is dropped for a plain `relative` utility merged through `cn()`/`tailwind-merge`, a parent can bind these two literal strings as the row's `class`: `cn()` resolves the position conflict (`absolute` beats `relative`), and a plain `<div>` row has none. The sticky row's background (`bg-bg`) lives on the row's `stateClass`, never here, so this stays position-only.
+// Position-only; a parent binds these as the row's `class` and `cn()` resolves the conflict
+// (`absolute` beats `relative`). Row backgrounds live on `stateClass`.
 export const VIRTUAL_ROW_CLASS = 'absolute top-0 left-0 w-full';
 export const STICKY_ROW_CLASS = 'absolute left-0 right-0 z-1';
 
-// The shared virtual-list *behaviour* (windowing, scrollstate, scrollToIndex) on @tanstack/vue-virtual at each call site, not a wrapper component; the scroll container and row markup stay in each caller's template.
+// Windowing, scrollstate and scrollToIndex on @tanstack/vue-virtual at each call site, not a
+// wrapper component.
 export interface UseVirtualRowsOptions {
   count: () => number;
   rowHeight: () => number;
-  /** Exact per-row heights, already known (never measured): VirtualList's `rowHeights` escape hatch for rows whose height varies (a document's collapsed head vs. expanded body). Falls back to the uniform `rowHeight` when absent or an index has none. */
+  /** Exact known heights, never measured, for rows whose height varies; falls back to uniform
+   * `rowHeight`. */
   rowHeights?: () => readonly number[] | undefined;
   scrollElement: Ref<HTMLElement | null>;
-  /** Rows rendered beyond the viewport on each side; a getter lets a caller size it from row heights. Default 8. */
+  /** Rows rendered beyond the viewport per side; default 8. */
   overscan?: number | (() => number);
-  /** An index that stays mounted outside the window, so a focused row keeps focus while it scrolls away. */
+  /** Stays mounted outside the window so a focused row keeps focus while it scrolls away. */
   pinned?: () => number | null;
-  /** Offset of the first row from the scroll element's content top, when other content sits above the list. */
+  /** Offset of the first row from the scroll element's content top. */
   scrollMargin?: () => number;
   /** View-state key: scroll survives an unmount. Null disables. */
   keepScroll?: MaybeRefOrGetter<string | null>;
@@ -49,7 +51,8 @@ export function useVirtualRows(opts: UseVirtualRowsOptions) {
     },
   });
 
-  // `estimateSize` is not one of virtual-core's memo deps (only `count` and those in `Virtualizer#maybeNotify`): a row-height change with the same count (a document row expanding, the row-density toggle) never re-triggers a measure, so rows overlap until the count changes. Force it on either input changing.
+  // `estimateSize` is not one of virtual-core's memo deps: a height change at the same count never
+  // re-measures, so rows overlap. Force it.
   watch([() => opts.rowHeight(), () => opts.rowHeights?.()], () => virtualizer.value.measure());
 
   const virtualItems = computed(() => virtualizer.value.getVirtualItems());
@@ -58,7 +61,8 @@ export function useVirtualRows(opts: UseVirtualRowsOptions) {
     useKeptScroll(opts.keepScroll, opts.scrollElement, { ready: () => totalSize.value > 0 });
   }
 
-  // Published for callers that need raw scroll geometry (the sticky band's stickyBand.ts): VirtualList's `scrollstate` emit as refs, since no wrapper component is left to emit it.
+  // For callers needing raw scroll geometry (stickyBand.ts); no wrapper component is left to emit
+  // `scrollstate`.
   const scrollTop = ref(0);
   const viewportHeight = ref(0);
   function onScroll(): void {
@@ -71,7 +75,8 @@ export function useVirtualRows(opts: UseVirtualRowsOptions) {
     if (entry) viewportHeight.value = entry.contentRect.height;
   });
 
-  // Scrolls just enough to bring `index` into view: top-aligned if above the viewport, bottom-aligned if below, a no-op if visible. `inset` keeps that many px clear above a top-aligned row so a caller's sticky band does not occlude it. Ported verbatim from VirtualList.vue's scrollToIndex.
+  // Top-aligned if above the viewport, bottom-aligned if below, no-op if visible. `inset` keeps a
+  // sticky band from occluding a top-aligned row.
   function scrollToIndex(index: number, inset = 0): void {
     const el = opts.scrollElement.value;
     if (!el) return;

@@ -19,6 +19,8 @@
 - packages/workbench/src/terminal/terminalRenderer.ts budget: remaining comments are one-line whys held at the W1 ceiling.
 - packages/workbench/src/testing/ui/mockRuntime.ts budget: remaining comments are one-line whys held at the W1 ceiling.
 - packages/git-ui/src/graph/layoutClient.ts:1 (41 words): upstream-bug workaround, extension webview module Worker SecurityError fallback.
+- packages/workbench/src/state/createOpLogStore.ts:100 (36 words): multi-step invariant, subscribe-before-snapshot buffer replay.
+- packages/workbench/src/testing/unit/wailsRuntime.ts:4 (56 words): upstream-bug workaround, Bun mock.module and TypeScript module-path limits.
 
 ## Cross-stream
 

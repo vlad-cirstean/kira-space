@@ -6,8 +6,8 @@ import { markRaw } from 'vue';
 import { control } from '../../../../bridge/control';
 import { createPerRepoState } from '../../../../repo/state/perRepo';
 
-// Task Files tab content search: per-branch worktree state, query/options, streamed results. Runs on Enter or the Search button only (each run reads every non-skipped file).
-// TanStack Query declined: results arrive as a push stream on `kira:code:search` routed by searchId, not request/response.
+// Task Files content search. TanStack Query declined: results are a push stream on
+// `kira:code:search` routed by searchId, not request/response.
 
 export interface FileSearchOptions {
   regex: boolean;
@@ -24,10 +24,10 @@ interface FileSearchState {
   options: FileSearchOptions;
   searchId: string | null;
   running: boolean;
-  // Path-sorted, markRaw'd (see insertByPath). Read only through insertByPath/searchRows; track `filesVersion` for reactivity.
+  // Read only through insertByPath/searchRows; track `filesVersion`.
   files: FileMatches[];
-  // Bumped per incoming batch that mutates `files` in place. `files` is markRaw'd (splicing never walks a reactive proxy), so Vue cannot see
-  // those mutations; searchRows reads this counter instead.
+  // Bumped per batch mutating `files` in place; Vue cannot see markRaw'd mutations, so searchRows
+  // reads this.
   filesVersion: number;
   collapsed: Set<string>;
   stats: SearchStats | null;
@@ -48,8 +48,8 @@ function emptySearchState(): FileSearchState {
   };
 }
 
-// Workers emit out of order; inserting each group at its sorted position (git ls-files is sorted) keeps the list stable and alphabetical.
-// A repeated path replaces its group.
+// Workers emit out of order; inserting at the sorted position keeps the list alphabetical. A
+// repeated path replaces its group.
 function insertByPath(files: FileMatches[], group: FileMatches): void {
   let lo = 0;
   let hi = files.length;
@@ -62,7 +62,7 @@ function insertByPath(files: FileMatches[], group: FileMatches): void {
   else files.splice(lo, 0, group);
 }
 
-// Flat row fold for VirtualList: a header row per file, then its match rows unless collapsed; uniform height keeps a 10,000-match run to a screenful.
+// Uniform row height keeps a 10,000-match run to a screenful.
 export interface FileSearchRowVm {
   key: string;
   kind: 'file' | 'match';
@@ -114,10 +114,10 @@ export const useAdeFileSearchStore = defineStore('adeFileSearch', () => {
     return byBranch.get(branchId)?.error ?? null;
   }
 
-  // searchId to branchId: events route by searchId only; this finds the state entry without scanning every repo.
+  // Events route by searchId only; this finds the state entry without scanning every repo.
   const branchBySearchId = new Map<string, string>();
 
-  // Created lazily on the first search so a window that never opens a Files tab holds no listener; never at module load.
+  // Lazy, so a window that never opens a Files tab holds no listener.
   let unsubscribe: (() => void) | null = null;
 
   function ensureSubscribed(): void {
@@ -125,7 +125,7 @@ export const useAdeFileSearchStore = defineStore('adeFileSearch', () => {
     unsubscribe = control.onCodeSearch(handleCodeSearchEvent);
   }
 
-  // A Wails event can overtake the StartSearch reply; hold it until the start resolves (same shape as createOpLogStore's buffer).
+  // A Wails event can overtake the StartSearch reply; hold it until the start resolves.
   const earlyEvents: CodeSearchEvent[] = [];
   let startsInFlight = 0;
 
@@ -139,8 +139,8 @@ export const useAdeFileSearchStore = defineStore('adeFileSearch', () => {
     const state = byBranch.get(branchId);
     if (!state || state.searchId !== event.searchId) return;
 
-    // Groups and `state.files` are markRaw'd: a reactive array made each mid-array splice walk Vue's get/set traps (O(F^2) while streaming;
-    // 41,550ms vs 2ms on a capped 10,000-match run). A raw array notifies nobody, so `filesVersion` signals searchRows.
+    // markRaw: a reactive array made each mid-array splice walk Vue's traps (41,550ms vs 2ms on
+    // 10,000 matches); `filesVersion` signals searchRows.
     for (const group of event.files) insertByPath(state.files, markRaw(group));
     if (event.files.length > 0) state.filesVersion++;
 
@@ -152,7 +152,7 @@ export const useAdeFileSearchStore = defineStore('adeFileSearch', () => {
     }
   }
 
-  /** Runs the branch's current query/options; no-op for a blank query. A rejected call (bad regex, git unavailable) sets `error` and leaves `running` false instead of throwing. */
+  /** A rejected call (bad regex, git unavailable) sets `error` and leaves `running` false. */
   async function startSearch(branchId: string): Promise<void> {
     const state = stateFor(branchId);
     if (state.query.trim() === '') return;
@@ -176,8 +176,8 @@ export const useAdeFileSearchStore = defineStore('adeFileSearch', () => {
         wholeWord: state.options.wholeWord,
       });
       if (byBranch.get(branchId) !== state) {
-        // Released (tab or branch switch) mid-start: the backend reopened the session, so stop the search and close it. A remount that already
-        // owns the branch shares that session; leave it, its next BeginSearch supersedes this one.
+        // Released mid-start: the backend reopened the session, so stop and close it. A remount
+        // that owns the branch shares it; leave it.
         if (!byBranch.has(branchId)) {
           cancelSearch(branchId);
           fireAndForget(control.adeTaskFilesClose(branchId), 'files');
@@ -195,7 +195,7 @@ export const useAdeFileSearchStore = defineStore('adeFileSearch', () => {
     }
   }
 
-  /** Stops the branch's in-flight search; fire-and-forget: the terminal event it still owes clears `running`. */
+  /** Fire-and-forget: the terminal event it still owes clears `running`. */
   function cancelSearch(branchId: string): void {
     fireAndForget(control.adeTaskFilesCancelSearch(branchId), 'search');
   }
@@ -209,7 +209,7 @@ export const useAdeFileSearchStore = defineStore('adeFileSearch', () => {
   function searchRows(branchId: string): FileSearchRowVm[] {
     const state = byBranch.get(branchId);
     if (!state) return [];
-    // `state.files` is markRaw'd, so in-place splices notify nobody; read `filesVersion` first to depend on new groups.
+    // In-place splices notify nobody; read `filesVersion` first to depend on new groups.
     void state.filesVersion;
     const rows: FileSearchRowVm[] = [];
     for (const group of state.files) {
@@ -240,7 +240,6 @@ export const useAdeFileSearchStore = defineStore('adeFileSearch', () => {
     return rows;
   }
 
-  /** Drops the branch's cached search state when the Files tab goes away. */
   function dropSearch(branchId: string): void {
     const state = byBranch.get(branchId);
     if (state?.searchId) branchBySearchId.delete(state.searchId);

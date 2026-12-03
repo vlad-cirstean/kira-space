@@ -1,5 +1,4 @@
-/** Pure half of `FileTree.vue`: folds a flat `readonly FileChange[]` into a directory tree, aggregates counts,
- *  collapses single-child chains, flattens and filters. No DOM, no Vue (see `refBadges.ts`). */
+/** Pure half of FileTree.vue: no DOM, no Vue. */
 import type { FileChange, FileChangeKind } from '@kira/git-ipc';
 import { CHANGE_TONE, type ChangeKind, TONE_TEXT } from '@theme/lib/statusTone';
 import { compareNatural, matchesQuery } from '@workbench/behaviour/match';
@@ -25,8 +24,7 @@ const KIND_CHANGE: Readonly<Record<FileChangeKind, ChangeKind>> = {
   unmerged: 'removed',
 };
 
-/** Text colour class per kind, from CHANGE_TONE.
- *  Unmerged is a conflict: error, same as removed. */
+/** Unmerged is a conflict: error, same as removed. */
 export const STATUS_COLOR_CLASS: Readonly<Record<FileChangeKind, string>> = Object.fromEntries(
   Object.entries(KIND_CHANGE).map(([k, v]) => [k, TONE_TEXT[CHANGE_TONE[v]]]),
 ) as Record<FileChangeKind, string>;
@@ -36,17 +34,16 @@ export interface FileTreeFileNode {
   readonly name: string;
   readonly path: string;
   readonly change: FileChange;
-  /** Index into the *original*, unfiltered `files` array `commit.detail` returned — what
-   *  `DetailState.selectFile` takes, so a node found after filtering still opens the right diff. */
+  /** Index into the original unfiltered `files`, what `DetailState.selectFile` takes, so a
+   * filtered node opens the right diff. */
   readonly fileIndex: number;
 }
 
 export interface FileTreeDirNode {
   readonly kind: 'directory';
-  /** The directory's own display name — a collapsed chain reads `src/main/java`, not `src`. */
+  /** A collapsed chain reads `src/main/java`, not `src`. */
   readonly name: string;
-  /** Full path from the tree's root, `/`-joined, collapsed chains included. Identity key for expand/collapse
-   *  (`isExpanded(path)`). */
+  /** Identity key for expand/collapse (`isExpanded(path)`), collapsed chains included. */
   readonly path: string;
   readonly children: readonly FileTreeNode[];
   readonly fileCount: number;
@@ -59,16 +56,16 @@ interface IndexedFileChange {
   readonly fileIndex: number;
 }
 
-/** "case-insensitive substring, not fuzzy, not regex" over the *full path*. An empty
- *  (or all-whitespace) filter matches everything, preserving each change's original index. */
+/** Case-insensitive substring over the full path, not fuzzy, not regex. An empty filter matches
+ * everything, keeping original indexes. */
 export function filterFiles(files: readonly FileChange[], filter: string): IndexedFileChange[] {
   return files
     .map((change, fileIndex) => ({ change, fileIndex }))
     .filter(({ change }) => matchesQuery(change.path, filter));
 }
 
-/** Flat-mode order: alphabetical by full path, the order a fully expanded tree visits leaves, so toggling tree/flat
- *  never reshuffles. */
+/** Alphabetical by full path, the order a fully expanded tree visits leaves, so toggling
+ * tree/flat never reshuffles. */
 export function buildFlatList(files: readonly IndexedFileChange[]): FileTreeFileNode[] {
   return [...files]
     .sort((a, b) => compareNatural(a.change.path, b.change.path))
@@ -86,7 +83,6 @@ function baseName(path: string): string {
   return slash === -1 ? path : path.slice(slash + 1);
 }
 
-/** A directory node under construction — mutable only while folding, never exposed. */
 interface DirBuilder {
   name: string;
   children: Map<string, DirBuilder>;
@@ -112,8 +108,8 @@ function insertFile(root: DirBuilder, file: FileTreeFileNode): void {
   cursor.files.push(file);
 }
 
-/** Folds a `DirBuilder` into its immutable form, children first; a directory with exactly one child that is a
- *  directory collapses into it (`src/main/java/` is one row). `pathPrefix` keeps a collapsed name's full `path`. */
+/** Children first; a directory with one directory child collapses into it. `pathPrefix` keeps a
+ * collapsed name's full `path`. */
 function finalize(builder: DirBuilder, pathPrefix: string): FileTreeNode[] {
   const childDirs = [...builder.children.values()]
     .map((child) => finalizeOne(child, joinPath(pathPrefix, child.name)))
@@ -128,8 +124,7 @@ function joinPath(prefix: string, name: string): string {
 
 function finalizeOne(builder: DirBuilder, path: string): FileTreeDirNode {
   const children = finalize(builder, path);
-  // Collapse: this directory has no files of its own and exactly one child, which is itself a
-  // directory — fold that child's name/path/children straight into this row instead of nesting.
+  // No files of its own and one directory child: fold the child into this row.
   if (builder.files.length === 0 && children.length === 1) {
     const only = children[0];
     if (only && only.kind === 'directory') {
@@ -153,8 +148,6 @@ function finalizeOne(builder: DirBuilder, path: string): FileTreeDirNode {
   return { kind: 'directory', name: builder.name, path, children, fileCount };
 }
 
-/** Folds a flat, filtered file list into the tree: directories aggregate descendant file counts and single-child
- *  directory chains collapse into one row. */
 export function buildFileTree(files: readonly IndexedFileChange[]): FileTreeNode[] {
   const root = newDir('');
   for (const { change, fileIndex } of files) {
@@ -178,8 +171,8 @@ export type FileTreeRow =
     }
   | { readonly kind: 'file'; readonly node: FileTreeFileNode; readonly depth: number };
 
-/** Walks the tree respecting `isExpanded`, producing the flat rows painted and arrow-navigated; collapsed descendants are absent. */
-// `rows` is a shared accumulator: per-level sub-array spreads were O(n*depth) and overflow the stack past ~65k.
+/** `rows` is a shared accumulator: per-level spreads were O(n*depth) and overflow the stack past
+ * ~65k. */
 export function flattenTreeRows(
   nodes: readonly FileTreeNode[],
   isExpanded: (path: string) => boolean,
@@ -198,8 +191,7 @@ export function flattenTreeRows(
   return rows;
 }
 
-/** Review file paths in the order the list shows them: the filtered tree fully expanded in tree
- *  mode, the flat sort otherwise. */
+/** Filtered tree fully expanded in tree mode, the flat sort otherwise. */
 export function orderedFilePaths(
   files: readonly FileChange[],
   filter: string,
@@ -212,7 +204,6 @@ export function orderedFilePaths(
   );
 }
 
-/** The path after/before `path` in `order`, or null at an end or when unlisted. */
 export function adjacentInOrder(
   order: readonly string[],
   path: string,
@@ -222,11 +213,11 @@ export function adjacentInOrder(
   return at === -1 ? null : (order[dir === 'next' ? at + 1 : at - 1] ?? null);
 }
 
-/** Render cap page for the `capped` FileTree (an unbounded parent): 500 rows, then a "Show more" row. */
+/** Render cap for the `capped` FileTree: 500 rows, then a "Show more" row. */
 export const FILE_TREE_PAGE_SIZE = 500;
 
-/** `originalPath -> path` with the common leading directory truncated, comparing directory segments only so filenames
- *  never fold away. `undefined` for anything but a rename/copy. */
+/** Common leading directory truncated, comparing directory segments only so filenames never fold
+ * away. `undefined` unless a rename/copy. */
 export function renameDisplay(change: FileChange): { from: string; to: string } | undefined {
   if (change.originalPath === undefined) return undefined;
   const fromSegments = change.originalPath.split('/');
