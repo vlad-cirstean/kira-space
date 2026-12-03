@@ -85,8 +85,7 @@ func TestMaskGrpcResult_MasksStatusMessageAndMetadata(t *testing.T) {
 	assertMasked(t, "Trailer[0].Value", result.Trailer[0].Value)
 }
 
-// TestMaskGrpcResult_NoOpWithNothingUsed mirrors TestMaskGrpcError_NoOpWithNothingUsed for the
-// success-path masker.
+// TestMaskGrpcResult_NoOpWithNothingUsed is the success-path twin of the error masker's no-op test.
 func TestMaskGrpcResult_NoOpWithNothingUsed(t *testing.T) {
 	result := grpcclient.CallResult{StatusMessage: "plain, nothing resolved"}
 	maskGrpcResult(&result, nil)
@@ -95,8 +94,7 @@ func TestMaskGrpcResult_NoOpWithNothingUsed(t *testing.T) {
 	}
 }
 
-// TestGrpcHasAnyReference is the short-circuit's own small table — the same "is there anything to
-// resolve at all" gate apivars' own referencedFields walk exists for.
+// TestGrpcHasAnyReference covers the gate that skips resolving when nothing is referenced.
 func TestGrpcHasAnyReference(t *testing.T) {
 	cases := []struct {
 		name     string
@@ -165,8 +163,7 @@ func TestRecordGrpcHistory_NeverPersistsResolvedSecrets(t *testing.T) {
 	const secretToken = "sk_live_super_secret_token"
 	collectionID := seedProbes(map[string]string{"token": secretToken})
 
-	// The call args as the bridge's own RunOp closure builds them before ever resolving anything —
-	// still spelled {{token}}.
+	// The call args as RunOp builds them before resolving: still spelled {{token}}.
 	args := GrpcCallArgs{
 		OpID: "7d836f4b-efca-7bda-8e8a-bb1f7bd93345", TabID: "tab1", Streaming: false,
 		DescriptorMode: "reflection", Target: "api.example.com:443",
@@ -200,8 +197,7 @@ func TestRecordGrpcHistory_NeverPersistsResolvedSecrets(t *testing.T) {
 		t.Fatalf("stored snapshot_json does not contain the masked placeholder {{token}} at all:\n%s", rawSnapshot)
 	}
 
-	// The round trip survives Get too — what a viewer of this history entry actually sees later,
-	// not just what was written (mirrors own check via response_history's Get).
+	// Get must also return the masked snapshot a history viewer sees later, not only what was written.
 	snap, err := svc.Deps.Repos.GrpcHistory.Get(entries[0].ID)
 	if err != nil {
 		t.Fatalf("Get: %v", err)
@@ -249,8 +245,7 @@ func TestResolveGrpcCallSource_ResolvesTargetAndMetadataInProtoDescriptorMode(t 
 	}
 }
 
-// usedRendered is this file's own small lookup over []apivars.UsedSecret — a test still wants
-// "what did this name render to", without caring about entry order.
+// usedRendered looks up what a name rendered to, ignoring entry order.
 func usedRendered(used []apivars.UsedSecret, name string) string {
 	for _, u := range used {
 		if u.Name == name {
@@ -316,8 +311,7 @@ func TestRunServerStream_MasksDialTargetSecretBeforeEmittingErrorEvent(t *testin
 
 	used := []apivars.UsedSecret{{Name: "host", Rendered: secretHost, Placeholder: "{{host}}"}}
 	req := grpcclient.CallRequest{
-		// Port 1: nothing ever listens there, so the dial fails almost instantly with
-		// "connection refused" rather than timing out.
+		// Port 1: nothing listens there, so the dial fails fast with "connection refused" instead of timing out.
 		Target:      secretHost + ":1",
 		Source:      grpcclient.Source{Mode: grpcclient.SourceProto, ProtoPath: protoPath},
 		FullMethod:  "/kira.probe.v1.Echo/ServerStream",

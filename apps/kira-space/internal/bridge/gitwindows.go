@@ -14,26 +14,22 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// nativeClientID/nativeLabel identify the native graph's own gitsession.Conn (ClientID/
-// ClientLabel) — used only for attribution (oplog), never for trust: there is no pairing here to
-// trust.
+// nativeClientID and nativeLabel identify the native graph's gitsession.Conn for attribution (oplog) only,
+// never trust: there is no pairing here.
 const (
 	nativeClientID = "kira-native"
 	nativeLabel    = "Kira Space"
 )
 
-// newStreamConnID mints a per-window gitsession.ConnID. There is no handshake here to mint one
-// for us — a fresh random id per Conn is all gitsession.Conn needs it for: keying this window's own
-// repo holds and walk state, never anything cross-process.
+// newStreamConnID mints a per-window gitsession.ConnID; it only keys this window's repo holds and walk state.
 func newStreamConnID() gitsession.ConnID {
 	buf := make([]byte, 16)
-	_, _ = rand.Read(buf) // crypto/rand.Read never errors on a Reader that never fails to fill.
+	_, _ = rand.Read(buf) // crypto/rand.Read never fails.
 	return gitsession.ConnID(hex.EncodeToString(buf))
 }
 
-// patchTouchesRestrictedField reports whether patch sets a field repoSettings.set must refuse from
-// a renderer: the worktree prepare script and base path are written only in-process by Kira Space
-// (the ADE repo config).
+// patchTouchesRestrictedField reports whether patch sets a field repoSettings.set must refuse from a renderer:
+// the worktree prepare script and base path, which only Kira Space writes (the ADE repo config).
 func patchTouchesRestrictedField(patch gitrpc.RepoSettingsPatchWire) bool {
 	return patch.WorktreePrepareScript != nil || patch.WorktreeBasePath != nil
 }
@@ -47,9 +43,8 @@ type CredentialAsker interface {
 	AskFrom(ctx context.Context, origin, source string, req gitaskpass.Request) (string, bool)
 }
 
-// GitWindows owns one gitsession.Conn per window key, shared by GitService and the window's graph
-// plane. The Conn lives until Close (window close, final) or Reset (page boot). Not a bound service: Close must
-// not be callable from a page.
+// GitWindows owns one gitsession.Conn per window key, shared by GitService and the window's graph plane. It
+// lives until Close (final) or Reset (page boot). Not bound: a page must not be able to call Close.
 type GitWindows struct {
 	router *gitrpc.Router
 	relay  CredentialAsker
@@ -70,9 +65,8 @@ func NewGitWindows(router *gitrpc.Router, relay CredentialAsker, events appevent
 	return &GitWindows{router: router, relay: relay, events: events, byKey: map[string]*gitWindow{}, closed: map[string]bool{}}
 }
 
-// get returns the window's Conn, creating it on first use. The empty key is valid (flow harness). A
-// closed window answers E_CONFLICT, like the graph plane: a late call must not create a Conn nothing
-// would close.
+// get returns the window's Conn, creating it on first use; the empty key is valid (flow harness). A closed
+// window answers E_CONFLICT, like the graph plane, so a late call cannot create a Conn nothing closes.
 func (g *GitWindows) get(key string) (*gitWindow, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -101,9 +95,7 @@ func (g *GitWindows) getLocked(key string) *gitWindow {
 	conn.RouteCredentials(func(ctx context.Context, req gitaskpass.Request) (string, bool) {
 		return g.relay.AskFrom(ctx, key, nativeLabel, req)
 	})
-	// Still opted out, but no longer because writes were refused here — a periodic background
-	// `git fetch --prune` is a network write the user never pressed a button for, and every fetch
-	// this phase admits is one they did.
+	// Auto-fetch stays off: a periodic `git fetch --prune` is a network write the user never asked for.
 	conn.DisableAutoFetch()
 	w := &gitWindow{conn: conn, handlers: g.router.ForConn(conn)}
 	conn.SetEmit(func(method string, payload any) {

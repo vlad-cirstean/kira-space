@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-// The four wire shapes, byte for byte packages/shared/protocol/ipc.ts:133-149's.
+// The wire shapes, byte for byte as the renderer's protocol declares them.
 type FilesChooseSaveArgs struct {
 	DefaultName string `json:"defaultName"`
 }
@@ -48,22 +48,17 @@ type OpenFileRequest struct{ Title, FilterName, FilterPattern string }
 // OpenFilesRequest is OpenFileRequest for a multi-select panel.
 type OpenFilesRequest struct{ Title, FilterName, FilterPattern string }
 
-// OpenDirectoryRequest is the folder picker request, a "no filters" version of OpenFileRequest, its own
-// type since a filter makes no sense for a directory chooser.
+// OpenDirectoryRequest is OpenFileRequest without filters, which make no sense for a directory chooser.
 type OpenDirectoryRequest struct{ Title string }
 
-// Dialogs is the native-dialog seam. internal/appshell adapts it over repo-root
-// internal/shell.Dialogs (app.Dialog with the main window attached for modality);
-// files_test.go implements it with a recorder. Every method returns "" for a cancelled dialog,
-// which is the only cancel signal Wails gives.
+// Dialogs is the native-dialog seam: appshell adapts it over shell.Dialogs, files_test.go records it.
+// Every method returns "" for a cancelled dialog, the only cancel signal Wails gives.
 type Dialogs interface {
 	SaveFile(req SaveFileRequest) (string, error)
 	OpenFile(req OpenFileRequest) (string, error)
 	// OpenFiles returns no paths for a cancelled dialog.
 	OpenFiles(req OpenFilesRequest) ([]string, error)
-	// OpenDirectory is the same OpenFile panel with CanChooseFiles(false)/
-	// CanChooseDirectories(true) (Wails v3's OpenFileDialogStruct already supports this — no new
-	// native mechanism).
+	// OpenDirectory is the OpenFile panel with CanChooseFiles(false) and CanChooseDirectories(true).
 	OpenDirectory(req OpenDirectoryRequest) (string, error)
 }
 
@@ -71,9 +66,8 @@ type FilesService struct {
 	Dialogs Dialogs
 }
 
-// ChooseSave ports src/main/ipc/files.ts:26-36. filepath.Base, not the suggested name verbatim —
-// an S3 key routinely contains '/', which the save panel would otherwise read as a subdirectory
-// path.
+// ChooseSave takes filepath.Base of the suggested name: an S3 key holds '/', which the save panel would
+// read as a subdirectory path.
 func (s *FilesService) ChooseSave(args FilesChooseSaveArgs) (FilesChooseSaveResult, error) {
 	if args.DefaultName == "" {
 		return FilesChooseSaveResult{}, ipcerr.Required("defaultName")
@@ -91,7 +85,7 @@ func (s *FilesService) ChooseSave(args FilesChooseSaveArgs) (FilesChooseSaveResu
 	return FilesChooseSaveResult{Canceled: false, FilePath: &path}, nil
 }
 
-// ChooseOpen ports files.ts:38-53, including the stat() that fills `size`.
+// ChooseOpen stats the file to fill `size`.
 func (s *FilesService) ChooseOpen(args FilesChooseOpenArgs) (FilesChooseOpenResult, error) {
 	req := OpenFileRequest{Title: args.Title}
 	if name, pattern, ok := wailsFilter(args.Filters); ok {
@@ -140,8 +134,8 @@ func (s *FilesService) ChooseOpenMany(args FilesChooseOpenArgs) (FilesChooseOpen
 	return FilesChooseOpenManyResult{Files: files}, nil
 }
 
-// FilesChooseFolderArgs / FilesChooseFolderResult are the folder picker call, ChooseOpen's own ""
-// means cancelled" convention (Path == nil, Canceled == true), the same shape ChooseSave uses.
+// FilesChooseFolderArgs and FilesChooseFolderResult are the folder picker call; cancel is Path == nil
+// with Canceled == true, as in ChooseSave.
 type FilesChooseFolderArgs struct {
 	Title string `json:"title,omitempty"`
 }
@@ -164,9 +158,8 @@ func (s *FilesService) ChooseFolder(args FilesChooseFolderArgs) (FilesChooseFold
 	return FilesChooseFolderResult{Canceled: false, Path: &path}, nil
 }
 
-// wailsFilter collapses Electron's per-group filter list into the single extension set Wails' macOS
-// open panel applies (dialogs_darwin.go's show() joins every filter's components into one ';'
-// string).
+// wailsFilter flattens Electron's per-group filters into the one extension set Wails' macOS open panel
+// applies (it joins every filter into one ';' string).
 func wailsFilter(filters []FileFilter) (name, pattern string, ok bool) {
 	if len(filters) == 0 {
 		return "", "", false
@@ -186,8 +179,7 @@ func wailsFilter(filters []FileFilter) (name, pattern string, ok bool) {
 	return filters[0].Name, strings.Join(patterns, ";"), true
 }
 
-// downloadsDir is app.getPath('downloads')'s substitute; Wails' EnvironmentManager exposes no
-// path API at all (environment_manager.go:23-58).
+// downloadsDir substitutes Electron's downloads path; Wails' EnvironmentManager has no path API.
 func downloadsDir() string {
 	home, err := os.UserHomeDir()
 	if err != nil {

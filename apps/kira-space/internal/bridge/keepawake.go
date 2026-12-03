@@ -8,9 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/keepawake"
 )
 
-// KeepAwakeService composes two reasons on one keepawake.Controller: the title-bar toggle (delegating to
-// keepawake.Toggle) and agent.keepAwakeWithAgents against the live session count. The agent half is the
-// package-level KeepAwakeRecompute, since Wails binds every exported method.
+// KeepAwakeService composes the title-bar toggle and agent.keepAwakeWithAgents on one keepawake.Controller. The
+// agent half is the package-level KeepAwakeRecompute, since Wails binds every exported method.
 type KeepAwakeService struct {
 	Emit   appcore.Emitter
 	Toggle *keepawake.Toggle
@@ -39,7 +38,7 @@ func (s *KeepAwakeService) Status() KeepAwakeStatus {
 	return toKeepAwakeStatus(s.Toggle.State())
 }
 
-// KeepAwakeSetManualArgs is SetManual's own argument shape.
+// KeepAwakeSetManualArgs is SetManual's request.
 type KeepAwakeSetManualArgs struct {
 	Enabled bool `json:"enabled"`
 }
@@ -52,15 +51,13 @@ func (s *KeepAwakeService) SetManual(args KeepAwakeSetManualArgs) KeepAwakeStatu
 	return st
 }
 
-// KeepAwakeSystemDidWake is shell.AttachSystemWake's own trigger — release-then-reacquire while
-// held, a no-op while idle (Controller.Rearm's own guard).
+// KeepAwakeSystemDidWake is shell.AttachSystemWake's trigger: release then reacquire while held, no-op while idle.
 func KeepAwakeSystemDidWake(s *KeepAwakeService) {
 	s.Toggle.Ctl.Rearm()
 }
 
-// KeepAwakeRecompute applies agent.keepAwakeWithAgents against the live session count and
-// broadcasts the status when the agent reason flips. A read failure leaves the reason as is. mu
-// spans the reads and Ctl.Set, so interleaved callers cannot apply results out of order.
+// KeepAwakeRecompute applies agent.keepAwakeWithAgents against the live session count and broadcasts when the agent
+// reason flips. A read failure keeps the reason. mu spans the reads and Ctl.Set so callers cannot apply out of order.
 func KeepAwakeRecompute(s *KeepAwakeService) {
 	s.mu.Lock()
 	settings, err := s.Settings()

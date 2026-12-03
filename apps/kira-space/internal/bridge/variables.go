@@ -9,15 +9,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/palette"
 )
 
-// VariablesService reads environments and variables from the rows the api config files project to,
-// switches the active environment (app state, not config) and creates an environment file. Names
-// and plain values are edited in the files; the environment order is app state.
+// VariablesService reads environments and variables from the rows the api config files project to, switches the
+// active environment (app state, not config) and creates an environment file. The files hold names and plain values.
 type VariablesService struct {
 	Deps  appcore.Deps
 	Files *apifiles.Store
 }
-
-// ---- environments ----
 
 func (s *VariablesService) ListEnvironments() ([]model.Environment, error) {
 	return ipcerr.InternalResult(s.Deps.Repos.Variables.ListEnvironments())
@@ -105,8 +102,7 @@ func (s *VariablesService) DuplicateEnvironment(args VariablesEnvironmentIDArgs)
 	return model.Environment{}, ipcerr.NotFound("environment " + id + " does not exist")
 }
 
-// SetActiveEnvironment's id may be "" — that selects "No environment", the first half of the
-// repo's own transaction alone.
+// SetActiveEnvironment's id may be "", which selects "No environment", the first half of the repo's transaction alone.
 func (s *VariablesService) SetActiveEnvironment(args VariablesEnvironmentIDArgs) error {
 	if err := s.Deps.Repos.Variables.SetActiveEnvironment(args.ID); err != nil {
 		return ipcerr.InternalErr(err)
@@ -114,8 +110,6 @@ func (s *VariablesService) SetActiveEnvironment(args VariablesEnvironmentIDArgs)
 	emitApiData(s.Deps.Events, environmentsChange())
 	return nil
 }
-
-// ---- variables ----
 
 // VariablesScopeArgs names one scope's owner — 'collection' or 'environment' plus that table's own id.
 type VariablesScopeArgs struct {
@@ -140,8 +134,6 @@ func (s *VariablesService) List(args VariablesScopeArgs) ([]model.Variable, erro
 	return ipcerr.InternalResult(s.Deps.Repos.Variables.List(args.Scope, args.OwnerID))
 }
 
-// ---- history ----
-
 type VariablesHistoryArgs struct {
 	VariableID string `json:"variableId"`
 }
@@ -153,16 +145,13 @@ func (s *VariablesService) History(args VariablesHistoryArgs) ([]model.VariableH
 	return ipcerr.InternalResult(s.Deps.Repos.Variables.History(args.VariableID))
 }
 
-// ---- the gated reveal ----
-
 type VariablesRevealArgs struct {
 	VariableID string `json:"variableId"`
-	// Confirmed is honoured only when the backend has itself determined OS authentication is
-	// unavailable (mirrors bridge.ConnectionsRevealArgs.Confirmed exactly — ).
+	// Confirmed counts only when the backend finds OS authentication unavailable, as ConnectionsRevealArgs.Confirmed does.
 	Confirmed bool `json:"confirmed"`
 }
 
-// Reveal never errors — see apivars.Service.Reveal's own comment.
+// Reveal never errors; see apivars.Service.Reveal.
 func (s *VariablesService) Reveal(args VariablesRevealArgs) apivars.RevealResult {
 	if args.VariableID == "" {
 		msg := "variableId is required"

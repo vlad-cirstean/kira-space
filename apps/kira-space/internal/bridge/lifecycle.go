@@ -5,14 +5,12 @@ import "github.com/kirathecat/kira-studio/internal/shell"
 // Flusher is the quit-handshake ack seam; *shell.Quitter satisfies it.
 type Flusher interface{ Flushed(windowKey string) }
 
-// WindowFlusher is the per-window close-flush ack seam, separate from the quit handshake: at most one
-// window waits on it at a time.
-// *shell.CloseFlushCoordinator satisfies it.
+// WindowFlusher is the per-window close-flush ack seam, apart from the quit handshake: at most one window
+// waits on it at a time. *shell.CloseFlushCoordinator satisfies it.
 type WindowFlusher interface{ Ack(windowKey string) }
 
-// LifecycleService is IPC.appFlushed/IPC.windowFlushed's two methods — renderer->Go
-// fire-and-forget channels. Neither returns anything and neither can fail: a nil
-// Flusher/WindowFlusher (a build with no window, e.g. a test) is a no-op, not an error.
+// LifecycleService carries the renderer's fire-and-forget flush acks. A nil Flusher or WindowFlusher (a build
+// with no window) is a no-op, not an error.
 type LifecycleService struct {
 	Flusher       Flusher
 	WindowFlusher WindowFlusher

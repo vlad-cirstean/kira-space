@@ -8,16 +8,13 @@ import (
 	"github.com/kirathecat/kira-studio/internal/terminal"
 )
 
-// AgentSessionWire is terminal.AgentSession's own wire projection — AgentSessionsEvent's own list
-// element.
+// AgentSessionWire is terminal.AgentSession's wire projection.
 type AgentSessionWire struct {
 	TerminalID string `json:"terminalId"`
 	Cwd        string `json:"cwd"`
 }
 
-// AgentSessionsEvent is ChannelAgentSessions' own payload, and TerminalService.AgentSessions' own
-// return shape (the boot-time hydrate: a window opened after every currently-live session already
-// started needs a snapshot, since the channel only fires on change).
+// AgentSessionsEvent is ChannelAgentSessions' payload and the AgentSessions return shape.
 type AgentSessionsEvent struct {
 	Sessions []AgentSessionWire `json:"sessions"`
 }
@@ -30,18 +27,17 @@ func toWireAgentSessions(sessions []terminal.AgentSession) []AgentSessionWire {
 	return out
 }
 
-// AgentSessions is the boot-time hydrate for the agent-activity store — a window opened after
-// every currently-live session already started needs a snapshot, since ChannelAgentSessions only
-// fires on change.
+// AgentSessions is the boot-time hydrate: a window opened after sessions started needs a snapshot,
+// since the channel only fires on change.
 func (s *TerminalService) AgentSessions() AgentSessionsEvent {
 	return AgentSessionsEvent{Sessions: toWireAgentSessions(s.Registry.AgentSessions())}
 }
 
-// AgentSessionsChanged is Registry.OnChange's own target (main.go) — a package-level function
-// rather than an exported method, since Wails binds every exported method of a registered service:
-// emit itself must never become renderer-triggerable.
 // agentSessionsMu orders snapshot and emit together so an older snapshot never lands last.
 var agentSessionsMu sync.Mutex
+
+// AgentSessionsChanged is Registry.OnChange's target. A function, not a method: Wails binds every
+// exported method, and emit must never be renderer-triggerable.
 
 func AgentSessionsChanged(e appevent.Emitter, reg *terminal.Registry) {
 	agentSessionsMu.Lock()

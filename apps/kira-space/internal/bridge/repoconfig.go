@@ -6,7 +6,7 @@ import "github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
 // the set of file errors changes.
 const ChannelRepoConfigChanged = "kira:repoConfig:changed"
 
-// RepoConfigService is Kira Space's own binding-name shim over repocfg.Service.
+// RepoConfigService is the binding-name shim over repocfg.Service.
 type RepoConfigService struct {
 	*repocfg.Service
 }

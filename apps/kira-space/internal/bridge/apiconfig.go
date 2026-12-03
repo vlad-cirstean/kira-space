@@ -16,8 +16,8 @@ import (
 // maxApiSecretBytes bounds one saved secret value.
 const maxApiSecretBytes = 64 << 10
 
-// ApiConfigService is the Api module's config files surface: each file's status and the secret
-// names (never the values), plus write-only secret edits. Mirrors the agent settings page.
+// ApiConfigService is the Api module's config files surface: file status, secret names (never values),
+// and write-only secret edits.
 type ApiConfigService struct {
 	Deps  appcore.Deps
 	Files *apifiles.Store
@@ -47,8 +47,7 @@ func (s *ApiConfigService) View() (apifiles.View, error) {
 	return v, nil
 }
 
-// AgentAccess lists the environments that share variables with agents: names and allowed hosts, never
-// a value. It is the same data the API request tools list.
+// AgentAccess lists the environments that share variables with agents: names and allowed hosts, never a value.
 func (s *ApiConfigService) AgentAccess() ([]agentapi.EnvView, error) {
 	envs, err := s.Agent.Environments()
 	if err != nil {
@@ -89,9 +88,8 @@ type ApiEditVariablesArgs struct {
 	Edits []apifiles.VariableEdit `json:"edits"`
 }
 
-// EditVariables applies variable edits to the collection and environment files they name, in place
-// (comments and key order stay), and seals secret values in the same call. A file with a problem is
-// refused and nothing is written.
+// EditVariables applies variable edits in place to the collection and environment files they name
+// (comments and key order stay) and seals secret values. A file with a problem is refused; nothing is written.
 func (s *ApiConfigService) EditVariables(args ApiEditVariablesArgs) (apifiles.View, error) {
 	if len(args.Edits) == 0 || len(args.Edits) > maxVariableEdits {
 		return apifiles.View{}, ipcerr.Contract("edits: between 1 and %d edits", maxVariableEdits)
@@ -156,9 +154,8 @@ type ApiUnlockResult struct {
 	View    *apifiles.View `json:"view"`
 }
 
-// UnlockVariables writes secret values back to their files as plain text, behind the reveal gate: an
-// unlock reveals every value it touches. A declined prompt or a missing confirmation changes
-// nothing and comes back as an outcome.
+// UnlockVariables writes secret values back to their files as plain text behind the reveal gate. A declined
+// prompt or missing confirmation changes nothing and comes back as an outcome.
 func (s *ApiConfigService) UnlockVariables(args ApiUnlockArgs) (ApiUnlockResult, error) {
 	if len(args.Edits) == 0 || len(args.Edits) > maxVariableEdits {
 		return ApiUnlockResult{}, ipcerr.Contract("edits: between 1 and %d edits", maxVariableEdits)

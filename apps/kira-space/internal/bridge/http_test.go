@@ -83,8 +83,7 @@ func TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting(t *testing.T) {
 		t.Fatalf("stored snapshot_json does not contain the masked placeholder %q at all:\n%s", masked, rawSnapshot)
 	}
 
-	// The masked values are what a viewer of this history entry sees later, not just what was
-	// written.
+	// A history viewer sees the masked values later, not only what was written.
 	snap, err := historyRepo.Get(entries[0].ID)
 	if err != nil {
 		t.Fatalf("Get: %v", err)
@@ -160,8 +159,7 @@ func TestMaskSendErr_MasksMessageForTransportAndBadURLErrors(t *testing.T) {
 				t.Fatalf("Message = %q, want it masked to {{apiKey}}", tc.err.Message)
 			}
 
-			// mapHttpError marshals herr.Message straight into ipcerr.Error.Message — the value
-			// control.ts unwraps and the renderer can copy — so it must never carry the secret.
+			// mapHttpError marshals herr.Message straight into ipcerr.Error.Message, which the renderer can copy, so it must never carry the secret.
 			mapped := mapHttpError(tc.err)
 			if strings.Contains(mapped.Error(), secret) {
 				t.Fatalf("mapHttpError(...).Error() = %q still contains the raw secret", mapped.Error())
@@ -246,8 +244,7 @@ func TestHttpSendFailure_OpLogErrorNeverContainsSecret(t *testing.T) {
 // apivars.Replacer once matched plaintext, but a urlencoded body's wire text is url.QueryEscape'd (space,
 // '+', '@'), so such secrets leaked. Drives a real httpclient.Send against an httptest server.
 func TestMaskSecrets_MasksURLEncodedBodyDespiteQueryEscape(t *testing.T) {
-	// Contains a space, a '+', and an '@' — three of the characters url.QueryEscape rewrites,
-	// exactly the ones the finding calls out.
+	// Holds a space, a '+' and an '@', three characters url.QueryEscape rewrites.
 	const secretName = "apiKey"
 	const secretValue = "p@ss word+token"
 	usedSecrets := []apivars.UsedSecret{{Name: secretName, Rendered: secretValue, Placeholder: "{{" + secretName + "}}"}}
@@ -271,8 +268,7 @@ func TestMaskSecrets_MasksURLEncodedBodyDespiteQueryEscape(t *testing.T) {
 	if resp.Wire == nil {
 		t.Fatal("resp.Wire is nil — nothing to mask")
 	}
-	// Confirms the fixture actually exercises the bug this test guards: the encoded form must
-	// differ from the plaintext, and both must be present in the unmasked wire text.
+	// Guards the fixture: the encoded form must differ from the plaintext, and both must be in the unmasked wire text.
 	encoded := url.QueryEscape(secretValue)
 	if encoded == secretValue {
 		t.Fatalf("QueryEscape(%q) = %q did not change — this fixture no longer exercises the bug", secretValue, encoded)
@@ -297,8 +293,7 @@ func TestMaskSecrets_MasksURLEncodedBodyDespiteQueryEscape(t *testing.T) {
 // A secret in a URL path segment is percent-encoded by url.PathEscape (space is %20, not '+'), a form the
 // replacer lacked, leaking in FinalURL and the request line. Drives a real httpclient.Send.
 func TestMaskSecrets_MasksPathEscapedSecret(t *testing.T) {
-	// Contains a space — PathEscape rewrites it to %20, QueryEscape to '+', so this value's
-	// path-escaped form is not already covered by the QueryEscape pair.
+	// Holds a space: PathEscape rewrites it to %20 and QueryEscape to '+', so the QueryEscape pair does not cover it.
 	const secretName = "apiKey"
 	const secretValue = "p@ss word+token"
 	usedSecrets := []apivars.UsedSecret{{Name: secretName, Rendered: secretValue, Placeholder: "{{" + secretName + "}}"}}
@@ -318,8 +313,7 @@ func TestMaskSecrets_MasksPathEscapedSecret(t *testing.T) {
 	if resp.Wire == nil {
 		t.Fatal("resp.Wire is nil — nothing to mask")
 	}
-	// Confirms the fixture actually exercises the bug: the path-escaped form must differ from both
-	// the plaintext and the QueryEscape'd form, and it must be present in the unmasked final URL.
+	// Guards the fixture: the path-escaped form must differ from the plaintext and the QueryEscape form, and be in the unmasked final URL.
 	pathEscaped := url.PathEscape(secretValue)
 	queryEscaped := url.QueryEscape(secretValue)
 	if pathEscaped == secretValue || pathEscaped == queryEscaped {

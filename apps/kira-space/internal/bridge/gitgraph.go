@@ -14,9 +14,8 @@ const GitGraphStreamName = "gitgraph"
 // maxGitGraphFrameBytes caps one frame (32 MiB); a graph-chunk blob must fit in one.
 const maxGitGraphFrameBytes = 32 << 20
 
-// ServeGitGraph runs the graph data plane for one renderer connection. Each open frame names its
-// window, so streams share the Conn GitService uses for that window. A window with no Conn holds
-// no repo, so its stream is refused as not open.
+// ServeGitGraph runs the graph data plane for one renderer connection. Open frames name their window and
+// share GitService's Conn; a window with no Conn holds no repo and is refused as not open.
 func ServeGitGraph(ctx context.Context, windows *GitWindows, conn StreamSession) {
 	graphplane.Serve(ctx, conn, func(ctx context.Context, windowKey string, params json.RawMessage, emit func(payload any, blob []byte) error) error {
 		w, ok := windows.lookup(windowKey)

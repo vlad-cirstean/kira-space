@@ -8,7 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// LayoutService serves the window layout (model.Layout, storage/model/layout.go).
+// LayoutService serves model.Layout, the window layout.
 type LayoutService struct {
 	Deps appcore.Deps
 }

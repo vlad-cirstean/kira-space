@@ -7,9 +7,8 @@ import (
 // StreamName is the one named stream.
 const StreamName = "engine"
 
-// ServeEngineStream runs for one connection and returns when the renderer closes. HandleDataFrameAsync runs
-// each frame on its own goroutine, bounded per session; responses are correlated by id, so out-of-order
-// completion is the renderer's contract (port.ts pending map).
+// ServeEngineStream runs for one connection and returns when the renderer closes. HandleDataFrameAsync runs each
+// frame on its own bounded goroutine; responses correlate by id, so out-of-order completion is the renderer's contract.
 func ServeEngineStream(router *adapterhost.Router, conn StreamSession) {
 	session, detach := router.AttachStream(conn)
 	defer detach()

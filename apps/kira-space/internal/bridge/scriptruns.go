@@ -7,7 +7,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// ScriptRunsService is this app's binding-name shim over scriptruns.Bound.
+// ScriptRunsService is the binding-name shim over scriptruns.Bound.
 type ScriptRunsService struct {
 	Runs *scriptruns.Bound
 }

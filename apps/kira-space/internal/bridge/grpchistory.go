@@ -6,8 +6,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// GrpcHistoryService is ResponseHistoryService's own gRPC sibling — same shape, same "no op-log
-// row, a single indexed local read or single-row write" reasoning.
+// GrpcHistoryService is ResponseHistoryService's gRPC sibling: no op-log row, one indexed local read or single-row write.
 type GrpcHistoryService struct{ Deps appcore.Deps }
 
 type GrpcHistoryScopeArgs struct {
@@ -15,7 +14,7 @@ type GrpcHistoryScopeArgs struct {
 	TabID  string `json:"tabId"`
 }
 
-// List returns newest-first, at most 20 entries by construction (Record's own per-scope trim).
+// List returns newest-first, at most 20 entries (Record trims per scope).
 func (s *GrpcHistoryService) List(args GrpcHistoryScopeArgs) ([]model.GrpcCallHistoryEntry, error) {
 	return ipcerr.InternalResult(s.Deps.Repos.GrpcHistory.List(scopeKey(args.ItemID, args.TabID)))
 }
@@ -51,8 +50,7 @@ type GrpcHistoryAdoptResult struct {
 	Adopted int `json:"adopted"`
 }
 
-// Adopt mirrors ResponseHistoryService's own a scratch tab's entries move onto a newly-saved
-// request's id.
+// Adopt moves a scratch tab's entries onto a newly saved request's id, as ResponseHistoryService does.
 func (s *GrpcHistoryService) Adopt(args GrpcHistoryAdoptArgs) (GrpcHistoryAdoptResult, error) {
 	if args.TabID == "" || args.ItemID == "" {
 		return GrpcHistoryAdoptResult{}, ipcerr.Contract("tabId and itemId are required")

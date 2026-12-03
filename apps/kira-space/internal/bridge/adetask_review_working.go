@@ -11,8 +11,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// adetask_review_working.go: review of the uncommitted work in a branch's worktree.
-
 const (
 	adeMaxWorkingMarkPaths  = 1000
 	adeMaxWorkingMarkRanges = 256

@@ -5,7 +5,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/prompts"
 )
 
-// PromptsService is this app's binding-name shim over prompts.Bound.
+// PromptsService is the binding-name shim over prompts.Bound.
 type PromptsService struct {
 	*prompts.Bound
 }

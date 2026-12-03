@@ -12,21 +12,19 @@ import (
 )
 
 // GitHostService opens a change request in the OS browser, since a bare `<a href>` would navigate the app
-// window. The renderer names it by number, gitrpc composes the URL, and this service re-validates scheme,
-// host and path before Browser.OpenURL: both sides of the boundary check.
+// window. gitrpc composes the URL; this service re-validates scheme, host and path before Browser.OpenURL.
 type GitHostService struct {
 	Deps    appcore.Deps
 	Browser Browser
 }
 
-// OpenChangeRequestURLArgs is OpenChangeRequestURL's own request.
+// OpenChangeRequestURLArgs is OpenChangeRequestURL's request.
 type OpenChangeRequestURLArgs struct {
 	URL string `json:"url"`
 }
 
-// OpenChangeRequestURL opens args.URL in the OS browser, refusing anything that no registered
-// provider accepts as a change-request URL — BrowserManager.OpenURL (pkg/application) validates
-// nothing at all, and macOS `open` will act on any scheme it recognises.
+// OpenChangeRequestURL opens args.URL in the OS browser, refusing any URL no provider accepts:
+// BrowserManager.OpenURL validates nothing, and macOS `open` acts on any scheme it knows.
 func (s *GitHostService) OpenChangeRequestURL(args OpenChangeRequestURLArgs) error {
 	var hosts *githost.Registry
 	if s.Deps.GitRegistry != nil {

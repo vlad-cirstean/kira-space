@@ -23,7 +23,7 @@ func (p windowPrompter) Ask(ctx context.Context, req gitaskpass.Request) (string
 	return p.relay.AskFrom(ctx, p.key, "Shared config", req)
 }
 
-// wireConfigSync builds the shared-config sync service. Start runs from Wired.Start.
+// Start runs from Wired.Start.
 func (w *Wired) wireConfigSync(git gitWired, repositories *repos.Repos, home string, emitter appevent.Emitter) {
 	gitPath := adeGitPathSetting(repositories)
 	o := configsync.Options{

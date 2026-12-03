@@ -14,9 +14,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// mobileSupervisor holds what the network supervisor decided. stateMu guards the fields and is
-// never held across a call into the embedded service (whose StatusFn and StartFn read them);
-// runMu serializes reconcile passes.
+// mobileSupervisor holds what the network supervisor decided. stateMu guards the fields and is never held across a
+// call into the embedded service (whose StatusFn and StartFn read them); runMu serializes reconcile passes.
 type mobileSupervisor struct {
 	runMu sync.Mutex
 

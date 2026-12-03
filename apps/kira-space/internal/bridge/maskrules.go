@@ -9,10 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// MaskRulesService is the Privacy-tab/header-menu surface — connections.go's own
-// per-method-args-struct shape (:22-31), each argument validated with ipcerr.BadRequest here; the
-// actual domain validation (a valid kind, a non-empty column name, forcing correlate=false for
-// `number`) lives in maskrules.Service.Upsert.
+// MaskRulesService is the Privacy tab and header menu surface. Arguments are checked with ipcerr.BadRequest
+// here; domain validation lives in maskrules.Service.Upsert.
 type MaskRulesService struct {
 	Deps appcore.Deps
 }
@@ -43,19 +41,16 @@ func (s *MaskRulesService) List(args MaskRulesListArgs) ([]model.MaskRule, error
 	return ipcerr.InternalResult(s.Deps.MaskRules.List(args.ConnectionID))
 }
 
-// MaskRulesChangedEvent is ChannelMaskRulesChanged's payload, written straight into each window's
-// `['maskRules', connectionId]` cache with no refetch. KeyRegenerated is set only by RegenerateKey:
-// receiving windows also drop their cached correlation key.
+// MaskRulesChangedEvent is ChannelMaskRulesChanged's payload, written straight into each window's `['maskRules',
+// connectionId]` cache. KeyRegenerated (RegenerateKey only) also makes windows drop their cached correlation key.
 type MaskRulesChangedEvent struct {
 	ConnectionID   string           `json:"connectionId"`
 	Rules          []model.MaskRule `json:"rules"`
 	KeyRegenerated bool             `json:"keyRegenerated"`
 }
 
-// broadcastRules re-lists connectionID's own rules and emits them — called after every mutation
-// below, so a caller never reads a snapshot older than what it just wrote. Mirrors
-// CustomScriptsService's own broadcastList (bridge/customscripts.go), scoped to one connection
-// since mask rules are per-connection state, not a flat app-wide list.
+// broadcastRules re-lists connectionID's rules and emits them after every mutation, so a caller never reads
+// a snapshot older than its write. Scoped to one connection since mask rules are per-connection state.
 func (s *MaskRulesService) broadcastRules(connectionID string, keyRegenerated bool) {
 	rows, err := s.Deps.MaskRules.List(connectionID)
 	if err != nil {
@@ -93,10 +88,8 @@ func (s *MaskRulesService) Delete(args MaskRulesDeleteArgs) error {
 	if args.ID == "" {
 		return ipcerr.Required("id")
 	}
-	// Removed by id alone — the connection it belonged to has to be resolved before the row is gone,
-	// so broadcastRules below still knows which connection's cache to refresh. (nil, nil) when the
-	// id is already gone (maskrules.Service.Remove's own idempotent-remove semantics): nothing to
-	// broadcast then, since nothing actually changed.
+	// Removed by id alone: the connection must be resolved before the row is gone, so broadcastRules knows which
+	// cache to refresh. (nil, nil) when the id is already gone (idempotent remove): nothing changed to broadcast.
 	existing, err := s.Deps.Repos.MaskRules.Get(args.ID)
 	if err != nil {
 		return ipcerr.InternalErr(err)
@@ -125,15 +118,13 @@ func (s *MaskRulesService) RegenerateKey(args MaskRulesRegenerateKeyArgs) error 
 	return nil
 }
 
-// Counts is the Settings glance's own backend — every connection id with at least one rule,
-// mapped to its rule count.
+// Counts maps every connection id with at least one rule to its rule count, for the Settings glance.
 func (s *MaskRulesService) Counts() (map[string]int, error) {
 	return ipcerr.InternalResult(s.Deps.MaskRules.Counts())
 }
 
-// CorrelationKey returns connectionID's own correlation key, hex-encoded ("" when none is needed)
-// — the one seam that sends the raw key to the renderer, for the grid preview's own local tag
-// computation.
+// CorrelationKey returns connectionID's hex-encoded correlation key ("" when none is needed): the one seam
+// that sends the raw key to the renderer, for the grid preview's local tag computation.
 func (s *MaskRulesService) CorrelationKey(args MaskRulesListArgs) (string, error) {
 	if args.ConnectionID == "" {
 		return "", ipcerr.Required("connectionId")

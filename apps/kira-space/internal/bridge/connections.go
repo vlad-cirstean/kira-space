@@ -67,20 +67,16 @@ func (s *ConnectionsService) Reorder(args ConnectionsReorderArgs) ([]model.Conne
 	return s.Deps.Connections.Reorder(args.IDs)
 }
 
-// ConnectionsRevealArgs is Reveal's own args struct — it leaves the shared ConnectionsIDArgs
-// above, whose own comment scopes it to methods "that need nothing but a connection id", which is
-// no longer true here.
+// ConnectionsRevealArgs adds Confirmed to the id, so Reveal does not share ConnectionsIDArgs.
 type ConnectionsRevealArgs struct {
 	ID string `json:"id"`
-	// Confirmed is honoured ONLY when the backend has itself determined OS authentication is
-	// unavailable — on a machine where LocalAuthentication works, this field cannot
-	// influence the result; internal/connections.Service.Reveal's own Authorizer call enforces
-	// that, not this method.
+	// Confirmed counts only when the backend finds OS authentication unavailable; connections.Service.Reveal's
+	// Authorizer call enforces that, not this method.
 	Confirmed bool `json:"confirmed"`
 }
 
-// Reveal never errors — an undecryptable secret, a declined prompt, or a required confirmation
-// all come back as a RevealResult carrying its own Outcome, not a rejected call.
+// Reveal never errors: an undecryptable secret, a declined prompt or a required confirmation comes back
+// as RevealResult.Outcome.
 func (s *ConnectionsService) Reveal(args ConnectionsRevealArgs) connections.RevealResult {
 	if args.ID == "" {
 		msg := "id is required"
@@ -112,13 +108,12 @@ func (s *ConnectionsService) Disconnect(args ConnectionsIDArgs) (model.Connectio
 	return s.Deps.Connections.Disconnect(args.ID)
 }
 
-// States is in-memory, not DB-backed (mirrors src/main/connections.ts's own `states` Map), sorted
-// by connection id.
+// States is in-memory, not DB-backed, sorted by connection id.
 func (s *ConnectionsService) States() ([]model.ConnectionState, error) {
 	return s.Deps.Connections.States(), nil
 }
 
-// SecretStorageStatus mirrors packages/shared/domain/secrets.ts's secretStorageStatusSchema.
+// SecretStorageStatus mirrors secretStorageStatusSchema in packages/shared/domain/secrets.ts.
 type SecretStorageStatus struct {
 	Available        bool    `json:"available"`
 	Backend          string  `json:"backend"`
@@ -126,9 +121,7 @@ type SecretStorageStatus struct {
 	Reason           *string `json:"reason"`
 }
 
-// SecretsStatus reports the real Keychain-backed cipher's status. secrets.Status and
-// SecretStorageStatus are field-for-field identical so a plain conversion is exact, not a
-// coincidental shortcut.
+// SecretsStatus reports the Keychain-backed cipher's status; secrets.Status has identical fields, so a plain conversion is exact.
 func (s *ConnectionsService) SecretsStatus() (SecretStorageStatus, error) {
 	return SecretStorageStatus(s.Deps.Connections.SecretsStatus()), nil
 }

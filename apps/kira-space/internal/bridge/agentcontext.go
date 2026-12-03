@@ -2,11 +2,10 @@ package bridge
 
 import "github.com/kirathecat/kira-studio/internal/agentctx"
 
-// ChannelAgentContextChanged is pushed, payload-free, when the agent context file changes on disk or
-// is saved.
+// ChannelAgentContextChanged is pushed, payload-free, when the agent context file changes or is saved.
 const ChannelAgentContextChanged = "kira:agentContext:changed"
 
-// AgentContextService is Kira Space's own binding-name shim over agentctx.Service.
+// AgentContextService is the binding-name shim over agentctx.Service.
 type AgentContextService struct {
 	*agentctx.Service
 }

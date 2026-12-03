@@ -2,9 +2,8 @@ package bridge
 
 import "github.com/kirathecat/kira-studio/internal/shell"
 
-// LinkService opens a URL in the OS browser for git-ui's `link.openExternal` handler. The URL is already
-// untrusted renderer content, so it validates shape only: well-formed http(s), never `javascript:` or
-// `file:`.
+// LinkService opens a URL in the OS browser for git-ui's `link.openExternal`. The URL is untrusted renderer
+// content, so it checks shape only: well-formed http(s), never `javascript:` or `file:`.
 type LinkService struct {
 	Browser Browser
 }

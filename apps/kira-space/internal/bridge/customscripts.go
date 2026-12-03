@@ -6,7 +6,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// CustomScriptsService is this app's binding-name shim over internal/scripts.Service.
+// CustomScriptsService is the binding-name shim over scripts.Service.
 type CustomScriptsService struct {
 	Scripts *scripts.Service
 }

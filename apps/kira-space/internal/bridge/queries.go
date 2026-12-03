@@ -10,9 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// QueriesService is 1:1 with src/main/ipc/queries.ts's nine methods, each a typed-struct wrapper
-// over Deps.Repos.SavedQueries / Deps.Repos.FilterHistory with an explicit guard and an ipcerr
-// translation.
+// QueriesService wraps Deps.Repos.SavedQueries and Deps.Repos.FilterHistory, each method with a guard and an ipcerr translation.
 type QueriesService struct{ Deps appcore.Deps }
 
 // SavedQueriesChangedEvent is ChannelSavedQueriesChanged's payload: whose list changed and which

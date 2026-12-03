@@ -6,15 +6,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// ResponseHistoryService is the CollectionsService shape (a typed-struct wrapper per method, with
-// an explicit guard and an ipcerr translation) over Deps.Repos.ResponseHistory. No op-log row and
-// no new op kind: every method here is a single indexed local read or a single-row write the pane
-// renders into directly, not a network exchange the op ring's ~150 ms invariant is about.
+// ResponseHistoryService is the CollectionsService shape over Deps.Repos.ResponseHistory. No op-log row:
+// every method is one indexed local read or single-row write, not a network exchange.
 type ResponseHistoryService struct{ Deps appcore.Deps }
 
-// scopeKey computes the same scope a history row's own GENERATED column does (itemId when
-// non-empty, else "tab:"+tabId) — one function, one place, so the Go side and SQLite can never
-// disagree about what a scope is.
+// scopeKey computes the scope a history row's GENERATED column does (itemId when non-empty, else
+// "tab:"+tabId), so Go and SQLite never disagree about what a scope is.
 func scopeKey(itemID, tabID string) string {
 	if itemID != "" {
 		return itemID
@@ -27,7 +24,7 @@ type ResponseHistoryScopeArgs struct {
 	TabID  string `json:"tabId"`
 }
 
-// List returns newest-first, at most 20 entries by construction (Record's own per-scope trim).
+// List returns newest-first, at most 20 entries (Record trims per scope).
 func (s *ResponseHistoryService) List(args ResponseHistoryScopeArgs) ([]model.ResponseHistoryEntry, error) {
 	return ipcerr.InternalResult(s.Deps.Repos.ResponseHistory.List(scopeKey(args.ItemID, args.TabID)))
 }
@@ -63,7 +60,7 @@ type ResponseHistoryAdoptResult struct {
 	Adopted int `json:"adopted"`
 }
 
-// Adopt is — a scratch tab's entries move onto a newly-saved request's id.
+// Adopt moves a scratch tab's entries onto a newly saved request's id.
 func (s *ResponseHistoryService) Adopt(args ResponseHistoryAdoptArgs) (ResponseHistoryAdoptResult, error) {
 	if args.TabID == "" || args.ItemID == "" {
 		return ResponseHistoryAdoptResult{}, ipcerr.Contract("tabId and itemId are required")

@@ -12,9 +12,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// adetask_files.go: the file view of a task branch's worktree, read-only, plus Reveal and Open in
-// VS Code.
-
 // EditorLauncher opens paths in the user's code editor, detached. Nil means this build has none.
 type EditorLauncher interface {
 	Open(paths []string) error
@@ -30,8 +27,7 @@ type TaskRevealer interface {
 type AdeTaskFileArgs struct {
 	BranchID string `json:"branchId"`
 	Path     string `json:"path"`
-	// IfStat is optional: TaskFileRead answers kind "unchanged", with no content, for a file that
-	// still matches it.
+	// IfStat is optional: TaskFileRead answers kind "unchanged", with no content, when the file still matches.
 	IfStat *codeworkspace.FileStat `json:"ifStat,omitempty"`
 }
 
