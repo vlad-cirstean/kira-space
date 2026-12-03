@@ -21,10 +21,7 @@ const props = defineProps<{
   constraints: ConstraintRow[];
 }>();
 
-// PK/FK get the same yellow/blue letter badge the Columns section and the SQL grid header use
-// ("keys are labelled PK/FK, never inferred from colour alone" — SlickGridHost.vue's own
-// header carries the same law now) — check/unique/exclusion have no such single-letter convention,
-// so they stay a text label.
+// PK/FK get the yellow/blue letter badge of the Columns section and SQL grid header (keys are labelled, never colour alone); check/unique/exclusion have no letter, so they stay text.
 const KEY_LABEL: Partial<Record<ConstraintRow['type'], 'PK' | 'FK'>> = {
   primaryKey: 'PK',
   foreignKey: 'FK',
@@ -44,9 +41,7 @@ function referencedTableName(c: ConstraintRow): string | null {
   return pathTail(c.referencedPath)?.name ?? c.referencedPath;
 }
 
-// Every foreignKey/referencedBy row carries the other table's own path (P7's field, carried
-// through by structure.ts's merge) — opening its definition tab is the same "browse structure by
-// following the schema" affordance P7 already gives cell-level FK navigation in the grid.
+// Every foreignKey/referencedBy row carries the other table's path (structure.ts merge); opening its definition tab mirrors cell-level FK navigation in the grid.
 function onNavigate(c: ConstraintRow): void {
   if (c.referencedPath) useTabsStore().openDefinitionTab(props.connectionId, c.referencedPath);
 }
