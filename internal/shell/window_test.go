@@ -71,15 +71,10 @@ func TestAttach_PersistsResizeAfterDebounce(t *testing.T) {
 	}
 }
 
-// TestAttach_DetachStopsPersisting covers the half of the fix that a unit test can:
-// main.go used to discard shell.Attach's returned detach entirely, instead of wiring it into
-// beforeFlush the way Attach's own doc comment says it must be — a resize or move landing during
-// the shutdown flush-wait (after beforeFlush runs but before teardown closes the DB) could still
-// fire persist() against a store whose backing DB was mid-close. main.go's own wiring isn't
-// something a test can exercise (there is no seam short of standing up the whole app), but the
-// invariant it now relies on is: once detach runs, nothing it unsubscribed fires persist() again.
-// This proves that half directly — a WindowDidResize dispatched after detach() no longer calls
-// SetBounds.
+// TestAttach_DetachStopsPersisting covers what a unit test can of a shutdown race: a resize or move landing during the shutdown
+// flush-wait (after beforeFlush runs, before teardown closes the DB) could fire persist() against a store whose DB was mid-close.
+// main.go's wiring has no test seam short of standing up the whole app; the invariant it relies on is testable: once detach runs,
+// nothing it unsubscribed fires persist() again. A WindowDidResize dispatched after detach() no longer calls SetBounds.
 func TestAttach_DetachStopsPersisting(t *testing.T) {
 	win, windows := newAttachedWindow(t)
 	detach := shell.Attach(win, shell.WindowDeps{Windows: windows, StartedAt: time.Now()}, "main")

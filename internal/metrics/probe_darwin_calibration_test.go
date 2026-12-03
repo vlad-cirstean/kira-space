@@ -9,15 +9,12 @@ import (
 	"time"
 )
 
-// Calibrates probe_darwin.go's mach-timebase conversion
-// (ri_user_time+ri_system_time -> seconds) against syscall.Getrusage(RUSAGE_SELF)'s Utime+Stime —
-// a Timeval, unambiguously seconds and microseconds, POSIX, no cgo of its own. Apple's own
-// proc_info.h documents no unit for the pti_total_user/_system fields rusage_info_v2's equivalents
-// share the convention of; if mach_timebase_info's numer/denom is applied when the
-// fields are already nanoseconds (or vice versa), the resulting error is ~41.7x on Apple silicon
-// while still looking like a plausible CPU reading — nothing else in this package can catch that.
-// Cannot run in this sandbox (no macOS toolchain); must be run on a real Mac, and its result —
-// including the machine's own mach_timebase_info numer/denom — belongs in docs/PERF.md once it has.
+// Calibrates probe_darwin.go's mach-timebase conversion (ri_user_time+ri_system_time to seconds) against
+// syscall.Getrusage(RUSAGE_SELF)'s Utime+Stime, a Timeval in seconds and microseconds, POSIX, no cgo. Apple's proc_info.h
+// documents no unit for the pti_total_user/_system fields rusage_info_v2's equivalents share. Applying mach_timebase_info's
+// numer/denom to fields already in nanoseconds (or vice versa) gives a ~41.7x error on Apple silicon that still looks like a
+// plausible CPU reading, and nothing else in this package catches it. Cannot run in this sandbox (no macOS toolchain); run it on a
+// real Mac, and record the result, including the machine's numer/denom, in docs/PERF.md.
 func TestDefaultProbe_CPUTimeMatchesGetrusage(t *testing.T) {
 	pid := int32(os.Getpid())
 

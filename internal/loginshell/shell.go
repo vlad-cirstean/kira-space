@@ -23,14 +23,11 @@ func IsExecutableFile(path string) bool {
 	return info.Mode()&0o111 != 0
 }
 
-// ResolveShell is the shell-selection table, expressed as pure functions of an injected
-// getenv/isExecutable pair so it is fully testable without touching the real environment or
-// filesystem: $SHELL is used, with the login-shell flag, when it is set, an ABSOLUTE path (a bare
-// command name would need a PATH lookup this app has no business doing on the user's behalf), and
-// passes isExecutable; otherwise DefaultShell, with no login-shell flag (a Finder/launchd-
-// launched server inherits a minimal environment where $SHELL may be unset entirely or point
-// somewhere the process cannot exec — a login shell resolves `npm`/`pnpm`/Homebrew for the common
-// case; the documented cost is the profile-sourcing time this trades against the timeout budget).
+// ResolveShell is the shell-selection table, pure functions of an injected getenv/isExecutable pair so it is testable without the
+// real environment or filesystem: $SHELL is used, with the login-shell flag, when it is set, an ABSOLUTE path (a bare command name
+// would need a PATH lookup this app has no business doing for the user) and passes isExecutable; otherwise DefaultShell, with no
+// login-shell flag. A Finder/launchd-launched server inherits a minimal environment where $SHELL may be unset or unexecutable. A
+// login shell resolves `npm`/`pnpm`/Homebrew for the common case; the cost is profile-sourcing time against the timeout budget.
 func ResolveShell(getenv func(string) string, isExecutable func(string) bool) (shell string, loginShell bool) {
 	sh := getenv("SHELL")
 	if sh != "" && filepath.IsAbs(sh) && isExecutable(sh) {

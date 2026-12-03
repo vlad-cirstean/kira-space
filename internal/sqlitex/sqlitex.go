@@ -1,11 +1,8 @@
-// Package sqlitex is the repo-root generalization of apps/kira-space/internal/storage's own
-// modernc.org/sqlite open/pragma/migrate mechanics (db.go/migrate.go): the same shape was needed
-// for apps/kira-space's own, separate database (its own kira.db, opened against its own
-// home — see internal/kirapaths' own doc comment for why the two apps never share a home, a
-// database or a socket). Each app's own internal/storage keeps its own DB wrapper type, its own
-// embedded *.sql migration files, and its own schema-specific query methods; this package owns
-// only the driver-level mechanics both need identically: the DSN pragma string, opening+pinning+
-// permissioning the file, and the forward-only schema_version migration runner.
+// Package sqlitex is the repo-root generalization of apps/kira-space/internal/storage's modernc.org/sqlite open/pragma/migrate
+// mechanics (db.go/migrate.go). Each app's internal/storage keeps its own DB wrapper type, embedded *.sql migration files and
+// schema-specific query methods (see internal/kirapaths for why the two apps never share a home, a database or a socket); this
+// package owns only the driver-level mechanics both need identically: the DSN pragma string, opening+pinning+permissioning the
+// file, and the forward-only schema_version migration runner.
 package sqlitex
 
 import (
@@ -61,14 +58,11 @@ func escapeDSNPath(path string) string {
 	return path
 }
 
-// Open opens (or creates) the sqlite database file at path, applies the six startup pragmas via
-// BuildDSN, forces the first real connection (database/sql's Open is lazy — Ping is what
-// creates the file and applies the DSN pragmas), serializes every statement onto one connection
-// (SetMaxOpenConns(1) — a small, single-writer configuration store has no SQLITE_BUSY class of bug
-// to serialize away), and tightens the file to 0600 (unconditionally, not only on
-// create, so an existing loose file is tightened too). The caller's own home/logs directory must
-// already exist — Open does not create one, since "where the file lives" is each app's own
-// kirapaths-based concern, not this package's.
+// Open opens (or creates) the sqlite database file at path, applies the six startup pragmas via BuildDSN, forces the first real
+// connection (database/sql's Open is lazy: Ping creates the file and applies the DSN pragmas), serializes every statement onto one
+// connection (SetMaxOpenConns(1): a small, single-writer configuration store has no SQLITE_BUSY class of bug to serialize away),
+// and tightens the file to 0600 (unconditionally, so an existing loose file is tightened too). The caller's home/logs directory must
+// already exist: Open does not create one, since "where the file lives" is each app's kirapaths-based concern.
 func Open(path string) (*sql.DB, error) {
 	return openDSN(path, BuildDSN(path))
 }

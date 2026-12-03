@@ -89,14 +89,9 @@ func TestTabsRepoSaveAndListRoundTrip(t *testing.T) {
 	}
 }
 
-// Save moved from "DELETE every row for the window, then
-// re-INSERT every record" to an upsert (ON CONFLICT(id) DO UPDATE) plus a prune scoped to what
-// left the set. This is the regression risk that rewrite carries: the original fix
-// scoped its DELETE by window_key specifically because an earlier version deleted every window's
-// tabs outright. This proves the rewrite still respects that scope, on both write paths (the
-// upsert and the prune) — saving one window's tabs must never touch another window's rows, and
-// removing a tab from one window's own set must not remove it from a different window that
-// happens to hold a same-named (but distinctly-id'd) tab.
+// Save upserts (ON CONFLICT(id) DO UPDATE) and prunes what left the set. Proves both write paths stay scoped to one window: saving
+// one window's tabs never touches another window's rows, and removing a tab from one window's set never removes a same-named
+// (distinct-id) tab from another window.
 func TestTabsRepoSaveScopesUpsertAndPruneByWindow(t *testing.T) {
 	r := newTabsRepo(t)
 

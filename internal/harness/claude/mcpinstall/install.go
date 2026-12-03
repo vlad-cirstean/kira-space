@@ -109,13 +109,13 @@ func httpServer(url, helperPath string) serverJSON {
 }
 
 // Command renders the exact two-step argv Install spawns (F3: remove, ignoring "not registered", then add-json), shown with
-// shell-style quoting for copy-paste rather than passed through a shell. No token appears in this string (F2): helperPath
-// names a local script, never a secret, so the string is safe to display and safe to land in a shell history.
+// shell-style quoting for copy-paste rather than passed through a shell. No token appears in this string (F2): helperPath names a
+// local script, never a secret, so the string is safe to display and to land in a shell history.
 //
-// F10: headersHelper is shell-quoted here as Install below quotes it, so the displayed command matches what Install sends. A
-// helperPath containing a space (an app home or $HOME with one, common on macOS for a custom home) would otherwise split into
-// two shell words once Claude Code runs the stored headersHelper string through its own shell, silently sending no
-// Authorization header and failing every call with an unexplained 401.
+// F10: headersHelper is shell-quoted here as Install quotes it, so the displayed command matches what Install sends. A helperPath
+// containing a space (an app home or $HOME with one, common on macOS) would otherwise split into two shell words once Claude Code
+// runs the stored headersHelper string through its own shell, sending no Authorization header and failing every call with an
+// unexplained 401.
 func (*Installer) Command(name, url, helperPath string) string {
 	payload, _ := json.Marshal(httpServer(url, helperPath))
 	return "claude mcp remove --scope user " + loginshell.Quote(name) + " 2>/dev/null; claude mcp add-json --scope user " +
@@ -168,15 +168,13 @@ func (i *Installer) Registered(ctx context.Context, name string) (bool, error) {
 	return false, nil
 }
 
-// Install re-resolves `claude` fresh and never returns a Go error — every outcome is a named
-// Result value. helperPath is EnsureHeaderHelperScript's own
-// return value — the local script's path, never a token.
+// Install re-resolves `claude` fresh and never returns a Go error: every outcome is a named Result value. helperPath is
+// EnsureHeaderHelperScript's return value, the local script's path, never a token.
 //
-// Removes any existing registration under name first: add-json fails outright on a name
-// collision, and the headersHelper design means a token rotation never needs re-registration at
-// all — but the Install button itself can still be clicked again (a stale registration from an
-// older app version's `--header` form, or re-running it), so this stays idempotent
-// regardless. A "nothing to remove" outcome is not a failure and is never surfaced as one.
+// Removes any existing registration under name first: add-json fails on a name collision, and the headersHelper design means a
+// token rotation never needs re-registration, but the Install button can still be clicked again (a stale registration from an
+// older `--header` form, or a re-run), so this stays idempotent. A "nothing to remove" outcome is not a failure and is never
+// surfaced as one.
 func (i *Installer) Install(ctx context.Context, name, url, helperPath string) harness.InstallResult {
 	// F10: a relative helperPath resolves against Claude Code's own cwd, not Kira's — reachable
 	// when os.UserHomeDir fails and kirapaths.Home falls back to a relative path. Refuse outright

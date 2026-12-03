@@ -21,15 +21,15 @@ const Interval = 5 * time.Second
 //
 // One, i.e. every tick. A larger value (12, 60s) saved rescans but cost correctness:
 //
-//   - CachedPIDs.revalidate only drops pids; it cannot add one. A process that appears after a resolve is invisible until
-//     the next resolve, up to RescanEvery ticks later.
+//   - CachedPIDs.revalidate only drops pids; it cannot add one. A process that appears after a resolve is invisible until the next
+//     resolve, up to RescanEvery ticks later.
 //   - Ticker.run's priming sample forces the first resolve at startup, which on macOS is before WKWebView has spawned
-//     com.apple.WebKit.{WebContent,Networking,GPU}. The status bar then reported the Go process alone (one process,
-//     ~38 MB, no webview) for the first minute of every run, the window in which someone launching the app looks. The same
-//     hole reopens whenever a WebContent process is replaced.
+//     com.apple.WebKit.{WebContent,Networking,GPU}. The status bar then reported the Go process alone (one process, ~38 MB, no
+//     webview) for the first minute of every run, the window in which someone launching the app looks. The same hole reopens
+//     whenever a WebContent process is replaced.
 //
-// The saved cost is not real: a full AppProcessSet resolve over a 472-process machine measures 1.9 ms, against an Interval
-// of 5 s, a 0.04% duty cycle.
+// The saved cost is not real: a full AppProcessSet resolve over a 472-process machine measures 1.9 ms, against an Interval of 5 s,
+// a 0.04% duty cycle.
 const RescanEvery = 1
 
 // Ticker samples on a fixed cadence and fans each Sample out to every OnSample subscriber.

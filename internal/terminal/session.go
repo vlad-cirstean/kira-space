@@ -33,14 +33,11 @@ const readBufSize = 32 * 1024
 // written outside tests.
 var closeGracePeriod = 2 * time.Second
 
-// closeKillWait bounds how long Close waits, after SIGKILL, for readLoop's blocked ptmx.Read to
-// return. readLoop closes the master exitDrain after the shell exits
-// (both platforms share pollablePtmx), so a surviving job no longer stalls Close; this
-// bound remains for a shell that somehow survives SIGKILL regardless. Close's own callers —
-// Registry.CloseAll/CloseWindow, in turn ShutdownBound (on the app-quit
-// teardown path, before db.Close()) and shell.OpenWindow's own per-window close — must never hang
-// on one stuck session, so this is a second, independent bound, not a substitute for the SIGKILL
-// escalation above it.
+// closeKillWait bounds how long Close waits, after SIGKILL, for readLoop's blocked ptmx.Read to return. readLoop closes the master
+// exitDrain after the shell exits (both platforms share pollablePtmx), so a surviving job does not stall Close; the bound remains
+// for a shell that somehow survives SIGKILL. Close's callers (Registry.CloseAll/CloseWindow, in turn ShutdownBound on the app-quit
+// teardown path before db.Close(), and shell.OpenWindow's per-window close) must never hang on one stuck session, so this is a
+// second, independent bound, not a substitute for the SIGKILL escalation above it.
 const closeKillWait = 2 * time.Second
 
 // exitDrain is how long readLoop keeps reading output still buffered after the shell exits before

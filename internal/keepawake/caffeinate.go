@@ -78,14 +78,14 @@ func (d *caffeinateDriver) Acquire() error {
 	return nil
 }
 
-// reap is Acquire's goroutine, one per spawn: it blocks on Wait() (never called under Controller's lock) and, if this exit was
-// not requested by Release, reports it through onLost, Controller's self-heal path.
+// reap is Acquire's goroutine, one per spawn: it blocks on Wait() (never called under Controller's lock) and, if Release did not
+// request this exit, reports it through onLost, Controller's self-heal path.
 //
-// Whether to report is decided under the same `d.cmd == cmd` check that clears d.cmd, not read as a bare driver-wide
-// d.expected. Rearm (Release then Acquire back to back) can have the new Acquire already reset d.expected to false for the NEW
-// child before this reaper, still unwinding the OLD child's intentional kill, gets the lock. Reading d.expected outside this
-// identity check would see the wrong child's flag and report an assertion loss for a death this driver caused. Once cmd has
-// been superseded (d.cmd != cmd), this reaper has nothing to report or clear: the reaper that owns the current d.cmd handles it.
+// Whether to report is decided under the same `d.cmd == cmd` check that clears d.cmd, not read as a bare driver-wide d.expected.
+// Rearm (Release then Acquire back to back) can have the new Acquire reset d.expected to false for the NEW child before this
+// reaper, still unwinding the OLD child's intentional kill, gets the lock. Reading d.expected outside the identity check would see
+// the wrong child's flag and report a loss for a death this driver caused. Once cmd is superseded (d.cmd != cmd), this reaper has
+// nothing to report or clear: the reaper that owns the current d.cmd handles it.
 func (d *caffeinateDriver) reap(cmd *exec.Cmd) {
 	err := cmd.Wait()
 

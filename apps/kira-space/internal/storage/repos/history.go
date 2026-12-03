@@ -104,16 +104,16 @@ type historyRecordInput struct {
 	TabID, ItemID, EnvironmentID string
 }
 
-// Record is the transaction/environment-resolve/elide-once/insert/cap/sweep/commit chain that grpc_history.go's and
+// Record is the transaction/environment-resolve/elide-once/insert/cap/sweep/commit chain grpc_history.go's and
 // response_history.go's Record share, around the two tables' different snapshot shape and INSERT column list:
 //
-//   - build returns the caller's snapshot, already marshaled. Neither snapshot struct carries the resolved environment
-//     name (only each INSERT's `environment` column does), so build takes no argument.
-//   - elide is called once, only if build's result would push the row past half byteBudget. It closes over the snapshot
-//     build constructed (a generic method cannot add a type parameter beyond the receiver's T, so no shared Go type can be
-//     passed instead), drops the fields that make the row oversized, and remarshals.
-//   - insert receives what the per-table INSERT needs beyond rec (id, itemID, resolved timestamp/environment,
-//     storedBytes, the final snapshotJSON) and runs its column-specific statement.
+//   - build returns the caller's snapshot, already marshaled. Neither snapshot struct carries the resolved environment name (only
+//     each INSERT's `environment` column does), so build takes no argument.
+//   - elide is called once, only if build's result would push the row past half byteBudget. It closes over the snapshot build
+//     constructed (a generic method cannot add a type parameter beyond the receiver's T), drops the fields that oversize the row
+//     and remarshals.
+//   - insert receives what the per-table INSERT needs beyond rec (id, itemID, resolved timestamp/environment, storedBytes, the
+//     final snapshotJSON) and runs its column-specific statement.
 //
 // perScopeCap/byteBudget are per-table. The cap DELETE and the global byte sweep are identical SQL, parameterized by
 // h.table/h.timeColumn like List/Delete/Adopt/SweepOrphans above.

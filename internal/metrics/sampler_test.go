@@ -216,15 +216,10 @@ func containsPID(pids []int32, want int32) bool {
 	return false
 }
 
-// With RescanEvery == 1 (the production value), every
-// single tick used to probe each pid twice — once inside CachedPIDs.PIDs' own rescan (to read
-// createTime), and again inside Sampler.Sample (to read memory/CPU) — even though rescan's own
-// probe already read every field Sample needs. Sample now reuses whatever procSample its own
-// `pids` func hands back for a pid, falling back to `probe` only for a pid missing from that map.
-// This test drives Sampler.Sample directly (bypassing CachedPIDs and any real OS process) with a
-// `pids` func that returns a `fresh` map covering every pid, and asserts `probe` is never called —
-// it fails against the pre-fix Sample (which called probe unconditionally for every pid) and
-// passes once the `fresh` map is checked first.
+// With RescanEvery == 1 (the production value), Sample reuses the procSample its `pids` func hands back for a pid, and falls back
+// to `probe` only for a pid missing from that map: rescan's probe already read every field Sample needs, so probing again would
+// double the work every tick. Drives Sampler.Sample directly (no CachedPIDs, no real OS process) with a `pids` func returning a
+// `fresh` map covering every pid, and asserts `probe` is never called.
 func TestSampler_Sample_ReusesFreshProcSamples_NoDoubleProbe(t *testing.T) {
 	freshSamples := map[int32]procSample{
 		1: {cpuSeconds: 1.5, memBytes: 1000, createTime: 100},

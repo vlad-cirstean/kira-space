@@ -1,12 +1,8 @@
-// Package agenthooks is a repo-root shared package: a per-process HTTP-over-unix-socket listener
-// that a launched `claude` process's own lifecycle hooks report into. Go's internal/ visibility
-// rule makes this
-// importable from any app under apps/ but never the reverse, so it must not (and, structurally,
-// cannot) import an apps/<app>/internal/... package such as internal/bridge — a host's own bridge
-// package is the one place that turns Options.OnEvent's callback into a push-channel event and
-// this package's plain error into an ipcerr response. Manager (manager.go) is the host's own
-// entry point for lifecycle and launch composition; nothing here reads settings or knows which
-// app is hosting it.
+// Package agenthooks is a repo-root shared package: a per-process HTTP-over-unix-socket listener that a launched `claude`
+// process's lifecycle hooks report into. Go's internal/ rule makes it importable from any app under apps/ but never the reverse, so
+// it cannot import an apps/<app>/internal/... package such as internal/bridge: a host's bridge turns Options.OnEvent's callback
+// into a push-channel event and this package's plain error into an ipcerr response. Manager (manager.go) is the host's entry point
+// for lifecycle and launch composition; nothing here reads settings or knows which app hosts it.
 package hooks
 
 import (

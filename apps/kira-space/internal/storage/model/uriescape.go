@@ -2,15 +2,11 @@ package model
 
 import "strings"
 
-// EncodeURIComponent mirrors JS's encodeURIComponent: every byte except A-Za-z0-9 and
-// - _ . ! ~ * ' ( ) is percent-escaped (uppercase hex). Operating byte-wise, not rune-wise,
-// reproduces encodeURIComponent's own behaviour on non-ASCII text: each UTF-8 byte of the
-// character is escaped individually.
+// EncodeURIComponent mirrors JS's encodeURIComponent: every byte except A-Za-z0-9 and - _ . ! ~ * ' ( ) is percent-escaped
+// (uppercase hex). Byte-wise, not rune-wise, matches encodeURIComponent on non-ASCII text: each UTF-8 byte is escaped individually.
 //
-// This lives here, not in internal/connections (which needs the same encoding for URI userinfo)
-// or internal/tree (which needs it for path segment names): tree.go's DecodePath calling into
-// connections would be an import cycle in the wrong direction, so both callers share this one
-// implementation instead.
+// Lives here, not in internal/connections (URI userinfo) or internal/tree (path segment names): tree.go's DecodePath calling into
+// connections would be an import cycle, so both callers share this one implementation.
 func EncodeURIComponent(s string) string {
 	var b strings.Builder
 	for i := 0; i < len(s); i++ {

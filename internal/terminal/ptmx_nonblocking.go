@@ -15,10 +15,9 @@ import (
 // unblock readLoop. It consumes ptmx.
 //
 // Shared by darwin and Linux. Verified on real Mac hardware that kqueue polls a pty master fine: TestSessionCloseKillsProcessGroup,
-// plus a one-off regression backgrounding a job detached into its own session (setsid) so it survives the shell's
-// SIGHUP/SIGKILL and keeps the slave held open. Close unblocked readLoop in well under a millisecond with this non-blocking
-// rewrap and with the blocking fd alike (the kernel hangs up the line once the controlling shell exits, independent of fd
-// mode). This fd also gets real read traffic through every terminal test, on both platforms.
+// plus a one-off regression backgrounding a job detached into its own session (setsid) so it survives the shell's SIGHUP/SIGKILL
+// and keeps the slave held open. Close unblocked readLoop in well under a millisecond with this non-blocking rewrap and with the
+// blocking fd alike (the kernel hangs up the line once the controlling shell exits, independent of fd mode).
 func pollablePtmx(ptmx *os.File) (*os.File, error) {
 	fd, err := syscall.Dup(int(ptmx.Fd()))
 	_ = ptmx.Close()

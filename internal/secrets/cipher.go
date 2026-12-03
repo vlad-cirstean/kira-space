@@ -15,15 +15,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// envelopePrefix bumps to kira:v2: the cipher genuinely changes (AES-256-GCM under our own key,
-// vs Chromium safeStorage's AES-128-CBC), so reusing kira:v1: would let a v1 value reach a v2
-// decrypt and fail confusingly.
+// envelopePrefix bumps to kira:v2: the cipher genuinely changes (AES-256-GCM under our own key, vs Chromium safeStorage's
+// AES-128-CBC), so reusing kira:v1: would let a v1 value reach a v2 decrypt and fail confusingly.
 //
-// It bumps again, to kira:v3:: Encrypt/Decrypt now take a Scope, and that scope becomes AES-GCM's
-// additional authenticated data — a kira:v2: blob would fail to authenticate under the new AAD
-// regardless, so the prefix bump exists to turn that failure into a clear "re-enter it" message
-// instead of a generic tag mismatch. There is no dual-read path: every kira:v2: (and kira:v1:)
-// value is refused, by design — see docs/HISTORY.md.
+// It bumps again, to kira:v3:: Encrypt/Decrypt take a Scope, which becomes AES-GCM's additional authenticated data. A kira:v2: blob
+// would fail to authenticate under the new AAD regardless, so the prefix bump turns that failure into a clear "re-enter it" message
+// instead of a generic tag mismatch. There is no dual-read path: every kira:v2: (and kira:v1:) value is refused, by design.
 const envelopePrefix = "kira:v3:"
 
 // insecureKeyMaterial is a hardcoded compile-time constant, deliberately: the Linux

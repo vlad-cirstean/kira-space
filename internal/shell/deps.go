@@ -30,14 +30,12 @@ type WindowBounds = appstorage.WindowBounds
 // reasoning as WindowBounds above.
 type WindowRecord = appstorage.WindowRecord
 
-// WindowStore is exactly the method window.go's Attach calls on each app's own
-// *repos.WindowsRepo — SetBounds, the one write Attach's debounced persist() makes. WindowRepo
-// (openwindow.go) widens this to the full set OpenWindow/OpenNewWindow/ReopenWindows need. Since
-// WindowBounds/WindowRecord above are now plain aliases of appstorage's own, Kira
-// Space's own *repos.WindowsRepo — whose WindowRecord has no Mode column to convert — satisfies
-// both interfaces directly, so its main.go passes one straight through with no adapter. Kira
-// Studio's own model.WindowRecord still carries Mode, so its *repos.WindowsRepo does
-// not satisfy WindowRepo directly; its main.go keeps a one-line windowStore adapter for that.
+// WindowStore is exactly the method window.go's Attach calls on each app's *repos.WindowsRepo: SetBounds, the one write Attach's
+// debounced persist() makes. WindowRepo (openwindow.go) widens this to the full set OpenWindow/OpenNewWindow/ReopenWindows need.
+// WindowBounds/WindowRecord above are plain aliases of appstorage's, so Kira Space's *repos.WindowsRepo, whose WindowRecord has no
+// Mode column to convert, satisfies both interfaces directly and its main.go passes one straight through. Kira Studio's
+// model.WindowRecord still carries Mode, so its *repos.WindowsRepo does not satisfy WindowRepo directly; its main.go keeps a
+// one-line windowStore adapter.
 type WindowStore interface {
 	SetBounds(key string, b WindowBounds) error
 }

@@ -14,14 +14,11 @@ import (
 // window's close-flush wait, not open-ended.
 const closeFlushTimeout = 2 * time.Second
 
-// CloseFlushCoordinator routes one window's "flush before close" ack
-// (LifecycleService.WindowFlushed) back to whichever WindowClosing hook is waiting for it.
-// Unlike the quit handshake (the Quitter, which waits for every window at once), at most one
-// waiter exists per key at a time — a window can only be in the middle of closing once, since
-// AttachCloseFlush's own `flushing` guard makes the hook one-shot per window. sig is the
-// Signaller AttachCloseFlush signals the renderer through — the coordinator's own
-// job is routing the ack back, so it is the natural owner of the one Signaller it needs to ask
-// for one in the first place.
+// CloseFlushCoordinator routes one window's "flush before close" ack (LifecycleService.WindowFlushed) back to whichever
+// WindowClosing hook is waiting for it. Unlike the quit handshake (the Quitter, which waits for every window at once), at most one
+// waiter exists per key: a window closes once, since AttachCloseFlush's `flushing` guard makes the hook one-shot per window. sig is
+// the Signaller AttachCloseFlush signals the renderer through; the coordinator routes the ack back, so it owns the one Signaller it
+// needs.
 type CloseFlushCoordinator struct {
 	sig     Signaller
 	mu      sync.Mutex

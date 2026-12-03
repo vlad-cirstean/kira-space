@@ -125,14 +125,11 @@ func boundsFromRect(r application.Rect) WindowBounds {
 	}
 }
 
-// Attach wires resize/move persistence (debounced 300ms, matching window.ts's
-// BOUNDS_DEBOUNCE_MS) for this one window's own `windows` row and the startup log line. The
-// returned detach unsubscribes all four window-event listeners and cancels any pending debounced
-// write; call it once per window, from beforeFlush (main.go used to discard it, so a
-// resize/move landing during the shutdown flush-wait — after beforeFlush but before teardown
-// closes the DB — could still fire persist() against a WindowsRepo whose *sql.DB teardown had
-// already closed, racing the shutdown sequence this listener has no other way to know is
-// underway) — and, per window, when that window closes (the WindowClosing listener).
+// Attach wires resize/move persistence (debounced 300ms, matching window.ts's BOUNDS_DEBOUNCE_MS) for this one window's `windows`
+// row and the startup log line. The returned detach unsubscribes all four window-event listeners and cancels any pending debounced
+// write; call it once per window, from beforeFlush, so a resize/move landing during the shutdown flush-wait (after beforeFlush,
+// before teardown closes the DB) cannot fire persist() against a WindowsRepo whose *sql.DB teardown has already closed. Also call
+// it, per window, when that window closes (the WindowClosing listener).
 func Attach(win *application.WebviewWindow, d WindowDeps, key string) (detach func()) {
 	db := newDebouncer(boundsDebounce)
 

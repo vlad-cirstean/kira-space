@@ -8,14 +8,11 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// MenuDeps is BuildMenu's dependencies. Template replaces a call into each app's own
-// BuildTemplate (menu.go can no longer import an app-specific one) — each app's own main.go builds
-// its own template (via its own internal/appshell.BuildTemplate) and passes it in already built.
-// OnEmit replaces the *bridge.Events field an ItemEmit item used to call Signal on directly — a
-// template with no ItemEmit item (Kira Space's own, today) never calls it, so OnEmit may be nil
-// there. NewWindow is deliberately not routed through OnEmit like the other Window-section
-// items: it is an ItemNewWindow, whose action runs in Go and never travels through the renderer
-// ("renderer opens no window").
+// MenuDeps is BuildMenu's dependencies. Template is each app's own template (via its internal/appshell.BuildTemplate), built in
+// that app's main.go and passed in already built, since menu.go cannot import an app-specific one. OnEmit replaces the
+// *bridge.Events field an ItemEmit item called Signal on directly; a template with no ItemEmit item (Kira Space's) never calls it,
+// so OnEmit may be nil there. NewWindow is not routed through OnEmit like the other Window-section items: it is an ItemNewWindow,
+// whose action runs in Go and never travels through the renderer ("renderer opens no window").
 type MenuDeps struct {
 	AppName   string
 	IsDev     bool

@@ -31,15 +31,13 @@ type QuitStatus struct {
 // Total is the number of live items.
 func (s QuitStatus) Total() int { return s.Agents + s.Runs + s.Scripts }
 
-// Quitter is the Go analogue of src/main/index.ts:151-163's before-quit handler. It is wired
-// three ways: application.Options.ShouldQuit (which covers Cmd+Q, the Apple menu, the Dock and
-// App.Quit() alike), application.Options.OnShutdown, and the menu's own Quit item.
+// Quitter is the Go analogue of src/main/index.ts:151-163's before-quit handler. It is wired three ways:
+// application.Options.ShouldQuit (which covers Cmd+Q, the Apple menu, the Dock and App.Quit() alike),
+// application.Options.OnShutdown, and the menu's Quit item.
 //
-// Waits for every live window's flush ack, not just the first — restoring
-// 18fe7bb^:src/main/index.ts:47-60's Promise.all-over-every-window behaviour, which the original
-// Go port collapsed to a single sync.Once-closed channel. With two windows open, the old
-// shape let window A's ack release the wait while window B's own tabsSave was still in flight,
-// racing teardown's db.Close() against it.
+// Waits for every live window's flush ack, not just the first, matching src/main/index.ts's Promise.all over every window. A single
+// sync.Once-closed channel would let window A's ack release the wait while window B's tabsSave was still in flight, racing
+// teardown's db.Close() against it.
 type Quitter struct {
 	events         Signaller
 	beforeFlush    func() // sync.OnceFunc: metrics ticker Stop (index.ts:156)

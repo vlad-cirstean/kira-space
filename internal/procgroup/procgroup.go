@@ -22,13 +22,12 @@ func Kill(pid int, sig syscall.Signal) error {
 }
 
 // GracefulCancel wires cmd.Cancel (and cmd.WaitDelay) to a SIGTERM-then-SIGKILL escalation: on cancellation, kill(pid, SIGTERM)
-// fires immediately, and a SIGKILL follows after delay unless the returned stop is called first. kill is a caller-supplied
-// seam (each package's killGroup var), not a direct call to Kill, so a test can observe or fake the signal.
+// fires immediately, and a SIGKILL follows after delay unless the returned stop is called first. kill is a caller-supplied seam
+// (each package's killGroup var), not a direct call to Kill, so a test can observe or fake the signal.
 //
 // stop must be called only once cmd has exited (Wait returning, or Close's explicit kill-and-wait): cmd.Wait blocks until any
-// goroutine running Cancel has finished, which is the happens-before this needs. Calling stop earlier could race the
-// escalation goroutine reading cmd.Process.Pid after the process (and pid) has been reaped and reused by an unrelated process
-// group.
+// goroutine running Cancel has finished, which is the happens-before this needs. Calling stop earlier could race the escalation
+// goroutine reading cmd.Process.Pid after the process (and pid) has been reaped and reused by an unrelated process group.
 func GracefulCancel(cmd *exec.Cmd, delay time.Duration, kill func(int, syscall.Signal) error) (stop func()) {
 	var escalate *time.Timer
 	cmd.Cancel = func() error {

@@ -356,14 +356,11 @@ func TestBroker_QueueBoundedAgainstUnlimitedEnqueue(t *testing.T) {
 	}
 }
 
-// TestBroker_DenyPurgesEveryOtherQueuedRequestFromTheSameClient: Deny only ever resolved the ONE
-// entry named by its requestID — the presented head, in practice, since that's the only request a
-// window's dialog ever has a RequestID for. A clientID that opened several concurrent connections
-// before the first was ever presented had its OTHER already-queued requests survive untouched,
-// bypassing the very cooldown the denial just started (the cooldown only short-circuits a NEW
-// Request() call, never one already queued). This proves denying one request from a client also
-// resolves every other request already queued from that SAME client, as denied — while leaving
-// an unrelated client's own queued request untouched.
+// TestBroker_DenyPurgesEveryOtherQueuedRequestFromTheSameClient: Deny resolves only the entry named by its requestID, the presented
+// head in practice. A clientID that opened several concurrent connections before the first was presented had its OTHER queued
+// requests survive, bypassing the cooldown the denial just started (the cooldown only short-circuits a NEW Request() call). Proves
+// denying one request from a client resolves every other request already queued from that SAME client, as denied, and leaves an
+// unrelated client's queued request untouched.
 func TestBroker_DenyPurgesEveryOtherQueuedRequestFromTheSameClient(t *testing.T) {
 	t.Parallel()
 	clock := newFakeClock()
