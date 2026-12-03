@@ -1,4 +1,5 @@
-// load() supersession in views/browse/state.ts and the cursor-strategy reload fallback in views/shared/keyvalue/state.ts are otherwise pinned only by Docker-gated Playwright steps that cannot force their race.
+// Pins load() supersession and the cursor-strategy reload fallback, whose races Docker-gated
+// Playwright cannot force.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -56,7 +57,6 @@ describe('views/browse/state.ts — load() supersession guard (P44 F47, P43 D39)
     const newer = browseViewStore.load(id);
     expect(calls).toHaveLength(2);
 
-    // The newer call lands first; the older one resolves after it.
     calls[1]?.resolve({ nodes: [{ name: 'newer' }], truncated: false });
     await newer;
     calls[0]?.resolve({ nodes: [{ name: 'older' }], truncated: false });
@@ -96,7 +96,7 @@ describe('views/browse/state.ts — load() supersession guard (P44 F47, P43 D39)
     (control as any).treeChildren = () => first.promise;
 
     const pending = browseViewStore.load(id);
-    if (browseViewStore.runtime[id]) browseViewStore.runtime[id].truncated = true; // simulate a prior truncated level
+    if (browseViewStore.runtime[id]) browseViewStore.runtime[id].truncated = true;
     const second = browseViewStore.load(id);
 
     expect(browseViewStore.runtime[id]?.truncated).toBe(false);
@@ -109,7 +109,7 @@ describe('views/browse/state.ts — load() supersession guard (P44 F47, P43 D39)
     const { id } = tabsStore.openBrowseTab('conn4', 'bucket:four', { newTab: true });
     // biome-ignore lint/suspicious/noExplicitAny: a minimal fake, not the real TreeChildrenResult
     (control as any).treeChildren = async () => ({ nodes: [{ name: 'child' }], truncated: false });
-    await browseViewStore.load(id); // establishes the runtime record setFilter/selectRow write through
+    await browseViewStore.load(id);
 
     browseViewStore.setFilter(id, 'invoices');
     browseViewStore.selectRow(id, 'bucket:four/some-other-row');
@@ -273,19 +273,17 @@ describe('views/grid/state.ts — pageIndex reverts on a failed or cancelled loa
       return first.promise;
     };
 
-    const older = gridViewStore.goNext(id); // page 0 -> 1, opId A, still in flight
+    const older = gridViewStore.goNext(id);
     expect(tabsStore.findDataTab(id)?.state.pageIndex).toBe(1);
 
     await gridViewStore.goNext(id);
     expect(tabsStore.findDataTab(id)?.state.pageIndex).toBe(1);
     expect(readCalls).toBe(1);
 
-    // A itself now fails — reverts to its own previous index (0), same as any single failed load.
     first.reject(Object.assign(new Error('boom'), { code: 'E_QUERY' }));
     await older;
     expect(tabsStore.findDataTab(id)?.state.pageIndex).toBe(0);
 
-    // The guard clears once the in-flight load resolves — goNext works normally again.
     const second = deferred<{ page: unknown; source: string }>();
     // biome-ignore lint/suspicious/noExplicitAny: a minimal fake, not the real ReadResponse
     (data as any).read = () => second.promise;

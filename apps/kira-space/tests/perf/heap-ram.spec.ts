@@ -73,8 +73,7 @@ import {
   worldEnabled,
 } from './support/ramWorlds';
 
-// RAM probe, Space worlds. Report-only: prints `RAM`/`HEAPSNAP` lines, asserts only on the UI
-// states that gate a checkpoint. `bun run perf:ram`; docs/DEV_ENVIRONMENT.md "Perf probes".
+// RAM probe, Space worlds. Report-only: prints `RAM`/`HEAPSNAP` lines. `bun run perf:ram`.
 
 const repoRow = (page: import('@playwright/test').Page, id: string) =>
   page.locator(`[data-testid="repo-row"][data-repo-id="${id}"]`);
@@ -213,7 +212,6 @@ const LIMIT = 8 * 1024 * 1024;
 const FILES = Array.from({ length: 10 }, (_, i) => `f${i}.ts`);
 const DIFFS = Array.from({ length: 10 }, (_, i) => `d${i}.ts`);
 
-// The world's tabs restore and `open(i)` activates the i-th, so the heap cost measured is the mount, not the open.
 function fileControl(kind: 'repo-file' | 'repo-diff'): ControlSnapshot[] {
   const out: ControlSnapshot[] = [
     { channel: IPC.codeWorkspaceListRepos, response: [PORT_REPO] },
@@ -404,7 +402,6 @@ test('ram: terminal', async ({ relaunch }, info) => {
   }
 });
 
-/** Mounted ADE roots and cards: tells a duplicate mount from a retained one. */
 async function logAdeDom(page: Page, label: string): Promise<void> {
   const c = await page.evaluate(() => ({
     views: document.querySelectorAll('[data-testid="ade-view"]').length,
@@ -414,7 +411,6 @@ async function logAdeDom(page: Page, label: string): Promise<void> {
   console.log(`ADEDOM ${label} ${JSON.stringify(c)}`);
 }
 
-/** Where ADE DOM, xterm, style and font cost sits. Report-only; one JSON line per checkpoint. */
 async function logAdeBreakdown(page: Page, label: string): Promise<void> {
   const c = await page.evaluate(() => {
     const count = (sel: string) =>
@@ -510,8 +506,6 @@ for (const tasks of [20, 200]) {
 studioTest.describe('Studio worlds', () => {
   const studioWorld = (o: TabWorldOptions) =>
     tabWorld({ ...o, activateAll: false, idleSample: true });
-
-  // RAM probe, Studio worlds; report-only like the Space probe above.
 
   studioTest('ram: grid', async ({ relaunch }, info) => {
     studioTest.skip(!worldEnabled('grid'));
@@ -652,7 +646,6 @@ studioTest.describe('Studio worlds', () => {
           await (await findRow(page, 'queue:orders-queue')).dblclick();
           await poll();
         } else {
-          // A duplicate has an empty buffer until polled.
           const tabs = page.locator('[data-testid="tab"]');
           await page
             .locator('[data-testid="tab"][data-tab-kind="stream"]')
@@ -854,8 +847,9 @@ studioTest.describe('Studio worlds', () => {
   });
 });
 
-/** Selects task `id`'s card, then its panel tab. A selected card toggles closed on a second click, and
- *  a running session sends the panel to Sessions: both seen after `switch10`. */
+/**
+ * Selects task `id`'s card, then its panel tab; a selected card toggles closed on a second click.
+ */
 async function openPanel(page: Page, id: string, tab: string): Promise<void> {
   const panel = page.locator('[data-testid="ade-panel"]');
   const head = page.locator(
@@ -866,7 +860,6 @@ async function openPanel(page: Page, id: string, tab: string): Promise<void> {
   await page.locator(`[data-testid="ade-panel-tab-${tab}"]`).click();
 }
 
-// Agents module only. Report-only: RAM, PSS and HEAPSNAP lines.
 test('ram: ade-agents', async ({ relaunch }, info) => {
   test.skip(!worldEnabled('ade-agents'));
   const board = agentsBoard();
@@ -976,7 +969,6 @@ test('ram: ade-agents', async ({ relaunch }, info) => {
         after: pss('final'),
       },
       {
-        // An agent approval pending: whatever the surface loads for it shows here.
         name: 'approval',
         run: async () => {
           const [item] = contract<ApprovalItem[]>(
@@ -991,7 +983,6 @@ test('ram: ade-agents', async ({ relaunch }, info) => {
         after: pss('approval'),
       },
       {
-        // 3 MB of run log on the push channel, the log visible (S3).
         name: 'log3m',
         run: async () => {
           await pushApprovals(page, []);
@@ -1026,11 +1017,9 @@ test('ram: ade-agents', async ({ relaunch }, info) => {
         after: pss('log3m'),
       },
       {
-        // The four running sessions stop; adeTerminals must reap their xterms (S4). The exit
-        // events matter: reap waits for local `exited`, and a probe without them kept all four.
+        // The four running sessions stop; adeTerminals must reap their xterms (S4).
         name: 'stopped4',
         run: async () => {
-          // Real order: a stop ends the pty first, so each terminal's exit event precedes the push.
           for (let i = 0; i < AGENTS_WORLD.running; i++) {
             await emitWailsEvent(page, IPC.terminal, {
               terminalId: `term-ag${i}`,
@@ -1068,7 +1057,6 @@ test('ram: ade-agents', async ({ relaunch }, info) => {
   });
 });
 
-// `idle60` is a 60 s wait; `left`/`back` leave and re-enter the ade mode.
 test('ram: ade-idle', async ({ relaunch }, info) => {
   test.skip(!worldEnabled('ade-idle'));
   const board = agentsBoard();

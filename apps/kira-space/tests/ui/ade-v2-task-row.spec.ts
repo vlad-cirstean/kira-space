@@ -7,7 +7,7 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // Task row: agent indicator leads, manual status is small text with a dropdown. Backend half:
-// adeflow TestTaskStatuses (same UpdateTask patch, contract ade-task-statuses).
+// adeflow TestTaskStatuses.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
@@ -40,7 +40,6 @@ test('the lead slot holds the agent indicator first and the task colour sits on 
   expect(Math.round(box?.height ?? 0)).toBe(24);
   await expect(page.locator(t('ade-card-dot'))).toHaveCount(0);
   await expect(page.locator(`${t('ade-row-lead')} ${t('ade-task-line')}`)).toHaveCount(0);
-  // A task without sessions keeps an empty slot so status text lines up.
   await page.locator(t('ade-load-all')).click();
   const none = page.locator(`${head('T_csv')} ${t('ade-row-lead')}`);
   await expect(none).toHaveCount(1);
@@ -134,7 +133,6 @@ test('a Later shelf row leads with the slot, shows status text and sends the pat
   const row = page.locator(t('ade-shelf-row')).first();
   await expect(row).toHaveAttribute('data-hue', /.+/);
   await expect(row.locator(t('ade-task-line'))).toHaveCount(0);
-  // Shelf rows have no branch rows, so the repo label stays in their facts.
   await expect(row.locator(t('ade-shelf-facts'))).toHaveCount(1);
   expect(await firstChildTestId(page, t('ade-shelf-row'))).toBe('ade-row-lead');
   const taskId = await row.getAttribute('data-task-id');
@@ -208,7 +206,6 @@ test('a task card has a 1px edge in its colour (no left rail) and a head band in
     expect(c.rowBg).toBe(planBg);
     expect(c.marks).toBe(0);
     expect(c.swatches).toBe(0);
-    // Rest band, or the hover band while the head is under the pointer or mid-transition.
     const band = bandOfTask(c.id as string);
     if (c.headBg) expect([band.rest, band.hover]).toContain(c.headBg);
   }
@@ -216,7 +213,6 @@ test('a task card has a 1px edge in its colour (no left rail) and a head band in
     'background-color',
     bandOfTask('T_bill').rest,
   );
-  // Parked is no line style: the same solid edge, and the card says so with its tag glyph.
   for (const c of cards) expect(c.topStyle).toBe('solid');
   await expect(
     page.locator(`${card('T_deps')} ${t('ade-tag')}[data-kind="notMerging"]`),
@@ -277,12 +273,10 @@ test('card head fits at a narrow plan pane', async ({ relaunch }) => {
         ...h.querySelectorAll('[data-testid^="ade-task-action-"], [data-testid="ade-card-review"]'),
       ];
       const last = controls.at(-1);
-      // Gap from the last control to the head's right edge; the 8px padding makes 8 the flush state.
       const gap = last
         ? h.getBoundingClientRect().right - last.getBoundingClientRect().right
         : null;
       const clipped = h.scrollWidth > h.clientWidth;
-      // 1px of sub-pixel slack: the control may touch the padding edge, not enter its last 7px.
       const tight = gap !== null && gap < 8 - 1;
       return clipped || tight
         ? [
@@ -311,8 +305,7 @@ test('branch rows start with the depth indent, no lead cell', async ({ relaunch 
   expect(start).toBeLessThan(16);
 });
 
-// Layout only, no backend half. Line 2 of a board branch row (progress label plus target chips)
-// never clips: the label gives way, the chips keep their width.
+// Layout only. Line 2 of a branch row never clips: the label gives way, the chips keep their width.
 for (const [name, width] of [
   ['the default 400px list', 1280],
   ['the 360px floor', 760],
@@ -339,8 +332,7 @@ for (const [name, width] of [
   });
 }
 
-// Layout only, no backend half. Card heads and board branch rows share fixed column tracks: the
-// text flexes and truncates, every other column keeps its x, and hover never moves a box.
+// Layout only. Heads and branch rows share fixed column tracks; hover never moves a box.
 const LONG_TITLE =
   'Cart total test fails intermittently when the promo code and the gift card are applied in the same checkout session on Safari';
 const gridBoard = adeBoard((b) => {
@@ -353,7 +345,6 @@ for (const [name, width, height, open] of [
   ['the open-task list', 1280, 900, 'T_cart'],
 ] as const) {
   test(`plan rows keep fixed columns and hover never reflows (${name})`, async ({ relaunch }) => {
-    // Panel always open: a 340px panel leaves the list past the wide-grid breakpoint at 1440.
     const widened = { ...defaultLayout, panel: { ...defaultLayout.panel, ade: { width: 340 } } };
     const { window: page } = await openPlan(relaunch, [
       { channel: IPC.adeTaskBoard, response: gridBoard },
@@ -451,7 +442,6 @@ for (const [name, width, height, open] of [
       Math.max(...geo.spanTitle.map(Number)) - Math.min(...geo.spanTitle.map(Number)),
     ).toBeLessThanOrEqual(1);
     expect(Math.abs((geo.spanTitle[0] ?? 0) - (geo.title[0] ?? 0))).toBeLessThanOrEqual(1);
-    // Status leads line 2 at the title x; the estimate spans the branch rows' PR and tag slots.
     const statusX = same(geo.status);
     expect(Math.abs((statusX ?? 0) - (geo.title[0] ?? 0))).toBeLessThanOrEqual(1);
     for (const dy of geo.statusY) expect(dy).toBeGreaterThan(8);
@@ -461,7 +451,6 @@ for (const [name, width, height, open] of [
     expect(Math.round(timed[0]?.w ?? 0)).toBe(50);
     expect(Math.abs((timed[0]?.x ?? 0) - (same(geo.pr) ?? 0))).toBeLessThanOrEqual(1);
     expect(Math.abs((timed[0]?.right ?? 0) - (same(geo.tagRight) ?? 0))).toBeLessThanOrEqual(1);
-    // The key follows the title and is never cut; a long title truncates ahead of it.
     expect(geo.keys.T_cart?.text).toBe('WEB-311');
     expect(geo.keys.T_search?.text).toBe('SRCH-41');
     expect(geo.keys.T_notif?.text).toBeNull();

@@ -30,8 +30,6 @@ import {
 } from './support/postgresFixture';
 import { connectionRow, expandRow, openRowMenu } from './support/tree';
 
-// Real captures of app.order_items' execute() responses (scripts/capture-postgres-tree.ts), including the real "relation ... does not exist" text.
-
 const UNDO_KEY = process.platform === 'darwin' ? 'Meta+z' : 'Control+z';
 const REDO_KEY = process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+y';
 
@@ -324,7 +322,8 @@ test('Query console — result-set strip, new-vs-reuse toggle, find toolbar (P40
   await expect(results.locator('[data-testid="console-result-row"]')).toHaveCount(2);
 });
 
-// Click row n=2 unfiltered, then filter to n=2 and n=4 (page rows 1 and 3): n=4 lands on display position 1, the slot a stale highlight would still point at.
+// Click row n=2, then filter to n=2 and n=4: n=4 takes the slot a stale highlight would still point
+// at.
 test('Query console — a filter change clears the tabular selection, and a gutter click selects the whole row (P19 D8)', async ({
   relaunch,
 }) => {
@@ -380,7 +379,6 @@ test('Query console — a filter change clears the tabular selection, and a gutt
   await cellAt(1).click();
   await expect(cellAt(1)).toHaveClass(/kira-cell-selected/);
 
-  // Filter to n=2/n=4: the selection clears outright, not only when the selected row drops out of view.
   await page.click('[data-testid="console-search"]');
   const searchToolbar = consoleView.locator('[data-testid="console-search-bar"]');
   await expect(searchToolbar).toBeVisible();
@@ -457,11 +455,9 @@ test('Query console — the one-cell selection highlight clears (not jumps) when
   await page.click('[data-testid="console-search-filter-rows"]');
   await expect(results.locator('[data-testid="console-result-row"]')).toHaveCount(4);
 
-  // The highlight cleared entirely: it did not jump onto n=4's cell at display position 2, where n=3's stale slot sat.
   await expect(results.locator('.kira-cell-selected')).toHaveCount(0);
 });
 
-// A result chip's menu: Close, Close others, Close to the right, each acting on the clicked chip and disabled (never hidden) when a no-op.
 test('Query console — result-tab right-click: close, close others, close to the right (P42)', async ({
   relaunch,
 }) => {
@@ -534,7 +530,6 @@ test('Query console — result-tab right-click: close, close others, close to th
   await expect(page.locator('[data-testid="console-results"]')).toHaveCount(0);
 });
 
-// Regression: duplicate column names in an ad-hoc result (a JOIN where both sides have `id`, or `SELECT 1 AS x, 2 AS x`).
 function dupColumnPage(values: [string, string]): LogicalPage {
   const columns: ColumnDescriptor[] = [
     {
@@ -608,7 +603,6 @@ test('Query console — two duplicate-named columns render and select their own 
   await expect(firstDupCell).toHaveText('111');
   await expect(secondDupCell).toHaveText('222');
 
-  // CellEditorView's host is MonacoHost, like the console's query editor above; both read through the same helper.
   const cellEditorText = () => editorText(page.locator('[data-testid="cell-editor-panel"]'));
 
   await firstDupCell.click();
@@ -619,7 +613,7 @@ test('Query console — two duplicate-named columns render and select their own 
   await expect.poll(cellEditorText).toBe('222');
 });
 
-// Short value in the first "dup" column, much longer in the second: both columns once rendered at the longer column's width; the first must stay narrow.
+// A short value in the first "dup" column, a longer one in the second: the first must stay narrow.
 test("Query console — two duplicate-named columns each measure their own width, not the last one's (finding 6)", async ({
   relaunch,
 }) => {
@@ -894,7 +888,7 @@ test('Query console — a Mongo document result copies as JSON, one row or all d
   await page.click('[data-testid="menu-item-copy-as-json"]');
   expect(await lastClipboardWrite(page)).toContain('"name": "alpha"');
 
-  // This row, Plain JSON: the default copy button still produced $oid/$date-wrapped JSON; the listed-first Plain JSON format does not.
+  // Plain JSON: the default copy button once produced $oid/$date-wrapped JSON.
   await docRows.nth(0).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.locator('[data-testid="menu-item-copy-document-submenu"]').hover();
@@ -916,7 +910,6 @@ test('Query console — a Mongo document result copies as JSON, one row or all d
   await page.locator('[data-testid="menu-item-copy-all-submenu"]').hover();
   await expect(page.locator('[data-testid="context-submenu"]')).toBeVisible();
   await page.click('[data-testid="menu-item-copy-all-as-json"]');
-  // Copy all encodes on a worker, so the clipboard write lands after the click returns.
   await expect.poll(() => clipboardJsonLength(page)).toBe(3);
 
   await docRows.nth(0).click({ button: 'right' });
