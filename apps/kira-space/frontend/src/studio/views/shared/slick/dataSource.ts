@@ -1,12 +1,10 @@
 import type { ItemMetadata } from 'slickgrid';
 
-// `CustomDataView` seam over the frozen-page/decode-cache/staged-edit pipeline; never a materialised
-// row array. Nothing here is Vue-reactive (`docs/ARCHITECTURE.md` Invariants): `RowHandle` is a plain
-// frozen object, `GridDataSourceState` a plain object swapped by reassignment.
+// `CustomDataView` seam over the frozen-page/decode-cache/staged-edit pipeline; never a materialised row array,
+// nothing Vue-reactive (docs/ARCHITECTURE.md Invariants).
 //
-// Generic core: display-position <-> page-row translation and the `CustomDataView` bridge, with no
-// dependency on a data tab's pending-changes state. `views/grid/slick/dataSource.ts` re-exports it
-// and adds two grid-only functions; `ConsoleSlickGrid.vue` imports this module directly.
+// Generic core without pending-changes state: display-position to page-row translation and the `CustomDataView`
+// bridge. `views/grid/slick/dataSource.ts` re-exports it; `ConsoleSlickGrid.vue` imports it directly.
 
 /** The rendered row's "item" for SlickGrid formatters/extractors. `row` is the page-row index every
  *  other subsystem addresses a row by; `pos` is display position (pixel placement), equal to `row`
@@ -103,24 +101,17 @@ export function rowHandleAt(
   return Object.freeze({ row, pos });
 }
 
-/** Mutable state read on every `getItem`/`getLength`/`getItemMetadata`/`extractValue` call. A plain
- *  object the host reassigns via `setState`; never a Vue `ref`/`reactive` (the extractor and
- *  formatter run during SlickGrid's render and must not touch reactivity that could re-enter it).
- *
- *  `extractValue` lives here, not in the constructor: SlickGrid captures
- *  `dataItemColumnValueExtractor` once, so routing it through this state lets a page reload's new
- *  decode/staged-edit closure reach the grid without reconstructing it. */
+/** Mutable state read on every `getItem`/`getLength`/`getItemMetadata`/`extractValue` call. A plain object the host
+ *  reassigns via `setState`, never reactive: the extractor and formatter run during SlickGrid's render.
+ *  `extractValue` lives here because SlickGrid captures `dataItemColumnValueExtractor` once. */
 export interface GridDataSourceState {
   index: DisplayRowIndex;
   inserts: readonly InsertHandle[];
   /** Per-page-row CSS classes (dirty/deleted/inserted gutter rails); `undefined` renders no
    *  metadata for that row. */
   rowClasses?: (row: number) => string | undefined;
-  /** Per-row column metadata: `undefined` for a normal row, `{ editor: null, focusable: false }`
-   *  for pending-insert rows so SlickGrid's editor never opens over the insert row's `<input>` and
-   *  Tab/arrow navigation skips the region. Takes the handle because it keys on `insertId`. The
-   *  host assigns it only while an insert is pending, so the common case skips the second handle
-   *  allocation. */
+  /** Per-row metadata: `{ editor: null, focusable: false }` for pending-insert rows so the editor never opens over
+   *  the insert `<input>` and navigation skips it. Keyed on `insertId`. Assigned only while an insert is pending. */
   rowColumns?: (handle: RowHandle) => ItemMetadata['columns'] | undefined;
   /** Current `dataItemColumnValueExtractor` body. */
   extractValue: (item: RowHandle, field: string) => unknown;

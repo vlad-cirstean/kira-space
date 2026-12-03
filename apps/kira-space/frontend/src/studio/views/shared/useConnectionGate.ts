@@ -4,10 +4,8 @@ import { type ComputedRef, computed } from 'vue';
 import { useTabsStore } from '../../../state/tabs';
 import { useConnectionsStore } from '../../state/connections';
 
-/**
- * a restored tab shows only the reconnect button until pressed — nothing loads automatically.
- * Reads reactive stores, so it is reactive inside a `computed`.
- */
+/** A restored tab shows only the reconnect button until pressed; nothing loads automatically. Reads reactive stores,
+ *  so reactive inside a `computed`. */
 export function tabNeedsReconnect(tabId: string, connectionId: string | null): boolean {
   const status = connectionId
     ? (useConnectionsStore().states[connectionId]?.status ?? 'disconnected')
@@ -15,12 +13,9 @@ export function tabNeedsReconnect(tabId: string, connectionId: string | null): b
   return !useTabsStore().isHydrated(tabId) || status !== 'connected';
 }
 
-/**
- * The reconnect gate, once: grid/documents/keyvalue/stream/definition/console share the
- * connectionStatus/needsReconnect/onReconnectAndLoad trio. `onLoad` is what varies per view: stream
- * passes a closure carrying its `isBatch` check (a batch tab must not auto-load, since every poll
- * consumes from the queue), and console passes nothing (it hydrates without loading).
- */
+/** The reconnect gate shared by grid/documents/keyvalue/stream/definition/console. `onLoad` varies: stream passes a
+ *  closure with its `isBatch` check (a batch tab must not auto-load: each poll consumes the queue); console passes
+ *  nothing (it hydrates without loading). */
 export function useConnectionGate(
   tab: () => { id: string; connectionId: string | null },
   onLoad?: () => Promise<void> | void,
@@ -68,11 +63,9 @@ export function useConnectionGate(
   };
 }
 
-// A one-shot, non-reactive counterpart to the gate above, for a call site (OperationsPanel's
-// Re-run) that reconnects then acts once, imperatively, on a tab it just opened. Calling
-// useConnectionGate's computed()s from a callback long after setup returned (a context-menu click)
-// creates each with no owning effect scope to dispose it; this reads connectionsStore.states
-// directly instead. Returns the same success signal as onReconnectAndLoad.
+// One-shot, non-reactive counterpart for a call site (OperationsPanel's Re-run) that reconnects then acts once on a
+// tab it just opened. Calling the `computed()`s above from a late callback creates them with no effect scope to
+// dispose them; this reads connectionsStore.states directly. Same success signal as onReconnectAndLoad.
 export async function ensureConnectedOnce(
   tabId: string,
   connectionId: string | null,

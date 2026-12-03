@@ -6,11 +6,9 @@ export interface UseRequestTabSaveOptions<T> {
    *  D14's orphan case — a row deleted in this window or another). Presence alone decides Save vs.
    *  Save as…, its own content is never read here. */
   saved: () => unknown | null;
-  /** True while a restored tab's saved row is still being fetched — itemId set, no cache
-   *  entry yet, and not yet confirmed orphaned either. `saved()` reads null for this exact same
-   *  reason a genuinely deleted row's does; without this, onSave took the two as the same thing
-   *  and routed Save into Save as…, silently creating a duplicate row and rebinding the tab to it.
-   *  Optional: a caller with nothing async to resolve (there is none today) omits it. */
+  /** True while a restored tab's saved row is still being fetched (itemId set, no cache entry, not confirmed
+   *  orphaned). `saved()` is null for this and for a deleted row; without this, Save routed to Save as... and created
+   *  a duplicate row. Optional. */
   unresolved?: () => boolean;
   name: () => string;
   toSaved: () => T;

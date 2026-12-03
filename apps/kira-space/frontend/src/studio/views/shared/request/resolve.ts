@@ -1,9 +1,7 @@
 import { loadDynamicGenerator, type Reference, resolve, sanitizeUrlSpan } from '@kira/api-core';
 
-// httprequest/state.ts's resolveTabState and grpcrequest/state.ts's
-// resolveGrpcTabState each hand-rolled the same refs accumulator + sub closure over resolve(),
-// and the same enabled-and-named pair filter/map (headers vs metadata). HTTP additionally needs
-// a URL-safe variant (subUrl) neither request kind's other substitutable fields do.
+// Shared by httprequest/state.ts and grpcrequest/state.ts: refs accumulator, `sub` closure over resolve(), and the
+// enabled-and-named pair filter. HTTP adds a URL-safe variant (`subUrl`).
 
 export interface Substituter {
   /** Substitutes {{name}} references in free text (a header value, a gRPC message, …). */

@@ -155,10 +155,8 @@ function onQuery(): void {
 }
 watch([matchCase, wholeWord, regex], () => startSearch());
 
-// Paging, Fetch more, a page-size change, Refresh or a WHERE re-run all call
-// setPage and bump pageVersion.n — without this, searchState[tabId].matches keeps pointing at
-// rows from the page that's gone. Restarting the scan is the only way back to a consistent match
-// list; not auto-scrolling matches a fresh scan's own initial state.
+// Paging, Fetch more, page-size change, Refresh and WHERE re-run call setPage and bump pageVersion.n, leaving
+// `matches` pointing at a gone page. Restart the scan; no auto-scroll, like a fresh scan.
 watch(
   () => {
     const n = props.api.pageVersion.n;

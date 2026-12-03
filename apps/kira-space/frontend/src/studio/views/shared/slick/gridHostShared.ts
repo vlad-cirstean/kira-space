@@ -7,10 +7,8 @@ import type { Selection } from './selection';
 // Pieces shared by views/console/ConsoleSlickGrid.vue and views/grid/SlickGridHost.vue. Pure
 // functions/callbacks only; biome.json's views/<kind>/* boundary is why they live here.
 
-/** The gutter column both hosts build first. Differs only in formatter (console: row number; host:
- *  `+` for a pending insert), cell testid and the host's header "select all". `field` is passed so
- *  each caller keeps its `GUTTER_FIELD`. `Column<any>`: `Column<T>`'s `field` is a recursive
- *  `PathsToStringProps<T>` no other type parameter satisfies for arbitrary db column names. */
+/** The gutter column both hosts build first; they differ in formatter, cell testid and header "select all".
+ *  `Column<any>`: `field` is a recursive `PathsToStringProps<T>` no type satisfies for arbitrary db column names. */
 export function gutterColumn(
   field: string,
   // biome-ignore lint/suspicious/noExplicitAny: see doc comment above.

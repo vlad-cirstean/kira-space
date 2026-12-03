@@ -1,10 +1,7 @@
 import type { PageSize } from '@shared/domain/tabs';
 
-// The same 10/100/1000/10000 + '10'/'100'/'1k'/'10k' literal, once, differing only in each view's
-// own testid prefix. `maxPageSize` (Caps' own optional ceiling) filters the list down to what the
-// engine can serve — omitting it (or passing null/undefined, the shape `caps.maxPageSize` itself
-// takes when absent) is byte-for-byte today's behaviour, which is what the three unchanged call
-// sites (grid/documents/keyvalue) rely on.
+// The 10/100/1000/10000 page-size list, once. `maxPageSize` (Caps' optional ceiling) filters it to what the engine
+// can serve; null/undefined keeps the full list.
 export function pageSizeOptions(
   testidPrefix: '' | 'document-' | 'keyvalue-' | 'stream-',
   maxPageSize?: number | null,

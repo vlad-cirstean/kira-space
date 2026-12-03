@@ -7,16 +7,12 @@ import { useTabsStore } from '../../../state/tabs';
 import { control } from '../../bridge/control';
 import { data } from '../../bridge/data';
 
-// grid/documents/keyvalue/stream/console state.ts each declared the same DISCONNECTED_CODES set,
-// code/message extraction and a byte-identical stop(). The reaction differs per caller (console's
-// disconnected branch sets `status = 'idle'` before unmarkHydrated), so classifyLoadError()
-// returns a classification and every caller keeps its own lines.
+// Shared DISCONNECTED_CODES set, code/message extraction and stop() for grid/documents/keyvalue/stream/console.
+// classifyLoadError() returns a classification; each caller keeps its own reaction.
 //
-// E_NOT_FOUND is not in this set: several adapters throw it for an ordinary query-time condition on
-// a live connection (unknown column in a stale projection/sort, dropped table, bad path segment),
-// and treating it as a disconnect unmarked hydration and popped the Reconnect & load gate over a
-// table whose connection never dropped. data.ts's/control.ts's "no active adapter" throw is the
-// true "connection is gone" signal and carries E_ENGINE_DOWN.
+// E_NOT_FOUND is excluded: adapters throw it for ordinary query-time conditions on a live connection (stale
+// projection, dropped table, bad path), and treating it as a disconnect popped the Reconnect & load gate over a live
+// connection. "No active adapter" in data.ts/control.ts is the true signal and carries E_ENGINE_DOWN.
 const DISCONNECTED_CODES = new Set(['E_ENGINE_DOWN', 'E_CONNECT']);
 
 export interface LoadFailure {
@@ -38,13 +34,11 @@ export function stopOp(rt: { opId: string | null } | undefined): void {
   if (rt?.opId) fireAndForget(control.opsCancel(rt.opId), 'cancelOp');
 }
 
-/** The per-tab runtime record every view state module keeps, plus its accessor. `runtime` is
- *  reactive(): Vue wraps a nested plain object in a reactive proxy only when read back through the
- *  parent proxy, so `ensureRuntime` re-reads `runtime[tabId]` rather than return the object it
- *  created: an unwrapped reference would bypass the proxy's `set` trap and notify no dependent
- *  render (e.g. a pager button's `disabled`). Each view keeps its own `defaultRuntime()` (shapes
- *  differ). Registers the tab-close cleanup: `onClose` runs first with the record (undefined if
- *  none), then the record is deleted. */
+/** The per-tab runtime record every view state module keeps, plus its accessor. `runtime` is reactive(): Vue wraps a
+ *  nested object in a proxy only when read through the parent proxy, so `ensureRuntime` re-reads `runtime[tabId]`
+ *  instead of returning the created object: an unwrapped reference bypasses the `set` trap and notifies no render.
+ *  Each view keeps its own `defaultRuntime()`. Registers tab-close cleanup: `onClose` runs first with the record
+ *  (undefined if none), then it is deleted. */
 type HasActionError = { actionError: string | null };
 type HasSearchOpen = { searchOpen: boolean };
 
@@ -139,10 +133,8 @@ export function applyLoadFailure(
     return;
   }
   if (failure.kind === 'disconnected') {
-    // Set the status here: the ReconnectGate sits behind whatever status was last set, so a tab
-    // disconnecting mid-load would keep its loading UI behind the gate instead of the idle/error
-    // state a reconnect-then-load cycle leaves. onReconnectAndLoad -> load() -> beginOp() corrected
-    // it by luck at a distance; this makes the invariant hold by construction.
+    // Set the status here: ReconnectGate sits behind the last status, so a tab disconnecting mid-load would keep its
+    // loading UI behind the gate instead of the idle/error state.
     rt.status = 'idle';
     opts?.onDisconnected?.();
     useTabsStore().unmarkHydrated(tabId);
@@ -152,10 +144,8 @@ export function applyLoadFailure(
   rt.error = { code: failure.code, message: failure.message };
 }
 
-// The fields every paged view's `*ViewRuntime` and `defaultRuntime()` share (documents, keyvalue,
-// grid, stream state.ts). Each view extends `PagedViewRuntime` with what differs: grid has no
-// `rowCount` (it reads the page store), stream no `prevToken` (Kafka/SQS browsing is forward-only);
-// neither belongs in the shared base.
+// Fields shared by every paged view's `*ViewRuntime` and `defaultRuntime()`. Views extend it: grid has no `rowCount`
+// (reads the page store), stream no `prevToken` (forward-only).
 export interface PagedViewRuntime {
   status: 'idle' | 'loading' | 'error' | 'cancelled';
   error: { code: string; message: string } | null;
@@ -193,10 +183,8 @@ interface ApplyPagePositionRuntime {
   prevToken?: string | null;
 }
 
-// The successful-page position block every paged view's `load()` apply opens with. `rowCount` and
-// `prevToken` are written only when the runtime record carries the key: grid has no `rowCount`
-// (it reads the page store), stream has no `prevToken` (forward-only). Per-view lines stay with
-// the caller.
+// Position block every paged view's `load()` apply opens with. `rowCount`/`prevToken` are written only when the
+// runtime record has the key. Per-view lines stay with the caller.
 export function applyPagePosition(
   rt: ApplyPagePositionRuntime,
   page: {

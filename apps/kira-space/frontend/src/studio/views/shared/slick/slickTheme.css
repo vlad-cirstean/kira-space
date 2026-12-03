@@ -62,10 +62,7 @@
   height: 100% !important;
 }
 
-/* The header cell is a flex row so a long column name ellipsizes while `PK`/`FK` (`.header-key`)
-   stays visible; without it `overflow: hidden` clipped mid-glyph. `.slick-column-name` carries the
-   ellipsis and the `min-width: 0` a flex item needs to shrink. The extra `.slick-state-default` is
-   load-bearing: stock has the same specificity as a bare selector and loads later. */
+/* Header cell is a flex row so a long name ellipsizes while `PK`/`FK` (`.header-key`) stays visible. `.slick-column-name` carries the ellipsis and `min-width: 0`. The extra `.slick-state-default` is load-bearing: stock has the same specificity and loads later. */
 .slick-grid-host .slick-header-column.slick-state-default {
   @apply flex items-center;
   gap: var(--kira-s-2);
@@ -91,11 +88,7 @@
 
 .slick-grid-host .slick-row {
   background: var(--kira-bg);
-  /* Do not remove: without `.slick-row` as a stacking context each cell's z-index escapes to the
-     scroller and every cell paints independently (20,054 paints vs 3,399). Consequences: (1) the
-     editor must fit inside its cell (`KiraCellEditor` is a single-line `<input>`); a larger editor
-     uses `Editor.position()`/`hide()`/`show()` with a `document.body` container; (2) `.slick-row`
-     becomes the containing block for `position: fixed`, so a cell menu or tooltip must portal out. */
+  /* Do not remove: without `.slick-row` as a stacking context each cell's z-index escapes to the scroller and every cell paints independently (20,054 paints vs 3,399). The editor must fit inside its cell (single-line `<input>`; larger ones need a `document.body` container), and `.slick-row` becomes the containing block for `position: fixed`, so cell menus/tooltips must portal out. */
   contain: layout;
 }
 
@@ -122,10 +115,7 @@
   @apply flex items-center;
 }
 
-/* Retokenises stock `.slick-cell.editable`. Background is transparent so the `<input>` does not blot
-   out the cell's selection/staged background. `border: none`: stock's `border-style: solid` with no
-   width resolves to `medium` (~3px). The focus ring is a 1px `outline` on the input; `padding: 0`
-   lets its `width: 100%` reach the cell edges. */
+/* Retokenises stock `.slick-cell.editable`. Transparent background keeps the selection/staged colour visible. `border: none`: stock's solid style with no width resolves to ~3px. Focus ring is a 1px input `outline`; `padding: 0` lets `width: 100%` reach the edges. */
 .slick-grid-host .slick-cell.editable {
   background: transparent;
   border: none;
@@ -224,10 +214,7 @@
   @apply line-through opacity-50;
 }
 
-/* Nav button: left placement suits right-aligned numeric columns, where the button would sit on the
-   value's last digits. The button reserves space (4px gutter + 16px box + 4px) instead of
-   overlaying the text; do not drop the padding (text and button stacked). `.kira-align-right`
-   already pushes the value to the far edge, so this only widens the gap. */
+/* Nav button on the left suits right-aligned numeric columns, where it would cover the last digits. It reserves space (4px + 16px + 4px) instead of overlaying text; keep the padding. */
 .slick-grid-host .slick-cell.has-nav {
   padding-left: 24px;
 }
@@ -243,10 +230,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Type colour is per-column (a static class). Source order matters: the priority-signal rules below
-   (NULL / staged / current-match) come after, so the cascade keeps a data-type colour from
-   outranking them. Gated on `.kira-grid--row-coloring`. Only 3 of 5 categories carry a colour; the
-   other two rules stay so a new TypeClass need not touch this file. */
+/* Type colour is per-column (static class), gated on `.kira-grid--row-coloring`. Source order matters: the NULL/staged/current-match rules below must follow so a type colour never outranks them. Only 3 of 5 categories carry a colour; the other two rules stay so a new TypeClass need not touch this file. */
 .kira-grid--row-coloring .tc-numeric {
   @apply text-syntax-number;
 }
@@ -310,13 +294,7 @@
   @apply not-italic;
 }
 
-/* Sort control: `.slick-sort-indicator` (chevron glyph via font-family + content pseudo-element) and
-   `.slick-sort-indicator-numbered` (order badge) exist per column regardless of sort state. The
-   numbered badge is zero width at rest and grows only when non-empty, or it starves
-   `.slick-column-name`. The indicator is the sort click target, so it needs a real hit target (12px)
-   and `position: relative` with a `z-index` above `.header-select-zone`: the zone is a later DOM
-   sibling and would paint over it and swallow clicks. `order` moves it to the header's right edge
-   without touching DOM order. Neutral muted colour: state is shown by shape. */
+/* Sort control: `.slick-sort-indicator` (chevron) and `.slick-sort-indicator-numbered` (order badge) exist per column regardless of sort state. The badge is zero width at rest or it starves `.slick-column-name`. The indicator is the click target: 12px hit area and `position: relative` with a `z-index` above `.header-select-zone`, a later sibling that would swallow clicks. `order` moves it right without changing DOM order. Muted colour: state is shown by shape. */
 .slick-grid-host .slick-sort-indicator {
   @apply shrink-0;
   /* order: 2 beats `.slick-column-name`'s default (0) and `.header-key`'s 1, so this is always the

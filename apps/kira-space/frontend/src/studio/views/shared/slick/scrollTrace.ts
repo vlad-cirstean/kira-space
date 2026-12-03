@@ -1,13 +1,8 @@
-// Real-fling scroll trace, driven by a human on real hardware. Other scroll measurements
-// (tests/ui/support/measure.ts) drive `scrollTop` from the main thread, so the compositor-ahead
-// symptom (WebKit's scrolling thread moving the composited layer during momentum scroll) cannot
-// occur. Reads the live DOM from the packaged app's DevTools (View > Open DevTools, dev build). Not
-// gated in CI. At `window.__kiraScrollTrace`, wired from SlickGridHost.vue's registerGrid/
-// noteScrollEvent/noteRenderMs.
-//
-// Usage (Web Inspector console, one hard two-finger flick between the two calls):
-//   __kiraScrollTrace.start()
-//   copy(JSON.stringify(__kiraScrollTrace.stop()))
+// Real-fling scroll trace for a human on real hardware: other measurements (tests/ui/support/measure.ts) drive
+// `scrollTop` from the main thread, so WebKit's compositor-ahead symptom cannot occur. At `window.__kiraScrollTrace`,
+// wired from SlickGridHost.vue. Not CI-gated. Usage (Web Inspector, one hard flick between calls):
+// __kiraScrollTrace.start()
+// copy(JSON.stringify(__kiraScrollTrace.stop()))
 import { copyOrReportError } from '@workbench/behaviour/clipboard';
 import { logWarn } from '@workbench/bridge/log';
 
@@ -16,13 +11,9 @@ interface ScrollTraceEvent {
   offset: number;
   /** performance.now() at the moment this native `scroll` event was handled. */
   t: number;
-  /**
-   * Whether this event's timestamp falls after the rAF tick it was bucketed into. `scroll` does not
-   * always dispatch before the animation frame callbacks: a WebKit wheel/compositor scroll showed
-   * `afterRaf: true` on essentially every event (131 of 131 doubled frames). The ordering is engine-
-   * and input-path-dependent, so the fix (`CHASE_QUIET_MS`) does not depend on it (kiraSlickGrid.ts
-   * `scheduleChase`). `true` on a real-Mac trace is expected, not a bug signal.
-   */
+  /** Whether this event's timestamp falls after the rAF tick it was bucketed into. `scroll` does not always dispatch
+   *  before animation frame callbacks (WebKit showed `afterRaf: true` on 131 of 131 doubled frames), so
+   *  `CHASE_QUIET_MS` does not depend on it. `true` on a real-Mac trace is expected. */
   afterRaf: boolean;
 }
 
@@ -55,13 +46,9 @@ interface ScrollTraceFrame {
    *  KiraSlickGrid.render()'s performance.now() delta per call). Resets to 0 every tick, so a frame
    *  with `renderCount === 0` reports 0. */
   renderMs: number;
-  /**
-   * The largest velocity (px/frame) any of this frame's render passes fed into the runway
-   * arithmetic (`rowRangeBounds`); 0 when nothing rendered or the render read "at rest". Not
-   * `pxPerFrame`: the gap is the runway's input lag. `runwayVelocity === 0` with a plausible
-   * `pxPerFrame` sized the runway as if the grid stood still (the gesture-onset defect). Reported by
-   * `KiraSlickGrid.getRenderedRange`.
-   */
+  /** Largest velocity (px/frame) this frame's renders fed into `rowRangeBounds`; 0 when nothing rendered or "at
+   *  rest". Not `pxPerFrame`: the gap is the runway's input lag, and `runwayVelocity === 0` with plausible
+   *  `pxPerFrame` is the gesture-onset defect. */
   runwayVelocity: number;
   /** Mounted [data-testid="grid-row"] count. */
   rows: number;
@@ -91,12 +78,9 @@ interface ScrollTraceSummary {
   /** The runway's velocity input as a series (see ScrollTraceFrame.runwayVelocity). Compare its
    *  `mean`/`p95` against `pxPerFrame`'s: a persistent shortfall is a persistent runway shortfall. */
   runwayVelocity: ScrollTraceStats;
-  /**
-   * Frames rendered while moving with the runway sized at zero velocity (`renderCount > 0 &&
-   * pxPerFrame > 0 && runwayVelocity === 0`): the gesture-onset defect's signal. Also counts a
-   * discrete jump (the host's sampler reports "at rest" above
-   * `MAX_PLAUSIBLE_ROW_VELOCITY_PX_PER_FRAME`, 800 px/frame); read beside `pxPerFrame.max`.
-   */
+  /** Frames rendered while moving with the runway sized at zero velocity: the gesture-onset defect's signal. Also
+   *  counts a discrete jump (sampler reports "at rest" above `MAX_PLAUSIBLE_ROW_VELOCITY_PX_PER_FRAME`, 800); read
+   *  beside `pxPerFrame.max`. */
   staleVelocityFrames: number;
 }
 

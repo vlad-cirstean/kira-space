@@ -1,13 +1,9 @@
 import { type MessageKey, t } from '@theme/i18n';
 
-// A short human-readable description for a column/field data type. Covers every type the app
-// can show: the numeric family, the char/varchar/text/blob families, the temporal family, boolean,
-// serial/identity, arrays, plus MariaDB's own spellings and the BSON type names $jsonSchema uses
-// for Mongo's Validation section — the earlier "obvious types need no gloss" rationale didn't
-// survive contact with catalog spellings like int2/int8/float8/bpchar/timestamptz, which are not
-// obvious at all. Genuinely self-explanatory container/primitive names (string, array, object,
-// null) are still left uncovered on purpose — the definition view's Columns section only shows an
-// info icon when there is something to explain.
+// Short description for a column/field data type: numeric, char/text/blob, temporal, boolean, serial, arrays, MariaDB
+// spellings, and the BSON names $jsonSchema uses. Catalog spellings (int2, float8, bpchar, timestamptz) are not
+// obvious. Self-explanatory names (string, array, object, null) stay uncovered: the Columns section shows an info
+// icon only when there is something to explain.
 const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
   // --- temporal family -------------------------------------------------------------------
   {
@@ -162,10 +158,8 @@ const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
     key: 'studio.typeGlossary.any.description',
   },
 
-  // --- Mongo BSON type names (a $jsonSchema validator's own "bsonType" spellings) -------------
-  // Genuinely self-explanatory ones (string, array, object, null) are left uncovered, same
-  // reasoning as the SQL side. "int"/"long"/"bool"/"decimal" reuse the SQL entries above — the
-  // meaning (32-bit int, 64-bit int, true/false, exact arbitrary-precision) is identical.
+  // --- Mongo BSON type names (a $jsonSchema validator's "bsonType" spellings) ---
+  // Self-explanatory ones are left uncovered. "int"/"long"/"bool"/"decimal" reuse the SQL entries above.
   { test: /^objectid$/, key: 'studio.typeGlossary.objectid.description' },
   { test: /^bindata$/, key: 'studio.typeGlossary.bytea.description' },
   {
@@ -183,13 +177,10 @@ const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
   },
 ];
 
-// --- ClickHouse's own type family -------------------------------------------------------------
-// Matched case-sensitively against the *un-normalized* text, before normalize()'s
-// lowercasing — ClickHouse's own catalog always spells these in exact PascalCase, which is
-// what lets "Int8" (an 8-bit signed integer here) resolve to its own entry instead of colliding
-// with the generic DESCRIPTIONS list's lowercase "int8" (Postgres/MariaDB's own shorthand for a
-// 64-bit bigint, a completely different width) — the two vocabularies use the same six characters
-// for unrelated meanings, and only case tells them apart.
+// --- ClickHouse's own type family ---
+// Matched case-sensitively against the un-normalized text, before normalize() lowercases: ClickHouse spells these in
+// PascalCase, so "Int8" (8-bit) does not collide with the lowercase "int8" (Postgres/MariaDB 64-bit bigint) in
+// DESCRIPTIONS.
 const CLICKHOUSE_DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
   { test: /^UInt8$/, key: 'studio.typeGlossary.uint8.description' },
   { test: /^UInt16$/, key: 'studio.typeGlossary.uint16.description' },
@@ -247,11 +238,9 @@ const CLICKHOUSE_DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
   },
 ];
 
-// Strips Nullable(...) and LowCardinality(...) wrappers, recursively, in either nesting
-// order — the same two wrappers read.ts's own unwrapType strips server-side. Without this,
-// normalize()'s single, non-nested paren-stripping regex mangles "Nullable(LowCardinality(String))"
-// into "nullable)" (it stops at the *first* closing paren, the inner one) instead of reaching the
-// wrapped type at all.
+// Strips Nullable(...) and LowCardinality(...) recursively in either order, as read.ts's unwrapType does. Otherwise
+// normalize()'s single paren regex stops at the inner paren and mangles "Nullable(LowCardinality(String))" into
+// "nullable)".
 function unwrapClickHouseWrappers(dataType: string): string {
   let inner = dataType.trim();
   for (;;) {
