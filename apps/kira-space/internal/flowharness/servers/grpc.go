@@ -36,23 +36,17 @@ import (
 //go:embed testdata
 var testdata embed.FS
 
-// ServiceName is the fully qualified name of the served service.
 const ServiceName = "kira.flow.v1.Flow"
 
 const extraMarker = "// @extra"
 
 // GRPCOptions tunes StartGRPC.
 type GRPCOptions struct {
-	// TLS serves TLS with a leaf from CA for SANs (default 127.0.0.1 and localhost).
-	CA   *CA
-	SANs []string
-	// RequireMetadata makes every call, reflection included, fail UNAUTHENTICATED unless each key
-	// carries the value.
+	CA              *CA
+	SANs            []string
 	RequireMetadata map[string]string
-	// ExtraMethod serves one more unary method, Extra, beyond the proto file clients load.
-	ExtraMethod bool
-	// Addr is a fixed listen address, to restart a server where a client expects it; default free port.
-	Addr string
+	ExtraMethod     bool
+	Addr            string
 }
 
 // Call is one RPC the server received.
@@ -63,7 +57,6 @@ type Call struct {
 	TLS      bool
 }
 
-// GRPCServer is a running gRPC server over kira.flow.v1.Flow with reflection (v1 and v1alpha).
 type GRPCServer struct {
 	Addr string
 
@@ -73,8 +66,7 @@ type GRPCServer struct {
 	inflight atomic.Int32
 }
 
-// WriteProtoDir writes flow.proto and common/types.proto into dir and returns dir, so a client can
-// load the schema from a .proto file with dir as an import path.
+// WriteProtoDir writes flow.proto and common/types.proto into dir, returning dir.
 func WriteProtoDir(dir string) (string, error) {
 	err := fs.WalkDir(testdata, "testdata", func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
@@ -93,7 +85,6 @@ func WriteProtoDir(dir string) (string, error) {
 	return dir, err
 }
 
-// compile builds the served schema, with the Extra method when asked.
 func compile(extra bool) (linker.Files, error) {
 	c := protocompile.Compiler{
 		Resolver: protocompile.WithStandardImports(&protocompile.SourceResolver{
@@ -112,7 +103,6 @@ func compile(extra bool) (linker.Files, error) {
 	return c.Compile(context.Background(), "flow.proto")
 }
 
-// noExtensions resolves no extension: the served schema declares none.
 type noExtensions struct{}
 
 func (noExtensions) FindExtensionByName(protoreflect.FullName) (protoreflect.ExtensionType, error) {
@@ -130,7 +120,6 @@ type readCloser struct{ *strings.Reader }
 
 func (readCloser) Close() error { return nil }
 
-// StartGRPC serves the flow service. The server drops open streams on Close.
 func StartGRPC(opts GRPCOptions) (*GRPCServer, error) {
 	files, err := compile(opts.ExtraMethod)
 	if err != nil {
@@ -169,8 +158,8 @@ func StartGRPC(opts GRPCOptions) (*GRPCServer, error) {
 	s.srv = grpc.NewServer(sopts...)
 	s.srv.RegisterService(serviceDesc(svc), nil)
 	ropts := reflection.ServerOptions{Services: s.srv, DescriptorResolver: registry, ExtensionResolver: noExtensions{}}
-	// Not reflection.Register: that resolves from protoregistry.GlobalFiles, where the dynamic
-	// descriptors must not be registered.
+	// Not reflection.Register: that resolves from protoregistry.GlobalFiles, where dynamic
+	// descriptors must not live.
 	v1reflectiongrpc.RegisterServerReflectionServer(s.srv, reflection.NewServerV1(ropts))
 	v1alphareflectiongrpc.RegisterServerReflectionServer(s.srv, reflection.NewServer(ropts))
 	go func() { _ = s.srv.Serve(ln) }()
@@ -190,13 +179,10 @@ func register(r *protoregistry.Files, fd protoreflect.FileDescriptor) error {
 	return r.RegisterFile(fd)
 }
 
-// Close stops the server and drops open streams.
 func (s *GRPCServer) Close() { s.srv.Stop() }
 
-// InFlight is how many calls the server is still handling: a client that gave up leaves none.
 func (s *GRPCServer) InFlight() int { return int(s.inflight.Load()) }
 
-// Calls returns a snapshot of the RPCs received, reflection excluded.
 func (s *GRPCServer) Calls() []Call {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -253,7 +239,6 @@ func (s *GRPCServer) stream(o GRPCOptions) grpc.StreamServerInterceptor {
 	}
 }
 
-// echoMetadata copies request metadata into the response header (echo-) and trailer (trailer-).
 func echoMetadata(ctx context.Context) {
 	md, _ := metadata.FromIncomingContext(ctx)
 	hdr, trl := metadata.MD{}, metadata.MD{}
@@ -268,7 +253,6 @@ func echoMetadata(ctx context.Context) {
 	_ = grpc.SetTrailer(ctx, trl)
 }
 
-// flowSvc implements kira.flow.v1.Flow over dynamic messages: no generated code.
 type flowSvc struct {
 	svc protoreflect.ServiceDescriptor
 }
@@ -299,7 +283,6 @@ func field(m protoreflect.MessageDescriptor, name string) protoreflect.FieldDesc
 	return m.Fields().ByName(protoreflect.Name(name))
 }
 
-// reply builds the method's output with text, index and a timestamp, copying meta from in.
 func reply(m protoreflect.MethodDescriptor, in *dynamicpb.Message, text string, idx int32) *dynamicpb.Message {
 	out := dynamicpb.NewMessage(m.Output())
 	out.Set(field(m.Output(), "text"), protoreflect.ValueOfString(text))
@@ -345,7 +328,6 @@ func (f flowSvc) unary(name string) grpc.MethodDesc {
 	}}
 }
 
-// serverStream sends count (default 3) messages interval_ms apart, until the client leaves.
 func (f flowSvc) serverStream(_ any, ss grpc.ServerStream) error {
 	m := f.method("ServerStream")
 	in := dynamicpb.NewMessage(m.Input())
@@ -374,7 +356,6 @@ func (f flowSvc) serverStream(_ any, ss grpc.ServerStream) error {
 	return nil
 }
 
-// clientStream counts the messages received and answers once, with the count in index.
 func (f flowSvc) clientStream(_ any, ss grpc.ServerStream) error {
 	m := f.method("ClientStream")
 	n := int32(0)
@@ -389,7 +370,6 @@ func (f flowSvc) clientStream(_ any, ss grpc.ServerStream) error {
 	}
 }
 
-// bidi echoes each message with a running index.
 func (f flowSvc) bidi(_ any, ss grpc.ServerStream) error {
 	m := f.method("Bidi")
 	for i := int32(0); ; i++ {
@@ -406,10 +386,8 @@ func (f flowSvc) bidi(_ any, ss grpc.ServerStream) error {
 	}
 }
 
-// Silent accepts TCP connections and never writes, to prove a client gives up.
 type Silent struct {
-	Addr string
-	// Accepted receives one value per accepted connection; sends never block.
+	Addr     string
 	Accepted chan struct{}
 	ln       net.Listener
 	mu       sync.Mutex

@@ -26,27 +26,21 @@ var ctx = context.Background()
 const (
 	// testTimeout bounds one test's real claude work.
 	testTimeout = 3 * time.Minute
-	// budget caps every claude -p argv this suite builds.
-	budget = "0.05"
-	// costLimit fails a test whose app-built headless run spent more (USD).
-	costLimit = 0.10
-	window    = "w-real"
+	budget      = "0.05"
+	costLimit   = 0.10
+	window      = "w-real"
 )
 
-// realApp is a flow-harness app whose `claude` is the real CLI, under a temp HOME.
 type realApp struct {
 	*flowharness.App
 	Claude string
-	// tee collects the stream-json stdout of every `claude -p` the app launches.
-	tee string
+	tee    string
 }
 
-// newRealApp boots the harness, then swaps the fake claude for the real one.
 func newRealApp(t *testing.T, trustDirs ...string) *realApp {
 	return newRealAppWith(t, nil, trustDirs...)
 }
 
-// newRealAppWith adds harness options, such as the real sandbox enforcer.
 func newRealAppWith(t *testing.T, opts []flowharness.Opt, trustDirs ...string) *realApp {
 	t.Helper()
 	found, err := exec.LookPath("claude")
@@ -83,8 +77,8 @@ exec %q "$@"
 		t.Fatal(err)
 	}
 
-	// CLAUDE_CODE_CHILD_SESSION makes a TUI skip writing its transcript (CLI 2.1.330), so a later
-	// --resume finds no conversation.
+	// CLAUDE_CODE_CHILD_SESSION makes a TUI skip its transcript (CLI 2.1.330), so --resume finds no
+	// conversation.
 	t.Setenv("ANTHROPIC_MODEL", "haiku")
 	for _, k := range []string{"CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_REMOTE_SESSION_ID", "CLAUDECODE", "CLAUDE_CODE_CHILD_SESSION"} {
 		t.Setenv(k, "")
@@ -95,8 +89,8 @@ exec %q "$@"
 	return ra
 }
 
-// seedClaudeJSON marks onboarding done and trusts each dir, keeping whatever else the CLI wrote.
-// Without projects[dir] the TUI stops at the folder-trust dialog. Call before each launch.
+// seedClaudeJSON marks onboarding done and trusts each dir; without projects[dir] the TUI stops at
+// the folder-trust dialog.
 func (a *realApp) seedClaudeJSON(t *testing.T, dirs ...string) {
 	t.Helper()
 	path := filepath.Join(a.Home, ".claude.json")
@@ -137,7 +131,6 @@ var (
 	preflightFail string
 )
 
-// An auth problem skips, because it is the environment's, not a regression.
 func preflight(t *testing.T, a *realApp, parentSession string) {
 	t.Helper()
 	preflightOnce.Do(func() {
@@ -188,8 +181,6 @@ func tail(s string, n int) string {
 	return s
 }
 
-// run executes the real claude with the harness env (temp HOME). extraEnv entries override. The
-// per-test timeout is testTimeout.
 func (a *realApp) run(t *testing.T, dir string, extraEnv []string, args ...string) (stdout, stderr string, err error) {
 	t.Helper()
 	c, cancel := context.WithTimeout(ctx, testTimeout)
@@ -203,7 +194,6 @@ func (a *realApp) run(t *testing.T, dir string, extraEnv []string, args ...strin
 	return so.String(), se.String(), err
 }
 
-// claudeP runs `claude -p <prompt>` with the suite's guards: haiku and the budget cap.
 func (a *realApp) claudeP(t *testing.T, dir string, extraEnv []string, prompt string, flags ...string) (stdout, stderr string) {
 	t.Helper()
 	args := append([]string{"-p", prompt, "--model", "haiku", "--max-budget-usd", budget}, flags...)
@@ -223,8 +213,7 @@ var (
 	spent   float64
 )
 
-// recordSpend adds the total_cost_usd of every result line in out (json or stream-json) to the
-// package total TestMain prints. TUI sessions are not measurable this way.
+// recordSpend adds total_cost_usd of every result line in out to the total TestMain prints.
 func recordSpend(out string) {
 	var total float64
 	for _, m := range parseStream(out) {
@@ -237,7 +226,6 @@ func recordSpend(out string) {
 	spendMu.Unlock()
 }
 
-// streamMsg is the part of a stream-json line the tests read.
 type streamMsg struct {
 	Type         string  `json:"type"`
 	Subtype      string  `json:"subtype"`
@@ -261,7 +249,6 @@ type contentBlock struct {
 	IsError   bool            `json:"is_error"`
 }
 
-// parseStream decodes stream-json lines, skipping any that are not JSON.
 func parseStream(raw string) []streamMsg {
 	var out []streamMsg
 	sc := bufio.NewScanner(strings.NewReader(raw))
@@ -281,7 +268,6 @@ func blocks(m streamMsg) []contentBlock {
 	return bs
 }
 
-// toolUses returns the tool_use blocks named name across the stream.
 func toolUses(msgs []streamMsg, name string) []contentBlock {
 	var out []contentBlock
 	for _, m := range msgs {
@@ -297,7 +283,6 @@ func toolUses(msgs []streamMsg, name string) []contentBlock {
 	return out
 }
 
-// toolResult returns the text and error flag of the result answering toolUseID.
 func toolResult(msgs []streamMsg, toolUseID string) (text string, isError, ok bool) {
 	for _, m := range msgs {
 		if m.Type != "user" {
@@ -329,7 +314,6 @@ func mustRaw(v any) []byte {
 	return raw
 }
 
-// resultMsg returns the final result line of a stream.
 func resultMsg(t *testing.T, msgs []streamMsg) streamMsg {
 	t.Helper()
 	for i := len(msgs) - 1; i >= 0; i-- {
@@ -341,7 +325,6 @@ func resultMsg(t *testing.T, msgs []streamMsg) streamMsg {
 	return streamMsg{}
 }
 
-// teeCost sums total_cost_usd over the result lines of every headless run the app made.
 func (a *realApp) teeCost(t *testing.T) float64 {
 	t.Helper()
 	raw, _ := os.ReadFile(a.tee)
@@ -365,7 +348,6 @@ func (a *realApp) requireCostUnder(t *testing.T) {
 	}
 }
 
-// agentEvent is one ChannelAgentEvent payload (harness.AgentEvent on the wire).
 type agentEvent struct {
 	TerminalID string `json:"terminalId"`
 	Event      string `json:"event"`
@@ -374,7 +356,6 @@ type agentEvent struct {
 	Source     string `json:"source"`
 }
 
-// agentEvents returns the hook events recorded since mark, optionally for one terminal.
 func (a *realApp) agentEvents(t *testing.T, mark int, terminalID string) []agentEvent {
 	t.Helper()
 	var out []agentEvent
@@ -388,7 +369,6 @@ func (a *realApp) agentEvents(t *testing.T, mark int, terminalID string) []agent
 	return out
 }
 
-// waitAgentEvent polls until a hook event named name arrives for terminalID after mark.
 func (a *realApp) waitAgentEvent(t *testing.T, mark int, terminalID, name string, timeout time.Duration) agentEvent {
 	t.Helper()
 	deadline := time.Now().Add(timeout)
@@ -404,7 +384,6 @@ func (a *realApp) waitAgentEvent(t *testing.T, mark int, terminalID, name string
 	return agentEvent{}
 }
 
-// openAgent opens a agent terminal the way the renderer does.
 func (a *realApp) openAgent(t *testing.T, id, cwd, command string) {
 	t.Helper()
 	if _, err := a.W.Terminal.Open(terminal.OpenArgs{
@@ -416,7 +395,7 @@ func (a *realApp) openAgent(t *testing.T, id, cwd, command string) {
 	t.Cleanup(func() { _ = a.W.Terminal.Close(terminal.CloseArgs{TerminalID: id}) })
 }
 
-// typeLine types text into the terminal, then Enter after a beat so the TUI treats it as a submit.
+// typeLine types text, then Enter after a beat so the TUI treats it as a submit.
 func (a *realApp) typeLine(t *testing.T, id, text string) {
 	t.Helper()
 	write := func(s string) {
@@ -439,7 +418,6 @@ func writeFile(t *testing.T, path, body string) {
 	}
 }
 
-// flowRepo creates a committed repo under a temp dir, trusted by claude through newRealApp.
 func flowRepo(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()

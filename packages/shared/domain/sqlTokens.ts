@@ -9,10 +9,11 @@ export interface LNode {
 }
 
 export interface SqlTokenOptions extends SqlLexOptions {
-  /** Case-insensitive; a word in this set tokenises as `Keyword` rather than `Identifier` —
-   *  `sql-keywords.ts`'s `keywordsFor(dialect)`. */
   keywords: ReadonlySet<string>;
-  /** Which quote characters denote a `QuotedIdentifier` rather than a `String`: `'"'` for Postgres, `` '`' `` for MySQL, `` '`"' `` for SQLite/ClickHouse. Any other quote is a `String`. */
+  /**
+   * Quote characters denoting a `QuotedIdentifier`, not a `String`: `"` Postgres, `` ` `` MySQL,
+   * both SQLite/ClickHouse.
+   */
   identifierQuotes: string;
 }
 
@@ -28,7 +29,6 @@ function leaf(name: string, from: number, to: number): MNode {
   return { name, from, to, firstChild: null, nextSibling: null };
 }
 
-/** Links `children` into a sibling chain and wraps them under one node named `name`. */
 function group(name: string, from: number, to: number, children: readonly MNode[]): MNode {
   for (let i = 0; i < children.length - 1; i++) {
     const child = children[i];
@@ -40,7 +40,8 @@ function group(name: string, from: number, to: number, children: readonly MNode[
 
 const NAME_KINDS = new Set(['Identifier', 'QuotedIdentifier', 'Keyword']);
 
-// A maximal run `name ('.' name)+` becomes one CompositeIdentifier of name and '.' nodes in order (splitComposite and sqlDiagnostics.ts depend on that shape).
+// A maximal run `name ('.' name)+` becomes one CompositeIdentifier; splitComposite and
+// sqlDiagnostics.ts depend on that shape.
 function groupComposite(nodes: readonly MNode[]): MNode[] {
   const out: MNode[] = [];
   let i = 0;
@@ -79,7 +80,7 @@ function groupComposite(nodes: readonly MNode[]): MNode[] {
   return out;
 }
 
-// Split a composite-grouped flat token list into Statement nodes on top-level ';'; the scanner already resolved any ';' inside Parens/String/comment into that span.
+// Splits a composite-grouped token list into Statements on top-level ';'.
 function groupStatements(nodes: readonly MNode[]): MNode[] {
   const statements: MNode[] = [];
   let current: MNode[] = [];
@@ -133,8 +134,7 @@ function isIdentPart(c: string | undefined): boolean {
   return isNonAscii(c);
 }
 
-// Same character set `\s` matches (ASCII + the Unicode space separators/line terminators/BOM),
-// as charCodeAt range checks — this scanner calls it once per source character.
+// Same set `\s` matches, as charCodeAt range checks.
 function isWhitespace(c: string): boolean {
   const code = c.charCodeAt(0);
   return (
@@ -181,11 +181,10 @@ function scanNumberEnd(source: string, start: number): number {
   return i;
 }
 
-// Sticky (`y`), not `^`-anchored: `lastIndex` positions the match at `i` directly, so scanLevel
-// below tests in place with no per-call `source.slice(i)` allocation.
+// Sticky (`y`): `lastIndex` positions the match at `i`, so scanLevel tests in place without
+// slicing.
 const OPERATOR_RE = /[=<>+\-*/%|!]+/y;
 
-/** One of `scanLevel`'s nine character-class branches, lifted out so its keyword/identifier classification doesn't nest in scanLevel's loop. */
 function scanNumberToken(source: string, i: number): { node: MNode; next: number } {
   const end = scanNumberEnd(source, i);
   return { node: leaf('Number', i, end), next: end };
@@ -213,7 +212,7 @@ function scanOperatorToken(source: string, i: number): { node: MNode; next: numb
   return { node: leaf('Operator', i, i + opMatch[0].length), next: i + opMatch[0].length };
 }
 
-/** `scanSqlSpan`'s outcomes in scanLevel's vocabulary: none (`null`), a comment (dropped, `next` still advances) or a quote/dollar-quote leaf. Lifted out to keep scanLevel's loop flat. */
+/** `scanSqlSpan`'s outcome as a node: none, a comment (dropped) or a quote leaf. */
 function scanSpanNode(
   source: string,
   i: number,
@@ -225,8 +224,7 @@ function scanSpanNode(
   if (span.kind === 'lineComment' || span.kind === 'blockComment') {
     return { node: null, next: span.end };
   }
-  // A bracket-quoted identifier has no `quoteChar` (it isn't one of the
-  // `'`/`"`/`` ` `` runs `quoteChar` distinguishes) — always a QuotedIdentifier, never String.
+  // A bracket-quoted identifier has no `quoteChar`: always a QuotedIdentifier.
   if (span.kind === 'bracketIdent') {
     return { node: leaf('QuotedIdentifier', span.start, span.end), next: span.end };
   }
@@ -235,7 +233,7 @@ function scanSpanNode(
   return { node: leaf(name, span.start, span.end), next: span.end };
 }
 
-/** A `(` and everything to its matching `)` (or EOF, R2: never throws); the recursive call into `scanLevel` is the stack. Lifted out to keep scanLevel's loop flat. */
+/** A `(` through its matching `)` or EOF; never throws. */
 function scanParenGroup(
   source: string,
   i: number,
@@ -253,7 +251,7 @@ function scanParenGroup(
   return { node: group('Parens', i, to, children), next: to };
 }
 
-// One flat level of tokens (the root or a Parens' contents); a Parens is produced here by a normal recursive call, balanced or, at EOF, unterminated (never throws).
+// One flat level of tokens; a Parens is a recursive call, unterminated at EOF.
 function scanLevel(
   source: string,
   start: number,
@@ -288,8 +286,7 @@ function scanLevel(
       continue;
     }
     if (c === ')') {
-      // Not inside a Parens level we're tracking (an unmatched close, or the root) — R2 never
-      // throws; sql-lint.ts's own paren scan is what flags this as a defect.
+      // Unmatched close at root; never throws, the paren scan flags it.
       nodes.push(leaf('Punctuation', i, i + 1));
       i++;
       continue;

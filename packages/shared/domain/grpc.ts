@@ -1,14 +1,12 @@
 import { type MessageKey, t } from '@theme/i18n';
 import { z } from 'zod';
 
-/** internal/grpcclient.MetaPair — one gRPC metadata name/value pair. Keys are lowercased by
- *  the time this reaches the renderer. */
+/** One gRPC metadata pair; keys arrive lowercased. */
 export interface GrpcMetaPairWire {
   name: string;
   value: string;
 }
 
-/** internal/grpcclient.Method — one method the schema browser lists. */
 export interface GrpcMethodWire {
   name: string;
   fullName: string;
@@ -16,12 +14,10 @@ export interface GrpcMethodWire {
   serverStreaming: boolean;
   inputType: string;
   outputType: string;
-  /** The empty-instance JSON of the input message (EmitUnpopulated + Multiline) — the "fill this
-   *  in" template the message editor seeds with. */
+  /** The empty-instance JSON of the input message, which seeds the message editor. */
   requestTemplate: string;
 }
 
-/** internal/grpcclient.Service — one service the schema browser lists. */
 export interface GrpcServiceWire {
   /** Short name, for display. */
   name: string;
@@ -37,7 +33,6 @@ export interface GrpcSchemaWire {
   warnings: string[];
 }
 
-/** internal/grpcclient.Message — one message of a call, arrival offset and wire size included. */
 export interface GrpcMessageWire {
   seq: number;
   json: string;
@@ -45,8 +40,10 @@ export interface GrpcMessageWire {
   offsetMs: number;
 }
 
-/** internal/grpcclient.CallResult: a non-OK gRPC status lives here, not in a thrown error.
- *  `messages` holds one message for a unary call and N for a streaming one (also pushed over ChannelGrpcCall). */
+/**
+ * A non-OK gRPC status lives here, not in a thrown error; `messages` holds one for unary, N for
+ * streaming.
+ */
 export interface GrpcCallResultWire {
   code: number;
   codeName: string;
@@ -59,16 +56,17 @@ export interface GrpcCallResultWire {
   messages?: GrpcMessageWire[];
 }
 
-/** One batch of a server-streaming call's messages pushed over ChannelGrpcCall; `seq` is the first message's index, so the renderer appends by index and can detect a gap.
- *  `done`/`status` are set only on the terminal event. */
+/**
+ * One batch of streamed messages; `seq` is the first message's index. `done`/`status` mark the
+ * terminal event.
+ */
 export interface GrpcCallEvent {
   callId: string;
   seq: number;
   messages: GrpcMessageWire[];
   done: boolean;
   status?: GrpcCallResultWire;
-  /** Set only on a terminal event that ended in something other than a clean stream end — e.g.
-   *  Stop — so the renderer can render its own sentence without re-deriving it. */
+  /** Set only when the call ended other than by a clean stream end, such as Stop. */
   error?: { code: string; message: string };
 }
 
@@ -92,16 +90,16 @@ export const GRPC_CODE_NAMES: Readonly<Record<number, string>> = {
   16: 'Unauthenticated',
 };
 
-/** The status chip colour: OK is 'ok', a few "try again" codes are 'warn', everything else (Canceled included, which only Stop produces) is 'error';
- *  mirrors statusClass (domain/http.ts) over the existing .p-chip variants. */
+/**
+ * Status chip colour: OK 'ok', a few retry codes 'warn', the rest 'error'; mirrors statusClass in
+ * domain/http.ts.
+ */
 export function grpcCodeClass(code: number): 'info' | 'ok' | 'warn' | 'error' {
   if (code === 0) return 'ok';
   if (code === 4 || code === 8 || code === 14) return 'warn'; // DeadlineExceeded/ResourceExhausted/Unavailable
   return 'error';
 }
 
-// A per-code sentence, statusHint's own shape and register (domain/http.ts): catalog keys only,
-// `t(` runs at call time.
 export const GRPC_CODE_HINT_KEYS: Readonly<Record<number, MessageKey>> = {
   0: 'shared.grpc.codeHint.code0.tooltip',
   1: 'shared.grpc.codeHint.code1.tooltip',
@@ -122,20 +120,19 @@ export const GRPC_CODE_HINT_KEYS: Readonly<Record<number, MessageKey>> = {
   16: 'shared.grpc.codeHint.code16.tooltip',
 };
 
-/** A per-code sentence, falling back to a generic one for a code outside the table — a code is a
- *  wire integer, and a server may send one this app does not otherwise recognise. */
+/** A per-code sentence, generic for a code outside the table. */
 export function grpcCodeHint(code: number): string {
   return t(GRPC_CODE_HINT_KEYS[code] ?? 'shared.grpc.codeHint.unknown.tooltip');
 }
 
-/** {name, value, enabled}: the same three fields and "enabled is builder-state-only" rule as httpHeaderSchema (domain/http.ts), so moving between the two tabs teaches nothing new;
- *  not the same type, since gRPC lowercases keys and has its own validity rule (call.go's metadataKeyPattern). */
+/**
+ * Same fields and enabled-is-builder-only rule as httpHeaderSchema; separate type since gRPC
+ * lowercases keys.
+ */
 export const grpcMetadataSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   value: z.string(),
   enabled: z.boolean().default(true),
-  // App-local free text, no wire counterpart — domain/http.ts's httpHeaderSchema own
-  // comment, copied here for the same reason this schema already borrows its other three fields.
   description: z.string().default(''),
 });
 export type GrpcMetadataState = z.infer<typeof grpcMetadataSchema>;
@@ -156,21 +153,19 @@ export const grpcRequestTabStateSchema = /*#__PURE__*/ z.object({
   target: z.string().default(''),
   tlsMode: grpcTlsModeSchema.default('tls'),
   caFile: z.string().default(''), // a path, never bytes
-  serverName: z.string().default(''), // TLS SNI / authority override
+  serverName: z.string().default(''),
   descriptorMode: grpcDescriptorModeSchema.default('reflection'),
   protoPath: z.string().default(''),
   importPaths: /*#__PURE__*/ z.array(z.string()).default([]),
   service: z.string().default(''), // fully-qualified
-  method: z.string().default(''), // method name within the service
-  message: z.string().default(''), // the request JSON the user authored
+  method: z.string().default(''),
+  message: z.string().default(''),
   metadata: /*#__PURE__*/ z.array(grpcMetadataSchema).default([]),
   itemId: z.string().nullable().default(null),
   name: z.string().default(''),
   requestPane: grpcRequestPaneSchema.default('message'),
   responsePane: grpcResponsePaneSchema.default('messages'),
   requestPaneHeight: z.number().int().min(0).default(0),
-  // MetadataTable's own description-column toggle, persisted per tab — the gRPC
-  // sibling of httpRequestTabStateSchema's own fieldDescriptions (domain/http.ts).
   fieldDescriptions: z.boolean().default(false),
 });
 export type GrpcRequestTabState = z.infer<typeof grpcRequestTabStateSchema>;
@@ -179,8 +174,7 @@ export function defaultGrpcRequestTabState(): GrpcRequestTabState {
   return grpcRequestTabStateSchema.parse({});
 }
 
-/** The saved name, else Service/Method, else the target, else 'New gRPC request' — mirrors
- *  httpRequestTitle's own precedence (views/httprequest/url.ts). */
+/** The saved name, else Service/Method, else the target, else 'New gRPC request'. */
 export function grpcRequestTitle(state: {
   name: string;
   service: string;
@@ -193,8 +187,7 @@ export function grpcRequestTitle(state: {
   return t('shared.grpc.newRequest.title');
 }
 
-/** The streaming-kind chip's own two values, mirrored from grpc_call_history.streaming
- *  (Go: model.GrpcStreamingUnary/GrpcStreamingServer). */
+/** Mirrors grpc_call_history.streaming. */
 export const GRPC_STREAMING_KINDS = ['unary', 'server'] as const;
 export type GrpcStreamingKind = (typeof GRPC_STREAMING_KINDS)[number];
 

@@ -21,12 +21,10 @@ import (
 )
 
 const (
-	// EnvDocker is "require" to turn a missing engine into a failure instead of a skip.
 	EnvDocker = "KIRA_FLOW_DOCKER"
-	// LabelKey marks every resource a flow test creates, for cleanup and the crash sweep.
-	LabelKey = "kira.flowtest"
-	// Image is the one image flow tests run; always a mirror.gcr.io name (Docker Hub blobs are
-	// blocked in the sandbox).
+	LabelKey  = "kira.flowtest"
+	// Image is the one image flow tests run; always a mirror.gcr.io name, as Docker Hub is blocked
+	// in the sandbox.
 	Image = "mirror.gcr.io/library/alpine:3.20"
 
 	sweepAge = time.Hour
@@ -35,7 +33,6 @@ const (
 var (
 	runID = ids.New(ids.FlowRun)
 
-	// dockerHost is the engine endpoint resolved once in Main, before any test swaps HOME.
 	dockerHost string
 
 	sweepOnce sync.Once
@@ -43,8 +40,8 @@ var (
 	pullErr   error
 )
 
-// resolveDockerHost finds the engine endpoint the way a user's shell would: DOCKER_HOST, else the
-// current docker context, else the default and the usual Colima/Desktop sockets. "" when none exists.
+// resolveDockerHost finds the engine like a user's shell: DOCKER_HOST, else docker context, else
+// usual sockets.
 func resolveDockerHost() string {
 	if h := os.Getenv("DOCKER_HOST"); h != "" {
 		return h
@@ -68,22 +65,19 @@ func resolveDockerHost() string {
 	return ""
 }
 
-// useDockerHost points DOCKER_HOST at the engine resolved in Main, so a temp HOME never hides it.
 func useDockerHost(t testing.TB) {
 	if dockerHost != "" {
 		t.Setenv("DOCKER_HOST", dockerHost)
 	}
 }
 
-// Docker is a client to the real engine with labelled, auto-removed resources.
 type Docker struct {
 	t    testing.TB
 	Cli  *client.Client
 	Host string
 }
 
-// RequireDocker returns a client to the engine, or skips (fails under KIRA_FLOW_DOCKER=require)
-// when none answers. Pulls Image once per test binary.
+// RequireDocker returns a client to the engine, or skips (fails under KIRA_FLOW_DOCKER=require).
 func RequireDocker(t testing.TB) *Docker {
 	t.Helper()
 	useDockerHost(t)
@@ -130,7 +124,7 @@ func pullImage(cli *client.Client) error {
 	if inspectErr == nil && len(ii.RepoDigests) > 0 {
 		return nil
 	}
-	// docker load drops RepoDigests; re-pulling restores them (layers are cached, so only the manifest moves).
+	// docker load drops RepoDigests; re-pulling restores them.
 	pull, err := cli.ImagePull(ctx, Image, client.ImagePullOptions{})
 	if err == nil {
 		err = pull.Wait(ctx)
@@ -149,23 +143,19 @@ func labelled(extra map[string]string) map[string]string {
 	return l
 }
 
-// Run creates and starts a container from Image running cmd, labelled for cleanup, and returns its id;
-// extra labels merge in and the container is force-removed with its volumes at cleanup.
+// Run creates and starts a container from Image running cmd, labelled for cleanup; returns its id.
 func (d *Docker) Run(name string, cmd []string, labels map[string]string) string {
 	d.t.Helper()
 	return d.RunWith(name, container.Config{Cmd: cmd}, nil, labels)
 }
 
-// RunWith is Run with a caller-built container config and host config.
 func (d *Docker) RunWith(name string, cfg container.Config, host *container.HostConfig, labels map[string]string) string {
 	d.t.Helper()
 	return d.RunNamed(d.Prefix()+name, cfg, host, labels)
 }
 
-// Prefix is the run-scoped name prefix RunWith, Volume and Network put before a name.
 func (d *Docker) Prefix() string { return fmt.Sprintf("kira-flow-%s-", runID) }
 
-// RunNamed is RunWith with the exact container name, for names a feature infers meaning from.
 func (d *Docker) RunNamed(fullName string, cfg container.Config, host *container.HostConfig, labels map[string]string) string {
 	d.t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -186,7 +176,6 @@ func (d *Docker) RunNamed(fullName string, cfg container.Config, host *container
 	return id
 }
 
-// Volume creates a labelled named volume, removed at cleanup, and returns its name.
 func (d *Docker) Volume(name string, labels map[string]string) string {
 	d.t.Helper()
 	full := fmt.Sprintf("kira-flow-%s-%s", runID, name)
@@ -199,7 +188,6 @@ func (d *Docker) Volume(name string, labels map[string]string) string {
 	return full
 }
 
-// Network creates a labelled network, removed at cleanup, and returns its id and name.
 func (d *Docker) Network(name string) (id, fullName string) {
 	d.t.Helper()
 	fullName = fmt.Sprintf("kira-flow-%s-%s", runID, name)
@@ -211,7 +199,6 @@ func (d *Docker) Network(name string) (id, fullName string) {
 	return res.ID, fullName
 }
 
-// Tag adds a run-scoped tag to Image, removed at cleanup, and returns the new reference.
 func (d *Docker) Tag(name string) string {
 	d.t.Helper()
 	ref := fmt.Sprintf("kira-flowtest-%s/%s:latest", runID, name)
@@ -222,7 +209,6 @@ func (d *Docker) Tag(name string) string {
 	return ref
 }
 
-// sweep removes flow-test resources older than sweepAge, left by a crashed run.
 func sweep(host string) {
 	cli, err := newClient(host)
 	if err != nil {
@@ -259,20 +245,17 @@ func sweep(host string) {
 	}
 }
 
-// BootGen simulates daemon restarts for the restore tracker: a real restart would kill the engine
-// every other test shares. Bump gives the probe a new boot id and boot time.
+// BootGen simulates daemon restarts for the restore tracker; Bump gives the probe a new boot id.
 type BootGen struct {
 	gen atomic.Int64
 	at  atomic.Int64
 }
 
-// Bump makes the next probe report a new daemon life.
 func (b *BootGen) Bump() {
 	b.at.Store(time.Now().UnixMilli())
 	b.gen.Add(1)
 }
 
-// Probe wraps the production probe, appending the generation to the boot id.
 func (b *BootGen) Probe() docker.BootProbe {
 	return func(ctx context.Context, cli *client.Client) (string, int64, error) {
 		id, at, err := docker.BridgeBootProbe(ctx, cli)
