@@ -1,7 +1,6 @@
-// Package appwire is Kira Space's composition root: it builds the bound services of both modules (Space's
-// own, Studio's connections, adapters and API client, and the merged ones), the git router and socket, the
-// ADE tracker and board, the adapter router, and their teardown. main and the flow-test harness
-// (internal/flowharness) both call Build, so a test cannot wire differently from production. It sits above
+// Package appwire is Kira Space's composition root: it builds the bound services of both modules, the git
+// router and socket, the ADE tracker and board, the adapter router, and their teardown. main and
+// internal/flowharness both call Build, so a test cannot wire differently from production. It sits above
 // internal/bridge in the layering, like internal/appshell.
 package appwire
 
@@ -79,8 +78,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// Options carries the OS seams main owns; everything else is wired the same way in production and
-// in the harness.
+// Options carries the OS seams main owns; everything else is wired the same in production and the harness.
 type Options struct {
 	Repos *repos.Repos
 	// UpdateChecker replaces the production update checker; nil builds one (flow tests only).
@@ -120,15 +118,13 @@ type Options struct {
 	MobileNow func() time.Time
 	// GitHosts are the registered code-host providers; nil means GitHub and Azure Repos with their real CLIs.
 	GitHosts *githost.Registry
-	// TrackerGrace is how long the ADE tracker waits before it reads a spawned TUI session as
-	// stopped; zero means the tracker default.
+	// TrackerGrace is how long the ADE tracker waits before it reads a spawned TUI session as stopped; zero keeps the default.
 	TrackerGrace time.Duration
 	// SessionRestoreWindow replaces how long after start the restore dialog may open itself (zero: 2 minutes).
 	SessionRestoreWindow time.Duration
 	// RebaseTimeout bounds one ADE rebase run; 0 keeps the default (20 minutes).
 	RebaseTimeout time.Duration
-	// TaskRequestWait is how long an agent's create_task waits for the user; 0 keeps
-	// the default (10 minutes).
+	// TaskRequestWait is how long an agent's create_task waits for the user; 0 keeps the default (10 minutes).
 	TaskRequestWait time.Duration
 	// CallWait is how long a state call blocks on unfinished work before it answers pending or waiting;
 	// 0 keeps the ade default.
@@ -143,11 +139,9 @@ type Options struct {
 	Clock           scriptruns.Clock
 	// Providers is the agent harness registry; nil means providers.New() (a flow-test seam).
 	Providers *harness.Registry
-	// ChangeRequestSync tunes the change request index sync; the zero value is production's (a
-	// flow-test seam).
+	// ChangeRequestSync tunes the change request index sync; the zero value is production's (a flow-test seam).
 	ChangeRequestSync gitsession.CRSyncConfig
-	// TrackedUpdates tunes the tracked item update watcher; the zero value is production's (a
-	// flow-test seam).
+	// TrackedUpdates tunes the tracked item update watcher; the zero value is production's (a flow-test seam).
 	TrackedUpdates ade.UpdatesConfig
 	// McpInstaller installs the DB MCP server into the agent's config; nil uses the active provider's.
 	McpInstaller harness.MCPInstaller
@@ -302,8 +296,7 @@ type Wired struct {
 	GrpcHistory     *bridge.GrpcHistoryService
 	DataGrip        *bridge.DataGripService
 	DbMcp           *bridge.DbMcpService
-	// DbMcpSessions mints the per-session Kira Studio server grants; flows use it to open a Studio
-	// session.
+	// DbMcpSessions mints the per-session Kira Studio server grants; flows use it to open a Studio session.
 	DbMcpSessions *dbmcp.SessionPool
 	// Kept is the in-memory kept variable store; KeptVars is its Settings view's service.
 	Kept     *keptvars.Store
@@ -412,7 +405,6 @@ func Build(opts Options) (*Wired, error) {
 	}
 	w.Deps = deps
 
-	// : the update-availability checker and its detached installer.
 	updateChecker := opts.UpdateChecker
 	if updateChecker == nil {
 		updateChecker = appupdate.NewChecker(appupdate.Space.Name, buildinfo.Version)
@@ -450,8 +442,7 @@ func Build(opts Options) (*Wired, error) {
 	w.Settings = &bridge.SettingsService{Deps: deps}
 	w.Layout = &bridge.LayoutService{Deps: deps}
 	w.Tabs = &bridge.TabsService{Deps: deps}
-	// terminalRegistry is shared by the terminal service and the ADE tracker — one Registry,
-	// since Tracker.Reconcile/Send both need the same live-session set and PTYs.
+	// terminalRegistry is shared by the terminal service and the ADE tracker: both need the same live-session set and PTYs.
 	terminalRegistry := terminal.NewRegistry()
 	w.TermRegistry = terminalRegistry
 	w.OpenedFilesSvc.Cwd = terminalRegistry.Cwd
@@ -484,8 +475,6 @@ func Build(opts Options) (*Wired, error) {
 	adeTracker, agentHooks := wireTracker(repositories, terminalRegistry, emitter, events, opts.TrackerGrace, w.AgentNotify, w.AgentUsage, w.Agents, w.AgentContext.ContextFile)
 	w.Tracker, w.AgentHooks = adeTracker, agentHooks
 
-	// : the bound terminal methods live once in internal/terminal.BoundService; this app's own
-	// TerminalService only embeds it.
 	termBroker := wireTermBroker(adeTracker, terminalRegistry, emitter)
 	w.TermBroker = termBroker
 	hermetic := func() bool {
@@ -521,8 +510,7 @@ func Build(opts Options) (*Wired, error) {
 		Emit: emitter, Registry: terminalRegistry, ComposeAgent: adeTracker.Compose, AbortAgent: adeTracker.Abort, AgentStarted: adeTracker.OnAgentStarted,
 		Arbiter: termBroker, Scripts: runs, Agent: w.Agents,
 	}}
-	// G5 keep-awake toggle plus agent reason: the live Claude Code session count — terminal agent
-	// tabs and running headless ade sessions — against agent.keepAwakeWithAgents.
+	// Keep-awake counts live Claude Code sessions (terminal agent tabs and running headless ade sessions) against agent.keepAwakeWithAgents.
 	w.KeepAwakeCtl = keepawake.New(opts.KeepAwakeDriver)
 	w.KeepAwake = &bridge.KeepAwakeService{
 		Emit: emitter, Toggle: &keepawake.Toggle{Ctl: w.KeepAwakeCtl},
@@ -547,7 +535,7 @@ func Build(opts Options) (*Wired, error) {
 	w.execGit.Bind(w.AdeBoard.GitExec())
 	// A native close never unmounts the Files window, so the board releases its file sessions.
 	w.OnWindowClosing = append(w.OnWindowClosing, w.AdeBoard.ForgetFilesWindow)
-	// : a closed window drops the tabs and terminal holds waiting for it.
+	// A closed window drops the tab and terminal holds waiting for it.
 	w.Tabs.Terminals = bridge.TabTerminals{Reown: terminalRegistry.Reown}
 	w.OnWindowClosing = append(w.OnWindowClosing,
 		func(key string) { bridge.ForgetTabWindow(w.Tabs, key) }, terminalRegistry.ForgetMoves)
@@ -570,8 +558,7 @@ func Build(opts Options) (*Wired, error) {
 	w.SessionRestore = &bridge.SessionRestoreService{Svc: sessionrestore.New(runs, sessionrestore.DockerOf(w.Docker.BoundService), w.AdeBoard,
 		sessionrestore.Options{OfferWindow: opts.SessionRestoreWindow, MapError: bridge.AdeAgentRestoreError})}
 	w.Proof.Folder = w.AdeBoard.TaskFolder
-	// Registry.OnChange fires after every agent session registers or is removed (spawn and exit)
-	// — Reconcile picks up both, and AgentSessionsChanged refreshes the store's own live count.
+	// OnChange fires on every agent session register and removal: Reconcile picks up both, AgentSessionsChanged refreshes the live count.
 	terminalRegistry.OnChange = func() {
 		adeTracker.Reconcile()
 		bridge.AgentSessionsChanged(emitter, terminalRegistry)
@@ -582,7 +569,6 @@ func Build(opts Options) (*Wired, error) {
 	// OpenNewWindow is assigned by BindShell once the shell exists.
 	w.WindowsSvc = &bridge.WindowsService{Service: &windowsvc.Service{Windows: deps.Repos.Windows}}
 
-	// the status bar's CPU/memory readout.
 	w.Metrics = metrics.NewAppTicker("Kira Space", procroots.Agents.Roots, procroots.Scripts.Roots)
 	w.Metrics.Start()
 	w.detachMetrics = events.AttachMetrics(w.Metrics)
@@ -744,8 +730,7 @@ func (w *Wired) BeforeFlush() { w.beforeFlushOnce() }
 func (w *Wired) Teardown() { w.teardownOnce() }
 
 func (w *Wired) teardown(db io.Closer) {
-	// : a Cmd+Q mid-download aborts the install rather than leaving an orphan that later swaps a
-	// bundle the user quit away from.
+	// A Cmd+Q mid-download aborts the install rather than leaving an orphan that later swaps a bundle the user quit away from.
 	w.UpdateInstall.Cancel()
 	if w.dbTeardown != nil {
 		w.dbTeardown()
@@ -757,12 +742,10 @@ func (w *Wired) teardown(db io.Closer) {
 	w.detachMetrics()
 	w.detachOpLog()
 	w.detachApprovals()
-	// : killing the assertion early keeps the window between "app is quitting" and "caffeinate is
-	// dead" as short as possible.
+	// Close the assertion early to keep the window between "app is quitting" and "caffeinate is dead" short.
 	w.KeepAwakeCtl.Close()
-	// terminal.ShutdownBound runs first: every PTY dies and its exit fires Registry.OnChange (Reconcile
-	// marks its row stopped) while the DB is open. Then shutdownTracker stops the hooks listener (draining
-	// queued hook events) and flushes last-active times still only in memory.
+	// terminal.ShutdownBound runs first so every PTY exit fires Registry.OnChange while the DB is open.
+	// shutdownTracker then stops the hooks listener and flushes last-active times held only in memory.
 	w.Tracker.MarkQuit() // before the PTYs die: their exits stop the rows, so only this mark says they were open
 	terminal.ShutdownBound(w.Terminal.BoundService)
 	w.sched.Close()
@@ -783,8 +766,7 @@ func (w *Wired) teardown(db io.Closer) {
 			slog.Warn("close askpass broker", "scope", "shutdown", "err", err)
 		}
 	}
-	// stops every open codeworkspace.Session (cat-file pairs, in-flight searches) — before
-	// repositories.Close(), since a running search still reads settings through Deps.Repos.
+	// Stop every open codeworkspace.Session (cat-file pairs, searches) before repos close: a running search reads settings through Deps.Repos.
 	w.CodeWorkspace.Shutdown()
 	if err := w.Repos.Close(); err != nil {
 		slog.Warn("close repos", "scope", "shutdown", "err", err)
@@ -807,8 +789,7 @@ func keepsContextOnResume(r *harness.Registry) []string {
 }
 
 // wireAgentSettings wraps the credential store on kira.db, builds the settings store, writes the agent
-// folder's AGENTS.md and watches the folder. It returns the watcher's stop. A failure leaves the
-// settings off with a warning: launches start without them, never without Kira's own wiring.
+// folder's AGENTS.md and watches it; returns the watcher's stop. A failure leaves settings off with a warning.
 func (w *Wired) wireAgentSettings(registry *harness.Registry, repositories *repos.Repos, home string, cipher *secrets.Cipher, events *bridge.Events) func() {
 	w.AgentSecrets = agentcfg.NewSecrets(repositories.CustomScripts.DB, cipher)
 	store, err := agentcfg.New(agentcfg.Options{

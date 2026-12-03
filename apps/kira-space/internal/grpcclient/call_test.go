@@ -265,8 +265,7 @@ func TestUnmarshalRequestJSON_SyntaxErrorDropsTheOffendingToken(t *testing.T) {
 	_, protoPath := echoSource(t)
 	md := compileService(t, protoPath).Methods().ByName("Unary").Input()
 
-	// The secret's value ("s3cr3t-value) carries a raw, unescaped quote that breaks out of the
-	// "text" field's own string literal — exactly the shape a substituted {{secret}} can produce.
+	// The secret value is followed by a raw, unescaped quote that breaks out of the "text" string literal, the shape a substituted {{secret}} can produce.
 	const secretFragment = "s3cr3t-value"
 	bad := `{"text": "` + secretFragment + `"oops"}`
 

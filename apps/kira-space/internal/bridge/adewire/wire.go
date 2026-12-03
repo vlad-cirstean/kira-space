@@ -193,7 +193,7 @@ func WriteSandbox() StepSandbox {
 	return StepSandbox{Access: SandboxWrite, Read: []string{}, Allow: []string{}, Network: true}
 }
 
-// Normalized fills the default into a zero value (a snapshot from before the field existed).
+// Normalized fills the default into a zero value.
 func (s StepSandbox) Normalized() StepSandbox {
 	if s.Access == "" {
 		return DefaultSandbox()
@@ -349,8 +349,7 @@ type Branch struct {
 	LastCommitAt        *int64         `json:"lastCommitAt"`
 	AddedAt             int64          `json:"addedAt"`
 	Origin              string         `json:"origin"` // '' user | 'agent'
-	// Detached is set when the row's own worktree folder is left on a detached commit because its
-	// branch is checked out elsewhere, or nowhere, now.
+	// Detached is set when the row's worktree sits on a detached commit because its branch is checked out elsewhere.
 	Detached *BranchDetached `json:"detached,omitempty"`
 	// BranchMissing is set when the row's branch and worktree folder were removed outside Kira Space.
 	BranchMissing bool `json:"branchMissing,omitempty"`
@@ -529,12 +528,10 @@ type Task struct {
 	StatusBy string `json:"statusBy"`
 	// StatusStep is the workflow step id whose position set the status; empty before the task starts.
 	StatusStep string `json:"statusStep"`
-	// HandoverIn is the newest handed handover (what the last stage move left); nil before any.
-	// HandoverDrafts are the open drafts sessions wrote, never nil. Full history comes from Handovers.
+	// HandoverIn is the newest handed handover, nil before any; HandoverDrafts are the open session drafts, never nil.
 	HandoverIn     *Handover  `json:"handoverIn"`
 	HandoverDrafts []Handover `json:"handoverDrafts"`
-	// ParentID is the orchestrator that spawned the task; ParentTitle and ParentArchived describe it (the
-	// parent may be archived, so the client cannot always find it on the board).
+	// ParentID is the spawning orchestrator; ParentTitle and ParentArchived describe it (it may be archived off the board).
 	ParentID       string `json:"parentId,omitempty"`
 	ParentTitle    string `json:"parentTitle,omitempty"`
 	ParentArchived bool   `json:"parentArchived,omitempty"`
@@ -549,12 +546,11 @@ type BranchHolder struct {
 	Worktree string `json:"worktree"`
 }
 
-// BranchDetached marks a row whose own worktree folder is left on a detached commit because its branch
-// is checked out elsewhere (or nowhere) now.
+// BranchDetached marks a row whose worktree sits on a detached commit because its branch is checked out elsewhere.
 type BranchDetached struct {
 	Worktree string       `json:"worktree"`
 	Holder   BranchHolder `json:"holder"`
-	// Head is the local branch checked out in Worktree now; "" = a detached commit or nothing.
+	// Head is the local branch checked out in Worktree; "" = a detached commit or nothing.
 	Head string `json:"head"`
 }
 
@@ -1008,8 +1004,7 @@ type SetTaskBranchArgs struct {
 	DiscardToken string `json:"discardToken"`
 }
 
-// RemoveTaskRowArgs detaches a task row; DiscardToken is the Branch.DirtyToken the user saw, confirming
-// deletion of exactly that set of uncommitted changes in its worktree ("" discards nothing).
+// RemoveTaskRowArgs detaches a task row; DiscardToken works as in SetTaskBranchArgs.
 type RemoveTaskRowArgs struct {
 	BranchID     string `json:"branchId"`
 	DiscardToken string `json:"discardToken"`
@@ -1219,9 +1214,8 @@ type ReviewWorkingMarkArgs struct {
 	Paths    []string              `json:"paths"`
 	Reviewed bool                  `json:"reviewed"`
 	Ranges   []gitreview.LineRange `json:"ranges"`
-	// ContentHashes maps a path to the hash of the content the caller saw (ReviewWorkingDiff's
-	// contentHash, or ReviewWorking's); E_CONFLICT, nothing marked, when any listed path changed.
-	// A path with no entry is not checked.
+	// ContentHashes maps a path to the hash of the content the caller saw; E_CONFLICT, nothing marked, when any
+	// listed path changed. A path with no entry is not checked.
 	ContentHashes map[string]string `json:"contentHashes,omitempty"`
 }
 
@@ -1408,9 +1402,8 @@ type StartBranchArgs struct {
 type SetTaskWorkflowArgs struct {
 	TaskID     string `json:"taskId"`
 	WorkflowID string `json:"workflowId"`
-	// Confirmed accepts the deletion of the task's runs and run logs, up to ConfirmedRuns and
-	// ConfirmedLogs: the counts the refusal named. Without it, or when the task now holds more (a run
-	// finished since), the switch is refused E_CONFLICT again with the current counts.
+	// Confirmed accepts deleting the task's runs and logs up to ConfirmedRuns and ConfirmedLogs, the counts the refusal
+	// named; without it, or when the task holds more, the switch is refused E_CONFLICT with the current counts.
 	Confirmed     bool `json:"confirmed,omitempty"`
 	ConfirmedRuns int  `json:"confirmedRuns,omitempty"`
 	ConfirmedLogs int  `json:"confirmedLogs,omitempty"`

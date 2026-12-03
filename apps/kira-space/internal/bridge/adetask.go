@@ -34,8 +34,7 @@ const (
 	adeMaxPathBytes    = 4096
 )
 
-// AdeTaskService is the v2 ADE task surface: board snapshot, task/plan/backlog writes and
-// workflow/repo reads. Run, session and workflow-edit methods land with later waves.
+// AdeTaskService is the ADE task surface: board snapshot, task/plan/backlog writes, workflow/repo reads and runs.
 type AdeTaskService struct {
 	Engine *ade.TaskBoard
 	// Registry, Emit and FocusWindow serve FocusSession; nil in a fixture that never calls it.
@@ -354,8 +353,6 @@ func validateSetPlan(a adewire.SetPlanArgs) error {
 	return nil
 }
 
-// --- reads -------------------------------------------------------------------------------------
-
 func (s *AdeTaskService) Board(ctx context.Context) (adewire.Board, error) {
 	ctx = adeUserCtx(ctx)
 	b, err := s.Engine.Board(ctx)
@@ -435,8 +432,6 @@ func (s *AdeTaskService) Repos(ctx context.Context) (adewire.ReposResult, error)
 func (s *AdeTaskService) HostProviders(context.Context) (githost.Providers, error) {
 	return githost.Providers{Providers: s.Hosts.Infos()}, nil
 }
-
-// --- writes ------------------------------------------------------------------------------------
 
 // validateHostLink refuses a non-empty value no registered provider recognises as an issue or
 // change-request link.
@@ -716,8 +711,6 @@ func (s *AdeTaskService) SetQueuedAfter(ctx context.Context, args adewire.SetQue
 	return adeTaskError(s.Engine.SetQueuedAfter(ctx, args))
 }
 
-// --- workflow files and repo config -------------------------------------------------------
-
 func validateAdeYaml(src string) error {
 	if len(src) > adeMaxYamlBytes {
 		return adeYamlTooLarge()
@@ -836,8 +829,6 @@ func (s *AdeTaskService) RecordMerge(ctx context.Context, args adewire.RecordMer
 	}
 	return adeTaskError(s.Engine.RecordMerge(ctx, args.BranchID, args.Target))
 }
-
-// --- runs --------------------------------------------------------------------------------------
 
 func (s *AdeTaskService) StartRun(ctx context.Context, args adewire.StartRunArgs) (adewire.StartRunResult, error) {
 	ctx = adeUserCtx(ctx)
@@ -1306,9 +1297,8 @@ func (s *AdeTaskService) Send(ctx context.Context, args adewire.SendArgs) error 
 	return adeTaskError(s.Engine.Send(ctx, args))
 }
 
-// FocusSession brings the window that owns a running session's terminal forward and tells it which
-// task, branch and session to show. It returns false, never an error, when the session stopped or its
-// window closed meanwhile.
+// FocusSession brings the window owning a running session's terminal forward and tells it what to show; false,
+// never an error, when the session stopped or its window closed.
 func (s *AdeTaskService) FocusSession(_ context.Context, args adewire.FocusSessionArgs) (bool, error) {
 	if err := validateAdeItemID(args.SessionID, "sessionId"); err != nil {
 		return false, err

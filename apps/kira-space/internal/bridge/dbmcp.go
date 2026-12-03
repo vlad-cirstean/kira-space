@@ -19,23 +19,18 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// dbMcpServerName is the one name every Install call registers under — internal/dbmcp's own
-// server identity (Implementation.Name, dbmcp/server.go).
+// dbMcpServerName is the name every Install call registers under: internal/dbmcp's server identity.
 const dbMcpServerName = "kira-studio"
 
-// dbMcpTokenName is mcpauth.PathNamed's own file-name argument — no repo-id slug: one DB MCP
-// instance exists per app process per Space home, with no second identity to key several apart by.
+// dbMcpTokenName is the token file name: one DB MCP instance runs per app process per Space home, so no repo-id slug.
 const dbMcpTokenName = "mcp-db"
 
-// DbMcpService is the Database MCP section's whole surface: Status, SetEnabled, Regenerate,
-// InstallAgent — it owns the embedded *dbmcp.Server's actual lifecycle, constructed and started
-// when the setting turns on (or already is, at boot), stopped when it turns off or the app quits.
+// DbMcpService is the Database MCP section's surface. It owns the embedded *dbmcp.Server's lifecycle: started when
+// the setting turns on (or is on at boot), stopped when it turns off or the app quits.
 type DbMcpService struct {
 	Deps      appcore.Deps
 	Installer harness.MCPInstaller
-	// Approvals is prompt-mode broker — constructed once in main.go and outliving this
-	// service's own server start/stop, so the event subscription wired at boot (Events.Attach)
-	// stays valid across a restart of the embedded server.
+	// Approvals is the prompt-mode broker, built once in main.go; it outlives server restarts so the boot event subscription stays valid.
 	Approvals *dbmcp.ApprovalBroker
 	// ExecEnv is the PATH and kubeconfig exec runs kubectl with; nil leaves exec unregistered.
 	ExecEnv func() execcmd.Env
@@ -56,8 +51,7 @@ type DbMcpService struct {
 	API dbmcp.APIRequester
 	// Kept backs list (what: temp) and the approval wait on kept values; nil leaves them off.
 	Kept dbmcp.KeptStore
-	// Limits are extra run_query limits for the embedded server (flow tests); production adds its limits
-	// inside dbmcp.
+	// Limits are extra run_query limits for the embedded server (flow tests); production adds its own inside dbmcp.
 	Limits []dbmcp.Limit
 	// Port overrides dbmcp.DefaultPort (flow tests); zero keeps the default.
 	Port int
@@ -67,16 +61,13 @@ type DbMcpService struct {
 	embedded embedded.Service[*dbmcp.Server, DbMcpStatus]
 }
 
-// NewDbMcpService wires the embedded lifecycle's own start/stop/status closures once, here, so
-// every other method can assume s.embedded is ready — a plain struct literal (main.go's own shape
-// before the lifecycle closures existed) would leave them nil.
+// NewDbMcpService wires the lifecycle closures once so every method can assume s.embedded is ready.
 func NewDbMcpService(deps appcore.Deps, installer harness.MCPInstaller, approvals *dbmcp.ApprovalBroker) *DbMcpService {
 	s := &DbMcpService{Deps: deps, Installer: installer, Approvals: approvals}
 	s.embedded = embedded.Service[*dbmcp.Server, DbMcpStatus]{
 		StartFn: func(mint bool) (*dbmcp.Server, error) {
 			home := config.KiraSpaceHome()
-			// The headersHelper script's own content depends only on the token file's path, never
-			// its live value — ensure it once per start, not on every statusFn/Install call.
+			// The helper script depends only on the token file's path, not its live value: ensure it once per start.
 			if _, err := mcpauth.EnsureHeaderHelperScript(home, mcpauth.HelperTokenPathNamed(home, dbMcpTokenName)); err != nil {
 				return nil, err
 			}
@@ -93,9 +84,8 @@ func NewDbMcpService(deps appcore.Deps, installer harness.MCPInstaller, approval
 			}()
 			return srv, nil
 		},
-		// Approvals stays usable for a later re-enable. AbandonAll runs before Close: a run_query handler
-		// parked in ApprovalBroker.Request would otherwise wait on a human while http.Server.Shutdown waits
-		// on the handler, until the closeHTTP backstop timeout.
+		// Approvals stays usable for a later re-enable. Abandon runs before Close: a run_query handler parked in
+		// ApprovalBroker.Request would otherwise block http.Server.Shutdown until the closeHTTP backstop.
 		StopFn: func(srv *dbmcp.Server) {
 			s.Approvals.AbandonExternal()
 			_ = srv.Close()
@@ -110,8 +100,7 @@ func NewDbMcpService(deps appcore.Deps, installer harness.MCPInstaller, approval
 				return st
 			}
 			st.Running = true
-			// Command is "" when the on-disk helper token mirror is missing or fails to verify against the
-			// held record, regardless of whether this run minted the token.
+			// Command is "" when the helper token mirror is missing or fails to verify against the held record.
 			if helperTokenValid(srv) {
 				helperPath := mcpauth.HeaderHelperScriptPath(config.KiraSpaceHome())
 				st.Command = s.Installer.Command(dbMcpServerName, srv.URL(), helperPath)
@@ -125,8 +114,7 @@ func NewDbMcpService(deps appcore.Deps, installer harness.MCPInstaller, approval
 	return s
 }
 
-// serverConfig is the config both instances share: the external server adds its Token, the session
-// pool its Sessions.
+// serverConfig is the config both instances share; the external server adds its Token, the session pool its Sessions.
 func (s *DbMcpService) serverConfig(port int) dbmcp.Config {
 	return dbmcp.Config{
 		Home:             config.KiraSpaceHome(),
@@ -168,23 +156,19 @@ type DbMcpStatus struct {
 	Command        string   `json:"command"`
 	AgentAvailable bool     `json:"agentAvailable"`
 	Probed         []string `json:"probed"`
-	// ExpiresAt is the current token's own expiry, RFC 3339, "" when nothing is running or the
-	// record has not yet been stamped.
+	// ExpiresAt is the current token's expiry, RFC 3339; "" when nothing runs or the record is unstamped.
 	ExpiresAt string `json:"expiresAt"`
-	// Error names why Running is false despite the setting being on — a bind failure. "" whenever
-	// Running is true, or the setting is simply off.
+	// Error names why Running is false despite the setting being on (a bind failure); "" otherwise.
 	Error string `json:"error"`
 }
 
-// Status reads the embedded instance's current state — never starts or stops anything.
+// Status reads the embedded instance's state; it never starts or stops anything.
 func (s *DbMcpService) Status() DbMcpStatus {
 	return s.embedded.Status()
 }
 
-// dbMcpTokenProviderFor implements dbmcp.TokenProvider's own no-repoID signature with a mint/!mint
-// split: mint always mints fresh and persists over any existing file (an explicit enable); !mint
-// loads an existing token or mints only if none exists yet, or the existing one has lapsed (the
-// app-boot-with-the-leaf-already-true path).
+// dbMcpTokenProviderFor implements dbmcp.TokenProvider: mint always mints fresh and persists over any file (an
+// explicit enable); !mint loads the existing token, minting only when none exists or it lapsed (app boot).
 func dbMcpTokenProviderFor(home string, mint bool) dbmcp.TokenProvider {
 	return func() (mcpauth.Record, string, bool, error) {
 		path := mcpauth.PathNamed(home, dbMcpTokenName)
@@ -197,9 +181,7 @@ func dbMcpTokenProviderFor(home string, mint bool) dbmcp.TokenProvider {
 			return rec, plain, minted, err
 		}
 		if minted {
-			// A fresh plaintext (minted, or the one-shot zero-ExpiresAt stamp — neither of which
-			// LoadOrMintTTL distinguishes in its own return shape) only exists here when minted is
-			// true (LoadOrMintTTL's own doc: plain is "" whenever it did not mint).
+			// A fresh plaintext exists only when minted is true (LoadOrMintTTL returns plain "" otherwise).
 			if serr := mcpauth.SaveHelperToken(helperPath, plain); serr != nil {
 				return rec, plain, minted, serr
 			}
@@ -214,9 +196,8 @@ func dbMcpTokenProviderFor(home string, mint bool) dbmcp.TokenProvider {
 	}
 }
 
-// remintDbMcpToken mints a fresh token and persists it to both files together — the record
-// (hash+salt) and the helper mirror (plaintext) must never go out of sync, since nothing here can
-// recover one from the other.
+// remintDbMcpToken mints a fresh token and persists the record (hash+salt) and the helper mirror (plaintext)
+// together: neither can be recovered from the other.
 func remintDbMcpToken(path, helperPath string) (mcpauth.Record, string, bool, error) {
 	plain, rec, err := mcpauth.MintTTL(mcpauth.TTL)
 	if err != nil {
@@ -231,10 +212,8 @@ func remintDbMcpToken(path, helperPath string) (mcpauth.Record, string, bool, er
 	return rec, plain, true, nil
 }
 
-// helperTokenMatchesRecord reports whether helperPath's own plaintext still verifies against rec —
-// the shared check dbMcpTokenProviderFor's load branch and helperTokenValid below both need, over
-// a Record read from two different places (a freshly loaded one here, a live server's
-// TokenRecord() there).
+// helperTokenMatchesRecord reports whether helperPath's plaintext still verifies against rec; shared by
+// dbMcpTokenProviderFor and helperTokenValid.
 func helperTokenMatchesRecord(helperPath string, rec mcpauth.Record) bool {
 	plain, ok, err := mcpauth.LoadHelperToken(helperPath)
 	if err != nil || !ok {
@@ -250,10 +229,8 @@ func helperTokenValid(srv *dbmcp.Server) bool {
 	return helperTokenMatchesRecord(helperPath, srv.TokenRecord())
 }
 
-// explainThreshold is dbmcp.Config.ExplainThreshold's real backend: settingsState.advanced.
-// expensiveQueryRows's own Go leaf, read fresh on every call — never cached, since a stale
-// threshold would silently mis-flag every query after the user changes it. A settings
-// read failure must not break a query; it falls back to the documented default and logs once.
+// explainThreshold is dbmcp.Config.ExplainThreshold's backend, read fresh each call: a stale threshold would
+// mis-flag queries after the user changes it. A read failure falls back to the default and logs once.
 func (s *DbMcpService) explainThreshold() int {
 	settings, err := s.Deps.Repos.Settings.GetAll()
 	if err != nil {
@@ -326,8 +303,7 @@ func (s *DbMcpService) execReview() map[string]execcmd.ReviewClasses {
 	return settings.DbMcp.ExecReview
 }
 
-// execConfig wires exec to the shell environment and to the op log; nil without the
-// pieces it needs.
+// execConfig wires exec to the shell environment and the op log; nil without the pieces it needs.
 func (s *DbMcpService) execConfig() *dbmcp.ExecConfig {
 	if s.ExecEnv == nil || s.Deps.Router == nil || s.OpLog == nil {
 		return nil
@@ -344,10 +320,8 @@ func (s *DbMcpService) execConfig() *dbmcp.ExecConfig {
 	return cfg
 }
 
-// startIfEnabled is main.go's own boot-time call: a failure (a bind conflict) is logged, never
-// fatal — the app boots regardless. Unexported, reached only through StartDbMcpIfEnabled below:
-// Wails binds every exported method of a registered service, and a wire-callable Start would let a
-// stray call bypass the settings leaf.
+// startIfEnabled is the boot-time call: a failure (a bind conflict) is logged, never fatal. Unexported: Wails
+// binds every exported method, so a wire-callable Start would bypass the settings leaf.
 func (s *DbMcpService) startIfEnabled() {
 	s.embedded.StartIfEnabled("dbmcp", func() (bool, error) {
 		settings, err := s.Deps.Repos.Settings.GetAll()
@@ -358,25 +332,21 @@ func (s *DbMcpService) startIfEnabled() {
 	})
 }
 
-// stop is main.go's own shutdown call — see startIfEnabled's own note on why this is unexported
-// and reached only through StopDbMcp.
+// stop is the shutdown call; unexported for the reason startIfEnabled gives.
 func (s *DbMcpService) stop() {
 	s.embedded.Stop()
 }
 
-// StartDbMcpIfEnabled and StopDbMcp are main.go's own boot/shutdown hooks for the embedded
-// instance, package-level functions rather than exported methods on DbMcpService — the identical
-// reasoning startIfEnabled's own doc comment above documents.
+// StartDbMcpIfEnabled and StopDbMcp are main.go's boot and shutdown hooks, package-level for the reason startIfEnabled gives.
 func StartDbMcpIfEnabled(s *DbMcpService) { s.startIfEnabled() }
 func StopDbMcp(s *DbMcpService)           { s.stop() }
 
-// DbMcpSetEnabledArgs is SetEnabled's own argument shape.
+// DbMcpSetEnabledArgs is the argument of SetEnabled.
 type DbMcpSetEnabledArgs struct {
 	Enabled bool `json:"enabled"`
 }
 
-// SetEnabled patches the settings leaf and starts or stops the embedded instance in the same call
-// (the toggle bypasses the dialog's draft/Save flow entirely, an instant action).
+// SetEnabled patches the settings leaf and starts or stops the embedded instance in the same call; the toggle skips the draft/Save flow.
 func (s *DbMcpService) SetEnabled(args DbMcpSetEnabledArgs) (DbMcpStatus, error) {
 	merged, err := s.Deps.Repos.Settings.Set(model.SettingsPatch{
 		DbMcp: &model.DbMcpPatch{ServerEnabled: &args.Enabled},
@@ -393,9 +363,8 @@ func (s *DbMcpService) SetEnabled(args DbMcpSetEnabledArgs) (DbMcpStatus, error)
 	return st, nil
 }
 
-// Regenerate mints a fresh token for the already-running embedded instance without touching the
-// setting or its lifecycle (an app restart loaded the existing hash+salt but has no plaintext to
-// show). A no-op, returning the current status unchanged, when nothing is running.
+// Regenerate mints a fresh token for the running embedded instance without touching the setting or lifecycle;
+// a no-op returning the current status when nothing runs.
 func (s *DbMcpService) Regenerate() DbMcpStatus {
 	s.embedded.Mu.Lock()
 	defer s.embedded.Mu.Unlock()
@@ -412,8 +381,7 @@ func (s *DbMcpService) Regenerate() DbMcpStatus {
 		slog.Warn("db mcp: persist regenerated token", "scope", "dbmcp", "err", err)
 		return s.embedded.StatusLocked()
 	}
-	// The helper script's own live source — rotation is exactly rewriting this file, no
-	// re-registration, so a stale mirror here would defeat the whole point of Regenerate.
+	// Rotation rewrites this file with no re-registration, so a stale mirror would defeat Regenerate.
 	if err := mcpauth.SaveHelperToken(mcpauth.HelperTokenPathNamed(config.KiraSpaceHome(), dbMcpTokenName), plain); err != nil {
 		slog.Warn("db mcp: persist regenerated helper token", "scope", "dbmcp", "err", err)
 		return s.embedded.StatusLocked()
@@ -422,8 +390,7 @@ func (s *DbMcpService) Regenerate() DbMcpStatus {
 	return s.embedded.StatusLocked()
 }
 
-// DbMcpInstallResult is harness.InstallResult's wire projection — a domain package's plain Go struct
-// never crosses the wire directly, only this tagged copy of it.
+// DbMcpInstallResult is harness.InstallResult's wire projection.
 type DbMcpInstallResult struct {
 	Outcome string   `json:"outcome"`
 	Detail  string   `json:"detail"`
@@ -434,15 +401,13 @@ func toWireDbMcpInstallResult(r harness.InstallResult) DbMcpInstallResult {
 	return DbMcpInstallResult{Outcome: r.Outcome, Detail: r.Detail, Probed: r.Probed}
 }
 
-// InstallAgent never returns a Go error — MCPInstaller.Install's own contract, following
-// connections.Service.Reveal's own precedent.
+// InstallAgent never returns a Go error, matching MCPInstaller.Install's contract.
 func (s *DbMcpService) InstallAgent(ctx context.Context) DbMcpInstallResult {
 	// The lock covers only the state check: the spawn below can take up to 30 s and names a fixed
 	// URL and helper path, so holding mu would block Status, the toggle and app quit behind it.
 	s.embedded.Mu.Lock()
 	srv := s.embedded.Server
-	// same gate statusFn uses — the on-disk helper mirror must exist and verify against the
-	// live record, not just "this run minted a fresh token".
+	// Same gate as statusFn: the helper mirror must exist and verify against the live record.
 	if srv == nil || !helperTokenValid(srv) {
 		s.embedded.Mu.Unlock()
 		return DbMcpInstallResult{Outcome: harness.OutcomeNotFound}
@@ -469,8 +434,7 @@ type DbMcpPendingResponse struct {
 	Keep []DbMcpPendingKeep `json:"keep"`
 }
 
-// DbMcpPendingKeep is one value a held result will keep once sent: its name, type and size, and a preview (empty
-// for a secret).
+// DbMcpPendingKeep is one value a held result keeps once sent: name, type, size and a preview (empty for a secret).
 type DbMcpPendingKeep struct {
 	Name             string `json:"name"`
 	Type             string `json:"type"`
