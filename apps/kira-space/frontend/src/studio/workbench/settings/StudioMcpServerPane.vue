@@ -110,10 +110,7 @@ const dbMcpFocusId = useId();
 
 <template>
   <div class="contents" v-show="active">
-    <!-- This leaf (dbMcp.serverEnabled) both persists and starts/stops the embedded
-         Studio MCP server in one call, so it belongs on the action side of the draft/Save line,
-         never mixed with it. Toggle, then command, then button, strictly in that DOM order
-         ("enabling is never a silent action"). -->
+    <!-- This leaf (dbMcp.serverEnabled) persists and starts/stops the embedded Studio MCP server in one call, so it sits on the action side of the draft/Save line. DOM order is toggle, command, button ("enabling is never a silent action"). -->
     <Field orientation="horizontal">
       <Switch
         :id="dbMcpEnabledId"
@@ -180,10 +177,7 @@ const dbMcpFocusId = useId();
       <Alert v-if="dbMcpStore.status.error" variant="error" data-testid="db-mcp-error">
         <AlertDescription>{{ dbMcpStore.status.error }}</AlertDescription>
       </Alert>
-      <!-- Regenerate must render whenever the server is running, in both branches below —
-           the expired-token message further down ("regenerate it above") has no remedy otherwise
-           once a command was shown (the common case: the command shows across ordinary
-           restarts now, so this is no longer the rare branch it used to be). -->
+      <!-- Regenerate renders whenever the server runs, in both branches below: the expired-token message ("regenerate it above") has no remedy otherwise once a command was shown, which is now the common case across restarts. -->
       <template v-else-if="dbMcpStore.status.running">
         <template v-if="dbMcpStore.status.command">
           <CodeBlock class="select-all" data-testid="db-mcp-command">{{

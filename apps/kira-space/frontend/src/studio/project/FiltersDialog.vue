@@ -41,9 +41,7 @@ import {
 } from './filterTree';
 import { useFiltersDialogStore, useTreeStore } from './state/tree';
 
-// Checkboxes, not rules. Two sections over the same cached-node model — Object
-// types (kind, flat) and Objects (path, expandable) — plus a live-consequence strip. Nothing here
-// fetches; the dialog offers exactly what the tree has already cached.
+// Checkboxes, not rules: two sections over the same cached-node model, Object types (kind, flat) and Objects (path, expandable), plus a live-consequence strip. Nothing here fetches; the dialog offers what the tree has cached.
 
 const connectionsStore = useConnectionsStore();
 const filtersDialogStore = useFiltersDialogStore();

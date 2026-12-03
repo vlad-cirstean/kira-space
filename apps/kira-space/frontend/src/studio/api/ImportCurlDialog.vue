@@ -20,20 +20,12 @@ import { useImportCurlStore } from './state/curl';
 
 const importCurlStore = useImportCurlStore();
 
-// Paste, live preview, live warnings, Import. A plain <textarea> rather than CodeMirror —
-// there is no grammar to highlight and the bundle argument applies. Everything below the
-// textarea recomputes on every input (parseCurl is pure and synchronous) — the warnings are
-// shown *before* Import is pressed, deliberately diverging from ImportReportStrip's post-hoc
-// report: a curl paste is a short string sitting right there, so the honest place to say
-// "-k was ignored" is beside it, while it can still be edited.
+// Paste, live preview, live warnings, Import. A plain <textarea>, not an editor: no grammar to highlight, and the bundle argument applies. Everything below recomputes on every input (parseCurl is pure and synchronous).
+// Warnings show before Import is pressed, unlike ImportReportStrip's post-hoc report: a short curl paste is right there, so "-k was ignored" is best said beside it while it can be edited.
 const text = ref('');
 
-// For a large pasted curl command (a big JSON body, say), re-lexing the whole text on
-// every single keystroke to update a one-line summary has no business running that often —
-// the textarea itself (`text`) stays bound immediately so typing never stutters; the preview below
-// reads a debounced copy instead (TIMING.preview, shared with every other parse preview).
-// Unlike EditRawRequestDialog.vue's own copy, this one has no external-open reset to preserve, so
-// refDebounced is a direct fit — no manual watch/setTimeout needed.
+// Re-lexing a large pasted curl command (a big JSON body) on every keystroke for a one-line summary is wasteful: the textarea `text` stays bound immediately and the preview reads a debounced copy (TIMING.preview, shared with other parse previews).
+// Unlike EditRawRequestDialog.vue there is no external-open reset to preserve, so refDebounced fits directly.
 const debouncedText = refDebounced(text, TIMING.preview);
 
 const preview = computed(() => importCurlStore.previewCurl(debouncedText.value));

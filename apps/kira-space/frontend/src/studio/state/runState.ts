@@ -12,9 +12,7 @@ export interface RunStateVm {
 
 const IDLE: RunStateVm = { status: 'idle', elapsedMs: null };
 
-// One shared ticker for the whole app instead of a per-view setInterval: started only while at
-// least one op is running, stopped otherwise, so RunState.vue's ring/elapsed-time never leaks a
-// timer when a view unmounts mid-run (tests/e2e/leaks.spec.ts).
+// One shared ticker for the app, not a per-view setInterval: it runs only while an op is running, so RunState.vue's ring/elapsed time never leaks a timer when a view unmounts mid-run (tests/e2e/leaks.spec.ts).
 const useRunStateStore = defineStore('runState', () => {
   const now = ref(Date.now());
   const ticker = useIntervalFn(
@@ -37,18 +35,10 @@ const useRunStateStore = defineStore('runState', () => {
     }
   });
 
-  // A ring + elapsed time in the toolbar that started the work — never a bar across the view.
-  // Idle keeps the last op's duration in the same slot instead of blanking it, so the toolbar
-  // never reflows when the next run starts. Driven by the most recent op for this tab (opsStore is
-  // already live-streamed via control.onOpUpdate).
+  // A ring + elapsed time in the toolbar that started the work, never a bar across the view. Idle keeps the last op's duration in the same slot so the toolbar never reflows on the next run; driven by the tab's most recent op (opsStore is live-streamed via control.onOpUpdate).
   function runStateFor(tabId: string): RunStateVm {
-    // opsStore.records is newest-started-first (state/ops.ts), so a plain
-    // `.find` picks whichever of two concurrent ops on the same tab started last — a fast op
-    // (e.g. a page read) finishing first then reads as "idle" while a slower sibling (e.g. Σ) is
-    // still running, and the toolbar's ring goes dark mid-query. Preferring a running record over
-    // any newer finished one answers the question the ring asks: is *anything* for this
-    // tab still waiting on the server. Falls back to the newest record when none is running, so
-    // the idle slot's duration is unchanged from before.
+    // opsStore.records is newest-started-first (state/ops.ts), so a plain `.find` picks the last-started of two concurrent ops on a tab: a fast op (page read) finishing first reads as idle while a slower sibling (Σ) still runs, and the ring goes dark mid-query.
+    // Prefer a running record over any newer finished one (is anything for this tab still waiting on the server); fall back to the newest record when none runs.
     const record =
       opsStore.records.find((r) => r.tabId === tabId && r.status === 'running') ??
       opsStore.records.find((r) => r.tabId === tabId);
@@ -63,9 +53,7 @@ const useRunStateStore = defineStore('runState', () => {
   return { runStateFor };
 });
 
-// Module-level call below runs at import time, before `app.use(pinia)` — the explicit instance is
-// required here (state/pinia.ts's own header comment) so the ticker's watchEffect starts as soon
-// as this module loads, exactly as it did before this became a store.
+// This call runs at import time, before `app.use(pinia)`, so the explicit instance is required (state/pinia.ts header) for the ticker's watchEffect to start as soon as the module loads.
 useRunStateStore(pinia);
 
 export function useRunState(tabId: () => string | null | undefined): ComputedRef<RunStateVm> {

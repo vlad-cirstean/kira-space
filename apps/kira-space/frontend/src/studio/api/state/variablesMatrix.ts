@@ -10,10 +10,8 @@ export function cellKey(ownerId: string, name: string): string {
   return `${ownerId}\u0000${name}`;
 }
 
-// The Variables tab's UI state: filter, which collection supplies the default column, the one
-// environment column narrow mode shows, the cell or row being edited, and the failure of the last
-// edit.
-// Rows themselves are query data (useVariableMatrix); every edit goes through `edit`.
+// The Variables tab's UI state: filter, which collection supplies the default column, the one environment column narrow mode shows, the cell or row being edited, and the last edit's failure.
+// Rows are query data (useVariableMatrix); every edit goes through `edit`.
 export const useVariablesMatrixStore = defineStore('variablesMatrix', () => {
   const filter = ref('');
   /** The collection behind the default column; '' means the first one. */

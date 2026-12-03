@@ -19,9 +19,7 @@ export const useConnectionsStore = defineStore('connections', () => {
     secretStorage: null,
   });
 
-  // ConnectionsState.records is a plain array — every one of its twenty-six
-  // find-by-id call sites re-derived this same predicate. Accepts null/undefined so a call site's
-  // own `connectionId ? … : undefined` ternary collapses into the call.
+  // ConnectionsState.records is a plain array and twenty-six call sites re-derived this find-by-id predicate. Accepts null/undefined so a call site's `connectionId ? … : undefined` ternary collapses into the call.
   function connectionRecord(id: string | null | undefined): ConnectionSummary | undefined {
     if (!id) return undefined;
     return state.records.find((r) => r.id === id);
@@ -45,21 +43,15 @@ export const useConnectionsStore = defineStore('connections', () => {
       state.states[s.connectionId] = s;
     });
 
-    // Covers any mutation that didn't go through this store's own wrappers below (duplicateConnection(),
-    // ...) — a file edit, a connection created via a direct IPC call — so the tree never silently
-    // diverges from what main actually persisted.
+    // Covers any mutation outside this store's wrappers (duplicateConnection(), ...), such as a file edit or a direct IPC create, so the tree never diverges from what main persisted.
     unsubscribeListChanged?.();
     unsubscribeListChanged = control.onConnectionsChanged((records) => {
       state.records = records;
     });
   }
 
-  // `onConnectionsChanged`'s own full-replace (above) and this function's optimistic
-  // append are independently scheduled — the Wails server-mode transport (tests/e2e-real/) delivers
-  // the event on an independent WebSocket ahead of the bound call's own HTTP response often enough
-  // to expose it, and nothing in the desktop transport actually guarantees the opposite order
-  // either. Pushing a record the event's replace already added duplicates the row; upserting instead
-  // of pushing makes either arrival order produce the same one-record result.
+  // `onConnectionsChanged`'s full replace and this optimistic append are scheduled independently: the Wails server-mode transport (tests/e2e-real/) delivers the event on its own WebSocket ahead of the bound call's HTTP response often enough to expose it, and the desktop transport guarantees no order either.
+  // Pushing a record the replace already added duplicates the row; upserting gives the same one-record result in either order.
   function upsertRecord(record: ConnectionSummary): void {
     const idx = state.records.findIndex((r) => r.id === record.id);
     if (idx >= 0) state.records[idx] = record;

@@ -82,9 +82,7 @@ export const useDatagripImportStore = defineStore('datagripImport', () => {
     }
   }
 
-  /** Opens the native folder picker and scans the chosen project. Returns false when the
-   *  picker was cancelled or failed or the scan failed; the failure shows as `error`. Its `picking`
-   *  state also stops a double click opening two pickers. */
+  /** Opens the native folder picker and scans the chosen project. Returns false when the picker was cancelled or failed or the scan failed (the failure shows as `error`); its `picking` state also stops a double click opening two pickers. */
   async function pickAndScanDataGripProject(): Promise<boolean> {
     return (await pickAction.run()) && scanned;
   }
@@ -108,10 +106,7 @@ export const useDatagripImportStore = defineStore('datagripImport', () => {
     state.report = imported;
   }
 
-  /** The dialog's own confirm action. Nothing is written before this runs — the
-   *  preview is a real review step, not decoration. The created connections themselves reach
-   *  connectionsState.records through the existing connectionsChanged broadcast
-   *  (connections.Service.emitListChanged), so nothing here has to re-fetch the list by hand. */
+  /** The dialog's confirm action; nothing is written before it runs. The created connections reach connectionsState.records through the existing connectionsChanged broadcast (connections.Service.emitListChanged), so nothing re-fetches the list by hand. */
   async function confirmDataGripImport(): Promise<DataGripReport | null> {
     await confirmAction.run();
     return imported;
