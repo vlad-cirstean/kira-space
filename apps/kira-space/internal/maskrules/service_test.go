@@ -9,8 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 )
 
-// TestMaskSetForDoesNotCacheSetStaleAfterConcurrentWrite: a rule written (and its cache
-// invalidated) between MaskSetFor's query and its store must not leave the pre-write set cached.
+// A rule written (and cache invalidated) between MaskSetFor's query and store must not leave the pre-write set cached.
 func TestMaskSetForDoesNotCacheSetStaleAfterConcurrentWrite(t *testing.T) {
 	t.Setenv("KIRA_SPACE_HOME", t.TempDir())
 	db, err := storage.Open()

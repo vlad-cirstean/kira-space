@@ -15,8 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// The rows are a projection of the api config files, written only by apifiles.Store; a read never
-// touches request_json or origin_json on the list path.
+// CollectionsRepo reads the projection of the api config files, written only by apifiles.Store; the list path never touches request_json or origin_json.
 type CollectionsRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
@@ -36,7 +35,7 @@ var (
 	}
 )
 
-// mirroring how TreeService.Children returns flat nodes. One call per panel mount; no N+1.
+// List returns every collection and item as flat rows, like TreeService.Children's flat nodes: one call per panel mount, no N+1.
 func (r *CollectionsRepo) List() ([]model.Collection, []model.CollectionItem, error) {
 	collections, err := r.listCollections()
 	if err != nil {
@@ -150,15 +149,12 @@ func decodeSavedRequest(itemID, body string) (model.SavedRequest, error) {
 		slog.Warn("collection request failed validation", "scope", "storage/collections", "id", itemID, "err", err)
 		return model.SavedRequest{}, fmt.Errorf("repos/collections: item %s: %w", itemID, err)
 	}
-	// Normalized here rather than relying on the frontend's own Zod default, which only ever fires for
-	// `undefined`, never `null`.
+	// Normalized here: the frontend's Zod default fires only for `undefined`, never `null`.
 	if req.ParamDescriptions == nil {
 		req.ParamDescriptions = map[string]string{}
 	}
 	return req, nil
 }
-
-// CreateCollection appends an empty collection created in this app — origin_json '{}', so export
 
 // GetItem reads one item row.
 func (r *CollectionsRepo) GetItem(itemID string) (model.CollectionItem, error) {

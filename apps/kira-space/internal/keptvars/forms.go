@@ -24,9 +24,8 @@ func SecretText(e Entry) string {
 	return string(e.Value)
 }
 
-// SecretTexts lists every text a secret value may show as: a string as is, an array or object as its whole
-// JSON literal plus each string and number leaf (a server may echo one leaf alone or re-serialise the
-// structure, so only the leaves survive), any other scalar as its literal. Empty texts are dropped.
+// SecretTexts lists every text a secret may show as: a scalar as its literal, an array or object as its JSON literal
+// plus each string and number leaf (a server may echo one leaf alone). Empty texts are dropped.
 func SecretTexts(e Entry) []string {
 	var out []string
 	add := func(t string) {

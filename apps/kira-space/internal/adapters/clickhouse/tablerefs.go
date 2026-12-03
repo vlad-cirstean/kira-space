@@ -22,8 +22,7 @@ var chTableFunctions = map[string]bool{
 	"values": true, "null": true, "generate_series": true,
 }
 
-// chEngines are the engines whose tables hold their own data. Merge, Distributed, Buffer, Dictionary, MySQL, URL
-// and the like read other tables or servers.
+// chEngineAllowed admits only engines whose tables hold their own data; Merge, Distributed, Buffer, URL and the like read elsewhere.
 func chEngineAllowed(name string) bool {
 	switch strings.ToLower(name) {
 	case "memory", "log", "tinylog", "stripelog", "null", "set":

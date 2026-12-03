@@ -2,10 +2,8 @@ package model
 
 import "testing"
 
-// TestEncodeDecodePathRoundTrip covers the path codec's escaping rules: a segment is
-// `<kind>:<encodeURIComponent(name)>` joined by '/', so a name containing '/' or ':' — both of
-// which are the codec's own delimiters — must survive, as must non-ASCII text through the
-// hand-rolled byte-wise encodeURIComponent/decodeURIComponent pair in uriescape.go.
+// The path codec must escape names holding its own delimiters '/' and ':', and non-ASCII text through uriescape.go's
+// byte-wise encodeURIComponent pair.
 func TestEncodeDecodePathRoundTrip(t *testing.T) {
 	tests := []struct {
 		name     string

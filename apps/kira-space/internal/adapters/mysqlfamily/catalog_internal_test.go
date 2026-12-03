@@ -36,8 +36,7 @@ func TestGroupForeignKeys_SameNameDifferentSchemaNotMerged(t *testing.T) {
 }
 
 func TestGroupForeignKeys_SameNameSameSchemaCompositeKeyStillMerges(t *testing.T) {
-	// A genuine multi-column constraint: two KEY_COLUMN_USAGE rows, same name/schema/table, one
-	// per column — must still fold into a single ForeignKeyMeta with both columns, not two.
+	// A genuine multi-column constraint (two rows, same name/schema/table) must fold into one ForeignKeyMeta with both columns.
 	rows := []fkRow{
 		{name: "fk_composite", col: "a", refDB: "kira_test", refTable: "child", refCol: "parent_a", onDelete: "CASCADE", onUpdate: "CASCADE"},
 		{name: "fk_composite", col: "b", refDB: "kira_test", refTable: "child", refCol: "parent_b", onDelete: "CASCADE", onUpdate: "CASCADE"},

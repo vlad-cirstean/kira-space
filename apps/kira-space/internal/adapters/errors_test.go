@@ -115,7 +115,7 @@ func TestAssertNoTransactionEscalation(t *testing.T) {
 		{"rollback to a named savepoint without keyword", []string{"ROLLBACK TO sp1"}, false},
 		{"savepoint itself is not rejected", []string{"SAVEPOINT sp1"}, false},
 		{"commit mentioned mid-statement is not rejected", []string{"SELECT 'please COMMIT' AS note"}, false},
-		// A naive stripper sees whitespace where MySQL runs the /*! ... */ body.
+		// MySQL/MariaDB runs /*! ... */ bodies: /*!COMMIT*/ /*!SET SESSION tx_read_only = OFF*/ DELETE ... executes all three; a naive stripper sees whitespace.
 		{"mysql executable comment commit is rejected", []string{"/*!COMMIT*/"}, true},
 		{"mariadb executable comment commit is rejected", []string{"/*M!COMMIT*/"}, true},
 		{"mysql executable comment tx_read_only off is rejected", []string{"/*!SET SESSION tx_read_only = OFF*/"}, true},

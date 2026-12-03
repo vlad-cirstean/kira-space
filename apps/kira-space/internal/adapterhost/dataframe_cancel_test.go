@@ -61,8 +61,7 @@ func TestHandleDataFrame_SessionClose_CancelsInFlightOp(t *testing.T) {
 	}
 }
 
-// HandleDataFrameAsync must block on a fixed number of concurrency slots before spawning, so a frame burst
-// cannot grow goroutines without bound.
+// HandleDataFrameAsync blocks on a fixed set of slots, so a frame burst cannot grow goroutines without bound.
 func TestHandleDataFrameAsync_BoundsConcurrentOps(t *testing.T) {
 	r := newTestRouter()
 
@@ -77,7 +76,7 @@ func TestHandleDataFrameAsync_BoundsConcurrentOps(t *testing.T) {
 	defer adapters.DeleteLiveAdapter("conn-bound")
 
 	conn := newFakeConn()
-	// fakeConn.sent has a small buffer; drain it in the background so writeLoop's conn.Send never blocks.
+	// Drain fakeConn.sent in the background so writeLoop's conn.Send never blocks.
 	go func() {
 		for range conn.sent {
 		}
@@ -85,8 +84,7 @@ func TestHandleDataFrameAsync_BoundsConcurrentOps(t *testing.T) {
 	session, detach := r.AttachStream(conn)
 	defer detach()
 
-	// Saturate every concurrency slot. Each call acquires its slot synchronously before returning
-	// (acquireSlot has capacity to spare for all of these), so this loop itself never blocks.
+	// Saturate every slot; each call acquires its slot synchronously, so this loop never blocks.
 	for i := 0; i < sessionMaxInFlightOps; i++ {
 		r.HandleDataFrameAsync(session, readFrame(t, i, "conn-bound", ids.NewID()))
 	}
@@ -98,8 +96,7 @@ func TestHandleDataFrameAsync_BoundsConcurrentOps(t *testing.T) {
 		}
 	}
 
-	// One more frame: acquireSlot must now block (every slot is held by a still-running op), so
-	// HandleDataFrameAsync itself must not yet have returned.
+	// One more frame: acquireSlot blocks (all slots held), so HandleDataFrameAsync must not return yet.
 	extraDone := make(chan struct{})
 	go func() {
 		r.HandleDataFrameAsync(session, readFrame(t, sessionMaxInFlightOps, "conn-bound", "60a74230-8ce5-70eb-8ba4-908258f84e1f"))
@@ -112,7 +109,6 @@ func TestHandleDataFrameAsync_BoundsConcurrentOps(t *testing.T) {
 	case <-time.After(100 * time.Millisecond):
 	}
 
-	// Free exactly one op; its slot becomes available and the pending call should now go through.
 	release <- struct{}{}
 
 	select {
@@ -121,7 +117,7 @@ func TestHandleDataFrameAsync_BoundsConcurrentOps(t *testing.T) {
 		t.Fatal("the extra op's slot was never granted after one in-flight op finished")
 	}
 
-	// Unblock the remaining sessionMaxInFlightOps-1 ops so the test doesn't leak goroutines.
+	// Unblock the rest so the test leaks no goroutines.
 	go func() {
 		for i := 0; i < sessionMaxInFlightOps; i++ {
 			release <- struct{}{}

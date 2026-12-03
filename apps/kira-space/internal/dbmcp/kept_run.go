@@ -136,9 +136,8 @@ type keptFailure struct {
 	Error string `json:"error"`
 }
 
-// commit stores the staged values. A refusal names its cap or rule, never a value. secretOrigin is the origin a
-// secret value is bound to ("" binds none): the one its request went to, so the agent cannot send a session
-// token somewhere else.
+// commit stores the staged values; a refusal names its cap or rule, never a value. secretOrigin binds a secret to the
+// origin its request went to ("" binds none), so the agent cannot send a session token elsewhere.
 func (k *keptRun) commit(src keptvars.Source, secretOrigin string) (saved []keptSummary, failed []keptFailure) {
 	if k == nil {
 		return nil, nil

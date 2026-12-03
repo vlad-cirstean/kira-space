@@ -22,8 +22,7 @@ func mapError(err error) *adapters.Error {
 	}
 	message := err.Error()
 
-	// KF-2(c): a cancelled context surfaces from kadm wrapped in a *fmt.wrapError ("operation was
-	// canceled"), not always a bare context.Canceled — errors.Is, never a type assertion.
+	// kadm wraps a cancelled context in a *fmt.wrapError, not always a bare context.Canceled: errors.Is, never a type assertion.
 	if errors.Is(err, context.Canceled) {
 		return adapters.New(adapters.CodeCancelled, message, err)
 	}

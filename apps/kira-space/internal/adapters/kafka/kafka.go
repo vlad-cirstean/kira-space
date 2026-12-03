@@ -1,3 +1,2 @@
-// Package kafka is the Go-native Kafka adapter, registered via
-// adapters.Register from adapter.go's own init.
+// Package kafka is the Go-native Kafka adapter, registered from adapter.go's init.
 package kafka

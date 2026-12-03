@@ -55,9 +55,8 @@ type keepResult struct {
 
 func noMask(s string) string { return s }
 
-// keep stages each filter's value as a secret kept variable (exec); deliver stores them once the result is final,
-// so a withheld result keeps nothing. ok false (a non-2xx response, a non-zero exit) keeps nothing and says
-// why. origin binds the values to a host ("" binds none).
+// keep stages each filter's value as a secret kept variable; deliver stores them once the result is final, so a withheld
+// result keeps nothing. ok false keeps nothing and says why; origin binds the values to a host ("" binds none).
 func (r execRun) keep(body, request, origin string, ok bool, why string) keepResult {
 	res := keepResult{mask: noMask, origin: origin}
 	k := r.keeps

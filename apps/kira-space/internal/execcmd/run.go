@@ -57,9 +57,8 @@ func LookPath(name, path string) (string, error) {
 	return "", exec.ErrNotFound
 }
 
-// Run spawns one command directly (never through a shell). Nothing feeds stdin and pipelines are not run.
-// A redirect is not applied here: the caller writes it with ApplyRedirect once the result may be delivered. A non-zero exit is reported in Output, not as an error. A ctx that ends
-// the run returns the output so far with the ctx's cause (ErrStopped, ErrTimeCap or the parent's).
+// Run spawns one command directly (no shell, stdin or pipelines); a non-zero exit lands in Output, and a ctx end returns
+// the output so far with its cause (ErrStopped, ErrTimeCap or the parent's). The caller applies any redirect.
 func Run(ctx context.Context, c Cmd, bin, dir string, env []string) (Output, error) {
 	tail, err := toolexec.RunIOTail(ctx, bin, c.Argv[1:], dir, env, nil, TailBytes)
 	res := Output{Stdout: string(tail.Stdout), Truncated: tail.Truncated}
@@ -89,9 +88,8 @@ func CheckRedirect(c Cmd, res Output) error {
 	return nil
 }
 
-// ApplyRedirect gives a finished run's stdout to the command's `>` or `>>` target, the one writer of a
-// redirect for every exec path. The parser admits at most one redirect. On success Stdout is empty; a write
-// that fails returns the output with the error, so the caller fails visibly.
+// ApplyRedirect writes a finished run's stdout to the command's single `>` or `>>` target for every exec path. On success
+// Stdout is empty; a failed write returns the output with the error.
 func ApplyRedirect(c Cmd, res Output) (Output, error) {
 	if len(c.Redirects) == 0 {
 		return res, nil

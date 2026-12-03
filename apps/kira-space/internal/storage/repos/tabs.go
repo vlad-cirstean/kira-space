@@ -116,8 +116,7 @@ func (r *TabsRepo) Save(windowKey string, records []model.TabRecord) error {
 	})
 }
 
-// A move with Persist false deletes src's row and writes none for dst (incognito or session-only
-// kind).
+// Move transfers tabs between windows; a move with Persist false deletes src's row and writes none for dst (incognito or session-only kind).
 func (r *TabsRepo) Move(src, dst string, moves []appstorage.TabMove[model.TabRecord]) error {
 	if len(moves) == 0 {
 		return nil

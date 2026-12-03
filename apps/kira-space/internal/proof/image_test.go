@@ -43,7 +43,7 @@ func jpegOf(t *testing.T, w, h int) []byte {
 	return b.Bytes()
 }
 
-// chunk builds one PNG chunk; the CRC is not checked by the animation scan.
+// pngChunk builds one PNG chunk; the animation scan does not check the CRC.
 func pngChunk(typ string, data []byte) []byte {
 	out := binary.BigEndian.AppendUint32(nil, uint32(len(data)))
 	out = append(out, typ...)

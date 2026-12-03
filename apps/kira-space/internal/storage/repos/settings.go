@@ -213,7 +213,6 @@ func upsertMobile(tx *sql.Tx, m *model.MobilePatch) error {
 	return appsettings.UpsertOptional(tx, "mobile.agentInput", m.AgentInput)
 }
 
-// upsertAde mirrors upsertGit's own shape.
 func upsertAde(tx *sql.Tx, a *model.AdePatch) error {
 	if a == nil {
 		return nil
@@ -236,8 +235,7 @@ func upsertAde(tx *sql.Tx, a *model.AdePatch) error {
 	return appsettings.UpsertOptional(tx, "ade.headlessSettingSources", a.HeadlessSettingSources)
 }
 
-// upsertGit mirrors the former appsettings.UpsertGit verbatim — "git.path" (not "git.gitPath") is
-// the stored key for GitPath, matching this app's pre-existing row shape.
+// upsertGit stores GitPath under "git.path" (not "git.gitPath"), the pre-existing row key.
 func upsertGit(tx *sql.Tx, g *model.GitPatch) error {
 	if g == nil {
 		return nil
@@ -254,8 +252,7 @@ func upsertGit(tx *sql.Tx, g *model.GitPatch) error {
 	return appsettings.UpsertOptional(tx, "git.graphFontSize", g.GraphFontSize)
 }
 
-// upsertAppearance upserts the shared appearance.* leaves plus this app's own two (inlineBlame/
-// dateFormat) — mirrors the former appsettings.UpsertAppearance's own inlineBlame/dateFormat block.
+// upsertAppearance upserts the shared appearance.* leaves plus this app's inlineBlame and dateFormat.
 func upsertAppearance(tx *sql.Tx, a *model.AppearancePatch) error {
 	if a == nil {
 		return nil

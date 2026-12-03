@@ -1,4 +1,3 @@
-// client_test.go is a pure unit test (no server) for resolveTarget's sslmode handling.
 package clickhouse
 
 import (

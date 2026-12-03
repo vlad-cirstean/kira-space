@@ -84,8 +84,7 @@ func TestRouter_CancelRunning(t *testing.T) {
 	}
 }
 
-// childrenNilAdapter returns a nil Nodes slice, the idiomatic-Go shape (`var result
-// []model.TreeNode`, never appended to) that json.Marshal renders as `null`.
+// childrenNilAdapter returns a never-appended nil Nodes slice, which json.Marshal renders as `null`.
 type childrenNilAdapter struct {
 	adapters.Adapter
 }
@@ -120,7 +119,6 @@ func TestRouter_Children_NilNodesMarshalAsEmptyArray(t *testing.T) {
 	}
 }
 
-// describeDefinitionFakeAdapter answers Describe/Definition with minimal fixtures.
 type describeDefinitionFakeAdapter struct {
 	adapters.Adapter
 }
@@ -186,8 +184,7 @@ func TestRouter_DescribeAndDefinition_ThreadTabIDIntoOpStart(t *testing.T) {
 	}
 }
 
-// reconnectFakeAdapter implements just Connect, Disconnect and Caps for Connect's existing-live-adapter
-// branch; other methods panic via the nil embedded interface.
+// reconnectFakeAdapter implements only Connect, Disconnect and Caps; other methods panic via the nil embedded interface.
 type reconnectFakeAdapter struct {
 	adapters.Adapter
 }
@@ -222,8 +219,7 @@ func TestRouter_Connect_ReconnectDropsStaleCache(t *testing.T) {
 		t.Fatal("setup: expected the seeded page to be cached")
 	}
 
-	// Reconnect while the first adapter is still registered live — Connect's own
-	// existing-live-adapter branch, not Disconnect.
+	// Reconnect while the first adapter is still live.
 	if _, err := r.Connect(context.Background(), cfg); err != nil {
 		t.Fatalf("second Connect (reconnect): %v", err)
 	}

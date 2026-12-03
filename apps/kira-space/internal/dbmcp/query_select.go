@@ -17,8 +17,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// run_query's select and keep are result filters only. The statement is literal agent text, so the user approves
-// exactly what runs; both filters run after execute, masking, column review and rendering, read only the
+// run_query's select and keep are result filters only: they run after execute, masking and review, read only the
 // rendered (masked) result and cannot change the statement, mode, lane or verdict. Same jq model as exec.
 const queryNothingRan = "Nothing ran."
 

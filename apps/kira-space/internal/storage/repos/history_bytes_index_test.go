@@ -6,9 +6,7 @@ import (
 	"testing"
 )
 
-// Migration 0013_p21r3_history_bytes_index.sql adds a covering index on exactly that column to each
-// table; this pins that SQLite's query planner uses it (an index-only scan), not just that the
-// index exists.
+// Migration 0013 adds a covering index on that column to each table; this pins that the planner uses it (index-only scan), not just that it exists.
 
 func explainPlanDetail(t *testing.T, db *sql.DB, query string) string {
 	t.Helper()

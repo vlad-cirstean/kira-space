@@ -52,8 +52,7 @@ func TestWithPanicRecoveryRecoversAndHidesPanicText(t *testing.T) {
 	}
 }
 
-// TestWithPanicRecoveryPassesThroughNormalResults confirms the wrapper is a no-op on a handler
-// that returns normally — no swallowed result, no spurious recovery.
+// A normally returning handler passes through: no swallowed result, no spurious recovery.
 func TestWithPanicRecoveryPassesThroughNormalResults(t *testing.T) {
 	s := &Server{log: slog.Default()}
 	type args struct{}

@@ -32,8 +32,7 @@ func MapError(err error) *adapters.Error {
 	}
 	message := err.Error()
 
-	// AWS-1(e)/AWS-3(e) confirmed: the SDK wraps a cancelled context through
-	// *smithy.OperationError with %w, so errors.Is still finds context.Canceled underneath.
+	// The SDK wraps a cancelled context via *smithy.OperationError with %w, so errors.Is still finds context.Canceled.
 	if errors.Is(err, context.Canceled) {
 		return adapters.New(adapters.CodeCancelled, message, err)
 	}

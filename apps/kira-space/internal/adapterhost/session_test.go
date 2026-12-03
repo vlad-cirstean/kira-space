@@ -5,7 +5,6 @@ import (
 	"time"
 )
 
-// fakeConn is a StreamSession that records every frame handed to Send.
 type fakeConn struct {
 	sent chan []byte
 }
@@ -24,8 +23,7 @@ func TestSession_Enqueue_ReportsStreamFullOnceQueueSaturated(t *testing.T) {
 	s := newSession(conn)
 	defer s.Close()
 
-	// The writer pulls one frame and blocks forever in blockingConn.Send, so the buffer fills from the
-	// rest.
+	// The writer pulls one frame and blocks in blockingConn.Send, so the buffer fills from the rest.
 	sawFull := false
 	for i := 0; i < sessionQueueFrames*3; i++ {
 		if err := s.enqueue([]byte("x")); err != nil {
@@ -96,8 +94,7 @@ func TestSession_EnqueueResponse_BlocksOnByteBudgetEvenWithFrameSlotsFree(t *tes
 	}
 	time.Sleep(20 * time.Millisecond)
 
-	// Two 16 MiB frames reach exactly the 32 MiB byte budget while leaving 62 of 64 frame slots
-	// free — the frame-count budget alone would wave this straight through.
+	// Two 16 MiB frames hit the 32 MiB byte budget with 62 of 64 frame slots free; the frame budget alone would pass.
 	half := make([]byte, sessionQueueBytes/2)
 	if err := s.enqueue(half); err != nil {
 		t.Fatalf("setup: enqueue half 1: %v", err)

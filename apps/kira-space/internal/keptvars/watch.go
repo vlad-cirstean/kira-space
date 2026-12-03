@@ -10,9 +10,8 @@ type watcher struct {
 
 func (w *watcher) fire(r Removal) { w.once.Do(func() { w.fn(r) }) }
 
-// OnRemove calls fn once, with the first removal among ids. An id already absent fires at once with the
-// reason known for it, else expired. stop deregisters; after it the watcher never fires. fn runs outside
-// the store's lock, so it may call back into the store.
+// OnRemove calls fn once with the first removal among ids; an absent id fires at once with its known reason, else expired.
+// stop deregisters; fn runs outside the store's lock, so it may call back into the store.
 func (s *Store) OnRemove(ids []string, fn func(Removal)) (stop func()) {
 	w := &watcher{ids: ids, fn: fn}
 	var b batch

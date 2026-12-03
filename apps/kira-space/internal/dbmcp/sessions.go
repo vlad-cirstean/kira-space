@@ -165,9 +165,8 @@ func NewSessionPool(approvals *ApprovalBroker, build func(*SessionTokens) Config
 	return &SessionPool{build: build, approvals: approvals, log: slog.Default()}
 }
 
-// Grant mints a token for one agent process and returns the MCP server entry that carries it. release is
-// idempotent: it revokes the token, abandons the session's parked approvals and closes the server when no
-// grant is left.
+// Grant mints a token for one agent process and returns its MCP server entry. release is idempotent: it revokes the
+// token, abandons parked approvals and closes the server when no grant is left.
 func (p *SessionPool) Grant(id SessionIdentity) (harness.MCPServer, func(), error) {
 	if id.SessionID == "" {
 		return harness.MCPServer{}, nil, errors.New("dbmcp: session grant needs a session id")

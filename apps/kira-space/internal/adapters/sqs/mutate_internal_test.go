@@ -31,8 +31,7 @@ func TestResolveFIFOInsertFields_FIFOMissingGroupIDIsQueryError(t *testing.T) {
 	}
 }
 
-// TestResolveFIFOInsertFields_FIFOWithGroupAndDedupIDs is the happy path: both sentinels present,
-// no GetQueueAttributes round trip needed (client stays nil and untouched).
+// Happy path: both sentinels present, no GetQueueAttributes round trip (client stays nil).
 func TestResolveFIFOInsertFields_FIFOWithGroupAndDedupIDs(t *testing.T) {
 	values := model.RowValues{
 		{Name: messageGroupIDField, Value: strPtr("group-1")},
@@ -50,8 +49,7 @@ func TestResolveFIFOInsertFields_FIFOWithGroupAndDedupIDs(t *testing.T) {
 	}
 }
 
-// TestIsFIFOQueueName pins the exact, case-sensitive AWS naming convention this adapter keys its
-// whole behavior off of.
+// Pins the case-sensitive AWS FIFO naming convention the adapter keys its behavior off.
 func TestIsFIFOQueueName(t *testing.T) {
 	cases := []struct {
 		name string

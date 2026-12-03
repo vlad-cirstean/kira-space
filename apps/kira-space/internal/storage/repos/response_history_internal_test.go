@@ -2,9 +2,7 @@ package repos
 
 import "testing"
 
-// The only production reader of historyByteBudget is Record's own sweep, so this is the one way an
-// external (repos_test) test can exercise that sweep for real without reproducing 128 MiB of rows —
-// response_history_test.go's cross-scope eviction case.
+// historyByteBudget is read only by Record's sweep; this lets an external repos_test test exercise it without 128 MiB of rows.
 func SetHistoryByteBudgetForTest(t *testing.T, n int) {
 	t.Helper()
 	orig := historyByteBudget

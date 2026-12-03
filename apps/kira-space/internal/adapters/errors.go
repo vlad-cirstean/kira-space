@@ -340,7 +340,7 @@ var (
 
 // StripSQLComments replaces each comment with one space: a comment is whitespace, so deleting `READ/*x*/WRITE` would glue keywords.
 // Quote-aware: a quote, backtick or dollar-quote outside a comment is skipped as one run, so a `--` or `/*` inside a literal never swallows the real `;`.
-// MySQL/MariaDB executable comments (`/*! */`, `/*M! */`) run their body as SQL, so stripping would hide them; with no dialect the marker is non-comment, the safe direction.
+// MySQL/MariaDB executable comments (`/*! */`, `/*M! */`, `/*!50000 */`) run their body as SQL: `/*!COMMIT*/ /*!SET SESSION tx_read_only = OFF*/ DELETE ...` executes all three, so stripping would hide them; with no dialect the marker is non-comment, the safe direction.
 // Block comments nest per dialect (FlatBlocks); treating a flat dialect as nesting only over-strips toward ClassUnknown, never a hidden write. The embedded-semicolon guard is the real backstop.
 func StripSQLComments(s string, d SQLDialect) string {
 	out, _ := lexSQLComments(s, d)
@@ -348,7 +348,7 @@ func StripSQLComments(s string, d SQLDialect) string {
 }
 
 // SQLQuotingHazard reports the first construct a quote-unaware scanner would misjudge (backslash in a quoted run, dollar quote,
-// MySQL executable comment), lexed under both Postgres and MySQL dialects; callers refuse, never guess.
+// MySQL executable comment `/*!`, `/*!50000`, `/*M!`), lexed under both Postgres and MySQL dialects; callers refuse, never guess.
 func SQLQuotingHazard(s string) (reason string, found bool) {
 	for _, d := range []SQLDialect{PostgresDialect, MySQLDialect} {
 		if _, reason = lexSQLComments(s, d); reason != "" {

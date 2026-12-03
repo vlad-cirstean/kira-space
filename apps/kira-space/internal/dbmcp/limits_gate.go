@@ -31,9 +31,8 @@ func (e *claimedExemption) covers(name string) bool {
 	return e != nil && hasLimit(e.hits, name)
 }
 
-// claimExemption validates the exemption field and claims its id. The id is spent on first
-// presentation whatever the outcome, so a refused retry cannot be replayed or used to probe. It runs
-// after resolveVerdict: a gate that refuses never reaches it and leaves the id unclaimed.
+// claimExemption validates the exemption field and claims its id; the id is spent on first presentation, so a refused
+// retry cannot be replayed or probe. Runs after resolveVerdict: a refusing gate leaves the id unclaimed.
 func (s *Server) claimExemption(args runQueryArgs, rv queryResolution) (ex *claimedExemption, res *mcp.CallToolResult, out any, err error, done bool) {
 	if args.Exemption == nil {
 		return nil, nil, nil, nil, false
@@ -123,9 +122,8 @@ func (s *Server) execHits(args runQueryArgs, rv queryResolution, ex *claimedExem
 	return hits
 }
 
-// refuseByLimits mints a fresh id covering the claimed exemption's limits plus the new hits, so the
-// next dialog lists everything the statement needs. The refusal is app-authored text with no data,
-// so callers return it without a result review.
+// refuseByLimits mints a fresh id covering the claimed limits plus the new hits, so the next dialog lists everything.
+// The refusal is app text with no data: callers skip the result review.
 func (s *Server) refuseByLimits(summary model.ConnectionSummary, ex *claimedExemption, hits []LimitHit, args runQueryArgs) (*mcp.CallToolResult, any, error) {
 	if ex != nil {
 		hits = mergeHits(ex.hits, hits)

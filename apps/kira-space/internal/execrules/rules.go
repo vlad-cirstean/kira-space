@@ -266,9 +266,8 @@ func (s Set) HasRules(tool string) bool {
 	return slices.ContainsFunc(s.rules, func(c compiled) bool { return c.rule.Tool == tool })
 }
 
-// DeniesOutside judges a raw command of a registered tool, whose verb and target were read lexically: it is
-// destructive, an empty verb matches any verb, and an unreadable target matches any target. Only a deny
-// counts; an allow or ask never turns a raw command silent, since the raw card always asks.
+// DeniesOutside judges a raw command of a registered tool whose verb and target were read lexically: destructive, an
+// empty verb matches any verb, an unreadable target any target. Only a deny counts, since the raw card always asks.
 func (s Set) DeniesOutside(tool, verb, target string, targetKnown bool) (Decision, bool) {
 	req := Request{Tool: tool, Verb: verb, Target: target, Effect: execcmd.Destructive}
 	for _, c := range s.rules {

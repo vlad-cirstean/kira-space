@@ -10,9 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// TestFilterHistoryReRecordMovesNotDuplicates pins the dedupe delete's use of SQLite's NULL-safe IS
-// operator: `where_text = NULL` never matches anything, so the obvious `=` form would let an entry
-// with a NULL where_text be re-inserted on every use and fill the history with copies of itself.
+// Dedupe must use SQLite's NULL-safe IS: `where_text = NULL` never matches, so `=` would re-insert a NULL where_text entry on every use.
 func TestFilterHistoryReRecordMovesNotDuplicates(t *testing.T) {
 	r := newFilterHistoryRepo(t)
 	seedConnection(t, r.DB, "c1")
@@ -33,9 +31,7 @@ func TestFilterHistoryReRecordMovesNotDuplicates(t *testing.T) {
 	}
 }
 
-// case 3: filter_history's per-path cap (regression — Record had no test at all before
-// this phase) still trims to 20 rows on its own path once the per-connection cap is nowhere
-// near being reached.
+// case 3: filter_history's per-path cap (20 rows) must still trim on its own path while the per-connection cap is far off.
 func TestFilterHistoryPerPathCapStillWorks(t *testing.T) {
 	r := newFilterHistoryRepo(t)
 	seedConnection(t, r.DB, "c1")
@@ -56,9 +52,8 @@ func TestFilterHistoryPerPathCapStillWorks(t *testing.T) {
 	}
 }
 
-// Past the per-connection cap (4,000 = metadata_cache's 200 paths/connection x filter_history's own
-// 20 rows/path), the least-recently-used path's rows are evicted and the most-recently-used path's
-// are not — the property a flat per-path cap alone cannot give.
+// Past the per-connection cap (4,000 = metadata_cache's 200 paths x filter_history's 20 rows/path), the least-recently-used
+// path's rows are evicted and the most-recent's are not; a flat per-path cap cannot do that.
 func TestFilterHistoryPerConnectionCapEvictsLeastRecentlyUsedPath(t *testing.T) {
 	r := newFilterHistoryRepo(t)
 	seedConnection(t, r.DB, "c1")
@@ -73,8 +68,7 @@ func TestFilterHistoryPerConnectionCapEvictsLeastRecentlyUsedPath(t *testing.T) 
 		t.Fatalf("prepare seed insert: %v", err)
 	}
 	base := time.Now().Add(-24 * time.Hour)
-	const total = 4000 // historyPerConnectionLimit, unexported — mirrored here as a literal the
-	// same way other repo tests mirror a private cap rather than exporting it.
+	const total = 4000 // mirrors the unexported historyPerConnectionLimit
 	for i := 0; i < total; i++ {
 		id := fmt.Sprintf("fh-%05d", i)
 		path := fmt.Sprintf("p%05d", i) // one row per path: the per-path cap (20) never fires here.
@@ -90,8 +84,7 @@ func TestFilterHistoryPerConnectionCapEvictsLeastRecentlyUsedPath(t *testing.T) 
 		t.Fatalf("commit seed tx: %v", err)
 	}
 
-	// One real Record call, on a brand-new path — this is what must trigger the per-connection
-	// sweep and push the connection from exactly at cap to one over.
+	// A new path's Record must trigger the per-connection sweep, taking the connection from exactly at cap to one over.
 	w := "newest"
 	if err := r.Record("c1", "new-path", &w, nil); err != nil {
 		t.Fatalf("Record: %v", err)
@@ -150,9 +143,7 @@ func TestFilterHistoryWhereTextOverCapIsTruncated(t *testing.T) {
 	}
 }
 
-// Built from a 2-byte rune ("é") repeated so its 4 KiB cut point falls exactly mid-character under
-// a naive byte truncation (4096 is even, so a 2-byte rune repeated would land clean — 3-byte runes
-// don't divide it evenly, which is the point).
+// A 3-byte rune repeated: 4096 is not a multiple of 3, so the 4 KiB cut falls mid-character under a naive byte truncation.
 func TestFilterHistoryWhereTextOverCapTruncatesOnRuneBoundary(t *testing.T) {
 	r := newFilterHistoryRepo(t)
 	seedConnection(t, r.DB, "c1")
@@ -208,9 +199,7 @@ func TestFilterHistoryOversizedOrderByIsDroppedNotCorrupted(t *testing.T) {
 	}
 }
 
-// TestFilterHistoryRecordsNothingWhenOnlyAnOversizedOrderByIsGiven is Record's own "nothing worth
-// recording" rule (pre-existing where==nil&&orderBy==nil early return), reached from a second
-// direction now that capOrderByJSON can itself turn a non-nil orderBy into nil.
+// Record's "nothing worth recording" early return, reached from a second direction: capOrderByJSON can turn a non-nil orderBy into nil.
 func TestFilterHistoryRecordsNothingWhenOnlyAnOversizedOrderByIsGiven(t *testing.T) {
 	r := newFilterHistoryRepo(t)
 	seedConnection(t, r.DB, "c1")

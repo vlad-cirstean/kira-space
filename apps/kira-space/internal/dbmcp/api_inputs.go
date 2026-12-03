@@ -58,8 +58,7 @@ func approvalInputsOf(p agentapi.Planned) []ApprovalInput {
 	return out
 }
 
-// noValueKept is the tail of an agent text for a request that did not go ahead: which asked-for inputs
-// stayed without a value. "" without a needed input.
+// noValueKept is the agent-text tail naming asked-for inputs left without a value; "" when none.
 func noValueKept(p agentapi.Planned) string {
 	var names []string
 	for _, in := range p.Inputs {
@@ -73,7 +72,6 @@ func noValueKept(p agentapi.Planned) string {
 	return "; no value was set for " + strings.Join(names, ", ")
 }
 
-// withNoValueKept appends the no-value note to a refusal result.
 func withNoValueKept(res *mcp.CallToolResult, p agentapi.Planned) *mcp.CallToolResult {
 	tail := noValueKept(p)
 	if res == nil || tail == "" || len(res.Content) != 1 {

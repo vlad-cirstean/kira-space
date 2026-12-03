@@ -216,7 +216,6 @@ func TestViewTokens(t *testing.T) {
 	for _, tc := range tests {
 		_, v := viewOfLine(t, wt, tc.line)
 		got := sum(v)
-		// drop the part of the sum the case does not pin: git -C carries no group
 		if got != tc.want {
 			t.Errorf("%s\n got: %s\nwant: %s", tc.line, got, tc.want)
 		}

@@ -10,8 +10,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 )
 
-// TestLocalStackProxyCounts is M8.1's own acceptance check: start a container, proxy one
-// GetQueueUrl through the counting proxy, and confirm the counter reads 1.
+// Starts a container, proxies one GetQueueUrl through the counting proxy, and confirms the counter reads 1.
 func TestLocalStackProxyCounts(t *testing.T) {
 	if !IsDockerAvailable() {
 		t.Skip(DockerUnavailableMessage)
@@ -53,7 +52,7 @@ func TestLocalStackProxyCounts(t *testing.T) {
 		t.Fatalf("proxy.Count() = %d after one GetQueueUrl, want 1", got)
 	}
 
-	// CreateQueue again — a different operation must not move the counter.
+	// A different operation must not move the counter.
 	if _, err := client.CreateQueue(ctx, &sqs.CreateQueueInput{QueueName: aws.String("proxy-test-queue-2")}); err != nil {
 		t.Fatalf("CreateQueue 2: %v", err)
 	}

@@ -13,8 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Resolved is what both adapters need from a ResolvedConnectionConfig before constructing their
-// own SDK client.
+// Resolved is what both adapters need before constructing their own SDK client.
 type Resolved struct {
 	AWS          aws.Config
 	BaseEndpoint string // "" when the connection has no options.endpoint override
@@ -26,8 +25,7 @@ func Resolve(ctx context.Context, cfg model.ResolvedConnectionConfig, kindLabel 
 	var opts []func(*awsconfig.LoadOptions) error
 
 	if cfg.Mode == "uri" && cfg.URI != nil {
-		// url.Parse is permissive (a malformed string parses with empty Host); the emptiness check below
-		// carries the "could not parse" case.
+		// url.Parse is permissive; the empty-Host check below carries the "could not parse" case.
 		u, err := url.Parse(*cfg.URI)
 		if err != nil || u.Hostname() == "" {
 			return Resolved{}, mapConfigError("could not parse the connection URI")
@@ -73,8 +71,7 @@ func Resolve(ctx context.Context, cfg model.ResolvedConnectionConfig, kindLabel 
 	return Resolved{AWS: awsCfg, BaseEndpoint: baseEndpoint}, nil
 }
 
-// mapConfigError is for a pre-connect configuration failure — a malformed URI or a missing region
-// — that never reaches the network at all.
+// mapConfigError maps a pre-connect failure (malformed URI, missing region) that never reaches the network.
 func mapConfigError(message string) *adapters.Error {
 	return adapters.New(adapters.CodeConnect, message, nil)
 }

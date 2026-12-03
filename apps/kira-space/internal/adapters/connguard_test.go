@@ -99,8 +99,7 @@ func TestConnGuardCloseWithin(t *testing.T) {
 	})
 }
 
-// A cancel popped from the tracker must keep the connection held past the cancelled query's own
-// release, however the two race: that is the whole point of registering it under the tracker lock.
+// A popped cancel must keep the connection held past the cancelled query's own release, however they race.
 func TestConnGuardCancelPopBlocksReleaseOfSameQuery(t *testing.T) {
 	type q struct{ g *ConnGuard }
 	for i := 0; i < 300; i++ {

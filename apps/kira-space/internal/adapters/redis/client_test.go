@@ -76,8 +76,7 @@ func TestResolveFields_RedissSchemeEnablesTLS(t *testing.T) {
 	}
 }
 
-// A plain redis:// URI must stay plaintext with no sslmode option set — the rediss:// fix must
-// not turn every URI into a TLS attempt.
+// A plain redis:// URI must stay plaintext; the rediss:// fix must not turn every URI into a TLS attempt.
 func TestResolveFields_PlainRedisSchemeStaysPlaintext(t *testing.T) {
 	uri := "redis://user:pw@redis.example.com:6379/0"
 	fields, _, err := resolveFields(model.ResolvedConnectionConfig{Mode: "uri", URI: &uri}, nil)

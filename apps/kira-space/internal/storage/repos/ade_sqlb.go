@@ -16,7 +16,6 @@ func adeOne[T any](q sqlb.Querier, b sqlb.Builder, scan func(*sql.Row) (*T, erro
 	return sqlitex.QueryOne(q, scan, query, args...)
 }
 
-// adeQual prefixes every column with alias.
 func adeQual(alias string, cols []string) []string {
 	out := make([]string, len(cols))
 	for i, c := range cols {
@@ -25,7 +24,6 @@ func adeQual(alias string, cols []string) []string {
 	return out
 }
 
-// adeCount runs SELECT COUNT(*) FROM table WHERE where(sb)...
 func adeCount(q sqlb.Querier, d sqlb.Dialect, table string, where func(sb *sqlbuilder.SelectBuilder) []string) (int, error) {
 	sb := d.Select("COUNT(*)").From(table)
 	if where != nil {

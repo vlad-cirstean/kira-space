@@ -19,9 +19,8 @@ func reviewRefusal(summary model.ConnectionSummary, reason string) *mcp.CallTool
 	return res
 }
 
-// maskStateFor is the masking a call applies: the connection's rules plus the columns withheld
-// until reviewed. A non-nil result refuses the call because the columns could not be checked; err
-// is an internal fault.
+// maskStateFor is the masking a call applies: connection rules plus columns withheld until reviewed. A non-nil result
+// refuses the call because the columns could not be checked; err is an internal fault.
 func (s *Server) maskStateFor(ctx context.Context, summary model.ConnectionSummary) (maskset, *mcp.CallToolResult, error) {
 	rules, err := s.cfg.MaskRules.MaskSetFor(summary.ID)
 	if err != nil {
@@ -62,10 +61,8 @@ func ranReviewRefusal(rv queryResolution, reason string) *mcp.CallToolResult {
 	return res
 }
 
-// settleResult makes the withheld set cover every result column. A column not in the statement's relations
-// (alias, computed, newly added) forces one refresh of those containers; it is withheld only if pending
-// there. At most one refresh per call. A non-nil result refuses because the refresh failed; the statement
-// already ran.
+// settleResult covers every result column in the withheld set: a column outside the statement's relations forces one
+// refresh and is withheld only if pending there. A non-nil result means that refresh failed after the statement ran.
 func (s *Server) settleResult(ctx context.Context, rv queryResolution, args runQueryArgs, set maskset, columns []page.ColumnDescriptor) (maskset, *mcp.CallToolResult) {
 	if set.known == nil {
 		return set, nil

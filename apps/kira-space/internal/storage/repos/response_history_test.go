@@ -11,9 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 )
 
-// Seven cases, each guarding a rule genuinely easy to get wrong when three caps and a generated
-// scope column interact (Record is "cache eviction with interacting rules", CLAUDE.md's own named
-// category) — not CRUD round trips.
+// Seven cases on rules easy to get wrong when three caps and a generated scope column interact.
 
 func newResponseHistoryRepo(t *testing.T) (*repos.ResponseHistoryRepo, *sql.DB) {
 	t.Helper()
@@ -348,8 +346,7 @@ func TestResponseHistoryAdopt(t *testing.T) {
 	}
 }
 
-// A security assertion, not a CRUD round trip: it is the test that would catch a future refactor
-// reintroducing the field.
+// Security: catches a future refactor reintroducing the wire field.
 
 func TestResponseHistoryRecordStripsWireBeforePersisting(t *testing.T) {
 	r, db := newResponseHistoryRepo(t)

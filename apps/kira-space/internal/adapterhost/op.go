@@ -6,8 +6,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// runOp folds host.RunOp and the value.(T) assertion; the caller resolves the adapter and keeps cache
-// bookkeeping.
+// runOp wraps host.RunOp with the value.(T) assertion; the caller resolves the adapter and cache bookkeeping.
 func runOp[T any](ctx context.Context, host *Host, connectionID, kind, opID string, tabID *string, adapter adapters.Adapter,
 	call func(ctx context.Context, adapter adapters.Adapter, op *adapters.OpCtx) (T, error),
 ) (T, error) {

@@ -8,8 +8,7 @@ import (
 // DefaultConsoleCap bounds one console batch. 10,000 rows matches the data tab's largest page size.
 var DefaultConsoleCap = page.ResultCap{Rows: 10_000, Bytes: 56 << 20}
 
-// ConsoleCapFor resolves req's cap: a zero field takes the default, a field above the default is
-// clamped down to it.
+// ConsoleCapFor resolves req's cap: a zero field takes the default, a larger one is clamped to it.
 func ConsoleCapFor(req model.ConsoleRequest) page.ResultCap {
 	c := req.Cap
 	if c.Rows <= 0 || c.Rows > DefaultConsoleCap.Rows {

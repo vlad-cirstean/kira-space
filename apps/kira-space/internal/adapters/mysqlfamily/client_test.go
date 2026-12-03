@@ -51,8 +51,7 @@ func TestBuildConfig_URIQueryParamsNeverReachDriverParams(t *testing.T) {
 	}
 }
 
-// TestBuildConfig_URISslmodeStillAppliesTLS is the other half: sslmode must keep working as a
-// real TLS setting once it stops being executed as SQL.
+// The other half: sslmode must keep working as a real TLS setting once it stops running as SQL.
 func TestBuildConfig_URISslmodeStillAppliesTLS(t *testing.T) {
 	mc, err := mysqlfamily.BuildConfig(uriCfg("mysql://u:p@host:3306/db?sslmode=verify-full"), "", noopProfile(), func(string, string) {})
 	if err != nil {
@@ -103,8 +102,7 @@ func TestBuildConfig_TLSConfigNameStableAcrossConnectionIDs(t *testing.T) {
 
 func ptr(s string) *string { return &s }
 
-// TestBuildConfig_URIUnknownSslmodeStillRejected preserves the existing "fail loudly on a typo"
-// behaviour for the one option this adapter does understand.
+// Unknown sslmode must still fail loudly on a typo.
 func TestBuildConfig_URIUnknownSslmodeStillRejected(t *testing.T) {
 	_, err := mysqlfamily.BuildConfig(uriCfg("mysql://u:p@host:3306/db?sslmode=bogus"), "", noopProfile(), func(string, string) {})
 	if err == nil {

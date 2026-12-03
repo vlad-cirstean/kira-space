@@ -10,11 +10,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page/wire"
 )
 
-// This file is dataframe.go's envelope: every response, error and event frame it sends is built
-// here, through the generated FlatBuffers code, and finished with the "KIF1" file identifier.
+// This file builds dataframe.go's response, error and event frames with the "KIF1" file identifier.
 
-// encodePayload writes payload and returns its offset and union tag. An unhandled payload type is a
-// programming error: caller reports E_INTERNAL, never encodes.
+// encodePayload writes payload and returns its offset and union tag; an unhandled type is a programming error, never encoded.
 func encodePayload(b *flatbuffers.Builder, payload any) (flatbuffers.UOffsetT, wire.Payload, error) {
 	switch v := payload.(type) {
 	case ReadResponse:
@@ -86,8 +84,7 @@ func encodePayload(b *flatbuffers.Builder, payload any) (flatbuffers.UOffsetT, w
 	}
 }
 
-// estimateFrameSize sizes the builder close to the wire size so NewBuilder avoids repeated grow-and-copy
-// (docs/PERF.md). Page payloads get a size-aware estimate; others a constant.
+// estimateFrameSize sizes the builder near the wire size to avoid grow-and-copy (docs/PERF.md); pages get a size-aware estimate.
 func estimateFrameSize(payload any) int {
 	switch v := payload.(type) {
 	case ReadResponse:
@@ -103,8 +100,7 @@ func estimateFrameSize(payload any) int {
 	}
 }
 
-// pageSizeEstimate pads the page byte size for FlatBuffers table/vtable overhead (docs/PERF.md).
-// Approximate: an undershoot costs one grow-and-copy.
+// pageSizeEstimate pads page bytes for FlatBuffers overhead; an undershoot costs one grow-and-copy.
 func pageSizeEstimate(rawBytes int) int {
 	return rawBytes + rawBytes/16 + 512
 }
@@ -128,7 +124,7 @@ func encodeResponse(id int, payload any) ([]byte, error) {
 	return b.FinishedBytes(), nil
 }
 
-// encodeError builds a `res`, !ok frame answering id with message/code. code and details may be empty.
+// encodeError builds a `res`, !ok frame answering id; code and details may be empty.
 func encodeError(id int, message, code string, details []byte) []byte {
 	b := flatbuffers.NewBuilder(0)
 	messageOff := b.CreateString(message)
@@ -160,7 +156,7 @@ func encodeError(id int, message, code string, details []byte) []byte {
 	return b.FinishedBytes()
 }
 
-// encodeEvent builds an `evt` frame — pushCacheStats's only caller.
+// encodeEvent builds an `evt` frame.
 func encodeEvent(topic string, payload any) ([]byte, error) {
 	b := flatbuffers.NewBuilder(estimateFrameSize(payload))
 	payloadOff, payloadType, err := encodePayload(b, payload)
@@ -179,7 +175,6 @@ func encodeEvent(topic string, payload any) ([]byte, error) {
 	return b.FinishedBytes(), nil
 }
 
-// createStringVector writes strs as a FlatBuffers vector of strings.
 func createStringVector(b *flatbuffers.Builder, strs []string) flatbuffers.UOffsetT {
 	offs := make([]flatbuffers.UOffsetT, len(strs))
 	for i, s := range strs {

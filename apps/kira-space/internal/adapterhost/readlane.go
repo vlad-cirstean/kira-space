@@ -108,7 +108,6 @@ func (l *readLanes) release(connectionID string, lane *readLane, closeIdle func(
 	lane.idle.Reset(l.idleAfter)
 }
 
-// take removes and returns connectionID's lane, if any.
 func (l *readLanes) take(connectionID string) *readLane {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -125,8 +124,7 @@ func (l *readLanes) takeAll() map[string]*readLane {
 	return all
 }
 
-// ExecuteRead runs req on the read lane (a second read-only-mode adapter); it never falls back to the main
-// adapter.
+// ExecuteRead runs req on the read lane; it never falls back to the main adapter.
 func (r *Router) ExecuteRead(ctx context.Context, req ExecuteRequestWire) (ExecuteResponse, error) {
 	primary, err := requireLiveAdapter(req.ConnectionID)
 	if err != nil {
@@ -162,7 +160,7 @@ func (r *Router) acquireLane(ctx context.Context, connectionID string, primary a
 	return r.openLane(ctx, connectionID, primary, cfg)
 }
 
-// openLane connects a fresh adapter with adapters.LaneConfig(cfg) and registers it, counted as in use.
+// openLane opens and registers a fresh lane, counted as in use.
 func (r *Router) openLane(ctx context.Context, connectionID string, primary adapters.Adapter, cfg model.ResolvedConnectionConfig) (*readLane, error) {
 	adapter, err := adapters.CreateAdapter(cfg.Kind, r.deps)
 	if err != nil {
@@ -202,7 +200,6 @@ func (l *readLanes) stopIdle(lane *readLane) {
 	}
 }
 
-// discard removes lane from the registry if it is still the registered one.
 func (l *readLanes) discard(connectionID string, lane *readLane) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()

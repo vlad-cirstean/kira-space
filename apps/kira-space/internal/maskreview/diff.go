@@ -27,9 +27,8 @@ type LiveColumn struct {
 	RelationKind string // table, view, matview
 }
 
-// Covered reports whether col is masked by a rule or reviewed as clear. A rule covers a column when its
-// column name matches ignoring case; the rule's table is ignored, as in masking (dbmcp render matches
-// result columns by name only). reviewed holds tableref.ColumnKey values.
+// Covered reports whether col is masked by a rule or reviewed as clear. A rule covers a column by case-insensitive
+// name; its table is ignored, as in masking. reviewed holds tableref.ColumnKey values.
 func Covered(kind string, col tableref.ColumnRef, rules []model.MaskRule, reviewed map[string]bool) bool {
 	for _, r := range rules {
 		if strings.EqualFold(strings.TrimSpace(r.ColumnName), col.Column) {

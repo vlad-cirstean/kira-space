@@ -110,8 +110,7 @@ func buildTruncatedPage(t *testing.T) []page.Page {
 	return []page.Page{b.Finish(page.UnpagedPosition(1))}
 }
 
-// sortMetricsByLabel is this package's rule for what parsers emit; normalize applies it
-// recursively so a Plan built here is compared against expected.json's sorted form.
+// normalizeNode sorts metrics by label recursively, so a built Plan compares against expected.json's sorted form.
 func normalizeNode(n Node) Node {
 	metrics := make([]Metric, len(n.Metrics))
 	copy(metrics, n.Metrics)

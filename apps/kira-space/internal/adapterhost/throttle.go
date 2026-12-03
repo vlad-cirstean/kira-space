@@ -14,8 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// throttleMaxWait bounds admit's wait (E_TIMEOUT) so a pathological rate/queue combination cannot look
-// hung.
+// throttleMaxWait bounds admit's wait (E_TIMEOUT) so a bad rate/queue combination cannot look hung.
 const throttleMaxWait = 30 * time.Second
 
 // throttleExemptKinds never lock a user out of connect, disconnect or test; other kinds fail closed. Cancel

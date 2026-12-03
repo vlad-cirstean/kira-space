@@ -1,4 +1,3 @@
-// buildDSN concatenates "file:" + path + "?" + query.
 package sqlite
 
 import (

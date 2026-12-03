@@ -41,8 +41,7 @@ func TestThrottle_BurstThenPaces(t *testing.T) {
 	}
 }
 
-// No SetThrottle call at all — the connection is unthrottled, RunOp must not delay it by even a
-// registry lookup's worth of hesitation, and no registry entry is ever created for it.
+// No SetThrottle: RunOp must not delay an unthrottled connection and creates no registry entry.
 func TestThrottle_UnsetMeansNoDelayAndNoEntry(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	const connID = "conn-throttle-unset"
@@ -81,8 +80,7 @@ func TestThrottle_LifecycleKindsBypassGate(t *testing.T) {
 		}
 	}
 
-	// test never carries a connection id at all — the ConnectionID != nil check alone already
-	// excludes it, verified here rather than assumed.
+	// test carries no connection id, so the ConnectionID != nil check alone excludes it.
 	start := time.Now()
 	_, _, err := h.RunOp(context.Background(), OpSpec{Kind: "test"}, noopFn)
 	if err != nil {
@@ -113,8 +111,7 @@ func TestThrottle_CancelledWhileQueued_NoEvents(t *testing.T) {
 		done <- err
 	}()
 
-	// RunOp registers the op in h.running before it ever reaches the throttle wait — poll for that
-	// registration rather than a fixed sleep, so this can't flake on a slow machine.
+	// RunOp registers the op before the throttle wait; poll for it instead of sleeping.
 	deadline := time.Now().Add(2 * time.Second)
 	for {
 		h.mu.Lock()
@@ -148,7 +145,6 @@ func TestThrottle_CancelledWhileQueued_NoEvents(t *testing.T) {
 	case e := <-events:
 		t.Errorf("expected zero events for a cancelled-while-queued op, got %+v", e)
 	case <-time.After(50 * time.Millisecond):
-		// none observed, as expected
 	}
 }
 
@@ -223,7 +219,6 @@ func TestThrottle_SerialPerConnection(t *testing.T) {
 	case <-time.After(100 * time.Millisecond):
 	}
 
-	// Another connection is unaffected.
 	if _, _, err := h.RunOp(context.Background(), OpSpec{Kind: "read", ConnectionID: strp("conn-other")}, noopFn); err != nil {
 		t.Fatal(err)
 	}

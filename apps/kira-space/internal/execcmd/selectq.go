@@ -104,8 +104,8 @@ func heapOver(base, limit uint64) bool {
 	return h > base && h-base > limit
 }
 
-// watchHeap cancels a run whose allocations grow the heap past selectHeapMax above base, read before the run starts. A single huge allocation is
-// already refused at compile time; this catches loops that build one gradually.
+// watchHeap cancels a run whose allocations grow the heap past selectHeapMax above base (read before the run starts).
+// A single huge allocation is already refused at compile time; this catches loops that build one gradually.
 func watchHeap(ctx context.Context, cancel context.CancelCauseFunc, base, limit uint64) {
 	t := time.NewTicker(10 * time.Millisecond)
 	defer t.Stop()
@@ -154,9 +154,8 @@ func RunValues(ctx context.Context, code *gojq.Code, input any) ([]any, error) {
 	return runValues(ctx, code, input, selectHeapMax)
 }
 
-// runGate admits one filter run at a time. The heap watchdog reads process-wide heap, so concurrent runs
-// would charge each other's allocations to themselves; serialised, growth during a run is its own, and
-// only a 256 MiB surge elsewhere in the process could still trip it.
+// runGate admits one filter run at a time: the heap watchdog reads process-wide heap, so concurrent runs would charge
+// each other's allocations; serialised, only a 256 MiB surge elsewhere in the process could trip it.
 var runGate = make(chan struct{}, 1)
 
 func runValues(ctx context.Context, code *gojq.Code, input any, heapMax uint64) ([]any, error) {

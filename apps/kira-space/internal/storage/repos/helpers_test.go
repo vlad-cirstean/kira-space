@@ -28,8 +28,7 @@ func newMetadataCacheRepo(t *testing.T) *repos.MetadataCacheRepo {
 	return &repos.MetadataCacheRepo{DB: newRepos(t).DB}
 }
 
-// seedConnection inserts a minimal connections row so a test can reference connID from a table
-// with a foreign key into connections(id) — foreign_keys=ON enforces this for real.
+// seedConnection inserts a minimal connections row for tests that reference connID through a foreign key.
 func seedConnection(t *testing.T, db *sql.DB, connID string) {
 	t.Helper()
 	now := kiratime.NowMs()

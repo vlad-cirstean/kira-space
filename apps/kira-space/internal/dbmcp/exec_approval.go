@@ -38,9 +38,8 @@ func (e *ApprovalExec) title() string {
 	return e.Plan.Title()
 }
 
-// execCommandPayload is the one command a card shows. Raw is the command as one shell-quoted line and View
-// its tokens; both are built from the argv that runs, with credential-shaped curl values masked. View is null
-// when the walk refuses the argv.
+// execCommandPayload is the one command a card shows: Raw is the shell-quoted line (credential-shaped curl values masked),
+// View its tokens, null when the walk refuses the argv.
 type execCommandPayload struct {
 	Binary string        `json:"binary"`
 	Raw    string        `json:"raw"`

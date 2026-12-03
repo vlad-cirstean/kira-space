@@ -20,8 +20,7 @@ const paramNull = "\x00null"
 // directly, where it unescapes a scalar one first, so escapeParamValue would double its backslashes.
 const paramRaw = "\x00raw:"
 
-// boundParams encodes bound values into ClickHouse parameter text, keyed by placeholder name. The
-// server parses each as the type the placeholder declares.
+// boundParams encodes bound values as ClickHouse parameter text keyed by placeholder name.
 func boundParams(params []model.BindParam) (map[string]string, error) {
 	if len(params) == 0 {
 		return nil, nil
@@ -76,5 +75,4 @@ func paramText(v adapters.ParamValue) string {
 
 var quoteEscaper = strings.NewReplacer(`\`, `\\`, `'`, `\'`)
 
-// quotedString is a list item in ClickHouse's quoted text form.
 func quotedString(s string) string { return "'" + quoteEscaper.Replace(s) + "'" }

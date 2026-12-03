@@ -13,8 +13,7 @@ const LaneOption = "kiraReadLane"
 // LanePoolSize is the pool cap for a lane on a driver that pools on its own.
 const LanePoolSize = 2
 
-// LaneConfig is cfg for a read lane: the read-only switch on and the pool cap marker, same
-// credentials.
+// LaneConfig is cfg for a read lane: read-only on, pool cap marker, same credentials.
 func LaneConfig(cfg model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
 	lane := cfg
 	lane.ReadOnly = true

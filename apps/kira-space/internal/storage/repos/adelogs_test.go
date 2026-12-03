@@ -8,8 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// The trim picks the shortest oldest prefix reaching the excess; compare against dropping chunks
-// one by one.
+// The trim picks the shortest oldest prefix reaching the excess; compared against dropping chunks one by one.
 func TestAdeLogsAppendTrim(t *testing.T) {
 	const cap = AdeLogTailBytes
 	full := strings.Repeat("a", AdeLogChunkBytes)

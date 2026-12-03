@@ -38,7 +38,6 @@ type topicConfigDoc struct {
 	Default bool   `json:"default"`
 }
 
-// buildTopicDefinition's Configuration section uses kadm.DescribeTopicConfigs.
 func buildTopicDefinition(ctx context.Context, adm *kadm.Client, topic string) (model.ObjectDefinition, error) {
 	meta, err := adm.Metadata(ctx, topic)
 	if err != nil {
@@ -67,8 +66,7 @@ func buildTopicDefinition(ctx context.Context, adm *kadm.Client, topic string) (
 	rc, onErr := resourceConfigs.On(topic, nil)
 	switch {
 	case cfgErr != nil, onErr != nil, rc.Err != nil:
-		// A missing section must not fail the whole tab — the same degradation shape the
-		// ACL-denied case already needs, just no longer the permanent state.
+		// A missing section must not fail the whole tab (same degradation as the ACL-denied case).
 		notes = append(notes, "Topic configuration could not be read.")
 	default:
 		configs := append([]kadm.Config(nil), rc.Configs...)
@@ -160,8 +158,7 @@ func buildGroupDefinition(ctx context.Context, adm *kadm.Client, groupID string)
 		memberDocs[i] = groupMemberDoc{ClientID: m.ClientID, ClientHost: m.ClientHost, MemberID: m.MemberID}
 	}
 
-	// A second, independent call — a group with read access but no offset-fetch permission still
-	// shows its Group/Members sections rather than failing the whole load.
+	// Independent call: a group lacking offset-fetch permission still shows its Group/Members sections.
 	offsetsSection := model.DefinitionSection{Title: i18n.T("backend.definition.section.committedOffsets.title", nil), Rows: []model.DefinitionSectionRow{}}
 	var offsetDocs []groupOffsetDoc
 	var notes []string

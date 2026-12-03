@@ -1,7 +1,6 @@
 package model
 
-// opKinds mirrors ops.ts's opKindSchema. Note 'ddl' is deliberately absent:
-// the legacy 'ddl'->'definition' coercion is dropped, not ported.
+// opKinds mirrors ops.ts's opKindSchema; 'ddl' is absent on purpose (the legacy 'ddl' to 'definition' coercion is dropped).
 var opKinds = map[string]bool{
 	"connect": true, "disconnect": true, "children": true, "describe": true, "definition": true,
 	"test": true, "read": true, "count": true, "mutate": true, "execute": true, "transfer": true,

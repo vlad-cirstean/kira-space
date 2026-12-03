@@ -54,9 +54,7 @@ func TestEnsureKeyConcurrentFirstMintConverges(t *testing.T) {
 	}
 }
 
-// TestEnsureKeyNoSuchConnectionReturnsNilNotAnUnpersistedKey pins the fail-closed direction of the
-// RowsAffected check: EnsureKey against an id with no connections row must never hand back a key
-// it generated but could not actually store.
+// EnsureKey on an id with no connections row must fail closed: never return a key it generated but could not store.
 func TestEnsureKeyNoSuchConnectionReturnsNilNotAnUnpersistedKey(t *testing.T) {
 	t.Setenv("KIRA_INSECURE_SECRETS", "1")
 	db := newRepos(t).DB
@@ -71,8 +69,7 @@ func TestEnsureKeyNoSuchConnectionReturnsNilNotAnUnpersistedKey(t *testing.T) {
 	}
 }
 
-// TestRegenerateNoSuchConnectionErrors pins setKey's own RowsAffected guard: Regenerate against a
-// missing connection must report failure rather than silently no-op'ing (M7 finding).
+// Regenerate against a missing connection must report failure, not no-op (setKey's RowsAffected guard).
 func TestRegenerateNoSuchConnectionErrors(t *testing.T) {
 	t.Setenv("KIRA_INSECURE_SECRETS", "1")
 	db := newRepos(t).DB
