@@ -16,3 +16,6 @@
 - apps/kira-space/internal/ade/statefile.go:25 state.yaml
 - apps/kira-space/internal/ade/statefile.go:285 state.yaml
 - apps/kira-space/internal/ade/agenttools.go:145 state.yaml
+- apps/kira-space/internal/ade/detailssubmit.go:229 state.yaml
+- apps/kira-space/internal/ade/gitintercept.go:473 state.yaml
+- apps/kira-space/internal/ade/gitintercept.go:96 state.yaml

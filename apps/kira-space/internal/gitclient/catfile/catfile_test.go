@@ -17,7 +17,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// skipWithoutGit is testx.SkipWithoutGit.
 var skipWithoutGit = testx.SkipWithoutGit
 
 func initRepo(t *testing.T) string {
@@ -76,8 +75,7 @@ func TestSession_Check_Missing(t *testing.T) {
 	}
 }
 
-// Guards CheckMany's in-order header reading across interleaved found and missing revs (missing gives zero
-// ObjectInfo).
+// Guards CheckMany's in-order header reading across interleaved found and missing revs.
 func TestSession_CheckMany_MixOfFoundAndMissing(t *testing.T) {
 	skipWithoutGit(t)
 	dir := initRepo(t)
@@ -124,15 +122,14 @@ func TestSession_CheckMany_MixOfFoundAndMissing(t *testing.T) {
 		t.Fatalf("hello.txt and second.txt resolved to the SAME oid (%s) — the response reader misaligned", infos[0].OID)
 	}
 
-	// The session must still work normally afterward — a misaligned read would leave the process's
-	// own response stream desynced for every subsequent request.
+	// The session must still work afterward: a misaligned read would desync every later request.
 	single, err := sess.Check(context.Background(), "HEAD:hello.txt")
 	if err != nil || single.OID != infos[0].OID {
 		t.Fatalf("Check after CheckMany = %+v, %v; want the same oid as infos[0] with no error", single, err)
 	}
 }
 
-// TestSession_CheckMany_Empty: zero revs is a no-op, not a hang waiting for a response never requested.
+// TestSession_CheckMany_Empty: zero revs is a no-op, not a hang.
 func TestSession_CheckMany_Empty(t *testing.T) {
 	skipWithoutGit(t)
 	dir := initRepo(t)
@@ -184,8 +181,8 @@ func TestSession_Check_MissingWithSpacesInEchoedInput(t *testing.T) {
 	sess := catfile.NewSession(catfile.Deps{Runner: gitclient.NewExecRunner(), GitPath: "git", Dir: dir}, 0)
 	defer sess.Close()
 
-	// git echoes this exact (space-containing) input back ahead of " missing" — the case
-	// readHeader's suffix-based recognition exists for.
+	// git echoes this space-containing input back ahead of " missing": the case readHeader's suffix
+	// recognition serves.
 	_, err := sess.Check(context.Background(), "HEAD:a file that does not exist.txt")
 	if !errors.Is(err, catfile.ErrMissing) {
 		t.Fatalf("got %v, want ErrMissing", err)
@@ -252,8 +249,8 @@ func TestSession_ReadOneShot_Missing(t *testing.T) {
 	}
 }
 
-// A newline in the rev cannot use --batch-check; resolves through the one-shot `rev-parse --verify`
-// fallback.
+// A newline in the rev cannot use --batch-check; it resolves through the one-shot `rev-parse
+// --verify`.
 func TestSession_CheckOneShot_NewlineRev(t *testing.T) {
 	skipWithoutGit(t)
 	dir := t.TempDir()
@@ -276,8 +273,7 @@ func TestSession_CheckOneShot_NewlineRev(t *testing.T) {
 	run("add", "-A")
 	run("commit", "-q", "-m", "add newline-path file")
 
-	// Independent oracle for the expected OID: `git hash-object` on the file's own bytes, a
-	// wholly different code path than either Check or CheckOneShot's own rev-parse.
+	// Independent oracle for the expected OID: `git hash-object` on the file's bytes.
 	hashOut, err := exec.Command("git", "-C", dir, "hash-object", name).Output()
 	if err != nil {
 		t.Fatalf("git hash-object: %v", err)
@@ -373,8 +369,8 @@ func TestSession_ReadOneShot_TooLarge_NeverReadsPastTheSizeCheck(t *testing.T) {
 	}
 }
 
-// killableProcess is a fake gitclient.Process whose Stdout can be switched, mid-life, to a
-// reader that returns io.EOF — simulating the child having been killed underneath the session.
+// killableProcess is a fake Process whose Stdout can switch to an io.EOF reader, simulating a
+// killed child.
 type killableProcess struct {
 	stdout *swappableReader
 	stdin  *bytes.Buffer
@@ -416,12 +412,10 @@ func TestSession_KilledProcess_FailsQueuedRequestsRatherThanHanging(t *testing.T
 	sess := catfile.NewSession(catfile.Deps{Runner: runner, GitPath: "git", Dir: "."}, 0)
 	defer sess.Close()
 
-	// First request succeeds against the live process.
 	if _, _, err := sess.Read(context.Background(), "first"); err != nil {
 		t.Fatalf("first Read: %v", err)
 	}
 
-	// Simulate the process dying: its stdout now yields EOF immediately.
 	runner.proc.stdout.r = bytes.NewReader(nil)
 	runner.failAll = true // every respawn attempt from here on fails, tripping the circuit breaker.
 
@@ -445,8 +439,7 @@ func TestSession_KilledProcess_FailsQueuedRequestsRatherThanHanging(t *testing.T
 	}
 }
 
-// Large batches must not deadlock: writing all revs before reading fills both pipes. Uses a real `git
-// cat-file --batch-check`, since pipe buffering is an OS property.
+// Large batches must not deadlock: writing all revs before reading fills both pipes.
 func TestSession_CheckMany_LargeBatchDoesNotDeadlock(t *testing.T) {
 	skipWithoutGit(t)
 	dir := initRepo(t)
@@ -497,14 +490,12 @@ func (w f8BlockedWriteCloser) Write(p []byte) (int, error) {
 }
 func (w f8BlockedWriteCloser) Close() error { return nil }
 
-// f8ErroringReader fails every Read immediately — standing in for whatever causes readResp
-// (readHeader, in production) to return a genuine error, independent of the write side above.
+// f8ErroringReader fails every Read at once, standing in for a readResp error.
 type f8ErroringReader struct{}
 
 func (f8ErroringReader) Read(p []byte) (int, error) { return 0, errors.New("simulated read failure") }
 
-// f8Process pairs the two: Close (persistentProcess.fail's own call) is what unblocks the writer,
-// exactly like killing a real process would close its stdin pipe out from under a stuck Write.
+// f8Process pairs the two: Close unblocks the writer, as killing a real process closes its stdin.
 type f8Process struct{ unblock chan struct{} }
 
 func (p *f8Process) Stdout() io.ReadCloser { return io.NopCloser(f8ErroringReader{}) }
@@ -527,8 +518,8 @@ func (r *f8Runner) Start(ctx context.Context, gitPath string, spec gitclient.Spe
 	return r.proc, nil
 }
 
-// On respErr, requestPipelined must fail() (close stdin) before draining writeErrCh, or a writer stuck on a
-// full pipe deadlocks the call and wedges the mutex.
+// On respErr, requestPipelined must fail() before draining writeErrCh, or a writer stuck on a full
+// pipe deadlocks.
 func TestSession_CheckMany_RespErrDoesNotDeadlockOnBlockedWrite(t *testing.T) {
 	runner := &f8Runner{proc: &f8Process{unblock: make(chan struct{})}}
 	sess := catfile.NewSession(catfile.Deps{Runner: runner, GitPath: "git", Dir: "."}, 0)
@@ -575,14 +566,12 @@ func (r *f9Runner) Start(ctx context.Context, gitPath string, spec gitclient.Spe
 	return r.batchProc, nil
 }
 
-// --batch-check (gate) and --batch (read) are separate processes: a mutable rev can resolve to a larger
-// object between them.
+// --batch-check and --batch are separate processes: a mutable rev can grow between them.
 func TestSession_Read_ReCheckBatchSizeAgainstGate(t *testing.T) {
 	oid := strings.Repeat("a", 40)
 	bigContent := strings.Repeat("x", 999)
-	// Two Check() headers, both reporting the small size that passes the outer gate.
 	checkStdout := oid + " blob 5\n" + oid + " blob 5\n"
-	// The --batch side's first reply is 999 bytes, over the 50-byte gate that --batch-check never saw; the second is small.
+	// The --batch reply is 999 bytes, over the 50-byte gate --batch-check never saw.
 	batchStdout := oid + " blob 999\n" + bigContent + "\n" + oid + " blob 5\nhello\n"
 
 	runner := &f9Runner{
@@ -617,8 +606,7 @@ func TestSession_Read_ReCheckBatchSizeAgainstGate(t *testing.T) {
 	}
 }
 
-// f11BlockingReadCloser blocks every Read until closed — standing in for a hung child (or a
-// partial clone's lazy blob fetch stalled against its promisor remote) that never answers.
+// f11BlockingReadCloser blocks every Read until closed, standing in for a hung child.
 type f11BlockingReadCloser struct{ ch chan struct{} }
 
 func (r *f11BlockingReadCloser) Read(p []byte) (int, error) {
@@ -661,7 +649,6 @@ func TestSession_Check_CtxCancellationUnblocksAStalledReply(t *testing.T) {
 		done <- err
 	}()
 
-	// Give Check time to actually block on the stalled reply before cancelling.
 	time.Sleep(50 * time.Millisecond)
 	cancel()
 
@@ -675,8 +662,8 @@ func TestSession_Check_CtxCancellationUnblocksAStalledReply(t *testing.T) {
 	}
 }
 
-// A request ctx is cancelled the instant the handler returns. The ctx watcher must not
-// close the healthy persistent process (or trip the circuit breaker) when that cancel lands.
+// A request ctx is cancelled the instant the handler returns; the watcher must not close the
+// healthy process.
 func TestSession_CancelAfterSuccessDoesNotKillProcess(t *testing.T) {
 	skipWithoutGit(t)
 	dir := initRepo(t)
@@ -702,8 +689,8 @@ func (r *freshStallRunner) Start(ctx context.Context, gitPath string, spec gitcl
 	return &f11Process{stdout: &f11BlockingReadCloser{ch: make(chan struct{})}}, nil
 }
 
-// a cancel mid-read kills the child but is not a process fault; it must return ctx.Err() and
-// never count toward the circuit breaker.
+// A cancel mid-read kills the child but is no process fault: return ctx.Err(), never count toward
+// the breaker.
 func TestSession_CancelMidReadDoesNotTripCircuitBreaker(t *testing.T) {
 	runner := &freshStallRunner{}
 	sess := catfile.NewSession(catfile.Deps{Runner: runner, GitPath: "git", Dir: "."}, 0)
@@ -722,7 +709,7 @@ func TestSession_CancelMidReadDoesNotTripCircuitBreaker(t *testing.T) {
 	}
 }
 
-// a newline in a rev would make git answer twice and leave a stray reply for the next caller.
+// A newline in a rev would make git answer twice, leaving a stray reply for the next caller.
 func TestSession_NewlineRevRejectedAndStreamStaysInStep(t *testing.T) {
 	skipWithoutGit(t)
 	dir := initRepo(t)

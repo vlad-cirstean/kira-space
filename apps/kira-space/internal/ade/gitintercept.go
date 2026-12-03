@@ -19,8 +19,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// Plain git for a task session through exec. PlanGit maps the folder to the task's row, the repo's main
-// checkout or another task's worktree and refuses what the task may not do; RunGit runs under the repo lock, then reconciles rows.
+// Plain git for task sessions through exec: PlanGit refuses what the task may not do; RunGit runs
+// under the repo lock.
 
 type gitSite int
 
@@ -41,12 +41,12 @@ type gitPlanned struct {
 	call agentmcp.SpaceCall
 }
 
-// GitExec is the board's git for exec. TaskBoard.RunGit is the sandbox's spawn, so the seam is an adapter.
+// GitExec is the board's git for exec; TaskBoard.RunGit is the sandbox's spawn, so this seam is an
+// adapter.
 func (b *TaskBoard) GitExec() dbmcp.GitExec { return gitExec{b} }
 
 type gitExec struct{ b *TaskBoard }
 
-// PlanGit implements dbmcp.GitExec.
 func (g gitExec) PlanGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []string) (dbmcp.GitPlan, error) {
 	b := g.b
 	ctx = gitOrigin(ctx, o)
@@ -57,7 +57,8 @@ func (g gitExec) PlanGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []str
 	return dbmcp.GitPlan{Repo: p.nick, Dir: p.dir}, nil
 }
 
-// ProtectedFiles implements dbmcp.GitExec: the Kira-owned files of the task folder, the same list the sandbox denies.
+// ProtectedFiles implements dbmcp.GitExec: the task folder's Kira-owned files, as the sandbox
+// denies.
 func (g gitExec) ProtectedFiles(o dbmcp.ApprovalOrigin) []string {
 	if g.b.deps.FilesDir == "" || o.TaskID == "" {
 		return nil
@@ -65,7 +66,8 @@ func (g gitExec) ProtectedFiles(o dbmcp.ApprovalOrigin) []string {
 	return taskFolderDenyFiles(filepath.Join(g.b.deps.FilesDir, pathSegment(o.TaskID)))
 }
 
-// RunGit implements dbmcp.GitExec. It plans again under the repo lock: the first plan may be minutes old.
+// RunGit implements dbmcp.GitExec; it plans again under the repo lock, as the first plan may be
+// minutes old.
 func (g gitExec) RunGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []string) (dbmcp.GitOutcome, error) {
 	b := g.b
 	ctx = gitOrigin(ctx, o)
@@ -83,13 +85,11 @@ func (g gitExec) RunGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []stri
 	out, err := b.runPlanned(ctx, p)
 	mu.Unlock()
 	if err != nil {
-		// A stopped fetch or push may have moved refs; reconcile is idempotent.
 		if ctx.Err() != nil {
 			b.reconcileAfterGit(context.WithoutCancel(ctx), p, true)
 		}
 		return out, err
 	}
-	// A read verb moves no ref, HEAD or worktree: the pass would only spend one inventory spawn per live row.
 	if out.ExitCode == 0 && p.cmd.Op != execcmd.GitRead {
 		out.Notes = b.reconcileAfterGit(ctx, p, false)
 	}
@@ -97,7 +97,6 @@ func (g gitExec) RunGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []stri
 	return out, nil
 }
 
-// gitOrigin marks the git spawns of an exec call as ade work for the op log.
 func gitOrigin(ctx context.Context, o dbmcp.ApprovalOrigin) context.Context {
 	return oplog.WithOrigin(ctx, oplog.Origin{Module: oplog.ModuleADE, Trigger: oplog.TriggerMCP, Label: "MCP exec", TaskID: o.TaskID})
 }
@@ -114,11 +113,11 @@ func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (dbmcp.GitOut
 	case execcmd.GitFetch, execcmd.GitPush, execcmd.GitPushDelete:
 		kind = gitsession.GitRunRemote
 	}
-	// No editor can open: a merge or revert takes its default message.
 	env := []string{"GIT_EDITOR=true", "GIT_MERGE_AUTOEDIT=no"}
 	args := p.cmd.Argv
 	if b.taskSandboxed(ctx, p.tc) {
-		// A hook is repo-controlled code the sandboxed agent can write, and exec runs the command outside the sandbox.
+		// A hook is repo-controlled code a sandboxed agent can write, and exec runs it outside the
+		// sandbox.
 		args = append([]string{"-c", "core.hooksPath=" + hooksOff}, args...)
 	}
 	res, err := entry.RunGit(ctx, p.dir, args, env, kind)
@@ -128,7 +127,6 @@ func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (dbmcp.GitOut
 	return dbmcp.GitOutcome{Stdout: string(res.Stdout), Stderr: string(res.Stderr), ExitCode: res.ExitCode, Truncated: res.StdoutTruncated}, nil
 }
 
-// hooksOff is a core.hooksPath that holds no hooks.
 var hooksOff = func() string {
 	if runtime.GOOS == "windows" {
 		return "NUL"
@@ -136,7 +134,6 @@ var hooksOff = func() string {
 	return "/dev/null"
 }()
 
-// taskSandboxed says a sandboxed run holds any branch of the task.
 func (b *TaskBoard) taskSandboxed(ctx context.Context, tc *taskCtx) bool {
 	return slices.ContainsFunc(tc.branches, func(br model.AdeTaskBranch) bool {
 		return br.Name != "" && b.branchSandboxed(ctx, br)
@@ -166,7 +163,6 @@ func (b *TaskBoard) planGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []
 	return p, nil
 }
 
-// gitFolder is the folder the command runs in: -C against the session folder, symlinks resolved.
 func gitFolder(cwd, dir string) (string, error) {
 	switch {
 	case dir == "":
@@ -192,7 +188,6 @@ func evalDir(p string) string {
 	return p
 }
 
-// within reports whether dir is base or inside it.
 func within(dir, base string) bool {
 	if base == "" {
 		return false
@@ -201,7 +196,6 @@ func within(dir, base string) bool {
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
-// gitSite maps p.dir to a row of the task, a main checkout or another task's worktree.
 func (b *TaskBoard) gitSite(ctx context.Context, p *gitPlanned) error {
 	recs, err := b.deps.CodeRepos.List()
 	if err != nil {
@@ -261,7 +255,6 @@ func repoNick(tc *taskCtx, rec model.CodeRepo) string {
 	return rec.Name
 }
 
-// gitGate refuses what the task may not do at the folder; reads always pass.
 func (b *TaskBoard) gitGate(ctx context.Context, p *gitPlanned) error {
 	c := p.cmd
 	if c.Op == execcmd.GitRead {
@@ -335,7 +328,6 @@ func liveRowNamed(live []model.AdeTaskBranch, codeRepoID, name string) (model.Ad
 	return model.AdeTaskBranch{}, false
 }
 
-// takenText says why another live row of the repo already owns name, "" when none does.
 func (b *TaskBoard) takenText(live []model.AdeTaskBranch, p *gitPlanned, name string) string {
 	other, ok := liveRowNamed(live, p.rec.ID, name)
 	if !ok || (p.row != nil && other.ID == p.row.ID) {
@@ -380,7 +372,6 @@ func (b *TaskBoard) gateSwitch(ctx context.Context, p *gitPlanned, live []model.
 	return b.openCRRefusal(ctx, p, sb.Name, "switching")
 }
 
-// openCRRefusal refuses when branch has an open change request: the row would lose it.
 func (b *TaskBoard) openCRRefusal(ctx context.Context, p *gitPlanned, branch, what string) error {
 	entry, err := b.openRepo(ctx, p.rec.ID)
 	if err != nil {
@@ -453,7 +444,6 @@ func countNamed(live []model.AdeTaskBranch, codeRepoID, name string) int {
 	return n
 }
 
-// gateDelete refuses to delete a reserved branch or one another task's row stands on.
 func (b *TaskBoard) gateDelete(p *gitPlanned, live []model.AdeTaskBranch) error {
 	for _, name := range p.cmd.Names {
 		if text, err := b.reservedBranchText(context.Background(), p.rec.ID, name); err != nil {
@@ -480,8 +470,8 @@ func (b *TaskBoard) gateDelete(p *gitPlanned, live []model.AdeTaskBranch) error 
 	return nil
 }
 
-// NextWorktreePath is a fresh folder an agent may give git worktree add for the repo.
-// The path stays the same until a folder exists there, so state.yaml does not change on every write.
+// NextWorktreePath is a fresh folder an agent may give git worktree add; stable until a folder
+// exists, so state.yaml does not change per write.
 func (b *TaskBoard) NextWorktreePath(repoName string) string {
 	parent := filepath.Join(WorktreesBase(b.deps.HomeDir), pathSegment(repoName))
 	if v, ok := b.nextWT.Load(parent); ok {
@@ -540,7 +530,6 @@ func (b *TaskBoard) gateWorktreeAdd(ctx context.Context, p *gitPlanned, live []m
 	return nil
 }
 
-// ownFolderRow finds the task row whose own folder is path.
 func (b *TaskBoard) ownFolderRow(p *gitPlanned, path string) (model.AdeTaskBranch, bool) {
 	for _, br := range p.tc.branches {
 		if own := b.ownWorktreePath(p.rec.Name, br); own != "" && filepath.Clean(own) == path {
@@ -571,8 +560,7 @@ func (b *TaskBoard) gateWorktreeRm(ctx context.Context, p *gitPlanned) error {
 	return nil
 }
 
-// sandboxRemoteRefusal refuses a remote command while a sandboxed run holds any branch of the task, whatever
-// folder the command names.
+// sandboxRemoteRefusal refuses a remote command while a sandboxed run holds any branch of the task.
 func (b *TaskBoard) sandboxRemoteRefusal(ctx context.Context, p *gitPlanned) error {
 	if b.taskSandboxed(ctx, p.tc) {
 		return errors.New("a sandboxed run cannot fetch, pull or push. Use state remote.fetch or branch.push")
@@ -580,8 +568,8 @@ func (b *TaskBoard) sandboxRemoteRefusal(ctx context.Context, p *gitPlanned) err
 	return nil
 }
 
-// gateRemote refuses fetch, pull and push for a sandboxed task, and a push of anything but the task's own
-// branches, or to a name the repo reserves or another task owns.
+// gateRemote refuses fetch, pull and push for a sandboxed task, and pushes of other tasks' or
+// reserved branches.
 func (b *TaskBoard) gateRemote(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error {
 	if err := b.sandboxRemoteRefusal(ctx, p); err != nil {
 		return err

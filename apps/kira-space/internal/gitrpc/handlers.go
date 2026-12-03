@@ -16,51 +16,49 @@ import (
 	"github.com/kirathecat/kira-studio/internal/notify"
 )
 
-// Deps is everything a Router needs; nothing more reaches it.
 type Deps struct {
 	Discovery     *gitclient.Discovery
 	Runner        gitclient.Runner
 	Registry      *gitsession.Registry
 	ServerVersion string
-	// Askpass is the credential broker; nil when it failed to start (every remote op then runs without askpass interposition, never a fatal boot error).
-	Askpass *gitaskpass.Broker
-	// DateFormat reads Kira Space's appearance.dateFormat; nil means "relative".
+	// Askpass is the credential broker; nil when it failed to start (remote ops then run without
+	// askpass).
+	Askpass    *gitaskpass.Broker
 	DateFormat func() string
 }
 
-// Handlers is gitrpc's two-function method table; gitrpc must not import internal/bridge, which adapts these onto GitService and the graph data plane.
+// Handlers is gitrpc's method table; gitrpc must not import internal/bridge, which adapts it.
 type Handlers struct {
-	Request func(ctx context.Context, method string, params json.RawMessage) (any, error)
-	// GraphStream serves graph.stream for the graph data plane, calling emit per chunk.
+	Request     func(ctx context.Context, method string, params json.RawMessage) (any, error)
 	GraphStream func(ctx context.Context, params json.RawMessage, emit func(payload any, blob []byte) error) error
 }
 
-// repoSettingsQueueCap bounds each connection's repoSettings.changed mailbox; a full queue drops its oldest entry, since every payload is a full snapshot.
+// repoSettingsQueueCap bounds each connection's repoSettings.changed mailbox; a full queue drops
+// the oldest, as every payload is a full snapshot.
 const repoSettingsQueueCap = 8
 
-// Router builds a per-connection Handlers over one shared Deps, so repository-touching methods route through that connection's
-// gitsession.Conn (its holds, its Emit) rather than a global registry.
+// Router builds a per-connection Handlers over one shared Deps, routing repository methods through
+// that connection's gitsession.Conn.
 type Router struct {
 	deps Deps
 
-	// repoSettingsChanged fans out repoSettings.set's result to every connected client, not only the one that changed it (the cross-connection
-	// regression guard); one Router-wide notify.Emitter, as dbmcp and gitcred use.
+	// repoSettingsChanged fans repoSettings.set's result out to every connected client, not only
+	// the setter.
 	repoSettingsChanged notify.Emitter[RepoSettingsChangedPayload]
 }
 
-// New constructs a Router over deps.
 func New(deps Deps) *Router { return &Router{deps: deps} }
 
-// ForConn returns the Handlers internal/bridge serves for one connection: c is closed over by repo.open/repo.close (close releases this connection's hold, never evicts globally).
-// It subscribes c to repoSettingsChanged until c.Done; c.Emit is mutex-guarded because c.SetEmit runs just after ForConn returns, so a racing event no-ops.
-// Each connection gets a bounded mailbox (repoSettingsQueueCap) and one forwarding goroutine (several could reorder), so a wedged connection stalls only itself; dropping the oldest is safe.
+// ForConn returns one connection's Handlers; a bounded mailbox and one forwarder stall only a
+// wedged connection.
 func (r *Router) ForConn(c *gitsession.Conn) Handlers {
 	settingsQueue := make(chan RepoSettingsChangedPayload, repoSettingsQueueCap)
 	unsubscribeRepoSettings := r.repoSettingsChanged.Subscribe(func(payload RepoSettingsChangedPayload) {
 		select {
 		case settingsQueue <- payload:
 		default:
-			// The queue is full (the connection is badly behind): drop the oldest snapshot and enqueue the newest; both selects have a default so a race with the draining goroutine never blocks.
+			// Queue full: drop the oldest snapshot and enqueue the newest; both selects default, so
+			// a race never blocks.
 			select {
 			case <-settingsQueue:
 			default:
@@ -100,10 +98,8 @@ func (r *Router) ForConn(c *gitsession.Conn) Handlers {
 	}
 }
 
-// requestHandler is one requestHandlers entry's uniform signature; each entry adapts its handler (handleAppInit takes no c/params, handleRepoClose is a package func).
 type requestHandler func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
 
-// requestHandlers is ForConn's dispatch table: one entry per RPC method Request accepts.
 var requestHandlers = map[string]requestHandler{
 	"app.init": func(r *Router, ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 		return r.handleAppInit(ctx), nil
@@ -290,7 +286,7 @@ func (r *Router) dateFormat() string {
 	return r.deps.DateFormat()
 }
 
-// gitPathFrom names Registry.Settings' three-value destructure so Discovery.Status call sites do not repeat it; only the third value (git path) is used.
+// gitPathFrom names Registry.Settings' three-value destructure; only the git path is used.
 func gitPathFrom(reg *gitsession.Registry) string {
 	_, _, gitPath := reg.Settings()
 	return gitPath
@@ -318,7 +314,7 @@ func (r *Router) handleRepoOpen(ctx context.Context, c *gitsession.Conn, params 
 		}
 		return nil, mapGitError(err)
 	}
-	// Compose the summary with the entry's LIVE head, not the value Identify froze at the first window's open: a later window must see HEAD as it stands now.
+	// Compose the summary with the entry's live head, not the head Identify froze at first open.
 	if entry, ok := c.Entry(summary.RepoID); ok {
 		if head, herr := entry.Head(ctx); herr == nil {
 			summary.Head = head
@@ -335,18 +331,19 @@ func handleRepoClose(c *gitsession.Conn, params json.RawMessage) (any, error) {
 	if p.RepoID == "" {
 		return nil, ipcerr.Contract("gitrpc: repo.close: repoId is required")
 	}
-	// CloseRepo's map is keyed by the NFC RepoID (Identify normalizes); a decomposed repoId for a non-ASCII path used to no-op silently,
-	// leaking the connection's RepoEntry refcount and watcher subscription.
+	// CloseRepo's map is keyed by the NFC RepoID; a decomposed non-ASCII repoId used to no-op,
+	// leaking the RepoEntry refcount.
 	c.CloseRepo(gitpath.CleanNFC(p.RepoID)) // idempotent: repo.close always answers {}
 	return struct{}{}, nil
 }
 
-// mapGitError turns gitclient's closed error vocabulary into ipcerr codes so classification survives the wire: the bridge folds any
-// non-*ipcerr.Error into E_INTERNAL, but a git failure must cross as E_GIT_<KIND>.
+// mapGitError turns gitclient's error kinds into ipcerr codes: the bridge folds any other error
+// into E_INTERNAL, but git failures must cross as E_GIT_<KIND>.
 func mapGitError(err error) error {
 	switch {
 	case errors.Is(err, gitsession.ErrRepoNotHeld), errors.Is(err, gitsession.ErrRepoTornDown):
-		// Ordinary under concurrency: a request racing repo.close, teardown or a replaced walk. The client must tell this from a server fault.
+		// Ordinary under concurrency: a request racing close or teardown; the client must tell it
+		// from a server fault.
 		return ipcerr.T(ipcerr.CodeConflict, "backend.space.gitrpc.repoNotOpen.body", nil)
 	case errors.Is(err, catfile.ErrInvalidRev):
 		return ipcerr.BadRequest(err.Error())
@@ -360,7 +357,6 @@ func mapGitError(err error) error {
 	return ipcerr.New(string(gitErrorCode(kind)), err.Error())
 }
 
-// gitErrorCode maps gitclient's closed ErrorKind vocabulary to its E_GIT_* wire code.
 func gitErrorCode(kind gitclient.ErrorKind) ipcerr.Code {
 	switch kind {
 	case gitclient.KindNotARepository:

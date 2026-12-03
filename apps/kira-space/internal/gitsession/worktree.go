@@ -20,8 +20,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// WorktreeLockInfo/WorktreePrunableInfo mirror the wire's locked/prunable: {reason: string} or null, never a
-// bare boolean plus a separate string.
+// WorktreeLockInfo and WorktreePrunableInfo mirror the wire: {reason: string} or null.
 type WorktreeLockInfo struct {
 	Reason string `json:"reason"`
 }
@@ -29,7 +28,8 @@ type WorktreePrunableInfo struct {
 	Reason string `json:"reason"`
 }
 
-// WorktreeEntry mirrors the wire shape; Head/Branch are nil, not "", for the bare/orphan/detached cases.
+// WorktreeEntry mirrors the wire shape; Head and Branch are nil, not "", for bare, orphan and
+// detached.
 type WorktreeEntry struct {
 	Path          string                `json:"path"`
 	Head          *string               `json:"head"`
@@ -50,8 +50,8 @@ func nonEmpty(s string) *string {
 	return &s
 }
 
-// rawWorktreeList spawns WorktreeListArgs and parses it: the one spawn shared by worktree.list, both preflights
-// and the remove re-check; never cached.
+// rawWorktreeList spawns WorktreeListArgs and parses it: the one spawn shared by worktree.list,
+// preflights and the remove re-check; never cached.
 func (e *RepoEntry) rawWorktreeList(ctx context.Context) ([]porcelain.WorktreeRecord, error) {
 	raw, err := e.runOne(ctx, porcelain.WorktreeListArgs())
 	if err != nil {
@@ -70,8 +70,8 @@ func findWorktree(records []porcelain.WorktreeRecord, path string) (porcelain.Wo
 	return porcelain.WorktreeRecord{}, false
 }
 
-// Worktrees: `worktree list`'s first record is the main worktree, so IsMain is positional. OpenElsewhere
-// comes from e.isOpen (Registry.IsOpen) for every entry but the current worktree (never for IsCurrent).
+// Worktrees: the first `worktree list` record is main, so IsMain is positional; OpenElsewhere comes
+// from e.isOpen, never for IsCurrent.
 func (e *RepoEntry) Worktrees(ctx context.Context) ([]WorktreeEntry, error) {
 	records, err := e.rawWorktreeList(ctx)
 	if err != nil {
@@ -101,7 +101,6 @@ func (e *RepoEntry) Worktrees(ctx context.Context) ([]WorktreeEntry, error) {
 	return out, nil
 }
 
-// WorktreeAddParams is preflight.worktreeAdd's request, minus repoId.
 type WorktreeAddParams struct {
 	Path       string
 	Mode       string // "existingBranch" | "newBranch" | "detach"
@@ -109,8 +108,8 @@ type WorktreeAddParams struct {
 	StartPoint string
 }
 
-// isPathInsideRepo: path (Abs, never symlink-resolved: a nesting question, not a security boundary, never a
-// blocker) lies inside root's working tree.
+// isPathInsideRepo: path (Abs, not symlink-resolved: a nesting question, not a security boundary)
+// lies inside root's working tree.
 func isPathInsideRepo(path, root string) bool {
 	absPath, err1 := filepath.Abs(path)
 	absRoot, err2 := filepath.Abs(root)
@@ -124,8 +123,8 @@ func isPathInsideRepo(path, root string) bool {
 	return rel == "." || (!strings.HasPrefix(rel, ".."+string(filepath.Separator)) && rel != "..")
 }
 
-// WorktreeAddPreflight is preflight.worktreeAdd: no spawn beyond the refs snapshot preflights already use, plus
-// one resolveCommit re-check for the start point and two os.Stat calls for the path.
+// WorktreeAddPreflight is preflight.worktreeAdd: no spawn beyond the refs snapshot, plus one
+// resolveCommit and two os.Stat calls.
 func (e *RepoEntry) WorktreeAddPreflight(ctx context.Context, p WorktreeAddParams) (gitpreflight.WorktreeAddPreflight, error) {
 	snapshot, err := e.refsSnapshot(ctx)
 	if err != nil {
@@ -152,7 +151,6 @@ func (e *RepoEntry) WorktreeAddPreflight(ctx context.Context, p WorktreeAddParam
 				break
 			}
 		}
-		// refsSnapshot drops this session's own worktree; for an add it is another worktree.
 		if branchCheckedOutElsewhere == nil && snapshot.Head.Kind == "branch" && snapshot.Head.Name == p.Branch {
 			root := e.Summary.Root
 			branchCheckedOutElsewhere = &root
@@ -189,8 +187,8 @@ func (e *RepoEntry) WorktreeAddPreflight(ctx context.Context, p WorktreeAddParam
 	}), nil
 }
 
-// runOneInDir runs a read-only spawn in another directory through this entry's read gate: worktree remove's dirty
-// check targets another worktree, but all worktrees under one `.git` share the object/ref store, so serializing with this entry's reads is correct.
+// runOneInDir runs a read-only spawn in another directory through this entry's read gate; worktrees
+// under one `.git` share the object store.
 func (e *RepoEntry) runOneInDir(ctx context.Context, dir string, args []string) ([]byte, error) {
 	var out []byte
 	err := e.Repo.Read(ctx, func(ctx context.Context) error {
@@ -206,9 +204,8 @@ func (e *RepoEntry) runOneInDir(ctx context.Context, dir string, args []string) 
 	return out, err
 }
 
-// DirtyToken fingerprints a worktree's uncommitted set as shown to the user: each non-ignored entry's kind,
-// status and path (an untracked directory is one path); "" means nothing is uncommitted. Discard confirms it, so
-// only paths the user saw are deleted. Contents are omitted so re-saving a listed file keeps the token valid.
+// DirtyToken fingerprints the uncommitted set the user saw (kind, status, path), "" when clean;
+// contents omitted.
 func DirtyToken(entries []porcelain.StatusEntry) string {
 	lines := make([]string, 0, len(entries))
 	for _, e := range entries {
@@ -225,7 +222,6 @@ func DirtyToken(entries []porcelain.StatusEntry) string {
 	return hex.EncodeToString(sum[:16])
 }
 
-// WorktreeRemovePreflight checks notAWorktree first and short-circuits every other read (security gate).
 func (e *RepoEntry) WorktreeRemovePreflight(ctx context.Context, path string) (gitpreflight.WorktreeRemovePreflight, error) {
 	records, err := e.rawWorktreeList(ctx)
 	if err != nil {
@@ -262,8 +258,8 @@ func (e *RepoEntry) WorktreeRemovePreflight(ctx context.Context, path string) (g
 	return gitpreflight.ClassifyWorktreeRemove(in), nil
 }
 
-// worktreeAddBlockedError maps ClassifyWorktreeAdd's five blocker kinds onto existing OpErrorKind values (the
-// contract's one new kind, WorktreeLocked, serves the remove side). A defensive host-side re-check: the dialog disables Create from the same preflight.
+// worktreeAddBlockedError maps ClassifyWorktreeAdd's blockers onto OpErrorKind values; a defensive
+// re-check, since the dialog disables Create from the same preflight.
 func worktreeAddBlockedError(pf gitpreflight.WorktreeAddPreflight) *OpError {
 	if len(pf.Blockers) == 0 {
 		return &OpError{Kind: "Unknown", Message: "This worktree cannot be created."}
@@ -283,8 +279,8 @@ func worktreeAddBlockedError(pf gitpreflight.WorktreeAddPreflight) *OpError {
 	}
 }
 
-// prepareWorktreeAdd re-runs the preflight classification host-side right before the write (a client preflight
-// may be stale), then builds one of the three explicit commit-ish argv variants; bare DWIM is unreachable.
+// prepareWorktreeAdd re-runs the preflight host-side right before the write (a client preflight may
+// be stale); bare DWIM is unreachable.
 func prepareWorktreeAdd(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error) {
 	pf, err := e.WorktreeAddPreflight(ctx, WorktreeAddParams{
 		Path: op.Path, Mode: op.Mode, Branch: op.Branch, StartPoint: op.StartPoint,
@@ -310,8 +306,8 @@ func prepareWorktreeAdd(ctx context.Context, e *RepoEntry, op OpRequest) (prepar
 	return prepared{argvList: [][]string{argv}}, nil
 }
 
-// worktreeRemoveBlockedError maps ClassifyWorktreeRemove's blockers: "locked" reuses WorktreeLocked (git's remedy);
-// the other four are structural refusals the UI disables, answered "Unknown" with a plain reason.
+// worktreeRemoveBlockedError maps ClassifyWorktreeRemove's blockers: "locked" reuses
+// WorktreeLocked, the other four are structural refusals.
 func worktreeRemoveBlockedError(pf gitpreflight.WorktreeRemovePreflight) *OpError {
 	if len(pf.Blockers) == 0 {
 		return &OpError{Kind: "Unknown", Message: "This worktree cannot be removed."}
@@ -331,14 +327,13 @@ func worktreeRemoveBlockedError(pf gitpreflight.WorktreeRemovePreflight) *OpErro
 	}
 }
 
-// WorktreeRemoveBlockedMessage is the plain-English reason the preflight blocks a removal, for callers
-// that refuse before running the op.
+// WorktreeRemoveBlockedMessage is the plain-English reason the preflight blocks a removal.
 func WorktreeRemoveBlockedMessage(pf gitpreflight.WorktreeRemovePreflight) string {
 	return worktreeRemoveBlockedError(pf).Message
 }
 
-// prepareWorktreeRemove re-runs the full preflight right before the write, never trusting the client's copy. The
-// dirty route re-derives the confirmation token and compares byte for byte, so a changed worktree is refused; force is decided server-side (fail safe).
+// prepareWorktreeRemove re-runs the full preflight right before the write; the dirty route
+// re-derives the token and compares, and force is decided server-side.
 func prepareWorktreeRemove(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error) {
 	pf, err := e.WorktreeRemovePreflight(ctx, op.Path)
 	if err != nil {
@@ -367,8 +362,8 @@ func prepareWorktreeRemove(ctx context.Context, e *RepoEntry, op OpRequest) (pre
 	return prepared{argvList: [][]string{gitops.WorktreeRemoveArgs(op.Path, force)}}, nil
 }
 
-// ParsePrepareTimeout parses the per-repo worktreePrepareTimeout leaf. A stored value that no longer
-// validates falls back to the default and is logged, never blocks the run.
+// ParsePrepareTimeout parses the per-repo worktreePrepareTimeout; an invalid stored value falls
+// back to the default and is logged.
 func ParsePrepareTimeout(stored string) (time.Duration, string) {
 	d, err := model.ParsePrepareTimeout(stored)
 	if err == nil {

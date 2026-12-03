@@ -24,7 +24,6 @@ const detailsEditKind = approvals.KindDetailsEdit
 
 func detailsItemID(taskID string) string { return detailsEditKind + ":" + taskID }
 
-// detailsEvents routes a submit's pending files into the approvals queue.
 type detailsEvents struct{ b *TaskBoard }
 
 func (e detailsEvents) Pending(_ context.Context, p taskfiles.PendingSubmit) error {
@@ -46,7 +45,6 @@ type detailsPayload struct {
 	Items     []detailsItemFile `json:"items"`
 }
 
-// addPending merges the files of one submit into the task's one open item.
 func (df *detailsFiles) addPending(b *TaskBoard, p taskfiles.PendingSubmit) {
 	df.mu.Lock()
 	m := df.pending[p.TaskID]
@@ -118,11 +116,10 @@ func (b *TaskBoard) titleOf(taskID string) string {
 	return taskTitle(t, br)
 }
 
-// detailsOwner answers details.edit items: the ref is the task id.
 type detailsOwner struct{ b *TaskBoard }
 
-// Answer approves or denies the pending files. Options are {approved: [paths]}; none approves every file.
-// A file left out of approved, and every file of a deny, is restored from the accepted copy.
+// Answer approves or denies pending files; none approved means all, and left-out files are
+// restored.
 func (o detailsOwner) Answer(taskID string, a approvals.Answer) error {
 	var opts struct {
 		Approved []string `json:"approved"`
@@ -174,7 +171,6 @@ func (o detailsOwner) Answer(taskID string, a approvals.Answer) error {
 	return errors.Join(errs...)
 }
 
-// submitMode tells SubmitFiles who asked: the finish flush, or the file watcher.
 type submitMode int
 
 const (
@@ -182,8 +178,8 @@ const (
 	watchPass
 )
 
-// SubmitFiles walks the named paths (all when empty) of the task folder as the calling session and returns every
-// file's outcome. A watch pass leaves the session's last sync alone: the agent has not read the mirror it triggers.
+// SubmitFiles walks the named paths (all when empty) as the calling session and returns each
+// outcome; a watch pass leaves the last sync alone.
 func (b *TaskBoard) SubmitFiles(ctx context.Context, taskID string, s detailsSession, paths []string, mode submitMode) (taskfiles.Result, error) {
 	if b.files == nil {
 		return taskfiles.Result{}, invalid("task files are off")
@@ -222,7 +218,6 @@ func (b *TaskBoard) SubmitFiles(ctx context.Context, taskID string, s detailsSes
 		b.markStateDirty(taskID, true)
 	}
 	if mode == explicitPass {
-		// After the mirror: Kira's own re-render of what the agent just submitted is not a collision for it.
 		df.mu.Lock()
 		df.lastSync[s.key] = b.deps.Now()
 		df.mu.Unlock()
@@ -231,8 +226,8 @@ func (b *TaskBoard) SubmitFiles(ctx context.Context, taskID string, s detailsSes
 	return res, nil
 }
 
-// recordFileErrors keeps the invalid and rejected results of an agent write for state.yaml and
-// drops the entry of every path a later result settled. It reports whether the set changed.
+// recordFileErrors keeps invalid and rejected agent-write results for state.yaml, dropping paths a
+// later result settled.
 func (df *detailsFiles) recordFileErrors(taskID string, named []string, res taskfiles.Result) bool {
 	df.mu.Lock()
 	defer df.mu.Unlock()
@@ -274,8 +269,8 @@ func (df *detailsFiles) recordFileErrors(taskID string, named []string, res task
 	return moved
 }
 
-// pruneGoneFileErrors drops entries of paths neither on disk nor indexed: the agent renamed or removed them
-// (a proof-folder hint names a folder no result names again). It reports whether the set changed.
+// pruneGoneFileErrors drops entries of paths neither on disk nor indexed: the agent renamed or
+// removed them.
 func (b *TaskBoard) pruneGoneFileErrors(taskID string) bool {
 	df := b.files
 	df.mu.Lock()
@@ -320,7 +315,6 @@ func (b *TaskBoard) pruneGoneFileErrors(taskID string) bool {
 	return true
 }
 
-// fileErrorsOf lists the task's open file errors, sorted by path; never nil.
 func (df *detailsFiles) fileErrorsOf(taskID string) []stateFileError {
 	df.mu.Lock()
 	defer df.mu.Unlock()
@@ -332,7 +326,7 @@ func (df *detailsFiles) fileErrorsOf(taskID string) []stateFileError {
 	return out
 }
 
-// hasFileError reports whether path has an open agent error: the agent is fixing it, so the disk banner skips it.
+// hasFileError reports whether path has an open agent error; the disk banner skips it.
 func (df *detailsFiles) hasFileError(taskID, path string) bool {
 	df.mu.Lock()
 	defer df.mu.Unlock()
@@ -340,7 +334,6 @@ func (df *detailsFiles) hasFileError(taskID, path string) bool {
 	return ok
 }
 
-// clearFileErrors drops the task's errors (its last agent is gone); the writer rewrites state.yaml.
 func (b *TaskBoard) clearFileErrors(taskID string) {
 	df := b.files
 	if df == nil {
@@ -356,8 +349,8 @@ func (b *TaskBoard) clearFileErrors(taskID string) {
 	}
 }
 
-// SyncTaskFiles applies the agent edits the watcher saw and raises the approval for what touches another agent's
-// content. Paths with no file and no index row are dropped; the reply matches the finish flush's, which the watcher drops.
+// SyncTaskFiles applies the agent edits the watcher saw and raises approval for what touches
+// another agent's content.
 func (b *TaskBoard) SyncTaskFiles(ctx context.Context, call agentmcp.SpaceCall, rels []string) (string, error) {
 	df := b.files
 	if df == nil {
@@ -386,7 +379,6 @@ func (b *TaskBoard) SyncTaskFiles(ctx context.Context, call agentmcp.SpaceCall, 
 		}
 	}
 	if len(kept) == 0 {
-		// Only removed paths: the entries the agent just fixed by removing them clear here.
 		if b.pruneGoneFileErrors(call.TaskID) {
 			b.markStateDirty(call.TaskID, true)
 			b.notifyBoardNow(taskChanged(call.TaskID))
@@ -401,7 +393,6 @@ func (b *TaskBoard) SyncTaskFiles(ctx context.Context, call agentmcp.SpaceCall, 
 	return submitReply(res), nil
 }
 
-// markSynced records a session's launch: later submits compare collisions against it.
 func (b *TaskBoard) markSynced(key string) {
 	if b.files == nil || key == "" {
 		return
@@ -411,8 +402,8 @@ func (b *TaskBoard) markSynced(key string) {
 	b.files.mu.Unlock()
 }
 
-// DiskChanges lists the files of the task folder that differ from what the app accepted, with the diff
-// of each text file. It stats; only a changed file is read.
+// DiskChanges lists task-folder files that differ from the accepted copy, with a diff per text
+// file; it stats, reading only changed files.
 func (b *TaskBoard) DiskChanges(ctx context.Context, taskID string) ([]adewire.DiskChange, error) {
 	df := b.files
 	if df == nil {
@@ -420,8 +411,8 @@ func (b *TaskBoard) DiskChanges(ctx context.Context, taskID string) ([]adewire.D
 	}
 	mu := b.taskMu(taskID)
 	if !mu.TryLock() {
-		// A task op holds the lock: answer its last result; its own push restats. An edit made outside Kira shows
-		// only after the op ends. With none cached the first answer must be real, so wait.
+		// A task op holds the lock: answer its last result; with none cached, wait for a real
+		// answer.
 		if last, ok := df.lastDisk(taskID); ok {
 			return last, nil
 		}
@@ -498,7 +489,6 @@ func (df *detailsFiles) diskGeneration(taskID string) uint64 {
 	return df.diskGen[taskID]
 }
 
-// storeDisk keeps out as the task's last answer unless a write dropped the cache since gen was read.
 func (df *detailsFiles) storeDisk(taskID string, out []adewire.DiskChange, gen uint64) {
 	df.diskMu.Lock()
 	defer df.diskMu.Unlock()
@@ -507,8 +497,8 @@ func (df *detailsFiles) storeDisk(taskID string, out []adewire.DiskChange, gen u
 	}
 }
 
-// dropDisk forgets the task's last DiskChanges answer after a write that changes it, so a cached
-// answer is never older than Kira's last write to the folder.
+// dropDisk forgets the last DiskChanges answer after a write, so a cached answer is never older
+// than Kira's last write.
 func (df *detailsFiles) dropDisk(taskID string) {
 	df.diskMu.Lock()
 	defer df.diskMu.Unlock()
@@ -516,13 +506,12 @@ func (df *detailsFiles) dropDisk(taskID string) {
 	delete(df.disk, taskID)
 }
 
-// AcceptDisk makes the named changes the accepted copy (Kira-written files are restored instead: only
-// Kira writes them). Empty paths means every change.
+// AcceptDisk makes the named changes (all if empty) the accepted copy; Kira-written files are
+// restored instead.
 func (b *TaskBoard) AcceptDisk(ctx context.Context, taskID string, paths []string) error {
 	return b.resolveDisk(ctx, taskID, paths, true)
 }
 
-// DiscardDisk restores the named files from the accepted copy.
 func (b *TaskBoard) DiscardDisk(ctx context.Context, taskID string, paths []string) error {
 	return b.resolveDisk(ctx, taskID, paths, false)
 }
@@ -569,7 +558,6 @@ func (b *TaskBoard) resolveDisk(ctx context.Context, taskID string, paths []stri
 	return errors.Join(errs...)
 }
 
-// TaskFolder is the absolute task folder, created on demand; "" when files are off.
 func (b *TaskBoard) TaskFolder(taskID string) (string, error) {
 	if b.files == nil {
 		return "", nil

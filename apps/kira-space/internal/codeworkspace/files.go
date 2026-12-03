@@ -13,24 +13,24 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// MaxListedFiles caps one IPC payload.
 const MaxListedFiles = 200_000
 
-// MaxReadBytes is the viewer cap, larger than the 2 MiB parse cap: showing a big file costs one allocation, parsing it costs symbols.
+// MaxReadBytes is the viewer cap, above the 2 MiB parse cap: showing a big file costs one
+// allocation, parsing costs symbols.
 const MaxReadBytes = 8 * 1024 * 1024
 
-// binarySniffBytes mirrors the rule: a NUL in the first 8 KiB marks a file binary.
 const binarySniffBytes = 8 * 1024
 
-// FileListing is the wire shape: Paths as git reported them (repository-relative, never NFC-normalized), Status from one porcelain snapshot.
+// FileListing is the wire shape: Paths as git reported them (repo-relative, not NFC-normalized),
+// Status from one porcelain snapshot.
 type FileListing struct {
 	Paths     []string          `json:"paths"`
 	Status    map[string]string `json:"status"`
 	Truncated bool              `json:"truncated"`
 }
 
-// ListFiles lists every tracked and untracked-not-ignored file in the session root (EnumerateAll) plus one `git status --porcelain=v2` snapshot
-// collapsed to the tree's four-value glyph: two sequential spawns, since this is a side-panel refresh, not a hot path.
+// ListFiles lists tracked and untracked-not-ignored files (EnumerateAll) plus one `git status
+// --porcelain=v2` snapshot: two sequential spawns, a side-panel refresh.
 func ListFiles(ctx context.Context, s *Session) (FileListing, error) {
 	paths, err := EnumerateAll(ctx, s.Runner, s.GitPath, s.Root)
 	if err != nil {
@@ -51,7 +51,6 @@ func ListFiles(ctx context.Context, s *Session) (FileListing, error) {
 	return FileListing{Paths: paths, Status: status, Truncated: truncated}, nil
 }
 
-// statusOverlay runs one `git status --porcelain=v2 -z` and collapses each entry to the tree's four-value glyph, keyed by repository-relative path.
 func statusOverlay(ctx context.Context, s *Session) (map[string]string, error) {
 	args := porcelain.StatusArgs()
 	res, err := gitclient.Run(ctx, s.Runner, s.GitPath, gitclient.Spec{Dir: s.Root, Args: args, ReadOnly: true})
@@ -77,10 +76,11 @@ func statusOverlay(ctx context.Context, s *Session) (map[string]string, error) {
 		case "untracked":
 			out[e.Path] = "?"
 		case "ordinary", "renamed":
-			// XY collapsed to the tree's four values: 'A'/'D' win over 'M' when either the staged or unstaged code says so (a real difference from HEAD).
+			// XY collapsed to four values: 'A' and 'D' win over 'M' when staged or unstaged says
+			// so.
 			out[e.Path] = collapseXY(e.Staged, e.Unstaged)
 		case "unmerged":
-			// A conflict has no glyph in this set (M/A/D/?); 'M' is nearest: content differs from HEAD.
+			// A conflict has no glyph in this set; 'M' is nearest: content differs from HEAD.
 			out[e.Path] = "M"
 		}
 	}
@@ -99,33 +99,32 @@ func collapseXY(staged, unstaged byte) string {
 	return "M"
 }
 
-// FileContent is the wire shape, mirroring the git contract's `file.read` result (found/tooLarge) plus `missing` (a listed path that no longer exists)
-// and `language` (the app's id, resolved from the extension only, never sniffed).
+// FileContent is the wire shape of the git contract's `file.read` result plus `missing` and
+// `language` (from the extension only).
 type FileContent struct {
-	Kind       string `json:"kind"` // found | binary | tooLarge | missing | unchanged
-	Text       string `json:"text"`
-	Bytes      int    `json:"bytes"`
-	LimitBytes int    `json:"limitBytes"`
-	Language   string `json:"language"`
-	// Stat identifies the bytes read; a caller passes it back as ifStat.
-	Stat *FileStat `json:"stat,omitempty"`
+	Kind       string    `json:"kind"` // found | binary | tooLarge | missing | unchanged
+	Text       string    `json:"text"`
+	Bytes      int       `json:"bytes"`
+	LimitBytes int       `json:"limitBytes"`
+	Language   string    `json:"language"`
+	Stat       *FileStat `json:"stat,omitempty"`
 }
 
-// FileStat is the identity a caller keeps to skip resending an unchanged file: size plus the SHA-256 of the bytes read.
-// Content is the only exact signal; mtime misses a same-size write within its granularity and any tool that restores it.
+// FileStat is the identity a caller keeps to skip resending an unchanged file: size plus SHA-256;
+// mtime misses same-size writes.
 type FileStat struct {
 	Size int64  `json:"size"`
 	Hash string `json:"hash"`
 }
 
-// ReadFile reads name through svc: a NUL in the first 8 KiB is binary, above MaxReadBytes is tooLarge, a deleted file is `missing`.
-// The type check runs on svc.Stat before open: opening a FIFO with no writer would hang the call or a search worker forever.
+// ReadFile reads name through svc: binary on a NUL in the first 8 KiB, tooLarge above MaxReadBytes,
+// else `missing`.
 func ReadFile(svc *fileservice.Service, name string) (FileContent, error) {
 	return ReadFileIf(svc, name, nil)
 }
 
-// ReadFileIf is ReadFile that answers kind "unchanged", with no content, when ifStat still matches
-// the file on disk. It still reads and hashes the file: the gate saves the payload, not the read.
+// ReadFileIf answers kind "unchanged", with no content, when ifStat still matches; it still reads
+// and hashes: the gate saves payload only.
 func ReadFileIf(svc *fileservice.Service, name string, ifStat *FileStat) (FileContent, error) {
 	limit := FileContent{LimitBytes: MaxReadBytes, Language: languageFor(name)}
 
@@ -138,7 +137,6 @@ func ReadFileIf(svc *fileservice.Service, name string, ifStat *FileStat) (FileCo
 		return FileContent{}, fmt.Errorf("codeworkspace: stat %s: %w", name, err)
 	}
 	if info.Dir || !info.Mode.IsRegular() {
-		// A FIFO, device, socket or anything else git enumeration would not list is treated as gone, never opened.
 		limit.Kind = "missing"
 		return limit, nil
 	}
@@ -154,7 +152,6 @@ func ReadFileIf(svc *fileservice.Service, name string, ifStat *FileStat) (FileCo
 		limit.Kind = "missing"
 		return limit, nil
 	case errors.Is(err, fileservice.ErrTooLarge):
-		// Grew past the gate between stat and read: info.Size is the best answer left for Bytes.
 		limit.Kind = "tooLarge"
 		limit.Bytes = int(info.Size)
 		return limit, nil
@@ -183,7 +180,7 @@ func ReadFileIf(svc *fileservice.Service, name string, ifStat *FileStat) (FileCo
 	return limit, nil
 }
 
-// languageByExt maps a lower-case extension to its Monaco language id. vue and svelte use the HTML grammar (Monaco has none for either).
+// languageByExt maps a lower-case extension to its Monaco language id; vue and svelte use HTML.
 var languageByExt = map[string]string{
 	"ts":       "typescript",
 	"tsx":      "typescript",
@@ -241,8 +238,8 @@ var languageByExt = map[string]string{
 	"lua":      "lua",
 }
 
-// languageFor maps relPath's extension (never sniffed) to this app's Monarch language id, else 'plaintext'.
-// Intentionally separate from the frontend's language.ts.
+// languageFor maps relPath's extension (never sniffed) to the app's Monarch language id, else
+// 'plaintext'.
 func languageFor(relPath string) string {
 	if strings.ToLower(filepath.Base(relPath)) == "dockerfile" {
 		return "dockerfile"
