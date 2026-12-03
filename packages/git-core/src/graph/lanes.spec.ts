@@ -18,7 +18,9 @@ import {
 } from './types.ts';
 
 /**
- * The canonical `feature` off `main`: feature's oldest commit (row 3) and main's row 4 both parent row 5, the merge base. Row 3's edge claimed feature's lane to row 5, disconnected from where it converges, so it is patched to bend into row 5's lane.
+ * The canonical `feature` off `main`: feature's oldest commit (row 3) and main's row 4 both parent
+ * row 5, the merge base. Row 3's edge claimed feature's lane to row 5, disconnected from where it
+ * converges, so it is patched to bend into row 5's lane.
  *
  * Six commits, topo order (row 0 newest), single-parent except the root:
  *   row 0 --> row 1 --> row 4 --\

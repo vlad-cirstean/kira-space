@@ -355,8 +355,7 @@ export function buildRowPlan(
  *
  * Each parent link classifies by the two rows' containing display rows:
  * - downward (`parentDisplayRow > displayRow`): kept, deduplicated per row, since a placeholder
- *   folds several
- *   hidden parents into one row and two on one later row must not become two lanes.
+ *   folds several hidden parents into one row and two on one later row must not become two lanes.
  * - internal (equal, inside a collapsed placeholder): dropped, hidden commits draw no lane to each
  *   other.
  * - upward cannot occur: display order is topological.

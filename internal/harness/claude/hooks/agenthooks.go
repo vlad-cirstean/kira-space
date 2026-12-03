@@ -1,6 +1,6 @@
-// Package hooks lives under root internal/, so Go's rule makes it importable from any app but it
-// cannot import an apps/<app>/internal/ package such as internal/bridge: a host's bridge turns
-// Options.OnEvent into a push event and this package's plain error into an ipcerr response.
+// Package hooks lives under root internal/, so any app can import it but it cannot import an
+// apps/<app>/internal/ package such as internal/bridge: a host's bridge turns Options.OnEvent into
+// a push event and the package's plain error into an ipcerr response.
 package hooks
 
 import (
@@ -24,8 +24,8 @@ import (
 
 const closeHTTPGraceTimeout = 5 * time.Second
 
-// Server owns, for its own lifetime: a 0700 temp directory, the generated hooks.json, the shim
-// script, a 0600 unix socket and the http.Server serving POST /hook over it.
+// Server owns, for its lifetime: a 0700 temp directory, hooks.json, the shim script, a 0600 unix
+// socket and the http.Server serving POST /hook on it.
 type Server struct {
 	hooksPath       string
 	quotedHooksPath string
@@ -46,8 +46,8 @@ func New(opts harness.HookOptions) (*Server, error) {
 		return nil, errors.New("curl not found; hooks cannot report")
 	}
 
-	// localsock.Listen is security boundary: no other OS user can read the shim, the
-	// token or reach the socket.
+	// localsock.Listen is the security boundary: no other OS user can read the shim or token or
+	// reach the socket.
 	ln, err := localsock.Listen(localsock.Options{DirPrefix: "kira-agent-", TokenBytes: 32})
 	if err != nil {
 		return nil, fmt.Errorf("claude hooks: %w", err)
@@ -97,7 +97,7 @@ func New(opts harness.HookOptions) (*Server, error) {
 	}
 	go func() {
 		if err := s.http.Serve(s.ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			_ = err // Serve's own error after Close is expected (listener closed); nothing to log.
+			_ = err // Serve's error after Close is expected; nothing to log.
 		}
 	}()
 
@@ -108,13 +108,12 @@ func (s *Server) Status() harness.HookStatus {
 	return harness.HookStatus{Running: true, SettingsPath: s.hooksPath}
 }
 
-// MCPToolTimeoutEnv lifts the CLI's 60 s limit on one MCP tool call: a tool that waits for the
-// user, such as Kira Space's state call waiting on an approval, holds its call open for up to 10
-// minutes.
+// MCPToolTimeoutEnv lifts the CLI's 60 s limit on one MCP tool call, since a tool waiting on the
+// user (Kira Space's state call awaiting approval) holds its call up to 10 minutes.
 var MCPToolTimeoutEnv = "MCP_TOOL_TIMEOUT=" + strconv.FormatInt(harness.MCPCallTimeout.Milliseconds(), 10)
 
 // The env carries KIRA_AGENT_HOOK_TOKEN in plain text: never return it from a bound method. The
-// host decides which launches get hooks (agent launches only) before this is reached.
+// host decides which launches get hooks (agent launches only).
 func (s *Server) Compose(terminalID, _, command string, addDirs []string) (string, []string) {
 	env := s.Env(terminalID)
 	statusLine := s.statusLine != nil && s.statusLine()
@@ -177,15 +176,14 @@ func (s *Server) ComposeInto(terminalID, _, command, configFile string, addDirs 
 	return command, env, nil
 }
 
-// SettingsPath is the generated hooks.json's own absolute path — internal/bridge/terminal.go's
-// `--settings` flag value, and the Settings section's own "outside your project" proof.
+// SettingsPath is the generated hooks.json's absolute path: the `--settings` flag value and the
+// Settings section's "outside your project" proof.
 func (s *Server) SettingsPath() string {
 	return s.hooksPath
 }
 
-// Env is the three variables a launch's shell needs to reach this server: KIRA_TERMINAL_ID tags
-// every hook with terminalID's tab, the other two point the shim at this instance's socket and
-// token.
+// Env is the three variables a launch's shell needs: KIRA_TERMINAL_ID tags hooks with the tab, the
+// others point the shim at this socket and token.
 func (s *Server) Env(terminalID string) []string {
 	return []string{
 		"KIRA_TERMINAL_ID=" + terminalID,
@@ -195,8 +193,8 @@ func (s *Server) Env(terminalID string) []string {
 	}
 }
 
-// Close shuts the HTTP server down with a bounded context (dbmcp/http.go's own closeHTTP precedent)
-// and removes the whole temp directory — the shim, hooks.json and the socket file along with it.
+// Close shuts the HTTP server down with a bounded context and removes the temp directory (shim,
+// hooks.json, socket).
 func (s *Server) Close() error {
 	ctx, cancel := context.WithTimeout(context.Background(), closeHTTPGraceTimeout)
 	defer cancel()
@@ -211,9 +209,8 @@ func (s *Server) Close() error {
 	return err
 }
 
-// withAdditionalDirectories unions dirs into the settings permissions object's
-// additionalDirectories (existing entries first, no duplicates) and leaves its other keys as they
-// are.
+// withAdditionalDirectories unions dirs into the settings permissions' additionalDirectories
+// (existing first, no duplicates), leaving other keys.
 func withAdditionalDirectories(raw json.RawMessage, dirs []string) (json.RawMessage, error) {
 	perms := map[string]json.RawMessage{}
 	if len(raw) > 0 {
