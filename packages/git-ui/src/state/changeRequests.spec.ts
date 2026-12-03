@@ -9,11 +9,8 @@ import { ChangeRequestState } from './changeRequests.ts';
 
 const REPO = '/repos/a';
 
-/** A deterministic 40-hex-char sha (`ShaTable`'s own width auto-detect needs a consistent
- *  length across every append) — `n` distinguishes rows, never meant to look like a real hash.
- *  `n` sits in the leading hex digits, not the trailing ones: `ShaTable`'s own index hashes each
- *  sha's first 4 bytes (`hashFirstFourBytes`), so padding `n` on the right would give every row
- *  in a large chain the same all-zero hash and turn every lookup into an O(n) linear probe. */
+/** Deterministic 40-hex sha. `n` sits in the leading digits: `ShaTable` hashes the first 4 bytes, so right-padding
+ *  gives every row the same hash and O(n) probes. */
 function sha(n: number): string {
   return n.toString(16).padStart(8, '0') + '0'.repeat(32);
 }
@@ -29,10 +26,8 @@ function record(shaHex: string, parents: readonly string[]): CommitRecord {
   };
 }
 
-/** A linear chain, tip first: `shas[0]` is the branch tip, `shas[i]`'s parent is `shas[i + 1]`,
- *  the last entry a root commit. Appended tip-first (the real loading order) so every parent but
- *  the last starts out unresolved — `CommitStore`'s own pending-parent resolution, exercised for
- *  free rather than assumed away by appending in some other order. */
+/** Linear chain, tip first (`shas[i]`'s parent is `shas[i + 1]`). Appended in real loading order so `CommitStore`'s
+ *  pending-parent resolution is exercised. */
 function buildChain(length: number): { store: CommitStore; shas: string[] } {
   const store = new CommitStore();
   const shas = Array.from({ length }, (_, i) => sha(i));
@@ -322,10 +317,8 @@ describe('ChangeRequestState — ensureSnapshot warms only uncached branches', (
   });
 });
 
-// A branch whose resolvePr answer came back "ok" with no PR at all never landed in byBranch (only a
-// real ChangeRequestRecord goes in there), so ensureSnapshot's own dedup filter
-// (!byBranch.has(name) && !#branchRequests.has(name)) failed forever and every PR-less branch was
-// re-requested on every ensureSnapshot call, indefinitely.
+// A branch whose resolvePr answered "ok" with no PR never entered byBranch, so ensureSnapshot's dedup filter failed
+// and re-requested every PR-less branch on each call.
 describe('ChangeRequestState — resolveBranch caches a "no PR" answer', () => {
   test('a branch that resolves to no PR is not re-requested by a later ensureSnapshot', async () => {
     const transport = new FakeTransport();
@@ -349,10 +342,7 @@ describe('ChangeRequestState — resolveBranch caches a "no PR" answer', () => {
   });
 });
 
-// ensureSnapshot used to Promise.all every branch at once — a repo with hundreds of branches fired
-// hundreds of concurrent branch.resolveChangeRequest requests with nothing capping it anywhere in
-// the stack. Proves the worker-pool bound: with 20 branches to warm and every request left hanging,
-// no more than 6 are ever in flight at once.
+// Worker-pool bound: with 20 branches to warm and every request hanging, no more than 6 are ever in flight.
 describe('ChangeRequestState — ensureSnapshot bounds its own fan-out', () => {
   test('never more than 6 branch.resolveChangeRequest requests are in flight at once', async () => {
     const transport = new FakeTransport();
@@ -369,9 +359,7 @@ describe('ChangeRequestState — ensureSnapshot bounds its own fan-out', () => {
     const branches = Array.from({ length: 20 }, (_, i) => `branch-${i}`);
     const done = pr.ensureSnapshot(branches);
 
-    // Draining the whole queue in batches proves the cap holds throughout (not just at the very
-    // first tick) — each resolved worker immediately picks up the next branch, so a broken cap
-    // would show up as a batch bigger than 6 on a later iteration too.
+    // Drain in batches to prove the cap holds throughout, not only at the first tick.
     let resolvedCount = 0;
     while (resolvedCount < branches.length) {
       await sleep(10); // let every worker that's going to start this round actually start.
@@ -390,9 +378,8 @@ describe('ChangeRequestState — ensureSnapshot bounds its own fan-out', () => {
   });
 });
 
-// rebuildAncestry's own bounded breadth-first walk — several interacting rules
-// (first-writer-wins, a budget cut-off, a tip the loaded window never reached) whose wrong
-// answers are invisible in a screenshot, CLAUDE.md's own bar for a dedicated test here.
+// rebuildAncestry's bounded BFS has interacting rules (first-writer-wins, budget cut-off, a tip the window never
+// reached) whose wrong answers are invisible in a screenshot.
 describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => {
   test('walks every ancestor from a PR branch tip', async () => {
     const { store, shas } = buildChain(3);
@@ -510,9 +497,7 @@ describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => 
   });
 
   test('a budget cutoff stops the walk mid-history', async () => {
-    // `rebuildAncestry`'s own `budget` param (defaulted to CHANGE_REQUEST_ANCESTRY_WALK_BUDGET everywhere
-    // except here) lets this prove the cutoff itself on a 5-row chain instead of building the
-    // real 50,000-row fixture the production default would need to exercise the same branch.
+    // `budget` is overridable so the cutoff is proven on a 5-row chain instead of a 50,000-row fixture.
     const { store, shas } = buildChain(5);
     const transport = new FakeTransport();
     const bridge = new BridgeClient(transport);
@@ -543,11 +528,8 @@ describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => 
     pr.dispose();
   });
 
-  // The walk used to have no stopping point at the PR's own base, tagging every ancestor of the tip
-  // including the base branch's own history behind the branch point. `main`'s tip is decorated here
-  // (the only fixture in this file that is) so `rowOfBranchTip` can resolve `baseRef` locally —
-  // every other test's chain has no decorations at all, which is exactly the "base not resolvable
-  // locally" fallback path those tests already cover by continuing to walk the whole chain.
+  // The walk stops at the PR's base. `main`'s tip is decorated here (the only such fixture) so `rowOfBranchTip`
+  // resolves `baseRef` locally; undecorated chains cover the unresolvable-base fallback.
   test('stops the walk at the PR base — commits behind it are never tagged', async () => {
     const mainTip = sha(3);
     const m1 = sha(4);
@@ -628,9 +610,8 @@ describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => 
   });
 });
 
-// F9: resolveBranch used to read `this.#repoId` fresh but never guard against a SAME-repo
-// refsChanged clear, and its own `finally` deleted `#branchRequests`' marker unconditionally —
-// even when a newer request for the same branch name (started after the clear) already owned it.
+// resolveBranch must guard a same-repo refsChanged clear, and its `finally` must not delete the `#branchRequests`
+// marker a newer request owns.
 describe('ChangeRequestState — F9: a stale resolveBranch across a same-repo refsChanged clear', () => {
   test('the stale request neither overwrites the fresh answer nor lets a duplicate concurrent fetch start', async () => {
     const transport = new FakeTransport();

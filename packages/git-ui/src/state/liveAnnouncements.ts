@@ -1,11 +1,6 @@
-/**
- * The "one polite live region": pure text composition for the events it announces (Load-more
- * result and Refresh completion, per `LoadMoreButton.vue`). `App.vue` owns only when to set the
- * text (`GraphViewState.loading` returning to `"idle"`), so the wording is unit-testable alone, the
- * same split `rowAccessibility.ts` makes. Every announcement `ops.ts` produces, success or failure,
- * is composed here: a destructive action that silently does nothing is the failure mode named for
- * the clipboard.
- */
+/** Pure text for the polite live region's events (Load-more result, Refresh completion, every `ops.ts` outcome).
+ *  `App.vue` owns only when to set the text, so wording is testable alone; a destructive action that silently does
+ *  nothing is the failure mode. */
 import { shortSha } from '@kira/git-core';
 import type { CheckoutPreflight, OpErrorKind, OpResult, StashEntry } from '@kira/git-ipc';
 import { joinSentences, type MessageKey, t } from '@theme/i18n';
@@ -13,9 +8,8 @@ import { formatCount } from '@workbench/behaviour/format';
 import { customRef, type Ref } from 'vue';
 import { originLabel, stashLabel } from '../lib/stashListModel.ts';
 
-/** A string ref that notifies on every assignment, equal text included. Watch it with
- *  `{ deep: true }` (which forces the callback): a repeated identical failure must still reach the
- *  live region. */
+/** A string ref notifying on every assignment, equal text included; watch with `{ deep: true }` so a repeated
+ *  identical failure still reaches the live region. */
 export function createAnnouncementRef(): Ref<string> {
   let text = '';
   return customRef<string>((track, trigger) => ({
@@ -30,9 +24,8 @@ export function createAnnouncementRef(): Ref<string> {
   }));
 }
 
-/** The plan's own worked example, generalized: "N more loaded, M remaining" — or, once the
- *  history is fully loaded, "N more loaded, history fully loaded" rather than "0 remaining",
- *  which reads as if nothing happened. */
+/** "N more loaded, M remaining"; once fully loaded, "N more loaded, history fully loaded" (not "0 remaining", which
+ *  reads as nothing happened). */
 export function composeLoadMoreAnnouncement(
   added: number,
   remaining: number,
@@ -52,11 +45,9 @@ export function composeRefreshAnnouncement(totalLoaded: number): string {
   return t('git.announce.refreshed.announce', { count: totalLoaded });
 }
 
-/** `GraphViewState.revealSha`'s live-region text: paging to a hit can take seconds on a large repo
- *  and must not read as a hang to a user who cannot see the loading indicator. No `"found"` text:
- *  the row selection that follows moves real focus, and the row's accessible name
- *  (`rowAccessibility.ts`) is the completion signal. A hit not found (history paged to exhaustion,
- *  likely a stale hit from before a force-push) gets `notFound`. */
+/** `GraphViewState.revealSha` text: paging to a hit can take seconds and must not read as a hang to a user who cannot
+ *  see the indicator. No "found" text: the row selection moves focus and `rowAccessibility.ts`'s name is the
+ *  completion signal. A hit not found (paged to exhaustion, likely stale after a force-push) gets `notFound`. */
 export function composeRevealSearchHitAnnouncement(outcome: 'loading' | 'notFound'): string {
   return outcome === 'loading'
     ? t('git.announce.revealLoading.announce')
@@ -69,9 +60,8 @@ function shortTarget(target: string): string {
   return /^[0-9a-f]{20,40}$/i.test(target) ? shortSha(target) : target;
 }
 
-/** Own two silent-success verdicts, given a voice: `cleanCarry` is "proceed with no
- *  prompt", not "proceed with no acknowledgement" — the carried files are still worth a sentence,
- *  just not a dialog. */
+/** Voices the two silent-success verdicts: `cleanCarry` is "proceed with no prompt", not "no acknowledgement";
+ *  carried files merit a sentence, not a dialog. */
 export function composeCheckoutAnnouncement(preflight: CheckoutPreflight, target: string): string {
   const short = shortTarget(target);
   const where = preflight.detaches ? t('git.op.detachedTarget.label', { target: short }) : short;

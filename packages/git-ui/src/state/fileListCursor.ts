@@ -2,12 +2,8 @@ import { type ShallowRef, shallowRef } from 'vue';
 
 export type FileListMode = 'tree' | 'flat';
 
-/**
- * `DetailState`/`WorkingDetailState`/`StashState` each carry this same file-list cursor
- * triple (`selectedFile`/`listMode`/`filter`) and its three setters verbatim — `selectedFile`'s
- * `-1` sentinel ("no file selected") is what `reset()` restores whenever a new commit/stash/
- * working-tree selection replaces the list underneath it.
- */
+/** File-list cursor (`selectedFile`/`listMode`/`filter`) and setters shared by
+ *  `DetailState`/`WorkingDetailState`/`StashState`. `selectedFile`'s `-1` means none and is what `reset()` restores. */
 export class FileListCursor {
   /** An index into the owning class's own file list, or `-1` when no file is selected. */
   readonly selectedFile: ShallowRef<number> = shallowRef(-1);

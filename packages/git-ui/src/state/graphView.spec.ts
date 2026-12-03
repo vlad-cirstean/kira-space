@@ -75,13 +75,9 @@ interface StreamOpen {
   end(): void;
 }
 
-/**
- * The scriptable `Transport`: `graph.stream` opens stay pending (recorded in `streamOpens`) until
- * the test pushes a chunk or ends the stream, or the caller's `AbortSignal` fires (abort resolves,
- * never rejects, like the graph plane's stream()). `graph.loadMore` hands back a controller the test
- * resolves later, so a repo switch can land mid-flight. `graph.status` always answers "exhausted",
- * all `#runLoad`'s post-resync call reads.
- */
+/** Scriptable `Transport`: `graph.stream` opens stay pending (`streamOpens`) until the test pushes a chunk, ends the
+ *  stream or the `AbortSignal` fires (abort resolves, never rejects). `graph.loadMore` returns a controller resolved
+ *  later so a repo switch can land mid-flight. `graph.status` answers "exhausted". */
 class RaceTransport implements Transport {
   readonly streamOpens: StreamOpen[] = [];
   readonly loadMoreRequests: Array<{ resolve: () => void }> = [];
@@ -229,9 +225,8 @@ describe('GraphViewState — F1 repo switch mid-load', () => {
     await sleep();
     expect(transport.loadMoreRequests).toHaveLength(2);
 
-    // Repo A's original loadMore (inside loadAll()'s loop) now resolves. reset()'s abort already
-    // rejected it as cancelled inside #runLoad, so loadAll()'s loop exits on the aborted signal;
-    // its `finally` must not clear the `#loadController` repo B's loadMore() installed.
+    // Repo A's loadMore resolves after reset()'s abort: loadAll()'s loop exits on the aborted signal, and its
+    // `finally` must not clear the `#loadController` repo B installed.
     await loadAllPromise;
 
     // Resolve repo B's own loadMore and let its resync run.

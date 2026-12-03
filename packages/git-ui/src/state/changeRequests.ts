@@ -435,9 +435,9 @@ export class ChangeRequestState {
     }
   }
 
-  /** Rebuilds `changeRequestByAncestry` from `byBranch`: bounded BFS over `store`'s parent array. `CommitGrid.vue`
-   *  calls it before `invalidateRowHeights`. Each `record.baseRef`'s ancestor set is excluded like
-   *  `<base>..<branch>`; unresolvable means none. `budget` is overridable for tests. */
+  /** Rebuilds `changeRequestByAncestry` from `byBranch`: bounded BFS over `store`'s parent array; each
+   *  `record.baseRef`'s ancestors are excluded like `<base>..<branch>` (unresolvable means none). `CommitGrid.vue`
+   *  calls it before `invalidateRowHeights`. */
   rebuildAncestry(store: CommitStore, budget = CHANGE_REQUEST_ANCESTRY_WALK_BUDGET): void {
     const next = new Map<string, ChangeRequestRecord>();
     // First-writer-wins: a commit reachable from two PR branches keeps whichever iterates first; deterministic per

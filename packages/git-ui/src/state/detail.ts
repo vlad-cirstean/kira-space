@@ -11,17 +11,9 @@ export type CommitDetail = ResultOf<'commit.detail'>;
 export type { FileListMode } from './fileListCursor.ts';
 
 /**
- * The detail pane's state machine, outside any SFC so transitions are testable and the components
- * can mount in a sidebar. Every field is `shallowRef`: `detail` payloads are plain data.
+ * Detail pane state machine, outside any SFC so transitions are testable. Every field is `shallowRef` (plain data). The tree opens the host's diff editor, so this owns no embedded diff; `selectedFile` drives the tree highlight and file cursor.
  *
- * The graph tree opens the host's diff editor (`DetailPane.vue` wires `actions.openInEditor`), so
- * this class owns no embedded diff. `selectedFile` drives the tree's selected-row highlight and
- * file cursor.
- *
- * **Sequencing.** Selecting a new commit aborts any in-flight `commit.detail` (one request per
- * kind, as `GraphViewState`). An abort racing a resolution can still resolve, so every response
- * also checks, before committing to a ref, that its sha/parentIndex is still selected; otherwise it
- * is dropped silently.
+ * Sequencing: selecting a commit aborts any in-flight `commit.detail`. An abort racing a resolution can still resolve, so every response checks its sha/parentIndex is still selected and is otherwise dropped.
  */
 export class DetailState {
   readonly sha: ShallowRef<string | null> = shallowRef(null);
@@ -53,11 +45,8 @@ export class DetailState {
     this.#repoId = repoId;
   }
 
-  /**
-   * Selects a different commit: resets `parentIndex` to 0 and clears `selectedFile` (it may not
-   * exist in the other commit's tree). Selecting the same sha again is the toggle and never
-   * reaches this method.
-   */
+  /** Selects a different commit: resets `parentIndex` to 0 and clears `selectedFile` (may not exist in the other
+   *  tree). Re-selecting the same sha is the toggle and never reaches this. */
   select(sha: string | null): void {
     this.#detailRequest.abort();
     this.sha.value = sha;

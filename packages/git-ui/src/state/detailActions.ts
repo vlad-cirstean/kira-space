@@ -2,27 +2,18 @@ import type { GoToFileOutcome } from '@kira/git-ipc';
 import type { BridgeClient } from '../bridge/client.ts';
 import { copyToClipboard } from './clipboardActions.ts';
 
-/**
- * The detail pane's single bundle of things its components can do, passed as one prop rather than
- * threading `BridgeClient` + `DetailState.announce` through `CommitMeta.vue`/`FileTree.vue`/
- * `DiffView.vue`.
- */
+/** The detail pane's action bundle, passed as one prop instead of threading `BridgeClient` + `DetailState.announce`
+ *  through components. */
 export interface DetailActions {
-  /** Copies `text` via `clipboard.write` and feeds the resulting announcement into the shared
-   *  live region — fire-and-forget from the caller's own perspective (a button click handler),
-   *  since every copy site's feedback is the same live-region text plus its own local ~1.5s
-   *  inline confirmation, never a value the caller needs to await. */
+  /** Copies via `clipboard.write` and feeds the announcement into the shared live region. Fire-and-forget: feedback
+   *  is the live-region text plus a local ~1.5s confirmation. */
   copy(text: string, message: string): void;
-  /** Feeds the "Open in editor"/"Go to file" outcome text into the same shared live region
-   *  `copy`'s own announcements use — kept as a separate method (rather than routing through
-   *  `copy`) because these are not clipboard outcomes and should never be confused for one in a
-   *  test asserting which `clipboard.write` calls happened. */
+  /** Feeds "Open in editor"/"Go to file" outcome text into the shared live region; separate from `copy` since these
+   *  are not clipboard outcomes. */
   announce(text: string): void;
-  /** "Open in editor": hands the same two blobs to the host's native diff.
-   *
-   *  `pinned` is required: no default, so a call site forgetting it is a type error, never a silent
-   *  pin. `fallbackSha` (only `StashDetailPane.vue` has one) carries `entry.untrackedSha` through
-   *  to `editor.openDiff`'s retry (the untracked-stash-file case). */
+  /** "Open in editor": hands the two blobs to the host's native diff. `pinned` is required so a forgotten call site
+   *  is a type error, not a silent pin. `fallbackSha` (only `StashDetailPane.vue`) carries `entry.untrackedSha` to
+   *  `editor.openDiff`'s retry. */
   openInEditor(params: {
     sha: string;
     path: string;
@@ -31,37 +22,28 @@ export interface DetailActions {
     pinned: boolean;
     fallbackSha?: string;
   }): Promise<void>;
-  /** "Open all changes": one host round trip composes and opens every changed file. The outcome is
-   *  returned (unlike `openInEditor`) so the caller can announce files that silently failed to open.
-   *  `parentIndex` is optional: a collapsed row has none, and the host default (parent 0) answers
-   *  as an unexpanded row would show. */
+  /** "Open all changes": one host round trip opens every changed file; the outcome is returned so the caller can
+   *  announce silent failures. `parentIndex` is optional (a collapsed row has none; host default is parent 0). */
   openAllChanges(params: {
     sha: string;
     parentIndex?: number;
   }): Promise<{ opened: number; failed: number; mode: 'multiDiff' | 'tabs' }>;
-  /** "Go to file": `rev`/`path`/`line` are already resolved; this only makes the request. No caller
-   *  remains since `DiffView.vue` was deleted; kept, unreachable, to match contract method
-   *  `editor.goToFile`. */
+  /** "Go to file": `rev`/`path`/`line` are already resolved. No caller since `DiffView.vue` was deleted; kept to
+   *  match contract `editor.goToFile`. */
   goToFile(params: { rev: string; path: string; line: number }): Promise<GoToFileOutcome>;
-  /** Opens a change request in the external browser, never in place — the renderer never
-   *  supplies a URL (`changeRequest.openExternal`'s own doc comment); it names the PR by number and the host
-   *  composes/opens the URL itself. */
+  /** Opens a change request in the external browser. The renderer never supplies a URL: it names the PR by number and
+   *  the host composes it. */
   openChangeRequest(params: { number: number }): Promise<void>;
-  /** Opens an arbitrary URL found in a commit message body (`linkify.ts`) in the
-   *  external browser. Unlike `openChangeRequest`, this URL is genuinely renderer-supplied — it is
-   *  the untrusted commit message text itself, not something the host composes — so each host
-   *  validates the URL's own shape rather than trusting it outright. */
+  /** Opens a URL from a commit message body (`linkify.ts`) externally. Unlike `openChangeRequest` the URL is
+   *  untrusted renderer text, so each host validates its shape. */
   openExternalLink(url: string): Promise<void>;
-  /** Reveals and selects `sha` in the graph. Review-row-only today (`ReviewCommitRow.vue`), but
-   *  implemented in every bundle because `DetailActions` is one interface. `revealed: false` is a
-   *  real answer (no pinned graph tab, or repo unknown to this window); callers announce it. */
+  /** Reveals and selects `sha` in the graph (review rows only today; every bundle implements it). `revealed: false`
+   *  is a real answer (no pinned graph tab, or repo unknown to this window); callers announce it. */
   revealInGraph(params: { sha: string }): Promise<{ revealed: boolean }>;
 }
 
-/**
- * `announce` is a plain sink, not a `DetailState` instance: the two live regions this bundle can
- * feed (`App.vue`'s `DetailState`, `ReviewSessionState`'s `announcement`) each expose one method.
- */
+/** `announce` is a plain sink, not a `DetailState`: the two live regions (`App.vue`'s `DetailState`,
+ *  `ReviewSessionState`'s `announcement`) each expose one method. */
 export function createDetailActions(
   bridge: BridgeClient,
   announce: (text: string) => void,

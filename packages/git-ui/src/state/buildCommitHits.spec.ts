@@ -2,13 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import type { LoadedScanResult } from '@kira/git-core';
 import { buildCommitHits, type SearchRunResult } from './search.ts';
 
-/**
- * `buildCommitHits`'s own merge is subtle enough (and was untested enough when `tail` was always
- * `undefined` at runtime) to deserve direct, pure-function coverage. The four cases named in the
- * file table: a loaded hit, a tail-only hit, a body-only tail hit on an already-loaded row (the
- * exact bug — counting it as `overlap` would silently zero it out of `matchCount.n` even though
- * it still gets a `CommitHit` entry), and a genuine overlap.
- */
+/** Direct coverage of the `buildCommitHits` merge: loaded hit, tail-only hit, body-only tail hit on a loaded row
+ *  (must not count as `overlap`, which would zero it out of `matchCount.n`), and genuine overlap. */
 
 interface Row {
   readonly sha: string;
