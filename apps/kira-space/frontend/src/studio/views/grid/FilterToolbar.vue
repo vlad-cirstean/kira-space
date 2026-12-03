@@ -36,9 +36,8 @@ const rt = computed(() => gridViewStore.runtime[props.tab.id]);
 // already reported by DataView.vue's error strip, this just points at the field that caused it.
 const hasError = computed(() => rt.value?.status === 'error');
 
-// Mirrors PreviewCommandPanel.vue's/ConsoleView.vue's own three-line dialect computed exactly —
-// undefined for every non-SQL connection kind, which filterCompletion.ts's dialect-conditional
-// vocabularies (ILIKE, NULLS FIRST/LAST) already treat as "the non-Postgres list".
+// Same dialect computed as PreviewCommandPanel.vue/ConsoleView.vue; undefined for non-SQL kinds, which
+// filterCompletion.ts treats as the non-Postgres list.
 const dialect = computed(() =>
   sqlDialectFor(connectionsStore.connectionRecord(props.tab.connectionId)?.kind),
 );
@@ -69,16 +68,10 @@ const orderByText = computed({
   set: (v: string) => gridViewStore.setFilterDraft(props.tab.id, { orderBy: v }),
 });
 
-// Watched as two separate primitive-returning getters, not `watch(tab, ...)` on the whole
-// object: DataView.vue keys this component's ancestor by tab.id (remounted on tab switch, so
-// `immediate: true` alone covers "just opened"/"tab changed"), but within one tab's lifetime
-// `patchDataTabState` mutates `tab.state` in place rather than replacing the tab object — a
-// non-deep watch on `tab` itself never sees that mutation. That silently broke this box after a
-// column-header click (DataGrid.vue's onHeaderClick calls setSort, which does exactly this
-// in-place patch): the ORDER BY field kept showing whatever was there before the click, so
-// blurring it (or pressing Enter) re-applied the stale text and clobbered the header's sort.
-// An external change to the committed value wins over any draft. Not immediate: a remount must
-// keep the draft.
+// Watch two primitive getters, not `watch(tab)`: `patchDataTabState` mutates `tab.state` in place, so a non-deep
+// watch never sees it. That left the ORDER BY field stale after a header click (`setSort`), and blur/Enter re-applied
+// the old text over the header's sort. An external change wins over any draft. Not immediate: a remount must keep the
+// draft.
 watch(
   () => props.tab.state.filter,
   () => gridViewStore.setFilterDraft(props.tab.id, { where: null }),
@@ -118,9 +111,8 @@ async function applyOrderBy(): Promise<void> {
   recordHistory(props.tab.state.filter, sort);
 }
 
-// README's "the filter row is permanent — Clear, never close": empties both fields and refetches,
-// using the same setFilter/setSort the blur handlers already call — there is no separate "hide
-// the row" affordance to build, since the row never goes away.
+// The filter row is permanent (Clear, never close): empties both fields and refetches via the same setFilter/setSort
+// as the blur handlers.
 async function onClear(): Promise<void> {
   gridViewStore.setFilterDraft(props.tab.id, { where: '', orderBy: '' });
   await gridViewStore.setFilter(props.tab.id, null);
@@ -129,10 +121,8 @@ async function onClear(): Promise<void> {
   recordHistory(null, null);
 }
 
-// AutocompleteField's own @escape only ever fires once its suggestion dropdown is already closed
-// (an open one consumes Escape itself, to dismiss just the dropdown) — so by the time this runs,
-// focus is still genuinely on the field itself, and blurring the active element is exactly
-// blurring it.
+// AutocompleteField's `@escape` fires only once its dropdown is closed, so focus is still on the field and blurring
+// the active element blurs it.
 function onWhereEscape(): void {
   gridViewStore.setFilterDraft(props.tab.id, { where: null });
   (document.activeElement as HTMLElement | null)?.blur();

@@ -13,9 +13,8 @@ import { nullCellText } from '../shared/page/cellText';
 import { cell, getPage, pageVersion } from './page';
 import { dropUnresolved, rowKeyId, settleOnPage, settleUnresolved } from './reconcile';
 
-// Renderer-only, in-memory, per tab, never persisted: closing a tab discards uncommitted edits. A staged
-// edit or delete is keyed by its row's primary key, not page position, so it survives paging, sort,
-// filter, projection and Refresh; a page without the row shows nothing for it until it returns.
+// Renderer-only, in-memory, per tab, never persisted. A staged edit or delete is keyed by the row's primary key, not
+// page position, so it survives paging, sort, filter, projection and Refresh.
 
 export type RowKey = Record<string, string | null>;
 
@@ -106,11 +105,9 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
     return pendingState[tabId];
   }
 
-  // The cell extractor runs *during* SlickGrid's synchronous render, so Vue must not see the grid.
-  // `pendingFor()` goes through up to four proxy traps (record, TabPending, the Map handler's
-  // toRaw-and-rewrap, `changes`) for data that cannot change mid-render. `toRaw` returns the same
-  // underlying object, so this is live as of the snapshot; per-cell hot loops (dataSource.ts's
-  // extractor) should snapshot once via this function.
+  // The cell extractor runs during SlickGrid's synchronous render, so Vue must not see the grid: `pendingFor()`
+  // crosses up to four proxy traps for data that cannot change mid-render. `toRaw` is live as of the snapshot; hot
+  // loops snapshot once via this function.
   function rawPendingFor(tabId: string): TabPending | undefined {
     const p = pendingState[tabId];
     return p ? toRaw(p) : undefined;
@@ -126,10 +123,9 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
     delete unreconciledState[tabId];
   }
 
-  // state.ts registers an accessor for a tab's *full* primary-key column list (`rt.meta.primaryKey`).
-  // Importing its `runtime` from here would be a cycle (same registry inversion as
-  // state/viewCommands.ts). `null` until state.ts has run or the tab's meta has loaded: a row is then
-  // addressable by whichever PK columns the page carries.
+  // state.ts registers an accessor for the tab's full primary-key column list; importing its `runtime` here would
+  // cycle (registry inversion as state/viewCommands.ts). `null` until state.ts runs or meta loads: a row is then
+  // addressed by the PK columns the page carries.
   let fullPrimaryKeyOf: ((tabId: string) => string[] | null) | null = null;
   function registerFullPrimaryKeyAccessor(fn: (tabId: string) => string[] | null): void {
     fullPrimaryKeyOf = fn;
@@ -334,17 +330,15 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
     return out;
   }
 
-  // Every stage/discard function refuses while this tab's commit is in flight: a change staged against
-  // ops already on the wire would be dropped by the post-commit clearPending.
-  // A plain <input> cannot tell "clear to NULL" from "clear to empty string": every inline edit stages
-  // the typed text verbatim, `''` included. A NULL cell must be retyped, not blanked.
+  // Every stage/discard refuses while this tab's commit is in flight (a change staged against ops on the wire would
+  // be dropped by `clearPending`). A plain `<input>` cannot tell NULL from empty string: inline edits stage the typed
+  // text verbatim; a NULL cell must be retyped.
   function stageEdit(tabId: string, row: number, column: string, value: string): void {
     stageChange(tabId, row, column, value);
   }
 
-  // The cell editor's Revert: un-stages one column's edit, not the whole row (`discardPending`) or an
-  // insert (`discardInsertRow`). Deleting the row entry once its last column reverts, rather than
-  // leaving `changes: {}`, stops the row reading as "edited" (pending-count badge, row highlight).
+  // Cell editor's Revert: un-stages one column's edit. Deletes the row entry once its last column reverts, so the row
+  // stops reading as "edited" (badge, highlight).
   function discardCellEdit(tabId: string, row: number, column: string): void {
     if (committingState[tabId]) return;
     const entry = rowKeyOf(tabId, row);
@@ -365,10 +359,8 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
     }
   }
 
-  // The row menu's "Revert row(s)" — un-stages a whole row's pending edit and/or pending delete in
-  // one go, sibling to discardCellEdit (one column) and discardPending (the whole tab). A row that
-  // was never staged is a silent no-op, so callers can run this over an arbitrary selection without
-  // first checking which of those rows actually have something to revert.
+  // Row menu's "Revert row(s)": un-stages a row's edit and/or delete; an unstaged row is a silent no-op, so callers
+  // run it over any selection.
   function discardRowChange(tabId: string, row: number): void {
     if (committingState[tabId]) return;
     const entry = rowKeyOf(tabId, row);
@@ -383,9 +375,8 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
     stageChange(tabId, row, column, null);
   }
 
-  // "Duplicate row": one addInsertRow + stageInsertValue per non-primary-key column, copied from the
-  // row's effective value (staged edit, else the page cell). PK columns are left blank: duplicating one
-  // verbatim guarantees a collision on commit. Generated columns are skipped: the server computes them.
+  // "Duplicate row": addInsertRow + stageInsertValue per non-PK column from the effective value. PK columns stay
+  // blank (verbatim guarantees a collision); generated columns are skipped (server computes them).
   function duplicateAsInsert(tabId: string, row: number): string | null {
     if (committingState[tabId]) return null;
     const page = getPage(tabId);
@@ -408,10 +399,8 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
     return id;
   }
 
-  // Idempotent: marking an already-deleted row is a no-op, never a toggle. All three callers (row menu
-  // "Delete row(s)", the `grid.deleteRows` shortcut, DataToolbar.vue) present a plain "delete this"
-  // action, so a repeat (same shortcut twice, or re-deleting an extended selection) must not undo the
-  // user's last action. "Revert row(s)" (`discardRowChange`) is the only way to undo a pending delete.
+  // Idempotent, never a toggle: all three callers present a plain "delete this", so a repeat must not undo it.
+  // "Revert row(s)" (`discardRowChange`) is the only way to undo a pending delete.
   function guardedRow(tabId: string, row: number): Record<string, string | null> {
     const expect: Record<string, string | null> = {};
     const columns = getPage(tabId)?.columns ?? [];
@@ -496,10 +485,9 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
     return (await data.preview({ connectionId, path, ops })).statements;
   }
 
-  // Server truth after a lost acknowledgement (decision 2): reload, then settle the staged set
-  // against the reloaded page (reconcile.ts). `reconcile.reload` must throw when the read fails:
-  // the old page predates the commit. A failed reload leaves the tab unreconciled, so the next
-  // Commit reloads and settles first instead of resending a plan that may already have landed.
+  // Server truth after a lost acknowledgement: reload, then settle the staged set against the page (reconcile.ts).
+  // `reconcile.reload` must throw on a failed read (the old page predates the commit); the tab stays unreconciled, so
+  // the next Commit settles first instead of resending a plan that may have landed.
   async function reconcileAfterUnknownCommit(
     tabId: string,
     reconcile: CommitReconcile,
@@ -559,15 +547,13 @@ export const usePendingChangesStore = defineStore('pendingChanges', () => {
     // After a commit whose outcome is unknown: reloads the grid and asks about unmatched rows.
     reconcile?: CommitReconcile,
   ): Promise<MutateResponse | null> {
-    // A second click, or an edit staged mid-flight, would resend or drop ops already on the wire.
-    // `afterCommit` runs inside the same window so the reload that replaces the page cannot drop
-    // an edit staged against the old one.
+    // A second click or an edit staged mid-flight would resend or drop ops on the wire. `afterCommit` runs in the
+    // same window so the replacing reload cannot drop an edit staged against the old page.
     if (committingState[tabId]) return null;
     committingState[tabId] = true;
     try {
-      // A reconcile that failed to reach the server leaves the outcome of the earlier commit
-      // unknown: this click only settles it. What stays staged is sent by the next Commit, which
-      // the user presses knowing what the table holds.
+      // A reconcile that failed to reach the server leaves the earlier commit's outcome unknown: this click only
+      // settles it; what stays staged goes with the next Commit.
       if (unreconciledState[tabId] && reconcile) {
         await reconcileAfterUnknownCommit(tabId, reconcile);
         return null;

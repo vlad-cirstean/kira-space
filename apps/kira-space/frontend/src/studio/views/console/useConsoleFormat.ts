@@ -47,9 +47,8 @@ export function useConsoleFormat(opts: {
   function restoreCursor(text: string, splitOptions: SplitSqlOptions, beforeIndex: number): void {
     if (beforeIndex < 0) return;
     const target = splitSqlStatements(text, splitOptions)[beforeIndex];
-    // `target.start` is the raw boundary, still covering the blank line the formatter's joiner
-    // inserts; statementAtOffset attributes that gap to the preceding statement. Skip past it so
-    // Run statement resolves to this one.
+    // `target.start` still covers the blank line the formatter's joiner inserts, which `statementAtOffset` attributes
+    // to the preceding statement: skip past it.
     const target0 = target ? trimmedStatementStart(text, target) : 0;
     void nextTick().then(() => opts.editorHost.value?.setCursor(target0));
   }

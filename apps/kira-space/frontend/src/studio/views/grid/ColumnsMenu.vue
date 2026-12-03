@@ -49,10 +49,8 @@ function currentColumnOrder(): string[] | null {
 }
 
 const selected = ref<Set<string>>(new Set(currentProjection() ?? columnNames.value));
-// The drag-reorderable display order — seeded from whatever's stored (filtered/extended to the
-// live column set), mirroring columns.ts's resolveColumnOrder() so this menu and the grid never
-// disagree: stored order first (dropping any column that no longer exists), then new columns
-// appended in their natural position.
+// Drag-reorderable display order, seeded as columns.ts's `resolveColumnOrder()` so menu and grid agree: stored order
+// first (dropping gone columns), new columns appended.
 function initialOrder(): string[] {
   const stored = currentColumnOrder();
   if (!stored) return columnNames.value;
@@ -137,22 +135,17 @@ useSortableReorder(
   },
 );
 
-// PopoverPanel's own @close (fired for every dismissal reason: outside click, Escape,
-// the toggle button) becomes onBeforeUnmount — DataToolbar.vue's Popover mounts this component
-// only while its own columnsOpen is true (v-if), so unmount fires exactly once, for the same set
-// of reasons, and commits whatever's staged in `selected`/`order` regardless of why it closed.
+// PopoverPanel's `@close` becomes onBeforeUnmount: DataToolbar.vue mounts this only while `columnsOpen` (v-if), so
+// unmount fires once per dismissal and commits what is staged.
 onBeforeUnmount(() => {
   if (!seeded) return;
   const nextProjection = nextProjectionFromSelectedColumns([...selected.value], columnNames.value);
   if (!sameProjection(nextProjection, currentProjection())) {
     void gridViewStore.setProjection(props.tabId, nextProjection);
   }
-  // A columnOrder is only ever stored non-null when it diverges from the column set's
-  // own natural order. Comparing only against currentColumnOrder() (as this used to) meant
-  // opening the menu and closing it without dragging anything would stage the default order as a
-  // "custom" one the first time (currentColumnOrder() starts null, and sameOrder(_, null) is
-  // always false) — stamping DataToolbar's Columns button with a "changed" dot for a change that
-  // never happened.
+  // A columnOrder is stored non-null only when it diverges from the natural order. Comparing only against
+  // `currentColumnOrder()` (null initially; `sameOrder(_, null)` is always false) would stage the default as "custom"
+  // on open/close and stamp a "changed" dot.
   const nextOrder = sameOrder(order.value, columnNames.value) ? null : order.value;
   const current = currentColumnOrder();
   const orderChanged =
@@ -195,9 +188,8 @@ onBeforeUnmount(() => {
           {{ t('common.state.none.option') }}</Button
         >
       </PopoverBar>
-      <!-- Drag a row to reorder — the same order the grid renders columns in
-           (columns.ts's resolveColumnOrder). Checkbox toggles visibility; the PK's is locked.
-           The container is always mounted: the sortable binds to it once, at mount. -->
+      <!-- Drag a row to reorder (`resolveColumnOrder`); checkbox toggles visibility, the PK's is locked. Always
+           mounted: the sortable binds once. -->
       <PopoverList ref="listComponent" class="overflow-y-auto">
         <InlineState v-if="!meta" kind="loading">{{
           t('studio.grid.columns.loading.loading')

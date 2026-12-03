@@ -1,11 +1,9 @@
-// db.<collection>.<method>(<args>) — engine/adapters/mongo/console.ts's own grammar (F4). Brackets
-// and quotes are checked first and independently of the statement shape: an unterminated string
-// makes the rest of the scan meaningless, so nothing else is reported alongside it.
+// db.<collection>.<method>(<args>) per engine/adapters/mongo/console.ts. Brackets and quotes are checked first and
+// independently: an unterminated string makes the rest of the scan meaningless.
 export const MONGO_STATEMENT_RE = /^\s*db\.([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\s*\(/;
 
-// Finds the matching ')' for the '(' at `openPos` — trusted to exist and to be well
-// nested, since this only ever runs after lintMongoBrackets has already found the statement's
-// brackets balanced (the same short-circuit lintMongoConsole itself observes below).
+// Finds the matching ')' for '(' at `openPos`; trusted well nested, as it runs only after lintMongoBrackets found the
+// brackets balanced.
 export function findMatchingParen(text: string, openPos: number): number {
   let depth = 0;
   for (let i = openPos; i < text.length; i++) {

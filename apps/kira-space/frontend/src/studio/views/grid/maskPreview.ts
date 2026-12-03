@@ -1,26 +1,19 @@
-// The grid preview's masking transform and tag cache.
-//
-// The toggle is a preview, not a control: the security boundary is the MCP path
-// (internal/dbmcp/render.go), so a human sees what an AI client sees over their own data. Find/search
-// (grid/search.ts) stays over raw values; copy-column-values follows display and masks when preview
-// is on. A cache miss degrades to less information, never a leaked one.
+// Grid preview masking transform and tag cache. The toggle is a preview, not a control: the security boundary is the
+// MCP path (internal/dbmcp/render.go). Search stays over raw values; copy-column-values follows display. A cache miss
+// degrades to less information, never a leak.
 
 import type { MaskingRule } from '@shared/domain/mask';
 import { applyVisible, tag } from '@shared/domain/mask';
 import { cellText, isNull, type TabularPage } from '@shared/protocol/page';
 import type { CellView } from './page';
 
-/** page.ts's own CellView, plus the one bit cellFormatter needs to draw a masked cell's `#TAG`
- *  suffix muted (`.cell-masked`, SlickGridHost.vue's own cellFormatter) — absent (not `false`) on
- *  every untouched cell, so the common (preview off, or no rule on this column) case allocates
- *  nothing new and stays byte-for-byte what `cell()` already returned. */
+/** page.ts's CellView plus the bit `cellFormatter` needs to mute a masked cell's `#TAG` (`.cell-masked`); absent (not
+ *  `false`) on untouched cells so the common case allocates nothing. */
 export type MaskedCellView = CellView & { masked?: boolean };
 
-/**
- * Builds one page's tag cache: every distinct real value across every correlating masked column,
- * tagged once (SlickGrid's cellFormatter is synchronous, Web Crypto's HMAC is not). Empty when
- * there is no key: every miss then redacts without a tag, fail-closed.
- */
+/** Builds one page's tag cache: every distinct real value across correlating masked columns, tagged once
+ *  (cellFormatter is synchronous, Web Crypto HMAC is not). Empty without a key: every miss redacts without a tag
+ *  (fail-closed). */
 export async function buildMaskTagCache(
   page: TabularPage,
   rules: ReadonlyMap<string, MaskingRule>,
@@ -54,20 +47,11 @@ export async function buildMaskTagCache(
   return cache;
 }
 
-/**
- * The synchronous `(CellView, field) => CellView` transform for `createDisplayValueExtractor`;
- * reads the precomputed tag cache, never awaits.
- *
- * **Always returns a NEW object; never mutates `view`.** `page.ts`'s `store.cachedView` memoises
- * the `CellView`, so writing `view.text = masked` would poison it past a preview toggle-off.
- * A NULL cell or a column with no matching rule returns `view` itself.
- *
- * Memoizes masked text per `(field, raw text)` for this instance's lifetime (word split and
- * grapheme segmentation are costly per re-render). Build one instance per (rules, tagCache) pair
- * (SlickGridHost.vue's `maskTransform`). Two-level (`field -> rawText -> masked`), not a
- * `${field}\0${text}` key, which concatenated the whole cell text on every call. No retention
- * bound: SlickGridHost.vue rebuilds the instance on every pageVersion bump.
- */
+/** Synchronous `(CellView, field) => CellView` transform for `createDisplayValueExtractor`; reads the precomputed tag
+ *  cache. **Always returns a NEW object, never mutates `view`**: `store.cachedView` memoises it, so a write would
+ *  poison it past a toggle-off. NULL cells and unruled columns return `view`. Memoizes masked text per `(field, raw
+ *  text)` (word split and grapheme segmentation are costly), two-level to avoid concatenating cell text per call; no
+ *  retention bound since SlickGridHost.vue rebuilds the instance per `pageVersion` bump. */
 export function createMaskPreviewTransform(
   rules: ReadonlyMap<string, MaskingRule>,
   tagCache: ReadonlyMap<string, string>,

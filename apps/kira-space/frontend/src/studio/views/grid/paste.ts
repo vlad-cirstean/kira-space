@@ -1,6 +1,5 @@
-// SlickGridHost.vue's onPaste's pure target-resolution and cell-staging logic, lifted out with
-// everything it needs passed in explicitly — never reaching back into the SFC's own reactive scope.
-// The SFC keeps the guard clauses, the clipboard read, and these two calls.
+// Pure target-resolution and cell-staging logic of SlickGridHost.vue's `onPaste`, with everything passed in; the SFC
+// keeps the guards and the clipboard read.
 import type { TabularPage } from '@shared/protocol/page';
 import type { Selection } from '../shared/slick/selection';
 import { usePendingChangesStore } from './pendingChanges';
@@ -8,24 +7,15 @@ import { pasteTargetRows } from './slick/rowValues';
 
 export interface PasteTarget {
   startCol: number;
-  /** The page row a pasted row `ri` (0-based, within the clipboard's own rows) lands on, or
-   *  `undefined`/negative to skip it (a `range` paste's own target list can run out before the
-   *  clipboard does, `pasteTargetRows`'s own contract). */
+  /** Page row for pasted row `ri`, or `undefined`/negative to skip (a `range` target list can run out before the
+   *  clipboard). */
   rowAt: (ri: number) => number | undefined;
 }
 
-/** Target resolution: every kind goes through the filter/selection-aware mapping `range` uses.
- *  Plain `startRow + ri` arithmetic ignored which rows were selected (a ctrl-click selection of
- *  rows 2, 7, 9 pasted into 2, 3, 4) and could land on a row the active search filter hides,
- *  staging an invisible write.
- *
- *  `row` kind: clipboard row `ri` maps onto the `ri`-th selected row in ascending order. Fewer
- *  clipboard rows than selected rows leave later ones unreached (the caller only calls `rowAt` for
- *  `ri < pastedRowCount`); more continue into the insert region after the last real row, as
- *  `range`'s overflow.
- *
- *  `cell` kind: the same filtered walk as `range`, from the one anchor cell/row, so a multi-row
- *  clipboard pasted from a single cell skips hidden rows. */
+/** Target resolution: every kind uses the filter/selection-aware mapping `range` uses; plain `startRow + ri` ignored
+ *  selected rows and could hit a row the search filter hides (invisible write). `row` kind: clipboard row `ri` maps
+ *  to the `ri`-th selected row ascending; extra rows continue into the insert region. `cell` kind: the same filtered
+ *  walk from one anchor. */
 export function resolvePasteTarget(
   sel: Extract<Selection, { kind: 'cell' | 'range' | 'row' }>,
   page: TabularPage,
@@ -89,10 +79,8 @@ function stagePastedRow(
         );
       }
     } else if (!columnIsGenerated(page, name)) {
-      // This branch used to stage unconditionally — the server computes a
-      // generated column's value, so an existing-row paste into one staged an UPDATE the engine
-      // refuses at commit, the one paste path the doc comment above already (wrongly) claimed
-      // skipped it.
+      // A generated column's value is server-computed: an existing-row paste into one would stage an UPDATE the
+      // engine refuses at commit.
       const value = pastedValue(page, name, cols[ci] as string);
       if (value === null) pendingChangesStore.stageNull(tabId, row, name);
       else pendingChangesStore.stageEdit(tabId, row, name, value);
@@ -100,12 +88,9 @@ function stagePastedRow(
   }
 }
 
-/** Stages every pasted cell (`parsed`, one string[] per clipboard row) at `target`'s rows/columns:
- *  an existing page row via `stageEdit`, a new row (`row >= page.rowCount`) via `addInsertRow`/
- *  `stageInsertValue`. A paste onto a display row with a staged insert updates that insert's
- *  `values` in place (`pending.inserts` is positional: `inserts[row - page.rowCount]`). Returns
- *  every display row whose insert (new or reused) this call touched, for the caller's invalidate
- *  pass (a reused insert's `<input>` needs invalidating too). */
+/** Stages every pasted cell at `target`: existing rows via `stageEdit`, new rows (`row >= page.rowCount`) via
+ *  `addInsertRow`/`stageInsertValue`; a staged insert updates in place (`inserts[row - page.rowCount]`). Returns the
+ *  touched display rows so the caller invalidates them, reused inserts included. */
 export function applyPastedCells(
   tabId: string,
   page: TabularPage,

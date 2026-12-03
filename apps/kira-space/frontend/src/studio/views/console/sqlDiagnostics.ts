@@ -5,14 +5,11 @@ import { type DdlSchema, type DdlTable, findTable } from './ddl';
 import { childrenOf, type LNode, unquotedName } from './sqlNodes';
 import { deepCompositeIdentifiers, statementsWithRefs, type TableRef } from './sqlRefs';
 
-// Two diagnostics, both warnings, both bounded by what the DDL can prove —
-// "a false positive is worse than a missing diagnostic". Deliberately not implemented:
-// ambiguous-unqualified-column, which needs a real binder (USING, natural joins, lateral scopes)
-// this app has no reason to build.
+// Two warnings, bounded by what the DDL can prove ("a false positive is worse than a missing diagnostic").
+// Ambiguous-unqualified-column is not implemented: it needs a real binder (USING, natural joins, lateral scopes).
 
-// P12 round 2 finding #7: a CTE named after a real DDL table must resolve to the CTE (unprovable
-// from DDL alone, so "null" — no diagnostic, D7's own "false positive is worse than missing" rule)
-// rather than silently falling through to the base table it shadows.
+// A CTE named after a real DDL table must resolve to the CTE (unprovable from DDL, so null: no diagnostic) rather
+// than fall through to the shadowed table.
 function resolveAliasMap(
   refs: readonly TableRef[],
   cteNames: ReadonlySet<string>,
@@ -29,9 +26,8 @@ function resolveAliasMap(
   return map;
 }
 
-/** D7 rule 1: an identifier in a FROM/JOIN position that is not a known table, not a declared
- *  alias target, not a CTE name, and not a table-valued function call (sqlRefs.ts's readOneRef
- *  never emits a ref for one). */
+/** Rule 1: a FROM/JOIN identifier that is not a known table, alias target, CTE name or table-valued function call
+ *  (`readOneRef` emits no ref for one). */
 function unknownRelationDiagnostics(
   refs: readonly TableRef[],
   cteNames: ReadonlySet<string>,
@@ -74,9 +70,7 @@ function unknownColumnDiagnostics(
     const columnText = unquotedName(columnNode, source);
 
     let table = aliasMap.get(qualifierText.toLowerCase());
-    // P12 round 2 finding #7: same CTE-shadow guard as resolveAliasMap — this fallback path
-    // resolves a qualifier the alias map doesn't carry (a table referenced without going through
-    // a FROM/JOIN ref), so it needs its own check.
+    // Same CTE-shadow guard as resolveAliasMap, for qualifiers the alias map does not carry.
     if (table === undefined && !cteNames.has(qualifierText.toLowerCase())) {
       table = findTable(schema, undefined, qualifierText) ?? undefined;
     }
@@ -96,12 +90,8 @@ function unknownColumnDiagnostics(
   return out;
 }
 
-/** DDL-driven diagnostics over `text` — empty when `schema` has no tables (no DDL document,
- *  no diagnostics beyond the lexical ones lintSql already gives). `root`: an already-parsed tree
- *  (same optional third argument sqlHover.ts's own statementsWithRefs calls take) — a fresh parse
- *  only happens when none is supplied. Currently always undefined at this module's one call site
- *  (lint.ts), which is deliberately debounced 400ms and not (yet) worth the CodeMirror-internals
- *  plumbing hover.ts's own redundant-parse fix needed. */
+/** DDL-driven diagnostics over `text`; empty when `schema` has no tables. `root` is an already-parsed tree; fresh
+ *  parse only when absent (always undefined at the one call site, lint.ts, debounced 400ms). */
 export function ddlDiagnostics(
   dialect: SqlDialect,
   text: string,

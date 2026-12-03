@@ -14,12 +14,9 @@ import { visibleRowsOf } from '../shared/page/visibleRows';
 import { pageVersion } from './resultPages';
 import { useConsoleViewStore } from './state';
 
-// The search scope stays the *tab id*, same as grid/documents/keyvalue's own
-// PageSearchApi — this file alone resolves "which of the tab's N result sets is active" via
-// state.ts's activePage, so views/shared/page/'s two cleanup handlers never have to learn a
-// per-result-set key scheme. `col` is a page column index for a tabular result; a document
-// row has no per-column projection so it is always 0, and a key/value row is 0 for the field, 1
-// for the value — mirroring keyvalue/search.ts's own fixed-column convention.
+// Search scope stays the tab id; this file alone resolves the tab's active result set via `activePage`, so shared
+// page cleanup handlers need no per-result key scheme. `col` is a page column index for tabular, always 0 for a
+// document, 0 field / 1 value for key-value.
 export interface Match {
   row: number;
   col: number;
@@ -33,15 +30,11 @@ const runSearch: RunSearch<Match> = (tabId, q, onProgress) => {
   const page = useConsoleViewStore().activePage(tabId);
   if (!page || q.text === '') return emptyScan();
 
-  // The rows ConsoleResultGrid.vue's VirtualList currently has on screen — keyed
-  // by tabId like every other search.ts/PageSearchApi entry point here, not by result key,
-  // since only the active result set is ever rendered (and therefore reportable) at a time.
+  // Rows ConsoleResultGrid.vue has on screen, keyed by tabId (only the active result set is rendered).
   const priority = { priority: visibleRowsOf(tabId) ?? undefined };
 
-  // Only grid/search.ts and keyvalue/search.ts were capped, deliberately leaving these three
-  // branches uncapped — a user regex like `(a+)+$` against one long console cell still blocked
-  // the main thread. Same partial mitigation, same condition: only a regex search has
-  // user-controlled quantifiers to backtrack on.
+  // Only grid/search.ts and keyvalue/search.ts were capped; a regex like `(a+)+$` on one long console cell still
+  // blocked the main thread. Same mitigation: only regex has user-controlled quantifiers.
   const cap = regexTextCap(q);
 
   if (page.kind === 'tabular') {
@@ -72,9 +65,8 @@ const runSearch: RunSearch<Match> = (tabId, q, onProgress) => {
     );
   }
 
-  // A console result is only ever tabular, document or keyvalue (ConsoleResultGrid.vue's own
-  // three template branches) — never StreamPage, so this narrows the same way resultPages.ts's
-  // keyValueRow() does rather than assuming the else branch away.
+  // A console result is tabular, document or keyvalue, never StreamPage: narrow as resultPages.ts's keyValueRow()
+  // does.
   if (page.kind !== 'keyvalue') return emptyScan();
   return runChunkedScan<Match>(
     page.rowCount,

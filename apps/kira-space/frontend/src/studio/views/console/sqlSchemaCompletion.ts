@@ -1,10 +1,6 @@
-// The successor to `@codemirror/lang-sql`'s `schemaCompletionSource`: table names at an identifier
-// position, `table.`/`alias.` column completion, alias resolution within the current statement,
-// qualified `schema.table.column` paths, and a `defaultSchema` that flattens one level.
-//
-// Built on `sqlRefs.ts`'s `statementsWithRefs`, which already resolves FROM/JOIN refs, aliases and
-// CTE names for diagnostics/hover (written from scratch because lang-sql's `getAliases` was not
-// reusable), so completion, hover and diagnostics share one alias resolver.
+// Table names at an identifier position, `table.`/`alias.` columns, alias resolution within the statement,
+// `schema.table.column` paths and a `defaultSchema` flattening one level. Built on `statementsWithRefs` so
+// completion, hover and diagnostics share one alias resolver.
 import type { EditorCompletion, EditorCompletionSource } from '../../editor/completion';
 import { identNeedsQuoting, quoteIdent, type SqlDialect } from '../shared/sqlIdent';
 import type { SchemaNamespace } from './ddl';
@@ -12,9 +8,8 @@ import { sqlKeywordCompletionSource } from './sqlKeywordCompletion';
 import { unquoteIdent } from './sqlNodes';
 import { statementsWithRefs } from './sqlRefs';
 
-// A qualifier immediately before the cursor: `<name-or-"quoted">.<partial>` — the same
-// "plain regex over doc.slice(0, offset)" technique `relationCompletionSource`/
-// `mongoCompletionSource` (`completion.ts`) already use for their own trigger positions.
+// A qualifier before the cursor: `<name-or-"quoted">.<partial>`, plain regex over `doc.slice(0, offset)` as
+// completion.ts.
 const QUALIFIED_RE =
   /("(?:[^"]|"")*"|`(?:[^`]|``)*`|\[(?:[^\]]|\]\])*\]|[A-Za-z_][\w$]*)\.([\w$]*)$/;
 // Fires only right after FROM/JOIN/UPDATE/INTO/TABLE; a column list or WHERE clause gets no
@@ -42,9 +37,8 @@ function schemaAt(namespace: SchemaNamespace, name: string): SchemaNamespace | u
   return entry !== undefined && !Array.isArray(entry) ? (entry as SchemaNamespace) : undefined;
 }
 
-// Position 1: `<qualifier>.` where `qualifier` resolves via `statementsWithRefs` to a table/alias
-// referenced in the current statement (and is not a CTE name — the same "false positive worse
-// than missing" guard `sqlDiagnostics.ts`/`sqlHover.ts` already apply to alias resolution).
+// Position 1: `<qualifier>.` resolving via `statementsWithRefs` to a table/alias in the statement (not a CTE name:
+// "false positive worse than missing").
 function aliasColumns(
   dialect: SqlDialect,
   namespace: SchemaNamespace,
@@ -68,15 +62,9 @@ function aliasColumns(
   return columnsAt(namespace, ref.name);
 }
 
-/** `schemaCompletionSource` + `keywordCompletionSource(dialect, true)`, merged into one source.
- *  Positions, in order: `<qualifier>.` resolved via an alias/table reference in the current
- *  statement; `<schema>.` for a known schema qualifier; a bare word, which offers table names and
- *  keyword/type completions together, since `MonacoHost.vue`'s completion provider returns the
- *  first non-null source in `completionSources` rather than merging all.
- *
- *  No `defaultSchema` parameter: `ddl.ts`'s `toSqlNamespace`/`namespaceFromCached` already flatten
- *  every qualified table to a bare top-level key, so a default-schema table is reachable
- *  unqualified. */
+/** Merged schema+keyword source. Positions in order: `<qualifier>.` via alias/table ref; `<schema>.`; a bare word
+ *  offering tables and keywords together (`MonacoHost.vue` returns the first non-null source rather than merging). No
+ *  `defaultSchema` parameter: `toSqlNamespace`/`namespaceFromCached` flatten qualified tables to bare keys. */
 export function sqlSchemaCompletionSource(
   dialect: SqlDialect,
   namespace: SchemaNamespace,
@@ -95,10 +83,8 @@ export function sqlSchemaCompletionSource(
       const aliasCols = aliasColumns(dialect, namespace, ctx.doc, ctx.offset, qualifier);
       if (aliasCols) return { from, options: aliasCols.map((c) => toOption(dialect, c)) };
 
-      // Position 2: `<schema>.` — a known schema qualifier's own tables. `defaultSchema`'s own
-      // flattened level (ddl.ts's defaultSchemaFor) is already reachable as bare table names via
-      // the flat namespace entries `toSqlNamespace`/`namespaceFromCached` build, so nothing extra
-      // is needed here for it.
+      // Position 2: `<schema>.` offers that schema's tables; the default-schema level is already reachable as flat
+      // bare names.
       const schemaNs = schemaAt(namespace, qualifier);
       if (schemaNs) {
         const options: EditorCompletion[] = Object.keys(schemaNs).map((name) =>

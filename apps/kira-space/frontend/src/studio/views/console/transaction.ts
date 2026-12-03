@@ -2,13 +2,10 @@ import type { ConnectionKind } from '@shared/domain/connection';
 import { toCodedError } from '@workbench/bridge/codedError';
 import { reactive } from 'vue';
 
-// Closing a console tab that leaves a transaction open asks first; confirming rolls it back. A
-// transaction lives on the connection's session, not a tab: every console tab on one connection
-// and database shares it, so it is keyed by session and ended when the last of those tabs closes.
-//
-// Where the engine reports transaction state (Postgres, MariaDB, SQLite: the execute response and a
-// failed run's error details) that is the truth. MySQL 8.4 reports none, so the console reads it off
-// the executed statements; the lexer below is also the fallback for a run carrying no state.
+// Closing a console tab that leaves a transaction open asks first; confirming rolls back. A transaction lives on the
+// connection's session: every console tab on one connection and database shares it, so it ends when the last tab
+// closes. Engine-reported state (Postgres, MariaDB, SQLite) is the truth; MySQL 8.4 reports none, so the console
+// reads it off the statements; the lexer below is also the fallback.
 
 const SQL_KINDS = new Set<ConnectionKind>(['postgres', 'mysql', 'mariadb', 'sqlite']);
 const MYSQL_KINDS = new Set<ConnectionKind>(['mysql', 'mariadb']);
@@ -180,12 +177,9 @@ function liveSession(target: OpenTransaction, kind: ConnectionKind): SessionStat
   return sessions.get(key) ?? { target, kind, open: false, autocommitOff: false, xa: null };
 }
 
-/**
- * Applies a run to the session's transaction state. A failed run applied the statements before the
- * one the engine stopped at; that one changes nothing, except for the implicit commit a MySQL DDL
- * statement makes before it runs (not when the parser rejected it). The engine's state, when the
- * run carries it, overrides what the statements imply.
- */
+/** Applies a run to the session's transaction state. A failed run applied the statements before the failing one,
+ *  which changes nothing except MySQL DDL's implicit commit (not when the parser rejected it). Engine state, when
+ *  present, overrides. */
 export function trackTransaction(
   tabId: string,
   kind: ConnectionKind,

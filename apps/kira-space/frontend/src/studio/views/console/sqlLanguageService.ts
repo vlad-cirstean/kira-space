@@ -5,16 +5,13 @@ import { type DdlSchema, namespaceFromCached, toSqlNamespace } from './ddl';
 import { sqlKeywordCompletionSource } from './sqlKeywordCompletion';
 import { RELATION_POSITION_RE, sqlSchemaCompletionSource } from './sqlSchemaCompletion';
 
-// A "language service", not a language server. An LSP buys process isolation and editor
-// independence (one server for many editors, heavy analysis off the UI thread). This app has one
-// editor, one renderer and an analysis whose whole state is one parsed object; the Node runtime an
-// LSP child process needs is gone and the shipped build opens no local TCP port
-// (docs/ARCHITECTURE.md Process model). So: three providers over one DdlSchema, composed through
-// `MonacoHost.vue`'s existing `completionSources`, `lintSource` and `hoverSource` props, in-process.
+// A language service, not a language server: an LSP buys process isolation this app does not need (one editor, one
+// renderer, one parsed object; no Node runtime, and the shipped build opens no local TCP port, docs/ARCHITECTURE.md
+// Process model). Three in-process providers over one DdlSchema via `MonacoHost.vue`'s `completionSources`,
+// `lintSource`, `hoverSource`.
 
-// A relation name needing quotes (case-sensitive, reserved word) gets `insert` set to its quoted
-// form, the identNeedsQuoting/quoteIdent rule namespaceFromCached (ddl.ts) and
-// views/grid/filterCompletion.ts follow; `label` stays bare so matching still works.
+// A relation name needing quotes gets `insert` set to its quoted form (identNeedsQuoting/quoteIdent, as ddl.ts and
+// filterCompletion.ts); `label` stays bare for matching.
 function relationCompletionSource(
   relations: readonly string[],
   dialect: SqlDialect,
@@ -37,16 +34,11 @@ function relationCompletionSource(
   };
 }
 
-/** Layered. A DDL document (`schema`) with any tables wins wholesale, with `relations` merged into
- *  its table names at a relation position. With no document, `cached` (state/schemaColumns.ts
- *  cachedRelationsFor) fills the same schema-aware completion (table names, `table.` columns, alias
- *  resolution), also paired with `relations`: a root-opened console's cached container and its
- *  tree-loaded relation names (completion.ts root branch) may differ, so a name the tree has but
- *  the cache lacks is kept. Only when both are empty does `relations` (consoleRelationNames,
- *  completion.ts's tree-cache read) carry the load alone, with an explicit keyword source
- *  (`override` replaces language-data sources wholesale). All three empty is `undefined`,
- *  deliberately: the language layer does no introspection, and diagnostics/hover read the same
- *  effective schema, so completion never disagrees with them. */
+/** Layered. A DDL `schema` with tables wins wholesale, with `relations` merged in at relation positions. Without one,
+ *  `cached` fills the same schema-aware completion, also paired with `relations` (a root-opened console's cached
+ *  container and tree-loaded names may differ). With both empty, `relations` carries alone with an explicit keyword
+ *  source (`override` replaces language-data sources). All three empty is `undefined`: diagnostics and hover read the
+ *  same effective schema, so completion never disagrees. */
 export function sqlCompletionSources(
   dialect: SqlDialect,
   schema: DdlSchema,

@@ -1,6 +1,5 @@
-// The DDL extractor (ddl.ts) and the alias/reference walk (sqlRefs.ts) for diagnostics and hovers
-// walk the same shallow token tree `@shared/domain/sqlTokens.ts` builds. `sql-tokens.ts` produces
-// the same `LNode` shape from the in-house tokenizer.
+// ddl.ts and sqlRefs.ts walk the same shallow token tree `@shared/domain/sqlTokens.ts` builds (`sql-tokens.ts` yields
+// the same `LNode` shape).
 import { keywordsFor } from '@shared/domain/sqlKeywords';
 import { type LNode, tokenizeSql } from '@shared/domain/sqlTokens';
 import { lexOptionsFor, type SqlDialect } from '../shared/sqlIdent';
@@ -23,9 +22,8 @@ export function text(node: LNode, source: string): string {
 
 const NAME_NODE_KINDS = new Set(['Identifier', 'QuotedIdentifier', 'Keyword']);
 
-// A column or table named `id`/`name` tokenises as a bare Keyword under Postgres's 763-word list;
-// lang-sql's sourceContext accepts Identifier/QuotedIdentifier/Keyword in a name position, and this
-// extractor must too, or it drops the most common column name.
+// A column named `id`/`name` tokenises as a bare Keyword under Postgres's 763-word list; name positions must accept
+// Identifier/QuotedIdentifier/Keyword or the most common column name is dropped.
 export function isNameNode(node: LNode): boolean {
   return NAME_NODE_KINDS.has(node.name);
 }
@@ -97,11 +95,8 @@ export class TokenCursor {
   }
 }
 
-// The one place a `SqlDialect` id becomes `sql-tokens.ts`'s `SqlTokenOptions`:
-// `tokenizeSql(source, tokenOptionsFor(dialect))`. Identifier quote characters per dialect
-// (`@codemirror/lang-sql`'s `identifierQuotes`, restated since that library is gone): Postgres only
-// `"`; MySQL/MariaDB only `` ` `` (double quote is a string there, `doubleQuotedStrings`); SQLite
-// and ClickHouse accept either.
+// The one place a `SqlDialect` becomes `SqlTokenOptions`. Identifier quotes: Postgres only `"`; MySQL/MariaDB only
+// backtick (double quote is a string); SQLite and ClickHouse either.
 const IDENTIFIER_QUOTES: Record<SqlDialect, string> = {
   postgres: '"',
   mysql: '`',
@@ -109,9 +104,8 @@ const IDENTIFIER_QUOTES: Record<SqlDialect, string> = {
   clickhouse: '`"',
 };
 
-// Memoised per dialect so repeat calls return the same `SqlTokenOptions` reference:
-// `sql-tokens.ts`'s memo compares `options` by reference, letting hover/lint/completion over one
-// untouched document string share one tokenize.
+// Memoised per dialect: `sql-tokens.ts`'s memo compares `options` by reference, so hover/lint/completion share one
+// tokenize.
 const optionsCache = new Map<SqlDialect, ReturnType<typeof buildTokenOptions>>();
 
 function buildTokenOptions(dialect: SqlDialect) {

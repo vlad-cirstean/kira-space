@@ -14,10 +14,8 @@ import { computed, reactive, ref } from 'vue';
 import MonacoHost from '../../editor/MonacoHost.vue';
 import { getPlan } from './explainResults';
 
-// The plan-result sibling of ConsoleResultGrid.vue, mounted instead of it when
-// the active result set's `kind` is 'plan' (ConsoleView.vue). Reads its own data from
-// explainResults.ts by `pageKey` — same "one prop, resolve everything else from a store" shape
-// ConsoleResultGrid.vue's own `pageKey` already uses.
+// Plan-result sibling of ConsoleResultGrid.vue, mounted when the active result's `kind` is 'plan'; reads from
+// explainResults.ts by `pageKey`.
 const props = defineProps<{ pageKey: string }>();
 
 const result = computed(() => getPlan(props.pageKey));
@@ -54,9 +52,8 @@ const verdict = computed(() => {
     : t('studio.console.plan.estimatedRows.status', { count: p.estimatedRowsRead });
 });
 
-// "tens of nodes" (Postgres's own parallel-worker plans top out in the low hundreds) — not
-// virtualized, and flattened once here rather than rendered by a recursive component, the same
-// "flatten, don't recurse" shape DocumentTree.vue's own visibleLines() already takes.
+// Tens of nodes (Postgres parallel plans reach low hundreds): not virtualized, flattened once rather than recursed,
+// as DocumentTree.vue's `visibleLines()`.
 interface FlatRow {
   node: PlanNode;
   depth: number;
@@ -90,10 +87,8 @@ function metricsLine(node: PlanNode): string {
 }
 
 const showRaw = ref(false);
-// Postgres/MySQL/MariaDB's raw text is one JSON document; ClickHouse's is a JSON plan plus an
-// appended ESTIMATE block (not valid JSON on its own), and
-// SQLite's is reconstructed tab-separated rows — 'plain' avoids CodeMirror's JSON linter flagging
-// either of the latter two as broken.
+// Postgres/MySQL/MariaDB text is one JSON document; ClickHouse adds an ESTIMATE block and SQLite is tab-separated
+// rows: 'plain' avoids the JSON linter flagging them.
 const rawLanguage = computed(() =>
   plan.value?.kind === 'postgres' || plan.value?.kind === 'mysql' || plan.value?.kind === 'mariadb'
     ? 'json'

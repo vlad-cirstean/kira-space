@@ -8,16 +8,11 @@ import type {
 } from 'slickgrid';
 import type { RowHandle } from './dataSource';
 
-// The editor is a one-row `<textarea>`: a text `<input>` strips line breaks on paste and on
-// `value =`, so a multi-line value would silently flatten and re-stage on leaving the cell. Typing
-// a break stays blocked (see `blockModifiedEnter`); breaks come from a paste or the value.
-//
-// SlickGrid puts the editor inside the active cell node itself (`makeActiveCellEditable`:
-// `args.container` is `this.activeCellNode`, emptied first unless `suppressClearOnEdit`). The grid
-// calls `new useEditor(editorArgs)` itself with only `EditorArguments`, so a grid-owned instance
-// cannot close over tabId/displayCell/stageEdit: SlickGridHost.vue binds this file's `editorCtx`,
-// the reassigned-plain-object idiom `formatterCtx` uses there (nothing on this synchronous
-// edit-open/commit path may create a Vue reactive dependency).
+// One-row `<textarea>`: a text `<input>` strips line breaks on paste and `value =`, flattening multi-line values on
+// leaving the cell. Typing a break stays blocked (`blockedModifiedEnter`). SlickGrid constructs the editor itself
+// with only `EditorArguments` (container is the active cell node), so it cannot close over
+// tabId/displayCell/stageEdit: SlickGridHost.vue binds `editorCtx`, a reassigned plain object like `formatterCtx` (no
+// Vue reactive dependency on this synchronous path).
 export interface EditorContext {
   /** The cell's current, staged-aware display text for `(page row, column name)`. */
   readValue: (row: number, columnName: string) => { text: string; isNull: boolean };
@@ -54,15 +49,13 @@ function keepTextSelection(e: KeyboardEvent): void {
   if ((e.ctrlKey || e.shiftKey || e.metaKey) && TEXT_SELECTION_KEYS.has(e.key)) e.stopPropagation();
 }
 
-// Matches slick.editors.ts's own stock editors' generic defaults (Column<T>'s `field` can't be
-// widened otherwise — see KiraColumn's own identical comment in SlickGridHost.vue).
+// Matches slick.editors.ts's generic defaults (`Column<T>.field` cannot widen otherwise; see KiraColumn in
+// SlickGridHost.vue).
 // biome-ignore lint/suspicious/noExplicitAny: see comment above.
 type AnyData = any;
 
-/** `slick.grid.ts` never calls `.init()` on a constructed editor: `Editor.init(args)` is a
- *  convention other editors use, not a contract SlickGrid enforces, so this class builds its DOM
- *  in the constructor. `init` is still implemented, as a no-op, to satisfy the `Editor` interface
- *  for anything that does call it (a future composite editor). */
+/** `slick.grid.ts` never calls `.init()` on a constructed editor, so the DOM is built in the constructor; `init` is a
+ *  no-op to satisfy the `Editor` interface. */
 export class KiraCellEditor<
   TData = AnyData,
   C extends Column<TData> = Column<TData>,
@@ -79,9 +72,8 @@ export class KiraCellEditor<
     this.input.rows = 1;
     this.input.className = 'cell-input';
     this.input.dataset.testid = 'grid-cell-input';
-    // The input is a descendant of the grid's own keydown-handling container (`enableCellNavigation`
-    // owns Enter-to-commit/Escape-to-cancel for free — see grid options' own comment — so this
-    // listener only needs the wrap-on-type behaviour, not a full onEditKeydown port).
+    // The input sits inside the grid's keydown container (`enableCellNavigation` owns
+    // Enter-to-commit/Escape-to-cancel), so only wrap-on-type is needed here.
     this.input.addEventListener('keydown', wrapSelectionOnType);
     this.input.addEventListener('keydown', blockModifiedEnter);
     this.input.addEventListener('keydown', keepTextSelection);
@@ -108,10 +100,9 @@ export class KiraCellEditor<
     return this.input.value;
   }
 
-  /** The rule: never write to `item`. `RowHandle` is `Object.freeze`d (`dataSource.ts`) and the
-   *  page behind it is frozen with a tripwire (`store.ts`): a write would throw, correctly.
-   *  `this.args.item` (captured at construction) is used instead of the `item` parameter, since an
-   *  `updateRow`/`updateItem` between open and commit could hand back a different reference. */
+  /** Never write to `item`: `RowHandle` is frozen and the page behind it carries a tripwire. Use `this.args.item`
+   *  (captured at construction); `updateRow`/`updateItem` between open and commit can hand back a different
+   *  reference. */
   applyValue(_item: unknown, state: string): void {
     const name = String(this.args.column.field);
     const row = (this.args.item as RowHandle).row;
@@ -122,9 +113,8 @@ export class KiraCellEditor<
     return this.input.value !== this.loaded;
   }
 
-  // No client-side validation in this phase — the server is the source of truth for
-  // constraints, and this editor only ever expresses text (P24 D14's own NULL scope limit: a
-  // retype, never a "set to NULL" affordance — Set NULL stays the cell menu's own item).
+  // No client-side validation: the server owns constraints and the editor only expresses text (a retype, never "set
+  // to NULL"; that stays a cell-menu item).
   validate(): EditorValidationResult {
     return { valid: true, msg: null };
   }

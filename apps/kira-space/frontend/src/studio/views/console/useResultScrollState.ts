@@ -13,9 +13,8 @@ interface Options {
   onReady: () => void;
 }
 
-/** View-state persistence for the document and key-value lists of ConsoleResultGrid: reports the
- *  scroll offsets, highlighted row and expansion, and restores the saved offsets once mounted. The
- *  tabular grid does its own. `viewState` undefined means the caller keeps none. */
+/** View-state persistence for ConsoleResultGrid's document and key-value lists (offsets, highlighted row, expansion);
+ *  the tabular grid does its own. `viewState` undefined means none kept. */
 export function useResultScrollState(o: Options): { report: () => void } {
   let restoring = false;
 

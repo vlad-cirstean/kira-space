@@ -1,7 +1,5 @@
-// "act on a tab whose view may not be mounted yet" (editReferencedRow's own new tab
-// landing its caret before that tab's SlickGridHost has necessarily mounted, or before its first
-// filtered page has loaded) needs a pending-request pattern. This module imports nothing (a Map
-// and five plain functions), so it closes no cycle with menu.ts, state.ts or the host.
+// Pending-request pattern for acting on a tab whose view may not be mounted or loaded yet (`editReferencedRow`).
+// Imports nothing, so no cycle with menu.ts, state.ts or the host.
 
 export interface CellFocusRequest {
   /** Page row index. Always 0 today (the filtered page holds the one record). */
@@ -27,9 +25,8 @@ export function unregisterGridHost(tabId: string): void {
   hosts.delete(tabId);
 }
 
-/** Applies `req` immediately when a host is registered for `tabId` and its `apply` succeeds (it
- *  has a page and resolved a column); otherwise stores it for that tab's next `pageVersion` render
- *  to consume via `consumeCellFocus`. */
+/** Applies `req` now when a host is registered for `tabId` and its `apply` succeeds; else stores it for the next
+ *  `pageVersion` render (`consumeCellFocus`). */
 export function requestCellFocus(tabId: string, req: CellFocusRequest): void {
   const apply = hosts.get(tabId);
   if (apply?.(req)) return;
@@ -44,10 +41,8 @@ export function consumeCellFocus(tabId: string): CellFocusRequest | null {
   return req;
 }
 
-/** `views/grid/state.ts`'s own `load()` catch arm: a load that produced no page can never satisfy
- *  a pending request, and leaving it pending would let a *later*, unrelated load consume it and
- *  jump somewhere nobody asked for. Also called by the tab-close cleanup registry (state.ts) so a
- *  request never outlives the tab it targeted. */
+/** Called by `state.ts`'s `load()` catch and tab-close cleanup: a load with no page cannot satisfy a request, and
+ *  leaving it pending would let a later unrelated load consume it. */
 export function clearCellFocus(tabId: string): void {
   pending.delete(tabId);
 }

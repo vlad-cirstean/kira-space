@@ -45,12 +45,9 @@ const caps = computed(() => {
   return connectionId ? (connectionsStore.states[connectionId]?.caps ?? null) : null;
 });
 
-// Add is gated on writability alone, not on a primary key: a no-PK table still rejects per cell
-// (readOnlyReasonFor) and at the server (assertKeyIsPrimaryKey). Delete has no per-cell rejection
-// path (it stages into pendingChanges), so an unactionable click there would be silent.
-//
-// `&& !rt.value?.maskPreview` is the toolbar half of the edit lockout: SlickGridHost.vue's
-// canEditTable() closes the grid's inline paths, this closes Add/Generate/Delete from one computed.
+// Add is gated on writability alone: a no-PK table rejects per cell (`readOnlyReasonFor`, `assertKeyIsPrimaryKey`).
+// Delete stages into pendingChanges with no per-cell rejection, so an unactionable click would be silent.
+// `!rt.value?.maskPreview` is the toolbar half of the edit lockout (`canEditTable()` closes the grid's paths).
 const isWritable = computed(
   () =>
     !!caps.value?.writable &&
@@ -60,10 +57,8 @@ const isWritable = computed(
     !pendingChangesStore.isCommitting(props.tab.id),
 );
 
-// Rendered only when the connection has a masked column: an inert toggle is worse than none (as
-// deleteRowTooltip: name the condition, never a silently-disabled control). Reactive useQuery over
-// the counts main.ts's loadMaskRuleCounts warms, kept current on every loadMaskRules write, so it
-// updates in the tick menu.ts's markColumnMaskKind calls setMaskPreview(tabId, true).
+// Rendered only with a masked column: an inert toggle is worse than none. Reactive useQuery over the counts
+// `loadMaskRuleCounts` warms, current on every `loadMaskRules` write.
 const maskRuleCountsQuery = useQuery({
   queryKey: maskRuleCountsQueryKey,
   queryFn: loadMaskRuleCounts,
@@ -71,9 +66,8 @@ const maskRuleCountsQuery = useQuery({
 const hasMaskRules = computed(
   () => (maskRuleCountsQuery.data.value?.[props.tab.connectionId ?? ''] ?? 0) > 0,
 );
-// Turning the preview on while something is staged would mask the very text the user
-// staged, with no way to tell staged text from stored text inside the transform — simpler to
-// forbid the combination outright than to build that distinction for a case nobody needs.
+// Preview on while something is staged would mask the staged text with no way to tell it from stored text; forbid the
+// combination.
 const hasPendingChanges = computed(() => pendingChangesStore.hasPending(props.tab.id));
 const maskPreviewTooltip = computed(() => {
   if (hasPendingChanges.value) return t('studio.grid.maskPreview.pendingFirst.tooltip');
@@ -118,13 +112,10 @@ function onToggleMaskPreview(): void {
   gridViewStore.toggleMaskPreview(props.tab.id);
 }
 
-// The − row button's gate. ClickHouse is writable (canInsert: true) but has no addressable row to
-// DELETE (a MergeTree PRIMARY KEY is a sparse index), so isWritable alone is not enough. Also gated
-// on a selection and a primary key: onDeleteRow opens with `if (!sel) return` and stageDelete can
-// never resolve without a primary key. Same predicate as SlickGridHost's canDeleteRows() plus the
-// selection (the context menu acts on the right-clicked row). `runtime` is a reactive() map
-// (views/shared/viewOp.ts), so no version read, unlike hasPrimaryKey whose getPage() reads a plain
-// Map and depends on pageVersion.n.
+// The row delete gate. ClickHouse is writable but has no addressable row (MergeTree PRIMARY KEY is a sparse index),
+// so `isWritable` is not enough; also needs a selection (`onDeleteRow` returns without one) and a primary key
+// (`stageDelete` cannot resolve without). `runtime` is a reactive() map: no version read, unlike `hasPrimaryKey`
+// (plain Map, `pageVersion.n`).
 const hasSelection = computed(() => !!gridViewStore.runtime[props.tab.id]?.selection);
 const hasPrimaryKey = computed(() => {
   void pageVersion.n;
@@ -133,9 +124,8 @@ const hasPrimaryKey = computed(() => {
 const canDeleteRows = computed(
   () => isWritable.value && !!caps.value?.canDelete && hasPrimaryKey.value && hasSelection.value,
 );
-// A disabled control names the actual condition (KeyValueView.vue's rule). Most fundamental first:
-// a read-only connection or an engine that cannot delete (connection), a missing primary key
-// (table), an empty selection (what the user can act on now).
+// A disabled control names the actual condition, most fundamental first: read-only connection or engine that cannot
+// delete, missing primary key, empty selection.
 const deleteRowTooltip = computed(() => {
   if (canDeleteRows.value) return t('studio.grid.deleteRows.aria');
   if (stale.value) return t('studio.common.connectionLost.tooltip');
@@ -181,9 +171,7 @@ function openColumnSearch(): void {
 defineExpose({ openColumnSearch });
 const columnsAnchorRef = ref<HTMLElement | null>(null);
 
-// P16 design system's count Badge on the Columns button: "selected / total" — both counts
-// already live on data this component reads anyway (the projection list and the
-// describe-derived meta), so this is a display-only derivation, not a new data source.
+// Count Badge on the Columns button, "selected / total": display-only derivation from data already read.
 const columnCount = computed(() => {
   const total = rt.value?.meta?.columns.length;
   if (!total) return null;
@@ -191,9 +179,8 @@ const columnCount = computed(() => {
   return { shown: projection ? projection.length : total, total };
 });
 
-// The Columns button's corner mark: shown only when the column set deviates from default (hidden
-// columns or a dragged order). A plain dot, not a count ("5 / 5" says nothing, and four characters
-// do not fit a 22px corner); exact numbers are in the tooltip (columnCount).
+// Corner mark when the column set deviates from default (hidden columns or dragged order): a plain dot ("5 / 5" says
+// nothing, and does not fit 22px); exact numbers in the tooltip.
 const columnsIndicator = computed(() => {
   const state = props.tab.state;
   return state.projection !== null || state.columnOrder !== null;
@@ -210,10 +197,8 @@ function onAddRow(): void {
   );
 }
 
-// A selected row/cell/range/column at or past the page's real row count addresses an appended
-// pending-insert row (synthetic row indices): deleting it discards it rather than staging a delete
-// that could never resolve to a primary key. Routed through `rowsForSelection`
-// (slick/rowValues.ts), the one conversion every "act on the current selection" site uses.
+// A selection at or past the real row count addresses an appended pending-insert row: deleting discards it rather
+// than staging a delete that can never resolve. Routed through `rowsForSelection` like every act-on-selection site.
 function onDeleteRow(): void {
   const r = gridViewStore.runtime[props.tab.id];
   const sel = r?.selection;
@@ -234,16 +219,11 @@ function onDeleteRow(): void {
 </script>
 
 <template>
-  <!-- LAW 01/10: ViewChrome's own Refresh/Stop group renders ahead of this slot's content, so
-       the leading sep below matches every other view's #toolbar (KeyValueView.vue,
-       DocumentView.vue) rather than assuming its own hand-rolled equivalent (F1/F3). -->
+  <!-- ViewChrome's Refresh/Stop group renders ahead of this slot, so the leading sep matches other views' #toolbar. -->
   <ToolbarSeparator />
 
-  <!-- By user report: navigation belongs beside the page-size picker it pages through, at the
-       toolbar's reading edge, not alone at the far right. The pager is a jump-to-page input rather
-       than a "row 1-200 of N" readout — the cursor/offset paging has no notion of that until the
-       count query has run. Deliberately not applied to DocumentView.vue, whose placement was not
-       reported. -->
+  <!-- Navigation sits beside the page-size picker it pages through. A jump-to-page input, not "row 1-200 of N":
+       cursor/offset paging has no such readout until the count query has run. Not applied to DocumentView.vue. -->
   <PagerControls
     :page-index="tab.state.pageIndex"
     :page-size="tab.state.pageSize"
@@ -270,10 +250,8 @@ function onDeleteRow(): void {
   <ToolbarSeparator />
 
   <div class="flex items-center gap-1.5 min-w-0">
-    <!-- A failed count is no longer silent — setFilter nulls `count`
-         before a fresh count runs, so a failure right after has no old count to keep showing;
-         a failed *refresh* of an existing count keeps that count on screen (unchanged) with
-         the error appended, rather than losing it. -->
+    <!-- `setFilter` nulls `count` before a fresh count runs, so a failure right after has none to show; a failed
+         refresh of an existing count keeps it on screen with the error appended. -->
     <TooltipIconButton
       icon="symbol-number"
       :label="countTooltip"

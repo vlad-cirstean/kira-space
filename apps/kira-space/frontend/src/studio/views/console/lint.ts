@@ -10,17 +10,14 @@ import type { DdlSchema } from './ddl';
 import { findMatchingParen, MONGO_STATEMENT_RE, splitTopLevelArgs } from './mongoStatement';
 import { ddlDiagnostics } from './sqlDiagnostics';
 
-// lintSql's own lexical checks first, then — only while a non-empty DdlSchema exists —
-// the DDL-driven warnings layered on top. Both read the same document; a lexically broken
-// statement (an unterminated quote) still gets its own DDL diagnostics for whatever the parser
-// managed to make sense of, since Lezer's own error recovery never throws.
+// lintSql's lexical checks first, then (with a non-empty DdlSchema) DDL warnings on top; a lexically broken statement
+// still gets DDL diagnostics since Lezer's recovery never throws.
 function lintSqlConsole(
   dialect: SqlDialect | undefined,
   schema: DdlSchema | undefined,
 ): (text: string) => ConsoleDiagnostic[] {
-  // P108 Part 11 F4: same per-dialect lexical options every other lintSql/splitSqlStatements/
-  // tokenizeSql call site now passes (format.ts, sql-split.ts callers, sqlNodes.ts) — a diagnostic
-  // must never disagree with what Run/Format/hover consider one statement's own lexical shape.
+  // Same per-dialect lexical options as format.ts, sql-split and sqlNodes: a diagnostic must agree with
+  // Run/Format/hover on a statement's shape.
   const lexOptions = lexOptionsFor(dialect);
   return (text) => {
     const lexical = lintSql(text, lexOptions);
@@ -57,9 +54,8 @@ function skipLeadingTrivia(text: string): number {
   return i;
 }
 
-// A single/double-quoted run starting at `text[i]` (the opening quote itself) — `\` escapes the
-// next character. `next` is one past the closing quote when `closed`, or `text.length` when the
-// string ran to EOF unterminated.
+// Single/double-quoted run at `text[i]`; `\` escapes. `next` is one past the closing quote when `closed`, else
+// `text.length`.
 function scanStringLiteral(text: string, i: number): { next: number; closed: boolean } {
   const quote = text[i];
   const n = text.length;
@@ -138,18 +134,10 @@ export function lintMongoBrackets(text: string): ConsoleDiagnostic[] {
   return issues;
 }
 
-// The shape check and the method-membership check reuse the exact same regex and the same
-// MONGO_CONSOLE_METHODS list mongo/console.ts's own parser and SUPPORTED_METHODS are built from
-// (D21), and the unsupported-method message matches mongo/console.ts's own wording verbatim so a
-// diagnostic can never contradict the adapter.
-//
-// once the shape and the method are known good, each top-level argument gets validated
-// against this app's own Mongo shell-literal grammar (views/shared/document/ejson.ts's
-// tryParseShellText) — not JSON.parse, which would reject valid shell input this console actually
-// accepts (unquoted keys, single quotes, ObjectId(…)/ISODate(…) constructor calls).
-//
-// Statements split exactly as Run all/Format split them (`;`, `//` comments), so each one is
-// linted on its own and an error in a later statement is never hidden behind an earlier one.
+// Shape and method checks use the same regex and MONGO_CONSOLE_METHODS as mongo/console.ts, with its wording
+// verbatim, so a diagnostic never contradicts the adapter. Each top-level argument is validated by
+// `tryParseShellText` (not JSON.parse: unquoted keys, single quotes, ObjectId(...) are valid shell input). Statements
+// split as Run all/Format, so a later error is never hidden behind an earlier one.
 function lintMongoConsole(text: string): ConsoleDiagnostic[] {
   if (text.trim().length === 0) return [];
   const statements = splitSqlStatements(text, {
@@ -231,9 +219,8 @@ function lintMongoShape(text: string): ConsoleDiagnostic[] {
   return [];
 }
 
-// D24's Redis rule set: an unterminated quoted string reuses redis/console.ts's own tokenizer
-// error wording; the multi-line warning documents F10's splitter bug (out of scope to fix here)
-// rather than pretending the console already handles it.
+// Redis rules: an unterminated quote reuses redis/console.ts's tokenizer wording; the multi-line warning documents a
+// splitter bug left unfixed.
 function lintRedisConsole(text: string): ConsoleDiagnostic[] {
   const n = text.length;
   let i = 0;
@@ -288,9 +275,8 @@ function lintRedisConsole(text: string): ConsoleDiagnostic[] {
   return issues;
 }
 
-/** undefined for any connection kind with no console at all — a mounted ConsoleView never has
- *  one (caps.sql gates the tab), so this only ever actually returns a function. `schema` is only
- * consulted for a SQL kind. */
+/** undefined for kinds with no console (a mounted ConsoleView never has one: `caps.sql` gates the tab). `schema` is
+ *  consulted for SQL only. */
 export function consoleLintSource(
   kind: ConnectionKind | undefined,
   schema?: DdlSchema,

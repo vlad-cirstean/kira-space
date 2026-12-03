@@ -27,10 +27,8 @@ export type FkPreviewState =
   | { status: 'error'; message: string }
   | { status: 'ready'; columns: PreviewColumn[]; rows: PreviewRow[]; hasMore: boolean };
 
-/** The popover's own in-flight bookkeeping: `cancelled` is a belt-and-braces drop for a response
- *  that lands after close (server-side cancel is best-effort), `opId` is filled in synchronously
- *  by `fetchReferencedRow` below (before the request resolves) so the popover can call
- *  `control.opsCancel(opId)` on close while the read is still outstanding. */
+/** Popover in-flight bookkeeping: `cancelled` drops a response landing after close (server cancel is best-effort);
+ *  `opId` is filled synchronously so the popover can `control.opsCancel(opId)` on close. */
 export interface PreviewSignal {
   cancelled: boolean;
   opId: string | null;
@@ -38,10 +36,8 @@ export interface PreviewSignal {
 
 const PREVIEW_ROW_LIMIT = 1;
 
-/** One tab-free `data.read` against the FK edge's target, scoped to `filter`
- *  (`foreignKeyValueFilter`'s own output — the caller builds it, this never re-derives it).
- *  `tabId: sourceTabId` is attribution only (the op shows in the *source* tab's own op-log) — this
- *  never touches `runtime[sourceTabId]` itself (no `beginOp`, no status/stop-button write). */
+/** One tab-free `data.read` against the FK target scoped to `filter` (built by the caller). `tabId: sourceTabId` is
+ *  attribution only; never touches `runtime[sourceTabId]` (no `beginOp`, status or stop-button write). */
 export async function fetchReferencedRow(
   connectionId: string,
   sourceTabId: string,

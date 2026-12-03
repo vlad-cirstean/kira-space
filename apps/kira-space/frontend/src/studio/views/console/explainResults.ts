@@ -1,10 +1,7 @@
 import type { Plan as QueryPlan } from '@bindings-internal/queryplan/models.js';
 
-// The plan-result sibling of resultPages.ts's own `pages` map — a plan is not a
-// `Page` (ConsoleResult.kind distinguishes the two, state.ts), so it gets its own store rather
-// than widening Page's union for one client-only shape. `statement` is the exact text that was
-// explained, kept alongside the plan so the result view's header can show it without the caller
-// threading it through a second prop.
+// Plan-result sibling of resultPages.ts's `pages`: a plan is not a `Page`, so it gets its own store. `statement` is
+// the explained text, kept for the result header.
 export interface ExplainResult {
   plan: QueryPlan;
   statement: string;
@@ -28,9 +25,8 @@ export function dropPlan(key: string): void {
   results.delete(key);
 }
 
-/** Playwright-only (main.ts's `window.__kiraRetention`, P12 round 1 finding #10) — this module-
- *  level map has no size limit and no per-tab bulk-drop of its own, so it was invisible to the
- *  leak-detection tooling entirely until a closed tab's plans stopped being released into it. */
+/** Playwright-only (`window.__kiraRetention`): this module-level map has no size limit or per-tab drop, so leak
+ *  detection needs it. */
 export function planCount(): number {
   return results.size;
 }

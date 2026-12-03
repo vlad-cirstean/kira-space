@@ -4,9 +4,8 @@ import type { RowHandle } from '../../shared/slick/dataSource';
 import { type CellView, cell } from '../page';
 import { usePendingChangesStore } from '../pendingChanges';
 
-// The generic display-position/`CustomDataView` core lives in `views/shared/slick/dataSource.ts`
-// (`views/console/*` may not import `views/grid/*`). This file keeps what reads `pendingChanges.ts`:
-// `createDisplayValueExtractor` and `pendingRowClasses`.
+// The generic display-position/`CustomDataView` core is in `views/shared/slick/dataSource.ts` (console may not import
+// grid). This file keeps what reads `pendingChanges.ts`: `createDisplayValueExtractor`, `pendingRowClasses`.
 export type { GridDataSourceState, RowHandle } from '../../shared/slick/dataSource';
 export {
   createGridDataSource,
@@ -15,12 +14,8 @@ export {
   rowAtDisplayPosition,
 } from '../../shared/slick/dataSource';
 
-/**
- * Builds the `dataItemColumnValueExtractor` closure. Routes every cell access through the existing
- * decode/cache/staged-edit pipeline: `page.ts`'s `cell()` (memoises the decoded string and the
- * `CellView`) layered with `pendingChanges.ts`'s `stagedValue()`. `fieldToPageCol` is resolved once
- * per column-order rebuild, so repeat lookups are allocation-free and an O(1) map read.
- */
+/** Builds the `dataItemColumnValueExtractor`: every cell goes through `page.ts`'s `cell()` (memoised decode and
+ *  `CellView`) layered with `stagedValue()`. `fieldToPageCol` is resolved once per column-order rebuild (O(1) reads). */
 export function createDisplayValueExtractor(
   tabId: string,
   page: TabularPage,
@@ -33,12 +28,9 @@ export function createDisplayValueExtractor(
   for (let i = 0; i < columnOrder.length; i++) {
     fieldToPageCol.set(columnOrder[i], pageColumnIndexFor(page, columnOrder, i));
   }
-  // `rawPendingFor` is called inside the returned closure, not snapshotted at build time:
-  // SlickGridHost.vue's watch on `pendingFor(tabId)?.edits`/`.deletes` re-renders touched rows on
-  // every stage action but never rebuilds this extractor, and `pendingState[tabId]` is created
-  // lazily (pendingChanges.ts `ensure()`), so a build-time snapshot would capture `undefined`
-  // forever. `toRaw` still removes 3 of the 4 proxy traps per cell (Map wrapper, `.get()` result,
-  // `.changes` field); only the top-level `pendingState[tabId]` read stays live.
+  // Call `rawPendingFor` inside the closure: SlickGridHost re-renders touched rows without rebuilding the extractor,
+  // and `pendingState[tabId]` is created lazily, so a build-time snapshot would capture `undefined` forever. `toRaw`
+  // removes 3 of 4 proxy traps per cell.
   return (item, field) => {
     const pending = usePendingChangesStore().rawPendingFor(tabId);
     if (item.insertId !== undefined) {
@@ -58,13 +50,11 @@ export function createDisplayValueExtractor(
   };
 }
 
-/** Dirty/deleted-rail source for `GridDataSourceState.rowClasses`: a page row index in, the two
- *  mutually-exclusive rail classes out (`.gutter-cell.dirty`/`.gutter-cell.deleted`, ported to
- *  `slickTheme.css`). */
-// Checked first: a pending-insert row has no page row (`row` is `pageRowAt`'s pseudo-row-number
-// past `pageRowCount`), so it never collides with the real, deleted or dirty cases.
-// `pending-delete` is the strike-through/opacity class, added alongside `kira-row-deleted`
-// (rail-only, `slickTheme.css`'s `.kira-gutter::before`); the two are independent.
+/** Dirty/deleted-rail source for `GridDataSourceState.rowClasses`: page row index in, the two exclusive rail classes
+ *  out (`.gutter-cell.dirty`/`.deleted`). */
+// Pending-insert rows are checked first: they have no page row (`row` is a pseudo-number past `pageRowCount`), so
+// never collide with real cases.
+// `pending-delete` (strike-through/opacity) is added beside `kira-row-deleted` (rail-only); independent.
 export function pendingRowClasses(
   tabId: string,
   row: number,

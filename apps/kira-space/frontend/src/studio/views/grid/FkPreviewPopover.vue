@@ -17,9 +17,8 @@ import { typeClassTextClass } from '../../theme/icons';
 import { type FkPreviewState, fetchReferencedRow, type PreviewSignal } from './fkPreview';
 import { type FkNavContext, foreignKeyValueFilter, qualifiedNameForPath } from './menu';
 
-// Anchored to the click point through PointPopover, NOT the nav button element. That
-// button is imperative DOM, destroyed by SlickGrid's own `invalidateRow` on the next scroll frame,
-// so a detached reference is exactly what this component would hold if it anchored to it instead.
+// Anchored to the click point via PointPopover, not the nav button: that imperative DOM is destroyed by
+// `invalidateRow` on the next scroll frame.
 const props = defineProps<{
   /** The click point, in viewport coordinates. */
   x: number;
@@ -28,9 +27,8 @@ const props = defineProps<{
   ctx: FkNavContext;
   /** Attribution only (fkPreview.ts's own fetchReferencedRow) — never the target's tab id. */
   sourceTabId: string;
-  /** SlickGridHost's own resolved nav MenuItem.run for this edge — "Open in new tab" is that
-   *  exact click behaviour (navigateForeignKey), unchanged, one click further in (§2 item 3). Not
-   *  called directly from here so navigateForeignKey itself stays untouched (§10.3's checklist). */
+  /** SlickGridHost's resolved nav `MenuItem.run` for this edge: "Open in new tab" is that click behaviour
+   *  (`navigateForeignKey`), left untouched. */
   openInNewTab: () => void;
 }>();
 
@@ -49,9 +47,8 @@ async function load(): Promise<void> {
     props.ctx.rowValues,
     props.ctx.numericColumns,
   );
-  // Defensive only: the caller (SlickGridHost's onGridClick) never opens this popover for an edge
-  // whose filter can't be built (cellNavEntry already filters those out) — this can't happen on a
-  // real click, but a filter-less fetch would be meaningless if it somehow did.
+  // Defensive: SlickGridHost never opens this for an edge whose filter cannot be built; a filter-less fetch would be
+  // meaningless.
   if (filter === null) {
     state.value = { status: 'error', message: t('studio.grid.fkPreview.noValue.error') };
     return;
@@ -82,9 +79,8 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-  // Belt and braces: cancel is best-effort server-side, and `signal.cancelled` alone
-  // already drops a response that lands after this — cancelling too costs nothing when the read
-  // has already finished.
+  // Belt and braces: server cancel is best-effort and `signal.cancelled` already drops late responses; cancelling too
+  // is free.
   if (signal.opId && state.value.status === 'loading') {
     signal.cancelled = true;
     fireAndForget(control.opsCancel(signal.opId), 'cancelFkPreview');

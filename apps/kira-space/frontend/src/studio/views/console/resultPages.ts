@@ -11,15 +11,9 @@ import {
 } from '../shared/page/rowViews';
 import { createPageStore, pageModuleApi } from '../shared/page/store';
 
-// The console's own page store, widened to hold either page kind — a console
-// result can be tabular (SQL) or document (Mongo shell), unlike `views/grid/page.ts`'s store,
-// which stays tabular-only because a 'data' tab is never anything else. Kept as a sibling file
-// rather than widening grid/page.ts's `cell()`/DataGrid.vue's call sites, which assume tabular
-// throughout.
-//
-// Rebuilt on the shared factory — the two-level decode cache and visible-window pruning
-// this file grew separately now live in views/shared/page/store.ts, shared with
-// views/grid/page.ts's own copy of both.
+// Page store widened to either kind (tabular SQL, document Mongo shell): grid/page.ts stays tabular-only (a 'data'
+// tab is never else). Built on the shared factory in views/shared/page/store.ts (two-level decode cache,
+// visible-window pruning).
 const store = createPageStore<Page>();
 
 export const {

@@ -15,19 +15,14 @@ function indented(text: string): string {
     .join('\n');
 }
 
-// D6's own "copy all" shape: `[` + every row's (already-pretty) text, comma-joined + `]` -- a
-// plain textual assembly, not a re-parse-and-restringify, so a row whose own text doesn't happen
-// to scan still lands in the array unindented rather than dropping it.
+// Copy-all shape: `[` + each row's pretty text comma-joined + `]`; plain textual assembly, so a row that does not
+// scan still lands unindented.
 export function jsonArrayOf(items: readonly string[]): string {
   return `[\n${items.map((item) => indented(item)).join(',\n')}\n]`;
 }
 
-// `toShellText` always
-// pretty-prints -- its one caller before this was the document editor's own buffer, where an
-// indented literal is exactly what's wanted. "Copy all", one document per line, needs the
-// opposite: `beautifyShellText`'s existing 'compact' mode re-renders shell text without its own
-// newlines, so composing the two here (rather than teaching toShellText a second mode it has
-// exactly one non-editor caller for) gives each document its own single line.
+// `toShellText` always pretty-prints; one document per line needs the opposite, so compose with `beautifyShellText`'s
+// 'compact' mode.
 function compactShellText(body: string): string {
   const indentedText = toShellText(body);
   const compacted = beautifyShellText(indentedText, 'compact');
