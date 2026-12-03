@@ -13,8 +13,7 @@ import {
 } from './support/postgresFixture';
 import { expandRow, findRow, openRowMenu, settleFrames } from './support/tree';
 
-// `kira.control.log()` would not mean the same: it logs every call the mock answers, hit or miss,
-// since the mock has no real caching.
+// `kira.control.log()` would not mean the same: it logs every call the mock answers, hit or miss, since the mock has no real caching.
 
 const CONNECTION_ID = 'conn-definition';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Definition DB', 'blue');
@@ -101,19 +100,16 @@ const CONTROL: ControlSnapshot[] = [
     response: CONNECTION_SUMMARY,
   },
   ...FIXTURE.control,
-  // Open #1 — real.
   {
     channel: IPC.treeDefinition,
     args: { connectionId: CONNECTION_ID, path: ORDER_ITEMS_PATH, refresh: false, tabId: null },
     response: { definition: ORDER_ITEMS_DEFINITION, source: 'server' },
   },
-  // Reopen after close — a tree-service cache hit.
   {
     channel: IPC.treeDefinition,
     args: { connectionId: CONNECTION_ID, path: ORDER_ITEMS_PATH, refresh: false, tabId: null },
     response: { definition: ORDER_ITEMS_DEFINITION, source: 'cache' },
   },
-  // Explicit refresh click.
   {
     channel: IPC.treeDefinition,
     args: { connectionId: CONNECTION_ID, path: ORDER_ITEMS_PATH, refresh: true, tabId: null },
@@ -221,8 +217,7 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   expect(await editorText(definitionView)).toContain('CREATE TABLE app.order_items');
   expect(await definitionView.locator('.view-lines span').count()).toBeGreaterThan(0);
 
-  // --- scenario 4b: search — find-in-document over Source, a plain substring
-  // filter over Structure's own columns/indexes/constraints rows ----------------------------
+  // Scenario 4b: search is find-in-document over Source and a plain substring filter over Structure's rows.
   await page.click('[data-testid="definition-search-toggle"]');
   const findBar = definitionView.locator('[data-testid="http-find-bar"]');
   await expect(findBar).toBeVisible();
@@ -323,7 +318,6 @@ test('Definition tab — tree grouping: folders collapsed by default, zero-IPC e
   });
   await connectAndExpand(page, 'Grouping DB', 'green');
 
-  // Tables render first, ungrouped, ahead of any folder.
   const wideTableRow = await findRow(page, WIDE_TABLE_PATH);
   await expect(wideTableRow).toBeVisible();
   await expect(wideTableRow.locator('[data-testid="tree-twisty"]')).not.toBeVisible();
@@ -344,9 +338,7 @@ test('Definition tab — tree grouping: folders collapsed by default, zero-IPC e
   await expect(await findRow(page, INVOICE_SEQ_PATH)).toBeVisible();
 });
 
-// J-DEF-010, UI half. The Go half (dbflow TestDefinitionDDLRecreatesTablePostgres) runs the DDL in an
-// empty database and checks it recreates the table; contract studio-definition holds that
-// definition and the text Copy must write. This replays the definition and compares the bytes.
+// J-DEF-010, UI half. The Go half (dbflow TestDefinitionDDLRecreatesTablePostgres) runs the DDL in an empty database; this replays the definition and compares the bytes Copy writes.
 test('Definition tab — Copy writes the contract DDL bytes', async ({ relaunch }) => {
   const DEFINITION = {
     ...contract<Record<string, unknown>>('studio-definition', 'pg#definition'),

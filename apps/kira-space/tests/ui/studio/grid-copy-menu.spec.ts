@@ -18,8 +18,7 @@ import {
 } from './support/postgresFixture';
 import { findRow } from './support/tree';
 
-// Right-click "Copy as" over a multi-row selection must write what the selection copies with the
-// keyboard.
+// Right-click "Copy as" over a multi-row selection must write what the selection copies with the keyboard.
 
 const SQL = 'SELECT a, b FROM t;';
 
@@ -126,7 +125,6 @@ test('console grid — right-click copy acts on the selection and matches the ke
     return clipboardRead(page, browserName);
   };
 
-  // Gutter rows 0-1, right-click on a body cell: the row menu, acting on both rows.
   await gutterAt(0).click();
   await gutterAt(1).click({ modifiers: ['Shift'] });
   const kb01 = await keyboardCopy();
@@ -138,21 +136,18 @@ test('console grid — right-click copy acts on the selection and matches the ke
     { a: '3', b: 'x,y' },
   ]);
 
-  // Disjoint gutter rows 0 and 2 (NULL in row 2), right-click the gutter.
   await gutterAt(0).click();
   await gutterAt(2).click({ modifiers: ['Control'] });
   const kb02 = await keyboardCopy();
   expect(kb02).toBe('1\t2\n5\t');
   expect(await menuCopy(gutterAt(2), 'copy-rows-tsv', 'copy-rows')).toBe(kb02);
 
-  // Right-click outside the row selection: the clicked cell becomes the selection first.
   await gutterAt(0).click();
   await gutterAt(1).click({ modifiers: ['Shift'] });
   expect(await menuCopy(cellAt(2, 0), 'copy-as-json')).toBe('"5"');
   await expect(cellAt(2, 0)).toHaveClass(/kira-cell-selected/);
   await expect(cellAt(0, 0)).not.toHaveClass(/kira-cell-selected/);
 
-  // Range over rows 0-2, both columns.
   await cellAt(0, 0).click();
   await cellAt(2, 1).click({ modifiers: ['Shift'] });
   const kbRange = await keyboardCopy();
@@ -165,12 +160,10 @@ test('console grid — right-click copy acts on the selection and matches the ke
     { a: '5', b: null },
   ]);
 
-  // One column, two rows.
   await cellAt(0, 0).click();
   await cellAt(1, 0).click({ modifiers: ['Shift'] });
   expect(await menuCopy(cellAt(1, 0), 'copy-as-csv')).toBe('1\r\n3');
 
-  // Single cells, including a value that needs TSV quoting.
   await cellAt(1, 0).click();
   expect(await keyboardCopy()).toBe('3');
   expect(await menuCopy(cellAt(1, 0), 'copy')).toBe('3');
@@ -180,7 +173,6 @@ test('console grid — right-click copy acts on the selection and matches the ke
   expect(kbQuoted).toBe('"q""t"');
   expect(await menuCopy(cellAt(3, 1), 'copy')).toBe(kbQuoted);
 
-  // Column b via its header: NULL is an empty line.
   await headerB.click();
   const kbCol = await keyboardCopy();
   expect(kbCol).toBe('2\nx,y\n\n"q""t"');
@@ -232,7 +224,6 @@ test('data grid — right-click copy matches the keyboard per selection kind', a
     return clipboardRead(page, browserName);
   };
 
-  // Gutter rows 0-1: ⌘C, then every Copy rows format from a gutter and from a body right-click.
   await gutterCell(page, 0).click();
   await gutterCell(page, 1).click({ modifiers: ['Shift'] });
   const kbRows = await keyboardCopy();
@@ -248,14 +239,12 @@ test('data grid — right-click copy matches the keyboard per selection kind', a
   expect(insert.startsWith('INSERT INTO ')).toBe(true);
   expect(insert.match(/^ {2}\(/gm)).toHaveLength(2);
 
-  // A row selection prints the shortcut on "TSV", since ⌘C copies exactly that.
   await gridCell(page, 0, 'id').click({ button: 'right' });
   await page.locator('[data-testid="menu-item-copy-rows"]').hover();
   await expect(page.locator('[data-testid="context-submenu"]')).toBeVisible();
   await expect(page.locator('[data-testid="menu-item-copy-rows-tsv-shortcut"]')).toHaveCount(1);
   await page.keyboard.press('Escape');
 
-  // Range over one column: ⌘C copies cells, "TSV" copies whole rows and prints no shortcut.
   await gridCell(page, 0, 'id').click();
   await gridCell(page, 2, 'id').click({ modifiers: ['Shift'] });
   expect(await keyboardCopy()).toBe('1\n2\n3');
@@ -269,7 +258,6 @@ test('data grid — right-click copy matches the keyboard per selection kind', a
   expect(wholeRows).toHaveLength(3);
   for (const line of wholeRows) expect(line).toMatch(/^\d+\t[0-9a-f]{32}$/);
 
-  // Single cell.
   await gridCell(page, 1, 'id').click();
   expect(await keyboardCopy()).toBe('2');
   expect(await menuCopy(gridCell(page, 1, 'id'), 'copy')).toBe('2');

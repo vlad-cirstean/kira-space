@@ -7,9 +7,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { openSettings } from './support/settings';
 
-// A settings change is observable without opening a grid via the CSS custom property
-// applyAppearance() writes (state/settings.ts): --kira-row-height reads 28px at the comfortable
-// default and 22px for compact.
+// A settings change is observable without a grid via the CSS custom property applyAppearance() writes: --kira-row-height is 28px comfortable, 22px compact.
 
 function dialog(page: Page) {
   return page.locator('[data-testid="settings-dialog"]');
@@ -80,7 +78,6 @@ test('Cancel and Escape both discard the draft', async ({ relaunch }) => {
   expect(settingsSetCalls(control)).toHaveLength(0);
   expect(await rowHeightVar(page)).toBe('28px');
 
-  // The draft did not survive either close — reopening shows the stored (default) value again.
   await openSettings(page);
   await expect(densityButton(page, 'comfortable')).toHaveAttribute('aria-pressed', 'true');
   await densityButton(page, 'compact').click();
@@ -101,8 +98,7 @@ test('a per-setting reset stages only that leaf', async ({ relaunch }) => {
   await openSettings(page);
   await page.click('[data-testid="settings-reset-appearance-rowDensity"]');
 
-  // Only the reset leaf moved — its sibling checkbox, still bound to the un-reset draft, stays
-  // exactly where the fixture put it.
+  // Only the reset leaf moved; its sibling checkbox, bound to the un-reset draft, stays where the fixture put it.
   await expect(densityButton(page, 'comfortable')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-testid="settings-word-wrap"]')).not.toBeChecked();
   expect(settingsSetCalls(control)).toHaveLength(0);
@@ -150,7 +146,7 @@ test('a rejected Save leaves the live value alone and shows the error', async ({
   );
   await expect(dialog(page)).toBeVisible(); // stays open on a rejection
   expect(settingsSetCalls(control)).toHaveLength(1);
-  // The whole point: no live change from an unconfirmed patch, in this window or any other.
+  // No live change from an unconfirmed patch, in this window or any other.
   expect(await rowHeightVar(page)).toBe('28px');
 });
 
@@ -179,8 +175,7 @@ test('the font-family select is 26px, matching its own row (D6)', async ({ relau
   expect(height).toBe(26);
 });
 
-// The Api section round-trips through Save exactly like every other section — only the
-// leaf that actually changed reaches settingsSet.
+// The Api section round-trips through Save like every other section: only the changed leaf reaches settingsSet.
 test('the Api section round-trips a single changed leaf through Save', async ({ relaunch }) => {
   const { window: page, control } = await relaunch();
   await openSettings(page);
@@ -214,7 +209,6 @@ test('a cleared numeric field blocks Save instead of writing 0', async ({ relaun
   );
 });
 
-// The log-level field binds through `model-value`/`update:model-value` instead.
 test('the log-level choice shows its real value on open (P117 S2)', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await openSettings(page);

@@ -56,8 +56,7 @@ const PORT: PortSnapshot[] = [
       ],
     },
   },
-  // The committed batch: delete (1,2), then update (1,1)'s name (buildPlan's own order —
-  // deletes, then edits, then inserts).
+  // The committed batch: delete (1,2), then update (1,1)'s name (buildPlan order: deletes, edits, inserts).
   {
     op: DATA_OP.mutate,
     payload: {
@@ -79,14 +78,12 @@ const PORT: PortSnapshot[] = [
     },
     response: { kind: 'mutate', affectedRows: 2 },
   },
-  // reloadAfterMutation()'s own data.invalidate() call, before it reloads the page below —
-  // must be answered or the whole async function throws and the reload read never runs.
+  // reloadAfterMutation()'s data.invalidate() call must be answered, or the async function throws and the reload read never runs.
   {
     op: DATA_OP.invalidate,
     payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH, scope: 'pages' },
     response: { kind: 'invalidate' },
   },
-  // reloadAfterMutation()'s own reload, at the tab's current page/pageSize.
   {
     op: DATA_OP.read,
     payload: {
@@ -135,7 +132,6 @@ const PORT: PortSnapshot[] = [
     payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH, filter: null, refresh: true },
     response: { kind: 'count', value: 2, exact: true, stale: false, source: 'server' },
   },
-  // The duplicate-key insert: (1,1) already exists after the commit above.
   {
     op: DATA_OP.mutate,
     payload: {
@@ -167,8 +163,7 @@ async function editCell(
 test('mutations — edit, add, delete, preview, commit, discard, read-only guard', async ({
   relaunch,
 }) => {
-  // Seven scenarios and two connection setups in one test: ~13s unloaded, but it ran into the 60s
-  // default on a CPU-starved runner (parallel suites).
+  // Seven scenarios and two connection setups in one test: ~13s unloaded, but it hit the 60s default on a CPU-starved runner.
   test.setTimeout(180_000);
   const { window: page, stream } = await relaunch({ control: CONTROL, stream: PORT });
 
@@ -249,7 +244,6 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await page.click('[data-testid="preview-command-close"]');
   await expect(previewPanel).toHaveCount(0);
 
-  // Discard the insert before moving to the delete/commit scenarios below, so they start clean.
   await page.click('[data-testid="toolbar-discard-changes"]');
   await expect(insertRow).toHaveCount(0);
 
@@ -260,7 +254,7 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
 
   const countButton = page.locator('[data-testid="toolbar-count"]');
   const countTip = page.locator('[data-slot="tooltip-content"]').first();
-  // Move away first, every time, to guarantee a real one.
+  // Move away first, every time, to guarantee a real hover.
   async function hoverCount(): Promise<void> {
     await page.mouse.move(0, 0);
     await countButton.hover();
@@ -282,19 +276,16 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
     .allInnerTexts();
   expect(remainingNames).not.toContain(deletedRowName);
 
-  // Go mints the op id for a count and a mutate: the renderer sends none.
   const minted = (await stream.ops()).filter(
     (o) => o.op === DATA_OP.count || o.op === DATA_OP.mutate,
   );
   expect(minted.length).toBeGreaterThan(0);
   expect(minted.every((o) => o.opId === undefined)).toBe(true);
 
-  // A local mutation greys the count instead of blanking it.
   await hoverCount();
   await expect(countTip).toContainText('Count is stale. Click to refresh', { timeout: 10_000 });
   await expect(countTip).toContainText(`${countBeforeCommit}. Count is stale. Click to refresh`);
 
-  // Clicking it through produces a real recount and clears the stale mark.
   await countButton.click();
   await hoverCount();
   await expect(countTip).not.toContainText('stale', { timeout: 10_000 });

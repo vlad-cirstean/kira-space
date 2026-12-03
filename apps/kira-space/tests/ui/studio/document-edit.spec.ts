@@ -15,11 +15,7 @@ import {
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 import { wireOps } from './support/wireOps';
 
-// J-DOC-010 and decisions 3 and 4, UI half. The Go half (TestDocumentEditKeepsTypesAndGuards) saves a
-// document holding ObjectId, Int64, Decimal128, a pre-1970 date, Binary subtype 4 and nested arrays
-// through the same shell text, and proves the saved BSON with a second client. Here the editor must
-// load that text, send those ops, ask before overwriting a changed document and show the refusal of
-// an edited _id.
+// J-DOC-010 and decisions 3 and 4, UI half. The Go half (TestDocumentEditKeepsTypesAndGuards) saves a document holding ObjectId, Int64, Decimal128, a pre-1970 date, Binary subtype 4 and nested arrays through the same shell text; here the editor must load that text, send those ops, ask before overwriting a changed document and refuse an edited _id.
 
 const CONNECTION_ID = 'conn-doc-edit';
 const SCENARIO = 'studio-document';
@@ -131,7 +127,7 @@ async function openEditor(page: import('@playwright/test').Page): Promise<void> 
   await expect(page.locator('[data-testid="document-edit-save"]')).toBeEnabled();
 }
 
-// Monaco re-indents pasted multi-line text, so the edit is made in place: select the word, type over it.
+// Monaco re-indents pasted multi-line text, so edit in place: select the word, type over it.
 async function replaceWord(
   page: import('@playwright/test').Page,
   from: string,
@@ -181,7 +177,6 @@ test('editing a rich document sends the contract ops with the loaded body as the
     ],
   });
   await openEditor(page);
-  // The editor opens on the shell text the Go half also saved: the loaded body is the guard.
   expect(await editorText(page.locator('[data-testid="document-body"]'))).toBe(
     bodyOf(SAVE_OPS[0], 'expect'),
   );
@@ -215,7 +210,6 @@ test('a document changed on the server asks before it is overwritten', async ({ 
   const dialog = page.locator('[data-testid="confirm-dialog"]');
   await expect(dialog).toContainText(CONFLICT.Message);
 
-  // Cancel keeps the editor open with the typed text and sends nothing more.
   await page.click('[data-testid="confirm-dialog-close"]');
   await expect(page.locator('[data-testid="document-edit-save"]')).toBeEnabled();
   expect(await editorText(page.locator('[data-testid="document-body"]'))).toBe(mine);

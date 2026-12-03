@@ -1,8 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect } from '../../fixtures';
 
-// ModeTab/openHttpModeAndNewRequest/grpcTab/httpResponse were copied, byte-identically
-// or nearly so, across 15/9/2/3 spec files respectively. One copy here, imported everywhere.
+// One shared copy of ModeTab/openHttpModeAndNewRequest/grpcTab/httpResponse.
 
 export function modeTab(page: Page, mode: 'studio' | 'api' | 'automations' | 'docker'): Locator {
   return page.locator(`[data-testid="mode-tab"][data-mode="${mode}"]`);
@@ -14,11 +13,7 @@ export async function openHttpModeAndNewRequest(page: Page): Promise<void> {
   await page.click('[data-testid="new-request-start"]');
 }
 
-/** `base` overrides the default state fields (before `state` itself is applied) — grpc-
- *  request.spec.ts's own tests rely on `responsePane: 'messages'` as the default pane (its own
- *  comment: "Both calls happen with the Messages pane showing (the default)"), diverging from
- *  every other caller's `'history'`; that file supplies its own thin local wrapper passing
- *  `{ responsePane: 'messages' }` as `base` rather than changing the shared default. */
+/** `base` overrides the default state fields before `state`; grpc-request.spec.ts defaults to `responsePane: 'messages'` (every other caller uses `'history'`) via its own thin wrapper. */
 export function grpcTab(
   state: Record<string, unknown> = {},
   base: Record<string, unknown> = {},
@@ -53,9 +48,7 @@ export function grpcTab(
   };
 }
 
-/** `overrides` wins over `base` — pass a file's own `base` for a response fixture whose fields a
- *  test relies on without overriding every one of them explicitly (http-raw.spec.ts's exact-
- *  fidelity captures); omit it for the plain default. */
+/** `overrides` wins over `base`; pass a file's `base` for a response fixture whose fields a test relies on (http-raw.spec.ts's exact-fidelity captures). */
 export function httpResponse(
   overrides: Record<string, unknown> = {},
   base: Record<string, unknown> = {

@@ -9,8 +9,7 @@ import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { editorText } from './support/editorText';
 import { openSettings } from './support/settings';
 
-// Contract dbmcp-preview. Backend half: dbmcpflow TestDbMcpResponsePreview. With the setting on, a
-// run_query result that already ran waits in a review dialog; Send releases the held bytes.
+// Contract dbmcp-preview. Backend half: dbmcpflow TestDbMcpResponsePreview. With the setting on, a run_query result that already ran waits in a review dialog; Send releases the held bytes.
 
 interface Held {
   requestId: string;
@@ -72,7 +71,6 @@ test('contract: the held result shows as a table and Send answers by item id', a
     .toEqual({ ...answer, options: null });
 });
 
-// A result with one long JSON cell, one long plain cell, a NULL and 8 rows.
 const LONG = 'The customer wrote a very long note that no cropped cell can show in full. '.repeat(
   6,
 );
@@ -180,7 +178,6 @@ test('contract: the row handle drags, steps by key and resets on double-click', 
   await expect.poll(height).toBeGreaterThan(dragged);
   await handle.dblclick();
   await expect.poll(height).toBeLessThanOrEqual(base + 1);
-  // The one handle per row is a resize separator.
   await expect(handle).toHaveAttribute('role', 'separator');
 });
 
@@ -201,13 +198,11 @@ test('contract: the full value opens in a popover with Copy, shown and copied as
   await expect.poll(() => lastClipboardWrite(page)).toBe(JSON_CELL);
   await page.keyboard.press('Escape');
   await expect(popover).toHaveCount(0);
-  // Enter on the focused expand button opens it too.
   await rows.first().locator('td').nth(2).hover();
   await rows.first().locator('td').nth(2).locator('[data-testid="db-mcp-preview-expand"]').focus();
   await page.keyboard.press('Enter');
   await expect(popover).toContainText(LONG.trim());
   await page.keyboard.press('Escape');
-  // A NULL cell carries no expand button, even hovered.
   await rows.nth(2).locator('td[data-null]').hover();
   await expect(
     rows.nth(2).locator('td[data-null] [data-testid="db-mcp-preview-expand"]'),
@@ -222,7 +217,6 @@ test('contract: the chevron and expand controls are buttons in the Tab order', a
   const expand = rows.first().locator('[data-testid="db-mcp-preview-expand"]');
   await expect(chevron).toHaveJSProperty('tagName', 'BUTTON');
   await chevron.focus();
-  // Focus in a row mounts its single expand button; the row's resize separator sits between.
   await expect(expand).toHaveCount(1);
   await expect(expand).toHaveJSProperty('tagName', 'BUTTON');
   await page.keyboard.press('Tab');
@@ -249,18 +243,15 @@ test('contract: arrows rove the expand button across cells, focus survives the p
   await page.keyboard.press('ArrowLeft');
   await expect(row.locator(expand)).toBeFocused();
   expect(await col(row.locator(expand))).toBe(start);
-  // Roving reaches a later column's full value.
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
   await expect(popover).toBeVisible();
-  // The pointer moving over other rows must not unmount the opener.
   await rows.nth(5).hover();
   await expect(row.locator(expand)).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(popover).toHaveCount(0);
   await expect(row.locator(expand)).toBeFocused();
-  // Pointer over another row, focus stays on the keyboard button.
   await rows.nth(6).hover();
   await expect(row.locator(expand)).toBeFocused();
 });
