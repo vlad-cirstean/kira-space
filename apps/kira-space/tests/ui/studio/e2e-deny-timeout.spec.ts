@@ -5,8 +5,7 @@ import { contract } from '../support/contract';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
 
-// Contract e2e-deny-timeout. Backend half: dbmcpflow TestE2EDenyTimeout, the same five card kinds
-// (exec run and response in place of the API pair).
+// Contract e2e-deny-timeout. Backend half: dbmcpflow TestE2EDenyTimeout, the same five card kinds (exec run and response in place of the API pair).
 
 const SC = 'e2e-deny-timeout';
 const KINDS = ['exec-run', 'exec-response', 'db-query', 'db-response', 'db-exemption'] as const;
@@ -15,7 +14,6 @@ const item = (kind: string) =>
 const deny = (kind: string) =>
   contract<{ ids: string[]; approve: boolean }>(SC, `args:ApprovalsService.Answer#deny-${kind}`);
 
-/** The kept times of an item are rewritten live; items without a kept list pass unchanged. */
 function live(it: ApprovalItem): ApprovalItem {
   const payload = structuredClone(it.payload) as { kept?: Record<string, unknown>[] };
   if (payload.kept) {

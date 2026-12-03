@@ -1,6 +1,5 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Everything the page shows or keeps, as named strings the value must not appear in. */
 async function surfaces(page: Page, logs: readonly string[]): Promise<Record<string, string>> {
   const dom = await page.evaluate(() => ({
     body: document.body.innerText,
@@ -13,10 +12,7 @@ async function surfaces(page: Page, logs: readonly string[]): Promise<Record<str
   return { ...dom, console: logs.join('\n') };
 }
 
-/**
- * Fails when value shows anywhere in the page: body text, every input and textarea value,
- * localStorage, sessionStorage or console lines.
- */
+/** Fails when value shows anywhere in the page: body text, input values, storage or console lines. */
 export async function expectNoLeak(
   page: Page,
   value: string,

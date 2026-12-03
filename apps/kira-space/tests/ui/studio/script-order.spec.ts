@@ -6,8 +6,6 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
 
-// The Go half is termflow TestScriptOrder; its contract fixes the three call shapes.
-
 const NOW = '2026-01-01T00:00:00.000Z';
 
 function script(id: string, collection: string, sortOrder: number) {
@@ -66,8 +64,7 @@ async function open(page: Page): Promise<void> {
   await expect(page.locator('[data-testid="automations-panel"]')).toBeVisible();
 }
 
-// `landed` asserts the dragged row reached its slot; when it did not, the pointer leaves the target
-// and re-enters it, as a hand would.
+// `landed` asserts the dragged row reached its slot; when it did not, the pointer leaves and re-enters the target, as a hand would.
 async function drag(
   page: Page,
   from: Locator,
@@ -157,7 +154,6 @@ test('an active search pauses drag', async ({ relaunch }) => {
   expect(calls(control, IPC.customScriptsReorder)).toHaveLength(0);
 });
 
-// No Move items, no Alt+arrow; shared with Space.
 registerOrderScenarios(
   { test, contract, ipc: IPC },
   { extraBase: [], modeTab: (page) => modeTab(page, 'automations') },

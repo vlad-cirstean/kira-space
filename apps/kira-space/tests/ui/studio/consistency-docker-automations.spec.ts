@@ -5,8 +5,7 @@ import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
 import { container, containerDetail, openDocker } from './support/dockerFixture';
 
-// Backend half: internal/flows/{termflow,dockerflow}/errors_test.go return the
-// same texts asserted here.
+// Backend half: internal/flows/{termflow,dockerflow}/errors_test.go return the same texts asserted here.
 
 const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 
@@ -149,7 +148,7 @@ test('docker origin icons are codicons, not lucide svgs', async ({ relaunch }) =
   const icon = page.locator('[data-testid="docker-group-icon"]').first();
   await expect(icon).toBeVisible();
   await expect(icon.locator('.codicon')).toBeVisible();
-  // shadcn's checkbox draws its own check mark with lucide; every other glyph is a codicon.
+  // shadcn's checkbox draws its check mark with lucide; every other glyph is a codicon.
   const stray = await page
     .locator('[data-testid="docker-panel"] svg.lucide')
     .evaluateAll((els) => els.filter((el) => !el.closest('[data-slot^="checkbox"]')).length);

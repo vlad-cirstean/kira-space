@@ -6,8 +6,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectionRow } from './support/tree';
 
-// Duplicate and Delete from the connection dialog. Backend half: dbflow TestConnectionLifecycle
-// writes the connection-lifecycle contract (the call shapes) beside connection-files.
+// Duplicate and Delete from the connection dialog. Backend half: dbflow TestConnectionLifecycle writes the connection-lifecycle contract.
 
 const KEY = 'connection-lifecycle';
 const dlg = '[data-testid="connection-file-dialog"]';
@@ -16,7 +15,6 @@ const list = () => contract<ConnectionSummary[]>('connection-files', 'Connection
 const view = () =>
   contract<ConnectionConfigView>('connection-files', 'ConnectionConfigService.View');
 const copy = () => contract<ConnectionSummary>(KEY, 'duplicate');
-// The source file's text and form calls come from the connection-form contract (recorded on pg.yaml).
 const source = (): ConnectionFileDetail => ({
   ...contract<ConnectionFileDetail>('connection-form', 'file#read'),
   file: 'local.yaml',

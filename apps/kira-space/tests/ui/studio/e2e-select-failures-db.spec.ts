@@ -4,8 +4,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 
-// Contract e2e-select-failures-db. Backend half: dbmcpflow TestE2ESelectFailuresDB, the same
-// scenario.
+// Contract e2e-select-failures-db. Backend half: dbmcpflow TestE2ESelectFailuresDB.
 
 interface Held {
   requestId: string;

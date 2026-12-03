@@ -1,4 +1,3 @@
-// Switching away from a tab and back keeps its state and re-reads nothing.
 import type { Page } from '@playwright/test';
 import {
   controlSnapshots as redisControl,
@@ -54,7 +53,6 @@ test('a key-value tab re-reads nothing on a tab switch', async ({ relaunch }) =>
 
   await tabs.nth(1).click();
   await expect(rows.first()).toBeVisible();
-  // Absence of a stream op: no event to await.
   await page.waitForTimeout(500);
   expect(await rows.count()).toBe(shown);
   expect((await stream.ops()).length).toBe(before);
@@ -73,7 +71,6 @@ test('a console tab keeps its cursor across a tab switch', async ({ relaunch }) 
   await expect(page.locator('[data-testid="console-view"]')).toBeVisible();
   await page.locator('[data-testid="tab"][data-tab-kind="console"]').first().click();
 
-  // The caret returns to the end of line 2, not the start of the buffer.
   await expect.poll(() => editorText(view)).toContain('SELECT 2;');
   await view.locator('textarea.inputarea').focus();
   await page.keyboard.type('X');
@@ -96,7 +93,6 @@ test('a gRPC tab keeps its schema and history after six minutes away', async ({ 
     control.log().filter((e) => e.channel === IPC.grpcDescribe || e.channel === IPC.grpcHistoryList)
       .length;
   await expect.poll(reads).toBeGreaterThan(0);
-  // The mount reads land in a burst with no DOM signal for its end; the baseline needs it done.
   await page.waitForTimeout(500);
   const before = reads();
 
@@ -105,7 +101,6 @@ test('a gRPC tab keeps its schema and history after six minutes away', async ({ 
   await modeTab(page, 'api').click();
 
   await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
-  // Absence of a read: no event to await.
   await page.waitForTimeout(500);
   expect(reads()).toBe(before);
 });

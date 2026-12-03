@@ -3,9 +3,6 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openProofWindow, proofControl, shotFolder, threeSteps } from './support/proof';
 
-// Without the capability, save stays the primary action.
-
-// A capture clones thousands of styled nodes; headless WebKit takes seconds per tab.
 const CAPTURE_MS = 60_000;
 const PNG_PREFIX = 'iVBORw0KGgo';
 

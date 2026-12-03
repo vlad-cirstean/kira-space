@@ -11,8 +11,7 @@ import {
 } from './support/postgresFixture';
 import { connectionRow, settleFrames } from './support/tree';
 
-// Connections reorder by pointer drag (project/connectionReorder.ts). No Move items,
-// no Alt+arrow. The Go half is dbflow TestConnectionOrder; its contract fixes the call's args.
+// Connections reorder by pointer drag (project/connectionReorder.ts). The Go half is dbflow TestConnectionOrder; its contract fixes the call's args.
 
 const A = postgresConnectionSummary('conn-a', 'Alpha DB', 'blue');
 const B = postgresConnectionSummary('conn-b', 'Bravo DB', 'cyan');
@@ -25,7 +24,6 @@ const orderOf = (page: Page) =>
 const reorderCalls = (control: { log(): { channel: string; args?: unknown }[] }) =>
   control.log().filter((e) => e.channel === IPC.connectionsReorder);
 
-/** Press on `from`, cross the drag tolerance, then park over `to`'s top or bottom quarter. */
 async function dragTo(
   page: Page,
   from: ReturnType<typeof connectionRow>,
@@ -125,7 +123,6 @@ test('connection menu has no Move items; Alt+ArrowDown moves nothing', async ({ 
 
   await alpha.focus();
   await page.keyboard.press('Alt+ArrowDown');
-  // Barrier: one drag lands exactly one call, so the chord sent none.
   await dragTo(page, connectionRow(page, 'Charlie'), alpha, 'top');
   await page.mouse.up();
   await expect.poll(() => orderOf(page)).toEqual(['conn-c', 'conn-a', 'conn-b']);

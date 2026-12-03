@@ -12,8 +12,7 @@ import {
 } from './support/postgresFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// J-GRID-039: a keyboard-only edit session. Delete on a nullable cell stages NULL; on a NOT NULL
-// column it is refused with a visible reason and stages nothing.
+// J-GRID-039, keyboard-only edit: Delete on a nullable cell stages NULL; on a NOT NULL column it is refused with a visible reason.
 
 const CONNECTION_ID = 'conn-grid-keyboard';
 const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);
@@ -72,13 +71,11 @@ test('Delete clears a nullable cell to NULL and refuses a NOT NULL column', asyn
   const grid = page.locator('[data-testid="data-grid"]');
   await expect(grid).toBeVisible();
 
-  // NOT NULL column: refused, nothing staged.
   await gridCell(page, 0, 'tenant_id').click();
   await page.keyboard.press('Delete');
   await expect(page.locator('[data-testid="data-action-error"]')).toContainText('tenant_id');
   await expect(gridCell(page, 0, 'tenant_id')).not.toHaveClass(/pending-edit/);
 
-  // Nullable column: staged as NULL.
   await gridCell(page, 0, 'name').click();
   await page.keyboard.press('Delete');
   await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);

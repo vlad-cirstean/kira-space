@@ -11,8 +11,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectionRow } from './support/tree';
 
-// A connection file as a form and as YAML over one draft. Backend half: dbflow
-// TestConnectionForm writes the connection-form contract.
+// A connection file as a form and as YAML over one draft. Backend half: dbflow TestConnectionForm writes the connection-form contract.
 
 const KEY = 'connection-form';
 const FILE = 'local.yaml';
@@ -92,7 +91,6 @@ test('contract: bad YAML disables the form and names the line', async ({ relaunc
     form('bad').text,
   );
   await page.locator('[data-testid="connection-tab-general"]').click();
-  // The problem's pointer (/kind) belongs to a form field, so it shows there, not as a banner.
   await expect(page.locator('[data-testid="connection-kind-error"]')).toContainText(
     form('bad').problem?.message ?? '',
   );

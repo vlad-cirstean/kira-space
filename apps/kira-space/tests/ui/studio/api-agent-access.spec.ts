@@ -5,9 +5,6 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openHttpMode } from './support/apiMode';
 
-// The Variables tab marks what agents may use; the variables dialog's Agent access tab edits it
-// over the same draft as the YAML tab.
-
 const KEY = 'api-agent-access';
 const ENV_FILE = 'staging.environment.yaml';
 
@@ -174,7 +171,6 @@ test('contract: a YAML edit sharing a variable shows in the form', async ({ rela
   );
 });
 
-// Backend half: apiflow.TestApiAgentAccess form call review-both.
 test('contract: the review choice per class edits agentReview', async ({ relaunch }) => {
   const { window: page } = await openAgentTab(relaunch, [agentFormCall('review-both')]);
   const read = (v: string) => page.locator(`[data-testid="api-agent-review-read-${v}"]`);

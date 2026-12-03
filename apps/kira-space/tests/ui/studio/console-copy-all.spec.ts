@@ -1,5 +1,4 @@
-// J-CONS-024 UI half: Copy all of a Mongo result page writes the four formats the flow test
-// recorded (contract studio-console-mongo), byte for byte.
+// J-CONS-024 UI half: Copy all of a Mongo result page writes the four formats the flow test recorded (contract studio-console-mongo), byte for byte.
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';

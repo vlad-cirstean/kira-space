@@ -6,8 +6,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { editorText } from './support/editorText';
 
-// Contract e2e-review-request. Backend half: dbmcpflow TestE2EReviewRequestExec,
-// TestE2EReviewRequestDB and TestE2EReviewRequestKubectl, the same scenarios.
+// Contract e2e-review-request. Backend half: dbmcpflow TestE2EReviewRequestExec, TestE2EReviewRequestDB and TestE2EReviewRequestKubectl.
 
 const SC = 'e2e-review-request';
 const item = (key: string) =>
@@ -85,7 +84,6 @@ for (const c of cases) {
         (await content.locator(`[data-testid="${requestContent(c.key)}"]`).innerText()).trim(),
       ).toBe(want);
     } else {
-      // The held response carries no view, so the review has no raw-command disclosure the card ends with.
       expect(flat(await content.innerText())).toBe(flat(want).replace(/rawcommand$/i, ''));
     }
   });

@@ -9,8 +9,7 @@ import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { connectionRow } from './support/tree';
 
-// Contract connection-files. Contract connection-files-removed-kind. Backend half: dbflow
-// TestConnectionRemovedKindFile.
+// Contract connection-files and connection-files-removed-kind. Backend half: dbflow TestConnectionRemovedKindFile.
 
 const FILE = 'local.yaml';
 const SCENARIO = 'connection-files';
@@ -166,7 +165,6 @@ test('a file problem the form does not show stays visible on General', async ({ 
         channel: IPC.connectionConfigFile,
         response: detail({ problem: { line: 2, message: 'kind must be valid' } }),
       },
-      // The form decodes clean: only the file loader reports the problem.
       {
         channel: IPC.connectionConfigForm,
         response: contract('connection-form', 'form#read'),

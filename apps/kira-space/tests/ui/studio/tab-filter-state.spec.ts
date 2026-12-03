@@ -26,8 +26,7 @@ import { openRedisBrowse } from './support/redisFixture';
 import { readOnlySqsSnapshots, SQS_QUEUE_PATH } from './support/sqsFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// Tab views unmount on switch; filter inputs and filtered results live in per-tab runtime
-// stores, so switching away and back restores them. Frontend half only: no IPC change.
+// Tab views unmount on switch; filter inputs and results live in per-tab runtime stores, so switching away and back restores them (frontend only).
 
 const CONNECTION_ID = 'conn-tab-filter';
 const FIXTURE = bigRowsFixture(CONNECTION_ID);
@@ -141,7 +140,6 @@ test('grid find: query, options and filtered rows survive a tab switch; closing 
     'Showing 3 of 100 loaded rows',
   );
 
-  // Esc closes: rows return and the next open starts empty.
   await page.press('[data-testid="search-input"]', 'Escape');
   await expect(page.locator('[data-testid="search-bar"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="grid-gutter-cell"]').nth(9)).toBeVisible();
@@ -152,7 +150,6 @@ test('grid find: query, options and filtered rows survive a tab switch; closing 
     'false',
   );
 
-  // Closing the tab drops the state: a reopened table starts with the bar closed.
   await page.fill('[data-testid="search-input"]', '7');
   await page.click('[data-testid="search-filter-rows"]');
   await tabs.nth(0).hover();

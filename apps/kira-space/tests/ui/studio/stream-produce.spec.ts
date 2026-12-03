@@ -9,8 +9,7 @@ import { contract } from '../support/contract';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 import { wireOps } from './support/wireOps';
 
-// J-STR-011, UI half. The composer needs a non-empty body, so the empty-body and absent-body cases
-// are engine-only.
+// J-STR-011, UI half. The composer needs a non-empty body, so the empty-body and absent-body cases are engine-only.
 
 const TOPIC_PATH = 'topic:orders';
 const COLUMNS = ['$key', '$body', '$headers'];
@@ -121,7 +120,6 @@ test('a malformed headers object is refused with the engine text and nothing is 
   await expect(page.locator('[data-testid="stream-add-message-error"]')).toContainText(
     MALFORMED.Message,
   );
-  // The panel stays open with the typed message for a resend.
   await expect(page.locator('[data-testid="stream-add-message-body"]')).toHaveValue('b');
   expect((await stream.ops()).filter((o) => o.op === DATA_OP.mutate)).toHaveLength(1);
 });

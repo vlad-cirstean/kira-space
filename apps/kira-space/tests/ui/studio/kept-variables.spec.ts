@@ -5,8 +5,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openKeptPane } from './support/settings';
 
-// Contract kept-vars. Backend half: dbmcpflow TestKeptVarsService and TestKeptVarsRetentionSetting.
-// A secret shows dots only.
+// Contract kept-vars. Backend half: dbmcpflow TestKeptVarsService and TestKeptVarsRetentionSetting. A secret shows dots only.
 
 function liveList(): KeptList {
   const list = contract<KeptList>('kept-vars', 'KeptVarsService.List');
@@ -40,7 +39,6 @@ test('contract: the pane lists each variable on one line with its source in a to
   await expect(page.locator('[data-testid="settings-kept-entry"]')).toHaveCount(3);
   const ids = entry(page, 'ids');
   await expect(ids.locator('[data-testid="kept-expiry"]')).toContainText('left');
-  // Each row is one line: no taller than twice a control, and no byte sizes.
   const rows = page.locator('[data-testid="settings-kept-entry"]');
   for (const [i, name] of ['ids', 'word', 'token'].entries()) {
     const row = entry(page, name);
@@ -56,7 +54,6 @@ test('contract: the pane lists each variable on one line with its source in a to
   const tip = page.locator('[data-testid="kept-details"]');
   await expect(tip).toContainText('List of 800');
   await expect(tip).toContainText('Set by GET {{base_url}}/users');
-  // Clear all is a link-meta button in the legend row.
   const clearAll = page.locator('[data-testid="settings-kept-clear-all"]');
   await expect(clearAll).toHaveAttribute('data-variant', 'link-meta');
   await expect(entry(page, 'word').locator('[data-testid="kept-value-preview"]')).toHaveText(

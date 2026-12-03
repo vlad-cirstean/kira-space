@@ -4,8 +4,6 @@ import { boxCenter } from '@workbench/testing/ui/drag';
 import { calls } from '../../support/ipcCalls';
 import { IPC } from '../../support/ipcChannels';
 
-// Shared by the tab move specs (tab-window-move, tab-multi-select).
-
 export function httpTab(id: string, order: number, active = false) {
   return {
     id,
@@ -52,7 +50,6 @@ export function lastSave(control: Control): string[] {
   return (last?.tabs ?? []).map((t) => t.id);
 }
 
-/** Presses the chip and drags it to x = -60, outside the viewport, without releasing. */
 export async function holdOutside(page: Page, chip: Locator): Promise<void> {
   const box = await chip.boundingBox();
   if (!box) throw new Error('chip has no box');
@@ -63,12 +60,10 @@ export async function holdOutside(page: Page, chip: Locator): Promise<void> {
   await page.mouse.move(-60, 200, { steps: 15 });
 }
 
-/** The click modifier the app reads as primary: Meta under a Mac user agent, else Control. */
 export async function primaryModifier(page: Page): Promise<'Meta' | 'Control'> {
   return (await page.evaluate(() => navigator.userAgent.includes('Mac'))) ? 'Meta' : 'Control';
 }
 
-/** Primary-modifier click on a tab chip (toggles its selection). */
 export async function toggleSelect(page: Page, chip: Locator): Promise<void> {
   await chip.click({ modifiers: [await primaryModifier(page)] });
 }

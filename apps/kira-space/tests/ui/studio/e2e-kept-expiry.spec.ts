@@ -17,7 +17,6 @@ interface Kept {
 const SC = 'e2e-kept-expiry';
 const items = (key: string) => contract<ApprovalItem[]>(SC, `ApprovalsService.List#${key}`);
 
-/** The recorded item with the kept variable's expiry `leftSeconds` from now, the card's own at 600 s. */
 function withExpiry(it: ApprovalItem, leftSeconds: number, createdAt = Date.now()): ApprovalItem {
   const payload = structuredClone(it.payload) as Kept & { request?: Kept };
   const holder = payload.request?.kept ? payload.request : payload;
@@ -81,7 +80,6 @@ test('contract: three cards wait on one variable, each names it, and the list dr
   const first = cards[0] as ApprovalItem;
   await expect(dialog.locator(`[data-testid="approval-item-${first.id}"]`)).toBeVisible();
   await expect(dialog.locator('[data-testid="exec-approval-kept"]')).toHaveText('Uses: ids');
-  // The backend withdrew all three; the pushed list is empty and no card is left.
   await pushApprovals(page, []);
   await expect(dialog).toHaveCount(0);
 });

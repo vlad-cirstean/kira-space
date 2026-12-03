@@ -12,9 +12,6 @@ import {
   s3Control,
 } from './support/s3Fixture';
 
-// S3 Browse write gates after a connection drop: Upload (toolbar, container menu, dialog) and
-// object Delete (menu, confirm).
-
 const PREFIX_PATH = `${BUCKET_PATH}/prefix:logs`;
 
 function rowMenu(page: Page, path: string) {
@@ -34,8 +31,7 @@ async function dropFromEvent(page: Page): Promise<void> {
   });
 }
 
-// The connection comes back under a new session while the listing is still the old one: caps
-// stay, so the entries render and only the stale gate disables them.
+// The connection returns under a new session while the listing is still the old one: caps stay, so entries render and only the stale gate disables them.
 async function swapSession(page: Page): Promise<void> {
   await emitWailsEvent(page, CHANNEL.connectionState, {
     connectionId: S3_ID,
