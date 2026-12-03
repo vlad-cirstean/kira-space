@@ -48,6 +48,9 @@
  * N22 no broken comment block: ending mid-sentence (`,`, `(`, ` -` or a dangling `the`, `and`,
  * `of`) or holding unmatched brackets once code literals are removed. Exception:
  * `conventions-allow N22: reason` on its first line or the line before.
+ *
+ * N23 no comment-only line over 100 columns (tab width 4). URL, single-token and directive lines
+ * are exempt. Exception: `conventions-allow N23: reason` on the line or the line before.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
