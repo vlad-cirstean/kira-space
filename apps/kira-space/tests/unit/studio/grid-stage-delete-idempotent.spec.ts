@@ -1,16 +1,12 @@
-// Real-interaction fix (reported bug — invoking the delete shortcut a second time on an
-// already-deleted row UNDID the deletion): pendingChanges.ts's own delete-marking function used
-// to be named `toggleDelete` and, true to its name, un-marked an already-pending row on a second
-// call. Every one of its three callers (the right-click menu's "Delete row(s)"/"Delete row", the
-// `grid.deleteRows` keyboard shortcut — both via grid/menu.ts's rowMenu()/cellMenu() — and
-// DataToolbar.vue's own toolbar button) presents itself as a plain, non-toggling delete action, so
-// a repeat invocation silently reversed the user's own most recent action. Renamed to `stageDelete`
-// and made idempotent: marking an already-deleted row for delete again is a no-op, matching
-// stageEdit/stageNull (neither toggles either) — "Revert row(s)" is the one way to undo a delete.
+// Invoking the delete shortcut a second time on an already-deleted row must not undo the deletion. pendingChanges.ts's
+// delete-marking function (`stageDelete`) is idempotent: marking an already-deleted row again is a no-op, as with
+// stageEdit/stageNull (neither toggles). Its three callers (the right-click menu's "Delete row(s)"/"Delete row", the
+// `grid.deleteRows` keyboard shortcut via grid/menu.ts's rowMenu()/cellMenu(), and DataToolbar.vue's toolbar button) present
+// a plain, non-toggling delete action, so a repeat invocation must not silently reverse the user's last action. "Revert
+// row(s)" is the one way to undo a delete.
 //
-// pendingChanges.ts transitively reaches bridge/data.ts -> '/wails/runtime.js' at module scope,
-// hence the dynamic import after @workbench/testing/unit/window's mock.module registration — the
-// same pattern grid-staged-value-snapshot.spec.ts already use.
+// pendingChanges.ts transitively reaches bridge/data.ts -> '/wails/runtime.js' at module scope, hence the dynamic import after
+// @workbench/testing/unit/window's mock.module registration, as in grid-staged-value-snapshot.spec.ts.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';

@@ -53,16 +53,13 @@ func (w *dailyWriter) Write(p []byte) (int, error) {
 // zero value is slog.LevelInfo (both are 0), matching this app's own default.
 var level slog.LevelVar
 
-// Init installs a slog handler writing to dir/kira-YYYY-MM-DD.log as the process default, so every
-// existing slog.Default() call in storage/repos and enginehost lands there with zero change to
-// those packages. In a dev build (isDev) the same records also go to stderr, mirroring
-// electron-log's console transport (silenced only under NODE_ENV=test, which has no Go analogue
-// since tests here use their own captured logger, per the helpers_test.go).
+// Init installs a slog handler writing to dir/kira-YYYY-MM-DD.log as the process default, so every slog.Default() call in
+// storage/repos and enginehost lands there with no change to those packages. In a dev build (isDev) the same records also go
+// to stderr, mirroring electron-log's console transport (silenced only under NODE_ENV=test, which has no Go analogue since
+// tests here use their own captured logger, per helpers_test.go).
 //
-// dir/isDev are explicit arguments, not read from internal/config directly, since this package was
-// hoisted to repo-root internal/ — it can no longer import either app's own
-// internal/config (Go's internal/ visibility rule). Each app's own main.go passes
-// config.LogsDir()/config.IsDev() in.
+// dir/isDev are explicit arguments, not read from internal/config, because this package is repo-root internal/ and cannot
+// import either app's internal/config (Go's internal/ visibility rule). Each app's main.go passes config.LogsDir()/config.IsDev().
 func Init(dir string, isDev bool) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err

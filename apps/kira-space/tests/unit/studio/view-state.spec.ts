@@ -1,13 +1,10 @@
-// views/browse/state.ts's load() supersession guard and views/shared/keyvalue/state.ts's
-// cursor-strategy reload fallback are both pinned today only by Docker-gated
-// Playwright steps that cannot deterministically force the race they exist to guard against. The
-// browse guard's own coverage (tests/e2e/s3.spec.ts's "descend then press Up immediately" step)
-// only exercises the guard if the slow load happens to still be in flight when
-// Up lands — on a fast container or a small level, the step passes whether or not the guard
-// exists. Both modules are plain TypeScript over bridge/data/bridge/control, both window.kira
-// wrappers a stub can satisfy — this file resolves the *older* of two in-flight loads *after* the
-// newer one, the exact interleaving no Playwright test can force, by holding both on manually
-// resolved promises.
+// views/browse/state.ts's load() supersession guard and views/shared/keyvalue/state.ts's cursor-strategy reload fallback are
+// otherwise pinned only by Docker-gated Playwright steps that cannot force the race they guard against. The browse guard's
+// coverage (tests/e2e/s3.spec.ts's "descend then press Up immediately" step) exercises the guard only if the slow load is still
+// in flight when Up lands; on a fast container or a small level the step passes whether or not the guard exists. Both modules
+// are plain TypeScript over bridge/data/bridge/control wrappers a stub can satisfy. This file resolves the older of two
+// in-flight loads after the newer one, the interleaving no Playwright test can force, by holding both on manually resolved
+// promises.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -23,16 +20,10 @@ import { seedConnectionRecord } from './support/connectionRecord.ts';
 setActivePinia(pinia);
 
 const { control } = await import('../../../frontend/src/studio/bridge/control');
-// createTabsStore's saveIfChanged now serialises every save through one
-// persistent chain — a real (never-settling in this harness) control.tabsSave triggered
-// incidentally by opening a tab below would otherwise wedge every later spec's own tabsSave
-// assertions for the rest of the process. This spec doesn't test persistence, so give it a
-// benign default -- set *before* restoreAfterEach snapshots control, not in beforeEach: the
-// enqueued save this triggers can settle on a tick past this file's own afterEach (confirmed
-// via stream-count-honors-filter.spec.ts's identical hazard: only reproduces with ~90+ other
-// spec files loaded, never in isolation), so a beforeEach/afterEach-scoped override races the
-// chain back onto the hanging default and wedges it permanently for every later spec in the
-// process.
+// A control.tabsSave triggered by opening a tab below never settles in this harness and would wedge createTabsStore's shared
+// saveIfChanged chain for every later spec. This spec does not test persistence, so give it a benign default, set before
+// restoreAfterEach snapshots control, not in beforeEach: the queued save can settle past this file's afterEach (see
+// stream-count-honors-filter.spec.ts; only reproduces with ~90+ spec files loaded).
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 restoreAfterEach(control);
 const { data } = await import('../../../frontend/src/studio/bridge/data');

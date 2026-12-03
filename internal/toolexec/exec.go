@@ -92,18 +92,15 @@ func Locate(lookPath func(string) (string, error), stat func(string) (os.FileInf
 // escalation was actually invoked.
 var killGroup = procgroup.Kill
 
-// Run is the argv-only spawn every local tool in this codebase makes: os/exec never interprets
-// args, so a path or token containing a space is passed as one argument by construction — no sh,
-// no -c, no string command line, no interpolation. Setpgid (not Setsid) targets a group signal at
-// a stray grandchild without detaching from the caller's own session.
+// Run is the argv-only spawn every local tool in this codebase makes: os/exec never interprets args, so a path or token
+// containing a space is passed as one argument by construction (no sh, no -c, no string command line, no interpolation).
+// Setpgid (not Setsid) targets a group signal at a stray grandchild without detaching from the caller's session.
 //
-// cmd.Cancel overrides exec.CommandContext's own default (an immediate, ungraceful
-// Process.Kill() of the direct child only) with a SIGTERM-then-SIGKILL escalation: without it, a
-// spawn that forked something long-lived left the grandchild running after the parent was
-// killed/timed out. The escalation timer is stopped once cmd.Run()
-// returns, whether that was a clean exit or the escalation itself firing — otherwise a group that
-// exits cleanly on SIGTERM left the timer armed regardless, and a SIGKILL fired after the full
-// delay could land on an unrelated group that has since reused the same pid.
+// cmd.Cancel overrides exec.CommandContext's default (an immediate, ungraceful Process.Kill() of the direct child only) with a
+// SIGTERM-then-SIGKILL escalation: otherwise a spawn that forked something long-lived leaves the grandchild running after the
+// parent is killed or times out. The escalation timer is stopped once cmd.Run() returns, whether on a clean exit or the
+// escalation firing; a group that exits cleanly on SIGTERM with the timer left armed could receive a SIGKILL after the full
+// delay that lands on an unrelated group that reused the pid.
 func Run(ctx context.Context, path string, args []string) error {
 	_, err := spawn(ctx, spec{path: path, args: args, env: os.Environ()})
 	return err

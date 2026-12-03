@@ -9,16 +9,14 @@ import (
 // statusLineThrottleSeconds bounds how often the statusline mode forwards one terminal's payload.
 const statusLineThrottleSeconds = 30
 
-// buildShim renders the shim script every hook event runs — curlPath is resolved once by
-// New (exec.LookPath("curl")) and written in verbatim, so a PATH difference inside the launched
-// session can never change which binary runs. Always exits 0: a non-zero exit from a PreToolUse
-// hook blocks the agent's own tool call, and this shim only reports. stderr is discarded for the
-// same reason — a stale socket must not print into the agent's transcript on every tool call.
+// buildShim renders the shim script every hook event runs. curlPath is resolved once by New (exec.LookPath("curl")) and
+// written in verbatim, so a PATH difference inside the launched session cannot change which binary runs. Always exits 0: a
+// non-zero exit from a PreToolUse hook blocks the agent's tool call, and this shim only reports. stderr is discarded for the
+// same reason: a stale socket must not print into the agent's transcript on every tool call.
 //
-// Refuses — a hard error, not a best-effort escape — curlPath or sockPath containing a double
-// quote or a newline: an argv element that cannot be double-quoted safely. Neither an
-// exec.LookPath result nor a mkdtemp-derived path ever contains either; the check exists so a
-// future change here cannot silently produce a broken command.
+// A curlPath or sockPath containing a double quote or a newline is a hard error, not a best-effort escape: such an argv element
+// cannot be double-quoted safely. Neither an exec.LookPath result nor a mkdtemp-derived path contains either; the check keeps a
+// future change from silently producing a broken command.
 func buildShim(curlPath, sockPath string) (string, error) {
 	for _, arg := range []string{curlPath, sockPath} {
 		if strings.ContainsAny(arg, "\"\n") {

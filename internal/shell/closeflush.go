@@ -141,16 +141,13 @@ func AttachCloseFlush(
 				flushing.Store(false)
 				return
 			}
-			// Drop this window's page before the native close — this app's own
-			// mitigation for the leak described above, on the one path (not the last window)
-			// where the process is being permanently orphaned and there is nothing
-			// stronger available. By here the flush ack has arrived or timed out, so nothing in
-			// the page still has work to do; navigating away tears down the Vue tree, every
-			// SlickGrid and CodeMirror instance, the data-plane stream reader and every timer, so
-			// the process is left holding an empty document rather than the whole app heap. Safe
-			// on every platform and on every path into a close, including the quit handshake.
-			// **[needs a Mac]** whether macOS then reaps the process itself, and how quickly —
-			// that is observable only in Activity Monitor against a packaged build.
+			// Drop this window's page before the native close: the mitigation for the leak described above, on the one path (not
+			// the last window) where the process is permanently orphaned and nothing stronger is available. By here the flush ack
+			// has arrived or timed out, so nothing in the page has work left; navigating away tears down the Vue tree, every
+			// SlickGrid and CodeMirror instance, the data-plane stream reader and every timer, so the process holds an empty
+			// document rather than the whole app heap. Safe on every platform and every path into a close, including the quit
+			// handshake. **[needs a Mac]** whether macOS then reaps the process itself, and how quickly: observable only in
+			// Activity Monitor against a packaged build.
 			win.SetURL("about:blank")
 			win.Close()
 		}()

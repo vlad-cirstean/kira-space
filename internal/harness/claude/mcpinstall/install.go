@@ -108,17 +108,14 @@ func httpServer(url, helperPath string) serverJSON {
 	return serverJSON{Type: "http", URL: url, HeadersHelper: loginshell.Quote(helperPath), Timeout: harness.MCPCallTimeout.Milliseconds()}
 }
 
-// Command renders the exact two-step argv Install spawns (F3: remove, ignoring "not registered",
-// then add-json) — shown with shell-style quoting for copy-paste rather than passed through a
-// shell. No token anywhere in this string (F2): helperPath names a local script, never a secret
-// itself, so unlike the old `--header "Authorization: Bearer <token>"` form this is safe to display
-// and safe to have landed in a shell history.
+// Command renders the exact two-step argv Install spawns (F3: remove, ignoring "not registered", then add-json), shown with
+// shell-style quoting for copy-paste rather than passed through a shell. No token appears in this string (F2): helperPath
+// names a local script, never a secret, so the string is safe to display and safe to land in a shell history.
 //
-// F10: headersHelper is shell-quoted here, the same way Install below quotes it, so the displayed
-// command matches what Install actually sends — a helperPath containing a space (the app home
-// or $HOME with one, common on macOS for a custom home) would otherwise break into two shell
-// words once Claude Code later runs the stored headersHelper string through a shell of its own,
-// silently sending no Authorization header and failing every call with an unexplained 401.
+// F10: headersHelper is shell-quoted here as Install below quotes it, so the displayed command matches what Install sends. A
+// helperPath containing a space (an app home or $HOME with one, common on macOS for a custom home) would otherwise split into
+// two shell words once Claude Code runs the stored headersHelper string through its own shell, silently sending no
+// Authorization header and failing every call with an unexplained 401.
 func (*Installer) Command(name, url, helperPath string) string {
 	payload, _ := json.Marshal(httpServer(url, helperPath))
 	return "claude mcp remove --scope user " + loginshell.Quote(name) + " 2>/dev/null; claude mcp add-json --scope user " +

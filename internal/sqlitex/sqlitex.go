@@ -48,16 +48,12 @@ func BuildDSN(path string) string {
 	return "file:" + escapeDSNPath(path) + "?" + q.Encode()
 }
 
-// escapeDSNPath percent-encodes the three bytes modernc's sqlite3_open_v2 (opened with
-// SQLITE_OPEN_URI) treats as URI syntax rather than literal path bytes: "%" (percent-decoding),
-// "?" (starts the query string BuildDSN itself appends right after path) and "#" (starts a
-// fragment). Left unescaped, a KIRA_SPACE_HOME-derived path carrying any of the three
-// would open a different file than path names, while Open's own os.Chmod(path) below still
-// targets the real one. Deliberately not net/url's own URL{Scheme:"file",...}.String(): that adds
-// a "//" authority marker unconditionally, which turns a relative path (this DSN's existing,
-// unchanged shape for one) into "file://<first-segment>/...", a URI with a non-empty authority
-// SQLite's own parser rejects — this stays a plain "file:<path>?<query>" the way it always was,
-// with only the three syntax bytes touched.
+// escapeDSNPath percent-encodes the three bytes modernc's sqlite3_open_v2 (opened with SQLITE_OPEN_URI) treats as URI syntax
+// rather than literal path bytes: "%" (percent-decoding), "?" (starts the query string BuildDSN appends right after path) and
+// "#" (starts a fragment). Unescaped, a KIRA_SPACE_HOME-derived path carrying any of them would open a different file than path
+// names, while Open's os.Chmod(path) below still targets the real one. It is not net/url's URL{Scheme:"file",...}.String():
+// that adds a "//" authority marker unconditionally, turning a relative path into "file://<first-segment>/...", a URI with a
+// non-empty authority SQLite's parser rejects. This stays a plain "file:<path>?<query>", with only the three syntax bytes touched.
 func escapeDSNPath(path string) string {
 	path = strings.ReplaceAll(path, "%", "%25")
 	path = strings.ReplaceAll(path, "?", "%3F")

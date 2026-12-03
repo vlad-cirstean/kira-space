@@ -1,14 +1,10 @@
-// views/shared/page/scan.ts's runChunkedScan is a two-phase, frame-driven scheduler
-// (the priority window, then an ascending main pass) whose every interesting behaviour is
-// defined *by animation-frame boundary* — three separate findings reason
-// about exactly this scheduling and none of them got a deterministic assertion, because a
-// Playwright test cannot pause between two frames: it can only wait for a settled end state, by
-// which point the priority tick, the chunk boundary and the cancel point have all already happened.
-// The SQLite seed "completes in one frame, so there is no in-flight scan to navigate"; the
-// stale-failure half "has no DOM assertion the suite can make deterministically". A fake
-// requestAnimationFrame that hands frames out one at a time turns every one of these into an
-// ordinary assertion. scan.ts imports nothing, so — unlike every other spec here — no window stub
-// is needed, only the global requestAnimationFrame it calls by name.
+// views/shared/page/scan.ts's runChunkedScan is a two-phase, frame-driven scheduler (the priority window, then an ascending
+// main pass) whose behaviors are defined by animation-frame boundary. A Playwright test cannot pause between two frames: it
+// can only wait for a settled end state, by which point the priority tick, the chunk boundary and the cancel point have all
+// happened. (The SQLite seed "completes in one frame, so there is no in-flight scan to navigate"; the stale-failure half "has
+// no DOM assertion the suite can make deterministically".) A fake requestAnimationFrame that hands frames out one at a time
+// turns each into an ordinary assertion. scan.ts imports nothing, so, unlike every other spec here, no window stub is needed,
+// only the global requestAnimationFrame it calls by name.
 import { beforeEach, describe, expect, test } from 'bun:test';
 import {
   chunkRowsForColumns,

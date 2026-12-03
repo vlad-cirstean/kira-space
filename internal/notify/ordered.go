@@ -17,18 +17,14 @@ type OrderedEmitter[T any] struct {
 	emitter     Emitter[T]
 	seq         atomic.Uint64
 	lastEmitted atomic.Uint64
-	// emitMu serializes Emit's whole check-and-deliver sequence
-	// (dbmcp.ApprovalBroker/gitcred.Relay, the two callers): the original CAS-then-deliver had a
-	// gap between winning the CAS and calling e.emitter.Emit(v) where a second, newer Emit call
-	// could win its own CAS and deliver first, so the first call's now-stale value still went out
-	// last. Holding one lock across both steps (separate from whatever lock each caller already
-	// holds across its own NextSeq/build-snapshot/Emit sequence — this one is private to the
-	// emitter, not shared with the caller) closes that gap: "publish" and "record the high-water
-	// mark" happen as one atomic step. Safe against every real subscriber today — none calls back
-	// into Emit synchronously from within its own callback (confirmed by reading the one
-	// production subscriber, bridge/events.go's Attach, which only forwards to Wails'
-	// EventsEmit) — so this cannot self-deadlock; a future subscriber that did call back in would
-	// need the mailbox-plus-delivery-goroutine shape instead, not this lock.
+	// emitMu serializes Emit's whole check-and-deliver sequence (dbmcp.ApprovalBroker/gitcred.Relay, the two callers). A
+	// CAS-then-deliver has a gap between winning the CAS and calling e.emitter.Emit(v) where a second, newer Emit can win its
+	// own CAS and deliver first, so the first call's stale value goes out last. One lock across both steps (private to the
+	// emitter, separate from whatever lock each caller holds across its own NextSeq/build-snapshot/Emit sequence) makes "publish"
+	// and "record the high-water mark" one atomic step. Safe against every real subscriber: none calls back into Emit
+	// synchronously from its callback (the one production subscriber, bridge/events.go's Attach, only forwards to Wails'
+	// EventsEmit), so this cannot self-deadlock. A subscriber that did call back in would need the mailbox-plus-delivery-goroutine
+	// shape instead of this lock.
 	emitMu sync.Mutex
 }
 

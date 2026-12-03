@@ -2,16 +2,13 @@ import { split } from 'shlex';
 import type { TextRef } from '../../lib/textRef';
 import { isCurlCommandName } from './detect';
 
-// The shell-quoting half of curl parsing is `shlex@3.0.0` — this
-// module is the whole of that half. `split()` is called with no options, so ANSI-C (`$'…'`) and
-// locale (`$"…"`) quoting stay on and no environment substitution ever happens:
-// `$TOKEN` and `{{token}}` both survive a paste untouched.
+// The shell-quoting half of curl parsing is `shlex@3.0.0`; this module is all of that half. `split()` is called with no
+// options, so ANSI-C (`$'…'`) and locale (`$"…"`) quoting stay on and no environment substitution happens: `$TOKEN` and
+// `{{token}}` both survive a paste untouched.
 //
-// The warning vocabulary is a closed union (mirrors internal/postman's own warning kinds) —
-// defined here rather than in parse.ts because tokenize.ts is pinned to "shlex only" as its one
-// dependency, and this module's own TokenizeResult already needs the type. index.ts
-// re-exports CurlWarning/CurlWarningKind for the package's public API (the array itself has no
-// consumer outside this file, only the derived type does).
+// The warning vocabulary is a closed union (mirrors internal/postman's warning kinds), defined here rather than in parse.ts
+// because tokenize.ts is pinned to "shlex only" as its one dependency and TokenizeResult needs the type. index.ts re-exports
+// CurlWarning/CurlWarningKind for the package's public API (the array has no consumer outside this file, only the derived type).
 const CURL_WARNING_KINDS = [
   'shell-operator',
   'unknown-flag',

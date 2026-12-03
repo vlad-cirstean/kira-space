@@ -1,15 +1,10 @@
-// Real-interaction fix (reported bug — the {{variable}} hover tooltip "looks horrible": the value
-// and its explanation ran together, all in one undifferentiated block of monospace lines, and a
-// JSON-shaped value rendered as a single truncated line rather than something readable).
+// The {{variable}} hover tooltip must show the value and its explanation as distinct parts, and render a JSON-shaped value as
+// something readable rather than one truncated line.
 //
-// This file used to also unit-test `editor/hover.ts`'s own `buildHoverSource` — the
-// CodeMirror-specific glue that turned a `ConsoleHoverInfo` into a `Tooltip`'s DOM. That glue is
-// gone (`MonacoHost.vue`'s own hover provider does the equivalent mapping straight into Monaco's
-// `MarkdownString[]` contents) — a thin, mechanical transform inside a Vue component,
-// which this app's own convention doesn't unit-test (no `.vue` file in this repo has a dedicated
-// spec; UI specs cover that layer instead — `tests/ui/api-ui-consistency.spec.ts`'s own "shows its
-// value" hover check already exercises the value/caption split at the UI level). `prettyJson`
-// is the one piece of real logic left here, and it still earns its own test.
+// No unit test covers `editor/hover.ts`'s hover glue: `MonacoHost.vue`'s hover provider maps straight into Monaco's
+// `MarkdownString[]` contents, a thin mechanical transform inside a Vue component, which this app's convention does not
+// unit-test (UI specs cover that layer; `tests/ui/api-ui-consistency.spec.ts`'s "shows its value" hover check exercises the
+// value/caption split). `prettyJson` is the one piece of real logic here, and it earns its test.
 import { describe, expect, test } from 'bun:test';
 import { prettyJson } from '../../../frontend/src/studio/beautify';
 

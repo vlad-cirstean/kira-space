@@ -266,16 +266,13 @@ func (s *Session) Resize(cols, rows uint16) error {
 	return setWinsize(s.ptmx, &pty.Winsize{Rows: rows, Cols: cols})
 }
 
-// Close is idempotent and ordered: mark closed under the mutex → SIGHUP the shell's
-// process group (jobs outside it are deliberately not signalled — the shell forwards the hangup or
-// not, as in real terminals) → wait up to closeGracePeriod for the reader goroutine to observe
-// the exit and call Wait() (the `done` channel) → SIGKILL the process group if it hasn't
-// → wait up to closeKillWait more, then close the master fd ourselves and wait one more
-// closeKillWait bound before giving up and logging — never blocking forever. Closing the fd first
-// (before either signal) would race the reader into a use-after-close; signalling first lets the
-// reader observe EOF/EIO and exit on its own in the common case, with SIGKILL and then a forced
-// ptmx.Close as the bound on a shell that ignores SIGHUP or sits outside the signalled process
-// group (job control).
+// Close is idempotent and ordered: mark closed under the mutex, SIGHUP the shell's process group (jobs outside it are not
+// signalled: the shell forwards the hangup or not, as in real terminals), wait up to closeGracePeriod for the reader goroutine
+// to observe the exit and call Wait() (the `done` channel), SIGKILL the process group if it has not, wait up to closeKillWait
+// more, then close the master fd ourselves and wait one more closeKillWait bound before giving up and logging; it never blocks
+// forever. Closing the fd first would race the reader into a use-after-close. Signalling first lets the reader observe EOF/EIO
+// and exit on its own in the common case, with SIGKILL and then a forced ptmx.Close as the bound on a shell that ignores
+// SIGHUP or sits outside the signalled process group (job control).
 func (s *Session) Close() { s.closeFor(CauseUser) }
 
 // closeFor is Close recording why; the first closer's cause stands.

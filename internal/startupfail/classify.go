@@ -69,16 +69,12 @@ func bugMessage(step Step, headline, detail string) Message {
 	return Message{Step: step, Expected: false, Headline: headline, Advice: bugAdvice, Detail: detail}
 }
 
-// Classify implements the table exactly: one Message shape for every Step, plus the
-// schema-too-new variant of StepStorage recognised via the schemaTooNew interface above —
-// deliberately not a tenth Step constant (the note: it is "a variant of StepStorage not a
-// separate Step").
+// Classify implements the table exactly: one Message shape for every Step, plus the schema-too-new variant of StepStorage
+// recognised via the schemaTooNew interface above (a variant of StepStorage, not a tenth Step constant).
 //
-// The switch below carries no default case: Go's switch gives no compile-time exhaustiveness
-// guarantee over a defined string type on its own, so classify_test.go's table test — which
-// enumerates every Step constant declared in step.go — is what catches a Step added
-// without a matching arm here; the one line after the switch is a safe, honest fallback for a Step
-// value nothing in this codebase ever constructs, not a substitute for that test.
+// The switch has no default case: Go gives no compile-time exhaustiveness over a defined string type, so classify_test.go's
+// table test, which enumerates every Step constant declared in step.go, catches a Step added without a matching arm here. The
+// line after the switch is a safe fallback for a Step value nothing in this codebase constructs, not a substitute for that test.
 func Classify(step Step, err error, info Info) Message {
 	detail := ""
 	if err != nil {

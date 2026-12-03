@@ -2,16 +2,14 @@ import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
 
-// A `range`-kind selection stores only its two page-row corners; every
-// consumer used to walk the CONTIGUOUS span between them, silently sweeping in rows the active
-// filter was hiding. `visibleRowsInSpan` (copy/delete) and `pasteTargetRows` (paste) are the fix —
-// boundary arithmetic worth its own coverage independent of the UI test (slick-grid.spec.ts's
-// test), which only exercises the copy/delete path end to end.
+// A `range`-kind selection stores only its two page-row corners, so a consumer walking the contiguous span between them would
+// sweep in rows the active filter hides. `visibleRowsInSpan` (copy/delete) and `pasteTargetRows` (paste) handle it: boundary
+// arithmetic worth its own coverage independent of the UI test (slick-grid.spec.ts), which exercises only the copy/delete path
+// end to end.
 //
-// rowValues.ts transitively reaches `bridge/control`/`bridge/data` (via `./menu`/`./pendingChanges`
-// — Bun's own module graph resolves those against `/wails/runtime.js` eagerly), so it has to be a
-// dynamic `import()` here, after `@workbench/testing/unit/window`'s mock.module registration
-// has run — the same pattern console-auto-explain-race.spec.ts and its siblings already use.
+// rowValues.ts transitively reaches `bridge/control`/`bridge/data` (via `./menu`/`./pendingChanges`; Bun's module graph
+// resolves those against `/wails/runtime.js` eagerly), so it must be a dynamic `import()` after
+// `@workbench/testing/unit/window`'s mock.module registration, the pattern console-auto-explain-race.spec.ts and its siblings use.
 const { pasteTargetRows, visibleRowsInSpan } = await import(
   '../../../frontend/src/studio/views/grid/slick/rowValues'
 );

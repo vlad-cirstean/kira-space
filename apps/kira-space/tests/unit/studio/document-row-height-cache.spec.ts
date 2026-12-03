@@ -1,15 +1,12 @@
-// rowHeight (for an expanded row) used to derive its answer by
-// re-running parseRow -> parseDocument (a full EJSON parse) and visibleLines (a tree walk) on
-// *every* call, and pruneRows (window pruning) evicts parseCache outside the visible
-// window on every scroll — so bumping rowsVersion for one row's own togglePath re-parsed every
-// *other* expanded document on the page from scratch, only to recompute a line count that hadn't
-// changed. lineCounts fixes that: it survives pruneRows and is invalidated only by togglePath (for
-// the one row whose expansion changed) and resetRows/dropRows (the whole scope). This file proves
-// that end to end by counting real parseDocument calls through registerDocumentRows' own RowSource
-// contract — the same seam documents/page.ts and console/resultPages.ts register against.
+// rowHeight (for an expanded row) must not re-run parseRow -> parseDocument (a full EJSON parse) and visibleLines (a tree
+// walk) on every call. pruneRows evicts parseCache outside the visible window on every scroll, so bumping rowsVersion for one
+// row's togglePath would otherwise re-parse every other expanded document on the page from scratch to recompute an unchanged
+// line count. lineCounts survives pruneRows and is invalidated only by togglePath (the one row whose expansion changed) and
+// resetRows/dropRows (the whole scope). This file proves that end to end by counting real parseDocument calls through
+// registerDocumentRows' RowSource contract, the seam documents/page.ts and console/resultPages.ts register against.
 //
-// rows.ts imports vue's reactive() and state/tabRuntime.ts (registerTabRuntimeCleanup), neither of
-// which reach window/bridge, so no window stub is needed here.
+// rows.ts imports vue's reactive() and state/tabRuntime.ts (registerTabRuntimeCleanup), neither of which reaches
+// window/bridge, so no window stub is needed.
 import { describe, expect, test } from 'bun:test';
 import { compareNatural } from '@workbench/behaviour/match';
 import { setActivePinia } from 'pinia';

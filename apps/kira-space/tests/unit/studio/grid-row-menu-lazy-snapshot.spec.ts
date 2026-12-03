@@ -1,14 +1,11 @@
-// rowMenu() used to eagerly run ctx.rows.map(ctx.snapshot)
-// while *building* the menu — decoding every selected row across every column whether or not any
-// of the four Copy row(s) items ever runs, including on every Delete keypress (which routes
-// through this same builder purely to dispatch, per the "printed shortcut and executed
-// action can't drift" rule, and never reads a snapshot at all). This pins that building the menu
-// no longer touches ctx.snapshot at all unless a Copy row(s) item's own run() executes,
-// and that running two of them only decodes once (the shared thunk is memoized).
+// rowMenu() must not eagerly run ctx.rows.map(ctx.snapshot) while building the menu: that decodes every selected row across
+// every column whether or not a Copy row(s) item ever runs, including on every Delete keypress (which routes through this
+// builder purely to dispatch, per the "printed shortcut and executed action can't drift" rule, and never reads a snapshot).
+// This pins that building the menu does not touch ctx.snapshot unless a Copy row(s) item's run() executes, and that running
+// two of them decodes once (the shared thunk is memoized).
 //
-// menu.ts transitively reaches bridge/control/bridge/data, so this has to be a dynamic import()
-// after @workbench/testing/unit/window's mock.module registration has run (the same pattern
-// row-values-visible-span.spec.ts already uses).
+// menu.ts transitively reaches bridge/control/bridge/data, so this must be a dynamic import() after
+// @workbench/testing/unit/window's mock.module registration, the pattern row-values-visible-span.spec.ts uses.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';

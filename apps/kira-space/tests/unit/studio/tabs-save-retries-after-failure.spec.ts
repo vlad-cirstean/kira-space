@@ -1,14 +1,10 @@
-// saveIfChanged (state/tabs.ts) used to assign lastSavedSnapshot *before* awaiting
-// control.tabsSave, so a rejected write (the FK case
-// onConnectionsChanged exists to prevent, or any transient failure) was still recorded as
-// "already persisted". The next call to saveIfChanged, even for the byte-identical snapshot the
-// failed write never stored, would then see `snapshot === lastSavedSnapshot` and skip the
-// retry outright — the tab list silently never gets saved again until something changes it to a
-// genuinely different shape.
+// saveIfChanged (state/tabs.ts) must not record lastSavedSnapshot before awaiting control.tabsSave. A rejected write (the FK
+// case onConnectionsChanged exists to prevent, or a transient failure) recorded as "already persisted" would make the next
+// saveIfChanged call, even for the byte-identical snapshot the failed write never stored, see
+// `snapshot === lastSavedSnapshot` and skip the retry, so the tab list is never saved again until something changes its shape.
 //
-// activateTab(id) on an already-active tab is the reproduction vehicle: setActiveTabId sets each
-// tab's own `.active` field, which is already `true` for the target, so tabsState.tabs serializes
-// to the exact same JSON both times it is called — the same "identical snapshot recurs" shape the
+// activateTab(id) on an already-active tab is the reproduction vehicle: setActiveTabId sets each tab's `.active`, already
+// `true` for the target, so tabsState.tabs serializes to the same JSON both times, the "identical snapshot recurs" shape the
 // bug needs.
 import '@workbench/testing/unit/window';
 

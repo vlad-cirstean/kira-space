@@ -6,19 +6,13 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-// A webview process outlives its window, and duplicates on reopen: Count() is the new seam
-// AttachCloseFlush reads (closeflush.go) to decide Hide() vs Close() for a window that's
-// finishing its close-flush wait — `== 1` means "I am the only window left, closing me for real
-// would orphan my own webview process with nothing able to
-// bring it back but a brand-new one". These tests exercise Count() against Add/RemoveAndCount
-// directly, the same registry entry points main.go's own openWindow call uses, rather
-// than the *AttachCloseFlush* decision itself — RegisterHook's own dispatch calls into Wails'
-// InvokeSync main-thread pump the moment any hook lets a real Close()/Hide() through
-// (window_test.go's own newAttachedWindow comment: this is unsafe to exercise outside a real
-// app.Run() loop, in this package's own established testing boundary, not something this fix
-// works around). A nil *application.WebviewWindow is fine here — neither Add nor Count nor
-// RemoveAndCount ever calls a method on the window itself; RemoveAndCount only invokes its own
-// detach closure.
+// Count() is the seam AttachCloseFlush reads (closeflush.go) to decide Hide() vs Close() for a window finishing its close-flush
+// wait: `== 1` means "I am the only window left, closing me for real would orphan my webview process with nothing able to bring
+// it back but a brand-new one". These tests exercise Count() against Add/RemoveAndCount, the registry entry points main.go's
+// openWindow uses, not the AttachCloseFlush decision itself: RegisterHook's dispatch calls into Wails' InvokeSync main-thread
+// pump the moment any hook lets a real Close()/Hide() through (window_test.go's newAttachedWindow comment: unsafe outside a
+// real app.Run() loop). A nil *application.WebviewWindow is fine here: Add, Count and RemoveAndCount never call a method on the
+// window; RemoveAndCount only invokes its detach closure.
 func TestWindowRegistry_Count(t *testing.T) {
 	r := shell.NewWindowRegistry()
 

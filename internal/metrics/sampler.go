@@ -21,17 +21,13 @@ import (
 	"github.com/shirou/gopsutil/v4/process"
 )
 
-// Sample mirrors packages/shared/protocol/events.ts's AppMetricsSample shape. CPUPercent is
-// normalized to the machine's whole capacity (0-100, occasionally a hair over from measurement
-// jitter), not the per-core-sum a tool like `top` reports per process (which can read e.g. 350% on
-// a busy quad-core machine) — StatusBar.vue renders it as a plain "N%" with no further context or
-// clamping (and reserves only 4 characters of layout width for it, "100%"), so a raw per-core-sum
-// would both mean the wrong thing to a reader and overflow that reserved width. MemoryBytes is RSS
-// everywhere except darwin, where it is phys_footprint — see this package's own doc comment.
-// LogicalCPUs and ProcessCount exist so a renderer can state what CPUPercent is a
-// percentage *of* and how many processes MemoryBytes covers, rather than leaving a reader to take
-// either figure on faith — ProcessCount is the number of pids that answered the probe this tick
-// (the ones MemoryBytes is summed over), not the number discovered.
+// Sample mirrors packages/shared/protocol/events.ts's AppMetricsSample shape. CPUPercent is normalized to the machine's whole
+// capacity (0-100, occasionally a hair over from measurement jitter), not the per-core sum a tool like `top` reports per
+// process (350% on a busy quad-core machine). StatusBar.vue renders it as a plain "N%" with no clamping (and reserves 4
+// characters of layout width, "100%"), so a raw per-core sum would mean the wrong thing and overflow that width. MemoryBytes is
+// RSS everywhere except darwin, where it is phys_footprint (see this package's doc comment). LogicalCPUs and ProcessCount let a
+// renderer state what CPUPercent is a percentage of and how many processes MemoryBytes covers; ProcessCount is the number of
+// pids that answered the probe this tick (the ones MemoryBytes is summed over), not the number discovered.
 type Sample struct {
 	CPUPercent   float64 `json:"cpuPercent"`  // App + Agents + Scripts, clamped 0..100
 	MemoryBytes  uint64  `json:"memoryBytes"` // App + Agents + Scripts
@@ -161,17 +157,14 @@ func (s *Sampler) Sample() (Sample, error) {
 	}, nil
 }
 
-// cpuDeltaPercent is Sample's own delta math, pulled out as a pure function so the pid-reuse
-// guard and the core-count normalization are both unit-testable without a real OS process: a pid
-// only contributes if it named the same process (matching createTime) in both snapshots — a pid
-// missing from prev (a genuinely new process, including one whose probe failed last tick — see
-// Sample's handling above) or whose createTime changed (an exited process's pid reused by an
-// unrelated new one) contributes nothing for this tick, rather than a delta computed against a
-// stranger's cumulative CPU time. A per-pid delta that goes backwards (a non-monotonic read) is
-// clamped to 0 rather than subtracted from the other pids' genuine usage, and the normalized
-// result is clamped to [0, 100] — a raw value above cpuSanityThresholdPercent is logged once with
-// the pids that produced it, since that means an accounting bug worth seeing rather than jitter to
-// round away silently.
+// cpuDeltaPercent is Sample's delta math as a pure function, so the pid-reuse guard and the core-count normalization are
+// unit-testable without a real OS process. A pid contributes only if it named the same process (matching createTime) in both
+// snapshots. A pid missing from prev (a new process, including one whose probe failed last tick; see Sample's handling above)
+// or whose createTime changed (an exited process's pid reused by an unrelated one) contributes nothing this tick, rather than a
+// delta against a stranger's cumulative CPU time. A per-pid delta that goes backwards (a non-monotonic read) is clamped to 0
+// rather than subtracted from other pids' usage, and the normalized result is clamped to [0, 100]. A raw value above
+// cpuSanityThresholdPercent is logged once with the pids that produced it: an accounting bug worth seeing, not jitter to round
+// away silently.
 func cpuDeltaPercent(prev, cur map[int32]cpuState, elapsedSeconds float64, logicalCPUs int) float64 {
 	if elapsedSeconds <= 0 || logicalCPUs <= 0 {
 		return 0

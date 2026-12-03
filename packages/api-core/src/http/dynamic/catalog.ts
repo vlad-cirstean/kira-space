@@ -84,18 +84,14 @@ export function isDynamicName(name: string): name is DynamicName {
   return DYNAMIC_NAME_SET.has(name);
 }
 
-// The `fake.` namespace — faker's own module.method paths, additive and permanent
-// alongside the `$name` spellings above (never migrated, never rewritten in a stored request —
-// see the doc comment below). This is not a new vocabulary invented for this app: it is the
-// literal `GeneratorId` spelling `views/grid/fakeData/recipes.ts` already uses one directory over,
-// prefixed with `fake.`.
+// The `fake.` namespace: faker's module.method paths, additive and permanent alongside the `$name` spellings above (never
+// migrated, never rewritten in a stored request; see the doc comment below). It is the `GeneratorId` spelling
+// `views/grid/fakeData/recipes.ts` already uses one directory over, prefixed with `fake.`.
 //
-// 57 entries, one per DYNAMIC_NAMES entry except `$guid`/`$randomUUID`, which both alias
-// `fake.string.uuid` — a single faker call reached by two Postman spellings collapses to one
-// `fake.` spelling, not two. `$timestamp`/`$isoTimestamp` are the namespace's only two non-faker
-// entries (`fake.date.timestamp`/`fake.date.iso`) — they read the clock, not the RNG, and
-// faker has no path for them, but a user reaching for date/time generators would look for them
-// here regardless.
+// 57 entries, one per DYNAMIC_NAMES entry except `$guid`/`$randomUUID`, which both alias `fake.string.uuid`: one faker call
+// reached by two Postman spellings collapses to one `fake.` spelling. `$timestamp`/`$isoTimestamp` are the namespace's only two
+// non-faker entries (`fake.date.timestamp`/`fake.date.iso`): they read the clock, not the RNG, and faker has no path for them,
+// but a user reaching for date/time generators would look for them here.
 export const FAKE_NAMES = [
   'fake.string.uuid',
   'fake.date.timestamp',

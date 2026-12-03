@@ -1,13 +1,11 @@
-// P21 round 1 functional finding F1: the column projection could be driven to an empty (but
-// non-nil) slice via three separate menu paths — Columns▸None on a PK-less table, repeated
-// Hide-column with no PK guard, and "Add to projection" from an empty starting state —
-// and ResolveProjection treats non-nil-empty as "zero columns", so every SQL adapter then emits
-// `SELECT  FROM ...`. These are the three pure decision functions the fix routes through, tested
-// at their own boundary rather than through setProjection's real load() pipeline.
+// The column projection must never reach an empty (but non-nil) slice. Three menu paths could drive it there (Columns>None on
+// a PK-less table, repeated Hide-column with no PK guard, and "Add to projection" from an empty starting state), and
+// ResolveProjection treats non-nil-empty as "zero columns", so every SQL adapter would emit `SELECT  FROM ...`. These are the
+// three pure decision functions those paths route through, tested at their own boundary rather than through setProjection's
+// load() pipeline.
 //
-// menu.ts transitively reaches bridge/control/bridge/data (via ./pendingChanges/./state), so this
-// has to be a dynamic import(), after @workbench/testing/unit/window's mock.module registration has run — the
-// same pattern row-values-visible-span.spec.ts already uses.
+// menu.ts transitively reaches bridge/control/bridge/data (via ./pendingChanges/./state), so this must be a dynamic import()
+// after @workbench/testing/unit/window's mock.module registration, the pattern row-values-visible-span.spec.ts uses.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
