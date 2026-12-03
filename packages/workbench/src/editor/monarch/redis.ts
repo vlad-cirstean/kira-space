@@ -1,9 +1,7 @@
 import type { languages } from 'monaco-editor/editor/editor.api.js';
 
-// A direct transliteration of `editor/languages.ts`'s `redisToken`/`RedisTokenState` —
-// the first token of each `;`-separated statement colours as `keyword`; everything after it, up to
-// the next `;`, is plain. `@rest` is `atCommand: false`; popping back to `root` on `;` restores
-// `atCommand: true` exactly as `redisToken`'s own `state.atCommand = true` branch does.
+// Port of the old `redisToken` state machine: the first token of each `;`-separated statement is a
+// `keyword`, the rest plain. `@rest` is `atCommand: false`; `;` pops to `root`.
 export const redisMonarchLanguage: languages.IMonarchLanguage = {
   tokenizer: {
     root: [

@@ -22,5 +22,9 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 - packages/workbench/src/approvals/registry.ts:47 (5 lines): approval kind contract, which field draws which part of the card.
 - packages/workbench/src/state/queryClient.ts:3 (10 lines): query-key convention, desktop and remote profiles, gcTime rule.
 - packages/workbench/src/lib/window.ts:1 (5 lines): window key contract and why the fallback must not touch `location`.
+- packages/workbench/src/bridge/rpc.ts:4 (4 lines): ts-ignore and biome-ignore directives, machine-read, untouched.
+- packages/workbench/src/config/ConfigSecretsSection.vue:35 (3 lines): security model, a secret value goes in once and is never shown or returned.
+- packages/workbench/src/editor/edDecorations.css:1 (4 lines): upstream Monaco cascade-order workaround and the specificity it forces.
+- packages/workbench/src/editor/monarch/decorators.ts:4 (4 lines): upstream Monarch grammar gap and the shared-tokenizer reason for cloning.
 
 ## Cross-stream

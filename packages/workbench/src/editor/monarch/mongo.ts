@@ -1,9 +1,7 @@
 import type { languages } from 'monaco-editor/editor/editor.api.js';
 
-// A direct transliteration of `editor/languages.ts`'s `mongoToken`/`MongoTokenState` —
-// the `afterDot` flag (an identifier right after `.` colours as a property, not a bare variable)
-// becomes the `@property` sub-state below, popped back to `root` on the very next token exactly as
-// `mongoToken` resets `state.afterDot = false` on every branch but the dot itself.
+// Port of the old `mongoToken` state machine: the `afterDot` flag (an identifier after `.` is a
+// property) becomes the `@property` sub-state, popped to `root` on the next token.
 export const mongoMonarchLanguage: languages.IMonarchLanguage = {
   tokenizer: {
     root: [

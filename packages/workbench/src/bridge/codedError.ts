@@ -1,14 +1,12 @@
-// Turns whatever a transport threw (a Wails RuntimeError, an HTTP error body) into one Error
-// carrying ipcerr.Error's `code` and optional `details`. No Wails import: the mobile web app
-// shares it.
+// Turns whatever a transport threw (Wails RuntimeError, HTTP error body) into one Error carrying
+// `code` and `details`. No Wails import: the mobile web app shares it.
 
 import { t } from '@theme/i18n';
 
 export type CodedError = Error & { code?: string; details?: unknown };
 
-// Wails delivers a bound method's error as a RuntimeError whose .message is ipcerr.Error's own
-// JSON encoding and whose .cause is that same {code, message} as an object. Unwrapped once, here,
-// so every consumer keeps reading `err.message` for display and `err.code` for branching.
+// Wails sets .message to ipcerr.Error's JSON and .cause to the same {code, message}; unwrapped once
+// here for every consumer.
 export function toCodedError(err: unknown): CodedError {
   // Idempotent: `unwrap` already coded it, and display and retry gating unwrap again.
   if (err instanceof Error && typeof (err as CodedError).code === 'string')
@@ -23,8 +21,7 @@ export function toCodedError(err: unknown): CodedError {
     message = typeof cause.message === 'string' ? cause.message : message;
     details = cause.details;
   } else {
-    // Belt and braces: a Wails change that stops populating `cause` still leaves the same JSON
-    // in `.message`, because ipcerr.Error.Error() is what CallError.Message is built from.
+    // Belt and braces: if `cause` stops being populated, `.message` still holds the same JSON.
     try {
       const parsed = JSON.parse(message) as {
         code?: unknown;

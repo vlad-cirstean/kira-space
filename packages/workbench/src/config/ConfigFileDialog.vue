@@ -23,10 +23,8 @@ import ConfigFormProblemAlert from './ConfigFormProblemAlert.vue';
 import SaveConflictAlert from './SaveConflictAlert.vue';
 import type { useConfigFormDraft } from './useConfigFormDraft';
 
-// The one shell of a config file dialog: header, section tabs with error badges, the form or YAML
-// body over one `useConfigFormDraft`, the single save error and the Discard and Save footer. The host
-// keeps its query, field table, per-kind form (`form` slot) and title. The file's own problem, a
-// form problem no section claims and a failed save each show once.
+// Config file dialog shell: header, section tabs with error badges, form or YAML body over one
+// `useConfigFormDraft`, save error, footer. Host keeps query, field table, `form` slot, title.
 type Problem = { line: number; message: string };
 interface QueryLike {
   data: Ref<unknown>;

@@ -12,11 +12,8 @@ import {
   pointerCovers,
 } from './configForm';
 
-// One draft text per dialog is the only state that saves. The form is a view of it: a model
-// change becomes node edits on the server (comments and key order outside the edit stay), a YAML
-// edit re-decodes into the model. Save is the module's own SaveFile(text, baseHash), so conflict
-// handling and the projection path stay as they are. Keys the field table does not name are never
-// sent, so they pass through untouched.
+// The draft text is the only saved state; the form views it. Model changes become server node edits
+// (comments, key order stay); YAML edits re-decode. Unnamed keys are never sent.
 
 export interface ConfigFileData {
   text: string;

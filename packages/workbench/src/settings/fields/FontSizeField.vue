@@ -33,9 +33,8 @@ const fontSizeError = computed<string | null>(() => {
 });
 props.registerFieldError('appearance.fontSize', fontSizeError);
 
-// See DateFormatField.vue's own comment -- `for` + `id` ties the label to the actual number
-// input, not the stepper buttons (already `tabindex="-1"`/`aria-hidden` decorative) or the Reset
-// button (a sibling, outside the label).
+// `for` + `id` ties the label to the number input, not the decorative stepper buttons or the
+// sibling Reset button.
 const fieldId = useId();
 </script>
 
