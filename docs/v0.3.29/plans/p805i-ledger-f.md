@@ -16,3 +16,4 @@
 
 - apps/kira-space/internal/flowharness/harness.go:1 _test.go
 - packages/shared/domain/http.ts:112 (60 words): Postman body-mode mapping and dropped graphql, upstream format decision.
+- packages/shared/protocol/page.ts:18 (49 words): wire format: column chunk layout

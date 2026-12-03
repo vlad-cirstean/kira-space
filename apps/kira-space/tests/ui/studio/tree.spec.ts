@@ -27,9 +27,8 @@ import {
   treeContainer,
 } from './support/tree';
 
-// Real captured tree shapes (postgresFixture.ts, plus `ANALYTICS_CHILDREN` from scripts/capture-postgres-tree.ts); no container, every response is a canned ControlSnapshot.
-// Op-log counting uses `control.log()` filtered to the `opKinds` channels in storage/model/ops.go (see `opsCount()`); a FiltersService.Replace call is not an op.
-// Tier limits: mockRuntime has no Events.On, so a reconnect fires one `connectionsConnect` op and never drives the metadata refetch; `tests/ui/fixtures.ts` has no backing store, so an unticked schema does not survive a relaunch.
+// Canned ControlSnapshot responses from real captures. `opsCount()` counts `opKinds` channels in
+// `control.log()`; mockRuntime has no Events.On, so a reconnect never refetches metadata.
 
 const CONNECTION_ID = 'conn-tree';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Tree DB', 'blue');
@@ -38,7 +37,6 @@ const CONNECTION_SUMMARY_2 = postgresConnectionSummary(CONN2_ID, 'Tree DB 2', 'c
 
 const ORDER_SUMMARY_PATH = `${APP_PATH}/view:order_summary`;
 const SEQUENCE_PATH = `${APP_PATH}/sequence:invoice_number_seq`;
-// A group folder's path is its parent's path plus `#<kind>`: a renderer-only synthetic path, never sent to an adapter.
 const SEQUENCES_FOLDER_PATH = `${APP_PATH}#sequence`;
 
 const CONTROL: ControlSnapshot[] = [
@@ -85,7 +83,6 @@ const CONTROL: ControlSnapshot[] = [
   },
 ];
 
-// Channels `opKinds` in storage/model/ops.go logs as an "op", including ones this spec never issues (connectionsTest, data-plane calls).
 const OP_CHANNELS = new Set<string>([
   IPC.connectionsConnect,
   IPC.connectionsDisconnect,
@@ -128,7 +125,6 @@ async function expectConnectionTint(row: Locator): Promise<void> {
 test('project tree — expansion, caching, disconnect/reconnect, search, filters, menus', async ({
   relaunch,
 }) => {
-  // The largest scenario in this tier; the default 60s timeout is tuned for a typical spec.
   test.setTimeout(120_000);
   const { window: page, control } = await relaunch({ control: CONTROL });
 
@@ -152,7 +148,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   const appRow = await expandRow(page, APP_PATH);
   await expect(appRow).toHaveAttribute('data-kind', 'schema');
 
-  // Tables are leaves: no twisty, and children() returns [] whatever a stale cache entry says.
   const wideTableRow = await findRow(page, WIDE_TABLE_PATH);
   await expect(wideTableRow).toHaveAttribute('data-kind', 'table');
   await expect(wideTableRow.locator('[data-testid="tree-twisty"]')).not.toBeVisible();
@@ -169,7 +164,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await page.keyboard.press('ArrowUp');
   await expect(appRow).toHaveAttribute('aria-selected', 'true');
 
-  // Every other kind (views, materialized views, sequences, functions) collapses into a per-kind folder below the ungrouped tables, collapsed by default.
   const viewsFolder = await findRow(page, `${APP_PATH}#view`);
   await expect(viewsFolder).toBeVisible();
   await expect(viewsFolder).toHaveAttribute('data-kind', 'group');
@@ -185,7 +179,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await expect(sequencesFolder).toContainText('Sequences');
   await expect(sequencesFolder).toHaveAttribute('data-kind', 'group');
 
-  // Expanding a folder is a pure render over already-fetched children: zero IPC calls, zero op-log rows.
   const opsBeforeFolderExpand = opsCount(control.log());
   await sequencesFolder.locator('[data-testid="tree-twisty"]').click();
   const sequenceRow = await findRow(page, SEQUENCE_PATH);
@@ -253,7 +246,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     'open-console',
     'set-as-default',
   ]);
-  // "Set as default" is unchecked until chosen, then stays checked on this row and clears on the previous default; Postgres-only.
   await expect(page.locator('[data-testid="menu-item-set-as-default"] .codicon-check')).toHaveCount(
     0,
   );
@@ -285,7 +277,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   ]);
   await page.keyboard.press('Escape');
 
-  // A group folder's menu: Refresh targets the parent, not the synthetic path; plus Collapse all.
   await openRowMenu(page, SEQUENCES_FOLDER_PATH);
   expect(await menuItemIds(page)).toEqual(['refresh', 'collapse-all']);
   await page.keyboard.press('Escape');
@@ -294,9 +285,8 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   expect(await menuItemIds(page)).toEqual(['copy-name', 'copy-qualified-name']);
   await page.keyboard.press('Escape');
 
-  // Column rows are not in the tree; their menu lives in the definition view's Columns section (definition.spec.ts).
-
-  // Collapse to the bare connection row so a right-click well below it lands on the virtual list's empty spacer, not a `.tree-row` (which stops propagation).
+  // Collapse to the bare connection row so a right-click well below lands on the list's empty
+  // spacer, not a `.tree-row` (which stops propagation).
   await (await findRow(page, '')).locator('[data-testid="tree-twisty"]').click();
   await page.locator('[data-testid="tree-background"]').click({
     button: 'right',
@@ -305,9 +295,8 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   expect(await menuItemIds(page)).toEqual(['new-connection', 'refresh-all', 'collapse-all']);
   await page.keyboard.press('Escape');
-  await expandRow(page, ''); // restore — later steps expect the tree still expanded
+  await expandRow(page, ''); // restore; later steps expect it expanded
 
-  // ProjectTree.vue's literal row height (rowDensity 'comfortable'); the slot math (top = 0/H/2H) below depends on it exactly.
   const H = 28;
   const treeScroll = treeContainer(page);
   const stickyRows = page.locator('[data-testid="tree-sticky-row"]');
@@ -330,13 +319,12 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await expect(stickyRows.nth(1)).toHaveAttribute('data-depth', '1');
   await expect(stickyRows.nth(2)).toHaveAttribute('data-depth', '2');
 
-  // The band pins to the top of the scrollport, not its bottom; catches a "sticky slot is the last child" layout.
+  // The band pins to the top of the scrollport; catches a "sticky slot is the last child" layout.
   const treeScrollBox = await treeScroll.boundingBox();
   const firstStickyBox = await stickyRows.first().boundingBox();
   if (!treeScrollBox || !firstStickyBox) throw new Error('expected both boxes to be measurable');
   expect(Math.abs(firstStickyBox.y - treeScrollBox.y)).toBeLessThanOrEqual(1);
 
-  // Scrolled to the very end: no sticky row sits below the scrollport (one to three ancestor rows once duplicated at the bottom).
   await treeScroll.evaluate((el) => {
     el.scrollTop = el.scrollHeight;
   });
@@ -352,7 +340,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   );
   await settleFrames(page);
 
-  // The band never exceeds the cap: scrolled into the depth-3 Sequences folder, still exactly three rows, and the folder is not among them.
   await sequenceRow.evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await settleFrames(page);
   await expect(stickyRows).toHaveCount(3);
@@ -360,17 +347,17 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     page.locator('[data-testid="tree-sticky-row"]', { hasText: 'Sequences' }),
   ).toHaveCount(0);
 
-  // Collapsing removes the subtree scrolled into; kira_test's two collapsed schemas fit the viewport, so the band clears.
   await expect(stickyRows.last()).toHaveAttribute('data-path', APP_PATH);
   await expect(stickyRows.last()).toHaveAttribute('data-hue', /.+/);
   await expect(stickyRows.last().locator('[data-testid="tree-rail"]')).toHaveCount(0);
   await expectConnectionTint(stickyRows.last());
   await stickyRows.last().locator('[data-testid="tree-twisty"]').click();
   await expect(stickyRows).toHaveCount(0);
-  await expandRow(page, APP_PATH); // restore for the assertions that follow
+  await expandRow(page, APP_PATH);
   await expectConnectionTint(await findRow(page, WIDE_TABLE_PATH));
 
-  // The band must not duplicate what the suite counts: one connection-kind row, and no sticky row carries the tree's roving tab stop.
+  // The band must not duplicate what the suite counts: one connection-kind row, and no sticky row
+  // carries the roving tab stop.
   await (await findRow(page, WIDE_TABLE_PATH)).evaluate((el) =>
     el.scrollIntoView({ block: 'start' }),
   );
@@ -378,7 +365,8 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   expect(await page.locator('[data-kind="connection"]').count()).toBe(1);
   expect(await page.locator('[data-testid="tree-sticky-row"][tabindex="0"]').count()).toBe(0);
 
-  // findRow scrolls a row clear of the band before returning, so a click on a row that would land at the very top succeeds unretried.
+  // findRow scrolls a row clear of the band first, so a click on a would-be top row succeeds
+  // unretried.
   await (await findRow(page, WIDE_TABLE_PATH)).click();
   await expect(page.locator('[data-testid="context-menu"]')).toHaveCount(0);
 
@@ -390,7 +378,8 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await createConnection(page, 'postgres', 'Tree DB 2');
 
   const conn2Row = connectionRow(page, 'Tree DB 2');
-  // The first connection's expanded subtree is taller than the overscan window, so scroll to the bottom before asserting the second connection exists.
+  // The first connection's expanded subtree exceeds the overscan window: scroll to the bottom
+  // before asserting the second exists.
   await treeScroll.evaluate((el) => {
     el.scrollTop = el.scrollHeight;
   });
@@ -407,7 +396,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     });
     return row.locator('xpath=following-sibling::*[1]');
   }
-  // A global `hasText`/`.last()` locator fails the same way: it matches only what is mounted.
   async function findFollowingGroup(start: Locator, label: string): Promise<Locator> {
     let cur = start.locator('xpath=following-sibling::*[1]');
     for (let i = 0; i < 40; i++) {
@@ -423,7 +411,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     throw new Error(`findFollowingGroup: no "${label}" folder found after ${40} siblings`);
   }
   const conn2Db = await expandNext(conn2Row); // database:kira_test (first child)
-  // schema:analytics sorts before schema:app and stays collapsed (one row), so schema:app is the second sibling.
   const conn2App = (await expandNext(conn2Db)).locator('xpath=following-sibling::*[1]');
   await expandNext(conn2App);
   const conn2Sequences = await findFollowingGroup(conn2App, 'Sequences');
@@ -441,7 +428,8 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await settleFrames(page);
   await expect(stickyRows.first()).toContainText('Tree DB 2');
 
-  // One row shy of the boundary: the first connection is still pinned, its slot pushed to or below zero; no gap, no second header at the same offset.
+  // One row shy of the boundary: the first connection is still pinned, slot at or below zero; no
+  // second header at the same offset.
   await treeScroll.evaluate((el, h) => {
     el.scrollTop -= h;
   }, H);
@@ -452,7 +440,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   const topPx = await firstStickyBeforeHandoff.evaluate((el) => Number.parseFloat(el.style.top));
   expect(topPx).toBeLessThanOrEqual(0);
 
-  // Delete the second connection so later `data-path=""` lookups stay unambiguous.
   await conn2Row.click({ button: 'right' });
   await page.click('[data-testid="menu-item-delete"]');
   await acceptConfirm(page);
@@ -462,7 +449,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   });
   await settleFrames(page);
 
-  // Disconnect: cached nodes still render; expanding a node reconnects first instead of surfacing a disconnected error (the twisty is the primary browse path).
   await openRowMenu(page, '');
   await page.click('[data-testid="menu-item-disconnect"]');
   await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'disconnected');
@@ -476,7 +462,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   });
   await expect.poll(() => opsCount(control.log())).toBe(opsBeforeReconnect + 1);
 
-  // analytics was never expanded (no cache entry), so this is a normal fresh fetch with real children.
   const analyticsRow = await findRow(page, ANALYTICS_PATH);
   await analyticsRow.locator('[data-testid="tree-twisty"]').click();
   await expect(analyticsRow.locator('[data-testid="error-popover-trigger"]')).toHaveCount(0, {
@@ -484,7 +469,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   });
   await expect(await findRow(page, `${ANALYTICS_PATH}/table:events`)).toBeVisible();
 
-  // The search box sits behind a toggle: it does not mount, and `tree-search` does not exist, until revealed.
   await page.click('[data-testid="toggle-search"]');
   await page.fill('[data-testid="tree-search"]', 'order');
   await expect(page.locator('[data-testid="search-incomplete-note"]')).toBeVisible();
@@ -501,7 +485,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   function filterKindRow(kind: string) {
     return page.locator(`[data-testid="filter-kind-row-${kind}"]`);
   }
-  // Reka's CheckboxRoot renders `<button role="checkbox">`, not a native `<input type="checkbox">`.
+  // Reka's CheckboxRoot renders `<button role="checkbox">`, not a native input.
   function filterKindCheckbox(kind: string) {
     return filterKindRow(kind).locator('[data-slot="checkbox"]');
   }
@@ -526,10 +510,8 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     await expect(filtersDialog).toHaveCount(0);
   }
 
-  // Opens focused on the invoking row; issues no query while open; cancel discards.
   const opsBeforeDialog = opsCount(control.log());
   await openFilters(APP_PATH);
-  // The schema's ancestor (the database) is pre-expanded, so the schema row is listed without a manual expand.
   await expect(filterObjectRow(APP_PATH)).toBeVisible();
   await expect(page.locator('[data-testid="filters-preview"]')).toBeVisible();
   await expect(page.locator('.cached-note')).toContainText('Only cached nodes are listed');
@@ -539,7 +521,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-state', 'off');
   await cancelFilters(true);
   expect(opsCount(control.log())).toBe(opsBeforeDialog);
-  // Reopening shows the box still ticked: Discard dropped the untick.
   await openFilters(APP_PATH);
   await expect(filterObjectCheckbox(APP_PATH)).toBeChecked();
   await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-state', 'on');
@@ -554,7 +535,8 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await expect(filterObjectRow(ANALYTICS_PATH)).toHaveAttribute('data-state', 'on');
   await saveFilters();
 
-  // Unticking a type hides every object of that kind and its folder; a node hidden by its kind says so; the consequence strip counts what the tree shows.
+  // Unticking a type hides its objects and folder; a node hidden by kind says so; the strip counts
+  // what the tree shows.
   await openFilters(APP_PATH);
   await filterKindCheckbox('sequence').click();
   await expect(filterKindRow('sequence')).toHaveAttribute('data-state', 'off');
@@ -578,10 +560,8 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   expect(await page.locator(`[data-path="${SEQUENCES_FOLDER_PATH}"]`).count()).toBe(0);
   await expect(await findRow(page, `${APP_PATH}#view`)).toBeVisible();
   await expect(await findRow(page, `${APP_PATH}#function`)).toBeVisible();
-  // The strip's count dropped below the connection's cached total once sequences were unticked: proof the number is live.
   expect(shownBefore).toBeLessThan(totalBefore);
 
-  // Un-hide sequences again so the rest of the suite sees the tree unfiltered.
   await openFilters(APP_PATH);
   await filterKindCheckbox('sequence').click();
   await saveFilters();
@@ -595,7 +575,6 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await expect(page.locator('[data-testid="filter-object-row"]')).toHaveCount(0);
   await cancelFilters(false);
 
-  // Unticking one schema hides exactly it and costs no engine op (FiltersService.Replace is not one).
   const opsBeforeFilter = opsCount(control.log());
   await openFilters('');
   await filterObjectRow(DB_PATH).locator('[data-testid="tree-twisty"]').click();
@@ -664,7 +643,8 @@ test('a failing tree menu action reports on the row and the error popover opens 
   await expect(popover).toHaveCount(0);
 });
 
-// A table whose adapter reports hasChildren (a Postgres partitioned table) expands lazily to its partitions; double-click still opens its data tab.
+// A table whose adapter reports hasChildren (a partitioned table) expands lazily to partitions;
+// double-click still opens its data tab.
 test('a partitioned table expands to its partitions on demand and still opens its data tab', async ({
   relaunch,
 }) => {
