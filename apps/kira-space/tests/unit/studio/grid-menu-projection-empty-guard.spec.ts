@@ -44,7 +44,7 @@ describe('nextProjectionAfterHidingColumn ("Hide column")', () => {
 
 describe('nextProjectionAfterAddingColumn ("Add to projection")', () => {
   test('starting from "all columns" (null) is a no-op — the column is already shown', () => {
-    // This is the exact inversion bug: the old code turned "everything" into "just this column".
+    // Guards the inversion: "everything" must not become "just this column".
     expect(nextProjectionAfterAddingColumn(null, 'name')).toBeNull();
   });
 

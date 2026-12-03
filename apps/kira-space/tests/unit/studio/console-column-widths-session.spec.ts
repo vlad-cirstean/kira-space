@@ -24,7 +24,6 @@ describe('consoleColumnWidths / setConsoleColumnWidths (console/state.ts)', () =
 
   test('3. survives across separate calls — the same tab reused for a later "query run" sees the width a prior one committed', () => {
     const tabId = 'console-widths-tab-2';
-    // First query's grid mount measures `id` and commits it as the tab's sticky width.
     consoleViewStore.setConsoleColumnWidths(tabId, { id: 64 });
     expect(consoleViewStore.consoleColumnWidths(tabId).id).toBe(64);
 
@@ -38,8 +37,7 @@ describe('consoleColumnWidths / setConsoleColumnWidths (console/state.ts)', () =
   test('4. only reset when the tab runtime itself is gone (a genuinely new session), not by anything else touching that runtime record', () => {
     const tabId = 'console-widths-tab-3';
     consoleViewStore.setConsoleColumnWidths(tabId, { id: 64 });
-    // Some unrelated runtime field changing (e.g. a new result set becoming active) must not
-    // reset the width store — it's a distinct field on the same record.
+    // An unrelated runtime field changing must not reset the width store: it is a distinct field on the same record.
     consoleViewStore.runtime[tabId].activeKey = 'some-other-result-key';
     expect(consoleViewStore.consoleColumnWidths(tabId)).toEqual({ id: 64 });
 

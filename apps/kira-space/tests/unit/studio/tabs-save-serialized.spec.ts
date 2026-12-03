@@ -33,14 +33,12 @@ describe('state/tabs.ts saveIfChanged serialises and coalesces overlapping saves
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(calls.length).toBe(1);
 
-    // S2: while S1's write is still in flight, change the tabs again and save -- this must NOT
-    // fire a second tabsSave call yet; it queues behind S1.
+    // S2: a change during S1's write must not fire a second tabsSave; it queues behind S1.
     tabsStore.activateTab(id);
     tabsStore.saveNow();
     expect(calls.length).toBe(1);
 
-    // S3: another change lands before S1 even resolves, coalescing S2's own queued target away --
-    // only the latest state (S3) should ever reach the network once S1 finally settles.
+    // S3: another change coalesces S2's queued target away; only the latest state reaches the network.
     tabsStore.closeTab(id);
     tabsStore.saveNow();
     expect(calls.length).toBe(1);

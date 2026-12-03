@@ -48,8 +48,7 @@ describe('C14-1: state.files insertion stays off Vue deep reactivity at scale', 
     searchStore.setSearchQuery(branchId, 'needle');
     await searchStore.startSearch(branchId);
 
-    // Build 10,000 sorted paths, then deliver them shuffled across ~40 flush batches, matching the
-    // real out-of-order streaming shape.
+    // 10,000 sorted paths delivered shuffled across ~40 flush batches, like real out-of-order streaming.
     const totalPaths = 10_000;
     const batchSize = 250;
     const paths: string[] = [];

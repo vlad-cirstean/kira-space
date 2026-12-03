@@ -124,7 +124,6 @@ describe('git transport bound routing', () => {
     calls.find((c) => c.name === 'StatusGet')?.resolve({});
     await status;
 
-    // graph.refresh is a bound call like every other request.
     void transport.request('graph.refresh', { repoId: 'r1' }).catch(() => undefined);
     await tick();
     expect(names()).toEqual(['RepoOpen', 'StatusGet', 'GraphRefresh']);

@@ -41,7 +41,6 @@ describe("console overlapping runs must not clobber each other's explainOpId (P1
       return Promise.resolve(true);
     };
 
-    // Run A starts first — its own EXPLAIN batch is issued and left unresolved.
     const runA = consoleViewStore.run(tabId, ['SELECT * FROM a']);
     await sleep(10);
     expect(calls).toHaveLength(1);
@@ -55,8 +54,7 @@ describe("console overlapping runs must not clobber each other's explainOpId (P1
     expect(explainOpIdB).not.toBe(explainOpIdA);
     expect(consoleViewStore.runtime[tabId]?.explainOpId).toBe(explainOpIdB);
 
-    // A's own EXPLAIN batch now settles (successfully — not a cancellation). Before the fix this
-    // unconditionally wiped rt.explainOpId to null, discarding B's still-in-flight id.
+    // A's EXPLAIN settles successfully (not a cancellation): it must not wipe rt.explainOpId, B's in-flight id.
     calls[0]?.resolve({ plans: [], truncated: false });
     await sleep(10);
     expect(consoleViewStore.runtime[tabId]?.explainOpId).toBe(explainOpIdB);
@@ -65,7 +63,6 @@ describe("console overlapping runs must not clobber each other's explainOpId (P1
     consoleViewStore.stop(tabId);
     expect(cancelledOpIds).toContain(explainOpIdB);
 
-    // Simulates the backend's cancellation response reaching B's own EXPLAIN batch.
     calls[1]?.reject(Object.assign(new Error('cancelled'), { code: 'E_CANCELLED' }));
     await Promise.all([runA, runB]);
     expect(calls).toHaveLength(2); // neither run's real query was ever issued

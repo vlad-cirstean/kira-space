@@ -14,8 +14,7 @@ const { useCollectionsStore } = await import('../../../frontend/src/studio/api/s
 
 const collectionsStore = useCollectionsStore();
 
-// Collections/items are now a computed view over the TanStack Query cache, not a settable
-// field — seed the tree the same way a real List response would land.
+// Collections/items are a computed view over the TanStack Query cache; seed it as a List response would.
 function seedTree(collections: CollectionSummary[], items: CollectionItemSummary[]): void {
   queryClient.setQueryData(apiCollectionsTreeKey, { collections, items });
 }
@@ -85,8 +84,7 @@ describe('api/state/collections.ts search debounce and indexed childrenOf (findi
     collectionsStore.search = 'Health';
     // Immediate: the state itself already carries what was typed.
     expect(collectionsStore.search).toBe('Health');
-    // Stale: the debounced query has not caught up yet, so nothing has been filtered out — both
-    // the folder and the request are still visible rows.
+    // Stale: the debounced query has not caught up, so nothing is filtered out yet.
     expect(collectionsStore.activeSearchQuery).toBe('');
     expect(collectionsStore.visibleRows.map((r) => r.name)).toContain('Auth');
 

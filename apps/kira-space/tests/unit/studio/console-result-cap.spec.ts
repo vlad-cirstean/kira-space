@@ -21,8 +21,7 @@ const { useConsoleViewStore } = await import('../../../frontend/src/studio/views
 const consoleViewStore = useConsoleViewStore();
 const { getPage } = await import('../../../frontend/src/studio/views/console/resultPages');
 
-// A minimal fake — state.ts's run() only reads page.kind and page.rowCount, never anything
-// shape-specific to a real tabular/document page.
+// A minimal fake: run() only reads page.kind and page.rowCount.
 function fakePage(): Page {
   // biome-ignore lint/suspicious/noExplicitAny: minimal fake page, see comment above
   return { kind: 'tabular', rowCount: 0 } as any;
@@ -40,13 +39,11 @@ describe('console result cap (P2 R1)', () => {
     const results = consoleViewStore.runtime[tabId]?.results ?? [];
     expect(results.length).toBeLessThanOrEqual(50);
 
-    // The very first run's result must be gone from both the list and the underlying page store —
-    // otherwise this is just testing that the array stopped growing while still leaking pages.
+    // The first run's result must be gone from the list and the page store, else the array stops growing while pages leak.
     const firstKey = `${tabId}:result:0`;
     expect(results.some((r) => r.key === firstKey)).toBe(false);
     expect(getPage(firstKey)).toBeNull();
 
-    // The most recent run's result must still be there.
     const lastKey = results[results.length - 1]?.key;
     expect(lastKey).toBeDefined();
     expect(getPage(lastKey as string)).not.toBeNull();

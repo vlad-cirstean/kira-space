@@ -20,15 +20,13 @@ describe('state/schemas.ts — ensureDdl pending-load cache (P12 round 1 F4)', (
     // biome-ignore lint/suspicious/noExplicitAny: a minimal stub, not the real schemaGet.
     (control as any).schemaGet = () => first.promise;
 
-    // .catch is attached in the same synchronous tick ensureDdl is called, before the reject
-    // below — the safe ordering for a manually-triggered rejection under bun:test.
+    // .catch is attached in the same tick ensureDdl is called, before the reject: the safe order under bun:test.
     const failing = ensureDdl(connectionId).catch((err: unknown) => err);
     first.reject(new Error('backend unavailable'));
     const caught = await failing;
     expect((caught as Error)?.message).toBe('backend unavailable');
 
-    // The retry must actually call schemaGet again, not re-await the same rejected promise —
-    // proven by resolving this second call to a real value and getting it back.
+    // The retry must call schemaGet again, not re-await the rejected promise.
     let secondCallCount = 0;
     // biome-ignore lint/suspicious/noExplicitAny: a minimal stub, not the real schemaGet.
     (control as any).schemaGet = () => {
@@ -55,7 +53,6 @@ describe('state/schemas.ts — ensureDdl pending-load cache (P12 round 1 F4)', (
     (control as any).schemaSet = (_id: string, ddlText: string) =>
       Promise.resolve({ connectionId, ddl: ddlText, updatedAt: '' });
 
-    // The initial load starts, but its own response is left in flight.
     const loading = ensureDdl(connectionId);
 
     await saveDdl(connectionId, 'create table fresh (id int);');

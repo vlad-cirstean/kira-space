@@ -3,8 +3,7 @@ import { setActivePinia } from 'pinia';
 import type { SpaceOpRecord } from '../../../frontend/src/state/opsDomain';
 import { pinia } from '../../../frontend/src/state/pinia';
 
-// state/runState.ts is a plain computed() over state/ops.ts's reactive() store — no container, no
-// Electron main process, nothing DOM-shaped read by either module.
+// state/runState.ts is a plain computed() over state/ops.ts's reactive() store: no container, no DOM.
 import '@workbench/testing/unit/window';
 
 setActivePinia(pinia);
@@ -83,8 +82,7 @@ describe('useRunState — the toolbar ring (P43 iter2 D19/F14, iter3 D37)', () =
     ];
     const vm = useRunState(() => 't1');
     expect(vm.value).toEqual({ status: 'idle', elapsedMs: 3 });
-    // Leaves no record running anywhere, so the shared ticker's watchEffect stops its interval
-    // rather than leaving a handle open past this file's own tests.
+    // Leaves no record running, so the shared ticker stops its interval and leaks no handle.
     opsStore.records = [];
   });
 });

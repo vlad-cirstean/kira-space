@@ -16,8 +16,6 @@ import type { Board, ReposResult, Session, SessionsResult } from '../../frontend
 import { loadFixture } from './support/adeV2Fixtures';
 import { runMockupV2 } from './support/mockupV2Oracle';
 
-// The turn watcher's submit / stop / ended / live-seen rules close the file.
-
 beforeAll(useClaudeAgentText);
 
 const board = loadFixture<Board>('board');

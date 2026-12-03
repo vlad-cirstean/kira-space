@@ -235,8 +235,7 @@ describe('C5 §6.1: the pinned tab', () => {
     const file1 = openFile(ws, 'f1.ts', false);
     const file2 = openFile(ws, 'f2.ts', false);
 
-    // Attempt to drag file2 in front of the pinned graph tab — moveTab must refuse outright since
-    // the drop target (graph) is pinned.
+    // moveTab must refuse: the drop target (graph) is pinned.
     tabsStore.moveTab(file2.id, graph.id);
 
     const order = tabsForWorkspace(ws).map((t) => t.id);

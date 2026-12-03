@@ -15,7 +15,6 @@ describe('document byteLabel (P2 R2 #99)', () => {
   test('1. byteLabel reflects the raw UTF-8 byte length, not the UTF-16 string length', () => {
     const body = `{"v":"${'𝌆'.repeat(50)}"}`;
     const expectedBytes = new TextEncoder().encode(body).length;
-    // Sanity check the fixture actually exercises the gap this test is for.
     expect(expectedBytes).not.toBe(body.length);
 
     const tabId = 'byte-label-test-tab';

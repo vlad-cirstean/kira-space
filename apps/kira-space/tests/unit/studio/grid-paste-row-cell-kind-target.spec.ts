@@ -45,8 +45,7 @@ describe('resolvePasteTarget row kind (F4, P108 Part 10)', () => {
 
 describe('resolvePasteTarget cell kind (F4, P108 Part 10)', () => {
   test('4. a multi-row clipboard pasted from one cell skips rows the active filter hides, same as a range paste', () => {
-    // Page has 10 real rows; the active filter hides rows 2 and 4 — displayRows lists only what
-    // the filter still shows.
+    // 10 real rows; the active filter hides rows 2 and 4, so displayRows lists only what it still shows.
     const displayRows = [0, 1, 3, 5, 6, 7, 8, 9];
     const target = resolvePasteTarget(
       { kind: 'cell', row: 3, col: 0 },

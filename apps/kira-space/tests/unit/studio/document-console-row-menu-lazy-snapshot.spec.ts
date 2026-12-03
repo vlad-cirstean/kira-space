@@ -9,8 +9,7 @@ setActivePinia(createPinia());
 const { rowMenu } = await import('../../../frontend/src/studio/views/documents/menu');
 const { rowAsJsonMenu } = await import('../../../frontend/src/studio/views/console/menu');
 
-// The Copy items' own run() calls copyText() -> navigator.clipboard.writeText, which Bun's
-// runtime does not implement — stubbed so run() can actually execute in these tests.
+// The Copy items' run() calls navigator.clipboard.writeText, which Bun lacks; stubbed.
 (globalThis.navigator as unknown as { clipboard: { writeText: (t: string) => Promise<void> } }) = {
   ...globalThis.navigator,
   clipboard: { writeText: async () => {} },

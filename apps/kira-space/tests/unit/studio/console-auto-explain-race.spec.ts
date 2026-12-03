@@ -48,21 +48,20 @@ describe('console auto-explain: a superseded run must not overwrite the current 
     // Run A: explainable, slow — its own EXPLAIN batch is issued but deliberately left unresolved.
     const runA = consoleViewStore.run(tabId, ['SELECT * FROM big']);
     await sleep(10);
-    expect(explainCalls).toHaveLength(1); // A's own EXPLAIN batch, in flight
+    expect(explainCalls).toHaveLength(1);
     expect(runCalls).toHaveLength(0);
 
     const runB = consoleViewStore.run(tabId, ['UPDATE big SET x = 1']);
     await sleep(10);
     expect(explainCalls).toHaveLength(1);
-    expect(runCalls).toHaveLength(1); // B's own real run
+    expect(runCalls).toHaveLength(1);
     runCalls[0]?.resolve({ pages: [fakeResultPage()] });
     await runB;
 
     expect(consoleViewStore.runtime[tabId]?.status).toBe('idle');
     expect(consoleViewStore.runtime[tabId]?.autoExplain).toBeNull(); // B was never explainable — nothing to warn about
 
-    // A's slow EXPLAIN finally settles, long after B has already finished and shown its own
-    // (warning-free) state — this must not resurrect a warning for a statement that never ran.
+    // A's slow EXPLAIN settles after B finished: it must not resurrect a warning for a statement that never ran.
     explainCalls[0]?.resolve(explainResult(WIDE_SCAN_PLAN));
     await runA;
 

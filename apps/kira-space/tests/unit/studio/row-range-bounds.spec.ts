@@ -83,7 +83,6 @@ describe('rowRangeBounds (P22 iter2 D3) — velocity-adaptive, direction-biased 
     expect(out.start).toBe(range.startIndex - BASE_ROWS); // trail: untouched by the cap
     const leadRows = out.end - range.endIndex;
     expect(leadRows).toBe(BASE_ROWS + 59);
-    // Confirms the cap is actually doing something here, not coincidentally equal to uncapped.
     expect(leadRows).toBeLessThan(Math.ceil(cfg().maxLeadPx / ROW_HEIGHT));
   });
 

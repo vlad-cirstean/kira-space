@@ -53,7 +53,7 @@ describe('createPageNavigation in-flight guard (F7, P108 Part 10)', () => {
     const second = nav.goNext('t1'); // stray click while op 1 is still in flight
     await second;
     expect(tabState.pageIndex).toBe(1); // never stacked to 2
-    expect(loadCalls.length).toBe(1); // load() called once, not twice
+    expect(loadCalls.length).toBe(1);
 
     finishLoad();
     await first;

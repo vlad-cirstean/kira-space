@@ -110,8 +110,8 @@ test('json fuzz: strict acceptance and whitespace-only changes', () => {
 
 test('xml fuzz: never throws, output is a fixed point', () => {
   const alphabet = `<>/!?-[]"'=ab \n&;`;
-  // Text trim() also strips U+FEFF/NBSP that the whitespace-only test keeps: a lone BOM text node
-  // yields an empty line, so such output is not a fixed point (pre-existing, byte-compatible).
+  // Text trim() also strips U+FEFF/NBSP that the whitespace-only test keeps: a lone BOM text node yields an empty line,
+  // so such output is not a fixed point.
   const seeds = corpus.xml.filter((s) => !s.includes('\uFEFF'));
   const rnd = lcg(7);
   for (let n = 0; n < 2000; n++) {

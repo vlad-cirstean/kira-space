@@ -22,5 +22,6 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 - packages/shared/domain/http.ts:295 (3 lines): why the method token set exists (S4).
 - packages/git-ipc/src/contract.ts:1277 (3 lines): wire-contract invariant for the review range diff (anchoring and cache-key reasoning) (S4).
 - packages/shared/protocol/events.ts:126 (4 lines): hand-written app-metrics payload semantics (cpuPercent normalization, memoryBytes per OS, totals) (S4).
+- apps/kira-space/tests/unit/studio/api-collections-delete-orphans-cache.spec.ts:101 (6 lines): ASCII diagram of the seeded tree the cascade assertions walk (S4).
 
 ## Cross-stream

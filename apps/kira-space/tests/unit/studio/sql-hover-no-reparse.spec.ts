@@ -11,7 +11,7 @@ describe('tokenizeSql — D2 memo: same (options, source) reference pair returns
   test('two calls with the same dialect options and the same source string return the identical tree', () => {
     const sql = 'SELECT users.id FROM users';
     const options = tokenOptionsFor('postgres'); // memoised per dialect — same reference each call
-    expect(tokenOptionsFor('postgres')).toBe(options); // sanity: the reference memo this relies on
+    expect(tokenOptionsFor('postgres')).toBe(options);
 
     const first = tokenizeSql(sql, options);
     const second = tokenizeSql(sql, options);

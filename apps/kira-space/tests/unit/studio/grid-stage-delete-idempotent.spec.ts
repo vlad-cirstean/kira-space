@@ -57,7 +57,7 @@ describe('stageDelete (grid/pendingChanges.ts)', () => {
     stageDelete(tabId, [3]); // the second Cmd+Backspace / second "Delete row(s)" invocation
     expect(isPendingDelete(tabId, 3)).toBe(true);
 
-    stageDelete(tabId, [3]); // a third, for good measure — still no toggle back
+    stageDelete(tabId, [3]);
     expect(isPendingDelete(tabId, 3)).toBe(true);
   });
 

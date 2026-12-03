@@ -109,14 +109,14 @@ describe('selectionCovers (P28 D8, promoted for reuse — §4a/§4d)', () => {
 
   test('2. a row selection covers every column of a selected row, no others', () => {
     const sel = { kind: 'row' as const, rows: [2, 5] };
-    expect(selectionCovers(sel, 5, 9)).toBe(true); // any column, row 5 is selected
-    expect(selectionCovers(sel, 3, 0)).toBe(false); // row 3 is not selected
+    expect(selectionCovers(sel, 5, 9)).toBe(true);
+    expect(selectionCovers(sel, 3, 0)).toBe(false);
   });
 
   test('3. a column selection covers every row of a selected column, no others', () => {
     const sel = { kind: 'column' as const, cols: [1, 3] };
-    expect(selectionCovers(sel, 100, 3)).toBe(true); // any row, column 3 is selected
-    expect(selectionCovers(sel, 0, 2)).toBe(false); // column 2 is not selected
+    expect(selectionCovers(sel, 100, 3)).toBe(true);
+    expect(selectionCovers(sel, 0, 2)).toBe(false);
   });
 
   test('4. a range selection covers exactly the rectangle between its two corners, inclusive', () => {
@@ -124,8 +124,8 @@ describe('selectionCovers (P28 D8, promoted for reuse — §4a/§4d)', () => {
     expect(selectionCovers(sel, 2, 1)).toBe(true); // top-left corner
     expect(selectionCovers(sel, 5, 3)).toBe(true); // bottom-right corner
     expect(selectionCovers(sel, 3, 2)).toBe(true); // interior
-    expect(selectionCovers(sel, 1, 2)).toBe(false); // one row above
-    expect(selectionCovers(sel, 3, 4)).toBe(false); // one column right
+    expect(selectionCovers(sel, 1, 2)).toBe(false);
+    expect(selectionCovers(sel, 3, 4)).toBe(false);
   });
 
   test('5. the reported "select several rows, right-click Copy does not work" case: a right-click cell inside a multi-row range still covers it', () => {

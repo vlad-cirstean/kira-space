@@ -1,4 +1,4 @@
-// Decision 8: the console tracks the session's transaction so a tab close prompts and rolls back.
+// The console tracks the session's transaction so a tab close prompts and rolls back.
 import '@workbench/testing/unit/window';
 
 import { afterEach, describe, expect, test } from 'bun:test';

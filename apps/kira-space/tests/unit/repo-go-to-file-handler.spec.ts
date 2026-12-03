@@ -38,8 +38,7 @@ function freshRepoPair(): { codeRepoId: string; gitRepoId: string } {
   return { codeRepoId, gitRepoId };
 }
 
-// Only 'file.goToTarget' is ever exercised by the handler under test — anything else is a mistake
-// in the test itself, not a case to tolerate silently.
+// Only 'file.goToTarget' is exercised; anything else is a test mistake.
 function handlersWithGoToTarget(result: unknown) {
   const remoteRequest = (async (method: string) => {
     if (method !== 'file.goToTarget') throw new Error(`unexpected remoteRequest: ${method}`);
@@ -92,8 +91,7 @@ describe("P74 §7.2: editor.goToFile's three outcomes", () => {
   test('historical: opens a read-only tab at the resolved rev/path, line unchanged', async () => {
     const { codeRepoId, gitRepoId } = freshRepoPair();
     const rev = 'a'.repeat(40);
-    // The resolved path can differ from the request's own (a rename across history) — the tab
-    // must open at target.path, never the caller's original path.
+    // The resolved path can differ from the request's (rename across history); the tab opens at target.path.
     const handlers = handlersWithGoToTarget({ kind: 'historical', rev, path: 'src/renamed.ts' });
 
     const outcome = await handlers['editor.goToFile']?.(

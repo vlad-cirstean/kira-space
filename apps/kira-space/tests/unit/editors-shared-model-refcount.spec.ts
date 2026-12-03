@@ -48,8 +48,7 @@ describe('C14-5: a model uri shared by two open diff tabs is only disposed once 
     const onlyTabAUri = 'kira-repo://repo1/a.ts?rev=abc123&side=extra-a';
     const onlyTabBUri = 'kira-repo://repo1/a.ts?rev=abc123&side=extra-b';
 
-    // Two open tabs (a commit-diff tab and a review-diff tab, say) that both resolve to the same
-    // shared uri for one side of their diff, per getOrCreateModel's own cache-hit rule.
+    // Two tabs (a commit-diff and a review-diff) resolve to the same shared uri for one side, per getOrCreateModel's cache-hit rule.
     const sharedForA = getOrCreateModel(mod, sharedUri, 'text', 'plaintext');
     const onlyA = getOrCreateModel(mod, onlyTabAUri, 'text', 'plaintext');
     registerDiffEditor('tab-a', [sharedUri, onlyTabAUri], fakeDiffEditor());
@@ -58,19 +57,17 @@ describe('C14-5: a model uri shared by two open diff tabs is only disposed once 
     const onlyB = getOrCreateModel(mod, onlyTabBUri, 'text', 'plaintext');
     registerDiffEditor('tab-b', [sharedUri, onlyTabBUri], fakeDiffEditor());
 
-    // Confirms the setup actually reproduces the sharing this bug depends on.
     expect(sharedForA).toBe(sharedForB);
 
     dropRepoDiffTab('tab-a');
 
-    // The regression: this used to dispose sharedUri's model outright, breaking tab-b.
+    // Regression: closing tab-a disposed the shared model outright, breaking tab-b.
     expect((sharedForA as unknown as FakeModel).isDisposed()).toBe(false);
     // tab-a's own uri, unshared, disposes exactly as before.
     expect((onlyA as unknown as FakeModel).isDisposed()).toBe(true);
-    // tab-b's own uri is untouched by tab-a's close.
     expect((onlyB as unknown as FakeModel).isDisposed()).toBe(false);
 
-    // tab-b still resolves to the identical, still-live model instance -- not a fresh recreation.
+    // tab-b resolves to the same live instance, not a recreation.
     const sharedStillForB = getOrCreateModel(mod, sharedUri, 'text', 'plaintext');
     expect(sharedStillForB).toBe(sharedForB);
 

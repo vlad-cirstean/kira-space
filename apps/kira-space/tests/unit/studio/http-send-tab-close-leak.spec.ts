@@ -75,7 +75,6 @@ describe('closing an HTTP tab mid-send stops the op and leaks no history runtime
     httpSend.resolve(response());
     await sendPromise;
 
-    // Neither runtime was resurrected by the post-await path.
     expect(httpRequestViewStore.runtime[tabId]).toBeUndefined();
     expect(useHttpHistoryStore().ui[tabId]).toBeUndefined();
   });

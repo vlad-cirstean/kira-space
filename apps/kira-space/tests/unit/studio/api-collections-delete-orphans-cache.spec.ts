@@ -31,12 +31,10 @@ restoreAfterEach(control);
 const { useCollectionsStore } = await import('../../../frontend/src/studio/api/state/collections');
 
 const collectionsStore = useCollectionsStore();
-// Lets the store's own eager initial fetch (above) actually settle before any test runs, so
-// `refreshApiQuery`'s own in-flight capture never mistakes it for a test's own mocked fetch.
+// Lets the store's eager initial fetch settle so refreshApiQuery's in-flight capture does not mistake it for a test fetch.
 await new Promise((resolve) => setTimeout(resolve, 0));
 
-// Collections/items are now a computed view over the TanStack Query cache, not a settable
-// field — seed the tree the same way a real List response would land.
+// Collections/items are a computed view over the TanStack Query cache; seed it as a List response would.
 function seedTree(collections: CollectionSummary[], items: CollectionItemSummary[]): void {
   queryClient.setQueryData(apiCollectionsTreeKey, { collections, items });
 }
@@ -91,8 +89,7 @@ function request(
   };
 }
 
-// Only the fields httpSavedRequestSchema requires without a default matter here;
-// loadSavedRequest's own .parse() fills in the rest from the schema's defaults.
+// Only fields httpSavedRequestSchema requires without a default matter; loadSavedRequest's parse fills the rest.
 function savedRequest(name: string): Awaited<ReturnType<typeof control.collectionsGetRequest>> {
   return { method: 'GET', url: `https://api.example.com/${name}` } as Awaited<
     ReturnType<typeof control.collectionsGetRequest>
@@ -138,10 +135,8 @@ describe('a tree refresh purges the whole removed subtree from the request cache
     await refreshApiQuery(apiCollectionsTreeKey);
     reconcileTree();
 
-    // The direct child and the nested folder's own child must both be purged.
     expect(savedRequestCache('req-1')).toBeNull();
     expect(savedRequestCache('req-2')).toBeNull();
-    // The sibling outside the deleted subtree must survive.
     expect(savedRequestCache('req-3')).not.toBeNull();
   });
 

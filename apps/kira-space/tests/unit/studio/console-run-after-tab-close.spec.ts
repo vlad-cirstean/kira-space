@@ -83,8 +83,7 @@ describe('console run() closed mid auto-explain (P108 Part 11 F1)', () => {
 
     cleanupTabRuntime(tabId); // the real closeTab-time signal, fired while EXPLAIN is in flight
     expect(consoleViewStore.runtime[tabId]).toBeUndefined();
-    // Cleanup must cancel both ops, same as a Stop press (console-stop-auto-explain.spec.ts) —
-    // not just delete the runtime entry and leave the backend op running.
+    // Cleanup must cancel both ops, as a Stop press does, not just delete the runtime entry.
     expect(cancelledOpIds).toEqual([explainOpId, runOpId]);
 
     explainCall.resolve({ plans: [], truncated: false }); // the EXPLAIN batch settles after the tab is already gone

@@ -6,8 +6,7 @@ import type { RowSnapshot } from '../../../frontend/src/studio/views/shared/clip
 const { rowMenu } = await import('../../../frontend/src/studio/views/grid/menu');
 type MenuItemWithId = Extract<ReturnType<typeof rowMenu>[number], { id: string }>;
 
-// The Copy row(s) items' own run() calls copyText() -> navigator.clipboard.writeText, which Bun's
-// runtime does not implement — stubbed so run() can actually execute in this test.
+// Copy row(s) run() calls navigator.clipboard.writeText, which Bun lacks; stubbed.
 (globalThis.navigator as unknown as { clipboard: { writeText: (t: string) => Promise<void> } }) = {
   ...globalThis.navigator,
   clipboard: { writeText: async () => {} },

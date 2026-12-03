@@ -1,5 +1,5 @@
-// api-variables-reveal-grace-expiry.spec.ts pinned that `revealedValues` re-masks itself at the
-// grace window.
+// revealedHistoryValues and copyAsCurlDialogState.revealedSecretValues (a full command with a credential inline,
+// open indefinitely) must re-mask at the reveal grace like revealedValues, not only on close.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -80,7 +80,7 @@ describe('Copy-as-curl revealed secret grace-window expiry (round 2 finding 5)',
     (control as unknown as { variablesReveal: typeof control.variablesReveal }).variablesReveal =
       async () => ({ outcome: 'revealed', value: 'sk_live_curl_secret', error: null });
 
-    // EnsureVariablesLoaded is gone — loadVariableRows (cache-first) seeds the same row.
+    // loadVariableRows (cache-first) seeds the row.
     await loadVariableRows('environment', 'env-curl-1');
 
     copyAsCurlStore.openCopyAsCurlDialog(

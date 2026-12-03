@@ -46,8 +46,7 @@ describe('stream/search.ts runSearch reads chunks directly, never through the me
 
     const entry = pageStoreEntries().find((e) => e.page === getPage(tabId));
     expect(entry).toBeDefined();
-    // The regression this guards against: before the fix, this was 50 (every row's own streamRow()
-    // call decoded and cached the whole row through store.cachedView/store.cached).
+    // streamRow() must not decode and cache the whole row through store.cachedView/store.cached.
     expect(entry?.decodeCacheRows).toBe(0);
     expect(entry?.viewCacheRows).toBe(0);
   });

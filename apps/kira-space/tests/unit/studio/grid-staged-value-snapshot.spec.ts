@@ -92,8 +92,7 @@ describe('createDisplayValueExtractor merges staged edits the same way stagedVal
   });
 
   test('an edit staged after the extractor was built is still visible through it (the extractor is never rebuilt)', () => {
-    // The regression this exact case caught: an earlier version of this fix read `pending` once at
-    // build time.
+    // Reading `pending` once at build time would go stale after clearPending.
     clearPending(TAB);
     stageEdit(TAB, 1, 'a', 'first');
     const extract = createDisplayValueExtractor(TAB, NO_PAGE, ['a']);
