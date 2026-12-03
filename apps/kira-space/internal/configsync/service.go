@@ -1,5 +1,5 @@
-// Package configsync pulls shared config files from one git repository into <home>/config. Pull
-// only: Kira never commits or pushes to the shared repo.
+// Package configsync pulls shared config files from one git repository into <home>/config; Kira
+// never pushes.
 package configsync
 
 import (
@@ -22,36 +22,30 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// ValidateFunc runs a module's own decoder over shared text; "" when valid, else a message that
-// never echoes a value.
+// ValidateFunc runs a module's own decoder over shared text; "" when valid, else a message without
+// values.
 type ValidateFunc func(file string, data []byte) string
 
-// AuthFunc runs fn with the git env that routes credential prompts to the window of windowKey.
+// AuthFunc runs fn with the git env routing credential prompts to windowKey's window.
 type AuthFunc func(ctx context.Context, windowKey string, fn func(env []string) error) error
 
-// Options wires the service.
 type Options struct {
 	Home    string
 	Runner  gitclient.Runner
 	GitPath func(ctx context.Context) (string, error)
-	// Auth is used by explicit fetches only; a background fetch never prompts.
-	Auth AuthFunc
-	// Validate maps a module to its decoder, for shared files and merged combined files.
+	// Auth serves explicit fetches only; a background fetch never prompts.
+	Auth     AuthFunc
 	Validate map[string]ValidateFunc
-	// Repos is the repo config side of the repos module; nil leaves the module inert.
-	Repos RepoFiles
-	// SecretUnset reports whether a ${secret:name} of module has no local value.
+	// Repos is the repos module's config side; nil leaves the module inert.
+	Repos       RepoFiles
 	SecretUnset func(module, name string) bool
-	// Emit receives the status after every change.
-	Emit func(Status)
-	Now  func() time.Time
-	// Write puts a config file on disk during an apply; a test replaces it to inject a failure.
-	Write func(path string, data []byte) error
-	// StartDelay is the wait before the first background fetch; default one minute.
+	Emit        func(Status)
+	Now         func() time.Time
+	// Write puts a config file on disk during an apply; tests replace it to inject a failure.
+	Write      func(path string, data []byte) error
 	StartDelay time.Duration
 }
 
-// ModuleInfo is one manifest module in the Settings table.
 type ModuleInfo struct {
 	Name        string   `json:"name"`
 	Mode        string   `json:"mode"`
@@ -60,7 +54,6 @@ type ModuleInfo struct {
 	Deactivated int      `json:"deactivated"`
 }
 
-// Status is what Settings and the toast show.
 type Status struct {
 	Configured   bool         `json:"configured"`
 	URL          string       `json:"url"`
@@ -78,7 +71,6 @@ type Status struct {
 	Modules      []ModuleInfo `json:"modules"`
 }
 
-// ErrKind classifies a service error for the bridge.
 type ErrKind int
 
 const (
@@ -88,7 +80,6 @@ const (
 	ErrInternal
 )
 
-// Error carries a catalog key; the bridge turns it into a wire error.
 type Error struct {
 	Kind   ErrKind
 	Key    string
@@ -112,11 +103,9 @@ func internal(err error) *Error {
 }
 
 const (
-	previewTTL   = 10 * time.Minute
-	fetchTimeout = 2 * time.Minute
-	// promptTimeout leaves time for the user to answer a credential prompt.
-	promptTimeout = prompts.AnswerWait
-	// maxSessions bounds open previews; the oldest is dropped past it.
+	previewTTL      = 10 * time.Minute
+	fetchTimeout    = 2 * time.Minute
+	promptTimeout   = prompts.AnswerWait
 	maxSessions     = 8
 	backoffCap      = 60 * time.Minute
 	defaultStartLag = time.Minute
@@ -131,33 +120,27 @@ type session struct {
 	plan    *plan
 }
 
-// Service owns the sync state, the mirror and the background fetch.
 type Service struct {
 	o      Options
 	mirror *mirror
 
-	// opMu serializes everything that reads or writes config files and .sync.
-	opMu sync.Mutex
-	// mu guards the fields below; held only briefly.
-	mu       sync.Mutex
-	loaded   bool
-	set      Settings
-	st       State
-	changes  int
-	counts   map[string]moduleCount
-	fetching bool
-	sessions map[string]*session
-	// interrupted is true while .sync/apply.json holds an apply no recovery settled.
+	opMu        sync.Mutex
+	mu          sync.Mutex
+	loaded      bool
+	set         Settings
+	st          State
+	changes     int
+	counts      map[string]moduleCount
+	fetching    bool
+	sessions    map[string]*session
 	interrupted bool
 
 	fetchMu sync.Mutex
 
-	// refreshMu guards the coalescing flags of RefreshAsync.
 	refreshMu     sync.Mutex
 	refreshing    bool
 	refreshQueued bool
-	// refreshRun is one refresh pass; a field so a test can count passes.
-	refreshRun func()
+	refreshRun    func()
 
 	timerMu sync.Mutex
 	timer   *time.Timer
@@ -167,7 +150,6 @@ type Service struct {
 	cancel  context.CancelFunc
 }
 
-// New builds a Service; it touches nothing on disk until used.
 func New(o Options) *Service {
 	if o.Now == nil {
 		o.Now = time.Now
@@ -189,7 +171,6 @@ func New(o Options) *Service {
 
 func (s *Service) now() time.Time { return s.o.Now() }
 
-// load reads settings and state once. mu is held.
 func (s *Service) load() error {
 	if s.loaded {
 		return nil
@@ -204,7 +185,6 @@ func (s *Service) load() error {
 	return nil
 }
 
-// Start arms the background fetch and recomputes what is waiting.
 func (s *Service) Start() {
 	s.opMu.Lock()
 	s.mu.Lock()
@@ -221,7 +201,6 @@ func (s *Service) Start() {
 	}
 }
 
-// Stop cancels the timer and any running fetch.
 func (s *Service) Stop() {
 	s.timerMu.Lock()
 	s.closed = true
@@ -232,7 +211,6 @@ func (s *Service) Stop() {
 	s.cancel()
 }
 
-// statusLocked builds the status. mu is held.
 func (s *Service) statusLocked() Status {
 	st := Status{Problem: s.st.Problem, Fetching: s.fetching, Modules: []ModuleInfo{}}
 	if s.interrupted {
@@ -256,7 +234,6 @@ func (s *Service) statusLocked() Status {
 	return st
 }
 
-// Status is the current status.
 func (s *Service) Status() Status {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -270,7 +247,6 @@ func (s *Service) emit() {
 	}
 }
 
-// refreshLocked recomputes the change count and per-module counts from the fetched commit. opMu is held.
 func (s *Service) refreshLocked(ctx context.Context) {
 	s.mu.Lock()
 	set, fetched := s.set, s.st.Fetched
@@ -352,7 +328,7 @@ func (s *Service) SetRepo(ctx context.Context, url, branch, windowKey string) (S
 	return s.FetchNow(ctx, windowKey)
 }
 
-// RemoveRepo deletes the mirror, base, state and settings. Applied files stay as local files.
+// RemoveRepo deletes mirror, base, state and settings; applied files stay local.
 func (s *Service) RemoveRepo() (Status, error) {
 	s.fetchMu.Lock()
 	defer s.fetchMu.Unlock()
@@ -377,7 +353,6 @@ func (s *Service) RemoveRepo() (Status, error) {
 	return st, nil
 }
 
-// mutate changes the settings under both locks, saves them and recomputes the counts.
 func (s *Service) mutate(fn func(*Settings) *Error) (Status, error) {
 	s.opMu.Lock()
 	s.mu.Lock()
@@ -440,7 +415,6 @@ func (s *Service) SetFetchMinutes(n int) (Status, error) {
 	return st, err
 }
 
-// SetMode sets how module follows the repository.
 func (s *Service) SetMode(module, mode string) (Status, error) {
 	if !validMode(module, mode) {
 		return Status{}, errf(ErrBadRequest, "backend.space.configSync.mode.invalid.body")
@@ -448,7 +422,7 @@ func (s *Service) SetMode(module, mode string) (Status, error) {
 	return s.mutate(func(set *Settings) *Error { set.Modules[module] = mode; return nil })
 }
 
-// SetDeactivated marks one shared unit (file, or file#entry) as never applied here, or clears it.
+// SetDeactivated marks a shared unit (file, or file#entry) as never applied here, or clears it.
 func (s *Service) SetDeactivated(module, unit string, off bool) (Status, error) {
 	file, _, _ := strings.Cut(unit, "#")
 	if !slices.Contains(syncModules, module) || !syncableFile(module, file) {
@@ -467,7 +441,7 @@ func (s *Service) SetDeactivated(module, unit string, off bool) (Status, error) 
 	})
 }
 
-// Dismiss hides the toast for commit sha; the next new commit shows it again.
+// Dismiss hides the toast for commit sha until the next new commit.
 func (s *Service) Dismiss(sha string) (Status, error) {
 	s.mu.Lock()
 	_ = s.load()
@@ -493,7 +467,6 @@ func randomToken() (string, error) {
 	return hex.EncodeToString(b), nil
 }
 
-// modeOf is the permission of the file at path, else of fallback, else 0644.
 func modeOf(path, fallback string) os.FileMode {
 	for _, p := range []string{path, fallback} {
 		if p == "" {
@@ -506,7 +479,6 @@ func modeOf(path, fallback string) os.FileMode {
 	return 0o644
 }
 
-// checkJournal refreshes interrupted from the journal file and reports it.
 func (s *Service) checkJournal() bool {
 	_, err := fileservice.Host().Stat(s.journalPath())
 	s.mu.Lock()
@@ -515,9 +487,7 @@ func (s *Service) checkJournal() bool {
 	return err == nil
 }
 
-// RefreshAsync recomputes the change count after the set of registered repositories moved: a repos
-// file may now match a new repository. It never blocks the caller and is a no-op without a shared
-// repository.
+// RefreshAsync recomputes the change count after registered repositories moved; it never blocks.
 func (s *Service) RefreshAsync() {
 	if s == nil {
 		return
@@ -532,8 +502,8 @@ func (s *Service) RefreshAsync() {
 	go s.refreshLoop()
 }
 
-// refreshLoop runs one refresh per burst: calls that arrive while one runs collapse into a single
-// follow-up, so a bulk change costs at most two plans, not one per call.
+// refreshLoop collapses calls arriving during a refresh into one follow-up: at most two plans per
+// burst.
 func (s *Service) refreshLoop() {
 	for {
 		s.refreshMu.Lock()
@@ -567,9 +537,8 @@ func (s *Service) refreshOnce() {
 	s.emit()
 }
 
-// RepoSharedText is the shared repos file of repoID: its origin as an https URL plus the shared keys
-// of its settings file, ready for a shared config repository. A repository without a single origin
-// has nothing to bind by.
+// RepoSharedText is repoID's shared repos file: its https origin plus shared settings keys; a
+// repository without a single origin has nothing to bind by.
 func (s *Service) RepoSharedText(ctx context.Context, repoID string) (string, error) {
 	if s.o.Repos == nil {
 		return "", errf(ErrNotFound, "backend.space.configSync.repo.notFound.body")
@@ -590,7 +559,7 @@ func (s *Service) RepoSharedText(ctx context.Context, repoID string) (string, er
 	if err != nil {
 		return "", internal(err)
 	}
-	// Same gate the import side runs: the user commits this text to a shared repository.
+	// Same gate as the import side: the user commits this text to a shared repository.
 	if at, hit := sharedCredentialAt(text); hit {
 		return "", &Error{Kind: ErrBadRequest, Key: "backend.space.configSync.gate.literalCredential.body", Params: map[string]string{"at": at}}
 	}

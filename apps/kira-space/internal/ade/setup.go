@@ -21,12 +21,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// Creates the worktrees a run needs and runs each repo's prepare script in a new one. The setupReady
-// gate keeps a branch's runs waiting until the script finished.
+// Creates the worktrees a run needs and runs each repo's prepare script in a new one; the
+// setupReady gate holds runs until it finishes.
 
 const maxBranchSlug = 40
 
-// slug lowercases s to [a-z0-9-], collapsed, trimmed and cut to maxBranchSlug.
 func slug(s string) string {
 	var sb strings.Builder
 	dash := true
@@ -49,7 +48,6 @@ func slug(s string) string {
 	return out
 }
 
-// pathSegment makes a repo name safe as one path segment.
 func pathSegment(s string) string {
 	s = strings.NewReplacer("/", "-", "\\", "-", "\x00", "").Replace(s)
 	if s == "" || s == "." || s == ".." {
@@ -58,7 +56,7 @@ func pathSegment(s string) string {
 	return s
 }
 
-// taskTitle mirrors labels.ts taskTitle: title, else Jira key, else first branch name, else a default.
+// taskTitle mirrors labels.ts taskTitle.
 func taskTitle(t model.AdeTask, branches []model.AdeTaskBranch) string {
 	switch {
 	case t.Title != "":
@@ -83,7 +81,6 @@ func localBranch(inv []porcelain.InventoryRef, short string) (porcelain.Inventor
 	return porcelain.InventoryRef{}, false
 }
 
-// remoteBranch finds the remote-tracking ref for short, preferring origin.
 func remoteBranch(inv []porcelain.InventoryRef, short string) (porcelain.InventoryRef, bool) {
 	var found porcelain.InventoryRef
 	ok := false
@@ -104,15 +101,14 @@ func branchExists(inv []porcelain.InventoryRef, short string) bool {
 	return false
 }
 
-// worktreeResult is ensureWorktree's outcome: Fresh is true when this call created the worktree.
 type worktreeResult struct {
 	Path  string
 	Name  string
 	Fresh bool
 }
 
-// ensureWorktree makes the branch's worktree exist. A branch checked out anywhere runs there; a created one gets
-// an existingBranch worktree (remote-only: a newBranch tracking it); a not-created one gets its name (see naming), then a newBranch worktree from its base.
+// ensureWorktree makes the branch's worktree exist: a checked-out branch runs there, a created one
+// gets an existingBranch worktree, else a newBranch from its base.
 func (b *TaskBoard) ensureWorktree(ctx context.Context, rec model.CodeRepo, sb model.AdeTaskBranch, naming newBranchName) (worktreeResult, error) {
 	if err := b.checkNotArchiving(sb.TaskID); err != nil {
 		return worktreeResult{}, err
@@ -136,7 +132,6 @@ func (b *TaskBoard) ensureWorktree(ctx context.Context, rec model.CodeRepo, sb m
 	return b.newBranchWorktree(ctx, entry, rec, sb, naming, inv)
 }
 
-// namedWorktree makes the worktree of a branch that already has a name.
 func (b *TaskBoard) namedWorktree(ctx context.Context, entry *gitsession.RepoEntry, rec model.CodeRepo, sb model.AdeTaskBranch, inv []porcelain.InventoryRef, cache *attachCache) (worktreeResult, error) {
 	at, err := cache.worktree(ctx, sb)
 	if err != nil {
@@ -161,7 +156,7 @@ func (b *TaskBoard) namedWorktree(ctx context.Context, entry *gitsession.RepoEnt
 	}
 	req := gitsession.OpRequest{Kind: "worktreeAdd", Mode: "existingBranch", Path: path, Branch: sb.Name}
 	if _, local := localBranch(inv, sb.Name); !local {
-		// Remote-only: git cannot resolve the bare short name, so branch it off the tracking ref.
+		// Remote-only: git cannot resolve the bare short name, so branch off the tracking ref.
 		if rb, ok := remoteBranch(inv, sb.Name); ok {
 			req.Mode, req.StartPoint = "newBranch", rb.Remote+"/"+rb.Short
 		}
@@ -172,7 +167,6 @@ func (b *TaskBoard) namedWorktree(ctx context.Context, entry *gitsession.RepoEnt
 	return worktreeResult{Path: path, Name: sb.Name, Fresh: true}, nil
 }
 
-// newBranchWorktree names a not-created branch and gives it a newBranch worktree from its base.
 func (b *TaskBoard) newBranchWorktree(ctx context.Context, entry *gitsession.RepoEntry, rec model.CodeRepo, sb model.AdeTaskBranch, naming newBranchName, inv []porcelain.InventoryRef) (worktreeResult, error) {
 	start, err := b.startPoint(ctx, entry, sb)
 	if err != nil {
@@ -196,7 +190,6 @@ func (b *TaskBoard) newBranchWorktree(ctx context.Context, entry *gitsession.Rep
 	return worktreeResult{Path: path, Name: name, Fresh: true}, nil
 }
 
-// registeredWorktree reports whether git lists path as a worktree of the repo.
 func (b *TaskBoard) registeredWorktree(ctx context.Context, entry *gitsession.RepoEntry, path string) bool {
 	list, err := entry.Worktrees(ctx)
 	if err != nil {
@@ -210,11 +203,10 @@ func (b *TaskBoard) registeredWorktree(ctx context.Context, entry *gitsession.Re
 	return false
 }
 
-// newBranchName is how a not-created branch gets its name: wanted as given, else derived from title.
 type newBranchName struct{ title, wanted string }
 
-// claimBranchName stores the branch's name before git runs, so the board shows it. An explicit name
-// that already exists is refused; a derived one gets -2, -3... until free.
+// claimBranchName stores the branch's name before git runs; an explicit existing name is refused, a
+// derived one gets -2, -3.
 func (b *TaskBoard) claimBranchName(sb model.AdeTaskBranch, n newBranchName, inv []porcelain.InventoryRef) (string, error) {
 	if n.wanted != "" {
 		if branchExists(inv, n.wanted) {
@@ -251,8 +243,8 @@ func branchNameErr(err error, name string) error {
 	return err
 }
 
-// newBranchBase resolves where a new branch of sb starts. full is the ref git takes ("" = repo default), display
-// the base's name for the user ("" for main). A base not created yet or gone returns refusal text.
+// newBranchBase resolves where a new branch starts: full is the git ref, display the user-facing
+// name; a missing base returns refusal text.
 func (b *TaskBoard) newBranchBase(ctx context.Context, entry *gitsession.RepoEntry, sb model.AdeTaskBranch) (full, display, refusal string, err error) {
 	sc, err := b.baseCtxFor(ctx, entry, sb.CodeRepoID)
 	if err != nil {
@@ -274,8 +266,8 @@ func (b *TaskBoard) newBranchBase(ctx context.Context, entry *gitsession.RepoEnt
 	return br.full, display, "", nil
 }
 
-// startPoint is the ref a new branch starts from: its resolved base (remote-first), else the repo's
-// main. A base that is not created yet or no longer exists refuses the start.
+// startPoint is the ref a new branch starts from: its resolved base (remote-first), else main; a
+// missing base refuses.
 func (b *TaskBoard) startPoint(ctx context.Context, entry *gitsession.RepoEntry, sb model.AdeTaskBranch) (string, error) {
 	full, _, refusal, err := b.newBranchBase(ctx, entry, sb)
 	if err != nil {
@@ -302,14 +294,13 @@ func (b *TaskBoard) addWorktree(ctx context.Context, entry *gitsession.RepoEntry
 	return nil
 }
 
-// worktreeOf is the path where the row's branch is checked out for it, "" when nowhere or when
-// another task's worktree holds the branch (the row is then detached).
+// worktreeOf is where the row's branch is checked out for it; "" when nowhere or another task's
+// worktree holds it.
 func (b *TaskBoard) worktreeOf(ctx context.Context, sb model.AdeTaskBranch) (string, error) {
 	at, err := b.rowWorktree(ctx, sb)
 	return at.attached, err
 }
 
-// setupReadyOf is the gate: the branch's setup row is ready, or it has none and its worktree exists.
 func setupReadyOf(worktree string, s *model.AdeWorktreeSetup) bool {
 	if s != nil {
 		return s.State == model.AdeSetupReady
@@ -317,8 +308,8 @@ func setupReadyOf(worktree string, s *model.AdeWorktreeSetup) bool {
 	return worktree != ""
 }
 
-// startSetup records the setup and, when the repo has a prepare script, runs it in the background. onReady is called
-// (off the caller's goroutine) after a successful script; a repo without one is ready at once and never calls it.
+// startSetup records the setup and runs the repo's prepare script in the background; onReady fires
+// after success.
 func (b *TaskBoard) startSetup(rec model.CodeRepo, sb model.AdeTaskBranch, name, path string, onReady func(branchID string)) error {
 	if err := b.checkNotArchiving(sb.TaskID); err != nil {
 		return err
@@ -340,7 +331,7 @@ func (b *TaskBoard) startSetup(rec model.CodeRepo, sb model.AdeTaskBranch, name,
 		defer b.notifyBoard()
 		return b.deps.Tasks.UpsertSetup(model.AdeWorktreeSetup{BranchID: sb.ID, State: model.AdeSetupReady, StartedAt: now, FinishedAt: &now, ExitCode: &zero})
 	}
-	// Claim before the log reset: a busy retry must not wipe the running or just-failed setup's log.
+	// Claim before the log reset: a busy retry must not wipe a running setup's log.
 	sctx, endSetup, ok := b.claimSetup(sb.ID)
 	if !ok {
 		return invalid("a setup is already running for this branch")
@@ -379,7 +370,6 @@ func (b *TaskBoard) startSetup(rec model.CodeRepo, sb model.AdeTaskBranch, name,
 	return nil
 }
 
-// claimSetup registers the branch's running prepare script; ok is false when one already runs.
 func (b *TaskBoard) claimSetup(branchID string) (context.Context, func(), bool) {
 	b.runMu.Lock()
 	defer b.runMu.Unlock()
@@ -390,16 +380,14 @@ func (b *TaskBoard) claimSetup(branchID string) (context.Context, func(), bool) 
 	return ctx, end, true
 }
 
-// setupScript is what a setup runs: the shell text, the folder, the extra env and the mask of a
-// referenced Run script's secret values.
+// setupScript is what a setup runs: shell text, folder, extra env and the secret mask.
 type setupScript struct {
 	command, dir, label, ref string
 	env                      []string
 	mask                     *secrets.Masker
 }
 
-// refSetupScript resolves the Run script a repo file names as the prepare hook. The error text is
-// the failed setup's note.
+// refSetupScript resolves the Run script a repo file names as the prepare hook.
 func (b *TaskBoard) refSetupScript(sb model.AdeTaskBranch, path string, ref *model.ScriptRef) (setupScript, error) {
 	fail := func(reason string) (setupScript, error) {
 		return setupScript{}, fmt.Errorf("Run script %q: %s", ref.Script, reason)
@@ -485,8 +473,8 @@ func (b *TaskBoard) runSetup(ctx context.Context, rec model.CodeRepo, sb model.A
 	}
 }
 
-// recordSetupFailure stores a failed setup that never reached the script (the worktree could not be
-// created), so the card, the panel and Needs you show why.
+// recordSetupFailure stores a setup that failed before the script ran, so the card and panel show
+// why.
 func (b *TaskBoard) recordSetupFailure(sb model.AdeTaskBranch, note string) {
 	if err := b.deps.Logs.Reset(repos.AdeLogSetup, sb.ID, sb.TaskID); err != nil {
 		slog.Warn("ade: reset setup log", "scope", "ade", "branch", sb.ID, "err", err)

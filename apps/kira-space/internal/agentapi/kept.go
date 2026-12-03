@@ -14,26 +14,21 @@ import (
 	"golang.org/x/net/http/httpguts"
 )
 
-// maxKeptNames bounds the distinct temporary variables one request may use.
 const maxKeptNames = 16
 
-// Limits on the request once kept values are inserted.
 const (
 	maxFinalURLBytes  = 64 << 10
 	maxFinalBodyBytes = 8 << 20
 )
 
-// KeptReader is the store view the service plans against; *keptvars.Store satisfies it.
 type KeptReader interface {
 	Get(scope, name string) (keptvars.Entry, bool)
-	// List is the live entries of a scope (room checks for inputs).
 	List(scope string) []keptvars.Meta
-	// Secrets is the live secret entries of every scope, for response masks.
 	Secrets() []keptvars.Entry
 }
 
-// KeptSite is one {{plain.<name>}} or {{secret.<name>}} span in a field of the planned request. From and To are UTF-16 code
-// units in that field's text as the plan carries it.
+// KeptSite is one {{plain.<name>}} or {{secret.<name>}} span; From and To are UTF-16 code units in
+// the field text.
 type KeptSite struct {
 	Field string `json:"field"` // url, header, query, form, body or contentType
 	Index int    `json:"index"` // pair index for header, query and form
@@ -42,8 +37,8 @@ type KeptSite struct {
 	To    int    `json:"to"`
 }
 
-// KeptUse is a temporary variable a request uses, as it stood at plan time. The value is not part of it: only a
-// preview, empty for a secret.
+// KeptUse is a temporary variable a request uses, as at plan time; no value, only a preview (empty
+// for a secret).
 type KeptUse struct {
 	ID     string          `json:"id"`
 	Name   string          `json:"name"`
@@ -52,28 +47,25 @@ type KeptUse struct {
 	Bytes  int             `json:"bytes"`
 	Secret bool            `json:"secret"`
 	Source keptvars.Source `json:"source"`
-	// Origin is the origin the value is bound to (see keptvars.Meta.Bound); empty for an unbound value. Not sent to the UI.
+	// Origin is the origin the value is bound to (keptvars.Meta.Bound); empty when unbound. Not
+	// sent to the UI.
 	Origin           string     `json:"-"`
 	CreatedAt        time.Time  `json:"createdAt"`
 	ExpiresAt        time.Time  `json:"expiresAt"`
 	Preview          string     `json:"preview"`
 	PreviewTruncated bool       `json:"previewTruncated"`
 	Sites            []KeptSite `json:"sites"`
-	// Pending marks a use whose value the user has yet to supply: ID is empty.
-	Pending bool `json:"pending,omitempty"`
+	Pending          bool       `json:"pending,omitempty"`
 }
 
-// Bound reports whether the use is a user value or one derived from it.
 func (u KeptUse) Bound() bool { return u.Source.Kind == keptvars.SourceUser || u.Origin != "" }
 
-// keptValue is a value held for one send only.
 type keptValue struct {
 	raw    []byte
 	typ    string
 	secret bool
 }
 
-// keptText is one request field that can carry a reference.
 type keptText struct {
 	field string
 	index int
@@ -81,7 +73,6 @@ type keptText struct {
 	text  string
 }
 
-// keptTexts lists every field of a request that may carry a reference, in a stable order.
 func keptTexts(urlText string, headers, query []NameValue, body string, form []NameValue, contentType string) []keptText {
 	out := []keptText{{field: "url", text: urlText}}
 	for _, g := range []struct {
@@ -106,18 +97,15 @@ func inputKeptTexts(in Input) []keptText {
 	return keptTexts(in.URL, in.Headers, in.Query, in.Body, in.Form, in.ContentType)
 }
 
-// keptPlan is what the plan found out about the temporary variables a request uses.
 type keptPlan struct {
 	order   []string
 	entries map[string]keptvars.Entry
-	// pending are the names of needed inputs: their entries are stand-ins.
 	pending map[string]bool
 	inputs  []InputUse
 }
 
 func keptErr(format string, args ...any) error { return fmt.Errorf(format, args...) }
 
-// lookupStore finds the entry a reference names: a value this run's prepare script set first, else the store.
 func (s *Service) lookupStore(in Input, name string) (keptvars.Entry, bool) {
 	if e, ok := in.Staged[name]; ok {
 		return e, true
@@ -128,7 +116,6 @@ func (s *Service) lookupStore(in Input, name string) (keptvars.Entry, bool) {
 	return s.Kept.Get(in.Scope, name)
 }
 
-// admit records the entry a reference names: a live entry, or the stand-in of a needed input.
 func (s *Service) admit(kp *keptPlan, in Input, sp keptvars.RefSpan, decls map[string]InputDecl, origin string) error {
 	name := sp.Name
 	e, ok := s.lookupStore(in, name)
@@ -153,7 +140,6 @@ func (s *Service) admit(kp *keptPlan, in Input, sp keptvars.RefSpan, decls map[s
 	return nil
 }
 
-// kindErr is the refusal for a reference whose kind differs from the temporary value's.
 func kindErr(name string, isSecret bool) error {
 	if isSecret {
 		return keptErr("%q is secret; write {{secret.%s}}", name, name)
@@ -161,7 +147,6 @@ func kindErr(name string, isSecret bool) error {
 	return keptErr("%q is plain; write {{plain.%s}}", name, name)
 }
 
-// admitUnreferenced refuses a declared input the request text does not reference: the declaration is dead.
 func (s *Service) admitUnreferenced(kp *keptPlan, in Input) error {
 	done := map[string]bool{}
 	for _, u := range kp.inputs {
@@ -173,7 +158,6 @@ func (s *Service) admitUnreferenced(kp *keptPlan, in Input) error {
 		}
 		return keptErr("input %q is declared but not used; write {{secret.%s}} where the value goes", d.Name, d.Name)
 	}
-	// Declaration order, whatever order the references came in.
 	slices.SortStableFunc(kp.inputs, func(a, b InputUse) int {
 		return slices.IndexFunc(in.Inputs, func(d InputDecl) bool { return d.Name == a.Name }) -
 			slices.IndexFunc(in.Inputs, func(d InputDecl) bool { return d.Name == b.Name })
@@ -181,7 +165,6 @@ func (s *Service) admitUnreferenced(kp *keptPlan, in Input) error {
 	return nil
 }
 
-// checkKept refuses a reference that cannot be used and returns the entries the request reads.
 func (s *Service) checkKept(in Input) (*keptPlan, error) {
 	decls, err := checkDecls(in.Inputs)
 	if err != nil {
@@ -278,8 +261,8 @@ func (kp *keptPlan) checkField(t keptText, isJSON bool) error {
 	return nil
 }
 
-// authorityEnd is the byte offset where the URL's scheme, host and port end: the first /, ? or # after
-// the scheme separator.
+// authorityEnd is the byte offset where scheme, host and port end: the first /, ? or # after the
+// separator.
 func authorityEnd(u string) int {
 	start := 0
 	if i := strings.Index(u, "://"); i >= 0 {
@@ -324,7 +307,6 @@ func (kp *keptPlan) checkBody(text string, spans []keptvars.RefSpan, isJSON bool
 	return nil
 }
 
-// insideJSONString reports whether byte offset at of text falls inside a JSON string literal.
 func insideJSONString(text string, at int) bool {
 	in := false
 	for i := 0; i < at && i < len(text); i++ {
@@ -347,8 +329,7 @@ const (
 	insertRaw                      // body that is not JSON
 )
 
-// expand replaces each kept span of text with its value for mode. Text between spans goes through lit
-// (the secret resolver); inserted values are never scanned again.
+// expand replaces each kept span with its value for mode; inserted values are never rescanned.
 func (kp *keptPlan) expand(text string, mode insertMode, lit func(string) string) (string, error) {
 	return expandWith(text, mode, lit, func(name string) (keptValue, bool) {
 		e, ok := kp.entries[name]
@@ -403,7 +384,6 @@ func insertion(v keptValue, mode insertMode, afterQuery bool, name string) (stri
 	return text, nil
 }
 
-// scalarText is a string as is, a number or boolean as its JSON literal, null as empty.
 func scalarText(v keptValue) string {
 	switch v.typ {
 	case "string":
@@ -416,8 +396,8 @@ func scalarText(v keptValue) string {
 	return string(v.raw)
 }
 
-// apply records the uses on p, with sites computed on the text the plan carries. With values it also holds
-// the values for this send.
+// apply records the uses on p, with sites computed on the plan's text; with values it also holds
+// them for this send.
 func (kp *keptPlan) apply(p *Planned, withValues bool) {
 	if kp == nil {
 		return
@@ -439,7 +419,6 @@ func (kp *keptPlan) apply(p *Planned, withValues bool) {
 	for _, name := range kp.order {
 		e := kp.entries[name]
 		if strings.HasPrefix(e.ID, keptvars.StagedIDPrefix) {
-			// A value prepare saved is no use of the store: the card lists it with the prepare script.
 			if withValues {
 				p.keptValues[name] = keptValue{raw: e.Value, typ: e.Type, secret: e.Secret}
 			}
@@ -454,7 +433,6 @@ func (kp *keptPlan) apply(p *Planned, withValues bool) {
 	}
 }
 
-// checkKeptCurrent refuses a send whose temporary variables changed since approved was planned.
 func (p Planned) checkKeptCurrent(approved Planned) error {
 	now := map[string]string{}
 	for _, k := range p.Kept {
@@ -468,7 +446,6 @@ func (p Planned) checkKeptCurrent(approved Planned) error {
 	return nil
 }
 
-// secretKeptTexts are the forms of the secret kept values a request used, for the response mask.
 func (p Planned) secretKeptTexts() []string {
 	var out []string
 	for _, v := range p.keptValues {
@@ -480,7 +457,6 @@ func (p Planned) secretKeptTexts() []string {
 	return out
 }
 
-// keptResolver inserts the kept values into the fields of a request being built. Nil when it uses none.
 type keptResolver struct{ values map[string]keptValue }
 
 func (p Planned) keptResolver() *keptResolver {
@@ -500,7 +476,6 @@ func (k *keptResolver) text(text string, mode insertMode, lit func(string) strin
 	})
 }
 
-// checkFinal refuses a request whose inserted kept values broke a header or grew it past a limit.
 func checkFinal(req httpclient.Request) error {
 	if len(req.URL) > maxFinalURLBytes {
 		return errors.New("the url is longer than 64 KiB once temporary variables are inserted")
@@ -523,7 +498,6 @@ func refKind(sp keptvars.RefSpan) string {
 	return keptvars.KindPlain
 }
 
-// checkUndeclared refuses a reference to a temporary value that is missing, of the other kind or bound elsewhere.
 func checkUndeclared(name string, sp keptvars.RefSpan, e keptvars.Entry, ok bool, origin string) error {
 	switch {
 	case !ok:

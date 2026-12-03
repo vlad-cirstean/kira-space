@@ -1,5 +1,5 @@
-// Package oplog is Kira Space's operation log of every git spawn, agent session and in-app MCP tool call, shared by every window. Two in-memory lanes (foreground, background)
-// back the panel; foreground rows persist to op_log through one writer goroutine.
+// Package oplog is Kira Space's operation log of git spawns, agent sessions and MCP tool calls;
+// foreground rows persist to op_log.
 package oplog
 
 import (
@@ -15,7 +15,8 @@ import (
 )
 
 const (
-	// FgCapacity and BgCapacity bound the two in-memory lanes. A background row never evicts a foreground one.
+	// FgCapacity and BgCapacity bound the in-memory lanes; a background row never evicts a
+	// foreground one.
 	FgCapacity = 500
 	BgCapacity = 300
 
@@ -29,15 +30,14 @@ const (
 	maxCommandBytes = 16 << 10
 )
 
-// Store persists foreground records. Writes happen on the log's writer goroutine only.
+// Store persists foreground records, written on the log's writer goroutine only.
 type Store interface {
 	Upsert(Record) error
 	Prune(cutoff time.Time, maxRows int) error
-	// PruneCategory keeps at most maxRows of one category and drops its rows older than cutoff.
 	PruneCategory(category string, cutoff time.Time, maxRows int) error
 }
 
-// Log is the two-lane ring. A nil *Log is valid and records nothing.
+// Log is the two-lane ring; a nil *Log is valid and records nothing.
 type Log struct {
 	mu      sync.Mutex
 	fg      []*Record // newest first
@@ -87,7 +87,7 @@ func New(opts ...Option) *Log {
 	return l
 }
 
-// Seed fills the foreground lane from persisted rows (newest first). Call before any window opens.
+// Seed fills the foreground lane from persisted rows, newest first; call before any window opens.
 func (l *Log) Seed(recs []Record) {
 	if l == nil {
 		return
@@ -109,7 +109,6 @@ func (l *Log) Seed(recs []Record) {
 	}
 }
 
-// Close drains pending persistence writes, bounded.
 func (l *Log) Close() {
 	if l == nil {
 		return
@@ -127,13 +126,12 @@ func (l *Log) Close() {
 	l.w.close(2 * time.Second)
 }
 
-// OnUpdate subscribes to every foreground record change and returns its unsubscribe func.
 func (l *Log) OnUpdate(fn func(Record)) func() { return l.emit.Subscribe(fn) }
 
-// OnBatch subscribes to coalesced background record changes (last state per id, at most once a second).
+// OnBatch subscribes to coalesced background changes (last state per id, at most once a second).
 func (l *Log) OnBatch(fn func([]Record)) func() { return l.batchEmit.Subscribe(fn) }
 
-// Op is a handle to one running operation. A nil *Op is valid and does nothing.
+// Op is a handle to one running operation; a nil *Op is valid and does nothing.
 type Op struct {
 	log      *Log
 	rec      *Record
@@ -144,7 +142,6 @@ type Op struct {
 	cmdFull  bool
 }
 
-// Start records a new running operation. Origin and enclosing op come from ctx.
 func (l *Log) Start(ctx context.Context, m Meta) *Op {
 	if l == nil {
 		return nil
@@ -197,7 +194,6 @@ func (l *Log) Start(ctx context.Context, m Meta) *Op {
 	return op
 }
 
-// Record logs one already-finished operation.
 func (l *Log) Record(ctx context.Context, m Meta, status, errMsg string) {
 	l.Start(ctx, m).Finish(status, errMsg)
 }
@@ -213,8 +209,8 @@ func insertFront(lane []*Record, rec *Record, capacity int) []*Record {
 	return lane
 }
 
-// Admit adds an externally clocked record (a database op) to the foreground lane and, unless persist is false, stores it.
-// It reports false and changes nothing when the id is taken, so a reused id never overwrites the first op's row.
+// Admit adds an externally clocked record to the foreground lane; false, unchanged, when the id is
+// taken.
 func (l *Log) Admit(rec Record, persist bool) bool {
 	if l == nil {
 		return false
@@ -237,8 +233,8 @@ func (l *Log) Admit(rec Record, persist bool) bool {
 	return true
 }
 
-// Settle applies fn to the foreground record id, then publishes and stores the result.
-// It reports false when the record is gone.
+// Settle applies fn to foreground record id, then publishes and stores it; false when the record is
+// gone.
 func (l *Log) Settle(id string, fn func(*Record)) (Record, bool) {
 	if l == nil {
 		return Record{}, false
@@ -263,7 +259,6 @@ func (l *Log) Settle(id string, fn func(*Record)) (Record, bool) {
 	return snap, true
 }
 
-// Announce emits rec to subscribers without adding it to the lane or the store.
 func (l *Log) Announce(rec Record) {
 	if l == nil {
 		return
@@ -274,7 +269,7 @@ func (l *Log) Announce(rec Record) {
 	l.emit.Emit(rec)
 }
 
-// Recent returns up to limit foreground plus up to limit background records, newest first.
+// Recent returns up to limit foreground and limit background records, newest first.
 func (l *Log) Recent(limit int) []Record {
 	if l == nil || limit <= 0 {
 		return []Record{}
@@ -296,7 +291,6 @@ func (l *Log) Recent(limit int) []Record {
 	return out
 }
 
-// Lookup returns a copy of the foreground or background record id.
 func (l *Log) Lookup(id string) (Record, bool) {
 	if l == nil {
 		return Record{}, false
@@ -313,7 +307,6 @@ func (l *Log) Lookup(id string) (Record, bool) {
 	return Record{}, false
 }
 
-// CancellableRunning returns the running foreground rows of taskID that accept a cancel, newest first.
 func (l *Log) CancellableRunning(taskID string) []Record {
 	if l == nil {
 		return nil
@@ -329,8 +322,8 @@ func (l *Log) CancellableRunning(taskID string) []Record {
 	return out
 }
 
-// Cancel calls the registered cancel func under the log lock, so an op that unregistered before releasing its slot is never cancelled after the slot changes hands.
-// It reports whether a func was registered and accepted; a cancel func only signals and never calls back into the Log.
+// Cancel calls the registered cancel func under the log lock, so an unregistered op is never
+// cancelled after its slot changes hands.
 func (l *Log) Cancel(id string) bool {
 	if l == nil {
 		return false
@@ -341,7 +334,6 @@ func (l *Log) Cancel(id string) bool {
 	return fn != nil && fn()
 }
 
-// publish delivers snap: foreground immediately, background coalesced. persist enqueues the upsert.
 func (l *Log) publish(snap Record, foreground, persist bool) {
 	if persist {
 		l.persist(snap)
@@ -396,7 +388,7 @@ func (l *Log) flush() {
 
 func (l *Log) dropPendingLocked(id string) { delete(l.pending, id) }
 
-// SetCommand fixes the displayed command (session and MCP ops); step recording no longer derives it.
+// SetCommand fixes the displayed command (session and MCP ops).
 func (o *Op) SetCommand(cmd string) {
 	if o == nil {
 		return
@@ -410,7 +402,6 @@ func (o *Op) SetCommand(cmd string) {
 	o.log.publish(snap, !o.bg, false)
 }
 
-// ID returns the record id, or "" for a nil op.
 func (o *Op) ID() string {
 	if o == nil {
 		return ""
@@ -418,7 +409,6 @@ func (o *Op) ID() string {
 	return o.rec.ID
 }
 
-// SetCancel registers fn as the op's cancel handler.
 func (o *Op) SetCancel(fn func() bool) {
 	if o == nil {
 		return
@@ -435,7 +425,7 @@ func (o *Op) SetCancel(fn func() bool) {
 	o.log.publish(snap, !o.bg, false)
 }
 
-// ClearCancel unregisters the cancel handler. Call it before releasing the op's slot.
+// ClearCancel unregisters the cancel handler; call it before releasing the op's slot.
 func (o *Op) ClearCancel() {
 	if o == nil {
 		return
@@ -450,7 +440,7 @@ func (o *Op) ClearCancel() {
 	o.log.publish(snap, !o.bg, false)
 }
 
-// Finish records the outcome. Later calls are ignored. A failing step's stderr tail is appended to errMsg.
+// Finish records the outcome, ignoring later calls; a failing step's stderr tail joins errMsg.
 func (o *Op) Finish(status, errMsg string) {
 	if o == nil {
 		return
@@ -516,7 +506,6 @@ func (o *Op) Finish(status, errMsg string) {
 	}
 }
 
-// dedupeLocked returns the live earlier record a background failure folds into, or registers rec as the new anchor.
 func (l *Log) dedupeLocked(rec *Record) *Record {
 	now := time.Now()
 	for k, e := range l.dedupe {
@@ -578,7 +567,6 @@ func (o *Op) clearCancelLocked() bool {
 	return true
 }
 
-// StepRef is one in-flight step of an op. A nil *StepRef does nothing.
 type StepRef struct {
 	op      *Op
 	idx     int // -1: dropped past the step cap
@@ -586,8 +574,7 @@ type StepRef struct {
 	write   bool
 }
 
-// BeginStep records a git spawn as a step of the op and, for a write, adds it to the command line.
-// It returns nil when the op already finished: the caller records its own row instead.
+// BeginStep records a git spawn as a step of the op; nil when the op already finished.
 func (o *Op) BeginStep(argv []string, readOnly bool) *StepRef {
 	if o == nil {
 		return nil
@@ -629,7 +616,6 @@ func (o *Op) BeginStep(argv []string, readOnly bool) *StepRef {
 	return ref
 }
 
-// End finishes the step. exit is nil when the process never produced one.
 func (s *StepRef) End(status string, exit *int, stderr string) {
 	if s == nil {
 		return

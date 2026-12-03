@@ -13,3 +13,5 @@
 ## False positives
 
 - apps/kira-space/internal/ade/board.go:232 state.yaml
+- apps/kira-space/internal/ade/statefile.go:25 state.yaml
+- apps/kira-space/internal/ade/statefile.go:285 state.yaml
