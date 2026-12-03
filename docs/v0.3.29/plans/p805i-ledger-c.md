@@ -44,6 +44,8 @@
 
 - apps/kira-space/internal/flows/adeflow/foundlinks_test.go:123 links.yaml
 
+- apps/kira-space/internal/ipcfixture/decode.go:52 decode.ts
+
 ## Cross-stream
 
 ## False positives

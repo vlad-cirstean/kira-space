@@ -1,8 +1,7 @@
 //go:build darwin && cgo
 
-// This file wraps LocalAuthentication.framework's LAContext over cgo, logic-free by design (Authorize's
-// decision table is in localauth.go, covered on Linux). It cannot be built outside macOS ("clang: error:
-// unsupported option '-arch'").
+// LocalAuthentication.framework's LAContext over cgo, logic-free (Authorize's decision table is in
+// localauth.go); builds only on macOS.
 package localauth
 
 /*
@@ -13,19 +12,19 @@ package localauth
 #include <dispatch/dispatch.h>
 #include <stdlib.h>
 
-// kira_can_evaluate is the synchronous availability probe (LAContext.canEvaluatePolicy:error:) Available() runs before any prompt, so
-// a Mac with no Touch ID and no login password (or in Screen Sharing) never attempts evaluatePolicy. Returns 1 if it can be evaluated.
+// kira_can_evaluate probes availability (canEvaluatePolicy) before any prompt, so a Mac without
+// Touch ID or login password never tries evaluatePolicy; returns 1 if possible.
 static int kira_can_evaluate(void) {
 	LAContext *context = [[LAContext alloc] init];
 	NSError *error = nil;
 	return [context canEvaluatePolicy:LAPolicyDeviceOwnerAuthentication error:&error] ? 1 : 0;
 }
 
-// kira_authorize wraps the asynchronous -[LAContext evaluatePolicy:localizedReason:reply:] in one blocking call.
-// LAPolicyDeviceOwnerAuthentication (not …WithBiometrics) is Touch ID, Apple Watch or the account password, as the machine allows.
-// The wait is a dispatch_semaphore_t signalled from the reply block, not a poll or Go callback: a Go closure handed to the block could
-// run after its caller returned. evaluate() must never be reached through application.InvokeSync: the system sheet is modal on the
-// main thread, so that would deadlock the UI against its own prompt. Returns 0 granted, 1 cancelled/denied, 2 unavailable, 3 timed out.
+// kira_authorize blocks on -[LAContext evaluatePolicy:localizedReason:reply:];
+// LAPolicyDeviceOwnerAuthentication allows Touch ID, Apple Watch or password. The wait is a
+// dispatch_semaphore_t signalled from the reply block, since a Go closure could outlive its caller.
+// Never reach it through application.InvokeSync: the modal sheet would deadlock the main thread.
+// Returns 0 granted, 1 cancelled/denied, 2 unavailable, 3 timed out.
 static int kira_authorize(const char *reason, double timeoutSeconds) {
 	LAContext *context = [[LAContext alloc] init];
 
@@ -59,8 +58,8 @@ import (
 	"unsafe"
 )
 
-// authorizeTimeoutSeconds bounds kira_authorize's wait for evaluatePolicy's reply: generous, as a real Touch ID or password
-// prompt is paced by the person, so it exists only to keep a wedged call from hanging the goroutine forever.
+// authorizeTimeoutSeconds is generous, as the person paces the prompt; it only keeps a wedged call
+// from hanging the goroutine.
 const authorizeTimeoutSeconds = 120
 
 // Evaluate is this platform's EvaluateFunc.

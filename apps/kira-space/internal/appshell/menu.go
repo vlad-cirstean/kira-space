@@ -1,5 +1,5 @@
-// Package appshell is this app's residue of the shell composition: its menu, dialog request adapter and stream registration. Named
-// distinctly from repo-root internal/shell so main.go imports both without an alias.
+// Package appshell is this app's shell residue: menu, dialog request adapter and stream
+// registration; named apart from internal/shell so main.go imports both.
 package appshell
 
 import (
@@ -9,8 +9,8 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// BuildTemplate is the merged app menu: Space's items first, then Studio's connection, request and
-// import items (app menu) and refresh, run and format items (View).
+// BuildTemplate is the merged app menu: Space's items, then Studio's connection, request and import
+// items, and View's refresh, run and format.
 func BuildTemplate(appName string, isDev bool) []shell.Section {
 	appItems := shell.AppMenuHead()
 	appItems = append(appItems,
@@ -53,8 +53,8 @@ func BuildTemplate(appName string, isDev bool) []shell.Section {
 	}
 	viewSection := shell.Section{Label: i18n.T("backend.menu.view.label", nil), Items: viewItems}
 
-	// role: 'close' defaults to CmdOrCtrl+W, which "Close Tab" below now claims — re-accelerated to
-	// Shift+W.
+	// role: 'close' defaults to CmdOrCtrl+W, which "Close Tab" below claims, so it is
+	// re-accelerated to Shift+W.
 	windowItems := append([]shell.Item{
 		{Kind: shell.ItemEmit, Label: i18n.T("backend.menu.nextTab.label", nil), Accelerator: shell.Shortcuts["tab.next"].Accelerator(), Channel: bridge.ChannelTabNext},
 		{Kind: shell.ItemEmit, Label: i18n.T("backend.menu.previousTab.label", nil), Accelerator: shell.Shortcuts["tab.prev"].Accelerator(), Channel: bridge.ChannelTabPrev},

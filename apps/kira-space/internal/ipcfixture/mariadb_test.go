@@ -132,8 +132,8 @@ func TestFixture_MariaDB(t *testing.T) {
 		t.Fatalf("filtered read rows = %d, want 2", filteredResp.Page.Rows())
 	}
 
-	// --- the frontend half's stop-button scenario replays this exact read against big_rows, with
-	// an artificial delay standing in for the real SLEEP()-based slow filter ----------------
+	// --- the frontend stop-button scenario replays this read against big_rows with an artificial
+	// delay, standing in for the SLEEP()-based slow filter ---
 	bigRowsReq := adapterhost.ReadRequestWire{
 		OpID: "fe-read-big-rows", ConnectionID: cfg.ID, Path: bigRowsNode.Path,
 		PageSize: 100, Cursor: model.PageCursor{Mode: "offset", Offset: 0},

@@ -188,8 +188,8 @@ func TestGraphRefreshAfterExternalCommit(t *testing.T) {
 	})
 }
 
-// Guards the date-ordered walk: sibling branches forking from one commit interleave in git's
-// order, and every branch lists the fork commit as parent with that commit present in the rows.
+// Guards the date-ordered walk: sibling branches forking from one commit interleave in git's order,
+// each listing the fork commit as parent.
 func TestGraphForkInterleaveDateOrder(t *testing.T) {
 	r := newRig(t)
 	repo := r.app.NewRepo("fork")

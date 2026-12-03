@@ -12,13 +12,13 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// Backend half of tests/ui/studio/e2e-mask-echo.spec.ts (contract e2e-mask-echo): a server that echoes a
-// kept or user value back in every spelling it takes on the wire shows the agent the reference only.
+// Backend half of tests/ui/studio/e2e-mask-echo.spec.ts (contract e2e-mask-echo): a server echoing
+// a kept or user value in any wire spelling shows the agent only the reference.
 
 const (
 	maskEchoKey = "e2e-mask-echo"
-	// echoValue differs in four forms: space, slash, plus and equals escape differently in a query and a path. It holds
-	// no character JSON escapes, which the echo route would escape a second time inside its own JSON.
+	// echoValue differs in four forms: space, slash, plus and equals escape differently in a query
+	// and a path; no character JSON escapes.
 	echoValue = "e2e mask/echo+Q9=z"
 )
 

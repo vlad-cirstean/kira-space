@@ -6,12 +6,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// ResponseHistoryService is the CollectionsService shape over Deps.Repos.ResponseHistory. No op-log row:
-// every method is one indexed local read or single-row write, not a network exchange.
+// ResponseHistoryService is the CollectionsService shape over Deps.Repos.ResponseHistory, with no
+// op-log row: each method is one local read or write.
 type ResponseHistoryService struct{ Deps appcore.Deps }
 
-// scopeKey computes the scope a history row's GENERATED column does (itemId when non-empty, else
-// "tab:"+tabId), so Go and SQLite never disagree about what a scope is.
+// scopeKey computes the scope a history row's GENERATED column does (itemId, else "tab:"+tabId), so
+// Go and SQLite agree.
 func scopeKey(itemID, tabID string) string {
 	if itemID != "" {
 		return itemID

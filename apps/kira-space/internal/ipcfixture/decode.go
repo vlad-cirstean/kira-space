@@ -6,8 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// The four LogicalPage variants, field for field from tests/ipc/support/types.ts, reusing page.ColumnDescriptor/PagePosition (same JSON
-// tags and order); truncatedRows is a tests/ui-only field decodePage never produces.
+// The four LogicalPage variants, field for field from tests/ipc/support/types.ts, reusing
+// page.ColumnDescriptor/PagePosition; truncatedRows is tests/ui-only, never produced by decodePage.
 
 // LogicalTabularPage is types.ts's LogicalTabularPage.
 type LogicalTabularPage struct {
@@ -49,7 +49,7 @@ type LogicalStreamPage struct {
 	VisibilityTimeoutSeconds *int              `json:"visibilityTimeoutSeconds"`
 }
 
-// decodeColumn is decode.ts's decodeColumn, built on page.IsNull/page.CellText, never a hand-rolled reimplementation.
+// decodeColumn is decode.ts's decodeColumn, built on page.IsNull/page.CellText.
 func decodeColumn(chunk page.Chunk, rowCount int) []*string {
 	out := make([]*string, rowCount)
 	for row := 0; row < rowCount; row++ {
@@ -62,8 +62,8 @@ func decodeColumn(chunk page.Chunk, rowCount int) []*string {
 	return out
 }
 
-// DecodePage is decode.ts's decodePage: a real page.Page -> one of the four Logical*Page structs
-// above, dropping fetchedAt/byteSize (wall-clock/size-derived, would churn every fixture).
+// DecodePage is decode.ts's decodePage: a page.Page to one Logical*Page struct, dropping
+// fetchedAt/byteSize, which would churn every fixture.
 func DecodePage(p page.Page) (any, error) {
 	switch v := p.(type) {
 	case page.TabularPage:

@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// WireOpID maps a readable fixture label ("be-read-orders") to a stable UUID-shaped op id, because
-// the host refuses a non-UUID op id. A real UUID passes through. The recorded fixtures keep the label.
+// WireOpID maps a readable fixture label ("be-read-orders") to a stable UUID-shaped op id, since
+// the host refuses non-UUIDs; a real UUID passes through.
 func WireOpID(label string) string {
 	if label == "" || ids.IsUUID(label) {
 		return label

@@ -211,7 +211,8 @@ func mustAtoi(t *testing.T, s string) int {
 	return n
 }
 
-// UI half: tests/ui/studio/http-request.spec.ts "cookie jar is opt-in per request" and "Clear cookie jar asks first and clears".
+// UI half: tests/ui/studio/http-request.spec.ts "cookie jar is opt-in per request" and "Clear
+// cookie jar asks first and clears".
 func TestCookieJar(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)

@@ -27,8 +27,8 @@ const (
 // ReasonCancelled is the Reason of a probe whose caller went away.
 const ReasonCancelled = "the request was cancelled"
 
-// Step runs run under its own timeout and classifies the end, in order: own timeout, caller cancellation (a killed process's error says
-// nothing about the CLI), start error (returned), non-zero exit.
+// Step runs under its own timeout and classifies the end in order: own timeout, caller
+// cancellation, start error, non-zero exit.
 func Step(ctx context.Context, timeout time.Duration, run func(context.Context) (Output, error)) (Output, Fault, error) {
 	stepCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()

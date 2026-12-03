@@ -12,8 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// J-GIT-021 (+ J-GIT-022): a switch preflight goes stale. The tree turning clean means no empty
-// stash and no error; a merge started outside means the op refuses, with stash and discard alike.
+// J-GIT-021 (+ J-GIT-022): a switch preflight goes stale; a tree turning clean means no empty
+// stash, an outside merge makes the op refuse.
 func TestCheckoutPreflightGoesStale(t *testing.T) {
 	setup := func(t *testing.T) (*rig, *flowharness.Repo, string) {
 		r := newRig(t)
@@ -83,8 +83,8 @@ func TestCheckoutPreflightGoesStale(t *testing.T) {
 	})
 }
 
-// J-GIT-023: checkout of a tag and a typed sha detaches, a remote-only branch creates a tracking
-// branch, an existing diverged local branch is not reset, an option-shaped target never spawns.
+// J-GIT-023: a tag or typed sha detaches, a remote-only branch tracks, a diverged local branch is
+// not reset, an option-shaped target never spawns.
 func TestCheckoutTargets(t *testing.T) {
 	r := newRig(t)
 	seed := r.app.NewRepo("seed")

@@ -19,7 +19,8 @@ var proofChainMask = flowharness.Mask("id", "proofId", "taskId", "sessionId", "c
 
 const proofTable = `{"columns":[{"name":"id","type":"number"}],"rows":[[1]]}`
 
-// writeProof writes proofs/<slug>/proof.md with one table step per name in views and a markdown step with a mermaid fence for "markdown".
+// writeProof writes proofs/<slug>/proof.md with one table step per name in views and a markdown
+// step with a mermaid fence for "markdown".
 func writeProof(t *testing.T, folder, slug, name string, views ...string) {
 	t.Helper()
 	var b strings.Builder
@@ -104,7 +105,7 @@ func TestProofChain(t *testing.T) {
 	}
 }
 
-// J-PRF-020: a proof of a task survives a stage move and an archive/restore: the rows and the folder stay.
+// J-PRF-020: a task's proof survives a stage move and an archive/restore: rows and folder stay.
 func TestProofSurvivesStageMoveAndArchive(t *testing.T) {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))

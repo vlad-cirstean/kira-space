@@ -54,8 +54,8 @@ func TestEnvironmentFiles(t *testing.T) {
 		t.Fatalf("environments = %v, want dev, prod, Stage Env", names())
 	}
 
-	// Removing the active environment's file: the list loses it, nothing stays active, and a send
-	// that names it resolves the collection's value.
+	// Removing the active environment's file: the list loses it, nothing stays active, a send
+	// naming it resolves the collection's value.
 	if err := vs.SetActiveEnvironment(bridge.VariablesEnvironmentIDArgs{ID: prod.ID}); err != nil {
 		t.Fatal(err)
 	}
@@ -114,8 +114,8 @@ func TestActiveEnvironmentResolvesBase(t *testing.T) {
 	}
 }
 
-// J-ENV-010. A plain variable's earlier values are kept as history; reverting is writing the old
-// value back, and the file then holds exactly the bytes it held before the first edit.
+// J-ENV-010: a plain variable's earlier values are kept as history; reverting writes the old value
+// back, restoring the original bytes.
 func TestVariableHistoryAndRevert(t *testing.T) {
 	app := flowharness.New(t)
 	env := app.SeedEnvironment(t, "Hist", flowharness.APIVar{Name: "base", Value: "https://one.test"})

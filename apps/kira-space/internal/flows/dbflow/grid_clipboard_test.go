@@ -11,8 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 )
 
-// hostileCells is the `name` column of the clipboard table: formula starters, control characters,
-// quoting, multi-byte text, NULL, empty and whitespace-only values.
+// hostileCells is the clipboard table's `name` column: formula starters, control characters,
+// quoting, multi-byte text, NULL, empty and blank values.
 var hostileCells = []*string{
 	sp("=1+2"), sp("+x"), sp("-y"), sp("@z"), sp("\tlead"), sp("a\rb"), sp("x\ty"), sp("l1\nl2"),
 	sp(`say "hi"`), sp("😀 ok"), sp("שלום עולם"), sp(strings.Repeat("ü", 4000)), nil, sp(""), sp("   "),
@@ -58,8 +58,8 @@ func jsonString(t *testing.T, v any) string {
 	return strings.TrimSuffix(b.String(), "\n")
 }
 
-// J-GRID-010 / J-GRID-011 (contract studio-grid-clipboard): the engine hands back every hostile
-// value byte-for-byte, and the contract holds the clipboard text the grid must produce for them.
+// J-GRID-010 / J-GRID-011 (contract studio-grid-clipboard): the engine returns every hostile value
+// byte-for-byte; the contract holds the grid's clipboard text.
 func TestGridClipboardBytesContract(t *testing.T) {
 	app := flowharness.New(t)
 	path := filepath.Join(t.TempDir(), "clip.db")
@@ -105,8 +105,8 @@ func TestGridClipboardBytesContract(t *testing.T) {
 	app.Contract(t, "studio-grid-clipboard", "copy:json", "[\n"+strings.Join(objs, ",\n")+"\n]")
 }
 
-// J-GRID-036 (OQ-GRID-2): a cell over the engine's 64 KiB display cap comes back clipped and flagged,
-// so the grid can tell the user a copy holds the shortened text.
+// J-GRID-036 (OQ-GRID-2): a cell over the 64 KiB display cap comes back clipped and flagged, so the
+// grid can say a copy is shortened.
 func TestGridReadFlagsClippedCell(t *testing.T) {
 	app := flowharness.New(t)
 	path := filepath.Join(t.TempDir(), "clip.db")

@@ -18,7 +18,8 @@ func TestIncognitoLeavesNoTrace(t *testing.T) {
 	srv := flowharness.HTTP(t)
 	gsrv := flowharness.GRPC(t)
 
-	// Control: the same sends without incognito leave rows and bytes, so the scan below is meaningful.
+	// Control: the same sends without incognito leave rows and bytes, so the scan below means
+	// something.
 	control := get(srv.URL + "/status?path=control-9e8d7c")
 	send(t, app, control)
 	controlCall := bridge.GrpcCallArgs{
@@ -86,8 +87,8 @@ func TestIncognitoLeavesNoTrace(t *testing.T) {
 	}
 }
 
-// The renderer generates dynamic values ({{$uuid}}, {{$timestamp}}) before a send, so the IPC layer
-// only ever carries a secret reference; history keeps the template of what it was given.
+// The renderer generates dynamic values ({{$uuid}}, {{$timestamp}}) before a send, so IPC only
+// carries a secret reference; history keeps the given template.
 func TestDynamicValues(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)

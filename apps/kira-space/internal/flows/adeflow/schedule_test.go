@@ -29,7 +29,7 @@ func tick(t *testing.T, clock *fakeclock.Clock, d time.Duration) {
 	clock.Advance(d)
 }
 
-// scheduledRun waits for the n-th scheduled run of a script (0-based, oldest first) to reach state.
+// scheduledRun waits for a script's n-th scheduled run (0-based, oldest first) to reach state.
 func scheduledRun(t *testing.T, f *autoFixture, scriptID string, n int, state string) scriptruns.Run {
 	t.Helper()
 	var got scriptruns.Run
@@ -176,7 +176,7 @@ func TestSchedulePickerListsTasks(t *testing.T) {
 		t.Fatalf("stored schedule = %+v, want the task kept", updated.Schedule)
 	}
 
-	// An unsaved script has no id to preview, so the picker has nothing to list.
+	// An unsaved script has no id to preview, so the picker lists nothing.
 	unsaved, err := f.app.W.ScriptRuns.Preview(scriptruns.RunArgs{ListTasks: true})
 	f.app.Contract(t, "schedule-task-picker", "ScriptRunsService.Preview#unsaved", map[string]any{"error": errText(err), "tasks": unsaved.Needs.Tasks})
 }
