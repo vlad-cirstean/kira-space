@@ -106,7 +106,6 @@ func (p *Provider) RenderSettings(s harness.AgentSettings, kind harness.LaunchKi
 	return out, nil
 }
 
-// mergeRules appends src's entries to dst, key by key, in order.
 func mergeRules(dst, src map[string]*ruleSet) {
 	for k, r := range src {
 		d := dst[k]
@@ -152,7 +151,6 @@ func withAppConfig(doc map[string]any, app *harness.AppConfig) error {
 	return nil
 }
 
-// checkMarks refuses a document holding a substitution mark: OpenCode would expand it.
 func checkMarks(b []byte) error {
 	for _, mark := range substitutionMarks {
 		if bytes.Contains(b, []byte(mark)) {

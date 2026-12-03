@@ -30,9 +30,8 @@ const (
 // client.
 type Item struct {
 	// ID is "<kind>:<ref>", stable for the item's life.
-	ID   string `json:"id"`
-	Kind string `json:"kind"`
-	// CreatedAt and ExpiresAt are ms; ExpiresAt 0 means no expiry.
+	ID        string    `json:"id"`
+	Kind      string    `json:"kind"`
 	CreatedAt int64     `json:"createdAt"`
 	ExpiresAt int64     `json:"expiresAt"`
 	Origin    Origin    `json:"origin"`
@@ -42,8 +41,7 @@ type Item struct {
 	// AgentNote is the agent's own sentence asking for this item; "" for none.
 	AgentNote string          `json:"agentNote,omitempty"`
 	Payload   json.RawMessage `json:"payload"`
-	// Title is the prompt router title; the view never reads it.
-	Title string `json:"-"`
+	Title     string          `json:"-"`
 }
 
 type Origin struct {
@@ -98,7 +96,6 @@ type Queue struct {
 	em     notify.OrderedEmitter[[]Item]
 }
 
-// New returns a queue; sink may be nil, which routes no prompts.
 func New(sink prompts.Sink) *Queue {
 	return &Queue{prompts: sink, items: map[string]Item{}, owners: map[string]Owner{}}
 }
@@ -109,7 +106,6 @@ func (q *Queue) Register(kind string, o Owner) {
 	q.mu.Unlock()
 }
 
-// OnChange subscribes to the full item list after every change.
 func (q *Queue) OnChange(fn func([]Item)) (unsubscribe func()) { return q.em.Subscribe(fn) }
 
 func (q *Queue) listLocked() []Item {

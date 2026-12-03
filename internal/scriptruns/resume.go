@@ -192,7 +192,6 @@ func (s *Service) prepareApp(prov harness.Provider, stem string) (agentcfg.Prepa
 	})
 }
 
-// providerGone maps an unregistered stored provider to its user-facing error.
 func providerGone(err error) error {
 	if errors.Is(err, harness.ErrProviderGone) {
 		return ipcerr.T(ipcerr.CodeConflict, "backend.core.agent.providerGone.body", nil)
@@ -208,7 +207,6 @@ func (s *Service) agentFor(id string) (harness.Provider, error) {
 	return s.Agent.For(id)
 }
 
-// contextFile is the agent context path of a launch, "" for none.
 func (s *Service) contextFile() (string, error) {
 	if s.ContextFile == nil {
 		return "", nil

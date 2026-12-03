@@ -77,6 +77,8 @@
 - scripts/check-ui-primitives.sh:146 (38 words): grammar, rule table row format.
 - internal/agentport/agentport.go:1 (40 words): security boundary, sole reader of provider credential-bearing files.
 - .github/workflows/release.yml:115 (27 words): comment inside a run script, text is shell code.
+- internal/harness/opencode/facts.go budget: upstream-behaviour fact table, each line a measured OpenCode fact.
+- internal/harness/claude/hermetic.go budget: upstream-behaviour fact table, Claude launch sources.
 
 ## Cross-stream
 

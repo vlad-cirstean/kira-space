@@ -20,16 +20,14 @@ import (
 const EnvContract = "KIRA_CONTRACT"
 
 var (
-	uuidRe = regexp.MustCompile(`[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}`)
-	nanoRe = regexp.MustCompile(ids.Pattern)
-	wtRe   = regexp.MustCompile(`\bwt_[0-9a-hjkmnp-tv-z]{10}\b`)
-	// noteStampRe is the creation stamp a task note file name carries (notes/<stamp>-<id>.md).
+	uuidRe      = regexp.MustCompile(`[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}`)
+	nanoRe      = regexp.MustCompile(ids.Pattern)
+	wtRe        = regexp.MustCompile(`\bwt_[0-9a-hjkmnp-tv-z]{10}\b`)
 	noteStampRe = regexp.MustCompile(`(notes/)\d{8}T\d{6}`)
 	timeRe      = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})`)
 
 	contractMu sync.Mutex
-	// numbering keeps <id:n> consistent across the keys one test stores in one file.
-	numbering = map[string]*numbers{}
+	numbering  = map[string]*numbers{}
 )
 
 type numbers struct{ ids map[string]int }

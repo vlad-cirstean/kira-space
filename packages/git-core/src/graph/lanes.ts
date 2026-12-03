@@ -77,8 +77,6 @@ function neighbourColorsOf(state: MutableState, lane: number): number[] {
   return colors;
 }
 
-/** Finds the leftmost lane in `[0, laneCount)` whose `openLanes` value equals `row`, skipping
- *  `skip` if given. -1 if none. */
 function findExpectingLane(state: MutableState, row: number, skip: number | undefined): number {
   for (let lane = 0; lane < state.laneCount; lane++) {
     if (lane === skip) continue;
@@ -135,7 +133,6 @@ export function assignLanes(
   for (let row = input.from; row < input.to; row++) {
     const localRow = row - input.from;
 
-    // Step 1: claim the leftmost lane already expecting this row, or allocate one.
     let claimedLane = findExpectingLane(state, row, undefined);
     if (claimedLane === -1) {
       claimedLane = allocateLane(state);

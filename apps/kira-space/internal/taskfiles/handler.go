@@ -28,11 +28,8 @@ type Handler interface {
 	// Diff compares the file's accepted cache with the parsed content; nil parsed means the file is
 	// gone.
 	Diff(ctx context.Context, tx Tx, taskID, rel string, class Class, parsed Parsed) ([]Change, error)
-	// Apply writes the accepted changes to the cache; the others stay out.
 	Apply(ctx context.Context, tx Tx, taskID, rel string, class Class, parsed Parsed, accepted []Change) error
-	// Adopt makes the cache equal the whole parsed file: the file is truth.
 	Adopt(ctx context.Context, tx Tx, taskID, rel string, class Class, parsed Parsed) error
-	// Remove drops the cache of a file that is gone.
 	Remove(ctx context.Context, tx Tx, taskID, rel string, class Class) error
 	// Render rebuilds the accepted file from the cache; false when no accepted copy exists.
 	Render(ctx context.Context, tx Tx, taskID, rel string, class Class) ([]byte, bool, error)

@@ -23,8 +23,6 @@ const envelopePrefix = "kira:v3:"
 // headless container.
 const insecureKeyMaterial = "kira-studio:v2:insecure-development-key"
 
-// Cipher never fails to construct: an unavailable backend is a valid Cipher whose Encrypt/Decrypt
-// refuse with E_SECRET_STORE.
 type Cipher struct {
 	status Status
 	aead   cipher.AEAD // nil when status.Available is false
@@ -36,8 +34,6 @@ func New() *Cipher {
 	return build(probe(runtime.GOOS, os.Getenv("KIRA_INSECURE_SECRETS"), loadOrCreateKey))
 }
 
-// NewInsecure is the hardcoded-key cipher, unavailable when available is false; for test harnesses
-// only, since the OS keychain prompt blocks CI.
 func NewInsecure(available bool) *Cipher {
 	env := ""
 	if available {

@@ -18,8 +18,7 @@ type OpenArgs struct {
 	WindowKey  string `json:"windowKey"`
 	// Command, when non-empty, runs as `$SHELL -l -i -c Command` instead of a plain login shell: a
 	// Claude Code or script launch's initial command.
-	Command string `json:"command"`
-	// "" is accepted and treated as LaunchKindShell, so an older caller keeps working.
+	Command    string `json:"command"`
 	LaunchKind string `json:"launchKind"`
 	// ScriptID, only with LaunchKindScript, makes the host load the stored script: its command and
 	// resolved folder replace Cwd and Command, which are ignored.
@@ -27,9 +26,7 @@ type OpenArgs struct {
 	// ScriptLaunchToken, only with ScriptID, is the single-use token a confirmed run dialog got
 	// from scriptRuns.Start: it carries the run's folder and environment.
 	ScriptLaunchToken string `json:"scriptLaunchToken"`
-	// AgentLaunchToken, only with launchKind agent, is the single-use token for a host-held launch
-	// env; Command must match it.
-	AgentLaunchToken string `json:"agentLaunchToken"`
+	AgentLaunchToken  string `json:"agentLaunchToken"`
 }
 
 const MaxLaunchTokenBytes = 64

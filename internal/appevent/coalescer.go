@@ -23,8 +23,6 @@ type Coalescer[T, F any] struct {
 	done    bool
 }
 
-// NewCoalescer flushes when the accumulated size reaches maxSize, or interval after the first
-// unflushed push, whichever is first.
 func NewCoalescer[T, F any](interval time.Duration, maxSize int, sizeOf func(T) int, flush func(batch []T, done bool, final F)) *Coalescer[T, F] {
 	return &Coalescer[T, F]{interval: interval, maxSize: maxSize, sizeOf: sizeOf, flush: flush}
 }

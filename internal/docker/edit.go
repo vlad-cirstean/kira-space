@@ -34,7 +34,6 @@ var (
 	cpusetRe = regexp.MustCompile(`^\d+(-\d+)?(,\d+(-\d+)?)*$`)
 )
 
-// Resources is the in-place editable limit set; zero means "no limit" except where noted.
 type Resources struct {
 	CPUShares         int64  `json:"cpuShares"`
 	NanoCPUs          int64  `json:"nanoCpus"`
@@ -162,7 +161,6 @@ func invalid(field, key string, params map[string]string) error {
 	return withField(ipcerr.T(ipcerr.CodeBadRequest, key, params), field)
 }
 
-// invalidRaw refuses a form value with text from the engine, verbatim.
 func invalidRaw(field, msg string) error {
 	return withField(ipcerr.BadRequest(msg), field)
 }
@@ -558,7 +556,6 @@ func sameNetworks(a, b []EditNetwork) bool {
 	return true
 }
 
-// validateRecreate checks the parts of rc that need no engine.
 func validateRecreate(cur EditSpec, in InPlaceSpec, rc RecreateSpec) error {
 	if cur.AutoRemove {
 		return ipcerr.T(ipcerr.CodeBadRequest, "backend.core.docker.edit.autoRemoveRecreate.body", nil)

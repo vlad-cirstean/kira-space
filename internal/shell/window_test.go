@@ -35,8 +35,6 @@ func (f *fakeWindowStore) boundsOf(key string) (shell.WindowBounds, bool) {
 
 var sentinelBounds = shell.WindowBounds{X: 111, Y: 222, Width: 333, Height: 444}
 
-// newAttachedWindow builds a fake WindowStore and a real, display-less *application.WebviewWindow
-// (testApp never calls Run(), so its impl stays nil).
 func newAttachedWindow(t *testing.T) (*application.WebviewWindow, *fakeWindowStore) {
 	t.Helper()
 	win := testApp.Window.NewWithOptions(application.WebviewWindowOptions{})
@@ -156,8 +154,6 @@ func TestOptions_CustomTitleBarPosture(t *testing.T) {
 	}
 }
 
-// TestOptions_StoredBoundsOverrideTheClamp: the clamp applies only without a stored rectangle; a
-// persisted one restores exactly.
 func TestOptions_StoredBoundsOverrideTheClamp(t *testing.T) {
 	rec := shell.WindowRecord{
 		Key:    "main",

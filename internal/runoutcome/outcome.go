@@ -20,15 +20,14 @@ const (
 type Source string
 
 const (
-	SourceAgent   Source = "agent"
-	SourceExit    Source = "exit"
-	SourceTimeout Source = "timeout"
-	SourceStart   Source = "start"
-	SourceUser    Source = "user"
-	SourceRestart Source = "restart"
-	SourceVerify  Source = "verify"
-	SourceBudget  Source = "budget"
-	// SourceSchedule is a scheduled run skipped by the scheduler itself.
+	SourceAgent    Source = "agent"
+	SourceExit     Source = "exit"
+	SourceTimeout  Source = "timeout"
+	SourceStart    Source = "start"
+	SourceUser     Source = "user"
+	SourceRestart  Source = "restart"
+	SourceVerify   Source = "verify"
+	SourceBudget   Source = "budget"
 	SourceSchedule Source = "schedule"
 )
 
@@ -48,8 +47,7 @@ type Outcome struct {
 	OutputTail string `json:"outputTail,omitempty"`
 	Summary    string `json:"summary,omitempty"`
 	// Result is the id of the step result an agent reported through finish_step; empty otherwise.
-	Result string `json:"result,omitempty"`
-	// CostUSD is what a Claude run reported spending; nil when it reported none.
+	Result            string   `json:"result,omitempty"`
 	CostUSD           *float64 `json:"costUsd,omitempty"`
 	PermissionDenials []string `json:"permissionDenials,omitempty"`
 }
@@ -98,14 +96,12 @@ const (
 	EndWindow
 	EndQuit
 	EndRestart
-	// EndResumeLost is a resume whose agent conversation is gone.
 	EndResumeLost
 )
 
 // Agent names the agent in outcome texts: Label as a name ("Claude"), Command as typed ("claude").
 type Agent struct{ Label, Command string }
 
-// Namer is what AgentOf reads; a harness provider satisfies it.
 type Namer interface {
 	Label() string
 	Command() string

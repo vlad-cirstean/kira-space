@@ -11,8 +11,7 @@ const (
 	TriggerManual    Trigger = "manual"
 	TriggerADE       Trigger = "ade"
 	TriggerScheduled Trigger = "scheduled"
-	// TriggerMCP is a run an agent started through the Database MCP server.
-	TriggerMCP Trigger = "mcp"
+	TriggerMCP       Trigger = "mcp"
 )
 
 // Run kinds.
@@ -66,7 +65,6 @@ type Run struct {
 	// its Claude session can continue.
 	ResumedFrom string `json:"resumedFrom"`
 	Resumable   bool   `json:"resumable"`
-	// Set when the run was started for an ADE task (Kira Space); empty otherwise.
 	TaskID      string `json:"taskId"`
 	TaskTitle   string `json:"taskTitle"`
 	BranchID    string `json:"branchId"`

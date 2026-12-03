@@ -20,7 +20,6 @@ export type DecorationRef =
 
 export interface CommitRecord {
   readonly sha: string;
-  /** Empty for a root commit; 3+ entries for an octopus merge. */
   readonly parents: readonly string[];
   readonly author: CommitIdentity;
   readonly committer: CommitIdentity;
@@ -42,11 +41,9 @@ export interface FileChange {
   readonly path: string;
   /** Set for `renamed`/`copied` only. */
   readonly originalPath: string | undefined;
-  /** Set for `renamed`/`copied` only — the `-M`/`-C` similarity score, 0-100. */
   readonly similarity: number | undefined;
 }
 
-/** `%G?`'s raw signature-verification code: good, bad, unknown key, expired, etc. */
 export type SignatureStatus = 'G' | 'B' | 'U' | 'X' | 'Y' | 'R' | 'E' | 'N';
 
 export interface CommitSignature {
@@ -59,7 +56,6 @@ export interface CommitDetail extends CommitRecord {
   /** The message body, trailer paragraph already removed — everything
    *  else after the subject line, per git's own %b convention. */
   readonly body: string;
-  /** Git's own `%(trailers:only=true,unfold=true)` parse — folded onto one line each. */
   readonly trailers: readonly CommitTrailer[];
   readonly signature: CommitSignature;
   /** Which parent `files` (and any requested `FileDiff`) is diffed against — 0 for a non-merge. */

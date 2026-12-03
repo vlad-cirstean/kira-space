@@ -52,7 +52,6 @@ func (s *Service) scheduled(scriptID string) (*scripts.CustomScript, error) {
 	return rec, nil
 }
 
-// SchedulePreview resolves the run a script's schedule would start, as the confirm popup shows it.
 func (s *Service) SchedulePreview(scriptID string, secrets map[string][]string) (Preview, error) {
 	rec, err := s.scheduled(scriptID)
 	if err != nil {
@@ -131,7 +130,6 @@ func overlapText(rec scripts.CustomScript, active Run) string {
 	return fmt.Sprintf("the previous run is still running (started %s)", clockText(started, rec.Schedule))
 }
 
-// skip records a scheduled run that did not start, due at due.
 func (s *Service) skip(rec scripts.CustomScript, due time.Time, reason string) {
 	o := runoutcome.Skipped(reason, runoutcome.SourceSchedule)
 	now := s.now()
@@ -141,7 +139,6 @@ func (s *Service) skip(rec scripts.CustomScript, due time.Time, reason string) {
 	})
 }
 
-// skipWaiting ends the waiting runs matched by by/value as skipped.
 func (s *Service) skipWaiting(by, value, reason string, src runoutcome.Source) {
 	runs, err := s.Runs.SkipWaiting(by, value, reason, src, s.now())
 	if err != nil {
