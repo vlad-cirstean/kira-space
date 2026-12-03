@@ -1,6 +1,6 @@
 #!/bin/sh
-# Every var(--prefix-...) reference in a layer's source tree must resolve to a definition in that
-# layer's definition files. A grep-and-comm guard (stylelint is not in the toolchain).
+# Every var(--prefix-...) in a layer's source must resolve to a definition in that layer's
+# definition files. A grep-and-comm guard; stylelint is not in the toolchain.
 set -e
 
 cd "$(dirname "$0")/.."

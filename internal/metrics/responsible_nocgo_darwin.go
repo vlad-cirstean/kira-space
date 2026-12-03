@@ -2,8 +2,8 @@
 
 package metrics
 
-// Fails closed exactly as the real cgo implementation does on an unresolved pid — -1 under
-// includeHelper's rule means "exclude", under-counting rather than over-counting.
+// Fails closed like the cgo implementation on an unresolved pid: -1 means "exclude" under
+// includeHelper, so it under-counts rather than over-counts.
 const responsibilityTracked = true
 
 func responsiblePID(pid int32) int32 {

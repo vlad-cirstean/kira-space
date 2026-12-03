@@ -2,7 +2,8 @@
 
 // SQLite demo database. Run: bun scripts/demo-dbs/sqlite/seed.ts
 //
-// SQLite has no server and no compose service: a connection needs a file, so this script builds one with the module the app's adapter uses (`node:sqlite`). It mirrors ../mysql/init.sql + ../mysql/seed.sql (customers, customer_addresses, categories, products, orders, order_items, reviews, data_types_demo) in SQLite's type vocabulary (no ENUM/SET/geometry/YEAR/BIT; UUID and JSON stay TEXT-affinity as in the adapter's fixture) and generates rows in JS, not a WITH RECURSIVE numbers CTE, to stay dependency-free.
+// Mirrors ../mysql/init.sql and seed.sql in SQLite's type vocabulary, built with `node:sqlite` like
+// the adapter. Rows come from JS, not a recursive CTE, to stay dependency-free.
 
 import { existsSync, unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';

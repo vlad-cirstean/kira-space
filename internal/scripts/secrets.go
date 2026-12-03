@@ -37,8 +37,8 @@ func (r *Repo) secretStatus() secrets.Status {
 	return r.Secrets.Status()
 }
 
-// SecretValues opens the saved secret values of one script. unreadable names a value that failed
-// to decrypt, which a run treats as absent.
+// SecretValues opens one script's saved secret values; unreadable names a value that failed to
+// decrypt, which a run treats as absent.
 func (r *Repo) SecretValues(id string) (vals map[string]string, unreadable map[string]error, err error) {
 	if r.Secrets == nil {
 		return map[string]string{}, map[string]error{}, nil
@@ -81,8 +81,8 @@ func (r *Repo) pruneUnsecret(id string, params []Param) error {
 	return nil
 }
 
-// planSecrets validates secret values against the secret params and the store: set holds the values
-// to seal, cleared the names to drop.
+// planSecrets validates secret values against the secret params and store: set holds values to
+// seal, cleared names to drop.
 func (r *Repo) planSecrets(params []Param, values map[string]*string) (set map[string]string, cleared map[string]bool, err error) {
 	secretParams := map[string]bool{}
 	for _, p := range params {
@@ -117,8 +117,8 @@ func (r *Repo) planSecrets(params []Param, values map[string]*string) (set map[s
 	return set, cleared, nil
 }
 
-// SetSecrets saves (string) or clears (nil) the values of secret params of id, in one transaction.
-// Returns a wrapped sql.ErrNoRows for an unknown id.
+// SetSecrets saves (string) or clears (nil) id's secret param values in one transaction, wrapping
+// sql.ErrNoRows for an unknown id.
 func (r *Repo) SetSecrets(id string, values map[string]*string) error {
 	rec, err := r.Get(id)
 	if err != nil {

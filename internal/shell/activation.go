@@ -8,7 +8,7 @@ import (
 )
 
 // Registering is load-bearing: the app delegate posts an event only when a listener exists
-// (application_darwin_delegate.m). Never fires on Linux.
+// (application_darwin_delegate.m); never fires on Linux.
 func AttachActivationTrace(app *application.App) (detach func()) {
 	evs := []struct {
 		t    events.ApplicationEventType

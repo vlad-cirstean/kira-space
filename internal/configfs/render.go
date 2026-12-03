@@ -10,8 +10,8 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// A string a YAML reader would re-type (yes, 1.0, ~) is quoted and a multi-line string is a literal
-// block, so reading the file back yields the same values.
+// A string a YAML reader would re-type (yes, 1.0, ~) is quoted and a multi-line one is a literal
+// block, so a read-back matches.
 func RenderYAML(v any, header string) ([]byte, error) {
 	raw, err := json.Marshal(v)
 	if err != nil {

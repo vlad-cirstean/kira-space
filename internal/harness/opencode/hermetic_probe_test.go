@@ -8,8 +8,8 @@ import (
 	"testing"
 )
 
-// TestHermeticDebugConfig checks the CLI fact the hermetic provider rests on (H-OC1): under the
-// redirected config home `debug config` has no user model, mcp or plugin, and keeps project mcp.
+// TestHermeticDebugConfig checks the CLI fact the hermetic provider rests on (H-OC1): the
+// redirected config home shows no user model, mcp or plugin, but keeps project mcp.
 func TestHermeticDebugConfig(t *testing.T) {
 	bin := os.Getenv("KIRA_OPENCODE_BIN")
 	if bin == "" {

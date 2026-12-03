@@ -1,7 +1,7 @@
 name: Release on merge
 
-# Auto-merge merges as github-actions, and GitHub starts no workflow from that merge's events, so
-# pull_request: closed alone would miss it.
+# Auto-merge acts as github-actions, which triggers no workflows, so `pull_request: closed` alone
+# would miss it.
 on:
   workflow_run:
     workflows: [PR]
@@ -20,8 +20,7 @@ on:
 
 permissions: {}
 
-# A single global group let a newer pending run cancel an older one, so a merge's own run could be
-# dropped.
+# A single global group let a newer pending run cancel an older one, dropping a merge's own run.
 concurrency:
   group: release-on-merge-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || github.run_id }}
   cancel-in-progress: false

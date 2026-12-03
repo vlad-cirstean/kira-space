@@ -30,14 +30,14 @@ var (
 )
 
 // SetMCPListTTL replaces how long an `opencode mcp list` result is reused and returns the restore
-// func (a flow test passes 0 to see a config change at once).
+// func; flow tests pass 0.
 func SetMCPListTTL(d time.Duration) (restore func()) {
 	prevList, prevPresence := mcpListTTL, mcpPresenceTTL
 	mcpListTTL, mcpPresenceTTL = d, d
 	return func() { mcpListTTL, mcpPresenceTTL = prevList, prevPresence }
 }
 
-// errMCPList is the only error a failed listing surfaces; the CLI's output never reaches it.
+// errMCPList is the only error a failed listing surfaces; CLI output never reaches it.
 var errMCPList = errors.New("could not list your OpenCode MCP servers")
 
 var (
@@ -46,7 +46,7 @@ var (
 	detailLine = regexp.MustCompile(`^\|\s+(\S.*)$`)
 )
 
-// Only name, transport, URL host or command base name and a status class are kept.
+// Keeps only name, transport, URL host or command base name, and a status class.
 func parseMCPList(out string) (servers []harness.UserServer, ok bool) {
 	servers = []harness.UserServer{}
 	out = ansi.ReplaceAllString(out, "")
@@ -120,7 +120,7 @@ func (p *Provider) UserMCPServers(ctx context.Context, dir string) ([]harness.Us
 }
 
 // UserMCPPresence is UserMCPServers for a presence check of the want names; with wait false it
-// never blocks (known is false unless a cached list has every name).
+// never blocks, and known is false unless a cached list has every name.
 func (p *Provider) UserMCPPresence(ctx context.Context, dir string, want []string, wait bool) (servers []harness.UserServer, known bool, err error) {
 	c := &p.mcpList
 	c.mu.Lock()
@@ -156,8 +156,8 @@ type listResult struct {
 	stale   bool
 }
 
-// userServers lists dir, reusing a result younger than ttl. The shared flight runs on a context
-// detached from the first caller; each caller waits under its own ctx.
+// userServers lists dir, reusing a result younger than ttl; the shared flight runs on a context
+// detached from the first caller, and each caller waits under its own ctx.
 func (p *Provider) userServers(ctx context.Context, dir string, ttl time.Duration) (servers []harness.UserServer, stale bool, err error) {
 	c := &p.mcpList
 	c.mu.Lock()

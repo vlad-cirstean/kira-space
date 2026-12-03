@@ -15,7 +15,7 @@ type nativeServer struct {
 	Disabled bool
 }
 
-// addServer adds the item of one native MCP server, or a skipped item with the reason.
+// addServer adds one native MCP server's item, or a skipped item with the reason.
 func (im *importer) addServer(name string, s nativeServer) {
 	id := "mcp/" + name
 	switch {

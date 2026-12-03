@@ -1,6 +1,6 @@
 #!/bin/sh
-# codegraph-setup.sh: installs and initializes CodeGraph, https://github.com/colbymchenry/codegraph.
-# Run once per fresh worktree before spawning a Claude session into it; never as a SessionStart hook.
+# Installs and initializes CodeGraph, github.com/colbymchenry/codegraph. Run once per fresh
+# worktree before spawning a Claude session; never as a SessionStart hook.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"

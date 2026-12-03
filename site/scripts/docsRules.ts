@@ -1,5 +1,5 @@
 /**
- * Each rule is a pure function over prose text; `checkDocument` parses Markdown and applies them.
+ * Rules are pure functions over prose text; `checkDocument` parses Markdown and applies them.
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';

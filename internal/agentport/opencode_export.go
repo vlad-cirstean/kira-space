@@ -14,8 +14,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// stripSchema drops the top-level "$schema" OpenCode inserts into the user's config on every run,
-// so a staleness hash ignores it.
+// stripSchema drops the top-level "$schema" OpenCode inserts on every run, so the staleness hash
+// ignores it.
 func stripSchema(b []byte) []byte {
 	v, err := hujson.Parse(b)
 	if err != nil || v.Find("/$schema") == nil {

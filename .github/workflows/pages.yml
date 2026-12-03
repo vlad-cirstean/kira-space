@@ -15,7 +15,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    # Cache miss: bindings setup, WebKit, frontend build, shots and site fill most of the budget.
+    # Cache miss: bindings, WebKit, frontend build, shots and site fill most of the budget.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7

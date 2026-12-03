@@ -1,4 +1,4 @@
-/** An exemption with no hit left is stale and fails, so the list only shrinks. */
+/** A stale exemption, one with no hit left, fails, so the list only shrinks. */
 import type { Hit, SourceRule } from './sourceRules';
 
 export interface Exemption {

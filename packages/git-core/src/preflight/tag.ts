@@ -3,7 +3,7 @@ import type { RefRecord } from '../model/ref.ts';
 import { isAnnotated } from '../model/tag.ts';
 import type { TagCreatePreflight } from './types.ts';
 
-/** A leading `-` and an empty string are rejected because git would read either as an option. */
+/** Rejects a leading `-` and the empty string: git reads either as an option. */
 export function validateRefName(name: string): {
   readonly valid: boolean;
   readonly error: TextRef | undefined;
@@ -47,8 +47,8 @@ export function classifyTagCreate(input: {
 
   const exists = input.existing !== undefined;
   const existingIsAnnotated = input.existing !== undefined && isAnnotated(input.existing);
-  // Probe P3: `git tag -f <name> <sha>` on an existing ANNOTATED tag silently downgrades it to
-  // lightweight unless `-a -m` is re-supplied. Only relevant to the "move it" (force) path.
+  // `git tag -f` on an existing annotated tag silently downgrades it to lightweight unless `-a -m`
+  // is re-supplied; only the force path.
   const requiresAnnotationToPreserve = exists && existingIsAnnotated;
 
   const verdict: TagCreatePreflight['verdict'] = !exists

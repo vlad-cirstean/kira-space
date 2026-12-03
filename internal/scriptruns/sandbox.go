@@ -16,8 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// sandbox.go confines a smart run in dir mode worktree: the default write policy on its worktree.
-// Studio and the other folder modes leave Service.Sandbox nil or are not confined.
+// sandbox.go confines a smart run in dir mode worktree with the default write policy on its
+// worktree; Studio and other folder modes leave Service.Sandbox nil.
 
 type smartSandbox struct {
 	policy  agentsandbox.Policy

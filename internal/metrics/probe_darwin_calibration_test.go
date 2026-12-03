@@ -9,8 +9,8 @@ import (
 	"time"
 )
 
-// Cannot run in this sandbox (no macOS toolchain); run it on a real Mac, and record the result,
-// including the machine's numer/denom, in docs/PERF.md.
+// Cannot run in this sandbox (no macOS toolchain): run on a real Mac and record the result, with
+// numer/denom, in docs/PERF.md.
 func TestDefaultProbe_CPUTimeMatchesGetrusage(t *testing.T) {
 	pid := int32(os.Getpid())
 
@@ -49,8 +49,8 @@ func timevalSeconds(tv syscall.Timeval) float64 {
 	return float64(tv.Sec) + float64(tv.Usec)/1e6
 }
 
-// burnCPU spins (not sleeps) for at least d of wall-clock time, so RUSAGE_SELF's Utime actually
-// accumulates something measurable within the test's own tolerance.
+// burnCPU spins (not sleeps) for at least d wall-clock so RUSAGE_SELF's Utime accumulates
+// measurably within tolerance.
 func burnCPU(d time.Duration) {
 	deadline := time.Now().Add(d)
 	x := 0

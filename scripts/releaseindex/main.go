@@ -1,4 +1,6 @@
-// Command releaseindex builds the release index (kira-space-releases.txt) that scripts/install.sh and the app read instead of the GitHub REST API (docs/PACKAGING.md §7). Reads the slurped releases listing on stdin, writes the index on stdout.
+// Command releaseindex builds the release index (kira-space-releases.txt) that scripts/install.sh
+// and the app read instead of the GitHub REST API (docs/PACKAGING.md §7), from the slurped releases
+// listing on stdin.
 //
 //	gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" |
 //	  go run ./scripts/releaseindex -asset kira-space-macos-arm64.dmg -publish v0.3.22

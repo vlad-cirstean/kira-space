@@ -1,6 +1,6 @@
 #!/bin/sh
-# Also fetches the chromium headless shell `ipc-frontend` and `e2e-real` need (the preinstalled
-# chromium is older than the repo's Playwright wants). Idempotent. Skip: KIRA_SKIP_WEBKIT=1.
+# Also fetches the chromium headless shell `ipc-frontend` and `e2e-real` need; the preinstalled
+# chromium is older than Playwright wants. Idempotent. Skip: KIRA_SKIP_WEBKIT=1.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -22,7 +22,7 @@ warn() {
   exit 0
 }
 
-# The revision dir is pinned by the repo's own @playwright/test, so ask it rather than glob.
+# The revision dir is pinned by the repo's @playwright/test, so ask it rather than glob.
 have_browser() {
   _loc="$(cd "$ROOT_DIR" && bunx playwright install --dry-run webkit 2>/dev/null |
     awk '/Install location:/ {print $3; exit}')"

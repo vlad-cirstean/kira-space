@@ -1,25 +1,27 @@
 package secrets
 
-// Scope is the kind of secret a ciphertext was sealed for, used as AES-GCM additional authenticated data, so a ciphertext decrypts only for its column kind.
+// Scope is the kind of secret a ciphertext was sealed for, used as AES-GCM additional data so it
+// decrypts only for its column kind.
 //
-// These strings are a storage format, not labels: changing one orphans every secret stored under it, as changing envelopePrefix does. cipher_test.go freezes them.
+// These strings are a storage format: changing one orphans every secret under it, as changing
+// envelopePrefix does; cipher_test.go freezes them.
 type Scope string
 
 const (
 	ScopeConnection      Scope = "connection"
 	ScopeVariable        Scope = "variable"
 	ScopeVariableHistory Scope = "variable-history"
-	// ScopeMaskKey is M5's own per-connection correlation key — connections.
-	// mask_correlation_key, read and written only by repos.MaskKeysRepo.
+	// ScopeMaskKey is M5's per-connection correlation key, connections.mask_correlation_key,
+	// touched only by repos.MaskKeysRepo.
 	ScopeMaskKey Scope = "mask-key"
 	// ScopeConnectionURI seals the whole connection URI — connections.uri, read and written
 	// only by repos.SecretsRepo.
 	ScopeConnectionURI Scope = "connection-uri"
-	// ScopeScriptParam seals a Runs secret param's saved value — secret_values rows owned by
-	// a custom script, read and written only through Store.
+	// ScopeScriptParam seals a Runs secret param's value: secret_values rows owned by a custom
+	// script, accessed only through Store.
 	ScopeScriptParam Scope = "script-param"
-	// ScopeAgentCredential seals a credential an agent setting references — secret_values
-	// rows of kira.db, owner "agent", read and written only through Store.
+	// ScopeAgentCredential seals a credential an agent setting references: kira.db secret_values
+	// rows, owner "agent", accessed only through Store.
 	ScopeAgentCredential Scope = "agent-credential"
 )
 

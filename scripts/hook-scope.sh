@@ -15,8 +15,8 @@ any() {
   printf '%s\n' "$1" | grep -Eq "$2"
 }
 
-# typecheck_targets <file list>: prints the `typecheck:*` script names the list touches, or the
-# word `full` when a changed TS/Vue file maps to no single project (shared package).
+# typecheck_targets <file list>: prints the `typecheck:*` scripts the list touches, or `full` when a
+# changed TS/Vue file maps to no single project.
 typecheck_targets() {
   # MessageKey derives from the catalog, so a catalog change can break any project.
   if printf '%s\n' "$1" | grep -q '^packages/theme/src/i18n/'; then
@@ -38,7 +38,7 @@ typecheck_targets() {
   done | tr ' ' '\n' | sort -u
 }
 
-# go_mod_dir <dir>: prints the dir holding the nearest go.mod at or above <dir> (`.` = root module).
+# go_mod_dir <dir>: prints the dir of the nearest go.mod at or above <dir> (`.` = root module).
 go_mod_dir() {
   _d="$1"
   while [ "$_d" != "." ] && [ "$_d" != "/" ] && [ ! -f "$_d/go.mod" ]; do
@@ -47,8 +47,8 @@ go_mod_dir() {
   echo "$_d"
 }
 
-# go_dirs <file list>: package dirs (./path) of changed Go files inside the root module.
-# Nested modules (apps/*/tests/claude) are excluded: the root `golangci-lint`/`go test` reject them.
+# go_dirs <file list>: package dirs of changed Go files in the root module; nested modules are
+# excluded since root `golangci-lint` and `go test` reject them.
 go_dirs() {
   printf '%s\n' "$1" | grep -E '\.go$' | xargs -r -n1 dirname | sort -u | while IFS= read -r _g; do
     [ "$(go_mod_dir "$_g")" = "." ] && echo "./$_g"
@@ -64,7 +64,7 @@ nested_go_mods() {
 }
 
 # UI specs run a built bundle against mocks, so Go code never reaches them; contract JSON and
-# bindings sit under the app dir and select it.
+# bindings under the app dir select it.
 ui_affects() {
   case "$1" in
     go.mod|go.sum|*/go.mod|*/go.sum|.golangci.yml|*/.golangci.yml) return 1 ;;

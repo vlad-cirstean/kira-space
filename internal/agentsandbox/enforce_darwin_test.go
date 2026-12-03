@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// enforceEnv is a fake home with a repo, a linked worktree on branch task/a and a second branch.
+// enforceEnv is a fake home with a repo, a linked worktree on task/a and a second branch.
 type enforceEnv struct {
 	home, repo, wt string
 	pol            Policy

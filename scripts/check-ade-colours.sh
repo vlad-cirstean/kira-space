@@ -9,7 +9,7 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 export LC_ALL=C
 
-# Both palettes live in tokens.css (hue and task status blocks), so the allowlist is empty.
+# Both palettes live in tokens.css, so the allowlist is empty.
 : >"$TMP/allow.raw"
 sort -u "$TMP/allow.raw" >"$TMP/allow"
 

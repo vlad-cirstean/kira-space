@@ -1,13 +1,17 @@
 import type { RefRecord } from './ref.ts';
 
-/** `objectType === "tag"` — never "does it have `annotation`", so this stays correct even before
- *  a caller has populated that field from a second source. */
+/**
+ * Tests `objectType === "tag"`, never "has `annotation`", so it holds before a caller fills that
+ * field.
+ */
 export function isAnnotated(ref: RefRecord): boolean {
   return ref.objectType === 'tag';
 }
 
-/** The commit a tag ref ultimately points at: the peeled commit for an annotated tag, the
- *  ref's own object id (already a commit) for a lightweight one. */
+/**
+ * The commit a tag ultimately points at: peeled for an annotated tag, the ref's own object id for a
+ * lightweight one.
+ */
 export function tagTargetCommit(ref: RefRecord): string {
   return ref.peeledObjectId ?? ref.objectId;
 }

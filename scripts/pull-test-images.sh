@@ -1,6 +1,6 @@
 #!/bin/sh
-# No kinds: every kind plus `flow`. Kinds: only those; `flow` is the pseudo-kind for the two
-# mirror-only flow images. --print lists the refs `docker save` needs and pulls nothing.
+# No kinds: all kinds plus `flow`, the pseudo-kind for the two mirror-only flow images. --print
+# lists the refs `docker save` needs and pulls nothing.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"

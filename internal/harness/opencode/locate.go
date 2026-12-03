@@ -12,8 +12,8 @@ import (
 
 var systemPaths = append([]string(nil), systemCandidates...)
 
-// SetSystemPaths replaces the system-wide candidates and returns the restore func. A flow test
-// passes none so the host's own install cannot change its outcome.
+// SetSystemPaths replaces the system-wide candidates and returns the restore func; flow tests pass
+// none so the host's install cannot change outcomes.
 func SetSystemPaths(paths ...string) (restore func()) {
 	prev := systemPaths
 	systemPaths = paths

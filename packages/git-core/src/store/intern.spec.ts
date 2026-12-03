@@ -66,8 +66,7 @@ describe('SubjectBuffer', () => {
 
   test('a lone surrogate round-trips through the fatal:false decoder without throwing', () => {
     const buffer = new SubjectBuffer();
-    // A lone high surrogate with no low surrogate — invalid UTF-16, but must not throw either
-    // on encode or on the subsequent decode.
+    // A lone high surrogate is invalid UTF-16 but must not throw on encode or decode.
     const lonely = 'before\uD800after';
     expect(() => buffer.append(lonely)).not.toThrow();
     expect(() => buffer.at(0)).not.toThrow();
@@ -98,7 +97,7 @@ describe('SubjectBuffer', () => {
       buffer.append('bb');
       buffer.append('ccc');
       buffer.append('dddd');
-      // Full offsets: [0, 1, 3, 6, 10]. Slicing rows [1, 3) ("bb", "ccc") must rebase to [0, 3].
+      // Offsets [0, 1, 3, 6, 10]: slicing rows [1, 3) must rebase to [0, 3].
       const { bytes, offsets } = buffer.rangeBytes(1, 3);
       expect(Array.from(offsets)).toEqual([0, 2, 5]);
       expect(new TextDecoder().decode(bytes)).toBe('bbccc');

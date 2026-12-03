@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 /**
- * UI audit: finds reimplementation and display drift across the frontend. Discovery only: heuristic and noisy by design, never wired into `lint` or hooks (enforcement lives in the guard scripts). Stateless: reads no ledger, allowlist or baseline.
- *
- *   bun run audit:ui [--channel c1|...|c7] [--out <file>]
+ * UI audit: finds reimplementation and display drift across the frontend. Heuristic and noisy by
+ * design, never in `lint` or hooks. Stateless: no ledger, allowlist or baseline. bun run audit:ui
+ * [--channel c1|...|c7] [--out <file>]
  */
 import { writeFileSync } from 'node:fs';
 import { runClasses } from './classes';

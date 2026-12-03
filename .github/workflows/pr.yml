@@ -12,7 +12,7 @@ concurrency:
   group: pr-${{ github.ref }}
   cancel-in-progress: true
 
-# Only the aggregates and the `go-split` consumer `go-shard` `needs`; every other job starts at
+# Only the aggregates and `go-split`'s consumer `go-shard` use `needs`; every other job starts at
 # once.
 jobs:
   # Also `verify:packaging`: its S18 self-test runs the source-only scan under macOS grep.
@@ -53,8 +53,8 @@ jobs:
           go test -tags imagecliptest ./apps/kira-space/internal/imageclip/...
           CGO_ENABLED=0 go vet ./internal/fswatch
 
-  # Lint, typecheck, frontend builds, lint:dead, verify:packaging and the bun unit tests: nothing
-  # here touches cgo or darwin build tags.
+  # Lint, typecheck, frontend builds, lint:dead, verify:packaging, bun unit tests: no cgo or darwin
+  # tags.
   checks-linux:
     name: checks (Linux)
     runs-on: ubuntu-24.04
@@ -80,8 +80,8 @@ jobs:
       - run: bun run verify:packaging
       - run: bun run test:unit
 
-  # Playwright `ui` project of the one config, in 10 shards over one test build.
-  # fail-fast off: a red shard must not hide the others.
+  # Playwright `ui` project in 10 shards over one test build. fail-fast off: a red shard must not
+  # hide others.
   ui-shard:
     name: ui (Linux, shard ${{ matrix.shard }}/10)
     runs-on: ubuntu-24.04
@@ -127,8 +127,8 @@ jobs:
           echo "ui shards: $RESULT"
           test "$RESULT" = success
 
-  # ipc-frontend (chromium), real-clipboard grid copy (chromium), then ui-timing alone on an idle
-  # machine. `--no-deps` skips the `ui` project that ui-timing depends on in local runs.
+  # ipc-frontend, real-clipboard grid copy, then ui-timing alone on an idle machine. `--no-deps`
+  # skips the `ui` project it depends on locally.
   ui-extra:
     name: ui-extra (Linux)
     runs-on: ubuntu-24.04
@@ -163,8 +163,7 @@ jobs:
             apps/kira-space/test-results/
           retention-days: 7
 
-  # Visual regression (webkit), Space and Studio-module baselines. Baselines are only ever captured
-  # from this environment (tests/visual/studio/README.md).
+  # Visual regression (webkit), Space and Studio baselines, captured only from this environment.
   visual:
     name: visual (Linux)
     runs-on: ubuntu-24.04
@@ -194,8 +193,8 @@ jobs:
             apps/kira-space/test-results/
           retention-days: 7
 
-  # Shard list for `go-shard`, read from scripts/go-test-split.sh so pr.yml cannot omit a shard and
-  # silently drop its packages.
+  # Shard list for `go-shard`, read from scripts/go-test-split.sh so a shard cannot be omitted
+  # silently.
   go-split:
     name: go-split (Linux)
     runs-on: ubuntu-24.04
@@ -207,8 +206,8 @@ jobs:
       - id: matrix
         run: echo "rest=$(sh scripts/go-test-split.sh --matrix rest)" >> "$GITHUB_OUTPUT"
 
-  # Go packages that start no container, plus every package the container group does not name.
-  # flows/adeflow is split by test name over two shards, the rest runs in `other`.
+  # Go packages that start no container, plus any the container group omits. flows/adeflow is split
+  # by test name over two shards.
   go-shard:
     name: go (Linux, ${{ matrix.shard }})
     needs: go-split
@@ -253,8 +252,8 @@ jobs:
           test "$SPLIT" = success
           test "$SHARDS" = success
 
-  # Images come from per-bundle caches that cache-warm.yml saves in main's scope; this job only
-  # restores, so a slow save can never time it out.
+  # Images restore from per-bundle caches that cache-warm.yml saves in main's scope, so a slow save
+  # never times this job out.
   go-containers:
     name: go-containers (Linux)
     runs-on: ubuntu-24.04
@@ -328,8 +327,7 @@ jobs:
           TESTCONTAINERS_RYUK_DISABLED: "true"
         run: sh scripts/go-test-split.sh containers -timeout 7m
 
-  # `rest` is every kind the three heavy groups do not name, so a new adapter lands there without a
-  # workflow edit. test-matrix.sh sets KIRA_TEST_MATRIX itself.
+  # `rest` is every kind the heavy groups omit, so a new adapter needs no workflow edit.
   test-matrix-group:
     name: test-matrix (Linux, ${{ matrix.group }})
     runs-on: ubuntu-24.04
@@ -396,8 +394,8 @@ jobs:
           echo "test-matrix groups: $RESULT"
           test "$RESULT" = success
 
-  # Conformance against each kind's oldest and newest supported server on every PR.
-  # No image cache: the compat images (about 12 GB) would push the repo past its 10 GB cache limit.
+  # Conformance against each kind's oldest and newest server. No image cache: about 12 GB of compat
+  # images would exceed the 10 GB repo cache limit.
   db-compat-extreme:
     name: db-compat (Linux, ${{ matrix.extreme }})
     runs-on: ubuntu-24.04

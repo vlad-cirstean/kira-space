@@ -137,7 +137,7 @@ describe('coverage', () => {
     const wideTarget: LineRange = { start: 1, end: 100 };
     const overlapping: readonly LineRange[] = [
       { start: 1, end: 60 },
-      { start: 1, end: 60 }, // a duplicate — normalizeRanges would have merged this away.
+      { start: 1, end: 60 }, // duplicate; normalizeRanges merges it.
     ];
     expect(coverage(wideTarget, overlapping)).toBe('full'); // wrong: only 60 of 100 lines covered.
     expect(coverage(wideTarget, normalizeRanges(overlapping))).toBe('partial'); // correct once normalized.

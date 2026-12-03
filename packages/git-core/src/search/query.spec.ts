@@ -33,8 +33,8 @@ describe('compileQuery — empty and invalid', () => {
     const result = compileQuery(query({ text: 'foo(', regex: true }));
     expect(result.kind).toBe('invalid');
     if (result.kind === 'invalid') {
-      // The runtime's constant "Invalid regular expression: " prefix is stripped —
-      // the message shown inline is the rest of the engine's own text.
+      // The runtime's constant "Invalid regular expression: " prefix is stripped; the engine's own
+      // text shows inline.
       expect(result.message).not.toContain('Invalid regular expression');
     }
   });
@@ -97,8 +97,8 @@ describe('compileQuery — whole-word toggle', () => {
   });
 
   test('a punctuation-edged literal (#123) falls back to a lookaround (probe 10)', () => {
-    // `\b#123\b` would fail: `\b` needs a \w character on one side of the boundary, and neither
-    // edge of "#123" is one — the very case query.ts's own doc comment names.
+    // `\b#123\b` fails: `\b` needs a \w character beside the boundary, and neither edge of "#123"
+    // is one.
     const result = compileQuery(query({ text: '#123', wholeWord: true }));
     if (result.kind === 'ok') {
       expect(result.pattern.test('fix (#123)')).toBe(true);
@@ -107,8 +107,8 @@ describe('compileQuery — whole-word toggle', () => {
   });
 
   test('regex mode always uses the lookaround form, even for a word-edged pattern', () => {
-    // The pattern's own first/last character is not necessarily the matched text's edge
-    // (an alternation like `(foo|bar)`), so the edge test is skipped entirely in regex mode.
+    // A pattern's first or last character may not be the match's edge (`(foo|bar)`), so regex mode
+    // skips the edge test.
     const result = compileQuery(query({ text: 'wid(get|ening)', wholeWord: true, regex: true }));
     if (result.kind === 'ok') {
       expect(result.pattern.test('Fix the widget cache')).toBe(true);

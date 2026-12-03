@@ -65,8 +65,8 @@ func EncodeOverrides(base []byte, texts map[string]string, now time.Time) ([]byt
 	return json.MarshalIndent(document{Version: fileVersion, Revision: rev, Overrides: next}, "", "  ")
 }
 
-// ValidateOverrides returns the first finding for texts taken together as overrides, "" when they
-// all pass. The message never echoes a prompt text.
+// ValidateOverrides returns the first finding for texts taken together as overrides, "" when all
+// pass, never echoing a prompt text.
 func ValidateOverrides(texts map[string]string) string {
 	changed := make(map[ID]string, len(texts))
 	for sid, text := range texts {

@@ -1,6 +1,6 @@
 #!/bin/sh
-# db-compat.sh: the on-demand DB adapter min/max version compatibility runner. Not run by `bun run
-# test:go`; CI runs it on every PR (`pr.yml` `db-compat`, min and max jobs).
+# On-demand DB adapter min/max version compatibility runner; CI runs it per PR, not `bun run
+# test:go`.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"

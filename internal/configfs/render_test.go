@@ -7,8 +7,8 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// The runs migration exports every user's scripts through RenderYAML: a value a YAML reader
-// re-types or mangles would lose data.
+// The runs migration exports user scripts through RenderYAML: a value a YAML reader re-types or
+// mangles would lose data.
 func TestRenderYAML_roundTrip(t *testing.T) {
 	type item struct {
 		Name  string   `json:"name"`

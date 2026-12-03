@@ -35,8 +35,8 @@ func gitEnvKey(k string) bool {
 	return false
 }
 
-// ScrubGitEnv returns environ without the git and askpass variables that would mis-target or
-// hijack a child's own git calls.
+// ScrubGitEnv returns environ without the git and askpass variables that would mis-target or hijack
+// a child's git calls.
 func ScrubGitEnv(environ []string) []string {
 	scrubbed := make(map[string]bool, len(gitEnvKeys))
 	for _, k := range gitEnvKeys {

@@ -1,8 +1,8 @@
 #!/bin/sh
-# rtk-setup.sh: installs rtk-oss, the Apache-2.0 edition of https://github.com/rtk-ai/rtk, for the PreToolUse hook
-# `.claude/hooks/rtk-pretooluse.sh`. The default `rtk` links a BUSL-1.1 engine; never install it.
-# Run once per machine (user-global binary). Pinned version, per-target SHA-256; no `curl | sh`, no `rtk init`.
-# Upgrade recipe: docs/DEV_ENVIRONMENT.md "rtk".
+# Installs rtk-oss, the Apache-2.0 edition of https://github.com/rtk-ai/rtk, for the PreToolUse
+# hook. The default `rtk` links a BUSL-1.1 engine; never install it. Run once per machine. Pinned
+# version with per-target SHA-256; no `curl | sh`, no `rtk init`. Upgrade recipe:
+# docs/DEV_ENVIRONMENT.md "rtk".
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"

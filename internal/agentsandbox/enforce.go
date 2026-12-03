@@ -15,7 +15,7 @@ import (
 
 func osGetenv(k string) string { return os.Getenv(k) }
 
-// Prepare renders the profile and, on darwin, writes it and checks it compiles before the agent
+// Prepare renders the profile and on darwin writes it and checks it compiles before the agent
 // starts, so a promised policy never silently drops.
 func (s *system) Prepare(p Policy, rt Runtime) (Prepared, error) {
 	pr, err := s.prepare(p, rt)

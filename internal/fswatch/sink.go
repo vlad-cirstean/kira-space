@@ -10,7 +10,7 @@ func newSink(n int) *sink { return &sink{out: make(chan Event, n)} }
 
 func (s *sink) offer(ev Event) {
 	if s.pending {
-		return // a Rescan is already owed; it covers this event
+		return // a Rescan is owed and covers this event
 	}
 	select {
 	case s.out <- ev:
@@ -19,7 +19,7 @@ func (s *sink) offer(ev Event) {
 	}
 }
 
-// pendingC is out while a Rescan is owed, else nil (a select case on nil never fires).
+// pendingC is out while a Rescan is owed, else nil (a nil select case never fires).
 func (s *sink) pendingC() chan<- Event {
 	if s.pending {
 		return s.out

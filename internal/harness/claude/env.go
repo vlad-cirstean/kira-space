@@ -2,8 +2,7 @@ package claude
 
 import "strings"
 
-// inheritedSessionEnv would leak the calling Claude Code session's context into the child or nest
-// it.
+// inheritedSessionEnv would leak the calling session's context into the child.
 var inheritedSessionEnv = []string{
 	"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_CHILD_SESSION",
 	"CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD", "CLAUDE_ADDITIONAL_DIRECTORIES", "CLAUDE_PID",

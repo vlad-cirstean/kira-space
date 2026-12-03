@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# S3 demo seed. Runs inside the kira-sqs (LocalStack) container (`docker exec -i ... < this file`).
-# `mb` calls are idempotent (`|| true`); re-running overwrites objects in place.
+# S3 demo seed, run inside the kira-sqs (LocalStack) container. `mb` calls are idempotent;
+# re-running overwrites objects.
 set -euo pipefail
 
 awslocal s3 mb s3://kira-demo-bucket >/dev/null || true
@@ -15,7 +15,7 @@ echo -n '{"year":2024,"total":42}' |
   awslocal s3 cp - s3://kira-demo-bucket/reports/2024/summary.json --content-type application/json >/dev/null
 echo -n "a sibling of the 2024/ prefix, under reports/ itself" |
   awslocal s3 cp - s3://kira-demo-bucket/reports/notes.txt --content-type text/plain >/dev/null
-# Key with spaces and parentheses: exercises path encoding in download, delete and the tab title.
+# Key with spaces and parentheses: exercises path encoding in download, delete and tab title.
 echo -n '{"quarter":"Q1"}' |
   awslocal s3 cp - "s3://kira-demo-bucket/reports/quarter one (Q1).json" \
     --content-type application/json >/dev/null
@@ -30,10 +30,10 @@ head -c 512000 /dev/zero | tr '\0' 'b' |
 # Between the two thresholds: renders, but Edit is disabled with the actual size named.
 head -c 2000000 /dev/zero | tr '\0' 'c' |
   awslocal s3 cp - s3://kira-demo-bucket/sizes/large.log --content-type text/plain >/dev/null
-# Over the preview threshold: no Body row at all, Download is the only way to see it.
+# Over the preview threshold: no Body row, Download is the only way to see it.
 head -c 8000000 /dev/zero | tr '\0' 'd' |
   awslocal s3 cp - s3://kira-demo-bucket/sizes/huge.bin --content-type application/octet-stream >/dev/null
-# Tiny 1x1 PNG: previews, but invalid UTF-8, so Edit is refused while the lossy preview renders.
+# Tiny 1x1 PNG: previews, but invalid UTF-8, so Edit is refused.
 echo -n 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=' |
   base64 -d |
   awslocal s3 cp - s3://kira-demo-bucket/sizes/logo.png --content-type image/png >/dev/null

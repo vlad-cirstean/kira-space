@@ -38,8 +38,8 @@ func loadOrCreateKeyIn(service, account string) ([]byte, error) {
 		return results[0].Data, nil
 	}
 	if len(results) == 1 {
-		// A foreign or corrupt item of the wrong length: delete it and fall through to create,
-		// rather than failing forever.
+		// A foreign or corrupt item of the wrong length: delete it and create anew instead of
+		// failing forever.
 		staleQuery := keychain.NewItem()
 		staleQuery.SetSecClass(keychain.SecClassGenericPassword)
 		staleQuery.SetService(service)
@@ -61,14 +61,14 @@ func loadOrCreateKeyIn(service, account string) ([]byte, error) {
 	item.SetAccount(account)
 	item.SetLabel(keychainLabel)
 	item.SetData(key)
-	// The two required attributes: the key must never be restorable from a backup onto
-	// another machine, and must never reach iCloud Keychain.
+	// The two required attributes: the key must never restore from a backup onto another machine
+	// nor reach iCloud Keychain.
 	item.SetSynchronizable(keychain.SynchronizableNo)
 	item.SetAccessible(keychain.AccessibleWhenUnlockedThisDeviceOnly)
 
 	if err := keychain.AddItem(item); err != nil {
-		// Gotcha 3: AddItem does not upsert — a concurrent creator (or a race with the delete
-		// above) surfaces as ErrorDuplicateItem, not a failure to add.
+		// Gotcha 3: AddItem does not upsert, so a concurrent creator surfaces as
+		// ErrorDuplicateItem, not an add failure.
 		if err == keychain.ErrorDuplicateItem {
 			results, reErr := keychain.QueryItem(query)
 			if reErr != nil {

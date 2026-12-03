@@ -3,11 +3,11 @@ import type { ShotId } from './shotCapture';
 
 interface Feature {
   readonly title: string;
-  /** Docs path relative to the site root, rendered as a link on the tile title. */
+  /** Docs path relative to the site root, linked from the tile title. */
   readonly href: string;
   readonly color: 'sky' | 'pink' | 'lime' | 'violet' | 'amber' | 'teal';
   readonly line: string;
-  /** Real window shot shown on the tile. Without one the tile is text with `icon`. */
+  /** Real window shot on the tile; without one the tile is text with `icon`. */
   readonly shot?: ShotId;
   readonly icon?: IconName;
 }

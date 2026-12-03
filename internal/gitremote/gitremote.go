@@ -7,8 +7,8 @@ import (
 	"unicode"
 )
 
-// Key turns a git remote URL into a project key: lowercase host/path, with no scheme,
-// user, password, port or .git suffix. ok is false for anything that is not a host plus a path.
+// Key turns a git remote URL into a lowercase host/path project key without scheme, user, password,
+// port or .git, and reports false when there is no host plus path.
 func Key(raw string) (key string, ok bool) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" || strings.IndexFunc(raw, unicode.IsSpace) >= 0 {

@@ -33,8 +33,8 @@ func Name(name string) bool {
 	return false
 }
 
-// Value reports whether v looks like a credential on its own: a known prefix, a JWT, or a long
-// hex or mixed-case base64url run.
+// Value reports whether v looks like a credential alone: a known prefix, a JWT, or a long hex or
+// mixed-case base64url run.
 func Value(v string) bool {
 	for _, p := range valuePrefixes {
 		if strings.HasPrefix(v, p) && len(v) > len(p) {

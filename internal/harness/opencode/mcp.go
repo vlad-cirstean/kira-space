@@ -6,8 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// MCPToolName is the name in Kira's tool vocabulary (Claude's `mcp__server__tool`), the form
-// callers merge with a step's allowed_tools; permissionDoc translates it to OpenCode's key.
+// MCPToolName is the tool name in Kira's vocabulary (Claude's `mcp__server__tool`), which callers
+// merge with allowed_tools and permissionDoc translates.
 func (*Provider) MCPToolName(t harness.MCPTool) string {
 	return "mcp__" + t.Server + "__" + t.Tool
 }

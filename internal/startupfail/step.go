@@ -1,26 +1,31 @@
-// Package startupfail shows a native alert and writes a log record for the boot failures apps/kira-space/main.go hits before any window exists (for five of nine sites, before any *application.App).
+// Package startupfail shows a native alert and writes a log record for boot failures in
+// apps/kira-space/main.go before any window exists, for five of nine sites before any
+// *application.App.
 //
-// Wails v3's dialog API dereferences nil there: MessageDialog.Show dispatches through globalApplication (nil until application.New returns), and a.impl is assigned only in Run(). So the mechanism is an argv-only os/exec spawn of /usr/bin/osascript, no shell (as internal/toolexec): title and body travel as argv items, never interpolated into AppleScript source, because error text can hold quotes, backslashes and newlines.
+// Wails v3's dialog API dereferences nil there (globalApplication is nil until application.New
+// returns; a.impl is set only in Run()). So it spawns /usr/bin/osascript with argv only, no shell
+// (as internal/toolexec): title and body never enter AppleScript source, since error text can hold
+// quotes, backslashes and newlines.
 //
-// Pure Go, no cgo: unlike an NSAlert/CFUserNotification shim it cross-compiles and tests for darwin/arm64 on Linux CI (verified: GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build).
+// Pure Go, no cgo, so it cross-compiles and tests for darwin/arm64 on Linux CI.
 package startupfail
 
-// Adding a new Step without adding it to Classify's switch is a compile error: the switch has no
-// default case (see classify.go).
+// A Step missing from Classify's switch is a compile error: the switch has no default case (see
+// classify.go).
 type Step string
 
 const (
-	// StepEnsureLayout is config.EnsureLayout() failing to create/chmod the app home (and its
-	// logs subdirectory) — main.go's very first fallible call, before logging.Init has run.
+	// StepEnsureLayout is config.EnsureLayout() failing to create or chmod the app home and logs
+	// dir, main.go's first fallible call, before logging.Init.
 	StepEnsureLayout Step = "ensureLayout"
-	// StepLogging is logging.Init() failing to install the slog file handler — the second call,
-	// also before any durable logging exists.
+	// StepLogging is logging.Init() failing to install the slog file handler, the second call,
+	// before any durable logging.
 	StepLogging Step = "logging"
-	// StepStorage is storage.Open() failing — either the schema-too-new refusal (recognised via
-	// the schemaTooNew duck-typed interface) or any other database-open failure.
+	// StepStorage is storage.Open() failing: the schema-too-new refusal (via the schemaTooNew
+	// interface) or any other open failure.
 	StepStorage Step = "storage"
-	// StepRepos is repos.New() failing — the app's data-access layer (five db.Prepare calls)
-	// failing to prepare against the just-opened (and just-migrated) database.
+	// StepRepos is repos.New() failing: the data-access layer's five db.Prepare calls against the
+	// just-migrated database.
 	StepRepos Step = "repos"
 	// StepSettings is the boot-time Settings.GetAll() read (the cache-budget read) failing.
 	StepSettings Step = "settings"

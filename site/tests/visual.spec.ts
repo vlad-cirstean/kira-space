@@ -17,8 +17,8 @@ for (const route of [
         window.scrollTo({ top: y, behavior: 'instant' });
         await new Promise((resolve) => setTimeout(resolve, 60));
       }
-      // Not img.decode(): WebKit leaves it pending for good under load, even on a loaded image.
-      // A forced-eager image settles on load or error; the screenshot retry covers decoding.
+      // Not img.decode(): WebKit leaves it pending under load even on a loaded image. A
+      // forced-eager image settles on load or error.
       await Promise.all(
         [...document.images].map((img) => {
           img.loading = 'eager';

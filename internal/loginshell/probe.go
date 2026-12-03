@@ -20,8 +20,8 @@ const (
 
 var probeNameRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
-// ProbeEnv reads the named variables from the user's login shell (-l -i): a Finder-launched app
-// lacks what the shell profile exports.
+// ProbeEnv reads the named variables from the login shell (-l -i), since a Finder-launched app
+// lacks what the profile exports.
 func ProbeEnv(ctx context.Context, names []string) (map[string]string, error) {
 	if len(names) == 0 {
 		return map[string]string{}, nil

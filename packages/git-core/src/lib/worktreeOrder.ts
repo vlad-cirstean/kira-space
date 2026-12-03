@@ -7,7 +7,7 @@ export interface OrderableWorktree {
   readonly isMain: boolean;
 }
 
-/** Current worktree first, then the main one, then the rest; each group by natural path order. */
+/** Current worktree first, then main, then the rest, each group in natural path order. */
 export function orderWorktrees<T extends OrderableWorktree>(entries: readonly T[]): T[] {
   const byPath = (a: T, b: T): number => collator.compare(a.path, b.path);
   const current = entries.filter((e) => e.isCurrent).sort(byPath);

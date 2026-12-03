@@ -6,20 +6,20 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// This file names OpenCode's home dirs and config files as sandbox paths. Kira never opens them.
+// Names OpenCode's home dirs and config files as sandbox paths; Kira never opens them.
 
 // homeConfigDirs are the home dirs OpenCode reads and writes, config first (V4, verified).
 var homeConfigDirs = []string{".config/opencode", ".local/share/opencode", ".local/state/opencode", ".cache/opencode"}
 
-// protectFiles and protectDirs are the config entries inside the config dir that run code or hold
-// instructions, so a sandboxed run never writes them (plugin dirs UNVERIFIED, U12).
+// protectFiles and protectDirs are config entries that run code or hold instructions, so a
+// sandboxed run never writes them (plugin dirs UNVERIFIED, U12).
 var (
 	protectFiles = []string{"opencode.json", "opencode.jsonc", "AGENTS.md"}
 	protectDirs  = []string{"plugin", "plugins", "agent", "command", "mode"}
 )
 
-// SandboxNeeds: the install tree is two levels above bin/opencode for an npm-style install (the
-// launcher is a symlink into the package), else the binary's folder.
+// SandboxNeeds treats the install tree as two levels above bin/opencode for an npm-style install (a
+// symlink into the package), else the binary's folder.
 func (*Provider) SandboxNeeds(home, bin string) harness.SandboxNeeds {
 	n := harness.SandboxNeeds{QuietEnv: quietEnv}
 	if bin != "" {
@@ -43,8 +43,8 @@ func (*Provider) SandboxNeeds(home, bin string) harness.SandboxNeeds {
 	return n
 }
 
-// SandboxDenies returns tool denials in Kira's vocabulary (Claude's names); RunHeadless translates
-// them. Twin of claude's SandboxDenies: a shared helper across provider packages is not allowed.
+// SandboxDenies returns tool denials in Kira's (Claude's) names for RunHeadless to translate; a
+// twin of claude's, since provider packages may not share a helper.
 func (*Provider) SandboxDenies(readOnly bool, readDirs []string, network bool) []string {
 	var out []string
 	if readOnly {

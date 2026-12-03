@@ -16,8 +16,7 @@ import (
 
 const sessionListTimeout = 10 * time.Second
 
-// The CLI lists only the project of the process cwd, so it runs there. Kira never opens the CLI's
-// database.
+// The CLI lists only the project of its cwd, so it runs there; Kira never opens the CLI's database.
 func (p *Provider) FindSession(ctx context.Context, q harness.SessionQuery) (string, error) {
 	bin, err := p.Locate(ctx, "")
 	if err != nil {

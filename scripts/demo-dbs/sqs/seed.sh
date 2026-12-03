@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SQS demo seed. Runs inside the kira-sqs (LocalStack) container (`docker exec -i ... < this file`).
+# SQS demo seed, run inside the kira-sqs (LocalStack) container.
 set -euo pipefail
 
 create_queue() {

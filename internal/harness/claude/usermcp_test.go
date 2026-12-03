@@ -52,7 +52,7 @@ func TestParseMCPList(t *testing.T) {
 func TestUserServersFlightSurvivesCallerCancel(t *testing.T) {
 	bin := t.TempDir()
 	script := "#!/bin/sh\nsleep 1\necho 'alpha: /usr/bin/alpha - ✓ Connected'\n"
-	// The shell stands in for the login shell, so a profile cannot put a real claude first on PATH.
+	// The shell stands in for the login shell so a profile cannot put a real claude first on PATH.
 	for _, name := range []string{"claude", "shell"} {
 		if err := os.WriteFile(filepath.Join(bin, name), []byte(script), 0o755); err != nil {
 			t.Fatal(err)

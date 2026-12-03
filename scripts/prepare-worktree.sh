@@ -1,18 +1,24 @@
 #!/bin/sh
-# prepare-worktree.sh: the one entry point for readying a fresh checkout (a `git worktree`, or any clone that has not run this): hooks pass, `go build ./...` succeeds, `bun run typecheck` and `lint` succeed. Idempotent; cheap when done.
+# prepare-worktree.sh: readies a fresh checkout so hooks pass and `go build ./...`, `bun run
+# typecheck` and `lint` succeed. Idempotent.
 #
-# Covers the five gaps a fresh worktree hits:
-#   1. Linux system packages the `wails3` CLI needs to build (checked, not reinstalled)
-#   2/3/4. `bun install`, `go mod download`, pinned `wails3` install and bindings codegen: delegated to `scripts/setup.sh`
-#   5. a real `frontend/dist`, so `go build ./...` (pre-push) does not fail on `//go:embed all:frontend/dist` finding no matching files
+# Covers five gaps:
+#
+# 1. Linux system packages the `wails3` CLI needs (checked, not reinstalled)
+#
+# 2-4. `bun install`, `go mod download`, pinned `wails3` and bindings codegen, via
+# `scripts/setup.sh`
+#
+# 5. a real `frontend/dist`, so `go build ./...` does not fail on
+# `//go:embed all:frontend/dist` finding no matching files
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 # shellcheck source=./lib.sh
 . "$SCRIPT_DIR/lib.sh"
 
-# Checked first, not reinstalled every run — `apt-get install` on already-installed packages is
-# cheap but not free, and this runs once per fresh worktree, not once per repo.
+# Checked first, not reinstalled: this runs once per fresh worktree, and `apt-get install` is cheap
+# but not free.
 if [ "$(uname -s)" = "Linux" ] && ! pkg-config --exists gtk4 webkitgtk-6.0 2>/dev/null; then
   echo "prepare-worktree: installing libgtk-4-dev/libwebkitgtk-6.0-dev/pkg-config (wails3 CLI build dep)"
   SUDO=""
