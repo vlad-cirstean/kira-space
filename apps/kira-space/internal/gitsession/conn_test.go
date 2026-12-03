@@ -156,7 +156,6 @@ func TestConn_ConcurrentOpenSameRepoTakesOneRef(t *testing.T) {
 	}
 }
 
-// revListShas returns `git rev-list --reverse HEAD` shas, oldest first, to build a real <base>..<branch> range.
 func revListShas(t *testing.T, dir string) []string {
 	t.Helper()
 	cmd := exec.Command("git", "rev-list", "--reverse", "HEAD")
@@ -228,7 +227,7 @@ func TestConn_ReviewWalkDoesNotDisturbTheGraphWalk(t *testing.T) {
 		t.Fatalf("review Status: %v", err)
 	}
 	if reviewLoaded != 5 || !reviewExhausted {
-		// shas[0]..main is 5 commits (every commit but the range's base).
+		// shas[0]..main is 5 commits (all but the range's base).
 		t.Fatalf("review walk = {loaded:%d exhausted:%v}, want {5 true}", reviewLoaded, reviewExhausted)
 	}
 	assertGraphUnchanged("after the review walk's own stream")
@@ -237,8 +236,8 @@ func TestConn_ReviewWalkDoesNotDisturbTheGraphWalk(t *testing.T) {
 		t.Fatal("ReviewWalkFor does not return the review walk just built")
 	}
 
-	// Replacing the review walk with a second range must not touch the graph or reuse the first review walk (one per
-	// connection and repository).
+	// Replacing the review walk with a second range must not touch the graph or reuse the first
+	// review walk.
 	secondSpec := porcelain.WalkSpec{Range: &porcelain.RangeSpec{Base: shas[1], Branch: "main"}}
 	secondReviewWalk, err := conn.Walk(repoID, "git", secondSpec, 0, nil)
 	if err != nil {
@@ -264,8 +263,8 @@ func TestConn_ReviewWalkDoesNotDisturbTheGraphWalk(t *testing.T) {
 	}
 }
 
-// One goroutine alternates the graph slot between two specs (dispose-and-replace) while another calls
-// markWalksStale; go test -race flags the pre-fix unsynchronized access.
+// One goroutine alternates the graph slot between two specs while another calls markWalksStale; go
+// test -race flags the pre-fix access.
 func TestConn_MarkWalksStaleRacesSafelyWithWalkRebuild(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
@@ -356,7 +355,7 @@ func TestConn_DisableAutoFetch_OptsThisConnOutOfArming(t *testing.T) {
 }
 
 // ReconcileAutoFetch armed every entry regardless of acquirer, breaking the native UI's read-only
-// guarantee. A quiet-only entry stays unarmed; once a non-quiet Conn opens it, it arms.
+// guarantee; quiet-only stays unarmed until a non-quiet Conn opens it.
 func TestRegistry_ReconcileAutoFetch_NeverArmsAQuietOnlyEntry(t *testing.T) {
 	t.Parallel()
 	reg := newTestRegistry()
@@ -374,7 +373,6 @@ func TestRegistry_ReconcileAutoFetch_NeverArmsAQuietOnlyEntry(t *testing.T) {
 	entry := reg.entries[summary.RepoID].entry
 	reg.mu.Unlock()
 
-	// The user sets a positive fetch interval in Settings — bridge/settings.go's own call.
 	minutes = 5
 	reg.ReconcileAutoFetch()
 
@@ -385,8 +383,8 @@ func TestRegistry_ReconcileAutoFetch_NeverArmsAQuietOnlyEntry(t *testing.T) {
 		t.Fatal("ReconcileAutoFetch armed a repository the native (quiet-only) UI alone has ever opened")
 	}
 
-	// An ordinary connection (not quiet-only) now also opens the SAME repository —
-	// the entry becomes eligible for arming from this point on.
+	// An ordinary (not quiet-only) connection now opens the same repository; the entry becomes
+	// eligible for arming.
 	paired := NewConn("ordinary", "client", "Some editor", nil)
 	summary2, err := paired.Open(context.Background(), reg, "/usr/bin/git", "/repo-quiet-only")
 	if err != nil {
@@ -406,8 +404,8 @@ func TestRegistry_ReconcileAutoFetch_NeverArmsAQuietOnlyEntry(t *testing.T) {
 	}
 }
 
-// Regression: GitWindows builds a Conn with no Emit; ForConn's repoSettings.changed goroutine can call Emit
-// before SetEmit installs it, a data race on a bare field. Failed (race) on the pre-fix version.
+// Regression: GitWindows builds a Conn with no Emit; ForConn's repoSettings.changed goroutine can
+// call Emit before SetEmit installs it, a data race.
 func TestConn_EmitSetEmitConcurrentAccessIsRaceFree(t *testing.T) {
 	c := NewConn("race-conn", "client-1", "label", nil)
 
@@ -415,8 +413,8 @@ func TestConn_EmitSetEmitConcurrentAccessIsRaceFree(t *testing.T) {
 	start := make(chan struct{})
 	stop := make(chan struct{})
 
-	// The forwarding goroutine's own read — a tight loop, started concurrently with (not before) the
-	// SetEmit write below, so the two genuinely overlap rather than one finishing first by scheduling luck.
+	// The forwarding goroutine's read runs a tight loop concurrent with the SetEmit write below, so
+	// the two genuinely overlap.
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
@@ -439,7 +437,7 @@ func TestConn_EmitSetEmitConcurrentAccessIsRaceFree(t *testing.T) {
 	}()
 
 	close(start)
-	time.Sleep(5 * time.Millisecond) // let both goroutines actually race for a bit.
+	time.Sleep(5 * time.Millisecond) // let both goroutines race a bit
 	close(stop)
 	wg.Wait()
 }

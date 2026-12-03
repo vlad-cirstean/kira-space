@@ -32,8 +32,7 @@ func (fakeGhLocator) Locate(string) (string, []string, bool) {
 	return "/usr/local/bin/gh", []string{"/usr/local/bin/gh"}, true
 }
 
-// countingGhRunner answers `--version`/`auth status` ok and every `api` call with the swappable apiResult
-// (normal to rate-limited). calls counts all invocations for zero-spawn assertions.
+// countingGhRunner answers gh calls with the swappable apiResult; calls counts invocations.
 type countingGhRunner struct {
 	calls     int32
 	apiResult github.Result
@@ -73,8 +72,8 @@ func threePullsJSON() []byte {
 	return []byte("[" + strings.Join(entries, ",") + "]")
 }
 
-// ghTestFixture wires a Registry with a fake identify+remote runner, a fake watcher, a real
-// gitreview.Store under t.TempDir(), and a countingGhRunner-backed github.Client.
+// ghTestFixture wires a Registry with fake identify+remote runner and watcher, a real
+// gitreview.Store and a countingGhRunner-backed github.Client.
 type ghTestFixture struct {
 	reg      *Registry
 	entry    *RepoEntry
@@ -218,7 +217,6 @@ func TestGhState_EagerPurgeAllowed_ThrottlesRapidCalls(t *testing.T) {
 		t.Fatal("a third rapid call should also be throttled")
 	}
 
-	// Once eagerPurgeMinGap has elapsed, the gate opens again.
 	s.mu.Lock()
 	s.lastEagerPurgeAt = time.Now().Add(-eagerPurgeMinGap - time.Millisecond)
 	s.mu.Unlock()
@@ -238,7 +236,6 @@ func TestBreaker_SuppressesFurtherSpawnsAfterRateLimit(t *testing.T) {
 	}
 	before := f.ghRunner.count()
 
-	// A never-seen sha would normally spawn again; the breaker must suppress it.
 	r2 := f.entry.ResolveCommitChangeRequests(context.Background(), "sha-never-seen")
 	if r2.Kind != "unavailable" || r2.Status == nil || !strings.Contains(strings.ToLower(r2.Status.Reason), "rate limit") {
 		t.Fatalf("r2 = %+v, want the cached rate-limited forbidden", r2)
@@ -336,8 +333,8 @@ func TestResolveBranchPr_NeverPurgesOnOpen(t *testing.T) {
 	}
 }
 
-// ResolveBranchChangeRequest never called ensureSnapshot. The first resolve costs the Discovery probe plus
-// one bulk fetch (three gh invocations, page 1 only); every other branch costs zero.
+// ResolveBranchChangeRequest never called ensureSnapshot: the first resolve costs one probe plus
+// one bulk fetch, others cost zero.
 func TestResolveBranchPr_ColdCacheCostsOneBulkFetchForManyBranches(t *testing.T) {
 	t.Parallel()
 	f := newGhTestFixture(t, "https://github.com/acme/widgets.git")
@@ -361,8 +358,8 @@ func TestResolveBranchPr_ColdCacheCostsOneBulkFetchForManyBranches(t *testing.T)
 	}
 }
 
-// forkSnapshotGhRunner: the open-PR snapshot returns a PR on "main" from a fork ("forker", not "acme"); the
-// per-branch query `pulls?head=acme:main` correctly answers empty.
+// forkSnapshotGhRunner: the open-PR snapshot returns a fork's PR on "main" ("forker", not "acme");
+// the per-branch query `pulls?head=acme:main` answers empty.
 type forkSnapshotGhRunner struct{ calls int32 }
 
 func (r *forkSnapshotGhRunner) Run(_ context.Context, _ string, spec github.Spec) (github.Result, error) {
@@ -386,8 +383,8 @@ func (r *forkSnapshotGhRunner) Run(_ context.Context, _ string, spec github.Spec
 
 func (r *forkSnapshotGhRunner) count() int { return int(atomic.LoadInt32(&r.calls)) }
 
-// Regression: the snapshot matched a fork's PR onto a same-named local branch by HeadRef alone. It must
-// fall through to the per-branch query and answer "no PR".
+// Regression: the snapshot matched a fork's PR to a same-named local branch by HeadRef alone; it
+// must fall through to the per-branch query.
 func TestResolveBranchPr_SnapshotForkPrNotBadgedOntoSameNamedLocalBranch(t *testing.T) {
 	t.Parallel()
 	reg := NewRegistry(githubRemoteRunner{url: "https://github.com/acme/widgets.git"})
@@ -433,8 +430,8 @@ func TestResolveCommitPr_NonGitHubRemoteNeverSpawns(t *testing.T) {
 	}
 }
 
-// singleFlightGhRunner counts snapshot calls (`pulls?state=open`); the first blocks on release so many
-// goroutines race the cache miss. A second call shows as an extra count, not a deadlock.
+// singleFlightGhRunner counts snapshot calls (`pulls?state=open`); the first blocks on release so
+// goroutines race the cache miss; an extra count shows a second call.
 type singleFlightGhRunner struct {
 	mu            sync.Mutex
 	snapshotCalls int
@@ -470,7 +467,7 @@ func (r *singleFlightGhRunner) snapshotCallCount() int {
 	return r.snapshotCalls
 }
 
-// The branch picker fires up to 6 concurrent resolveChangeRequest RPCs on a cold cache; without
+// The branch picker fires up to 6 concurrent resolveChangeRequest RPCs cold; without
 // claimSnapshotFetch/finishSnapshotFetch all 6 ran a full OpenPulls fetch.
 func TestEnsureSnapshot_SingleFlightOnColdCache(t *testing.T) {
 	t.Parallel()
@@ -539,7 +536,6 @@ func TestEnsureSnapshot_SingleFlightOnColdCache(t *testing.T) {
 	}
 }
 
-// A cache write that started before a host-setting reset must not land after it.
 func TestHostStateDropsPutsFromBeforeAReset(t *testing.T) {
 	t.Parallel()
 	s := newHostState()

@@ -5,13 +5,13 @@ import (
 	"strings"
 )
 
-// ProtectedMatch is MatchProtectedBranch's result: the matched pattern, never a bare bool, so a dialog can say "release/1.2 matches your protected pattern release/*".
+// ProtectedMatch is MatchProtectedBranch's result: the matched pattern, so a dialog can name it.
 type ProtectedMatch struct {
 	Pattern string
 }
 
-// MatchProtectedBranch is the glob matcher of model/protectedBranch.ts: `*` matches any run except `/` (`release/*` covers `release/1.2`, not `release/1.2/hotfix`);
-// the rest is literal. `**` is unsupported: matched literally and warned once (the setting is server-owned).
+// MatchProtectedBranch matches a glob: `*` matches any run except `/`, the rest is literal; `**` is
+// matched literally and warned once.
 func MatchProtectedBranch(branch string, patterns []string) *ProtectedMatch {
 	for _, pattern := range patterns {
 		if strings.Contains(pattern, "**") {
@@ -29,8 +29,8 @@ func MatchProtectedBranch(branch string, patterns []string) *ProtectedMatch {
 	return nil
 }
 
-// matchProtectedGlob is a segment walk, not path.Match (different `[`/`?`/`\` semantics): branch and
-// pattern split on `/` (`*` never crosses it), then each pair uses the two-pointer wildcard algorithm.
+// matchProtectedGlob walks segments, not path.Match (different `[`/`?`/`\` semantics): `*` never
+// crosses `/`, each pair uses two-pointer wildcard matching.
 func matchProtectedGlob(branch, pattern string) bool {
 	branchSegs := strings.Split(branch, "/")
 	patternSegs := strings.Split(pattern, "/")
@@ -45,7 +45,7 @@ func matchProtectedGlob(branch, pattern string) bool {
 	return true
 }
 
-// matchSegmentGlob matches one path segment against one pattern segment; `*` is an ordinary wildcard here since neither side contains `/`.
+// matchSegmentGlob matches one segment; `*` is an ordinary wildcard since neither side has `/`.
 func matchSegmentGlob(s, pattern string) bool {
 	si, pi := 0, 0
 	starIdx, starMatch := -1, 0
@@ -81,13 +81,13 @@ type PushPreflight struct {
 	RemoteTip        *string `json:"remoteTip"`
 	ProtectedBy      *string `json:"protectedBy"`
 	FastForward      bool    `json:"fastForward"`
-	// ResolvedBranch is the upstream remote branch a force-push lands on (gitsession.resolveUpstreamRemoteBranch), which can differ from the local name.
-	// The protected force-push dialog must gate on and show it, or the user cannot type what ConfirmToken requires.
+	// ResolvedBranch is the upstream remote branch a force-push lands on, possibly not the local
+	// name; the protected dialog must show it.
 	ResolvedBranch string `json:"resolvedBranch"`
 }
 
-// ClassifyPushInput is ClassifyPush's input, gathered by gitsession. The remote-tracking ref's existence and sha stand in for "upstream": a branch with no upstream,
-// or a pruned remote-tracking ref, is common, and both leave Upstream and RemoteTip nil.
+// ClassifyPushInput is ClassifyPush's input; the remote-tracking ref stands in for "upstream", and
+// a missing or pruned one leaves Upstream and RemoteTip nil.
 type ClassifyPushInput struct {
 	Branch            string
 	Upstream          *string
@@ -96,7 +96,7 @@ type ClassifyPushInput struct {
 	ProtectedBranches []string
 }
 
-// ClassifyPush is preflight/push.ts's classifyPush.
+// ClassifyPush classifies a push preflight.
 func ClassifyPush(in ClassifyPushInput) PushPreflight {
 	var protectedBy *string
 	if match := MatchProtectedBranch(in.Branch, in.ProtectedBranches); match != nil {
@@ -107,7 +107,8 @@ func ClassifyPush(in ClassifyPushInput) PushPreflight {
 		Upstream: in.Upstream, WouldSetUpstream: in.Upstream == nil,
 		Ahead: in.Ahead, Behind: in.Behind, RemoteTip: in.RemoteTip,
 		ProtectedBy: protectedBy, FastForward: in.Behind == 0,
-		// in.Branch is already the resolved upstream remote branch (gitsession.PushPreflight passes remoteBranch for this protectedBy match), so surfacing it needs no new resolve.
+		// in.Branch is already the resolved upstream remote branch, so surfacing it needs no new
+		// resolve.
 		ResolvedBranch: in.Branch,
 	}
 }

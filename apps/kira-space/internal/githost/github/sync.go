@@ -13,7 +13,6 @@ import (
 // syncPageSize is the GraphQL page size of a Page walk; GitHub allows at most 100.
 const syncPageSize = 100
 
-// checksBatch is how many node ids one Checks call reads.
 const checksBatch = 50
 
 const syncPRFields = `id number title url state isDraft reviewDecision mergeable autoMergeRequest{enabledAt} updatedAt headRefName headRefOid baseRefName headRepositoryOwner{login} comments{totalCount} reviews{totalCount} assignees(first:10){nodes{login}} commits(last:1){nodes{commit{statusCheckRollup{state}}}}`
@@ -68,7 +67,6 @@ type gqlRateLimit struct {
 	ResetAt   string `json:"resetAt"`
 }
 
-// toPR maps GraphQL's OPEN/CLOSED/MERGED and isDraft onto the REST-derived state vocabulary.
 func (g gqlPR) toPR() PR {
 	var updated int64
 	if t, err := time.Parse(time.RFC3339, g.UpdatedAt); err == nil {
@@ -176,7 +174,6 @@ func (c *Client) PullsPage(ctx context.Context, repo Repo, cursor string, first 
 	return out, status
 }
 
-// withRateLimitReset carries GraphQL's reset time onto a rate limited status.
 func withRateLimitReset(s Status, rl gqlRateLimit) Status {
 	if isRateLimited(s) {
 		_, s.ResetAt = rl.parse()
@@ -184,8 +181,8 @@ func withRateLimitReset(s Status, rl gqlRateLimit) Status {
 	return s
 }
 
-// PullsByNodeID reads the current state of the pull requests with ids, in batches. A pull request
-// GitHub no longer shows is absent from the result.
+// PullsByNodeID reads current state of the pull requests with ids, in batches; one GitHub no longer
+// shows is absent.
 func (c *Client) PullsByNodeID(ctx context.Context, repo Repo, ids []string) ([]PR, Status) {
 	var out []PR
 	status := Status{Kind: KindOK, Host: repo.Host}
@@ -212,8 +209,7 @@ func (c *Client) PullsByNodeID(ctx context.Context, repo Repo, ids []string) ([]
 	return out, status
 }
 
-// Probe asks whether the repository's newest-updated pull request listing changed since etag. A
-// conditional request answered 304 costs no rate limit.
+// Probe asks whether the newest-updated listing changed since etag; a 304 costs no rate limit.
 func (c *Client) Probe(ctx context.Context, repo Repo, etag string) (changed bool, newETag string, s Status) {
 	authStatus := c.discovery.Status(ctx, repo.Host)
 	if !authStatus.OK() {
@@ -227,7 +223,6 @@ func (c *Client) Probe(ctx context.Context, repo Repo, etag string) (changed boo
 	return parseProbe(repo.Host, res, etag)
 }
 
-// probeArgv is commonArgv with the response headers included and the validator sent.
 func probeArgv(host, path, etag string) []string {
 	argv := commonArgv(host, path)
 	extra := []string{"-i"}
@@ -237,8 +232,8 @@ func probeArgv(host, path, etag string) []string {
 	return append(argv[:len(argv)-1], append(extra, path)...)
 }
 
-// parseProbe reads `gh api -i`'s header block. gh exits non-zero on a 304 (and on any non-2xx), so
-// the HTTP status line, not the exit code, decides.
+// parseProbe reads `gh api -i`'s header block; gh exits non-zero on a 304, so the HTTP status line
+// decides.
 func parseProbe(host string, res Result, sentETag string) (bool, string, Status) {
 	code, headers, ok := parseHeaderBlock(res.Stdout)
 	ok200 := Status{Kind: KindOK, Host: host}
@@ -255,8 +250,8 @@ func parseProbe(host string, res Result, sentETag string) (bool, string, Status)
 	return false, "", classify(host, res, nil, nil)
 }
 
-// parseHeaderBlock splits a `gh api -i` stdout into the HTTP status code and the lower-cased
-// headers; ok is false when stdout does not begin with a status line.
+// parseHeaderBlock splits `gh api -i` stdout into status code and lower-cased headers; ok is false
+// without a status line.
 func parseHeaderBlock(stdout []byte) (code int, headers map[string]string, ok bool) {
 	text := strings.ReplaceAll(string(stdout), "\r\n", "\n")
 	block, _, _ := strings.Cut(text, "\n\n")

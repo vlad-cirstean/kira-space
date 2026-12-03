@@ -6,32 +6,31 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpath"
 )
 
-// WorktreeListArgs is worktree.list's spawn: `git worktree list --porcelain -z`, unconditionally (-z shipped in git 2.36, below the 2.38 floor).
-// `--porcelain -v` is rejected by git, so this is the only flag combination that exists.
+// WorktreeListArgs is `git worktree list --porcelain -z` (-z since git 2.36, below the 2.38 floor);
+// `--porcelain -v` is rejected.
 func WorktreeListArgs() []string {
 	return []string{"worktree", "list", "--porcelain", "-z"}
 }
 
-// WorktreeRecord is one `worktree list --porcelain -z` record, a direct read of WorktreeEntry minus isCurrent and openElsewhere,
-// which gitsession computes against the repo root and Registry.IsOpen.
+// WorktreeRecord is one `worktree list --porcelain -z` record, WorktreeEntry minus isCurrent and
+// openElsewhere (gitsession computes those).
 type WorktreeRecord struct {
 	Path           string
-	Head           string // "" when the worktree has no commits yet (e.g. a fresh `worktree add --orphan`)
+	Head           string // "" when no commits yet
 	Branch         string // "" when detached or bare.
 	Bare           bool
 	Detached       bool
-	LockedReason   string // "" when not locked; Locked distinguishes "locked with no reason given" from "not locked".
+	LockedReason   string // "" when unlocked or no reason given
 	Locked         bool
 	PrunableReason string
 	Prunable       bool
 }
 
-// ParseWorktreeList parses -z output: attribute lines are NUL-terminated and a double NUL ends a record.
-// RecordSplitter does not fit (it assumes one NUL per record). Unrecognised attributes are ignored.
+// ParseWorktreeList parses -z output: attribute lines end in NUL, a double NUL ends a record;
+// unrecognised attributes are ignored.
 func ParseWorktreeList(raw []byte) ([]WorktreeRecord, error) {
 	tokens := bytes.Split(raw, []byte{0})
-	// The final split token is always "": the closing double NUL yields two empty tokens in a row.
-	// Drop it so the loop never creates a phantom trailing zero-value record.
+	// The final split token is always "" (closing double NUL); drop it to avoid a phantom record.
 	if len(tokens) > 0 && len(tokens[len(tokens)-1]) == 0 {
 		tokens = tokens[:len(tokens)-1]
 	}
@@ -56,8 +55,8 @@ func ParseWorktreeList(raw []byte) ([]WorktreeRecord, error) {
 		key, value, _ := cutFirstSpace(line)
 		switch key {
 		case "worktree":
-			// An absolute worktree directory (tier 1), not a repository-relative path: NFC-normalized so it agrees with
-			// Identify's Root/GitDir/CommonDir and gitsession's cross-worktree comparisons.
+			// An absolute worktree directory (tier 1): NFC-normalized to agree with Identify's
+			// Root/GitDir/CommonDir.
 			cur.Path = gitpath.NFC(value)
 		case "HEAD":
 			cur.Head = value
@@ -74,15 +73,14 @@ func ParseWorktreeList(raw []byte) ([]WorktreeRecord, error) {
 			cur.Prunable = true
 			cur.PrunableReason = value
 		default:
-			// Unknown attribute: ignored, not an error.
 		}
 	}
 	flush()
 	return records, nil
 }
 
-// cutFirstSpace splits "key value" on the first space. value is "" for bare flags; "locked"/"prunable" may
-// carry an empty reason, so callers key off the attribute name, not found.
+// cutFirstSpace splits "key value" at the first space; value is "" for bare flags, so callers key
+// off the name.
 func cutFirstSpace(s string) (key, value string, found bool) {
 	for i := 0; i < len(s); i++ {
 		if s[i] == ' ' {

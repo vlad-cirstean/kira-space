@@ -97,7 +97,7 @@ func TestBuildArgv_WriteOmitsNoOptionalLocks(t *testing.T) {
 	}
 }
 
-// requireExecGit skips without git on PATH, independent of repo_test.go's helpers.
+// requireExecGit skips without git on PATH.
 func requireExecGit(t *testing.T) string {
 	t.Helper()
 	gitPath, err := exec.LookPath("git")
@@ -107,7 +107,8 @@ func requireExecGit(t *testing.T) string {
 	return gitPath
 }
 
-// TestRun is the one place this package spawns a real process via Run: it proves execRunner's env/argv assembly reaches a real child, which a fake cannot show.
+// TestRun spawns a real process via Run, proving execRunner's env/argv reaches a child; a fake
+// cannot.
 func TestRun(t *testing.T) {
 	gitPath := requireExecGit(t)
 	r := NewExecRunner()
@@ -152,7 +153,7 @@ func TestRun(t *testing.T) {
 	})
 }
 
-// TestStart_StdoutStreamsBeforeWait: bytes are readable before Wait returns, which a buffered Run cannot do.
+// TestStart_StdoutStreamsBeforeWait: bytes are readable before Wait returns.
 func TestStart_StdoutStreamsBeforeWait(t *testing.T) {
 	gitPath := requireExecGit(t)
 	r := NewExecRunner()
@@ -182,7 +183,7 @@ func TestStart_CancellationKillsAndUnblocksReader(t *testing.T) {
 	r := NewExecRunner()
 
 	ctx, cancel := context.WithCancel(context.Background())
-	// No real git subcommand both needs no repository and runs for 30s, so a shell shim stands in.
+	// No git subcommand needs no repo and runs 30s, so a shell shim stands in.
 	dir := t.TempDir()
 	shim := writeSleepyGitShim(t, dir, 30)
 
@@ -197,7 +198,7 @@ func TestStart_CancellationKillsAndUnblocksReader(t *testing.T) {
 		close(done)
 	}()
 
-	// Give the shim a moment to actually be sleeping before cancelling.
+	// Let the shim start sleeping before cancelling.
 	time.Sleep(50 * time.Millisecond)
 	cancel()
 
@@ -209,7 +210,7 @@ func TestStart_CancellationKillsAndUnblocksReader(t *testing.T) {
 	if elapsed := time.Since(start); elapsed > gracefulStopDelay+2*time.Second {
 		t.Fatalf("cancellation took %v to unblock the reader, want well under %v", elapsed, gracefulStopDelay+2*time.Second)
 	}
-	// A SIGTERM'd process is a successful spawn and reap that exited abnormally, not a Go error: a non-zero exit reports through Result, not err.
+	// A SIGTERM'd process exits abnormally through Result, not err.
 	res, err := p.Wait()
 	if err != nil {
 		t.Fatalf("Wait: %v", err)
@@ -227,7 +228,7 @@ func TestStart_CancellationStopsEscalationTimerAfterCleanExit(t *testing.T) {
 	gracefulStopDelay = 100 * time.Millisecond
 	t.Cleanup(func() { gracefulStopDelay = oldDelay })
 
-	// Only a SIGKILL sent after Wait returned proves a leaked timer.
+	// Only a SIGKILL after Wait returned proves a leaked timer.
 	var reaped atomic.Bool
 	var sigkillAfterReap atomic.Int32
 	oldKillGroup := killGroup
@@ -249,7 +250,7 @@ func TestStart_CancellationStopsEscalationTimerAfterCleanExit(t *testing.T) {
 	}
 	go func() { _, _ = io.ReadAll(p.Stdout()) }()
 
-	time.Sleep(50 * time.Millisecond) // let the shim actually be sleeping before cancelling.
+	time.Sleep(50 * time.Millisecond) // let the shim sleep first
 	cancel()
 
 	if _, err := p.Wait(); err != nil {
@@ -286,8 +287,8 @@ func TestExecProcess_CloseIsIdempotentAndSafeAfterWait(t *testing.T) {
 	}
 }
 
-// Proves Setpgid works: the shim exits, a backgrounded grandchild keeps stdout open, and cancelling ctx
-// must unblock the reader within the graceful-stop window via the group kill.
+// Proves Setpgid: a backgrounded grandchild holds stdout; cancel must unblock the reader within the
+// grace window via group kill.
 func TestStart_GrandchildDoesNotHoldPipeOpen(t *testing.T) {
 	requireExecGit(t)
 	r := NewExecRunner()
@@ -307,7 +308,7 @@ func TestStart_GrandchildDoesNotHoldPipeOpen(t *testing.T) {
 		done <- b
 	}()
 
-	// Let the shim finish before cancelling: the grandchild it left behind is what this test is about.
+	// Let the shim finish before cancelling; the grandchild is the subject.
 	time.Sleep(100 * time.Millisecond)
 	cancel()
 
@@ -322,8 +323,8 @@ func TestStart_GrandchildDoesNotHoldPipeOpen(t *testing.T) {
 	_, _ = p.Wait()
 }
 
-// Regression guard: Run's buffered path must not block on a hook's backgrounded grandchild holding
-// stdout/stderr, with no ctx cancel to rescue it.
+// Regression: Run's buffered path must not block on a hook's backgrounded grandchild holding
+// stdout/stderr.
 func TestRun_DoesNotHangOnGrandchildHoldingPipesOpen(t *testing.T) {
 	requireExecGit(t)
 	r := NewExecRunner()
@@ -353,8 +354,8 @@ func TestRun_DoesNotHangOnGrandchildHoldingPipesOpen(t *testing.T) {
 	}
 }
 
-// writeSleepyGitShim writes an executable shell script masquerading as "git": it sleeps for seconds before
-// ever producing output, standing in for a git invocation this test wants to cancel mid-flight.
+// writeSleepyGitShim writes a shell script posing as git that sleeps before any output, for cancel
+// tests.
 func writeSleepyGitShim(t *testing.T, dir string, seconds int) string {
 	t.Helper()
 	path := filepath.Join(dir, "git")
