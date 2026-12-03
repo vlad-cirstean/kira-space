@@ -8,8 +8,6 @@ import { t } from '@theme/i18n';
 import { TONE_TEXT } from '@theme/lib/statusTone';
 import type { PhoneBranch } from '../state/useAgentsModel';
 
-// One branch of an expanded card: tag glyph and label, repo, ahead and behind, uncommitted count,
-// and the change request through the shared PrGlyph.
 defineProps<{ branch: PhoneBranch }>();
 </script>
 

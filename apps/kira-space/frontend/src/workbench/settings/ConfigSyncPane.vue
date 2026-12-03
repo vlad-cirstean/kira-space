@@ -26,8 +26,7 @@ import { MODULE_LABEL } from '../../configsync/domain';
 import { useConfigSyncMutations, useConfigSyncStatus } from '../../configsync/queries';
 import type { SettingsPaneProps } from './types';
 
-// Shared config: one shared Git repository pulled into the config folders. Own query over
-// ConfigSyncService; the settings draft never holds any of this.
+// Own query over ConfigSyncService; the settings draft never holds any of this.
 defineProps<SettingsPaneProps>();
 
 const status = useConfigSyncStatus();

@@ -14,7 +14,7 @@ const auth = useAuthStore();
 const { phase, code, message } = storeToRefs(auth);
 const labelId = useId();
 
-// A friendly default the user can edit; the desktop prompt shows it next to the code.
+// The desktop prompt shows it next to the code.
 function defaultLabel(): string {
   const data = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData;
   const ua = navigator.userAgent;

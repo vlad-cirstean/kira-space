@@ -14,8 +14,6 @@ import { useAuthStore } from '../state/auth';
 import { newIntentKey, useAdeWrites } from '../state/useAdeWrites';
 import LaterShelf from './LaterShelf.vue';
 
-// Later and Backlog: add a task to Later, drag rows by their handle to reorder or to move them
-// between the two lists, tap a row for its notes.
 const board = useBoard();
 const { permissions } = storeToRefs(useAuthStore());
 const writes = useAdeWrites();

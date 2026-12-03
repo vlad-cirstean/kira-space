@@ -56,7 +56,7 @@ const KIND_TONE: Record<ConfigSyncKind, StatusTone> = {
 
 const switchId = useId();
 const label = computed(() => unitKey(props.row));
-// A repos unit shows its repository, or the origin when no repository matched.
+// The origin shows when no repository matched.
 const repoLine = computed(() => props.row.repo || props.row.origin || '');
 </script>
 

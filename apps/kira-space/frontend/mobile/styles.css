@@ -1,4 +1,4 @@
-/* The phone app's own Tailwind root. Scans this app, the ADE modules and the workbench components it reuses. */
+/* Scans this app, the ADE modules and the workbench components it reuses. */
 @import "@theme/base.css";
 @import "../src/ade/v2/tones.css";
 @source "./";

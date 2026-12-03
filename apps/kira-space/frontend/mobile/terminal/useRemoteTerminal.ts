@@ -3,7 +3,7 @@ import { useTimeoutFn, useWebSocket } from '@vueuse/core';
 import { TIMING } from '@workbench/behaviour/timing';
 import { readonly, ref } from 'vue';
 
-// Close codes the server sends when it ends a hold on purpose; the phone must not reconnect.
+// Close codes for a deliberate end of the hold; the phone must not reconnect.
 const END_REASON: Record<number, MessageKey> = {
   4000: 'mobile.terminal.end.released.description',
   4001: 'mobile.terminal.end.tookBack.description',
@@ -24,13 +24,11 @@ interface ControlFrame {
 interface Handlers {
   size(): { cols: number; rows: number };
   write(bytes: Uint8Array): void;
-  /** The server restarted the stream from `offset`: clear the screen first. */
   reset(): void;
 }
 
 const encoder = new TextEncoder();
 
-/** One phone terminal socket: ordered binary frames both ways, resume from the last byte seen. */
 export function useRemoteTerminal(sessionId: string, handlers: Handlers) {
   const status = ref<RemoteStatus>('connecting');
   const endReason = ref('');
@@ -109,7 +107,7 @@ export function useRemoteTerminal(sessionId: string, handlers: Handlers) {
     socket.open();
   }
 
-  /** Input is dropped while offline: replaying stale keystrokes after a reconnect is unsafe. */
+  /** Replaying stale keystrokes after a reconnect is unsafe. */
   function sendInput(bytes: Uint8Array): void {
     const copy = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
     socket.send(copy as ArrayBuffer, false);
@@ -123,7 +121,7 @@ export function useRemoteTerminal(sessionId: string, handlers: Handlers) {
     socket.send(JSON.stringify({ type: 'resize', cols, rows }), false);
   }
 
-  /** Tells the server the phone is done so the computer gets the terminal back at once. */
+  /** Gives the terminal back to the computer at once. */
   function release(): void {
     if (status.value === 'live') socket.send(JSON.stringify({ type: 'release' }), false);
     socket.close();

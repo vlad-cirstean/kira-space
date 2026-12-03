@@ -31,12 +31,11 @@ function fourDigitCode(): string {
 export const useAuthStore = defineStore('auth', () => {
   const state = reactive({
     phase: 'checking' as AuthPhase,
-    /** Shown on the phone and in the desktop prompt so the user can match the request. */
     code: '',
     message: '',
-    /** What the desktop allows this phone; agentInput already folds in the global switch. */
+    /** agentInput already folds in the global switch. */
     permissions: { write: false, agentInput: false },
-    /** The desktop's global agent input switch, so a hint can say which switch is off. */
+    /** So a hint can say which switch is off. */
     agentInputGlobal: false,
   });
   let pairing: AbortController | null = null;
@@ -51,7 +50,7 @@ export const useAuthStore = defineStore('auth', () => {
       applyMe(await getJson<MobileMe>('/api/me'));
       state.phase = 'paired';
     } catch {
-      // A 401 already set the phase through onUnauthorized; any other failure means unreachable.
+      // A 401 already set the phase; any other failure means unreachable.
       if (state.phase === 'checking') state.phase = 'unreachable';
     }
   }
@@ -61,12 +60,12 @@ export const useAuthStore = defineStore('auth', () => {
     state.agentInputGlobal = me.agentInputGlobal;
   }
 
-  /** Re-reads the permissions: the desktop can change them while the app is open. */
+  /** The desktop can change permissions while the app is open. */
   async function refreshMe(): Promise<void> {
     try {
       applyMe(await getJson<MobileMe>('/api/me'));
     } catch {
-      // a 401 already moved the phase; any other failure keeps the last known permissions
+      // A 401 already moved the phase; any other failure keeps the last known permissions.
     }
   }
 

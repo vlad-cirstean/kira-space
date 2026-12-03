@@ -8,8 +8,6 @@ import { formatRelative } from '@theme/format';
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
 
-// One agent on the Activity tab: activity glyph, task, where / what / how long ago, and a link to
-// its terminal when the phone may control it.
 const props = defineProps<{
   view: SessionView;
   title: string;

@@ -11,8 +11,7 @@ import { useLaunchOpener } from '../ade/v2/dialog/useLaunchOpener';
 import { useAdeBoardUiStore } from '../ade/v2/state/adeBoardUi';
 import { useCloseSessionRestore, useRestoreSession } from './queries';
 
-// One dialog for what a restart cut: script runs, Docker containers and agents. The X restores
-// nothing: there is no second button beside it.
+// The X restores nothing: no second button beside it.
 const props = defineProps<{ state: SessionRestoreState }>();
 const emit = defineEmits<{ close: [] }>();
 
@@ -102,7 +101,6 @@ async function submit({ ids, options: on }: RestoreConfirm): Promise<void> {
       agents: agents.map((a) => ({ id: a.id, continue: on.includes(a.id) })),
     });
   } catch {
-    // Surfaced through `callError`.
     return;
   }
   // Script tabs open before agent tabs: a normal script's run row exists once its tab does.

@@ -7,7 +7,7 @@ import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import { control } from '../bridge/control';
 import { useConfigSyncMutations, useConfigSyncStatus } from './queries';
 
-// Persists until acted on: Review opens the window, dismiss hides it until the next new commit.
+// Review opens the window; dismiss hides it until the next new commit.
 const status = useConfigSyncStatus();
 const { dismiss } = useConfigSyncMutations();
 

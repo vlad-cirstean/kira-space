@@ -8,12 +8,11 @@ import type { CodedError } from '@workbench/bridge/codedError';
 import { adeWriter } from '../api/adeWriter';
 import { useAuthStore } from './auth';
 
-/** A new key per user intent: a retry of the same intent reuses it, so the server runs it once. */
+/** A retry of the same intent reuses the key, so the server runs it once. */
 export const newIntentKey = (): string => newUuid();
 
 const PERMISSION_CODES = new Set(['E_WRITE_OFF', 'E_AGENT_INPUT_OFF']);
 
-/** The phone's write mutations. Reads stay push-driven; a write only refreshes what it changed. */
 export function useAdeWrites() {
   const queryClient = useQueryClient();
   const auth = useAuthStore();

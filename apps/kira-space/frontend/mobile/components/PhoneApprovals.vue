@@ -14,8 +14,7 @@ import { computed, watch } from 'vue';
 import { useAuthStore } from '../state/auth';
 import PermissionHint from './PermissionHint.vue';
 
-// Pending agent approvals (task.create, details.edit) above the board-derived needs. The footer
-// is touch sized; answering shares the desktop's store and actions.
+// The footer is touch sized; answering shares the desktop's store and actions.
 const store = useApprovalsStore();
 const { answering } = storeToRefs(store);
 const { permissions } = storeToRefs(useAuthStore());
@@ -29,7 +28,7 @@ watch(
   (ids) => store.prune(ids),
 );
 
-// Same footer text as the desktop; a kind that throws falls back and hides Approve (Deny stays).
+// A kind that throws falls back and hides Approve (Deny stays).
 const footers = computed(() =>
   items.value.map((item) => {
     const def = kinds[item.kind];

@@ -7,15 +7,13 @@ export interface CaptureItem {
   kind: CaptureKind;
   text: string;
   truncated: boolean;
-  /** "PR #7 owner/repo" or "Jira PROJ-12"; '' for text and empty. */
   label: string;
-  /** Prefill for the task title. */
   title: string;
 }
 
 export interface CaptureResult {
   taskId: string;
-  /** What the added task lacks ('' when complete); the popup stays open to show it. */
+  /** '' when complete; the popup stays open to show it. */
   notice: string;
 }
 
@@ -27,6 +25,5 @@ export interface HotkeyState {
   reason?: string;
 }
 
-/** Go-side push channels. */
 export const CHANNEL_CAPTURE_ITEM = 'kira:capture:item';
 export const CHANNEL_CAPTURE_STATUS = 'kira:capture:status';

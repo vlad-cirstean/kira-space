@@ -4,8 +4,8 @@ import type { ApprovalItem } from '@shared/domain/approvals';
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
 
-// The brief an orchestrator starts a child from, as plain text. The desktop's notes editor chunk
-// imports the Wails bridge, which the phone build lacks; the phone reads the brief, never edits it.
+// The desktop's notes editor chunk imports the Wails bridge, which the phone build lacks: read the
+// brief as plain text.
 const props = defineProps<{ item: ApprovalItem }>();
 const brief = computed(() => taskCreatePayloadSchema.parse(props.item.payload).brief);
 </script>

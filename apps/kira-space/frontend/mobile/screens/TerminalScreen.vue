@@ -19,8 +19,7 @@ import { useAuthStore } from '../state/auth';
 import KeyBar from '../terminal/KeyBar.vue';
 import { useRemoteTerminal } from '../terminal/useRemoteTerminal';
 
-// Full-screen control of one agent's Claude Code session. The computer's window keeps its own
-// view behind an overlay until it takes the terminal back.
+// The computer's window keeps its own view behind an overlay until it takes the terminal back.
 const props = defineProps<{ sessionId: string }>();
 
 const FONT_MIN = 8;

@@ -9,8 +9,7 @@ import RelativeTime from '@workbench/components/RelativeTime.vue';
 import { computed, ref, useTemplateRef } from 'vue';
 import { newIntentKey, useAdeWrites } from '../state/useAdeWrites';
 
-// One shelf of the Later screen: drag a row by its handle to reorder or to drop it on the other
-// shelf, tap a row for its notes. Both shelves share a Sortable group.
+// Both shelves share a Sortable group, so a row can drop on the other shelf.
 const props = defineProps<{ shelf: Shelf; tasks: readonly Task[]; canWrite: boolean }>();
 // The parent runs the write on its error surface.
 const emit = defineEmits<{ run: [task: () => Promise<unknown>] }>();

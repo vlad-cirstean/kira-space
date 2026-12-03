@@ -29,8 +29,8 @@ import { MOBILE_PORT_RANGE } from '../../state/settingsDomain';
 import MobileQr from './MobileQr.vue';
 import type { SettingsPaneProps } from './types';
 
-// Bypasses draft/Save like ConnectedEditorsPane: enabling, trusting a network, port changes and
-// revoke are actions on a running server, not settings leaves.
+// Bypasses draft/Save like ConnectedEditorsPane: these are actions on a running server, not
+// settings leaves.
 defineProps<SettingsPaneProps>();
 
 // '' is NaN, not 0, so an emptied field fails the whole-number check.

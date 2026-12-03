@@ -47,7 +47,7 @@ export type ConfigSyncRow = {
   runsCommands: boolean;
   problem: string;
   unsetSecrets: string[];
-  // A repos unit: the local file it merges into, the repository path and the normalized origin.
+  // The local file it merges into, the repository path and the normalized origin.
   target?: string;
   repo?: string;
   origin?: string;

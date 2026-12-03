@@ -7,8 +7,8 @@ import { TIMING } from '@workbench/behaviour/timing';
 import { computed, onScopeDispose, ref, watch } from 'vue';
 import { getJson } from './http';
 
-// Server-sent events from /api/events. Channels are module-level so read signals subscribe once at
-// boot, before the stream opens, and survive reconnects.
+// Channels are module-level: read signals subscribe once at boot, before the stream opens, and
+// survive reconnects.
 
 const CHANNELS = [
   CHANNEL.adeTaskBoard,
@@ -36,8 +36,7 @@ export function onChannel(channel: string, cb: Listener): () => void {
   return () => set.delete(cb);
 }
 
-/** Epoch ms of the last frame the stream delivered (the opening `ready` included); null before the
- *  first. Module-level like the listeners: the header reads it while the stream is down. */
+/** Epoch ms of the last frame, the opening `ready` included; null before the first. */
 export const lastFrameAt = ref<number | null>(null);
 
 function dispatch(channel: string, raw: string): void {
@@ -62,11 +61,11 @@ export const sseSignalSource: AdeSignalSource = {
 
 export type ConnectionStatus = 'live' | 'reconnecting' | 'offline';
 
-/** The stream's state for screens other than the shell, which owns the stream. */
+/** State for screens other than the shell, which owns the stream. */
 export const connectionStatus = ref<ConnectionStatus>('reconnecting');
 
-/** Opens the stream for the calling scope and closes it with the scope. `onResync` fires after
- *  every reconnect: pushes sent while disconnected are gone, so callers refetch. */
+/** `onResync` fires after each reconnect: pushes sent while disconnected are gone, so
+ * callers refetch. */
 export function useServerEvents(onResync: () => void) {
   const { eventSource, status, error, open } = useEventSource('/api/events', [], {
     autoReconnect: { retries: -1, delay: TIMING.reconnect },
@@ -91,16 +90,15 @@ export function useServerEvents(onResync: () => void) {
     if (opened.value) onResync();
     opened.value = true;
   });
-  // A dropped stream is a revoked device or a lost network; any 401 from this probe navigates to
-  // the pairing screen through the shared handler.
+  // A dropped stream means a revoked device or lost network; a 401 here navigates to pairing
+  // through the shared handler.
   watch(error, (e) => {
     if (e)
       void getJson('/api/me').catch(() => {
-        // Any 401 already navigated through the shared handler; other failures change nothing here.
+        // Other failures change nothing here.
       });
   });
-  // iOS freezes a backgrounded page's socket without an error event: reopen as soon as the page is
-  // visible or the network is back and the stream is not open.
+  // iOS freezes a backgrounded page's socket without an error event: reopen once visible or online.
   const visibility = useDocumentVisibility();
   const online = useOnline();
   watch([visibility, online], ([v, on]) => {

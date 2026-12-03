@@ -28,7 +28,7 @@ function movable(tab: TabRecord): boolean {
   return useTerminalsStore().terminalSession(tab.id)?.status !== 'starting';
 }
 
-/** Created once, in App.vue's setup (the queries need a component scope). */
+/** Created once in App.vue's setup: the queries need a component scope. */
 export function createTabWindowMove(): TabWindowMove<TabRecord> {
   const tabsStore = useTabsStore();
   const terminalsStore = useTerminalsStore();
@@ -41,7 +41,7 @@ export function createTabWindowMove(): TabWindowMove<TabRecord> {
     control.onWindowsChanged(() => void queryClient.invalidateQueries({ queryKey: targetsKey })),
   );
 
-  // Several tabs of one move share the bridge's snapshot budget: 4 MiB each, 16 MiB in all.
+  // Tabs of one move share the bridge's snapshot budget: 4 MiB each, 16 MiB in all.
   const snapshotBudget = (count: number): number =>
     Math.min(MAX_TERMINAL_SNAPSHOT_BYTES, Math.floor(MAX_MOVE_SNAPSHOT_BYTES / Math.max(count, 1)));
   // A second move while one runs is ignored, so a double drop never holds a terminal twice.
@@ -125,7 +125,6 @@ export function createTabWindowMove(): TabWindowMove<TabRecord> {
   };
 }
 
-/** Pulls the tabs other windows moved here: once at boot, then on every nudge. */
 export function installTabInbox(): void {
   const tabsStore = useTabsStore();
   const terminalsStore = useTerminalsStore();

@@ -12,8 +12,7 @@ provideApprovalKinds(mobileApprovalKinds());
 const router = useRouter();
 const { phase } = storeToRefs(useAuthStore());
 
-// Pairing, revoke and a lost cookie move the app between the pairing screen and the shell. The
-// first check settles through the router guard, so a reload keeps its route (a terminal link).
+// The first check settles through the router guard, so a reload keeps its route (a terminal link).
 watch(phase, (p, prev) => {
   if (prev === 'checking') return;
   if (p === 'paired') void router.replace({ name: 'home' });

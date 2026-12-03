@@ -9,22 +9,21 @@ export type TaskIntent = 'back' | 'next' | 'start';
 const currentStepId = (c: PlanCard): string =>
   c.progress.finished ? 'done' : (c.progress.step?.id ?? c.task.entryStepId);
 
-/** The Back, Next and Start buttons of one plan card: the confirm text for each, and the write. */
 export function useTaskActions(card: () => PlanCard) {
   const writes = useAdeWrites();
   const intent = ref<TaskIntent | null>(null);
   const surface = useTaskAction();
   const error = computed(() => surface.error.value ?? '');
-  /** Handover notes for a Back or Next move; empty sends none. */
   const notes = ref('');
   let key = newIntentKey();
 
   const stepName = computed(() => card().progress.step?.name ?? '');
-  /** Start maps to the same two calls the desktop's action makes; other actions stay desktop only. */
+  /** Start maps to the same two calls as the desktop action; other actions stay desktop
+   * only. */
   const startKind = computed<'run' | 'launch' | null>(() => {
     const kind = card().action?.kind;
     if (kind === 'run') return 'run';
-    // Resume is desktop only; the phone's Start still opens a new session.
+    // Resume is desktop only; the phone's Start opens a new session.
     return kind === 'session' || kind === 'resume' ? 'launch' : null;
   });
   const busy = computed(

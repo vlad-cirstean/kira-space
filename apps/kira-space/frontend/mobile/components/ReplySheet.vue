@@ -16,8 +16,7 @@ import { useMutationAction } from '@workbench/behaviour/asyncAction';
 import { ref, watch } from 'vue';
 import { newIntentKey, useAdeWrites } from '../state/useAdeWrites';
 
-// A quick reply to an agent that waits in its Claude Code session: the text is pasted into the
-// terminal and submitted, without taking the terminal over.
+// The text is pasted into the terminal and submitted, without taking the terminal over.
 const props = defineProps<{ open: boolean; sessionId: string; context: string }>();
 const emit = defineEmits<{ close: [] }>();
 
