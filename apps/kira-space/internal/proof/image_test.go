@@ -80,7 +80,8 @@ func animatedWebP(flagOnly bool) []byte {
 	return append(out, body...)
 }
 
-// One row per rule: the extension picks the format, the content must agree, caps and animation are refused.
+// One row per rule: the extension picks the format, the content must agree, caps and animation are
+// refused.
 func TestCheckImage(t *testing.T) {
 	cases := []struct {
 		name, file string

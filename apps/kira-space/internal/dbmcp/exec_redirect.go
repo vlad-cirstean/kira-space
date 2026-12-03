@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// redirectRefusal is why a `>` or `>>` target is refused, "" when it may be written. A `.git` path
-// component is already refused at parse time; this covers the layout the session folder has.
+// redirectRefusal is why a `>` or `>>` target is refused, "" when writable; parse already refuses
+// `.git`.
 func (s *Server) redirectRefusal(o ApprovalOrigin, c execcmd.Cmd) string {
 	if len(c.Redirects) == 0 || o.Cwd == "" {
 		return ""

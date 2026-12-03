@@ -60,7 +60,8 @@ func TestReceiptHandles_ForDelete_ExactlyAtBoundary(t *testing.T) {
 	h.mu.Lock()
 	h.entries["m1"] = receiptHandleEntry{
 		handle: "rh1",
-		// A hair before "now - timeout" so time.Since(receivedAt) >= visibilityTimeout holds despite scheduling jitter.
+		// A hair before "now - timeout", so time.Since(receivedAt) >= visibilityTimeout holds
+		// despite jitter.
 		receivedAt:        time.Now().Add(-time.Second - time.Millisecond),
 		visibilityTimeout: time.Second,
 	}

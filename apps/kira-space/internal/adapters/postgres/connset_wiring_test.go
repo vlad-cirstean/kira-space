@@ -12,8 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Postgres-specific wiring onto adapters.ConnSet: primaryKey normalization lines up with dial's database
-// argument, and concurrent dials for one database serialize.
+// Postgres wiring onto adapters.ConnSet: primaryKey normalization matches dial's database argument,
+// and concurrent dials per database serialize.
 func TestAcquire_SingleFlightPerDatabase(t *testing.T) {
 	old := pgxConnect
 	t.Cleanup(func() { pgxConnect = old })
@@ -53,7 +53,8 @@ func TestAcquire_SingleFlightPerDatabase(t *testing.T) {
 	if atomic.LoadInt32(&totalDials) == 0 {
 		t.Fatal("pgxConnect was never called at all")
 	}
-	// dial must see the real database argument ("" falls back to "postgres"), never the primaryKey sentinel.
+	// dial must see the real database argument ("" falls back to "postgres"), never the primaryKey
+	// sentinel.
 	if got := gotDatabase.Load(); got != "postgres" {
 		t.Errorf("dial's own database argument = %q, want the unmapped default (\"postgres\"), not the primaryKey sentinel", got)
 	}

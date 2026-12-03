@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// 0093 rebuilds ade_tasks and ade_task_handovers with foreign keys off. Rows of both and of the tables that
-// reference ade_tasks survive, the new values pass the widened CHECKs, and the new links null on parent delete.
+// 0093 rebuilds ade_tasks and ade_task_handovers with foreign keys off: rows survive, new values
+// pass the widened CHECKs, new links null on parent delete.
 func TestMigrateP571(t *testing.T) {
 	db, err := sqlitex.Open(filepath.Join(t.TempDir(), "kira.db"))
 	if err != nil {

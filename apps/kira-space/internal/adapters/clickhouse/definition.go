@@ -14,8 +14,8 @@ func toConstraintMeta(row constraintRow) model.ConstraintMeta {
 	return model.ConstraintMeta{Name: row.Name, Type: "check", Definition: row.Expression}
 }
 
-// buildTableSection fills the "Table properties" block (Engine, Sorting key, Partition key, sparse Primary
-// key), which other SQL engines leave empty.
+// buildTableSection fills "Table properties" (Engine, Sorting key, Partition key, sparse Primary
+// key), empty on other SQL engines.
 func buildTableSection(target ReadTarget) model.DefinitionSection {
 	sortingKey := target.SortingKey
 	if sortingKey == "" {

@@ -7,8 +7,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// seedApiItem inserts a collection and one request item straight into the tables; the repos are
-// read-only projections of the api config files, so a repo test seeds rows the way the projection does.
+// seedApiItem inserts a collection and a request item straight into the tables, as the repos only
+// project the api config files.
 func seedApiItem(t *testing.T, db *sql.DB, protocol string) string {
 	t.Helper()
 	const now = int64(1767225600000)

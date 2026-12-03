@@ -1,4 +1,4 @@
-// Package mysql is the MySQL profile for mysqlfamily.Adapter; everything else lives in mysqlfamily/.
+// Package mysql is the MySQL profile for mysqlfamily.Adapter; the rest lives in mysqlfamily/.
 package mysql
 
 import (

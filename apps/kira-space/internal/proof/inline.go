@@ -8,8 +8,8 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// InlineToJSON converts an inline step's YAML node to raw JSON by walking it, so integers keep every digit, floats their
-// written text and mapping keys their file order.
+// InlineToJSON converts an inline step's YAML node to raw JSON by walking it, keeping integer
+// digits, float text and key order.
 func InlineToJSON(n *yaml.Node) (json.RawMessage, error) {
 	var buf bytes.Buffer
 	if err := writeJSON(&buf, n); err != nil {
@@ -93,7 +93,7 @@ func writeScalar(buf *bytes.Buffer, n *yaml.Node) error {
 		}
 		buf.WriteString(strconv.FormatBool(b))
 	case "!!int":
-		if json.Valid([]byte(n.Value)) { // plain decimal text; hex, octal and underscores fall through
+		if json.Valid([]byte(n.Value)) { // plain decimal; hex, octal, underscores fall through
 			buf.WriteString(n.Value)
 			return nil
 		}

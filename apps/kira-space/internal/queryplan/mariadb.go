@@ -7,8 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// mariadb.go parses `EXPLAIN FORMAT=JSON`: MySQL's spelling, a different schema in which every table sits inside a
-// nested_loop array, wrapped in read_sorted_file/filesort for a sort.
+// mariadb.go parses `EXPLAIN FORMAT=JSON`: MySQL's spelling, but a different schema, every table in
+// a nested_loop array, wrapped in read_sorted_file/filesort for a sort.
 
 type mariadbRawTable struct {
 	TableName         *string  `json:"table_name"`

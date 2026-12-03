@@ -5,8 +5,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// CanUpdate/CanDelete false (MergeTree PRIMARY KEY is a sparse index, not unique); offset pagination; no
-// foreign keys; Cancel true via KILL QUERY on a free pooled connection.
+// CanUpdate/CanDelete false (MergeTree PRIMARY KEY is a sparse index, not unique); offset
+// pagination; no foreign keys; Cancel true via KILL QUERY.
 var caps = adapters.Caps{
 	Tabular:         true,
 	Documents:       false,

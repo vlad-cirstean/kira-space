@@ -16,8 +16,8 @@ func (s *Server) maskText(raw agentapi.Result, text string) string {
 	return raw.Mask(text)
 }
 
-// apiAgentResult is what the agent receives from an unfiltered curl: the masked response with the input and
-// keep outcome appended.
+// apiAgentResult is what the agent gets from an unfiltered curl: the masked response plus the input
+// and keep outcome.
 func apiAgentResult(raw agentapi.Result, inputs []agentapi.InputStatus, saved []keptSummary, failed []keptFailure) (*mcp.CallToolResult, any, error) {
 	if raw.Truncated && !raw.Binary {
 		raw.Hint = fmt.Sprintf("body cut: raise maxResponseBytes (max %d) or use select", apiMaxResponseBytes)

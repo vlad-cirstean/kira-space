@@ -6,8 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// A namespaced-key delete sends the key's own path below the database; mutate must accept it (only
-// the database root is checked) and still refuse a path not rooted at a database.
+// A namespaced-key delete sends the key path below the database; mutate accepts it, refusing
+// paths not rooted at a database.
 func TestRedis_Preview_AcceptsPathsBelowDatabase(t *testing.T) {
 	a := newAdapter(t)
 	ops := []model.MutationRowOp{{Kind: "delete", Key: model.RowValues{{Name: "_key", Value: strp("ns:k")}}}}

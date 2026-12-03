@@ -8,8 +8,8 @@ const (
 	KindSecret = "secret"
 )
 
-// Describe reports what a value is without storing it: its compact size, JSON type and item count. The
-// error is the one Put would give.
+// Describe reports a value's compact size, JSON type and item count without storing it; the error
+// is Put's.
 func Describe(raw json.RawMessage) (typ string, items, bytes int, err error) {
 	compact, typ, items, err := analyze(raw)
 	return typ, items, len(compact), err

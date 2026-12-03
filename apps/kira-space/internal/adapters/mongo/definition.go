@@ -14,7 +14,8 @@ import (
 
 const noOptionsNote = "This collection has no creation options set (no validator, no capped-collection settings, etc)."
 
-// stringifyRelaxed uses relaxed EJSON (strict renders `minimum: 5` as {"$numberInt":"5"}); json.Indent does the indent.
+// stringifyRelaxed uses relaxed EJSON (strict renders `minimum: 5` as {"$numberInt":"5"});
+// json.Indent indents.
 func stringifyRelaxed(value any) (string, error) {
 	compact, err := bson.MarshalExtJSON(value, false, false)
 	if err != nil {
@@ -27,7 +28,8 @@ func stringifyRelaxed(value any) (string, error) {
 	return buf.String(), nil
 }
 
-// $jsonSchema renders as the Validation field table; any other validator renders as read-only JSON, never an empty table.
+// $jsonSchema renders as the Validation field table; any other validator as read-only JSON, never
+// an empty table.
 func buildDocumentSchema(validator any, validationLevel, validationAction any) (model.DocumentSchemaMeta, error) {
 	var level, action *string
 	if s, ok := validationLevel.(string); ok {

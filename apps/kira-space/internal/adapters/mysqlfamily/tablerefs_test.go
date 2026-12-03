@@ -26,7 +26,8 @@ func probeRoutines(t *testing.T, kind string, cfg model.ResolvedConnectionConfig
 		t.Fatalf("side open: %v", err)
 	}
 	defer side.Close()
-	// MySQL refuses CREATE FUNCTION under binary logging unless creators are trusted; MariaDB has no such variable.
+	// MySQL refuses CREATE FUNCTION under binary logging unless creators are trusted; MariaDB has
+	// no such variable.
 	_, _ = side.Exec("SET GLOBAL log_bin_trust_function_creators = 1")
 	create := func(name string) {
 		t.Helper()

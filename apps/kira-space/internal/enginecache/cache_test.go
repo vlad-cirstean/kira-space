@@ -68,7 +68,8 @@ func TestCache_InvalidateAfterMutation_DoesNotPromoteAStaleFlipInEvictionOrder(t
 	const connID, staleTarget = "conn", "database:kira_test/schema:app/table:stale_me"
 	c := NewCache(DefaultPageBudgetBytes, nil)
 
-	// Fill L3 to its 2048-entry budget with staleTarget first (oldest, first due for eviction), then 2047 more.
+	// Fill L3 to its 2048-entry budget with staleTarget first (oldest, evicted first), then 2047
+	// more.
 	c.StoreCount(connID, staleTarget, nil, 1, true)
 	for i := 0; i < 2047; i++ {
 		filter := filterFor(i)
@@ -78,7 +79,7 @@ func TestCache_InvalidateAfterMutation_DoesNotPromoteAStaleFlipInEvictionOrder(t
 		t.Fatalf("L3Entries = %d, want 2048 before invalidate", got)
 	}
 
-	// A local mutation against staleTarget marks it stale — no genuine new activity on it.
+	// A local mutation against staleTarget marks it stale: no genuine new activity.
 	c.InvalidateAfterMutation(connID, staleTarget)
 
 	filter := filterFor(9999)

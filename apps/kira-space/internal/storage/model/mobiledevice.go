@@ -1,7 +1,7 @@
 package model
 
-// MobileDevice is mobile_devices' public projection, the Mobile access pane's list row. Like
-// GitClient it has no token_hash/token_salt fields at all.
+// MobileDevice is mobile_devices' public projection, the Mobile access list row; like GitClient it
+// has no token_hash/token_salt.
 type MobileDevice struct {
 	ID         string `json:"id"`
 	Label      string `json:"label"`

@@ -39,8 +39,8 @@ func TestMigration0112ColorSlotsTen(t *testing.T) {
 	}
 }
 
-// 0114 rewrites retired identity colours in every identity table and leaves current names and the
-// separate status palette's cyan alone.
+// 0114 rewrites retired identity colours in every identity table; current names and the status
+// palette's cyan stay.
 func TestMigration0114LegacyColours(t *testing.T) {
 	db, err := sqlitex.Open(filepath.Join(t.TempDir(), "kira.db"))
 	if err != nil {

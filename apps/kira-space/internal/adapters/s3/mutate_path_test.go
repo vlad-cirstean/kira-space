@@ -7,8 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// The renderer sends the object's own path for delete and a prefix path for upload; mutate must
-// accept both (only the bucket root is checked), and still refuse a path not rooted at a bucket.
+// Delete sends the object path, upload a prefix path; mutate accepts both, refusing paths not
+// rooted at a bucket.
 func TestS3_Preview_AcceptsPathsBelowBucket(t *testing.T) {
 	a := newAdapter(t)
 	ops := []model.MutationRowOp{{Kind: "delete", Key: model.RowValues{{Name: "_key", Value: testsupport.Strp("a/b.txt")}}}}

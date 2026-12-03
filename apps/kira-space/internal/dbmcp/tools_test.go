@@ -10,7 +10,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// fakeConnsList is a ConnectionsReader stub whose List returns a fixed slice, driving resolveEnabled and modesOf.
+// fakeConnsList is a ConnectionsReader stub whose List returns a fixed slice, driving
+// resolveEnabled and modesOf.
 type fakeConnsList struct {
 	summaries []model.ConnectionSummary
 }
@@ -21,7 +22,7 @@ func (f *fakeConnsList) ConnectContext(context.Context, string) (model.Connectio
 	return model.ConnectionState{}, nil
 }
 
-// fakeTree records any call: the schema-browsing tools' gate must refuse before reaching it, never after.
+// fakeTree records any call: schema-browsing tools must refuse before reaching it.
 type fakeTree struct {
 	calls int
 }

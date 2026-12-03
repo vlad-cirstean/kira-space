@@ -43,7 +43,7 @@ type noRules struct{}
 func (noRules) List(string) ([]model.MaskRule, error)      { return nil, nil }
 func (noRules) ListForConnection(string) ([]string, error) { return nil, nil }
 
-// Recheck reads live only the containers of the statement's relations, remembers an alias, and does not
+// Recheck reads live only the statement's relations' containers, remembers an alias, and does not
 // restart the freshness window.
 func TestRecheckReadsOnlyStatementContainers(t *testing.T) {
 	ft := &fakeTree{cols: map[string][]string{"db0": {"id"}, "db1": {"id"}, "db2": {"id"}}, reads: map[string]int{}}

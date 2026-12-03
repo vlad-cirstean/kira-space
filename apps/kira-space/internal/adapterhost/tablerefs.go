@@ -7,14 +7,14 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/tableref"
 )
 
-// TablesResult is what a statement touches: Refs, or Refusal when the statement cannot be vouched for.
+// TablesResult is what a statement touches: Refs, or Refusal when it cannot be vouched for.
 type TablesResult struct {
 	Refs    []tableref.Ref
 	Refusal string
 }
 
-// StatementTables names the tables a statement touches, for the DB MCP allow list; adapters that cannot
-// name tables refuse.
+// StatementTables names a statement's tables for the DB MCP allow list; adapters that cannot name
+// tables refuse.
 func (r *Router) StatementTables(ctx context.Context, connectionID, encodedPath, statement string) (TablesResult, error) {
 	adapter, err := requireLiveAdapter(connectionID)
 	if err != nil {

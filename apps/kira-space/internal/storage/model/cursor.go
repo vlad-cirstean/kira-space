@@ -5,7 +5,8 @@ import (
 	"fmt"
 )
 
-// PageCursor is a discriminated union like SortSpec (queries.go): the struct carries all arms' fields, marshalling emits only the matching Mode, unmarshalling rejects a wrong field.
+// PageCursor is a discriminated union like SortSpec (queries.go): the struct holds all arms'
+// fields, marshalling emits the matching Mode, unmarshalling rejects a wrong field.
 type PageCursor struct {
 	Mode   string // "offset" | "after" | "before"
 	Offset int    // offset only

@@ -1,5 +1,5 @@
-// Pins listTablesAndViews' sort as behavior-preserving: tables before views/matviews, case-insensitive name
-// compare, stable on ties.
+// Pins listTablesAndViews' sort as behavior-preserving: tables before views, case-insensitive,
+// stable on ties.
 package clickhouse
 
 import (
@@ -24,7 +24,7 @@ func sortedNames(rows []systemTableRow) []string {
 	return out
 }
 
-// toLowerASCII avoids importing strings for this test; production lowercases via strings.ToLower in listTablesAndViews.
+// toLowerASCII avoids importing strings here; production uses strings.ToLower.
 func toLowerASCII(s string) string {
 	b := []byte(s)
 	for i, c := range b {
@@ -57,7 +57,7 @@ func TestSortedTables_TablesBeforeViewsThenCaseInsensitiveName(t *testing.T) {
 }
 
 func TestSortedTables_StableOnEqualKeys(t *testing.T) {
-	// Names equal under the case-insensitive rule must keep their original order (sort.SliceStable).
+	// Names equal case-insensitively keep their original order (sort.SliceStable).
 	rows := []systemTableRow{
 		{Name: "Users", Engine: "MergeTree"},
 		{Name: "users", Engine: "MergeTree"},

@@ -1,5 +1,5 @@
-// Package postgres is the pgx/v5 adapter: native *pgx.Conn (no database/sql, no pgxpool), one Conn per (connection,
-// database) in an 8-entry LRU.
+// Package postgres is the pgx/v5 adapter: native *pgx.Conn (no database/sql or pgxpool), one Conn
+// per (connection, database) in an 8-entry LRU.
 package postgres
 
 import (
