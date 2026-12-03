@@ -35,8 +35,7 @@ func (r *Registry) out(id string) *outputCoalescer {
 }
 
 // Reown moves id's session from window from to window to: byWindow, the session's own key and the
-// output pump's target. From then closing from no longer kills it. false when id is not live under
-// from.
+// output pump's target.
 func (r *Registry) Reown(id, from, to string) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()

@@ -55,10 +55,7 @@ func DerefOrNil(s *string) any {
 	return *s
 }
 
-// SkipWithoutGit skips the test unless git is on PATH. The shared body behind six per-package
-// names (gitsession's own walk/stack/queries variants keep their own suffix — same package, so
-// they cannot all share this bare name — logsession's, catfile's and gitsearch's own call this
-// directly).
+// SkipWithoutGit skips the test unless git is on PATH.
 func SkipWithoutGit(t *testing.T) {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {

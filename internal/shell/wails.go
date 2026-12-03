@@ -10,9 +10,7 @@ import (
 )
 
 // wails.go is the Wails adapters. Nothing else in this package's own callers below the app's own
-// composition root imports pkg/application. The pieces here were identical in both apps —
-// everything genuinely per-app (BuildTemplate, the bound-service Dialogs adapter, the stream
-// registration, Kira Studio's own AttachSystemWake) stays in each app's own internal/appshell.
+// composition root imports pkg/application.
 
 // emitter satisfies appevent.Emitter. EventManager.Emit takes data ...any (event_manager.go:31); a
 // single argument is how a payload-free signal (nil, D6) or a real payload is expressed either
@@ -29,12 +27,9 @@ func (e *emitter) Emit(name string, data any) {
 	app.Event.Emit(name, data)
 }
 
-// EmitFocused delivers to whichever window is currently key/focused — the successor to
-// Electron's own sendToFocusedWindow(channel) (18fe7bb^:src/main/menu.ts:5-8). Current() resolves
-// the real key window on darwin via [NSApp keyWindow] ?? [NSApp mainWindow]
-// (application_darwin.go); on a build with no window (or this sandbox's Linux fallback with
-// nothing focused) it returns nil, and there is nothing to deliver to, so this is a silent no-op —
-// the same "no live target" shape EmitTo already has, not a broadcast fallback.
+// [NSApp mainWindow] (application_darwin.go); on a build with no window (or this sandbox's Linux
+// fallback with nothing focused) it returns nil, and there is nothing to deliver to, so this is a
+// silent no-op — the same "no live target" shape EmitTo already has, not a broadcast fallback.
 func (e *emitter) EmitFocused(name string, data any) {
 	app := e.app.Load()
 	if app == nil {
@@ -168,11 +163,9 @@ func (b *browserOpener) OpenURL(url string) error {
 	return app.Browser.OpenURL(url)
 }
 
-// NewDeferredBrowser is NewDeferredDialogs' counterpart for UpdateService/GitHubService: built
-// into the Services list passed to application.New, before the *App a browser open needs exists.
-// attach must be called with the real *App immediately after New returns. The returned value
-// structurally satisfies each app's own bridge.Browser (a single OpenURL method), so no adapter is
-// needed at the call site.
+// NewDeferredBrowser is NewDeferredDialogs' counterpart for UpdateService/GitHubService: built into
+// the Services list passed to application.New, before the *App a browser open needs exists. attach
+// must be called with the real *App immediately after New returns.
 func NewDeferredBrowser() (b *browserOpener, attach func(*application.App)) {
 	bo := &browserOpener{}
 	return bo, func(app *application.App) { bo.app.Store(app) }
@@ -207,11 +200,8 @@ func NewDeferredFileOpener() (f *fileOpener, attach func(*application.App)) {
 	return fo, func(app *application.App) { fo.app.Store(app) }
 }
 
-// AttachReopen is src/main/index.ts:141-145's `activate` handler: on macOS, closing the last
-// window leaves the app running, and clicking the Dock icon brings a window back.
-// Wails' own default reopen handler (events_common_darwin.go) only re-shows a hidden-but-extant
-// window; it does not create one when none exist at all, which is the Electron behaviour this
-// mirrors.
+// AttachReopen is src/main/index.ts:141-145's `activate` handler: on macOS, closing the last window
+// leaves the app running, and clicking the Dock icon brings a window back.
 func AttachReopen(app *application.App, newWindow func()) (detach func()) {
 	return app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(*application.ApplicationEvent) {
 		if len(app.Window.GetAll()) == 0 {

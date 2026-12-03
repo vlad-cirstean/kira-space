@@ -6,13 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-// Count() is the seam AttachCloseFlush reads (closeflush.go) to decide Hide() vs Close() for a window finishing its close-flush
-// wait: `== 1` means "I am the only window left, closing me for real would orphan my webview process with nothing able to bring
-// it back but a brand-new one". These tests exercise Count() against Add/RemoveAndCount, the registry entry points main.go's
-// openWindow uses, not the AttachCloseFlush decision itself: RegisterHook's dispatch calls into Wails' InvokeSync main-thread
-// pump the moment any hook lets a real Close()/Hide() through (window_test.go's newAttachedWindow comment: unsafe outside a
-// real app.Run() loop). A nil *application.WebviewWindow is fine here: Add, Count and RemoveAndCount never call a method on the
-// window; RemoveAndCount only invokes its detach closure.
+// A nil *application.WebviewWindow is fine here: Add, Count and RemoveAndCount never call a method
+// on the window; RemoveAndCount only invokes its detach closure.
 func TestWindowRegistry_Count(t *testing.T) {
 	r := shell.NewWindowRegistry()
 
@@ -39,9 +34,6 @@ func TestWindowRegistry_Count(t *testing.T) {
 		t.Fatalf("Count() after removing the second window = %d, want 1", got)
 	}
 
-	// The last window closing for real (the quit path, or a Close() that already ran) empties
-	// the registry — the state in which main.go's own AttachReopen is the only thing left that
-	// can bring a window back, by minting a genuinely new one.
 	if remaining := r.RemoveAndCount("main"); remaining != 0 {
 		t.Fatalf("RemoveAndCount(\"main\") = %d, want 0 remaining", remaining)
 	}

@@ -9,13 +9,7 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 )
 
-// InputSchema is the MCP input schema of tool's argument type T with each property described by
-// its argument entry. A templated argument takes its vars from vars, keyed by field name. A
-// property without an entry, or an entry without a property, panics: both are programming errors.
-//
-// A nested property of an array or object property is described by an entry whose field is
-// "parent.child" (for example "items.fact"). Once a parent has any nested entry, every property of
-// its item object needs one, under the same panic rule.
+// A property without an entry, or an entry without a property, panics: both are programming errors.
 func InputSchema[T any](src Source, tool ID, vars map[string]any) *jsonschema.Schema {
 	sch, err := jsonschema.For[T](nil)
 	if err != nil {

@@ -30,9 +30,8 @@ type HeadlessSpec struct {
 	// MCPConfigs are the provider config files naming the MCP servers; the first is Kira's grant.
 	MCPConfigs []string
 	Config     ConfigScope
-	// Isolated loads no settings file, only the MCPConfigs servers, and denies instead of
-	// prompting; it overrides Config. With UserMCP the user's own settings source loads too,
-	// bounded to the GrantMCP and UserMCP servers, hooks off.
+	// Isolated loads no settings file, only the MCPConfigs servers, and denies instead of prompting;
+	// it overrides Config.
 	Isolated bool
 	// UserMCP names servers from the user's own agent config that the agent loads itself. Kira never
 	// reads their definitions.

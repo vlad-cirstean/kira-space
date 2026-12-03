@@ -38,9 +38,7 @@ type Finish struct {
 	LastGitError, Tried     string
 }
 
-// FinishFunc receives a run's finish_step call. A OneShot grant accepts one, so its first call is the
-// outcome; any other grant may call again and the last call wins. The caller applies the outcome when
-// the process exits.
+// FinishFunc receives a run's finish_step call.
 type FinishFunc func(runID string, f Finish)
 
 // Bounds on a finish_step call's text fields.
@@ -116,9 +114,8 @@ type registration struct {
 
 const grantPrefix = "g"
 
-// Server is the loopback MCP server a headless run reports through. It listens on 127.0.0.1 with
-// an OS-assigned port, started by the first Register. Each run gets its own bearer token and a
-// 0600 config file holding it; the token never reaches argv.
+// Each run gets its own bearer token and a 0600 config file holding it; the token never reaches
+// argv.
 type Server struct {
 	dir          string
 	onFinish     FinishFunc

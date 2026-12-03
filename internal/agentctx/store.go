@@ -1,6 +1,5 @@
 // Package agentctx is the app's one agent context: a Markdown file in the shared agent folder that
-// every launched agent receives, rendered per provider. Kira Space hosts the folder and its editor;
-// Kira Studio reads it for its own launches.
+// every launched agent receives, rendered per provider.
 package agentctx
 
 import (
@@ -112,7 +111,6 @@ func (s *Store) path() string { return filepath.Join(s.folder.Dir, File) }
 
 // Save writes text as the file. baseHash is the hash the editor loaded (configfs.TextHash(nil), "",
 // for no file): a file changed since then is configfs.ErrConflict, a concurrent create included.
-// Invalid text is saved too; the last good text stays in use.
 func (s *Store) Save(text, baseHash string) (View, error) {
 	s.saveMu.Lock()
 	defer s.saveMu.Unlock()

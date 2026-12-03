@@ -5,14 +5,9 @@ import (
 	"time"
 )
 
-// Coalescer batches pushed items and flushes the accumulated batch on whichever comes first: an accumulated size threshold
-// (sizeOf-weighted), an interval timer, or Finish. sizeOf lets one accumulator serve every payload type: a message counts as 1
-// (bridge/grpc.go's grpcCoalescer), a file-match group by its match count (bridge/codeworkspace.go's searchCoalescer), a terminal
-// chunk by its byte length (bridge/terminal.go's terminalCoalescer); each push is still one item, one call.
-//
-// F is the "final" extra payload only the terminal flush carries (an exit code, a call result, search stats). It is threaded through
-// Finish's parameter rather than a field a flush closure reads back later, so a final payload is race-free with no lock beyond this
-// type's.
+// F is the "final" extra payload only the terminal flush carries (an exit code, a call result,
+// search stats). It is threaded through Finish's parameter rather than a field a flush closure
+// reads back later, so a final payload is race-free with no lock beyond this type's.
 type Coalescer[T, F any] struct {
 	interval time.Duration
 	maxSize  int
@@ -20,8 +15,7 @@ type Coalescer[T, F any] struct {
 	flush    func(batch []T, done bool, final F)
 
 	// flushMu orders flushes: taken under mu, held across the flush call after mu drops, so a Push
-	// that does not flush never waits on an emit in progress. A flushing Push (size trigger) and the
-	// timer wait on flushMu, the Push while holding mu. Lock order is mu then flushMu.
+	// that does not flush never waits on an emit in progress.
 	flushMu sync.Mutex
 	mu      sync.Mutex
 	pending []T
@@ -69,8 +63,7 @@ func (c *Coalescer[T, F]) onTimer() {
 }
 
 // Finish is the terminal flush, carrying final — always sent, even with nothing pending, so a
-// caller's own "running"/"searching" state can never strand. Safe to call more than once; only the
-// first call has effect.
+// caller's own "running"/"searching" state can never strand.
 func (c *Coalescer[T, F]) Finish(final F) {
 	c.mu.Lock()
 	if c.done {

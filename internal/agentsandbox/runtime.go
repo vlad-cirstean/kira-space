@@ -35,10 +35,8 @@ var (
 
 const discoverTimeout = 20 * time.Second
 
-// DiscoverRuntime probes once per provider and app session. The probe is detached from the caller's
-// context, so one stopped run cannot shrink the set for the rest of the session. A probe that finds
-// no agent CLI or times out reading the login shell PATH is not cached; the next launch retries.
-// The lock is not held across the probe, so concurrent launches do not queue behind a slow shell.
+// The probe is detached from the caller's context, so one stopped run cannot shrink the set for the
+// rest of the session.
 func DiscoverRuntime(_ context.Context, p harness.Provider, bin string) Runtime {
 	rtMu.Lock()
 	cached, ok := rtVals[p.ID()]

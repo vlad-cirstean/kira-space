@@ -1,8 +1,5 @@
-// The earned unit test: concurrency (a reader goroutine, an ordered signal-then-wait-then
-// -kill Close racing an exiting process) plus cleanup with interacting rules (idempotent Close,
-// write-after-close, exactly-once exit). Every case drives a real PTY — on a host with no
-// /dev/ptmx these fail loudly rather than skip (a skipped test that silently never runs is worse
-// than a red one).
+// Every case drives a real PTY — on a host with no /dev/ptmx these fail loudly rather than skip (a
+// skipped test that silently never runs is worse than a red one).
 package terminal
 
 import (
@@ -98,8 +95,6 @@ func openShellSession(t *testing.T, shell, id string) (*Session, *collector) {
 }
 
 // startJob types line, then echoes $!, waits for the job to be a live `sleep` and returns its pid.
-// Close right after the fork can land SIGHUP in the child's pre-exec window, where the shell's own
-// handler swallows it; hence the comm wait.
 func startJob(t *testing.T, sess *Session, col *collector, line string) int {
 	t.Helper()
 	if err := sess.Write([]byte(line + "\necho started-$!\n")); err != nil {
@@ -272,9 +267,6 @@ func TestSessionExitEmitsOnce(t *testing.T) {
 	}
 	waitFor(t, 5*time.Second, func() bool { return col.exitCount() == 1 })
 
-	// onData never runs after onExit (§4 rule 4): give the reader goroutine a moment to (wrongly)
-	// call onData again if it were going to, then confirm the exit code and that nothing further
-	// arrived.
 	time.Sleep(100 * time.Millisecond)
 	col.mu.Lock()
 	exits, code := col.exits, col.exitCode

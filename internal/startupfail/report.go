@@ -44,10 +44,8 @@ type Reporter struct {
 	now      func() time.Time
 	info     Info
 
-	// alertOnce guards the "at most one alert is ever shown per process" — logging and the
-	// stderr write always happen on every call; only the actual osascript spawn is gated. Scoped
-	// to the Reporter (not a package-level var) so independent Reporters in tests never share
-	// state with each other or with the package-level defaultReporter.
+	// alertOnce guards the "at most one alert is ever shown per process" — logging and the stderr
+	// write always happen on every call; only the actual osascript spawn is gated.
 	alertOnce sync.Once
 }
 
@@ -83,13 +81,7 @@ func NewReporter(d Deps) *Reporter {
 	return r
 }
 
-// Report is the ordering, unconditionally, every time: (1) log via slog — degrading correctly to
-// the standard library's own stderr handler when logging.Init hasn't run yet, and to the
-// file it installed when it has, with no branch either way; (2) write the full rendered text to
-// stderr — what a developer running `wails3 task dev`, and any future CI harness, reads,
-// and the whole output on a platform where the alert cannot be shown at all; (3) attempt the
-// alert. Order matters: log first, so a crash or hang inside the presenter can never lose the
-// diagnosis.
+// Order matters: log first, so a crash or hang inside the presenter can never lose the diagnosis.
 func (r *Reporter) Report(step Step, err error) {
 	msg := Classify(step, err, r.info)
 
@@ -102,9 +94,6 @@ func (r *Reporter) Report(step Step, err error) {
 	r.present(msg, err)
 }
 
-// present is step (3): the KIRA_NO_STARTUP_ALERT escape hatch gates it entirely — logging and
-// the stderr write above have already happened regardless — and alertOnce bounds it to at
-// most one spawn per Reporter.
 func (r *Reporter) present(msg Message, err error) {
 	if envDisablesAlert(r.getenv("KIRA_NO_STARTUP_ALERT")) {
 		return
@@ -125,9 +114,8 @@ func envDisablesAlert(v string) bool {
 	}
 }
 
-// locateBinary implements D3's "Locating the binary": LookPath first, then Stat on the fixed
-// fallback path used only when LookPath fails to resolve it. Neither succeeding means "unavailable"
-// — the caller's job, not this function's, to treat that as a silent no-op rather than an error.
+// Neither succeeding means "unavailable" — the caller's job, not this function's, to treat that as
+// a silent no-op rather than an error.
 func (r *Reporter) locateBinary(name, fallback string) (string, bool) {
 	if p, err := r.lookPath(name); err == nil && p != "" {
 		return p, true
@@ -138,11 +126,8 @@ func (r *Reporter) locateBinary(name, fallback string) (string, bool) {
 	return "", false
 }
 
-// showAlert spawns osascript, bounded by alertTimeout, and — if and only if its stdout
-// trims to exactly "Copy Details" — follows up with copyDetails. Every other outcome
-// (osascript missing, a non-zero exit, a spawn failure, "OK" pressed, empty stdout) is treated as
-// "dismissed": return, with no error and no panic. The stderr write has already happened by the
-// time this runs, so an unshowable alert is never the whole story.
+// showAlert spawns osascript, bounded by alertTimeout, and — if and only if its stdout trims to
+// exactly "Copy Details" — follows up with copyDetails.
 func (r *Reporter) showAlert(msg Message, err error) {
 	path, ok := r.locateBinary("osascript", osascriptFallbackPath)
 	if !ok {
@@ -161,9 +146,6 @@ func (r *Reporter) showAlert(msg Message, err error) {
 	r.copyDetails(msg, err)
 }
 
-// copyDetails is D10's second spawn: /usr/bin/pbcopy, argv-only, the same bounded discipline,
-// fed the full uncapped clipboard payload (RenderClipboard) on stdin. Its own failure (pbcopy
-// missing, a non-zero exit) is likewise a silent no-op — the process is already on its way out.
 func (r *Reporter) copyDetails(msg Message, err error) {
 	path, ok := r.locateBinary("pbcopy", pbcopyFallbackPath)
 	if !ok {
@@ -176,11 +158,7 @@ func (r *Reporter) copyDetails(msg Message, err error) {
 }
 
 // Fatal is the whole boot-failure posture: Report, then exit 1 — the same exit code every
-// log.Fatalf call site it replaces already produced, preserved exactly. A *Reporter method rather
-// than a package-level function: each app constructs its own Reporter (carrying its own Info)
-// instead of this package holding a single process-wide defaultReporter — the
-// package can no longer default one itself, since it has no per-app config/buildinfo to build an
-// Info from.
+// log.Fatalf call site it replaces already produced, preserved exactly.
 func (r *Reporter) Fatal(step Step, err error) {
 	r.Report(step, err)
 	os.Exit(1)

@@ -317,9 +317,7 @@ func (s *Service) exportContext(ex *exporter, sess *exportSession, files []targe
 	return nil
 }
 
-// ExportApply writes the confirmed files, each after a backup, then registers the MCP servers. A file
-// changed since the preview is a conflict and nothing is written. The first failure stops; Restore
-// puts a backup back.
+// ExportApply writes the confirmed files, each after a backup, then registers the MCP servers.
 func (s *Service) ExportApply(ctx context.Context, args ExportApplyArgs) (PortResult, error) {
 	sess, ok := s.sessions.take(args.Token)
 	if !ok || sess.exp == nil {

@@ -24,8 +24,7 @@ const (
 var markerStripper = strings.NewReplacer(string(markName), "", string(markValue), "", string(markEnd), "")
 
 // RenderParts renders entry id for v with every resolved string value marked, so a preview can chip
-// the values. If marking changes the plain text (a template that compares or reshapes a string),
-// it returns the plain render as one literal part.
+// the values.
 func RenderParts(src Source, id ID, v any) ([]Part, error) {
 	e := mustEntry(id)
 	checkVars(e, v)

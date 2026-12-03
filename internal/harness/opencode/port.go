@@ -66,9 +66,8 @@ func RefsFromKira(text string, secretEnv func(string) string) (string, bool) {
 // MCPDoc is the `mcp` object of servers in OpenCode's format.
 func MCPDoc(servers []harness.MCPServer) map[string]any { return mcpEntries(servers) }
 
-// PermissionDoc renders Kira allow and deny entries as OpenCode `permission` keys, each an ordered
-// rule set (deny after allow: the last match wins). An allow entry OpenCode cannot take is a note; a
-// deny entry it cannot take is an error (fail closed), as at launch.
+// An allow entry OpenCode cannot take is a note; a deny entry it cannot take is an error (fail
+// closed), as at launch.
 func PermissionDoc(allow, deny []string) (doc map[string]json.RawMessage, notes []string, err error) {
 	perm := map[string]*ruleSet{}
 	for _, e := range allow {
@@ -97,11 +96,10 @@ func PermissionDoc(allow, deny []string) (doc map[string]json.RawMessage, notes 
 	return doc, notes, nil
 }
 
-// MergePermission merges add's rules into existing's, same key (the last match wins). Kira allows go
-// right after the user's `*` entry (first when none) and before every other user rule, so a user ask
-// or deny keeps winning and only the catch-all yields; Kira denies go last. shadowed names each Kira
-// allow a user deny of the same or a covering pattern makes dead. Same-pattern non-deny user entries
-// yield to Kira's.
+// Kira allows go right after the user's `*` entry (first when none) and before every other user
+// rule, so a user ask or deny keeps winning and only the catch-all yields; Kira denies go last.
+// shadowed names each Kira allow a user deny of the same or a covering pattern makes dead.
+// Same-pattern non-deny user entries yield to Kira's.
 func MergePermission(existing, add json.RawMessage) (merged json.RawMessage, shadowed []string, err error) {
 	var cur, extra ruleSet
 	if err := json.Unmarshal(existing, &cur); err != nil {

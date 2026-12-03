@@ -8,9 +8,7 @@ import (
 
 // Service is the settings-gated start-once/stop-and-clear lifecycle of an embedded server: a
 // mutex-guarded instance (the zero value when stopped), a status snapshot built from it, and the
-// boot-time "read the setting, start if it says so, log rather than fail" sequence. Wiring (which
-// setting gates it, how the instance is built and closed, what its wire status looks like) stays
-// in the owner's StartFn/StopFn/StatusFn closures. Owners lock Mu to read Server directly.
+// boot-time "read the setting, start if it says so, log rather than fail" sequence.
 type Service[S comparable, ST any] struct {
 	Mu     sync.Mutex
 	Server S // the zero value (nil, for every S this package uses — a pointer) means "not running"
@@ -90,9 +88,7 @@ func (e *Service[S, ST]) Stop() {
 // SetRunning is SetEnabled's own mutex-guarded lifecycle step, run AFTER the caller has already
 // persisted+emitted the settings patch (the patch shape and emitted event differ per service, so
 // that step stays in each SetEnabled itself): start (enable=true) or stop (enable=false) the
-// embedded instance, returning the resulting status snapshot. A start failure is returned
-// alongside the (now-stopped) status rather than swallowed — SetEnabled's own caller logs it and
-// folds it into the wire Error field.
+// embedded instance, returning the resulting status snapshot.
 func (e *Service[S, ST]) SetRunning(enable bool) (ST, error) {
 	e.Mu.Lock()
 	defer e.Mu.Unlock()

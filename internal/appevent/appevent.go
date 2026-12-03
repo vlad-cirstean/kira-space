@@ -1,16 +1,10 @@
-// Package appevent is the Go->renderer push seam and the small set of IPC channel
-// strings both apps' menu/quit/close-flush handshakes emit on, shared verbatim:
-// apps/kira-space/internal/appcore.Emitter and apps/kira-space/internal/appcore.Emitter were
-// identical three-method interfaces, and bridge.Events' Signal/SignalTo/Broadcast/NewEvents core
-// was byte-identical in both apps too. Each app's own internal/bridge/events.go still owns its
-// own channel constants and its own Attach — this package is only the shared core they embed.
+// Each app's own internal/bridge/events.go still owns its own channel constants and its own Attach
+// — this package is only the shared core they embed.
 package appevent
 
 // Emitter is the Go->renderer push seam — internal/shell implements it over *application.App's
 // Event.Emit/DispatchWailsEvent; each app's bridge.Events is its one real consumer, so no bridge
-// file has to import Wails. EmitTo delivers to exactly one window by key — the mechanism the
-// per-window close-flush handshake builds on. EmitFocused delivers to whichever window is
-// currently key/focused, the successor to Electron's own sendToFocusedWindow.
+// file has to import Wails.
 type Emitter interface {
 	Emit(name string, data any)
 	EmitTo(windowKey string, name string, data any)
@@ -29,8 +23,7 @@ func NewEvents(e Emitter) *Events {
 }
 
 // Signal emits a payload-free channel (nil, not {}) to the focused window only — Electron's own
-// sendToFocusedWindow(channel). A background window no longer reacts to a command aimed at
-// whichever window the user was actually looking at.
+// sendToFocusedWindow(channel).
 func (ev *Events) Signal(channel string) {
 	ev.emit.EmitFocused(channel, nil)
 }
@@ -49,8 +42,7 @@ func (ev *Events) Broadcast(channel string) {
 }
 
 // The channels below are byte-identical strings in both apps today — the menu/quit/close-flush/
-// window-chrome machinery's own wire vocabulary, never app-specific. Each app's bridge/events.go
-// re-exports these under its own ChannelX names so no call site outside this hoist has to change.
+// window-chrome machinery's own wire vocabulary, never app-specific.
 const (
 	ChannelFlushBeforeClose       = "kira:app:flushBeforeClose"
 	ChannelWindowFlushBeforeClose = "kira:window:flushBeforeClose"
@@ -69,13 +61,9 @@ const (
 	ChannelTabClose           = "kira:menu:tabClose"
 	ChannelKeepAwake          = "kira:keepAwake:changed"
 	ChannelAppMetrics         = "kira:app:metrics"
-	// ChannelAgentSessions/ChannelAgentEvent are the hoist — Claude Code agent-activity
-	// monitoring's two wire channels moved here with internal/agenthooks and its Manager (no app
-	// wires either channel, TS's own CHANNEL.agentSessions/
-	// agentEvent in packages/shared/protocol/events.ts). ChannelAgentSessions is every live Claude
-	// Code session across every window; ChannelAgentEvent is one hook firing for one tab. Both
-	// Emit'd (not EmitTo), ChannelKeepAwake's own shape: one process-wide fact, not
-	// window-addressed.
+	// ChannelAgentSessions/ChannelAgentEvent are the hoist — Claude Code agent-activity monitoring's
+	// two wire channels moved here with internal/agenthooks and its Manager (no app wires either
+	// channel, TS's own CHANNEL.agentSessions/ agentEvent in packages/shared/protocol/events.ts).
 	ChannelAgentSessions = "kira:agent:sessions"
 	ChannelAgentEvent    = "kira:agent:event"
 	// ChannelScriptRunsChanged pushes one changed script run to every window.

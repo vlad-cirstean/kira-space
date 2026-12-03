@@ -31,13 +31,8 @@ type QuitStatus struct {
 // Total is the number of live items.
 func (s QuitStatus) Total() int { return s.Agents + s.Runs + s.Scripts }
 
-// Quitter is the Go analogue of src/main/index.ts:151-163's before-quit handler. It is wired three ways:
-// application.Options.ShouldQuit (which covers Cmd+Q, the Apple menu, the Dock and App.Quit() alike),
-// application.Options.OnShutdown, and the menu's Quit item.
-//
-// Waits for every live window's flush ack, not just the first, matching src/main/index.ts's Promise.all over every window. A single
-// sync.Once-closed channel would let window A's ack release the wait while window B's tabsSave was still in flight, racing
-// teardown's db.Close() against it.
+// A single sync.Once-closed channel would let window A's ack release the wait while window B's
+// tabsSave was still in flight, racing teardown's db.Close() against it.
 type Quitter struct {
 	events         Signaller
 	beforeFlush    func() // sync.OnceFunc: metrics ticker Stop (index.ts:156)
@@ -117,9 +112,8 @@ func (q *Quitter) start() {
 	}
 }
 
-// Attach supplies the app once application.New has returned. ShouldQuit is passed to
-// application.New as a method value before that, which is why the app cannot be a constructor
-// argument.
+// ShouldQuit is passed to application.New as a method value before that, which is why the app
+// cannot be a constructor argument.
 func (q *Quitter) Attach(app *application.App) {
 	q.app.Store(app)
 }
@@ -157,11 +151,8 @@ func (q *Quitter) RequestQuit() {
 }
 
 // Flushed is one window's ack, bound as Lifecycle.Flushed (IPC.appFlushed) — fire-and-forget and
-// idempotent: an unknown key (never live at flushThenQuit's start, or already removed — a
-// repeated ack, or a late one past the timeout) is a no-op, not a panic on a closed channel. Also
-// the release valve for a window that closes mid-handshake without ever acking through this
-// channel at all: main.go's own WindowClosing listener calls this with that window's key too, so
-// it is removed from the pending set rather than being waited out for the full timeout.
+// idempotent: an unknown key (never live at flushThenQuit's start, or already removed — a repeated
+// ack, or a late one past the timeout) is a no-op, not a panic on a closed channel.
 func (q *Quitter) Flushed(windowKey string) {
 	q.mu.Lock()
 	if _, owing := q.pending[windowKey]; !owing {

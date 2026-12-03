@@ -62,11 +62,9 @@ func TestCaffeinateDriverLifecycle(t *testing.T) {
 	waitUntil(t, 5*time.Second, func() bool { return !processAlive(pid) })
 }
 
-// TestCaffeinateDriverReapIgnoresSupersededChild deterministically reproduces the Rearm race: Release immediately followed by
-// Acquire, with the old child's reap goroutine not yet back at the lock when the new child's state is published. Real process-death
-// timing does not reproduce it (fork/exec for the new child is slower than the kernel reaping a SIGKILLed one, so the old reaper
-// usually wins the lock). The test holds d.mu across the kill-then-replace window, the critical section Release+Acquire run under,
-// so child 2's state is visible before child 1's reap goroutine gets the lock.
+// TestCaffeinateDriverReapIgnoresSupersededChild deterministically reproduces the Rearm race:
+// Release immediately followed by Acquire, with the old child's reap goroutine not yet back at the
+// lock when the new child's state is published.
 func TestCaffeinateDriverReapIgnoresSupersededChild(t *testing.T) {
 	helper := writeSleepHelper(t)
 
@@ -76,9 +74,6 @@ func TestCaffeinateDriverReapIgnoresSupersededChild(t *testing.T) {
 	var lostErrs []error
 	d.OnLost(func(err error) { lostErrs = append(lostErrs, err) })
 
-	// Child 1 is started by hand, not via Acquire — Acquire spawns its own reap goroutine
-	// internally, and os/exec.Cmd.Wait() must not be called twice concurrently on the same *Cmd.
-	// This test drives exactly one reap(cmd1) call itself, below.
 	path1, err := d.lookPath("caffeinate")
 	if err != nil {
 		path1 = caffeinateFallbackPath
@@ -97,9 +92,6 @@ func TestCaffeinateDriverReapIgnoresSupersededChild(t *testing.T) {
 		close(reapDone)
 	}()
 
-	// Everything below runs while still holding d.mu, so reap(cmd1) can finish its Wait() but
-	// cannot reach its own lock-guarded check until this whole block — Release's kill plus
-	// Acquire's publish of child 2 — has already committed and unlocked.
 	d.expected = true
 	if err := cmd1.Process.Kill(); err != nil {
 		d.mu.Unlock()
@@ -140,9 +132,6 @@ func TestCaffeinateDriverReapIgnoresSupersededChild(t *testing.T) {
 	}
 }
 
-// writeSleepHelper writes a tiny shell script that sleeps regardless of its own argv (so it
-// tolerates caffeinateArgv's "-i -s -w <pid>", which a real `sleep` binary would reject as
-// unrecognized flags) and returns its absolute path.
 func writeSleepHelper(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()

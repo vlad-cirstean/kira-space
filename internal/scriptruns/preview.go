@@ -242,9 +242,6 @@ func (s *Service) plan(ctx context.Context, args RunArgs, o planOpts) (*planned,
 	return p, nil
 }
 
-// agentBlocker is why agent cannot run a script with model and a cost cap: a cap it cannot enforce,
-// or a model outside its catalog (the registry holds every provider's aliases, so a script may name
-// one this agent lacks).
 func agentBlocker(agent harness.Provider, model string, budgetUSD float64) string {
 	switch {
 	case budgetUSD > 0 && !harness.CapsCost(agent):
@@ -255,9 +252,6 @@ func agentBlocker(agent harness.Provider, model string, budgetUSD float64) strin
 	return ""
 }
 
-// fillSaved adds the saved value of each secret param the dialog gave none for; a typed value wins.
-// saved names the params filled this way. issue says a saved value could not be read, which counts
-// as absent.
 func (s *Service) fillSaved(rec scripts.CustomScript, typed map[string][]string) (given map[string][]string, saved map[string]bool, issue string, err error) {
 	given, saved = typed, map[string]bool{}
 	var want []string
@@ -331,8 +325,7 @@ func containsVarName(text, name string) bool {
 	return false
 }
 
-// smartBlocker answers why a smart run cannot start now: the run cap, or a user MCP server that is
-// gone. The check lists servers from the app home, like the picker: runs never load a folder's project
+// The check lists servers from the app home, like the picker: runs never load a folder's project
 // `.mcp.json` servers, so a name only that file defines does not count.
 func (s *Service) smartBlocker(ctx context.Context, agent harness.Provider, mcp []string, informational bool) string {
 	s.mu.Lock()
@@ -423,9 +416,7 @@ func (s *Service) start(args StartArgs, restored bool) (Started, error) {
 	return started, err
 }
 
-// claimWorktree creates the branch's missing worktree and takes the board's claim on it. keep holds
-// the claim until the run ends (p.release); otherwise it drops at once, since a normal terminal
-// script only needs the worktree to exist. The run is planned again against the created worktree.
+// The run is planned again against the created worktree.
 func (s *Service) claimWorktree(p *planned, keep bool) (*planned, error) {
 	release, err := s.ADE.ClaimWorktree(context.Background(), p.preview.ADE.BranchID, p.script.Name)
 	if err != nil {

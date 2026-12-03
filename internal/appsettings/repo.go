@@ -56,10 +56,9 @@ func UpsertAppearance(tx *sql.Tx, a *AppearancePatch) error {
 	return UpsertOptional(tx, "appearance.rowColoring", a.RowColoring)
 }
 
-// Leaf mirrors both apps' own former leaf[T] verbatim: overwrites *dst with the stored value for
-// key if present, leaving the caller's default in place otherwise. An unparseable stored value is
-// a hand-edited or stale-shape row; it is left at its default rather than propagated, the same
-// "fail closed to a known-good value" discipline the TS build's zod parse enforces.
+// An unparseable stored value is a hand-edited or stale-shape row; it is left at its default rather
+// than propagated, the same "fail closed to a known-good value" discipline the TS build's zod parse
+// enforces.
 func Leaf[T any](stored map[string]json.RawMessage, key string, dst *T) {
 	raw, ok := stored[key]
 	if !ok {

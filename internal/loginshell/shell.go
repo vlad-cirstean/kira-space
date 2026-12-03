@@ -13,8 +13,7 @@ import (
 const DefaultShell = "/bin/sh"
 
 // IsExecutableFile reports whether path names a regular (non-directory) file with at least one
-// execute bit set — ResolveShell's own "resolvable as executable" test. A missing path, a
-// directory, or a non-executable file all answer false, falling through to DefaultShell.
+// execute bit set — ResolveShell's own "resolvable as executable" test.
 func IsExecutableFile(path string) bool {
 	info, err := os.Stat(path)
 	if err != nil || info.IsDir() {

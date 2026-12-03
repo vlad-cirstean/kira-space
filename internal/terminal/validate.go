@@ -19,9 +19,7 @@ type OpenArgs struct {
 	// Command, when non-empty, runs as `$SHELL -l -i -c Command` instead of a plain login shell
 	// — the initial command a Claude Code or custom-script launch seeds the tab with.
 	Command string `json:"command"`
-	// LaunchKind is P86 §4's own discriminator — one of LaunchKindShell/Agent/Script, never
-	// inferred from Command (P85 OQ-3's "no heuristic" rule, carried forward). "" is accepted and
-	// treated as LaunchKindShell, so an older caller keeps working.
+	// "" is accepted and treated as LaunchKindShell, so an older caller keeps working.
 	LaunchKind string `json:"launchKind"`
 	// ScriptID, only with LaunchKindScript, makes the host load the stored script: its command and
 	// resolved folder replace Cwd and Command, which are ignored.
@@ -37,11 +35,9 @@ type OpenArgs struct {
 // MaxLaunchTokenBytes bounds ScriptLaunchToken and AgentLaunchToken.
 const MaxLaunchTokenBytes = 64
 
-// ValidateOpen is both apps' own TerminalService.Open — identical up to whatever each app's own
-// Open builds into OpenParams past this call (P107 I2-5). The cwd check is not a trust boundary and
-// must not be read as one: the shell it starts is the user's own and can `cd` anywhere on its
-// first line. It exists so a stale path fails with a clear E_BAD_REQUEST instead of a confusing exec
-// error.
+// The cwd check is not a trust boundary and must not be read as one: the shell it starts is the
+// user's own and can `cd` anywhere on its first line. It exists so a stale path fails with a clear
+// E_BAD_REQUEST instead of a confusing exec error.
 func ValidateOpen(args OpenArgs) error {
 	if args.TerminalID == "" {
 		return ipcerr.Required("terminalId")

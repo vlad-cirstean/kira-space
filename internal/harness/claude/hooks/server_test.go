@@ -18,9 +18,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// newTestServer starts a real Server (a real mkdtemp dir, a real unix socket, a real http.Server)
-// and registers its own cleanup — every test in this file talks to it exactly as the shim would,
-// over the socket, never by calling Go methods that skip the wire.
 func newTestServer(t *testing.T, onEvent func(harness.AgentEvent)) *Server {
 	t.Helper()
 	s, err := New(harness.HookOptions{OnEvent: onEvent})
@@ -31,9 +28,6 @@ func newTestServer(t *testing.T, onEvent func(harness.AgentEvent)) *Server {
 	return s
 }
 
-// clientFor dials s's own unix socket directly — §19.2's "over a real socket", bypassing the
-// generated shim entirely (that script is covered by shim_test-shaped coverage of buildShim's own
-// refusal rule, exercised below via ShellSingleQuote).
 func clientFor(s *Server) *http.Client {
 	return &http.Client{
 		Transport: &http.Transport{

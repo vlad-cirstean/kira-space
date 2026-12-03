@@ -10,10 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/startupfail"
 )
 
-// localSchemaTooNew is a LOCAL fake implementing the same two-int accessor method
-// internal/storage.SchemaTooNewError does — proving Classify recognises the shape structurally,
-// not by importing internal/storage (D1's whole point). This file's import block above has no such
-// import.
 type localSchemaTooNew struct {
 	msg          string
 	found, known int
@@ -22,11 +18,6 @@ type localSchemaTooNew struct {
 func (e *localSchemaTooNew) Error() string            { return e.msg }
 func (e *localSchemaTooNew) SchemaTooNew() (int, int) { return e.found, e.known }
 
-// testInfo is the fixed Info every test in this file threads through Classify — "Kira Studio" and
-// a fake home/logs/db path set, standing in for what apps/kira-space/main.go's real Reporter
-// construction supplies. startupfail was moved to repo-root internal/, so it can no longer
-// read internal/config or internal/buildinfo directly; every call site (real or test) now supplies
-// its own Info.
 func testInfo() startupfail.Info {
 	return startupfail.Info{
 		AppName: "Kira Studio",
@@ -37,9 +28,6 @@ func testInfo() startupfail.Info {
 	}
 }
 
-// allSteps enumerates every Step constant step.go declares — classify_test.go's stand-in for the
-// compile-time exhaustiveness Go's own switch statement cannot provide (classify.go's own doc
-// comment on Classify explains why).
 func allSteps() []startupfail.Step {
 	return []startupfail.Step{
 		startupfail.StepEnsureLayout,

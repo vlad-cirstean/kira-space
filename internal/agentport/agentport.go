@@ -1,9 +1,7 @@
-// Package agentport moves a provider's native user-level agent config into the app's shared settings
-// and context files (Import) and renders them back into the provider's files (Export). It is the one
-// package allowed to open ~/.claude.json, ~/.claude/settings.json and opencode.json, only inside an
-// Import or Export call a user clicked, decoding only the keys it maps. A literal credential goes
-// straight into the sealed secret store and settings.yaml keeps a reference; export writes env
-// references only. docs/ARCHITECTURE.md "CLI credentials: never touched" states the exception.
+// Package agentport moves a provider's native user-level agent config into the app's shared
+// settings and context files (Import) and renders them back into the provider's files (Export). It
+// is the one package allowed to open ~/.claude.json, ~/.claude/settings.json and opencode.json,
+// only inside an Import or Export call a user clicked, decoding only the keys it maps.
 package agentport
 
 import (

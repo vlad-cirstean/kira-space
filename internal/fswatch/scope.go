@@ -196,9 +196,8 @@ func (s *scope) rescan() {
 	}
 }
 
-// forget drops the verdict of key and every dir below it, and with unwatch the backend watches that
-// went with them. A Create keeps them: its dir is either fresh (the kernel dropped any old watch with
-// the old inode) or already walked, and removing a live watch would lose events in the window before
+// A Create keeps them: its dir is either fresh (the kernel dropped any old watch with the old
+// inode) or already walked, and removing a live watch would lose events in the window before
 // watchTree adds it again.
 func (s *scope) forget(key string, unwatch bool) {
 	if _, had := s.decided[key]; !had && !s.isRoot(key) {

@@ -21,10 +21,8 @@ type FormResult struct {
 	Problem *Problem `json:"problem"`
 }
 
-// Form applies edits to text as YAML node edits, then decodes the result with the module's own
-// DecodeFunc. With no edits the text is unchanged. A file that does not parse comes back as a
-// Problem with its line, never an error. References (${secret:...}, ${NAME}) stay verbatim: Form
-// never resolves them. Callers enforce their file size cap on input and output.
+// With no edits the text is unchanged. References (${secret:...}, ${NAME}) stay verbatim: Form
+// never resolves them.
 func Form[T any](decode DecodeFunc[T], name string, text []byte, edits []Edit) FormResult {
 	out := text
 	if len(edits) > 0 {

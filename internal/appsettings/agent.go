@@ -9,10 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// Agent is the agent.* section both apps share. Provider is the id of the harness every new agent
-// run, launch and structured call uses. Registration is not checked on write: an unknown id falls
-// back to the default provider when it is resolved, so a removed provider's stored id still boots.
-// Hermetic: agents the app starts load none of the user's own agent config (default off, P588).
+// Registration is not checked on write: an unknown id falls back to the default provider when it is
+// resolved, so a removed provider's stored id still boots.
 type Agent struct {
 	Provider string `json:"provider"`
 	Hermetic bool   `json:"hermetic"`

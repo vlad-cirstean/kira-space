@@ -26,18 +26,14 @@ func caffeinateArgv(pid int) []string {
 }
 
 // caffeinateDriver is the darwin Driver: spawns/kills `caffeinate -i -s -w <our pid>` as a child
-// process. No cgo, no direct IOPMAssertionCreateWithName call — caffeinate is Apple's own supported
-// CLI wrapping the identical IOKit API.
+// process.
 type caffeinateDriver struct {
 	mu       sync.Mutex
 	cmd      *exec.Cmd
 	expected bool
 	onLost   func(error)
 
-	// lookPath is a package-private seam (internal/startupfail/exec.go's realLookPath pattern) —
-	// caffeinate_test.go's lifecycle test points it at an injected test binary instead of the real
-	// caffeinate. Not an exported option: nothing outside this package may choose what binary gets
-	// spawned.
+	// Not an exported option: nothing outside this package may choose what binary gets spawned.
 	lookPath func(string) (string, error)
 }
 
@@ -78,14 +74,9 @@ func (d *caffeinateDriver) Acquire() error {
 	return nil
 }
 
-// reap is Acquire's goroutine, one per spawn: it blocks on Wait() (never called under Controller's lock) and, if Release did not
-// request this exit, reports it through onLost, Controller's self-heal path.
-//
-// Whether to report is decided under the same `d.cmd == cmd` check that clears d.cmd, not read as a bare driver-wide d.expected.
-// Rearm (Release then Acquire back to back) can have the new Acquire reset d.expected to false for the NEW child before this
-// reaper, still unwinding the OLD child's intentional kill, gets the lock. Reading d.expected outside the identity check would see
-// the wrong child's flag and report a loss for a death this driver caused. Once cmd is superseded (d.cmd != cmd), this reaper has
-// nothing to report or clear: the reaper that owns the current d.cmd handles it.
+// reap is Acquire's goroutine, one per spawn: it blocks on Wait() (never called under Controller's
+// lock) and, if Release did not request this exit, reports it through onLost, Controller's
+// self-heal path.
 func (d *caffeinateDriver) reap(cmd *exec.Cmd) {
 	err := cmd.Wait()
 

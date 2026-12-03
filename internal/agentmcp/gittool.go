@@ -48,10 +48,7 @@ const (
 	posPath         // paths, with or without "--"
 )
 
-// gitCmd is the exact shape of one allowed read or index command. An option is allowed only when it
-// equals a flag or fully matches a pattern: git also accepts abbreviated long options, so a deny
-// list on spellings cannot work, and anything unlisted (--output, --upload-pack, --exec, -c, ...)
-// is refused.
+// gitCmd is the exact shape of one allowed read or index command.
 type gitCmd struct {
 	flags    []string
 	patterns []*regexp.Regexp
@@ -282,9 +279,8 @@ func checkPush(rest []string) error {
 	return nil
 }
 
-// GitRunner runs one checked git command in a worktree through the app's shared git runner.
-// argv is the subcommand and its arguments (no -C, no --no-pager: the runner adds them). A non-zero
-// exit is reported through exitCode with a nil err; err means git did not run to completion.
+// GitRunner runs one checked git command in a worktree through the app's shared git runner. argv is
+// the subcommand and its arguments (no -C, no --no-pager: the runner adds them).
 type GitRunner interface {
 	RunGit(ctx context.Context, dir string, argv []string) (output string, exitCode int, err error)
 }

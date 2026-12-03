@@ -6,9 +6,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/notify"
 )
 
-// TestOrderedEmitter_DropsStaleEmit is OrderedEmitter's one authoritative test: a caller takes
-// NextSeq under its own lock, builds a snapshot, releases the lock, then Emits — so
-// two callers can Emit in the opposite order from the state changes that produced their snapshots.
 // A later (higher-sequence) Emit reaching the emitter first must make an earlier-sequenced Emit
 // that lands after it a no-op, or a subscriber ends up holding a stale value even though a newer,
 // correct one already went out.

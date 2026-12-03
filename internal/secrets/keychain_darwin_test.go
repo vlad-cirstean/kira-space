@@ -67,9 +67,6 @@ func TestRealKeychainRoundTrip(t *testing.T) {
 		t.Errorf("round trip via the real Keychain key = (%q, %v), want (hunter2, nil)", got, err)
 	}
 
-	// §1.1 gotcha 5: log what the OS actually reports for this item's attributes, since the
-	// library exposes no kSecUseDataProtectionKeychain and the legacy keychain's enforcement of
-	// kSecAttrAccessible for a non-synchronizable item cannot be proven by reading source alone.
 	attrQuery := keychain.NewItem()
 	attrQuery.SetSecClass(keychain.SecClassGenericPassword)
 	attrQuery.SetService(testService)

@@ -118,8 +118,7 @@ func ExpandHome(p, home string) (string, error) {
 }
 
 // ResolvePolicy expands "~/", canonicalizes with EvalSymlinks (Seatbelt matches real paths: /var is
-// /private/var) and probes each worktree's git layout. A missing read or allow path is skipped with
-// a note; a missing worktree is an error. It creates Scratch/tmp and Cache.
+// /private/var) and probes each worktree's git layout.
 func ResolvePolicy(in Input, rt Runtime) (Policy, []string, error) {
 	if in.Access != AccessWrite && in.Access != AccessRead {
 		return Policy{}, nil, fmt.Errorf("agentsandbox: no policy for access %q", in.Access)
@@ -223,9 +222,7 @@ func resolveDenyWrite(files []string, home string) ([]string, error) {
 }
 
 // guard holds the paths no read or allow entry may cover: the keychain directory, and the agent's
-// config directories, whose hooks run unsandboxed. An entry may not equal or contain either; the
-// keychain directory also rejects an entry inside it. The profile denies writes inside the agent
-// configs itself.
+// config directories, whose hooks run unsandboxed.
 type guard struct{ keychain, config []string }
 
 func newGuard(rt Runtime) guard {

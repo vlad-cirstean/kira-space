@@ -1,6 +1,5 @@
 // Package docker is the Docker engine module's Go side, shared by both apps: endpoint resolution,
-// resource reads, container actions, and per-window event, stats, log and exec streams. Streams
-// are owned per window and torn down on explicit close, window close and app quit.
+// resource reads, container actions, and per-window event, stats, log and exec streams.
 package docker
 
 import (

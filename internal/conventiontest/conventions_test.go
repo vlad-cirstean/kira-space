@@ -1,6 +1,4 @@
-// Package conventiontest guards Go-wide conventions. A file a guard cannot apply to sits in
-// permanentExemptions with its reason; an entry whose file no longer violates fails the test, so
-// the list only shrinks.
+// Package conventiontest guards Go-wide conventions.
 package conventiontest
 
 import (
@@ -453,9 +451,7 @@ func hasAdjacent(c *ast.CompositeLit, first, second string) bool {
 	return false
 }
 
-// isHeaderWrite reports <x>.Header.Set/Add(...), the request-header form; Get stays allowed. A
-// <w>.Header().Set(...) call writes a response header (http.ResponseWriter), which carries no
-// credential to a CLI or provider, so it stays allowed.
+// isHeaderWrite reports <x>.Header.Set/Add(...), the request-header form; Get stays allowed.
 func isHeaderWrite(x *ast.CallExpr) bool {
 	sel, ok := x.Fun.(*ast.SelectorExpr)
 	if !ok || (sel.Sel.Name != "Set" && sel.Sel.Name != "Add") {

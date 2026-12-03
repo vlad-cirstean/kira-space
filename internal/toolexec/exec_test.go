@@ -49,12 +49,9 @@ func TestRun_CancelKillsGrandchild(t *testing.T) {
 	t.Fatalf("grandchild pid %d is still alive — Run's cancellation did not reach it", grandchildPid)
 }
 
-// TestRun_CancellationStopsEscalationTimerAfterCleanExit: cmd.Cancel's own SIGKILL-escalation timer
-// (armed on SIGTERM, to fire after GracefulStopDelay) used to never be stopped once the process
-// exited — a clean SIGTERM exit (the overwhelmingly common case, exactly what this test's script
-// does) still left the timer ticking toward a SIGKILL nothing needs. GracefulStopDelay and
-// killGroup are both package vars specifically so this test can shrink the window and observe the
-// escalation directly, rather than relying on an on-demand-unreproducible real pid reuse.
+// GracefulStopDelay and killGroup are both package vars specifically so this test can shrink the
+// window and observe the escalation directly, rather than relying on an on-demand-unreproducible
+// real pid reuse.
 func TestRun_CancellationStopsEscalationTimerAfterCleanExit(t *testing.T) {
 	if _, err := os.Stat("/bin/sh"); err != nil {
 		t.Skip("/bin/sh not available")
@@ -98,9 +95,8 @@ func TestRun_CancellationStopsEscalationTimerAfterCleanExit(t *testing.T) {
 		t.Fatal("Run did not return after cancellation")
 	}
 
-	// The process is confirmed reaped at this point — the escalation timer (armed for a mere
-	// 100ms above) must already have been stopped. Wait comfortably past that window and confirm
-	// no SIGKILL was ever attempted.
+	// The process is confirmed reaped at this point — the escalation timer (armed for a mere 100ms
+	// above) must already have been stopped.
 	time.Sleep(3 * GracefulStopDelay)
 	mu.Lock()
 	defer mu.Unlock()

@@ -1,8 +1,6 @@
 package llmprompts
 
-// The one file with prompt text. Every LLM prompt and LLM-facing instruction either app sends is an
-// entry here; callers read the effective text through the handles below. Text is a Go
-// text/template: an entry without variables and fragments is literal and never parsed.
+// Text is a Go text/template: an entry without variables and fragments is literal and never parsed.
 
 var (
 	spaceApp  = []App{Space}

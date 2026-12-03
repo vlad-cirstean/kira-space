@@ -38,8 +38,7 @@ func SanitizeLine(raw string) string {
 }
 
 // stripANSI removes every ANSI CSI ("\x1b[" ... a final byte in 0x40-0x7E) and OSC ("\x1b]" ...
-// terminated by BEL or "\x1b\\") sequence from s. An unterminated sequence at the end of s (the
-// process was killed mid-escape-sequence) is dropped entirely rather than left dangling.
+// terminated by BEL or "\x1b\\") sequence from s.
 func stripANSI(s string) string {
 	if !strings.ContainsRune(s, 0x1b) {
 		return s
@@ -119,9 +118,8 @@ func (t *Tail) Write(b []byte) (int, error) {
 	return len(b), nil
 }
 
-// Lines returns the last n non-empty sanitized lines joined by newline. A trailing "\r" is
-// ignored and a "\r" inside a line keeps only the text after it (progress redraws). Once the ring
-// has dropped bytes, the first line is partial and is omitted.
+// A trailing "\r" is ignored and a "\r" inside a line keeps only the text after it (progress
+// redraws).
 func (t *Tail) Lines(n int) string {
 	t.mu.Lock()
 	raw := append([]byte(nil), t.buf...)

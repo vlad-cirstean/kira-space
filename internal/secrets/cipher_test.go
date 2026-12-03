@@ -135,9 +135,7 @@ func TestTamperDetectionFailsAuthentication(t *testing.T) {
 	}
 }
 
-// TestScopeBindsCiphertextToItsKind is the headline proof of P29: a ciphertext sealed under one
-// scope must refuse to authenticate under any other. Every diagonal cell (same scope both sides)
-// round-trips; every off-diagonal cell is refused.
+// Every diagonal cell (same scope both sides) round-trips; every off-diagonal cell is refused.
 func TestScopeBindsCiphertextToItsKind(t *testing.T) {
 	c := availableCipher(t)
 	scopes := []Scope{ScopeConnection, ScopeVariable, ScopeVariableHistory}

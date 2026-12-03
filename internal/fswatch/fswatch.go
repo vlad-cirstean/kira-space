@@ -92,10 +92,6 @@ type backendOptions struct {
 
 type startFunc func(backendOptions) (backend, error)
 
-// backend is the OS event source. run is the watcher goroutine's body: it is the sole reader of the
-// source, feeds batches to w.handle, serves w.sink.pendingC, and returns once w.quit closes (or, for a
-// stream that must keep draining, once stop says so). stop ends the source and returns after run
-// has exited (done closed).
 type backend interface {
 	run(w *Watcher)
 	add(dir string) error

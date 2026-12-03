@@ -1,8 +1,6 @@
 package fswatch
 
-// sink is the bounded output. The watcher goroutine never blocks on it: a full buffer drops path
-// events and leaves one pending Rescan, which the goroutine sends (select on pendingC) as soon as
-// the reader drains. Owned by the watcher goroutine; only out is shared.
+// sink is the bounded output. Owned by the watcher goroutine; only out is shared.
 type sink struct {
 	out     chan Event
 	pending bool

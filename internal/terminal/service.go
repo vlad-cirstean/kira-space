@@ -10,10 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// The three wire values a LaunchKind arg accepts (packages/shared/domain/tabs.ts's
-// terminalLaunchKindSchema, field for field). Only LaunchKindAgent counts toward
-// OpenParams.Agent; a custom script that happens to run `claude` counts as a script, deliberately
-// ("so the implementation does not 'fix' it into a heuristic").
+// Only LaunchKindAgent counts toward OpenParams.Agent; a custom script that happens to run `claude`
+// counts as a script, deliberately ("so the implementation does not 'fix' it into a heuristic").
 const (
 	LaunchKindShell  = "shell"
 	LaunchKindAgent  = "agent"
@@ -53,10 +51,9 @@ func DefaultCwd() string {
 	return home
 }
 
-// Service is BoundService's own "generic half": Write/Resize/Close and the
-// coalescing output pump, over a Registry and an Emitter. A separate type from BoundService, not
-// methods on it directly, since Service also exports OpenWithCoalescedOutput and positional
-// Write/Resize/Close — embedding it into BoundService would bind those too.
+// A separate type from BoundService, not methods on it directly, since Service also exports
+// OpenWithCoalescedOutput and positional Write/Resize/Close — embedding it into BoundService would
+// bind those too.
 type Service struct {
 	Emit     appevent.Emitter
 	Registry *Registry
@@ -102,11 +99,9 @@ func (s *Service) Close(terminalID string) error {
 	return nil
 }
 
-// OpenWithCoalescedOutput wires p's OnData/OnExit to a fresh coalescing output pump addressed at
-// windowKey/terminalID, then calls Registry.Open — the "output pump" half of Open that is
-// byte-identical between apps. Each app's own Open builds everything else about p (Command, Agent)
-// and calls this instead of Registry.Open directly. tap, when non-nil, sees every output chunk on
-// the reader goroutine before the coalescer does; onExit runs after the exit event is sent.
+// Each app's own Open builds everything else about p (Command, Agent) and calls this instead of
+// Registry.Open directly. tap, when non-nil, sees every output chunk on the reader goroutine before
+// the coalescer does; onExit runs after the exit event is sent.
 func (s *Service) OpenWithCoalescedOutput(p OpenParams, windowKey, terminalID string, tap func([]byte), onExit func()) (*Session, error) {
 	coalescer := newOutputCoalescer(s.Emit, windowKey, terminalID)
 	coalescer.onDone = func() { s.Registry.untrackOutput(terminalID, coalescer) }
@@ -158,13 +153,8 @@ type outputCoalescerFinal struct {
 // maxHeldBytes caps the output buffered while a terminal moves between windows.
 const maxHeldBytes = 1 << 20
 
-// outputCoalescer wraps appevent.Coalescer[[]byte, outputCoalescerFinal]: flush on 16 KiB
-// accumulated or a 16ms timer, whichever first; the exit event always flushes, even with nothing
-// pending, so the renderer's "running" state can never strand.
-//
-// mu orders every flush against hold, adopt and release: a flush either emits and advances end, or
-// buffers, never both. Lock order across the package is Registry.mu then mu; flush never takes
-// Registry.mu while holding mu.
+// Lock order across the package is Registry.mu then mu; flush never takes Registry.mu while holding
+// mu.
 type outputCoalescer struct {
 	emit       appevent.Emitter
 	terminalID string

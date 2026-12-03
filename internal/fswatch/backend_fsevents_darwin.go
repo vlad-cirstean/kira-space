@@ -16,8 +16,7 @@ const droppedFlags = fsevents.MustScanSubDirs | fsevents.KernelDropped | fsevent
 const metaFlags = fsevents.ItemInodeMetaMod | fsevents.ItemChangeOwner | fsevents.ItemXattrMod | fsevents.ItemFinderInfoMod
 
 // fseventsBackend watches whole trees through one stream: no state per directory and no file
-// descriptor per file, unlike kqueue. The scope's add and remove are no-ops here: the verdicts alone
-// filter. Cannot be built outside a macOS toolchain.
+// descriptor per file, unlike kqueue. Cannot be built outside a macOS toolchain.
 type fseventsBackend struct {
 	es *fsevents.EventStream
 

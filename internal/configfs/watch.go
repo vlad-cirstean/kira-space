@@ -18,10 +18,8 @@ func (f *Folder[T]) Watch(onChange func()) (stop func(), err error) {
 	return WatchDir(f.Dir, f.Ext, onChange)
 }
 
-// WatchDir calls onChange (debounced 200ms, one call per burst) when a *<ext> file in dir is created,
-// written, renamed or removed. Hidden files (temp files) and AGENTS.md are ignored. A missing dir is
-// fine: its parent is watched until the dir appears, then onChange fires once for it. stop ends the
-// watch and returns after any in-flight onChange finishes.
+// WatchDir calls onChange (debounced 200ms, one call per burst) when a *<ext> file in dir is
+// created, written, renamed or removed.
 func WatchDir(dir, ext string, onChange func()) (stop func(), err error) {
 	dir = filepath.Clean(dir)
 	parent := filepath.Dir(dir)

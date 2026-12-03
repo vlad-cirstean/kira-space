@@ -173,8 +173,7 @@ func (s *Store) Settings() (Settings, bool) {
 }
 
 // Save writes text as the file. baseHash is the hash the editor loaded (configfs.TextHash(nil), "",
-// for no file): a file changed since then is configfs.ErrConflict. Invalid text is saved too; the
-// last good settings stay in use.
+// for no file): a file changed since then is configfs.ErrConflict.
 func (s *Store) Save(text, baseHash string) (FileView, error) {
 	s.saveMu.Lock()
 	defer s.saveMu.Unlock()

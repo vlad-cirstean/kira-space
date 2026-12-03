@@ -4,9 +4,6 @@ package metrics
 
 import "github.com/shirou/gopsutil/v4/process"
 
-// listProcesses is AppProcessSet's process-table source on every platform without a native
-// enumeration syscall wired up (or without cgo to reach the one on darwin) — unchanged from before
-// the darwin/other split: process.Processes() then Exe() and Ppid() per process.
 func listProcesses() ([]procEntry, error) {
 	procs, err := process.Processes()
 	if err != nil {

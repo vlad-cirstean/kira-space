@@ -10,20 +10,13 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// BoundService is the one Wails-bound terminal surface both apps embed. Each app's own
-// bridge.TerminalService is `struct{ *terminal.BoundService }` — Wails' binding generator builds a
-// call's FQN from the *registered* type's own package, promoted methods included, so each
-// app keeps its own binding names while every method body here is shared. A separate type from
-// Service (not new methods on it): Service also exports OpenWithCoalescedOutput and positional
-// Write/Resize/Close, which embedding would bind too.
+// A separate type from Service (not new methods on it): Service also exports
+// OpenWithCoalescedOutput and positional Write/Resize/Close, which embedding would bind too.
 type BoundService struct {
 	Emit     appevent.Emitter
 	Registry *Registry
-	// ComposeAgent, when set, rewrites a agent launch's command and supplies extra env before
-	// spawn. Kira Space sets it (its own session tracker's Compose method); Kira Studio leaves
-	// it nil, so its own Open is byte-identical to before this field existed. A func field, not a
-	// method: Wails' binding generator only ever sees exported *methods* on the registered type, so
-	// adding this never grows either app's own bound-call surface.
+	// A func field, not a method: Wails' binding generator only ever sees exported *methods* on the
+	// registered type, so adding this never grows either app's own bound-call surface.
 	ComposeAgent func(terminalID, cwd, command string) (string, []string, error)
 	// AbortAgent undoes ComposeAgent's persisted side effects when Open fails after a successful
 	// compose. Set together with ComposeAgent; a no-op for a terminalID it composed nothing for.
@@ -32,8 +25,6 @@ type BoundService struct {
 	// so a sandbox watch can follow its process tree. Kira Space sets it; Kira Studio leaves it nil.
 	AgentStarted func(terminalID string, pid int)
 	// Arbiter, when set, decides who drives an agent session's input and size and sees its output.
-	// Kira Space sets it; Kira Studio leaves it nil, so
-	// the window always drives. A field, not a method, so nothing new is bound.
 	Arbiter Arbiter
 	// Scripts, when set, records script launches: the host loads the stored script and its folder,
 	// and learns how the session ended. A field, not a method, so nothing new is bound.
@@ -53,13 +44,11 @@ type ScriptLaunch struct {
 
 // ScriptLauncher is the run store a script-launching Open reports to.
 type ScriptLauncher interface {
-	// Begin loads the script, prepares its folder and records a running run. launchToken, when set,
-	// is the single-use token of a confirmed run dialog. An error is the caller's: a blocked
-	// folder, an unknown script or a token that expired.
+	// Begin loads the script, prepares its folder and records a running run. launchToken, when set, is
+	// the single-use token of a confirmed run dialog.
 	Begin(scriptID, terminalID, launchToken string) (ScriptLaunch, error)
-	// BeginAgent consumes the single-use token of an agent launch whose env the host holds and
-	// returns that env. The launch's per-run files go when terminalID exits. An error is the caller's:
-	// a token that expired or names another command.
+	// BeginAgent consumes the single-use token of an agent launch whose env the host holds and returns
+	// that env.
 	BeginAgent(token, command, terminalID string) ([]string, error)
 	// Failed records that the run's session did not spawn.
 	Failed(runID string, err error)
@@ -70,8 +59,6 @@ type ScriptLauncher interface {
 }
 
 // Arbiter lets one other party take over an agent terminal's input and size from its window.
-// Terminals the arbiter does not know (plain shells, anything not opened as an agent) are always
-// allowed.
 type Arbiter interface {
 	// Opened runs after an agent session spawned, with the window's size.
 	Opened(terminalID string, cols, rows int)
@@ -92,9 +79,8 @@ func (b *BoundService) svc() *Service {
 	return &Service{Emit: b.Emit, Registry: b.Registry}
 }
 
-// ShutdownBound closes every live session — main.go's own teardown. A package function, not a
-// method: Wails binds every exported method of the registered type, promoted ones included, and a
-// bound Shutdown would let any window close every terminal.
+// A package function, not a method: Wails binds every exported method of the registered type,
+// promoted ones included, and a bound Shutdown would let any window close every terminal.
 func ShutdownBound(b *BoundService) {
 	b.Registry.CloseAll()
 }
@@ -152,11 +138,6 @@ func (b *BoundService) Open(args OpenArgs) (OpenResult, error) {
 	if err := ValidateOpen(args); err != nil {
 		return OpenResult{}, err
 	}
-	// Agent-activity monitoring (the `--settings` flag, the hook env vars) left Kira Studio;
-	// Agent stays — it is the keep-awake input, read from this registry's own live-
-	// session count, no dependency on the hooks. Kira Space sets ComposeAgent below, so its
-	// own agent launches are composed and tracked; Kira Studio leaves it nil, so its Open is
-	// unchanged.
 	agent := args.LaunchKind == LaunchKindAgent
 	if err := b.requireAgent(agent); err != nil {
 		return OpenResult{}, err

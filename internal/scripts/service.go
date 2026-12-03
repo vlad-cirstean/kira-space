@@ -7,9 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// Service holds every method body once. Each app's bridge.CustomScriptsService is a wrapper struct
-// with forwarding methods, so Wails builds binding names from the app's own package. Every change
-// reaches the panel through the Loader's snapshot broadcast.
+// Service holds every method body once. Every change reaches the panel through the Loader's
+// snapshot broadcast.
 type Service struct {
 	Loader *Loader
 }

@@ -7,7 +7,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
-// AttachActivationTrace logs app activate/resign/hide/unhide at Debug (P396 Space-switch trace).
 // Registering is load-bearing: the app delegate posts an event only when a listener exists
 // (application_darwin_delegate.m). Never fires on Linux.
 func AttachActivationTrace(app *application.App) (detach func()) {

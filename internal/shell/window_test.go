@@ -10,11 +10,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
-// fakeWindowStore is a plain in-memory shell.WindowStore — WindowDeps.Windows is an interface
-// (exactly the methods window.go's Attach calls: SetBounds), so a test double replaces the real
-// *repos.WindowsRepo/SQLite round trip this file used before the hoist: Attach's own logic never
-// touches SQL, only calls through the interface, so a fake proves the same debounce/detach
-// behaviour without a per-app storage package the shared package cannot import.
 type fakeWindowStore struct {
 	mu     sync.Mutex
 	bounds map[string]shell.WindowBounds
@@ -38,18 +33,10 @@ func (f *fakeWindowStore) boundsOf(key string) (shell.WindowBounds, bool) {
 	return b, ok
 }
 
-// sentinelBounds lets a test tell "persist() ran and overwrote this" apart from "persist() never
-// ran": win.Bounds() always reports the zero Rect{} in these tests (no native window backs it), so
-// two persisted writes are otherwise indistinguishable by value.
 var sentinelBounds = shell.WindowBounds{X: 111, Y: 222, Width: 333, Height: 444}
 
 // newAttachedWindow builds a fake WindowStore and a real, display-less *application.WebviewWindow
-// (testApp never calls Run(), so its impl stays nil). HandleWindowEvent still dispatches to
-// registered listeners the same way a real resize/move would — WindowClosing is the one event
-// this can't safely exercise here: Wails registers its own internal WindowClosing listener on
-// every window (webview_window.go's NewWindow) that calls InvokeSync against the main thread
-// dispatcher app.Run() would normally be pumping, which panics once nothing is pumping it,
-// regardless of anything this package does.
+// (testApp never calls Run(), so its impl stays nil).
 func newAttachedWindow(t *testing.T) (*application.WebviewWindow, *fakeWindowStore) {
 	t.Helper()
 	win := testApp.Window.NewWithOptions(application.WebviewWindowOptions{})
@@ -81,9 +68,6 @@ func TestAttach_DetachStopsPersisting(t *testing.T) {
 
 	detach()
 
-	// Seed a known, distinctive value: if a stray persist() still fires, it overwrites this with
-	// the zero Rect{} win.Bounds() reports in this test, revealing it even though the two values
-	// are otherwise indistinguishable in this environment.
 	if err := windows.SetBounds("main", sentinelBounds); err != nil {
 		t.Fatalf("windows.SetBounds (seed): %v", err)
 	}

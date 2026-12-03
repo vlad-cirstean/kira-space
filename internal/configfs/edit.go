@@ -11,7 +11,6 @@ import (
 // ErrNotMapping marks an edit whose path crosses a value that is not a mapping.
 var ErrNotMapping = errors.New("configfs: the path crosses a value that is not a mapping")
 
-// NodeSet is one leaf edit: Value, rendered like a file Kira writes whole, goes at the key Path.
 // Unset removes the key instead (Value is ignored): a parent mapping left empty and without
 // comments goes too, and a missing key is a no-op.
 type NodeSet struct {

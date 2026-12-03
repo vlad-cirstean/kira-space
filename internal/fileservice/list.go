@@ -64,8 +64,7 @@ func (s *Service) ReadDir(name string) ([]Entry, error) {
 }
 
 // Walk calls fn for every entry under name, depth first in name order: files and dirs, never the
-// walked dir itself. Symlinks are listed, never followed. fn may return fs.SkipDir (do not enter this
-// dir, or skip the rest of this dir for a file) or fs.SkipAll; any other error stops the walk.
+// walked dir itself.
 func (s *Service) Walk(name string, o WalkOptions, fn func(Entry) error) error {
 	t, err := s.resolve(name, true, true)
 	if err != nil {

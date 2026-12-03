@@ -46,10 +46,7 @@ var (
 	detailLine = regexp.MustCompile(`^\|\s+(\S.*)$`)
 )
 
-// parseMCPList reads `opencode mcp list` (U10, partly verified: human text with colour codes).
-// A server is `•  <glyph> <name> <status>` followed by `|      <detail>` lines whose last one is the
-// target: a URL or the command. ok is false when the text has no server line and no summary. Only
-// name, transport, URL host or command base name and a status class are kept.
+// Only name, transport, URL host or command base name and a status class are kept.
 func parseMCPList(out string) (servers []harness.UserServer, ok bool) {
 	servers = []harness.UserServer{}
 	out = ansi.ReplaceAllString(out, "")
@@ -77,8 +74,6 @@ func parseMCPList(out string) (servers []harness.UserServer, ok bool) {
 }
 
 // targetOf classifies a detail line: a URL gives the host, anything else the command base name.
-// A detail line that is neither a URL nor a command (an error text) is kept as a stdio target of
-// its first word's base name, bounded; an error line is replaced by the next detail line.
 func targetOf(d string) (transport, target string) {
 	if u, err := url.Parse(d); err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" {
 		return "http", u.Host
@@ -113,9 +108,7 @@ type listEntry struct {
 	at      time.Time
 }
 
-// UserMCPServers asks `opencode mcp list` from dir. Kira never opens OpenCode's config files. The
-// CLI health-checks every server on each call, so the result is cached per dir for a short while;
-// a failed listing falls back to the last good one with every status reset to unknown.
+// UserMCPServers asks `opencode mcp list` from dir. Kira never opens OpenCode's config files.
 func (p *Provider) UserMCPServers(ctx context.Context, dir string) ([]harness.UserServer, error) {
 	servers, stale, err := p.userServers(ctx, dir, mcpListTTL)
 	if stale {

@@ -46,9 +46,8 @@ func startStreams(t *testing.T, n, files int) ([]string, []*Watcher) {
 	return roots, ws
 }
 
-// 64 streams over trees of 500 files start and deliver. A stream holds a fixed handful of
-// descriptors in the OS framework (about 11), so the bound is the measured cost of a stream over an
-// empty root: descriptors per file would blow past it.
+// A stream holds a fixed handful of descriptors in the OS framework (about 11), so the bound is the
+// measured cost of a stream over an empty root: descriptors per file would blow past it.
 func TestFSEventsManyStreamsNoFDPerFile(t *testing.T) {
 	const probe, streams, files = 8, 64, 500
 	before := openFDs(t)

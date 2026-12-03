@@ -5,9 +5,7 @@ import (
 	"runtime"
 )
 
-// Driver is one OS's keep-awake assertion — acquire/release, exactly the pair SPEC names. Acquire
-// is called only when nothing is held; Release only when something is (Controller's own §1.3
-// invariant, enforced by acquireLocked/releaseLocked never being called out of turn).
+// Driver is one OS's keep-awake assertion — acquire/release, exactly the pair SPEC names.
 type Driver interface {
 	Acquire() error
 	Release()
@@ -24,9 +22,6 @@ func NewPlatformDriver() Driver {
 	return noopDriver{platform: runtime.GOOS}
 }
 
-// noopDriver is a real, honest no-op, not a stub error — the renderer hides the titlebar control
-// entirely when Supported() is false, so no user ever gets a button that silently does
-// nothing.
 type noopDriver struct{ platform string }
 
 func (d noopDriver) Acquire() error {

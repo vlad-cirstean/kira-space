@@ -13,9 +13,8 @@ const bindingCallPrefix = "Binding call"
 // an approval answer holding a typed value, a reveal holding a plaintext.
 var bindingSecretAttrs = map[string]bool{"args": true, "result": true}
 
-// WailsLogger wraps base for application.Options.Logger. Wails logs every bound call at Debug with its
-// arguments and result; this drops those two attrs, so a dev build never prints a value a user typed in an
-// approval or a reveal returned. Every other record passes through unchanged.
+// Wails logs every bound call at Debug with its arguments and result; this drops those two attrs,
+// so a dev build never prints a value a user typed in an approval or a reveal returned.
 func WailsLogger(base *slog.Logger) *slog.Logger {
 	return slog.New(&bindingRedactor{next: base.Handler()})
 }

@@ -2,11 +2,8 @@ package keepawake
 
 import "sync"
 
-// State is one snapshot of the manual keep-awake toggle. Manual is the titlebar button's own
-// on/off state — app-wide, process-scoped, never persisted across relaunch. Supported
-// forwards the driver's own Supported() — false hides the button outright rather than offering a
-// control that does nothing. Error names why an acquire failed ("" otherwise). Both apps' own
-// bound KeepAwakeService wire type mirrors this field for field.
+// Manual is the titlebar button's own on/off state — app-wide, process-scoped, never persisted
+// across relaunch.
 type State struct {
 	Manual    bool
 	Supported bool
@@ -14,9 +11,7 @@ type State struct {
 }
 
 // Toggle owns the manual keep-awake reason (ReasonManual) on top of a Controller — the half every
-// app's own titlebar button drives. An app with another reason of its own (Kira Studio's
-// agent-aware setting, ReasonAgent) sets it directly on the same Controller; Toggle only ever
-// touches ReasonManual.
+// app's own titlebar button drives.
 type Toggle struct {
 	Ctl *Controller
 

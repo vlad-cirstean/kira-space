@@ -20,10 +20,6 @@ type Store interface {
 type Service struct {
 	Windows Store
 
-	// OpenNewWindow is main.go's own openNewWindow closure (the ⇧⌘N menu command's action),
-	// assigned after the service is constructed because that closure needs the application this
-	// service is registered on. nil in a `-tags server` build, where there is no native shell to
-	// open a window at all.
 	OpenNewWindow func()
 }
 

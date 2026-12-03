@@ -65,9 +65,8 @@ func Mask(keys ...string) ContractOption {
 	}
 }
 
-// Omit drops each named object key, at any depth, from the stored value: large or volatile
-// fields (a response's headers, an echo body) the scenario does not depend on. The renderer
-// treats the key as absent.
+// Omit drops each named object key, at any depth, from the stored value: large or volatile fields
+// (a response's headers, an echo body) the scenario does not depend on.
 func Omit(keys ...string) ContractOption {
 	return func(c *contractCfg) {
 		for _, k := range keys {
@@ -77,14 +76,7 @@ func Omit(keys ...string) ContractOption {
 }
 
 // Contract compares got, as the bridge would marshal it, against key in <dir>/<scenario>.json and
-// fails on any difference. With KIRA_CONTRACT=write it stores got there instead. The UI specs
-// read the same file as the mock answer for that call, so a changed Go shape fails here until the
-// file is regenerated, and a regenerated file shows the UI specs the new shape.
-//
-// Normalisation keeps the file stable and machine independent: UUIDs become <id:n> and RFC3339
-// timestamps <time> (second resolution makes equality between two of them run-dependent); ids are
-// numbered by first appearance, in object keys too, across everything the test stores in that
-// file, so equal ids stay equal, also between keys. Replace swaps paths and URLs for placeholders.
+// fails on any difference.
 func Contract(t testing.TB, dir, scenario, key string, got any, opts ...ContractOption) {
 	t.Helper()
 	path := filepath.Join(dir, scenario+".json")

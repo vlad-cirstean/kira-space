@@ -1,7 +1,5 @@
-// Package harness is the provider-neutral surface of the coding agent Kira drives. A Provider
-// implements role interfaces (structured calls, headless runs, interactive launches, MCP wiring,
-// sandbox needs); callers depend on the narrowest role and never name an agent. Adding a provider
-// means implementing Provider and registering it in internal/harness/providers.
+// A Provider implements role interfaces (structured calls, headless runs, interactive launches, MCP
+// wiring, sandbox needs); callers depend on the narrowest role and never name an agent.
 package harness
 
 import (

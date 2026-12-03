@@ -248,9 +248,7 @@ func orderProject(es []RestoreEntry) []RestoreEntry {
 	return es
 }
 
-// waitDependencies fails when a dependency of e failed to start in this restore, then blocks until
-// every service_healthy dependency that has a healthcheck is healthy. A dependency outside the
-// selection passes through.
+// A dependency outside the selection passes through.
 func (r *restoreTracker) waitDependencies(ctx context.Context, e RestoreEntry, all []RestoreEntry, failed map[string]bool) error {
 	if e.ComposeProject == "" {
 		return nil

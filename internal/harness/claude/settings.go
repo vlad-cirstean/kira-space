@@ -70,11 +70,9 @@ type statusLineDoc struct {
 	RefreshInterval *int   `json:"refreshInterval,omitempty"`
 }
 
-// RenderSettings renders the MCP servers as a --mcp-config file and the rest as a --settings file;
-// each is omitted when empty. A headless run gets neither permission_mode, allow nor status_line: an
-// unattended run must not enter plan mode or widen the tools its step grants, and claude -p never
-// runs a status line; deny still applies. No
-// reference field renders into the settings file, so no secret can reach it.
+// A headless run gets neither permission_mode, allow nor status_line: an unattended run must not
+// enter plan mode or widen the tools its step grants, and claude -p never runs a status line; deny
+// still applies.
 func (p *Provider) RenderSettings(s harness.AgentSettings, kind harness.LaunchKind) (harness.NativeConfig, error) {
 	var sec section
 	if len(s.Section) > 0 {

@@ -16,10 +16,9 @@ type windowEntry struct {
 	focusSeq  uint64
 }
 
-// WindowRegistry tracks every currently open window by its key. Window creation runs on
-// the menu-click/reopen-handler goroutine and beforeFlush runs on the quit goroutine, so this is
-// mutex-guarded — unlike the single `detachWindow`/`mainWindow` package vars it replaces, which
-// only ever worked because at most one window could exist at a time.
+// Window creation runs on the menu-click/reopen-handler goroutine and beforeFlush runs on the quit
+// goroutine, so this is mutex-guarded — unlike the single `detachWindow`/`mainWindow` package vars
+// it replaces, which only ever worked because at most one window could exist at a time.
 type WindowRegistry struct {
 	mu      sync.Mutex
 	entries map[string]windowEntry
@@ -33,10 +32,6 @@ func NewWindowRegistry() *WindowRegistry {
 }
 
 // Add registers a newly opened window under key, replacing whatever was registered there before.
-// A reopened window reusing its old key is exactly what used to detach window 1's listeners the
-// moment window 2 was created — now each key gets its own slot, so one key's Add can never
-// clobber another key's entry. order is the window's stored order; the lowest one is the main
-// window (MainKey).
 func (r *WindowRegistry) Add(key string, order int, win *application.WebviewWindow, detach func()) {
 	r.mu.Lock()
 	r.entries[key] = windowEntry{win: win, detach: detach, order: order}
@@ -100,12 +95,8 @@ func (r *WindowRegistry) DetachAll() {
 	}
 }
 
-// Count reports how many windows are currently registered. AttachCloseFlush reads it immediately before deciding how a window's
-// close finishes: 1 means the window asking is the last one, so closing it would leave the app running
-// (Mac.ApplicationShouldTerminateAfterLastWindowClosed: false, main.go) with no window able to bring its orphaned webview process
-// back. Hide (reused on the next Dock-click/menu reopen) replaces Close there instead of adding to the leak. Read at the same
-// registry snapshot RemoveAndCount coordinates through the same mutex, so a window closing at the same instant as another cannot
-// race this decision.
+// Read at the same registry snapshot RemoveAndCount coordinates through the same mutex, so a window
+// closing at the same instant as another cannot race this decision.
 func (r *WindowRegistry) Count() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -143,8 +134,7 @@ func closeDecision(isEphemeral bool, otherRealWindows int) (hide, deleteRow bool
 }
 
 // Focus brings key's own window to the front — AdeTaskService.FocusSession's own cross-window Open.
-// false for an unknown key (the window closed between the lookup and this call). Callable from any
-// goroutine: Show/UnMinimise/Focus self-dispatch to the main thread (vendored webview_window.go).
+// false for an unknown key (the window closed between the lookup and this call).
 func (r *WindowRegistry) Focus(key string) bool {
 	r.mu.Lock()
 	e, ok := r.entries[key]

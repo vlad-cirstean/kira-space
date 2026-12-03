@@ -1,23 +1,6 @@
-// Package fakeagent is the stand-in for the claude and gh CLIs in flow tests. A flow runs it as a
-// re-executed test binary (flowharness.Main) or as the cmd/fakeclaude binary; the behaviour comes
-// from scenario data in KIRA_FAKE_SCEN (JSON, or the path of a JSON file), so a stream extends it
-// with testdata, not code.
-//
-// Every call writes its argv (last, atomically: it marks the call as fully recorded), cwd and stdin
-// under KIRA_FAKE_DIR as <repo>-<n>.args/.cwd/.prompt
-// (claude, where <repo> is the worktree's parent directory name) or gh-<n>.args. A claude call also
-// keeps the agent context file it was given as <repo>-<n>.context, its KIRA_* environment (one Go-quoted entry per line) as <repo>-<n>.env and a copy of each
-// --mcp-config file as
-// <repo>-<n>.mcp<i>. Run as "fake-mcp" it is a stdio MCP server with tools echo and ping. A
-// scripted Action.MCP
-// call also keeps its result as mcp-<tool>-<n>.json.
-//
-// `claude mcp list` prints the servers of the user's own claude config ($CLAUDE_CONFIG_DIR or $HOME
-// .claude.json) in the real CLI's format and keeps its argv as mcp-list-<n>.args. `claude mcp add-json`
-// and `claude mcp remove` edit that file's mcpServers (argv mcp-add-json-<n>.args, mcp-remove-<n>.args).
-// A headless call with
-// --setting-sources user and no --strict-mcp-config also finds tools on those servers, limited to the
-// allowedMcpServers of --settings (kept as <repo>-<n>.settings). Reading that file is the CLI's job.
+// A flow runs it as a re-executed test binary (flowharness.Main) or as the cmd/fakeclaude binary;
+// the behaviour comes from scenario data in KIRA_FAKE_SCEN (JSON, or the path of a JSON file), so a
+// stream extends it with testdata, not code.
 package fakeagent
 
 import (
@@ -77,13 +60,10 @@ func (s Scenario) Encode() string {
 	return string(b)
 }
 
-// Action is one claude attempt. A bare JSON string is shorthand for Action{Name: s}.
-//
 // Named behaviours: "done", "needs_input" and "failed" call finish_step with that status (done also
 // prints one tool_use); "result:<id>" calls it with the step result id <id>; "fail" exits 1 with a
 // message on stderr; "nofinish" ends without finish_step; "lost" exits 1 with the CLI's
-// no-conversation error for the --resume id; "sleep" blocks for an hour. The generic fields run
-// first, in the order below, and compose with a name.
+// no-conversation error for the --resume id; "sleep" blocks for an hour.
 type Action struct {
 	Name string `json:"name,omitempty"`
 	// Sh runs a snippet through sh in the agent's cwd (an agent commit: git commit ...).
@@ -137,13 +117,9 @@ type MCPCall struct {
 	Files map[string]string `json:"files,omitempty"`
 }
 
-// PromptRule answers a headless call whose --system-prompt contains System. Doc narrows it to one
-// document: the basename of the first "path" (else "source") in the prompt, or of KIRA_DOC, which
-// the fake exports to
-// the MCP servers it starts so a nested call keeps the document it belongs to.
-// Fail makes the first N matching calls end with a budget error; the rule's calls are counted in
-// <KIRA_FAKE_DIR>/rule-<index>.count. WaitFile blocks until the path exists,
-// then Emit prints the file.
+// Doc narrows it to one document: the basename of the first "path" (else "source") in the prompt,
+// or of KIRA_DOC, which the fake exports to the MCP servers it starts so a nested call keeps the
+// document it belongs to.
 type PromptRule struct {
 	System   string `json:"system"`
 	Doc      string `json:"doc,omitempty"`
@@ -850,10 +826,9 @@ func loadsUserSettings(argv []string) bool {
 	return slices.Contains(strings.Split(argAfter(argv, "--setting-sources"), ","), "user") && !slices.Contains(argv, "--strict-mcp-config")
 }
 
-// runMCPEdit plays `claude mcp add-json -s user <name> <json>` and `claude mcp remove -s user <name>`
-// against the user config file: add-json refuses an existing name and remove an absent one, both with
-// exit 1 and the real CLI's message. Every other key of the file is kept. Argv is kept as
-// mcp-add-json-<n>.args or mcp-remove-<n>.args, n counting both verbs in call order.
+// runMCPEdit plays `claude mcp add-json -s user <name> <json>` and `claude mcp remove -s user
+// <name>` against the user config file: add-json refuses an existing name and remove an absent one,
+// both with exit 1 and the real CLI's message.
 func runMCPEdit(dir string, args []string) int {
 	verb := args[1]
 	n := nextCount(dir, "mcp-edit")
@@ -1045,9 +1020,8 @@ func callToolOnce(cfgPaths, argv []string, server, tool string, args map[string]
 	return res, nil
 }
 
-// CallTool calls one tool on a server named in the MCP config files (paths or inline JSON), as the
-// fake claude does for finish_step; a test provider's headless role uses it with HeadlessSpec.MCPConfigs.
-// A done finish the server refuses for a missing draft writes the draft it names, as the agent would.
+// A done finish the server refuses for a missing draft writes the draft it names, as the agent
+// would.
 func CallTool(prompt string, cfgPaths []string, server, tool string, args map[string]any) error {
 	_, err := callTool([]byte(prompt), cfgPaths, nil, server, tool, args)
 	return err

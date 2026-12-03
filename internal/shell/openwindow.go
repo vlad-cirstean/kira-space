@@ -11,10 +11,7 @@ import (
 )
 
 // WindowRepo is what OpenWindow/OpenNewWindow/ReopenWindows need from an app's own
-// *repos.WindowsRepo — WindowStore's own SetBounds (Attach's write) plus List/Create/Delete. Each
-// app's own windowStore adapter (already there for WindowStore) grows these
-// three methods, converting its own storage/model.WindowRecord at the same boundary SetBounds
-// already crosses.
+// *repos.WindowsRepo — WindowStore's own SetBounds (Attach's write) plus List/Create/Delete.
 type WindowRepo interface {
 	WindowStore
 	List() ([]WindowRecord, error)
@@ -51,17 +48,9 @@ type WindowOpenerDeps struct {
 	OnWindowClosing []func(key string)
 }
 
-// OpenWindow opens one workbench from an already-persisted record and registers it: the one path every window (startup, reopen,
-// "New Window") goes through. Its WindowClosing listener deletes the row only if another window remains open, so closing the last
-// window leaves it for the next Dock click or relaunch to restore.
-//
-// primaryWorkArea (Options' first-launch size clamp) is resolved on every call, not captured once before app.Run(). GetPrimary()
-// is backed by a cache macOS populates only once its native run loop's ApplicationDidFinishLaunching fires (application_darwin.go's
-// `run()`), strictly after app.Run() is called. A value captured before Run() stays nil for every window opened this way,
-// including "New Window" and Dock-reopen. Resolving per call fixes those. It cannot fix the first window(s) opened at startup (each
-// app's main.go calls this before app.Run()): their primaryWorkArea stays nil, so a first real launch keeps the unclamped 1280x800
-// default until the window is resized once (DefaultBounds' doc comment). Deferring startup window creation until after
-// ApplicationDidFinishLaunching would close that gap but is a materially larger structural change.
+// GetPrimary() is backed by a cache macOS populates only once its native run loop's
+// ApplicationDidFinishLaunching fires (application_darwin.go's `run()`), strictly after app.Run()
+// is called.
 func OpenWindow(d WindowOpenerDeps, rec WindowRecord) {
 	var primaryWorkArea *application.Rect
 	if screen := d.App.Screen.GetPrimary(); screen != nil {
@@ -86,20 +75,12 @@ func OpenWindow(d WindowOpenerDeps, rec WindowRecord) {
 
 // wireLifecycle attaches the close-flush and WindowClosing teardown every managed window shares.
 func wireLifecycle(d WindowOpenerDeps, win *application.WebviewWindow, key string, ephemeral bool) {
-	// Real-interaction fix (item 8): isLastWindow reads the registry fresh at the moment this
-	// window's own close-flush wait completes (closeflush.go's own doc comment) — this window is
-	// still counted (RemoveAndCount, below, is what removes it, and only once a real Close()
-	// actually goes through), so `== 1` means "I am the only one left".
 	AttachCloseFlush(win, key, d.CloseFlush, func() bool {
 		hide, _ := closeDecision(ephemeral, d.Windows.OthersReal(key))
 		return hide
 	})
 	win.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { d.Windows.Touch(key) })
 	win.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
-		// A window that closes mid-quit-handshake without ever acking through the flush channel is
-		// removed from the pending set here rather than being waited out for the full timeout
-		// — a no-op when no quit is in flight, since Quitter.Flushed ignores a key it isn't
-		// currently waiting on.
 		d.Quitter.Flushed(key)
 		// P83 §4's teardown table: a terminal never outlives the window that opened it, even when
 		// the renderer never gets to ack.

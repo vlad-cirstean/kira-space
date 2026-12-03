@@ -1,6 +1,4 @@
-// Package prompts routes every popup an app raises on its own (a schedule confirm, an MCP
-// approval, a git credential, a phone pairing, an update) to exactly one window and posts one OS
-// notification per kind. Owners keep their queues and answers; the router holds metadata only.
+// Owners keep their queues and answers; the router holds metadata only.
 package prompts
 
 // Kind is the popup's owner.

@@ -58,10 +58,8 @@ func (d CLIDeps) withDefaults() CLIDeps {
 	return d
 }
 
-// resolved caches successful login-shell probes, keyed by everything the result depends on. The
-// probe can cost seconds and every launch resolves twice; the PATH and candidate lookup costs
-// microseconds and always runs fresh, so a reinstall that puts a binary earlier on PATH wins at the
-// next launch. Only hits are stored, so installing a missing CLI and retrying works.
+// resolved caches successful login-shell probes, keyed by everything the result depends on. Only
+// hits are stored, so installing a missing CLI and retrying works.
 var resolved sync.Map // string -> resolvedCLI
 
 type resolvedCLI struct {

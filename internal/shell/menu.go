@@ -8,11 +8,8 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// MenuDeps is BuildMenu's dependencies. Template is each app's own template (via its internal/appshell.BuildTemplate), built in
-// that app's main.go and passed in already built, since menu.go cannot import an app-specific one. OnEmit replaces the
-// *bridge.Events field an ItemEmit item called Signal on directly; a template with no ItemEmit item (Kira Space's) never calls it,
-// so OnEmit may be nil there. NewWindow is not routed through OnEmit like the other Window-section items: it is an ItemNewWindow,
-// whose action runs in Go and never travels through the renderer ("renderer opens no window").
+// OnEmit replaces the *bridge.Events field an ItemEmit item called Signal on directly; a template
+// with no ItemEmit item (Kira Space's) never calls it, so OnEmit may be nil there.
 type MenuDeps struct {
 	AppName   string
 	IsDev     bool
@@ -127,9 +124,7 @@ func AppMenuHead() []Item {
 	}
 }
 
-// AppMenuTail is the App section's own identical closing, after each app's own items (P107 I2-7).
-// Electron's role: 'unhide' maps to ShowAll, never Wails' own dead UnHide role. Quit
-// alone needs appName, so it stays this function's one argument rather than a caller-appended item.
+// Electron's role: 'unhide' maps to ShowAll, never Wails' own dead UnHide role.
 func AppMenuTail(appName string) []Item {
 	return []Item{
 		{Kind: ItemRole, Role: application.ServicesMenu},
@@ -142,13 +137,10 @@ func AppMenuTail(appName string) []Item {
 	}
 }
 
-// WindowMenuTail is the Window section's own identical closing, after each app's own tab/New-
-// Window items: Minimise, Zoom, CloseWindow. closeAccelerator re-accelerates
-// CloseWindow — Kira Studio's own Shift+W remap (menu.ts:120-122): role:'close' defaults to
-// CmdOrCtrl+W, which "Close Tab" already claims. Kira Space's own menu grew a "Close Tab"
-// item too, so both apps now pass Shortcuts["window.close"].Accelerator() here — "" (the role
-// default, unaccelerated) stays supported as a parameter for a future app with no "Close Tab" to
-// collide with, rather than hard-coding the remap into this function.
+// Kira Space's own menu grew a "Close Tab" item too, so both apps now pass
+// Shortcuts["window.close"].Accelerator() here — "" (the role default, unaccelerated) stays
+// supported as a parameter for a future app with no "Close Tab" to collide with, rather than
+// hard-coding the remap into this function.
 func WindowMenuTail(closeAccelerator string) []Item {
 	return []Item{
 		{Kind: ItemRole, Role: application.Minimise},

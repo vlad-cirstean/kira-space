@@ -42,12 +42,6 @@ func TestBroker_FIFOOrder_OnlyHeadPresented(t *testing.T) {
 	clock := newFakeClock()
 	b := newTestBroker(clock.Now)
 
-	// Request now emits on every enqueue, not only when the new request becomes the head — a
-	// second/third request queueing behind an already-presented head changes Queued and must be
-	// reported too. This test's own subscriber therefore collapses CONSECUTIVE duplicate head
-	// IDs before asserting order, exactly like main.go's own real subscriber does (deduping on
-	// RequestID) — "only head presented" is a claim about which request is ever the ANSWERABLE
-	// one at a time, not about how many snapshots fire while it stays the head.
 	var mu sync.Mutex
 	var presentedOrder []string
 	unsub := b.Subscribe(func(snap Snapshot[struct{}]) {
@@ -63,9 +57,6 @@ func TestBroker_FIFOOrder_OnlyHeadPresented(t *testing.T) {
 	})
 	defer unsub()
 
-	// Three requests enqueued strictly in order (each Request call returns only once resolved, so
-	// they cannot race each other for enqueue order — each is started and its onEnqueued fires
-	// before the next begins).
 	ids := []string{"a", "b", "c"}
 	results := make([]chan Outcome, 0, 3)
 	reqIDs := make([]string, 0, 3)
@@ -118,12 +109,8 @@ func TestBroker_FIFOOrder_OnlyHeadPresented(t *testing.T) {
 	}
 }
 
-// TestBroker_QueuedCountChangeIsEmittedEvenBehindAPresentedHead is the regression coverage:
-// enqueueing a second/third request behind an already-presented head used to change Queued (the
-// "visible count") but never emit at all — Request's own `presented := len(b.queue) == 1` gate
-// meant only the very first request of a queue ever triggered a snapshot. GitPairingDialog.vue's
-// "1 of {{ queued }} waiting" line is fed solely by this emitter, so it stayed stuck reporting 1
-// no matter how many more requests queued up.
+// GitPairingDialog.vue's "1 of {{ queued }} waiting" line is fed solely by this emitter, so it
+// stayed stuck reporting 1 no matter how many more requests queued up.
 func TestBroker_QueuedCountChangeIsEmittedEvenBehindAPresentedHead(t *testing.T) {
 	t.Parallel()
 	clock := newFakeClock()
@@ -167,11 +154,8 @@ func TestBroker_DeadlineMeasuredFromEnqueue_NotPresentation(t *testing.T) {
 	clock := newFakeClock()
 	b := newTestBroker(clock.Now)
 
-	// "b" queues behind "a" and is never presented (never the head) before it is swept — if the
-	// deadline were instead measured from presentation, an un-presented "b" would have no running
-	// countdown yet and this ExpireOverdue call would time out "a" only. Measured from enqueue,
-	// both cross their identical 120s window at the same moment regardless of queue position,
-	// so both time out here.
+	// Measured from enqueue, both cross their identical 120s window at the same moment regardless of
+	// queue position, so both time out here.
 	enqueuedA := make(chan Request[struct{}], 1)
 	doneA := make(chan Outcome, 1)
 	go func() { doneA <- b.Request("a", struct{}{}, func(req Request[struct{}]) { enqueuedA <- req }) }()
@@ -204,12 +188,7 @@ func TestBroker_DeadlineMeasuredFromEnqueue_NotPresentation(t *testing.T) {
 	}
 }
 
-// TestBroker_RequestAfterShutdownIsAbortedImmediately is the regression guard: a handshake that
-// already read hello but reaches Request only after Shutdown has already cleared the queue used to
-// enqueue a fresh entry and block forever on <-entry.result — expireLoop has already exited by the
-// time Shutdown runs (its closeCh is closed) so nothing would ever resolve it, and closing the
-// underlying net.Conn does nothing to unblock a plain channel receive either. The outcome is
-// Aborted, not Denied — the server going away is not a decision about this client.
+// The outcome is Aborted, not Denied — the server going away is not a decision about this client.
 func TestBroker_RequestAfterShutdownIsAbortedImmediately(t *testing.T) {
 	t.Parallel()
 	clock := newFakeClock()
@@ -356,11 +335,8 @@ func TestBroker_QueueBoundedAgainstUnlimitedEnqueue(t *testing.T) {
 	}
 }
 
-// TestBroker_DenyPurgesEveryOtherQueuedRequestFromTheSameClient: Deny resolves only the entry named by its requestID, the presented
-// head in practice. A clientID that opened several concurrent connections before the first was presented had its OTHER queued
-// requests survive, bypassing the cooldown the denial just started (the cooldown only short-circuits a NEW Request() call). Proves
-// denying one request from a client resolves every other request already queued from that SAME client, as denied, and leaves an
-// unrelated client's queued request untouched.
+// TestBroker_DenyPurgesEveryOtherQueuedRequestFromTheSameClient: Deny resolves only the entry named
+// by its requestID, the presented head in practice.
 func TestBroker_DenyPurgesEveryOtherQueuedRequestFromTheSameClient(t *testing.T) {
 	t.Parallel()
 	clock := newFakeClock()
@@ -411,10 +387,8 @@ func TestBroker_DenyPurgesEveryOtherQueuedRequestFromTheSameClient(t *testing.T)
 	<-doneB
 }
 
-// TestBroker_ApproveAdmitsOnlyThePresentedRequest is the guard: a client id is client-asserted,
-// so one Approve must admit exactly one connection. A same-client sibling resolves Aborted
-// with no token (it redials and reuses the stored token, or is prompted itself); an unrelated
-// client's request stays queued.
+// TestBroker_ApproveAdmitsOnlyThePresentedRequest is the guard: a client id is client-asserted, so
+// one Approve must admit exactly one connection.
 func TestBroker_ApproveAdmitsOnlyThePresentedRequest(t *testing.T) {
 	t.Parallel()
 	clock := newFakeClock()
@@ -473,7 +447,3 @@ func TestBroker_UnknownRequestID_ReportsAlreadyResolved(t *testing.T) {
 		t.Fatalf("got %v, want alreadyResolved", got)
 	}
 }
-
-// The emitOrdered stale-snapshot-drop guarantee (M7 finding #10 / #23) is now
-// OrderedEmitter's own, hoisted with the rest of the queue/emit machinery to internal/notify
-// (P107 T2-8) — see notify.TestOrderedEmitter_DropsStaleEmit, the one authoritative test for it.

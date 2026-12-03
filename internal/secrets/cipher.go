@@ -15,18 +15,13 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// envelopePrefix bumps to kira:v2: the cipher genuinely changes (AES-256-GCM under our own key, vs Chromium safeStorage's
-// AES-128-CBC), so reusing kira:v1: would let a v1 value reach a v2 decrypt and fail confusingly.
-//
-// It bumps again, to kira:v3:: Encrypt/Decrypt take a Scope, which becomes AES-GCM's additional authenticated data. A kira:v2: blob
-// would fail to authenticate under the new AAD regardless, so the prefix bump turns that failure into a clear "re-enter it" message
-// instead of a generic tag mismatch. There is no dual-read path: every kira:v2: (and kira:v1:) value is refused, by design.
+// A kira:v2: blob would fail to authenticate under the new AAD regardless, so the prefix bump turns
+// that failure into a clear "re-enter it" message instead of a generic tag mismatch. There is no
+// dual-read path: every kira:v2: (and kira:v1:) value is refused, by design.
 const envelopePrefix = "kira:v3:"
 
-// insecureKeyMaterial is a hardcoded compile-time constant, deliberately: the Linux
-// development fallback has the same threat model and the same honesty as Chromium's
-// basic_text — obfuscation under a key anyone can read, not encryption. A file-backed keyring
-// would look more secure than it is and would need a passphrase prompt in a headless container.
+// A file-backed keyring would look more secure than it is and would need a passphrase prompt in a
+// headless container.
 const insecureKeyMaterial = "kira-studio:v2:insecure-development-key"
 
 // Cipher is the Go analogue of secret-cipher.ts's SecretCipher. It never fails to construct: an
@@ -69,9 +64,6 @@ func build(status Status, key []byte) *Cipher {
 	if status.Available {
 		block, err := aes.NewCipher(key)
 		if err != nil {
-			// The only ways aes.NewCipher can fail are a wrong key length, which both key
-			// sources here always produce (32 bytes) — this is a real invariant violation, not
-			// a recoverable runtime condition.
 			panic(fmt.Sprintf("secrets: invalid key length: %v", err))
 		}
 		aead, err := cipher.NewGCM(block)
@@ -85,21 +77,9 @@ func build(status Status, key []byte) *Cipher {
 
 func (c *Cipher) Status() Status { return c.status }
 
-// Encrypt satisfies repos.Cipher.
-//
-// Scope becomes AES-GCM's additional authenticated data (Scope.aad), so a ciphertext sealed for one kind of secret refuses
-// to authenticate anywhere but a column holding that same kind. An attacker who can write ~/.kira-space/kira.db but cannot
-// read the Keychain item cannot move a connections.password ciphertext into an api_variables.secret_value row and get the
-// user to decrypt it through the lower-friction variables Reveal gate.
-//
-// The AAD is bound to kind, not to a row: ConnectionsRepo.InsertDuplicateWithSecret and VariablesRepo.DuplicateEnvironment
-// copy a raw ciphertext column into a new row of the same kind (connection to connection, variable to variable) without
-// touching the cipher, and a per-row AAD would break that (every duplicate would need a decrypt/re-encrypt, requiring the OS
-// key just to copy a row). VariablesRepo's recordHistory is the one place that copies across kinds (a live
-// api_variables.secret_value blob into api_variable_history.secret_value); it re-seals under ScopeVariableHistory using the
-// plaintext it already holds.
-//
-// kira:v2: (and kira:v1:) values are refused with no migration (docs/HISTORY.md).
+// An attacker who can write ~/.kira-space/kira.db but cannot read the Keychain item cannot move a
+// connections.password ciphertext into an api_variables.secret_value row and get the user to
+// decrypt it through the lower-friction variables Reveal gate.
 func (c *Cipher) Encrypt(scope Scope, plain string) (string, error) {
 	if !scope.valid() {
 		return "", ipcerr.Contract("%q is not a known secret scope", scope)
@@ -149,9 +129,6 @@ func decryptFailure(err error) error {
 	return ipcerr.T(ipcerr.CodeSecretStore, "backend.core.secrets.decryptFailed.error", map[string]string{"detail": err.Error()})
 }
 
-// probe is New's whole platform switch, with the OS key source injected so every branch is
-// testable off its own platform (P55 §2 D3) — the darwin key source itself stays a real Keychain
-// call in production; only this function's caller decides which loadKey to pass.
 func probe(goos, insecureEnv string, loadKey func() ([]byte, error)) (Status, []byte) {
 	switch goos {
 	case "darwin":

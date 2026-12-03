@@ -14,11 +14,8 @@ import (
 // window's close-flush wait, not open-ended.
 const closeFlushTimeout = 2 * time.Second
 
-// CloseFlushCoordinator routes one window's "flush before close" ack (LifecycleService.WindowFlushed) back to whichever
-// WindowClosing hook is waiting for it. Unlike the quit handshake (the Quitter, which waits for every window at once), at most one
-// waiter exists per key: a window closes once, since AttachCloseFlush's `flushing` guard makes the hook one-shot per window. sig is
-// the Signaller AttachCloseFlush signals the renderer through; the coordinator routes the ack back, so it owns the one Signaller it
-// needs.
+// CloseFlushCoordinator routes one window's "flush before close" ack
+// (LifecycleService.WindowFlushed) back to whichever WindowClosing hook is waiting for it.
 type CloseFlushCoordinator struct {
 	sig     Signaller
 	mu      sync.Mutex
@@ -29,10 +26,6 @@ func NewCloseFlushCoordinator(sig Signaller) *CloseFlushCoordinator {
 	return &CloseFlushCoordinator{sig: sig, waiting: map[string]chan struct{}{}}
 }
 
-// wait registers key as awaiting an ack and returns the channel that closes when one arrives.
-// done must be called exactly once, whether the wait ended in an ack or a timeout, so a late or
-// duplicate Ack(key) call after that point is a no-op rather than a close on a channel nothing
-// still owns.
 func (c *CloseFlushCoordinator) wait(key string) (ack <-chan struct{}, done func()) {
 	ch := make(chan struct{})
 	c.mu.Lock()
@@ -109,9 +102,6 @@ func AttachCloseFlush(
 			return
 		}
 		event.Cancel()
-		// Decided now, before the flush wait — RemoveAndCount only runs once this hook lets a
-		// real Close() through (main.go's own WindowClosing listener, the second pass below), so
-		// this window is still counted here regardless of which way the decision goes.
 		last := isLastWindow()
 		ack, done := coordinator.wait(key)
 		coordinator.sig.SignalTo(key, appevent.ChannelWindowFlushBeforeClose)
@@ -123,27 +113,16 @@ func AttachCloseFlush(
 			done()
 			if last {
 				// Reused, not destroyed — see this function's own doc comment.
-				// Deliberately does NOT navigate to about:blank first (unlike the Close
-				// path below): the whole point of keeping this window alive is instant resume —
-				// every open tab, the query text mid-edit, scroll position — on the next
-				// Dock-click, which a page unload would throw away for no benefit (nothing here
-				// is being reclaimed; the process stays up either way).
 				win.Hide()
-				// Reset flushing so a later Dock-reshow -> close cycle on this same window
-				// re-enters this hook instead of finding it stuck true forever. Safe exactly
-				// because Hide() never emits WindowClosing (this function's own doc comment,
-				// above) — nothing can re-enter this closure between win.Hide() and this store, so
-				// there is no window for a second, real close to slip past the CompareAndSwap
-				// while this one is still mid-flight.
+				// Safe exactly because Hide() never emits WindowClosing (this function's own doc comment,
+				// above) — nothing can re-enter this closure between win.Hide() and this store, so there is no
+				// window for a second, real close to slip past the CompareAndSwap while this one is still
+				// mid-flight.
 				flushing.Store(false)
 				return
 			}
-			// Drop this window's page before the native close: the mitigation for the leak described above, on the one path (not
-			// the last window) where the process is permanently orphaned and nothing stronger is available. By here the flush ack
-			// has arrived or timed out, so nothing in the page has work left; navigating away tears down the Vue tree, every
-			// SlickGrid and CodeMirror instance, the data-plane stream reader and every timer, so the process holds an empty
-			// document rather than the whole app heap. Safe on every platform and every path into a close, including the quit
-			// handshake. **[needs a Mac]** whether macOS then reaps the process itself, and how quickly: observable only in
+			// Safe on every platform and every path into a close, including the quit handshake. **[needs a
+			// Mac]** whether macOS then reaps the process itself, and how quickly: observable only in
 			// Activity Monitor against a packaged build.
 			win.SetURL("about:blank")
 			win.Close()

@@ -89,8 +89,7 @@ func (e *ProblemsError) Error() string {
 }
 
 // Store is a Source over one app's llm-prompts.json. It re-reads the file whenever its mtime or
-// size changes, so another process's edit reaches the next call. A corrupt file or an override
-// that no longer validates never breaks a call: the default is used.
+// size changes, so another process's edit reaches the next call.
 type Store struct {
 	path string
 	// Now stamps updatedAt; tests replace it.

@@ -9,10 +9,8 @@ import (
 )
 
 // HelperNeedles is AppProcessSet's own second needle set — the native-webview helper processes
-// macOS itself attributes to one of a running app's own executables (no vendored Node child
-// needle any more — every adapter is served in-process by the app's own binary). Shared by every
-// app's own metrics ticker; the anchor needle (the app's own executable name) is not shared — see
-// NewAppTicker.
+// macOS itself attributes to one of a running app's own executables (no vendored Node child needle
+// any more — every adapter is served in-process by the app's own binary).
 var HelperNeedles = []string{"com.apple.WebKit", "webkitgtk", "bwrap"}
 
 const Interval = 5 * time.Second
@@ -32,10 +30,8 @@ const Interval = 5 * time.Second
 // a 0.04% duty cycle.
 const RescanEvery = 1
 
-// Ticker samples on a fixed cadence and fans each Sample out to every OnSample subscriber.
-// The measurement (Sampler, AppProcessSet) is done; this is only the cadence —
-// main.go starts it with no subscriber yet, which is a complete behaviour, not a stub.
-// Emitting to the renderer (`app.Event.Emit`) and stopping it on quit are not done here.
+// The measurement (Sampler, AppProcessSet) is done; this is only the cadence — main.go starts it
+// with no subscriber yet, which is a complete behaviour, not a stub.
 type Ticker struct {
 	sampler  *Sampler
 	interval time.Duration
@@ -58,13 +54,7 @@ func NewTicker(pids func() (ProcessSet, map[int32]procSample, error), interval t
 	}
 }
 
-// NewAppTicker builds a Ticker sampling appName's own process set — CachedPIDs + AppProcessSet +
-// NewTicker wired together the same way every app's own main.go used to duplicate inline.
-// appName is the anchor needle: the app's own shipping executable name (its own
-// Taskfile.yml's APP_NAME), matched since AppProcessSet finds an app's own process by executable
-// path substring, not by pid tree — see sampler.go's header comment. agentRoots and scriptRoots
-// supply the live root pids each tick (procroots.Agents.Roots and procroots.Scripts.Roots in
-// production); their descendant trees are the Agents and Scripts groups. Call Start() on the result.
+// Call Start() on the result.
 func NewAppTicker(appName string, agentRoots, scriptRoots func() []int32) *Ticker {
 	processSet := NewCachedPIDs(
 		func() (ProcessSet, error) {
@@ -91,9 +81,7 @@ func (t *Ticker) run() {
 	// A priming sample establishes Sampler.prevAt/prevCPU before the loop's first real tick, so the
 	// first *emitted* sample differences against an Interval-old baseline instead of skipping the
 	// delta (prevAt.IsZero()) and reporting a placeholder 0% CPU no matter how busy the app is at
-	// startup. The result itself is discarded — only the side effect matters — and a
-	// failure here is not fatal: the first real tick below recovers on its own, same as any other
-	// sample failure.
+	// startup.
 	if _, err := t.sampler.Sample(); err != nil {
 		slog.Warn("priming sample failed", "scope", "metrics", "err", err)
 	}
@@ -107,9 +95,6 @@ func (t *Ticker) run() {
 		case <-ticker.C:
 			sample, err := t.sampler.Sample()
 			if err != nil {
-				// A sample failure is not fatal — the pid set is re-discovered fresh next tick,
-				// so a process that raced its own exit between discovery and sampling recovers
-				// on its own.
 				slog.Warn("sample failed", "scope", "metrics", "err", err)
 				continue
 			}

@@ -10,50 +10,30 @@ import (
 
 const boundsDebounce = 300 * time.Millisecond
 
-// defaultWindowWidth and defaultWindowHeight are the first-launch window size on a screen large
-// enough to fit it unclamped — unconditional constants before P22 D6, now defaultBounds' upper
-// bound.
 const (
 	defaultWindowWidth  = 1280
 	defaultWindowHeight = 800
 
-	// minWindowWidth and minWindowHeight are a considered floor for this app's UI — a tree
-	// sidebar + grid + two toolbars + a status bar — not Electron's old 900×600 (lowering them is
-	// declined: the floor ratio is only 1.21×, first-launch-only like the rest of
-	// this avenue, against a real usability cost at the bottom end).
 	minWindowWidth  = 1024
 	minWindowHeight = 640
 
-	// windowSizeMargin keeps a screen-clamped default from touching the work area's edges
-	// exactly — a window sized precisely to the visible area still reads as cramped even though
-	// nothing overlaps the menu bar or Dock.
 	windowSizeMargin = 40
 )
 
-// WindowDeps is Attach's dependencies, shared across every window the app opens — only the key
-// passed to Attach varies per window (P8 C2). Windows is a WindowStore: each app's
-// own *repos.WindowsRepo, wrapped in a one-line adapter at its own construction site.
+// Windows is a WindowStore: each app's own *repos.WindowsRepo, wrapped in a one-line adapter at its
+// own construction site.
 type WindowDeps struct {
 	Windows   WindowStore
 	StartedAt time.Time
 }
 
-// Options builds one window's options from its record: the stored rectangle if it has one, a screen-clamped default
-// otherwise, always at its own `/?window=<key>` URL and `Name` (the shell mints the key and hands it to the renderer this
-// way, since it must be readable synchronously at boot, before hydrateTabs() runs). There is no exact analogue of
-// Electron's show:false/ready-to-show pattern: WindowRuntimeReady fires only after the frontend has loaded.
-//
-// primaryWorkArea is the primary screen's work area for the no-stored-rectangle path; nil is a legitimate input (falls back
-// to the unclamped 1280×800 default), not a caller error. Every window opened at boot is built and handed to Wails before
-// app.Run() (main.go's top comment), and on macOS (screen_darwin.go's `run()`) the screen cache app.Screen.GetPrimary()
-// reads is not populated until ApplicationDidFinishLaunching fires, strictly after app.Run(). It returns nil for every
-// window opened at startup, so this clamp's fallback is what runs there. main.go resolves primaryWorkArea on every
-// openWindow call rather than once before Run(), so DefaultBounds runs with a real work area for a window opened well after
-// Run() ("New Window", or Dock-reopen minting a fresh window). CascadeFrom (below) supplies its own already-resolved bounds
-// to Options' `w.Bounds != nil` branch for the common "New Window" case, bypassing DefaultBounds; DefaultBounds runs there
-// only when CascadeFrom has nothing to cascade from.
-//
-// cfg.WindowTitle replaces the literal "Kira Studio"; each app's main.go supplies its Config at the one call site.
+// Options builds one window's options from its record: the stored rectangle if it has one, a
+// screen-clamped default otherwise, always at its own `/?window=<key>` URL and `Name` (the shell
+// mints the key and hands it to the renderer this way, since it must be readable synchronously at
+// boot, before hydrateTabs() runs). There is no exact analogue of Electron's
+// show:false/ready-to-show pattern: WindowRuntimeReady fires only after the frontend has loaded.
+// primaryWorkArea is the primary screen's work area for the no-stored-rectangle path; nil is a
+// legitimate input (falls back to the unclamped 1280×800 default), not a caller error.
 func Options(sec SecurityOptions, w WindowRecord, primaryWorkArea *application.Rect, cfg Config) application.WebviewWindowOptions {
 	width, height := DefaultBounds(primaryWorkArea)
 	opts := application.WebviewWindowOptions{
@@ -113,9 +93,6 @@ func FitSize(work *application.Rect, width, height int) (int, int) {
 	return w, h
 }
 
-// boundsFromRect converts Wails' int-fielded Rect (webview_window.go's Bounds()) to the
-// float64-fielded WindowBounds a WindowStore persists — split out so the conversion is testable
-// without a live *application.WebviewWindow.
 func boundsFromRect(r application.Rect) WindowBounds {
 	return WindowBounds{
 		X:      float64(r.X),
@@ -125,11 +102,8 @@ func boundsFromRect(r application.Rect) WindowBounds {
 	}
 }
 
-// Attach wires resize/move persistence (debounced 300ms, matching window.ts's BOUNDS_DEBOUNCE_MS) for this one window's `windows`
-// row and the startup log line. The returned detach unsubscribes all four window-event listeners and cancels any pending debounced
-// write; call it once per window, from beforeFlush, so a resize/move landing during the shutdown flush-wait (after beforeFlush,
-// before teardown closes the DB) cannot fire persist() against a WindowsRepo whose *sql.DB teardown has already closed. Also call
-// it, per window, when that window closes (the WindowClosing listener).
+// Attach wires resize/move persistence (debounced 300ms, matching window.ts's BOUNDS_DEBOUNCE_MS)
+// for this one window's `windows` row and the startup log line.
 func Attach(win *application.WebviewWindow, d WindowDeps, key string) (detach func()) {
 	db := newDebouncer(boundsDebounce)
 
@@ -186,16 +160,10 @@ func Attach(win *application.WebviewWindow, d WindowDeps, key string) (detach fu
 	}
 }
 
-// cascadeStep is the classic one-title-bar-step offset a freshly opened window gets from the
-// window it cascades from — large enough that the new window is unmistakably a second
-// window, not a resize glitch on the first.
 const cascadeStep = 24
 
-// CascadeFrom computes a fresh window's rectangle from an existing one (a new workbench
-// with no stored rectangle of its own inherits the focused window's size, offset by one
-// title-bar step, wrapped back to the screen's work-area origin rather than left to drift off
-// it). Returns nil when there is no window to cascade from (the very first window, or a Linux
-// build where Current() never resolves one — Options' own defaults take over in that case).
+// Returns nil when there is no window to cascade from (the very first window, or a Linux build
+// where Current() never resolves one — Options' own defaults take over in that case).
 func CascadeFrom(from application.Window) *WindowBounds {
 	if from == nil {
 		return nil

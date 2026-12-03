@@ -70,11 +70,6 @@ func (o *order) snapshot() []string {
 	return out
 }
 
-// newTestQuitter wires a Quitter against the shared testApp (main_test.go) with counting,
-// OnceFunc-wrapped teardown halves — exactly the shape main.go is required to pass in — plus a
-// channel closed when teardown has run. keys is the live window set flushThenQuit seeds its
-// pending ack set from — most tests here only ever had one window, so newTestQuitter1
-// below covers that shape without every existing call site having to spell out `[]string{"main"}`.
 func newTestQuitter(timeout time.Duration, keys []string) (q *shell.Quitter, emitter *quitEmitter, ord *order, teardownDone chan struct{}) {
 	emitter = &quitEmitter{}
 	events := appevent.NewEvents(emitter)
@@ -187,12 +182,6 @@ func TestSecondShouldQuitReturnsTrue(t *testing.T) {
 		}
 	}
 
-	// flushThenQuit populates the pending set and broadcasts the flush signal on its own goroutine,
-	// asynchronously to ShouldQuit() returning above — wait for that broadcast (as
-	// TestFlushAckCompletesTeardown/TestQuitWaitsForEveryWindowAck already do) before acking, so
-	// Flushed("main") can't race a still-nil pending set and get silently swallowed as an unknown
-	// key under heavy scheduler contention (e.g. the full `go test ./...` run, not this package in
-	// isolation).
 	deadline := time.Now().Add(time.Second)
 	for len(emitter.names()) == 0 && time.Now().Before(deadline) {
 		time.Sleep(time.Millisecond)
@@ -218,10 +207,6 @@ func TestQuitWaitsForEveryWindowAck(t *testing.T) {
 
 		q.ShouldQuit()
 
-		// flushThenQuit seeds the pending set before it emits the flush signal — wait for the
-		// signal (as TestFlushAckCompletesTeardown does) so an ack below can't race a nil/not-yet-
-		// populated pending set and get silently swallowed as "unknown key" before it was ever
-		// given the chance to be a known one.
 		deadline := time.Now().Add(time.Second)
 		for len(emitter.names()) == 0 && time.Now().Before(deadline) {
 			time.Sleep(time.Millisecond)

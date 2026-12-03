@@ -6,19 +6,14 @@ import (
 	"unicode/utf8"
 )
 
-// detailCap bounds Message.Detail: the alert body carries a collapsed, single-line, truncated
-// summary of the raw error; the *Copy Details* clipboard payload (render.go's RenderClipboard)
-// carries the full, uncapped error instead, so nothing is ever lost — only abbreviated in the part
-// macOS renders on screen.
 const detailCap = 500
 
 // Message is Classify's whole output — everything render.go needs to compose the alert title/body
 // and the clipboard payload, and the posture (Expected) both the message and the presenter honour.
 type Message struct {
 	Step Step
-	// Expected reports whether this is a state the user can act on (a full disk, a downgraded
-	// app, a locked database) as opposed to a defect in Kira Studio itself. Expected: false never
-	// pretends to be actionable — its Advice always says, honestly, that this is a bug.
+	// Expected: false never pretends to be actionable — its Advice always says, honestly, that this is
+	// a bug.
 	Expected bool
 	// Headline is the alert's title (item 1 of argv, D3) — one short, plain sentence. It NEVER
 	// contains the raw error text (classify_test.go asserts this for every step).
@@ -29,12 +24,8 @@ type Message struct {
 	Detail string
 }
 
-// schemaTooNew is the duck-typed interface through which internal/storage's SchemaTooNewError is
-// recognised, without importing internal/storage at all: this package's whole job is formatting
-// strings and building an argv, and pulling in modernc.org/sqlite just so it could use errors.As
-// on the real type would make it something other than a true leaf. Any error implementing this
-// method — including internal/gitreview's byte-identical refusal, if a future phase ever needs it
-// to — is recognised the same way.
+// Any error implementing this method — including internal/gitreview's byte-identical refusal, if a
+// future phase ever needs it to — is recognised the same way.
 type schemaTooNew interface {
 	SchemaTooNew() (found, known int)
 }
@@ -45,8 +36,7 @@ type schemaTooOld interface {
 }
 
 // collapse turns a possibly multi-line, possibly huge error string into one line bounded to max
-// bytes, so what a child process said never reaches a UI string unbounded. Every newline is
-// collapsed, not only the first, since a Go error's own text can carry embedded newlines anywhere.
+// bytes, so what a child process said never reaches a UI string unbounded.
 func collapse(s string, max int) string {
 	s = strings.ReplaceAll(s, "\r\n", " ")
 	s = strings.ReplaceAll(s, "\n", " ")

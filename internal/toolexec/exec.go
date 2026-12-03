@@ -87,20 +87,12 @@ func Locate(lookPath func(string) (string, error), stat func(string) (os.FileInf
 	return "", probed, false
 }
 
-// killGroup signals pid's whole process group — ESRCH (already gone) is not an error, every other
-// Kill failure is. A var, not a plain func, so a test can observe whether Run's own SIGKILL
-// escalation was actually invoked.
+// A var, not a plain func, so a test can observe whether Run's own SIGKILL escalation was invoked.
 var killGroup = procgroup.Kill
 
-// Run is the argv-only spawn every local tool in this codebase makes: os/exec never interprets args, so a path or token containing
-// a space is passed as one argument by construction (no sh, no -c, no string command line, no interpolation). Setpgid (not Setsid)
-// targets a group signal at a stray grandchild without detaching from the caller's session.
-//
-// cmd.Cancel overrides exec.CommandContext's default (an immediate, ungraceful Process.Kill() of the direct child only) with a
-// SIGTERM-then-SIGKILL escalation: otherwise a spawn that forked something long-lived leaves the grandchild running after the
-// parent is killed or times out. The escalation timer is stopped once cmd.Run() returns, whether on a clean exit or the escalation
-// firing; a group that exits cleanly on SIGTERM with the timer left armed could receive a SIGKILL after the full delay that lands
-// on an unrelated group that reused the pid.
+// Run is the argv-only spawn every local tool in this codebase makes: os/exec never interprets
+// args, so a path or token containing a space is passed as one argument by construction (no sh, no
+// -c, no string command line, no interpolation).
 func Run(ctx context.Context, path string, args []string) error {
 	_, err := spawn(ctx, spec{path: path, args: args, env: os.Environ()})
 	return err
@@ -200,9 +192,6 @@ func (b *boundedBuffer) Write(p []byte) (int, error) {
 func spawn(ctx context.Context, sp spec) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, sp.path, sp.args...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	// Run passes the environment unmodified: a local tool needs the user's own HOME/PATH to find
-	// its own config/install, unlike a spawn this app has already fully resolved and can run
-	// against a scrubbed environment (RunIO's callers).
 	cmd.Env = sp.env
 	cmd.Dir = sp.dir
 	stopEscalate := procgroup.GracefulCancel(cmd, GracefulStopDelay, killGroup)

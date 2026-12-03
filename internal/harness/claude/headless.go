@@ -67,9 +67,7 @@ func settingSources(s harness.HeadlessSpec) string {
 	return ""
 }
 
-// userMCPSettings is the --settings value of an isolated run that loads user MCP servers: hooks off
-// and only the granted and ticked servers allowed. Project .mcp.json servers never load, so a repo
-// cannot supply the command behind a ticked name.
+// Project .mcp.json servers never load, so a repo cannot supply the command behind a ticked name.
 func userMCPSettings(s harness.HeadlessSpec) string {
 	type server struct {
 		Name string `json:"serverName"`

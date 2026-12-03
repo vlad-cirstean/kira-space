@@ -33,9 +33,8 @@ func (e *Emitter[T]) Subscribe(fn func(T)) (unsubscribe func()) {
 	}
 }
 
-// Emit snapshots the current subscriber list under the lock and calls each callback with the
-// lock released, so a callback that subscribes, unsubscribes or emits re-entrantly cannot deadlock.
-// Callers must likewise never hold their own service mutex across a call to Emit.
+// Emit snapshots the current subscriber list under the lock and calls each callback with the lock
+// released, so a callback that subscribes, unsubscribes or emits re-entrantly cannot deadlock.
 func (e *Emitter[T]) Emit(v T) {
 	e.mu.Lock()
 	snapshot := make([]func(T), 0, len(e.subs))

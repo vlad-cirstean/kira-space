@@ -9,9 +9,6 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// refChecker enforces the x-kira-ref and x-kira-secret schema keywords. Both are unknown to the
-// validator and read here: x-kira-ref marks a string that may hold references, x-kira-secret one
-// that must be exactly one secret reference, never a literal.
 type refChecker struct{ root map[string]any }
 
 func newRefChecker(schemaJSON []byte) (*refChecker, error) {

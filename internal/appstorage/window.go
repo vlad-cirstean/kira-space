@@ -54,17 +54,13 @@ func (w WindowRecord) Validate() error {
 
 // WindowRepo reads and writes the `windows` table's identity/geometry columns, plus the shared,
 // vocabulary-parametrised GetMode/SetMode below (both apps now carry a `mode` column).
-// Each app's own WindowsRepo embeds one of these (constructed against its own DB) for Exists/
-// Create/EnsureExists/SetBounds/GetMode/SetMode, and keeps its own List/Delete on top since those
-// touch app-specific model types this package deliberately stays clear of.
 type WindowRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
 }
 
-// WindowModes is one app's own mode vocabulary — its default and every value Normalize below
-// accepts. Supplied by the caller (each app's own storage/model package) rather than owned here,
-// so the vocabulary itself stays where each app's module registry does.
+// Supplied by the caller (each app's own storage/model package) rather than owned here, so the
+// vocabulary itself stays where each app's module registry does.
 type WindowModes struct {
 	Default string
 	Valid   []string
@@ -132,10 +128,9 @@ func (r *WindowRepo) Exists(key string) (bool, error) {
 	return true, nil
 }
 
-// Create inserts a new window record. The caller mints key (a UUID the shell owns); bounds may
-// be nil (a freshly minted window with no stored rectangle yet). Never writes `mode` — Studio's
-// own mode column always falls back to the migration's own DEFAULT 'studio' on insert, set only
-// afterward via Studio's own SetMode, so dropping it here changes nothing observable.
+// Never writes `mode` — Studio's own mode column always falls back to the migration's own DEFAULT
+// 'studio' on insert, set only afterward via Studio's own SetMode, so dropping it here changes
+// nothing observable.
 func (r *WindowRepo) Create(rec WindowRecord) error {
 	if err := rec.Validate(); err != nil {
 		return fmt.Errorf("appstorage/windows: %w", err)
@@ -193,9 +188,8 @@ func (r *WindowRepo) List() ([]WindowRecord, error) {
 	return out, nil
 }
 
-// Delete removes one window's row — both apps' own WindowsRepo.Delete ran this identical
-// statement (Studio's own row also cascades its tabs via `tabs.window_key ... ON DELETE CASCADE`,
-// a DB-level constraint this call triggers the same way regardless of which Go code issues it).
+// Delete removes one window's row — both apps' own WindowsRepo.Delete ran this identical statement
+// (Studio's own row also cascades its tabs via `tabs.window_key ...
 func (r *WindowRepo) Delete(key string) error {
 	c := kiraschema.Windows
 	db := r.Dialect.DeleteFrom(c.Table)
@@ -206,10 +200,8 @@ func (r *WindowRepo) Delete(key string) error {
 	return nil
 }
 
-// EnsureExists creates a `windows` row for key if one doesn't already exist, ordered after every
-// row already present, with no stored bounds — idempotent, and a no-op when the row is already
-// there. Runs inside one transaction so two concurrent Ensure calls for the same brand-new key
-// can't both observe "absent" and then race each other's INSERT.
+// Runs inside one transaction so two concurrent Ensure calls for the same brand-new key can't both
+// observe "absent" and then race each other's INSERT.
 func (r *WindowRepo) EnsureExists(key string) error {
 	tx, err := r.DB.Begin()
 	if err != nil {

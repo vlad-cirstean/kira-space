@@ -16,10 +16,8 @@ import (
 )
 
 // AU/install_test.go earns its keep against CLAUDE.md's unit-test bar: process-lifecycle
-// concurrency (hand-off ordering, cancellation, whole-group kill) is exactly the kind of thing
-// this repo's own testing rule calls out. Not tested here: validateScript (two line
-// compares), the dev-build guard and the already-in-progress guard (one `if` each), and the
-// deadline path (same code as Cancel, a different ctx.Err()).
+// concurrency (hand-off ordering, cancellation, whole-group kill) is exactly the kind of thing this
+// repo's own testing rule calls out.
 
 func newTestInstaller(t *testing.T, script string) (*Installer, string) {
 	t.Helper()
@@ -37,9 +35,6 @@ func newTestInstaller(t *testing.T, script string) (*Installer, string) {
 	return i, dir
 }
 
-// killIfAlive is the t.Cleanup safety net every test below registers immediately after learning a
-// pid — a failing assertion must never leave a sleep 30 (or its parent) running past the test.
-// procgroup.Kill treats "already gone" as success, so this needs no aliveness check of its own.
 func killIfAlive(t *testing.T, pid int) {
 	t.Cleanup(func() {
 		_ = procgroup.Kill(pid, syscall.SIGKILL)

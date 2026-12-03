@@ -15,9 +15,8 @@
 // file would be compiled by nobody until a human builds on a Mac.
 package startupfail
 
-// Step names one of this app's pre-window boot-failure sites — the vocabulary Classify's table
-// switches on. Adding a new Step without adding it to Classify's switch is a compile error: the
-// switch has no default case (see classify.go).
+// Adding a new Step without adding it to Classify's switch is a compile error: the switch has no
+// default case (see classify.go).
 type Step string
 
 const (
@@ -39,15 +38,8 @@ const (
 	StepWindowList Step = "windowList"
 	// StepWindowCreate is Windows.Create() failing when a fresh database has no window row yet.
 	StepWindowCreate Step = "windowCreate"
-	// StepInstanceLock is the app-wide single-instance flock (P108 Part 20 F7) failing with a real
-	// I/O error (permission denied, disk full) — not the "another copy already owns this lock" case,
-	// which is a clean os.Exit(0) before this Step is ever reached.
 	StepInstanceLock Step = "instanceLock"
 	// StepRun is app.Run() itself returning an error.
-	StepRun Step = "run"
-	// StepPlatform is Wails' own pre-window fatal path — application.New's transport-start
-	// failure, or webview_window_darwin.go's GetStartURL failure during first-window creation —
-	// caught via application.Options.ErrorHandler, never reachable from any log.Fatal* site
-	// in main.go because Wails calls os.Exit itself without ever returning to main.
+	StepRun      Step = "run"
 	StepPlatform Step = "platform"
 )

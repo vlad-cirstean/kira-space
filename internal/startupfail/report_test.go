@@ -12,9 +12,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/startupfail"
 )
 
-// spawnCall records one invocation of a fake Deps.Run — enough to assert what was spawned, with
-// what argv, and with what stdin, without any real subprocess ever running (this whole file runs
-// on Linux, where /usr/bin/osascript does not exist).
 type spawnCall struct {
 	path  string
 	args  []string

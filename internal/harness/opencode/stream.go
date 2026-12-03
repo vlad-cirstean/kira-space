@@ -20,9 +20,7 @@ type event struct {
 }
 
 // parseEvent reads one stdout line (U3, partly verified: every line has type, timestamp and a
-// top-level sessionID; the error event is {type:"error",error:{name,data:{message}}}). The text,
-// tool and cost shapes are tolerant guesses: text at part.text or text, tool at part.tool, cost at
-// cost or part.cost. ok is false for a line that is not a JSON object with a type.
+// top-level sessionID; the error event is {type:"error",error:{name,data:{message}}}).
 func parseEvent(raw string) (ev event, ok bool) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {

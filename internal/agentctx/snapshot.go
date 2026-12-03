@@ -15,10 +15,7 @@ const (
 	snapshotKeep = 30 * 24 * time.Hour
 )
 
-// ContextFile returns the path of an immutable copy of the context text in effect, "" when there is
-// none (no file, blank, or invalid with no last good text). Launches pass this path, never the live
-// file: a save during a launch cannot change what that launch reads. A write error is returned, so a
-// launch fails rather than start without its context.
+// A write error is returned, so a launch fails rather than start without its context.
 func (s *Store) ContextFile() (string, error) {
 	e, ok := s.folder.Get(File)
 	if !ok || e.Value == nil || strings.TrimSpace(*e.Value) == "" {

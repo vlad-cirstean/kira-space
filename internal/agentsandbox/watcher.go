@@ -161,9 +161,7 @@ func (w *watcher) dispatch(line string) {
 	slog.Debug("sandbox: unattributed denial", "scope", "agentsandbox", "op", d.Op, "target", d.Target, "process", d.Process)
 }
 
-// attribute finds the run owning pid by walking its parents up to a watched root. A vanished process
-// belongs to the only watched run when that run already had a denial from a process of the same name;
-// the stream is system-wide, so any other vanished process is another app's.
+// attribute finds the run owning pid by walking its parents up to a watched root.
 func (w *watcher) attribute(pid int, process string) (string, bool) {
 	run, ok := w.walk(pid, process)
 	if ok {

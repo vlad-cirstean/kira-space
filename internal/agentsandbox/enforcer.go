@@ -149,9 +149,8 @@ func (h *hub) add(runID string, on func(Denial)) func() {
 	}
 }
 
-// emit delivers every denial to its run. Denial.Count is how often (op, target) occurred so far,
-// so the consumer keeps the first of each and still counts all. Once a run has MaxDenials distinct
-// pairs, new ones are not remembered and arrive as repeats.
+// Denial.Count is how often (op, target) occurred so far, so the consumer keeps the first of each
+// and still counts all.
 func (h *hub) emit(runID string, d Denial) bool {
 	h.mu.Lock()
 	r := h.runs[runID]

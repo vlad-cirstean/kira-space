@@ -13,10 +13,8 @@ type Browser interface {
 	OpenURL(url string) error
 }
 
-// OpenExternalURL opens raw in the OS browser, refusing anything that is not a well-formed
-// http(s) URL with a non-empty host — both apps' own bridge.LinkService.OpenExternal.
-// The check is the shape of the URL alone: raw is already untrusted, renderer-visible content
-// (a linkified commit message), never composed server-side.
+// The check is the shape of the URL alone: raw is already untrusted, renderer-visible content (a
+// linkified commit message), never composed server-side.
 func OpenExternalURL(browser Browser, raw string) error {
 	u, err := url.Parse(raw)
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {

@@ -8,9 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// BoundService is the one Wails-bound Docker surface each app embeds. An app's own
-// bridge.DockerService is `struct{ *docker.BoundService }`, so binding names stay app-local while
-// every method body lives here.
+// BoundService is the one Wails-bound Docker surface each app embeds.
 type BoundService struct {
 	m *Manager
 }
@@ -51,9 +49,8 @@ func CloseWindowBound(b *BoundService, windowKey string) {
 // A package function for the same reason as CloseWindowBound.
 func StartRestoreBound(b *BoundService) { b.m.restore.start() }
 
-// RestoreCurrentBound is the restore tracker's last published state; it never touches the engine, so
-// it cannot block on a dead socket. The tracker's first tick runs at boot. A package function for the
-// same reason as CloseWindowBound.
+// RestoreCurrentBound is the restore tracker's last published state; it never touches the engine,
+// so it cannot block on a dead socket.
 func RestoreCurrentBound(b *BoundService) RestoreState { return b.m.restore.current() }
 
 // StopRestoreBound ends the restore tracker; app teardown calls it before the store's DB closes.

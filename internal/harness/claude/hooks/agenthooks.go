@@ -1,8 +1,7 @@
-// Package agenthooks is a repo-root shared package: a per-process HTTP-over-unix-socket listener that a launched `claude`
-// process's lifecycle hooks report into. Go's internal/ rule makes it importable from any app under apps/ but never the reverse, so
-// it cannot import an apps/<app>/internal/... package such as internal/bridge: a host's bridge turns Options.OnEvent's callback
-// into a push-channel event and this package's plain error into an ipcerr response. Manager (manager.go) is the host's entry point
-// for lifecycle and launch composition; nothing here reads settings or knows which app hosts it.
+// Go's internal/ rule makes it importable from any app under apps/ but never the reverse, so it
+// cannot import an apps/<app>/internal/... package such as internal/bridge: a host's bridge turns
+// Options.OnEvent's callback into a push-channel event and this package's plain error into an
+// ipcerr response.
 package hooks
 
 import (
@@ -24,20 +23,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/localsock"
 )
 
-// closeHTTPGraceTimeout mirrors internal/dbmcp/http.go's own bound on Close's graceful Shutdown
-// wait — a hook's own request handler never blocks on anything but decoding a bounded body, so
-// this is a generous backstop, not a value tuned against a known slow path.
 const closeHTTPGraceTimeout = 5 * time.Second
 
-// Server owns, for its own lifetime: a 0700 temp directory, the generated hooks.json, the
-// shim script, a 0600 unix socket and the http.Server serving POST /hook over it. One
-// instance per enable — internal/bridge/agenthooks.go's AgentHooksService constructs and closes
-// one each time the setting toggles on, mirroring internal/dbmcp.Server's own start/stop shape.
+// Server owns, for its own lifetime: a 0700 temp directory, the generated hooks.json, the shim
+// script, a 0600 unix socket and the http.Server serving POST /hook over it.
 type Server struct {
-	hooksPath string
-	// quotedHooksPath is hooksPath, single-quoted once here so Server.Compose has no error
-	// path of its own (§2.1's own design note): hooks.json shares ln.Dir with the shim, whose
-	// quoting New already succeeds on above, so quoting this path can never fail either.
+	hooksPath       string
 	quotedHooksPath string
 	shimPath        string
 	quotedShim      string
@@ -49,10 +40,7 @@ type Server struct {
 	http *http.Server
 }
 
-// New resolves curl, builds the temp directory/shim/socket/hooks.json, starts serving in its own
-// goroutine, and returns. A failure here is never fatal to the caller — AgentHooksService.
-// SetEnabled/startLocked surfaces it as AgentHooksStatus.Error, the same "enabling fails
-// loudly, nothing silently degrades" posture DbMcpService already takes for a bind failure.
+// A failure here is never fatal to the caller — AgentHooksService.
 func New(opts harness.HookOptions) (*Server, error) {
 	curlPath, err := exec.LookPath("curl")
 	if err != nil {
@@ -104,10 +92,7 @@ func New(opts harness.HookOptions) (*Server, error) {
 		ln: ln,
 	}
 	s.http = &http.Server{
-		Handler: s.mux(),
-		// Same bounds as internal/dbmcp/http.go's own bindHTTP — a slowloris-shaped header and a
-		// connection that never issues a second request, applied to this socket instead of a TCP
-		// listener.
+		Handler:           s.mux(),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
@@ -129,13 +114,9 @@ func (s *Server) Status() harness.HookStatus {
 // as Kira Space's state call waiting on an approval, holds its call open for up to 10 minutes.
 var MCPToolTimeoutEnv = "MCP_TOOL_TIMEOUT=" + strconv.FormatInt(harness.MCPCallTimeout.Milliseconds(), 10)
 
-// Compose returns command with " --settings '<hooks.json>'" appended and the hook env vars a
-// launch's shell needs (Env). With the statusline option on or addDirs set, the settings file is per
-// terminal; addDirs become permissions.additionalDirectories there (a `--add-dir` flag would stop at
-// the CLI's trust dialog). The
-// env carries KIRA_AGENT_HOOK_TOKEN in plain text: never return it from a bound method. Which
-// launches get hooks at all (an agent launch, never a plain shell or script) is the host's call, made
-// before this is reached.
+// The env carries KIRA_AGENT_HOOK_TOKEN in plain text: never return it from a bound method. Which
+// launches get hooks at all (an agent launch, never a plain shell or script) is the host's call,
+// made before this is reached.
 func (s *Server) Compose(terminalID, _, command string, addDirs []string) (string, []string) {
 	env := s.Env(terminalID)
 	statusLine := s.statusLine != nil && s.statusLine()
@@ -149,11 +130,7 @@ func (s *Server) Compose(terminalID, _, command string, addDirs []string) (strin
 	return command + " --settings " + s.quotedHooksPath, env
 }
 
-// ComposeInto adds Kira's hooks to the settings file Kira wrote for this launch (the app's agent
-// settings), in place: Kira's entry comes first in every event's array and the user's entries follow.
-// With the statusline option on, the file's own statusLine becomes the user statusline the wrapper
-// runs. It returns command unchanged: the file is already a --settings flag. A read or write error
-// fails the launch, since Kira's hooks are always on.
+// A read or write error fails the launch, since Kira's hooks are always on.
 func (s *Server) ComposeInto(terminalID, _, command, configFile string, addDirs []string) (string, []string, error) {
 	raw, err := os.ReadFile(configFile)
 	if err != nil {
@@ -220,10 +197,8 @@ func (s *Server) Env(terminalID string) []string {
 	}
 }
 
-// Close shuts the HTTP server down with a bounded context (dbmcp/http.go's own closeHTTP
-// precedent) and removes the whole temp directory — the shim, hooks.json and the socket file
-// along with it. A running Claude Code session whose hooks now post into a closed socket is
-// unaffected: the shim always exits 0.
+// Close shuts the HTTP server down with a bounded context (dbmcp/http.go's own closeHTTP precedent)
+// and removes the whole temp directory — the shim, hooks.json and the socket file along with it.
 func (s *Server) Close() error {
 	ctx, cancel := context.WithTimeout(context.Background(), closeHTTPGraceTimeout)
 	defer cancel()

@@ -1,10 +1,5 @@
 // Package keepawake composes the two independent keep-awake reasons (the titlebar toggle and the
-// agent-aware Settings leaf) onto one OS-level power assertion. Pure Go, no build tags, no cgo —
-// internal/gitclient's own NewPlatformLocator is the house precedent for a runtime.GOOS switch that
-// still compiles, vets and tests on every platform (docs/DEV_ENVIRONMENT.md's "darwin && cgo file
-// is compiled, vetted and tested by nobody" note is exactly the reason not to reach for build tags
-// here). Imports nothing from internal/bridge — internal/layering_test.go's
-// TestDomainPackagesDoNotImportBridge covers this package automatically.
+// agent-aware Settings leaf) onto one OS-level power assertion.
 package keepawake
 
 import "sync"
@@ -17,10 +12,7 @@ type Reason string
 const (
 	// ReasonManual is the titlebar button's own on/off state — app-wide, process-scoped.
 	ReasonManual Reason = "manual"
-	// ReasonAgent is agent.keepAwakeWithAgents being on AND at least one Claude Code session
-	// (P86's own tracked count) being live — recomputed wholesale on every input change, never an
-	// edge of its own.
-	ReasonAgent Reason = "agent"
+	ReasonAgent  Reason = "agent"
 )
 
 // Controller composes N independent on/off reasons onto one OS-level assertion: the driver's
@@ -36,10 +28,6 @@ type Controller struct {
 	lastErr error
 }
 
-// lossReporter is an optional capability a Driver may implement when its assertion can be lost
-// outside a Release call (the darwin driver's own caffeinate exiting on its own) — kept off
-// the public Driver interface since self-heal is Controller-internal machinery, not something every
-// OS driver needs to know about (a noopDriver's assertion can never be lost).
 type lossReporter interface {
 	OnLost(func(error))
 }
@@ -90,10 +78,7 @@ func (c *Controller) Held() bool {
 	return c.held
 }
 
-// Supported forwards the driver's own Supported() — internal/bridge's own boot-time and per-status
-// read of whether this OS/build can hold a keep-awake assertion at all (the titlebar hides
-// its button outright when this is false, rather than offering a control that does nothing). The
-// driver never changes after New, so this needs no lock.
+// The driver never changes after New, so this needs no lock.
 func (c *Controller) Supported() bool {
 	return c.driver.Supported()
 }
@@ -129,9 +114,8 @@ func (c *Controller) syncLocked() {
 	}
 }
 
-// reportLost is a driver's reaper's own callback: the assertion process exited without
-// a matching Release. No immediate respawn — held is simply corrected to false here; the next Set
-// or Rearm recomputes want against it and re-acquires.
+// reportLost is a driver's reaper's own callback: the assertion process exited without a matching
+// Release.
 func (c *Controller) reportLost(err error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -139,10 +123,6 @@ func (c *Controller) reportLost(err error) {
 	c.lastErr = err
 }
 
-// acquireLocked/releaseLocked perform the driver call inside the lock (no two transitions can
-// interleave, and no acquire can land after the release meant to follow it) — Acquire is a
-// fork/exec and Release a Process.Kill(), both bounded; the driver's own Wait() happens in its
-// reaper goroutine, never here, so the lock is never held across an unbounded wait.
 func (c *Controller) acquireLocked() {
 	if err := c.driver.Acquire(); err != nil {
 		c.held = false

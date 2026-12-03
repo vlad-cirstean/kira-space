@@ -5,12 +5,9 @@ import (
 	"strings"
 )
 
-// RenderAlert composes the alert's title and body from a Message. The title (item 1 of argv) is always the Headline, unmodified.
-// The body is, in order: Advice, a blank line, "Details: <Detail>", a blank line, then a two-line footer naming this build's version
-// and log folder, so a user with no other context knows both which version is running and where a log record would be.
-//
-// Pure: no I/O beyond reading info.Version and info.LogsDir(), both plain, non-fallible reads. Safe from any of the nine
-// boot-failure sites, including the two that run before EnsureLayout has succeeded.
+// The body is, in order: Advice, a blank line, "Details: <Detail>", a blank line, then a two-line
+// footer naming this build's version and log folder, so a user with no other context knows both
+// which version is running and where a log record would be.
 func RenderAlert(msg Message, info Info) (title, body string) {
 	var b strings.Builder
 	b.WriteString(msg.Advice)

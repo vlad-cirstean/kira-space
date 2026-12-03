@@ -17,9 +17,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// Resume continues the Claude session of a smart run a restart ended, as a new run. The script is
-// planned again from its current definition. A secret param takes the script's saved value, which
-// may differ from the value typed for the original run; without one the run cannot resume.
+// A secret param takes the script's saved value, which may differ from the value typed for the
+// original run; without one the run cannot resume.
 func (s *Service) Resume(id string) (Started, error) { return s.resume(id, "", false) }
 
 // resume is Resume; checkHash also refuses a run whose plan differs from the hash the user saw.

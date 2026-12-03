@@ -45,9 +45,7 @@ func scopeOf(s harness.HeadlessSpec) scope {
 	return scope{user: s.Config != harness.ConfigNone && !s.Hermetic, project: s.Config == harness.ConfigAll}
 }
 
-// Script is the shell text that execs opencode; run under the user's login shell it sees the same
-// PATH as the TUI launch. The prompt goes on stdin: a positional message waits on stdin when it is
-// not a terminal (probe P-2). Tokens live in the config file, never on argv.
+// Tokens live in the config file, never on argv.
 func Script(s harness.HeadlessSpec) string { return script(s, envWords{}) }
 
 // script is Script with extra env words that run after the login profile.

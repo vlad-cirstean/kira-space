@@ -12,10 +12,6 @@ import (
 	"time"
 )
 
-// dailyWriter re-resolves the dated log filename on every Write and reopens the file when the
-// date changes, matching electron-log's resolvePathFn being evaluated per write — a long-running
-// session's log rolls over at local midnight rather than staying pinned to the file open at
-// startup.
 type dailyWriter struct {
 	mu       sync.Mutex
 	now      func() time.Time
@@ -48,18 +44,13 @@ func (w *dailyWriter) Write(p []byte) (int, error) {
 	return w.file.Write(p)
 }
 
-// level backs the process default handler's threshold — a slog.LevelVar so SetLevel can adjust
-// verbosity at runtime (advanced.gitLogLevel, P72 §9.2) instead of it being fixed at Init. Its
-// zero value is slog.LevelInfo (both are 0), matching this app's own default.
 var level slog.LevelVar
 
-// Init installs a slog handler writing to dir/kira-YYYY-MM-DD.log as the process default, so every slog.Default() call in
-// storage/repos and enginehost lands there with no change to those packages. In a dev build (isDev) the same records also go
-// to stderr, mirroring electron-log's console transport (silenced only under NODE_ENV=test, which has no Go analogue since
-// tests here use their own captured logger, per helpers_test.go).
-//
-// dir/isDev are explicit arguments, not read from internal/config, because this package is repo-root internal/ and cannot
-// import either app's internal/config (Go's internal/ visibility rule). Each app's main.go passes config.LogsDir()/config.IsDev().
+// In a dev build (isDev) the same records also go to stderr, mirroring electron-log's console
+// transport (silenced only under NODE_ENV=test, which has no Go analogue since tests here use their
+// own captured logger, per helpers_test.go). dir/isDev are explicit arguments, not read from
+// internal/config, because this package is repo-root internal/ and cannot import either app's
+// internal/config (Go's internal/ visibility rule).
 func Init(dir string, isDev bool) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
@@ -74,12 +65,8 @@ func Init(dir string, isDev bool) error {
 	return nil
 }
 
-// SetLevel adjusts the process-wide log verbosity at runtime — advanced.gitLogLevel's own actual
-// mechanism. "off" needs a threshold
-// above every standard level: slog's Enabled check is level >= threshold, and slog.LevelError is
-// the highest standard level, so setting the threshold to LevelError would still let Error
-// records through. An unrecognized value is a no-op, never a panic — it can only reach here from
-// an already-validated settings write (model.ValidLogLevel).
+// An unrecognized value is a no-op, never a panic — it can only reach here from an
+// already-validated settings write (model.ValidLogLevel).
 func SetLevel(s string) {
 	switch s {
 	case "off":

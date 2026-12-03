@@ -98,9 +98,6 @@ func (s *Server) wrapStatusLine(user *statusLineEntry) (*statusLineEntry, []stri
 	return entry, extra
 }
 
-// composeTerminalSettings writes this terminal's settings file (hooks, the optional statusline
-// wrapper with no user statusline since that comes only from the app's settings, and the optional
-// additionalDirectories) and returns its single-quoted path.
 func (s *Server) composeTerminalSettings(terminalID string, addDirs []string, statusLine bool) (string, error) {
 	var entry *statusLineEntry
 	if statusLine {

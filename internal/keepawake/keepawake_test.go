@@ -6,10 +6,6 @@ import (
 	"testing"
 )
 
-// fakeDriver asserts its own invariant — it fails the test on Acquire while already acquired, or
-// Release while not — so every case below checks double-acquire and premature-release for free.
-// t.Errorf is used rather than Fatalf/FailNow: the concurrent test drives this
-// from goroutines other than the test's own, and only Errorf is safe to call from those.
 type fakeDriver struct {
 	t *testing.T
 
@@ -53,9 +49,6 @@ func (f *fakeDriver) OnLost(cb func(error)) {
 	f.mu.Unlock()
 }
 
-// simulateLoss stands in for caffeinate.go's reaper goroutine calling back into the
-// controller after the underlying process exited on its own — fakeDriver has no real child to
-// reap, so the test drives the same callback directly.
 func (f *fakeDriver) simulateLoss(err error) {
 	f.mu.Lock()
 	f.acquired = false

@@ -131,9 +131,7 @@ func (s *Service) BeginAgent(token, command, terminalID string) ([]string, error
 	return l.env, nil
 }
 
-// Begin loads the script, prepares its folder and records a running run. A blocked folder records
-// a failed run too, so the attempt shows in the runs list. A launch token, from Start, carries the
-// folder, command and env the user saw in the run dialog.
+// A blocked folder records a failed run too, so the attempt shows in the runs list.
 func (s *Service) Begin(scriptID, terminalID, token string) (terminal.ScriptLaunch, error) {
 	rec, err := s.Scripts.Get(scriptID)
 	if err != nil {

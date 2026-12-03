@@ -16,10 +16,6 @@ import (
 //go:embed settings.schema.json
 var settingsSchema []byte
 
-// configRole is the NativeFile role, and AppConfig.Inline key, of the OPENCODE_CONFIG_CONTENT document.
-// mcpRole is the role, and AppConfig.Files key, of the 0600 file holding the resolved `mcp` servers:
-// their headers and environment are credentials, which must not ride an environment variable every
-// child of the agent inherits.
 const (
 	configRole = "config"
 	mcpRole    = "mcp"
@@ -44,11 +40,7 @@ type appDoc struct {
 	Plugin     []string            `json:"plugin,omitempty"`
 }
 
-// RenderSettings renders the non-secret keys as an inline OPENCODE_CONFIG_CONTENT document and the
-// `mcp` servers, whose resolved headers and environment are credentials, as a 0600 file for
-// OPENCODE_CONFIG. A headless run gets deny rules only: an unattended run must not widen the tools
-// its step grants. An untranslatable deny entry fails the render (fail closed); an untranslatable
-// allow entry and every common hook are notes.
+// A headless run gets deny rules only: an unattended run must not widen the tools its step grants.
 func (p *Provider) RenderSettings(s harness.AgentSettings, kind harness.LaunchKind) (harness.NativeConfig, error) {
 	var sec section
 	if len(s.Section) > 0 {

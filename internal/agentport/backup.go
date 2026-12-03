@@ -25,9 +25,6 @@ func resolveTarget(path string) (string, error) {
 	return real, err
 }
 
-// backup copies path to <path>.kira-backup-<UTC time> beside it, keeping the mode (the copy holds the
-// same credentials as the original). It never replaces a backup: a name taken in the same second gets
-// a -N suffix. It returns the backup's path.
 func backup(path string, data []byte, mode os.FileMode, now time.Time) (string, error) {
 	stem := path + ".kira-backup-" + now.UTC().Format(backupStamp)
 	perm := mode.Perm() | 0o600

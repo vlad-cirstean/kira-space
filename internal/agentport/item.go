@@ -19,9 +19,6 @@ const (
 // Item is one thing an import would bring in. It never carries a credential value: Text and Current
 // show secrets as ${secret:name} references.
 type Item struct {
-	// ID is "mcp/gh", "env/JIRA_TOKEN", "allow/Bash(git status)", "deny/...", "hook/<name>",
-	// "claude.hook/<name>", "claude/model", "claude/permission_mode", "claude/status_line",
-	// "opencode/model", "opencode/plugin/<url>", "context" or "skip/<key>".
 	ID   string `json:"id"`
 	Kind string `json:"kind"`
 	// Source is the display path of the file the item came from.

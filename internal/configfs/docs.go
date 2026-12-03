@@ -11,9 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// DocModel is the neutral source of a folder's AGENTS.md. App, Title, Intro and the file facts come
-// from the module; Options and Rules come from the schema and the rule list, so the reference part
-// cannot drift from the validator.
+// App, Title, Intro and the file facts come from the module; Options and Rules come from the schema
+// and the rule list, so the reference part cannot drift from the validator.
 type DocModel struct {
 	App     string // "Space" or "Studio"
 	Title   string
@@ -32,8 +31,7 @@ type DocModel struct {
 	// MaxBytes is the file size cap; 0 means MaxFileBytes.
 	MaxBytes int
 	// Sections document each file of a folder that holds several kinds: a `## <Pattern>` block with
-	// the section's Intro, Files, Options, Rules and References. When set, the parent's own Pattern,
-	// Format, Options and Rules are not rendered.
+	// the section's Intro, Files, Options, Rules and References.
 	Sections []DocModel
 }
 

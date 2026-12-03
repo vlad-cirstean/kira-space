@@ -7,8 +7,6 @@ import (
 
 const chordPunctuation = ",./;'[]-=`"
 
-// ParseChord parses a Wails accelerator string into its canonical Chord. Wails' own
-// parseAccelerator is unexported, so settings validation needs this; Wails re-parses at register.
 // A chord needs CmdOrCtrl, Ctrl or Alt: Shift alone would grab plain typing.
 func ParseChord(s string) (Chord, error) {
 	parts := strings.Split(strings.TrimSpace(s), "+")

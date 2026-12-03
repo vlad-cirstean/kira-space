@@ -45,12 +45,9 @@ func BuildDSN(path string) string {
 	return "file:" + escapeDSNPath(path) + "?" + q.Encode()
 }
 
-// escapeDSNPath percent-encodes the three bytes modernc's sqlite3_open_v2 (opened with SQLITE_OPEN_URI) treats as URI syntax
-// rather than literal path bytes: "%" (percent-decoding), "?" (starts the query string BuildDSN appends right after path) and
-// "#" (starts a fragment). Unescaped, a KIRA_SPACE_HOME-derived path carrying any of them would open a different file than path
-// names, while Open's os.Chmod(path) below still targets the real one. It is not net/url's URL{Scheme:"file",...}.String():
-// that adds a "//" authority marker unconditionally, turning a relative path into "file://<first-segment>/...", a URI with a
-// non-empty authority SQLite's parser rejects. This stays a plain "file:<path>?<query>", with only the three syntax bytes touched.
+// escapeDSNPath percent-encodes the three bytes modernc's sqlite3_open_v2 (opened with
+// SQLITE_OPEN_URI) treats as URI syntax rather than literal path bytes: "%" (percent-decoding), "?"
+// (starts the query string BuildDSN appends right after path) and "#" (starts a fragment).
 func escapeDSNPath(path string) string {
 	path = strings.ReplaceAll(path, "%", "%25")
 	path = strings.ReplaceAll(path, "?", "%3F")
@@ -58,11 +55,8 @@ func escapeDSNPath(path string) string {
 	return path
 }
 
-// Open opens (or creates) the sqlite database file at path, applies the six startup pragmas via BuildDSN, forces the first real
-// connection (database/sql's Open is lazy: Ping creates the file and applies the DSN pragmas), serializes every statement onto one
-// connection (SetMaxOpenConns(1): a small, single-writer configuration store has no SQLITE_BUSY class of bug to serialize away),
-// and tightens the file to 0600 (unconditionally, so an existing loose file is tightened too). The caller's home/logs directory must
-// already exist: Open does not create one, since "where the file lives" is each app's kirapaths-based concern.
+// The caller's home/logs directory must already exist: Open does not create one, since "where the
+// file lives" is each app's kirapaths-based concern.
 func Open(path string) (*sql.DB, error) {
 	return openDSN(path, BuildDSN(path))
 }
@@ -100,10 +94,7 @@ type Migration struct {
 	Version int
 	Name    string
 	SQL     string
-	// ForeignKeysOff runs the step with PRAGMA foreign_keys = OFF (a no-op inside a transaction,
-	// so Migrate sets it on a pinned connection first), the SQLite 12-step table-rebuild shape:
-	// DROP TABLE of a parent would otherwise fire ON DELETE CASCADE on every child. The step is
-	// followed by PRAGMA foreign_key_check; any violation rolls the whole step back.
+	// The step is followed by PRAGMA foreign_key_check; any violation rolls the whole step back.
 	ForeignKeysOff bool
 }
 
@@ -111,9 +102,8 @@ type Migration struct {
 const ForeignKeysOffMarker = "-- kira:foreign-keys off"
 
 // SchemaTooNewError is Migrate's refusal when the database on disk was written by a build that
-// understands a newer schema than this binary does — continuing would risk this older
-// binary writing to a database shape it does not fully understand. Found is the schema_version
-// row's value; Known is the highest version the migrations list passed to Migrate carries.
+// understands a newer schema than this binary does — continuing would risk this older binary
+// writing to a database shape it does not fully understand.
 type SchemaTooNewError struct{ Found, Known int }
 
 func (e *SchemaTooNewError) Error() string {
@@ -128,10 +118,9 @@ func (e *SchemaTooNewError) Error() string {
 // internal/startupfail stays a leaf with no modernc.org/sqlite in its dependency graph).
 func (e *SchemaTooNewError) SchemaTooNew() (found, known int) { return e.Found, e.Known }
 
-// SchemaTooOldError is Migrate's refusal when the database on disk predates the baseline: the
-// first migration is a full-schema baseline, so a stored version between 0 and that baseline has
-// no step that can bring it forward. Found is the schema_version row's value; Baseline is the
-// first migration's version.
+// SchemaTooOldError is Migrate's refusal when the database on disk predates the baseline: the first
+// migration is a full-schema baseline, so a stored version between 0 and that baseline has no step
+// that can bring it forward.
 type SchemaTooOldError struct{ Found, Baseline int }
 
 func (e *SchemaTooOldError) Error() string {
@@ -144,12 +133,11 @@ func (e *SchemaTooOldError) Error() string {
 // SchemaTooOld is the duck-typed counterpart of SchemaTooNew, for internal/startupfail.
 func (e *SchemaTooOldError) SchemaTooOld() (found, baseline int) { return e.Found, e.Baseline }
 
-// Migrate runs the forward-only schema_version runner against db: create schema_version if
-// missing, seed it at 0, refuse (SchemaTooNewError) if the stored version is newer than the
-// highest version in migrations, refuse (SchemaTooOldError) if it is above 0 and below the lowest
-// migration version (the baseline), then apply every pending step in ascending order, one
-// transaction per step, recording the new version in the same transaction as the step's own SQL.
-// A fresh database (version 0) applies the baseline first.
+// Migrate runs the forward-only schema_version runner against db: create schema_version if missing,
+// seed it at 0, refuse (SchemaTooNewError) if the stored version is newer than the highest version
+// in migrations, refuse (SchemaTooOldError) if it is above 0 and below the lowest migration version
+// (the baseline), then apply every pending step in ascending order, one transaction per step,
+// recording the new version in the same transaction as the step's own SQL.
 func Migrate(db *sql.DB, migrations []Migration) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)`); err != nil {
 		return fmt.Errorf("sqlitex: create schema_version: %w", err)

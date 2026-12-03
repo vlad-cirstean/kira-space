@@ -1,12 +1,8 @@
-// Package appupdate is the update-availability check plus the detached self-update installer (install.go), used by Kira Space. A
-// repo-root package: it imports nothing under either app's internal/ (Go's internal/ visibility rule enforces this). The check is
-// one plain net/http GET of the release index asset on the latest GitHub release (not the rate-limited REST API), stepped one minor
-// at a time by internal/releaseline. Dependency-free (no githost/github, no httpclient, no Wails), so a plain httptest server
-// drives it.
-//
-// internal/githost/github is not reused: every call is gated on a working, authenticated `gh` CLI (githost/github/discovery.go),
-// and an update check that only runs for users logged into the GitHub CLI is not an update check. internal/httpclient is not
-// reused either: it is the user-facing request builder (redirect recording, wire capture, truncation reporting).
+// Dependency-free (no githost/github, no httpclient, no Wails), so a plain httptest server drives
+// it. internal/githost/github is not reused: every call is gated on a working, authenticated `gh`
+// CLI (githost/github/discovery.go), and an update check that only runs for users logged into the
+// GitHub CLI is not an update check. internal/httpclient is not reused either: it is the
+// user-facing request builder (redirect recording, wire capture, truncation reporting).
 package appupdate
 
 import (
@@ -187,9 +183,7 @@ func (c *Checker) dueForCheck() bool {
 	return c.now().Sub(c.checkedAt) >= interval
 }
 
-// refresh performs the real fetch and updates the cache. On error the previous result is left in
-// place — only checkedAt and lastOK move — so a transient failure never blanks out a result a
-// prior successful check already produced.
+// refresh performs the real fetch and updates the cache.
 func (c *Checker) refresh(ctx context.Context) (Result, error) {
 	rels, err := c.fetch(ctx, c.userAgent)
 
@@ -217,20 +211,15 @@ func buildResult(running, asset string, rels []releaseline.Release) Result {
 	}
 }
 
-// httpClient is a package-level *http.Client over one *http.Transport, mirroring
-// internal/httpclient's own sharedClient precedent (connection reuse, and a proxy-aware transport
-// so a user behind a corporate proxy is not silently broken). TLS config left nil, so verification
-// is on with no opt-out.
+// TLS config left nil, so verification is on with no opt-out.
 var httpClient = &http.Client{
 	Transport: &http.Transport{
 		Proxy: http.ProxyFromEnvironment,
 	},
 }
 
-// fetchIndex is one GET of the release index. Any status other than 200 is an error; 429, or 403
-// with an empty rate-limit budget, is errRateLimited. A malformed index fails the whole check: a
-// partial list must never drive a decision. Only the decoded subset of releaseline.Release is read,
-// never a download URL.
+// fetchIndex is one GET of the release index. Only the decoded subset of releaseline.Release is
+// read, never a download URL.
 func fetchIndex(ctx context.Context, url, userAgent string) ([]releaseline.Release, error) {
 	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
 	defer cancel()

@@ -9,12 +9,8 @@ import (
 	"time"
 )
 
-// Calibrates probe_darwin.go's mach-timebase conversion (ri_user_time+ri_system_time to seconds) against
-// syscall.Getrusage(RUSAGE_SELF)'s Utime+Stime, a Timeval in seconds and microseconds, POSIX, no cgo. Apple's proc_info.h
-// documents no unit for the pti_total_user/_system fields rusage_info_v2's equivalents share. Applying mach_timebase_info's
-// numer/denom to fields already in nanoseconds (or vice versa) gives a ~41.7x error on Apple silicon that still looks like a
-// plausible CPU reading, and nothing else in this package catches it. Cannot run in this sandbox (no macOS toolchain); run it on a
-// real Mac, and record the result, including the machine's numer/denom, in docs/PERF.md.
+// Cannot run in this sandbox (no macOS toolchain); run it on a real Mac, and record the result,
+// including the machine's numer/denom, in docs/PERF.md.
 func TestDefaultProbe_CPUTimeMatchesGetrusage(t *testing.T) {
 	pid := int32(os.Getpid())
 
@@ -42,9 +38,6 @@ func TestDefaultProbe_CPUTimeMatchesGetrusage(t *testing.T) {
 		(timevalSeconds(before.Utime) + timevalSeconds(before.Stime))
 	gotDelta := probeAfter.cpuSeconds - probeBefore.cpuSeconds
 
-	// Loose tolerance: two different syscalls, two different sampling instants either side of the
-	// CPU burn, not lockstep reads of the same clock. This test exists to catch a ~41.7x unit
-	// error, not to assert tight agreement between two independent accounting paths.
 	const tolerance = 0.25 // seconds
 	if diff := gotDelta - wantDelta; diff > tolerance || diff < -tolerance {
 		t.Errorf("probe cpuSeconds delta = %.4fs, want ~%.4fs (getrusage, diff %.4fs > %.4fs tolerance) — "+

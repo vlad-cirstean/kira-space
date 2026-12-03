@@ -21,9 +21,8 @@ const (
 	Approved Outcome = iota
 	Denied
 	TimedOut
-	// Aborted is a request resolved by something that is not a user decision: shutdown, a full
-	// queue, Request after Shutdown, a requester that went away, or a sibling approval. Distinct
-	// from Denied, which is always a real user Deny (and starts the cooldown).
+	// Aborted is a request resolved by something that is not a user decision: shutdown, a full queue,
+	// Request after Shutdown, a requester that went away, or a sibling approval.
 	Aborted
 )
 
@@ -137,12 +136,9 @@ func (b *Broker[M]) InCooldown(clientID string) bool {
 	return ok && b.cfg.Now().Before(until)
 }
 
-// Request enqueues (clientID, meta) and blocks the calling goroutine until it is approved,
-// denied, or its deadline elapses. onEnqueued runs synchronously, before Request blocks, with the
-// request as minted (its RequestID and deadline).
-//
-// The cooldown check short-circuits with neither enqueueing nor emitting: a client mid-cooldown
-// gets an immediate, silent Denied.
+// Request enqueues (clientID, meta) and blocks the calling goroutine until it is approved, denied,
+// or its deadline elapses. onEnqueued runs synchronously, before Request blocks, with the request
+// as minted (its RequestID and deadline).
 func (b *Broker[M]) Request(clientID string, meta M, onEnqueued func(Request[M])) Outcome {
 	b.mu.Lock()
 	if b.closed {
@@ -182,11 +178,7 @@ func (b *Broker[M]) Request(clientID string, meta M, onEnqueued func(Request[M])
 	return <-entry.result
 }
 
-// Approve resolves requestID as approved and mints one token for that request only. Every other
-// request already queued from the same clientID resolves Aborted: one click admits exactly one
-// connection. Deny resolves requestID as denied, starts the client's cooldown and purges every
-// sibling from the same clientID as denied. A deadline already passed when the decision arrives
-// reports Expired, exactly like a timeout, with neither a cooldown nor a token.
+// Approve resolves requestID as approved and mints one token for that request only.
 func (b *Broker[M]) Approve(requestID string) ActionResult {
 	return b.answer(requestID, Approved, false)
 }
@@ -252,9 +244,7 @@ func (b *Broker[M]) answer(requestID string, outcome Outcome, isDeny bool) Actio
 	return Resolved
 }
 
-// Cancel removes requestID from the queue, if still there, and resolves it Aborted: the requester
-// itself went away while its decision was pending. Without it an Approve could still mint a trust
-// grant for a connection nobody holds. A no-op if requestID was already resolved.
+// Without it an Approve could still mint a trust grant for a connection nobody holds.
 func (b *Broker[M]) Cancel(requestID string) {
 	b.mu.Lock()
 	entry, ok := b.queue.Remove(requestID)
@@ -284,8 +274,7 @@ func (b *Broker[M]) TakeApprovedToken(requestID string) (ApprovedToken, bool) {
 }
 
 // ExpireOverdue resolves every queued request whose deadline has passed as TimedOut, with no
-// cooldown: a timeout expresses no opinion. RunExpiry calls this on a real ticker; tests call it
-// directly after advancing an injected clock.
+// cooldown: a timeout expresses no opinion.
 func (b *Broker[M]) ExpireOverdue() {
 	b.mu.Lock()
 	now := b.cfg.Now()
@@ -311,9 +300,8 @@ func (b *Broker[M]) ExpireOverdue() {
 	}
 }
 
-// RunExpiry drives ExpireOverdue every interval until stop closes. A deadline measured from
-// enqueue can otherwise only be noticed by whoever next calls Approve/Deny, which may be nobody
-// for a lone, unattended request.
+// A deadline measured from enqueue can otherwise only be noticed by whoever next calls
+// Approve/Deny, which may be nobody for a lone, unattended request.
 func (b *Broker[M]) RunExpiry(stop <-chan struct{}, every time.Duration) {
 	t := time.NewTicker(every)
 	defer t.Stop()
@@ -327,10 +315,8 @@ func (b *Broker[M]) RunExpiry(stop <-chan struct{}, every time.Duration) {
 	}
 }
 
-// Shutdown resolves every queued request as Aborted, unblocking any Request still waiting. A
-// parked Request blocks on a plain channel receive that closing its connection does not unblock,
-// so the owner must call this before waiting on its connection goroutines. No cooldown starts:
-// the owner going away is not a decision about the client.
+// A parked Request blocks on a plain channel receive that closing its connection does not unblock,
+// so the owner must call this before waiting on its connection goroutines.
 func (b *Broker[M]) Shutdown() {
 	b.mu.Lock()
 	b.closed = true

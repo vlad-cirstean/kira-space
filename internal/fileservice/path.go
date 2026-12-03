@@ -194,9 +194,7 @@ func (t *target) walk(clean string) error {
 	return nil
 }
 
-// contain is rule 2: the resolved name of clean relative to the resolved root. A missing tail resolves
-// through its deepest existing parent; a dangling symlink on the path is ErrEscapes. followLeaf false
-// resolves only the parent of the leaf.
+// contain is rule 2: the resolved name of clean relative to the resolved root.
 func (s *Service) contain(clean string, followLeaf bool) (string, error) {
 	if clean == "." {
 		return ".", nil

@@ -9,9 +9,8 @@ type PopupSpec struct {
 	Width, Height int
 }
 
-// PopupOptions builds a small centered always-on-top frameless window. On macOS it is a
-// non-activating floating panel: it shows over the frontmost app, takes keys, and does not bring
-// the other app windows forward. screen nil centers on the primary screen.
+// On macOS it is a non-activating floating panel: it shows over the frontmost app, takes keys, and
+// does not bring the other app windows forward. screen nil centers on the primary screen.
 func PopupOptions(sec SecurityOptions, key string, cfg Config, spec PopupSpec, screen *application.Screen) application.WebviewWindowOptions {
 	return application.WebviewWindowOptions{
 		Title:            cfg.WindowTitle,

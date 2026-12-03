@@ -39,13 +39,8 @@ func QueryAll[T any](rows *sql.Rows, queryErr error, scan func(*sql.Rows) (v T, 
 	return out, nil
 }
 
-// QueryOne runs query against q and hands the one resulting row to scan, mapping sql.ErrNoRows to
-// (nil, nil) — the by-id Get(id) shape repeated across both apps' repos: "no such row"
-// and, for a scan that does its own extra validation on top of Scan (connections.go's
-// scanConnectionRow), "this row exists but isn't usable" both already returned (nil, nil) before
-// this helper existed, so scan returning (nil, nil) with no error passes straight through
-// unchanged. Any other error is returned as-is — the caller wraps it in its own "repos/x: get %s"
-// message, matching what each of these Get methods did by hand.
+// Any other error is returned as-is — the caller wraps it in its own "repos/x: get %s" message,
+// matching what each of these Get methods did by hand.
 func QueryOne[T any](q Queryer, scan func(*sql.Row) (*T, error), query string, args ...any) (*T, error) {
 	v, err := scan(q.QueryRow(query, args...))
 	if err != nil {

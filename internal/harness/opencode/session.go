@@ -16,9 +16,7 @@ import (
 
 const sessionListTimeout = 10 * time.Second
 
-// FindSession returns the one session the CLI lists for q.Cwd created at or after q.Since and not
-// in q.Exclude; "" when none or several match. The
-// CLI lists only the project of the process cwd, so it runs there. Kira never opens the CLI's
+// The CLI lists only the project of the process cwd, so it runs there. Kira never opens the CLI's
 // database.
 func (p *Provider) FindSession(ctx context.Context, q harness.SessionQuery) (string, error) {
 	bin, err := p.Locate(ctx, "")
@@ -38,9 +36,6 @@ func (p *Provider) FindSession(ctx context.Context, q harness.SessionQuery) (str
 	return id, nil
 }
 
-// parseSessionList reads `session list --format json` (U2, verified shape: an array of
-// {id,title,updated,created,projectId,directory}, times in epoch ms). It tolerates a created time
-// given as an RFC 3339 string. ok is false when the output is not a JSON array.
 func parseSessionList(out []byte, q harness.SessionQuery) (id string, ok bool) {
 	var items []struct {
 		ID        string `json:"id"`

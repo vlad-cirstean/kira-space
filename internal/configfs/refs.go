@@ -8,9 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Ref is one reference inside a string: ${NAME} reads an environment variable, ${secret:name} an app
-// secret. Start and End are byte offsets of the whole ${...} in the text, End exclusive. $${ is a
-// literal ${ and yields no Ref.
+// Ref is one reference inside a string: ${NAME} reads an environment variable, ${secret:name} an
+// app secret.
 type Ref struct {
 	Kind       string // "env" | "secret"
 	Name       string

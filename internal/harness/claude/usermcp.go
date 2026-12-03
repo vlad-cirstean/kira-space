@@ -46,10 +46,8 @@ var errMCPList = errors.New("could not list your Claude MCP servers")
 
 var listLine = regexp.MustCompile(`^([A-Za-z0-9_-]+): (.*?) - [^\s\p{L}\p{N}]+ (.*)$`)
 
-// parseMCPList reads `claude mcp list` output: one `<name>: <target> - <glyph> <status>` line per
-// server. Lines of any other shape (banner, blank, claude.ai connectors whose names have spaces) are
-// skipped. Only name, transport, host or command name and a status class are kept: never args, paths,
-// query strings or the rest of a line.
+// Only name, transport, host or command name and a status class are kept: never args, paths, query
+// strings or the rest of a line.
 func parseMCPList(out string) []harness.UserServer {
 	servers := []harness.UserServer{}
 	for _, line := range strings.Split(out, "\n") {
@@ -102,10 +100,8 @@ type listEntry struct {
 	at      time.Time
 }
 
-// UserMCPServers asks `claude mcp list` from dir for the MCP servers claude loads there. Kira never
-// opens claude's config files or runs `claude mcp get`, which prints stored headers and env. Claude
-// health-checks every server on each call, so the result is cached per dir for a short while. A failed
-// listing falls back to the last good one for that dir, with every status reset to unknown.
+// Kira never opens claude's config files or runs `claude mcp get`, which prints stored headers and
+// env.
 func (p *Provider) UserMCPServers(ctx context.Context, dir string) ([]harness.UserServer, error) {
 	servers, stale, err := p.userServers(ctx, dir, mcpListTTL)
 	if stale {
@@ -116,10 +112,8 @@ func (p *Provider) UserMCPServers(ctx context.Context, dir string) ([]harness.Us
 	return servers, err
 }
 
-// UserMCPPresence is the list for the presence check of the want names. A cached list younger than
-// mcpPresenceTTL answers when it has every name; a miss is a reason to re-list, not a verdict, unless
-// the list is younger than the picker's TTL. With wait false it never blocks: it refreshes in the
-// background and returns the cached list only when that list has every name, else known=false.
+// With wait false it never blocks: it refreshes in the background and returns the cached list only
+// when that list has every name, else known=false.
 func (p *Provider) UserMCPPresence(ctx context.Context, dir string, want []string, wait bool) (servers []harness.UserServer, known bool, err error) {
 	c := &p.mcpList
 	c.mu.Lock()
@@ -157,9 +151,8 @@ type listResult struct {
 	stale   bool
 }
 
-// userServers lists dir, reusing a result younger than ttl. stale is true when a failed listing fell
-// back to the last good one. The shared flight runs on a context detached from the first caller, so
-// one caller stopping never fails the others; each caller waits under its own ctx.
+// The shared flight runs on a context detached from the first caller, so one caller stopping never
+// fails the others; each caller waits under its own ctx.
 func (p *Provider) userServers(ctx context.Context, dir string, ttl time.Duration) (servers []harness.UserServer, stale bool, err error) {
 	c := &p.mcpList
 	c.mu.Lock()

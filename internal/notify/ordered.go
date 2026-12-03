@@ -5,21 +5,15 @@ import (
 	"sync/atomic"
 )
 
-// OrderedEmitter wraps Emitter[T] with the emitSeq/lastEmitted "never publish a stale snapshot" guard dbmcp.ApprovalBroker and
-// gitcred.Relay each hand-rolled identically: every state change that produces a value to emit takes NextSeq (typically while
-// holding the lock that protects that state), builds its snapshot, releases the lock, then calls Emit(seq, v). A call whose seq is
-// not strictly greater than the highest already emitted is dropped, so two callers racing to Emit in the opposite order from the
-// mutex-protected changes that produced their snapshots can never let a stale one win. The zero value is ready to use.
+// OrderedEmitter wraps Emitter[T] with the emitSeq/lastEmitted "never publish a stale snapshot"
+// guard dbmcp.ApprovalBroker and gitcred.Relay each hand-rolled identically: every state change
+// that produces a value to emit takes NextSeq (typically while holding the lock that protects that
+// state), builds its snapshot, releases the lock, then calls Emit(seq, v).
 type OrderedEmitter[T any] struct {
 	emitter     Emitter[T]
 	seq         atomic.Uint64
 	lastEmitted atomic.Uint64
-	// emitMu serializes Emit's whole check-and-deliver sequence (dbmcp.ApprovalBroker/gitcred.Relay, the two callers). A CAS-then-deliver
-	// has a gap between winning the CAS and calling e.emitter.Emit(v) where a second, newer Emit can win its own CAS and deliver
-	// first, so the first call's stale value goes out last. One lock across both steps (private to the emitter, separate from each
-	// caller's own lock) makes "publish" and "record the high-water mark" one atomic step. Safe against every real subscriber: none
-	// calls back into Emit synchronously (the one production subscriber, bridge/events.go's Attach, only forwards to Wails' EventsEmit),
-	// so this cannot self-deadlock. A subscriber that did call back in would need a mailbox-plus-delivery-goroutine shape instead.
+	// A subscriber that did call back in would need a mailbox-plus-delivery-goroutine shape instead.
 	emitMu sync.Mutex
 }
 
@@ -28,10 +22,7 @@ func (e *OrderedEmitter[T]) Subscribe(fn func(T)) (unsubscribe func()) {
 	return e.emitter.Subscribe(fn)
 }
 
-// NextSeq assigns and returns the next emit sequence number. Call it once per state change (an
-// atomic increment, so — unlike the two hand-rolled originals — it needs no lock of its own even
-// when called outside whatever lock protects the state it is sequencing), then Emit after
-// releasing that lock.
+// NextSeq assigns and returns the next emit sequence number.
 func (e *OrderedEmitter[T]) NextSeq() uint64 {
 	return e.seq.Add(1)
 }
@@ -50,11 +41,7 @@ func (e *OrderedEmitter[T]) Emit(seq uint64, v T) {
 }
 
 // PendingQueue is a FIFO of pending, id-keyed entries — dbmcp.ApprovalBroker's queue/byID pair and
-// gitcred.Relay's own. R is whatever entry type the caller stores;
-// both existing callers store a pointer to their own request-plus-result-channel struct, keyed by
-// a RequestID they mint themselves before calling Add. Not safe for concurrent use on its own —
-// both callers already hold their own mutex across every call, the same as the queue/byID fields
-// this replaces.
+// gitcred.Relay's own.
 type PendingQueue[R any] struct {
 	order []string
 	byID  map[string]R

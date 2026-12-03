@@ -2,12 +2,6 @@ package loginshell
 
 import "strings"
 
-// gitEnvKeys is the exact, exhaustive removal list: eighteen keys plus the GIT_CONFIG_KEY_*/GIT_CONFIG_VALUE_* prefixes, REMOVED
-// (never overwritten with an empty value, which would leave the key present for a script that checks `[ -n "$GIT_DIR" ]`) from the
-// inherited environment before any KIRA_*/hygiene addition below. Every key carries either a mis-targeting hazard (a GIT_* variable
-// pointing the child's incidental git invocations at the WRONG repository/worktree/config layer, this process's rather than the
-// child's cwd's) or a credential-handle hazard (GIT_ASKPASS/SSH_ASKPASS*/KIRA_ASKPASS_* could hand the script a live
-// prompt-interposition channel this app uses for real credentials).
 var gitEnvKeys = []string{
 	"GIT_DIR",
 	"GIT_WORK_TREE",

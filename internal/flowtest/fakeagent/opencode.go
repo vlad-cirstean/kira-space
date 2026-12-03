@@ -21,9 +21,7 @@ const OpenCode = "opencode"
 // array in the shape of `opencode session list --format json`.
 const OpenCodeSessions = "opencode-sessions.json"
 
-// OpenCodeMCPFixture is the file under $XDG_CONFIG_HOME/opencode that the fake's `mcp list` prints
-// from: a JSON object of server name to {"url": ...} or {"command": ...}. The fake plays the CLI, so
-// it may read it; Kira code never does.
+// The fake plays the CLI, so it may read it; Kira code never does.
 const OpenCodeMCPFixture = "kira-fixture-mcp.json"
 
 type openCodeSession struct {
@@ -233,9 +231,8 @@ func openCodeEvent(typ, session string, extra map[string]any) {
 	emitJSON(ev)
 }
 
-// openCodeRun plays `run --format json`: the prompt arrives on stdin and the scripted action
-// (the scenario's OpenCode map, keyed like Claude's) ends the run. "lost" is the resume of an
-// unknown id; "done" and the other finish names call finish_step through the config's grant.
+// openCodeRun plays `run --format json`: the prompt arrives on stdin and the scripted action (the
+// scenario's OpenCode map, keyed like Claude's) ends the run.
 func openCodeRun(scen Scenario, dir, stem, cwd string, args []string) int {
 	prompt, _ := io.ReadAll(os.Stdin)
 	lastPrompt = prompt

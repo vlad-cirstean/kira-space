@@ -17,9 +17,6 @@ var devVersions = map[string]struct{}{
 	"0.0.0-unknown": {},
 }
 
-// isReleaseBuild reports whether v is a version a tagged release could have produced — anything
-// else (one of the three dev sentinels, or a string that isn't valid semver at all) means no
-// network request is ever made for it.
 func isReleaseBuild(v string) bool {
 	if _, dev := devVersions[v]; dev {
 		return false
@@ -44,7 +41,4 @@ func platformAsset() string {
 	return ""
 }
 
-// releaseIndexAsset is the release asset listing every eligible release with size and sha256
-// (releaseline.FormatIndex). scripts/install.sh's INDEX_ASSET and .github/workflows/release.yml
-// must name it too; S11 in scripts/verify-packaging.sh checks.
 const releaseIndexAsset = "kira-space-releases.txt"

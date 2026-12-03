@@ -1,13 +1,6 @@
-// Package releaseline holds the one definition of "which release comes next" shared by the in-app
-// updater (internal/appupdate) and the release retention tool (scripts/releaseretention).
-// Leaf package: stdlib and x/mod/semver only.
-//
-// index.go holds the release index (kira-space-releases.txt): the one published list of eligible
-// releases with size and sha256, read by scripts/install.sh and the app so neither calls the
-// GitHub REST API.
-//
-// A line is a major.minor pair (v0.3). Lines order by semver. Pre-1.0 needs no special case:
-// 0.3.14 is line v0.3, and v0.9 is followed by v1.0.
+// Leaf package: stdlib and x/mod/semver only. index.go holds the release index
+// (kira-space-releases.txt): the one published list of eligible releases with size and sha256, read
+// by scripts/install.sh and the app so neither calls the GitHub REST API.
 package releaseline
 
 import (
@@ -57,9 +50,7 @@ func HasAsset(r Release, name string) bool {
 	return false
 }
 
-// Eligible reports whether r counts as an update target: published, not a prerelease, and carrying
-// the named asset fully uploaded. Updater and retention both use it, so they never disagree on
-// which releases are line members.
+// Updater and retention both use it, so they never disagree on which releases are line members.
 func Eligible(r Release, asset string) bool {
 	return !r.Draft && !r.Prerelease && HasAsset(r, asset)
 }
@@ -100,9 +91,7 @@ type Step struct {
 	Stepped bool   // Target is not Newest
 }
 
-// NextStep picks the update for a running version: the last patch of its own line when that is
-// newer, else the lowest release of the next line. Empty lines are passed over. The target is
-// always strictly newer than current, so a downgrade is never offered.
+// The target is always strictly newer than current, so a downgrade is never offered.
 func NextStep(current string, rels []Release, asset string) Step {
 	cur := "v" + strings.TrimPrefix(current, "v")
 	if !semver.IsValid(cur) {

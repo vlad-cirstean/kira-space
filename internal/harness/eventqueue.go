@@ -7,10 +7,9 @@ import (
 
 const eventQueueCap = 1024
 
-// eventQueue runs fn for every enqueued event, in arrival order per terminal. Each terminal with
-// events waiting has its own lane drained by one goroutine that exits when the lane is empty, so
-// a slow handler (an OS notification, a probe of the main thread) delays only its own terminal's
-// later events. A full lane blocks enqueue: backpressure on the listener's HTTP handler.
+// Each terminal with events waiting has its own lane drained by one goroutine that exits when the
+// lane is empty, so a slow handler (an OS notification, a probe of the main thread) delays only its
+// own terminal's later events.
 type eventQueue struct {
 	fn func(AgentEvent)
 
