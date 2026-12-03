@@ -14,7 +14,7 @@ import type { SqlDialect } from '../shared/sqlIdent';
 import { isExplainable } from './explain';
 import { useConsoleViewStore } from './state';
 
-/** Run, run all and explain of a console tab; each reconnects first when the connection dropped. */
+/** Run, run all and explain of a console tab; each reconnects first if dropped. */
 export function useConsoleRun(opts: {
   tab: Ref<ConsoleTabRecord>;
   running: ComputedRef<boolean>;
@@ -41,7 +41,7 @@ export function useConsoleRun(opts: {
   const connectError = connect.error;
   const runBlocked = computed(() => opts.running.value || starting.value);
 
-  // Keyed on text and dialect only, so a caret move runs just the cheap offset scan below.
+  // Keyed on text and dialect only, so a caret move runs just the cheap offset scan.
   const splitStatements = computed(() =>
     opts.dialect.value === undefined
       ? []

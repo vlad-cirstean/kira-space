@@ -3,8 +3,8 @@ import { computed, ref } from 'vue';
 import { useCodeReposStore } from '../../state/coderepos';
 import { useRepoLinksStore } from './repoLinks';
 
-// One concern: which repos the Git panel lists. A hidden repo stays imported and usable; Show
-// hidden is session-only, so it resets on reload.
+// Which repos the Git panel lists. A hidden repo stays imported and usable; Show hidden is
+// session-only.
 export const useRepoVisibilityStore = defineStore('repoVisibility', () => {
   const codeRepos = useCodeReposStore();
   const links = useRepoLinksStore();

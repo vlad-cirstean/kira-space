@@ -18,8 +18,8 @@ import {
 import { assertPageStructure } from '@shared/protocol/page';
 import { onPortEvent, request } from './port';
 
-// Data ops have no client-side timeout — cancellation via `control.opsCancel` is the only
-// escape hatch, never an abandoned-but-still-running server query.
+// Data ops have no client timeout: `control.opsCancel` is the only escape, never an abandoned
+// running server query.
 const NO_TIMEOUT = { timeoutMs: null as null };
 
 async function readResponse(req: ReadRequestWire): Promise<ReadResponse> {

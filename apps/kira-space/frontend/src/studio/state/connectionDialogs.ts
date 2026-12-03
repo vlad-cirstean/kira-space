@@ -2,8 +2,8 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import type { ConnectionSection } from '../project/connection/form';
 
-// Which connection dialog is open. The new-connection dialog hands over to the file dialog once it
-// has created the file.
+// Which connection dialog is open. New-connection hands over to the file dialog once the file
+// exists.
 export const useConnectionDialogStore = defineStore('connectionDialog', () => {
   const newOpen = ref(false);
   /** The connection file open in the file dialog, or null. */

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// The exec CLIs Settings lists. Type only: the bridge trusts the wire shape, like every sibling method.
+// The exec CLIs Settings lists. Type only: the bridge trusts the wire shape.
 const execToolSchema = z.object({
   binary: z.string(),
   label: z.string(),

@@ -1,5 +1,5 @@
-// The one control.filesChooseOpen wrapper for both file-body surfaces (FormDataTable.vue file rows, BinaryBodyPicker.vue).
-// Only {path, name, size} crosses back, never file bytes; mirrors UploadObjectDialog.vue chooseFile.
+// The one control.filesChooseOpen wrapper for both file-body surfaces. Only {path, name, size}
+// crosses back, never bytes; mirrors UploadObjectDialog.vue chooseFile.
 import { control } from '../../bridge/control';
 
 export interface PickedFile {

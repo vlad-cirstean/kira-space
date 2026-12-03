@@ -7,8 +7,8 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { control } from '../bridge/control';
 
-// Space-only slice of the layout leaf set (`panel.ade.width`): the shared Layout schema carries
-// only the panels both apps use.
+// Space-only slice of the layout leaves (`panel.ade.width`): the shared Layout schema carries only
+// panels both apps use.
 interface AdeLayoutSlice {
   panel: { ade?: { width?: number } };
 }

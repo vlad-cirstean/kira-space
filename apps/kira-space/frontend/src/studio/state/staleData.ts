@@ -12,7 +12,7 @@ export const useStaleDataStore = defineStore('staleData', () => {
     sessions[dataKey] = useConnectionsStore().states[connectionId]?.since ?? null;
   }
 
-  /** Stale: the gate needs a reconnect, or the data came from another connection session. */
+  /** Stale: the gate needs a reconnect, or data came from another connection session. */
   function isStale(dataKey: string, gateTabId: string, connectionId: string): boolean {
     if (tabNeedsReconnect(gateTabId, connectionId)) return true;
     const stamped = sessions[dataKey];
@@ -20,7 +20,7 @@ export const useStaleDataStore = defineStore('staleData', () => {
     return stamped !== useConnectionsStore().states[connectionId]?.since;
   }
 
-  /** `isStale` for a view whose gate tab is the data key itself; no connection reads as fresh. */
+  /** `isStale` for a view whose gate tab is the data key; no connection reads fresh. */
   function isTabStale(tabId: string, connectionId: string | null | undefined): boolean {
     return connectionId ? isStale(tabId, tabId, connectionId) : false;
   }

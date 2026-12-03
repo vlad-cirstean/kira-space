@@ -1,7 +1,7 @@
 import type { FormEdit, FormProblem } from '@workbench/config/configForm';
 
-// Mirrors internal/repocfg File in the file's own key vocabulary. A param holds one value as a
-// string, several as a list (model.ParamValues).
+// Mirrors internal/repocfg File in the file own key vocabulary. A param holds one value as a
+// string, several as a list.
 export type RefParamValue = string | string[];
 export interface RepoScriptRefValue {
   script: string;

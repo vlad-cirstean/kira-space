@@ -51,7 +51,7 @@ export function useKeyValueGate(viewKey: () => string) {
   );
   const canDownload = computed(() => !!caps.value?.fileTransfer);
 
-  // An S3 object page lists exactly what read.ts pushed; there is nothing to paginate.
+  // An S3 object page lists exactly what adapters/s3/read.go pushed; nothing paginates.
   const isSingleObjectPage = computed(() => page.value?.redisType === 'object');
   // Only string keys edit: other types need per-element mutations, not a whole-key replace.
   const editableType = computed(() => page.value?.redisType === 'string');
@@ -61,7 +61,7 @@ export function useKeyValueGate(viewKey: () => string) {
     return keyValueRow(viewKey(), i);
   }
 
-  // The Body row exists only for objects at or under SINGLE_ROW_MAX_BYTES; absence means too large.
+  // Body row exists only for objects at or under SINGLE_ROW_MAX_BYTES; absent means too large.
   const objectBodyRow = computed(() => {
     const p = page.value;
     if (p?.redisType !== 'object') return null;

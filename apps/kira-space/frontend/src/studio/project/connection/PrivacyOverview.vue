@@ -4,7 +4,7 @@ import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { FieldDescription } from '@theme/components/ui/field';
 import { t } from '@theme/i18n';
 
-// The tab's model in three lines: what the agent sees, what happens to new columns, what you see.
+// Tab model in three lines: what the agent sees, what new columns do, what you see.
 defineProps<{
   ruleCount: number;
   /** Column review exists for this connection kind. */

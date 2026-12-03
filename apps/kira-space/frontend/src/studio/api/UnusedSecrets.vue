@@ -7,8 +7,7 @@ import ConfigSecretsSection, {
 import { computed } from 'vue';
 import { useApiConfig, useDeleteApiSecret, useSetApiSecret } from './state/apiConfig';
 
-// Saved secrets no file references any more, listed so they can be deleted; the shared section owns
-// the list and dialogs.
+// Saved secrets no file references, listed for deletion; the shared section owns list and dialogs.
 const config = useApiConfig();
 const setSecret = useSetApiSecret();
 const deleteSecret = useDeleteApiSecret();

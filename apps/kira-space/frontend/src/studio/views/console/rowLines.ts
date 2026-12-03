@@ -1,7 +1,7 @@
 import { cn } from '@theme/lib/utils';
 import { VIRTUAL_ROW_CLASS } from '@workbench/behaviour/virtualRows';
 
-// Pseudo line, not a border: a border adds height and drifts the virtualizer's computed offsets.
+// Pseudo line, not a border: a border adds height and drifts virtualizer offsets.
 const LINE =
   'after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-grid-line';
 

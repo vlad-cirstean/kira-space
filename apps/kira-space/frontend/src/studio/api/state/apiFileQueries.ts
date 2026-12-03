@@ -34,7 +34,7 @@ export function useSaveApiFile() {
   );
 }
 
-/** Applies form edits to a draft text and decodes it; a stateless call, nothing is written. */
+/** Applies form edits to draft text and decodes it; stateless, writes nothing. */
 export function useApiForm(file: MaybeRefOrGetter<string>) {
   const mutation = useMutation(
     {

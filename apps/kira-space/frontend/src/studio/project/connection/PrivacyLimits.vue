@@ -2,7 +2,7 @@
 import Disclosure from '@theme/components/Disclosure.vue';
 import { type MessageKey, t } from '@theme/i18n';
 
-// What masking does and does not cover, kept out of the way: nobody needs it to use the tab.
+// What masking does and does not cover, kept out of the way: not needed to use the tab.
 const LIMITS: readonly MessageKey[] = [
   'studio.project.connectionDialog.privacy.limitsMatch.body',
   'studio.project.connectionDialog.privacy.limitsBestEffort.body',

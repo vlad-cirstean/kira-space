@@ -4,7 +4,7 @@ import ApprovalBox from '@workbench/approvals/ApprovalBox.vue';
 import ApprovalDetailItem from '@workbench/approvals/ApprovalDetailItem.vue';
 import ApprovalDetails from '@workbench/approvals/ApprovalDetails.vue';
 
-// The jq select and the kept names a run_query or exec call carries, as the user approves them.
+// The jq select and kept names a run_query or exec call carries, as approved.
 defineProps<{
   select?: string;
   keeps?: readonly string[];

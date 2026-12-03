@@ -1,7 +1,7 @@
 import type { PageSize } from '@shared/domain/tabs';
 
-// The 10/100/1000/10000 page-size list, once. `maxPageSize` (Caps' optional ceiling) filters it to what the engine
-// can serve; null/undefined keeps the full list.
+// The 10/100/1000/10000 page-size list, once. `maxPageSize` (Caps ceiling) filters it;
+// null/undefined keeps all.
 export function pageSizeOptions(
   testidPrefix: '' | 'document-' | 'keyvalue-' | 'stream-',
   maxPageSize?: number | null,

@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
-// The local CLIs Settings explains (a code host's). Type only: the bridge trusts the wire shape, like
-// every sibling method.
+// Local CLIs Settings explains (a code host). Type only: the bridge trusts the wire shape.
 const cliToolSchema = z.object({
   kind: z.literal('host'),
   provider: z.string(),

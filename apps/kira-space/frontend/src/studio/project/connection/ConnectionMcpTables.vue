@@ -31,7 +31,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ change: [change: Partial<ConnectionFileMcp>] }>();
 
-// The table allow list. Absent mcp.tables = all tables (future ones too); a list = exactly those.
+// Table allow list. No mcp.tables = all tables (future too); a list = exactly those.
 const { single: tableRowHeight } = useRowHeight();
 const TABLES_SHOWN_MAX = 5000;
 const tablesApply = computed(() => TABLE_LIST_KINDS.has(props.kind));

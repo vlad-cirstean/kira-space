@@ -28,8 +28,8 @@ const connectionAutoExplainId = useId();
 const props = defineProps<{ errorFor: (pointer: string) => string | undefined }>();
 const file = defineModel<ConnectionFileModel>({ required: true });
 
-// Auto-explain is SQL-only; absent, not disabled, on the other kinds. Read through
-// state/schemas.ts because project/ must not import views/ directly.
+// Auto-explain is SQL-only; absent, not disabled, elsewhere. Read via state/schemas.ts: project/
+// must not import views/.
 const isSqlKind = computed(() => schemaDialectFor(file.value.kind as never) !== undefined);
 
 const throttleError = computed(() => {
@@ -44,7 +44,7 @@ const throttleError = computed(() => {
   return props.errorFor('/throttle_per_sec');
 });
 
-// Only kinds whose plan carries a row estimate have a threshold; absent, not disabled, elsewhere.
+// Only kinds whose plan has a row estimate get a threshold; absent elsewhere.
 const hasRowEstimate = computed(() => ROW_ESTIMATE_KINDS.has(file.value.kind as never));
 const appThreshold = computed(() => useSettingsStore().advanced.expensiveQueryRows);
 

@@ -7,7 +7,7 @@ export function refParamsToForm(params: RepoScriptRefValue['params']): Record<st
   );
 }
 
-/** The file's params: the script's non-secret params that hold a value, one as a string. */
+/** File params: the non-secret script params holding a value, one as a string. */
 export function refParamsFromForm(
   values: Record<string, string[]>,
   script: CustomScript,

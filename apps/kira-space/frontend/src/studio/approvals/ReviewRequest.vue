@@ -5,8 +5,8 @@ import { t } from '@theme/i18n';
 import ApprovalBox from '@workbench/approvals/ApprovalBox.vue';
 import { ref } from 'vue';
 
-// The request a held result answers, collapsed below the result: the review is about the result, and the
-// user already approved this request.
+// Request a held result answers, collapsed below the result: the review is about the result; this
+// request is already approved.
 const props = defineProps<{ testid: string }>();
 
 const open = ref(false);

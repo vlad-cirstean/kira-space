@@ -3,8 +3,8 @@ import { grpcCodeClass, grpcCodeHint } from '@shared/domain/grpc';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import { Badge } from '@theme/components/ui/badge';
 
-// The one gRPC status chip: tone from the code, the code meaning as its tooltip, "NAME (code)". Attrs
-// (testid included) land on the Badge.
+// The one gRPC status chip: tone from the code, meaning as tooltip, "NAME (code)". Attrs (testid
+// included) land on the Badge.
 defineOptions({ inheritAttrs: false });
 defineProps<{ code: number; codeName: string }>();
 </script>

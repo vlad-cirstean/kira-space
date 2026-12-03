@@ -4,7 +4,7 @@ import { t } from '@theme/i18n';
 import RunScriptRefPicker from './RunScriptRefPicker.vue';
 import type { RepoScriptRefValue } from './state/repoFormTypes';
 
-// One required service of a repo: the Run script that must be running before work starts on a task.
+// One required repo service: the Run script that must be running before task work starts.
 const props = defineProps<{ index: number }>();
 const service = defineModel<RepoScriptRefValue | undefined>({ required: true });
 const emit = defineEmits<{ remove: [] }>();

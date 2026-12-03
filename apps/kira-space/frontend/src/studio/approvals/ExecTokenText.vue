@@ -2,7 +2,7 @@
 import type { ExecToken } from '@shared/domain/dbmcp';
 import { tokenClass } from './execTokens';
 
-// Tokens painted with the theme syntax colours, a space before each token that does not join the previous one.
+// Tokens in theme syntax colours, a space before each token that does not join the previous.
 defineProps<{ tokens: readonly ExecToken[] }>();
 </script>
 

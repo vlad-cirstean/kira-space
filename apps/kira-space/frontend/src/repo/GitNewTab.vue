@@ -6,7 +6,8 @@ import { computed } from 'vue';
 import { openActiveRepoTerminal } from '../state/repoTabs';
 import { GENERAL_WORKSPACE, useWorkspaceStore } from '../state/workspace';
 
-// The Git module's tab-strip "+": a terminal at the active repository's root, on the shared TabStripNewButton both apps use.
+// Git module tab-strip "+": a terminal at the active repository root, on the shared
+// TabStripNewButton.
 const workspaceStore = useWorkspaceStore();
 
 const visible = computed(() => workspaceStore.active !== GENERAL_WORKSPACE);
