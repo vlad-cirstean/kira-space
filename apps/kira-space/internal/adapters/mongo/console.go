@@ -34,8 +34,7 @@ var supportedConsoleMethods = func() map[string]bool {
 }()
 
 // writeConsoleMethods classifies MongoConsoleMethods for the read-only guard: insertOne..deleteMany write;
-// find/findOne/countDocuments read. aggregate is decided per statement (isAggregateWrite): $out/$merge
-// write.
+// find, findOne, countDocuments read. aggregate is per statement (isAggregateWrite): $out/$merge write.
 var writeConsoleMethods = map[string]bool{
 	"insertOne":  true,
 	"insertMany": true,
@@ -177,9 +176,8 @@ func parseStatement(text string) (parsedStatement, error) {
 		if err != nil {
 			return parsedStatement{}, err
 		}
-		// Resolve EJSON wrappers in every argument: a {$oid}/{$date}/{$numberLong} copied from the grid
-		// would otherwise fail as an unknown operator or be stored as a literal wrapper object (MongoDB
-		// 5.0+ accepts $-prefixed nested names).
+		// Resolve EJSON wrappers in all arguments: a grid-copied {$oid}/{$date}/{$numberLong} would fail as
+		// an unknown operator or store as a literal object.
 		args = append(args, ResolveEJSONWrappers(v))
 		for parser.PeekPunct(",") {
 			_ = parser.ExpectPunct(",")
@@ -556,8 +554,7 @@ func runStatement(ctx context.Context, db *mongodriver.Database, stmt parsedStat
 }
 
 // execute: one op-log row per batch, CheckCancelled between statements, one page per statement. Parse and
-// read-only-check every statement up front: parsing lazily let a late typo discard committed earlier
-// writes, and a rerun double-applied them.
+// read-only-check all statements up front: lazy parsing let a late typo discard committed writes.
 func execute(ctx context.Context, db *mongodriver.Database, readOnly bool, op *adapters.OpCtx, statements []string, track TrackQuery, limit page.ResultCap) ([]page.Page, error) {
 	if len(statements) == 0 {
 		return nil, adapters.T(adapters.CodeQuery, "backend.studio.adapter.noStatements.body", nil, nil)

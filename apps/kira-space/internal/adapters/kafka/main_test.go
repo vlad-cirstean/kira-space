@@ -7,9 +7,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
 )
 
-// TestMain mirrors postgres_test.go's own: the container this whole package's tests share is torn
-// down once, after every test has run — never from an individual test's t.Cleanup, which Go's
-// testing package would run the instant the registering test function itself returns.
+// TestMain tears down the shared container once after all tests, not in a test's t.Cleanup.
 func TestMain(m *testing.M) {
 	testsupport.Prewarm("kafka", "kafkasasl")
 	code := m.Run()

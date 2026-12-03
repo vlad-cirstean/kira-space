@@ -13,9 +13,9 @@ import (
 // cancellable and command-logged like any other query. scan is called once per row.
 type queryExec func(ctx context.Context, query string, params []any, scan func(*sql.Rows) error) error
 
-// execFor binds one conn/op/track triple. Queries run via adapters.RunWithAbortRace on a ctx detached from
-// the op's: the op's ctx made a cancel close the pinned connection under later ops. Server-side cancel
-// stays KILL QUERY. scan runs on the query's goroutine, never after return.
+// execFor binds a conn/op/track triple. Queries run via RunWithAbortRace on a ctx detached from the op's,
+// else a cancel closed the pinned connection under later ops. Server-side cancel is KILL QUERY; scan runs
+// on the query's goroutine.
 func execFor(conn Entry, op *adapters.OpCtx, track TrackQuery) queryExec {
 	return func(ctx context.Context, query string, params []any, scan func(*sql.Rows) error) error {
 		op.SetCommand(query)
@@ -350,9 +350,8 @@ func queryForeignKeys(ctx context.Context, exec queryExec, query string, params 
 	return groupForeignKeys(rowsOut, get), nil
 }
 
-// groupForeignKeys folds key-column rows into one ForeignKeyMeta per constraint, first-seen order. Group by
-// (refDatabase, refTable, name): constraint names are unique only per schema, and listReferencedBy spans
-// every database.
+// groupForeignKeys folds key-column rows into one ForeignKeyMeta per constraint, keyed by (refDatabase,
+// refTable, name): names are unique only per schema and listReferencedBy spans databases.
 func groupForeignKeys[R any](rows []R, get func(R) (name, col, refDatabase, refTable, refCol, onDelete, onUpdate string)) []model.ForeignKeyMeta {
 	order := []string{}
 	byKey := map[string][]R{}

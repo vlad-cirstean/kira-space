@@ -19,9 +19,8 @@ import (
 
 const connectTimeout = 10 * time.Second // client.ts's CONNECT_TIMEOUT_MS
 
-// connect resolves host, port and credentials, then kgo.NewClient, a bounded Client.Ping (admin.connect()
-// alone proves nothing) and kadm.NewClient. opts is returned for read.go's ephemeral clients. resolveTLSOpt
-// is split out to test sslmode.
+// connect: kgo.NewClient, a bounded Ping (admin.connect() proves nothing), kadm.NewClient; opts is returned
+// for read.go.
 func resolveTLSOpt(cfg model.ResolvedConnectionConfig) (ssl bool, skipVerify bool, err error) {
 	sslmode, sslEnabled, err := adapters.ParseSSLMode(cfg.Options, "kafka", "require", "prefer", "verify-full", "verify-none", "insecure")
 	if err != nil || !sslEnabled {
@@ -30,9 +29,7 @@ func resolveTLSOpt(cfg model.ResolvedConnectionConfig) (ssl bool, skipVerify boo
 	return true, adapters.SkipsVerification(sslmode), nil
 }
 
-// closeOnError closes cl when call fails or ctx ends first: franz-go does not watch ctx while a broker
-// withholds a response, so a cancelled Connect would block until the request timeout. A cancelled ctx
-// returns E_CANCELLED at once.
+// closeOnError closes cl when ctx ends first: franz-go ignores ctx while a broker withholds a response.
 func closeOnError(ctx context.Context, cl *kgo.Client, call func() error) error {
 	errc := make(chan error, 1)
 	go func() { errc <- call() }()
@@ -126,9 +123,8 @@ func connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(l
 		return nil, nil, nil, mapError(err)
 	}
 	if err := closeOnError(ctx, cl, func() error { return cl.Ping(ctx) }); err != nil {
-		// Only an anonymous dial failing like a SASL refusal (*kgo.ErrFirstReadEOF, confirmed on
-		// SASL_PLAINTEXT) points to a half-filled pair: surface E_AUTH. ErrFirstReadEOF also comes from TLS
-		// misconfiguration and severed connections, so the message lists possibilities.
+		// Only an anonymous dial failing with *kgo.ErrFirstReadEOF (SASL refusal) surfaces E_AUTH; it has
+		// other causes, so the message lists them.
 		if halfFilledCreds {
 			var firstReadEOF *kgo.ErrFirstReadEOF
 			if errors.As(err, &firstReadEOF) {

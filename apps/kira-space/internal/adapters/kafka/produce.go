@@ -13,19 +13,15 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Sentinel keys (mirrors mongo/mutate.ts's $document, sqs/mutate.go's $body/$headers): a new
-// message is expressed through the existing relational-shaped MutationRowOp's values rather than
-// widening the shared mutation schema. '$' can never start a real Kafka header name worth
-// round-tripping, so it can't collide with genuine data.
+// Sentinel keys ($body/$headers style, as mongo and sqs) express a new message through MutationRowOp
+// values; '$' cannot start a real header name worth round-tripping.
 const (
 	keyField     = "$key"
 	bodyField    = "$body"
 	headersField = "$headers"
 )
 
-// renderOpText renders the produce preview against the real kgo.ProduceSync call this adapter makes
-// — produce.ts's own renderOpText named node-rdkafka's producer.produce(...), an API with no Go
-// analogue, which stopped being a faithful preview the moment this adapter shipped.
+// renderOpText renders the preview against the real kgo.ProduceSync call.
 func renderOpText(op model.MutationRowOp, topic string) (string, error) {
 	if op.Kind != "insert" {
 		// A topic's log is immutable — no per-message update or delete (caps.go's own comment).
@@ -54,12 +50,8 @@ func toRecordHeaders(headers []adapters.HeaderPair) []kgo.RecordHeader {
 	return out
 }
 
-// produce is produce.ts's produce: kgo.ProduceSync on the adapter's own long-lived
-// client, which already carries kgo.DisableIdempotentWrite() (client.go) — matching librdkafka's
-// own default and sidestepping the InitProducerId hang a single-broker cluster's default
-// transaction-log replication factor would otherwise cause. No separate producer client, unlike
-// produce.ts's fresh Producer per mutate: that existed only to dodge a NAN/Electron-sandbox
-// delivery-report crash with no Go analogue whatsoever.
+// produce uses kgo.ProduceSync on the adapter's long-lived client, which sets kgo.DisableIdempotentWrite()
+// (client.go) to match librdkafka and avoid the InitProducerId hang on single-broker clusters.
 func produce(ctx context.Context, client *kgo.Client, topic string, readOnly bool, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error) {
 	// standard: enforced here, not only greyed out in the UI (mirrors mongo/sqs).
 	if err := adapters.AssertWritable(readOnly); err != nil {
@@ -100,9 +92,7 @@ func produce(ctx context.Context, client *kgo.Client, topic string, readOnly boo
 		records = append(records, rec)
 	}
 
-	// A capability gain over produce.ts, whose own comment concedes it can only report "queued into
-	// librdkafka", not "the broker acknowledged this specific message" — ProduceSync reports
-	// exactly that.
+	// ProduceSync reports broker acknowledgement of the specific message.
 	results := client.ProduceSync(ctx, records...)
 	// Results arrive in completion order, so a record's position comes from its identity.
 	position := make(map[*kgo.Record]int, len(records))

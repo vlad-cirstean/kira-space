@@ -68,9 +68,9 @@ func applyURIOptions(mc *mysql.Config, options map[string]any, uri string, log L
 		}
 	}
 	mc.DBName = strings.TrimPrefix(parsed.Path, "/")
-	// go-sql-driver turns every Params entry into a literal `SET <k> = <v>` at connect time. Splicing a URI
-	// query there breaks TLS (?sslmode= becomes SET sslmode) and runs user text as SQL. Translate known
-	// keys; drop and warn on the rest.
+	// go-sql-driver turns each Params entry into `SET <k> = <v>` at connect: splicing a URI query breaks
+	// TLS (?sslmode= becomes SET sslmode) and runs user text as SQL. Translate known keys; drop and warn on
+	// the rest.
 	for key, values := range parsed.Query() {
 		if len(values) == 0 {
 			continue
@@ -194,10 +194,9 @@ func parseHost(addr string) string {
 	return host
 }
 
-// connEntry pairs a pinned *sql.Conn with the mutex serializing its use: frames dispatch per goroutine, and
-// concurrent use on a single-conn *sql.DB gives busy-buffer or bad-connection errors. inFlight counts
-// RunWithAbortRace goroutines (see postgres/client.go); release and detached ROLLBACK/COMMIT wait for them
-// or cleanup queues behind a running query and blows its 5s cleanupCtx.
+// connEntry pairs a pinned *sql.Conn with the mutex serializing it: concurrent use on a single-conn *sql.DB
+// gives busy-buffer errors. inFlight counts RunWithAbortRace goroutines (see postgres/client.go); release
+// and detached ROLLBACK/COMMIT wait for them or blow the 5s cleanupCtx.
 type connEntry struct {
 	db       *sql.DB
 	conn     *sql.Conn
@@ -222,9 +221,9 @@ func (e *connEntry) alive() bool {
 	return err == nil
 }
 
-// ConnSet is client.ts's ConnectionSet: one *sql.DB per (connection, database), SetMaxOpenConns(1), so a
-// pinned *sql.Conn runs every query. LRU and single-flight live in adapters.ConnSet; only Dial and eviction
-// Close are dialect-specific.
+// ConnSet holds one *sql.DB per (connection, database) with SetMaxOpenConns(1), so a pinned *sql.Conn runs
+// every query. LRU and single-flight are adapters.ConnSet; only Dial and eviction Close are
+// dialect-specific.
 type ConnSet struct {
 	cfg     model.ResolvedConnectionConfig
 	profile Profile

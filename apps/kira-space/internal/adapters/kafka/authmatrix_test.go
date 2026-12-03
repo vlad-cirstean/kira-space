@@ -145,9 +145,8 @@ func TestKafka_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"brokers": "1"}},
 			Then: []testsupport.Scenario{
 				{
-					// errors.go maps TopicAuthorizationFailed to E_AUTH, so an ACL refusal reads like a
-					// wrong password (as clickhouse, mongo, redis). kira_noacl authenticates but has no
-					// ACL.
+					// TopicAuthorizationFailed maps to E_AUTH, so an ACL refusal reads like a wrong
+					// password; kira_noacl has no ACL.
 					Name: "read of an existing topic fails, and today that is coded E_AUTH (not yet distinguished from a credential failure)",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 						const topic = "p26-matrix-sasl-noacl"

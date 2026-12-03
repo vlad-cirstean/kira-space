@@ -2,13 +2,9 @@ package kafka
 
 import "testing"
 
-// TestAdvanceWindows pins the end-of-log clamp and its refinement: the arithmetic that decides,
-// from one poll round's own observations, whether a partition's remaining [Next, End) gap is
-// provably nothing but non-data offsets. This is the one function in the package reachable without
-// a broker, and its history includes two real regressions (hasMore stuck true forever, and a
-// partition silently clamped mid-data because a round capped by franz-go's own per-partition byte
-// limit looked identical to "the round wasn't page-capped"), so it gets a dedicated Go unit test
-// rather than relying on the acceptance suite's single transactional-gap scenario alone.
+// TestAdvanceWindows pins the end-of-log clamp: whether a partition's [Next, End) gap is provably non-data.
+// The only broker-free function in the package, with two past regressions (hasMore stuck true; a partition
+// clamped mid-data because a round capped by franz-go's per-partition byte limit looked page-uncapped).
 func TestAdvanceWindows(t *testing.T) {
 	cases := []struct {
 		name    string

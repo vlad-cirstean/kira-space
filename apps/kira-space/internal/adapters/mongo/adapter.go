@@ -39,8 +39,7 @@ type Adapter struct {
 	state adapters.Guarded[connState]
 
 	// tracker registers every detached driver call so Disconnect can Snapshot, cancel and Drain. The
-	// per-call handle's cancel stops the call itself, which killOp cannot between cursor batches or before
-	// dispatch.
+	// handle's cancel stops calls killOp cannot (between cursor batches, before dispatch).
 	tracker adapters.QueryTracker[*queryHandle]
 }
 
@@ -382,17 +381,15 @@ type currentOpEntry struct {
 	OpID any `bson:"opid"`
 }
 
-// Cancel is the fallback layer: RunWithAbortRace is the primary path; $currentOp + killOp (matched by the
-// comment: opId tag) covers an op the client stopped waiting on. $currentOp with allUsers: false needs no
-// special privilege.
+// Cancel is the fallback: RunWithAbortRace is primary; $currentOp (allUsers: false, no special privilege)
+// plus killOp, matched by the comment: opId tag, covers an op the client stopped waiting on.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	client := a.state.Load().client
 	if client == nil {
 		return false, nil
 	}
-	// killOp needs the command executing server-side; the handle covers the gaps (between getMore batches,
-	// before dispatch). A killed op ends with the server's error, so cancel the handle only when killOp
-	// found nothing.
+	// killOp needs the command executing server-side; the handle covers the gaps. Cancel the handle only
+	// when killOp found nothing, since a killed op ends with the server's error.
 	h, tracked := a.tracker.PopRunning(opID)
 	killed := a.killOp(ctx, client, opID)
 	if tracked && !killed {

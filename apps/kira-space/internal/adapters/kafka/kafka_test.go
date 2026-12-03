@@ -1,6 +1,5 @@
-// Kafka conformance; names keep scenario numbers. Heaviest: 17 (browse joins no consumer group) and 18
-// (commits no offsets) check the broker directly; 21 pins a transaction commit-marker regression;
-// mid-browse cancellation (with 15) must stay correct.
+// Kafka conformance; names keep scenario numbers. 17 and 18 (browse joins no group, commits no offsets)
+// check the broker directly.
 package kafka_test
 
 import (
@@ -731,10 +730,8 @@ func TestKafka_Read_BinaryPayloadsAreMarkedBase64(t *testing.T) {
 	}
 }
 
-// 15b. Mid-browse cancellation (15 cannot reach it: a cancelled ctx never reaches PollRecords). A fake
-// fetch carrying ctx.Err() makes PollRecords return; inspecting only returned errors keeps polling. A
-// broker consumer quota on the client id (adapterClientID mirrors client.go's kgo.ClientID) makes the
-// browse last seconds.
+// 15b. Mid-browse cancellation: a fake fetch carrying ctx.Err() makes PollRecords return. A broker consumer
+// quota on the client id (adapterClientID mirrors client.go) stretches the browse to seconds.
 const adapterClientID = "kira-studio"
 
 func throttleAdapterFetches(t *testing.T, f *testsupport.KafkaFixture, bytesPerSec float64) {
@@ -905,9 +902,8 @@ func TestKafka_Read_BrowseJoinsNoConsumerGroup(t *testing.T) {
 	}
 }
 
-// 18. a browse commits no offsets. Rewritten to ask the broker directly rather
-// than through the adapter's own definition() — going below the adapter matters, since a bug in
-// buildGroupDefinition that hid rows would still let an adapter-level assertion pass.
+// 18. A browse commits no offsets; asks the broker directly, since adapter-level asserts could miss a
+// hiding bug in buildGroupDefinition.
 func TestKafka_Read_BrowseCommitsNoOffsets(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -987,9 +983,8 @@ func TestKafka_Read_TimestampFilterSeeks(t *testing.T) {
 	}
 }
 
-// 20. An oversized start offset is refused, not truncated. Go's int64 removes the JS safe-integer hazard,
-// so craft a page token with a window offset above 2^63. Hand-builds the per-partition window JSON
-// ("partition"/"next"/"end"); read.go is the source of truth for that shape.
+// 20. An oversized start offset is refused, not truncated: hand-build a window JSON with an offset above
+// 2^63 (read.go defines the shape).
 func TestKafka_Read_OversizedOffsetTokenIsRefused(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -1020,9 +1015,8 @@ func TestKafka_Read_OversizedOffsetTokenIsRefused(t *testing.T) {
 	}
 }
 
-// 21. A partition ending in a transaction commit marker still terminates: the high watermark counts a
-// marker the consumer never receives, so `next` stays one behind `end` unless the clamp fires. The third
-// assertion fails on a naive implementation. Drives kgo transactions directly; gap-topic is dedicated.
+// 21. A partition ending in a transaction commit marker must terminate: the high watermark counts a marker
+// consumers never see. Drives kgo transactions on a dedicated gap-topic.
 func TestKafka_Read_TransactionCommitMarkerGapStillTerminates(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	ctx := context.Background()
@@ -1076,9 +1070,7 @@ func TestKafka_Read_TransactionCommitMarkerGapStillTerminates(t *testing.T) {
 	if got := rowSeq(t, lastPage, 0); got != 0 {
 		t.Errorf("seq = %d, want 0", got)
 	}
-	// The assertion that fails against the pre-fix tree: `hasMore` stayed true and `nextToken`
-	// non-null forever, because `next` (stuck at the commit marker's offset) never caught up to
-	// `end` (the watermark including it) through any number of empty re-browses.
+	// Without the fix `hasMore` stayed true and `nextToken` non-null forever: `next` never reached `end`.
 	if lastPage.Position.HasMore {
 		t.Error("HasMore = true, want false (P43 iter2 F19/D26 clamp did not fire)")
 	}
@@ -1087,13 +1079,9 @@ func TestKafka_Read_TransactionCommitMarkerGapStillTerminates(t *testing.T) {
 	}
 }
 
-// TestKafka_Read_ExactlyPageCappedGapEventuallyTerminates: the preceding test's page size (10)
-// exceeds the topic's one real record, so the first round delivers with room to spare and
-// advanceWindows' clamp fires at once. Here the next page's request polls the commit marker's
-// unreachable offset with nothing to deliver, exhausting maxEmptyPolls with no round reporting a
-// fresh watermark: the gap the per-round clamp cannot close, which readTopic's
-// exhaustedByEmptyPolls fallback closes. Without it hasMore/nextToken latch true and every further
-// Next returns a 0-row page after a ~2s stall (maxEmptyPolls rounds at pollTimeout each).
+// Page size 10 exceeds the one real record, so advanceWindows' clamp fires at once. Here the next page
+// polls the marker's unreachable offset, exhausting maxEmptyPolls with no fresh watermark; readTopic's
+// exhaustedByEmptyPolls closes that gap (else 0-row pages after a ~2s stall).
 func TestKafka_Read_ExactlyPageCappedGapEventuallyTerminates(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	ctx := context.Background()
@@ -1124,9 +1112,8 @@ func TestKafka_Read_ExactlyPageCappedGapEventuallyTerminates(t *testing.T) {
 	a := connectedAdapter(t, f)
 	var lastPage page.StreamPage
 	cursor := model.PageCursor{Mode: "offset", Offset: 0}
-	// PageSize 1 == the topic's one real record, so the first delivering round is exactly capped.
-	// Bounded at 4 rounds (comfortably above the 1-2 actually needed) so a regression that never
-	// terminates fails this test instead of hanging the whole suite.
+	// PageSize 1 equals the one real record, so the round is exactly capped. Bounded at 4 rounds so a
+	// regression fails instead of hanging.
 	for guard := 0; guard < 4; guard++ {
 		req := adapters.ReadRequest{Path: topicPath(f, gapTopic), PageSize: 1, Cursor: cursor}
 		p, err := a.Read(ctx, req, adapters.NewOpCtx(fmt.Sprintf("op-cap-gap-%d", guard)))

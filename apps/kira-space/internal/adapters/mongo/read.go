@@ -201,9 +201,8 @@ func buildReadPage(req readReq, plan readSortPlan, docs []bson.Raw, fingerprint 
 	rowCount := len(displayDocs)
 
 	builder := page.NewDocumentPageBuilder(false)
-	// A document with no _id (reachable via a $project: {_id: 0} view) made doc.Lookup return an invalid
-	// type IDText cannot stringify and failed the page. Treat as an empty id (as the console's docsToPage)
-	// and force offset pagination: keyset needs a real _id boundary.
+	// A document with no _id (a `$project: {_id: 0}` view) gave doc.Lookup an invalid type IDText cannot
+	// stringify. Treat as an empty id and force offset pagination: keyset needs a real _id.
 	anyMissingID := false
 	for _, doc := range displayDocs {
 		idStr := ""
@@ -326,9 +325,8 @@ func lookupField(d bson.D, key string) (any, bool) {
 	return nil, false
 }
 
-// bsonSortTiers is MongoDB's cross-BSON-type sort order collapsed into tiers. Numeric aliases share a tier
-// (compared by value). Type bracketing bites only across tiers (a string $gt never matches an ObjectId).
-// minKey/maxKey bound the order.
+// bsonSortTiers collapses MongoDB's cross-type sort order into tiers; numeric aliases share one (compared
+// by value). Type bracketing bites only across tiers. minKey/maxKey bound the order.
 var bsonSortTiers = [][]string{
 	{"minKey"},
 	{"null"},
@@ -414,9 +412,9 @@ func bsonTypeAliasFor(v any) (string, bool) {
 	}
 }
 
-// keysetIDCondition: a bare {_id:{$gt/$lt: boundary}} matches only _id values of the boundary's BSON type
-// (query comparison type-brackets), so with mixed _id types (applyInsert mints ObjectIds) a page ending on
-// one type strands the rest. An $or over every type on the correct side closes that and stays indexable.
+// keysetIDCondition: a bare {_id:{$gt/$lt: boundary}} matches only the boundary's BSON type, stranding
+// pages with mixed _id types (applyInsert mints ObjectIds). An $or over every type on the right side fixes
+// it and stays indexable.
 func keysetIDCondition(cmpOp string, boundaryID any) bson.D {
 	direct := bson.D{{Key: "_id", Value: bson.D{{Key: cmpOp, Value: boundaryID}}}}
 	alias, ok := bsonTypeAliasFor(boundaryID)
@@ -438,9 +436,8 @@ func keysetIDCondition(cmpOp string, boundaryID any) bson.D {
 	}}}
 }
 
-// mergeKeysetIDCondition combines the keyset boundary with the caller's _id constraint. Folding into one
-// document drops a scalar _id when setField overwrites it; $and handles either shape and avoids duplicate
-// operators. The flatten fast path fires only for a bare (non-widened) idCond.
+// mergeKeysetIDCondition combines the boundary with the caller's _id constraint via $and: one document
+// would let setField drop a scalar _id. The flatten fast path fires only for a bare idCond.
 func mergeKeysetIDCondition(baseFilter bson.D, cmpOp string, boundaryID any) bson.D {
 	idCond := keysetIDCondition(cmpOp, boundaryID)
 	if len(idCond) == 1 && idCond[0].Key == "_id" {

@@ -1,6 +1,5 @@
-// Package mongo is the native Go MongoDB adapter. literal.go is a port of literal.ts: the JSON5-lite
-// tokenizer and BSON-constructor parser behind every Mongo text surface. No eval or expression evaluator:
-// user text must never reach one.
+// Package mongo is the native Go MongoDB adapter. literal.go is the JSON5-lite tokenizer and
+// BSON-constructor parser behind every Mongo text surface; no eval, since user text must never reach one.
 package mongo
 
 import (
@@ -582,9 +581,8 @@ func tryResolveEJSONWrapper(d bson.D) (any, bool) {
 	return out[0].Value, true
 }
 
-// ResolveEJSONWrappers replaces extended-JSON wrapper objects with the BSON value they denote.
-// Already-resolved BSON instances fall through the default case untouched (walking their fields would be
-// wrong).
+// ResolveEJSONWrappers replaces extended-JSON wrapper objects with their BSON values; already-resolved BSON
+// falls through the default case untouched.
 func ResolveEJSONWrappers(value any) any {
 	switch v := value.(type) {
 	case bson.A:

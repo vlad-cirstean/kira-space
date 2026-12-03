@@ -1,6 +1,5 @@
-// Ported from mongo.spec.ts; the spec numbering stays in test names. Four load-bearing cases, none
-// softened: _id text/parser round-trip, byte-stable EJSON, field order surviving a read, cancel asserted
-// server-side via killOp.
+// Mongo conformance. Never soften: _id text/parser round-trip, byte-stable EJSON, field order surviving a
+// read, cancel asserted server-side via killOp.
 package mongo_test
 
 import (
@@ -425,9 +424,8 @@ func TestMongo_Read_Filter(t *testing.T) {
 	}
 }
 
-// A scalar _id filter plus a keyset token must keep the scalar: it failed the old merge's operator-document
-// assertion and the boundary overwrote it. A hand-minted token simulates a resuming client. If the filter
-// survives only widget-9 returns; otherwise every widget past the boundary matches.
+// A scalar _id filter plus a keyset token must keep the scalar (a hand-minted token simulates a resuming
+// client): if it survives only widget-9 returns, otherwise every widget past the boundary matches.
 func TestMongo_Read_KeysetWithScalarIDFilter(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
