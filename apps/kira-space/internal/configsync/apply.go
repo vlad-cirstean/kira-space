@@ -17,7 +17,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// Preview is what a pull would do.
 type Preview struct {
 	Token  string     `json:"token"`
 	Commit string     `json:"commit"`
@@ -25,19 +24,15 @@ type Preview struct {
 	Files  []FileDiff `json:"files"`
 }
 
-// ApplyResult counts what a pull did.
 type ApplyResult struct {
-	// Applied is the number of files written or removed.
 	Applied int `json:"applied"`
-	// Kept is the number of conflicted units left as they were locally.
-	Kept int `json:"kept"`
-	// Blocked is the number of units the gate refused.
+	Kept    int `json:"kept"`
 	Blocked int `json:"blocked"`
-	// Backup is the folder holding the replaced files, "" when none was replaced.
+	// Backup is the folder holding the replaced files, "" when none.
 	Backup string `json:"backup"`
 }
 
-// Preview computes the plan for the fetched commit and opens a ten-minute, single-use session. Each call has its own token; earlier ones stay valid.
+// Preview computes the plan for the fetched commit and opens a ten-minute, single-use session.
 func (s *Service) Preview(ctx context.Context) (Preview, error) {
 	s.opMu.Lock()
 	defer s.opMu.Unlock()
@@ -86,7 +81,6 @@ type journalEntry struct {
 	Existed bool   `json:"existed"`
 }
 
-// journal is .sync/apply.json, present only while an apply runs.
 type journal struct {
 	State     string         `json:"state"`
 	Backup    string         `json:"backup"`
@@ -105,7 +99,8 @@ type pending struct {
 	res fileResult
 }
 
-// Apply writes the previewed plan. choices maps a conflicted row id to mine or shared (default mine).
+// Apply writes the previewed plan; choices maps a conflicted row id to mine or shared (default
+// mine).
 func (s *Service) Apply(ctx context.Context, token string, choices map[string]string) (ApplyResult, error) {
 	s.opMu.Lock()
 	defer s.opMu.Unlock()
@@ -132,7 +127,8 @@ func (s *Service) Apply(ctx context.Context, token string, choices map[string]st
 	}
 	s.pruneBackups()
 	if s.o.Repos != nil && slices.ContainsFunc(work, func(w pending) bool { return w.fp.module == reposModule }) {
-		// The repo config store sees the files now, so the ADE board and Git clients do not wait for the watcher.
+		// The repo config store sees the files now, so the board and Git clients do not wait for
+		// the watcher.
 		s.o.Repos.Reload()
 	}
 	out.Applied, out.Backup = len(work), jr.Backup
@@ -145,7 +141,7 @@ func (s *Service) Apply(ctx context.Context, token string, choices map[string]st
 }
 
 // freshBackupDir names a backup dir that does not exist yet, so two applies in one second never
-// share (and overwrite) a backup. The suffix keeps the lexicographic prune order.
+// overwrite one; the suffix keeps prune order.
 func (s *Service) freshBackupDir(now time.Time) string {
 	base := filepath.Join(s.o.Home, "backups", "configsync-"+now.UTC().Format("20060102T150405Z"))
 	dir := base
@@ -155,7 +151,6 @@ func (s *Service) freshBackupDir(now time.Time) string {
 	return dir
 }
 
-// addSession stores sess, dropping expired sessions and, past maxSessions, the oldest. mu is held.
 func (s *Service) addSession(sess *session) {
 	now := s.now()
 	for tok, o := range s.sessions {
@@ -175,7 +170,6 @@ func (s *Service) addSession(sess *session) {
 	s.sessions[sess.token] = sess
 }
 
-// takeSession spends the preview session and checks nothing moved since it was made.
 func (s *Service) takeSession(ctx context.Context, token string) (*plan, error) {
 	s.mu.Lock()
 	sess := s.sessions[token]
@@ -212,8 +206,6 @@ func (s *Service) takeSession(ctx context.Context, token string) (*plan, error) 
 	return sess.plan, nil
 }
 
-// collect decides every file under choices: the writes, the files whose merge base must not move,
-// and the counts.
 func (s *Service) collect(p *plan, choices map[string]string) (work []pending, skipBase map[*filePlan]bool, out ApplyResult) {
 	skipBase = map[*filePlan]bool{}
 	now := s.now()
@@ -239,8 +231,8 @@ func (s *Service) collect(p *plan, choices map[string]string) (work []pending, s
 	return work, skipBase, out
 }
 
-// commit runs the journaled write: backup, journal, staged base, files, journal committed, base
-// swap. A failure before the committed journal rolls every file back.
+// commit runs the journaled write: backup, journal, staged base, files, committed journal, base
+// swap; a failure before the commit rolls back.
 func (s *Service) commit(p *plan, jr journal, work []pending, skipBase map[*filePlan]bool) error {
 	if err := s.backup(jr, work); err != nil {
 		return err
@@ -288,7 +280,6 @@ func (s *Service) writeJournal(jr journal) error {
 	return fileservice.Host().WriteFile(s.journalPath(), b, 0o644)
 }
 
-// backup copies every file the apply replaces or removes.
 func (s *Service) backup(jr journal, work []pending) error {
 	for _, w := range work {
 		if !w.fp.oursOK {
@@ -302,7 +293,6 @@ func (s *Service) backup(jr journal, work []pending) error {
 	return nil
 }
 
-// stageBase builds base.next: the current base with every non-blocked unit set to its shared version.
 func (s *Service) stageBase(p *plan, skip map[*filePlan]bool) error {
 	root := syncDir(s.o.Home)
 	next := filepath.Join(root, baseNextDir)
@@ -334,7 +324,7 @@ func (s *Service) stageBase(p *plan, skip map[*filePlan]bool) error {
 	return s.stageRepoBase(p, next)
 }
 
-// finish swaps base.next in and records the applied commit, then drops the journal. It is safe to repeat.
+// finish swaps base.next in, records the applied commit, drops the journal; safe to repeat.
 func (s *Service) finish(jr journal) error {
 	root := syncDir(s.o.Home)
 	next, cur, prev := filepath.Join(root, baseNextDir), filepath.Join(root, baseDir), filepath.Join(root, baseDir+".prev")
@@ -367,7 +357,6 @@ func finishState(home string, jr journal) error {
 	return nil
 }
 
-// rollback restores every journaled file from the backup and drops the staged base and the journal.
 func (s *Service) rollback(jr journal) {
 	if err := rollbackFiles(s.o.Home, jr); err != nil {
 		slog.Error("config sync: rollback failed", "scope", "configsync", "err", err)
@@ -406,7 +395,7 @@ func rollbackFiles(home string, jr journal) error {
 }
 
 // Recover settles an apply a crash cut short: an applying journal rolls back, a committed one
-// finishes. Run at boot before the module stores start.
+// finishes; run at boot.
 func Recover(home string) error {
 	b, err := fileservice.Host().ReadFile(filepath.Join(syncDir(home), journalFile))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -435,7 +424,6 @@ func Recover(home string) error {
 	return finishState(home, jr)
 }
 
-// pruneBackups keeps the newest keepBackups configsync backups.
 func (s *Service) pruneBackups() {
 	dir := filepath.Join(s.o.Home, "backups")
 	ents, err := fileservice.Host().ReadDir(dir)

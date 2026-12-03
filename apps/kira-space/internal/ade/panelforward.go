@@ -18,7 +18,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Collects the user's task panel edits and forwards them, as diffs, to the agents in the task's current step.
+// Collects the user's task panel edits and forwards them, as diffs, to the agents in the task's
+// current step.
 
 const (
 	panelItemKindNote     = "note"
@@ -51,8 +52,8 @@ type panelEdits struct {
 	byTask map[string]*pendingSet
 }
 
-// forwardTargets lists the sessions running in the task's current step: reachable ones hold a bound terminal;
-// headless runs and TUI rows without one take no message. Mirrors stageSessions: branch sessions never qualify.
+// forwardTargets lists the sessions running in the task's current step; reachable ones hold a bound
+// terminal. Mirrors stageSessions.
 func (b *TaskBoard) forwardTargets(tc *taskCtx, step string) (reach, unreach []model.AdeSession, err error) {
 	if step == "" || step == entryDone {
 		return nil, nil, nil
@@ -106,14 +107,13 @@ func panelBadge(tc *taskCtx, r model.AdeSession) string {
 	return name
 }
 
-// userTrigger says the call comes from the user's own action, not from an agent or the app.
 func userTrigger(ctx context.Context) bool {
 	o, ok := oplog.OriginFrom(ctx)
 	return ok && o.Trigger == oplog.TriggerUser
 }
 
-// recordPanelEdit adds a user edit to the task's pending set. It is a no-op when no session runs in
-// the step. A later edit of the same item keeps its first before value; an edit that undoes itself drops out.
+// recordPanelEdit adds a user edit to the pending set; a later edit keeps its first before value,
+// and a self-undoing edit drops out.
 func (b *TaskBoard) recordPanelEdit(taskID, key, kind, label, before, after string) {
 	tc, err := b.loadTaskCtx(taskID)
 	if err != nil || tc.task.Kind == model.AdeTaskKindReview {
@@ -167,8 +167,8 @@ func removeString(s []string, v string) []string {
 	return out
 }
 
-// pendingFor returns the task's pending set when it still matches the step and a session runs in it;
-// otherwise it drops the set. The caller holds panelEdits.mu.
+// pendingFor returns the pending set when it still matches the step and a session runs in it; else
+// it drops it. Caller holds panelEdits.mu.
 func (b *TaskBoard) pendingFor(taskID, step string, running bool) *pendingSet {
 	set := b.panelEdits.byTask[taskID]
 	if set == nil {
@@ -187,7 +187,6 @@ func (b *TaskBoard) clearPending(taskID string) {
 	b.panelEdits.mu.Unlock()
 }
 
-// textDiff is a unified diff of two texts without the file headers.
 func textDiff(before, after string) string {
 	if before != "" && !strings.HasSuffix(before, "\n") {
 		before += "\n"
@@ -197,7 +196,6 @@ func textDiff(before, after string) string {
 	}
 	out, err := udiff.ToUnified("a", "b", before, udiff.Lines(before, after), panelDiffContext)
 	if err != nil {
-		// Lines yields edits consistent with before; fall back to the plain two-sided form.
 		return lineDiff(before, after)
 	}
 	lines := strings.Split(strings.TrimRight(out, "\n"), "\n")
@@ -207,7 +205,6 @@ func textDiff(before, after string) string {
 	return strings.Join(lines, "\n")
 }
 
-// lineDiff is the one-line-per-side form of links and the title.
 func lineDiff(before, after string) string {
 	var lines []string
 	if before != "" {
@@ -226,7 +223,6 @@ func (it *pendingItem) diff() string {
 	return lineDiff(it.before, it.after)
 }
 
-// cutDiff keeps at most maxLines lines and maxBytes bytes of diff and ends a cut diff with a marker.
 func cutDiff(diff string, maxLines, maxBytes int) string {
 	lines := strings.Split(diff, "\n")
 	keep, size := 0, 0
@@ -241,7 +237,6 @@ func cutDiff(diff string, maxLines, maxBytes int) string {
 	return strings.Join(append(lines[:keep:keep], marker), "\n")
 }
 
-// composePanelMessage renders the pending items as the message pasted into the agents.
 func (b *TaskBoard) composePanelMessage(set *pendingSet) string {
 	vars := llmprompts.PanelForwardVars{Items: make([]llmprompts.PanelForwardItemVar, 0, len(set.order))}
 	budget := panelMaxMessageSize - panelMessageReserve
@@ -263,8 +258,8 @@ func toWireTargets(tc *taskCtx, rows []model.AdeSession) []adewire.ForwardTarget
 	return out
 }
 
-// PanelForward lists the panel edits not yet sent to the agents running in the task's step, the agents
-// that would take them, and the exact message.
+// PanelForward lists the panel edits not yet sent, the agents that would take them, and the exact
+// message.
 func (b *TaskBoard) PanelForward(_ context.Context, taskID string) (adewire.PanelForward, error) {
 	out := adewire.PanelForward{Items: []adewire.PanelForwardItem{}, Targets: []adewire.ForwardTarget{}}
 	tc, err := b.loadTaskCtx(taskID)
@@ -298,8 +293,8 @@ func (b *TaskBoard) PanelForward(_ context.Context, taskID string) (adewire.Pane
 	return out, nil
 }
 
-// ForwardPanelEdits pastes the pending panel edits into every reachable agent of the step. One
-// delivery clears the set, since the agents share the step and a second forward would paste it again.
+// ForwardPanelEdits pastes the pending panel edits into every reachable agent of the step; one
+// delivery clears the set.
 func (b *TaskBoard) ForwardPanelEdits(_ context.Context, taskID string) (adewire.PanelForwardResult, error) {
 	mu := b.taskMu(taskID)
 	mu.Lock()
@@ -358,17 +353,14 @@ func (b *TaskBoard) ForwardPanelEdits(_ context.Context, taskID string) (adewire
 	return res, errors.Join(errs...)
 }
 
-// DismissPanelEdits drops the task's pending panel edits without sending them.
 func (b *TaskBoard) DismissPanelEdits(_ context.Context, taskID string) error {
 	b.clearPending(taskID)
 	b.notifyBoardWith(taskChanged(taskID))
 	return nil
 }
 
-// panelTime formats a millisecond stamp for a label.
 func panelTime(ms int64) string { return time.UnixMilli(ms).Format("15:04") }
 
-// withPath puts a file's relative path in a label, so the interactive agent edits that file.
 func withPath(label, rel string) string {
 	if rel == "" {
 		return label
@@ -387,7 +379,6 @@ func handoverLabel(h model.AdeHandover) string {
 	return withPath("handover", h.RelPath) + fmt.Sprintf(" (%s to %s)", cmpNonEmpty(h.FromStepName, h.FromStepID), cmpNonEmpty(h.ToStepName, h.ToStepID))
 }
 
-// recordHandover records a note or handover body change.
 func (b *TaskBoard) recordHandover(h model.AdeHandover, before, after string) {
 	kind, label := panelItemKindHandover, handoverLabel(h)
 	if h.State == model.AdeHandoverNote {
@@ -428,7 +419,6 @@ func (b *TaskBoard) recordHost(taskID, before, after string) {
 	b.recordPanelEdit(taskID, "link:host", panelItemKindLink, "host link in links.yaml", hostText(before), hostText(after))
 }
 
-// recordTaskEdit records the title, Jira and host slot changes of a user task update.
 func (b *TaskBoard) recordTaskEdit(prev, next model.AdeTask) {
 	if prev.Title != next.Title {
 		b.recordPanelEdit(next.ID, "field:title", panelItemKindField, "task title", prev.Title, next.Title)

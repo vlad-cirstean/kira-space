@@ -13,9 +13,6 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Agent restore offer: what a quit or crash cut, offered once per boot.
-
-// Agent item kinds, modes, continue support and states on the wire.
 const (
 	AgentKindRun     = "run"
 	AgentKindSession = "session"
@@ -30,35 +27,30 @@ const (
 	AgentUnavailable = "unavailable"
 )
 
-// AgentItem is one agent offered again. ID is `run:<runId>` or `session:<sessionId>`.
 type AgentItem struct {
-	ID          string `json:"id"`
-	Kind        string `json:"kind"`
-	RunID       string `json:"runId"`
-	SessionID   string `json:"sessionId"`
-	TaskID      string `json:"taskId"`
-	TaskTitle   string `json:"taskTitle"`
-	BranchID    string `json:"branchId"`
-	BranchLabel string `json:"branchLabel"`
-	Step        string `json:"step"`
-	Provider    string `json:"provider"`
-	Mode        string `json:"mode"`
-	// Working says the agent was mid-turn when Kira stopped; false when idle, waiting for input or unknown.
-	Working bool `json:"working"`
-	// Continue is whether the user may ask the agent to carry on: optional, or required.
+	ID              string `json:"id"`
+	Kind            string `json:"kind"`
+	RunID           string `json:"runId"`
+	SessionID       string `json:"sessionId"`
+	TaskID          string `json:"taskId"`
+	TaskTitle       string `json:"taskTitle"`
+	BranchID        string `json:"branchId"`
+	BranchLabel     string `json:"branchLabel"`
+	Step            string `json:"step"`
+	Provider        string `json:"provider"`
+	Mode            string `json:"mode"`
+	Working         bool   `json:"working"`
 	Continue        string `json:"continue"`
 	ContinueDefault bool   `json:"continueDefault"`
 	State           string `json:"state"`
 	Reason          string `json:"reason"`
 }
 
-// AgentChoice names an offered agent and whether the user ticked Continue.
 type AgentChoice struct {
 	ID       string `json:"id"`
 	Continue bool   `json:"continue"`
 }
 
-// AgentOutcome is one agent's restore result: a TUI launch to open, or the run queued in the background.
 type AgentOutcome struct {
 	ID     string
 	Launch *adewire.Launch
@@ -78,7 +70,6 @@ func (o offerItem) id() string {
 	return AgentKindSession + ":" + o.session.Session.ID
 }
 
-// restoreOffer holds the agent offer of this boot. The zero value is empty and usable.
 type restoreOffer struct {
 	mu    sync.Mutex
 	items []offerItem
@@ -113,8 +104,8 @@ func (o *restoreOffer) drop(id string) {
 	o.items = slices.DeleteFunc(o.items, func(it offerItem) bool { return it.id() == id })
 }
 
-// fillRestoreOffer builds the offer after boot recovery: resumable runs, then marked TUI rows. A run
-// whose conversation a TUI row also holds (a taken-over run) is dropped, the TUI row wins.
+// fillRestoreOffer builds the offer after boot recovery: resumable runs, then marked TUI rows; a
+// run a TUI row also holds is dropped.
 func (b *TaskBoard) fillRestoreOffer(runs []model.AdeRun) {
 	marks, err := b.deps.Sessions.TakeRestoreSessions()
 	if err != nil {
@@ -138,11 +129,10 @@ func (b *TaskBoard) fillRestoreOffer(runs []model.AdeRun) {
 	b.restore.set(items)
 }
 
-// CloseAgentOffer forgets the agent offer. Every agent stays reachable on the board.
 func (b *TaskBoard) CloseAgentOffer() { b.restore.set(nil) }
 
-// AgentRestoreState plans every offered agent against the board as it is now. An item the user
-// already took over or resumed leaves the offer.
+// AgentRestoreState plans every offered agent against the board as it is now; an item already taken
+// over or resumed leaves.
 func (b *TaskBoard) AgentRestoreState() []AgentItem {
 	var out []AgentItem
 	ctxs := map[string]*taskCtx{}
@@ -157,7 +147,6 @@ func (b *TaskBoard) AgentRestoreState() []AgentItem {
 	return out
 }
 
-// restoreItem plans one offered agent; keep is false when it is no longer pending (resumed elsewhere).
 func (b *TaskBoard) restoreItem(it offerItem, ctxs map[string]*taskCtx) (item AgentItem, keep bool) {
 	var taskID, branchID, providerID, stepID string
 	if it.run != nil {
@@ -227,7 +216,6 @@ func (b *TaskBoard) restoreItem(it offerItem, ctxs map[string]*taskCtx) (item Ag
 	return item, true
 }
 
-// isLatestAttempt says run is the newest attempt of its step on its branch, the check a resume makes.
 func (b *TaskBoard) isLatestAttempt(tc *taskCtx, run model.AdeRun) bool {
 	plan, err := b.plan(tc)
 	if err != nil {
@@ -241,9 +229,8 @@ func (b *TaskBoard) isLatestAttempt(tc *taskCtx, run model.AdeRun) bool {
 	return ok && latest.ID == run.ID
 }
 
-// RestoreAgent restores one offered agent: a step run resumes in the background when Continue was ticked,
-// else opens in a terminal without a message; a TUI session reopens in its terminal, submitting the
-// continue line when ticked. Only success drops the item from the offer.
+// RestoreAgent restores one offered agent: a step run resumes when Continue was ticked, else a
+// terminal opens; only success drops the item.
 func (b *TaskBoard) RestoreAgent(ctx context.Context, c AgentChoice) AgentOutcome {
 	out := AgentOutcome{ID: c.ID}
 	it, ok := b.restore.find(c.ID)
@@ -267,7 +254,6 @@ func (b *TaskBoard) RestoreAgent(ctx context.Context, c AgentChoice) AgentOutcom
 	return out
 }
 
-// reopenSession resumes a stopped TUI row in a terminal.
 func (b *TaskBoard) reopenSession(ctx context.Context, sessionID string, cont bool) (*adewire.Launch, error) {
 	tr, err := b.tracker()
 	if err != nil {
@@ -294,8 +280,8 @@ func (b *TaskBoard) reopenSession(ctx context.Context, sessionID string, cont bo
 	return &l, nil
 }
 
-// resumeRunInTUI opens the conversation of a run a restart stopped in a terminal, without a message.
-// The run's resume spec is cleared after, so the board cannot resume the same conversation twice.
+// resumeRunInTUI opens a stopped run's conversation in a terminal, clearing its resume spec so the
+// board cannot resume it twice.
 func (b *TaskBoard) resumeRunInTUI(ctx context.Context, runID string) (*adewire.Launch, error) {
 	tr, err := b.tracker()
 	if err != nil {

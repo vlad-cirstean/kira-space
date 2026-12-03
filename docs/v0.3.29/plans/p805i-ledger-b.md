@@ -8,6 +8,9 @@
 - apps/kira-space/internal/gitreview/resolve.go:116 (31 words): multi-step invariant, base resolution order.
 - apps/kira-space/internal/gitsession/incremental.go:310 (38 words): grammar table, the FileDelta tiers 0 to 2.
 
+- apps/kira-space/internal/codeworkspace/textpos.go:5 (82 words): grammar or state table, numbered position rules
+- apps/kira-space/internal/gitsession/comments.go:221 (35 words): grammar or state table, anchor tiers
+
 ## Cross-stream
 
 ## False positives

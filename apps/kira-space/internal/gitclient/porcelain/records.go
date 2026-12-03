@@ -5,31 +5,30 @@ import (
 	"errors"
 )
 
-// fieldDelim is `%x1f`, used only where the hostile field is provably last (StashFormat's %gs), so SplitLimitedFields' absorb-the-last-field keeps a literal 0x1f safe.
-// LogFormat, ScanFormat, RefsFormat and TagRefsFormat use NUL: author, committer and tagger names can carry 0x1f.
+// fieldDelim is `%x1f`, only where the hostile field is provably last (StashFormat's %gs); other
+// formats use NUL, as names can carry 0x1f.
 const fieldDelim = 0x1f
 
-// maxRemainderBytes bounds unterminated data RecordSplitter buffers across Push calls, so a killed or crashed process cannot grow it
-// without limit. It sits far above any plausible single record.
+// maxRemainderBytes bounds unterminated data RecordSplitter buffers across Push calls, so a killed
+// process cannot grow it.
 const maxRemainderBytes = 64 << 20
 
-// ErrRecordTooLarge is returned by Push when an unterminated record exceeds maxRemainderBytes: a defensive cap git output never approaches.
+// ErrRecordTooLarge is returned by Push when an unterminated record exceeds maxRemainderBytes.
 var ErrRecordTooLarge = errors.New("porcelain: an unterminated record exceeded the remainder cap")
 
-// RecordSplitter splits delimiter-terminated output across arbitrarily sized chunks. Push returns fresh
-// copies, never slices of the chunk or internal buffer, both of which may be reused.
+// RecordSplitter splits delimiter-terminated output across arbitrary chunks; Push returns fresh
+// copies, as chunk and buffer are reused.
 type RecordSplitter struct {
 	delim     byte
 	remainder []byte
 }
 
-// NewRecordSplitter constructs a splitter over delim (git's `-z` NUL for every caller today).
 func NewRecordSplitter(delim byte) *RecordSplitter {
 	return &RecordSplitter{delim: delim}
 }
 
-// Push returns every complete record, including ones begun in earlier chunks. Unreturned records stay
-// queued in the remainder; keep calling Push (or Flush at the end).
+// Push returns every complete record, including ones begun in earlier chunks; unreturned records
+// stay queued.
 func (s *RecordSplitter) Push(chunk []byte) ([][]byte, error) {
 	s.remainder = append(s.remainder, chunk...)
 	var records [][]byte
@@ -49,8 +48,8 @@ func (s *RecordSplitter) Push(chunk []byte) ([][]byte, error) {
 	return records, nil
 }
 
-// Flush returns the bytes remaining un-terminated and clears the buffer. A complete `-z` stream leaves nothing;
-// a process killed mid-write can leave a partial record, which Flush surfaces rather than drops.
+// Flush returns the bytes left un-terminated and clears the buffer; a process killed mid-write
+// leaves a partial record it surfaces.
 func (s *RecordSplitter) Flush() []byte {
 	if len(s.remainder) == 0 {
 		return nil
@@ -60,20 +59,19 @@ func (s *RecordSplitter) Flush() []byte {
 	return rest
 }
 
-// FieldGrouper batches a flat NUL-delimited field stream into fixed-size records. git cannot put a NUL in any field value, so NUL is the one
-// delimiter safe in a non-last position, unlike 0x1f, which a hostile author/committer/tagger name or email can carry.
+// FieldGrouper batches a flat NUL-delimited field stream into fixed-size records; NUL is the one
+// delimiter safe in a non-last position.
 type FieldGrouper struct {
 	fieldCount int
 	pending    [][]byte
 }
 
-// NewFieldGrouper constructs a grouper over fieldCount (FieldCount/ScanFieldCount for every caller today).
 func NewFieldGrouper(fieldCount int) *FieldGrouper {
 	return &FieldGrouper{fieldCount: fieldCount}
 }
 
-// Push appends newFields (each token is one field, as RecordSplitter(0).Push returns them) and returns every complete
-// fieldCount-sized group now available, oldest first.
+// Push appends newFields and returns every complete fieldCount-sized group now available, oldest
+// first.
 func (g *FieldGrouper) Push(newFields [][]byte) [][][]byte {
 	g.pending = append(g.pending, newFields...)
 	var groups [][][]byte
@@ -86,7 +84,7 @@ func (g *FieldGrouper) Push(newFields [][]byte) [][][]byte {
 	return groups
 }
 
-// Flush returns the ungrouped fields and clears the buffer; non-empty only on a protocol violation (a stream ending mid-record).
+// Flush returns the ungrouped fields and clears the buffer; non-empty only on a protocol violation.
 func (g *FieldGrouper) Flush() [][]byte {
 	if len(g.pending) == 0 {
 		return nil
@@ -96,8 +94,8 @@ func (g *FieldGrouper) Flush() [][]byte {
 	return rest
 }
 
-// splitOneNULRecord splits one NUL-fielded record into fieldCount fields. raw must end with its trailing
-// NUL, which lands after the last field (probed on git 2.43.0).
+// splitOneNULRecord splits one NUL-fielded record into fieldCount fields; raw ends with its
+// trailing NUL.
 func splitOneNULRecord(raw []byte, fieldCount int) ([][]byte, error) {
 	if len(raw) == 0 || raw[len(raw)-1] != 0 {
 		return nil, errors.New("porcelain: NUL-fielded record missing its trailing NUL terminator")
@@ -109,8 +107,8 @@ func splitOneNULRecord(raw []byte, fieldCount int) ([][]byte, error) {
 	return fields, nil
 }
 
-// SplitLimitedFields splits b on delim into n fields; the last absorbs the rest, delimiters included.
-// Returns fewer than n only for a malformed record, so callers check the length.
+// SplitLimitedFields splits b on delim into n fields, the last absorbing the rest; fewer than n
+// only for a malformed record.
 func SplitLimitedFields(b []byte, delim byte, n int) [][]byte {
 	if n <= 0 {
 		return nil

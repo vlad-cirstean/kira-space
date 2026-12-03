@@ -8,36 +8,32 @@ import (
 	"github.com/kirathecat/kira-studio/internal/termtext"
 )
 
-// maxRetainedOutput and maxRetainedLines cap the final Result.Output transcript by total bytes and total lines, whichever hits first; independent of the streaming batch caps.
+// maxRetainedOutput and maxRetainedLines cap the Result.Output transcript by bytes and lines,
+// whichever hits first.
 const (
 	maxRetainedOutput = 256 << 10
 	maxRetainedLines  = 500
 )
 
-// maxBatchBytes/maxBatchLines/batchInterval set the streaming cadence: a batch is delivered when either cap
-// is hit or batchInterval elapses since the last delivery (the shape of gitops.Throttle, stdlib only).
+// maxBatchBytes, maxBatchLines and batchInterval set the streaming cadence: a batch ships on either
+// cap or the interval.
 const (
 	maxBatchBytes = 8 << 10
 	maxBatchLines = 64
 	batchInterval = 100 * time.Millisecond
 )
 
-// maxUnterminatedBuf bounds a stream's unterminated tail: past it the tail flushes as its own line. Other caps bound only split lines, so a process
-// never emitting '\n' (runaway loop, binary blob) would grow the buffer for the whole 15-minute timeout.
+// maxUnterminatedBuf bounds a stream's unterminated tail, which flushes as its own line: a process
+// never emitting '\n' would grow it.
 const maxUnterminatedBuf = 1 << 20
 
-// Line is one sanitized, already-newline-split output line, tagged by which stream it came from.
 type Line struct {
 	Stream string // "stdout" | "stderr"
 	Text   string
 }
 
-// outputCollector accumulates stdout/stderr into a bounded, sanitized transcript and delivers throttled,
-// capped batches to onBatch, sanitizing each line once. Write is safe from the two pipe goroutines. onBatch
-// (gitsession's conn.Emit) can be slow, so it never runs under mu. Ordering uses a ticket: reserveDelivery
-// takes the next sequence number while mu is held (O(1), no I/O); finishDelivery, after mu is released,
-// waits on deliverCond for its turn, calls onBatch and wakes the next. A delivery-order mutex held across
-// onBatch would let a later reserveDelivery block while holding mu.
+// outputCollector accumulates a bounded, sanitized transcript and delivers throttled batches to
+// onBatch, never under mu; tickets keep delivery order.
 type outputCollector struct {
 	onBatch func([]Line)
 	now     func() time.Time
@@ -68,7 +64,6 @@ func newOutputCollector(onBatch func([]Line)) *outputCollector {
 	return c
 }
 
-// streamWriter adapts one named stream onto io.Writer for cmd.Stdout/cmd.Stderr.
 type streamWriter struct {
 	c      *outputCollector
 	stream string
@@ -109,7 +104,8 @@ func (c *outputCollector) write(stream string, chunk []byte) {
 	c.finishDelivery(batch, ticket, reserved)
 }
 
-// flush runs once after the process exits: unterminated trailing bytes on either stream are emitted as a final line and any pending batch is delivered unconditionally.
+// flush runs once after the process exits: unterminated trailing bytes become a final line and any
+// pending batch is delivered.
 func (c *outputCollector) flush() {
 	c.mu.Lock()
 	c.closed = true
@@ -126,8 +122,8 @@ func (c *outputCollector) flush() {
 	c.awaitDrained()
 }
 
-// awaitDrained blocks until every reserved ticket has delivered, so a tick that claimed lines
-// before closed was set finishes its onBatch before flush returns.
+// awaitDrained blocks until every reserved ticket has delivered, so a tick claimed before closed
+// finishes before flush returns.
 func (c *outputCollector) awaitDrained() {
 	c.deliverMu.Lock()
 	for c.deliveredSeq != c.nextTicket {
@@ -136,7 +132,8 @@ func (c *outputCollector) awaitDrained() {
 	c.deliverMu.Unlock()
 }
 
-// tick is the idle-flush path, called periodically so a small pending batch that hits neither cap is delivered within about batchInterval (100ms cadence) even in a lull.
+// tick is the idle-flush path: a small pending batch is delivered within about batchInterval even
+// in a lull.
 func (c *outputCollector) tick() {
 	c.mu.Lock()
 	batch := c.takeBatchIfDueLocked(false)
@@ -145,8 +142,8 @@ func (c *outputCollector) tick() {
 	c.finishDelivery(batch, ticket, reserved)
 }
 
-// reserveDelivery runs under mu just before release: for a non-empty batch it takes the next ticket (a
-// counter increment under deliverMu, no I/O), fixing delivery order at formation order.
+// reserveDelivery runs under mu: a non-empty batch takes the next ticket, fixing delivery order at
+// formation order.
 func (c *outputCollector) reserveDelivery(batch []Line) (ticket uint64, reserved bool) {
 	if len(batch) == 0 {
 		return 0, false
@@ -158,8 +155,8 @@ func (c *outputCollector) reserveDelivery(batch []Line) (ticket uint64, reserved
 	return ticket, true
 }
 
-// finishDelivery runs after mu is released with reserveDelivery's ticket: it waits for earlier tickets,
-// calls onBatch, then passes the turn on, never holding mu while onBatch runs.
+// finishDelivery runs after mu is released: it waits for earlier tickets, calls onBatch, passes the
+// turn on.
 func (c *outputCollector) finishDelivery(batch []Line, ticket uint64, reserved bool) {
 	if !reserved {
 		return

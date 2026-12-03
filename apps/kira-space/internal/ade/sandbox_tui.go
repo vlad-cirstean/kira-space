@@ -19,32 +19,26 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// Confines the interactive session of a manual step.
-
-// tuiSandboxIn is where a manual session works: the folders it writes, the read-only repo roots
-// next to them, its cwd and the branch each worktree may advance.
+// tuiSandboxIn is where a manual session works: writable folders, read-only repo roots, its cwd and
+// each worktree's advancing branch.
 type tuiSandboxIn struct {
 	worktrees, read []string
 	runDir          string
 	branch          map[string]string
-	// taskDir is the task's file folder: writable, with its Kira-owned files denied. "" = none.
-	taskDir string
+	taskDir         string
 }
 
-// tuiSandboxPlan is a manual step's sandbox request for one launch.
 type tuiSandboxPlan struct {
 	sd adewire.StepSandbox
 	in tuiSandboxIn
 }
 
-// launchFiles are the Kira-written files the agent reads at start.
 type launchFiles struct {
 	read        []string
 	isolation   string
 	contextFile string
 }
 
-// liveTUISandbox is the sandbox of a running (or starting) interactive session.
 type liveTUISandbox struct {
 	sr      *sandboxRun
 	stop    func()
@@ -52,8 +46,8 @@ type liveTUISandbox struct {
 	done    bool
 }
 
-// manualSandboxPlan builds the plan of a manual session step from the folders its launch resolved: lines and cwd
-// come from launchDirs; folder is the task folder when the session works outside the repos or has none. Nil when the sandbox is off.
+// manualSandboxPlan builds a manual session step's plan from the launch's resolved folders; nil
+// when off.
 func (b *TaskBoard) manualSandboxPlan(sd adewire.StepSandbox, tc *taskCtx, lines []repoLine, cwd, folder string) (*tuiSandboxPlan, error) {
 	sd = sd.Normalized()
 	if agentsandbox.Access(sd.Access) == agentsandbox.AccessOff {
@@ -88,8 +82,8 @@ func (b *TaskBoard) manualSandboxPlan(sd adewire.StepSandbox, tc *taskCtx, lines
 	return &tuiSandboxPlan{sd: sd, in: in}, nil
 }
 
-// resumeSandboxPlan is manualSandboxPlan for a Take over of a manual step session: the folders are
-// resolved afresh and the session keeps its cwd.
+// resumeSandboxPlan is manualSandboxPlan for a Take over: folders are resolved afresh and the
+// session keeps its cwd.
 func (b *TaskBoard) resumeSandboxPlan(ctx context.Context, tc *taskCtx, rec *model.AdeSession, cwd string) (*tuiSandboxPlan, error) {
 	if rec.Mode != model.AdeSessionModeTUI || rec.StepID == "" || tc.wf == nil {
 		return nil, nil
@@ -123,8 +117,8 @@ func (b *TaskBoard) resumeSandboxPlan(ctx context.Context, tc *taskCtx, rec *mod
 	return b.manualSandboxPlan(step.Sandbox, tc, lines, cwd, folder)
 }
 
-// prepareTUISandbox resolves and prepares the sandbox of a manual session. It returns nil when the
-// board has no enforcer or the access is off: before any policy, wrapper or row exists.
+// prepareTUISandbox prepares a manual session's sandbox; nil without an enforcer or when access is
+// off.
 func (b *TaskBoard) prepareTUISandbox(ctx context.Context, recordID string, agent harness.Provider, plan *tuiSandboxPlan, files launchFiles) (*sandboxRun, error) {
 	if b.deps.Sandbox == nil || plan == nil {
 		return nil, nil
@@ -164,8 +158,8 @@ func (b *TaskBoard) prepareTUISandbox(ctx context.Context, recordID string, agen
 	return sr, nil
 }
 
-// applyTUISandbox puts the prepared sandbox on the launch: wrapper, permission flags, env where no
-// wrapper carries it, and the note on a new session's first message.
+// applyTUISandbox puts the prepared sandbox on the launch: wrapper, permission flags, env, and the
+// note on a new session's first message.
 func (b *TaskBoard) applyTUISandbox(pa *PrepareArgs, sr *sandboxRun, sd adewire.StepSandbox) {
 	pa.Sandbox = sr.prep.Exec
 	if sr.prep.Exec == nil {
@@ -186,7 +180,6 @@ func (b *TaskBoard) applyTUISandbox(pa *PrepareArgs, sr *sandboxRun, sd adewire.
 	}
 }
 
-// holdTUISandbox registers the live sandbox of a record and returns its release.
 func (b *TaskBoard) holdTUISandbox(recordID string, sr *sandboxRun) func() {
 	live := &liveTUISandbox{sr: sr}
 	b.runMu.Lock()
@@ -199,7 +192,6 @@ func (b *TaskBoard) holdTUISandbox(recordID string, sr *sandboxRun) func() {
 	return func() { b.endTUISandbox(recordID, live) }
 }
 
-// endTUISandbox stops the watch and drops the sandbox of a record.
 func (b *TaskBoard) endTUISandbox(recordID string, live *liveTUISandbox) {
 	b.runMu.Lock()
 	if live.done {
@@ -224,8 +216,8 @@ func (b *TaskBoard) endTUISandbox(recordID string, live *liveTUISandbox) {
 	_ = fileservice.Host().RemoveAll(live.sr.scratch)
 }
 
-// OnTUIAgentStarted is Tracker's agent-started target: the session row exists and the shell runs,
-// so the sandbox row is stored and the denial watch follows the shell's process tree.
+// OnTUIAgentStarted is Tracker's agent-started target: the sandbox row is stored and the denial
+// watch follows the shell's process tree.
 func (b *TaskBoard) OnTUIAgentStarted(recordID string, pid int) {
 	b.runMu.Lock()
 	live := b.tuiSandbox[recordID]
@@ -279,7 +271,6 @@ func (b *TaskBoard) countSessionDenials(sessionID string, delta int, listJSON st
 	}
 }
 
-// badgeSessions sets the sandbox badge of every session in out with one query.
 func (b *TaskBoard) badgeSessions(out []adewire.Session) {
 	if b.deps.SessionSandbox == nil {
 		return
@@ -302,7 +293,6 @@ func (b *TaskBoard) badgeSessions(out []adewire.Session) {
 	}
 }
 
-// SessionSandbox returns the stored sandbox of a manual step session: its policy, profile and denials.
 func (b *TaskBoard) SessionSandbox(_ context.Context, sessionID string) (adewire.RunSandboxDetail, error) {
 	if b.deps.SessionSandbox == nil {
 		return adewire.RunSandboxDetail{}, invalid("session %s has no sandbox", sessionID)
@@ -331,8 +321,8 @@ func (b *TaskBoard) SessionSandbox(_ context.Context, sessionID string) (adewire
 	return sandboxDetail(row.Access, row.Enforced, reason, row.Profile, row.PolicyJSON, row.DenialsJSON, row.DenialCount), nil
 }
 
-// sandboxTUI confines a manual session launch when its plan asks for it: it prepares the sandbox from
-// the launch's own files and applies it to pa. A resume that now runs unconfined drops its old row.
+// sandboxTUI confines a manual session launch when its plan asks; a resume that now runs unconfined
+// drops its old row.
 func (b *TaskBoard) sandboxTUI(ctx context.Context, pa *PrepareArgs, recordID string, agent harness.Provider, plan *tuiSandboxPlan, app *harness.AppConfig, mcpConfig string) (*sandboxRun, error) {
 	files := launchFiles{read: []string{mcpConfig}, isolation: pa.IsolationDir}
 	if app != nil {
