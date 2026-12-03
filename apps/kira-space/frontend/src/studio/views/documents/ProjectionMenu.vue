@@ -16,24 +16,26 @@ import { fieldNamesOnPage } from './page';
 import { nextDocumentProjectionOnClose } from './projection';
 import { useDocumentViewStore } from './state';
 
-// Same UI as views/grid/ColumnsMenu.vue, but a collection has no catalog: candidates are `fieldNamesOnPage()`, the loaded page's top-level field names, shared with the DocumentView.vue badge.
+// Same UI as ColumnsMenu.vue, but a collection has no catalog: candidates are `fieldNamesOnPage()`,
+// the loaded page's top-level fields, shared with the DocumentView.vue badge.
 const props = defineProps<{ tabId: string; caps: Caps | null }>();
 const documentViewStore = useDocumentViewStore();
 
-// A snapshot, not a computed: the checkbox list must not reshuffle if a background refresh lands while open.
+// A snapshot, not a computed: the list must not reshuffle if a background refresh lands while open.
 const fieldNames = fieldNamesOnPage(props.tabId);
 
 function currentProjection(): string[] | null {
   return useTabsStore().findDocumentTab(props.tabId)?.state.projection ?? null;
 }
 
-// Projection at open, apart from `selected`, so an untouched close tells "nothing changed" from "chose the same fields All would" (see onUnmounted).
-// fieldNames comes from the already projected page, so it can equal the active projection without meaning everything.
+// Projection at open, apart from `selected`, so close tells "nothing changed" from "chose what All
+// would": fieldNames comes from the projected page.
 const initialProjection = currentProjection();
 const initialSelected = new Set(initialProjection ?? fieldNames);
 const selected = ref<Set<string>>(new Set(initialSelected));
 
-// "everything" means an explicit All press only, never `selected` matching fieldNames.length by coincidence; a toggle or None is never everything.
+// "Everything" means an explicit All press only, never `selected` matching fieldNames.length by
+// coincidence.
 let explicitAll = false;
 
 function toggle(name: string): void {
@@ -50,7 +52,8 @@ function selectNone(): void {
   selected.value = new Set();
 }
 
-// Commits on unmount, preserving the close-commits-selection contract: the Popover unmounts content on every close reason (outside click, Escape, toggle button).
+// Commits on unmount: the Popover unmounts content on every close reason (outside click, Escape,
+// toggle).
 onUnmounted(() => {
   const next = nextDocumentProjectionOnClose(
     selected.value,

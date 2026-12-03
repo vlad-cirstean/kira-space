@@ -9,9 +9,8 @@ import { useApprovalsStore } from '@workbench/state/approvals';
 import { computed, ref } from 'vue';
 import { useSettingsStore } from '../../state/settings';
 
-// Values the agent asked the person to type, one grid row each. Needed values block Send; stored
-// ones sit in a collapsed box and may be replaced. Typed values live only in the approvals store
-// until sent.
+// Values the agent asked for. Needed ones block Send; stored ones may be replaced. Typed values
+// stay in the store until sent.
 const props = defineProps<{ itemId: string; inputs: readonly ApiInput[] }>();
 
 // Trigger spans the box; the content joins the panel grid so fields line up.

@@ -6,8 +6,8 @@ import { reactive } from 'vue';
 import { usePageSearchFilterStore } from '../shared/page/searchFilter';
 import { getPage } from './page';
 
-// Client-side filter over the fetched page, as grid/search.ts but simpler: one case-insensitive substring match across the five columns, no toggles or chunking.
-// Same for Kafka and SQS pages.
+// Client-side filter over the fetched page, as grid/search.ts but simpler: one case-insensitive
+// substring match across five columns; Kafka and SQS alike.
 interface StreamSearchState {
   query: string;
   matches: number[]; // row indices, ascending
@@ -22,11 +22,11 @@ export const useStreamSearchStore = defineStore('streamSearch', () => {
     delete searchState[tabId];
   }
 
-  // closeTab cannot import this leaf module, so it registers here like grid/search.ts.
+  // closeTab cannot import this leaf, so it registers here like grid/search.ts.
   registerTabRuntimeCleanup(clearSearchState);
 
-  // Not `streamRow(tabId, row)`: its cached reads made the first keystroke decode and cache every row, undoing setVisibleWindow pruning.
-  // Reads page chunks with a plain TextDecoder (as scan.ts scanners); each column is checked alone so an early short-column hit skips decoding the body.
+  // Not `streamRow`: its cached reads decoded every row on the first keystroke, undoing window
+  // pruning. Each column is checked alone.
   function rowMatches(
     page: StreamPage,
     row: number,
@@ -69,7 +69,7 @@ export const useStreamSearchStore = defineStore('streamSearch', () => {
     };
   }
 
-  // Matches are already ascending distinct row indices; the toggle only gates them, no de-dup pass.
+  // Matches are already ascending distinct row indices; the toggle only gates them.
   function matchedRows(tabId: string): number[] | null {
     if (!usePageSearchFilterStore().isSearchFiltering(tabId)) return null;
     return searchState[tabId]?.matches ?? null;

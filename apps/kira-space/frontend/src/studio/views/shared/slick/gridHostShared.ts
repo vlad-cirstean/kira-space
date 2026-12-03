@@ -4,10 +4,13 @@ import { GUTTER_WIDTH } from '../page/columns';
 import type { EdgeHash } from './cssLayers';
 import type { Selection } from './selection';
 
-// Shared by views/console/ConsoleSlickGrid.vue and views/grid/SlickGridHost.vue; biome.json's views/<kind>/* boundary is why they live here.
+// Shared by ConsoleSlickGrid.vue and SlickGridHost.vue; biome.json's views/<kind>/* boundary is why
+// they live here.
 
-/** The gutter column both hosts build first; they differ in formatter, cell testid and header "select all".
- *  `Column<any>`: `field` is a recursive `PathsToStringProps<T>` no type satisfies for arbitrary db column names. */
+/**
+ * Gutter column both hosts build first. `Column<any>`: `field` is a recursive type no db column
+ * name satisfies.
+ */
 export function gutterColumn(
   field: string,
   // biome-ignore lint/suspicious/noExplicitAny: see doc comment above.
@@ -29,7 +32,7 @@ export function gutterColumn(
     selectable: true,
     cssClass: 'kira-gutter',
     headerCssClass: 'kira-gutter-header',
-    // Never culled horizontally: the per-row sticky gutter must stay mounted while scrolled right.
+    // Never culled horizontally: the sticky per-row gutter must stay mounted when scrolled right.
     alwaysRenderColumn: true,
     formatter,
     cellAttrs: { 'data-testid': cellTestid },
@@ -37,7 +40,10 @@ export function gutterColumn(
   };
 }
 
-/** The drag fill preview; `fieldAtDisplayCol` returning `undefined` (reordered/hidden columns in SlickGridHost.vue) skips that cell. */
+/**
+ * Drag fill preview; `fieldAtDisplayCol` returning `undefined` (reordered or hidden column) skips
+ * that cell.
+ */
 export function computeCellFillHash(
   sel: Selection | null,
   renderedBounds: { start: number; end: number },
@@ -68,7 +74,10 @@ export function computeCellFillHash(
   return hash;
 }
 
-/** The visible-page-row-band arithmetic shared by both hosts' `onGridRendered`. Returns `null` where a host's guard returned early. */
+/**
+ * Visible page-row band arithmetic shared by both hosts' `onGridRendered`; `null` where a host's
+ * guard returned early.
+ */
 export function renderedPageRowBand(
   grid: { lastRenderedRowBounds: { start: number; end: number } },
   ds: { getLength: () => number; getItem: (pos: number) => { row: number } },
@@ -81,7 +90,7 @@ export function renderedPageRowBand(
   return { start, end, lo: Math.min(first.row, last.row), hi: Math.max(first.row, last.row) };
 }
 
-/** `getCellRangeSelector()` is `undefined` under row-only selection, so there is nothing to subscribe. */
+/** `getCellRangeSelector()` is `undefined` under row-only selection: nothing to subscribe. */
 export function subscribeRangeSelecting(
   eventHandler: SlickEventHandler,
   selectionModel: SlickHybridSelectionModel,
@@ -93,7 +102,7 @@ export function subscribeRangeSelecting(
   }
 }
 
-/** `getGrid` reads the caller's plain `let` `grid` fresh on fire (never a ref). */
+/** `getGrid` reads the caller's plain `let` `grid` fresh on fire, never a ref. */
 export function subscribeRowHeight(
   rowHeight: Ref<number>,
   getGrid: () => {

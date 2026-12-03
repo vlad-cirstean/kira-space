@@ -53,7 +53,7 @@ const consoleViewStore = useConsoleViewStore();
 const props = defineProps<{ tab: ConsoleTabRecord }>();
 const tabRef = computed(() => props.tab);
 
-// A console tab hydrates without loading anything, so no onLoad.
+// A console tab hydrates without loading, so no onLoad.
 const { needsReconnect, reconnecting, onReconnectAndLoad } = useConnectionGate(() => props.tab);
 
 // Results are read-only output: reconnecting restores the session, never reruns a statement.
@@ -222,7 +222,8 @@ function onGoToMatch(match: Match): void {
 }
 
 const rootEl = useTemplateRef<HTMLElement>('rootEl');
-// Capture: Monaco holds focus while typing. Same guard as the Explain button (needs a dialect, disabled while a run is blocked).
+// Capture: Monaco holds focus while typing. Same guard as the Explain button (needs a dialect,
+// disabled while a run is blocked).
 useShortcut(
   rootEl,
   ['view.explain'],

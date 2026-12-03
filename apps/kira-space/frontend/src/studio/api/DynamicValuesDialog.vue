@@ -24,16 +24,19 @@ import { useDynamicValuesStore } from './state/dynamicValues';
 
 const dynamicValuesStore = useDynamicValuesStore();
 
-// A read-only discovery surface for the dynamic-value catalogue; nothing here edits, saves or reaches Go. `catalog.ts` carries names only: a generated sample says what a description sentence would, for one call to a record this dialog loads anyway.
+// Read-only discovery surface for the dynamic-value catalogue; nothing here edits or reaches Go.
+// `catalog.ts` carries names only.
 const samples = reactive<Record<string, string>>({});
 
-// One vocabulary: this reference sheet teaches only the spelling the app offers. The `$name` catalogue still resolves but is not taught; a Postman import rewrites what it can up front.
+// One vocabulary: this sheet teaches only the spelling the app offers. The `$name` catalogue still
+// resolves but is not taught.
 interface CatalogueEntry {
   name: string;
 }
 const ALL_ENTRIES: CatalogueEntry[] = FAKE_NAMES.map((name): CatalogueEntry => ({ name }));
 
-// Awaits loadDynamicGenerator() on open (user-initiated, like *Generate data…*'s first open, the same memoised promise a send uses). One sample per name, regenerated each open; `generate` accepts either spelling (generators.ts dispatch).
+// Awaits loadDynamicGenerator() on open (the memoised promise a send uses). One sample per name,
+// regenerated each open.
 const surface = useTaskAction();
 const error = surface.error;
 onMounted(() =>
@@ -53,7 +56,7 @@ function reference(name: string): string {
   return `{{${name}}}`;
 }
 
-// Matches the name or its generated sample — a filter over the flat, merged list.
+// Matches the name or its generated sample: a filter over the flat merged list.
 const filterQuery = ref('');
 const isFiltered = computed(() => filterQuery.value.trim() !== '');
 const filteredEntries = computed(() => {

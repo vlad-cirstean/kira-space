@@ -5,8 +5,8 @@ import { data } from '../../bridge/data';
 import { confirmOverwrite, isChangedConflict } from '../../state/confirmOverwrite';
 import { reloadTabsForTarget } from '../../state/viewCommands';
 
-// Body behind documents/keyvalue/stream mutations.ts: resolve the tab, one data.mutate, reload the page, notify sibling tabs. `after` is an optional
-// tail (deleteKey's browseInvalidate). addKey opens a new tab, so does not use this.
+// Body behind documents/keyvalue/stream mutations.ts: resolve the tab, one data.mutate, reload,
+// notify siblings. `after` is an optional tail.
 export function createImmediateMutator<
   T extends { connectionId: string | null; path: string },
 >(opts: {
@@ -18,8 +18,10 @@ export function createImmediateMutator<
   tabId: string,
   ops: MutationRowOp[],
   after?: (tab: T & { connectionId: string }) => void | Promise<void>,
-  /** Sent after the user confirms a conflict: the same write without its guard. `confirm` defaults
-   *  to the changed-since-loaded question and `when` to a conflict flagged `details.changed`. */
+  /**
+   * Sent after the user confirms a conflict: the same write without its guard. `confirm` defaults
+   * to the changed-since-loaded question, `when` to `details.changed`.
+   */
   overwrite?: {
     ops: MutationRowOp[];
     confirm?: (detail: string) => Promise<boolean>;
@@ -35,12 +37,12 @@ export function createImmediateMutator<
       await data.mutate({ ...request, ops });
     } catch (err) {
       if (!overwrite || !(overwrite.when ?? isChangedConflict)(err)) throw err;
-      // Declined: nothing was written, so the caller keeps its edit open.
+      // Declined: nothing written, so the caller keeps its edit open.
       if (!(await (overwrite.confirm ?? confirmOverwrite)(errorText(err)))) return false;
       await data.mutate({ ...request, ops: overwrite.ops });
     }
-    // The write already succeeded: a failure below must not read as "mutation failed", since a retry duplicates non-idempotent writes
-    // (Redis list push, stream XADD). Each step has its own try/catch; failures are reported together afterward.
+    // The write already succeeded: a failure below must not read as "mutation failed", since a
+    // retry duplicates non-idempotent writes.
     const failures: string[] = [];
     try {
       await opts.reload(tabId);

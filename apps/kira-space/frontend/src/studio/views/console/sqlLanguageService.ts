@@ -5,10 +5,11 @@ import { type DdlSchema, namespaceFromCached, toSqlNamespace } from './ddl';
 import { sqlKeywordCompletionSource } from './sqlKeywordCompletion';
 import { RELATION_POSITION_RE, sqlSchemaCompletionSource } from './sqlSchemaCompletion';
 
-// A language service, not a language server: LSP isolation is unneeded (one editor, one renderer; the shipped build opens no local TCP port, docs/ARCHITECTURE.md Process model).
-// Three in-process providers over one DdlSchema via MonacoHost.vue's `completionSources`, `lintSource`, `hoverSource`.
+// A language service, not a language server: one editor, one renderer, no local TCP port. Three
+// in-process providers over one DdlSchema.
 
-// A relation name needing quotes gets `insert` set to its quoted form (identNeedsQuoting/quoteIdent); `label` stays bare for matching.
+// A relation name needing quotes gets `insert` set to its quoted form; `label` stays bare for
+// matching.
 function relationCompletionSource(
   relations: readonly string[],
   dialect: SqlDialect,
@@ -31,9 +32,10 @@ function relationCompletionSource(
   };
 }
 
-/** Layered: a DDL `schema` with tables wins, with `relations` merged at relation positions; else `cached`, also with `relations`.
- * With both empty, `relations` carries alone with a keyword source (`override` replaces language-data sources); all three empty is `undefined`.
- * Diagnostics and hover read the same effective schema, so completion never disagrees. */
+/**
+ * Layered: DDL `schema` with tables wins, `relations` merged at relation positions; else `cached`;
+ * both empty, `relations` alone. Hover and diagnostics share it.
+ */
 export function sqlCompletionSources(
   dialect: SqlDialect,
   schema: DdlSchema,
@@ -48,7 +50,7 @@ export function sqlCompletionSources(
   }
   if (cached.length > 0) {
     return [
-      // Relations from a container other than the cached one (a root-opened console) merge in.
+      // Relations from a container other than the cached one (root-opened console) merge in.
       sqlSchemaCompletionSource(dialect, namespaceFromCached(cached, dialect), relations),
       sqlKeywordCompletionSource(dialect),
     ];
