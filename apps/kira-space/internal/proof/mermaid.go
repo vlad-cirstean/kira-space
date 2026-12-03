@@ -12,16 +12,16 @@ const (
 	maxMermaidBlockLines = 1_000
 )
 
-// mermaidTypes are the header keywords a mermaid block may start with. Beta, plugin and
-// icon-loading types are left out, except the chart types the markdown view teaches.
+// mermaidTypes are the header keywords a mermaid block may start with; beta, plugin and
+// icon-loading types are out, except the markdown view's chart types.
 var mermaidTypes = []string{
 	"flowchart", "graph", "sequenceDiagram", "classDiagram", "stateDiagram", "stateDiagram-v2",
 	"erDiagram", "gantt", "journey", "gitGraph", "mindmap", "timeline",
 	"pie", "xychart-beta", "xychart",
 }
 
-// checkMermaid validates one mermaid block's source (LF-normalised, control-free). Its error text
-// completes a sentence the caller starts.
+// checkMermaid validates one block's source (LF-normalised, control-free); its error completes a
+// sentence the caller starts.
 func checkMermaid(src string) error {
 	if len(src) < 1 || len(src) > maxMermaidBlockBytes {
 		return fmt.Errorf("must be 1-%d bytes", maxMermaidBlockBytes)

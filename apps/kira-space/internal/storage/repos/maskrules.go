@@ -17,8 +17,8 @@ var maskRulesSelectColumns = []string{
 	kiraschema.ConnectionMaskRules.Correlate, kiraschema.ConnectionMaskRules.CreatedAt, kiraschema.ConnectionMaskRules.UpdatedAt,
 }
 
-// MaskRulesRepo reads connection_mask_rules, the projection of each connection file's masks: a
-// selectColumns const, a scan*Row(rowScanner) helper, each query ordered deterministically.
+// MaskRulesRepo reads connection_mask_rules, the projection of each connection file's masks:
+// selectColumns, a scan*Row helper, deterministic order.
 type MaskRulesRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
@@ -44,7 +44,8 @@ func scanMaskRuleRow(row rowScanner) (model.MaskRule, error) {
 	return r, nil
 }
 
-// ListForConnection orders by lower(table_name), lower(column_name), matching the unique index so case-colliding rules never come back arbitrarily.
+// ListForConnection orders by lower(table_name), lower(column_name), matching the unique index, so
+// case-colliding rules never reorder.
 func (r *MaskRulesRepo) ListForConnection(connectionID string) ([]model.MaskRule, error) {
 	c := kiraschema.ConnectionMaskRules
 	sb := r.Dialect.Select(maskRulesSelectColumns...).From(c.Table)
@@ -87,7 +88,8 @@ func (r *MaskRulesRepo) Get(id string) (*model.MaskRule, error) {
 	return rec, nil
 }
 
-// CountByConnection maps every connection id with a rule to its rule count, for the Settings glance and the document/stream refusal.
+// CountByConnection maps each connection id with a rule to its count, for Settings and the
+// document/stream refusal.
 func (r *MaskRulesRepo) CountByConnection() (map[string]int, error) {
 	c := kiraschema.ConnectionMaskRules
 	sb := r.Dialect.Select(c.ConnectionID, "COUNT(*)").From(c.Table).GroupBy(c.ConnectionID)

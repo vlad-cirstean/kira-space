@@ -10,7 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// SQLite primary result codes (sqlite3.h): an extended code (2067 for SQLITE_CONSTRAINT_UNIQUE) has the primary code in its low byte.
+// SQLite primary result codes (sqlite3.h): an extended code (2067 for SQLITE_CONSTRAINT_UNIQUE) has
+// the primary in its low byte.
 const (
 	cantOpen = 14
 	notADB   = 26
@@ -19,8 +20,8 @@ const (
 	readOnly = 8
 )
 
-// mapError classifies by the driver's numeric code, never message text. CONSTRAINT (19) and plain ERROR (1)
-// fall to E_QUERY with SQLite's message verbatim (Adapter rule 4).
+// mapError classifies by the driver's numeric code, never message text; CONSTRAINT (19) and ERROR
+// (1) fall to E_QUERY with SQLite's message (Adapter rule 4).
 func mapError(err error) error {
 	if err == nil {
 		return nil
@@ -43,7 +44,7 @@ func mapError(err error) error {
 		return adapters.New(adapters.CodeQuery, se.Error(), err)
 	}
 
-	// database/sql's "handle/conn/tx is already gone" sentinels: a statement used after the database closed.
+	// database/sql's "already gone" sentinels: a statement used after the database closed.
 	if errors.Is(err, sql.ErrConnDone) || errors.Is(err, sql.ErrTxDone) || errors.Is(err, driver.ErrBadConn) {
 		return adapters.New(adapters.CodeConnect, err.Error(), err)
 	}

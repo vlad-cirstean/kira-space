@@ -2,7 +2,8 @@ package adapters
 
 import "sync"
 
-// Guarded holds a value behind a mutex. Load copies out; Update applies fn in place. fn must not do I/O.
+// Guarded holds a value behind a mutex: Load copies out, Update applies fn in place; fn must not do
+// I/O.
 type Guarded[T any] struct {
 	mu sync.Mutex
 	v  T
@@ -22,7 +23,8 @@ func (g *Guarded[T]) Update(fn func(*T)) {
 	g.mu.Unlock()
 }
 
-// View runs fn under the lock. Needed when T holds a map or slice mutated in place by Update. fn must not do I/O.
+// View runs fn under the lock, needed when T holds a map or slice Update mutates; fn must not do
+// I/O.
 func (g *Guarded[T]) View(fn func(T)) {
 	g.mu.Lock()
 	fn(g.v)

@@ -6,8 +6,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// seedDatabase runs 0001_seed.sql against uri. Postgres's simple query protocol runs a multi-statement body
-// as one message, which pgx's Exec uses with no arguments.
+// seedDatabase runs 0001_seed.sql against uri; Postgres's simple protocol runs a multi-statement
+// body as one message, as pgx's Exec uses with no arguments.
 func seedDatabase(ctx context.Context, uri, sql string) error {
 	conn, err := pgx.Connect(ctx, uri)
 	if err != nil {
@@ -22,8 +22,8 @@ func seedDatabase(ctx context.Context, uri, sql string) error {
 // bigRowsCount is the big_rows row count.
 const bigRowsCount = 1_000_000
 
-// seedBigRows fills app.big_rows (empty after seedDatabase) with a million rows and ANALYZEs it, so reltuples feeds the
-// tree's "~N" detail and paging cases have real data.
+// seedBigRows fills app.big_rows with a million rows and ANALYZEs it, so reltuples feeds the tree's
+// "~N" and paging has real data.
 func seedBigRows(ctx context.Context, uri string) error {
 	conn, err := pgx.Connect(ctx, uri)
 	if err != nil {

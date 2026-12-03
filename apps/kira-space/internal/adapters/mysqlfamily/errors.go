@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// mapError maps a driver or server error to an *adapters.Error. go-sql-driver has no allowPublicKeyRetrieval gate, so there
-// are no RSA-key branches (errno 45044/45063).
+// mapError maps a driver or server error to an *adapters.Error; go-sql-driver has no
+// allowPublicKeyRetrieval gate, so no RSA-key branches (errno 45044/45063).
 func mapError(err error) *adapters.Error {
 	if err == nil {
 		return nil
@@ -37,8 +37,8 @@ func mapError(err error) *adapters.Error {
 	return adapters.New(adapters.CodeQuery, message, err)
 }
 
-// withErrno records the server error number as the `sqlErrno` detail. The console reads it to tell
-// a statement the parser rejected (1064: no implicit commit ran) from one that failed later.
+// withErrno records the server error number as `sqlErrno`, so the console tells parser rejections
+// (1064) from later failures.
 func withErrno(e *adapters.Error, number uint16) *adapters.Error {
 	return e.WithDetails(`{"sqlErrno":` + strconv.Itoa(int(number)) + `}`)
 }

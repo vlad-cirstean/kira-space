@@ -6,8 +6,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// LaneOption marks a config opened as a DB MCP read lane (Options key): drivers that pool on
-// their own cap the pool, since a lane serves one agent call at a time.
+// LaneOption marks a config opened as a DB MCP read lane; pooling drivers cap the pool.
 const LaneOption = "kiraReadLane"
 
 // LanePoolSize is the pool cap for a lane on a driver that pools on its own.

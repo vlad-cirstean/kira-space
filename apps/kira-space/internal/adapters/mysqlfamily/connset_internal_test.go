@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// White-box coverage of Acquire's per-connection lock with a fake Dial returning a prebuilt connEntry (nil
-// *sql.Conn, never dereferenced); no network.
+// White-box coverage of Acquire's per-connection lock with a fake Dial returning a prebuilt
+// connEntry (nil *sql.Conn, never dereferenced).
 
 func connSetWithFakeEntries(entries map[string]*connEntry) *ConnSet {
 	return &ConnSet{inner: adapters.NewConnSet(adapters.ConnSetOptions[string, *connEntry]{
@@ -21,8 +21,8 @@ func connSetWithFakeEntries(entries map[string]*connEntry) *ConnSet {
 	})}
 }
 
-// Regression: Get returned a bare *sql.Conn with no lock, so concurrent callers shared the pinned
-// connection. The second Acquire must wait for the first release().
+// Regression: Get returned a bare *sql.Conn with no lock, so callers shared the pinned connection;
+// the second Acquire must wait for release().
 func TestAcquireSerializesTwoCallersOnTheSameConnection(t *testing.T) {
 	s := connSetWithFakeEntries(map[string]*connEntry{
 		primaryKey: {conn: (*sql.Conn)(nil), threadID: 42},

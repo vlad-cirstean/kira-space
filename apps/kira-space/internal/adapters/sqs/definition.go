@@ -15,7 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// jsonAttributes names attributes whose values are JSON policy documents; only these are pretty-printed, so an ARN or timestamp stays plain.
+// jsonAttributes names attributes holding JSON policy documents; only these are pretty-printed, so
+// ARNs and timestamps stay plain.
 var jsonAttributes = map[string]bool{"RedrivePolicy": true, "Policy": true, "RedriveAllowPolicy": true}
 
 func formatAttributeValue(name, value string) string {
@@ -24,12 +25,13 @@ func formatAttributeValue(name, value string) string {
 	}
 	var buf bytes.Buffer
 	if err := json.Indent(&buf, []byte(value), "", "  "); err != nil {
-		return value // swallow a parse failure back to the raw string
+		return value // swallow a parse failure to the raw string
 	}
 	return buf.String()
 }
 
-// buildQueueDefinition: a queue is its attributes; one GetQueueAttributes(All) call, no message read.
+// buildQueueDefinition: a queue is its attributes, from one GetQueueAttributes(All) call, no
+// message read.
 func buildQueueDefinition(ctx context.Context, client *sqs.Client, queueURL, name string) (model.ObjectDefinition, error) {
 	result, err := client.GetQueueAttributes(ctx, &sqs.GetQueueAttributesInput{
 		QueueUrl:       aws.String(queueURL),
@@ -51,7 +53,7 @@ func buildQueueDefinition(ctx context.Context, client *sqs.Client, queueURL, nam
 		rows[i] = model.DefinitionSectionRow{Name: n, Value: formatAttributeValue(n, attributes[n]), Detail: nil}
 	}
 
-	// json.MarshalIndent of a map[string]string sorts keys, so statement text is key-sorted rather than in insertion order.
+	// json.MarshalIndent of a map sorts keys, so the statement text is key-sorted.
 	statementBytes, err := json.MarshalIndent(attributes, "", "  ")
 	if err != nil {
 		return model.ObjectDefinition{}, mapError(err)

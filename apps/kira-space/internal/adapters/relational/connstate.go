@@ -1,5 +1,5 @@
-// Package relational holds the connection state and Disconnect body that postgres and mysqlfamily share;
-// generic over each engine's ConnSet type.
+// Package relational holds the connection state and Disconnect body postgres and mysqlfamily share,
+// generic over each ConnSet.
 package relational
 
 import (
@@ -8,7 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// ConnState holds the fields Connect/Disconnect write while ops read them, guarded via adapters.Guarded. S
+// ConnState holds the fields Connect/Disconnect write while ops read them, via adapters.Guarded; S
 // is the engine's *ConnSet wrapper.
 type ConnState[S any] struct {
 	ConnSet         S
@@ -17,8 +17,8 @@ type ConnState[S any] struct {
 	ReadOnly        bool
 }
 
-// Disconnect cancels tracked queries server-side, drains (bounded by ctx), closes the connection set,
-// clears state. S is comparable so a zero connSet needs no per-engine nil check.
+// Disconnect cancels tracked queries server-side, drains (bounded by ctx), closes the set, clears
+// state; S is comparable, so no per-engine nil check.
 func Disconnect[S comparable](
 	ctx context.Context,
 	runningOpIDs []string,

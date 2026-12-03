@@ -92,8 +92,8 @@ func buildPages(t *testing.T, spec []pageSpec) []page.Page {
 	return out
 }
 
-// buildTruncatedPage builds the one-page, one-oversized-cell shape every single-cell dialect's
-// truncated-cell case needs: a synthetic cell over MAX_CELL_BYTES, as a real over-the-wire clip.
+// buildTruncatedPage builds the one-page, one-oversized-cell shape of every single-cell dialect's
+// truncated case: a synthetic cell over MAX_CELL_BYTES.
 func buildTruncatedPage(t *testing.T) []page.Page {
 	t.Helper()
 	b := page.NewTabularPageBuilder([]page.ColumnDescriptor{{Name: "QUERY PLAN", DataType: "text", TypeClass: page.TypeClassText, Nullable: true}})
@@ -110,7 +110,7 @@ func buildTruncatedPage(t *testing.T) []page.Page {
 	return []page.Page{b.Finish(page.UnpagedPosition(1))}
 }
 
-// normalizeNode sorts metrics by label recursively, so a built Plan compares against expected.json's sorted form.
+// normalizeNode sorts metrics by label recursively, so a built Plan matches the sorted fixture.
 func normalizeNode(n Node) Node {
 	metrics := make([]Metric, len(n.Metrics))
 	copy(metrics, n.Metrics)

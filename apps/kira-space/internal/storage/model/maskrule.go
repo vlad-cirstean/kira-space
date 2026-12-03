@@ -1,6 +1,7 @@
 package model
 
-// MaskKind mirrors internal/mask's Kind as a separate string type: that package is a leaf with no storage/model dependency; internal/maskrules converts by string value.
+// MaskKind mirrors internal/mask's Kind as a separate string type, as mask is a leaf;
+// internal/maskrules converts by value.
 type MaskKind string
 
 const (
@@ -37,8 +38,8 @@ type MaskRule struct {
 	UpdatedAt    string   `json:"updatedAt"`
 }
 
-// MaskRuleFields is what MaskRulesRepo.Upsert accepts — mirrors maskRuleFieldsSchema, the same
-// "Fields struct omits id/timestamps" shape ConnectionFields uses relative to ConnectionSummary.
+// MaskRuleFields is what MaskRulesRepo.Upsert accepts: the Fields shape omitting id and timestamps,
+// as ConnectionFields does.
 type MaskRuleFields struct {
 	TableName  string   `json:"tableName"`
 	ColumnName string   `json:"columnName"`

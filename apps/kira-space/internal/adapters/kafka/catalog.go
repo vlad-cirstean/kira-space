@@ -12,13 +12,14 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// isInternalGroup marks internal groups by name: kadm.ListedGroup has no broker-supplied internal flag, unlike topics.
+// isInternalGroup marks internal groups by name: kadm.ListedGroup has no internal flag, unlike
+// topics.
 func isInternalGroup(name string) bool {
 	return strings.HasPrefix(name, "__")
 }
 
-// listRoot lists topics and consumer groups as siblings: a group can span many topics, so nesting would
-// misrepresent it.
+// listRoot lists topics and consumer groups as siblings: a group can span many topics, so nesting
+// would misrepresent it.
 func listRoot(ctx context.Context, adm *kadm.Client) ([]model.TreeNode, error) {
 	topics, err := listTopics(ctx, adm)
 	if err != nil {

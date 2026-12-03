@@ -23,8 +23,8 @@ type lostMarker interface {
 	MarkLost(connectionID, detail string)
 }
 
-// ensureReachable probes the connection a statement will run on, right before an approval is
-// raised: an unreachable connection returns its error and raises nothing.
+// ensureReachable probes the connection a statement will run on before an approval is raised; an
+// unreachable one returns its error, raising nothing.
 func (s *Server) ensureReachable(ctx context.Context, summary model.ConnectionSummary, mode string) (res *mcp.CallToolResult, out any, err error, done bool) {
 	prober, ok := s.cfg.Query.(reachProber)
 	if !ok {

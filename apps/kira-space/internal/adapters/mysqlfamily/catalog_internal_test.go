@@ -2,8 +2,8 @@ package mysqlfamily
 
 import "testing"
 
-// White-box: hard to reach live because MariaDB's REFERENTIAL_CONSTRAINTS shows no row for a db-level
-// wildcard SELECT grant (MySQL-only repro in mysqlfamily_test.go "referencedBy").
+// White-box: hard to reach live, as MariaDB's REFERENTIAL_CONSTRAINTS shows no row for a db-level
+// wildcard SELECT grant (MySQL repro: mysqlfamily_test.go "referencedBy").
 
 type fkRow struct {
 	name, col, refDB, refTable, refCol, onDelete, onUpdate string
@@ -36,7 +36,8 @@ func TestGroupForeignKeys_SameNameDifferentSchemaNotMerged(t *testing.T) {
 }
 
 func TestGroupForeignKeys_SameNameSameSchemaCompositeKeyStillMerges(t *testing.T) {
-	// A genuine multi-column constraint (two rows, same name/schema/table) must fold into one ForeignKeyMeta with both columns.
+	// A multi-column constraint (two rows, same name/schema/table) must fold into one
+	// ForeignKeyMeta with both columns.
 	rows := []fkRow{
 		{name: "fk_composite", col: "a", refDB: "kira_test", refTable: "child", refCol: "parent_a", onDelete: "CASCADE", onUpdate: "CASCADE"},
 		{name: "fk_composite", col: "b", refDB: "kira_test", refTable: "child", refCol: "parent_b", onDelete: "CASCADE", onUpdate: "CASCADE"},
@@ -50,8 +51,8 @@ func TestGroupForeignKeys_SameNameSameSchemaCompositeKeyStillMerges(t *testing.T
 	}
 }
 
-// A hand-rolled LastIndex split left brackets on URI-mode IPv6 hosts ("[::1]"), matching no certificate;
-// net.SplitHostPort strips them.
+// A hand-rolled LastIndex split left brackets on URI-mode IPv6 hosts ("[::1]"), matching no
+// certificate; net.SplitHostPort strips them.
 func TestParseHost(t *testing.T) {
 	cases := []struct {
 		name string

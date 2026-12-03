@@ -6,21 +6,21 @@ import (
 	"log/slog"
 )
 
-// reclaimThresholdBytes triggers incremental_vacuum at startup; below it the page moves are churn with no user-visible benefit.
+// reclaimThresholdBytes triggers incremental_vacuum at startup; below it page moves are churn.
 const reclaimThresholdBytes = 16 * 1024 * 1024
 
-// Maintenance is housekeeping on the whole database file rather than one table, so it is separate from Repos.
+// Maintenance is housekeeping on the whole database file, not one table, so it is apart from Repos.
 type Maintenance struct {
 	DB *sql.DB
 }
 
-// Run once at startup beside the two SweepOrphans calls: quit is when a write must not go wrong, like every other sweep here.
+// Run once at startup beside the two SweepOrphans calls: quit is when a write must not go wrong.
 func (m *Maintenance) Reclaim() error {
 	var autoVacuum int
 	if err := m.DB.QueryRow(`PRAGMA auto_vacuum`).Scan(&autoVacuum); err != nil {
 		return fmt.Errorf("repos/maintenance: read auto_vacuum: %w", err)
 	}
-	if autoVacuum != 2 { // 2 = INCREMENTAL; a database opened before this phase reads 0 (NONE).
+	if autoVacuum != 2 { // 2 = INCREMENTAL; older databases read 0 (NONE)
 		return nil
 	}
 

@@ -46,7 +46,7 @@ func (r execRun) dockerContext(res execcmd.Result) (host string, msg string) {
 	return host, ""
 }
 
-// cardServer is the host line of the approval card: the docker endpoint or the gh host.
+// cardServer is the approval card's host line: the docker endpoint or the gh host.
 func cardServer(res execcmd.Result, dockerHost string) string {
 	if dockerHost != "" {
 		return dockerHost

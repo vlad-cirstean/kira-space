@@ -7,7 +7,8 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
-// Exercises the merge logic on synthetic filters without a server; cases expect keysetIDCondition's $or across every type.
+// Merge logic on synthetic filters, no server; cases expect keysetIDCondition's $or across every
+// type.
 
 var stringAfterTypes = []string{"object", "array", "binData", "objectId", "bool", "date", "timestamp", "regex", "maxKey"}
 
@@ -27,8 +28,8 @@ func TestMergeKeysetIDCondition_NoExistingID(t *testing.T) {
 }
 
 func TestMergeKeysetIDCondition_ScalarExistingID_NotDropped(t *testing.T) {
-	// A single-document _id lookup combined with a keyset boundary: the bug discarded the value and matched
-	// any document past the boundary.
+	// A single-document _id lookup with a keyset boundary: the bug discarded the value and matched
+	// any document past it.
 	base := bson.D{{Key: "_id", Value: "scalar-id-value"}}
 	got := mergeKeysetIDCondition(base, "$gt", "boundary-id")
 
@@ -53,7 +54,8 @@ func TestMergeKeysetIDCondition_ScalarExistingID_NotDropped(t *testing.T) {
 }
 
 func TestMergeKeysetIDCondition_OperatorDocumentExistingID_BothPreserved(t *testing.T) {
-	// A user filter constraining _id with an operator document (`$in`) must keep both constraints, via $and.
+	// A user filter constraining _id with an operator document (`$in`) must keep both constraints,
+	// via $and.
 	existing := bson.D{{Key: "$in", Value: bson.A{"a", "b"}}}
 	base := bson.D{{Key: "_id", Value: existing}}
 	got := mergeKeysetIDCondition(base, "$lt", "boundary-id")

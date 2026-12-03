@@ -14,7 +14,8 @@ const (
 	PaginationBatch        PaginationStrategy = "batch"
 )
 
-// Caps mirrors packages/shared/caps.ts. MaxPageSize is a pointer with omitempty: the TS schema rejects 0.
+// Caps mirrors the shared TS caps; MaxPageSize is a pointer with omitempty as the TS schema rejects
+// 0.
 type Caps struct {
 	Tabular         bool          `json:"tabular"`
 	Documents       bool          `json:"documents"`
@@ -26,8 +27,8 @@ type Caps struct {
 	SQL             bool          `json:"sql"`
 	Definition      bool          `json:"definition"`
 	Describe        bool          `json:"describe"`
-	// SchemaColumns is true for the five SQL kinds (postgres, mariadb, mysql, sqlite, clickhouse); false
-	// for mongo and non-SQL kinds.
+	// SchemaColumns is true for the five SQL kinds (postgres, mariadb, mysql, sqlite, clickhouse);
+	// false for mongo and non-SQL kinds.
 	SchemaColumns bool               `json:"schemaColumns"`
 	Projection    bool               `json:"projection"`
 	ServerFilter  bool               `json:"serverFilter"`
@@ -44,7 +45,7 @@ type Caps struct {
 	MaxPageSize   *int               `json:"maxPageSize,omitempty"`
 }
 
-// RelationalCaps is the shared caps value of the four relational engines; each package still declares its own.
+// RelationalCaps is the relational engines' shared caps value; each package still declares its own.
 var RelationalCaps = Caps{
 	Tabular: true, Documents: false, KeyValue: false, Stream: false,
 	KeyBrowser: false, KeyTypes: false, DefaultPageKind: page.PageKindTabular,
