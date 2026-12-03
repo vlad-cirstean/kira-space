@@ -34,10 +34,7 @@ export const useSettingsStore = defineStore('settings', () => {
   const settingsState = reactive<Settings>(structuredClone(defaultSettings));
   const settingsOpen = ref(false);
 
-  // null: no deep link pending — SettingsDialog.vue falls back to 'Appearance'. Set by
-  // openSettingsAt below, read once on the dialog's own mount, and cleared when it unmounts so
-  // a later plain open (TitleBar.vue's gear icon, the command palette) never inherits a stale
-  // section.
+  // null: no deep link pending (SettingsDialog.vue falls back to 'Appearance'). Set by openSettingsAt below, read once on the dialog's mount and cleared on unmount, so a later plain open (gear icon, command palette) never inherits a stale section.
   const settingsSection = ref<Section | null>(null);
 
   /** Opens Settings already switched to `section` (e.g. RequestSettingsPane.vue's "Edit global
@@ -57,9 +54,7 @@ export const useSettingsStore = defineStore('settings', () => {
     root.setProperty('--kira-font-family', appearance.fontFamily);
     root.setProperty('--kira-font-size', `${appearance.fontSize}px`);
     root.setProperty('--kira-row-height', `${ROW_HEIGHT_PX[appearance.rowDensity]}px`);
-    // 0 = follow appearance.fontSize — git-ui's theme/git.css fallback
-    // (var(--kira-graph-font-size, var(--kira-font-size))) is what "follow" actually means, so
-    // removing the property (not writing 0px) is what lets that fallback apply.
+    // 0 = follow appearance.fontSize: git-ui's theme/git.css fallback (var(--kira-graph-font-size, var(--kira-font-size))) is what "follow" means, so removing the property (not writing 0px) lets it apply.
     const graph = settingsState.git.graphFontSize;
     if (graph > 0) root.setProperty('--kira-graph-font-size', `${graph}px`);
     else root.removeProperty('--kira-graph-font-size');

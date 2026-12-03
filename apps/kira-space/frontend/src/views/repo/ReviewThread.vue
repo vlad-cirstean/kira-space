@@ -1,10 +1,6 @@
 <script setup lang="ts">
-// One review thread's body over Monaco, mounted into the overlay widget of a thread by
-// reviewDecorations.ts via createApp/unmount, never routed through the workbench's own tab system
-// (editor-surface furniture, not a view). 'view' renders an existing ReviewComment; 'compose' is
-// the add-comment form; 'edit' reuses that form for an existing comment. Transport calls stay in
-// reviewDecorations.ts: the actions below are async callbacks that reject on failure, and this
-// component shows the error inline.
+// One review thread's body over Monaco, mounted into a thread's overlay widget by reviewDecorations.ts via createApp/unmount, never through the workbench's tab system (editor-surface furniture, not a view). 'view' renders an existing ReviewComment; 'compose' is the add-comment form; 'edit' reuses it for an existing comment.
+// Transport calls stay in reviewDecorations.ts: the actions below are async callbacks that reject on failure, and this component shows the error inline.
 import type { ReviewComment, ReviewCommentKind, ReviewCommentState } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
@@ -28,9 +24,7 @@ const props = defineProps<{
   mode: 'view' | 'compose';
   /** A live ref: a repaint after a save swaps in the stored comment without remounting. */
   comment?: Readonly<ShallowRef<ReviewComment | undefined>>;
-  /** The review session's branch — reviewComments.ts:63-74's own anchorLabel needs it for the
-   *  'removed'/'stale' message text; 'exact'/'projected' render no label (current lines, no
-   *  caveat). */
+  /** The review session's branch: reviewComments.ts's anchorLabel needs it for the 'removed'/'stale' message text; 'exact'/'projected' render no label. */
   branch: string;
   /** Compose only: reads the change request a line comment may post to; null hides the host tab. */
   hostComment?: () => HostCommentTarget | null;

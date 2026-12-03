@@ -1,11 +1,5 @@
-/**
- * Every git request method, served by the bound `GitService` (plus `GitHostService.Providers`).
- * Graph rows are the one bulk path and ride the `gitgraph` data plane (`graphStream.ts`).
- *
- * Imports the bindings directly, not through `bridge/index.ts`: `unwrap` returns a plain promise
- * and loses `.cancel()`, and git errors must surface as `RpcError` (git-ui branches on its code),
- * not `CodedError`.
- */
+/** Every git request method, served by the bound `GitService` (plus `GitHostService.Providers`). Graph rows are the one bulk path and ride the `gitgraph` data plane (`graphStream.ts`).
+ * Imports the bindings directly, not through `bridge/index.ts`: `unwrap` returns a plain promise and loses `.cancel()`, and git errors must surface as `RpcError` (git-ui branches on its code), not `CodedError`. */
 import * as GitHostService from '@bindings/githostservice.js';
 import * as GitService from '@bindings/gitservice.js';
 import type { RequestKey } from '@kira/git-ipc';
@@ -103,9 +97,7 @@ export function forgetGitWindowReset(): void {
   windowReady = undefined;
 }
 
-/** Resets this window's Go connection once per page load, before any other git call: a reload
- *  keeps its window key, so the previous page's holds and walks are released at once instead of
- *  at window close. A failure clears the memo so the next caller retries. */
+/** Resets this window's Go connection once per page load, before any other git call: a reload keeps its window key, so the previous page's holds and walks are released at once, not at window close. A failure clears the memo so the next caller retries. */
 export function gitWindowReady(): Promise<void> {
   if (windowReady) return windowReady;
   const ready: Promise<void> = GitService.ResetWindow({ windowKey }).then(

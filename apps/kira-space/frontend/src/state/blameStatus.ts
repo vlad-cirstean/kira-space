@@ -1,13 +1,5 @@
-/**
- * The status bar's blame readout. Cross-view state: written by `useInlineBlame.ts` (repo file
- * view, diff editors, task Files viewer), read by `workbench/StatusBar.vue`, neither importing the
- * other (the same direction `state/tabs.ts:68`-`70` already documents for cross-view state).
- *
- * Owner token: `MainView.vue`'s active-view switch mounts an incoming file tab's view around the
- * outgoing one's teardown, so without a token the departing tab's `releaseBlameStatus`
- * could blank a readout the arriving tab had already published. One owner at a time, last claim
- * wins.
- */
+/** The status bar's blame readout. Cross-view state: written by `useInlineBlame.ts` (repo file view, diff editors, task Files viewer), read by `workbench/StatusBar.vue`, neither importing the other.
+ * Owner token: `MainView.vue`'s active-view switch mounts an incoming file tab's view around the outgoing one's teardown, so without a token the departing tab's `releaseBlameStatus` could blank a readout the arriving tab already published. One owner at a time, last claim wins. */
 import { defineStore } from 'pinia';
 import { reactive, toRefs } from 'vue';
 import type { BlameLineState } from '../views/repo/blameLine';
@@ -22,9 +14,7 @@ export const useBlameStatusStore = defineStore('blameStatus', () => {
 
   let owner: symbol | undefined;
 
-  /** Called by a mount that wants to own the readout, and again when its editor takes focus.
-   *  Returns the token every later publish/release call must present. `reveal` null: no reveal
-   *  action (the status item shows disabled). */
+  /** Called by a mount that wants to own the readout, and again when its editor takes focus. Returns the token every later publish/release must present. `reveal` null: no reveal action (the status item shows disabled). */
   function claimBlameStatus(reveal: ((sha: string) => void) | null): symbol {
     const token = Symbol('blameStatusOwner');
     owner = token;

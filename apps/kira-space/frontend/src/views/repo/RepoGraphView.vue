@@ -1,9 +1,6 @@
 <script setup lang="ts">
-// The pinned first tab: the real @kira/git-ui graph mount, read-only — modelled on
-// RepoDiffView.vue's own mount lifecycle: mount() on onMounted, unmount() on onUnmounted. MainView
-// keeps this view mounted, hidden with v-show, from first activation until the tab closes
-// (`keepMounted`); `active` drives git-ui's setVisible. Unmount means tab or workspace closed.
-// Each mount holds its own lease over the per-workspace transport (gitTransportFor).
+// The pinned first tab: the real @kira/git-ui graph mount, read-only, with RepoDiffView.vue's lifecycle (mount() on onMounted, unmount() on onUnmounted). MainView keeps this view mounted, hidden with v-show, from first activation until the tab closes (`keepMounted`); `active` drives git-ui's setVisible.
+// Unmount means tab or workspace closed. Each mount holds its own lease over the per-workspace transport (gitTransportFor).
 import type { MountHandle } from '@kira/git-ui';
 import EmptyState from '@theme/components/EmptyState.vue';
 import { t } from '@theme/i18n';
@@ -43,8 +40,7 @@ async function mountGraph(): Promise<void> {
   const { mount, parsePersistedViewState } = await loadGitUi();
   if (!container.value) return; // unmounted while the chunk above was in flight.
 
-  // A blame-annotation click-through that fired while this tab was cold — consumed
-  // exactly once, the same `pendingUiAction` seam the palette commands already use.
+  // A blame-annotation click-through that fired while this tab was cold, consumed once through the `pendingUiAction` seam the palette commands use.
   const pendingReveal = takePendingBlameReveal(repoId);
 
   handle = mount(container.value, {
@@ -87,9 +83,7 @@ watch(
 
 onMounted(() => void mountGraph());
 
-// Tab or workspace closed. The transport is cached per repo workspace (gitTransportFor); only
-// closing the workspace disposes it. This mount's own transport is a lease — its dispose(), triggered by App.vue's own
-// teardown chain on unmount, releases only this mount's subscriptions, never the shared socket.
+// Tab or workspace closed. The transport is cached per repo workspace (gitTransportFor) and only closing the workspace disposes it; this mount's lease dispose(), run by App.vue's teardown chain, releases only this mount's subscriptions, never the shared socket.
 onUnmounted(() => {
   stopSync?.();
   handle?.unmount();

@@ -1,16 +1,7 @@
 import { editorForTab } from './editors';
 
-// RepoFileView.vue applies its own `revealLine` on mount only, so a jump into a tab that is
-// *already mounted and active* (the common case for a search result: two matches in the file
-// you're already reading, or a go-to-definition inside the current file) moves nothing today.
-// A pending reveal per tab: applied immediately when that tab's editor is live (requestReveal),
-// consumed on mount otherwise (consumeReveal).
-//
-// Carries a column/endColumn, which repo-file's own persisted tab state (repoFileTabStateSchema)
-// deliberately does not — a column is worth restoring a cursor to within a session, not across a
-// restart, and widening the stored schema would turn a scroll position into a migration-shaped
-// concern. Imports only ./editors (which imports ./monaco, neither imports state/*), so this
-// closes no cycle.
+// RepoFileView.vue applies its `revealLine` on mount only, so a jump into an already mounted and active tab (two search matches in the file being read, a go-to-definition inside it) would move nothing. A pending reveal per tab: applied at once when the tab's editor is live (requestReveal), consumed on mount otherwise (consumeReveal).
+// Carries a column/endColumn, which repo-file's persisted state deliberately does not: a column is worth restoring within a session, not across a restart, and widening the schema would turn a scroll position into a migration concern. Imports only ./editors (which imports ./monaco; neither imports state/*), so this closes no cycle.
 export interface RevealRequest {
   line: number;
   column?: number;
@@ -19,9 +10,7 @@ export interface RevealRequest {
 
 const pending = new Map<string, RevealRequest>();
 
-/** Applies req immediately when tabId's own editor is already mounted and live (setSelection +
- *  revealRangeInCenterIfOutsideViewport, or revealLineInCenter with no column); otherwise stores
- *  it for that tab's next mount to consume via consumeReveal. */
+/** Applies req at once when tabId's editor is mounted and live (setSelection + revealRangeInCenterIfOutsideViewport, or revealLineInCenter with no column); otherwise stores it for the tab's next mount to consume via consumeReveal. */
 export function requestReveal(tabId: string, req: RevealRequest): void {
   const editor = editorForTab(tabId);
   if (!editor) {
