@@ -69,14 +69,12 @@ func startMongo() (*MongoFixture, error) {
 			"MONGO_INITDB_ROOT_USERNAME": mongoRootUsername,
 			"MONGO_INITDB_ROOT_PASSWORD": mongoRootPassword,
 		},
-		// With MONGO_INITDB_ROOT_USERNAME set, the entrypoint boots a temporary auth-less instance
-		// to create the root user, shuts it down, then starts the real instance with --auth —
-		// waiting for only the first "Waiting for connections" gets a refused connection a moment
-		// later. Case-insensitive on purpose. 4.4+ logs structured JSON with "msg":"Waiting for
-		// connections" (capital W, verified against mongo:7.0.45); 4.2's plain-text logging spells
-		// the identical line lowercase — "waiting for connections on port 27017" (verified
-		// against mongo:4.2) — and the exact-case match above never saw it, timing out at 0/2
-		// occurrences. A regex match with (?i) covers both without needing two wait strategies.
+		// With MONGO_INITDB_ROOT_USERNAME set, the entrypoint boots a temporary auth-less instance to
+		// create the root user, shuts it down, then starts the real instance with --auth, so waiting for
+		// only the first "Waiting for connections" gets a refused connection a moment later. Case-insensitive
+		// on purpose: 4.4+ logs structured JSON with "msg":"Waiting for connections" (verified against
+		// mongo:7.0.45), while 4.2 logs plain "waiting for connections on port 27017" (verified against
+		// mongo:4.2). A (?i) regexp covers both without two wait strategies.
 		WaitingFor: wait.ForLog("(?i)waiting for connections").AsRegexp().WithOccurrence(2).WithStartupTimeout(mongoStartupTimeout),
 	}
 	container, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{

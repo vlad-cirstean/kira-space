@@ -271,23 +271,16 @@ func freshWindows(ctx context.Context, adm *kadm.Client, topic string, rawFilter
 	return windows, nil
 }
 
-// advanceWindows applies the end-of-log clamp for one poll round (unit tested in read_test.go).
-// touched carries the HighWatermark this SAME round reported for every partition the fetch
-// mentioned; recordsThisRound carries how many records this SAME round's own fetches.Records() held
-// for each partition, counted before any page-budget cutoff — a partition is provably drained —
-// its remaining [Next, End) gap can only ever be non-data offsets (a transaction's commit marker,
-// a compacted offset, or one aged out by retention) that will never arrive as a record — only when
-// THIS round delivered/skipped zero records for it (not merely "the round as a whole wasn't
-// page-capped": franz-go caps each partition's own fetch at 1 MiB per round (config.go's
-// maxPartBytes) independent of the overall page budget, so a partition can have real, un-fetched
-// data left in [Next, End) even in a round that, as a whole, came in under the page budget — the
-// previous "round wasn't page-capped" test alone treated "the broker had less of *this* partition
-// to send this specific round" as "this partition is drained", silently truncating the browse),
-// and the round's own reported watermark for that partition has reached or passed its frozen End.
-// This is evaluated after every delivering round, never after a follow-up "peek" poll: once a
-// partition is genuinely exhausted, a subsequent poll blocks for the caller's entire remaining
-// context with no partition metadata to peek at, so the clamp signal has to come from the fetch
-// that delivered data.
+// advanceWindows applies the end-of-log clamp for one poll round. touched carries the HighWatermark
+// this round reported for each partition the fetch mentioned; recordsThisRound carries how many
+// records this round's fetches.Records() held per partition, counted before any page-budget cutoff.
+// A partition is drained, its remaining [Next, End) gap holding only non-data offsets (commit
+// markers, compacted or retention-aged offsets), only when this round delivered or skipped zero
+// records for it and its reported watermark has reached its frozen End. "Round not page-capped" is
+// not enough: franz-go caps each partition's fetch at 1 MiB per round (config.go maxPartBytes)
+// independent of the page budget, so a partition can hold un-fetched data in a round that stayed
+// under budget. The clamp runs after every delivering round, never after a follow-up peek poll:
+// once a partition is exhausted, the next poll blocks for the caller's whole remaining context.
 func advanceWindows(windows []partitionWindow, touched map[int32]int64, recordsThisRound map[int32]int) {
 	for i := range windows {
 		w := &windows[i]
@@ -497,14 +490,12 @@ func clampExhaustedWindows(windows []partitionWindow) {
 	}
 }
 
-// readTopic is read.ts's readTopic (:193-319). The browse client is a fresh, ephemeral
-// kgo.Client per call, built from the adapter's own baseOpts plus kgo.ConsumePartitions at exact
-// offsets — never kgo.ConsumeTopics or kgo.ConsumerGroup, which is what makes the no-group promise
-// structural rather than disciplinary. ctx goes straight to every kadm/kgo call;
-// each poll additionally runs on its own bounded sub-context (see the loop below) because
-// PollRecords, given nothing new to deliver, does not return on its own — it keeps retrying
-// internally against FetchMaxWait until data arrives or its context ends, so an unbounded
-// per-round context would hang the whole op on a genuinely-exhausted-with-a-gap topic.
+// readTopic's browse client is a fresh, ephemeral kgo.Client per call, built from the adapter's
+// baseOpts plus kgo.ConsumePartitions at exact offsets, never kgo.ConsumeTopics or
+// kgo.ConsumerGroup: that makes the no-group promise structural. ctx goes straight to every
+// kadm/kgo call; each poll also runs on its own bounded sub-context because PollRecords with
+// nothing to deliver keeps retrying against FetchMaxWait until data arrives or its context ends,
+// which would hang the op on an exhausted topic with a gap.
 func readTopic(ctx context.Context, adm *kadm.Client, baseOpts []kgo.Opt, topic string, req adapters.ReadRequest, op *adapters.OpCtx) (page.StreamPage, error) {
 	if err := adapters.CheckNotStarted(ctx); err != nil {
 		return page.StreamPage{}, err

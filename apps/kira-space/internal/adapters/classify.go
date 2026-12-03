@@ -80,17 +80,13 @@ func isSQLWordBoundary(r rune) bool {
 	return !(r == '_' || (r >= '0' && r <= '9') || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z'))
 }
 
-// ExplainAnalyzeTarget inspects the (already comment/semicolon-stripped) text following the EXPLAIN
-// keyword and reports whether ANALYZE was requested — either the bare `EXPLAIN ANALYZE ...` form
-// or Postgres's parenthesised option-list form, `EXPLAIN (ANALYZE) ...` / `EXPLAIN (ANALYZE,
-// BUFFERS) ...` — since either genuinely executes the target statement, unlike a plain EXPLAIN
-// (the parenthesised form was previously missed entirely, since the token right after EXPLAIN there
-// is `(ANALYZE)`/`(ANALYZE,`, never exactly "ANALYZE"). target is what remains to classify when
-// hasAnalyze is true. ok is false only when rest opens with `(` but the option list never balances
-// — the caller must not default to ClassRead over text it can't parse, since an unparseable
-// option list might be hiding ANALYZE inside it. Exported so a per-dialect ClassifyStatement —
-// clickhouse/console.go's own — can reuse this same parsing rather than re-implementing it, for a
-// dialect where ClassifySQL's default EXPLAIN-without-ANALYZE-is-a-read assumption does not hold.
+// ExplainAnalyzeTarget inspects the comment- and semicolon-stripped text after EXPLAIN and reports
+// whether ANALYZE was requested, bare (`EXPLAIN ANALYZE ...`) or in Postgres's option list
+// (`EXPLAIN (ANALYZE, BUFFERS) ...`); either executes the target, unlike plain EXPLAIN. target is
+// what remains to classify when hasAnalyze is true. ok is false only when rest opens with `(` but
+// the option list never balances: the caller must not default to ClassRead, since the list might
+// hide ANALYZE. Exported so a per-dialect ClassifyStatement (clickhouse/console.go) can reuse it
+// where the default "EXPLAIN without ANALYZE is a read" does not hold.
 func ExplainAnalyzeTarget(rest string) (hasAnalyze bool, target string, ok bool) {
 	if strings.HasPrefix(rest, "(") {
 		r := []rune(rest)
@@ -130,14 +126,12 @@ func ExplainAnalyzeTarget(rest string) (hasAnalyze bool, target string, ok bool)
 func ClassifySQL(statement string, d SQLDialect) OpClass {
 	stripped := strings.TrimSpace(StripOneTrailingSemicolon(StripSQLComments(statement, d)))
 
-	// Embedded-semicolon guard: a leading keyword says nothing about a second statement smuggled
-	// behind it, and whether a driver executes both is a per-driver DSN detail this classifier must
-	// not depend on. Run against the RAW statement — never the comment-stripped stripped above:
-	// StripSQLComments' quote scanner can itself be fooled by a backslash-escaped quote in a
-	// dialect whose strings honour backslash (Postgres E'...'/standard_conforming_strings=off,
-	// MySQL/MariaDB's own default), closing a quoted run early and exposing a real trailing `;` as
-	// though it sat inside a `--` comment it never was — checking raw text side-steps that class
-	// of bug entirely. Only one of those is acceptable.
+	// Embedded-semicolon guard: a leading keyword says nothing about a second statement behind it, and
+	// whether a driver runs both is a per-driver DSN detail. Runs against the raw statement, not the
+	// comment-stripped one: StripSQLComments' quote scanner can be fooled by a backslash-escaped quote
+	// in dialects whose strings honour backslash (Postgres E'...', standard_conforming_strings=off,
+	// MySQL/MariaDB default), closing a run early and exposing a real trailing `;` as if inside a `--`
+	// comment. Only one trailing semicolon is acceptable.
 	raw := StripOneTrailingSemicolon(strings.TrimSpace(statement))
 	if strings.Contains(raw, ";") {
 		return ClassUnknown

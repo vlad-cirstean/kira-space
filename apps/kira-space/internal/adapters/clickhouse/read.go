@@ -119,14 +119,11 @@ func computeOrderBySql(sort *model.SortSpec, target ReadTarget) (string, error) 
 	if key := strings.TrimSpace(target.SortingKey); key != "" {
 		return key, nil
 	}
-	// SortingKey is "" for an `ORDER BY tuple()` MergeTree
-	// table and for Log/TinyLog/Memory/Merge engines. readPage still pages with LIMIT/OFFSET
-	// regardless, so with no ORDER BY at all two pages of the same request are two independent
-	// unordered scans — with multiple parts and more than one reading thread, rows can repeat
-	// across pages or never appear at all, even though caps.Pagination advertises "offset"
-	// unconditionally. Ordering by every column is deterministic enough for the ordinary case (no
-	// adapter here promises anything stronger for a table with no real key) and needs no virtual
-	// column a non-MergeTree engine wouldn't have (`_part`/`_part_offset` only exist on MergeTree).
+	// SortingKey is "" for an `ORDER BY tuple()` MergeTree table and for Log/TinyLog/Memory/Merge
+	// engines. readPage still pages with LIMIT/OFFSET, so with no ORDER BY two pages are independent
+	// unordered scans: with several parts and reading threads rows can repeat across pages or vanish,
+	// though caps.Pagination advertises "offset". Ordering by every column is deterministic enough for
+	// the ordinary case and needs no virtual column (`_part`/`_part_offset` exist only on MergeTree).
 	if len(target.Columns) == 0 {
 		return "", nil
 	}

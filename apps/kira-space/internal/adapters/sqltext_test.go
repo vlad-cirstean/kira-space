@@ -125,14 +125,11 @@ func TestComputeEffectiveOrder_NullableSortColumnDisqualifiesKeyset(t *testing.T
 	}
 }
 
-// BuildOrderBy (called from BuildScanOrderBy) uppercases Direction into the ORDER BY
-// text, so an upper-case or mixed-case direction still *builds* correct SQL there — but the keyset
-// comparison operator/reversal logic (BuildKeysetPredicate) compares the exact lowercase literal
-// "asc", never normalizing case itself. Pre-fix, "ASC" sailed through ComputeEffectiveOrder,
-// KeysetDirection ended up "ASC", and BuildKeysetPredicate's own `direction == "asc"` comparison
-// then silently picked the wrong comparison operator — a real, silent mispaging bug, not merely a
-// rejected input. ComputeEffectiveOrder must reject anything but the exact lowercase spelling
-// before KeysetDirection is ever set from it.
+// BuildOrderBy (via BuildScanOrderBy) uppercases Direction, so an upper- or mixed-case direction
+// still builds correct SQL there, but BuildKeysetPredicate compares the exact lowercase "asc". "ASC"
+// once passed ComputeEffectiveOrder, KeysetDirection became "ASC", and `direction == "asc"` silently
+// picked the wrong operator: silent mispaging. ComputeEffectiveOrder must reject anything but the
+// exact lowercase spelling before KeysetDirection is set.
 func TestComputeEffectiveOrder_InvalidDirectionRejected(t *testing.T) {
 	tests := []struct {
 		name      string

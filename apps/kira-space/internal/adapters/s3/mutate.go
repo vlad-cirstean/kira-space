@@ -110,14 +110,13 @@ func renderOpText(bucket string, op model.MutationRowOp) (string, error) {
 	}
 }
 
-// preservedAttributes is mutate.ts's preservedAttributes: carries over every attribute HeadObject
-// returns and PutObject accepts. PutObject replaces an object wholesale, so anything not resent
-// here is gone — silently turning application/json into binary/octet-stream, or dropping
-// Content-Encoding: gzip, would change how the object is served to everything downstream. Also
-// carries SSE (ServerSideEncryption/SSEKMSKeyId/BucketKeyEnabled — a real security downgrade left
-// out: an SSE-KMS-encrypted object silently re-encrypted under the bucket default after any edit,
-// no longer needing kms:Decrypt to read), Expires, WebsiteRedirectLocation, and the three
-// object-lock fields, all confirmed present on both HeadObjectOutput and PutObjectInput.
+// preservedAttributes carries over every attribute HeadObject returns and PutObject accepts.
+// PutObject replaces an object wholesale, so anything not resent is lost: application/json would
+// silently become binary/octet-stream, or Content-Encoding: gzip would drop, changing how the object
+// is served downstream. Also carries SSE (ServerSideEncryption/SSEKMSKeyId/BucketKeyEnabled; losing
+// them silently re-encrypts an SSE-KMS object under the bucket default after any edit, a security
+// downgrade), Expires, WebsiteRedirectLocation and the three object-lock fields, all present on
+// both HeadObjectOutput and PutObjectInput.
 func applyPreservedAttributes(in *s3.PutObjectInput, head *s3.HeadObjectOutput) {
 	if head.ContentType != nil {
 		in.ContentType = head.ContentType

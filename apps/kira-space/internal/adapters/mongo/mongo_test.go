@@ -430,15 +430,13 @@ func TestMongo_Read_Filter(t *testing.T) {
 	}
 }
 
-// A scalar _id filter (a single-document lookup) combined with a keyset pagination token used to be
-// silently dropped — read.go's old merge only recognized an existing _id value shaped as an
-// operator document, so a bare scalar failed that type assertion and the keyset boundary condition
-// overwrote it outright. A hand-minted token (matching the fingerprint readPage itself computes
-// from path/filter/sort/pageSize) exercises the exact request shape a client legitimately resuming
-// keyset pagination alongside a scalar _id filter would send, without depending on the current UI's
-// own token-reset behavior to ever construct one. widget-9's _id sorts past widget-4 (the keyset
-// boundary chosen below): if the scalar filter survives the merge, only widget-9 comes back; if it
-// was dropped, every widget past the boundary would match instead.
+// A scalar _id filter (single-document lookup) combined with a keyset pagination token must keep
+// the scalar: a bare scalar failed the old merge's operator-document type assertion and the keyset
+// boundary overwrote it. A hand-minted token (matching the fingerprint readPage computes from
+// path/filter/sort/pageSize) sends the request shape of a client resuming keyset pagination with a
+// scalar _id filter, without relying on the UI's token reset. widget-9's _id sorts past widget-4
+// (the boundary): if the filter survives the merge only widget-9 returns, otherwise every widget
+// past the boundary matches.
 func TestMongo_Read_KeysetWithScalarIDFilter(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)

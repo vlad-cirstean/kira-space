@@ -209,23 +209,15 @@ func parseHost(addr string) string {
 	return host
 }
 
-// connEntry pairs one database's pinned *sql.Conn with the mutex that serializes every use of it
-// (mirroring postgres/client.go's own connEntry): a *sql.Conn is not safe for concurrent use by
-// multiple goroutines any more than a *pgx.Conn is, but nothing above this package serializes ops
-// against the same Adapter — adapterhost dispatches each inbound frame on its own goroutine
-// (bounded only by the session's own in-flight cap), so two Reads on two tabs, or a Read racing a
-// console Execute, can and do reach the same pinned connection concurrently without this lock,
-// which go-sql-driver on a single-conn *sql.DB (SetMaxOpenConns(1)) surfaces as a
-// busy-buffer/bad-connection error rather than silently corrupting anything — still a real,
-// user-visible failure with no cause the error message names. inFlight is this entry's own count of
-// still-running adapters.RunWithAbortRace background goroutines — see postgres/client.go's own
-// connEntry doc comment for the full reasoning (identical here): RunWithAbortRace can return to its
-// own caller (on a Stop/cancel) well before the goroutine it spawned stops calling
-// conn.QueryContext/conn.ExecContext, so Acquire's release and a detached ROLLBACK/COMMIT cleanup
-// must both wait for every such goroutine this acquisition spawned before touching the connection
-// again. database/sql serializes concurrent use of one *sql.Conn rather than racing it the way
-// *pgx.Conn would, so this is a correctness/hang fix here (a cleanup statement can otherwise queue
-// behind a still-running query and blow its own 5s cleanupCtx deadline) rather than a data race.
+// connEntry pairs one database's pinned *sql.Conn with the mutex serializing its use. Nothing above
+// this package serializes ops on one Adapter: adapterhost dispatches each frame on its own goroutine,
+// so two Reads or a Read racing a console Execute reach the same connection concurrently, which
+// go-sql-driver on a single-conn *sql.DB surfaces as a busy-buffer or bad-connection error.
+// inFlight counts running adapters.RunWithAbortRace goroutines (see postgres/client.go connEntry):
+// RunWithAbortRace can return on cancel well before its goroutine stops using the connection, so
+// Acquire's release and the detached ROLLBACK/COMMIT cleanup wait for every goroutine this
+// acquisition spawned. Otherwise a cleanup statement queues behind a still-running query and blows
+// its 5s cleanupCtx deadline.
 type connEntry struct {
 	db       *sql.DB
 	conn     *sql.Conn

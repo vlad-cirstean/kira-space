@@ -172,16 +172,13 @@ func connectError(ctx context.Context, err error) error {
 
 // Disconnect is index.ts's disconnect.
 func (a *Adapter) Disconnect(ctx context.Context) error {
-	// F4: cancel every still-running statement's own driverCtx first — a real, local
-	// sqlite3_interrupt via ctx cancellation (modernc.org/sqlite's own interruptOnDone), no network
-	// round trip needed here unlike postgres/mysqlfamily/clickhouse's own side-connection kill —
-	// then wait bounded by ctx rather than block this call for as long as the longest still-running
-	// query. Every runOnConn background goroutine still touching a connection must actually stop
-	// before the *sql.DB is closed (see inFlight's own doc comment): db.Close() and the rest of this
-	// cleanup only run once inFlight has actually reached zero, in a goroutine that keeps running
-	// past ctx's own deadline if cancelling every statement hasn't unblocked it by then, so a
-	// connection is never closed out from under a still-running goroutine even when this call
-	// itself already returned.
+	// Cancel every still-running statement's driverCtx first: a local sqlite3_interrupt via ctx
+	// cancellation (modernc.org/sqlite interruptOnDone), no network round trip unlike the
+	// postgres/mysqlfamily/clickhouse side-connection kill. Then wait, bounded by ctx. Every runOnConn
+	// goroutine touching a connection must stop before the *sql.DB closes (see inFlight): db.Close() and
+	// the rest of cleanup run once inFlight reaches zero, in a goroutine that outlives ctx's deadline if
+	// cancelling did not unblock it, so a connection is never closed under a running goroutine even
+	// after this call returned.
 	a.mu.Lock()
 	a.draining = true
 	cancels := make([]context.CancelFunc, 0, len(a.runningByOp))
@@ -215,16 +212,13 @@ func (a *Adapter) Disconnect(ctx context.Context) error {
 	return nil
 }
 
-// runOnConn is the cancellation design B8/ exists for: every statement runs on a context the
-// adapter owns, derived from Background rather than from the op's own ctx.
-// adapterhost.Host.CancelOp cancels the op context first (unblocking the caller immediately) and
-// then calls Cancel(opID) — and only that second step may reach the statement, or "cancelled"
-// would mean "we stopped waiting", not "the server actually stopped". modernc.org/sqlite's own
-// interruptOnDone semantics turn cancelling driverCtx into a real sqlite3_interrupt on this op's
-// own dedicated *sql.Conn, so it can only ever reach the statement it was aimed at ( third part: a
-// conn per op, not a shared pinned one — mysqlfamily's and postgres's own dedicated connection is
-// pinned per adapter instance instead, since their cancellation goes through a side connection, not
-// sqlite3_interrupt).
+// runOnConn runs every statement on a context the adapter owns, derived from Background, not the
+// op's ctx. adapterhost.Host.CancelOp cancels the op context first (unblocking the caller) and then
+// calls Cancel(opID); only that second step may reach the statement, or "cancelled" would mean "we
+// stopped waiting", not "the server stopped". Cancelling driverCtx becomes a real sqlite3_interrupt
+// (interruptOnDone) on this op's dedicated *sql.Conn, so it reaches only its own statement:
+// sqlite uses a conn per op, while mysqlfamily and postgres pin one connection per adapter instance
+// because their cancellation goes through a side connection.
 func runOnConn[T any](ctx context.Context, a *Adapter, opID string, fn func(context.Context, *sql.Conn) (T, error)) (T, error) {
 	var zero T
 	db := a.state.Load().db

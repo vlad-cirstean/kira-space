@@ -118,14 +118,12 @@ func connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(l
 	if ssl {
 		opts = append(opts, kgo.DialTLSConfig(&tls.Config{InsecureSkipVerify: skipVerify})) //nolint:gosec // explicit opt-out via verify-none/insecure, not the default
 	}
-	// SASL/PLAIN was configured only when username *and* password were both non-empty — with only
-	// one of the pair present, the whole mechanism was silently dropped and the client connected
-	// anonymously; against a SASL-requiring broker that surfaced as a transport-level refusal
-	// (E_QUERY, "is SASL missing?"), blaming the broker for a credential this app chose not to
-	// send. franz-go's plain.Auth.AsMechanism() (pkg/sasl/plain/plain.go) refuses locally —
-	// before ever contacting the broker — the instant either User or Pass is empty ("PLAIN user
-	// and pass must be non-empty"), an error kafka/errors.go's mapError has no reason to classify
-	// as auth.
+	// SASL/PLAIN is configured only when username and password are both non-empty. With one half
+	// missing the client would connect anonymously and, against a SASL-requiring broker, surface a
+	// transport-level refusal (E_QUERY, "is SASL missing?") blaming the broker for a credential this
+	// app chose not to send. franz-go's plain.Auth.AsMechanism() refuses locally, before contacting the
+	// broker, when either is empty ("PLAIN user and pass must be non-empty"), an error mapError has no
+	// reason to classify as auth.
 	halfFilledCreds := (username == "") != (password == "")
 	if username != "" && password != "" {
 		opts = append(opts, kgo.SASL(plain.Auth{User: username, Pass: password}.AsMechanism()))
@@ -143,18 +141,12 @@ func connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(l
 		return nil, nil, nil, mapError(err)
 	}
 	if err := closeOnError(ctx, cl, func() error { return cl.Ping(ctx) }); err != nil {
-		// Only when the anonymous dial fails the specific way a SASL-requiring broker's own
-		// missing-credential refusal does — franz-go's own *kgo.ErrFirstReadEOF, its "is SASL
-		// missing?" diagnosis (confirmed against a real SASL_PLAINTEXT broker: an anonymous dial
-		// here fails with exactly this) — is the half-filled pair likely the reason, so surface
-		// the clear E_AUTH instead of the raw, confusing broker-side text. A fully-omitted pair
-		// does not get this treatment: nothing was offered there, so blaming a credential the
-		// caller never attempted would be wrong; here, one half of a pair was typed in.
-		// ErrFirstReadEOF is constructed at three different call sites inside franz-go with no way
-		// to tell them apart from here, so it can't distinguish a SASL-requiring broker from a TLS
-		// misconfiguration or a connection severed for some other reason — the message below
-		// names multiple possibilities rather than asserting SASL specifically, even though SASL is
-		// the scenario this heuristic is scoped to detect.
+		// Only when the anonymous dial fails the way a SASL-requiring broker refuses missing credentials
+		// (franz-go *kgo.ErrFirstReadEOF, confirmed against a real SASL_PLAINTEXT broker) is the
+		// half-filled pair the likely cause, so surface E_AUTH instead of the raw broker text. A fully
+		// omitted pair gets no such blame: no credential was attempted. franz-go builds ErrFirstReadEOF at
+		// three call sites that cannot be told apart, so it may also be a TLS misconfiguration or a severed
+		// connection; the message names several possibilities instead of asserting SASL.
 		if halfFilledCreds {
 			var firstReadEOF *kgo.ErrFirstReadEOF
 			if errors.As(err, &firstReadEOF) {

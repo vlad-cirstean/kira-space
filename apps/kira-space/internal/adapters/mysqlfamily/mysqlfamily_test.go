@@ -47,15 +47,12 @@ var (
 	strp         = testsupport.Strp
 )
 
-// flippingCtx reports ctx.Err() as nil for the first `after` calls, then as context.Canceled for
-// every call after that — Done() always returns nil (never fires), so RunWithAbortRace's own
-// select (abort.go) never treats a call through this ctx as cancelled mid-flight; only the
-// synchronous CheckNotStarted-style pre-checks (query.go's runCommand) ever observe the flip. This
-// lets a test force a cancellation to land at an exact, deterministic point in mutate()'s own
-// sequence of CheckNotStarted-gated calls (the catalog lookup inside getReadTarget, then START
-// TRANSACTION, then each compiled row op, then COMMIT) without any sleep or goroutine race — which
-// of those calls is "START TRANSACTION" isn't part of this package's exported surface, so a test
-// sweeps every plausible index instead of hardcoding one.
+// flippingCtx reports ctx.Err() as nil for the first `after` calls, then context.Canceled. Done()
+// always returns nil, so RunWithAbortRace's select (abort.go) never sees a mid-flight cancel; only
+// synchronous CheckNotStarted pre-checks (query.go runCommand) observe the flip. A test thus forces
+// a cancellation at a deterministic point in mutate()'s CheckNotStarted-gated calls (catalog lookup
+// in getReadTarget, START TRANSACTION, each row op, COMMIT) without sleeps or races. Which call is
+// START TRANSACTION is not exported surface, so tests sweep every plausible index.
 type flippingCtx struct {
 	context.Context
 	calls *int32
@@ -165,14 +162,11 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// A fields-mode connection with no `database` (input.go's Validate never requires one for
-	// this kind) must still connect. Before adapter.go's Connect scanned DATABASE() into a plain
-	// Go string, an unset default schema (client.go's BuildConfig only sets mc.DBName when
-	// cfg.Database is non-empty) made DATABASE() return SQL NULL, and database/sql's Scan into a
-	// non-nullable string failed the whole probe with "converting NULL to string is unsupported" —
-	// 100% reproducible for every such connection, surfacing as a plain E_QUERY the instant a real
-	// user tried a database-less connection, which read exactly like the reported "fails to
-	// authenticate".
+	// A fields-mode connection with no `database` (input.go Validate never requires one) must still
+	// connect. An unset default schema (client.go BuildConfig sets mc.DBName only when cfg.Database is
+	// non-empty) makes DATABASE() return SQL NULL, and scanning that into a plain string fails the
+	// probe with "converting NULL to string is unsupported", a plain E_QUERY for every database-less
+	// connection that reads like an authentication failure.
 	t.Run("connect with no database", func(t *testing.T) {
 		a := newAdapter(t, kind)
 		noDB := cfg
@@ -779,16 +773,13 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// A cancellation landing between START TRANSACTION and COMMIT left neither COMMIT nor the
-	// compensating ROLLBACK ever reaching the server — both are gated by the same CheckNotStarted
-	// check COMMIT itself is, so an already-observed-as-cancelled ctx short- circuits ROLLBACK
-	// exactly like it does COMMIT. Because this adapter's *sql.Conn is pinned for its whole
-	// lifetime (SetMaxOpenConns(1)), the server session was then left inside that still-open
-	// transaction indefinitely: the next Mutate's own START TRANSACTION landed inside it, so its
-	// COMMIT silently committed the earlier cancelled write too — worse than a hang. flippingCtx
-	// sweeps every plausible cancellation point and, for whichever ones trigger (an error from
-	// Mutate), proves the transaction was rolled back: a clean follow-up Mutate on a different row
-	// must succeed quickly and must not also commit the earlier row's cancelled change.
+	// A cancellation between START TRANSACTION and COMMIT must not leave the transaction open: both
+	// COMMIT and the compensating ROLLBACK are gated by CheckNotStarted, so an observed-cancelled ctx
+	// skips both. The *sql.Conn is pinned for the adapter's lifetime (SetMaxOpenConns(1)), so the
+	// session stayed inside the open transaction and the next Mutate's COMMIT silently committed the
+	// cancelled write too, worse than a hang. flippingCtx sweeps every plausible cancellation point
+	// and, for each that errors, proves the rollback: a clean follow-up Mutate on a different row must
+	// succeed quickly and must not also commit the earlier cancelled change.
 	t.Run("mutate: a cancellation between START TRANSACTION and COMMIT does not leak an open transaction", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
 		tablePath := nodePath(cfg.ID, seg("database", "kira_test"), seg("table", "order_items"))
@@ -1070,15 +1061,13 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// P2 R2: client.go's own SET SESSION TRANSACTION READ ONLY only governs transactions not yet
-	// started, so a console statement could flip it back for whatever ran after it in the same
-	// batch. execute() now wraps the whole batch in START TRANSACTION READ ONLY, which —
-	// confirmed against a real server — MariaDB/MySQL refuse to let any statement lift
-	// mid-transaction ("Transaction characteristics can't be changed while a transaction is in
-	// progress"). Targets order_items rather than customers: customers is referenced by orders' own
-	// FK, so a DELETE against it fails with a foreign-key error regardless of read-only enforcement
-	// — a false pass that doesn't actually exercise the guard. order_items has no dependents, so
-	// a DELETE against it only fails if the read-only guard itself is doing its job.
+	// client.go's SET SESSION TRANSACTION READ ONLY governs only transactions not yet started, so a
+	// console statement could flip it back for the rest of the batch. execute() wraps the batch in
+	// START TRANSACTION READ ONLY, which MariaDB/MySQL refuse to lift mid-transaction ("Transaction
+	// characteristics can't be changed while a transaction is in progress", confirmed against a real
+	// server). The test targets order_items, not customers: customers is referenced by orders' FK, so
+	// a DELETE fails with a foreign-key error regardless of read-only, a false pass. order_items has no
+	// dependents, so its DELETE fails only if the read-only guard works.
 	t.Run("read-only connection execute cannot escape read-only transaction", func(t *testing.T) {
 		ro := cfg
 		ro.ReadOnly = true

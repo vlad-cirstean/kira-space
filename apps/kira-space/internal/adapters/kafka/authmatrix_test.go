@@ -158,14 +158,11 @@ func TestKafka_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"brokers": "1"}},
 			Then: []testsupport.Scenario{
 				{
-					// errors.go:58-59 maps TopicAuthorizationFailed into the same
-					// E_AUTH branch as SaslAuthenticationFailed — a correctly-authenticated
-					// principal refused by ACL reads exactly like a wrong password, the same
-					// conflation clickhouse/authmatrix_test.go:79-86, mongo/authmatrix_test.go's
-					// missing-role case and redis/authmatrix_test.go's NOPERM case already pin for
-					// their own adapters. kira_noacl authenticates fine (SASL/PLAIN succeeds) but
-					// was granted no ACL at all (testsupport/kafka_sasl.go's StandardAuthorizer,
-					// default result DENIED), so a plain topic read is the refusal.
+					// errors.go maps TopicAuthorizationFailed into the same E_AUTH branch as SaslAuthenticationFailed: a
+					// principal authenticated but refused by ACL reads like a wrong password, the conflation pinned for
+					// clickhouse (authmatrix_test.go), mongo (missing role) and redis (NOPERM). kira_noacl authenticates
+					// (SASL/PLAIN) but has no ACL at all (testsupport/kafka_sasl.go StandardAuthorizer, default DENIED),
+					// so a plain topic read is the refusal.
 					Name: "read of an existing topic fails, and today that is coded E_AUTH (not yet distinguished from a credential failure)",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 						const topic = "p26-matrix-sasl-noacl"

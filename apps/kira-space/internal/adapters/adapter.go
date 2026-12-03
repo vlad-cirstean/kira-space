@@ -1,23 +1,20 @@
-// Package adapters is the Go analogue of src/engine/adapters/: the Adapter contract every engine
-// implements, the Caps declaration the UI reads instead of a kind check, the closed error-code set
-// the renderer branches on, and the two dialect-agnostic SQL helpers four adapters share.
+// Package adapters holds the Adapter contract every engine implements, the Caps declaration the UI
+// reads instead of a kind check, the closed error-code set, and the dialect-agnostic SQL helpers
+// shared by four adapters.
 //
-// Rules that hold for every adapter, present and future:
+// Rules for every adapter:
 //
-//  1. An adapter imports nothing from github.com/wailsapp/wails, nothing from internal/bridge and
-//     nothing from internal/shell. It is a plain Go package — this is what makes the per-engine
-//     tests able to drive it directly and what keeps the adapter layer shell-agnostic.
-//  2. Every method that talks to the server takes a context.Context and honours cancellation. A
-//     method that ignores ctx.Done() is a bug even if the underlying driver "is fast".
-//  3. op.SetCommand() is called before the statement is issued, not after it returns — an op that
-//     is cancelled mid-flight must still show what it was running.
-//  4. Errors are *adapters.Error with a code from the closed set and the server's own message
-//     verbatim in Message. Wrapping starts and ends there.
+//  1. Import nothing from wails, internal/bridge or internal/shell: keeps per-engine tests direct and
+//     the layer shell-agnostic.
+//  2. Every server-talking method takes a context.Context and honours cancellation.
+//  3. op.SetCommand() runs before the statement is issued, so a cancelled op still shows what it ran.
+//  4. Errors are *adapters.Error with a code from the closed set and the server message verbatim in
+//     Message.
 //  5. Children() returns an empty slice for a leaf, never an error.
-//  6. An adapter is single-connection. One instance <-> one connections row. live.go owns the map.
-//  7. Read() and Count() obey the same identifier rule as the catalog code, via quoteIdent. Every
-//     identifier they emit came out of a catalog query in the same op.
-//  8. A page is built with internal/page's builders. There is one codec.
+//  6. An adapter is single-connection: one instance per connections row. live.go owns the map.
+//  7. Read() and Count() quote identifiers via quoteIdent; every identifier came out of a catalog
+//     query in the same op.
+//  8. Pages come from internal/page's builders: one codec.
 package adapters
 
 import (
@@ -43,14 +40,12 @@ type Adapter interface {
 	// Describe returns columns, PK, FK, inbound FK, and indexes for one object. Feeds the L1 cache.
 	Describe(ctx context.Context, path model.NodePath, op *OpCtx) (model.ObjectMeta, error)
 
-	// SchemaColumns returns every relation in one container (a database or schema node) together
-	// with its columns, in ONE round trip — Describe's schema-wide sibling, backing schema-aware
-	// SQL completion/diagnostics/hover over a whole container without a per-relation Describe loop.
-	// Returns the same ColumnMeta values Describe does for the same column, never a second,
-	// parallel column shape. Indexes, foreign keys, referencedBy, row estimates and object-level
-	// comments are deliberately absent — fetching a schema's entire constraint graph to spell a
-	// column name is the cost this method exists to avoid; Describe stays the per-object,
-	// full-fidelity call.
+	// SchemaColumns returns every relation in one container (database or schema node) with its columns
+	// in one round trip: Describe's schema-wide sibling, backing schema-aware SQL completion,
+	// diagnostics and hover without a per-relation Describe loop. Columns are the same ColumnMeta
+	// values Describe returns. Indexes, foreign keys, referencedBy, row estimates and object comments
+	// are deliberately absent: fetching the whole constraint graph to spell a column name is the cost
+	// this method avoids.
 	SchemaColumns(ctx context.Context, path model.NodePath, op *OpCtx) ([]model.RelationColumns, error)
 
 	// Definition returns the object's definition: executable statements for a SQL engine, a JSON

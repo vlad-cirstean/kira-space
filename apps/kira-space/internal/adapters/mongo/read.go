@@ -348,14 +348,12 @@ func lookupField(d bson.D, key string) (any, bool) {
 	return nil, false
 }
 
-// bsonSortTiers is MongoDB's own documented cross-BSON-type comparison order ("Comparison/Sort
-// Order"), collapsed into the tiers keysetIDCondition actually needs to reason about (F6): the four
-// numeric aliases share one tier since Mongo already compares them by value regardless of subtype
-// (a bare {_id:{$gt: NumberLong(5)}} already matches a double 6.0 with no help needed here) — the
-// type-bracketing bug this fixes is real only *across* tiers, e.g. a string boundary's own $gt never
-// matching an ObjectId-keyed document that sorts after every string. minKey/maxKey are structural
-// sentinels no real _id ever holds, kept only so the ordering is total and callers need no special
-// case at either end.
+// bsonSortTiers is MongoDB's documented cross-BSON-type comparison order ("Comparison/Sort Order"),
+// collapsed into the tiers keysetIDCondition reasons about. The four numeric aliases share a tier
+// because Mongo compares them by value regardless of subtype (`{_id:{$gt: NumberLong(5)}}` already
+// matches a double 6.0); type bracketing bites only across tiers, e.g. a string boundary's $gt
+// never matching an ObjectId-keyed document that sorts after every string. minKey/maxKey are
+// sentinels no real _id holds, so the order is total with no special case at either end.
 var bsonSortTiers = [][]string{
 	{"minKey"},
 	{"null"},
@@ -446,16 +444,13 @@ func bsonTypeAliasFor(v any) (string, bool) {
 	}
 }
 
-// keysetIDCondition builds one page's own _id boundary condition: a bare {_id:{$gt/$lt: boundary}}
-// only ever matches _id values of boundary's own BSON type — MongoDB's query-level comparison
-// type-brackets a non-numeric type this way even though the underlying *sort* itself runs in one
-// global cross-type order (bsonSortTiers above) — so once a page's boundary lands on the last _id
-// of one type (e.g. the last string _id in a collection this app itself can leave with mixed _id
-// types: applyInsert mints a fresh ObjectId whenever the inserted body omits _id), the next page's
-// own boundary condition matches nothing from any other type, silently stranding every document
-// past it. Widening with an $or over every type that sorts on the correct side of boundary's own
-// tier closes that gap while staying indexable (an index range scan/OR-plan over the same field),
-// unlike a filter with no type constraint at all, which would give up the _id index entirely.
+// keysetIDCondition builds one page's _id boundary condition. A bare `{_id:{$gt/$lt: boundary}}`
+// matches only _id values of boundary's BSON type (query-level comparison type-brackets non-numeric
+// types though the sort runs in one cross-type order, bsonSortTiers). With mixed _id types
+// (applyInsert mints an ObjectId when the body omits _id), a page ending on the last _id of one type
+// would strand every document of other types. Widening with an $or over every type sorting on the
+// correct side of boundary's tier closes the gap and stays indexable (index range scan or OR plan),
+// unlike an unconstrained filter, which drops the _id index.
 func keysetIDCondition(cmpOp string, boundaryID any) bson.D {
 	direct := bson.D{{Key: "_id", Value: bson.D{{Key: cmpOp, Value: boundaryID}}}}
 	alias, ok := bsonTypeAliasFor(boundaryID)
@@ -477,17 +472,13 @@ func keysetIDCondition(cmpOp string, boundaryID any) bson.D {
 	}}}
 }
 
-// mergeKeysetIDCondition combines the keyset boundary condition ($gt/$lt boundaryID, the
-// type-widened form above) for _id with whatever _id constraint the caller's own filter already
-// carries. The previous version only handled an existing operator document (e.g.
-// {"_id": {"$in": [...]}}) — it type-asserted the existing value as bson.D and merged its operators
-// in, but a scalar _id (a single-document lookup, e.g. {"_id": ObjectId("...")}) failed that
-// assertion and was silently discarded when setField then overwrote the _id key outright. Wrapping
-// in $and instead of trying to fold both into one _id document handles either shape without
-// dropping anything, and also avoids two conflicting keys under the same _id document if the
-// filter's own operator document already used the same comparison operator the keyset boundary
-// needs. The flatten-into-one-document fast path below only ever fires for a bare (non-widened)
-// idCond — realistically just boundary types with nothing on the widened side (never a real _id).
+// mergeKeysetIDCondition combines the keyset boundary condition for _id (the widened form above)
+// with the _id constraint the caller's filter already carries. Folding into one _id document would
+// need a type assertion that drops a scalar _id (`{"_id": ObjectId("...")}`) when setField
+// overwrites the key. Wrapping in $and handles either shape without dropping anything and avoids
+// two conflicting keys when the filter's operator document uses the same comparison operator as the
+// boundary. The flatten-into-one-document fast path below fires only for a bare (non-widened)
+// idCond: realistically only boundary types with nothing on the widened side (never a real _id).
 func mergeKeysetIDCondition(baseFilter bson.D, cmpOp string, boundaryID any) bson.D {
 	idCond := keysetIDCondition(cmpOp, boundaryID)
 	if len(idCond) == 1 && idCond[0].Key == "_id" {

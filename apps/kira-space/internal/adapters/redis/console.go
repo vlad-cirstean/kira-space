@@ -167,14 +167,12 @@ func pushReplyItem(builder *page.KeyValuePageBuilder, field string, item any) {
 	builder.Push(field, formatReplyItem(item))
 }
 
-// hashReadCommands is resultToPage's own limited command-aware set: these three
-// reads carry a genuine per-value field name — HGET/HMGET's from the command's own arguments (the
-// caller-supplied field names), HGETALL's from the reply itself (server-returned field/value
-// pairs) — so their page is built with FieldsAreColumns=true and a real Field, letting a mask rule
-// on that hash's field name match. Every other command keeps the generic formatting below
-// with FieldsAreColumns=false: an array index or a bare command name is never a genuine field
-// identifier a rule could legitimately match, so dbmcp's renderKeyValuePage refuses to mask such a
-// page rather than silently pass a real value through under a Field nothing could ever match.
+// hashReadCommands is resultToPage's command-aware set: these three reads carry a per-value field
+// name (HGET/HMGET from the command's arguments, HGETALL from the reply's field/value pairs), so
+// their page is built with FieldsAreColumns=true and a real Field, letting a mask rule on that
+// hash field match. Every other command keeps generic formatting with FieldsAreColumns=false: an
+// array index or command name is never a field a rule could match, so dbmcp's renderKeyValuePage
+// refuses to mask such a page rather than pass a real value through under an unmatchable Field.
 var hashReadCommands = map[string]bool{"HGET": true, "HMGET": true, "HGETALL": true}
 
 // resultToPage is console.ts's own: any RESP reply is formatted generically — no per-command
@@ -307,14 +305,13 @@ func (a *Adapter) ClassifyStatement(ctx context.Context, statement string) (adap
 	return adapters.ClassWrite, nil
 }
 
-// deniedConsoleCommands is the denylist: every command go-redis's pooled *redis.Client cannot
-// safely run through a raw conn.Do — go-redis does not track connection/session state a raw command
-// changes, so any of these, issued on the shared per-db-index pooled connection, would silently
-// corrupt every later grid/tree/mutate/console call sharing it. SELECT repoints the connection at a
-// different db index; MULTI/EXEC/DISCARD/WATCH/UNWATCH leave a transaction half-open or make later
-// commands reply QUEUED; SUBSCRIBE and its siblings leave the connection stuck in push mode;
-// MONITOR never stops streaming; HELLO/AUTH/RESET change the negotiated protocol or effective user;
-// QUIT closes the connection out from under the pool.
+// deniedConsoleCommands is the denylist of commands go-redis's pooled *redis.Client cannot safely
+// run through a raw conn.Do: go-redis does not track session state a raw command changes, so any of
+// these on the shared per-db-index pooled connection would corrupt later grid/tree/mutate/console
+// calls. SELECT repoints the connection at another db index; MULTI/EXEC/DISCARD/WATCH/UNWATCH leave
+// a transaction half-open or make later commands reply QUEUED; SUBSCRIBE and siblings leave push
+// mode stuck; MONITOR never stops streaming; HELLO/AUTH/RESET change the protocol or user; QUIT
+// closes the connection under the pool.
 var deniedConsoleCommands = map[string]bool{
 	"SELECT":       true,
 	"MULTI":        true,
@@ -445,14 +442,12 @@ func runConsoleCommand(ctx context.Context, conn *goredis.Client, argv []any, ti
 	})
 }
 
-// execute is console.ts's execute — one op-log row for the whole batch. A read-only connection is
-// gated per-command via Redis's own COMMAND table (isReadOnlyCommand), not a blanket refusal —
-// SPEC.md's read-only contract disables "anything but a read", and a flat console-execution ban
-// would take reads away too. Every statement is tokenized, denylist-checked, and read-only-checked
-// up front — before any of them runs against the connection. The previous shape parsed statement
-// N only after 1..N-1 had already executed, so a typo further down a batch discarded the
-// already-committed earlier writes with no rollback path; re-running after fixing the typo then
-// double-applied them.
+// execute writes one op-log row for the whole batch. A read-only connection is gated per command
+// via Redis's COMMAND table (isReadOnlyCommand), not refused wholesale: the read-only contract
+// disables anything but a read, and a flat console ban would remove reads too. Every statement is
+// tokenized, denylist-checked and read-only-checked up front, before any runs: parsing statement N
+// only after 1..N-1 executed let a typo further down discard already-committed earlier writes with
+// no rollback, and re-running after the fix double-applied them.
 func execute(ctx context.Context, set *dbConnectionSet, dbIndex int, readOnly bool, op *adapters.OpCtx, statements []string, limit page.ResultCap) ([]page.Page, error) {
 	var lines []string
 	for _, s := range statements {

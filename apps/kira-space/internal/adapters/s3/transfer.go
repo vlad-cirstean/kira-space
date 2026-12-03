@@ -14,21 +14,19 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// downloadObject is transfer.ts's downloadObject — the only code that writes to a user's
-// filesystem. Every step is transfer.ts translated, in the same order, for the same reasons:
+// downloadObject is the only code that writes to a user's filesystem. In order:
 //
 //  1. CheckNotStarted: an already-cancelled op never creates a file.
 //  2. op.SetCommand before any call (Adapter rule 3).
-//  3. HeadObject first — a real "no such object" error before any local file exists.
-//  4. fileservice Create opens an atomic write: a temp sibling of destPath, so the rename is atomic.
+//  3. HeadObject first: a real "no such object" error before any local file exists.
+//  4. fileservice Create opens an atomic write: a temp sibling of destPath.
 //  5. GetObject.
-//  6. io.Copy streams the body in — ctx cancellation surfaces here, mid-stream, since the op's own
-//     ctx goes directly to the SDK call (never adapters.RunWithAbortRace, which would let
-//     a cancelled download keep writing after the caller's cleanup already ran).
-//  7. Commit syncs, renames and syncs the folder — the last step, never retried.
+//  6. io.Copy streams the body; ctx cancellation surfaces mid-stream because the op's ctx goes
+//     straight to the SDK call (never adapters.RunWithAbortRace, which would let a cancelled
+//     download keep writing after the caller's cleanup ran).
+//  7. Commit syncs, renames and syncs the folder: last step, never retried.
 //
-// On any error before Commit the temp file is discarded (error ignored) before the mapped error
-// is returned.
+// Any error before Commit discards the temp file (error ignored) and returns the mapped error.
 func downloadObject(ctx context.Context, client *s3.Client, bucket, key, destPath string, op *adapters.OpCtx) (model.ObjectTransferResult, error) {
 	if err := adapters.CheckNotStarted(ctx); err != nil {
 		return model.ObjectTransferResult{}, err

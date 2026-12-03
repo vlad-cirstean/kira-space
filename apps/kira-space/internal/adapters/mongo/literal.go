@@ -590,15 +590,12 @@ func looksLikeEJSONWrapper(d bson.D) bool {
 	return false
 }
 
-// tryResolveEJSONWrapper is literal.ts's `EJSON.parse(JSON.stringify(value))` (literal.ts:306):
-// json.Marshal renders the wrapper subtree as plain JSON text (bson.D/bson.A both carry their own
-// MarshalJSON, so this recurses correctly through nested wrappers), then bson.UnmarshalExtJSON
-// decodes it into the real BSON value the wrapper denotes. The wrapper is wrapped in a one-field
-// document ({"v": <wrapper>}) before marshalling, exactly like IDText's own MarshalExtJSON
-// direction: the extJSON reader only special-cases a `$oid`/`$date`/… shape when it appears as a
-// *field's* value inside a document, not at the very top level being decoded directly into a scalar
-// — a top-level `{"$oid": "..."}` decodes as an ordinary two-key-lookalike document, silently
-// failing to resolve, which is exactly backwards from what this function exists to do.
+// tryResolveEJSONWrapper resolves a wrapper subtree to the BSON value it denotes: json.Marshal
+// renders it as plain JSON (bson.D/bson.A marshal nested wrappers correctly), then
+// bson.UnmarshalExtJSON decodes it. The wrapper is wrapped in a one-field document ({"v": <wrapper>})
+// first, as IDText's MarshalExtJSON direction does: the extJSON reader special-cases `$oid`/`$date`
+// shapes only as a field's value inside a document, so a top-level `{"$oid": "..."}` decoded into a
+// scalar silently fails to resolve.
 func tryResolveEJSONWrapper(d bson.D) (any, bool) {
 	data, err := json.Marshal(bson.D{{Key: "v", Value: d}})
 	if err != nil {

@@ -116,14 +116,11 @@ func scanBacktickArm(s string, i int) (nextIndex, nextState int) {
 	return scanQuoteArm(s, i, '`', scanBacktick)
 }
 
-// firstTopLevelSemicolon scans sqlText once, tracking comment/string-literal state, and returns
-// the byte index of the first ';' that appears outside a comment or a quoted literal — or -1 if
-// there is none. This is Go's answer to query.ts's own guard, which instead compared the full text
-// against `StatementSync.sourceSQL` (the exact substring node:sqlite's own prepare() compiled)
-// — database/sql exposes no such "how much did the driver consume" signal for any
-// driver, modernc.org/sqlite included (verified against its own stmt.go: a multi-statement string
-// is detected internally via SQLite's own pzTail, but that fact never crosses the driver.Stmt
-// interface), so the boundary is found by parsing the SQL text directly instead.
+// firstTopLevelSemicolon scans sqlText once, tracking comment and string-literal state, and returns
+// the byte index of the first ';' outside a comment or quoted literal, or -1. database/sql exposes
+// no "how much did the driver consume" signal for any driver (modernc.org/sqlite detects a
+// multi-statement string internally via SQLite's pzTail, but that never crosses driver.Stmt), so
+// the boundary is found by parsing the SQL text.
 func firstTopLevelSemicolon(s string) int {
 	state := scanNormal
 	trigger := createTrigger.MatchString(s)

@@ -2,14 +2,12 @@ package mysqlfamily
 
 import "testing"
 
-// White-box (package mysqlfamily) coverage for groupForeignKeys — kept separate from the
-// black-box mysqlfamily_test.go suite because the bug it guards against is
-// hard to reach deterministically over a real connection: MySQL sees it fine, but MariaDB's own
-// information_schema.REFERENTIAL_CONSTRAINTS view does not surface a row for a database the
-// connected user only holds a db-level wildcard GRANT SELECT on (a separate, pre-existing MariaDB
-// limitation, unrelated to this fix — see mysqlfamily_test.go's "referencedBy" test for the live,
-// MySQL-only reproduction). This test instead feeds groupForeignKeys the exact row shape the two
-// engines' queries would have produced, so the grouping logic itself is verified unconditionally.
+// White-box coverage for groupForeignKeys, separate from the black-box mysqlfamily_test.go suite
+// because the bug is hard to reach over a real connection: MariaDB's
+// information_schema.REFERENTIAL_CONSTRAINTS shows no row for a database where the user holds only a
+// db-level wildcard GRANT SELECT (a MariaDB limitation; see mysqlfamily_test.go "referencedBy" for
+// the MySQL-only live reproduction). This test feeds groupForeignKeys the row shape both engines'
+// queries produce, so the grouping is verified unconditionally.
 
 type fkRow struct {
 	name, col, refDB, refTable, refCol, onDelete, onUpdate string

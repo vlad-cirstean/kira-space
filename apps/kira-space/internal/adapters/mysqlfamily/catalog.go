@@ -354,15 +354,13 @@ func queryForeignKeys(ctx context.Context, exec queryExec, query string, params 
 	return groupForeignKeys(rowsOut, get), nil
 }
 
-// groupForeignKeys folds a flat list of key-column rows into one ForeignKeyMeta per constraint, in
-// first-seen order — shared by listForeignKeys/listReferencedBy's own mirror-image column mapping
-// (get picks which raw field plays which role). Grouped by (refDatabase, refTable, name), not name
-// alone — a MySQL/MariaDB constraint name is only required to be unique within its own schema,
-// not across the whole server. For listReferencedBy, though, the query spans every database on the
-// server (any table anywhere can reference this one) with refDatabase/refTable holding the
-// *referencing* table's own schema/table (see its own get closure) — there, two unrelated tables
-// in different databases reusing a common constraint name (e.g. "fk_customer_id") would otherwise
-// fold into one merged, cross-database-corrupted ForeignKeyMeta.
+// groupForeignKeys folds flat key-column rows into one ForeignKeyMeta per constraint, in first-seen
+// order, shared by listForeignKeys/listReferencedBy (get picks which raw field plays which role).
+// Grouped by (refDatabase, refTable, name), not name alone: a MySQL/MariaDB constraint name is
+// unique only within its schema. listReferencedBy spans every database on the server, with
+// refDatabase/refTable holding the referencing table's schema/table (see its get closure), so
+// unrelated tables in different databases reusing a name like "fk_customer_id" would otherwise fold
+// into one cross-database ForeignKeyMeta.
 func groupForeignKeys[R any](rows []R, get func(R) (name, col, refDatabase, refTable, refCol, onDelete, onUpdate string)) []model.ForeignKeyMeta {
 	order := []string{}
 	byKey := map[string][]R{}

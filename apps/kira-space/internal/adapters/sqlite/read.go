@@ -65,14 +65,12 @@ func resolveKeysetColumnMeta(target ReadTarget, name string) (model.ColumnMeta, 
 	return model.ColumnMeta{}, adapters.New(adapters.CodeQuery, "keyset tiebreaker column not found: "+name, nil)
 }
 
-// selectExpr wraps a quoted identifier the way readPage's own SELECT list must, to route around a
-// real modernc.org/sqlite driver behaviour that has nothing to do with SQLite itself: unlike
-// node:sqlite (the whole "nothing switches on the declared type" claim held there), this driver's
-// own Next() unconditionally re-parses a TEXT value into a Go time.Time whenever the column's
-// declared type is DATE/DATETIME/TIMESTAMP and the stored text happens to look like a date —
-// verified directly against the driver's own rows.go, then confirmed against a live query: a
-// DATETIME column holding '2024-01-01 12:34:56' comes back as time.Time, silently, with no DSN
-// option to disable it (unlike the unrelated, genuinely opt-in _inttotime/_texttotime flags).
+// selectExpr wraps a quoted identifier in readPage's SELECT list to route around a
+// modernc.org/sqlite behaviour unrelated to SQLite itself: the driver's Next() re-parses a TEXT
+// value into a Go time.Time whenever the column's declared type is DATE/DATETIME/TIMESTAMP and the
+// stored text looks like a date (verified in the driver's rows.go and against a live query: a
+// DATETIME holding '2024-01-01 12:34:56' comes back as time.Time), with no DSN option to disable it
+// (unlike the opt-in _inttotime/_texttotime flags).
 func selectExpr(ident string) string {
 	return "CASE WHEN typeof(" + ident + ") = 'text' THEN " + ident + " || '' ELSE " + ident + " END"
 }
@@ -205,14 +203,12 @@ func countRows(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, target Q
 	return adapters.CountResult{Value: value, Exact: true}, nil
 }
 
-// toCellText is read.ts's value->text codec: it switches on the *value's* own Go type, never the
-// column's declared type — SQLite is dynamically typed, so a TEXT-declared column is free to hold
-// a BLOB value and vice versa. The time.Time case has no TypeScript counterpart: it exists only
-// because of the modernc.org/sqlite decltype coercion selectExpr's own comment documents —
-// readPage's SELECT list already routes around it for the data-grid path, so this branch is reached
-// only via the query console running a user's own raw "SELECT dt FROM t" against a
-// DATE/DATETIME/TIMESTAMP column, which the adapter cannot rewrite (it is the user's own SQL text,
-// not adapter-composed).
+// toCellText is the value-to-text codec: it switches on the value's Go type, never the column's
+// declared type, since SQLite is dynamically typed (a TEXT column can hold a BLOB and vice versa).
+// The time.Time case exists only because of the modernc.org/sqlite decltype coercion selectExpr
+// documents: readPage's SELECT list routes around it for the grid, so it is reached only via the
+// query console running a user's raw "SELECT dt FROM t" against a DATE/DATETIME/TIMESTAMP column,
+// which the adapter cannot rewrite.
 func toCellText(value any) *string {
 	if value == nil {
 		return nil

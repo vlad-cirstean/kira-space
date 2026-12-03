@@ -411,15 +411,14 @@ func JoinConsoleStatements(statements []string, lineCommentPrefixes ...string) s
 	return strings.Join(parts, ";\n")
 }
 
-// BeginReadOnlyConsole opens a console batch's BEGIN READ ONLY wrap: postgres and mysqlfamily's own
-// console.go each hand-rolled this identically apart from the BEGIN SQL text and how their own conn
-// type executes a statement and maps its error. exec runs one statement against that connection;
-// waitInFlight is the connection's own RunWithAbortRace drain (every in-flight background goroutine
-// touching conn must finish before COMMIT); mapErr is the adapter's own driver-error mapper. On
-// success, the returned cleanup must be deferred unconditionally — issuing COMMIT against an
-// already-aborted transaction is itself how these engines end one, regardless of the batch's own
-// outcome. cleanup is detached from ctx (context.WithoutCancel) so a cancelled op still ends the
-// transaction, or the pinned connection is left inside it for whatever op runs next.
+// BeginReadOnlyConsole opens a console batch's BEGIN READ ONLY wrap, shared by postgres and
+// mysqlfamily console.go (they differed only in the BEGIN SQL text and how their conn type executes
+// a statement and maps its error). exec runs one statement; waitInFlight is the connection's
+// RunWithAbortRace drain (every in-flight goroutine touching conn must finish before COMMIT);
+// mapErr is the adapter's driver-error mapper. Defer the returned cleanup unconditionally: COMMIT
+// against an aborted transaction is how these engines end one. cleanup is detached from ctx
+// (context.WithoutCancel) so a cancelled op still ends the transaction, or the pinned connection
+// stays inside it for the next op.
 func BeginReadOnlyConsole(ctx context.Context, beginSQL string, exec func(context.Context, string) error, waitInFlight func(), mapErr func(error) error) (cleanup func(), err error) {
 	if execErr := exec(ctx, beginSQL); execErr != nil {
 		return nil, mapErr(execErr)
@@ -460,14 +459,11 @@ type EffectiveOrder struct {
 	KeysetDirection string
 }
 
-// ValidateRequestedTerms is ComputeEffectiveOrder's own column-existence and direction check, split
-// out to keep that function's own cognitive complexity down (golangci-lint's gocognit), and shared
-// with ClickHouse's own sort validation, which has no keyset pipeline of its own but needs the
-// identical column-exists/direction check. BuildOrderBy uppercases Direction for the ORDER BY text
-// itself (so "ASC"/"Asc" still produce correct SQL there), but the keyset comparison further down
-// the pipeline (BuildKeysetPredicate) compares the lowercase literal "asc" — an upper-case
-// direction would build the ORDER BY correctly while silently mismatching the keyset
-// operator/reversal logic, mispaging.
+// ValidateRequestedTerms is ComputeEffectiveOrder's column-existence and direction check, split out
+// to lower cognitive complexity (gocognit) and shared with ClickHouse's sort validation, which has
+// no keyset pipeline but needs the same check. BuildOrderBy uppercases Direction (so "ASC" still
+// yields correct SQL), but BuildKeysetPredicate compares the lowercase literal "asc": an upper-case
+// direction would build ORDER BY correctly while mismatching the keyset operator/reversal, mispaging.
 func ValidateRequestedTerms(terms []OrderTerm, columnByName map[string]model.ColumnMeta) error {
 	for _, t := range terms {
 		if _, ok := columnByName[t.Column]; !ok {
@@ -521,18 +517,13 @@ func ComputeEffectiveOrder(sort_ *model.SortSpec, columns []model.ColumnMeta, ti
 		return EffectiveOrder{Terms: requestedTerms, KeysetDirection: direction}, nil
 	}
 
-	// P2 R2 (task #89): a NULL value in a requested sort column breaks keyset comparison — `(col,
-	// pk) > (val, pk)` is SQL-UNKNOWN wherever col IS NULL, so NULL rows are silently excluded from
-	// every keyset page forever, or (if a page-boundary row itself has NULL) the cursor build
-	// hard-fails with "keyset tiebreaker column was NULL". only requires the tiebreaker column to
-	// be non-nullable; it never checked the user's own requested sort columns. A primary-key column
-	// is exempted even when its own Nullable bit is set: SQLite's `pragma_table_xinfo` reports
-	// notnull=0 for a bare `INTEGER PRIMARY KEY` column (the rowid alias) whenever the DDL doesn't
-	// spell out an explicit NOT NULL, even though SQLite itself guarantees that column can never
-	// actually hold NULL — inserting NULL into it is exactly what assigns a fresh rowid.
-	// Postgres/MySQL/MariaDB already report every primary-key column as NOT NULL, so this exemption
-	// is a no-op for them; without it, sorting by the single most common column in the whole
-	// catalog (the primary key) would wrongly lose keyset pagination on SQLite alone.
+	// A NULL in a requested sort column breaks keyset comparison: `(col, pk) > (val, pk)` is UNKNOWN
+	// wherever col IS NULL, so NULL rows drop out of every keyset page forever, or a NULL in the
+	// page-boundary row hard-fails cursor build with "keyset tiebreaker column was NULL". The tiebreaker
+	// check covers only the tiebreaker column, not requested sort columns. A primary-key column is exempt
+	// even when Nullable is set: SQLite's `pragma_table_xinfo` reports notnull=0 for a bare `INTEGER
+	// PRIMARY KEY` (the rowid alias) without an explicit NOT NULL, though it can never hold NULL.
+	// Postgres/MySQL/MariaDB report primary keys NOT NULL, so the exemption is a no-op there.
 	for _, t := range requestedTerms {
 		if col, ok := columnByName[t.Column]; ok && col.Nullable && !col.IsPrimaryKey {
 			return EffectiveOrder{Terms: requestedTerms, KeysetDirection: direction}, nil

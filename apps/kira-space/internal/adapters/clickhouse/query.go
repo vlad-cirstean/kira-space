@@ -92,16 +92,12 @@ func buildURL(h *Handle, queryID string, settings, extraParams map[string]string
 	return h.URL + "/?" + q.Encode()
 }
 
-// escapeParamValue doubles a raw backslash before it goes into a `param_<name>` value. The
-// server-side value of one of these query parameters is run through ClickHouse's own string-literal
-// escape-sequence parser, not taken verbatim — url.Values.Set already handles the HTTP transport
-// encoding, but that happens after this: an un-escaped backslash server-side either combines with
-// the next character into an unintended escape (e.g. "a\bc" silently becomes "a<backspace>c", since
-// \b is a real recognized escape) or, dangling at the end of the value, fails outright with
-// CANNOT_PARSE_ESCAPE_SEQUENCE — both observed against a real table named with a trailing
-// backslash. A raw tab, newline or carriage return stops the same parser early ("only 1 of 3 bytes
-// was parsed"), so those are escaped too — a database or table name containing one otherwise
-// fails every catalog lookup.
+// escapeParamValue doubles a raw backslash in a `param_<name>` value. The server runs the value
+// through ClickHouse's string-literal escape parser, after url.Values.Set's transport encoding: an
+// unescaped backslash combines with the next character ("a\bc" becomes "a<backspace>c") or, at the
+// end, fails with CANNOT_PARSE_ESCAPE_SEQUENCE (both seen against a real table named with a trailing
+// backslash). A raw tab, newline or carriage return stops the parser early ("only 1 of 3 bytes was
+// parsed"), so those are escaped too; otherwise a name containing one fails every catalog lookup.
 func escapeParamValue(v string) string {
 	return paramEscaper.Replace(v)
 }

@@ -1,11 +1,8 @@
-// Ported from packages/db-fixtures/sqs.spec.ts, case by case where practical — the spec's own
-// numbering is kept in each test's name so the two can be diffed. The cases that carry the most
-// weight: opening the definition must not receive a message (scenario 6), the headers cell matches
-// the hand encoder byte-for-byte (new), a second read and count issue no second GetQueueUrl
-// (scenarios 15/16, rewritten around the counting proxy), and repeated small polls eventually see
-// every message (scenario 8). Every mutating test creates its own queue — a stricter rule than
-// the TypeScript's own, since Go's testing package gives no top-to-bottom single-process ordering
-// guarantee.
+// Cases mirror the retired db-fixtures sqs spec; test names keep its scenario numbers. Heaviest:
+// opening the definition must not receive a message (6), the headers cell matches the hand encoder
+// byte-for-byte, a second read and count issue no second GetQueueUrl (15/16, via the counting
+// proxy), and repeated small polls eventually see every message (8). Every mutating test creates
+// its own queue: Go's testing package gives no single-process ordering guarantee.
 package sqs_test
 
 import (

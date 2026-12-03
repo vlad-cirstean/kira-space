@@ -19,16 +19,12 @@ func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapte
 	return classifyClickHouseSQL(statement), nil
 }
 
-// classifyClickHouseSQL corrects ClassifySQL's own default for a bare (non-ANALYZE) EXPLAIN: on
-// Postgres/MySQL/MariaDB/SQLite an EXPLAIN without ANALYZE never executes its target, so
-// ClassifySQL classifies it ClassRead unconditionally — docs/HISTORY.md records that ClickHouse
-// is "the one it does not clear", the reason queryplan.Explainable already refuses to ever compose
-// a ClickHouse EXPLAIN over anything but SELECT/WITH. That restriction only covers explain's own
-// composed statements, not run_query, which accepts raw SQL text a caller could type `EXPLAIN
-// <DELETE ...>` into directly — classified ClassRead by the shared scanner, letting a connection
-// with write:deny run a write through it. Reclassify by the EXPLAIN's own target instead, the same
-// worst-case reasoning ClassifySQL already applies when ANALYZE is present, applied here
-// unconditionally since this dialect's plain form is not cleared either.
+// classifyClickHouseSQL corrects ClassifySQL for a bare EXPLAIN. Elsewhere EXPLAIN without ANALYZE
+// never executes its target, so ClassifySQL says ClassRead; ClickHouse does not clear it (the
+// reason queryplan.Explainable composes EXPLAIN only over SELECT/WITH). That restriction covers
+// composed statements, not run_query, where `EXPLAIN <DELETE ...>` typed directly would classify
+// ClassRead and let a write:deny connection write. Reclassify by the EXPLAIN's target, with the
+// worst-case reasoning ClassifySQL applies under ANALYZE, unconditionally.
 func classifyClickHouseSQL(statement string) adapters.OpClass {
 	// Embedded-semicolon guard against the RAW statement, same reasoning and same direction as
 	// ClassifySQL's own — checked here too since the EXPLAIN-target recursion below

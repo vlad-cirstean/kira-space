@@ -66,15 +66,11 @@ func opCtx(t *testing.T, name string) *adapters.OpCtx {
 func connectedAdapter(t *testing.T, cfg model.ResolvedConnectionConfig) adapters.Adapter {
 	t.Helper()
 	a := newAdapter(t)
-	// The op's own OpID feeds adapter.go's own nextQueryID ("kira-<opID>-<seq>") — it must be
-	// unique per Connect() call, not a shared literal: a fixed "connect" here produced a genuine
-	// QUERY_WITH_SAME_ID_IS_ALREADY_RUNNING collision against the real server when two connects'
-	// probes landed close enough in wall-clock time that ClickHouse had not yet cleared the
-	// previous one's query_id from its own registry (found running the whole shell module's test
-	// suite, not this package alone — a real per-connection uniqueness requirement this test
-	// file's own convenience helper was violating, not a production adapter bug: a real op.OpID is
-	// always unique per operation). t.Name() alone is not enough either: a subtest connecting twice
-	// (the cancel test's own `a` and `side`) shares one t.Name() for both calls.
+	// The op's OpID feeds adapter.go nextQueryID ("kira-<opID>-<seq>") and must be unique per Connect()
+	// call, not a shared literal: a fixed "connect" caused QUERY_WITH_SAME_ID_IS_ALREADY_RUNNING when two
+	// probes landed before ClickHouse cleared the previous query_id (seen in the whole shell module
+	// suite). Production op.OpID is always unique. t.Name() alone is not enough: a subtest connecting
+	// twice (the cancel test's `a` and `side`) shares one name.
 	opID := "connect-" + t.Name() + "-" + opNonce + "-" + strconv.FormatInt(connectCounter.Add(1), 10)
 	if _, err := a.Connect(context.Background(), cfg, adapters.NewOpCtx(opID)); err != nil {
 		t.Fatalf("Connect: %v", err)

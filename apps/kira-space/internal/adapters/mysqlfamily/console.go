@@ -58,14 +58,12 @@ func typeClassForField(dbType string) page.TypeClass {
 	return page.TypeClassText
 }
 
-// runRaw is console.ts's own low-level runner, deliberately separate from query.go's
-// runArrayQuery/runCommand — it must not call op.SetCommand() per statement, and it needs full
-// field metadata (name + DatabaseTypeName) those discard. QueryContext is used unconditionally,
-// never ExecContext: a non-row-returning statement (UPDATE/INSERT/DDL) still comes back through
-// QueryContext with zero columns, the same signal SQLite's own StatementSync gives — so the
-// console needs no per-statement leading-keyword decision the way ClickHouse's does. Rows stream
-// into the page builder and stop at limit; Close then drains the rest off the wire without holding
-// it.
+// runRaw is the console's low-level runner, separate from query.go's runArrayQuery/runCommand: it
+// must not call op.SetCommand() per statement and needs full field metadata (name +
+// DatabaseTypeName) those discard. It uses QueryContext, never ExecContext: a non-row-returning
+// statement (UPDATE/INSERT/DDL) comes back with zero columns, the signal SQLite's StatementSync
+// gives, so the console needs no per-statement leading-keyword decision as ClickHouse does. Rows
+// stream into the page builder and stop at limit; Close drains the rest off the wire.
 func runRaw(ctx context.Context, conn Entry, query string, op *adapters.OpCtx, track TrackQuery, limit page.ResultCap) (page.TabularPage, error) {
 	return runRawArgs(ctx, conn, query, nil, op, track, limit)
 }

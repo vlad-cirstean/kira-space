@@ -32,15 +32,12 @@ const (
 	kafkaSaslContainerPort  = "9095/tcp"
 	kafkaSaslControllerPort = "9094/tcp"
 
-	// KafkaSaslNoAclUsername/Password: a second principal baked into the same PLAIN JAAS config,
-	// granted no ACLs at all once the authorizer below is enabled — the
-	// SASL-authenticated-but-authorization-refused principal clickhouse/mongo/redis's own matrices
-	// already have and kafka's did not. Static config, same as kira/kira, since PLAIN's credential
-	// table is boot-time only (no dynamic-user API the way SCRAM has). The password must differ
-	// from the username (matrix.go's own FixturePassword comment states the rule this used to
-	// violate — a fixture password must never collide as a substring with any other fixture
-	// identifier, since the leak-assertion does a substring check). Currently inert since this row
-	// expects success, but fragile for a future case that reuses it.
+	// KafkaSaslNoAclUsername/Password: a second principal in the same PLAIN JAAS config with no ACLs
+	// once the authorizer below is enabled: the SASL-authenticated-but-authorization-refused principal
+	// clickhouse/mongo/redis matrices already have. Static config like kira/kira, since PLAIN's
+	// credential table is boot-time only (no dynamic-user API as SCRAM has). The password must differ
+	// from the username (see matrix.go FixturePassword): a fixture password must never collide as a
+	// substring with another fixture identifier, because the leak assertion does a substring check.
 	KafkaSaslNoAclUsername = "kira_noacl"
 	KafkaSaslNoAclPassword = "kira-noacl-pw"
 )
@@ -159,19 +156,14 @@ func startKafkaSasl() (*KafkaSaslFixture, error) {
 			"KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR": "1",
 			"KAFKA_TRANSACTION_STATE_LOG_MIN_ISR":            "1",
 			"KAFKA_AUTO_CREATE_TOPICS_ENABLE":                "false",
-			// KRaft's own ACL authorizer — StandardAuthorizer, not the ZooKeeper-era
-			// AclAuthorizer, since this cluster has no ZooKeeper at all. kira is the sole
-			// SASL-authenticated super user, so it bypasses every ACL check exactly as it did with
-			// no authorizer configured at all (both its own client use and its inter-broker
-			// identity, see the jaas comment above); every other SASL principal (kira_noacl) is
-			// denied by default, since Kafka's own allow.everyone.if.no.acl.found defaults to
-			// false. User:ANONYMOUS also has to be a super user: the CONTROLLER listener is plain
-			// PLAINTEXT (KAFKA_LISTENER_SECURITY_PROTOCOL_MAP above), so KRaft's own
-			// controller-to-controller quorum traffic authenticates as ANONYMOUS — without this,
-			// the broker fails to boot at all ("ClusterAuthorizationException ... is not
-			// authorized" on the CONTROLLER listener, confirmed against a real container). The
-			// CONTROLLER listener is never exposed to a client, so this carries no real privilege
-			// escalation.
+			// KRaft's ACL authorizer is StandardAuthorizer (no ZooKeeper, so not AclAuthorizer). kira is the
+			// sole SASL super user and bypasses every ACL check, as with no authorizer (both its client use and
+			// its inter-broker identity, see the jaas comment); other principals (kira_noacl) are denied by
+			// default (allow.everyone.if.no.acl.found defaults to false). User:ANONYMOUS must also be a super
+			// user: the CONTROLLER listener is PLAINTEXT (KAFKA_LISTENER_SECURITY_PROTOCOL_MAP), so KRaft
+			// quorum traffic authenticates as ANONYMOUS, and without it the broker fails to boot
+			// ("ClusterAuthorizationException ... is not authorized", confirmed against a real container). The
+			// CONTROLLER listener is never exposed to a client, so this adds no real privilege.
 			"KAFKA_AUTHORIZER_CLASS_NAME": "org.apache.kafka.metadata.authorizer.StandardAuthorizer",
 			"KAFKA_SUPER_USERS":           "User:" + kafkaSaslUsername + ";User:ANONYMOUS",
 		},

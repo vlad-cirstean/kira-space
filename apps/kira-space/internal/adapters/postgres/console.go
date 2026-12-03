@@ -245,14 +245,12 @@ func verifyReadOnlyWrap(ctx context.Context, conn *trackedConn, op *adapters.OpC
 	return adapters.ReadOnlyViolation(connReadOnly)
 }
 
-// execute is console.ts's execute. readOnly closes the gap client.go's own
-// SET default_transaction_read_only=on leaves open: that session default only governs
-// transactions *not yet started*, so a statement in this very batch could otherwise flip the
-// session's default (or, on Postgres specifically, the current transaction's own read-write mode
-// via SET TRANSACTION READ WRITE) and have every following statement in the batch run writable.
-// Wrapping the whole batch in an explicit BEGIN READ ONLY transaction closes every angle
-// tried against a real server except that one specific statement, which
-// AssertNoTransactionEscalation rejects outright before anything runs.
+// execute runs a console batch. readOnly closes the gap left by the connect-time
+// default_transaction_read_only=on, which governs only transactions not yet started: a statement in
+// the batch could flip the session default, or on Postgres the current transaction via SET
+// TRANSACTION READ WRITE, and run every later statement writable. An explicit BEGIN READ ONLY
+// around the batch closes every angle tried against a real server except that one statement, which
+// AssertNoTransactionEscalation rejects before anything runs.
 func execute(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track TrackQuery, readOnly, connReadOnly bool, statements []string, params []model.BindParam, limit page.ResultCap, timeout time.Duration) (pages []page.Page, err error) {
 	defer func() { err = timeoutError(ctx, timeout, err) }()
 	binds, err := boundArgs(params)

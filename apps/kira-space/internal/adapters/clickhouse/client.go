@@ -165,14 +165,11 @@ func parsePort(s string) (int, error) {
 	return n, nil
 }
 
-// dialTimeout/tlsHandshakeTimeout bound connection *setup* only — never a query's own
-// running time. http.Client's own Timeout field (removed here) covers the whole request including
-// reading the response body, so any query genuinely running longer than it failed client-side with
-// no KILL QUERY ever sent, breaking the Stop-button contract Postgres already honours via
-// statement_timeout=0 (per ClickHouse's own defaults the server keeps running a query after the
-// client gives up on it). Cancellation is ctx-driven instead (query.go's own
-// http.NewRequestWithContext, honoured natively), matching every other adapter's own contract; a
-// local abort sends KILL QUERY over a side request exactly like Cancel already does.
+// dialTimeout/tlsHandshakeTimeout bound connection setup only, never query runtime. http.Client's
+// Timeout covers reading the response body, so a longer-running query failed client-side with no
+// KILL QUERY sent, breaking the Stop-button contract (the server keeps running a query after the
+// client gives up). Cancellation is ctx-driven instead (query.go http.NewRequestWithContext); a
+// local abort sends KILL QUERY over a side request, as Cancel does.
 const (
 	dialTimeout         = 10 * time.Second
 	tlsHandshakeTimeout = 10 * time.Second

@@ -29,14 +29,12 @@ const (
 // buildConfig is client.ts's buildClientConfig.
 func buildConfig(cfg model.ResolvedConnectionConfig, database string, log func(level, message string)) (*pgx.ConnConfig, error) {
 	var connConfig *pgx.ConnConfig
-	// overrode tracks whether this function itself set Host/Port/TLSConfig on connConfig:
-	// pgx.ParseConfig's own default sslmode=prefer builds a TLS-primary + plaintext-fallback
-	// pair, each carrying its own Host/Port pulled from PG* environment variables when parsing an
-	// empty connection string — an override below only ever touches the primary, never a Fallbacks
-	// entry, so without also clearing Fallbacks, pgconn.ConnectConfig's own retry-on-any-non-auth-
-	// error (including "server refused TLS") could silently fall through to a fallback carrying an
-	// environment-derived host/port or a plaintext TLSConfig this override was never meant to allow
-	// — exactly the "must fail loudly" this file's own sslmode default case already commits to.
+	// overrode tracks whether this function set Host/Port/TLSConfig on connConfig. pgx.ParseConfig's
+	// default sslmode=prefer builds a TLS-primary plus plaintext-fallback pair, each carrying Host/Port
+	// from PG* environment variables when parsing an empty connection string. An override touches only
+	// the primary, so without clearing Fallbacks, pgconn.ConnectConfig's retry on any non-auth error
+	// (including "server refused TLS") could fall through to a fallback with an environment-derived
+	// host/port or plaintext TLSConfig: the "must fail loudly" the sslmode default case commits to.
 	overrode := false
 	if cfg.Mode == "uri" && cfg.URI != nil && *cfg.URI != "" {
 		parsed, err := pgx.ParseConfig(*cfg.URI)
@@ -129,21 +127,15 @@ func buildConfig(cfg model.ResolvedConnectionConfig, database string, log func(l
 	return connConfig, nil
 }
 
-// connEntry pairs one database's *pgx.Conn with the mutex that serializes every use of it (P2 R2):
-// pgx.Conn is not safe for concurrent use by multiple goroutines, but nothing above this package
-// serializes ops against the same Adapter — adapterhost dispatches each inbound frame on its own
-// goroutine (bounded only by the session's own in-flight cap), so two Reads on two tabs, or a Read
-// racing a Mutate, can and do reach the same *pgx.Conn concurrently without this lock. inFlight
-// (finding F2, MEDIUM-HIGH/data integrity) is this entry's own count of still-running
-// adapters.RunWithAbortRace background goroutines — distinct from adapter.go's tracker.inFlight,
-// which is adapter-wide and only ever Waited on by Disconnect. RunWithAbortRace can return to its
-// own caller (on the op's ctx.Done(), a Stop/cancel) well before the goroutine it spawned actually
-// stops calling conn.Query/conn.Exec (by design: a local abort must not itself try to kill the
-// query — see RunWithAbortRace's own doc comment). Without this, Acquire's release unlocked mu
-// (and a detached ROLLBACK/COMMIT cleanup ran conn.Exec) the instant the aborted op's own call
-// returned — racing that still-running background goroutine on the same non-concurrency-safe
-// *pgx.Conn, silently swallowed by cleanup's own `_, _ =` and leaving the connection wedged in an
-// aborted or unexpectedly-open transaction for whatever op ran next.
+// connEntry pairs one database's *pgx.Conn with the mutex serializing its use: pgx.Conn is not safe
+// for concurrent use, and adapterhost dispatches each inbound frame on its own goroutine, so two
+// Reads or a Read racing a Mutate reach the same connection. inFlight counts running
+// adapters.RunWithAbortRace goroutines for this entry (tracker.inFlight in adapter.go is
+// adapter-wide and only waited on by Disconnect). RunWithAbortRace returns on cancel before its
+// goroutine stops calling conn.Query/conn.Exec (a local abort must not kill the query). Without the
+// wait, Acquire's release would unlock mu and a detached ROLLBACK/COMMIT cleanup would run conn.Exec
+// while that goroutine still used the connection, leaving it wedged in an aborted or open
+// transaction for the next op.
 type connEntry struct {
 	conn  *pgx.Conn
 	guard adapters.ConnGuard

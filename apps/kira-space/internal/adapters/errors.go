@@ -219,33 +219,22 @@ func OpenTransaction() error {
 
 var (
 	sqlReadWrite = regexp.MustCompile(`(?i)READ\s+WRITE`)
-	// sqlReadOnlyVarOff catches a statement that names any of the three read-only-mode GUCs/session
-	// variables the postgres and mysqlfamily adapters rely on (default_transaction_read_only /
-	// transaction_read_only on postgres and mysql, tx_read_only on mariadb) and assigns it a falsy
-	// value — the non-SQL-standard way to ask for the same escalation "READ WRITE" asks for by
-	// phrase (`SET transaction_read_only = off` inside the wrapping transaction confirmed, against
-	// a real Postgres server, to flip that transaction writable and let a following DELETE succeed,
-	// with no "READ WRITE" phrase anywhere in the statement for sqlReadWrite to catch). A cheap
-	// first pass only: engines re-verify server state after every statement.
+	// sqlReadOnlyVarOff catches a statement assigning a falsy value to a read-only-mode session variable
+	// the postgres and mysqlfamily adapters rely on (default_transaction_read_only /
+	// transaction_read_only on postgres and mysql, tx_read_only on mariadb): the non-standard way to ask
+	// for what "READ WRITE" asks. Confirmed against a real Postgres: `SET transaction_read_only = off`
+	// inside the wrapping transaction makes it writable, with no "READ WRITE" phrase for sqlReadWrite to
+	// catch. A cheap first pass: engines re-verify server state after every statement.
 	sqlReadOnlyVarOff = regexp.MustCompile(`(?i)\b(?:default_transaction_read_only|transaction_read_only|tx_read_only)\b"?\s*(?::=|=|TO)\s*['"]?(?:f(?:a(?:l(?:s(?:e)?)?)?)?|n(?:o)?|of(?:f)?|0)\b`)
 )
 
-// endsTransaction reports whether stmt (already comment-stripped) is a bare statement that ends
-// the current transaction — COMMIT, END (postgres's alias for COMMIT), ABORT (its alias for
-// ROLLBACK), or ROLLBACK — rather than
-// a statement that merely mentions one of those words. A real read-only console session has no
-// legitimate reason to end its own wrapping transaction mid-batch (postgres/mysqlfamily console.go
-// both wrap the whole Execute() batch in one read-only transaction specifically so no statement in
-// it can run outside that transaction's protection): confirmed against a real server that
-// `COMMIT; SET SESSION tx_read_only = OFF; ...` (mariadb) / `SET SESSION transaction_read_only =
-// OFF` (mysql) does exactly that — the COMMIT ends the wrapper, and the SET then takes effect
-// immediately for the write statement that follows in plain autocommit mode, with neither the
-// COMMIT nor the SET containing "READ WRITE" for sqlReadWrite to catch (postgres itself is not
-// vulnerable to this particular sequence — confirmed empirically that transaction_read_only set
-// outside an explicit transaction does not carry over to the next implicit one there — but nothing
-// about a read-only console session ever legitimately needs its own COMMIT/END/ROLLBACK either, so
-// this is rejected unconditionally rather than only where a bypass happens to have been proven).
-// ROLLBACK TO SAVEPOINT is exempted: it only rewinds to a savepoint, never ends the transaction.
+// endsTransaction reports whether stmt (comment-stripped) is a bare COMMIT, END, ABORT or ROLLBACK.
+// A read-only console session never needs to end its wrapping transaction mid-batch. Confirmed against
+// a real server: `COMMIT; SET SESSION tx_read_only = OFF; ...` (mariadb) or `SET SESSION
+// transaction_read_only = OFF` (mysql) ends the wrapper, then the SET applies to the following
+// write in autocommit, and neither statement contains "READ WRITE" for sqlReadWrite to catch.
+// Postgres is not vulnerable to this sequence, but the rejection is unconditional. ROLLBACK TO
+// SAVEPOINT is exempt: it only rewinds.
 func endsTransaction(stmt string) bool {
 	trimmed := strings.TrimSuffix(strings.TrimSpace(stmt), ";")
 	fields := strings.Fields(trimmed)
@@ -267,29 +256,19 @@ func endsTransaction(stmt string) bool {
 	}
 }
 
-// scanQuote reports the end index (exclusive) of a quoted run opened by r[i] (a single quote, a
-// double quote or a backtick) — the same doubled-quote escaping rule every dialect here honours
-// (a doubled quote of the same kind repeats the quote character as content rather than closing).
-// Runs to len(r) — the caller's own EOF — when unterminated, never past it. Backslash is
-// deliberately never treated as an escape here, with one exception (escapeBackslash), unlike
-// sql-lex.ts's own default (packages/shared/domain/sqlLex.ts): this scanner backs every SQL dialect
-// this app supports without knowing which one is live, and Postgres's own standard-conforming
-// strings (the default since 9.1) do not honour a backslash escape at all. Assuming one
-// unconditionally would extend a quoted span past where a standard-conforming Postgres string
-// actually ends it, hiding a real statement separator inside what this scanner would wrongly still
-// consider a string. escapeBackslash is true only for a Postgres E'...'/e'...' string
-// (isEStringOpen, checked by the caller): Postgres treats backslash as an escape inside an E-string
-// unconditionally, regardless of standard_conforming_strings, so this one case is safe to
-// special-case rather than guess. Without it (finding F1, HIGH/security): `E'\' -- '` — a real
-// Postgres string whose content is `\` followed by ` -- ` — was read as ending right after the
-// backslash-escaped quote, with the genuine closing quote and everything after it (a real `;` and a
-// smuggled second statement) left to be swallowed by what then looked like a `--` line comment
-// starting right after the falsely-closed string, bypassing both ClassifySQL and
-// AssertNoTransactionEscalation. Every other quoted run (plain `'...'` strings when
-// standard_conforming_strings is off at runtime — unknowable here — MySQL/MariaDB's own default
-// backslash escaping, double-quoted identifiers, backtick identifiers) still treats backslash as
-// ordinary content: AssertNoTransactionEscalation's own quoteHasBackslash is the fail-closed
-// backstop for exactly those cases this scanner cannot resolve on its own.
+// scanQuote returns the exclusive end index of the quoted run opened by r[i] (single quote, double
+// quote or backtick). A doubled quote repeats the quote character as content. An unterminated run
+// ends at len(r).
+//
+// Backslash is never an escape here, unlike sqlLex.ts: one scanner serves every dialect without
+// knowing which is live, and Postgres standard-conforming strings (default since 9.1) ignore
+// backslash. Treating it as an escape would end the span past the real string end and hide a
+// statement separator inside it. Exception: escapeBackslash is true for a Postgres E'...' string
+// (isEStringOpen, checked by the caller), where backslash always escapes. `E'\' -- '` read as
+// ending at the escaped quote once let a smuggled second statement hide behind a false `--`
+// comment, bypassing ClassifySQL and AssertNoTransactionEscalation. Other quoted runs where the
+// server may treat backslash as an escape (non-standard strings, MySQL/MariaDB, identifiers) are
+// caught by the fail-closed backstop AssertNoHiddenStatement (quoteHasBackslash).
 func scanQuote(r []rune, i int, escapeBackslash bool) int {
 	quote := r[i]
 	j := i + 1
@@ -389,59 +368,29 @@ var (
 	ClickHouseDialect = SQLDialect{HashComments: true, DashNeedsSpace: true, FlatBlocks: true}
 )
 
-// StripSQLComments replaces every SQL comment — a line comment (`--` to end of line) or a block
-// comment (`/* ... */`) — with a single space, preserving token boundaries the same way real SQL
-// treats a comment as lexical whitespace (confirmed against a real server: `READ/*x*/WRITE` parses
-// identically to `READ WRITE`, so a comment must become a space, never be deleted outright, or the
-// two keywords it separated would glue together and slip past sqlReadWrite's \s+). Block comments
-// nest on both postgres and mysql/mariadb — confirmed against a real Postgres server that `READ
-// /* /* */ x */ WRITE` parses identically to `READ WRITE`, i.e. the outer /* runs all the way to
-// its own matching, correctly-nested */, swallowing the inner comment and the "x" between them —
-// which a single non-nesting regexp pass cannot express, so this scans by rune and tracks depth
-// instead.
+// StripSQLComments replaces every SQL comment (`--` line, `/* */` block) with one space. A comment
+// is lexical whitespace: `READ/*x*/WRITE` parses as `READ WRITE`, so deleting it would glue
+// keywords together and slip past sqlReadWrite's \s+. Block comments nest on postgres and
+// mysql/mariadb (`READ /* /* */ x */ WRITE` parses as `READ WRITE`), so the scan runs by rune with
+// a depth counter, not one regexp.
 //
-// Quote-aware (finding #1, M6): a single quote, a double quote, a backtick or Postgres dollar-quote opened outside any
-// comment is skipped over as one atomic run before comment markers are even considered inside it,
-// so `--`/`/*` appearing inside a string literal — e.g. `SELECT '/*' ; DROP TABLE users` — is never
-// mistaken for a real comment start. Before this, such a marker inside a quote was read as a
-// genuine (often unterminated) comment, silently swallowing everything after it, including the
-// real `;` that should have tripped ClassifySQL's embedded-statement guard — a permission-gate
-// bypass, not just a cosmetic parse difference.
+// Quote-aware: a quote, backtick or Postgres dollar-quote opened outside a comment is skipped as one
+// run, so `--` or `/*` inside a string literal (`SELECT '/*' ; DROP TABLE users`) never starts a
+// comment that would swallow the real `;` ClassifySQL's embedded-statement guard needs.
 //
-// MySQL/MariaDB "executable comment" aware (finding #2, M7): `/*! ... */` (and MariaDB's own
-// `/*M! ... */`), optionally followed by a version-gate number (`/*!50000 ... */`), is not an
-// ordinary comment on those two dialects — the server strips only the marker and the closing `*/`
-// and runs the body between them as real SQL. Confirmed against a real MariaDB server: `/*!COMMIT*/
-// /*!SET SESSION tx_read_only = OFF*/ DELETE FROM users` executes all three statements, though the
-// body of each looks exactly like an ordinary block comment to a naive scanner. Before this fix,
-// StripSQLComments discarded the body along with the marker, so AssertNoTransactionEscalation saw
-// none of the smuggled COMMIT/SET and ClassifySQL never saw the smuggled `INTO OUTFILE` either —
-// both a read-only-escalation and an MCP write-gate bypass. This scanner has no dialect argument
-// (see the package doc note on ClassifySQL for why: one shared classifier serves five dialects with
-// no per-dialect parser), so the marker is always treated as non-comment, the safe direction: on a
-// dialect without this syntax (Postgres/SQLite/ClickHouse), a real comment that happens to start
-// with `/*!` or `/*M!` stays visible as literal text instead of being stripped, which can only turn
-// a would-be ClassRead into a false ClassUnknown — never hide a write behind what looked like a
-// stripped comment.
+// MySQL/MariaDB executable comments: `/*! ... */` and `/*M! ... */`, optionally with a version
+// number (`/*!50000 ... */`), run their body as real SQL on those servers. Confirmed against
+// MariaDB: `/*!COMMIT*/ /*!SET SESSION tx_read_only = OFF*/ DELETE FROM users` executes all three.
+// Stripping the body would hide smuggled COMMIT/SET and `INTO OUTFILE` from the classifier. With no
+// dialect argument, the marker is always treated as non-comment, the safe direction: on other
+// dialects a real comment starting `/*!` stays visible and can only turn a ClassRead into a false
+// ClassUnknown.
 //
-// Nesting itself is only confirmed for two of the five dialects (M7 finding #13): the paragraph
-// above verified Postgres and MySQL/MariaDB against a real server; SQLite and ClickHouse follow the
-// C89 convention instead, where the *first* `*/` ends the comment regardless of an inner `/*` — one
-// shared scanner with no dialect argument (same reason execCommentMarkerLen's own default applies
-// unconditionally) means SQLite/ClickHouse get treated as nesting too. That is still the safe
-// direction, not merely an untested one: treating a non-nesting dialect as if it nested can only
-// over-strip (swallow more of the statement as "comment" than that server actually would), and an
-// over-stripped statement heads toward ClassUnknown (an empty or truncated leading-keyword scan) or
-// a false read, never a hidden write — the one property ClassifySQL's callers actually depend on.
-// A `/* /* */ DROP ... */` sequence that this scanner reads as one nested comment would, on the
-// real non-nesting server, instead end at the first `*/`, leaving a dangling `*/` afterward that is
-// itself a syntax error on every dialect checked — so the divergence has no known statement shape
-// that both parses on the real server and smuggles a different classification through this
-// scanner. AssertNoTransactionEscalation's and ClassifySQL's own embedded-semicolon guard is the
-// actual backstop for a genuine multi-statement payload regardless: neither depends on comment
-// nesting being dialect-correct, only on a `;` inside a comment/string never being mistaken for one
-// outside it, which quote-awareness (above) and this scanner's char-by-char scan both already give
-// unconditionally.
+// Nesting is confirmed only for postgres and mysql/mariadb. SQLite and ClickHouse end a comment at
+// the first `*/`, so treating them as nesting can only over-strip, which heads toward ClassUnknown
+// or a false read, never a hidden write. The embedded-semicolon guard of AssertNoTransactionEscalation
+// and ClassifySQL is the actual backstop: it needs only that a `;` inside a comment or string is
+// never mistaken for one outside.
 func StripSQLComments(s string, d SQLDialect) string {
 	out, _ := lexSQLComments(s, d)
 	return out
@@ -622,17 +571,14 @@ func execCommentMarkerLen(r []rune, i int) int {
 	return j - i
 }
 
-// AssertNoTransactionEscalation is a console-Execute-only backstop for postgres/mysqlfamily: both
-// enforce a read-only connection by setting a *session default* (default_transaction_read_only /
-// SESSION TRANSACTION READ ONLY) at connect time and wrapping each Execute() batch in an explicit
-// read-only transaction, neither of which a statement inside that same transaction can be trusted
-// not to try to escape. Three angles are rejected outright rather than run, each confirmed against
-// a real server (see StripSQLComments, sqlReadOnlyVarOff and endsTransaction's own doc comments for
-// what was tried and what a real server did): the SQL-standard `READ WRITE` phrase, naming a
-// read-only GUC/session variable and assigning it a falsy value, and a bare COMMIT/END/ROLLBACK
-// that would end the wrapping transaction itself. This function cannot be made complete against
-// every possible escalation a SQL dialect can express — it is a backstop on top of the real
-// enforcement (the session default plus the wrapping transaction), not a substitute for it.
+// AssertNoTransactionEscalation is a console-Execute backstop for postgres/mysqlfamily. Both enforce
+// read-only with a session default (default_transaction_read_only / SESSION TRANSACTION READ ONLY)
+// set at connect and an explicit read-only transaction around each Execute() batch; a statement
+// inside that transaction may try to escape. Three angles are rejected, each confirmed against a
+// real server (see StripSQLComments, sqlReadOnlyVarOff, endsTransaction): the standard `READ WRITE`
+// phrase, assigning a falsy value to a read-only variable, and a bare COMMIT/END/ROLLBACK ending the
+// wrapper. Not complete against every possible escalation: a backstop over the real enforcement,
+// not a substitute.
 func AssertNoTransactionEscalation(statements []string, d SQLDialect) error {
 	for _, stmt := range statements {
 		if err := AssertNoHiddenStatement(stmt, d); err != nil {
@@ -646,22 +592,17 @@ func AssertNoTransactionEscalation(statements []string, d SQLDialect) error {
 	return nil
 }
 
-// AssertNoHiddenStatement is the fail-closed backstop for a read-only Postgres connection, over
-// any raw SQL fragment this app treats as one unit without ever fully parsing it: a console
-// statement (via AssertNoTransactionEscalation above), or a grid filter / text-sort clause
-// concatenated straight into a WHERE/ORDER BY and run over pgx's simple protocol with no wrapping
-// transaction or classification of its own.
-// Postgres's simple protocol executes every statement found in a string it is handed, so either
-// input hiding a second top-level statement must be rejected outright rather than let the extra
-// statement run:
+// AssertNoHiddenStatement is the fail-closed backstop for a read-only Postgres connection over raw
+// SQL treated as one unit without full parsing: a console statement (via
+// AssertNoTransactionEscalation) or a grid filter or text-sort clause concatenated into a
+// WHERE/ORDER BY and run over pgx's simple protocol, which executes every statement in the string.
+// It rejects:
 //
-//   - quoteHasBackslash: a quoted run containing a backslash. scanQuote only special-cases a
-//     Postgres E'...'/e'...' string; an ordinary '...' string honours a backslash escape too
-//     whenever standard_conforming_strings is off at runtime, which nothing at parse time can
-//     detect, so this scanner's own idea of where such a quote ends cannot be trusted — treated as
-//     a reject, not a guess.
-//   - a `;` that survives in the comment-stripped text after exactly one legitimate trailing
-//     semicolon is removed — a hidden second statement a naive split missed.
+//   - quoteHasBackslash: a quoted run containing a backslash. scanQuote special-cases only E'...'
+//     strings; an ordinary string honours backslash when standard_conforming_strings is off at
+//     runtime, which parse time cannot detect, so the quote end cannot be trusted.
+//   - a `;` surviving in the comment-stripped text after one legitimate trailing semicolon is
+//     removed: a hidden second statement.
 func AssertNoHiddenStatement(s string, d SQLDialect) error {
 	if quoteHasBackslash(s) {
 		return T(CodeUnsupported, "backend.studio.adapter.readOnly.body", nil, nil)

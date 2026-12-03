@@ -7,13 +7,10 @@ import (
 )
 
 // fixture memoizes one expensive resource (typically a real container) per test binary: started
-// lazily on the first get() call and reused by every later call in the same process. Stop is
-// called exactly once, from the package's own TestMain after m.Run() returns — never from an
-// individual test's t.Cleanup, which Go's testing package runs the instant the registering test
-// function itself returns, long before the rest of the package's tests run. That is the bug the
-// findings record (CLAUDE.md): the first StartPostgres implementation wired termination to
-// t.Cleanup and silently restarted a fresh container for every single test instead of reusing one,
-// turning an ~8s suite into ~50s. This type exists so a fourth fixture cannot re-discover it.
+// lazily on the first get(), reused for the rest of the process. Stop is called once from the
+// package's TestMain after m.Run(), never from a test's t.Cleanup, which runs as soon as the
+// registering test returns, long before the rest of the package. Wiring StartPostgres to t.Cleanup
+// restarted a fresh container per test, turning an ~8s suite into ~50s.
 type fixture[T any] struct {
 	mu  sync.Mutex
 	val *T

@@ -1,13 +1,8 @@
-// Ported from packages/db-fixtures/kafka.spec.ts, case by case where practical — the spec's own
-// numbering is kept in each test's name so the two can be diffed. Six cases carry the most weight:
-// scenario 17 (a browse joins no consumer group) and 18 (a browse commits no offsets) are rewritten
-// to check the broker directly rather than trusting the adapter; scenario 21 (a transaction's
-// commit marker still terminates the browse) is the single most important test in the suite, since
-// it pins a regression; scenario 6's Configuration half is inverted, not ported (the capability
-// recovery); scenario 1 gains a cluster-id assertion; and the mid-browse cancellation case (new,
-// alongside 15) is the one to keep correct. This file lands failing — no "kafka" adapter is
-// registered yet — and every test below fails at CreateAdapter with E_UNSUPPORTED "kafka
-// connections are not supported yet", which is the right reason.
+// Cases mirror the retired db-fixtures kafka spec; test names keep its scenario numbers. Heaviest:
+// 17 (a browse joins no consumer group) and 18 (a browse commits no offsets) check the broker
+// directly instead of trusting the adapter; 21 (a transaction's commit marker still terminates the
+// browse) pins a regression; 6's Configuration half is inverted (capability recovery); 1 asserts the
+// cluster id; mid-browse cancellation (alongside 15) must stay correct.
 package kafka_test
 
 import (
@@ -611,16 +606,11 @@ func TestKafka_Count_EstimateViaWatermarkSubtraction(t *testing.T) {
 	}
 }
 
-// 12b. count: P21 round 2 functional finding 7 — a Count request's own Filter must scope the
-// watermark subtraction exactly the way a Read under the same filter scopes its browse, not sum
-// every partition regardless. Before the fix, Count ignored its Filter entirely (countTopic took no
-// filter argument at all and adapter.go never passed req.Filter through), so a per-partition
-// filtered count here would equal the *unfiltered* total for every partition, and the two
-// partitions' filtered counts would sum to roughly double the real total rather than exactly it.
-// Message keys are distinct per record (testsupport's own seed), so which of the two partitions
-// each message actually landed in is not known ahead of time — this asserts the *structural*
-// property that must hold regardless of that distribution: the two partitions' own filtered counts
-// partition the unfiltered total exactly, and filtering to both explicitly reproduces it.
+// 12b. count: a Count request's Filter must scope the watermark subtraction as a Read under the same
+// filter scopes its browse, not sum every partition. Message keys are distinct per record
+// (testsupport seed), so which partition a message landed in is unknown ahead of time. The test
+// asserts the structural property instead: the two partitions' filtered counts partition the
+// unfiltered total exactly, and filtering to both explicitly reproduces it.
 func TestKafka_Count_ScopedToPartitionFilter(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -763,14 +753,13 @@ func TestKafka_Read_BinaryPayloadsAreMarkedBase64(t *testing.T) {
 	}
 }
 
-// 15b. A mid-browse cancellation — the case scenario 15 alone cannot reach, since an
-// already-cancelled context never reaches PollRecords. kgo.Client.PollRecords returns a Fetches,
-// not an error, and injects a fake fetch carrying ctx.Err() on cancellation — a literal port that
-// inspects only returned errors would keep polling against a dead context. A record count alone is
-// a speed race: a faster broker or runner finishes before the cancel. A broker-side consumer quota
-// on the adapter's client id makes the browse last seconds, so the cancel always lands mid-flight.
-// adapterClientID mirrors kgo.ClientID in client.go; a mismatch stops the quota applying and the
-// cancellation test fails with "want an error".
+// 15b. A mid-browse cancellation, which scenario 15 cannot reach because an already-cancelled
+// context never reaches PollRecords. kgo.Client.PollRecords returns a Fetches, not an error, and
+// injects a fake fetch carrying ctx.Err() on cancellation; a port inspecting only returned errors
+// would keep polling a dead context. A record count alone is a speed race: a faster broker finishes
+// before the cancel. A broker-side consumer quota on the adapter's client id makes the browse last
+// seconds so the cancel lands mid-flight. adapterClientID mirrors kgo.ClientID in client.go; a
+// mismatch stops the quota applying and the test fails with "want an error".
 const adapterClientID = "kira-studio"
 
 func throttleAdapterFetches(t *testing.T, f *testsupport.KafkaFixture, bytesPerSec float64) {
@@ -1062,14 +1051,12 @@ func TestKafka_Read_OversizedOffsetTokenIsRefused(t *testing.T) {
 	}
 }
 
-// 21. read: a partition ending in a transaction's commit marker still terminates. Re-baselined
-// against franz-go: a partition's high watermark counts a transaction's own commit marker as an
-// offset the consumer never receives as a delivered message, so `next` can land one behind `end`
-// forever unless the clamp fires on the provably-drained watermark comparison. This is the single
-// most important test in the suite — the assertion that fails against a naive port is the third
-// one below, not the first. Drives the driver under test's own franz-go client directly
-// (kgo.TransactionalID + BeginTransaction/ProduceSync/EndTransaction), the same way produce.ts
-// drove node-rdkafka's classic Producer, so gap-topic is dedicated and transaction-only.
+// 21. read: a partition ending in a transaction's commit marker still terminates. The high
+// watermark counts the commit marker as an offset the consumer never receives, so `next` can stay
+// one behind `end` forever unless the clamp fires on the drained-watermark comparison. The
+// assertion that fails against a naive implementation is the third one below. Drives franz-go
+// directly (kgo.TransactionalID + BeginTransaction/ProduceSync/EndTransaction); gap-topic is
+// dedicated and transaction-only.
 func TestKafka_Read_TransactionCommitMarkerGapStillTerminates(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	ctx := context.Background()
@@ -1134,16 +1121,13 @@ func TestKafka_Read_TransactionCommitMarkerGapStillTerminates(t *testing.T) {
 	}
 }
 
-// TestKafka_Read_ExactlyPageCappedGapEventuallyTerminates: the preceding test's page size (10) is
-// larger than the topic's one real record, so the very first round already delivers with room to
-// spare (collected < req.PageSize) — advanceWindows' own clamp fires immediately in that same,
-// uncapped round. The next page's request must then poll the transaction commit marker's
-// now-unreachable offset with nothing left to deliver, exhausting maxEmptyPolls with no round ever
-// reporting a fresh watermark — exactly the gap advanceWindows' per-round clamp cannot close by
-// itself, which readTopic's own exhaustedByEmptyPolls fallback exists to close. Pre-fix, `next`
-// would advance to the following poll's request only until the two topic offsets were consumed
-// once, and `hasMore`/`nextToken` would latch true forever afterward: every further Next click
-// return a 0-row page after a ~2s stall (maxEmptyPolls rounds at pollTimeout each).
+// TestKafka_Read_ExactlyPageCappedGapEventuallyTerminates: the preceding test's page size (10)
+// exceeds the topic's one real record, so the first round delivers with room to spare and
+// advanceWindows' clamp fires at once. Here the next page's request polls the commit marker's
+// unreachable offset with nothing to deliver, exhausting maxEmptyPolls with no round reporting a
+// fresh watermark: the gap the per-round clamp cannot close, which readTopic's
+// exhaustedByEmptyPolls fallback closes. Without it hasMore/nextToken latch true and every further
+// Next returns a 0-row page after a ~2s stall (maxEmptyPolls rounds at pollTimeout each).
 func TestKafka_Read_ExactlyPageCappedGapEventuallyTerminates(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	ctx := context.Background()

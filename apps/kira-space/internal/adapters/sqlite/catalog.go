@@ -352,16 +352,12 @@ func primaryKeyFromColumns(columns []model.ColumnMeta, raw []tableXInfoRow) []st
 	return names
 }
 
-// pkIsKeysetEligible reports whether primaryKey is safe to use as a keyset tiebreaker.
-// SQLite is the one dialect here where PRIMARY KEY does not imply NOT NULL: per SQLite's own
-// documented quirk, a composite PK or a non-INTEGER single-column PK on a rowid table can genuinely
-// hold NULL regardless of whether NOT NULL was declared — nothing but a real NOT NULL constraint
-// (table_xinfo's own notnull flag, already resolved into columns' Nullable) ever prevents it there.
-// Two shapes SQLite itself guarantees can never store NULL are exempted even when
-// table_xinfo's notnull flag reports false (it is not rewritten to reflect either guarantee): a
-// WITHOUT ROWID table's own declared primary key (SQLite refuses a NULL there at INSERT time,
-// independent of any declared NOT NULL), and a rowid table's single-column INTEGER PRIMARY KEY (the
-// rowid alias — inserting NULL there auto-assigns the next rowid instead of ever storing NULL).
+// pkIsKeysetEligible reports whether primaryKey is safe as a keyset tiebreaker. SQLite is the one
+// dialect where PRIMARY KEY does not imply NOT NULL: a composite PK or non-INTEGER single-column PK
+// on a rowid table can hold NULL unless NOT NULL is declared (table_xinfo's notnull flag, resolved
+// into columns' Nullable). Two shapes can never store NULL and are exempt though notnull reports
+// false: a WITHOUT ROWID table's declared primary key (NULL refused at INSERT), and a rowid table's
+// single-column INTEGER PRIMARY KEY (the rowid alias: NULL auto-assigns the next rowid).
 func pkIsKeysetEligible(primaryKey []string, columns []model.ColumnMeta, withoutRowid bool) bool {
 	if len(primaryKey) == 0 {
 		return false
@@ -548,17 +544,12 @@ func fetchReferencingForeignKeys(exec QueryExecutor, schema, target string) ([]r
 	return rows, err
 }
 
-// listReferencedBy is catalog.ts's own — SQLite has no reverse-FK index, so this used to
-// scan every other relevant table's own foreign_key_list, one query per table, looking for one
-// that points back at `table`. Describing one table in a 500-table database was ~501 serialised
-// round trips on the single pinned connection, blocking every other op on it for the duration —
-// and views/grid/state.ts calls this on every data-tab load, so opening twenty tables paid it
-// twenty times over. allTables includes `table` itself on purpose: a self-referencing FK must
-// appear here too — fetchReferencingForeignKeys's own query already scans every table via the
-// join, so allTables here is used only to filter to relevant tables (never a view, which
-// `foreign_key_list` reports as if it had no FKs of its own regardless) and to order the result the
-// same way the old per-table loop did (each source table's own group of FKs, in that table's own
-// position in allTables, first-seen id order within it).
+// listReferencedBy: SQLite has no reverse-FK index, so it scans every relevant table's
+// foreign_key_list. allTables includes `table` itself on purpose: a self-referencing FK must
+// appear. fetchReferencingForeignKeys' query already scans every table via the join, so allTables
+// only filters to relevant tables (never a view, which foreign_key_list reports as having no FKs)
+// and orders the result: each source table's group of FKs in allTables position, first-seen id
+// order within it.
 func listReferencedBy(exec QueryExecutor, schema, table string, allTables []string) ([]model.ForeignKeyMeta, error) {
 	rows, err := fetchReferencingForeignKeys(exec, schema, table)
 	if err != nil {
@@ -702,14 +693,12 @@ func getReadTarget(exec QueryExecutor, schema, table string) (ReadTarget, error)
 		}
 	}
 
-	// Independent of whether a primary key exists — readPage's own fallback order (PK, else a
-	// unique index, else rowid,) decides when this is actually consulted; a WITHOUT ROWID table (wr
-	// === 1) always has its own declared PK by SQLite's own rule, so this is simply nil there.
-	// pragma_table_list takes a single table-name argument, filtering by name only (confirmed
-	// empirically — no second, schema-scoping argument exists for it, unlike
-	// table_xinfo/index_list/ foreign_key_list above), so an ATTACHed or TEMP table sharing table's
-	// own bare name would otherwise return more than one row here with no way to ask the pragma
-	// itself to pick one.
+	// Independent of whether a primary key exists: readPage's fallback order (PK, else a unique index,
+	// else rowid) decides when this is consulted; a WITHOUT ROWID table (wr === 1) always has a declared
+	// PK, so this is nil there. pragma_table_list takes one table-name argument and filters by name only
+	// (confirmed empirically; no schema-scoping argument unlike table_xinfo/index_list/foreign_key_list),
+	// so an ATTACHed or TEMP table sharing table's bare name could return more than one row with no way
+	// to ask the pragma to pick.
 	var tableType string
 	var wr int
 	hasRow := false

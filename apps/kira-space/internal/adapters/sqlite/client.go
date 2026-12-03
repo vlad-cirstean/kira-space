@@ -45,21 +45,13 @@ func resolveFilePath(cfg model.ResolvedConnectionConfig) (string, error) {
 	return path, nil
 }
 
-// rejectDSNMetacharacters: buildDSN below builds the SQLite URI filename by plain string
-// concatenation ("file:" + path + "?" + query), and SQLite's own URI parser splits on the *first*
-// `?` (and treats `#` as starting a fragment) — so a path containing either character silently
-// truncates the filename and lets the remainder be read as query parameters, which is exactly where
-// `mode=ro`/`_query_only=1` (this adapter's entire read-only enforcement) live. A `database` value
-// of `/data/x.db?mode=rwc&_query_only=0` would defeat the read-only toggle quietly, with the UI
-// still showing the connection as read-only, and assertFileExists (which stats the real,
-// un-truncated path) would not catch it either. Rejecting outright — rather than percent-encoding
-// the path — keeps the read-only guarantee an explicit refusal rather than a best-effort escape.
-// `%` is rejected too: SQLite's own URI filename parsing percent-decodes the path component (e.g. a
-// literal `%2F`/`%20`), so a path assertFileExists already confirmed exists could still open a
-// *different* file once SQLite decodes it — defeating that safeguard the same way an unrejected
-// `?`/`#` would defeat the read-only toggle above. buildDSN never percent-encodes path itself, so
-// the safe fix is refusing a raw `%` outright rather than assuming the caller meant one literal
-// byte.
+// rejectDSNMetacharacters: buildDSN concatenates "file:" + path + "?" + query, and SQLite's URI
+// parser splits on the first `?` and starts a fragment at `#`. A path with either would truncate
+// the filename and read the remainder as query parameters, where `mode=ro`/`_query_only=1` (the
+// whole read-only enforcement) live: `/data/x.db?mode=rwc&_query_only=0` would silently defeat
+// read-only while assertFileExists, which stats the real path, passes. Rejecting outright, not
+// percent-encoding, keeps it an explicit refusal. `%` is rejected too: SQLite percent-decodes the
+// path, so a path assertFileExists confirmed could open a different file.
 func rejectDSNMetacharacters(path string) error {
 	if strings.ContainsAny(path, "?#%") {
 		return adapters.T(adapters.CodeConnect, "backend.studio.adapter.databasePathCharacters.body", nil, nil)

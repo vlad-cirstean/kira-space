@@ -196,14 +196,11 @@ func TestPostgres_ConnectProbeFailureDoesNotDeadlock(t *testing.T) {
 	}
 }
 
-// A fields-mode connection with no `database` (Validate, input.go, never requires one for
-// a non-file kind) must still connect — before client.go's buildConfig defaulted the primary
-// connection's database, an empty `database` left the Postgres wire protocol's own "database"
-// startup parameter unset, which the server defaults to the connecting *user* name (not something
-// this app ever chose) — a real least-privilege role's own name essentially never matches an
-// existing database, so this failed every such connection with FATAL 3D000 "database \"<user>\"
-// does not exist", surfacing as a plain E_QUERY that read exactly like the user-reported "fails to
-// authenticate".
+// A fields-mode connection with no `database` (Validate never requires one for a non-file kind)
+// must still connect. With `database` empty the wire protocol's "database" startup parameter is
+// unset and the server defaults it to the connecting user name; a least-privilege role's name almost
+// never matches a database, so every such connection failed with FATAL 3D000 "database \"<user>\"
+// does not exist", a plain E_QUERY that reads like an authentication failure.
 func TestPostgres_ConnectWithNoDatabaseDefaultsToMaintenanceDB(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := newAdapter(t)
@@ -1270,15 +1267,12 @@ func TestPostgres_MutateRowCountConflictRollsBack(t *testing.T) {
 	}
 }
 
-// flippingCtx reports ctx.Err() as nil for the first `after` calls, then as context.Canceled for
-// every call after that — Done() always returns nil (never fires), so RunWithAbortRace's own
-// select (abort.go) never treats a call through this ctx as cancelled mid-flight; only the
-// synchronous CheckNotStarted-style pre-checks (query.go's runCommand, catalog.go's execFor) ever
-// observe the flip. This lets a test force a cancellation to land at an exact, deterministic point
-// in mutate()'s own sequence of CheckNotStarted-gated calls (the catalog lookup inside
-// getReadTarget, then BEGIN, then each compiled row op, then COMMIT) without any sleep or goroutine
-// race — which of those calls is "BEGIN" isn't part of this package's exported surface, so a test
-// sweeps every plausible index instead of hardcoding one.
+// flippingCtx reports ctx.Err() as nil for the first `after` calls, then context.Canceled. Done()
+// always returns nil, so RunWithAbortRace's select (abort.go) never sees a mid-flight cancel; only
+// synchronous CheckNotStarted pre-checks (query.go runCommand, catalog.go execFor) observe the flip.
+// A test thus forces a cancellation at a deterministic point in mutate()'s CheckNotStarted-gated
+// calls (catalog lookup in getReadTarget, BEGIN, each row op, COMMIT) without sleeps or races. Which
+// call is "BEGIN" is not exported surface, so tests sweep every plausible index.
 type flippingCtx struct {
 	context.Context
 	calls *int32
@@ -1293,16 +1287,13 @@ func (c flippingCtx) Err() error {
 }
 func (c flippingCtx) Done() <-chan struct{} { return nil }
 
-// A cancellation landing between BEGIN and COMMIT left neither COMMIT nor the compensating
-// ROLLBACK ever reaching the server — both are gated by the same CheckNotStarted check COMMIT
-// itself is, so an already-observed-as-cancelled ctx short-circuits ROLLBACK exactly like it does
-// COMMIT. Because this adapter's *pgx.Conn is pinned for its whole lifetime (not per-op), the
-// server session was then left "idle in transaction" indefinitely: the next Mutate's own BEGIN is a
-// no-op inside that still-open transaction, so its COMMIT silently committed the earlier cancelled
-// write too — worse than a hang. This sweeps every plausible cancellation point and, for whichever
-// ones trigger (an error from Mutate), proves the transaction was rolled back: a
-// clean follow-up Mutate on a different row must succeed quickly and must not also commit the
-// earlier row's cancelled change.
+// A cancellation between BEGIN and COMMIT must not leave the transaction open: COMMIT and the
+// compensating ROLLBACK are both gated by CheckNotStarted, so an observed-cancelled ctx skips both.
+// The *pgx.Conn is pinned for the adapter's lifetime, so the session stayed "idle in transaction"
+// and the next Mutate's BEGIN was a no-op inside it, so its COMMIT silently committed the cancelled
+// write too, worse than a hang. The test sweeps every plausible cancellation point and, for each
+// that errors, proves the rollback: a clean follow-up Mutate on a different row must succeed quickly
+// and must not also commit the earlier cancelled change.
 func TestPostgres_MutateCancelledMidTransactionDoesNotLeakOpenTransaction(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)

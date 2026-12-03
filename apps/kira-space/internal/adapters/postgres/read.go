@@ -61,15 +61,13 @@ func normalizeCellText(value string, typeClass page.TypeClass) string {
 // readReq is adapter.ts's ReadRequest minus Path — the request shape readPage actually consumes.
 type readReq = adapters.ReadReq
 
-// assertReadOnlyFilterSortSafe is the guard, called from Read/Count before either
-// touches a connection: a grid filter and a text-sort clause are raw SQL fragments concatenated
-// straight into a WHERE/ORDER BY and run over pgx's simple protocol (query.go's TextMode) with no
-// wrapping read-only transaction and no classification of their own — unlike a console statement,
-// which AssertNoTransactionEscalation already covers. Postgres's simple protocol runs every
-// statement found in a string it is handed, so on a read-only connection either input hiding a
-// second top-level statement is rejected outright rather than let it run. Only gated on readOnly:
-// a non-read-only connection's own MCP write-permission gate is a separate concern this function
-// does not attempt to close.
+// assertReadOnlyFilterSortSafe guards Read/Count before either touches a connection. A grid filter
+// and a text-sort clause are raw SQL fragments concatenated into a WHERE/ORDER BY and run over pgx's
+// simple protocol (query.go TextMode) with no wrapping read-only transaction or classification,
+// unlike a console statement (covered by AssertNoTransactionEscalation). The simple protocol runs
+// every statement in the string, so on a read-only connection either input hiding a second
+// top-level statement is rejected. Gated on readOnly: a non-read-only connection's MCP
+// write-permission gate is a separate concern.
 func assertReadOnlyFilterSortSafe(readOnly bool, filter *string, sort *model.SortSpec) error {
 	if !readOnly {
 		return nil
