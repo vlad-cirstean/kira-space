@@ -7,8 +7,6 @@ import { IPC } from '../support/ipcChannels';
 import { dragAcross } from '../support/selection';
 import { openSettings } from './support/settings';
 
-// Text in dialogs is selectable: an approval target, a host tag and the MCP command.
-
 const dbMcp = { ...defaultSettings.dbMcp, serverEnabled: true };
 
 test('the target of an exec approval can be selected', async ({ relaunch }) => {

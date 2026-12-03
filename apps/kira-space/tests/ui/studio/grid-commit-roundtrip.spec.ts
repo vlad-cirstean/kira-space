@@ -149,7 +149,6 @@ test('a typed change set sends the contract ops; a refusal keeps it staged', asy
 
   await page.click('[data-testid="toolbar-commit-changes"]');
   await expect(page.locator('[data-testid="data-action-error"]')).toContainText(REFUSAL.Message);
-  // The refused plan stays staged; committing again sends the same ops.
   await expect(gridCell(page, 0, 'select')).toHaveClass(/pending-edit/);
   await expect(page.locator('[data-testid="grid-row-insert"]')).toHaveCount(1);
 

@@ -14,9 +14,6 @@ import {
 } from './support/postgresFixture';
 import { connectionRow } from './support/tree';
 
-// The ops throttle explanation in the connection dialog (Advanced and MCP tabs) and the busy error
-// a queued op gets.
-
 const FILE = 'local.yaml';
 const dlg = '[data-testid="connection-file-dialog"]';
 const DESCRIPTION_START = 'Ops per second sent to the database';

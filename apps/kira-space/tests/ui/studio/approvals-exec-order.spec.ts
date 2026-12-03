@@ -3,8 +3,6 @@ import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 
-// Contracts dbmcp-exec-cli, dbmcp-exec, ade-git-exec. Every fact shows once.
-
 const t = (id: string) => `[data-testid="${id}"]`;
 
 const CASES: { file: string; key: string; order: string[] }[] = [

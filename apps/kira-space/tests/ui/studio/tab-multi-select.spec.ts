@@ -104,7 +104,6 @@ test('a dirty API tab in the set asks its own question; Cancel closes nothing', 
 
   await draft.click({ button: 'right' });
   await page.locator('[data-testid="menu-item-close-selected"]').click();
-  // Both tabs are unsaved requests: each asks its own question, one by one.
   const discard = page.locator('[data-testid="confirm-dialog-secondary"]');
   await discard.click();
   await discard.click();
@@ -240,8 +239,6 @@ test('a set handed over by another window arrives last, in order, the focused on
   await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
   await expect.poll(() => lastSave(control)).toEqual(['a', 'i1', 'i2']);
 });
-
-// Runs terminals ---------------------------------------------------------------------------
 
 const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64');
 const TERMINAL_OPEN: ControlSnapshot = {

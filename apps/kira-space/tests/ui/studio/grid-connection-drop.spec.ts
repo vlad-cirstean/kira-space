@@ -12,9 +12,6 @@ import {
 } from './support/postgresFixture';
 import { findRow, openRowMenu } from './support/tree';
 
-// A connection drop keeps the shown page, read-only behind the stale strip; staged edits survive
-// and Commit re-enables after the reconnect reload.
-
 const CONNECTION_ID = 'conn-grid-drop';
 const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);
 const CONTROL: ControlSnapshot[] = [

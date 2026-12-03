@@ -65,7 +65,6 @@ test('contract: answering stays on the picked session and shows its next card', 
   await pushApprovals(page, [a1, a2, b2]);
   await expect(page.getByTestId(`approval-approve-${b2.id}`)).toBeVisible();
   await expect(page.getByTestId(`approval-approve-${a1.id}`)).toHaveCount(0);
-  // Last card of the picked session answered: the other session's next card shows.
   await pushApprovals(page, [a1, a2]);
   await expect(page.getByTestId(`approval-approve-${a1.id}`)).toBeVisible();
 });

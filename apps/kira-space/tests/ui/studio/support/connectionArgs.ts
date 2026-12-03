@@ -1,7 +1,6 @@
 import { newConnectionArgs } from './connect';
 
-// The `connections.create` args the new-connection dialog sends for each engine. The colour and
-// connection fields live in the file, so the call carries none.
+// The `connections.create` args the new-connection dialog sends per engine; colour and connection fields live in the file, so the call carries none.
 export function mongoCreateArgs(name: string) {
   return newConnectionArgs(name, 'mongodb');
 }

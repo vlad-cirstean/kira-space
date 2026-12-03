@@ -7,8 +7,6 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { withTimes } from './support/keptTimes';
 
-// Layout only: the payloads are the recorded contract items, edited here where a shape is missing.
-
 test.use({ viewport: { width: 1400, height: 900 } });
 
 const t = (id: string) => `[data-testid="${id}"]`;

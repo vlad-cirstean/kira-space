@@ -11,9 +11,6 @@ import { emitWailsEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
 import { containerDetail } from './support/dockerFixture';
 
-// Behaviour the UI leftovers pass unified. Docker logs and rows, the script dialog and run
-// log, and the tab strip's keyboard move.
-
 const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 
 const STATUS = {

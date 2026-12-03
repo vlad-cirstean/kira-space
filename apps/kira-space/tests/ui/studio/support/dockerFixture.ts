@@ -162,7 +162,6 @@ export async function setupDocker(
   opts: {
     status?: unknown;
     handlers?: Record<string, (args: unknown) => unknown>;
-    /** Extra `relaunch` options, for example the presentation capture launch. */
     launch?: Parameters<typeof relaunch>[0];
   } = {},
 ) {

@@ -20,7 +20,6 @@ const withKept = () =>
 const cardOf = (page: Page, it: ApprovalItem) =>
   page.locator(`[data-testid="approval-item-${it.id}"]`);
 
-/** The recorded kept item with real kept times: created 12 minutes ago, 48 minutes left. */
 function keptItem() {
   const it = withKept();
   const payload = structuredClone(it.payload) as unknown as FilterPayload;

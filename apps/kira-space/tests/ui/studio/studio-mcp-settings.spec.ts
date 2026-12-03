@@ -1,8 +1,6 @@
 import { expect, studioTest as test } from '../fixtures';
 import { openSettings } from './support/settings';
 
-// UI-only split of the Studio MCP settings, so no backend half: the nav lists one parent and four
-// indented children, and each section shows only its own block.
 const CHILDREN = ['connections', 'scripts', 'exec', 'variables'] as const;
 
 const blocks: Record<string, string> = {

@@ -16,7 +16,6 @@ interface KeptPayload {
   [k: string]: unknown;
 }
 
-/** The recorded item with real kept times: created 12 minutes ago, `leftSeconds` to expiry. */
 function withTimes(it: ApprovalItem, leftSeconds: number) {
   const payload = structuredClone(it.payload) as KeptPayload;
   payload.request.kept = payload.request.kept.map((k) => ({

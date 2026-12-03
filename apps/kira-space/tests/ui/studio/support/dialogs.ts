@@ -1,7 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-// Ported byte-identically from tests/e2e/support/dialogs.ts — always a Teleported HTML dialog,
-// never Electron's own native one; nothing here was Electron-specific to begin with.
+// Always a Teleported HTML dialog, never Electron's native one.
 export async function acceptConfirm(page: Page): Promise<void> {
   const dialog = page.locator('[data-testid="confirm-dialog"]');
   await expect(dialog).toBeVisible();
@@ -16,7 +15,6 @@ export async function cancelConfirm(page: Page): Promise<void> {
   await expect(dialog).toHaveCount(0);
 }
 
-/** The secondary button of a choose() confirm (Discard beside Save). */
 export async function chooseSecondary(page: Page): Promise<void> {
   const dialog = page.locator('[data-testid="confirm-dialog"]');
   await expect(dialog).toBeVisible();
