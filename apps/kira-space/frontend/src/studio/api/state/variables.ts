@@ -28,16 +28,11 @@ import {
 import { useCollectionsStore } from './collections';
 import { createRevealExpiry } from './revealExpiry';
 
-// The environment list and the app-global active selection — read-only at this point (list and
-// switch); editing, secrets, history and reordering land in later commits on this same store.
-// Mirrors http/state/collections.ts's own shape: one reactive object, re-listed after every
-// mutation rather than patched locally, since the list is small and this keeps the store
-// impossible to get out of step with what Go stored.
+// Environment list and the app-global active selection. Re-listed after every mutation rather than patched
+// locally (as http/state/collections.ts): the list is small, so the store cannot drift from what Go stored.
 //
-// Split into two stores — this one (environments) and useVariableSetStore below
-// (the variable-set tab's runtime, send-time cache, gated reveal and history popover). The two
-// are genuinely independent: nothing here reaches into the variable-set machinery, and nothing
-// there reaches back into environment CRUD.
+// Split from `useVariableSetStore` below (variable-set tab runtime, send-time cache, gated reveal, history
+// popover): the two are independent, with no reach in either direction.
 
 export const useVariablesStore = defineStore('variables', () => {
   // An environment CRUD call's own failure message: a failed create/rename/delete/duplicate/
@@ -49,17 +44,15 @@ export const useVariablesStore = defineStore('variables', () => {
     surface.reset();
   }
 
-  // The environments list is now TanStack Query's cache, not a store field — this observer
-  // is app-lifetime (created once, with the setup store's own effect scope owning it), so
-  // invalidateQueries always has an active observer to refetch. queryClient is passed explicitly
-  // (not injected): main.ts creates stores before app.use(VueQueryPlugin), and unit tests mount no
-  // app at all — useBaseQuery.js falls back to inject() only when no explicit client is given.
+  // The list is TanStack Query's cache. This observer is app-lifetime (owned by the setup store's effect
+  // scope) so `invalidateQueries` always has an active observer. `queryClient` is passed explicitly:
+  // main.ts creates stores before `app.use(VueQueryPlugin)`, and unit tests mount no app.
   const envQuery = useQuery(apiEnvironmentsQueryOptions(), queryClient);
 
   const environments = computed<ApiEnvironment[]>(() => envQuery.data.value ?? []);
   const loaded = computed(() => envQuery.data.value !== undefined);
 
-  /** D3: the app-global selection, or null when none is active ("No environment"). */
+  /** The app-global selection, or null when none is active ("No environment"). */
   const activeEnvironment = computed<ApiEnvironment | null>(
     () => environments.value.find((e) => e.isActive) ?? null,
   );
@@ -68,18 +61,15 @@ export const useVariablesStore = defineStore('variables', () => {
    *  uses, and what control.httpSend's environmentId will carry at send time. */
   const activeEnvironmentId = computed(() => activeEnvironment.value?.id ?? '');
 
-  /** The active environment's colour, for the request views' toolbar rail and head
-   *  dot — 'none' with no environment active, the same "the rail slot stays reserved
-   *  either way" treatment a colour of 'none' already gets. Always defined (never undefined), so
-   *  ViewChrome's `envColor` prop always drives the dot rather than falling through to a
-   *  connection's own colour, which an Api tab never has. */
+  /** The active environment's colour for the request views' toolbar rail and head dot; 'none' with none
+   *  active (the rail slot stays reserved). Always defined, so ViewChrome's `envColor` always drives the
+   *  dot instead of falling through to a connection's colour, which an Api tab never has. */
   const activeEnvironmentColor = computed<PaletteColor>(
     () => activeEnvironment.value?.color ?? 'none',
   );
 
-  /** Every list mutation below refreshes this one key then reconciles — reconcileEnvironments
-   *  (F9's successor) evicts any cached environment-scope variables query whose owner no longer
-   *  exists in the fresh list, local mutation or remote push alike. */
+  /** Every list mutation refreshes this one key then reconciles: `reconcileEnvironments` evicts cached
+   *  environment-scope variables queries whose owner is gone, for local mutations and remote pushes alike. */
   async function afterEnvironmentsListChange(): Promise<void> {
     await refreshApiQuery(apiEnvironmentsKey);
     reconcileEnvironments();
@@ -94,18 +84,16 @@ export const useVariablesStore = defineStore('variables', () => {
     queryClient,
   );
 
-  /** id: '' selects "No environment" (D3). */
+  /** id '' selects "No environment". */
   async function setActiveEnvironment(id: string): Promise<boolean> {
     return surface.run(() => setActiveEnvironmentMutation.mutateAsync(id));
   }
 
   // ---- The per-tab environment override ----
   //
-  // An incognito tab's own environment pick lives here, in memory, never touching
-  // api_environments.is_active — switching environment is the main reason to open an incognito tab
-  // at all, so the selector itself stays enabled and useful rather than disabled.
-  // Absent (no entry) until the user picks one: an incognito tab inherits
-  // the app-wide selection at open time, so the common case is byte-identical to today.
+  // An incognito tab's environment pick lives here in memory and never touches `api_environments.is_active`;
+  // switching environment is the main reason to open an incognito tab, so the selector stays enabled.
+  // Absent until the user picks: an incognito tab inherits the app-wide selection at open time.
   const incognitoEnvByTab = new Map<string, string>(); // tabId → environment id ('' = none)
 
   function environmentIdForTab(tabId: string): string {
@@ -135,11 +123,9 @@ export const useVariablesStore = defineStore('variables', () => {
     incognitoEnvByTab.delete(tabId);
   });
 
-  // An incognito tab's own override is never cleared by anything else — left in place after its
-  // environment is deleted, it kept substituting the deleted environment's plain values while Go
-  // resolved no secrets for the (now missing) id. This now also fires for a delete made in
-  // *another* window. Skipped while envQuery.data.value is undefined, so an unloaded list never
-  // wipes overrides.
+  // Nothing else clears an incognito override; left after its environment is deleted (including in another
+  // window), it kept substituting the deleted environment's plain values while Go resolved no secrets.
+  // Skipped while `envQuery.data.value` is undefined, so an unloaded list never wipes overrides.
   watch(environments, (list) => {
     if (envQuery.data.value === undefined) return;
     const ids = new Set(list.map((e) => e.id));
@@ -221,10 +207,8 @@ export const useVariablesStore = defineStore('variables', () => {
 
   // ---- the environments surface ----
   //
-  // The dialog flag and its open/close pair are gone. `openEnvironments()` is the one entry point
-  // every caller uses; it opens (or focuses) the environments tab. It used to also refresh the
-  // list explicitly — the observer created above is always live, so there is nothing left to
-  // trigger here.
+  // `openEnvironments()` is the one entry point; it opens (or focuses) the environments tab. No explicit
+  // list refresh: the observer above is always live.
   function openEnvironments(collectionId?: string): void {
     openVariablesTab(collectionId);
   }
@@ -251,9 +235,9 @@ export const useVariablesStore = defineStore('variables', () => {
 
 // ---- the gated reveal and the history popover ----
 //
-// What a query cache cannot hold: a reveal or history failure's message, the gated reveal and the
-// history popover — reachable from each other (revealHistoryEntry into setVariableSetError), which
-// is why they share one store. Rows are query data (useVariableRows, useVariableMatrix).
+// What a query cache cannot hold: reveal/history failure messages, the gated reveal and the history
+// popover. They reach each other (`revealHistoryEntry` into `setVariableSetError`), so they share one
+// store. Rows are query data (`useVariableRows`, `useVariableMatrix`).
 
 interface HistoryMenuState {
   open: boolean;
@@ -263,14 +247,11 @@ interface HistoryMenuState {
 
 // ---- the merged value/secret cache, shared by both protocols ----
 //
-// Pure functions over rows now, not store members reading a scope/owner-keyed cache —
-// mergedValuesAndSecrets/overviewRows used to call `cachedVariables` internally; every caller now
-// already holds its own rows (a useVariableRows observer's `.data`, or a loadVariableRows/
-// getQueryData read) and passes them in directly.
+// Pure functions over rows, not store members: every caller already holds its rows (a `useVariableRows`
+// `.data`, or a `loadVariableRows`/`getQueryData` read) and passes them in.
 
-/** D12: a duplicate name within one scope resolves first-wins by sort_order — the caller's own
- *  rows are already in that order, so the first row claiming a name is the one that wins; a later
- *  same-named row is skipped rather than overwriting it. */
+/** A duplicate name within one scope resolves first-wins by sort_order: the caller's rows are already in
+ *  that order, so the first row claiming a name wins and later same-named rows are skipped. */
 function firstWinsByName(rows: ApiVariable[]): Map<string, { value: string; isSecret: boolean }> {
   const out = new Map<string, { value: string; isSecret: boolean }>();
   for (const v of rows) {
@@ -279,7 +260,7 @@ function firstWinsByName(rows: ApiVariable[]): Map<string, { value: string; isSe
   return out;
 }
 
-/** D2's precedence (environment over collection). */
+/** Environment over collection. */
 export function mergeVariableRows(
   collectionRows: ApiVariable[],
   environmentRows: ApiVariable[],
@@ -313,12 +294,9 @@ async function apiIdsForTab(
   };
 }
 
-/** Replaces five duplicated sync blocks in views/httprequest/state.ts, views/grpcrequest/
- *  state.ts and (via variableCompletion.ts) both request views — each used to read
- *  collectionIdFor/environmentIdForTab then mergedValuesAndSecrets over a store cache that
- *  ensureVariablesLoaded had to be trusted to already have populated. Awaiting loadVariableRows
- *  means a send after an invalidation always refetches first, so stale plain values can never
- *  substitute. */
+/** Shared by views/httprequest/state.ts, views/grpcrequest/state.ts and (via variableCompletion.ts) both
+ *  request views. Awaiting `loadVariableRows` means a send after an invalidation always refetches first,
+ *  so stale plain values never substitute. */
 export async function variablesForSend(
   tabId: string,
   itemId: string | null,
@@ -350,27 +328,23 @@ export const useVariableSetStore = defineStore('variableSet', () => {
     error.value = message;
   }
 
-  // ---- the gated reveal (D5/D8/D9) ----
+  // ---- the gated reveal ----
 
-  /** A revealed variable's plaintext, keyed by variable id — transient, cleared on dialog close
-   *  (never written to tab state, never to a collection row). Not reactive-persisted anywhere else:
-   *  this is the one place a secret's plaintext exists in the renderer at all. Shared with
-   *  state/curl.ts's own reveal loop (revealSecretValues calls the same revealVariable below), so
-   *  clearRevealed stays a store method (not private) — every dialog that can populate this map
-   *  must also be able to clear it (a stale entry left behind by one dialog must never
-   *  let a *different*, later-opened dialog trust it in place of its own re-auth gate). Returned as
-   *  a named property directly (not toRefs-spread) — same Record-with-dynamic-keys reasoning as
-   *  variableSetRuntime/listCache above.
+  /** A revealed variable's plaintext by variable id: transient, cleared on dialog close, never written to
+   *  tab state or a collection row. The one place a secret's plaintext exists in the renderer. Shared with
+   *  state/curl.ts's reveal loop (`revealSecretValues` calls `revealVariable`), so `clearRevealed` is a
+   *  store method: every dialog that can populate this map must be able to clear it, or a stale entry
+   *  could let a later dialog trust it in place of its own re-auth gate. Returned as a named property
+   *  (not toRefs-spread) like `variableSetRuntime`/`listCache`, for the dynamic-key Record.
    */
   const revealedValues = reactive<Record<string, string>>({});
 
   const revealedValuesExpiry = createRevealExpiry(revealedValues);
 
-  /** Drops every revealed secret's plaintext from memory — called by every dialog/popover close
-   *  path that can populate revealedValues (closeVariablesDialog here, closeCopyAsCurlDialog in
-   *  curl.ts), the honest "not scrubbed, just dropped" limit (JS offers no way to zero a string
-   *  in memory). Also cancels this id's grace-expiry timer so a delayed callback can't fire
-   *  against a map a later reveal has since repopulated. */
+  /** Drops every revealed secret's plaintext from memory, called by every dialog/popover close path that
+   *  can populate `revealedValues` (`closeVariablesDialog` here, `closeCopyAsCurlDialog` in curl.ts). Dropped,
+   *  not scrubbed: JS cannot zero a string. Also cancels this id's grace-expiry timer so a delayed callback
+   *  cannot fire against a map a later reveal repopulated. */
   function clearRevealed(): void {
     for (const id of Object.keys(revealedValues)) delete revealedValues[id];
     revealedValuesExpiry.clearAll();
@@ -382,15 +356,11 @@ export const useVariableSetStore = defineStore('variableSet', () => {
     revealedValuesExpiry.clear(id);
   }
 
-  /** Runs over http/reveal.ts's shared recurse-once switch — the pattern used to be
-   *  hand-copied per caller (there was nothing importable to reuse); now it is the module's own
-   *  shared loop, used here and by
-   *  revealHistoryEntry below.
+  /** Runs over http/reveal.ts's shared recurse-once switch, used here and by `revealHistoryEntry`.
    *
-   *  `onError` is now required rather than falling back to a singleton dialog's error field —
-   *  there is no longer one such field to fall back to (a variable-set view writes into its own
-   *  tab's runtime via setVariableSetError; the *Copy as curl* reveal loop, http/state/curl.ts, has
-   *  its own error sink either way). */
+   *  `onError` is required: there is no singleton dialog error field to fall back to (a variable-set view
+   *  writes into its tab's runtime via `setVariableSetError`; the Copy as curl loop, http/state/curl.ts,
+   *  has its own error sink). */
   async function revealVariable(
     id: string,
     onError: (message: string) => void,
@@ -406,7 +376,7 @@ export const useVariableSetStore = defineStore('variableSet', () => {
     );
   }
 
-  // ---- the per-variable history popover (D13) ----
+  // ---- the per-variable history popover ----
 
   const historyMenuState = reactive<HistoryMenuState>({
     open: false,
@@ -419,11 +389,9 @@ export const useVariableSetStore = defineStore('variableSet', () => {
    *  property directly, same reasoning as the other Record-shaped fields above. */
   const revealedHistoryValues = reactive<Record<string, string>>({});
 
-  // This map used to be cleared only by the popover's own close path
-  // (openHistoryMenu/closeHistoryMenu below) — nothing re-masked a revealed prior value once the
-  // grace it came from had expired, so a popover left open (or, per the comment on
-  // openHistoryMenu below, torn down without its own @close firing) could hold a decrypted secret
-  // history value indefinitely. Same grace, same discipline as revealedValues above.
+  // Re-mask a revealed prior value when its grace expires: a popover left open (or torn down without its
+  // `@close`, see `openHistoryMenu`) would otherwise hold a decrypted history value indefinitely.
+  // Same grace and discipline as `revealedValues`.
   const revealedHistoryValuesExpiry = createRevealExpiry(revealedHistoryValues);
 
   function clearRevealedHistory(): void {
@@ -431,18 +399,13 @@ export const useVariableSetStore = defineStore('variableSet', () => {
     revealedHistoryValuesExpiry.clearAll();
   }
 
-  /** VariablesMatrix.vue's popover is `v-if`-gated on `historyMenuState.variableId ===
-   *  row.id`, so switching from one cell's history to another's unmounts the first popover
-   *  without ever firing its own `@close` — closeHistoryMenu below would never run for it. Clearing
-   *  here too, before the new popover's own state lands, closes that gap regardless of whether the
-   *  previous popover ever closes "cleanly".
+  /** VariablesMatrix.vue's popover is `v-if`-gated on `historyMenuState.variableId === row.id`, so moving
+   *  from one cell's history to another's unmounts the first without firing `@close`, and
+   *  `closeHistoryMenu` never runs for it. Clearing here before the new state lands closes that gap.
    *
-   *  This had no guard against a *second* call landing before the first's own
-   *  `variablesHistory` await resolved — opening one row's history, then another's before the
-   *  first reply arrived, let the first call's stale reply win the race and overwrite `entries`
-   *  with the wrong row's history right after the second call had already set `variableId` to the
-   *  new row. `variableId` is captured up front and the write only commits if nothing (a newer
-   *  open, or a close) has changed it since. */
+   *  Guarded against a second call landing before the first's `variablesHistory` await resolves: a stale
+   *  first reply would otherwise overwrite `entries` with the wrong row's history. `variableId` is
+   *  captured up front and the write commits only if nothing (a newer open, or a close) has changed it. */
   async function openHistoryMenu(variableId: string): Promise<void> {
     clearRevealedHistory();
     historyMenuState.variableId = variableId;
@@ -466,8 +429,7 @@ export const useVariableSetStore = defineStore('variableSet', () => {
     clearRevealedHistory();
   }
 
-  /** P12 D13: runReveal's own second instantiation, over api_variable_history instead of
-   *  api_variables. */
+  /** `runReveal` over `api_variable_history` instead of `api_variables`. */
   async function revealHistoryEntry(historyId: string): Promise<string | undefined> {
     return runReveal(
       (confirmed) => control.variablesRevealHistory(historyId, confirmed),

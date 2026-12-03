@@ -1,18 +1,14 @@
 /**
- * `docs/plans/P4.md` W6: the SlickGrid column definitions and the `CustomDataView` adapter that
- * is "the whole of §5.5's contract with the library" — three methods, called only for the rows
- * the grid actually renders, each `CommitRecord` materialized and immediately discarded rather
- * than retained (`getItem` is never memoized here; see `createCommitDataView`'s doc comment).
+ * SlickGrid column definitions and the `CustomDataView` adapter: three methods, called only for rows the
+ * grid renders, each `CommitRecord` materialized and discarded (`getItem` is never memoized).
  *
- * The **graph** column's formatter is supplied by the caller (`CommitGrid.vue`, via W8's
- * `graphColumn.ts`'s `createGraphFormatter`) rather than built here: it needs a `LayoutStore` and
- * a `CommitStore` closed over per grid instance, which this module — shared column-definition
- * logic with no state of its own — does not hold. The **message** column (W7) renders the subject
- * plus, when the row has decorations, `refBadges.ts`'s inline badge strip ahead of it.
+ * The graph column's formatter comes from the caller (`CommitGrid.vue` via `createGraphFormatter` in
+ * `graphColumn.ts`): it needs a `LayoutStore` and `CommitStore` closed over per grid instance, which this
+ * stateless module does not hold. The message column renders the subject, preceded by `refBadges.ts`'s
+ * inline badge strip when the row has decorations.
  *
- * `enableHtmlRendering: false` (set by `CommitGrid.vue`) means every formatter here must return
- * a real `HTMLElement`/`SVGElement`, never a string — enforced by the library, not by discipline,
- * so a commit subject containing `<script>` is text by construction.
+ * `enableHtmlRendering: false` (set by `CommitGrid.vue`) means every formatter returns a real
+ * `HTMLElement`/`SVGElement`, never a string; the library enforces it, so `<script>` in a subject is text.
  */
 import type { CommitRecord, CommitStore, DecorationRef, RowPlan } from '@kira/git-core';
 import type { ChangeRequestRecord } from '@kira/git-ipc';
@@ -58,40 +54,30 @@ function textCell(text: string, className: string): HTMLSpanElement {
   return span;
 }
 
-/** The subject's own in-place search highlight. `pattern()` is re-read on every render
- *  pass — mirroring `DateFormatterContext`'s own accessor convention — so
- *  `CommitGrid.vue` never rebuilds the column model just to reflect a new query; it only calls
- *  `invalidateAllRows()`/`render()` on `search.searchGeneration`, exactly as it already does for
- *  `graphView.generation`. `undefined` means "no query to highlight" (empty box, refs-only scope,
- *  or no `search` prop at all), not "clear the previous highlight" — there is nothing to clear
- *  since nothing here retains state across render passes. */
+/** The subject's in-place search highlight. `pattern()` is re-read every render pass, so `CommitGrid.vue`
+ *  calls `invalidateAllRows()`/`render()` on `search.searchGeneration` instead of rebuilding the column
+ *  model. `undefined` means no query to highlight (empty box, refs-only scope, no `search` prop), not
+ *  "clear the previous highlight": nothing here retains state across passes. */
 export interface MessageSearchContext {
   readonly pattern: () => RegExp | undefined;
 }
 
 const NO_SEARCH_CONTEXT: MessageSearchContext = { pattern: () => undefined };
 
-/** The message column's own accessor onto a row's associated PR(s) — a third instance of
- *  `MessageSearchContext`'s own convention, re-read on every render pass rather
- *  than captured once, so `CommitGrid.vue` only ever needs to trigger a re-render (the
- *  `pr.generation` watcher) on a new resolution, never rebuild the column model.
- *  `changeRequestsFor` returns
- *  `undefined` for every "nothing to show" outcome (not-yet-resolved, in-flight, `disabled`,
- *  `unavailable`, or resolved-with-none) — `ChangeRequestState.bySha`'s own doc comment on why the
- *  grid never has to distinguish those five itself. */
+/** The message column's accessor onto a row's PR(s), re-read every render pass like `MessageSearchContext`,
+ *  so `CommitGrid.vue` only re-renders (`pr.generation` watcher) on a new resolution. `changeRequestsFor`
+ *  returns `undefined` for every nothing-to-show outcome (unresolved, in-flight, `disabled`, `unavailable`,
+ *  resolved-with-none); see `ChangeRequestState.bySha`. */
 export interface ChangeRequestContext {
   readonly changeRequestsFor: (sha: string) => readonly ChangeRequestRecord[] | undefined;
 }
 
 const NO_PR_CONTEXT: ChangeRequestContext = { changeRequestsFor: () => undefined };
 
-/** The placeholder's own accessors — `plan` so `messageFormatter`/`authorFormatter`/
- *  `dateFormatter`/`rowMetadata` can each ask `entryAt(row).kind` without a fifth copy of
- *  `MessageSearchContext`'s "re-read on every render pass" convention per call site, and `labelFor`
- *  to turn a `RowPlanEntry.groupIndex` into the branch name the "N more commits on X" text needs
- *  (`RowPlan.groupKeyAt` only ever exposes the raw, unreadable key — `GraphOrderState.tips`'s own
- *  doc comment). `undefined` for the synthetic `other` group (index `tips.length`, no `TipRef` of
- *  its own) — `collapsedMessageText` below falls back to branch-less wording for it. */
+/** Placeholder accessors: `plan` lets formatters and `rowMetadata` ask `entryAt(row).kind` without a copy
+ *  of the re-read convention per site; `labelFor` turns a `RowPlanEntry.groupIndex` into the branch name for
+ *  "N more commits on X" (`RowPlan.groupKeyAt` exposes only the raw key). `undefined` for the synthetic
+ *  `other` group (index `tips.length`, no `TipRef`): `collapsedMessageText` uses branch-less wording. */
 export interface CollapsedRowContext {
   readonly plan: () => RowPlan;
   readonly labelFor: (groupIndex: number) => string | undefined;
@@ -122,9 +108,8 @@ const NO_COLLAPSED_ROW_CONTEXT: CollapsedRowContext = {
   labelFor: () => undefined,
 };
 
-/** P93 §4.2: "a chevron, then `47 more commits on feature/x`" — the label clause is dropped
- *  entirely for the `other` group (no branch name to name), rather than printing a placeholder
- *  word for it. */
+/** "a chevron, then `47 more commits on feature/x`"; the label clause is dropped for the `other` group
+ *  (no branch name) rather than printing a placeholder. */
 export function collapsedMessageText(hiddenCount: number, label: string | undefined): string {
   const commits = hiddenCount === 1 ? 'commit' : 'commits';
   return label === undefined
@@ -132,12 +117,10 @@ export function collapsedMessageText(hiddenCount: number, label: string | undefi
     : `${hiddenCount} more ${commits} on ${label}`;
 }
 
-/** The message cell: a decorated row (ref or PR badge) is a 2-row grid, badge line
- *  (`BADGES_ROW_CLASS`, `refBadges.ts` strip then `buildChangeRequestBadge`) over the subject; a
- *  plain row is one
- *  flex line with no empty track. The subject alone ellipsizes. With an active search pattern it
- *  splits via `searchHighlight.ts`'s `splitHighlights` into plain text nodes and `bg-search-match`
- *  spans; `enableHtmlRendering: false` and `textContent` everywhere mean no escaping is needed. */
+/** The message cell: a decorated row (ref or PR badge) is a 2-row grid, badge line (`BADGES_ROW_CLASS`,
+ *  `refBadges.ts` strip then `buildChangeRequestBadge`) over the subject; a plain row is one flex line with
+ *  no empty track. Only the subject ellipsizes. With a search pattern it splits via `splitHighlights` into
+ *  text nodes and `bg-search-match` spans; `textContent` everywhere means no escaping is needed. */
 function messageFormatter(
   ctx: MessageSearchContext,
   changeRequestCtx: ChangeRequestContext = NO_PR_CONTEXT,
@@ -147,16 +130,13 @@ function messageFormatter(
     const cell = document.createElement('span');
     cell.className = CELL_MESSAGE_CLASS;
 
-    // P93 §4.2: the placeholder's own message cell — chevron + "N more commits on X", never the
-    // badge/subject rendering below (a contracted range has no single subject either).
+    // Placeholder message cell: chevron + "N more commits on X", never badge/subject (a contracted range has no single subject).
     const entry = collapsedCtx.plan().entryAt(row);
     if (entry.kind === 'collapsed') {
       cell.className = CELL_MESSAGE_COLLAPSED_CLASS;
       cell.dataset.testid = 'graph-collapsed-row';
       cell.dataset.groupKey = collapsedCtx.plan().groupKeyAt(row);
-      // A right chevron, not `FileTree.vue`/`ReviewCommitRow.vue`'s own expanded/collapsed
-      // pair — a placeholder row only ever means "collapsed" (expanding it replaces the row
-      // outright, §4.2), so there is no expanded state for this glyph to reflect.
+      // Right chevron only: a placeholder always means "collapsed" (expanding replaces the row), so no expanded glyph.
       const chevron = document.createElement('span');
       chevron.className = 'codicon codicon-chevron-right shrink-0';
       chevron.setAttribute('aria-hidden', 'true');
@@ -172,7 +152,7 @@ function messageFormatter(
     }
 
     const badges = buildRefBadges(dataContext.decoration);
-    // G24 D9: the PR badge shares the same row-1 strip, placed after the ref badges.
+    // The PR badge shares the row-1 strip, after the ref badges.
     const prs = changeRequestCtx.changeRequestsFor(dataContext.sha);
     const prBadge = prs !== undefined ? buildChangeRequestBadge(prs) : null;
     if (badges !== null || prBadge !== null) {
@@ -212,10 +192,9 @@ function messageFormatter(
   };
 }
 
-/** P93 §4.2: "Author/date cells: empty" for a placeholder — a contracted range has no single
- *  author, and showing the newest hidden commit's would read as a fact about the row. Promoted
- *  from a bare constant (pre-P93) to a function for the same reason `dateFormatter` already is:
- *  it needs `collapsedCtx.plan()`, closed over per grid instance like every other formatter here. */
+/** Author/date cells are empty for a placeholder: a contracted range has no single author, and the newest
+ *  hidden commit's would read as fact about the row. A function because it needs `collapsedCtx.plan()`,
+ *  closed over per grid instance like every formatter here. */
 function authorFormatter(
   collapsedCtx: CollapsedRowContext = NO_COLLAPSED_ROW_CONTEXT,
 ): Formatter<CommitRecord> {
@@ -240,7 +219,7 @@ function dateFormatter(
   collapsedCtx: CollapsedRowContext = NO_COLLAPSED_ROW_CONTEXT,
 ): Formatter<CommitRecord> {
   return (row, _cell, _value, _columnDef, dataContext) => {
-    // P93 §4.2: same "empty for a placeholder" rule as `authorFormatter` — no single date either.
+    // Same empty-for-a-placeholder rule: no single date either.
     if (collapsedCtx.plan().entryAt(row).kind === 'collapsed') return textCell('', CELL_DATE_CLASS);
     const timestamp = dataContext.author.timestamp;
     const text =
@@ -251,39 +230,29 @@ function dateFormatter(
   };
 }
 
-/** The explicit widths `CommitGrid.vue` computes before building columns: `messageWidth` is
- *  whatever remains of the host's own width once every other column is accounted for; `graph`/
- *  `author`/`date` (from `ColumnWidths`) come from `viewState`'s persisted state (or
- *  `DEFAULT_COLUMN_WIDTHS` on first mount) — `laneCount` is still needed here, separately, by the
- *  graph column's own *formatter* (drawing lanes inside whatever width `graph` is set to). */
+/** Explicit widths `CommitGrid.vue` computes before building columns: `messageWidth` is the host width left
+ *  after the other columns; `graph`/`author`/`date` come from persisted `viewState` (or
+ *  `DEFAULT_COLUMN_WIDTHS` on first mount). `laneCount` is still needed by the graph *formatter* to draw lanes. */
 export interface ColumnWidthInputs extends ColumnWidths {
   readonly laneCount: number;
   readonly messageWidth: number;
 }
 
-/** When the detail pane is open, `author`/`date` are dropped entirely — every
- *  fact they show also renders in the pane the click just opened (`CommitMeta.vue`'s Author/
- *  Committer), so keeping them is pure duplication that starves the one column that is not
- *  already duplicated: `message`. `CommitGrid.vue` stops subtracting `widths.author + widths.date`
- *  from `computeMessageWidth` in this mode, so the freed width goes to the subject. */
+/** With the detail pane open, `author`/`date` are dropped: `CommitMeta.vue` already shows them, so keeping
+ *  them duplicates facts and starves `message`. `CommitGrid.vue` stops subtracting
+ *  `widths.author + widths.date` from `computeMessageWidth` in this mode, so the freed width goes to the subject. */
 export interface BuildColumnsOptions {
   readonly compact?: boolean;
 }
 
-/** Builds the column definitions in display order (the fifth, `sha`, is gone — the
- *  details panel's own single click-to-copy SHA, `CommitMeta.vue`, is now the only sha-copy
- *  affordance). Not user-resizable: `message` (it is "remaining width", recomputed by
- *  `CommitGrid.vue` on every resize rather than dragged). `graph`/`author`/`date` are resizable via
- *  `CommitGrid.vue`'s own drag handles (`showColumnHeader: false` costs SlickGrid's built-in
- *  header resize handles, so this repo keeps its own — `resizable: false` below only governs the
- *  header-row handle this grid never shows), which write back through `grid.setColumns(...)` —
- *  this function, called again with the new widths, is the single source of the column model
- *  either way. `graph`'s own `graphFormatter` and geometry are the `graphColumn.ts`/`rowSvg.ts`,
- *  built once per grid instance and passed in here rather than built by this stateless module.
- *  `searchCtx` is optional and defaults to "no highlight"; only `CommitGrid.vue` passes
- *  a real one. `options.compact` returns only `graph`/`message` — `author`/`date` are omitted
- *  outright, not merely hidden, so there is no resize handle or hit target for a column that is
- *  not rendered. */
+/** Builds the column definitions in display order. `message` is not user-resizable (remaining width,
+ *  recomputed by `CommitGrid.vue` on resize). `graph`/`author`/`date` resize via `CommitGrid.vue`'s own drag
+ *  handles (`showColumnHeader: false` costs SlickGrid's built-in handles; `resizable: false` governs only
+ *  the header-row handle this grid never shows), written back through `grid.setColumns(...)`; calling this
+ *  again with new widths is the single source of the column model. `graphFormatter` and geometry
+ *  (`graphColumn.ts`/`rowSvg.ts`) are built once per grid instance and passed in. `searchCtx` defaults to
+ *  "no highlight". `options.compact` returns only `graph`/`message`: `author`/`date` are omitted, not
+ *  hidden, so no resize handle or hit target exists for an unrendered column. */
 export function buildColumns(
   widths: ColumnWidthInputs,
   dateCtx: DateFormatterContext,
@@ -299,16 +268,12 @@ export function buildColumns(
       field: 'sha',
       name: '',
       width: widths.graph,
-      // P92 item 2 follow-up: SlickGrid's own column default is `minWidth: 30`
-      // (`_columnDefaults`, applied by `updateColumnProps()` on every `setColumns()`) — silently
-      // applied to any column that does not declare its own, `graph` included. A one-lane (or
-      // zero-lane, the transient pre-layout state) repo's own true width (`graphColumnWidth`,
-      // `geometry.ts`) is 17-30px, so that hidden floor silently rendered the column wider than
-      // `computeMessageWidth` (`CommitGrid.vue`) accounted for — the exact gap reappeared as a
-      // permanent horizontal scrollbar §2's own `availableWidth()` fix does not touch, since the
-      // desync is inside SlickGrid's own clamp, not in what width this file asks it to use. `0`
-      // (not `undefined`) is required: `updateColumnProps()`'s clamp guards on `m.minWidth &&`, so
-      // only a falsy `minWidth` (never merged back to the default) actually disables it.
+      // SlickGrid defaults `minWidth: 30` (`_columnDefaults`, applied by `updateColumnProps()` on every
+      // `setColumns()`) to any column not declaring one, `graph` included. A one-lane (or zero-lane,
+      // pre-layout) repo's true width (`graphColumnWidth`, `geometry.ts`) is 17-30px, so that hidden
+      // floor rendered the column wider than `computeMessageWidth` accounted for, leaving a permanent
+      // horizontal scrollbar. `0`, not `undefined`: `updateColumnProps()` clamps on `m.minWidth &&`,
+      // so only a falsy value disables it.
       minWidth: 0,
       resizable: false,
       sortable: false,
@@ -360,21 +325,16 @@ export function buildColumns(
   return columns;
 }
 
-/** `getItemMetadata`'s `cssClasses`: `selected` from `SelectionState` (not SlickGrid's own
- *  `RowSelectionModel` — see `CommitGrid.vue`'s doc comment), `head`/`stash` from `decorationAt` —
- *  the single source is `decorationAt`, not a second heuristic — in particular, never a guess
- *  from the subject line, which an ordinary commit could coincidentally match.
+/** `getItemMetadata`'s `cssClasses`: `selected` from `SelectionState` (not SlickGrid's `RowSelectionModel`;
+ *  see `CommitGrid.vue`), `head`/`stash` from `decorationAt`, the single source, never a guess from the
+ *  subject line, which an ordinary commit could match.
  *
- *  Also `getItemMetadata`'s `height`, now that `CommitGrid.vue` turns on
- *  `enableVariableRowHeight` — `expandedRowHeight`/`changeRequestsFor` are optional so every
- *  existing caller of `rowMetadata` that only needs the class behaviour keeps compiling; only
- *  `CommitGrid.vue` passes real ones.
+ *  Also `getItemMetadata`'s `height` under `enableVariableRowHeight`. `expandedRowHeight`/`changeRequestsFor`
+ *  are optional so callers needing only the class behaviour keep compiling; only `CommitGrid.vue` passes them.
  *
- *  `plan` translates the incoming row (SlickGrid's own display-row indexing) into the store row
- *  every other field here reads — `isSelected`/`changeRequestsFor` still take/answer for a STORE
- *  row (`SelectionState`'s own coordinate system, "rows are one coordinate system" no longer
- *  true grid-wide but still true for selection), so `rowMetadata` translates once,
- *  at its own top, rather than pushing that onto every caller. */
+ *  `plan` translates the incoming display row into the store row every other field reads;
+ *  `isSelected`/`changeRequestsFor` take a store row (`SelectionState`'s coordinate system), so
+ *  `rowMetadata` translates once at its top instead of pushing that onto callers. */
 interface RowMetadataContext {
   readonly store: CommitStore;
   readonly plan: () => RowPlan;
@@ -383,12 +343,9 @@ interface RowMetadataContext {
   readonly changeRequestsFor?: (sha: string) => readonly ChangeRequestRecord[] | undefined;
 }
 
-/** Whether row `row` renders a ref/PR badge strip at all — the exact condition
- *  `messageFormatter` above uses to decide whether to build `BADGES_ROW_CLASS`'s row (and use
- *  `CELL_MESSAGE_BADGES_CLASS`), recomputed here cheaply (no DOM: `planBadges`'s own exhaustive
- *  `badgeSpecFor` switch means every decoration kind, `head` included, always produces a visible
- *  badge, so `decoration.length > 0` alone is a complete proxy) rather than calling
- *  `buildRefBadges`/`buildChangeRequestBadge` a second time to check emptiness. */
+/** Whether row `row` renders a ref/PR badge strip: the condition `messageFormatter` uses to build
+ *  `BADGES_ROW_CLASS`'s row, recomputed without DOM. `planBadges`' exhaustive `badgeSpecFor` switch gives
+ *  every decoration kind (`head` included) a visible badge, so `decoration.length > 0` is a complete proxy. */
 function rowHasBadges(
   ctx: RowMetadataContext,
   row: number,
@@ -455,16 +412,12 @@ function lazyCommit(store: CommitStore, row: number): CommitRecord {
 }
 
 /**
- * The whole contract with the library, three methods: `getItem` calls `store.commitAt(row)`
- * fresh on every invocation — no cache, no memoization — because the only way to guarantee "the
- * grid is never handed materialized rows" is for nothing here to *hold* a materialized row for
- * longer than one formatter pass needs it. `getLength`/`isSelected` are accessors rather than
- * captured values so this data view always answers with the store's/selection's *current* state.
+ * The whole contract with the library, three methods. `getItem` calls `store.commitAt(row)` fresh each
+ * time, with no cache, so nothing holds a materialized row longer than one formatter pass.
+ * `getLength`/`isSelected` are accessors so the view always answers with current store/selection state.
  *
- * `row` throughout this data view is SlickGrid's own — the *display* row, `plan().length`
- * long and possibly reordered from arrival order. `getLength` no longer reads the store's loaded
- * count directly; `getItem`/`getItemMetadata` translate through `plan().storeRowAt` before
- * touching the store.
+ * `row` is SlickGrid's display row (`plan().length` long, possibly reordered from arrival order).
+ * `getItem`/`getItemMetadata` translate through `plan().storeRowAt` before touching the store.
  */
 export type CommitDataViewDeps = RowMetadataContext;
 

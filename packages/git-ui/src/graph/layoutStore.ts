@@ -1,11 +1,8 @@
 /**
- * The `graph/types.ts` names the missing piece: "the reassembler (the consumer holding
- * every chunk) maps a global index back to (chunk, local offset)". This is that consumer
- * — the main-thread, UI-only, pure accumulator that owns every
- * `LayoutChunk` a repo's session has produced (one per appended page) and answers
- * the two queries the renderer needs: a row's lane/colour, and every edge segment crossing a
- * given row's band. No Vue, no DOM, no SlickGrid — unit-testable in `bun test` without a
- * browser, and the type of thing worth keeping that way.
+ * The main-thread, UI-only, pure accumulator `graph/types.ts` calls "the reassembler": it owns every
+ * `LayoutChunk` a repo's session produced (one per appended page) and answers the renderer's two queries,
+ * a row's lane/colour and every edge segment crossing a row's band. No Vue, DOM or SlickGrid, so it is
+ * unit-testable in `bun test` without a browser.
  */
 import {
   AssertionError,
@@ -31,12 +28,10 @@ export interface RowVisual {
   readonly color: number;
 }
 
-/** One edge's crossing of a row's band, in the same absolute-row coordinates the edge is stored
- *  in — `fromRow`/`toRow` name the edge's own full extent (`toRow` may be `UNRESOLVED_ROW`, a
- *  parent not loaded yet), not a value relative to the queried row. A consumer building a row's
- *  SVG derives "does this row start/end/merely cross the edge" itself by comparing its own
- *  row number against these two fields — trivial once both are in hand, and what keeps
- *  `segmentsInRow`'s results a plain per-row shape. */
+/** One edge's crossing of a row's band, in the edge's absolute-row coordinates: `fromRow`/`toRow` name its
+ *  full extent (`toRow` may be `UNRESOLVED_ROW`, a parent not loaded yet), not values relative to the
+ *  queried row. A consumer compares its own row number against them to see whether the row starts, ends or
+ *  crosses the edge, which keeps `segmentsInRow` results a plain per-row shape. */
 export interface EdgeSegment {
   readonly fromRow: number;
   readonly toRow: number;
@@ -47,13 +42,11 @@ export interface EdgeSegment {
   readonly color: number;
 }
 
-/** Edges whose span exceeds this many rows — or whose target has not resolved yet, treated as
- *  unboundedly long until a later chunk's patch says otherwise — are indexed separately rather
- *  than relied on to be found by a nearby row's CSR scan: a resolved long edge sits in the
- *  `#longBlocks` bucket of every `LONG_EDGE_ROWS`-row block it covers (a row query reads one
- *  bucket), an unresolved one in `#openLongEdges`. An edge merely unresolved *at append time*
- *  (every open lane at a chunk boundary) is demoted back out the moment its own patch resolves
- *  it to a genuinely short span (`#resolveLong`). */
+/** Edges spanning more than this many rows, or whose target is unresolved (treated as unboundedly long
+ *  until a patch says otherwise), are indexed separately instead of found by a nearby row's CSR scan: a
+ *  resolved long edge sits in `#longBlocks` for every `LONG_EDGE_ROWS`-row block it covers (a row query
+ *  reads one bucket), an unresolved one in `#openLongEdges`. An edge only unresolved at append time (every
+ *  open lane at a chunk boundary) is demoted by `#resolveLong` when its patch shows a short span. */
 const LONG_EDGE_ROWS = 64;
 
 /** A reference into an owning chunk's own `edges` buffer, not a copy of the segment itself: a
@@ -104,14 +97,11 @@ function coversRow(segment: EdgeSegment, row: number): boolean {
   return segment.toRow === UNRESOLVED_ROW || row <= segment.toRow;
 }
 
-/** Decides `#longEdges` membership at the moment a chunk is first appended — an edge still
- *  `UNRESOLVED_ROW` at that point is unconditionally long, exactly because its eventual span is
- *  not known yet. This is *not* safe to recompute later: a patch can resolve such an edge to a
- *  `toRow` whose span turns out to be short (a merge with a nearby parent, discovered only once
- *  that page loads), and re-deriving membership from the live, now-patched buffer would then
- *  disagree with the frozen decision `#append` already made — the exact bug that produced a
- *  double-reported segment (once via the CSR window, once via `#longEdges`) before this
- *  function's result was captured once, in `#longIndices`, rather than re-asked on every read. */
+/** Decides `#longEdges` membership when a chunk is first appended: an edge still `UNRESOLVED_ROW` is
+ *  unconditionally long, as its span is unknown. Not safe to recompute later: a patch can resolve it to a
+ *  short span (a merge with a nearby parent), and re-deriving from the patched buffer would disagree with the
+ *  decision `#append` froze, double-reporting a segment (once via the CSR window, once via `#longEdges`).
+ *  Hence the result is captured once in `#longIndices`. */
 function isLongAtAppendTime(segment: EdgeSegment): boolean {
   return segment.toRow === UNRESOLVED_ROW || segment.toRow - segment.fromRow > LONG_EDGE_ROWS;
 }
@@ -124,14 +114,12 @@ interface ChunkSlice {
 }
 
 /**
- * Accumulates every `LayoutChunk` a repo's session has produced into the two queries the graph
- * column needs, without ever flattening chunks into one array (the whole reason chunks
- * are transferred rather than copied). `laneOf`/`colorOf` are a binary search over chunk starts
- * plus one typed-array read. `segmentsInRow` partitions an edge into exactly one of two disjoint
- * scans: a bounded CSR window over the `LONG_EDGE_ROWS` rows just above the query row catches
- * every *short* edge that could possibly cover it (a short edge starting further back than that
- * cannot still be open — its own span bound rules it out), and the row's own block bucket of long
- * edges (plus the still-unresolved ones) catches everything else. Neither is a walk over history.
+ * Accumulates every `LayoutChunk` a session produced into the graph column's two queries without
+ * flattening chunks into one array (chunks are transferred, not copied). `laneOf`/`colorOf` are a binary
+ * search over chunk starts plus one typed-array read. `segmentsInRow` splits edges into two disjoint
+ * scans: a bounded CSR window over the `LONG_EDGE_ROWS` rows above the query row catches every short edge
+ * that could cover it (a short edge starting further back cannot still be open), and the row's block bucket
+ * of long edges (plus unresolved ones) catches the rest. Neither walks history.
  */
 export class LayoutStore {
   readonly #chunks: LayoutChunk[] = [];
@@ -149,10 +137,9 @@ export class LayoutStore {
    *  dropped, when short) by `#resolveLong`. */
   readonly #openLongEdges: LongEdgeRef[] = [];
   #longEdgeTotal = 0;
-  /** `#longLocalIndices[chunkIndex]` is the set of that chunk's own local edge indices decided
-   *  long *at append time* (see `isLongAtAppendTime`'s doc comment for why this must be frozen,
-   *  not recomputed) — what the CSR window scan excludes, so an edge is reported by exactly one
-   *  of the two scans for its whole life, never both and never neither. Parallel to `#chunks`. */
+  /** `#longLocalIndices[chunkIndex]`: that chunk's local edge indices decided long at append time (see
+   *  `isLongAtAppendTime`; frozen, not recomputed). The CSR window scan excludes them, so each edge is
+   *  reported by exactly one scan for its whole life. Parallel to `#chunks`. */
   readonly #longLocalIndices: Array<Set<number>> = [];
   #rowCount = 0;
   #laneCount = 0;
@@ -248,14 +235,11 @@ export class LayoutStore {
   // Internals
   // ---------------------------------------------------------------------------------------
 
-  /** Patches name edges an *earlier* chunk left dangling that this chunk's own page resolved —
-   *  either a `toRow` an `UNRESOLVED_ROW` parent just resolved to, or a `toLane`
-   *  a lane just discovered to converge into another. Each `PATCH_STRIDE`-wide record carries
-   *  `PATCH_UNCHANGED` in whichever of `toRow`/`toLane` it is not setting, so one loop
-   *  applies both kinds of patch without needing to know which it is. Writes directly into the
-   *  owning chunk's `edges` buffer — legal (it is ours, it was transferred to us, nothing else
-   *  holds a reference) and exactly what keeps every later read (the CSR scan, `#longEdges`)
-   *  automatically current with no separate bookkeeping. */
+  /** Patches name edges an earlier chunk left dangling that this chunk's page resolved: a `toRow` an
+   *  `UNRESOLVED_ROW` parent resolved to, or a `toLane` discovered to converge into another. Each
+   *  `PATCH_STRIDE`-wide record carries `PATCH_UNCHANGED` in whichever of `toRow`/`toLane` it does not set,
+   *  so one loop applies both. Writes directly into the owning chunk's `edges` buffer (it was transferred to
+   *  us; nothing else references it), which keeps every later read (CSR scan, `#longEdges`) current. */
   #applyPatches(chunk: LayoutChunk): void {
     for (let i = 0; i < chunk.patches.length; i += PATCH_STRIDE) {
       const globalEdgeIndex = chunk.patches[i + PATCH_EDGE_INDEX] as number;
@@ -272,18 +256,14 @@ export class LayoutStore {
     }
   }
 
-  /** `isLongAtAppendTime` unconditionally classifies
-   *  any still-`UNRESOLVED_ROW` edge as long — every open lane at a chunk boundary, not just a
-   *  genuine long-lived merge. Most of those resolve in the very next chunk to a genuinely SHORT
-   *  span; the frozen-at-append-time membership (`isLongAtAppendTime`'s own doc comment, to avoid
-   *  a double-reported segment) must not keep them indexed forever.
+  /** `isLongAtAppendTime` classes any still-`UNRESOLVED_ROW` edge as long (every open lane at a chunk
+   *  boundary, not just real long-lived merges), and most resolve in the next chunk to a short span. The
+   *  frozen membership must not keep them indexed forever.
    *
-   *  Called the moment a patch resolves an edge's `toRow` (`patchTarget`'s own doc comment: at
-   *  most once per edge, `UNRESOLVED_ROW` → a real row). The edge leaves `#openLongEdges`; a span
-   *  that is genuinely long moves into `#longBlocks`, a short one is un-frozen — dropped from
-   *  `#longLocalIndices` towards the *same* answer `isLongAtAppendTime` would have given had it
-   *  known the real span, so `#collectShortSegments`' CSR window picks it up and nothing is
-   *  double-reported. */
+   *  Called when a patch resolves an edge's `toRow` (at most once per edge). The edge leaves
+   *  `#openLongEdges`; a genuinely long one moves into `#longBlocks`, a short one is un-frozen (dropped from
+   *  `#longLocalIndices`, towards the answer `isLongAtAppendTime` would have given), so
+   *  `#collectShortSegments`' CSR window picks it up and nothing is double-reported. */
   #resolveLong(chunkIndex: number, localIndex: number, toRow: number): void {
     const longLocalIndices = this.#longLocalIndices[chunkIndex] as Set<number>;
     if (!longLocalIndices.has(localIndex)) return; // wasn't long-at-append-time; nothing to do.
@@ -378,10 +358,8 @@ export class LayoutStore {
     throw new AssertionError(`LayoutStore: row ${row} not covered by any appended chunk`);
   }
 
-  /** The CSR window scan: every *short* edge (§module doc comment) starting in
-   *  `[row - LONG_EDGE_ROWS, row]` that covers `row`. A short edge starting further back than
-   *  that cannot still be open (its own span bound rules it out), so this window is exact, not
-   *  a heuristic. */
+  /** The CSR window scan: every short edge starting in `[row - LONG_EDGE_ROWS, row]` that covers `row`.
+   *  A short edge starting further back cannot still be open, so the window is exact. */
   #collectShortSegments(row: number, out: EdgeSegment[], countIn: number): number {
     let count = countIn;
     const windowStart = Math.max(0, row - LONG_EDGE_ROWS);
