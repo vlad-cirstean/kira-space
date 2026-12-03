@@ -1,7 +1,7 @@
 import { rowIndent, rowMeta } from '@theme/lib/rowVariants';
 
 export { rowIndent, rowMeta };
-// One task-panel row: lead | time? | body | actions, each cell aligned to the first line.
+// One task-panel row: lead | time? | body | actions, cells aligned to the first line.
 export const ADE_ROW = 'flex min-h-row min-w-0 items-start gap-1 pr-1.5 text-kira-md text-fg';
 export const ADE_ROW_LEAD = 'relative flex h-row w-5 shrink-0 items-center justify-center';
 export const ADE_ROW_TIME =

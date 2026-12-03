@@ -31,7 +31,7 @@ import AdePortResult from './AdePortResult.vue';
 import { useCancelPort, useExportApply, useExportPreview } from './queries';
 import type { ExportPreview, PortProvider, PortResult } from './types';
 
-// Credential values are masked in the diff and never in the env lines: those carry names only.
+// Credential values are masked in the diff; env lines carry names only.
 const props = defineProps<{ provider: PortProvider }>();
 const open = defineModel<boolean>('open', { required: true });
 

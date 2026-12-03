@@ -82,8 +82,8 @@ describe('RepoSettingsState', () => {
     state.dispose();
   });
 
-  // Default auto, set off, adopt the server's snapshot (patch, don't replace), applied to the
-  // eighth key.
+  // Default auto, set off, adopt the server's snapshot (patch, not replace), applied to the eighth
+  // key.
   test('gitHost.provider round-trips: default auto, set off, adopts the result', async () => {
     const transport = new FakeTransport();
     const bridge = new BridgeClient(transport);

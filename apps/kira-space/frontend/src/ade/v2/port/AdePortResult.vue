@@ -3,8 +3,7 @@ import SectionHeading from '@theme/components/SectionHeading.vue';
 import { t } from '@theme/i18n';
 import type { PortResult } from './types';
 
-// Import hides the written list: those are Kira's own settings and context, not files the user
-// manages.
+// Import hides the written list: Kira's own settings and context, not user-managed files.
 const { showWritten = true } = defineProps<{ result: PortResult; showWritten?: boolean }>();
 
 const base = (path: string): string => path.split(/[\\/]/).pop() ?? path;

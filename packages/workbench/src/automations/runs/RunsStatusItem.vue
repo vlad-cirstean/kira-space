@@ -7,7 +7,7 @@ import { computed } from 'vue';
 import { useAutomationsModule } from '../module';
 import { useScriptRuns } from './runsQueries';
 
-// Status-bar count of live Automations runs; hidden at zero. A click opens the Runs section.
+// Status-bar count of live Automations runs, hidden at zero; a click opens the Runs section.
 const ctx = useAutomationsModule();
 const { data } = useScriptRuns();
 const runsOpen = usePersistedState('kira.automations.runsOpen', true);

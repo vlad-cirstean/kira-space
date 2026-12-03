@@ -2,7 +2,7 @@ import type { ApprovalItem } from '@shared/domain/approvals';
 import { logWarn } from '../bridge/log';
 import type { ApprovalKindDef } from './registry';
 
-/** The label of the first required input still blank after trim, or null when Approve may go. */
+/** Label of the first required input still blank after trim, or null when Approve may go. */
 export function blankInput(
   def: ApprovalKindDef | undefined,
   item: ApprovalItem,

@@ -8,8 +8,8 @@ export interface ClipboardOutcome {
   readonly message: string;
 }
 
-/** `message` is the success text and also `clipboard.write`'s `label` (host log only, never
- * the copied text). */
+/** `message` is the success text and `clipboard.write`'s `label` (host log only, never the copied
+ * text). */
 export async function copyToClipboard(
   bridge: BridgeClient,
   text: string,

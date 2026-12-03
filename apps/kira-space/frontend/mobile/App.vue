@@ -12,7 +12,7 @@ provideApprovalKinds(mobileApprovalKinds());
 const router = useRouter();
 const { phase } = storeToRefs(useAuthStore());
 
-// The first check settles through the router guard, so a reload keeps its route (a terminal link).
+// The first check settles in the router guard, so a reload keeps its route (a terminal link).
 watch(phase, (p, prev) => {
   if (prev === 'checking') return;
   if (p === 'paired') void router.replace({ name: 'home' });

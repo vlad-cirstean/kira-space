@@ -1,4 +1,4 @@
-/* Tone tokens: queue state, built on theme tokens. Classes come from the maps in tones.ts. */
+/* Tone tokens for queue state, built on theme tokens; classes come from the maps in tones.ts. */
 @theme {
   --color-today: color-mix(in srgb, var(--kira-fg) 35%, var(--kira-border));
   --color-day-bar: color-mix(in srgb, var(--kira-fg) 18%, var(--kira-border));

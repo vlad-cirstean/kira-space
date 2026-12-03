@@ -1,6 +1,5 @@
 <script setup lang="ts">
-/** Nothing else renders (no degraded mode): `App.vue` shows this in place of toolbar and
- * list. */
+/** Nothing else renders (no degraded mode): `App.vue` shows this instead of toolbar and list. */
 import type { GitStatus } from '@kira/git-ipc';
 import EmptyState from '@theme/components/EmptyState.vue';
 import { computed } from 'vue';

@@ -18,7 +18,7 @@ const agentSessions = useAgentSessionsStore();
 const online = useOnline();
 useAgentMessageDefaults(() => undefined);
 
-// Pushes sent while the stream was down are lost: refetch everything and re-read the agent state.
+// Pushes sent while the stream was down are lost: refetch everything and re-read agent state.
 const { connection } = useServerEvents(() => {
   void queryClient.invalidateQueries({ queryKey: ['adetask'] });
   void queryClient.invalidateQueries({ queryKey: ['approvals'] });

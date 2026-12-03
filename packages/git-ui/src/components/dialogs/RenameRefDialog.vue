@@ -1,6 +1,5 @@
 <script setup lang="ts">
-/** A modal, since a badge inside a message cell cannot become an input like
- * `RefsPopover.vue`'s row. */
+/** A modal: a badge inside a message cell cannot become an input like `RefsPopover.vue`'s row. */
 import { validateRefName } from '@kira/git-core';
 import { Button } from '@theme/components/ui/button';
 import {

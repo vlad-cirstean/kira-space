@@ -8,7 +8,7 @@ import { computed, watch } from 'vue';
 import { useLlmPromptDraftsStore } from '../state/llmPromptDrafts';
 import { useLlmPromptPreview } from './queries';
 
-// One tool argument: its description is one line, so a Textarea rather than a Monaco instance.
+// One tool argument: its description is one line, so a Textarea, not a Monaco instance.
 const props = defineProps<{ view: LlmPromptView }>();
 
 const drafts = useLlmPromptDraftsStore();

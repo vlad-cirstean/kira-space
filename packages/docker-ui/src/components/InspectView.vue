@@ -2,7 +2,7 @@
 import { t } from '@theme/i18n';
 import CopyIconButton from '@workbench/components/CopyIconButton.vue';
 
-// monaco.ts only exposes loadMonaco(), no read-only model helper — a plain <pre> keeps this a view.
+// monaco.ts exposes only loadMonaco(), no read-only model helper; a plain <pre> keeps this a view.
 defineProps<{ raw: string }>();
 </script>
 

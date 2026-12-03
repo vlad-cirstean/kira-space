@@ -17,7 +17,7 @@ var (
 	namedRe       = regexp.MustCompile(`^[a-zA-Z]\w*$`)
 )
 
-// wrappers take the key as a parameter by design; their callers name the literal key.
+// wrappers take the key as a parameter; callers name the literal key.
 var wrappers = map[string]bool{
 	"internal/ipcerr/text.go":                        true,
 	"internal/llmprompts/check.go":                   true,

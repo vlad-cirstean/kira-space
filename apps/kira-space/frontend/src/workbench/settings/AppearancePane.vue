@@ -33,7 +33,7 @@ function onInlineBlameChange(checked: boolean): void {
   props.draft.appearance.inlineBlame = checked;
 }
 
-// `for`/`id` keep the label-wraps-control association (see FontSizeField.vue) now that the field wrapper is a plain <Field> div.
+// `for`/`id` keep the label association now that the field wrapper is a plain <Field> div.
 const inlineBlameId = useId();
 const rowColoringId = useId();
 </script>

@@ -4,7 +4,7 @@ import { computed } from 'vue';
 import AdeNoteBody from '../notes/AdeNoteBody.vue';
 import { taskCreatePayloadSchema } from './payload';
 
-// The brief renders as static HTML (no lazy editor chunk) and paints in the dialog's first frame.
+// The brief renders as static HTML (no lazy editor chunk), painting in the dialog's first frame.
 const props = defineProps<{ item: ApprovalItem }>();
 const payload = computed(() => taskCreatePayloadSchema.parse(props.item.payload));
 </script>

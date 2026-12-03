@@ -3,7 +3,7 @@ import { announceApp } from '../behaviour/liveRegion';
 import { toCodedError } from './codedError';
 import { logWarn } from './log';
 
-/** Wraps an OS open-link call: a failure is announced in the app live region, never thrown. */
+/** Wraps an OS open-link call: failure is announced in the live region, never thrown. */
 export function createOpenExternal(
   call: (url: string) => Promise<void>,
 ): (url: string) => Promise<void> {

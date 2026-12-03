@@ -31,8 +31,8 @@ async function checkout(row: RefRow): Promise<void> {
   await props.ops.runCheckout(row.shortName, 'switch');
 }
 
-/** The peeled commit for an annotated tag (its `objectId` is the tag object's), else the
- * ref's `objectId`. */
+/** The peeled commit of an annotated tag (its `objectId` is the tag object's), else the ref's
+ * `objectId`. */
 function targetCommit(row: RefRow): string {
   return row.peeledObjectId ?? row.objectId;
 }

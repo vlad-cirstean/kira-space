@@ -3,7 +3,7 @@ import { t } from '@theme/i18n';
 import PendingToast from '@workbench/components/PendingToast.vue';
 import { usePromptVisibility } from './promptsQueries';
 
-// Stands in for a routed prompt while the user types; Show opens it at once.
+// Stands in for a routed prompt while the user types; Show opens it.
 const { deferred, release } = usePromptVisibility();
 </script>
 

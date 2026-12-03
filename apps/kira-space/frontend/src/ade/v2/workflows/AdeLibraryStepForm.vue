@@ -18,8 +18,7 @@ import { useAdeWorkflowsUiStore } from '../state/adeWorkflowsUi';
 import type { StepEntry, Workflow, WorkflowStep } from '../wire';
 import AdeStepInspector from './AdeStepInspector.vue';
 
-// Save writes the step whole, Discard drops the edits. A pushed version never replaces unsaved
-// edits.
+// Save writes the step whole, Discard drops edits; a pushed version never replaces unsaved edits.
 const props = defineProps<{ entry: StepEntry }>();
 const wfUi = useAdeWorkflowsUiStore();
 const draft = useAdeWorkflowDraftStore();

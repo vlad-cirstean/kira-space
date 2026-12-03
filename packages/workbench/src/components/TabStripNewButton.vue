@@ -2,7 +2,7 @@
 import type { ShortcutId } from '@shared/domain/shortcuts';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 
-// `click` emits the button element so a caller can anchor a dropdown on its rect.
+// `click` emits the button so a caller can anchor a dropdown on its rect.
 defineProps<{
   label: string;
   tooltip: string;

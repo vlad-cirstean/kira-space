@@ -22,7 +22,7 @@ function seen(itemKeys: string[]): void {
 </script>
 
 <template>
-  <!-- Popover shape: heading plus a list of rows. The framed card below is the inline strip. -->
+  <!-- Popover shape: heading plus a list of rows; the framed card below is the inline strip. -->
   <div v-if="updates.length && !framed" data-testid="ade-task-updates">
     <SectionHeading :label="t('space.ade.updates.strip.title')" :count="updates.length">
       <Button

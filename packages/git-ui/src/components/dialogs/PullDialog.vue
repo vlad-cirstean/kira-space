@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** `PullPreflight.routes` only offers `"stashAndCarry"` (a merge/rebase cannot discard local
+/** `PullPreflight.routes` offers only `"stashAndCarry"` (merge/rebase cannot discard local
  * changes), so `resolvePullDialog` takes a `boolean`. */
 import type { PullPreflight } from '@kira/git-ipc';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';

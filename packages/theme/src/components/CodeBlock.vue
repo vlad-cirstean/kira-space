@@ -3,7 +3,7 @@ import { Card } from '@theme/components/ui/card';
 import { cn } from '@theme/lib/utils';
 import type { HTMLAttributes } from 'vue';
 
-// A block of literal text (a command, a payload, a config snippet) in the data font.
+// A block of literal text (command, payload, config snippet) in the data font.
 const props = defineProps<{ class?: HTMLAttributes['class'] }>();
 </script>
 

@@ -6,7 +6,7 @@ import { control } from '../../../bridge/control';
 import { artifactsPrefix, diskPrefix, handoversPrefix } from '../queries';
 import type { DiskResolveArgs } from '../wire';
 
-// Kira watches every task folder, so any save pushes the board and the banner restats.
+// Kira watches every task folder: any save pushes the board and the banner restats.
 
 export function useDiskChanges(
   taskId: MaybeRefOrGetter<string>,
