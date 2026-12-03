@@ -49,10 +49,8 @@ func acceleratorTemplate() []shell.Section {
 	}
 }
 
-// TestBuildMenuAcceleratorsAllParse walks the built *application.Menu beside its Wails-free
-// template (same count and order: BuildMenu appends one built item per template item, separators
-// included) and asserts every non-empty Accelerator parsed; it catches SetAccelerator's silent
-// failure.
+// TestBuildMenuAcceleratorsAllParse walks the built menu beside its Wails-free template (same count
+// and order) and asserts every non-empty Accelerator parsed; SetAccelerator fails silently.
 func TestBuildMenuAcceleratorsAllParse(t *testing.T) {
 	const appName = "Shell Test"
 	events := appevent.NewEvents(noopEmitter{})

@@ -26,9 +26,8 @@ func SpaceHome() string {
 	return Home("KIRA_SPACE_HOME", ".kira-space")
 }
 
-// DbPathAt is the database file path under an explicit home: the caller resolves home first (via
-// Home), so there is no hidden env read and a test avoids t.Setenv's parallel-test panic. fileName
-// is the app's database file name.
+// DbPathAt is the database path under an explicit home. The caller resolves home first, so no
+// hidden env read and no t.Setenv panic in parallel tests.
 func DbPathAt(home, fileName string) string {
 	return filepath.Join(home, fileName)
 }

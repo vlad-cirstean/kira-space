@@ -27,8 +27,8 @@ type VarView struct {
 	Example  string `json:"example"`
 }
 
-// PromptView is one entry for Settings. Text is the editor's starting text: the stored override,
-// valid or not, else the default; Hash is its hash, echoed back as a change's baseHash.
+// PromptView is one entry for Settings. Text is the editor's start: the stored override (valid or
+// not), else the default; Hash is echoed back as baseHash.
 type PromptView struct {
 	ID             ID        `json:"id"`
 	Kind           Kind      `json:"kind"`

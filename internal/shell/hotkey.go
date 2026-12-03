@@ -55,8 +55,8 @@ func NewHotkeyBinding(sc GlobalShortcuts, wayland func() bool) *HotkeyBinding {
 	return &HotkeyBinding{sc: sc, wayland: wayland, state: HotkeyState{State: HotkeyOff}}
 }
 
-// Apply makes accel the one registered chord (or none when disabled) and returns the new state.
-// A new chord registers before the old one is released, so a failed change keeps the old chord.
+// Apply makes accel the one registered chord (none when disabled) and returns the new state. The
+// new chord registers before the old releases, so a failure keeps the old one.
 func (b *HotkeyBinding) Apply(enabled bool, accel string, cb func()) HotkeyState {
 	b.mu.Lock()
 	defer b.mu.Unlock()

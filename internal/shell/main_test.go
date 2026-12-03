@@ -7,9 +7,8 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// testApp is the one *application.App every test file shares: application.New short-circuits on a
-// non-nil globalApplication, so a test binary gets one App. Tests use distinct event names or
-// unsubscribe, and never call Run().
+// testApp is the one *application.App all tests share: application.New short-circuits on a non-nil
+// globalApplication. Use distinct event names or unsubscribe; never call Run().
 var testApp *application.App
 
 func TestMain(m *testing.M) {

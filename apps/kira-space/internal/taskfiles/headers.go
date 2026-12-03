@@ -1,8 +1,7 @@
 package taskfiles
 
 // Header texts: a Kira-created content file starts with one comment line (YAML `#`, Markdown `<!--
-// `); notes and handovers carry none. An agent-created file may omit it; Kira never rewrites one to
-// add it.
+// `); notes and handovers carry none. Kira never rewrites an agent-created file to add one.
 const (
 	headerLinks = "Kira links. Kira applies edits on save; editing another agent's link waits for the user's approval."
 	headerProof = "Kira proof. Kira applies edits on save; editing another agent's older proof waits for the user's approval."

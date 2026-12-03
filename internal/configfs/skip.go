@@ -12,7 +12,7 @@ type Skip struct {
 	// whole-file.
 	Element func(path string) (string, bool)
 	// StandIn is a valid value put in a dropped element's place, so later elements keep their
-	// pointers and lines. doc is the whole parsed document; n counts drops from 0.
+	// pointers and lines. doc is the whole document; n counts drops from 0.
 	StandIn func(doc any, n int) any
 	// Max is the most elements dropped; one more problem fails the file.
 	Max int

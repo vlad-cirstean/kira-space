@@ -23,8 +23,8 @@ func defaultText(id ID) string { return mustEntry(id).Default }
 
 func sourceText(src Source) textFunc { return func(id ID) string { return src.Resolve(id).Text } }
 
-// Render renders entry id for v against src. v must be the entry's vars type. An override that
-// fails to render falls back to the default; a default that fails renders "".
+// Render renders entry id for v against src; v must be the entry's vars type. A failing override
+// falls back to the default; a failing default renders "".
 func Render(src Source, id ID, v any) string {
 	e := mustEntry(id)
 	checkVars(e, v)

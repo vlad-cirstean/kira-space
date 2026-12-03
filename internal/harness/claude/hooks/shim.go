@@ -9,8 +9,8 @@ import (
 // statusLineThrottleSeconds bounds how often the statusline mode forwards one terminal's payload.
 const statusLineThrottleSeconds = 30
 
-// buildShim renders the shim script every hook event runs; curlPath is resolved once by New and
-// written verbatim, so a PATH difference in the launched session cannot change which binary runs.
+// buildShim renders the script every hook event runs; curlPath is resolved once by New and written
+// verbatim, so a launched session's PATH cannot change the binary.
 func buildShim(curlPath, sockPath string) (string, error) {
 	for _, arg := range []string{curlPath, sockPath} {
 		if strings.ContainsAny(arg, "\"\n") {

@@ -1,6 +1,5 @@
-// Drives scripts/install.sh's resolve_release and download_release against a local fake GitHub
-// (verify-packaging S17): the release index, the download redirects and the API fallback, with the
-// request log proving the normal path never touches the API.
+// Drives install.sh's resolve_release and download_release against a local fake GitHub
+// (verify-packaging S17); the request log proves the normal path never touches the API.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

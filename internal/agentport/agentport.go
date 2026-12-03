@@ -1,6 +1,6 @@
-// Package agentport moves a provider's user-level agent config into the app's settings and context
-// files (Import) and back (Export). Only it may open ~/.claude.json, ~/.claude/settings.json and
-// opencode.json, only inside a user-clicked call, decoding only mapped keys.
+// Package agentport moves a provider's user-level agent config into app settings and context files
+// (Import) and back (Export). Only it opens ~/.claude.json, ~/.claude/settings.json and
+// opencode.json, only in a user-clicked call, decoding mapped keys only.
 package agentport
 
 import (

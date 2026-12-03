@@ -1,9 +1,7 @@
 #!/usr/bin/env bun
 
-// SQLite demo database. Run: bun scripts/demo-dbs/sqlite/seed.ts
-//
-// Mirrors ../mysql/init.sql and seed.sql in SQLite's type vocabulary, built with `node:sqlite` like
-// the adapter. Rows come from JS, not a recursive CTE, to stay dependency-free.
+// SQLite demo database. Run: bun scripts/demo-dbs/sqlite/seed.ts Mirrors ../mysql/init.sql and
+// seed.sql, built with `node:sqlite` like the adapter. Rows come from JS to stay dependency-free.
 
 import { existsSync, unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';

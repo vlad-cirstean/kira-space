@@ -27,8 +27,8 @@
 }
 
 /*
- * Glass surface: translucent gradient fill, 1px top light and tinted border; --glass sets the tint.
- * No box-shadow, mask or filter: each repaints a large blurred layer while scrolling in WebKit.
+ * Glass surface: translucent gradient fill, 1px top light, tinted border; --glass sets the tint. No
+ * box-shadow, mask or filter: each repaints a large blurred layer in WebKit.
  */
 @utility glass {
   position: relative;

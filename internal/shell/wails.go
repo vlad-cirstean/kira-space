@@ -47,9 +47,8 @@ func NewDeferredEmitter() (e appevent.Emitter, attach func(*application.App)) {
 	return em, func(app *application.App) { em.app.Store(app) }
 }
 
-// Dialogs is the Wails adapter behind each app's bound Dialogs interface; it takes plain parameters
-// because moving the bridge request structs would move the generated @bindings model. Each app's
-// internal/appshell destructures its request into these calls.
+// Dialogs is the Wails adapter behind each app's bound Dialogs interface. It takes plain
+// parameters: moving the request structs would move the generated @bindings model.
 type Dialogs struct {
 	target atomic.Pointer[dialogTarget] // set once by attach, read from bound-method goroutines
 }

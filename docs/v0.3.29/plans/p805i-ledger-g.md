@@ -75,6 +75,7 @@
 - scripts/releaseindex/main.go:1 (41 words): package doc, usage lines.
 - internal/harness/hooks.go:170 (28 words): multi-step invariant, hook config source and trust dialog.
 - scripts/check-ui-primitives.sh:146 (38 words): grammar, rule table row format.
+- internal/agentport/agentport.go:1 (40 words): security boundary, sole reader of provider credential-bearing files.
 
 ## Cross-stream
 

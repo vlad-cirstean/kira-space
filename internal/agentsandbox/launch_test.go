@@ -19,7 +19,7 @@ func (d *denyProbe) SandboxDenies(readOnly bool, _ []string, _ bool) []string {
 }
 
 // A read run with an allowed folder (the task folder) must not get the blanket tool deny, which
-// would beat the --add-dir grant; a read run with none keeps it.
+// would beat the --add-dir grant; one with none keeps it.
 func TestFlagsReadAccessTaskFolder(t *testing.T) {
 	for _, tc := range []struct {
 		name  string

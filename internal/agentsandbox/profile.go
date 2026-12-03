@@ -225,9 +225,8 @@ func (g GitLayout) linkedProtected() []string {
 		filepath.Join(g.GitDir, "locked"), filepath.Join(g.GitDir, "config.worktree")}
 }
 
-// WriteProtected reports whether the profile keeps a run from writing path (absolute, symlinks
-// resolved): the common git dir (writable only through git) and a linked worktree's pointer and
-// link files; callers writing for an agent refuse these too.
+// WriteProtected reports whether the profile bars writing path: the common git dir and a linked
+// worktree's pointer files. Agent-writing callers refuse these too.
 func (g GitLayout) WriteProtected(path string) bool {
 	if under(path, g.CommonDir) {
 		return true

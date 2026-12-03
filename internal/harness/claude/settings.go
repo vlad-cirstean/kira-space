@@ -68,7 +68,7 @@ type statusLineDoc struct {
 }
 
 // A headless run gets no permission_mode, allow or status_line: an unattended run must not enter
-// plan mode or widen its step's tools, and claude -p never runs a status line. Deny still applies.
+// plan mode or widen tools. Deny still applies.
 func (p *Provider) RenderSettings(s harness.AgentSettings, kind harness.LaunchKind) (harness.NativeConfig, error) {
 	var sec section
 	if len(s.Section) > 0 {

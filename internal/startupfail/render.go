@@ -21,9 +21,8 @@ func RenderAlert(msg Message, info Info) (title, body string) {
 	return msg.Headline, b.String()
 }
 
-// RenderClipboard is the *Copy Details* payload, a superset of the alert: the alert's Detail is
-// capped, the clipboard's is not. It carries the step identifier, version, log folder, database
-// path and the full error text (fullErr, not msg.Detail).
+// RenderClipboard is the *Copy Details* payload: the alert plus step, version, log folder, database
+// path and the uncapped error (fullErr).
 func RenderClipboard(msg Message, info Info, fullErr error) string {
 	errText := ""
 	if fullErr != nil {
