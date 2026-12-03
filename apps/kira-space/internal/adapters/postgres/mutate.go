@@ -38,8 +38,7 @@ func resolveTablePath(path model.NodePath) (schema, table string, err error) {
 	return segs[1].Name, segs[2].Name, nil
 }
 
-// preview is mutate.ts's preview — synchronous: no catalog lookup, no network, trusts the plan's
-// column names as given.
+// preview is synchronous: no catalog lookup, no network, trusts the plan's column names.
 func preview(plan model.MutationPlan) ([]string, error) {
 	schema, table, err := resolveTablePath(plan.Path)
 	if err != nil {
@@ -49,15 +48,14 @@ func preview(plan model.MutationPlan) ([]string, error) {
 	return adapters.PreviewSQLMutation(plan, relationSQL, literalRenderer, quoteIdent)
 }
 
-// mutate is mutate.ts's mutate.
+// mutate runs the plan through RunRelationalMutate on the pinned connection.
 func mutate(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track TrackQuery, readOnly bool, plan model.MutationPlan) (model.MutationResult, error) {
 	resolve := func() (relationSQL, qualifiedName string, columns []model.ColumnMeta, primaryKey []string, err error) {
 		schema, table, err := resolveTablePath(plan.Path)
 		if err != nil {
 			return "", "", nil, nil, err
 		}
-		// Fresh in this same op (mirrors resolveProjection's P2 discipline) — never trusts a
-		// column name the renderer sent without re-checking it against the catalog right now.
+		// Fresh in this same op: never trusts a column name the renderer sent without re-checking it against the catalog.
 		exec := execFor(conn, op, track)
 		target, err := getReadTarget(ctx, exec, schema, table)
 		if err != nil {
@@ -83,8 +81,6 @@ func mutate(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track Tr
 		_, _ = conn.Exec(cleanupCtx, "ROLLBACK")
 	}
 
-	// standard: enforced by RunRelationalMutate's own AssertWritable, not only greyed out in the UI
-	//.
 	return adapters.RunRelationalMutate(ctx, op, readOnly, plan, adapters.RelationalMutateDeps{
 		Resolve: resolve, Quote: quoteIdent, Placeholder: dollarPlaceholder,
 		TypeClassFor: typeClassFor, ExpectColumn: expectColumn, LiteralRenderer: literalRenderer,

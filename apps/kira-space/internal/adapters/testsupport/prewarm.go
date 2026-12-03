@@ -18,9 +18,8 @@ var prewarmers = map[string]func() error{
 	"kafkasasl":  func() error { _, err := kafkaSaslMemo.get(startKafkaSasl); return err },
 }
 
-// Prewarm starts the named fixtures concurrently, so a package needing several containers pays the slowest
-// startup, not the sum. Fixtures are memoized (fixture.go): later Start<Kind>(t) calls are cache hits, and
-// a failed start surfaces through that Start's t.Fatalf. A no-op without Docker.
+// Prewarm starts the named fixtures concurrently, so a package needing several containers pays the slowest startup, not
+// the sum. Later Start<Kind>(t) calls are cache hits and a failed start surfaces through their t.Fatalf; a no-op without Docker.
 func Prewarm(kinds ...string) {
 	if !IsDockerAvailable() {
 		return

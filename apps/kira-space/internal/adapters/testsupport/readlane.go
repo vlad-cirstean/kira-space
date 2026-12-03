@@ -11,9 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// ReadLaneCase drives ReadLaneRefusesWrite. Setup and Teardown run on the main (writable)
-// adapter; Write runs on a fresh lane adapter and must fail with WantErr in its message (the
-// engine's own refusal, not Kira's classifier text). Unchanged then proves the write did not land.
+// ReadLaneCase drives ReadLaneRefusesWrite. Setup and Teardown run on the main adapter; Write runs on a fresh lane adapter
+// and must fail with WantErr (the engine's own refusal), and Unchanged proves it did not land.
 type ReadLaneCase struct {
 	Path      model.NodePath
 	Setup     []string
@@ -125,9 +124,8 @@ func LaneCancel(path model.NodePath, longSQL string) Scenario {
 	}
 }
 
-// ReadLaneReads asserts the lane adapter runs a plain read: sql returns want in its first cell. It
-// pins that the lane's read-only session mechanism does not break reads for a restricted principal
-// (ReadLaneRefusesWrite alone passes when every statement is refused).
+// ReadLaneReads asserts the lane adapter runs a plain read: sql returns want in its first cell, so the read-only session
+// does not break reads for a restricted principal (ReadLaneRefusesWrite alone passes when every statement is refused).
 func ReadLaneReads(path model.NodePath, sql, want string) Scenario {
 	return Scenario{
 		Name:     "read lane: a read runs",

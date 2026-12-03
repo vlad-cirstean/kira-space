@@ -5,19 +5,16 @@ import (
 	"strings"
 )
 
-// leadingCommentRE strips leading SQL comments the way clickhouse/ console.go's leadingCommentRE
-// does — a line comment or a block comment, repeated, before the leading keyword check.
+// leadingCommentRE strips leading line and block comments before the leading keyword check.
 var leadingCommentRE = regexp.MustCompile(`(?s)^\s*(?:--[^\n]*\n|/\*.*?\*/\s*)*`)
 
 var explainableRE = regexp.MustCompile(`(?i)^(SELECT|WITH)\b`)
 var trailingSemicolonRE = regexp.MustCompile(`;\s*$`)
 
-// Explainable strips leading comments, then requires a leading SELECT/WITH. That says nothing about a
-// second statement smuggled behind it: the splitter can be fooled, and Postgres's simple protocol runs
-// every command in one Query message, so it would execute past the EXPLAIN wrapper. The embedded-`;` check,
-// as adapters.ClassifySQL's (classify.go), runs on the raw text after stripping at most one trailing `;`,
-// never the caller's span boundaries. A `;` inside a string literal costs a disabled Explain action, never
-// a write.
+// Explainable strips leading comments, then requires a leading SELECT/WITH. A second statement smuggled behind it is the
+// risk: the splitter can be fooled and Postgres's simple protocol runs every command in one Query message, past the EXPLAIN
+// wrapper. So, as adapters.ClassifySQL does, the embedded-`;` check runs on the raw text after stripping at most one
+// trailing `;`. A `;` inside a string literal costs a disabled Explain action, never a write.
 func Explainable(sql string) bool {
 	stripped := strings.TrimLeft(leadingCommentRE.ReplaceAllString(sql, ""), " \t\r\n")
 	if !explainableRE.MatchString(stripped) {
@@ -46,9 +43,7 @@ func StatementsFor(kind, sql string) []string {
 	}
 }
 
-// Supported reports whether kind has an EXPLAIN this package can compose and parse — postgres,
-// mysql, mariadb, sqlite, clickhouse. One function, no second list: it is exactly
-// len(StatementsFor(kind, "x")) > 0.
+// Supported reports whether kind has an EXPLAIN this package can compose and parse: exactly len(StatementsFor(kind, "x")) > 0.
 func Supported(kind string) bool {
 	return len(StatementsFor(kind, "x")) > 0
 }

@@ -30,8 +30,7 @@ func cellText(pg page.TabularPage, row, col int) string {
 	return ""
 }
 
-// firstCellTruncated is true when the single cell postgres/mysql/mariadb/
-// clickhouse parse the whole plan from was clipped on the wire (page.MaxCellBytes).
+// firstCellTruncated reports whether the single cell the plan is parsed from was clipped on the wire (page.MaxCellBytes).
 func firstCellTruncated(pg page.TabularPage) bool {
 	if len(pg.Chunks) == 0 {
 		return false
@@ -48,10 +47,8 @@ func columnIndex(pg page.TabularPage, name string) int {
 	return -1
 }
 
-// FromPages turns the page.Page(s) an EXPLAIN batch returned back into one normalized Plan — the
-// glue between statements.go's own composer and this package's five dialect parsers. Both explain
-// and auto-force-explain (internal/dbmcp's own explain.go) run this and must treat any error as "no
-// plan" rather than failing the call outright — that posture lives in dbmcp, not here.
+// FromPages turns an EXPLAIN batch's pages into one normalized Plan. Callers (explain and auto-force-explain in dbmcp)
+// treat any error as "no plan" rather than failing the call.
 func FromPages(kind string, pages []page.Page, thresholdRows int) (Plan, error) {
 	if len(pages) == 0 {
 		return Plan{}, fmt.Errorf("queryplan: EXPLAIN returned no pages")

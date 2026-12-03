@@ -30,7 +30,6 @@ func textSort(text string) *model.SortSpec {
 	return &model.SortSpec{Kind: "text", Text: text}
 }
 
-// 1. a text sort is never keyset-eligible
 func TestComputeEffectiveOrder_TextSortIneligible(t *testing.T) {
 	got, err := ComputeEffectiveOrder(textSort("name asc"), testColumns(), []string{"id"})
 	if err != nil {
@@ -42,7 +41,6 @@ func TestComputeEffectiveOrder_TextSortIneligible(t *testing.T) {
 	}
 }
 
-// 2. mixed sort directions disqualify keyset, but keep both requested terms
 func TestComputeEffectiveOrder_MixedDirectionsDisqualify(t *testing.T) {
 	sort := structuredSort(
 		model.SortTerm{Column: "name", Direction: "asc"},
@@ -64,7 +62,6 @@ func TestComputeEffectiveOrder_MixedDirectionsDisqualify(t *testing.T) {
 	}
 }
 
-// 3. an absent tiebreaker disqualifies keyset but keeps the requested direction
 func TestComputeEffectiveOrder_NoTiebreaker(t *testing.T) {
 	sort := structuredSort(model.SortTerm{Column: "name", Direction: "desc"})
 	got, err := ComputeEffectiveOrder(sort, testColumns(), nil)
@@ -79,7 +76,6 @@ func TestComputeEffectiveOrder_NoTiebreaker(t *testing.T) {
 	}
 }
 
-// 4. the tiebreaker is appended in the requested direction, deduping a column already sorted by
 func TestComputeEffectiveOrder_TiebreakerAppendedDeduped(t *testing.T) {
 	sort := structuredSort(model.SortTerm{Column: "name", Direction: "desc"})
 	got, err := ComputeEffectiveOrder(sort, testColumns(), []string{"name", "id"})
@@ -187,7 +183,6 @@ func TestComputeEffectiveOrder_NullableNonSortColumnStillEligible(t *testing.T) 
 	}
 }
 
-// 5. no sort at all is ascending and eligible on the tiebreaker alone
 func TestComputeEffectiveOrder_NoSortEligibleOnTiebreaker(t *testing.T) {
 	got, err := ComputeEffectiveOrder(nil, testColumns(), []string{"id"})
 	if err != nil {
@@ -215,7 +210,6 @@ func TestPageToken_MismatchedFingerprint(t *testing.T) {
 	}
 }
 
-// 10. the operator flips with both direction and mode
 func TestBuildKeysetPredicate_OperatorFlips(t *testing.T) {
 	ph := func(i int) string { return "$" + strconv.FormatInt(int64(i), 10) }
 	cases := []struct {
@@ -245,7 +239,7 @@ func TestBuildKeysetPosition(t *testing.T) {
 		return func(row, col int) *string { return &rows[row][col] }
 	}
 
-	// 14. an 'after' page with a next page reports strategy 'keyset' and both tokens
+	// An 'after' page with a next page reports strategy 'keyset' and both tokens.
 	t.Run("14", func(t *testing.T) {
 		rows := [][]string{{"1"}, {"2"}}
 		pos, err := BuildKeysetPosition(KeysetPositionArgs{
@@ -263,7 +257,7 @@ func TestBuildKeysetPosition(t *testing.T) {
 		assertTokenDecodesTo(t, pos.PrevToken, fp, []string{"1"})
 	})
 
-	// 15. a 'before' page always reports hasMore true, regardless of probedExtra
+	// A 'before' page always reports hasMore true, regardless of probedExtra.
 	t.Run("15", func(t *testing.T) {
 		rows := [][]string{{"5"}, {"6"}}
 		pos, err := BuildKeysetPosition(KeysetPositionArgs{
@@ -280,7 +274,7 @@ func TestBuildKeysetPosition(t *testing.T) {
 		assertTokenDecodesTo(t, pos.NextToken, fp, []string{"6"})
 	})
 
-	// 16. an offset page at 0 never has a prevToken
+	// An offset page at 0 never has a prevToken.
 	t.Run("16", func(t *testing.T) {
 		rows := [][]string{{"1"}, {"2"}}
 		pos, err := BuildKeysetPosition(KeysetPositionArgs{
@@ -297,7 +291,7 @@ func TestBuildKeysetPosition(t *testing.T) {
 		assertTokenDecodesTo(t, pos.NextToken, fp, []string{"2"})
 	})
 
-	// 17. an offset page at >0 gets a prevToken once keyset-eligible
+	// An offset page at >0 gets a prevToken once keyset-eligible.
 	t.Run("17", func(t *testing.T) {
 		rows := [][]string{{"21"}, {"22"}}
 		pos, err := BuildKeysetPosition(KeysetPositionArgs{
@@ -315,8 +309,7 @@ func TestBuildKeysetPosition(t *testing.T) {
 	})
 }
 
-// 11. ResolveProjection returns ordinal order rather than request order, and dedups a repeated
-// column — the two rules that make a projection's column list not simply the caller's own slice.
+// ResolveProjection returns ordinal order, not request order, and dedups a repeated column.
 func TestResolveProjection_OrdinalOrderAndDedup(t *testing.T) {
 	got, err := ResolveProjection(testColumns(), []string{"created_at", "id"})
 	if err != nil {
@@ -342,8 +335,6 @@ func TestResolveProjection_EmptyNonNilRequestedIsRejected(t *testing.T) {
 	}
 }
 
-// nil (as opposed to an empty slice) still means "every column" — the one distinction
-// ResolveProjection's own contract rests on.
 func TestResolveProjection_NilRequestedMeansEveryColumn(t *testing.T) {
 	got, err := ResolveProjection(testColumns(), nil)
 	if err != nil {
@@ -368,7 +359,6 @@ func assertTokenDecodesTo(t *testing.T, token *string, fp string, want []string)
 	}
 }
 
-// 13. strips exactly one trailing semicolon, with its trailing whitespace
 func TestStripOneTrailingSemicolon(t *testing.T) {
 	cases := map[string]string{
 		"SELECT 1;":     "SELECT 1",
@@ -383,15 +373,13 @@ func TestStripOneTrailingSemicolon(t *testing.T) {
 	}
 }
 
-// A filter ending in a -- comment must not eat the closing paren.
 func TestWhereClause_TrailingLineCommentDoesNotEatClosingParen(t *testing.T) {
 	filter := "x = 1 -- note"
 	got := WhereClause(&filter)
 	if !strings.HasSuffix(got, "\n)") {
 		t.Fatalf("WhereClause(%q) = %q, want it to end with an unstripped closing paren on its own line", filter, got)
 	}
-	// The closing paren must not itself fall inside the filter's own trailing line comment — i.e.
-	// there must be a real newline between "-- note" and the final ")".
+	// A real newline must separate "-- note" from the final ")".
 	lastComment := strings.LastIndex(got, "--")
 	if lastComment < 0 || !strings.Contains(got[lastComment:], "\n") {
 		t.Fatalf("WhereClause(%q) = %q, the trailing `--` comment still swallows the closing paren", filter, got)

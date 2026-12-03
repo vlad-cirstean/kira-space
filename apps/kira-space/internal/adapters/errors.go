@@ -17,8 +17,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// ErrorCode mirrors errors.ts AdapterErrorCode, a closed set. The frontend renderer (viewOp.ts, tabs.ts)
-// branches on these exact strings; add one only with a renderer change.
+// ErrorCode is the closed error-code set. The frontend renderer (viewOp.ts) branches on these exact strings; add one
+// only with a renderer change.
 type ErrorCode string
 
 const (
@@ -50,8 +50,7 @@ func RefusedWrite(cause error) error {
 	return fmt.Errorf("%w: %w", cause, ErrReadOnlyRefused)
 }
 
-// Error is the Go analogue of errors.ts's AdapterError (named Error, not AdapterError, per A1 —
-// adapters.AdapterError would stutter at every call site).
+// Error is the adapter error, named Error so call sites avoid the adapters.AdapterError stutter.
 type Error struct {
 	Code    ErrorCode
 	Message string
@@ -179,19 +178,17 @@ func CodeOf(err error) (ErrorCode, bool) {
 	return "", false
 }
 
-// The seven helpers below port errors.ts's own, messages byte-identical.
-
-// Unsupported is errors.ts's unsupported(kind, what) — shared capability-stub message.
+// Unsupported is the shared capability-stub message.
 func Unsupported(kind, what string) error {
 	return T(CodeUnsupported, "backend.studio.adapter.unsupportedFor.body", map[string]string{"what": what, "kind": kind}, nil)
 }
 
-// NoQueryConsole is errors.ts's noQueryConsole(kind).
+// NoQueryConsole is the refusal for a kind without a query console.
 func NoQueryConsole(kind string) error {
 	return T(CodeUnsupported, "backend.studio.adapter.noQueryConsole.body", map[string]string{"kind": kind}, nil)
 }
 
-// AssertWritable is errors.ts's assertWritable(readOnly) — shared read-only guard.
+// AssertWritable returns the shared read-only refusal when readOnly is set.
 func AssertWritable(readOnly bool) error {
 	if readOnly {
 		return T(CodeUnsupported, "backend.studio.adapter.readOnly.body", nil, RefusedWrite(nil))
@@ -216,15 +213,13 @@ func OpenTransaction() error {
 
 var (
 	sqlReadWrite = regexp.MustCompile(`(?i)READ\s+WRITE`)
-	// sqlReadOnlyVarOff catches assigning a falsy value to a read-only session variable (confirmed on
-	// Postgres: `SET transaction_read_only = off` makes the wrap writable with no "READ WRITE"). A cheap
-	// first pass; engines re-verify.
+	// sqlReadOnlyVarOff catches assigning a falsy value to a read-only session variable (Postgres: `SET transaction_read_only
+	// = off` makes the wrap writable with no "READ WRITE"); a cheap first pass, engines re-verify.
 	sqlReadOnlyVarOff = regexp.MustCompile(`(?i)\b(?:default_transaction_read_only|transaction_read_only|tx_read_only)\b"?\s*(?::=|=|TO)\s*['"]?(?:f(?:a(?:l(?:s(?:e)?)?)?)?|n(?:o)?|of(?:f)?|0)\b`)
 )
 
-// endsTransaction reports a bare COMMIT, END, ABORT or ROLLBACK (comment-stripped): `COMMIT; SET SESSION
-// tx_read_only = OFF; ...` ends the wrapper (confirmed). Rejection is unconditional; ROLLBACK TO SAVEPOINT
-// is exempt.
+// endsTransaction reports a bare COMMIT, END, ABORT or ROLLBACK (comment-stripped): it ends the read-only wrapper, so
+// `COMMIT; SET SESSION tx_read_only = OFF; ...` writes. ROLLBACK TO SAVEPOINT is exempt.
 func endsTransaction(stmt string) bool {
 	trimmed := strings.TrimSuffix(strings.TrimSpace(stmt), ";")
 	fields := strings.Fields(trimmed)
@@ -246,9 +241,9 @@ func endsTransaction(stmt string) bool {
 	}
 }
 
-// scanQuote returns the exclusive end of the quoted run at r[i]. A doubled quote is content; an unterminated run ends at len(r).
-//
-// Backslash is not an escape (one scanner serves every dialect; Postgres standard-conforming strings ignore it), except in Postgres E'...' (escapeBackslash, set by the caller via isEStringOpen): `E'\' -- '` once hid a second statement behind a false `--`. Other backslash-honouring runs (non-standard strings, MySQL/MariaDB, identifiers) are caught by AssertNoHiddenStatement (quoteHasBackslash).
+// scanQuote returns the exclusive end of the quoted run at r[i]; a doubled quote is content, an unterminated run ends at len(r).
+// Backslash is not an escape (one scanner serves every dialect) except in Postgres E'...' (escapeBackslash): `E'\' -- '`
+// once hid a second statement behind a false `--`. Other backslash runs are caught by AssertNoHiddenStatement (quoteHasBackslash).
 func scanQuote(r []rune, i int, escapeBackslash bool) int {
 	quote := r[i]
 	j := i + 1
@@ -343,21 +338,17 @@ var (
 	ClickHouseDialect = SQLDialect{HashComments: true, DashNeedsSpace: true, FlatBlocks: true}
 )
 
-// StripSQLComments replaces each comment (`--`, `/* */`) with one space: a comment is whitespace, so deleting `READ/*x*/WRITE` would glue keywords past sqlReadWrite's \s+. Block comments nest on postgres and mysql/mariadb, so scan by rune with a depth counter.
-//
-// Quote-aware: a quote, backtick or dollar-quote outside a comment is skipped as one run, so `--` or `/*` inside a literal never starts a comment that swallows the real `;`.
-//
-// MySQL/MariaDB executable comments (`/*! */`, `/*M! */`, `/*!50000 */`) run their body as SQL: `/*!COMMIT*/ /*!SET SESSION tx_read_only = OFF*/ DELETE ...` executes all three. Stripping would hide them. With no dialect the marker is non-comment, the safe direction.
-//
-// SQLite and ClickHouse end a comment at the first `*/`; treating them as nesting only over-strips (toward ClassUnknown, never a hidden write). The embedded-semicolon guard is the real backstop: a `;` in a comment or string must never read as outside.
+// StripSQLComments replaces each comment with one space: a comment is whitespace, so deleting `READ/*x*/WRITE` would glue keywords.
+// Quote-aware: a quote, backtick or dollar-quote outside a comment is skipped as one run, so a `--` or `/*` inside a literal never swallows the real `;`.
+// MySQL/MariaDB executable comments (`/*! */`, `/*M! */`) run their body as SQL, so stripping would hide them; with no dialect the marker is non-comment, the safe direction.
+// Block comments nest per dialect (FlatBlocks); treating a flat dialect as nesting only over-strips toward ClassUnknown, never a hidden write. The embedded-semicolon guard is the real backstop.
 func StripSQLComments(s string, d SQLDialect) string {
 	out, _ := lexSQLComments(s, d)
 	return out
 }
 
-// SQLQuotingHazard reports the first construct a quote-unaware scanner would misjudge: backslash in a
-// quoted run, dollar quote, MySQL executable comment (/*!, /*!50000, /*M!). Lexed under both Postgres and MySQL dialects;
-// callers refuse, never guess.
+// SQLQuotingHazard reports the first construct a quote-unaware scanner would misjudge (backslash in a quoted run, dollar quote,
+// MySQL executable comment), lexed under both Postgres and MySQL dialects; callers refuse, never guess.
 func SQLQuotingHazard(s string) (reason string, found bool) {
 	for _, d := range []SQLDialect{PostgresDialect, MySQLDialect} {
 		if _, reason = lexSQLComments(s, d); reason != "" {
@@ -456,14 +447,11 @@ func startsBlockCommentClose(r []rune, i int) bool {
 	return r[i] == '*' && i+1 < len(r) && r[i+1] == '/'
 }
 
-// scanQuoteArm handles a quoted run opened at r[i] — StripSQLComments's quote-aware pass-through.
 func scanQuoteArm(r []rune, i int) (next int, chunk string) {
 	end := scanQuote(r, i, isEStringOpen(r, i))
 	return end, string(r[i:end])
 }
 
-// scanDollarArm handles a `$` at r[i]: a Postgres dollar-quoted string, or an ordinary `$` when it
-// doesn't open one.
 func scanDollarArm(r []rune, i int) (next int, chunk string) {
 	if end := scanDollarQuote(r, i); end >= 0 {
 		return end, string(r[i:end])
@@ -471,7 +459,6 @@ func scanDollarArm(r []rune, i int) (next int, chunk string) {
 	return i + 1, string(r[i])
 }
 
-// scanLineCommentArm consumes a `--` line comment to end of line, replaced by a single space.
 func scanLineCommentArm(r []rune, i int) (next int, chunk string) {
 	j := i
 	for j < len(r) && r[j] != '\n' {
@@ -480,12 +467,10 @@ func scanLineCommentArm(r []rune, i int) (next int, chunk string) {
 	return j, " "
 }
 
-// scanExecCommentCloseArm closes an open MySQL/MariaDB executable comment at r[i] ("*/").
 func scanExecCommentCloseArm(i int) (next int, chunk string) {
 	return i + 2, " "
 }
 
-// Handles "/*" at r[i]: an executable comment (depth 0 only) or an ordinary block comment open.
 func scanBlockCommentOpenArm(r []rune, i int, st commentScanState) (next int, chunk string, out commentScanState) {
 	if st.depth == 0 && !st.execComment {
 		if markerLen := execCommentMarkerLen(r, i); markerLen > 0 {
@@ -495,7 +480,6 @@ func scanBlockCommentOpenArm(r []rune, i int, st commentScanState) (next int, ch
 	return i + 2, "", commentScanState{depth: st.depth + 1, execComment: st.execComment}
 }
 
-// scanBlockCommentCloseArm handles "*/" at r[i] while inside a nested block comment (depth > 0).
 func scanBlockCommentCloseArm(i int, depth int) (next int, chunk string, newDepth int) {
 	newDepth = depth - 1
 	if newDepth == 0 {
@@ -523,10 +507,9 @@ func execCommentMarkerLen(r []rune, i int) int {
 	return j - i
 }
 
-// AssertNoTransactionEscalation is a console-Execute backstop for postgres/mysqlfamily, which enforce
-// read-only with a connect-time session default plus a read-only transaction per batch. Rejects, each
-// confirmed on a real server: the `READ WRITE` phrase, assigning a falsy value to a read-only variable, and
-// a bare COMMIT/END/ROLLBACK. A backstop, not a substitute.
+// AssertNoTransactionEscalation is a console-Execute backstop for postgres/mysqlfamily, which enforce read-only with a
+// connect-time default plus a read-only transaction per batch. It rejects, each confirmed on a real server: the `READ WRITE`
+// phrase, a falsy assignment to a read-only variable, and a bare COMMIT/END/ROLLBACK.
 func AssertNoTransactionEscalation(statements []string, d SQLDialect) error {
 	for _, stmt := range statements {
 		if err := AssertNoHiddenStatement(stmt, d); err != nil {
@@ -580,8 +563,7 @@ func quoteHasBackslash(s string) bool {
 	return false
 }
 
-// CheckNotStarted is errors.ts's assertNotCancelled(ctx) — Adapter rule 2's pre-flight check,
-// reporting a cancel that landed before the call started.
+// CheckNotStarted reports a cancel that landed before the call started (Adapter rule 2's pre-flight check).
 func CheckNotStarted(ctx context.Context) error {
 	if ctx.Err() != nil {
 		return T(CodeCancelled, "backend.studio.adapter.cancelledBeforeStart.body", nil, ctx.Err())
@@ -589,8 +571,7 @@ func CheckNotStarted(ctx context.Context) error {
 	return nil
 }
 
-// CheckCancelled is errors.ts's throwIfCancelled(ctx) — the mid-flight sibling, re-run after an
-// await, not before starting.
+// CheckCancelled is the mid-flight sibling of CheckNotStarted, re-run after a blocking call.
 func CheckCancelled(ctx context.Context) error {
 	if ctx.Err() != nil {
 		return T(CodeCancelled, "backend.studio.adapter.cancelled.body", nil, ctx.Err())
@@ -598,7 +579,7 @@ func CheckCancelled(ctx context.Context) error {
 	return nil
 }
 
-// RequireConnected is errors.ts's requireConnected(handle) — the "did connect() ever run" guard.
+// RequireConnected guards against use before connect() ran.
 func RequireConnected[H any](handle *H) (*H, error) {
 	if handle == nil {
 		return nil, T(CodeConnect, "backend.studio.adapter.notConnected.body", nil, nil)

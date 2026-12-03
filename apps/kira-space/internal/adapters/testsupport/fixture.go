@@ -12,9 +12,7 @@ type fixture[T any] struct {
 	mu  sync.Mutex
 	val *T
 	err error
-	// reset returns the shared resource to its seeded state. start calls it when a top-level test
-	// runs again (`-count>1`), so an iteration never sees the previous one's writes. Nil: the
-	// resource needs no reset.
+	// reset returns the shared resource to its seeded state; start calls it when a top-level test reruns (`-count>1`). Nil: no reset needed.
 	reset func(*T) error
 	seen  map[string]*testing.T
 }
@@ -35,9 +33,7 @@ func (f *fixture[T]) rerun(t *testing.T) bool {
 	return ok && prev != t
 }
 
-// get returns the memoized value, calling start() at most once. A prior failure from start() is
-// remembered and returned again rather than retried, matching bun:test's own beforeAll semantics
-// (a failed beforeAll fails every test in the file, not just the first).
+// get returns the memoized value, calling start() at most once; a prior failure is remembered and returned again, not retried.
 func (f *fixture[T]) get(start func() (*T, error)) (*T, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -56,9 +52,8 @@ func (f *fixture[T]) get(start func() (*T, error)) (*T, error) {
 	return val, nil
 }
 
-// start is every package-level Start<X>'s own body: skip the test when Docker isn't
-// available, memoize via get, fail the test on error. label names the failure in the t.Fatalf
-// message ("postgres container").
+// start is every Start<X>'s body: skip the test when Docker isn't available, memoize via get, fail the test on error;
+// label names the failure in t.Fatalf.
 func (f *fixture[T]) start(t *testing.T, label string, startFn func() (*T, error)) *T {
 	t.Helper()
 	if !IsDockerAvailable() {
@@ -76,9 +71,7 @@ func (f *fixture[T]) start(t *testing.T, label string, startFn func() (*T, error
 	return val
 }
 
-// stop calls terminate on the memoized value, if one was ever started, and clears the fixture so a
-// later get() (a later, independent test binary run in the same process — not expected in
-// practice, but cheap to make correct) starts fresh.
+// stop calls terminate on the memoized value, if any, and clears the fixture so a later get() starts fresh.
 func (f *fixture[T]) stop(terminate func(*T)) {
 	f.mu.Lock()
 	val := f.val

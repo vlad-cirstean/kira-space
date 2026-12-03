@@ -7,9 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// mariadb.go parses MariaDB's `EXPLAIN FORMAT=JSON` — same statement spelling as MySQL's, a
-// genuinely different response schema: every table sits inside a nested_loop array (even a
-// single-table query), wrapped in read_sorted_file/filesort for a sort.
+// mariadb.go parses `EXPLAIN FORMAT=JSON`: MySQL's spelling, a different schema in which every table sits inside a
+// nested_loop array, wrapped in read_sorted_file/filesort for a sort.
 
 type mariadbRawTable struct {
 	TableName         *string  `json:"table_name"`
@@ -81,7 +80,6 @@ func mariadbTableNode(raw json.RawMessage, thresholdRows int, scans *[]float64) 
 		relationOrPlaceholder = *table.TableName
 	}
 
-	// full scan / unused index.
 	pushIndexIssues(&node, relationOrPlaceholder, table.AccessType, table.PossibleKeys, table.Key)
 
 	if table.Rows != nil {

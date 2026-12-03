@@ -91,8 +91,7 @@ func runFamilyAuthMatrix(t *testing.T, kind string, fixture any, cfg model.Resol
 			},
 			Expect: testsupport.Outcome{Succeed: true},
 			Then: []testsupport.Scenario{
-				// The cross-database read the scoped role (SELECT on kira_test only) cannot reach —
-				// Children(root) already asserts visibility; nothing asserted a read.
+				// The cross-database read the scoped role (SELECT on kira_test only) cannot reach.
 				testsupport.ReadFirstPage(testsupport.NodePath(cfg.ID, testsupport.Seg("database", "kira_analytics"), testsupport.Seg("table", "events"))),
 				familyTypeRoundTrip(cfg),
 			},
@@ -119,8 +118,7 @@ func runFamilyAuthMatrix(t *testing.T, kind string, fixture any, cfg model.Resol
 						}
 					},
 				},
-				// A read-only grant must still read and filter — nothing proved that before this
-				// phase; the matrix's own least-privilege row only ever proved it could connect.
+				// A read-only grant must still read and filter.
 				testsupport.ReadFirstPage(testsupport.NodePath(cfg.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "customers"))),
 				testsupport.FilterNarrowsResult(
 					testsupport.NodePath(cfg.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "customers")),
@@ -139,8 +137,7 @@ func runFamilyAuthMatrix(t *testing.T, kind string, fixture any, cfg model.Resol
 					[]string{"CREATE TABLE p26_matrix_scratch (id INT)"},
 					adapters.CodeQuery,
 				),
-				// : lane and timeout machinery for a user with SELECT only. A root adapter owns the
-				// scratch objects the user only reads.
+				// Lane and timeout machinery for a user with SELECT only; a root adapter owns the scratch objects the user only reads.
 				familyLaneRefusesWrite(cfg.ID, rootAdapter, "'"+roleName+"'@'%'"),
 				familyLaneStatementTimeout(kind, cfg.ID),
 				testsupport.ReadStatementTimeout(familyReadTimeoutCase(kind, cfg.ID, true, rootAdapter)),

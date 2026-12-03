@@ -1,4 +1,3 @@
-// client_test.go is a pure unit test (no server) for buildConfig's sslmode handling.
 package postgres
 
 import (
@@ -43,7 +42,7 @@ func TestBuildConfig_VerifyCA(t *testing.T) {
 	}
 }
 
-// The other libpq sslmode values must keep behaving exactly as before this change.
+// The other libpq sslmode values keep their behaviour.
 func TestBuildConfig_ExistingSslmodesUnaffected(t *testing.T) {
 	t.Run("disable leaves TLSConfig nil", func(t *testing.T) {
 		cfg, err := buildConfig(cfgWithSslmode("disable"), "", nil)

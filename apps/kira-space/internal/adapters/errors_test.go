@@ -21,8 +21,7 @@ func TestStripSQLComments(t *testing.T) {
 		{"nested block comment", "READ /* /* */ x */ WRITE", "READ   WRITE"},
 		{"doubly nested block comment", "a /* b /* c /* d */ e */ f */ g", "a   g"},
 		{"unterminated block comment consumes to EOF", "SELECT 1 /* oops", "SELECT 1 "},
-		// A `'`, `"` or backtick-quoted run is skipped whole before comment markers inside it are
-		// considered — a `--`/`/*` inside a string literal is not a real comment.
+		// A quoted run is skipped whole: a `--` or `/*` inside a string literal is not a comment.
 		{"line comment marker inside single-quoted string is not a comment", "SELECT '--' AS note", "SELECT '--' AS note"},
 		{"block comment marker inside double-quoted string is not a comment", `SELECT "/*" AS note`, `SELECT "/*" AS note`},
 		{"comment marker inside backtick identifier is not a comment", "SELECT `--col` FROM t", "SELECT `--col` FROM t"},
@@ -32,8 +31,7 @@ func TestStripSQLComments(t *testing.T) {
 		{"dollar-quoted string hides a comment marker", "SELECT $$--not a comment$$", "SELECT $$--not a comment$$"},
 		{"tagged dollar quote hides a comment marker", "SELECT $tag$/* not */ $tag$", "SELECT $tag$/* not */ $tag$"},
 		{"bare dollar sign is not a quote", "SELECT $1", "SELECT $1"},
-		// MySQL/MariaDB executable comments run their body as real SQL — only the marker and
-		// closing */ are stripped, the body stays.
+		// Executable-comment bodies run as SQL: only the markers are stripped.
 		{"mysql executable comment body survives", "/*!COMMIT*/", " COMMIT "},
 		{"mariadb executable comment body survives", "/*M!COMMIT*/", " COMMIT "},
 		{"version-gated executable comment body survives", "/*!50000 COMMIT */", "  COMMIT  "},
@@ -67,8 +65,7 @@ func TestAssertNoTransactionEscalation(t *testing.T) {
 		{"newline between words", []string{"SET TRANSACTION READ\nWRITE"}, true},
 		{"line comment before phrase", []string{"-- flip it\nSET TRANSACTION READ WRITE"}, true},
 		{"line comment does not merge words across lines", []string{"SET TRANSACTION READ -- comment\nWRITE"}, true},
-		// A block comment is whitespace to a real parser (READ/*x*/WRITE parses as READ WRITE); blank it,
-		// never delete it.
+		// A block comment is whitespace to a real parser (READ/*x*/WRITE is READ WRITE): blank it, never delete it.
 		{"block comment between words", []string{"SET TRANSACTION READ/*sneaky*/WRITE"}, true},
 		{"block comment elsewhere in statement", []string{"SET /* note */ TRANSACTION READ WRITE"}, true},
 		{"second statement in batch", []string{"SELECT 1", "SET TRANSACTION READ WRITE"}, true},
@@ -77,12 +74,10 @@ func TestAssertNoTransactionEscalation(t *testing.T) {
 		{"unrelated word write alone", []string{"UPDATE t SET note = 'write'"}, false},
 		{"unrelated word read alone", []string{"SELECT * FROM t WHERE note = 'read'"}, false},
 		{"empty batch", nil, false},
-		// Confirmed on Postgres: `READ /* /* */ x */ WRITE` parses as `READ WRITE`, so non-nesting comment
-		// stripping misses it.
+		// Postgres parses `READ /* /* */ x */ WRITE` as READ WRITE; non-nesting stripping misses it.
 		{"nested block comment collapses to read write", []string{"SET TRANSACTION READ /* /* */ x */ WRITE"}, true},
 		{"doubly nested block comment", []string{"SET TRANSACTION READ /* a /* b /* c */ d */ e */ WRITE"}, true},
-		// Confirmed on Postgres: `SET transaction_read_only = off` inside the wrapping transaction flips it
-		// writable with no "READ WRITE" phrase.
+		// Postgres: `SET transaction_read_only = off` flips the wrapped transaction writable with no READ WRITE phrase.
 		{"transaction_read_only off", []string{"SET transaction_read_only = off"}, true},
 		{"transaction_read_only off, session, uppercase", []string{"SET SESSION TRANSACTION_READ_ONLY = OFF"}, true},
 		{"transaction_read_only false", []string{"SET transaction_read_only = false"}, true},
@@ -106,8 +101,7 @@ func TestAssertNoTransactionEscalation(t *testing.T) {
 		{"transaction_read_only yes is not an escalation", []string{"SET transaction_read_only = yes"}, false},
 		{"transaction_read_only set to on is not an escalation", []string{"SET transaction_read_only = on"}, false},
 		{"default_transaction_read_only set to true is not an escalation", []string{"SET default_transaction_read_only = true"}, false},
-		// A bare COMMIT/END/ROLLBACK ends the wrapping read-only transaction; on MariaDB/MySQL `COMMIT; SET
-		// SESSION tx_read_only = OFF; <write>` then writes. Reject on every engine.
+		// A bare COMMIT/END/ROLLBACK ends the wrapping read-only transaction; reject on every engine.
 		{"bare commit", []string{"COMMIT"}, true},
 		{"bare commit lowercase", []string{"commit"}, true},
 		{"commit work", []string{"COMMIT WORK"}, true},
@@ -121,18 +115,15 @@ func TestAssertNoTransactionEscalation(t *testing.T) {
 		{"rollback to a named savepoint without keyword", []string{"ROLLBACK TO sp1"}, false},
 		{"savepoint itself is not rejected", []string{"SAVEPOINT sp1"}, false},
 		{"commit mentioned mid-statement is not rejected", []string{"SELECT 'please COMMIT' AS note"}, false},
-		// MySQL/MariaDB runs /*! ... */ bodies: /*!COMMIT*/ /*!SET SESSION tx_read_only = OFF*/ DELETE ...;
-		// a naive stripper sees whitespace.
+		// A naive stripper sees whitespace where MySQL runs the /*! ... */ body.
 		{"mysql executable comment commit is rejected", []string{"/*!COMMIT*/"}, true},
 		{"mariadb executable comment commit is rejected", []string{"/*M!COMMIT*/"}, true},
 		{"mysql executable comment tx_read_only off is rejected", []string{"/*!SET SESSION tx_read_only = OFF*/"}, true},
 		{"version-gated executable comment commit is rejected", []string{"/*!50000COMMIT*/"}, true},
 		{"ordinary block comment commit is still just a comment", []string{"/* COMMIT */ SELECT 1"}, false},
-		// A backslash-escaped quote in E'...' hid a COMMIT/SET escalation chain behind a fake line comment;
-		// must reject.
+		// A backslash-escaped quote in E'...' once hid a COMMIT/SET chain behind a fake line comment.
 		{"e-string backslash-escaped quote hides a commit/set escalation chain", []string{`SELECT E'\' -- ' ; COMMIT; SET transaction_read_only = off; DELETE FROM t`}, true},
-		// A quoted run with a raw backslash is rejected: standard_conforming_strings=off makes plain '...'
-		// honour escapes, undetectable here.
+		// standard_conforming_strings=off makes plain '...' honour escapes, undetectable here.
 		{"plain quoted string containing a backslash is rejected outright", []string{`SELECT '\' AS note`}, true},
 	}
 	for _, tt := range tests {

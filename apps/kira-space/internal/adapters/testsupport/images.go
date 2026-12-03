@@ -15,13 +15,11 @@ func ImageFor(kind, pinned string) string {
 	return v
 }
 
-// ServerMajor returns the major-version component of the image tag resolved for kind ("17" for
-// postgres:17-alpine, "12" for mariadb:12.3, "8" for mongo:8.3), or "" when the tag carries no
-// leading number (":latest", a digest pin).
+// ServerMajor returns the major-version part of the image tag resolved for kind ("17" for postgres:17-alpine), or "" when
+// the tag has no leading number (":latest", a digest pin).
 func ServerMajor(kind, pinned string) string {
 	image := ImageFor(kind, pinned)
-	// A "@sha256:…" digest suffix is never the tag — strip it before hunting for a ":tag", so a
-	// digest-only pin (no tag at all) correctly falls through to "".
+	// A "@sha256:…" digest suffix is never the tag: strip it first so a digest-only pin falls through to "".
 	if i := strings.Index(image, "@"); i >= 0 {
 		image = image[:i]
 	}
@@ -37,9 +35,8 @@ func ServerMajor(kind, pinned string) string {
 	return tag[:end]
 }
 
-// lastSegment isolates the "name:tag" portion of an image reference from any registry/namespace
-// path segments, so a ':' inside a namespaced name's path (there is none here, but a future
-// registry-host:port prefix would have one) is never mistaken for the tag separator.
+// lastSegment isolates the "name:tag" portion of an image reference from registry and namespace path segments, so a
+// registry host:port prefix is never mistaken for the tag separator.
 func lastSegment(image string) string {
 	if i := strings.LastIndex(image, "/"); i >= 0 {
 		return image[i+1:]
@@ -47,9 +44,8 @@ func lastSegment(image string) string {
 	return image
 }
 
-// VersionPattern builds the ^<prefix> <major>\. assertion a conformance suite's own ServerVersion
-// check runs against — "^PostgreSQL 17\." for major "17" — or falls back to "^<prefix> \d+\."
-// when ServerMajor could not derive one.
+// VersionPattern builds the ServerVersion assertion regexp: "^PostgreSQL 17\." for major "17", else "^<prefix> \d+\." when
+// ServerMajor derived none.
 func VersionPattern(prefix, major string) *regexp.Regexp {
 	digits := `\d+`
 	if major != "" {
@@ -58,9 +54,8 @@ func VersionPattern(prefix, major string) *regexp.Regexp {
 	return regexp.MustCompile(`^` + regexp.QuoteMeta(prefix) + ` ` + digits + `\.`)
 }
 
-// PostgresServerMajor, MysqlServerMajor, MariaServerMajor, ClickHouseServerMajor, MongoServerMajor and
-// RedisServerMajor are ServerMajor bound to each kind's pinned default image, so suites never duplicate the
-// pinned literal.
+// PostgresServerMajor and its siblings are ServerMajor bound to each kind's pinned default image, so suites never
+// duplicate the pinned literal.
 func PostgresServerMajor() string   { return ServerMajor("postgres", defaultPostgresImage) }
 func MysqlServerMajor() string      { return ServerMajor("mysql", mysqlImage) }
 func MariaServerMajor() string      { return ServerMajor("mariadb", mariaImage) }

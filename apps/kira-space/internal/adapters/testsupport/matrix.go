@@ -1,6 +1,5 @@
-// matrix.go is the harness for the complete permutation suite — auth/config cases, plus the
-// Scenario/Then seam populated with real functional coverage per adapter. Case/Outcome/RunMatrix
-// live here, once, so a per-adapter authmatrix_test.go only ever declares its own table.
+// matrix.go is the harness for the complete permutation suite: auth/config cases plus the Scenario/Then seam for per-adapter
+// functional coverage. Case, Outcome and RunMatrix live here once so each authmatrix_test.go declares only its table.
 package testsupport
 
 import (
@@ -20,9 +19,8 @@ const matrixEnv = "KIRA_TEST_MATRIX"
 // authmatrix tests do not retype it. It must never be a substring of another fixture identifier.
 const FixturePassword = "kira-fixture-pw"
 
-// RequireMatrix skips unless the complete suite was explicitly asked for. Call it before starting
-// any fixture (StartX), not just before RunMatrix — an ordinary `go test ./...` must never pay for
-// a container this tier alone needs.
+// RequireMatrix skips unless the complete suite was asked for. Call it before any StartX fixture so an ordinary
+// `go test ./...` never pays for a container only this tier needs.
 func RequireMatrix(t *testing.T) {
 	t.Helper()
 	if os.Getenv(matrixEnv) != "1" {
@@ -30,17 +28,15 @@ func RequireMatrix(t *testing.T) {
 	}
 }
 
-// Principal is one server-side identity a case needs, created inside the shared container and removed with
-// the test. f is the adapter's own fixture pointer, untyped because each Setup closure knows its concrete
-// type; RunMatrix only passes it through.
+// Principal is a server-side identity a case needs, created in the shared container and removed with the test. f is the
+// adapter's fixture pointer, untyped because each Setup closure knows its type.
 type Principal struct {
 	Name  string
 	Setup func(t *testing.T, f any)
 }
 
-// ClearAwsEnv unsets AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY/AWS_SESSION_TOKEN/AWS_PROFILE for one subtest
-// (restored after). This sandbox's outbound proxy injects placeholder AWS_* credentials (CLAUDE.md) that
-// would mask the "no credentials anywhere" case.
+// ClearAwsEnv unsets AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY/AWS_SESSION_TOKEN/AWS_PROFILE for one subtest: this sandbox's
+// outbound proxy injects placeholder AWS_* credentials that would mask the "no credentials" case.
 var ClearAwsEnv = &Principal{
 	Name: "clear ambient AWS env",
 	Setup: func(t *testing.T, _ any) {
@@ -57,9 +53,8 @@ var ClearAwsEnv = &Principal{
 	},
 }
 
-// SeedAmbientAwsEnv mirrors ClearAwsEnv: makes AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY ambiently present
-// for one subtest (t.Setenv), as fields-mode cases need ambient credentials for LoadDefaultConfig. The
-// sandbox proxy injects placeholders; a GitHub Actions runner fails on a real EC2-IMDS lookup.
+// SeedAmbientAwsEnv makes AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY ambient for one subtest (t.Setenv): fields-mode cases need
+// them for LoadDefaultConfig, and a GitHub Actions runner otherwise fails on a real EC2-IMDS lookup.
 var SeedAmbientAwsEnv = &Principal{
 	Name: "seed ambient AWS env",
 	Setup: func(t *testing.T, _ any) {
@@ -69,9 +64,8 @@ var SeedAmbientAwsEnv = &Principal{
 	},
 }
 
-// Outcome is what Connect must produce. With Succeed, FailWith/NotCode are ignored; otherwise FailWith
-// asserts the exact code and NotCode that the failure is anything but that code ("a permission refusal must
-// not read as E_AUTH").
+// Outcome is what Connect must produce. With Succeed, FailWith/NotCode are ignored; otherwise FailWith asserts the exact
+// code and NotCode that the failure is anything but that code.
 type Outcome struct {
 	Succeed  bool
 	FailWith adapters.ErrorCode
@@ -79,8 +73,7 @@ type Outcome struct {
 	Details  map[string]string // asserted as a subset of ConnectInfo.Details
 }
 
-// Case is one connection configuration plus the connect outcome it must produce, plus whatever
-// Scenarios a later phase attaches once a connection of that shape comes up.
+// Case is one connection configuration plus the connect outcome it must produce, and the Scenarios to run once it connects.
 type Case struct {
 	Name      string
 	Principal *Principal // nil = the fixture's own base config needs no extra principal
@@ -89,16 +82,14 @@ type Case struct {
 	Then      []Scenario // per-adapter follow-up for a Succeed case
 }
 
-// Scenario is one thing to do with a connection that came up — the extension point populated
-// per adapter with real functional coverage (load/write/delete/filter/DDL) atop this same harness.
+// Scenario is one thing to do with a connection that came up: per-adapter functional coverage (load/write/delete/filter/DDL).
 type Scenario struct {
 	Name     string
 	Requires func(adapters.Caps) bool // skip where the adapter does not claim the capability
 	Run      func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig)
 }
 
-// runMatrixCase runs one Case: Principal.Setup, build the config, Connect, assert Outcome, run each
-// Scenario whose Requires passes, Disconnect.
+// runMatrixCase runs one Case: Principal.Setup, Connect, assert Outcome, each passing Scenario, Disconnect.
 func runMatrixCase(t *testing.T, kind string, fixture any, deps adapters.Deps, base model.ResolvedConnectionConfig, c Case) {
 	if c.Principal != nil {
 		c.Principal.Setup(t, fixture)
@@ -137,9 +128,8 @@ func runMatrixCase(t *testing.T, kind string, fixture any, deps adapters.Deps, b
 	if err == nil {
 		t.Fatal("Connect: want an error, got nil")
 	}
-	// The op log persists this error text to disk for advanced.opLogRetentionDays: verify a failed connect
-	// never echoes the password, in either config shape. The failure message omits the error itself so a
-	// real leak does not land in CI logs.
+	// The op log persists this error text to disk: verify a failed connect never echoes the password in either config shape,
+	// without putting the error in CI logs on a real leak.
 	if p := cfg.Password; p != nil && *p != "" && strings.Contains(err.Error(), *p) {
 		t.Error("Connect error text contains the connection password verbatim")
 	}
@@ -157,9 +147,8 @@ func runMatrixCase(t *testing.T, kind string, fixture any, deps adapters.Deps, b
 	}
 }
 
-// RunMatrix drives every case as a subtest: RequireMatrix, then runMatrixCase per case. kind is
-// the adapter's own registry name ("redis", "mongodb", ...); fixture is passed straight through to
-// each case's own Principal.Setup, untouched.
+// RunMatrix drives every case as a subtest after RequireMatrix; kind is the adapter's registry name, fixture goes untouched
+// to each Principal.Setup.
 func RunMatrix(t *testing.T, kind string, fixture any, base model.ResolvedConnectionConfig, cases []Case) {
 	t.Helper()
 	RequireMatrix(t)
@@ -170,15 +159,13 @@ func RunMatrix(t *testing.T, kind string, fixture any, base model.ResolvedConnec
 	}
 }
 
-// uriSecretQueryKeys mirrors connfiles secretOptionKeys (a local copy: importing that
-// package here would invert the dependency).
+// uriSecretQueryKeys is a local copy of connfiles secretOptionKeys: importing that package would invert the dependency.
 var uriSecretQueryKeys = map[string]bool{
 	"password": true, "sslpassword": true, "tlscertificatekeyfilepassword": true, "proxypassword": true,
 }
 
-// secretsFromURI extracts a uri-mode case's embedded secrets: the userinfo password plus the
-// decoded value of each secret query pair. A uri-mode Case carries them inside cfg.URI rather than
-// cfg.Password, and the leak assertion needs every one.
+// secretsFromURI extracts a uri-mode case's embedded secrets (userinfo password and each secret query value): they live in
+// cfg.URI, not cfg.Password, and the leak assertion needs them.
 func secretsFromURI(uri *string) []string {
 	if uri == nil {
 		return nil
@@ -219,9 +206,8 @@ func secretsFromURI(uri *string) []string {
 	return out
 }
 
-// RunScenarios applies RunMatrix's Requires gate outside a matrix table, so one scenario backs the general
-// (Tier-1) and complete (Tier-2) suites. It does not call RequireMatrix: Tier-1 callers run
-// unconditionally.
+// RunScenarios applies RunMatrix's Requires gate outside a matrix table, so one scenario backs both tiers. It skips
+// RequireMatrix: Tier-1 callers run unconditionally.
 func RunScenarios(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig, scenarios ...Scenario) {
 	t.Helper()
 	for _, s := range scenarios {

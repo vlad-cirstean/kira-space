@@ -4,6 +4,5 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// caps is caps.ts's mysqlCaps — identical values to mariadbCaps. adapters.RelationalCaps
-// is that shared value.
+// caps is the shared RelationalCaps, identical to mariadb's.
 var caps = adapters.RelationalCaps

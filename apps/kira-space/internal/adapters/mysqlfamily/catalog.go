@@ -9,8 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// queryExec is catalog.ts's QueryExecutor: every catalog query is routed through it so it stays
-// cancellable and command-logged like any other query. scan is called once per row.
+// queryExec runs a catalog query so it stays cancellable and command-logged; scan is called once per row.
 type queryExec func(ctx context.Context, query string, params []any, scan func(*sql.Rows) error) error
 
 // execFor runs queries via RunWithAbortRace on a ctx detached from the op's, so a cancel cannot close the
@@ -58,7 +57,7 @@ func execFor(conn Entry, op *adapters.OpCtx, track TrackQuery) queryExec {
 
 var systemSchemas = []string{"information_schema", "performance_schema", "mysql", "sys"}
 
-// listDatabases is catalog.ts's listDatabases.
+// listDatabases lists the server's databases as tree nodes.
 func listDatabases(ctx context.Context, exec queryExec, currentDatabase string) ([]model.TreeNode, error) {
 	params := make([]any, len(systemSchemas))
 	placeholders := ""
@@ -94,8 +93,7 @@ func listDatabases(ctx context.Context, exec queryExec, currentDatabase string) 
 
 var tableTypeToNodeKind = map[string]string{"BASE TABLE": "table", "VIEW": "view", "SEQUENCE": "sequence"}
 
-// listTablesAndRoutines is catalog.ts's listTablesAndRoutines.: database -> tables/views/ routines
-// -> column. No schema level.
+// listTablesAndRoutines lists a database's tables, views and routines; there is no schema level.
 func listTablesAndRoutines(ctx context.Context, exec queryExec, database string) ([]model.TreeNode, error) {
 	var nodes []model.TreeNode
 	err := exec(ctx, `SELECT TABLE_NAME AS name, TABLE_TYPE AS table_type, TABLE_ROWS AS table_rows,
@@ -124,7 +122,6 @@ func listTablesAndRoutines(ctx context.Context, exec queryExec, database string)
 			Path: model.EncodePath([]model.PathSegment{
 				{Kind: "database", Name: database}, {Kind: kind, Name: name},
 			}),
-			// every relation is a leaf now.
 			HasChildren: false, Detail: detail,
 		})
 		return nil
@@ -161,8 +158,7 @@ func listTablesAndRoutines(ctx context.Context, exec queryExec, database string)
 	return nodes, err
 }
 
-// listColumns is catalog.ts's listColumns. COLUMN_TYPE, not DATA_TYPE — "varchar(50)" is what the
-// user wants to see.
+// listColumns uses COLUMN_TYPE, not DATA_TYPE: "varchar(50)" is what the user wants to see.
 func listColumns(ctx context.Context, exec queryExec, database, table string) ([]model.ColumnMeta, error) {
 	var columns []model.ColumnMeta
 	err := exec(ctx, `SELECT COLUMN_NAME AS name, ORDINAL_POSITION AS position, COLUMN_TYPE AS data_type,
@@ -238,7 +234,7 @@ func listSchemaColumns(ctx context.Context, exec queryExec, database string) ([]
 	return out, nil
 }
 
-// listIndexes is catalog.ts's listIndexes.
+// listIndexes lists a table's indexes.
 func listIndexes(ctx context.Context, exec queryExec, database, table string) ([]model.IndexMeta, error) {
 	type row struct {
 		indexName, indexType, columnName string
@@ -290,8 +286,7 @@ var constraintActionNames = map[string]string{
 	"SET NULL": "SET NULL", "SET DEFAULT": "SET DEFAULT",
 }
 
-// listForeignKeys is catalog.ts's listForeignKeys — outbound (this table's own FKs).
-// referencedPath is a two-segment path (database/table), one shallower than Postgres's three.
+// listForeignKeys lists outbound FKs; referencedPath is a two-segment path (database/table), one shallower than Postgres's.
 func listForeignKeys(ctx context.Context, exec queryExec, database, table string) ([]model.ForeignKeyMeta, error) {
 	return queryForeignKeys(ctx, exec, `SELECT kcu.CONSTRAINT_NAME AS name, kcu.COLUMN_NAME AS column_name,
 	        kcu.REFERENCED_TABLE_SCHEMA AS ref_schema, kcu.REFERENCED_TABLE_NAME AS ref_table,
@@ -307,8 +302,7 @@ func listForeignKeys(ctx context.Context, exec queryExec, database, table string
 		})
 }
 
-// listReferencedBy is catalog.ts's listReferencedBy: I am the referenced table, so my own columns
-// are ref_column and the other (referencing) table is src_* — the mirror image.
+// listReferencedBy lists inbound FKs, the mirror image: this table's columns are ref_column and the referencing table is src_*.
 func listReferencedBy(ctx context.Context, exec queryExec, database, table string) ([]model.ForeignKeyMeta, error) {
 	return queryForeignKeys(ctx, exec, `SELECT kcu.CONSTRAINT_NAME AS name, kcu.TABLE_SCHEMA AS src_schema, kcu.TABLE_NAME AS src_table,
 	        kcu.COLUMN_NAME AS src_column, kcu.REFERENCED_COLUMN_NAME AS ref_column,
@@ -400,7 +394,7 @@ type QualifiedName struct {
 	Database, Table string
 }
 
-// ReadTarget is catalog.ts's ReadTarget.
+// ReadTarget is the read path's view of a relation.
 type ReadTarget struct {
 	QualifiedName QualifiedName
 	Columns       []model.ColumnMeta
@@ -408,8 +402,7 @@ type ReadTarget struct {
 	UniqueKeys    [][]string
 }
 
-// getReadTarget is catalog.ts's getReadTarget — the read path's relation shape in one shot,
-// resolved fresh on every uncached read.
+// getReadTarget resolves the read path's relation shape in one shot, fresh on every uncached read.
 func getReadTarget(ctx context.Context, exec queryExec, database, table string) (ReadTarget, error) {
 	rawColumns, err := listColumns(ctx, exec, database, table)
 	if err != nil {

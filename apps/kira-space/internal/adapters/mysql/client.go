@@ -1,5 +1,4 @@
-// Package mysql is the Go analogue of src/engine/adapters/mysql/: the MySQL profile for
-// mysqlfamily.Adapter. Everything else lives once in mysqlfamily/.
+// Package mysql is the MySQL profile for mysqlfamily.Adapter; everything else lives in mysqlfamily/.
 package mysql
 
 import (

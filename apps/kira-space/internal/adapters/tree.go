@@ -20,9 +20,8 @@ func UnexpectedPathKind(depth int, kind string) error {
 	return Contract(fmt.Sprintf("unexpected path segment kind at depth %d: %s", depth, kind), nil)
 }
 
-// LeafChildren is Children's own leaf-depth check, byte-identical across all three relational
-// adapters (Rule 5, every relation is a leaf) — a segment whose Kind is in leafKinds returns no
-// children; anything else at that depth is CodeNotFound "unexpected object kind".
+// LeafChildren is Children's leaf-depth check, identical across the three relational adapters (Rule 5): a segment whose
+// Kind is in leafKinds has no children; anything else is CodeNotFound "unexpected object kind".
 func LeafChildren(kind string, leafKinds map[string]bool) (TreeChildren, error) {
 	if leafKinds[kind] {
 		return TreeChildren{Nodes: []model.TreeNode{}}, nil
@@ -30,16 +29,14 @@ func LeafChildren(kind string, leafKinds map[string]bool) (TreeChildren, error) 
 	return TreeChildren{}, New(CodeNotFound, "unexpected object kind: "+kind, nil)
 }
 
-// PathPart names one path.Segments position RequirePath checks: Label is the word that position contributes
-// to the error message; Kinds is the accepted set (nil accepts any, for callers that dispatch on Kind
-// themselves, e.g. postgres's Describe/Definition).
+// PathPart names one path.Segments position RequirePath checks: Label is the word it contributes to the error message,
+// Kinds the accepted set (nil accepts any).
 type PathPart struct {
 	Label string
 	Kinds []string
 }
 
-// Seg is the common PathPart: Kinds defaults to {label} — one position accepting exactly one
-// Kind, spelled the same as its own message label.
+// Seg is the common PathPart: Kinds defaults to {label}, one position accepting exactly one Kind.
 func Seg(label string, kinds ...string) PathPart {
 	if len(kinds) == 0 {
 		kinds = []string{label}

@@ -19,7 +19,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// 0007_s3_seed.ts's own constants, re-expressed in Go.
 const (
 	S3MainBucket  = "main-bucket"
 	S3EmptyBucket = "empty-bucket"
@@ -41,19 +40,17 @@ const (
 	S3ReadonlyTargetBody = "must not change if a read-only connection tries to edit it"
 	S3DeleteTargetKey    = "delete-target.txt"
 	S3DeleteTargetBody   = "this object exists only to be deleted"
-	// M8.0's AWS-4 found this missing from the plan's own checklist: the TypeScript's delete
-	// scenario removes one object from a tree row and a different one from an open tab in the same
-	// test, so each needs its own key.
+	// S3SecondDeleteTargetKey: the delete scenario removes one object from a tree row and a different one from an open tab in
+	// the same test, so each needs its own key.
 	S3SecondDeleteTargetKey  = "second-delete-target.txt"
 	S3SecondDeleteTargetBody = "a second object, deleted from an open tab instead of the tree"
 	S3UploadTargetKey        = "uploaded-from-disk.txt" // never pre-seeded
 )
 
-// S3OversizedObjectBytes mirrors 0007_s3_seed.ts's own OVERSIZED_OBJECT_BYTES — sized relative to
-// the real shared threshold so this fixture tracks any future change to it automatically.
+// S3OversizedObjectBytes is sized relative to page.SingleRowMaxBytes so this fixture tracks any change to it.
 var S3OversizedObjectBytes = page.SingleRowMaxBytes + 1024
 
-// S3Fixture is support/s3.ts's S3Fixture.
+// S3Fixture is the memoized S3 container fixture.
 type S3Fixture struct {
 	Config    model.ResolvedConnectionConfig
 	Client    *s3.Client // a side client, for per-test setup only
@@ -61,18 +58,17 @@ type S3Fixture struct {
 	container testcontainers.Container
 }
 
-// ConnectionID satisfies hasConnectionID (FixtureNodePath's own constraint).
+// ConnectionID satisfies hasConnectionID.
 func (f S3Fixture) ConnectionID() string { return f.Config.ID }
 
 var s3Memo = fixture[S3Fixture]{reset: resetS3}
 
-// StartS3 is support/s3.ts's startS3. Skips the test when Docker is unreachable.
+// StartS3 starts or reuses the S3 fixture; it skips the test when Docker is unreachable.
 func StartS3(t *testing.T) *S3Fixture {
 	return s3Memo.start(t, "s3 container", startS3)
 }
 
-// StopS3 terminates the memoized container, if ever started. Call once, from the test binary's
-// own TestMain, after m.Run() returns.
+// StopS3 terminates the memoized container; call once from TestMain after m.Run().
 func StopS3() {
 	s3Memo.stop(func(f *S3Fixture) { _ = f.container.Terminate(context.Background()) })
 }

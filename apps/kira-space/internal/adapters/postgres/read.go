@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// quoteIdent mirrors read.ts. The NUL check is unreachable (server identifiers cannot contain NUL) and
+// quoteIdent quotes a Postgres identifier. The NUL check is unreachable (server identifiers cannot contain NUL) and
 // panics: Host.RunOp's recover() turns it into a failed op.
 var quoteIdent = adapters.QuoteIdentDouble
 
@@ -51,12 +51,11 @@ func normalizeCellText(value string, typeClass page.TypeClass) string {
 	return value
 }
 
-// readReq is adapter.ts's ReadRequest minus Path — the request shape readPage actually consumes.
+// readReq is ReadRequest minus Path: what readPage consumes.
 type readReq = adapters.ReadReq
 
-// assertReadOnlyFilterSortSafe: filter and text sort are raw SQL on pgx's simple protocol, which runs every
-// statement with no read-only wrap; read-only connections reject a second statement, others are gated by
-// MCP write permission.
+// assertReadOnlyFilterSortSafe: filter and text sort are raw SQL on pgx's simple protocol, which runs every statement with
+// no read-only wrap; read-only connections reject a second statement, others are gated by MCP write permission.
 func assertReadOnlyFilterSortSafe(readOnly bool, filter *string, sort *model.SortSpec) error {
 	if !readOnly {
 		return nil
@@ -74,7 +73,7 @@ func assertReadOnlyFilterSortSafe(readOnly bool, filter *string, sort *model.Sor
 	return nil
 }
 
-// readPage is read.ts's readPage — the densest function in the package.
+// readPage reads one page of a table, view or matview.
 func readPage(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track TrackQuery, target ReadTarget, req readReq) (page.TabularPage, error) {
 	plan, err := adapters.PlanRelationalPage(adapters.RelationalPageArgs{
 		Columns: target.Columns, Projection: req.Projection,
@@ -176,7 +175,7 @@ func readPage(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track 
 
 func dollarPlaceholder(i int) string { return "$" + strconv.Itoa(i) }
 
-// countRows is read.ts's countRows.
+// countRows counts a relation's rows under the filter and conditions.
 func countRows(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track TrackQuery, target QualifiedName, filter *string, conds []model.Condition, columns []model.ColumnMeta) (adapters.CountResult, error) {
 	relationSQL := quoteIdent(target.Schema) + "." + quoteIdent(target.Relation)
 	var params []any

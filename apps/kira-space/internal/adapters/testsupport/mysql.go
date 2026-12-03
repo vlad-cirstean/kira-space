@@ -12,8 +12,7 @@ import (
 	tcmysql "github.com/testcontainers/testcontainers-go/modules/mysql"
 )
 
-// MysqlFixture is support/mysql.ts's MysqlFixture — an alias of mysqlFamilyFixture,
-// shared with MariaFixture.
+// MysqlFixture aliases mysqlFamilyFixture, shared with MariaFixture.
 type MysqlFixture = mysqlFamilyFixture
 
 var mysqlMemo fixture[MysqlFixture]
@@ -27,14 +26,12 @@ const (
 	mysqlPassword     = FixturePassword
 )
 
-// StartMysql is support/mysql.ts's startMysql. See fixture.go's own doc comment for why
-// termination is never wired to t.Cleanup.
+// StartMysql starts or reuses the MySQL fixture; termination is never wired to t.Cleanup (see fixture.go).
 func StartMysql(t *testing.T) *MysqlFixture {
 	return mysqlMemo.start(t, "mysql container", startMysql)
 }
 
-// StopMysql terminates the memoized container, if one was ever started. Call once, from the test
-// binary's own TestMain, after m.Run() returns — never from an individual test.
+// StopMysql terminates the memoized container; call once from TestMain after m.Run().
 func StopMysql() {
 	mysqlMemo.stop(func(f *MysqlFixture) { _ = f.container.Terminate(context.Background()) })
 }
@@ -60,8 +57,7 @@ func startMysql() (*MysqlFixture, error) {
 		configName:  "Test MySQL",
 		configKind:  "mysql",
 		configColor: "teal",
-		// /TLS is available on a stock server (MySQL auto-generates a self-signed certificate at
-		// init) — this exercises the real remedy path, not a worked-around one.
+		// TLS is available on a stock server (MySQL auto-generates a self-signed certificate), so this exercises the real remedy path.
 		options: map[string]any{"sslmode": "require"},
 	})
 }
@@ -78,15 +74,14 @@ func rootMysqlDSN(host string, port int, database string) string {
 	return cfg.FormatDSN()
 }
 
-// RootMysqlDSN is rootMysqlDSN, exported for tests that need DDL rights the connected `kira` user
-// deliberately lacks (P2 R2) — e.g. creating a probe table in kira_analytics, where kira only ever
-// holds the GRANT SELECT seedMysqlExtras gives it above.
+// RootMysqlDSN is rootMysqlDSN, exported for tests needing DDL rights the `kira` user lacks, e.g. a probe table in
+// kira_analytics where kira only holds GRANT SELECT.
 func RootMysqlDSN(host string, port int, database string) string {
 	return rootMysqlDSN(host, port, database)
 }
 
-// seedMysqlExtras is support/mysql.ts's own root-connection block: the second database (mirroring
-// MariaDB's kira_analytics) and the big_rows bulk insert.
+// seedMysqlExtras is the root-connection block: the second database (mirroring MariaDB's kira_analytics) and the big_rows
+// bulk insert.
 func seedMysqlExtras(ctx context.Context, host string, port int) error {
 	db, err := sql.Open("mysql", rootMysqlDSN(host, port, mysqlDatabase))
 	if err != nil {

@@ -28,9 +28,8 @@ type BoundProbe struct {
 	SameAs string
 }
 
-// BoundParamsCase drives BoundParams. Probes need no table beyond the seeded fixture. Setup and
-// Teardown create and drop a scratch table on the main connection for Writes, run in order there;
-// Verify then reads the result back. Leave Setup empty on a connection that may not create tables.
+// BoundParamsCase drives BoundParams. Setup and Teardown create and drop a scratch table on the main connection for Writes;
+// Verify reads the result back. Leave Setup empty on a connection that may not create tables.
 type BoundParamsCase struct {
 	Path            model.NodePath
 	Probes          []BoundProbe
@@ -58,10 +57,8 @@ func Bind(label, name, value string) model.BindParam {
 	return model.BindParam{Label: label, Name: name, Value: []byte(value)}
 }
 
-// BoundParams asserts the console binds values as server-side parameters on the main connection and the
-// read lane: scalars, lists via the kind's idiom, big integers and exact decimals, NULL, a write through a
-// bound value, and that a wrong parameter count or a second statement is an error. Kinds without bound
-// parameters are skipped.
+// BoundParams asserts values bind as server-side parameters on the main connection and the read lane (scalars, lists,
+// big integers, decimals, NULL, a bound write); a wrong count or second statement must error. Kinds without them skip.
 func BoundParams(c BoundParamsCase) Scenario {
 	return Scenario{
 		Name:     "bound parameters: values bind server-side, never into the text",

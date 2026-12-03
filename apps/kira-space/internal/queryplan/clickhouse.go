@@ -6,10 +6,8 @@ import (
 	"strings"
 )
 
-// clickhouse.go parses ClickHouse's `EXPLAIN PLAN json = 1,
-// indexes = 1, description = 1` plus a second `EXPLAIN ESTIMATE` call. Neither reports a cost, so
-// NativeCost stays unset; ESTIMATE's own row count is the only size figure available, and the
-// plan's own Indexes[] entries are the only index-usage signal.
+// clickhouse.go parses `EXPLAIN PLAN json = 1, indexes = 1, description = 1` plus `EXPLAIN ESTIMATE`. Neither reports a
+// cost, so NativeCost stays unset; ESTIMATE's row count is the only size figure.
 
 type chRawIndex struct {
 	Type             *string  `json:"Type"`
@@ -66,10 +64,8 @@ func intOrPlaceholder(v *int) string {
 	return fmt.Sprintf("%d", *v)
 }
 
-// chBuilderNode is a pointer-based scratch tree, as sqlite.go's sqliteBuilderNode: the "wide scan" issue is
-// decided after the whole tree is built (mergeTreeNodes[0] once every ReadFromMergeTree ran) from a figure
-// (EXPLAIN ESTIMATE's row sum) no node's JSON carries, so it cannot be pushed inline like
-// postgres.go/mysql.go/mariadb.go do.
+// chBuilderNode is a pointer-based scratch tree like sqliteBuilderNode: the "wide scan" issue depends on EXPLAIN ESTIMATE's
+// row sum, which no node's JSON carries, so it is decided after the tree is built.
 type chBuilderNode struct {
 	label    string
 	relation string
@@ -124,9 +120,8 @@ func chBuildNode(raw json.RawMessage, mergeTreeNodes *[]*chBuilderNode) *chBuild
 	return b
 }
 
-// chMergeTreeIssues appends own two ReadFromMergeTree issues to b.issues — a primary key that did
-// not narrow the read, and every part of the table read — based on typed's own PrimaryKey index
-// entry, when one is present.
+// chMergeTreeIssues appends two ReadFromMergeTree issues to b.issues from typed's PrimaryKey index entry when present: a
+// primary key that did not narrow the read, and every part read.
 func chMergeTreeIssues(b *chBuilderNode, typed chRawNode) {
 	var pk *chRawIndex
 	for i := range typed.Indexes {
@@ -142,14 +137,12 @@ func chMergeTreeIssues(b *chBuilderNode, typed chRawNode) {
 	if typed.Description != nil {
 		relationOrPlaceholder = *typed.Description
 	}
-	// the primary key did not narrow the read.
 	if pk.SelectedGranules != nil && pk.InitialGranules != nil && *pk.SelectedGranules == *pk.InitialGranules {
 		b.issues = append(b.issues, Issue{
 			Severity: "warn", Code: "pk-not-narrowed",
 			Message: fmt.Sprintf("The primary key on “%s” didn’t narrow the read. Every granule was selected.", relationOrPlaceholder),
 		})
 	}
-	// every part read.
 	initialParts := 0
 	if pk.InitialParts != nil {
 		initialParts = *pk.InitialParts
@@ -179,9 +172,8 @@ func parseClickhousePlan(planRawText string, estimateRows []estimateRow, thresho
 	mergeTreeNodes := make([]*chBuilderNode, 0)
 	rootBuilder := chBuildNode(planRaw, &mergeTreeNodes)
 
-	// ClickHouse has no per-node row estimate at all — EXPLAIN ESTIMATE's own summed `rows` is
-	// the only figure available, so the "wide read" issue is attached to the ReadFromMergeTree
-	// node(s) the plan actually found rather than derived from the tree itself.
+	// ClickHouse has no per-node row estimate: EXPLAIN ESTIMATE's summed `rows` is the only figure, so the "wide read" issue
+	// attaches to the ReadFromMergeTree node(s) found, not derived from the tree.
 	estimatedRowsRead := 0.0
 	for _, r := range estimateRows {
 		estimatedRowsRead += r.rows

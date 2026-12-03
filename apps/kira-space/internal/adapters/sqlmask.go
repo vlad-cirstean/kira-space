@@ -8,10 +8,8 @@ type StatementRedactor interface {
 
 const maskedLiteral = "'…'"
 
-// MaskSQLLiterals replaces string literals with '…' and drops comments (MySQL-style dialects also treat
-// "..." as a string). ok is false, and the statement must be withheld, when a literal's extent is
-// uncertain: an SQLQuotingHazard (backslash escape, dollar quote, executable comment) or an unterminated
-// quote.
+// MaskSQLLiterals replaces string literals with '…' and drops comments (MySQL-style dialects also treat "..." as a string).
+// ok is false, and the statement must be withheld, when a literal's extent is uncertain: an SQLQuotingHazard or an unterminated quote.
 func MaskSQLLiterals(statement string, d SQLDialect) (masked string, ok bool) {
 	stripped, hazard := lexSQLComments(statement, d)
 	if hazard != "" {

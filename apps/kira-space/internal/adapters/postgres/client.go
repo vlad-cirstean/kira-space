@@ -26,7 +26,7 @@ const (
 	primaryKey = "\x00primary"
 )
 
-// buildConfig is client.ts's buildClientConfig.
+// buildConfig builds the pgx config for database from cfg, applying sslmode and endpoint overrides.
 func buildConfig(cfg model.ResolvedConnectionConfig, database string, log func(level, message string)) (*pgx.ConnConfig, error) {
 	var connConfig *pgx.ConnConfig
 	// overrode marks Host/Port/TLSConfig overrides: clear Fallbacks then, or a retry could use the env host
@@ -164,8 +164,7 @@ func verifyChainSkipHostname(rawCerts [][]byte, roots *x509.CertPool) error {
 	return err
 }
 
-// ConnSet: one *pgx.Conn per (connection, database), never a pool (pg_cancel_backend needs a known backend
-// pid).
+// ConnSet holds one *pgx.Conn per (connection, database), never a pool: pg_cancel_backend needs a known backend pid.
 type ConnSet struct {
 	cfg model.ResolvedConnectionConfig
 	log func(level, message string)
@@ -195,7 +194,7 @@ func NewConnSet(cfg model.ResolvedConnectionConfig, log func(level, message stri
 	return s
 }
 
-// Package-level var seam so a test can fake the dial with controlled delay and outcome.
+// pgxConnect is a seam so a test can fake the dial.
 var pgxConnect = pgx.ConnectConfig
 
 // dial is the single-attempt dial, called with no lock held (a network round trip).
@@ -236,8 +235,7 @@ func (s *ConnSet) Acquire(ctx context.Context, database string) (*trackedConn, f
 		if err := entry.guard.Lock(ctx); err != nil {
 			return nil, nil, err
 		}
-		// An LRU eviction's own Close (adapters.ConnSet.Get's own doc comment) contends for this
-		// same entry.mu, so it may already have closed entry.conn by the time this Lock succeeds.
+		// An LRU eviction's Close contends for this entry.mu, so it may already have closed entry.conn by the time this Lock succeeds.
 		if current, ok := s.inner.Current(key); !ok || current != entry {
 			entry.guard.Unlock()
 			continue
@@ -262,8 +260,7 @@ func (s *ConnSet) Primary(ctx context.Context) (*trackedConn, func(), error) {
 	return s.Acquire(ctx, "")
 }
 
-// CloseAll closes every open connection, taking each one's own lock first (P2 R2 — see the Close
-// closure NewConnSet builds above).
+// CloseAll closes every open connection, taking each one's own lock first (see the Close closure in NewConnSet).
 func (s *ConnSet) CloseAll(ctx context.Context) {
 	s.inner.CloseAll(ctx)
 }

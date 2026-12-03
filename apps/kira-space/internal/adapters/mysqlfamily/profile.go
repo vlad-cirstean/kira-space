@@ -12,8 +12,7 @@ import (
 // the adapters package just for this one type.
 type LogFunc func(level, message string)
 
-// Profile is profile.ts's MysqlFamilyProfile; a field must change observable behaviour. MySQL's
-// ApplyEngineOptions is empty (see mysql/profile.go).
+// Profile is the per-engine part of the adapter; a field must change observable behaviour. MySQL's ApplyEngineOptions is empty.
 type Profile struct {
 	// Kind is the adapter's own kind, surfaced as Adapter.Kind() and used in log lines.
 	Kind string

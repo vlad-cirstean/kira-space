@@ -20,13 +20,12 @@ import (
 // after Stop cancelled the op ctx, or the next op runs in a stale transaction.
 const endTransactionTimeout = 5 * time.Second
 
-// ClassifyStatement satisfies adapters.StatementClassifier over the shared SQL classifier —
-// serves both mysql and mariadb, since mysqlfamily.Adapter is registered under both kinds.
+// ClassifyStatement satisfies adapters.StatementClassifier over the shared SQL classifier, for both mysql and mariadb.
 func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapters.OpClass, error) {
 	return adapters.ClassifySQL(statement, adapters.MySQLDialect), nil
 }
 
-// console.ts NUMBER_TYPES/TEMPORAL_TYPES in go-sql-driver's DatabaseTypeName() vocabulary.
+// numberDBTypes is the number-typed names in go-sql-driver's DatabaseTypeName() vocabulary.
 var numberDBTypes = map[string]bool{
 	"DECIMAL": true, "TINYINT": true, "UNSIGNED TINYINT": true, "SMALLINT": true, "UNSIGNED SMALLINT": true,
 	"MEDIUMINT": true, "UNSIGNED MEDIUMINT": true, "INT": true, "UNSIGNED INT": true,
@@ -34,8 +33,8 @@ var numberDBTypes = map[string]bool{
 }
 var temporalDBTypes = map[string]bool{"TIMESTAMP": true, "DATE": true, "TIME": true, "DATETIME": true}
 
-// typeClassForField drops console.ts's boolean case: ColumnTypeLength is commented out upstream, so
-// tinyint(1) classifies as 'number' (documented in docs/ARCHITECTURE.md).
+// typeClassForField has no boolean case: ColumnTypeLength is commented out upstream, so tinyint(1) classifies as 'number'
+// (docs/ARCHITECTURE.md).
 func typeClassForField(dbType string) page.TypeClass {
 	if binaryDatabaseTypes[dbType] {
 		return page.TypeClassBinary
@@ -155,9 +154,8 @@ func appendConsoleRows(sqlRows *sql.Rows, builder *page.TabularPageBuilder, dbTy
 // progress"): a bare SET TRANSACTION fails with it only inside a transaction, so it probes for one.
 const errTxCharacteristics = 1568
 
-// verifyReadOnlyWrap re-checks after each read-only statement that the wrap is still an open read-only
-// transaction (text screening misses implicit commits and SET SESSION flips); on violation roll back and
-// re-assert.
+// verifyReadOnlyWrap re-checks after each read-only statement that the wrap is still an open read-only transaction (text
+// screening misses implicit commits and SET SESSION flips); on violation it rolls back and re-asserts.
 func verifyReadOnlyWrap(ctx context.Context, conn Entry, op *adapters.OpCtx, track TrackQuery, connReadOnly bool) error {
 	_, err := runRaw(ctx, conn, "SET TRANSACTION READ ONLY", op, track, page.ResultCap{})
 	var myErr *mysql.MySQLError

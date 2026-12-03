@@ -11,9 +11,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// This file is the Go analogue of sql-mutate.ts: the mutation-plan ordering rule and the
-// dialect-agnostic renderer four adapters share for UPDATE/DELETE/INSERT text.
-
 var kindRank = map[string]int{"delete": 0, "update": 1, "insert": 2}
 
 // OrderedOps orders delete, update, insert regardless of plan order. Stable sort keeps same-kind plan order.
@@ -25,9 +22,8 @@ func OrderedOps(ops []model.MutationRowOp) []model.MutationRowOp {
 	return out
 }
 
-// AssertColumnsKnown ports sql-mutate.ts's assertColumnsKnown. A generated column is deliberately
-// NOT blocked here — an explicit mutate() call that targets one is left for the server to refuse
-// in its own words.
+// AssertColumnsKnown refuses unknown column names. A generated column is not blocked here: the server refuses it in its
+// own words.
 func AssertColumnsKnown(columns []model.ColumnMeta, names []string) error {
 	known := make(map[string]struct{}, len(columns))
 	for _, c := range columns {
@@ -41,7 +37,7 @@ func AssertColumnsKnown(columns []model.ColumnMeta, names []string) error {
 	return nil
 }
 
-// AssertAffectedExactlyOne ports sql-mutate.ts's assertAffectedExactlyOne.
+// AssertAffectedExactlyOne errors unless the statement of kind affected exactly one row.
 func AssertAffectedExactlyOne(kind string, n int64) error {
 	if n != 1 {
 		return New(CodeQuery, "expected "+kind+" to affect exactly one row, affected "+strconv.FormatInt(n, 10), nil)
@@ -49,9 +45,8 @@ func AssertAffectedExactlyOne(kind string, n int64) error {
 	return nil
 }
 
-// AssertKeyIsPrimaryKey ports sql-mutate.ts's assertKeyIsPrimaryKey — a partial or missing
-// primary key is not a safe row identifier. qualifiedName is the already-built display
-// string each adapter spells its own way.
+// AssertKeyIsPrimaryKey refuses a partial or missing primary key as a row identifier; qualifiedName is the display string
+// each adapter spells its own way.
 func AssertKeyIsPrimaryKey(primaryKey []string, key model.RowValues, qualifiedName string) error {
 	if len(primaryKey) == 0 {
 		return New(CodeUnsupported, qualifiedName+" has no primary key", nil)
@@ -75,8 +70,7 @@ func AssertKeyIsPrimaryKey(primaryKey []string, key model.RowValues, qualifiedNa
 // can fail on a malformed edited value.
 type ValueRenderer func(name string, value *string, params *[]any) (string, error)
 
-// LiteralRenderer is preview()'s renderer (never executes): an escaped SQL literal, no params
-// touched, no decoding — preview text is cosmetic only and never reaches a driver.
+// LiteralRenderer renders preview text: an escaped SQL literal with no params or decoding, never reaching a driver.
 func LiteralRenderer(_ string, value *string) (string, error) {
 	if value == nil {
 		return "NULL", nil
@@ -84,8 +78,7 @@ func LiteralRenderer(_ string, value *string) (string, error) {
 	return "'" + strings.ReplaceAll(*value, "'", "''") + "'", nil
 }
 
-// DecodeBinaryCellText decodes the app-wide "0x<hex>" binary-cell display convention (each SQL
-// adapter's own read.go cellText/normalizeCellText) back into raw bytes.
+// DecodeBinaryCellText decodes the app-wide "0x<hex>" binary-cell display text back into raw bytes.
 func DecodeBinaryCellText(text string) ([]byte, error) {
 	trimmed := strings.TrimPrefix(strings.TrimPrefix(text, "0x"), "0X")
 	decoded, err := hex.DecodeString(trimmed)
@@ -154,8 +147,7 @@ func guardExpr(expr exprFor, name string, quote func(string) string) string {
 	return expr(name, quote(name))
 }
 
-// RenderRowOp ports sql-mutate.ts's renderRowOp: UPDATE/DELETE/INSERT text for one row op, with
-// the WHERE built from the row key. quote is the caller's own quoteIdent.
+// RenderRowOp renders UPDATE/DELETE/INSERT text for one row op, WHERE built from the row key; quote is the caller's quoteIdent.
 func RenderRowOp(relationSQL string, op model.MutationRowOp, render ValueRenderer, params *[]any, quote func(string) string) (string, error) {
 	return renderRowOp(relationSQL, op, render, params, quote, nil)
 }
@@ -282,8 +274,7 @@ func BinaryColumnsOf(columns []model.ColumnMeta, typeClassFor func(dataType stri
 	return func(name string) bool { return binary[name] }
 }
 
-// PreviewSQLMutation is mutate.ts's preview — synchronous: no catalog lookup, no network, trusts
-// the plan's column names as given.
+// PreviewSQLMutation previews synchronously: no catalog lookup, no network, trusts the plan's column names.
 func PreviewSQLMutation(plan model.MutationPlan, relationSQL string, literalRenderer ValueRenderer, quote func(string) string) ([]string, error) {
 	ordered := OrderedOps(plan.Ops)
 	statements := make([]string, len(ordered))
@@ -334,8 +325,8 @@ func RunSQLMutation(ctx context.Context, beginSQL string, exec func(sqlText stri
 	return model.MutationResult{AffectedRows: int(affectedRows)}, nil
 }
 
-// RelationalMutateDeps is mutate.ts's own mutate body, beyond CompileMutationOps/RunSQLMutation
-// above: what postgres/mysqlfamily/sqlite's own mutate() functions still differ on.
+// RelationalMutateDeps is what postgres, mysqlfamily and sqlite's mutate() still differ on beyond CompileMutationOps and
+// RunSQLMutation.
 type RelationalMutateDeps struct {
 	// Resolve parses plan.Path and re-fetches live columns/primary key (never trusts caller values);
 	// returns the relation text and the qualifiedName for errors.
@@ -384,9 +375,8 @@ func applyExpectColumn(ops []model.MutationRowOp, columns []model.ColumnMeta, ru
 	return out, expr
 }
 
-// RunRelationalMutate is mutate.ts's mutate shared by postgres, mysqlfamily and sqlite: AssertWritable,
-// resolve and validate, compile, one SetCommand, RunSQLMutation. deps.Resolve, Exec and Rollback stay
-// adapter-owned (driver calls and rollback statement differ).
+// RunRelationalMutate is the mutate shared by postgres, mysqlfamily and sqlite: AssertWritable, resolve and validate,
+// compile, one SetCommand, RunSQLMutation. deps.Resolve, Exec and Rollback stay adapter-owned.
 func RunRelationalMutate(ctx context.Context, op *OpCtx, readOnly bool, plan model.MutationPlan, deps RelationalMutateDeps) (model.MutationResult, error) {
 	if err := AssertWritable(readOnly); err != nil {
 		return model.MutationResult{}, err

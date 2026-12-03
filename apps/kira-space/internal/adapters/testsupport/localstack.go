@@ -14,8 +14,7 @@ import (
 	"github.com/testcontainers/testcontainers-go/wait"
 )
 
-// LocalStackImage mirrors packages/db-fixtures/support/{sqs,s3}.ts's own IMAGE — already namespaced (no
-// library/ prefix), per CLAUDE.md's Docker section.
+// LocalStackImage is already namespaced (no library/ prefix), per CLAUDE.md's Docker section.
 const (
 	LocalStackImage           = "localstack/localstack:4.14.0"
 	localStackPort            = "4566/tcp"
@@ -25,9 +24,8 @@ const (
 	LocalStackRegion          = "us-east-1"
 )
 
-// startLocalStack is a bare GenericContainer, never testcontainers-go/modules/localstack — that
-// module's Run bind-mounts the Docker socket (a Lambda-only feature neither sqs nor s3 needs)
-// behind a Must* that panics, and pulls in aws-sdk-go v1 alongside v2 for its own tests.
+// startLocalStack is a bare GenericContainer, never testcontainers-go/modules/localstack: that module bind-mounts the
+// Docker socket behind a panicking Must* and pulls in aws-sdk-go v1 alongside v2.
 func startLocalStack(ctx context.Context, services string) (testcontainers.Container, string, error) {
 	req := testcontainers.ContainerRequest{
 		Image:        ImageFor("localstack", LocalStackImage),
@@ -53,9 +51,8 @@ func startLocalStack(ctx context.Context, services string) (testcontainers.Conta
 	return c, fmt.Sprintf("http://%s:%s", host, port.Port()), nil
 }
 
-// OperationCountingProxy is a reverse proxy in front of LocalStack counting requests by exact X-Amz-Target
-// ("AmazonSQS.<Operation>"). Go cannot spy on an adapter's SDK client, and a production test hook is worse;
-// options.endpoint is the one injection point.
+// OperationCountingProxy is a reverse proxy in front of LocalStack counting requests by exact X-Amz-Target. Go cannot spy
+// on an adapter's SDK client, and a production test hook is worse; options.endpoint is the one injection point.
 type OperationCountingProxy struct {
 	Endpoint string // hand this to a fixture's options.endpoint in place of the container's own
 
@@ -65,8 +62,7 @@ type OperationCountingProxy struct {
 	count  int
 }
 
-// NewOperationCountingProxy starts a reverse proxy in front of backendEndpoint that counts every
-// request whose X-Amz-Target header equals target.
+// NewOperationCountingProxy starts a proxy in front of backendEndpoint counting requests whose X-Amz-Target equals target.
 func NewOperationCountingProxy(backendEndpoint, target string) (*OperationCountingProxy, error) {
 	backend, err := url.Parse(backendEndpoint)
 	if err != nil {
@@ -102,5 +98,5 @@ func (p *OperationCountingProxy) Reset() {
 	p.mu.Unlock()
 }
 
-// Close shuts the proxy down. Call from the owning fixture's own stop function.
+// Close shuts the proxy down; call it from the owning fixture's stop function.
 func (p *OperationCountingProxy) Close() { p.server.Close() }

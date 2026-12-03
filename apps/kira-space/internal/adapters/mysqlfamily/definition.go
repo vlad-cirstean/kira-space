@@ -127,8 +127,7 @@ func listConstraints(ctx context.Context, exec queryExec, database, table string
 	return metas, nil
 }
 
-// buildDefinition is definition.ts's buildDefinition: passes SHOW CREATE … through verbatim —
-// MariaDB/MySQL are asked, never composed.
+// buildDefinition passes SHOW CREATE through verbatim: MariaDB and MySQL are asked, never composed.
 func buildDefinition(ctx context.Context, exec queryExec, segments []model.PathSegment, database string, objectKind, objectName string) (model.ObjectDefinition, error) {
 	var tableType string
 	found := false

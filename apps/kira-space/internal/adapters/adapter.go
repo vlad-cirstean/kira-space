@@ -1,5 +1,5 @@
 // Package adapters holds the Adapter contract, the Caps declaration the UI reads instead of kind checks,
-// the closed error-code set and SQL helpers shared by four adapters.
+// the closed error-code set and SQL helpers shared across adapters.
 //
 // Rules for every adapter:
 //  1. Import nothing from wails, internal/bridge or internal/shell.
@@ -8,9 +8,7 @@
 //  4. Errors are *adapters.Error with a closed-set code and the server message verbatim.
 //  5. Children() returns an empty slice for a leaf, never an error.
 //  6. One instance per connections row; live.go owns the map.
-//  7. Read() and Count() quote identifiers via quoteIdent; every identifier came from a catalog query in
-//
-// the same op.
+//  7. Read() and Count() quote identifiers via quoteIdent; every identifier came from a catalog query in the same op.
 //  8. Pages come from internal/page's builders.
 package adapters
 
@@ -23,7 +21,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Adapter is the Go analogue of adapter.ts's Adapter interface, method for method.
+// Adapter is the contract every engine implements.
 type Adapter interface {
 	Kind() string
 	Caps() Caps
@@ -34,7 +32,7 @@ type Adapter interface {
 	// Children returns one lazy tree level. path.Segments is empty for the connection root.
 	Children(ctx context.Context, path model.NodePath, op *OpCtx) (TreeChildren, error)
 
-	// Describe returns columns, PK, FK, inbound FK, and indexes for one object. Feeds the L1 cache.
+	// Describe returns columns, PK, FK, inbound FK and indexes for one object.
 	Describe(ctx context.Context, path model.NodePath, op *OpCtx) (model.ObjectMeta, error)
 
 	// SchemaColumns returns every relation of a container with its columns in one round trip, for
@@ -45,19 +43,16 @@ type Adapter interface {
 	// document for Mongo. Gated by Caps().Definition.
 	Definition(ctx context.Context, path model.NodePath, op *OpCtx) (model.ObjectDefinition, error)
 
-	// Cancel forwards a cancel for an in-flight op. Reports false when unknown or refused; never errors for
-	// "already finished".
+	// Cancel forwards a cancel for an in-flight op. Reports false when unknown or refused; never errors for "already finished".
 	Cancel(ctx context.Context, opID string) (bool, error)
 
 	// Read returns one page of rows. Shape depends on Caps().DefaultPageKind.
 	Read(ctx context.Context, req ReadRequest, op *OpCtx) (page.Page, error)
 
-	// Count returns a row count. Exact is false when the adapter can only estimate
-	// (Caps().ExactCount == false).
+	// Count returns a row count; Exact is false when the adapter can only estimate (Caps().ExactCount == false).
 	Count(ctx context.Context, req CountRequest, op *OpCtx) (CountResult, error)
 
-	// Preview never executes or touches the network; it returns an error, not a panic. Gated by
-	// Caps.Writable.
+	// Preview never executes or touches the network; it returns an error, not a panic. Gated by Caps.Writable.
 	Preview(plan model.MutationPlan) ([]string, error)
 
 	// Mutate commits a pending-change set in one transaction: fresh catalog validation, then delete,
@@ -77,18 +72,18 @@ type Adapter interface {
 	KeyTypes(ctx context.Context, paths []model.NodePath, op *OpCtx) ([]string, error)
 }
 
-// Deps is the Go analogue of adapter.ts's AdapterDeps.
+// Deps is the adapter's injected logger.
 type Deps struct {
 	Log func(level, message string) // "info" | "warn" | "error"
 }
 
-// ConnectInfo is the Go analogue of adapter.ts's ConnectInfo.
+// ConnectInfo is the server version and details Connect reports.
 type ConnectInfo struct {
 	ServerVersion string            `json:"serverVersion"`
 	Details       map[string]string `json:"details,omitempty"`
 }
 
-// ReadRequest is the Go analogue of adapter.ts's ReadRequest.
+// ReadRequest asks for one page of a node's rows.
 type ReadRequest struct {
 	Path       model.NodePath
 	Projection []string // nil = every column
@@ -102,7 +97,7 @@ type ReadRequest struct {
 	StatementTimeout time.Duration
 }
 
-// CountRequest is the Go analogue of adapter.ts's CountRequest.
+// CountRequest asks for the row count of a node.
 type CountRequest struct {
 	Path   model.NodePath
 	Filter *string
@@ -112,28 +107,26 @@ type CountRequest struct {
 	StatementTimeout time.Duration
 }
 
-// CountResult is the Go analogue of adapter.ts's count() return shape.
+// CountResult is a row count; Exact is false for an estimate.
 type CountResult struct {
 	Value int64
 	Exact bool
 }
 
-// Truncated is a pointer, true only when the adapter hit its round budget with more to come; adapters that
-// cannot truncate omit it.
+// TreeChildren is one lazy tree level; Truncated is true only when the adapter hit its round budget with more to come.
 type TreeChildren struct {
 	Nodes     []model.TreeNode
 	Truncated *bool
 }
 
-// Progress is the Go analogue of adapter.ts's Progress.
+// Progress reports an op's message with done and total counts.
 type Progress struct {
 	Message string
 	Done    *int
 	Total   *int
 }
 
-// OpCtx is the op-scoped half of scheduler/ops.ts's RunOpCtx. Cancellation is not here — that is
-// the context.Context every Adapter method already takes.
+// OpCtx is the op-scoped state an adapter records (command, rows, path, transaction); cancellation rides the ctx.
 type OpCtx struct {
 	OpID       string
 	OnProgress func(Progress)
@@ -156,8 +149,7 @@ const (
 	TxOpen
 )
 
-// SetTransaction records the session's transaction state once a console batch has settled,
-// success or failure.
+// SetTransaction records the session's transaction state once a console batch settles, success or failure.
 func (c *OpCtx) SetTransaction(s TxState) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

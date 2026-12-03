@@ -8,8 +8,6 @@ import (
 	"time"
 )
 
-// White-box coverage for ConnSet.Get/detachLRULocked concurrency.
-
 type fakeEntry struct{ id int }
 
 func connSetForTest(dial func(ctx context.Context, key string) (*fakeEntry, error), max int) *ConnSet[string, *fakeEntry] {
@@ -21,8 +19,6 @@ func connSetForTest(dial func(ctx context.Context, key string) (*fakeEntry, erro
 	})
 }
 
-// TestConnSetDetachLRULocked_NeverEvictsPrimary confirms the primary key is skipped even when it is
-// the least-recently-used entry.
 func TestConnSetDetachLRULocked_NeverEvictsPrimary(t *testing.T) {
 	s := connSetForTest(nil, 8)
 	primary := &fakeEntry{id: 0}
@@ -41,8 +37,6 @@ func TestConnSetDetachLRULocked_NeverEvictsPrimary(t *testing.T) {
 	}
 }
 
-// TestConnSetDetachLRULocked_NoOpWhenOnlyPrimaryIsOpen confirms the "everything open is primary"
-// no-op path returns hasVictim=false rather than picking the primary anyway.
 func TestConnSetDetachLRULocked_NoOpWhenOnlyPrimaryIsOpen(t *testing.T) {
 	s := connSetForTest(nil, 8)
 	s.conns["primary"] = &fakeEntry{}
@@ -83,7 +77,7 @@ func TestConnSetDetachLRULocked_NeverTouchesVictimClose(t *testing.T) {
 	}
 }
 
-// Regression: concurrent Get for one unopened key must dial once; max observed in-flight dials must be 1.
+// Regression: concurrent Gets for one unopened key dial once.
 func TestConnSetGet_SingleFlightPerKey(t *testing.T) {
 	var inFlight, maxInFlight, totalDials int32
 	dial := func(context.Context, string) (*fakeEntry, error) {
@@ -120,7 +114,6 @@ func TestConnSetGet_SingleFlightPerKey(t *testing.T) {
 	}
 }
 
-// Single-flight is per key: different keys dial concurrently.
 func TestConnSetGet_DifferentKeysDialConcurrently(t *testing.T) {
 	release := make(chan struct{})
 	started := make(chan struct{}, 2)

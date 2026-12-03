@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// quoteIdent is read.ts's quoteIdent.
+// quoteIdent quotes a MySQL-family identifier with backticks.
 var quoteIdent = adapters.QuoteIdentBacktick
 
 // go-sql-driver's DatabaseTypeName() already separates binary from text by collation, so no collation table
@@ -21,8 +21,7 @@ var binaryDatabaseTypes = map[string]bool{
 	"BINARY": true, "VARBINARY": true, "GEOMETRY": true, "BIT": true,
 }
 
-// cellText is cellText: a binary column's raw bytes render as 0x<hex> (mirroring Postgres's
-// bytea handling); everything else is the server's own text bytes, unmodified.
+// cellText renders a binary column's raw bytes as 0x<hex> (as Postgres's bytea); everything else is the server's own text, unmodified.
 func cellText(raw []byte, dbType string) string {
 	if binaryDatabaseTypes[dbType] {
 		return "0x" + hex.EncodeToString(raw)
@@ -38,8 +37,7 @@ var temporalType = regexp.MustCompile(`^(date|datetime|timestamp|time|year)\b`)
 // text.
 var binaryType = regexp.MustCompile(`^(binary|varbinary|tinyblob|blob|mediumblob|longblob|geometry|bit)\b`)
 
-// typeClassFor is read.ts's typeClassFor — MariaDB/MySQL mapping. tinyint(1) is checked ahead of
-// the general number match — it is how this family spells boolean.
+// typeClassFor maps MariaDB and MySQL types; tinyint(1) is checked ahead of the general number match, as this family's boolean.
 func typeClassFor(dataType string) page.TypeClass {
 	base := strings.ToLower(dataType)
 	if tinyint1.MatchString(base) {
@@ -60,12 +58,12 @@ func typeClassFor(dataType string) page.TypeClass {
 	return page.TypeClassText
 }
 
-// readReq is adapter.ts's ReadRequest minus Path.
+// readReq is ReadRequest minus Path.
 type readReq = adapters.ReadReq
 
 func questionPlaceholder(int) string { return "?" }
 
-// readPage is read.ts's readPage — the same eleven-step shape as postgres/read.go's.
+// readPage reads one page of a table or view.
 func readPage(ctx context.Context, conn Entry, op *adapters.OpCtx, track TrackQuery, target ReadTarget, req readReq) (page.TabularPage, error) {
 	plan, err := adapters.PlanRelationalPage(adapters.RelationalPageArgs{
 		Columns: target.Columns, Projection: req.Projection,
@@ -142,7 +140,7 @@ func readPage(ctx context.Context, conn Entry, op *adapters.OpCtx, track TrackQu
 		})
 }
 
-// countRows is read.ts's countRows.
+// countRows counts a table's rows under the filter and conditions.
 func countRows(ctx context.Context, conn Entry, op *adapters.OpCtx, track TrackQuery, target QualifiedName, filter *string, conds []model.Condition, columns []model.ColumnMeta) (adapters.CountResult, error) {
 	relationSQL := quoteIdent(target.Database) + "." + quoteIdent(target.Table)
 	addParam, paramsPtr := adapters.NewParamAccumulator()

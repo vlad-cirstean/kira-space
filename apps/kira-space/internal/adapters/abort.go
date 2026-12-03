@@ -2,8 +2,7 @@ package adapters
 
 import "context"
 
-// RunWithAbortRace runs issue detached from ctx so a local cancel cannot race the explicit kill. sqlite
-// inverts it.
+// RunWithAbortRace runs issue detached from ctx so a local cancel cannot race the explicit kill; sqlite inverts it.
 func RunWithAbortRace[T any](ctx context.Context, release func(), issue func(context.Context) (T, error)) (T, error) {
 	type result struct {
 		value T

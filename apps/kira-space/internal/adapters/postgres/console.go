@@ -25,13 +25,13 @@ func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapte
 	return adapters.ClassifySQL(statement, adapters.PostgresDialect), nil
 }
 
-// rawField is console.ts's RawField.
+// rawField is one result column's name and type OID.
 type rawField struct {
 	name        string
 	dataTypeOID uint32
 }
 
-// rawResult is console.ts's RawResult.
+// rawResult is one statement's raw rows, fields and command tag.
 type rawResult struct {
 	rows    [][]*string
 	fields  []rawField
@@ -42,8 +42,8 @@ type rawResult struct {
 	bytes int
 }
 
-// runRaw is console.ts's runRaw: needs full field metadata (name, type OID) and must not call op.SetCommand
-// per statement; execute() calls it once per batch.
+// runRaw needs full field metadata (name, type OID) and must not call op.SetCommand per statement; execute() calls it
+// once per batch.
 func runRaw(ctx context.Context, conn *trackedConn, sql string, params []any, op *adapters.OpCtx, track TrackQuery, limit page.ResultCap) (rawResult, error) {
 	return runRawArgs(ctx, conn, sql, queryArgs(true, params), op, track, limit)
 }
@@ -127,7 +127,7 @@ type pgTypeMeta struct {
 	composite bool
 }
 
-// buildPage is console.ts's buildPage.
+// buildPage turns a rawResult into a TabularPage, resolving type classes through typeMeta.
 func buildPage(result rawResult, typeMeta map[uint32]pgTypeMeta) page.TabularPage {
 	if len(result.fields) == 0 {
 		command := result.command
@@ -206,9 +206,8 @@ func parseUint32(s string) (uint32, error) {
 	return uint32(n), nil
 }
 
-// verifyReadOnlyWrap re-checks server state after each read-only statement (the text screen misses
-// spellings: set_config(), ABORT then RESET): still in a transaction (TxStatus 'T') and read-only; else
-// roll back and re-assert.
+// verifyReadOnlyWrap re-checks server state after each read-only statement (the text screen misses set_config() and ABORT
+// then RESET): still in a transaction (TxStatus 'T') and read-only, else roll back and re-assert.
 func verifyReadOnlyWrap(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track TrackQuery, connReadOnly bool) error {
 	if conn.PgConn().TxStatus() == 'T' {
 		res, err := runRaw(ctx, conn, "SELECT current_setting('transaction_read_only'), current_setting('default_transaction_read_only')", nil, op, track, page.ResultCap{})

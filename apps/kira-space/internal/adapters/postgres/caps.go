@@ -4,5 +4,5 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// caps is caps.ts's postgresCaps, literally. adapters.RelationalCaps is that shared value.
+// caps is the shared RelationalCaps.
 var caps = adapters.RelationalCaps

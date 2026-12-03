@@ -7,7 +7,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// RunningQuery is query.ts's RunningQuery.
+// RunningQuery is the running statement's identity, which Cancel aims KILL QUERY at.
 type RunningQuery struct {
 	ThreadID uint32
 	// Guard is the connection the query runs on: Cancel registers its pending cancel there so the
@@ -19,8 +19,7 @@ type RunningQuery struct {
 // identity check is in adapter.go's trackerFor.
 type TrackQuery func(RunningQuery) (release func())
 
-// QueryOptions is query.ts's QueryOptions, minus rowsAsArray: runArrayQuery below always scans
-// positionally, so there is no separate rows-as-object mode to select.
+// QueryOptions configures one query; runArrayQuery always scans positionally, so there is no row-mode selector.
 type QueryOptions struct {
 	// LogParams appends the bound parameter values to the logged command, read path only.
 	LogParams bool
@@ -142,15 +141,15 @@ func streamArrayQuery(ctx context.Context, conn Entry, query string, params []an
 	return err
 }
 
-// CommandOptions is query.ts's CommandOptions.
+// CommandOptions configures runCommand.
 type CommandOptions struct {
 	// SuppressCommand: setCommand was already called once for the whole batch — do not call
 	// it again.
 	SuppressCommand bool
 }
 
-// runCommand is query.ts's runCommand: an UPDATE/DELETE/INSERT/START TRANSACTION/COMMIT/ROLLBACK
-// has no rows worth returning, only the number of rows it affected.
+// runCommand runs a statement with no rows worth returning (UPDATE/DELETE/INSERT/START TRANSACTION/COMMIT/ROLLBACK),
+// reporting only the affected row count.
 func runCommand(ctx context.Context, conn Entry, query string, params []any, op *adapters.OpCtx, track TrackQuery, opts CommandOptions) (int64, error) {
 	if !opts.SuppressCommand {
 		op.SetCommand(query)

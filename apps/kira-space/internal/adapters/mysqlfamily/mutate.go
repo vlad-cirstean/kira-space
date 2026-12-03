@@ -27,7 +27,7 @@ func expectColumn(c model.ColumnMeta, quoted string) (string, bool) {
 	return quoted, !singlePrecision.MatchString(strings.ToLower(c.DataType))
 }
 
-// preview is mutate.ts's preview — synchronous: no catalog lookup, no network.
+// preview is synchronous: no catalog lookup, no network.
 func preview(plan model.MutationPlan) ([]string, error) {
 	database, table, err := adapters.ResolveDatabaseTablePath(plan.Path)
 	if err != nil {
@@ -37,7 +37,7 @@ func preview(plan model.MutationPlan) ([]string, error) {
 	return adapters.PreviewSQLMutation(plan, relationSQL, literalRenderer, quoteIdent)
 }
 
-// mutate is mutate.ts's mutate.
+// mutate runs the plan through RunRelationalMutate on the pinned connection.
 func mutate(ctx context.Context, conn Entry, op *adapters.OpCtx, track TrackQuery, readOnly bool, plan model.MutationPlan) (model.MutationResult, error) {
 	resolve := func() (relationSQL, qualifiedName string, columns []model.ColumnMeta, primaryKey []string, err error) {
 		database, table, err := adapters.ResolveDatabaseTablePath(plan.Path)
@@ -61,8 +61,7 @@ func mutate(ctx context.Context, conn Entry, op *adapters.OpCtx, track TrackQuer
 	// Rollback runs on a detached, timeout-bounded ctx: runCommand's CheckNotStarted refuses on a cancelled
 	// ctx, leaving the pinned conn in a stale open transaction.
 	rollback := func(ctx context.Context) {
-		// wait for every RunWithAbortRace goroutine this mutate's own statements spawned to
-		// actually finish touching conn before issuing ROLLBACK on it.
+		// Wait for this mutate's RunWithAbortRace goroutines to stop touching conn before ROLLBACK.
 		conn.waitInFlight()
 		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), endTransactionTimeout)
 		defer cancel()

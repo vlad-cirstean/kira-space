@@ -15,7 +15,7 @@ import (
 
 const bigRowsSqlite = 1_000_000
 
-// SqliteFixture is sqlite.ts's SqliteFixture — a temp-file fixture, not a container.
+// SqliteFixture is a temp-file fixture, not a container.
 type SqliteFixture struct {
 	Path   string
 	Dir    string
@@ -26,9 +26,8 @@ var sqliteMemo fixture[SqliteFixture]
 
 const sqliteDatabaseFile = "kira_test.sqlite"
 
-// StartSqlite is sqlite.ts's startSqlite. No Docker gate — nothing it needs depends on the daemon.
-// Memoized the same way every other fixture in this package is: termination happens once,
-// from the package's own TestMain, never from an individual test's t.Cleanup.
+// StartSqlite needs no Docker gate. Memoized like every fixture: termination happens once from TestMain, never a test's
+// t.Cleanup.
 func StartSqlite(t *testing.T) *SqliteFixture {
 	t.Helper()
 	f, err := sqliteMemo.get(startSqlite)
@@ -38,8 +37,7 @@ func StartSqlite(t *testing.T) *SqliteFixture {
 	return f
 }
 
-// StopSqlite removes the memoized temp directory, if one was ever created. Call once, from the
-// test binary's own TestMain, after m.Run() returns.
+// StopSqlite removes the memoized temp directory; call once from TestMain after m.Run().
 func StopSqlite() {
 	sqliteMemo.stop(func(f *SqliteFixture) { _ = os.RemoveAll(f.Dir) })
 }
@@ -57,9 +55,8 @@ func startSqlite() (*SqliteFixture, error) {
 		return nil, err
 	}
 
-	// Plain create-if-missing DSN, not the adapter's mode=ro/mode=rw: this fixture creates the file, the
-	// one place SQLite creating a database on open is wanted (the "Kira never creates a database" rule is
-	// about the adapter).
+	// Plain create-if-missing DSN, not the adapter's mode=ro/mode=rw: this fixture creates the file, the one place creating a
+	// database on open is wanted.
 	db, err := sql.Open("sqlite", "file:"+path)
 	if err != nil {
 		return nil, err
@@ -69,9 +66,8 @@ func startSqlite() (*SqliteFixture, error) {
 	if _, err := db.Exec(string(seedSQL)); err != nil {
 		return nil, err
 	}
-	// One plain WITH RECURSIVE CTE inserts all 1,000,000 rows directly — no chunking, no PRAGMA
-	// adjustment needed, unlike MariaDB's SEQUENCE-engine seq_1_to_N or MySQL's chunked digits cross
-	// join (sqlite.ts's own comment, ported verbatim).
+	// One WITH RECURSIVE CTE inserts all 1,000,000 rows directly: no chunking or PRAGMA change, unlike MariaDB's seq_1_to_N or
+	// MySQL's chunked digits join.
 	bigRowsSQL := `WITH RECURSIVE seq(n) AS (
 		SELECT 1
 		UNION ALL
@@ -82,8 +78,7 @@ func startSqlite() (*SqliteFixture, error) {
 	if _, err := db.Exec(bigRowsSQL); err != nil {
 		return nil, err
 	}
-	// ANALYZE on big_rows only, mirroring 0002_mariadb_seed.sql's own note — every other table is
-	// left with no sqlite_stat1 row, which is what scenario 6 needs to assert a null estimate.
+	// ANALYZE on big_rows only: every other table keeps no sqlite_stat1 row, which the null-estimate scenario needs.
 	if _, err := db.Exec("ANALYZE big_rows"); err != nil {
 		return nil, err
 	}

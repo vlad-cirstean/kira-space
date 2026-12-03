@@ -1,5 +1,4 @@
-// Shared suite (runFamilySuite) with thin TestMariaDB/TestMySQL drivers in one package so one TestMain
-// stops both containers. Ported scenarios are the load-bearing behaviours.
+// Shared suite (runFamilySuite) with thin TestMariaDB/TestMySQL drivers in one package so one TestMain stops both containers.
 package mysqlfamily_test
 
 import (
@@ -59,7 +58,6 @@ func (c flippingCtx) Err() error {
 }
 func (c flippingCtx) Done() <-chan struct{} { return nil }
 
-// nodePath is testsupport.NodePath.
 var nodePath = testsupport.NodePath
 
 // sideDSN builds a plain go-sql-driver DSN from cfg's own credentials — a side connection for
@@ -119,8 +117,7 @@ func TestMySQL(t *testing.T) {
 
 var bigRowsDetail = regexp.MustCompile(`^~[\d.]+[A-Za-z]*$`)
 
-// runFamilySuite is the ~27 scenarios packages/db-fixtures/mariadb.spec.ts and
-// packages/db-fixtures/mysql.spec.ts share.
+// runFamilySuite is the scenario set TestMariaDB and TestMySQL share.
 func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfig, versionRE *regexp.Regexp) {
 	t.Run("pinned connection lifecycle", func(t *testing.T) {
 		testsupport.ConnectionLifecycleScenarios(t, cfg, func(t *testing.T) adapters.Adapter { return newAdapter(t, kind) })
@@ -221,8 +218,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// SchemaColumns is Describe's schema-wide sibling — every relation in one database
-	// together with its columns, in one round trip, byte-identical to what Describe reports.
+	// SchemaColumns reports every relation of a database with its columns in one round trip, byte-identical to Describe.
 	t.Run("SchemaColumns: relations with their columns, byte-identical to Describe", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
 		ctx := context.Background()
@@ -493,8 +489,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// mysql/caps.go and mariadb/caps.go both declare Projection/ServerFilter true;
-	// neither had a dedicated real-container test before this.
+	// mysql/caps.go and mariadb/caps.go both declare Projection and ServerFilter true.
 	t.Run("read: filter and sort", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
 		// Both seeded customers have a region, so descending order is checkable. Assert relative order,
@@ -537,8 +532,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// Wired through scenarios.go's shared constructor rather than hand-rolled, so this scenario
-	// also backs Tier 2 via RunMatrix's own Then slices.
+	// Wired through the shared scenario constructor, so it also backs Tier 2 via RunMatrix's Then slices.
 	testsupport.RunScenarios(t, connectedAdapter(t, kind, cfg), cfg,
 		testsupport.PingAnswers(),
 		testsupport.ProjectionLimitsColumns(
@@ -896,8 +890,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// a DDL round trip through Execute, visible to Children/Describe/Definition on the
-	// same connection — closes the ✗ mark neither engine had, ×2 via runFamilySuite.
+	// A DDL round trip through Execute must be visible to Children, Describe and Definition on the same connection.
 	t.Run("execute: a DDL round trip is visible to the catalog", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
 		ctx := context.Background()
@@ -977,8 +970,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// closes both the insert and the delete ✗ marks in one test, against a scratch table
-	// — no seeded table is touched.
+	// Insert then delete against a scratch table; no seeded table is touched.
 	t.Run("mutate: insert then delete round-trips", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
 		ctx := context.Background()
@@ -1044,8 +1036,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 			{"SET SESSION TRANSACTION READ WRITE", "DELETE FROM order_items"},
 			{"SET TRANSACTION READ WRITE", "DELETE FROM order_items"},
 			{"COMMIT", "START TRANSACTION", "DELETE FROM order_items"},
-			// a DDL statement takes a different server-side path than DELETE — untested
-			// before this.
+			// A DDL statement takes a different server-side path than DELETE.
 			{"CREATE TABLE p26_ro_escape (id INT)"},
 			// The batch's COMMIT ends the wrapping transaction; SET SESSION then applied to the autocommit
 			// write (created the table on mariadb tx_read_only and mysql transaction_read_only).
@@ -1191,8 +1182,6 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 // Polls SHOW PROCESSLIST on a separate adapter until no SLEEP(30) runs: proof KILL QUERY reached the server.
 func waitForProcesslistClean(t *testing.T, side adapters.Adapter, timeout time.Duration) {
 	t.Helper()
-	// Executed through Execute() so it goes over the same adapter path everything else in this
-	// suite uses — no direct driver access needed here.
 	deadline := time.Now().Add(timeout)
 	for {
 		pages, err := side.Execute(context.Background(), model.ConsoleRequest{
@@ -1282,7 +1271,7 @@ func familyLaneStatementTimeout(kind, connID string) testsupport.Scenario {
 	})
 }
 
-// : bound parameters on the console path (prepared statements, binary protocol).
+// Bound parameters on the console path (prepared statements, binary protocol).
 func familyBoundParams(connID string, scratch bool) testsupport.Scenario {
 	b := testsupport.Bind
 	typed := "SELECT CAST(1.5 AS DOUBLE), CAST(12.50 AS DECIMAL(10,2)), CAST('2024-01-02 03:04:05.5' AS DATETIME(1)), b'101', CAST(1.1 AS FLOAT), TIME'12:30:15', DATE'2024-01-02', JSON_OBJECT('a', 1), %s"

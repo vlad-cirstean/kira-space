@@ -30,12 +30,10 @@ const (
 	primaryKey = "\x00primary"
 )
 
-// applyFixedDefaults sets BuildConfig's fixed field block — every option that never varies by
-// connection config.
+// applyFixedDefaults sets the options that never vary by connection config.
 func applyFixedDefaults(mc *mysql.Config) {
 	mc.Net = "tcp"
-	// the text protocol, matching pgx.QueryExecModeSimpleProtocol's own reasoning — the driver
-	// hands back the server's own bytes, not a re-typed Go value.
+	// Text protocol with client-side interpolation off: the driver hands back the server's own bytes, not re-typed Go values.
 	mc.InterpolateParams = true
 	mc.ParseTime = false
 	mc.MultiStatements = false
@@ -43,7 +41,7 @@ func applyFixedDefaults(mc *mysql.Config) {
 	// Without CLIENT_FOUND_ROWS, UPDATE reports rows changed, not matched: re-saving an unchanged value
 	// gives affectedRows=0, which AssertAffectedExactlyOne rejects and rolls the batch back.
 	mc.ClientFoundRows = true
-	// the Go analogue of connectAttributes: { program_name: 'kira-studio' }.
+	// Names this client in the server's session connect attributes.
 	mc.ConnectionAttributes = "program_name:kira-studio"
 	mc.Timeout = connectTimeout
 }
@@ -162,8 +160,7 @@ func applyTLS(mc *mysql.Config, options map[string]any) error {
 	return nil
 }
 
-// BuildConfig is client.ts's buildConnectionOptions. database overrides cfg's own database when
-// non-empty (a side database Get() call).
+// BuildConfig builds the driver config; database overrides cfg's own when non-empty (a side database Get() call).
 func BuildConfig(cfg model.ResolvedConnectionConfig, database string, profile Profile, log LogFunc) (*mysql.Config, error) {
 	mc := mysql.NewConfig()
 	applyFixedDefaults(mc)
@@ -186,8 +183,7 @@ func BuildConfig(cfg model.ResolvedConnectionConfig, database string, profile Pr
 func parseHost(addr string) string {
 	host, _, err := net.SplitHostPort(addr)
 	if err != nil {
-		// A port-less address (net.SplitHostPort's own "missing port in address") is passed
-		// through unchanged, matching this function's original tolerant behaviour.
+		// A port-less address (net.SplitHostPort's "missing port in address") is passed through unchanged.
 		return addr
 	}
 	return host
@@ -219,8 +215,7 @@ func (e *connEntry) alive() bool {
 	return err == nil
 }
 
-// ConnSet: one *sql.DB per (connection, database), SetMaxOpenConns(1); LRU and single-flight are
-// adapters.ConnSet.
+// ConnSet holds one *sql.DB per (connection, database) with SetMaxOpenConns(1); LRU and single-flight come from adapters.ConnSet.
 type ConnSet struct {
 	cfg     model.ResolvedConnectionConfig
 	profile Profile
@@ -233,8 +228,7 @@ type ConnSet struct {
 func NewConnSet(cfg model.ResolvedConnectionConfig, profile Profile, log LogFunc) *ConnSet {
 	s := &ConnSet{cfg: cfg, profile: profile, log: log}
 	s.inner = adapters.NewConnSet(adapters.ConnSetOptions[string, *connEntry]{
-		// key normalizes "" (the primary) to primaryKey for the pool's own map/lru; dial itself
-		// always wants the original, possibly-empty database argument.
+		// key maps "" (the primary) to primaryKey for the LRU map; dial always wants the original, possibly empty database.
 		Dial: func(ctx context.Context, key string) (*connEntry, error) {
 			database := key
 			if database == primaryKey {
@@ -242,8 +236,7 @@ func NewConnSet(cfg model.ResolvedConnectionConfig, profile Profile, log LogFunc
 			}
 			return s.dial(ctx, database)
 		},
-		// the wait for an op still holding the connection is bounded; a holder stuck on a
-		// dead socket gets the socket closed under it instead.
+		// The wait for an op still holding the connection is bounded; a holder stuck on a dead socket gets its socket closed.
 		Close: func(ctx context.Context, e *connEntry) {
 			e.guard.CloseWithin(ctx, closeGrace, func() {
 				_ = e.conn.Close()
@@ -283,7 +276,7 @@ func (e Entry) waitInFlight() {
 	e.entry.guard.WaitInFlight()
 }
 
-// Package-level var seam so a test can fake the dial with controlled delay and outcome.
+// mysqlNewConnector is a seam so a test can fake the dial.
 var mysqlNewConnector = mysql.NewConnector
 
 // dial is the single-attempt dial, called with no lock held (network round trip).
@@ -349,14 +342,12 @@ func (s *ConnSet) Acquire(ctx context.Context, database string) (Entry, func(), 
 		if err := entry.guard.Lock(ctx); err != nil {
 			return Entry{}, nil, err
 		}
-		// An LRU eviction's own Close (adapters.ConnSet.Get's own doc comment) contends for this
-		// same entry.mu, so it may already have closed entry.conn by the time this Lock succeeds.
+		// An LRU eviction's Close contends for this entry.mu, so it may already have closed entry.conn by the time this Lock succeeds.
 		if current, ok := s.inner.Current(key); !ok || current != entry {
 			entry.guard.Unlock()
 			continue
 		}
-		// a dead connection (the driver closed it after a cancelled or broken query) stays this
-		// key's entry forever otherwise; drop it and dial a fresh one.
+		// A dead connection (closed by the driver after a cancelled or broken query) would stay this key's entry: drop it and dial anew.
 		if !entry.alive() {
 			entry.guard.Unlock()
 			s.inner.Drop(ctx, key, entry)

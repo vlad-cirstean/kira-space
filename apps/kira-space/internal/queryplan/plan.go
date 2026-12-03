@@ -4,9 +4,8 @@
 // i18n (never dbmcp or adapters). testdata/*.{input,expected}.json pins the parsers (parse_test.go).
 package queryplan
 
-// CostUnit is the unit a dialect's own native cost figure is reported in — never compared across
-// dialects (MariaDB's and MySQL's identically-named `cost` field disagree by three orders of
-// magnitude for a comparable scan).
+// CostUnit is the unit a dialect's native cost is reported in, never compared across dialects (MariaDB's and MySQL's
+// `cost` disagree by three orders of magnitude).
 type CostUnit string
 
 const (
@@ -23,10 +22,8 @@ type Issue struct {
 	Message  string `json:"message"`
 }
 
-// Metric is every field a dialect reported that this model has no typed slot for, projected as a
-// label/value pair. Go decodes each node twice (once into a typed struct, once into a map); a Go
-// map has no insertion order, so the untyped keys are emitted sorted by label through parse.go's
-// own shared helper.
+// Metric is a field a dialect reported that has no typed slot, as a label/value pair; untyped keys are emitted sorted by
+// label (a Go map has no order) via sortMetricsByLabel.
 type Metric struct {
 	Label string `json:"label"`
 	Value string `json:"value"`
@@ -38,18 +35,15 @@ type Cost struct {
 	Startup *float64 `json:"startup,omitempty"`
 }
 
-// Node is one plan tree node. EstimatedRows is float64, not int: Postgres's "Plan Rows" and
-// MariaDB's "rows" are JSON numbers, and rounding them would change stored fixture output.
-// Metrics, Issues and Children are always non-nil slices so they marshal as `[]`, never `null`.
+// Node is one plan tree node. EstimatedRows is float64, not int: rounding would change stored fixture output. Metrics,
+// Issues and Children are non-nil so they marshal as `[]`, never `null`.
 type Node struct {
 	Label         string   `json:"label"`
 	Relation      string   `json:"relation,omitempty"`
 	Detail        string   `json:"detail,omitempty"`
 	EstimatedRows *float64 `json:"estimatedRows,omitempty"`
 	Cost          *Cost    `json:"cost,omitempty"`
-	// Metrics' own order is not contractual — sorted by label, not the server's own response
-	// order. A client that needs the server's exact field order reads Raw instead, which is
-	// verbatim.
+	// Metrics are sorted by label; read Raw for the server's exact field order.
 	Metrics  []Metric `json:"metrics"`
 	Issues   []Issue  `json:"issues"`
 	Children []Node   `json:"children"`
@@ -67,14 +61,11 @@ type Plan struct {
 	Root              Node        `json:"root"`
 	EstimatedRowsRead *float64    `json:"estimatedRowsRead,omitempty"`
 	NativeCost        *NativeCost `json:"nativeCost,omitempty"`
-	// Issues is the whole-plan roll-up of every node's own issues, deduplicated by code — see
-	// issues.go's rollupIssues.
+	// Issues is the whole-plan roll-up of every node's issues, deduplicated by code (rollupIssues).
 	Issues        []Issue `json:"issues"`
 	OverThreshold bool    `json:"overThreshold"`
 	Raw           string  `json:"raw,omitempty"`
 }
 
-// Each parser pushes the issue inline while a scan node is still a local value, before it is copied into
-// its parent's Children, and threads only the bare row counts ([]float64) to the plan-level
-// estimatedRowsRead/overThreshold (issues.go): mutating a stored *Node would mutate a copy left behind once
-// the Node is appended to its parent.
+// Each parser pushes the issue inline while a scan node is still a local value and threads only bare row counts
+// ([]float64) to the plan-level figures: mutating a stored *Node would mutate a stale copy.

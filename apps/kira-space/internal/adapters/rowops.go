@@ -97,8 +97,7 @@ func ParseHeaderPairs(raw *string) ([]HeaderPair, error) {
 	return out, nil
 }
 
-// ParseHeaderJSON is sqs/mutate.go's parseHeaders: ParseHeaderPairs as a map. SQS message attributes
-// are unordered and unique, so a repeated name is refused rather than silently keeping one value.
+// ParseHeaderJSON is ParseHeaderPairs as a map; SQS attributes are unordered and unique, so a repeated name is refused.
 func ParseHeaderJSON(raw *string) (map[string]string, error) {
 	pairs, err := ParseHeaderPairs(raw)
 	if err != nil || pairs == nil {
@@ -114,8 +113,7 @@ func ParseHeaderJSON(raw *string) (map[string]string, error) {
 	return out, nil
 }
 
-// ValueFrom is redis/mutate.go's valueFrom == s3/mutate.go's valueFrom: the required, non-nil
-// (but possibly empty) $value sentinel.
+// ValueFrom returns the required $value, which may be empty but never nil.
 func ValueFrom(values model.RowValues, label string) (string, error) {
 	raw, ok := values.Get("$value")
 	if !ok || raw == nil {
@@ -124,8 +122,7 @@ func ValueFrom(values model.RowValues, label string) (string, error) {
 	return *raw, nil
 }
 
-// PreviewProduce is kafka/produce.go's preview == sqs/mutate.go's preview: render each op via the
-// caller's own renderOpText, keyed off one target name (topic or queue).
+// PreviewProduce renders each op via renderOpText, keyed off one target name (topic or queue).
 func PreviewProduce(plan model.MutationPlan, target string, renderOpText func(op model.MutationRowOp, target string) (string, error)) ([]string, error) {
 	out := make([]string, len(plan.Ops))
 	for i, op := range plan.Ops {

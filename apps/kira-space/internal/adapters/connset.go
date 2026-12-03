@@ -10,18 +10,13 @@ import (
 // for whatever key was asked for), distinct from a real dial failure.
 var ErrConnSetClosed = errors.New("adapters: connection set is closed")
 
-// LRU pool with single-flight dial, shared by postgres, mysqlfamily and redis: one entry per key, capped at
-// Max, evicting the least-recently-used non-Primary entry; concurrent Gets for an unopened key share one
-// dial.
-
 // connSetDialInFlight is one in-progress dial; done closes on success or failure. Waiters re-run Get's
 // loop, which finds the conn or dials itself.
 type connSetDialInFlight struct {
 	done chan struct{}
 }
 
-// ConnSetOptions configures a ConnSet. Dial and Close are the only dialect-specific pieces —
-// everything else (the LRU pool, the single-flight dial) is shared.
+// ConnSetOptions configures a ConnSet; Dial and Close are its only dialect-specific parts.
 type ConnSetOptions[K comparable, C any] struct {
 	// Dial opens a fresh entry for key. Called with no lock held — a real network round trip.
 	Dial func(ctx context.Context, key K) (C, error)
@@ -33,8 +28,8 @@ type ConnSetOptions[K comparable, C any] struct {
 	Primary K
 }
 
-// ConnSet generalizes client.ts's ClientSet over key and entry type. Not called a pool: a pool cannot say
-// which physical connection ran a query, which pg_cancel_backend needs.
+// ConnSet is a single-flight LRU set of connections, one per key, capped at Max, shared by postgres, mysqlfamily and
+// redis. Not a pool: a pool cannot say which physical connection ran a query, which pg_cancel_backend needs.
 type ConnSet[K comparable, C any] struct {
 	opts ConnSetOptions[K, C]
 
@@ -184,8 +179,7 @@ func (s *ConnSet[K, C]) Drop(ctx context.Context, key K, entry C) {
 	s.opts.Close(ctx, current)
 }
 
-// CloseAll closes every open entry, releasing mu before any of them (P2 R2 — see Get's own eviction
-// comment: the same reasoning applies to shutdown, not just eviction).
+// CloseAll closes every open entry after releasing mu, as eviction does.
 func (s *ConnSet[K, C]) CloseAll(ctx context.Context) {
 	s.mu.Lock()
 	s.closed = true

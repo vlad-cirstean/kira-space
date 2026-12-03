@@ -18,8 +18,7 @@ func TestPostgres_AuthMatrix(t *testing.T) {
 	testsupport.RequireMatrix(t)
 	f := testsupport.StartPostgres(t)
 
-	// f.URI is already scoped to kira_test (postgres.ts's own superuser connection string), so one
-	// side connection covers both the role/database DDL below and the app-schema grants.
+	// f.URI is already scoped to kira_test, so one side connection covers both the role/database DDL below and the app-schema grants.
 	side, err := pgx.Connect(context.Background(), f.URI)
 	if err != nil {
 		t.Fatalf("side connect: %v", err)
@@ -85,8 +84,7 @@ func TestPostgres_AuthMatrix(t *testing.T) {
 						}
 					},
 				},
-				// The role has SELECT via GRANT SELECT ON ALL TABLES IN SCHEMA app; reads must work
-				// under it, and nothing proved that before this phase.
+				// The role has SELECT via GRANT SELECT ON ALL TABLES IN SCHEMA app; reads must work under it.
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("schema", "app"), testsupport.Seg("table", "customers"))),
 				testsupport.FilterNarrowsResult(
 					testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("schema", "app"), testsupport.Seg("table", "customers")),
@@ -106,8 +104,8 @@ func TestPostgres_AuthMatrix(t *testing.T) {
 					[]string{"CREATE TABLE app.p26_matrix_scratch (id int)"},
 					adapters.CodeQuery,
 				),
-				// : the lane and timeout machinery under a role that cannot create or SET anything
-				// special. The admin adapter owns scratch objects the role only reads.
+				// The lane and timeout machinery under a role that cannot create or SET anything special; the admin adapter owns scratch
+				// objects the role only reads.
 				pgLaneRefusesWrite(f, admin, roleName),
 				pgLaneStatementTimeout(f),
 				testsupport.ReadStatementTimeout(pgReadTimeoutCase(f, true, admin, roleName)),

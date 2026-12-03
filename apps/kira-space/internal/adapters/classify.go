@@ -29,15 +29,12 @@ type RemoteClassifier interface {
 	ClassifiesRemotely() bool
 }
 
-// sqlWriteKeywords is ClassifySQL's write vocabulary, matched against the statement's leading
-// keyword only.
 var sqlWriteKeywords = map[string]bool{
 	"INSERT": true, "UPDATE": true, "DELETE": true, "MERGE": true, "REPLACE": true,
 	"UPSERT": true, "COPY": true, "LOAD": true, "IMPORT": true,
 }
 
-// sqlDDLKeywords is ClassifySQL's DDL vocabulary, matched against the statement's leading keyword
-// only. TRUNCATE counts as DDL, not write — the SQL standard's own placement.
+// TRUNCATE counts as DDL, not write, per the SQL standard.
 var sqlDDLKeywords = map[string]bool{
 	"CREATE": true, "ALTER": true, "DROP": true, "TRUNCATE": true, "RENAME": true,
 	"COMMENT": true, "GRANT": true, "REVOKE": true, "ATTACH": true, "DETACH": true,
@@ -45,17 +42,14 @@ var sqlDDLKeywords = map[string]bool{
 	"ANALYZE": true,
 }
 
-// sqlReadKeywords is ClassifySQL's plain-read vocabulary, matched against the statement's leading
-// keyword only. DESCRIBE/DESC stay out: they can wrap ANALYZE, so the EXPLAIN case below owns them.
+// DESCRIBE/DESC stay out of the read set: they can wrap ANALYZE, which the EXPLAIN case owns.
 var sqlReadKeywords = map[string]bool{
 	"SHOW": true, "VALUES": true, "TABLE": true,
 }
 
-// Single-word vocabularies, package-level to avoid a map allocation per call.
 var sqlAnalyzeKeyword = map[string]bool{"ANALYZE": true, "ANALYSE": true}
 var sqlIntoKeyword = map[string]bool{"INTO": true}
 
-// sqlWordBoundaryContainsAny reports whether any upper-cased word in s is a key of words.
 func sqlWordBoundaryContainsAny(s string, words map[string]bool) bool {
 	for _, field := range strings.FieldsFunc(s, isSQLWordBoundary) {
 		if words[strings.ToUpper(field)] {
@@ -65,7 +59,6 @@ func sqlWordBoundaryContainsAny(s string, words map[string]bool) bool {
 	return false
 }
 
-// isSQLWordBoundary splits on anything but letter, digit or underscore (regexp \b semantics).
 func isSQLWordBoundary(r rune) bool {
 	return !(r == '_' || (r >= '0' && r <= '9') || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z'))
 }
@@ -152,13 +145,11 @@ func ClassifySQL(statement string, d SQLDialect) OpClass {
 		rest := strings.TrimSpace(stripped[len(fields[0]):])
 		hasAnalyze, target, ok := ExplainAnalyzeTarget(rest)
 		if !ok {
-			// A leading parenthesised option list this scanner can't balance might be hiding
-			// ANALYZE inside it — never assume ClassRead over an option list it can't parse.
+			// An option list this scanner can't balance may hide ANALYZE: never assume ClassRead.
 			return ClassUnknown
 		}
 		if hasAnalyze {
-			// EXPLAIN/DESCRIBE ANALYZE (bare or Postgres's `EXPLAIN (ANALYZE, ...)` form) genuinely runs
-			// the statement — classify what follows.
+			// EXPLAIN ANALYZE (bare or Postgres's parenthesised form) runs the statement: classify what follows.
 			return ClassifySQL(target, d)
 		}
 		return ClassRead

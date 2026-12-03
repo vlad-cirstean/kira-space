@@ -37,9 +37,6 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// Ported cases are the load-bearing behaviours: lifecycle, catalog tree, quoting, describe, cancellation,
-// all three pagination shapes, mutate transactionality, execute batch semantics.
-
 var deps = adapters.Deps{Log: func(level, message string) {}}
 
 func newAdapter(t *testing.T) adapters.Adapter {
@@ -61,7 +58,6 @@ func connectedAdapter(t *testing.T, fixture *testsupport.PgFixture) adapters.Ada
 	return a
 }
 
-// nodePath is testsupport.FixtureNodePath instantiated for *PgFixture.
 var nodePath = testsupport.FixtureNodePath[*testsupport.PgFixture]
 
 var (
@@ -72,7 +68,6 @@ var (
 	strp         = testsupport.Strp
 )
 
-// 1. connect / disconnect
 func TestPostgres_ConnectDisconnect(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := newAdapter(t)
@@ -104,7 +99,6 @@ func TestPostgres_ConnectDisconnect(t *testing.T) {
 	}
 }
 
-// 2. auth failure
 func TestPostgres_AuthFailure(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := newAdapter(t)
@@ -131,8 +125,7 @@ func TestPostgres_ConnectProbeFailureDoesNotDeadlock(t *testing.T) {
 	if err != nil {
 		t.Fatalf("side connect: %v", err)
 	}
-	// Registered first, so its LIFO position is last: every cleanup below runs against a still-open
-	// connection (authmatrix_test.go's own pattern).
+	// Registered first, so its LIFO position is last: cleanups below run against a still-open connection.
 	t.Cleanup(func() { _ = side.Close(context.Background()) })
 
 	const roleName, rolePassword = "p1_probe_fail", "p1_probe_pw"
@@ -227,7 +220,6 @@ func TestPostgres_ConnectWithNoDatabaseDefaultsToMaintenanceDB(t *testing.T) {
 	}
 }
 
-// 3. tree enumeration
 func TestPostgres_TreeEnumeration(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -285,7 +277,6 @@ func TestPostgres_TreeEnumeration(t *testing.T) {
 	}
 }
 
-// 4. quoting — a table and a column whose names need quoting/escaping.
 func TestPostgres_Quoting(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -304,7 +295,6 @@ func TestPostgres_Quoting(t *testing.T) {
 	}
 }
 
-// 5. describe
 func TestPostgres_Describe(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -322,8 +312,7 @@ func TestPostgres_Describe(t *testing.T) {
 	}
 }
 
-// SchemaColumns is Describe's schema-wide sibling — every relation in one container
-// together with its columns, in one round trip, byte-identical to what Describe reports.
+// SchemaColumns reports every relation of a container with its columns in one round trip, byte-identical to Describe.
 func TestPostgres_SchemaColumns(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -363,8 +352,7 @@ func TestPostgres_SchemaColumns(t *testing.T) {
 		t.Error("order_items has no column reported as a primary key")
 	}
 
-	// Every column's DataType/IsPrimaryKey must be byte-identical to what Describe reports for the
-	// same column — the property shared supply depends on.
+	// Every column's DataType/IsPrimaryKey must be byte-identical to what Describe reports for the same column.
 	meta, err := a.Describe(ctx, nodePath(fixture, seg("database", "kira_test"), seg("schema", "app"), seg("table", "order_items")), adapters.NewOpCtx("op-schema-columns-2"))
 	if err != nil {
 		t.Fatalf("Describe: %v", err)
@@ -398,7 +386,7 @@ func TestPostgres_SchemaColumns(t *testing.T) {
 	}
 }
 
-// 6. row estimate: never-analysed relations surface rowEstimate: nil, never the raw -1.
+// Never-analysed relations surface rowEstimate nil, never the raw -1.
 func TestPostgres_RowEstimateNeverAnalysed(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -426,7 +414,7 @@ func TestPostgres_RowEstimateNeverAnalysed(t *testing.T) {
 	}
 }
 
-// : a declarative partition lists under its partitioned table, not at schema level.
+// A declarative partition lists under its partitioned table, not at schema level.
 func TestPostgres_PartitionsNestUnderParent(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -486,7 +474,6 @@ func TestPostgres_PartitionsNestUnderParent(t *testing.T) {
 	}
 }
 
-// 7. cancel, asserted server-side.
 func TestPostgres_Cancel(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -535,7 +522,6 @@ func TestPostgres_Cancel(t *testing.T) {
 	}
 }
 
-// 8. cap honesty
 func TestPostgres_CapHonesty(t *testing.T) {
 	a := newAdapter(t)
 	c := a.Caps()
@@ -556,7 +542,6 @@ func TestPostgres_CapHonesty(t *testing.T) {
 	}
 }
 
-// 10. read: first page
 func TestPostgres_ReadFirstPage(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -576,7 +561,6 @@ func TestPostgres_ReadFirstPage(t *testing.T) {
 	}
 }
 
-// 11. read: deep page by offset
 func TestPostgres_ReadOffsetPage(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -598,7 +582,6 @@ func TestPostgres_ReadOffsetPage(t *testing.T) {
 	}
 }
 
-// 12. read: keyset forward and backward
 func TestPostgres_ReadKeysetForwardBackward(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -747,7 +730,6 @@ func TestPostgres_ReadSortByNullableColumnFallsBackToOffset(t *testing.T) {
 	}
 }
 
-// 14. read: projection
 func TestPostgres_ReadProjection(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -765,7 +747,6 @@ func TestPostgres_ReadProjection(t *testing.T) {
 	}
 }
 
-// 15. read: filter and sort
 func TestPostgres_ReadFilterAndSort(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -784,7 +765,6 @@ func TestPostgres_ReadFilterAndSort(t *testing.T) {
 	}
 }
 
-// 17. count
 func TestPostgres_Count(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -799,7 +779,7 @@ func TestPostgres_Count(t *testing.T) {
 	}
 }
 
-// 18. read cannot write — Preview/Mutate on a read-only connection is E_UNSUPPORTED.
+// Preview and Mutate on a read-only connection are E_UNSUPPORTED.
 func TestPostgres_ReadOnlyConnectionCannotWrite(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	roCfg := fixture.Config
@@ -849,8 +829,7 @@ func TestPostgres_ReadOnlyConnectionExecuteCannotEscapeReadOnlyTransaction(t *te
 		{"SET default_transaction_read_only = off", "DELETE FROM app.order_items"},
 		{"SET TRANSACTION READ WRITE", "DELETE FROM app.order_items"},
 		{"COMMIT", "BEGIN", "DELETE FROM app.order_items"},
-		// a DDL statement takes a different server-side path than DELETE — untested
-		// before this.
+		// A DDL statement takes a different server-side path than DELETE.
 		{"CREATE TABLE app.p26_ro_escape (id int)"},
 		{"SET transaction_read_only = off", "DELETE FROM app.order_items"},
 		// The batch's COMMIT ends the wrapping transaction; SET SESSION then applies to the autocommit
@@ -926,7 +905,6 @@ func TestPostgres_ReadOnlyConnectionExecuteCannotEscapeReadOnlyTransaction(t *te
 	}
 }
 
-// 21. preview: exact text, never executes.
 func TestPostgres_PreviewNeverExecutes(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -959,7 +937,6 @@ func TestPostgres_PreviewNeverExecutes(t *testing.T) {
 	}
 }
 
-// 22. mutate: update lands correctly (affectedRows).
 func TestPostgres_MutateUpdate(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -979,8 +956,7 @@ func TestPostgres_MutateUpdate(t *testing.T) {
 	}
 }
 
-// the phase's flagship test for this adapter — does an object DDL created become visible
-// to Children/Describe on the same connection, the one Postgres ✗ that isn't a write.
+// Object DDL created must become visible to Children and Describe on the same connection.
 func TestPostgres_ExecuteDDLRoundTrip(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -993,8 +969,7 @@ func TestPostgres_ExecuteDDLRoundTrip(t *testing.T) {
 		t.Fatalf("side connect: %v", err)
 	}
 	defer side.Close(context.Background())
-	// TestPostgres_TreeEnumeration (:175) enumerates app's own child set — a leaked scratch table
-	// from a failed run must not break it.
+	// A scratch table leaked by a failed run must not break TestPostgres_TreeEnumeration.
 	t.Cleanup(func() { _, _ = side.Exec(context.Background(), "DROP TABLE IF EXISTS app.p26_scratch") })
 
 	if _, err := a.Execute(ctx, model.ConsoleRequest{
@@ -1052,7 +1027,6 @@ func TestPostgres_ExecuteDDLRoundTrip(t *testing.T) {
 	}
 }
 
-// the only ✗ in Postgres's own row — a delete that actually lands.
 func TestPostgres_MutateDeleteRemovesTheRow(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -1183,7 +1157,6 @@ func TestPostgres_ConcurrentOpsOnOneConnectionAreSerialized(t *testing.T) {
 	}
 }
 
-// 23. mutate: unknown column is E_NOT_FOUND
 func TestPostgres_MutateUnknownColumn(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -1201,7 +1174,6 @@ func TestPostgres_MutateUnknownColumn(t *testing.T) {
 	}
 }
 
-// 25. mutate: a row-count conflict rolls back the whole batch.
 func TestPostgres_MutateRowCountConflictRollsBack(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -1285,8 +1257,7 @@ func TestPostgres_MutateCancelledMidTransactionDoesNotLeakOpenTransaction(t *tes
 		ctx := flippingCtx{Context: context.Background(), calls: &calls, after: after}
 		_, err := a.Mutate(ctx, plan, adapters.NewOpCtx("op-26-cancel"))
 		if err == nil {
-			// This `after` fell past every CheckNotStarted check mutate() makes (COMMIT included) —
-			// the mutate ran to completion normally. Reset row 1 and move on: nothing to prove here.
+			// This `after` fell past every CheckNotStarted check, so the mutate completed normally: reset row 1 and move on.
 			if got := readQuantity("1"); got != "77" {
 				t.Fatalf("after=%d: Mutate reported success but quantity = %s, want 77", after, got)
 			}
@@ -1331,7 +1302,6 @@ func TestPostgres_MutateCancelledMidTransactionDoesNotLeakOpenTransaction(t *tes
 	}
 }
 
-// 27. mutate: no primary key is E_UNSUPPORTED.
 func TestPostgres_MutateNoPrimaryKey(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -1497,7 +1467,6 @@ func TestPostgres_MutateBulkInsertPlanCommitsAtomically(t *testing.T) {
 	}
 }
 
-// 28. execute: one page per statement, including a non-row-returning one.
 func TestPostgres_ExecuteOnePagePerStatement(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -1524,7 +1493,7 @@ func TestPostgres_ExecuteOnePagePerStatement(t *testing.T) {
 	}
 }
 
-// : the console stops at the result cap; cell-count and truncation flag are exact.
+// The console stops at the result cap; cell count and truncation flag are exact.
 func TestPostgres_ExecuteStopsAtResultCap(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	cfg := fixture.Config
@@ -1565,7 +1534,6 @@ func TestPostgres_ExecuteReadOnlyRequestRefusesWrite(t *testing.T) {
 	)
 }
 
-// 29. execute: a failing statement rejects the whole call — earlier statements already landed.
 func TestPostgres_ExecuteFailingStatementRejectsBatch(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -1718,7 +1686,7 @@ func pgLaneStatementTimeout(fixture *testsupport.PgFixture) testsupport.Scenario
 	})
 }
 
-// : bound parameters on the console path. The probes need no table beyond the seeded app.regions.
+// Bound parameters on the console path; the probes need no table beyond the seeded app.regions.
 func TestPostgres_BoundParams(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)

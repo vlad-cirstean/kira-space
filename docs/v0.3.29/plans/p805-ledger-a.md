@@ -20,6 +20,13 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 - apps/kira-space/internal/execcmd/view.go:194 (4 lines): grammar table, raw view line-break rules.
 - apps/kira-space/internal/keptvars/entry.go:1 (3 lines): package doc.
 - apps/kira-space/internal/maskrules/service.go:204 (4 lines): security model, why the correlation key leaves the process.
+- apps/kira-space/internal/adapters/adapter.go:1 (12 lines): package doc with the adapter rules list.
+- apps/kira-space/internal/adapters/errors.go:244 (3 lines): security model, scanQuote backslash rule.
+- apps/kira-space/internal/adapters/errors.go:341 (4 lines): security model, comment stripping and executable comments.
+- apps/kira-space/internal/adapters/errors.go:510 (3 lines): security model, read-only escalation backstop.
+- apps/kira-space/internal/adapters/errors.go:526 (4 lines): security model, hidden statement backstop and its two rejects.
+- apps/kira-space/internal/queryplan/plan.go:1 (4 lines): package doc.
+- apps/kira-space/internal/queryplan/statements.go:14 (4 lines): security model, embedded semicolon guard.
 
 ## Cross-stream
 

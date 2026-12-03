@@ -16,9 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// packages/db-fixtures/support/mongo.ts's own constants, ported verbatim — this Go seeder
-// re-expresses that TS function rather than reading a shared fixture file, since Mongo has no
-// .sql-file seeding path. Do not bump until no runner kernel is in that range.
+// Mongo has no .sql seeding path, so this Go seeder builds the data itself. Do not bump MongoImage until no runner kernel
+// is in that range.
 const (
 	MongoImage             = "mongo:7.0.45"
 	mongoRootUsername      = "root"
@@ -30,11 +29,11 @@ const (
 	mongoPort              = "27017/tcp"
 	mongoStartupTimeout    = 120 * time.Second
 
-	// WidgetCount mirrors 0003_mongo_seed.ts's own WIDGET_COUNT.
+	// WidgetCount is the number of seeded widgets.
 	WidgetCount = 25
 )
 
-// MongoFixture is support/mongo.ts's MongoFixture.
+// MongoFixture is the memoized Mongo container fixture.
 type MongoFixture struct {
 	Config    model.ResolvedConnectionConfig
 	Host      string
@@ -48,13 +47,12 @@ func (f MongoFixture) ConnectionID() string { return f.Config.ID }
 
 var mongoMemo = fixture[MongoFixture]{reset: resetMongo}
 
-// StartMongo is support/mongo.ts's startMongo. Skips the test when Docker is unreachable.
+// StartMongo starts or reuses the Mongo fixture; it skips the test when Docker is unreachable.
 func StartMongo(t *testing.T) *MongoFixture {
 	return mongoMemo.start(t, "mongo container", startMongo)
 }
 
-// StopMongo terminates the memoized container, if one was ever started. Call once, from the test
-// binary's own TestMain, after m.Run() returns — never from an individual test.
+// StopMongo terminates the memoized container; call once from TestMain after m.Run().
 func StopMongo() {
 	mongoMemo.stop(func(f *MongoFixture) { _ = f.container.Terminate(context.Background()) })
 }
@@ -69,9 +67,8 @@ func startMongo() (*MongoFixture, error) {
 			"MONGO_INITDB_ROOT_USERNAME": mongoRootUsername,
 			"MONGO_INITDB_ROOT_PASSWORD": mongoRootPassword,
 		},
-		// With MONGO_INITDB_ROOT_USERNAME the entrypoint boots an auth-less instance, then restarts with
-		// --auth, so the first "Waiting for connections" is too early. Case-insensitive (?i): 4.4+ logs
-		// JSON `"msg":"Waiting for connections"`, 4.2 logs plain "waiting for connections on port 27017".
+		// The entrypoint boots auth-less, then restarts with --auth, so the first "Waiting for connections" is too early.
+		// Case-insensitive: 4.4+ logs JSON "msg":"Waiting for connections", 4.2 plain text.
 		WaitingFor: wait.ForLog("(?i)waiting for connections").AsRegexp().WithOccurrence(2).WithStartupTimeout(mongoStartupTimeout),
 	}
 	container, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
@@ -163,12 +160,10 @@ func resetMongo(f *MongoFixture) error {
 
 func intp(n int) *int { return &n }
 
-// hexID mirrors 0003_mongo_seed.ts's own hexId.
 func hexID(i int) string {
 	return fmt.Sprintf("000000000000000000000%03x", i)
 }
 
-// bigHexID mirrors 0003_mongo_seed.ts's own bigHexId.
 func bigHexID(i int) string {
 	return fmt.Sprintf("0000000000000000000%05x", i)
 }

@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// mapError is errors.ts's mapError. B22 removes the two RSA-key branches (errno 45044/45063):
-// go-sql-driver has no allowPublicKeyRetrieval gate to fail this specific way.
+// mapError maps a driver or server error to an *adapters.Error. go-sql-driver has no allowPublicKeyRetrieval gate, so there
+// are no RSA-key branches (errno 45044/45063).
 func mapError(err error) *adapters.Error {
 	if err == nil {
 		return nil

@@ -9,8 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Seg builds one model.PathSegment — postgres_test.go's own seg(), generalised so mysqlfamily's,
-// sqlite's and clickhouse's own acceptance specs do not each write it again.
+// Seg builds one model.PathSegment, shared by the acceptance specs.
 func Seg(kind, name string) model.PathSegment { return model.PathSegment{Kind: kind, Name: name} }
 
 // NodePath builds a model.NodePath for connectionID.
@@ -18,22 +17,18 @@ func NodePath(connectionID string, segments ...model.PathSegment) model.NodePath
 	return model.NodePath{ConnectionID: connectionID, Segments: segments}
 }
 
-// hasConnectionID is every per-adapter *Fixture type's own shared shape: a Config field
-// whose ID names the connection.
+// hasConnectionID is the shape of every per-adapter fixture: a Config field whose ID names the connection.
 type hasConnectionID interface {
 	ConnectionID() string
 }
 
-// FixtureNodePath is NodePath for a fixture (nodePath(fixture, segments...) in
-// redis/sqs/postgres/kafka/mongo/s3); each caller instantiates it as `var nodePath =
-// testsupport.FixtureNodePath[*testsupport.XFixture]`.
+// FixtureNodePath is NodePath for a fixture; each caller instantiates it as
+// `var nodePath = testsupport.FixtureNodePath[*testsupport.XFixture]`.
 func FixtureNodePath[F hasConnectionID](fixture F, segments ...model.PathSegment) model.NodePath {
 	return NodePath(fixture.ConnectionID(), segments...)
 }
 
-// OffsetRead builds an offset-mode adapters.ReadRequest for path — sqs's and kafka's own
-// offsetRead(path, pageSize). s3's own offsetRead(path) fixes pageSize at 10 and stays its
-// own thin wrapper over this (its own file, own reasoning).
+// OffsetRead builds an offset-mode adapters.ReadRequest for path; s3 fixes pageSize at 10 in its own wrapper.
 func OffsetRead(path model.NodePath, pageSize int) adapters.ReadRequest {
 	return adapters.ReadRequest{Path: path, PageSize: pageSize, Cursor: model.PageCursor{Mode: "offset", Offset: 0}}
 }
@@ -114,8 +109,7 @@ func ContainsName(names []string, want string) bool {
 	return false
 }
 
-// CellAt reads one cell of a TabularPage as *string (nil for SQL NULL) — the Go analogue of
-// packages/db-fixtures/support/page.ts's cellAt/isNull pair.
+// CellAt reads one cell of a TabularPage as *string (nil for SQL NULL).
 func CellAt(t *testing.T, p page.TabularPage, col, row int) *string {
 	t.Helper()
 	chunk := p.Chunks[col]
@@ -126,9 +120,8 @@ func CellAt(t *testing.T, p page.TabularPage, col, row int) *string {
 	return &text
 }
 
-// chunkCellAt is CellAt's one-chunk shape, shared by the Document/KeyValue readers below — a
-// page.Chunk's null-vs-empty-string distinction matters here exactly as it does for a
-// TabularPage's own cells, and getting it wrong in a per-package copy is the risk gap 3 named.
+// chunkCellAt is CellAt's one-chunk shape for the Document and KeyValue readers: a page.Chunk's null-vs-empty-string
+// distinction matters as for tabular cells.
 func chunkCellAt(t *testing.T, chunk page.Chunk, row int) *string {
 	t.Helper()
 	if page.IsNull(chunk, row) {
@@ -138,22 +131,20 @@ func chunkCellAt(t *testing.T, chunk page.Chunk, row int) *string {
 	return &text
 }
 
-// DocIDAt reads row's pre-serialized EJSON _id text from a DocumentPage — the Go analogue of
-// mongo.spec.ts's docIdAt.
+// DocIDAt reads row's pre-serialized EJSON _id text from a DocumentPage.
 func DocIDAt(t *testing.T, p page.DocumentPage, row int) *string {
 	t.Helper()
 	return chunkCellAt(t, p.IDs, row)
 }
 
-// DocBodyAt reads row's pre-serialized EJSON document body text from a DocumentPage — the Go
-// analogue of mongo.spec.ts's docBodyAt.
+// DocBodyAt reads row's pre-serialized EJSON document body text from a DocumentPage.
 func DocBodyAt(t *testing.T, p page.DocumentPage, row int) *string {
 	t.Helper()
 	return chunkCellAt(t, p.Bodies, row)
 }
 
-// KVPairs reads every field/value pair off a KeyValuePage into a map (redis.spec.ts's kvPairs). A map, not
-// a slice: callers assert the exact set of pairs, and HSCAN's round order is not stable across containers.
+// KVPairs reads every field/value pair off a KeyValuePage into a map, not a slice: callers assert the exact set, and
+// HSCAN's round order is not stable across containers.
 func KVPairs(t *testing.T, p page.KeyValuePage) map[string]string {
 	t.Helper()
 	out := make(map[string]string, p.RowCount)
@@ -172,24 +163,21 @@ func KVPairs(t *testing.T, p page.KeyValuePage) map[string]string {
 	return out
 }
 
-// KVValueAt reads row's value text from a KeyValuePage directly, preserving row order — for the
-// ordered cases KVPairs' map would lose (a list's absolute-index fields, a stream's per-entry
-// rows), where the caller needs a specific row's value rather than the whole page as a set.
+// KVValueAt reads row's value text from a KeyValuePage, preserving row order for the cases KVPairs' map would lose (a
+// list's absolute-index fields, a stream's per-entry rows).
 func KVValueAt(t *testing.T, p page.KeyValuePage, row int) *string {
 	t.Helper()
 	return chunkCellAt(t, p.Values, row)
 }
 
-// KVFieldAt reads row's field text from a KeyValuePage directly, preserving row order — the
-// counterpart to KVValueAt for callers checking the "field" column itself, such as a redis set's
-// synthetic per-row display index (its only field value, since a set member has no natural key).
+// KVFieldAt is KVValueAt for the "field" column, such as a redis set's synthetic per-row display index (a set member has
+// no natural key).
 func KVFieldAt(t *testing.T, p page.KeyValuePage, row int) *string {
 	t.Helper()
 	return chunkCellAt(t, p.Fields, row)
 }
 
-// Strp returns a pointer to s — every acceptance spec in this repo needs one somewhere and
-// otherwise reinvents it under a different name.
+// Strp returns a pointer to s.
 func Strp(s string) *string { return &s }
 
 // StreamKeyAt reads a row's key text from a StreamPage. The reader stays nil-able (as DocIDAt): a chunk's
@@ -199,8 +187,7 @@ func StreamKeyAt(t *testing.T, p page.StreamPage, row int) *string {
 	return chunkCellAt(t, p.Keys, row)
 }
 
-// StreamHeadersAt reads row's pre-serialized headers cell text from a StreamPage — hand-encoded
-// JSON, asserted as a literal string by the tests that need the exact shape.
+// StreamHeadersAt reads row's pre-serialized headers cell text from a StreamPage, hand-encoded JSON asserted as a literal.
 func StreamHeadersAt(t *testing.T, p page.StreamPage, row int) *string {
 	t.Helper()
 	return chunkCellAt(t, p.Headers, row)
@@ -224,9 +211,8 @@ func StreamBodyAt(t *testing.T, p page.StreamPage, row int) *string {
 	return chunkCellAt(t, p.Bodies, row)
 }
 
-// KeysetForwardIDs pages a table forward by following NextToken from an offset-0 first page and
-// returns column 0's text of every row, failing on a runaway loop (a token that never advances). A
-// binary-key keyset regression loops forever or repeats rows.
+// KeysetForwardIDs pages a table forward by following NextToken from an offset-0 first page and returns column 0's text
+// of every row; it fails on a runaway loop (a token that never advances), as a binary-key keyset regression would.
 func KeysetForwardIDs(t *testing.T, a adapters.Adapter, path model.NodePath, sort *model.SortSpec, pageSize, wantRows int) []string {
 	t.Helper()
 	cursor := model.PageCursor{Mode: "offset", Offset: 0}

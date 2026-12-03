@@ -11,9 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// StatementTimeoutCase: Setup and Teardown run on the main adapter. Slow runs with a 1 s timeout on the
-// lane or main adapter and must fail with the typed timeout containing WantCode. After runs next, Baseline
-// must read BaselineWant (setting restored), then Lifted (~2 s) must succeed.
+// StatementTimeoutCase: Setup and Teardown run on the main adapter. Slow runs with a 1 s timeout and must fail with the
+// typed timeout containing WantCode; After runs, Baseline must read BaselineWant (setting restored), then Lifted (~2 s) must succeed.
 type StatementTimeoutCase struct {
 	Name         string
 	Path         model.NodePath
@@ -77,9 +76,8 @@ func StatementTimeout(c StatementTimeoutCase) Scenario {
 	}
 }
 
-// ReadStatementTimeoutCase drives ReadStatementTimeout. Setup creates the slow view and Teardown
-// drops it, on Admin's adapter (nil: the scenario's own adapter), so a least-privilege matrix row
-// can read a view it could not create. Path is that view, Fast a quick table read afterwards.
+// ReadStatementTimeoutCase drives ReadStatementTimeout. Setup creates the slow view and Teardown drops it, on Admin's adapter
+// (nil: the scenario's own), so a least-privilege row can read a view it could not create. Path is that view, Fast a quick read.
 type ReadStatementTimeoutCase struct {
 	Name     string
 	Setup    []string
@@ -92,9 +90,8 @@ type ReadStatementTimeoutCase struct {
 	WantCode string
 }
 
-// ReadStatementTimeout asserts a 1 s StatementTimeout on the adapter Read path (the browse page)
-// stops a view whose rows sleep, maps to the typed timeout carrying WantCode, and leaves the
-// session clean: the next Read without a timeout succeeds.
+// ReadStatementTimeout asserts a 1 s StatementTimeout on the Read path (the browse page) stops a view whose rows sleep, maps
+// to the typed timeout carrying WantCode, and leaves the session clean: the next Read without a timeout succeeds.
 func ReadStatementTimeout(c ReadStatementTimeoutCase) Scenario {
 	return Scenario{
 		Name:     "read statement timeout: " + c.Name,

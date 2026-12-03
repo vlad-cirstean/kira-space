@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// relationKeyword is definition.ts's RELATION_KEYWORD.
+// relationKeyword maps a relation kind to its CREATE keyword.
 var relationKeyword = map[string]string{
 	"table": "TABLE", "view": "VIEW", "matview": "MATERIALIZED VIEW",
 }
@@ -302,8 +302,7 @@ func fetchComments(ctx context.Context, exec queryExec, oid string, qname, keywo
 	return relComment, columnComments, nil
 }
 
-// buildDefinition is definition.ts's buildDefinition: composes a SourceText from the catalog —
-// there is no pg_get_tabledef.
+// buildDefinition composes a SourceText from the catalog, as there is no pg_get_tabledef.
 func buildDefinition(ctx context.Context, exec queryExec, segments []model.PathSegment, schema string, objectKind, objectName string) (model.ObjectDefinition, error) {
 	info, err := getRelationInfo(ctx, exec, schema, objectName)
 	if err != nil {

@@ -7,24 +7,19 @@ import (
 	"strings"
 )
 
-// decodeRawObject decodes raw as a JSON object into a map of its own raw field values — the "once
-// into map[string]json.RawMessage" half of each parser's double decode.
+// decodeRawObject decodes raw as a JSON object into a map of raw field values: the map half of each parser's double decode.
 func decodeRawObject(raw json.RawMessage) map[string]json.RawMessage {
 	out := map[string]json.RawMessage{}
 	_ = json.Unmarshal(raw, &out)
 	return out
 }
 
-// formatMetricValue renders a metric value like JS `Array.isArray(value) ? value.join(', ') :
-// String(value)` — a JSON array of scalars joins with ", "; anything else stringifies the way JS's
-// String() does for a JSON-decoded value (a JSON number never carries a trailing ".0" the way
-// Go's float64 default formatting would).
+// formatMetricValue renders a metric like JS String(value), joining an array of scalars with ", "; a JSON number never
+// gets a trailing ".0".
 func formatMetricValue(raw json.RawMessage) string {
 	var v any
 	if err := json.Unmarshal(raw, &v); err != nil {
-		// Not valid JSON on its own (defensive only — every value here came from json.Unmarshal
-		// of the parent object, so this cannot happen in practice) — the raw bytes are the best
-		// available text.
+		// Not valid JSON cannot happen (every value came from json.Unmarshal of the parent object); the raw bytes are the best text.
 		return string(raw)
 	}
 	return formatMetricScalar(v)

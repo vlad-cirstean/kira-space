@@ -5,11 +5,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Shared readPage prologue for postgres, mysqlfamily and sqlite: tiebreaker, effective order, keyset
-// support assertion, fetch and display columns, fingerprint, scan ORDER BY.
-
-// RelationalPageArgs is what the three SQL adapters' readPage prologues actually differ on, beyond
-// the columns/projection/sort/cursor every one of them shares.
+// RelationalPageArgs is what the readPage prologues differ on beyond the columns, projection, sort and cursor they share.
 type RelationalPageArgs struct {
 	Columns    []model.ColumnMeta
 	Projection []string
@@ -48,8 +44,8 @@ type RelationalPagePlan struct {
 	IsBinaryColumn func(name string) bool
 }
 
-// PlanRelationalPage runs the shared readPage prologue. See the per-adapter readPage for the
-// dialect-specific SQL text, parameter binding and streaming that follow it.
+// PlanRelationalPage runs the shared readPage prologue: tiebreaker, effective order, keyset assertion, fetch and display
+// columns, fingerprint, scan ORDER BY.
 func PlanRelationalPage(args RelationalPageArgs) (RelationalPagePlan, error) {
 	projectedColumns, err := ResolveProjection(args.Columns, args.Projection)
 	if err != nil {
@@ -68,8 +64,7 @@ func PlanRelationalPage(args RelationalPageArgs) (RelationalPagePlan, error) {
 		return RelationalPagePlan{}, err
 	}
 
-	// The tiebreaker's columns must be fetched even when the caller did not project them — a
-	// next/prev token needs their values regardless of what the grid displays.
+	// Tiebreaker columns are fetched even when not projected: a next or prev token needs their values.
 	fetch, err := ResolveFetchColumns(projectedColumns, args.Columns, order, args.ResolveHidden)
 	if err != nil {
 		return RelationalPagePlan{}, err

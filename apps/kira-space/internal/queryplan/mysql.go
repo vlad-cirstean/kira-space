@@ -106,7 +106,6 @@ func mysqlTableNode(raw json.RawMessage, thresholdRows int, scans *[]float64) No
 		relationOrPlaceholder = *table.TableName
 	}
 
-	// full scan / unused index.
 	pushIndexIssues(&node, relationOrPlaceholder, table.AccessType, table.PossibleKeys, table.Key)
 	// filesort, when the flag sits on the table itself rather than an ordering_operation wrapper
 	// (both are real shapes).

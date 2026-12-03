@@ -11,10 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// TypeRoundTripCase drives TypeRoundTrip. Setup creates Table with an integer id primary key and the typed
-// columns; Want is every row ordered by id, one cell per column in Columns order (nil for NULL). The edit
-// changes EditColumn of row EditID; other cells must read back unchanged, catching a rewrite of an
-// untouched TIMESTAMP or a float round trip of a wide number.
+// TypeRoundTripCase drives TypeRoundTrip: Setup creates Table (integer id primary key plus typed columns); Want is every
+// row ordered by id, one cell per column. The edit changes EditColumn of row EditID; other cells must read back unchanged.
 type TypeRoundTripCase struct {
 	Name       string
 	Database   model.NodePath
@@ -29,9 +27,8 @@ type TypeRoundTripCase struct {
 	// Guard names columns whose loaded text rides the edit as op.Expect: the edit must pass on an
 	// untouched row (no false conflict for the type) and a stale guard must fail with E_CONFLICT.
 	Guard []string
-	// Unguarded names Guard columns the adapter deliberately leaves out of the comparison (MySQL
-	// single-precision FLOAT, whose `=` is not stable). A stale guard on one must not conflict,
-	// which pins the exclusion instead of leaving it unproven.
+	// Unguarded names Guard columns the adapter deliberately leaves out of the comparison (MySQL single-precision FLOAT, whose
+	// `=` is unstable); a stale guard on one must not conflict, pinning the exclusion.
 	Unguarded []string
 }
 

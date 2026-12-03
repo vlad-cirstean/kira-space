@@ -8,20 +8,16 @@ import (
 // QueryTracker tracks in-flight opIDs and their per-engine running-query identity Q.
 type QueryTracker[Q comparable] struct {
 	mu sync.Mutex
-	// inFlight counts query.go/console.go's own adapters.RunWithAbortRace background goroutines
-	// still touching a connection. Disconnect must not close a connection out from under one of
-	// these goroutines.
+	// inFlight counts RunWithAbortRace goroutines still touching a connection; Disconnect must not close one under them.
 	inFlight sync.WaitGroup
-	// draining holds for Drain's inFlight.Wait(): WaitGroup requires every Add(1) racing Wait to
-	// happen-before it, so Add runs under the same lock and registration while draining is refused (a no-op
-	// release).
+	// draining holds for Drain's inFlight.Wait(): WaitGroup requires every Add(1) racing Wait to happen-before it, so Add runs
+	// under the same lock and is refused (no-op release) while draining.
 	draining    bool
 	runningByOp map[string]Q
 }
 
-// TrackerFor registers q as opID's running query and returns its release, called when the statement
-// settles. The release's identity check keeps multi-statement ops (mutate's insert, console's "Run all")
-// correct: an earlier stale release must not erase a later query's registration for the same opID.
+// TrackerFor registers q as opID's running query and returns its release. The identity check keeps multi-statement ops
+// correct: a stale release must not erase a later query's registration for the same opID.
 func (t *QueryTracker[Q]) TrackerFor(opID string) func(q Q) (release func()) {
 	return func(q Q) func() {
 		t.mu.Lock()
@@ -76,9 +72,8 @@ func (t *QueryTracker[Q]) Snapshot() []string {
 	return opIDs
 }
 
-// Drain refuses new registrations, waits for in-flight releases, then clears the map and reopens the
-// tracker for a reconnect. Bounded by ctx: without it a long query blocked Disconnect (and a reconnect)
-// after the UI said "disconnected".
+// Drain refuses new registrations, waits for in-flight releases, then clears the map and reopens for a reconnect. Bounded
+// by ctx: without it a long query blocked Disconnect (and a reconnect) after the UI said "disconnected".
 func (t *QueryTracker[Q]) Drain(ctx context.Context) {
 	t.mu.Lock()
 	t.draining = true

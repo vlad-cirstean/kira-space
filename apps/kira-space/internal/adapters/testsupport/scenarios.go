@@ -1,6 +1,5 @@
-// Shared scenario library: assertions common across adapters, excluding plan sentinels, dialect SQL,
-// permission-refusal codes and write read-back. Each Scenario's Run drives a connected adapters.Adapter;
-// RunMatrix (Tier 2) and RunScenarios (Tier 1) call them.
+// Shared scenario library: assertions common across adapters, excluding plan sentinels, dialect SQL, permission-refusal
+// codes and write read-back. RunMatrix (Tier 2) and RunScenarios (Tier 1) run them.
 package testsupport
 
 import (
@@ -14,18 +13,13 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// firstPageCursor is the "offset 0" convention every adapter's own suite already uses for "give me
-// whatever the first page looks like", regardless of Caps().Pagination — confirmed against every
-// package's own first-page Read call (postgres, mongo, kafka, redis, sqs alike).
+// firstPageCursor is the "offset 0" convention for the first page, regardless of Caps().Pagination.
 func firstPageCursor() model.PageCursor { return model.PageCursor{Mode: "offset", Offset: 0} }
 
-// bigPageSize is large enough that every scratch/seeded object this phase's scenarios touch fits in
-// one page — CountMatchesRead and FilterNarrowsResult both read this way rather than walking a
-// real pagination loop, which the not-shareable list already rules out as adapter-specific.
+// bigPageSize fits every seeded object in one page, so scenarios skip a pagination loop.
 const bigPageSize = 1000
 
-// ReadFirstPage asserts Read returns a page with at least one row — page.Page's own Rows() is what
-// makes this work across tabular, document, key-value and stream pages alike (page/builder.go).
+// ReadFirstPage asserts Read returns a page with at least one row, across tabular, document, key-value and stream pages.
 func ReadFirstPage(path model.NodePath) Scenario {
 	return Scenario{
 		Name: "read: first page has rows",
@@ -92,9 +86,8 @@ func CountMatchesRead(path model.NodePath) Scenario {
 	}
 }
 
-// FilterNarrowsResult asserts a server-side filter narrows the result to wantRows — gated on
-// c.ServerFilter, which auto-skips redis, kafka, sqs, s3. filter is dialect text, a parameter never
-// a constant in this library.
+// FilterNarrowsResult asserts a server-side filter narrows the result to wantRows, gated on c.ServerFilter. filter is
+// dialect text, so a parameter.
 func FilterNarrowsResult(path model.NodePath, filter string, wantRows int) Scenario {
 	return Scenario{
 		Name:     "read: filter narrows the result",
@@ -114,9 +107,8 @@ func FilterNarrowsResult(path model.NodePath, filter string, wantRows int) Scena
 	}
 }
 
-// ProjectionLimitsColumns asserts a column projection is honoured, gated on c.Projection like
-// FilterNarrowsResult. TabularPage only: every adapter declaring Projection is SQL-shaped (document and
-// key-value read-back stay out of this library).
+// ProjectionLimitsColumns asserts a column projection is honoured, gated on c.Projection; TabularPage only, as every
+// Projection adapter is SQL-shaped.
 func ProjectionLimitsColumns(path model.NodePath, cols []string) Scenario {
 	return Scenario{
 		Name:     "read: projection limits the columns",
@@ -163,9 +155,8 @@ func MutateSucceeds(plan model.MutationPlan, wantAffected int) Scenario {
 	}
 }
 
-// MutateIsRefused asserts Mutate fails with exactly wantCode — gated on c.Writable. Every
-// permission-refusal pin is this constructor attached to a least-privilege matrix row, with a
-// comment at the call site naming what the code means today.
+// MutateIsRefused asserts Mutate fails with exactly wantCode, gated on c.Writable. Each permission-refusal pin attaches it
+// to a least-privilege matrix row, with a call-site comment naming what the code means.
 func MutateIsRefused(plan model.MutationPlan, wantCode adapters.ErrorCode) Scenario {
 	return Scenario{
 		Name:     "mutate: refused with " + string(wantCode),
@@ -205,8 +196,7 @@ func ExecuteIsRefused(path model.NodePath, statements []string, wantCode adapter
 	}
 }
 
-// DownloadRoundTrips asserts DownloadObject streams at least one real byte to a fresh temp file —
-// s3 only, automatically, via the c.FileTransfer gate.
+// DownloadRoundTrips asserts DownloadObject streams at least one real byte to a fresh temp file; s3 only, via c.FileTransfer.
 func DownloadRoundTrips(path model.NodePath) Scenario {
 	return Scenario{
 		Name:     "downloadObject round-trips",
@@ -256,10 +246,8 @@ func ReadOnlyRequestRefusesWrite(path model.NodePath, writeSQL, readSQL string) 
 	}
 }
 
-// ReadOnlyRequestKeepsOpenTransaction asserts a ReadOnly request on a writable connection refuses while the
-// shared connection holds a user transaction, leaving its write pending (rolled back only by the user's
-// ROLLBACK). setupSQL creates the table countSQL counts; beginSQL opens the transaction, writeSQL adds a
-// row. Gated on c.SQL.
+// ReadOnlyRequestKeepsOpenTransaction asserts a ReadOnly request refuses while the shared connection holds a user transaction,
+// leaving its write pending. setupSQL creates the table countSQL counts; beginSQL opens the transaction, writeSQL adds a row.
 func ReadOnlyRequestKeepsOpenTransaction(path model.NodePath, setupSQL, beginSQL, writeSQL, countSQL string) Scenario {
 	return Scenario{
 		Name:     "execute: per-request read-only refuses inside an open transaction",

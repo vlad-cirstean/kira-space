@@ -2,7 +2,7 @@ package adapters
 
 import "github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 
-// PaginationStrategy mirrors shared/caps.ts's PaginationStrategy.
+// PaginationStrategy is how a kind pages: the closed set the UI reads from Caps.
 type PaginationStrategy string
 
 const (
@@ -14,8 +14,7 @@ const (
 	PaginationBatch        PaginationStrategy = "batch"
 )
 
-// Caps mirrors shared/caps.ts field order. MaxPageSize is a pointer with omitempty: 0 would fail
-// capsSchema.parse (positive-int) in TypeScript.
+// Caps mirrors packages/shared/caps.ts. MaxPageSize is a pointer with omitempty: the TS schema rejects 0.
 type Caps struct {
 	Tabular         bool          `json:"tabular"`
 	Documents       bool          `json:"documents"`

@@ -1,5 +1,5 @@
-// Package postgres mirrors src/engine/adapters/postgres/: native pgx/v5 (*pgx.Conn, no database/sql, no
-// pgxpool), one Conn per (connection, database) in an 8-entry LRU. index.ts is adapter.go.
+// Package postgres is the pgx/v5 adapter: native *pgx.Conn (no database/sql, no pgxpool), one Conn per (connection,
+// database) in an 8-entry LRU.
 package postgres
 
 import (
@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// mapError is errors.ts's mapError. Anything else is E_QUERY, same as errors.ts's own fallback.
+// mapError maps a pgx or server error to an *adapters.Error; anything else is E_QUERY.
 func mapError(err error) *adapters.Error {
 	if err == nil {
 		return nil

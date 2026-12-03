@@ -2,7 +2,7 @@ package adapters
 
 import "strconv"
 
-// abbreviateUnits mirrors format.ts's UNITS, largest threshold first.
+// abbreviateUnits lists the count suffixes, largest threshold first.
 var abbreviateUnits = []struct {
 	threshold int64
 	suffix    string
@@ -13,8 +13,7 @@ var abbreviateUnits = []struct {
 	{1_000, "K"},
 }
 
-// AbbreviateCount mirrors @shared/format's abbreviateCount for the adapters' own "~N"/"N
-// keys"/"N partitions" detail strings.
+// AbbreviateCount abbreviates n with a unit suffix for the adapters' own detail strings ("~N", "N keys").
 func AbbreviateCount(n int64) string {
 	sign := ""
 	abs := n

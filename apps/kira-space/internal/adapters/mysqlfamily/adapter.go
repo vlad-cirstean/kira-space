@@ -19,8 +19,7 @@ import (
 // together via adapters.Guarded; shared with postgres via relational.ConnState.
 type connState = relational.ConnState[*ConnSet]
 
-// Adapter is index.ts's MysqlFamilyAdapter — one implementation for both MariaDB and MySQL,
-// parameterized by a Profile plus a per-engine Caps literal.
+// Adapter is the one implementation for both MariaDB and MySQL, parameterized by a Profile plus a per-engine Caps literal.
 type Adapter struct {
 	deps    adapters.Deps
 	profile Profile
@@ -35,8 +34,7 @@ type Adapter struct {
 	tracker adapters.QueryTracker[RunningQuery]
 }
 
-// setConnSet is Connect's own locked write of ConnSet/Cfg together — assigned before anything is
-// opened, not after the probe succeeds.
+// setConnSet is Connect's locked write of ConnSet and Cfg together, before anything is opened.
 func (a *Adapter) setConnSet(connSet *ConnSet, cfg *model.ResolvedConnectionConfig) {
 	a.state.Update(func(s *connState) { s.ConnSet = connSet; s.Cfg = cfg })
 }
@@ -52,8 +50,7 @@ func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) { s.ConnSet = nil; s.PrimaryDatabase = "" })
 }
 
-// New constructs an Adapter for profile/caps — mariadb/adapter.go's and mysql/adapter.go's own
-// init() call this, each with their own Profile and Caps literal.
+// New constructs an Adapter for profile and caps; mariadb and mysql each call it from init() with their own literals.
 func New(deps adapters.Deps, profile Profile, caps adapters.Caps) adapters.Adapter {
 	return &Adapter{deps: deps, profile: profile, caps: caps}
 }
@@ -63,7 +60,7 @@ func (a *Adapter) Caps() adapters.Caps { return a.caps }
 
 var mariadbVersionRE = regexp.MustCompile(`(?i)mariadb`)
 
-// Connect is index.ts's connect.
+// Connect opens the connection set and probes the primary database.
 func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *adapters.OpCtx) (adapters.ConnectInfo, error) {
 	connSet := NewConnSet(cfg, a.profile, a.deps.Log)
 	a.setConnSet(connSet, &cfg)
@@ -101,8 +98,8 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	a.setConnected(database.String, cfg.ReadOnly)
 	a.mariadbServer.Store(mariadbVersionRE.MatchString(serverVersion))
 
-	// pointing the MySQL adapter at a MariaDB server (or vice versa) works — same driver, same
-	// wire protocol — so this is a warning, not a connect failure.
+	// Pointing the MySQL adapter at a MariaDB server (or vice versa) works with the same driver and wire protocol, so this is
+	// a warning, not a connect failure.
 	if a.profile.Kind == "mysql" && mariadbVersionRE.MatchString(serverVersion) {
 		a.deps.Log("warn", "mysql: connected server identifies as MariaDB ("+serverVersion+")")
 	}
@@ -143,7 +140,7 @@ func (a *Adapter) Ping(ctx context.Context) error {
 	return nil
 }
 
-// Children is index.ts's children.
+// Children lists one tree level.
 func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (adapters.TreeChildren, error) {
 	segments := path.Segments
 
@@ -181,7 +178,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 
 	objectSegment := segments[1]
 	if len(segments) == 2 {
-		// Rule 5: Children returns [] for a leaf, never an error. every relation is a leaf.
+		// Rule 5: a relation is a leaf, so Children returns [] rather than an error.
 		return adapters.LeafChildren(objectSegment.Kind, leafObjectKinds)
 	}
 
@@ -190,7 +187,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 
 var leafObjectKinds = map[string]bool{"sequence": true, "function": true, "table": true, "view": true}
 
-// Describe is index.ts's describe.
+// Describe returns columns, keys and indexes for one object.
 func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error) {
 	// Object segment stays kind-unconstrained: Describe reports back whatever Kind it was given.
 	segs, err := adapters.RequirePath(path, "describe", adapters.Seg("database"), adapters.AnySeg("table"))
@@ -270,10 +267,9 @@ func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *ad
 
 var definitionSupportedKinds = map[string]bool{"table": true, "view": true}
 
-// Definition is index.ts's definition.
+// Definition returns the object's definition.
 func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error) {
-	// same depth/kind shape as Describe above — the object segment stays unconstrained here
-	// too; definitionSupportedKinds below is a separate, narrower filter applied on top.
+	// The object segment stays unconstrained as in Describe; definitionSupportedKinds is a narrower filter on top.
 	segs, err := adapters.RequirePath(path, "definition", adapters.Seg("database"), adapters.AnySeg("table"))
 	if err != nil {
 		return model.ObjectDefinition{}, err
@@ -291,10 +287,9 @@ func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapt
 	return buildDefinition(ctx, exec, path.Segments, databaseSegment.Name, objectSegment.Kind, objectSegment.Name)
 }
 
-// Read is index.ts's read.
+// Read returns one page of rows.
 func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error) {
-	// unlike Describe/Definition above, the object segment is kind-checked here — Read only
-	// ever targets a table/view, never a bare function/sequence.
+	// Unlike Describe and Definition, the object segment is kind-checked: Read only targets a table or view.
 	segs, err := adapters.RequirePath(req.Path, "read", adapters.Seg("database"), adapters.Seg("table", "table", "view"))
 	if err != nil {
 		return nil, err
@@ -326,7 +321,7 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 	return result, nil
 }
 
-// Count is index.ts's count.
+// Count returns a row count.
 func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error) {
 	segs, err := adapters.RequirePath(req.Path, "count", adapters.Seg("database"), adapters.Seg("table", "table", "view"))
 	if err != nil {
@@ -363,10 +358,10 @@ func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adap
 	return res, nil
 }
 
-// Preview is index.ts's preview.
+// Preview renders the mutation statements without executing.
 func (a *Adapter) Preview(plan model.MutationPlan) ([]string, error) { return preview(plan) }
 
-// Mutate is index.ts's mutate.
+// Mutate commits the plan in one transaction.
 func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error) {
 	if len(plan.Path.Segments) == 0 || plan.Path.Segments[0].Kind != "database" {
 		return model.MutationResult{}, adapters.Contract("unexpected root path segment kind", nil)
@@ -379,7 +374,7 @@ func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapt
 	return mutate(ctx, entry, op, a.trackerFor(op.OpID), a.state.Load().ReadOnly, plan)
 }
 
-// Execute is index.ts's execute.
+// Execute runs the console batch.
 func (a *Adapter) Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error) {
 	database := ""
 	if len(req.Path.Segments) > 0 && req.Path.Segments[0].Kind == "database" {
@@ -396,13 +391,12 @@ func (a *Adapter) Execute(ctx context.Context, req model.ConsoleRequest, op *ada
 	return execute(ctx, entry, op, a.trackerFor(op.OpID), a.state.Load().ReadOnly || req.ReadOnly, a.state.Load().ReadOnly, req.Statements, req.Params, adapters.ConsoleCapFor(req), req.StatementTimeout, mariadb)
 }
 
-// DownloadObject is index.ts's downloadObject — caps.FileTransfer is false; never reached.
+// DownloadObject is never reached: Caps.FileTransfer is false.
 func (a *Adapter) DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *adapters.OpCtx) (model.ObjectTransferResult, error) {
 	return model.ObjectTransferResult{}, adapters.Unsupported(a.Kind(), "file transfer")
 }
 
-// KeyTypes — caps.KeyTypes is false; unreachable. A relational table's rows have no per-item
-// engine-level "type" the way a redis key does.
+// KeyTypes is unreachable: Caps.KeyTypes is false.
 func (a *Adapter) KeyTypes(ctx context.Context, paths []model.NodePath, op *adapters.OpCtx) ([]string, error) {
 	return nil, adapters.Unsupported(a.Kind(), "key types")
 }

@@ -12,9 +12,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Bound parameters: values reach the server as bind parameters, never inserted into the statement
-// text.
-
 // ParamStyle is how a kind writes a placeholder.
 type ParamStyle int
 
@@ -44,7 +41,6 @@ func ParamDialectOf(kind string) (ParamStyle, SQLDialect, bool) {
 	return ParamNone, SQLDialect{}, false
 }
 
-// Limits on bound values.
 const (
 	// MaxParamListItems bounds one list value.
 	MaxParamListItems = 100_000
@@ -114,7 +110,6 @@ func codeMask(r []rune, d SQLDialect) ([]bool, error) {
 	return mask, nil
 }
 
-// lexForParams runs the hazard check and builds the code mask.
 func lexForParams(statement string, d SQLDialect) ([]rune, []bool, error) {
 	if _, hazard := lexSQLComments(statement, d); hazard != "" {
 		return nil, nil, paramSyntax("the statement has %s; params cannot be used with it", hazard)

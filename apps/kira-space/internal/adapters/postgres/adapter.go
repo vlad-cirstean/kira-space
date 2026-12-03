@@ -21,7 +21,7 @@ func init() {
 // Guarded together via adapters.Guarded; shared shape with mysqlfamily via relational.ConnState.
 type connState = relational.ConnState[*ConnSet]
 
-// Adapter is index.ts's PostgresAdapter.
+// Adapter is the postgres adapter.
 type Adapter struct {
 	deps adapters.Deps
 
@@ -50,7 +50,7 @@ func (a *Adapter) clearConnected() {
 func (a *Adapter) Kind() string        { return "postgres" }
 func (a *Adapter) Caps() adapters.Caps { return caps }
 
-// Connect is index.ts's connect.
+// Connect opens the connection set and probes the primary database.
 func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *adapters.OpCtx) (adapters.ConnectInfo, error) {
 	connSet := NewConnSet(cfg, a.deps.Log)
 	a.setConnSet(connSet, &cfg)
@@ -121,7 +121,7 @@ func (a *Adapter) Ping(ctx context.Context) error {
 	return nil
 }
 
-// Children is index.ts's children.
+// Children lists one tree level.
 func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (adapters.TreeChildren, error) {
 	segments := path.Segments
 
@@ -187,7 +187,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 
 var leafObjectKinds = map[string]bool{"sequence": true, "function": true, "view": true, "matview": true}
 
-// Describe is index.ts's describe.
+// Describe returns columns, keys and indexes for one object.
 func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error) {
 	// Object segment stays kind-unconstrained: Describe reports back whatever Kind it was given.
 	segs, err := adapters.RequirePath(path, "describe", adapters.Seg("database"), adapters.Seg("schema"), adapters.AnySeg("table"))
@@ -263,7 +263,7 @@ func intPtrFrom(v *int64) *int {
 
 var definitionSupportedKinds = map[string]bool{"table": true, "view": true, "matview": true}
 
-// Definition is index.ts's definition.
+// Definition returns the object's definition.
 func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error) {
 	// Object segment unconstrained as in Describe; definitionSupportedKinds is a narrower filter on top.
 	segs, err := adapters.RequirePath(path, "definition", adapters.Seg("database"), adapters.Seg("schema"), adapters.AnySeg("table"))
@@ -284,7 +284,7 @@ func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapt
 	return buildDefinition(ctx, exec, path.Segments, schemaSegment.Name, objectSegment.Kind, objectSegment.Name)
 }
 
-// Read is index.ts's read.
+// Read returns one page of rows.
 func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error) {
 	// unlike Describe/Definition above, the object segment is kind-checked here — Read only
 	// ever targets a table/view/matview, never a bare function or sequence.
@@ -322,8 +322,7 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 	return result, nil
 }
 
-// Count is index.ts's count. count never reads columns/PK/indexes/oid off the target, so it
-// resolves only the qualified name — not the three catalog queries getReadTarget costs.
+// Count returns a row count. It resolves only the qualified name, not the three catalog queries getReadTarget costs.
 func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error) {
 	segs, err := adapters.RequirePath(req.Path, "count", adapters.Seg("database"), adapters.Seg("schema"), adapters.Seg("table", "table", "view", "matview"))
 	if err != nil {
@@ -363,12 +362,12 @@ func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adap
 	return res, nil
 }
 
-// Preview is index.ts's preview.
+// Preview renders the mutation statements without executing.
 func (a *Adapter) Preview(plan model.MutationPlan) ([]string, error) {
 	return preview(plan)
 }
 
-// Mutate is index.ts's mutate.
+// Mutate commits the plan in one transaction.
 func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error) {
 	if len(plan.Path.Segments) == 0 || plan.Path.Segments[0].Kind != "database" {
 		return model.MutationResult{}, adapters.Contract("unexpected root path segment kind", nil)
@@ -381,7 +380,7 @@ func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapt
 	return mutate(ctx, conn, op, a.trackerFor(op.OpID), a.state.Load().ReadOnly, plan)
 }
 
-// Execute is index.ts's execute.
+// Execute runs the console batch.
 func (a *Adapter) Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error) {
 	database := ""
 	if len(req.Path.Segments) > 0 && req.Path.Segments[0].Kind == "database" {
@@ -397,19 +396,17 @@ func (a *Adapter) Execute(ctx context.Context, req model.ConsoleRequest, op *ada
 	return execute(ctx, conn, op, a.trackerFor(op.OpID), a.state.Load().ReadOnly || req.ReadOnly, a.state.Load().ReadOnly, req.Statements, req.Params, adapters.ConsoleCapFor(req), req.StatementTimeout)
 }
 
-// DownloadObject is index.ts's downloadObject — caps.FileTransfer is false, so no UI ever offers
-// Download for postgres; never reached.
+// DownloadObject is never reached: Caps.FileTransfer is false.
 func (a *Adapter) DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *adapters.OpCtx) (model.ObjectTransferResult, error) {
 	return model.ObjectTransferResult{}, adapters.Unsupported("postgres", "file transfer")
 }
 
-// KeyTypes — caps.KeyTypes is false; unreachable. A relational table's rows have no per-item
-// engine-level "type" the way a redis key does.
+// KeyTypes is unreachable: Caps.KeyTypes is false.
 func (a *Adapter) KeyTypes(ctx context.Context, paths []model.NodePath, op *adapters.OpCtx) ([]string, error) {
 	return nil, adapters.Unsupported("postgres", "key types")
 }
 
-// Cancel is index.ts's cancel.
+// Cancel cancels the in-flight op server-side.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	running, ok := a.tracker.PopRunningWith(opID, func(q RunningQuery) {
 		if q.Guard != nil {

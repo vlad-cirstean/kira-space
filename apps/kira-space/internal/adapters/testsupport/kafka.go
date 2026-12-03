@@ -15,7 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// 0005_kafka_seed.ts's own constants, re-expressed in Go.
+// Kafka seed constants, mirroring packages/db-fixtures/fixtures/0005_kafka_seed.ts.
 const (
 	KafkaOrdersTopic          = "orders"
 	KafkaEmptyTopic           = "empty-topic" // exercises a topic with zero messages
@@ -25,21 +25,17 @@ const (
 )
 
 const (
-	// kafkaImage mirrors packages/db-fixtures/support/kafka.ts's own IMAGE — already namespaced
-	// (no library/ prefix), per CLAUDE.md's Docker section.
+	// kafkaImage is already namespaced (no library/ prefix), per CLAUDE.md's Docker section.
 	kafkaImage = "confluentinc/cp-kafka:8.0.7"
-	// kafkaPublicPort is the module's own exposed PLAINTEXT listener (kafka.go's publicPort,
-	// unexported by testcontainers-go/modules/kafka).
+	// kafkaPublicPort is the module's exposed PLAINTEXT listener (unexported by testcontainers-go/modules/kafka).
 	kafkaPublicPort     = "9093/tcp"
 	kafkaStartupTimeout = 180 * time.Second
-	// kafkaClusterID satisfies KF-4(a)'s finding: kafka.Run fails outright ("CLUSTER_ID is
-	// required") unless kafka.WithClusterID is passed explicitly — the module has no default.
+	// kafkaClusterID: kafka.Run fails ("CLUSTER_ID is required") unless kafka.WithClusterID is passed; the module has no default.
 	kafkaClusterID = "kira-test-cluster"
 )
 
-// KafkaFixture is support/kafka.ts's KafkaFixture, plus a side kgo/kadm client pair — the admin
-// half seeds the fixture and gives every producing test its own topic, and the kgo half is
-// what seeder produces the orders messages with.
+// KafkaFixture adds a side kgo/kadm client pair: admin seeds the fixture and gives each producing test its own topic, kgo
+// produces the orders messages.
 type KafkaFixture struct {
 	Config    model.ResolvedConnectionConfig // ready to hand to the adapter
 	Client    *kgo.Client                    // a side client, for seeding and per-test setup only
@@ -47,19 +43,18 @@ type KafkaFixture struct {
 	container testcontainers.Container
 }
 
-// ConnectionID satisfies hasConnectionID (FixtureNodePath's own constraint).
+// ConnectionID satisfies hasConnectionID.
 func (f KafkaFixture) ConnectionID() string { return f.Config.ID }
 
 var kafkaMemo = fixture[KafkaFixture]{reset: resetKafka}
 
-// StartKafka is support/kafka.ts's startKafka. Skips the test when Docker is unreachable.
+// StartKafka starts or reuses the Kafka fixture; it skips the test when Docker is unreachable.
 func StartKafka(t *testing.T) *KafkaFixture {
 	return kafkaMemo.start(t, "kafka container", startKafka)
 }
 
-// StopKafka terminates the memoized container and closes its side client, if ever started. Call
-// once, from the test binary's own TestMain, after m.Run() returns — never from an individual
-// test's t.Cleanup, per fixture.go's own doc comment.
+// StopKafka terminates the memoized container and its side client; call once from TestMain after m.Run(), never from a
+// test's t.Cleanup (see fixture.go).
 func StopKafka() {
 	kafkaMemo.stop(func(f *KafkaFixture) {
 		f.Client.Close()
@@ -72,9 +67,8 @@ const (
 	kafkaReadyTimeout      = 60 * time.Second
 )
 
-// waitKafkaBrokerReady polls a real request: the log-based readiness hook fires before the listener accepts
-// client traffic, so under load the first request (seedKafka's CreateTopics) can see the connection closed.
-// client.Ping uses the production Metadata path.
+// waitKafkaBrokerReady polls a real request: the log-based readiness hook fires before the listener accepts client
+// traffic, so under load seedKafka's first CreateTopics can see the connection closed. Ping uses the Metadata path.
 func waitKafkaBrokerReady(ctx context.Context, client *kgo.Client) error {
 	deadline := time.Now().Add(kafkaReadyTimeout)
 	var lastErr error
@@ -93,13 +87,11 @@ func waitKafkaBrokerReady(ctx context.Context, client *kgo.Client) error {
 }
 
 func startKafka() (*KafkaFixture, error) {
-	// The module's own readiness wait (a log-regex match inside a PostStarts hook, kafka.go's own
-	// Run) takes no configurable timeout option — it is bounded only by the ctx passed to Run
-	// itself, unlike testcontainers.WithWaitStrategyAndDeadline's own deadline parameter.
+	// The module's readiness wait takes no timeout option: it is bounded only by the ctx passed to Run, unlike
+	// WithWaitStrategyAndDeadline.
 	startupCtx, cancel := context.WithTimeout(context.Background(), kafkaStartupTimeout)
 	defer cancel()
 
-	// kafka.WithClusterID is not optional — Run fails outright with "CLUSTER_ID is required" without it.
 	c, err := tckafka.Run(startupCtx, ImageFor("kafka", kafkaImage),
 		tckafka.WithClusterID(kafkaClusterID),
 		testcontainers.WithEnv(map[string]string{"KAFKA_AUTO_CREATE_TOPICS_ENABLE": "false"}),
@@ -149,9 +141,8 @@ func startKafka() (*KafkaFixture, error) {
 	return &KafkaFixture{Config: cfg, Client: client, Admin: admin, container: c}, nil
 }
 
-// resetKafka deletes every user topic and consumer group, waits until the broker lists none, then
-// reseeds. It uses a fresh client: the shared client answers metadata from a 5 s cache, so it would
-// keep listing deleted topics and hide the new ones.
+// resetKafka deletes every user topic and consumer group, waits until the broker lists none, then reseeds, on a fresh
+// client: the shared client's 5 s metadata cache would keep listing deleted topics.
 func resetKafka(f *KafkaFixture) error {
 	ctx := context.Background()
 	client, err := kgo.NewClient(kgo.SeedBrokers(fmt.Sprintf("%s:%d", *f.Config.Host, *f.Config.Port)))
@@ -252,8 +243,7 @@ func createSeedTopic(ctx context.Context, admin *kadm.Client, partitions int32, 
 	return nil
 }
 
-// seedKafka is the Go re-expression of 0005_kafka_seed.ts, seeded from the host with kadm + kgo
-// rather than the broker's own CLI run inside the container.
+// seedKafka seeds from the host with kadm and kgo rather than the broker's CLI inside the container.
 func seedKafka(ctx context.Context, admin *kadm.Client, client *kgo.Client) error {
 	if err := createSeedTopic(ctx, admin, KafkaOrdersPartitionCount, KafkaOrdersTopic); err != nil {
 		return err
@@ -275,9 +265,8 @@ func seedKafka(ctx context.Context, admin *kadm.Client, client *kgo.Client) erro
 		return fmt.Errorf("seed %s: %w", KafkaOrdersTopic, err)
 	}
 
-	// Registers KafkaConsumerGroup with committed offsets and no members — the same state
-	// scenario 6 (kafka.spec.ts) needs, and the same state --reset-offsets --to-earliest --execute
-	// against a group that has never existed produces.
+	// Registers KafkaConsumerGroup with committed offsets and no members: the state `--reset-offsets --to-earliest --execute`
+	// produces for a group that never existed.
 	starts, err := admin.ListStartOffsets(ctx, KafkaOrdersTopic)
 	if err != nil {
 		return fmt.Errorf("list start offsets: %w", err)

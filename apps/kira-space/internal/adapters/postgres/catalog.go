@@ -10,8 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// queryExec is catalog.ts's QueryExecutor: every catalog query goes through it to stay cancellable and
-// command-logged. scan is called once per row.
+// queryExec runs a catalog query so it stays cancellable and command-logged; scan is called once per row.
 type queryExec func(ctx context.Context, sql string, params []any, scan func(pgx.Rows) error) error
 
 // execFor runs queries via RunWithAbortRace on a ctx detached from the op's, so a cancel cannot close the
@@ -61,7 +60,7 @@ func databasePath(segments ...model.PathSegment) string {
 	return model.EncodePath(segments)
 }
 
-// listDatabases is catalog.ts's listDatabases.
+// listDatabases lists the server's databases as tree nodes.
 func listDatabases(ctx context.Context, exec queryExec, currentDatabase string) ([]model.TreeNode, error) {
 	var nodes []model.TreeNode
 	err := exec(ctx, `SELECT datname AS name,
@@ -89,7 +88,7 @@ func listDatabases(ctx context.Context, exec queryExec, currentDatabase string) 
 	return nodes, err
 }
 
-// listSchemas is catalog.ts's listSchemas. system schemas are hidden.
+// listSchemas lists a database's schemas; system schemas are hidden.
 func listSchemas(ctx context.Context, exec queryExec, databaseSegment string) ([]model.TreeNode, error) {
 	var nodes []model.TreeNode
 	err := exec(ctx, `SELECT nspname AS name
@@ -118,8 +117,8 @@ var relkindToNodeKind = map[string]string{
 	"r": "table", "p": "table", "v": "view", "m": "matview", "S": "sequence",
 }
 
-// listRelationsAndFunctions is catalog.ts's listRelationsAndFunctions. a schema's children are the
-// objects themselves, no Tables/Views folder nodes; functions share the level.
+// listRelationsAndFunctions lists a schema's children: the objects themselves with no Tables/Views folder nodes, functions
+// sharing the level.
 func listRelationsAndFunctions(ctx context.Context, exec queryExec, databaseSegment, schema string) ([]model.TreeNode, error) {
 	var nodes []model.TreeNode
 	err := exec(ctx, `SELECT c.relname AS name, c.relkind,
@@ -224,15 +223,14 @@ func listPartitions(ctx context.Context, exec queryExec, databaseSegment, schema
 	return nodes, err
 }
 
-// RelationInfo is catalog.ts's RelationInfo.
+// RelationInfo is a relation's OID, comment and row estimate.
 type RelationInfo struct {
 	OID         string
 	Comment     *string
 	RowEstimate *int64
 }
 
-// getRelationInfo is catalog.ts's getRelationInfo — describe()'s own OID lookup, also pulling the
-// comment and row estimate so ObjectMeta doesn't need a second round trip.
+// getRelationInfo is Describe's OID lookup, also pulling the comment and row estimate so ObjectMeta needs no second round trip.
 func getRelationInfo(ctx context.Context, exec queryExec, schema, table string) (RelationInfo, error) {
 	var info RelationInfo
 	found := false
@@ -261,8 +259,7 @@ func getRelationInfo(ctx context.Context, exec queryExec, schema, table string) 
 	return info, nil
 }
 
-// listColumns is catalog.ts's listColumns. Raw columns, IsPrimaryKey left false — callers fold in
-// the primary-key column list from listIndexes before exposing this as ColumnMeta.
+// listColumns returns raw columns with IsPrimaryKey false; callers fold in the primary-key list from listIndexes.
 func listColumns(ctx context.Context, exec queryExec, schema, table string) ([]model.ColumnMeta, error) {
 	var columns []model.ColumnMeta
 	err := exec(ctx, `SELECT a.attname AS name, a.attnum AS position,
@@ -340,7 +337,7 @@ func listSchemaColumns(ctx context.Context, exec queryExec, schema string) ([]mo
 	return out, nil
 }
 
-// listIndexes is catalog.ts's listIndexes.
+// listIndexes lists a relation's indexes.
 func listIndexes(ctx context.Context, exec queryExec, relOID string) ([]model.IndexMeta, error) {
 	var indexes []model.IndexMeta
 	err := exec(ctx, `SELECT i.relname AS name, ix.indisunique AS unique, ix.indisprimary AS primary, ix.indpred IS NOT NULL AS partial,
@@ -361,26 +358,24 @@ func listIndexes(ctx context.Context, exec queryExec, relOID string) ([]model.In
 	return indexes, err
 }
 
-// ReadTarget is catalog.ts's ReadTarget.
+// ReadTarget is the read path's view of a relation.
 type ReadTarget struct {
 	OID           string
 	QualifiedName QualifiedName
 	Columns       []model.ColumnMeta
 	// PrimaryKey is nil when the relation has none.
 	PrimaryKey []string
-	// UniqueKeys are unique indexes whose columns are all NOT NULL — keyset tiebreaker
-	// candidates.
+	// UniqueKeys are unique indexes whose columns are all NOT NULL: keyset tiebreaker candidates.
 	UniqueKeys [][]string
 }
 
-// QualifiedName is the schema/relation pair every SQL statement this package builds quotes and
-// joins itself — never interpolated raw.
+// QualifiedName is the schema/relation pair every SQL statement here quotes and joins itself, never interpolated raw.
 type QualifiedName struct {
 	Schema, Relation string
 }
 
-// getReadTarget is catalog.ts's getReadTarget — the read path's relation shape in one shot,
-// resolved fresh on every uncached read, in the same op, right before the data statement.
+// getReadTarget resolves the read path's relation shape in one shot, fresh on every uncached read, right before the data
+// statement.
 func getReadTarget(ctx context.Context, exec queryExec, schema, relation string) (ReadTarget, error) {
 	info, err := getRelationInfo(ctx, exec, schema, relation)
 	if err != nil {
@@ -484,8 +479,8 @@ func edgesToForeignKeys(edges []foreignKeyEdge, databaseSegment string) []model.
 	return metas
 }
 
-// listForeignKeys is catalog.ts's listForeignKeys — outbound (this table's own FKs): columns are
-// mine (conkey, since conrelid = me); referencedPath/referencedColumns describe the other table.
+// listForeignKeys lists outbound FKs: columns are this table's (conkey, conrelid = me); referencedPath and
+// referencedColumns describe the other table.
 func listForeignKeys(ctx context.Context, exec queryExec, relOID, databaseSegment string) ([]model.ForeignKeyMeta, error) {
 	edges, err := queryForeignKeyEdges(ctx, exec, relOID, "outbound")
 	if err != nil {
@@ -494,8 +489,7 @@ func listForeignKeys(ctx context.Context, exec queryExec, relOID, databaseSegmen
 	return edgesToForeignKeys(edges, databaseSegment), nil
 }
 
-// listReferencedBy is catalog.ts's listReferencedBy: see queryForeignKeyEdges' own comment for the
-// inbound/outbound mirror-image rule.
+// listReferencedBy lists inbound FKs, the mirror image of listForeignKeys (see queryForeignKeyEdges).
 func listReferencedBy(ctx context.Context, exec queryExec, relOID, databaseSegment string) ([]model.ForeignKeyMeta, error) {
 	edges, err := queryForeignKeyEdges(ctx, exec, relOID, "inbound")
 	if err != nil {

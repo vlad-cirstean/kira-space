@@ -9,9 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// ExplainPlanCase drives ExplainPlan. Path is the console context the statements run under.
-// FullScan must estimate at least MinRows; Point must estimate under MaxPointRows (engines whose
-// estimate is block-granular pass a looser bound).
+// ExplainPlanCase drives ExplainPlan; Path is the console context. FullScan must estimate at least MinRows, Point under
+// MaxPointRows (block-granular engines pass a looser bound).
 type ExplainPlanCase struct {
 	Path         model.NodePath
 	FullScan     string
@@ -20,9 +19,8 @@ type ExplainPlanCase struct {
 	MaxPointRows int64
 }
 
-// ExplainPlan asserts the EXPLAIN statements of the DB MCP expensive-query check (queryplan.StatementsFor)
-// run on the read lane's read-only session and parse into a plan whose row estimate separates a full scan
-// from a point read; engines without an estimate (sqlite) must still parse.
+// ExplainPlan asserts queryplan.StatementsFor's EXPLAIN statements run on the read lane's read-only session and parse into
+// a plan whose row estimate separates a full scan from a point read; sqlite, with no estimate, must still parse.
 func ExplainPlan(c ExplainPlanCase) Scenario {
 	return Scenario{
 		Name:     "explain: the composed EXPLAIN runs on the lane and parses",
