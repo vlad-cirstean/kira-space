@@ -1,4 +1,4 @@
--- §9.1 dataset for packages/db-fixtures/clickhouse.spec.ts — a port of 0008_mysql_seed.sql (P36 D36), not a
+-- Dataset for packages/db-fixtures/clickhouse.spec.ts — a port of 0008_mysql_seed.sql, not a
 -- copy: the same object graph, translated into ClickHouse's own grammar, so the same scenarios
 -- assert the same things wherever the two engines can agree. Every divergence is a documented
 -- engine difference, not an oversight:
@@ -173,8 +173,8 @@ CREATE TABLE order_items (
   order_id   UInt32,
   product_id UInt32,
   quantity   UInt32 DEFAULT 1,
-  -- F18: ClickHouse does have a CHECK catalog (system.constraints), unlike SQLite's own gap
-  -- (P35 D24) — this is the row definition.ts's constraints section round-trips (scenario 40).
+  -- ClickHouse does have a CHECK catalog (system.constraints), unlike SQLite's own gap
+  -- — this is the row definition.ts's constraints section round-trips (scenario 40).
   CONSTRAINT order_items_quantity_positive CHECK quantity > 0
 ) ENGINE = MergeTree ORDER BY id;
 
@@ -313,7 +313,7 @@ INSERT INTO no_sorting_key (id, value) VALUES (1, 'a'), (2, 'b');
 -- -------------------------------------------------------------------------------------------
 -- big_rows (6/38/45) — the table only; the 1,000,000 rows are inserted right here, as one
 -- statement fed by ClickHouse's own numbers() table function — no client-side chunking, unlike
--- MariaDB's seq_1_to_N or MySQL's six-way digit cross join (P34 D28).
+-- MariaDB's seq_1_to_N or MySQL's six-way digit cross join.
 -- -------------------------------------------------------------------------------------------
 CREATE TABLE big_rows (
   id      UInt32,

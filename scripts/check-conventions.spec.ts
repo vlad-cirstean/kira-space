@@ -525,6 +525,24 @@ describe('N21 history in comments', () => {
     expect(historyCommentHits('a.go', '// G24 D15')).toHaveLength(1);
     expect(historyCommentHits('a.go', 'x := 1 // see docs/v0.3.29/plans/P802.md')).toHaveLength(2);
   });
+  test('decision ids and sql comments hit', () => {
+    expect(historyCommentHits('a.go', '// shared shape (I2-28)')).toHaveLength(1);
+    expect(historyCommentHits('a.go', '// the plan (OQ-3)')).toHaveLength(1);
+    expect(historyCommentHits('0001_x.sql', '-- P804: drop it')).toHaveLength(1);
+    expect(historyCommentHits('0001_x.sql', "SELECT 'P804'; -- T2-5")).toHaveLength(1);
+    expect(historyCommentHits('0001_x.sql', "DELETE FROM t WHERE k = 'P804';")).toEqual([]);
+  });
+  test('conventions-allow N21 exempts its line and the next', () => {
+    expect(
+      historyCommentHits('a.go', '// conventions-allow N21: P99 is a percentile\n// p P99 latency'),
+    ).toEqual([]);
+    expect(
+      historyCommentHits('a.go', 'x := 1 // P99 latency, conventions-allow N21: percentile'),
+    ).toEqual([]);
+    expect(
+      historyCommentHits('a.go', '// conventions-allow N21: P99\n// ok\n// P99 again'),
+    ).toHaveLength(1);
+  });
   test('strings, living-doc refs and URLs in code pass', () => {
     expect(historyCommentHits('a.ts', "const t = 'P800';")).toEqual([]);
     expect(historyCommentHits('a.ts', '// ARCHITECTURE.md \u00a73')).toEqual([]);

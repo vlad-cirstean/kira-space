@@ -1,4 +1,4 @@
--- P760: Kibana is no longer a connection kind. Its rows go; foreign keys cascade to tabs, saved queries,
+-- Kibana is no longer a connection kind. Its rows go; foreign keys cascade to tabs, saved queries,
 -- mask rules, reviewed columns, filter history and metadata cache, and null op_log.connection_id.
 -- The connection file stays on disk and loads as invalid, with no last good value left to serve.
 DELETE FROM connections WHERE kind = 'kibana';

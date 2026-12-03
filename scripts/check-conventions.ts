@@ -42,8 +42,9 @@
  *
  * N21 no history in comments: a phase id (`P` plus digits), a plan section mark (the section sign, except in a
  * living-doc ref such as `PACKAGING.md`), a plan iteration (`iter` plus digit), a plan decision id pair (letter, digits,
- * `D`/`F`, digits) or a `docs/v<ch>/`/`plans/P`-digits pointer in a comment line of tracked Go, TS, Vue, CSS, Astro,
- * shell and YAML sources.
+ * `D`/`F`, digits), a review or decision id (`I` or `T`, digit, hyphen, digits; or `OQ`, hyphen, digits) or a `docs/v<ch>/`/`plans/P`-digits pointer in a
+ * comment line of tracked Go, TS, Vue, CSS, Astro, shell, YAML and SQL sources. A comment that must name such a token
+ * (a percentile such as `P99`) carries `conventions-allow N21: reason` on its line or the line before.
  *
  * No pending list: every hit fails. N6 also fails on any retired-code registry (`Legacy` in Go, `LEGACY_ERROR_CODES` in TS).
  */
@@ -1241,12 +1242,14 @@ const N21_SKIP: readonly RegExp[] = [
   /^apps\/kira-space\/tests\/unit\/support\/fixtures\/ade-v2-mockup-logic\.js$/,
   /^scripts\/check-conventions\.spec\.ts$/,
 ];
-const N21_EXT = /\.(?:go|tsx?|mts|m?js|vue|css|astro|sh|ya?ml)$|^\.githooks\//;
+const N21_EXT = /\.(?:go|tsx?|mts|m?js|vue|css|astro|sh|ya?ml|sql)$|^\.githooks\//;
+const N21_ALLOW = /conventions-allow N21:/;
 const N21_PATTERNS: readonly [RegExp, string][] = [
   [/\bP\d{2,4}[a-z]?\b/, 'phase id in a comment: say why, not when'],
   [/§(?<!\.md\s*§)/, 'plan section mark in a comment'],
   [/\biter(?:ation)?\s?\d\b/, 'plan iteration in a comment'],
   [/\b[CGM]\d{1,2}\s+(?:D|F)\d{1,2}\b/, 'plan decision id in a comment'],
+  [/\b(?:[IT]\d|OQ)-\d{1,3}\b/, 'review or decision id in a comment'],
   [/docs\/v\d+\.\d+\.\d+\/|\bplans\/P\d/, 'pointer to a chapter plan (deleted at close)'],
 ];
 
@@ -1258,6 +1261,11 @@ function commentText(path: string, line: string): string | null {
     const i = line.indexOf(' # ');
     return i >= 0 ? line.slice(i) : null;
   }
+  if (/\.sql$/.test(path)) {
+    if (/^\s*--/.test(line)) return line;
+    const i = line.indexOf(' -- ');
+    return i >= 0 ? line.slice(i) : null;
+  }
   if (/^\s*(?:\/\/|\/\*|\*|<!--)/.test(line)) return line;
   const m = / \/\/| \/\*|<!--/.exec(line);
   return m ? line.slice(m.index) : null;
@@ -1266,9 +1274,12 @@ function commentText(path: string, line: string): string | null {
 /** N21: a phase id, plan section, iteration, decision id or plan pointer in a comment. */
 export function historyCommentHits(path: string, source: string): Hit[] {
   const hits: Hit[] = [];
-  source.split('\n').forEach((line, i) => {
+  const lines = source.split('\n');
+  lines.forEach((line, i) => {
     const text = commentText(path, line);
     if (text === null) return;
+    if (N21_ALLOW.test(text) || (i > 0 && N21_ALLOW.test(commentText(path, lines[i - 1]) ?? '')))
+      return;
     for (const [re, message] of N21_PATTERNS) {
       if (!re.test(text)) continue;
       hits.push({ rule: 'N21', path: `${path}:${i + 1}`, message });

@@ -1,4 +1,4 @@
--- P773: the Kubernetes module and the api_request tool are gone; kubectl and curl run through exec.
+-- The Kubernetes module and the api_request tool are gone; kubectl and curl run through exec.
 -- Exposed clusters that ran reads without asking become allow-read kubectl rules, unexposed clusters become
 -- deny rules. Review leaves fold into dbMcp.execReview, "never ask" into the curl defaults, apiScripts
 -- becomes scripts. Unreadable stored rules (a non-array) are left alone: they keep exec refusing.

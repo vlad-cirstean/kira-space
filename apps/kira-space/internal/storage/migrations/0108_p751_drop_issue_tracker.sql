@@ -1,4 +1,4 @@
--- P751: acli and the issue tracker are gone. Drop the Jira issue snapshots, the tracking.issue setting
+-- Acli and the issue tracker are gone. Drop the Jira issue snapshots, the tracking.issue setting
 -- and the acli call history. ade_tracked_items rebuilds without the 'issue' kind; no table references it.
 CREATE TABLE ade_tracked_items_new (
   task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,

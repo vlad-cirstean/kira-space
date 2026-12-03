@@ -1,4 +1,4 @@
--- P643: proofs live in task folders. A step is identified by its id in proof.md (step_key), a session
+-- Proofs live in task folders. A step is identified by its id in proof.md (step_key), a session
 -- belongs to the proof folder proofs/<slug>/ of its task link, and a pending edit proposes its own
 -- name and summary. Existing steps get the id s<ordinal> the migration export writes.
 ALTER TABLE proof_steps ADD COLUMN step_key TEXT NOT NULL DEFAULT '';

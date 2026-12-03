@@ -1,5 +1,5 @@
 -- kira:foreign-keys off
--- P571: task kind 'orchestrator', ade_tasks.parent_id (a child's orchestrator), handover sources
+-- Task kind 'orchestrator', ade_tasks.parent_id (a child's orchestrator), handover sources
 -- 'orchestrator', 'pass' and 'child', ade_task_handovers.from_task_id (the child behind a mirrored row).
 -- Eleven tables reference ade_tasks, so both tables rebuild in place with foreign keys off.
 CREATE TABLE ade_tasks_new (

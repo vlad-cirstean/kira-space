@@ -1,4 +1,4 @@
--- P603: one MCP switch and one approval mode per cluster, like scripts. Never widens access:
+-- One MCP switch and one approval mode per cluster, like scripts. Never widens access:
 -- a cluster turns on only if some operation was prompt or allow; it runs without asking only if every
 -- operation was allow. Any other stored word counts as deny.
 ALTER TABLE kube_clusters ADD COLUMN mcp_enabled INTEGER NOT NULL DEFAULT 0 CHECK (mcp_enabled IN (0, 1));

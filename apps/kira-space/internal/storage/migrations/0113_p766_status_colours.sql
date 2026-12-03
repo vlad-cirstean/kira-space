@@ -1,5 +1,5 @@
 -- kira:foreign-keys off
--- P766: task statuses get their own 9-colour palette (grey, red, orange, amber, green, cyan, blue, purple,
+-- Task statuses get their own 9-colour palette (grey, red, orange, amber, green, cyan, blue, purple,
 -- pink). The 16 old names map to the nearest OKLCH hue; brown is a desaturated orange. ade_task_status_defaults
 -- and ade_tasks reference the table, so it rebuilds in place with foreign keys off.
 CREATE TABLE ade_task_statuses_new (

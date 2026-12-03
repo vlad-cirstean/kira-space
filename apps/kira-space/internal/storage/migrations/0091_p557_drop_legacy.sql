@@ -1,5 +1,5 @@
 -- Drops state only pre-v0.3.1 builds wrote: numeric review comment ids, http tabs saved with
--- bodyMode 'json', the P552 repair log and the one-time fold and export markers.
+-- bodyMode 'json', the repair log and the one-time fold and export markers.
 UPDATE ade_runs
 SET spec_json = json_set(
   spec_json, '$.commentIds',
