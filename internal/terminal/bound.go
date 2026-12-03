@@ -90,7 +90,8 @@ type OpenResult struct {
 
 type WriteArgs struct {
 	TerminalID string `json:"terminalId"`
-	Data       string `json:"data"`
+	// Data is base64: keystrokes are not always valid UTF-8 (paste, Alt-meta, mouse reports).
+	Data string `json:"data"`
 }
 
 type ResizeArgs struct {

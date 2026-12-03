@@ -124,7 +124,9 @@ type Service struct {
 	o      Options
 	mirror *mirror
 
-	opMu        sync.Mutex
+	// opMu serializes everything that reads or writes config files and .sync.
+	opMu sync.Mutex
+	// mu guards the fields below; held only briefly.
 	mu          sync.Mutex
 	loaded      bool
 	set         Settings
@@ -137,10 +139,12 @@ type Service struct {
 
 	fetchMu sync.Mutex
 
+	// refreshMu guards the coalescing flags of RefreshAsync.
 	refreshMu     sync.Mutex
 	refreshing    bool
 	refreshQueued bool
-	refreshRun    func()
+	// refreshRun is one refresh pass; a field so a test can count passes.
+	refreshRun func()
 
 	timerMu sync.Mutex
 	timer   *time.Timer
@@ -171,6 +175,7 @@ func New(o Options) *Service {
 
 func (s *Service) now() time.Time { return s.o.Now() }
 
+// load reads settings and state once. mu is held.
 func (s *Service) load() error {
 	if s.loaded {
 		return nil
@@ -211,6 +216,7 @@ func (s *Service) Stop() {
 	s.cancel()
 }
 
+// statusLocked builds the status. mu is held.
 func (s *Service) statusLocked() Status {
 	st := Status{Problem: s.st.Problem, Fetching: s.fetching, Modules: []ModuleInfo{}}
 	if s.interrupted {
