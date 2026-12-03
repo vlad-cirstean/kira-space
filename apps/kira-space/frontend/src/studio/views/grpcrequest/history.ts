@@ -4,9 +4,7 @@ import { createHistoryQueries } from '../../api/state/history';
 import { findGrpcRequestTab } from '../../api/tabs';
 import { control } from '../../bridge/control';
 
-// The per-tab gRPC history UI state — mirrors
-// views/httprequest/history.ts over grpc_call_history, sharing api/state/history.ts's
-// createHistoryQueries. gRPC has no compare selection; its Extra is the list filter.
+// Per-tab gRPC history UI state, mirroring views/httprequest/history.ts over grpc_call_history with api/state/history.ts createHistoryQueries. No compare selection; Extra is the list filter.
 const history = createHistoryQueries<
   GrpcCallHistoryEntry,
   GrpcCallSnapshot,
