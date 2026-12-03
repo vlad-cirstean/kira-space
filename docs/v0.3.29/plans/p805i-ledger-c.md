@@ -10,6 +10,7 @@
 - apps/kira-space/internal/preconnect/supervisor.go:144 (70 words): multi-step contract, Start.
 - apps/kira-space/internal/preconnect/supervisor.go:470 (62 words): multi-step invariant, killEntry signalling.
 - apps/kira-space/internal/mcpauth/token.go:99 (54 words): security model, plaintext helper mirror exception.
+- apps/kira-space/internal/postman/body.go:176 (40 words): security model, imported src is attacker-controlled.
 
 ## Cross-stream
 

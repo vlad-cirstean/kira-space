@@ -20,20 +20,18 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// CollectionsService wraps each method with a guard and ipcerr translation, like QueriesService. Go reads and writes the
-// file (renderer chunking would take 20-100 round trips for a 10-50 MB collection); no op-log row, a left-panel import has no tab.
+// CollectionsService guards and translates errors like QueriesService; Go reads and writes the
+// file, as renderer chunking of 10-50 MB would take 20-100 round trips.
 type CollectionsService struct {
 	Deps  appcore.Deps
 	Files *apifiles.Store
 }
 
-// CollectionSummary and ItemSummary are the flat row shapes the tree renders from; the renderer builds the tree.
 type CollectionSummary = model.Collection
 
 // ItemSummary is model.CollectionItem under the name the renderer's mirror uses.
 type ItemSummary = model.CollectionItem
 
-// CollectionsTree is one List() answer: flat arrays, one call per panel mount, no N+1.
 type CollectionsTree struct {
 	Collections []CollectionSummary `json:"collections"`
 	Items       []ItemSummary       `json:"items"`
@@ -51,8 +49,8 @@ type CollectionsItemArgs struct {
 	ItemID string `json:"itemId"`
 }
 
-// readErr maps a saved-request read failure: a missing item is E_NOT_FOUND, a folder or
-// other-protocol item is E_BAD_REQUEST, everything else (including corrupt stored JSON) E_INTERNAL.
+// readErr maps a read failure: missing is E_NOT_FOUND, a folder or other-protocol item
+// E_BAD_REQUEST, anything else (corrupt JSON too) E_INTERNAL.
 func readErr[T any](v T, err error) (T, error) {
 	var zero T
 	switch {
@@ -90,8 +88,8 @@ type CollectionsSaveRequestArgs struct {
 	ExpectName *string             `json:"expectName,omitempty"`
 }
 
-// SaveRequest replaces the request's node in its collection file and answers with the item row the
-// file now projects to.
+// SaveRequest replaces the request's node in its file and answers with the item row it now projects
+// to.
 func (s *CollectionsService) SaveRequest(args CollectionsSaveRequestArgs) (ItemSummary, error) {
 	if args.ItemID == "" {
 		return ItemSummary{}, ipcerr.Required("itemId")
@@ -125,7 +123,7 @@ type CollectionsSaveGrpcRequestArgs struct {
 	ExpectName *string                 `json:"expectName,omitempty"`
 }
 
-// saveItemErr is a save's failure: a changed item answers E_CONFLICT with details.changed.
+// saveItemErr: a changed item answers E_CONFLICT with details.changed.
 func saveItemErr(err error) error {
 	if errors.Is(err, apifiles.ErrRequestChanged) {
 		e := ipcerr.T(ipcerr.CodeConflict, "backend.studio.collection.requestChanged.body", nil)
@@ -188,7 +186,6 @@ type CollectionsCreateItemArgs struct {
 	Request      *model.SavedRequest `json:"request"`
 }
 
-// CreateItem appends a folder or a request to the collection file.
 func (s *CollectionsService) CreateItem(args CollectionsCreateItemArgs) (ItemSummary, error) {
 	if args.CollectionID == "" {
 		return ItemSummary{}, ipcerr.Required("collectionId")
@@ -221,7 +218,6 @@ type CollectionsCreateGrpcItemArgs struct {
 	Request      *model.SavedGrpcRequest `json:"request"`
 }
 
-// CreateGrpcItem is CreateItem's gRPC sibling: always a request, never a folder.
 func (s *CollectionsService) CreateGrpcItem(args CollectionsCreateGrpcItemArgs) (ItemSummary, error) {
 	if args.CollectionID == "" {
 		return ItemSummary{}, ipcerr.Required("collectionId")
@@ -252,15 +248,14 @@ func (s *CollectionsService) createItem(collectionID string, parentID *string, n
 	return readErr(s.Deps.Repos.Collections.GetItem(id))
 }
 
-// CollectionsTargetArgs names a row in either table, 'collection' or 'item', so the renderer never has
-// to know which one a tree row lives in.
+// CollectionsTargetArgs names a 'collection' or 'item' row, so the renderer need not know which
+// table a tree row lives in.
 type CollectionsTargetArgs struct {
 	ID     string `json:"id"`
 	Target string `json:"target"`
 	Name   string `json:"name,omitempty"`
 }
 
-// Rename sets the name of a collection or an item in its file; the file stem stays.
 func (s *CollectionsService) Rename(args CollectionsTargetArgs) error {
 	if args.ID == "" {
 		return ipcerr.Required("id")
@@ -300,8 +295,8 @@ type CollectionsMoveItemsArgs struct {
 	BeforeID     *string  `json:"beforeId"`
 }
 
-// MoveItems moves requests and folders, each with its subtree, under parentId (null is the
-// collection root) of collectionId, before beforeId or last when null.
+// MoveItems moves requests and folders with subtrees under parentId (null is the root) before
+// beforeId (null is last).
 func (s *CollectionsService) MoveItems(args CollectionsMoveItemsArgs) (map[string]string, error) {
 	if len(args.ItemIDs) == 0 {
 		return nil, ipcerr.Required("itemIds")
@@ -320,7 +315,6 @@ type CollectionsReorderCollectionsArgs struct {
 	IDs []string `json:"ids"`
 }
 
-// ReorderCollections puts the listed collections first, in that order; ids left out keep their order after.
 func (s *CollectionsService) ReorderCollections(args CollectionsReorderCollectionsArgs) error {
 	if len(args.IDs) == 0 {
 		return ipcerr.Required("ids")
@@ -331,8 +325,8 @@ func (s *CollectionsService) ReorderCollections(args CollectionsReorderCollectio
 	return nil
 }
 
-// apiFilesErr maps a config file write failure: a missing row or item is E_NOT_FOUND, a broken or
-// refused file E_BAD_REQUEST, a file changed twice during the write E_CONFLICT.
+// apiFilesErr maps a write failure: missing row or item is E_NOT_FOUND, a broken or refused file
+// E_BAD_REQUEST, a file changed twice E_CONFLICT.
 func apiFilesErr(err error) error {
 	var broken *apifiles.BrokenError
 	var invalid *apifiles.InvalidError
@@ -359,7 +353,6 @@ func apiFilesErr(err error) error {
 	return ipcerr.Wrap(err)
 }
 
-// ImportWarning is one counted class of the app quietly doing something other than what the file said.
 type ImportWarning struct {
 	Kind   string `json:"kind"`
 	Count  int    `json:"count"`
@@ -372,7 +365,8 @@ type ImportReport struct {
 	Name         string `json:"name"`
 	Folders      int    `json:"folders"`
 	Requests     int    `json:"requests"`
-	// SecretsUnset names the secret variables that arrived with no value: a collection import seals none.
+	// SecretsUnset names the secret variables that arrived with no value: a collection import seals
+	// none.
 	SecretsUnset []string        `json:"secretsUnset"`
 	Warnings     []ImportWarning `json:"warnings"`
 }
@@ -385,7 +379,7 @@ var importWarningKinds = []string{
 	postman.WarnInlineFileContent, postman.WarnDisabledBody, postman.WarnMissingRequest, postman.WarnMalformedItem,
 }
 
-// importWarningDetail holds one sentence per warning kind; here, not in internal/postman, because they are UI text.
+// internal/postman.
 func importWarningDetail(kind string, n int) string {
 	c := strconv.Itoa(n)
 	switch kind {
@@ -435,8 +429,7 @@ type EnvironmentImportReport struct {
 	Warnings     []ImportWarning `json:"warnings"`
 }
 
-// ImportFileResult is one picked file's outcome. Kind is "collection" or "environment", "" when the
-// file failed (Error then carries the reason).
+// (Error says why).
 type ImportFileResult struct {
 	Path        string                   `json:"path"`
 	FileName    string                   `json:"fileName"`
@@ -451,8 +444,8 @@ type ImportResult struct {
 	Files []ImportFileResult `json:"files"`
 }
 
-// Import parses each file and writes it: a collection as rows in one transaction, an environment as
-// one environment row. Only paths cross the bridge, never file bytes.
+// Import parses and writes each file: a collection in one transaction, an environment as one row;
+// only paths cross the bridge.
 func (s *CollectionsService) Import(args CollectionsImportArgs) (ImportResult, error) {
 	if len(args.Paths) == 0 {
 		return ImportResult{}, ipcerr.Required("paths")
@@ -488,7 +481,6 @@ func (s *CollectionsService) Import(args CollectionsImportArgs) (ImportResult, e
 	return result, nil
 }
 
-// importErrorMessage is the user-facing text of a coded error, or the plain error text.
 func importErrorMessage(err error) string {
 	var coded *ipcerr.Error
 	if errors.As(err, &coded) {
@@ -497,8 +489,8 @@ func importErrorMessage(err error) string {
 	return err.Error()
 }
 
-// importedFile is what one importFile call wrote. treeCommitted stays true when a collection
-// committed and a later step failed, so other windows still see the partial state.
+// importedFile is what importFile wrote; treeCommitted stays true when a collection committed and a
+// later step failed, so other windows see the partial state.
 type importedFile struct {
 	collection    *ImportReport
 	environment   *EnvironmentImportReport
@@ -515,8 +507,8 @@ func (s *CollectionsService) importFile(path string) (importedFile, error) {
 
 	parsed, err := postman.ParseFile(f)
 	if err != nil {
-		// A refusal here is about the file's own content (version gate, or JSON that is not a
-		// Postman export at all), which is the user's to fix — not an internal failure.
+		// A refusal here concerns the file's own content (version gate, non-Postman JSON), the
+		// user's to fix, not an internal failure.
 		return importedFile{}, ipcerr.BadRequest(err.Error())
 	}
 	if parsed.Environment != nil {
@@ -601,8 +593,8 @@ type CollectionsExportArgs struct {
 	Path         string `json:"path"`
 }
 
-// writeExportFile streams to an atomic fileservice write next to the target and renames it over the
-// target only once write has fully succeeded, so a failed re-export never destroys a good file.
+// writeExportFile writes atomically beside the target and renames only on full success, so a failed
+// re-export never destroys a good file.
 func writeExportFile(path string, write func(io.Writer) error) error {
 	p, err := fileservice.Host().Create(path, fileservice.WriteOptions{Perm: 0o600, KeepPerm: true})
 	if err != nil {
@@ -621,8 +613,8 @@ func writeExportFile(path string, write func(io.Writer) error) error {
 	return nil
 }
 
-// ExportReport: a secret is written valueless and SecretCount tells the renderer. SkippedGrpc counts gRPC items
-// skipped because Postman v2.1 cannot represent them; skipping silently would break the round-trip promise.
+// ExportReport: secrets are written valueless (SecretCount); SkippedGrpc counts gRPC items Postman
+// v2.1 cannot represent, as silent skipping breaks the round trip.
 type ExportReport struct {
 	SecretCount int `json:"secretCount"`
 	SkippedGrpc int `json:"skippedGrpc"`

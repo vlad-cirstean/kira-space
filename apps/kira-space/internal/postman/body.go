@@ -1,5 +1,6 @@
-// body.go translates bodies both ways. Postman has one `raw` mode with an options.raw.language sub-field plus `graphql`;
-// this app has none|raw|code|urlencoded|formdata|file: `raw` is plain text, `code` holds the other four languages via codeLanguage.
+// body.go translates bodies both ways: Postman has one `raw` mode (options.raw.language) plus
+// `graphql`; this app has none|raw|code|urlencoded|formdata|file, `code` holding the other
+// languages via codeLanguage.
 
 package postman
 
@@ -11,13 +12,13 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// postmanCodeLanguages is a map[string]bool literal read as text by tests/unit/go-ts-vocabulary-parity.spec.ts against
-// CODE_LANGUAGES (http.ts): keep it a literal, or a TypeScript-added language would import as plain `raw` and stop exporting.
+// postmanCodeLanguages stays a map literal that tests/unit/go-ts-vocabulary-parity.spec.ts reads as
+// text against CODE_LANGUAGES, else a new language would import as plain `raw`.
 var postmanCodeLanguages = map[string]bool{
 	"javascript": true, "json": true, "html": true, "xml": true,
 }
 
-// savedBody is the body half of a SavedRequest, the fields the unchanged-verbatim comparison covers, so import and comparison agree.
+// savedBody is a SavedRequest's body half, the fields the unchanged-verbatim comparison covers.
 type savedBody struct {
 	BodyMode     string
 	Body         string
@@ -50,14 +51,14 @@ func bodyOf(r model.SavedRequest) savedBody {
 	}
 }
 
-// defaultBody is what an absent, null or mode-less `body` imports as; codeLanguage defaults to 'json' like
-// httpRequestTabStateSchema's field, so Validate() on a never-had-a-body request passes.
+// defaultBody is what an absent, null or mode-less `body` imports as; codeLanguage 'json' like the
+// tab schema, so Validate() passes.
 func defaultBody() savedBody {
 	return savedBody{BodyMode: "none", CodeLanguage: "json", URLEncoded: []model.SavedField{}, FormData: []model.SavedFormField{}}
 }
 
-// importBody is the import half; rep is optional: Parse passes one to count warnings, the comparison passes nil so
-// re-deriving a stored body does not re-report.
+// importBody is the import half; rep is optional: Parse counts warnings, the comparison passes nil
+// to avoid re-reporting.
 func importBody(raw json.RawMessage, rep *Report) savedBody {
 	out := defaultBody()
 	obj := decodeObject(raw)
@@ -76,8 +77,8 @@ func importBody(raw json.RawMessage, rep *Report) savedBody {
 			out.BodyMode, out.Code, out.CodeLanguage = "code", text, language
 			return out
 		}
-		// Absent, "text", or an unrecognised value: `options` is untyped in the schema, so the
-		// value is free-form and must degrade rather than fail.
+		// Absent, "text" or unrecognised: `options` is untyped and free-form, so it degrades rather
+		// than fails.
 		out.BodyMode, out.Body = "raw", text
 		return out
 	case "urlencoded":
@@ -91,8 +92,8 @@ func importBody(raw json.RawMessage, rep *Report) savedBody {
 		out.BinaryFile = importFileBody(obj["file"], rep)
 		return out
 	case "graphql":
-		// Import as code·json with the GraphQL-over-HTTP envelope this app would send, so the request stays runnable. Untouched it
-		// round-trips (re-emits mode:'graphql'); edited it exports as raw + json, as this app has no GraphQL mode.
+		// Import as code·json with the GraphQL-over-HTTP envelope, so the request stays runnable;
+		// untouched it re-emits mode:'graphql', edited it exports as raw + json.
 		out.BodyMode, out.CodeLanguage = "code", "json"
 		out.Code = graphqlEnvelope(obj["graphql"])
 		if rep != nil {
@@ -103,8 +104,8 @@ func importBody(raw json.RawMessage, rep *Report) savedBody {
 	return out
 }
 
-// rawLanguage reads options.raw.language — a documented Postman convention the published schema
-// does not type at all, so it is a free-form string with five known values, never an enum.
+// rawLanguage reads options.raw.language, an untyped Postman convention: a free-form string, never
+// an enum.
 func rawLanguage(raw json.RawMessage) string {
 	options := decodeObject(raw)
 	if options == nil {
@@ -118,8 +119,8 @@ func rawLanguage(raw json.RawMessage) string {
 	return language
 }
 
-// importKeyValueRows decodes a Postman key/value array — the shared row shape a url-encoded body
-// row and a header row both use (name/value/disabled/description) — into SavedHeader values.
+// importKeyValueRows decodes a Postman key/value array (url-encoded body or header rows) into
+// SavedHeader values.
 func importKeyValueRows(raw json.RawMessage) []model.SavedHeader {
 	out := []model.SavedHeader{}
 	for _, entry := range decodeArray(raw) {
@@ -168,13 +169,13 @@ func importFormData(raw json.RawMessage, rep *Report) []model.SavedFormField {
 		}
 		paths := fileSources(row["src"])
 		if len(paths) == 0 {
-			// src: null shows "No file chosen", and prepareFormParts refuses the send legibly.
+			// src: null shows "No file chosen"; prepareFormParts refuses the send legibly.
 			paths = []string{""}
 		}
 		for _, path := range paths {
-			// An imported src is attacker-controlled (the schema calls it a name, not a path): carrying it into Path would let a crafted
-			// collection stream a local file (an SSH key) to a pasted URL on Send. The row stays in the "no file chosen" state, with
-			// the name kept for display (FileName) until the user re-picks.
+			// An imported src is attacker-controlled: carrying it into Path would let a crafted
+			// collection stream a local file (an SSH key) to a pasted URL. The row stays "no file
+			// chosen", name kept for display.
 			if path != "" && rep != nil {
 				rep.warn(WarnUnresolvedFile)
 			}
@@ -187,8 +188,8 @@ func importFormData(raw json.RawMessage, rep *Report) []model.SavedFormField {
 	return out
 }
 
-// fileSources handles formdata's `src` oneOf [string, null, array]: an array expands to N rows with the same key, lossless for
-// sending and exporting (repeated formdata keys are legal); export re-emits the original array verbatim for an untouched body.
+// fileSources handles formdata's `src` string, null or array: an array expands to N same-key rows
+// (legal repeats), and export re-emits the original array untouched.
 func fileSources(raw json.RawMessage) []string {
 	if s, ok := decodeString(raw); ok {
 		return []string{s}
@@ -206,8 +207,8 @@ func fileSources(raw json.RawMessage) []string {
 	return out
 }
 
-// importFileBody handles `file` mode. A null src with only inline `content` writes no temp file (an app-created file with no
-// owner, lifetime or cleanup); the content stays in origin and is reported unresolvable.
+// importFileBody handles `file` mode: a null src with inline `content` writes no temp file (no
+// owner or cleanup); the content stays in origin.
 func importFileBody(raw json.RawMessage, rep *Report) *model.SavedFile {
 	obj := decodeObject(raw)
 	if obj == nil {
@@ -223,13 +224,13 @@ func importFileBody(raw json.RawMessage, rep *Report) *model.SavedFile {
 	if rep != nil {
 		rep.warn(WarnUnresolvedFile)
 	}
-	// As with formdata file rows, src is attacker-controlled: Path stays empty (the send path refuses it with "no file chosen")
-	// until the user re-picks the file; Name is kept for display.
+	// As with formdata rows, src is attacker-controlled: Path stays empty until the user re-picks;
+	// Name is kept for display.
 	return &model.SavedFile{Path: "", Name: baseName(src)}
 }
 
-// graphqlEnvelope builds `{"query":…,"variables":…,"operationName":…}` for a GraphQL-over-HTTP endpoint. The schema types `graphql`
-// as a bare object; `variables` as an object is carried through, as a string parsed as JSON when valid, else kept as a JSON string.
+// graphqlEnvelope builds `{"query","variables","operationName"}`; an object `variables` passes
+// through, a string parses as JSON if valid.
 func graphqlEnvelope(raw json.RawMessage) string {
 	obj := decodeObject(raw)
 	if obj == nil {
@@ -267,8 +268,8 @@ func isJSONNull(raw json.RawMessage) bool {
 	return strings.TrimSpace(string(raw)) == "null"
 }
 
-// baseName is filepath.Base over a value that may well have come off another machine's OS —
-// a Windows-style backslash path is handled too, since filepath.Base on Linux would not.
+// baseName is filepath.Base over a possibly foreign OS path; Linux's Base would miss a Windows
+// backslash path.
 func baseName(path string) string {
 	if path == "" {
 		return ""
@@ -279,12 +280,12 @@ func baseName(path string) string {
 	return filepath.Base(path)
 }
 
-// buildBody is the export half, taken in the `else` branch (the body changed); a `none` body returns nil, omitting the member.
+// buildBody is the export half for a changed body; `none` returns nil, omitting the member.
 func buildBody(b savedBody) json.RawMessage {
 	switch b.BodyMode {
 	case "raw":
-		// language:"text" is written explicitly rather than omitted, so a Postman import shows the
-		// Text sub-selector instead of relying on a default this app does not control.
+		// language:"text" is written, not omitted, so a Postman import shows the Text selector
+		// rather than an uncontrolled default.
 		return mustRaw(map[string]any{
 			"mode":    "raw",
 			"raw":     b.Body,
@@ -304,7 +305,7 @@ func buildBody(b savedBody) json.RawMessage {
 		rows := make([]map[string]any, 0, len(b.URLEncoded))
 		for _, f := range b.URLEncoded {
 			row := map[string]any{"key": f.Name, "value": f.Value}
-			// `disabled` is emitted only when true, matching the schema's own default: false.
+			// `disabled` is emitted only when true, the schema default being false.
 			if !f.Enabled {
 				row["disabled"] = true
 			}
@@ -320,8 +321,8 @@ func buildBody(b savedBody) json.RawMessage {
 			row := map[string]any{"key": f.Name}
 			if f.Kind == "file" {
 				row["type"] = "file"
-				// f.Path is a real absolute local path; exporting it verbatim disclosed the OS username, directory layout and often a client
-				// name to whoever got the file, so export writes baseName.
+				// f.Path is a real local path; exporting it verbatim disclosed the OS username,
+				// layout and often a client name, so export writes baseName.
 				row["src"] = baseName(f.Path)
 			} else {
 				row["type"] = "text"
