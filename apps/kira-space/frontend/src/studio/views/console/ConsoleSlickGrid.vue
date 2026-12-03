@@ -80,18 +80,19 @@ const contextMenuStore = useContextMenuStore();
 const settingsStore = useSettingsStore();
 const consoleViewStore = useConsoleViewStore();
 
-// Tabular result grid on the KiraSlickGrid layer of `views/grid/SlickGridHost.vue` (data-tab bound, so not reusable). No pager, sort, pending changes or persisted widths;
-// selection matches SlickGridHost.vue except no INSERT copy, no paste/delete/duplicate, and a filter change clears it.
-// Grid/dataSource/viewport/handlers are plain `let`s; every grid call comes from a `watch` or DOM handler.
+// Result grid on KiraSlickGrid, like `views/grid/SlickGridHost.vue` without its data-tab binding:
+// no pager, sort, pending changes, persisted widths or INSERT copy. Every grid call comes from a
+// `watch` or DOM handler.
 const props = defineProps<{
   pageKey: string;
   tabId: string;
   connectionId: string | null;
   path: string;
-  /** Opt-in view-state persistence: restored on mount, reported on every scroll, selection and column
-   *  resize. `undefined` for the console, which keeps none. */
+  /**
+   * Opt-in view-state persistence, restored on mount and reported on scroll, selection and column
+   * resize. `undefined` for the console.
+   */
   viewState?: ResultViewState | null;
-  /** Proof window: stronger cell lines. */
   lined?: boolean;
 }>();
 const emit = defineEmits<{
@@ -101,19 +102,18 @@ const emit = defineEmits<{
 }>();
 const onCopyError = (message: string): void => emit('copyError', message);
 
-// `Column<T>`'s `field` type can't be satisfied by RowHandle's shape (arbitrary db column names).
+// `Column<T>`'s `field` type cannot fit RowHandle's arbitrary db column names.
 // biome-ignore lint/suspicious/noExplicitAny: see comment above.
 type KiraColumn = Column<any>;
 
 const GUTTER_FIELD = '__kira_gutter';
 
-// Ad-hoc SQL (JOIN with two `id` columns) makes `page.columns[i].name` non-unique, yet SlickGrid needs unique
-// `id`/`field`: address columns by index; `col.name` is header text only.
+// Ad-hoc SQL (JOIN with two `id` columns) makes `page.columns[i].name` non-unique, yet SlickGrid
+// needs unique `id`/`field`: address columns by index.
 function colField(index: number): string {
   return `col_${index}`;
 }
 
-// Inverse of colField: -1 for the gutter or any field that is not one of this file's data columns.
 function colIndexFromField(field: string): number {
   if (!field.startsWith('col_')) return -1;
   const idx = Number(field.slice(4));
@@ -131,7 +131,7 @@ function gutterFormatter(
 }
 
 // NULL and truncated fold onto the cell className via `FormatterResultWithText.addClasses`, like
-// SlickGridHost.vue's `cellFormatter` minus FK/PK nav and pending-insert branches.
+// SlickGridHost.vue's `cellFormatter`.
 function cellFormatter(
   _row: number,
   _cell: number,
@@ -151,17 +151,17 @@ function cellFormatter(
   return displayText(view.text);
 }
 
-// `Column` carries no child markup: write header tooltip attributes by hand (`tooltipAttrs`); both `data-kira-tip`
-// and `data-kira-tip-parts` are required.
+// `Column` carries no child markup: write header tooltip attributes by hand (`tooltipAttrs`); both
+// `data-kira-tip` and `data-kira-tip-parts` are required.
 
-// Widths key by column name on the tab's runtime record: the first measured width is sticky for the session, a resize commits the same way.
-// All columns `sortable: false` (no re-query). The gutter is focusable because `rowSelectColumnIds` needs it.
+// Widths key by column name on the tab's runtime record: the first measured width is sticky,
+// resizes commit alike. The gutter is focusable for `rowSelectColumnIds`.
 function buildColumns(page: TabularPage): KiraColumn[] {
   const cols: KiraColumn[] = [
     gutterColumn(GUTTER_FIELD, gutterFormatter, 'console-result-gutter-cell'),
   ];
-  // Indexed, not name-keyed (`initialWidths` would collide); the sticky-width store is name-keyed so duplicate
-  // names share a width.
+  // Indexed, not name-keyed (`initialWidths` would collide); the sticky store is name-keyed, so
+  // duplicate names share a width.
   const measured = initialWidthsByIndex(page);
   const stored = consoleViewStore.consoleColumnWidths(props.tabId);
   const nextStored: Record<string, number> = { ...stored };
@@ -170,10 +170,9 @@ function buildColumns(page: TabularPage): KiraColumn[] {
     const classes = [`tc-${categoryForTypeClass(col.typeClass)}`];
     if (alignmentFor(col) === 'right') classes.push('kira-align-right');
     const tooltip = columnHeaderTooltip(col, col.dataType);
-    // Columns are never sortable and show no PK/FK badge, so this is `max(MIN_WIDTH, ceil(headerText + 16))`:
-    // header furniture is 16px padding, already covered by `measuredWidths`' `CELL_PADDING`.
+    // No sort control or key badge: `max(MIN_WIDTH, ceil(headerText + 16))`; the 16px padding is
+    // already in `measuredWidths`' `CELL_PADDING`.
     const floor = headerAwareMinWidth(col.name, { padding: 16, sortControl: 0, keyBadge: 0 });
-    // The tab's sticky width for this name wins over a fresh measurement.
     const width = stored[col.name] ?? measured[i] ?? DEFAULT_COLUMN_WIDTH;
     if (stored[col.name] === undefined) {
       nextStored[col.name] = width;
@@ -183,8 +182,8 @@ function buildColumns(page: TabularPage): KiraColumn[] {
       id: colField(i),
       field: colField(i),
       name: col.name,
-      // `measured[i]` already has the `MIN_WIDTH` floor and `DEFAULT_COLUMN_WIDTH` (96) exceeds it, so
-      // width needs no clamp. `minWidth` must match so a drag cannot undercut a fresh render.
+      // `measured[i]` has the `MIN_WIDTH` floor and `DEFAULT_COLUMN_WIDTH` (96) exceeds it: no
+      // clamp. `minWidth` must match so a drag cannot undercut a fresh render.
       width,
       minWidth: floor,
       resizable: true,
@@ -211,7 +210,6 @@ const { single: rowHeight } = useRowHeight();
 
 const rootRef = ref<HTMLElement | null>(null);
 
-// Plain `let`, never reactive (same rule as CodeMirrorHost.vue/SlickGridHost.vue).
 let grid: KiraSlickGrid | null = null;
 let eventHandler: SlickEventHandler | null = null;
 let dataSource: ReturnType<typeof createGridDataSource> | null = null;
@@ -219,7 +217,6 @@ let viewportEl: HTMLElement | null = null;
 let resizeObserver: ResizeObserver | null = null;
 let page: TabularPage | null = null;
 
-// Sampler lives in `shared/slick/scrollVelocity.ts`; `scrollEventSeq` is a simpler local counter it does not own.
 let scrollEventSeq = 0;
 const scrollVelocityTracker = createScrollVelocityTracker(() => viewportEl);
 
@@ -231,7 +228,7 @@ function onViewportScroll(): void {
   emitViewState();
 }
 
-// Set while applying saved state so the events it causes are not reported as the user's.
+// Set while applying saved state so its events are not reported as the user's.
 let restoring = false;
 
 function emitViewState(): void {
@@ -246,8 +243,8 @@ function emitViewState(): void {
   });
 }
 
-// Per-render pass: correct display-position `data-row` to the page row. Idempotent. The row div is cloned per frozen
-// pane; only the data pane's clone gets `data-testid="console-result-row"`.
+// Per-render: correct display-position `data-row` to the page row. Only the data pane's cloned row
+// gets `data-testid="console-result-row"`.
 function tagRenderedRows(): void {
   const root = rootRef.value;
   if (!root || !dataSource) return;
@@ -262,8 +259,8 @@ function tagRenderedRows(): void {
   }
 }
 
-// Decode-window/retention report from `grid.onRendered`/`lastRenderedRowBounds`. Uses the rendered
-// (overscanned) band, not the visible one, so a row in the runway keeps its decode cache.
+// Report from the rendered (overscanned) band, not the visible one, so a runway row keeps its
+// decode cache.
 function onGridRendered(): void {
   if (!grid || !dataSource) return;
   const band = renderedPageRowBand(grid, dataSource);
@@ -276,8 +273,9 @@ function fieldAtCol(colIdx: number): string | undefined {
   return c ? String(c.field) : undefined;
 }
 
-// Drag-in-progress twin of the commit fill on the same 'kira-cell-selected' layer: CELL-mode `onCellRangeSelecting` no-ops and `dragToSelect` zeroes the stock border.
-// Never writes `currentSelection` (a drag back over its anchor looks like a completed selection); `onSelectedRangesChanged` supersedes on drop.
+// Drag feedback on the 'kira-cell-selected' layer: CELL-mode `onCellRangeSelecting` no-ops and
+// `dragToSelect` zeroes the stock border. Never writes `currentSelection`;
+// `onSelectedRangesChanged` supersedes on drop.
 function onCellRangeSelecting(_e: unknown, args: { range: SlickRange }): void {
   if (!grid || !dataSource || !selectionModel || selectionModel.currentSelectionModeIsRow()) return;
   const posSel = selectionFromRanges([args.range], false, null);
@@ -294,15 +292,15 @@ function onCellRangeSelecting(_e: unknown, args: { range: SlickRange }): void {
   );
 }
 
-// `currentSelection` is page-row-space (never display position), set by `onSelectedRangesChanged`, read by
+// `currentSelection` is page-row-space, set by `onSelectedRangesChanged`, read by
 // `onCopy`/`onKeydown`/`onContextMenu`.
 let selectionModel: SlickHybridSelectionModel | null = null;
-// One-shot flag consumed by the next onSelectedRangesChanged call (selectionFromRanges' `pendingKind`).
+// One-shot flag consumed by the next onSelectedRangesChanged.
 let pendingSelectionKind: 'column' | null = null;
 let currentSelection: Selection | null = null;
 
-// The translation `selection.ts` leaves to its caller: a `SlickRange`'s rows are DISPLAY positions,
-// `Selection`'s are PAGE rows. Uses `dataSource.getItem(pos).row`, no second index structure.
+// A `SlickRange`'s rows are DISPLAY positions, `Selection`'s are PAGE rows; translate via
+// `dataSource.getItem(pos).row`.
 function toPageRowSelection(sel: Selection): Selection {
   if (!dataSource) return sel;
   const toPageRow = (pos: number) => dataSource?.getItem(Math.max(0, pos)).row ?? pos;
@@ -318,7 +316,8 @@ function toPageRowSelection(sel: Selection): Selection {
   }
 }
 
-// Fires on every setSelectedRanges call: a click, a drag end, the gutter's row-select click, this file's header-click column push.
+// Fires on every setSelectedRanges call: click, drag end, gutter row-select, header-click column
+// push.
 function onSelectedRangesChanged(_e: unknown, ranges: SlickRange[]): void {
   const rowMode = selectionModel?.currentSelectionModeIsRow() ?? false;
   const kind = pendingSelectionKind;
@@ -328,8 +327,8 @@ function onSelectedRangesChanged(_e: unknown, ranges: SlickRange[]): void {
   emitViewState();
 }
 
-// SlickGrid persists nothing on a handle drag, so read a manual resize off `getColumns()` and commit
-// it to the sticky-width store, like `buildColumns`' first measurement.
+// SlickGrid persists nothing on a handle drag: read a manual resize off `getColumns()` into the
+// sticky-width store.
 function onColumnsResized(): void {
   if (!grid) return;
   const widths: Record<string, number> = { ...consoleViewStore.consoleColumnWidths(props.tabId) };
@@ -341,7 +340,7 @@ function onColumnsResized(): void {
   emitViewState();
 }
 
-// No `.header-select-zone` or `onHeaderCellRendered`: no sort, so a plain header body click selects the column.
+// No sort, so a plain header body click selects the column.
 function onGridHeaderClick(_e: unknown, args: OnHeaderClickEventArgs): void {
   if (!grid || !selectionModel || !page) return;
   if (args.column.id === GUTTER_FIELD) return;
@@ -355,11 +354,10 @@ function onGridHeaderClick(_e: unknown, args: OnHeaderClickEventArgs): void {
   );
 }
 
-// Also publishes into the read-only cell-editor dock. `selectedCellCssClass` makes SlickGrid paint the
-// highlight off `selectionModel`'s ranges.
+// Also publishes into the read-only cell-editor dock.
 function onGridClick(_e: SlickEventData, args: OnClickEventArgs): void {
   if (!grid || !dataSource || !page) return;
-  if (args.cell === 0) return; // the gutter selects a row via rowSelectColumnIds, not a publish
+  if (args.cell === 0) return; // the gutter selects via rowSelectColumnIds, no publish
   const field = fieldAtCol(args.cell);
   if (!field) return;
   const pageCol = colIndexFromField(field);
@@ -378,8 +376,8 @@ function onGridClick(_e: SlickEventData, args: OnClickEventArgs): void {
     value: view.isNull ? null : view.text,
     truncated: view.truncated,
     hasPrimaryKey: column.isPrimaryKey,
-    // No onEdit/onRevert: a console result has no addressable row/table to write back to, so the
-    // cell editor panel stays view-only.
+    // No onEdit/onRevert: a console result has no addressable row to write back to, so the editor
+    // panel stays view-only.
   });
 }
 
@@ -387,11 +385,11 @@ function cellAt(row: number, col: number): { text: string; isNull: boolean } {
   return cell(props.pageKey, row, col);
 }
 
-// Keyboard copy and every Copy menu item read through this one source. Row snapshots memoize per
-// source, so a menu's items share one pass over the selected rows.
+// Keyboard copy and every Copy menu item read through this one source; row snapshots memoize per
+// source.
 function copySource(): CopySource {
-  // A console result can repeat a column name (self-joins, `SELECT 1 AS x, 2 AS x`) -- disambiguated
-  // so `values` never loses an occurrence to a same-named later one.
+  // A result can repeat a column name (self-joins, `SELECT 1 AS x, 2 AS x`): disambiguated so
+  // `values` never loses an occurrence.
   const names = disambiguateNames(page?.columns.map((c) => c.name) ?? []);
   const snapshots = new Map<number, RowSnapshot>();
   return {
@@ -415,7 +413,8 @@ function copySource(): CopySource {
   };
 }
 
-// Column-scoped rule via `views/shared/slick/rowVisibility.ts` pure functions, bound to this file's displayRows/page.
+// Column-scoped rule via `views/shared/slick/rowVisibility.ts`, bound to this file's
+// displayRows/page.
 function rowsForColumnOps(): number[] {
   return sharedRowsForColumnOps(matchedRows(props.tabId), page?.rowCount ?? 0);
 }
@@ -433,7 +432,7 @@ function onCopy(): void {
 }
 
 // Right-click acts on what is shown selected: the current selection when it covers the hit, else
-// the hit itself, which becomes the selection first (the data grid's rule).
+// the hit itself, selected first.
 function menuTarget(hitCell: number, pageRow: number): Selection {
   const sel = currentSelection;
   const idx: DisplayRowIndex = {
@@ -453,7 +452,6 @@ function menuTarget(hitCell: number, pageRow: number): Selection {
   return { kind: 'cell', row: pageRow, col: displayCol };
 }
 
-// Right-click opens the menu matching the selection it acts on (see menuTarget).
 function onGridContextMenu(e: SlickEventData): void {
   if (!grid || !dataSource || !page) return;
   const hit = grid.getCellFromEvent(e);
@@ -487,8 +485,7 @@ function onGridContextMenu(e: SlickEventData): void {
   }
 }
 
-// A header right-click never changes the selection (it only opens the column menu), so it copies
-// the clicked column, not the current selection.
+// A header right-click never changes the selection, so it copies the clicked column.
 function onGridHeaderContextMenu(e: SlickEventData, args: { column: KiraColumn }): void {
   if (!grid || !page) return;
   if (args.column.id === GUTTER_FIELD) return;
@@ -509,8 +506,8 @@ function onGridHeaderContextMenu(e: SlickEventData, args: { column: KiraColumn }
   );
 }
 
-// Local, DOM-focus-scoped copy, never a native Electron accelerator. `handleKeyDown` triggers
-// `onKeyDown` first and honours `stopImmediatePropagation` right after, as in SlickGridHost.vue.
+// Local, focus-scoped copy, never a native Electron accelerator. `handleKeyDown` honours
+// `stopImmediatePropagation` right after `onKeyDown`.
 function onKeydown(e: SlickEventData): void {
   if (shortcutFor(e.getNativeEvent<KeyboardEvent>(), ['grid.copy']) !== null) {
     e.preventDefault();
@@ -519,8 +516,8 @@ function onKeydown(e: SlickEventData): void {
   }
 }
 
-// Same "hide non-matching rows" toggle as grid/documents/keyvalue. `matchedRows(tabId)` is the filter
-// and the data source: a filtered row keeps its real page-row number in the gutter.
+// Same "hide non-matching rows" toggle as grid/documents/keyvalue. `matchedRows(tabId)` is filter
+// and data source: a filtered row keeps its page-row number in the gutter.
 function dataSourceState(): GridDataSourceState {
   return {
     index: { displayRows: matchedRows(props.tabId), pageRowCount: page?.rowCount ?? 0 },
@@ -529,7 +526,7 @@ function dataSourceState(): GridDataSourceState {
   };
 }
 
-// Search highlight is two keyed `setCellCssStyles` layers (every match, current) not clipped to the band.
+// Search highlight is two keyed `setCellCssStyles` layers (every match, current), not band-clipped.
 // `isVisibleColumn` is always `true`: columns never reorder or hide.
 function refreshSearchLayer(): void {
   if (!grid || !page) return;
@@ -551,8 +548,8 @@ function refreshSearchLayer(): void {
   grid.setCellCssStyles('kira-search-current', currentHash);
 }
 
-// Find toolbar go-to-match, delegated from ConsoleResultGrid.vue. SlickGrid addresses rows by display
-// position, so use the `displayPositionOf` arithmetic of the search layer above.
+// Find-toolbar go-to-match, delegated from ConsoleResultGrid.vue; SlickGrid addresses rows by
+// display position.
 function goToMatch(match: Match): void {
   if (!grid || !page) return;
   const idx: DisplayRowIndex = {
@@ -561,7 +558,7 @@ function goToMatch(match: Match): void {
   };
   const pos = displayPositionOf(idx, match.row);
   grid.scrollRowIntoView(pos);
-  grid.setActiveCell(pos, match.col + 1); // +1: the frozen gutter occupies display column 0
+  grid.setActiveCell(pos, match.col + 1); // +1: gutter is column 0
 }
 defineExpose({ goToMatch });
 
@@ -570,7 +567,7 @@ onMounted(() => {
   if (!el) return;
 
   const p = getPage(props.pageKey);
-  // The caller mounts this only for a tabular result (ConsoleResultGrid.vue's `page.kind === 'tabular'` gate); this narrows the type.
+  // The caller mounts this only for a tabular result; this narrows the type.
   if (p?.kind !== 'tabular') return;
   page = p;
 
@@ -584,19 +581,18 @@ onMounted(() => {
 
   grid = new KiraSlickGrid(el, dataSource as CustomDataView<RowHandle>, buildColumns(p), {
     rowHeight: rowHeight.value,
-    // This app never drags a header to reorder (slickgrid 6 has native drag, no Sortable).
+    // No header drag-reorder in this app.
     enableColumnReorder: false,
-    // Cell text is untrusted database content.
     enableHtmlRendering: false,
-    // Column widths are measured by columns.ts (canvas-based `initialWidths`).
     autosizeColsMode: GridAutosizeColsMode.LegacyOff,
-    // slickgrid 6's default is 0; keep v5's 10 ms throttle on large vertical jumps. The sticky
-    // row-number gutter is a per-row `position: sticky` cell (gridHostShared.ts, slickTheme.css).
+    // slickgrid 6 defaults to 0; keep v5's 10 ms throttle on large jumps. The sticky gutter is a
+    // per-row `position: sticky` cell.
     scrollRenderThrottling: 10,
-    // Native `overflow:auto` plus the native `scroll` listener suffice; SlickGrid's wheel handler would discard
-    // native momentum.
+    // Native `overflow:auto` and `scroll` suffice; SlickGrid's wheel handler would discard native
+    // momentum.
     enableMouseWheelScrollHandler: false,
-    // Keyboard cell navigation; data columns' default `focusable`/`selectable` let them hold the active cell.
+    // Keyboard cell navigation; data columns' default `focusable`/`selectable` hold the active
+    // cell.
     enableCellNavigation: true,
     enableAddRow: false,
     editable: false,
@@ -605,7 +601,6 @@ onMounted(() => {
     asyncEditorLoading: false,
     editorCellNavOnLRKeys: false,
     explicitInitialization: false,
-    // SlickGrid's selection layer, straight off `selectionModel`'s ranges, as in SlickGridHost.vue.
     selectedCellCssClass: 'kira-cell-selected',
     multiSelect: true,
     dataItemColumnValueExtractor: (item: RowHandle, columnDef: KiraColumn) =>
@@ -613,7 +608,7 @@ onMounted(() => {
   });
   attachScrollProbes(grid, scrollVelocityTracker, () => scrollEventSeq);
 
-  // Same configuration as SlickGridHost.vue: rows, columns, or a free-form cell range.
+  // Rows, columns, or a free-form cell range, as in SlickGridHost.vue.
   selectionModel = createHybridSelectionModel(GUTTER_FIELD);
   grid.setSelectionModel(selectionModel);
 
@@ -629,15 +624,15 @@ onMounted(() => {
   eventHandler.subscribe(selectionModel.onSelectedRangesChanged, onSelectedRangesChanged);
   subscribeRangeSelecting(eventHandler, selectionModel, onCellRangeSelecting);
 
-  // Not useEventListener/useResizeObserver: registration order against SlickGrid's scroll listener matters for the
-  // velocity sampler, and teardown is hand-ordered.
+  // Not useEventListener/useResizeObserver: registration order against SlickGrid's scroll listener
+  // matters for the velocity sampler, and teardown is hand-ordered.
   viewportEl = grid.getViewportNode() ?? null;
   if (viewportEl) {
     scrollVelocityTracker.seed(viewportEl.scrollTop, performance.now());
     viewportEl.addEventListener('scroll', onViewportScroll, { passive: true });
   }
   grid.render();
-  // A tab switch can remount onto a result whose search completed before it was hidden.
+  // A tab switch can remount onto a result whose search completed while hidden.
   refreshSearchLayer();
 
   resizeObserver = new ResizeObserver(() => grid?.resizeCanvas());
@@ -645,7 +640,7 @@ onMounted(() => {
   restoreViewState(saved);
 });
 
-// The selection must fit the page: a stale index would paint nothing or throw in SlickGrid.
+// A stale index would paint nothing or throw in SlickGrid.
 function selectionFits(sel: Selection, rowCount: number, colCount: number): boolean {
   switch (sel.kind) {
     case 'cell':
@@ -661,7 +656,7 @@ function selectionFits(sel: Selection, rowCount: number, colCount: number): bool
   }
 }
 
-// Applies saved selection, then scroll offsets, and reports `ready` once rows are mounted; two frames let a queued
+// Applies saved selection then scroll, reports `ready` once rows mount; two frames let a queued
 // chase settle before a screenshot.
 function restoreViewState(saved: ResultViewState | null | undefined): void {
   if (saved && grid && viewportEl && selectionModel && page) {
@@ -690,11 +685,11 @@ onUnmounted(() => {
   if (viewportEl) viewportEl.removeEventListener('scroll', onViewportScroll);
   eventHandler?.unsubscribeAll();
   eventHandler = null;
-  // `grid.destroy()` never calls `selectionModel.destroy()`.
   selectionModel?.destroy();
   selectionModel = null;
   currentSelection = null;
-  // `true` nulls SlickGrid's element references and unbinds its listeners. KiraSlickGrid's `destroy` override also fixes the library's `bindAncestorScrollEvents` capture-flag leak.
+  // `true` nulls SlickGrid's element references and unbinds listeners; KiraSlickGrid's `destroy`
+  // also fixes the library's `bindAncestorScrollEvents` leak.
   grid?.destroy(true);
   grid = null;
   dataSource = null;
@@ -704,7 +699,8 @@ onUnmounted(() => {
 
 subscribeRowHeight(rowHeight, () => grid, rootRef);
 
-// A font change leaves unstored columns sized for the font active when columns.ts's shared measuring context was created.
+// A font change leaves unstored columns sized for the font active when the shared measuring context
+// was created.
 watch(
   () => settingsStore.appearanceVersion.n,
   () => {
@@ -715,7 +711,8 @@ watch(
   },
 );
 
-// The filter is the data source: `matchedRows(tabId)` tracks the search scan result and "filter to matches" toggle.
+// The filter is the data source: `matchedRows(tabId)` tracks the search scan and "filter to
+// matches".
 watch(
   () => matchedRows(props.tabId),
   () => {
@@ -725,13 +722,14 @@ watch(
     grid.invalidateAllRows();
     grid.render();
     refreshSearchLayer();
-    // Clear, unlike SlickGridHost.vue (remaps): a row index into a replaced page identifies nothing.
+    // Clear, unlike SlickGridHost.vue (remaps): a row index into a replaced page identifies
+    // nothing.
     selectionModel?.setSelectedRanges([]);
   },
 );
 
-// `kira-search` trigger: a scan publishing a result, or goNext/goPrev moving the current match.
-// Signature is result identity + current index + pending; `refreshSearchLayer` rebuilds the hash.
+// `kira-search` trigger: a scan result, or goNext/goPrev moving the current match;
+// `refreshSearchLayer` rebuilds the hash.
 watch(
   () => {
     const entry = searchState[props.tabId];
@@ -742,7 +740,7 @@ watch(
 </script>
 
 <template>
-  <!-- Type-based cell colour as SlickGridHost.vue's root. `.slick-grid-host` scopes slickTheme.css; imported
+  <!-- Cell colour as SlickGridHost.vue's root; `.slick-grid-host` scopes slickTheme.css, imported
        globally so a console never depends on a data tab. -->
   <div
     class="slick-grid-host relative h-full font-data text-kira-md text-fg"

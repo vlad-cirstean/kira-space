@@ -1,10 +1,14 @@
 @reference "@theme/base.css";
 
-/* Retokenises slick.grid.css with --kira-* tokens. Unscoped: SlickGrid builds its DOM outside Vue's template, out of reach
- * of `<style scoped>`. Only the structural slick.grid.css is imported, not slickgrid's theme stylesheets. */
+/*
+ * Retokenises slick.grid.css with --kira-* tokens. Unscoped: SlickGrid builds its DOM outside Vue's
+ * template. Only the structural slick.grid.css is imported, not slickgrid's themes.
+ */
 
-/* Overscroll `none` on `.slick-viewport` only (`html`/`body` are already `overflow: hidden`).
- * If a real-Mac trackpad edge bounce is missed, revert `none` to `contain`. */
+/*
+ * Overscroll `none` on `.slick-viewport` only (`html`/`body` are `overflow: hidden`). If a real-Mac
+ * trackpad edge bounce is missed, revert to `contain`.
+ */
 .slick-grid-host .slick-viewport {
   @apply overscroll-none;
 }
@@ -15,20 +19,26 @@
   border-bottom: var(--kira-border-width) solid var(--kira-border);
 }
 
-/* Stock `.slick-header.slick-state-default` carries a hardcoded light `border-top`, a stray bright strip on the dark header.
- * slick.grid.css loads after this file, so the `.slick-state-default` suffix is what outranks stock. */
+/*
+ * Stock `.slick-header.slick-state-default` has a hardcoded light `border-top`, a bright strip on
+ * the dark header. slick.grid.css loads later, so the `.slick-state-default` suffix outranks it.
+ */
 .slick-grid-host .slick-header.slick-state-default {
   border-top: none;
 }
 
-/* `will-change: transform` promotes the header strip to a compositor layer (91% fewer paints over a 40-tick fling);
- * it is also the tooltips' containing block. */
+/*
+ * `will-change: transform` promotes the header strip to a compositor layer (91% fewer paints over a
+ * 40-tick fling) and is the tooltips' containing block.
+ */
 .slick-grid-host .slick-header-columns {
   @apply will-change-transform;
 }
 
-/* The scrolling header lives in the viewport (KiraSlickGrid.setScroller) and moves with it natively; `scrollToX` also writes
- * `translate3d(-x)` on every scroll, which would shift the strip twice, so it is neutralized here. */
+/*
+ * The header lives in the viewport (KiraSlickGrid.setScroller) and scrolls natively; `scrollToX`
+ * also writes `translate3d(-x)`, which would shift it twice, so neutralize it.
+ */
 .slick-grid-host .slick-header.slick-state-default.kira-sticky-header {
   @apply sticky top-0;
   z-index: 2; /* above the canvas stacking context (contain: paint) */
@@ -41,7 +51,7 @@
   transform: none !important;
   overflow: clip; /* stock `hidden` is a scroll container: the sticky gutter corner would stick to it */
 }
-/* Gutter header corner: stays at the viewport's left edge above its sibling header cells. */
+/* Gutter header corner: stays at the viewport's left edge above sibling header cells. */
 .slick-grid-host .kira-sticky-gutter .slick-header-column.kira-gutter-header {
   @apply sticky left-0 z-3;
 }
@@ -56,8 +66,10 @@
   height: 100% !important;
 }
 
-/* A flex row so a long name ellipsizes while `PK`/`FK` (`.header-key`) stays visible; `.slick-column-name` carries the ellipsis and `min-width: 0`.
- * The extra `.slick-state-default` is load-bearing: stock has the same specificity and loads later. */
+/*
+ * Flex row so a long name ellipsizes while `PK`/`FK` (`.header-key`) stays visible. The extra
+ * `.slick-state-default` is load-bearing: stock has equal specificity and loads later.
+ */
 .slick-grid-host .slick-header-column.slick-state-default {
   @apply flex items-center;
   gap: var(--kira-s-2);
@@ -66,28 +78,38 @@
   @apply text-muted-foreground;
   border-right: var(--kira-border-width) solid var(--kira-border);
   font-size: var(--kira-t-sm);
-  /* Stock `overflow: hidden` would clip the `.slick-resizable-handle` (`right: -2px`), so resize drags landed on the cell underneath. */
+  /*
+   * Stock `overflow: hidden` clipped `.slick-resizable-handle` (`right: -2px`), so resize drags hit
+   * the cell underneath.
+   */
   @apply overflow-visible;
-  /* Tracks `rowHeight` via `--kira-header-row-height`, set by SlickGridHost.vue before `grid.render()`; `28px` covers only the gap before. */
+  /*
+   * Tracks `rowHeight` via `--kira-header-row-height`, set by SlickGridHost.vue before
+   * `grid.render()`; `28px` covers only the gap before.
+   */
   height: var(--kira-header-row-height, 28px);
   line-height: var(--kira-header-row-height, 28px);
 }
 
 .slick-grid-host .slick-column-name {
-  /* flex-grow pushes the sort control to the right edge; a narrow column shrinks this, not the badge/indicator. */
+  /* flex-grow pushes the sort control right; a narrow column shrinks this, not the badge. */
   @apply flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-fg;
 }
 
 .slick-grid-host .slick-row {
   background: var(--kira-bg);
-  /* Do not remove: without `.slick-row` as a stacking context each cell's z-index escapes to the scroller and every cell paints
-   * independently (20,054 paints vs 3,399). The editor must fit inside its cell (single-line `<input>`; larger ones need a
-   * `document.body` container), and `.slick-row` becomes the containing block for `position: fixed`, so cell menus/tooltips must portal out. */
+  /*
+   * Do not remove: without `.slick-row` as a stacking context each cell's z-index escapes and every
+   * cell paints independently (20,054 paints vs 3,399). Editors must fit in the cell and
+   * menus/tooltips must portal out: `.slick-row` is the `position: fixed` containing block.
+   */
   contain: layout;
 }
 
-/* One stacking context and paint boundary for every row; without it, runway rows overlapping the header strip's `will-change`
- * layer each get a compositing layer in WebKit (about 30 ms per mutating frame). */
+/*
+ * One stacking context and paint boundary per row: runway rows overlapping the header's
+ * `will-change` layer each got a WebKit compositing layer.
+ */
 .slick-grid-host .grid-canvas {
   contain: layout paint;
 }
@@ -97,21 +119,28 @@
   border-bottom: var(--kira-border-width) solid var(--kira-border);
   @apply text-fg;
   padding: 0 var(--kira-s-4);
-  /* slick.grid.css leaves `.slick-cell` at `display: block`, putting cell text at the top of the box. Flex centring, not a
-   * `line-height` hack, which would have to track the 22/28px density setting. */
+  /*
+   * slick.grid.css leaves `.slick-cell` at `display: block`, text at the top. Flex centring, not a
+   * `line-height` hack that must track the 22/28px density.
+   */
   @apply flex items-center;
 }
 
-/* Retokenises stock `.slick-cell.editable`: transparent background keeps the selection/staged colour visible; `border: none` because stock's
- * solid style with no width resolves to ~3px; focus ring is a 1px input `outline`; `padding: 0` lets `width: 100%` reach the edges. */
+/*
+ * Retokenises `.slick-cell.editable`: transparent background keeps selection colour visible;
+ * `border: none` since stock's width-less solid resolves to ~3px; `padding: 0` lets `width: 100%`
+ * fill.
+ */
 .slick-grid-host .slick-cell.editable {
   background: transparent;
   border: none;
   @apply p-0;
 }
 
-/* The insert region's input never opens through `.slick-cell.editable` (`onBeforeEditCell` vetoes it), so it needs its own
- * selector with the same sizing and no outline: the `kira-row-inserted` tint already reads as new. */
+/*
+ * The insert region's input never opens via `.slick-cell.editable` (`onBeforeEditCell` vetoes it):
+ * same sizing, no outline; the `kira-row-inserted` tint already reads as new.
+ */
 .slick-grid-host [data-testid="grid-cell-insert"] {
   @apply p-0;
 }
@@ -124,33 +153,43 @@
   @apply text-fg;
   font: inherit;
 }
-/* The inline editor is a one-row textarea (editor.ts): it holds line breaks, shows one line. */
+/* The inline editor is a one-row textarea (editor.ts): holds line breaks, shows one line. */
 .slick-grid-host .slick-cell.editable textarea.cell-input {
   @apply h-auto resize-none overflow-hidden whitespace-pre;
 }
-/* Generated columns are server-computed; their insert input is read-only and muted. */
+/* Generated columns are server-computed: read-only, muted insert input. */
 .slick-grid-host [data-testid="grid-cell-insert"] .cell-input.cell-generated {
   @apply text-muted-foreground cursor-default;
 }
-/* Focus ring (neutral --kira-focus). Declared after the shared sizing rule so that rule's `outline: none`
- * loses the cascade without `!important`. */
+/*
+ * Focus ring (neutral --kira-focus). Declared after the shared sizing rule so its `outline: none`
+ * loses without `!important`.
+ */
 .slick-grid-host .slick-cell.editable .cell-input {
   outline: 1px solid var(--kira-focus);
   outline-offset: -1px;
 }
 
 .slick-grid-host .kira-gutter {
-  /* Zero left padding: the shared `.slick-cell` padding would apply here too, hidden only by right-aligned 1-2 digit numbers. */
+  /*
+   * Zero left padding: the shared `.slick-cell` padding would apply, hidden only by right-aligned
+   * 1-2 digit numbers.
+   */
   @apply pl-0;
   background: var(--kira-bg-elevated);
   @apply text-subtle;
   font-size: var(--kira-t-xs);
-  /* A flex `.slick-cell` needs `justify-content: flex-end` too: a lone text child is an anonymous flex item at flex-start. */
+  /*
+   * A flex `.slick-cell` needs `justify-content: flex-end`: a lone text child is an anonymous flex
+   * item at flex-start.
+   */
   @apply text-right justify-end;
   border-right: var(--kira-border-width) solid var(--kira-border);
 }
-/* Per-row sticky gutter (`alwaysRenderColumn` keeps it mounted); rows are stacking contexts, so its z-index stays in the row.
- * The gutter is in flow, so every absolute data cell needs an explicit `top` or its static position falls below it. */
+/*
+ * Per-row sticky gutter (`alwaysRenderColumn` keeps it mounted); rows are stacking contexts, so its
+ * z-index stays in the row. Absolute data cells need an explicit `top`.
+ */
 .slick-grid-host .kira-sticky-gutter .slick-cell {
   top: 0;
 }
@@ -161,7 +200,10 @@
   width: var(--sg-gutter-w);
 }
 
-/* Dirty/deleted-row rails for `pendingRowClasses`: the classes land on `.slick-row`, the rail is drawn on the gutter cell inside it. */
+/*
+ * Dirty/deleted-row rails for `pendingRowClasses`: classes land on `.slick-row`, the rail draws on
+ * the gutter cell.
+ */
 .slick-grid-host .slick-row.kira-row-dirty .kira-gutter::before {
   content: "";
   @apply absolute left-0 top-0 bottom-0;
@@ -175,7 +217,7 @@
   background: var(--kira-error);
 }
 
-/* Pending-insert rail: dirty's 2px treatment in ok/green instead of warn/yellow, so the staged-change kinds read apart. */
+/* Pending-insert rail: dirty's 2px treatment in ok/green, so staged-change kinds read apart. */
 .slick-grid-host .slick-row.kira-row-inserted .kira-gutter::before {
   content: "";
   @apply absolute left-0 top-0 bottom-0;
@@ -188,25 +230,30 @@
   background: color-mix(in srgb, var(--kira-accent) 15%, transparent);
 }
 
-/* Whole-row strike-through; independent of `.kira-row-deleted`'s gutter rail (`pendingRowClasses`). */
+/* Whole-row strike-through, independent of `.kira-row-deleted`'s gutter rail. */
 .slick-grid-host .slick-row.pending-delete {
   @apply line-through opacity-50;
 }
 
-/* Nav button on the left reserves space (4px + 16px + 4px) instead of covering right-aligned digits; keep the padding. */
+/*
+ * The left nav button reserves space (4px + 16px + 4px) instead of covering right-aligned digits;
+ * keep the padding.
+ */
 .slick-grid-host .slick-cell.has-nav {
   padding-left: 24px;
 }
 
-/* No colour rule for `.fk`; it stays a class because `cellFormatter` picks the nav button's icon glyph from it. */
+/* No colour rule for `.fk`: `cellFormatter` picks the nav button's icon glyph from it. */
 .slick-grid-host .kira-align-right {
-  /* `justify-content` places a lone text node under flex `.slick-cell` (see `.kira-gutter`), kept beside `text-align`. */
+  /* `justify-content` places a lone text node under flex `.slick-cell`, beside `text-align`. */
   @apply text-right justify-end;
   font-variant-numeric: tabular-nums;
 }
 
-/* Type colour is per-column (static class), gated on `.kira-grid--row-coloring`. Source order matters: the NULL/staged/
- * current-match rules below must follow so a type colour never outranks them. Two of five categories carry no colour; their rules stay so a new TypeClass need not touch this file. */
+/*
+ * Type colour is per-column (static class), gated on `.kira-grid--row-coloring`. Order matters: the
+ * NULL/staged/current-match rules below must follow so a type colour never outranks them.
+ */
 .kira-grid--row-coloring .tc-numeric {
   @apply text-syntax-number;
 }
@@ -221,8 +268,10 @@
   @apply text-fg;
 }
 
-/* NULL/truncated markers are classes on the cell (`FormatterResultWithText.addClasses`), not child nodes: fewer DOM operations
- * per NULL cell; the truncation tooltip is the whole cell (`toolTip` becomes `title`). */
+/*
+ * NULL/truncated markers are cell classes (`FormatterResultWithText.addClasses`), not child nodes:
+ * fewer DOM operations; the truncation tooltip is the whole cell (`toolTip` becomes `title`).
+ */
 .slick-grid-host .slick-cell.cell-null {
   @apply text-subtle italic;
 }
@@ -232,14 +281,19 @@
   margin-left: var(--kira-s-1);
 }
 
-/* Mask preview: a masked cell reads muted, not italic: italic is cell-null's "not data at all" signal,
- * and a masked cell has the shape of real data. */
+/*
+ * Mask preview: muted, not italic: italic is cell-null's "not data at all" signal, and a masked
+ * cell has the shape of real data.
+ */
 .slick-grid-host .slick-cell.cell-masked {
   @apply text-muted-foreground;
 }
 
-/* `setCellCssStyles` layers (`kira-cell-selected`, `kira-staged`, `kira-search`), declared after the type-colour rules so the
- * cascade enforces priority. Select-all paints via `.kira-select-all`; `:where()` keeps specificity equal so later layers win. */
+/*
+ * `setCellCssStyles` layers (`kira-cell-selected`, `kira-staged`, `kira-search`), declared after
+ * the type-colour rules so the cascade enforces priority. `:where()` keeps specificity equal so
+ * later layers win.
+ */
 .slick-grid-host .kira-cell-selected,
 .slick-grid-host.kira-select-all :where(.slick-cell:not(.kira-gutter)) {
   background: var(--kira-select);
@@ -249,8 +303,10 @@
   @apply text-warn;
 }
 
-/* Live search highlight: two `setCellCssStyles` layers (`kira-search`/`kira-search-current`, SlickGridHost.vue), so the current
- * match (always also a match) carries both without either hash value needing more than one class name. */
+/*
+ * Live search highlight: two `setCellCssStyles` layers (`kira-search`/`kira-search-current`), so
+ * the current match carries both without a hash value needing more than one class.
+ */
 .slick-grid-host .search-match {
   background: var(--kira-search-match);
 }
@@ -265,24 +321,35 @@
   @apply not-italic;
 }
 
-/* The indicator is the click target: 12px hit area and `position: relative` with a `z-index` above `.header-select-zone`,
- * a later sibling that would swallow clicks. Chevron and numbered badge exist per column in every sort state. */
+/*
+ * The indicator is the click target: 12px hit area, `position: relative` with a `z-index` above
+ * `.header-select-zone`, a later sibling that would swallow clicks.
+ */
 .slick-grid-host .slick-sort-indicator {
   @apply shrink-0;
-  /* order: 2 beats `.slick-column-name`'s default (0) and `.header-key`'s 1, so this is always the last visual item. */
+  /* order: 2 beats `.slick-column-name`'s 0 and `.header-key`'s 1: always the last visual item. */
   @apply order-2 ml-auto;
-  /* 12px; a negative right margin cancels the flex gap before the zero-width badge (matches `HeaderChrome.sortControl`). */
+  /*
+   * 12px; a negative right margin cancels the flex gap before the zero-width badge (matches
+   * `HeaderChrome.sortControl`).
+   */
   width: 12px;
   margin-right: calc(-1 * var(--kira-s-2));
   height: 13px;
-  /* Keep 0: the narrow-header click-target layout is tuned against this box; widening it shifted the hit area and intercepted clicks. */
+  /*
+   * Keep 0: the narrow-header click-target layout is tuned to this box; widening shifted the hit
+   * area and intercepted clicks.
+   */
   @apply mt-0 mb-0;
   border: none;
   background: none;
   font-family: "codicon", monospace;
   font-size: 13px;
   @apply relative z-1 cursor-pointer leading-none text-muted-foreground overflow-hidden;
-  /* At rest both arrows stack (::before up, ::after down) in the 14x13px box; a sorted state hides one and grows the other. */
+  /*
+   * At rest both arrows stack (::before up, ::after down) in the 14x13px box; a sorted state hides
+   * one and grows the other.
+   */
   @apply flex flex-col items-center justify-center;
   gap: 1px;
 }
@@ -301,8 +368,10 @@
 }
 .slick-grid-host .slick-sort-indicator-asc,
 .slick-grid-host .slick-sort-indicator-desc {
-  /* No extra margin-left: reserving 4px the at-rest state lacks shifted the header text left on sort.
-   * Neutral colour, not var(--kira-accent): state shows by which single arrow is visible. */
+  /*
+   * No extra margin-left: reserving 4px the at-rest state lacks shifted the header text on sort.
+   * Neutral colour: the single visible arrow shows state.
+   */
   @apply text-fg;
 }
 .slick-grid-host .slick-sort-indicator-asc::before,
@@ -318,8 +387,10 @@
 }
 .slick-grid-host .slick-sort-indicator-numbered {
   @apply order-3 shrink-0;
-  /* The indicator above pulls itself over this element's preceding flex gap; at rest this is a zero-width no-op,
-   * and :not(:empty) restores 2px when a multi-column sort number shows. */
+  /*
+   * The indicator above pulls itself over this element's preceding flex gap; at rest this is
+   * zero-width, and :not(:empty) restores 2px for a multi-column sort number.
+   */
   @apply m-0 w-0 min-w-0;
   height: 12px;
   @apply p-0 inline-flex items-center justify-center;
@@ -330,8 +401,10 @@
   font-size: var(--kira-t-xs);
   @apply leading-none;
 }
-/* SlickGrid never removes this div but leaves it text-empty until a multi-column sort assigns a number
- * (`sortColNumberInSeparateSpan`); `:empty` tells "no badge" from "badge showing 1". */
+/*
+ * SlickGrid leaves this div text-empty until a multi-column sort assigns a number
+ * (`sortColNumberInSeparateSpan`); `:empty` tells "no badge" from "badge showing 1".
+ */
 .slick-grid-host .slick-sort-indicator-numbered:not(:empty) {
   margin: 0 0 0 2px;
   @apply w-auto;
@@ -339,8 +412,10 @@
   padding: 0 2px;
 }
 
-/* Resize handle: a 10px hit box (right: -5px) around a centred 2px bar; --kira-resize-hover on hover,
- * --kira-resize-active while dragging (SlickGrid marks the dragged header `.slick-header-column-active`). */
+/*
+ * Resize handle: a 10px hit box (right: -5px) around a centred 2px bar; --kira-resize-hover on
+ * hover, --kira-resize-active while dragging.
+ */
 .slick-grid-host .slick-resizable-handle {
   width: 10px;
   right: -5px;
@@ -365,7 +440,6 @@
   background: var(--kira-resize-active);
 }
 
-/* Raw size: check-theme-classes bans text-kira-xs in chrome. */
 .slick-grid-host .header-key {
   font-size: var(--kira-t-xs);
 }

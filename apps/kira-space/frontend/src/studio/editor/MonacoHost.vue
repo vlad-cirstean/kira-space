@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Drop-in for `CodeMirrorHost.vue`: same prop names, emits and exposed methods, so every mount site changes only its import and tag.
-// Two prop *types* change because their old types were CodeMirror types.
+// Monaco host: props, emits and exposed methods match the former CodeMirror host, so mount sites
+// changed only import and tag.
 
 import type { EditorLanguageId } from '@shared/domain/editor';
 import { useDebounceFn } from '@vueuse/core';
@@ -26,7 +26,7 @@ import type {
 import type { ConsoleDiagnostic } from './diagnostics';
 import { type ConsoleHoverInfo, escapeMarkdownSyntaxTokens, fenceMarkdownValue } from './hoverInfo';
 
-// `import('monaco-editor').X` inline type references, not a static `import type`: this ambient module's established style.
+// Inline `import('monaco-editor').X` types, this ambient module's style.
 type StandaloneCodeEditor = import('monaco-editor').editor.IStandaloneCodeEditor;
 type TextModel = import('monaco-editor').editor.ITextModel;
 type DecorationsCollection = import('monaco-editor').editor.IEditorDecorationsCollection;
@@ -42,25 +42,27 @@ type MarkerData = import('monaco-editor').editor.IMarkerData;
 
 const props = defineProps<{
   language: EditorLanguageId;
-  /** Only consulted when `language === 'sql'`; kept for prop-shape parity with `CodeMirrorHost.vue`. Monaco's `sql` Monarch has no per-dialect keyword set. */
+  /**
+   * Only used when `language === 'sql'`, for prop-shape parity: Monaco's
+   * `sql` has no per-dialect keywords.
+   */
   sqlDialect?: SqlDialect;
   readonly?: boolean;
   autocomplete?: boolean;
   completionSources?: readonly EditorCompletionSource[];
   lintSource?: (doc: string) => ConsoleDiagnostic[];
   hoverSource?: (doc: string, offset: number) => ConsoleHoverInfo | null;
-  /** Blends into the surface it sits on: no gutter, padding, scrollbar or own background. */
+  /** Blends into its surface: no gutter, padding, scrollbar or background. */
   flush?: boolean;
-  /** The save chord emits `save`; Monaco consumes it before the view handler otherwise. */
+  /** Monaco consumes the save chord before the view handler otherwise. */
   saveCommand?: boolean;
-  /** Wraps regardless of the appearance setting. */
   forceWrap?: boolean;
   rangeHighlights?: (doc: string) => readonly RangeHighlight[];
   autoCloseBrackets?: boolean;
   keepSelectionOnExternalSync?: boolean;
-  /** Restored once the first content lands (the proof window's saved query scroll). */
+  /** Restored once the first content lands. */
   scrollTop?: number;
-  /** Caret offset restored with the first content, before `scrollTop`; never scrolls to it. */
+  /** Restored with the first content, before `scrollTop`; never scrolls to it. */
   cursor?: number;
 }>();
 
@@ -69,7 +71,7 @@ const emit = defineEmits<{
   'update:cursor': [pos: number];
   'update:scrollTop': [top: number];
   'update:contentHeight': [height: number];
-  /** The first content is in and `scrollTop` is applied and painted. */
+  /** First content is in and `scrollTop` applied and painted. */
   ready: [];
   save: [];
 }>();
@@ -77,13 +79,13 @@ const emit = defineEmits<{
 const settingsStore = useSettingsStore();
 
 const rootRef = ref<HTMLElement | null>(null);
-// Renders the raw doc as text while `loadMonaco()` is in flight, never an empty box. The <pre> sits inside `rootRef`, which `editor.create` measures synchronously:
-// a full-doc <pre> forced a layout of megabytes of wrapped text, so cap it.
+// Raw doc as text while `loadMonaco()` loads. The <pre> sits inside `rootRef`, which
+// `editor.create` measures synchronously: a full-doc <pre> forced a megabyte layout.
 const PENDING_PREVIEW_CHARS = 16_384;
 // Above this, yield one painted frame before Monaco work so the capped preview shows first.
 const LARGE_DOC_CHARS = 262_144;
-// Read-only docs over LARGE_DOC_CHARS fill in chunks this size, a frame apart: one `setValue` of a
-// multi-MB doc blocked the main thread for over a second.
+// Read-only docs over LARGE_DOC_CHARS fill in chunks a frame apart: one `setValue` of a multi-MB
+// doc blocked the main thread over a second.
 const FILL_CHUNK_CHARS = 262_144;
 
 const previewShown = ref(true);
@@ -93,7 +95,6 @@ const previewDoc = computed(() =>
     : docModel.value,
 );
 let fillCtrl: AbortController | null = null;
-// Plain flag marking an external write; no annotation machinery needed.
 let applyingExternal = false;
 let filling = false;
 const cancelFill = (): void => {
@@ -106,7 +107,7 @@ const cancelFill = (): void => {
 let lastAppliedDoc: string | null = null;
 let lastAppliedVersionId = -1;
 
-// Never a ref/shallowRef/reactive: Vue must not proxy Monaco's internals on every keystroke.
+// Never ref/reactive: Vue must not proxy Monaco's internals on every keystroke.
 let mod: MonacoModule | null = null;
 let editor: StandaloneCodeEditor | null = null;
 let model: TextModel | null = null;
@@ -122,8 +123,9 @@ function resolveWordWrap(): 'on' | 'off' {
   return settingsStore.appearance.wordWrap ? 'on' : 'off';
 }
 
-// Wrap-on-type for a non-empty selection on Monaco's `onKeyDown`, not `autoSurround`, which has no carve-out for a whole-document selection (`mongo.spec.ts` needs
-// Select-All-then-retype to stay a plain replace). `autoSurround` stays 'never'; unconditional, not gated by `autoCloseBrackets`.
+// Wrap-on-type for a selection via `onKeyDown`, not `autoSurround`, which cannot carve out a
+// whole-document selection (Select-All-then-retype must replace).
+// `autoSurround` stays 'never'.
 const WRAP_PAIRS: Record<string, string> = {
   '(': ')',
   '[': ']',
@@ -133,14 +135,13 @@ const WRAP_PAIRS: Record<string, string> = {
   '`': '`',
 };
 
-// Select All, Undo and Redo are the only core commands built on `EditorOrNativeTextInputCommand`; its "editor has focus"
-// check (`getFocusedCodeEditor()?.hasTextFocus()`) returns false in WebKit though the `.inputarea` textarea holds DOM focus
-// (cause not chased; verified against pinned 0.56.0). They fall to a native `execCommand` on the hidden textarea: a no-op for
-// Undo/Redo, same-node-only for Select All. Handle each via the model API directly, as Monaco's focused branch would.
+// Select All, Undo and Redo use `EditorOrNativeTextInputCommand`, whose focus check fails in WebKit
+// though the `.inputarea` holds DOM focus (Monaco 0.56.0), falling to a native `execCommand`.
+// Handle each via the model API.
 function attachWrapOnType(ed: StandaloneCodeEditor, m: TextModel): MonacoDisposable {
   return ed.onKeyDown((e) => {
-    // `.toLowerCase()`, not a literal character: a real keypress reports a lowercase `key` unshifted, but `page.keyboard.press('Control+A')` (specs' capitalised
-    // `SELECT_ALL`) makes Playwright synthesize `key: 'A'`, capital and shiftless.
+    // `.toLowerCase()`: Playwright's `Control+A` (specs' `SELECT_ALL`) synthesizes `key: 'A'`,
+    // capital and shiftless, unlike a real keypress.
     const lowerKey = e.browserEvent.key.toLowerCase();
     if ((e.ctrlKey || e.metaKey) && !e.altKey) {
       if (!e.shiftKey && lowerKey === 'a') {
@@ -155,7 +156,7 @@ function attachWrapOnType(ed: StandaloneCodeEditor, m: TextModel): MonacoDisposa
         void (e.shiftKey ? m.redo() : m.undo());
         return;
       }
-      // Ctrl+Y (not Cmd+Y, which is a no-op here): the Windows/Linux-only alternate redo chord.
+      // Ctrl+Y (not Cmd+Y): the Windows/Linux-only alternate redo chord.
       if (e.ctrlKey && !e.metaKey && !e.shiftKey && lowerKey === 'y') {
         e.preventDefault();
         e.stopPropagation();
@@ -171,7 +172,8 @@ function attachWrapOnType(ed: StandaloneCodeEditor, m: TextModel): MonacoDisposa
     if (!sel || sel.isEmpty()) return;
     const from = m.getOffsetAt(sel.getStartPosition());
     const to = m.getOffsetAt(sel.getEndPosition());
-    // A whole-document selection (Select All, then retype) is a "replace everything" action, not "wrap everything" (see wrapSelection.ts's carve-out).
+    // A whole-document selection (Select All, retype) is "replace everything", not wrap (see
+    // wrapSelection.ts).
     if (from === 0 && to === m.getValue().length) return;
     e.preventDefault();
     e.stopPropagation();
@@ -216,24 +218,24 @@ function hasCompletion(): boolean {
   return Boolean(props.completionSources?.length);
 }
 
-// Word-based suggestions stay off whenever completion is this host's own: with `autocomplete` on
-// and no source (a cold SQL console), Monaco's default popped a stale-word suggestion mid-typing.
+// Word-based suggestions stay off when completion is this host's own: with `autocomplete` on and no
+// source, Monaco popped stale-word suggestions mid-typing.
 function wordBasedSuggestions(): 'off' | undefined {
   return props.autocomplete || hasCompletion() ? 'off' : undefined;
 }
 
-// Registered per host instance and model-scoped (empty suggestions for any other model): Monaco's provider
-// registry is global per language id, so an unscoped one would leak completions into other panes.
+// Model-scoped (empty for any other model): Monaco's provider registry is global per language id,
+// so an unscoped one leaks completions into other panes.
 function buildCompletionProvider(m: MonacoModule): CompletionItemProvider {
   return {
     // Without trigger characters Monaco re-invokes a provider only as a word continues, never right
-    // after `.`, `$` or `{` — the positions this app's sources key off.
+    // after `.`, `$` or `{`.
     triggerCharacters: ['.', '$', '{'],
     provideCompletionItems(candidateModel, position, context) {
       if (candidateModel !== model || !hasCompletion()) return { suggestions: [] };
       const doc = candidateModel.getValue();
       const offset = candidateModel.getOffsetAt(position);
-      // Ctrl+Space is `Invoke`; sources gating an empty-word position on `explicit` need it.
+      // Ctrl+Space is `Invoke`; sources gating an empty word on `explicit` need it.
       const explicit = context.triggerKind === m.languages.CompletionTriggerKind.Invoke;
       const ctx = { doc, offset, explicit };
 
@@ -249,12 +251,12 @@ function buildCompletionProvider(m: MonacoModule): CompletionItemProvider {
           label: opt.label,
           kind: kindFor(m, opt.type),
           detail: opt.detail,
-          // A source's `snippet` already uses Monaco's `$0` syntax; only the rule is set here.
+          // `snippet` already uses Monaco's `$0` syntax.
           insertText: opt.snippet ?? opt.insert ?? opt.label,
           insertTextRules: opt.snippet
             ? m.languages.CompletionItemInsertTextRule.InsertAsSnippet
             : undefined,
-          // Boosted entries sort first, stable among equals via the zero-padded index.
+          // Boosted entries sort first, stable via the zero-padded index.
           sortText: `${opt.boost ? 0 : 1}${String(index).padStart(4, '0')}`,
           range,
         }));
@@ -270,7 +272,6 @@ function buildCompletionProvider(m: MonacoModule): CompletionItemProvider {
   };
 }
 
-// Registered per host instance, model-scoped like completion.
 function buildHoverProvider(): HoverProvider {
   return {
     provideHover(candidateModel, position) {
@@ -281,13 +282,13 @@ function buildHoverProvider(): HoverProvider {
       const start = candidateModel.getPositionAt(info.from);
       const end = candidateModel.getPositionAt(info.to);
       const contents: MarkdownString[] = [];
-      // `value` becomes one fenced block so a pretty-printed value keeps its line breaks. The fence length
-      // is content-aware (`fenceMarkdownValue`) so a value containing a triple backtick cannot close it early.
+      // `value` becomes one fenced block so a pretty-printed value keeps its line breaks;
+      // content-aware fence length stops a triple backtick closing it early.
       if (info.value !== undefined) {
         contents.push({ value: fenceMarkdownValue(info.value) });
       }
-      // `supportHtml: false` blocks raw HTML only: Markdown syntax inside `line` (a table/column name, a COMMENT ON COLUMN description) still rendered
-      // (a `[text](url)` comment became a link, `__init__` names rendered bold). Escaped so `line` always renders as literal text.
+      // `supportHtml: false` blocks raw HTML only: Markdown in `line` (a column name, a COMMENT ON
+      // COLUMN description) still rendered as links, so escape it.
       for (const line of info.lines) {
         contents.push({ value: escapeMarkdownSyntaxTokens(line), supportHtml: false });
       }
@@ -320,7 +321,6 @@ function registerProviders(m: MonacoModule, id: string): void {
   }
 }
 
-// Decorations collection rebuilt on content change and on a `rangeHighlights` prop-identity change.
 function repaintRanges(): void {
   if (!decorations) return;
   if (!model || !props.rangeHighlights) {
@@ -330,7 +330,7 @@ function repaintRanges(): void {
   const text = model.getValue();
   const built: DeltaDecoration[] = [];
   for (const r of props.rangeHighlights(text)) {
-    // The same offset-validity filter as variableHighlight.ts: a caller's ranges can be one keystroke stale.
+    // Offset-validity filter: ranges can be one keystroke stale.
     if (!(r.from >= 0 && r.from < r.to && r.to <= text.length)) continue;
     const start = model.getPositionAt(r.from);
     const end = model.getPositionAt(r.to);
@@ -347,7 +347,8 @@ function repaintRanges(): void {
   decorations.set(built);
 }
 
-// Debounced by `TIMING.preview` into `editor.setModelMarkers`: themed wavy underline plus hover, no gutter or lint panel.
+// Debounced by `TIMING.preview` into `editor.setModelMarkers`: wavy underline plus hover, no gutter
+// or lint panel.
 const runLint = useDebounceFn(
   (
     m: MonacoModule,
@@ -387,7 +388,7 @@ function applyBaseOptions(): ConstructionOptions {
     readOnly: props.readonly,
     domReadOnly: props.readonly,
     // A read-only view has no caret worth marking; the lane's canvas paints a frame late, so a
-    // capture could land before or after it.
+    // capture could land before or after.
     hideCursorInOverviewRuler: props.readonly,
     lineNumbers: 'on',
     minimap: { enabled: false },
@@ -396,8 +397,8 @@ function applyBaseOptions(): ConstructionOptions {
     folding: false,
     glyphMargin: false,
     fixedOverflowWidgets: true,
-    // `fixedOverflowWidgets` alone keeps a widget a DOM descendant of this host (escaping `overflow: hidden` only visually via `position: fixed`);
-    // this reparents it to `document.body`, as `CodeMirrorHost.vue`'s old `tooltips({ parent: document.body })` did.
+    // `fixedOverflowWidgets` alone keeps a widget a DOM descendant of this host; this reparents it
+    // to `document.body`.
     overflowWidgetsDomNode: overflowWidgetsContainer(),
     wordWrap: resolveWordWrap(),
     autoSurround: 'never', // this host's own onKeyDown handler owns wrap-on-type instead.
@@ -420,7 +421,6 @@ function applyBaseOptions(): ConstructionOptions {
           lineDecorationsWidth: 0,
           lineNumbersMinChars: 0,
           padding: { top: 0, bottom: 0 },
-          // Multiplier: sibling content text uses leading-normal (1.5).
           lineHeight: 1.5,
           guides: { indentation: false, bracketPairs: false },
           overviewRulerLanes: 0,
@@ -441,8 +441,8 @@ function finishFill(m: TextModel, doc: string): void {
   updateDebugHook();
 }
 
-// Replaces the model's content with `doc`. Read-only large docs stream in line-aligned chunks (no
-// undo entries: `applyEdits`), yielding a frame between them; a newer fill or unmount cancels.
+// Replaces the model's content with `doc`. Read-only large docs stream in line-aligned chunks, a
+// frame apart; a newer fill or unmount cancels.
 async function fillModel(doc: string, onFirstContent?: () => void): Promise<void> {
   const target = model;
   if (!target) return;
@@ -491,7 +491,7 @@ async function fillModel(doc: string, onFirstContent?: () => void): Promise<void
 
 onMounted(async () => {
   const resolved = await loadMonaco();
-  // Unmounted while the import was in flight — dispose nothing, mount nothing.
+  // Unmounted while the import was in flight: nothing to dispose or mount.
   if (!rootRef.value) return;
   if (docModel.value.length > LARGE_DOC_CHARS) {
     await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
@@ -571,8 +571,8 @@ onUnmounted(() => {
   model = null;
 });
 
-// tests/ui text-reading seam: Monaco virtualises `.view-lines`, so a full read needs the model, not the
-// DOM. Compiled out of non-debug builds (`__KIRA_DEBUG_HOOKS__`, as main.ts's `window.__kira*` hooks).
+// tests/ui text-reading seam: Monaco virtualises `.view-lines`, so a full read needs the model.
+// Compiled out of non-debug builds (`__KIRA_DEBUG_HOOKS__`).
 function updateDebugHook(): void {
   if (!__KIRA_DEBUG_HOOKS__) return;
   rootRef.value?.setAttribute('data-kira-editor-text', model?.getValue() ?? '');
@@ -580,7 +580,7 @@ function updateDebugHook(): void {
 
 defineExpose({
   focus: (): void => editor?.focus(),
-  // `getTargetAtClientPoint` + `getOffsetAt`; `null` when the point is outside any character.
+  // `null` when the point is outside any character.
   posAtCoords: (x: number, y: number): number | null => {
     if (!editor || !model) return null;
     const target = editor.getTargetAtClientPoint(x, y);
@@ -605,7 +605,7 @@ defineExpose({
     editor.revealPositionInCenter(position);
   },
   setDoc: applyExternalDoc,
-  // Inserts at the caret (end of text if none), spaced off a preceding word, and refocuses.
+  // Inserts at the caret (end if none), spaced off a preceding word, and refocuses.
   insertText: (text: string): void => {
     if (!editor || !model) return;
     const caret = editor.getPosition();
@@ -629,23 +629,24 @@ defineExpose({
   },
 });
 
-// The prop alone cannot express "write this again": `doc` is a string, so an equal value triggers no
-// watcher and the editor keeps text the owner replaced. `setDoc` is that write, callable imperatively.
+// `doc` is a string, so an equal value triggers no watcher and the editor keeps text the owner
+// replaced; `setDoc` is that imperative write.
 function applyExternalDoc(doc: string): void {
   if (!editor || !model) return;
-  // Guards the editable round trip: while the model is untouched since the last write, compare against the remembered string (no `getValue()` copy).
+  // Editable round trip: while the model is untouched since the last write, compare against the
+  // remembered string (no `getValue()` copy).
   const unchanged =
     model.getVersionId() === lastAppliedVersionId ? lastAppliedDoc : model.getValue();
   if (doc === unchanged) return;
   const currentPosition = editor.getPosition();
   const priorOffset = currentPosition ? model.getOffsetAt(currentPosition) : 0;
   if (props.readonly) {
-    // Nothing to undo on a read-only host: `setValue`/chunked `applyEdits` keep no copy of the
-    // previous doc. Large docs stream in; the position reset below applies to the first chunk.
+    // Nothing to undo on a read-only host: `setValue`/chunked `applyEdits` keep no copy. The
+    // position reset below applies to the first chunk.
     void fillModel(doc);
   } else {
     // Hard undo boundary around every editable external write: both `pushStackElement()` calls are
-    // mandatory (one alone leaves the write mergeable on one side); `setValue` would discard the undo stack.
+    // mandatory, since one alone leaves the write mergeable.
     cancelFill();
     applyingExternal = true;
     model.pushStackElement();
@@ -790,8 +791,11 @@ watch(
 /* Kept CSS: Monaco builds this DOM at runtime and injects unlayered styles; :global rules reach
    widgets Monaco reparents to document.body. */
 
-/* `.monaco-host` stays a bare marker: tests/ui/support/editorText.ts and UI specs find the host by it, and every :deep()/:global() rule below anchors on it.
- * `.kira-ed-var*` live in the shared `studio/editor/edDecorations.css`. */
+/*
+ * `.monaco-host` stays a bare marker: tests/ui/support/editorText.ts finds the host by it, and
+ * every :deep()/:global() rule anchors on it. `.kira-ed-var*` live in
+ * `studio/editor/edDecorations.css`.
+ */
 .monaco-host :deep(.kira-ed-find-match) {
   @apply bg-search-match;
 }
@@ -800,8 +804,10 @@ watch(
   @apply bg-search-match-current;
 }
 
-/* Hover widget's value/caption split. `:global()`, not `:deep()`: `overflowWidgetsDomNode` reparents every hover/suggest widget from every MonacoHost to one
- * `document.body`-level container, so none is a descendant of `.monaco-host`. */
+/*
+ * Hover widget's value/caption split. `:global()`, not `:deep()`: `overflowWidgetsDomNode`
+ * reparents hover/suggest widgets to one `document.body` container, outside `.monaco-host`.
+ */
 :global(.monaco-hover) {
   @apply z-(--kira-z-tooltip);
 }
