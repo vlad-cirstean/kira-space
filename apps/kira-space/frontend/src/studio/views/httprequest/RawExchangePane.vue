@@ -15,15 +15,20 @@ import type { FindBarHost } from '../shared/ResponseFindBar.vue';
 import { useHttpHistoryViewing } from './history';
 import { useHttpRequestViewStore } from './state';
 
-// The inspector: view the exact bytes sent and received, with its fidelity stated rather than assumed. Lives here, not http/, because it is mounted from ResponsePane.vue and needs MonacoHost/theme/primitives.
+// The inspector: the exact bytes sent and received, fidelity stated. Lives here, not http/, since
+// it needs MonacoHost and theme primitives.
 const props = defineProps<{
   tab: HttpRequestTabRecord;
-  /** ResponseFindBar's painted matches for each of this pane's two documents: the bar has no template access to these editors. Absent (no find bar open) paints nothing. */
+  /**
+   * ResponseFindBar's painted matches for this pane's two documents; absent when no find bar is
+   * open.
+   */
   requestHighlights?: (doc: string) => readonly RangeHighlight[];
   responseHighlights?: (doc: string) => readonly RangeHighlight[];
 }>();
 
-// The source swap, duplicated here rather than threaded as props: each pane computes its own runtime over the tab id, as ResponseHistoryList.vue does.
+// The source swap, duplicated rather than passed as props: each pane computes its own runtime over
+// the tab id.
 const httpRequestViewStore = useHttpRequestViewStore();
 const rt = computed(() => httpRequestViewStore.runtime[props.tab.id]);
 const { viewing: viewingStored } = useHttpHistoryViewing(() => props.tab.id);
@@ -32,14 +37,15 @@ const response = computed(
 );
 const wire = computed(() => response.value?.wire ?? null);
 
-// A stored entry has no `wire` (nulled before persisting): rebuild both documents in the renderer from the four snapshot fields, nothing new stored.
+// A stored entry has no `wire`: rebuild both documents from the four snapshot fields, storing
+// nothing new.
 const showReconstructed = computed(() => !wire.value && !!viewingStored.value);
 
 const storedRequestText = computed(() => {
   const req = viewingStored.value?.snapshot.request;
   if (!req) return '';
-  // req.body.codeLanguage is the wire's plain `string` (HttpBodyWire), not the narrow HttpCodeLanguage union; this is the app's own stored data, always one of the four,
-  // so the cast is safe (defaultContentTypeFor falls back to '' for anything else).
+  // req.body.codeLanguage is a plain `string` on the wire, but app-stored data is always one of the
+  // four, so the cast is safe.
   return generateRawRequestFromStored(
     req,
     defaultContentTypeFor(req.body.mode, req.body.codeLanguage as HttpCodeLanguage),
@@ -57,7 +63,7 @@ const storedResponseText = computed(() => {
   return `${buildResponseHead(response.value)}\n\n${response.value.body}`;
 });
 
-// A stored entry's request is only visible here, so this is the one place requestBodyStorageTruncated can be shown.
+// A stored entry's request is only visible here, so only here can requestBodyStorageTruncated show.
 const requestBodyStorageTruncated = computed(
   () => viewingStored.value?.snapshot.requestBodyStorageTruncated ?? false,
 );
@@ -71,7 +77,8 @@ const FIDELITY_KEYS: Readonly<Record<HttpWireFidelity, MessageKey>> = {
   proxied: 'studio.http.raw.proxied.description',
 };
 const fidelityText = computed(() => (wire.value ? t(FIDELITY_KEYS[wire.value.fidelity]) : ''));
-// 'exact' needs an "info" tone; MessageStrip has none (warn/err/note), so it reuses the informational one the history viewing band uses rather than widening a shared primitive.
+// 'exact' needs an "info" tone; MessageStrip has none, so reuse the history band's rather than
+// widen a shared primitive.
 const fidelityTone = computed<'info' | 'warn'>(() =>
   wire.value?.fidelity === 'exact' ? 'info' : 'warn',
 );
@@ -90,7 +97,8 @@ const elisionNote = computed(() =>
   wire.value?.requestBodyElided ? t('studio.http.raw.elided.description') : '',
 );
 
-// A live dump failure is this send's own: the only case with no raw view at all, since a stored entry always gets the reconstruction.
+// A live dump failure is this send's own: the only case with no raw view, since stored entries get
+// the reconstruction.
 const emptyLabel = computed(() => {
   if (!response.value || wire.value || showReconstructed.value) return '';
   return t('studio.http.raw.unavailable.empty');
@@ -103,15 +111,15 @@ const requestCaption = computed(() => {
   return r ? t('studio.http.raw.requestPending.label') : '';
 });
 
-// The unified document each editor renders (the live wire's text, or the reconstruction), so the template reads one source.
+// The one document each editor renders (live wire text or reconstruction).
 const requestText = computed(() => wire.value?.request ?? storedRequestText.value);
 const responseText = computed(() => {
   if (wire.value && response.value) return `${wire.value.responseHead}\n${response.value.body}`;
   return storedResponseText.value;
 });
 
-// The two hosts and docs, exposed for ResponsePane.vue's find-bar targets: `getDocs()` rather than exposed computed refs, since it is called from ResponsePane's reactive computed
-// (reactive state read there is tracked as if read directly).
+// Exposed for ResponsePane.vue's find-bar targets as `getDocs()`, not computed refs, since it runs
+// inside a reactive computed.
 const requestHostRef = ref<FindBarHost | null>(null);
 const responseHostRef = ref<FindBarHost | null>(null);
 defineExpose({
@@ -120,7 +128,7 @@ defineExpose({
   getDocs: () => ({ request: requestText.value, response: responseText.value }),
 });
 
-// One v-for over this serves both the wire and reconstructed branches. noteBefore/noteAfter are '' outside the `wire` branch (the reconstruction shows neither the elision nor the order note).
+// One v-for serves wire and reconstructed branches; noteBefore/noteAfter are '' outside `wire`.
 interface RawSection {
   key: 'request' | 'response';
   caption: string;

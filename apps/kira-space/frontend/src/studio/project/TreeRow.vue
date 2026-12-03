@@ -21,7 +21,8 @@ import { columnTypeIcon, nodeIcon } from '../theme/icons';
 import ErrorPopover from './ErrorPopover.vue';
 import { type TreeRowVm, useTreeStore } from './state/tree';
 
-// `sticky` is the only difference between a normal and a band-pinned row: a different testid (so a `tree-row` locator never double-counts) and a forced -1 tabindex (single roving tab stop); everything else behaves identically.
+// `sticky` is the only difference between a normal and a band-pinned row: a different testid and a
+// forced -1 tabindex (one roving tab stop).
 const props = withDefaults(
   defineProps<{
     row: TreeRowVm;
@@ -36,8 +37,7 @@ const props = withDefaults(
   { sticky: false, dragging: false, dropEdge: null },
 );
 
-// A pinned row needs an opaque background; selected still wins (rowVariants selected). A banded
-// row is already opaque.
+// A pinned row needs an opaque background; selected still wins. A banded row is already opaque.
 const stickyClass = computed(() =>
   props.sticky && !props.selected && !hue.value ? 'bg-bg' : undefined,
 );
@@ -52,7 +52,7 @@ const connectionsStore = useConnectionsStore();
 const treeStore = useTreeStore();
 const config = useConnectionConfig();
 
-// The file behind a connection row has an error: the row keeps its last valid name and color.
+// The file behind a connection row has an error: keep its last valid name and color.
 const fileProblem = computed(() => {
   if (props.row.kind !== 'connection') return null;
   const file = config.data.value?.files.find((f) => f.id === props.row.connectionId);
@@ -79,13 +79,13 @@ const statusTitle = computed(() => {
   return props.row.statusDetail ?? undefined;
 });
 
-// Every row under a connection (groups, schemas, tables, columns) takes the connection's colour as the band ground, so an expanded connection reads as one tinted block; looked up from the connection record (row.color is set only on the connection row).
+// Rows under a connection take its colour as band ground, read from the connection record
+// (row.color is set only on the connection row).
 const hue = computed(() =>
   hueOfName(connectionsStore.connectionRecord(props.row.connectionId)?.color),
 );
 
-// The connection row's own kind ("postgres", "mongodb", ...), shown as a badge
-// instead of a second icon — the state dot already occupies the icon slot.
+// The connection row's kind shown as a badge, since the state dot occupies the icon slot.
 const connectionKind = computed(() => {
   if (props.row.kind !== 'connection') return undefined;
   return connectionsStore.connectionRecord(props.row.connectionId)?.kind;
@@ -106,7 +106,8 @@ function onClick(): void {
 }
 
 function onDblClick(): void {
-  // Not gated on hasChildren: a redis 'key' leaf is childless but needs double-click to open its keyvalue tab; onOpen() gates the expand/collapse fallback on hasChildren, so childless non-openable rows (column, index) still no-op.
+  // Not gated on hasChildren: a childless redis 'key' leaf needs double-click to open; onOpen()
+  // gates expand/collapse on hasChildren.
   emit('open', props.row);
 }
 
@@ -118,7 +119,7 @@ function onContextMenu(e: MouseEvent): void {
   emit('contextmenu', props.row, e);
 }
 
-// The container's onTreeKeydown (ProjectPanel.vue) claims Enter for the row's primary action (as dblclick); Space mirrors a single click, a non-conflicting keyboard equivalent.
+// The container's onTreeKeydown claims Enter for the primary action; Space mirrors a single click.
 function onKeydown(e: KeyboardEvent): void {
   if (e.key === ' ') {
     e.preventDefault();
@@ -167,7 +168,8 @@ function onKeydown(e: KeyboardEvent): void {
       :class="cn(dropIndicator, dropEdge === 'top' ? 'top-0' : 'bottom-0')"
     />
 
-    <!-- The twisty's meaning is already drawn by the chevron direction and it is the most-hovered control in the panel, so no tooltip. `:aria-label` stays: icon-only controls set their own explicit aria-label, and dropping it would leave this button nameless. -->
+    <!-- The chevron already shows the twisty's meaning and it is the most-hovered control: no -->
+    <!-- tooltip. Keep `:aria-label`, or the button is nameless. -->
     <TreeTwisty :expanded="row.expanded" :has-children="row.hasChildren" @toggle="onTwistyClick">
       <Spinner v-if="row.loading" label="" data-testid="tree-row-spinner" />
       <CodiconIcon v-else :name="row.expanded ? 'chevron-down' : 'chevron-right'" :size="13" />

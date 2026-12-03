@@ -145,3 +145,16 @@
 - apps/kira-space/frontend/src/studio/editor/MonacoHost.vue:765 width: frozen multi-line template HTML comment, hunks proof forbids edit
 - apps/kira-space/frontend/src/studio/editor/MonacoHost.vue:766 width: frozen multi-line template HTML comment, hunks proof forbids edit
 - apps/kira-space/frontend/src/studio/views/shared/fields/FieldRowsTable.vue:252 width: frozen multi-line template HTML comment, hunks proof forbids edit
+- apps/kira-space/frontend/src/studio/project/SchemaDialog.vue:124 (29 words): frozen multi-line template HTML comment
+- apps/kira-space/frontend/src/studio/project/SchemaDialog.vue:124 width: frozen multi-line template HTML comment, hunks proof forbids edit
+- apps/kira-space/frontend/src/studio/views/httprequest/RawExchangePane.vue:196 (41 words): frozen multi-line template HTML comment
+- apps/kira-space/frontend/src/studio/views/httprequest/RawExchangePane.vue:196 width: frozen multi-line template HTML comment, hunks proof forbids edit
+- apps/kira-space/frontend/src/studio/api/CollectionRow.vue budget: remaining comments are per-constraint whys (view/state invariants); cut ~30% of BASE2
+- apps/kira-space/frontend/src/studio/approvals/ReviewTable.vue budget: remaining comments are per-constraint whys (view/state invariants); cut ~30% of BASE2
+- apps/kira-space/frontend/src/studio/approvals/kinds.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~30% of BASE2
+- apps/kira-space/frontend/src/studio/beautify.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~30% of BASE2
+- apps/kira-space/frontend/src/studio/project/TreeRow.vue budget: remaining comments are per-constraint whys (view/state invariants); cut ~30% of BASE2
+- apps/kira-space/frontend/src/studio/views/grid/DataToolbar.vue budget: remaining comments are per-constraint whys (view/state invariants); cut ~30% of BASE2
+- apps/kira-space/frontend/src/studio/views/shared/clipboardFormats.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~30% of BASE2
+- apps/kira-space/frontend/src/views/repo/reviewSource.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~30% of BASE2
+- apps/kira-space/frontend/src/views/repo/useFileEdit.ts budget: remaining comments are per-constraint whys (view/state invariants); cut ~30% of BASE2

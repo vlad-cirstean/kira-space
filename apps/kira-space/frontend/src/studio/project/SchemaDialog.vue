@@ -29,8 +29,8 @@ import {
   useSchemaDialogStore,
 } from '../state/schemas';
 
-// The DDL document a user pastes for one connection, staged until Save: the draft is component-local, cloned at open; Escape, the close button and the backdrop discard silently, only Save writes. schemaDialectFor/ddlParseSummary (state/schemas.ts) are the one dispatch into the SQL surface, since project/ may not import views/.
-// Schema metadata is served by schema-aware completion (state/schemaColumns.ts), so this document is a deliberate override for what that cache cannot serve: a schema that does not exist yet, an engine without SchemaColumns, or a connection this app cannot introspect.
+// Pasted DDL for one connection, staged until Save. Overrides schema-aware completion where it
+// cannot serve.
 
 const DDL_SOURCES = {
   pgDump: 'pg_dump --schema-only',
@@ -47,7 +47,8 @@ const draft = ref('');
 const loaded = ref('');
 const dirty = computed(() => draft.value !== loaded.value);
 
-// `draft` updates every keystroke, but the parse summary reads this debounced copy: a full Lezer parse (up to ~58ms on a 200-table schema, over the 50ms interaction budget) must not run per keystroke. TIMING.preview, as MonacoHost.vue's marker debounce; an external load writes both refs immediately.
+// The parse summary reads this debounced copy: a full Lezer parse (about 58ms on 200 tables) must
+// not run per keystroke.
 const debouncedDraft = ref('');
 const setDebouncedDraft = useDebounceFn((text: string) => {
   debouncedDraft.value = text;
@@ -60,17 +61,19 @@ const connectionName = computed(
   () => connectionsStore.connectionRecord(connectionId.value)?.name ?? '',
 );
 const dialect = computed(() => schemaDialectFor(connectionKind.value));
-// MonacoHost has no implicit language-data keyword source: `:autocomplete="true"` alone offered dialect keyword/type completion before (lang-sql's default); this makes that source explicit.
+// MonacoHost has no implicit keyword source: this makes dialect keyword/type completion explicit.
 const completionSources = computed(() => {
   const source = sqlKeywordCompletionSourceFor(connectionKind.value);
   return source && [source];
 });
 
-// Reset synchronously before the `await` below and discard the response if the dialog moved to another connection: a slow open of A landing after a fast open of B would put A's DDL in B's draft, and Save would write it to B's connection_ddl row.
+// Reset before the `await` and drop a response for another connection: a slow open of A would fill
+// B's draft.
 watch(
   () => schemaDialogStore.connectionId,
   async (id) => {
-    // The dialog unmounts only on close (ProjectPanel.vue's `v-if` gates on `open`, not `connectionId`), so switching connections reuses this instance and a debounce timer from the previous connection's typing would fire later and clobber this debouncedDraft.
+    // The dialog unmounts only on close, so a connection switch reuses this instance: a stale
+    // debounce timer would clobber debouncedDraft.
     setDebouncedDraft.cancel();
     draft.value = '';
     loaded.value = '';
@@ -85,7 +88,8 @@ watch(
   { immediate: true },
 );
 
-// Live parse summary ("N tables, M columns"): the only feedback that DDL is understood. ddl.ts's extractor never throws or reports a parse error (an unrecognised statement is skipped), so recognising nothing is the one failure state shown.
+// Live parse summary: the only feedback that DDL is understood, since the extractor never reports a
+// parse error.
 const parseSummary = computed(() => ddlParseSummary(connectionKind.value, debouncedDraft.value));
 
 function onDocChange(text: string): void {

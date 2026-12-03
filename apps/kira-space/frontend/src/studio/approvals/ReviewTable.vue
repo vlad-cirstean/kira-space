@@ -21,7 +21,8 @@ import { useRowHeight } from '@workbench/lib/rowHeight';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { measureTextColumns } from '../views/shared/page/columns';
 
-// A held result as a grid, every row: click expands a row in place, its handle resizes it, a cell opens a Copy popover; rows are virtualized and cells shown verbatim whatever the MCP sent. Columns start at content width (capped), a header handle resizes one, and the grid fills the width.
+// A held result as a grid: click expands a row in place, a header handle resizes a column, a cell
+// opens Copy.
 interface ReviewColumn {
   label: string;
   title?: string;
@@ -40,8 +41,8 @@ const MAX_COL = 360;
 const MAX_RESIZED_COL = 1200;
 const CHEVRON_PX = 24;
 
-// Content widths: header plus the first rows. Re-measured when the result changes and once the fonts
-// are in, since the canvas measures with whatever font is loaded.
+// Content widths from header plus first rows; re-measured when the result changes and once fonts
+// load.
 const measured = ref<number[]>([]);
 function measure(): void {
   measured.value = measureTextColumns(
@@ -56,7 +57,7 @@ function measure(): void {
     },
   );
 }
-// A drag previews through `liveResize`; widths a drag set live in `resized` until the result changes.
+// A drag previews through `liveResize`; widths it set live in `resized` until the result changes.
 const resized = ref<Record<number, number>>({});
 const liveResize = ref<{ col: number; width: number } | null>(null);
 watch(
@@ -86,10 +87,11 @@ const tableMinWidth = computed(
 );
 
 const { single: rowHeight } = useRowHeight();
-// Heights a row's drag handle set; other rows keep the single height, or their natural one while expanded.
+// Heights a row's drag handle set; other rows keep the single height, or their natural one while
+// expanded.
 const heights = ref<Record<number, number>>({});
-// A click on a row expands it in place: every cell wraps and nothing is cropped. The natural height
-// is measured once rendered, so the virtualizer keeps known heights.
+// Click expands a row in place: cells wrap, nothing is cropped. Natural height is measured once
+// rendered so the virtualizer keeps known heights.
 const expanded = ref<Record<number, number>>({});
 const heightOf = (r: number): number => heights.value[r] ?? expanded.value[r] ?? rowHeight.value;
 const isOpenRow = (r: number): boolean => r in expanded.value || r in heights.value;
@@ -115,7 +117,7 @@ const rowHeights = computed(() =>
     ? Array.from({ length: props.rows.length }, (_, r) => heightOf(r))
     : undefined,
 );
-// One popover for the whole table, anchored on the cell that asked for it.
+// One popover for the whole table, anchored on the asking cell.
 const cellOpen = ref(false);
 const cellAnchor = ref<HTMLElement | null>(null);
 const cellValue = ref('');
@@ -131,8 +133,8 @@ function showCell(e: MouseEvent, r: number, c: number): void {
   cellValue.value = cell;
   cellOpen.value = true;
 }
-// The one expand button mounts in the hovered cell and in the keyboard-focused cell. Separate refs:
-// pointer motion must not unmount the button that holds focus or opened the popover.
+// The expand button mounts in the hovered and the focused cell, in separate refs: pointer motion
+// must not unmount a button holding focus.
 type CellPos = { row: number; col: number };
 const hoverCell = ref<CellPos | null>(null);
 const focusCell = ref<CellPos | null>(null);
@@ -145,7 +147,7 @@ function firstFilledCol(r: number): number {
     (props.rows[r] ?? []).findIndex((cell) => cell !== null),
   );
 }
-// Cell under the event, else the row's first filled cell (chevron, handle, row gap).
+// Cell under the event, else the row's first filled cell.
 function cellAt(e: Event, r: number, current: CellPos | null): CellPos | null {
   const td = (e.target as HTMLElement).closest<HTMLElement>('td[data-col]');
   if (td) return { row: r, col: Number(td.dataset.col) };
@@ -161,7 +163,7 @@ function trackCell(e: Event, r: number, focus: boolean): void {
 }
 const rowEl = (r: number): HTMLElement | null =>
   scrollRef.value?.querySelector<HTMLElement>(`tr[data-row="${r}"]`) ?? null;
-// Open popover is anchored to this cell; its focus and the pointer leaving must not drop it.
+// Open popover is anchored to this cell; focus and pointer leaving must not drop it.
 function releaseHover(r: number): void {
   if (hoverCell.value?.row !== r || cellOpen.value) return;
   hoverCell.value = null;
@@ -215,7 +217,7 @@ const {
   overscan: 8,
 });
 const shownRows = computed(() => virtualRows.value.map((vr) => vr.index));
-// An expanded row's natural height: re-read whenever the table resizes (a row opens, the width wraps).
+// An expanded row's natural height, re-read whenever the table resizes.
 useResizeObserver(
   () => scrollRef.value?.querySelector('table') ?? null,
   () => {

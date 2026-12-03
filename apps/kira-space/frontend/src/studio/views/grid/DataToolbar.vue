@@ -20,7 +20,8 @@ import { matchedRows } from './search';
 import { rowsForSelection } from './slick/rowValues';
 import { useGridViewStore } from './state';
 
-// Takes `tab` as a prop, not the nullable global activeDataTab: renders only while its tab is active.
+// Takes `tab` as a prop, not the nullable global activeDataTab: renders only while its tab is
+// active.
 const pendingChangesStore = usePendingChangesStore();
 const connectionsStore = useConnectionsStore();
 const gridViewStore = useGridViewStore();
@@ -42,8 +43,8 @@ const caps = computed(() => {
   return connectionId ? (connectionsStore.states[connectionId]?.caps ?? null) : null;
 });
 
-// Add is gated on writability alone (a no-PK table rejects per cell). Delete stages with no per-cell rejection, so an unactionable click would be silent.
-// `!rt.value?.maskPreview` is the toolbar half of the edit lockout (`canEditTable()` closes the grid's paths).
+// Add is gated on writability alone (a no-PK table rejects per cell). Delete stages unrejected, so
+// an unactionable click would be silent.
 const isWritable = computed(
   () =>
     !!caps.value?.writable &&
@@ -61,7 +62,7 @@ const maskRuleCountsQuery = useQuery({
 const hasMaskRules = computed(
   () => (maskRuleCountsQuery.data.value?.[props.tab.connectionId ?? ''] ?? 0) > 0,
 );
-// Preview while something is staged would mask the staged text indistinguishably from stored text; forbid the combination.
+// Preview over staged text would mask it like stored text: forbid the combination.
 const hasPendingChanges = computed(() => pendingChangesStore.hasPending(props.tab.id));
 const maskPreviewTooltip = computed(() => {
   if (hasPendingChanges.value) return t('studio.grid.maskPreview.pendingFirst.tooltip');
@@ -80,7 +81,7 @@ const addRowTooltip = computed(() => {
       : 'studio.common.connectionReadOnly.tooltip',
   );
 });
-// A failed refresh keeps the old count on screen; a failed first count has none to keep.
+// A failed refresh keeps the old count; a failed first count has none to keep.
 const countTooltip = computed(() => {
   const count = rt.value?.count;
   const error = rt.value?.countError;
@@ -106,8 +107,8 @@ function onToggleMaskPreview(): void {
   gridViewStore.toggleMaskPreview(props.tab.id);
 }
 
-// Row delete gate: ClickHouse is writable but has no addressable row, so `isWritable` is not enough; also needs a selection
-// and a primary key. `runtime` is a reactive() map: no version read, unlike `hasPrimaryKey` (plain Map, `pageVersion.n`).
+// Row delete gate: ClickHouse is writable but has no addressable row, so also need a selection and
+// primary key.
 const hasSelection = computed(() => !!gridViewStore.runtime[props.tab.id]?.selection);
 const hasPrimaryKey = computed(() => {
   void pageVersion.n;
@@ -116,7 +117,8 @@ const hasPrimaryKey = computed(() => {
 const canDeleteRows = computed(
   () => isWritable.value && !!caps.value?.canDelete && hasPrimaryKey.value && hasSelection.value,
 );
-// A disabled control names the most fundamental blocker first: read-only, no primary key, empty selection.
+// A disabled control names the most fundamental blocker first: read-only, no primary key, empty
+// selection.
 const deleteRowTooltip = computed(() => {
   if (canDeleteRows.value) return t('studio.grid.deleteRows.aria');
   if (stale.value) return t('studio.common.connectionLost.tooltip');
@@ -154,7 +156,7 @@ function onToggleSearch(): void {
 
 const columnsOpen = ref(false);
 const columnsMenu = useTemplateRef<{ focusSearch: () => void }>('columnsMenu');
-// Opening focuses the search box through the menu's open-auto-focus; an already-open menu is focused here.
+// Opening focuses the search box via open-auto-focus; an already-open menu is focused here.
 function openColumnSearch(): void {
   if (columnsOpen.value) columnsMenu.value?.focusSearch();
   else columnsOpen.value = true;
@@ -169,7 +171,8 @@ const columnCount = computed(() => {
   return { shown: projection ? projection.length : total, total };
 });
 
-// Corner dot when the column set deviates from default: "5 / 5" says nothing and does not fit 22px; exact numbers in the tooltip.
+// Corner dot when columns deviate from default: "5 / 5" does not fit 22px; exact numbers in the
+// tooltip.
 const columnsIndicator = computed(() => {
   const state = props.tab.state;
   return state.projection !== null || state.columnOrder !== null;
@@ -178,14 +181,16 @@ const columnsIndicator = computed(() => {
 function onAddRow(): void {
   const p = getPage(props.tab.id);
   if (!p) return;
-  // A generated column is never seeded: the server computes it, and an explicit NULL fails the insert on engines that enforce this.
+  // A generated column is never seeded: the server computes it and an explicit NULL fails the
+  // insert.
   pendingChangesStore.addInsertRow(
     props.tab.id,
     p.columns.filter((c) => !c.generated).map((c) => c.name),
   );
 }
 
-// A selection at or past the real row count is an appended pending-insert row: delete discards it instead of staging one that can never resolve.
+// A selection at or past the real row count is a pending insert: delete discards it rather than
+// staging one that never resolves.
 function onDeleteRow(): void {
   const r = gridViewStore.runtime[props.tab.id];
   const sel = r?.selection;
@@ -206,10 +211,12 @@ function onDeleteRow(): void {
 </script>
 
 <template>
-  <!-- ViewChrome's Refresh/Stop group renders ahead of this slot, so the leading sep matches other views' #toolbar. -->
+  <!-- ViewChrome's Refresh/Stop group renders ahead of this slot, so the leading sep matches -->
+  <!-- other views. -->
   <ToolbarSeparator />
 
-  <!-- A jump-to-page input, not "row 1-200 of N": cursor/offset paging has no such readout until the count query has run. -->
+  <!-- A jump-to-page input, not "row 1-200 of N": cursor/offset paging has no such readout -->
+  <!-- before the count query. -->
   <PagerControls
     :page-index="tab.state.pageIndex"
     :page-size="tab.state.pageSize"
@@ -236,7 +243,8 @@ function onDeleteRow(): void {
   <ToolbarSeparator />
 
   <div class="flex items-center gap-1.5 min-w-0">
-    <!-- A failed first count has nothing to show; a failed refresh keeps the old count with the error appended. -->
+    <!-- A failed first count has nothing to show; a failed refresh keeps the old count with the -->
+    <!-- error appended. -->
     <TooltipIconButton
       icon="symbol-number"
       :label="countTooltip"

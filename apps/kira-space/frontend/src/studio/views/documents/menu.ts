@@ -9,8 +9,8 @@ import { parseIdLabel, toPlainJson, toRelaxedText, toShellText } from '../shared
 import { deleteDocument } from './mutations';
 import { useDocumentViewStore } from './state';
 
-// A rejected clipboard write (denied permission, an unfocused window) must not vanish as an unhandled rejection: ContextMenu.vue's `onItemClick` is never awaited by its `@click`,
-// so Copy would fail with no feedback (`actionError` exists for this).
+// A rejected clipboard write must not vanish: ContextMenu.vue never awaits `onItemClick`, so Copy
+// would fail silently (`actionError` exists for this).
 function copyOrReportError(tabId: string, text: string, announce: MessageKey): Promise<void> {
   return sharedCopyOrReportError(
     text,
@@ -34,19 +34,21 @@ export function confirmDeleteDocument(id: string): Promise<boolean> {
   });
 }
 
-// "Document" row: Expand all, Collapse all, Copy document, Copy _id, Edit, Delete: shared by the per-row context menu and (expand/collapse all only) the toolbar.
+// "Document" row: Expand all, Collapse all, Copy document, Copy _id, Edit, Delete; shared by the
+// row menu and (expand/collapse only) the toolbar.
 export function rowMenu(
   tabId: string,
   id: string,
   body: string,
-  // A thunk, not a decoded array: decoding every row's `_id` (a full page walk through the page store) on right-click undid the visible-window pruning.
-  // setAllExpanded's `true` branch never reads its ids, so Expand all costs nothing.
+  // A thunk, not a decoded array: decoding every row's `_id` on right-click undid visible-window
+  // pruning. Expand all never reads ids.
   allIds: () => string[],
   onEdit: () => void,
-  // Edit is shown but disabled, with a label saying why, rather than omitted (as keyvalue/menu.ts): the row's Edit icon and this entry must agree.
+  // Edit is shown but disabled with a reason, not omitted (as keyvalue/menu.ts): the row's Edit
+  // icon and this entry must agree.
   editGate: { editable: boolean; label: string },
-  // Same reasoning as editGate: the row's Delete icon (DocumentView.vue's canDelete/deleteTitle: caps.canDelete plus the connection's readOnly flag) gated only the toolbar button,
-  // so this menu's Delete could fire a write the row button refuses.
+  // Same reasoning as editGate: the row's Delete icon gated only the toolbar button, so this menu
+  // could fire a write the row refuses.
   deleteGate: { deletable: boolean; label: string },
 ): MenuItem[] {
   return [
@@ -71,8 +73,8 @@ export function rowMenu(
     },
     { type: 'separator' },
     {
-      // One named-format submenu, as the SQL grid's `Copy row(s)` (console/menu.ts's tabularRowMenu): a user choosing between mongosh syntax and `{"$oid": …}` must be told which is which. Leaf ids stay (`copy-document`/`copy-as-json`) so specs keep passing.
-      // Plain JSON is listed first: Canonical and Relaxed Extended JSON keep every `$oid` wrapper (round-trips through mongoimport/mongosh) and Shell mode is not JSON; ejson.ts's `toPlainJson` strips every `$`-prefixed wrapper.
+      // One named-format submenu, as the SQL grid's `Copy row(s)`: users must tell mongosh syntax
+      // from `{"$oid": …}`. Plain JSON first.
       type: 'submenu',
       id: 'copy-document-submenu',
       label: t('studio.copy.document.label'),
@@ -87,14 +89,16 @@ export function rowMenu(
           type: 'item',
           id: 'copy-document',
           label: t('studio.copy.shellMode.label'),
-          // The shell form (ObjectId(...), ISODate(...)): what the tree shows, and what saveDocumentEdit/parseDocumentLiteral accept back.
+          // The shell form (ObjectId(...), ISODate(...)): what the tree shows and what
+          // saveDocumentEdit accepts back.
           run: () => copyOrReportError(tabId, toShellText(body), 'studio.copy.shellMode.announce'),
         },
         {
           type: 'item',
           id: 'copy-as-json',
           label: t('studio.copy.canonicalJson.label'),
-          // Canonical extended JSON, not relaxed or shell: what the app already has in hand (no re-encode) and what mongoimport/mongosh accept.
+          // Canonical extended JSON: already in hand (no re-encode) and accepted by
+          // mongoimport/mongosh.
           run: () =>
             copyOrReportError(tabId, prettyJson(body), 'studio.copy.canonicalJson.announce'),
         },
@@ -111,7 +115,8 @@ export function rowMenu(
       type: 'item',
       id: 'copy-id',
       label: t('common.action.copyId.label'),
-      // The shell form also turns *Copy _id* into a working filter: pasted as `{ _id: ObjectId("...") }`, resolveEjsonWrappers resolves it to the same value either way.
+      // The shell form also makes *Copy _id* a working filter: resolveEjsonWrappers resolves `{
+      // _id: ObjectId("...") }` to the same value.
       run: () => copyOrReportError(tabId, parseIdLabel(id).text, 'common.copy.copiedId.announce'),
     },
     { type: 'separator' },
@@ -128,7 +133,8 @@ export function rowMenu(
       label: deleteGate.deletable ? t('common.action.delete.label') : deleteGate.label,
       danger: true,
       disabled: !deleteGate.deletable,
-      // This runs inside contextMenu.ts's `void item.run()`: an unhandled rejection there is guaranteed, so the catch belongs here.
+      // This runs inside contextMenu.ts's `void item.run()`: an unhandled rejection is guaranteed,
+      // so catch here.
       run: async () => {
         if (!(await confirmDeleteDocument(id))) return;
         try {

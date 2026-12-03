@@ -1,10 +1,12 @@
-// Renderer-only tree grouping: no adapter change, no new NodeKind, no path segment. A pure transform over an already-fetched child list (project/state/tree.ts buildRows() is the one caller), so it costs no round trip and survives a cached listing.
+// Renderer-only tree grouping: a pure transform of a fetched child list, no adapter change,
+// NodeKind or path segment.
 import type { ConnectionKind } from '@shared/domain/connection';
 import type { NodeKind, TreeNode } from '@shared/domain/tree';
 import { type MessageKey, t } from '@theme/i18n';
 import { nodeKindLabel } from '../state/nodeKindLabel';
 
-// The one place a kind gets a plural human name (singular names live in nodeKindLabel). Every NodeKind has an entry, not only the five with folders: the checkbox filter's Object types section labels every kind present.
+// The one place a kind gets a plural name (singular lives in nodeKindLabel); every NodeKind has an
+// entry for the checkbox filter.
 const PLURAL_KEYS: Record<NodeKind, MessageKey> = {
   connection: 'common.module.connections.label',
   database: 'studio.project.group.database.label',
@@ -27,13 +29,15 @@ const PLURAL_KEYS: Record<NodeKind, MessageKey> = {
   object: 'studio.project.filtersDialog.objects.heading.label',
 };
 
-// MariaDB's and MySQL's `function` nodes include stored procedures, so they count as
-// "routines".
+// MariaDB's and MySQL's `function` nodes include stored procedures, so they count as "routines".
 function isRoutineKind(kind: NodeKind, connectionKind: ConnectionKind): boolean {
   return kind === 'function' && (connectionKind === 'mariadb' || connectionKind === 'mysql');
 }
 
-/** The display label for any node kind, per connection kind: plural for a folder or checkbox row ("Views"), singular where one object is named. GROUPED_KINDS' labels derive from it. */
+/**
+ * Display label per node kind and connection kind: plural for a folder or checkbox row, singular
+ * where one object is named.
+ */
 export function labelForKind(
   kind: NodeKind,
   connectionKind: ConnectionKind,
@@ -45,13 +49,15 @@ export function labelForKind(
   return t(routine ? 'studio.project.group.routine.label' : PLURAL_KEYS[kind]);
 }
 
-// The curated list of kinds that get their own folder, in render order. Any kind not named is never grouped and keeps its position, leaving redis namespaces/keys and s3 prefixes/objects as they are.
+// Kinds that get their own folder, in render order; unnamed kinds are never grouped and keep
+// position.
 const GROUPED_KINDS: readonly { kind: NodeKind }[] = [
   { kind: 'view' },
   { kind: 'matview' },
   { kind: 'sequence' },
   { kind: 'function' },
-  // Kafka follows the SQL rule: the primary kind (topics) shows first, ungrouped, and only the auxiliary kind (consumer groups) folders; a folder around topics would bury what this tree exists to show.
+  // Kafka follows the SQL rule: topics show first, ungrouped; only consumer groups folder, since a
+  // folder around topics would bury them.
   { kind: 'consumerGroup' },
 ];
 
@@ -61,8 +67,8 @@ export function labelForGroup(kind: NodeKind, connectionKind: ConnectionKind): s
   return labelForKind(kind, connectionKind, 'plural');
 }
 
-// Splits an already-filtered child list into [ungrouped, folders] — ungrouped in adapter order
-// first, then one folder per non-empty GROUPED_KINDS entry, in table order.
+// Splits a filtered child list into [ungrouped, folders]: ungrouped in adapter order, then one
+// folder per non-empty GROUPED_KINDS entry.
 export function partitionChildren(nodes: TreeNode[]): {
   ungrouped: TreeNode[];
   groups: { kind: NodeKind; nodes: TreeNode[] }[];
@@ -85,15 +91,17 @@ export function partitionChildren(nodes: TreeNode[]): {
   return { ungrouped, groups };
 }
 
-// Kinds whose rows never expand in the tree whatever a cached TreeNode's `hasChildren` says (a cached L1 payload can carry `true` for view/matview columns and topic partitions); `table` is not here, see isLeafNode.
-// `keyBrowser` (connection Caps, redis/s3) adds `database`/`bucket`: their key space is browsed in a Browse tab. It needs the capability, not the kind: `database` is expand-only for the other five engines.
+// Kinds whose rows never expand whatever a cached `hasChildren` says. `keyBrowser` adds
+// `database`/`bucket` by capability, since `database` is expand-only elsewhere.
 function isLeafKind(kind: NodeKind, keyBrowser = false): boolean {
   if (keyBrowser && (kind === 'database' || kind === 'bucket')) return true;
   return kind === 'view' || kind === 'matview' || kind === 'topic';
 }
 
-/** A table expands only when the adapter says so: a Postgres partitioned table lists its
- * partitions. view/matview/topic stay leaves whatever a cached node says. */
+/**
+ * A table expands only when the adapter says so (partitioned Postgres lists partitions);
+ * view/matview/topic stay leaves.
+ */
 export function isLeafNode(
   node: Pick<TreeNode, 'kind' | 'hasChildren'>,
   keyBrowser = false,

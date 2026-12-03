@@ -1,5 +1,7 @@
-/** Where the review layer (`reviewDecorations.ts`) reads and writes: one source per diff tab. Committed sources call `GitService` directly; the working source talks to the uncommitted-review control methods.
- * Both emit through `notifyReviewRepaint`, so every open surface reloads. */
+/**
+ * Where the review layer reads and writes, one source per diff tab: committed sources call
+ * `GitService`, the working one the uncommitted-review methods.
+ */
 
 import type {
   DiffHunk,
@@ -38,11 +40,11 @@ export interface ReviewSource {
   editComment(id: string, body: string, kind: ReviewCommentKind): Promise<void>;
   setCommentState(id: string, state: ReviewCommentState): Promise<void>;
   removeComment(id: string): Promise<void>;
-  /** The change request a compose may post a line comment to; absent on a source that cannot. */
+  /** The change request a compose may post a line comment to; absent when none. */
   hostComment?(): HostCommentTarget | null;
-  /** Posts a line comment to the change request at the tab's commit. Kira keeps no copy. */
+  /** Posts a line comment to the change request at the tab's commit. */
   postToChangeRequest?(range: LineRange, body: string): Promise<{ number: number; short: string }>;
-  /** Fires `onDiff` when a mark of this source's file lands, `onComments` after a comment change. */
+  /** Fires `onDiff` when a mark of this file lands, `onComments` after a comment change. */
   subscribe(onDiff: () => void, onComments: () => void): () => void;
   dispose(): void;
 }
@@ -50,19 +52,22 @@ export interface ReviewSource {
 export interface CommittedReviewDeps {
   readonly gitRepoId: string;
   readonly path: string;
-  /** The tab's left revision: merge base in `range` mode, the file's `reviewedAtSha` in `sinceReview` mode. A fresh diff whose `reviewedAtSha` differs reloads as `range`, so a tab never silently repaints as the other mode. */
+  /**
+   * Left revision: merge base in `range` mode, `reviewedAtSha` in `sinceReview` mode. A differing
+   * `reviewedAtSha` reloads as `range`.
+   */
   readonly leftRev: string;
   readonly review: {
     readonly branch: string;
     readonly branchTip: string;
     readonly leftLabel: string;
   };
-  /** Set for a tab of the review window's own branch: the change request line comments go to. */
+  /** The review window's own branch change request that line comments go to. */
   readonly hostComment?: () => HostCommentTarget | null;
 }
 
-// `review.fileDiff` needs `base`, which a diff tab carries only as `leftRev`; re-resolving here, memoised by (repoId, branch), beats threading `base` through the tab-open path. Module level: two tabs for one branch share one resolution. Only a success stays cached: a transient failure (index.lock) must not disable the layer until restart.
-// A rejection propagates, distinct from the permanent `base: null` answer.
+// `review.fileDiff` needs `base`, which a tab carries only as `leftRev`: re-resolve, memoised per
+// (repoId, branch). Cache successes only; a rejection differs from `base: null`.
 const baseMemo = new Map<string, Promise<string | null>>();
 
 /** Runs `call` once the source's hold on the repo is open. */
@@ -194,8 +199,8 @@ export function committedReviewSource(deps: CommittedReviewDeps): ReviewSource {
       const { comments } = await held(hold, () =>
         gitCall('review.comment.list', { repoId: gitRepoId, branch, at: review.branchTip }),
       );
-      // The list spans every file of the branch and both origins; a stray one would paint as a
-      // phantom glyph at the same line number here.
+      // The list spans every file and both origins; a stray one would paint a phantom glyph at the
+      // same line number.
       return comments.filter((c) => c.path === path && c.origin !== 'working');
     },
     async mark(range, reviewed) {
@@ -229,9 +234,11 @@ export function committedReviewSource(deps: CommittedReviewDeps): ReviewSource {
 export function workingReviewSource(args: {
   readonly target: ReviewWindowTarget;
   readonly path: string;
-  /** Hash of the worktree text the editor shows right now; the server refuses a write if the file moved on. */
+  /**
+   * Hash of the worktree text the editor shows; the server refuses a write if the file moved on.
+   */
   readonly shownHash: () => string | undefined;
-  /** A mark the server refused because the file changed; the view has been reloaded. */
+  /** A mark the server refused because the file changed; the view was reloaded. */
   readonly onMarkRefused: () => void;
 }): ReviewSource {
   const { target, path, shownHash, onMarkRefused } = args;
@@ -241,7 +248,7 @@ export function workingReviewSource(args: {
     hold ??= holdGitRepo(gitRepoId);
     return hold;
   };
-  // On E_CONFLICT the diff query re-reads, which rewrites the editor's text, hunks and hash together.
+  // On E_CONFLICT the diff query re-reads, rewriting the editor's text, hunks and hash together.
   const reloadOnConflict = async (write: () => Promise<unknown>): Promise<void> => {
     try {
       await write();

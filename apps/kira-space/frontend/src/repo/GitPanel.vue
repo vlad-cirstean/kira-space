@@ -27,15 +27,16 @@ const repoLinksStore = useRepoLinksStore();
 const visibility = useRepoVisibilityStore();
 const repoPanelTabStore = useRepoPanelTabStore();
 
-// The Git module's panel: repo list above the active repo workspace's Review body. `repoId` derives from the active workspace, '' when the bare 'git' key is active (list-only state).
+// The Git module's panel: repo list above the active repo workspace's Review body; `repoId` is ''
+// when the bare 'git' key is active.
 const repoId = computed(() => repoIdOfWorkspace(workspaceStore.active) ?? '');
 
 const repoSearch = useKeptState('git:panel:repoSearch', '');
 const reposEl = useTemplateRef<HTMLElement>('reposEl');
 useKeptScroll('git:repos', reposEl);
 
-// Tab persists (state/panelTab.ts, `kira.git.panelTab`, default Repos); no auto-switch on repo open or mount. With no repo workspace active, Review shows Repos without writing it, so the stored choice returns once a repo is active.
-// Backed by useRepoPanelTabStore, which hostHandlers.ts's review.open flips from outside.
+// Tab persists (`kira.git.panelTab`, default Repos); no auto-switch. With no repo workspace active,
+// Review shows Repos without writing it.
 const tab = computed({
   get: () => (repoId.value ? repoPanelTabStore.repoPanelTab() : 'repos'),
   set: (v: 'repos' | 'review') => repoPanelTabStore.setRepoPanelTab(v),
@@ -50,22 +51,24 @@ const panelTabItems = computed(() => [
   },
 ]);
 
-// One persistent component instance across every repo workspace (WorkbenchShell.vue's `<component :is="activeModePanel" />` has no per-repo key), so "kept alive with v-show while the workspace is open" is tracked per repoId, not one boolean.
-// Switching to a different repo's workspace, or to another module and back, remounts (review.session.save/load and the kept view state restore it); switching between this repo's Repos/Review tabs never does.
+// One instance serves every repo workspace, so "kept alive" is tracked per repoId. Switching repo
+// or module remounts.
 const reviewActivatedRepoIds = reactive(new Set<string>());
-// A watcher, not the computed setter above: setRepoPanelTab has a second caller (hostHandlers.ts's review.open) that never goes through this component's setter.
+// A watcher, not the computed setter: setRepoPanelTab has a second caller (review.open) that
+// bypasses it.
 watch(
   tab,
   (v) => {
     if (v !== 'review') return;
     reviewActivatedRepoIds.add(repoId.value);
-    // Widen once, only if the user never manually resized the panel (checked inside ensureReviewPanelWidth via state/layout.ts's widthUserSet). 320px: VS Code's ~300px sidebar default, raised for the review panes' extra density.
+    // Widen once, only if the user never resized the panel (widthUserSet). 320px is VS Code's
+    // ~300px sidebar default, raised for review density.
     layoutStore.ensureReviewPanelWidth('git', 320);
   },
   { immediate: true },
 );
 
-// PanelShell's own search/empty props, inlined; only the Repos tab has a filter.
+// PanelShell's search/empty props, inlined; only the Repos tab has a filter.
 const panelSearch = computed<string>({
   get: () => repoSearch.value,
   set: (v: string) => {
@@ -85,9 +88,9 @@ const { showSearch, toggleSearch } = usePanelHeaderSearch(rootEl, {
 });
 
 onMounted(() => {
-  // The panel is mounted as long as the Git module is, so this runs once per session, not per render.
+  // The panel mounts as long as the Git module does, so this runs once per session.
   void repoHeadsStore.refreshRepoHeads();
-  // Same: one batched worktree-parent read per session, not per row.
+  // Same: one batched worktree-parent read per session.
   void repoLinksStore.refreshRepoWorktreeLinks();
 });
 </script>
@@ -144,7 +147,8 @@ onMounted(() => {
           </section>
           <template v-else>
             <template v-if="repoId">
-              <!-- Mounted once (reviewActivatedRepoIds), then only hidden/shown, never destroyed, by a Repos/Review switch within this repo. -->
+              <!-- Mounted once, then only hidden/shown, never destroyed, by a Repos/Review -->
+              <!-- switch within this repo. -->
               <RepoReviewView
                 v-if="reviewActivatedRepoIds.has(repoId)"
                 v-show="tab === 'review'"
@@ -171,5 +175,6 @@ onMounted(() => {
     />
   </div>
 
-  <!-- Row state comes from `rowVariants` (selected/muted). `active` stays a real class on both rows (repo-workspace.spec.ts asserts `toHaveClass(/active/)`), as do `.repo-head`/`.worktree-badge` (the same spec locates them by class). -->
+  <!-- Row state comes from `rowVariants`. `active` stays a real class on both rows, as do -->
+  <!-- `.repo-head`/`.worktree-badge`: repo-workspace.spec.ts locates them by class. -->
 </template>
