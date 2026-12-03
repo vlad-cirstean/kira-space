@@ -1,5 +1,6 @@
 <script setup lang="ts">
-/** One dialog for all "collect input" moments: **create** is `runStashPush`'s confirm (no pre-flight endpoint); **branch** is name entry plus `previewStashBranch`'s pre-flight on every keystroke. One mode at a time, picked by `mode`. */
+/** Stash input dialog: **create** confirms `runStashPush`; **branch** names it, pre-flighted per
+ * keystroke by `previewStashBranch`. */
 import { validateRefName } from '@kira/git-core';
 import type { StashBranchPreflight, StashEntry } from '@kira/git-ipc';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
@@ -29,8 +30,8 @@ const props = defineProps<{
   createOpen: boolean;
   /** `kiraSpace.stash.includeUntracked`, the create form's default, re-read on every open. */
   includeUntrackedDefault: boolean;
-  /** Set by `StashList.vue`'s "Create branch from stash…" row action, via `RefsPopover.vue` →
-   *  `App.vue`; `undefined` when branch mode is not open. */
+  /** Set by `StashList.vue`'s "Create branch from stash…" action; `undefined` when branch mode is
+   * closed. */
   branchTarget: StashEntry | undefined;
 }>();
 
@@ -54,8 +55,7 @@ const keepIndex = ref(false);
 const messageId = useId();
 const untrackedId = useId();
 const keepIndexId = useId();
-/** Wired from the caller's changed-files selection when non-empty; empty means "whole worktree".
- *  Read-only summary: the app has no staging UI to pick another subset. */
+/** From the changed-files selection; empty means whole worktree. Read-only: no staging UI. */
 const pathspec = ref<readonly string[]>([]);
 
 watch(
@@ -77,8 +77,7 @@ async function submitCreate(): Promise<void> {
     message: message.value.trim() === '' ? undefined : message.value.trim(),
     includeUntracked: includeUntracked.value,
     keepIndex: keepIndex.value,
-    // Plain array copy: `ref<readonly string[]>` holds a Proxy, and `mockBridge.ts`'s `structuredClone` rejects any
-    // Proxy.
+    // Plain copy: a `ref` Proxy fails `structuredClone` in the mock bridge.
     paths: [...pathspec.value],
   });
   if (!result.ok) return;
@@ -111,8 +110,7 @@ watch(branchName, async (name) => {
   }
   const token = ++previewToken;
   const result = await props.ops.previewStashBranch(entry, trimmed);
-  // A later keystroke's own preview may have already resolved and been rendered by the time this
-  // one comes back — a slow, stale response must not clobber a newer one, so guard it.
+  // Guard: a slow, stale response must not clobber a newer preview.
   if (token === previewToken) branchPreflight.value = result;
 });
 
@@ -129,8 +127,8 @@ const form = useFormErrors({
   },
 });
 
-/** Only an invalid or taken name (or nothing typed) blocks the button. A `blocked` checkout half
- *  still lets the branch be created; only the pop half can fail, and that is reported afterward. */
+/** Only an invalid, taken or empty name blocks submit; a `blocked` checkout still lets the branch
+ * be created. */
 const canSubmitBranch = computed(
   () =>
     branchName.value.trim() !== '' &&
@@ -159,8 +157,7 @@ const title = computed(() => {
   return '';
 });
 
-// A template literal would put two closing braces back to back, which the Vue parser reads as a
-// mustache delimiter in templates; building it here keeps the template clean.
+// Template literal braces would read as a Vue mustache delimiter; build it here.
 function stashRef(index: number | string): string {
   return `stash@{${index}}`;
 }

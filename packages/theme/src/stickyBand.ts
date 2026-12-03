@@ -1,5 +1,4 @@
-// Pure geometry for the pinned ancestor band: which rows stick and where. DOM-free and Vue-free;
-// inputs are the flat row array, the scroll offset and the row height.
+// Pure geometry for the pinned ancestor band: which rows stick and where.
 
 /** All the band needs from a row. TreeRowVm satisfies it structurally. */
 export interface StickyRowLike {
@@ -12,20 +11,18 @@ export interface StickySlot<T> {
   row: T;
   /** Index in the flat row array; band rows are real rows. */
   index: number;
-  /** Offset from the top of the scrollport, in px. Negative while a header is being pushed out
-   * by the next section. */
+  /** Offset from scrollport top, px; negative while the next section pushes a header out. */
   top: number;
 }
 
-/** Connection + database + schema. Deeper ancestors (a group folder) are not worth a third
- * of a narrow panel; the outermost levels are the ones that answer "where am I". */
+/** Connection, database, schema: deeper ancestors waste a narrow panel; outer levels answer "where
+ * am I". */
 export const STICKY_MAX_ROWS = 3;
 
 interface Candidate<T> {
   row: T;
   index: number;
-  /** Viewport-relative px offset of the first row past this candidate's own subtree —
-   *  `Number.POSITIVE_INFINITY` when the subtree runs to the end of the list. */
+  /** Viewport px offset past this candidate's subtree; `Number.POSITIVE_INFINITY` at list end. */
   boundaryY: number;
 }
 
@@ -40,8 +37,7 @@ function subtreeBoundaryIndex<T extends StickyRowLike>(
   return rows.length;
 }
 
-// Ancestors of `anchorIndex`, outermost first: walk back for the nearest preceding row at each
-// shallower depth.
+// Ancestors of `anchorIndex`, outermost first: nearest preceding row at each shallower depth.
 function ancestorsOf<T extends StickyRowLike>(
   rows: readonly T[],
   anchorIndex: number,
@@ -74,7 +70,7 @@ export function stickyBand<T extends StickyRowLike>(
   const anchor = rows[anchorIndex];
 
   const chain = ancestorsOf(rows, anchorIndex);
-  // The anchor joins the chain only when it is an expanded parent; otherwise nothing sits under it.
+  // The anchor joins the chain only as an expanded parent.
   if (anchor.hasChildren && anchor.expanded) chain.push({ row: anchor, index: anchorIndex });
   const capped = chain.slice(0, maxRows);
   if (capped.length === 0) return [];
@@ -88,8 +84,7 @@ export function stickyBand<T extends StickyRowLike>(
     return { row, index, boundaryY };
   });
 
-  // Kept candidates form a prefix: deeper ones rise at least a row more than their pinned slot, so
-  // once one has not passed its slot none deeper has. Try the full count down to zero.
+  // Kept candidates form a prefix: once one has not passed its slot, no deeper one has.
   for (let kept = candidates.length; kept >= 0; kept--) {
     let allPassed = true;
     for (let k = 0; k < kept; k++) {
@@ -111,8 +106,7 @@ export function stickyBand<T extends StickyRowLike>(
   return [];
 }
 
-/** Room a reveal must leave above `index` so the row clears the band: `min(depth, maxRows) *
- * rowHeight`. */
+/** Room a reveal leaves above `index` to clear the band: `min(depth, maxRows) * rowHeight`. */
 export function stickyInsetFor(
   rows: readonly StickyRowLike[],
   index: number,

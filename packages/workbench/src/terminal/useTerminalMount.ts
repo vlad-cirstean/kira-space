@@ -19,11 +19,10 @@ export interface TerminalMountSession {
 
 export interface UseTerminalMountOptions {
   tabId: string;
-  /** Read once at the tab's first mount, never watched: the component is keyed by tab.id and
-   * a session is never reopened for the same tab. */
+  /** Read once at first mount, never watched: the component is keyed by tab.id. */
   tabState: TerminalMountTabState;
-  /** The caller's own template ref, so its `container` binding stays a real script reference
-   * (biome cannot see `ref="container"` in templates). */
+  /** The caller's template ref, so biome sees `container` used (it cannot see `ref="container"`).
+   */
   container: Ref<HTMLElement | null>;
   rendererDeps: TerminalRendererDeps;
   terminalSession: (tabId: string) => TerminalMountSession | undefined;
@@ -41,8 +40,7 @@ export interface UseTerminalMountOptions {
   resizeTerminal: (tabId: string, cols: number, rows: number) => void;
 }
 
-/** The mount/resize/appearance-watch/unmount lifecycle around terminalRenderer.ts. The view keeps
- *  its own template and whatever renders around `container`. */
+/** Mount, resize, appearance-watch and unmount lifecycle around terminalRenderer.ts. */
 export function useTerminalMount(options: UseTerminalMountOptions) {
   const {
     tabId,
@@ -61,8 +59,7 @@ export function useTerminalMount(options: UseTerminalMountOptions) {
   let lastSent: { cols: number; rows: number } | null = null;
   let pendingSize: { cols: number; rows: number } | null = null;
 
-  // A drag-resize or a layout storm produces many sizes; the pty needs only the one it settles on,
-  // and none when the grid did not change (a SIGWINCH redraws the whole screen).
+  // The pty needs only the settled size, and none if the grid did not change (SIGWINCH redraws).
   const flushResize = useDebounceFn(() => {
     const size = pendingSize;
     pendingSize = null;
@@ -121,8 +118,8 @@ export function useTerminalMount(options: UseTerminalMountOptions) {
       );
     }
 
-    // Fit runs once per animation frame; the pty hears only a settled, changed size. Not
-    // useResizeObserver: this runs after an await, past Vue's instance tracking.
+    // Fit once per frame; the pty hears only a settled, changed size. No useResizeObserver: runs
+    // after an await.
     resizeObserver = new ResizeObserver(() => {
       if (frame) return;
       frame = requestAnimationFrame(() => {
@@ -136,8 +133,7 @@ export function useTerminalMount(options: UseTerminalMountOptions) {
 
   onMounted(() => void mount());
 
-  // A tab switch only stops the observer and detaches the host; the live Terminal and its pty
-  // survive. Only a real close tears them down (dropResources).
+  // A tab switch only detaches the host; the Terminal and pty survive until close (dropResources).
   onUnmounted(() => {
     resizeObserver?.disconnect();
     resizeObserver = null;
@@ -157,7 +153,7 @@ export function useTerminalMount(options: UseTerminalMountOptions) {
     },
   );
 
-  /** Gives the terminal the keyboard; a call before the renderer is ready applies once it is. */
+  /** Focuses the terminal; before the renderer is ready, applies once it is. */
   function focusTerminal(): void {
     if (renderer) renderer.focusTerminal(tabId);
     else pendingFocus = true;
