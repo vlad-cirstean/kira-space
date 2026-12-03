@@ -13,49 +13,33 @@ import type { RefsState } from './refs.ts';
 
 export type SearchRunResult = ResultOf<'search.run'>;
 
-/** §5.1's client-side ceiling (hard part 4) — `searchLoadedCommits`'s own time box, unrelated to
- *  `TIMING.search` (that one bounds how often a *process* spawns; this one bounds how
- *  long a single synchronous scan may hold the main thread). */
+/** Client-side time box for `searchLoadedCommits`: bounds how long one synchronous scan holds the main
+ *  thread. Unrelated to `TIMING.search`, which bounds how often a process spawns. */
 const LOADED_SCAN_BUDGET_MS = 120;
 /** OQ3: loaded-hit cap. A scan that hit it is `truncated`, so `matchCount` reports inexact — this
  *  bounds how many rows `SearchResults.vue` could ever render from the client-side half. */
 const LOADED_HIT_LIMIT = 500;
-/** `#runLoadedScan` re-scans the ENTIRE loaded store
- *  from row 0 every time it runs (`searchLoadedCommits` has no incremental/resume mode), and used
- *  to be wired to fire on every single `loadedRows` change — the `revealSha` "load page after page
- *  until the target sha appears" loop (`graphView.ts`) could fire dozens of these full re-scans in
- *  a tight synchronous burst, each up to `LOADED_SCAN_BUDGET_MS` of main-thread work, on the one
- *  interaction whose whole point is "jump to this commit". Short enough that an ordinary one-page
- *  scroll-triggered load still re-scans almost immediately (imperceptible), long enough to coalesce
- *  a tight loadMore() burst into one scan at the burst's own final row count instead of one per
- *  page. A genuine query/scope change (`compiled`/`generation`) is NOT debounced — see the split
- *  watchers below — typing a character must still re-scan synchronously, the budget
- *  governs that cost, not this one. */
+/** `#runLoadedScan` re-scans the whole loaded store from row 0 (no incremental mode). Wiring it to every
+ *  `loadedRows` change let the `revealSha` page-by-page loop fire dozens of full scans in a burst. This
+ *  window coalesces a `loadMore()` burst into one scan at the final row count, yet stays imperceptible
+ *  for a single page. A real query/scope change is not debounced: typing must re-scan synchronously. */
 const LOADED_SCAN_COALESCE_MS = 50;
-/** Below this, a query matches most of a repository, and spawning a ~1 s walk
- *  on the very first keystroke of every search is the wrong trade. Two characters, not one.
- *  Exported so `SearchResults.vue`'s own "search message bodies" affordance can tell a too-short
- *  query apart from `tailSkippedByExhaustion` below — offering the override makes no sense for a
- *  query this short regardless of how much history is loaded. */
+/** Below this, a query matches most of a repository and a ~1 s tail walk on the first keystroke is the
+ *  wrong trade. Exported so `SearchResults.vue` can tell a too-short query from `tailSkippedByExhaustion`. */
 export const MIN_TAIL_QUERY_LENGTH = 2;
-/** Once the whole history is loaded and it is this small, the *only* thing the tail scan
- *  still adds is a body-only match — not worth a ~1 s walk on every keystroke.
- *  `runBodySearch()` is the on-demand escape hatch `SearchResults.vue`'s "search message bodies"
- *  affordance calls when a user asks for it anyway. */
+/** Once the whole history is loaded and this small, the tail scan adds only body-only matches, not worth
+ *  a ~1 s walk per keystroke. `runBodySearch()` is the on-demand override. */
 const SKIP_TAIL_MAX_ROWS = 20_000;
 
-/** A ref hit, shaped for `SearchResults.vue`'s grouped listbox ("each hit showing its kind
- *  so a tag and a branch of the same name are distinguishable"). Carries the whole `RefRow` the
- *  hit came from rather than re-deriving a subset, since selecting one needs `peeledObjectId ??
- *  objectId` — information a trimmed shape would have to duplicate. */
+/** A ref hit for `SearchResults.vue`'s grouped listbox, showing its kind so a same-named tag and branch
+ *  differ. Carries the whole `RefRow`: selecting needs `peeledObjectId ?? objectId`. */
 export interface RefHit {
   readonly ref: RefRow;
   readonly fields: readonly SearchField[];
 }
 
-/** A commit hit, already merged across the loaded and tail halves (hard part 5). `row` is `-1` for
- *  a tail-only hit that has not been paged into `GraphViewState.store` yet — W13's `revealSha` is
- *  what turns such a hit into a real row; until then there is nothing to scroll to or highlight. */
+/** A commit hit merged across the loaded and tail halves. `row` is `-1` for a tail-only hit not yet
+ *  paged into `GraphViewState.store`; `revealSha` turns it into a real row. */
 export interface CommitHit {
   readonly sha: string;
   readonly row: number;
@@ -73,18 +57,13 @@ function toRefHit(ref: RefRow, fields: readonly SearchField[]): RefHit {
 }
 
 /**
- * Hard part 5's merge, exactly: loaded hits first (already in walk order — the store *is* the
- * walk, in order), each carrying every field either half found for its sha (a body-only match on
- * an already-loaded row is folded into that row's own entry rather than listed a second time),
- * then tail hits whose sha is not yet loaded, in the tail's own order — which sorts after every
- * loaded hit by construction (probe 11). `overlapCount` is exactly what `matchCount` needs to
- * subtract: the number of tail hits that were already *`loaded.hits` themselves* — not merely
- * "this row happens to be paged into the store" (P11 W20's own bug: a body-only match on an
- * already-loaded row is loaded but was never a loaded *hit*, since the client-side scan never
- * reads `body` at all — counting it as overlap silently zeroed it out of `matchCount.n` even
- * though it still, correctly, got a `CommitHit` entry below). Exported for `buildCommitHits.spec.ts`
- * — the merge is subtle enough (and was untested enough) to deserve direct, pure-function
- * coverage rather than only the exercise a mounted `SearchState` gives it.
+ * Merges the halves: loaded hits first (in walk order; the store is the walk), each carrying every field
+ * either half found for its sha (a body-only match on a loaded row folds into that row's entry), then
+ * tail hits whose sha is not yet loaded, in tail order, which sorts after every loaded hit.
+ * `overlapCount` is what `matchCount` subtracts: tail hits that were already in `loaded.hits`, not merely
+ * paged into the store. A body-only match on a loaded row is loaded but never a loaded hit (the client
+ * scan never reads `body`); counting it as overlap zeroed it out of `matchCount.n`.
+ * Exported for `buildCommitHits.spec.ts`: the merge is subtle enough to need pure-function coverage.
  */
 export function buildCommitHits(
   rowOfSha: (sha: string) => number,
@@ -107,15 +86,9 @@ export function buildCommitHits(
     for (const hit of tail.hits) {
       const row = rowOfSha(hit.sha);
       if (row >= 0) {
-        // `overlapCount` is what `matchCount` subtracts from `loadedLen + tailTotal` to avoid
-        // double-counting — so it must count only a hit that was *already one of `loaded.hits`*
-        // (this row was in `byRow` before this loop touched it), not merely "this row happens to
-        // be paged into the store". A body-only match on an already-loaded row is the case that
-        // tells the two apart: the client-side scan never reads `body`, so such a
-        // row is loaded but was never a *loaded hit* — counting it as an overlap here silently
-        // discarded it from `matchCount.n` entirely (0 = 0 loaded + 1 tail − 1 wrongly-assumed
-        // overlap) even though it still (correctly) got a `CommitHit` entry below, an invisible
-        // hit the count itself denied existed.
+        // `overlapCount` counts only hits already in `loaded.hits` (row was in `byRow` before this loop),
+        // not rows merely paged in: a body-only match on a loaded row was never a loaded hit, and counting
+        // it as overlap dropped it from `matchCount.n` (0 loaded + 1 tail - 1 overlap = 0) despite its `CommitHit`.
         const existing = byRow.get(row);
         if (existing) {
           overlapCount++;
@@ -156,18 +129,14 @@ export function buildCommitHits(
 }
 
 /**
- * The search box as reactive state, shaped like `RefsState`/`StashState` closely enough that
- * `SearchBox.vue`/`SearchResults.vue` need nothing bespoke to consume it — three toggles and a
- * scope compile into one query, which two independent halves then match against:
- * `refHits`/`loaded` are pure, synchronous folds (`matchRef`/`searchLoadedCommits`, both measured
- * at 13-38 ms) that run on every keystroke with no round trip; `tail` is a debounced `search.run`
- * request that only exists to cover what the loaded store structurally cannot (a commit body).
+ * The search box as reactive state, shaped like `RefsState`/`StashState` so `SearchBox.vue` and
+ * `SearchResults.vue` consume it directly. Three toggles and a scope compile into one query matched by
+ * two halves: `refHits`/`loaded` are synchronous folds (`matchRef`/`searchLoadedCommits`, 13-38 ms) run
+ * per keystroke; `tail` is a debounced `search.run` covering what the loaded store cannot (commit bodies).
  *
- * **What this class does not do.** It does not highlight anything (driven off
- * `searchGeneration`), does not open a dropdown or own focus, and does not itself call
- * `GraphViewState.revealSha` — `next()`/`previous()` only move `activeIndex` over `commitHits`;
- * a consumer (`App.vue`) watches `activeHit` and drives the reveal-and-select side effect,
- * exactly as it already owns the equivalent decision for a `StashState`/`DetailState` selection.
+ * Does not highlight (driven off `searchGeneration`), open a dropdown, own focus, or call
+ * `GraphViewState.revealSha`: `next()`/`previous()` only move `activeIndex` over `commitHits`, and
+ * `App.vue` watches `activeHit` to reveal and select.
  */
 export class SearchState {
   readonly text: ShallowRef<string> = shallowRef('');
@@ -192,10 +161,9 @@ export class SearchState {
   /** `search.run`'s own last reply — `undefined` before the first request settles, whenever the
    *  tail was skipped (OQ1) or never scheduled (query too short, or `scope` is `"refs"`). */
   readonly tail: ShallowRef<SearchRunResult | undefined> = shallowRef(undefined);
-  /** `true` once a `repo.changed { refsChanged }` has landed since `tail` was last populated —
-   *  the tail is never silently re-run for it (search is a question asked at a moment), so
-   *  this is `SearchResults.vue`'s own "results may be stale" hint instead. Cleared by the next
-   *  successful tail request or by `setRepoId`. */
+  /** True once a `refsChanged` landed since `tail` was populated. The tail is never silently re-run
+   *  (search is a question asked at a moment), so `SearchResults.vue` shows a stale hint. Cleared by
+   *  the next successful tail request or `setRepoId`. */
   readonly tailStale: ShallowRef<boolean> = shallowRef(false);
   /** Message of the last `search.run` rejection (not a local cancel); `undefined` otherwise. The
    *  unloaded history was never searched then, so `matchCount` is inexact and the results show a
@@ -206,28 +174,20 @@ export class SearchState {
   readonly activeIndex: ShallowRef<number> = shallowRef(-1);
   readonly activeHit: ComputedRef<CommitHit | undefined>;
   readonly searching: ShallowRef<boolean> = shallowRef(false);
-  /** W13: bumped every time a keystroke settles into a new `loaded` result (including a clear) —
-   *  `CommitGrid.vue`'s own watcher on this re-renders the message column's highlight, mirroring
-   *  its existing `graphView.generation` watcher exactly. */
+  /** Bumped when a keystroke settles into a new `loaded` result (including a clear); `CommitGrid.vue`
+   *  watches it to re-render the message highlight. */
   readonly searchGeneration: ShallowRef<number> = shallowRef(0);
-  /** The skip condition, exposed in isolation (rather than only inside `#shouldRunTail`,
-   *  private below) so `SearchResults.vue`'s "search message bodies" affordance can tell
-   *  *why* the tail did not run — only this reason is worth offering an on-demand override for; a
-   *  too-short query or `scope: "refs"` are not, and the affordance's own visibility condition
-   *  checks those separately with `MIN_TAIL_QUERY_LENGTH` above. */
+  /** Skip condition, exposed so `SearchResults.vue` can tell why the tail did not run. Only this reason
+   *  merits the on-demand override; a too-short query or `scope: "refs"` do not (checked via `MIN_TAIL_QUERY_LENGTH`). */
   readonly tailSkippedByExhaustion: ComputedRef<boolean>;
-  /** `SearchResults.vue`'s own "searched N of M loaded commits" footer (W12) needs the store's
-   *  total loaded row count, which `LoadedScanResult` itself does not carry (only how far the
-   *  scan actually reached) — a thin proxy onto `#graph.loadedRows` so that component needs no
-   *  second `GraphViewState` prop of its own. */
+  /** Total loaded row count for the "searched N of M loaded commits" footer; `LoadedScanResult` carries
+   *  only how far the scan reached. Proxies `#graph.loadedRows`. */
   readonly loadedRowCount: ComputedRef<number>;
 
   readonly #bridge: BridgeClient;
   readonly #refs: RefsState;
   readonly #graph: GraphViewState;
-  /** G24 D11: optional so a caller with nothing to match PRs against (every pre-G24 caller, and
-   *  this class's own existing tests) keeps working with `matchRef`'s `pr` arg simply `undefined`
-   *  — byte-identical to this seam's pre-G24 behaviour. */
+  /** Optional so a caller with nothing to match PRs against leaves `matchRef`'s `pr` arg `undefined`. */
   readonly #changeRequests: ChangeRequestState | undefined;
   #repoId: string | undefined;
   #tailController: AbortController | undefined;
@@ -276,7 +236,7 @@ export class SearchState {
           if (fields.length > 0) hits.push(toRefHit(row, fields));
         }
       };
-      // §7.8's own order: local branches, remote-tracking branches, tags.
+      // Order: local branches, remote-tracking branches, tags.
       collect(this.#refs.branches.value);
       collect(this.#refs.remoteBranches.value);
       collect(this.#refs.tags.value);
@@ -300,11 +260,9 @@ export class SearchState {
       const loadedLen = loaded?.hits.length ?? 0;
       const tailTotal = tail?.kind === 'ok' ? tail.total : 0;
       const n = loadedLen + tailTotal - commitHitsResult.value.overlapCount;
-      // Exact only when both halves are known to have seen everything they were asked to: the
-      // client-side scan never hit its own time box, and (when a tail ran) the tail
-      // scanned to git's own end without its own cap truncating the wire payload. A skipped tail
-      // does not itself make this inexact — that skip's own premise is "the store already
-      // is the whole rev set" — but a tail that ran and was capped or time-boxed does.
+      // Exact only when both halves saw everything: the client scan never hit its time box and a tail
+      // that ran scanned to git's end uncapped. A skipped tail stays exact (the store is the whole rev
+      // set); a capped or time-boxed tail does not.
       const loadedExact = loaded === undefined || (loaded.complete && !loaded.truncated);
       // An `invalidPattern` tail is NOT exact — like a failed request, it is silent about the
       // whole not-yet-walked tail (and therefore any body-only match).
@@ -313,17 +271,10 @@ export class SearchState {
         (tail === undefined || (tail.kind === 'ok' && !tail.truncated && tail.complete));
       return { n, exact: loadedExact && tailExact };
     });
-    // G24 D7 point 4/D11: entering a scope that can show a ref hit is one of the few user acts
-    // allowed to touch the network at all — warms ChangeRequestState's own byBranch cache so the very next
-    // keystroke's own synchronous refHits computed already has PR records to match against (F16's
-    // own "adds no process and no network round trip to a keystroke"). G32 round-3 performance
-    // review, finding #3: unlike RefsPopover.vue's own equivalent warm (capped to what it
-    // actually renders), this one genuinely needs the full branch list — a search can match ANY
-    // branch, not just a visible page of one — so it is deliberately NOT capped here; ensureSnapshot
-    // itself still bounds how many requests are ever in flight at once (PR_ENSURE_SNAPSHOT_
-    // CONCURRENCY), and a branch already resolved or already in flight costs nothing on a repeat
-    // call. On a repo with very many branches this remains a real, if one-time-per-scope-entry,
-    // cost — see ChangeRequestState's own class doc comment for what it actually costs a branch with no PR.
+    // Entering a scope that can show a ref hit may touch the network: warm `byBranch` so the next
+    // keystroke's synchronous `refHits` already has PR records. Unlike `RefsPopover.vue`, uncapped:
+    // a search can match any branch. `ensureSnapshot` bounds requests in flight and skips resolved or
+    // in-flight branches. A repo with very many branches pays a one-time cost per scope entry.
     watch(this.scope, (scope) => {
       if (scope === 'commits' || this.#changeRequests === undefined) return;
       const names = [...this.#refs.branches.value, ...this.#refs.remoteBranches.value].map(
@@ -342,19 +293,14 @@ export class SearchState {
       if (this.tail.value !== undefined) this.tailStale.value = true;
     });
 
-    // Per keystroke, synchronous half (not the debounce below) — a
-    // genuine query change must re-scan immediately, never coalesced. Deliberately the SAME
-    // trigger set the original single watcher used (compiled + generation), minus loadedRows
-    // (split out below) — scope is intentionally NOT a trigger here, unchanged from before this
-    // split.
+    // Per-keystroke synchronous half: a query change re-scans immediately, never coalesced. Triggers
+    // are compiled + generation; `loadedRows` is split out below and scope is deliberately not a trigger.
     const stopLoadedQuery = watch(
       [this.compiled, this.#graph.generation],
       () => this.#runLoadedScanNow(),
       { immediate: true },
     );
-    // G30 round-1 performance review, finding #4: loadedRows changing (a page finishing loading)
-    // is coalesced through LOADED_SCAN_COALESCE_MS — see that constant's own doc comment — rather
-    // than re-running the full from-row-0 scan on every single page.
+    // `loadedRows` changes coalesce through `LOADED_SCAN_COALESCE_MS` instead of a from-row-0 scan per page.
     const stopLoadedRows = watch(this.#graph.loadedRows, () => this.#scheduleLoadedScan());
     // Debounced tail (hard part 6): a fresh timer per relevant change, so five keystrokes in
     // 300ms spawn at most one process, not five.
@@ -380,9 +326,8 @@ export class SearchState {
     // explicit recompute is needed here.
   }
 
-  /** `SearchBox.vue`'s `Enter`/`Shift+Enter` (§6.6, judgment call 6) — commit matches only, never
-   *  refs (hard part 8: a "next match" key that sometimes moves the grid and sometimes moves a
-   *  dropdown cursor is a mode). Wraps at both ends; a no-op with no hits. */
+  /** `Enter`/`Shift+Enter`: commit matches only, never refs (a key that sometimes moves the grid and
+   *  sometimes a dropdown cursor is a mode). Wraps; no-op with no hits. */
   next(): void {
     const len = this.commitHits.value.length;
     if (len === 0) return;
@@ -395,18 +340,15 @@ export class SearchState {
     this.activeIndex.value = (this.activeIndex.value - 1 + len) % len;
   }
 
-  /** `SearchResults.vue`'s "search message bodies" affordance — the on-demand escape hatch
-   *  for the skip: forces one tail request even though the whole (small) history is already
-   *  loaded, because that is the one case the skip's own premise does not cover (a body-only
-   *  match). A no-op with no compiled query to run. */
+  /** "Search message bodies" override: forces one tail request though the small history is fully
+   *  loaded, the one case the skip does not cover (a body-only match). No-op with no compiled query. */
   runBodySearch(): void {
     if (this.compiled.value.kind !== 'ok') return;
     this.#runTail();
   }
 
-  /** §6.6's `Esc`: clears the query and every derived result. Toggles/scope are left untouched —
-   *  only the text (and what it produced) is a "question about now" (hard part 7); the toggles
-   *  are the state of a widget, same as `dateFormat`. */
+  /** `Esc`: clears the query and derived results. Toggles/scope stay: only the text is a question
+   *  about now; the toggles are widget state, like `dateFormat`. */
   clear(): void {
     this.text.value = '';
   }
@@ -435,10 +377,8 @@ export class SearchState {
     this.searchGeneration.value++;
   }
 
-  /** `loadedRows` changed — coalesces a burst of these (see `LOADED_SCAN_COALESCE_MS`'s own doc
-   *  comment) into one `#runLoadedScanNow` call after the burst settles, rather than one full
-   *  from-row-0 re-scan per page. A no-op with no compiled query to run, same as the immediate
-   *  path — no point arming a timer for a scan that would do nothing when it fires. */
+  /** Coalesces a burst of `loadedRows` changes into one `#runLoadedScanNow` after it settles. No-op
+   *  with no compiled query, so no timer is armed for a scan that would do nothing. */
   #scheduleLoadedScan(): void {
     if (this.compiled.value.kind !== 'ok' || this.scope.value === 'refs') {
       this.#runLoadedScanNow();

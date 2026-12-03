@@ -12,18 +12,13 @@ import { type ShallowRef, shallowRef } from 'vue';
 import type { BridgeClient } from '../bridge/client.ts';
 import { createCancellableTimer } from './cancellableTimer.ts';
 
-/** `ensureSnapshot`'s own worker-pool cap — see that
- *  method's doc comment. Six, not one and not unbounded: small enough that a repo with hundreds of
- *  branches never opens more than a handful of requests at once, large enough that warming a
- *  normal-sized branch list still finishes in one or two batches rather than trickling one at a
- *  time. */
+/** `ensureSnapshot` worker-pool cap. Small enough that hundreds of branches never open more than a
+ *  handful of requests at once, large enough that a normal branch list warms in one or two batches. */
 const CHANGE_REQUEST_ENSURE_SNAPSHOT_CONCURRENCY = 6;
 
-/** The budget on `rebuildAncestry`'s breadth-first walk — bounds the cost to the loaded
- *  window rather than the repository: a long-lived `main` whose own tip has a PR would otherwise
- *  walk the entire loaded history on every rebuild. 50,000 rows is well past any window a session
- *  loads (`graph.loadMore`'s own default page size is 5,000), so this only ever fires
- *  against a pathological case, never an ordinary one. */
+/** Budget on `rebuildAncestry`'s breadth-first walk. Bounds cost to the loaded window: a long-lived
+ *  `main` whose tip has a PR would otherwise walk all loaded history each rebuild. 50,000 rows is well
+ *  past any real window (`graph.loadMore` page size is 5,000), so it fires only in pathological cases. */
 const CHANGE_REQUEST_ANCESTRY_WALK_BUDGET = 50_000;
 
 /** Repos whose last-known PR facts are kept for an instant restore on a tab/repo switch. */
@@ -49,34 +44,22 @@ interface RepoFacts {
 }
 
 /**
- * G24 D10: the one client-side owner of every change request fact this app renders — the graph
- * indicator's per-commit lookup, the branch-tip badges/search's per-branch lookup, and the single
- * `HostStatus` the commit-detail pane's failure line (D12) reads. Mirrors `DetailState.select`'s own
- * abort-and-recheck discipline for the per-commit half; the per-branch half is plain
- * request-then-cache, since a branch's own PR record has no "supersede on reselect" race the way a
- * rapidly-changing commit selection does.
+ * Sole client-side owner of every change request fact this app renders: the graph indicator's
+ * per-commit lookup, the branch-tip badges/search per-branch lookup, and the single `HostStatus` the
+ * commit-detail failure line reads. The per-commit half uses `DetailState.select`'s abort-and-recheck
+ * discipline; the per-branch half is plain request-then-cache, since a branch's PR record has no
+ * supersede-on-reselect race.
  *
- * **Deviation from D10's literal signature, documented here:** `ensureSnapshot` takes the branch
- * names to warm (`readonly string[]`) rather than no arguments at all. D10 lists it as
- * `ensureSnapshot(): Promise<void>`, but this class holds no `RefsState` reference of its own (D10
- * threads only `bridge` into its constructor, exactly like `DetailState`) and so has no other way
- * to know which branches exist to warm.
+ * `ensureSnapshot` takes the branch names to warm: this class holds no `RefsState` (only `bridge`,
+ * like `DetailState`), so it cannot know which branches exist.
  *
- * **Cost correction (G32 round-3 performance review, finding #3):** the paragraph this replaces
- * claimed `branch.resolveChangeRequest` answers every branch from `RepoEntry`'s own cached bulk snapshot at
- * zero extra host cost — true only for a branch the snapshot already lists as having an open PR.
- * One that doesn't falls through to the server's own per-branch `PullsForBranch` lookup, a real
- * host call. `ensureSnapshot`'s caller is therefore NOT free to warm "every known
- * branch" the way this class's own D10 name suggests — every call site is responsible for scoping
- * `branchNames` to what actually needs it (e.g. `RefsPopover.vue`'s own rendered/capped sections,
- * not its full branch list), not handed here as a blanket guarantee.
+ * Cost: `branch.resolveChangeRequest` is free only for a branch the bulk snapshot lists with an open
+ * PR. Others fall through to the server's per-branch `PullsForBranch` host call, so every caller
+ * scopes `branchNames` to what needs it (e.g. `RefsPopover.vue`'s rendered/capped sections), not all branches.
  */
 export class ChangeRequestState {
-  /** Per-commit PR records, populated only on a resolved `"ok"` answer — `columns.ts`'s own
-   *  `ChangeRequestContext` reads this by sha. A sha simply absent from this map means "render nothing"
-   *  (not-yet-resolved, in-flight, `disabled`, or `unavailable` all collapse to the same "nothing
-   *  in the grid" outcome, D9's own "inert, never noisy" rule) — the grid never needs to
-   *  distinguish those four itself. */
+  /** Per-commit PR records, set only on a resolved `"ok"`; `columns.ts` reads it by sha. An absent sha
+   *  means render nothing (unresolved, in-flight, `disabled` and `unavailable` all collapse to that). */
   readonly bySha: ShallowRef<ReadonlyMap<string, readonly ChangeRequestRecord[]>> = shallowRef(
     new Map(),
   );
@@ -84,25 +67,21 @@ export class ChangeRequestState {
    *  (via `state/search.ts`) both read this by branch short name. Absent means "no known PR (yet,
    *  or at all)" — same "render nothing" rule as `bySha`. */
   readonly byBranch: ShallowRef<ReadonlyMap<string, ChangeRequestRecord>> = shallowRef(new Map());
-  /** P74 §4.2: commits reachable from a PR branch's tip within the loaded graph window, keyed by
-   *  sha. Derived from `byBranch`, never fetched: the value is the branch's own `ChangeRequestRecord`. Rebuilt
-   *  by `rebuildAncestry`, never written any other way. */
+  /** Commits reachable from a PR branch's tip within the loaded window, by sha. Derived from `byBranch`
+   *  by `rebuildAncestry`, never fetched or written elsewhere. */
   readonly changeRequestByAncestry: ShallowRef<ReadonlyMap<string, ChangeRequestRecord>> =
     shallowRef(new Map());
   /** Bumped on every change to `bySha`/`byBranch` — `CommitGrid.vue`'s own `pr.generation`
    *  watcher (a third instance of the `graphView.generation`/`search.searchGeneration` pattern)
    *  re-renders the message column on this alone. */
   readonly generation: ShallowRef<number> = shallowRef(0);
-  /** The most recent non-`"ok"` `HostStatus` this instance has seen, from either lookup — D12's own
-   *  "one line of `Status.Reason`" in the commit-detail pane reads this. Never used to decide
-   *  what the grid renders (the grid only ever consults `bySha`/`byBranch`). */
+  /** Most recent non-`"ok"` `HostStatus` from either lookup; the commit-detail failure line reads it.
+   *  Never decides what the grid renders. */
   readonly status: ShallowRef<HostStatus | undefined> = shallowRef(undefined);
-  /** The raw result of the most recently SETTLED `commit.resolveChangeRequests` for whichever sha
-   *  is currently selected — `CommitMeta.vue`'s own change request row needs the full
-   *  discriminated union (`disabled` ⇒ row absent; `unavailable` ⇒ `status.reason`; `ok` with an
-   *  empty list ⇒ "No change request"; `ok` with entries ⇒ one row each), which `bySha`'s collapsed
-   *  shape cannot answer on its own. `undefined` while nothing is selected or a request is still
-   *  in-flight/debounced. */
+  /** Raw result of the most recently settled `commit.resolveChangeRequests` for the selected sha.
+   *  `CommitMeta.vue` needs the full union (`disabled`: no row; `unavailable`: `status.reason`; `ok`
+   *  empty: "No change request"; `ok` entries: one row each), which `bySha` cannot answer. `undefined`
+   *  while nothing is selected or a request is in-flight/debounced. */
   readonly selected: ShallowRef<ChangeRequestLookup | undefined> = shallowRef(undefined);
   /** The host serving this repo (its wording for change requests); `null` with no remote on a
    *  known host or with the host turned off. Labels read it, never a provider name. */
@@ -117,22 +96,14 @@ export class ChangeRequestState {
   }, TIMING.preview);
   #selectController: AbortController | undefined;
   readonly #branchRequests = new Set<string>();
-  /** Branches whose `branch.resolveChangeRequest` answer came back `"ok"` with no PR at all.
-   *  `byBranch` only ever holds an actual `ChangeRequestRecord`, so a no-PR branch never appeared
-   *  in it — `ensureSnapshot`'s own dedup filter (`!byBranch.has(name) &&
-   *  !#branchRequests.has(name)`) then failed both checks forever, and every `RefsPopover.vue`
-   *  open / search-scope change / stack reload re-issued `branch.resolveChangeRequest` for every
-   *  PR-less branch, indefinitely. Tracked separately (rather than widening `byBranch`'s value
-   *  type) so every existing `byBranch.value.get(name)` call site keeps meaning "the branch's PR,
-   *  if any" with no signature change. */
+  /** Branches whose `branch.resolveChangeRequest` returned `"ok"` with no PR. `byBranch` holds only real
+   *  records, so without this the `ensureSnapshot` dedup never matched a PR-less branch and every
+   *  popover open, search-scope change or stack reload re-requested it forever. Separate so
+   *  `byBranch.value.get(name)` keeps meaning "the branch's PR, if any". */
   readonly #noBranchChangeRequest = new Set<string>();
-  /** Set the first time EITHER lookup answers `"disabled"` for the current repo (gitHost.provider
-   *  off off, or no host remote) — every later selection/branch resolve for this same repo then
-   *  answers `"disabled"` synchronously, with no request at all, until the repo changes or
-   *  refsChanged clears it (a remote could have been added since). Not required for correctness
-   *  (a disabled repo already costs the server nothing beyond a settings/remote-cache read), but
-   *  it means arrow-keying through a whole disabled repository's history issues zero requests
-   *  rather than one debounced no-op per row. */
+  /** Set when either lookup first answers `"disabled"` for this repo (provider off, or no host remote).
+   *  Later resolves answer `"disabled"` synchronously with no request until the repo changes or
+   *  `refsChanged` clears it (a remote may have been added). Arrow-keying a disabled repo issues zero requests. */
   #disabledForRepo = false;
   /** The repo's last seen `kiraSpace.gitHost.provider`; a different value drops every fact.
    *  `undefined` until the repo's first settings event, when the value only revalidates. */
@@ -143,12 +114,9 @@ export class ChangeRequestState {
   #headIndexGeneration = -1;
   /** Last-known facts of repos switched away from, oldest first. */
   readonly #repoFacts = new Map<string, RepoFacts>();
-  /** Bumped by every `#clear()` — `setRepoId` (a repo switch) AND the `refsChanged` handler
-   *  (same repo, server caches dropped) alike. `ensureSnapshot`'s worker pool and `resolveBranch`
-   *  each capture this alongside `repoId` at their own start: a repo switch alone (`repoId`
-   *  changing) already stopped a *different* repo's warm-up, but nothing stopped THIS repo's own
-   *  warm-up/resolve from continuing to run — and apply its answers — straight through a
-   *  same-repo `refsChanged` clear. */
+  /** Bumped by every `#clear()`: `setRepoId` and the `refsChanged` handler (same repo, server caches
+   *  dropped). `ensureSnapshot` workers and `resolveBranch` capture it with `repoId`, since `repoId`
+   *  alone cannot stop this repo's own warm-up from applying answers through a same-repo clear. */
   #clearGeneration = 0;
   /** True once the server's persisted index holds every change request of the repo: a branch
    *  absent from `byBranch` then has none, so the per-branch lookups below are skipped. */
@@ -342,10 +310,8 @@ export class ChangeRequestState {
     await Promise.all(Array.from({ length: workerCount }, worker));
   }
 
-  /** Selection changed (`SelectionState`'s own sha, mirrored here by the caller, exactly as
-   *  `DetailState.select` already is) — starts the selection debounce (`TIMING.preview`),
-   *  aborting any in-flight request first. `null` clears the current selection's own result
-   *  immediately, with no request. */
+  /** Selection changed (mirrored from `SelectionState`, as `DetailState.select`). Starts the
+   *  `TIMING.preview` debounce, aborting any in-flight request. `null` clears the result immediately. */
   select(sha: string | null): void {
     this.#selectController?.abort();
     this.#selectTimer.stop();
@@ -379,9 +345,8 @@ export class ChangeRequestState {
       this.#applyCommitResult(sha, result);
     } catch (error) {
       if (error instanceof TransportError && error.code === 'cancelled') return;
-      // Fail-open (D9/§0.4): a transport-level failure (the socket itself, not a host-side
-      // classification — those always arrive as an ordinary `"unavailable"` result, never a
-      // thrown error) simply leaves this selection unresolved. Nothing renders, nothing throws.
+      // Fail-open: a transport failure (host-side classifications arrive as `"unavailable"`) leaves the
+      // selection unresolved. Nothing renders or throws.
     } finally {
       if (this.#selectController === controller) this.#selectController = undefined;
     }
@@ -408,23 +373,13 @@ export class ChangeRequestState {
     this.#noBranchChangeRequest.clear();
   }
 
-  /** Warms `byBranch` for every branch in `branchNames` not already cached — see this class's own
-   *  doc comment for why this takes an explicit list rather than the literal zero-argument
-   *  signature. Safe to call repeatedly (e.g. on every `RefsPopover.vue` open): a branch already
-   *  in `byBranch`, or already in flight, is skipped.
-   *
-   *  This used to `Promise.all` every branch at once — a repo with hundreds of branches fired
-   *  hundreds of concurrent `branch.resolveChangeRequest` requests, with nothing anywhere
-   *  in the stack capping it. The server side (one bulk snapshot fetch instead of one host call
-   *  per branch) already answers "how much this costs the host"; a small worker pool here bounds
-   *  "how many requests are ever in flight at once", independent of how many
-   *  branches the repo has. */
+  /** Warms `byBranch` for every name in `branchNames` not cached or in flight; safe to call on every
+   *  popover open. A small worker pool bounds concurrent requests regardless of branch count; the
+   *  server's bulk snapshot already bounds host cost. */
   async ensureSnapshot(branchNames: readonly string[]): Promise<void> {
     const repoId = this.#repoId;
-    // Captured once, before the pool ever starts — a repo switch OR a same-repo `refsChanged`
-    // clear landing mid-warm-up must stop every worker from issuing its NEXT request, not just
-    // stop this repo's answers from being applied (wasted host calls against a repo
-    // nobody is looking at any more otherwise keep firing for as long as `toFetch` has entries).
+    // Captured before the pool starts: a repo switch or same-repo `refsChanged` clear mid-warm-up must
+    // stop each worker's next request, not only discard answers.
     const generation = this.#clearGeneration;
     if (this.#indexComplete) return;
     const toFetch = branchNames.filter(
@@ -446,10 +401,8 @@ export class ChangeRequestState {
     await Promise.all(Array.from({ length: workerCount }, worker));
   }
 
-  /** Resolves one branch's own PR record — `RefsPopover.vue`'s `#123` badge and search's Refs
-   *  scope arm call this (via `ensureSnapshot` or directly) for a branch not yet cached. A no-op
-   *  when already cached or already in flight — safe to call from a render-adjacent path without
-   *  its own dedup logic at the call site. */
+  /** Resolves one branch's PR record for the `#123` badge and the search Refs scope. No-op when cached
+   *  or in flight, so render-adjacent callers need no dedup. */
   async resolveBranch(branch: string): Promise<void> {
     const repoId = this.#repoId;
     if (repoId === undefined) return;
@@ -460,8 +413,7 @@ export class ChangeRequestState {
       this.#branchRequests.has(branch)
     )
       return;
-    // F9: captured alongside `repoId` — a same-repo `refsChanged` leaves `repoId` itself
-    // unchanged, so that check alone cannot detect it; `generation` can.
+    // A same-repo `refsChanged` leaves `repoId` unchanged; only `generation` detects it.
     await this.#fetchBranch(branch, repoId, this.#clearGeneration, false);
   }
 
@@ -502,39 +454,28 @@ export class ChangeRequestState {
         this.generation.value++;
       }
     } catch {
-      // Fail-open (D9/§0.4) — same posture as #requestCommit above.
+      // Fail-open, as in `#requestCommit`.
     } finally {
-      // A clear that landed while this request was in flight already let a NEWER call for
-      // the same branch name re-`add()` it under the current generation — this stale call's own
-      // delete must not remove that entry (the classic "two owners, one shared boolean" bug: it
-      // would let a second, duplicate concurrent fetch start for a branch already back in flight).
+      // A clear mid-request may have let a newer call re-`add()` this branch under the current
+      // generation; this stale call's delete must not remove it, or a duplicate fetch could start.
       if (this.#clearGeneration === generation) this.#branchRequests.delete(branch);
     }
   }
 
-  /** P74 §4.2: rebuilds `changeRequestByAncestry` from the PR records currently in `byBranch` — a bounded
-   *  breadth-first walk over `store`'s own packed parent array, run once per rebuild rather than
-   *  once per rendered row. `store` is an explicit argument (this class holds no `CommitStore` of
-   *  its own, only `bridge` — the same deviation `ensureSnapshot`'s own doc comment already
-   *  documents, for the same reason: `ChangeRequestState` has no other way to reach one). Called by
-   *  `CommitGrid.vue`'s existing `pr.generation`/`graphView.generation` triggers, before its own
-   *  `invalidateRowHeights` — never a separate watcher, so a PR resolution and the ancestry it
-   *  feeds always land in the same render pass.
+  /** Rebuilds `changeRequestByAncestry` from the PR records in `byBranch`: a bounded breadth-first walk
+   *  over `store`'s packed parent array, once per rebuild rather than per row. `store` is an argument
+   *  because this class holds only `bridge`. `CommitGrid.vue` calls it from its `pr.generation`/
+   *  `graphView.generation` triggers before `invalidateRowHeights`, so a PR resolution and its
+   *  ancestry land in one render pass.
    *
-   *  **Base cutoff (P79 fix, Functional finding HIGH):** the walk used to have no stopping point
-   *  at all — every ancestor of a PR head got tagged, including all of `main`'s own history
-   *  behind the branch point, bounded only by `budget`'s own cost cap, never by correctness. Each
-   *  seeded branch's own `record.baseRef` (D14's recorded base branch name) is now resolved to a
-   *  loaded row via `store.rowOfBranchTip` — a local decoration lookup, no RPC — and that row's
-   *  own ancestor set (also budget-bounded, computed once per unique `baseRef` since PRs commonly
-   *  share one) is excluded from the walk: never tagged, never expanded past, mirroring
-   *  `<base>..<branch>`'s own two-dot exclusion (§6.8's `review.files`). A `baseRef` not resolvable
-   *  locally (outside the loaded window, or never fetched under that name) falls back to no
-   *  exclusion for that one branch — `rowOfBranchTip`'s own doc comment on why an RPC-based
-   *  fallback (a `mergeBase` request per PR) was declined in favor of this local-only answer.
+   *  Base cutoff: each seeded branch's `record.baseRef` is resolved to a loaded row via
+   *  `store.rowOfBranchTip` (local decoration lookup, no RPC) and that row's ancestor set (also
+   *  budget-bounded, computed once per unique `baseRef`) is excluded: never tagged or expanded past,
+   *  like `<base>..<branch>`. An unresolvable `baseRef` (outside the window, or never fetched under
+   *  that name) means no exclusion for that branch; `rowOfBranchTip` explains why no RPC fallback exists.
    *
-   *  `budget` defaults to `CHANGE_REQUEST_ANCESTRY_WALK_BUDGET` — overridable only so `pr.spec.ts` can prove
-   *  the cutoff itself without building a 50,000-row fixture; no production caller passes it. */
+   *  `budget` defaults to `CHANGE_REQUEST_ANCESTRY_WALK_BUDGET`; overridable only so `pr.spec.ts` can
+   *  prove the cutoff without a 50,000-row fixture. */
   rebuildAncestry(store: CommitStore, budget = CHANGE_REQUEST_ANCESTRY_WALK_BUDGET): void {
     const next = new Map<string, ChangeRequestRecord>();
     // First-writer-wins queue: every branch tip seeds the walk at once, in `byBranch`'s own
@@ -550,10 +491,8 @@ export class ChangeRequestState {
       queue.push(row);
     }
 
-    // Base cutoff: every row reachable from a resolved `baseRef`'s own tip — excluded from the
-    // walk below, never tagged with that base's own PR (there isn't one) nor with the PR whose
-    // base it is. `budget` is shared with the main walk (the same closed-over variable, decremented
-    // by both) since this is still one bounded cost, not a second budget stacked on top.
+    // Rows reachable from a resolved `baseRef` tip are excluded from the walk. `budget` is shared
+    // with the main walk: one bounded cost, not two stacked.
     const excludedRows = new Set<number>();
     const baseAncestorCache = new Map<string, ReadonlySet<number>>();
     const baseAncestorsOf = (baseRef: string): ReadonlySet<number> => {
@@ -605,11 +544,9 @@ export class ChangeRequestState {
     this.changeRequestByAncestry.value = next;
   }
 
-  /** P74 §4.2's own lookup order: `bySha` first (an authoritative per-commit answer from the host),
-   *  `changeRequestByAncestry` second (a derivation, which must never override a real answer), `undefined`
-   *  otherwise — every consumer already renders that as nothing. Returns the same
-   *  `readonly ChangeRequestRecord[] | undefined` shape `bySha` itself does, so `CommitGrid.vue`'s `changeRequestsFor`
-   *  accessor can call this directly with no reshaping. */
+  /** Lookup order: `bySha` first (authoritative per-commit host answer), `changeRequestByAncestry`
+   *  second (derived, must never override a real answer), else `undefined`, which consumers render as
+   *  nothing. Same shape as `bySha`, so `CommitGrid.vue` calls it directly. */
   changeRequestForCommit(sha: string): readonly ChangeRequestRecord[] | undefined {
     const direct = this.bySha.value.get(sha);
     if (direct !== undefined) return direct;
