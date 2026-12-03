@@ -70,7 +70,7 @@ function handleActionKey(
   switch (event.key) {
     case 'Enter':
       event.preventDefault();
-      // P93 §4.2: "click anywhere on the row, or Enter/Space with it focused, expands the group"
+      // "click anywhere on the row, or Enter/Space with it focused, expands the group"
       // — Enter on a focused placeholder expands it instead of toggling the detail pane (there is
       // no commit to show details for).
       if (currentDisplayRow >= 0 && deps.plan().entryAt(currentDisplayRow).kind === 'collapsed') {
@@ -112,14 +112,14 @@ function handleActionKey(
   }
 }
 
-/** §6.6's own keyboard model, moved out of CommitGrid.vue's own scope (P94 pass 3 §4.3) — see
+/** Own keyboard model, moved out of CommitGrid.vue's own scope (P94 pass 3 §4.3) — see
  *  that component's own onKeyDown subscription for why the boolean return matters (`Tab`
  *  specifically). */
 export function handleGridKeyDown(event: KeyboardEvent, deps: GridKeyboardDeps): boolean {
   const length = deps.plan().length;
   const currentStoreRow = deps.selectionRow.value;
   const selectionDisplayRow = currentStoreRow < 0 ? -1 : deps.plan().displayRowOf(currentStoreRow);
-  // P93 §4.2: arrow/Home/End/Page navigation continues from wherever DOM focus actually is, not
+  // arrow/Home/End/Page navigation continues from wherever DOM focus actually is, not
   // from the last *selected* commit — a collapsed placeholder is focusable (`moveSelection`'s own
   // doc comment) but never selected, so `selection.row` alone would strand navigation one row
   // short of it forever. `focusedRowIndex` is exactly "the row the user is actually on" (its own

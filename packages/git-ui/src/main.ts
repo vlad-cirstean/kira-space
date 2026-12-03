@@ -64,7 +64,7 @@ export interface MountOptions {
    *  `MountOptions` without this field) already gets for free. The value at mount; a later change
    *  to the app-wide setting reaches a mounted graph through `MountHandle.update`. */
   readonly dateFormat?: DateFormat;
-  /** P173: only meaningful when `view === "graph"` — opens the host's Operations log. Absent where
+  /** Only meaningful when `view === "graph"` — opens the host's Operations log. Absent where
    *  the host has none; the failure banner then names it in text instead. */
   readonly onShowOperations?: () => void;
   /** Repo identity for the view head above the toolbar (graph and review views). */
@@ -101,7 +101,7 @@ export function mount(container: Element, opts: MountOptions): MountHandle {
     keep,
     ...rest
   } = opts;
-  // P131 Part 2 §3.5: MountRoot wraps whichever root this mounts in the one TooltipProvider every
+  // MountRoot wraps whichever root this mounts in the one TooltipProvider every
   // Tooltip/TooltipTrigger/TooltipContent trio in this package needs — git-ui is its own Vue app,
   // so neither host's own <App.vue> TooltipProvider reaches it.
   // Shallow: `transport`/`viewState` must not be proxied; `update` swaps top-level props.

@@ -40,7 +40,7 @@ const props = defineProps<{
   detailState: DetailState;
   store: CommitStore;
   actions: DetailActions;
-  /** G24 D12: optional so a caller with nothing to show yet (mirrors `CommitGrid.vue`'s own `pr`
+  /** Optional so a caller with nothing to show yet (mirrors `CommitGrid.vue`'s own `pr`
    *  prop) gets a detail pane with no change request row at all — `CommitMeta.vue`'s own
    *  `prDetail` computed already treats `undefined` the same as `disabled`. */
   changeRequests?: ChangeRequestState;
@@ -48,7 +48,7 @@ const props = defineProps<{
 
 const detail = computed(() => props.detailState.detail.value);
 
-/** G21 D12/D13: the tree's own `openFile` emit — `props.actions.openInEditor({ sha, path,
+/** The tree's own `openFile` emit — `props.actions.openInEditor({ sha, path,
  *  originalPath, parentIndex })`, exactly the shape D12's own plan names. `pinned` comes straight
  *  from the emit: a click/arrow-key move is `false` (navigational), a double click/`Enter` is
  *  `true`. */

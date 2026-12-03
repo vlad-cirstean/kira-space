@@ -2,7 +2,7 @@
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 /**
- * §5.1.1's explicit "load more" affordance — pages of `pageSize` rows, never infinite scroll.
+ * explicit "load more" affordance — pages of `pageSize` rows, never infinite scroll.
  * A plain click calls `graphView.loadMore()`; an Alt/Option-click ("do the bigger thing", the
  * workbench's own modifier convention) calls `graphView.loadAll()` instead. Both share one
  * `loading` state on `GraphViewState`, so a second press while either is in flight is a no-op —

@@ -61,7 +61,7 @@ export function originLabel(
 }
 
 /** `"Apply"` for a same-branch (or origin-less) entry, `"Apply here (from `<origin>`)"` for a
- *  cross-branch one — the row menu's own label (D5), read directly by `buildStashMenu`
+ * cross-branch one — the row menu's own label, read directly by `buildStashMenu`
  *  rather than re-deriving `originLabel` a second time at the call site. */
 export function applyMenuLabel(
   entry: StashEntry,

@@ -7,7 +7,7 @@ import type { BridgeClient } from '../bridge/client.ts';
 import { copyToClipboard } from './clipboardActions.ts';
 import { isCancelledTransport } from './isCancelled.ts';
 
-/** The `(repoId, branch)` pair `review.comment.*` is keyed on (G13 D14) — no `base`, since the
+/** The `(repoId, branch)` pair `review.comment.*` is keyed on — no `base`, since the
  *  session key has none: a comment is a fact about a branch's own review, not about a comparison. */
 export interface ReviewCommentsTarget {
   readonly repoId: string;
@@ -15,7 +15,7 @@ export interface ReviewCommentsTarget {
 }
 
 /**
- * G13 D10 — the review sidebar's Comments pane: a centralized, ordered list, the copy-for-AI
+ * the review sidebar's Comments pane: a centralized, ordered list, the copy-for-AI
  * action, and clear-all. `ReviewFilesState`'s own supersede-and-verify discipline (`DetailState`'s,
  * really): every request checks its own target is still current before committing its result.
  */
@@ -40,7 +40,7 @@ export class ReviewCommentsState {
 
   constructor(bridge: BridgeClient) {
     this.#bridge = bridge;
-    // D10's own refresh list: "on repo.changed" — a landed commit can move every anchor (D7), so
+    // D10's own refresh list: "on repo.changed" — a landed commit can move every anchor, so
     // the pane's projected ranges must not go stale silently.
     this.#unsubscribeChanged = bridge.on('repo.changed', (event) => {
       if (event.kind !== 'refsChanged') return;
@@ -90,7 +90,7 @@ export class ReviewCommentsState {
     });
   }
 
-  /** Removes one comment — applies the server's own scoped, idempotent delete (G13 D11) and drops
+  /** Removes one comment — applies the server's own scoped, idempotent delete and drops
    *  it from the in-memory list directly, so the pane updates from the response rather than a
    *  second `review.comment.list` round trip. */
   async remove(id: string): Promise<void> {
@@ -124,7 +124,7 @@ export class ReviewCommentsState {
     this.confirmingClear.value = false;
   }
 
-  /** The clear-all confirmation's own confirm — scoped to this session's comments only (G13 D14):
+  /** The clear-all confirmation's own confirm — scoped to this session's comments only:
    *  never `review_file`/`review_range`, never the session row itself. */
   async clear(): Promise<void> {
     const target = this.#target;
@@ -162,7 +162,7 @@ export class ReviewCommentsState {
     return result.text;
   }
 
-  /** The palette's route to copy-for-AI: fetch then copy through the clipboard port (G13 D12). */
+  /** The palette's route to copy-for-AI: fetch then copy through the clipboard port. */
   async copyForAi(): Promise<void> {
     if (!this.#target) return;
     try {

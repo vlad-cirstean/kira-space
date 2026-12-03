@@ -115,7 +115,7 @@ describe('OpsState — #stashAndCarry (via runPull) never touches a pre-existing
   });
 });
 
-// P168 Part 18 F14: a rejected request used to escape every op unannounced.
+// A rejected request used to escape every op unannounced.
 describe('OpsState — rejected requests are announced, not thrown', () => {
   function setUp(onRun: () => unknown) {
     const transport = new FakeTransport();
@@ -440,7 +440,7 @@ describe('OpsState — a stale confirm dialog no-ops if the active repo changed 
   });
 });
 
-// P111: rebaseMerges travels with the preflight-resolved strategy; an explicit override always
+// rebaseMerges travels with the preflight-resolved strategy; an explicit override always
 // sends false, never derived here from strategy === 'rebase' -- the same pick-vs-ladder confusion
 // already slipped past two review rounds (Part 15 F6, Part 16 F6) before it moved server-side.
 describe('OpsState — runPull carries rebaseMerges from the preflight, not a client-side guess', () => {

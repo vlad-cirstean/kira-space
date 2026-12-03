@@ -68,7 +68,7 @@ const reviewComments = shallowRef<ReviewCommentsState | undefined>(undefined);
 const rootEl = useTemplateRef<HTMLElement>('rootEl');
 const repoId = ref<string | undefined>(undefined);
 const noActiveRepo = ref(false);
-// G12 D6: same treatment as App.vue's own boot error — "Loading…" forever is not an acceptable
+// Same treatment as App.vue's own boot error — "Loading…" forever is not an acceptable
 // rendering of a failed bootstrap() (F7).
 const boot = useAsyncAction(() => bootstrap());
 const bootError = boot.error;
@@ -149,7 +149,7 @@ async function bootstrap(): Promise<void> {
       );
     });
   }
-  // G11 D17: the palette's own route into this already-mounted webview — toggles the file
+  // The palette's own route into this already-mounted webview — toggles the file
   // currently open in the Files pane, or announces there is none to toggle.
   unsubscribeUiAction = bridge.on('ui.action', (event) => {
     onUiAction(event.action);
@@ -417,7 +417,7 @@ useReviewAnnouncements(review, announce);
     class="flex flex-col h-full w-full relative bg-bg text-fg font-ui text-graph-md overflow-hidden"
     :data-connection-state="connectionState"
   >
-    <!-- P131 Part 3 §5.1: MountRoot.vue's own TooltipProvider (Part 2 §3.5) already wraps this
+    <!-- MountRoot.vue's own TooltipProvider (Part 2 §3.5) already wraps this
          root, so no tooltip surface of this component's own is needed. -->
     <span class="sr-only" data-testid="connection-state">{{ connectionState }}</span>
     <div class="sr-only" role="status" aria-live="polite" data-testid="live-announcements">

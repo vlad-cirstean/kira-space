@@ -390,7 +390,7 @@ describe('ChangeRequestState — ensureSnapshot bounds its own fan-out', () => {
   });
 });
 
-// P74 §4.2/§10: rebuildAncestry's own bounded breadth-first walk — several interacting rules
+// rebuildAncestry's own bounded breadth-first walk — several interacting rules
 // (first-writer-wins, a budget cut-off, a tip the loaded window never reached) whose wrong
 // answers are invisible in a screenshot, CLAUDE.md's own bar for a dedicated test here.
 describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => {

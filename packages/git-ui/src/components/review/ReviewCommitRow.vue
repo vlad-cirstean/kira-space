@@ -41,14 +41,14 @@ const props = defineProps<{
   store: CommitStore;
   expanded: boolean;
   expansion: ReviewExpansion | undefined;
-  /** P75 §1.2: the session-level row-action bundle (`ReviewSessionState.rowActions`) — reachable
+  /** The session-level row-action bundle (`ReviewSessionState.rowActions`) — reachable
    *  on a collapsed row exactly like an expanded one, unlike `expansion?.actions` (`undefined`
    *  until this row has been expanded at least once). */
   actions: DetailActions;
   /** Roving-tabindex cursor (§6.8's tree/treeitem pattern, `FileTree.vue`'s own precedent) —
    *  `ReviewView.vue` owns which row is the cursor across the whole list. */
   focused: boolean;
-  /** G12 D13: `ReviewView.vue`'s one panel-level toolbar state, forwarded to this row's own
+  /** `ReviewView.vue`'s one panel-level toolbar state, forwarded to this row's own
    *  `FileTree` (which renders no toolbar of its own). */
   listMode: FileListMode;
   filter: string;
@@ -109,7 +109,7 @@ function onMenuSelect(id: string): void {
 // no announcement, no error surface, no partial-success reporting. This awaits the single host
 // round trip and announces the real outcome either way.
 //
-// P75 §1.2: no expansion precondition — `props.actions` is reachable on a collapsed row (the
+// no expansion precondition — `props.actions` is reachable on a collapsed row (the
 // old `exp?.actions.announce(...)` optional-chained through the very binding that was undefined
 // on a never-expanded row, so its "expand the commit first" announcement never actually ran).
 // `parentIndex` is `undefined` until the row has been expanded (nothing picked yet); the host

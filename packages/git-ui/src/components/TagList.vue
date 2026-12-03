@@ -28,7 +28,7 @@ const props = defineProps<{
   ops: OpsState;
   knownRemotes: readonly string[];
   inProgress: InProgressOperation | null;
-  /** P77 §7.3: the roving-tabindex list's own "current" row id (`RefsPopover.vue`'s own
+  /** The roving-tabindex list's own "current" row id (`RefsPopover.vue`'s own
    *  `activeRowId`) — every row binds `tabindex`/`data-row-id` off it; the actual key handling
    *  lives in `RefsPopover.vue`, which owns the body every tab's rows render into. */
   focusedRowId?: string;

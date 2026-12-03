@@ -39,7 +39,7 @@ const props = defineProps<{
   section: PickerList<WorktreeEntry>;
   worktrees: WorktreeState;
   ops: OpsState;
-  /** P77 §7.3 — see `TagList.vue`'s own doc comment on this prop. */
+  /** See `TagList.vue`'s own doc comment on this prop. */
   focusedRowId?: string;
 }>();
 

@@ -14,7 +14,7 @@ import { shortSha } from '@kira/git-core';
  * element that actually holds focus throughout — not here; this file only reflects
  * `highlightedId` back as `aria-selected` and forwards a click as `select`.
  *
- * P131 Part 2 §5.3: positioning, backdrop and Escape/click-outside handling all moved onto
+ * positioning, backdrop and Escape/click-outside handling all moved onto
  * `SearchBox.vue`'s own `Popover` — this file no longer owns any of that (its own outer box
  * classes, `w-105`/`max-h-90`/`overflow-y-auto`/`py-0.5`, moved onto `PopoverContent` there too),
  * rendering only the inner listbox content.

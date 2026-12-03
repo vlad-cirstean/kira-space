@@ -16,7 +16,7 @@ export type SearchRunResult = ResultOf<'search.run'>;
 /** Client-side time box for `searchLoadedCommits`: bounds how long one synchronous scan holds the main
  *  thread. Unrelated to `TIMING.search`, which bounds how often a process spawns. */
 const LOADED_SCAN_BUDGET_MS = 120;
-/** OQ3: loaded-hit cap. A scan that hit it is `truncated`, so `matchCount` reports inexact — this
+/** loaded-hit cap. A scan that hit it is `truncated`, so `matchCount` reports inexact — this
  *  bounds how many rows `SearchResults.vue` could ever render from the client-side half. */
 const LOADED_HIT_LIMIT = 500;
 /** `#runLoadedScan` re-scans the whole loaded store from row 0 (no incremental mode). Wiring it to every
@@ -152,14 +152,14 @@ export class SearchState {
   /** `compiled.kind === "invalid"`'s own message, or `undefined` — `SearchBox.vue`'s inline error,
    *  wired to the input via `aria-describedby`. */
   readonly error: ComputedRef<string | undefined>;
-  /** Pure — computed straight off `RefsState`, no RPC (OQ4). Empty whenever `scope` is
+  /** Pure — computed straight off `RefsState`, no RPC. Empty whenever `scope` is
    *  `"commits"` or the query does not compile to `"ok"`. */
   readonly refHits: ComputedRef<readonly RefHit[]>;
   /** `searchLoadedCommits`'s own last result — `undefined` before the first compile, or whenever
    *  `scope` is `"refs"` (nothing to scan for). */
   readonly loaded: ShallowRef<LoadedScanResult | undefined> = shallowRef(undefined);
   /** `search.run`'s own last reply — `undefined` before the first request settles, whenever the
-   *  tail was skipped (OQ1) or never scheduled (query too short, or `scope` is `"refs"`). */
+   * tail was skipped or never scheduled (query too short, or `scope` is `"refs"`). */
   readonly tail: ShallowRef<SearchRunResult | undefined> = shallowRef(undefined);
   /** True once a `refsChanged` landed since `tail` was populated. The tail is never silently re-run
    *  (search is a question asked at a moment), so `SearchResults.vue` shows a stale hint. Cleared by

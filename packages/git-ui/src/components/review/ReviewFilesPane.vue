@@ -41,7 +41,7 @@ import type { ReviewWorkingSection } from '../../state/review.ts';
 import type { ReviewFilesState } from '../../state/reviewFiles.ts';
 import FileTree from '../FileTree.vue';
 
-// P131 Part 3 §5.5: a local option shape for the ToggleGroup below — matches RefsPopover.vue's
+// A local option shape for the ToggleGroup below — matches RefsPopover.vue's
 // own PickerTabOption precedent, not a shared package export.
 interface DiffModeOption {
   readonly id: ReviewDiffMode;
@@ -54,7 +54,7 @@ const props = withDefaults(
     reviewFiles: ReviewFilesState;
     store: CommitStore;
     actions: DetailActions;
-    // G12 D13: ReviewView.vue's one panel-level toolbar owns these; this pane's own FileTree
+    // ReviewView.vue's one panel-level toolbar owns these; this pane's own FileTree
     // renders no toolbar of its own (show-toolbar="false") and so never emits an update to forward.
     listMode: FileListMode;
     filter: string;
@@ -166,7 +166,7 @@ const deltaStatusText = computed(() => {
   }
 });
 
-// G21 D13: pinned comes straight from FileTree's own openFile emit — a click (or arrow-key move)
+// Pinned comes straight from FileTree's own openFile emit — a click (or arrow-key move)
 // is false, a double click/Enter is true.
 function onOpenFileIndex(index: number, pinned: boolean): void {
   const file = files.value[index];
@@ -201,7 +201,7 @@ function onToggleWorkingReviewed(path: string): void {
     />
 
     <template v-else>
-      <!-- G12 D12/D16: which two revisions a click opens in the host's diff editor — the one real
+      <!-- Which two revisions a click opens in the host's diff editor — the one real
            capability removing DiffView would otherwise have lost. -->
       <ViewToolbar class="font-ui">
         <SecondaryTabs

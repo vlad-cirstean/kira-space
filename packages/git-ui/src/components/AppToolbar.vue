@@ -65,13 +65,13 @@ const props = defineProps<{
   stashState: StashState;
   worktreeState: WorktreeState;
   actions: DetailActions | undefined;
-  /** G24 D9: `RefsPopover.vue`'s own `#123` branch-tip badge source — optional, mirrors every
+  /** `RefsPopover.vue`'s own `#123` branch-tip badge source — optional, mirrors every
    *  other G24 prop threaded through this toolbar's own children. */
   changeRequestState?: ChangeRequestState;
   /** Whether `App.vue`'s own search row is currently open — drives the toggle button's `active`
    *  state, the same `active` = "revealed" convention `ReviewView.vue`'s own filter toggle uses. */
   searchOpen: boolean;
-  /** P93 §4.4/§7: whether every non-checked-out branch group collapses by default — drives the
+  /** Whether every non-checked-out branch group collapses by default — drives the
    *  collapse-toggle button's own `active` state, same convention as `searchOpen` above. */
   collapseBranches: boolean;
   /** Routes a rejected refresh to the shared live region (`App.vue`'s `reportAsyncError`). */
@@ -84,11 +84,11 @@ const emit = defineEmits<{
   (event: 'stashChanges'): void;
   /** Forwarded straight from `RefsPopover.vue`'s own emit — see `StashList.vue`'s doc comment. */
   (event: 'branchFromStash', entry: StashEntry): void;
-  /** G25: forwarded straight from `RefsPopover.vue` -> `WorktreeList.vue`'s own emits — see
+  /** Forwarded straight from `RefsPopover.vue` -> `WorktreeList.vue`'s own emits — see
    *  `WorktreeList.vue`'s own doc comment on why this toolbar does not act on them itself. */
   (event: 'switchWorktree', path: string): void;
   (event: 'createWorktree', seed?: WorktreeCreateSeed): void;
-  /** G18 D13: the settings gear (`⚙`) this toolbar's own ascii layout has named since §6.2 but no
+  /** The settings gear (`⚙`) this toolbar's own ascii layout has named since §6.2 but no
    *  phase implemented until now — opens `App.vue`'s own `RepoSettingsDialog.vue`, the same
    *  "toolbar owns no dialog state itself" shape `stashChanges` above already follows. */
   (event: 'openRepoSettings'): void;
@@ -96,12 +96,12 @@ const emit = defineEmits<{
    *  its own, the same "emit, don't own" shape every other dialog/panel-toggling emit above
    *  already follows. */
   (event: 'toggleSearch'): void;
-  /** P93 §4.4/§7: toggles `App.vue`'s own `collapseBranches` preference — the toolbar owns no
+  /** Toggles `App.vue`'s own `collapseBranches` preference — the toolbar owns no
    *  collapse state of its own, same "emit, don't own" shape as `toggleSearch` above. */
   (event: 'toggleCollapseBranches'): void;
 }>();
 
-// P74 §3.3: RefsPopover.vue's own branch-row badge opens
+// RefsPopover.vue's own branch-row badge opens
 // a PR the same way CommitMeta.vue's facts-row icon/change request row do — one action, threaded
 // down rather than reimplemented at either call site.
 function openChangeRequest(number: number): void {
@@ -113,7 +113,7 @@ const refsPopoverRef = ref<InstanceType<typeof RefsPopover> | null>(null);
 const pullStrategyPickerRef = ref<InstanceType<typeof PullStrategyPicker> | null>(null);
 
 // ---------------------------------------------------------------------------------------
-// P8 W17: fetch/pull/push
+// fetch/pull/push
 // ---------------------------------------------------------------------------------------
 
 const defaultRemote = computed(() =>
@@ -255,7 +255,7 @@ defineExpose({
   cancelRemote: doCancel,
 });
 
-/** §7.6/W14: "enabled from `StatusSummary`'s dirty flag" — `isClean` rather than a `dirtyPaths`
+/** "enabled from `StatusSummary`'s dirty flag" — `isClean` rather than a `dirtyPaths`
  *  length check, since the summary is the same object every other toolbar gate already reads. */
 const stashDisabled = computed(
   () => (props.opsState.statusSummary.value?.isClean ?? true) || props.opsState.busy.value,

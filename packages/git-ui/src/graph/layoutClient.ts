@@ -1,8 +1,8 @@
 /**
- * P4 W4: the main-thread side of layout (§3.2 puts lane layout in a worker). Constructs
+ * the main-thread side of layout (§3.2 puts lane layout in a worker). Constructs
  * `layout.worker.ts`, tracks the request sequence, and exposes a promise-based `submit`. The
  * worker itself is deliberately thin and stateless per message (see its own doc comment).
- * `GraphViewState` relays out the whole visible list on every plan change (P93 §5.3), so every
+ * `GraphViewState` relays out the whole visible list on every plan change, so every
  * request starts a fresh pass: no frontier is threaded between calls. `layoutAppend`'s own
  * incremental contract (a frontier in, a frontier out) stays covered by `lanes.spec.ts`.
  *
@@ -27,7 +27,7 @@
  * `Worker` cannot be constructed at all from a `--extensionDevelopmentPath` webview: its script
  * lives on the `vscode-resource.vscode-cdn.net` virtual host, a different origin than the
  * webview document's own `vscode-webview://` origin, and `new Worker()` across origins throws a
- * synchronous `SecurityError` — confirmed live, first time this ever ran a real webview (P4c).
+ * synchronous `SecurityError` — confirmed live, first time this ever ran a real webview.
  * Uncaught, that throw happens inside `createLayoutClient`'s default parameter, i.e. inside
  * `GraphViewModel`'s constructor, i.e. inside Vue's `setup()` — it aborted the whole app's mount,
  * not just layout. The fix: `submit` runs `layoutAppend` on the main thread instead, deferred one

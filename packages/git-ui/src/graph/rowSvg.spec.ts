@@ -77,7 +77,7 @@ describe('planNode — G19 D1 HEAD ring', () => {
     expect(planNode(baseSlice({ lane: undefined, isHead: true }), 22)).toHaveLength(0);
   });
 
-  // G21 D1: F1's own remaining gap — a merge commit at HEAD used to have its HEAD ring painted
+  // F1's own remaining gap — a merge commit at HEAD used to have its HEAD ring painted
   // at the identical centre and radius as its merge ring (both were `GEOMETRY.mergeRadius`),
   // erasing the merge indicator. The HEAD ring now uses its own, strictly larger radius.
   test('a merge commit that is HEAD draws four shapes at four distinct radii', () => {
@@ -102,7 +102,7 @@ describe('planNode — G19 D1 HEAD ring', () => {
   });
 });
 
-// P93 §6.1/§8.2: a collapsed placeholder has no single commit to derive a shape from — three
+// A collapsed placeholder has no single commit to derive a shape from — three
 // stacked dots at a fixed offset from the node centre, never the HEAD ring/halo machinery.
 describe('planNode — P93 §6.1 collapsed', () => {
   test('a collapsed node draws three filled, non-dashed dots at the expected offsets', () => {

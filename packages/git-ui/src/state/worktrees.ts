@@ -10,7 +10,7 @@ import type { BridgeClient } from '../bridge/client.ts';
 import { isCancelledTransport } from './isCancelled.ts';
 import { RepoScopedReload } from './repoScopedReload.ts';
 
-/** P76 §9.1: what a "Create worktree here…" row action pre-fills `WorktreeDialog.vue`'s create
+/** What a "Create worktree here…" row action pre-fills `WorktreeDialog.vue`'s create
  *  phase with. Every field optional: the toolbar/palette entry point opens with `{}` and keeps
  *  today's defaults. */
 export interface WorktreeCreateSeed {
@@ -20,7 +20,7 @@ export interface WorktreeCreateSeed {
 }
 
 /**
- * G25 D1: the worktree list as reactive state, mirroring `StashState`'s/`RefsState`'s own shape —
+ * the worktree list as reactive state, mirroring `StashState`'s/`RefsState`'s own shape —
  * reloaded on the same `repo.changed` signal `RefsState` already listens to (`kind ===
  * "refsChanged"`, D17's own `commonDir/worktrees` fix included), never a bespoke one. Never cached
  * beyond this one reactive value (D1's own doc comment: "never cached" on the SERVER side — this
@@ -71,7 +71,7 @@ export class WorktreeState {
     this.entries.value = outcome.value.worktrees;
   }
 
-  /** `WorktreeDialog.vue`'s own live preflight (D4), re-run as the user edits the path/mode/
+  /** `WorktreeDialog.vue`'s own live preflight, re-run as the user edits the path/mode/
    *  branch/start point — a read, like `previewPullStrategy`/`previewRevertMainline`, never gated
    *  by `busy` and never itself mutating anything. */
   async previewAdd(params: {
@@ -85,7 +85,7 @@ export class WorktreeState {
     return this.#bridge.request('preflight.worktreeAdd', { repoId, ...params });
   }
 
-  /** The Remove action's own confirm-step read (D8) — shows the blocker/dirty verdict, and the
+  /** The Remove action's own confirm-step read — shows the blocker/dirty verdict, and the
    *  exact confirmation token to type, before the destructive `op.run` call ever fires. */
   async previewRemove(path: string): Promise<WorktreeRemovePreflight | undefined> {
     const repoId = this.#repo.repoId;

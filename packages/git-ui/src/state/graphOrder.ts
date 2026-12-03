@@ -42,7 +42,7 @@ export class GraphOrderState {
   readonly #expandedKeys = new Set<string>();
   #collapseEnabled = false;
 
-  /** `App.vue`'s own watcher over `RefsState`/`StashState`, already in priority order (§3.2) —
+  /** `App.vue`'s own watcher over `RefsState`/`StashState`, already in priority order —
    *  this class has no branch/stash/tag vocabulary of its own and never reorders what it is
    *  given. Does not itself trigger a rebuild; see this class's own doc comment. */
   setTips(tips: readonly TipRef[]): void {
@@ -59,14 +59,14 @@ export class GraphOrderState {
     return this.#tips;
   }
 
-  /** A collapsed group's own expand/collapse click (P93 §4.2) — toggles `key` (a `TipRef.key`,
+  /** A collapsed group's own expand/collapse click — toggles `key` (a `TipRef.key`,
    *  or the synthetic `other` group's own key) in the session-only expanded set. */
   toggleGroup(key: string): void {
     if (this.#expandedKeys.has(key)) this.#expandedKeys.delete(key);
     else this.#expandedKeys.add(key);
   }
 
-  /** The toolbar's collapse-branches toggle (P93 §4.4/§8) — the persisted half of this value
+  /** The toolbar's collapse-branches toggle — the persisted half of this value
    *  lives in `App.vue`'s own `PersistedViewState`; this only holds the live value `rebuild`
    *  reads. */
   setCollapseEnabled(on: boolean): void {
@@ -90,7 +90,7 @@ export class GraphOrderState {
       revision,
     });
     this.plan.value = plan;
-    // P93 §4.4: prune keys naming no current tip. Matched against the tip list, never the loaded
+    // Prune keys naming no current tip. Matched against the tip list, never the loaded
     // rows: a restart-at-zero re-walk rebuilds on a partial store, and a group whose rows have not
     // streamed in yet must keep its expansion.
     if (this.#expandedKeys.size > 0) {

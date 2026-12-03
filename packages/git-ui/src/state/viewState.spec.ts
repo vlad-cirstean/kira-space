@@ -191,7 +191,7 @@ describe('parsePersistedViewState — P93 §4.4 version 7 -> 8', () => {
     expect(parsePersistedViewState(blob)).toEqual(blob);
   });
 
-  // P93 §4.4: collapseBranches round-trips like every other boolean field.
+  // collapseBranches round-trips like every other boolean field.
   test('a v8 blob with collapseBranches: false round-trips exactly', () => {
     const blob = v8Blob({ collapseBranches: false });
     expect(parsePersistedViewState(blob)).toEqual(blob);

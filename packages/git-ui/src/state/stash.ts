@@ -114,8 +114,8 @@ export class StashState {
   }
 
   /** `StashDetailPane.vue`'s tree click/arrow-nav — mirrors `DetailState.selectFile` exactly (P5
-   *  W8's own convention): purely the cursor/selection now (G21 D12), no diff to open from here —
-   *  the tree's own `openFile` emit (D13) opens directly through `actions.openInEditor`. */
+   * W8's own convention): purely the cursor/selection now, no diff to open from here —
+   * the tree's own `openFile` emit opens directly through `actions.openInEditor`. */
   selectFile(index: number): void {
     this.#fileList.selectFile(index);
   }

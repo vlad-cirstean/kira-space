@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * `docs/plans/P9.md` W14 (§3.1, §7.6's "dedicated stash list"; OQ3 puts it beside `TagList.vue`,
+ * `docs/plans/P9.md` W14 (§3.1, "dedicated stash list"; OQ3 puts it beside `TagList.vue`,
  * inside `RefsPopover.vue`). One row per `StashEntry`: message, relative date, file count and a
  * `-u` marker. There is no filter box here (unlike `TagList.vue`) — `RefsPopover.vue`'s own
- * filter now scopes to the active tab (P77 §5) and hands this component an already filtered/
- * capped `section` prop, the same `TagList.vue` contract (P77 §11) — this component owns no fold
+ * filter now scopes to the active tab and hands this component an already filtered/
+ * capped `section` prop, the same `TagList.vue` contract — this component owns no fold
  * of its own any more.
  *
- * P77 §7.1: the base-commit column (short sha + `baseSubject`) is gone from the row — the fact is
+ * the base-commit column (short sha + `baseSubject`) is gone from the row — the fact is
  * unchanged and stated in full by `StashDetailPane.vue` the instant the row is selected, and its
  * reserved width was crowding out the user's own label. It survives as the row's own tooltip.
  *
@@ -15,7 +15,7 @@
  * what the row's own menu (`buildStashMenu`) is for, mirroring `TagList.vue`'s own "click checks
  * out, menu does everything else" split as closely as a non-checkout row can.
  *
- * I2-21: the row list itself (selection, row-menu open/select, `Show N more`/empty markup) moved
+ * the row list itself (selection, row-menu open/select, `Show N more`/empty markup) moved
  * to `StashRows.vue` — this file keeps its own row fields (`stashRowModel`) and its own menu
  * action set.
  */
@@ -31,16 +31,16 @@ import type { StashState } from '../state/stash.ts';
 import StashRows, { type StashRowModel } from './StashRows.vue';
 
 const props = defineProps<{
-  /** P77 §11: already filtered/ordered/capped by `pickerModel.ts` — this component only renders
+  /** Already filtered/ordered/capped by `pickerModel.ts` — this component only renders
    *  it, the same contract `TagList.vue` has had since P6. */
   section: PickerList<StashEntry>;
   stash: StashState;
   ops: OpsState;
   inProgress: InProgressOperation | null;
-  /** G28 D5: the currently checked-out branch — `undefined`/`null` for a detached HEAD. Drives
+  /** The currently checked-out branch — `undefined`/`null` for a detached HEAD. Drives
    *  the origin-branch chip and `buildStashMenu`'s own cross-branch Apply label/Pop suppression. */
   currentBranch?: string | null;
-  /** P77 §7.3 — see `TagList.vue`'s own doc comment on this prop. */
+  /** See `TagList.vue`'s own doc comment on this prop. */
   focusedRowId?: string;
 }>();
 

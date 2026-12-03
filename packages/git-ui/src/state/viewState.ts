@@ -1,27 +1,27 @@
 /**
- * §2.1 (P3 W9): a view can be destroyed and recreated on a tab switch, so anything the UI needs
+ * a view can be destroyed and recreated on a tab switch, so anything the UI needs
  * to survive that has to go through a `ViewStateStore` rather than live JS heap. `PersistedViewState` is that survivor — deliberately small, versioned, and, per
  * §5.4, read back on mount to re-open `graph.stream` against the host's still-cached rows.
  *
- * §5.4's full list lands at P4 W5 (version 2): scroll position and selection survive a re-walk
+ * full list lands at P4 W5 (version 2): scroll position and selection survive a re-walk
  * because they are stored by row/sha rather than implied by `loadedRows` alone, and the column
  * layout (widths, date format, detail pane width) survives independently of any one repo.
  *
  * `docs/plans/P5.md` W11 (version 3) adds exactly one field, `fileListMode` — a user preference
  * about *how* files are browsed, the same kind of thing `dateFormat` already is. Deliberately
  * **not** added: the open diff, the selected file, or `parentIndex` — those are facts about one
- * commit at one moment, and restoring a stale one is §6.8's own argument against a remembered
+ * commit at one moment, and restoring a stale one is own argument against a remembered
  * comparison base, applied here. `FileListMode` is imported from `state/detail.ts` rather than
  * redefined here — one alias, not two structurally-identical types drifting apart.
  *
- * `docs/plans/P11.md` W7 (version 4) adds §7.8's four search toggles/scope. The query TEXT
+ * `docs/plans/P11.md` W7 (version 4) adds four search toggles/scope. The query TEXT
  * itself is deliberately **not** persisted (judgment call 7 / hard part 7): a remembered search
  * term silently re-running against a repository that has since moved on is the same stale-state
  * argument as the diff/selected-file omission above, applied to search instead of the detail
  * pane. `SearchScope` is imported from `@kira/git-core`'s `search/query.ts` rather than
  * redefined here, same reasoning as `FileListMode`.
  *
- * G21 D5/D6a (version 5): `ColumnWidths` loses `sha` — the graph's own SHA column is gone (D5),
+ * G21 D5/D6a (version 5): `ColumnWidths` loses `sha` — the graph's own SHA column is gone,
  * so a persisted width for it is a shape that no longer exists, not an optional leftover to keep
  * accepting. This is also, deliberately, what makes G19's own date-column-width fix (F6's
  * "unreachable for every user who ran the app before G19") actually reach the users who reported
@@ -42,7 +42,7 @@
  *
  * P93 §4.4 (version 8): adds `collapseBranches` — the collapse-by-default toggle (§7,
  * `AppToolbar.vue`'s own `graph-collapse-toggle`), the same kind of view preference `searchOpen`
- * already is. Defaults to `true` on a fresh/discarded blob, per §4.4's own "collapse by default"
+ * already is. Defaults to `true` on a fresh/discarded blob, per own "collapse by default"
  * decision — the per-group expanded set itself stays session-only (`GraphOrderState`, never
  * persisted here), so a v7 blob is discarded whole rather than partially reused, same policy as
  * every prior bump.
@@ -65,14 +65,14 @@ export interface PersistedViewState {
   readonly dateFormat: DateFormat;
   readonly detailWidth: number;
   readonly fileListMode: FileListMode;
-  /** §7.8's toggles (persisted) — the query text itself is not; see the file doc comment. */
+  /** Toggles (persisted) — the query text itself is not; see the file doc comment. */
   readonly searchCaseSensitive: boolean;
   readonly searchWholeWord: boolean;
   readonly searchRegex: boolean;
   readonly searchScope: SearchScope;
   /** G-UX D9: the search row's own open/closed state — see the file doc comment's v6 entry. */
   readonly searchOpen: boolean;
-  /** P93 §4.4: the collapse-by-default toggle — see the file doc comment's v8 entry. */
+  /** The collapse-by-default toggle — see the file doc comment's v8 entry. */
   readonly collapseBranches: boolean;
 }
 

@@ -26,7 +26,7 @@ export function keptScrollIf(
 }
 
 /**
- * Review view state that survives an unmount (P660 Part 2): the file filter and its bar, per branch
+ * Review view state that survives an unmount: the file filter and its bar, per branch
  * the expanded rows, the selected file and the pane scroll keys. Plain refs and null keys without a
  * host `keep`.
  */

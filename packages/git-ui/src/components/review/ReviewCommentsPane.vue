@@ -31,8 +31,8 @@ const props = defineProps<{
   keepScroll?: string | null;
 }>();
 
-// Reuses ReviewFilesState.selectFile rather than a second editor.openRangeDiff call site (D10) —
-// revealing the specific line inside the diff is not attempted (§10).
+// Reuses ReviewFilesState.selectFile rather than a second editor.openRangeDiff call site —
+// revealing the specific line inside the diff is not attempted.
 const emit = defineEmits<(e: 'select', path: string, origin: ReviewComment['origin']) => void>();
 
 interface PathGroup {
@@ -91,7 +91,7 @@ function anchorTitle(c: ReviewComment): string | undefined {
   }
 }
 
-// P131 Part 3 §5.3: one AttributeTooltip per list container, covering the anchor warning span's
+// One AttributeTooltip per list container, covering the anchor warning span's
 // data-kira-tip — MountRoot.vue's own TooltipProvider (Part 2 §3.5) covers every real
 // Tooltip/TooltipTrigger trio this file also uses.
 const listEl = useTemplateRef<HTMLElement>('list');

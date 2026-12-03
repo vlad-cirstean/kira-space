@@ -54,7 +54,7 @@ export function readSlice(
   const segmentCount = layout.segmentsInRow(row, reusable);
 
   if (entry.kind === 'collapsed') {
-    // P93 §6.1: a placeholder has no single commit's parent count or decorations to derive a
+    // A placeholder has no single commit's parent count or decorations to derive a
     // shape/HEAD state from — `nodeKind` comes straight from the plan entry, never `nodeKindFor`,
     // and `isHead` is always false (a placeholder is never the checked-out commit).
     return {
@@ -79,7 +79,7 @@ export function readSlice(
     nodeKind: nodeKindFor(store.parentsOf(storeRow).length, isStashRow(decoration)),
     segments: reusable,
     segmentCount,
-    // G19 D1: the identical shape F1 found `columns.ts`'s own row-bold indicator already computes
+    // The identical shape F1 found `columns.ts`'s own row-bold indicator already computes
     // — the single source of truth (`isHeadDecoration`), not a second heuristic.
     isHead: decoration.some(isHeadDecoration),
   };

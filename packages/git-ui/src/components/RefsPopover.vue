@@ -67,17 +67,17 @@ const props = defineProps<{
   /** G24 D9's own branch-tip badge — optional so a caller with nothing to show yet gets a plain,
    *  badge-free picker (mirrors `CommitGrid.vue`'s own `pr` prop). */
   changeRequests?: ChangeRequestState;
-  /** P74 §3.3: `AppToolbar.vue`'s own `openChangeRequest` — threaded down rather than reimplemented
+  /** `AppToolbar.vue`'s own `openChangeRequest` — threaded down rather than reimplemented
    *  here. */
   openChangeRequest: (number: number) => void;
 }>();
 
-/** OQ3: bubbled straight through from `StashList.vue`'s own emit — see that component's own doc
+/** Bubbled straight through from `StashList.vue`'s own emit — see that component's own doc
  *  comment on why the branch-mode dialog itself is owned by `App.vue`, not here. */
 const emit = defineEmits<{
   (e: 'branchFromStash', entry: StashEntry): void;
   (e: 'switchWorktree', path: string): void;
-  /** P76 §9.3: widened to carry an optional seed — `undefined` from `WorktreeList.vue`'s own
+  /** Widened to carry an optional seed — `undefined` from `WorktreeList.vue`'s own
    *  create button, a seed from this picker's own "Create worktree here…" row action. */
   (e: 'createWorktree', seed?: WorktreeCreateSeed): void;
 }>();
@@ -106,7 +106,7 @@ const filterEl = useTemplateRef<{ $el: Element }>('filterEl');
 const focusFilter = useFieldFocus(filterEl);
 const filter = ref('');
 const activeTab = ref<PickerTab>('branches');
-// P77 §7.3: the roving-tabindex list's own "current" row — `undefined` until the user presses an
+// The roving-tabindex list's own "current" row — `undefined` until the user presses an
 // arrow key, at which point `activeRowId` below still resolves it (falls back to the first
 // enabled row), so a fresh tab/query always has exactly one tabbable row.
 const focusedRowId = ref<string | null>(null);
@@ -134,8 +134,8 @@ const pickerInput = computed<PickerInput>(() => ({
 const filteredPicker = computed(() => filterPickerInput(pickerInput.value, filter.value));
 const ordered = computed(() => orderTab(filteredPicker.value, activeTab.value));
 
-// P77 §6.3: one list's own "Show 50 more" cap for the current panel-open — reset on close and on a
-// filter change (a new query is a new list, §6.3's own words), never persisted.
+// One list's own "Show 50 more" cap for the current panel-open — reset on close and on a
+// filter change (a new query is a new list, own words), never persisted.
 const caps = {
   branchesLocal: useCappedList(() => ordered.value.branchesLocal, REF_LIST_SECTION_CAP),
   branchesRemote: useCappedList(() => ordered.value.branchesRemote, REF_LIST_SECTION_CAP),
@@ -224,14 +224,14 @@ provide(PICKER_FOCUS_ROW, (rowId: string) => void nav.focusKey(rowId));
 
 const contextMenuStore = useContextMenuStore();
 
-/** Right-click: the row becomes the roving stop and takes focus (B1), then the menu opens. */
+/** Right-click: the row becomes the roving stop and takes focus, then the menu opens. */
 function openRowContextMenu(event: MouseEvent, items: MenuItem[], rowId: string): void {
   const item = model.value.rowIds.find((r) => r.id === rowId);
   if (item === undefined) contextMenuStore.openContextMenu(event, items);
   else nav.contextMenu(item, event, items);
 }
 
-/** §7.2: `ArrowDown` from the filter box moves into the list. */
+/** `ArrowDown` from the filter box moves into the list. */
 function onFilterDown(event: KeyboardEvent): void {
   const first = model.value.rowIds.find((row) => !row.disabled);
   if (first === undefined) return;
@@ -239,7 +239,7 @@ function onFilterDown(event: KeyboardEvent): void {
   void nav.focusKey(first.id);
 }
 
-// P131 Part 2 §5.2: KuiSegmentedOption goes with KuiSegmented -- this is the same shape, inlined
+// KuiSegmentedOption goes with KuiSegmented -- this is the same shape, inlined
 // as a local type instead of importing one.
 interface PickerTabOption {
   readonly id: PickerTab;
@@ -315,7 +315,7 @@ function onOpenChange(value: boolean): void {
   else close();
 }
 
-/** §7.2: "filter focused on open" for both the click-trigger and palette (`open()`) routes --
+/** "filter focused on open" for both the click-trigger and palette (`open()`) routes --
  *  `preventDefault()` skips reka's own default (the panel's first focusable element) so the
  *  filter input wins regardless of where it sits in the panel. */
 function onOpenAutoFocus(e: Event): void {

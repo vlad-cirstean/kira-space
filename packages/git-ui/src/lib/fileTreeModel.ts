@@ -9,7 +9,7 @@ import type { FileChange, FileChangeKind } from '@kira/git-ipc';
 import { CHANGE_TONE, type ChangeKind, TONE_TEXT } from '@theme/lib/statusTone';
 import { compareNatural, matchesQuery } from '@workbench/behaviour/match';
 
-/** §6.4's per-file status letter — the letter is always shown (§6.1: no colour-only meaning). */
+/** per-file status letter — the letter is always shown (§6.1: no colour-only meaning). */
 export const STATUS_LETTERS: Readonly<Record<FileChangeKind, string>> = {
   added: 'A',
   modified: 'M',
@@ -65,7 +65,7 @@ interface IndexedFileChange {
   readonly fileIndex: number;
 }
 
-/** §7.8: "case-insensitive substring, not fuzzy, not regex" over the *full path*. An empty
+/** "case-insensitive substring, not fuzzy, not regex" over the *full path*. An empty
  *  (or all-whitespace) filter matches everything, preserving each change's original index. */
 export function filterFiles(files: readonly FileChange[], filter: string): IndexedFileChange[] {
   return files
@@ -243,7 +243,7 @@ export function adjacentInOrder(
   return at === -1 ? null : (order[dir === 'next' ? at + 1 : at - 1] ?? null);
 }
 
-/** §8's render cap page for the `capped` FileTree (an unbounded parent): 500 rows, then a "Show more" row. */
+/** Render cap page for the `capped` FileTree (an unbounded parent): 500 rows, then a "Show more" row. */
 export const FILE_TREE_PAGE_SIZE = 500;
 
 /** `originalPath → path` with the common leading *directory* path truncated ("a file

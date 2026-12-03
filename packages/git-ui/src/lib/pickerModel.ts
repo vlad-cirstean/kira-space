@@ -1,5 +1,5 @@
 /**
- * P77 §9: `RefsPopover.vue`'s tab fold — one filter box (§5), a per-tab ordering/pin/cap pass
+ * `RefsPopover.vue`'s tab fold — one filter box, a per-tab ordering/pin/cap pass
  * (§6), and the row-id list §7.3's roving keyboard focus walks. Kept beside `refListModel.ts`/
  * `stashListModel.ts` as the same "pure fold out of the template" convention
  * those two already follow — no Vue, no bridge, so `pickerModel.spec.ts` exercises it directly
@@ -12,13 +12,13 @@
  * one — worktrees — that had none before (part of N1's fix, since `WorktreeList.vue`
  * moves to the same pre-capped `section`-prop contract `TagList.vue` already has).
  *
- * P77 §18.1 commit 2 (§5): the one filter box now scopes to the active tab — stash/worktree
+ * P77 §18.1 commit 2: the one filter box now scopes to the active tab — stash/worktree
  * are matched against the same text their own row already renders as its identity (§5.1's table),
  * closing N2 for the three lists the box never reached. Every tab's `counts` badge is a live match
- * count once the query is non-empty (§5.3), computed with that tab's own field scope regardless of
+ * count once the query is non-empty, computed with that tab's own field scope regardless of
  * which tab is active — so typing on one tab still hints a match sitting on another.
  *
- * P77 §18.1 commit 3 (§6): local branches rank HEAD, then worktree-checked-out rows, then
+ * P77 §18.1 commit 3: local branches rank HEAD, then worktree-checked-out rows, then
  * `committerDate` descending (ties by name) — closing N3/N4. Remote branches and the global stash
  * bucket rank by recency alone (no pin step: neither can ever BE the current branch). Tags and the
  * stash stack keep their existing order (§6.1's own reasons: a version sequence and a
@@ -53,7 +53,7 @@ export interface PickerInput {
  *  from two packages. */
 export { worktreeLabel };
 
-/** §5.1/§5.2: case-insensitive substring, not fuzzy — the same rule `filterRefs`/`filterFiles`
+/** case-insensitive substring, not fuzzy — the same rule `filterRefs`/`filterFiles`
  *  already apply to this module family. `needle` is pre-trimmed/lowered by the caller once per
  *  call rather than per row. */
 function matchesText(haystack: string, needle: string): boolean {
@@ -75,14 +75,14 @@ function filterWorktrees(entries: readonly WorktreeEntry[], needle: string): Wor
   );
 }
 
-/** §6.1's shared comparator for every ref list ranked by recency: `committerDate` descending,
+/** Shared comparator for every ref list ranked by recency: `committerDate` descending,
  *  ties by name — used for local branches' own unpinned tail and for remote branches outright
  *  (a remote-tracking ref can never be HEAD or `checkedOutIn`, so it never has a pin step). */
 function byRecencyThenName(a: RefRow, b: RefRow): number {
   return b.committerDate - a.committerDate || compareNatural(a.shortName, b.shortName);
 }
 
-/** §6.1/§6.2: HEAD first, then a branch checked out in another worktree, then everything else by
+/** HEAD first, then a branch checked out in another worktree, then everything else by
  *  recency — closing N3/N4. Pinned rows lead, so a cap over the ordered list never drops one. */
 function orderLocalBranches(rows: readonly RefRow[]): RefRow[] {
   const isPinned = (r: RefRow) => r.isHead || r.checkedOutIn !== undefined;
@@ -99,7 +99,7 @@ function orderRemoteBranches(rows: readonly RefRow[]): RefRow[] {
   return [...rows].sort(byRecencyThenName);
 }
 
-/** §6.1: the stack's own index — `stash@{0}` is already newest, and the index is the addressing
+/** The stack's own index — `stash@{0}` is already newest, and the index is the addressing
  *  scheme Pop/Drop use — kept explicit rather than assumed, since a filtered/reordered array must
  *  not silently drift from it. */
 function orderStashStack(entries: readonly StashEntry[]): StashEntry[] {
@@ -122,8 +122,8 @@ export interface FilteredPicker {
 export function filterPickerInput(input: PickerInput, filter: string): FilteredPicker {
   const needle = filter.trim().toLowerCase();
 
-  // §5.1: the one box now scopes to each tab's own field — every tab's filtered set is computed
-  // here (not only the active tab's) since §5.3's cross-tab counts need every tab's match count on
+  // The one box now scopes to each tab's own field — every tab's filtered set is computed
+  // here (not only the active tab's) since cross-tab counts need every tab's match count on
   // every call.
   const local = filterRefs(input.branches, filter);
   const remote = filterRefs(input.remoteBranches, filter);
@@ -177,7 +177,7 @@ export function orderTab(filtered: FilteredPicker, tab: PickerTab): OrderedPicke
   }
 }
 
-/** The visible rows in DOM order, for §7.3's roving focus — shape chosen to feed
+/** The visible rows in DOM order, for roving focus — shape chosen to feed
  *  `enabledNeighbour` directly. Takes the capped lists, since only rendered rows can take focus. */
 export function pickerRowIds(
   tab: PickerTab,

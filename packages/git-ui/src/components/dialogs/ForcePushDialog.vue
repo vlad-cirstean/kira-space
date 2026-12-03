@@ -46,7 +46,7 @@ const props = defineProps<{ ops: OpsState }>();
 
 const pending = computed(() => props.ops.pendingForcePush.value);
 const active = computed(() => pending.value !== undefined);
-// P131 Part 1 §6.2: biome's noLabelWithoutControl can't see through a nested shadcn `Input`
+// Biome's noLabelWithoutControl can't see through a nested shadcn `Input`
 // component to the native `<input>` it renders, unlike the raw `<input>` this label used to wrap
 // directly -- an explicit for/id pair keeps the same association, verifiably.
 const branchNameId = useId();

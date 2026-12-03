@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * §4.2's block state: git too old, not found, or unusable. Nothing else in the UI renders while
- * this holds — "the app does not start into a degraded mode" — so `App.vue` (W11) shows this in
+ * block state: git too old, not found, or unusable. Nothing else in the UI renders while
+ * this holds — "the app does not start into a degraded mode" — so `App.vue` shows this in
  * place of the toolbar and list entirely, not layered over them.
  */
 import type { GitStatus } from '@kira/git-ipc';

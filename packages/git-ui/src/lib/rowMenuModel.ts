@@ -14,7 +14,7 @@ import type {
 } from '@kira/git-ipc';
 import { t } from '@theme/i18n';
 import { compareNatural } from '@workbench/behaviour/match';
-// P131 Part 2 §3.3: MenuItem/MenuSection live in this package's own lib/menuModel.ts (a copy
+// MenuItem/MenuSection live in this package's own lib/menuModel.ts (a copy
 // of the retired Kui context-menu model -- P131 Part 3
 // §6.1) -- re-exported from here so every existing importer of `./rowMenuModel.ts` keeps working
 // unchanged.
@@ -226,7 +226,7 @@ export function buildRefMenu(ctx: RefMenuContext): MenuSection[] {
     plainItem('reviewBranch', t('git.review.start.title'), 'diff-multiple'),
     plainItem('createWorktreeHere', t('git.worktree.create.label'), 'multiple-windows'),
   ];
-  // git refuses to delete the branch you are currently on — not one of §7.11's gated op kinds
+  // Git refuses to delete the branch you are currently on — not one of gated op kinds
   // (the gate is scoped to what an in-progress *operation* blocks), so this is its own, simpler
   // disablement with its own reason.
   items.push(
@@ -252,7 +252,7 @@ export function buildRefMenu(ctx: RefMenuContext): MenuSection[] {
 }
 
 /**
- * `docs/plans/P9.md` W14: §7.6's per-stash menu — Apply, Pop, Drop, Branch (all gated on
+ * `docs/plans/P9.md` W14: per-stash menu — Apply, Pop, Drop, Branch (all gated on
  * `canRunOp`, exactly as every other stack-mutating action is; `stashDrop` reads as un-gated in
  * practice only because `core`'s own `GATED_OP_KINDS` never lists it — see `model/operation.ts`'s
  * own comment) and Show (a read, never gated, mirroring `buildRowMenu`'s copy actions). One

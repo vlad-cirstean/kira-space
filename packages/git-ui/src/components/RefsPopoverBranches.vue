@@ -30,7 +30,7 @@ import type { RefsState } from '../state/refs.ts';
 import type { WorktreeCreateSeed } from '../state/worktrees.ts';
 import RowActionsButton from './RowActionsButton.vue';
 
-// The picker's Branches tab: local and remote branch rows with the ref-scoped menu (W14), inline
+// The picker's Branches tab: local and remote branch rows with the ref-scoped menu, inline
 // rename, the force-delete prompt and checkout. The picker owns the popover, the filter, the caps
 // and the roving focus; this tab asks it to close or to open a right-click menu.
 const props = defineProps<{
@@ -43,7 +43,7 @@ const props = defineProps<{
   activeRowId: string | undefined;
   /** Closes the panel after focus moves to the trigger, ahead of a checkout or review. */
   closeForCheckout: () => void;
-  /** Right-click: selects the row, then opens the menu at the pointer (B1). */
+  /** Right-click: selects the row, then opens the menu at the pointer. */
   openContextMenu: (event: MouseEvent, items: MenuItem[], rowId: string) => void;
 }>();
 const emit = defineEmits<{

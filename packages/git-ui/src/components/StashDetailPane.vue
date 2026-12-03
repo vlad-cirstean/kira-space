@@ -44,7 +44,7 @@ const files = computed(() => props.stash.changes.value ?? []);
  *  its parent list to `[baseSha]` in the graph, and the detail pane matches that). */
 const parents = computed(() => (entry.value ? [entry.value.baseSha] : []));
 
-/** G21 D12/D13: mirrors `DetailPane.vue`'s own `onOpenFile` — the one difference is `fallbackSha`,
+/** Mirrors `DetailPane.vue`'s own `onOpenFile` — the one difference is `fallbackSha`,
  *  carrying `entry.untrackedSha` through so the host can retry an untracked file's composition
  *  against the stash's own third parent instead of throwing. */
 function onOpenFile(index: number, pinned: boolean): void {

@@ -39,7 +39,7 @@ export interface DetailActions {
    *  `openInEditor`) so the caller can announce it — the remaining problem (i), a run
    *  where some files silently fail to open, is what makes an awaited, inspectable result matter
    *  here specifically. */
-  /** P75 §1.2: `parentIndex` is optional — a collapsed row has none to give (nothing has been
+  /** `parentIndex` is optional — a collapsed row has none to give (nothing has been
    *  picked yet), matching the contract's own `parentIndex?: number`; the host default (parent 0)
    *  answers exactly as an unexpanded row would have shown. */
   openAllChanges(params: {
@@ -52,7 +52,7 @@ export interface DetailActions {
    *  was on) — kept, unreachable, rather than torn out along with a contract method
    *  (`editor.goToFile`). */
   goToFile(params: { rev: string; path: string; line: number }): Promise<GoToFileOutcome>;
-  /** P74 §3.3: opens a change request in the external browser, never in place — the renderer never
+  /** Opens a change request in the external browser, never in place — the renderer never
    *  supplies a URL (`changeRequest.openExternal`'s own doc comment); it names the PR by number and the host
    *  composes/opens the URL itself. */
   openChangeRequest(params: { number: number }): Promise<void>;
@@ -70,7 +70,7 @@ export interface DetailActions {
 }
 
 /**
- * `announce` is a plain sink rather than a `DetailState` instance (P115 H6): `App.vue`'s own
+ * `announce` is a plain sink rather than a `DetailState` instance: `App.vue`'s own
  * `DetailState` and `ReviewSessionState`'s own `announcement` ref are the two live regions this
  * bundle can feed, and this factory needs only the one method either exposes.
  */

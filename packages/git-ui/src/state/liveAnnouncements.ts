@@ -50,7 +50,7 @@ export function composeLoadMoreAnnouncement(
       });
 }
 
-/** §6.2's refresh action, completed: a keyboard user who cannot see the toolbar spinner stop has
+/** Refresh action, completed: a keyboard user who cannot see the toolbar spinner stop has
  *  no other way to learn a refresh finished (or how many commits it re-walked). */
 export function composeRefreshAnnouncement(totalLoaded: number): string {
   return t('git.announce.refreshed.announce', { count: totalLoaded });
@@ -76,7 +76,7 @@ function shortTarget(target: string): string {
   return /^[0-9a-f]{20,40}$/i.test(target) ? shortSha(target) : target;
 }
 
-/** §7.5's own two silent-success verdicts, given a voice: `cleanCarry` is "proceed with no
+/** Own two silent-success verdicts, given a voice: `cleanCarry` is "proceed with no
  *  prompt", not "proceed with no acknowledgement" — the carried files are still worth a sentence,
  *  just not a dialog. */
 export function composeCheckoutAnnouncement(preflight: CheckoutPreflight, target: string): string {
@@ -98,7 +98,7 @@ export function composeAutoStashAnnouncement(fileCount: number, fromBranch: stri
   return t('git.op.autoStash.body', { count: fileCount, branch: fromBranch });
 }
 
-/** G28 D6: the auto-detach announcement — mandatory, the entire safety story for landing a user
+/** The auto-detach announcement — mandatory, the entire safety story for landing a user
  *  in a detached HEAD they did not directly ask for. Names both the branch and the worktree path
  *  that already holds it. */
 export function composeAutoDetachAnnouncement(target: string, worktreePath: string): string {
@@ -163,7 +163,7 @@ export function opFailedTitle(action: OpAction): string {
 
 /** Every op failure the live region reports — including one that never reached git at all (a
  *  gated action, `op.run`'s own guard) — reads the same way: what was attempted, then why it
- *  didn't happen. A silent failure is the clipboard's own failure mode (§6.4), applied here. */
+ * didn't happen. A silent failure is the clipboard's own failure mode, applied here. */
 export function composeOpFailureAnnouncement(
   action: OpAction,
   error: OpFailureError | undefined,

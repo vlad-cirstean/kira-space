@@ -547,7 +547,7 @@ export class OpsState {
   }
 
   /** `stash branch` gets no pop prediction (probe 11: clean by construction) but IS non-atomic on
-   *  a mid-way failure (OQ6) — `StashDialog.vue`'s own branch mode has already run the classifier
+   * a mid-way failure — `StashDialog.vue`'s own branch mode has already run the classifier
    *  via `previewStashBranch` and is the confirm step, so this runs directly like `branchCreate`. */
   async runStashBranch(entry: StashEntry, name: string): Promise<OpResult> {
     return this.#runSimple(

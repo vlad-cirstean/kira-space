@@ -67,11 +67,11 @@ function sameChanges(current: readonly FileChange[], next: readonly ReviewFileEn
 export class ReviewFilesState {
   readonly files: ShallowRef<readonly ReviewFileEntry[]> = shallowRef([]);
   /** `files`' changes, replaced only when the list itself changes: a mark rewrites `files` for the
-   *  new review states and must not make the file tree fold again (P739). */
+   * new review states and must not make the file tree fold again. */
   readonly changes: ShallowRef<readonly FileChange[]> = shallowRef([]);
   readonly loading: ShallowRef<boolean> = shallowRef(false);
   readonly loadError: ShallowRef<string | undefined> = shallowRef(undefined);
-  // G13 D8/F15: kept, not discarded — the two shas editor.openRangeDiff's reshaped params need.
+  // kept, not discarded — the two shas editor.openRangeDiff's reshaped params need.
   // `branchTip` is the right-hand revision; `mergeBase` is `range` mode's correct left-hand one
   // (F7: review.files' own three-dot set, not a two-dot diff against `target.base`).
   #branchTip: string | undefined;
@@ -83,7 +83,7 @@ export class ReviewFilesState {
   readonly deltaSource: ShallowRef<ReviewDeltaSource | undefined> = shallowRef(undefined);
   readonly body: ShallowRef<ReviewFileDiffBody | undefined> = shallowRef(undefined);
   readonly reviewedRanges: ShallowRef<readonly LineRange[]> = shallowRef([]);
-  /** G12 D12: the base editor.openRangeDiff uses in `sinceReview` mode — `null` means "never
+  /** The base editor.openRangeDiff uses in `sinceReview` mode — `null` means "never
    *  reviewed", the fallback-to-`range` case. */
   readonly reviewedAtSha: ShallowRef<string | null | undefined> = shallowRef(undefined);
   readonly diffError: ShallowRef<string | undefined> = shallowRef(undefined);
@@ -219,7 +219,7 @@ export class ReviewFilesState {
     this.diffMode.value = mode;
     if (this.selectedPath.value !== null) {
       void this.#loadDiff();
-      // G21 D13: a mode change re-showing the same file is navigational, not a new commitment —
+      // A mode change re-showing the same file is navigational, not a new commitment —
       // never pinned.
       void this.#openInEditor(false);
     }

@@ -8,7 +8,7 @@ import {
   type RefMenuContext,
 } from './rowMenuModel.ts';
 
-// P76 §12.2: worktreeAdd is not in GATED_OP_KINDS — an operation in progress must not disable
+// worktreeAdd is not in GATED_OP_KINDS — an operation in progress must not disable
 // createWorktreeHere, unlike every gatedItem in these same menus.
 const MERGE_IN_PROGRESS: InProgressOperation = {
   kind: 'merge',

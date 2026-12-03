@@ -8,7 +8,7 @@ import type { RefRow, RefTrack } from '@kira/git-ipc';
 import { t } from '@theme/i18n';
 import { compareNatural, matchesQuery } from '@workbench/behaviour/match';
 
-/** §7.8's own rule reused verbatim (`fileTreeModel.ts`'s `filterFiles`): case-insensitive
+/** Own rule reused verbatim (`fileTreeModel.ts`'s `filterFiles`): case-insensitive
  *  substring over the display name, not fuzzy, not regex. An empty (or all-whitespace) filter
  *  matches everything. */
 export function filterRefs(rows: readonly RefRow[], filter: string): RefRow[] {
@@ -19,7 +19,7 @@ function sortByName(rows: readonly RefRow[]): RefRow[] {
   return [...rows].sort((a, b) => compareNatural(a.shortName, b.shortName));
 }
 
-/** §7.9: tags sort `v10` after `v9` (`compareNatural` is numeric). */
+/** Tags sort `v10` after `v9` (`compareNatural` is numeric). */
 export function sortTags(rows: readonly RefRow[]): RefRow[] {
   return sortByName(rows);
 }

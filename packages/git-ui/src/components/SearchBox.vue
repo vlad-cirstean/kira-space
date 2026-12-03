@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * `docs/plans/P11.md` W11/W12: §6.2's search box. One text input, three toggle buttons
+ * `docs/plans/P11.md` W11/W12: search box. One text input, three toggle buttons
  * (case-sensitive / whole-word / regex) as `aria-pressed` icon buttons with
  * icon-button styling, a Commits/Refs/Both scope select living *inside* the box (OQ6: §6.2
- * gave the toolbar one slot and §6.3's 600px breakpoint had no room for a second control — G-UX
+ * gave the toolbar one slot and 600px breakpoint had no room for a second control — G-UX
  * D9/item 9 later moved this whole component out of the toolbar into its own row below it, but
  * the box's own internal anatomy is unchanged), the inline `n of N` match count, an inline regex
  * error wired to the input via `aria-describedby` (probe 4) — and, nested inside this same root
@@ -45,7 +45,7 @@
  * now, alongside the toggle-closed gesture (`Ctrl/Cmd+F` a second time) and the host's
  * `Ctrl+Alt+F` keybinding, none of which this component needs to know about.
  *
- * P131 Part 2 §5.3: the dropdown and the regex error now share one non-modal shadcn `Popover`
+ * the dropdown and the regex error now share one non-modal shadcn `Popover`
  * (mutually exclusive — the error means `compiled.kind` failed, the dropdown needs it `'ok'`),
  * anchored to this row via `PopoverAnchor`. The row's own two-stage Escape and the input's real
  * DOM focus stay exactly as this file's own doc comment above describes — the popover's own
@@ -121,7 +121,7 @@ const dropdownVisible = computed(
   () => props.search.compiled.value.kind === 'ok' && !dropdownDismissed.value,
 );
 
-// P131 Part 2 §5.3: one non-modal Popover shows whichever of the two applies -- the dropdown or
+// One non-modal Popover shows whichever of the two applies -- the dropdown or
 // the regex error -- they are mutually exclusive (results need compiled.kind === 'ok', the error
 // means it failed).
 const popoverOpen = computed(() => !!props.search.error.value || dropdownVisible.value);

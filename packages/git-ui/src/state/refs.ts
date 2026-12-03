@@ -26,8 +26,8 @@ export class RefsState {
    *  commit — `refBadges.ts`'s own enrichment step, kept here so it is computed once per reload
    *  rather than once per row `CommitGrid.vue` renders. */
   readonly badgesBySha: ComputedRef<ReadonlyMap<string, readonly RefRow[]>>;
-  /** D12: branch short names checked out in some *other* worktree — `checkedOutIn` is already
-   *  scoped to "not this session's own" by `RepoService.refs` (W8), so presence here is exactly
+  /** Branch short names checked out in some *other* worktree — `checkedOutIn` is already
+   * scoped to "not this session's own" by `RepoService.refs`, so presence here is exactly
    *  "why can't I check out this branch". */
   readonly worktreeBranches: ComputedRef<ReadonlySet<string>>;
 

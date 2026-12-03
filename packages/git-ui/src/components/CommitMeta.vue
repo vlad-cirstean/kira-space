@@ -51,7 +51,7 @@ import type { DetailActions } from '../state/detailActions.ts';
 const props = defineProps<{
   detail: CommitDetail | undefined;
   actions: DetailActions;
-  /** G24 D12: the currently selected commit's own PR lookup — `ChangeRequestState.selected`, threaded in by
+  /** The currently selected commit's own PR lookup — `ChangeRequestState.selected`, threaded in by
    *  `DetailPane.vue`. `undefined` covers both "nothing selected yet" and the in-flight/debounce
    *  window, same as `detail` itself before it resolves. */
   changeRequestResult?: ChangeRequestLookup;
@@ -269,7 +269,7 @@ async function openAllChanges(): Promise<void> {
   });
 }
 
-/** P74 §3.3: the change request row's own external-open action, and (§4.3) the facts-row icon's
+/** The change request row's own external-open action, and the facts-row icon's
  *  — one open path for both, never two. */
 async function openChangeRequest(number: number): Promise<void> {
   try {
