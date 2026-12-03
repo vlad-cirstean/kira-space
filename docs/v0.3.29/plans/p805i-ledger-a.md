@@ -13,6 +13,8 @@
 - apps/kira-space/internal/mask/mask.go budget: package doc and security rationale held up by the entry above.
 - apps/kira-space/internal/storage/model/settings.go budget: exported leaf docs at one-sentence floor, no S4 kind.
 - apps/kira-space/internal/storage/repos/adetask.go budget: exported method docs at one-sentence floor, no S4 kind.
+- apps/kira-space/internal/adapters/postgres/postgres_test.go budget: test docs state the pinned behaviour; most are the why.
+- apps/kira-space/internal/execcmd/table.go budget: exported docs held by R3 (never delete an exported doc).
 
 ## Cross-stream
 

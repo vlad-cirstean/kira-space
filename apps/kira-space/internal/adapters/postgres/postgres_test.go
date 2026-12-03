@@ -29,8 +29,7 @@ var (
 	bigRowsDetail   = regexp.MustCompile(`^~[\d.]+[A-Za-z]*$`)
 )
 
-// Shared container is torn down once after all tests, never from a test's t.Cleanup (it would kill the
-// container under later tests).
+// The shared container is torn down once after all tests, never in a test's t.Cleanup.
 func TestMain(m *testing.M) {
 	code := m.Run()
 	testsupport.StopPostgres()
@@ -125,7 +124,7 @@ func TestPostgres_ConnectProbeFailureDoesNotDeadlock(t *testing.T) {
 	if err != nil {
 		t.Fatalf("side connect: %v", err)
 	}
-	// Registered first, so its LIFO position is last: cleanups below run against a still-open connection.
+	// Registered first so it runs last (LIFO): later cleanups need the open connection.
 	t.Cleanup(func() { _ = side.Close(context.Background()) })
 
 	const roleName, rolePassword = "p1_probe_fail", "p1_probe_pw"
@@ -137,8 +136,8 @@ func TestPostgres_ConnectProbeFailureDoesNotDeadlock(t *testing.T) {
 	})
 	mustExec(t, side, `GRANT CONNECT ON DATABASE kira_test TO `+roleName)
 
-	// Breaks the connect probe (current_setting('server_encoding')) for non-superusers: auth succeeds,
-	// probe fails with a permission error. No t.Parallel here and the grant is restored in cleanup.
+	// Breaks the connect probe (current_setting) for non-superusers; no t.Parallel, and cleanup
+	// restores the grant.
 	mustExec(t, side, `REVOKE EXECUTE ON FUNCTION pg_catalog.current_setting(text) FROM PUBLIC`)
 	t.Cleanup(func() {
 		mustExec(t, side, `GRANT EXECUTE ON FUNCTION pg_catalog.current_setting(text) TO PUBLIC`)
@@ -163,8 +162,8 @@ func TestPostgres_ConnectProbeFailureDoesNotDeadlock(t *testing.T) {
 		t.Fatal("Connect did not return within 5s for a failing probe — probable self-deadlock")
 	}
 
-	// Restore the probe's privilege and retry on the very same *Adapter: the earlier failure
-	// must not have left the primary connEntry's lock permanently held.
+	// Restore the privilege and retry on the same *Adapter: the failure must not leave connEntry's
+	// lock held.
 	mustExec(t, side, `GRANT EXECUTE ON FUNCTION pg_catalog.current_setting(text) TO PUBLIC`)
 
 	retryDone := make(chan error, 1)
@@ -183,8 +182,8 @@ func TestPostgres_ConnectProbeFailureDoesNotDeadlock(t *testing.T) {
 	}
 }
 
-// A connection with no database must still connect. Left empty, the server defaults to the user name;
-// least-privilege roles then failed with FATAL 3D000 reading like an auth failure.
+// A connection with no database connects: least-privilege roles failed with FATAL 3D000 on the
+// user-name default.
 func TestPostgres_ConnectWithNoDatabaseDefaultsToMaintenanceDB(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := newAdapter(t)
@@ -193,12 +192,12 @@ func TestPostgres_ConnectWithNoDatabaseDefaultsToMaintenanceDB(t *testing.T) {
 	if err != nil {
 		t.Fatalf("side connect: %v", err)
 	}
-	// Registered first so it runs last (LIFO): DROP ROLE cleanup needs an open connection.
+	// Registered first so it runs last (LIFO): DROP ROLE needs an open connection.
 	t.Cleanup(func() { _ = side.Close(context.Background()) })
 	mustExec(t, side, `CREATE ROLE app_user LOGIN PASSWORD 'app_pw'`)
 	t.Cleanup(func() {
-		// DROP ROLE fails while privileges remain; GRANT CONNECT leaves a pg_shdepend entry, so a swallowed
-		// failure left the role behind on rerun (CREATE ROLE has no IF NOT EXISTS).
+		// DROP OWNED first: GRANT CONNECT leaves a pg_shdepend entry that blocks DROP ROLE on
+		// rerun.
 		mustExec(t, side, `DROP OWNED BY app_user`)
 		mustExec(t, side, `REVOKE CONNECT ON DATABASE kira_test FROM app_user`)
 		mustExec(t, side, `DROP ROLE IF EXISTS app_user`)
@@ -312,7 +311,7 @@ func TestPostgres_Describe(t *testing.T) {
 	}
 }
 
-// SchemaColumns reports every relation of a container with its columns in one round trip, byte-identical to Describe.
+// TestPostgres_SchemaColumns checks one round trip returns every relation's columns, as Describe.
 func TestPostgres_SchemaColumns(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -352,7 +351,7 @@ func TestPostgres_SchemaColumns(t *testing.T) {
 		t.Error("order_items has no column reported as a primary key")
 	}
 
-	// Every column's DataType/IsPrimaryKey must be byte-identical to what Describe reports for the same column.
+	// Every column's DataType/IsPrimaryKey must equal what Describe reports.
 	meta, err := a.Describe(ctx, nodePath(fixture, seg("database", "kira_test"), seg("schema", "app"), seg("table", "order_items")), adapters.NewOpCtx("op-schema-columns-2"))
 	if err != nil {
 		t.Fatalf("Describe: %v", err)
@@ -375,8 +374,7 @@ func TestPostgres_SchemaColumns(t *testing.T) {
 		}
 	}
 
-	// An empty container (public — nothing is ever created there by the seed) returns an empty
-	// slice, not an error.
+	// An empty container (public, never seeded) returns an empty slice, not an error.
 	empty, err := a.SchemaColumns(ctx, nodePath(fixture, seg("database", "kira_test"), seg("schema", "public")), adapters.NewOpCtx("op-schema-columns-3"))
 	if err != nil {
 		t.Fatalf("SchemaColumns(public): %v", err)
@@ -425,7 +423,7 @@ func TestPostgres_PartitionsNestUnderParent(t *testing.T) {
 		t.Fatalf("side connect: %v", err)
 	}
 	defer side.Close(context.Background())
-	// TestPostgres_TreeEnumeration enumerates the schema set; a leaked schema must not break it.
+	// A leaked schema must not break TestPostgres_TreeEnumeration.
 	t.Cleanup(func() { _, _ = side.Exec(context.Background(), "DROP SCHEMA IF EXISTS p328 CASCADE") })
 	for _, stmt := range []string{
 		"CREATE SCHEMA p328",
@@ -627,8 +625,8 @@ func TestPostgres_ReadKeysetForwardBackward(t *testing.T) {
 		t.Errorf("page-before's first id = %v, want 1 (display order preserved)", backFirstID)
 	}
 
-	// A "before" page is fetched descending and reversed; readPage must swap its tracked first/last raw
-	// rows with builder.Reverse(), or NextToken derives from the wrong row.
+	// A "before" page is fetched reversed; readPage must swap tracked first/last rows or NextToken
+	// uses the wrong row.
 	if backPage.Position.NextToken == nil {
 		t.Fatal("expected a NextToken on the page-before result")
 	}
@@ -645,8 +643,8 @@ func TestPostgres_ReadKeysetForwardBackward(t *testing.T) {
 	}
 }
 
-// an identity column's own sequence is recreated by the identity clause, so the definition
-// must not also emit a standalone CREATE SEQUENCE for it (a serial column still does).
+// An identity column's sequence comes from its identity clause, so the definition emits no
+// standalone CREATE SEQUENCE.
 func TestPostgres_DefinitionIdentityColumnHasNoStraySequence(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -707,8 +705,8 @@ func TestPostgres_ReadKeysetBinaryPrimaryKey(t *testing.T) {
 	}
 }
 
-// A nullable sort column must not get keyset paging even with a non-nullable tiebreaker: NULL region_id
-// rows would drop or fail a page. Offset fallback; RowCount must still count all customers.
+// A nullable sort column gets no keyset paging, even with a non-nullable tiebreaker: NULL rows
+// would drop a page.
 func TestPostgres_ReadSortByNullableColumnFallsBackToOffset(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -804,8 +802,8 @@ func TestPostgres_ReadOnlyConnectionCannotWrite(t *testing.T) {
 	}
 }
 
-// default_transaction_read_only=on governs only the next transaction; confirmed on a real server that
-// flipping it deleted every row.
+// default_transaction_read_only=on governs only the next transaction; flipping it deleted every row
+// on a real server.
 func TestPostgres_ReadOnlyConnectionExecuteCannotEscapeReadOnlyTransaction(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	roCfg := fixture.Config
@@ -816,7 +814,7 @@ func TestPostgres_ReadOnlyConnectionExecuteCannotEscapeReadOnlyTransaction(t *te
 	}
 	defer a.Disconnect(context.Background())
 
-	// Targets order_items: customers has dependents, so its DELETE fails on the FK regardless of the guard
+	// Targets order_items: customers has dependents, so its DELETE fails on the FK regardless
 	// (false pass).
 	before, err := a.Count(context.Background(), adapters.CountRequest{
 		Path: nodePath(fixture, seg("database", "kira_test"), seg("schema", "app"), seg("table", "order_items")),
@@ -832,17 +830,16 @@ func TestPostgres_ReadOnlyConnectionExecuteCannotEscapeReadOnlyTransaction(t *te
 		// A DDL statement takes a different server-side path than DELETE.
 		{"CREATE TABLE app.p26_ro_escape (id int)"},
 		{"SET transaction_read_only = off", "DELETE FROM app.order_items"},
-		// The batch's COMMIT ends the wrapping transaction; SET SESSION then applies to the autocommit
-		// write. Not an escape on postgres, rejected on every engine.
+		// COMMIT ends the wrapping transaction, so SET SESSION applies to the autocommit write;
+		// rejected on every engine.
 		{"COMMIT", "SET SESSION transaction_read_only = OFF", "DELETE FROM app.order_items"},
 		{"SET TRANSACTION READ /* /* */ x */ WRITE", "DELETE FROM app.order_items"},
-		// spellings the text screen cannot name — boolean prefixes, quoted names, ABORT then
-		// RESET, set_config() — are caught by the per-statement server-state check.
+		// Spellings the text screen misses are caught by the per-statement server-state check.
 		{"SET transaction_read_only = no", "DELETE FROM app.order_items"},
 		{`SET "transaction_read_only" = off`, "DELETE FROM app.order_items"},
 		{"ABORT", "RESET default_transaction_read_only", "DELETE FROM app.order_items"},
 		{"SELECT set_config('transaction_read_only', 'off', false)", "DELETE FROM app.order_items"},
-		// Resets to the startup default (writable) without any falsy spelling for a screen to match.
+		// Resets to the writable default with no falsy spelling to match.
 		{"RESET default_transaction_read_only", "SELECT 1"},
 		{"RESET ALL", "SELECT 1"},
 		{"SET default_transaction_read_only TO DEFAULT", "SELECT 1"},
@@ -882,8 +879,8 @@ func TestPostgres_ReadOnlyConnectionExecuteCannotEscapeReadOnlyTransaction(t *te
 		t.Error("app.p26_ro_escape exists after a read-only Execute attempt, want it never created")
 	}
 
-	// The wrapping transaction must actually end after each attempt — a genuine, ordinary
-	// statement on the same connection right after must still work.
+	// The wrapping transaction must end after each attempt: a plain statement on the same
+	// connection still works.
 	if _, err := a.Execute(context.Background(), model.ConsoleRequest{
 		Path:       nodePath(fixture, seg("database", "kira_test")),
 		Statements: []string{"SELECT 1"},
@@ -891,8 +888,8 @@ func TestPostgres_ReadOnlyConnectionExecuteCannotEscapeReadOnlyTransaction(t *te
 		t.Fatalf("Execute(SELECT 1) after failed escape attempts: %v", err)
 	}
 
-	// The session default must be read-only again after every attempt (ABORT + RESET and
-	// set_config() otherwise left the pinned connection writable for every later op).
+	// The session default must return to read-only after every attempt (ABORT + RESET once left it
+	// writable).
 	pages, err := a.Execute(context.Background(), model.ConsoleRequest{
 		Path:       nodePath(fixture, seg("database", "kira_test")),
 		Statements: []string{"SHOW default_transaction_read_only"},
@@ -1037,7 +1034,7 @@ func TestPostgres_MutateDeleteRemovesTheRow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("side connect: %v", err)
 	}
-	// Registered first so it runs last (LIFO): DROP TABLE cleanup needs an open connection.
+	// Registered first so it runs last (LIFO): cleanup needs an open connection.
 	t.Cleanup(func() { _ = side.Close(context.Background()) })
 	if _, err := side.Exec(ctx, "CREATE TABLE IF NOT EXISTS app.p26_delete (id int PRIMARY KEY, name text)"); err != nil {
 		t.Fatalf("create scratch table: %v", err)
@@ -1100,8 +1097,7 @@ func TestPostgres_MutateDeleteRemovesTheRow(t *testing.T) {
 	}
 }
 
-// Nothing above the adapter serializes ops on one connection (frames dispatch per goroutine);
-// ConnSet.Acquire's lock does. Needs go test -race: a lucky pass proves nothing.
+// Only ConnSet.Acquire's lock serializes ops on one connection; needs go test -race.
 func TestPostgres_ConcurrentOpsOnOneConnectionAreSerialized(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -1206,8 +1202,8 @@ func TestPostgres_MutateRowCountConflictRollsBack(t *testing.T) {
 	}
 }
 
-// flippingCtx reports Err() nil for the first `after` calls, then Canceled (Done() always nil), cancelling
-// deterministically; tests sweep every index.
+// flippingCtx reports Err() nil for the first `after` calls, then Canceled, cancelling
+// deterministically.
 type flippingCtx struct {
 	context.Context
 	calls *int32
@@ -1222,8 +1218,8 @@ func (c flippingCtx) Err() error {
 }
 func (c flippingCtx) Done() <-chan struct{} { return nil }
 
-// A cancel between BEGIN and COMMIT must not leave the transaction open (the next Mutate's COMMIT committed
-// the cancelled write); a follow-up Mutate must succeed without it.
+// A cancel between BEGIN and COMMIT must not leave the transaction open for the next Mutate to
+// commit.
 func TestPostgres_MutateCancelledMidTransactionDoesNotLeakOpenTransaction(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -1257,7 +1253,8 @@ func TestPostgres_MutateCancelledMidTransactionDoesNotLeakOpenTransaction(t *tes
 		ctx := flippingCtx{Context: context.Background(), calls: &calls, after: after}
 		_, err := a.Mutate(ctx, plan, adapters.NewOpCtx("op-26-cancel"))
 		if err == nil {
-			// This `after` fell past every CheckNotStarted check, so the mutate completed normally: reset row 1 and move on.
+			// This `after` passed every CheckNotStarted check, so the mutate completed: reset row
+			// 1.
 			if got := readQuantity("1"); got != "77" {
 				t.Fatalf("after=%d: Mutate reported success but quantity = %s, want 77", after, got)
 			}
@@ -1272,8 +1269,8 @@ func TestPostgres_MutateCancelledMidTransactionDoesNotLeakOpenTransaction(t *tes
 			continue
 		}
 
-		// Cancelled at or before COMMIT. Load-bearing: an unrelated follow-up Mutate completes quickly
-		// instead of hanging behind a stale transaction.
+		// Cancelled at or before COMMIT: a follow-up Mutate must complete rather than hang behind a
+		// stale transaction.
 		verifyCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		_, err = a.Mutate(verifyCtx, model.MutationPlan{
 			Path: tablePath,
@@ -1285,8 +1282,8 @@ func TestPostgres_MutateCancelledMidTransactionDoesNotLeakOpenTransaction(t *tes
 		if err != nil {
 			t.Fatalf("after=%d: follow-up Mutate on a different row: %v (the earlier cancellation left a stale open transaction)", after, err)
 		}
-		// ...and it must not silently commit row 1's own cancelled write along with it — proof the
-		// cancelled transaction was actually rolled back, not left dangling for this commit to close.
+		// ...and must not commit row 1's cancelled write: the cancelled transaction was rolled
+		// back.
 		if got := readQuantity("1"); got != baseline {
 			t.Fatalf("after=%d: row 1 quantity = %s after a cancelled Mutate + unrelated follow-up, want unchanged %s (the cancelled write leaked into the follow-up's commit)", after, got, baseline)
 		}
@@ -1331,7 +1328,7 @@ func TestPostgres_MutateNoPrimaryKey(t *testing.T) {
 	}
 }
 
-// A bytea value arrives as "0x<hex>" display text; Mutate must decode to raw bytes, not bind the ASCII text.
+// A bytea value arrives as "0x<hex>" text; Mutate must decode it to raw bytes.
 func TestPostgres_MutateBinaryColumnRoundTrips(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -1374,8 +1371,8 @@ func TestPostgres_MutateBinaryColumnRoundTrips(t *testing.T) {
 		t.Errorf("stored bytes = %#v, want %#v (got the display text instead of decoded bytes?)", stored, want)
 	}
 
-	// readPage reuses the scanned *string except for TypeClassBinary; swap the check and bytea renders as
-	// `\x0405` instead of `0x0405`.
+	// readPage reuses the scanned *string except for TypeClassBinary; else bytea renders as
+	// `\x0405`, not `0x0405`.
 	read, err := a.Read(ctx, adapters.ReadRequest{
 		Path:   nodePath(fixture, seg("database", "kira_test"), seg("schema", "app"), seg("table", "blob_rw")),
 		Cursor: model.PageCursor{Mode: "offset", Offset: 0}, PageSize: 10,
@@ -1390,13 +1387,13 @@ func TestPostgres_MutateBinaryColumnRoundTrips(t *testing.T) {
 	}
 }
 
-// Multi-row insert plans (paste, duplicate): conformance-suite exempt, nothing else covers them beyond two ops.
+// Multi-row insert plans (paste, duplicate): conformance-suite exempt, covered nowhere else.
 func TestPostgres_MutateBulkInsertPlanCommitsAtomically(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
 	tablePath := nodePath(fixture, seg("database", "kira_test"), seg("schema", "app"), seg("table", "customers"))
 
-	// The container is memoized per file; remove the 200 rows so ExecuteOnePagePerStatement's RowCount == 2 holds.
+	// The container is memoized per file; remove the 200 rows so RowCount == 2 holds elsewhere.
 	t.Cleanup(func() {
 		probe, err := pgx.Connect(context.Background(), fixture.URI)
 		if err != nil {
@@ -1442,8 +1439,8 @@ func TestPostgres_MutateBulkInsertPlanCommitsAtomically(t *testing.T) {
 		t.Errorf("Count after insert = %d, want %d", afterInsert, before+int64(rowCount))
 	}
 
-	// A second 200-op plan whose 150th op names an unknown column — transactional half, at
-	// batch scale: the whole plan must be rejected, leaving the row count exactly as it was.
+	// A second 200-op plan whose 150th op names an unknown column: the whole plan is rejected,
+	// count unchanged.
 	badOps := make([]model.MutationRowOp, rowCount)
 	for i := 0; i < rowCount; i++ {
 		if i == 149 {
@@ -1546,8 +1543,8 @@ func TestPostgres_ExecuteFailingStatementRejectsBatch(t *testing.T) {
 	}
 }
 
-// DB MCP read lane: the engine refuses writes, including one hidden in a function, and cancel
-// reaches the lane's own backend.
+// DB MCP read lane: the engine refuses writes, even in a function, and cancel reaches the lane's
+// backend.
 func TestPostgres_ReadLane(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	path := nodePath(fixture, seg("database", "kira_test"))
@@ -1574,8 +1571,8 @@ func TestPostgres_ReadLane(t *testing.T) {
 	)
 }
 
-// DB MCP statement timeout: the engine stops the statement on the lane and on the main connection,
-// and the setting does not outlive the request.
+// DB MCP statement timeout: the engine stops the statement on the lane and main connection, and the
+// setting resets.
 func TestPostgres_StatementTimeout(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	path := nodePath(fixture, seg("database", "kira_test"))
@@ -1641,8 +1638,8 @@ func pgReadTimeoutCase(fixture *testsupport.PgFixture, lane bool, admin func(t *
 	}
 }
 
-// DB MCP expensive-query check: the composed EXPLAIN runs on the lane and its row estimate
-// separates a full scan of big_rows from a primary-key point read.
+// DB MCP expensive-query check: the lane's EXPLAIN estimate separates a full scan from a
+// primary-key read.
 func TestPostgres_ExplainPlan(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
@@ -1657,7 +1654,7 @@ func pgExplainPlan(fixture *testsupport.PgFixture) testsupport.Scenario {
 	})
 }
 
-// pgLaneRefusesWrite is the lane write refusal for a role that may touch (not create) the table.
+// pgLaneRefusesWrite is the lane write refusal for a role without CREATE.
 func pgLaneRefusesWrite(fixture *testsupport.PgFixture, admin func(t *testing.T) adapters.Adapter, grantTo string) testsupport.Scenario {
 	path := nodePath(fixture, seg("database", "kira_test"))
 	return testsupport.ReadLaneRefusesWrite(testsupport.ReadLaneCase{
@@ -1686,7 +1683,7 @@ func pgLaneStatementTimeout(fixture *testsupport.PgFixture) testsupport.Scenario
 	})
 }
 
-// Bound parameters on the console path; the probes need no table beyond the seeded app.regions.
+// Bound parameters on the console path; probes need only the seeded app.regions.
 func TestPostgres_BoundParams(t *testing.T) {
 	fixture := testsupport.StartPostgres(t)
 	a := connectedAdapter(t, fixture)
