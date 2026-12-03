@@ -3,8 +3,8 @@ import { CAPTURE_NOW } from '@workbench/testing/screenshots/capture';
 import type { ControlSnapshot, PortSnapshot } from '../../../ipc/support/types';
 import { connectAndExpandControl as expandControl } from '../../../ui/studio/support/engineFixture';
 
-// MongoDB fixture of the story: connection `acme-catalog`, collection `orders` of `acme_shop`.
-// The control and port shapes are those of ui/studio/support/mongoFixture.ts, with story documents.
+// MongoDB fixture of the story: connection `acme-catalog`, collection `orders`. Shapes follow
+// ui/studio/support/mongoFixture.ts.
 
 export const MONGO_ID = 'conn-acme-catalog';
 export const MONGO_NAME = 'acme-catalog';

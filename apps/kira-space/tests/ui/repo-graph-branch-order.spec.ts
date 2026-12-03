@@ -10,8 +10,8 @@ import {
   FORK_INTERLEAVE_DISPLAY_SUBJECTS,
 } from './support/graphStreamFixture';
 
-// Date-ordered layout over the multi-branch fixture: main (3 commits), feature-newer (5, collapses
-// by default) and feature-older (2).
+// Date-ordered layout over the multi-branch fixture: main (3 commits), feature-newer (5,
+// collapsed), feature-older (2).
 
 const grid = '[data-testid="commit-grid"]';
 
@@ -41,7 +41,7 @@ test('no dashed fork stubs; the placeholder and G1 connect by lane down to M1 an
   await expect(messageCell(page, 5)).toContainText('main M1');
   await expect(messageCell(page, 3)).toContainText('feature-older oldest (G1)');
   await expect(messageCell(page, 6)).toContainText('main root (M2)');
-  // The placeholder's lane runs to M1 (rows 2-4 pass through) and G1 runs to M2 (rows 4-5 pass through).
+  // The placeholder's lane runs to M1 and G1 runs to M2.
   for (const row of [2, 3, 4]) {
     expect(await pathCount(page, row)).toBeGreaterThanOrEqual(2);
   }

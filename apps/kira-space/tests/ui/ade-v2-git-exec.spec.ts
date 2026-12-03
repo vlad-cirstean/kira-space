@@ -97,7 +97,7 @@ test('contract: a git worktree remove card is destructive and names the reposito
   const { window: page } = await relaunch({});
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('approval-operation'))).toContainText('Destructive');
-  // The action, the worktree path and the force pill are fields; the folder shows only in the header.
+  // The action, worktree path and force pill are fields; the folder shows only in the header.
   const headline = page.locator(t('exec-approval-headline'));
   await expect(headline).toContainText('worktree remove');
   await expect(page.locator(t('exec-approval-field-action'))).toContainText('worktree remove');

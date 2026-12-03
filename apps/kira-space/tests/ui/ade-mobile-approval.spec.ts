@@ -7,8 +7,7 @@ import { seedApprovals } from './support/approvals';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// Desktop follows a phone's answer. The queue pushes its list and the board shows the child the
-// approval created.
+// Desktop follows a phone's answer: the queue pushes its list, the board shows the child.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const ORCH = 'T_orch';
@@ -16,7 +15,7 @@ const CHILD = 'T_child';
 
 type Json = ContractJson;
 
-/** The board the desktop holds once the phone approved: the orchestrator with its new child. */
+/** The desktop board once the phone approved: the orchestrator with its new child. */
 function afterPhoneApprove() {
   const fx = contract<{ tasks: Json[] }>(
     'mobile-approvals',

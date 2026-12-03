@@ -12,7 +12,7 @@ import {
 import { IPC } from './support/ipcChannels';
 
 // A second code host (merge requests on Forge) drives every label, link and button. Backend half:
-// githostflow TestSecondGitHostRegistered.
+// githostflow.
 
 const FORGE = {
   id: 'forge',
@@ -99,7 +99,7 @@ test('the repository settings offer every registered host', async ({ relaunch })
   ]);
 });
 
-// The ADE board: the branch panel and the task link read the host from the board's own answers.
+// The ADE board: the branch panel and task link read the host from the board's answers.
 
 function forgeChangeRequests() {
   const fx = adeFixture<{

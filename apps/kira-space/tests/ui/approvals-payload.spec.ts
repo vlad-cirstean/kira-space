@@ -5,8 +5,8 @@ import { editorText } from './studio/support/editorText';
 import { dbQueryItem } from './support/approvalItems';
 import { contract } from './support/contract';
 
-// Frontend half of adeflow TestOrchestratorSpawn (taskCreateNoBase) and dbmcpflow
-// TestDbMcpExplainApproval: the payloads Go sends render a card, never a blank one.
+// Frontend half of adeflow TestOrchestratorSpawn and dbmcpflow TestDbMcpExplainApproval: Go
+// payloads never render a blank card.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

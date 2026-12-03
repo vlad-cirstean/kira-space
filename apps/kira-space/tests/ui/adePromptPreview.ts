@@ -2,8 +2,8 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// Preview answers the Go flow test wrote (flows/adeflow TestRunDialogPreview, contract ade-run),
-// keyed by the exact vars the Run dialog sends for the T_alerts first step.
+// Preview answers from flows/adeflow TestRunDialogPreview (contract ade-run), keyed by the Run
+// dialog's vars.
 
 interface Preview {
   errors: unknown[];

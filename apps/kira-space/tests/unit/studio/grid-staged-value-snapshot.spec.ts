@@ -23,7 +23,7 @@ const { createDisplayValueExtractor, pendingRowClasses } = await import(
 
 const TAB = 'tab-staged-snapshot';
 
-// Staging is keyed by primary key, so the tab needs a loaded page that carries one: row n has id n.
+// Staging is keyed by primary key: the tab needs a loaded page where row n has id n.
 const { setPage } = await import('../../../frontend/src/studio/views/grid/page');
 {
   const builder = createTabularPageBuilder([

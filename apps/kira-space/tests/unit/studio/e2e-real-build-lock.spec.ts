@@ -47,7 +47,7 @@ describe('testing/e2eReal.ts — build lock stale recovery (F10)', () => {
     await withTempLockDir(async (lockPath) => {
       await writeFile(lockPath, '999999999'); // a dead owner — immediately reclaimable.
       const release = await acquireBuildLock(lockPath);
-      // The reclaimed lock file must now be owned by this process, not the dead pid it replaced.
+      // The reclaimed lock file must be owned by this process, not the dead pid.
       expect(await readFile(lockPath, 'utf8')).toBe(String(process.pid));
       await release();
       expect(await isLockStale(lockPath)).toBe(false); // gone entirely, not just no longer stale.

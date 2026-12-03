@@ -6,8 +6,8 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { withTimes } from './support/keptTimes';
 
-// Contract e2e-kept-delete. Backend half: dbmcpflow TestE2EKeptDelete, the same scenario. The x on a kept row
-// deletes the variable the card waits on; the x on a Will set row drops that value from a held result.
+// Contract e2e-kept-delete; backend half dbmcpflow TestE2EKeptDelete. The x on a kept row deletes
+// the variable the card waits on.
 
 const SC = 'e2e-kept-delete';
 const item = (key: string) =>

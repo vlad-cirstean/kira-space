@@ -38,8 +38,8 @@ interface RuleLike {
   kind: string;
 }
 
-// Mirrors maskreview.Covered: a rule covers a column by name, ignoring case. Its table is ignored, as
-// in masking: result columns carry no reliable source table.
+// Mirrors maskreview.Covered: a rule covers a column by name, case-insensitive; result columns
+// carry no reliable table.
 export function maskRuleFor(
   col: MaskReviewColumn,
   rules: readonly RuleLike[],

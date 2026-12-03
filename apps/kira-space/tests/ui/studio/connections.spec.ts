@@ -8,7 +8,8 @@ import { createConnection, newConnectionArgs } from './support/connect';
 import { acceptConfirm } from './support/dialogs';
 import { connectionRow } from './support/tree';
 
-// Connection menu and lifecycle over the file-backed config; the file dialog is covered by connection-files.
+// Connection menu and lifecycle over the file-backed config; connection-files covers the file
+// dialog.
 
 function summary(over: Partial<ConnectionSummary> & Pick<ConnectionSummary, 'id' | 'name'>) {
   const base: ConnectionSummary = {

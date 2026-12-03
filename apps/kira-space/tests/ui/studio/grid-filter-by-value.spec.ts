@@ -10,7 +10,8 @@ import { gridCell } from './support/grid';
 import { POSTGRES_CAPS, SERVER_VERSION } from './support/postgresFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// J-BC-032, UI half. The Go half (dbflow TestGridFilterByValue) commits, per engine and hostile value, the filter that finds exactly the cell's row; here every cell's filter is compared with that contract, so a drifting quoting rule fails.
+// J-BC-032, UI half of dbflow TestGridFilterByValue: every cell's filter matches the contract, so a
+// drifting quoting rule fails.
 
 const CASES = contract<{ label: string; value: string | null }[]>(
   'studio-filter-by-value',

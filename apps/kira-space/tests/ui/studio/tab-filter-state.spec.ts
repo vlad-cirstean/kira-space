@@ -26,7 +26,8 @@ import { openRedisBrowse } from './support/redisFixture';
 import { readOnlySqsSnapshots, SQS_QUEUE_PATH } from './support/sqsFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// Tab views unmount on switch; filter inputs and results live in per-tab runtime stores, so switching away and back restores them (frontend only).
+// Tab views unmount on switch; filters and results live in per-tab stores, so switching back
+// restores them.
 
 const CONNECTION_ID = 'conn-tab-filter';
 const FIXTURE = bigRowsFixture(CONNECTION_ID);

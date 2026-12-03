@@ -7,7 +7,8 @@ import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
 import { openBrowseLeaf } from './support/tree';
 import { wireOps } from './support/wireOps';
 
-// J-KV-010, UI half. The Go half (TestRedisEditKeepsTTLAndNeverResurrects, TestRedisKeyTypesReadAndRefuseEdit) proves the saved bytes, kept TTL, non-string refusal and no recreation of an expired key; here the popover must send the same ops and show the engine's messages.
+// J-KV-010, UI half of TestRedisEditKeepsTTLAndNeverResurrects: the popover sends the same ops and
+// shows the engine's messages.
 
 const SCENARIO = 'studio-redis-edit';
 const CONNECTION_ID = 'test-redis';

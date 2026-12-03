@@ -21,8 +21,8 @@ const CONTROL: ControlSnapshot[] = [{ channel: IPC.codeWorkspaceListRepos, respo
 const sha = (n: number) => n.toString(16).padStart(2, '0').repeat(20);
 const DICTIONARY_BASE = 2;
 
-// Linear history, row i's parent is row i + 1. A re-walk keeps the same tip sha (`refs.list` is
-// static in the mock) but changes every subject, so the label tells which walk a row came from.
+// Linear history, row i's parent is row i + 1. A re-walk keeps the tip sha but changes every
+// subject.
 function rows(from: number, to: number, label: string) {
   return Array.from({ length: to - from }, (_, i) => {
     const n = from + i;

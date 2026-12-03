@@ -16,7 +16,8 @@ import {
 } from './support/postgresFixture';
 import { findRow, openRowMenu } from './support/tree';
 
-// J-MASK-001 / J-BC-007, UI half. The Go half (dbmcpflow TestMaskRuleHoldsAcrossGridCopyAndAgentRead) commits the rule, rows, masked clipboard text and what the agent reads; this half replays them across every copy format and a stale grid.
+// J-MASK-001 / J-BC-007, UI half of dbmcpflow TestMaskRuleHoldsAcrossGridCopyAndAgentRead: replays
+// it across every copy format.
 
 const CONNECTION_ID = 'conn-mask-copy';
 const RULES = contract<Record<string, unknown>[]>('studio-mask', 'rules').map((r) => ({

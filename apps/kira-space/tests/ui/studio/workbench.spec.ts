@@ -29,7 +29,7 @@ test('the workbench is inset from the window edge on two sides, none from the ti
   expect(projectBox.x - shellBox.x).toBeGreaterThanOrEqual(6);
 });
 
-// Chromium's unstyled default for this pseudo-element is opaque white, which survives every theme until base.css overrides it.
+// Chromium's unstyled default for this pseudo-element is opaque white until base.css overrides it.
 test("the scrollbar corner is not left at Chromium's opaque-white default (P42 F17)", async ({
   kira,
 }) => {
@@ -95,7 +95,7 @@ test('the keep-awake button toggles on click, calling KeepAwakeService.SetManual
   await expect(button).toHaveAttribute('aria-pressed', 'true');
 });
 
-// The cross-window broadcast: a ChannelKeepAwake event with no click still turns the button on; nothing else covers a push-driven title-bar state.
+// Cross-window broadcast: a ChannelKeepAwake event with no click still turns the button on.
 test('the keep-awake button turns on from a ChannelKeepAwake broadcast with no click', async ({
   relaunch,
 }) => {

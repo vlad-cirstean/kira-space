@@ -7,7 +7,7 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// One popup at a time, as the Go router targets it (Go half: flows/promptflow); router pushes are mocked.
+// One popup at a time, as the Go router targets it (flows/promptflow); router pushes are mocked.
 
 const credential = (requestId: string) => ({
   requestId,
@@ -17,7 +17,7 @@ const credential = (requestId: string) => ({
   masked: true,
 });
 
-// The router's credential entry (flows/gitflow TestCredentialRoutes, contract git-credential-route).
+// The router's credential entry (flows/gitflow TestCredentialRoutes).
 function credentialEntry(over: Partial<RoutedPrompt> = {}): RoutedPrompt {
   const entry = contract<RoutedPrompt>('git-credential-route', 'PromptsService.List#credential');
   return { ...entry, id: 'git-credential:req-1', ref: 'req-1', target: 'main', ...over };

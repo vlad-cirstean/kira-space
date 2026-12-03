@@ -65,8 +65,8 @@ test('Plan groups tasks by day and expands a task into its steps', async ({ page
     .locator(t('plan-task'))
     .filter({ hasText: 'Cart total test fails intermittently' });
   await expect(cart.locator(t('ade-chip')).first()).toBeVisible();
-  // Frontend half of mobileflow TestPhoneReadsRealAde (the board read carries each task's colour
-  // slot): the head button sits on a task band and has no colour dot.
+  // Frontend half of mobileflow TestPhoneReadsRealAde: the head button sits on a task band with no
+  // colour dot.
   const head = cart.locator('button').first();
   expect(BAND_RGB).toContain(await head.evaluate((el) => getComputedStyle(el).backgroundColor));
   await expect(head.locator('[data-slot="status-dot"]')).toHaveCount(0);

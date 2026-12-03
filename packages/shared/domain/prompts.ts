@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-// One popup the Go prompt router routes to a window (internal/prompts.Routed). Metadata only:
-// the owning store holds the content and the answer. `target` "" means queued until a window opens.
+// One popup the Go prompt router routes to a window; metadata only. `target` "" means queued until
+// a window opens.
 export const promptKindSchema = /*#__PURE__*/ z.enum([
   'schedule',
   'git-credential',

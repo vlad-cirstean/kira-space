@@ -14,7 +14,8 @@ import {
 } from './support/postgresFixture';
 import { findRow } from './support/tree';
 
-// J-GRID-015, UI half. The Go half (dbflow TestGridCopyInsertReplayPostgres) proves a real Postgres source and its INSERT clone match; here Copy as INSERT must write the same bytes, bytea included (a quoted "0x.." would store the characters).
+// J-GRID-015, UI half of dbflow TestGridCopyInsertReplayPostgres: Copy as INSERT writes the same
+// bytes, bytea included.
 
 const CONNECTION_ID = 'conn-grid-copy-insert';
 const COLUMNS = contract<ColumnDescriptor[]>('studio-copy-insert', 'columns');

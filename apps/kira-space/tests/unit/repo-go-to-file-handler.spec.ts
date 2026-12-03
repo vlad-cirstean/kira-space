@@ -91,7 +91,8 @@ describe("P74 §7.2: editor.goToFile's three outcomes", () => {
   test('historical: opens a read-only tab at the resolved rev/path, line unchanged', async () => {
     const { codeRepoId, gitRepoId } = freshRepoPair();
     const rev = 'a'.repeat(40);
-    // The resolved path can differ from the request's (rename across history); the tab opens at target.path.
+    // The resolved path can differ from the request's (rename across history); the tab opens
+    // target.path.
     const handlers = handlersWithGoToTarget({ kind: 'historical', rev, path: 'src/renamed.ts' });
 
     const outcome = await handlers['editor.goToFile']?.(

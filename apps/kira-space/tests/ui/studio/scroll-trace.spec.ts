@@ -126,7 +126,7 @@ test('__kiraScrollTrace — inert until start(), documented shape on stop()', as
   const secondStop = await page.evaluate(() => window.__kiraScrollTrace?.stop());
   expect(secondStop).toBeNull();
 
-  // start() again resets state: no leftover frames leak in. One evaluate, since a round trip between start and stop lets real frames land under load.
+  // start() again resets state. One evaluate: a round trip lets real frames land under load.
   const freshResult = await page.evaluate(() => {
     window.__kiraScrollTrace?.start();
     return window.__kiraScrollTrace?.stop();

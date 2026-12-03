@@ -9,7 +9,8 @@ import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { editorText } from './support/editorText';
 import { openSettings } from './support/settings';
 
-// Contract dbmcp-preview. Backend half: dbmcpflow TestDbMcpResponsePreview. With the setting on, a run_query result that already ran waits in a review dialog; Send releases the held bytes.
+// Contract dbmcp-preview; backend half dbmcpflow TestDbMcpResponsePreview. With the setting on, a
+// run_query result waits in review.
 
 interface Held {
   requestId: string;
