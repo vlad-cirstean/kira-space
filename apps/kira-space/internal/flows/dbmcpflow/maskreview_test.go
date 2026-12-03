@@ -17,7 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P534 column review. UI half: tests/ui/connection-mask-review.spec.ts, contract dbmcp-mask-review.
+// column review. UI half: tests/ui/connection-mask-review.spec.ts, contract dbmcp-mask-review.
 
 func (f *fixture) maskingPrompt(t *testing.T) bool {
 	t.Helper()
@@ -245,7 +245,7 @@ func TestDbMcpColumnReviewValidation(t *testing.T) {
 	}
 }
 
-// P596: a rule masks its column name in every table, so review treats the column as covered whatever
+// a rule masks its column name in every table, so review treats the column as covered whatever
 // table the rule names (the grid once wrote a qualified table that matched no bare table name). UI half:
 // tests/ui/studio/connection-privacy.spec.ts, contract privacy-masking.
 func TestDbMcpMaskRuleMatchesEveryTable(t *testing.T) {

@@ -39,7 +39,7 @@ type AdeHandover struct {
 	FromTaskID string
 	// FromTaskTitle is that child's title, filled only by AdeTaskRepo.Handovers and HandoverPage.
 	FromTaskTitle string
-	// RelPath is the file in the task folder that holds the body (P643); "" before it was written.
+	// RelPath is the file in the task folder that holds the body; "" before it was written.
 	RelPath string
 }
 

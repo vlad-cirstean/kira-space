@@ -41,7 +41,7 @@ func proofErr(code ProofCode, format string, args ...any) error {
 	return &ProofError{Code: code, Msg: fmt.Sprintf(format, args...)}
 }
 
-// ProofRepo reads and writes the proof_* tables (P420). Every multi-row change is one transaction;
+// ProofRepo reads and writes the proof_* tables. Every multi-row change is one transaction;
 // the pool holds one connection with foreign_keys ON (internal/sqlitex), so cascades fire and no
 // query runs while a transaction is open.
 type ProofRepo struct {

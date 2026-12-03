@@ -145,7 +145,7 @@ func readGit(stored map[string]json.RawMessage) model.GitSettings {
 	return result
 }
 
-// readAde reads every ade.* leaf from stored on top of model.DefaultAdeSettings() (P129 Part 2 §7).
+// readAde reads every ade.* leaf from stored on top of model.DefaultAdeSettings().
 func readAde(stored map[string]json.RawMessage) model.AdeSettings {
 	result := model.DefaultAdeSettings()
 	appsettings.LeafValid(stored, "ade.historyDays", &result.HistoryDays, model.ValidAdeHistoryDays)

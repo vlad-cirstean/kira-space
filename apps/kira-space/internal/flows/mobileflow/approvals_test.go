@@ -22,7 +22,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P637 phone approvals. Contract mobile-approvals: tests/mobile/approvals.spec.ts and
+// phone approvals. Contract mobile-approvals: tests/mobile/approvals.spec.ts and
 // tests/ui/ade-mobile-approval.spec.ts read these.
 
 const approvalsScenario = "mobile-approvals"

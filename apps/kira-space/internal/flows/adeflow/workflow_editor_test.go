@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// P302 editor fixes. Contract ade-workflow-editor: tests/ui/ade-v2-workflows.spec.ts reads these.
+// editor fixes. Contract ade-workflow-editor: tests/ui/ade-v2-workflows.spec.ts reads these.
 
 const (
 	weScenario     = "ade-workflow-editor"
@@ -180,7 +180,7 @@ func TestWorkflowEditorClearsStaleImplementer(t *testing.T) {
 	}
 }
 
-// P510 script sandbox and outside-repo steps survive a save and reload. Contract ade-workflow-editor.
+// script sandbox and outside-repo steps survive a save and reload. Contract ade-workflow-editor.
 func TestWorkflowEditorOutsideRepo(t *testing.T) {
 	app := flowharness.New(t)
 	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("plan", "")))
@@ -230,7 +230,7 @@ func TestWorkflowEditorOutsideRepo(t *testing.T) {
 	app.Contract(t, weScenario, "AdeTaskService.SaveWorkflow#outside-vars", refused.Error())
 }
 
-// P511 a manual session step keeps its sandbox through a save and reload; off is the default and
+// a manual session step keeps its sandbox through a save and reload; off is the default and
 // writes no block; a step without a session refuses one. Contract ade-workflow-editor.
 func TestWorkflowEditorManualSandbox(t *testing.T) {
 	app := flowharness.New(t)

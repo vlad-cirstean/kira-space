@@ -14,7 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// TestReviewPerf (P739) times the git calls one review window makes on a PR-sized branch: boot
+// TestReviewPerf times the git calls one review window makes on a PR-sized branch: boot
 // (resolveBase, files, comment list), the name-status spawn behind review.files with and without
 // copy detection, marks (one, 100, half the files) and one file open (fileDiff both modes, two
 // file.read). Prints `REVIEWPERF` lines; asserts nothing. KIRA_REVIEW_PERF_FILES sizes the branch

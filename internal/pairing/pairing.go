@@ -43,7 +43,7 @@ type Config struct {
 	Cooldown time.Duration
 	MaxQueue int
 	Now      func() time.Time
-	// Prompts routes each queued request to a window and an OS notification as Kind (P246); nil routes none.
+	// Prompts routes each queued request to a window and an OS notification as Kind; nil routes none.
 	Prompts prompts.Sink
 	Kind    prompts.Kind
 }

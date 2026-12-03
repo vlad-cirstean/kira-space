@@ -14,7 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P469 stage move sessions. Contract ade-stage-move: tests/ui/ade-v2-stage-move.spec.ts reads these.
+// stage move sessions. Contract ade-stage-move: tests/ui/ade-v2-stage-move.spec.ts reads these.
 
 const smScenario = "ade-stage-move"
 

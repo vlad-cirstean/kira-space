@@ -9,7 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// ProofCache is the SQLite cache of proof folders (P643 Part 4): the proof unit writes it inside the
+// ProofCache is the SQLite cache of proof folders: the proof unit writes it inside the
 // transaction of its files, through the Querier the file index hands out. The proof_* rows are a cache
 // of proofs/<slug>/; the files stay the truth.
 type ProofCache struct{ Dialect sqlb.Dialect }

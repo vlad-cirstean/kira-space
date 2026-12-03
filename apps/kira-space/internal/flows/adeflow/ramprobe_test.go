@@ -21,7 +21,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P693 RAM probe, Go side. Opt-in: KIRA_RAM_PROBE=1. Mirrors tests/perf/heap-ram.spec.ts `ade-agents`
+// RAM probe, Go side. Opt-in: KIRA_RAM_PROBE=1. Mirrors tests/perf/heap-ram.spec.ts `ade-agents`
 // (10 live tasks, 200 archived, 4 running TUI sessions fed redraw frames). Per checkpoint it prints
 // `GORAM <cp> <json>`, appends the record to <out>/space-go.jsonl and writes heap-<cp>.pb.gz and
 // goroutine-<cp>.txt. KIRA_RAM_OUT: output dir, relative paths resolve against the repo root.

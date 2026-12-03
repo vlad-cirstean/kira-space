@@ -13,7 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// P662 backend half: a console result is bounded (rows, bytes, per-cell bytes) and one slow data op
+// backend half: a console result is bounded (rows, bytes, per-cell bytes) and one slow data op
 // never blocks the session. tests/ui/studio/console-large-result.spec.ts copies these shapes.
 
 // 12,000 rows of one 80,000-char cell: past the row cap, and past MaxCellBytes per cell, so the byte

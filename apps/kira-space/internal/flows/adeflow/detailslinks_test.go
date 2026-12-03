@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
 )
 
-// P509 Details links. Contract ade-details-links: tests/ui/ade-v2-details-links.spec.ts reads these.
+// Details links. Contract ade-details-links: tests/ui/ade-v2-details-links.spec.ts reads these.
 
 const dlScenario = "ade-details-links"
 
@@ -177,7 +177,7 @@ func TestLinkDedupeNormalisesURLs(t *testing.T) {
 	}
 }
 
-// P763 link categories and faces. Contract ade-link-categories: tests/ui/ade-v2-link-categories.spec.ts
+// link categories and faces. Contract ade-link-categories: tests/ui/ade-v2-link-categories.spec.ts
 // reads these and draws the same rows.
 
 const lcScenario = "ade-link-categories"

@@ -1,4 +1,4 @@
-// Package conventiontest guards Go-wide conventions (P266). A file a guard cannot apply to sits in
+// Package conventiontest guards Go-wide conventions. A file a guard cannot apply to sits in
 // permanentExemptions with its reason; an entry whose file no longer violates fails the test, so
 // the list only shrinks.
 package conventiontest

@@ -13,7 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P706 pull request glyph. Contract ade-pr-glyph: tests/ui/ade-v2-pr-glyph.spec.ts serves it as the
+// pull request glyph. Contract ade-pr-glyph: tests/ui/ade-v2-pr-glyph.spec.ts serves it as the
 // change-request read. Keyed by branch name, which the spec maps onto its board fixture.
 
 // TestChangeRequestGlyphStatus: the board's change-request read carries review, mergeable and

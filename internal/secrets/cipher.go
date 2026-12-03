@@ -124,7 +124,7 @@ func (c *Cipher) Decrypt(scope Scope, stored string) (string, error) {
 		return "", ipcerr.Contract("%q is not a known secret scope", scope)
 	}
 	if !strings.HasPrefix(stored, envelopePrefix) {
-		// P52 §6.4 retires the pre-P25 plaintext passthrough: a non-enveloped value is an error
+		// retires the pre-P25 plaintext passthrough: a non-enveloped value is an error
 		// naming the problem, never returned verbatim.
 		return "", ipcerr.T(ipcerr.CodeSecretStore, "backend.core.secrets.unknownEnvelope.body", nil)
 	}

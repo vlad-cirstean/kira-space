@@ -17,7 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P286 review step. Contract ade-review-step: tests/ui/ade-v2-review-step.spec.ts reads these.
+// review step. Contract ade-review-step: tests/ui/ade-v2-review-step.spec.ts reads these.
 
 const rvScenario = "ade-review-step"
 
@@ -500,7 +500,7 @@ func TestReviewRefusals(t *testing.T) {
 	}
 }
 
-// P354: the interactive review agent takes the user's open comments through one button. Contract
+// the interactive review agent takes the user's open comments through one button. Contract
 // ade-review-forward: tests/ui/ade-v2-review.spec.ts reads these.
 func TestReviewForwardComments(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")

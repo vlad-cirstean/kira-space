@@ -19,7 +19,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P287 agent sandbox. Contract ade-sandbox: tests/ui/ade-v2-sandbox.spec.ts reads these.
+// agent sandbox. Contract ade-sandbox: tests/ui/ade-v2-sandbox.spec.ts reads these.
 
 const sbScenario = "ade-sandbox"
 
@@ -114,7 +114,7 @@ func TestSandboxReadStep(t *testing.T) {
 	mustContain(t, "prompt", fakeFile(t, f.app, "api-1.prompt"), "read only")
 }
 
-// P588 a step without a sandbox block runs with access off.
+// a step without a sandbox block runs with access off.
 func TestSandboxOff(t *testing.T) {
 	fake := &sandboxtest.Fake{}
 	f := newSandboxFx(t, fake, []fakeagent.Action{{Name: "done"}}, agentStep("one", ""))
@@ -290,7 +290,7 @@ func TestSmartRunSandboxed(t *testing.T) {
 	}
 }
 
-// P510 script steps take a sandbox block; without one they run unconfined. Contract ade-sandbox.
+// script steps take a sandbox block; without one they run unconfined. Contract ade-sandbox.
 func TestSandboxScriptStep(t *testing.T) {
 	const cmd = "'printenv TMPDIR > \"$PWD/.script-tmpdir\"'"
 	t.Run("read access with the network off", func(t *testing.T) {
@@ -337,7 +337,7 @@ func TestSandboxScriptStep(t *testing.T) {
 	})
 }
 
-// P511 manual session steps take a sandbox. Contract ade-sandbox.
+// manual session steps take a sandbox. Contract ade-sandbox.
 
 var sbSessionMask = flowharness.Mask("id", "taskId", "branchId", "agentSessionId", "terminalId", "startedAt", "lastActiveAt", "at", "profile")
 

@@ -154,7 +154,7 @@ func TestDetailsAutoUpdateAgentProofEdit(t *testing.T) {
 	waitRun(t, app, f.task.ID, "one", "done")
 }
 
-// P758: a link, note or handover write pushes only its own task and no refs change, so another task's
+// a link, note or handover write pushes only its own task and no refs change, so another task's
 // Details and every PR fact stay as they are. Contract ade-details-autoupdate (#scopedPush).
 func TestDetailsScopedPushes(t *testing.T) {
 	app := flowharness.New(t)

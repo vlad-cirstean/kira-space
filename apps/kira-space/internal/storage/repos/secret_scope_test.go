@@ -9,7 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// P29 §4.2 against the app's own tables: a history entry only opens under its own cipher scope, so a
+// against the app's own tables: a history entry only opens under its own cipher scope, so a
 // ciphertext sealed for live variables, moved by hand into api_variable_history, is refused. Legacy
 // history rows still carry sealed values, so the gate stays.
 func TestAHistorySecretOpensOnlyUnderItsOwnScope(t *testing.T) {

@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
-// P526 step library. Contract ade-step-library: tests/ui/ade-v2-workflow-steps.spec.ts reads these.
+// step library. Contract ade-step-library: tests/ui/ade-v2-workflow-steps.spec.ts reads these.
 const slScenario = "ade-step-library"
 
 const slWorkflow = "id: lib-flow\nname: Library flow\nsteps:\n" +

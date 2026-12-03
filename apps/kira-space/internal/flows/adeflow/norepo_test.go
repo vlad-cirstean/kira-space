@@ -15,7 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P467 start a workflow without a repo. Contract ade-norepo: tests/ui/ade-v2-norepo.spec.ts reads these.
+// start a workflow without a repo. Contract ade-norepo: tests/ui/ade-v2-norepo.spec.ts reads these.
 
 const nrScenario = "ade-norepo"
 
@@ -143,7 +143,7 @@ func TestRepolessWorkflow(t *testing.T) {
 	})
 }
 
-// P510 outside-repo steps run once in the task folder, even on a task with branches. Contract ade-norepo.
+// outside-repo steps run once in the task folder, even on a task with branches. Contract ade-norepo.
 func TestOutsideRepoStep(t *testing.T) {
 	const outsideAgent = "  - id: one\n    name: one\n    kind: agent\n    outside_repo: true\n    timeout: 1m\n    prompt: survey the folder\n"
 	taskDir := func(f *runFixture) string { return filepath.Join(f.app.SpaceHome, "ade", "tasks", f.taskID) }

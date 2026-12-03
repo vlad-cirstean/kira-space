@@ -8,7 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// OpenArgs is Open's own wire type (P128 §2.1) — both apps' bridge.TerminalService embed
+// OpenArgs is Open's own wire type — both apps' bridge.TerminalService embed
 // *BoundService, so this is the one arg shape Wails binds for Open in either app.
 type OpenArgs struct {
 	TerminalID string `json:"terminalId"`
@@ -17,7 +17,7 @@ type OpenArgs struct {
 	Rows       int    `json:"rows"`
 	WindowKey  string `json:"windowKey"`
 	// Command, when non-empty, runs as `$SHELL -l -i -c Command` instead of a plain login shell
-	// (P85 §2.1) — the initial command a Claude Code or custom-script launch seeds the tab with.
+	// — the initial command a Claude Code or custom-script launch seeds the tab with.
 	Command string `json:"command"`
 	// LaunchKind is P86 §4's own discriminator — one of LaunchKindShell/Agent/Script, never
 	// inferred from Command (P85 OQ-3's "no heuristic" rule, carried forward). "" is accepted and

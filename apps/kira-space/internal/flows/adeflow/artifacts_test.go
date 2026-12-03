@@ -20,7 +20,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P409 task artifacts. Contract ade-artifacts: tests/ui/ade-v2-artifacts.spec.ts reads these.
+// task artifacts. Contract ade-artifacts: tests/ui/ade-v2-artifacts.spec.ts reads these.
 
 const (
 	artBranch  = "feat/api-work"

@@ -19,7 +19,7 @@ var layoutSelectAllSQL = func() string {
 }()
 
 // LayoutRepo reads and writes the `ui_layout` table — Kira Studio's own LayoutRepo, trimmed to
-// this app's own model.Layout (P100 Part 2).
+// this app's own model.Layout.
 type LayoutRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect

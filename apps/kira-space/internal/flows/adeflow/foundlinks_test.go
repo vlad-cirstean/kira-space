@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
 )
 
-// P731 links found in notes and handovers. Contract ade-found-links: tests/ui/ade-v2-found-links.spec.ts
+// links found in notes and handovers. Contract ade-found-links: tests/ui/ade-v2-found-links.spec.ts
 // reads these.
 
 const flScenario = "ade-found-links"

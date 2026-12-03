@@ -15,7 +15,7 @@ import (
 const (
 	// "Safe Storage" is Chromium/Electron's own naming convention for this kind of Keychain item
 	// (what safeStorage itself would have called it) — this app has no Electron/Chromium in it
-	// (P57), so naming this item after a mechanism it doesn't use would be misleading.
+	//, so naming this item after a mechanism it doesn't use would be misleading.
 	keychainService = "Kira Space Secrets"
 	keychainAccount = "Kira Space"
 	keychainLabel   = "Kira Space Secrets"

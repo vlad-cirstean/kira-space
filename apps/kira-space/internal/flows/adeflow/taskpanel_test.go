@@ -15,7 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P501 task panel. Contract ade-task-panel: tests/ui/ade-v2-task-panel.spec.ts reads these. Session ids
+// task panel. Contract ade-task-panel: tests/ui/ade-v2-task-panel.spec.ts reads these. Session ids
 // stay visible in the contract as stable <id:N> placeholders.
 
 const (

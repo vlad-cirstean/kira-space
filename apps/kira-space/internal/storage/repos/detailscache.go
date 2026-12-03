@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// DetailsCache is the SQLite cache of the Details files (P643): the handler of a file kind writes it
+// DetailsCache is the SQLite cache of the Details files: the handler of a file kind writes it
 // inside the transaction of its file, through the Querier the file index hands out.
 type DetailsCache struct{ Dialect sqlb.Dialect }
 

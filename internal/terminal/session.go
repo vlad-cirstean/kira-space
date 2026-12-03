@@ -63,10 +63,10 @@ type Session struct {
 	id    string
 	shell string
 	// cwd and agent are set once, from OpenParams, in newSession — Registry.AgentSessions' own
-	// read of them (P86 §8.2).
+	// read of them.
 	cwd   string
 	agent bool
-	// windowKey is the owning window, guarded by Registry.mu: Reown moves it (P722).
+	// windowKey is the owning window, guarded by Registry.mu: Reown moves it.
 	windowKey string
 	cmd       *exec.Cmd
 	ptmx      *os.File
@@ -337,10 +337,10 @@ type OpenParams struct {
 	Cwd       string
 	Cols      uint16
 	Rows      uint16
-	// Command, when non-empty, runs as `$SHELL -l -i -c Command` (P85 §2.1) instead of a plain
+	// Command, when non-empty, runs as `$SHELL -l -i -c Command` instead of a plain
 	// login shell. Empty means a plain login shell — P83's own behaviour, unchanged.
 	Command string
-	// Env is extra environment appended after sessionEnv() (P86 §5.4) — the domain package never
+	// Env is extra environment appended after sessionEnv() — the domain package never
 	// composes it, only forwards it; internal/bridge/terminal.go decides what these strings are.
 	Env []string
 	// Agent marks this session as a Claude Code launch (P86 §4/§8.2) — counted by
@@ -376,7 +376,7 @@ type Registry struct {
 	sessions map[string]*Session
 	byWindow map[string]map[string]struct{}
 	// outs is the live output pump of every session the registry opened through
-	// OpenWithCoalescedOutput; Hold, Adopt and Release address a session's pump here (P722).
+	// OpenWithCoalescedOutput; Hold, Adopt and Release address a session's pump here.
 	outs map[string]*outputCoalescer
 	// closed is set by CloseAll; pending maps a reserved id to its window while its spawn is in
 	// flight, and doomed marks those whose window closed meanwhile.
@@ -584,7 +584,7 @@ func (r *Registry) remove(id string) {
 }
 
 // AgentSessions returns every live session opened with Agent: true, across every window — sorted
-// by id for a deterministic wire order. This is the app-wide count's sole authority (P86 §11):
+// by id for a deterministic wire order. This is the app-wide count's sole authority:
 // state/terminals.ts's own map is per-window, so only this registry ever sees the whole picture.
 func (r *Registry) AgentSessions() []AgentSession {
 	r.mu.Lock()
@@ -600,7 +600,7 @@ func (r *Registry) AgentSessions() []AgentSession {
 }
 
 // WindowOf returns id's own live session's window key, reading the byWindow index CloseWindow
-// already keys off of — AdeTaskService.FocusSession's own lookup (P129 Part 7 §0.9): "is this session's
+// already keys off of — AdeTaskService.FocusSession's own lookup: "is this session's
 // PTY owned by some window, and which one". false for an id with no live session.
 func (r *Registry) WindowOf(id string) (string, bool) {
 	r.mu.Lock()

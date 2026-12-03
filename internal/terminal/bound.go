@@ -32,7 +32,7 @@ type BoundService struct {
 	// so a sandbox watch can follow its process tree. Kira Space sets it; Kira Studio leaves it nil.
 	AgentStarted func(terminalID string, pid int)
 	// Arbiter, when set, decides who drives an agent session's input and size and sees its output.
-	// Kira Space sets it (P212 Part 2, the phone terminal broker); Kira Studio leaves it nil, so
+	// Kira Space sets it; Kira Studio leaves it nil, so
 	// the window always drives. A field, not a method, so nothing new is bound.
 	Arbiter Arbiter
 	// Scripts, when set, records script launches: the host loads the stored script and its folder,
@@ -340,7 +340,7 @@ type AdoptArgs struct {
 }
 
 // Hold stops terminalId's output going to its window and buffers it, ahead of a move to another
-// window (P722). A second Hold on a held terminal is E_CONTRACT.
+// window. A second Hold on a held terminal is E_CONTRACT.
 func (b *BoundService) Hold(args HoldArgs) (HoldResult, error) {
 	if args.TerminalID == "" {
 		return HoldResult{}, ipcerr.Required("terminalId")

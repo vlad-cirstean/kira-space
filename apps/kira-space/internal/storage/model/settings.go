@@ -23,7 +23,7 @@ type AdvancedSettings struct {
 	// (renamed from kiraVersion.log.level, P100 Part 3); internal/logging.SetLevel is its actual
 	// mechanism. Validated against the shared appsettings.ValidLogLevel enum.
 	GitLogLevel string `json:"gitLogLevel"`
-	// NotifyPrompts posts an OS notification when a popup waits for an answer (P246).
+	// NotifyPrompts posts an OS notification when a popup waits for an answer.
 	NotifyPrompts bool `json:"notifyPrompts"`
 	// OpLogRetentionDays prunes database ops older than this many days.
 	OpLogRetentionDays int `json:"opLogRetentionDays"`
@@ -200,7 +200,7 @@ func DefaultGitSettings() GitSettings {
 	}
 }
 
-// DefaultAdeSettings mirrors settingsDomain.ts's own adeSettingsSchema defaults (P129 Part 2 §7).
+// DefaultAdeSettings mirrors settingsDomain.ts's own adeSettingsSchema defaults.
 func DefaultAdeSettings() AdeSettings {
 	return AdeSettings{
 		HistoryDays:     14,
@@ -231,7 +231,7 @@ func DefaultSettings() Settings {
 		Tracking: DefaultTrackingSettings(),
 		Data:     DataSettings{DefaultPageSize: 100},
 		Cache:    CacheSettings{L2BudgetMb: 64},
-		// P90 §2.1: three deliberate default changes from pre-P90 httpclient behaviour — timeout
+		// three deliberate default changes from pre-P90 httpclient behaviour — timeout
 		// 30s -> none, max response 10 MiB -> 5 MB (large bodies freeze the viewer), max redirects
 		// unchanged at 10. internal/httpclient/options.go's normalize() defaults must equal these.
 		Api: ApiSettings{
@@ -369,7 +369,7 @@ func validateAdvancedSection(a *AdvancedPatch) error {
 // stored leaf on read.
 var (
 	ValidFetchAutoIntervalMinutes = appsettings.InRange(0, 1440)
-	// P92 item 9: settingsDomain.ts's own FONT_SIZE_RANGE, floored at 0 (the "follow the app"
+	// settingsDomain.ts's own FONT_SIZE_RANGE, floored at 0 (the "follow the app"
 	// sentinel) rather than FONT_SIZE_RANGE.min — the schema's own comment states why.
 	ValidGraphFontSize = appsettings.InRange(0, 24)
 )

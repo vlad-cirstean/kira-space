@@ -121,10 +121,10 @@ const maxConfigContent = 64 << 10
 //   - Q-P454-OC7: with a stub provider the global AGENTS.md in the user config dir reached the model
 //     request, with and without `instructions` in opencode.json. OPENCODE_CONFIG_DIR adds a config
 //     layer: user opencode.json still loads, but the global AGENTS.md is read from
-//     OPENCODE_CONFIG_DIR instead of the user config dir (P455).
+//     OPENCODE_CONFIG_DIR instead of the user config dir.
 //   - Q-P454-OC8: an npm plugin name is accepted; import takes file:// plugins only.
 
-// Hermetic launches (P455, orchestrator probes H-OC1..5 on 1.19.5, stub model, throwaway HOME):
+// Hermetic launches:
 //   - H-OC1: with XDG_CONFIG_HOME at a dir linking every ~/.config entry except `opencode`, `debug
 //     config` drops the user's `model`, `mcp` and `plugin`; a project opencode.json `mcp` stays.
 //     Without the redirect all of them load.

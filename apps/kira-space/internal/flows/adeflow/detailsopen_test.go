@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 )
 
-// P586 Details links open in the system browser. Contract ade-details-open:
+// Details links open in the system browser. Contract ade-details-open:
 // tests/ui/ade-v2-details-open.spec.ts reads these.
 
 const doScenario = "ade-details-open"

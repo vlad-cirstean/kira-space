@@ -14,7 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P546 panel edit forward. Contract ade-panel-forward: tests/ui/ade-v2-panel-forward.spec.ts reads these.
+// panel edit forward. Contract ade-panel-forward: tests/ui/ade-v2-panel-forward.spec.ts reads these.
 
 const pfScenario = "ade-panel-forward"
 

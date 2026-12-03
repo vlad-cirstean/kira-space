@@ -42,7 +42,7 @@ type realApp struct {
 }
 
 // newRealApp boots the harness, then swaps the fake claude for the real one. Launches resolve
-// `claude` through the login shell's PATH, whose first entry is BinDir (P150), so the real binary
+// `claude` through the login shell's PATH, whose first entry is BinDir, so the real binary
 // runs even from a ~/.local/bin install outside the temp HOME.
 func newRealApp(t *testing.T, trustDirs ...string) *realApp {
 	return newRealAppWith(t, nil, trustDirs...)

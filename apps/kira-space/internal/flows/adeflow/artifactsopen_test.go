@@ -14,7 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P758: opening task Details never waits on the host. Artifacts answers from caches, the stored rows
+// opening task Details never waits on the host. Artifacts answers from caches, the stored rows
 // and the board snapshot, then one background job asks the host and pushes the task when the answer
 // would differ. Contract ade-artifacts-open: tests/ui/ade-v2-artifacts-open.spec.ts reads these.
 

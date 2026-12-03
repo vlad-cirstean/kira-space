@@ -5,11 +5,11 @@ package model
 var opKinds = map[string]bool{
 	"connect": true, "disconnect": true, "children": true, "describe": true, "definition": true,
 	"test": true, "read": true, "count": true, "mutate": true, "execute": true, "transfer": true,
-	// P2: the op log's first connectionless op kind (internal/httpclient via bridge/http.go).
+	// the op log's first connectionless op kind (internal/httpclient via bridge/http.go).
 	"http": true,
-	// P773: an exec run (kubectl, curl or an unclassified command), connectionless like http.
+	// an exec run (kubectl, curl or an unclassified command), connectionless like http.
 	"exec": true,
-	// P11 D7: a gRPC unary or server-streaming call (internal/grpcclient via bridge/grpc.go).
+	// D7: a gRPC unary or server-streaming call (internal/grpcclient via bridge/grpc.go).
 	"grpc": true,
 	// Router.SchemaColumns/KeyTypes (router.go) were already passing these two
 	// kinds to RunOp, but neither was ever a recognized OpKind — oplog.handleOpStart rejected the
@@ -18,9 +18,9 @@ var opKinds = map[string]bool{
 	// connectionId, which state/ops.ts then prepended as a bogus new row on every SQL-completion
 	// schema fetch and every Redis browse scroll window.
 	"schemaColumns": true, "keyTypes": true,
-	// P307: the pre-connect script's startup wait (Router.RunPreconnect).
+	// the pre-connect script's startup wait (Router.RunPreconnect).
 	"preconnect": true,
-	// P532: the table allow list's catalog probe (Router.StatementTables).
+	// the table allow list's catalog probe (Router.StatementTables).
 	"tables": true,
 }
 

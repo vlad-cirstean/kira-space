@@ -84,7 +84,7 @@ func TestFolderImportAndFacts(t *testing.T) {
 	}
 }
 
-// Default settings: git.gitPath is empty, so every call must resolve git through Discovery (P230).
+// Default settings: git.gitPath is empty, so every call must resolve git through Discovery.
 func TestRefreshDefaultSettings(t *testing.T) {
 	app := flowharness.New(t)
 

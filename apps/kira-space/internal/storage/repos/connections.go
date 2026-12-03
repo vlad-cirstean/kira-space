@@ -90,30 +90,30 @@ func scanConnectionRow(row rowScanner) (*model.ConnectionSummary, error) {
 		slog.Warn("coercing connection row: unrecognised MCP DDL mode", "scope", "storage/connections", "id", c.ID, "mode", c.McpDdlMode)
 		c.McpDdlMode = "deny"
 	}
-	// P535: an unreadable masked word coerces to deny, same as the other permissions.
+	// an unreadable masked word coerces to deny, same as the other permissions.
 	if !model.ValidMcpMaskedMode(c.McpMaskedMode) {
 		slog.Warn("coercing connection row: unrecognised MCP masked mode", "scope", "storage/connections", "id", c.ID, "mode", c.McpMaskedMode)
 		c.McpMaskedMode = "deny"
 	}
-	// P382: same fail-closed coercion; an unreadable value holds results for review.
+	// same fail-closed coercion; an unreadable value holds results for review.
 	for mode, v := range map[string]*string{"read": &c.McpReview.Read, "write": &c.McpReview.Write, "ddl": &c.McpReview.Ddl, "masked": &c.McpReview.Masked} {
 		if !model.ValidMcpReviewResults(*v) {
 			slog.Warn("coercing connection row: unrecognised MCP review setting", "scope", "storage/connections", "id", c.ID, "mode", mode, "value", *v)
 			*v = "review"
 		}
 	}
-	// P529: an unreadable timeout falls back to the default, never to off.
+	// an unreadable timeout falls back to the default, never to off.
 	if !model.ValidMcpStatementTimeout(c.McpStatementTimeoutSec) {
 		slog.Warn("coercing connection row: unrecognised MCP statement timeout", "scope", "storage/connections", "id", c.ID, "value", c.McpStatementTimeoutSec)
 		c.McpStatementTimeoutSec = model.McpStatementTimeoutDefault
 	}
-	// P593: an unreadable threshold falls back to the app default, never to a lower limit.
+	// an unreadable threshold falls back to the app default, never to a lower limit.
 	if !model.ValidExplainThresholdRows(c.ExplainThresholdRows) {
 		slog.Warn("coercing connection row: unrecognised explain threshold", "scope", "storage/connections", "id", c.ID, "value", c.ExplainThresholdRows)
 		c.ExplainThresholdRows = 0
 	}
 
-	// P532: a list that cannot be read must not widen to all; it becomes the empty list.
+	// a list that cannot be read must not widen to all; it becomes the empty list.
 	if mcpTables.Valid {
 		c.McpTables = []string{}
 		if err := json.Unmarshal([]byte(mcpTables.String), &c.McpTables); err != nil || c.McpTables == nil {

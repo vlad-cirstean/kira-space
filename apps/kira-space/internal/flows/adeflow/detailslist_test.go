@@ -13,7 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P545 details list. Contract ade-details-list: tests/ui/ade-v2-details-list.spec.ts reads these.
+// details list. Contract ade-details-list: tests/ui/ade-v2-details-list.spec.ts reads these.
 // The list sorts every source by one time; the contract masks times, the spec injects them.
 
 const detailsListScenario = "ade-details-list"

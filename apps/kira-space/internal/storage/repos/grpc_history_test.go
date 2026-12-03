@@ -9,7 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 )
 
-// P11 §6.2: the four caps, each asserted on the boundary — mirrors response_history_test.go's own
+// the four caps, each asserted on the boundary — mirrors response_history_test.go's own
 // "cache eviction with interacting rules" posture (CLAUDE.md), not CRUD round trips.
 
 func newGrpcHistoryRepo(t *testing.T) *repos.GrpcHistoryRepo {

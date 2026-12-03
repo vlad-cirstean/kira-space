@@ -61,7 +61,7 @@ const (
 	// The seven below are P116's own hoist — Kira Studio's native-menu/window-chrome channels that
 	// Kira Space now wires too (window-chrome-parity G1-G5/G7), byte-identical strings on both sides.
 	ChannelOpenSettings = "kira:menu:openSettings"
-	// P328: App menu > Check for Updates…, shared by both apps via shell.AppMenuHead.
+	// App menu > Check for Updates…, shared by both apps via shell.AppMenuHead.
 	ChannelCheckForUpdates    = "kira:menu:checkForUpdates"
 	ChannelToggleProjectPanel = "kira:menu:toggleProjectPanel"
 	ChannelTabNext            = "kira:menu:tabNext"
@@ -80,11 +80,11 @@ const (
 	ChannelAgentEvent    = "kira:agent:event"
 	// ChannelScriptRunsChanged pushes one changed script run to every window.
 	ChannelScriptRunsChanged = "kira:scriptRuns:changed"
-	// P132 Part 2's hoist: Space's op log dock shares Studio's toggle channel and update push.
+	// Part 2's hoist: Space's op log dock shares Studio's toggle channel and update push.
 	ChannelToggleOperationsPanel = "kira:menu:toggleOperationsPanel"
 	ChannelOpUpdate              = "kira:op:update"
 	ChannelOpBatch               = "kira:op:batch"
-	// P246: the routed popup list (broadcast) and a reveal for one window.
+	// the routed popup list (broadcast) and a reveal for one window.
 	ChannelPromptsChanged = "kira:prompts:changed"
 	ChannelPromptsReveal  = "kira:prompts:reveal"
 	// ChannelApprovalsChanged broadcasts the full pending approvals list (internal/approvals).

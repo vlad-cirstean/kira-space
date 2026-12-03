@@ -133,7 +133,7 @@ func ValidSavedQueryName(name string) error {
 	return nil
 }
 
-// Condition ops (P535); the structured filter of an MCP browse. Mirrors packages/shared/domain/dbmcp.ts.
+// Condition ops; the structured filter of an MCP browse. Mirrors packages/shared/domain/dbmcp.ts.
 const (
 	CondEq      = "eq"
 	CondNe      = "ne"

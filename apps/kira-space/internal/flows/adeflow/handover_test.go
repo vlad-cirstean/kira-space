@@ -17,7 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P407 stage handover. Contract ade-handover: tests/ui/ade-v2-handover.spec.ts reads these.
+// stage handover. Contract ade-handover: tests/ui/ade-v2-handover.spec.ts reads these.
 
 const hoScenario = "ade-handover"
 

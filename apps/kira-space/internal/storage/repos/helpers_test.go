@@ -11,7 +11,7 @@ import (
 
 // newRepos opens a real (tmpfile-backed) SQLite database through the real migrations — going
 // through storage.Open() rather than hand-restating the schema is what makes every migration
-// covered on every test run (P52 §13).
+// covered on every test run.
 func newRepos(t *testing.T) *storage.DB {
 	t.Helper()
 	t.Setenv("KIRA_SPACE_HOME", t.TempDir())
@@ -32,7 +32,7 @@ func newMetadataCacheRepo(t *testing.T) *repos.MetadataCacheRepo {
 }
 
 // seedConnection inserts a minimal connections row so a test can reference connID from a table
-// with a foreign key into connections(id) — foreign_keys=ON (P52 §4.3) enforces this for real.
+// with a foreign key into connections(id) — foreign_keys=ON enforces this for real.
 func seedConnection(t *testing.T, db *sql.DB, connID string) {
 	t.Helper()
 	now := kiratime.NowMs()

@@ -144,7 +144,7 @@ type Event struct {
 	TerminalID string `json:"terminalId"`
 	Data       string `json:"data,omitempty"` // base64, absent on the exit event
 	// End is the cumulative byte count of the session's output including this chunk. A window
-	// adopting a moved terminal uses it to order live chunks against the held bytes (P722).
+	// adopting a moved terminal uses it to order live chunks against the held bytes.
 	End      int64  `json:"end"`
 	Exited   bool   `json:"exited"`
 	ExitCode *int   `json:"exitCode,omitempty"`

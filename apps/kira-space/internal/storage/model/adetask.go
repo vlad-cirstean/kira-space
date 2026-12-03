@@ -123,7 +123,7 @@ type AdeTaskBranch struct {
 	ReviewCommentsJSON string
 	// WorktreeDir is the reserved worktree folder name (wt_<id>) under <home>/kira-space-wts/<repo>; "" until first needed.
 	WorktreeDir string
-	// Adopted marks a row that shares a branch name another live row already owns (P583). The
+	// Adopted marks a row that shares a branch name another live row already owns. The
 	// owner row is the one with Adopted false.
 	Adopted bool
 }

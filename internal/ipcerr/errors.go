@@ -11,7 +11,7 @@ import (
 
 // Error is the one error type every bound service method returns on failure. Its Error() method
 // returns the JSON encoding {"code":"...","message":"..."} — the single shape the renderer's
-// control.ts wrapper parses back into {code, message} (P52 §5.3).
+// control.ts wrapper parses back into {code, message}.
 type Error struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
@@ -26,7 +26,7 @@ func (e *Error) Error() string {
 	b, err := json.Marshal(e)
 	if err != nil {
 		// Code/Message are plain strings and cannot fail Marshal on their own, but Details is a
-		// json.RawMessage (P10) that can hold invalid raw JSON — retry without it so the code the
+		// json.RawMessage that can hold invalid raw JSON — retry without it so the code the
 		// renderer branches on still survives, before falling back to the bare message.
 		if e.Details != nil {
 			if b2, err2 := json.Marshal(&Error{Code: e.Code, Message: e.Message}); err2 == nil {

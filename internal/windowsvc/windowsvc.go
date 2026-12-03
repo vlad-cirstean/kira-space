@@ -1,11 +1,11 @@
-// Package windowsvc is the one Wails-bound windows surface both apps embed (P128 §2.2) — renderer-
+// Package windowsvc is the one Wails-bound windows surface both apps embed — renderer-
 // boot registration for the window a page is (P8 D2), plus this window's own persisted module mode.
 package windowsvc
 
 import "github.com/kirathecat/kira-studio/internal/ipcerr"
 
 // Store is the read/write surface Service needs from an app's own *repos.WindowsRepo — each app's
-// own mode vocabulary stays in its own storage/model package (P128 §2.2), Store only needs these
+// own mode vocabulary stays in its own storage/model package, Store only needs these
 // three calls.
 type Store interface {
 	EnsureExists(key string) error

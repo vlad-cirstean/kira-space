@@ -12,7 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-// P598 starting work on a task with no repo is refused until a repo is chosen. Contract
+// starting work on a task with no repo is refused until a repo is chosen. Contract
 // ade-repo-required: tests/ui/ade-v2-repo-required.spec.ts reads these.
 
 const rrScenario = "ade-repo-required"

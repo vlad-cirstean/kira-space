@@ -6,7 +6,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fswatch"
 )
 
-// Aliases of the fswatch contract (P699), so consumers import only the service.
+// Aliases of the fswatch contract, so consumers import only the service.
 type (
 	Event     = fswatch.Event
 	Op        = fswatch.Op

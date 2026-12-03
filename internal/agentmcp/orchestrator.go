@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// orchestrator.go: create_task, the tool only an orchestrator task carries (P571). Children never get
+// orchestrator.go: create_task, the tool only an orchestrator task carries. Children never get
 // it, so spawn depth is 1. Children are read through state.yaml and their folders.
 
 // Bounds on create_task's input.

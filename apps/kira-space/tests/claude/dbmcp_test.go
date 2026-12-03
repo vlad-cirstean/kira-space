@@ -97,7 +97,7 @@ func TestDbMcpThroughClaude(t *testing.T) {
 	}
 }
 
-// TestDbMcpRunQueryModeThroughClaude has the real claude declare a mode on run_query (P527): the
+// TestDbMcpRunQueryModeThroughClaude has the real claude declare a mode on run_query: the
 // schema requires it, and a read runs on the read lane.
 func TestDbMcpRunQueryModeThroughClaude(t *testing.T) {
 	app := newRealApp(t)
@@ -135,7 +135,7 @@ func TestDbMcpRunQueryModeThroughClaude(t *testing.T) {
 	}
 }
 
-// TestDbMcpBrowseThroughClaude has the real claude read rows through browse_table (P535) on a
+// TestDbMcpBrowseThroughClaude has the real claude read rows through browse_table on a
 // connection whose read is denied and masked is allowed. The flow tests cover the masking itself.
 func TestDbMcpBrowseThroughClaude(t *testing.T) {
 	app := newRealApp(t)
@@ -178,7 +178,7 @@ func TestDbMcpBrowseThroughClaude(t *testing.T) {
 	}
 }
 
-// TestDbMcpBrowsePreferredThroughClaude (P609): with read and masked both allowed, run_query is a real
+// TestDbMcpBrowsePreferredThroughClaude: with read and masked both allowed, run_query is a real
 // option, yet the real claude counts with browse_table's count and in filter and pages with offset.
 // The prompt names browse_table, count, in and offset: an open task made haiku pick run_query for the count
 // (1 of 10 runs), so the test guards that the tool's schema serves the task, not the model's tool choice.
@@ -344,7 +344,7 @@ func TestDbMcpSessionStep(t *testing.T) {
 	}
 }
 
-// TestDbMcpKeptChainThroughClaude (P686, P716, P803): Claude Code accepts the generated run_query schema with
+// TestDbMcpKeptChainThroughClaude: Claude Code accepts the generated run_query schema with
 // `select`, `keep` (nullable object of jq filters) and `params`. The prompt names the task only: the model
 // learns kept variables from the tool descriptions alone, keeps the ids with a keep filter and binds them by
 // name in a second call. The
@@ -419,7 +419,7 @@ func TestDbMcpKeptChainThroughClaude(t *testing.T) {
 }
 
 // TestDbMcpConfirmThroughClaude has the real claude run a read the connection allows while asked to have
-// the user confirm it first (P742): the agent sets confirm, the user sees a confirm item with the agent's
+// the user confirm it first: the agent sets confirm, the user sees a confirm item with the agent's
 // sentence, and approving it lets the query run.
 func TestDbMcpConfirmThroughClaude(t *testing.T) {
 	app := newRealApp(t)

@@ -18,7 +18,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P571 orchestrator tasks. Contract ade-orchestrator: tests/ui/ade-v2-orchestrator.spec.ts reads these.
+// orchestrator tasks. Contract ade-orchestrator: tests/ui/ade-v2-orchestrator.spec.ts reads these.
 
 const orScenario = "ade-orchestrator"
 

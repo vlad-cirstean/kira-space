@@ -1,6 +1,6 @@
 package claude
 
-// P798 exec text benchmark. Opt-in, spends real tokens (haiku, about 0.03 USD a run):
+// exec text benchmark. Opt-in, spends real tokens (haiku, about 0.03 USD a run):
 //
 //	KIRA_EXEC_BENCH_OUT=<scratch>/before.md bun run test:claude:exec
 //

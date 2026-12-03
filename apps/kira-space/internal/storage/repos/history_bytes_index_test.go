@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// P21 round 3 performance finding 11: the byte-budget guard's own comment in
+// round 3 performance finding 11: the byte-budget guard's own comment in
 // response_history.go/grpc_history.go claimed `SELECT COALESCE(SUM(stored_bytes), 0) FROM ...`
 // was "a cheap indexed aggregate" — it wasn't; neither table had an index on stored_bytes, so
 // SQLite full-scanned the table's own b-tree on every completed send/call regardless. Migration

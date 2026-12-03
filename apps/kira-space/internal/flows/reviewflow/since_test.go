@@ -11,7 +11,7 @@ import (
 )
 
 // A file marked reviewed, then changed: the since-review view reads the reviewed text on the left,
-// the branch tip on the right, and its diff holds only the new change (P741). The UI colours the
+// the branch tip on the right, and its diff holds only the new change. The UI colours the
 // two sides like any other diff; frontend half is ade-v2-review-since.spec.ts, same contract.
 func TestSinceReviewSides(t *testing.T) {
 	app := flowharness.New(t)

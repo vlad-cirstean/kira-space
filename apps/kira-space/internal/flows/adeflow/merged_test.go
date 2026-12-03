@@ -14,7 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
-// P757 merged into main. Contract ade-merged: tests/ui/ade-v2-merged.spec.ts serves each case's
+// merged into main. Contract ade-merged: tests/ui/ade-v2-merged.spec.ts serves each case's
 // branch as a fixture row and asserts the same merged state in the UI. Keyed by case.
 
 // anyRemoteForge claims whatever origin URL the repo has, so a real bare origin still fetches while

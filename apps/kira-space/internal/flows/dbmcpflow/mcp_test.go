@@ -261,7 +261,7 @@ func noClaude(t *testing.T) harness.MCPInstaller {
 	})
 }
 
-// P328: an op records who started it. run_query over MCP is "mcp"; a tree call through the
+// an op records who started it. run_query over MCP is "mcp"; a tree call through the
 // bridge is "user".
 func TestDbMcpOpsCarrySource(t *testing.T) {
 	f := newFixture(t)

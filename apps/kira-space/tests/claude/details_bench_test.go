@@ -1,6 +1,6 @@
 package claude
 
-// P643 benchmark harness (plan section 14.1). Opt-in, spends real tokens, never in hooks or CI:
+// benchmark harness (plan section 14.1). Opt-in, spends real tokens, never in hooks or CI:
 //
 //	KIRA_BENCH=run KIRA_BENCH_OUT=/tmp/bench.md bun run test:claude:details
 //
@@ -459,7 +459,7 @@ func benchReport(recs []spikeRec, flows, arms []string, spent float64, planned i
 }
 
 // benchCostBound is the cost gate: 1.2 on F4 and F5, wider on F1 and F6.
-// P714 recalibration, measured R over T medians on 3 reps: F1 cost 1.29 to 1.31 (limit 1.35), F6 cost 1.36 (limit 1.40).
+// recalibration, measured R over T medians on 3 reps: F1 cost 1.29 to 1.31 (limit 1.35), F6 cost 1.36 (limit 1.40).
 // The gap is step ceremony arm T never pays on those flows (README read, draft write, finish through state), not waste:
 // no refused call is left, and F4, F5 stay within 1.2 (0.93, 1.09).
 func benchCostBound(flow string) float64 {
@@ -473,7 +473,7 @@ func benchCostBound(flow string) float64 {
 }
 
 // benchCtxBound is the context gate: 1.05 on F1 to F4, 1.0 on F5, 1.08 on F6.
-// P714 recalibration: F6 context 1.05 measured on 3 reps (1.06 earlier); the same README read and draft write
+// recalibration: F6 context 1.05 measured on 3 reps (1.06 earlier); the same README read and draft write
 // sit in the last call's context while arm T's smaller baseline tool list does not. F5 measured 0.97, F1 0.99.
 func benchCtxBound(flow string) float64 {
 	switch flow {

@@ -15,7 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// P643 Part 4 proofs as files. Contract proof-files: tests/ui/ade-v2-proof-chain.spec.ts reads these.
+// proofs as files. Contract proof-files: tests/ui/ade-v2-proof-chain.spec.ts reads these.
 
 const filesScenario = "proof-files"
 

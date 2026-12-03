@@ -69,7 +69,7 @@ type CachePatch struct {
 	L2BudgetMb *int `json:"l2BudgetMb,omitempty"`
 }
 
-// ApiPatch mirrors ApiSettings' own `.partial()` shape (P90 item 1).
+// ApiPatch mirrors ApiSettings' own `.partial()` shape.
 type ApiPatch struct {
 	HTTPVersion      *string `json:"httpVersion,omitempty"`
 	RequestTimeoutMs *int    `json:"requestTimeoutMs,omitempty"`
@@ -117,7 +117,7 @@ func ValidPageSize(v int) bool {
 // directly rather than a redundant local copy.
 var (
 	validL2BudgetMb = appsettings.InRange(8, 1024)
-	// P90 §2.1: settings.ts's own REQUEST_TIMEOUT_MS_RANGE/MAX_RESPONSE_MB_RANGE/MAX_REDIRECTS_RANGE.
+	// settings.ts's own REQUEST_TIMEOUT_MS_RANGE/MAX_RESPONSE_MB_RANGE/MAX_REDIRECTS_RANGE.
 	validRequestTimeoutMs = appsettings.InRange(0, 3_600_000)
 	validMaxResponseMb    = appsettings.InRange(0, 2048)
 	validMaxRedirects     = appsettings.InRange(0, 100)

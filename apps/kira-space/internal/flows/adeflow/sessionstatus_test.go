@@ -49,7 +49,7 @@ func unseenAt(t *testing.T, app *flowharness.App, id string) int64 {
 
 var statusMask = flowharness.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "stepId", "runId", "resumes", "cwd", "startedAt", "lastActiveAt")
 
-// P610 session status. Contract ade-session-status: tests/ui/ade-v2-session-status.spec.ts reads
+// session status. Contract ade-session-status: tests/ui/ade-v2-session-status.spec.ts reads
 // the session list after the first Stop (background 2), after the last Stop (unseen) and after the
 // session was viewed, plus the Stop event itself.
 func TestSessionStatusBackgroundAndUnseen(t *testing.T) {

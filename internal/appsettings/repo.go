@@ -11,7 +11,7 @@ import (
 
 // UpsertLeaf mirrors both apps' own upsertSettingsLeaf verbatim — the settings table's own
 // per-leaf-row upsert (`${section}.${key}`, never a blob per section), so a row written before a
-// key existed still parses on the next read (P52 §4.3).
+// key existed still parses on the next read.
 func UpsertLeaf(tx *sql.Tx, key string, value any) error {
 	encoded, err := json.Marshal(value)
 	if err != nil {

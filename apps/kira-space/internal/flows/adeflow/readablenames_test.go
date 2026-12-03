@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
-// P584 readable file and step names. Contract ade-readable-names: tests/ui/ade-readable-names.spec.ts
+// readable file and step names. Contract ade-readable-names: tests/ui/ade-readable-names.spec.ts
 // reads these.
 const rnScenario = "ade-readable-names"
 

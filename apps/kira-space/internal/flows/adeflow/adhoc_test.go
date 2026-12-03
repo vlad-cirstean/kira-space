@@ -13,7 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
-// P410 ad hoc session. Contract ade-adhoc: tests/ui/ade-v2-task-launch.spec.ts reads these.
+// ad hoc session. Contract ade-adhoc: tests/ui/ade-v2-task-launch.spec.ts reads these.
 func TestAdHocSession(t *testing.T) {
 	dir := t.TempDir()
 	hold := filepath.Join(dir, "hold")

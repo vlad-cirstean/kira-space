@@ -50,7 +50,7 @@ func benchFlow(id string) spikeFlow {
 }
 
 // benchFinishClause ends the F5 and F6 prompts of both arms: every real step, v0.3.13 included, ends with a
-// finish call, so the baseline arm finishes too (P714).
+// finish call, so the baseline arm finishes too.
 const benchFinishClause = "Before your final reply, finish the step."
 
 // withFinish makes a flow end like a real step: the clause goes before the folder line, the oracle also

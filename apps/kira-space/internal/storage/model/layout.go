@@ -6,7 +6,7 @@ type PanelProject struct {
 	Visible bool `json:"visible"`
 }
 
-// PanelSizes is one module's own panel geometry (P312); visibility stays app-wide in Layout.Panel.
+// PanelSizes is one module's own panel geometry; visibility stays app-wide in Layout.Panel.
 type PanelSizes struct {
 	Project    ProjectSize    `json:"project"`
 	Operations OperationsSize `json:"operations"`

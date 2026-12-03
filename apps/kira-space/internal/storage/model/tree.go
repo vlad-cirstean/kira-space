@@ -150,7 +150,7 @@ func DecodePath(connectionID, encoded string) (NodePath, error) {
 }
 
 // ValidateTreeNodes is the explicit check that replaces zod's safeParse for a cached []TreeNode
-// row (P55 §1.6): every element's Kind must be a real NodeKind, and Name/Path non-empty.
+// row: every element's Kind must be a real NodeKind, and Name/Path non-empty.
 func ValidateTreeNodes(nodes []TreeNode) bool {
 	for _, n := range nodes {
 		if !ValidNodeKind(n.Kind) || n.Name == "" || n.Path == "" {

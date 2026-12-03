@@ -12,7 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/configfs"
 )
 
-// P532 table allow list. UI half: tests/ui/connection-mcp-tables.spec.ts, contract dbmcp-tables.
+// table allow list. UI half: tests/ui/connection-mcp-tables.spec.ts, contract dbmcp-tables.
 func TestDbMcpTableAllowList(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)

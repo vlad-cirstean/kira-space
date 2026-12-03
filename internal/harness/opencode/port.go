@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Pure helpers for settings import and export (P454). They open no file: internal/agentport reads and
+// Pure helpers for settings import and export. They open no file: internal/agentport reads and
 // writes the user's config.
 
 // EnvRef is the {env:NAME} reference OpenCode substitutes in its user config (Q-P454-OC3, verified).

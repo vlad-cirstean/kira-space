@@ -27,7 +27,7 @@ func (r *WindowsRepo) shared() *appstorage.WindowRepo {
 }
 
 // GetMode reads one window's stored mode, normalised against this app's own vocabulary — a thin
-// delegate to appstorage.WindowRepo.GetMode (P128 §2.2). Used by windowsvc.Service's bound Ensure,
+// delegate to appstorage.WindowRepo.GetMode. Used by windowsvc.Service's bound Ensure,
 // the one call the renderer already makes before it asks for anything window-scoped.
 func (r *WindowsRepo) GetMode(key string) (string, error) {
 	return r.shared().GetMode(key, model.WindowModes)

@@ -23,7 +23,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P535 browse_table. UI half: tests/ui/connection-mcp-masked.spec.ts, contract dbmcp-browse.
+// browse_table. UI half: tests/ui/connection-mcp-masked.spec.ts, contract dbmcp-browse.
 
 func tablePath(db string, parts ...string) string {
 	segs := []model.PathSegment{{Kind: "database", Name: db}}

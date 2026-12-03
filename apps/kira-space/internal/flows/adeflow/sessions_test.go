@@ -344,7 +344,7 @@ func TestCloseSession(t *testing.T) {
 	waitSession(t, app, launch.SessionID, "running")
 }
 
-// P414 status bar agents. Contract ade-sessions-running: tests/ui/status-agents.spec.ts reads this
+// status bar agents. Contract ade-sessions-running: tests/ui/status-agents.spec.ts reads this
 // list: a headless run and an interactive session running, one finished run stopped.
 func TestRunningSessionsList(t *testing.T) {
 	dir := t.TempDir()

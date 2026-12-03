@@ -9,7 +9,7 @@ import (
 )
 
 // MaskReviewRepo reads connection_mask_reviewed, the projection of each connection file's
-// mask_review.columns (P534).
+// mask_review.columns.
 type MaskReviewRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect

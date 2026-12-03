@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// P702: the Git module removes a worktree inline, with no dialog. The preflight tells clean from dirty;
+// the Git module removes a worktree inline, with no dialog. The preflight tells clean from dirty;
 // a clean worktree goes on one op; a dirty one refuses until the Discard changes and remove button
 // sends the token. Contract git-worktree-remove: tests/ui/git-worktree-remove.spec.ts reads these.
 func TestWorktreeRemoveInline(t *testing.T) {

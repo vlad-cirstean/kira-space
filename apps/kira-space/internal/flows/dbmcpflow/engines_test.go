@@ -12,7 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// P602 engine table: the complete suite's TestDbMcpEngine* tests run one scenario per real engine on
+// engine table: the complete suite's TestDbMcpEngine* tests run one scenario per real engine on
 // the memoized testsupport containers (the same ones the adapter suites use), SQLite on a temp file.
 // Scratch objects are named p602_<area>_<kind>, created through MCP in the test and dropped in
 // t.Cleanup; seeded tables are only read. No test here runs in parallel: the containers are shared and

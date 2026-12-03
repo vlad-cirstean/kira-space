@@ -14,7 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
-// P512 tracked-item updates. Contracts ade-tracked-updates and settings-tracking:
+// tracked-item updates. Contracts ade-tracked-updates and settings-tracking:
 // tests/ui/ade-tracked-updates.spec.ts and tests/ui/settings-updates.spec.ts read these.
 
 const (

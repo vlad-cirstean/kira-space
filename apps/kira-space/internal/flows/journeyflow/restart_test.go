@@ -112,7 +112,7 @@ func TestRestartKeepsUserData(t *testing.T) {
 	if err != nil || entry.Error != nil {
 		t.Fatalf("SaveWorkflow = %+v, %v", entry, err)
 	}
-	// P584: the file follows the name, so the save renamed it.
+	// the file follows the name, so the save renamed it.
 	yaml, err := app.W.AdeTask.WorkflowYaml(ctx, adewire.FileNameArgs{FileName: entry.FileName})
 	if err != nil || !strings.Contains(yaml.Yaml, "Renamed flow") || !strings.Contains(yaml.Yaml, "Peer review") {
 		t.Fatalf("WorkflowYaml = %+v, %v, want the saved names", yaml, err)

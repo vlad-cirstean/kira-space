@@ -15,7 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
-// P751 PR, merge request and Jira links open in the system browser. Contract github-links-browser:
+// PR, merge request and Jira links open in the system browser. Contract github-links-browser:
 // tests/ui/github-links-browser.spec.ts reads these.
 const glScenario = "github-links-browser"
 

@@ -3,7 +3,7 @@ package model
 import "fmt"
 
 // Collection is one api_collections row, minus origin_json — the summary the tree renders from.
-// P4 D2: `List` never selects origin_json (or request_json), which is why neither is here.
+// D2: `List` never selects origin_json (or request_json), which is why neither is here.
 type Collection struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
@@ -32,7 +32,7 @@ type CollectionItem struct {
 	UpdatedAt    string  `json:"updatedAt"`
 }
 
-// P11 D12: the two protocols a request item's request_json can hold — 'http' -> SavedRequest,
+// D12: the two protocols a request item's request_json can hold — 'http' -> SavedRequest,
 // 'grpc' -> SavedGrpcRequest. Meaningless for a folder, which always reads back 'http' (the
 // column's own SQL default) but is never consulted.
 const (

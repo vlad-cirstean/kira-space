@@ -15,13 +15,13 @@ const (
 	// ScopeMaskKey is M5's own per-connection correlation key (plan §2.5) — connections.
 	// mask_correlation_key, read and written only by repos.MaskKeysRepo.
 	ScopeMaskKey Scope = "mask-key"
-	// ScopeConnectionURI seals the whole connection URI (P181) — connections.uri, read and written
+	// ScopeConnectionURI seals the whole connection URI — connections.uri, read and written
 	// only by repos.SecretsRepo.
 	ScopeConnectionURI Scope = "connection-uri"
-	// ScopeScriptParam seals a Runs secret param's saved value (P447) — secret_values rows owned by
+	// ScopeScriptParam seals a Runs secret param's saved value — secret_values rows owned by
 	// a custom script, read and written only through Store.
 	ScopeScriptParam Scope = "script-param"
-	// ScopeAgentCredential seals a credential an agent setting references (P453) — secret_values
+	// ScopeAgentCredential seals a credential an agent setting references — secret_values
 	// rows of kira.db, owner "agent", read and written only through Store.
 	ScopeAgentCredential Scope = "agent-credential"
 )

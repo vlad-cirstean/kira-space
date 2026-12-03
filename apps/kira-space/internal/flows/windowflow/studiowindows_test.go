@@ -117,7 +117,7 @@ func TestStudioWindows(t *testing.T) {
 	if err != nil || merged.Modes["studio"].Project.Width != wide || merged.Modes["studio"].Operations.Height != tall {
 		t.Fatalf("Layout.Set = %+v (%v)", merged, err)
 	}
-	// P312: sizes are per module, so another module keeps its defaults.
+	// sizes are per module, so another module keeps its defaults.
 	if got := merged.Modes["api"]; got != spacemodel.DefaultPanelSizes() {
 		t.Fatalf("api sizes = %+v, want the defaults untouched", got)
 	}

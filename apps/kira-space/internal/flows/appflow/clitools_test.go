@@ -15,7 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
-// P417 Settings, CLI tools. Contract space-cli-tools: tests/ui/settings-cli-tools.spec.ts reads these.
+// Settings, CLI tools. Contract space-cli-tools: tests/ui/settings-cli-tools.spec.ts reads these.
 
 func toolOf(t *testing.T, res bridge.ToolsResult, provider string) bridge.Tool {
 	t.Helper()

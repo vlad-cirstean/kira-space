@@ -31,7 +31,7 @@ const (
 )
 
 // WindowDeps is Attach's dependencies, shared across every window the app opens — only the key
-// passed to Attach varies per window (P8 C2). Windows is a WindowStore (P103 Part 3): each app's
+// passed to Attach varies per window (P8 C2). Windows is a WindowStore: each app's
 // own *repos.WindowsRepo, wrapped in a one-line adapter at its own construction site.
 type WindowDeps struct {
 	Windows   WindowStore
@@ -57,14 +57,14 @@ type WindowDeps struct {
 func Options(sec SecurityOptions, w WindowRecord, primaryWorkArea *application.Rect, cfg Config) application.WebviewWindowOptions {
 	width, height := DefaultBounds(primaryWorkArea)
 	opts := application.WebviewWindowOptions{
-		// P1 D2: `Title` stays — AppKit still uses it for the window list and Mission Control
+		// D2: `Title` stays — AppKit still uses it for the window list and Mission Control
 		// even with `MacTitleBarHidden`'s `HideTitle: true`.
 		Title:     cfg.WindowTitle,
 		Width:     width,
 		Height:    height,
 		MinWidth:  minWindowWidth,
 		MinHeight: minWindowHeight,
-		// P1 F3: matches --kira-bg-chrome (#161618, tokens.css) — was #18181B, invisible until
+		// F3: matches --kira-bg-chrome (#161618, tokens.css) — was #18181B, invisible until
 		// the title-bar strip became the app's own paint over a transparent AppKit title bar.
 		BackgroundColour: application.NewRGB(22, 22, 24),
 		URL:              "/?window=" + w.Key,
@@ -159,7 +159,7 @@ func Attach(win *application.WebviewWindow, d WindowDeps, key string) (detach fu
 		slog.Info("did-finish-load", "scope", "startup", "uptimeMs", ms)
 	})
 
-	// P396 trace. WindowDidChangeSpace may never fire (AppKit has no such window notification).
+	// trace. WindowDidChangeSpace may never fire (AppKit has no such window notification).
 	traced := []struct {
 		t    events.WindowEventType
 		name string

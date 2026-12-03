@@ -131,7 +131,7 @@ func AppMenuHead() []Item {
 }
 
 // AppMenuTail is the App section's own identical closing, after each app's own items (P107 I2-7).
-// Electron's role: 'unhide' maps to ShowAll, never Wails' own dead UnHide role (P56 §1.4). Quit
+// Electron's role: 'unhide' maps to ShowAll, never Wails' own dead UnHide role. Quit
 // alone needs appName, so it stays this function's one argument rather than a caller-appended item.
 func AppMenuTail(appName string) []Item {
 	return []Item{

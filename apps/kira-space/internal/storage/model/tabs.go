@@ -31,7 +31,7 @@ var dbTabKinds = map[string]bool{
 	"keyvalue": true, "stream": true, "browse": true,
 	"http-request": true,
 	"grpc-request": true,
-	// Legacy (P720): a variable-set row restores as the Variables tab. Drop with the restore mapping in
+	// Legacy: a variable-set row restores as the Variables tab. Drop with the restore mapping in
 	// state/tabKinds.ts at v0.4.0.
 	"variable-set": true,
 	// The Variables tab (kind name kept from the environment list). A row of this kind is silently
@@ -70,7 +70,7 @@ func IsSessionTabKind(kind string) bool {
 	return kind == "terminal" || kind == "script-run"
 }
 
-// IsMovableTab reports whether a tab may move between windows (P722): Studio and API kinds,
+// IsMovableTab reports whether a tab may move between windows: Studio and API kinds,
 // Runs script runs and Runs terminals. Repository kinds and repo terminals stay put.
 func IsMovableTab(rec TabRecord) bool {
 	switch {

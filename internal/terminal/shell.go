@@ -16,7 +16,7 @@ var (
 	TermProgramVersion = ""
 )
 
-// loginShell resolves the shell a new session starts (P83 §2.3): $SHELL when it names an
+// loginShell resolves the shell a new session starts: $SHELL when it names an
 // executable file, else the current user's /etc/passwd entry, else /bin/sh. No dscl/getent
 // subprocess — a fallback shell is not worth a spawn.
 func loginShell() string {
