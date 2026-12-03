@@ -98,8 +98,7 @@ func TestParseStashList_TwoEntry(t *testing.T) {
 	if bottom.FileCount != 1 {
 		t.Fatalf("bottom.FileCount = %d, want 1 (tracked file count only — probe 12: -u never counts here)", bottom.FileCount)
 	}
-	// Both entries share the same baseSha — both were pushed after the same two commits landed, no
-	// commit in between.
+	// Both entries share one baseSha: both were pushed after the same two commits.
 	if top.BaseSha != bottom.BaseSha {
 		t.Fatalf("top.BaseSha %q != bottom.BaseSha %q", top.BaseSha, bottom.BaseSha)
 	}
@@ -108,8 +107,7 @@ func TestParseStashList_TwoEntry(t *testing.T) {
 	}
 }
 
-// TestParseStashList_StoreRestored covers probe 9: a `stash store`-restored entry's own message carries
-// neither the "WIP on "/"On " prefix — Branch must resolve to nil rather than panicking or guessing.
+// TestParseStashList_StoreRestored: a `stash store`-restored entry's message has neither prefix; Branch is nil, not a panic or a guess.
 func TestParseStashList_StoreRestored(t *testing.T) {
 	t.Parallel()
 	raw := readDiffFixture(t, "stash/storeRestored.bin")
@@ -133,8 +131,7 @@ func TestParseStashList_StoreRestored(t *testing.T) {
 	}
 }
 
-// TestParseStashList_Detached covers a stash pushed from a detached HEAD — message "On (no branch): …"
-// (confirmed against real git 2.43) — Branch must resolve to nil, not the literal string "(no branch)".
+// TestParseStashList_Detached: a stash from a detached HEAD ("On (no branch): …") must give a nil Branch, not "(no branch)".
 func TestParseStashList_Detached(t *testing.T) {
 	t.Parallel()
 	raw := readDiffFixture(t, "stash/detached.bin")

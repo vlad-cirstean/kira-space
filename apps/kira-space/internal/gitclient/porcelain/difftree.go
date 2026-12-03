@@ -5,9 +5,8 @@ import (
 	"strconv"
 )
 
-// NameStatusArgs builds commit.detail's file-list spawn: the source of Kind/OriginalPath/Similarity.
-// `-M -C` enables rename/copy detection. from == nil selects a root commit's own diff against the
-// empty tree (`--root`), never a literal empty-tree sha.
+// NameStatusArgs builds commit.detail's file-list spawn (Kind/OriginalPath/Similarity). `-M -C` enables rename/copy detection;
+// from == nil diffs a root commit against the empty tree (`--root`), never a literal empty-tree sha.
 func NameStatusArgs(from *string, to string) []string {
 	args := []string{"diff-tree", "-r", "--no-commit-id", "--name-status", "-M", "-C", "-z"}
 	return appendRevPair(args, from, to)
@@ -27,7 +26,7 @@ func appendRevPair(args []string, from *string, to string) []string {
 	return append(args, *from, to)
 }
 
-// FileChangeKind mirrors @kira/git-ipc's own FileChangeKind union verbatim.
+// FileChangeKind mirrors @kira/git-ipc's FileChangeKind.
 type FileChangeKind string
 
 const (
@@ -40,8 +39,7 @@ const (
 	FileUnmerged    FileChangeKind = "unmerged"
 )
 
-// FileChange structurally matches @kira/git-ipc's own FileChange: OriginalPath/Similarity are Go
-// pointers with omitempty (the contract's `| undefined` fields), never present-and-null.
+// FileChange matches @kira/git-ipc's FileChange: OriginalPath/Similarity are omitempty pointers, never present-and-null.
 type FileChange struct {
 	Kind         FileChangeKind `json:"kind"`
 	Path         string         `json:"path"`
@@ -53,13 +51,11 @@ type FileChange struct {
 // record framing and file count; the line counts are validated but not kept.
 type NumstatEntry struct {
 	Path         string
-	OriginalPath string // set for a rename/copy row (probe P1's empty-third-field framing)
+	OriginalPath string // set for a rename/copy row
 }
 
-// ParseNumstatRecords parses records (already NUL-split by RecordSplitter): a normal
-// row is one record, tab-limited to 3 fields; a binary row's counts are the literal string "-";
-// a rename/copy row's own third (path) field is empty, which consumes the next two records as
-// originalPath then path — the record set ending mid-rename is reported as an error, not a panic.
+// ParseNumstatRecords parses NUL-split records: a normal row is one tab-limited record of 3 fields; a binary row's counts are "-";
+// a rename/copy row has an empty third field and consumes the next two records (originalPath, path). A record set ending mid-rename is an error.
 func ParseNumstatRecords(records [][]byte) ([]NumstatEntry, error) {
 	var out []NumstatEntry
 	for i := 0; i < len(records); i++ {
@@ -102,9 +98,8 @@ func checkCounts(addStr, delStr string) error {
 	return nil
 }
 
-// ParseNameStatusRecords parses records per `--name-status -M -C -z`'s own framing: the type
-// letter (with an optional similarity score suffix for R/C) is its own record, followed by one
-// path record (A/M/D/T/U) or two (R/C: originalPath, path). An unrecognised letter is an error.
+// ParseNameStatusRecords parses `--name-status -M -C -z` framing: a type-letter record (R/C carry a similarity suffix), then one path record
+// (A/M/D/T/U) or two (R/C: originalPath, path). An unrecognised letter is an error.
 func ParseNameStatusRecords(records [][]byte) ([]FileChange, error) {
 	var out []FileChange
 	for i := 0; i < len(records); i++ {

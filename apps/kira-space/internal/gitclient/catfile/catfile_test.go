@@ -132,8 +132,7 @@ func TestSession_CheckMany_MixOfFoundAndMissing(t *testing.T) {
 	}
 }
 
-// TestSession_CheckMany_Empty proves the zero-revs edge case is a plain no-op, not a hang waiting
-// on a response that was never requested.
+// TestSession_CheckMany_Empty: zero revs is a no-op, not a hang waiting for a response never requested.
 func TestSession_CheckMany_Empty(t *testing.T) {
 	skipWithoutGit(t)
 	dir := initRepo(t)
@@ -351,7 +350,7 @@ func TestSession_ReadOneShot_TooLarge_NeverReadsPastTheSizeCheck(t *testing.T) {
 		}
 	}
 	run("init", "-q", "-b", "main")
-	name := "weird\nbig.txt" // a newline in the path forces the ReadOneShot fallback (D10).
+	name := "weird\nbig.txt" // a newline in the path forces the ReadOneShot fallback.
 	if err := os.WriteFile(filepath.Join(dir, name), []byte("this content is over the size gate\n"), 0o644); err != nil {
 		t.Fatalf("write: %v", err)
 	}
@@ -373,8 +372,6 @@ func TestSession_ReadOneShot_TooLarge_NeverReadsPastTheSizeCheck(t *testing.T) {
 		t.Fatalf("info.Size = %d, want the real size over the 5-byte gate", info.Size)
 	}
 }
-
-// --- a killed process fails every queued request rather than hanging -----------------------
 
 // killableProcess is a fake gitclient.Process whose Stdout can be switched, mid-life, to a
 // reader that returns io.EOF — simulating the child having been killed underneath the session.
@@ -492,8 +489,6 @@ func TestSession_CheckMany_LargeBatchDoesNotDeadlock(t *testing.T) {
 	}
 }
 
-// --- requestPipelined must not deadlock when readResp errors while the writer is still stuck ---
-
 type f8BlockedWriteCloser struct{ unblock chan struct{} }
 
 func (w f8BlockedWriteCloser) Write(p []byte) (int, error) {
@@ -555,8 +550,6 @@ func TestSession_CheckMany_RespErrDoesNotDeadlockOnBlockedWrite(t *testing.T) {
 	}
 }
 
-// --- Read must re-check the SEPARATE --batch process's own size against the gate -----------
-
 type f9Process struct {
 	stdout *bytes.Reader
 	stdin  bytes.Buffer
@@ -587,11 +580,9 @@ func (r *f9Runner) Start(ctx context.Context, gitPath string, spec gitclient.Spe
 func TestSession_Read_ReCheckBatchSizeAgainstGate(t *testing.T) {
 	oid := strings.Repeat("a", 40)
 	bigContent := strings.Repeat("x", 999)
-	// Two Check() calls worth of header (one per Read below), both reporting the SMALL size that
-	// passes the outer gate — the point being that the --batch-check side never sees the problem.
+	// Two Check() headers, both reporting the small size that passes the outer gate.
 	checkStdout := oid + " blob 5\n" + oid + " blob 5\n"
-	// The --batch side's own two responses: the first is what --batch-check never warned about
-	// (999 bytes, over the 50-byte gate below), the second is a small, ordinary follow-up.
+	// The --batch side's first reply is 999 bytes, over the 50-byte gate that --batch-check never saw; the second is small.
 	batchStdout := oid + " blob 999\n" + bigContent + "\n" + oid + " blob 5\nhello\n"
 
 	runner := &f9Runner{
@@ -625,8 +616,6 @@ func TestSession_Read_ReCheckBatchSizeAgainstGate(t *testing.T) {
 			"oversize blob must not count as a failure and tear the process down for a respawn)", runner.starts)
 	}
 }
-
-// --- Check/Read/CheckMany must accept a ctx that can cancel a stalled reply ----------------
 
 // f11BlockingReadCloser blocks every Read until closed — standing in for a hung child (or a
 // partial clone's lazy blob fetch stalled against its promisor remote) that never answers.

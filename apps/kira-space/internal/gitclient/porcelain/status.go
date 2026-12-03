@@ -6,16 +6,13 @@ import (
 	"strconv"
 )
 
-// StatusArgs is status.get's own spawn. --untracked-files=normal, never "all": with
-// "normal" an ignored file never appears in status, so it never enters the checkout-preflight
-// intersection, matching git's own checkout behaviour exactly (an "all" scan would drag every
-// build artefact into the dirty set and block checkouts a real terminal `git switch` would not).
+// StatusArgs is status.get's spawn. --untracked-files=normal, never "all": an ignored file then never enters the checkout-preflight intersection,
+// matching git's own checkout (an "all" scan would put every build artefact in the dirty set and block checkouts a real `git switch` would not).
 func StatusArgs() []string {
 	return []string{"status", "--porcelain=v2", "--branch", "--untracked-files=normal", "-z"}
 }
 
-// StatusBranchInfo is the "#" header's own parsed shape — OID's absence (Unborn) is probe own
-// "(initial)" signal, never a rev-parse spawn of its own.
+// StatusBranchInfo is the "#" header's parsed shape; a missing OID (Unborn) is the "(initial)" signal, never a rev-parse spawn.
 type StatusBranchInfo struct {
 	OID            string // "" when Unborn.
 	Unborn         bool
@@ -28,9 +25,7 @@ type StatusBranchInfo struct {
 	HasAheadBehind bool
 }
 
-// StatusEntry is one non-header status record — deliberately narrower than upstream's own
-// per-kind types: only the fields something reads (XY codes, path, original path,
-// rename-vs-copy, similarity). Modes and object ids are framed and skipped, never parsed.
+// StatusEntry is one non-header status record, narrower than upstream's per-kind types: only fields something reads. Modes and object ids are framed and skipped.
 type StatusEntry struct {
 	Kind         string // "ordinary" | "renamed" | "unmerged" | "untracked" | "ignored"
 	Staged       byte   // XY[0], '.' when unchanged in that position.
@@ -134,9 +129,8 @@ func parseUnmergedEntry(rec []byte) (StatusEntry, error) {
 	return StatusEntry{Kind: "unmerged", Staged: codeAt(xy, 0), Unstaged: codeAt(xy, 1), Path: string(fields[10])}, nil
 }
 
-// ParseStatus parses StatusArgs' own already-NUL-split records. The '2' marker's rename/copy row
-// carries its originalPath as a SEPARATE following record — consumed here even though only
-// OriginalPath is read from it, since skipping it would misframe every record after it.
+// ParseStatus parses StatusArgs' NUL-split records. The '2' marker's rename/copy row carries originalPath as a SEPARATE following record,
+// consumed here since skipping it would misframe every later record.
 func ParseStatus(records [][]byte) (StatusResult, error) {
 	var headerLines []string
 	var entries []StatusEntry

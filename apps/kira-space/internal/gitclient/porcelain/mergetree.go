@@ -6,9 +6,8 @@ import (
 	"strings"
 )
 
-// MergeTreeArgs builds `merge-tree --write-tree --messages --name-only -z [--merge-base=<sha>] <base>
-// <other>`. Empty mergeBase lets git choose; revert prediction always supplies one, else a conflicting
-// revert reads clean. -z (git 2.38+) avoids C-quoted paths (verified on 2.43).
+// MergeTreeArgs builds `merge-tree --write-tree --messages --name-only -z [--merge-base=<sha>] <base> <other>`.
+// Empty mergeBase lets git choose; revert prediction supplies one, else a conflicting revert reads clean. -z (git 2.38+) avoids C-quoted paths.
 func MergeTreeArgs(base, other, mergeBase string) []string {
 	args := []string{"merge-tree", "--write-tree", "--messages", "--name-only", "-z"}
 	if mergeBase != "" {
@@ -17,10 +16,8 @@ func MergeTreeArgs(base, other, mergeBase string) []string {
 	return append(args, base, other)
 }
 
-// MergePrediction is merge-tree's own parsed outcome — Kind "clean" (TreeID/Messages populated,
-// Paths empty) or "conflicts" (Paths/Messages populated). Exit 0 is clean, exit 1 is
-// conflicts — both real, non-error outcomes; only exitCode > 1 is a spawn failure, classified by
-// the caller through gitclient.Classify, never here.
+// MergePrediction is merge-tree's parsed outcome: Kind "clean" (TreeID/Messages) or "conflicts" (Paths/Messages). Exit 0 is clean
+// and 1 is conflicts, both real outcomes; only exitCode > 1 is a spawn failure, which the caller classifies.
 type MergePrediction struct {
 	Kind     string // "clean" | "conflicts"
 	TreeID   string
@@ -28,9 +25,7 @@ type MergePrediction struct {
 	Messages []string
 }
 
-// splitNULTerminated splits raw on NUL into its terminated fields, dropping the one empty trailing
-// entry a well-formed NUL-terminated stream always ends with (every field, including the last,
-// ends in its own \0 — there is nothing meaningful after the final one).
+// splitNULTerminated splits raw on NUL, dropping the one empty trailing entry a NUL-terminated stream ends with.
 func splitNULTerminated(raw []byte) []string {
 	parts := strings.Split(string(raw), "\x00")
 	if len(parts) > 0 && parts[len(parts)-1] == "" {
@@ -61,9 +56,7 @@ func ParseMergeTreeOutput(stdout []byte, exitCode int) (MergePrediction, error) 
 		rest = rest[1:]
 	}
 	if len(paths) > 0 && len(rest) == 0 {
-		// The paths list never actually terminated (ran off the end of the stream without ever
-		// hitting the empty marker entry) — a genuinely malformed/truncated stream, not silently
-		// treated as "zero messages, that's all the paths there are".
+		// The paths list never reached its empty terminator: a malformed or truncated stream, not "zero messages".
 		return MergePrediction{}, fmt.Errorf("porcelain: merge-tree path list never reached its terminator")
 	}
 

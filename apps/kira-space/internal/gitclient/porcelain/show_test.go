@@ -77,8 +77,6 @@ func TestParseShowBodyAndSignature_BodyIsAllTrailers(t *testing.T) {
 	}
 }
 
-// --- SplitTrailerBlock's own paragraph-rule cases, independent of any fixture. ---
-
 func TestSplitTrailerBlock_NoTrailers(t *testing.T) {
 	t.Parallel()
 	body := "Just a body, no trailers, with a colon: not a trailer."
@@ -89,8 +87,7 @@ func TestSplitTrailerBlock_NoTrailers(t *testing.T) {
 
 func TestSplitTrailerBlock_LastParagraphColonButNotATrailer(t *testing.T) {
 	t.Parallel()
-	// git reported no trailers even though the body's last paragraph contains a colon line — the
-	// no-trailers short-circuit must leave it alone rather than second-guessing git.
+	// git reported no trailers though the last paragraph has a colon line: the short-circuit leaves it alone.
 	body := "Body.\n\nNote: this looks like a trailer but git did not parse it as one."
 	if got := porcelain.SplitTrailerBlock(body, nil); got != body {
 		t.Fatalf("got %q, want unchanged", got)

@@ -6,18 +6,15 @@ import (
 	"strings"
 )
 
-// LogFormat is %x00-separated, not %x1f: git keeps a literal 0x1f in a hostile author name or email,
-// shifting later fields (verified with GIT_AUTHOR_NAME=$'Mal\x1fory'). NUL never appears in field values.
+// LogFormat is %x00-separated, not %x1f: git keeps a literal 0x1f in a hostile author name or email, shifting later fields; NUL never appears in field values.
 // Update FieldCount and ParseLogRecord indices with any reorder.
 const LogFormat = "%H%x00%P%x00%an%x00%ae%x00%at%x00%cn%x00%ce%x00%ct%x00%D%x00%s"
 
 // FieldCount is LogFormat's own field count.
 const FieldCount = 10
 
-// logBaseArgs is the walk's fixed argv prefix. decorate=full is required to classify refs
-// (parseDecorationToken); date-order keeps children before parents; -z NUL-terminates records, grouped by
-// FieldGrouper. --decorate-refs-exclude drops refs/remotes/<remote>/HEAD to avoid a phantom origin/HEAD
-// badge.
+// logBaseArgs is the walk's fixed argv prefix. decorate=full is required to classify refs (parseDecorationToken); date-order keeps children before parents;
+// -z NUL-terminates records, grouped by FieldGrouper. --decorate-refs-exclude drops refs/remotes/<remote>/HEAD, avoiding a phantom origin/HEAD badge.
 func logBaseArgs(format string) []string {
 	return []string{
 		"log", "--decorate=full", "--decorate-refs-exclude=refs/remotes/*/HEAD",
@@ -25,16 +22,14 @@ func logBaseArgs(format string) []string {
 	}
 }
 
-// RangeToken builds a RangeSpec's own two-dot `<base>..<branch>` token — the range walk's and
-// CountRangeArgs' shared construction site so no call site can drift to
-// three-dot.
+// RangeToken builds a RangeSpec's two-dot `<base>..<branch>` token, the one construction site shared by the range walk and CountRangeArgs
+// so no caller drifts to three-dot.
 func RangeToken(r RangeSpec) string {
 	return r.Base + ".." + r.Branch
 }
 
-// RevSetArgs selects spec's rev set for the walk, remaining-count query and tail scan so all see the same
-// commits. `--all` first excludes refs/kira/* (`--exclude` must precede it) and refs/stash when
-// spec.ExcludeStash is set.
+// RevSetArgs selects spec's rev set for the walk, remaining-count query and tail scan so all see the same commits.
+// `--all` first excludes refs/kira/* (`--exclude` must precede it) and refs/stash when spec.ExcludeStash is set.
 func RevSetArgs(spec WalkSpec) []string {
 	var args []string
 	switch {
@@ -42,7 +37,7 @@ func RevSetArgs(spec WalkSpec) []string {
 		args = append(args, RangeToken(*spec.Range))
 	case spec.Scope == "head":
 		args = append(args, "HEAD")
-	default: // "all", or unset -- "all" is the server's own default scope (D14).
+	default: // "all" or unset: the server's default scope
 		args = append(args, "--exclude=refs/kira/*")
 		if spec.ExcludeStash {
 			args = append(args, "--exclude=refs/stash")
@@ -64,31 +59,27 @@ func LogSessionArgs(spec WalkSpec) []string {
 	return append(logBaseArgs(LogFormat), WalkArgs(spec)...)
 }
 
-// LogSessionSkipArgs is LogSessionArgs with a `--skip` — the paged walk's resume-by-respawn argv
-// (logsession's own reclaim path).
+// LogSessionSkipArgs is LogSessionArgs with `--skip`, the resume-by-respawn argv of logsession's reclaim path.
 func LogSessionSkipArgs(spec WalkSpec, skip int) []string {
 	args := logBaseArgs(LogFormat)
 	args = append(args, "--skip="+strconv.Itoa(skip))
 	return append(args, WalkArgs(spec)...)
 }
 
-// ScanFormat is LogFormat plus the raw body — %x00-delimited same as every other field, so a body
-// containing a stray 0x1f, a raw newline, or any other byte except NUL itself stays harmless.
+// ScanFormat is LogFormat plus the raw body, %x00-delimited like every field, so a stray 0x1f, newline or any byte but NUL stays harmless.
 const ScanFormat = LogFormat + "%x00%b"
 
 // ScanFieldCount is ScanFormat's own field count.
 const ScanFieldCount = 11
 
-// LogScanArgs is LogSessionArgs with ScanFormat: one --date-order walk over one rev set, so loaded rows
-// prefix the scan and buildCommitHits concatenates without sorting. Keep --decorate=full and its exclude;
-// the argv must differ only in the format token.
+// LogScanArgs is LogSessionArgs with ScanFormat: one --date-order walk over one rev set, so loaded rows prefix the scan and buildCommitHits concatenates without sorting.
+// Keep --decorate=full and its exclude: the argv must differ only in the format token.
 func LogScanArgs(spec WalkSpec) []string {
 	return append(logBaseArgs(ScanFormat), WalkArgs(spec)...)
 }
 
-// parseIdentities parses LogFormat/ScanFormat's shared author/committer field block — fields[2:5]
-// (name, email, unix-seconds timestamp) and fields[5:8] respectively — into a CommitIdentity
-// pair.
+// parseIdentities parses the author/committer field blocks shared by LogFormat and ScanFormat (fields[2:5] and [5:8]: name, email,
+// unix-seconds) into a CommitIdentity pair.
 func parseIdentities(fields [][]byte) (author, committer CommitIdentity, err error) {
 	authorTime, err := parseUnixSeconds(fields[4])
 	if err != nil {
@@ -103,10 +94,8 @@ func parseIdentities(fields [][]byte) (author, committer CommitIdentity, err err
 	return author, committer, nil
 }
 
-// ParseLogRecord parses one LogFormat record, already split into exactly FieldCount fields (a
-// porcelain.FieldGrouper's own output for a streaming caller, or ParseLogRecordFromRaw's for a
-// one-shot buffer — LogFormat's fields are NUL-delimited, so there is no absorb-the-last-field
-// splitting left to do here, unlike the old %x1f design).
+// ParseLogRecord parses one LogFormat record already split into exactly FieldCount fields (a FieldGrouper's output, or ParseLogRecordFromRaw's);
+// NUL-delimited fields leave no last-field absorption to do.
 func ParseLogRecord(fields [][]byte) (CommitRecord, error) {
 	if len(fields) != FieldCount {
 		return CommitRecord{}, fmt.Errorf("porcelain: log record has %d fields, want %d", len(fields), FieldCount)
@@ -141,7 +130,7 @@ func ParseLogRecordFromRaw(raw []byte) (CommitRecord, error) {
 	return ParseLogRecord(fields)
 }
 
-// ScanRecord is one G23 tail-scan record: every field gitsearch matches on, and nothing else.
+// ScanRecord is one tail-scan record: every field gitsearch matches on, and nothing else.
 type ScanRecord struct {
 	SHA       string
 	Subject   string
@@ -162,9 +151,8 @@ func ParseScanRecord(fields [][]byte) (ScanRecord, error) {
 		return ScanRecord{}, err
 	}
 
-	// git emits a trailing "\n" before the record's own NUL terminator; trimmed here, exactly
-	// once (upstream probe 11 / parseScanRecord.ts's own contract) — a body with a genuine
-	// trailing blank line keeps every newline but the one git's own format machinery appended.
+	// git emits a trailing "\n" before the record's NUL; trimmed exactly once, so a body with a genuine trailing blank line keeps
+	// every newline but that one.
 	body := string(fields[10])
 	body = strings.TrimSuffix(body, "\n")
 
@@ -177,7 +165,7 @@ func ParseScanRecord(fields [][]byte) (ScanRecord, error) {
 	}, nil
 }
 
-// parseParents splits %P's own space-separated sha list — empty for a root commit.
+// parseParents splits %P's space-separated sha list, empty for a root commit.
 func parseParents(field []byte) []string {
 	trimmed := strings.TrimSpace(string(field))
 	if trimmed == "" {
@@ -190,8 +178,7 @@ func parseUnixSeconds(field []byte) (int64, error) {
 	return strconv.ParseInt(string(field), 10, 64)
 }
 
-// parseDecoration splits %D's own ", "-separated list and classifies each token — empty for a
-// commit with no ref pointing at it directly.
+// parseDecoration splits %D's ", "-separated list and classifies each token; empty for a commit with no ref pointing at it.
 func parseDecoration(raw string) ([]DecorationRef, error) {
 	if raw == "" {
 		return nil, nil
@@ -211,9 +198,8 @@ func parseDecoration(raw string) ([]DecorationRef, error) {
 	return refs, nil
 }
 
-// parseDecorationToken classifies a `%D` token by full-ref prefix (--decorate=full is required, since short
-// names cannot separate heads from tags). An unrecognised bare token (`grafted`, `replaced`) is an
-// annotation, ignored rather than failing the walk.
+// parseDecorationToken classifies a `%D` token by full-ref prefix (--decorate=full is required: short names cannot separate heads from tags).
+// An unrecognised bare token (`grafted`, `replaced`) is an annotation, ignored rather than failing the walk.
 func parseDecorationToken(token string) (ref DecorationRef, keep bool, err error) {
 	switch {
 	case token == "HEAD":
@@ -227,9 +213,7 @@ func parseDecorationToken(token string) (ref DecorationRef, keep bool, err error
 		name = strings.TrimPrefix(name, "refs/tags/")
 		return DecorationRef{Kind: DecorationTag, Name: name}, true, nil
 	case token == "refs/stash":
-		// Only refs/stash itself is ever a commit decoration (it always names stash@{0}, the top
-		// of the stack — deeper entries have no ref pointing at them directly), so Index is always
-		// 0 here; the stash *list*'s own indices are G8's.
+		// Only refs/stash itself is a commit decoration (it names stash@{0}; deeper entries have no direct ref), so Index is always 0 here.
 		return DecorationRef{Kind: DecorationStash, Index: 0}, true, nil
 	case strings.HasPrefix(token, "refs/heads/"):
 		return DecorationRef{Kind: DecorationBranch, Name: strings.TrimPrefix(token, "refs/heads/")}, true, nil

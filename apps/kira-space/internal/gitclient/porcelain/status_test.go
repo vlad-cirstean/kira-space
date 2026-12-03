@@ -6,8 +6,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// splitStatusRecords frames raw -z stdout into records exactly as gitsession will — status.go's own parser
-// takes an already-split []byte slice (the same convention difftree.go's parsers use), never raw bytes.
+// splitStatusRecords frames raw -z stdout into records as gitsession will; status.go's parser takes an already-split slice.
 func splitStatusRecords(t *testing.T, raw []byte) [][]byte {
 	t.Helper()
 	splitter := porcelain.NewRecordSplitter(0)
@@ -68,8 +67,7 @@ func TestParseStatus_Mixed(t *testing.T) {
 	}
 }
 
-// TestParseStatus_Renamed proves the '2' record's own two-NUL-chunk framing: originalPath is a
-// SEPARATE following record, and a following record (were there one) would still parse correctly.
+// TestParseStatus_Renamed: the '2' record's originalPath is a SEPARATE following record, and a record after it would still parse.
 func TestParseStatus_Renamed(t *testing.T) {
 	t.Parallel()
 	result, err := porcelain.ParseStatus(splitStatusRecords(t, readDiffFixture(t, "status/renamed.bin")))

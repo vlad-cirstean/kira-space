@@ -6,13 +6,11 @@ import (
 	"strconv"
 )
 
-// UncommittedBlameSHA is git's sentinel for a line in no commit yet (SHA-1 repo). Compared by value, not a
-// boolean field.
+// UncommittedBlameSHA is git's sentinel for a line in no commit yet (SHA-1 repo), compared by value.
 const UncommittedBlameSHA = "0000000000000000000000000000000000000000"
 
-// IsUncommittedBlameSHA reports whether sha is the uncommitted-line sentinel, regardless of
-// this repository's own object format: all-zero, at either the SHA-1 (40-hex) or SHA-256 (64-hex)
-// width — never just a prefix/length match against UncommittedBlameSHA's own fixed SHA-1 literal.
+// IsUncommittedBlameSHA reports whether sha is the all-zero sentinel at either SHA-1 (40-hex) or SHA-256 (64-hex) width,
+// not a prefix match against the SHA-1 literal.
 func IsUncommittedBlameSHA(sha string) bool {
 	if len(sha) != 40 && len(sha) != 64 {
 		return false
@@ -25,9 +23,8 @@ func IsUncommittedBlameSHA(sha string) bool {
 	return true
 }
 
-// BlameLineArgs is the single-line spawn `git blame --line-porcelain -L <line>,<line> [<rev>] -- <path>`.
-// One line always yields one fully-headered hunk. `--` makes path a pathspec; escape-checking is in
-// gitsession.
+// BlameLineArgs is the single-line spawn `git blame --line-porcelain -L <line>,<line> [<rev>] -- <path>`: one fully-headered hunk.
+// `--` makes path a pathspec; escape-checking is in gitsession.
 func BlameLineArgs(rev, path string, line int) []string {
 	args := []string{"blame", "--line-porcelain", "-L", fmt.Sprintf("%d,%d", line, line)}
 	if rev != "" {
@@ -36,9 +33,7 @@ func BlameLineArgs(rev, path string, line int) []string {
 	return append(args, "--", path)
 }
 
-// BlameLine is narrow result — only what the status bar renders, not every field
-// --line-porcelain emits (previous/filename/boundary are read and discarded by ParseBlameLine,
-// never surfaced here).
+// BlameLine is the narrow result the status bar renders; ParseBlameLine discards previous/filename/boundary.
 type BlameLine struct {
 	SHA               string `json:"sha"`
 	Author            string `json:"author"`
@@ -81,8 +76,7 @@ func ParseBlameLine(raw []byte) (BlameLine, error) {
 			break
 		}
 		if len(text) > 0 && text[0] == '\t' {
-			// The tab-prefixed content line — ends this hunk's record. Nothing follows it in a
-			// single-line (-L n,n) request.
+			// The tab-prefixed content line ends this hunk's record; nothing follows it in a single-line request.
 			return line, nil
 		}
 		key, value, _ := cutFirstSpace(text)
@@ -98,8 +92,7 @@ func ParseBlameLine(raw []byte) (BlameLine, error) {
 		case "summary":
 			line.Summary = value
 		default:
-			// Unrecognised attribute (author-mail, author-tz, committer*, previous, boundary,
-			// filename, or a future git version's own addition) — ignored, not an error.
+			// Unrecognised attribute (author-mail, committer*, previous, boundary, filename, or a future one): ignored.
 		}
 	}
 	return BlameLine{}, fmt.Errorf("porcelain: blame: no content line found in %q", raw)

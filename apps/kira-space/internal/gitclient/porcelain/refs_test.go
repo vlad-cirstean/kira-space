@@ -69,8 +69,7 @@ func TestParseRefRows_Heads(t *testing.T) {
 	if !strings.HasSuffix(*feature2.CheckedOutIn, "wt") {
 		t.Fatalf("feature2.CheckedOutIn = %q, want it to end in the worktree dir", *feature2.CheckedOutIn)
 	}
-	// Every branch/remote-branch row's own trailing field (taggerdate:unix) is empty and last —
-	// parseRefRow must still see all 11 NUL-delimited fields rather than silently dropping it.
+	// Every branch row's trailing field (taggerdate:unix) is empty and last: parseRefRow must still see all 11 NUL-delimited fields.
 	if feature2.Annotation != nil {
 		t.Fatalf("feature2.Annotation = %+v, want nil (not a tag at all)", feature2.Annotation)
 	}
@@ -145,8 +144,7 @@ func TestParseRefRows_EmptyInput(t *testing.T) {
 	}
 }
 
-// TestParseRefRows_NULFramingMalformed proves the %00+\n framing invariant is actually checked —
-// a stream whose final split does not leave exactly "\n" is a malformed stream, not a silent skip.
+// TestParseRefRows_NULFramingMalformed: a stream whose final split is not exactly "\n" is malformed, not silently skipped.
 func TestParseRefRows_NULFramingMalformed(t *testing.T) {
 	t.Parallel()
 	raw := []byte("refs/tags/x\x00sha\x00commit\x00\x00\x000\x00 \x00\x00\x00\x00\x00subj\x00body\x00")
@@ -155,8 +153,7 @@ func TestParseRefRows_NULFramingMalformed(t *testing.T) {
 	}
 }
 
-// TestParseRefRows_WorktreePathComposesToNFC is the tier-1 positive: %(worktreepath) is an absolute
-// worktree directory, so a decomposed spelling in git's own output must come back composed.
+// TestParseRefRows_WorktreePathComposesToNFC: %(worktreepath) is an absolute directory (tier 1), so a decomposed spelling comes back composed.
 func TestParseRefRows_WorktreePathComposesToNFC(t *testing.T) {
 	t.Parallel()
 	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"

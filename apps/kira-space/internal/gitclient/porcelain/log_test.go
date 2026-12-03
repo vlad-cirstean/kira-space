@@ -38,8 +38,7 @@ func TestRevSetArgs_ExcludeStashAddsExcludeStashBeforeAll(t *testing.T) {
 	}
 }
 
-// TestRevSetArgs_HeadScopeNeverExcludes proves the `head` scope emits neither exclusion — it never
-// walks `--all` at all, so an exclusion would be meaningless.
+// TestRevSetArgs_HeadScopeNeverExcludes: the `head` scope never walks `--all`, so an exclusion would be meaningless.
 func TestRevSetArgs_HeadScopeNeverExcludes(t *testing.T) {
 	t.Parallel()
 	got := porcelain.RevSetArgs(porcelain.WalkSpec{Scope: "head", ExcludeStash: true})
@@ -49,8 +48,7 @@ func TestRevSetArgs_HeadScopeNeverExcludes(t *testing.T) {
 	}
 }
 
-// TestRevSetArgs_RangeNeverExcludes proves a ranged walk emits neither exclusion either, same
-// reasoning as the head scope.
+// TestRevSetArgs_RangeNeverExcludes: a ranged walk emits neither exclusion, like the head scope.
 func TestRevSetArgs_RangeNeverExcludes(t *testing.T) {
 	t.Parallel()
 	got := porcelain.RevSetArgs(porcelain.WalkSpec{Range: &porcelain.RangeSpec{Base: "main", Branch: "topic"}, ExcludeStash: true})
@@ -60,8 +58,7 @@ func TestRevSetArgs_RangeNeverExcludes(t *testing.T) {
 	}
 }
 
-// TestRevSetArgs_IncludeStashShasAppendAfterExcludes proves stash-sha injection still
-// lands after the exclude/--all tokens, unaffected by additions.
+// TestRevSetArgs_IncludeStashShasAppendAfterExcludes: stash shas still land after the exclude/--all tokens.
 func TestRevSetArgs_IncludeStashShasAppendAfterExcludes(t *testing.T) {
 	t.Parallel()
 	got := porcelain.RevSetArgs(porcelain.WalkSpec{Scope: "all", IncludeStash: true, StashShas: []string{"deadbeef"}})
@@ -240,8 +237,7 @@ func TestLog_HandAuthoredEdgeCases(t *testing.T) {
 		}
 	})
 
-	// a real `--depth 1` clone's boundary commit carries a bare "grafted" %D token ahead of
-	// the real ref tokens — it must be ignored, not fail ParseLogRecord for the whole walk.
+	// A real `--depth 1` clone's boundary commit carries a bare "grafted" %D token before the ref tokens: ignored, not a ParseLogRecord failure.
 	t.Run("shallowGrafted", func(t *testing.T) {
 		recs := parseFixture(t, "log/shallowGrafted.bin")
 		if len(recs) != 1 {

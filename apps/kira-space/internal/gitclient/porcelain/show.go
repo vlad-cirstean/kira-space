@@ -7,8 +7,7 @@ import (
 	"unicode/utf8"
 )
 
-// ShowMetadataArgs is commit.detail's first spawn: the log walk's own format, so its parser
-// (ParseLogRecord) is exactly the one that already exists, resolved.
+// ShowMetadataArgs is commit.detail's first spawn: the log walk's format, so ParseLogRecord parses it unchanged.
 func ShowMetadataArgs(sha string) []string {
 	return []string{"show", "-s", "--decorate=full", "-z", "--format=" + LogFormat, sha, "--"}
 }
@@ -16,9 +15,8 @@ func ShowMetadataArgs(sha string) []string {
 // bodyAndSignatureFieldCount is bodyAndSignatureFormat's own field count.
 const bodyAndSignatureFieldCount = 4
 
-// bodyAndSignatureFormat is upstream's own %G?/%GS/%(trailers)/%b format, NUL-delimited: trailer
-// values and the signer name are attacker-controlled and can carry 0x1f, while NUL never appears
-// in a field (git truncates message text at an embedded NUL).
+// bodyAndSignatureFormat is %G?/%GS/%(trailers)/%b, NUL-delimited: trailer values and the signer name are attacker-controlled
+// and can carry 0x1f, while NUL never appears in a field (git truncates message text at a NUL).
 const bodyAndSignatureFormat = "%G?%x00%GS%x00%(trailers:only=true,unfold=true)%x00%b"
 
 // ShowBodyAndSignatureArgs is commit.detail's second spawn: the minimal `show` that reads
@@ -27,24 +25,22 @@ func ShowBodyAndSignatureArgs(sha string) []string {
 	return []string{"show", "-s", "-z", "--format=" + bodyAndSignatureFormat, sha, "--"}
 }
 
-// SignatureStatus mirrors @kira/git-ipc's own SignatureStatus — `%G?`'s raw one-letter code.
+// SignatureStatus mirrors @kira/git-ipc's SignatureStatus: `%G?`'s raw one-letter code.
 type SignatureStatus string
 
-// CommitSignature mirrors @kira/git-ipc's own signature shape.
+// CommitSignature mirrors @kira/git-ipc's signature shape.
 type CommitSignature struct {
 	Status SignatureStatus `json:"status"`
 	Signer string          `json:"signer"`
 }
 
-// CommitTrailer mirrors @kira/git-ipc's own CommitTrailer.
+// CommitTrailer mirrors @kira/git-ipc's CommitTrailer.
 type CommitTrailer struct {
 	Token string `json:"token"`
 	Value string `json:"value"`
 }
 
-// CommitDetail is commit.detail's own wire result — structurally matches @kira/git-ipc's
-// 'commit.detail' result field for field. Files is ParseNameStatusRecords' output, always in
-// --name-status order.
+// CommitDetail is commit.detail's wire result, matching @kira/git-ipc field for field. Files is ParseNameStatusRecords' output in --name-status order.
 type CommitDetail struct {
 	SHA         string          `json:"sha"`
 	Parents     []string        `json:"parents"`
@@ -59,9 +55,7 @@ type CommitDetail struct {
 	Files       []FileChange    `json:"files"`
 }
 
-// ParseTrailerBlock splits git's own `%(trailers:only=true,unfold=true)` output — one trailer per
-// line, already unfolded — into structured CommitTrailer rows. Blank lines (a commit with no
-// trailers produces an empty field) are skipped.
+// ParseTrailerBlock splits `%(trailers:only=true,unfold=true)` output (one unfolded trailer per line) into CommitTrailer rows, skipping blank lines.
 func ParseTrailerBlock(raw []byte) []CommitTrailer {
 	var out []CommitTrailer
 	for _, line := range strings.Split(string(raw), "\n") {
@@ -70,8 +64,7 @@ func ParseTrailerBlock(raw []byte) []CommitTrailer {
 		}
 		idx := strings.Index(line, ": ")
 		if idx < 0 {
-			// Malformed relative to git's own promised shape — kept verbatim as a valueless
-			// trailer rather than dropped, so a caller still sees every line git reported.
+			// Malformed relative to git's promised shape: kept as a valueless trailer so a caller sees every line git reported.
 			out = append(out, CommitTrailer{Token: line})
 			continue
 		}
@@ -90,9 +83,8 @@ func isFoldedContinuation(line string) bool {
 	return unicode.IsSpace(r)
 }
 
-// SplitTrailerBlock removes the trailer paragraph `%b` still contains, matching @kira/git-core
-// model/diff.ts: drop the final paragraph iff trailers were returned and every line is a trailer
-// (`^[A-Za-z][A-Za-z0-9-]*:`) or a folded continuation. Otherwise body is unchanged.
+// SplitTrailerBlock removes the trailer paragraph `%b` still contains, matching @kira/git-core model/diff.ts:
+// drop the final paragraph iff trailers were returned and every line is a trailer (`^[A-Za-z][A-Za-z0-9-]*:`) or a folded continuation.
 func SplitTrailerBlock(body string, trailers []CommitTrailer) string {
 	if len(trailers) == 0 {
 		return body
@@ -122,9 +114,8 @@ func SplitTrailerBlock(body string, trailers []CommitTrailer) string {
 	return strings.Join(before, "\n")
 }
 
-// ParseShowBodyAndSignature parses ShowBodyAndSignatureArgs' own raw `-z`-terminated record:
-// signature status/signer, structured trailers, and body with its trailer paragraph already
-// removed.
+// ParseShowBodyAndSignature parses ShowBodyAndSignatureArgs' raw `-z`-terminated record: signature status/signer,
+// structured trailers, and the body without its trailer paragraph.
 func ParseShowBodyAndSignature(raw []byte) (CommitSignature, []CommitTrailer, string, error) {
 	fields, err := splitOneNULRecord(raw, bodyAndSignatureFieldCount)
 	if err != nil {

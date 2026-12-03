@@ -263,8 +263,6 @@ func TestSession_StalenessGuard_RefsChangedBetweenPages(t *testing.T) {
 	}
 }
 
-// --- cancellation, against a deterministic fake process --------------------------------------
-
 // blockingProcess simulates a paused `git log` whose stdout has nothing more buffered — Read
 // blocks until Close (a real cancellation must kill it to unblock).
 type blockingProcess struct {

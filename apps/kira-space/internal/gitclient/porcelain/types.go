@@ -1,19 +1,16 @@
-// Package porcelain is the log walk's own porcelain layer: the -z/%x1f record splitter, the log
-// record format and its argv builders, decoration classification, and the ref snapshot the paged
-// walk's --skip resume guards itself with. Nothing else — status/diff/stash/refs.list's own parser
-// each land with the RPC that reads them.
+// Package porcelain holds the git output parsers and argv builders: record splitting, the log format, decoration classification,
+// ref/status/diff/stash parsing, and the ref snapshot guarding the paged walk's --skip resume.
 package porcelain
 
-// CommitIdentity is a commit's author or committer identity — structurally matching
-// @kira/git-ipc's own CommitIdentity (contract.ts). JSON tags: unused by FlatBuffers
-// packing, load-bearing once commit.detail crosses this struct as plain JSON.
+// CommitIdentity is a commit's author or committer identity, matching @kira/git-ipc's CommitIdentity (contract.ts).
+// JSON tags matter once commit.detail crosses this struct as JSON.
 type CommitIdentity struct {
 	Name      string `json:"name"`
 	Email     string `json:"email"`
 	Timestamp int64  `json:"timestamp"` // unix seconds
 }
 
-// DecorationRefKind is DecorationRef's own discriminant, mirroring @kira/git-ipc's union verbatim.
+// DecorationRefKind is DecorationRef's discriminant, mirroring @kira/git-ipc's union.
 type DecorationRefKind string
 
 const (
@@ -24,9 +21,8 @@ const (
 	DecorationStash        DecorationRefKind = "stash"
 )
 
-// DecorationRef is one ref pointing at a commit, classified from `%D`'s output — structurally
-// matching @kira/git-ipc's own DecorationRef union: Name is meaningless for "head", IsHead is
-// meaningful only for "branch", Index only for "stash".
+// DecorationRef is one ref pointing at a commit, classified from `%D`, matching @kira/git-ipc's DecorationRef:
+// Name is meaningless for "head", IsHead only for "branch", Index only for "stash".
 type DecorationRef struct {
 	Kind   DecorationRefKind `json:"kind"`
 	Name   string            `json:"name,omitempty"`
@@ -34,8 +30,7 @@ type DecorationRef struct {
 	Index  int               `json:"index"`
 }
 
-// CommitRecord is one parsed `git log` record — the Go shape the paged walk, the store and the
-// packer all consume.
+// CommitRecord is one parsed `git log` record, consumed by the paged walk, the store and the packer.
 type CommitRecord struct {
 	SHA        string
 	Parents    []string // shas, in %P's own order
@@ -45,30 +40,24 @@ type CommitRecord struct {
 	Subject    string
 }
 
-// RangeSpec is a two-dot `<base>..<branch>` review range, declared here so WalkSpec can
-// carry it. Nothing sets it: the ranged walk is unsupported (`range` is refused on every method
-// that accepts one).
+// RangeSpec is a two-dot `<base>..<branch>` review range carried by WalkSpec. Nothing sets it: the ranged walk is unsupported.
 type RangeSpec struct {
 	Base   string
 	Branch string
 }
 
-// WalkSpec selects one walk's rev set — the single builder RevSetArgs/WalkArgs share across the
-// paged walk, the remaining-count query and tail scan (LogScanArgs), so all three agree on
-// exactly the same commits in exactly the same order.
+// WalkSpec selects one walk's rev set, the single builder RevSetArgs/WalkArgs share across the paged walk, the remaining-count query
+// and the tail scan (LogScanArgs) so all three see the same commits in the same order.
 type WalkSpec struct {
-	// Scope is "all" or "head" (the contract's own graph.scope values); "all" is the default when
-	// empty, matching server-side default.
+	// Scope is "all" or "head" (the contract's graph.scope values); empty means "all", the server default.
 	Scope string
-	// Range, when non-nil, walks Base..Branch instead of Scope's rev set. G3 never sets it.
+	// Range, when non-nil, walks Base..Branch instead of Scope's rev set.
 	Range *RangeSpec
-	// StashShas/IncludeStash: revSetArgs keeps upstream's stash parameters because WalkArgs is one
-	// builder shared by the walk, the count and the scan — G3 always passes IncludeStash=false,
-	// which is the "no stash rows" rev set (`--all`, no extra shas); G8 supplies real values.
+	// StashShas/IncludeStash: WalkArgs is one builder shared by the walk, count and scan, so it keeps the stash parameters;
+	// IncludeStash=false is the "no stash rows" rev set (`--all`, no extra shas).
 	StashShas    []string
 	IncludeStash bool
-	// ExcludeStash: when true, RevSetArgs also emits `--exclude=refs/stash` (the decidable "off"
-	// half of kiraSpace.stash.showInGraph, which has shipped inert). Populated server-side in
-	// gitrpc/graph.go from the repo's stored settings -- no wire change.
+	// ExcludeStash: when true, RevSetArgs also emits `--exclude=refs/stash` (the "off" half of kiraSpace.stash.showInGraph).
+	// Populated server-side in gitrpc/graph.go from stored settings; no wire change.
 	ExcludeStash bool
 }

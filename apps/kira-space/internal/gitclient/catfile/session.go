@@ -15,9 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 )
 
-// DefaultMaxBlobBytes bounds how large a blob Read will actually fetch — a size discovered via
-// --batch-check that exceeds this is reported as ErrTooLarge without ever asking --batch for the
-// content, so a caller can never be handed a multi-gigabyte allocation by surprise.
+// DefaultMaxBlobBytes bounds how large a blob Read fetches: a larger size from --batch-check is ErrTooLarge without asking
+// --batch for content, so a caller is never handed a multi-gigabyte allocation.
 const DefaultMaxBlobBytes = 10 << 20
 
 // ErrTooLarge is Read's outcome for an object whose size (known from --batch-check, checked
@@ -41,9 +40,8 @@ type Deps struct {
 	Dir     string
 }
 
-// persistentProcess is one long-lived `git cat-file` child, one request in flight under its mutex. Spawned
-// on the Session's context, not a request's, because gitclient.Runner ties process lifetime to the Start
-// context.
+// persistentProcess is one long-lived `git cat-file` child, one request in flight under its mutex. Spawned on the Session's
+// context, not a request's: gitclient.Runner ties process lifetime to the Start context.
 type persistentProcess struct {
 	runner   gitclient.Runner
 	gitPath  string
@@ -79,9 +77,8 @@ func (p *persistentProcess) ensureStarted() error {
 	return nil
 }
 
-// fail tears the current child down (a queued request behind this one, or the next call, gets a
-// fresh spawn attempt rather than hanging against a process that has already gone bad) and counts
-// toward the circuit breaker. Caller holds mu.
+// fail tears the current child down so the next call gets a fresh spawn instead of hanging on a bad process, and counts toward
+// the circuit breaker. Caller holds mu.
 func (p *persistentProcess) fail() {
 	if p.proc != nil {
 		_ = p.proc.Close()
@@ -90,9 +87,8 @@ func (p *persistentProcess) fail() {
 	p.failures++
 }
 
-// watchCtx closes proc once ctx is done. Process.Close is safe concurrently with Read/Write. Synchronous,
-// not async: a request ctx is cancelled when the handler returns, so an async watcher could close a healthy
-// process.
+// watchCtx closes proc once ctx is done (Process.Close is safe concurrently with Read/Write). Synchronous, not async:
+// a request ctx is cancelled when the handler returns, so an async watcher could close a healthy process.
 func watchCtx(ctx context.Context, proc gitclient.Process) (stop func() (fired bool)) {
 	closed := make(chan struct{})
 	stopAfter := context.AfterFunc(ctx, func() {
@@ -163,10 +159,8 @@ func (p *persistentProcess) requestPipelined(ctx context.Context, lines string, 
 		return err
 	}
 	stop := watchCtx(ctx, p.proc)
-	// stdin is captured into a local before the goroutine starts, not read as p.stdin from
-	// inside it: fail() (below, and the new early call on a respErr) nils p.stdin under mu as soon
-	// as readResp returns, which could otherwise race this goroutine's own unsynchronized read of
-	// that same field against a p that has already moved on.
+	// stdin is captured into a local, not read as p.stdin inside the goroutine: fail() nils p.stdin under mu once readResp
+	// returns, which would race this goroutine's read.
 	stdin := p.stdin
 	writeErrCh := make(chan error, 1)
 	go func() {
@@ -236,10 +230,8 @@ func NewSession(deps Deps, maxBlobBytes int64) *Session {
 	}
 }
 
-// Check resolves rev via --batch-check alone — no content is ever read. Returns ErrMissing when
-// git could not resolve rev. ctx can cancel a stalled reply — a hung child, or a partial
-// clone's lazy blob fetch from its promisor remote — without blocking this caller, and every other
-// caller queued behind it on the persistent process's own mutex, forever.
+// Check resolves rev via --batch-check alone; no content is read. Returns ErrMissing when git cannot resolve rev. ctx can cancel
+// a stalled reply (hung child, or a partial clone's lazy blob fetch) without blocking this caller and everyone queued behind it.
 func (s *Session) Check(ctx context.Context, rev string) (ObjectInfo, error) {
 	if strings.Contains(rev, "\n") {
 		return ObjectInfo{}, ErrInvalidRev
@@ -314,8 +306,7 @@ func (s *Session) Read(ctx context.Context, rev string) (ObjectInfo, []byte, err
 			return rerr
 		}
 		if batchInfo.Size > s.maxBlobBytes {
-			// Still consumed exactly per readContent's own framing (Size bytes plus the trailing
-			// LF) so the process's own stdout stream stays in sync for the next request.
+			// Still consumed per readContent's framing (Size bytes plus the trailing LF) so stdout stays in sync for the next request.
 			tooLarge = true
 			_, rerr = io.CopyN(io.Discard, r, batchInfo.Size+1)
 			return rerr

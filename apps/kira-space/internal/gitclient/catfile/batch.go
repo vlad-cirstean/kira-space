@@ -20,9 +20,8 @@ type ObjectInfo struct {
 // a process failure.
 var ErrMissing = errors.New("catfile: object missing")
 
-// readHeader reads one header line and reports found. Non-found is detected by the line's suffix
-// (`missing`, `ambiguous`), not field count: git echoes the input verbatim first, and a `<rev>:<path>`
-// input can contain spaces.
+// readHeader reads one header line and reports found. Non-found is detected by the line's suffix (`missing`, `ambiguous`), not field count:
+// git echoes the input first, and a `<rev>:<path>` input can contain spaces.
 func readHeader(r *bufio.Reader) (ObjectInfo, bool, error) {
 	line, err := r.ReadString('\n')
 	if err != nil {
@@ -43,8 +42,7 @@ func readHeader(r *bufio.Reader) (ObjectInfo, bool, error) {
 	return ObjectInfo{OID: fields[0], Type: fields[1], Size: size}, true, nil
 }
 
-// readContent reads exactly n bytes of object content plus the protocol's own trailing LF —
-// `--batch`'s framing after a found header (catFile.ts's own two-phase state machine, ported).
+// readContent reads exactly n bytes of object content plus the trailing LF that `--batch` frames after a found header.
 func readContent(r *bufio.Reader, n int64) ([]byte, error) {
 	buf := make([]byte, n)
 	if _, err := io.ReadFull(r, buf); err != nil {

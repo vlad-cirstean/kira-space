@@ -63,8 +63,7 @@ func (b *repoBuilder) git(args ...string) string {
 	return string(out)
 }
 
-// commit writes name with content, stages it and commits with message, at a fixed, strictly
-// increasing author/committer date — the plumbing every topology below is built from.
+// commit writes name with content, stages and commits it at a fixed, strictly increasing date; every topology builds from it.
 func (b *repoBuilder) commit(name, content, message string) string {
 	b.t.Helper()
 	if err := os.WriteFile(filepath.Join(b.dir, name), []byte(content), 0o644); err != nil {
@@ -140,8 +139,7 @@ func (b *repoBuilder) chmodExecutable(name string) {
 	}
 }
 
-// replaceWithSymlink removes name (already tracked as a regular file) and recreates it as a
-// symlink — the "T" (type change) name-status letter's own real-world cause.
+// replaceWithSymlink replaces tracked regular file name with a symlink: the real cause of the "T" name-status letter.
 func (b *repoBuilder) replaceWithSymlink(name, target string) {
 	b.t.Helper()
 	full := filepath.Join(b.dir, name)
@@ -153,8 +151,7 @@ func (b *repoBuilder) replaceWithSymlink(name, target string) {
 	}
 }
 
-// commitStaged commits whatever is currently staged, at a fixed, strictly increasing date — the
-// multi-file-op counterpart to commit() (which stages exactly one new/changed file itself).
+// commitStaged commits whatever is staged at a fixed, strictly increasing date; commit() stages exactly one file.
 func (b *repoBuilder) commitStaged(message string) string {
 	b.t.Helper()
 	when := b.commitTime().Format(time.RFC3339)
@@ -320,7 +317,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 
 	allScope := porcelain.WalkSpec{Scope: "all"}
 
-	// --- log/linear.bin: three sequential commits, no branches, no merges. ---
+	// log/linear.bin: three sequential commits, no branches, no merges.
 	{
 		b := newRepoBuilder(t)
 		b.commit("a.txt", "a\n", "first commit")
@@ -329,7 +326,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "log/linear.bin", captureLog(t, b.dir, allScope))
 	}
 
-	// --- log/branchy.bin: a merge, a surviving feature branch, a lightweight tag. ---
+	// log/branchy.bin: a merge, a surviving feature branch, a lightweight tag.
 	{
 		b := newRepoBuilder(t)
 		base := b.commit("base.txt", "base\n", "base commit")
@@ -343,7 +340,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "log/branchy.bin", captureLog(t, b.dir, allScope))
 	}
 
-	// --- log/crissCross.bin: two merge commits, each with two parents, criss-crossing branches a/b. ---
+	// log/crissCross.bin: two merge commits, each with two parents, criss-crossing branches a/b.
 	{
 		b := newRepoBuilder(t)
 		b.commit("base.txt", "base\n", "base commit")
@@ -361,7 +358,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "log/crissCross.bin", captureLog(t, b.dir, allScope))
 	}
 
-	// --- log/octopus.bin: one commit with three parents. ---
+	// log/octopus.bin: one commit with three parents.
 	{
 		b := newRepoBuilder(t)
 		base := b.commit("base.txt", "base\n", "base commit")
@@ -377,7 +374,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "log/octopus.bin", captureLog(t, b.dir, allScope))
 	}
 
-	// --- handAuthored: the four edge cases no generated topology produces on its own. ---
+	// handAuthored: the four edge cases no generated topology produces on its own.
 	{
 		b := newRepoBuilder(t)
 		b.commit("a.txt", "a\n", "")
@@ -417,7 +414,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "log/shallowGrafted.bin", captureLog(t, cloneDir, allScope))
 	}
 
-	// --- diffTree/renameWithEdit: a rename with a one-line edit (probe framing). ---
+	// diffTree/renameWithEdit: a rename with a one-line edit (probe framing).
 	{
 		b := newRepoBuilder(t)
 		content := ""
@@ -441,8 +438,8 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "diffTree/renameWithEdit.nameStatus.bin", captureNameStatus(t, b.dir, &parent, head))
 	}
 
-	// --- diffTree/mixed: add, modify, delete, copy (source also modified, so -C alone finds it),
-	// type change, and a binary file's own -\t-\t framing, all in one commit. ---
+	// diffTree/mixed: add, modify, delete, copy (source also modified, so -C alone finds it),
+	// type change, and a binary file's own -\t-\t framing, all in one commit.
 	{
 		b := newRepoBuilder(t)
 		b.writeFile("modified.txt", "line1\nline2\nline3\n")
@@ -480,7 +477,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "diffTree/mixed.nameStatus.bin", captureNameStatus(t, b.dir, &parent, head))
 	}
 
-	// --- diff/*.bin: one file's own unified patch, probe shapes. ---
+	// diff/*.bin: one file's own unified patch, probe shapes.
 	{
 		b := newRepoBuilder(t)
 		parent := b.commit("file.txt", "line1\nline2\nline3\n", "add file.txt")
@@ -563,7 +560,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "diff/blankContextSuppressed.bin", captureRaw(t, b.dir, args))
 	}
 
-	// --- show/*.bin: the %G?/%GS/%(trailers)/%b record, body last. ---
+	// show/*.bin: the %G?/%GS/%(trailers)/%b record, body last.
 	{
 		b := newRepoBuilder(t)
 		sha := b.commitSigned("signed.txt", "content\n", "Signed commit")
@@ -588,8 +585,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 
 	{
 		b := newRepoBuilder(t)
-		// %(upstream) needs a real remote.<name>.fetch refspec to map a merge ref onto a
-		// remote-tracking one — a fake, never-dialled URL is enough (nothing here ever fetches).
+		// %(upstream) needs a real remote.<name>.fetch refspec to map a merge ref to a remote-tracking one; a never-dialled URL suffices.
 		b.git("remote", "add", "origin", "https://example.invalid/repo.git")
 		base := b.commit("base.txt", "base\n", "base commit")
 		b.updateRef("refs/remotes/origin/main", base)
@@ -621,15 +617,15 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "refs/tags.bin", captureRaw(t, b.dir, porcelain.TagRefsArgs()))
 	}
 
-	// --- status/clean.bin: nothing dirty at all. ---
+	// status/clean.bin: nothing dirty at all.
 	{
 		b := newRepoBuilder(t)
 		b.commit("a.txt", "a\n", "initial")
 		writeFixture(t, "status/clean.bin", captureRaw(t, b.dir, porcelain.StatusArgs()))
 	}
 
-	// --- status/mixed.bin: a staged add, an unstaged modify and an untracked file together —
-	// exercising every '1'/'?' marker and branch.ab absence (no upstream) at once. ---
+	// status/mixed.bin: a staged add, an unstaged modify and an untracked file together —
+	// exercising every '1'/'?' marker and branch.ab absence (no upstream) at once.
 	{
 		b := newRepoBuilder(t)
 		b.commit("a.txt", "a\n", "initial")
@@ -640,7 +636,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "status/mixed.bin", captureRaw(t, b.dir, porcelain.StatusArgs()))
 	}
 
-	// --- status/renamed.bin: a staged rename, the '2' record's own two-NUL-chunk framing. ---
+	// status/renamed.bin: a staged rename, the '2' record's own two-NUL-chunk framing.
 	{
 		b := newRepoBuilder(t)
 		b.commit("old.txt", "line one\nline two\nline three\n", "initial")
@@ -648,7 +644,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "status/renamed.bin", captureRaw(t, b.dir, porcelain.StatusArgs()))
 	}
 
-	// --- status/unmerged.bin: a real merge conflict, the 'u' record. ---
+	// status/unmerged.bin: a real merge conflict, the 'u' record.
 	{
 		b := newRepoBuilder(t)
 		b.commit("f.txt", "line1\nline2\nline3\n", "base")
@@ -661,7 +657,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "status/unmerged.bin", captureRaw(t, b.dir, porcelain.StatusArgs()))
 	}
 
-	// --- status/unborn.bin: a fresh repo with zero commits — probe "(initial)". ---
+	// status/unborn.bin: a fresh repo with zero commits — probe "(initial)".
 	{
 		dir := t.TempDir()
 		initCmd := exec.Command("git", "init", "-q", "-b", "main")
@@ -673,7 +669,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "status/unborn.bin", captureRaw(t, dir, porcelain.StatusArgs()))
 	}
 
-	// --- mergeTree/clean.bin: two branches touching disjoint files — no conflict. ---
+	// mergeTree/clean.bin: two branches touching disjoint files — no conflict.
 	{
 		b := newRepoBuilder(t)
 		base := b.commit("f.txt", "line1\nline2\nline3\n", "base")
@@ -685,7 +681,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "mergeTree/clean.bin", captureRawAllowExit(t, b.dir, porcelain.MergeTreeArgs(head, a, base), 0, 1))
 	}
 
-	// --- mergeTree/conflict.bin: the same line changed on both sides of the same base. ---
+	// mergeTree/conflict.bin: the same line changed on both sides of the same base.
 	{
 		b := newRepoBuilder(t)
 		base := b.commit("f.txt", "line1\nline2\nline3\n", "base")
@@ -723,8 +719,7 @@ func TestFixtures_Regenerate(t *testing.T) {
 		b.writeFile("b.txt", "b\nmodified\n")
 		b.stashPush("-m", "second stash")
 
-		// Both entries' own baseSha is `second` (HEAD at push time), not the first commit — each
-		// push happens after both commits have already landed.
+		// Both entries' baseSha is `second` (HEAD at push time): each push follows both commits.
 		writeFixture(t, "stash/twoEntry.list.bin", captureStashList(t, b.dir))
 		writeFixture(t, "stash/twoEntry.subjects.bin", captureStashBaseSubjects(t, b.dir, []string{second}))
 	}
@@ -739,8 +734,8 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "stash/storeRestored.bin", captureStashList(t, b.dir))
 	}
 
-	// --- stash/detached: a stash pushed from a detached HEAD — message "On (no branch): …",
-	// confirmed against real git 2.43 — Branch must resolve to nil, not "(no branch)". ---
+	// stash/detached: a stash pushed from a detached HEAD — message "On (no branch): …",
+	// confirmed against real git 2.43 — Branch must resolve to nil, not "(no branch)".
 	{
 		b := newRepoBuilder(t)
 		base := b.commit("a.txt", "a\n", "base commit")
@@ -750,8 +745,8 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "stash/detached.bin", captureStashList(t, b.dir))
 	}
 
-	// --- blame/committed.bin: an ordinary line from a non-root commit — `previous` present, no
-	// `boundary`. ---
+	// blame/committed.bin: an ordinary line from a non-root commit — `previous` present, no
+	// `boundary`.
 	{
 		b := newRepoBuilder(t)
 		b.commit("f.txt", "line one\n", "first commit")
@@ -759,16 +754,16 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "blame/committed.bin", captureRaw(t, b.dir, porcelain.BlameLineArgs("", "f.txt", 2)))
 	}
 
-	// --- blame/boundary.bin: a line from the repository's own first commit — `boundary`, no
-	// `previous` (probed against real git 2.43.0). ---
+	// blame/boundary.bin: a line from the repository's own first commit — `boundary`, no
+	// `previous` (probed against real git 2.43.0).
 	{
 		b := newRepoBuilder(t)
 		b.commit("f.txt", "line one\n", "first commit")
 		writeFixture(t, "blame/boundary.bin", captureRaw(t, b.dir, porcelain.BlameLineArgs("", "f.txt", 1)))
 	}
 
-	// --- blame/uncommitted.bin: an unstaged, on-disk edit — the all-zero sha sentinel, synthetic
-	// "Not Committed Yet" identity (probed verbatim). ---
+	// blame/uncommitted.bin: an unstaged, on-disk edit — the all-zero sha sentinel, synthetic
+	// "Not Committed Yet" identity (probed verbatim).
 	{
 		b := newRepoBuilder(t)
 		b.commit("f.txt", "line one\n", "first commit")

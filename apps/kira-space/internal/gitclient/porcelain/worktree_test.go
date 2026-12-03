@@ -106,8 +106,7 @@ func TestParseWorktreeList_NewlineInPath(t *testing.T) {
 	}
 }
 
-// TestParseWorktreeList_UnknownAttributeIgnored: a future git version's own new attribute line must
-// never abort parsing or be misfiled onto an adjacent field (own WorktreeEntry doc comment).
+// TestParseWorktreeList_UnknownAttributeIgnored: a future attribute line must neither abort parsing nor land on an adjacent field.
 func TestParseWorktreeList_UnknownAttributeIgnored(t *testing.T) {
 	t.Parallel()
 	raw := nul(
@@ -134,8 +133,7 @@ func TestParseWorktreeList_TruncatedInput(t *testing.T) {
 	if err != nil || len(records) != 1 {
 		t.Fatalf("records=%+v err=%v", records, err)
 	}
-	// A record missing its closing double-NUL (process killed after the last attribute's own single
-	// NUL) — still flushed as one complete record, not silently dropped.
+	// A record missing its closing double NUL (process killed after the last attribute) is still flushed, not dropped.
 	truncated := nul("worktree /repo", "HEAD aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "branch refs/heads/main")
 	records, err = porcelain.ParseWorktreeList(truncated)
 	if err != nil || len(records) != 1 || records[0].Path != "/repo" {

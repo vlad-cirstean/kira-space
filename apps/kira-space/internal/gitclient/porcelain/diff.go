@@ -7,9 +7,8 @@ import (
 	"strconv"
 )
 
-// FileDiffArgs is one file's unified patch, from a commit against a chosen parent (pathspec rule:
-// originalPath must be named alongside path for a rename to render as a rename rather than a
-// whole-file add). from == nil selects a root commit's diff against the empty tree.
+// FileDiffArgs is one file's unified patch from a commit against a chosen parent. originalPath must be named alongside path
+// for a rename to render as a rename; from == nil diffs a root commit against the empty tree.
 func FileDiffArgs(from *string, to, path string, originalPath *string) []string {
 	args := []string{
 		"diff-tree", "-r", "-p", "-M", "-C", "--no-commit-id",
@@ -25,10 +24,8 @@ func FileDiffArgs(from *string, to, path string, originalPath *string) []string 
 	return args
 }
 
-// WorktreeDiffArgs is the drift re-map's own spawn: rev's version of path against the
-// working tree, renames turned off (a re-map only ever tracks one path, never a rename it did not
-// ask about). No --no-optional-locks — after the subcommand it is git-level only and
-// exits 129; buildArgv already places it correctly ahead of "diff".
+// WorktreeDiffArgs is the drift re-map spawn: rev's version of path against the working tree, renames off (a re-map tracks one path).
+// No --no-optional-locks: after the subcommand it is git-level only and exits 129; buildArgv places it ahead of "diff".
 func WorktreeDiffArgs(rev, path string) []string {
 	return []string{
 		"diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "-z", "--unified=3",
@@ -36,7 +33,7 @@ func WorktreeDiffArgs(rev, path string) []string {
 	}
 }
 
-// DiffLineKind mirrors @kira/git-ipc's own DiffLineKind verbatim.
+// DiffLineKind mirrors @kira/git-ipc's DiffLineKind.
 type DiffLineKind string
 
 const (
@@ -45,8 +42,7 @@ const (
 	LineDel     DiffLineKind = "del"
 )
 
-// DiffLine mirrors @kira/git-ipc's own DiffLine — OldLine/NewLine are Go pointers with omitempty
-// (undefined on the wire when not meaningful for Kind).
+// DiffLine mirrors @kira/git-ipc's DiffLine; OldLine/NewLine are omitempty pointers (undefined on the wire when not meaningful for Kind).
 type DiffLine struct {
 	Kind           DiffLineKind `json:"kind"`
 	Text           string       `json:"text"`
@@ -55,7 +51,7 @@ type DiffLine struct {
 	NoNewlineAtEof bool         `json:"noNewlineAtEof"`
 }
 
-// DiffHunk mirrors @kira/git-ipc's own DiffHunk verbatim.
+// DiffHunk mirrors @kira/git-ipc's DiffHunk.
 type DiffHunk struct {
 	OldStart int        `json:"oldStart"`
 	OldLines int        `json:"oldLines"`
@@ -65,22 +61,19 @@ type DiffHunk struct {
 	Lines    []DiffLine `json:"lines"`
 }
 
-// ParsedBodyKind is ParsedBody's own discriminant — a narrower set than the wire's FileDiffBody:
-// the binary arm here carries object ids, not byte sizes, and there is no
-// tooLarge arm at all — both are decisions only gitsession.FileDiff (which owns the cat-file round
-// trip and the size cap) can make.
+// ParsedBodyKind is ParsedBody's discriminant, narrower than the wire's FileDiffBody: the binary arm carries object ids, not sizes,
+// and there is no tooLarge arm; only gitsession.FileDiff (cat-file round trip, size cap) decides those.
 type ParsedBodyKind string
 
 const (
 	ParsedText   ParsedBodyKind = "text"
 	ParsedBinary ParsedBodyKind = "binary"
-	// ParsedLFSPointer is the LFS sniff's own outcome: a single-hunk, whole-content add/replace
-	// whose reconstructed new-side text matches the LFS pointer spec's first three required lines.
+	// ParsedLFSPointer: a single-hunk whole-content add/replace whose new-side text matches the LFS pointer spec's first three lines.
 	ParsedLFSPointer ParsedBodyKind = "lfsPointer"
 	ParsedEmpty      ParsedBodyKind = "empty"
 )
 
-// ParsedBody is ParseFileDiffBody's own result.
+// ParsedBody is ParseFileDiffBody's result.
 type ParsedBody struct {
 	Kind ParsedBodyKind
 
@@ -91,15 +84,13 @@ type ParsedBody struct {
 	LFSOID   string // ParsedLFSPointer — verbatim after "oid " (e.g. "sha256:<hex>")
 	LFSBytes int64  // ParsedLFSPointer — the pointer's own "size" field
 
-	// EmptyReason is "modeChangeOnly" (old mode/new mode, nothing else) or "identical" (every
-	// other empty-body case: a pure rename/copy with no content edit, or a header this package
-	// could not find any content marker after).
+	// EmptyReason is "modeChangeOnly" (mode change, nothing else) or "identical" (any other empty body: a pure rename/copy,
+	// or a header with no content marker).
 	EmptyReason string
 }
 
-// FileDiffBodyKind mirrors @kira/git-ipc's own FileDiffBody discriminant verbatim — including
-// "tooLarge", which ParseFileDiffBody itself never produces (domain cap is applied by
-// gitsession, over the raw patch bytes this package never sees the size limit of).
+// FileDiffBodyKind mirrors @kira/git-ipc's FileDiffBody discriminant, including "tooLarge", which ParseFileDiffBody never
+// produces: gitsession applies the cap over the raw patch.
 type FileDiffBodyKind string
 
 const (
@@ -131,15 +122,11 @@ type FileDiffBody struct {
 var indexLineRe = regexp.MustCompile(`^index ([0-9a-f]+)\.\.([0-9a-f]+)(?: \d+)?$`)
 var hunkHeaderRe = regexp.MustCompile(`^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?(.*)$`)
 
-// lfsPointerRe matches the LFS pointer spec's three required lines, at the start of the
-// reconstructed new-side text — trailing custom extension lines (the spec allows them) are not
-// required to be absent.
+// lfsPointerRe matches the LFS pointer spec's three required lines at the start of the new-side text; trailing extension lines are allowed.
 var lfsPointerRe = regexp.MustCompile(`^version https://git-lfs\.github\.com/spec/v1\noid (sha256:[0-9a-f]{64})\nsize (\d+)(?:\n|$)`)
 
-// ParseFileDiffBody parses one file's unified patch (FileDiffArgs' own stdout — always exactly one
-// file, since the argv always pathspecs to it) into ParsedBody. The hunk state machine enforces
-// its own counts invariant: a hunk whose header disagrees with its actual line counts is an error,
-// never a half-rendered result (CLAUDE.md's "no skipped validation").
+// ParseFileDiffBody parses one file's unified patch (FileDiffArgs' stdout, exactly one file) into ParsedBody. A hunk whose header
+// disagrees with its line counts is an error, never a half-rendered result.
 func ParseFileDiffBody(raw []byte) (ParsedBody, error) {
 	if len(raw) == 0 {
 		return ParsedBody{Kind: ParsedEmpty, EmptyReason: "identical"}, nil
@@ -183,10 +170,8 @@ func ParseFileDiffBody(raw []byte) (ParsedBody, error) {
 	return ParsedBody{Kind: ParsedEmpty, EmptyReason: "identical"}, nil
 }
 
-// lfsOrText applies the LFS sniff to a fully-parsed hunk list: exactly one hunk, every line a
-// deletion or an addition (a pure add — a brand-new pointer file — or a pure replace — an existing
-// pointer's oid changing; never a partial edit, which real LFS tooling never produces), whose
-// reconstructed new-side text matches the pointer spec.
+// lfsOrText applies the LFS sniff to parsed hunks: exactly one hunk of only deletions or additions (a new pointer file, or a replaced oid;
+// real LFS tooling never partially edits), whose new-side text matches the pointer spec.
 func lfsOrText(hunks []DiffHunk) ParsedBody {
 	if len(hunks) == 1 {
 		hunk := hunks[0]
@@ -274,10 +259,8 @@ func parseOneHunk(m [][]byte, rest [][]byte) (DiffHunk, int, error) {
 	consumed := 0
 	for consumed < len(rest) {
 		line := rest[consumed]
-		// A "\ No newline at end of file" marker always attaches to the line immediately before
-		// it — checked ahead of the counts-satisfied break below, since it can trail the very
-		// last line a satisfied count already accepted (probe: both sides of a modified
-		// no-trailing-newline file each carry their own marker).
+		// A "\ No newline at end of file" marker attaches to the line before it, checked ahead of the counts-satisfied break since it can
+		// trail the last accepted line (each side of a modified no-trailing-newline file has its own marker).
 		if len(line) > 0 && line[0] == '\\' {
 			if len(hunk.Lines) == 0 {
 				return DiffHunk{}, 0, fmt.Errorf("porcelain: %q with no preceding line", line)
@@ -330,9 +313,8 @@ func parseOneHunk(m [][]byte, rest [][]byte) (DiffHunk, int, error) {
 	return hunk, consumed, nil
 }
 
-// HasDeletedPostImage reports whether raw (WorktreeDiffArgs' own stdout) shows a real, on-disk
-// deletion — "deleted file mode" or "+++ /dev/null" appearing before the first hunk header — the
-// un-indexed-but-on-disk case (a never-tracked path, or an identical file) never sets either.
+// HasDeletedPostImage reports whether raw (WorktreeDiffArgs' stdout) shows an on-disk deletion ("deleted file mode" or "+++ /dev/null"
+// before the first hunk); a never-tracked or identical file sets neither.
 func HasDeletedPostImage(raw []byte) bool {
 	lines := bytes.Split(raw, []byte("\n"))
 	for _, line := range lines {
