@@ -36,7 +36,7 @@ const (
 	AdeSetupFailed  = "failed"
 )
 
-// AdeTask is one row of ade_tasks; EntryStepID is the step last entered ("done" when finished, "" without a workflow).
+// AdeTask is one ade_tasks row; EntryStepID is the last entered step ("done" or "").
 type AdeTask struct {
 	ID           string
 	Kind         string
@@ -54,10 +54,10 @@ type AdeTask struct {
 	Color        int // slot 0-9
 	CreatedAt    int64
 	ArchivedAt   *int64
-	// ParentID is the orchestrator that spawned the task; "" for any other task.
+	// ParentID is the spawning orchestrator; "" otherwise.
 	ParentID string
-	// StatusID is the task's status; StatusBy says who set it (AdeStatusBy*). StatusStep is the step key
-	// whose status the engine last applied ("done" when finished, "" not started).
+	// StatusBy says who set StatusID (AdeStatusBy*); StatusStep is the step the engine last applied
+	// ("done", "" unstarted).
 	StatusID   string
 	StatusBy   string
 	StatusStep string
@@ -87,7 +87,7 @@ type AdeTaskPatch struct {
 	StatusID *string
 }
 
-// AdeTaskBranch is one row of ade_task_branches. Name "" = branch not created yet.
+// AdeTaskBranch is one row of ade_task_branches; Name "" means not created yet.
 type AdeTaskBranch struct {
 	ID         string
 	TaskID     string
@@ -95,17 +95,16 @@ type AdeTaskBranch struct {
 	Name       string
 	Kind       string
 	Base       string
-	// BaseBranchID is the live planner branch this one stacks on ("" = none); Base then holds that
-	// branch's name ("" while it is a draft).
+	// BaseBranchID is the live planner branch this stacks on ("" = none); Base holds its name.
 	BaseBranchID string
-	// BasePendingFrom is the display name of the previous base while a Change base has no verified
-	// rebase yet ("" otherwise).
+	// BasePendingFrom is the previous base's display name while a Change base awaits a verified
+	// rebase.
 	BasePendingFrom string
 	QueuedAfter     string
 	Position        int
 	HadCommits      bool
-	// RecountCommits marks a had_commits counted against main on an upgraded stacked or
-	// non-main-based row; the next board build recounts it against the resolved base.
+	// RecountCommits marks a had_commits counted against main on an upgraded row; the next board
+	// build recounts it.
 	RecountCommits bool
 	AddedAt        int64
 	MergedAt       *int64
@@ -115,13 +114,12 @@ type AdeTaskBranch struct {
 	Origin     string
 	// ChangeRequest is the PR recorded at archive; nil = none recorded.
 	ChangeRequest *AdeChangeRequest
-	// ReviewCommentsJSON holds the review comments moved off the branch at archive or detach; ""
-	// = no snapshot.
+	// ReviewCommentsJSON holds review comments moved off the branch at archive or detach.
 	ReviewCommentsJSON string
-	// WorktreeDir is the reserved worktree folder name (wt_<id>) under <home>/kira-space-wts/<repo>; "" until first needed.
+	// WorktreeDir is the reserved worktree folder (wt_<id>) under <home>/kira-space-wts/<repo>; ""
+	// until needed.
 	WorktreeDir string
-	// Adopted marks a row that shares a branch name another live row already owns. The
-	// owner row is the one with Adopted false.
+	// Adopted marks a row sharing a branch name another live row owns; the owner has Adopted false.
 	Adopted bool
 }
 
@@ -147,7 +145,7 @@ func (b AdeTaskBranch) Validate() error {
 	return nil
 }
 
-// AdeTaskPlanRow is one row of ade_task_plan; Day nil = Later, or Backlog when Backlog is set.
+// AdeTaskPlanRow is one ade_task_plan row; nil Day = Later, or Backlog when set.
 type AdeTaskPlanRow struct {
 	TaskID   string
 	Day      *string
@@ -171,8 +169,8 @@ type AdeRun struct {
 	StartedAt  *int64
 	FinishedAt *int64
 	Outcome    *AdeRunOutcome
-	// Purpose is AdeRunPurposeRebase for a rebase run (outside the workflow), AdeRunPurposeReview for
-	// a review round, "" for a step run.
+	// Purpose is AdeRunPurposeRebase (outside the workflow), AdeRunPurposeReview, or "" for a step
+	// run.
 	Purpose string
 	// SpecJSON is a rebase run's AdeRebaseSpec or a review round's AdeReviewSpec ("" otherwise).
 	SpecJSON string
@@ -198,7 +196,7 @@ type AdeReviewSpec struct {
 	GitRepoID string `json:"gitRepoId"`
 	Branch    string `json:"branch"`
 	Fallback  bool   `json:"fallback,omitempty"`
-	// AllowedTools are the target step's tools (implementer route); the reply and finish tools are added at launch.
+	// AllowedTools are the target step's tools; launch adds the reply and finish tools.
 	AllowedTools []string `json:"allowedTools,omitempty"`
 }
 
@@ -211,14 +209,12 @@ type AdeReview struct {
 	Rounds            int
 }
 
-// AdeRunOutcome is a run's stored end state: the shared outcome plus what the agent reported and
-// what git showed.
+// AdeRunOutcome is a run's stored end state: shared outcome, agent report and git facts.
 type AdeRunOutcome struct {
 	runoutcome.Outcome
 	Report *AgentReport `json:"report,omitempty"`
 	Rebase *RebaseFacts `json:"rebase,omitempty"`
-	// Route is where the run's result sent the step: next, end, stop, a later step id, `back:<step id>`
-	// for a loop to an earlier step or `retry` for one to the step itself.
+	// Route is where the result sent the step: next, end, stop, a step id, `back:<id>` or `retry`.
 	Route string `json:"route,omitempty"`
 }
 
@@ -266,8 +262,8 @@ type AdeRebaseSpec struct {
 	Review string `json:"review,omitempty"`
 }
 
-// AdeRebaseStack is one branch of a rebase run, root first. ParentRef is the ref it goes onto;
-// ParentBefore is the parent's tip before the run ("" for the root).
+// AdeRebaseStack is one rebase branch, root first: ParentRef is its new parent, ParentBefore the
+// parent's old tip.
 type AdeRebaseStack struct {
 	BranchID     string `json:"branchId"`
 	Name         string `json:"name"`
@@ -278,8 +274,8 @@ type AdeRebaseStack struct {
 	Before       string `json:"before"`
 }
 
-// AdeRunLaunch is a run's launch spec. Non-empty on a never-launched row (what the run needs once its
-// worktree gate opens) and on a run a restart stopped (ResumeID only, for Resume); launch clears it.
+// AdeRunLaunch is a run's launch spec, non-empty on a never-launched row or a restart-stopped run
+// (ResumeID only).
 type AdeRunLaunch struct {
 	// Note stays on the run while it runs.
 	Note string
@@ -302,7 +298,7 @@ const (
 	AdeRunReview = "review"
 )
 
-// AdeRunPatch holds only the run leaves the caller changes; nil = unchanged.
+// AdeRunPatch holds only what the caller changes; nil = unchanged.
 type AdeRunPatch struct {
 	State      *string
 	Note       *string
@@ -340,8 +336,8 @@ func (e AdeRepoEnv) Equal(o AdeRepoEnv) bool {
 	return e.Name == o.Name && e.DeployedShaScript == o.DeployedShaScript && e.DeployedShaRun.Equal(o.DeployedShaRun)
 }
 
-// AdeRepoConfig is a code repo joined with its import source and its repo file's nickname,
-// integration branches and environments. A repo without a file carries the defaults.
+// AdeRepoConfig is a code repo joined with its import source and repo-file settings; no file means
+// defaults.
 type AdeRepoConfig struct {
 	CodeRepoID          string
 	RepoID              string // code_repos.repo_id: the key of its repo file
@@ -363,8 +359,8 @@ type AdeFolder struct {
 	HiddenCount int
 }
 
-// AdeBranchMark is the last branch tip seen fully contained in a target (kind 'target') or an
-// environment (kind 'env'). Recorded is set only by an explicit RecordMerge.
+// AdeBranchMark is the last tip seen contained in a target or environment; only RecordMerge sets
+// Recorded.
 type AdeBranchMark struct {
 	BranchID  string
 	Kind      string
@@ -384,8 +380,8 @@ type AdeEnvState struct {
 	CheckedAt  int64
 }
 
-// AdeBranchKind* are ade_task_branches.kind's CHECK values: mine (the local git user's own),
-// review (someone else's), parked (set aside by the user).
+// AdeBranchKind* are the ade_task_branches.kind values: mine (local user's), review (someone
+// else's), parked (set aside).
 const (
 	AdeBranchKindMine   = "mine"
 	AdeBranchKindReview = "review"
@@ -439,7 +435,7 @@ type AdeTaskStatus struct {
 	Position int
 }
 
-// Validate asserts one status; an empty ID is allowed (a new status gets a slug from its name).
+// Validate asserts one status; an empty ID is allowed (a new status gets a slug).
 func (s AdeTaskStatus) Validate() error {
 	if s.ID != "" && !ValidAdeStatusID(s.ID) {
 		return fmt.Errorf("model: ade task status: invalid id %q", s.ID)
@@ -463,8 +459,8 @@ func DefaultAdeTaskStatuses() []AdeTaskStatus {
 	}
 }
 
-// AdeStatusDefaults names the status of each automatic change; an empty field keeps the current status.
-// New is required: a task always starts somewhere.
+// AdeStatusDefaults names the status of each automatic change; empty keeps the current one, New is
+// required.
 type AdeStatusDefaults struct {
 	New      string
 	Step     string

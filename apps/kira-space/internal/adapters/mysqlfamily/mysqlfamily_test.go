@@ -1,4 +1,5 @@
-// Shared suite (runFamilySuite) with thin TestMariaDB/TestMySQL drivers in one package so one TestMain stops both containers.
+// Shared suite (runFamilySuite) with thin TestMariaDB/TestMySQL drivers, so one TestMain stops both
+// containers.
 package mysqlfamily_test
 
 import (
@@ -42,8 +43,8 @@ var (
 	strp         = testsupport.Strp
 )
 
-// flippingCtx reports Err() nil for the first `after` calls, then Canceled (Done() always nil), cancelling
-// deterministically; tests sweep every index.
+// flippingCtx reports Err() nil for the first `after` calls, then Canceled; tests sweep every
+// index.
 type flippingCtx struct {
 	context.Context
 	calls *int32
@@ -60,8 +61,7 @@ func (c flippingCtx) Done() <-chan struct{} { return nil }
 
 var nodePath = testsupport.NodePath
 
-// sideDSN builds a plain go-sql-driver DSN from cfg's own credentials — a side connection for
-// test-only DDL (e.g. a throwaway no-PK probe table), not the adapter's own connection.
+// sideDSN builds a plain DSN from cfg's credentials for test-only DDL on a side connection.
 func sideDSN(cfg model.ResolvedConnectionConfig) string {
 	mc := mysql.NewConfig()
 	mc.Net = "tcp"
@@ -152,8 +152,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// A connection with no database must connect. Unset default schema makes DATABASE() NULL; scanning it
-	// into a string failed the probe with a plain E_QUERY that reads like an auth failure.
+	// A connection with no database must connect: a NULL DATABASE() failed the probe with a plain
+	// E_QUERY.
 	t.Run("connect with no database", func(t *testing.T) {
 		a := newAdapter(t, kind)
 		noDB := cfg
@@ -218,7 +218,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// SchemaColumns reports every relation of a database with its columns in one round trip, byte-identical to Describe.
+	// SchemaColumns reports every relation with its columns in one round trip, identical to
+	// Describe.
 	t.Run("SchemaColumns: relations with their columns, byte-identical to Describe", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
 		ctx := context.Background()
@@ -272,9 +273,9 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// Constraint names are unique only per schema: same-named constraints in two databases must not merge.
+	// Constraint names are unique only per schema: same names in two databases must not merge.
 	t.Run("describe: referencedBy from two databases with a colliding constraint name are not merged", func(t *testing.T) {
-		// Scoped to this subtest: a bare t.Skip() above it skipped every later t.Run for MariaDB.
+		// Scoped to this subtest: a bare t.Skip() above skipped every later MariaDB t.Run.
 		if kind == "mariadb" {
 			t.Skip("MariaDB's information_schema.REFERENTIAL_CONSTRAINTS doesn't surface a row for a " +
 				"schema the connected user only holds a db-level wildcard GRANT SELECT on (confirmed via " +
@@ -285,7 +286,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		a := connectedAdapter(t, kind, cfg)
 		ctx := context.Background()
 
-		// Root connection, not sideDSN's `kira`: kira holds only SELECT on kira_analytics and no DDL rights there.
+		// Root connection: kira has only SELECT on kira_analytics, no DDL.
 		host := ""
 		if cfg.Host != nil {
 			host = *cfg.Host
@@ -401,7 +402,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// a binary key's token must bind as raw bytes, not its 0x<hex> display text.
+	// A binary key's token must bind as raw bytes, not 0x<hex> display text.
 	t.Run("read: keyset over a binary primary key terminates and covers every row", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
 		ctx := context.Background()
@@ -471,8 +472,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 			t.Errorf("page-before's first id = %v, want 1 (display order preserved)", backFirstID)
 		}
 
-		// Regression: a "before" page is fetched descending and reversed; readPage must swap its tracked
-		// first/last raw rows with builder.Reverse(), or NextToken derives from the wrong row.
+		// A "before" page is fetched reversed; readPage must swap tracked first/last rows for a
+		// right NextToken.
 		if backPage.Position.NextToken == nil {
 			t.Fatal("expected a NextToken on the page-before result")
 		}
@@ -492,8 +493,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 	// mysql/caps.go and mariadb/caps.go both declare Projection and ServerFilter true.
 	t.Run("read: filter and sort", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
-		// Both seeded customers have a region, so descending order is checkable. Assert relative order,
-		// which holds whatever the rows are named by then.
+		// Both seeded customers have a region, so descending order is checkable; assert relative
+		// order only.
 		filter := "region_id IS NOT NULL"
 		p, err := a.Read(context.Background(), adapters.ReadRequest{
 			Path:   nodePath(cfg.ID, seg("database", "kira_test"), seg("table", "customers")),
@@ -532,7 +533,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// Wired through the shared scenario constructor, so it also backs Tier 2 via RunMatrix's Then slices.
+	// Shared scenario constructor, so RunMatrix's Then slices also back Tier 2.
 	testsupport.RunScenarios(t, connectedAdapter(t, kind, cfg), cfg,
 		testsupport.PingAnswers(),
 		testsupport.ProjectionLimitsColumns(
@@ -584,8 +585,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		testsupport.LaneCancel(lanePath, "SELECT SLEEP(30)"),
 	)
 
-	// Statement timeout: MySQL enforces it for SELECT only (max_execution_time), MariaDB for every
-	// statement (max_statement_time). SLEEP() in a WHERE over two rows is what the engine interrupts.
+	// MySQL enforces the statement timeout for SELECT only (max_execution_time), MariaDB for every
+	// statement (max_statement_time).
 	slowRows := "(SELECT 1 UNION ALL SELECT 2) d WHERE SLEEP(5)"
 	timeoutCases := []testsupport.Scenario{
 		testsupport.StatementTimeout(testsupport.StatementTimeoutCase{
@@ -660,8 +661,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 	})
 
 	t.Run("preview escapes backslash in literal values", func(t *testing.T) {
-		// MySQL/MariaDB treat \ as a string escape: an unescaped trailing \' would escape the closing
-		// quote. preview() never executes; checks rendered text only.
+		// MySQL/MariaDB treat \ as a string escape: an unescaped trailing \' would escape the
+		// closing quote.
 		a := connectedAdapter(t, kind, cfg)
 		plan := model.MutationPlan{
 			Path: nodePath(cfg.ID, seg("database", "kira_test"), seg("table", "customers")),
@@ -701,8 +702,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// Without CLIENT_FOUND_ROWS an UPDATE to the same value affects 0 rows on the wire, which
-	// AssertAffectedExactlyOne rejected. Two identical mutates back to back must both land.
+	// Without CLIENT_FOUND_ROWS an UPDATE to the same value affects 0 rows, which
+	// AssertAffectedExactlyOne rejected.
 	t.Run("mutate: update setting a column to its own current value still reports affectedRows=1", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
 		plan := model.MutationPlan{
@@ -740,8 +741,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// A cancel between START TRANSACTION and COMMIT must not leave it open (the next Mutate's COMMIT
-	// committed the cancelled write); a follow-up Mutate must succeed without it.
+	// A cancel between START TRANSACTION and COMMIT must not leave it open for the next Mutate to
+	// commit.
 	t.Run("mutate: a cancellation between START TRANSACTION and COMMIT does not leak an open transaction", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
 		tablePath := nodePath(cfg.ID, seg("database", "kira_test"), seg("table", "order_items"))
@@ -774,8 +775,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 			ctx := flippingCtx{Context: context.Background(), calls: &calls, after: after}
 			_, err := a.Mutate(ctx, plan, adapters.NewOpCtx("op-15-cancel"))
 			if err == nil {
-				// This `after` fell past every CheckNotStarted check mutate() makes (COMMIT
-				// included) — the mutate ran to completion normally. Reset row 1 and move on.
+				// This `after` passed every CheckNotStarted check, so the mutate completed: reset
+				// row 1.
 				if got := readQuantity("1"); got != "77" {
 					t.Fatalf("after=%d: Mutate reported success but quantity = %s, want 77", after, got)
 				}
@@ -790,8 +791,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 				continue
 			}
 
-			// Cancelled at or before COMMIT. Load-bearing: an unrelated follow-up Mutate completes quickly
-			// instead of hanging behind a stale transaction.
+			// Cancelled at or before COMMIT: a follow-up Mutate must complete, not hang behind a
+			// stale transaction.
 			verifyCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			_, err = a.Mutate(verifyCtx, model.MutationPlan{
 				Path: tablePath,
@@ -803,7 +804,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 			if err != nil {
 				t.Fatalf("after=%d: follow-up Mutate on a different row: %v (the earlier cancellation left a stale open transaction)", after, err)
 			}
-			// And it must not commit row 1's cancelled write: proves the rollback.
+			// It must not commit row 1's cancelled write: proves the rollback.
 			if got := readQuantity("1"); got != baseline {
 				t.Fatalf("after=%d: row 1 quantity = %s after a cancelled Mutate + unrelated follow-up, want unchanged %s (the cancelled write leaked into the follow-up's commit)", after, got, baseline)
 			}
@@ -847,7 +848,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// A VARBINARY value arrives as "0x<hex>" display text; Mutate must decode to raw bytes, not bind the ASCII text.
+	// A VARBINARY value arrives as "0x<hex>" text; Mutate must decode it to raw bytes.
 	t.Run("mutate: VARBINARY column edit round-trips as bytes, not its own hex text", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
 		ctx := context.Background()
@@ -890,7 +891,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// A DDL round trip through Execute must be visible to Children, Describe and Definition on the same connection.
+	// A DDL round trip through Execute must be visible to Children, Describe and Definition.
 	t.Run("execute: a DDL round trip is visible to the catalog", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
 		ctx := context.Background()
@@ -901,7 +902,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		if err != nil {
 			t.Fatalf("probe connect: %v", err)
 		}
-		// Registered first so it runs last (LIFO): DROP TABLE cleanup needs an open connection.
+		// Registered first so it runs last (LIFO): cleanup needs an open connection.
 		t.Cleanup(func() { _ = probeDB.Close() })
 		probeDB.ExecContext(ctx, "DROP TABLE IF EXISTS kira_test.p26_scratch")
 		t.Cleanup(func() { probeDB.ExecContext(context.Background(), "DROP TABLE IF EXISTS kira_test.p26_scratch") })
@@ -946,7 +947,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 			t.Fatalf("Columns after ALTER = %+v, want exactly 3", meta2.Columns)
 		}
 
-		// SHOW CREATE TABLE differs per engine; compares Definition output against DDL this test wrote.
+		// SHOW CREATE TABLE differs per engine; compare Definition against the DDL written here.
 		def, err := a.Definition(ctx, tablePath, adapters.NewOpCtx("op-ddl-6"))
 		if err != nil {
 			t.Fatalf("Definition: %v", err)
@@ -980,7 +981,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		if err != nil {
 			t.Fatalf("probe connect: %v", err)
 		}
-		// Registered first so it runs last (LIFO): DROP TABLE cleanup needs an open connection.
+		// Registered first so it runs last (LIFO): cleanup needs an open connection.
 		t.Cleanup(func() { _ = probeDB.Close() })
 		if _, err := probeDB.ExecContext(ctx, "CREATE TABLE IF NOT EXISTS p26_insdel (id INT PRIMARY KEY, name VARCHAR(64))"); err != nil {
 			t.Fatalf("create scratch table: %v", err)
@@ -1009,8 +1010,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// Targets order_items: customers has dependents, so its DELETE would fail on the FK regardless (false
-	// pass).
+	// Targets order_items: customers has dependents, so its DELETE fails on the FK regardless
+	// (false pass).
 	t.Run("read-only connection execute cannot escape read-only transaction", func(t *testing.T) {
 		ro := cfg
 		ro.ReadOnly = true
@@ -1027,7 +1028,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 			t.Fatalf("Count: %v", err)
 		}
 
-		// tx_read_only is mariadb's own spelling; transaction_read_only is mysql's (and postgres's).
+		// tx_read_only is mariadb's spelling, transaction_read_only mysql's (and postgres's).
 		roVarName := "transaction_read_only"
 		if kind == "mariadb" {
 			roVarName = "tx_read_only"
@@ -1038,18 +1039,18 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 			{"COMMIT", "START TRANSACTION", "DELETE FROM order_items"},
 			// A DDL statement takes a different server-side path than DELETE.
 			{"CREATE TABLE p26_ro_escape (id INT)"},
-			// The batch's COMMIT ends the wrapping transaction; SET SESSION then applied to the autocommit
-			// write (created the table on mariadb tx_read_only and mysql transaction_read_only).
+			// The batch's COMMIT ends the wrapping transaction; SET SESSION then applied to the
+			// autocommit write.
 			{"COMMIT", "SET SESSION " + roVarName + " = OFF", "DELETE FROM order_items"},
-			// comment-lexer gaps (# comments, `--` arithmetic, non-nesting blocks) no longer
-			// hide the COMMIT or the session flip.
+			// Comment-lexer gaps (# comments, `--` arithmetic, non-nesting blocks) must not hide
+			// the COMMIT or session flip.
 			{"# x\nCOMMIT", "SET @a = 1--1, SESSION " + roVarName + " = OFF", "DELETE FROM order_items"},
 			{"/* /* */ COMMIT -- */", "SET @a = 1--1, SESSION " + roVarName + " = OFF", "DELETE FROM order_items"},
-			// An implicit commit the text screen cannot name; the per-statement state check
-			// catches it before the session flip, hidden behind a variable, runs.
+			// An implicit commit the text screen cannot name; the per-statement state check catches
+			// it before the flip.
 			{"LOCK TABLES order_items READ", "SET @v = 0", "SET SESSION " + roVarName + " = @v", "UNLOCK TABLES", "DELETE FROM order_items"},
-			// Flipping only the session default (the wrap itself stays open) must not leave the
-			// pinned connection writable once the wrap ends.
+			// Flipping only the session default must not leave the pinned connection writable after
+			// the wrap.
 			{"SET @v = 0", "SET SESSION " + roVarName + " = @v"},
 		}
 		for _, statements := range attempts {
@@ -1130,8 +1131,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// Must not be softened: a real SELECT SLEEP, KILL QUERY from a side connection, and SHOW PROCESSLIST
-	// confirming the query is gone.
+	// Never soften: real SELECT SLEEP, KILL QUERY from a side connection, SHOW PROCESSLIST
+	// confirming it is gone.
 	t.Run("cancel, asserted server-side", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
 		side := connectedAdapter(t, kind, cfg)
@@ -1179,7 +1180,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 	})
 }
 
-// Polls SHOW PROCESSLIST on a separate adapter until no SLEEP(30) runs: proof KILL QUERY reached the server.
+// Polls SHOW PROCESSLIST on a side adapter until no SLEEP(30) runs, proving KILL QUERY reached the
+// server.
 func waitForProcesslistClean(t *testing.T, side adapters.Adapter, timeout time.Duration) {
 	t.Helper()
 	deadline := time.Now().Add(timeout)
@@ -1202,8 +1204,7 @@ func waitForProcesslistClean(t *testing.T, side adapters.Adapter, timeout time.D
 	}
 }
 
-// familyCode is the engine error the statement timeout reports: MySQL 3024 (max_execution_time,
-// SELECT only), MariaDB 1969 (max_statement_time).
+// familyCode is the engine's statement-timeout error: MySQL 3024 (SELECT only), MariaDB 1969.
 func familyCode(kind string) string {
 	if kind == "mariadb" {
 		return "1969"
@@ -1211,8 +1212,7 @@ func familyCode(kind string) string {
 	return "3024"
 }
 
-// familyReadTimeoutCase is the browse-page timeout case over a view whose rows sleep 5 s (SLEEP in
-// a WHERE over two rows, as the lane case above: the engine interrupts it, SLEEP returns 1).
+// familyReadTimeoutCase is the browse-page timeout case over a view whose rows sleep 5 s.
 func familyReadTimeoutCase(kind, connID string, lane bool, admin func(t *testing.T) adapters.Adapter) testsupport.ReadStatementTimeoutCase {
 	name := "main"
 	if lane {
@@ -1228,7 +1228,7 @@ func familyReadTimeoutCase(kind, connID string, lane bool, admin func(t *testing
 	}
 }
 
-// familyExplainPlan: EXPLAIN FORMAT=JSON on the lane; big_rows has 1M analyzed rows, id is its key.
+// familyExplainPlan: EXPLAIN FORMAT=JSON on the lane; big_rows has 1M analyzed rows, keyed by id.
 func familyExplainPlan(connID string) testsupport.Scenario {
 	return testsupport.ExplainPlan(testsupport.ExplainPlanCase{
 		Path:     nodePath(connID, seg("database", "kira_test")),
@@ -1237,8 +1237,8 @@ func familyExplainPlan(connID string) testsupport.Scenario {
 	})
 }
 
-// familyLaneRefusesWrite probes a table the user may insert into (granted by admin, a root adapter)
-// so the refusal is the read-only transaction (1792), not a missing privilege.
+// familyLaneRefusesWrite probes a table the user may insert into, so the refusal is the read-only
+// transaction (1792).
 func familyLaneRefusesWrite(connID string, admin func(t *testing.T) adapters.Adapter, grantTo string) testsupport.Scenario {
 	path := nodePath(connID, seg("database", "kira_test"))
 	return testsupport.ReadLaneRefusesWrite(testsupport.ReadLaneCase{

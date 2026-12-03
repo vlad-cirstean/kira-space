@@ -15,6 +15,9 @@
 - apps/kira-space/internal/storage/repos/adetask.go budget: exported method docs at one-sentence floor, no S4 kind.
 - apps/kira-space/internal/adapters/postgres/postgres_test.go budget: test docs state the pinned behaviour; most are the why.
 - apps/kira-space/internal/execcmd/table.go budget: exported docs held by R3 (never delete an exported doc).
+- apps/kira-space/internal/adapters/mysqlfamily/mysqlfamily_test.go budget: test docs state the pinned engine behaviour; most are the why.
+- apps/kira-space/internal/dbmcp/exec_tools.go budget: exported config field docs held by R3 (never delete an exported doc).
+- apps/kira-space/internal/storage/model/adetask.go budget: exported row docs held by R3 (never delete an exported doc).
 
 ## Cross-stream
 
