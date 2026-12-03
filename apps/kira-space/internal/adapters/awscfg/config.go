@@ -19,7 +19,8 @@ type Resolved struct {
 	BaseEndpoint string // "" when the connection has no options.endpoint override
 }
 
-// Resolve builds the client config for both modes. kindLabel ("sqs" | "s3") prefixes the endpoint-override log line.
+// Resolve builds the client config for both modes; kindLabel ("sqs" | "s3") prefixes the
+// endpoint-override log line.
 func Resolve(ctx context.Context, cfg model.ResolvedConnectionConfig, kindLabel string, log func(level, message string)) (Resolved, error) {
 	var region string
 	var opts []func(*awsconfig.LoadOptions) error
@@ -55,8 +56,8 @@ func Resolve(ctx context.Context, cfg model.ResolvedConnectionConfig, kindLabel 
 
 	awsCfg, err := awsconfig.LoadDefaultConfig(ctx, opts...)
 	if err != nil {
-		// MapError classifies SharedConfigProfileNotExistError as E_AUTH; mapPlainError(err.Error()) would
-		// lose the typed error.
+		// MapError classifies SharedConfigProfileNotExistError as E_AUTH; mapPlainError would lose
+		// the typed error.
 		return Resolved{}, MapError(err)
 	}
 
@@ -71,7 +72,8 @@ func Resolve(ctx context.Context, cfg model.ResolvedConnectionConfig, kindLabel 
 	return Resolved{AWS: awsCfg, BaseEndpoint: baseEndpoint}, nil
 }
 
-// mapConfigError maps a pre-connect failure (malformed URI, missing region) that never reaches the network.
+// mapConfigError maps a pre-connect failure (bad URI, missing region) that never reaches the
+// network.
 func mapConfigError(message string) *adapters.Error {
 	return adapters.New(adapters.CodeConnect, message, nil)
 }

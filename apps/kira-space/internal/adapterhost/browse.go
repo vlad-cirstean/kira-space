@@ -12,7 +12,7 @@ import (
 // MaxBrowseRows caps a browse page.
 const MaxBrowseRows = 100
 
-// BrowseRequest is browse_table's read: one page through adapter.Read on the read lane, never cached.
+// BrowseRequest is browse_table's read: one uncached page through adapter.Read on the read lane.
 type BrowseRequest struct {
 	OpID             string
 	ConnectionID     string
@@ -26,8 +26,8 @@ type BrowseRequest struct {
 	TimeoutByEngine  bool
 }
 
-// Browse reads one page of a relation on connectionID's read lane. The page cache is bypassed in both
-// directions: conditions are not in its key, and an MCP read must never be served from a grid page.
+// Browse reads one relation page on the read lane, bypassing the page cache:
+// conditions miss its key.
 func (r *Router) Browse(ctx context.Context, req BrowseRequest) (page.Page, error) {
 	if req.PageSize < 1 || req.PageSize > MaxBrowseRows || req.Offset < 0 {
 		return nil, adapters.Contract("browse page size or offset out of range", nil)

@@ -1,4 +1,5 @@
-// Complete-suite auth matrix for s3: rows 1-6 mirror sqs's table (both share awscfg); rows 7-9 exercise options.bucket.
+// Complete-suite auth matrix for s3: rows 1-6 mirror sqs's table (shared awscfg); rows 7-9 exercise
+// options.bucket.
 package s3_test
 
 import (
@@ -32,8 +33,8 @@ func TestS3_AuthMatrix(t *testing.T) {
 				c.URI = testsupport.Strp("s3://" + testsupport.LocalStackStaticAccessKey + "@" + testsupport.LocalStackRegion)
 				return c
 			},
-			// A lone access key with no secret is refused before any connection attempt, with no
-			// ambient-chain fallback (config.go both-or-nothing).
+			// A lone access key with no secret is refused before connecting, with no ambient-chain
+			// fallback (config.go both-or-nothing).
 			Expect: testsupport.Outcome{FailWith: adapters.CodeConnect},
 		},
 		{
@@ -67,8 +68,8 @@ func TestS3_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{FailWith: adapters.CodeAuth},
 		},
 		{
-			// Functional s3 tests run URI mode only (testsupport/s3.go); this serves a data-plane request
-			// through awscfg's fields mode.
+			// Functional s3 tests run URI mode only (testsupport/s3.go); this serves a data-plane
+			// request through awscfg's fields mode.
 			Name:      "fields mode, region set, ambient credentials",
 			Principal: seedAmbientAwsEnv,
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
@@ -113,8 +114,8 @@ func TestS3_AuthMatrix(t *testing.T) {
 						}
 					},
 				},
-				// this is the code path written specifically for a single-bucket IAM policy
-				// — the least-privilege shape — and only Children(root) on it.
+				// The single-bucket IAM policy path, the least-privilege shape: only Children(root)
+				// on it.
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("bucket", testsupport.S3MainBucket), testsupport.Seg("object", testsupport.S3NestedObjectKey))),
 				testsupport.CountMatchesRead(testsupport.NodePath(f.Config.ID, testsupport.Seg("bucket", testsupport.S3MainBucket), testsupport.Seg("object", testsupport.S3RootObjectKey))),
 				testsupport.DownloadRoundTrips(testsupport.NodePath(f.Config.ID, testsupport.Seg("bucket", testsupport.S3MainBucket), testsupport.Seg("object", testsupport.S3NestedObjectKey))),

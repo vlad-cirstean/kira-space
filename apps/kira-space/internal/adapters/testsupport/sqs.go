@@ -24,10 +24,10 @@ const (
 	SQSEmptyQueue         = "empty-queue"
 )
 
-// SqsFixture adds the counting proxy and a side client for per-test queue creation: every SQS test that sends or deletes
-// creates its own queue instead of touching the three seeded ones.
+// SqsFixture adds the counting proxy and a side client, so each sending or deleting test makes its
+// own queue.
 type SqsFixture struct {
-	Config    model.ResolvedConnectionConfig // points at the proxy — every adapter request is counted
+	Config    model.ResolvedConnectionConfig // the proxy, so every request is counted
 	Client    *sqs.Client                    // a side client, for per-test queue setup only
 	Proxy     *OperationCountingProxy
 	container testcontainers.Container
@@ -80,7 +80,7 @@ func startSqs() (*SqsFixture, error) {
 		_ = c.Terminate(ctx)
 		return nil, err
 	}
-	proxy.Reset() // the seed itself calls GetQueueUrl-adjacent operations; tests start from zero
+	proxy.Reset() // seed calls GetQueueUrl-adjacent ops; tests start at zero
 
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	cfg := model.ResolvedConnectionConfig{

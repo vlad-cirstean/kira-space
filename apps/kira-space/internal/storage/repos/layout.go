@@ -24,8 +24,8 @@ type LayoutRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
 
-	// selectAll is prepared once by repos.New; nil when constructed directly, which falls back to
-	// an ad-hoc query with identical SQL.
+	// selectAll is prepared once by repos.New; nil when constructed directly, falling back to an
+	// ad-hoc query.
 	selectAll *sql.Stmt
 }
 
@@ -77,7 +77,8 @@ func (r *LayoutRepo) GetAll() (model.Layout, error) {
 	return decodeLayout(stored), nil
 }
 
-// Set writes every leaf every time; the read-modify-write runs in one transaction, and SetMaxOpenConns(1) makes its Begin hold the only connection, so no concurrent Set can race it.
+// Set writes every leaf in one transaction; SetMaxOpenConns(1) makes its Begin hold the only
+// connection, so no Set races it.
 func (r *LayoutRepo) Set(patch model.LayoutPatch) (model.Layout, error) {
 	var merged model.Layout
 	err := sqlb.UpdateLeaves(r.DB, r.Dialect, r.selectAll, layoutLeaves, func(tx *sql.Tx, stored map[string]json.RawMessage) error {

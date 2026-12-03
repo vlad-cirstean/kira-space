@@ -7,8 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// ErrTruncated reports that a plan over page.MaxCellBytes arrives with its single cell clipped
-// mid-JSON (postgres/mysql/mariadb/clickhouse all return their whole plan as one cell).
+// ErrTruncated reports a plan over page.MaxCellBytes whose single cell was clipped mid-JSON; every
+// engine returns its plan as one cell.
 var ErrTruncated = errors.New("the query plan was too large to parse")
 
 func cellAt(pg page.TabularPage, row, col int) *string {
@@ -30,7 +30,8 @@ func cellText(pg page.TabularPage, row, col int) string {
 	return ""
 }
 
-// firstCellTruncated reports whether the single cell the plan is parsed from was clipped on the wire (page.MaxCellBytes).
+// firstCellTruncated reports whether the plan's single cell was clipped on the wire
+// (page.MaxCellBytes).
 func firstCellTruncated(pg page.TabularPage) bool {
 	if len(pg.Chunks) == 0 {
 		return false
@@ -47,8 +48,8 @@ func columnIndex(pg page.TabularPage, name string) int {
 	return -1
 }
 
-// FromPages turns an EXPLAIN batch's pages into one normalized Plan. Callers (explain and auto-force-explain in dbmcp)
-// treat any error as "no plan" rather than failing the call.
+// FromPages turns an EXPLAIN batch's pages into one normalized Plan; callers treat any error as "no
+// plan".
 func FromPages(kind string, pages []page.Page, thresholdRows int) (Plan, error) {
 	if len(pages) == 0 {
 		return Plan{}, fmt.Errorf("queryplan: EXPLAIN returned no pages")

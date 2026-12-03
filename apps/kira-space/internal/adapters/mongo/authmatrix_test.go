@@ -63,7 +63,8 @@ func TestMongo_AuthMatrix(t *testing.T) {
 				c.Database = nil
 				return c
 			},
-			// authSource defaults to admin, where `kira` does not exist: pins the database/authSource coupling in both directions.
+			// authSource defaults to admin, where `kira` does not exist: pins the
+			// database/authSource coupling both ways.
 			Expect: testsupport.Outcome{FailWith: adapters.CodeAuth},
 		},
 		{
@@ -164,7 +165,8 @@ func TestMongo_AuthMatrix(t *testing.T) {
 					testsupport.NodePath(f.Config.ID, testsupport.Seg("database", testsupport.MongoDatabase), testsupport.Seg("collection", "widgets")),
 					`{ name: "widget-3" }`, 1,
 				),
-				// CountMatchesRead is not attached: ExactCount is false, so its Requires would skip it.
+				// CountMatchesRead is not attached: ExactCount is false, so its Requires would skip
+				// it.
 				testsupport.MutateIsRefused(model.MutationPlan{
 					Path: testsupport.NodePath(f.Config.ID, testsupport.Seg("database", testsupport.MongoDatabase), testsupport.Seg("collection", "widgets")),
 					Ops: []model.MutationRowOp{{

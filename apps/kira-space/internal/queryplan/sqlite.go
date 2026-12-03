@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// sqlite.go parses `EXPLAIN QUERY PLAN` rows (id, parent, notused, detail): no cost or row estimate. The format may change
-// between releases (sqlite.org/eqp.html), so detail is matched on a few leading tokens, else shown verbatim.
+// sqlite.go parses `EXPLAIN QUERY PLAN` rows: no cost or estimate; the format may change, so
+// detail matches a few leading tokens, else shows verbatim.
 
 type sqliteExplainRow struct {
 	id     int
@@ -25,7 +25,7 @@ func sqliteNodeForRow(detail string) Node {
 		node.Relation = m[1]
 	}
 
-	// full scan — SCAN (as opposed to SEARCH, which narrows via an index or rowid).
+	// full scan: SCAN, not SEARCH (which narrows via an index or rowid).
 	if strings.HasPrefix(detail, "SCAN ") {
 		node.Issues = append(node.Issues, Issue{
 			Severity: "warn", Code: "full-scan",
@@ -42,8 +42,8 @@ func sqliteNodeForRow(detail string) Node {
 	return node
 }
 
-// sqliteBuilderNode is a pointer-based scratch tree: child rows attach in any order by mutation, and finalizeSqliteNode
-// copies it into value-typed Nodes once (see plan.go).
+// sqliteBuilderNode is a pointer-based scratch tree: child rows attach in any order;
+// finalizeSqliteNode copies it into value Nodes once (see plan.go).
 type sqliteBuilderNode struct {
 	base     Node
 	children []*sqliteBuilderNode

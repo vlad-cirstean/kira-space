@@ -63,7 +63,7 @@ var curlNotes = []FlagNote{
 	{Long: "location", Text: "Each hop is checked against the rules."},
 }
 
-// gitNotes name flags by canonical name (the first spelling of its table entry, dashes stripped).
+// gitNotes name flags by canonical name (first spelling of the table entry, dashes stripped).
 var gitNotes = []FlagNote{
 	{Long: "force", Verbs: []string{"worktree remove"}, Text: "Discards uncommitted changes in that worktree.", Tone: ToneError},
 	{Long: "force", Verbs: []string{"clean"}, Text: "Deletes untracked files; git cannot restore them.", Tone: ToneError},
@@ -80,8 +80,8 @@ var gitOutsideNotes = []FlagNote{
 	{Long: "force", Short: "f", Verbs: []string{"push"}, Text: "Overwrites remote history.", Tone: ToneError},
 }
 
-// gitRanks maps a git flag's canonical name, or `verb:canon` for one verb, to its card band. Every canon of
-// gitVerbFlags needs an entry (TestFieldLabels).
+// gitRanks maps a git flag's canonical name, or `verb:canon` for one verb, to its card band; every
+// canon of gitVerbFlags needs one (TestFieldLabels).
 var gitRanks = map[string]Rank{
 	"all": RankTarget, "update": RankTarget, "remotes": RankTarget, "no-merged": RankTarget, "contains": RankTarget,
 	"merged": RankTarget, "first-parent": RankTarget, "since": RankTarget, "author": RankTarget, "grep": RankTarget,

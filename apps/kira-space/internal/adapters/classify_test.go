@@ -56,7 +56,8 @@ func TestClassifySQL(t *testing.T) {
 		{"line comment marker inside a string is not a real comment", "SELECT '--' ; DROP TABLE users", adapters.ClassUnknown},
 		{"dollar-quoted string hides no comment marker either", "SELECT $$/*$$ ; DROP TABLE users", adapters.ClassUnknown},
 
-		// MySQL/MariaDB runs the body of a /*! ... */ executable comment as SQL; the write gate must see it.
+		// MySQL/MariaDB runs the body of a /*! ... executable comment as SQL; the write gate must
+		// see it.
 		{"mysql executable comment reveals into outfile as a write", "SELECT * FROM users /*! INTO OUTFILE '/tmp/x.csv' */", adapters.ClassWrite},
 		{"mysql version-gated executable comment reveals into outfile", "SELECT * FROM users /*!50000 INTO OUTFILE '/tmp/x.csv' */", adapters.ClassWrite},
 		{"mariadb executable comment reveals into outfile as a write", "SELECT * FROM users /*M! INTO OUTFILE '/tmp/x.csv' */", adapters.ClassWrite},
@@ -121,8 +122,8 @@ func TestClassifySQL(t *testing.T) {
 		{"whitespace-only statement is unknown", "   \n\t  ", adapters.ClassUnknown},
 		{"comment-only statement is unknown", "-- just a comment", adapters.ClassUnknown},
 
-		// Regression: a backslash-escaped quote in E'...' ended the string early, exposing a trailing -- '
-		// as a line comment that swallowed the smuggled DELETE.
+		// Regression: a backslash-escaped quote in E'...' ended the string early, exposing a
+		// trailing -- ' as a comment that hid the smuggled DELETE.
 		{"postgres E-string backslash-escaped quote hides a real semicolon and delete", `SELECT E'\' -- ' ; DELETE FROM t`, adapters.ClassUnknown},
 		{"lowercase e-string backslash-escaped quote hides a real semicolon", `SELECT e'\' -- ' ; DELETE FROM t`, adapters.ClassUnknown},
 

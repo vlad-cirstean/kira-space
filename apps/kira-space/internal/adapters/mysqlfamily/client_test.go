@@ -1,4 +1,5 @@
-// Pure unit test of BuildConfig's URI query handling: params must not become a literal `SET <k> = <v>` at connect.
+// Unit test of BuildConfig's URI query handling: params must not become a literal `SET <k> = <v>`
+// at connect.
 package mysqlfamily_test
 
 import (
@@ -62,8 +63,8 @@ func TestBuildConfig_URISslmodeStillAppliesTLS(t *testing.T) {
 	}
 }
 
-// Regression: TLS registration was keyed by connection id and never deregistered, leaking per connection.
-// Same host and sslmode must register under one name.
+// Regression: TLS registration keyed by connection id never deregistered, leaking per connection;
+// one host and sslmode must use one name.
 func TestBuildConfig_TLSConfigNameStableAcrossConnectionIDs(t *testing.T) {
 	cfgA := model.ResolvedConnectionConfig{ID: "conn-aaaa", Mode: "uri", URI: ptr("mysql://u:p@same-host:3306/db?sslmode=verify-full")}
 	cfgB := model.ResolvedConnectionConfig{ID: "conn-bbbb", Mode: "uri", URI: ptr("mysql://u:p@same-host:3306/db?sslmode=verify-full")}

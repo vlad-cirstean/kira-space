@@ -81,8 +81,8 @@ func runFamilyAuthMatrix(t *testing.T, kind string, fixture any, cfg model.Resol
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"database": ""}},
 		},
 		{
-			// systemSchemas filter hides information_schema/performance_schema/mysql/sys for every user, so
-			// root's tree equals a scoped user's; plain connectivity check only.
+			// The systemSchemas filter hides information_schema, performance_schema, mysql and sys
+			// for every user, so root's tree equals a scoped user's; connectivity only.
 			Name: "root, database unset",
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
 				c.Username, c.Password = testsupport.Strp("root"), testsupport.Strp(testsupport.FixturePassword)
@@ -124,8 +124,8 @@ func runFamilyAuthMatrix(t *testing.T, kind string, fixture any, cfg model.Resol
 					testsupport.NodePath(cfg.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "customers")),
 					"region_id = 1", 1,
 				),
-				// errno 1142 ("command denied") is not in mapError's auth switch: a missing GRANT reads as
-				// E_QUERY, not E_AUTH; pins it against widening.
+				// errno 1142 ("command denied") is outside mapError's auth switch: a missing GRANT
+				// reads as E_QUERY; pins it against widening.
 				testsupport.MutateIsRefused(model.MutationPlan{
 					Path: testsupport.NodePath(cfg.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "regions")),
 					Ops: []model.MutationRowOp{{
@@ -137,7 +137,8 @@ func runFamilyAuthMatrix(t *testing.T, kind string, fixture any, cfg model.Resol
 					[]string{"CREATE TABLE p26_matrix_scratch (id INT)"},
 					adapters.CodeQuery,
 				),
-				// Lane and timeout machinery for a user with SELECT only; a root adapter owns the scratch objects the user only reads.
+				// Lane and timeout machinery for a SELECT-only user; a root adapter owns the
+				// scratch objects.
 				familyLaneRefusesWrite(cfg.ID, rootAdapter, "'"+roleName+"'@'%'"),
 				familyLaneStatementTimeout(kind, cfg.ID),
 				testsupport.ReadStatementTimeout(familyReadTimeoutCase(kind, cfg.ID, true, rootAdapter)),

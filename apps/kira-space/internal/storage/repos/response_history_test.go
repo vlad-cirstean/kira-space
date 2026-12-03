@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 )
 
-// Seven cases on rules easy to get wrong when three caps and a generated scope column interact.
+// Seven cases on rules easy to get wrong where three caps and a generated scope column interact.
 
 func newResponseHistoryRepo(t *testing.T) (*repos.ResponseHistoryRepo, *sql.DB) {
 	t.Helper()
@@ -250,7 +250,7 @@ func TestResponseHistoryGlobalByteBudgetEvictsOldestAcrossScopes(t *testing.T) {
 func TestResponseHistoryOversizedRequestFieldsDoesNotEmptyTable(t *testing.T) {
 	r, db := newResponseHistoryRepo(t)
 	itemID := newItemFor(t, db)
-	repos.SetHistoryByteBudgetForTest(t, 2*1024*1024) // 2 MiB — half of it is the elision threshold
+	repos.SetHistoryByteBudgetForTest(t, 2*1024*1024) // 2 MiB; half is the elision threshold
 
 	record := rec(itemID, "tab1", 200, "ok")
 	record.Body = httpclient.Body{

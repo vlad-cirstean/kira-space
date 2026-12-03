@@ -21,7 +21,7 @@ func TestPostgres_TableProbe(t *testing.T) {
 		t.Fatalf("side connect: %v", err)
 	}
 	defer side.Close(context.Background())
-	// The seed drops public, so "$user" is the one schema on the default search_path to resolve through.
+	// The seed drops public, so "$user" is the one default search_path schema to resolve through.
 	var user string
 	if err := side.QueryRow(context.Background(), `SELECT current_user`).Scan(&user); err != nil {
 		t.Fatalf("current_user: %v", err)
@@ -80,14 +80,14 @@ func TestPostgres_TableProbe(t *testing.T) {
 	if _, refusal := probe(`SELECT lower('A') FROM p532_pub`); refusal != "" {
 		t.Errorf("a built-in function was refused: %s", refusal)
 	}
-	// A user overload of a built-in name is refused, and the refusal names the way to the built-in.
+	// A user overload of a built-in name is refused, naming the way to the built-in.
 	if _, refusal := probe(`SELECT format('%s', 1) FROM p532_pub`); !strings.Contains(refusal, "function format") || !strings.Contains(refusal, "pg_catalog.format") {
 		t.Errorf("a user overload of format = %q; want a refusal pointing at pg_catalog.format", refusal)
 	}
 	if _, refusal := probe(`SELECT pg_catalog.format('%s', 1) FROM p532_pub`); refusal != "" {
 		t.Errorf("pg_catalog.format was refused: %s", refusal)
 	}
-	// A user operator runs its backing function, so it is refused; a built-in operator is not.
+	// A user operator runs its backing function, so it is refused; a built-in is not.
 	if _, refusal := probe(`SELECT 1 === 2`); refusal != "operator ===" {
 		t.Errorf("a user-defined operator = %q; want operator ===", refusal)
 	}

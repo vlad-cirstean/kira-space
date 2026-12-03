@@ -6,8 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// require/prefer/verify-full all verify certificates, matching Kafka; an explicit verify-none/insecure
-// value is the escape hatch. Skipping verification silently would accept any certificate.
+// require/prefer/verify-full all verify certificates, as Kafka; verify-none/insecure is the escape
+// hatch; silent skipping would accept any certificate.
 func TestResolveFields_TLSModes(t *testing.T) {
 	host := "redis.example.com"
 	cfg := func(sslmode string) model.ResolvedConnectionConfig {
@@ -76,7 +76,7 @@ func TestResolveFields_RedissSchemeEnablesTLS(t *testing.T) {
 	}
 }
 
-// A plain redis:// URI must stay plaintext; the rediss:// fix must not turn every URI into a TLS attempt.
+// A plain redis:// URI must stay plaintext; the rediss:// fix must not make every URI TLS.
 func TestResolveFields_PlainRedisSchemeStaysPlaintext(t *testing.T) {
 	uri := "redis://user:pw@redis.example.com:6379/0"
 	fields, _, err := resolveFields(model.ResolvedConnectionConfig{Mode: "uri", URI: &uri}, nil)
@@ -88,8 +88,8 @@ func TestResolveFields_PlainRedisSchemeStaysPlaintext(t *testing.T) {
 	}
 }
 
-// An unparsable URI must return a connect error, as in the other URI adapters; otherwise zero fields
-// default to localhost:6379 unauthenticated and silently connect to a local Redis.
+// An unparsable URI must return a connect error, as in other URI adapters, not default to
+// unauthenticated localhost:6379.
 func TestResolveFields_UnparsableURIIsConnectError(t *testing.T) {
 	for _, uri := range []string{
 		"redis://host:port/0",  // non-numeric port

@@ -5,7 +5,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// caps is stream-shaped with batch pagination (poll on demand, no addressable position), approximate count only and no console.
+// caps is stream-shaped with batch pagination (poll on demand, no addressable position),
+// approximate count and no console.
 var caps = adapters.Caps{
 	Tabular:         false,
 	Documents:       false,
@@ -15,7 +16,8 @@ var caps = adapters.Caps{
 	KeyTypes:        false,
 	DefaultPageKind: page.PageKindStream,
 	SQL:             false,
-	// A queue's attributes (visibility timeout, retention, redrive policy, FIFO/dedup, KMS key, ARN) from one GetQueueAttributes call, with no message read.
+	// A queue's attributes (visibility timeout, retention, redrive, FIFO/dedup, KMS key, ARN) from
+	// one GetQueueAttributes call, no message read.
 	Definition: true,
 	// Describe throws E_UNSUPPORTED (adapter.go) — a queue has no column/PK/FK metadata.
 	Describe:      false,
@@ -25,12 +27,13 @@ var caps = adapters.Caps{
 	ExactCount:    false, // ApproximateNumberOfMessages only
 	Pagination:    adapters.PaginationBatch,
 	ForeignKeys:   false,
-	// SendMessage/DeleteMessage give CanInsert and CanDelete; no CanUpdate, since a delivered message is only replaced by delete+resend.
+	// SendMessage/DeleteMessage give CanInsert and CanDelete; no CanUpdate, as a delivered message
+	// is replaced by delete+resend.
 	CanInsert:    true,
 	CanUpdate:    false,
 	CanDelete:    true,
 	Writable:     true,
 	Transactions: false,
-	Cancel:       true, // the op's own ctx aborting the in-flight SDK call is fully effective
+	Cancel:       true, // op ctx aborting the SDK call is fully effective
 	FileTransfer: false,
 }

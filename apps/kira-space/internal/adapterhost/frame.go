@@ -12,7 +12,8 @@ import (
 
 // This file builds dataframe.go's response, error and event frames with the "KIF1" file identifier.
 
-// encodePayload writes payload and returns its offset and union tag; an unhandled type is a programming error, never encoded.
+// encodePayload writes payload and returns its offset and union tag; an unhandled type is a
+// programming error.
 func encodePayload(b *flatbuffers.Builder, payload any) (flatbuffers.UOffsetT, wire.Payload, error) {
 	switch v := payload.(type) {
 	case ReadResponse:
@@ -84,7 +85,8 @@ func encodePayload(b *flatbuffers.Builder, payload any) (flatbuffers.UOffsetT, w
 	}
 }
 
-// estimateFrameSize sizes the builder near the wire size to avoid grow-and-copy (docs/PERF.md); pages get a size-aware estimate.
+// estimateFrameSize sizes the builder near the wire size to avoid grow-and-copy (docs/PERF.md);
+// pages get a size-aware estimate.
 func estimateFrameSize(payload any) int {
 	switch v := payload.(type) {
 	case ReadResponse:

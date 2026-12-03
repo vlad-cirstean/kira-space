@@ -24,8 +24,8 @@ type keyColumnRow struct {
 	refTable, refCol *string
 }
 
-// fetchConstraintRows is listConstraints's first query: the table's own constraints and, for a
-// CHECK constraint, its clause text.
+// fetchConstraintRows is listConstraints's first query: the table's constraints and CHECK clause
+// text.
 func fetchConstraintRows(ctx context.Context, exec queryExec, database, table string) ([]constraintRow, error) {
 	var constraints []constraintRow
 	err := exec(ctx, `SELECT tc.CONSTRAINT_NAME AS name, tc.CONSTRAINT_TYPE AS type, cc.CHECK_CLAUSE AS check_clause
@@ -45,8 +45,8 @@ func fetchConstraintRows(ctx context.Context, exec queryExec, database, table st
 	return constraints, err
 }
 
-// fetchKeyColumnRows is listConstraints's second query: each key-bearing constraint's columns
-// (and, for a foreign key, the referenced table/columns).
+// fetchKeyColumnRows is listConstraints's second query: each key constraint's columns, and a
+// foreign key's referenced table/columns.
 func fetchKeyColumnRows(ctx context.Context, exec queryExec, database, table string) ([]keyColumnRow, error) {
 	var keyColumns []keyColumnRow
 	err := exec(ctx, `SELECT CONSTRAINT_NAME AS name, COLUMN_NAME AS col,
@@ -64,7 +64,8 @@ func fetchKeyColumnRows(ctx context.Context, exec queryExec, database, table str
 	return keyColumns, err
 }
 
-// constraintMetaFor composes a ConstraintMeta: CHECK clause or column list, plus a foreign key's REFERENCES clause.
+// constraintMetaFor composes a ConstraintMeta: CHECK clause or columns, plus a foreign key's
+// REFERENCES.
 func constraintMetaFor(c constraintRow, cols []keyColumnRow) model.ConstraintMeta {
 	typ, ok := constraintTypeName[c.ctype]
 	if !ok {
@@ -101,7 +102,8 @@ func constraintMetaFor(c constraintRow, cols []keyColumnRow) model.ConstraintMet
 	}
 }
 
-// No pg_get_constraintdef equivalent: key columns and FK references are composed from information_schema.
+// No pg_get_constraintdef equivalent: compose key columns and FK references from
+// information_schema.
 func listConstraints(ctx context.Context, exec queryExec, database, table string) ([]model.ConstraintMeta, error) {
 	constraints, err := fetchConstraintRows(ctx, exec, database, table)
 	if err != nil {
@@ -185,8 +187,8 @@ func buildDefinition(ctx context.Context, exec queryExec, segments []model.PathS
 	}, nil
 }
 
-// showCreate runs SHOW CREATE and returns the named column; database/sql scans by position, so read all
-// into sql.RawBytes.
+// showCreate runs SHOW CREATE and returns the named column; database/sql scans by position, so read
+// all into sql.RawBytes.
 func showCreate(ctx context.Context, exec queryExec, statement, columnName string) (string, error) {
 	var out string
 	err := exec(ctx, statement, nil, func(rows *sql.Rows) error {

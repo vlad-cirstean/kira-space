@@ -22,8 +22,7 @@ func TestSqlite_AuthMatrix(t *testing.T) {
 		t.Fatalf("write garbage file: %v", err)
 	}
 	dir := filepath.Join(f.Dir, "p25-a-directory")
-	// MkdirAll, not Mkdir: f.Dir is a memoized fixture directory, so a second `go test -count=2`
-	// run against the same directory would otherwise fail with "file exists".
+	// MkdirAll, not Mkdir: f.Dir is memoized, so `go test -count=2` would fail with "file exists".
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
@@ -56,7 +55,8 @@ func TestSqlite_AuthMatrix(t *testing.T) {
 					[]string{"CREATE TABLE p26_ro_matrix_scratch (id INTEGER)"},
 					adapters.CodeUnsupported,
 				),
-				// A read-only file under the lane; the write targets a seeded table since this connection cannot create one.
+				// A read-only file under the lane; the write targets a seeded table as this
+				// connection cannot create one.
 				testsupport.ReadLaneRefusesWrite(testsupport.ReadLaneCase{
 					Path:  testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "main")),
 					Write: "INSERT INTO regions (id, name) VALUES (9602, 'p602')", WantErr: "readonly",
@@ -105,7 +105,8 @@ func TestSqlite_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{FailWith: adapters.CodeConnect},
 		},
 		{
-			// net/url.Parse's Path comes back one leading slash short of the absolute path, so the URI needs four slashes after the scheme.
+			// url.Parse's Path is one leading slash short of the absolute path, so the URI needs
+			// four slashes after the scheme.
 			Name: "uri mode, sqlite:////abs/path",
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
 				c.Mode = "uri"

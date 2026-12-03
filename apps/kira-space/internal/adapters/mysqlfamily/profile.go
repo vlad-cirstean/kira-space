@@ -1,5 +1,5 @@
-// Package mysqlfamily: database/sql with go-sql-driver/mysql, one *sql.DB per (connection, database),
-// SetMaxOpenConns(1), one pinned *sql.Conn.
+// Package mysqlfamily: database/sql with go-sql-driver/mysql, one *sql.DB per (connection,
+// database), SetMaxOpenConns(1), one pinned *sql.Conn.
 package mysqlfamily
 
 import (
@@ -8,11 +8,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// LogFunc is adapters.Deps's own Log signature, named locally so profile.go need not import
-// the adapters package just for this one type.
+// LogFunc is adapters.Deps's Log signature, named locally to avoid importing adapters for one type.
 type LogFunc func(level, message string)
 
-// Profile is the per-engine part of the adapter; a field must change observable behaviour. MySQL's ApplyEngineOptions is empty.
+// Profile is the per-engine part of the adapter; a field must change observable behaviour.
 type Profile struct {
 	// Kind is the adapter's own kind, surfaced as Adapter.Kind() and used in log lines.
 	Kind string

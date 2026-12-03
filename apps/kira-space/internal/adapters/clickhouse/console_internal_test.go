@@ -1,5 +1,5 @@
-// Guards: a bare EXPLAIN was ClassRead via the dialect-agnostic ClassifySQL, unconfirmed safe on
-// ClickHouse; write:deny could otherwise run `EXPLAIN <DELETE ...>` through run_query.
+// Guards: a bare EXPLAIN was ClassRead via the dialect-agnostic ClassifySQL; write:deny could run
+// `EXPLAIN <DELETE ...>` through run_query.
 package clickhouse
 
 import (
@@ -37,8 +37,8 @@ func TestClassifyClickHouseSQLReclassifiesBareExplainByTarget(t *testing.T) {
 	}
 }
 
-// Every statement queryplan.StatementsFor("clickhouse", ...) composes must classify by its real target, not
-// ClassUnknown. Built from the composer so they cannot drift.
+// Every statement queryplan.StatementsFor("clickhouse", ...) composes must classify by its real
+// target, not ClassUnknown; built from the composer, so no drift.
 func TestClassifyClickHouseSQLHandlesComposedExplainStatements(t *testing.T) {
 	targets := []struct {
 		name string

@@ -8,7 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// assertInsertOnly: a MergeTree PRIMARY KEY cannot address one row, so canUpdate/canDelete are permanently
+// assertInsertOnly: a MergeTree PRIMARY KEY cannot address one row, so canUpdate/canDelete are
 // false and non-insert ops are refused.
 func assertInsertOnly(op model.MutationRowOp) error {
 	if op.Kind != "insert" {
@@ -19,7 +19,8 @@ func assertInsertOnly(op model.MutationRowOp) error {
 	return nil
 }
 
-// literalFor escapes with backslash-then-quote, ClickHouse's string-literal rule, not the doubled quote other adapters use.
+// literalFor escapes with backslash-then-quote, ClickHouse's literal rule, not other adapters'
+// doubled quote.
 func literalFor(value *string) string {
 	if value == nil {
 		return "NULL"
@@ -29,7 +30,7 @@ func literalFor(value *string) string {
 	return "'" + escaped + "'"
 }
 
-// renderInsert renders all insert ops as one multi-row INSERT; preview must match what mutate() runs.
+// renderInsert renders all inserts as one multi-row INSERT; the preview must match mutate().
 func renderInsert(relationSQL string, ops []model.MutationRowOp, render func(*string) string) string {
 	var columns []string
 	seen := make(map[string]bool)
@@ -97,7 +98,7 @@ func mutate(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, 
 		return model.MutationResult{AffectedRows: 0}, nil
 	}
 
-	// Fresh in this op: never trusts a column name the renderer sent without re-checking the catalog.
+	// Fresh in this op: re-check every renderer-sent column name against the catalog.
 	target, err := getReadTarget(ctx, h, queryID, op, track, database, table)
 	if err != nil {
 		return model.MutationResult{}, err

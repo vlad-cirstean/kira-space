@@ -23,7 +23,8 @@ func readFrame(t *testing.T, id int, connID, opID string) []byte {
 	})
 }
 
-// Op contexts derive from the session: closing it must cancel running ops (they outlived a closed renderer).
+// Op contexts derive from the session: closing it must cancel running ops (they outlived a closed
+// renderer).
 func TestHandleDataFrame_SessionClose_CancelsInFlightOp(t *testing.T) {
 	r := newTestRouter()
 
@@ -61,7 +62,8 @@ func TestHandleDataFrame_SessionClose_CancelsInFlightOp(t *testing.T) {
 	}
 }
 
-// HandleDataFrameAsync blocks on a fixed set of slots, so a frame burst cannot grow goroutines without bound.
+// HandleDataFrameAsync blocks on fixed slots, so a frame burst cannot grow goroutines without
+// bound.
 func TestHandleDataFrameAsync_BoundsConcurrentOps(t *testing.T) {
 	r := newTestRouter()
 
@@ -96,7 +98,8 @@ func TestHandleDataFrameAsync_BoundsConcurrentOps(t *testing.T) {
 		}
 	}
 
-	// One more frame: acquireSlot blocks (all slots held), so HandleDataFrameAsync must not return yet.
+	// One more frame: acquireSlot blocks (all slots held), so HandleDataFrameAsync must not return
+	// yet.
 	extraDone := make(chan struct{})
 	go func() {
 		r.HandleDataFrameAsync(session, readFrame(t, sessionMaxInFlightOps, "conn-bound", "60a74230-8ce5-70eb-8ba4-908258f84e1f"))
