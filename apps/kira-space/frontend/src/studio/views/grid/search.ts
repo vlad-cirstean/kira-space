@@ -20,7 +20,7 @@ const runSearch: RunSearch<Match> = (tabId, q, onProgress) => {
   return runPageScan(
     page,
     tabId,
-    // F16 (P108 Part 10): a user regex runs against untrusted cell content — cap the text length
+    // A user regex runs against untrusted cell content — cap the text length
     // scanned per cell, the documented partial ReDoS mitigation (scan.ts's own REGEX_SCAN_TEXT_CAP
     // comment). A literal/whole-word search has no user-controlled quantifiers to backtrack on.
     (p) => tabularRowScanner(p, cellMatch, regexTextCap(q)),

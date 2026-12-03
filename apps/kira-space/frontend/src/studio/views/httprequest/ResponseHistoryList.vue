@@ -28,8 +28,8 @@ import HttpStatusBadge from '../../components/HttpStatusBadge.vue';
 import { useTabIncognitoStore } from '../../state/tabIncognito';
 import { useHttpHistoryList, useHttpHistoryStore, useHttpHistoryViewing } from './history';
 
-// P8 D15: the History pane's list — one row per response, capped at HISTORY_PER_SCOPE_LIMIT by
-// construction (P18 D4/D6), so no VirtualList/TreeHost involvement.
+// The History pane's list — one row per response, capped at HISTORY_PER_SCOPE_LIMIT by
+// construction, so no VirtualList/TreeHost involvement.
 const confirmDialogStore = useConfirmDialogStore();
 const tabIncognitoStore = useTabIncognitoStore();
 const httpHistoryStore = useHttpHistoryStore();
@@ -45,7 +45,7 @@ const errorMessage = computed(
     ui.value?.actionError ?? listQuery.error.value?.message ?? snapshotError.value?.message ?? null,
 );
 const isScratch = computed(() => !props.tab.state.itemId);
-// P71 §3.5: nothing is suppressed here — with nothing recorded, historyList simply returns the
+// Nothing is suppressed here — with nothing recorded, historyList simply returns the
 // empty set, so this only exists to explain the silence rather than leave it looking broken.
 const incognito = computed(() => tabIncognitoStore.isIncognito(props.tab.id));
 const emptyDescription = computed(() => {
@@ -61,7 +61,7 @@ const emptyDescription = computed(() => {
 // what is *stored*, not what is currently shown.
 const atCap = computed(() => entries.value.length >= HISTORY_PER_SCOPE_LIMIT);
 
-// P16 D15: matches method, URL, status text, or environment name — the fields already on screen
+// Matches method, URL, status text, or environment name — the fields already on screen
 // in each row.
 const filterQuery = computed({
   get: () => ui.value?.filterQuery ?? '',
@@ -88,7 +88,7 @@ function showUrl(i: number): boolean {
   return i === 0 || filteredEntries.value[i - 1]?.url !== filteredEntries.value[i]?.url;
 }
 
-// D10: "click views the entry" swaps the *whole* response pane, not just the runtime pointer —
+// "click views the entry" swaps the *whole* response pane, not just the runtime pointer —
 // without switching back to Body, selecting a row would leave the user staring at the same list
 // they just clicked in, with no visible sign anything happened.
 function onRowClick(id: string): void {
@@ -261,7 +261,7 @@ async function onClear(): Promise<void> {
     >
       {{ t('studio.http.history.capNote.hint', { limit: HISTORY_PER_SCOPE_LIMIT }) }}
     </div>
-    <!-- P110 I2-17: `.history-row:hover`/`.history-row.is-viewing` (same background either way)
+    <!-- `.history-row:hover`/`.history-row.is-viewing` (same background either way)
          folded into one ternary -- no test locates by either class (http-history-row is the real
          testid), so both markers drop cleanly. -->
   </div>

@@ -19,7 +19,7 @@ import {
 import { type OpenTabResult, useTabsStore } from '../../state/tabs';
 import { useVariablesMatrixStore } from './state/variablesMatrix';
 
-// P12 D9: the module's own tab helpers, moved out of state/tabs.ts (§1.4) — these are the
+// The module's own tab helpers, moved out of state/tabs.ts — these are the
 // module's own code that happened to be written in a shell file, so this is a cut-and-paste onto
 // the generic openTab/patchTabState primitives the shell keeps, not a new abstraction.
 
@@ -39,7 +39,7 @@ export function openApiRequestTab(): string {
   ).id;
 }
 
-// P107 I2-16: openCollectionRequestTab/openCollectionGrpcRequestTab shared this exact
+// openCollectionRequestTab/openCollectionGrpcRequestTab shared this exact
 // find-by-itemId/activate/schema.parse({...defaults, ...fromSaved, itemId, name})/openTab shape,
 // differing only in kind and which schema/defaults/converter each uses.
 function openSavedRequestTab<S extends { itemId: string | null }>(opts: {
@@ -58,7 +58,7 @@ function openSavedRequestTab<S extends { itemId: string | null }>(opts: {
     tabsStore.activateTab(existing.id);
     return { id: existing.id, reused: true };
   }
-  // D4: the one boundary where a stored saved request becomes tab state, and so the one place it
+  // The one boundary where a stored saved request becomes tab state, and so the one place it
   // is Zod-parsed — reusing TabKindDef.parseState's own mechanism rather than adding a second
   // trust boundary. fromSavedRequest/fromSavedGrpcRequest carry F4's method coercion.
   const state = opts.schema.parse({
@@ -114,7 +114,7 @@ export function syncRequestTabNames(items: readonly { id: string; name: string }
   }
 }
 
-// P11 D2: 'grpc-request''s own sibling of the four openApiRequestTab-family functions above —
+// 'grpc-request''s own sibling of the four openApiRequestTab-family functions above —
 // identical reasoning throughout (always fresh, no target to reuse by; a saved request opens the
 // existing kind with state sourced from the collection row instead of the default).
 export function openGrpcRequestTab(): string {
@@ -144,8 +144,8 @@ export function openCollectionGrpcRequestTab(
   });
 }
 
-// P2: no skipUnchanged guard — a Params-table edit rewriting the URL to the value it already had
-// (D9) is rare enough that the extra write is not worth the comparison every other patcher above
+// No skipUnchanged guard — a Params-table edit rewriting the URL to the value it already had
+// is rare enough that the extra write is not worth the comparison every other patcher above
 // already accepts skipping for a hotter path (scroll offsets, page index).
 export function patchHttpRequestTabState(id: string, patch: Partial<HttpRequestTabState>): void {
   useTabsStore().patchTabState(id, 'http-request', patch, { skipUnchanged: false });

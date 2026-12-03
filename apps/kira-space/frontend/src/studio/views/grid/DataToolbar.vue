@@ -31,7 +31,7 @@ const gridViewStore = useGridViewStore();
 const props = defineProps<{ tab: DataTabRecord }>();
 const emit = defineEmits<{ revealColumn: [name: string] }>();
 
-// P24 D30: SegmentedControl's generic now covers a numeric union too, so this hand-rolled .p-seg
+// SegmentedControl's generic now covers a numeric union too, so this hand-rolled .p-seg
 // (kept only because two leaks.spec.ts assertions read .active, since fixed) can be the primitive.
 const PAGE_SIZE_OPTIONS = pageSizeOptions('');
 const PAGE_SIZE_ITEMS = PAGE_SIZE_OPTIONS.map((o) => ({
@@ -79,7 +79,7 @@ const maskRuleCountsQuery = useQuery({
 const hasMaskRules = computed(
   () => (maskRuleCountsQuery.data.value?.[props.tab.connectionId ?? ''] ?? 0) > 0,
 );
-// §6.4: turning the preview on while something is staged would mask the very text the user
+// Turning the preview on while something is staged would mask the very text the user
 // staged, with no way to tell staged text from stored text inside the transform — simpler to
 // forbid the combination outright than to build that distinction for a case nobody needs.
 const hasPendingChanges = computed(() => pendingChangesStore.hasPending(props.tab.id));
@@ -220,8 +220,8 @@ const columnsIndicator = computed(() => {
 function onAddRow(): void {
   const p = getPage(props.tab.id);
   if (!p) return;
-  // P36 D28: a generated column is never seeded — the server computes it, and an explicit NULL
-  // for it would make the insert fail outright on an engine that enforces this (F18).
+  // A generated column is never seeded — the server computes it, and an explicit NULL
+  // for it would make the insert fail outright on an engine that enforces this.
   pendingChangesStore.addInsertRow(
     props.tab.id,
     p.columns.filter((c) => !c.generated).map((c) => c.name),
@@ -294,7 +294,7 @@ function onDeleteRow(): void {
   <ToolbarSeparator />
 
   <div class="flex items-center gap-1.5 min-w-0">
-    <!-- F13 (P108 Part 10): a failed count is no longer silent — setFilter nulls `count`
+    <!-- A failed count is no longer silent — setFilter nulls `count`
          before a fresh count runs, so a failure right after has no old count to keep showing;
          a failed *refresh* of an existing count keeps that count on screen (unchanged) with
          the error appended, rather than losing it. -->

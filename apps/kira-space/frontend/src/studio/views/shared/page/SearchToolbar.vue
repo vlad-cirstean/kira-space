@@ -33,14 +33,14 @@ const emit = defineEmits<{ goToMatch: [match: M]; close: [] }>();
 
 const pageSearchFilterStore = usePageSearchFilterStore();
 
-// P31 D22/F24: `api.pageVersion.n` is the explicit dependency — the page stores read a plain,
+// `api.pageVersion.n` is the explicit dependency — the page stores read a plain,
 // non-reactive Map.
 const loadedRowCount = computed(() => {
   void props.api.pageVersion.n;
   return props.api.loadedRowCount(props.tabId);
 });
 
-// P24 D9: the scope label gains a filtered form ("showing N of M loaded …") whenever the toggle
+// The scope label gains a filtered form ("showing N of M loaded …") whenever the toggle
 // is on and a scan has completed.
 const filtering = computed(() => pageSearchFilterStore.isSearchFiltering(props.tabId));
 const filteredRowCount = computed(() => props.api.matchedRows(props.tabId)?.length ?? null);
@@ -60,7 +60,7 @@ function toggleFilter(): void {
   pageSearchFilterStore.setSearchFiltering(props.tabId, !filtering.value);
 }
 
-// P375: inputs live in the store so a tab switch (which unmounts this bar) restores them.
+// Inputs live in the store so a tab switch (which unmounts this bar) restores them.
 function findField<K extends keyof FindInput>(key: K) {
   return computed<FindInput[K]>({
     get: () => pageSearchFilterStore.findInput(props.tabId)[key],
@@ -79,7 +79,7 @@ let handle: SearchHandle<M> | null = null;
 
 const entry = computed(() => props.api.searchState[props.tabId]);
 
-// autoScroll is false for the page-replaced re-scan (D23): jumping the viewport because a
+// autoScroll is false for the page-replaced re-scan: jumping the viewport because a
 // background refresh landed would move the page under the user's hands, unlike a query edit
 // which is the user's own action and should jump to the first hit immediately.
 function startSearch(autoScroll = true): void {
@@ -143,7 +143,7 @@ function startSearch(autoScroll = true): void {
       },
     );
   } catch (err) {
-    // An invalid regex is reported inline, never thrown into an unhandled rejection (D28).
+    // An invalid regex is reported inline, never thrown into an unhandled rejection.
     errorMessage.value = errorText(err);
     scanning.value = false;
     return;
@@ -230,7 +230,7 @@ function close(): void {
   handle?.cancel();
   handle = null;
   props.api.clearSearchState(props.tabId);
-  // P24 D7: a closed toolbar must never leave rows hidden with no visible cause.
+  // A closed toolbar must never leave rows hidden with no visible cause.
   pageSearchFilterStore.clearFind(props.tabId);
   emit('close');
 }
@@ -253,7 +253,7 @@ onUnmounted(() => {
     return;
   }
   props.api.clearSearchState(props.tabId);
-  // P24 D7: Cmd+F toggling the toolbar off unmounts this component without ever calling close()
+  // Cmd+F toggling the toolbar off unmounts this component without ever calling close()
   // above — the toggle must reset here too.
   pageSearchFilterStore.clearFind(props.tabId);
 });

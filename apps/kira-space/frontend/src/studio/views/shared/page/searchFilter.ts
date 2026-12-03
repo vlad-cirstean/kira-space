@@ -2,7 +2,7 @@ import { registerTabRuntimeCleanup } from '@workbench/state/tabRuntime';
 import { defineStore } from 'pinia';
 import { reactive } from 'vue';
 
-// P31 D16: hoisted out of views/grid/search.ts, whose own P24 D2 toggle four other search
+// Hoisted out of views/grid/search.ts, whose own P24 D2 toggle four other search
 // modules (documents/keyvalue/stream) were about to duplicate verbatim — the exact drift P24's
 // F5 already documented in these same four files. One module, one cleanup registration, one
 // semantic. P375: also holds each tab's find-bar input (query + option toggles), so a tab switch
@@ -49,7 +49,7 @@ export const usePageSearchFilterStore = defineStore('pageSearchFilter', () => {
 
   function clearSearchFilterState(tabId: string): void {
     delete state[tabId];
-    // P63: widens the same way search.ts's own clearSearchState does — see its comment.
+    // Widens the same way search.ts's own clearSearchState does — see its comment.
     delete state[`${tabId}::preview`];
     delete find[tabId];
     delete find[`${tabId}::preview`];

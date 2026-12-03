@@ -54,7 +54,7 @@ function urlSummary(url: string): string {
   }
 }
 
-/** D12: the live one-line summary — "POST · api.example.com/v1/orders · 3 headers · JSON body". */
+/** The live one-line summary — "POST · api.example.com/v1/orders · 3 headers · JSON body". */
 function summarizeParsed(state: ParsedCurl['state']): string {
   const parts = [state.method, urlSummary(state.url)];
   if (state.headers.length > 0) {
@@ -98,7 +98,7 @@ export const useImportCurlStore = defineStore('importCurl', () => {
     return { summary: summarizeParsed(parsed.state), warnings: parsed.warnings, error: null };
   }
 
-  /** D12/F14: opens a fresh 'http-request' tab and patches it — never the tab the user might already
+  /** Opens a fresh 'http-request' tab and patches it — never the tab the user might already
    *  be mid-edit on. Returns false (and leaves the dialog open) only for a parse error the Import
    *  button should already have disabled against. */
   function submitImportCurl(text: string): boolean {
@@ -227,7 +227,7 @@ export const useCopyAsCurlStore = defineStore('copyAsCurl', () => {
     openSeq++;
     state.open = false;
     state.resolved = null;
-    // D10: nothing generated is ever persisted — dropped on close, the same discipline
+    // Nothing generated is ever persisted — dropped on close, the same discipline
     // `revealedValues` follows.
     dropRevealed();
     // revealSecretValues below calls the *shared* revealVariable (state/variables.ts),
@@ -303,7 +303,7 @@ export const useCopyAsCurlStore = defineStore('copyAsCurl', () => {
     }
   }
 
-  /** D10: copy is available in both states — the masked form is a legal, useful, non-runnable
+  /** Copy is available in both states — the masked form is a legal, useful, non-runnable
    *  command; the revealed form requires having passed the gate above first. */
   function copyCurlCommand(): void {
     void copyOrReportError(currentCurlCommand(), (message) => {

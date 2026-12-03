@@ -5,7 +5,7 @@ import { useTabsStore } from '../../../state/tabs';
 import { useConnectionsStore } from '../../state/connections';
 
 /**
- * §8.4: a restored tab shows only the reconnect button until pressed — nothing loads automatically.
+ * a restored tab shows only the reconnect button until pressed — nothing loads automatically.
  * Reads reactive stores, so it is reactive inside a `computed`.
  */
 export function tabNeedsReconnect(tabId: string, connectionId: string | null): boolean {

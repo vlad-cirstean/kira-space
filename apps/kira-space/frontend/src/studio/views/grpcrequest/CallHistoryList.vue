@@ -47,12 +47,12 @@ const errorMessage = computed(
     snapshotError.value?.message ??
     null,
 );
-// P18 D6: HTTP's own "the list is full" predicate, restated for gRPC's cap.
+// HTTP's own "the list is full" predicate, restated for gRPC's cap.
 const atCap = computed(() => entries.value.length >= GRPC_HISTORY_PER_SCOPE_LIMIT);
-// P71 §3.5: ResponseHistoryList.vue's own explanation for the silence, restated for gRPC.
+// ResponseHistoryList.vue's own explanation for the silence, restated for gRPC.
 const incognito = computed(() => tabIncognitoStore.isIncognito(props.tab.id));
 
-// P22b D14: HTTP's own ResponseHistoryList.vue idiom (P16 D15) — an always-visible filter box
+// HTTP's own ResponseHistoryList.vue idiom — an always-visible filter box
 // above the list, not a toggle (a compact history pane, not a big document). Matches method,
 // status name, and time — case-folded substring, the fields already on screen in each row.
 const filterQuery = computed({
@@ -191,7 +191,7 @@ async function onClear(): Promise<void> {
     >
       {{ t('studio.grpc.history.capNote.hint', { limit: GRPC_HISTORY_PER_SCOPE_LIMIT }) }}
     </div>
-    <!-- P110 I2-17: `.history-row:hover`/`.history-row.is-viewing` (same background either way)
+    <!-- `.history-row:hover`/`.history-row.is-viewing` (same background either way)
          folded into one ternary -- no test locates by either class (checked; grpc-history-row is
          the real testid), so both markers drop cleanly. -->
   </div>

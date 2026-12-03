@@ -2,25 +2,25 @@ import type { ColumnDescriptor } from '@shared/protocol/page';
 import { defineStore } from 'pinia';
 import { reactive, toRefs } from 'vue';
 
-// The only thing that crosses between the grid and the cell editor (D1): `views/shared/celleditor/`
+// The only thing that crosses between the grid and the cell editor: `views/shared/celleditor/`
 // imports nothing from `views/grid/` — §11 forbids sideways view imports, and this publication
 // is the seam that keeps it that way. P8/P10 publish into the same slot for their own views.
 export interface SelectedCell {
   tabId: string;
   connectionId: string | null;
-  /** Encoded NodePath of the tab's target — the override key's second component (D12). */
+  /** Encoded NodePath of the tab's target — the override key's second component. */
   path: string;
   /** Index into the page's own `columns`/`chunks`, never a display position (§0 note 4). */
   columnIndex: number;
   column: ColumnDescriptor;
   /** Row index within the loaded page, 0-based, as the grid's gutter shows it minus one. */
   row: number;
-  /** The decoded server text. `null` means SQL NULL — an empty string is `''` (D14). */
+  /** The decoded server text. `null` means SQL NULL — an empty string is `''`. */
   value: string | null;
   /** Stored value under a staged edit of this cell; absent when nothing is staged. The cell editor
    *  diffs its buffer against it. */
   original?: string | null;
-  /** The engine cut this value at MAX_CELL_BYTES; the rest was never fetched (D14). */
+  /** The engine cut this value at MAX_CELL_BYTES; the rest was never fetched. */
   truncated: boolean;
   /** True when `value` is the grid's own mask-preview redaction, not the stored value —
    *  `ReadOnlyReason`'s `'masked'` arm (views/shared/celleditor/state.ts) reads this first, ahead
@@ -28,7 +28,7 @@ export interface SelectedCell {
    *  `undefined`/absent means "this view has no masking concept at all" (every publisher other
    *  than the grid), which `readOnlyReasonFor` treats identically to `false`. */
   masked?: boolean;
-  /** Whether the page has a primary key at all (P5 D14) — computed once here, since whether a
+  /** Whether the page has a primary key at all — computed once here, since whether a
    *  page has one is grid-only knowledge and `views/shared/celleditor/` may not import `views/grid/`. */
   hasPrimaryKey: boolean;
   /** The server computes a generated column's value — an UPDATE into one is
@@ -60,7 +60,7 @@ export interface SelectedCell {
 }
 
 export const useCellSelectionStore = defineStore('cellSelection', () => {
-  // P26 D2/D3: one record per tab rather than one global slot — the dock that renders a tab's
+  // One record per tab rather than one global slot — the dock that renders a tab's
   // selection is now mounted by the view that owns that tab, so "which cell is selected" is
   // per-tab state like every other piece of tab state (views/*/state.ts's runtimes).
   const state = reactive<{ byTab: Record<string, SelectedCell> }>({ byTab: {} });

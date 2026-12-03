@@ -41,7 +41,7 @@ export const useSaveRequestDialogStore = defineStore('saveRequestDialog', () => 
     state.open = true;
   }
 
-  /** openSaveDialog's own gRPC sibling (P11 D12). */
+  /** openSaveDialog's own gRPC sibling. */
   function openSaveGrpcDialog(
     tabId: string,
     suggestedName: string,

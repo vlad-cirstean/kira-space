@@ -117,7 +117,7 @@ export function applyPastedCells(
   target: PasteTarget,
   parsed: readonly (readonly string[])[],
 ): ReadonlySet<number> {
-  // P36 D28: the server computes a generated column's value — an explicit paste into one is
+  // The server computes a generated column's value — an explicit paste into one is
   // silently dropped rather than staged into an insert the server would then reject outright.
   const insertColumns = columns.filter((name) => !columnIsGenerated(page, name));
   const insertIds = new Map<number, string>();

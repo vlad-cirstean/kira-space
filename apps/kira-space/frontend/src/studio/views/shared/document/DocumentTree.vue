@@ -28,7 +28,7 @@ function onWheel(e: WheelEvent): void {
   if (wheelToHorizontal(treeRef.value, e)) e.preventDefault();
 }
 
-// D12: coloured with the existing --kira-syntax-* tokens — 'bson' (a shell constructor call like
+// Coloured with the existing --kira-syntax-* tokens — 'bson' (a shell constructor call like
 // ObjectId(...), or a canonical-EJSON fallback for a type this app's shell has no constructor for)
 // reuses --kira-syntax-function, the same hue CodeMirror already gives a function-call name.
 const TOKEN_CLASS: Record<'string' | 'number' | 'keyword' | 'bson', string> = {
@@ -40,7 +40,7 @@ const TOKEN_CLASS: Record<'string' | 'number' | 'keyword' | 'bson', string> = {
 </script>
 
 <template>
-  <!-- P43 iter3 D42: chrome-less horizontal scrolling, TabStrip.vue's/ConsoleView.vue's own idiom —
+  <!-- chrome-less horizontal scrolling, TabStrip.vue's/ConsoleView.vue's own idiom —
        the same three declarations, occupying zero vertical space, so rowHeight()'s exact LINE_H
        accounting (rows.ts) is untouched. -->
   <div
@@ -71,7 +71,7 @@ const TOKEN_CLASS: Record<'string' | 'number' | 'keyword' | 'bson', string> = {
       <span v-if="line.node.key !== ''" class="shrink-0 text-syntax-property"
         >{{ line.node.key }}:</span
       >
-      <!-- P43 iter3 D42: no longer clipped — the row's own max-content width lets this grow past
+      <!-- No longer clipped — the row's own max-content width lets this grow past
            the panel instead, reachable by scrolling the tree sideways. -->
       <span
         v-if="line.node.kind === 'scalar'"

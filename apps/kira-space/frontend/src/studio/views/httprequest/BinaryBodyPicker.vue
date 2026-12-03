@@ -16,7 +16,7 @@ import { chooseBodyFile } from './files';
 // RequestBodyPane.vue already reads "No Content-Type (binary)" for this mode.
 const props = defineProps<{ tab: HttpRequestTabRecord }>();
 
-// P7 F15: an imported `--data-binary @path` has no size to supply (the renderer never reads a
+// An imported `--data-binary @path` has no size to supply (the renderer never reads a
 // file's bytes, P3 D4) — `size: 0` is that "unknown" state, and formatBytes(0) would print a
 // misleading "(0 B)" for it, so the parenthetical is omitted entirely rather than lying about it.
 const caption = computed(() => {

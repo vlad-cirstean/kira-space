@@ -39,7 +39,7 @@ const byteEncoder = new TextEncoder();
 
 /**
  * The dirty/beautify/bytes/revert state machine shared by the cell editor and the document
- * editor (P27 D26) — one implementation instead of two hand-rolled copies drifting apart.
+ * editor — one implementation instead of two hand-rolled copies drifting apart.
  */
 export function useEditBuffer(opts: EditBufferOptions): EditBuffer {
   const doc = ref(opts.original());
@@ -67,7 +67,7 @@ export function useEditBuffer(opts: EditBufferOptions): EditBuffer {
   }
 
   // Acts on the buffer, not the stored value — beautifying a hand-edit formats the edit instead
-  // of discarding it (P24 D21).
+  // of discarding it.
   function applyBeautify(mode: BeautifyMode): void {
     const fn = opts.beautifier();
     if (!fn) return;

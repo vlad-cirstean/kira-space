@@ -80,12 +80,12 @@ const page = computed(() => {
   return getPage(props.pageKey);
 });
 
-// P30 §3.6 C2 — ConsoleSlickGrid.vue's own defineExpose contract (§3.5), a separate ref from
+// ConsoleSlickGrid.vue's own defineExpose contract, a separate ref from
 // the document/key-value virtualizers below since it isn't virtualized and exposes no
 // `scrollToIndex`.
 const tabularGridRef = ref<{ goToMatch: (match: Match) => void } | null>(null);
 
-// P40 D10/D17: the same "hide non-matching rows" toggle grid/documents/keyvalue share (P24 D2) —
+// The same "hide non-matching rows" toggle grid/documents/keyvalue share —
 // a filtered row keeps its real page-row number in the gutter, same as those views.
 const displayRows = computed<number[] | null>(() => matchedRows(props.tabId));
 const rowIndices = computed(() => {
@@ -286,7 +286,7 @@ watch([() => props.pageKey, page], () => {
   cellSelectionStore.clearSelectedCellFor(props.tabId);
 });
 
-// P40 D10: rebuilt only when the search result changes (a completed scan or prev/next), not per
+// Rebuilt only when the search result changes (a completed scan or prev/next), not per
 // cell — mirrors KeyValueView.vue's own matchIndex.
 const matchIndex = createMatchIndex(searchState, () => props.tabId);
 function isSearchMatch(row: number, col: number): boolean {
@@ -296,11 +296,11 @@ function isCurrentSearchMatch(row: number, col: number): boolean {
   return matchIndex.value?.isCurrent(row, col) ?? false;
 }
 
-// The find toolbar's go-to-match (P40 D10) — rowIndices is the *filtered* array when the filter
+// The find toolbar's go-to-match — rowIndices is the *filtered* array when the filter
 // toggle is on, so a match's page-row number has to be looked up by position rather than assumed
 // to equal it, same as DocumentView.vue's own onGoToMatch.
 function goToMatch(match: Match): void {
-  // P30 §3.6 C2/C5 — the tabular branch delegates to ConsoleSlickGrid.vue's own contract; it
+  // The tabular branch delegates to ConsoleSlickGrid.vue's own contract; it
   // addresses a row by display *position*, not by an index into this file's own `rowIndices`.
   if (page.value?.kind === 'tabular') {
     tabularGridRef.value?.goToMatch(match);

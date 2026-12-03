@@ -113,8 +113,8 @@ const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
   },
   { test: /^tinyblob$/, key: 'studio.typeGlossary.tinyblob.description' },
   {
-    // P35 D31: "blob" alone is no longer a MariaDB-only spelling — it's also SQLite's own native
-    // blob type (F21), which has no such size cap, so a single hard number would be wrong for one
+    // "blob" alone is no longer a MariaDB-only spelling — it's also SQLite's own native
+    // blob type, which has no such size cap, so a single hard number would be wrong for one
     // of the two engines this entry now has to describe.
     test: /^blob$/,
     key: 'studio.typeGlossary.blob.description',
@@ -156,8 +156,8 @@ const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
   },
   { test: /^geometry|geography/, key: 'studio.typeGlossary.spatial.description' },
   {
-    // P35 D21/D31: SQLite's own STRICT-table type — the one declared type with no affinity rule
-    // at all (F21), so a value here can genuinely be any SQLite storage class.
+    // SQLite's own STRICT-table type — the one declared type with no affinity rule
+    // at all, so a value here can genuinely be any SQLite storage class.
     test: /^any$/,
     key: 'studio.typeGlossary.any.description',
   },
@@ -271,7 +271,7 @@ function unwrapClickHouseWrappers(dataType: string): string {
 }
 
 // Strips a length/precision qualifier — "varchar(64)" -> "varchar", "numeric(10,2)" -> "numeric"
-// — so the lookup above matches on the base type name alone (D28).
+// — so the lookup above matches on the base type name alone.
 function normalize(dataType: string): string {
   return dataType
     .toLowerCase()

@@ -28,7 +28,7 @@ export const useStreamSearchStore = defineStore('streamSearch', () => {
     delete searchState[tabId];
   }
 
-  // D4: closeTab has no way to import this leaf module directly (reality 18) — registers here,
+  // closeTab has no way to import this leaf module directly (reality 18) — registers here,
   // mirrors grid/search.ts's own registration.
   registerTabRuntimeCleanup(clearSearchState);
 
@@ -87,7 +87,7 @@ export const useStreamSearchStore = defineStore('streamSearch', () => {
     };
   }
 
-  // P31 D16: this module's own matches are already ascending, distinct row indices (one entry
+  // This module's own matches are already ascending, distinct row indices (one entry
   // per matching row, built by a single `row` loop) — filtering just gates them on the toggle,
   // with no de-dup pass needed the way matchedRowsOf's Match[]-shaped callers need one.
   function matchedRows(tabId: string): number[] | null {

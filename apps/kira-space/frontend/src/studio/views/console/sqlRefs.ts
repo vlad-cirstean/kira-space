@@ -28,7 +28,7 @@ export interface TableRef {
 export interface StatementRefs {
   statement: LNode;
   refs: TableRef[];
-  /** Names declared by a leading `WITH … AS (…)` clause — exempt from "unknown relation" (D7). */
+  /** Names declared by a leading `WITH … AS (…)` clause — exempt from "unknown relation". */
   cteNames: Set<string>;
 }
 

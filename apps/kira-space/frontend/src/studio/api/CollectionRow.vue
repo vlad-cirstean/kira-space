@@ -172,7 +172,7 @@ function onKeydown(e: KeyboardEvent): void {
     >
     <CodiconIcon v-else :name="icon" :size="13" class="shrink-0 text-muted-foreground" />
 
-    <!-- D13: inline rename doubles as the naming step for all three creation paths, so there is
+    <!-- Inline rename doubles as the naming step for all three creation paths, so there is
          one naming interaction instead of a prompt dialog this app does not have. It is also VS
          Code's explorer behaviour, which is the tree this panel is modelled on. -->
     <InlineEditInput

@@ -179,7 +179,7 @@ function applyRemote(ddl: ConnectionDdl): void {
 let unsubscribeChanged: (() => void) | null = null;
 let unsubscribeConnectionsChanged: (() => void) | null = null;
 
-// D2/D4: a document lives as long as its connection does (not tree-cache-like — nothing here
+// A document lives as long as its connection does (not tree-cache-like — nothing here
 // evicts on disconnect, unlike project/state/tree.ts's own dropConnectionState), so the only
 // cleanup this module owns is dropping a deleted connection's entry.
 export function initSchemaSync(): void {

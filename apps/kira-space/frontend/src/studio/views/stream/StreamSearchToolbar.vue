@@ -22,21 +22,21 @@ const streamSearchStore = useStreamSearchStore();
 
 // README's own "search walks the loaded rows only and never issues a query" wording, borrowed
 // verbatim from views/shared/page/SearchToolbar.vue's precedent — applies here too (item 5).
-// P31 D22/F24: pageVersion.n is the explicit dependency — getPage reads a plain, non-reactive Map.
+// pageVersion.n is the explicit dependency — getPage reads a plain, non-reactive Map.
 const page = computed(() => {
   void pageVersion.n;
   return getPage(props.tabId);
 });
 const loadedRowCount = computed(() => page.value?.rowCount ?? 0);
 
-// P31 D17: the same filter-mode toggle views/shared/page/SearchToolbar.vue has (P24 D1/D9).
+// The same filter-mode toggle views/shared/page/SearchToolbar.vue has.
 const filtering = computed(() => pageSearchFilterStore.isSearchFiltering(props.tabId));
 const filteredRowCount = computed(() => streamSearchStore.matchedRows(props.tabId)?.length ?? null);
 function toggleFilter(): void {
   pageSearchFilterStore.setSearchFiltering(props.tabId, !filtering.value);
 }
 
-// P375: restored from the kept scan after a tab switch.
+// Restored from the kept scan after a tab switch.
 const query = ref(streamSearchStore.searchState[props.tabId]?.query ?? '');
 const entry = computed(() => streamSearchStore.searchState[props.tabId]);
 
@@ -50,7 +50,7 @@ function searchNow(q: string): void {
   if (e && e.matches.length > 0) emit('goToMatch', e.matches[0]);
 }
 
-// P31 D22/D23/F23: a Fetch more/poll/page change calls setPage and bumps pageVersion.n —
+// A Fetch more/poll/page change calls setPage and bumps pageVersion.n —
 // re-scan against the new page (runSearch already resets index to the first match, or -1,
 // per D23) without auto-scrolling; a background poll must not move the viewport under the user.
 watch(page, () => {
@@ -69,7 +69,7 @@ function prev(): void {
 function close(): void {
   closed = true;
   streamSearchStore.clearSearchState(props.tabId);
-  // P24 D7/P31 D18: a closed toolbar must never leave rows hidden with no visible cause.
+  // A closed toolbar must never leave rows hidden with no visible cause.
   pageSearchFilterStore.setSearchFiltering(props.tabId, false);
   emit('close');
 }
@@ -87,7 +87,7 @@ onUnmounted(() => {
   // Still open: a tab switch, not a close. Keep the query, toggle and scan.
   if (props.isOpen()) return;
   streamSearchStore.clearSearchState(props.tabId);
-  // P31 D18: Cmd+F toggling the toolbar off unmounts this component without ever calling close()
+  // Cmd+F toggling the toolbar off unmounts this component without ever calling close()
   // above — the toggle must reset here too (mirrors views/shared/page/SearchToolbar.vue's own note).
   pageSearchFilterStore.setSearchFiltering(props.tabId, false);
 });

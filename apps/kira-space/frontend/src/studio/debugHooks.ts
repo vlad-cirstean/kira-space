@@ -32,7 +32,7 @@ import {
 } from './views/stream/page';
 import { useStreamSearchStore } from './views/stream/search';
 
-/** P5 C1: what `window.__kiraRetention` reports for one of the five page stores — the decode/view
+/** What `window.__kiraRetention` reports for one of the five page stores — the decode/view
  *  caches `__kiraRetainedBytes` cannot see, since that sums `page.byteSize` only (F2). */
 interface KiraRetentionStoreStats {
   entries: number;
@@ -120,7 +120,7 @@ declare global {
      * read off a flaky RSS sample. Grid-only, kept as-is so that assertion's meaning is unchanged.
      */
     __kiraGridRetainedBytes?: () => number;
-    /** D5: the sum across all five page stores — what §2.2's symmetry assertion should see. */
+    /** The sum across all five page stores — what symmetry assertion should see. */
     __kiraRetainedBytes?: () => number;
     /**
      * Playwright-only hooks (tests/e2e/leaks.spec.ts) — the same `data` bridge and tree-state

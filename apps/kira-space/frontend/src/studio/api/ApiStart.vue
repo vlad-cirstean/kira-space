@@ -24,7 +24,7 @@ function onImport(): void {
   void collectionsStore.importPostman();
 }
 
-// P7 D12: a third front-door button — pasting a curl command is the other common way someone
+// A third front-door button — pasting a curl command is the other common way someone
 // arrives with a request already in hand.
 function onImportCurl(): void {
   importCurlStore.openImportCurlDialog();

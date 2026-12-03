@@ -51,7 +51,7 @@ function containerRowMenu(
   ];
 }
 
-// P9's key leaf, moved verbatim: minimal open/copy-name only (D14) — no download/delete rows
+// P9's key leaf, moved verbatim: minimal open/copy-name only — no download/delete rows
 // regardless of caps.canDelete (redis's own is true), per the read-only-tree-row scope decision
 // this phase does not revisit.
 function keyRowMenu(connectionId: string, node: TreeNode): MenuItem[] {

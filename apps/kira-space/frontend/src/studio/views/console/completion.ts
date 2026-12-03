@@ -255,7 +255,7 @@ export function consoleCompletionSources(
   if (kind === 'redis') return [redisCompletionSource()];
   const dialect = sqlDialectFor(kind);
   if (!dialect) return undefined;
-  // P19 D14: layered now, not all-or-nothing — a DDL document (schema) still wins when one
+  // Layered now, not all-or-nothing — a DDL document (schema) still wins when one
   // exists, but a connection with none still gets table-name completion from the tree's own
   // cache (relations), the same technique mongoCompletionSource already uses for collections.
   const relations = connectionId ? consoleRelationNames(connectionId, path) : [];

@@ -407,7 +407,7 @@ function execTool(binary: string | undefined, server: string): ApprovalWherePart
   return out;
 }
 
-// P520: Studio's approval kinds (internal/approvals Kind* constants). Each maps a subject to its
+// Studio's approval kinds (internal/approvals Kind* constants). Each maps a subject to its
 // renderers; the shared surface supplies the chrome.
 export function studioApprovalKinds(): ApprovalKinds {
   return {

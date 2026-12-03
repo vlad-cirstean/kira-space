@@ -12,7 +12,7 @@ import { compileSearchPattern, type SearchPatternOptions } from './searchPattern
 // `compileSearchPattern` rather than by a second implementation — so "whole word" and "regex" mean
 // exactly the same thing in a request/response find as in a grid search.
 
-/** P28 D11: all-false is the pre-P28 behaviour exactly — a case-insensitive substring walk. */
+/** all-false is the pre-P28 behaviour exactly — a case-insensitive substring walk. */
 export type FindOptions = SearchPatternOptions;
 
 /** Exported so a consumer that has not yet mounted its find bar (a pane reading a null bar ref)

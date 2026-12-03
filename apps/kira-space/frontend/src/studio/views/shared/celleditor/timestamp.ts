@@ -1,7 +1,7 @@
 import { formatRelative } from '@theme/format';
 import type { CellFormat } from './formats';
 
-// P24 D17: everything timestamp-shaped moved out of detect.ts, which is about *detection* and
+// Everything timestamp-shaped moved out of detect.ts, which is about *detection* and
 // carried 130 lines of unrelated date math. detect.ts keeps ISO8601_RE (for detectIso8601) and
 // describeValue; everything below is new to this module or moved here verbatim.
 
@@ -24,7 +24,7 @@ const MONTH_ABBR = [
   'DEC',
 ];
 
-/** P24 D16: the spelling a value already used, so re-encoding is byte-shape-preserving. */
+/** The spelling a value already used, so re-encoding is byte-shape-preserving. */
 export interface TimestampShape {
   kind: 'epochSeconds' | 'epochMillis' | 'iso8601';
   /** iso8601 only: ' ' or 'T' — Postgres emits a space, JSON emits 'T'. */
@@ -33,7 +33,7 @@ export interface TimestampShape {
   offset: 'none' | 'Z' | '+HH' | '+HH:MM' | '+HHMM';
   /** iso8601 only: the offset's own minutes from UTC, so re-encoding keeps the original zone. */
   offsetMinutes: number;
-  /** iso8601 and epochSeconds (F15, P108 Part 10): digits of sub-second precision in the
+  /** iso8601 and epochSeconds: digits of sub-second precision in the
    *  original (0-9). Always 0 for epochMillis — `Date` already stores whole-millisecond
    *  precision, so an epoch-millis value has no sub-millisecond fraction to preserve. */
   fractionDigits: number;
@@ -161,7 +161,7 @@ export function parseTimestamp(
 }
 
 /**
- * Exact inverse of parseTimestamp for every shape it can produce (P24 D16) — re-encoding a value
+ * Exact inverse of parseTimestamp for every shape it can produce — re-encoding a value
  * the cell already held reproduces its original separator, offset spelling and sub-second
  * precision, changing only the digits a genuine edit actually changed.
  */

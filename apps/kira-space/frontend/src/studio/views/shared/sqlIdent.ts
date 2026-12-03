@@ -33,7 +33,7 @@ export function sqlDialectFor(kind: ConnectionKind | undefined): SqlDialect | un
   return undefined;
 }
 
-// P36 D29: ClickHouse quotes identifiers with backticks too (its own create_table_query output
+// ClickHouse quotes identifiers with backticks too (its own create_table_query output
 // confirms it, F28) — a set rather than a second `=== 'mysql'` check, so a future backtick dialect
 // only ever needs one line added here.
 const BACKTICK_DIALECTS = new Set<SqlDialect>(['mysql', 'clickhouse']);

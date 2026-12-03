@@ -138,12 +138,12 @@ export function lintMongoBrackets(text: string): ConsoleDiagnostic[] {
   return issues;
 }
 
-// D24: the shape check and the method-membership check reuse the exact same regex and the same
+// The shape check and the method-membership check reuse the exact same regex and the same
 // MONGO_CONSOLE_METHODS list mongo/console.ts's own parser and SUPPORTED_METHODS are built from
 // (D21), and the unsupported-method message matches mongo/console.ts's own wording verbatim so a
 // diagnostic can never contradict the adapter.
 //
-// D12: once the shape and the method are known good, each top-level argument gets validated
+// once the shape and the method are known good, each top-level argument gets validated
 // against this app's own Mongo shell-literal grammar (views/shared/document/ejson.ts's
 // tryParseShellText) — not JSON.parse, which would reject valid shell input this console actually
 // accepts (unquoted keys, single quotes, ObjectId(…)/ISODate(…) constructor calls).
@@ -290,7 +290,7 @@ function lintRedisConsole(text: string): ConsoleDiagnostic[] {
 
 /** undefined for any connection kind with no console at all — a mounted ConsoleView never has
  *  one (caps.sql gates the tab), so this only ever actually returns a function. `schema` is only
- *  consulted for a SQL kind (D7). */
+ * consulted for a SQL kind. */
 export function consoleLintSource(
   kind: ConnectionKind | undefined,
   schema?: DdlSchema,

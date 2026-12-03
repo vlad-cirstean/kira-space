@@ -17,12 +17,12 @@ export interface Match {
 // D28), applied to keyvalue's own two-column shape.
 const runSearch: RunSearch<Match> = (tabId, q, onProgress) => {
   const page = getPage(tabId);
-  // P42 D39/P49 D5: KeyValueView.vue reports its own visible window (VirtualList's visible-range
+  // KeyValueView.vue reports its own visible window (VirtualList's visible-range
   // emit) — runPageScan scans that window first instead of always starting cold at row 0.
   return runPageScan(
     page,
     tabId,
-    // F16 (P108 Part 10): same partial ReDoS mitigation as grid/search.ts — capped only for a
+    // Same partial ReDoS mitigation as grid/search.ts — capped only for a
     // user-authored regex, never for a literal/whole-word scan.
     (p) => keyValueRowScanner(p, ['field', 'value'], cellMatch, regexTextCap(q)),
     q,

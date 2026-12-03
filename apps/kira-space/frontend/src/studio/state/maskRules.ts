@@ -107,7 +107,7 @@ export async function correlationKeyFor(connectionId: string): Promise<Uint8Arra
   return hex ? hexToBytes(hex) : null;
 }
 
-/** The Settings glance's own backend (§7.5) — every connection id with at least one rule, mapped
+/** The Settings glance's own backend — every connection id with at least one rule, mapped
  *  to its rule count, loaded in one batch call. */
 export async function loadMaskRuleCounts(): Promise<Record<string, number>> {
   const counts = await control.maskRulesCounts();

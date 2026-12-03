@@ -112,7 +112,7 @@ useKeptScroll(() => tabViewKey(props.tab.id, 'definition'), bodyEl);
 const meta = computed(() => rt.value?.meta ?? null);
 const document = computed(() => (definition.value ? definitionText(definition.value) : ''));
 
-// D7: Structure (default) vs Source, persisted per tab; `.default('structure')` (tabs.ts) keeps
+// Structure (default) vs Source, persisted per tab; `.default('structure')` (tabs.ts) keeps
 // a tab saved under the pre-P19 empty `{}` shape restorable.
 const pane = computed(() => props.tab.state.pane);
 const PANE_OPTIONS = [
@@ -225,7 +225,7 @@ const canOpenConsole = computed(
 // cap) or a dot (view header) — the same per-tab lookup Toolbar.vue and TreeRow.vue already
 // use for the rail elsewhere, just aimed at the dot instead.
 const connRecord = computed(() => connectionsStore.connectionRecord(props.tab.connectionId));
-// P104 §3: ViewChrome/ViewHeader/RunState inlined at this call site (no library counterpart) —
+// ViewChrome/ViewHeader/RunState inlined at this call site (no library counterpart) —
 // railColor mirrors ViewChrome.vue's own `connection ? (connection.color ?? null) : undefined`.
 const railColor = computed(() => (connRecord.value ? (connRecord.value.color ?? null) : undefined));
 const runState = useRunState(() => props.tab.id);
@@ -289,7 +289,7 @@ const breadcrumb = computed(() => {
           @update:model-value="(v) => setPane(v as 'structure' | 'source')"
         />
       </div>
-      <!-- P22b D14: the single largest searchable document in Studio (F21) had no search at
+      <!-- The single largest searchable document in Studio had no search at
            all — a find-in-document bar for Source, a plain substring filter for Structure. -->
       <TooltipIconButton
         :icon="ICON.search"
@@ -307,7 +307,7 @@ const breadcrumb = computed(() => {
       <span class="ml-auto" />
       <RunState :state="runState" />
       <div class="flex items-center gap-1.5 min-w-0">
-        <!-- D7: Copy/notes describe the Source pane's raw text specifically — Structure has its
+        <!-- Copy/notes describe the Source pane's raw text specifically — Structure has its
              own per-section content and count badges, nothing to copy as one document. -->
         <template v-if="pane === 'source'">
           <ToolbarSeparator />
@@ -434,7 +434,7 @@ const breadcrumb = computed(() => {
         </template>
         <ValidationSection v-if="isCollection" :document-schema="definition.documentSchema" />
       </div>
-      <!-- P22b D14: docked below the pane it searches (LAW 03), mirroring HTTP's own
+      <!-- Docked below the pane it searches (LAW 03), mirroring HTTP's own
          ResponsePane.vue — only shown over the Source pane's single document. -->
       <ResponseFindBar
         v-if="searchOpen && pane === 'source'"

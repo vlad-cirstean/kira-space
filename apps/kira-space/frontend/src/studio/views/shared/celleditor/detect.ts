@@ -19,7 +19,7 @@ export interface FormatGuess {
   reason: string;
 }
 
-// §5a: eligibility is a gate applied BEFORE any detector runs, not a score adjustment
+// Eligibility is a gate applied BEFORE any detector runs, not a score adjustment
 // afterwards — an int4 column holding `12345678` must come back `text`, never `hex`, because
 // `hex`'s detector is never even invoked for a `number` column.
 const ELIGIBLE_BY_TYPE_CLASS: Record<TypeClass, readonly CellFormat[]> = {
@@ -32,7 +32,7 @@ const ELIGIBLE_BY_TYPE_CLASS: Record<TypeClass, readonly CellFormat[]> = {
   other: CELL_FORMATS,
 };
 
-// §5c: equal-score ties break on this order, highest first. P42 D23: uuid/url removed — every
+// equal-score ties break on this order, highest first. P42 D23: uuid/url removed — every
 // remaining format here still has an entry (Array.indexOf returns -1, and -1 sorts first, for
 // anything missing one).
 const PRECEDENCE: readonly CellFormat[] = [
@@ -240,7 +240,7 @@ function detectEpochMillis(input: DetectInput): FormatGuess | null {
 
 // The space separator is not optional: Postgres renders `timestamptz` as
 // `2024-01-15 10:23:45.123456+00`, so a detector that insists on `T` fails on the app's single
-// most common temporal value (§5b).
+// most common temporal value.
 const ISO8601_RE =
   /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}(:?\d{2})?)?)?$/;
 
@@ -294,7 +294,7 @@ function splitCsvLine(line: string, delim: string): string[] | null {
   return fields;
 }
 
-// P42 D26: exported so validate.ts can answer "is this really CSV" for an overridden format
+// Exported so validate.ts can answer "is this really CSV" for an overridden format
 // with the exact same shape rule the detector itself uses, rather than a second implementation.
 export function pickCsvShape(lines: string[]): { delim: string; fieldCount: number } | null {
   for (const delim of [',', '\t', ';']) {
@@ -346,8 +346,8 @@ const DETECTORS: Record<CellFormat, (input: DetectInput) => FormatGuess | null> 
 };
 
 /**
- * Pure, synchronous and allocation-light — on the 50 ms selection path (§2.1), against up to
- * 64 KB. Sorted by score desc, then §5c's precedence order. Never empty: `text` is always
+ * Pure, synchronous and allocation-light — on the 50 ms selection path, against up to
+ * 64 KB. Sorted by score desc, then precedence order. Never empty: `text` is always
  * eligible and its detector always matches.
  */
 export function detectFormat(input: DetectInput): FormatGuess[] {

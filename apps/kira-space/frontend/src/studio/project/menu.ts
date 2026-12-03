@@ -50,7 +50,7 @@ const QUALIFIED_KINDS = new Set([
   'collection',
 ]);
 
-// Produced locally from the path — never round-trips to the engine for a string join (§9b).
+// Produced locally from the path — never round-trips to the engine for a string join.
 function qualifiedNameFor(row: MenuRowLike): string {
   const decoded = decodePath(row.connectionId, row.path);
   return decoded.segments
@@ -59,7 +59,7 @@ function qualifiedNameFor(row: MenuRowLike): string {
     .join('.');
 }
 
-// The Open / Open in new tab pair. Display-only shortcut (P21 D5): Enter fires the tree/panel's
+// The Open / Open in new tab pair. Display-only shortcut: Enter fires the tree/panel's
 // own onOpen(row) directly (the same action double-click performs), not this run() via
 // runMenuShortcut.
 export function openItems(
@@ -94,7 +94,7 @@ export function openItems(
   ];
 }
 
-// D5: offered only when the connection's caps say so — never a permanently disabled row.
+// Offered only when the connection's caps say so — never a permanently disabled row.
 function definitionItem(row: MenuRowLike): MenuItem[] {
   if (useConnectionsStore().states[row.connectionId]?.caps?.definition !== true) return [];
   return [
@@ -230,7 +230,7 @@ function rawMenuForRow(row: TreeRowVm): MenuItem[] {
   }
 }
 
-// D5: offered only when the connection's caps say so, same discipline as "Open definition" — shared by
+// Offered only when the connection's caps say so, same discipline as "Open definition" — shared by
 // all three menu builders below rather than repeated per-row-kind gating logic.
 function consoleMenuItem(row: TreeRowVm): MenuItem[] {
   if (useConnectionsStore().states[row.connectionId]?.caps?.sql !== true) return [];
@@ -323,7 +323,7 @@ function connectionMenu(row: TreeRowVm): MenuItem[] {
       icon: 'link',
       shortcut: 'tree.copyUri',
       // Fields mode has no stored URI: one is synthesised from the fields, passwordless. A URI-mode
-      // URI is ciphertext and may hold secrets, so copying it is a gated reveal (P7, P181).
+      // URI is ciphertext and may hold secrets, so copying it is a gated reveal.
       run: async () => {
         if (!record) return;
         if (record.mode !== 'uri')
@@ -386,7 +386,7 @@ function connectionMenu(row: TreeRowVm): MenuItem[] {
   return items;
 }
 
-// D9: Postgres-only — MariaDB's console can already switch database with its own `USE db;` as
+// Postgres-only — MariaDB's console can already switch database with its own `USE db;` as
 // the console's first statement, so there is nothing for this item to do there.
 function setAsDefaultMenuItem(row: TreeRowVm): MenuItem[] {
   const record = useConnectionsStore().connectionRecord(row.connectionId);
@@ -403,7 +403,7 @@ function setAsDefaultMenuItem(row: TreeRowVm): MenuItem[] {
   ];
 }
 
-// P41 D17: first position, ahead of Refresh — a redis `database` / s3 `bucket` row's primary
+// First position, ahead of Refresh — a redis `database` / s3 `bucket` row's primary
 // action once its key space is unbounded (caps.keyBrowser). `shortcut: 'tree.open'` is display-only
 // (ProjectTree.vue's onOpen(row) is what Enter actually dispatches, same as relationMenu's own).
 function browseMenuItem(row: TreeRowVm): MenuItem[] {
@@ -460,7 +460,7 @@ function bucketMenu(row: TreeRowVm): MenuItem[] {
   ];
 }
 
-// §8.10's own ordering: Open data / Open data in new tab come first, before Refresh.
+// Own ordering: Open data / Open data in new tab come first, before Refresh.
 function relationMenu(row: TreeRowVm): MenuItem[] {
   return [
     ...openItems(row, {

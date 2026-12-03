@@ -61,7 +61,7 @@ function reference(name: string): string {
   return `{{${name}}}`;
 }
 
-// P16 D15: matches the name or its generated sample — a filter over the flat, merged list.
+// Matches the name or its generated sample — a filter over the flat, merged list.
 const filterQuery = ref('');
 const isFiltered = computed(() => filterQuery.value.trim() !== '');
 const filteredEntries = computed(() => {

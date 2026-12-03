@@ -134,7 +134,7 @@ function onEditGlobalDefaults(): void {
   useSettingsStore().openSettingsAt('Api');
 }
 
-// P110 I2-26: `for`/`id` preserves the old label-wraps-control implicit association (see
+// `for`/`id` preserves the old label-wraps-control implicit association (see
 // FontSizeField.vue's own precedent comment) now that the field wrapper is a plain <Field> div.
 const HTTP_VERSION_ITEMS = computed(() =>
   HTTP_VERSIONS.map((v) => ({

@@ -105,7 +105,7 @@ export function resolveTabState(
   return { url, headers, body, refs };
 }
 
-// D6: the response is runtime-only, never persisted (mirrors consoleTabStateSchema's own results
+// The response is runtime-only, never persisted (mirrors consoleTabStateSchema's own results
 // comment) — a restored tab's response pane starts empty, exactly like a fresh one.
 interface HttpRequestViewRuntime extends RequestViewRuntime {
   error: { code: string; message: string } | null;
@@ -121,7 +121,7 @@ function defaultRuntime(): HttpRequestViewRuntime {
   };
 }
 
-// P90 §2.8: drops every null (inherit) leaf, so Go's Options only ever sees what this request
+// Drops every null (inherit) leaf, so Go's Options only ever sees what this request
 // actually overrides — the assertion that makes an all-inherit request send `{}`, not a
 // seven-key payload of nulls.
 function buildSettingsWire(s: HttpRequestSettingsState): HttpRequestSettingsWire {
@@ -153,13 +153,13 @@ export const useHttpRequestViewStore = defineStore('httpRequestView', () => {
     const opId = beginRequest(rt);
 
     try {
-      // P112: variablesForSend awaits the tree/environments/variable-row queries (cache-first;
+      // variablesForSend awaits the tree/environments/variable-row queries (cache-first;
       // refetches only when a broadcast invalidated them) instead of reading a sync-in-store cache.
       const { collectionId, environmentId, values, secretNames } = await variablesForSend(
         tabId,
         tab.state.itemId,
       );
-      // P6 D7: no {{$...}} reference means no await and no dynamic-generators chunk fetch.
+      // No {{$...}} reference means no await and no dynamic-generators chunk fetch.
       const resolved = await resolveWithDynamic((dynamic) =>
         resolveTabState(tab.state, values, secretNames, dynamic),
       );
@@ -191,7 +191,7 @@ export const useHttpRequestViewStore = defineStore('httpRequestView', () => {
         body: resolved.body,
         collectionId,
         environmentId,
-        // P8 D2: the tab already knows it (http.ts:208) — '' for a scratch tab, exactly like
+        // The tab already knows it (http.ts:208) — '' for a scratch tab, exactly like
         // collectionId's own "possibly empty" shape above.
         itemId: tab.state.itemId ?? '',
         incognito: useTabIncognitoStore().isIncognito(tabId),
@@ -207,7 +207,7 @@ export const useHttpRequestViewStore = defineStore('httpRequestView', () => {
       rt.status = 'idle';
       rt.opId = null;
       rt.response = response;
-      // P8 D11: refetches the History pane's list when it's the one showing, otherwise just marks
+      // Refetches the History pane's list when it's the one showing, otherwise just marks
       // it stale — a user who never opens the pane pays no IPC per send.
       useHttpHistoryStore().noteSendRecorded(tabId);
     } catch (err) {
@@ -215,7 +215,7 @@ export const useHttpRequestViewStore = defineStore('httpRequestView', () => {
       if (rt.opId !== opId) return;
       const failure = settleRequestFailure(rt, err);
       if (!failure) return;
-      // D8: httpclient's own error codes never land in viewOp.ts's DISCONNECTED_CODES, so this is
+      // Httpclient's own error codes never land in viewOp.ts's DISCONNECTED_CODES, so this is
       // never actually 'disconnected' — but even if it were, applyLoadFailure/unmarkHydrated are
       // deliberately not called here: a Reconnect gate has nothing to gate on a connectionless tab.
       rt.response = null;
@@ -250,7 +250,7 @@ export interface ExportResolution {
   method: HttpMethod;
   resolved: ResolvedRequest;
   /** Every distinct secret name stage 1 deferred, in first-encountered order — what the dialog's
-   *  reveal loop walks (D10). */
+   * reveal loop walks. */
   deferredNames: string[];
 }
 

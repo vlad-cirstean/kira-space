@@ -65,7 +65,7 @@ const fileProblem = computed(() => {
 });
 
 const icon = computed(() => {
-  // P19: a group folder's icon reflects its own expand state, unlike every other kind.
+  // A group folder's icon reflects its own expand state, unlike every other kind.
   if (props.row.kind === 'group') return props.row.expanded ? 'folder-opened' : 'folder';
   if (props.row.kind === 'column' && props.row.detail) return columnTypeIcon(props.row.detail);
   return nodeIcon(props.row.kind === 'connection' ? 'connection' : props.row.kind);
@@ -111,7 +111,7 @@ function onClick(): void {
 }
 
 function onDblClick(): void {
-  // Not gated on hasChildren: a redis 'key' leaf (P9) is childless by design (D14) but still
+  // Not gated on hasChildren: a redis 'key' leaf is childless by design but still
   // needs double-click to open its keyvalue tab. onOpen() itself gates the expand/collapse
   // fallback on hasChildren, so a childless non-openable row (column, index) still no-ops.
   emit('open', props.row);

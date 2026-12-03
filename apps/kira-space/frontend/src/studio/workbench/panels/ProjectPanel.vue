@@ -33,7 +33,7 @@ const hasBrokenFile = computed(() =>
   (config.data.value?.files ?? []).some((f) => f.problem !== null && f.id === ''),
 );
 const empty = computed(() => connectionsStore.records.length === 0 && !hasBrokenFile.value);
-// P104 §3: PanelShell's own header/search-reveal/type-ahead-redirect logic, inlined via the
+// PanelShell's own header/search-reveal/type-ahead-redirect logic, inlined via the
 // shared usePanelHeaderSearch composable rather than kept as a wrapper component.
 const rootEl = useTemplateRef<HTMLElement>('rootEl');
 const { showSearch, toggleSearch } = usePanelHeaderSearch(rootEl, {

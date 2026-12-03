@@ -121,7 +121,7 @@ function resolveHover(
   const table = findTable(schema, undefined, word);
   if (table) return tableHoverInfo(table, node.from, node.to);
 
-  // D8: an unqualified word that isn't a table — a column hover only when exactly one table
+  // An unqualified word that isn't a table — a column hover only when exactly one table
   // *referenced in this statement* declares it (never guessed across the whole schema).
   const statement = statementsWithRefs(dialect, doc, root).find(
     (s) => s.statement.from <= pos && pos <= s.statement.to,

@@ -43,7 +43,7 @@ function defaultRuntime(): KeyValueViewRuntime {
 export const useKeyValueViewStore = defineStore('keyValueView', () => {
   const { runtime, ensureRuntime, setActionError, toggleSearchOpen, setSearchOpen } =
     createRuntimeStore<KeyValueViewRuntime>(defaultRuntime, {
-      // P63: also drops the browse split's own `${tabId}::preview` entry — that viewKey is not a
+      // Also drops the browse split's own `${tabId}::preview` entry — that viewKey is not a
       // real tab id, so it never closes on its own; it dies only when the browse tab that owns it
       // does.
       onClose: (tabId) => {

@@ -6,7 +6,7 @@ import * as HttpService from '@bindings/httpservice.js';
 import type * as WailsModels from '@bindings/models.js';
 import * as ResponseHistoryService from '@bindings/responsehistoryservice.js';
 import * as VariablesService from '@bindings/variablesservice.js';
-// P4: model.SavedRequest is a storage-package type, not a bridge one — CollectionsService's own
+// model.SavedRequest is a storage-package type, not a bridge one — CollectionsService's own
 // args/results reference it rather than restating it, so the renderer types against it through
 // vite.config.ts's existing @bindings-internal alias.
 import type * as WailsStorageModels from '@bindings-internal/storage/model/models.js';
@@ -104,7 +104,7 @@ export const apiControl = {
   // Not through the op scheduler, so no opId/tabId.
   httpClearCookies: (): Promise<void> => unwrap(HttpService.ClearCookies()),
 
-  // P11 D3/D4: resolves a target's (or a .proto's) services and methods — reflection.Register's
+  // Resolves a target's (or a .proto's) services and methods — reflection.Register's
   // own cache lives in Go (grpcclient's descriptorCache), never here; `reload` bypasses it (the
   // schema pane's own Reload button).
   grpcDescribe: (args: {
@@ -153,11 +153,11 @@ export const apiControl = {
       }),
     ).then((r) => trust<GrpcCallResultWire>(r)),
 
-  // P11 D8: one server-streaming call's coalesced message batches — EmitTo'd to this window only,
+  // One server-streaming call's coalesced message batches — EmitTo'd to this window only,
   // so a stream in one window never wakes another.
   onGrpcCall: (cb: (event: GrpcCallEvent) => void): (() => void) => on(CHANNEL.grpcCall, cb),
 
-  // P112: every API-client mutation broadcasts the scopes it touched — the renderer-side
+  // Every API-client mutation broadcasts the scopes it touched — the renderer-side
   // apiQueries.ts sync layer is this channel's one subscriber.
   onApiDataChanged: (cb: (event: ApiDataChangedEvent) => void): (() => void) =>
     on(CHANNEL.apiDataChanged, cb),
@@ -198,7 +198,7 @@ export const apiControl = {
         expectName: expect?.name ?? null,
       }),
     ),
-  // P11 D12: GetRequest/SaveRequest's own gRPC siblings.
+  // GetRequest/SaveRequest's own gRPC siblings.
   collectionsGetGrpcRequest: (itemId: string): Promise<WailsStorageModels.SavedGrpcRequest> =>
     unwrap(CollectionsService.GetGrpcRequest({ itemId })),
   collectionsSaveGrpcRequest: (
@@ -226,7 +226,7 @@ export const apiControl = {
     name: string;
   }): Promise<WailsModels.ItemSummary> =>
     unwrap(CollectionsService.CreateItem({ ...args, request: args.request ?? null })),
-  // P11 D12: CreateItem's own gRPC sibling — always a request, never a folder.
+  // CreateItem's own gRPC sibling — always a request, never a folder.
   collectionsCreateGrpcItem: (args: {
     collectionId: string;
     parentId: string | null;
@@ -251,7 +251,7 @@ export const apiControl = {
     unwrap(CollectionsService.ReorderCollections({ ids })),
   collectionsImport: (paths: string[]): Promise<ImportResult> =>
     unwrap(CollectionsService.Import({ paths })).then((r) => trust<ImportResult>(r)),
-  // P5 D16: ExportReport.secretCount is what lets the panel say "N secret values were not
+  // ExportReport.secretCount is what lets the panel say "N secret values were not
   // written" once, rather than that being a fact only discoverable by opening the file.
   collectionsExport: (collectionId: string, path: string): Promise<WailsModels.ExportReport> =>
     unwrap(CollectionsService.Export({ collectionId, path })),
@@ -311,7 +311,7 @@ export const apiControl = {
     unwrap(VariablesService.ReorderEnvironments({ ids })),
   variablesDuplicateEnvironment: (id: string): Promise<ApiEnvironment> =>
     unwrap(VariablesService.DuplicateEnvironment({ id })).then((r) => trust<ApiEnvironment>(r)),
-  // id: '' selects "No environment" (D3).
+  // id: '' selects "No environment".
   variablesSetActiveEnvironment: (id: string): Promise<void> =>
     unwrap(VariablesService.SetActiveEnvironment({ id })),
   variablesList: (scope: VariableScope, ownerId: string): Promise<ApiVariable[]> =>
@@ -323,7 +323,7 @@ export const apiControl = {
       trust<ApiVariableHistoryEntry[]>(r ?? []),
     ),
 
-  // D8/D9: neither reveal call ever rejects — the outcome names what happened (revealed |
+  // Neither reveal call ever rejects — the outcome names what happened (revealed |
   // cancelled | confirmation-required | error), the same contract connectionsReveal already has.
   variablesReveal: (variableId: string, confirmed: boolean): Promise<RevealResult> =>
     unwrap(VariablesService.Reveal({ variableId, confirmed })).then((r) => trust<RevealResult>(r)),
@@ -332,7 +332,7 @@ export const apiControl = {
       trust<RevealResult>(r),
     ),
 
-  // P8 D8: five wrappers over ResponseHistoryService. List/Clear take both ids — '' for whichever
+  // Five wrappers over ResponseHistoryService. List/Clear take both ids — '' for whichever
   // doesn't apply — and the service computes the scope key the same way the generated SQLite
   // column does, so the two sides can never disagree about what a scope is.
   historyList: (itemId: string, tabId: string): Promise<ResponseHistoryEntry[]> =>
@@ -344,7 +344,7 @@ export const apiControl = {
   historyDelete: (id: string): Promise<void> => unwrap(ResponseHistoryService.Delete({ id })),
   historyClear: (itemId: string, tabId: string): Promise<void> =>
     unwrap(ResponseHistoryService.Clear({ itemId, tabId })),
-  // D14: called from http/state/collections.ts's Save-as path, immediately after the CreateItem
+  // Called from http/state/collections.ts's Save-as path, immediately after the CreateItem
   // that produced itemId.
   historyAdopt: (tabId: string, itemId: string): Promise<number> =>
     // Explicit type argument: tests/unit's tsconfig resolves the generated $CancellablePromise
@@ -354,7 +354,7 @@ export const apiControl = {
       ResponseHistoryService.Adopt({ tabId, itemId }),
     ).then((r) => r.adopted),
 
-  // P11 D11: GrpcHistoryService's own five wrappers — ResponseHistoryService's exact shape,
+  // GrpcHistoryService's own five wrappers — ResponseHistoryService's exact shape,
   // reused verbatim for the second protocol's own history table.
   grpcHistoryList: (itemId: string, tabId: string): Promise<GrpcCallHistoryEntry[]> =>
     unwrap(GrpcHistoryService.List({ itemId, tabId })).then((r) =>

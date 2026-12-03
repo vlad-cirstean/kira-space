@@ -21,7 +21,7 @@ import {
 } from './filterCompletion';
 import { useGridViewStore } from './state';
 
-// P48 D10: takes `tab` as a prop like every other view's toolbar — see DataToolbar.vue's own note.
+// Takes `tab` as a prop like every other view's toolbar — see DataToolbar.vue's own note.
 // SQL syntax samples, not wording.
 const WHERE_EXAMPLE = "status = 'paid'";
 const ORDER_BY_EXAMPLE = 'placed_at DESC';
@@ -58,7 +58,7 @@ function sortToText(sort: SortSpec | null): string {
     .join(', ');
 }
 
-// Typed-but-unapplied text lives in the runtime store (P375): the tab-next/tab-prev shortcuts
+// Typed-but-unapplied text lives in the runtime store: the tab-next/tab-prev shortcuts
 // switch tabs without a blur, which would otherwise drop it.
 const whereText = computed({
   get: () => gridViewStore.runtime[props.tab.id]?.whereDraft ?? props.tab.state.filter ?? '',
@@ -90,7 +90,7 @@ watch(
 
 function recordHistory(where: string | null, orderBy: SortSpec | null): void {
   if (!props.tab.connectionId) return;
-  // A no-op filter (both null) is dropped server-side (D19) — nothing to special-case here.
+  // A no-op filter (both null) is dropped server-side — nothing to special-case here.
   fireAndForget(
     control.queriesHistoryRecord(props.tab.connectionId, props.tab.path, where, orderBy),
     'recordFilterHistory',
@@ -143,7 +143,7 @@ function onOrderByEscape(): void {
 }
 
 const historyOpen = ref(false);
-// P104: PopoverAnchor's own `:reference` takes the trigger's real DOM node directly (the
+// PopoverAnchor's own `:reference` takes the trigger's real DOM node directly (the
 // established `.$el` idiom, e.g. ConsoleView.vue's savedMenuTriggerEl).
 const historyTriggerEl = ref<{ $el: HTMLElement } | null>(null);
 

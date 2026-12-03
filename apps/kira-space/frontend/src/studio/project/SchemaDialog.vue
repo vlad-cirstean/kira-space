@@ -76,7 +76,7 @@ const connectionName = computed(
   () => connectionsStore.connectionRecord(connectionId.value)?.name ?? '',
 );
 const dialect = computed(() => schemaDialectFor(connectionKind.value));
-// P60b §6.2: MonacoHost has no equivalent of CodeMirror's own implicit language-data keyword
+// MonacoHost has no equivalent of CodeMirror's own implicit language-data keyword
 // source — `:autocomplete="true"` alone offered dialect-correct keyword/type completion before
 // (lang-sql's own override-less default); this is that source, made explicit.
 const completionSources = computed(() => {

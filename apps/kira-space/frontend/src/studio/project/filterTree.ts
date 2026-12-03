@@ -30,7 +30,7 @@ export interface FilterNodeRow {
   /** 'partial' => visible, but something under it is hidden. */
   state: 'on' | 'off' | 'partial';
   /** True when this node is already hidden by its *kind*: the checkbox is disabled and says so,
-   *  rather than silently disagreeing with the tree (D16). */
+   * rather than silently disagreeing with the tree. */
   kindHidden: boolean;
   /** kindHidden, or an ancestor row is itself hidden — either way ticking this exact row would
    *  have no visible effect, so the checkbox is disabled. */
@@ -72,9 +72,9 @@ export function nodeRows(
   const hiddenKinds = new Set(v.hiddenKinds);
   const hiddenPaths = new Set(v.hiddenPaths);
   const connectionKind = connectionKindFor(connectionId);
-  // P41 D7: a keyBrowser connection's database/bucket rows are leaves here too — its Objects
+  // A keyBrowser connection's database/bucket rows are leaves here too — its Objects
   // section stops at the container, and its Object types section only ever lists kinds still
-  // cached under one (F24), same as the tree itself.
+  // cached under one, same as the tree itself.
   const keyBrowser = useConnectionsStore().states[connectionId]?.caps?.keyBrowser === true;
   const query = nameFilter.trim().toLowerCase();
   const treeStore = useTreeStore();
@@ -84,7 +84,7 @@ export function nodeRows(
     isLeafNode(node, keyBrowser) ? undefined : treeStore.children[rowKey(connectionId, node.path)];
 
   // Whether `node` or anything cached beneath it matches the name filter — used only when a
-  // filter is active, to decide which branches survive and are force-expanded (D17).
+  // filter is active, to decide which branches survive and are force-expanded.
   function matches(node: TreeNode): boolean {
     if (matchesQuery(node.name, query)) return true;
     return childrenOf(node)?.some(matches) ?? false;
@@ -182,7 +182,7 @@ export function toggleKind(v: TreeVisibility, kind: NodeKind): TreeVisibility {
 }
 
 /** Ticking/unticking one node, returning the next set — hiding a container drops the
- *  now-redundant entries beneath it, so the persisted set stays minimal (D15); un-hiding one
+ * now-redundant entries beneath it, so the persisted set stays minimal; un-hiding one
  *  restores its whole subtree exactly as it was, for the same reason. */
 export function toggleNode(v: TreeVisibility, row: FilterNodeRow): TreeVisibility {
   const paths = new Set(v.hiddenPaths);

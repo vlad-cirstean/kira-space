@@ -44,7 +44,7 @@ const timestampEdit = useInlineEdit({
 const timestampText = timestampEdit.text;
 const selectedPartitions = ref<number[]>([...props.tab.state.partitions]);
 
-// Unapplied input lives in the runtime store (P375): tab-next/tab-prev switch tabs without a
+// Unapplied input lives in the runtime store: tab-next/tab-prev switch tabs without a
 // blur. Seed from a kept draft, then mirror edits back; `null` means equal to the committed value.
 const draftRt = streamViewStore.runtime[props.tab.id];
 if (draftRt?.offsetDraft != null) offsetText.value = draftRt.offsetDraft;

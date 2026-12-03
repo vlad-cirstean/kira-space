@@ -14,7 +14,7 @@ import {
   unquotedName,
 } from './sqlNodes';
 
-// D9/D10: the model the SQL language service (completion/diagnostics/hover) reads. Built once per
+// The model the SQL language service (completion/diagnostics/hover) reads. Built once per
 // (connectionId, DDL text) — see state/schemas.ts's memoisation — and never touches the network.
 export interface DdlColumn {
   name: string;
@@ -32,7 +32,7 @@ export interface DdlColumn {
    *  flag on the column's hover tooltip (sqlHover.ts's columnFlags, P12 round 1 finding #18). */
   indexed?: boolean;
   references?: { table: string; column?: string };
-  /** From a `COMMENT ON COLUMN … IS '…'` statement — the hover's description line (D9). */
+  /** From a `COMMENT ON COLUMN … IS '…'` statement — the hover's description line. */
   description?: string;
 }
 
@@ -367,12 +367,12 @@ function handleStatement(stmt: LNode, source: string, tables: DdlTable[], index:
   } else if (c.atKeyword('comment')) {
     handleCommentOnColumn(c, source, index);
   }
-  // else: SET/GRANT/INSERT/… (D9) — a schema file is pasted, not authored; skipped silently.
+  // else: SET/GRANT/INSERT/… — a schema file is pasted, not authored; skipped silently.
 }
 
 /** Parses user-supplied DDL text with `dialect`'s own tokenizer into the table/column model the
  *  language service reads. Never throws — an unterminated or unrecognised statement simply
- *  contributes nothing (D9). */
+ * contributes nothing. */
 export function parseDdl(dialect: SqlDialect, source: string): DdlSchema {
   const tables: DdlTable[] = [];
   const index = new TableIndex();
@@ -394,7 +394,7 @@ function columnCompletions(table: DdlTable): readonly EditorCompletion[] {
     label: col.name,
     type: 'property',
     detail: col.type,
-    // D10: primary-key columns sort first — `id` is the column most queries reach for.
+    // primary-key columns sort first — `id` is the column most queries reach for.
     boost: col.primaryKey ? 1 : 0,
   }));
 }
@@ -419,14 +419,14 @@ export function toSqlNamespace(schema: DdlSchema): SchemaNamespace {
   return ns;
 }
 
-/** P22c D4: RelationColumns[] (the metadata cache's own supply, F5) -> the same SchemaNamespace
+/** RelationColumns[] (the metadata cache's own supply, F5) -> the same SchemaNamespace
  *  shape toSqlNamespace produces from a parsed DdlSchema — so sqlSchemaCompletion.ts cannot tell
  *  which supply it got, and alias resolution / `table.` completion / qualified paths all work
  *  identically. Unqualified only: a schema-wide fetch is scoped to one container already, so there
  *  is no second schema/database level to nest under the way a DDL document's own `table.schema`
  *  can produce.
  *
- *  P4: labels stay bare (matching/highlighting wants the plain name); a column needing quotes
+ * labels stay bare (matching/highlighting wants the plain name); a column needing quotes
  *  (case-sensitive, a reserved word) gets `insert` set to its quoted form — the same
  *  identNeedsQuoting/quoteIdent call views/grid/filterCompletion.ts already makes for the data
  *  view's own filter box, so accepting `"order"` here and accepting it there produce the same
@@ -475,7 +475,7 @@ export function findTable(
   return schema.tables.find((t) => t.name.toLowerCase() === lowerName);
 }
 
-/** D10: `'public'` for Postgres, or the connection's own configured database for MySQL/MariaDB/
+/** `'public'` for Postgres, or the connection's own configured database for MySQL/MariaDB/
  *  ClickHouse — but only when the DDL actually qualifies at least one table with it, so passing
  *  a schema the document never used is a harmless no-op rather than a made-up default. */
 export function defaultSchemaFor(

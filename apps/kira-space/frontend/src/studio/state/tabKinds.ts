@@ -92,7 +92,7 @@ function railColor(tab: TabRecord): PaletteColor | undefined {
   return useConnectionsStore().connectionRecord(tab.connectionId)?.color;
 }
 
-// P71 §5.2: both request kinds' own tab context-menu entry — `setIncognito`'s own listener
+// Both request kinds' own tab context-menu entry — `setIncognito`'s own listener
 // (state/tabs.ts) flushes the tab's existing row immediately on the on-transition.
 function incognitoMenuExtras(tab: TabRecord): MenuItem[] {
   const tabIncognitoStore = useTabIncognitoStore();
@@ -196,7 +196,7 @@ export const STUDIO_TAB_KINDS: TabKindRegistry<
   keyvalue: {
     mode: STUDIO_TAB_KIND_MODE.keyvalue,
     title: tabTitle,
-    // P17: a 'keyvalue' tab is a redis key OR an s3 object — pathTail's own node kind tells
+    // A 'keyvalue' tab is a redis key OR an s3 object — pathTail's own node kind tells
     // them apart with no extra state.
     icon: (tab) => (pathTail(tab.path)?.kind === 'object' ? 'file' : 'symbol-key'),
     railColor,
@@ -237,8 +237,8 @@ export const STUDIO_TAB_KINDS: TabKindRegistry<
     mode: STUDIO_TAB_KIND_MODE['http-request'],
     title: (tab) => httpRequestTitle((tab as HttpRequestTabRecord).state),
     icon: () => 'globe',
-    // D2: no connection, so no rail — TabStrip's own rail already resolves undefined to
-    // transparent (P1 F17).
+    // No connection, so no rail — TabStrip's own rail already resolves undefined to
+    // transparent.
     railColor: () => undefined,
     defaultState: () => defaultHttpRequestTabState(),
     // Deliberately breaks with every Studio kind's "same target, fresh default state" — an
@@ -259,16 +259,16 @@ export const STUDIO_TAB_KINDS: TabKindRegistry<
       formData: tab.state.formData.map((f) => ({ ...f })),
       binaryFile: tab.state.binaryFile ? { ...tab.state.binaryFile } : null,
     }),
-    // D2: the response lives in the view's own runtime store (views/httprequest/state.ts),
+    // The response lives in the view's own runtime store (views/httprequest/state.ts),
     // freed by cleanupTabRuntime — there is no page store of this kind's own to drop.
     isDirty: (id) => useApiTabCloseStore().closeState(id) !== 'clean',
     confirmClose: (id) => useApiTabCloseStore().confirmClose(id),
     dropResources: noDrop,
-    // D2: there is no project panel to reveal an HTTP request into. P71 §5.2: the incognito
+    // There is no project panel to reveal an HTTP request into. P71 §5.2: the incognito
     // toggle is the one thing this kind appends instead.
     menuExtras: incognitoMenuExtras,
     parseState: parseStateWith(httpRequestTabStateSchema),
-    // P15 D8: answers a question about a tab you're not looking at — gRPC is deliberately left
+    // Answers a question about a tab you're not looking at — gRPC is deliberately left
     // out (a call always has a message body, so the mark would be on every tab always, which is
     // not information; §8 OQ-3).
     badge: (tab) =>
@@ -279,12 +279,12 @@ export const STUDIO_TAB_KINDS: TabKindRegistry<
   'grpc-request': {
     mode: STUDIO_TAB_KIND_MODE['grpc-request'],
     title: (tab) => grpcRequestTitle((tab as GrpcRequestTabRecord).state),
-    // D2: distinct from 'globe' at a glance in a strip holding both kinds.
+    // Distinct from 'globe' at a glance in a strip holding both kinds.
     icon: () => 'symbol-interface',
-    // D2: no connection, so no rail.
+    // No connection, so no rail.
     railColor: () => undefined,
     defaultState: () => defaultGrpcRequestTabState(),
-    // D2: a deliberate break with "same target, fresh default state" — a gRPC request's state
+    // A deliberate break with "same target, fresh default state" — a gRPC request's state
     // *is* the request, mirroring 'http-request''s own identical reasoning.
     duplicateState: (tab: GrpcRequestTabRecord): GrpcRequestTabState => ({
       ...tab.state,
@@ -293,12 +293,12 @@ export const STUDIO_TAB_KINDS: TabKindRegistry<
       importPaths: [...tab.state.importPaths],
       metadata: tab.state.metadata.map((m) => ({ ...m })),
     }),
-    // D2: the runtime (and a still-running call) lives in views/grpcrequest/state.ts, freed —
+    // The runtime (and a still-running call) lives in views/grpcrequest/state.ts, freed —
     // and cancelled — by registerTabRuntimeCleanup, not by this hook.
     isDirty: (id) => useApiTabCloseStore().closeState(id) !== 'clean',
     confirmClose: (id) => useApiTabCloseStore().confirmClose(id),
     dropResources: noDrop,
-    // D2: there is no project panel to reveal a gRPC request into. P71 §5.2: 'http-request''s own
+    // There is no project panel to reveal a gRPC request into. P71 §5.2: 'http-request''s own
     // incognitoMenuExtras.
     menuExtras: incognitoMenuExtras,
     parseState: parseStateWith(grpcRequestTabStateSchema),

@@ -35,9 +35,9 @@ import { type BeautifyResult, beautifyJson, beautifyXml } from '../../beautify';
 import { control } from '../../bridge/control';
 import HttpStatusBadge from '../../components/HttpStatusBadge.vue';
 
-// P8 D12: two entries, three levels of difference, one dialog. `ids` are the two selections from
+// Two entries, three levels of difference, one dialog. `ids` are the two selections from
 // the History list's own checkboxes — this dialog itself decides which is A (older) and which is
-// B (newer) by sentAt, never by click order (D12), so the diff's direction is never a surprise.
+// B (newer) by sentAt, never by click order, so the diff's direction is never a surprise.
 const props = defineProps<{ ids: [string, string] }>();
 const emit = defineEmits<{ close: [] }>();
 
@@ -77,7 +77,7 @@ const snapshots = useQuery(() => ({
 const snapA = computed(() => snapshots.data.value?.a ?? null);
 const snapB = computed(() => snapshots.data.value?.b ?? null);
 
-// D12: "not compared" — a binary body on either side. The dialog still shows the summary and
+// "not compared" — a binary body on either side. The dialog still shows the summary and
 // headers levels; only the body diff is withheld, with the reason stated inline.
 const bothStored = computed(() => !!snapA.value?.bodyStored && !!snapB.value?.bodyStored);
 

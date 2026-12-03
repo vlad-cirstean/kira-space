@@ -3,7 +3,7 @@ import { type ForeignKeyMeta, type ObjectMeta, pathTail } from '@shared/domain/t
 
 /** One Constraints-section row, merged from ObjectDefinition.constraints (engine text) and the
  *  ObjectMeta edges the SQL adapters already return (foreignKeys/referencedBy), de-duplicated by
- *  name so a foreign key never renders twice (P19 D11). */
+ * name so a foreign key never renders twice. */
 export interface ConstraintRow {
   name: string;
   type: ConstraintMeta['type'] | 'referencedBy';
@@ -72,7 +72,7 @@ export interface JsonSchemaFieldRow {
 
 /** Parses a Mongo `$jsonSchema` sub-document's `properties`/`required` into field rows for the
  *  Validation section's table. Returns null when `validator` doesn't parse as an object with a
- *  `properties` map — the signal to render it as raw JSON instead of a table (P19 D12). */
+ * `properties` map — the signal to render it as raw JSON instead of a table. */
 export function jsonSchemaFields(validator: string): JsonSchemaFieldRow[] | null {
   let parsed: unknown;
   try {

@@ -9,7 +9,7 @@ import { hashCommentsFor, lexOptionsFor, sqlDialectFor } from '../shared/sqlIden
 import { findMatchingParen, MONGO_STATEMENT_RE, splitTopLevelArgs } from './mongoStatement';
 
 /** true for the five SQL kinds and MongoDB — the only consoles with a real formatter behind
- *  them (D1/D6). Redis's statements are a flat token list with nothing to reformat, and
+ * them. Redis's statements are a flat token list with nothing to reformat, and
  *  kafka/sqs/s3 have no console at all. */
 export function canFormatConsole(kind: ConnectionKind | undefined): boolean {
   return kind === 'mongodb' || sqlDialectFor(kind) !== undefined;
@@ -25,7 +25,7 @@ export function consoleLanguageFor(kind: ConnectionKind | undefined): EditorLang
 
 type SqlFormatterModule = typeof import('./sqlFormatterEntry');
 
-// D2: memoised so only the first Format press ever pays the import cost.
+// Memoised so only the first Format press ever pays the import cost.
 let sqlFormatterModule: Promise<SqlFormatterModule> | undefined;
 function loadSqlFormatter(): Promise<SqlFormatterModule> {
   sqlFormatterModule ??= import('./sqlFormatterEntry').catch((e: unknown) => {
@@ -35,7 +35,7 @@ function loadSqlFormatter(): Promise<SqlFormatterModule> {
   return sqlFormatterModule;
 }
 
-// D3: keyed on ConnectionKind, not on sqlIdent.ts's own SqlDialect union — that union
+// Keyed on ConnectionKind, not on sqlIdent.ts's own SqlDialect union — that union
 // deliberately collapses MariaDB and MySQL into one 'mysql' member for quoting/grammar reasons
 // (sqlIdent.ts:6-15) that don't apply to a formatter, and sql-formatter ships them as separate
 // dialects.
@@ -76,7 +76,7 @@ function firstLine(message: string): string {
   return idx === -1 ? message : message.slice(0, idx);
 }
 
-// D5: one statement's own text, matched, method-checked and argument-beautified the same way
+// One statement's own text, matched, method-checked and argument-beautified the same way
 // lintMongoConsole (lint.ts) already walks it — a format refusal here uses the linter's own
 // wording so a diagnostic and a format refusal never contradict each other.
 function formatMongoStatement(
@@ -236,7 +236,7 @@ export async function formatConsoleText(kind: ConnectionKind, text: string): Pro
   const dialect = sqlDialectFor(kind);
   // P108 Part 11 F4: the same per-dialect lexical options ConsoleView.vue's own splitOptionsFor
   // pairs for Run all — Format must never split a document differently than the run it formats
-  // for, or the caret-by-index mapping below (D12) points at the wrong statement.
+  // for, or the caret-by-index mapping below points at the wrong statement.
   const { statements, directives } = splitSqlScript(text, {
     ...lexOptionsFor(dialect),
     slashSlashComments: kind === 'mongodb',

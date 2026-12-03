@@ -53,7 +53,7 @@ export function formatHelp(format: CellFormat): string {
   return t(`studio.cellEditor.format.${format}.description`);
 }
 
-/** P42 D27: where one group ends and the next begins in the picker — read-it-directly formats,
+/** Where one group ends and the next begins in the picker — read-it-directly formats,
  *  then time, then binary encodings that open a decoded-text pane. */
 export const FORMAT_GROUPS: readonly (readonly CellFormat[])[] = [
   ['text', 'json', 'xml', 'csv', 'sql'],
@@ -75,7 +75,7 @@ export const FORMAT_LANGUAGE: Record<CellFormat, EditorLanguageId> = {
   hex: 'plain',
 };
 
-/** True only where a lossless reformatter exists (D11): json and xml. */
+/** True only where a lossless reformatter exists: json and xml. */
 export function canBeautify(format: CellFormat): boolean {
   return format === 'json' || format === 'xml';
 }

@@ -30,7 +30,7 @@ import { clearCellFocus } from './focusRequest';
 import { getPage, setPage } from './page';
 import { usePendingChangesStore } from './pendingChanges';
 
-// P19 D7: the type itself moved to views/shared/slick/selection.ts (the file that already owns
+// The type itself moved to views/shared/slick/selection.ts (the file that already owns
 // its geometry, and which views/console/ now needs too) — re-exported here so every existing
 // `import type { Selection } from './state'` site is unchanged.
 export type { Selection };
@@ -48,7 +48,7 @@ interface DataViewRuntime extends PagedViewRuntime {
   /** Widths measured for the column set `key` names; reused across reloads while that set is
    *  unchanged. Session-only, dropped with the tab's runtime. */
   settledWidths: { key: string; widths: Record<string, number> } | null;
-  /** Unapplied filter-row text; `null` shows the committed value. Survives a tab switch (P375). */
+  /** Unapplied filter-row text; `null` shows the committed value. Survives a tab switch. */
   whereDraft: string | null;
   orderByDraft: string | null;
 }
@@ -158,7 +158,7 @@ export const useGridViewStore = defineStore('gridView', () => {
       expectKind: 'tabular',
       tabNoun: 'data tab',
       apply: (page) => {
-        // 'cursor'/'offsetWindow'/'batch' are keyvalue/stream-page concepts (P9/P10) — a tabular
+        // 'cursor'/'offsetWindow'/'batch' are keyvalue/stream-page concepts — a tabular
         // page's own keyset/offset readers never produce them.
         const strategy = page.position.strategy;
         if (strategy !== 'keyset' && strategy !== 'offset') {
@@ -177,7 +177,7 @@ export const useGridViewStore = defineStore('gridView', () => {
         if (!superseded && revertPageIndexOnFailure !== undefined) {
           useTabsStore().patchDataTabState(tabId, { pageIndex: revertPageIndexOnFailure });
         }
-        // P67 §5.2: a load that produced no page can never satisfy a pending focus request —
+        // A load that produced no page can never satisfy a pending focus request —
         // leaving it pending would let a *later*, unrelated load consume it and jump somewhere
         // nobody asked for.
         clearCellFocus(tabId);
@@ -193,7 +193,7 @@ export const useGridViewStore = defineStore('gridView', () => {
     await load(tabId, pageOffsetCursor(tab.state.pageIndex, tab.state.pageSize));
   }
 
-  // D18: the post-commit reload. `handleMutate` has already dropped pages and marked the count
+  // The post-commit reload. `handleMutate` has already dropped pages and marked the count
   // stale server-side (cache.invalidateAfterMutation) — invalidating with `scope: 'pages'` here
   // reloads the grid without erasing that stale mark a moment after it was set.
   //
@@ -265,7 +265,7 @@ export const useGridViewStore = defineStore('gridView', () => {
 
   function setFilter(tabId: string, filter: string | null): Promise<void> {
     // P43 F7/D10: a count taken under the previous WHERE is an answer to a different question, not
-    // a drifted answer to this one — `stale` (§7) would still leave a wrong `of M` in the pager and
+    // a drifted answer to this one — `stale` would still leave a wrong `of M` in the pager and
     // still let ⏭ page past the end. Clearing it (not staling it) returns the pager to "page N" with
     // no total, exactly what an un-counted state already looks like. Projection/sort setters don't
     // do this: neither changes which rows match.
@@ -341,7 +341,7 @@ usePendingChangesStore(pinia).registerFullPrimaryKeyAccessor(
   (tabId) => useGridViewStore(pinia).runtime[tabId]?.meta?.primaryKey ?? null,
 );
 
-// D5/D6: project/ no longer imports this module directly — it reaches reload/runCount/
+// project/ no longer imports this module directly — it reaches reload/runCount/
 // setFilter/setProjection/setSort through state/viewCommands.ts's registry instead.
 registerTabReload('data', (tabId) => useGridViewStore(pinia).reload(tabId));
 registerTabCount('data', (tabId) => useGridViewStore(pinia).runCount(tabId));

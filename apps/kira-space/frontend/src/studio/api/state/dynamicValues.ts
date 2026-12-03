@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { reactive, toRefs } from 'vue';
 
-// P6 D11: the dynamic-values reference dialog's own open/close state: read-only and
+// The dynamic-values reference dialog's own open/close state: read-only and
 // global, not scoped to any particular tab.
 export interface DynamicValuesDialogState {
   open: boolean;

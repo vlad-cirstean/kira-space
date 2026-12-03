@@ -46,7 +46,7 @@ interface StreamViewRuntime extends PagedViewRuntime {
   /** The row last clicked, for the cell-editor preview (item 6) and — for SQS — Delete message's
    *  target; `null` once the page reloads out from under it (see stream/page.ts's pageVersion). */
   selectedRow: number | null;
-  /** Unapplied filter-row input; `null` shows the committed value. Survives a tab switch (P375). */
+  /** Unapplied filter-row input; `null` shows the committed value. Survives a tab switch. */
   offsetDraft: string | null;
   timestampDraft: string | null;
   partitionsDraft: number[] | null;
@@ -254,7 +254,7 @@ export const useStreamViewStore = defineStore('streamView', () => {
   // Item 1: mirrors grid/state.ts's/keyvalue/state.ts's own setPageSize — reset whatever
   // continuation token was held for the old size (never valid against a different one), persist the
   // new size, and start over from the top. SQS's `batch` pagination has no continuation to reset and
-  // is never auto-loaded (D10/D12) — changing the size there just takes effect on the next Poll.
+  // is never auto-loaded — changing the size there just takes effect on the next Poll.
   async function setPageSize(tabId: string, pageSize: PageSize): Promise<void> {
     const tabsStore = useTabsStore();
     const tab = tabsStore.findStreamTab(tabId);
@@ -346,6 +346,6 @@ export const useStreamViewStore = defineStore('streamView', () => {
   };
 });
 
-// D5/D6: project/ no longer imports this module directly — it reaches reload through
+// project/ no longer imports this module directly — it reaches reload through
 // state/viewCommands.ts's registry instead.
 registerTabReload('stream', (tabId) => useStreamViewStore(pinia).reload(tabId));

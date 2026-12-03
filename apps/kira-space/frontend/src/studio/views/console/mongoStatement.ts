@@ -3,7 +3,7 @@
 // makes the rest of the scan meaningless, so nothing else is reported alongside it.
 export const MONGO_STATEMENT_RE = /^\s*db\.([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\s*\(/;
 
-// P42 D12: finds the matching ')' for the '(' at `openPos` — trusted to exist and to be well
+// Finds the matching ')' for the '(' at `openPos` — trusted to exist and to be well
 // nested, since this only ever runs after lintMongoBrackets has already found the statement's
 // brackets balanced (the same short-circuit lintMongoConsole itself observes below).
 export function findMatchingParen(text: string, openPos: number): number {

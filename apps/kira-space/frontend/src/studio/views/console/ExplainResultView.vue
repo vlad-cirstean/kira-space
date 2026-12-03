@@ -36,7 +36,7 @@ const nativeCostLabel = computed(() => {
   });
 });
 
-// D14: the threshold is an estimated-rows-read number, never a cost unit (F17) — sqlite reports
+// The threshold is an estimated-rows-read number, never a cost unit — sqlite reports
 // neither, so the verdict says the threshold doesn't apply here rather than showing a silent zero.
 const verdict = computed(() => {
   const p = plan.value;
@@ -54,7 +54,7 @@ const verdict = computed(() => {
     : t('studio.console.plan.estimatedRows.status', { count: p.estimatedRowsRead });
 });
 
-// D17: "tens of nodes" (Postgres's own parallel-worker plans top out in the low hundreds) — not
+// "tens of nodes" (Postgres's own parallel-worker plans top out in the low hundreds) — not
 // virtualized, and flattened once here rather than rendered by a recursive component, the same
 // "flatten, don't recurse" shape DocumentTree.vue's own visibleLines() already takes.
 interface FlatRow {

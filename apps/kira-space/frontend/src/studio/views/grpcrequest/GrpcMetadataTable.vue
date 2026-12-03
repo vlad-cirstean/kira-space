@@ -13,11 +13,11 @@ import FieldRowsTable from '../shared/fields/FieldRowsTable.vue';
 // views/shared/fields/, which both kinds may import).
 const props = defineProps<{
   tab: GrpcRequestTabRecord;
-  /** P16 D13: GrpcRequestView.vue's own #toolbar-2 filter box, forwarded to FieldRowsTable. */
+  /** GrpcRequestView.vue's own #toolbar-2 filter box, forwarded to FieldRowsTable. */
   filterQuery?: string;
-  /** P18 D10: GrpcRequestView.vue's own variableSupport(...), forwarded to the value cell. */
+  /** GrpcRequestView.vue's own variableSupport(...), forwarded to the value cell. */
   variables?: VariableSupport;
-  /** P22b D6/D7: GrpcRequestView.vue's own persisted description-column toggle. */
+  /** GrpcRequestView.vue's own persisted description-column toggle. */
   showDescriptions?: boolean;
 }>();
 

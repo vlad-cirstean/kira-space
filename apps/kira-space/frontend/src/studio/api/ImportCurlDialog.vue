@@ -48,7 +48,7 @@ function close(): void {
   importCurlStore.closeImportCurlDialog();
 }
 
-// P105 §8: reka-ui's Dialog, unlike KuiDialog, auto-focuses nothing on its own.
+// reka-ui's Dialog, unlike KuiDialog, auto-focuses nothing on its own.
 const curlEl = useTemplateRef<HTMLElement>('curlEl');
 useFocusOnMount(curlEl);
 </script>
@@ -76,7 +76,7 @@ useFocusOnMount(curlEl);
           <FieldDescription data-testid="import-curl-summary">{{
             preview.summary
           }}</FieldDescription>
-          <!-- D12: the same `warn` variant + `<li :data-kind>` shape ImportReportStrip.vue
+          <!-- The same `warn` variant + `<li :data-kind>` shape ImportReportStrip.vue
              established — shown live, before Import is pressed, rather than as a post-hoc report. -->
           <Alert
             v-if="preview.warnings.length > 0"

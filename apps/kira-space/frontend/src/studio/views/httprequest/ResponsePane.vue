@@ -38,14 +38,14 @@ const httpRequestViewStore = useHttpRequestViewStore();
 const httpHistoryStore = useHttpHistoryStore();
 
 const rt = computed(() => httpRequestViewStore.runtime[props.tab.id]);
-// P175 D4: the list (count only here; the History pane's own observer enables it) and the viewed
+// The list (count only here; the History pane's own observer enables it) and the viewed
 // entry's snapshot are TanStack queries — the list's initial fetch and the itemId-change refetch
 // (Save as… adopts a scratch tab's history, P8 D14/C5) are the composable's own prefetch.
 const { entries: historyEntries } = useHttpHistoryList(() => props.tab);
 const { viewing } = useHttpHistoryViewing(() => props.tab.id);
 
-// P8 C6/D12: the dialog mounts only while a compare is in flight — the same "reached only from an
-// explicit click" gate that keeps Monaco's chunk unfetched (beyond whatever else on the page already needed it) until then (D13).
+// The dialog mounts only while a compare is in flight — the same "reached only from an
+// explicit click" gate that keeps Monaco's chunk unfetched (beyond whatever else on the page already needed it) until then.
 const compareIds = ref<[string, string] | null>(null);
 function onCompare(ids: [string, string]): void {
   compareIds.value = ids;
@@ -74,12 +74,12 @@ const RESPONSE_PANE_OPTIONS = computed(() => [
     label: t('common.module.history.label'),
     testid: 'http-response-pane-history',
   },
-  // P9 D12/F19: the fourth segment — never on screen at the same time as the body's own Pretty/Raw
+  // The fourth segment — never on screen at the same time as the body's own Pretty/Raw
   // toggle (gated on responsePane === 'body' below), so the shared "Raw" label never collides.
   { value: 'raw' as const, label: t('common.raw.label'), testid: 'http-response-pane-raw' },
 ]);
 
-// P8 C1: HttpResponsePane, not an inline 'body' | 'headers' literal — the schema is the source of
+// HttpResponsePane, not an inline 'body' | 'headers' literal — the schema is the source of
 // truth for the pane vocabulary, so a widened schema (P8 adds 'history', P9 adds 'raw') can never
 // desync from this handler's own type.
 function setResponsePane(pane: HttpResponsePane): void {
@@ -122,10 +122,10 @@ const redirectCaption = computed(() => {
   return t('studio.http.response.redirects.status', { count: n, url: r.finalUrl });
 });
 
-// D12/D13: a view toggle, never an edit — Pretty shows the formatted body, Raw the bytes exactly
+// A view toggle, never an edit — Pretty shows the formatted body, Raw the bytes exactly
 // as received. Neither ever mutates response.body itself (it is read-only runtime state, D6).
 
-// P8 D10: the two storage notices — only meaningful while viewing a stored entry (the live
+// The two storage notices — only meaningful while viewing a stored entry (the live
 // response carries neither flag). Separate from, and additional to, bodyTruncated's own transfer
 // message (F9) — one is about the transfer, the other about what history chose to keep.
 const bodyStorageTruncated = computed(() => viewing.value?.snapshot.bodyStorageTruncated ?? false);
@@ -144,7 +144,7 @@ function onBackToLatest(): void {
 
 // The response headers pane's own filter — matches name OR value (unlike the variables filter,
 // a header's value is the thing being hunted, is server-provided, and it can never be a secret's
-// plaintext). Per-tab runtime (P375), not tab state: a lens over what's on screen, not a setting —
+// plaintext). Per-tab runtime, not tab state: a lens over what's on screen, not a setting —
 // "a closed toolbar must never leave rows hidden with no visible cause" is satisfied trivially
 // since the box is always visible while the pane is.
 const headerFilter = computed({
@@ -158,7 +158,7 @@ const filteredHeaders = computed(() => {
   );
 });
 
-// P16 D11: the find bar over the response body and the raw exchange's two documents. Component-
+// The find bar over the response body and the raw exchange's two documents. Component-
 // local (not tab state, D11's own note): a lens over what's already on screen, not a setting.
 const findOpen = useKeptState(() => tabViewKey(props.tab.id, 'response:findOpen'), false);
 function toggleFind(): void {
@@ -177,7 +177,7 @@ const rawPaneRef = ref<{
   responseHost: FindBarHost | null;
   getDocs: () => { request: string; response: string };
 } | null>(null);
-// P28 D11: the options object joins the exposed pair — the painted highlight has to use the same three
+// The options object joins the exposed pair — the painted highlight has to use the same three
 // toggles the bar counts and steps through, or the two disagree about what a match even is.
 const findBarRef = ref<{
   query: string;
@@ -185,7 +185,7 @@ const findBarRef = ref<{
   options: FindOptions;
 } | null>(null);
 
-// D11: one target for the Body pane, two (request wire, response wire) for the Raw pane — the
+// One target for the Body pane, two (request wire, response wire) for the Raw pane — the
 // only two panes with a `rangeHighlights` compartment free (F12: the request body's own is taken
 // by P15b's {{variable}} colouring).
 const findTargets = computed<readonly FindBarTarget[]>(() => {
@@ -230,7 +230,7 @@ const rawResponseHighlights = computed(() => perTargetHighlighters.value[1]);
 
 let unregisterCommands: Array<() => void> = [];
 onMounted(() => {
-  // D11: opened from the response status row's own search button, and by view.find — mirrors
+  // Opened from the response status row's own search button, and by view.find — mirrors
   // DataView.vue's own registration, mounted only while this tab is the active one.
   unregisterCommands = [registerCommand('view.find', toggleFind)];
 });
@@ -273,7 +273,7 @@ onUnmounted(() => {
         />
       </template>
       <span v-else class="ml-auto" />
-      <!-- D11: only the two panes with a rangeHighlights compartment free (Body, Raw) get the
+      <!-- Only the two panes with a rangeHighlights compartment free (Body, Raw) get the
            find affordance — Headers has its own separate filter (D12), and History is a
            list, not one searchable document. -->
       <TooltipIconButton

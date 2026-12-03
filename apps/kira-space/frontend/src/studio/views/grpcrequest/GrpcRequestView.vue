@@ -199,7 +199,7 @@ function setRequestPane(pane: 'message' | 'metadata' | 'schema'): void {
   patchGrpcRequestTabState(props.tab.id, { requestPane: pane });
 }
 
-// Metadata filter: per-tab runtime (P375), a lens rather than tab state.
+// Metadata filter: per-tab runtime, a lens rather than tab state.
 const fieldFilterOpen = computed(() => rt.value?.fieldFilterOpen ?? false);
 const fieldFilterQuery = computed({
   get: () => rt.value?.fieldFilterQuery ?? '',

@@ -115,7 +115,7 @@ interface OpPreambleRuntime {
   actionError: string | null;
 }
 
-// P48 F14: the op-start preamble — status/opId/error/actionError, after a newUuid() —
+// The op-start preamble — status/opId/error/actionError, after a newUuid() —
 // byte-identical across grid/documents/keyvalue/stream's state.ts. Returns the op id it stamped,
 // for the caller's own request and its `if (rt.opId !== opId) return` supersession checks.
 export function beginOp(rt: OpPreambleRuntime): string {
@@ -233,7 +233,7 @@ export function applyPagePosition(
 interface CountRuntime {
   count: { value: number; exact: boolean; stale: boolean } | null;
   countOpId: string | null;
-  // F13 (P108 Part 10): setFilter nulls `count` before a fresh count runs — a count that then
+  // setFilter nulls `count` before a fresh count runs — a count that then
   // fails used to leave the toolbar blank with no signal it failed or why. Surfaced in the count
   // chip; cleared by the next count that succeeds.
   countError: string | null;

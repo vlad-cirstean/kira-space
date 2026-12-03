@@ -36,7 +36,7 @@ export function confirmDeleteDocument(id: string): Promise<boolean> {
   });
 }
 
-// §8.10's "Document" row: Expand all, Collapse all, Copy document, Copy _id, Edit, Delete —
+// "Document" row: Expand all, Collapse all, Copy document, Copy _id, Edit, Delete —
 // shared by the per-row context menu and (expand/collapse all only) the toolbar.
 export function rowMenu(
   tabId: string,
@@ -110,7 +110,7 @@ export function rowMenu(
           type: 'item',
           id: 'copy-document',
           label: t('studio.copy.shellMode.label'),
-          // P27 D12: the shell form (ObjectId(...), ISODate(...), ...) — what the tree already
+          // The shell form (ObjectId(...), ISODate(...), ...) — what the tree already
           // shows, and what saveDocumentEdit/parseDocumentLiteral already accept back.
           run: () => copyOrReportError(tabId, toShellText(body), 'studio.copy.shellMode.announce'),
         },
@@ -118,7 +118,7 @@ export function rowMenu(
           type: 'item',
           id: 'copy-as-json',
           label: t('studio.copy.canonicalJson.label'),
-          // P19 D6: canonical extended JSON, not relaxed and not shell — it's what the app
+          // Canonical extended JSON, not relaxed and not shell — it's what the app
           // already has in hand (no re-encode) and what mongoimport/mongosh accept.
           run: () =>
             copyOrReportError(tabId, prettyJson(body), 'studio.copy.canonicalJson.announce'),
@@ -136,7 +136,7 @@ export function rowMenu(
       type: 'item',
       id: 'copy-id',
       label: t('common.action.copyId.label'),
-      // The shell form is also what turns *Copy _id* into a working filter (F14, D12/D15): paste
+      // The shell form is also what turns *Copy _id* into a working filter: paste
       // it as `{ _id: ObjectId("...") }` and resolveEjsonWrappers/the shell constructor resolve it
       // to the same value either way.
       run: () => copyOrReportError(tabId, parseIdLabel(id).text, 'common.copy.copiedId.announce'),

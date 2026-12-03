@@ -18,7 +18,7 @@ export interface PageSearchApi<M extends { row: number }> {
     ) => void,
   ): SearchHandle<M>;
   clearSearchState(tabId: string): void;
-  /** P42 D38: `pending` is set on every partial (mid-scan) publication and absent on the
+  /** `pending` is set on every partial (mid-scan) publication and absent on the
    *  completed one — the toolbar's own read of "has this scan actually finished" (matchedRows
    *  below returns null while it's set, so filtering never hides a row the scan hasn't reached
    *  yet). P5 C4/F6: `found` is the scan's true, uncapped match count — present whenever `matches`
@@ -70,7 +70,7 @@ function createSearchState<M extends { row: number }>(): {
   }
   registerTabRuntimeCleanup(clearSearchState);
 
-  // P42 D38: a partial (mid-scan) publication filters nothing — the matches found *so far* say
+  // A partial (mid-scan) publication filters nothing — the matches found *so far* say
   // nothing about the rows the scan hasn't reached yet, and hiding on that basis would make rows
   // vanish and reappear as the scan caught up, under a user trying to read them.
   function matchedRows(tabId: string): number[] | null {

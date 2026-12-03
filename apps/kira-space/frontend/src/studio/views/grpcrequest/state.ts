@@ -26,7 +26,7 @@ import { useGrpcCallHistoryStore } from './history';
 import { resolveGrpcTabState } from './resolve';
 import { grpcSchemaKey, grpcSchemaSourceFor } from './schemaQuery';
 
-// D15: the live view's own ceiling — an infinite stream must not grow the renderer without bound.
+// The live view's own ceiling — an infinite stream must not grow the renderer without bound.
 // The oldest messages are dropped once this is exceeded; trueMessageCount (below) keeps the real
 // total so D17's "showing the most recent 10,000 of N" sentence can still name it.
 const MAX_LIVE_MESSAGES = 10_000;
@@ -37,7 +37,7 @@ const MAX_LIVE_MESSAGES = 10_000;
 // it at 9,000 there, so the amortized target was reverted — every push over the cap still trims
 // back to exactly MAX_LIVE_MESSAGES.
 
-// D6: the response is runtime-only, never persisted.
+// The response is runtime-only, never persisted.
 interface GrpcRequestViewRuntime extends RequestViewRuntime {
   /** The streaming event subscriber's own key, set alongside `opId` when a call
    *  starts and never cleared early the way `opId` is. Messages arrive over the event channel
@@ -60,7 +60,7 @@ interface GrpcRequestViewRuntime extends RequestViewRuntime {
   notifiedCallId: string | null;
   streaming: boolean;
   result: GrpcCallResultWire | null;
-  /** Capped at MAX_LIVE_MESSAGES (D15) — the oldest are spliced off the head as new ones arrive. */
+  /** Capped at MAX_LIVE_MESSAGES — the oldest are spliced off the head as new ones arrive. */
   messages: GrpcMessageWire[];
   /** The true count of every message this call has produced so far — kept incrementally
    *  (never re-derived from messages.length, which is capped) so D17's "showing the most recent
@@ -160,7 +160,7 @@ export const useGrpcRequestViewStore = defineStore('grpcRequestView', () => {
     });
   }
 
-  /** D7/D8: one Call op, run through GrpcService.Call → the existing op scheduler. Unary and
+  /** One Call op, run through GrpcService.Call → the existing op scheduler. Unary and
    *  server-streaming both go through this one function — Go is told which (`streaming`) from the
    *  method the schema already resolved. */
   async function call(tabId: string): Promise<void> {

@@ -1,6 +1,6 @@
 import { decodeFrame } from '@shared/protocol/frame';
 import type { PortEvent, PortRequest, PortResponse } from '@shared/protocol/port';
-// tsconfig.web.json maps this specifier onto @wailsio/runtime's real types (D8) and resolves it
+// tsconfig.web.json maps this specifier onto @wailsio/runtime's real types and resolves it
 // cleanly; tests/unit/tsconfig.json has no such mapping (a "paths" entry there breaks Bun's own
 // mock.module interception for every file that transitively imports this one, not just the
 // declaring project — see @workbench/testing/unit/wailsRuntime), so this import is unresolvable
@@ -130,8 +130,8 @@ export function onPortEvent(topic: string, cb: (payload: unknown) => void): () =
 }
 
 /**
- * `timeoutMs: null` means no client-side timeout (D25) — cancellation is the only escape hatch
- * for a data op, matching §5.1's rule that a stop button, never a timeout, is what ends a
+ * `timeoutMs: null` means no client-side timeout — cancellation is the only escape hatch
+ * for a data op, matching rule that a stop button, never a timeout, is what ends a
  * still-running server query.
  */
 export function request(

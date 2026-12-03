@@ -12,7 +12,7 @@ interface Entry<P> {
 
 export interface PageStore<P extends { rowCount: number; byteSize: number }> {
   readonly pageVersion: { n: number };
-  /** state.ts's setActiveResult (P40 D9) raises "the page this scope resolves to changed"
+  /** state.ts's setActiveResult raises "the page this scope resolves to changed"
    *  without a page of its own to setPage/drop. */
   bumpPageVersion(): void;
   setPage(scope: string, page: P): void;
@@ -40,7 +40,7 @@ export interface PageStore<P extends { rowCount: number; byteSize: number }> {
    *  object reference instead of a new one. Shares `cached`'s row-level invalidation story
    *  (setPage/drop/setVisibleWindow) via its own parallel per-row map. */
   cachedView<V>(scope: string, row: number, subKey: string, build: () => V): V;
-  /** Prunes the decode cache to the visible row window (P29 D7) instead of clearing it outright,
+  /** Prunes the decode cache to the visible row window instead of clearing it outright,
    *  so a fling doesn't re-decode a window that mostly overlaps the last one. A no-op for a scope
    *  that never calls this — the cache simply never prunes. */
   setVisibleWindow(scope: string, startRow: number, endRow: number): void;

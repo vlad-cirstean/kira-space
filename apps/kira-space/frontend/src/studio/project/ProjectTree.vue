@@ -40,13 +40,13 @@ const brokenFiles = computed(() =>
 // Double-click opens a data tab for a relation (§8.10's "Open data" — the same action) rather
 // than toggling the twisty, which the twisty button itself already does.
 const OPENABLE_KINDS = new Set(['table', 'view', 'matview']);
-// A collection opens the same way, but into a 'document' tab (P8) — not the grid's 'data' tab.
+// A collection opens the same way, but into a 'document' tab — not the grid's 'data' tab.
 const DOCUMENT_OPENABLE_KINDS = new Set(['collection']);
-// A redis key opens into a 'keyvalue' tab (P9) — 'namespace'/'database' stay expand-only, like
+// A redis key opens into a 'keyvalue' tab — 'namespace'/'database' stay expand-only, like
 // mongo's own 'database' node. An s3 object reuses the exact same tab kind (P17's page.ts doc
 // comment explains why) — 'prefix'/'bucket' stay expand-only the same way.
 const KEYVALUE_OPENABLE_KINDS = new Set(['key', 'object']);
-// A kafka topic or sqs queue opens into a 'stream' tab (P10) — 'partition'/'consumerGroup' stay
+// A kafka topic or sqs queue opens into a 'stream' tab — 'partition'/'consumerGroup' stay
 // browse-only leaves with nothing to open (onOpen's hasChildren guard makes double-click a no-op
 // on them, same as a column/index leaf).
 const STREAM_OPENABLE_KINDS = new Set(['topic', 'queue']);
@@ -62,7 +62,7 @@ function isKeyBrowserRow(row: TreeRowVm): boolean {
 
 const { single: rowHeight } = useRowHeight();
 
-// P104 §3.4: TreeHost's own recipe (virtualization + pinned ancestor band + reveal-scroll),
+// TreeHost's own recipe (virtualization + pinned ancestor band + reveal-scroll),
 // inlined via the shared useTreeVirtualRows composable rather than kept as a wrapper component.
 const scrollEl = ref<HTMLElement | null>(null);
 const { virtualItems, totalSize, band, onScroll, revealKey } = useTreeVirtualRows({
@@ -132,7 +132,7 @@ function onToggle(row: TreeRowVm): void {
 // (connectionId, path) used to just refocus it — no refetch. A freshly created tab is about to
 // fetch on mount anyway, so only the reused case needs an explicit reload here.
 function onOpen(row: TreeRowVm): void {
-  // A group folder only ever toggles on double-click — it opens nothing (P19 D4).
+  // A group folder only ever toggles on double-click — it opens nothing.
   if (row.kind === 'group') {
     treeStore.toggleGroup(row.connectionId, row.path);
     return;

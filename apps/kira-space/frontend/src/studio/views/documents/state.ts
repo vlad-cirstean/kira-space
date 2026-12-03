@@ -31,7 +31,7 @@ interface DocumentViewRuntime extends PagedViewRuntime {
   /** P43 F3/D4: highlight-only local UI state, narrowed to a single row index since a document has
    *  no columns to select within — this view mounts no cell editor dock to publish into at all. */
   selectedRow: number | null;
-  /** Unapplied filter-row text; `null` shows the committed value. Survives a tab switch (P375). */
+  /** Unapplied filter-row text; `null` shows the committed value. Survives a tab switch. */
   searchDraft: string | null;
   sortDraft: string | null;
 }
@@ -251,7 +251,7 @@ export const useDocumentViewStore = defineStore('documentView', () => {
   };
 });
 
-// D5/D6: project/ no longer imports this module directly — it reaches reload/runCount through
+// project/ no longer imports this module directly — it reaches reload/runCount through
 // state/viewCommands.ts's registry instead.
 registerTabReload('document', (tabId) => useDocumentViewStore(pinia).reload(tabId));
 registerTabCount('document', (tabId) => useDocumentViewStore(pinia).runCount(tabId));

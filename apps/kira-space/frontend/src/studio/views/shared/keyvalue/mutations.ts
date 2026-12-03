@@ -22,7 +22,7 @@ const ETAG_SENTINEL = '$etag';
 // S3 only: marks a save the user confirmed although the object's ACL could not be read.
 const ACL_RESET_SENTINEL = '$aclReset';
 
-// P63: findTab reads through the host seam (host.ts) rather than state/tabs.ts's
+// findTab reads through the host seam (host.ts) rather than state/tabs.ts's
 // findKeyValueTab directly — createImmediateMutator only needs {connectionId, path}, which
 // KeyValueHost already carries for either a real tab or the browse split's preview pane.
 const mutate = createImmediateMutator({

@@ -6,7 +6,7 @@ import { errorText } from '@workbench/bridge/codedError';
 import { data } from '../../bridge/data';
 import { firstPageCursor } from '../shared/page/navigation';
 
-// P67 §4.1: the popover's own fetch + decode + state shape — no component logic here, this module
+// The popover's own fetch + decode + state shape — no component logic here, this module
 // is what FkPreviewPopover.vue renders.
 
 interface PreviewColumn {

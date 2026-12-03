@@ -84,7 +84,7 @@ function compact(text: string): string {
 
 const NESTED_TOO_DEEP: CatalogReason = { key: 'studio.beautify.nestedTooDeep.error' };
 
-/** Used by detect.ts's `json` gate (§5b) — the one definition of "is this JSON" in the app. */
+/** Used by detect.ts's `json` gate — the one definition of "is this JSON" in the app. */
 export function scanJson(text: string): { ok: boolean; offset?: number } {
   const err = firstError(text);
   if (err === null) return { ok: true };
@@ -295,7 +295,7 @@ function tryParseXml(
   }
 }
 
-/** Used by detect.ts's `xml` gate (§5b): true only when every tag balances. */
+/** Used by detect.ts's `xml` gate: true only when every tag balances. */
 export function scanXml(text: string): { ok: boolean } {
   return { ok: tryParseXml(text).ok };
 }

@@ -1,4 +1,4 @@
-// D6/D13: clipboard formatting for grid row copy and paste. A row is captured as its *display*
+// Clipboard formatting for grid row copy and paste. A row is captured as its *display*
 // column order plus effective (possibly-staged) values — never the raw page/decode cache — so
 // what gets copied always matches what's on screen (D6's rationale).
 import { quoteIdent, quoteLiteral, type SqlDialect } from './sqlIdent';

@@ -12,7 +12,7 @@ import { control } from '../bridge/control';
 import { data } from '../bridge/data';
 import { useConnectionsStore } from './connections';
 
-// P33 D17: lives in state/ (not views/keyvalue/) because project/menus.ts must be able to open
+// Lives in state/ (not views/keyvalue/) because project/menus.ts must be able to open
 // the upload dialog without importing a views/ module sideways (§11's dependency rule, F17) — the
 // tree's own bucket/prefix rows are a second entry point alongside the object tab's own toolbar.
 export const useObjectStoreStore = defineStore('objectStore', () => {
@@ -32,7 +32,7 @@ export const useObjectStoreStore = defineStore('objectStore', () => {
     state.open = true;
   }
 
-  // P33 D3/P41 D10: offered only when the connection's caps say so (fileTransfer + canInsert) and
+  // Offered only when the connection's caps say so (fileTransfer + canInsert) and
   // it isn't read-only, never a permanently disabled row — shared by the project tree's bucket/
   // prefix rows (project/menus.ts) and the Browse panel's own container rows (views/browse/menu.ts),
   // which sit on opposite sides of the project/ -> views/ layering rule, so the item itself lives

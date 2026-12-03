@@ -15,7 +15,7 @@ import type { FindBarHost } from '../shared/ResponseFindBar.vue';
 import { useHttpHistoryViewing } from './history';
 import { useHttpRequestViewStore } from './state';
 
-// P9 D12/D14/D15: the inspector — the SPEC's own "view the exact bytes sent and received", with
+// The inspector — the SPEC's own "view the exact bytes sent and received", with
 // its fidelity stated rather than assumed. F16: lives here (views/httprequest/), not http/, because
 // it is mounted from inside ResponsePane.vue and needs MonacoHost/theme/primitives.
 const props = defineProps<{
@@ -71,7 +71,7 @@ const storedResponseText = computed(() => {
   return `${buildResponseHead(response.value)}\n\n${response.value.body}`;
 });
 
-// P18 D8: requestBodyStorageTruncated finally gets a reader (F8) — this is the one place a
+// requestBodyStorageTruncated finally gets a reader (F8) — this is the one place a
 // stored entry's request can be seen at all, so it is also the one place this flag can be shown.
 const requestBodyStorageTruncated = computed(
   () => viewingStored.value?.snapshot.requestBodyStorageTruncated ?? false,
@@ -88,7 +88,7 @@ const FIDELITY_KEYS: Readonly<Record<HttpWireFidelity, MessageKey>> = {
 const fidelityText = computed(() => (wire.value ? t(FIDELITY_KEYS[wire.value.fidelity]) : ''));
 // D3 calls for an "info" tone on 'exact' — MessageStrip's own vocabulary (warn/err/note, no
 // separate info) makes 'info' its informational tone (the same one the history viewing band uses),
-// so 'exact' reuses it rather than widening a shared primitive for this one caller (§0.2/§3).
+// so 'exact' reuses it rather than widening a shared primitive for this one caller.
 const fidelityTone = computed<'info' | 'warn'>(() =>
   wire.value?.fidelity === 'exact' ? 'info' : 'warn',
 );
@@ -107,7 +107,7 @@ const elisionNote = computed(() =>
   wire.value?.requestBodyElided ? t('studio.http.raw.elided.description') : '',
 );
 
-// D7/D8: a live dump failure is this send's own — the only case left with no raw view at all,
+// A live dump failure is this send's own — the only case left with no raw view at all,
 // now that a stored entry always gets the reconstruction (F7: the request side is always stored).
 const emptyLabel = computed(() => {
   if (!response.value || wire.value || showReconstructed.value) return '';
@@ -121,7 +121,7 @@ const requestCaption = computed(() => {
   return r ? t('studio.http.raw.requestPending.label') : '';
 });
 
-// D8: the unified document each editor renders — the live wire's own text, or the reconstruction,
+// The unified document each editor renders — the live wire's own text, or the reconstruction,
 // so the rest of the template (copy buttons, find-bar targets) reads one source regardless.
 const requestText = computed(() => wire.value?.request ?? storedRequestText.value);
 const responseText = computed(() => {
@@ -141,7 +141,7 @@ defineExpose({
   getDocs: () => ({ request: requestText.value, response: responseText.value }),
 });
 
-// P107 I2-38: the wire and reconstructed branches rebuilt the same request/response section
+// The wire and reconstructed branches rebuilt the same request/response section
 // markup — one v-for over this instead. noteBefore/noteAfter are '' outside the `wire` branch
 // (the reconstructed branch shows neither the elision nor the order note, exactly as before).
 interface RawSection {

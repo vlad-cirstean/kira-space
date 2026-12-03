@@ -7,8 +7,8 @@ import { computed, reactive, toRefs } from 'vue';
 import { control } from '../bridge/control';
 import { useConnectionsStore } from './connections';
 
-/** D10: "looks like it's already imported" — a live comparison against connectionsState.records,
- *  matching on name+host+port+database. Nothing is persisted to detect this (§0.3). */
+/** "looks like it's already imported" — a live comparison against connectionsState.records,
+ * matching on name+host+port+database. Nothing is persisted to detect this. */
 export function looksAlreadyImported(row: DataGripPreviewRow): boolean {
   return useConnectionsStore().records.some(
     (r) =>
@@ -28,7 +28,7 @@ export const useDatagripImportStore = defineStore('datagripImport', () => {
     report: null as DataGripReport | null,
   });
 
-  // D10: everything that maps starts checked, except a probable re-import, which starts unchecked
+  // Everything that maps starts checked, except a probable re-import, which starts unchecked
   // so the user has to opt back in to a likely duplicate.
   function initialSelection(preview: DataGripPreview): Set<string> {
     const selected = new Set<string>();

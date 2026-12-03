@@ -133,7 +133,7 @@ export class KiraCellEditor<
     return this.input.value !== this.loaded;
   }
 
-  // No client-side validation in this phase (D8) — the server is the source of truth for
+  // No client-side validation in this phase — the server is the source of truth for
   // constraints, and this editor only ever expresses text (P24 D14's own NULL scope limit: a
   // retype, never a "set to NULL" affordance — Set NULL stays the cell menu's own item).
   validate(): EditorValidationResult {

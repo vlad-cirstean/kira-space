@@ -99,7 +99,7 @@ export function createHistoryQueries<
     if (viewingId) queryClient.removeQueries({ queryKey: snapshotKey(viewingId), exact: true });
   });
 
-  /** The tab's history list; enabled only while the History pane shows (P8 D11). */
+  /** The tab's history list; enabled only while the History pane shows. */
   function useHistoryList(tab: MaybeRefOrGetter<HistoryTab>) {
     const query = useQuery(() => {
       const t = toValue(tab);
@@ -148,7 +148,7 @@ export function createHistoryQueries<
     if (state) state.viewingId = null;
   }
 
-  /** D3: a send/call always asks for *this* response, so it also clears any stored entry being
+  /** A send/call always asks for *this* response, so it also clears any stored entry being
    *  viewed. Refetches the list only while the pane shows; otherwise the list just turns stale. */
   function noteRecorded(tabId: string): void {
     const key = listKeyFor(tabId);

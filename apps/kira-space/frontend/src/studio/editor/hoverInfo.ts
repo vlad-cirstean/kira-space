@@ -6,7 +6,7 @@
 export interface ConsoleHoverInfo {
   from: number;
   to: number;
-  /** Rendered as separate lines, plain text — no markdown renderer, no new primitive (D8). Every
+  /** Rendered as separate lines, plain text — no markdown renderer, no new primitive. Every
    *  existing caller (sqlHover.ts) uses this alone: line 0 as a title, the rest as a monospace
    *  detail/description list, all in one visual register — unaffected by `value` below. */
   lines: string[];

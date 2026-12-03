@@ -41,7 +41,7 @@ const selection = useCollectionSelectionStore();
 const importCurlStore = useImportCurlStore();
 const variablesStore = useVariablesStore();
 
-// P104 §3.4: TreeHost's own recipe (virtualization + the pinned ancestor band + reveal-scroll),
+// TreeHost's own recipe (virtualization + the pinned ancestor band + reveal-scroll),
 // inlined via the shared useTreeVirtualRows composable rather than kept as a wrapper component —
 // the same swap ProjectTree.vue's own call site already made.
 const { single: rowHeight } = useRowHeight();
@@ -88,13 +88,13 @@ watch(visibleKeys, (next, prev) => {
 });
 
 // The twisty always expands/collapses; unlike Studio's tree there is no adapter call behind it and
-// no synthetic group row to special-case (F15) — the whole tree is already in memory.
+// no synthetic group row to special-case — the whole tree is already in memory.
 function onToggle(row: CollectionRowVm): void {
   collectionsStore.toggleRow(row);
 }
 
 // A collection and a folder toggle on double-click; a request opens into the existing
-// 'http-request' tab kind (D14), reusing an already-open tab bound to the same row.
+// 'http-request' tab kind, reusing an already-open tab bound to the same row.
 async function onOpen(row: CollectionRowVm): Promise<void> {
   if (row.kind !== 'request') {
     collectionsStore.toggleRow(row);

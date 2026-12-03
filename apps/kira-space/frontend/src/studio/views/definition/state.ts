@@ -13,10 +13,10 @@ interface DefinitionViewRuntime {
   error: string | null; // the raw IPC message, '[CODE] text' and all (§0 note 13)
   source: 'cache' | 'server' | null;
   definition: ObjectDefinition | null;
-  // D8: Structure's columns/indexes come from the same describe() the grid already calls — an
+  // Structure's columns/indexes come from the same describe() the grid already calls — an
   // independently-cached second load, not a field ObjectDefinition duplicates.
   meta: ObjectMeta | null;
-  // P375: find-bar state outlives the view's unmount on tab switch; session-only.
+  // find-bar state outlives the view's unmount on tab switch; session-only.
   searchOpen: boolean;
   structureFilter: string;
 }

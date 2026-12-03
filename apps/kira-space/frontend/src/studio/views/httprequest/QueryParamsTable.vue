@@ -19,11 +19,11 @@ import FieldRowsTable from '../shared/fields/FieldRowsTable.vue';
 // the URL.
 const props = defineProps<{
   tab: HttpRequestTabRecord;
-  /** P15b D4: HttpRequestView.vue's own variableSupport(...) — forwarded to the value cell. */
+  /** HttpRequestView.vue's own variableSupport(...) — forwarded to the value cell. */
   variables?: VariableSupport;
-  /** P16 D13: HttpRequestView.vue's own #toolbar-2 filter box, forwarded to FieldRowsTable. */
+  /** HttpRequestView.vue's own #toolbar-2 filter box, forwarded to FieldRowsTable. */
   filterQuery?: string;
-  /** P22b D7: HttpRequestView.vue's own persisted description-column toggle, forwarded to
+  /** HttpRequestView.vue's own persisted description-column toggle, forwarded to
    *  FieldRowsTable. */
   showDescriptions?: boolean;
 }>();

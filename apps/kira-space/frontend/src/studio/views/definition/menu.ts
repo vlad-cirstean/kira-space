@@ -6,7 +6,7 @@ import { useTabsStore } from '../../../state/tabs';
 import { visibleWorkspace } from '../../../state/workspace';
 import { dataQueryCommands } from '../../state/viewCommands';
 
-// D9: the definition view's Columns section reuses the tree's former column-row menu items, but it
+// The definition view's Columns section reuses the tree's former column-row menu items, but it
 // already has the table's own path directly (`tab.path`) — no `pathParent()` needed the way the
 // tree's former column rows required.
 function targetTabForTable(connectionId: string, tablePath: string): string | null {

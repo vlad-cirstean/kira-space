@@ -43,7 +43,7 @@ import { useFiltersDialogStore, useTreeStore } from './state/tree';
 
 // P28 D10-D19: checkboxes, not rules. Two sections over the same cached-node model — Object
 // types (kind, flat) and Objects (path, expandable) — plus a live-consequence strip. Nothing here
-// fetches; the dialog offers exactly what the tree has already cached (D21).
+// fetches; the dialog offers exactly what the tree has already cached.
 
 const connectionsStore = useConnectionsStore();
 const filtersDialogStore = useFiltersDialogStore();
@@ -81,7 +81,7 @@ const {
   filtersDialogStore.closeFiltersDialog();
 });
 
-// D20: every ancestor segment of `path`, outermost first — mirrors state/tree.ts's own
+// Every ancestor segment of `path`, outermost first — mirrors state/tree.ts's own
 // revealPath() accumulation, since a dialog row and a tree row share the same path encoding.
 function ancestorsOf(path: string): Set<string> {
   const segments = path.split('/');
@@ -133,7 +133,7 @@ const objectRows = computed(() =>
     ? nodeRows(filtersDialogStore.connectionId, draft.value, expandedPaths.value, nameFilter.value)
     : [],
 );
-// A Redis namespace with 20 000 cached keys must not render 20 000 checkboxes (D18); the name
+// A Redis namespace with 20 000 cached keys must not render 20 000 checkboxes; the name
 // filter is the intended way through such a level.
 const objects = useCappedList(objectRows, 500);
 watch(nameFilter, objects.reset);
@@ -163,7 +163,7 @@ function onToggleExpand(path: string): void {
   expandedPaths.value = next;
 }
 
-// D18: All/None act on the currently listed subset only — under a name filter, that is just the
+// All/None act on the currently listed subset only — under a name filter, that is just the
 // matching rows and their ancestors, not the whole cached tree.
 function allObjects(): void {
   if (loading.value) return;

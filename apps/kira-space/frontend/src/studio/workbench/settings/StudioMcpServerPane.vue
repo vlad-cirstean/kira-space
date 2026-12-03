@@ -100,7 +100,7 @@ const dbMcpInstallMessage = computed(() => {
 
 const dbMcpTokenExpired = computed(() => tokenExpired(dbMcpStore.status.expiresAt));
 
-// P110 I2-26: `for`/`id` preserves the old label-wraps-control implicit association (see
+// `for`/`id` preserves the old label-wraps-control implicit association (see
 // FontSizeField.vue's own precedent comment) now that the field wrapper is a plain <Field> div.
 const dbMcpEnabledId = useId();
 const dbMcpPreviewId = useId();

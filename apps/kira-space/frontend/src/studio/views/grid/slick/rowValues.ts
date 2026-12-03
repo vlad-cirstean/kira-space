@@ -165,7 +165,7 @@ export interface NavColumns {
   valueNames: string[];
 }
 
-/** P29 D6: the cheap precheck that makes cellNavEntry affordable — the two predicates menu.ts's
+/** The cheap precheck that makes cellNavEntry affordable — the two predicates menu.ts's
  *  own foreignKeyNavItems/referencedByItems already apply, computed once (not per cell/hover). */
 export function navColumnsFor(meta: ObjectMeta | null): NavColumns {
   const fk = new Set<string>();

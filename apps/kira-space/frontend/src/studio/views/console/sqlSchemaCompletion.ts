@@ -21,7 +21,7 @@ import { statementsWithRefs } from './sqlRefs';
 // `mongoCompletionSource` (`completion.ts`) already use for their own trigger positions.
 const QUALIFIED_RE =
   /("(?:[^"]|"")*"|`(?:[^`]|``)*`|\[(?:[^\]]|\]\])*\]|[A-Za-z_][\w$]*)\.([\w$]*)$/;
-// P19 D14: fires only right after FROM/JOIN/UPDATE/INTO/TABLE; a column list or WHERE clause gets no
+// Fires only right after FROM/JOIN/UPDATE/INTO/TABLE; a column list or WHERE clause gets no
 // table-name noise.
 export const RELATION_POSITION_RE = /\b(from|join|update|into|table)\s+$/i;
 const BARE_WORD_RE = /[\w$]*$/;

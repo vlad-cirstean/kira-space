@@ -566,7 +566,7 @@ function build(raws: Raw[], kind: ConnectionKind, unrecognised: number): PasteRe
   return { fields, notes, unrecognised, tooLong: false };
 }
 
-// D12: no labelled credentials: two whitespace-free lines (or tokens) are username then
+// No labelled credentials: two whitespace-free lines (or tokens) are username then
 // password, one token is a password. Anything else yields nothing.
 function unlabelledFallback(lines: string[], kind: ConnectionKind, result: PasteResult): void {
   if (AWS_STYLE_KINDS.has(kind) || FILE_KINDS.has(kind)) return;

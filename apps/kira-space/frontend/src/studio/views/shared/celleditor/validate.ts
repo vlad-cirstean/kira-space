@@ -47,7 +47,7 @@ function validateTimestamp(format: CellFormat, text: string): FormatProblem | nu
     : { message: t('studio.cellEditor.validate.timestamp.error') };
 }
 
-// Same shape check the detector itself runs (§5b), minus the score — a value that fails this is
+// Same shape check the detector itself runs, minus the score — a value that fails this is
 // not decodable as this encoding at all, valid UTF-8 or not.
 function validateBase64(text: string): FormatProblem | null {
   const isStd = BASE64_STD_RE.test(text);
@@ -105,7 +105,7 @@ export function validateFormat(
         return null;
     }
   })();
-  // P43 iter2 D30: `t` is trimmed, but the buffer CodeMirror shows is `text` verbatim — an
+  // `t` is trimmed, but the buffer CodeMirror shows is `text` verbatim — an
   // offset measured against `t` alone reports short by however much leading whitespace `trim()`
   // stripped (a value beginning with a newline and two spaces, say).
   if (problem?.offset === undefined) return problem;

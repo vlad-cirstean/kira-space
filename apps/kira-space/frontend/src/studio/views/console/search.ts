@@ -33,8 +33,8 @@ const runSearch: RunSearch<Match> = (tabId, q, onProgress) => {
   const page = useConsoleViewStore().activePage(tabId);
   if (!page || q.text === '') return emptyScan();
 
-  // P42 D39: the rows ConsoleResultGrid.vue's VirtualList currently has on screen (D37) — keyed
-  // by tabId like every other search.ts/PageSearchApi entry point here (D9), not by result key,
+  // The rows ConsoleResultGrid.vue's VirtualList currently has on screen — keyed
+  // by tabId like every other search.ts/PageSearchApi entry point here, not by result key,
   // since only the active result set is ever rendered (and therefore reportable) at a time.
   const priority = { priority: visibleRowsOf(tabId) ?? undefined };
 

@@ -64,7 +64,7 @@ const connRecord = computed(() => connectionsStore.connectionRecord(props.tab.co
 
 const iconClass = computed(() => inkTextClass(connRecord.value?.color));
 
-// P104 §3: ViewChrome/ViewHeader/RunState inlined at this call site (no library counterpart).
+// ViewChrome/ViewHeader/RunState inlined at this call site (no library counterpart).
 const railColor = computed(() => (connRecord.value ? (connRecord.value.color ?? null) : undefined));
 const runState = useRunState(() => props.tab.id);
 
@@ -80,7 +80,7 @@ const targetIcon = computed(() => {
   return (kind && KIND_ICON[kind]) || 'table';
 });
 
-// P48 F20: shared with DocumentView.vue's own identical breadcrumb prefix.
+// Shared with DocumentView.vue's own identical breadcrumb prefix.
 const pathPrefix = computed(() => ancestorPathPrefix(props.tab.connectionId, props.tab.path));
 
 // The grid was the one view whose header carried no facts at all — every sibling view
@@ -186,7 +186,7 @@ onMounted(() => {
   if (!needsReconnect.value && !gridViewStore.runtime[props.tab.id]) {
     void gridViewStore.load(props.tab.id);
   }
-  // D11: this component is mounted only while its tab is the active one (MainView.vue's
+  // This component is mounted only while its tab is the active one (MainView.vue's
   // `v-else-if` chain), so registering here — rather than switching on tab kind in a global
   // dispatcher — is what makes Find/Refresh always act on the currently visible data tab.
   unregisterCommands = [

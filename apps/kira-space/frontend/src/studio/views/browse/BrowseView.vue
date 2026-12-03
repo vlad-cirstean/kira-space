@@ -74,7 +74,7 @@ const stale = computed(() => browseViewStore.isStale(props.tab.id));
 const hasNodes = computed(() => (rt.value?.nodes.length ?? 0) > 0);
 const showGate = computed(() => needsReconnect.value && !hasNodes.value);
 
-// P41 D14: '' in session state means "the tab's own container path".
+// '' in session state means "the tab's own container path".
 const currentLevelPath = computed(() =>
   props.tab.state.levelPath === '' ? props.tab.path : props.tab.state.levelPath,
 );
@@ -86,13 +86,13 @@ const headerIcon = computed(() => nodeIcon(targetTail.value?.kind ?? 'database')
 const connRecord = computed(() => connectionsStore.connectionRecord(props.tab.connectionId));
 const pathPrefix = computed(() => (connRecord.value?.name ? `${connRecord.value.name} / ` : ''));
 
-// P104 §3: ViewChrome/ViewHeader/RunState inlined -- railColor mirrors ViewChrome.vue's own
+// ViewChrome/ViewHeader/RunState inlined -- railColor mirrors ViewChrome.vue's own
 // `envColor ?? (connection ? connection.color ?? null : undefined)`; this view has no envColor.
 const railColor = computed(() => (connRecord.value ? (connRecord.value.color ?? null) : undefined));
 const runState = useRunState(() => props.tab.id);
 
 // The breadcrumb: one crumb per path segment from the current level, each a jump target for
-// goToLevel (D12) — not just the immediate parent Up already covers.
+// goToLevel — not just the immediate parent Up already covers.
 const crumbs = computed(() => {
   if (!props.tab.connectionId) return [];
   const decoded = decodePath(props.tab.connectionId, currentLevelPath.value);
@@ -117,14 +117,14 @@ function onReload(): void {
   );
 }
 
-// D18: a plain substring filter over the loaded level, never a second server call.
+// A plain substring filter over the loaded level, never a second server call.
 const filterText = computed({
   get: () => rt.value?.filter ?? '',
   set: (v: string) => browseViewStore.setFilter(props.tab.id, v),
 });
 
 // Shared search idiom (HttpRequestView.vue's toggleFieldFilter), not an always-visible field.
-// Runtime store, not tab state: a lens, not a setting. Kept across tab switches (P375).
+// Runtime store, not tab state: a lens, not a setting. Kept across tab switches.
 const filterOpen = computed(() => rt.value?.filterOpen ?? false);
 function toggleFilter(): void {
   const open = !filterOpen.value;
@@ -146,7 +146,7 @@ const countText = computed(() => {
   return t('studio.browse.count.status', { count: total });
 });
 
-// P63 §2.1/§2.2: the vertical split's own state. `listWidth` mirrors HttpRequestView.vue's own
+// The vertical split's own state. `listWidth` mirrors HttpRequestView.vue's own
 // requestPaneHeight persistence idiom — `0` means "the default", so a tab saved before this field
 // existed restores unchanged.
 const DEFAULT_LIST_WIDTH = 320;
@@ -156,7 +156,7 @@ const listPane = useLiveSize(
 );
 
 // The detail pane previews the selected row when it's a leaf (hasChildren: false) — a container
-// row, or nothing selected, has no value of its own to show (§2.3).
+// row, or nothing selected, has no value of its own to show.
 const selectedNode = computed<TreeNode | null>(() => {
   const selected = rt.value?.selected;
   if (!selected) return null;
@@ -201,7 +201,7 @@ function onRowClick(node: TreeNode): void {
   browseViewStore.selectRow(props.tab.id, node.path);
 }
 
-// P63 §4.3: gates the whole per-type fetch — an S3 browse tab (caps.keyTypes false) never issues
+// Gates the whole per-type fetch — an S3 browse tab (caps.keyTypes false) never issues
 // treeKeyTypes at all, not just gets an empty answer from it.
 const supportsKeyTypes = computed(
   () => !!connectionsStore.states[props.tab.connectionId ?? '']?.caps?.keyTypes,
@@ -231,7 +231,7 @@ const ensureKeyTypesDebounced = useDebounceFn((range: { start: number; end: numb
 }, TIMING.search);
 onBeforeUnmount(() => ensureKeyTypesDebounced.cancel());
 
-// D12: a container descends; a leaf previews in the split. The context menu opens a standalone tab.
+// A container descends; a leaf previews in the split. The context menu opens a standalone tab.
 function onRowOpen(node: TreeNode): void {
   if (node.hasChildren) {
     void browseViewStore.descend(props.tab.id, node.path);
@@ -240,7 +240,7 @@ function onRowOpen(node: TreeNode): void {
   onRowClick(node);
 }
 
-// P33 D3: the same caps.fileTransfer + canInsert + not-read-only gate uploadMenuItem applies,
+// The same caps.fileTransfer + canInsert + not-read-only gate uploadMenuItem applies,
 // surfaced as a toolbar button too (Console.html-style primary action) rather than only reachable
 // through a container row's own context menu.
 const canUpload = computed(() => {
@@ -333,7 +333,7 @@ onMounted(() => {
           @click="onReload"
         />
       </div>
-      <!-- P63 §3.2: navigator-scoped controls (back + breadcrumb + count) moved into the list
+      <!-- navigator-scoped controls (back + breadcrumb + count) moved into the list
              pane's own .list-head band, alongside the VirtualList they act on — this toolbar keeps
              only what is view-scoped: filter, upload, and the refresh/stop group above. -->
       <TooltipIconButton
@@ -386,7 +386,7 @@ onMounted(() => {
     <Alert strip v-if="rt?.actionError" variant="error" data-testid="browse-action-error">
       <AlertDescription>{{ rt.actionError }}</AlertDescription>
     </Alert>
-    <!-- P43 iter2 F16/D23: the adapter's own round budget cut this level's listing short —
+    <!-- The adapter's own round budget cut this level's listing short —
              nothing failed, the listing is real, it's just incomplete. -->
     <Alert strip v-if="rt?.truncated" variant="warn" data-testid="browse-truncated">
       <AlertDescription>

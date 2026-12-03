@@ -34,7 +34,7 @@ const SORT_EXAMPLE = '{ createdAt: -1, name: 1 }';
 const documentViewStore = useDocumentViewStore();
 const mongoFieldSampleStore = useMongoFieldSampleStore();
 
-// Unapplied text lives in the runtime store (P375): tab-next/tab-prev switch tabs without a blur.
+// Unapplied text lives in the runtime store: tab-next/tab-prev switch tabs without a blur.
 const searchText = computed({
   get: () => documentViewStore.runtime[props.tab.id]?.searchDraft ?? props.tab.state.search,
   set: (v: string) => documentViewStore.setFilterDraft(props.tab.id, { search: v }),

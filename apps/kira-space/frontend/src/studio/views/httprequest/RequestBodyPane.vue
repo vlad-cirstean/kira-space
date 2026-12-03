@@ -40,14 +40,14 @@ import UrlEncodedTable from './UrlEncodedTable.vue';
 // its four syntax-highlighted languages.
 const props = defineProps<{
   tab: HttpRequestTabRecord;
-  /** P15b D4: HttpRequestView.vue's own variableSupport(...) — rangeHighlights colours both
+  /** HttpRequestView.vue's own variableSupport(...) — rangeHighlights colours both
    *  editable editor hosts below (raw and code/JSON) with `{{variable}}` references exactly like
    *  the URL/header fields (N3); the rest is forwarded to the urlencoded/form-data value cells. */
   variables?: VariableSupport;
-  /** P16 D13: HttpRequestView.vue's own #toolbar-2 filter box, forwarded to whichever body mode
+  /** HttpRequestView.vue's own #toolbar-2 filter box, forwarded to whichever body mode
    *  is a row table (urlencoded, form-data) — a no-op for the raw/code/binary modes below. */
   filterQuery?: string;
-  /** P22b D7: HttpRequestView.vue's own persisted description-column toggle, forwarded the same
+  /** HttpRequestView.vue's own persisted description-column toggle, forwarded the same
    *  way — a no-op for the raw/code/binary modes below. */
   showDescriptions?: boolean;
   /** The hoisted find bar's own ranges for whichever of the two text editors is showing.
@@ -89,7 +89,7 @@ const codeHostRef = ref<{ scrollRangeIntoView(from: number, to: number): void } 
 const findHost = computed(() => rawHostRef.value ?? codeHostRef.value);
 defineExpose({ findableDoc, findHost });
 
-// P15 D6: JSON is a UI-level segment over the same `bodyMode`/`codeLanguage` storage — no schema,
+// JSON is a UI-level segment over the same `bodyMode`/`codeLanguage` storage — no schema,
 // wire or Go change (§5 of the plan spells out why: the entire delta below is presentation).
 const selection = computed<HttpBodySelection>(() =>
   props.tab.state.bodyMode === 'code' && props.tab.state.codeLanguage === 'json'
@@ -126,7 +126,7 @@ function onCodeChange(text: string): void {
   beautifyError.value = null;
 }
 
-// D9: Beautify offered exactly where formats.ts's own canBeautify says a lossless reformatter
+// Beautify offered exactly where formats.ts's own canBeautify says a lossless reformatter
 // exists (json/xml) — reused, not re-derived (§3: no new beautify logic).
 const beautifyFormat = computed<'json' | 'xml' | null>(() => {
   const lang = props.tab.state.codeLanguage;
@@ -159,7 +159,7 @@ async function onBeautifyBody(): Promise<void> {
 
 const editorLanguage = computed(() => editorLanguageForCode(props.tab.state.codeLanguage));
 
-// D9: the honest alternative to Postman's greyed "hidden headers" list — states exactly what D7's
+// The honest alternative to Postman's greyed "hidden headers" list — states exactly what D7's
 // Content-Type precedence will do, without ever injecting a synthetic row into state.headers.
 const caption = computed(() =>
   contentTypeCaption(

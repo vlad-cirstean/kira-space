@@ -23,7 +23,7 @@ export async function revealConnectionSecret(
     case 'revealed':
       return { outcome: 'revealed', password: result.password, uri: result.uri ?? null };
     case 'cancelled':
-      // D11: the user cancelled the OS prompt on purpose — nothing to show for it.
+      // The user cancelled the OS prompt on purpose — nothing to show for it.
       return undefined;
     case 'confirmation-required': {
       const ok = await useConfirmDialogStore().confirm({

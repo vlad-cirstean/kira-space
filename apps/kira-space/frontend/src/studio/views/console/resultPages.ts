@@ -24,7 +24,7 @@ const store = createPageStore<Page>();
 
 export const {
   pageVersion,
-  /** state.ts's setActiveResult (P40 D9) raises the same "the page this scope resolves to changed"
+  /** state.ts's setActiveResult raises the same "the page this scope resolves to changed"
    *  signal without reaching into the counter directly. */
   bumpPageVersion,
   setPage,

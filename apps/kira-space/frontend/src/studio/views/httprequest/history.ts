@@ -9,9 +9,9 @@ import { control } from '../../bridge/control';
 // response is not either); what persists is tab.state.responsePane === 'history'. The list and
 // snapshots are server state, in the queries api/state/history.ts's createHistoryQueries owns.
 interface Extra {
-  /** Compare selection (D12), at most two. */
+  /** Compare selection, at most two. */
   selected: string[];
-  /** List filter text (P375); per-tab so a tab switch keeps it. */
+  /** List filter text; per-tab so a tab switch keeps it. */
   filterQuery: string;
 }
 
@@ -54,7 +54,7 @@ export const useHttpHistoryStore = defineStore('httpHistory', () => {
     ensure(tabId).filterQuery = query;
   }
 
-  /** D12: a checkbox per row, capped at two — toggling a third selected row is a no-op rather than
+  /** A checkbox per row, capped at two — toggling a third selected row is a no-op rather than
    *  silently evicting the first (the caller disables an unchecked row's checkbox once two are
    *  already selected, so this is reached only for a check/uncheck of an eligible row). */
   function toggleSelected(tabId: string, id: string): void {

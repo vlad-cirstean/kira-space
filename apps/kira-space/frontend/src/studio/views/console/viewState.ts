@@ -3,7 +3,7 @@ import { defineStore } from 'pinia';
 import { reactive } from 'vue';
 
 // Per-tab console UI state that a tab switch (unmount) must not lose. Session only, never
-// persisted (P375).
+// persisted.
 export interface ConsoleUiState {
   cursor: number;
   scrollTop: number;

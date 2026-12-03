@@ -7,7 +7,7 @@ import { control } from '../bridge/control';
 interface ConnectionsState {
   records: ConnectionSummary[];
   states: Record<string, ConnectionState>;
-  // P25: reported once at startup and never changes for the life of the process — the
+  // Reported once at startup and never changes for the life of the process — the
   // connection file dialog's secrets section reads this directly.
   secretStorage: SecretStorageStatus | null;
 }

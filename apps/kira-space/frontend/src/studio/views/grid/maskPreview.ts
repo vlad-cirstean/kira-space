@@ -62,7 +62,7 @@ export async function buildMaskTagCache(
 
 /**
  * The synchronous `(CellView, field) => CellView` transform `createDisplayValueExtractor`'s
- * fourth parameter takes (§6.2) — reads the precomputed tag cache above, never awaits.
+ * fourth parameter takes — reads the precomputed tag cache above, never awaits.
  *
  * **Always returns a NEW object; never mutates `view` in place.** `page.ts`'s own
  * `store.cachedView` memoises the `CellView` `cell()` returns — writing `view.text = masked`

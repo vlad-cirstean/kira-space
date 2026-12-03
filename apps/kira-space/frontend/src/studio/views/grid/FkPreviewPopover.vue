@@ -82,7 +82,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-  // Belt and braces (§4.1): cancel is best-effort server-side, and `signal.cancelled` alone
+  // Belt and braces: cancel is best-effort server-side, and `signal.cancelled` alone
   // already drops a response that lands after this — cancelling too costs nothing when the read
   // has already finished.
   if (signal.opId && state.value.status === 'loading') {

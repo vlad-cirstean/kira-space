@@ -60,7 +60,7 @@ const sides = computed(() => {
   });
 });
 
-// P99 §5.5: a plain preview of the *currently staged* edits — nothing pushes a change event for
+// A plain preview of the *currently staged* edits — nothing pushes a change event for
 // it, and it must reflect this open's own pending state, so `staleTime: 0` (always refetch on
 // mount) replaces the old ref([])/loading/error triple rather than the Infinity default.
 const { data, isLoading, error } = useQuery(() => ({
@@ -86,7 +86,7 @@ const errorMessage = computed(() => {
   return errorText(err);
 });
 
-// P31 D40/F36: a blank line between statements — the trailing `;` on the last one is unchanged.
+// A blank line between statements — the trailing `;` on the last one is unchanged.
 const doc = computed(() => statements.value.join(';\n\n') + (statements.value.length ? ';' : ''));
 
 const sqlDialect = computed(() =>

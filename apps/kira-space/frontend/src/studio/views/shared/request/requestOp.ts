@@ -8,7 +8,7 @@ export interface RequestViewRuntime {
   /** True while variables resolve, before Go knows the op: Stop cancels locally. */
   preflight: boolean;
   error: { code: string; message: string } | null;
-  // P375: filter inputs outlive the view's unmount on tab switch; session-only, never tab state.
+  // Filter inputs outlive the view's unmount on tab switch; session-only, never tab state.
   fieldFilterOpen: boolean;
   fieldFilterQuery: string;
 }

@@ -71,18 +71,18 @@ function onEnvironments(): void {
   variablesStore.openEnvironments();
 }
 
-// P6 D11: the palette's own "Dynamic values…" entry, not scoped to any selection.
+// The palette's own "Dynamic values…" entry, not scoped to any selection.
 function onDynamicValues(): void {
   dynamicValuesStore.openDynamicValuesDialog();
 }
 
-// P7 D12: the palette's own "Import from curl…" entry — same shape as the three above, not
+// The palette's own "Import from curl…" entry — same shape as the three above, not
 // tab-scoped.
 function onImportCurl(): void {
   importCurlStore.openImportCurlDialog();
 }
 
-// D15: the palette's (P6) Dynamic values… and (P7) Import from curl… entries, the two
+// The palette's Dynamic values… and Import from curl… entries, the two
 // with no visible control. Registered by the panel rather than a view, since the panel is
 // mounted for the whole of Api mode — none is tab-scoped.
 let unregisterCommands: Array<() => void> = [];
@@ -98,7 +98,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <!-- P104 §3: PanelShell inlined (no library counterpart). -->
+  <!-- PanelShell inlined (no library counterpart). -->
   <div ref="rootEl" class="flex h-full min-h-0 flex-col">
     <PanelHeader>
       {{ t('studio.api.collections.title') }}
@@ -131,7 +131,7 @@ onUnmounted(() => {
            and to the command palette entry it already had. collectionsState.busy still gates
            re-entry inside importPostman() itself, so a second import cannot start while one
            is running. -->
-        <!-- P5 D3/D11: the environments dialog's own entry point — environments exist
+        <!-- The environments dialog's own entry point — environments exist
            independently of collections, so this lives in the panel's header, not the tree. -->
         <TooltipIconButton
           :icon="ICON.environments"
@@ -153,7 +153,7 @@ onUnmounted(() => {
       <div class="min-h-0 flex-1">
         <div class="flex h-full min-h-0 flex-col">
           <ImportReportStrip />
-          <!-- P22b D8: the collections tree's own category -- flex: 1 always, so its own collapse
+          <!-- The collections tree's own category -- flex: 1 always, so its own collapse
                (a rarer action than environments', which starts collapsed by default) never fights
                environments-category's fixed 40% cap below for space. -->
           <div class="flex flex-1 min-h-0 flex-col" :class="{ collapsed: !collectionsExpanded }">

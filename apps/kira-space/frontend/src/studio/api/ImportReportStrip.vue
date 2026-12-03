@@ -131,7 +131,7 @@ const lines = computed<FileLine[]>(() =>
       />
     </AlertAction>
   </Alert>
-  <!-- P5 D16: the export path's own strip, independent of the import one above (a session can
+  <!-- The export path's own strip, independent of the import one above (a session can
        export without ever having imported). -->
   <Alert v-if="collectionsStore.exportWarning" variant="warn" strip data-testid="export-warning">
     <div class="flex min-w-0 flex-col gap-0.5">{{ collectionsStore.exportWarning }}</div>
@@ -158,7 +158,7 @@ const lines = computed<FileLine[]>(() =>
       />
     </AlertAction>
   </Alert>
-  <!-- P112 §4.3: a failed tree List used to reject into a void'd promise with nothing shown — this
+  <!-- A failed tree List used to reject into a void'd promise with nothing shown — this
        is the read side's own strip, alongside the mutation-failure one above. No dismiss: it
        clears itself once the query's own retry/next refetch succeeds. -->
   <Alert

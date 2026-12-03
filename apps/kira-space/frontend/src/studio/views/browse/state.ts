@@ -9,7 +9,7 @@ import { useStaleDataStore } from '../../state/staleData';
 import { registerBrowseInvalidate, registerTabReload } from '../../state/viewCommands';
 import { classifyLoadError, createRuntimeStore } from '../shared/viewOp';
 
-// P41 D12: one level at a time, loaded by a single `treeChildren` call — never a second tree.
+// One level at a time, loaded by a single `treeChildren` call — never a second tree.
 // `nodes` holds exactly what `children(level)` returned; there is nothing to page (D16 — this is
 // not a cancellable engine op, `kira:tree:children` never has been).
 interface BrowseViewRuntime {
@@ -20,11 +20,11 @@ interface BrowseViewRuntime {
    *  next successful action or load. */
   actionError: string | null;
   nodes: TreeNode[];
-  /** P43 iter2 F16/D23: this level's own listing stopped at the adapter's own round budget —
+  /** This level's own listing stopped at the adapter's own round budget —
    *  BrowseView.vue's own strip is the only surface that renders these levels (P41 D5 cut the
    *  tree at the container). Refresh is the only affordance that can try again. */
   truncated: boolean;
-  /** Substring filter over `nodes` (D18), runtime-only — mirrors grid/state.ts's `searchOpen`. */
+  /** Substring filter over `nodes`, runtime-only — mirrors grid/state.ts's `searchOpen`. */
   filter: string;
   /** Filter bar visibility; kept here so a tab switch does not hide a still-active filter. */
   filterOpen: boolean;
@@ -85,7 +85,7 @@ export const useBrowseViewStore = defineStore('browseView', () => {
   );
 
   /** The level a tab is currently showing — `''` in session state means "the tab's own container
-   *  path" (D14), so a freshly opened tab and one restored at its root agree. */
+   * path", so a freshly opened tab and one restored at its root agree. */
   function currentLevel(tabId: string): string | null {
     const tab = useTabsStore().findBrowseTab(tabId);
     if (!tab?.connectionId) return null;
@@ -194,13 +194,13 @@ export const useBrowseViewStore = defineStore('browseView', () => {
   function selectRow(tabId: string, path: string | null): void {
     const rt = runtime[tabId];
     if (!rt) return;
-    // P63: a new selection previews a different value — its pager starts at page 0, same as
+    // A new selection previews a different value — its pager starts at page 0, same as
     // opening a fresh KeyValue tab would (defaultKeyValueTabState's own `pageIndex: 0`).
     if (rt.selected !== path) rt.previewPageIndex = 0;
     rt.selected = path;
   }
 
-  // P63 §4.3: paths a treeKeyTypes call is already in flight for, per tab — module-level (not
+  // Paths a treeKeyTypes call is already in flight for, per tab — module-level (not
   // runtime state) since it is purely a dedupe guard, never rendered. Cleared alongside `runtime`
   // itself (createRuntimeStore's onClose above) and on every level change (setLevel above).
   const pendingKeyTypePaths: Record<string, Set<string>> = {};
@@ -261,13 +261,13 @@ export const useBrowseViewStore = defineStore('browseView', () => {
       }
       if (wrote) rt.keyTypesVersion++;
     } catch {
-      // §4.3's own rule: a failed batch is silent — rows keep the generic glyph, since a decorative
+      // Own rule: a failed batch is silent — rows keep the generic glyph, since a decorative
       // badge must never raise the error strip a failed *listing* owns.
       for (const p of batch) pending.delete(p);
     }
   }
 
-  // P41 D14: an S3 upload/delete lands in a level the project tree no longer renders (F22) — this
+  // An S3 upload/delete lands in a level the project tree no longer renders — this
   // is how UploadObjectDialog.vue (and any future Browse-panel mutation) tells a live Browse tab
   // its own currently-shown level may be stale, without project/ importing views/ directly.
   async function invalidateLevel(connectionId: string, path: string): Promise<void> {

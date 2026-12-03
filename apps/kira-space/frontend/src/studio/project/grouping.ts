@@ -1,4 +1,4 @@
-// P19 D2/D3: renderer-only tree grouping — no adapter changes, no new NodeKind, no path segment.
+// renderer-only tree grouping — no adapter changes, no new NodeKind, no path segment.
 // A pure transform over an already-fetched child list (project/state/tree.ts's buildRows() is the
 // one caller), so it costs no round trip and survives a cached listing unchanged.
 import type { ConnectionKind } from '@shared/domain/connection';
@@ -6,9 +6,9 @@ import type { NodeKind, TreeNode } from '@shared/domain/tree';
 import { type MessageKey, t } from '@theme/i18n';
 import { nodeKindLabel } from '../state/nodeKindLabel';
 
-// P28 D14: the one place a kind gets a plural human name (singular names live in nodeKindLabel).
+// The one place a kind gets a plural human name (singular names live in nodeKindLabel).
 // Every NodeKind has an entry, not just the five that get their own P19 folder — the checkbox
-// filter's Object types section (P28) needs a label for every kind present under a connection.
+// filter's Object types section needs a label for every kind present under a connection.
 const PLURAL_KEYS: Record<NodeKind, MessageKey> = {
   connection: 'common.module.connections.label',
   database: 'studio.project.group.database.label',
@@ -113,7 +113,7 @@ function isLeafKind(kind: NodeKind, keyBrowser = false): boolean {
 }
 
 /** A table expands only when the adapter says so: a Postgres partitioned table lists its
- *  partitions. view/matview/topic stay leaves whatever a cached node says (P19 D5). */
+ * partitions. view/matview/topic stay leaves whatever a cached node says. */
 export function isLeafNode(
   node: Pick<TreeNode, 'kind' | 'hasChildren'>,
   keyBrowser = false,

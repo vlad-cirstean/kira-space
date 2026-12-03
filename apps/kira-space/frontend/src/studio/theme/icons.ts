@@ -23,7 +23,7 @@ const KIND_ICON: Record<NodeKind, string> = {
   object: 'file', // P17: a leaf s3 object, opened as a key/value tab (redis's own 'key' precedent)
 };
 
-// P19: 'group' isn't a real NodeKind (it's a renderer-only synthetic tree row, project/grouping.ts)
+// 'group' isn't a real NodeKind (it's a renderer-only synthetic tree row, project/grouping.ts)
 // but TreeRowVm.kind carries it alongside every real NodeKind, so callers that pass a row's kind
 // straight through (project/menus.ts's per-row-kind menu builders) need this to stay total.
 export function nodeIcon(kind: NodeKind | 'group'): string {
@@ -127,7 +127,7 @@ function columnTypeCategory(dataType: string): ColumnTypeCategory {
 // both fell through to the wrong bucket above. binary/json both fold into the same uncoloured
 // 'other' the string guesser's own binary/json cases also resolve to, so the two paths agree.
 // Exported (P22 spike C5): the Slick grid host builds its own per-column `tc-<category>` CSS class
-// (D6) straight from this, rather than re-deriving the category from typeClassColor's own resolved
+// straight from this, rather than re-deriving the category from typeClassColor's own resolved
 // colour string — the same "read the authoritative verdict once" discipline this function's own
 // comment already states for typeClassColor's callers.
 export function categoryForTypeClass(typeClass: TypeClass): ColumnTypeCategory {

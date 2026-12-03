@@ -5,7 +5,7 @@ import { useDocumentRowsStore } from '../shared/document/rows';
 import { type DocumentRow, documentIdOf, documentRowOf } from '../shared/page/rowViews';
 import { createPageStore, pageModuleApi } from '../shared/page/store';
 
-// P27 D21: a new page has new rows — every memoized parse and every nested-expansion path
+// A new page has new rows — every memoized parse and every nested-expansion path
 // views/shared/document/rows.ts holds for this tab is stale. The reset comes first so the page-stats
 // request captures the new page's generation.
 const store = createPageStore<DocumentPage>({

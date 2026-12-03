@@ -1,4 +1,4 @@
-// P18 D7/D8: candidate lists for FilterToolbar.vue's WHERE/ORDER BY boxes.
+// Candidate lists for FilterToolbar.vue's WHERE/ORDER BY boxes.
 import type { Completion } from '@workbench/editor/fieldCompletion';
 import { identNeedsQuoting, quoteIdent, type SqlDialect } from '../shared/sqlIdent';
 import { getPage } from './page';

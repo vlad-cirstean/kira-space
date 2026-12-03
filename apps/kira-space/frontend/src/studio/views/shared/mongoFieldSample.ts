@@ -50,7 +50,7 @@ export function mongoFilterCandidates(fieldNames: readonly string[]): Completion
     detail: 'operator',
     icon: 'symbol-operator',
   }));
-  // P27 D17: the six BSON constructors, only where a value goes — never offered for the sort
+  // The six BSON constructors, only where a value goes — never offered for the sort
   // box below (mongoSortCandidates), which has no use for one.
   const constructors = MONGO_VALUE_CONSTRUCTORS.map((c) => ({
     label: c.name,
@@ -77,7 +77,7 @@ export const useMongoFieldSampleStore = defineStore('mongoFieldSample', () => {
   const byCollection = reactive<Record<string, string[]>>({});
 
   /** Called by DocumentView.vue whenever its own loaded page changes — never by a CompletionSource,
-   *  mirroring the language layer's own "receives data, never fetches" rule (P22c D5): this is a
+   * mirroring the language layer's own "receives data, never fetches" rule: this is a
    *  push from a view that already has the data, not a pull that could trigger one. */
   function registerMongoFieldSample(
     connectionId: string,

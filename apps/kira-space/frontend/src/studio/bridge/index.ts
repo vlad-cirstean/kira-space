@@ -133,9 +133,9 @@ const studioControl = {
     ),
   connectionsDuplicate: (id: string): Promise<ConnectionSummary> =>
     unwrap(ConnectionsService.Duplicate({ id })).then((r) => trust<ConnectionSummary>(r)),
-  // Go-side name is Remove, not Delete (P57 §1.9) — read the .go file, do not assume lowerCamel.
+  // Go-side name is Remove, not Delete — read the .go file, do not assume lowerCamel.
   connectionsDelete: (id: string): Promise<void> => unwrap(ConnectionsService.Delete({ id })),
-  // P14 D6: outcome is one of revealed | cancelled | confirmation-required | error — confirmed is
+  // Outcome is one of revealed | cancelled | confirmation-required | error — confirmed is
   // honoured by the backend only on the confirmation-required path (a Mac where LocalAuthentication
   // works ignores it entirely).
   connectionsReveal: (
@@ -235,11 +235,11 @@ const studioControl = {
     unwrap(MaskRulesService.RegenerateKey({ connectionId })),
   maskRulesCounts: (): Promise<Record<string, number>> =>
     unwrap(MaskRulesService.Counts()).then((r) => trust<Record<string, number>>(r ?? {})),
-  // §6.3: the raw correlation key, hex-encoded — the one seam that sends it to the renderer, for
+  // The raw correlation key, hex-encoded — the one seam that sends it to the renderer, for
   // the grid preview's own local tag computation. "" means the connection needs no key.
   maskRulesCorrelationKey: (connectionId: string): Promise<string> =>
     unwrap(MaskRulesService.CorrelationKey({ connectionId })),
-  // P108 Part 12 F18: schemaChanged's own shape — state/maskRules.ts's initMaskRulesSync is the
+  // schemaChanged's own shape — state/maskRules.ts's initMaskRulesSync is the
   // one subscriber, so a rule changed in one window's Privacy tab/header menu reaches every other
   // window's own query cache instead of staying stale until something else happens to refetch it.
   onMaskRulesChanged: (cb: (event: MaskRulesChangedEvent) => void): (() => void) =>
@@ -255,7 +255,7 @@ const studioControl = {
   onConnectionsChanged: (cb: (records: ConnectionSummary[]) => void): (() => void) =>
     on(CHANNEL.connectionsChanged, cb),
 
-  // P25 D9: only the project path crosses the bridge either way — Scan never touches a
+  // Only the project path crosses the bridge either way — Scan never touches a
   // credential store (file reads only), Import fetches and decrypts a password only inside Go,
   // and neither ever returns one to the renderer.
   datagripScan: (path: string): Promise<DataGripPreview> =>
@@ -283,7 +283,7 @@ const studioControl = {
         nodes: r.nodes ?? [],
       }),
     ),
-  // P63 §4.3: a batch of paths, answered with each one's engine-level type, in order — Redis
+  // A batch of paths, answered with each one's engine-level type, in order — Redis
   // only (Caps().keyTypes gates every call site; every other adapter would just throw).
   treeKeyTypes: (connectionId: string, paths: string[]): Promise<string[]> =>
     unwrap<Awaited<ReturnType<typeof TreeService.KeyTypes>>>(
@@ -317,7 +317,7 @@ const studioControl = {
         tabId: tabId ?? null,
       }),
     ).then((r) => trust<{ definition: ObjectDefinition; source: 'cache' | 'server' }>(r)),
-  // P22c D3: SchemaColumns' own bridge call — args reuse Describe/Definition's own four-field
+  // SchemaColumns' own bridge call — args reuse Describe/Definition's own four-field
   // shape (tabId unused: a schema-wide fetch is not tagged to one tab's op-log row).
   treeSchemaColumns: (
     connectionId: string,

@@ -25,7 +25,7 @@ export type ReadOnlyReason =
   | 'not-editable-yet';
 
 export const useCellEditorFormatStore = defineStore('cellEditorFormat', () => {
-  // Session-only, never persisted (D12): not tabs.state_json, not settings, not SQLite. A `\0`
+  // Session-only, never persisted: not tabs.state_json, not settings, not SQLite. A `\0`
   // separator because a connection id is a UUID but a path segment can legitimately contain `:`
   // and `/`.
   const overrides = reactive<Record<string, CellFormat>>({});
@@ -44,8 +44,8 @@ export const useCellEditorFormatStore = defineStore('cellEditorFormat', () => {
     else overrides[key] = format;
   }
 
-  /** connection-read-only wins, so §8.6's forced case is always the visible one. `null` means the
-   *  cell is genuinely editable in the grid (P5 D2) — the panel itself stays read-only regardless
+  /** connection-read-only wins, so forced case is always the visible one. `null` means the
+   * cell is genuinely editable in the grid — the panel itself stays read-only regardless
    *  (D4), but no chip is shown for it. */
   function readOnlyReasonFor(cell: SelectedCell): ReadOnlyReason | null {
     if (cell.stale) return 'connection-lost';

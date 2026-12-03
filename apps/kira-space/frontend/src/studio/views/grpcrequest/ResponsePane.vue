@@ -36,7 +36,7 @@ import CallHistoryList from './CallHistoryList.vue';
 import { useGrpcCallHistoryStore, useGrpcHistoryList, useGrpcHistoryViewing } from './history';
 import { useGrpcRequestViewStore } from './state';
 
-// D14: three segments — Messages · Metadata · History — and deliberately no Raw (D14
+// Three segments — Messages · Metadata · History — and deliberately no Raw (D14
 // answers P9 OQ-9: absent, not a degraded pane — the message list and this status line
 // already are the honest view for this protocol, F7).
 const props = defineProps<{ tab: GrpcRequestTabRecord }>();
@@ -44,11 +44,11 @@ const grpcRequestViewStore = useGrpcRequestViewStore();
 const grpcCallHistoryStore = useGrpcCallHistoryStore();
 
 const rt = computed(() => grpcRequestViewStore.runtime[props.tab.id]);
-// P175 D4: HTTP ResponsePane.vue's own history queries, restated for gRPC.
+// HTTP ResponsePane.vue's own history queries, restated for gRPC.
 const { entries: historyEntries } = useGrpcHistoryList(() => props.tab);
 const { viewing } = useGrpcHistoryViewing(() => props.tab.id);
 
-// D10: the source swap — a selected history entry's snapshot, or the live call, or none.
+// The source swap — a selected history entry's snapshot, or the live call, or none.
 const liveResult = computed(() => rt.value?.result ?? null);
 const liveMessages = computed(() => rt.value?.messages ?? []);
 
@@ -109,7 +109,7 @@ const metadataElided = computed(() => viewing.value?.snapshot.metadataElided ?? 
 const messageCount = computed(() =>
   viewing.value ? viewing.value.snapshot.entry.messageCount : (rt.value?.trueMessageCount ?? 0),
 );
-// D15/D17: the live view keeps only the most recent MAX_LIVE_MESSAGES (state.ts) — this is true
+// The live view keeps only the most recent MAX_LIVE_MESSAGES (state.ts) — this is true
 // only for a live, still/just-streamed call, never a stored history entry's own capped snapshot
 // (finding 8's own "first N of M" note above covers that case with its own wording).
 const liveMessagesElided = computed(
@@ -122,7 +122,7 @@ const trailer = computed(() =>
   viewing.value ? viewing.value.snapshot.trailer : (liveResult.value?.trailer ?? []),
 );
 
-// P18 D14: the chip/hint/elapsed/summary group only makes sense once there is a code to show —
+// The chip/hint/elapsed/summary group only makes sense once there is a code to show —
 // same gate the template already used for that group, named here so the hint computed can share
 // it without duplicating the condition.
 const hasCode = computed(() => !!liveResult.value || !!viewing.value);
@@ -178,7 +178,7 @@ const messageRowHeights = computed(() =>
   ),
 );
 
-// P104 §3.4: useVirtualRows replaces VirtualList.vue at this call site. rowHeights carries the
+// useVirtualRows replaces VirtualList.vue at this call site. rowHeights carries the
 // actual per-row height (P27 D18's contract), so toggling one row's expanded state re-measures.
 const scrollRef = ref<HTMLElement | null>(null);
 const { virtualItems: virtualMessages, totalSize: totalMessagesSize } = useVirtualRows({
@@ -192,7 +192,7 @@ const { virtualItems: virtualMessages, totalSize: totalMessagesSize } = useVirtu
 const visibleMessages = computed(() =>
   virtualMessages.value.map((row) => ({ row, m: messages.value[row.index] })),
 );
-// D14: a unary call is the same pane with exactly one entry, expanded.
+// A unary call is the same pane with exactly one entry, expanded.
 watch(
   messages,
   (msgs) => {
@@ -238,7 +238,7 @@ function setMessageHost(seq: number, el: unknown): void {
   }
 }
 
-// P28 D11: the options object joins the exposed pair — see the HTTP pane's own note.
+// The options object joins the exposed pair — see the HTTP pane's own note.
 const findBarRef = ref<{
   query: string;
   currentGlobal: number;
@@ -266,7 +266,7 @@ const viewingTime = computed(() => {
 
 let unregisterCommands: Array<() => void> = [];
 onMounted(() => {
-  // D14: mirrors HTTP's own ResponsePane.vue registration — opened from the status row's own
+  // Mirrors HTTP's own ResponsePane.vue registration — opened from the status row's own
   // search button, and by view.find, mounted only while this tab is the active one.
   unregisterCommands = [registerCommand('view.find', toggleFind)];
 });
@@ -307,7 +307,7 @@ onUnmounted(() => {
         </span>
       </template>
       <span v-else class="ml-auto" />
-      <!-- P22b D14: HTTP's own ResponsePane.vue idiom — only the Messages pane has a document to
+      <!-- HTTP's own ResponsePane.vue idiom — only the Messages pane has a document to
            search (Metadata is a plain key-value list, History is a row list). -->
       <TooltipIconButton
         v-if="tab.state.responsePane === 'messages'"
@@ -360,7 +360,7 @@ onUnmounted(() => {
       </AlertAction>
     </Alert>
 
-    <!-- D11: a streaming call's history entry stores only the first maxGrpcStoredMessages
+    <!-- A streaming call's history entry stores only the first maxGrpcStoredMessages
          (finding 8) — this is the one place that ever becomes visible now that ServerStream
          actually fills Messages/MessageCount in. -->
     <Alert
@@ -379,7 +379,7 @@ onUnmounted(() => {
       </AlertDescription>
     </Alert>
 
-    <!-- P108 F18: the stored request message was cut at the 256 KiB per-entry cap; this pane does
+    <!-- The stored request message was cut at the 256 KiB per-entry cap; this pane does
          not render the request body itself (see the computed above), so the note is the only
          surface for requestMessageTruncated. -->
     <Alert
@@ -405,7 +405,7 @@ onUnmounted(() => {
       </AlertDescription>
     </Alert>
 
-    <!-- D15/D17: the live view's own ceiling (state.ts's MAX_LIVE_MESSAGES) — finding 11. -->
+    <!-- The live view's own ceiling (state.ts's MAX_LIVE_MESSAGES) — finding 11. -->
     <Alert strip v-if="liveMessagesElided" variant="info" data-testid="grpc-live-messages-elided">
       <AlertDescription>
         {{
@@ -449,7 +449,7 @@ onUnmounted(() => {
       </section>
     </div>
     <div v-else class="flex flex-1 min-h-0 flex-col" data-testid="grpc-message-list">
-      <!-- P104 §3.4: the scroll element @tanstack/vue-virtual measures and virtualizes against —
+      <!-- The scroll element @tanstack/vue-virtual measures and virtualizes against —
            this component owns it directly, VirtualList.vue no longer wraps it. -->
       <div
         v-if="messages.length > 0"
@@ -529,7 +529,7 @@ onUnmounted(() => {
       </EmptyState>
     </div>
 
-    <!-- D14: docked below the pane it searches (LAW 03), mirroring HTTP's own ResponsePane.vue. -->
+    <!-- Docked below the pane it searches (LAW 03), mirroring HTTP's own ResponsePane.vue. -->
     <ResponseFindBar
       v-if="findOpen && tab.state.responsePane === 'messages'"
       ref="findBarRef"
@@ -537,7 +537,7 @@ onUnmounted(() => {
       :targets="findTargets"
       @close="closeFind"
     />
-    <!-- P110 I2-17: `.message-header:hover` moved onto the button's own the row recipe -- no
+    <!-- `.message-header:hover` moved onto the button's own the row recipe -- no
          test locates by that class, so the marker drops. -->
   </div>
 </template>
