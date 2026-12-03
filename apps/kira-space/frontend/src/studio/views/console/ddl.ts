@@ -39,7 +39,7 @@ export interface DdlTable {
    *  with, if any — SQLite tables are never qualified. */
   schema?: string;
   isView?: boolean;
-  /** Empty for a view (D9: "the name only, as a completable relation with no columns"). */
+  /** Empty for a view. */
   columns: DdlColumn[];
 }
 
@@ -228,7 +228,7 @@ function parseColumnDefs(parens: LNode, source: string, table: DdlTable): void {
       segments.push(seg);
       seg = [];
     } else if (n.name === 'LineComment' || n.name === 'BlockComment') {
-      // comments are noise between/within defs — dropped, matching F4's own tokenisation.
+      // comments are noise between/within defs — dropped, matching the tokenisation.
     } else {
       seg.push(n);
     }
@@ -415,7 +415,7 @@ export function namespaceFromCached(
         label: col.name,
         type: 'property',
         detail: col.dataType,
-        // D10's own precedent: primary-key columns sort first.
+        // the precedent: primary-key columns sort first.
         boost: col.isPrimaryKey ? 1 : 0,
       };
       return identNeedsQuoting(dialect, col.name)

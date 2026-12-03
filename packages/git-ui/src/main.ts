@@ -34,7 +34,7 @@ export interface MountOptions {
    *  (the sidebar). Defaults to `"graph"` so every existing call site (and every test that
    *  constructs `MountOptions` without this field) keeps mounting exactly what it always did. */
   readonly view?: 'graph' | 'review';
-  /** Only meaningful when `view === "review"` — the cold-bootstrap arm of D40's "how the view
+  /** Only meaningful when `view === "review"` — the cold-bootstrap arm of the "how the view
    *  learns which branch to review" (see `ReviewView.vue`'s own doc comment). `undefined`/`null`
    *  is the "no branch yet" state; ignored entirely for `view: "graph"`. */
   readonly target?: ReviewTarget | null;
@@ -79,7 +79,7 @@ export interface MountOptions {
 export function mount(container: Element, opts: MountOptions): MountHandle {
   // Perf budgets are measured from navigation start (the implicit start of a
   // timeOrigin-relative measure); this marks the point the app's own bundle has parsed
-  // and begun mounting. App.vue/ReviewView.vue each mark first-paint once mounted (W18 needs it
+  // and begun mounting. App.vue/ReviewView.vue each mark first-paint once mounted (needs it
   // from both roots).
   performance.mark('kira:page-parsed');
   performance.measure('kira:page-parsed', undefined, 'kira:page-parsed');
@@ -110,7 +110,7 @@ export function mount(container: Element, opts: MountOptions): MountHandle {
     root: view === 'review' ? ReviewView : AppRoot,
     rootProps,
   });
-  // P79 review fix: scoped to this one app instance, not module-level — several repo workspaces'
+  // review fix: scoped to this one app instance, not module-level — several repo workspaces'
   // graphs can be mounted (and independently backgrounded) at once. A no-op provide for a
   // `"review"` mount (no CommitGrid.vue there to read it) is harmless.
   app.use(i18n);

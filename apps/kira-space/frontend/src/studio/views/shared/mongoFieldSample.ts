@@ -74,7 +74,7 @@ export const useMongoFieldSampleStore = defineStore('mongoFieldSample', () => {
     byCollection[rowKey(connectionId, collectionPath)] = [...fieldNames];
   }
 
-  /** A plain property lookup — [] when nothing has been loaded yet, the honest degradation D8 names
+  /** A plain property lookup — [] when nothing has been loaded yet, the honest degradation names
    *  rather than an error. */
   function mongoFieldNamesFor(connectionId: string, collectionPath: string): readonly string[] {
     return byCollection[rowKey(connectionId, collectionPath)] ?? [];

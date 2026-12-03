@@ -7,7 +7,7 @@ import { type MessageKey, t } from '@theme/i18n';
 import { nodeKindLabel } from '../state/nodeKindLabel';
 
 // The one place a kind gets a plural human name (singular names live in nodeKindLabel).
-// Every NodeKind has an entry, not just the five that get their own P19 folder — the checkbox
+// Every NodeKind has an entry, not just the five that get their own folder — the checkbox
 // filter's Object types section needs a label for every kind present under a connection.
 const PLURAL_KEYS: Record<NodeKind, MessageKey> = {
   connection: 'common.module.connections.label',
@@ -59,7 +59,7 @@ const GROUPED_KINDS: readonly { kind: NodeKind }[] = [
   { kind: 'matview' },
   { kind: 'sequence' },
   { kind: 'function' },
-  // P23 D1 (revised): kafka follows the same rule as SQL — the primary kind (topics) shows first,
+  // (revised): kafka follows the same rule as SQL — the primary kind (topics) shows first,
   // ungrouped, and only the auxiliary kind (consumer groups) folders. Topics are what a user
   // browses; a folder around them would bury the thing this tree exists to show.
   { kind: 'consumerGroup' },

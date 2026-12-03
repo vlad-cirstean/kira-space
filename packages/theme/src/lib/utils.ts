@@ -32,7 +32,7 @@ const twMerge = extendTailwindMerge({
         'graph-row',
         'graph-row-compact',
         'graph-h-xs',
-        // P110 B6
+        // B6
         'titlebar',
         'tabbar',
         'statusbar',

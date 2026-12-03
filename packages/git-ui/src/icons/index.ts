@@ -32,7 +32,7 @@ export const BADGE_ICONS = {
   stash: 'archive',
 } as const;
 
-/** Icons for `NoRepositoryPanel.vue`, `RefsPopover.vue` and the P4 W10 "no graph" panels — kept
+/** Icons for `NoRepositoryPanel.vue`, `RefsPopover.vue` and the P4 "no graph" panels — kept
  *  separate from `ACTION_ICONS` for the same reason `BADGE_ICONS` is: these decorate a surface,
  *  not an action a click performs. */
 export const STATE_ICONS = {
@@ -43,7 +43,7 @@ export const STATE_ICONS = {
   commit: 'git-commit',
 } as const;
 
-/** P77 tab strip — kept separate from `ACTION_ICONS` for the same reason `BADGE_ICONS`/
+/** tab strip — kept separate from `ACTION_ICONS` for the same reason `BADGE_ICONS`/
  *  `STATE_ICONS` are: these decorate a `RefsPopover.vue` tab, not an action a click performs. */
 export const PICKER_TAB_ICONS = {
   branches: 'git-branch',

@@ -28,7 +28,7 @@ import { grpcSchemaKey, grpcSchemaSourceFor } from './schemaQuery';
 
 // The live view's own ceiling — an infinite stream must not grow the renderer without bound.
 // The oldest messages are dropped once this is exceeded; trueMessageCount (below) keeps the real
-// total so D17's "showing the most recent 10,000 of N" sentence can still name it.
+// total so the "showing the most recent 10,000 of N" sentence can still name it.
 const MAX_LIVE_MESSAGES = 10_000;
 // Trimming to 90% of the cap (to amortize the splice) was reverted: the live view keeps exactly the
 // most recent MAX_LIVE_MESSAGES, and grpc-request.spec.ts's "caps at 10,000 and shows the true
@@ -55,7 +55,7 @@ interface GrpcRequestViewRuntime extends RequestViewRuntime {
   /** Capped at MAX_LIVE_MESSAGES — the oldest are spliced off the head as new ones arrive. */
   messages: GrpcMessageWire[];
   /** The true count of every message this call has produced so far — kept incrementally
-   *  (never re-derived from messages.length, which is capped) so D17's "showing the most recent
+   * (never re-derived from messages.length, which is capped) so the "showing the most recent
    *  10,000 of N" sentence can name the real N once messages.length has hit the ceiling. */
   trueMessageCount: number;
   /** Running total of wireBytes across every message received so far, updated once per push

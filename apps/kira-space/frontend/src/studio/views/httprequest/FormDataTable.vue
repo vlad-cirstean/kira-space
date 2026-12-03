@@ -19,9 +19,9 @@ import { patchHttpRequestTabState } from '../../api/tabs';
 import FieldRowsTable from '../shared/fields/FieldRowsTable.vue';
 import { chooseBodyFile } from './files';
 
-// form-data over C6's shared table, with real file fields. D4's whole point: a
+// form-data over the shared table, with real file fields. the whole point: a
 // picked file's bytes never reach here — chooseBodyFile returns only {path, name, size}, and only
-// `path` (D8's own `path`/`fileName`/`fileSize` fields) ever lands in state or on the wire.
+// `path` ever lands in state or on the wire.
 const props = defineProps<{
   tab: HttpRequestTabRecord;
   /** HttpRequestView.vue's own variableSupport(...) — this table overrides FieldRowsTable's

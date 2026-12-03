@@ -27,7 +27,7 @@ export interface EditBuffer {
    *  overwriting stale display state, not an undo. The caller dedupes "did the target change" (a cell's identity, a
    *  document's `_id`); see CellEditorView.vue's `cellKey` watch. */
   reseed(): void;
-  /** P24 D20's write-guard, unchanged: only writes when the candidate differs. */
+  /** the write-guard, unchanged: only writes when the candidate differs. */
   writeDoc(next: string): boolean;
 }
 

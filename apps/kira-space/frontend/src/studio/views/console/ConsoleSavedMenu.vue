@@ -18,7 +18,7 @@ import { guardedSavedWrite } from '../../state/guardedSavedWrite';
 import SavedListMenu from '../shared/SavedListMenu.vue';
 import { setText } from './state';
 
-// Saved-only sibling of FilterHistoryMenu (§8.14: the console has no run history), scoped to one
+// Saved-only sibling of FilterHistoryMenu, scoped to one
 // tab's connectionId/path, on the shared SavedListMenu shell.
 const props = defineProps<{ tabId: string }>();
 const emit = defineEmits<{ close: [] }>();

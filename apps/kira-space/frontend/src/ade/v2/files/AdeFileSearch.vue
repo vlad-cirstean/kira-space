@@ -15,7 +15,7 @@ import { menuForFilePath } from './menu';
 import { type FileSearchRowVm, useAdeFileSearchStore } from './state/fileSearch';
 import { useTaskFileLaunch } from './useTaskFiles';
 
-// The query field, the three Monaco-find-widget-vocabulary toggles (D13: the same three
+// The query field, the three Monaco-find-widget-vocabulary toggles (the same three
 // codicons the in-file find widget and every other search surface in this app already use), the
 // Search/Stop button, and the streamed results list.
 const props = defineProps<{ branchId: string; worktree: string }>();

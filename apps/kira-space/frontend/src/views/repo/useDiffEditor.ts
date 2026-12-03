@@ -244,7 +244,7 @@ export interface DiffEditorParams {
    *  supplies both (a root commit's left is git's well-known empty-tree sha, never null). */
   left: string | null;
   right: string | null;
-  /** Only turns the glyph margin off (§7.3 gotcha 1) — the review object itself,
+  /** Only turns the glyph margin off — the review object itself,
    *  and attaching its comment-thread layer, stay the caller's own concern. */
   review: boolean;
   /** The reviewed branch of a review diff; the left side then comes from `review.snapshot` when
@@ -452,7 +452,7 @@ export function useDiffEditor(
     editor.value = created;
 
     // The modified (worktree) pane, never the HEAD pane — it's the side whose content
-    // matches the file on disk (C6 D7's own reasoning for which side is navigable), and
+    // matches the file on disk, and
     // IStandaloneDiffEditor itself has no getAction, so this has to reach through to one pane.
     const modifiedEditor = created.getModifiedEditor();
     // Only the modified pane is blamed: the original side is `left` or a review snapshot, and the

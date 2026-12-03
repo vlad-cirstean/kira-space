@@ -60,7 +60,7 @@ function openSavedRequestTab<S extends { itemId: string | null }>(opts: {
   }
   // The one boundary where a stored saved request becomes tab state, and so the one place it
   // is Zod-parsed — reusing TabKindDef.parseState's own mechanism rather than adding a second
-  // trust boundary. fromSavedRequest/fromSavedGrpcRequest carry F4's method coercion.
+  // trust boundary. fromSavedRequest/fromSavedGrpcRequest carry the method coercion.
   const state = opts.schema.parse({
     ...opts.defaults,
     ...opts.fromSaved,

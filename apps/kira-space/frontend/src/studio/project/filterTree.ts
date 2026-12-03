@@ -9,7 +9,7 @@ import { isLeafNode, labelForKind } from './grouping';
 import { rowKey, useTreeStore } from './state/tree';
 
 // The dialog's model, derived from the same treeStore.children cache the tree renders from — no
-// IPC, no fetch (§0, F9's "cached nodes").
+// IPC, no fetch.
 
 export interface FilterKindRow {
   kind: NodeKind;

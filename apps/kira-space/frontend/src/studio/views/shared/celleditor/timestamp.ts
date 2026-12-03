@@ -185,7 +185,7 @@ export function encodeTimestamp(shape: TimestampShape, date: Date): string {
   // shifted instant via the UTC getters — this is what makes the printed digits correct for
   // whatever zone the original spelled, without touching the runtime's own local timezone.
   const shifted = new Date(date.getTime() + shape.offsetMinutes * 60_000);
-  // P21 round 3 functional finding 10: un-padded, this emitted "901-01-01" (3 digits) for a real
+  // un-padded, this emitted "901-01-01" (3 digits) for a real
   // year 901 instead of ISO-8601's required 4 — parseIso8601Shaped's own ISO_PARTS_RE requires
   // exactly `\d{4}`, so an unpadded year here would round-trip back through this cell as invalid.
   const y = pad(shifted.getUTCFullYear(), 4);
@@ -251,7 +251,7 @@ function formatUtcAndLocal(d: Date): { local: string; utc: string } {
   return { local, utc };
 }
 
-/** D15's translate-pane reading — CellEditorView calls this separately from describeValue. */
+/** the translate-pane reading — CellEditorView calls this separately from describeValue. */
 export function describeTimestamp(format: CellFormat, text: string): TimestampReading | null {
   const parsed = parseTimestamp(format, text);
   if (!parsed) return null;
@@ -294,7 +294,7 @@ export function fromEditableText(text: string, zone: 'local' | 'utc'): Date | nu
     return null;
   }
   const ms = frac ? Math.round(Number(`0.${frac}`) * 1000) : 0;
-  // P21 round 3 functional finding 10: same legacy two-digit-year remap as parseIso8601Shaped
+  // same legacy two-digit-year remap as parseIso8601Shaped
   // above (`new Date(...)`'s multi-argument form applies it too) — build with a leap-year
   // placeholder, then set the real year via setFullYear/setUTCFullYear, which never remaps.
   const d =

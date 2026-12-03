@@ -53,7 +53,7 @@ export function schemaQueryOptions(connectionId: string): {
   };
 }
 
-/** Memoised per connectionId (D3's dialog and C5's completion source both call this) — Query's own
+/** Memoised per connectionId — Query's own
  *  in-flight dedupe means a fetch only ever happens once per connection per session, shared with
  *  any component's own `useQuery` for the same key (schemaQueryOptions above). */
 export function ensureDdl(connectionId: string): Promise<string> {
@@ -140,7 +140,7 @@ export function sqlKeywordCompletionSourceFor(
   return dialect && sqlKeywordCompletionSource(dialect);
 }
 
-/** D3's live parse summary — "N tables, M columns", or an explanatory line when nothing was
+/** the live parse summary — "N tables, M columns", or an explanatory line when nothing was
  *  recognised; null while there's nothing to summarise yet (empty text, or no SQL dialect). */
 export function ddlParseSummary(kind: ConnectionKind | undefined, text: string): string | null {
   if (!text.trim()) return null;

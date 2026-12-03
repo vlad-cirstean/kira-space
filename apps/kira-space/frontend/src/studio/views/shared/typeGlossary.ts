@@ -144,7 +144,7 @@ const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
   },
   { test: /^enum$/, key: 'studio.typeGlossary.enum.description' },
   {
-    // Was `/^set\(/` before D28 introduced normalize()'s qualifier-stripping below — the
+    // Was `/^set\(/` before normalize() stripped qualifiers (below): the
     // "('a','b')" list is a qualifier like any other now, so this matches the same way
     // varchar/numeric's own qualifiers do rather than relying on the paren surviving.
     test: /^set$/,

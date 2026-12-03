@@ -129,7 +129,7 @@ const filterOpen = computed(() => rt.value?.filterOpen ?? false);
 function toggleFilter(): void {
   const open = !filterOpen.value;
   browseViewStore.setFilterOpen(props.tab.id, open);
-  // D13's own rule (restated here): closing must restore every hidden row.
+  // the rule (restated here): closing must restore every hidden row.
   if (!open) filterText.value = '';
 }
 
@@ -194,7 +194,7 @@ registerKeyValueHost(previewKey, (): KeyValueHost | null => {
 });
 onUnmounted(() => unregisterKeyValueHost(previewKey));
 
-// D12 (§2.3 extends it, not replaces it): a single click still just selects the row — the detail
+// a single click still just selects the row — the detail
 // pane above reacts to `rt.selected` on its own (KeyValuePane's own watch on its resolved host
 // path), so no separate "load into the right pane" call belongs here.
 function onRowClick(node: TreeNode): void {

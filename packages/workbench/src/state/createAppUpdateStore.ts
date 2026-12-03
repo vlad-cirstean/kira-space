@@ -47,7 +47,7 @@ export function createAppUpdateStore(control: AppUpdateControl, appName: string)
       queryClient,
     );
 
-    // A failed poll keeps the previous data and renders nothing — P66's "failure is silence" holds
+    // A failed poll keeps the previous data and renders nothing — the "failure is silence" holds
     // (TanStack Query's own default: an error never clears `data`).
     const available = computed(() => statusQuery.data.value?.updateAvailable ?? false);
     const currentVersion = computed(() => statusQuery.data.value?.currentVersion ?? '');

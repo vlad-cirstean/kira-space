@@ -3,8 +3,8 @@ import { defineStore } from 'pinia';
 import { reactive, toRefs } from 'vue';
 
 // The only thing that crosses between the grid and the cell editor: `views/shared/celleditor/`
-// imports nothing from `views/grid/` — §11 forbids sideways view imports, and this publication
-// is the seam that keeps it that way. P8/P10 publish into the same slot for their own views.
+// imports nothing from `views/grid/` — forbids sideways view imports, and this publication
+// is the seam that keeps it that way. P8/ publish into the same slot for their own views.
 export interface SelectedCell {
   tabId: string;
   connectionId: string | null;
@@ -76,7 +76,7 @@ export const useCellSelectionStore = defineStore('cellSelection', () => {
   }
 
   /** No cell is selected in this tab any more — a cleared selection, a row/column selection with
-   *  no single cell in it, a page whose rows no longer reach the selected index, or a closed tab
+   * no single cell in it, a page whose rows no longer reach the selected index, or a closed tab
    *  (state/tabs.ts's four close paths). All the same operation. */
   function clearSelectedCellFor(tabId: string): void {
     delete state.byTab[tabId];

@@ -90,7 +90,7 @@ function viewHistory(): void {
   setResponsePane('history');
 }
 
-// Format detection and pretty text come from one worker pass per received body (P21 finding 7
+// Format detection and pretty text come from one worker pass per received body (
 // still holds: the pretty text is retained only while Pretty view is selected). `format` is
 // `undefined` while pending.
 const {
@@ -159,7 +159,7 @@ const filteredHeaders = computed(() => {
 });
 
 // The find bar over the response body and the raw exchange's two documents. Component-
-// local (not tab state, D11's own note): a lens over what's already on screen, not a setting.
+// local (not tab state, the note): a lens over what's already on screen, not a setting.
 const findOpen = useKeptState(() => tabViewKey(props.tab.id, 'response:findOpen'), false);
 function toggleFind(): void {
   findOpen.value = !findOpen.value;
@@ -186,8 +186,8 @@ const findBarRef = ref<{
 } | null>(null);
 
 // One target for the Body pane, two (request wire, response wire) for the Raw pane — the
-// only two panes with a `rangeHighlights` compartment free (F12: the request body's own is taken
-// by P15b's {{variable}} colouring).
+// only two panes with a `rangeHighlights` compartment free (the request body's own is taken
+// by the {{variable}} colouring).
 const findTargets = computed<readonly FindBarTarget[]>(() => {
   if (!findOpen.value) return [];
   if (props.tab.state.responsePane === 'body') {

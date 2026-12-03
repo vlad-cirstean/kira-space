@@ -3,7 +3,7 @@ export interface UseRequestTabSaveOptions<T> {
   incognito: () => boolean;
   itemId: () => string | null;
   /** The tab's own currently-saved record, or null when it isn't bound to one (a fresh tab, or
-   *  D14's orphan case — a row deleted in this window or another). Presence alone decides Save vs.
+   * the orphan case — a row deleted in this window or another). Presence alone decides Save vs.
    *  Save as…, its own content is never read here. */
   saved: () => unknown | null;
   /** True while a restored tab's saved row is still being fetched (itemId set, no cache entry, not confirmed

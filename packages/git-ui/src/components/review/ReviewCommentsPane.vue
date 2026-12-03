@@ -68,7 +68,7 @@ function stateLabel(c: ReviewComment): string {
     : t('common.action.open.label');
 }
 
-/** D12's own two suffix forms, restated for the sidebar rather than the export's plain text. */
+/** the two suffix forms, restated for the sidebar rather than the export's plain text. */
 function anchorTitle(c: ReviewComment): string | undefined {
   const sha7 = shaLabel(c.anchorSha);
   switch (c.anchor) {

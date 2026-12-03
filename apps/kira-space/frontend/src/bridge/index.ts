@@ -470,7 +470,7 @@ const spaceControl = {
   onCodeSearch: (cb: (event: CodeSearchEvent) => void): (() => void) => on(CHANNEL.codeSearch, cb),
 
   // Agent-monitor surface: `terminalAgentSessions`/
-  // `onAgentSessions`/`onAgentEvent` satisfy `AgentSessionsControl` structurally (P127's shared
+  // `onAgentSessions`/`onAgentEvent` satisfy `AgentSessionsControl` structurally (the shared
   // store factory, `ade/state.ts`'s own call), the same "no adapter" shape
   // `createAgentSessionsStore`'s own doc comment states.
   terminalAgentSessions: (): Promise<AgentSessionsEvent> =>

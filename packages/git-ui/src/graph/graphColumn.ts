@@ -72,7 +72,7 @@ export function readSlice(
     nodeKind: nodeKindFor(store.parentsOf(storeRow).length, isStashRow(decoration)),
     segments: reusable,
     segmentCount,
-    // The identical shape F1 found `columns.ts`'s own row-bold indicator already computes
+    // The identical shape found `columns.ts`'s own row-bold indicator already computes
     // — the single source of truth (`isHeadDecoration`), not a second heuristic.
     isHead: decoration.some(isHeadDecoration),
   };

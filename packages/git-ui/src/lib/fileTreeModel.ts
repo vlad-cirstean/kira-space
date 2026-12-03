@@ -4,7 +4,7 @@ import type { FileChange, FileChangeKind } from '@kira/git-ipc';
 import { CHANGE_TONE, type ChangeKind, TONE_TEXT } from '@theme/lib/statusTone';
 import { compareNatural, matchesQuery } from '@workbench/behaviour/match';
 
-/** per-file status letter — the letter is always shown (§6.1: no colour-only meaning). */
+/** per-file status letter — the letter is always shown. */
 export const STATUS_LETTERS: Readonly<Record<FileChangeKind, string>> = {
   added: 'A',
   modified: 'M',
@@ -25,7 +25,7 @@ const KIND_CHANGE: Readonly<Record<FileChangeKind, ChangeKind>> = {
   unmerged: 'removed',
 };
 
-/** Text colour class per kind (§6.1: "the same colour as in the Explorer"), from CHANGE_TONE.
+/** Text colour class per kind, from CHANGE_TONE.
  *  Unmerged is a conflict: error, same as removed. */
 export const STATUS_COLOR_CLASS: Readonly<Record<FileChangeKind, string>> = Object.fromEntries(
   Object.entries(KIND_CHANGE).map(([k, v]) => [k, TONE_TEXT[CHANGE_TONE[v]]]),

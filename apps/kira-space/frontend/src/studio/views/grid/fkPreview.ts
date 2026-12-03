@@ -56,7 +56,7 @@ export async function fetchReferencedRow(
       projection: null,
       filter,
       sort: null,
-      // P68 7a proposed pageSize 2; not applied. ReadRequestWire.pageSize is 10 | 100 | 1000 |
+      // 7a proposed pageSize 2; not applied. ReadRequestWire.pageSize is 10 | 100 | 1000 |
       // 10000 and Go ReadRequestWire.Validate rejects any other value with E_QUERY. 10 is the floor.
       pageSize: 10,
       cursor: firstPageCursor(),

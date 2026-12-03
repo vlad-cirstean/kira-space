@@ -9,7 +9,7 @@ import type { ComputedRef, Ref } from 'vue';
 import { computed, useId } from 'vue';
 
 // The data font-size field (stepper, range error, reset button) was byte-identical between
-// kira-studio's and kira-space's own AppearancePane.vue — moved here once, around P105 own
+// kira-studio's and kira-space's own AppearancePane.vue — moved here once, around own
 // TooltipDisabledTrigger.
 const props = defineProps<{
   appearance: AppearanceSettings;

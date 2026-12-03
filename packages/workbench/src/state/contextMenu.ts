@@ -84,7 +84,7 @@ export type MenuItem =
       keepOpen?: boolean;
       run(): void | Promise<void>;
     }
-  /** A non-interactive heading row above the items that follow it (P129 Part 5 day
+  /** A non-interactive heading row above the items that follow it (Part 5 day
    *  context menu: the day's own `dayLong` above its one toggle). */
   | { type: 'label'; label: string };
 

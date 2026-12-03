@@ -150,7 +150,7 @@ function cssVar(name: string): string {
 
 // The four colours that have a token get one; the sixteen ANSI colours keep xterm's own
 // defaults (the VS Code Dark+ palette this app's own tokens are already derived from) —
-// deliberate, not an oversight (§6.4's own stated reasoning).
+// deliberate, not an oversight.
 function terminalTheme(): import('@xterm/xterm').ITheme {
   return {
     background: cssVar('--kira-bg-chrome'),

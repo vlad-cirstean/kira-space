@@ -291,7 +291,7 @@ watch(
   },
 );
 
-// D10's own "on becoming the active pane" — a plain reload against whatever target is already
+// the "on becoming the active pane" — a plain reload against whatever target is already
 // current; setTarget's own initial load (above) already covers the first activation.
 watch(
   () => review.value?.pane.value,

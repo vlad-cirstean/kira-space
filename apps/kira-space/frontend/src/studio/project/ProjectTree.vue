@@ -37,13 +37,13 @@ const brokenFiles = computed(() =>
   (config.data.value?.files ?? []).filter((f) => f.problem !== null && f.id === ''),
 );
 
-// Double-click opens a data tab for a relation (§8.10's "Open data" — the same action) rather
+// Double-click opens a data tab for a relation rather
 // than toggling the twisty, which the twisty button itself already does.
 const OPENABLE_KINDS = new Set(['table', 'view', 'matview']);
 // A collection opens the same way, but into a 'document' tab — not the grid's 'data' tab.
 const DOCUMENT_OPENABLE_KINDS = new Set(['collection']);
 // A redis key opens into a 'keyvalue' tab — 'namespace'/'database' stay expand-only, like
-// mongo's own 'database' node. An s3 object reuses the exact same tab kind (P17's page.ts doc
+// mongo's own 'database' node. An s3 object reuses the exact same tab kind (the page.ts doc
 // comment explains why) — 'prefix'/'bucket' stay expand-only the same way.
 const KEYVALUE_OPENABLE_KINDS = new Set(['key', 'object']);
 // A kafka topic or sqs queue opens into a 'stream' tab — 'partition'/'consumerGroup' stay

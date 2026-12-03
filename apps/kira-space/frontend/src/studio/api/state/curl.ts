@@ -149,8 +149,7 @@ interface CopyAsCurlDialogState {
   /** A second transient map with `revealedValues`' identical discipline — dropped
    *  on close, keyed by *name* here (not variable id) since that is what a `{{name}}` span carries. */
   revealedSecretValues: Record<string, string>;
-  /** A reveal failure's message — this dialog's own sink, never `variablesDialogState.error`
-   *  (§1.4's "one-line generalization"). */
+  /** A reveal failure's message — this dialog's own sink, never `variablesDialogState.error`. */
   error: string | null;
 }
 

@@ -53,7 +53,7 @@ interface TabRows {
   // `resetRows`/`dropRows`. `null` caches "no root, raw fallback".
   lineCounts: Map<number, number | null>;
   /** Changes on every reset, never reused by a recreated entry: an off-thread result carries the
-   *  generation it was requested for and is dropped when it no longer matches. */
+   * generation it was requested for and is dropped when it no longer matches. */
   generation: number;
   /** Sum and count of the non-null `lineCounts`, for the estimate `knownRowHeight` gives rows
    *  nothing has counted yet. */

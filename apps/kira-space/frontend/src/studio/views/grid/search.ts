@@ -25,7 +25,7 @@ const runSearch: RunSearch<Match> = (tabId, q, onProgress) => {
     (p) => tabularRowScanner(p, cellMatch, regexTextCap(q)),
     q,
     onProgress,
-    // P21 round 3 performance finding 1: a cell-based chunk budget, not a flat 2 000 rows — see
+    // a cell-based chunk budget, not a flat 2 000 rows — see
     // scan.ts's own comment on chunkRowsForColumns.
     { chunkRows: page ? chunkRowsForColumns(page.columns.length) : undefined },
   );

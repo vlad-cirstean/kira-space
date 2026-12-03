@@ -31,7 +31,7 @@ function v8Blob(overrides: Partial<PersistedViewState> = {}): PersistedViewState
   };
 }
 
-/** A v7 blob (P92 item 1's own shape, no `collapseBranches`) — what every profile that ever opened
+/** A v7 blob — what every profile that ever opened
  *  the graph panel before this phase still has in its own persisted storage. */
 function v7Blob(): Record<string, unknown> {
   return {
@@ -53,7 +53,7 @@ function v7Blob(): Record<string, unknown> {
   };
 }
 
-/** A v6 blob (G-UX D9's own shape, no `columnWidths.graph`) — what every profile that ever opened
+/** A v6 blob (G-UX the shape, no `columnWidths.graph`) — what every profile that ever opened
  *  the graph panel before this phase still has in its own persisted storage. */
 function v6Blob(): Record<string, unknown> {
   return {
@@ -75,8 +75,8 @@ function v6Blob(): Record<string, unknown> {
   };
 }
 
-/** A v5 blob (G21 D5/D6a's own shape, no `searchOpen`) — what every profile that ever opened the
- *  graph panel before G-UX D9 still has in its own persisted storage. */
+/** A v5 blob — what every profile that ever opened the
+ * graph panel before G-UX still has in its own persisted storage. */
 function v5Blob(): Record<string, unknown> {
   return {
     version: 5,

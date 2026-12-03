@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The project panel and the Operations dock resize through ResizeHandle (VueUse
 // `useDraggable`), plain flex layout. The dock stays a full-width flex sibling below the row, never
-// nested in a split group (P132 Part 1: nested reka groups hung the render process, and a px panel
+// nested in a split group (Part 1: nested reka groups hung the render process, and a px panel
 // re-ran reka's layout on every ResizeObserver tick beside a virtualized SlickGrid). The handles
 // emit the size on release; a drag previews through local state, so the parent store sees one write.
 import { ResizeHandle } from '@theme/components/ui/resizable';

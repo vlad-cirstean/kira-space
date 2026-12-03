@@ -30,7 +30,7 @@ import MaskKindMenu from './MaskKindMenu.vue';
 
 const connectionPrivacyReviewOnId = useId();
 
-// New columns (P534, named in the UI "New columns"): live columns no rule masks and the user did not allow
+// New columns: live columns no rule masks and the user did not allow
 // are hidden from the MCP agent. "Allowed" is `mask_review.columns`, part of the file draft; the live
 // list is server state.
 const props = defineProps<{ connectionId: string }>();

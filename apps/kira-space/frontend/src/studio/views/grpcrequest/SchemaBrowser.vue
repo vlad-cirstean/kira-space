@@ -24,8 +24,8 @@ import { patchGrpcRequestTabState } from '../../api/tabs';
 import { control } from '../../bridge/control';
 import { useGrpcRequestViewStore } from './state';
 
-// D13's Schema pane: the source selector (Reflection / .proto file + import paths + Reload) above
-// a service→method list — inside the tab, not the left panel (D13's own reasoning: a schema is a
+// the Schema pane: the source selector (Reflection / .proto file + import paths + Reload) above
+// a service→method list — inside the tab, not the left panel (the reasoning: a schema is a
 // property of one request's target, not of the workspace).
 const props = defineProps<{
   tab: GrpcRequestTabRecord;
@@ -66,7 +66,7 @@ async function chooseProtoFile(): Promise<void> {
 }
 
 // Import paths default to the .proto file's own directory (Go's own resolveProto), and the
-// user can add more — FilesService.ChooseOpen has no directory-picking mode (P3 D4's own file-only
+// user can add more — FilesService.ChooseOpen has no directory-picking mode (P3 the file-only
 // scope), so an extra path is typed and confirmed with Enter rather than browsed to.
 const newImportPath = ref('');
 function addImportPath(): void {

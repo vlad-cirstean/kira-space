@@ -10,7 +10,7 @@ import { registerBrowseInvalidate, registerTabReload } from '../../state/viewCom
 import { classifyLoadError, createRuntimeStore } from '../shared/viewOp';
 
 // One level at a time, loaded by a single `treeChildren` call — never a second tree.
-// `nodes` holds exactly what `children(level)` returned; there is nothing to page (D16 — this is
+// `nodes` holds exactly what `children(level)` returned; there is nothing to page (— this is
 // not a cancellable engine op, `kira:tree:children` never has been).
 interface BrowseViewRuntime {
   status: 'idle' | 'loading' | 'error';
@@ -21,7 +21,7 @@ interface BrowseViewRuntime {
   actionError: string | null;
   nodes: TreeNode[];
   /** This level's own listing stopped at the adapter's own round budget —
-   *  BrowseView.vue's own strip is the only surface that renders these levels (P41 D5 cut the
+   * BrowseView.vue's own strip is the only surface that renders these levels (cut the
    *  tree at the container). Refresh is the only affordance that can try again. */
   truncated: boolean;
   /** Substring filter over `nodes`, runtime-only — mirrors grid/state.ts's `searchOpen`. */
@@ -191,7 +191,7 @@ export const useBrowseViewStore = defineStore('browseView', () => {
   // itself (createRuntimeStore's onClose above) and on every level change (setLevel above).
   const pendingKeyTypePaths: Record<string, Set<string>> = {};
 
-  // Well under any viewport (§4.3's own guard) — a defensive cap on ensureKeyTypes itself, not
+  // Well under any viewport — a defensive cap on ensureKeyTypes itself, not
   // trusted to the caller, so a future caller that hands in more than one screen's worth of paths
   // still can't turn this into a whole-level fetch.
   const KEY_TYPES_BATCH_LIMIT = 200;
@@ -213,7 +213,7 @@ export const useBrowseViewStore = defineStore('browseView', () => {
     if (need.length === 0) return;
     const batch = need.slice(0, KEY_TYPES_BATCH_LIMIT);
     for (const p of batch) pending.add(p);
-    // Tagged with the level's own loadSeq (D39's existing supersession counter, reused rather than
+    // Tagged with the level's own loadSeq (the existing supersession counter, reused rather than
     // duplicated) — a level change bumps it via load(), so a batch that resolves after the user has
     // already navigated away writes nothing rather than colouring the wrong level's rows.
     void loadKeyTypes(tabId, batch, rt.loadSeq, pending);
@@ -251,7 +251,7 @@ export const useBrowseViewStore = defineStore('browseView', () => {
     }
   }
 
-  // An S3 upload/delete lands in a level the project tree no longer renders — this
+  // An upload/delete lands in a level the project tree no longer renders — this
   // is how UploadObjectDialog.vue (and any future Browse-panel mutation) tells a live Browse tab
   // its own currently-shown level may be stale, without project/ importing views/ directly.
   async function invalidateLevel(connectionId: string, path: string): Promise<void> {

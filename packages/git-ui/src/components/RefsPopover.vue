@@ -53,7 +53,7 @@ const props = defineProps<{
   ops: OpsState;
   stash: StashState;
   worktrees: WorktreeState;
-  /** G24 D9's own branch-tip badge — optional so a caller with nothing to show yet gets a plain,
+  /** the branch-tip badge — optional so a caller with nothing to show yet gets a plain,
    *  badge-free picker (mirrors `CommitGrid.vue`'s own `pr` prop). */
   changeRequests?: ChangeRequestState;
   /** `AppToolbar.vue`'s own `openChangeRequest` — threaded down rather than reimplemented

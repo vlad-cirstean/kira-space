@@ -22,7 +22,7 @@ import type { SettingsPaneProps } from './types';
 
 // Extracted verbatim from workbench/SettingsDialog.vue's own
 // `v-else-if="activeSection === 'Git'"` branch — server-owned remote-op settings, moved to this
-// app wholesale from Kira Studio along with the repo workspace they configure.
+// app wholesale from Studio along with the repo workspace they configure.
 const props = defineProps<SettingsPaneProps>();
 
 function onFetchAutoIntervalInput(e: Event): void {

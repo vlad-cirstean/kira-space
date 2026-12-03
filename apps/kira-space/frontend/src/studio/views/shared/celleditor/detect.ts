@@ -355,7 +355,7 @@ export function detectFormat(input: DetectInput): FormatGuess[] {
   return guesses;
 }
 
-/** D15's one-line reading, or null when the format implies no decoding. Must never throw. */
+/** the one-line reading, or null when the format implies no decoding. Must never throw. */
 export function describeValue(format: CellFormat, text: string): string | null {
   const value = text.trim();
   try {

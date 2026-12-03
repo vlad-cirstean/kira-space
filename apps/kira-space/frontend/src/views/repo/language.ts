@@ -91,7 +91,7 @@ const EXTENSION_LANGUAGE: Readonly<Record<string, string>> = {
   gql: 'graphql',
   proto: 'proto', // the registered id is `proto`, never `protobuf`
 
-  // D3's own 65 newly-reachable grammars, one row per extension in that language's own register.js.
+  // the 65 newly-reachable grammars, one row per extension in that language's own register.js.
   abap: 'abap',
   cls: 'apex',
   azcli: 'azcli',

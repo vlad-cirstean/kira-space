@@ -67,7 +67,7 @@ function keyRowMenu(connectionId: string, node: TreeNode): MenuItem[] {
   ];
 }
 
-// P17's S3 object leaf, moved verbatim: open/open-in-new-tab/copy-name plus P33's Download and
+// the object leaf, moved verbatim: open/open-in-new-tab/copy-name plus the Download and
 // Delete, each gated on the connection's own caps/read-only state rather than shown permanently
 // disabled.
 function objectRowMenu(

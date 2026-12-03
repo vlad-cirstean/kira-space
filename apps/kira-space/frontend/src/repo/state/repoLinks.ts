@@ -24,7 +24,7 @@ export const useRepoLinksStore = defineStore('repoLinks', () => {
     return codeReposStore.colorOf(worktreeParentId(codeRepoId) || codeRepoId);
   }
 
-  /** One batched `RepoWorktreeLinks` call — every row, no `ids` scoping (§4.2: both callers
+  /** One batched `RepoWorktreeLinks` call — every row, no `ids` scoping (both callers
    *  refresh the whole list). A row RepoWorktreeLinks could not read comes back with
    *  `parentId: ''` already (the Go side's own safe default) — nothing extra to
    *  special-case here. */

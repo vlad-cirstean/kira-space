@@ -42,7 +42,7 @@ const runSearch: RunSearch<Match> = (tabId, q, onProgress) => {
       tabularRowScanner(page, cellMatch, cap),
       q,
       onProgress,
-      // P21 round 3 performance finding 1: cell-based chunk budget for the tabular branch only —
+      // cell-based chunk budget for the tabular branch only —
       // the document/keyvalue branches below have no per-row column multiplier to correct for.
       { ...priority, chunkRows: chunkRowsForColumns(page.columns.length) },
     );
@@ -80,6 +80,6 @@ export const { searchState, matchedRows, pageSearchApi } = createPageSearch<Matc
   runSearch,
   pageVersion,
   loadedRowCount: (tabId) => useConsoleViewStore().activePage(tabId)?.rowCount ?? 0,
-  // Page identity, not the counter every console tab's load/close bumps (Part 11 F4 pattern).
+  // Page identity, not the counter every console tab's load/close bumps (Part 11 pattern).
   pageOf: (tabId) => useConsoleViewStore().activePage(tabId),
 });

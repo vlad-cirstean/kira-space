@@ -63,7 +63,7 @@ export function defineAppViteConfig({
           // imports, this is for what `bunx shadcn-vue add` writes.
           '@': fileURLToPath(new URL('./src', configUrl)),
           '@shared': fileURLToPath(new URL('../../../packages/shared', configUrl)),
-          // P103 (byte-identical tier): the shared theme/shadcn-vue/primitive source, this app
+          // (byte-identical tier): the shared theme/shadcn-vue/primitive source, this app
           // importing rather than owning its own copy.
           '@theme': fileURLToPath(new URL('../../../packages/theme/src', configUrl)),
           // The byte-identical/code-identical workbench tier hoisted out of both

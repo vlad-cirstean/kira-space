@@ -83,7 +83,7 @@ export async function acquireBuildLock(lockPath: string = LOCK_PATH): Promise<()
   }
 }
 
-// Per-test port (D3: proven sufficient for parallel isolation alongside a per-test home) — bind a
+// Per-test port — bind a
 // real listener to port 0 to get one the OS guarantees is free, then hand it to the spawned binary
 // instead of that listener.
 export async function getFreePort(): Promise<number> {

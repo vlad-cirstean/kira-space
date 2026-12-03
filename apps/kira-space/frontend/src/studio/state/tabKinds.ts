@@ -262,7 +262,7 @@ export const STUDIO_TAB_KINDS: TabKindRegistry<
     parseState: parseStateWith(httpRequestTabStateSchema),
     // Answers a question about a tab you're not looking at — gRPC is deliberately left
     // out (a call always has a message body, so the mark would be on every tab always, which is
-    // not information; §8 OQ-3).
+    // not information OQ-3).
     badge: (tab) =>
       hasRequestBody((tab as HttpRequestTabRecord).state)
         ? { icon: 'symbol-namespace', tooltip: t('studio.tabs.requestHasBody.tooltip') }

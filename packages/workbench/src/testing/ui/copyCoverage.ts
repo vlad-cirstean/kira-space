@@ -5,7 +5,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 // `window.__kiraSetLocale` is installed under __KIRA_DEBUG_HOOKS__ (packages/theme/src/i18n).
 
 /** Subtrees whose text is data, not chrome: code, grid cells, editors (Monaco, ProseMirror), terminals, variable chips. */
-// `[id^="vue-flow__"]` is the flow engine's own keyboard hint text (not localisable, P265 open item).
+// `[id^="vue-flow__"]` is the flow engine's own keyboard hint text (not localisable open item).
 const SKIP_SUBTREE =
   'pre, code, .font-data, [data-var], .monaco-editor, .ProseMirror, .xterm, .slick-cell, [data-testid$="-shortcut"], [id^="vue-flow__"]';
 const SKIP_TAGS = 'script, style, noscript, template';

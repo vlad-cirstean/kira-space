@@ -77,7 +77,7 @@ describe('planNode — G19 D1 HEAD ring', () => {
     expect(planNode(baseSlice({ lane: undefined, isHead: true }), 22)).toHaveLength(0);
   });
 
-  // F1's own remaining gap — a merge commit at HEAD used to have its HEAD ring painted
+  // the remaining gap — a merge commit at HEAD used to have its HEAD ring painted
   // at the identical centre and radius as its merge ring (both were `GEOMETRY.mergeRadius`),
   // erasing the merge indicator. The HEAD ring now uses its own, strictly larger radius.
   test('a merge commit that is HEAD draws four shapes at four distinct radii', () => {

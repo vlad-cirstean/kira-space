@@ -36,7 +36,7 @@ import CallHistoryList from './CallHistoryList.vue';
 import { useGrpcCallHistoryStore, useGrpcHistoryList, useGrpcHistoryViewing } from './history';
 import { useGrpcRequestViewStore } from './state';
 
-// Three segments — Messages · Metadata · History — and deliberately no Raw (D14
+// Three segments — Messages · Metadata · History — and deliberately no Raw (
 // answers P9 OQ-9: absent, not a degraded pane — the message list and this status line
 // already are the honest view for this protocol).
 const props = defineProps<{ tab: GrpcRequestTabRecord }>();
@@ -72,7 +72,7 @@ const statusMessage = computed(() =>
 const elapsedMs = computed(() =>
   viewing.value ? viewing.value.snapshot.entry.elapsedMs : (liveResult.value?.elapsedMs ?? 0),
 );
-// Finding 11: rt.messageBytes is a running total kept incrementally by state.ts's own push
+// rt.messageBytes is a running total kept incrementally by state.ts's own push
 // handler — reading it here is O(1); the old `rt.value.messages.reduce(...)` re-summed the whole
 // (potentially 10,000-message) array on every single push.
 const messageBytes = computed(() =>
@@ -111,7 +111,7 @@ const messageCount = computed(() =>
 );
 // The live view keeps only the most recent MAX_LIVE_MESSAGES (state.ts) — this is true
 // only for a live, still/just-streamed call, never a stored history entry's own capped snapshot
-// (finding 8's own "first N of M" note above covers that case with its own wording).
+//.
 const liveMessagesElided = computed(
   () => !viewing.value && (rt.value?.trueMessageCount ?? 0) > messages.value.length,
 );
@@ -126,7 +126,7 @@ const trailer = computed(() =>
 // same gate the template already used for that group, named here so the hint computed can share
 // it without duplicating the condition.
 const hasCode = computed(() => !!liveResult.value || !!viewing.value);
-// P28 D1 reverses P18 D13's always-visible line, matching the identical change on the HTTP
+// reverses the always-visible line, matching the identical change on the HTTP
 // response pane: the meaning is now the status chip's tooltip. The server's own statusMessage
 // keeps its own line — that is a message from the server, not a restatement of the code.
 
@@ -179,7 +179,7 @@ const messageRowHeights = computed(() =>
 );
 
 // useVirtualRows replaces VirtualList.vue at this call site. rowHeights carries the
-// actual per-row height (P27 D18's contract), so toggling one row's expanded state re-measures.
+// actual per-row height, so toggling one row's expanded state re-measures.
 const scrollRef = ref<HTMLElement | null>(null);
 const { virtualItems: virtualMessages, totalSize: totalMessagesSize } = useVirtualRows({
   keepScroll: () => tabViewKey(props.tab.id, 'grpc:messages'),
@@ -286,7 +286,7 @@ onUnmounted(() => {
       <AlertDescription>{{ rt.error.message }}</AlertDescription>
     </Alert>
 
-    <!-- P18 D14 (P15 D1's gRPC sibling): the status row, the pane switcher and every strip render
+    <!-- the status row, the pane switcher and every strip render
          from tab-open — only the response-dependent *contents* below stay conditional. A freshly-
          opened tab used to show no Messages/Metadata/History switcher at all. -->
     <!-- `.response-status-row` stays a bare marker: api-ui-consistency.spec.ts locates it directly. -->
@@ -326,7 +326,7 @@ onUnmounted(() => {
       />
     </ViewToolbar>
 
-    <!-- P18 D13's other half, kept: the server's own statusMessage is a message, not a
+    <!-- the other half, kept: the server's own statusMessage is a message, not a
          restatement of the code, so it stays on its own line free to wrap. -->
     <div
       v-if="statusMessage"
@@ -405,7 +405,7 @@ onUnmounted(() => {
       </AlertDescription>
     </Alert>
 
-    <!-- The live view's own ceiling (state.ts's MAX_LIVE_MESSAGES) — finding 11. -->
+    <!-- The live view's own ceiling (state.ts's MAX_LIVE_MESSAGES) —. -->
     <Alert strip v-if="liveMessagesElided" variant="info" data-testid="grpc-live-messages-elided">
       <AlertDescription>
         {{

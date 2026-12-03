@@ -127,7 +127,7 @@ export const useAdeFileSearchStore = defineStore('adeFileSearch', () => {
   // finds its own state entry without scanning every open repo's own state.
   const branchBySearchId = new Map<string, string>();
 
-  // Created once, lazily, on the first search (D7's own note: a window that never opens a task
+  // Created once, lazily, on the first search (the note: a window that never opens a task
   // Files tab should not hold a listener) — never at module load or app boot.
   let unsubscribe: (() => void) | null = null;
 
@@ -137,7 +137,7 @@ export const useAdeFileSearchStore = defineStore('adeFileSearch', () => {
   }
 
   // A Wails event can overtake the bound StartSearch call's own reply; hold it until the start
-  // resolves (same shape as createOpLogStore's F7 buffer).
+  // resolves (same shape as createOpLogStore's buffer).
   const earlyEvents: CodeSearchEvent[] = [];
   let startsInFlight = 0;
 

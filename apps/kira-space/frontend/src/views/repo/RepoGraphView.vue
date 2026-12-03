@@ -44,7 +44,7 @@ async function mountGraph(): Promise<void> {
   if (!container.value) return; // unmounted while the chunk above was in flight.
 
   // A blame-annotation click-through that fired while this tab was cold — consumed
-  // exactly once, the same `pendingUiAction` seam G10 D19's palette commands already use.
+  // exactly once, the same `pendingUiAction` seam the palette commands already use.
   const pendingReveal = takePendingBlameReveal(repoId);
 
   handle = mount(container.value, {

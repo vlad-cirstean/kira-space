@@ -1,6 +1,6 @@
 import type { CDPSession, Page } from '@playwright/test';
 
-// P433 tab heap probe. Chromium only (CDP). Report-only: prints `HEAP ...` lines, asserts nothing.
+// tab heap probe. Chromium only (CDP). Report-only: prints `HEAP ...` lines, asserts nothing.
 
 /** Channels that write or only announce; every other control call counts as a read. */
 const WRITE_CHANNEL = /(save|set|reorder|update|delete|create|touch|record|persist|focus|ensure)/i;

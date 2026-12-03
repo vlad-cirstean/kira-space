@@ -9,7 +9,7 @@ import { compileSearchPattern, type SearchPatternOptions } from './searchPattern
 // Match case, whole word and regex (as the data views' SearchToolbar) are compiled by
 // `editor/searchPattern.ts`'s `compileSearchPattern`, so they mean the same here as in a grid search.
 
-/** all-false is the pre-P28 behaviour exactly — a case-insensitive substring walk. */
+/** all-false is the original behaviour exactly — a case-insensitive substring walk. */
 export type FindOptions = SearchPatternOptions;
 
 /** Exported so a consumer that has not yet mounted its find bar (a pane reading a null bar ref)

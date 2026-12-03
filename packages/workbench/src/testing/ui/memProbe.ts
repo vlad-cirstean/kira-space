@@ -6,7 +6,7 @@ import { HeapSampler } from './heapProbe';
 import { captureSnapshot, type NamedRoot, type SnapshotReport } from './heapSnapshot';
 import { webkitRssMb } from './perfProbe';
 
-// P480 RAM probe. Report-only: prints `RAM <app> <world> <checkpoint> <json>` and appends the same
+// RAM probe. Report-only: prints `RAM <app> <world> <checkpoint> <json>` and appends the same
 // record to test-results-perf/ram/<app>-<engine>.jsonl; asserts nothing on numbers.
 
 const SETTLE_MS = 500;
@@ -88,7 +88,7 @@ function cpuTimes(): { busy: number; total: number } {
 }
 
 /**
- * P311 precedent: another suite on this host invalidates a run. load1 decays for minutes after
+ * precedent: another suite on this host invalidates a run. load1 decays for minutes after
  * this probe's own previous test, so gate on instantaneous CPU busy (<= 25 % over 3 s) and log
  * load1. Gives up after `maxMs`.
  */

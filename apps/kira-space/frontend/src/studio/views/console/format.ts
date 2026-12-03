@@ -182,7 +182,7 @@ function rebuildWithDirectives(
 }
 
 interface FormatFailure {
-  /** Which statement, 0-based — the same index D12's caret mapping walks the before/after split
+  /** Which statement, 0-based — the same index the caret mapping walks the before/after split
    *  by. */
   index: number;
   reason: CatalogReason;

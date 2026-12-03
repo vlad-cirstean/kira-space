@@ -46,7 +46,7 @@ type MarkerData = import('monaco-editor').editor.IMarkerData;
 const props = defineProps<{
   language: EditorLanguageId;
   /** Only consulted when `language === 'sql'` — kept for prop-shape parity with
-   *  `CodeMirrorHost.vue`; Monaco's own `sql` Monarch has no per-dialect keyword set (P60b's own
+   * `CodeMirrorHost.vue`; Monaco's own `sql` Monarch has no per-dialect keyword set (the
    *  scope owns SQL language services proper). */
   sqlDialect?: SqlDialect;
   readonly?: boolean;

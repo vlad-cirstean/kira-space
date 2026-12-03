@@ -34,7 +34,7 @@ export async function sendSqsMessage(
 }
 
 // `messageId` mirrors sqs/mutate.ts's ID_FIELD — the row's own `key` column, which read.ts
-// already sets to the SQS MessageId (P10's row shape), echoed straight back.
+// already sets to the SQS MessageId, echoed straight back.
 export async function deleteSqsMessage(tabId: string, messageId: string): Promise<void> {
   await mutate(tabId, [{ kind: 'delete', key: { messageId } }]);
 }

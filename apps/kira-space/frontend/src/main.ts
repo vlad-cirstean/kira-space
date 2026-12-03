@@ -109,14 +109,14 @@ async function mountShell(): Promise<void> {
   // Resets this window's git connection once per page load, ahead of the first git call.
   gitWindowReady().catch((err: unknown) => logError('git', 'window reset failed', err));
 
-  // Kira Studio's own initAppMetrics precedent: just subscribes, no data dependency — runs
+  // Studio's initAppMetrics precedent: just subscribes, no data dependency — runs
   // synchronously before the Promise.all below rather than joining it.
   appMetricsStore.initAppMetrics();
   startStudioSync();
 
   // This app now persists a per-window module mode too (internal/windowsvc,
-  // shared with Kira Studio) — hydrated before any other window-scoped state,
-  // mirroring Kira Studio's own main.ts:338. The fall-forward onto the first restored repo below
+  // shared with Studio) — hydrated before any other window-scoped state,
+  // mirroring Studio's main.ts:338. The fall-forward onto the first restored repo below
   // still runs regardless of which mode this resolves to (state/workspace.ts's own
   // `openRepoWorkspace`/`activateWorkspace` doc comment: that fall-forward must honour a persisted
   // `terminal`/`ade` mode, not silently override it back to `git`).
@@ -146,7 +146,7 @@ async function mountShell(): Promise<void> {
 
   // keep-awake hydrate joins the optional group below, not this critical Promise.all — a
   // stuck/erroring OS power-assertion call must never block this app's own boot the way it's
-  // allowed to gate Kira Studio's (that app's own main.ts keeps it in the critical group).
+  // allowed to gate Studio's (that app's own main.ts keeps it in the critical group).
 
   // Git credential prompts, terminals (new-terminal defaults) and the rest are not on
   // the critical path to a rendered shell — Promise.allSettled so one of these hitting a DB error
@@ -243,7 +243,7 @@ async function mountShell(): Promise<void> {
   );
   // Review windows show no agent sessions, so only a normal window reports focus.
   if (workbenchWindow) installAgentNotifyFocus();
-  // Off the boot critical path — Kira Studio's own main.ts precedent (an update check gains
+  // Off the boot critical path — Studio's main.ts precedent (an update check gains
   // nothing from blocking first paint, and Go's own cache floor decides what actually fetches).
   useAppUpdateStore().initAppUpdate();
 }

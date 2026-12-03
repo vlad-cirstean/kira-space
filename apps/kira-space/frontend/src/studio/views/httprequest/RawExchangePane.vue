@@ -28,7 +28,7 @@ const props = defineProps<{
   responseHighlights?: (doc: string) => readonly RangeHighlight[];
 }>();
 
-// P8 D10's own source swap, duplicated here rather than threaded down as props — the same
+// P8 the source swap, duplicated here rather than threaded down as props — the same
 // "each pane computes its own runtime over the tab id" shape ResponseHistoryList.vue already
 // uses, so a future pane needs no prop-plumbing change to this component's siblings.
 const httpRequestViewStore = useHttpRequestViewStore();
@@ -86,7 +86,7 @@ const FIDELITY_KEYS: Readonly<Record<HttpWireFidelity, MessageKey>> = {
   proxied: 'studio.http.raw.proxied.description',
 };
 const fidelityText = computed(() => (wire.value ? t(FIDELITY_KEYS[wire.value.fidelity]) : ''));
-// D3 calls for an "info" tone on 'exact' — MessageStrip's own vocabulary (warn/err/note, no
+// calls for an "info" tone on 'exact' — MessageStrip's own vocabulary (warn/err/note, no
 // separate info) makes 'info' its informational tone (the same one the history viewing band uses),
 // so 'exact' reuses it rather than widening a shared primitive for this one caller.
 const fidelityTone = computed<'info' | 'warn'>(() =>
@@ -108,7 +108,7 @@ const elisionNote = computed(() =>
 );
 
 // A live dump failure is this send's own — the only case left with no raw view at all,
-// now that a stored entry always gets the reconstruction (F7: the request side is always stored).
+// now that a stored entry always gets the reconstruction.
 const emptyLabel = computed(() => {
   if (!response.value || wire.value || showReconstructed.value) return '';
   return t('studio.http.raw.unavailable.empty');

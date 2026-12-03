@@ -4,7 +4,7 @@ import { useVirtualRows } from './virtualRows';
 
 // The old hand-rolled tree host's own recipe (virtualization + the pinned ancestor
 // band + reveal-scroll) rebuilt on useVirtualRows -- stickyBand.ts itself is a logic file, not a
-// component primitive, and stays untouched (§1.7's own distinction).
+// component primitive, and stays untouched.
 export function useTreeVirtualRows<T extends StickyRowLike & { key: string }>(opts: {
   rows: () => readonly T[];
   rowHeight: () => number;

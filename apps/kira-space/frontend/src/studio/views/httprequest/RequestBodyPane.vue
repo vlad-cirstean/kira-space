@@ -90,7 +90,7 @@ const findHost = computed(() => rawHostRef.value ?? codeHostRef.value);
 defineExpose({ findableDoc, findHost });
 
 // JSON is a UI-level segment over the same `bodyMode`/`codeLanguage` storage — no schema,
-// wire or Go change (§5 of the plan spells out why: the entire delta below is presentation).
+// wire or Go change.
 const selection = computed<HttpBodySelection>(() =>
   props.tab.state.bodyMode === 'code' && props.tab.state.codeLanguage === 'json'
     ? 'json'
@@ -127,7 +127,7 @@ function onCodeChange(text: string): void {
 }
 
 // Beautify offered exactly where formats.ts's own canBeautify says a lossless reformatter
-// exists (json/xml) — reused, not re-derived (§3: no new beautify logic).
+// exists (json/xml) — reused, not re-derived.
 const beautifyFormat = computed<'json' | 'xml' | null>(() => {
   const lang = props.tab.state.codeLanguage;
   if (lang !== 'json' && lang !== 'xml') return null;
@@ -159,7 +159,7 @@ async function onBeautifyBody(): Promise<void> {
 
 const editorLanguage = computed(() => editorLanguageForCode(props.tab.state.codeLanguage));
 
-// The honest alternative to Postman's greyed "hidden headers" list — states exactly what D7's
+// The honest alternative to Postman's greyed "hidden headers" list — states exactly what the
 // Content-Type precedence will do, without ever injecting a synthetic row into state.headers.
 const caption = computed(() =>
   contentTypeCaption(

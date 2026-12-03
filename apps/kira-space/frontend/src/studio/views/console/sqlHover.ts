@@ -7,7 +7,7 @@ import { statementsWithRefs } from './sqlRefs';
 
 const MAX_TABLE_COLUMNS = 40;
 
-// D8's own "resolves to nothing -> no tooltip at all" is what buildHoverSource's `null` return
+// the "resolves to nothing -> no tooltip at all" is what buildHoverSource's `null` return
 // already gives (hover.ts) — every path below that can't resolve returns null, never an empty box.
 
 function findLeafAt(root: LNode, pos: number): { node: LNode; parent: LNode | null } {

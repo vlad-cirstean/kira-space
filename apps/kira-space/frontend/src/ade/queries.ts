@@ -89,7 +89,7 @@ export function installAdeSignals(
   studioControl.onProofChanged(() => {
     void queryClient.invalidateQueries({ queryKey: proofsPrefix });
   });
-  // A burst of Kira Studio calls refetches the trail once.
+  // A burst of Studio calls refetches the trail once.
   const refreshDbAudit = useDebounceFn(() => {
     void queryClient.invalidateQueries({ queryKey: dbAuditPrefix });
   }, TIMING.search);

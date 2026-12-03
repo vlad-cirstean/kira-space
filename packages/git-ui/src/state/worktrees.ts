@@ -22,8 +22,8 @@ export interface WorktreeCreateSeed {
 /**
  * the worktree list as reactive state, mirroring `StashState`'s/`RefsState`'s own shape —
  * reloaded on the same `repo.changed` signal `RefsState` already listens to (`kind ===
- * "refsChanged"`, D17's own `commonDir/worktrees` fix included), never a bespoke one. Never cached
- * beyond this one reactive value (D1's own doc comment: "never cached" on the SERVER side — this
+ * "refsChanged"`, the `commonDir/worktrees` fix included), never a bespoke one. Never cached
+ * beyond this one reactive value (the doc comment: "never cached" on the SERVER side — this
  * class still holds the latest answer for the UI to read, same as every other `*State` class does,
  * it just never serves a stale answer across a `reload()`).
  */

@@ -15,7 +15,7 @@ import SavedListMenu from './SavedListMenu.vue';
 
 // Generic across filter-bearing views (SQL's FilterToolbar, Document's filter row): "where"/"orderBy"
 // name the two textual halves of whatever a view's filter row holds. Lives in views/shared/ so
-// Document may import it (§11 forbids sideways view imports).
+// Document may import it.
 const props = defineProps<{
   connectionId: string | null;
   path: string;

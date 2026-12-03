@@ -5,7 +5,7 @@
    value and a dark-mode selector are host-specific (Studio/Space define them directly in tokens.css) while everything below is not. */
 @import "@theme/shadcn-bridge.css";
 
-/* P100 Part 2 (P103's byte-identical tier, folded in): a shadcn primitive under
+/* Part 2: a shadcn primitive under
    packages/theme/src/components/** needs its own utility classes scanned too -- Tailwind v4's
    automatic content detection roots itself at each host's own frontend/ directory, which never
    sees this package. Relative to this file, so it resolves the same regardless of which host

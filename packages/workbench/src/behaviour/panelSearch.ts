@@ -54,7 +54,7 @@ async function focusField(container: HTMLElement, testid: string, select: boolea
   if (select) input?.select();
 }
 
-// P104 §3 (PanelShell -> inline composition): the reveal/toggle/type-ahead-redirect behaviour
+// (PanelShell -> inline composition): the reveal/toggle/type-ahead-redirect behaviour
 // PanelShell.vue used to own, factored out so GitPanel.vue/AutomationsPanel.vue/ProjectPanel.vue can
 // each inline their own header markup without tripling this logic. Ported verbatim from
 // PanelShell.vue's own onPanelKeydown/toggleSearch/revealSearch.

@@ -82,7 +82,7 @@ import WorkbenchShell from './workbench/WorkbenchShell.vue';
 // per-app workbench/*.vue wrappers) to inject through packages/workbench/src/host.ts.
 provide(workbenchHostKey, createWorkbenchHost());
 // The automations module's own context, for AutomationsPanel.vue/AutomationsStart.vue/
-// AutomationsNewTab.vue/TerminalTabView.vue (all shared with Kira Studio) to inject.
+// AutomationsNewTab.vue/TerminalTabView.vue (all shared with Studio) to inject.
 provide(automationsModuleKey, createAutomationsModule());
 provide(promptsControlKey, control);
 provide(approvalsControlKey, control);

@@ -23,7 +23,7 @@ export class ReviewCommentsState {
   /** A remove/clear request in flight — the pane's delete/clear-all buttons disable themselves
    *  while true rather than let a double-click race two writes against the same session. */
   readonly pending: ShallowRef<boolean> = shallowRef(false);
-  /** D10's inline two-step clear-all confirmation (`RefsPopover.vue`'s own `confirmForceDelete`
+  /** the inline two-step clear-all confirmation (`RefsPopover.vue`'s own `confirmForceDelete`
    *  pattern) — never a modal, never a single unconfirmed destructive click. */
   readonly confirmingClear: ShallowRef<boolean> = shallowRef(false);
   /** Fed into the shared live region for "Cleared 3 comments" / a copy or remove failure. */
@@ -37,7 +37,7 @@ export class ReviewCommentsState {
 
   constructor(bridge: BridgeClient) {
     this.#bridge = bridge;
-    // D10's own refresh list: "on repo.changed" — a landed commit can move every anchor, so
+    // the refresh list: "on repo.changed" — a landed commit can move every anchor, so
     // the pane's projected ranges must not go stale silently.
     this.#unsubscribeChanged = bridge.on('repo.changed', (event) => {
       if (event.kind !== 'refsChanged') return;
@@ -58,7 +58,7 @@ export class ReviewCommentsState {
     if (target) void this.#load();
   }
 
-  /** D10's own "on becoming the active pane" and "after every [editor-side] mutation"
+  /** the "on becoming the active pane" and "after every [editor-side] mutation"
    *  (`refreshReviewComments`) — a plain re-fetch against the current target. */
   async reload(): Promise<void> {
     await this.#load();

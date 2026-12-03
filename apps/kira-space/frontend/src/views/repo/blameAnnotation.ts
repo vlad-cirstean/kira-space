@@ -72,7 +72,7 @@ export function attachBlameAnnotation(
           // A few leading spaces so the annotation never butts against the code.
           content: `    ${annotationText(state)}`,
           inlineClassName: 'kira-blame-inline',
-          // §3 point 2: never affects letter spacing — the annotation sits past the line's last
+          // point 2: never affects letter spacing — the annotation sits past the line's last
           // column, so it must never shift the glyph grid.
         },
         hoverMessage: hoverMessage(state),
@@ -85,7 +85,7 @@ export function attachBlameAnnotation(
 
   // context-menu/keybinding route to the click-through — C11 own precedent for why
   // this is an editor action and not a trusted-hover command link or a raw DOM click listener on
-  // the injected text (§4.5's full reasoning).
+  // the injected text.
   const revealAction = reveal
     ? editor.addAction({
         id: 'kira.blame.revealCommit',

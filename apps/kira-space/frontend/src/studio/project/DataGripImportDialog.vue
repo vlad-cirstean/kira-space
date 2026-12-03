@@ -43,7 +43,7 @@ const OUTLOOK_TONE: Record<string, 'ok' | 'warn' | 'error'> = {
   'store-unsupported': 'error',
 };
 
-// Every D11 reason code that can reach ReportRow.Error (a resolveFields skip quoted back with its
+// Every reason code that can reach ReportRow.Error (a resolveFields skip quoted back with its
 // detail joined by ": ", or a bare password-only refusal code) maps to the same label the preview
 // step shows, so a report row reads like its preview row.
 const REASON_KEY: Record<string, MessageKey> = {

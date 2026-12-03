@@ -118,7 +118,7 @@ export function rowsForSelection(
   }
 }
 
-/** The loaded page's values only for one column (§8.5's own scope boundary) — the header menu's
+/** The loaded page's values only for one column — the header menu's
  *  "Copy column values". */
 export function columnValuesFor(
   tabId: string,

@@ -53,8 +53,7 @@ interface RetentionEntry<P> {
 const retentionSources = new WeakMap<object, () => RetentionEntry<unknown>[]>();
 
 /** Playwright-only (main.ts's `window.__kiraRetention`, C1): a page store's per-scope internals —
- *  the decode/view caches `totalRetainedBytes()` cannot see, since that sums `page.byteSize` only
- *  (F2's own finding: the app's retention accounting is blind to the largest thing it retains). */
+ *  the decode/view caches `totalRetainedBytes()` cannot see, since that sums `page.byteSize` only. */
 function retentionEntries<P extends { rowCount: number; byteSize: number }>(
   store: PageStore<P>,
 ): RetentionEntry<P>[] {
