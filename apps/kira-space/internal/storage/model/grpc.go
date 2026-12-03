@@ -18,13 +18,8 @@ type SavedGrpcRequest struct {
 	Metadata       []SavedGrpcMetaRow `json:"metadata"`
 }
 
-// SavedGrpcMetaRow is one metadata row — the same four fields as SavedHeader (name/value/enabled/
-// description) with the same "enabled is builder-state-only" rule, deliberately not the
-// same *type*: gRPC lowercases keys and has its own validity rule, and sharing a type across two
-// protocols to save a few lines is the coupling that would then have to be unpicked (domain/grpc.ts's
-// own comment, mirrored here). Description is meaningless on this type's other use — a
-// call history record's captured Header/Trailer/Metadata snapshot, which is server data, never a
-// user-authored row — and is simply left empty there.
+// SavedGrpcMetaRow is one metadata row with SavedHeader's four fields but a separate type: gRPC lowercases keys and has its own validity rule, and a shared type would couple the protocols.
+// Description is empty on a call history record's captured snapshot, which is server data.
 type SavedGrpcMetaRow struct {
 	Name        string `json:"name"`
 	Value       string `json:"value"`
@@ -82,9 +77,7 @@ type GrpcCallSnapshotMessage struct {
 	Truncated bool   `json:"truncated"`
 }
 
-// GrpcCallSnapshot is one entry's full stored shape — Entry rebuilt from the row's own summary
-// columns, the stage-1 request, every message this
-// phase chose to keep, and storage-cap flags.
+// GrpcCallSnapshot is one entry's full stored shape: Entry rebuilt from summary columns, the stage-1 request, kept messages and storage-cap flags.
 type GrpcCallSnapshot struct {
 	Entry                   GrpcCallHistoryEntry      `json:"entry"`
 	Target                  string                    `json:"target"`
@@ -95,16 +88,13 @@ type GrpcCallSnapshot struct {
 	Metadata                []SavedGrpcMetaRow        `json:"metadata"`
 	Messages                []GrpcCallSnapshotMessage `json:"messages"`
 	MessagesElided          bool                      `json:"messagesElided"`
-	// MetadataElided: metadata, header and trailer were dropped to keep the row within the
-	// history budget (repos/grpc_history.go).
+	// MetadataElided: metadata, header and trailer were dropped to keep the row within the history budget.
 	MetadataElided bool               `json:"metadataElided,omitempty"`
 	Header         []SavedGrpcMetaRow `json:"header"`
 	Trailer        []SavedGrpcMetaRow `json:"trailer"`
 }
 
-// GrpcCallHistoryRecord is Record's one argument — the bridge's own call site builds this from
-// GrpcCallArgs (stage-1, never resolved) and the grpcclient.CallResult/messages the call actually
-// produced.
+// GrpcCallHistoryRecord is Record's one argument, built from GrpcCallArgs (stage-1, never resolved) and the call's results.
 type GrpcCallHistoryRecord struct {
 	ItemID        string
 	TabID         string

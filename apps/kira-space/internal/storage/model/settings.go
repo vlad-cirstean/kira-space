@@ -23,18 +23,14 @@ type AdvancedSettings struct {
 	ExpensiveQueryRows int `json:"expensiveQueryRows"`
 }
 
-// Appearance embeds appsettings.Appearance for the five leaves both apps share, plus the two only
-// this app's git module uses: InlineBlame (the git-blame annotation toggle in the repo file viewer)
-// and DateFormat (the relative-vs-absolute commit timestamp preference).
+// Appearance embeds appsettings.Appearance for the five shared leaves plus InlineBlame and DateFormat, used only by this app's git module.
 type Appearance struct {
 	appsettings.Appearance
 	InlineBlame bool   `json:"inlineBlame"`
 	DateFormat  string `json:"dateFormat"`
 }
 
-// GitSettings mirrors the two server-owned git leaves: two windows disagreeing about either
-// is a correctness/safety issue (a force-push confirmation that only one window enforces, an
-// auto-fetch cadence that differs per viewer), so both live here rather than per-window settings.
+// GitSettings holds the two server-owned git leaves: windows disagreeing about either is a safety issue (a force-push confirmation one window enforces).
 type GitSettings struct {
 	ProtectedBranches []string `json:"protectedBranches"`
 	// FetchAutoIntervalMinutes is minutes between automatic background fetches; 0 disables it.
@@ -459,9 +455,7 @@ func validateTrackingSection(t *TrackingPatch) error {
 	return nil
 }
 
-// Validate checks every leaf the caller actually patched against settings.ts's bounds, naming the
-// offending leaf in the error — fontFamily and fontSize have no bounds in the TS schema either, so
-// they are accepted as-is.
+// Validate checks every patched leaf against the schema bounds, naming the offending leaf; fontFamily and fontSize have no bounds.
 func (p SettingsPatch) Validate() error {
 	if err := validateAppearanceSection(p.Appearance); err != nil {
 		return err

@@ -2,9 +2,7 @@ package model
 
 import "strings"
 
-// Lives here, not in internal/connections (URI userinfo) or internal/tree (path segment names):
-// tree.go's DecodePath calling into connections would be an import cycle, so both callers share
-// this one implementation.
+// Lives here, not in internal/connections or internal/tree: tree.go's DecodePath calling into connections would be an import cycle.
 func EncodeURIComponent(s string) string {
 	var b strings.Builder
 	for i := 0; i < len(s); i++ {
@@ -39,10 +37,7 @@ func hexDigit(n byte) byte {
 	return 'A' + (n - 10)
 }
 
-// A malformed %-sequence is left as literal text rather than erroring — every value this ever
-// decodes was produced by EncodeURIComponent above (our own writes) or by a real WHATWG URL
-// implementation (an imported URI or a path segment this app itself encoded), so a malformed
-// sequence never arises for it.
+// A malformed %-sequence stays literal text: every decoded value came from EncodeURIComponent or a real WHATWG URL implementation, so it never arises.
 func DecodeURIComponent(s string) string {
 	var b strings.Builder
 	for i := 0; i < len(s); i++ {

@@ -87,8 +87,7 @@ type MutationRowOp struct {
 	Key     RowValues
 	Changes RowValues
 	Values  RowValues
-	// Expect (update, delete) holds the values the caller loaded for columns it wants guarded. A relational
-	// adapter adds them to the WHERE; a row that no longer matches fails with E_CONFLICT, not silently.
+	// Expect (update, delete) holds the loaded values to guard; a relational adapter adds them to the WHERE and a mismatch fails with E_CONFLICT.
 	Expect RowValues
 }
 

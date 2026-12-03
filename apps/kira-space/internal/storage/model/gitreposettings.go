@@ -30,10 +30,7 @@ type GitRepoSettings struct {
 	WorktreePrepareTimeout string `json:"worktreePrepareTimeout"`
 	// "" means no suggestion beyond the dialog's own basename default.
 	WorktreeBasePath string `json:"worktreeBasePath"`
-	// CheckoutAutoStash is the eleventh leaf (kiraSpace.checkout.autoStash) — read
-	// CLIENT-SIDE ONLY (the server never consults it, the fail-safe-direction doc comment):
-	// true means a blocked checkout is re-issued with autoStash:true instead of opening the old
-	// CheckoutDialog. Default true.
+	// CheckoutAutoStash is read client-side only: true re-issues a blocked checkout with autoStash:true instead of opening the old CheckoutDialog. Default true.
 	CheckoutAutoStash bool `json:"checkoutAutoStash"`
 }
 
@@ -55,9 +52,7 @@ func DefaultGitRepoSettings() GitRepoSettings {
 	}
 }
 
-// GitRepoSettingsPatch mirrors GitRepoSettings' own `.partial()` shape — every leaf optional,
-// present only when the caller means to change it (the same discipline SettingsPatch/GitPatch
-// already follow).
+// GitRepoSettingsPatch mirrors GitRepoSettings with every leaf optional, present only when the caller means to change it.
 type GitRepoSettingsPatch struct {
 	GraphPageSize         *int      `json:"graphPageSize,omitempty"`
 	GraphScope            *string   `json:"graphScope,omitempty"`

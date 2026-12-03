@@ -86,8 +86,7 @@ type ObjectMeta struct {
 	Comment       *string          `json:"comment"`
 }
 
-// One relation's columns, reusing ColumnMeta verbatim (never a second, parallel column shape) so a
-// completion source built from this can never disagree with Describe about the same column's type.
+// One relation's columns reuse ColumnMeta so a completion source cannot disagree with Describe.
 type RelationColumns struct {
 	Name    string       `json:"name"`
 	Kind    string       `json:"kind"` // "table" | "view" | "matview"
@@ -96,9 +95,7 @@ type RelationColumns struct {
 
 var relationColumnsKinds = map[string]bool{"table": true, "view": true, "matview": true}
 
-// ValidateRelationColumns mirrors ValidateObjectMeta's discipline for the metadata_cache's
-// "columns" payload kind: every relation's Kind must be one that has columns, and Name/Columns must
-// be well-formed.
+// ValidateRelationColumns checks the metadata_cache "columns" payload: every relation's Kind has columns, and Name/Columns are well-formed.
 func ValidateRelationColumns(rels []RelationColumns) bool {
 	for i := range rels {
 		if rels[i].Columns == nil {
@@ -121,9 +118,7 @@ func EncodePath(segments []PathSegment) string {
 	return strings.Join(parts, "/")
 }
 
-// DecodePath ports tree.ts:37-49 exactly: "" -> no segments; split on '/'; each segment is
-// <kind>:<encodeURIComponent(name)>; an unknown kind or a missing ':' is an error (the TS
-// throws).
+// DecodePath splits on '/'; each segment is <kind>:<encodeURIComponent(name)>; an unknown kind or missing ':' is an error.
 func DecodePath(connectionID, encoded string) (NodePath, error) {
 	if encoded == "" {
 		return NodePath{ConnectionID: connectionID, Segments: []PathSegment{}}, nil
@@ -155,9 +150,7 @@ func ValidateTreeNodes(nodes []TreeNode) bool {
 	return true
 }
 
-// ValidateObjectMeta reports whether meta is well-formed, normalizing its four list fields from
-// nil to [] first — json.Unmarshal leaves an absent JSON array as nil, not zod's own
-// always-an-array guarantee, so a valid meta with an empty list must still come back usable.
+// ValidateObjectMeta normalizes the four list fields from nil to [] first: json.Unmarshal leaves an absent array nil.
 func ValidateObjectMeta(meta *ObjectMeta) bool {
 	if meta.Columns == nil {
 		meta.Columns = []ColumnMeta{}

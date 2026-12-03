@@ -55,9 +55,7 @@ type ApiSettings struct {
 	DisableCookieJar bool   `json:"disableCookieJar"`
 }
 
-// DataPatch and CachePatch mirror settings.ts's `.partial()` per-section patch shapes — every leaf
-// is optional, present only when the caller means to change it (SettingsRepo.Set writes only
-// the leaves patched). Appearance's own patch shape is appsettings.AppearancePatch.
+// DataPatch and CachePatch are per-section patch shapes: every leaf is optional and SettingsRepo.Set writes only the leaves patched.
 type DataPatch struct {
 	DefaultPageSize *int `json:"defaultPageSize,omitempty"`
 }

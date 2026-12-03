@@ -22,13 +22,8 @@ type ResponseHistoryEntry struct {
 	StoredBytes int     `json:"storedBytes"`
 }
 
-// ResponseHistoryRequest is the stage-1 request stored beside a response: {{$dynamic}} and
-// non-secret {{name}} substituted, a secret still spelled {{name}} — never the resolved,
-// secret-bearing request httpclient.Send sent. httpclient.Header/Body are reused
-// directly rather than re-declared: their JSON shape already matches
-// packages/shared/domain/http.ts's HttpHeaderWire/HttpBodyWire exactly, and unlike
-// model.SavedRequest (which mirrors a different renderer-owned shape, collections.go) there is no
-// existing type here to keep field-identical to instead.
+// ResponseHistoryRequest is the stage-1 request stored beside a response: {{$dynamic}} and non-secret {{name}} substituted, a secret still spelled {{name}}.
+// httpclient.Header/Body are reused: their JSON matches packages/shared/domain/http.ts's HttpHeaderWire/HttpBodyWire.
 type ResponseHistoryRequest struct {
 	Method  string              `json:"method"`
 	URL     string              `json:"url"`
@@ -36,10 +31,7 @@ type ResponseHistoryRequest struct {
 	Body    httpclient.Body     `json:"body"`
 }
 
-// ResponseHistorySnapshot is one entry's full stored shape — Entry rebuilt from the row's own
-// summary columns (the Get; never duplicated inside snapshot_json), Response the unmodified
-// httpclient.Response (this identity is what makes ResponsePane.vue's source swap a one-line
-// change), and the two storage-cap flags for each side.
+// ResponseHistorySnapshot is one entry's full stored shape: Entry rebuilt from summary columns, the unmodified httpclient.Response, and storage-cap flags per side.
 type ResponseHistorySnapshot struct {
 	Entry                       ResponseHistoryEntry   `json:"entry"`
 	Request                     ResponseHistoryRequest `json:"request"`
@@ -52,9 +44,7 @@ type ResponseHistorySnapshot struct {
 	RequestFieldsElided bool `json:"requestFieldsElided,omitempty"`
 }
 
-// ResponseHistoryRecord is Record's one argument — the bridge/http.go call site builds this
-// directly from HttpSendArgs (stage-1, never resolved) and the httpclient.Response the send just
-// produced.
+// ResponseHistoryRecord is Record's one argument, built from HttpSendArgs (stage-1, never resolved) and the httpclient.Response.
 type ResponseHistoryRecord struct {
 	ItemID        string
 	TabID         string

@@ -2,10 +2,7 @@ package model
 
 import "sort"
 
-// ConnectionFields is the shape both ConnectionsRepo.Insert/Update accept and ConnectionSummary
-// embeds — packages/shared/domain/connection.ts's connectionFieldsSchema, minus `password` (no
-// password field anywhere in this package, enforced by the type itself, same as the TS build's
-// `.omit({password: true})`).
+// ConnectionFields is the shape both ConnectionsRepo.Insert/Update accept and ConnectionSummary embeds; it has no `password` field, enforced by the type.
 type ConnectionFields struct {
 	Name     string  `json:"name"`
 	Kind     string  `json:"kind"`
@@ -53,9 +50,7 @@ type ConnectionFields struct {
 	// McpStatementTimeoutSec bounds each statement an agent runs: seconds, 0 off. A first-class
 	// column, never options: a safety limit must not be settable through options or a URI.
 	McpStatementTimeoutSec int `json:"mcpStatementTimeoutSec"`
-	// tables, views and collections MCP statements may touch, as tableref entries. nil = all,
-	// including ones created later; non-nil (maybe empty) = exactly those. Not applicable to redis, kafka,
-	// s3 or sqs.
+	// MCP-allowed tables, views and collections as tableref entries: nil = all, including later ones; non-nil = exactly those. Not for redis, kafka, s3 or sqs.
 	McpTables []string `json:"mcpTables"`
 	// column review for masking is on. Columns no rule masks and the user has not reviewed are
 	// withheld from MCP results. The reviewed list itself lives in repos.MaskReviewRepo.
@@ -73,9 +68,7 @@ type ConnectionSummary struct {
 	UpdatedAt string `json:"updatedAt"`
 }
 
-// ConnectionState mirrors packages/shared/domain/connection.ts's connectionStateSchema. It is kept
-// in-memory by the connections service (not read from a table) — listed here only as the shared
-// wire type the repo's callers also use.
+// ConnectionState mirrors packages/shared/domain/connection.ts's connectionStateSchema; it is kept in memory by the connections service.
 type ConnectionState struct {
 	ConnectionID  string  `json:"connectionId"`
 	Status        string  `json:"status"`

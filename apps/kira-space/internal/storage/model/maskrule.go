@@ -1,9 +1,6 @@
 package model
 
-// MaskKind mirrors internal/mask's own Kind — kept as a separate string type here rather than
-// imported directly, the same layering internal/mask's own header comment requires (a leaf
-// package, no dependency on storage/model): this package converts between the two by string value
-// at the one seam that needs both (internal/maskrules).
+// MaskKind mirrors internal/mask's Kind as a separate string type: that package is a leaf with no storage/model dependency; internal/maskrules converts by string value.
 type MaskKind string
 
 const (

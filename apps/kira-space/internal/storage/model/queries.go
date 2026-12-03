@@ -12,8 +12,7 @@ type SortTerm struct {
 	Direction string `json:"direction"` // "asc" | "desc"
 }
 
-// The custom codec is what keeps the two arms honest: marshalling never emits the other arm's key,
-// and unmarshalling rejects a value that carries neither (or a malformed one).
+// The custom codec never emits the other arm's key and rejects a value carrying neither.
 type SortSpec struct {
 	Kind  string     // "structured" | "text"
 	Terms []SortTerm // structured only

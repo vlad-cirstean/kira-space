@@ -12,7 +12,5 @@ type WindowBounds = appstorage.WindowBounds
 // shell-minted identity for one workbench.
 type WindowRecord = appstorage.WindowRecord
 
-// WindowModes is this app's own mode vocabulary (workbench/modes.ts's SpaceMode) — an unrecognised
-// or since-removed mode degrades to Default via appstorage.WindowModes.Normalize rather than
-// failing to read/write the row.
+// WindowModes is this app's mode vocabulary; an unrecognised or removed mode degrades to Default via appstorage.WindowModes.Normalize.
 var WindowModes = appstorage.WindowModes{Default: "git", Valid: []string{"git", "automations", "ade", "studio", "api", "docker"}}

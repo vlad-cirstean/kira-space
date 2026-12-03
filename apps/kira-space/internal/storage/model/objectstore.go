@@ -1,8 +1,6 @@
 package model
 
-// ObjectDownloadRequest is domain/objectStore.ts's ObjectDownloadRequest — adapter-side, built by
-// the data-op dispatcher from a decoded NodePath plus the wire's own destPath, never parsed whole
-// at a boundary. DestPath is an absolute local path chosen through the save dialog.
+// ObjectDownloadRequest is built by the data-op dispatcher from a decoded NodePath plus the wire's destPath; DestPath is an absolute local path from the save dialog.
 type ObjectDownloadRequest struct {
 	Path     NodePath
 	DestPath string

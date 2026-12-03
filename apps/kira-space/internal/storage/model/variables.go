@@ -2,9 +2,7 @@ package model
 
 import "fmt"
 
-// VariableScope discriminates which owner an api_variables row belongs to. It is computed on
-// scan from which foreign key is non-null — never a stored column, so there is no second
-// source of the same fact to drift from the CHECK the migration already enforces.
+// VariableScope says which owner a row belongs to; computed on scan from which foreign key is non-null, never stored.
 type VariableScope string
 
 const (
@@ -25,9 +23,7 @@ type Environment struct {
 	File string `json:"file"`
 }
 
-// Value is the empty string whenever IsSecret, and the row's own encrypted-secret column is not a
-// field of this struct at all, so "the list never returns a secret's plaintext or ciphertext" is a
-// property of this type, not of a per-row branch somewhere that could later be forgotten.
+// Value is empty whenever IsSecret and the encrypted-secret column is not a field here, so the list never returns plaintext or ciphertext by type.
 type Variable struct {
 	ID          string        `json:"id"`
 	Scope       VariableScope `json:"scope"`
@@ -41,9 +37,7 @@ type Variable struct {
 	SecretSet bool `json:"secretSet"`
 }
 
-// VariableHistoryEntry is one api_variable_history row's list projection — the same "no secret
-// column here" discipline as Variable above. apivars.Service.RevealHistory is the only path to a
-// secret history entry's plaintext.
+// VariableHistoryEntry is one api_variable_history row's list projection, with no secret column; apivars.Service.RevealHistory is the only path to a secret's plaintext.
 type VariableHistoryEntry struct {
 	ID         string `json:"id"`
 	VariableID string `json:"variableId"`

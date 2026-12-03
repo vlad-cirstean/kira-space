@@ -54,11 +54,8 @@ func IsCollectionItemKind(kind string) bool {
 	return kind == CollectionItemFolder || kind == CollectionItemRequest
 }
 
-// model.SavedRequest is a saved collection request, field-identical to the request half of
-// packages/shared/domain/http.ts's httpRequestTabStateSchema, so the renderer can spread it into
-// tab state. It is not tabs.state_json (the four UI-only pane fields stay out: saving them would
-// make scrolling a pane mark a request dirty) and not httpclient.Body (the wire body drops disabled
-// rows, which a saved request must keep).
+// SavedRequest is a saved collection request, field-identical to the request half of packages/shared/domain/http.ts's
+// httpRequestTabStateSchema so the renderer can spread it into tab state. It omits the UI-only pane fields and keeps disabled rows.
 type SavedRequest struct {
 	Method       string           `json:"method"`
 	URL          string           `json:"url"`

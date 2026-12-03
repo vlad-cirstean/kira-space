@@ -62,10 +62,7 @@ var (
 	definitionOrigins   = map[string]bool{"server": true, "composed": true}
 )
 
-// ValidateObjectDefinition is the explicit check that replaces zod's safeParse,
-// including the .default([]) that keeps a cached definition (with no `sections` key at
-// all) parsing: Sections/Notes/Constraints normalize from nil to [] first, exactly as
-// ValidateObjectMeta does for its own list fields.
+// ValidateObjectDefinition replaces zod's safeParse; Sections/Notes/Constraints normalize from nil to [] first, as ValidateObjectMeta does.
 func ValidateObjectDefinition(def *ObjectDefinition) bool {
 	if def.Notes == nil {
 		def.Notes = []string{}
