@@ -89,14 +89,9 @@ func (e *RepoEntry) startAutoFetch(minutes int) {
 	e.autoFetch.timer = time.AfterFunc(time.Duration(minutes)*time.Minute, e.autoFetchTick)
 }
 
-// EnsureAutoFetch re-reads this entry's settings and arms the timer if the interval is non-zero.
-// Called from Conn.Open when it stores a new hold, and from Registry.ReconcileAutoFetch, the other
-// off-to-on path: a user raising fetch.autoInterval from 0 while the repository is open. startAutoFetch
-// no-ops when a timer runs, the entry is `disabled` (torn down) or `stopped` (permanent failure,
-// cleared by rearmAutoFetch), so redundant calls arm exactly one timer. Also no-ops for an entry that
-// never had a non-quiet acquirer (markAcquiredNonQuiet): ReconcileAutoFetch arms every entry without
-// knowing how it was acquired, and arming one the native git-graph/review UI alone opened
-// (AcquireQuiet) would break that surface's read-only guarantee.
+// EnsureAutoFetch re-reads settings and arms the timer if the interval is non-zero. No-ops when a timer
+// runs, the entry is `disabled` or `stopped`, or it never had a non-quiet acquirer: arming for a quiet-only
+// entry would break the native git-graph UI's read-only guarantee.
 func (e *RepoEntry) EnsureAutoFetch() {
 	if !e.hasNonQuietAcquirer() {
 		return
@@ -107,12 +102,8 @@ func (e *RepoEntry) EnsureAutoFetch() {
 	}
 }
 
-// markAcquiredNonQuiet records that this entry has now had at least one non-quiet (real) acquirer
-// — called by Registry.acquire whenever a call reaches it through Acquire, never AcquireQuiet,
-// whether that construction is brand-new or a reuse of an entry AcquireQuiet built. Idempotent and
-// one-directional: once set, never cleared — a repository that has ever had a real acquirer stays
-// eligible for auto-fetch arming for the rest of this entry's life, even if every current
-// connection happens to be quiet right now.
+// markAcquiredNonQuiet records the first non-quiet (Acquire, not AcquireQuiet) acquirer. One-directional:
+// once set, the entry stays eligible for auto-fetch for life.
 func (e *RepoEntry) markAcquiredNonQuiet() {
 	e.autoFetch.mu.Lock()
 	e.autoFetch.everAcquiredNonQuiet = true

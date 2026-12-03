@@ -229,16 +229,13 @@ func (e *RepoEntry) anchorAll(ctx context.Context, at string, cs []gitreview.Com
 	return out, nil
 }
 
-// anchorOne resolves one comment in three tiers:
-//
-//  0. blobOID(at, c.Path) == c.AnchorBlobOID: byte-identical, exact.
-//  1. merge-base --is-ancestor c.AnchorSHA at exits 0: an ordinary git diff maps the range forward
-//     through gitreview.ProjectRanges; a non-empty result is projected (unioned, since a projection
-//     can split a range across an insertion), an empty one is removed.
-//  2. exit 1 (unreachable but present, the common rewrite case) or 128 (pruned): stale, with the
-//     original range and sha reported rather than guessed. Any other exit is the classified error.
-//
-// A working-origin comment skips the tiers: anchor "uncommitted", stored range.
+// anchorOne resolves a comment in tiers:
+//  0. blobOID(at, c.Path) == c.AnchorBlobOID: exact.
+//  1. merge-base --is-ancestor c.AnchorSHA at exits 0: diff and gitreview.ProjectRanges project the range
+// (unioned); empty means removed.
+//  2. exit 1 (unreachable) or 128 (pruned): stale, original range and sha kept. Other exits are the
+// classified error.
+// Working-origin comments skip tiers: anchor "uncommitted", stored range.
 func (e *RepoEntry) anchorOne(
 	ctx context.Context, at string, c gitreview.Comment,
 	lineCounts map[string]int, patches map[string][]porcelain.DiffHunk,

@@ -62,11 +62,8 @@ func (e *RepoEntry) runOne(ctx context.Context, args []string) ([]byte, error) {
 	return out, err
 }
 
-// runAllowingExit is runOne over the same read gate, but classifies through gitclient.Classify
-// only when the resulting ExitCode is outside ok — used by callers,
-// each with its own reason at the call site for which exit codes are ordinary outcomes rather
-// than failures: merge-tree (0 or 1 — a conflict prediction is a successful prediction),
-// and `rev-parse --verify` (0 or 1 — a ref that does not exist is an answer, not an error).
+// runAllowingExit classifies through gitclient.Classify only when ExitCode is outside ok: merge-tree (0 or
+// 1, a conflict prediction succeeded) and `rev-parse --verify` (0 or 1, a missing ref is an answer).
 func (e *RepoEntry) runAllowingExit(ctx context.Context, args []string, ok ...int) (gitclient.Result, error) {
 	var res gitclient.Result
 	err := e.Repo.Read(ctx, func(ctx context.Context) error {
@@ -152,11 +149,9 @@ func resolveFrom(parents []string, parentIndex int) (*string, error) {
 	return &p, nil
 }
 
-// CommitDetail is commit.detail's own query: the metadata `show` first (its parents are what the
-// other two spawns diff from), then the body/signature `show` and the two diff-tree invocations
-// concurrently — three of the repo's four read slots, the deliberate trade that keeps one detail
-// request fast without letting five concurrent ones spawn fifteen processes. Server-side cached;
-// dropped for this sha:parentIndex, or the whole cache, only on refsChanged (entry.go's note).
+// CommitDetail: the metadata `show` first (parents drive the diffs), then body/signature `show` and two
+// diff-tree calls concurrently: three of four read slots, so one detail is fast while five concurrent ones
+// do not spawn fifteen processes. Cached; dropped per sha:parentIndex or whole on refsChanged.
 func (e *RepoEntry) CommitDetail(ctx context.Context, sha string, parentIndex int) (porcelain.CommitDetail, error) {
 	if cached, ok := e.detail.get(sha, parentIndex); ok {
 		return cached, nil

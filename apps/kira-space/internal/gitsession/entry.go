@@ -14,11 +14,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// ErrRepoTornDown is returned by whatever still reaches a RepoEntry after its own teardown() ran
-// — Registry.Close() tears entries down regardless of refcount, so a request still
-// in flight at process shutdown can observe this instead of a nil-map panic or a double-close.
-// gitrpc's mapGitError maps it to E_BAD_REQUEST, same as ErrRepoNotHeld; the response is
-// delivered nowhere anyway, since the socket is already closing.
+// ErrRepoTornDown is returned to requests still reaching a RepoEntry after teardown (Registry.Close tears
+// down regardless of refcount), instead of a nil-map panic or double-close. gitrpc maps it to
+// E_BAD_REQUEST, like ErrRepoNotHeld.
 var ErrRepoTornDown = errors.New("gitsession: repository entry has been torn down")
 
 // Watcher is the minimal seam RepoEntry needs from a repo watcher — gitclient.RepoWatcher
@@ -50,14 +48,9 @@ type RepoEntry struct {
 	watcher Watcher
 
 	mu sync.Mutex
-	// subs is keyed by subscriptionID, not ConnID: two concurrent Subscribe calls for the SAME conn
-	// (a real case — conn.Open's own two-repo.open-requests race in conn.go) used to collide on a
-	// shared ConnID key, so the second call's entry silently overwrote the first's, orphaning its
-	// goroutine; whichever call's own unsubscribe fired first then deleted-and-closed whatever
-	// currently occupied that slot — the OTHER call's subscriber — leaving the map with zero
-	// entries for this repo/conn pair until the next repo.open, with no repo.changed delivery in
-	// between. subscriptionID is unique per Subscribe call and never reused, so each call's own
-	// unsubscribe can only ever find, remove and close its own entry.
+	// subs is keyed by subscriptionID, not ConnID: two concurrent Subscribes for one conn (conn.Open race)
+	// collided on a shared key, orphaning the first and letting the first unsubscribe close the other's
+	// subscriber. subscriptionID is unique per call, so each unsubscribe removes only its own entry.
 	subs      map[subscriptionID]*subscriber
 	nextSubID subscriptionID
 	life      context.Context // cancelled first in teardown; bounds background passes
@@ -79,11 +72,8 @@ type RepoEntry struct {
 	// meta caches remotes, origin HEAD and config reads for entryMetaTTL; invalidateAfterWrite drops it.
 	meta *entryMeta
 
-	// cacheGen is F10's own generation counter: bumped by invalidateAfterWrite and note's own
-	// refsChanged branch, alongside (and for the same reason as) every cache drop those two already
-	// make. A reader captures cacheGeneration() before spawning its own work and only writes back
-	// if it still matches afterward — see
-	// CommitDetail/Stacks/mergeBase/Refs/statusAndInProgress's own call sites.
+	// cacheGen is bumped by invalidateAfterWrite and note's refsChanged branch alongside every cache drop.
+	// A reader captures cacheGeneration() before its work and writes back only if unchanged.
 	cacheGen atomic.Uint64
 
 	// headMu guards head/headStale, separate from mu (subs' own lock): every read/status/pre-flight
@@ -130,11 +120,8 @@ type RepoEntry struct {
 	// crSync keeps the persisted change request index in step with the host; nil without a store.
 	crSync *crSyncer
 
-	// isOpen is the cross-window query, threaded in from Registry.IsOpen — a plain func,
-	// the same "this package imports only gitclient/gitreview/stdlib, so a cross-entry fact reaches
-	// here as a closure, never as a *Registry field" discipline settings/repoSettingsGet already
-	// follow. nil-safe: every call site checks for nil before calling (a RepoEntry built directly
-	// by an older test never worries about worktree cross-window checks in the first place).
+	// isOpen is the cross-window query from Registry.IsOpen, a closure because this package imports only
+	// gitclient/gitreview/stdlib. nil-safe: call sites check before calling.
 	isOpen func(repoID string) bool
 
 	// opLog is the app-wide op log; nil turns logging off.
@@ -143,12 +130,9 @@ type RepoEntry struct {
 	done chan struct{}
 }
 
-// skipInitialAutoFetch is the construction-time opt-out: true only for
-// Registry.AcquireQuiet, whose one caller (Conn.Open, for a Conn with noAutoFetch set — the native
-// git-graph mount) must never be what arms a brand-new entry's auto-fetch timer. It affects ONLY
-// this first-construction moment: a later, ordinary Open of the SAME (already-existing) entry still
-// arms it normally through EnsureAutoFetch's own off→on path — this parameter never
-// suppresses that, since it is read exactly once, here, and never stored on the entry itself.
+// skipInitialAutoFetch is the construction-time opt-out, true only for Registry.AcquireQuiet (the native
+// git-graph mount). It affects only first construction; a later ordinary Open still arms via
+// EnsureAutoFetch. Read once, never stored.
 func newRepoEntry(
 	summary gitclient.RepoSummary, repo *gitclient.Repo, w Watcher,
 	settings func() ([]string, int, string), repoSettingsGet func(string) (model.GitRepoSettings, error),
@@ -195,11 +179,8 @@ func newRepoEntry(
 	return e
 }
 
-// RepoSettings is the resolution point: entry.go's callers (graph.go/review.go/remote.go)
-// use this instead of a hardcoded constant when a request's own optional field is empty. Falls
-// back to the schema's own defaults (never errors, never panics) when repoSettingsGet is nil (a
-// RepoEntry constructed directly by a test) or the storage read itself fails — the same "fail
-// closed to a known-good value" discipline storage/repos.leaf already applies one layer down.
+// RepoSettings is the resolution point when a request's optional field is empty. Falls back to the schema
+// defaults (never errors or panics) when repoSettingsGet is nil or the storage read fails.
 func (e *RepoEntry) RepoSettings() model.GitRepoSettings {
 	if e.repoSettingsGet == nil {
 		return model.DefaultGitRepoSettings()
@@ -332,13 +313,11 @@ func (e *RepoEntry) setHead(h gitclient.HeadState) {
 	e.headMu.Unlock()
 }
 
-// invalidateAfterWrite drops what a completed local write can have invalidated, without waiting
-// for the watcher's debounced signal: the four drops note() makes on refsChanged. A second line
-// of defence for this app's own writes when a watch was lost (a watch Add can fail with EMFILE;
-// ErrEventOverflow is documented). The watcher stays the only thing that notices writes made outside
-// this app and fans repo.changed out. It emits no event (a second emitter would double every event)
-// and marks no Walk stale (Walks are per connection; reaching into them would invert the
-// dependency). cacheGeneration returns the entry's current cache generation (see cacheGen).
+// invalidateAfterWrite drops what a completed local write can invalidate (the four drops note() makes on
+// refsChanged) without waiting for the debounced watcher signal: a second line of defence when a watch was
+// lost (EMFILE, ErrEventOverflow). The watcher alone notices outside writes and fans repo.changed out.
+// Emits no event (double events) and marks no Walk stale (Walks are per connection). cacheGeneration
+// returns the current generation.
 func (e *RepoEntry) cacheGeneration() uint64 {
 	return e.cacheGen.Load()
 }
@@ -410,11 +389,9 @@ func (e *RepoEntry) errIfTornDown() error {
 	return nil
 }
 
-// teardown stops the watcher, waits for pump to drain, stops every remaining subscriber, and closes
-// the cat-file session if one was ever started — called by Registry once refcount and linger both
-// say the entry is done, or unconditionally by Registry.Close() at shutdown regardless of refcount.
-// Idempotent: Registry.Close no longer needs to be the only caller, since a concurrent
-// Subscribe/CatFile now sees tornDown rather than racing the map/session this function clears.
+// teardown stops the watcher, drains pump, stops subscribers, closes the cat-file session. Called when
+// refcount and linger say done, or by Registry.Close regardless. Idempotent: concurrent Subscribe/CatFile
+// see tornDown.
 func (e *RepoEntry) teardown() {
 	e.mu.Lock()
 	if e.tornDown {

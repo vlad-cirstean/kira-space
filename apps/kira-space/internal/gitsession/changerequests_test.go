@@ -38,11 +38,8 @@ func (fakeGhLocator) Locate(string) (string, []string, bool) {
 	return "/usr/local/bin/gh", []string{"/usr/local/bin/gh"}, true
 }
 
-// countingGhRunner answers `--version`/`auth status` as always-ok (so Discovery.Status is always
-// "ok"), and every `api` call with whatever apiResult is currently set to — swappable mid-test so a
-// scenario can flip from a normal response to a rate-limited one. calls counts every invocation
-// of ANY kind, exactly what the zero-spawn assertion (gitrpc, next step) needs; this file
-// only needs the "was the api call actually skipped" half of that same counter.
+// countingGhRunner answers `--version`/`auth status` ok and every `api` call with the swappable apiResult
+// (normal to rate-limited). calls counts all invocations for zero-spawn assertions.
 type countingGhRunner struct {
 	calls     int32
 	apiResult github.Result
@@ -226,12 +223,9 @@ func TestRefsChanged_StaleRefreshIsSingleFlight(t *testing.T) {
 
 // --- the eager purge pass is min-gap throttled -----------------------------------------------------
 
-// TestGhState_EagerPurgeAllowed_ThrottlesRapidCalls: note()'s own refsChanged handler calls drop()
-// (dropping the snapshot) immediately before scheduling eagerResolveClosedBranches, on EVERY
-// refsChanged — an interactive rebase's dozen-plus signals, or a single `git fetch --prune`, used
-// to re-trigger a fresh bulk gh fetch on every one, with nothing anywhere in this path
-// throttling it. eagerPurgeAllowed is the gate eagerResolveClosedBranches now checks first, before
-// any other work.
+// note()'s refsChanged handler drops the snapshot and schedules eagerResolveClosedBranches on every
+// refsChanged (rebase signals, `git fetch --prune`), re-triggering a bulk gh fetch each time.
+// eagerPurgeAllowed throttles it.
 func TestGhState_EagerPurgeAllowed_ThrottlesRapidCalls(t *testing.T) {
 	t.Parallel()
 	s := newHostState()
@@ -368,13 +362,8 @@ func TestResolveBranchPr_NeverPurgesOnOpen(t *testing.T) {
 	}
 }
 
-// ResolveBranchChangeRequest used to read the snapshot cache (snapshotGet) but never called
-// ensureSnapshot, the one thing that populates it — ensureSnapshot had zero callers anywhere in
-// the tree. This proves the fix: the first resolve pays the one-time Discovery probe plus the one
-// bulk fetch (three gh runner invocations total, matching TestOpenPulls_ArgvGoldenAndEarlyStop's
-// own golden argv — page 1 alone, since three entries is well under per_page); every OTHER branch
-// resolved after that costs ZERO further gh runner invocations, served entirely from the now-warm
-// snapshot.
+// ResolveBranchChangeRequest never called ensureSnapshot. The first resolve costs the Discovery probe plus
+// one bulk fetch (three gh invocations, page 1 only); every other branch costs zero.
 func TestResolveBranchPr_ColdCacheCostsOneBulkFetchForManyBranches(t *testing.T) {
 	t.Parallel()
 	f := newGhTestFixture(t, "https://github.com/acme/widgets.git")
@@ -398,11 +387,8 @@ func TestResolveBranchPr_ColdCacheCostsOneBulkFetchForManyBranches(t *testing.T)
 	}
 }
 
-// forkSnapshotGhRunner is TestResolveBranchPr_SnapshotForkPrNotBadgedOntoSameNamedLocalBranch's own
-// fake: the repo-wide open-PR snapshot (`pulls?state=open`) answers with one PR on branch "main"
-// but from a FORK (head.repo.owner.login "forker", not this repo's own "acme") — the per-branch,
-// server-side-filtered query (`pulls?head=acme:main`) correctly answers empty, exactly as real
-// GitHub would for a query that names a different owner than the fork's.
+// forkSnapshotGhRunner: the open-PR snapshot returns a PR on "main" from a fork ("forker", not "acme"); the
+// per-branch query `pulls?head=acme:main` correctly answers empty.
 type forkSnapshotGhRunner struct{ calls int32 }
 
 func (r *forkSnapshotGhRunner) Run(_ context.Context, _ string, spec github.Spec) (github.Result, error) {
@@ -426,12 +412,8 @@ func (r *forkSnapshotGhRunner) Run(_ context.Context, _ string, spec github.Spec
 
 func (r *forkSnapshotGhRunner) count() int { return int(atomic.LoadInt32(&r.calls)) }
 
-// TestResolveBranchPr_SnapshotForkPrNotBadgedOntoSameNamedLocalBranch is the regression proof:
-// the repo-wide open-PR snapshot loop used to match a fork's PR onto a
-// local branch of the same name by HeadRef alone, with no owner check — a fork's own "main" PR
-// would badge onto this repo's local "main" branch even though they are unrelated. It must instead
-// fall through to the per-branch query (the one that already filters correctly, server-side) and
-// answer "no PR" once that also finds nothing.
+// Regression: the snapshot matched a fork's PR onto a same-named local branch by HeadRef alone. It must
+// fall through to the per-branch query and answer "no PR".
 func TestResolveBranchPr_SnapshotForkPrNotBadgedOntoSameNamedLocalBranch(t *testing.T) {
 	t.Parallel()
 	reg := NewRegistry(githubRemoteRunner{url: "https://github.com/acme/widgets.git"})
@@ -484,12 +466,8 @@ func TestResolveCommitPr_NonGitHubRemoteNeverSpawns(t *testing.T) {
 
 // --- single-flight on a cold-cache snapshot fetch ---------------------------------------------------
 
-// singleFlightGhRunner is TestEnsureSnapshot_SingleFlightOnColdCache's own fake Runner. Every "api"
-// call whose path is the repo-wide open-PR snapshot's own (`pulls?state=open`) is counted; the
-// FIRST one to arrive blocks on release until the test lets it through, so the test can reliably
-// get many goroutines racing ensureSnapshot's own cache-miss branch at once before any of them
-// finishes — a second (bug-reproducing) call to this same endpoint would return immediately
-// rather than blocking, so it shows up as an extra count rather than a deadlock.
+// singleFlightGhRunner counts snapshot calls (`pulls?state=open`); the first blocks on release so many
+// goroutines race the cache miss. A second call shows as an extra count, not a deadlock.
 type singleFlightGhRunner struct {
 	mu            sync.Mutex
 	snapshotCalls int
@@ -525,12 +503,9 @@ func (r *singleFlightGhRunner) snapshotCallCount() int {
 	return r.snapshotCalls
 }
 
-// TestEnsureSnapshot_SingleFlightOnColdCache: PR_ENSURE_SNAPSHOT_CONCURRENCY
-// (packages/git-ui/src/state/pr.ts) fires up to 6 concurrent branch.resolveChangeRequest RPCs to
-// warm a branch picker on a cold cache, and without claimSnapshotFetch/finishSnapshotFetch all 6 ran
-// a full OpenPulls fetch. The test fires 6 concurrent ensureSnapshot calls, holds the first fetch
-// open until every goroutine reached the cache-miss branch, then releases it, and asserts the
-// snapshot endpoint was hit once and every caller got the same snapshot.
+// The branch picker fires up to 6 concurrent resolveChangeRequest RPCs on a cold cache; without
+// claimSnapshotFetch/finishSnapshotFetch all 6 ran a full OpenPulls fetch. Asserts one snapshot hit and a
+// shared snapshot.
 func TestEnsureSnapshot_SingleFlightOnColdCache(t *testing.T) {
 	t.Parallel()
 	reg := NewRegistry(githubRemoteRunner{url: "https://github.com/acme/widgets.git"})

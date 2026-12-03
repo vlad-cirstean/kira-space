@@ -106,11 +106,9 @@ func nonNil[T any](s []T) []T {
 	return s
 }
 
-// mergeBase is `merge-base <base> <branch>` — exit 0 the shared ancestor sha, exit 1 "unrelated",
-// anything else a classified error. sharesHistory (review.go) is now a thin wrapper over this: one
-// helper, two callers, one spawn. Cached by (base, branch) ref-name pair through e.mergeBases
-// (cache.go), dropped whole on refsChanged/invalidateAfterWrite exactly like refs/stack — an
-// error is never cached (only a genuine exit-0/exit-1 result is a stable, cacheable fact).
+// mergeBase is `merge-base <base> <branch>`: exit 0 the ancestor sha, exit 1 "unrelated", else a classified
+// error. Cached by ref-name pair (cache.go), dropped whole on refsChanged/invalidateAfterWrite; errors are
+// never cached.
 func (e *RepoEntry) mergeBase(ctx context.Context, base, branch string) (string, bool, error) {
 	if v, ok := e.mergeBases.get(base, branch); ok {
 		return v.sha, v.ok, nil
@@ -153,13 +151,9 @@ func (e *RepoEntry) branchTip(ctx context.Context, branch string) (string, error
 	return ref.ObjectID, nil
 }
 
-// blobOID resolves rev:path's current blob oid via the cat-file batch session, "" (not an error)
-// for a path that does not exist there — the natural comparand for tier 0: the empty string vs. a
-// record's own empty string (ContentAbsent) is "still deleted", "unchanged" with no special case.
-// (queries.go's Blob, the same class of bug): a newline anywhere in `full` (rev included) desyncs
-// the persistent --batch-check session's one-line-in-one-line-out protocol for every later caller
-// sharing it, silently, for the life of the RepoEntry — routed through CheckOneShot instead, the
-// --batch-check counterpart of readCurrentContent's own ReadOneShot fallback below.
+// blobOID resolves rev:path's blob oid via the cat-file batch session; "" (not an error) when the path does
+// not exist, so "still deleted" compares equal with no special case. A newline in `full` desyncs the
+// one-line-in/one-line-out --batch-check session for all later callers, so route through CheckOneShot.
 func (e *RepoEntry) blobOID(ctx context.Context, rev, path string) (string, error) {
 	session := e.CatFile()
 	if session == nil {
@@ -182,12 +176,8 @@ func (e *RepoEntry) blobOID(ctx context.Context, rev, path string) (string, erro
 	return info.OID, nil
 }
 
-// blobOIDs resolves the current blob oid for every path in paths, at rev, in ONE --batch-check
-// round trip rather than one per path — RangeFiles' own review-status loop is the one caller that
-// needs many of these at once, and a long-lived branch review with hundreds of previously-reviewed
-// files paid one serialized pipe round trip per file before this. Same "" (not an error) contract
-// as blobOID for a path that does not exist at rev; the returned slice is the same length as paths,
-// in the same order.
+// blobOIDs resolves blob oids for paths in one --batch-check round trip (a hundreds-of-files review paid
+// one per file). "" for missing paths; result matches paths in length and order.
 func (e *RepoEntry) blobOIDs(ctx context.Context, rev string, paths []string) ([]string, error) {
 	if len(paths) == 0 {
 		return nil, nil
@@ -230,12 +220,8 @@ func (e *RepoEntry) blobOIDs(ctx context.Context, rev string, paths []string) ([
 	return oids, nil
 }
 
-// readCurrentContent reads rev:path's content through the cat-file batch session, or the one-shot
-// fallback for a path the batch protocol cannot express (a newline in the path) — mirrors
-// RepoEntry.Blob's own two-path shape. ReadOneShot's own ObjectInfo never carries an OID (a
-// one-shot `git show` has none to report), so the rare newline-in-rev path pays its own extra
-// CheckOneShot call instead — still strictly fewer round trips than the two full Read+Check pairs
-// the pre-fix code paid even in the common case.
+// readCurrentContent reads rev:path via the cat-file batch session, or the one-shot fallback for a newline
+// in the path. ReadOneShot carries no OID, so that rare path pays an extra CheckOneShot.
 func (e *RepoEntry) readCurrentContent(ctx context.Context, rev, path string) (string, []byte, error) {
 	session := e.CatFile()
 	if session == nil {
@@ -270,13 +256,9 @@ func countLines(content []byte) int {
 	return n
 }
 
-// readSnapshotSource resolves tip:path's content and classifies it exactly as a snapshot is
-// classified at mark time: ContentAbsent for a path git cannot resolve there, ContentTooLarge over
-// the cap (either MaxSnapshotBytes or the cat-file session's own 10 MiB gate), ContentBinary via
-// the NUL sniff, else ContentText with the content and its line count. Only ContentText's
-// content/lineCount are meaningful; every other kind returns (kind, nil, 0, nil). Also returns the
-// blob's own OID whenever content was read — readCurrentContent's own doc comment explains why
-// this piggybacks for free; "" for every kind that never called readCurrentContent's content path.
+// readSnapshotSource classifies tip:path as at mark time: ContentAbsent, ContentTooLarge (MaxSnapshotBytes
+// or the cat-file 10 MiB gate), ContentBinary (NUL sniff), else ContentText with content and line count.
+// Other kinds return (kind, nil, 0, nil). Also returns the blob OID whenever content was read.
 func (e *RepoEntry) readSnapshotSource(ctx context.Context, tip, path string) (gitreview.ContentKind, []byte, int, string, error) {
 	oid, content, err := e.readCurrentContent(ctx, tip, path)
 	if err != nil {
@@ -348,17 +330,13 @@ func (e *RepoEntry) parseAndResolve(ctx context.Context, raw []byte) (porcelain.
 }
 
 // FileDelta is the three-tier "what changed since you reviewed" selection:
-//
-//  0. blob-oid equality: exact, no diff, and the only tier that answers correctly when the
-//     snapshot commit is pruned and the content unchanged.
-//  1. merge-base --is-ancestor: the snapshot sha is reachable, an ordinary git diff is exact, and
-//     the stored blob is never read.
-//  2. diff --no-index against the decompressed stored blob: history was rewritten (exit 1, amend
-//     or rebase or squash) or the sha is pruned (exit 128). A non-text snapshot has nothing to
-//     diff against: snapshotUnavailable.
-//
-// Do not collapse to two tiers: tier 0 is the only correct answer for pruned and unchanged, and it
-// keeps RangeFiles from spawning a diff per file.
+//  0. blob-oid equality: exact, no diff; the only tier correct when the snapshot commit is pruned and
+// content unchanged.
+//  1. merge-base --is-ancestor: snapshot sha reachable, ordinary git diff exact, stored blob never read.
+//  2. diff --no-index against the decompressed stored blob: history rewritten (exit 1) or sha pruned (128).
+// A non-text snapshot has nothing to diff: snapshotUnavailable.
+// Do not collapse to two tiers: tier 0 is the only correct answer for pruned and unchanged, and it keeps
+// RangeFiles from spawning a diff per file.
 func (e *RepoEntry) FileDelta(ctx context.Context, branch, path string, rec gitreview.FileRecord, snapshot []byte, tip string) (deltaResult, error) {
 	currentOID, err := e.blobOID(ctx, tip, path)
 	if err != nil {
@@ -388,11 +366,9 @@ func (e *RepoEntry) FileDelta(ctx context.Context, branch, path string, rec gitr
 		if err != nil {
 			return deltaResult{}, err
 		}
-		// parseAndResolve's own MaxPatchBytes gate returns a zero-value ParsedBody (no hunks) for
-		// BodyTooLarge, `rec.LineCount + sumHunkDelta(nil)` silently equals rec.LineCount — the
-		// SNAPSHOT's line count for a file that ancestorRes.ExitCode == 0 already proved changed.
-		// The slow path and the noSnapshot path both already measure the real count directly; do
-		// the same here instead of estimating from hunks that were never parsed.
+		// A too-large patch yields a zero-value ParsedBody, so `rec.LineCount + sumHunkDelta(nil)` would
+		// equal the snapshot's count for a changed file. Measure the real count directly, as the slow and
+		// noSnapshot paths do.
 		currentLineCount := rec.LineCount + sumHunkDelta(parsed.Hunks)
 		if rec.ContentKind != gitreview.ContentText {
 			// A non-text record stores LineCount 0, so hunk arithmetic over it is meaningless
@@ -720,12 +696,9 @@ const (
 	markChunkBytes = 16 << 20
 )
 
-// MarkFiles is whole-file MarkFile over several paths: the branch tip resolves once, so every file
-// shares one reviewedAtSha. Returns records in path order. Lock order: paths are processed in
-// sorted order and a chunk takes each path's lock just before preparing it, holding them until its
-// write, so locks cover only consumed paths. Every other holder (MarkFile, working review,
-// removed-line capture) holds exactly one path lock and takes no second, so a waiting chunk never
-// closes a cycle.
+// MarkFiles is MarkFile over several paths with one reviewedAtSha. Records in path order. Lock order:
+// sorted paths, each lock taken just before preparing it and held until the chunk's write. Every other
+// holder takes one path lock, so no cycle.
 func (e *RepoEntry) MarkFiles(ctx context.Context, branch string, paths []string, reviewed bool) ([]gitreview.FileRecord, error) {
 	tip, err := e.branchTip(ctx, branch)
 	if err != nil {
@@ -830,12 +803,9 @@ func (e *RepoEntry) prepareMark(ctx context.Context, tip, branch, path string, r
 		}
 	}
 
-	// "given absent => the whole file" is a state, not a materialized range. Materializing it as
-	// gitreview.Expand(currentLineCount) and relying on normalizeState's CountLines(next) == lineCount
-	// fold breaks for a file that snapshots at lineCount 0 (deleted at the tip, binary, too large,
-	// empty): Expand(0) is nil, so normalizeState reads an empty range set as "partial" with no ranges,
-	// reviewFileStatus maps that to "none", and the file can never be marked reviewed. Set directly
-	// here, independent of whether the file has lines.
+	// "given absent => whole file" is a state, not a materialized range: Expand(0) is nil for a zero-line
+	// file (deleted, binary, too large, empty), which normalizeState reads as "partial" with no ranges, so
+	// the file could never be marked reviewed. Set directly.
 	var state string
 	var storedRanges []gitreview.LineRange
 	if ranges == nil {

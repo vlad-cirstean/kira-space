@@ -14,14 +14,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 )
 
-// ErrInvalidOpArg mirrors gitrpc's own validRefArg (review.go): every read-side RPC that lets a
-// client-supplied ref/sha/name reach a git argv already runs it through validRefArg first
-// (non-empty, no leading "-") before "the one entrance a client-supplied ref name reaches an argv"
-// — op.run's own write path never had the same guard, even though its prepare* functions below
-// splice OpRequest fields into argv exactly the same way. A value beginning with "-" would be read
-// by git as a flag of its own rather than the name/rev/sha it is meant to be — many git
-// subcommands scan their WHOLE argv for dash-prefixed tokens, not just a leading one, so this
-// applies at every position, not only the first.
+// ErrInvalidOpArg: read-side RPCs run client ref/sha/name through validRefArg (non-empty, no leading "-");
+// op.run's write path lacked it though prepare* splice fields into argv the same way. A leading "-" would
+// be read by git as a flag, at any argv position.
 var ErrInvalidOpArg = errors.New("gitsession: op.run: argument must not be empty or begin with '-'")
 
 // validOpArg is ErrInvalidOpArg's own check, called at each prepare* function's own point of use
@@ -35,13 +30,10 @@ func validOpArg(field, value string) error {
 	return nil
 }
 
-// OpRequest is op.run's own request — the Go decode of @kira/git-ipc's own fifteen-member
-// OpRequest union, flattened into one struct (a field absent from the wire JSON for a given kind
-// simply decodes to its zero value, which no served kind's Prepare function ever reads). Only
-// fields the thirteen kinds opTable serves actually need are declared — two of OpRequest's
-// fifteen kinds (tagPush/tagDeleteRemote) are unserved and unassigned (: blocked on RunOp's own
-// write path having no askpass wiring), and their own fields are never decoded here at all, since
-// opTable rejects an unlisted kind before any field is read.
+// OpRequest decodes @kira/git-ipc's OpRequest union into one struct (absent fields decode to zero values no
+// served Prepare reads). Only fields of the thirteen served kinds are declared; tagPush/tagDeleteRemote are
+// unserved (no askpass wiring in RunOp's write path), and opTable rejects unlisted kinds before any field
+// is read.
 type OpRequest struct {
 	Kind string `json:"kind"`
 
@@ -80,13 +72,10 @@ type OpRequest struct {
 	// host-side against a fresh recompute. A pointer: the wire's own `string | undefined`.
 	ConfirmToken *string `json:"confirmToken,omitempty"` // worktreeRemove
 
-	// Path is worktreeAdd's target path and worktreeRemove's target worktree, both absolute (the
-	// client always resolves against basePath/the repo root before sending).
-	// Mode/Branch/StartPoint/Force above are ALL reused as-is for the two new kinds:
-	// Mode carries worktreeAdd's "existingBranch"|"newBranch"|"detach", Branch its branch name,
-	// StartPoint its explicit commit-ish, and Force worktreeRemove's own client-claimed force —
-	// though prepareWorktreeRemove never trusts that claim, recomputing it fresh from the
-	// server-side preflight verdict instead (the fail-safe-over-fail-open principle).
+	// Path is worktreeAdd's target path and worktreeRemove's worktree, absolute (the client resolves
+	// against the repo root). Mode/Branch/StartPoint/Force are reused: Mode is
+	// "existingBranch"|"newBranch"|"detach"; prepareWorktreeRemove ignores the client's Force and
+	// recomputes it from the preflight verdict (fail safe).
 	Path string `json:"path,omitempty"` // worktreeAdd, worktreeRemove
 }
 
@@ -131,13 +120,10 @@ type prepared struct {
 // opSpec is one opTable entry.
 type opSpec struct {
 	Prepare func(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error)
-	// Reclassify: nil for kinds that do not need it (fourteen of seventeen served kinds). When set, it
-	// runs after the write loop and after RunOp's post-write statusAndInProgress read (reusing that
-	// read), with the raw OpError from stderr-only classification (nil on clean exit), the fresh
-	// porcelain.StatusResult and the fresh *gitpreflight.InProgressOperation (nil when none). An empty
-	// cherry-pick differs from other clean-tree pick failures only by CHERRY_PICK_HEAD still being set,
-	// which lives in the in-progress classification, not status output. Returns the OpError RunOp
-	// reports; a kind without Reclassify keeps the stderr-only result.
+	// Reclassify is nil for most kinds. When set it runs after the write loop and RunOp's post-write status
+	// read, with the stderr-only OpError (nil on clean exit), fresh status and in-progress operation. An
+	// empty cherry-pick differs only by CHERRY_PICK_HEAD, in the in-progress classification. Returns the
+	// OpError RunOp reports.
 	Reclassify func(opErr *OpError, status porcelain.StatusResult, inProgress *gitpreflight.InProgressOperation) *OpError
 }
 
@@ -158,13 +144,10 @@ var opTable = map[string]opSpec{
 	"worktreeRemove": {Prepare: prepareWorktreeRemove},
 }
 
-// prepareCheckout is checkout's Prepare, widened by auto-stash: when op.AutoStash is set, a
-// whole-tree `stash push [-u]` argv is prepended to the switch argv, so both run in order under
-// RunOp's single e.Repo.Write acquisition (runWriteArgvList): no window where the tree is stashed
-// and the switch never happened. If the switch fails after the stash succeeded (a real git
-// conflict, not a race), RunOp appends the exact stash ref to the error (autoStashApplied). It
-// never pops back: the entry stays in the stash list tagged with the current branch via git's
-// reflog-subject convention; cross-branch apply is the deliberate, user-initiated recovery.
+// prepareCheckout with AutoStash prepends a whole-tree `stash push [-u]` to the switch argv, both under
+// RunOp's one e.Repo.Write (runWriteArgvList), so no window where the tree is stashed and the switch never
+// ran. If the switch fails after the stash, RunOp appends the stash ref to the error (autoStashApplied).
+// Never pops back: cross-branch apply is the user's recovery.
 func prepareCheckout(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error) {
 	// op.Target reaches SwitchArgs/SwitchDetachArgs/SwitchCreateTrackingArgs as a bare argv token
 	// below — unresolved (the "sha" fallback in resolveCheckoutTarget) when it does not match a
@@ -383,11 +366,9 @@ func prepareStashBranch(ctx context.Context, e *RepoEntry, op OpRequest) (prepar
 	return prepared{argvList: [][]string{gitops.StashBranchArgs(op.Branch, op.Index)}}, nil
 }
 
-// reclassifyStashPop is stashPop's/stashApply's own Reclassify. A conflicting pop/apply writes to
-// stdout and leaves stderr EMPTY — ClassifyOpError's stderr-only path already misclassified this
-// as "Unknown"; the post-write status read-back RunOp already fetches is what tells a real conflict
-// apart from every other non-zero exit here. The third parameter is unused here — an empty
-// cherry-pick is the only kind that needs it.
+// reclassifyStashPop: a conflicting pop/apply writes to stdout and leaves stderr empty, so the stderr-only
+// ClassifyOpError said "Unknown"; the post-write status read tells a real conflict apart. The third
+// parameter is unused.
 func reclassifyStashPop(opErr *OpError, status porcelain.StatusResult, _ *gitpreflight.InProgressOperation) *OpError {
 	if opErr == nil {
 		return nil
@@ -404,14 +385,9 @@ func reclassifyStashPop(opErr *OpError, status porcelain.StatusResult, _ *gitpre
 	// generic table caught that is not the untracked remap above) passes through unchanged.
 }
 
-// runWriteArgvList runs every argv in argvList, in order, under ONE e.Repo.Write acquisition
-// — closes the window a per-argv Write left open for another window's own
-// write to interleave between two argvs that are meant to happen as one unit (e.g. the auto-stash
-// checkout's own `stash push` immediately followed by `switch` — prepareCheckout's own doc comment
-// already claimed this atomicity; it did not hold before this fix). Stops at the first
-// classified failure without running the rest; failedAt is that argv's own index, -1 if every argv
-// completed cleanly. A cancelled ctx or a genuine spawn failure comes back as a real Go error,
-// exactly like runWriteArgv's own single-argv contract.
+// runWriteArgvList runs every argv in order under ONE e.Repo.Write acquisition: per-argv Write let another
+// window interleave between a paired `stash push` and `switch`. Stops at the first classified failure;
+// failedAt is its index, -1 if clean. A cancelled ctx or spawn failure is a real Go error.
 func (e *RepoEntry) runWriteArgvList(ctx context.Context, argvList [][]string) (opErr *OpError, failedAt int, err error) {
 	failedAt = -1
 	err = e.Repo.Write(ctx, func(ctx context.Context) error {
@@ -436,15 +412,14 @@ func (e *RepoEntry) runWriteArgvList(ctx context.Context, argvList [][]string) (
 	return opErr, failedAt, err
 }
 
-// RunOp executes op.run, in order:
-//  0. ctx is already detached from the request by the caller (gitrpc); RunOp does not detach it.
-//  1. spec, ok := opTable[op.Kind]; !ok gives ErrUnservedOpKind.
-//  2. prepared, err := spec.Prepare(...) yields argv. earlyError short-circuits before any write.
-//  3. Each argv writes in order through e.Repo.Write (cross-connection serial); the first
-//     classified failure stops the rest (at most one extra argv, for branchCreate+track).
-//  4. Read back head and in-progress state ALWAYS (a conflicting stash pop leaves unmerged
-//     paths; this surfaces it without a watcher tick). A read error degrades to the last known
-//     head; the write is still reported.
+// RunOp executes op.run:
+//  0. ctx is already detached from the request by gitrpc.
+//  1. opTable[op.Kind] missing gives ErrUnservedOpKind.
+//  2. spec.Prepare yields argv; earlyError short-circuits before any write.
+//  3. Each argv writes in order via e.Repo.Write (serial across connections); the first classified failure
+// stops the rest.
+//  4. Always read back head and in-progress state (a conflicting stash pop leaves unmerged paths). A read
+// error degrades to the last known head; the write is still reported.
 //  5. Return OpResult{ok, error, head, inProgress}.
 func (e *RepoEntry) RunOp(ctx context.Context, conn ConnID, connLabel string, op OpRequest) (result OpResult, runErr error) {
 	spec, ok := opTable[op.Kind]

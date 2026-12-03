@@ -274,11 +274,8 @@ func TestConn_ReviewWalkDoesNotDisturbTheGraphWalk(t *testing.T) {
 	}
 }
 
-// TestConn_MarkWalksStaleRacesSafelyWithWalkRebuild is the regression proof. One goroutine
-// repeatedly alternates the graph slot between two specs (forcing repeated dispose-and-replace,
-// exactly Walk's own mutation path) while a second concurrently calls markWalksStale — go test
-// -race is what proves this, by flagging the unsynchronized read/write pre-fix and staying silent
-// post-fix.
+// One goroutine alternates the graph slot between two specs (dispose-and-replace) while another calls
+// markWalksStale; go test -race flags the pre-fix unsynchronized access.
 func TestConn_MarkWalksStaleRacesSafelyWithWalkRebuild(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
@@ -315,11 +312,9 @@ func TestConn_MarkWalksStaleRacesSafelyWithWalkRebuild(t *testing.T) {
 	wg.Wait()
 }
 
-// TestConn_DisableAutoFetch_OptsThisConnOutOfArming: the native git-graph mount's own Conn
-// (bridge/gitwindows.go's GitWindows) calls DisableAutoFetch before serving any request, so its own
-// repo.open must never be what arms a RepoEntry's background auto-fetch timer —
-// docs/ARCHITECTURE.md's "Git graph in the native workspace" section documents that surface as
-// read-only, and a real `git fetch --prune` is a write.
+// The native git-graph mount's Conn calls DisableAutoFetch before serving: its repo.open must never arm
+// auto-fetch (a real `git fetch --prune` is a write; docs/ARCHITECTURE.md "Git graph in the native
+// workspace" says read-only).
 func TestConn_DisableAutoFetch_OptsThisConnOutOfArming(t *testing.T) {
 	t.Parallel()
 	reg := newTestRegistry()
@@ -377,12 +372,8 @@ func TestConn_DisableAutoFetch_OptsThisConnOutOfArming(t *testing.T) {
 	}
 }
 
-// TestRegistry_ReconcileAutoFetch_NeverArmsAQuietOnlyEntry: ReconcileAutoFetch (called from
-// bridge/settings.go when fetch.autoIntervalMinutes changes) called EnsureAutoFetch on every
-// entry without knowing how each was acquired, so a repository opened only through the native
-// git-graph/review UI got armed, breaking its read-only guarantee. Proves (1) a quiet-only entry
-// stays unarmed across ReconcileAutoFetch, and (2) once a real (non-quiet) Conn also opens it,
-// ReconcileAutoFetch arms it.
+// ReconcileAutoFetch armed every entry regardless of acquirer, breaking the native UI's read-only
+// guarantee. A quiet-only entry stays unarmed; once a non-quiet Conn opens it, it arms.
 func TestRegistry_ReconcileAutoFetch_NeverArmsAQuietOnlyEntry(t *testing.T) {
 	t.Parallel()
 	reg := newTestRegistry()
@@ -435,13 +426,8 @@ func TestRegistry_ReconcileAutoFetch_NeverArmsAQuietOnlyEntry(t *testing.T) {
 	}
 }
 
-// TestConn_EmitSetEmitConcurrentAccessIsRace_Free is the regression guard: bridge's GitWindows
-// constructs a Conn with no Emit yet, start a goroutine that can call Emit (gitrpc.Router.ForConn's
-// own repoSettings.changed forwarding goroutine, started as soon as ForConn is called) before its
-// own SetEmit call installs the real function moments later — an unguarded bare field there is a
-// genuine read/write data race under the Go memory model, caught here directly rather than via the
-// much harder to reproduce cross-connection timing `go test -race` would otherwise need. Confirmed
-// to fail (race detected) against the pre-fix bare-field version of Conn.Emit.
+// Regression: GitWindows builds a Conn with no Emit; ForConn's repoSettings.changed goroutine can call Emit
+// before SetEmit installs it, a data race on a bare field. Failed (race) on the pre-fix version.
 func TestConn_EmitSetEmitConcurrentAccessIsRaceFree(t *testing.T) {
 	c := NewConn("race-conn", "client-1", "label", nil)
 

@@ -387,12 +387,9 @@ func initMidMergeRepo(t *testing.T) (dir string) {
 	return dir
 }
 
-// TestRunOp_AutoStashCheckout_SwitchFailureMentionsTheStash: a real git-level switch failure after
-// a successful stash push must not leave that fact silent; the error names the exact stash ref.
-// Target "doesnotexist" resolves to no branch, tag or remote branch and falls to
-// resolveCheckoutTarget's "sha" kind, so `git switch --detach doesnotexist` fails with a classified
-// non-zero-exit git error (not a Go spawn error), exercising the opErr path runWriteArgvList's
-// failedAt tracks, not the werr path.
+// A git switch failure after a successful stash push must name the stash ref. "doesnotexist" falls to
+// resolveCheckoutTarget's "sha" kind, so `git switch --detach` fails with a classified git error,
+// exercising the opErr path.
 func TestRunOp_AutoStashCheckout_SwitchFailureMentionsTheStash(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)

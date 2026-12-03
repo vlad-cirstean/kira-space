@@ -52,11 +52,8 @@ func TestConcurrent_OpenAfterCloseIsARelease(t *testing.T) {
 	}
 }
 
-// TestConcurrent_OpenRacingCloseNeverLeaksAHold is the probe, promoted to a permanent
-// regression test: 200 iterations of a real Open racing a real Close on the same connection. On
-// the pre-fix tree this reproduced "leaked holds in 200 Open/Close races: 160" — an Open that wins
-// the race against Close's map swap stores its hold into the map Close already replaced, and
-// nothing ever releases it. After the fix every iteration ends at refcount zero.
+// 200 real Open/Close races: an Open winning against Close's map swap stored its hold in the replaced map
+// and nothing released it (160 leaks pre-fix). Every iteration must end at refcount zero.
 func TestConcurrent_OpenRacingCloseNeverLeaksAHold(t *testing.T) {
 	const n = 200
 	reg := newTestRegistry()
@@ -107,11 +104,8 @@ func TestConcurrent_OpenRacingCloseNeverLeaksAHold(t *testing.T) {
 	}
 }
 
-// TestConcurrent_SubscribeRacingTeardown is the probe: 200 iterations of a real Subscribe
-// racing a real Registry.Close (which tears entries down regardless of refcount) — reachable
-// whenever a repo.open/repo.close is still in flight when the app quits. On the pre-fix tree this
-// panics with "assignment to entry in nil map" the moment Subscribe's own critical section runs
-// after teardown has already nilled e.subs.
+// 200 real Subscribe/Registry.Close races (app quit with repo.open in flight): pre-fix, Subscribe panicked
+// with "assignment to entry in nil map" after teardown nilled e.subs.
 func TestConcurrent_SubscribeRacingTeardown(t *testing.T) {
 	const n = 200
 	for i := 0; i < n; i++ {
@@ -154,13 +148,9 @@ func TestConcurrent_UnsubscribeAfterTeardown(t *testing.T) {
 	}
 }
 
-// TestConcurrent_SubscribeSameConnNeverOrphansTheWinner (probe: 8 concurrent Opens x 200 trials, 27
-// ended with zero subscribers). Two concurrent Subscribe calls for the same conn id (conn.Open's
-// race: two repo.open requests for one repo, each calling entry.Subscribe(c.ID, ...) before either
-// learns who wins c.held) collided on subs' ConnID key: the second subscriber overwrote the first
-// (orphaning its goroutine), and whichever unsubscribe fired first deleted and closed the other
-// call's subscriber, leaving zero subscribers and no repo.changed until the next repo.open. Without
-// the fix some trials end with 0 subscribers, or the survivor never gets the signal.
+// Two concurrent Subscribes for one conn id (two repo.open requests) collided on subs' ConnID key: the
+// second overwrote the first, orphaning it, and the first unsubscribe closed the other, leaving zero
+// subscribers and no repo.changed.
 func TestConcurrent_SubscribeSameConnNeverOrphansTheWinner(t *testing.T) {
 	const trials = 200
 	const concurrent = 8
@@ -233,11 +223,8 @@ func TestConcurrent_CatFileAfterTeardownIsRefused(t *testing.T) {
 	}
 }
 
-// TestConcurrent_AutoFetchArmsOnOpen is the probe: a repository opened while the auto-fetch
-// interval reads as 0 gets no timer at construction (correct); the off→on direction is what the
-// startAutoFetch-only-from-newRepoEntry wiring never handled — on the pre-fix tree no LATER Open,
-// however many windows, ever arms one. A second Open (already armed) must arm no second timer, and
-// an entry `disabled` by a real fetch failure must never be resurrected by an Open.
+// A repository opened with interval 0 gets no timer; a later Open must arm one (the off-to-on direction), a
+// second Open must not arm another, and a `disabled` entry must never be resurrected.
 func TestConcurrent_AutoFetchArmsOnOpen(t *testing.T) {
 	reg := newTestRegistry()
 	reg.LingerFor = time.Hour

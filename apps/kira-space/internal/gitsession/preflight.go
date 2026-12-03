@@ -10,11 +10,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 )
 
-// rewrittenPaths reads T — the paths target's checkout would rewrite (gitops.RewrittenPathsArgs).
-// target reaches RewrittenPathsArgs as a bare argv token — a leading "-" would be read by `git
-// diff`/`git diff-index` as a flag of its own (e.g. `--output=<path>`, an arbitrary-file-write
-// primitive) rather than the ref it is meant to be. validOpArg is the same guard op.run's prepare*
-// functions already use at their own point of use.
+// rewrittenPaths reads the paths target's checkout would rewrite. target is a bare argv token: a leading
+// "-" would be read by git diff as a flag (`--output=<path>`, an arbitrary file write). validOpArg guards
+// it.
 func (e *RepoEntry) rewrittenPaths(ctx context.Context, target string) ([]string, error) {
 	if err := validOpArg("target", target); err != nil {
 		return nil, err
@@ -79,11 +77,9 @@ type resolvedCommit struct {
 	Subject string
 }
 
-// resolveCommit resolves ref (anything `git show` can resolve — a branch, tag, or bare sha) to
-// its canonical sha and subject, or (nil, nil) when ref does not resolve at all (exit 128 is a
-// resolution failure, never a spawn error). Only caller is WorktreeAddPreflight's start point. A
-// leading "-" would let `git show` read ref as a flag (e.g. --output=<path>, an arbitrary-file-
-// write primitive), so it answers (nil, nil) here too.
+// resolveCommit resolves ref to its canonical sha and subject, or (nil, nil) when unresolvable (exit 128).
+// Only caller: WorktreeAddPreflight's start point. A leading "-" returns (nil, nil): `git show` would read
+// it as a flag (`--output=<path>`).
 func (e *RepoEntry) resolveCommit(ctx context.Context, ref string) (*resolvedCommit, error) {
 	if ref == "" || strings.HasPrefix(ref, "-") {
 		return nil, nil

@@ -402,11 +402,9 @@ func (e *RepoEntry) hostRepoGen(ctx context.Context) (githost.Provider, githost.
 	return p, repo, ok, gen
 }
 
-// ensureSnapshot is the repo-wide open snapshot, fetched lazily on first need and cached for
-// hostSnapshotTTL — the one bulk read this feature makes, serving the graph indicator's pre-seed,
-// the branch-picker badges and search's synchronous match at once. Never called at repo open. The
-// single-flight below makes only the first caller (the leader) fetch; every other concurrent caller
-// waits on that fetch and shares its result.
+// ensureSnapshot is the repo-wide open snapshot, fetched lazily and cached for hostSnapshotTTL (graph
+// pre-seed, branch badges, search). Never at repo open. Single-flight: the leader fetches, concurrent
+// callers share the result.
 func (e *RepoEntry) ensureSnapshot(ctx context.Context) ([]githost.ChangeRequest, githost.Status) {
 	// A complete persisted index is the snapshot: no host call, and it survives a restart.
 	if p, repo, ok := e.hostRepo(ctx); ok {
@@ -473,11 +471,9 @@ func (e *RepoEntry) fetchSnapshot(ctx context.Context) ([]githost.ChangeRequest,
 	return crs, status
 }
 
-// ResolveCommitChangeRequests is commit.resolveChangeRequests' orchestration: setting off or no
-// matching host -> {kind:'disabled'}; a cached commit record -> served with no host call; the
-// breaker armed -> the cached status with no host call; otherwise ForCommit, cached on a successful
-// answer. Never returns a Go error: every outcome is a ChangeRequestLookup the RPC layer answers
-// with directly, so a host hiccup never blocks or fails the request.
+// ResolveCommitChangeRequests: setting off or no host gives {kind:'disabled'}; cached record or armed
+// breaker serves with no host call; else ForCommit, cached on success. Never returns a Go error: every
+// outcome is a ChangeRequestLookup.
 func (e *RepoEntry) ResolveCommitChangeRequests(ctx context.Context, sha string) ChangeRequestLookup {
 	p, repo, ok, gen := e.hostRepoGen(ctx)
 	if !ok {
@@ -514,11 +510,9 @@ func (e *RepoEntry) fetchCommitChangeRequests(ctx context.Context, p githost.Pro
 	return okResult(crs)
 }
 
-// ResolveBranchChangeRequest is branch.resolveChangeRequest's orchestration: a snapshot hit on
-// head ref == branch answers with no call at all; a miss falls through to the per-branch query that
-// includes closed ones — the only call that can report a change request that has since closed. A
-// resolved closed or merged one purges that branch's review session through the review store's
-// Purge seam; a purge failure is logged and never turned into an RPC error.
+// ResolveBranchChangeRequest: a snapshot hit on head ref == branch answers with no call; a miss falls
+// through to the per-branch query including closed ones. A closed or merged result purges that branch's
+// review session (Purge seam); a purge failure is logged, not an RPC error.
 func (e *RepoEntry) ResolveBranchChangeRequest(ctx context.Context, branch string) ChangeRequestLookup {
 	return e.resolveBranchChangeRequest(ctx, branch, false)
 }
@@ -682,11 +676,9 @@ func (e *RepoEntry) HostInfo(ctx context.Context) (githost.Info, bool) {
 // signal into an unbounded burst of host calls.
 const maxEagerPurgeBranches = 8
 
-// eagerResolveClosedBranches is the eager purge, run in its own goroutine by the refsChanged
-// handler AFTER the cache drop: skipped when the setting is off, no host matches, or the breaker is
-// armed. It resolves at most maxEagerPurgeBranches branches that have a stored review session (a
-// read, never a second lifecycle), reusing the snapshot exactly like ResolveBranchChangeRequest,
-// and purges each closed or merged one through maybePurgeClosed.
+// eagerResolveClosedBranches runs in its own goroutine after the refsChanged cache drop; skipped when the
+// setting is off, no host matches or the breaker is armed. Resolves at most maxEagerPurgeBranches stored
+// review sessions via the snapshot and purges closed or merged ones through maybePurgeClosed.
 func (e *RepoEntry) eagerResolveClosedBranches() {
 	if !e.host.eagerPurgeAllowed() {
 		return
