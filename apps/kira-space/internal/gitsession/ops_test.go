@@ -186,9 +186,6 @@ func TestPrepareCheckout_AutoStash_CleanTreeOneArgv(t *testing.T) {
 	}
 }
 
-// TestPrepareCheckout_AutoStash_UntrackedOnly_IncludesDashU proves step 4's -u derivation: an
-// untracked-only dirty path that the target checkout would create sets includeUntracked, so the stash argv
-// carries -u.
 func TestPrepareCheckout_AutoStash_UntrackedOnly_IncludesDashU(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)

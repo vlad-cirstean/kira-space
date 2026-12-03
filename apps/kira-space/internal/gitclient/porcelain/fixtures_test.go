@@ -586,9 +586,6 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "show/bodyIsAllTrailers.bin", captureShowBodyAndSignature(t, b.dir, sha))
 	}
 
-	// --- refs/heads.bin: a branch ahead of its upstream, one whose upstream is [gone], a plain local
-	// branch with no upstream at all, a remote-tracking branch, and one checked out in a linked worktree.
-	// ---
 	{
 		b := newRepoBuilder(t)
 		// %(upstream) needs a real remote.<name>.fetch refspec to map a merge ref onto a
@@ -616,9 +613,6 @@ func TestFixtures_Regenerate(t *testing.T) {
 		writeFixture(t, "refs/heads.bin", captureRaw(t, b.dir, porcelain.HeadsRefsArgs()))
 	}
 
-	// --- refs/tags.bin: a lightweight tag (whose %(contents:subject) borrows the pointed-at commit's
-	// subject and must be discarded) and an annotated one with a multi-line body, in the %00+\n framing.
-	// ---
 	{
 		b := newRepoBuilder(t)
 		base := b.commit("base.txt", "base\n", "a commit with its own subject")

@@ -184,9 +184,6 @@ func TestOutputCollector_BatchThrottledByInterval(t *testing.T) {
 	}
 }
 
-// TestOutputCollector_FlushDeliversPendingUnconditionally: flush() must deliver any still-pending batch
-// even when the throttle interval has not elapsed — the process is exiting, nothing later will ever flush
-// it.
 func TestOutputCollector_FlushDeliversPendingUnconditionally(t *testing.T) {
 	var mu sync.Mutex
 	var batches [][]Line

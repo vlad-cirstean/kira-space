@@ -120,9 +120,6 @@ func TestFixture_Kafka(t *testing.T) {
 	if !ok || len(readStream.Keys) != wantOrdersMessageCount || readStream.Position.HasMore {
 		t.Fatalf("orders page = %+v, want %d keys, hasMore=false", readLogical, wantOrdersMessageCount)
 	}
-	// The seed publishes these messages at container-start time (real wall-clock), so their timestamps
-	// differ run to run — frozen for the fixture; then reordered deterministically (see sortStreamByKey's
-	// own comment).
 	for i := range readStream.Timestamps {
 		ts := "2024-01-01T00:00:00.000Z"
 		readStream.Timestamps[i] = &ts

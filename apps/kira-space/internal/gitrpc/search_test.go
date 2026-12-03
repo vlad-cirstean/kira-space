@@ -80,9 +80,6 @@ func TestSearchRun_EmptyQueryShortCircuits(t *testing.T) {
 	}
 }
 
-// TestSearchRun_EndToEnd is end-to-end socket-dispatch test: a real repo, a real search.run round trip,
-// including a not-yet-loaded (never ReadPage'd) commit's hit and the `total`/`truncated`/`scanned`
-// accounting.
 func TestSearchRun_EndToEnd(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")

@@ -63,9 +63,6 @@ func TestParseShowBodyAndSignature_EmptyBody(t *testing.T) {
 	}
 }
 
-// TestParseShowBodyAndSignature_BodyIsAllTrailers proves SplitTrailerBlock's paragraph rule: a body whose
-// only paragraph is trailer-shaped is removed entirely, leaving an empty body — never a dangling blank
-// line.
 func TestParseShowBodyAndSignature_BodyIsAllTrailers(t *testing.T) {
 	t.Parallel()
 	_, trailers, body, err := porcelain.ParseShowBodyAndSignature(readShowFixture(t, "show/bodyIsAllTrailers.bin"))

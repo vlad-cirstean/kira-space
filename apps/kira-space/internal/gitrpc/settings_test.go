@@ -236,9 +236,6 @@ func TestRepoSettings_ChangedEventReachesEveryConnection(t *testing.T) {
 		}
 	})
 
-	// A sets graph.scope on repo A; both connections must be told, even though connB never opened (or even
-	// heard of) repo A — the RPC layer never filters repoSettings.changed recipients by repoId, for any
-	// key.
 	if _, err := handlersA.Request(context.Background(), "repoSettings.set", []byte(`{
 		"repoId": "/repos/a",
 		"patch": {"kiraSpace.graph.scope": "head"}

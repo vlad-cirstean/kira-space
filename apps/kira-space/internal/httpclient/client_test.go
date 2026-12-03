@@ -108,9 +108,6 @@ func TestSend_RedirectHeaderStrippingComparesAgainstOrigin(t *testing.T) {
 	finalSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/mid":
-			// Relative redirect: resolves against the host the client actually used ("localhost", set
-			// below), so this hop is same-host relative to /mid but still cross-host relative to the
-			// origin.
 			http.Redirect(w, r, "/final", http.StatusFound)
 		case "/final":
 			finalHeader = r.Header.Get("X-Api-Key")
