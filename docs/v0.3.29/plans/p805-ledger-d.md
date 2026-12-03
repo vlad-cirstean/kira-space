@@ -25,3 +25,4 @@ Kept comment groups over 2 lines. One entry per group.
 - apps/kira-space/frontend/src/studio/views/console/sqlLanguageService.ts:34 (3 lines): grammar or state table, layered schema precedence shared by completion, diagnostics and hover
 - apps/kira-space/frontend/src/studio/theme/EngineIcon.vue:15 (3 lines): file doc, icon geometry (24x24 to 16x16 transform), halo copy constants and bundling rule
 - apps/kira-space/frontend/src/studio/views/console/explain.ts:10 (3 lines): security model, a merged statement would run a write under EXPLAIN so the raw text is checked
+- apps/kira-space/frontend/src/studio/bridge/apiControl.ts:55 (3 lines): wire format, httpSend op routing and the collectionId, environmentId, itemId, incognito and options fields
