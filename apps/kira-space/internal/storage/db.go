@@ -22,8 +22,7 @@ func Open() (*DB, error) {
 	return OpenAt(config.KiraSpaceHome())
 }
 
-// OpenAt is Open against an explicit home dir instead of $KIRA_SPACE_HOME, so a test passes its
-// own t.TempDir() directly rather than t.Setenv.
+// OpenAt is Open against an explicit home dir, so a test passes t.TempDir() instead of calling t.Setenv.
 func OpenAt(home string) (*DB, error) {
 	if err := config.EnsureLayoutAt(home); err != nil {
 		return nil, fmt.Errorf("storage: ensure layout: %w", err)

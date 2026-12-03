@@ -11,8 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// MobileDeviceRow is the full row, including the salted hash. Used by internal/mobileweb's token
-// verification; model.MobileDevice is the projection that crosses to the renderer.
+// MobileDeviceRow is the full row, salted hash included; model.MobileDevice is the projection sent to the renderer.
 type MobileDeviceRow struct {
 	ID         string
 	Label      string

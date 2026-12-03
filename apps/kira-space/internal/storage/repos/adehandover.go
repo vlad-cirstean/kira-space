@@ -79,7 +79,7 @@ func (r *AdeTaskRepo) queryHandoversTitled(b sqlb.Builder) ([]model.AdeHandover,
 	})
 }
 
-// Handovers lists the task's handover rows, newest first (an open draft sorts by its last write).
+// Handovers lists the task's handover rows, newest first.
 func (r *AdeTaskRepo) Handovers(taskID string) ([]model.AdeHandover, error) {
 	c := kiraschema.AdeTaskHandovers
 	sb := r.selectHandoversTitled()

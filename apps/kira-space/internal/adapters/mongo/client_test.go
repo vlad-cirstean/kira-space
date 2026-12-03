@@ -2,7 +2,7 @@ package mongo
 
 import "testing"
 
-// require/prefer verify (no native MongoDB convention for skipping); verify-none/insecure opts out.
+// require, prefer and verify-full verify the certificate (MongoDB has no convention for skipping); verify-none/insecure opts out.
 func TestTLSConfigForSslmode(t *testing.T) {
 	for _, mode := range []string{"require", "prefer", "verify-full"} {
 		t.Run(mode+" verifies", func(t *testing.T) {

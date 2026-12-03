@@ -36,8 +36,7 @@ const (
 	AdeSetupFailed  = "failed"
 )
 
-// AdeTask is one row of ade_tasks. EntryStepID is the step the task last entered ("done" when
-// finished, "" without a workflow).
+// AdeTask is one row of ade_tasks; EntryStepID is the step last entered ("done" when finished, "" without a workflow).
 type AdeTask struct {
 	ID           string
 	Kind         string

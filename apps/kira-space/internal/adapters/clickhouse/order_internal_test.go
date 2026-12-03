@@ -1,5 +1,5 @@
-// computeOrderBySql fell back to SortingKey, "" for `ORDER BY tuple()` and Log/TinyLog/Memory/Merge tables:
-// LIMIT/OFFSET pages became unordered scans that could repeat or drop rows.
+// computeOrderBySql must return "" for `ORDER BY tuple()` and Log/TinyLog/Memory/Merge tables, not SortingKey:
+// otherwise LIMIT/OFFSET pages become unordered scans that can repeat or drop rows.
 package clickhouse
 
 import (

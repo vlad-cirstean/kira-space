@@ -10,9 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// ConsoleResultCap asserts the console stops at ConsoleRequest.Cap: a result with one row more
-// than the cap reports Truncated and holds exactly cap rows; a result of exactly cap rows does not.
-// rowsSQL returns a statement yielding n single-column rows in the engine's own dialect.
+// ConsoleResultCap asserts a result one row over ConsoleRequest.Cap reports Truncated with exactly cap rows, and
+// exactly cap rows does not; rowsSQL(n) yields n single-column rows in the engine's dialect.
 func ConsoleResultCap(path model.NodePath, rowsSQL func(n int) string) Scenario {
 	const capRows = 5
 	return Scenario{

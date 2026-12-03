@@ -50,14 +50,12 @@ func TestAcquireSerializesTwoCallersOnTheSameConnection(t *testing.T) {
 	case <-secondAcquired:
 		t.Fatal("second Acquire returned before the first caller's release() ran — the two callers were not serialized")
 	case <-time.After(50 * time.Millisecond):
-		// Expected: the second Acquire is still blocked on the entry's own lock.
 	}
 
 	release1()
 
 	select {
 	case <-secondAcquired:
-		// The second Acquire unblocked once the first released, as it must.
 	case <-time.After(1 * time.Second):
 		t.Fatal("second Acquire never unblocked after the first caller's release()")
 	}
@@ -90,7 +88,6 @@ func TestAcquireOnDifferentDatabasesDoesNotSerialize(t *testing.T) {
 
 	select {
 	case <-done:
-		// Expected: a different database's entry acquires immediately.
 	case <-time.After(1 * time.Second):
 		t.Fatal("Acquire on a different database blocked behind an unrelated connection's lock")
 	}

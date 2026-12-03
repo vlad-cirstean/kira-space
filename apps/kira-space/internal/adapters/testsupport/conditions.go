@@ -34,9 +34,8 @@ func cond(column, op string, values ...any) model.Condition {
 	return model.Condition{Column: column, Op: op, Values: values}
 }
 
-// ReadConditions asserts structured conditions bind their values as data on a real engine: every
-// comparison op, in, like, null tests, an apostrophe and an injection-shaped value, a binary value,
-// and an order term.
+// ReadConditions asserts structured conditions bind values as data on a real engine: every comparison op, in, like,
+// null tests, apostrophe and injection-shaped values, a binary value and an order term.
 func ReadConditions(c ConditionsCase) Scenario {
 	checks := []conditionCheck{
 		{"eq", []model.Condition{cond("name", model.CondEq, "Alice")}, nil, []string{"1"}},

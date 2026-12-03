@@ -11,9 +11,8 @@ const Redacted = "<redacted>"
 
 const lastApplied = "kubectl.kubernetes.io/last-applied-configuration"
 
-// RedactSecrets replaces the values of Secret data in kubectl JSON output: data and stringData of any
-// Secret, and of any item of a List read as secrets, plus the last-applied annotation, which holds the
-// values in clear. Keys stay. Output that is not one JSON document is an error: the caller withholds it.
+// RedactSecrets replaces Secret values in kubectl JSON output: data, stringData and the last-applied annotation (values
+// in clear) of any Secret or List item. Keys stay. Output that is not one JSON document is an error: the caller withholds it.
 func RedactSecrets(body string) (string, error) {
 	var doc any
 	dec := json.NewDecoder(strings.NewReader(body))

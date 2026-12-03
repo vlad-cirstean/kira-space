@@ -74,9 +74,8 @@ func MaxImageBytes(format string) int {
 	return MaxRasterBytes
 }
 
-// CheckImage vets one image file: the extension of name picks the format and must agree with the
-// content; raster files must decode within the limits, SVG must pass the safe-SVG rules. Messages are
-// agent-facing and carry no file name; the caller prefixes it.
+// CheckImage vets one image file: the extension of name picks the format and must match the content; rasters must
+// decode within the limits, SVG must pass the safe-SVG rules. Messages carry no file name; the caller prefixes it.
 func CheckImage(name string, raw []byte) (ImageInfo, error) {
 	ext := strings.ToLower(path.Ext(name))
 	switch ext {
