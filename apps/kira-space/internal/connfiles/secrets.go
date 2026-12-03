@@ -104,9 +104,8 @@ func (s *Secrets) Delete(kind, name string) error {
 	return err
 }
 
-// Copy duplicates the sealed value of from as to, verbatim: the scope is the authenticated data, so no
-// decrypt is needed. An absent from copies nothing. A taken to is never overwritten: ErrSecretExists.
-// It reports whether it inserted a row.
+// Copy duplicates the sealed value of from as to verbatim (the scope is the authenticated data, so no decrypt); an absent from
+// copies nothing and a taken to gives ErrSecretExists. It reports whether it inserted a row.
 func (s *Secrets) Copy(kind, from, to string) (bool, error) {
 	scope, err := scopeOf(kind)
 	if err != nil {

@@ -2,6 +2,9 @@
 
 Comments kept over 2 lines, one entry each; line = first line at the commit that keeps it.
 
+- apps/kira-space/internal/connections/resolve.go:37 (3 lines): secret handling, never over IPC and empty-password rule.
+- apps/kira-space/internal/connections/uri.go:130 (5 lines): heuristic rules, what makes a URI password ambiguous.
+- apps/kira-space/internal/connfiles/file.go:1 (4 lines): package doc, files as source of truth and secret split.
 - apps/kira-space/internal/postman/body.go:175 (3 lines): security model, why an imported file src never becomes a sendable Path.
 - apps/kira-space/internal/postman/collection.go:1 (4 lines): package doc, verbatim origin invariant behind lossless export.
 - apps/kira-space/internal/postman/write.go:1 (3 lines): file doc, the import-compare-else-build rule.
@@ -63,3 +66,5 @@ Every comment judged, all pass R1-R9.
 - apps/kira-space/internal/apifiles: agentenv.go, changes.go, docs.go, project.go, secrets.go, slug.go
 - apps/kira-space/internal/grpcclient: descriptors_invalidation_test.go, reflect_test.go, target_test.go
 - apps/kira-space/internal/postman: aliases_test.go, parse_limit_test.go, variables_test.go
+- apps/kira-space/internal/connections: input.go, service_test.go, uri_test.go
+- apps/kira-space/internal/connfiles: docs.go, errors.go, lifecycle.go, projection.go, validate.go

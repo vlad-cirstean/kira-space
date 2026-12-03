@@ -28,16 +28,14 @@ type resolved struct {
 	// readyAddr is the loopback host:port the pre-connect script is expected to open ("" when the
 	// target is not a loopback address with an explicit port).
 	readyAddr string
-	// not a ResolvedConnectionConfig field (that shape carries a password and exists for
-	// adapters; a UI pacing knob doesn't belong in it) — carried alongside it purely so
-	// attemptConnect can hand it to Backend.SetThrottle from the summary it already read.
+	// throttlePerSec is not a ResolvedConnectionConfig field (that shape carries a password and exists for adapters, not a UI
+	// pacing knob); attemptConnect hands it to Backend.SetThrottle from the summary it already read.
 	throttlePerSec float64
 }
 
-// resolve reads the row and resolves the secret its file names: fields mode the password, URI mode the
-// whole URI, with Options derived from its query on top of the stored ones. Never returned over IPC (the
-// engine channel is the only consumer). An unset or unreadable secret fails the connect and names the
-// reference; an empty password is never substituted.
+// resolve reads the row and the secret its file names (fields mode the password, URI mode the whole URI, with Options derived from
+// its query on top of the stored ones). Never returned over IPC: the engine channel is the only consumer. An unset or
+// unreadable secret fails the connect and names the reference; an empty password is never substituted.
 func resolve(conns *repos.ConnectionsRepo, files *connfiles.Loader, id string) (resolved, error) {
 	summary, err := conns.Get(id)
 	if err != nil {

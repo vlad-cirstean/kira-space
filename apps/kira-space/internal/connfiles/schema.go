@@ -46,7 +46,7 @@ func assembleSchema() ([]byte, error) {
 	return json.Marshal(root)
 }
 
-// Decoder holds the file decoder and its AGENTS.md model.
+// decoder holds the file decoder and its AGENTS.md model.
 type decoder struct {
 	decode configfs.DecodeFunc[File]
 	doc    configfs.DocModel

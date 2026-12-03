@@ -7,9 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// userinfoPassword returns the userinfo password of uri, decoded; nil when uri has no "://", no
-// userinfo, or no ':' in it. Deliberate string surgery on the userinfo segment only, not a round
-// trip through WHATWG URL (net/url's own serialisation does not match it byte for byte).
+// userinfoPassword returns uri's decoded userinfo password; nil without "://", userinfo or ':'. Deliberate string surgery
+// on the userinfo segment only, not a WHATWG URL round trip (net/url's serialisation does not match byte for byte).
 func userinfoPassword(uri string) *string {
 	authorityStart, end, ok := findAuthority(uri)
 	if !ok {

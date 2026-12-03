@@ -94,9 +94,8 @@ type MCP struct {
 	Tables *[]string `json:"tables,omitempty"`
 }
 
-// MaskReview turns on column review: columns no rule masks and not listed here are withheld from
-// MCP results. Columns holds tableref column entries; no omitempty so an empty list (on, nothing
-// reviewed) survives.
+// MaskReview turns on column review: columns no rule masks and not listed in Columns are withheld from MCP results. Columns holds
+// tableref entries; no omitempty so an empty list (on, nothing reviewed) survives.
 type MaskReview struct {
 	Columns []string `json:"columns"`
 }

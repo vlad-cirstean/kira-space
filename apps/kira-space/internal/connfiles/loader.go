@@ -55,7 +55,7 @@ func (o Options) newID() string {
 	return ids.NewID()
 }
 
-// Loader keeps the connections table in step with the files: files to the DB only. It is long-lived.
+// Loader keeps the connections table in step with the files, one way: files to DB.
 type Loader struct {
 	o      Options
 	dec    decoder
@@ -85,8 +85,7 @@ func (l *Loader) Dir() string { return l.o.Dir }
 // Folder is the connections module folder name under <home>/config.
 const Folder = "connections"
 
-// Start loads the folder, writes AGENTS.md and watches the folder. A failure of the docs or the
-// watch is logged and never fatal.
+// Start loads the folder, writes AGENTS.md and watches the folder; a failure of the docs or the watch is logged, never fatal.
 func (l *Loader) Start() {
 	l.Reload()
 	model, err := DocModel()
@@ -445,8 +444,8 @@ func (l *Loader) detail(e configfs.Entry[File]) (FileDetail, error) {
 	return d, nil
 }
 
-// SaveFile writes text as the file's content, valid or not; the last good value keeps serving while the
-// file is broken. baseHash must match the file's current text, else configfs.ErrConflict.
+// SaveFile writes text as the file's content, valid or not (the last good value serves while it is broken); a baseHash that is
+// not the current text gives configfs.ErrConflict.
 func (l *Loader) SaveFile(file, baseHash, text string) (FileDetail, error) {
 	l.mu.Lock()
 	if _, ok := l.folder.Get(file); !ok {
@@ -518,9 +517,8 @@ func (l *Loader) stemTaken(stem string) bool {
 	return sqlb.QueryRow(l.o.DB, sb).Scan(&one) == nil
 }
 
-// stemClaimed adds the stem-named secrets to stemTaken: a secret name outlives a file rename, so a free
-// file name alone does not make its secret names free. Only stem picking asks; create must not, since
-// its caller has already sealed the stem's secrets.
+// stemClaimed adds stem-named secrets to stemTaken: a secret name outlives a file rename, so a free file name does not make
+// its secret names free. Only stem picking asks; create must not, as its caller already sealed the stem's secrets.
 func (l *Loader) stemClaimed(stem string) bool {
 	if l.stemTaken(stem) {
 		return true
@@ -592,9 +590,8 @@ func (l *Loader) create(stem string, text []byte) (string, error) {
 	return id, nil
 }
 
-// Duplicate copies connection id's file to a free stem next to it, with name as its name. The copy gets
-// its own sealed password and URI under its stem, so changing one connection's credentials never changes
-// the other's.
+// Duplicate copies connection id's file to a free stem next to it, named name, with its own sealed password and URI so
+// changing one connection's credentials never changes the other's.
 func (l *Loader) Duplicate(id, name string) (string, error) {
 	rec, ok := l.RecordOf(id)
 	if !ok {
