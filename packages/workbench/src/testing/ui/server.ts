@@ -2,8 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import { extname, join } from 'node:path';
 
-// Serves the built `frontend/dist` over plain HTTP, not Wails' AssetServer; `distDir` is a
-// parameter because this package cannot resolve the app's dist.
+// Serves the built dist (`//go:embed all:frontend/dist`), over plain HTTP instead of Wails'
+// AssetServer; `distDir` is a parameter: this package cannot resolve the app's dist.
 const MIME: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
