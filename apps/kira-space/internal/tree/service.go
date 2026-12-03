@@ -1,6 +1,5 @@
-// Package tree is the Go analogue of src/main/tree-service.ts: cache-aside for children/describe/definition over storage/repos.MetadataCacheRepo,
-// falling to the engine on a miss, bypass or failed validator (json.Unmarshal is no substitute for zod's safeParse, so the model validators
-// make "drop the cached row" reachable).
+// Package tree caches children, describe and definition reads in MetadataCacheRepo, falling to the
+// engine on a miss, bypass or invalid row.
 package tree
 
 import (
@@ -22,8 +21,7 @@ type Connected interface {
 	StateOf(connectionID string) model.ConnectionState
 }
 
-// Backend is the slice of adapter tree operations this service calls (as connections.Backend and bridge.Canceller); *adapterhost.Router
-// satisfies it. Source ("cache" | "server") is set here after a real Backend call.
+// Backend is the adapter tree slice this service calls; *adapterhost.Router satisfies it.
 type Backend interface {
 	Children(ctx context.Context, connectionID string, path model.NodePath) (adapters.TreeChildren, error)
 	Describe(ctx context.Context, connectionID string, path model.NodePath, tabID *string) (model.ObjectMeta, error)
@@ -76,8 +74,8 @@ func wrapErr(err error) error {
 	return ipcerr.Wrap(err)
 }
 
-// requireConnected ports tree-service.ts:73-79; name is the connection row's Name, or the id itself if the row is gone
-// (tree-service.ts:77's fallback), with ipcerr.Disconnected's text matching verbatim.
+// requireConnected returns the connection's Name, or the id itself if the row is gone, matching
+// ipcerr.Disconnected's text.
 func (s *Service) requireConnected(connectionID string) error {
 	if s.states.StateOf(connectionID).Status == "connected" {
 		return nil
@@ -89,8 +87,7 @@ func (s *Service) requireConnected(connectionID string) error {
 	return ipcerr.Disconnected(name)
 }
 
-// freshnessFloor is the timestamp a cached payload must be at or after to count as fresh: the
-// moment this connection was most recently established.
+// freshnessFloor is the connection's latest establish time; a cached payload before it is stale.
 func (s *Service) freshnessFloor(connectionID string) (string, bool) {
 	st := s.states.StateOf(connectionID)
 	if st.Status != "connected" {
@@ -99,9 +96,8 @@ func (s *Service) freshnessFloor(connectionID string) (string, bool) {
 	return kiratime.FormatISO(time.UnixMilli(st.Since)), true
 }
 
-// getCached is the cache-aside read choke point and holds the staleness rule: a payload written before the connection's Since is stale
-// and bypassed, never dropped (a disconnected read needs it on disk, and a failed re-fetch must not lose it). fetchedAt compares to the
-// floor as a string, both being kiratime.FormatISO's fixed-width UTC; a payload with no fetchedAt compares as "", stale under any floor.
+// getCached bypasses, never drops, a payload older than the connection's Since; fetchedAt compares
+// as fixed-width UTC strings, missing is stale.
 func (s *Service) getCached(connectionID, path, kind string) (json.RawMessage, bool) {
 	raw, fetchedAt, err := s.meta.Get(connectionID, path, kind)
 	if err != nil || raw == nil {
@@ -113,8 +109,7 @@ func (s *Service) getCached(connectionID, path, kind string) (json.RawMessage, b
 	return raw, true
 }
 
-// tryCache is the shared lookup half of the cache-aside reads: fetch the floor-checked row, unmarshal it, and drop it when it fails to
-// unmarshal or validate. One cachedRead[T] would not fit: Children caches only result.Nodes, and SchemaColumns nil-defaults its slice first.
+// tryCache returns the floor-checked row, dropping it when unmarshal or validation fails.
 func tryCache[T any](s *Service, connectionID, path, kind string, unmarshal func(raw json.RawMessage) (T, bool)) (T, bool) {
 	var zero T
 	raw, ok := s.getCached(connectionID, path, kind)
@@ -128,8 +123,7 @@ func tryCache[T any](s *Service, connectionID, path, kind string, unmarshal func
 	return zero, false
 }
 
-// resolvePath is Children/Describe/Definition/SchemaColumns's own shared connected-check + path-
-// decode half, run only once the cache has already been tried and missed.
+// resolvePath is the connected-check and path-decode step, run after a cache miss.
 func (s *Service) resolvePath(connectionID, path string) (model.NodePath, error) {
 	if err := s.requireConnected(connectionID); err != nil {
 		return model.NodePath{}, err
@@ -141,14 +135,14 @@ func (s *Service) resolvePath(connectionID, path string) (model.NodePath, error)
 	return nodePath, nil
 }
 
-// sinceEpoch returns connectionID's current Since, the reconnect epoch a fetch runs against; only meaningful once requireConnected
-// passed, as StateOf's synthetic "disconnected" fallback stamps a fresh nowMillis() on every call.
+// sinceEpoch is the connection's reconnect epoch; valid only after requireConnected, since
+// StateOf's disconnected fallback stamps a fresh time.
 func (s *Service) sinceEpoch(connectionID string) int64 {
 	return s.states.StateOf(connectionID).Since
 }
 
-// putIfSinceUnchanged stores encoded only if the connection's Since is unchanged since the fetch began: fetchedAt is stamped at Put
-// time, after a reconnect's new freshness floor, so a listing from the old target would otherwise count as fresh.
+// putIfSinceUnchanged stores only if Since is unchanged since the fetch began, else an old-target
+// listing would count as fresh.
 func (s *Service) putIfSinceUnchanged(connectionID, path, kind string, since int64, encoded []byte) {
 	if s.sinceEpoch(connectionID) != since {
 		return
@@ -156,8 +150,8 @@ func (s *Service) putIfSinceUnchanged(connectionID, path, kind string, since int
 	_ = s.meta.Put(connectionID, path, kind, encoded)
 }
 
-// cacheAside is Describe/Definition/SchemaColumns's shared cache-miss path: resolve path, capture Since, run load, then marshal and store
-// the result if Since has not moved, and return it.
+// cacheAside resolves the path, captures Since, loads, then stores the result if Since has not
+// moved.
 func cacheAside[T any](s *Service, connectionID, path, kind string, load func(nodePath model.NodePath) (T, error)) (T, error) {
 	var zero T
 	nodePath, err := s.resolvePath(connectionID, path)
@@ -175,8 +169,7 @@ func cacheAside[T any](s *Service, connectionID, path, kind string, load func(no
 	return v, nil
 }
 
-// Children ports tree-service.ts:82-108, including: a truncated listing is never cached, and
-// a truncated refresh drops any older complete row for the same path.
+// Children never caches a truncated listing, and a truncated refresh drops any older complete row.
 func (s *Service) Children(ctx context.Context, connectionID, path string, refresh bool) (ChildrenResult, error) {
 	if !refresh {
 		if nodes, ok := tryCache(s, connectionID, path, "children", func(raw json.RawMessage) ([]model.TreeNode, bool) {
@@ -204,8 +197,8 @@ func (s *Service) Children(ctx context.Context, connectionID, path string, refre
 	return ChildrenResult{Nodes: result.Nodes, Source: "server", Truncated: truncated}, nil
 }
 
-// Describe ports tree-service.ts:110-128. tabId tags the resulting op-log row so the requesting tab's RunState finds its duration; a
-// cache hit makes no engine call and tags nothing, as there is no duration to show.
+// Describe tags the op-log row with tabId so the tab's RunState finds its duration; cache hits tag
+// nothing.
 func (s *Service) Describe(ctx context.Context, connectionID, path string, refresh bool, tabID *string) (DescribeResult, error) {
 	if !refresh {
 		if meta, ok := tryCache(s, connectionID, path, "describe", func(raw json.RawMessage) (model.ObjectMeta, bool) {
@@ -224,7 +217,7 @@ func (s *Service) Describe(ctx context.Context, connectionID, path string, refre
 	return DescribeResult{Meta: meta, Source: "server"}, nil
 }
 
-// Definition ports tree-service.ts:130-148.
+// Definition returns an object's definition, cached like Describe.
 func (s *Service) Definition(ctx context.Context, connectionID, path string, refresh bool, tabID *string) (DefinitionResult, error) {
 	if !refresh {
 		if def, ok := tryCache(s, connectionID, path, "definition", func(raw json.RawMessage) (model.ObjectDefinition, bool) {
@@ -243,8 +236,8 @@ func (s *Service) Definition(ctx context.Context, connectionID, path string, ref
 	return DefinitionResult{Definition: definition, Source: "server"}, nil
 }
 
-// SchemaColumns is the fourth cache kind, "columns", sharing the metadata_cache row per (connectionID, path): the 200-row budget covers
-// all four kinds, and a row per relation would evict the tree's children on a large schema.
+// SchemaColumns caches one row per path; a row per relation would evict children from the 200-row
+// budget.
 func (s *Service) SchemaColumns(ctx context.Context, connectionID, path string, refresh bool) (SchemaColumnsResult, error) {
 	if !refresh {
 		if rels, ok := tryCache(s, connectionID, path, "columns", func(raw json.RawMessage) ([]model.RelationColumns, bool) {
@@ -270,8 +263,7 @@ func (s *Service) SchemaColumns(ctx context.Context, connectionID, path string, 
 	return SchemaColumnsResult{Relations: relations, Source: "server"}, nil
 }
 
-// KeyTypes is the per-key type batch, uncached: it answers up to 200 sibling paths (BrowseView.vue's visible window) with no single node
-// identity, so caching would grow a row per window.
+// KeyTypes batches up to 200 sibling paths uncached: a window has no single node identity.
 func (s *Service) KeyTypes(ctx context.Context, connectionID string, paths []string) ([]string, error) {
 	if err := s.requireConnected(connectionID); err != nil {
 		return nil, err
