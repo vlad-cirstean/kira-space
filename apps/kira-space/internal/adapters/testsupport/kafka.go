@@ -103,11 +103,7 @@ func startKafka() (*KafkaFixture, error) {
 	startupCtx, cancel := context.WithTimeout(context.Background(), kafkaStartupTimeout)
 	defer cancel()
 
-	// kafka.WithClusterID is not optional — Run fails outright with "CLUSTER_ID is required"
-	// without it. KAFKA_AUTO_CREATE_TOPICS_ENABLE=false: without it at the container level, a
-	// nonexistent-topic read auto-creates the topic broker-side (independent of any client-side
-	// AllowAutoTopicCreation setting) and pollutes every test that runs after it in the same
-	// container.
+	// kafka.WithClusterID is not optional — Run fails outright with "CLUSTER_ID is required" without it.
 	c, err := tckafka.Run(startupCtx, ImageFor("kafka", kafkaImage),
 		tckafka.WithClusterID(kafkaClusterID),
 		testcontainers.WithEnv(map[string]string{"KAFKA_AUTO_CREATE_TOPICS_ENABLE": "false"}),

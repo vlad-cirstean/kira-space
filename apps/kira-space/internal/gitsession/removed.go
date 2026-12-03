@@ -14,9 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 )
 
-// removed.go: reviewed lines that left the current content. Capture happens before a re-mark
-// overwrites a snapshot (markFileAt, markWorkingLocked) and at list time for records whose
-// current side changed since the last check.
+// removed.go: reviewed lines that left the current content.
 
 // maxRemovedTextBytes bounds one entry's text on the wire; the full text stays stored.
 const maxRemovedTextBytes = 64 << 10

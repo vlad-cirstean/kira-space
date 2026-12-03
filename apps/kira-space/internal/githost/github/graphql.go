@@ -45,9 +45,7 @@ func graphqlArgv(host, query string, vars []GraphQLVar) []string {
 	return args
 }
 
-// graphql runs one query with the same auth gate as get. A response with errors[] and no data is a
-// forbidden Status carrying the first message; errors[] beside data are returned for the caller to
-// map per alias.
+// graphql runs one query with the same auth gate as get.
 func (c *Client) graphql(ctx context.Context, repo Repo, query string, vars []GraphQLVar, out any) (Status, []graphqlError) {
 	return c.graphqlWithin(ctx, repo, query, vars, out, graphqlTimeout, false)
 }

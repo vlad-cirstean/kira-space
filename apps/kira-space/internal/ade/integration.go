@@ -33,10 +33,7 @@ type containment struct {
 
 type containKey struct{ Base, Tip, Target string }
 
-// contains is the one evaluator behind integration and deployment facts. Own commits are
-// baseTip..tip. Order: none when there are none; all when tip is in the target; then `git cherry`
-// (a commit with an equivalent patch counts as held); then a squash check comparing the whole
-// branch diff's patch id with the target's recent commits.
+// contains is the one evaluator behind integration and deployment facts.
 func contains(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, baseTip, tip, targetTip string) (containment, error) {
 	key := containKey{baseTip, tip, targetTip}
 	if v, ok := caches.contain.Get(key); ok {

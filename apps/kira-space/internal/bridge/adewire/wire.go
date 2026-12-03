@@ -700,9 +700,7 @@ type TaskStatusDef struct {
 	Color string `json:"color"`
 }
 
-// StatusDefaults names the status of each automatic change; an empty field keeps the current
-// status. Step applies when a step starts that sets no status, Review when a review step without
-// one starts, Finished when the workflow finishes.
+// StatusDefaults names the status of each automatic change; an empty field keeps the current status.
 type StatusDefaults struct {
 	New      string `json:"new"`
 	Step     string `json:"step"`
@@ -1339,8 +1337,6 @@ type ForwardTarget struct {
 }
 
 // PanelForward is the offer to send pending panel edits to the agents running in the task's step.
-// Targets take a message; Unreachable counts running sessions that take none (background runs).
-// Preview is the exact message.
 type PanelForward struct {
 	StepID      string             `json:"stepId"`
 	StepName    string             `json:"stepName"`

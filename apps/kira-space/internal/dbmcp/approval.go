@@ -345,9 +345,7 @@ type approvalEntry struct {
 	result chan approvalResolution // buffered 1; exactly one send over the entry's lifetime.
 }
 
-// ApprovalBroker is the queue/deadline/injected-clock state machine for prompt-mode requests. Every
-// pending request is one approvals.Item at once; Request blocks its own caller only and returns on
-// its own answer, its deadline, or its ctx.
+// ApprovalBroker is the queue/deadline/injected-clock state machine for prompt-mode requests.
 type ApprovalBroker struct {
 	now func() time.Time
 	// Queue is the app's approvals queue.

@@ -295,9 +295,7 @@ func (s *Server) runScript(ctx context.Context, req *mcp.CallToolRequest, a runS
 	return s.waitedRun(ctx, runID, waitFor(a.WaitSeconds, es.mode() == scriptModeLong), nil, es.mode())
 }
 
-// waitedRun waits up to d for the run to end and answers its state. A nil query returns the last
-// scriptLogsDefault lines once the run has ended, or at any state for a long script; a query returns
-// its lines at any state.
+// waitedRun waits up to d for the run to end and answers its state.
 func (s *Server) waitedRun(ctx context.Context, runID string, d time.Duration, q *ScriptLogQuery, mode string) (*mcp.CallToolResult, any, error) {
 	wctx, cancel := context.WithTimeout(ctx, d)
 	defer cancel()

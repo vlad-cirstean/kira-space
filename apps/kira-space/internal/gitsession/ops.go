@@ -120,10 +120,7 @@ type prepared struct {
 // opSpec is one opTable entry.
 type opSpec struct {
 	Prepare func(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error)
-	// Reclassify is nil for most kinds. When set it runs after the write loop and RunOp's post-write status
-	// read, with the stderr-only OpError (nil on clean exit), fresh status and in-progress operation. An
-	// empty cherry-pick differs only by CHERRY_PICK_HEAD, in the in-progress classification. Returns the
-	// OpError RunOp reports.
+	// Reclassify is nil for most kinds.
 	Reclassify func(opErr *OpError, status porcelain.StatusResult, inProgress *gitpreflight.InProgressOperation) *OpError
 }
 

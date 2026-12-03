@@ -13,9 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// ConditionsCase drives ReadConditions. The scratch table holds ids 1..4: Alice, O'Brien (note NULL),
-// Bob, alina (note NULL); SQL for it is dialect text the caller supplies. Binary is set when the
-// engine types a column as binary and bin of id 2 is 0x0304.
+// ConditionsCase drives ReadConditions.
 type ConditionsCase struct {
 	Name     string
 	Database model.NodePath

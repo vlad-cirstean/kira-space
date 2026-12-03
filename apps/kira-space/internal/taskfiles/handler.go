@@ -22,9 +22,7 @@ func (e *ParseError) Error() string {
 	return e.Msg
 }
 
-// Handler is the content semantics of one kind of file. The core owns walking, reading, hashing,
-// deciding and the index; a handler owns what the bytes mean and the SQLite cache of them. Every
-// method runs inside the transaction of its file.
+// Handler is the content semantics of one kind of file.
 type Handler interface {
 	// Parse validates the bytes. A *ParseError names the line; any other error is a failure of Kira.
 	Parse(rel string, class Class, raw []byte) (Parsed, error)

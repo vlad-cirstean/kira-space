@@ -19,9 +19,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// sandbox_tui.go confines the interactive session of a manual step. A session has no run row: its
-// policy lives in ade_session_sandbox, keyed by the session record. Access off applies nothing and
-// keeps no row.
+// sandbox_tui.go confines the interactive session of a manual step.
 
 // tuiSandboxIn is where a manual session works: the folders it writes, the read-only repo roots
 // next to them, its cwd and the branch each worktree may advance.
@@ -202,9 +200,7 @@ func (b *TaskBoard) holdTUISandbox(recordID string, sr *sandboxRun) func() {
 	return func() { b.endTUISandbox(recordID, live) }
 }
 
-// endTUISandbox stops the watch and drops the sandbox of a record. A sandbox a newer launch of the
-// same record replaced only loses its scratch: the proxy registration now belongs to the newer one.
-// Idempotent.
+// endTUISandbox stops the watch and drops the sandbox of a record.
 func (b *TaskBoard) endTUISandbox(recordID string, live *liveTUISandbox) {
 	b.runMu.Lock()
 	if live.done {

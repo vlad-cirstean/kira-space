@@ -22,9 +22,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/kiratime"
 )
 
-// statefile.go: state.yaml and task.yaml, the Kira-written read-only mirrors of a task. One writer
-// goroutine per task coalesces triggers, skips a rewrite whose body is unchanged and bumps rev only
-// on a real change.
+// statefile.go: state.yaml and task.yaml, the Kira-written read-only mirrors of a task.
 
 const (
 	stateCoalesce = 150 * time.Millisecond

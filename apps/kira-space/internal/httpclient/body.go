@@ -156,8 +156,6 @@ func buildURLEncoded(fields []Field) (io.ReadCloser, func() (io.ReadCloser, erro
 }
 
 // buildFile is the binary body: one whole local file, streamed by Go and never by the renderer.
-// Re-stats at send time rather than trusting a stored size — the file may have changed or
-// vanished since it was picked.
 func buildFile(path string) (io.ReadCloser, func() (io.ReadCloser, error), int64, string, error) {
 	trimmed := strings.TrimSpace(path)
 	if trimmed == "" {

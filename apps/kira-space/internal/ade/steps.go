@@ -344,9 +344,7 @@ func chainRerunBranch(steps []stepView, entry int, bid string) (rerun, bool) {
 	return rerun{}, false
 }
 
-// nextAction looks at the end of the route path from the entry step: the first step not done. A
-// pending step with runs waits on its worktree gate; without runs it starts (auto) or waits for
-// Approve, except the first of the path, which only StartRun starts.
+// nextAction looks at the end of the route path from the entry step: the first step not done.
 func nextAction(steps []stepView, entry int) action {
 	path, _ := walkPath(steps, entry)
 	if len(path) == 0 {

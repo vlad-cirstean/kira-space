@@ -79,16 +79,11 @@ var classifyOpErrorRules = []classifyRule{
 		return strings.Contains(lower, "used by worktree at")
 	}},
 	{kind: "StashIndexConflict", match: func(lower string) bool {
-		// `apply --index`/`pop --index` onto an already-conflicted index — `error: conflicts in
-		// index. Try without --index.` Distinct from StashConflict: git names its own remedy
-		// exactly (retry the same op with restoreIndex: false).
+		// `apply --index`/`pop --index` onto an already-conflicted index — `error: conflicts in index.
 		return strings.Contains(lower, "conflicts in index")
 	}},
 	{kind: "UntrackedWouldBeOverwritten", match: func(lower string) bool {
 		// Matches both the plural list header and --discard-changes' singular form.
-		// For a stash pop/apply specifically, reclassifyStashPop (gitsession/ops.go) remaps this
-		// generic kind to StashUntrackedCollision — the identical stderr, but a stash-specific
-		// remedy story — since this table has no notion of which op kind is asking.
 		return strings.Contains(lower, "untracked working tree file")
 	}},
 	{kind: "DirtyWorktree", match: func(lower string) bool {

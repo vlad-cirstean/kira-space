@@ -153,9 +153,7 @@ type ConnectionFiltersChangedEvent struct {
 	Visibility   model.TreeVisibility `json:"visibility"`
 }
 
-// EmitConnectionChanges pushes what a connection file load or write made stale. The connection list
-// goes out through connections.Service.ConfigChanged. Rule rows and the DB are already projected when
-// this runs.
+// EmitConnectionChanges pushes what a connection file load or write made stale.
 func EmitConnectionChanges(e appcore.Emitter, masks *maskrules.Service, review *maskreview.Service, ch connfiles.Changes) {
 	for _, c := range ch.Items {
 		if c.New == nil {

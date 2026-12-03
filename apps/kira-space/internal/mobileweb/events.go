@@ -14,9 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/appevent"
 )
 
-// eventChannels is the only set of app events a phone receives. Terminal data, settings, git and
-// every window-addressed event are dropped in Publish. A non-nil value projects the payload before
-// it reaches a phone.
+// eventChannels is the only set of app events a phone receives.
 var eventChannels = map[string]func(any) (any, error){
 	adewire.ChannelBoard:              nil,
 	adewire.ChannelWorkflows:          nil,

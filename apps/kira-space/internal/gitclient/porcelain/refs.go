@@ -168,9 +168,7 @@ func parseRefRow(fields [][]byte, withSubject bool) (RefRow, error) {
 	}, nil
 }
 
-// ParseRefRows parses HeadsRefsArgs' own stream (withSubject=false) or TagRefsArgs'
-// (withSubject=true). Both are NUL-framed: an annotation body or a worktree path can contain a raw
-// newline.
+// ParseRefRows parses HeadsRefsArgs' own stream (withSubject=false) or TagRefsArgs' (withSubject=true).
 func ParseRefRows(raw []byte, withSubject bool) ([]RefRow, error) {
 	n := refsFieldCount
 	if withSubject {

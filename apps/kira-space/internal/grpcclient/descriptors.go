@@ -46,9 +46,7 @@ type TLSConfig struct {
 	ServerName string `json:"serverName"`
 }
 
-// Source names one descriptor source — either a live server's reflection, or a supplied .proto
-// file. Target/TLS/Metadata are meaningful only for SourceReflection; ProtoPath/ImportPaths only
-// for SourceProto.
+// Source names one descriptor source — either a live server's reflection, or a supplied .proto file.
 type Source struct {
 	Mode SourceMode
 

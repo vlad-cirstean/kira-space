@@ -387,9 +387,7 @@ func (e *RepoEntry) errIfTornDown() error {
 	return nil
 }
 
-// teardown stops the watcher, drains pump, stops subscribers, closes the cat-file session. Called when
-// refcount and linger say done, or by Registry.Close regardless. Idempotent: concurrent Subscribe/CatFile
-// see tornDown.
+// teardown stops the watcher, drains pump, stops subscribers, closes the cat-file session.
 func (e *RepoEntry) teardown() {
 	e.mu.Lock()
 	if e.tornDown {

@@ -11,9 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// orchestrator.go: orchestrator tasks. One orchestrator runs many passes over the same workflow;
-// each pass starts from the first step and keeps every earlier run. Its tools list its children and
-// read chains.
+// orchestrator.go: orchestrator tasks.
 
 const (
 	maxChildTasks     = 100

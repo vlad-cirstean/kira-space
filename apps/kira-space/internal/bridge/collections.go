@@ -89,9 +89,7 @@ type CollectionsSaveRequestArgs struct {
 	ItemID  string             `json:"itemId"`
 	Name    string             `json:"name"`
 	Request model.SavedRequest `json:"request"`
-	// Expect and ExpectName are the request and item name the caller last read (decision 3). A stored
-	// item that differs in either answers E_CONFLICT with details.changed; omit both to overwrite
-	// after the user confirms.
+	// Expect and ExpectName are the request and item name the caller last read (decision 3).
 	Expect     *model.SavedRequest `json:"expect,omitempty"`
 	ExpectName *string             `json:"expectName,omitempty"`
 }
@@ -638,9 +636,7 @@ type ExportReport struct {
 	SkippedGrpc int `json:"skippedGrpc"`
 }
 
-// Export writes the collection at path as Collection v2.1 JSON. Now writeExportFile writes a temp
-// file and renames it onto the destination — the destination is only ever replaced by a complete,
-// fully-flushed file.
+// Export writes the collection at path as Collection v2.1 JSON.
 func (s *CollectionsService) Export(args CollectionsExportArgs) (ExportReport, error) {
 	if args.CollectionID == "" {
 		return ExportReport{}, ipcerr.Required("collectionId")

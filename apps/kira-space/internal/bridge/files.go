@@ -41,9 +41,7 @@ type FilesChooseOpenResult struct {
 	File     *ChosenFile `json:"file"`
 }
 
-// SaveFileRequest / OpenFileRequest are the platform-neutral asks. FilterPattern is already in
-// Wails' own "*.a;*.b" form (dialogs.go:279's AddFilter doc); an empty FilterName means "no
-// filter", which is how `*` case is expressed.
+// SaveFileRequest / OpenFileRequest are the platform-neutral asks.
 type SaveFileRequest struct{ Directory, Filename string }
 type OpenFileRequest struct{ Title, FilterName, FilterPattern string }
 

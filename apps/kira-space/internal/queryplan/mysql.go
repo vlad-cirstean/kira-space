@@ -8,10 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// mysql.go parses MySQL's `EXPLAIN FORMAT=JSON`. Schema 1: one row, one column, a query_block whose
-// real content sits under `table` (single-table), `nested_loop` (a join — same key MariaDB's own
-// JSON uses, but a genuinely different schema underneath), or a wrapping
-// grouping_operation/ordering_operation/duplicates_removal block around either.
+// mysql.go parses MySQL's `EXPLAIN FORMAT=JSON`.
 
 type mysqlRawTable struct {
 	TableName                *string            `json:"table_name"`

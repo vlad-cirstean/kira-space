@@ -116,9 +116,7 @@ func parseCollection(doc map[string]json.RawMessage) (*Tree, error) {
 	return tree, nil
 }
 
-// VariableValue renders a Postman variable `value` as text. The schema leaves it untyped: a
-// string, number or boolean renders as its literal; an object or array as compact JSON; null or
-// absent as "".
+// VariableValue renders a Postman variable `value` as text.
 func VariableValue(raw json.RawMessage) string {
 	if s, ok := decodeScalarString(raw); ok {
 		return s

@@ -311,10 +311,7 @@ func (b *TaskBoard) watchSandbox(run model.AdeRun, sr *sandboxRun, sink *logSink
 		})
 }
 
-// watchDenials watches the process tree of pid for denials of sandbox id. A repeated denial only
-// counts in memory; the count reaches the store at most once per denialFlushEvery, via a trailing
-// timer, and at stop. count stores a delta (and the kept list when listJSON is set), onNew sees each
-// first-of-its-kind denial and changed runs after the store took it.
+// watchDenials watches the process tree of pid for denials of sandbox id.
 func (b *TaskBoard) watchDenials(id string, sr *sandboxRun, pid int, count func(n int, listJSON string), onNew func(agentsandbox.Denial), changed func()) func() {
 	var (
 		mu      sync.Mutex

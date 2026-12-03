@@ -39,9 +39,7 @@ func splitNULTerminated(raw []byte) []string {
 	return parts
 }
 
-// ParseMergeTreeOutput parses -z stdout for exitCode 0 or 1 only. Stream (probed on 2.43.0): <treeID>\0,
-// conflicted paths each \0-terminated plus one empty \0, then messages
-// <pathCount>\0<path>...\0<category>\0<message>\0 with the trailing "\n" kept.
+// ParseMergeTreeOutput parses -z stdout for exitCode 0 or 1 only.
 func ParseMergeTreeOutput(stdout []byte, exitCode int) (MergePrediction, error) {
 	if exitCode != 0 && exitCode != 1 {
 		return MergePrediction{}, fmt.Errorf("porcelain: merge-tree exited %d, not a clean/conflict result", exitCode)

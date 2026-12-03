@@ -163,9 +163,7 @@ func (r *Registry) IsChangeRequestURL(ctx context.Context, u *url.URL) bool {
 // Selector picks the host for one repository.
 type Selector struct{ Registry *Registry }
 
-// Resolve picks the host for one repository. off yields none. A registered id yields that provider
-// when it parses remoteURL. auto, "" or an unknown id (warned) yields the first provider, in
-// registration order, that parses remoteURL and claims its host.
+// Resolve picks the host for one repository. off yields none.
 func (s Selector) Resolve(ctx context.Context, setting, remoteURL string) (Provider, Repo, bool) {
 	if s.Registry == nil || setting == SettingOff {
 		return nil, Repo{}, false

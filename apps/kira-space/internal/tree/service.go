@@ -73,9 +73,7 @@ func New(conns *repos.ConnectionsRepo, meta *repos.MetadataCacheRepo, backend Ba
 	return &Service{conns: conns, meta: meta, backend: backend, states: states}
 }
 
-// wrapErr satisfies every error crossing out of this package is an *ipcerr.Error. An engine
-// *adapters.Error keeps its code (E_ENGINE_DOWN, E_CANCELLED, E_TIMEOUT, E_QUERY) rather than
-// collapsing to E_INTERNAL: the renderer reads codes only from ipcerr's JSON form.
+// wrapErr satisfies every error crossing out of this package is an *ipcerr.Error.
 func wrapErr(err error) error {
 	var ae *adapters.Error
 	if errors.As(err, &ae) {

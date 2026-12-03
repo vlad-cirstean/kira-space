@@ -533,10 +533,7 @@ func (e *RepoEntry) resolveBranchChangeRequest(ctx context.Context, branch strin
 		}
 	}
 
-	// Reading the snapshot cache alone never populates it; ensureSnapshot does. On a cold cache the
-	// first lookup pays one bulk Open call and warms the snapshot for every other branch with an
-	// open change request; only a since-closed one, or the breaker or a fetch failure, falls
-	// through to the per-branch query below.
+	// Reading the snapshot cache alone never populates it; ensureSnapshot does.
 	snapshotFn := e.ensureSnapshot
 	if fresh {
 		snapshotFn = e.fetchSnapshot

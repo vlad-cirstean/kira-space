@@ -1,6 +1,4 @@
 // Package githost is the provider-neutral contract for a repository's code host (GitHub, GitLab, ...).
-// Callers depend on the narrowest role interface; each provider keeps its own credentials, CLI and
-// API client. "Change request" is the neutral name for a pull or merge request.
 package githost
 
 import (

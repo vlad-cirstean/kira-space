@@ -727,9 +727,7 @@ func (s *Server) awaitExplainApproval(ctx context.Context, args explainQueryArgs
 	return resummary, nil, nil, nil, false
 }
 
-// explainQuery plans one SELECT/WITH without running it. Gate order: resolve, kind support, explainability,
-// read-mode deny (before connecting), connect, assert composed statements are reads, verdict on read mode,
-// execute, parse, project (Raw only with IncludeRaw).
+// explainQuery plans one SELECT/WITH without running it.
 func (s *Server) explainQuery(ctx context.Context, _ *mcp.CallToolRequest, args explainQueryArgs) (*mcp.CallToolResult, any, error) {
 	summary, m, msg, err := s.explainPreflight(args)
 	if err != nil {

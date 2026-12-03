@@ -105,9 +105,7 @@ type pending struct {
 	res fileResult
 }
 
-// Apply writes the previewed plan. choices maps a conflicted row id to mine or shared (default
-// mine). Any change to a target, or a newer fetch, since the preview fails with a conflict and
-// writes nothing. A failed write rolls every file back.
+// Apply writes the previewed plan. choices maps a conflicted row id to mine or shared (default mine).
 func (s *Service) Apply(ctx context.Context, token string, choices map[string]string) (ApplyResult, error) {
 	s.opMu.Lock()
 	defer s.opMu.Unlock()

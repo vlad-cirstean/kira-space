@@ -25,9 +25,7 @@ func (s *reviewRangeCountSlot) remember(base, branch string, n int) {
 	s.base, s.branch, s.count, s.valid = base, branch, n, true
 }
 
-// take is a non-blocking peek -- it does not consume the slot. (Walk.resetLocked is what consumes
-// its own copy, once, after threading it into logsession.Options -- "cleared after the walk's first
-// open".)
+// take is a non-blocking peek -- it does not consume the slot.
 func (s *reviewRangeCountSlot) take(base, branch string) *int {
 	s.mu.Lock()
 	defer s.mu.Unlock()

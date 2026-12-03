@@ -39,9 +39,7 @@ type Matcher struct {
 	shaPrefix string // "" means no sha-prefix arm; otherwise already lower-cased.
 }
 
-// Compile turns a wire SearchQueryParams into the one matcher this package runs. It compiles the
-// pattern source compileQuery builds, with regexp2 in ECMAScript mode and without Unicode, which is
-// JS RegExp without the `u` flag. Literal and regex mode take the same path.
+// Compile turns a wire SearchQueryParams into the one matcher this package runs.
 func Compile(q Query) (*Matcher, error) {
 	if q.Text == "" {
 		return &Matcher{empty: true}, nil

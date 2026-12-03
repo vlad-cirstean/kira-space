@@ -183,10 +183,8 @@ type Process interface {
 	// own Close) is what lets a persistent process (git's own read loop) notice EOF and exit
 	// cleanly; a caller that never sets Spec.Stdin never needs to look at this at all.
 	Stdin() io.WriteCloser
-	// Wait blocks until the child has exited and its stderr has been fully drained, then reports
-	// the outcome. Result.Stdout is always nil: the caller owns that pipe. Calling Wait without
-	// having read Stdout to EOF can block until the child's own write blocks and the context or
-	// Close intervenes — the same constraint upstream's GitRead.done documents.
+	// Wait blocks until the child has exited and its stderr has been fully drained, then reports the
+	// outcome.
 	Wait() (Result, error)
 	// Close stops the child if it is still running (group SIGTERM, escalating to SIGKILL after
 	// gracefulStopDelay), closes Stdout, and waits. Idempotent; safe after Wait.

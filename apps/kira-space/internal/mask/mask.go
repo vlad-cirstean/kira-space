@@ -93,9 +93,7 @@ func (m *Masker) MaskNullable(r Rule, value *string) *string {
 	return &out
 }
 
-// maskVisible dispatches by kind and returns the redaction alone, before any tag is appended. Every
-// arm is total — an unhandled or invalid Kind falls to the same redactLiteral a real `redact`
-// rule produces ( "fail closed, everywhere, with no exceptions").
+// maskVisible dispatches by kind and returns the redaction alone, before any tag is appended.
 func (m *Masker) maskVisible(r Rule, value string) string {
 	switch r.Kind {
 	case KindName:

@@ -466,9 +466,7 @@ func (e *RepoEntry) promoteNonTextMark(ctx context.Context, tip, branch, path st
 	return true, e.review.DeleteWorking(ctx, e.Summary.RepoID, branch, path)
 }
 
-// landedWorkingRanges returns the marked lines the commit holds, in tip coordinates. Only lines
-// the work changed relative to the head the record was taken on count; context stays out of the
-// committed review. exact reports the commit holds the reviewed snapshot byte for byte.
+// landedWorkingRanges returns the marked lines the commit holds, in tip coordinates.
 func (e *RepoEntry) landedWorkingRanges(ctx context.Context, rec gitreview.WorkingRecord, snapshot []byte, tipContent WorkingContent, path string) (landed []gitreview.LineRange, exact bool, err error) {
 	var headText []byte
 	if rec.HeadSHA != "" {

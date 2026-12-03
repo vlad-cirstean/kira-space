@@ -170,9 +170,7 @@ func renameStepID(root *yaml.Node, old, new string) bool {
 	return changed
 }
 
-// retargetLibrary points every item `step: old` at library step new. An item without an id had old as
-// step id: it follows to new with its references, unless new is already a step id of the file, then
-// the item pins `id: old`. True when the document changed.
+// retargetLibrary points every item `step: old` at library step new.
 func retargetLibrary(root *yaml.Node, old, new string) bool {
 	items := stepItems(root)
 	taken := map[string]bool{}

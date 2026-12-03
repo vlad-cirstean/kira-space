@@ -236,8 +236,6 @@ func DirtyToken(entries []porcelain.StatusEntry) string {
 }
 
 // WorktreeRemovePreflight checks notAWorktree first and short-circuits every other read (security gate).
-// The dirty check is skipped when any other blocker applies: one fewer spawn, and the verdict is "blocked"
-// regardless of Dirty.
 func (e *RepoEntry) WorktreeRemovePreflight(ctx context.Context, path string) (gitpreflight.WorktreeRemovePreflight, error) {
 	records, err := e.rawWorktreeList(ctx)
 	if err != nil {

@@ -27,9 +27,7 @@ type Env struct {
 	Kubeconfig string
 }
 
-// ProbeEnv reads PATH and KUBECONFIG from the user's login shell, once per app run. A Finder-launched
-// app has no KUBECONFIG and a PATH without Homebrew; the login shell knows both. A failed probe
-// falls back to the process environment.
+// ProbeEnv reads PATH and KUBECONFIG from the user's login shell, once per app run.
 func ProbeEnv() func() Env {
 	var (
 		once sync.Once

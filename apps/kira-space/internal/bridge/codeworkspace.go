@@ -20,8 +20,6 @@ import (
 )
 
 // CodeWorkspaceService is the bound surface for repo management, file reads and workspace open/close.
-// WriteFile is the only working-tree writer (hash-guarded, atomic); all git calls go through
-// internal/codeworkspace with ReadOnly: true.
 type CodeWorkspaceService struct {
 	Deps appcore.Deps
 	// Discovery/Runner mirror gitrpc's own seam (Deps.Discovery/Deps.Runner) rather than reusing

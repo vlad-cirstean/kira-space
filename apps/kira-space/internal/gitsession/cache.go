@@ -21,9 +21,7 @@ type detailCacheKey struct {
 	parentIndex int
 }
 
-// detailCache caches commit.detail by <sha>:<parentIndex>, plain LRU by count (details are small). Dropped
-// whole on refsChanged: decoration (%D) is a fact about refs and there is no per-entry way to know which a
-// ref move touched. golang-lru is concurrency-safe.
+// detailCache caches commit.detail by <sha>:<parentIndex>, plain LRU by count (details are small).
 type detailCache struct {
 	c *lru.Cache[detailCacheKey, porcelain.CommitDetail]
 }
