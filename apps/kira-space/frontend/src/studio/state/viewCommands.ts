@@ -1,13 +1,8 @@
 import type { SortSpec } from '@shared/domain/queries';
 import { useTabsStore } from '../../state/tabs';
 
-// The leaf-registry inversion state/tabRuntime.ts uses, for the six project/ -> views/ edges
-// (ProjectTree.vue's four reload imports, menus.ts's runCount/runDocumentCount/setFilter/
-// setProjection/setSort). Each view's state.ts registers at module scope, and main.ts reaches every
-// one by static imports (main.ts -> App.vue -> WorkbenchShell.vue -> MainView.vue -> *View.vue ->
-// ./state), so the registry is populated before first render. Unlike shortcuts/commands.ts's no-op
-// (mount-scoped, legitimately empty), an unregistered kind here means that chain broke, so the
-// accessors throw.
+// Leaf-registry inversion as state/tabRuntime.ts, for the six project/ to views/ edges (ProjectTree.vue's four reload imports; menus.ts's runCount/runDocumentCount/setFilter/setProjection/setSort). Each view's state.ts registers at module scope and main.ts reaches every one by static imports (main.ts, App.vue, WorkbenchShell.vue, MainView.vue, *View.vue, ./state), so the registry is populated before first render.
+// Unlike shortcuts/commands.ts's no-op (mount-scoped, legitimately empty), an unregistered kind here means that chain broke, so the accessors throw.
 export type CommandTabKind = 'data' | 'document' | 'keyvalue' | 'stream' | 'browse';
 
 const reloaders = new Map<CommandTabKind, (tabId: string) => Promise<void>>();
@@ -60,9 +55,7 @@ export function dataQueryCommands(): DataQueryCommands {
   return dataQueryCmds;
 }
 
-// An S3 upload can land in a container the project tree does not render (a bucket's prefix level).
-// project/ must not import views/, so UploadObjectDialog.vue calls this; the Browse view owns that
-// level's cache.
+// An S3 upload can land in a container the project tree does not render (a bucket's prefix level); project/ must not import views/, so UploadObjectDialog.vue calls this and the Browse view owns that level's cache.
 let browseInvalidateFn: ((connectionId: string, path: string) => Promise<void>) | null = null;
 
 export function registerBrowseInvalidate(
@@ -77,12 +70,8 @@ export function browseInvalidate(connectionId: string, path: string): void {
   void browseInvalidateFn?.(connectionId, path);
 }
 
-// The engine's cache.invalidateAfterMutation (engine/data.ts) invalidates L2 on a local mutation
-// to the same target, but renderer per-tab page stores are not: a second tab on the same
-// (connectionId, path) kept rendering rows a sibling had deleted or edited. Skips the mutating tab
-// (its caller reloads it with the pages-only scope; a second reload would double it) and tabs still
-// behind the reconnect gate (no page to correct; they load fresh when pressed). Only the four kinds
-// a mutation targets: a Browse tab's path is a container, never a mutation's (connectionId, path).
+// The engine's cache.invalidateAfterMutation (engine/data.ts) invalidates L2 on a local mutation, but renderer per-tab page stores are not: a second tab on the same (connectionId, path) kept rendering rows a sibling deleted or edited.
+// Skips the mutating tab (its caller reloads it pages-only; a second reload would double it) and tabs behind the reconnect gate (no page; they load fresh when pressed). Only the four kinds a mutation targets: a Browse tab's path is a container, never a mutation's (connectionId, path).
 export function reloadTabsForTarget(connectionId: string, path: string, exceptTabId: string): void {
   const tabsStore = useTabsStore();
   for (const tab of tabsStore.tabs) {

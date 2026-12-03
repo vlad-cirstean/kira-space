@@ -72,9 +72,7 @@ export function nodeRows(
   const hiddenKinds = new Set(v.hiddenKinds);
   const hiddenPaths = new Set(v.hiddenPaths);
   const connectionKind = connectionKindFor(connectionId);
-  // A keyBrowser connection's database/bucket rows are leaves here too — its Objects
-  // section stops at the container, and its Object types section only ever lists kinds still
-  // cached under one, same as the tree itself.
+  // A keyBrowser connection's database/bucket rows are leaves here too: its Objects section stops at the container and its Object types section lists only kinds still cached under one, as the tree itself.
   const keyBrowser = useConnectionsStore().states[connectionId]?.caps?.keyBrowser === true;
   const query = nameFilter.trim().toLowerCase();
   const treeStore = useTreeStore();
@@ -153,9 +151,7 @@ export function nodeRows(
   return rows;
 }
 
-/** The mockup's live-consequence strip: nodes the tree will show, of nodes cached. Flat over
- *  every cached node under the connection, matching the tree's own per-node isVisible() check —
- *  same shape the old dialog's preview computed. */
+/** Live-consequence strip: nodes the tree will show, of nodes cached; flat over every cached node under the connection, matching the tree's per-node isVisible() check. */
 export function previewCounts(
   connectionId: string,
   v: TreeVisibility,
@@ -181,9 +177,7 @@ export function toggleKind(v: TreeVisibility, kind: NodeKind): TreeVisibility {
   return { hiddenKinds: [...hidden], hiddenPaths: v.hiddenPaths };
 }
 
-/** Ticking/unticking one node, returning the next set — hiding a container drops the
- * now-redundant entries beneath it, so the persisted set stays minimal; un-hiding one
- *  restores its whole subtree exactly as it was, for the same reason. */
+/** Ticking/unticking one node, returning the next set: hiding a container drops the now-redundant entries beneath it so the persisted set stays minimal; un-hiding restores its whole subtree exactly as it was. */
 export function toggleNode(v: TreeVisibility, row: FilterNodeRow): TreeVisibility {
   const paths = new Set(v.hiddenPaths);
   const prefix = `${row.path}/`;

@@ -21,9 +21,7 @@ import { useRowHeight } from '@workbench/lib/rowHeight';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { measureTextColumns } from '../views/shared/page/columns';
 
-// A held result as a grid, every row: click expands a row in place, its handle resizes it, a cell opens a
-// popover with Copy. Rows are virtualized. Whatever the MCP, the grid shows cells verbatim. Columns
-// start at their content width (capped), a header handle resizes one, and the table fills the width.
+// A held result as a grid, every row: click expands a row in place, its handle resizes it, a cell opens a Copy popover; rows are virtualized and cells shown verbatim whatever the MCP sent. Columns start at content width (capped), a header handle resizes one, and the grid fills the width.
 interface ReviewColumn {
   label: string;
   title?: string;

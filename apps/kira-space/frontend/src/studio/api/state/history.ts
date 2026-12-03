@@ -5,18 +5,9 @@ import { registerTabRuntimeCleanup } from '@workbench/state/tabRuntime';
 import { computed, type MaybeRefOrGetter, reactive, toValue, watch } from 'vue';
 import { refreshApiQuery } from './apiQueries';
 
-// The per-protocol response-history server state — the list per scope and one snapshot per entry —
-// as TanStack Query, plus the small per-tab UI state (the entry being viewed, the last action
-// error) the two Pinia stores wrap. Deliberately does not reuse views/shared/viewOp.ts's
-// createRuntimeStore: that file lives under views/**, which api/** may not import.
-//
-// Keys mirror Go's scope key (repos/history.go): `[domain, itemId, scratchTabId]`, the tab id only
-// for a scratch tab, so two tabs on one saved request share one list.
-//
-// `enabled`: the list observer is enabled only while the History pane shows. A disabled
-// observer still reads the cached list (the segment count) but is not `active`, so invalidating
-// after a send only marks it stale; showing the pane refetches once. A prefetch on pane mount and
-// on an itemId change (Save as adopts the scratch history) is the "one initial fetch".
+// Per-protocol response-history server state (the list per scope, one snapshot per entry) as TanStack Query, plus per-tab UI state (viewed entry, last action error) the two Pinia stores wrap. Does not reuse views/shared/viewOp.ts's createRuntimeStore: it lives under views/**, which api/** may not import.
+// Keys mirror Go's scope key (repos/history.go): `[domain, itemId, scratchTabId]`, the tab id only for a scratch tab, so two tabs on one saved request share a list.
+// `enabled`: the list observer is enabled only while the History pane shows; a disabled observer still reads the cached list (the segment count) but is not `active`, so invalidating after a send only marks it stale and showing the pane refetches once (a prefetch on pane mount and on an itemId change covers the initial fetch).
 
 interface HistoryTab {
   id: string;

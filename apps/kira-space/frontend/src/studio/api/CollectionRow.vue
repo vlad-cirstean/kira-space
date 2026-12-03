@@ -17,14 +17,8 @@ import { computed, type HTMLAttributes } from 'vue';
 import type { DropZone } from './collectionDrop';
 import { type CollectionRowVm, useCollectionsStore } from './state/collections';
 
-// The same rowIndent indent, roving tabindex and twisty as project/TreeRow.vue,
-// with three differences that are the whole reason this is a separate file rather than a widened
-// shared row: no connection colour rail, no status dot and no EngineIcon (none of which mean
-// anything here); a leading **method chip** for a request row, which is what Postman itself shows
-// and what makes a long request list scannable; and an inline rename input.
-//
-// It is a separate file for a hard reason as well as a soft one: `http/**` may not import
-// `project/**` (biome.json), so reuse was never on the table.
+// Same rowIndent, roving tabindex and twisty as project/TreeRow.vue, but a separate file: no connection colour rail, status dot or EngineIcon, plus a leading method chip for requests (what Postman shows, and what makes a long list scannable) and an inline rename input.
+// `http/**` may not import `project/**` (biome.json), so reuse was never possible.
 const props = withDefaults(
   defineProps<{
     row: CollectionRowVm;
@@ -147,9 +141,7 @@ function onKeydown(e: KeyboardEvent): void {
          chevron direction, so no tooltip, but :aria-label stays so it isn't nameless. -->
     <TreeTwisty :expanded="row.expanded" :has-children="row.hasChildren" @toggle="onTwistyClick" />
 
-    <!-- A fixed width so every row's name starts at the same x -- an unaligned ragged edge is
-         exactly what makes a long request list hard to scan, which is the reason the chip exists
-         at all. -->
+    <!-- Fixed width so every row's name starts at the same x; a ragged edge makes a long request list hard to scan, which is why the chip exists. -->
     <Badge
       v-if="row.kind === 'request' && row.protocol === 'grpc'"
       class="w-14 shrink-0 overflow-hidden text-center text-ellipsis text-kira-sm"
@@ -172,9 +164,7 @@ function onKeydown(e: KeyboardEvent): void {
     >
     <CodiconIcon v-else :name="icon" :size="13" class="shrink-0 text-muted-foreground" />
 
-    <!-- Inline rename doubles as the naming step for all three creation paths, so there is
-         one naming interaction instead of a prompt dialog this app does not have. It is also VS
-         Code's explorer behaviour, which is the tree this panel is modelled on. -->
+    <!-- Inline rename doubles as the naming step for all three creation paths, so no prompt dialog is needed (this app has none); it matches VS Code's explorer, which this tree models. -->
     <InlineEditInput
       v-if="renaming"
       :name="row.name"

@@ -12,19 +12,8 @@ import { useVariablesStore } from './state/variables';
 const collectionsStore = useCollectionsStore();
 const variablesStore = useVariablesStore();
 
-// The import report is part of the feature, not decoration. Every warning kind is a case
-// where the app quietly does something other than what the file said — a script that is kept but
-// never run, an auth block whose values are dropped and never applied, a GraphQL body imported as
-// JSON, a file referenced by a name from another machine — and the alternative to saying so here
-// is letting the user find out from a 401 or an E_BAD_REQUEST minutes later.
-//
-// A pre-import preview dialog was considered and declined: it is a second UI for an operation that
-// is almost never wrong, and the report after the fact carries the same information at a tenth of
-// the cost. Import is not undoable; deleting the collection is the undo, one context-menu
-// item away.
-//
-// Alert with the `warn`/`note` tone variants, dynamic per warning count — the same tone
-// vocabulary RawExchangePane.vue's own dynamic-tone strip uses.
+// The import report is part of the feature: every warning kind is a case where the app quietly does something other than the file said (a script kept but never run, an auth block's values dropped, a GraphQL body imported as JSON, a file named from another machine), and saying so beats the user finding out from a 401 or E_BAD_REQUEST minutes later.
+// No pre-import preview dialog: it would be a second UI for an operation that is almost never wrong; import is not undoable, but deleting the collection is the undo, one menu item away.
 const result = computed(() => collectionsStore.importResult);
 
 const tone = computed(() => {
@@ -144,9 +133,7 @@ const lines = computed<FileLine[]>(() =>
       />
     </AlertAction>
   </Alert>
-  <!-- Every tree mutation (create/rename/delete/duplicate/save/import/export) used to
-       let its own failure throw uncaught from a fire-and-forget `void` call — nothing told the
-       user why a row didn't change. -->
+  <!-- Every tree mutation's failure shows here; a fire-and-forget `void` call otherwise threw uncaught with nothing telling the user why a row did not change. -->
   <Alert v-if="collectionsStore.error" variant="error" strip data-testid="collections-error">
     <div class="flex min-w-0 flex-col gap-0.5">{{ collectionsStore.error }}</div>
     <AlertAction>
@@ -158,9 +145,7 @@ const lines = computed<FileLine[]>(() =>
       />
     </AlertAction>
   </Alert>
-  <!-- A failed tree List used to reject into a void'd promise with nothing shown — this
-       is the read side's own strip, alongside the mutation-failure one above. No dismiss: it
-       clears itself once the query's own retry/next refetch succeeds. -->
+  <!-- Read-side strip for a failed tree List, beside the mutation-failure one above. No dismiss: it clears itself when the query's retry or next refetch succeeds. -->
   <Alert
     v-if="collectionsStore.treeLoadError"
     variant="error"

@@ -29,3 +29,4 @@ Kept comment groups over 2 lines. One entry per group.
 - apps/kira-space/frontend/src/studio/bridge/port.ts:3 (4 lines): upstream-bug workaround, tsconfig mapping versus Bun mock.module forces a suppress-if-present ts-ignore
 - apps/kira-space/frontend/src/studio/api/tabs.ts:64 (3 lines): multi-step invariant, why a saved request keeps the constant 'request' path (duplicate and reuse lookup)
 - apps/kira-space/frontend/src/studio/state/schemaColumns.ts:23 (4 lines): grammar or state table, container resolution order for a root-opened console
+- apps/kira-space/frontend/src/studio/api/state/history.ts:8 (3 lines): file doc, history query key shape and the enabled-observer invalidation rule
