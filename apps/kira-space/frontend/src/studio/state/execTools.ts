@@ -4,7 +4,7 @@ import { toValue } from 'vue';
 import type { ExecToolsResult } from '../../state/execToolsDomain';
 import { control } from '../bridge/control';
 
-// Install status is live: an install in a terminal must show on the next open or refresh.
+// Install status is live: a terminal install must show on next open.
 export function useExecTools(enabled: MaybeRefOrGetter<boolean>) {
   return useQuery<ExecToolsResult>({
     queryKey: ['execTools'],

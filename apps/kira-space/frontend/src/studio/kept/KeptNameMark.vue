@@ -2,7 +2,7 @@
 import HighlightedText from '@theme/components/HighlightedText.vue';
 import { KEPT_MARK_CLASS } from './keptHighlight';
 
-// A temporary variable's name in the same mark the request text carries, then its type when given.
+// Temporary variable name in the request text mark, then its type if given.
 defineProps<{ name: string; type?: string }>();
 </script>
 

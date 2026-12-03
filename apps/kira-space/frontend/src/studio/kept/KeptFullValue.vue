@@ -5,7 +5,7 @@ import FlushEditor from '../approvals/FlushEditor.vue';
 import { indentJson } from '../beautify';
 import { useKeptValue } from './keptQueries';
 
-// The whole stored value of a temporary variable whose preview was cut, read on demand.
+// Whole stored value of a temporary variable whose preview was cut, read on demand.
 const props = defineProps<{ id: string }>();
 
 const full = useKeptValue(

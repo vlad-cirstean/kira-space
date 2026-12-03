@@ -1,4 +1,5 @@
-// Pure text in, diagnostics out; CodeMirrorHost.vue wraps it in @codemirror/lint, so callers never see an EditorView.
+// Pure text in, diagnostics out: callers never see an EditorView.
+// see an EditorView.
 export interface ConsoleDiagnostic {
   from: number;
   to: number;

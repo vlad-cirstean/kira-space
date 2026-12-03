@@ -6,8 +6,8 @@ import { useTabsStore } from '../../../state/tabs';
 import SavedListMenu from '../shared/SavedListMenu.vue';
 import { type StreamFilterHistoryEntry, useStreamFilterHistoryStore } from './streamFilterHistory';
 
-// Single-list sibling of FilterHistoryMenu: session-only history, no "Recent" section and no
-// persisted saved tier (see streamFilterHistory.ts).
+// Single-list FilterHistoryMenu sibling: session-only history, no "Recent", no saved tier (see
+// streamFilterHistory.ts).
 const props = defineProps<{ tabId: string }>();
 const emit = defineEmits<{
   apply: [offset: string | null, partitions: number[], timestamp: string | null];

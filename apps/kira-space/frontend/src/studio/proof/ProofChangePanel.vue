@@ -14,7 +14,7 @@ import { useReviewEdit } from './queries';
 import { useProofWindowStore } from './state';
 import { proofTabId } from './tabHost';
 
-// The pending edit: which revision to read, what changed step by step, and the accept/reject pair.
+// Pending edit: revision to read, step-by-step changes, accept/reject pair.
 const props = defineProps<{ detail: ProofDetail; pending: NonNullable<ProofDetail['pending']> }>();
 const store = useProofWindowStore();
 const { accept, reject } = useReviewEdit();

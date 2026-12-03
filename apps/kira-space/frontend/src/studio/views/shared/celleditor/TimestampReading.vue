@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// TimestampPane.vue's `.ts-reading` shared by its four readings (local, UTC, relative, unparseable).
+// TimestampPane.vue `.ts-reading`, shared by its four readings.
 defineProps<{ subtle?: boolean }>();
 </script>
 

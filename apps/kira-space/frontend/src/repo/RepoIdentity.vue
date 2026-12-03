@@ -10,7 +10,7 @@ import { computed, useId } from 'vue';
 import type { Repo } from '../ade/v2/wire';
 import { useCodeReposStore } from '../state/coderepos';
 
-// What the settings file does not hold: the repo's colour, its path and where it came from.
+// What the settings file lacks: repo colour, path and origin.
 const props = defineProps<{ repo: Repo }>();
 
 const codeRepos = useCodeReposStore();

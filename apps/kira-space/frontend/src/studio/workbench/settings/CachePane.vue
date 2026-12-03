@@ -51,7 +51,7 @@ async function onClearCaches(): Promise<void> {
   await data.clearCaches();
 }
 
-// `for`/`id` keeps the label-to-control association now that the field wrapper is a plain <Field> div.
+// `for`/`id` keeps label-to-control association: the field wrapper is a plain <Field> div.
 const cacheBudgetMbId = useId();
 const currentUsageId = useId();
 const hitRateId = useId();

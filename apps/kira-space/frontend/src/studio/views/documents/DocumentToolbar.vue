@@ -97,7 +97,7 @@ const projectionCount = computed(() => {
       @update:model-value="(v) => documentViewStore.setPageSize(tab.id, Number(v) as PageSize)"
     />
     <ToolbarSeparator />
-    <!-- DataToolbar's [count, columns, preview] group — this collection's equivalents are
+    <!-- DataToolbar's [count, columns, preview] group; equivalents:
          the exact count, the fields/projection menu, and expand/collapse-all. -->
     <div class="flex items-center gap-1.5 min-w-0">
       <TooltipIconButton
@@ -160,7 +160,7 @@ const projectionCount = computed(() => {
       />
     </div>
     <ToolbarSeparator />
-    <!-- DataToolbar's [add-row, delete-row, search] group — this collection has no delete
+    <!-- Group; no delete
          affordance in the toolbar (deletion lives on the row's own context menu). -->
     <div class="flex items-center gap-1.5 min-w-0">
       <TooltipIconButton

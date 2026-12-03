@@ -12,7 +12,7 @@ import { computed, useTemplateRef } from 'vue';
 import { getPage } from './resultPages';
 import { useConsoleViewStore } from './state';
 
-// The result tab strip of a console tab, with its status line and document expand/collapse.
+// Console result tab strip, with status line and document expand/collapse.
 const props = defineProps<{ tabId: string }>();
 const emit = defineEmits<{ expandAll: []; collapseAll: [] }>();
 

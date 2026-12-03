@@ -2,8 +2,7 @@ import { registerTabRuntimeCleanup } from '@workbench/state/tabRuntime';
 import { defineStore } from 'pinia';
 import { reactive } from 'vue';
 
-// Per-tab console UI state that a tab switch (unmount) must not lose. Session only, never
-// persisted.
+// Per-tab console UI state a tab switch (unmount) must not lose. Session only.
 export interface ConsoleUiState {
   cursor: number;
   scrollTop: number;

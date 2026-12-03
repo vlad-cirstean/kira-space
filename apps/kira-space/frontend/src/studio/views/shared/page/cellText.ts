@@ -1,7 +1,7 @@
 import { t } from '@theme/i18n';
 import { formatBytes } from '@workbench/behaviour/format';
 
-// Resolved once on first use: grid cell formatters run per cell, and neither string varies.
+// Resolved once on first use: cell formatters run per cell, neither string varies.
 let nullText: string | undefined;
 let truncatedTip: string | undefined;
 

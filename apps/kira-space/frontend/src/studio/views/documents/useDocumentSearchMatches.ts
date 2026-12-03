@@ -42,7 +42,7 @@ export function useDocumentSearchMatches(tabId: () => string) {
     return matchIndex.value?.current?.row === row;
   }
 
-  // Match.start/end are offsets into exactly previewLineFor(body), so no separate computation to sync.
+  // Match.start/end are offsets into previewLineFor(body): nothing to sync.
   function previewSegments(row: number, body: string): PreviewSegment[] {
     const matches = matchIndex.value?.byRow.get(row);
     const line = previewLineFor(body);

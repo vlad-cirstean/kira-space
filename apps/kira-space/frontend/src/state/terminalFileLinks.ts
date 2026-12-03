@@ -4,7 +4,7 @@ import { logWarn } from '@workbench/bridge/log';
 import type { TerminalFileLinks } from '@workbench/terminal/terminalRenderer';
 import { control } from '../bridge/control';
 
-/** fallbackCwd answers for a terminal that already exited, where the backend has no live cwd. */
+/** fallbackCwd answers for an exited terminal, where the backend has no live cwd. */
 export function createTerminalFileLinks(fallbackCwd: (tabId: string) => string): TerminalFileLinks {
   return {
     resolve: (tabId, paths) =>

@@ -12,7 +12,7 @@ import { consoleLanguageFor } from './format';
 import { consoleLintSource } from './lint';
 import { sqlHoverSource } from './sqlHover';
 
-/** The connection-derived editor setup of a console tab: dialect, language, completion, lint, hover. */
+/** Connection-derived console editor setup: dialect, language, completion, lint, hover. */
 export function useConsoleLanguage(tab: Ref<ConsoleTabRecord>) {
   const schemaColumnsStore = useSchemaColumnsStore();
   const connectionsStore = useConnectionsStore();

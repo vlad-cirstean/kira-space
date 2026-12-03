@@ -87,7 +87,7 @@ const maxRedirectsError = computed<string | null>(() => {
 });
 props.registerFieldError('api.maxRedirects', maxRedirectsError);
 
-// `for`/`id` keeps the label-to-control association now that the field wrapper is a plain <Field> div.
+// `for`/`id` keeps label-to-control association: the field wrapper is a plain <Field> div.
 const HTTP_VERSION_ITEMS = computed(() =>
   HTTP_VERSIONS.map((v) => ({
     value: v,
