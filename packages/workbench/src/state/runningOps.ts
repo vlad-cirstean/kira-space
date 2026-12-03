@@ -7,7 +7,7 @@ import {
   useStopAutomationRun,
 } from '../automations/runs/useAutomationOps';
 
-/** One row of the status bar running-ops widget; an app maps its own op records onto it. */
+/** One running-ops widget row; an app maps its op records onto it. */
 export interface RunningOpItem {
   id: string;
   label: string;

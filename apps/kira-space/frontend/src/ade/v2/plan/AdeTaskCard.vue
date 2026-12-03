@@ -70,7 +70,7 @@ const reviewCode = useReviewCode();
 const choices = computed(() => reviewCode.choicesOf(props.card));
 const reviewTip = computed(() => taskReviewTip(choices.value));
 
-// The stored status shows as text; "Pass done" has no colour and keeps its glyph.
+// Stored status shows as text; "Pass done" has no colour, keeps its glyph.
 const tagGlyph = computed(() =>
   props.card.tag && !(props.card.tag.kind === 'status' && props.card.tag.color)
     ? props.card.tag

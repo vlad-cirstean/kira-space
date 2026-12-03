@@ -8,8 +8,8 @@ import { Textarea } from '@theme/components/ui/textarea';
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
 
-// Whether an agent on the Database MCP server may list and run this script, and how: asking first or
-// straight away. Nothing but the description and the run result reaches the agent.
+// Whether an agent on the Database MCP server may list and run this script, asking first or at
+// once.
 defineProps<{ errorFor: (pointer: string) => string | undefined }>();
 const file = defineModel<RunFile>({ required: true });
 

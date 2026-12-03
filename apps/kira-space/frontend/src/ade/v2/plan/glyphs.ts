@@ -76,7 +76,7 @@ export const BRANCH_ACTION_ICON: Record<BranchActionKind, string> = {
   start: 'debug-start',
 };
 
-/** A row's status cluster holds at most 3 icons: tag + 2 actions, or tag + 1 action + More. */
+/** Status cluster holds at most 3 icons: tag + 2 actions, or tag + 1 action + More. */
 export function rowActionSplit(actions: readonly BranchAction[]): {
   shown: BranchAction[];
   overflow: BranchAction[];

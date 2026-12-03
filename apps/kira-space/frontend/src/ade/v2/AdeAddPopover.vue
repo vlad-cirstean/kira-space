@@ -154,7 +154,7 @@ async function pick(value: string): Promise<void> {
   const b = candidateOf(value);
   const taskId = attachTo.value?.taskId ?? '';
   open.value = false;
-  // Adds in the background: chip on the task when attaching to one, error toast on failure.
+  // Background add: chip on the task when attaching, error toast on failure.
   await ops.run(
     {
       id: `attachBranch:${b.codeRepoId}:${b.name}`,

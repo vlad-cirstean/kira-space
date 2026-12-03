@@ -66,7 +66,7 @@ const STATE_TONE: Record<string, StatusTone> = {
 };
 const state = computed(() => runStateLabel(props.run.state));
 
-// A step's own result, shown next to the state; the implicit done and failed say nothing more.
+// A step's own result, shown next to the state; implicit done and failed add nothing.
 const result = computed(() => {
   const id = outcome.value?.result ?? '';
   return id && id !== 'done' && id !== 'failed' ? id : '';

@@ -3,8 +3,8 @@ import { computed, ref, watch } from 'vue';
 import { hasReadyItem, useClaimSessionRestore, useSessionRestoreState } from './queries';
 import SessionRestoreDialog from './SessionRestoreDialog.vue';
 
-// Nothing ready, no claim: another window or a later Docker start can still win while the offer
-// window is open.
+// Nothing ready, no claim: another window or a later Docker start can still win while the offer is
+// open.
 const state = useSessionRestoreState();
 const claim = useClaimSessionRestore();
 const shown = ref(false);

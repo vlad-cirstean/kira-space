@@ -17,8 +17,8 @@ import { computed, ref } from 'vue';
 import type { ReviewWindowTarget } from '../wire';
 import { useReviewRemoved } from './useReviewRemoved';
 
-// Reviewed lines that left the branch since review: a reverted or deleted file, deleted lines, and
-// lines a re-mark replaced. Each stays until dismissed.
+// Reviewed lines that left the branch: a reverted or deleted file, deleted lines, lines a re-mark
+// replaced; each stays until dismissed.
 const props = defineProps<{ target: ReviewWindowTarget }>();
 
 const { removed, dismiss } = useReviewRemoved(() => props.target);

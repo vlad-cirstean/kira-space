@@ -1,5 +1,5 @@
-/* This app's Tailwind root, on top of @workbench/workbench.css's base.css import.
-   Also scans packages/git-ui/src (the git module mounts into this document) and imports its graph tokens. Paths are relative to this file. */
+/* Tailwind root atop @workbench/workbench.css; also scans packages/git-ui/src (the git module
+   mounts into this document) and imports its graph tokens. */
 @import "@workbench/workbench.css";
 @import "./ade/v2/tones.css";
 @import "../../../../packages/git-ui/src/theme/git.css";

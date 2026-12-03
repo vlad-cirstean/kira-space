@@ -6,8 +6,8 @@ import { computed } from 'vue';
 import ConfigSecretsSection from '../config/ConfigSecretsSection.vue';
 import { useAutomationsModule } from './module';
 
-// The saved values of a run's secret params, as the config secrets list: the file holds only the
-// param's name, a value goes in once through the set dialog and is never shown.
+// Saved values of a run's secret params: the file holds only the name; a value goes in once through
+// the set dialog, never shown.
 const props = defineProps<{ script: CustomScript }>();
 const { scripts } = useAutomationsModule();
 

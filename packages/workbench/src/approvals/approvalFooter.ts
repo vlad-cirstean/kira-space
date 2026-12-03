@@ -2,8 +2,8 @@ import type { ApprovalItem } from '@shared/domain/approvals';
 import type { ApprovalKindDef } from './registry';
 import { type Safe, safeKind } from './safeKind';
 
-// Footer text shared by the desktop footer and the phone list. A throwing kind falls back, so one
-// bad payload never blanks the footer; `failed` tells the caller to hide Approve.
+// Footer text for desktop and phone: a throwing kind falls back so one bad payload never blanks it;
+// `failed` hides Approve.
 export function approvalRequester(
   def: ApprovalKindDef | undefined,
   item: ApprovalItem,

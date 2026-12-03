@@ -5,8 +5,8 @@ import type { Tone } from './board/actions';
 import { TONE_TAG_CLASS } from './tones';
 import type { StatusColor } from './wire';
 
-// Chip: `tone` for derived state, `color` for a task status (wins over `tone`; fixed 84px tint).
-// `wide` pads a tone chip to a fixed width so rows of chips align.
+// Chip: `tone` for derived state, `color` for a task status (wins; fixed 84px tint); `wide` pads a
+// tone chip to align rows.
 defineProps<{ label: string; tone?: Tone; color?: StatusColor; wide?: boolean }>();
 </script>
 

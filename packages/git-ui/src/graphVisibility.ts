@@ -1,5 +1,5 @@
-// A kept-mounted host (v-show) tells `CommitGrid.vue` it is backgrounded, so generation bumps defer
-// the full rebuild until visible. Provided per mount in `main.ts`; absent means visible.
+// A kept-mounted host (v-show) tells `CommitGrid.vue` it is backgrounded, deferring rebuilds until
+// visible; absent means visible.
 import { type InjectionKey, inject, type ShallowRef, shallowRef } from 'vue';
 
 export const GRAPH_VISIBLE_KEY: InjectionKey<ShallowRef<boolean>> = Symbol('kira-graph-visible');

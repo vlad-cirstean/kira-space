@@ -7,8 +7,7 @@ import type { HTMLAttributes } from 'vue';
 import { SWATCH_RING } from './bandClasses';
 import { colourLabel, swatchClass as hueSwatchClass } from './colour';
 
-// The tooltip trigger wraps a span: on the radio item its data-state would overwrite the checked
-// state. A host `aria-label` falls through to the group; `labelledby` names it from a FieldLabel.
+// Tooltip trigger wraps a span: on the radio item its data-state would overwrite the checked state.
 const props = withDefaults(
   defineProps<{
     colors: readonly string[];

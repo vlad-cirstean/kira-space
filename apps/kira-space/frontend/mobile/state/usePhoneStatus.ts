@@ -6,7 +6,7 @@ import { TIMING } from '@workbench/behaviour/timing';
 import { onChannel } from '../api/events';
 import { getPhoneComputer, getPhoneRuns } from '../api/status';
 
-// Runs are push-fed; Docker has no push (its events are per desktop window), so it polls.
+// Runs are push-fed; Docker events are per desktop window, so Docker polls.
 
 export const phoneKey = ['phone'] as const;
 const phoneRunsKey = [...phoneKey, 'runs'] as const;

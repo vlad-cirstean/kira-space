@@ -15,7 +15,8 @@ import { useCliTools, useRefreshCliTools } from '../../state/cliTools';
 import type { CliTool } from '../../state/cliToolsDomain';
 import type { SettingsPaneProps } from './types';
 
-// Setup guide for the local CLIs the app shells out to for code hosts. The CLI owns credentials; this pane only shows what the app sees and the commands to fix it.
+// Setup guide for the code-host CLIs: they own credentials; the pane shows what the app sees and
+// the fix commands.
 const props = defineProps<SettingsPaneProps>();
 
 const tools = useCliTools(() => props.active);

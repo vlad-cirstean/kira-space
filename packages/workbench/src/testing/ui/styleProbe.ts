@@ -9,7 +9,7 @@ export interface StyleDump {
   readonly elements: Readonly<Record<string, number>>;
 }
 
-/** Serialises every element's computed style so a CSS conversion can be diffed before and after. */
+/** Serialises computed styles so a CSS conversion can be diffed before and after. */
 export async function dumpComputedStyles(page: Page, file: string): Promise<void> {
   const dump = await page.evaluate((): StyleDump => {
     const table: string[] = [];

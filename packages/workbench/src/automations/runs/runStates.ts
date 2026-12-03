@@ -1,8 +1,8 @@
 import type { ScriptRun, ScriptRunState } from '@shared/domain/scriptRuns';
 import { shallowReactive } from 'vue';
 
-// Run id to state, mirrored from the TanStack run list so non-component readers (a tab's badge)
-// stay reactive.
+// Run id to state, mirrored from the TanStack run list so non-component readers (a tab badge) stay
+// reactive.
 const states = shallowReactive(new Map<string, ScriptRunState>());
 
 const byTerminal = shallowReactive(new Map<string, ScriptRunState>());

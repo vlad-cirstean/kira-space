@@ -14,7 +14,7 @@ const props = defineProps<{ row: CardModel['rows'][number] }>();
 const ui = useAdeBoardUiStore();
 const root = ref<HTMLElement | null>(null);
 
-// A retry restarts the log's sequence numbers at 1, so the cached log (and its pushes) is stale.
+// A retry restarts the log's sequence numbers at 1, so the cached log and its pushes are stale.
 watch(
   () => props.row.branch.setup?.startedAt,
   (next, prev) => {

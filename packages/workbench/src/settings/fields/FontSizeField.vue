@@ -33,8 +33,7 @@ const fontSizeError = computed<string | null>(() => {
 });
 props.registerFieldError('appearance.fontSize', fontSizeError);
 
-// `for` + `id` ties the label to the number input, not the decorative stepper buttons or the
-// sibling Reset button.
+// `for` + `id` ties the label to the number input, not the stepper or Reset buttons.
 const fieldId = useId();
 </script>
 

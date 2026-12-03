@@ -19,7 +19,7 @@ export interface StepMoves {
   live: boolean;
 }
 
-/** Where a task can go from `stepId`: shared by the desktop step mover and the phone. */
+/** Where a task can go from `stepId`; shared by the desktop mover and the phone. */
 export function stepMoves(
   blocks: readonly StepBlock[],
   stepId: string,

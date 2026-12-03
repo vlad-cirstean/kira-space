@@ -13,8 +13,8 @@ import { errorText } from '../../bridge/codedError';
 import { useResumeScriptRun } from './runsQueries';
 import { runReportText } from './runText';
 
-// The run's result: reason, exit code, and the two actions. `tail` supplies the last terminal
-// lines for Copy for agent; `compact` drops the detail lines for the terminal tab strip.
+// Run result: reason, exit code, two actions. `tail` feeds Copy for agent; `compact` drops detail
+// lines for the tab strip.
 const props = defineProps<{
   run: ScriptRun;
   compact?: boolean;

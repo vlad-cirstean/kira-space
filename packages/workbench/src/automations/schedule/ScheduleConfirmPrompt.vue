@@ -4,8 +4,8 @@ import { computed } from 'vue';
 import { useScriptRuns } from '../runs/runsQueries';
 import ScheduleConfirmDialog from './ScheduleConfirmDialog.vue';
 
-// The routed `schedule` popup: the waiting run is the entry's ref. Escape or close hides it here;
-// the run stays waiting and the notification or Review and run brings it back.
+// The routed `schedule` popup (the entry's ref is the waiting run); Escape or close only hides it,
+// the run stays waiting.
 const props = defineProps<{ entry: RoutedPrompt; more: number }>();
 const emit = defineEmits<{ hide: [] }>();
 const { data } = useScriptRuns();

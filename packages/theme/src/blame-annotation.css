@@ -1,5 +1,5 @@
 /* Kept CSS: class name goes through Monaco's decoration API; its runtime CSS is unlayered. */
-/* Git-blame annotation in the repo file viewer (blameAnnotation.ts); blame is not review, so not in review-decorations.css. */
+/* Blame annotation in the file viewer (blameAnnotation.ts), not review-decorations.css. */
 
 .kira-blame-inline {
   color: var(--kira-fg-subtle);

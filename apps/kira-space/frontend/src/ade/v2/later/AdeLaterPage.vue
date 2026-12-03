@@ -27,7 +27,7 @@ function cardsOf(shelf: 'later' | 'backlog') {
 const later = computed(() => cardsOf('later'));
 const backlog = computed(() => cardsOf('backlog'));
 
-// A selection that is not on a shelf (a Plan task) gives way to the first shelf task.
+// A selection off the shelves gives way to the first shelf task.
 watch(
   [later, backlog],
   ([l, b]) => {

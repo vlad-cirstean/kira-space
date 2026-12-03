@@ -2,8 +2,8 @@ import type { JSONContent } from '@tiptap/core';
 import { MarkdownManager } from '@tiptap/markdown';
 import { notesExtensions } from './notesExtensions';
 
-// Agent text has single newlines, which Markdown folds into one line; parse each as a hard break. A
-// per-editor `marked` option cannot: its options are global and would leak into every editor.
+// Agent text has single newlines, which Markdown folds; parse each as a hard break. A per-editor
+// `marked` option cannot: options are global.
 const manager = new MarkdownManager({ extensions: notesExtensions() });
 
 function splitLines(node: JSONContent): JSONContent[] {

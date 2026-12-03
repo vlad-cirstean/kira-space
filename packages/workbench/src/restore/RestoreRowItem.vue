@@ -9,13 +9,13 @@ import { Label } from '@theme/components/ui/label';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/tooltip';
 import type { RestoreRow } from './types';
 
-// One restore row: a checkbox when selectable, a spinner while it starts on its own.
+// One restore row: a checkbox if selectable, a spinner while it starts alone.
 defineProps<{ row: RestoreRow; checked: boolean; optionOn?: boolean }>();
 const emit = defineEmits<{ toggle: [on: boolean]; toggleOption: [on: boolean] }>();
 </script>
 
 <template>
-  <!-- The option sits outside the row label: a click on it must not toggle the row. -->
+  <!-- The option sits outside the row label so clicking it never toggles the row. -->
   <component
     :is="row.state === 'ready' ? Label : 'div'"
     :for="row.state === 'ready' ? `restore-${row.id}` : undefined"
