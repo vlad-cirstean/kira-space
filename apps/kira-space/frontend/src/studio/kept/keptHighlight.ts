@@ -98,9 +98,7 @@ export function keptStatementRanges(uses: readonly KeptUse[], statement: string)
 // A number the sentinel swap uses: below 2^53, so JSON round-trips it exactly.
 const SENTINEL_BASE = 7_000_000_000_000_000;
 
-/** Pretty-prints a JSON body that holds references. An unquoted reference is not valid JSON, so each
- *  one becomes a number for the parse and the reference text returns after. Null when the body is
- *  not JSON either way. */
+/** Pretty-prints a JSON body that holds references: an unquoted reference is not valid JSON, so each becomes a number for the parse and returns as text after. Null when the body is not JSON either way. */
 export function prettyKeptJson(body: string): string | null {
   const refs = keptRefs(body);
   if (refs.length === 0 || body.includes(String(SENTINEL_BASE).slice(0, 13)))
