@@ -269,6 +269,30 @@ func TestDbMcpQuerySelectKeepOnly(t *testing.T) {
 	}
 }
 
+// TestDbMcpQuerySelectKeepOnlyReview: a held keep-only result carries the rendered rows as raw, so the review's
+// raw view is not empty.
+func TestDbMcpQuerySelectKeepOnlyReview(t *testing.T) {
+	f := newFixture(t)
+	sess := f.session(t)
+	f.mcpSet(t, map[string]string{"review.read": "review"})
+
+	pending := callToolAsync(sess, "run_query", f.querySelectArgs(selectStmt, "read", "", keepIDs))
+	req := f.pending(t)
+	var item struct {
+		Filtered bool `json:"filtered"`
+		RawBytes int  `json:"rawBytes"`
+	}
+	if err := json.Unmarshal(req.Item.Payload, &item); err != nil {
+		t.Fatal(err)
+	}
+	held := f.pendingResponse(t, req.RequestID)
+	if !item.Filtered || item.RawBytes == 0 || !strings.Contains(held.Raw, `"rows":[["1","one"],["2","two"]]`) {
+		t.Fatalf("payload = %+v raw = %s, want the rendered rows in the raw view", item, held.Raw)
+	}
+	f.answer(t, false, req.RequestID)
+	wait(t, pending)
+}
+
 // TestDbMcpQuerySelectMasked: select reads the masked rows, never the stored values, and the held raw view is
 // that same masked render.
 func TestDbMcpQuerySelectMasked(t *testing.T) {

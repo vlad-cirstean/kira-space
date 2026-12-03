@@ -190,7 +190,7 @@ export const dbResponsePayloadSchema = /*#__PURE__*/ z.object({
   // The declared mode; requested says the approver asked for this review rather than a setting.
   mode: dbMcpPayloadModeSchema.optional(),
   requested: z.boolean().default(false),
-  // A select produced the held text from the raw result; rawBytes sizes that raw result.
+  // A select or keep ran on the held result; rawBytes sizes the raw result they read.
   filtered: z.boolean().default(false),
   ...filterFields,
   rawBytes: z.number().default(0),

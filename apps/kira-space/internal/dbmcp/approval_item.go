@@ -146,7 +146,7 @@ type responsePayload struct {
 	Statement    string `json:"statement"`
 	IsError      bool   `json:"isError"`
 	Bytes        int    `json:"bytes"`
-	// Filtered says select or keep ran on the result; RawBytes sizes the raw result select read. Select and
+	// Filtered says select or keep ran on the result; RawBytes sizes the raw result the filters read. Select and
 	// Keeps are the filters, as on the query item.
 	Filtered   bool     `json:"filtered"`
 	Select     string   `json:"select,omitempty"`

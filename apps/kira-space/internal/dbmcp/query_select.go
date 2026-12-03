@@ -130,8 +130,8 @@ func (o *queryOutcome) agentResult(saved []keptSummary, failed []keptFailure) (*
 	return textResult(o.Raw[:len(o.Raw)-1] + tail + "}")
 }
 
-// heldOf is the review entry of a filtered result: the text the agent gets on Send, the rendered result select
-// read, the filters and the values keep will store.
+// heldOf is the review entry of a filtered result: the text the agent gets on Send, the rendered result the
+// filters read, the filters and the values keep will store.
 func (o *queryOutcome) heldOf(rv queryResolution, res *mcp.CallToolResult, err error) ApprovalResponse {
 	held := ApprovalResponse{IsError: true, Requested: rv.reviewRequested}
 	if res != nil {
@@ -141,9 +141,8 @@ func (o *queryOutcome) heldOf(rv queryResolution, res *mcp.CallToolResult, err e
 		held.Text = err.Error()
 	}
 	held.Select, held.Keeps = rv.filters.Select, rv.filters.Keeps
-	if held.Select != "" {
-		held.Raw = o.Raw
-	}
+	// Raw is held for keep-only too: the review's raw view shows the rows keep reads.
+	held.Raw = o.Raw
 	if o.Failure == "" {
 		held.Keep = o.staged.stagedViews()
 		held.staged = o.staged
