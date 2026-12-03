@@ -9,10 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// op.run is the write method — it runs RunOp under context.WithoutCancel: a write already in
-// flight must never be killed by a client disconnect or a `cancel` frame, because head/refs are
-// SHARED state a second window might read, and the post-op read-back is part of that same
-// detached unit, not just the write itself.
+// op.run is the write method: it runs RunOp under context.WithoutCancel, so a client disconnect or `cancel` frame never kills a write in flight
+// (head/refs are shared state another window may read, and the post-op read-back belongs to the same detached unit).
 
 func (r *Router) handleOpRun(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "op.run", params,
@@ -27,13 +25,10 @@ func (r *Router) handleOpRun(ctx context.Context, c *gitsession.Conn, params jso
 			if err != nil {
 				var unserved gitsession.ErrUnservedOpKind
 				if errors.As(err, &unserved) {
-					// an unserved kind names itself in the error, never a stub and never a silent
-					// success — the same E_UNKNOWN_METHOD code the router already answers with
-					// for a method it does not serve at all.
+					// An unserved kind names itself in the error: never a stub or silent success, and the same E_UNKNOWN_METHOD the router answers for an unserved method.
 					return gitsession.OpResult{}, ipcerr.T(ipcerr.CodeUnknownMethod, "backend.space.gitrpc.unknownMethod.body", map[string]string{"method": "op.run " + unserved.Kind})
 				}
-				// validOpArg's refusals (ops.go) are client input errors, never a git spawn
-				// failure for mapGitError's own table to classify.
+				// validOpArg's refusals are client input errors, never a git spawn failure for mapGitError to classify.
 				if errors.Is(err, gitsession.ErrInvalidOpArg) {
 					return gitsession.OpResult{}, ipcerr.BadRequest("gitrpc: op.run: " + err.Error())
 				}

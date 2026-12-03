@@ -44,8 +44,7 @@ func TestHandleAppInit_UsesConfiguredGitPath(t *testing.T) {
 	}
 }
 
-// TestHandleRepoOpen_UsesConfiguredGitPath is the same guard for repo.open's own Discovery.Status
-// call site (handlers.go:196).
+// TestHandleRepoOpen_UsesConfiguredGitPath: the same guard for repo.open's Discovery.Status call site.
 func TestHandleRepoOpen_UsesConfiguredGitPath(t *testing.T) {
 	loc := &recordingLocator{}
 	discovery := gitclient.NewDiscovery(loc, nil, cliprobe.NewRealClock())
@@ -193,8 +192,7 @@ func TestRepoOpen_ComposedIdentifyOutputThenDecomposedRepoIDStillResolves(t *tes
 		t.Fatalf("RepoID = %q, want the composed spelling", opened.Repo.RepoID)
 	}
 
-	// A stale/un-normalized repoId spelling of the exact same repository — this is purely what
-	// entryFor's gitpath.CleanNFC call is for.
+	// A stale, un-normalized repoId spelling of the same repository: what entryFor's CleanNFC is for.
 	decomposedRepoID := strings.Replace(opened.Repo.RepoID, composedE, decomposedE, 1)
 	listParams, err := json.Marshal(map[string]string{"repoId": decomposedRepoID})
 	if err != nil {

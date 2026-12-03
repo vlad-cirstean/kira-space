@@ -63,7 +63,7 @@ func TestFileGoToTarget_RejectsOptionInjectingRev(t *testing.T) {
 	if _, statErr := os.Stat(canary); statErr == nil {
 		t.Fatalf("file.goToTarget: %s was created — the injected --output= option ran", canary)
 	}
-	// The real target file must be untouched too — the review's own repro truncated it to 0 bytes.
+	// The target file must stay untouched: the bug truncated it to 0 bytes.
 	content, err := os.ReadFile(targetPath)
 	if err != nil {
 		t.Fatalf("read target.txt: %v", err)

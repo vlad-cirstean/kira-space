@@ -19,8 +19,7 @@ func (alwaysGitLocator) Locate(_ string) (string, []string, bool) {
 	return "git", []string{"git"}, true
 }
 
-// searchSmokeConn is smokeConn's own shape plus a working Discovery — search.run's handler
-// needs one to resolve the gitPath it hands to c.Walk, where preflight/op.run never do.
+// searchSmokeConn is smokeConn plus a working Discovery: search.run's handler needs it to resolve the gitPath it hands to c.Walk.
 func searchSmokeConn(t *testing.T, dir string) (Handlers, string) {
 	t.Helper()
 	return smokeConn(t, gitsession.ConnID("search-rpc-test-conn"), dir, smokeConnOpts{

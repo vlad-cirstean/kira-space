@@ -11,10 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// repoSettingsSnapshotFrom projects storage/model.GitRepoSettings onto the wire's own dotted-key
-// shape. ReviewBaseCandidates is normalised to a non-nil slice — a repo that has never
-// patched it reads back model.DefaultGitRepoSettings()'s own literal, never nil, but this keeps
-// the projection defensive against a future zero-value GitRepoSettings reaching here directly.
+// repoSettingsSnapshotFrom projects storage/model.GitRepoSettings onto the wire's dotted-key shape. ReviewBaseCandidates is normalised to a
+// non-nil slice, defending against a zero-value GitRepoSettings reaching here.
 func repoSettingsSnapshotFrom(s model.GitRepoSettings) RepoSettingsSnapshot {
 	candidates := s.ReviewBaseCandidates
 	if candidates == nil {
@@ -34,9 +32,8 @@ func repoSettingsSnapshotFrom(s model.GitRepoSettings) RepoSettingsSnapshot {
 	}
 }
 
-// toModel renames the wire's dotted-key patch into storage/model's patch shape. WorktreeBasePath is
-// NFC-normalized only when non-empty: nil (unset) and "" (reset to no override) stay as sent, since
-// CleanNFC("") would give ".".
+// toModel renames the wire's dotted-key patch into storage/model's patch shape. WorktreeBasePath is NFC-normalized only when non-empty:
+// nil (unset) and "" (reset) stay as sent, since CleanNFC("") gives ".".
 func (p RepoSettingsPatchWire) toModel() model.GitRepoSettingsPatch {
 	worktreeBasePath := p.WorktreeBasePath
 	if worktreeBasePath != nil && *worktreeBasePath != "" {
@@ -62,9 +59,7 @@ func (r *Router) handleRepoSettingsGet(_ context.Context, _ *gitsession.Conn, pa
 			return requireNonEmpty("repoSettings.get", "repoId", p.RepoID)
 		},
 		func(p RepoSettingsGetParams) (RepoSettingsSnapshot, error) {
-			// every other repo-keyed handler normalizes to NFC before use (G27 /G31 #4) —
-			// this one didn't, so a decomposed (non-NFC) repoId read back whatever the storage
-			// layer's own NFC-normalized RepoEntry.RepoSettings lookup never actually matched.
+			// Every repo-keyed handler normalizes to NFC: a decomposed repoId would otherwise never match RepoEntry.RepoSettings' NFC lookup.
 			p.RepoID = gitpath.CleanNFC(p.RepoID)
 			s, err := r.deps.Registry.RepoSettingsGet(p.RepoID)
 			if err != nil {
@@ -75,9 +70,7 @@ func (r *Router) handleRepoSettingsGet(_ context.Context, _ *gitsession.Conn, pa
 	)
 }
 
-// handleRepoSettingsSet writes the patch, then emits repoSettings.changed to EVERY currently
-// connected client — not only the one that made the change, via this Router's own
-// notify.Emitter[RepoSettingsChangedPayload] (repoSettingsChanged, ForConn below).
+// handleRepoSettingsSet writes the patch, then emits repoSettings.changed to EVERY connected client (repoSettingsChanged, ForConn), not only the one that changed it.
 func (r *Router) handleRepoSettingsSet(_ context.Context, _ *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleCall("repoSettings.set", params,
 		func(p RepoSettingsSetParams) error {
@@ -87,10 +80,8 @@ func (r *Router) handleRepoSettingsSet(_ context.Context, _ *gitsession.Conn, pa
 			return requireNonEmpty("repoSettings.set", "repoId", p.RepoID)
 		},
 		func(p RepoSettingsSetParams) (RepoSettingsSnapshot, error) {
-			// Normalize before both the storage write and the emitted event, matching
-			// repo.changed's own always-NFC convention elsewhere in this codebase — a client
-			// sending a decomposed repoId must not write settings rows that no entry ever reads
-			// back, nor have repoSettings.changed echo the raw, possibly non-NFC spelling.
+			// Normalize before the storage write and the emitted event (repo.changed is always NFC): a decomposed repoId must not write rows
+			// no entry reads back, nor be echoed by repoSettings.changed.
 			p.RepoID = gitpath.CleanNFC(p.RepoID)
 			snapshot, err := r.setRepoSettings(p.RepoID, p.Patch.toModel())
 			if err != nil {

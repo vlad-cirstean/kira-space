@@ -10,9 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// stash.list, stash.show and preflight.stashBranch — thin dispatch (matching refs.go's own shape
-// for this exact category of handler): decode params, resolve c's held RepoEntry, call one
-// RepoEntry method, marshal.
+// stash.list, stash.show and preflight.stashBranch: thin dispatch shaped like refs.go (decode params, resolve c's held RepoEntry, call one method, marshal).
 
 func (r *Router) handleStashList(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "stash.list", params,
@@ -32,10 +30,8 @@ func (r *Router) handleStashList(ctx context.Context, c *gitsession.Conn, params
 	)
 }
 
-// mapStashError maps gitsession.ErrStashNotFound — a caller mistake or a genuine race (the stack
-// changed between an earlier stash.list and this call) — to E_BAD_REQUEST, the same "the caller's
-// own data is now stale" treatment mapDetailError already gives its own closed error vocabulary;
-// anything else falls through to mapGitError.
+// mapStashError maps gitsession.ErrStashNotFound (a caller mistake, or the stack changing between stash.list and this call) to E_BAD_REQUEST,
+// like mapDetailError's stale-data treatment; anything else falls to mapGitError.
 func mapStashError(err error) error {
 	if errors.Is(err, gitsession.ErrStashNotFound) {
 		return ipcerr.T(ipcerr.CodeBadRequest, "backend.space.gitrpc.stashNotFound.body", nil)

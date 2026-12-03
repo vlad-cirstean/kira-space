@@ -11,19 +11,15 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// DefaultSearchLimit mirrors upstream's own DEFAULT_SEARCH_LIMIT (gitsearch.DefaultLimit),
-// restated under the wire layer's own name — the same "own name, one alias" precedent graph.go's
-// ChunkRows sets for CHUNK_ROWS.
+// DefaultSearchLimit restates gitsearch.DefaultLimit under the wire layer's name (one alias, as graph.go's ChunkRows).
 const DefaultSearchLimit = gitsearch.DefaultLimit
 
 // MaxSearchLimit bounds a client-supplied limit: hits are built in memory before the frame cap
 // can refuse them.
 const MaxSearchLimit = DefaultSearchLimit * 10
 
-// handleSearchRun serves search.run, the git-backed tail scan. It carries no `range` or `scope` ("the tail
-// scan is commits-only"), so it resolves, lazily opening if needed, the connection's current graph walk
-// like graph.loadMore/stream. Hand-rolled dispatch for graph.go's reason: it resolves through c.Walk and
-// opens lazily instead of erroring on an unheld repo. Only requireNonEmpty is shared.
+// handleSearchRun serves search.run, the git-backed tail scan. It carries no `range` or `scope` (the scan is commits-only) and resolves, opening lazily if needed,
+// the connection's current graph walk like graph.loadMore/stream. Hand-rolled dispatch for graph.go's reason; only requireNonEmpty is shared.
 func (r *Router) handleSearchRun(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	var p SearchRunParams
 	if err := json.Unmarshal(params, &p); err != nil {
@@ -32,10 +28,9 @@ func (r *Router) handleSearchRun(ctx context.Context, c *gitsession.Conn, params
 	if err := requireNonEmpty("search.run", "repoId", p.RepoID); err != nil {
 		return nil, err
 	}
-	p.RepoID = gitpath.CleanNFC(p.RepoID) // G31 round-2 architecture/security review, finding #4.
+	p.RepoID = gitpath.CleanNFC(p.RepoID)
 
-	// own empty-query short-circuit, taken here too: no reason to open a walk (a side effect for a
-	// client that has never touched the graph) or spawn a process for a query with nothing in it.
+	// Empty-query short-circuit, taken here too: no reason to open a walk (a side effect) or spawn a process for a query with nothing in it.
 	if p.Query.Text == "" {
 		return SearchRunResult{Kind: "ok", Hits: []SearchHit{}, Complete: true}, nil
 	}

@@ -9,8 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// validPullStrategy is remote.run's own strategy vocabulary: @kira/git-ipc's PullStrategy union,
-// plus "" (every non-pull kind sends none).
+// validPullStrategy is remote.run's strategy vocabulary: @kira/git-ipc's PullStrategy union plus "" (non-pull kinds send none).
 func validPullStrategy(s string) bool {
 	switch gitpreflight.PullStrategy(s) {
 	case "", gitpreflight.PullFFOnly, gitpreflight.PullMerge, gitpreflight.PullRebase:
@@ -20,10 +19,8 @@ func validPullStrategy(s string) bool {
 	}
 }
 
-// remote.pullPreflight/remote.pushPreflight are reads and stay on the request ctx. remote.run
-// detaches: a write already in flight must never be killed by a client disconnect or a `cancel`
-// frame — remote.cancel (below) is the one deliberate, in-band way to end a killable phase early.
-// remote.cancel is a fast, synchronous state mutation and needs no detaching of its own.
+// remote.pullPreflight/pushPreflight are reads and stay on the request ctx. remote.run detaches: a write in flight must never be killed by a client disconnect or `cancel` frame.
+// remote.cancel is the one in-band way to end a killable phase early; a fast synchronous state mutation, it needs no detaching.
 
 func (r *Router) handleRemotePullPreflight(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "remote.pullPreflight", params,
@@ -37,8 +34,7 @@ func (r *Router) handleRemotePullPreflight(ctx context.Context, c *gitsession.Co
 			return p.RepoID, nil
 		},
 		func(ctx context.Context, entry *gitsession.RepoEntry, p RemotePullPreflightParams) (gitpreflight.PullPreflight, error) {
-			// The strategy is this repo's own stored kiraSpace.pull.strategy, "auto" until a user
-			// changes it in the dialog.
+			// The strategy is the repo's stored kiraSpace.pull.strategy, "auto" until changed in the dialog.
 			result, err := entry.PullPreflight(ctx, p.Branch, entry.RepoSettings().PullStrategy)
 			if err != nil {
 				return gitpreflight.PullPreflight{}, mapGitError(err)
@@ -78,10 +74,8 @@ func (r *Router) handleRemoteRun(ctx context.Context, c *gitsession.Conn, params
 			if err := requireNonEmpty("remote.run", "repoId", p.RepoID, "kind", p.Kind, "remote", p.Remote); err != nil {
 				return "", err
 			}
-			// (see validRefArg, review.go): remote.run is the one write path that spawns `git
-			// fetch`/`push` with a client-supplied remote name as its own argv token — unguarded,
-			// a remote beginning with "-" is read as an option (e.g. `--upload-pack=<cmd>`) rather
-			// than a remote name, letting a client run arbitrary commands via a local-path remote.
+			// validRefArg (review.go): remote.run is the one write path that spawns `git fetch`/`push` with a client-supplied remote as an argv token;
+			// a remote beginning with "-" would read as an option (e.g. `--upload-pack=<cmd>`), letting a client run commands via a local-path remote.
 			if err := validRefArg("remote", p.Remote); err != nil {
 				return "", err
 			}

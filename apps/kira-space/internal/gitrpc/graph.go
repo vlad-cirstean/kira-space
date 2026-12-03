@@ -12,21 +12,17 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// ChunkRows is upstream's own CHUNK_ROWS (repoService.ts:711) — how many rows one graph.stream
-// wire chunk carries.
+// ChunkRows is how many rows one graph.stream wire chunk carries.
 const ChunkRows = 500
 
-// walkSpecFrom resolves entry's own stored kiraSpace.graph.* settings (RepoEntry.RepoSettings,
-// itself falling back to the schema's own "all"/5000 defaults when entry is nil or storage has
-// nothing stored) into a porcelain.WalkSpec and a concrete page size.
+// walkSpecFrom resolves entry's stored kiraSpace.graph.* settings (falling back to the schema's "all"/5000 defaults when entry is nil or
+// nothing is stored) into a WalkSpec and a concrete page size.
 func walkSpecFrom(entry *gitsession.RepoEntry) (porcelain.WalkSpec, int) {
 	return porcelain.WalkSpec{Scope: repoGraphScope(entry), ExcludeStash: excludeStashFor(entry)}, pageSizeFrom(entry)
 }
 
-// excludeStashFor is the settings-side wiring for the decidable "off" half of
-// kiraSpace.stash.showInGraph — a server-side read from the repo's own stored settings, so no
-// wire change at all. nil entry (no repo.open has happened yet) reads as false, the setting's own
-// default ("on", today's de-facto behaviour).
+// excludeStashFor is the settings-side wiring for the "off" half of kiraSpace.stash.showInGraph, read server-side from the repo's stored
+// settings (no wire change). A nil entry (no repo.open yet) reads false, the setting's default.
 func excludeStashFor(entry *gitsession.RepoEntry) bool {
 	if entry == nil {
 		return false
@@ -43,9 +39,7 @@ func pageSizeFrom(entry *gitsession.RepoEntry) int {
 	return logsession.DefaultPageSize
 }
 
-// repoGraphScope is walkSpecFrom's own scope-side default — "all" when entry is nil (no repo.open
-// has happened yet — never reached by a well-behaved client, since c.Walk itself requires a held
-// repo) or the repo has never stored a scope of its own.
+// repoGraphScope is walkSpecFrom's scope default: "all" when entry is nil (no repo.open yet; c.Walk requires a held repo) or the repo never stored a scope.
 func repoGraphScope(entry *gitsession.RepoEntry) string {
 	if entry != nil {
 		if stored := entry.RepoSettings().GraphScope; stored != "" {
@@ -55,10 +49,8 @@ func repoGraphScope(entry *gitsession.RepoEntry) string {
 	return "all"
 }
 
-// rangedWalkSpecFrom validates rng's base/branch (`merge-base` takes revisions as separate argv tokens, so
-// a leading "-" is refused) and returns the ranged WalkSpec. Scope stays empty and IncludeStash false:
-// RevSetArgs ignores Scope for a ranged walk but matchesSpec compares it, and a stash is not a branch's own
-// commit.
+// rangedWalkSpecFrom validates rng's base/branch (`merge-base` takes revisions as separate argv tokens, so a leading "-" is refused) and returns the ranged WalkSpec.
+// Scope stays empty and IncludeStash false: RevSetArgs ignores Scope for a ranged walk but matchesSpec compares it, and a stash is not a branch's commit.
 func rangedWalkSpecFrom(rng *CommitRangeParams) (porcelain.WalkSpec, error) {
 	if err := validRefArg("range.base", rng.Base); err != nil {
 		return porcelain.WalkSpec{}, err
@@ -69,9 +61,8 @@ func rangedWalkSpecFrom(rng *CommitRangeParams) (porcelain.WalkSpec, error) {
 	return porcelain.WalkSpec{Range: &porcelain.RangeSpec{Base: rng.Base, Branch: rng.Branch}}, nil
 }
 
-// graph.status/loadMore/refresh/stream keep hand-rolled dispatch: they resolve through
-// c.Walk/WalkFor/ReviewWalkFor and tolerate an unheld repo (an unopened walk answers a zero-value result),
-// which handleRepoCall's entryFor gate would turn into an error. Only requireNonEmpty is shared.
+// graph.status/loadMore/refresh/stream keep hand-rolled dispatch: they resolve through c.Walk/WalkFor/ReviewWalkFor and tolerate an unheld repo
+// (an unopened walk answers a zero-value result), which handleRepoCall's entryFor gate would turn into an error. Only requireNonEmpty is shared.
 func (r *Router) handleGraphStatus(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	var p GraphStatusParams
 	if err := json.Unmarshal(params, &p); err != nil {
@@ -80,19 +71,18 @@ func (r *Router) handleGraphStatus(ctx context.Context, c *gitsession.Conn, para
 	if err := requireNonEmpty("graph.status", "repoId", p.RepoID); err != nil {
 		return nil, err
 	}
-	// Conn's own maps are keyed by entry.Summary.RepoID (NFC, since Identify normalizes), so a
-	// decomposed repoId for a non-ASCII repository path failed ErrRepoNotHeld here even though
-	// commit.detail/file.read (entryFor, detail.go) already normalize and work fine.
+	// Conn's maps are keyed by the NFC RepoID (Identify normalizes), so a decomposed repoId for a non-ASCII path would fail ErrRepoNotHeld here
+	// even though commit.detail/file.read (entryFor) normalize.
 	p.RepoID = gitpath.CleanNFC(p.RepoID)
 
-	// `range` present -> the review walk's own counters, never the graph's.
+	// `range` present: the review walk's counters, never the graph's.
 	if p.Range != nil {
 		if _, err := rangedWalkSpecFrom(p.Range); err != nil {
 			return nil, err
 		}
 		w, ok := c.ReviewWalkFor(p.RepoID)
 		if !ok {
-			// The same zero-value answer G3 gives for an unopened graph walk.
+			// The same zero-value answer as for an unopened graph walk.
 			return GraphStatusResult{}, nil
 		}
 		loaded, remaining, exhausted, err := w.Status(ctx)
@@ -104,7 +94,7 @@ func (r *Router) handleGraphStatus(ctx context.Context, c *gitsession.Conn, para
 
 	w, ok := c.WalkFor(p.RepoID)
 	if !ok {
-		// upstream's own answer for an unopened walk (repoService.ts:1005-1017).
+		// An unopened walk answers a zero-value result.
 		return GraphStatusResult{}, nil
 	}
 	loaded, remaining, exhausted, err := w.Status(ctx)
@@ -122,14 +112,14 @@ func (r *Router) handleGraphLoadMore(ctx context.Context, c *gitsession.Conn, pa
 	if err := requireNonEmpty("graph.loadMore", "repoId", p.RepoID); err != nil {
 		return nil, err
 	}
-	p.RepoID = gitpath.CleanNFC(p.RepoID) // G31 round-2 architecture/security review, finding #4.
+	p.RepoID = gitpath.CleanNFC(p.RepoID)
 
 	status := r.deps.Discovery.Status(ctx, gitPathFrom(r.deps.Registry))
 	if status.Kind != "ok" {
 		return nil, ipcerr.T(ipcerr.CodeGitUnavailable, "backend.space.gitrpc.gitUnavailable.body", nil)
 	}
 
-	// `range` present -> pages the review walk, never the graph's.
+	// `range` present: pages the review walk, never the graph's.
 	spec, pageSize, precomputedTotal, err := resolveWalkRequest(c, p.RepoID, p.Range)
 	if err != nil {
 		return nil, err
@@ -158,7 +148,7 @@ func (r *Router) handleGraphRefresh(_ context.Context, c *gitsession.Conn, param
 	if err := requireNonEmpty("graph.refresh", "repoId", p.RepoID); err != nil {
 		return nil, err
 	}
-	p.RepoID = gitpath.CleanNFC(p.RepoID) // G31 round-2 architecture/security review, finding #4.
+	p.RepoID = gitpath.CleanNFC(p.RepoID)
 
 	// graph.refresh has no `range` — the review view has no refresh affordance.
 	w, ok := c.WalkFor(p.RepoID)
@@ -169,10 +159,8 @@ func (r *Router) handleGraphRefresh(_ context.Context, c *gitsession.Conn, param
 	return GraphRefreshResult{Restarted: true}, nil
 }
 
-// resolveWalkRequest is the shared range-vs-scope resolution of graph.loadMore/graph.stream: with a `range`
-// it validates the refs and peeks the per-repo range-count slot (best-effort; a miss passes nil and
-// logsession counts itself); without, it resolves the stored scope/pageSize. entry is looked up once and
-// used by both branches.
+// resolveWalkRequest is the range-vs-scope resolution shared by graph.loadMore/graph.stream: a `range` validates the refs and peeks the per-repo
+// range-count slot (a miss passes nil and logsession counts itself); otherwise it resolves the stored scope/pageSize.
 func resolveWalkRequest(c *gitsession.Conn, repoID string, rng *CommitRangeParams) (porcelain.WalkSpec, int, *int, error) {
 	entry, _ := c.Entry(gitpath.CleanNFC(repoID)) // nil, ok=false when unheld — c.Walk below rejects that case itself.
 
@@ -208,11 +196,9 @@ func (r *Router) handleGraphReportFailure(_ context.Context, c *gitsession.Conn,
 	return struct{}{}, nil
 }
 
-// handleGraphStream serves graph.stream via gitsession.Walk.Stream: each StreamChunk is packed to a
-// FlatBuffer (gitstore.EncodeChunkFrame) and emitted as the chunk envelope's out-of-band blob. Conn.Walk
-// reuses the same *Walk and cache across calls for one range spec. review.ts loadMore re-opens graph.stream
-// after graph.loadMore; restarting at row 0 would re-send every cached row (quadratic in pages), so
-// resumeThroughRow is honoured as on the non-ranged path (Walk.Stream clamps it).
+// handleGraphStream serves graph.stream via gitsession.Walk.Stream: each StreamChunk is packed to a FlatBuffer (gitstore.EncodeChunkFrame) and emitted as the envelope's blob.
+// Conn.Walk reuses one *Walk and cache per range spec. review.ts re-opens graph.stream after graph.loadMore; restarting at row 0 would re-send every cached row
+// (quadratic in pages), so resumeThroughRow is honoured as on the non-ranged path (Walk.Stream clamps it).
 func (r *Router) handleGraphStream(ctx context.Context, c *gitsession.Conn, params json.RawMessage, emit func(payload any, blob []byte) error) error {
 	var p GraphStreamParams
 	if err := json.Unmarshal(params, &p); err != nil {
@@ -221,10 +207,8 @@ func (r *Router) handleGraphStream(ctx context.Context, c *gitsession.Conn, para
 	if err := requireNonEmpty("graph.stream", "repoId", p.RepoID); err != nil {
 		return err
 	}
-	p.RepoID = gitpath.CleanNFC(p.RepoID) // G31 round-2 architecture/security review, finding #4:
-	// also fixes graph.stream's own chunk echo (RepoID: p.RepoID below) carrying the client's raw
-	// spelling while repo.changed events carry the NFC one — a client keying state on repoId used
-	// to see two spellings for one repository.
+	p.RepoID = gitpath.CleanNFC(p.RepoID)
+	// Also fixes graph.stream's chunk echo (RepoID: p.RepoID below): it carried the client's raw spelling while repo.changed events carried the NFC one.
 
 	spec, pageSize, precomputedTotal, err := resolveWalkRequest(c, p.RepoID, p.Range)
 	if err != nil {

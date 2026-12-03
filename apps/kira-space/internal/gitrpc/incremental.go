@@ -10,9 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// Thin dispatch, three handlers — decode, validate (repoId/branch/path non-empty, validRefArg on
-// branch/base, the same guard review.resolveBase already uses at the same entrance), entryFor, one
-// RepoEntry call, marshal (with the size guard on review.fileDiff).
+// Thin dispatch, three handlers: decode, validate (non-empty repoId/branch/path, validRefArg on branch/base as review.resolveBase does),
+// entryFor, one RepoEntry call, marshal (size guard on review.fileDiff).
 
 // maxRemovedDismissIDs bounds one review.removed.dismiss call.
 const maxRemovedDismissIDs = 1000
@@ -90,9 +89,8 @@ func (r *Router) handleReviewFiles(ctx context.Context, c *gitsession.Conn, para
 				return nil, mapDetailError(err)
 			}
 
-			// a file list has no `tooLarge` arm, so an over-cap list is an E_TOO_LARGE-shaped
-			// ipcerr naming the file count — unreachable in practice (a FileChange +
-			// ReviewFileStatus is well under 300 bytes), but "unreachable" is not "unhandled".
+			// A file list has no `tooLarge` arm, so an over-cap list is an E_TOO_LARGE-shaped ipcerr naming the file count: unreachable in practice
+			// (a FileChange + ReviewFileStatus is under 300 bytes), but unreachable is not unhandled.
 			raw, merr := json.Marshal(result)
 			if merr != nil {
 				return nil, ipcerr.Internal(merr.Error())
@@ -105,10 +103,8 @@ func (r *Router) handleReviewFiles(ctx context.Context, c *gitsession.Conn, para
 	)
 }
 
-// handleReviewFileDiff is the other size-sensitive handler here: the same marshal-once /
-// check MaxResultBytes / replace-body-with-tooLarge / re-marshal shape commit.fileDiff already
-// uses — the body is the same FileDiffBody union, so the same {kind: "tooLarge", ...} arm applies
-// with no new type.
+// handleReviewFileDiff is the other size-sensitive handler: marshal once, check MaxResultBytes, replace the body with the {kind: "tooLarge", ...}
+// arm and re-marshal, as commit.fileDiff does (same FileDiffBody union).
 func (r *Router) handleReviewFileDiff(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "review.fileDiff", params,
 		func(p ReviewFileDiffParams) (string, error) {
@@ -157,10 +153,8 @@ func (r *Router) handleReviewMark(ctx context.Context, c *gitsession.Conn, param
 			if err := validRefArg("branch", p.Branch); err != nil {
 				return "", err
 			}
-			// gitreview.Normalize only drops a range where End < Start, and clampToLineCount only
-			// clamps the UPPER bound — so a range like {Start:-9, End:0} on a 10-line file was
-			// accepted and stored, and CountLines then equalled the file's own lineCount, reading
-			// as "fully reviewed" with zero actual lines marked.
+			// gitreview.Normalize only drops a range where End < Start and clampToLineCount only clamps the upper bound, so {Start:-9, End:0} on a 10-line file
+			// was stored and CountLines equalled the file's lineCount, reading as fully reviewed with no line marked.
 			for _, rng := range p.Ranges {
 				if rng.Start < 1 || rng.End < rng.Start {
 					return "", ipcerr.Contract("gitrpc: review.mark: range must satisfy 1 <= start <= end")

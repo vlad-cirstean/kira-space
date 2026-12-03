@@ -258,8 +258,7 @@ func TestRepoSettings_ChangedEventReachesEveryConnection(t *testing.T) {
 		t.Fatalf("connB received %v, want exactly one repoSettings.changed with graphScope=head (fanned out even though connB never opened repo A)", b)
 	}
 
-	// "via EITHER one's repoSettings.set" — the reverse direction, B setting on a third repo,
-	// must fan out to both connections too, not only the direction proven above.
+	// The reverse direction (B setting on a third repo) must fan out to both connections too.
 	gotA.reset()
 	gotB.reset()
 	if _, err := handlersB.Request(context.Background(), "repoSettings.set", []byte(`{
@@ -337,7 +336,7 @@ func TestRepoSettings_WedgedConnectionDoesNotBlockOthers(t *testing.T) {
 	}
 }
 
-// : no connection can set the git path over the wire.
+// TestSettingsSetGitPath_IsNotAMethod: no connection can set the git path over the wire.
 func TestSettingsSetGitPath_IsNotAMethod(t *testing.T) {
 	router, _ := newTestRouter()
 	conn := gitsession.NewConn("conn-a", "client-a", "label-a", nil)
@@ -349,8 +348,7 @@ func TestSettingsSetGitPath_IsNotAMethod(t *testing.T) {
 	}
 }
 
-// : a socket client never writes the prepare script — the whole patch is refused, nothing is
-// stored and no event fans out.
+// TestRepoSettings_PrepareScriptIsRefusedFromTheWire: the whole patch is refused, nothing is stored and no event fans out.
 func TestRepoSettings_PrepareScriptIsRefusedFromTheWire(t *testing.T) {
 	for name, patch := range map[string]string{
 		"alone":             `{"kiraSpace.worktree.prepareScript": "touch /tmp/x"}`,

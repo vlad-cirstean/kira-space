@@ -9,10 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// handleRepoCall is the thin dispatch for read handlers: decode params, resolve c's held RepoEntry, call
-// one RepoEntry method, return the result. Required-field rules and error mappers vary per handler
-// (mapGitError vs mapDetailError), so they live in the caller's closures. resolve validates and extracts
-// repoId; call returns its already wire-mapped error.
+// handleRepoCall is the thin dispatch for read handlers: decode params, resolve c's held RepoEntry, call one RepoEntry method, return the result.
+// Required-field rules and error mappers vary per handler, so they live in the caller's closures: resolve validates and extracts repoId; call returns its wire-mapped error.
 func handleRepoCall[P, R any](
 	ctx context.Context,
 	c *gitsession.Conn,
@@ -36,9 +34,7 @@ func handleRepoCall[P, R any](
 	return call(ctx, entry, p)
 }
 
-// handleCall is handleRepoCall's own sibling for a handler with no repo to resolve —
-// settings.* (repoSettings.get/set) validate params and call straight through, with no RepoEntry
-// lookup in between. validate may be nil for a handler with no required-field check of its own.
+// handleCall is handleRepoCall's sibling for a handler with no repo to resolve (settings.*): validate params, call straight through. validate may be nil.
 func handleCall[P, R any](
 	op string,
 	params json.RawMessage,
@@ -57,10 +53,8 @@ func handleCall[P, R any](
 	return call(p)
 }
 
-// requireNonEmpty is the shared "field is required" check. namesAndValues alternates wire name and value
-// ("repoId", p.RepoID, ...); call sites are fixed literals, so mispairing is not a risk. A map does not
-// fit: messages list fields in a fixed order ("repoId, sha and branch are required") and Go map iteration
-// is random.
+// requireNonEmpty is the shared "field is required" check; namesAndValues alternates wire name and value ("repoId", p.RepoID, ...).
+// A map does not fit: messages list fields in a fixed order and Go map iteration is random.
 func requireNonEmpty(op string, namesAndValues ...string) error {
 	var missing []string
 	for i := 0; i+1 < len(namesAndValues); i += 2 {
@@ -78,8 +72,7 @@ func requireNonEmpty(op string, namesAndValues ...string) error {
 	return ipcerr.Contract("gitrpc: %s: %s %s required", op, joinRequired(missing), verb)
 }
 
-// joinRequired renders ["repoId", "sha", "branch"] as "repoId, sha and branch" — the exact join
-// style every hand-rolled message here already used.
+// joinRequired renders ["repoId", "sha", "branch"] as "repoId, sha and branch".
 func joinRequired(names []string) string {
 	if len(names) == 1 {
 		return names[0]

@@ -82,8 +82,7 @@ func TestWalkSpecFrom_ExcludeStash_TracksTheStoredSetting(t *testing.T) {
 	}
 }
 
-// TestWalkSpecFrom_ExcludeStash_NeverAffectsScope proves the "off" half's own boundary: it changes
-// nothing about scope resolution (the stored default), only the new field.
+// TestWalkSpecFrom_ExcludeStash_NeverAffectsScope: the "off" half changes nothing about scope resolution, only the new field.
 func TestWalkSpecFrom_ExcludeStash_NeverAffectsScope(t *testing.T) {
 	off := openGraphSpecEntry(t, false)
 	spec, _ := walkSpecFrom(off)

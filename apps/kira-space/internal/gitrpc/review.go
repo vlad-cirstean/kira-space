@@ -10,9 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// validRefArg guards the one entrance of a client-supplied ref into an argv: non-empty, no leading "-".
-// `merge-base` takes revisions as separate tokens, so a "-"-prefixed base would be a flag (`--independent`
-// exits 0 with a sha, misread as "shares history").
+// validRefArg guards the one entrance of a client-supplied ref into an argv: non-empty, no leading "-". `merge-base` takes revisions as separate tokens,
+// so a "-"-prefixed base would be a flag (`--independent` exits 0 with a sha, misread as "shares history").
 func validRefArg(field, value string) error {
 	if value == "" {
 		return ipcerr.Contract("gitrpc: %s must not be empty", field)
