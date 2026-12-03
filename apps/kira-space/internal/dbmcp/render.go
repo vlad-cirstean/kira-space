@@ -20,12 +20,12 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// maskset is the masking a render applies: mask.Set rules plus columns withheld until the user reviews them.
+// maskset is a render's masking: rules plus columns withheld until reviewed.
 type maskset struct {
 	mask.Set
 	// withheld holds lowercased result column names to drop.
 	withheld map[string]bool
-	// known is the live columns of the last check; nil when column review is off.
+	// known holds the last check's live columns; nil when column review is off.
 	known *maskreview.Known
 	// resultColumns and stmt are what this set was settled against, for the held-result recheck.
 	resultColumns []page.ColumnDescriptor
@@ -40,7 +40,7 @@ func (m maskset) Equal(o maskset) bool {
 	return m.Set.Equal(o.Set) && maps.Equal(m.withheld, o.withheld)
 }
 
-// names is every column name the guards watch: rule names and withheld names, sorted and unique.
+// names lists every watched column name, sorted and unique.
 func (m maskset) names() []string {
 	out := make([]string, 0, len(m.Rules)+len(m.withheld))
 	for n := range m.withheld {
@@ -55,13 +55,12 @@ func (m maskset) names() []string {
 	return out
 }
 
-// maskingRefusedError marks the "cannot mask a document/stream page" refusal so runQuery returns it as a
-// caller-correctable IsError result, not a raw Go error.
+// maskingRefusedError marks a refusal runQuery returns as a caller-correctable IsError result.
 type maskingRefusedError struct{ msg string }
 
 func (e *maskingRefusedError) Error() string { return e.msg }
 
-// newMaskingRefusedError builds the refusal text for pageKind; bodyNoun names what that page carries instead of columns.
+// newMaskingRefusedError builds the refusal for pageKind; bodyNoun names what the page carries.
 func newMaskingRefusedError(pageKind, bodyNoun string) error {
 	return &maskingRefusedError{msg: fmt.Sprintf(
 		"this connection has PII masking rules, which cannot be applied to a %s result; masking rules address table columns, and %s has none — narrow the query to a projection, or remove the rules in the connection's Privacy tab",
@@ -69,12 +68,12 @@ func newMaskingRefusedError(pageKind, bodyNoun string) error {
 	)}
 }
 
-// textResult wraps text as a success; Out is any so the SDK publishes no output schema.
+// textResult wraps text as success; any Out keeps the SDK from publishing a schema.
 func textResult(text string) (*mcp.CallToolResult, any, error) {
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}, nil, nil
 }
 
-// errResult wraps text as a caller-correctable failure (IsError); a bare Go error is for internal faults only.
+// errResult wraps text as a caller-correctable IsError; bare Go errors are internal faults.
 func errResult(text string) (*mcp.CallToolResult, any, error) {
 	return &mcp.CallToolResult{
 		Content: []mcp.Content{&mcp.TextContent{Text: text}},
@@ -82,8 +81,8 @@ func errResult(text string) (*mcp.CallToolResult, any, error) {
 	}, nil, nil
 }
 
-// jsonResult marshals v as compact JSON: the client is a model composing SQL against identifiers with spaces,
-// quotes and non-ASCII, which JSON round-trips exactly.
+// jsonResult marshals compact JSON; the client composes SQL, and JSON round-trips odd identifiers
+// exactly.
 func jsonResult(v any) (*mcp.CallToolResult, any, error) {
 	encoded, err := json.Marshal(v)
 	if err != nil {
@@ -92,8 +91,8 @@ func jsonResult(v any) (*mcp.CallToolResult, any, error) {
 	return textResult(string(encoded))
 }
 
-// toolError turns a caller-correctable *adapters.Error (real E_* code) or *ipcerr.Error into an IsError result,
-// code-prefixed so a client can branch without parsing prose.
+// toolError maps a caller-correctable *adapters.Error or *ipcerr.Error to a code-prefixed IsError
+// result.
 func toolError(err error) (*mcp.CallToolResult, any, error) {
 	if code, ok := adapters.CodeOf(err); ok {
 		return errResult(fmt.Sprintf("%s: %s", code, err.Error()))
@@ -105,7 +104,7 @@ func toolError(err error) (*mcp.CallToolResult, any, error) {
 	return nil, nil, err
 }
 
-// errorCode extracts the code of an adapter or ipcerr failure; false for an internal fault.
+// errorCode extracts an adapter or ipcerr code; false for internal faults.
 func errorCode(err error) (string, bool) {
 	if code, ok := adapters.CodeOf(err); ok {
 		return string(code), true
@@ -117,8 +116,7 @@ func errorCode(err error) (string, bool) {
 	return "", false
 }
 
-// maskedToolError is toolError for masked connections: driver errors embed failed values (a cast error names
-// the literal), so the code stays and the message becomes a fixed value-free text.
+// maskedToolError keeps the code but fixes the message: driver errors embed failed values.
 func maskedToolError(err error) (*mcp.CallToolResult, any, error) {
 	if code, ok := errorCode(err); ok {
 		return errResult(fmt.Sprintf("%s: query failed (message withheld — this connection has active PII masking rules)", code))
@@ -129,7 +127,7 @@ func maskedToolError(err error) (*mcp.CallToolResult, any, error) {
 // columnReviewView is list' column review summary, from cached state only.
 type columnReviewView struct {
 	On bool `json:"on"`
-	// Withheld is the columns results drop, capped at maskedColumnsMaxListed; More counts the rest.
+	// Withheld lists columns results drop, capped at maskedColumnsMaxListed; More counts the rest.
 	Withheld   []string `json:"withheld,omitempty"`
 	More       int      `json:"more,omitempty"`
 	Incomplete bool     `json:"incomplete,omitempty"`
@@ -159,7 +157,7 @@ func (s *Server) columnReviewViewOf(c model.ConnectionSummary) *columnReviewView
 // maskedColumnsMaxListed caps the list at 50, then a trailing "+N more" summary.
 const maskedColumnsMaxListed = 50
 
-// maskedColumnsFor formats rules as sorted "table.column: kind" strings, capped at maskedColumnsMaxListed.
+// maskedColumnsFor formats rules as sorted "table.column: kind", capped.
 func maskedColumnsFor(rules []model.MaskRule) []string {
 	if len(rules) == 0 {
 		return nil
@@ -177,27 +175,24 @@ func maskedColumnsFor(rules []model.MaskRule) []string {
 	return out
 }
 
-// tabularColumn is run_query's own projection: rows cross to the frontend as FlatBuffers (page.Chunk), so no
-// JSON row shape exists to reuse.
+// tabularColumn is run_query's own projection: rows arrive as FlatBuffers, so no JSON shape exists.
 
 type tabularColumn struct {
 	Name     string `json:"name"`
 	DataType string `json:"dataType"`
 }
 
-// planEnvelope is embedded in each result so `plan` inlines into the same JSON object; omitted when nil, never
-// `"plan": null`, which a client might read as "planned, found nothing".
+// planEnvelope inlines `plan` in results; nil is omitted, as null could read as "found nothing".
 type planEnvelope struct {
 	Plan *planSummary `json:"plan,omitempty"`
-	// AdditionalStatementResults and Note are set directly, not through a marshal round trip; omitempty keeps the
-	// single-statement shape unchanged.
+	// Set directly, not via marshal; omitempty keeps the single-statement shape.
 	AdditionalStatementResults int    `json:"additionalStatementResults,omitempty"`
 	Note                       string `json:"note,omitempty"`
 	// Hint names the next step when rows were cut at maxRows.
 	Hint string `json:"hint,omitempty"`
 }
 
-// setAdditionalStatementResultsNote is promoted to every concrete *Result type through planEnvelope.
+// setAdditionalStatementResultsNote reaches every *Result type through planEnvelope.
 func (e *planEnvelope) setAdditionalStatementResultsNote(extraPages int) {
 	e.AdditionalStatementResults = extraPages
 	e.Note = fmt.Sprintf(
@@ -214,7 +209,7 @@ type tabularResult struct {
 	Returned       int             `json:"returned,omitempty"`
 	TruncatedCells int             `json:"truncatedCells,omitempty"`
 	Truncated      bool            `json:"truncated,omitempty"`
-	// WithheldColumns names result columns dropped because their masking is unreviewed; names only, never values.
+	// WithheldColumns names result columns dropped for unreviewed masking; never values.
 	WithheldColumns []string `json:"withheldColumns,omitempty"`
 	WithheldNote    string   `json:"withheldNote,omitempty"`
 	planEnvelope
@@ -268,8 +263,7 @@ type streamResult struct {
 	planEnvelope
 }
 
-// cellAt returns row's text, or nil for SQL NULL: NULL and "" share equal Offsets, only page.IsNull tells them
-// apart. Getting this backwards renders NULL as "" with nothing failing.
+// cellAt returns row text, nil for SQL NULL; only page.IsNull separates NULL from "".
 func cellAt(chunk page.Chunk, row int) *string {
 	if page.IsNull(chunk, row) {
 		return nil
@@ -278,8 +272,8 @@ func cellAt(chunk page.Chunk, row int) *string {
 	return &text
 }
 
-// statementIdentifierWords splits statement into lowercased word tokens (classify.go's notion), so a masked name
-// matches whole identifiers only, never inside a longer one ("email" in "emails_sent").
+// statementIdentifierWords lowercases statement into word tokens so a masked name matches whole
+// identifiers only.
 func statementIdentifierWords(statement string) map[string]bool {
 	words := map[string]bool{}
 	for _, f := range strings.FieldsFunc(statement, func(r rune) bool {
@@ -290,8 +284,8 @@ func statementIdentifierWords(statement string) map[string]bool {
 	return words
 }
 
-// maskedColumnRenamedOrHidden returns the first masked name the statement mentions but no result column carries
-// (a rename would return it unmasked); viaAlias is true when it is also re-projected (`SELECT email, email AS leak`).
+// maskedColumnRenamedOrHidden returns the first masked name mentioned but absent from result
+// columns; viaAlias if also re-projected.
 func maskedColumnRenamedOrHidden(statement string, mk *maskset, columns []page.ColumnDescriptor) (name string, hidden, viaAlias bool) {
 	if mk == nil || mk.Empty() || statement == "" {
 		return "", false, false
@@ -302,7 +296,7 @@ func maskedColumnRenamedOrHidden(statement string, mk *maskset, columns []page.C
 		present[lower] = true
 	}
 	words := statementIdentifierWords(statement)
-	// names is sorted: the error message is stable despite map iteration order.
+	// names is sorted so the error message is stable.
 	for _, name := range mk.names() {
 		if !present[name] {
 			if words[name] {
@@ -317,8 +311,8 @@ func maskedColumnRenamedOrHidden(statement string, mk *maskset, columns []page.C
 	return "", false, false
 }
 
-// maskColumnRenamedViaAlias reports whether statement projects the masked column in a function, operator
-// expression or alias form, which returns it unmasked (`SELECT email, lower(email)`); WHERE/JOIN/ORDER BY mentions are fine.
+// maskColumnRenamedViaAlias reports the masked column projected through a function, expression or
+// alias; WHERE/JOIN/ORDER BY mentions are fine.
 func maskColumnRenamedViaAlias(statement, name string) bool {
 	toks := tokenizeSQL(statement)
 	stack := []projLevel{{}}
@@ -340,8 +334,8 @@ func maskColumnRenamedViaAlias(statement, name string) bool {
 
 var setOpWords = map[string]bool{"union": true, "intersect": true, "except": true}
 
-// setOpMovesColumn reports whether a UNION/INTERSECT/EXCEPT in toks (at any paren depth) has
-// branches that project the bare column name at different ordinals.
+// setOpMovesColumn reports a UNION/INTERSECT/EXCEPT whose branches project name at different
+// ordinals.
 func setOpMovesColumn(toks []sqlToken, name string) bool {
 	branches := splitTopLevel(toks, func(t sqlToken) bool { return t.kind == 'w' && setOpWords[t.text] })
 	var ref []int
@@ -459,8 +453,8 @@ func bareProjectionOrdinals(branch []sqlToken, name string) []int {
 	return ords
 }
 
-// projLevel is one paren depth of maskColumnRenamedViaAlias's scan: proj when inside a projection
-// list, wrapped when that list feeds a function call or expression, sel once a SELECT opened it.
+// projLevel is one paren depth: in a projection list, wrapped by a call or expression, after
+// SELECT.
 type projLevel struct{ proj, wrapped, sel bool }
 
 func advanceProjStack(stack []projLevel, t sqlToken) []projLevel {
@@ -519,8 +513,8 @@ type sqlToken struct {
 	text string
 }
 
-// tokenizeSQL splits statement into lowercased words, quoted identifiers and single-rune
-// punctuation, dropping whitespace, comments and string literals.
+// tokenizeSQL splits statement into lowercased words, quoted identifiers and punctuation, dropping
+// whitespace, comments, literals.
 func tokenizeSQL(statement string) []sqlToken {
 	var toks []sqlToken
 	rs := []rune(statement)
@@ -565,7 +559,7 @@ func tokenizeSQL(statement string) []sqlToken {
 	return toks
 }
 
-// skipQuoted returns the index after the quoted run opened at rs[start]; a doubled closer is an escape.
+// skipQuoted returns the index after the quoted run; a doubled closer escapes.
 func skipQuoted(rs []rune, start int, closer rune) int {
 	i := start + 1
 	for i < len(rs) {
@@ -581,8 +575,7 @@ func skipQuoted(rs []rune, start int, closer rune) int {
 	return i
 }
 
-// newMaskRenameRefusedError refuses when the masked column is present under its own name and also re-projected:
-// evidence of a rename or transform.
+// newMaskRenameRefusedError refuses a masked column also re-projected, evidence of a rename.
 func newMaskRenameRefusedError(column string) error {
 	return &maskingRefusedError{msg: fmt.Sprintf(
 		"this query renames or transforms a masked column (%q) — select it by its own name to see the masked value; the maskless raw form isn't permitted over this connection",
@@ -590,8 +583,8 @@ func newMaskRenameRefusedError(column string) error {
 	)}
 }
 
-// newMaskMentionedButAbsentRefusedError covers a masked column absent from the result but named in the statement
-// (usually a WHERE/JOIN filter). A text scan cannot tell that from a missed rename, so it refuses without claiming one.
+// newMaskMentionedButAbsentRefusedError covers a masked column named but absent, usually a filter;
+// a text scan cannot tell it from a rename.
 func newMaskMentionedButAbsentRefusedError(column string) error {
 	return &maskingRefusedError{msg: fmt.Sprintf(
 		"this query references a masked column (%q) that isn't in the result set — refused because a text scan can't tell whether it was filtered, renamed, or transformed; select it by its own name to see the masked value",
@@ -599,7 +592,8 @@ func newMaskMentionedButAbsentRefusedError(column string) error {
 	)}
 }
 
-// newColumnUnreviewedRefusedError refuses a statement that renames, transforms, filters or sorts on an unreviewed column.
+// newColumnUnreviewedRefusedError refuses renaming, transforming, filtering or sorting on an
+// unreviewed column.
 func newColumnUnreviewedRefusedError(column string, viaAlias bool) error {
 	use := "filtered or sorted on"
 	if viaAlias {
@@ -611,8 +605,8 @@ func newColumnUnreviewedRefusedError(column string, viaAlias bool) error {
 	)}
 }
 
-// riskyResultTypeClasses refuses columns whose type can carry a whole row (JSON, array, composite), which bypass
-// name matching with no textual trace (Postgres `json_agg(t)`, `SELECT c FROM customers c`; ClickHouse aggregates).
+// riskyResultTypeClasses refuses whole-row types (JSON, array, composite): they bypass name
+// matching.
 func riskyResultTypeClasses(columns []page.ColumnDescriptor) (name string, found bool) {
 	for _, c := range columns {
 		if c.TypeClass == page.TypeClassJSON || c.TypeClass == page.TypeClassOther {
@@ -629,8 +623,7 @@ func newMaskRiskyColumnRefusedError(column string) error {
 	)}
 }
 
-// castTypeNames keeps `CAST(x AS numeric(10,2))` out of the positional alias list match: a type name followed by a
-// parenthesized precision is ordinary SQL, not a column-alias list.
+// castTypeNames keeps `CAST(x AS numeric(10,2))` from matching the positional alias list.
 var castTypeNames = map[string]bool{
 	"char": true, "character": true, "varchar": true, "nchar": true, "nvarchar": true,
 	"decimal": true, "numeric": true, "float": true, "double": true, "real": true,
@@ -644,8 +637,8 @@ var (
 	riskyClickHouseColumnTransform = regexp.MustCompile(`(?i)\b(apply|columns)\s*\(`)
 )
 
-// hasPositionalColumnAliasList reports whether statement has a FROM-clause column-alias list (`FROM t AS a(b, c, d)`):
-// columns are renamed positionally with no textual trace, so the word scan cannot find a masked one.
+// hasPositionalColumnAliasList reports a FROM-clause column-alias list (`FROM t AS a(b, c)`); it
+// renames positionally with no textual trace.
 func hasPositionalColumnAliasList(statement string) bool {
 	for _, m := range riskyPositionalColumnAliasList.FindAllStringSubmatch(statement, -1) {
 		if !castTypeNames[strings.ToLower(m[1])] {
@@ -655,8 +648,8 @@ func hasPositionalColumnAliasList(statement string) bool {
 	return false
 }
 
-// refuseRiskyStatementSyntax refuses SQL shapes that rename columns with no textual trace: Postgres
-// Unicode-escaped identifiers, FROM-clause positional alias lists, and ClickHouse APPLY(fn)/COLUMNS(...).
+// refuseRiskyStatementSyntax refuses shapes that rename with no textual trace: Unicode-escaped
+// identifiers, positional alias lists, ClickHouse APPLY/COLUMNS.
 func refuseRiskyStatementSyntax(statement string) (reason string, found bool) {
 	if reason, found := adapters.SQLQuotingHazard(statement); found {
 		return reason, true
@@ -680,14 +673,14 @@ func newMaskRiskySyntaxRefusedError(reason string) error {
 	)}
 }
 
-// newMaskColumnlessKeyValueRefusedError: keyvalue pages with FieldsAreColumns=false (Redis list/set index, stream
-// entry id, console reply) never match a mask rule, so values would pass while list reports protection.
+// newMaskColumnlessKeyValueRefusedError: pages with FieldsAreColumns=false never match a mask rule,
+// so values would pass.
 func newMaskColumnlessKeyValueRefusedError() error {
 	return &maskingRefusedError{msg: "this connection has PII masking rules, which cannot be applied to this result — it carries no real per-entry field name a mask rule's column could match (e.g. a list/set display index, a stream entry id, or a command reply with no per-command field shape); re-read it through a command whose reply names real fields (e.g. HGET/HMGET/HGETALL on a hash), or remove the rules in the connection's Privacy tab"}
 }
 
-// renderPage projects one page into a JSON envelope capped at maxRows. nil plan or mk means none; statement
-// (tabular pages only) catches masked columns renamed past exact-name matching.
+// renderPage projects one page into a JSON envelope capped at maxRows; statement (tabular only)
+// catches renames past exact-name matching.
 func renderPage(p page.Page, maxRows int, plan *planSummary, mk *maskset, statement string) (any, error) {
 	switch pg := p.(type) {
 	case page.TabularPage:
@@ -737,13 +730,13 @@ func renderPage(p page.Page, maxRows int, plan *planSummary, mk *maskset, statem
 		r.Hint = cutHint(r.Returned, maxRows)
 		return r, nil
 	default:
-		// Reachable only if a future adapter kind gains Caps().SQL with a page kind this projection does not handle.
+		// Reachable only if a future adapter kind adds a page kind unhandled here.
 		return nil, fmt.Errorf("dbmcp: render: unhandled page kind %T", p)
 	}
 }
 
-// withAdditionalStatementResultsNote marks a result with the count of unrendered extra statements (only the first
-// page of `;`-separated SQL renders), so a trailing write does not run unseen; sets planEnvelope fields directly.
+// withAdditionalStatementResultsNote counts unrendered extra statements, so a trailing write does
+// not run unseen.
 func withAdditionalStatementResultsNote(rendered any, extraPages int) any {
 	switch r := rendered.(type) {
 	case tabularResult:
@@ -759,12 +752,12 @@ func withAdditionalStatementResultsNote(rendered any, extraPages int) any {
 		r.setAdditionalStatementResultsNote(extraPages)
 		return r
 	default:
-		// Unreached today; a future fifth result type fails safe (no note) instead of panicking.
+		// Unreached today; a future result type fails safe, no note.
 		return rendered
 	}
 }
 
-// returnedIfCut is the returned count only when rows were cut; zero (omitted) otherwise.
+// returnedIfCut is the returned count only when rows were cut; else zero.
 func returnedIfCut(rowCount, returned int) int {
 	if returned < rowCount {
 		return returned
@@ -891,8 +884,8 @@ type browseCountResult struct {
 	Plan  *planSummary `json:"plan,omitempty"`
 }
 
-// renderBrowsePage renders one browse page. No statement-text guard: the statement is built from exact catalog
-// names, so a masked column cannot be renamed or wrapped. Withheld columns are named from the plan.
+// renderBrowsePage renders one browse page; no statement guard, as the statement uses exact catalog
+// names.
 func renderBrowsePage(pg page.TabularPage, p browsePlan, mk *maskset, plan *planSummary) browseResult {
 	t := renderTabularPage(pg, p.limit, mk)
 	t.Plan = plan
@@ -911,7 +904,7 @@ func renderBrowsePage(pg page.TabularPage, p browsePlan, mk *maskset, plan *plan
 		if next > browseMaxOffset {
 			note := fmt.Sprintf("next offset passes %d: narrow the read with a filter on the key column, or use run_query where reads are allowed", browseMaxOffset)
 			if p.stable && len(res.Order) == 1 {
-				// One key column as the whole order: gt or lt on it is an exact keyset step.
+				// A single key column makes gt or lt an exact keyset step.
 				note = fmt.Sprintf("next offset passes %d: continue with a gt or lt filter on the last row's %s and offset 0", browseMaxOffset, res.Order[0].Column)
 			}
 			res.PagingNote = strings.TrimSpace(res.PagingNote + " " + note)
@@ -931,8 +924,8 @@ func renderDocumentPage(pg page.DocumentPage, maxRows int) documentResult {
 	return documentResult{Kind: "document", Documents: docs, RowCount: pg.RowCount, Returned: returnedIfCut(pg.RowCount, returned), Truncated: returned < pg.RowCount || pg.Position.Truncated}
 }
 
-// renderKeyValuePage also masks: a Redis hash field or an S3 metadata key is column-shaped, so a
-// rule whose column_name matches keyValueEntry.Field masks that entry's Value.
+// renderKeyValuePage masks an entry's Value when a rule's column_name matches Field (Redis hash
+// field, S3 metadata key).
 func renderKeyValuePage(pg page.KeyValuePage, maxRows int, mk *maskset) keyValueResult {
 	returned := cappedReturned(pg.RowCount, maxRows)
 	entries := make([]keyValueEntry, returned)
