@@ -137,7 +137,7 @@ export function unitStatus(t: Tree, u: Unit): UnitStatus {
   const states = u.paths.map((_, i) => fileState(t, u, i));
   const order: UnitState[] = ['partial', 'uncommitted-valid', 'pending'];
   const worst = order.find((s) => states.includes(s)) ?? 'done';
-  const at = states.findIndex((s) => s === worst);
+  const at = states.indexOf(worst);
   return { ...u, state: worst, step: worst === 'done' ? null : u.steps[at] };
 }
 

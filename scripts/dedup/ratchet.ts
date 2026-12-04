@@ -5,7 +5,6 @@
  * clones, `go.*` dupl lines in clones, `family.<id>` implementation counts (prod only).
  * Fails when a metric is above scripts/dedup/baseline.json; `--update` writes only lowered values.
  */
-import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -18,9 +17,11 @@ import {
   JSCPD_MIN_TOKENS,
   ROOT,
   readJson,
+  runCmd,
   TOOL_DIR,
   writeJson,
 } from './config';
+import { pathExemptions } from './exempt';
 import { extractUnits, matchFamilies } from './families';
 import { classify } from './files';
 
@@ -124,18 +125,7 @@ export function lowerBaseline(
 }
 
 function exemptPaths(): RegExp[] {
-  const entries = readJson<{ kind: string; paths?: string[] }[]>(join(TOOL_DIR, 'exemptions.json'));
-  return entries
-    .filter((e) => e.kind === 'path')
-    .flatMap((e) => e.paths ?? [])
-    .map((p) => {
-      const re = p
-        .replace(/[.+^${}()|[\]\\]/g, '\\$&')
-        .replace(/\*\*/g, '\0')
-        .replace(/\*/g, '[^/]*')
-        .replace(/\0/g, '.*');
-      return new RegExp(`^${re}$`);
-    });
+  return pathExemptions().flatMap((e) => e.res);
 }
 
 interface Scope {
@@ -158,26 +148,7 @@ function scopeFiles(): Scope {
   return scope;
 }
 
-function run(cmd: string[], input?: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(cmd[0], cmd.slice(1), { cwd: ROOT, stdio: ['pipe', 'pipe', 'pipe'] });
-    let out = '';
-    let err = '';
-    child.stdout.on('data', (d) => {
-      out += d;
-    });
-    child.stderr.on('data', (d) => {
-      err += d;
-    });
-    child.on('error', reject);
-    child.on('close', (code) =>
-      code === 0
-        ? resolve(out)
-        : reject(new Error(`${cmd.join(' ')} exited ${code}: ${err.trim()}`)),
-    );
-    child.stdin.end(input ?? '');
-  });
-}
+const run = (cmd: string[], input?: string) => runCmd(cmd, ROOT, { input });
 
 async function jscpd(files: string[]): Promise<Instance[]> {
   const jsFiles = files.filter((f) => /\.(?:ts|mts|mjs|js|vue)$/.test(f));

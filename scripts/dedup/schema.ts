@@ -172,6 +172,16 @@ export interface Candidate {
   members: CandidateMember[];
   estLines: number;
   exempt: string | null;
+  /** Capability candidates whose members are all feature-specific. */
+  pattern?: boolean;
+  /** Family and library candidates: the family id. */
+  family?: string;
+  /** UI candidates: the inventory group id. */
+  uiGroup?: string;
+  /** Dead candidates: unreachable only without tests. */
+  testOnly?: boolean;
+  /** Dead candidates: darwin files in the package hide callers from linux analysis. */
+  platformRisk?: boolean;
 }
 
 export const DECISIONS = [
@@ -189,4 +199,82 @@ export interface Shard {
   stream: string;
   candidates: string[];
   lines: number;
+}
+
+export interface SignalMember {
+  file: string;
+  start: number;
+  end: number;
+  symbol?: string;
+  /** Files class (`prod` or `test`). */
+  class?: 'prod' | 'test';
+  /** Family signals: the body does not use the family's library. */
+  handRolled?: boolean;
+}
+
+/** One line of `testdata/signals/<source>.jsonl`. */
+export interface SignalRecord {
+  source: string;
+  group: string;
+  members: SignalMember[];
+  score: number;
+  lines: number;
+  /** Dead signals: unreachable only without tests. */
+  testOnly?: boolean;
+  /** Dead signals: the package holds darwin files that linux analysis cannot see. */
+  platformRisk?: boolean;
+  /** Dead signals: the tool that reported it. */
+  tool?: string;
+  /** Family signals: library the family should use, when one exists. */
+  lib?: string;
+}
+
+export interface UiSignature {
+  sig: string;
+  count: number;
+  components: string[];
+  specs: string[];
+  shadcn: boolean;
+}
+
+/** One `role|slot|tag` group of the UI inventory (`testdata/ui/groups.json`). */
+export interface UiGroup {
+  id: string;
+  role: string | null;
+  slot: string | null;
+  tag: string;
+  sigs: UiSignature[];
+  variants: number;
+}
+
+export type DecisionKind = (typeof DECISIONS)[number];
+export type Risk = 'low' | 'med' | 'high';
+
+export interface BehaviorDiff {
+  members: string[];
+  diff: string;
+  consequence: string;
+}
+
+export interface AdjudicateEntry {
+  candidate: string;
+  decision: DecisionKind;
+  byDesign: boolean;
+  reason: string;
+  behaviorDiffs: BehaviorDiff[];
+  design: { location: string; api: string; migration: string; tests: string };
+  netLoc: number;
+  touches: { files: string[]; packages: string[] };
+  risk: Risk;
+  riskWhy: string;
+  confidence: number;
+}
+
+export interface RefuteEntry {
+  candidate: string;
+  outcome: (typeof REFUTE_OUTCOMES)[number];
+  points: string[] | string;
+  netLoc?: number;
+  risk?: Risk;
+  confidence?: number;
 }
