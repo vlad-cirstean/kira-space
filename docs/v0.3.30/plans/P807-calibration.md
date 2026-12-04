@@ -90,7 +90,7 @@ measured round-2 Opus per-slice average (final prompts).
 
 Calibration slices were picked by path (dbmcp, connections, studio api, dbmcpflow), not sampled at
 random, so per-slice size may differ from the other 146. Test slices run heavier: Opus T010 to T012
-averaged 4.54M total in round 2 versus 3.12M for go and frontend.
+averaged 4.54M total in round 2 versus 3.00M for go and frontend.
 
 ## Caveat
 
