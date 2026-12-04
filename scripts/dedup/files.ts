@@ -5,8 +5,8 @@
  * Writes testdata/files.json and prints per-class totals and every `other` file.
  */
 import { Database } from 'bun:sqlite';
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
   byCodepoint,
@@ -19,7 +19,6 @@ import {
   readBlobs,
   resolveRev,
   treeFiles,
-  writeJson,
 } from './config';
 
 export type FileClass = 'prod' | 'test' | 'generated' | 'docs' | 'binary' | 'data' | 'other';
@@ -149,7 +148,10 @@ function main(): void {
   const base = resolveRev(o.base ?? 'HEAD');
   const db = o.db ? resolve(o.db) : undefined;
   const entries = buildFileEntries(base, generatedFromIndex(db));
-  writeJson(dataPath(ROOT, 'files.json'), { base, files: entries });
+  // One entry per line keeps the committed file small.
+  const rows = entries.map((e) => JSON.stringify(e)).join(',\n');
+  mkdirSync(dirname(dataPath(ROOT, 'files.json')), { recursive: true });
+  writeFileSync(dataPath(ROOT, 'files.json'), `{"base":"${base}","files":[\n${rows}\n]}\n`);
 
   const totals = new Map<string, { files: number; lines: number }>();
   for (const e of entries) {
