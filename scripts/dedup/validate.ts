@@ -3,7 +3,8 @@
  * Inventory validator. Exit 1 with every problem listed.
  *   bun scripts/dedup/validate.ts --unit <slice> [--path <jsonl>] [--model sonnet|opus]
  *       [--tree <dir>]
- *   bun scripts/dedup/validate.ts --all [--tree <dir>]   (every slice plus manifest coverage)
+ *   bun scripts/dedup/validate.ts --all [--tree <dir>]   (every slice plus manifest coverage;
+ *       a limited GO in testdata/gate.json narrows the slices to its scope)
  *   bun scripts/dedup/validate.ts --schema               (record contract, for prompts)
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -19,6 +20,7 @@ import {
   treeFiles,
 } from './config';
 import type { FileEntry } from './files';
+import { loadGate } from './gate';
 import { coverageProblems, type Manifest, type Slice, sliceClass } from './manifest';
 import {
   type Decision,
@@ -317,11 +319,17 @@ function main(): number {
   const tree = resolve(o.tree ?? ROOT);
   const t = loadTree(tree);
   const problems: string[] = [];
+  let checked = 0;
   if (o.all) {
     for (const p of coverageProblems(t.manifest, treeFiles(t.manifest.base))) {
       problems.push(`manifest: ${p}`);
     }
-    for (const s of t.manifest.slices) {
+    const scope = loadGate(tree)?.scope;
+    const slices = scope
+      ? t.manifest.slices.filter((s) => scope.slices.includes(s.id))
+      : t.manifest.slices;
+    checked = slices.length;
+    for (const s of slices) {
       for (const p of validateUnit(t, s.id)) problems.push(`${s.id}: ${p}`);
     }
   } else if (o.unit) {
@@ -342,7 +350,7 @@ function main(): number {
     console.error(`validate: ${problems.length} problem(s)`);
     return 1;
   }
-  console.log(`validate: clean (${o.all ? `${t.manifest.slices.length} slices` : o.unit})`);
+  console.log(`validate: clean (${o.all ? `${checked} slices` : o.unit})`);
   return 0;
 }
 

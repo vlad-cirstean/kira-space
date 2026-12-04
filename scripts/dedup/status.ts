@@ -5,12 +5,15 @@
  *   bun scripts/dedup/status.ts [--stage <s>] --summary [--require-done]
  * `--next` prints `none` or one JSON line {unit, state, stream, step, paths}. States: pending (no
  * file), partial (file without a valid result), uncommitted-valid, done (valid and committed).
- * `--tree <dir>` is the worktree holding the files (default: this checkout).
+ * `--stage M` exits 1 while testdata/gate.json is missing or says no-go; a limited GO keeps only
+ * its scope slices as units. `--tree <dir>` is the worktree holding the files (default: this
+ * checkout).
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { dataPath, git, gitOk, ROOT, readJson, STREAMS } from './config';
+import { loadGate } from './gate';
 import { DECISIONS, type Model, REFUTE_OUTCOMES, type Shard } from './schema';
 import { loadTree, type Tree, validateUnit } from './validate';
 
@@ -40,13 +43,18 @@ export function calibrationPath(slice: string, model: Model, round: number): str
 
 function listUnits(t: Tree, stage: Stage, round: number): Unit[] {
   if (stage === 'M') {
-    return t.manifest.slices.map((s) => ({
-      unit: s.id,
-      stage,
-      stream: s.stream,
-      paths: [`scripts/dedup/testdata/inventory/${s.id}.jsonl`],
-      steps: ['map'],
-    }));
+    const gate = loadGate(t.tree);
+    if (!gate || gate.decision === 'no-go') return [];
+    const scope = gate.scope ? new Set(gate.scope.slices) : null;
+    return t.manifest.slices
+      .filter((s) => !scope || scope.has(s.id))
+      .map((s) => ({
+        unit: s.id,
+        stage,
+        stream: s.stream,
+        paths: [`scripts/dedup/testdata/inventory/${s.id}.jsonl`],
+        steps: ['map'],
+      }));
   }
   if (stage === 'C') {
     // Calibration slices cluster in a few streams; spread the runs over all four.
@@ -156,6 +164,15 @@ function main(): number {
   const t = loadTree(resolve(o.tree ?? ROOT));
   const round = Number(o.round);
   const stages = (o.stage ? [o.stage] : ['C', 'M', 'J']) as Stage[];
+  if (o.stage === 'M') {
+    const gate = loadGate(t.tree);
+    if (!gate || gate.decision === 'no-go') {
+      console.error(
+        `status: stage M closed, gate ${gate ? 'says no-go' : 'missing (scripts/dedup/testdata/gate.json)'}`,
+      );
+      return 1;
+    }
+  }
   if (o.next) {
     if (stages.length !== 1) {
       console.error('status: --next needs --stage');
