@@ -178,7 +178,7 @@ function sliceSkeleton(
   const units: SkeletonUnit[] = [];
   const query = db.query(
     `select kind, name, file_path, start_line, end_line from nodes
-     where file_path = ? and kind in ('function','method','component','class','variable')
+     where file_path = ? and kind in ('function','method','component','class','variable','constant')
      order by start_line, start_column, end_line desc, name`,
   );
   for (const file of slice.files) {
@@ -186,7 +186,8 @@ function sliceSkeleton(
     const isIndexed = indexed.has(file);
     if (isIndexed && INDEXED_LANGS.has(langOf(file))) {
       for (const n of query.all(file) as NodeRow[]) {
-        const isStore = n.kind === 'variable';
+        // Stores are `constant` nodes in current indexes, `variable` in older ones.
+        const isStore = n.kind === 'variable' || n.kind === 'constant';
         if (isStore && !STORE_RE.test(lines[n.start_line - 1] ?? '')) continue;
         if (!isStore && !INDEX_KINDS.includes(n.kind)) continue;
         units.push({
