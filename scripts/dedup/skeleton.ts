@@ -194,7 +194,8 @@ function sliceSkeleton(
           id: '',
           file,
           line: n.start_line,
-          end: n.end_line,
+          // CodeGraph ends .vue/.astro components one past the last line.
+          end: Math.min(n.end_line, Math.max(n.start_line, lines.length)),
           kind: isStore ? 'store' : (n.kind as SkeletonKind),
           name: n.name,
         });
