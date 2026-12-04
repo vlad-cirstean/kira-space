@@ -1,0 +1,458 @@
+{
+  "shards": [
+    {
+      "id": "H001",
+      "stream": "A",
+      "candidates": [
+        "C-0aa20a65"
+      ],
+      "lines": 1059
+    },
+    {
+      "id": "H002",
+      "stream": "B",
+      "candidates": [
+        "C-f8d6dac3"
+      ],
+      "lines": 1327
+    },
+    {
+      "id": "H003",
+      "stream": "C",
+      "candidates": [
+        "C-8fe4e980"
+      ],
+      "lines": 1058
+    },
+    {
+      "id": "H004",
+      "stream": "D",
+      "candidates": [
+        "C-9578d89a"
+      ],
+      "lines": 819
+    },
+    {
+      "id": "H005",
+      "stream": "A",
+      "candidates": [
+        "C-b3e5227c"
+      ],
+      "lines": 1033
+    },
+    {
+      "id": "H006",
+      "stream": "B",
+      "candidates": [
+        "C-1e09203d",
+        "C-ebce184e"
+      ],
+      "lines": 1480
+    },
+    {
+      "id": "H007",
+      "stream": "C",
+      "candidates": [
+        "C-be05408e",
+        "C-b9d23daa"
+      ],
+      "lines": 1406
+    },
+    {
+      "id": "H008",
+      "stream": "D",
+      "candidates": [
+        "C-e2e1be89",
+        "C-54974e3b",
+        "C-76025dd2"
+      ],
+      "lines": 1140
+    },
+    {
+      "id": "H009",
+      "stream": "A",
+      "candidates": [
+        "C-233f4e62",
+        "C-fd2f4220"
+      ],
+      "lines": 1268
+    },
+    {
+      "id": "H010",
+      "stream": "B",
+      "candidates": [
+        "C-fdd220c5",
+        "C-dbe4ed0b",
+        "C-51e5d475",
+        "C-46cd6cbf"
+      ],
+      "lines": 1233
+    },
+    {
+      "id": "H011",
+      "stream": "C",
+      "candidates": [
+        "C-963ea6b7",
+        "C-b59e1b02",
+        "C-e105bb02"
+      ],
+      "lines": 1418
+    },
+    {
+      "id": "H012",
+      "stream": "D",
+      "candidates": [
+        "C-1b2793dc",
+        "C-c2256567",
+        "C-c9a2d478",
+        "C-7ca06739",
+        "C-15d50918",
+        "C-1b66a225"
+      ],
+      "lines": 1325
+    },
+    {
+      "id": "H013",
+      "stream": "A",
+      "candidates": [
+        "C-171eb8a0",
+        "C-ad1f9fe8",
+        "C-dd0950bf",
+        "C-60ef65e0",
+        "C-8edc41d0",
+        "C-cd50dc9c"
+      ],
+      "lines": 1207
+    },
+    {
+      "id": "H014",
+      "stream": "B",
+      "candidates": [
+        "C-c0f248af",
+        "C-e247aff7",
+        "C-43247b58",
+        "C-8793c591",
+        "C-95a51f88",
+        "C-43eb8dc8",
+        "C-73f406a0"
+      ],
+      "lines": 1430
+    },
+    {
+      "id": "H015",
+      "stream": "C",
+      "candidates": [
+        "C-60c03156",
+        "C-10d2dcb9",
+        "C-94f14758",
+        "C-ade71bbe",
+        "C-d1d4a6a0",
+        "C-413eaeca",
+        "C-d1e91df1",
+        "C-e4613c06"
+      ],
+      "lines": 1427
+    },
+    {
+      "id": "H016",
+      "stream": "D",
+      "candidates": [
+        "C-f6d806a4",
+        "C-3ffd2b1c",
+        "C-d8d60e20",
+        "C-67d39eba",
+        "C-1bc114b2",
+        "C-d4af29e7",
+        "C-5111fbed",
+        "C-9602eb3a"
+      ],
+      "lines": 1202
+    },
+    {
+      "id": "H017",
+      "stream": "A",
+      "candidates": [
+        "C-5efc4215",
+        "C-389aacc9",
+        "C-4b963886",
+        "C-ee0f634a",
+        "C-7b06da85",
+        "C-887f582b",
+        "C-aa80467e",
+        "C-276dff46"
+      ],
+      "lines": 823
+    },
+    {
+      "id": "H018",
+      "stream": "B",
+      "candidates": [
+        "C-05f00df8",
+        "C-4f60fc1b",
+        "C-5afed03b",
+        "C-8e96ba74",
+        "C-d7533133",
+        "C-872bd00d",
+        "C-4f3e54b6",
+        "C-840b1d64"
+      ],
+      "lines": 834
+    },
+    {
+      "id": "H019",
+      "stream": "C",
+      "candidates": [
+        "C-b0c8ceeb",
+        "C-28cb44e7",
+        "C-1ba54809",
+        "C-240c0e74",
+        "C-cbdd9992",
+        "C-e6ea9bc0",
+        "C-76e99888",
+        "C-ac821d12"
+      ],
+      "lines": 700
+    },
+    {
+      "id": "H020",
+      "stream": "D",
+      "candidates": [
+        "C-b5d8bae8",
+        "C-a909fade",
+        "C-32062aa5",
+        "C-74631f64",
+        "C-6a8f0aed",
+        "C-e158537e",
+        "C-08e89721",
+        "C-ca65747e"
+      ],
+      "lines": 679
+    },
+    {
+      "id": "H021",
+      "stream": "A",
+      "candidates": [
+        "C-66cbe9c8",
+        "C-933f818f",
+        "C-12698e76",
+        "C-a60deb6d",
+        "C-f7dfbb87",
+        "C-ad04bd00",
+        "C-34184098",
+        "C-6fbc691b"
+      ],
+      "lines": 471
+    },
+    {
+      "id": "H022",
+      "stream": "B",
+      "candidates": [
+        "C-b3f19ded",
+        "C-5b3bfde2",
+        "C-66b06925",
+        "C-785c9cb6",
+        "C-cc2262b2",
+        "C-baa8f998",
+        "C-02eba067",
+        "C-0eb7542d"
+      ],
+      "lines": 583
+    },
+    {
+      "id": "H023",
+      "stream": "C",
+      "candidates": [
+        "C-2072915b",
+        "C-87aeb031",
+        "C-fa8053eb",
+        "C-7d84657a",
+        "C-95d45afb",
+        "C-9f777bae",
+        "C-97dfad31",
+        "C-a7b4c99a"
+      ],
+      "lines": 492
+    },
+    {
+      "id": "H024",
+      "stream": "D",
+      "candidates": [
+        "C-b73d2a8a",
+        "C-f7629973",
+        "C-09559101",
+        "C-11ec63ea",
+        "C-2a036bee",
+        "C-328201f5",
+        "C-6d12afae",
+        "C-b01e5a51"
+      ],
+      "lines": 427
+    },
+    {
+      "id": "H025",
+      "stream": "A",
+      "candidates": [
+        "C-da4bf77c",
+        "C-1cde1045",
+        "C-61768f28",
+        "C-70ab53fb",
+        "C-9ed5b7b4",
+        "C-45638221",
+        "C-7350068b",
+        "C-10d46e7c"
+      ],
+      "lines": 289
+    },
+    {
+      "id": "H026",
+      "stream": "B",
+      "candidates": [
+        "C-11fa8ca8",
+        "C-2e36447e",
+        "C-f7383831",
+        "C-25bfd7ee",
+        "C-4361c892",
+        "C-50c9b4f5",
+        "C-5d234a0d",
+        "C-92207c83"
+      ],
+      "lines": 194
+    },
+    {
+      "id": "H027",
+      "stream": "C",
+      "candidates": [
+        "C-c39903a5",
+        "C-d56809a8",
+        "C-1b0dc831",
+        "C-90751ac3",
+        "C-48157475",
+        "C-59a61627",
+        "C-739c8de6",
+        "C-786a8d09"
+      ],
+      "lines": 183
+    },
+    {
+      "id": "H028",
+      "stream": "D",
+      "candidates": [
+        "C-b4342ed7",
+        "C-cb6dfe7c",
+        "C-391d6836",
+        "C-4a30b35c",
+        "C-4c97e6e0",
+        "C-5d25f30d",
+        "C-a10ec69c",
+        "C-b3cbf42b"
+      ],
+      "lines": 143
+    },
+    {
+      "id": "H029",
+      "stream": "A",
+      "candidates": [
+        "C-cea5cc8b",
+        "C-de043340",
+        "C-17429023",
+        "C-2286a3f5",
+        "C-304bbb8a",
+        "C-cf6c234e",
+        "C-0310daa8",
+        "C-1ef1c563"
+      ],
+      "lines": 133
+    },
+    {
+      "id": "H030",
+      "stream": "B",
+      "candidates": [
+        "C-20e5740d",
+        "C-2b43febe",
+        "C-3bd62c76",
+        "C-51857afa",
+        "C-51ac664c",
+        "C-56034ad5",
+        "C-aa6ea22e",
+        "C-af8145e9"
+      ],
+      "lines": 533
+    },
+    {
+      "id": "H031",
+      "stream": "C",
+      "candidates": [
+        "C-bad3b86e",
+        "C-c9401033",
+        "C-ca9d4cf1",
+        "C-eaba5337",
+        "C-f50233ed",
+        "C-526022fb",
+        "C-71025aca",
+        "C-b45cc9a3"
+      ],
+      "lines": 283
+    },
+    {
+      "id": "H032",
+      "stream": "D",
+      "candidates": [
+        "C-38d06a41",
+        "C-7a9b7a2d",
+        "C-bed629de",
+        "C-c4ae4efa",
+        "C-f055d65a",
+        "C-2d567cee",
+        "C-5164fa08",
+        "C-639e4416"
+      ],
+      "lines": 95
+    },
+    {
+      "id": "H033",
+      "stream": "A",
+      "candidates": [
+        "C-7beeed58",
+        "C-f965ccf6",
+        "C-25199f72",
+        "C-420c9d4e",
+        "C-83e9cc06",
+        "C-8f5371f9",
+        "C-b9cb1632",
+        "C-c2908b44"
+      ],
+      "lines": 148
+    },
+    {
+      "id": "H034",
+      "stream": "B",
+      "candidates": [
+        "C-ff18a740",
+        "C-068905b0",
+        "C-840e2e95",
+        "C-8873eb04",
+        "C-c2d3dfe9",
+        "C-f089d774"
+      ],
+      "lines": 57
+    },
+    {
+      "id": "H035",
+      "stream": "C",
+      "candidates": [
+        "C-bbd51df3",
+        "C-618169b4",
+        "C-ea4a0359",
+        "C-5f10805c",
+        "C-97eb7123",
+        "C-794cb47b",
+        "C-77f301b7",
+        "C-b1e77c68",
+        "C-9e82b9b8",
+        "C-59bd0957",
+        "C-fac39652"
+      ],
+      "lines": 1238
+    }
+  ]
+}
