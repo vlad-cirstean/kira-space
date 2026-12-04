@@ -68,7 +68,9 @@ describe('validateLines', () => {
     expect(
       problems(lines({ ...quote, label: 'quote.sql-identifier.a-b-c-d' }, run, none, done)),
     ).toContain('not verb.object');
-    expect(problems(lines({ ...quote, vocab: 2 }, run, none, done))).toContain('vocab must be');
+    expect(problems(lines({ ...quote, vocab: vocab.version + 1 }, run, none, done))).toContain(
+      'vocab must be',
+    );
   });
 
   test('checks skeleton coverage, copies and line arithmetic', () => {

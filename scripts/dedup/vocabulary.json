@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "verbs": [
     "parse",
     "format",
@@ -220,7 +220,30 @@
     "make": "build",
     "create": "build",
     "get": "load",
-    "fetch-list": "list"
+    "fetch-list": "list",
+    "redact": "filter",
+    "mask": "filter",
+    "update": "patch",
+    "set": "patch",
+    "inject": "patch",
+    "count": "measure",
+    "start": "spawn",
+    "send": "write"
   },
-  "accepted": []
+  "accepted": [
+    {
+      "term": "invalidate",
+      "kind": "verb",
+      "family": "concurrency",
+      "version": 2,
+      "reason": "Mark cached state stale without deleting it; proposed by 7 records in S015 and S058 (both models); delete and cache do not cover it."
+    },
+    {
+      "term": "pointer",
+      "kind": "object",
+      "family": "data",
+      "version": 2,
+      "reason": "Pointer-to-copy helpers in Go tests; proposed by 3 records in T010 and T012 (both models); record and wrap misfit."
+    }
+  ]
 }

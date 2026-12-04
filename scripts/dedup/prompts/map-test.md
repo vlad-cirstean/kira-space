@@ -26,6 +26,10 @@ You map one slice of the repo into inventory records. Model: {{model}}. Read-onl
 - Prefer verbs `mock`, `assert`, `wait`, `build` with objects `fixture`, `test-harness`,
   `snapshot`. A helper repeated across specs is the finding this audit looks for: label it by
   what it does so twins collide on `verb.object`.
+- `assert` checks once and fails; a helper that polls until a condition holds is `wait`. A fake
+  server, proxy or client standing in for a real service is `mock.<what it fakes>`
+  (`http-response`, `remote`, `process`); `build.test-harness` is harness setup only.
+- `Test*`, `TestMain` and spec bodies are always `generic: false`.
 
 ## Record contract
 
@@ -34,39 +38,74 @@ You map one slice of the repo into inventory records. Model: {{model}}. Read-onl
 Rules that decide the fields:
 
 - `generic: true` when the symbol would serve a different feature unchanged and its work reads
-  without domain nouns (task, approval, connection, branch, agent, proof, board). Otherwise
-  false. A wrapper that only binds domain arguments to a generic call is feature-specific.
+  without domain nouns. Otherwise false. Decide from the body and its inputs and outputs, not the
+  receiver, file or symbol name.
+  - Domain nouns are this app's product concepts: task, approval, exemption, connection, branch,
+    agent, proof, board, collection, variable, tree node path, a named tool's result.
+  - Not domain nouns: vendor, engine and protocol names (Postgres, MySQL, SQLite, Kafka, S3, SQS,
+    git, HTTP, MCP, JSON, JDBC, curl, /proc), OS facilities, and app-wide plumbing (`ipcerr`
+    errors, adapter error codes, flow harness, context, logger).
+  - Generic: a method on a domain type whose body is pure map, byte, string, OS or protocol
+    mechanics. Platform twins (`_unix.go`, `_windows.go`) get the same verdict.
+  - Feature-specific: a wrapper that only binds domain arguments to a generic call; a helper that
+    returns or takes an app model type (connection input, node path, row values, filter spec); one
+    that encodes a product rule (size cap, TTL, default name, policy).
 - `label` is `verb.object[.variant]`. Verb and object come from the vocabulary; one verb per
   concept, never an alias. Variant is free kebab-case, at most 3 words. No fitting term: use the
   closest terms and put the better label in `proposed`, new terms marked `+`.
+- Verb choice, where two seem to fit:
+  - Boolean test of one value against a pattern, word set or literal: `match`. Scan of a collection
+    or chain for a member: `search`. Pick one of several categories: `classify`. Reject bad input
+    with an error or flag: `validate`.
+  - Change part of an existing value or setting (setter, inject, replace in place, move within a
+    list): `patch`. Send bytes, rows or messages to a sink, or run mutating statements: `write`.
+    Persist app state to its store: `save`. Mark cached state stale: `invalidate`.
+  - Pull data from a source (file, DB query, object store, socket, /proc): `read`. Bring config or
+    state into memory: `load`. Route an event to a handler: `dispatch`, never for running SQL.
+  - Start a process, container or server: `spawn`. Assemble a new value from parts: `build`.
+    Decorate a handler or enclose one value in a protocol envelope: `wrap`.
+  - Wire or file format (JSON, CSV/TSV cell, base64, URL escape): `encode`. Human display text:
+    `format`. Remove or mask secrets: `filter`. Token scanning steps (split, unwrap parens, skip a
+    quoted run): `parse`.
+- Object choice: the most specific vocabulary noun for the content, never the carrier type. Use
+  `list`, `string`, `record`, `bytes`, `number`, `map` or `set` only when nothing more specific
+  fits. SQL tokens or clauses: `sql-statement`. Query rows: `row`. Object-store objects: `file`.
+  `${secret:x}` refs or double-brace variable text: `template`. Host names: `url`. A count or
+  size: the thing measured (`queue`, `message`, `process`, `cache`). One quoted argument:
+  `shell-arg`; whole joined argv: `command-line`. Files found inside a directory: `file`. Pointer
+  to a copy of a value: `build.pointer`.
 - `behavior`: one line, at most 120 chars, what it does. Never restate the name.
 - `edge` on generic records: error behavior, ordering, cancellation, other notable edge cases;
   empty string when nothing notable. Feature-specific records stay compact: no `edge`.
 - `kind`: skeleton `function` is `func` or `composable` (a TS `use*` returning reactive state).
 - Every skeleton id gets exactly one record, copying `id`, `file`, `line`, `end`, `name`.
 - Add records for generic data structures the skeleton misses (`type`: struct, interface, alias;
-  `const`: regex set, lookup table), id `<file>#<name>@<line>`, `"added": true`.
+  `const`: regex set, lookup table), id `<file>#<name>@<line>`, `"added": true`. Scan every file
+  for package-level `var`/`const` regexes, word sets, lookup maps and small data structs; each
+  generic one gets a record, e.g. `apps/kira-space/internal/dbmcp/render.go#setOpWords@335`:
+  `match.sql-statement.set-op-words`.
 - A slice file with no record at all gets `{"kind":"file-none","file":"…","reason":"types only|re-exports|constants only|config|empty"}`.
 
-## Worked examples (seed set from prod; the tuner adds test ones)
+## Worked examples (tuned round 1, test; the tuner may replace them)
 
 Generic:
 
-- `apps/kira-space/internal/dbmcp/browse.go#quoteIdent@174`: `quote.sql-identifier.backtick-or-double`.
-  Doubles the quote char inside a name and wraps it. Domain-free, any SQL feature could call it.
-- `apps/kira-space/internal/adapters/sqltext.go#QuoteIdentDouble@26`: `quote.sql-identifier.double`.
-  Edge: NUL byte panics with a contract error.
-- `packages/theme/src/format.ts#formatBytes@12`: `format.byte-size`. 1024 steps, one decimal
-  under 100. Edge: negative input clamps to 0.
+- `apps/kira-space/internal/flows/dockerflow/edit_test.go#ipcCode@114`: `assert.error.ipc-error`.
+  Fails unless the error is an `ipcerr.Error`. `ipcerr` is app plumbing, not a domain noun.
+- `apps/kira-space/internal/flows/dbflow/second_client_test.go#pgRows@83`:
+  `read.row.postgres-second-client`. Own pgx connection, query rows as text. Vendor name is no
+  domain noun; query results are `read.row`.
+- `apps/kira-space/internal/flows/dbmcpflow/exec_stop_test.go#assertGone@163`:
+  `wait.process.group-gone`. Polls until ESRCH: a poll is `wait`, even when it fails on timeout.
 
 Feature-specific:
 
-- `apps/kira-space/internal/dbmcp/server.go#validateLimits@270`: `validate.list.limit-set`. Rejects
-  empty, duplicate and interface-less limit names, then prepends built-ins. Limit is a dbmcp noun.
-- `apps/kira-space/frontend/src/studio/api/state/apiConfig.ts#useApiConfig@8`: `fetch.config.api`.
-  Wrapper that binds the api-config query options to `useQuery`.
-- `apps/kira-space/internal/dbmcp/server.go#watchExposure@296`: `watch.connection.exposure`.
-  Closes the read lane of a connection the user stops exposing to MCP.
+- `apps/kira-space/internal/flows/dbflow/kafka_browse_test.go#kafkaTopic@24`:
+  `build.fixture.kafka-topic`. Creates a topic and returns its app tree node path.
+- `apps/kira-space/internal/flows/dbflow/second_client_test.go#inputFromConfig@192`:
+  `convert.config.connection-input`. Returns an app model type: connection input.
+- `apps/kira-space/internal/flows/gitflow/main_test.go#TestMain@10`: `build.test-harness.test-main`.
+  `Test*` and `TestMain` are never generic.
 
 ## Steps
 
