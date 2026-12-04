@@ -1,0 +1,1528 @@
+[
+  {
+    "label": "assert.cache.graph-resume",
+    "verbObject": "assert.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Reopened graph stream resuming at row 500 replays one cached chunk, never row 0"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/graphstream_test.go#TestGraphStreamResumesFromCache@21"
+    ]
+  },
+  {
+    "label": "assert.cache.ranged-graph-resume",
+    "verbObject": "assert.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Ranged review walk resumes through its own row cache from the held row"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/graphstream_test.go#TestRangedGraphStreamResumesFromCache@38"
+    ]
+  },
+  {
+    "label": "assert.queue.approvals-by-session",
+    "verbObject": "assert.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Queue items name their session; denying one session leaves the other pending"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_approvals_sessions_test.go#TestE2EApprovalsSessions@19"
+    ]
+  },
+  {
+    "label": "assert.queue.approvals-mixed-answer",
+    "verbObject": "assert.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "One Answer settles a query item, a held response and a stale id, each reporting alone"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/approvals_test.go#TestApprovalsAnswerAllMixed@78"
+    ]
+  },
+  {
+    "label": "assert.queue.approvals-per-item",
+    "verbObject": "assert.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Concurrent writes are independent approval items answered alone in any order; records contract"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/approvals_test.go#TestApprovalsPerItem@18"
+    ]
+  },
+  {
+    "label": "assert.queue.concurrency-pressure",
+    "verbObject": "assert.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Commit race and mixed Answer over five queued calls settle each exactly once"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_concurrency_test.go#TestE2EConcurrency@62"
+    ]
+  },
+  {
+    "label": "assert.queue.confirm-allowed",
+    "verbObject": "assert.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Confirm on an allowed query raises a confirm item with the trimmed note"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/confirm_test.go#TestDbMcpConfirmAllowedQuery@22"
+    ]
+  },
+  {
+    "label": "assert.queue.confirm-browse-explain",
+    "verbObject": "assert.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Confirm on browse and explain raises confirm items"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/confirm_test.go#TestDbMcpConfirmBrowseAndExplain@95"
+    ]
+  },
+  {
+    "label": "assert.queue.confirm-held-result",
+    "verbObject": "assert.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A confirmed read with review holds its result clean of the note"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/confirm_test.go#TestDbMcpConfirmHeldResultClean@125"
+    ]
+  },
+  {
+    "label": "assert.queue.confirm-never-relaxes",
+    "verbObject": "assert.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Confirm never relaxes a denied mode: the usual refusal, no item"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/confirm_test.go#TestDbMcpConfirmNeverRelaxes@52"
+    ]
+  },
+  {
+    "label": "assert.queue.confirm-on-prompt",
+    "verbObject": "assert.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Confirm on a prompted query keeps reason permission and carries the note"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/confirm_test.go#TestDbMcpConfirmOnPrompt@78"
+    ]
+  },
+  {
+    "label": "assert.queue.confirm-script",
+    "verbObject": "assert.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Confirm on run_script raises a script.run confirm item"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/confirm_test.go#TestDbMcpConfirmScript@149"
+    ]
+  },
+  {
+    "label": "assert.queue.cross-mcp-chain",
+    "verbObject": "assert.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A value kept from run_query flows into exec and back, exact digits intact"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_cross_mcp_test.go#TestE2ECrossMcp@20"
+    ]
+  },
+  {
+    "label": "assert.queue.deny-timeout",
+    "verbObject": "assert.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Each card kind answers deny and expiry with its own agent text, storing nothing"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_deny_timeout_test.go#TestE2EDenyTimeout@38"
+    ]
+  },
+  {
+    "label": "assert.queue.empty-approvals",
+    "verbObject": "assert.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Fails unless the approval queue is empty"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exemption_test.go#assertNoItem@119"
+    ]
+  },
+  {
+    "label": "assert.worker.connection-cycle-leaks",
+    "verbObject": "assert.worker",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "20 open/stream/close cycles leak no goroutines and leave no git processes"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go#TestConnectionCyclesLeakNothing@314"
+    ]
+  },
+  {
+    "label": "build.cache.byte-lru",
+    "verbObject": "build.cache",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Constructs byte-budgeted LRU with optional warn logger"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/lru.go#NewByteLru@46"
+    ]
+  },
+  {
+    "label": "build.cache.connection-exposure",
+    "verbObject": "build.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds an empty per-call memo of connection exposure checks"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/ops_tools.go#newExposure@72"
+    ]
+  },
+  {
+    "label": "build.cache.count-store",
+    "verbObject": "build.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds count store over a byte LRU with L3 budget"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/counts.go#newCountStore@44"
+    ]
+  },
+  {
+    "label": "build.cache.engine-cache",
+    "verbObject": "build.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds page and count stores, generation tracker and listener map with L2 budget"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/cache.go#NewCache@41"
+    ]
+  },
+  {
+    "label": "build.cache.exemption-store",
+    "verbObject": "build.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds an empty exemption store with the given clock"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exemptions.go#newExemptionStore@31"
+    ]
+  },
+  {
+    "label": "build.cache.generation-tracker",
+    "verbObject": "build.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds tracker with empty connection and target generation maps"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/generation.go#newGenerationTracker@11"
+    ]
+  },
+  {
+    "label": "build.cache.kept-run",
+    "verbObject": "build.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds an empty staging area for one call bound to a store and scope"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/kept_run.go#newKeptRun@29"
+    ]
+  },
+  {
+    "label": "build.cache.page-store",
+    "verbObject": "build.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds page store over byte LRU with default 64 MiB budget"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/pages.go#newPageStore@109"
+    ]
+  },
+  {
+    "label": "build.cache.response-history",
+    "verbObject": "build.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds response-history list and snapshot queries plus per-tab view and delete actions"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/history.ts#createHistoryQueries@37"
+    ]
+  },
+  {
+    "label": "build.queue.approval-broker",
+    "verbObject": "build.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds an approval broker with default held-result caps"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#NewApprovalBroker@360"
+    ]
+  },
+  {
+    "label": "build.queue.approval-broker-caps",
+    "verbObject": "build.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds a broker with injected held caps and registers it as owner of the db and exec kinds"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#newApprovalBrokerCaps@365"
+    ]
+  },
+  {
+    "label": "close.flight.connect-attempt",
+    "verbObject": "close.flight",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Cancels the id in-flight connect and waits for it to finish"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connections/service.go#abortInFlight@656"
+    ]
+  },
+  {
+    "label": "close.queue.abandon-all",
+    "verbObject": "close.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Clears every pending approval, resets held bytes and sends abandoned to each waiter"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#AbandonAll@650"
+    ]
+  },
+  {
+    "label": "close.queue.abandon-external",
+    "verbObject": "close.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Abandons pending entries from external clients"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#AbandonExternal@665"
+    ]
+  },
+  {
+    "label": "close.queue.abandon-matching",
+    "verbObject": "close.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Removes entries whose origin matches, releasing held bytes, then sends abandoned outside the lock"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#abandonWhere@679"
+    ]
+  },
+  {
+    "label": "close.queue.abandon-session",
+    "verbObject": "close.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Abandons pending entries of one agent session"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#AbandonSession@670"
+    ]
+  },
+  {
+    "label": "close.queue.abandon-sessions",
+    "verbObject": "close.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Abandons pending entries of every agent session"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#AbandonSessions@675"
+    ]
+  },
+  {
+    "label": "close.subscription.folder-watch",
+    "verbObject": "close.subscription",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Takes and runs the stop func of the folder watch once"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#Close@105"
+    ]
+  },
+  {
+    "label": "confirm.queue.approval-items",
+    "verbObject": "confirm.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Answers approval ids approve or deny, failing on any per-item error"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#answerItems@91"
+    ]
+  },
+  {
+    "label": "confirm.queue.approval-request",
+    "verbObject": "confirm.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Finds the queue item for a request id and answers it"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#answer@105"
+    ]
+  },
+  {
+    "label": "delete.cache.all",
+    "verbObject": "delete.cache",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Drops all pages and counts, bumps global generation, schedules emit"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/cache.go#Clear@202"
+    ]
+  },
+  {
+    "label": "delete.cache.all-entries",
+    "verbObject": "delete.cache",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Clears the underlying LRU"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/counts.go#clear@103"
+    ]
+  },
+  {
+    "label": "delete.cache.all-reset-stats",
+    "verbObject": "delete.cache",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Clears LRU and resets hit and miss counters"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/pages.go#clear@138"
+    ]
+  },
+  {
+    "label": "delete.cache.connection",
+    "verbObject": "delete.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Drops every page and count of a connection and bumps its generation"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/cache.go#DropConnection@192"
+    ]
+  },
+  {
+    "label": "delete.cache.connection-counts",
+    "verbObject": "delete.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Deletes counts of one connection"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/counts.go#dropConnection@99"
+    ]
+  },
+  {
+    "label": "delete.cache.connection-pages",
+    "verbObject": "delete.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Deletes pages of one connection"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/pages.go#dropConnection@133"
+    ]
+  },
+  {
+    "label": "delete.cache.evict-oldest",
+    "verbObject": "delete.cache",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Evicts oldest entries until total bytes fit budget"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/lru.go#evictToBudget@157"
+    ]
+  },
+  {
+    "label": "delete.cache.gone-environments",
+    "verbObject": "delete.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Evicts environment variables queries whose environment left the list"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/apiQueries.ts#reconcileEnvironments@212"
+    ]
+  },
+  {
+    "label": "delete.cache.kept-staged",
+    "verbObject": "delete.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Zeroes and forgets every staged value; nil-safe"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/kept_run.go#drop@51"
+    ]
+  },
+  {
+    "label": "delete.cache.kept-staged-name",
+    "verbObject": "delete.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Zeroes and forgets one staged value, recording it as user-dropped; false if unknown"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/kept_run.go#dropName@66"
+    ]
+  },
+  {
+    "label": "delete.cache.lru-all",
+    "verbObject": "delete.cache",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Removes every entry and resets byte total"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/lru.go#Clear@141"
+    ]
+  },
+  {
+    "label": "delete.cache.lru-key",
+    "verbObject": "delete.cache",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Removes key and reports whether it existed"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/lru.go#Delete@112"
+    ]
+  },
+  {
+    "label": "delete.cache.lru-predicate",
+    "verbObject": "delete.cache",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Removes every entry whose meta satisfies a predicate, returning count"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/lru.go#DeleteWhere@124"
+    ]
+  },
+  {
+    "label": "delete.cache.noop-drop",
+    "verbObject": "delete.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "No-op page drop for the graph tab kind"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/tabKinds.ts#noDrop@54"
+    ]
+  },
+  {
+    "label": "delete.cache.orphaned-items",
+    "verbObject": "delete.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Nulls saved-request caches and evicts history and variables queries whose item or collection left the tree"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/apiQueries.ts#reconcileTree@178"
+    ]
+  },
+  {
+    "label": "delete.cache.target",
+    "verbObject": "delete.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Drops target pages and counts and bumps its generation"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/cache.go#DropTarget@162"
+    ]
+  },
+  {
+    "label": "delete.cache.target-counts",
+    "verbObject": "delete.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Deletes counts of one connection and path"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/counts.go#dropTarget@95"
+    ]
+  },
+  {
+    "label": "delete.cache.target-pages",
+    "verbObject": "delete.cache",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Drops target pages, keeps stale counts, bumps generation",
+      "Deletes pages of one connection and path"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/cache.go#DropPagesOnly@183",
+      "apps/kira-space/internal/enginecache/pages.go#dropTarget@129"
+    ]
+  },
+  {
+    "label": "delete.timer.all-keys",
+    "verbObject": "delete.timer",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Stops and forgets every pending timer"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/revealExpiry.ts#clearAll@33"
+    ]
+  },
+  {
+    "label": "delete.timer.by-key",
+    "verbObject": "delete.timer",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Stops and forgets the timer of one key"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/revealExpiry.ts#clear@14"
+    ]
+  },
+  {
+    "label": "invalidate.cache.collections-tree",
+    "verbObject": "invalidate.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Refreshes the collections tree query, then evicts caches of gone rows"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts#afterTreeListChange@143"
+    ]
+  },
+  {
+    "label": "invalidate.cache.column-review",
+    "verbObject": "invalidate.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Interface method forcing the next column review check"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/server.go#MarkStale@105"
+    ]
+  },
+  {
+    "label": "invalidate.cache.commit-detail-refs",
+    "verbObject": "invalidate.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "refsChanged drops the cached commit detail on every window, so a new tag decoration shows"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go#TestDetailCacheDropsForEveryWindowOnRefsChanged@22"
+    ]
+  },
+  {
+    "label": "invalidate.cache.connection-generation",
+    "verbObject": "invalidate.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Increments one connection generation, invalidating all its targets"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/generation.go#bumpConnection@39"
+    ]
+  },
+  {
+    "label": "invalidate.cache.edited-variables",
+    "verbObject": "invalidate.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Caches the returned config view and refreshes each edited owner plus agent access"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/apiQueries.ts#applyEditedView@339"
+    ]
+  },
+  {
+    "label": "invalidate.cache.environments-list",
+    "verbObject": "invalidate.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Refreshes the environments query, then evicts variables of gone environments"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/variables.ts#afterEnvironmentsListChange@72"
+    ]
+  },
+  {
+    "label": "invalidate.cache.global-generation",
+    "verbObject": "invalidate.cache",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Increments the global generation counter"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/generation.go#bumpGlobal@44"
+    ]
+  },
+  {
+    "label": "invalidate.cache.history-list",
+    "verbObject": "invalidate.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Clears the viewed entry after a send and refreshes the tab history list"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/history.ts#noteRecorded@145"
+    ]
+  },
+  {
+    "label": "invalidate.cache.in-flight-safe",
+    "verbObject": "invalidate.cache",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Invalidates one exact query key, then again after an already in-flight fetch settles"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/apiQueries.ts#refreshApiQuery@159"
+    ]
+  },
+  {
+    "label": "invalidate.cache.session-restore",
+    "verbObject": "invalidate.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Invalidates restore, script run, Docker restore and ADE task queries together"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/restore/queries.ts#settle@38"
+    ]
+  },
+  {
+    "label": "invalidate.cache.target-after-mutation",
+    "verbObject": "invalidate.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Drops target pages, marks counts stale, bumps generation"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/cache.go#InvalidateAfterMutation@173"
+    ]
+  },
+  {
+    "label": "invalidate.cache.target-counts",
+    "verbObject": "invalidate.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Marks a target counts stale in place, returning how many changed"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/counts.go#markTargetStale@81"
+    ]
+  },
+  {
+    "label": "invalidate.cache.target-generation",
+    "verbObject": "invalidate.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Increments one target generation"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/generation.go#bumpTarget@33"
+    ]
+  },
+  {
+    "label": "invalidate.cache.tree-columns",
+    "verbObject": "invalidate.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Invalidates the connection tree cache and waits for the background column review"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#refreshColumns@60"
+    ]
+  },
+  {
+    "label": "list.cache.lru-entry-row",
+    "verbObject": "list.cache",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Snapshot row of a byte LRU: key, value, bytes, age and meta"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/lru.go#LruEntry@27"
+    ]
+  },
+  {
+    "label": "list.cache.lru-snapshot",
+    "verbObject": "list.cache",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns copied entries oldest first"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/lru.go#Entries@148"
+    ]
+  },
+  {
+    "label": "list.queue.approvals",
+    "verbObject": "list.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Lists the approvals queue"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#list@44"
+    ]
+  },
+  {
+    "label": "load.cache.exemption-claim",
+    "verbObject": "load.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Removes and returns the record for an id; unknown or expired ids fail"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exemptions.go#claim@62"
+    ]
+  },
+  {
+    "label": "load.cache.generation-snapshot",
+    "verbObject": "load.cache",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Captures connection and path invalidation generation under lock",
+      "Captures global, connection and target generations"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/cache.go#CurrentGeneration@116",
+      "apps/kira-space/internal/enginecache/generation.go#snapshot@23"
+    ]
+  },
+  {
+    "label": "load.cache.row-count",
+    "verbObject": "load.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns cached count for connection, path and filter"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/cache.go#Count@135"
+    ]
+  },
+  {
+    "label": "load.cache.row-count-ttl",
+    "verbObject": "load.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns count, dropping past 30 min and marking stale past TTL or mark"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/counts.go#get@50"
+    ]
+  },
+  {
+    "label": "load.context.approval-origin",
+    "verbObject": "load.context",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the caller origin stored on ctx, zero outside an HTTP request"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/http.go#originFrom@60"
+    ]
+  },
+  {
+    "label": "load.context.session-identity",
+    "verbObject": "load.context",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns agent session identity from ctx token info"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/sessions.go#SessionFrom@133"
+    ]
+  },
+  {
+    "label": "load.lock.late-bound",
+    "verbObject": "load.lock",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns the bound implementation under a read lock"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_git.go#get@55"
+    ]
+  },
+  {
+    "label": "map-error.context.kept-gone",
+    "verbObject": "map-error.context",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Refuses with query text when the ctx cause is a kept variable leaving the store"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/kept_params.go#queryKeptGone@296"
+    ]
+  },
+  {
+    "label": "measure.cache.budget-bytes",
+    "verbObject": "measure.cache",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns byte budget"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/lru.go#BudgetBytes@53"
+    ]
+  },
+  {
+    "label": "measure.cache.entries",
+    "verbObject": "measure.cache",
+    "count": 2,
+    "generic": 2,
+    "sample": [
+      "Returns underlying LRU entry count",
+      "Returns entry count"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/counts.go#entryCount@105",
+      "apps/kira-space/internal/enginecache/lru.go#Size@55"
+    ]
+  },
+  {
+    "label": "measure.cache.lru-stats",
+    "verbObject": "measure.cache",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns bytes, budget, entries, hits and misses"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/pages.go#stats@147"
+    ]
+  },
+  {
+    "label": "measure.cache.stats",
+    "verbObject": "measure.cache",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns current stats under lock"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/cache.go#Stats@212"
+    ]
+  },
+  {
+    "label": "measure.cache.stats-snapshot",
+    "verbObject": "measure.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Assembles L2 page stats and L3 count entries; caller holds lock"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/cache.go#currentStatsLocked@55"
+    ]
+  },
+  {
+    "label": "measure.cache.total-bytes",
+    "verbObject": "measure.cache",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns total stored bytes"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/lru.go#Bytes@54"
+    ]
+  },
+  {
+    "label": "measure.queue.approvals",
+    "verbObject": "measure.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the approvals queue length"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#queueLen@89"
+    ]
+  },
+  {
+    "label": "measure.queue.sqs-depth",
+    "verbObject": "measure.queue",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Sums visible and in-flight approximate message counts from queue attributes"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/sqs_test.go#depth@64"
+    ]
+  },
+  {
+    "label": "patch.cache.budget",
+    "verbObject": "patch.cache",
+    "count": 2,
+    "generic": 2,
+    "sample": [
+      "Sets byte budget and evicts down to it",
+      "Sets underlying LRU byte budget"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/lru.go#SetBudget@58",
+      "apps/kira-space/internal/enginecache/pages.go#configureBudget@113"
+    ]
+  },
+  {
+    "label": "patch.cache.in-place-update",
+    "verbObject": "patch.cache",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Replaces value and size in place, keeping age and position, then evicts"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/lru.go#Update@98"
+    ]
+  },
+  {
+    "label": "patch.cache.page-budget",
+    "verbObject": "patch.cache",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Sets L2 budget under lock and schedules stats emit"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/cache.go#Configure@89"
+    ]
+  },
+  {
+    "label": "patch.context.exec-limit",
+    "verbObject": "patch.context",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Interface: applies a limit to the execute request and ctx"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/limits.go#Apply@64"
+    ]
+  },
+  {
+    "label": "patch.context.stop-flag",
+    "verbObject": "patch.context",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Sets the context's stop flag when one is attached"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_stop.go#markCallStopped@26"
+    ]
+  },
+  {
+    "label": "publish.queue.pending-changes",
+    "verbObject": "publish.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Drains pending changes and config flag, calling OnChange outside the lock when non-empty"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#flush@122"
+    ]
+  },
+  {
+    "label": "read.cache.lru-get",
+    "verbObject": "read.cache",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns value for key, moving a hit to newest"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/lru.go#Get@64"
+    ]
+  },
+  {
+    "label": "read.cache.page-hit-count",
+    "verbObject": "read.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns cached page, counting hits and misses"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/pages.go#get@115"
+    ]
+  },
+  {
+    "label": "read.cache.page-lookup",
+    "verbObject": "read.cache",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns cached value for key under lock and schedules stats emit"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/cache.go#ReadPage@98"
+    ]
+  },
+  {
+    "label": "read.clock.unix-millis",
+    "verbObject": "read.clock",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns the current wall-clock time in Unix milliseconds"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connections/service.go#nowMillis@204"
+    ]
+  },
+  {
+    "label": "read.queue.approval-stage",
+    "verbObject": "read.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the oldest approval item's stage, or empty when the queue is empty"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#stageNow@80"
+    ]
+  },
+  {
+    "label": "register.lock.late-bind",
+    "verbObject": "register.lock",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Sets the late-bound implementation under a write lock"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_git.go#Bind@47"
+    ]
+  },
+  {
+    "label": "register.subscription.approval-observer",
+    "verbObject": "register.subscription",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Atomically stores the audit observer of the broker"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#SetObserver@353"
+    ]
+  },
+  {
+    "label": "save.cache.count-if-current",
+    "verbObject": "save.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Stores a count only when target generation still matches snapshot"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/cache.go#StoreCountIfCurrent@151"
+    ]
+  },
+  {
+    "label": "save.cache.exemption",
+    "verbObject": "save.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Purges expired records, evicts oldest past the cap, stores under a fresh id with approval TTL"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exemptions.go#mint@37"
+    ]
+  },
+  {
+    "label": "save.cache.kept-commit",
+    "verbObject": "save.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Puts staged values in the store, reporting saved summaries and failures, then wipes staging"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/kept_run.go#commit@140"
+    ]
+  },
+  {
+    "label": "save.cache.kept-stage",
+    "verbObject": "save.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Stages a cloned value in first-use order, recording secret text forms for masking"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/kept_run.go#stage@34"
+    ]
+  },
+  {
+    "label": "save.cache.limit-refusal",
+    "verbObject": "save.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Merges claimed hits, mints a fresh exemption id and returns the limit refusal text"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/limits_gate.go#refuseByLimits@124"
+    ]
+  },
+  {
+    "label": "save.cache.page",
+    "verbObject": "save.cache",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Stores a page for a read request unconditionally",
+      "Stores a page sized by its byte size with request meta"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/cache.go#StorePage@107",
+      "apps/kira-space/internal/enginecache/pages.go#put@125"
+    ]
+  },
+  {
+    "label": "save.cache.page-if-current",
+    "verbObject": "save.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Stores a page only when target generation still matches snapshot"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/cache.go#StorePageIfCurrent@124"
+    ]
+  },
+  {
+    "label": "save.cache.row-count",
+    "verbObject": "save.cache",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Stores a count unconditionally",
+      "Stores count with nominal entry size and connection, path, filter meta"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/cache.go#StoreCount@142",
+      "apps/kira-space/internal/enginecache/counts.go#put@67"
+    ]
+  },
+  {
+    "label": "schedule.timer.reveal-expiry",
+    "verbObject": "schedule.timer",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Per-key timers that delete a revealed map entry after the reveal grace period"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/revealExpiry.ts#createRevealExpiry@11"
+    ]
+  },
+  {
+    "label": "schedule.timer.reveal-grace",
+    "verbObject": "schedule.timer",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Re-arms a key timer that deletes the map entry after the reveal grace"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/revealExpiry.ts#schedule@19"
+    ]
+  },
+  {
+    "label": "search.flight.connect-attempt",
+    "verbObject": "search.flight",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Reports whether the id has an in-flight connect"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connections/service.go#connecting@666"
+    ]
+  },
+  {
+    "label": "search.queue.approval-entry",
+    "verbObject": "search.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Scans the pending queue snapshot for the entry with a request id"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#entryLocked@468"
+    ]
+  },
+  {
+    "label": "subscribe.cache.metadata-invalidated",
+    "verbObject": "subscribe.cache",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Subscribes to metadata invalidation pushes and returns the unsubscribe func"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connections/service.go#OnMetadataInvalidated@843"
+    ]
+  },
+  {
+    "label": "wait.queue.approval-count",
+    "verbObject": "wait.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Waits up to 10 s for exactly n approval items, oldest first"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#items@54"
+    ]
+  },
+  {
+    "label": "wait.queue.approval-items",
+    "verbObject": "wait.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the approval queue once it holds n items"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#waitQueue@124"
+    ]
+  },
+  {
+    "label": "wait.queue.approval-oldest",
+    "verbObject": "wait.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Waits up to 10 s for any approval item and decodes the oldest"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pending@65"
+    ]
+  },
+  {
+    "label": "wait.queue.exec-held",
+    "verbObject": "wait.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Calls exec async and waits until its response item is held; returns call, request, output"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#startExecHeld@108"
+    ]
+  },
+  {
+    "label": "wait.queue.exec-held-oldest",
+    "verbObject": "wait.queue",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Waits for the oldest response item and returns it with its held output"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#startExecHeldFromQueue@148"
+    ]
+  },
+  {
+    "label": "wait.queue.response-stage",
+    "verbObject": "wait.queue",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Waits for the response stage and returns the pending item with its held response",
+      "Polls every 20 ms until the approval stage is response, failing after 10 s"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#startHeldFromQueue@52",
+      "apps/kira-space/internal/flows/dbmcpflow/exec_review_test.go#testxWaitResponse@258"
+    ]
+  },
+  {
+    "label": "wait.worker.goroutines-settled",
+    "verbObject": "wait.worker",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Polls with GC until the goroutine count falls within 5 of a baseline or 5 s pass"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go#goroutinesSettled@273"
+    ]
+  },
+  {
+    "label": "watch.context.kept-removal",
+    "verbObject": "watch.context",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns a ctx cancelled with a kept-gone cause when any used kept id is removed"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/kept_tools.go#watchKept@91"
+    ]
+  },
+  {
+    "label": "wrap.context.audit-tool-call",
+    "verbObject": "wrap.context",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens an audit row per session tool call, stamps call id and stop flag on ctx, returns a finisher"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/audit.go#auditHook@54"
+    ]
+  },
+  {
+    "label": "wrap.context.request-cancel",
+    "verbObject": "wrap.context",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns a child ctx also cancelled when the stored HTTP request ctx ends"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/http.go#bindRequestCancellation@101"
+    ]
+  },
+  {
+    "label": "wrap.context.stop-flag",
+    "verbObject": "wrap.context",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns a child context carrying a fresh atomic stop flag, and the flag"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_stop.go#withCallStop@21"
+    ]
+  }
+]

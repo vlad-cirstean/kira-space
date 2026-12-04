@@ -1,0 +1,960 @@
+{
+  "capabilities": [
+    {
+      "id": "K-data-01",
+      "name": "Pointer to copy",
+      "description": "Returns a pointer to a copy of any value (pure).",
+      "labels": [
+        "build.pointer",
+        "build.pointer.generic",
+        "build.pointer.string"
+      ]
+    },
+    {
+      "id": "K-data-02",
+      "name": "String pointer nil when empty",
+      "description": "Returns a pointer to a copy of a string, nil for the empty string (pure).",
+      "labels": [
+        "build.pointer.empty-nil",
+        "build.pointer.nil-if-empty"
+      ]
+    },
+    {
+      "id": "K-data-03",
+      "name": "Index variable rows by name, first wins",
+      "description": "Maps variable rows by name with the first row per name winning (pure).",
+      "labels": [
+        "build.map.first-wins-name",
+        "build.map.owner-name-index"
+      ]
+    },
+    {
+      "id": "K-data-04",
+      "name": "Build exec tool args",
+      "description": "Builds exec tool call arguments for tests: command, intent, effect, curl headers (pure).",
+      "labels": [
+        "build.map.exec-args",
+        "build.map.exec-curl-args"
+      ]
+    },
+    {
+      "id": "K-data-05",
+      "name": "Initial tab state per kind",
+      "description": "Returns the default view state of a new tab of one kind (pure).",
+      "labels": [
+        "build.record.browse-tab-state",
+        "build.record.console-tab-state",
+        "build.record.data-tab-state",
+        "build.record.definition-tab-state",
+        "build.record.diff-tab-state",
+        "build.record.document-tab-state",
+        "build.record.file-tab-state",
+        "build.record.graph-tab-state",
+        "build.record.keyvalue-tab-state",
+        "build.record.local-tab-state",
+        "build.record.multi-diff-state",
+        "build.record.stream-tab-state"
+      ]
+    },
+    {
+      "id": "K-data-06",
+      "name": "Build grid write op",
+      "description": "Builds a grid insert, update, delete or produce op from key and values (pure).",
+      "labels": [
+        "build.record.delete-op",
+        "build.record.insert-op",
+        "build.record.update-op",
+        "build.record.document-update-op",
+        "build.record.kafka-produce-op"
+      ]
+    },
+    {
+      "id": "K-data-07",
+      "name": "Build row values",
+      "description": "Builds grid row values from name/value input (pure).",
+      "labels": [
+        "build.record.row-values",
+        "build.record.redis-set-values"
+      ]
+    },
+    {
+      "id": "K-data-08",
+      "name": "Create collection",
+      "description": "Collection tree action creating a new empty collection: menu action, action contract and store call.",
+      "labels": [
+        "build.record.new-collection",
+        "build.tree.new-collection",
+        "save.record.new-collection"
+      ]
+    },
+    {
+      "id": "K-data-09",
+      "name": "Create tree item",
+      "description": "Collection tree action creating a folder, HTTP or gRPC request under a row or collection root with a default name.",
+      "labels": [
+        "build.record.new-folder",
+        "build.tree.new-folder",
+        "build.record.new-request",
+        "build.record.new-grpc-request",
+        "save.record.new-item",
+        "save.record.new-grpc-item"
+      ]
+    },
+    {
+      "id": "K-data-10",
+      "name": "Duplicate tree row",
+      "description": "Collection tree action duplicating a folder or request row.",
+      "labels": [
+        "clone.record.collection-row",
+        "clone.tree.duplicate-row",
+        "copy.record.tree-row"
+      ]
+    },
+    {
+      "id": "K-data-11",
+      "name": "Delete tree rows",
+      "description": "Collection tree action confirming and deleting rows with their subtrees.",
+      "labels": [
+        "delete.record.collection-rows",
+        "delete.tree.rows-with-subtree",
+        "delete.record.tree-rows"
+      ]
+    },
+    {
+      "id": "K-data-12",
+      "name": "Rename tree row",
+      "description": "Collection tree action renaming a collection or item.",
+      "labels": [
+        "patch.record.rename-row",
+        "patch.tree.rename-row",
+        "save.record.rename-row"
+      ]
+    },
+    {
+      "id": "K-data-13",
+      "name": "Move rows to collection",
+      "description": "Collection tree action moving rows to the root of an existing collection.",
+      "labels": [
+        "patch.record.move-to-collection",
+        "patch.tree.move-to-collection"
+      ]
+    },
+    {
+      "id": "K-data-14",
+      "name": "Move rows to new collection",
+      "description": "Collection tree action creating a collection and moving rows into it.",
+      "labels": [
+        "patch.record.move-new-collection",
+        "patch.tree.move-new-collection"
+      ]
+    },
+    {
+      "id": "K-data-15",
+      "name": "Narrow tab record by kind",
+      "description": "Narrows a tab record to one tab kind, null otherwise (pure).",
+      "labels": [
+        "match.record.browse-tab",
+        "match.record.console-tab",
+        "match.record.data-tab",
+        "match.record.document-tab",
+        "match.record.grpc-request-tab",
+        "match.record.http-request-tab",
+        "match.record.keyvalue-tab",
+        "match.record.repo-diff-tab",
+        "match.record.repo-file-tab",
+        "match.record.repo-graph-tab",
+        "match.record.stream-tab"
+      ]
+    },
+    {
+      "id": "K-data-16",
+      "name": "Tab close state",
+      "description": "Classifies a tab as clean, dirty or unknown for close (pure).",
+      "labels": [
+        "classify.enum.close-state",
+        "classify.enum.grpc-close-state",
+        "classify.enum.http-close-state"
+      ]
+    },
+    {
+      "id": "K-data-17",
+      "name": "Class or effect to tone",
+      "description": "Maps an operation class or exec effect to a tone: read neutral, write caution, else danger (pure).",
+      "labels": [
+        "classify.enum.exec-effect-tone",
+        "classify.enum.operation-tone"
+      ]
+    },
+    {
+      "id": "K-data-18",
+      "name": "Tool id to engine kind table",
+      "description": "Lookup table from an external tool's DBMS or driver family id to engine kind (pure).",
+      "labels": [
+        "classify.enum.dbms-kind",
+        "classify.enum.driver-family-kind"
+      ]
+    },
+    {
+      "id": "K-data-19",
+      "name": "Slice equality",
+      "description": "Reports whether two slices have equal length and elements in order (pure).",
+      "labels": [
+        "compare.list.int-equal",
+        "compare.list.string-slices"
+      ]
+    },
+    {
+      "id": "K-data-20",
+      "name": "Decode run_query select result",
+      "description": "Decodes a run_query select envelope or result, failing when output is missing.",
+      "labels": [
+        "decode.json.select-envelope",
+        "decode.json.select-result"
+      ]
+    },
+    {
+      "id": "K-data-21",
+      "name": "Read run_query row count",
+      "description": "Reads row count from a run_query result envelope.",
+      "labels": [
+        "decode.json.row-count",
+        "decode.json.query-input-counts"
+      ]
+    },
+    {
+      "id": "K-data-22",
+      "name": "Decode approval card payload part",
+      "description": "Unmarshals an approval item payload and returns one section or named fields for test assertions.",
+      "labels": [
+        "decode.json.payload-fields",
+        "decode.json.select-payload",
+        "decode.json.kept-payload",
+        "decode.json.kept-expiry",
+        "decode.json.exec-notes",
+        "decode.json.exec-stage",
+        "decode.json.exemption-payload",
+        "decode.json.review-payload",
+        "decode.record.exec-review-item",
+        "decode.record.approval-item"
+      ]
+    },
+    {
+      "id": "K-data-23",
+      "name": "Read review-offered flags",
+      "description": "Reads the review-offered flags from an approval item payload.",
+      "labels": [
+        "decode.json.review-flag",
+        "decode.record.review-offer"
+      ]
+    },
+    {
+      "id": "K-data-24",
+      "name": "Redact URL credentials",
+      "description": "Masks or drops userinfo and credential-looking parts of a URL string (pure).",
+      "labels": [
+        "filter.url.credentials",
+        "filter.url.userinfo",
+        "filter.url.userinfo-query"
+      ]
+    },
+    {
+      "id": "K-data-25",
+      "name": "Credential query key words",
+      "description": "Word sets marking a query or driver option key as secret (pure data).",
+      "labels": [
+        "match.query-string.credential-keys",
+        "match.query-string.secret-option-words"
+      ]
+    },
+    {
+      "id": "K-data-26",
+      "name": "Inject password into URL",
+      "description": "Writes an encoded password into a URL userinfo (pure).",
+      "labels": [
+        "patch.url.fold-password",
+        "patch.url.inject-password"
+      ]
+    },
+    {
+      "id": "K-data-27",
+      "name": "Strip URL prefix",
+      "description": "Trims a prefix such as jdbc: from a URL string (pure).",
+      "labels": [
+        "normalize.url.strip-jdbc-prefix",
+        "normalize.url.strip-prefix"
+      ]
+    },
+    {
+      "id": "K-data-28",
+      "name": "Loopback host match",
+      "description": "Reports or lists loopback host names (pure).",
+      "labels": [
+        "match.url.loopback",
+        "match.url.loopback-hosts"
+      ]
+    },
+    {
+      "id": "K-data-29",
+      "name": "Dedupe strings stable",
+      "description": "Drops repeated strings keeping first-seen order (pure).",
+      "labels": [
+        "filter.list.dedupe-stable",
+        "filter.list.distinct-ordered"
+      ]
+    },
+    {
+      "id": "K-data-30",
+      "name": "String slice membership",
+      "description": "Reports whether a string slice holds a value (pure).",
+      "labels": [
+        "search.list.contains-string",
+        "search.list.string-contains",
+        "search.list.string-member"
+      ]
+    },
+    {
+      "id": "K-data-31",
+      "name": "Marshal JSON or fail test",
+      "description": "Marshals a value to JSON, failing the test on error.",
+      "labels": [
+        "encode.json.must",
+        "encode.json.must-marshal"
+      ]
+    },
+    {
+      "id": "K-data-32",
+      "name": "Pin volatile JSON fields",
+      "description": "Replaces timing, date and url fields in held response JSON text with fixed placeholders (pure).",
+      "labels": [
+        "normalize.json.volatile-fields",
+        "normalize.json.held-response"
+      ]
+    },
+    {
+      "id": "K-data-33",
+      "name": "Mutex-guarded byte buffer",
+      "description": "bytes.Buffer shared by writer and reader under one mutex.",
+      "labels": [
+        "read.bytes.locked-buffer",
+        "write.bytes.locked-buffer"
+      ]
+    },
+    {
+      "id": "K-data-34",
+      "name": "Encode delimited cell",
+      "description": "Encodes a nullable cell for CSV or TSV export with quoting (pure).",
+      "labels": [
+        "encode.csv.formula-safe-cell",
+        "encode.csv.tsv-cell"
+      ]
+    },
+    {
+      "id": "K-data-35",
+      "name": "Encode tree node path",
+      "description": "Encodes a test tree node path for a table, key, topic or object (pure).",
+      "labels": [
+        "encode.path.kafka-topic",
+        "encode.path.redis-key",
+        "encode.path.s3-object",
+        "encode.path.table-node"
+      ]
+    },
+    {
+      "id": "K-data-36",
+      "name": "Held-result wording",
+      "description": "Builds the held-result wording of a call for refusal texts (pure).",
+      "labels": [
+        "build.record.curl-held-wording",
+        "build.record.exec-held-wording",
+        "build.record.db-held-call"
+      ]
+    },
+    {
+      "id": "K-data-37",
+      "name": "Approval target and operation",
+      "description": "Builds an approval item's target and operation tone for one plan kind (pure).",
+      "labels": [
+        "build.record.api-target-op",
+        "build.record.db-approval-target"
+      ]
+    },
+    {
+      "id": "K-data-38",
+      "name": "Plan inputs to approval inputs",
+      "description": "Maps a plan's inputs to approval card inputs (pure).",
+      "labels": [
+        "build.record.api-inputs-payload",
+        "build.record.approval-inputs"
+      ]
+    },
+    {
+      "id": "K-data-39",
+      "name": "Plan evidence to payload",
+      "description": "Copies plan estimate, threshold and issues into card payload, nil in nil out (pure).",
+      "labels": [
+        "build.record.plan-payload",
+        "build.record.plan-summary"
+      ]
+    },
+    {
+      "id": "K-data-40",
+      "name": "Kept value source",
+      "description": "Builds the capped origin record of a kept value (pure).",
+      "labels": [
+        "build.record.kept-source",
+        "build.record.exec-kept-source"
+      ]
+    },
+    {
+      "id": "K-data-41",
+      "name": "Exec approval items",
+      "description": "Builds exec.run or exec.response approval item target and payload (pure).",
+      "labels": [
+        "build.record.exec-run-item",
+        "build.record.exec-response-item"
+      ]
+    },
+    {
+      "id": "K-data-42",
+      "name": "Raise approval then recheck",
+      "description": "Raises an approval card, maps a non-approval to refusal and rechecks state (I/O).",
+      "labels": [
+        "confirm.record.db-exemption",
+        "confirm.record.exec-approval",
+        "confirm.record.script-run"
+      ]
+    },
+    {
+      "id": "K-data-43",
+      "name": "Nil-safe kept list getters",
+      "description": "Returns kept names, uses or placeholders, nil on a nil receiver (pure).",
+      "labels": [
+        "load.list.kept-names",
+        "load.list.kept-placeholders",
+        "load.list.kept-uses",
+        "load.list.keep-names",
+        "load.list.query-filter-keeps",
+        "list.record.kept-uses"
+      ]
+    },
+    {
+      "id": "K-data-44",
+      "name": "List kept entries metadata",
+      "description": "Lists kept entry metadata in a scope, never values.",
+      "labels": [
+        "list.record.kept-entries",
+        "list.record.kept-meta"
+      ]
+    },
+    {
+      "id": "K-data-45",
+      "name": "Read script run",
+      "description": "Reads one script run, only while its script is exposed.",
+      "labels": [
+        "read.record.script-run",
+        "read.record.exposed-run",
+        "read.record.script-run-tool"
+      ]
+    },
+    {
+      "id": "K-data-46",
+      "name": "List exposed scripts",
+      "description": "Lists MCP-exposed scripts.",
+      "labels": [
+        "list.record.exposed-scripts",
+        "list.record.exposed-scripts-iface"
+      ]
+    },
+    {
+      "id": "K-data-47",
+      "name": "Cache-first imperative load",
+      "description": "Loads an entity list or record cache-first through the query cache.",
+      "labels": [
+        "load.list.environments",
+        "load.tree.collections",
+        "load.record.saved-grpc-request",
+        "load.list.variable-rows"
+      ]
+    },
+    {
+      "id": "K-data-48",
+      "name": "Reactive query disabled without id",
+      "description": "Reactive TanStack query disabled for an empty owner or item id.",
+      "labels": [
+        "fetch.list.variable-rows",
+        "fetch.record.saved-grpc-request"
+      ]
+    },
+    {
+      "id": "K-data-49",
+      "name": "Delete tab history",
+      "description": "Deletes history entries, evicts snapshots and refreshes the list.",
+      "labels": [
+        "delete.list.history-all",
+        "delete.record.history-entry"
+      ]
+    },
+    {
+      "id": "K-data-50",
+      "name": "Set edit session flag",
+      "description": "Sets the dirty or conflict flag of an existing file edit session.",
+      "labels": [
+        "patch.record.file-edit-conflict",
+        "patch.record.file-edit-dirty"
+      ]
+    },
+    {
+      "id": "K-data-51",
+      "name": "File edit session predicate",
+      "description": "Reports whether a tab has an edit session or a dirty one (pure).",
+      "labels": [
+        "match.record.file-dirty",
+        "match.record.file-editing"
+      ]
+    },
+    {
+      "id": "K-data-52",
+      "name": "Patch tab state",
+      "description": "Patches a file, local or graph tab state, skipping unchanged values.",
+      "labels": [
+        "patch.record.file-tab-state",
+        "patch.record.graph-tab-state",
+        "patch.record.local-tab-state"
+      ]
+    },
+    {
+      "id": "K-data-53",
+      "name": "Update repo field",
+      "description": "Sets a repository field on the backend and replaces the local record (I/O).",
+      "labels": [
+        "patch.color.code-repo",
+        "patch.record.hide-repo",
+        "patch.record.rename-repo"
+      ]
+    },
+    {
+      "id": "K-data-54",
+      "name": "Open repo workspace",
+      "description": "Adds a repo to the switcher, tells the backend and activates its workspace.",
+      "labels": [
+        "open.record.repo-workspace",
+        "open.record.review-workspace"
+      ]
+    },
+    {
+      "id": "K-data-55",
+      "name": "Optimistic reorder",
+      "description": "Optimistically reorders a list and saves, resyncing and rethrowing on failure.",
+      "labels": [
+        "sort.record.code-repos",
+        "sort.record.custom-scripts",
+        "sort.record.script-collections"
+      ]
+    },
+    {
+      "id": "K-data-56",
+      "name": "Persist new order",
+      "description": "Persists a new collection or environment order.",
+      "labels": [
+        "patch.list.reorder-collections",
+        "patch.list.reorder-environments"
+      ]
+    },
+    {
+      "id": "K-data-57",
+      "name": "Move environment column",
+      "description": "Action contract moving an environment column one step.",
+      "labels": [
+        "patch.list.move-environment-left",
+        "patch.list.move-environment-right"
+      ]
+    },
+    {
+      "id": "K-data-58",
+      "name": "Repo color lookup",
+      "description": "Returns a repo palette color, none when missing (pure).",
+      "labels": [
+        "load.color.code-repo",
+        "load.color.repo-rail"
+      ]
+    },
+    {
+      "id": "K-data-59",
+      "name": "Find by id",
+      "description": "Finds a record in a list by id (pure).",
+      "labels": [
+        "search.record.collection-by-id",
+        "search.record.item-by-id",
+        "search.record.repo-by-id",
+        "search.list.matrix-owner",
+        "search.list.container-by-id"
+      ]
+    },
+    {
+      "id": "K-data-60",
+      "name": "Sorted children",
+      "description": "Returns child items under one collection and parent in sort order (pure).",
+      "labels": [
+        "list.tree.children-of",
+        "list.tree.siblings"
+      ]
+    },
+    {
+      "id": "K-data-61",
+      "name": "Folder labels",
+      "description": "Lists collection folders depth first with slash-joined ancestor labels (pure).",
+      "labels": [
+        "format.path.folder-labels",
+        "format.path.folder-walk"
+      ]
+    },
+    {
+      "id": "K-data-62",
+      "name": "Free file stem",
+      "description": "Returns the first unclaimed stem: base, base-2 and so on.",
+      "labels": [
+        "generate.path.free-stem",
+        "generate.path.free-stem-numbered"
+      ]
+    },
+    {
+      "id": "K-data-63",
+      "name": "Resolve VS Code binary",
+      "description": "Finds the VS Code executable via PATH then OS install paths (I/O).",
+      "labels": [
+        "resolve.path.vscode-binary",
+        "resolve.path.vscode-candidates",
+        "resolve.path.vscode-windows-exe"
+      ]
+    },
+    {
+      "id": "K-data-64",
+      "name": "Parse git status porcelain",
+      "description": "Parses git status porcelain v2 into staged, unstaged, untracked and unmerged counts (pure).",
+      "labels": [
+        "parse.record.git-status-counts",
+        "parse.record.git-status-v2",
+        "classify.record.git-status-xy"
+      ]
+    },
+    {
+      "id": "K-data-65",
+      "name": "Raw JSON test URL",
+      "description": "Builds the test server /raw URL answering a JSON body (pure).",
+      "labels": [
+        "build.url.raw-json-route",
+        "build.url.raw-users"
+      ]
+    },
+    {
+      "id": "K-data-66",
+      "name": "Blank plan node detail",
+      "description": "Drops raw EXPLAIN text and blanks plan node detail for masked connections (pure).",
+      "labels": [
+        "filter.tree.plan-node",
+        "filter.tree.masked-plan"
+      ]
+    },
+    {
+      "id": "K-data-67",
+      "name": "Save typed variable value",
+      "description": "Saves a typed variable name/value to the chosen target, then clears the input.",
+      "labels": [
+        "save.record.new-variable",
+        "save.record.missing-variable"
+      ]
+    }
+  ],
+  "singletons": [
+    "assert.list.connection-order",
+    "assert.list.connection-reorder",
+    "assert.map.deep-equal",
+    "assert.record.approval-routes",
+    "assert.record.bson-bytes",
+    "assert.record.document-edit-types",
+    "assert.record.document-projection",
+    "assert.record.exec-kept",
+    "assert.record.kept-delete-e2e",
+    "assert.record.kept-expiry-e2e",
+    "assert.record.kept-vars-service",
+    "assert.record.outside-note-args",
+    "assert.record.redis-edit-ttl",
+    "assert.record.redis-key-types",
+    "assert.tree.blank-plan-detail",
+    "build.duration.exec-cap",
+    "build.json.connection-schema",
+    "build.json.run-query-summary",
+    "build.list.builtin-limits",
+    "build.list.kept-previews",
+    "build.list.palette-commands",
+    "build.map.index-by-id",
+    "build.map.own-restore-items",
+    "build.map.run-query-args",
+    "build.map.string-any-alias",
+    "build.path.audit-target",
+    "build.path.connection-file-name",
+    "build.pointer.non-default-bool",
+    "build.record.agent-restore-row",
+    "build.record.allowed-tables-view",
+    "build.record.api-body",
+    "build.record.api-headers-masked",
+    "build.record.api-payload",
+    "build.record.api-response-payload",
+    "build.record.approval-item",
+    "build.record.approval-plan",
+    "build.record.approval-target",
+    "build.record.audit-approval",
+    "build.record.column-review-view",
+    "build.record.db-location",
+    "build.record.exec-approval",
+    "build.record.exec-op-note",
+    "build.record.exec-rule",
+    "build.record.exemption-payload",
+    "build.record.file-edit-session",
+    "build.record.guarded-op",
+    "build.record.input-decls",
+    "build.record.limit-call",
+    "build.record.ops-recent-args",
+    "build.record.own-restore-state",
+    "build.record.preview-row",
+    "build.record.query-held",
+    "build.record.recreate-args",
+    "build.record.review-view",
+    "build.record.tab-history-ui",
+    "build.record.tool-set-key",
+    "build.record.variable-edit",
+    "build.set.delete-plan",
+    "build.table-data.variable-matrix",
+    "build.url.mcp-endpoint",
+    "cache.bytes.byte-budget-lru",
+    "cache.record.lru-set",
+    "classify.enum.approval-subject",
+    "classify.enum.class-mode",
+    "classify.enum.class-rank",
+    "classify.enum.confirm-reason",
+    "classify.enum.operation-class",
+    "classify.enum.read-enforcement",
+    "classify.enum.reference-css-class",
+    "classify.enum.row-lock",
+    "classify.enum.variable-scope",
+    "classify.record.op-facet",
+    "close.record.repo-workspace",
+    "compare.json.equal",
+    "compare.list.placement-noop",
+    "compare.set.maskset",
+    "compare.tree.visibility-change",
+    "convert.enum.completion-icon-kind",
+    "convert.enum.git-name-status",
+    "convert.list.api-pairs",
+    "convert.list.graph-row-shas",
+    "convert.list.script-values",
+    "convert.number.bool-to-int",
+    "convert.pointer.bool-or-default",
+    "convert.pointer.deref-or-empty",
+    "convert.tree.file-section",
+    "convert.tree.visibility",
+    "copy.record.environment",
+    "decode.bytes.packed-commit-chunk",
+    "decode.bytes.u32-little-endian",
+    "decode.json.first-cell",
+    "decode.json.mcp-tool-result",
+    "decode.json.plan-rows",
+    "decode.json.receive-counts",
+    "decode.json.result-columns",
+    "decode.json.scalar-exact",
+    "decode.map.string-lists",
+    "decode.query-string.options-map",
+    "delete.map.by-key",
+    "delete.map.take-entry",
+    "delete.map.wipe-bytes",
+    "delete.record.code-repo",
+    "delete.record.file-edit-session",
+    "delete.record.kept-ids",
+    "delete.record.variable-row",
+    "delete.record.variable-value",
+    "diff.map.problem-set",
+    "encode.bytes.hex-column",
+    "encode.json.bytes-as-string",
+    "encode.json.masked-select",
+    "encode.json.mcp-result",
+    "encode.json.scalar",
+    "fetch.list.history",
+    "fetch.record.cli-tools",
+    "fetch.record.cli-tools-refresh",
+    "fetch.record.session-restore",
+    "fetch.table-data.variable-matrix",
+    "filter.json.allowed-arg-keys",
+    "filter.list.kept-body-sites",
+    "filter.list.name-holders",
+    "filter.query-string.credential-keys",
+    "filter.record.unlisted-mask-rules",
+    "filter.tree.allowed-nodes",
+    "focus.record.workspace",
+    "format.duration.approval-window",
+    "format.duration.round-elapsed",
+    "format.enum.approval-outcome",
+    "format.enum.code-language-label",
+    "format.json.array-indented",
+    "format.json.indented",
+    "format.json.no-html-escape",
+    "format.list.exec-binaries",
+    "format.list.masked-columns",
+    "format.number.int",
+    "format.number.shortest-float",
+    "format.path.repo-file-title",
+    "format.url.host-path",
+    "hash.map.sorted-entries",
+    "list.enum.list-sections",
+    "list.enum.worktree-blocker-kinds",
+    "list.json.mcp-tools",
+    "list.record.collections",
+    "list.record.environments",
+    "list.record.list-tool",
+    "list.record.mask-rules",
+    "list.record.mcp-operations",
+    "list.tree.metadata-children",
+    "load.duration.kept-retention",
+    "load.list.environments-store",
+    "load.map.variables-for-send",
+    "load.number.bound-port",
+    "load.record.audit-call-meta",
+    "load.record.code-repos",
+    "load.record.kept-meta",
+    "load.record.kept-variable",
+    "load.record.restore-state",
+    "load.record.review-arrival-once",
+    "load.record.review-navigator",
+    "load.record.scripts-snapshot",
+    "load.record.session-identity",
+    "load.record.status-summary",
+    "load.timestamp.token-expiry",
+    "load.tree.visibility-nil-safe",
+    "load.url.session-server",
+    "map-error.list.exec-limit-hits",
+    "match.bytes.contains-key",
+    "match.enum.browse-kind",
+    "match.enum.write-console-kind",
+    "match.json.expires-in-seconds",
+    "match.json.volatile-fields",
+    "match.list.empty-changes",
+    "match.path.container-segment",
+    "match.record.exemption-covers",
+    "match.record.restore-ready",
+    "match.set.agent-shared-variable",
+    "match.set.maskset-empty",
+    "match.url.ambiguous-password",
+    "match.url.jdbc-scheme-prefixes",
+    "match.url.json-url-field",
+    "measure.duration.mean",
+    "measure.duration.percentile",
+    "measure.duration.seconds-left",
+    "measure.number.returned-if-cut",
+    "measure.path.browse-depth",
+    "merge.list.limit-hits",
+    "merge.map.overlay",
+    "merge.map.variable-scopes",
+    "merge.set.sorted-keys",
+    "normalize.duration.script-wait",
+    "normalize.enum.script-mode",
+    "normalize.list.nil-to-empty",
+    "normalize.path.connection-slug",
+    "normalize.record.file-variable",
+    "open.record.repo-at-path",
+    "parse.bytes.blob-frame",
+    "parse.number.default-one",
+    "parse.number.page-ids",
+    "parse.query-string.range",
+    "parse.set.table-allow-list",
+    "parse.url.authority-range",
+    "parse.url.userinfo-password",
+    "parse.version.build-code-prefix",
+    "patch.json.wait-bounds",
+    "patch.list.insert-moved",
+    "patch.list.move-block",
+    "patch.list.swap-environment-order",
+    "patch.list.upsert-repo",
+    "patch.map.file-problem",
+    "patch.map.seen-saved",
+    "patch.record.begin-rename",
+    "patch.record.environment-variable",
+    "patch.record.extra-statements-note",
+    "patch.record.file-edit-saved",
+    "patch.record.move-script",
+    "patch.record.rename-script-collection",
+    "patch.record.reused-input-expiry",
+    "patch.record.review-arrival",
+    "patch.record.schedule-target",
+    "patch.tree.move-rows",
+    "patch.url.variable-agent-hosts",
+    "patch.yaml.connection-file",
+    "publish.record.seen-saved",
+    "read.enum.value-tone",
+    "read.number.fake-cli-count",
+    "read.timestamp.container-started",
+    "register.map.identity-guarded",
+    "register.record.review-navigators",
+    "resolve.color.environment-for-tab",
+    "resolve.number.default-port",
+    "resolve.path.container-depth",
+    "resolve.path.customers-table",
+    "resolve.path.default-git-path",
+    "resolve.record.collection-drop",
+    "resolve.record.owner-variable",
+    "resolve.record.script-plan",
+    "resolve.tree.drop-placement",
+    "resolve.url.card-server",
+    "resolve.url.loopback-ready-addr",
+    "save.record.code-repos",
+    "save.record.custom-scripts",
+    "save.record.file-edit-sessions",
+    "save.record.grpc-request-guarded",
+    "save.record.kept-put",
+    "save.record.new-environment",
+    "save.record.request",
+    "save.record.row-rename-describe",
+    "save.record.variable-value",
+    "save.record.workspaces",
+    "search.list.edit-network",
+    "search.list.exposed-script",
+    "search.list.file-redirect",
+    "search.list.limit-hit",
+    "search.list.op-mark",
+    "search.query-string.secret-option-key",
+    "search.record.bson-field",
+    "search.record.kept-variable-id",
+    "search.record.masking-prompt",
+    "search.record.open-restore-item",
+    "search.record.overridden-everywhere",
+    "search.record.repo-by-path",
+    "search.record.view-field",
+    "search.record.view-part",
+    "search.tree.ancestor-in-set",
+    "search.tree.subtree-match",
+    "search.tree.table-node",
+    "search.url.default-agent-host",
+    "select.enum.http-method",
+    "select.list.completion-candidates",
+    "select.record.history-entry",
+    "select.record.mode-access",
+    "sort.list.place-ordered",
+    "sort.list.restore-items",
+    "subscribe.record.kept-removal",
+    "toggle.record.variable-agent-access",
+    "truncate.number.cap",
+    "validate.enum.query-mode",
+    "validate.path.connection-stem",
+    "validate.path.database-required",
+    "validate.path.redirect-target",
+    "validate.path.table-allow-list",
+    "validate.record.exec-arg-fit",
+    "validate.record.exec-args",
+    "validate.record.exemption-claim",
+    "validate.record.script-plan",
+    "validate.timestamp.iso-date",
+    "validate.tree.hidden-sets",
+    "validate.url.variable-agent-hosts",
+    "wait.record.approval-prompts",
+    "wait.record.listed-operation",
+    "wait.record.restore-state"
+  ]
+}

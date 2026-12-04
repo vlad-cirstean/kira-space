@@ -1,0 +1,2604 @@
+[
+  {
+    "label": "assert.clipboard.hostile-cells",
+    "verbObject": "assert.clipboard",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Engine returns hostile cell values byte-for-byte; contract holds TSV, CSV and JSON clipboard text"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/grid_clipboard_test.go#TestGridClipboardBytesContract@63"
+    ]
+  },
+  {
+    "label": "assert.grid.clipped-cell-flag",
+    "verbObject": "assert.grid",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A cell over the 64 KiB display cap reads clipped and flagged"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/grid_clipboard_test.go#TestGridReadFlagsClippedCell@110"
+    ]
+  },
+  {
+    "label": "assert.grid.lost-ack",
+    "verbObject": "assert.grid",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Mutate with lost ack fails outcome-unknown; reread shows row once; only explicit key refuses resend"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/grid_faults_test.go#TestGridLostAck@21"
+    ]
+  },
+  {
+    "label": "assert.tree-view.journey-browse",
+    "verbObject": "assert.tree-view",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Finds the table in the tree, checks cache and invalidate, describe, definition, columns, key types"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/sqlite_test.go#browse@81"
+    ]
+  },
+  {
+    "label": "assert.window.approval-focus",
+    "verbObject": "assert.window",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "An approval raises the window once per burst for both stages until focus is off"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/focus_test.go#TestDbMcpApprovalFocus@18"
+    ]
+  },
+  {
+    "label": "build.editor.variable-support",
+    "verbObject": "build.editor",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds highlight, hover and completion lookups over merged variable rows"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/variableCompletion.ts#variableSupport@95"
+    ]
+  },
+  {
+    "label": "build.menu.api-new-request",
+    "verbObject": "build.menu",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns menu items for a new HTTP request and a new gRPC request with shortcuts"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/ApiNewTab.vue#menuItems@12"
+    ]
+  },
+  {
+    "label": "build.menu.collection-row",
+    "verbObject": "build.menu",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Returns the selection menu when the row is in a multi-selection, else the row menu",
+      "Context menu items per row kind: request, folder or collection"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#menuItemsFor@201",
+      "apps/kira-space/frontend/src/studio/api/menu.ts#menuForRow@96"
+    ]
+  },
+  {
+    "label": "build.menu.delete-item",
+    "verbObject": "build.menu",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Danger delete item bound to removing one row"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/menu.ts#deleteItem@84"
+    ]
+  },
+  {
+    "label": "build.menu.environment-column",
+    "verbObject": "build.menu",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Binds move, rename, agent access, YAML, duplicate, delete actions into the column menu"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/EnvironmentColumnMenu.vue#items@44"
+    ]
+  },
+  {
+    "label": "build.menu.move-to-collection",
+    "verbObject": "build.menu",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Move-to-collection submenu for request and folder rows, refusing a no-op root move"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/menu.ts#moveMenu@43"
+    ]
+  },
+  {
+    "label": "build.menu.multi-selection",
+    "verbObject": "build.menu",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Menu for several selected rows: move when no collection is picked, then delete count"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/menu.ts#menuForSelection@63"
+    ]
+  },
+  {
+    "label": "build.menu.tree-background",
+    "verbObject": "build.menu",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Tree background menu: new collection, imports, Variables, dynamic values"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/menu.ts#backgroundMenu@209"
+    ]
+  },
+  {
+    "label": "build.menu.variable-cell",
+    "verbObject": "build.menu",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Binds edit, copy, paste, clear, history actions and enable state into the cell menu",
+      "Variable cell menu: edit, copy, paste, clear, history with enable flags and grid chords"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue#cellMenu@123",
+      "apps/kira-space/frontend/src/studio/api/menu.ts#variableCellMenu@264"
+    ]
+  },
+  {
+    "label": "build.menu.variable-column",
+    "verbObject": "build.menu",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Column menu: YAML only for the default column; environments add rename, agent, move, duplicate, delete"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/menu.ts#variableColumnMenu@412"
+    ]
+  },
+  {
+    "label": "build.menu.variable-row",
+    "verbObject": "build.menu",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Binds rename, describe, copy reference, share, history, delete into the row menu",
+      "Variable row menu: rename, describe, copy reference, share submenu, history, delete"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue#rowMenu@198",
+      "apps/kira-space/frontend/src/studio/api/menu.ts#variableRowMenu@326"
+    ]
+  },
+  {
+    "label": "build.menu.variable-target",
+    "verbObject": "build.menu",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Radio menu of the collection default and each environment as the target for a new value"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/RequestVariablesPanel.vue#targetItems@88"
+    ]
+  },
+  {
+    "label": "build.tab-strip.pinned-graph-tab",
+    "verbObject": "build.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Pushes an inactive graph tab keyed by workspace and saves, without activating"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/tabs.ts#createPinnedRepoGraphTab@83"
+    ]
+  },
+  {
+    "label": "build.tab-strip.workspace-shell",
+    "verbObject": "build.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Creates the pinned graph tab when missing and activates it when no tab is active"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/repoTabs.ts#ensureWorkspaceShell@294"
+    ]
+  },
+  {
+    "label": "build.terminal.file-links",
+    "verbObject": "build.terminal",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds terminal file link resolve and open handlers over the bridge, announcing open errors"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/terminalFileLinks.ts#createTerminalFileLinks@8"
+    ]
+  },
+  {
+    "label": "classify.tree-view.drop-zone",
+    "verbObject": "classify.tree-view",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Picks before, into or after from row kind, pointer fraction and search state"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/collectionDrop.ts#zoneFor@21"
+    ]
+  },
+  {
+    "label": "close.dialog.api-variables",
+    "verbObject": "close.dialog",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Closes the API variables dialog",
+      "Clears the edited file so the variables dialog closes"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/ApiVariablesDialog.vue#close@60",
+      "apps/kira-space/frontend/src/studio/api/state/apiVariablesDialog.ts#close@16"
+    ]
+  },
+  {
+    "label": "close.dialog.copy-as-curl",
+    "verbObject": "close.dialog",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Asks the copy-as-curl store to close its dialog",
+      "Closes the dialog and drops its and the shared revealed secret values"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CopyAsCurlDialog.vue#close@61",
+      "apps/kira-space/frontend/src/studio/api/state/curl.ts#closeCopyAsCurlDialog@208"
+    ]
+  },
+  {
+    "label": "close.dialog.dynamic-values",
+    "verbObject": "close.dialog",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Asks the dynamic-values store to close its dialog",
+      "Sets the dynamic-values dialog closed"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/DynamicValuesDialog.vue#close@74",
+      "apps/kira-space/frontend/src/studio/api/state/dynamicValues.ts#closeDynamicValuesDialog@16"
+    ]
+  },
+  {
+    "label": "close.dialog.edit-raw",
+    "verbObject": "close.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Sets the raw editor dialog closed"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/raw.ts#closeEditRawDialog@49"
+    ]
+  },
+  {
+    "label": "close.dialog.edit-raw-request",
+    "verbObject": "close.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Asks the edit-raw store to close its dialog"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/EditRawRequestDialog.vue#close@66"
+    ]
+  },
+  {
+    "label": "close.dialog.import-curl",
+    "verbObject": "close.dialog",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Asks the import-curl store to close its dialog",
+      "Sets the import-curl dialog closed"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/ImportCurlDialog.vue#close@39",
+      "apps/kira-space/frontend/src/studio/api/state/curl.ts#closeImportCurlDialog@85"
+    ]
+  },
+  {
+    "label": "close.dialog.save-request",
+    "verbObject": "close.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Closes the dialog, clears payload and tab, settles the waiter with the saved flag"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/saveRequestDialog.ts#closeSaveDialog@56"
+    ]
+  },
+  {
+    "label": "close.dialog.session-restore",
+    "verbObject": "close.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Closes the restore offer on the backend, ignoring failure, then emits close"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/restore/SessionRestoreDialog.vue#dismiss@133"
+    ]
+  },
+  {
+    "label": "close.field.cell-edit",
+    "verbObject": "close.field",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Stops editing this cell in the matrix store"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/VariableCell.vue#cancel@86"
+    ]
+  },
+  {
+    "label": "close.field.rename",
+    "verbObject": "close.field",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Clears the inline rename target"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts#cancelRename@354"
+    ]
+  },
+  {
+    "label": "close.popover.variable-history",
+    "verbObject": "close.popover",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Closes the history popover and drops its entries and revealed values"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/variables.ts#closeHistoryMenu@409"
+    ]
+  },
+  {
+    "label": "close.status-line.export-warning",
+    "verbObject": "close.status-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Clears the export warning text"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts#dismissExportWarning@717"
+    ]
+  },
+  {
+    "label": "close.status-line.import-report",
+    "verbObject": "close.status-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Clears the import report"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts#dismissReport@713"
+    ]
+  },
+  {
+    "label": "close.tab-strip.active",
+    "verbObject": "close.tab-strip",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Closes the active tab via the tabs store",
+      "Closes the active tab, or the whole selection when it holds the active tab"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/shortcuts/appCommands.ts#closeTab@8",
+      "apps/kira-space/frontend/src/state/tabs.ts#closeActiveTab@141"
+    ]
+  },
+  {
+    "label": "close.tab-strip.workspace-tabs",
+    "verbObject": "close.tab-strip",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Drops pages and every tab of a workspace, pinned included, clears its active and preview ids, saves",
+      "Closes every tab of a workspace via the tabs store"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/tabs.ts#closeWorkspaceTabsAction@104",
+      "apps/kira-space/frontend/src/state/tabs.ts#closeWorkspaceTabs@170"
+    ]
+  },
+  {
+    "label": "confirm.dialog.delete-collection-rows",
+    "verbObject": "confirm.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds single or multi delete prompt with counts, nested and open-tab notes, then deletes top rows"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#confirmAndDeleteRows@161"
+    ]
+  },
+  {
+    "label": "confirm.dialog.delete-environment",
+    "verbObject": "confirm.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Confirms irreversible environment delete, then deletes it through the variables store"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/EnvironmentColumnMenu.vue#remove@20"
+    ]
+  },
+  {
+    "label": "confirm.dialog.remove-repo",
+    "verbObject": "confirm.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Asks to confirm removal, mentioning the source folder, then removes; returns the choice"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/coderepos.ts#confirmRemoveCodeRepo@116"
+    ]
+  },
+  {
+    "label": "confirm.dialog.unsaved-tab-close",
+    "verbObject": "confirm.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Loads unknown rows, asks Save, Discard or Cancel, then saves guarded or opens Save as"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/tabClose.ts#confirmClose@93"
+    ]
+  },
+  {
+    "label": "convert.shortcut.arrow-delta",
+    "verbObject": "convert.shortcut",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Lookup table from arrow key names to row and column deltas"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue#ARROW@276"
+    ]
+  },
+  {
+    "label": "copy.clipboard.cell-value",
+    "verbObject": "copy.clipboard",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Action contract: copy a variable cell value"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/menu.ts#copy@257"
+    ]
+  },
+  {
+    "label": "copy.clipboard.curl-command",
+    "verbObject": "copy.clipboard",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Asks the copy-as-curl store to copy the current command",
+      "Copies the current curl command, reporting a failure into the dialog error"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CopyAsCurlDialog.vue#onCopy@57",
+      "apps/kira-space/frontend/src/studio/api/state/curl.ts#copyCurlCommand@287"
+    ]
+  },
+  {
+    "label": "copy.clipboard.dynamic-reference",
+    "verbObject": "copy.clipboard",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Clears surface error, copies the brace reference of a name, reports failure on the surface"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/DynamicValuesDialog.vue#onCopy@69"
+    ]
+  },
+  {
+    "label": "copy.clipboard.request-url",
+    "verbObject": "copy.clipboard",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Menu action copying a request URL, reporting failure or announcing success",
+      "Action contract: copy a request row URL"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#copyUrl@119",
+      "apps/kira-space/frontend/src/studio/api/menu.ts#copyUrl@25"
+    ]
+  },
+  {
+    "label": "copy.clipboard.variable-reference",
+    "verbObject": "copy.clipboard",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Action contract: copy the brace reference of a variable"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/menu.ts#copyReference@319"
+    ]
+  },
+  {
+    "label": "delete.field.cell-value",
+    "verbObject": "delete.field",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Action contract: clear a variable cell"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/menu.ts#clear@259"
+    ]
+  },
+  {
+    "label": "delete.selection.gone-keys",
+    "verbObject": "delete.selection",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Removes gone keys from the selection and repairs anchor and focus"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collectionSelection.ts#drop@71"
+    ]
+  },
+  {
+    "label": "dispatch.field.cell-commit",
+    "verbObject": "dispatch.field",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Stops editing and emits saveSecret, clear for blank existing, or save"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/VariableCell.vue#commit@73"
+    ]
+  },
+  {
+    "label": "dispatch.shortcut.grid-menu",
+    "verbObject": "dispatch.shortcut",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Maps a grid key chord to the matching row or cell menu item and runs it"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue#runShortcut@254"
+    ]
+  },
+  {
+    "label": "dispatch.shortcut.module-action",
+    "verbObject": "dispatch.shortcut",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Runs the handler the active module maps to a global chord, no-op when unmapped"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/shortcuts/moduleActions.ts#runModuleAction@49"
+    ]
+  },
+  {
+    "label": "dispatch.shortcut.via-menu",
+    "verbObject": "dispatch.shortcut",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns a key handler that runs the chord through the row menu builder"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#viaMenu@265"
+    ]
+  },
+  {
+    "label": "filter.selection.topmost-rows",
+    "verbObject": "filter.selection",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Drops selected rows whose collection or ancestor is also selected, keeping order"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/collectionDrop.ts#topmost@54"
+    ]
+  },
+  {
+    "label": "focus.field.new-row",
+    "verbObject": "focus.field",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Leaves the empty state, then bumps the new-row focus counter"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/VariablesView.vue#focusNewRow@110"
+    ]
+  },
+  {
+    "label": "focus.field.start-editing",
+    "verbObject": "focus.field",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Marks one matrix cell as being edited"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/variablesMatrix.ts#startEditing@54"
+    ]
+  },
+  {
+    "label": "focus.field.stop-editing",
+    "verbObject": "focus.field",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Clears the edited matrix cell"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/variablesMatrix.ts#stopEditing@58"
+    ]
+  },
+  {
+    "label": "focus.focus-ring.mouse-press-flag",
+    "verbObject": "focus.focus-ring",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Marks that a mouse press is in progress so the next focus is attributed to it"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionRow.vue#onMouseDown@75"
+    ]
+  },
+  {
+    "label": "focus.focus-ring.mouse-release-flag",
+    "verbObject": "focus.focus-ring",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Clears the mouse press flag"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionRow.vue#onMouseUp@78"
+    ]
+  },
+  {
+    "label": "focus.grid.arrow-navigation",
+    "verbObject": "focus.grid",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Arrow keys move focus to the neighbouring data-pos cell; other keys run grid shortcuts"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue#onCellKeydown@284"
+    ]
+  },
+  {
+    "label": "focus.tab-strip.next",
+    "verbObject": "focus.tab-strip",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Activates the next tab via the tabs store",
+      "Steps to the next tab in the visible workspace"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/shortcuts/appCommands.ts#nextTab@6",
+      "apps/kira-space/frontend/src/state/tabs.ts#activateNextTab@132"
+    ]
+  },
+  {
+    "label": "focus.tab-strip.previous",
+    "verbObject": "focus.tab-strip",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Activates the previous tab via the tabs store",
+      "Steps to the previous tab in the visible workspace"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/shortcuts/appCommands.ts#prevTab@7",
+      "apps/kira-space/frontend/src/state/tabs.ts#activatePrevTab@136"
+    ]
+  },
+  {
+    "label": "format.i18n-text.approval-title",
+    "verbObject": "format.i18n-text",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Picks the localised router title by subject, stage and whether the connection is named"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval_item.go#promptTitle@290"
+    ]
+  },
+  {
+    "label": "format.i18n-text.bad-transform",
+    "verbObject": "format.i18n-text",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Names the first pipe segment that is not a transform in a translated hint"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/variableCompletion.ts#badTransformMessage@45"
+    ]
+  },
+  {
+    "label": "format.i18n-text.body-summary",
+    "verbObject": "format.i18n-text",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Maps a parsed body mode to its translated summary label, null for none"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/curl.ts#bodySummary@26"
+    ]
+  },
+  {
+    "label": "format.i18n-text.no-repository",
+    "verbObject": "format.i18n-text",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the translated no-repository message"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/workspace.ts#noRepositoryMessage@61"
+    ]
+  },
+  {
+    "label": "format.i18n-text.variable-source",
+    "verbObject": "format.i18n-text",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Tooltip text naming the environment, override, or collection a value comes from"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/RequestVariablesPanel.vue#sourceTooltip@151"
+    ]
+  },
+  {
+    "label": "format.tooltip.hover-lines",
+    "verbObject": "format.tooltip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Flattens hover info into lines with the value first"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/variableCompletion.ts#hoverAt@171"
+    ]
+  },
+  {
+    "label": "format.tooltip.variable-hover",
+    "verbObject": "format.tooltip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds hover value and caption lines for the reference under an offset by its kind"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/variableCompletion.ts#hoverInfo@111"
+    ]
+  },
+  {
+    "label": "guard.field.cancel-once",
+    "verbObject": "guard.field",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Settles once and emits cancel"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/SecretCellInput.vue#cancel@23"
+    ]
+  },
+  {
+    "label": "guard.field.commit-once",
+    "verbObject": "guard.field",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Settles once: emits cancel for a blank value, else commit with the value"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/SecretCellInput.vue#commit@17"
+    ]
+  },
+  {
+    "label": "guard.focus-ring.focus-left-container",
+    "verbObject": "guard.focus-ring",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Commits only when focus moves to a node outside the wrapper element"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/SecretCellInput.vue#onFocusOut@28"
+    ]
+  },
+  {
+    "label": "guard.tab-strip.api-close",
+    "verbObject": "guard.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Store guarding API tab close: dirty state per tab and Save, Discard or Cancel flow"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/tabClose.ts#useApiTabCloseStore@39"
+    ]
+  },
+  {
+    "label": "list.menu.collection-choices",
+    "verbObject": "list.menu",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Action contract: every collection as a move-target choice"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/menu.ts#collections@22"
+    ]
+  },
+  {
+    "label": "list.tab-strip.workspace-tabs",
+    "verbObject": "list.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns tabs of a workspace, pinned kinds first"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/tabs.ts#tabsForWorkspace@165"
+    ]
+  },
+  {
+    "label": "load.selection.row-drop-zone",
+    "verbObject": "load.selection",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the drop zone when the current drop targets the row"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#rowDropZone@379"
+    ]
+  },
+  {
+    "label": "load.tree-view.collections",
+    "verbObject": "load.tree-view",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Store owning the collections tree rows, search, expansion and every tree mutation"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts#useCollectionsStore@94"
+    ]
+  },
+  {
+    "label": "load.window.config-sync-flag",
+    "verbObject": "load.window",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Holds whether this webview is the shared-config review window"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/configSyncWindow.ts#useConfigSyncWindowStore@5"
+    ]
+  },
+  {
+    "label": "load.window.files-window-flag",
+    "verbObject": "load.window",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Holds whether this webview is the files window"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/openedFilesWindow.ts#useOpenedFilesWindowStore@5"
+    ]
+  },
+  {
+    "label": "lock.status-line.blame-owner",
+    "verbObject": "lock.status-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Holds the status bar blame readout guarded by an owner token"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/blameStatus.ts#useBlameStatusStore@9"
+    ]
+  },
+  {
+    "label": "lock.status-line.claim-blame",
+    "verbObject": "lock.status-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Takes ownership with a fresh symbol token and stores the reveal callback"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/blameStatus.ts#claimBlameStatus@25"
+    ]
+  },
+  {
+    "label": "lock.status-line.release-blame",
+    "verbObject": "lock.status-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Clears status and reveal only when the token still owns the readout"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/blameStatus.ts#releaseBlameStatus@41"
+    ]
+  },
+  {
+    "label": "match.selection.is-selected",
+    "verbObject": "match.selection",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "True when the key is in the current selection set"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collectionSelection.ts#isSelected@14"
+    ]
+  },
+  {
+    "label": "match.selection.row-dragging",
+    "verbObject": "match.selection",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "True when a drag is active and the row is selected"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#rowDragging@376"
+    ]
+  },
+  {
+    "label": "measure.terminal.device-holds",
+    "verbObject": "measure.terminal",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Counts terminals a device holds"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/mobileTerminals.ts#countFor@29"
+    ]
+  },
+  {
+    "label": "open.dialog.agent-access",
+    "verbObject": "open.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Action contract: open the environment agent access dialog"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/menu.ts#agentAccess@405"
+    ]
+  },
+  {
+    "label": "open.dialog.api-environments",
+    "verbObject": "open.dialog",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Opens the API environments dialog",
+      "Menu action opening the environments dialog"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsPanel.vue#onEnvironments@55",
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#environments@131"
+    ]
+  },
+  {
+    "label": "open.dialog.api-variables",
+    "verbObject": "open.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Sets the edited file and the section the dialog opens on"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/apiVariablesDialog.ts#open@11"
+    ]
+  },
+  {
+    "label": "open.dialog.collection-variables",
+    "verbObject": "open.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Menu action opening a collection variables"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#variables@130"
+    ]
+  },
+  {
+    "label": "open.dialog.copy-as-curl",
+    "verbObject": "open.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens the dialog with a frozen resolution and deferred secret names, dropping old reveals"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/curl.ts#openCopyAsCurlDialog@188"
+    ]
+  },
+  {
+    "label": "open.dialog.dynamic-values",
+    "verbObject": "open.dialog",
+    "count": 4,
+    "generic": 0,
+    "sample": [
+      "Opens the dynamic values dialog",
+      "Menu action opening the dynamic values dialog",
+      "Action contract: open the read-only dynamic values reference"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsPanel.vue#onDynamicValues@59",
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#dynamicValues@132",
+      "apps/kira-space/frontend/src/studio/api/menu.ts#dynamicValues@38",
+      "apps/kira-space/frontend/src/studio/api/state/dynamicValues.ts#openDynamicValuesDialog@12"
+    ]
+  },
+  {
+    "label": "open.dialog.edit-raw",
+    "verbObject": "open.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens the raw editor for a tab with its text, body mode and url"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/raw.ts#openEditRawDialog@36"
+    ]
+  },
+  {
+    "label": "open.dialog.environment-yaml",
+    "verbObject": "open.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Action contract: open the column file as YAML"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/menu.ts#yaml@406"
+    ]
+  },
+  {
+    "label": "open.dialog.import-collection",
+    "verbObject": "open.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Action contract: start a collection file import"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/menu.ts#importPostman@26"
+    ]
+  },
+  {
+    "label": "open.dialog.import-curl",
+    "verbObject": "open.dialog",
+    "count": 5,
+    "generic": 0,
+    "sample": [
+      "Opens the curl import dialog",
+      "Opens the curl import dialog",
+      "Menu action opening the curl import dialog"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/ApiStart.vue#onImportCurl@23",
+      "apps/kira-space/frontend/src/studio/api/CollectionsPanel.vue#onImportCurl@63",
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#importCurl@128",
+      "apps/kira-space/frontend/src/studio/api/menu.ts#importCurl@31",
+      "apps/kira-space/frontend/src/studio/api/state/curl.ts#openImportCurlDialog@81"
+    ]
+  },
+  {
+    "label": "open.dialog.import-postman",
+    "verbObject": "open.dialog",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Starts a Postman collection import",
+      "Menu action starting a Postman import"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/ApiStart.vue#onImport@18",
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#importPostman@127"
+    ]
+  },
+  {
+    "label": "open.dialog.import-repo",
+    "verbObject": "open.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Picks a folder natively and imports it as a repository, undefined when cancelled"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/coderepos.ts#importRepoViaDialog@74"
+    ]
+  },
+  {
+    "label": "open.dialog.rename-environment",
+    "verbObject": "open.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Action contract: open the environment dialog for name and colour"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/menu.ts#rename@404"
+    ]
+  },
+  {
+    "label": "open.dialog.save-grpc-request",
+    "verbObject": "open.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens Save as for a gRPC request, settling any pending waiter as dismissed"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/saveRequestDialog.ts#openSaveGrpcDialog@42"
+    ]
+  },
+  {
+    "label": "open.dialog.save-request",
+    "verbObject": "open.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens Save as for an HTTP request, settling any pending waiter as dismissed"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/saveRequestDialog.ts#openSaveDialog@32"
+    ]
+  },
+  {
+    "label": "open.dialog.settings-section",
+    "verbObject": "open.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens the settings dialog deep-linked to a section"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/settings.ts#openSettingsAt@42"
+    ]
+  },
+  {
+    "label": "open.editor.request",
+    "verbObject": "open.editor",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Action contract: open a request row"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/menu.ts#open@11"
+    ]
+  },
+  {
+    "label": "open.field.cell-edit",
+    "verbObject": "open.field",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Starts editing this cell in the matrix store unless read-only",
+      "Action contract: start editing a variable cell"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/VariableCell.vue#begin@68",
+      "apps/kira-space/frontend/src/studio/api/menu.ts#edit@256"
+    ]
+  },
+  {
+    "label": "open.field.describe-variable",
+    "verbObject": "open.field",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Action contract: start editing a variable description"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/menu.ts#describe@318"
+    ]
+  },
+  {
+    "label": "open.field.rename-variable",
+    "verbObject": "open.field",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Action contract: start renaming a variable row"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/menu.ts#rename@317"
+    ]
+  },
+  {
+    "label": "open.field.variable-value",
+    "verbObject": "open.field",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Starts editing a non-secret existing value unless the panel is read-only"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/RequestVariablesPanel.vue#begin@133"
+    ]
+  },
+  {
+    "label": "open.menu.api-new-request",
+    "verbObject": "open.menu",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens the new-request menu under the clicked button"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/ApiNewTab.vue#onClick@37"
+    ]
+  },
+  {
+    "label": "open.menu.collection-row",
+    "verbObject": "open.menu",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens the selection menu for a multi-selected row, else the row menu via list nav"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#onContextMenu@211"
+    ]
+  },
+  {
+    "label": "open.menu.collections-background",
+    "verbObject": "open.menu",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens the background menu of the collections tree"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#onBackgroundContextMenu@222"
+    ]
+  },
+  {
+    "label": "open.panel.collection-variables",
+    "verbObject": "open.panel",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Action contract: open the Variables tab on a collection default column"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/menu.ts#variables@34"
+    ]
+  },
+  {
+    "label": "open.panel.environments",
+    "verbObject": "open.panel",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Opens the Variables tab on this collection and closes the popover",
+      "Action contract: open the Variables tab from the background menu"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/RequestVariablesPanel.vue#openAll@162",
+      "apps/kira-space/frontend/src/studio/api/menu.ts#environments@36"
+    ]
+  },
+  {
+    "label": "open.panel.new-script",
+    "verbObject": "open.panel",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Shows the project panel if hidden and requests a new script or smart script"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/shortcuts/moduleActions.ts#newScript@14"
+    ]
+  },
+  {
+    "label": "open.panel.operations",
+    "verbObject": "open.panel",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Shows the operations panel when hidden"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/layout.ts#showOperationsPanel@127"
+    ]
+  },
+  {
+    "label": "open.popover.variable-history",
+    "verbObject": "open.popover",
+    "count": 4,
+    "generic": 0,
+    "sample": [
+      "Anchors the history popover on the row name cell and loads that variable history",
+      "Action contract: open a cell variable history",
+      "Action contract: open a row variable history"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue#openHistory@114",
+      "apps/kira-space/frontend/src/studio/api/menu.ts#history@260",
+      "apps/kira-space/frontend/src/studio/api/menu.ts#history@322",
+      "apps/kira-space/frontend/src/studio/api/state/variables.ts#openHistoryMenu@393"
+    ]
+  },
+  {
+    "label": "open.tab-strip.collection-grpc-request",
+    "verbObject": "open.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens or activates the gRPC tab for a saved collection request"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/tabs.ts#openCollectionGrpcRequestTab@115"
+    ]
+  },
+  {
+    "label": "open.tab-strip.collection-request",
+    "verbObject": "open.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens or activates the HTTP tab for a saved collection request"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/tabs.ts#openCollectionRequestTab@69"
+    ]
+  },
+  {
+    "label": "open.tab-strip.commit-diff",
+    "verbObject": "open.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens a diff of two revisions of one path, no review"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/repoTabs.ts#openRepoCommitDiffTab@162"
+    ]
+  },
+  {
+    "label": "open.tab-strip.grpc-request",
+    "verbObject": "open.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Always opens a fresh gRPC request tab with default state; returns its id"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/tabs.ts#openGrpcRequestTab@103"
+    ]
+  },
+  {
+    "label": "open.tab-strip.http-request",
+    "verbObject": "open.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Always opens a fresh HTTP request tab with default state; returns its id"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/tabs.ts#openApiRequestTab@26"
+    ]
+  },
+  {
+    "label": "open.tab-strip.local-file",
+    "verbObject": "open.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens or reuses a read-only local file tab in the general workspace and reveals a line"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/repoTabs.ts#openLocalFileTab@77"
+    ]
+  },
+  {
+    "label": "open.tab-strip.multi-diff",
+    "verbObject": "open.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens or reuses one tab showing a commit changed-file set"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/repoTabs.ts#openRepoMultiDiffTab@185"
+    ]
+  },
+  {
+    "label": "open.tab-strip.repo-diff",
+    "verbObject": "open.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens or reuses a permanent working diff tab for a repo path"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/repoTabs.ts#openRepoDiffTab@95"
+    ]
+  },
+  {
+    "label": "open.tab-strip.repo-diff-reuse",
+    "verbObject": "open.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Reuses a diff tab matching path, sides and review, replaying preview cohort rules, else opens one"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/repoTabs.ts#reuseOrOpenRepoDiffTab@105"
+    ]
+  },
+  {
+    "label": "open.tab-strip.repo-file",
+    "verbObject": "open.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens or reuses a repo file tab keyed by path and revision, revealing a line"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/repoTabs.ts#openRepoFileTab@34"
+    ]
+  },
+  {
+    "label": "open.tab-strip.request-row",
+    "verbObject": "open.tab-strip",
+    "count": 3,
+    "generic": 0,
+    "sample": [
+      "Toggles a collection or folder row, opens a request row in its tab",
+      "Menu action opening a row",
+      "Loads a row saved request, or a default when gone, and opens its HTTP or gRPC tab"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#onOpen@94",
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#open@105",
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts#openRequestRow@535"
+    ]
+  },
+  {
+    "label": "open.tab-strip.review-diff",
+    "verbObject": "open.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens a review diff tab of a path with the review layer"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/repoTabs.ts#openRepoReviewDiffTab@209"
+    ]
+  },
+  {
+    "label": "open.tab-strip.saved-request",
+    "verbObject": "open.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Activates the tab bound to an item, or opens one parsed from saved state and defaults"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/tabs.ts#openSavedRequestTab@40"
+    ]
+  },
+  {
+    "label": "open.tab-strip.variables",
+    "verbObject": "open.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens or focuses the Variables tab, optionally on a collection"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/variables.ts#openEnvironments@206"
+    ]
+  },
+  {
+    "label": "open.tab-strip.variables-tab",
+    "verbObject": "open.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Focuses the fixed Variables tab, optionally pointing it at a collection"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/tabs.ts#openVariablesTab@175"
+    ]
+  },
+  {
+    "label": "open.tab-strip.working-review",
+    "verbObject": "open.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens or reuses a diff of an uncommitted branch worktree file against HEAD"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/repoTabs.ts#openRepoWorkingReviewTab@234"
+    ]
+  },
+  {
+    "label": "open.terminal.active-repo",
+    "verbObject": "open.terminal",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens a terminal at the active repository root, no-op for the general workspace"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/repoTabs.ts#openActiveRepoTerminal@284"
+    ]
+  },
+  {
+    "label": "open.terminal.repo-terminal",
+    "verbObject": "open.terminal",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens the repo workspace then a terminal tab rooted at a directory"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/repoTabs.ts#openRepoTerminalTab@274"
+    ]
+  },
+  {
+    "label": "open.terminal.terminal-tab",
+    "verbObject": "open.terminal",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens a new terminal tab at a canonical cwd with launch details defaulted"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/terminalTabs.ts#openTerminalTab@19"
+    ]
+  },
+  {
+    "label": "patch.field.clear-new-row",
+    "verbObject": "patch.field",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Empties the new-row name and value inputs"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue#clearNewRow@247"
+    ]
+  },
+  {
+    "label": "patch.field.paste-cell",
+    "verbObject": "patch.field",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Action contract: paste clipboard text into a variable cell"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/menu.ts#paste@258"
+    ]
+  },
+  {
+    "label": "patch.form.script-run-form",
+    "verbObject": "patch.form",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Applies form edits to a script file text via the bridge"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/customScripts.ts#form@78"
+    ]
+  },
+  {
+    "label": "patch.status-line.blame",
+    "verbObject": "patch.status-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Sets the blame status only when the token still owns the readout"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/blameStatus.ts#publishBlameStatus@32"
+    ]
+  },
+  {
+    "label": "patch.tab-strip.grpc-state",
+    "verbObject": "patch.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Patches a gRPC request tab state without the unchanged check"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/tabs.ts#patchGrpcRequestTabState@135"
+    ]
+  },
+  {
+    "label": "patch.tab-strip.http-state",
+    "verbObject": "patch.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Patches an HTTP request tab state without the unchanged check"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/tabs.ts#patchHttpRequestTabState@131"
+    ]
+  },
+  {
+    "label": "patch.tab-strip.remap-items",
+    "verbObject": "patch.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Rebinds request tabs whose item moved to the new item id"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/tabs.ts#remapRequestTabItems@149"
+    ]
+  },
+  {
+    "label": "patch.theme-token.appearance",
+    "verbObject": "patch.theme-token",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Writes font and row height CSS variables to the root, removes graph font size when 0, bumps version"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/settings.ts#applyAppearance@51"
+    ]
+  },
+  {
+    "label": "read.clipboard.paste-into-cell",
+    "verbObject": "read.clipboard",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Reads clipboard text and saves it into the cell, as secret when the cell or row is"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue#pasteInto@99"
+    ]
+  },
+  {
+    "label": "render.button.api-new-tab",
+    "verbObject": "render.button",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Tab strip plus button opening a new HTTP or gRPC request menu"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/ApiNewTab.vue#ApiNewTab@1"
+    ]
+  },
+  {
+    "label": "render.dialog.api-dialogs",
+    "verbObject": "render.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Hosts the API module dialogs, each gated on its store open flag"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/ApiDialogs.vue#ApiDialogs@1"
+    ]
+  },
+  {
+    "label": "render.dialog.api-variables",
+    "verbObject": "render.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Environment form, agent access and YAML editor over one draft with conflict-aware save"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/ApiVariablesDialog.vue#ApiVariablesDialog@1"
+    ]
+  },
+  {
+    "label": "render.dialog.copy-as-curl",
+    "verbObject": "render.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Shows curl command, masked-secret strip with reveal and hide, dynamic-value note, copy button"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CopyAsCurlDialog.vue#CopyAsCurlDialog@1"
+    ]
+  },
+  {
+    "label": "render.dialog.dynamic-values",
+    "verbObject": "render.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Lists fake-value names with one generated sample each, filterable, click copies the reference"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/DynamicValuesDialog.vue#DynamicValuesDialog@1"
+    ]
+  },
+  {
+    "label": "render.dialog.edit-raw-request",
+    "verbObject": "render.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Monaco editor over raw HTTP text with debounced parse preview, mode-change and warning alerts, Apply"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/EditRawRequestDialog.vue#EditRawRequestDialog@1"
+    ]
+  },
+  {
+    "label": "render.dialog.import-curl",
+    "verbObject": "render.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Textarea for a pasted curl command with debounced preview summary, warnings and Import"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/ImportCurlDialog.vue#ImportCurlDialog@1"
+    ]
+  },
+  {
+    "label": "render.dialog.save-request",
+    "verbObject": "render.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Save-as dialog: validated name field and select of collections and their folders"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/SaveRequestDialog.vue#SaveRequestDialog@1"
+    ]
+  },
+  {
+    "label": "render.dialog.session-restore",
+    "verbObject": "render.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds script, Docker and agent restore rows and runs the chosen restore, opening agent sessions"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/restore/SessionRestoreDialog.vue#SessionRestoreDialog@1"
+    ]
+  },
+  {
+    "label": "render.dialog.session-restore-host",
+    "verbObject": "render.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Claims the restore offer once something is ready and shows the restore dialog when claimed"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/restore/SessionRestoreHost.vue#SessionRestoreHost@1"
+    ]
+  },
+  {
+    "label": "render.empty-state.api-start",
+    "verbObject": "render.empty-state",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "API module front door with new request, Postman import and curl import buttons"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/ApiStart.vue#ApiStart@1"
+    ]
+  },
+  {
+    "label": "render.field.inline-edit",
+    "verbObject": "render.field",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "In-place text input focused and selected on mount; Enter or blur commits, Esc cancels"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/InlineValueInput.vue#InlineValueInput@1"
+    ]
+  },
+  {
+    "label": "render.field.secret-cell",
+    "verbObject": "render.field",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Secret input with eye for a matrix cell; Enter or leaving commits, Esc cancels"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/SecretCellInput.vue#SecretCellInput@1"
+    ]
+  },
+  {
+    "label": "render.form.api-agent-access",
+    "verbObject": "render.form",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Form for which environment variables an agent may use, secret hosts and review overrides"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/ApiAgentAccessForm.vue#ApiAgentAccessForm@1"
+    ]
+  },
+  {
+    "label": "render.form.environment-fields",
+    "verbObject": "render.form",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Name, description and colour inputs bound to an environment file draft with per-field errors"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/EnvironmentFields.vue#EnvironmentFields@1"
+    ]
+  },
+  {
+    "label": "render.menu.environment-column",
+    "verbObject": "render.menu",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Column header more-actions button whose items come from the column menu builder"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/EnvironmentColumnMenu.vue#EnvironmentColumnMenu@1"
+    ]
+  },
+  {
+    "label": "render.menu.environment-picker",
+    "verbObject": "render.menu",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Toolbar dropdown with a radio list of environments plus none and a manage item"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/EnvironmentSelect.vue#EnvironmentSelect@1"
+    ]
+  },
+  {
+    "label": "render.menu.http-method",
+    "verbObject": "render.menu",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Dropdown radio picker over HTTP methods, each coloured by its method token"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/MethodSelect.vue#MethodSelect@1"
+    ]
+  },
+  {
+    "label": "render.panel.api-collections",
+    "verbObject": "render.panel",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "API collections panel with header actions, search toggle, tree and palette commands"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsPanel.vue#CollectionsPanel@1"
+    ]
+  },
+  {
+    "label": "render.panel.unused-secrets",
+    "verbObject": "render.panel",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Lists saved secrets no file references via the shared secrets section, wired to set and delete"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/UnusedSecrets.vue#UnusedSecrets@1"
+    ]
+  },
+  {
+    "label": "render.panel.variables-view",
+    "verbObject": "render.panel",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Variables tab: toolbar pickers, new environment, error and rename strips, empty state, matrix, footer"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/VariablesView.vue#VariablesView@1"
+    ]
+  },
+  {
+    "label": "render.popover.request-variables",
+    "verbObject": "render.popover",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Popover of a request variables, resolved with source; missing ones get an add input"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/RequestVariablesPanel.vue#RequestVariablesPanel@1"
+    ]
+  },
+  {
+    "label": "render.popover.variable-history",
+    "verbObject": "render.popover",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Popover listing history entries with relative time and value, secrets masked with own eye"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/VariableHistoryMenu.vue#VariableHistoryMenu@1"
+    ]
+  },
+  {
+    "label": "render.status-line.api-config-problems",
+    "verbObject": "render.status-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Shows one bar per API config file that failed to parse or skipped entries"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/ApiConfigProblems.vue#ApiConfigProblems@1"
+    ]
+  },
+  {
+    "label": "render.status-line.import-report",
+    "verbObject": "render.status-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Strips for import per-file summaries and warnings, unset secrets, export warning, tree errors"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/ImportReportStrip.vue#ImportReportStrip@1"
+    ]
+  },
+  {
+    "label": "render.table.variable-cell",
+    "verbObject": "render.table",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Matrix cell showing value, masked secret with eye, inherited default, unset or empty, with edit input"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/VariableCell.vue#VariableCell@1"
+    ]
+  },
+  {
+    "label": "render.table.variables-matrix",
+    "verbObject": "render.table",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Grid of variable names by file columns with active radio, lock, cell menus, keyboard nav, new row"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue#VariablesMatrix@1"
+    ]
+  },
+  {
+    "label": "render.tree-view.api-collections",
+    "verbObject": "render.tree-view",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Virtualized collection tree with multi-select, keyboard nav, context menus and drag reorder"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#CollectionsTree@1"
+    ]
+  },
+  {
+    "label": "render.tree-view.collection-row",
+    "verbObject": "render.tree-view",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Collection tree row with twisty, icon, method chip, match highlight, drop indicator and rename"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionRow.vue#CollectionRow@1"
+    ]
+  },
+  {
+    "label": "resize.panel.cell-editor-height",
+    "verbObject": "resize.panel",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Sets the cell editor panel height through a layout patch"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/layout.ts#setCellEditorHeight@134"
+    ]
+  },
+  {
+    "label": "resize.panel.operations-height",
+    "verbObject": "resize.panel",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Sets a mode operations panel height through a layout patch"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/layout.ts#setOperationsHeight@130"
+    ]
+  },
+  {
+    "label": "resize.panel.project-width",
+    "verbObject": "resize.panel",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Sets a mode project panel width and marks it user-set"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/layout.ts#setProjectWidth@110"
+    ]
+  },
+  {
+    "label": "resize.panel.review-min-width",
+    "verbObject": "resize.panel",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Widens the project panel to a minimum unless the user already sized it"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/layout.ts#ensureReviewPanelWidth@118"
+    ]
+  },
+  {
+    "label": "scroll.tree-view.reveal-row",
+    "verbObject": "scroll.tree-view",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Scrolls the tree to reveal a row key"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#reveal@55"
+    ]
+  },
+  {
+    "label": "search.tab-strip.bound-request",
+    "verbObject": "search.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "True when any open request tab is bound to one of the item ids"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/tabs.ts#hasOpenRequestTab@140"
+    ]
+  },
+  {
+    "label": "search.tab-strip.grpc-by-id",
+    "verbObject": "search.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Finds an open tab by id as a gRPC request tab, else null"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/tabs.ts#findGrpcRequestTab@167"
+    ]
+  },
+  {
+    "label": "search.tab-strip.http-by-id",
+    "verbObject": "search.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Finds an open tab by id as an HTTP request tab, else null"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/tabs.ts#findHttpRequestTab@163"
+    ]
+  },
+  {
+    "label": "search.tab-strip.request-tab",
+    "verbObject": "search.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Finds an open tab by id narrowed to an HTTP or gRPC request tab"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/tabClose.ts#find@51"
+    ]
+  },
+  {
+    "label": "search.terminal.mobile-hold",
+    "verbObject": "search.terminal",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Looks up the mobile hold of a terminal"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/mobileTerminals.ts#holdOf@25"
+    ]
+  },
+  {
+    "label": "search.tree-view.last-collection-row",
+    "verbObject": "search.tree-view",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Scans visible rows backward for the last row of a collection, else its header key"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#lastRowKeyOf@365"
+    ]
+  },
+  {
+    "label": "select.selection.all",
+    "verbObject": "select.selection",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Selects every key in order, keeping focus if still selected, else the first key"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collectionSelection.ts#selectAll@52"
+    ]
+  },
+  {
+    "label": "select.selection.click-modifiers",
+    "verbObject": "select.selection",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Click picks one, Ctrl or Cmd toggles, Shift extends a range; no event selects only if not already focused"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#onSelect@68"
+    ]
+  },
+  {
+    "label": "select.selection.collapse-to-focus",
+    "verbObject": "select.selection",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Reduces the selection to the focused key alone"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collectionSelection.ts#collapseToFocus@66"
+    ]
+  },
+  {
+    "label": "select.selection.keyboard-focus",
+    "verbObject": "select.selection",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Selects the row on keyboard focus, not on mouse focus, sticky or already selected rows"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionRow.vue#onFocus@85"
+    ]
+  },
+  {
+    "label": "select.selection.many",
+    "verbObject": "select.selection",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Replaces the selection with a key list and sets focus and anchor to one key"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collectionSelection.ts#selectMany@59"
+    ]
+  },
+  {
+    "label": "select.selection.multi-key",
+    "verbObject": "select.selection",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Multi-select over string keys with focus, shift anchor, ranges, select-all and pruning"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collectionSelection.ts#useCollectionSelectionStore@6"
+    ]
+  },
+  {
+    "label": "select.selection.only",
+    "verbObject": "select.selection",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Replaces the selection with one key and moves focus and anchor to it"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collectionSelection.ts#selectOnly@18"
+    ]
+  },
+  {
+    "label": "select.selection.row-click",
+    "verbObject": "select.selection",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Clears the press flag and emits select with the click event for modifier handling"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionRow.vue#onClick@81"
+    ]
+  },
+  {
+    "label": "select.selection.shift-range",
+    "verbObject": "select.selection",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Selects the range from anchor to key in the given order, optionally keeping prior keys"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collectionSelection.ts#extendTo@38"
+    ]
+  },
+  {
+    "label": "select.selection.space-key",
+    "verbObject": "select.selection",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Space prevents default and emits select, mirroring a click"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionRow.vue#onKeydown@92"
+    ]
+  },
+  {
+    "label": "select.tree-view.begin-rename",
+    "verbObject": "select.tree-view",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Selects a row and marks it as being renamed inline"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts#beginRename@349"
+    ]
+  },
+  {
+    "label": "subscribe.terminal.mobile-holds",
+    "verbObject": "subscribe.terminal",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Holds which phone controls which terminal, indexed by terminal id",
+      "Loads terminal holds then subscribes to hold changes"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/mobileTerminals.ts#useMobileTerminalsStore@9",
+      "apps/kira-space/frontend/src/state/mobileTerminals.ts#hydrateMobileTerminals@14"
+    ]
+  },
+  {
+    "label": "sync.editor.raw-request-text",
+    "verbObject": "sync.editor",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Copies the editor document into the local raw text ref"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/EditRawRequestDialog.vue#onDocChange@58"
+    ]
+  },
+  {
+    "label": "sync.tab-strip.request-names",
+    "verbObject": "sync.tab-strip",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Renames every bound request tab to its tree item name"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/tabs.ts#syncRequestTabNames@87"
+    ]
+  },
+  {
+    "label": "toggle.dialog.api-variables",
+    "verbObject": "toggle.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Store holding the file and section the variables dialog edits, null file when closed"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/apiVariablesDialog.ts#useApiVariablesDialogStore@6"
+    ]
+  },
+  {
+    "label": "toggle.dialog.dynamic-values",
+    "verbObject": "toggle.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Store holding the open flag of the dynamic-values reference dialog"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/dynamicValues.ts#useDynamicValuesStore@9"
+    ]
+  },
+  {
+    "label": "toggle.dialog.save-request",
+    "verbObject": "toggle.dialog",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Store for the Save as dialog: tab, suggested name, payload and a close waiter"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/saveRequestDialog.ts#useSaveRequestDialogStore@20"
+    ]
+  },
+  {
+    "label": "toggle.panel.operations",
+    "verbObject": "toggle.panel",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Flips operations panel visibility through a layout patch"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/layout.ts#toggleOperationsPanel@124"
+    ]
+  },
+  {
+    "label": "toggle.panel.project",
+    "verbObject": "toggle.panel",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Flips project panel visibility through a layout patch"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/layout.ts#toggleProjectPanel@104"
+    ]
+  },
+  {
+    "label": "toggle.selection.key",
+    "verbObject": "toggle.selection",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Adds or removes one key; on removal of the focus, focus moves to the last remaining key"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collectionSelection.ts#toggle@24"
+    ]
+  },
+  {
+    "label": "toggle.tree-view.collapse-row",
+    "verbObject": "toggle.tree-view",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Removes a row from the expanded set"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts#collapseRow@253"
+    ]
+  },
+  {
+    "label": "toggle.tree-view.collection-row",
+    "verbObject": "toggle.tree-view",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Emits toggle for the row",
+      "Expands or collapses a collection tree row"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionRow.vue#onTwistyClick@68",
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#onToggle@88"
+    ]
+  },
+  {
+    "label": "toggle.tree-view.expand-ancestors",
+    "verbObject": "toggle.tree-view",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Expands a collection and every ancestor of an item from cached tree data"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts#revealItem@261"
+    ]
+  },
+  {
+    "label": "toggle.tree-view.expand-row",
+    "verbObject": "toggle.tree-view",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Marks a row with children expanded"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts#expandRow@249"
+    ]
+  },
+  {
+    "label": "toggle.tree-view.row-expanded",
+    "verbObject": "toggle.tree-view",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Flips a row with children between expanded and collapsed"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts#toggleRow@243"
+    ]
+  },
+  {
+    "label": "validate.form.approval-answer",
+    "verbObject": "validate.form",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Rejects unoffered review choice or inputs, cleans typed values and requires needed ones"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#checkAnswer@423"
+    ]
+  },
+  {
+    "label": "validate.form.connection-draft",
+    "verbObject": "validate.form",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Applies form edits to draft YAML and decodes it by connection file rules; nothing written"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/form.go#Form@7"
+    ]
+  },
+  {
+    "label": "wait.dialog.close-result",
+    "verbObject": "wait.dialog",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns a promise settled by the next close; a newer wait settles the older one false"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/saveRequestDialog.ts#waitForClose@65"
+    ]
+  },
+  {
+    "label": "wrap.editor.completion-source",
+    "verbObject": "wrap.editor",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Adapts a candidates lookup to an editor completion source inside a template token"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/variableCompletion.ts#variableCompletionSource@255"
+    ]
+  },
+  {
+    "label": "wrap.tooltip.hover-source",
+    "verbObject": "wrap.tooltip",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Adapts an offset hover lookup to a point-range hover source"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/variableCompletion.ts#variableHoverSource@229"
+    ]
+  },
+  {
+    "label": "write.terminal.reclaim-from-mobile",
+    "verbObject": "write.terminal",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Fits the terminal and reclaims it from the phone with current size, 0,0 when fit fails"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/mobileTerminals.ts#reclaim@34"
+    ]
+  }
+]

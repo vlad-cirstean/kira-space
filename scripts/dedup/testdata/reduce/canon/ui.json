@@ -1,0 +1,540 @@
+{
+  "capabilities": [
+    {
+      "id": "K-ui-01",
+      "name": "Close dialog via store flag",
+      "description": "Sets a dialog store's open state to closed, dropping any transient revealed values it held.",
+      "labels": [
+        "close.dialog.api-variables",
+        "close.dialog.copy-as-curl",
+        "close.dialog.dynamic-values",
+        "close.dialog.edit-raw",
+        "close.dialog.edit-raw-request",
+        "close.dialog.import-curl",
+        "close.popover.variable-history"
+      ]
+    },
+    {
+      "id": "K-ui-02",
+      "name": "Open dialog via store flag",
+      "description": "Sets a dialog store open, optionally seeding its target (file, section, tab text) or deep-link.",
+      "labels": [
+        "open.dialog.agent-access",
+        "open.dialog.api-environments",
+        "open.dialog.api-variables",
+        "open.dialog.copy-as-curl",
+        "open.dialog.dynamic-values",
+        "open.dialog.edit-raw",
+        "open.dialog.environment-yaml",
+        "open.dialog.import-curl",
+        "open.dialog.rename-environment",
+        "open.dialog.settings-section"
+      ]
+    },
+    {
+      "id": "K-ui-03",
+      "name": "Dialog open-state store",
+      "description": "Pinia store holding whether a dialog is open and what it edits.",
+      "labels": [
+        "toggle.dialog.api-variables",
+        "toggle.dialog.dynamic-values",
+        "toggle.dialog.save-request"
+      ]
+    },
+    {
+      "id": "K-ui-04",
+      "name": "Open Save as for a request",
+      "description": "Opens the Save as dialog for an HTTP or gRPC request, settling any pending waiter as dismissed.",
+      "labels": [
+        "open.dialog.save-grpc-request",
+        "open.dialog.save-request"
+      ]
+    },
+    {
+      "id": "K-ui-05",
+      "name": "Start collection file import",
+      "description": "Starts a Postman or collection file import.",
+      "labels": [
+        "open.dialog.import-collection",
+        "open.dialog.import-postman"
+      ]
+    },
+    {
+      "id": "K-ui-06",
+      "name": "End inline edit",
+      "description": "Clears the inline edit or rename target.",
+      "labels": [
+        "close.field.cell-edit",
+        "close.field.rename",
+        "focus.field.stop-editing"
+      ]
+    },
+    {
+      "id": "K-ui-07",
+      "name": "Begin inline edit",
+      "description": "Marks a cell or row as being edited inline (value, description, rename), unless read-only.",
+      "labels": [
+        "focus.field.start-editing",
+        "open.field.cell-edit",
+        "open.field.describe-variable",
+        "open.field.rename-variable",
+        "open.field.variable-value",
+        "select.tree-view.begin-rename"
+      ]
+    },
+    {
+      "id": "K-ui-08",
+      "name": "Step active tab",
+      "description": "Activates the next or previous tab in the visible workspace.",
+      "labels": [
+        "focus.tab-strip.next",
+        "focus.tab-strip.previous"
+      ]
+    },
+    {
+      "id": "K-ui-09",
+      "name": "Open saved request tab",
+      "description": "Opens or activates the HTTP or gRPC tab bound to a saved collection request.",
+      "labels": [
+        "open.editor.request",
+        "open.tab-strip.collection-grpc-request",
+        "open.tab-strip.collection-request",
+        "open.tab-strip.request-row",
+        "open.tab-strip.saved-request"
+      ]
+    },
+    {
+      "id": "K-ui-10",
+      "name": "Open fresh request tab",
+      "description": "Always opens a new HTTP or gRPC request tab with default state.",
+      "labels": [
+        "open.tab-strip.grpc-request",
+        "open.tab-strip.http-request"
+      ]
+    },
+    {
+      "id": "K-ui-11",
+      "name": "Open or reuse diff tab",
+      "description": "Opens or reuses a diff tab over revisions, working tree, review or a commit file set.",
+      "labels": [
+        "open.tab-strip.commit-diff",
+        "open.tab-strip.multi-diff",
+        "open.tab-strip.repo-diff",
+        "open.tab-strip.repo-diff-reuse",
+        "open.tab-strip.review-diff",
+        "open.tab-strip.working-review"
+      ]
+    },
+    {
+      "id": "K-ui-12",
+      "name": "Open or reuse file tab",
+      "description": "Opens or reuses a read-only file tab and reveals a line.",
+      "labels": [
+        "open.tab-strip.local-file",
+        "open.tab-strip.repo-file"
+      ]
+    },
+    {
+      "id": "K-ui-13",
+      "name": "Open Variables tab",
+      "description": "Opens or focuses the fixed Variables tab, optionally pointing it at a collection.",
+      "labels": [
+        "open.dialog.collection-variables",
+        "open.panel.collection-variables",
+        "open.panel.environments",
+        "open.tab-strip.variables",
+        "open.tab-strip.variables-tab"
+      ]
+    },
+    {
+      "id": "K-ui-14",
+      "name": "Find request tab by id",
+      "description": "Finds an open tab by id narrowed to an HTTP or gRPC request tab.",
+      "labels": [
+        "search.tab-strip.grpc-by-id",
+        "search.tab-strip.http-by-id",
+        "search.tab-strip.request-tab"
+      ]
+    },
+    {
+      "id": "K-ui-15",
+      "name": "Patch request tab state",
+      "description": "Patches an HTTP or gRPC request tab state without the unchanged check.",
+      "labels": [
+        "patch.tab-strip.grpc-state",
+        "patch.tab-strip.http-state"
+      ]
+    },
+    {
+      "id": "K-ui-16",
+      "name": "Sync request tabs to tree items",
+      "description": "Rebinds request tabs to moved item ids or renames them to their item names.",
+      "labels": [
+        "patch.tab-strip.remap-items",
+        "sync.tab-strip.request-names"
+      ]
+    },
+    {
+      "id": "K-ui-17",
+      "name": "Ensure pinned graph tab",
+      "description": "Creates the pinned graph tab for a workspace when missing.",
+      "labels": [
+        "build.tab-strip.pinned-graph-tab",
+        "build.tab-strip.workspace-shell"
+      ]
+    },
+    {
+      "id": "K-ui-18",
+      "name": "Unsaved tab close flow",
+      "description": "Guards closing a dirty tab with Save, Discard or Cancel.",
+      "labels": [
+        "confirm.dialog.unsaved-tab-close",
+        "guard.tab-strip.api-close"
+      ]
+    },
+    {
+      "id": "K-ui-19",
+      "name": "Confirm then delete",
+      "description": "Asks for confirmation of an irreversible removal, then deletes through the owning store.",
+      "labels": [
+        "confirm.dialog.delete-collection-rows",
+        "confirm.dialog.delete-environment",
+        "confirm.dialog.remove-repo"
+      ]
+    },
+    {
+      "id": "K-ui-20",
+      "name": "Build variables matrix menus",
+      "description": "Builds row, cell and column context menu items of the variables matrix.",
+      "labels": [
+        "build.menu.environment-column",
+        "build.menu.variable-cell",
+        "build.menu.variable-column",
+        "build.menu.variable-row"
+      ]
+    },
+    {
+      "id": "K-ui-21",
+      "name": "Build collection tree menus",
+      "description": "Builds context menu items for collection tree rows, multi-selection, background and delete.",
+      "labels": [
+        "build.menu.collection-row",
+        "build.menu.delete-item",
+        "build.menu.multi-selection",
+        "build.menu.tree-background"
+      ]
+    },
+    {
+      "id": "K-ui-22",
+      "name": "Move-to-collection choices",
+      "description": "Lists collections as move targets for request and folder rows.",
+      "labels": [
+        "build.menu.move-to-collection",
+        "list.menu.collection-choices"
+      ]
+    },
+    {
+      "id": "K-ui-23",
+      "name": "Open menu at anchor",
+      "description": "Opens a context or dropdown menu at its anchor.",
+      "labels": [
+        "open.menu.api-new-request",
+        "open.menu.collection-row",
+        "open.menu.collections-background"
+      ]
+    },
+    {
+      "id": "K-ui-24",
+      "name": "Run chord through menu builder",
+      "description": "Maps a key chord to the matching menu item and runs it.",
+      "labels": [
+        "dispatch.shortcut.grid-menu",
+        "dispatch.shortcut.via-menu"
+      ]
+    },
+    {
+      "id": "K-ui-25",
+      "name": "Copy text to clipboard",
+      "description": "Writes a value, reference, URL or command to the clipboard, reporting failure.",
+      "labels": [
+        "copy.clipboard.cell-value",
+        "copy.clipboard.curl-command",
+        "copy.clipboard.dynamic-reference",
+        "copy.clipboard.request-url",
+        "copy.clipboard.variable-reference"
+      ]
+    },
+    {
+      "id": "K-ui-26",
+      "name": "Paste clipboard into cell",
+      "description": "Reads clipboard text and saves it into a variable cell.",
+      "labels": [
+        "patch.field.paste-cell",
+        "read.clipboard.paste-into-cell"
+      ]
+    },
+    {
+      "id": "K-ui-27",
+      "name": "Mouse press flag",
+      "description": "Sets or clears the flag attributing the next focus to a mouse press.",
+      "labels": [
+        "focus.focus-ring.mouse-press-flag",
+        "focus.focus-ring.mouse-release-flag"
+      ]
+    },
+    {
+      "id": "K-ui-28",
+      "name": "Settle inline edit once",
+      "description": "Settles an inline edit once, emitting commit or cancel.",
+      "labels": [
+        "guard.field.cancel-once",
+        "guard.field.commit-once"
+      ]
+    },
+    {
+      "id": "K-ui-29",
+      "name": "Variable hover text",
+      "description": "Builds hover and tooltip lines for a variable reference and its source.",
+      "labels": [
+        "format.i18n-text.variable-source",
+        "format.tooltip.hover-lines",
+        "format.tooltip.variable-hover"
+      ]
+    },
+    {
+      "id": "K-ui-30",
+      "name": "Adapt lookup to editor source",
+      "description": "Adapts a lookup to an editor completion or hover source.",
+      "labels": [
+        "wrap.editor.completion-source",
+        "wrap.tooltip.hover-source"
+      ]
+    },
+    {
+      "id": "K-ui-31",
+      "name": "Window role flag",
+      "description": "Holds whether this webview is a given special window.",
+      "labels": [
+        "load.window.config-sync-flag",
+        "load.window.files-window-flag"
+      ]
+    },
+    {
+      "id": "K-ui-32",
+      "name": "Token-owned blame readout",
+      "description": "Status bar blame readout claimed, set and released by an owner token.",
+      "labels": [
+        "lock.status-line.blame-owner",
+        "lock.status-line.claim-blame",
+        "lock.status-line.release-blame",
+        "patch.status-line.blame"
+      ]
+    },
+    {
+      "id": "K-ui-33",
+      "name": "Multi-key selection set",
+      "description": "Multi-select over string keys: one, many, all, toggle, range, prune, membership.",
+      "labels": [
+        "delete.selection.gone-keys",
+        "match.selection.is-selected",
+        "select.selection.all",
+        "select.selection.click-modifiers",
+        "select.selection.collapse-to-focus",
+        "select.selection.many",
+        "select.selection.multi-key",
+        "select.selection.only",
+        "select.selection.shift-range",
+        "toggle.selection.key"
+      ]
+    },
+    {
+      "id": "K-ui-34",
+      "name": "Row select gestures",
+      "description": "Turns row click, Space or keyboard focus into a select event.",
+      "labels": [
+        "select.selection.keyboard-focus",
+        "select.selection.row-click",
+        "select.selection.space-key"
+      ]
+    },
+    {
+      "id": "K-ui-35",
+      "name": "Row drag state",
+      "description": "Reads whether a row is dragged or the current drop targets it.",
+      "labels": [
+        "load.selection.row-drop-zone",
+        "match.selection.row-dragging"
+      ]
+    },
+    {
+      "id": "K-ui-36",
+      "name": "Expand or collapse tree rows",
+      "description": "Expands, collapses or flips tree rows, including ancestors.",
+      "labels": [
+        "toggle.tree-view.collapse-row",
+        "toggle.tree-view.collection-row",
+        "toggle.tree-view.expand-ancestors",
+        "toggle.tree-view.expand-row",
+        "toggle.tree-view.row-expanded"
+      ]
+    },
+    {
+      "id": "K-ui-37",
+      "name": "Parse-preview text dialog",
+      "description": "Text input dialog with debounced parse preview, warnings and apply.",
+      "labels": [
+        "render.dialog.edit-raw-request",
+        "render.dialog.import-curl"
+      ]
+    },
+    {
+      "id": "K-ui-38",
+      "name": "Inline commit/cancel input",
+      "description": "In-place input: Enter or blur commits, Esc cancels.",
+      "labels": [
+        "render.field.inline-edit",
+        "render.field.secret-cell"
+      ]
+    },
+    {
+      "id": "K-ui-39",
+      "name": "Problem strips",
+      "description": "Shows status strips for config parse problems and import reports.",
+      "labels": [
+        "render.status-line.api-config-problems",
+        "render.status-line.import-report"
+      ]
+    },
+    {
+      "id": "K-ui-40",
+      "name": "Clear status strip text",
+      "description": "Clears a status strip message.",
+      "labels": [
+        "close.status-line.export-warning",
+        "close.status-line.import-report"
+      ]
+    },
+    {
+      "id": "K-ui-41",
+      "name": "Set panel size",
+      "description": "Sets a panel height or width through a layout patch.",
+      "labels": [
+        "resize.panel.cell-editor-height",
+        "resize.panel.operations-height",
+        "resize.panel.project-width",
+        "resize.panel.review-min-width"
+      ]
+    },
+    {
+      "id": "K-ui-42",
+      "name": "Panel visibility",
+      "description": "Flips or shows a panel through a layout patch.",
+      "labels": [
+        "open.panel.operations",
+        "toggle.panel.operations",
+        "toggle.panel.project"
+      ]
+    },
+    {
+      "id": "K-ui-43",
+      "name": "Open terminal tab",
+      "description": "Opens a terminal tab at a repo root or cwd.",
+      "labels": [
+        "open.terminal.active-repo",
+        "open.terminal.repo-terminal",
+        "open.terminal.terminal-tab"
+      ]
+    },
+    {
+      "id": "K-ui-44",
+      "name": "Terminal mobile holds",
+      "description": "Holds, counts and looks up which phone controls which terminal.",
+      "labels": [
+        "measure.terminal.device-holds",
+        "search.terminal.mobile-hold",
+        "subscribe.terminal.mobile-holds"
+      ]
+    },
+    {
+      "id": "K-ui-45",
+      "name": "Apply form edits to file text",
+      "description": "Applies form edits to a file text through the bridge without writing.",
+      "labels": [
+        "patch.form.script-run-form",
+        "validate.form.connection-draft"
+      ]
+    },
+    {
+      "id": "K-ui-46",
+      "name": "Arrow-key grid navigation",
+      "description": "Maps arrow keys to row and column deltas and moves grid focus.",
+      "labels": [
+        "convert.shortcut.arrow-delta",
+        "focus.grid.arrow-navigation"
+      ]
+    }
+  ],
+  "singletons": [
+    "assert.clipboard.hostile-cells",
+    "assert.grid.clipped-cell-flag",
+    "assert.grid.lost-ack",
+    "assert.tree-view.journey-browse",
+    "assert.window.approval-focus",
+    "build.editor.variable-support",
+    "build.menu.api-new-request",
+    "build.menu.variable-target",
+    "build.terminal.file-links",
+    "classify.tree-view.drop-zone",
+    "close.dialog.save-request",
+    "close.dialog.session-restore",
+    "close.tab-strip.active",
+    "close.tab-strip.workspace-tabs",
+    "delete.field.cell-value",
+    "dispatch.field.cell-commit",
+    "dispatch.shortcut.module-action",
+    "filter.selection.topmost-rows",
+    "focus.field.new-row",
+    "format.i18n-text.approval-title",
+    "format.i18n-text.bad-transform",
+    "format.i18n-text.body-summary",
+    "format.i18n-text.no-repository",
+    "guard.focus-ring.focus-left-container",
+    "list.tab-strip.workspace-tabs",
+    "load.tree-view.collections",
+    "open.dialog.import-repo",
+    "open.panel.new-script",
+    "open.popover.variable-history",
+    "patch.field.clear-new-row",
+    "patch.theme-token.appearance",
+    "render.button.api-new-tab",
+    "render.dialog.api-dialogs",
+    "render.dialog.api-variables",
+    "render.dialog.copy-as-curl",
+    "render.dialog.dynamic-values",
+    "render.dialog.save-request",
+    "render.dialog.session-restore",
+    "render.dialog.session-restore-host",
+    "render.empty-state.api-start",
+    "render.form.api-agent-access",
+    "render.form.environment-fields",
+    "render.menu.environment-column",
+    "render.menu.environment-picker",
+    "render.menu.http-method",
+    "render.panel.api-collections",
+    "render.panel.unused-secrets",
+    "render.panel.variables-view",
+    "render.popover.request-variables",
+    "render.popover.variable-history",
+    "render.table.variable-cell",
+    "render.table.variables-matrix",
+    "render.tree-view.api-collections",
+    "render.tree-view.collection-row",
+    "scroll.tree-view.reveal-row",
+    "search.tab-strip.bound-request",
+    "search.tree-view.last-collection-row",
+    "sync.editor.raw-request-text",
+    "validate.form.approval-answer",
+    "wait.dialog.close-result",
+    "write.terminal.reclaim-from-mobile"
+  ]
+}

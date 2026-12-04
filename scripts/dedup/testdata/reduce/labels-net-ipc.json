@@ -1,0 +1,1353 @@
+[
+  {
+    "label": "assert.event-bus.engine-changed",
+    "verbObject": "assert.event-bus",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Watch emits changed events naming containers; after Unwatch none arrive"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dockerflow/streams_test.go#TestEngineEvents@22"
+    ]
+  },
+  {
+    "label": "assert.event-bus.repos-isolated",
+    "verbObject": "assert.event-bus",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Two repos get distinct ids; events, ops, cancel and commit lookups never cross"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go#TestTwoRepositoriesShareNothing@243"
+    ]
+  },
+  {
+    "label": "assert.http-request.exec-curl",
+    "verbObject": "assert.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "curl through exec: blocked hosts, redirects, credentials, replans, caps, bodies, TLS and masking"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_curl_test.go#TestExecCurl@21"
+    ]
+  },
+  {
+    "label": "assert.http-request.review-request-exec",
+    "verbObject": "assert.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A held exec curl review shows the same method, url, headers and body as its approval card"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_review_request_test.go#TestE2EReviewRequestExec@63"
+    ]
+  },
+  {
+    "label": "assert.ipc-call.git-bound-reads",
+    "verbObject": "assert.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Window-bound Git service reads match the stream, events go to the owner, close releases holds"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/bound_test.go#TestGitServiceBound@29"
+    ]
+  },
+  {
+    "label": "assert.ipc-call.git-bound-review",
+    "verbObject": "assert.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Window-bound Git service serves review, comment and change-request methods; empty comment and unheld repo refused"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/bound_review_test.go#TestGitServiceBoundReview@18"
+    ]
+  },
+  {
+    "label": "assert.ipc-call.git-bound-writes",
+    "verbObject": "assert.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Bound write methods match the stream; cancel, window close mid-write and mid-prompt behave as a stream"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/bound_writes_test.go#TestGitServiceBoundWrites@35"
+    ]
+  },
+  {
+    "label": "assert.ipc-call.git-window-reopen",
+    "verbObject": "assert.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Reopened window key releases the old hold, keeps the repo id; no hold after the last close"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/bound_test.go#TestGitWindowCloseAndReopen@165"
+    ]
+  },
+  {
+    "label": "assert.ipc-event.saved-query",
+    "verbObject": "assert.ipc-event",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Fails unless exactly one saved-queries event for connection and kind followed a mark"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/sqlite_test.go#wantSavedEvent@158"
+    ]
+  },
+  {
+    "label": "assert.message.kafka-partial-batch",
+    "verbObject": "assert.message",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A batch with an oversize 3rd message lands 4 and names position 3; resend leaves exactly 5"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/kafka_produce_test.go#TestKafkaProducePartialBatchAndResend@143"
+    ]
+  },
+  {
+    "label": "assert.message.kafka-produce",
+    "verbObject": "assert.message",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A composed message reaches the broker as written; bad input is refused first; records contract"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/kafka_produce_test.go#TestKafkaProduceKeepsHeadersKeysAndBodies@72"
+    ]
+  },
+  {
+    "label": "assert.message.kafka-readonly",
+    "verbObject": "assert.message",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A read-only connection refuses produce and the broker sees no request"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/kafka_produce_test.go#TestKafkaProduceRefusedOnReadOnlyConnection@190"
+    ]
+  },
+  {
+    "label": "assert.message.sqs-duplicate-attribute",
+    "verbObject": "assert.message",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A repeated attribute name refuses the compose; unique names land; records contract"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/sqs_test.go#TestSqsDuplicateAttributeNameRefusesCompose@237"
+    ]
+  },
+  {
+    "label": "assert.message.sqs-fifo-rules",
+    "verbObject": "assert.message",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "FIFO sends need a group id, and a dedup id unless content-based dedup is on"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/sqs_test.go#TestSqsFifoSendRules@204"
+    ]
+  },
+  {
+    "label": "assert.message.sqs-fresh-delete",
+    "verbObject": "assert.message",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A fresh receipt deletes the message for good"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/sqs_test.go#TestSqsDeleteWithAFreshReceipt@187"
+    ]
+  },
+  {
+    "label": "assert.message.sqs-receive-counts",
+    "verbObject": "assert.message",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Only explicit polls raise receive count; deleting a lapsed or unseen receipt names why"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/sqs_test.go#TestSqsPollCountsReceivesAndRefusesStaleDeletes@121"
+    ]
+  },
+  {
+    "label": "assert.stream-chunk.graph-credit",
+    "verbObject": "assert.stream-chunk",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Server sends no more graph chunks than credit granted; one more credit releases one"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/graphstream_test.go#TestGraphStreamCreditBackpressure@97"
+    ]
+  },
+  {
+    "label": "assert.stream-chunk.graph-plane",
+    "verbObject": "assert.stream-chunk",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Graph rows ride the data plane with credit, resume, cancel and redial; bound graph calls share the walk"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/graph_plane_test.go#TestGitGraphPlane@15"
+    ]
+  },
+  {
+    "label": "assert.stream-chunk.graph-walk-private",
+    "verbObject": "assert.stream-chunk",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "One connection's graph load, refresh and status never touch another connection's walk"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/graphstream_test.go#TestGraphWalksArePrivatePerConnection@66"
+    ]
+  },
+  {
+    "label": "assert.stream-chunk.quit-ends",
+    "verbObject": "assert.stream-chunk",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "App quit ends logs and exec streams; a fresh app still lists the container"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dockerflow/streams_test.go#TestQuitEndsStreams@324"
+    ]
+  },
+  {
+    "label": "assert.stream-chunk.stalled-own-connection",
+    "verbObject": "assert.stream-chunk",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Zero-credit stream blocks its own loadMore only; another connection streams; cancel releases"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go#TestStalledStreamBlocksOnlyItsOwnConnection@90"
+    ]
+  },
+  {
+    "label": "assert.stream-chunk.window-close",
+    "verbObject": "assert.stream-chunk",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Closing window A ends its logs, exec and stats while window B's logs continue"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dockerflow/streams_test.go#TestWindowCloseEndsStreams@224"
+    ]
+  },
+  {
+    "label": "build.http-request.curl-input",
+    "verbObject": "build.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds the agent API input from a parsed curl: headers, form, JSON default content type, caps"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_http.go#curlInput@55"
+    ]
+  },
+  {
+    "label": "build.ipc-call.approval-input-answer",
+    "verbObject": "build.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds approve answer args carrying the typed apikey input as the item's option"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/userinput_test.go#inputAnswer@18"
+    ]
+  },
+  {
+    "label": "build.ipc-call.confirm-args",
+    "verbObject": "build.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds run_query args with a padded confirm note"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/confirm_test.go#confirmArgs@18"
+    ]
+  },
+  {
+    "label": "classify.http-request.method-tone",
+    "verbObject": "classify.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Maps an HTTP method to a card tone: read methods neutral, DELETE danger, else caution"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/api_tools.go#methodTone@104"
+    ]
+  },
+  {
+    "label": "classify.http-request.needs-approval",
+    "verbObject": "classify.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Decides whether a curl plan needs approval: ask rule yes, allow rule no, else unless auto-approved read"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_http.go#curlNeedsApproval@17"
+    ]
+  },
+  {
+    "label": "close.http-request.graceful-shutdown",
+    "verbObject": "close.http-request",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Shuts the HTTP server down with a grace timeout, force-closing connections if it lapses"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/http.go#closeHTTP@187"
+    ]
+  },
+  {
+    "label": "close.ipc-call.restore-offer",
+    "verbObject": "close.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Mutation that closes the restore offer and invalidates related queries on settle"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/restore/queries.ts#useCloseSessionRestore@64"
+    ]
+  },
+  {
+    "label": "confirm.http-request.curl-approval",
+    "verbObject": "confirm.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Raises the curl approval card when policy, missing input or confirm asks, then re-checks switch and rules"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_http.go#curlApprove@81"
+    ]
+  },
+  {
+    "label": "confirm.ipc-call.pairing-approve",
+    "verbObject": "confirm.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Approves a pending mobile pairing request"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/mobileAccess.ts#approve@95"
+    ]
+  },
+  {
+    "label": "confirm.ipc-call.pairing-deny",
+    "verbObject": "confirm.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Denies a pending mobile pairing request"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/mobileAccess.ts#deny@99"
+    ]
+  },
+  {
+    "label": "decode.stream-chunk.graph-meta",
+    "verbObject": "decode.stream-chunk",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Decodes each graph stream chunk and returns its metadata in order"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/graphstream_test.go#chunkMetas@11"
+    ]
+  },
+  {
+    "label": "delete.ipc-call.custom-script",
+    "verbObject": "delete.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Deletes a custom script by id via the bridge"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/customScripts.ts#removeCustomScript@66"
+    ]
+  },
+  {
+    "label": "delete.ipc-call.script-collection",
+    "verbObject": "delete.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Deletes a script collection via the bridge"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/customScripts.ts#removeCollection@122"
+    ]
+  },
+  {
+    "label": "dispatch.ipc-call.browse-table",
+    "verbObject": "dispatch.ipc-call",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "browse_table handler: gates, connect, describe, mask state, plan, exemption, approval, execute, review",
+      "Calls browse_table on the people path with extra args merged"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/browse.go#browseTable@478",
+      "apps/kira-space/internal/flows/dbmcpflow/browse_test.go#browseCall@58"
+    ]
+  },
+  {
+    "label": "dispatch.ipc-call.browse-table-async",
+    "verbObject": "dispatch.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Calls browse_table in a goroutine, delivering the outcome on a channel"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/browse_test.go#browseAsync@75"
+    ]
+  },
+  {
+    "label": "dispatch.ipc-call.browse-table-sync",
+    "verbObject": "dispatch.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Calls browse_table, failing the test on transport error"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/browse_test.go#browse@66"
+    ]
+  },
+  {
+    "label": "dispatch.ipc-call.operations",
+    "verbObject": "dispatch.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Lists operations, or cancels one when cancel names an id"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/ops_tools.go#operations@143"
+    ]
+  },
+  {
+    "label": "dispatch.ipc-event.api-data-change",
+    "verbObject": "dispatch.ipc-event",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Routes one api data-change kind to the matching query refreshes and reconcilers"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/apiQueries.ts#handleApiDataChange@228"
+    ]
+  },
+  {
+    "label": "fetch.http-request.saved",
+    "verbObject": "fetch.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Reactive saved HTTP request query, disabled without an item id"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/apiQueries.ts#useSavedRequest@283"
+    ]
+  },
+  {
+    "label": "fetch.ipc-call.ade-refresh-async",
+    "verbObject": "fetch.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Runs one ADE board refresh in a goroutine; result on a one-slot channel"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/credential_test.go#refreshOnce@100"
+    ]
+  },
+  {
+    "label": "fetch.ipc-call.git-stream-request",
+    "verbObject": "fetch.ipc-call",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Generic request on a Git stream decoding the result into T"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/helpers_test.go#call@33"
+    ]
+  },
+  {
+    "label": "fetch.ipc-call.mcp-tool",
+    "verbObject": "fetch.ipc-call",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Calls a named MCP tool with args on a client session and returns the result"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callTool@55"
+    ]
+  },
+  {
+    "label": "fetch.ipc-call.mcp-tool-async",
+    "verbObject": "fetch.ipc-call",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Calls a named MCP tool in a goroutine and delivers result and error on a one-slot channel"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callToolAsync@64"
+    ]
+  },
+  {
+    "label": "fetch.ipc-call.op-run",
+    "verbObject": "fetch.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Runs a git op request through op.run on the rig's stream and returns the result"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/helpers_test.go#op@124"
+    ]
+  },
+  {
+    "label": "fetch.ipc-call.op-run-must",
+    "verbObject": "fetch.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Runs a git op through op.run and fails the test unless it reports OK"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/helpers_test.go#mustOp@129"
+    ]
+  },
+  {
+    "label": "fetch.ipc-call.query-mode-async",
+    "verbObject": "fetch.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Calls run_query with a declared mode in a goroutine; outcome on a one-slot channel"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/review_test.go#callModeAsync@68"
+    ]
+  },
+  {
+    "label": "fetch.ipc-call.remote-fetch-async",
+    "verbObject": "fetch.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Runs a fetch from origin through remote.run in a goroutine; result on a one-slot channel"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go#asyncFetch@145"
+    ]
+  },
+  {
+    "label": "fetch.ipc-call.remote-run",
+    "verbObject": "fetch.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Runs a remote op through remote.run on the rig's stream"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/helpers_test.go#remote@150"
+    ]
+  },
+  {
+    "label": "fetch.ipc-call.worktree-list",
+    "verbObject": "fetch.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns worktree.list entries for a repo"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/worktree_state_test.go#worktrees@133"
+    ]
+  },
+  {
+    "label": "fetch.ipc-call.worktree-remove-preflight",
+    "verbObject": "fetch.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns preflight.worktreeRemove for a repo and path"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/worktree_state_test.go#wtRemovePreflight@138"
+    ]
+  },
+  {
+    "label": "filter.http-response.remask",
+    "verbObject": "filter.http-response",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Applies a mask to the body, status text, final URL, header values and redirect URLs of a response"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_keep.go#remask@101"
+    ]
+  },
+  {
+    "label": "list.ipc-event.op-updates",
+    "verbObject": "list.ipc-event",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Collects op-log records from op-update events since a mark"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/preconnect_test.go#opUpdates@20"
+    ]
+  },
+  {
+    "label": "list.ipc-event.saved-queries",
+    "verbObject": "list.ipc-event",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Decodes saved-queries change events since a mark"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/sqlite_test.go#savedEvents@148"
+    ]
+  },
+  {
+    "label": "list.message.kafka-groups",
+    "verbObject": "list.message",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Lists consumer group names from the broker, sorted"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/kafka_browse_test.go#kafkaGroupNames@50"
+    ]
+  },
+  {
+    "label": "load.http-request.saved",
+    "verbObject": "load.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Cache-first imperative load of one saved HTTP request, null when orphaned"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/apiQueries.ts#loadSavedRequest@149"
+    ]
+  },
+  {
+    "label": "match.http-request.read-method",
+    "verbObject": "match.http-request",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Reports whether an HTTP method is GET, HEAD or OPTIONS"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/api_tools.go#isReadMethod@31"
+    ]
+  },
+  {
+    "label": "measure.event-bus.refs-changed",
+    "verbObject": "measure.event-bus",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Counts repo.changed events of kind refsChanged a stream has received"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/helpers_test.go#refsChangedCount@176"
+    ]
+  },
+  {
+    "label": "measure.message.kafka-end-offsets",
+    "verbObject": "measure.message",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Sums end offsets across a topic's partitions via the admin client"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/kafka_produce_test.go#kafkaEnd@47"
+    ]
+  },
+  {
+    "label": "measure.stream-chunk.concurrent-graph-streams",
+    "verbObject": "measure.stream-chunk",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Runs streamOnce on every connection at once; returns per-connection stats and wall time"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/perf_test.go#concurrently@79"
+    ]
+  },
+  {
+    "label": "measure.stream-chunk.g8-perf-baseline",
+    "verbObject": "measure.stream-chunk",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opt-in probes log multi-connection streams, detail latency, large patch, fanout and inotify counts"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/perf_test.go#TestG8PerfBaseline@110"
+    ]
+  },
+  {
+    "label": "measure.stream-chunk.graph-stream-perf",
+    "verbObject": "measure.stream-chunk",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opt-in probe logs graph stream timing and chunk sizes on a 20000-commit history"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/perf_test.go#TestGraphStreamPerf@95"
+    ]
+  },
+  {
+    "label": "measure.stream-chunk.graph-stream-timing",
+    "verbObject": "measure.stream-chunk",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Drains one graph.stream recording first-chunk latency, total time, chunk count and blob sizes"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/perf_test.go#streamOnce@38"
+    ]
+  },
+  {
+    "label": "measure.stream-chunk.stream-stats",
+    "verbObject": "measure.stream-chunk",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Holds first-chunk latency, total time, chunk count, byte total and per-chunk sizes of one stream"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/perf_test.go#streamStats@32"
+    ]
+  },
+  {
+    "label": "mock.http-response.acl-denied",
+    "verbObject": "mock.http-response",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Starts a reverse proxy to an endpoint answering every ?acl request 403 AccessDenied XML"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/s3_object_test.go#aclDenyingProxy@118"
+    ]
+  },
+  {
+    "label": "parse.http-request.raw-editor",
+    "verbObject": "parse.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Store for the raw request editor dialog: open state, preview and apply"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/raw.ts#useEditRawStore@27"
+    ]
+  },
+  {
+    "label": "parse.http-request.raw-preview",
+    "verbObject": "parse.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Parses raw request text into error, warnings and a body mode change notice"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/raw.ts#previewRaw@57"
+    ]
+  },
+  {
+    "label": "patch.http-request.from-curl",
+    "verbObject": "patch.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Parses curl text and patches it into the given tab; false on parse error"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/curl.ts#applyCurlToTab@126"
+    ]
+  },
+  {
+    "label": "patch.http-request.header-transport",
+    "verbObject": "patch.http-request",
+    "count": 4,
+    "generic": 4,
+    "sample": [
+      "Clones each request, sets every configured header, then sends it on the default transport",
+      "Clones each request, sets a bearer token and a Claude Code user agent, then sends it",
+      "Header map used as an http RoundTripper that sets each header"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#RoundTrip@94",
+      "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#RoundTrip@40",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#headers@92",
+      "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#bearer@38"
+    ]
+  },
+  {
+    "label": "patch.http-request.raw-edit",
+    "verbObject": "patch.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Parses raw text and patches the tab, merging headers to keep hidden rows"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/raw.ts#applyEditRaw@73"
+    ]
+  },
+  {
+    "label": "publish.ipc-event.approval-raised",
+    "verbObject": "publish.ipc-event",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Observer seam told once a request is queued"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#ApprovalRaised@83"
+    ]
+  },
+  {
+    "label": "publish.ipc-event.approval-resolved",
+    "verbObject": "publish.ipc-event",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Observer seam told a request's outcome"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#ApprovalResolved@84"
+    ]
+  },
+  {
+    "label": "publish.ipc-event.audit-trail-changed",
+    "verbObject": "publish.ipc-event",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Announces a task's audit trail changed when an emitter is wired"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbaudit/recorder.go#emit@101"
+    ]
+  },
+  {
+    "label": "queue.message.approval-request",
+    "verbObject": "queue.message",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Enforces queue and held-bytes caps, mints id and deadline, enqueues and waits on answer, timer or ctx"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#requestChoice@504"
+    ]
+  },
+  {
+    "label": "read.message.kafka-second-client",
+    "verbObject": "read.message",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Consumes a topic from the start with its own client until n records or a 20 s timeout"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/kafka_produce_test.go#kafkaConsume@22"
+    ]
+  },
+  {
+    "label": "register.ipc-call.exec-tool",
+    "verbObject": "register.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Registers the exec MCP tool with a grammar-filled schema, trimming non-git fields for git-only scope"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_tools.go#addExecTools@104"
+    ]
+  },
+  {
+    "label": "register.ipc-call.list-tool",
+    "verbObject": "register.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Registers the list MCP tool with its schema and panic recovery"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/list_tool.go#addListTool@281"
+    ]
+  },
+  {
+    "label": "register.ipc-call.operations-tool",
+    "verbObject": "register.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Registers the operations MCP tool with panic recovery"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/ops_tools.go#addOpsTools@206"
+    ]
+  },
+  {
+    "label": "register.ipc-call.run-script-tool",
+    "verbObject": "register.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Registers run_script with bounded wait and lines schema and panic recovery"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/script_tools.go#addScriptTools@435"
+    ]
+  },
+  {
+    "label": "resolve.http-request.content-type",
+    "verbObject": "resolve.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the plan's content type, else its Content-Type header value"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/api_tools.go#bodyContentType@192"
+    ]
+  },
+  {
+    "label": "save.http-request.guarded",
+    "verbObject": "save.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Writes a saved HTTP request with an overwrite guard and moves the dirty-compare cache"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts#saveRequest@612"
+    ]
+  },
+  {
+    "label": "save.http-request.import-curl",
+    "verbObject": "save.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Hands the pasted curl text to the import-curl store to open as a request"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/ImportCurlDialog.vue#onImport@33"
+    ]
+  },
+  {
+    "label": "save.http-request.raw-edit",
+    "verbObject": "save.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Hands the edited raw text to the edit-raw store to parse back into the request"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/EditRawRequestDialog.vue#onApply@62"
+    ]
+  },
+  {
+    "label": "save.http-request.save-dialog",
+    "verbObject": "save.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Creates the saved row from the dialog payload, adopts history, binds the tab, closes dialog"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts#submitSaveDialog@551"
+    ]
+  },
+  {
+    "label": "spawn.http-request.mcp-listener",
+    "verbObject": "spawn.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Binds loopback on the configured port and builds the bearer-protected, cross-origin-guarded handler"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/http.go#bindHTTP@111"
+    ]
+  },
+  {
+    "label": "spawn.http-request.serve",
+    "verbObject": "spawn.http-request",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Serves the listener until close, treating ErrServerClosed as a clean stop"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/http.go#Serve@179"
+    ]
+  },
+  {
+    "label": "subscribe.event-bus.mcp-exec-ends",
+    "verbObject": "subscribe.event-bus",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Subscribes to host events and records status and error of each MCP execute op end; returns getter and stop"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/timeout_test.go#mcpExecEnds@57"
+    ]
+  },
+  {
+    "label": "subscribe.event-bus.mcp-read-ops",
+    "verbObject": "subscribe.event-bus",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Counts MCP read op starts from the host event stream; returns counter and stop"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/browse_test.go#readOps@167"
+    ]
+  },
+  {
+    "label": "subscribe.event-bus.op-marks",
+    "verbObject": "subscribe.event-bus",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Subscribes to host events and records each DB op start/end mark; returns snapshot getter and stop"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/throttle_test.go#recordOps@31"
+    ]
+  },
+  {
+    "label": "subscribe.ipc-event.api-data-changed",
+    "verbObject": "subscribe.ipc-event",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Re-subscribes to api data-change broadcasts and handles each change, logging failures"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/apiQueries.ts#initApiDataSync@263"
+    ]
+  },
+  {
+    "label": "subscribe.ipc-event.code-repos",
+    "verbObject": "subscribe.ipc-event",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Subscribes once to repo pushes, re-reading on each, then hydrates"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/coderepos.ts#initCodeRepos@60"
+    ]
+  },
+  {
+    "label": "subscribe.ipc-event.custom-scripts",
+    "verbObject": "subscribe.ipc-event",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Loads the scripts snapshot then subscribes to change pushes, replacing any prior subscription"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/customScripts.ts#hydrateCustomScripts@52"
+    ]
+  },
+  {
+    "label": "sync.ipc-event.agent-notify-focus",
+    "verbObject": "sync.ipc-event",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Reports window focus and viewed tab to Go; reveals terminals, script runs or tasks on notification click"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/agentNotify.ts#installAgentNotifyFocus@17"
+    ]
+  },
+  {
+    "label": "validate.http-request.api-plan",
+    "verbObject": "validate.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Seam checking an API request against policy without sending"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/api_tools.go#Plan@20"
+    ]
+  },
+  {
+    "label": "wait.event-bus.refs-changed",
+    "verbObject": "wait.event-bus",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Runs an outside change and waits until every stream heard one more refsChanged"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/helpers_test.go#externalOn@190"
+    ]
+  },
+  {
+    "label": "wait.event-bus.repo-changed",
+    "verbObject": "wait.event-bus",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Runs an outside change and waits until the watcher announces another repo.changed event"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/helpers_test.go#external@144"
+    ]
+  },
+  {
+    "label": "wait.ipc-event.op-update",
+    "verbObject": "wait.ipc-event",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Waits up to 5 s for an op update of kind and status after a mark"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/preconnect_test.go#waitOp@32"
+    ]
+  },
+  {
+    "label": "watch.event-bus.mcp-op-commands",
+    "verbObject": "watch.event-bus",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Collects commands of MCP execute ops from host events; returns a getter and a stop"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/expensive_test.go#mcpCommands@42"
+    ]
+  },
+  {
+    "label": "wrap.http-request.body-limit",
+    "verbObject": "wrap.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Caps each request body at 8 MiB via MaxBytesReader"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/http.go#limitBody@92"
+    ]
+  },
+  {
+    "label": "wrap.http-request.origin-context",
+    "verbObject": "wrap.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Stores request ctx and caller origin from the token session, cancelling on session revoke"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/http.go#withRequestContext@34"
+    ]
+  },
+  {
+    "label": "write.http-request.api-send",
+    "verbObject": "write.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Seam that re-plans and sends an approved API request, returning a masked capped result"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/api_tools.go#Send@23"
+    ]
+  },
+  {
+    "label": "write.http-request.exec-curl",
+    "verbObject": "write.http-request",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Runs exec curl: plan, approve, store inputs, send recorded, redirect, keep and select, then deliver"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_http.go#curl@114"
+    ]
+  },
+  {
+    "label": "write.ipc-call.approval-answer",
+    "verbObject": "write.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Answers one approval with JSON options, failing on any per-item error"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#answerWith@59"
+    ]
+  },
+  {
+    "label": "write.ipc-call.claim-restore",
+    "verbObject": "write.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Mutation that claims the restore offer for this window"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/restore/queries.ts#useClaimSessionRestore@46"
+    ]
+  },
+  {
+    "label": "write.ipc-call.create-script",
+    "verbObject": "write.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Creates a custom script from fields via the bridge"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/customScripts.ts#createCustomScript@62"
+    ]
+  },
+  {
+    "label": "write.ipc-call.held-response-answer",
+    "verbObject": "write.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Answers a held response item and waits for the call result"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#finish@182"
+    ]
+  },
+  {
+    "label": "write.ipc-call.restore-session",
+    "verbObject": "write.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Mutation that restores picked items and invalidates related queries on settle"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/restore/queries.ts#useRestoreSession@53"
+    ]
+  },
+  {
+    "label": "write.ipc-call.session-restore",
+    "verbObject": "write.ipc-call",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Sends picked scripts, Docker ids and agents to restore, opens started runs and agent terminals"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/restore/SessionRestoreDialog.vue#submit@87"
+    ]
+  },
+  {
+    "label": "write.message.kafka-second-client",
+    "verbObject": "write.message",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Produces n keyed records with prefixed keys and values through a second client, synchronously"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/kafka_browse_test.go#kafkaProduce@39"
+    ]
+  },
+  {
+    "label": "write.message.operation-cancel",
+    "verbObject": "write.message",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Calls the operations tool to cancel an op id"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/ops_test.go#cancelOp@54"
+    ]
+  },
+  {
+    "label": "write.message.sqs-second-client",
+    "verbObject": "write.message",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Sends a message body to a queue URL through the fixture client and returns its id"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/sqs_test.go#send@54"
+    ]
+  }
+]

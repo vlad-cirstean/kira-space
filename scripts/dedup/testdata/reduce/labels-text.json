@@ -1,0 +1,1308 @@
+[
+  {
+    "label": "assert.command-line.exec-cli",
+    "verbObject": "assert.command-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "docker and gh through exec: contexts, mounts, deny and allow rules, card order, outside commands"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#TestExecCLI@133"
+    ]
+  },
+  {
+    "label": "assert.command-line.exec-kube",
+    "verbObject": "assert.command-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "kubectl through exec: contexts, per-context rules, Secret redaction, redirects, one view, op rows"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_kube_test.go#TestExecKube@23"
+    ]
+  },
+  {
+    "label": "assert.command-line.exec-tool",
+    "verbObject": "assert.command-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "kubectl and curl through exec: effects, cards, rules, select, keep, outside commands, CLI list"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_test.go#TestExecTool@42"
+    ]
+  },
+  {
+    "label": "assert.command-line.review-request-kubectl",
+    "verbObject": "assert.command-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A held kubectl review shows the same raw command as its approval card"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_review_request_test.go#TestE2EReviewRequestKubectl@113"
+    ]
+  },
+  {
+    "label": "assert.template.edited-prompts",
+    "verbObject": "assert.template",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Edited instructions and a tool description reach the next MCP session without restart"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/llmprompts_test.go#TestEditedPromptsReachNewSession@11"
+    ]
+  },
+  {
+    "label": "build.command-line.copy-as-curl",
+    "verbObject": "build.command-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Store for copy-as-curl: masked command, gated secret reveal with expiry, clipboard copy"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/curl.ts#useCopyAsCurlStore@154"
+    ]
+  },
+  {
+    "label": "build.command-line.curl",
+    "verbObject": "build.command-line",
+    "count": 2,
+    "generic": 1,
+    "sample": [
+      "Renders the curl command, filling revealed secrets into the resolved request",
+      "Builds a curl command line from method, quoted URL and raw flag fragments"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/curl.ts#currentCurlCommand@223",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#curlCmd@28"
+    ]
+  },
+  {
+    "label": "build.command-line.exec-curl-args",
+    "verbObject": "build.command-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds exec tool args for a curl command, deriving effect from the method"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#execCurlArgs@36"
+    ]
+  },
+  {
+    "label": "build.command-line.exec-input-get",
+    "verbObject": "build.command-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds exec args for a GET curl requesting the apikey input"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#execInputGet@55"
+    ]
+  },
+  {
+    "label": "build.command-line.exec-json-post",
+    "verbObject": "build.command-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds exec args for a JSON POST curl"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#execJSONPost@51"
+    ]
+  },
+  {
+    "label": "build.markdown.connections-agents-doc",
+    "verbObject": "build.markdown",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds the connections folder AGENTS.md model from the decoder plus title, pattern and intro"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/docs.go#DocModel@13"
+    ]
+  },
+  {
+    "label": "build.shell-arg.curl-header",
+    "verbObject": "build.shell-arg",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Builds a quoted -H header flag for curl"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#hdr@33"
+    ]
+  },
+  {
+    "label": "build.string.allow-entry",
+    "verbObject": "build.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the mcp.tables entry for the scratch relation, schema-qualified off SQLite"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/engine_modes_test.go#allowEntry@22"
+    ]
+  },
+  {
+    "label": "build.string.brace-param-name",
+    "verbObject": "build.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the param name for brace style, else empty"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/kept_params.go#braceName@161"
+    ]
+  },
+  {
+    "label": "build.string.count-cache-key",
+    "verbObject": "build.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Joins connection id, path and filter with NUL separators"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/counts.go#countKey@32"
+    ]
+  },
+  {
+    "label": "build.string.duplicate-name",
+    "verbObject": "build.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Appends \" copy\", truncating the base at a rune boundary to fit the UTF-16 name cap"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connections/input.go#duplicateName@70"
+    ]
+  },
+  {
+    "label": "build.string.kept-session-scope",
+    "verbObject": "build.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Prefixes a session id into a kept-variable scope key"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/kept_tools.go#KeptScopeOf@33"
+    ]
+  },
+  {
+    "label": "build.string.keychain-service-name",
+    "verbObject": "build.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Formats the IntelliJ DB keychain service name with an em dash and the data-source uuid"
+    ],
+    "ids": [
+      "apps/kira-space/internal/datagrip/keychain_darwin.go#serviceNameForDataSource@18"
+    ]
+  },
+  {
+    "label": "build.string.mcp-result-text",
+    "verbObject": "build.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Concatenates text content blocks of an MCP tool result"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/tools.go#resultText@379"
+    ]
+  },
+  {
+    "label": "build.string.scratch-name",
+    "verbObject": "build.string",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Returns the Postgres scratch table name for an area",
+      "Returns a scratch-name builder suffixed with an engine tag"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/engines_test.go#pgScratch@50",
+      "apps/kira-space/internal/flows/dbmcpflow/engines_test.go#flatScratch@51"
+    ]
+  },
+  {
+    "label": "build.string.target-gen-key",
+    "verbObject": "build.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Joins connection id and path with NUL"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/generation.go#targetGenKey@21"
+    ]
+  },
+  {
+    "label": "build.template.secret-ref",
+    "verbObject": "build.template",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Wraps a name as a ${secret:name} reference"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/file.go#RefOf@344"
+    ]
+  },
+  {
+    "label": "classify.command-line.exec-plan",
+    "verbObject": "classify.command-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Plans the script and checks the declared effect; escapable refusals fall back to an outside plan"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_tools.go#execClassify@193"
+    ]
+  },
+  {
+    "label": "classify.command-line.exec-rule",
+    "verbObject": "classify.command-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Judges one classified command against the current exec rules"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_tools.go#decide@455"
+    ]
+  },
+  {
+    "label": "convert.line.script-run-texts",
+    "verbObject": "convert.line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the text of each output line of a script run result"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#lineTexts@85"
+    ]
+  },
+  {
+    "label": "diff.line.json-dump",
+    "verbObject": "diff.line",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Dumps two values as indented JSON and lists differing lines by index for a failure message"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/definition_ddl_test.go#diffLines@49"
+    ]
+  },
+  {
+    "label": "dispatch.command-line.exec",
+    "verbObject": "dispatch.command-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Prepares the call then routes it to git, outside, curl, known CLI or kubectl runner"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_tools.go#exec@123"
+    ]
+  },
+  {
+    "label": "encode.string.canonical-sort",
+    "verbObject": "encode.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Encodes a sort spec as text or structured column:direction form"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/pages.go#canonicalSort@29"
+    ]
+  },
+  {
+    "label": "encode.string.leak-forms",
+    "verbObject": "encode.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns a value in raw, JSON-escaped, unescaped-HTML JSON, query, path and two base64 spellings"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#leakForms@136"
+    ]
+  },
+  {
+    "label": "filter.string.identity",
+    "verbObject": "filter.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns its input unchanged; the no-op mask"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_keep.go#noMask@56"
+    ]
+  },
+  {
+    "label": "filter.string.response-mask",
+    "verbObject": "filter.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Applies the response's request masker to agent-bound text when set"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_result.go#maskText@12"
+    ]
+  },
+  {
+    "label": "format.command-line.card-view",
+    "verbObject": "format.command-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds the card's raw command line and view; viewless curl gets none, else shell-quoted argv"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_approval.go#commandView@50"
+    ]
+  },
+  {
+    "label": "format.command-line.quoted-argv",
+    "verbObject": "format.command-line",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Joins argv with spaces, Go-quoting empty tokens and ones outside a safe character set"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_tools.go#argvText@662"
+    ]
+  },
+  {
+    "label": "format.command-line.view-tokens",
+    "verbObject": "format.command-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Joins command view tokens as the card writes them, honoring Join"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#textOf@69"
+    ]
+  },
+  {
+    "label": "format.line.raw-view",
+    "verbObject": "format.line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Splits command view tokens into lines at wrap tokens"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#rawLines@110"
+    ]
+  },
+  {
+    "label": "format.string.client-name",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Turns a user agent product token into a display name, printable ASCII, capped at 64 bytes"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/http.go#clientFromUserAgent@68"
+    ]
+  },
+  {
+    "label": "format.string.curl-summary",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Joins method, url, header count and body summary into a one-line preview"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/curl.ts#summarizeParsed@60"
+    ]
+  },
+  {
+    "label": "format.string.exec-deny",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds the denial text naming default deny or the matching rule and target label"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_tools.go#execDenyText@463"
+    ]
+  },
+  {
+    "label": "format.string.exec-title",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the plan title plus its cluster or repo target in parentheses when not outside"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_approval.go#title@34"
+    ]
+  },
+  {
+    "label": "format.string.field-group",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns a field group and shape as group/shape"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#fieldGroup@125"
+    ]
+  },
+  {
+    "label": "format.string.field-order",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Joins the view field ids in card order"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#fieldOrder@159"
+    ]
+  },
+  {
+    "label": "format.string.field-values",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Joins a field values as card text separated by |"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#fieldText@101"
+    ]
+  },
+  {
+    "label": "format.string.held-refusal",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds the withheld-result text for each approval outcome from the held call template"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/held.go#heldRefusalText@69"
+    ]
+  },
+  {
+    "label": "format.string.held-suffix",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Appends a stays note and a do-not-redo warning for non-read calls"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/held.go#suffix@37"
+    ]
+  },
+  {
+    "label": "format.string.kept-gone-query",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Words the kept-gone refusal for run_query"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/kept_tools.go#queryText@85"
+    ]
+  },
+  {
+    "label": "format.string.kept-gone-reason",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Words why a kept variable left: cleared, replaced, ended or expired"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/kept_tools.go#why@65"
+    ]
+  },
+  {
+    "label": "format.string.limit-hit",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Words measured and max values with units"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/limits.go#describe@77"
+    ]
+  },
+  {
+    "label": "format.string.limited-tables-prefix",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Message prefix saying a connection limits MCP to listed tables"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/tables_gate.go#limitedPrefix@39"
+    ]
+  },
+  {
+    "label": "format.string.log-cut-note",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Words how to read more after a line or byte cut of script output"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/script_tools.go#logCutNote@383"
+    ]
+  },
+  {
+    "label": "format.string.max-rows-hint",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Words the next step after rows were cut at maxRows"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/render.go#cutHint@769"
+    ]
+  },
+  {
+    "label": "format.string.missing-inputs-tail",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds an agent-text tail naming needed inputs left without a value, empty when none"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/api_inputs.go#noValueKept@62"
+    ]
+  },
+  {
+    "label": "format.string.multi-diff-title",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns revision label pair plus a pluralized file count"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/tabKinds.ts#repoMultiDiffTitle@79"
+    ]
+  },
+  {
+    "label": "format.string.no-params",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds the refusal for params on a connection kind without bind parameters"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/kept_params.go#noParamsText@71"
+    ]
+  },
+  {
+    "label": "format.string.oversize-warning",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Words refusal to store an entry over half the byte budget"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/lru.go#warnMessage@91"
+    ]
+  },
+  {
+    "label": "format.string.param-syntax",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns per-kind bind placeholder help text for the list result"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/list_tool.go#paramSyntaxOf@73"
+    ]
+  },
+  {
+    "label": "format.string.part-kinds",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Joins the part kinds of a field value with spaces"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#partKinds@129"
+    ]
+  },
+  {
+    "label": "format.string.ran-suffix",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Appends note that a non-read statement already ran"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/tools.go#ranSuffix@376"
+    ]
+  },
+  {
+    "label": "format.string.repo-diff-title",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns basename plus both revision labels or short shas, else Working Tree suffix"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/tabKinds.ts#repoDiffTitle@68"
+    ]
+  },
+  {
+    "label": "format.string.unknown-kept",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds the refusal naming a missing temporary variable"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/kept_params.go#unknownKeptText@75"
+    ]
+  },
+  {
+    "label": "format.string.withheld-note",
+    "verbObject": "format.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Words why n columns were withheld from the result"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/render.go#withheldNoteFor@822"
+    ]
+  },
+  {
+    "label": "format.template.variable-reference",
+    "verbObject": "format.template",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Wraps a name in double braces as the app variable reference syntax"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/DynamicValuesDialog.vue#reference@55"
+    ]
+  },
+  {
+    "label": "guard.command-line.outside-rules",
+    "verbObject": "guard.command-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Applies deny rules and the docker context check to a raw command, returning refusal text"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_tools.go#outsideGate@476"
+    ]
+  },
+  {
+    "label": "hash.string.sha256-hex",
+    "verbObject": "hash.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns the hex SHA-256 digest of a string"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dockerflow/helpers_test.go#sha256Hex@130"
+    ]
+  },
+  {
+    "label": "list.string.kept-names",
+    "verbObject": "list.string",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Returns the names of pending keep entries",
+      "Lists kept variable names in a scope"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#keepNames@38",
+      "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#keptNames@213"
+    ]
+  },
+  {
+    "label": "load.command-line.first-stage",
+    "verbObject": "load.command-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the first command of the plan's first stage, zero when the plan has none"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_approval.go#first@26"
+    ]
+  },
+  {
+    "label": "load.string.limit-name",
+    "verbObject": "load.string",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Returns the expensive-query limit name",
+      "Interface: names an enforced run_query limit"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/expensive.go#Name@13",
+      "apps/kira-space/internal/dbmcp/limits.go#Name@52"
+    ]
+  },
+  {
+    "label": "load.string.placeholder-site",
+    "verbObject": "load.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Slices the statement text of one placeholder site"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/kept_params.go#siteText@202"
+    ]
+  },
+  {
+    "label": "load.string.query-filter-select",
+    "verbObject": "load.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the select filter text, empty on nil filters"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval_item.go#selectText@127"
+    ]
+  },
+  {
+    "label": "match.regex.csv-formula",
+    "verbObject": "match.regex",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Regex matching spreadsheet formula starters at the start of a cell"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/grid_clipboard_test.go#csvFormula@24"
+    ]
+  },
+  {
+    "label": "match.regex.tsv-needs-quote",
+    "verbObject": "match.regex",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Regex matching characters that force TSV quoting: quote, tab, newline, CR"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/grid_clipboard_test.go#tsvNeedsQuote@23"
+    ]
+  },
+  {
+    "label": "match.string.all-digits",
+    "verbObject": "match.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Reports a non-empty string of ASCII digits"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connections/uri.go#isAllDigits@163"
+    ]
+  },
+  {
+    "label": "match.string.ascii-space",
+    "verbObject": "match.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Reports whether a byte is ASCII whitespace"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/pages.go#isSpace@100"
+    ]
+  },
+  {
+    "label": "match.string.name-or-url",
+    "verbObject": "match.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "True when a non-empty query matches the name or the url text"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts#rowMatches@72"
+    ]
+  },
+  {
+    "label": "match.string.non-slug-run",
+    "verbObject": "match.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Regex matching runs of characters outside lowercase a-z and 0-9"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#nonSlug@451"
+    ]
+  },
+  {
+    "label": "match.string.plan-metric-label",
+    "verbObject": "match.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Tests an EXPLAIN metric label against a known-safe set, prefixes and suffixes"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/explain.go#planMetricCarriesNoRowData@87"
+    ]
+  },
+  {
+    "label": "match.string.plan-metric-labels",
+    "verbObject": "match.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Set of EXPLAIN metric labels known to hold no evaluated row data"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/explain.go#planMetricLabels@79"
+    ]
+  },
+  {
+    "label": "match.string.raw-process-text",
+    "verbObject": "match.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Reports whether text carries a Go exec error, a bare exit status or a git binary path"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/errors_test.go#rawProcessText@15"
+    ]
+  },
+  {
+    "label": "match.template.after-pipe",
+    "verbObject": "match.template",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "True when a pipe follows the last unclosed double-brace open before the caret"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/variableCompletion.ts#isAfterPipe@88"
+    ]
+  },
+  {
+    "label": "match.template.secret-name",
+    "verbObject": "match.template",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Reports a name that round-trips through a ${secret:name} reference"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#ValidSecretName@711"
+    ]
+  },
+  {
+    "label": "normalize.string.ascii-lower",
+    "verbObject": "normalize.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Lowercases ASCII letters bytewise"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#toLower@478"
+    ]
+  },
+  {
+    "label": "normalize.string.or-default",
+    "verbObject": "normalize.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns v, or def when v is empty"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/file.go#orDefault@121"
+    ]
+  },
+  {
+    "label": "normalize.string.trim-ascii-space",
+    "verbObject": "normalize.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Trims ASCII whitespace from both ends"
+    ],
+    "ids": [
+      "apps/kira-space/internal/enginecache/pages.go#trimmed@89"
+    ]
+  },
+  {
+    "label": "normalize.string.trim-dashes",
+    "verbObject": "normalize.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Strips leading and trailing dashes"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#trimDash@468"
+    ]
+  },
+  {
+    "label": "parse.command-line.curl-import",
+    "verbObject": "parse.command-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Store for the import-from-curl dialog: open flag, live preview and submit"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/curl.ts#useImportCurlStore@78"
+    ]
+  },
+  {
+    "label": "parse.command-line.curl-new-tab",
+    "verbObject": "parse.command-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Parses curl text into a fresh HTTP request tab and closes the dialog; false on parse error"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/curl.ts#submitImportCurl@104"
+    ]
+  },
+  {
+    "label": "parse.command-line.curl-preview",
+    "verbObject": "parse.command-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Parses pasted curl text into summary, warnings or error; empty text yields nothing"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/curl.ts#previewCurl@93"
+    ]
+  },
+  {
+    "label": "parse.line.split-newline",
+    "verbObject": "parse.line",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Splits text on newlines, returning nil for empty text"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/helpers_test.go#lines@102"
+    ]
+  },
+  {
+    "label": "parse.string.before-dot",
+    "verbObject": "parse.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns the part of a dotted reference before the first dot"
+    ],
+    "ids": [
+      "apps/kira-space/internal/datagrip/jdbc.go#driverFamily@62"
+    ]
+  },
+  {
+    "label": "parse.string.split-first-colon",
+    "verbObject": "parse.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Splits a value at its first colon into head and tail, empty tail as null"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/SaveRequestDialog.vue#splitTarget@85"
+    ]
+  },
+  {
+    "label": "parse.template.secret-name",
+    "verbObject": "parse.template",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns the name of a whole-value ${secret:name} reference, else empty"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/file.go#SecretName@336"
+    ]
+  },
+  {
+    "label": "patch.string.collections-search",
+    "verbObject": "patch.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Sets the collections search text"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsPanel.vue#onSearch@38"
+    ]
+  },
+  {
+    "label": "quote.shell-arg.single",
+    "verbObject": "quote.shell-arg",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Single-quotes a string for POSIX shell, escaping embedded quotes as '\\''"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#sq@25"
+    ]
+  },
+  {
+    "label": "read.command-line.fake-cli-args",
+    "verbObject": "read.command-line",
+    "count": 2,
+    "generic": 2,
+    "sample": [
+      "Reads the recorded argv file of a fake CLI nth call",
+      "Reads the recorded argv file of the fake kubectl nth call"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#cliArgs@76",
+      "apps/kira-space/internal/flows/dbmcpflow/exec_test.go#kubectlArgs@33"
+    ]
+  },
+  {
+    "label": "read.string.field-note",
+    "verbObject": "read.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the note of a field first value"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#fieldNote@137"
+    ]
+  },
+  {
+    "label": "read.string.mcp-text-content",
+    "verbObject": "read.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Concatenates the text contents of an MCP tool result"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#text@105"
+    ]
+  },
+  {
+    "label": "render.template.reference-highlights",
+    "verbObject": "render.template",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Maps each reference span of a document to a range with its CSS class"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/variableCompletion.ts#rangeHighlights@101"
+    ]
+  },
+  {
+    "label": "render.template.scratch-placeholder",
+    "verbObject": "render.template",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Replaces every {t} in a statement with the scratch name"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/engines_test.go#sql@192"
+    ]
+  },
+  {
+    "label": "resolve.string.kept-scope",
+    "verbObject": "resolve.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the caller session scope, else the external scope"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/kept_tools.go#keptScope@36"
+    ]
+  },
+  {
+    "label": "resolve.template.jetbrains-macros",
+    "verbObject": "resolve.template",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Replaces $PROJECT_DIR$, $ProjectFileDir$ and $USER_HOME$ macros in a string"
+    ],
+    "ids": [
+      "apps/kira-space/internal/datagrip/jdbc.go#expandMacros@97"
+    ]
+  },
+  {
+    "label": "search.string.variable-description",
+    "verbObject": "search.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "First non-empty description of a name, environments before the default"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/matrixModel.ts#descriptionOf@122"
+    ]
+  },
+  {
+    "label": "search.template.variable-usages",
+    "verbObject": "search.template",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Puts the renamed variable reference into the tree search and opens panel search"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/VariablesView.vue#findUsages@116"
+    ]
+  },
+  {
+    "label": "sort.line.split-sorted",
+    "verbObject": "sort.line",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Splits text into lines and returns them sorted"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/misc_test.go#sortedLines@32"
+    ]
+  },
+  {
+    "label": "truncate.string.connection-name",
+    "verbObject": "truncate.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Caps a connection name at 120 UTF-16 units, reporting whether it was cut"
+    ],
+    "ids": [
+      "apps/kira-space/internal/datagrip/jdbc.go#truncateName@309"
+    ]
+  },
+  {
+    "label": "truncate.string.runes",
+    "verbObject": "truncate.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Cuts a string to at most n runes"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbaudit/recorder.go#truncateRunes@414"
+    ]
+  },
+  {
+    "label": "truncate.string.utf8-bytes",
+    "verbObject": "truncate.string",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Cuts a string to at most n bytes on a rune boundary, reporting whether it cut"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/api_tools.go#capUTF8@204"
+    ]
+  },
+  {
+    "label": "validate.command-line.exec-prepare",
+    "verbObject": "validate.command-line",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Runs switch, argument, parse, redirect, filter and classification checks, building the exec run"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_tools.go#prepareExec@242"
+    ]
+  },
+  {
+    "label": "validate.string.confirm-sentence",
+    "verbObject": "validate.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Trims the agent confirm sentence and refuses over 300 runes with a fixed message"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/confirm.go#confirmText@14"
+    ]
+  },
+  {
+    "label": "validate.string.typed-input",
+    "verbObject": "validate.string",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Trims a typed value and rejects over 8 KiB, invalid UTF-8 or control characters"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#cleanInput@453"
+    ]
+  }
+]

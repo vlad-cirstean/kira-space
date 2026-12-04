@@ -1,0 +1,2014 @@
+[
+  {
+    "label": "assert.error.data-error",
+    "verbObject": "assert.error",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Asserts a data error and returns its code and message for a contract",
+      "Asserts the error is a data error and returns it"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/readonly_test.go#refusal@18",
+      "apps/kira-space/internal/flows/dbflow/sqs_test.go#asDataError@110"
+    ]
+  },
+  {
+    "label": "assert.error.ipc-error",
+    "verbObject": "assert.error",
+    "count": 2,
+    "generic": 2,
+    "sample": [
+      "Unwraps an error to *ipcerr.Error, failing the test when it is not one",
+      "Unwraps an error to *ipcerr.Error and returns its code and message; fails otherwise"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dockerflow/edit_test.go#ipcCode@114",
+      "apps/kira-space/internal/flows/gitflow/bound_test.go#boundCode@18"
+    ]
+  },
+  {
+    "label": "assert.error.missing-container-start",
+    "verbObject": "assert.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Starting an unknown container returns E_NOT_FOUND with the catalog text"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dockerflow/errors_test.go#TestStartMissingContainer@12"
+    ]
+  },
+  {
+    "label": "assert.error.remote-op-kind",
+    "verbObject": "assert.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Fails unless a remote.run result failed with the given error kind; returns that error"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/remote_guard_test.go#remoteFailure@25"
+    ]
+  },
+  {
+    "label": "assert.error.repo-deleted",
+    "verbObject": "assert.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Reads and ops on a deleted repo return classified errors without process text; reopen refused"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/errors_test.go#TestRepoDeletedWhileOpen@19"
+    ]
+  },
+  {
+    "label": "assert.error.unserved-op-kind",
+    "verbObject": "assert.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "op.run with an unserved kind returns E_UNKNOWN_METHOD naming it"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go#TestUnservedOpKindIsRefused@78"
+    ]
+  },
+  {
+    "label": "assert.error.wire-error",
+    "verbObject": "assert.error",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Sends a stream request expecting failure and returns it as a wire error"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/helpers_test.go#wireErr@111"
+    ]
+  },
+  {
+    "label": "assert.id.op-id-guard",
+    "verbObject": "assert.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A reused op id fails its history write and leaves the first row intact; early cancel works"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/opguard_test.go#TestOpIDGuard@22"
+    ]
+  },
+  {
+    "label": "assert.id.op-ids",
+    "verbObject": "assert.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Go mints an op id when the wire has none; the history key is a UUID"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/ids_test.go#TestOpIDs@15"
+    ]
+  },
+  {
+    "label": "assert.result.engine-query-select",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Select and keep on every engine: render, types, chain, failures, review and masking"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/engine_select_test.go#TestDbMcpEngineQuerySelect@45"
+    ]
+  },
+  {
+    "label": "assert.result.exec-refused",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Fails unless an exec call errors with the wanted text and parks no approval"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#refused@121"
+    ]
+  },
+  {
+    "label": "assert.result.exec-review",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Held exec output raises a response item; send returns what the user saw; settings and requests decide"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_review_test.go#TestExecReview@31"
+    ]
+  },
+  {
+    "label": "assert.result.exec-review-cli",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "docker results are held by the docker review setting and withheld by a deny rule added meanwhile"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_review_cli_test.go#TestExecReviewCLI@13"
+    ]
+  },
+  {
+    "label": "assert.result.exec-review-kube",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A kubectl result is held, withheld, or refused when its context is denied meanwhile"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_review_test.go#TestExecReviewKube@271"
+    ]
+  },
+  {
+    "label": "assert.result.kept-gone-message",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Fails unless a result starts with the temporary-variable-gone-while-waiting message"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_kept_expiry_test.go#e6WantGone@66"
+    ]
+  },
+  {
+    "label": "assert.result.query-keep-only",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "keep without select returns the rendered result plus the keep summary"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go#TestDbMcpQuerySelectKeepOnly@256"
+    ]
+  },
+  {
+    "label": "assert.result.query-keep-review",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A held keep-only result carries rendered rows as raw"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go#TestDbMcpQuerySelectKeepOnlyReview@271"
+    ]
+  },
+  {
+    "label": "assert.result.query-select",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "The card shows the filter; the agent gets select output and row count, never rows"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go#TestDbMcpQuerySelect@85"
+    ]
+  },
+  {
+    "label": "assert.result.query-select-caps",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "The held-result cap counts select, raw result and text"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go#TestDbMcpQuerySelectReviewCaps@182"
+    ]
+  },
+  {
+    "label": "assert.result.query-select-errors",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Refusals before the connection is touched, failures after the statement ran"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go#TestDbMcpQuerySelectErrors@317"
+    ]
+  },
+  {
+    "label": "assert.result.query-select-exemption",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "An exemption carries the select and keep of the refused call"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go#TestDbMcpQuerySelectExemption@408"
+    ]
+  },
+  {
+    "label": "assert.result.query-select-gone",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A select call whose kept variable goes while waiting is refused"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go#TestDbMcpQuerySelectGoneWhileWaiting@390"
+    ]
+  },
+  {
+    "label": "assert.result.query-select-keep",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "keep stores ids, the agent learns the name, the next query binds them"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go#TestDbMcpQuerySelectKeep@212"
+    ]
+  },
+  {
+    "label": "assert.result.query-select-masked",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "select reads masked rows, and the held raw view is that render"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go#TestDbMcpQuerySelectMasked@294"
+    ]
+  },
+  {
+    "label": "assert.result.query-select-review",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A held filtered result has filter and kept views; send returns it, withhold keeps nothing"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go#TestDbMcpQuerySelectReview@115"
+    ]
+  },
+  {
+    "label": "assert.result.query-select-schema",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "run_query lists select and keep, no script, and instructions name tonumber"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go#TestDbMcpQuerySelectSchema@443"
+    ]
+  },
+  {
+    "label": "assert.result.response-preview",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "With previewResponses on, a result is held for the user before reaching the agent"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#TestDbMcpResponsePreview@391"
+    ]
+  },
+  {
+    "label": "assert.result.review-abandon",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Client cancel while a result is held drops the queue item and its held bytes"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/review_test.go#TestDbMcpReviewAbandon@356"
+    ]
+  },
+  {
+    "label": "assert.result.review-already-on",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Prompt-mode read whose setting already reviews shows the review option on and locked"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/review_test.go#TestDbMcpReviewOnRequestAlreadyOn@304"
+    ]
+  },
+  {
+    "label": "assert.result.review-caps",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Over the per-result cap is withheld unseen; past the held total a third result is refused"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/review_test.go#TestDbMcpReviewCaps@324"
+    ]
+  },
+  {
+    "label": "assert.result.review-on-exemption",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "An exemption item offers review; ticking it holds the result before sending rows"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/review_test.go#TestDbMcpReviewOnRequestExemption@277"
+    ]
+  },
+  {
+    "label": "assert.result.review-on-request",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Approver ticks reviewResult on a query item; unknown options refused; result item then held"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/review_test.go#TestDbMcpReviewOnRequest@220"
+    ]
+  },
+  {
+    "label": "assert.result.review-outside-timeout",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Review wait sits outside statement timeout and throttle; held result frees the connection"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/review_test.go#TestDbMcpReviewTimeoutAndThrottle@378"
+    ]
+  },
+  {
+    "label": "assert.result.review-per-connection",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A connection review setting overrides previewResponses: review holds, send never, inherit follows"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#TestDbMcpReviewPerConnection@469"
+    ]
+  },
+  {
+    "label": "assert.result.review-withhold",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Withheld read and write return app text only; no cell value reaches queue, prompt or op log"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/review_test.go#TestDbMcpReviewWithhold@178"
+    ]
+  },
+  {
+    "label": "assert.result.select-failures-db",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Timeouts, oversize output, errors and engine failures under select keep writes and leave later calls working"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_select_failures_db_test.go#TestE2ESelectFailuresDB@34"
+    ]
+  },
+  {
+    "label": "assert.result.timeout-refusal",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Fails unless a result is a statement_timeout refusal near 1000 ms with an exemption id, cut within 4 s"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/engine_timeout_test.go#wantTimeoutRefusal@30"
+    ]
+  },
+  {
+    "label": "assert.result.tool-refusal",
+    "verbObject": "assert.result",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Fails unless a tool result is an error whose text contains every wanted fragment"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/browse_test.go#wantRefusal@154"
+    ]
+  },
+  {
+    "label": "build.error.column-unreviewed",
+    "verbObject": "build.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds the refusal for using an unreviewed column, worded by alias use"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/render.go#newColumnUnreviewedRefusedError@597"
+    ]
+  },
+  {
+    "label": "build.error.connection-not-found",
+    "verbObject": "build.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds the localized not-found error for a connection"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connections/service.go#errConnectionNotFound@306"
+    ]
+  },
+  {
+    "label": "build.error.field-not-used",
+    "verbObject": "build.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds a field-not-used error naming the dotted field and the reason"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/validate.go#notUsed@35"
+    ]
+  },
+  {
+    "label": "build.error.invalid-field",
+    "verbObject": "build.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds a config-invalid error naming the dotted field path"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/validate.go#invalid@31"
+    ]
+  },
+  {
+    "label": "build.error.mask-absent",
+    "verbObject": "build.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds the refusal for a masked column referenced but absent from results"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/render.go#newMaskMentionedButAbsentRefusedError@588"
+    ]
+  },
+  {
+    "label": "build.error.mask-columnless-kv",
+    "verbObject": "build.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds the refusal for masking a key-value page without real field names"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/render.go#newMaskColumnlessKeyValueRefusedError@678"
+    ]
+  },
+  {
+    "label": "build.error.mask-rename",
+    "verbObject": "build.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds the refusal for a masked column renamed or transformed"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/render.go#newMaskRenameRefusedError@579"
+    ]
+  },
+  {
+    "label": "build.error.mask-risky-column",
+    "verbObject": "build.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds the refusal for a whole-row typed result column under masking"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/render.go#newMaskRiskyColumnRefusedError@619"
+    ]
+  },
+  {
+    "label": "build.error.mask-risky-syntax",
+    "verbObject": "build.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds the refusal for risky statement syntax under masking"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/render.go#newMaskRiskySyntaxRefusedError@669"
+    ]
+  },
+  {
+    "label": "build.error.masking-refused",
+    "verbObject": "build.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds the refusal for masking rules on a page kind with no columns"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/render.go#newMaskingRefusedError@64"
+    ]
+  },
+  {
+    "label": "build.error.uri-required",
+    "verbObject": "build.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds the localized bad-request error for a missing URI"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connections/service.go#errURIRequired@302"
+    ]
+  },
+  {
+    "label": "build.error.validation",
+    "verbObject": "build.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds a validation error from a JSON pointer, catalog key and args"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/validate.go#bad@27"
+    ]
+  },
+  {
+    "label": "build.id.api-file-key",
+    "verbObject": "build.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Query key for one api config file under the config key"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/apiFileQueries.ts#apiFileKey@9"
+    ]
+  },
+  {
+    "label": "build.id.approval-item",
+    "verbObject": "build.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Joins the subject kind and request id into an approvals item id"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#itemID@329"
+    ]
+  },
+  {
+    "label": "build.id.collection-row-key",
+    "verbObject": "build.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Prefixes a collection id with its tree id-space marker"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collectionKeys.ts#collectionKey@2"
+    ]
+  },
+  {
+    "label": "build.id.history-list-key",
+    "verbObject": "build.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "History list key scoped by item id, or by tab id for an unbound tab"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/history.ts#listKey@46"
+    ]
+  },
+  {
+    "label": "build.id.history-snapshot-key",
+    "verbObject": "build.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Query key for one stored history snapshot"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/history.ts#snapshotKey@57"
+    ]
+  },
+  {
+    "label": "build.id.item-row-key",
+    "verbObject": "build.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Prefixes an item id with its tree id-space marker"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collectionKeys.ts#itemKey@6"
+    ]
+  },
+  {
+    "label": "build.id.nul-joined-key",
+    "verbObject": "build.id",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Joins two strings with a NUL separator into one map key"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/variablesMatrix.ts#cellKey@8"
+    ]
+  },
+  {
+    "label": "build.id.saved-grpc-key",
+    "verbObject": "build.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Query key for one saved gRPC request by item id"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/apiQueries.ts#apiSavedGrpcRequestKey@33"
+    ]
+  },
+  {
+    "label": "build.id.saved-request-key",
+    "verbObject": "build.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Query key for one saved HTTP request by item id"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/apiQueries.ts#apiSavedRequestKey@30"
+    ]
+  },
+  {
+    "label": "build.id.variables-key",
+    "verbObject": "build.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Query key for one owner scope and id of variable rows"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/apiQueries.ts#apiVariablesKey@39"
+    ]
+  },
+  {
+    "label": "build.result.api-agent",
+    "verbObject": "build.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds the agent JSON result of an unfiltered curl with cut hint, inputs and keep outcome appended"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_result.go#apiAgentResult@21"
+    ]
+  },
+  {
+    "label": "build.result.bind-error",
+    "verbObject": "build.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Turns a bind error into an error tool result"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/kept_params.go#bindResult@291"
+    ]
+  },
+  {
+    "label": "build.result.column-review-refusal",
+    "verbObject": "build.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Refuses a call when column review cannot vouch for the connection columns"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/review_gate.go#reviewRefusal@15"
+    ]
+  },
+  {
+    "label": "build.result.curl-delivery",
+    "verbObject": "build.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Applies keep and select to a sent response and builds the agent result builder with masking"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_http.go#curlDelivery@186"
+    ]
+  },
+  {
+    "label": "build.result.exec-stopped",
+    "verbObject": "build.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds the error result of a stopped run with output so far; a user stop marks the call stopped"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_stop.go#stoppedResult@54"
+    ]
+  },
+  {
+    "label": "build.result.no-run",
+    "verbObject": "build.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Refuses an id that names no run of an exposed script"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/script_tools.go#noRunResult@145"
+    ]
+  },
+  {
+    "label": "build.result.no-script",
+    "verbObject": "build.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Refuses an id that names no exposed script"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/script_tools.go#noScriptResult@141"
+    ]
+  },
+  {
+    "label": "build.result.op-not-found",
+    "verbObject": "build.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Refuses a cancel for an operation id that is not running"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/ops_tools.go#notFoundResult@87"
+    ]
+  },
+  {
+    "label": "build.result.query-agent",
+    "verbObject": "build.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns failure, select result, or rendered JSON with tempSet and tempNotSet appended"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/query_select.go#agentResult@117"
+    ]
+  },
+  {
+    "label": "build.result.ran-review-refusal",
+    "verbObject": "build.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Refuses delivery of a statement that ran when its columns could not be checked"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/review_gate.go#ranReviewRefusal@56"
+    ]
+  },
+  {
+    "label": "build.result.refusal",
+    "verbObject": "build.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns only the tool result of errResult for single-value callers"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_tools.go#refusal@145"
+    ]
+  },
+  {
+    "label": "build.result.script-run-view",
+    "verbObject": "build.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds the run view with duration, next hint and capped log lines or counts"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/script_tools.go#scriptRunResult@310"
+    ]
+  },
+  {
+    "label": "build.result.stopped-output",
+    "verbObject": "build.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the capped stdout tail of a stopped run, nothing for secret-bearing runs"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_tools.go#stoppedOutput@622"
+    ]
+  },
+  {
+    "label": "classify.error.docker-status",
+    "verbObject": "classify.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "DOCKER_HOST variants classify as daemon-down, unreachable, tls, not-installed or ok with engine facts"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dockerflow/status_test.go#TestStatusClasses@20"
+    ]
+  },
+  {
+    "label": "close.error.collections",
+    "verbObject": "close.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Resets the tree mutation error surface"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts#dismissError@120"
+    ]
+  },
+  {
+    "label": "close.error.environments",
+    "verbObject": "close.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Resets the environment CRUD error surface"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/variables.ts#dismissError@39"
+    ]
+  },
+  {
+    "label": "confirm.result.approval-answer",
+    "verbObject": "confirm.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Handles an approvals answer: denies, or decodes strict options and approves with choice and inputs"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#Answer@378"
+    ]
+  },
+  {
+    "label": "confirm.result.approve",
+    "verbObject": "confirm.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Resolves a request as approved; unknown or resolved ids report already resolved"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#Approve@615"
+    ]
+  },
+  {
+    "label": "confirm.result.approve-checked",
+    "verbObject": "confirm.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Under the lock checks the answer against the queued item, then resolves it approved"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#answer@406"
+    ]
+  },
+  {
+    "label": "confirm.result.deny",
+    "verbObject": "confirm.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Resolves a request as denied"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#Deny@619"
+    ]
+  },
+  {
+    "label": "confirm.result.held-review",
+    "verbObject": "confirm.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Holds a run result for user review; returns it only on approval"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/tools.go#reviewResponse@323"
+    ]
+  },
+  {
+    "label": "confirm.result.hold-response",
+    "verbObject": "confirm.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Raises response-stage approval item for a held result and waits"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/tools.go#holdResponse@341"
+    ]
+  },
+  {
+    "label": "confirm.result.resolve-outcome",
+    "verbObject": "confirm.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Resolves a request with an outcome and choice, without inputs"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#resolve@625"
+    ]
+  },
+  {
+    "label": "confirm.result.resolve-with-inputs",
+    "verbObject": "confirm.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Removes the entry, releases held bytes and queue item, sends the resolution; wipes inputs if gone"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#resolveWith@630"
+    ]
+  },
+  {
+    "label": "convert.error.decode-problem",
+    "verbObject": "convert.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Wraps the validation error as a decode problem with path and message"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/validate.go#Problem@306"
+    ]
+  },
+  {
+    "label": "convert.error.problem-view",
+    "verbObject": "convert.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Copies a decode problem line and message into a view; nil for nil"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#problemView@201"
+    ]
+  },
+  {
+    "label": "convert.id.repo-workspace-key",
+    "verbObject": "convert.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Identity mapping from repo id to workspace key"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/workspace.ts#repoWorkspaceKey@44"
+    ]
+  },
+  {
+    "label": "convert.id.tab-repo-id",
+    "verbObject": "convert.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the repo id of a tab workspace, null without one"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/workspace.ts#repoIdOfTab@54"
+    ]
+  },
+  {
+    "label": "convert.id.workspace-repo-id",
+    "verbObject": "convert.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the repo id of a workspace key, null for the general slot"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/workspace.ts#repoIdOfWorkspace@49"
+    ]
+  },
+  {
+    "label": "decode.error.sql-errno",
+    "verbObject": "decode.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Extracts sqlErrno and statementIndex from a data error's JSON details"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/console_mysql_test.go#errnoOf@88"
+    ]
+  },
+  {
+    "label": "decode.result.browse-count",
+    "verbObject": "decode.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Decodes a browse_table count result, failing on a tool error"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/browse_test.go#decodeCount@106"
+    ]
+  },
+  {
+    "label": "decode.result.browse-rows",
+    "verbObject": "decode.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Decodes a browse_table rows result, failing on a tool error"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/browse_test.go#decodeBrowse@142"
+    ]
+  },
+  {
+    "label": "delete.error.dismiss-all",
+    "verbObject": "delete.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Clears the matrix, variable-set and variables store errors"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/VariablesView.vue#dismissError@48"
+    ]
+  },
+  {
+    "label": "dispatch.result.reveal-outcome",
+    "verbObject": "dispatch.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Routes a reveal result: report value, cancel, confirm then recall, or report error"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/reveal.ts#handle@13"
+    ]
+  },
+  {
+    "label": "fetch.result.run-query",
+    "verbObject": "fetch.result",
+    "count": 4,
+    "generic": 0,
+    "sample": [
+      "Calls run_query with the engine path and mode",
+      "Runs run_query with an exemption id and waits for the result",
+      "Calls run_query with the mode derived from the statement, failing on transport error"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/engines_test.go#run@234",
+      "apps/kira-space/internal/flows/dbmcpflow/exemption_test.go#runQueryWithExemption@162",
+      "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#runQuery@125",
+      "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#call@36"
+    ]
+  },
+  {
+    "label": "fetch.result.run-query-async",
+    "verbObject": "fetch.result",
+    "count": 4,
+    "generic": 0,
+    "sample": [
+      "Starts run_query with extra arguments in a goroutine and returns its outcome channel",
+      "Starts run_query with an exemption, mode derived from the statement",
+      "Starts run_query with a mode and exemption id and reason in a goroutine"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/engines_test.go#runAsync@239",
+      "apps/kira-space/internal/flows/dbmcpflow/exemption_test.go#exemptAsync@79",
+      "apps/kira-space/internal/flows/dbmcpflow/exemption_test.go#exemptModeAsync@83",
+      "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#callAsync@349"
+    ]
+  },
+  {
+    "label": "filter.error.audit-refusal",
+    "verbObject": "filter.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Masks refusal text via the adapter and caps it, else stores a fixed not-recorded message"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbaudit/recorder.go#refusalText@314"
+    ]
+  },
+  {
+    "label": "filter.error.masked-message",
+    "verbObject": "filter.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Keeps the error code but replaces the driver message for masked connections"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/render.go#maskedToolError@120"
+    ]
+  },
+  {
+    "label": "filter.result.query-select-keep",
+    "verbObject": "filter.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Runs keep staging and jq select on the rendered query result, dropping keeps on select failure"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/query_select.go#selectQuery@85"
+    ]
+  },
+  {
+    "label": "format.error.audit-coded",
+    "verbObject": "format.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns fixed audit wording for a coded failure, never the adapter message"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/audit.go#AuditErrorText@48"
+    ]
+  },
+  {
+    "label": "format.error.bad-allow-list",
+    "verbObject": "format.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Error result naming a connection whose allow list cannot be read"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/tables_gate.go#badListResult@35"
+    ]
+  },
+  {
+    "label": "format.error.broken-file",
+    "verbObject": "format.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Formats the broken file name and problem line"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#Error@373"
+    ]
+  },
+  {
+    "label": "format.error.connect-state",
+    "verbObject": "format.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Words a non-connected connection state as connect failed with status and optional error"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/access.go#connectStateError@40"
+    ]
+  },
+  {
+    "label": "format.error.exec-stop",
+    "verbObject": "format.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Words a user stop or time-cap stop for the agent with its kind; false for other errors"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_stop.go#execStopText@42"
+    ]
+  },
+  {
+    "label": "format.error.input-keep",
+    "verbObject": "format.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Words a refused typed value naming the input and store message, saying nothing was sent"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/api_inputs.go#Error@93"
+    ]
+  },
+  {
+    "label": "format.error.invalid-edit",
+    "verbObject": "format.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Formats the problem message of an edit that would invalidate the file"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#Error@380"
+    ]
+  },
+  {
+    "label": "format.error.ipc-message",
+    "verbObject": "format.error",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns an ipcerr.Error message if wrapped in the chain, else err.Error()"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connections/service.go#errorMessage@207"
+    ]
+  },
+  {
+    "label": "format.error.kept-changed",
+    "verbObject": "format.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Explains a kept variable gone or changed since the statement was checked"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/kept_params.go#Error@63"
+    ]
+  },
+  {
+    "label": "format.error.kept-gone",
+    "verbObject": "format.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Explains a kept variable leaving during approval, varying advice for user-supplied values"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/kept_tools.go#Error@77"
+    ]
+  },
+  {
+    "label": "format.error.limit-refusal",
+    "verbObject": "format.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Words the limit refusal with hits, expensive-query hint and exemption retry instructions"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/limits.go#Error@85"
+    ]
+  },
+  {
+    "label": "format.error.masking-refused",
+    "verbObject": "format.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the masking refusal message"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/render.go#Error@61"
+    ]
+  },
+  {
+    "label": "format.error.message",
+    "verbObject": "format.error",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns the error's stored message as its text"
+    ],
+    "ids": [
+      "apps/kira-space/internal/datagrip/errors.go#Error@29"
+    ]
+  },
+  {
+    "label": "format.error.message-text",
+    "verbObject": "format.error",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Turns an unknown thrown value into display text via errorText"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/history.ts#message@33"
+    ]
+  },
+  {
+    "label": "format.error.plan-check",
+    "verbObject": "format.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the app-authored plan check message"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/expensive.go#Error@44"
+    ]
+  },
+  {
+    "label": "format.error.problem-signature",
+    "verbObject": "format.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Formats a decode problem as line:message, empty for nil"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#problemSig@132"
+    ]
+  },
+  {
+    "label": "format.error.read-only-refusal",
+    "verbObject": "format.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Words a read-lane write refusal, withholding engine text on masked connections"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/tools.go#readOnlyRefusal@531"
+    ]
+  },
+  {
+    "label": "format.error.tables-refusal",
+    "verbObject": "format.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Words a parse or reach refusal for an allow-listed connection, noting MariaDB syntax"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/tables_gate.go#tablesRefusal@92"
+    ]
+  },
+  {
+    "label": "format.error.unknown-column",
+    "verbObject": "format.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Words an unknown-column refusal listing the relation's columns, capped at 100 with a more count"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/browse.go#unknownColumnMessage@199"
+    ]
+  },
+  {
+    "label": "format.error.validation",
+    "verbObject": "format.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Localizes the catalog key with its args"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/validate.go#Error@25"
+    ]
+  },
+  {
+    "label": "generate.id.connection-row",
+    "verbObject": "generate.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the injected id minter result, else a new UUID"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#newID@49"
+    ]
+  },
+  {
+    "label": "list.error-code.plan-issues",
+    "verbObject": "list.error-code",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Collects the issue codes of a query plan"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/console_explain_test.go#issueCodes@26"
+    ]
+  },
+  {
+    "label": "list.id.subtree-items",
+    "verbObject": "list.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Collects every item id a row delete removes, walking folder children from cache"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts#subtreeItemIds@439"
+    ]
+  },
+  {
+    "label": "load.result.held-response",
+    "verbObject": "load.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns a queued response-stage request's held result"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#ResponseFor@574"
+    ]
+  },
+  {
+    "label": "load.result.pending-response",
+    "verbObject": "load.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Fetches the held response for a request id"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#pendingResponse@129"
+    ]
+  },
+  {
+    "label": "log.error.audit-write",
+    "verbObject": "log.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Logs a failed audit write as a warning tagged with the dbaudit scope and step"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbaudit/recorder.go#warn@97"
+    ]
+  },
+  {
+    "label": "map-error.error.adapter-message",
+    "verbObject": "map-error.error",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns an adapter error own message, else the error text"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/reach.go#probeMessage@54"
+    ]
+  },
+  {
+    "label": "map-error.error.approval-outcome",
+    "verbObject": "map-error.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Words a denied, timed-out, abandoned or queue-full approval outcome"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/tools.go#approvalOutcomeError@628"
+    ]
+  },
+  {
+    "label": "map-error.error.browse-failure",
+    "verbObject": "map-error.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Maps a browse engine error to a limit refusal, masked-safe error or plain tool error"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/browse.go#browseFailure@691"
+    ]
+  },
+  {
+    "label": "map-error.error.connection-file",
+    "verbObject": "map-error.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Maps not-found, conflict, broken and invalid file errors to localized IPC errors; ErrExists passes"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/errors.go#IPCError@14"
+    ]
+  },
+  {
+    "label": "map-error.error.exec-limit-hit",
+    "verbObject": "map-error.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Interface: maps an execute error and elapsed time to this limit hit"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/limits.go#Hit@65"
+    ]
+  },
+  {
+    "label": "map-error.error.timeout-limit-hit",
+    "verbObject": "map-error.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Maps typed timeout error to a limit hit in milliseconds"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/timeout.go#Hit@30"
+    ]
+  },
+  {
+    "label": "map-error.error-code.extract",
+    "verbObject": "map-error.error-code",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Extracts an adapter or ipcerr code; false for internal faults"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/render.go#errorCode@108"
+    ]
+  },
+  {
+    "label": "map-error.error-code.not-found-null",
+    "verbObject": "map-error.error-code",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns null for an E_NOT_FOUND coded error and rethrows every other error"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/apiQueries.ts#nullOnNotFound@63"
+    ]
+  },
+  {
+    "label": "map-error.result.code-prefixed",
+    "verbObject": "map-error.result",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Maps adapter or ipcerr errors to code-prefixed IsError results; others pass through"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/render.go#toolError@96"
+    ]
+  },
+  {
+    "label": "map-error.result.limit-failure",
+    "verbObject": "map-error.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Maps a limit error to app text, a masked error or a plain tool error"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/limits_gate.go#limitFailure@96"
+    ]
+  },
+  {
+    "label": "match.error.read-only-refusal",
+    "verbObject": "match.error",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Reports whether an error is an engine or lane write refusal"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/tools.go#isReadOnlyRefusal@527"
+    ]
+  },
+  {
+    "label": "match.error-code.prefix-regex",
+    "verbObject": "match.error-code",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Regex capturing a leading E_ error code followed by colon and space"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/audit.go#errCodePrefix@50"
+    ]
+  },
+  {
+    "label": "match.id.repo-workspace",
+    "verbObject": "match.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "True unless the key is the general, files or a module workspace"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/workspace.ts#isRepoWorkspace@37"
+    ]
+  },
+  {
+    "label": "mock.result.expensive-limit",
+    "verbObject": "mock.result",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Names the fake rows limit as the expensive-query limit",
+      "Trips a 5000 over 1000 rows hit when the statement holds the big marker"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exemption_test.go#Name@22",
+      "apps/kira-space/internal/flows/dbmcpflow/exemption_test.go#Check@24"
+    ]
+  },
+  {
+    "label": "mock.result.timeout-limit",
+    "verbObject": "mock.result",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Names the fake time limit as the statement-timeout limit",
+      "Reports a 5200 over 5000 ms hit when the error names the fake table"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exemption_test.go#Name@37",
+      "apps/kira-space/internal/flows/dbmcpflow/exemption_test.go#Hit@46"
+    ]
+  },
+  {
+    "label": "parse.id.exemption-id",
+    "verbObject": "parse.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Extracts the exemption id from a limit refusal, failing when not refused or absent"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exemption_test.go#exemptionID@66"
+    ]
+  },
+  {
+    "label": "parse.id.harness-run-id",
+    "verbObject": "parse.id",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Strips the kira-flow- prefix and trailing dash from the harness name prefix to get the run id"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dockerflow/edit_test.go#runIDOf@34"
+    ]
+  },
+  {
+    "label": "patch.error.variable-set",
+    "verbObject": "patch.error",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Sets the variable set error message"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/variables.ts#setVariableSetError@316"
+    ]
+  },
+  {
+    "label": "patch.result.extra-statements",
+    "verbObject": "patch.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Adds the extra statement note to any known result type"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/render.go#withAdditionalStatementResultsNote@740"
+    ]
+  },
+  {
+    "label": "patch.result.missing-inputs-tail",
+    "verbObject": "patch.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Appends the missing-inputs tail to a single text tool result"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/api_inputs.go#withNoValueKept@75"
+    ]
+  },
+  {
+    "label": "resolve.id.collection-for-tab",
+    "verbObject": "resolve.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the collection of a tab bound item, or empty for a scratch tab"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts#collectionIdFor@764"
+    ]
+  },
+  {
+    "label": "resolve.id.create-target-folder",
+    "verbObject": "resolve.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns null for a collection row (its root), else the row id as parent folder"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#folderTarget@136"
+    ]
+  },
+  {
+    "label": "resolve.id.environment-for-tab",
+    "verbObject": "resolve.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Incognito tab pick when set, else the app-wide active environment id"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/variables.ts#environmentIdForTab@94"
+    ]
+  },
+  {
+    "label": "resolve.id.studio-kind-workspace",
+    "verbObject": "resolve.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the module workspace of a database or API tab kind, null otherwise"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/tabs.ts#studioKindWorkspace@39"
+    ]
+  },
+  {
+    "label": "resolve.id.tab-history-key",
+    "verbObject": "resolve.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "History list key for an open tab, null once the tab is closed"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/history.ts#listKeyFor@67"
+    ]
+  },
+  {
+    "label": "resolve.id.tab-owners",
+    "verbObject": "resolve.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Loads tree and environments, then resolves a tab collection and environment ids"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/variables.ts#apiIdsForTab@273"
+    ]
+  },
+  {
+    "label": "resolve.id.tab-workspace-key",
+    "verbObject": "resolve.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns files workspace in files window, else tab workspace, module workspace or general slot"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/tabs.ts#workspaceKeyOf@33"
+    ]
+  },
+  {
+    "label": "resolve.id.visible-workspace",
+    "verbObject": "resolve.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the workspace whose tabs the strip shows for window and mode"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/workspace.ts#visibleWorkspace@131"
+    ]
+  },
+  {
+    "label": "search.id.secret-variable",
+    "verbObject": "search.id",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Finds a secret variable id by name, environment rows before collection rows"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/curl.ts#findSecretVariableId@241"
+    ]
+  },
+  {
+    "label": "validate.result.held-recheck",
+    "verbObject": "validate.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns why an approved held result stays withheld after exposure or masking change"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/tools.go#recheckHeld@351"
+    ]
+  },
+  {
+    "label": "wait.result.approval-choice",
+    "verbObject": "wait.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Queues a request and blocks for outcome and approver ticks, wiping typed inputs"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#RequestChoice@486"
+    ]
+  },
+  {
+    "label": "wait.result.approval-inputs",
+    "verbObject": "wait.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Queues a request, blocks for outcome, ticks and inputs, then notifies the observer"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#RequestInputs@494"
+    ]
+  },
+  {
+    "label": "wait.result.approval-request",
+    "verbObject": "wait.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Queues a request and blocks for its outcome, dropping choice and inputs"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/approval.go#Request@479"
+    ]
+  },
+  {
+    "label": "wait.result.channel-timeout",
+    "verbObject": "wait.result",
+    "count": 2,
+    "generic": 2,
+    "sample": [
+      "Receives a call outcome from a channel, failing on error, nil result or client timeout",
+      "Pairs an MCP tool result with its error for delivery over a channel"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#wait@375",
+      "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#callOutcome@344"
+    ]
+  },
+  {
+    "label": "wait.result.exec-review-hold",
+    "verbObject": "wait.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Raises the exec.response review item with held text and staged keeps and waits for the verdict"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_review.go#hold@130"
+    ]
+  },
+  {
+    "label": "wait.result.response-review",
+    "verbObject": "wait.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Raises the response-stage review, running a recheck on approval, else refusal text"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/held.go#holdResult@50"
+    ]
+  },
+  {
+    "label": "wrap.error.mcp-panic-recovery",
+    "verbObject": "wrap.error",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Wraps an MCP tool handler: recovers panics, logs stack, binds request cancel, tags op source"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/server.go#withPanicRecovery@459"
+    ]
+  },
+  {
+    "label": "wrap.result.mcp-error-text",
+    "verbObject": "wrap.result",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Wraps text as an IsError MCP tool result for caller-correctable failures"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/render.go#errResult@77"
+    ]
+  },
+  {
+    "label": "wrap.result.mcp-text",
+    "verbObject": "wrap.result",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Wraps text as a successful MCP tool result with one text content"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/render.go#textResult@72"
+    ]
+  },
+  {
+    "label": "write.result.exec-deliver",
+    "verbObject": "write.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Holds the result for review if asked, writes the redirect, commits staged keeps, drops them otherwise"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_review.go#deliver@107"
+    ]
+  },
+  {
+    "label": "write.result.query-delivery",
+    "verbObject": "write.result",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Holds for review when set, then commits staged keeps and returns the final result"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/query_select.go#deliverQuery@188"
+    ]
+  }
+]

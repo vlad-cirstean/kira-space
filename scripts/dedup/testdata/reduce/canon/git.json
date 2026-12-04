@@ -1,0 +1,40 @@
+{
+  "capabilities": [
+    { "id": "K-git-01", "name": "graph order matches git", "description": "Assert commit graph rows, paged or first page, follow git rev-list/date order with correct parents, no gaps or duplicates.", "labels": ["assert.git-commit.graph-first-page", "assert.git-commit.graph-fork-order", "paginate.git-commit.graph-to-end"] },
+    { "id": "K-git-02", "name": "blame line matches git", "description": "Assert blame.line results (sha, author, summary, at a rev) against git blame, with error cases.", "labels": ["assert.blame.line-at-rev", "assert.blame.line-vs-porcelain"] },
+    { "id": "K-git-03", "name": "commit detail matches git", "description": "Assert commit.detail values and file lists (incl. merge parent selection) match git for edge-case commits.", "labels": ["assert.git-commit.copy-values", "assert.git-commit.detail-and-diff", "assert.git-commit.merge-parent-selector"] },
+    { "id": "K-git-04", "name": "single remote-op slot", "description": "Assert one remote operation runs per repo: concurrent fetches refused, slot held or freed across disconnects, writes allowed during fetch.", "labels": ["lock.remote.prompt-disconnect-frees", "lock.remote.single-remote-run", "lock.remote.slot-outlives-disconnect", "lock.remote.write-during-fetch"] },
+    { "id": "K-git-05", "name": "force push lease", "description": "Assert force push lease uses the seen tip and refuses never-fetched, unintegrated or stale tips.", "labels": ["assert.remote.force-lease-seen", "assert.remote.force-push-lease"] },
+    { "id": "K-git-06", "name": "push rejection classified", "description": "Assert push rejections (non-ff, hook, protected branch) are classified with their message and leave the remote unchanged.", "labels": ["assert.remote.push-non-ff", "assert.remote.push-refusals"] },
+    { "id": "K-git-07", "name": "pull refusals and strategies", "description": "Assert pull refuses on branch change or dirty tree per strategy and leaves HEAD intact.", "labels": ["assert.remote.pull-branch-changed", "assert.remote.pull-strategies-dirty"] },
+    { "id": "K-git-08", "name": "checkout dirty-tree preflight", "description": "Assert checkout preflight on dirty or stale trees: autostash offer, no empty stash, in-progress refusal.", "labels": ["assert.git-ref.checkout-autostash", "assert.git-ref.checkout-preflight-stale"] },
+    { "id": "K-git-09", "name": "review mark state", "description": "Assert review session marks and comments stay consistent under concurrency and reconnection.", "labels": ["assert.git-diff.review-mark-concurrent", "assert.git-diff.review-session"] },
+    { "id": "K-git-10", "name": "status matches git", "description": "Assert status.get counts, dirty paths and in-progress operations match git status.", "labels": ["assert.git-commit.status-cherry-pick", "assert.git-diff.working-tree-states"] }
+  ],
+  "singletons": [
+    "assert.git-commit.graph-refresh-pages",
+    "assert.git-commit.stash-flows",
+    "assert.git-ref.checkout-targets",
+    "assert.git-ref.parallel-ops",
+    "assert.git-ref.write-survives-cancel",
+    "assert.remote.fetch-cancel",
+    "assert.remote.fetch-pull-push",
+    "assert.remote.no-remote-preflight",
+    "assert.remote.push-upstream-renamed",
+    "classify.git-diff.review-copy-added",
+    "format.git-commit.first-sha",
+    "list.git-commit.search-hit-shas",
+    "list.git-ref.refs-list",
+    "measure.git-diff.review-perf",
+    "mock.remote.git-http-auth",
+    "mock.remote.slow-upload-pack",
+    "paginate.git-commit.graph-all",
+    "paginate.git-commit.stored-page-size",
+    "parse.diff-hunk.unified-header",
+    "parse.git-diff.name-status",
+    "read.git-ref.bound-head",
+    "read.git-ref.branch-ahead-behind",
+    "resolve.git-ref.plan-git",
+    "search.git-commit.history-oracle"
+  ]
+}

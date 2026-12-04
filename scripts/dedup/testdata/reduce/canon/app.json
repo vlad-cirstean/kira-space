@@ -1,0 +1,872 @@
+{
+  "capabilities": [
+    {
+      "id": "K-app-01",
+      "name": "Seal secret overwriting",
+      "description": "Seals a connection secret value under kind and name, overwriting; loader method passes through to Secrets.Put.",
+      "labels": [
+        "save.secret.overwrite",
+        "save.secret.seal"
+      ]
+    },
+    {
+      "id": "K-app-02",
+      "name": "Seal secret if name free",
+      "description": "Seals a connection secret only when the name is free, else ErrSecretExists; loader method passes through to Secrets.PutNew.",
+      "labels": [
+        "save.secret.new-name",
+        "save.secret.seal-if-free"
+      ]
+    },
+    {
+      "id": "K-app-03",
+      "name": "Delete sealed secret",
+      "description": "Deletes a sealed connection secret row by kind and name; loader method passes through to Secrets.Delete.",
+      "labels": [
+        "delete.secret.by-name",
+        "delete.secret.by-scope"
+      ]
+    },
+    {
+      "id": "K-app-04",
+      "name": "Secret store status",
+      "description": "Reports whether the secrets store can seal values on this machine; service and store method.",
+      "labels": [
+        "load.secret.storage-status",
+        "load.secret.storage-status-method"
+      ]
+    },
+    {
+      "id": "K-app-05",
+      "name": "Open one secret ref",
+      "description": "Opens one connection secret value through a fresh snapshot, nil or mapped error when missing or unreadable.",
+      "labels": [
+        "decrypt.secret.single",
+        "resolve.secret.ref",
+        "map-error.secret.unset-unreadable"
+      ]
+    },
+    {
+      "id": "K-app-06",
+      "name": "File secret refs",
+      "description": "Maps a connection file's password and URI secret refs by kind; function and method form.",
+      "labels": [
+        "list.secret.file-refs",
+        "list.secret.file-refs-method"
+      ]
+    },
+    {
+      "id": "K-app-07",
+      "name": "Staged kept secret lookup",
+      "description": "Returns a staged kept secret's text for reveal while its response item is queued.",
+      "labels": [
+        "load.secret.staged-keep",
+        "load.secret.staged-kept"
+      ]
+    },
+    {
+      "id": "K-app-08",
+      "name": "Drop revealed plaintext",
+      "description": "Frontend: drops revealed secret plaintexts (one or all) and cancels their expiry timers.",
+      "labels": [
+        "delete.secret.revealed-curl-values",
+        "delete.secret.revealed-history",
+        "delete.secret.revealed-values",
+        "delete.secret.revealed-one"
+      ]
+    },
+    {
+      "id": "K-app-09",
+      "name": "Gated reveal with grace expiry",
+      "description": "Frontend: reveals a secret through the local-auth gate and stores plaintext with grace expiry. variable-reveal is listed here for both its samples: the component handler delegating to the store and the store itself.",
+      "labels": [
+        "read.secret.gated-reveal",
+        "read.secret.history-reveal",
+        "read.secret.deferred-reveal",
+        "read.secret.variable-reveal"
+      ]
+    },
+    {
+      "id": "K-app-10",
+      "name": "Eye toggle reveal",
+      "description": "Frontend: requests a reveal when no plaintext yet, else flips local visibility.",
+      "labels": [
+        "toggle.secret.cell-reveal",
+        "toggle.secret.history-reveal"
+      ]
+    },
+    {
+      "id": "K-app-11",
+      "name": "Unlock variables via gate",
+      "description": "Frontend: unlocks variables through the reveal gate after confirm, refreshing only when it ran.",
+      "labels": [
+        "confirm.secret.unlock",
+        "save.secret.unlock-variables"
+      ]
+    },
+    {
+      "id": "K-app-12",
+      "name": "Secret leak oracle",
+      "description": "Test oracle: scans recorded agent text, op log and state for any form of a secret value and reports each hit.",
+      "labels": [
+        "assert.secret.no-leak",
+        "assert.secret.no-secret",
+        "search.secret.leak-hits",
+        "assert.log.op-log-redacted"
+      ]
+    },
+    {
+      "id": "K-app-13",
+      "name": "Stage keep filter values",
+      "description": "Runs exec keep filters on a response body and stages each value as a secret kept variable.",
+      "labels": [
+        "save.secret.exec-keep-stage",
+        "save.secret.stage-keeps"
+      ]
+    },
+    {
+      "id": "K-app-14",
+      "name": "Store typed exec inputs",
+      "description": "Stores typed exec inputs as secret kept variables and returns per-input status or refusal.",
+      "labels": [
+        "save.secret.exec-inputs",
+        "save.secret.typed-inputs"
+      ]
+    },
+    {
+      "id": "K-app-15",
+      "name": "Duplicate owns its secret",
+      "description": "Flow assertions: a duplicated connection gets its own password ref, rotates independently and never overwrites.",
+      "labels": [
+        "assert.secret.duplicate-owns",
+        "assert.secret.duplicate-rotation",
+        "assert.secret.renamed-file"
+      ]
+    },
+    {
+      "id": "K-app-16",
+      "name": "Connection secret reveal assertions",
+      "description": "Flow assertions: only Reveal returns a connection password; status and reveal/update/remove.",
+      "labels": [
+        "assert.secret.reveal-only",
+        "assert.secret.status-reveal"
+      ]
+    },
+    {
+      "id": "K-app-17",
+      "name": "Agent sees only secret reference",
+      "description": "E2E: secret values echoed by a server or held as session tokens reach the agent only as references.",
+      "labels": [
+        "assert.secret.mask-echo-e2e",
+        "assert.secret.exec-session-token"
+      ]
+    },
+    {
+      "id": "K-app-18",
+      "name": "Typed value kept secret",
+      "description": "E2E: a user-typed value is kept as secret, sent, masked in answers and never logged or stored plain.",
+      "labels": [
+        "assert.secret.user-value-e2e",
+        "assert.secret.exec-input"
+      ]
+    },
+    {
+      "id": "K-app-19",
+      "name": "MCP session token verifier",
+      "description": "Builds the MCP token verifier mapping a live session token to identity and expiry.",
+      "labels": [
+        "authenticate.credential.session-token",
+        "build.credential.token-verifier"
+      ]
+    },
+    {
+      "id": "K-app-20",
+      "name": "Answer git credential prompts in tests",
+      "description": "Test helper: waits for pending git credential prompts and answers them with user or secret.",
+      "labels": [
+        "resolve.credential.login-prompts",
+        "resolve.credential.next-prompt"
+      ]
+    },
+    {
+      "id": "K-app-21",
+      "name": "Poll credential popup",
+      "description": "Test helper: polls the prompts service until a git-credential popup appears or is gone.",
+      "labels": [
+        "wait.credential.prompt-entry",
+        "wait.credential.prompt-gone"
+      ]
+    },
+    {
+      "id": "K-app-22",
+      "name": "Git credential prompt flow",
+      "description": "Flow assertions: HTTP basic-auth git ops relay a masked password prompt; wrong secret fails once, cancel or dismiss ends the op.",
+      "labels": [
+        "assert.credential.http-prompt-relay",
+        "assert.credential.http-remote-prompt",
+        "assert.credential.delete-branch-cancel"
+      ]
+    },
+    {
+      "id": "K-app-23",
+      "name": "Credential update reconnects",
+      "description": "Flow assertions: updating a connection's credentials reseals the password and reconnects, surviving relaunch.",
+      "labels": [
+        "assert.credential.paste-survives-restart",
+        "assert.credential.update-reconnects"
+      ]
+    },
+    {
+      "id": "K-app-24",
+      "name": "Read keychain password",
+      "description": "Platform variants of readKeychainPassword: macOS keychain query, refusal elsewhere.",
+      "labels": [
+        "read.credential.keychain-darwin",
+        "read.credential.keychain-unsupported"
+      ]
+    },
+    {
+      "id": "K-app-25",
+      "name": "Restorable after engine restart",
+      "description": "Flow assertions: containers killed by engine or app restart become restorable (or not, for user stops and policy waits).",
+      "labels": [
+        "assert.container.restore-at-launch",
+        "assert.container.restore-casualty",
+        "assert.container.restore-engine-restart",
+        "assert.container.restore-daemon-restart",
+        "assert.container.restore-waiting-policy",
+        "assert.container.restore-user-stop"
+      ]
+    },
+    {
+      "id": "K-app-26",
+      "name": "Restore dismiss",
+      "description": "Flow assertions: dismissing pending restore clears it, conflicts on repeat and survives relaunch.",
+      "labels": [
+        "assert.container.restore-dismiss",
+        "assert.container.restore-dismiss-relaunch"
+      ]
+    },
+    {
+      "id": "K-app-27",
+      "name": "Recreate container",
+      "description": "Flow assertions: recreate keeps name and volumes, applies edits, for running and stopped containers.",
+      "labels": [
+        "assert.container.recreate",
+        "assert.container.recreate-stopped"
+      ]
+    },
+    {
+      "id": "K-app-28",
+      "name": "In-place container update",
+      "description": "Flow assertions: in-place update applies settings in order, stopped containers stay stopped.",
+      "labels": [
+        "assert.container.update-in-place",
+        "assert.container.update-stopped"
+      ]
+    },
+    {
+      "id": "K-app-29",
+      "name": "Stop test container",
+      "description": "Test helper: stops or SIGKILLs a container through the engine client.",
+      "labels": [
+        "close.container.engine-stop",
+        "close.container.sigkill-and-wait"
+      ]
+    },
+    {
+      "id": "K-app-30",
+      "name": "Run throwaway test container",
+      "description": "Test helper: runs a labelled throwaway container (sleeper, shell script, restart policy, disk writer) via the engine client.",
+      "labels": [
+        "spawn.container.sleeper",
+        "spawn.container.shell-script",
+        "spawn.container.restart-policy",
+        "spawn.container.disk-writer"
+      ]
+    },
+    {
+      "id": "K-app-31",
+      "name": "Connection file edits load",
+      "description": "Flow assertions: writing or hand-editing a connection file loads the change.",
+      "labels": [
+        "assert.config.connection-file",
+        "assert.config.sky-color"
+      ]
+    },
+    {
+      "id": "K-app-32",
+      "name": "Patch connection YAML in tests",
+      "description": "Test helper: rewrites mcp keys in the fixture connection YAML and saves through the config service.",
+      "labels": [
+        "patch.config.auto-explain",
+        "patch.config.explain-threshold",
+        "patch.config.mask-review",
+        "patch.config.mcp-exposure",
+        "patch.config.mcp-settings"
+      ]
+    },
+    {
+      "id": "K-app-33",
+      "name": "Bind config query",
+      "description": "Frontend: binds config query options to useQuery on the shared client.",
+      "labels": [
+        "fetch.config.agent-access",
+        "fetch.config.api"
+      ]
+    },
+    {
+      "id": "K-app-34",
+      "name": "Read JetBrains XML config",
+      "description": "Reads DataGrip/JetBrains XML config files (dataSources, local, security) into structs.",
+      "labels": [
+        "read.config.datagrip-local-xml",
+        "read.config.datagrip-shared-xml",
+        "read.config.jetbrains-security-xml"
+      ]
+    },
+    {
+      "id": "K-app-35",
+      "name": "Upsert redact mask rule in tests",
+      "description": "Test helper: upserts a redact mask rule on a fixture column.",
+      "labels": [
+        "save.config.mask-rule",
+        "patch.setting.mask-rule"
+      ]
+    },
+    {
+      "id": "K-app-36",
+      "name": "Throttle or timeout twin connection",
+      "description": "Test helper: creates and connects a twin SQLite connection with timeout/throttle and swaps the fixture to it.",
+      "labels": [
+        "build.fixture.throttled-connection",
+        "build.fixture.timeout-connection",
+        "build.fixture.timeout-fixture"
+      ]
+    },
+    {
+      "id": "K-app-37",
+      "name": "Create fixture MCP connection",
+      "description": "Test helper: creates an MCP connection for the fixture with given modes.",
+      "labels": [
+        "build.fixture.connection",
+        "build.fixture.engine-connection"
+      ]
+    },
+    {
+      "id": "K-app-38",
+      "name": "Seed fixture rows",
+      "description": "Test helper: inserts seed rows into the fixture DB.",
+      "labels": [
+        "build.fixture.marker-row",
+        "build.fixture.people-table"
+      ]
+    },
+    {
+      "id": "K-app-39",
+      "name": "Create object with cleanup drop",
+      "description": "Test helper: creates a scratch object or slow view per engine and drops it at cleanup.",
+      "labels": [
+        "build.fixture.scratch-object",
+        "build.fixture.slow-view"
+      ]
+    },
+    {
+      "id": "K-app-40",
+      "name": "Hostile value table",
+      "description": "Test data: labelled hostile strings for grid filter and clipboard tests.",
+      "labels": [
+        "build.fixture.filter-values",
+        "build.fixture.hostile-strings"
+      ]
+    },
+    {
+      "id": "K-app-41",
+      "name": "Engine setup table",
+      "description": "Test data: per-engine setups for matrix and paging tests.",
+      "labels": [
+        "build.fixture.engine-table",
+        "build.fixture.paging-engines"
+      ]
+    },
+    {
+      "id": "K-app-42",
+      "name": "Restore harness boot",
+      "description": "Boots the restore harness app with fast timing and a stop grace.",
+      "labels": [
+        "build.test-harness.restore-boot",
+        "build.test-harness.restore-boot-grace"
+      ]
+    },
+    {
+      "id": "K-app-43",
+      "name": "Exec fixture boot",
+      "description": "Boots the db MCP fixture with exec options and a helper-token session.",
+      "labels": [
+        "build.test-harness.exec-fixture",
+        "build.test-harness.exemption-fixture"
+      ]
+    },
+    {
+      "id": "K-app-44",
+      "name": "Contract masks and replacements",
+      "description": "Pure: builds contract snapshot options masking volatile fields and replacing paths, ports and ids.",
+      "labels": [
+        "build.snapshot.contract-options",
+        "build.snapshot.edit-contract-options",
+        "build.snapshot.restore-contract-options",
+        "build.snapshot.select-chain-opts",
+        "build.snapshot.url-masks"
+      ]
+    },
+    {
+      "id": "K-app-45",
+      "name": "Page contract summary",
+      "description": "Pure: reduces data pages to contract summaries.",
+      "labels": [
+        "build.snapshot.page-summary",
+        "build.snapshot.page-summaries"
+      ]
+    },
+    {
+      "id": "K-app-46",
+      "name": "Record held item contracts",
+      "description": "Records a held approval item and its approve answer as contract snapshots.",
+      "labels": [
+        "save.snapshot.approval-card",
+        "save.snapshot.exec-review"
+      ]
+    },
+    {
+      "id": "K-app-47",
+      "name": "Audit approval raised",
+      "description": "Stores a pending audit approval row under its call; seam and recorder.",
+      "labels": [
+        "save.log.audit-approval",
+        "save.log.audit-approval-raised"
+      ]
+    },
+    {
+      "id": "K-app-48",
+      "name": "Audit approval resolved",
+      "description": "Closes an audit approval row with outcome and end time; seam and recorder.",
+      "labels": [
+        "patch.log.audit-approval-outcome",
+        "save.log.audit-approval-resolved"
+      ]
+    },
+    {
+      "id": "K-app-49",
+      "name": "Poll op log row status",
+      "description": "Test helper: polls the op log until a row reaches a status.",
+      "labels": [
+        "wait.log.exec-op-row",
+        "wait.log.op-status"
+      ]
+    },
+    {
+      "id": "K-app-50",
+      "name": "Op row by id",
+      "description": "Test helper: returns an op row by id, failing when gone.",
+      "labels": [
+        "load.log.op-row",
+        "search.log.op-row"
+      ]
+    },
+    {
+      "id": "K-app-51",
+      "name": "Poll recorded log stream",
+      "description": "Test helper: polls recorded log events until n lines or stream end.",
+      "labels": [
+        "wait.log.line-count",
+        "wait.log.stream-ended"
+      ]
+    },
+    {
+      "id": "K-app-52",
+      "name": "Hydrate then subscribe store",
+      "description": "Frontend: loads a backend snapshot then subscribes to change pushes. subscribe.credential.git-prompts is listed for its hydrateRelayPrompts sample; its store sample sits in Sync store.",
+      "labels": [
+        "subscribe.setting.ade-layout",
+        "subscribe.setting.app-settings",
+        "subscribe.setting.keep-awake",
+        "subscribe.setting.layout",
+        "subscribe.setting.mobile-access",
+        "subscribe.credential.git-prompts"
+      ]
+    },
+    {
+      "id": "K-app-53",
+      "name": "Sync store",
+      "description": "Frontend Pinia store holding backend status kept in sync with pushes, with actions. subscribe.credential.git-prompts is listed for its store sample; its hydrate sample sits in Hydrate then subscribe store.",
+      "labels": [
+        "sync.setting.app-settings",
+        "sync.setting.keep-awake",
+        "sync.setting.mobile-access",
+        "subscribe.credential.git-prompts"
+      ]
+    },
+    {
+      "id": "K-app-54",
+      "name": "Debounced persist store",
+      "description": "Frontend Pinia store holding layout or mode state, hydrated from pushes and written debounced.",
+      "labels": [
+        "persist.setting.ade-panel-width",
+        "persist.setting.app-mode",
+        "persist.setting.panel-layout"
+      ]
+    },
+    {
+      "id": "K-app-55",
+      "name": "Set locally and schedule debounced write",
+      "description": "Frontend: sets a layout/mode value locally and schedules a debounced backend write.",
+      "labels": [
+        "patch.setting.ade-panel-width",
+        "patch.setting.app-mode",
+        "patch.setting.layout-debounced"
+      ]
+    },
+    {
+      "id": "K-app-56",
+      "name": "Apply pushed snapshot to store",
+      "description": "Frontend: assigns a pushed or loaded snapshot into store state without writing back.",
+      "labels": [
+        "load.setting.ade-panel-width",
+        "load.setting.app-mode",
+        "load.setting.app-settings",
+        "load.setting.remote-layout"
+      ]
+    },
+    {
+      "id": "K-app-57",
+      "name": "Merge layout patches",
+      "description": "Pure: merges two layout patches, later winning.",
+      "labels": [
+        "merge.setting.layout-patch",
+        "merge.setting.mode-sizes-patch"
+      ]
+    },
+    {
+      "id": "K-app-58",
+      "name": "Mobile access mutation",
+      "description": "Frontend: calls a mobile access or keep-awake backend action and stores the returned status.",
+      "labels": [
+        "patch.setting.forget-network",
+        "patch.setting.keep-awake-manual",
+        "patch.setting.mobile-agent-input",
+        "patch.setting.mobile-enabled",
+        "patch.setting.mobile-port",
+        "patch.setting.trust-network",
+        "patch.setting.device-permissions"
+      ]
+    },
+    {
+      "id": "K-app-59",
+      "name": "Set exec rules in tests",
+      "description": "Test helper: replaces or clears the exec rule list in settings.",
+      "labels": [
+        "patch.setting.allow-curl",
+        "patch.setting.exec-rules"
+      ]
+    },
+    {
+      "id": "K-app-60",
+      "name": "Set exec tool settings in tests",
+      "description": "Test helper: patches one exec tool's switch or review classes through settings.",
+      "labels": [
+        "patch.setting.exec-review",
+        "toggle.setting.exec-tool"
+      ]
+    },
+    {
+      "id": "K-app-61",
+      "name": "Apply dbMcp settings in tests",
+      "description": "Test helper: applies a dbMcp settings patch (preview, expensive threshold).",
+      "labels": [
+        "patch.setting.dbmcp",
+        "patch.setting.dbmcp-preview",
+        "patch.setting.expensive-threshold"
+      ]
+    },
+    {
+      "id": "K-app-62",
+      "name": "Approval broker limits",
+      "description": "Replaces approval broker timeout or held caps under the lock.",
+      "labels": [
+        "patch.setting.approval-timeout",
+        "patch.setting.held-result-caps"
+      ]
+    },
+    {
+      "id": "K-app-63",
+      "name": "Exec review decision",
+      "description": "Decides whether exec tool output is held for review and why.",
+      "labels": [
+        "resolve.setting.exec-review",
+        "resolve.setting.exec-review-reason"
+      ]
+    },
+    {
+      "id": "K-app-64",
+      "name": "DB review resolver",
+      "description": "Builds the db review resolver bound to the app preview-responses inherit value.",
+      "labels": [
+        "resolve.setting.review",
+        "resolve.setting.db-review"
+      ]
+    },
+    {
+      "id": "K-app-65",
+      "name": "DB result review hold",
+      "description": "Reports whether a mode or class review setting holds a result.",
+      "labels": [
+        "resolve.setting.result-review",
+        "resolve.setting.mode-review"
+      ]
+    },
+    {
+      "id": "K-app-66",
+      "name": "Permission verdict",
+      "description": "Maps a statement class or declared mode access to deny, prompt or allow.",
+      "labels": [
+        "resolve.setting.class-verdict",
+        "resolve.setting.mode-verdict"
+      ]
+    },
+    {
+      "id": "K-app-67",
+      "name": "Tab environment select",
+      "description": "Frontend: selects the environment for a tab, in memory when incognito, else active.",
+      "labels": [
+        "select.setting.environment-for-tab",
+        "select.setting.tab-environment"
+      ]
+    },
+    {
+      "id": "K-app-68",
+      "name": "Exec wired guard",
+      "description": "Reports whether exec (or git exec) is wired and on.",
+      "labels": [
+        "guard.setting.exec-enabled",
+        "guard.setting.git-exec"
+      ]
+    },
+    {
+      "id": "K-app-69",
+      "name": "DB review per mode assertions",
+      "description": "Flow assertions: reads held for review per mode, declared mode cannot dodge.",
+      "labels": [
+        "assert.setting.review-per-mode",
+        "assert.setting.review-declared-mode"
+      ]
+    },
+    {
+      "id": "K-app-70",
+      "name": "Review setting applies to pending",
+      "description": "E2E: review setting changes read at answer time apply to pending cards.",
+      "labels": [
+        "assert.setting.review-change-waiting",
+        "assert.setting.exec-review-timing"
+      ]
+    }
+  ],
+  "singletons": [
+    "assert.config.connection-form",
+    "assert.config.docker-contexts",
+    "assert.config.explain-threshold",
+    "assert.config.removed-kind",
+    "assert.container.disk-usage",
+    "assert.container.double-restart",
+    "assert.container.edit-spec",
+    "assert.container.images-volumes-networks",
+    "assert.container.lifecycle-actions",
+    "assert.container.no-temp-left",
+    "assert.container.origin",
+    "assert.container.recreate-refusals",
+    "assert.container.recreate-rollback",
+    "assert.container.restore-snapshot-frozen",
+    "assert.container.session-restore",
+    "assert.container.size",
+    "assert.container.update-external-change",
+    "assert.container.update-partial",
+    "assert.container.update-rejects",
+    "assert.log.container-logs-stream",
+    "assert.log.mcp-write-journey",
+    "assert.log.ops-source",
+    "assert.log.script-run-paging",
+    "assert.metric.preconnect-script",
+    "assert.metric.stats-two-windows",
+    "assert.secret.kept-var-reveal",
+    "assert.setting.graph-page-size",
+    "assert.setting.journey-masks",
+    "assert.setting.kept-retention",
+    "assert.snapshot.graph-chunk-frame",
+    "assert.test-harness.e2e-seams",
+    "authenticate.credential.reveal-gate",
+    "build.config.connection-file",
+    "build.config.db-mcp-server",
+    "build.config.environment",
+    "build.config.file-decoder",
+    "build.config.git-tool-set",
+    "build.config.mcp-access-allow",
+    "build.config.restart-policy",
+    "build.config.session-pool",
+    "build.config.stored-connection-file",
+    "build.fixture.api-environment",
+    "build.fixture.checkout-gate-hook",
+    "build.fixture.custom-script",
+    "build.fixture.edit-box",
+    "build.fixture.five-approval-items",
+    "build.fixture.git-remote-feat",
+    "build.fixture.git-remote-pair",
+    "build.fixture.kafka-topic",
+    "build.fixture.mongo-shell-doc",
+    "build.fixture.sqlite-file",
+    "build.fixture.sqs-queue",
+    "build.log.audit-recorder",
+    "build.setting.exec-review",
+    "build.setting.tracking-defaults",
+    "build.setting.tracking-kind-schema",
+    "build.snapshot.filter-labels",
+    "build.snapshot.journey-persisted",
+    "build.test-harness.dbmcp-fixture",
+    "build.test-harness.docker-app",
+    "build.test-harness.engine-matrix",
+    "build.test-harness.exec-cli-fixture",
+    "build.test-harness.exec-setup",
+    "build.test-harness.git-rig",
+    "build.test-harness.git-rig-struct",
+    "build.test-harness.log-capture",
+    "build.test-harness.sqs-rig",
+    "build.test-harness.test-main",
+    "cache.config.tool-set",
+    "cache.secret.per-kind-open",
+    "classify.credential.password-outlook",
+    "classify.secret.kind-scope",
+    "clone.config.environment",
+    "clone.secret.duplicate-under-stem",
+    "close.container.engine-fixtures",
+    "close.snapshot.back-to-latest",
+    "compare.metric.cache-stats",
+    "connect.test-harness.external-session",
+    "connect.test-harness.studio-session",
+    "convert.config.connection-input",
+    "convert.config.file-to-fields",
+    "convert.config.mcp-review",
+    "convert.config.review-file",
+    "copy.secret.sealed-verbatim",
+    "decrypt.secret.auth-gated-reveal",
+    "delete.config.environment",
+    "delete.credential.all-session-tokens",
+    "delete.credential.mobile-device",
+    "delete.credential.session-grant",
+    "delete.credential.session-token",
+    "delete.fixture.kept-variable",
+    "delete.secret.api-config",
+    "delete.secret.copied",
+    "delete.secret.staged-keep",
+    "fetch.metric.agent-usage",
+    "fetch.snapshot.history-viewing",
+    "filter.fixture.engine-kinds",
+    "filter.secret.kept-forms",
+    "filter.secret.re-mask-command",
+    "format.secret.history-value",
+    "group.container.compose-project",
+    "guard.test-harness.perf-opt-in",
+    "list.config.api-environments",
+    "list.log.op-commands",
+    "list.secret.masked-names",
+    "list.secret.saved-and-referenced",
+    "list.secret.saved-names",
+    "list.setting.review-modes",
+    "load.config.exec-rules",
+    "load.config.limit-name",
+    "load.config.mask-set",
+    "load.config.prompt-source",
+    "load.config.review-nil-safe",
+    "load.credential.helper-token",
+    "load.credential.token-record",
+    "load.secret.store",
+    "load.setting.agent-review-class",
+    "load.setting.mcp-modes",
+    "load.setting.mode-panel-sizes",
+    "match.secret.history-masked",
+    "match.secret.history-toggle",
+    "measure.credential.session-tokens",
+    "parse.credential.url-password",
+    "patch.config.form-edits",
+    "patch.credential.connection",
+    "patch.credential.token-record",
+    "patch.log.audit-statement",
+    "patch.setting.agent-review",
+    "patch.setting.exec-defaults",
+    "patch.setting.focus-collection",
+    "patch.setting.layout",
+    "patch.setting.repo-settings",
+    "persist.setting.repo-settings-file",
+    "read.container.name",
+    "read.credential.datagrip-password",
+    "read.log.op-statement",
+    "read.log.ops-recent",
+    "read.log.recorded-stream",
+    "read.log.script-run",
+    "read.metric.container-stats",
+    "read.secret.referenced-names",
+    "read.secret.reveal-with-confirm",
+    "register.config.db-mcp-tools",
+    "register.container.cleanup-remove",
+    "register.credential.session-grant",
+    "register.credential.session-token",
+    "resolve.container.docker-context",
+    "resolve.credential.lookup-order",
+    "resolve.fixture.mask-target",
+    "resolve.setting.connection-access",
+    "resolve.setting.explain-threshold",
+    "resolve.setting.pull-strategy-stored",
+    "route.credential.prompt-window",
+    "save.config.matrix-edit",
+    "save.config.variable-edits",
+    "save.config.variables-matrix",
+    "save.fixture.kept-variable",
+    "save.log.audit-call-finish",
+    "save.log.audit-call-start",
+    "save.secret.api-config",
+    "save.secret.fresh-password-name",
+    "save.secret.script-secrets",
+    "save.secret.variable-value",
+    "save.setting.active-environment",
+    "save.setting.app-mode",
+    "save.setting.app-mode-flush",
+    "save.setting.app-settings",
+    "save.snapshot.contract-masked",
+    "search.config.file-problem",
+    "search.credential.hash-verify",
+    "search.log.op-record-index",
+    "search.secret.name-taken",
+    "search.secret.stem-claimed",
+    "select.config.tool-set-scope",
+    "select.setting.strictest-mode",
+    "spawn.container.postgres",
+    "subscribe.metric.app-metrics",
+    "subscribe.metric.stats-listener",
+    "throttle.metric.emit-on-change",
+    "toggle.secret.row-lock",
+    "toggle.setting.agent-share",
+    "truncate.log.script-bytes",
+    "validate.config.connection-file",
+    "validate.config.connection-mode",
+    "validate.config.fields-mode",
+    "validate.config.identity",
+    "validate.config.limits",
+    "validate.config.mcp-masked",
+    "validate.config.mcp-section",
+    "validate.config.mcp-tables",
+    "validate.config.query-limits",
+    "validate.config.uri-mode",
+    "validate.setting.exec-held-recheck",
+    "wait.test-harness.poll-condition",
+    "wrap.config.stem-check",
+    "write.config.docker-context",
+    "write.credential.git-prompt-answer"
+  ]
+}

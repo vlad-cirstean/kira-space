@@ -1,0 +1,424 @@
+{
+  "capabilities": [
+    {
+      "id": "K-ids-errors-01",
+      "name": "Queue an approval request and block for its outcome",
+      "description": "Request, RequestChoice and RequestInputs: one queue-and-block path, layers differ only in which of choice and typed inputs they return.",
+      "labels": [
+        "wait.result.approval-request",
+        "wait.result.approval-choice",
+        "wait.result.approval-inputs"
+      ]
+    },
+    {
+      "id": "K-ids-errors-02",
+      "name": "Resolve a queued approval request by id",
+      "description": "Approve, Deny, answer and Answer all funnel into resolve/resolveWith: remove the entry, free held bytes and queue item, send the outcome.",
+      "labels": [
+        "confirm.result.approve",
+        "confirm.result.deny",
+        "confirm.result.resolve-outcome",
+        "confirm.result.resolve-with-inputs",
+        "confirm.result.approve-checked",
+        "confirm.result.approval-answer"
+      ]
+    },
+    {
+      "id": "K-ids-errors-03",
+      "name": "Hold a result for response-stage review and wait",
+      "description": "Raise a response-stage approval item for a held run result and wait for the verdict; query and exec variants of one hold path (holdResult).",
+      "labels": [
+        "confirm.result.held-review",
+        "confirm.result.hold-response",
+        "wait.result.response-review",
+        "wait.result.exec-review-hold"
+      ]
+    },
+    {
+      "id": "K-ids-errors-04",
+      "name": "Deliver a result, committing staged keeps",
+      "description": "Hold for review when asked, then commit staged keeps or drop them; exec and query delivery.",
+      "labels": [
+        "write.result.exec-deliver",
+        "write.result.query-delivery"
+      ]
+    },
+    {
+      "id": "K-ids-errors-05",
+      "name": "Look up the held response of a request id",
+      "description": "Returns the held result for a queued response-stage request; broker method and its test-side fetch.",
+      "labels": [
+        "load.result.held-response",
+        "load.result.pending-response"
+      ]
+    },
+    {
+      "id": "K-ids-errors-06",
+      "name": "Build masking and column-review refusal errors",
+      "description": "Pure constructors of dbmcp render refusal errors for masking and unreviewed columns.",
+      "labels": [
+        "build.error.mask-absent",
+        "build.error.mask-columnless-kv",
+        "build.error.mask-rename",
+        "build.error.mask-risky-column",
+        "build.error.mask-risky-syntax",
+        "build.error.masking-refused",
+        "build.error.column-unreviewed"
+      ]
+    },
+    {
+      "id": "K-ids-errors-07",
+      "name": "Build connfiles validation errors by field path",
+      "description": "Pure constructors of validation errors naming a field path with a catalog key.",
+      "labels": [
+        "build.error.field-not-used",
+        "build.error.invalid-field",
+        "build.error.validation"
+      ]
+    },
+    {
+      "id": "K-ids-errors-08",
+      "name": "Build localized connection service errors",
+      "description": "Localized IPC errors for connection service failures.",
+      "labels": [
+        "build.error.connection-not-found",
+        "build.error.uri-required"
+      ]
+    },
+    {
+      "id": "K-ids-errors-09",
+      "name": "Build TanStack query keys",
+      "description": "Pure query-key builders for API studio queries.",
+      "labels": [
+        "build.id.api-file-key",
+        "build.id.history-snapshot-key",
+        "build.id.history-list-key",
+        "build.id.saved-grpc-key",
+        "build.id.saved-request-key",
+        "build.id.variables-key"
+      ]
+    },
+    {
+      "id": "K-ids-errors-10",
+      "name": "Prefix tree ids with id-space marker",
+      "description": "Prefix a collection or item id with its tree id-space marker.",
+      "labels": [
+        "build.id.collection-row-key",
+        "build.id.item-row-key"
+      ]
+    },
+    {
+      "id": "K-ids-errors-11",
+      "name": "Convert between repo id and workspace key",
+      "description": "Map repo id to workspace key and back, for a key or a tab.",
+      "labels": [
+        "convert.id.repo-workspace-key",
+        "convert.id.tab-repo-id",
+        "convert.id.workspace-repo-id"
+      ]
+    },
+    {
+      "id": "K-ids-errors-12",
+      "name": "Resolve the workspace of a tab",
+      "description": "Map a tab or tab kind to its workspace key.",
+      "labels": [
+        "resolve.id.tab-workspace-key",
+        "resolve.id.studio-kind-workspace"
+      ]
+    },
+    {
+      "id": "K-ids-errors-13",
+      "name": "Resolve tab collection or environment id from cache",
+      "description": "Pure lookups of a tab's owning collection or environment id; apiIdsForTab stays apart since it loads data.",
+      "labels": [
+        "resolve.id.collection-for-tab",
+        "resolve.id.environment-for-tab"
+      ]
+    },
+    {
+      "id": "K-ids-errors-14",
+      "name": "Assert an MCP tool result is a refusal with given text",
+      "description": "Test helpers failing unless a tool result is an error carrying expected text.",
+      "labels": [
+        "assert.result.tool-refusal",
+        "assert.result.exec-refused",
+        "assert.result.timeout-refusal",
+        "assert.result.kept-gone-message"
+      ]
+    },
+    {
+      "id": "K-ids-errors-15",
+      "name": "Test held exec output review per exec kind",
+      "description": "Same exec response review scenario across generic, docker and kubectl execs.",
+      "labels": [
+        "assert.result.exec-review",
+        "assert.result.exec-review-cli",
+        "assert.result.exec-review-kube"
+      ]
+    },
+    {
+      "id": "K-ids-errors-16",
+      "name": "Test the reviewResult option on approval items",
+      "description": "Approver-ticked review option on query, already-reviewing and exemption items.",
+      "labels": [
+        "assert.result.review-on-request",
+        "assert.result.review-already-on",
+        "assert.result.review-on-exemption"
+      ]
+    },
+    {
+      "id": "K-ids-errors-17",
+      "name": "Test review settings that hold results",
+      "description": "previewResponses and per-connection review settings decide holding.",
+      "labels": [
+        "assert.result.response-preview",
+        "assert.result.review-per-connection"
+      ]
+    },
+    {
+      "id": "K-ids-errors-18",
+      "name": "Fake limits for exemption tests",
+      "description": "Test fakes naming and tripping a rows or time limit.",
+      "labels": [
+        "mock.result.expensive-limit",
+        "mock.result.timeout-limit"
+      ]
+    },
+    {
+      "id": "K-ids-errors-19",
+      "name": "Map an execute error to a limit hit",
+      "description": "Limit interface Hit and timeout limit's implementation.",
+      "labels": [
+        "map-error.error.exec-limit-hit",
+        "map-error.error.timeout-limit-hit"
+      ]
+    },
+    {
+      "id": "K-ids-errors-20",
+      "name": "Map an engine error to limit refusal, masked or plain tool error",
+      "description": "Browse and query variants of one error-to-result mapping.",
+      "labels": [
+        "map-error.result.limit-failure",
+        "map-error.error.browse-failure"
+      ]
+    },
+    {
+      "id": "K-ids-errors-21",
+      "name": "Map an engine error to a coded tool error result",
+      "description": "toolError and its masked variant maskedToolError (keeps code, replaces driver message).",
+      "labels": [
+        "map-error.result.code-prefixed",
+        "filter.error.masked-message"
+      ]
+    },
+    {
+      "id": "K-ids-errors-22",
+      "name": "Produce audit-safe error text",
+      "description": "Fixed or masked wording stored in the audit trail instead of adapter text.",
+      "labels": [
+        "format.error.audit-coded",
+        "filter.error.audit-refusal"
+      ]
+    },
+    {
+      "id": "K-ids-errors-23",
+      "name": "Return a typed error's own message, else err text",
+      "description": "Unwrap adapter or ipcerr error for its message, falling back to err.Error().",
+      "labels": [
+        "format.error.ipc-message",
+        "map-error.error.adapter-message"
+      ]
+    },
+    {
+      "id": "K-ids-errors-24",
+      "name": "Wrap text as an MCP tool result",
+      "description": "Success or IsError text tool result; refusal returns errResult's tool result only.",
+      "labels": [
+        "wrap.result.mcp-text",
+        "wrap.result.mcp-error-text",
+        "build.result.refusal"
+      ]
+    },
+    {
+      "id": "K-ids-errors-25",
+      "name": "Refuse an unknown script, run or op id",
+      "description": "Error tool results for an id naming no script, run or running op.",
+      "labels": [
+        "build.result.no-run",
+        "build.result.no-script",
+        "build.result.op-not-found"
+      ]
+    },
+    {
+      "id": "K-ids-errors-26",
+      "name": "Refuse when column review cannot vouch",
+      "description": "Pre-run and post-run column review refusals.",
+      "labels": [
+        "build.result.column-review-refusal",
+        "build.result.ran-review-refusal"
+      ]
+    },
+    {
+      "id": "K-ids-errors-27",
+      "name": "Error() returning a fixed or stored message",
+      "description": "Error methods returning one stored or app-authored message.",
+      "labels": [
+        "format.error.masking-refused",
+        "format.error.plan-check",
+        "format.error.message"
+      ]
+    },
+    {
+      "id": "K-ids-errors-28",
+      "name": "Explain a kept variable gone or changed",
+      "description": "Error texts for a kept variable gone or changed while waiting.",
+      "labels": [
+        "format.error.kept-changed",
+        "format.error.kept-gone"
+      ]
+    },
+    {
+      "id": "K-ids-errors-29",
+      "name": "Format connfiles decode problems",
+      "description": "Format file problem text: broken file, invalid edit, line:message signature.",
+      "labels": [
+        "format.error.broken-file",
+        "format.error.invalid-edit",
+        "format.error.problem-signature"
+      ]
+    },
+    {
+      "id": "K-ids-errors-30",
+      "name": "Convert validation errors to decode problems and views",
+      "description": "Wrap a validation error as a problem; copy a problem into a view.",
+      "labels": [
+        "convert.error.decode-problem",
+        "convert.error.problem-view"
+      ]
+    },
+    {
+      "id": "K-ids-errors-31",
+      "name": "Clear store error surfaces",
+      "description": "Reset error surfaces of collections, environments and variables stores.",
+      "labels": [
+        "close.error.collections",
+        "close.error.environments",
+        "delete.error.dismiss-all"
+      ]
+    },
+    {
+      "id": "K-ids-errors-32",
+      "name": "Append a note to a tool result",
+      "description": "Append extra-statement or missing-inputs tail to a result.",
+      "labels": [
+        "patch.result.extra-statements",
+        "patch.result.missing-inputs-tail"
+      ]
+    },
+    {
+      "id": "K-ids-errors-33",
+      "name": "Build the agent result with keep outcome appended",
+      "description": "Build the agent-facing JSON result of a curl or query with keep summary appended.",
+      "labels": [
+        "build.result.api-agent",
+        "build.result.query-agent"
+      ]
+    },
+    {
+      "id": "K-ids-errors-34",
+      "name": "Apply keep staging and select to a result",
+      "description": "Run keep staging and jq select on a rendered query or curl response.",
+      "labels": [
+        "build.result.curl-delivery",
+        "filter.result.query-select-keep"
+      ]
+    },
+    {
+      "id": "K-ids-errors-35",
+      "name": "Word refusals for allow-listed connections",
+      "description": "Tables gate refusals: unreadable allow list, parse or reach failure.",
+      "labels": [
+        "format.error.tables-refusal",
+        "format.error.bad-allow-list"
+      ]
+    },
+    {
+      "id": "K-ids-errors-36",
+      "name": "Decode a browse_table result",
+      "description": "Decode browse count or rows result, failing on tool error.",
+      "labels": [
+        "decode.result.browse-count",
+        "decode.result.browse-rows"
+      ]
+    }
+  ],
+  "singletons": [
+    "assert.error.data-error",
+    "assert.error.ipc-error",
+    "assert.error.missing-container-start",
+    "assert.error.remote-op-kind",
+    "assert.error.repo-deleted",
+    "assert.error.unserved-op-kind",
+    "assert.error.wire-error",
+    "assert.id.op-id-guard",
+    "assert.id.op-ids",
+    "assert.result.engine-query-select",
+    "assert.result.query-keep-only",
+    "assert.result.query-keep-review",
+    "assert.result.query-select",
+    "assert.result.query-select-caps",
+    "assert.result.query-select-errors",
+    "assert.result.query-select-exemption",
+    "assert.result.query-select-gone",
+    "assert.result.query-select-keep",
+    "assert.result.query-select-masked",
+    "assert.result.query-select-review",
+    "assert.result.query-select-schema",
+    "assert.result.review-abandon",
+    "assert.result.review-caps",
+    "assert.result.review-outside-timeout",
+    "assert.result.review-withhold",
+    "assert.result.select-failures-db",
+    "build.id.approval-item",
+    "build.id.nul-joined-key",
+    "build.result.bind-error",
+    "build.result.exec-stopped",
+    "build.result.script-run-view",
+    "build.result.stopped-output",
+    "classify.error.docker-status",
+    "decode.error.sql-errno",
+    "dispatch.result.reveal-outcome",
+    "fetch.result.run-query",
+    "fetch.result.run-query-async",
+    "format.error.connect-state",
+    "format.error.exec-stop",
+    "format.error.input-keep",
+    "format.error.limit-refusal",
+    "format.error.message-text",
+    "format.error.read-only-refusal",
+    "format.error.unknown-column",
+    "format.error.validation",
+    "generate.id.connection-row",
+    "list.error-code.plan-issues",
+    "list.id.subtree-items",
+    "log.error.audit-write",
+    "map-error.error.approval-outcome",
+    "map-error.error.connection-file",
+    "map-error.error-code.extract",
+    "map-error.error-code.not-found-null",
+    "match.error.read-only-refusal",
+    "match.error-code.prefix-regex",
+    "match.id.repo-workspace",
+    "parse.id.exemption-id",
+    "parse.id.harness-run-id",
+    "patch.error.variable-set",
+    "resolve.id.create-target-folder",
+    "resolve.id.tab-history-key",
+    "resolve.id.tab-owners",
+    "resolve.id.visible-workspace",
+    "search.id.secret-variable",
+    "validate.result.held-recheck",
+    "wait.result.channel-timeout",
+    "wrap.error.mcp-panic-recovery"
+  ]
+}

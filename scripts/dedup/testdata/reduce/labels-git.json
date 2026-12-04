@@ -1,0 +1,580 @@
+[
+  {
+    "label": "assert.blame.line-at-rev",
+    "verbObject": "assert.blame",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "blame.line at a rev reads that commit's blob after deletion; past end errors; -x rev E_CONTRACT"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/blame_test.go#TestBlameLineAtRevision@60"
+    ]
+  },
+  {
+    "label": "assert.blame.line-vs-porcelain",
+    "verbObject": "assert.blame",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "blame.line matches git blame --line-porcelain sha, author and summary across three authors"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/blame_test.go#TestBlameLine@14"
+    ]
+  },
+  {
+    "label": "assert.git-commit.copy-values",
+    "verbObject": "assert.git-commit",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "commit.detail returns full sha, subject, body and trailers rebuilding %B; NFC/NFD paths stay distinct"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/copy_values_test.go#TestCopyValues@14"
+    ]
+  },
+  {
+    "label": "assert.git-commit.detail-and-diff",
+    "verbObject": "assert.git-commit",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "commit.detail, fileDiff, file.read and goToTarget match git for rename, binary, NFD, mode and merge"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/detail_test.go#TestCommitDetailAndDiff@62"
+    ]
+  },
+  {
+    "label": "assert.git-commit.graph-first-page",
+    "verbObject": "assert.git-commit",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "First graph page and full paging match git rev-list order, parents and ref decorations"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/graph_test.go#TestGraphFirstPage@14"
+    ]
+  },
+  {
+    "label": "assert.git-commit.graph-fork-order",
+    "verbObject": "assert.git-commit",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Sibling branches from one fork interleave in git date order, each listing the fork as parent"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/graph_test.go#TestGraphForkInterleaveDateOrder@193"
+    ]
+  },
+  {
+    "label": "assert.git-commit.graph-refresh-pages",
+    "verbObject": "assert.git-commit",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Refresh after Show more and an external commit puts it on top and keeps every loaded row"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/graph_test.go#TestGraphRefreshAfterExternalCommit@139"
+    ]
+  },
+  {
+    "label": "assert.git-commit.merge-parent-selector",
+    "verbObject": "assert.git-commit",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "parentIndex 0 and 1 list different merge files; out-of-range index E_BAD_REQUEST"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go#TestCommitDetailMergeParentSelector@48"
+    ]
+  },
+  {
+    "label": "assert.git-commit.stash-flows",
+    "verbObject": "assert.git-commit",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Stash push, list, show, conflicting pop keeps stash, and stash branch restores untracked file"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/ops_local_test.go#TestStashFlows@86"
+    ]
+  },
+  {
+    "label": "assert.git-commit.status-cherry-pick",
+    "verbObject": "assert.git-commit",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "status.get reports an in-progress cherry-pick after a conflicting pick"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/ops_local_test.go#TestStatusInProgressCherryPick@207"
+    ]
+  },
+  {
+    "label": "assert.git-diff.review-mark-concurrent",
+    "verbObject": "assert.git-diff",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "600-path markMany and a concurrent ranged mark both finish with consistent review states"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/misc_test.go#TestReviewMarkManyChunksAndConcurrentMark@315"
+    ]
+  },
+  {
+    "label": "assert.git-diff.review-session",
+    "verbObject": "assert.git-diff",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Review base, files, mark and comments match git and survive reopening the connection"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/misc_test.go#TestReviewSession@204"
+    ]
+  },
+  {
+    "label": "assert.git-diff.working-tree-states",
+    "verbObject": "assert.git-diff",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "status.get counts and dirty paths and working.detail kinds match git status for every dirty state"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/worktree_state_test.go#TestWorkingTreeStates@64"
+    ]
+  },
+  {
+    "label": "assert.git-ref.checkout-autostash",
+    "verbObject": "assert.git-ref",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Dirty checkout preflight offers autoStash; autostash checkout stashes the edit and logs an ok op"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/ops_local_test.go#TestCheckoutDirtyAutostash@27"
+    ]
+  },
+  {
+    "label": "assert.git-ref.checkout-preflight-stale",
+    "verbObject": "assert.git-ref",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Stale switch preflight: clean tree makes no empty stash; outside merge refuses with OperationInProgress"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/preflight_test.go#TestCheckoutPreflightGoesStale@17"
+    ]
+  },
+  {
+    "label": "assert.git-ref.checkout-targets",
+    "verbObject": "assert.git-ref",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Tag or sha detaches, remote branch tracks, diverged local not reset, option-shaped target refused"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/preflight_test.go#TestCheckoutTargets@88"
+    ]
+  },
+  {
+    "label": "assert.git-ref.parallel-ops",
+    "verbObject": "assert.git-ref",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Branch creates on one stream and fetches on another during pushes agree on refs and graph"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/concurrency_test.go#TestParallelOpsOneRepo@17"
+    ]
+  },
+  {
+    "label": "assert.git-ref.write-survives-cancel",
+    "verbObject": "assert.git-ref",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A held checkout still lands after client cancel, disconnect or window close"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go#TestWriteSurvivesCancelAndDisconnect@361"
+    ]
+  },
+  {
+    "label": "assert.remote.fetch-cancel",
+    "verbObject": "assert.remote",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "remote.cancel ends a slow fetch as Cancelled, kills its processes, leaves no lock files, logs it"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/complete_test.go#TestRemoteCancel@23"
+    ]
+  },
+  {
+    "label": "assert.remote.fetch-pull-push",
+    "verbObject": "assert.remote",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Fetch, ff pull, push, protected force push, upstream push, remote delete; diverged merge/rebase pulls"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/remote_test.go#TestRemoteFetchPullPush@54"
+    ]
+  },
+  {
+    "label": "assert.remote.force-lease-seen",
+    "verbObject": "assert.remote",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Lease is the tip the user saw; fetched-not-integrated refused until plain force; release/* needs token"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/remote_test.go#TestForcePushLeaseTipSeen@190"
+    ]
+  },
+  {
+    "label": "assert.remote.force-push-lease",
+    "verbObject": "assert.remote",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Force push refused as LeaseViolation or RemoteRefUpdated when never fetched, unintegrated or stale tip"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/remote_guard_test.go#TestForcePushLeaseGuards@33"
+    ]
+  },
+  {
+    "label": "assert.remote.no-remote-preflight",
+    "verbObject": "assert.remote",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Without a remote, preflights return data, fetch classifies an error and PR lookups stay empty"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/misc_test.go#TestNoRemoteAndPr@373"
+    ]
+  },
+  {
+    "label": "assert.remote.pull-branch-changed",
+    "verbObject": "assert.remote",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Pull for main while other is checked out fails BranchChanged and leaves HEAD alone"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/remote_guard_test.go#TestPullRefusedWhenAnotherBranchIsCheckedOut@116"
+    ]
+  },
+  {
+    "label": "assert.remote.pull-strategies-dirty",
+    "verbObject": "assert.remote",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "ff-only refuses, merge keeps dirty file, rebase reports DirtyWorktree; conflict abort restores HEAD"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/remote_test.go#TestPullStrategiesDirtyTree@296"
+    ]
+  },
+  {
+    "label": "assert.remote.push-non-ff",
+    "verbObject": "assert.remote",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Push behind the remote is a classified rejection, leaves the remote, and repeats identically"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/errors_test.go#TestPushRejectedNonFastForward@50"
+    ]
+  },
+  {
+    "label": "assert.remote.push-refusals",
+    "verbObject": "assert.remote",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Pre-receive hook rejection carries its message; protected branch force push with wrong token refused"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/remote_guard_test.go#TestPushRefusals@83"
+    ]
+  },
+  {
+    "label": "assert.remote.push-upstream-renamed",
+    "verbObject": "assert.remote",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Branch tracking a different remote name pushes there, never a same-name branch; protected gate applies"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/remote_test.go#TestPushUpstreamWithOtherName@258"
+    ]
+  },
+  {
+    "label": "classify.git-diff.review-copy-added",
+    "verbObject": "classify.git-diff",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "review.files lists a copy as added and a rename as renamed with its original path"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/misc_test.go#TestReviewFilesCopyIsAdded@282"
+    ]
+  },
+  {
+    "label": "format.git-commit.first-sha",
+    "verbObject": "format.git-commit",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns the first graph row's sha for messages, or <none> when empty"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/graph_test.go#firstSha@242"
+    ]
+  },
+  {
+    "label": "list.git-commit.search-hit-shas",
+    "verbObject": "list.git-commit",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Collects search hit SHAs from a search.run result, sorted"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/misc_test.go#hitShas@23"
+    ]
+  },
+  {
+    "label": "list.git-ref.refs-list",
+    "verbObject": "list.git-ref",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Reads refs.list for a repo on the rig's stream"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/helpers_test.go#refs@155"
+    ]
+  },
+  {
+    "label": "lock.remote.prompt-disconnect-frees",
+    "verbObject": "lock.remote",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Disconnecting during a credential prompt frees the slot; the other connection prompts and fails auth"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go#TestDisconnectDuringCredentialPromptFreesTheSlot@426"
+    ]
+  },
+  {
+    "label": "lock.remote.single-remote-run",
+    "verbObject": "lock.remote",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Four concurrent fetches admit one; others get OperationInProgress; cancel from another window ends it"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go#TestSimultaneousRemoteRunsAdmitExactlyOne@155"
+    ]
+  },
+  {
+    "label": "lock.remote.slot-outlives-disconnect",
+    "verbObject": "lock.remote",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Disconnecting mid-fetch keeps the remote slot busy until the fetch ends; no git process left"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go#TestDisconnectDuringRemoteOpKeepsTheSlotUntilItEnds@397"
+    ]
+  },
+  {
+    "label": "lock.remote.write-during-fetch",
+    "verbObject": "lock.remote",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Checkout runs during a fetch while a second fetch is refused in progress"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go#TestLocalWriteAndRemoteOpAreNotMutuallyExclusive@211"
+    ]
+  },
+  {
+    "label": "measure.git-diff.review-perf",
+    "verbObject": "measure.git-diff",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opt-in probe logs review base, files, marks, comments and file-open timings on a PR-sized branch"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/review_perf_test.go#TestReviewPerf@19"
+    ]
+  },
+  {
+    "label": "mock.remote.git-http-auth",
+    "verbObject": "mock.remote",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Serves git http-backend over CGI behind basic auth on a loopback port, counting auth challenges"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/credential_test.go#smartHTTP@21"
+    ]
+  },
+  {
+    "label": "mock.remote.slow-upload-pack",
+    "verbObject": "mock.remote",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Installs an upload-pack wrapper that touches a marker then sleeps secs before serving fetches"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go#slowFetch@127"
+    ]
+  },
+  {
+    "label": "paginate.git-commit.graph-all",
+    "verbObject": "paginate.git-commit",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Pages the graph like the UI: drain stream, loadMore until exhausted; returns every row in order"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/helpers_test.go#graphAll@62"
+    ]
+  },
+  {
+    "label": "paginate.git-commit.graph-to-end",
+    "verbObject": "paginate.git-commit",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Show-more paging to the end yields git's order with no gaps or duplicates; status exhausted"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/graph_test.go#TestGraphPagesToEnd@94"
+    ]
+  },
+  {
+    "label": "paginate.git-commit.stored-page-size",
+    "verbObject": "paginate.git-commit",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "graph.loadMore without pageSize loads the repo's stored page size"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/graphstream_test.go#TestGraphLoadMoreHonorsStoredPageSize@130"
+    ]
+  },
+  {
+    "label": "parse.diff-hunk.unified-header",
+    "verbObject": "parse.diff-hunk",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Regex capturing old and new start and optional line counts from unified diff @@ headers"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/detail_test.go#hunkRe@51"
+    ]
+  },
+  {
+    "label": "parse.git-diff.name-status",
+    "verbObject": "parse.git-diff",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Parses git diff --name-status -M -z between two commits into kind, path and rename source"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/detail_test.go#gitNameStatus@30"
+    ]
+  },
+  {
+    "label": "read.git-ref.bound-head",
+    "verbObject": "read.git-ref",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Reads the checked-out branch name through the window-bound Git service"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/bound_writes_test.go#boundHead@24"
+    ]
+  },
+  {
+    "label": "read.git-ref.branch-ahead-behind",
+    "verbObject": "read.git-ref",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Reads ahead and behind counts of a branch from a refs.list result"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/remote_test.go#trackOf@36"
+    ]
+  },
+  {
+    "label": "resolve.git-ref.plan-git",
+    "verbObject": "resolve.git-ref",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Seam that resolves and refuses a git call before it runs",
+      "Forwards PlanGit to the bound implementation, erroring when unbound"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_git.go#PlanGit@32",
+      "apps/kira-space/internal/dbmcp/exec_git.go#PlanGit@65"
+    ]
+  },
+  {
+    "label": "search.git-commit.history-oracle",
+    "verbObject": "search.git-commit",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "search.run message, author, sha-prefix and regex hits match git log on a 2500-commit history"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/misc_test.go#TestSearchHistory@39"
+    ]
+  }
+]

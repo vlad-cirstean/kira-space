@@ -1,0 +1,268 @@
+{
+  "capabilities": [
+    {
+      "id": "K-fs-process-01",
+      "name": "Worktree add/remove preflight guards",
+      "description": "Adds or removes a git worktree after a preflight that refuses conflicts, dirty, locked, main or current worktrees and leaves nothing behind on refusal.",
+      "labels": [
+        "assert.directory.worktree-add-conflict",
+        "assert.directory.worktree-add-modes",
+        "assert.directory.worktree-add-remove",
+        "assert.directory.worktree-remove-inline",
+        "guard.directory.worktree-remove-blockers"
+      ]
+    },
+    {
+      "id": "K-fs-process-02",
+      "name": "S3 save keeps object metadata",
+      "description": "Saves an edited S3 object keeping content type, metadata and ACL, refusing a replaced object or unreadable ACL until confirmed.",
+      "labels": [
+        "assert.file.s3-edit-metadata",
+        "assert.file.s3-acl-unreadable"
+      ]
+    },
+    {
+      "id": "K-fs-process-03",
+      "name": "S3 transfer safety",
+      "description": "Moves bytes between a local file and an S3 object safely: verbatim keys, no overwrite, final rename, hostile keys contained.",
+      "labels": [
+        "assert.file.s3-download-safety",
+        "assert.file.s3-upload-keys"
+      ]
+    },
+    {
+      "id": "K-fs-process-04",
+      "name": "Exec run with keep and held review",
+      "description": "Runs an exec command under an op row, applies select and keep, and holds results and writes (kept values, redirects) until the user reviews and sends.",
+      "labels": [
+        "spawn.process.exec-run",
+        "assert.process.exec-kept",
+        "assert.process.exec-review-chain",
+        "assert.process.held-writes-exec",
+        "assert.process.exec-kube-select",
+        "assert.file.exec-redirect-review"
+      ]
+    },
+    {
+      "id": "K-fs-process-05",
+      "name": "Cancel running operation by id",
+      "description": "Stops one running exec run, script run or adapter operation by id, reporting not found or false when it is not running.",
+      "labels": [
+        "delete.process.cancel-op",
+        "delete.process.cancel-operation",
+        "delete.process.cancel-script-run",
+        "delete.process.stop-exec",
+        "delete.process.stop-script-run",
+        "assert.process.cancel-script-run"
+      ]
+    },
+    {
+      "id": "K-fs-process-06",
+      "name": "List running operations",
+      "description": "Lists running exec runs, adapter operations and live script runs of a task or session, nil when the control is not wired.",
+      "labels": [
+        "list.process.live-runs",
+        "list.process.live-script-runs",
+        "list.process.operations",
+        "list.process.running-exec",
+        "list.process.running-ops",
+        "list.process.session-exec"
+      ]
+    },
+    {
+      "id": "K-fs-process-07",
+      "name": "Run script through agent tool",
+      "description": "Validates args, plans and approves a script run, starts it (refusing a script changed since planning) and returns output, a run id or paged logs.",
+      "labels": [
+        "spawn.process.run-script-tool",
+        "spawn.process.script-run",
+        "assert.process.script-run-approval",
+        "assert.process.script-run-long",
+        "assert.process.script-run-logs"
+      ]
+    },
+    {
+      "id": "K-fs-process-08",
+      "name": "Wait for script run end",
+      "description": "Waits for a script run to end, bounded by ctx or a duration, and returns its state.",
+      "labels": [
+        "wait.process.script-run",
+        "wait.process.script-run-bounded"
+      ]
+    },
+    {
+      "id": "K-fs-process-09",
+      "name": "Pre-connect script as operation",
+      "description": "Runs the pre-connect script or delay as a tracked op ending before connect; cancel, quit and failures stop it and surface.",
+      "labels": [
+        "spawn.process.preconnect-op",
+        "assert.process.preconnect-op",
+        "assert.process.preconnect-delay",
+        "assert.process.preconnect-quit-kill"
+      ]
+    },
+    {
+      "id": "K-fs-process-10",
+      "name": "Pre-connect exit handling",
+      "description": "Registers and runs the handler for a pre-connect script exit: disconnect async and emit an error state with exit code, signal and stderr tail.",
+      "labels": [
+        "dispatch.process.preconnect-exit",
+        "subscribe.process.preconnect-exit"
+      ]
+    },
+    {
+      "id": "K-fs-process-11",
+      "name": "Gated command spawn",
+      "description": "Decides a command against rules, asks approval when needed, rechecks rules, then spawns it with a minimal env and capped output.",
+      "labels": [
+        "spawn.process.kubectl",
+        "spawn.process.outside-command",
+        "spawn.process.registered-cli",
+        "spawn.process.task-git"
+      ]
+    },
+    {
+      "id": "K-fs-process-12",
+      "name": "Save file text against base hash",
+      "description": "Writes config or script file text with a base-hash conflict check, then returns or caches the new detail.",
+      "labels": [
+        "save.file.connection-text",
+        "save.file.api-config",
+        "write.file.script-file"
+      ]
+    },
+    {
+      "id": "K-fs-process-13",
+      "name": "Read file text and hash detail",
+      "description": "Reads one config or script file's text and hash, with its id, problems and secret views where present.",
+      "labels": [
+        "read.file.connection-detail",
+        "load.file.connection-detail",
+        "fetch.file.api-config",
+        "read.file.script-file"
+      ]
+    },
+    {
+      "id": "K-fs-process-14",
+      "name": "Create connection file at free stem",
+      "description": "Writes a new or copied connection file under a free stem, retrying name races, and returns the projected row.",
+      "labels": [
+        "save.file.connection-create",
+        "save.file.connection-new",
+        "clone.file.connection"
+      ]
+    },
+    {
+      "id": "K-fs-process-15",
+      "name": "Delete connection file and reload",
+      "description": "Removes a connection file (refusing one backing a live connection when orphan-only) and reloads; missing file is fine.",
+      "labels": [
+        "delete.file.connection",
+        "delete.file.orphan-connection"
+      ]
+    },
+    {
+      "id": "K-fs-process-16",
+      "name": "Reload connections folder",
+      "description": "Lists the connections folder entries, records problems, flushes changes, and watches the folder for later reloads.",
+      "labels": [
+        "load.directory.connections-reload",
+        "watch.directory.connections",
+        "list.file.connections-view"
+      ]
+    },
+    {
+      "id": "K-fs-process-17",
+      "name": "Find JetBrains config dirs",
+      "description": "Lists ranked JetBrains IDE config dirs holding credential markers for a created-in product.",
+      "labels": [
+        "search.directory.config-candidates",
+        "search.directory.ide-config"
+      ]
+    },
+    {
+      "id": "K-fs-process-18",
+      "name": "Open repo on stream",
+      "description": "Test helper calling repo.open on a stream and returning the repo summary.",
+      "labels": [
+        "open.directory.repo-on-stream",
+        "open.directory.rig-repo"
+      ]
+    },
+    {
+      "id": "K-fs-process-19",
+      "name": "Path existence predicate",
+      "description": "Reports whether a path exists (optionally not a directory).",
+      "labels": [
+        "match.file.exists",
+        "match.file.regular-file"
+      ]
+    },
+    {
+      "id": "K-fs-process-20",
+      "name": "Open file tab",
+      "description": "Opens files as repo or local file tabs in the files window.",
+      "labels": [
+        "open.file.opened-target",
+        "open.file.pending-files"
+      ]
+    },
+    {
+      "id": "K-fs-process-21",
+      "name": "Export collection to file",
+      "description": "Exports a collection to a file (Postman JSON), noting stripped secrets and skipped items.",
+      "labels": [
+        "write.file.export-collection",
+        "write.file.postman-export"
+      ]
+    }
+  ],
+  "singletons": [
+    "assert.file.no-temp-left",
+    "assert.process.exec-stop",
+    "assert.process.exec-vars",
+    "assert.process.install-without-cli",
+    "assert.pty.exec-session",
+    "assert.temp-dir.stale-askpass-ignored",
+    "build.directory.connection-loader",
+    "build.file.fifo",
+    "classify.directory.candidate-rank",
+    "delete.file.environment",
+    "filter.env.child-env",
+    "list.file.protected-files",
+    "load.directory.connections",
+    "load.directory.repo-import-folder",
+    "lock.file.sqlite-exclusive",
+    "lock.file.sqlite-release",
+    "match.directory.ide-config-markers",
+    "measure.process.git-under-dir",
+    "measure.process.inotify-watches",
+    "mock.process.claude-installer",
+    "mock.process.kubectl-get-pods",
+    "patch.file.move-away",
+    "patch.file.validated-edit",
+    "patch.process.new-process-group",
+    "read.file.bounded-xml",
+    "read.file.postman-import",
+    "read.file.s3-object",
+    "read.pty.exec-output",
+    "resolve.directory.build-code-prefixes",
+    "resolve.directory.idea-dir",
+    "resolve.directory.jetbrains-config-root",
+    "resolve.directory.repo-open-shapes",
+    "resolve.directory.working-dir",
+    "resolve.env.exec-path",
+    "search.file.adjacent-review-file",
+    "search.file.byte-content",
+    "search.file.stem-taken",
+    "select.file.review-file",
+    "spawn.process.detached-editor",
+    "spawn.process.git-real-dates",
+    "spawn.process.run-git",
+    "wait.process.group-gone",
+    "wait.process.pid-file",
+    "write.file.api-environment",
+    "write.file.s3-object",
+    "write.pty.exec-input"
+  ]
+}

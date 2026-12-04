@@ -1,0 +1,1394 @@
+[
+  {
+    "label": "assert.directory.worktree-add-conflict",
+    "verbObject": "assert.directory",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Worktree add of a checked-out branch is blocked in preflight, fails classified, leaves no directory"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/errors_test.go#TestWorktreeAddBranchCheckedOutElsewhere@71"
+    ]
+  },
+  {
+    "label": "assert.directory.worktree-add-modes",
+    "verbObject": "assert.directory",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Worktree add in every mode; blockers refuse creating nothing; outside-deleted dir lists prunable"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/worktree_state_test.go#TestWorktreeAddModesBlockersAndPrunable@242"
+    ]
+  },
+  {
+    "label": "assert.directory.worktree-add-remove",
+    "verbObject": "assert.directory",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Worktree add lists it; duplicate add blocked; dirty remove refused; clean remove deletes it"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/ops_local_test.go#TestWorktreeAddRemove@146"
+    ]
+  },
+  {
+    "label": "assert.directory.worktree-remove-inline",
+    "verbObject": "assert.directory",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Clean worktree removes; dirty needs token and keeps files until confirmed; locked refused naming reason"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/worktree_remove_test.go#TestWorktreeRemoveInline@14"
+    ]
+  },
+  {
+    "label": "assert.file.exec-redirect-review",
+    "verbObject": "assert.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A > FILE redirect writes only after review; denied or abandoned holds leave no file"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_redirect_review_test.go#TestExecRedirectWaitsForReview@14"
+    ]
+  },
+  {
+    "label": "assert.file.no-temp-left",
+    "verbObject": "assert.file",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Fails when the directory holds any dotfile left by a partial write"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/s3_transfer_test.go#noPartials@34"
+    ]
+  },
+  {
+    "label": "assert.file.s3-acl-unreadable",
+    "verbObject": "assert.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "An unreadable ACL refuses the save with E_CONFLICT until confirmed"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/s3_object_test.go#TestS3EditWarnsWhenACLUnreadable@141"
+    ]
+  },
+  {
+    "label": "assert.file.s3-download-safety",
+    "verbObject": "assert.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Download bytes equal the object, replace at final rename, a hostile key stays inside"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/s3_transfer_test.go#TestS3DownloadSafety@44"
+    ]
+  },
+  {
+    "label": "assert.file.s3-edit-metadata",
+    "verbObject": "assert.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A save keeps content type and metadata, versions and refuses a replaced object; records contract"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/s3_object_test.go#TestS3EditKeepsMetadataAndRefusesChangedObject@48"
+    ]
+  },
+  {
+    "label": "assert.file.s3-upload-keys",
+    "verbObject": "assert.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Odd keys upload verbatim, existing key is refused, bad sources fail before any request"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/s3_transfer_test.go#TestS3UploadKeysAndRefusals@143"
+    ]
+  },
+  {
+    "label": "assert.process.cancel-script-run",
+    "verbObject": "assert.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "operations lists and cancels a running custom script run"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/ops_test.go#TestDbMcpCancelScriptRun@180"
+    ]
+  },
+  {
+    "label": "assert.process.exec-kept",
+    "verbObject": "assert.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Exec keeps values per session scope and reads them in later calls"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_kept_test.go#TestE2EExecKept@18"
+    ]
+  },
+  {
+    "label": "assert.process.exec-kube-select",
+    "verbObject": "assert.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "kubectl output narrowed by select, kept, then used by a later curl as a secret"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_kube_test.go#TestE2EExecKubeSelect@20"
+    ]
+  },
+  {
+    "label": "assert.process.exec-review-chain",
+    "verbObject": "assert.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "User sees held exec result and pending keep; kept value lands only on Send"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_review_chain_test.go#TestE2EExecReviewChain@19"
+    ]
+  },
+  {
+    "label": "assert.process.exec-stop",
+    "verbObject": "assert.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Stop ends an exec process group, even ignoring SIGTERM, time cap applies, agent gets partial output"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_stop_test.go#TestExecStop@23"
+    ]
+  },
+  {
+    "label": "assert.process.exec-vars",
+    "verbObject": "assert.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Saved plain and secret variables fill an exec curl"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_vars_test.go#TestE2EExecVars@19"
+    ]
+  },
+  {
+    "label": "assert.process.held-writes-exec",
+    "verbObject": "assert.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A value an exec call keeps is staged while held and stored only on Send"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_held_writes_exec_test.go#TestE2EHeldWritesExec@28"
+    ]
+  },
+  {
+    "label": "assert.process.install-without-cli",
+    "verbObject": "assert.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "InstallAgent reports notFound and status shows probed paths and a copyable command"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#TestInstallAgentWithoutCli@303"
+    ]
+  },
+  {
+    "label": "assert.process.preconnect-delay",
+    "verbObject": "assert.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Pre-connect delay holds connect and is counted in the op; cancel and errors handled"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/preconnect_test.go#TestSQLitePreconnectDelay@113"
+    ]
+  },
+  {
+    "label": "assert.process.preconnect-op",
+    "verbObject": "assert.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "A pre-connect script shows as an op ending before connect; failures surface"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/preconnect_test.go#TestSQLitePreconnectOp@49"
+    ]
+  },
+  {
+    "label": "assert.process.preconnect-quit-kill",
+    "verbObject": "assert.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Quitting mid-delay of a dialog Test kills its pre-connect script"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/preconnect_test.go#TestSQLiteTestPreconnectKilledOnQuit@203"
+    ]
+  },
+  {
+    "label": "assert.process.script-run-approval",
+    "verbObject": "assert.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Prompt-mode script waits for approval, masks secret param, refuses after an edit since preview"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#TestDbMcpScriptApproval@238"
+    ]
+  },
+  {
+    "label": "assert.process.script-run-logs",
+    "verbObject": "assert.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Agent lists exposed scripts, runs one, pages tail/head/contains logs, cancels; hidden runs stay hidden"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#TestDbMcpScriptRunAndLogs@99"
+    ]
+  },
+  {
+    "label": "assert.process.script-run-long",
+    "verbObject": "assert.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Long-mode script returns a run id at once; output polls while running; records contracts"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#TestDbMcpScriptLongRunning@332"
+    ]
+  },
+  {
+    "label": "assert.pty.exec-session",
+    "verbObject": "assert.pty",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Exec session echoes, resizes, reports exit code; close is idempotent; stopped container refused"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dockerflow/streams_test.go#TestExecSession@138"
+    ]
+  },
+  {
+    "label": "assert.temp-dir.stale-askpass-ignored",
+    "verbObject": "assert.temp-dir",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Fetch succeeds with a stale kira-askpass directory in TMPDIR"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/remote_guard_test.go#TestFetchIgnoresStaleAskpassDirectory@150"
+    ]
+  },
+  {
+    "label": "build.directory.connection-loader",
+    "verbObject": "build.directory",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Builds the loader with its decoder and a configfs folder projecting into the DB"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#New@68"
+    ]
+  },
+  {
+    "label": "build.file.fifo",
+    "verbObject": "build.file",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Creates a named pipe with mode 0600"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/mkfifo_test.go#syscallMkfifo@5"
+    ]
+  },
+  {
+    "label": "classify.directory.candidate-rank",
+    "verbObject": "classify.directory",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Ranks a product folder: wanted product 0, DataGrip 1, anything else 2"
+    ],
+    "ids": [
+      "apps/kira-space/internal/datagrip/configdir.go#candidateRank@76"
+    ]
+  },
+  {
+    "label": "clone.file.connection",
+    "verbObject": "clone.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Copies the file to a free -copy stem with its own secret copies, retrying name races up to 3"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#Duplicate@574"
+    ]
+  },
+  {
+    "label": "delete.file.connection",
+    "verbObject": "delete.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Removes the connection file and reloads; an already missing file is fine"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#Delete@638"
+    ]
+  },
+  {
+    "label": "delete.file.environment",
+    "verbObject": "delete.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Deletes an environment and its file through the mutation"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/variables.ts#deleteEnvironment@180"
+    ]
+  },
+  {
+    "label": "delete.file.orphan-connection",
+    "verbObject": "delete.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Removes a file with no connection row, refusing one that backs a connection, then reloads"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/lifecycle.go#DeleteFile@13"
+    ]
+  },
+  {
+    "label": "delete.process.cancel-op",
+    "verbObject": "delete.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Interface: cancels one running operation by id, reporting whether it stopped"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/ops_tools.go#CancelRunning@16"
+    ]
+  },
+  {
+    "label": "delete.process.cancel-operation",
+    "verbObject": "delete.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Stops a matching exec run, script run or exposed adapter op, else not found"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/ops_tools.go#cancelOperation@158"
+    ]
+  },
+  {
+    "label": "delete.process.cancel-script-run",
+    "verbObject": "delete.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Stops a live script run by id, else not found"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/ops_tools.go#cancelScriptRun@189"
+    ]
+  },
+  {
+    "label": "delete.process.stop-exec",
+    "verbObject": "delete.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Interface: stops one exec run, false when not running"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/ops_tools.go#StopExec@29"
+    ]
+  },
+  {
+    "label": "delete.process.stop-script-run",
+    "verbObject": "delete.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Interface: stops one script run"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/ops_tools.go#Stop@43"
+    ]
+  },
+  {
+    "label": "dispatch.process.preconnect-exit",
+    "verbObject": "dispatch.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Disconnects the adapter async and emits an error state naming exit code, signal and stderr tail"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connections/service.go#onPreconnectExit@182"
+    ]
+  },
+  {
+    "label": "fetch.file.api-config",
+    "verbObject": "fetch.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Queries one collection or environment file text and hash; disabled while no file is named"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/apiFileQueries.ts#useApiFile@12"
+    ]
+  },
+  {
+    "label": "filter.env.child-env",
+    "verbObject": "filter.env",
+    "count": 2,
+    "generic": 2,
+    "sample": [
+      "Returns process env with git variables scrubbed",
+      "Returns process env unchanged"
+    ],
+    "ids": [
+      "apps/kira-space/internal/editorlaunch/start_unix.go#childEnv@16",
+      "apps/kira-space/internal/editorlaunch/start_windows.go#childEnv@15"
+    ]
+  },
+  {
+    "label": "guard.directory.worktree-remove-blockers",
+    "verbObject": "guard.directory",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Main, current, open-elsewhere and locked worktrees refuse removal; dirtied-after-preflight needs fresh token"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/worktree_state_test.go#TestWorktreeRemoveBlockersAndRecheck@153"
+    ]
+  },
+  {
+    "label": "list.file.connections-view",
+    "verbObject": "list.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Refreshes problems, lists files with ids, names and problems, plus secret views and storage status"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#View@250"
+    ]
+  },
+  {
+    "label": "list.file.protected-files",
+    "verbObject": "list.file",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Seam listing the task's Kira-owned paths",
+      "Forwards ProtectedFiles to the bound implementation, nil when unbound"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_git.go#ProtectedFiles@37",
+      "apps/kira-space/internal/dbmcp/exec_git.go#ProtectedFiles@83"
+    ]
+  },
+  {
+    "label": "list.process.live-runs",
+    "verbObject": "list.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns live script runs, nil when runs control is not wired"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/ops_tools.go#liveRuns@135"
+    ]
+  },
+  {
+    "label": "list.process.live-script-runs",
+    "verbObject": "list.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Interface: lists running or waiting script runs"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/ops_tools.go#Live@42"
+    ]
+  },
+  {
+    "label": "list.process.operations",
+    "verbObject": "list.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Lists exec runs, exposed adapter ops and live script runs with elapsed ms"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/ops_tools.go#listOperations@91"
+    ]
+  },
+  {
+    "label": "list.process.running-exec",
+    "verbObject": "list.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Interface: lists stoppable exec runs of a task"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/ops_tools.go#RunningExec@27"
+    ]
+  },
+  {
+    "label": "list.process.running-ops",
+    "verbObject": "list.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Interface: lists running adapter operations"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/ops_tools.go#RunningOps@15"
+    ]
+  },
+  {
+    "label": "list.process.session-exec",
+    "verbObject": "list.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Lists running exec runs of the caller task, nil when not wired"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/ops_tools.go#runningExec@150"
+    ]
+  },
+  {
+    "label": "load.directory.connections",
+    "verbObject": "load.directory",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the connections folder path"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#Dir@79"
+    ]
+  },
+  {
+    "label": "load.directory.connections-reload",
+    "verbObject": "load.directory",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Lists folder entries, records their problems, flushes pending changes"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#Reload@115"
+    ]
+  },
+  {
+    "label": "load.directory.repo-import-folder",
+    "verbObject": "load.directory",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the scan folder that imported a repo, undefined when added singly or on error"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/coderepos.ts#importFolderOf@99"
+    ]
+  },
+  {
+    "label": "load.file.connection-detail",
+    "verbObject": "load.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Looks up a folder entry and returns its detail, else not-found"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#File@386"
+    ]
+  },
+  {
+    "label": "lock.file.sqlite-exclusive",
+    "verbObject": "lock.file",
+    "count": 2,
+    "generic": 2,
+    "sample": [
+      "Holds BEGIN EXCLUSIVE on a SQLite file from a second connection until released",
+      "Holds a second-client SQLite handle and connection keeping an exclusive transaction"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/second_client_test.go#openLocker@214",
+      "apps/kira-space/internal/flows/dbflow/second_client_test.go#locker@207"
+    ]
+  },
+  {
+    "label": "lock.file.sqlite-release",
+    "verbObject": "lock.file",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Rolls back and closes the locker connection; idempotent"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/second_client_test.go#release@232"
+    ]
+  },
+  {
+    "label": "match.directory.ide-config-markers",
+    "verbObject": "match.directory",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Reports whether a dir holds c.kdbx or options/security.xml"
+    ],
+    "ids": [
+      "apps/kira-space/internal/datagrip/configdir.go#looksLikeIDEConfigDir@87"
+    ]
+  },
+  {
+    "label": "match.file.exists",
+    "verbObject": "match.file",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns a predicate reporting whether a path exists, for polling"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go#fileExists@139"
+    ]
+  },
+  {
+    "label": "match.file.regular-file",
+    "verbObject": "match.file",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Reports whether a path exists and is not a directory"
+    ],
+    "ids": [
+      "apps/kira-space/internal/editorlaunch/locate.go#isFile@22"
+    ]
+  },
+  {
+    "label": "measure.process.git-under-dir",
+    "verbObject": "measure.process",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Counts /proc processes named git whose cwd is the directory or below it"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go#gitProcessesUnder@287"
+    ]
+  },
+  {
+    "label": "measure.process.inotify-watches",
+    "verbObject": "measure.process",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Counts this process's inotify watches by reading /proc/self/fd links and fdinfo wd lines"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/perf_test.go#inotifyWatchCount@259"
+    ]
+  },
+  {
+    "label": "mock.process.claude-installer",
+    "verbObject": "mock.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns an MCP installer that finds no claude and fails if it spawns"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#noClaude@250"
+    ]
+  },
+  {
+    "label": "mock.process.kubectl-get-pods",
+    "verbObject": "mock.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns a fake-agent scenario answering kubectl get pods with one pod"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_review_test.go#fakeagentScenario@313"
+    ]
+  },
+  {
+    "label": "open.directory.repo-on-stream",
+    "verbObject": "open.directory",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Calls repo.open on a stream and fails unless the result is ok with a repo summary"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/helpers_test.go#openOn@45"
+    ]
+  },
+  {
+    "label": "open.directory.rig-repo",
+    "verbObject": "open.directory",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens a repo directory on the rig's stream and returns its summary"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/helpers_test.go#open@40"
+    ]
+  },
+  {
+    "label": "open.file.opened-target",
+    "verbObject": "open.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens a target as a repo file tab or local file tab, revealing line and column"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/openedFiles.ts#openTarget@7"
+    ]
+  },
+  {
+    "label": "open.file.pending-files",
+    "verbObject": "open.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Opens every file waiting for the files window, logging failure"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/openedFiles.ts#openPendingFiles@18"
+    ]
+  },
+  {
+    "label": "patch.file.move-away",
+    "verbObject": "patch.file",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Renames a file to a .away sibling so readers fail; returns a restore that renames it back"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/unreachable_test.go#vanish@18"
+    ]
+  },
+  {
+    "label": "patch.file.validated-edit",
+    "verbObject": "patch.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Refuses broken files, applies the edit, rejects invalid output, saves with one retry on conflict"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#editLocked@665"
+    ]
+  },
+  {
+    "label": "patch.process.new-process-group",
+    "verbObject": "patch.process",
+    "count": 2,
+    "generic": 2,
+    "sample": [
+      "Sets Setpgid so the child runs in its own process group",
+      "Sets CREATE_NEW_PROCESS_GROUP so the child runs in its own group"
+    ],
+    "ids": [
+      "apps/kira-space/internal/editorlaunch/start_unix.go#detach@13",
+      "apps/kira-space/internal/editorlaunch/start_windows.go#detach@11"
+    ]
+  },
+  {
+    "label": "read.file.bounded-xml",
+    "verbObject": "read.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Reads a file up to the 8 MiB project cap; missing file returns nil, oversize errors"
+    ],
+    "ids": [
+      "apps/kira-space/internal/datagrip/datasources.go#readBoundedXML@210"
+    ]
+  },
+  {
+    "label": "read.file.connection-detail",
+    "verbObject": "read.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Reads file text and hash, attaches id, problem and views of its referenced secrets"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#detail@397"
+    ]
+  },
+  {
+    "label": "read.file.postman-import",
+    "verbObject": "read.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Picks Postman files, imports them, stores the report, selects the first collection, re-lists"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts#importPostman@670"
+    ]
+  },
+  {
+    "label": "read.file.s3-object",
+    "verbObject": "read.file",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Gets an object through the fixture client and returns its body as text"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/s3_object_test.go#s3Body@35"
+    ]
+  },
+  {
+    "label": "read.file.script-file",
+    "verbObject": "read.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Reads a script run file view via the bridge"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/customScripts.ts#readFile@70"
+    ]
+  },
+  {
+    "label": "read.pty.exec-output",
+    "verbObject": "read.pty",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Decodes base64 output and exit code of one exec terminal from events recorded since a mark"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dockerflow/helpers_test.go#execOut@86"
+    ]
+  },
+  {
+    "label": "resolve.directory.build-code-prefixes",
+    "verbObject": "resolve.directory",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Lookup table from JetBrains build-code prefix to product config folder prefix"
+    ],
+    "ids": [
+      "apps/kira-space/internal/datagrip/configdir.go#productPrefixByBuildCode@16"
+    ]
+  },
+  {
+    "label": "resolve.directory.idea-dir",
+    "verbObject": "resolve.directory",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Accepts a project or .idea dir and returns the .idea dir holding dataSources.xml, else errors"
+    ],
+    "ids": [
+      "apps/kira-space/internal/datagrip/datasources.go#resolveIdeaDir@183"
+    ]
+  },
+  {
+    "label": "resolve.directory.jetbrains-config-root",
+    "verbObject": "resolve.directory",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns the per-OS JetBrains config root under the home dir (macOS Application Support, else ~/.config)"
+    ],
+    "ids": [
+      "apps/kira-space/internal/datagrip/configdir.go#jetBrainsConfigRoot@29"
+    ]
+  },
+  {
+    "label": "resolve.directory.repo-open-shapes",
+    "verbObject": "resolve.directory",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "repo.open root and common dir match git for plain, subdir, linked, bare and NFD repos"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/open_test.go#TestOpenShapes@41"
+    ]
+  },
+  {
+    "label": "resolve.directory.working-dir",
+    "verbObject": "resolve.directory",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Returns the origin working directory, else the OS temp directory"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_tools.go#dir@384"
+    ]
+  },
+  {
+    "label": "resolve.env.exec-path",
+    "verbObject": "resolve.env",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Returns the PATH from the exec env provider, else the process PATH"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_cli.go#execPath@15"
+    ]
+  },
+  {
+    "label": "save.file.api-config",
+    "verbObject": "save.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Mutation writing file text against a base hash; caches the detail and invalidates the config view"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/apiFileQueries.ts#useSaveApiFile@23"
+    ]
+  },
+  {
+    "label": "save.file.connection-create",
+    "verbObject": "save.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Writes text under a free stem, flushes, returns the projected row id; errors when invalid"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#create@545"
+    ]
+  },
+  {
+    "label": "save.file.connection-new",
+    "verbObject": "save.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Renders the file to YAML with a header and creates it at the stem"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#CreateAt@537"
+    ]
+  },
+  {
+    "label": "save.file.connection-text",
+    "verbObject": "save.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Writes text as content even when invalid, with a hash conflict check, then returns detail"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#SaveFile@429"
+    ]
+  },
+  {
+    "label": "search.directory.config-candidates",
+    "verbObject": "search.directory",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Finds ranked JetBrains config dirs for a created-in build, nil on any error"
+    ],
+    "ids": [
+      "apps/kira-space/internal/datagrip/scan.go#discoverCandidates@67"
+    ]
+  },
+  {
+    "label": "search.directory.ide-config",
+    "verbObject": "search.directory",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Lists IDE config dirs holding credential markers, ranks created-in product then DataGrip, newest first"
+    ],
+    "ids": [
+      "apps/kira-space/internal/datagrip/configdir.go#DiscoverConfigDirs@42"
+    ]
+  },
+  {
+    "label": "search.file.adjacent-review-file",
+    "verbObject": "search.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Interface method: path of the next or previous file in review order, null at the end"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/reviewNavigation.ts#adjacentFile@9"
+    ]
+  },
+  {
+    "label": "search.file.byte-content",
+    "verbObject": "search.file",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Walks a directory tree and lists every regular file whose bytes contain the given string"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/connection_secrets_test.go#leaks@29"
+    ]
+  },
+  {
+    "label": "search.file.stem-taken",
+    "verbObject": "search.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Reports a stem used by an existing file or a connection row"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#stemTaken@488"
+    ]
+  },
+  {
+    "label": "select.file.review-file",
+    "verbObject": "select.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Interface method: selects a file in the review list"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/reviewNavigation.ts#selectFile@10"
+    ]
+  },
+  {
+    "label": "spawn.process.detached-editor",
+    "verbObject": "spawn.process",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Locates VS Code and starts it detached with paths as argv and scrubbed env"
+    ],
+    "ids": [
+      "apps/kira-space/internal/editorlaunch/launch.go#Open@14"
+    ]
+  },
+  {
+    "label": "spawn.process.exec-run",
+    "verbObject": "spawn.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Runs the command under an op row, redacts secrets, applies keep and select, delivers with review"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_tools.go#spawn@538"
+    ]
+  },
+  {
+    "label": "spawn.process.git-real-dates",
+    "verbObject": "spawn.process",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Runs git in a directory with a fixed identity and real commit dates"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/gitflow/helpers_test.go#gitNow@162"
+    ]
+  },
+  {
+    "label": "spawn.process.kubectl",
+    "verbObject": "spawn.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Decides kubectl against rules, asks approval when needed, rechecks switches and rules, then runs"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_tools.go#kubectl@391"
+    ]
+  },
+  {
+    "label": "spawn.process.outside-command",
+    "verbObject": "spawn.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Gates an unclassified command, always asks approval, rechecks rules, then runs with minimal env"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_tools.go#outside@507"
+    ]
+  },
+  {
+    "label": "spawn.process.preconnect-op",
+    "verbObject": "spawn.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Interface method: runs the pre-connect wait as a tracked operation"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connections/service.go#RunPreconnect@43"
+    ]
+  },
+  {
+    "label": "spawn.process.registered-cli",
+    "verbObject": "spawn.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Runs a registered no-cluster CLI: context check, rule decision, PATH lookup, approval, re-check, spawn"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_cli.go#cli@59"
+    ]
+  },
+  {
+    "label": "spawn.process.run-git",
+    "verbObject": "spawn.process",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Seam that runs git under the repo lock and reconciles the task",
+      "Forwards RunGit to the bound implementation, erroring when unbound"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_git.go#RunGit@34",
+      "apps/kira-space/internal/dbmcp/exec_git.go#RunGit@74"
+    ]
+  },
+  {
+    "label": "spawn.process.run-script-tool",
+    "verbObject": "spawn.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Validates args, plans, approves when policy or confirm asks, starts the run and waits"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/script_tools.go#runScript@249"
+    ]
+  },
+  {
+    "label": "spawn.process.script-run",
+    "verbObject": "spawn.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Interface: starts a planned run, refusing a script changed since planning"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/script_tools.go#Start@23"
+    ]
+  },
+  {
+    "label": "spawn.process.task-git",
+    "verbObject": "spawn.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Plans a git call for the task, applies rules and approval, runs it recorded with redirect, caps output"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/exec_git.go#git@93"
+    ]
+  },
+  {
+    "label": "subscribe.process.preconnect-exit",
+    "verbObject": "subscribe.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Registers the preconnect exit handler with the supervisor"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connections/service.go#Start@152"
+    ]
+  },
+  {
+    "label": "wait.process.group-gone",
+    "verbObject": "wait.process",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Polls until the process, its child and its group all report ESRCH"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_stop_test.go#assertGone@163"
+    ]
+  },
+  {
+    "label": "wait.process.pid-file",
+    "verbObject": "wait.process",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Polls a pid file until it holds two pids and returns them"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_stop_test.go#readPids@145"
+    ]
+  },
+  {
+    "label": "wait.process.script-run",
+    "verbObject": "wait.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Interface: waits for a run to end or ctx done, returning its row"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/script_tools.go#Wait@27"
+    ]
+  },
+  {
+    "label": "wait.process.script-run-bounded",
+    "verbObject": "wait.process",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Waits up to a duration for a run to end, then answers its state"
+    ],
+    "ids": [
+      "apps/kira-space/internal/dbmcp/script_tools.go#waitedRun@300"
+    ]
+  },
+  {
+    "label": "watch.directory.connections",
+    "verbObject": "watch.directory",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Reloads, writes AGENTS.md, then watches the folder; docs or watch failures only logged"
+    ],
+    "ids": [
+      "apps/kira-space/internal/connfiles/loader.go#Start@85"
+    ]
+  },
+  {
+    "label": "write.file.api-environment",
+    "verbObject": "write.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Writes the Dev API environment YAML with base url, host-limited token and another secret"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#writeDev@27"
+    ]
+  },
+  {
+    "label": "write.file.export-collection",
+    "verbObject": "write.file",
+    "count": 2,
+    "generic": 0,
+    "sample": [
+      "Menu action exporting a collection",
+      "Action contract: export a collection to a file"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#exportCollection@129",
+      "apps/kira-space/frontend/src/studio/api/menu.ts#exportCollection@32"
+    ]
+  },
+  {
+    "label": "write.file.postman-export",
+    "verbObject": "write.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Saves a collection as Postman JSON and notes stripped secrets and skipped gRPC items"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts#exportCollection@727"
+    ]
+  },
+  {
+    "label": "write.file.s3-object",
+    "verbObject": "write.file",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Puts an object body through the fixture client with optional input fields; returns ETag"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dbflow/s3_object_test.go#s3Put@22"
+    ]
+  },
+  {
+    "label": "write.file.script-file",
+    "verbObject": "write.file",
+    "count": 1,
+    "generic": 0,
+    "sample": [
+      "Saves script file text against a base hash via the bridge"
+    ],
+    "ids": [
+      "apps/kira-space/frontend/src/state/customScripts.ts#saveFile@74"
+    ]
+  },
+  {
+    "label": "write.pty.exec-input",
+    "verbObject": "write.pty",
+    "count": 1,
+    "generic": 1,
+    "sample": [
+      "Sends text base64-encoded to an exec terminal through the Docker service"
+    ],
+    "ids": [
+      "apps/kira-space/internal/flows/dockerflow/helpers_test.go#write@107"
+    ]
+  }
+]
