@@ -1,0 +1,73 @@
+{
+  "base": "4eb229a965008ebd6ae5a5c08922d32dc74d9368",
+  "shares": {
+    "prod": 0.06133004652608903,
+    "test": 0.08733636152568507
+  },
+  "d": {
+    "cal": {
+      "prod": 127,
+      "test": 270
+    },
+    "repo": {
+      "prod": 7142,
+      "test": 23570
+    }
+  },
+  "N": {
+    "prod": 82.18367346938776,
+    "test": 467.8163265306123
+  },
+  "C": 39,
+  "families": [
+    "app",
+    "concurrency",
+    "data",
+    "db",
+    "fs-process",
+    "net-ipc",
+    "text",
+    "ui"
+  ],
+  "E_loc": 6696.512772619546,
+  "E_sig": 45460.33183352082,
+  "E_det": 257,
+  "E": {
+    "low": 5505.846439560042,
+    "high": 6696.512772619546,
+    "decision": 6696.512772619546
+  },
+  "flagged": null,
+  "thresholds": {
+    "prodLoc": 450285,
+    "go": 9005.7,
+    "noGo": 2251.425,
+    "goClusters": 5,
+    "noGoClusters": 2
+  },
+  "decision": "limited",
+  "scope": {
+    "slices": [
+      "S013",
+      "S014",
+      "S015",
+      "S055",
+      "S056",
+      "S057",
+      "S058",
+      "T010",
+      "T011",
+      "T012"
+    ],
+    "families": [
+      "app",
+      "concurrency",
+      "data",
+      "db",
+      "fs-process",
+      "net-ipc",
+      "text",
+      "ui"
+    ]
+  }
+}
