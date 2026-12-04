@@ -1241,7 +1241,7 @@ const N21_PATTERNS: readonly [RegExp, string][] = [
 ];
 
 /** N21: comment text of a line, or null when the line holds no comment. */
-function commentText(path: string, line: string): string | null {
+export function commentText(path: string, line: string): string | null {
   const hash = /\.(?:sh|ya?ml)$|^\.githooks\//.test(path);
   if (hash) {
     if (/^\s*#(?!!)/.test(line)) return line;
