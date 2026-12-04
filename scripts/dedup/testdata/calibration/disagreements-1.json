@@ -1,0 +1,1282 @@
+[
+  {
+    "id": "apps/kira-space/internal/enginecache/lru.go#ByteLru@37",
+    "file": "apps/kira-space/internal/enginecache/lru.go",
+    "line": 37,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "cache.cache.byte-lru",
+      "behavior": "Generic byte-budgeted LRU: map plus container/list, unsynchronized, with refusal logger"
+    },
+    "opus": {
+      "generic": true,
+      "label": "cache.map.byte-budget-lru",
+      "behavior": "Byte-budgeted LRU: map plus list, oldest at front, optional warn hook."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#wantRows@41",
+    "file": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go",
+    "line": 41,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "assert.row.equal",
+      "behavior": "Fails with both row sets unless deeply equal."
+    },
+    "opus": {
+      "generic": true,
+      "label": "assert.row.deep-equal",
+      "behavior": "Fails with a labelled got/want dump unless two row matrices are deeply equal"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/kafka_browse_test.go#readAll@72",
+    "file": "apps/kira-space/internal/flows/dbflow/kafka_browse_test.go",
+    "line": 72,
+    "why": "generic",
+    "sonnet": {
+      "generic": true,
+      "label": "paginate.page.until-end",
+      "behavior": "Pages a read until HasMore ends, calling a hook after a chosen page."
+    },
+    "opus": {
+      "generic": false,
+      "label": "paginate.page.until-end",
+      "behavior": "Pages a topic until hasMore ends, calling a hook once after a chosen page"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/render.go#tokIsPunct@477",
+    "file": "apps/kira-space/internal/dbmcp/render.go",
+    "line": 477,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "match.list.token-punct",
+      "behavior": "True when the token at i exists and is the given punctuation."
+    },
+    "opus": {
+      "generic": true,
+      "label": "match.sql-statement.token-punct",
+      "behavior": "Bounds-safe test that a token is a given punctuation char"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/connections/uri.go#uriHasAmbiguousPassword@131",
+    "file": "apps/kira-space/internal/connections/uri.go",
+    "line": 131,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "classify.url.ambiguous-password",
+      "behavior": "Heuristic: raw /, ? or # in a password cuts the authority early."
+    },
+    "opus": {
+      "generic": true,
+      "label": "validate.url.ambiguous-password",
+      "behavior": "Heuristically flags a userinfo password holding a raw / ? or # that would mis-split the authority"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dockerflow/main_test.go#TestMain@10",
+    "file": "apps/kira-space/internal/flows/dockerflow/main_test.go",
+    "line": 10,
+    "why": "generic",
+    "sonnet": {
+      "generic": true,
+      "label": "build.test-harness.main",
+      "behavior": "Exits with flowharness.Main for the package."
+    },
+    "opus": {
+      "generic": false,
+      "label": "build.test-harness.test-main",
+      "behavior": "Runs the package tests through the flow harness main and exits with its code"
+    }
+  },
+  {
+    "id": "apps/kira-space/frontend/src/studio/api/InlineValueInput.vue#InlineValueInput@1",
+    "file": "apps/kira-space/frontend/src/studio/api/InlineValueInput.vue",
+    "line": 1,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "render.field.inline-edit",
+      "behavior": "Focused input that commits on Enter or blur and cancels on Esc."
+    },
+    "opus": {
+      "generic": true,
+      "label": "render.field.inline-edit",
+      "behavior": "Focused-on-mount text input: Enter or blur commits trimmed text, Esc cancels, blank cancels unless allowed"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/exemptions.go#claim@62",
+    "file": "apps/kira-space/internal/dbmcp/exemptions.go",
+    "line": 62,
+    "why": "generic",
+    "sonnet": {
+      "generic": true,
+      "label": "cache.record.claim-once",
+      "behavior": "Removes and returns a record by id; false for unknown, used or expired."
+    },
+    "opus": {
+      "generic": false,
+      "label": "load.cache.exemption-claim",
+      "behavior": "Removes and returns a record once; unknown, used or expired ids fail"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/connections/uri.go#injectURIPassword@85",
+    "file": "apps/kira-space/internal/connections/uri.go",
+    "line": 85,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "encode.url.userinfo-password",
+      "behavior": "Writes an encodeURIComponent-encoded password into the userinfo."
+    },
+    "opus": {
+      "generic": true,
+      "label": "patch.url.inject-password",
+      "behavior": "Rewrites authority userinfo to user:encoded-password@host, replacing any old password"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/approval.go#Take@114",
+    "file": "apps/kira-space/internal/dbmcp/approval.go",
+    "line": 114,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "read.secret.supplied-input",
+      "behavior": "Returns and forgets a typed value by name"
+    },
+    "opus": {
+      "generic": true,
+      "label": "load.map.take",
+      "behavior": "Returns a named byte value and deletes it from the map; caller owns the bytes."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#leakForms@136",
+    "file": "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go",
+    "line": 136,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "generate.string.leak-encodings",
+      "behavior": "Lists JSON, unescaped JSON, query, path and base64 encodings of a value"
+    },
+    "opus": {
+      "generic": true,
+      "label": "encode.string.leak-forms",
+      "behavior": "Returns a value's raw, JSON-escaped, no-HTML JSON, query, path, base64 and base64url spellings."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/gitflow/detail_test.go#gitNameStatus@30",
+    "file": "apps/kira-space/internal/flows/gitflow/detail_test.go",
+    "line": 30,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "load.git-diff.name-status",
+      "behavior": "Parses git diff --name-status -M -z into entries."
+    },
+    "opus": {
+      "generic": true,
+      "label": "parse.git-diff.name-status",
+      "behavior": "Runs git diff --name-status -M -z between two commits and parses kinds and paths"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/definition_ddl_test.go#diffLines@49",
+    "file": "apps/kira-space/internal/flows/dbflow/definition_ddl_test.go",
+    "line": 49,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "diff.string.line-by-line",
+      "behavior": "Lists lines differing between two JSON dumps with both sides."
+    },
+    "opus": {
+      "generic": true,
+      "label": "diff.line.json-dump",
+      "behavior": "Dumps two values as indented JSON and lists differing lines by index for a failure message"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/second_client_test.go#release@232",
+    "file": "apps/kira-space/internal/flows/dbflow/second_client_test.go",
+    "line": 232,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "close.connection.sqlite-lock",
+      "behavior": "Rolls back and closes the locker connection; idempotent."
+    },
+    "opus": {
+      "generic": true,
+      "label": "lock.file.sqlite-release",
+      "behavior": "Rolls back and closes the locker connection; idempotent"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/tools.go#resultText@379",
+    "file": "apps/kira-space/internal/dbmcp/tools.go",
+    "line": 379,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "format.string.result-text",
+      "behavior": "Concatenates TextContent parts of a tool result"
+    },
+    "opus": {
+      "generic": true,
+      "label": "format.string.mcp-result-content",
+      "behavior": "Concatenates every TextContent of an MCP tool result, single-item fast path."
+    }
+  },
+  {
+    "id": "apps/kira-space/frontend/src/studio/api/SecretCellInput.vue#commit@17",
+    "file": "apps/kira-space/frontend/src/studio/api/SecretCellInput.vue",
+    "line": 17,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "save.secret.cell-commit",
+      "behavior": "Emits commit for a typed value or cancel when blank, once."
+    },
+    "opus": {
+      "generic": true,
+      "label": "guard.field.settle-once-commit",
+      "behavior": "Emits commit with the value, or cancel when blank; later calls are ignored"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/exec_tools.go#argvText@662",
+    "file": "apps/kira-space/internal/dbmcp/exec_tools.go",
+    "line": 662,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "format.command-line.argv",
+      "behavior": "Joins argv for display, Go-quoting tokens with empty or unsafe characters."
+    },
+    "opus": {
+      "generic": true,
+      "label": "format.shell-arg.argv-display",
+      "behavior": "Joins argv with spaces, Go-quoting empty tokens and tokens with chars outside a safe set"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/s3_object_test.go#aclDenyingProxy@118",
+    "file": "apps/kira-space/internal/flows/dbflow/s3_object_test.go",
+    "line": 118,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "build.test-harness.acl-denying-proxy",
+      "behavior": "Starts reverse proxy to S3 answering every ACL request AccessDenied."
+    },
+    "opus": {
+      "generic": true,
+      "label": "mock.http-response.acl-denied",
+      "behavior": "Starts a reverse proxy to an endpoint answering every ?acl request 403 AccessDenied XML"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/editorlaunch/start_unix.go#childEnv@16",
+    "file": "apps/kira-space/internal/editorlaunch/start_unix.go",
+    "line": 16,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "filter.env.scrub-git",
+      "behavior": "Environment with git variables removed"
+    },
+    "opus": {
+      "generic": true,
+      "label": "build.env.git-scrubbed",
+      "behavior": "Current environment with git variables dropped for a child process."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dockerflow/edit_test.go#ipcCode@114",
+    "file": "apps/kira-space/internal/flows/dockerflow/edit_test.go",
+    "line": 114,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "assert.error.ipc-code",
+      "behavior": "Unwraps an ipcerr.Error from err or fails."
+    },
+    "opus": {
+      "generic": true,
+      "label": "assert.error.ipc-error",
+      "behavior": "Fails unless the error is an ipcerr.Error and returns it"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/connfiles/file.go#SecretName@336",
+    "file": "apps/kira-space/internal/connfiles/file.go",
+    "line": 336,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "parse.secret.ref-name",
+      "behavior": "Reads the name from a whole-value ${secret:name} reference."
+    },
+    "opus": {
+      "generic": true,
+      "label": "parse.template.secret-ref",
+      "behavior": "Returns the name of a whole-value ${secret:name} reference, else empty"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/render.go#textResult@72",
+    "file": "apps/kira-space/internal/dbmcp/render.go",
+    "line": 72,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "build.result.tool-text",
+      "behavior": "Wraps text as a successful MCP tool result with no output value."
+    },
+    "opus": {
+      "generic": true,
+      "label": "wrap.result.mcp-text",
+      "behavior": "Wraps text as a successful MCP tool result with no structured output"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/connections/service.go#nowMillis@204",
+    "file": "apps/kira-space/internal/connections/service.go",
+    "line": 204,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "build.timestamp.unix-millis",
+      "behavior": "Returns current Unix time in milliseconds."
+    },
+    "opus": {
+      "generic": true,
+      "label": "read.timestamp.now-millis",
+      "behavior": "Current wall-clock time in Unix milliseconds"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/second_client_test.go#sqliteRows@22",
+    "file": "apps/kira-space/internal/flows/dbflow/second_client_test.go",
+    "line": 22,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "load.result-set.sqlite",
+      "behavior": "Runs query on own SQLite client, scans rows to strings or nil."
+    },
+    "opus": {
+      "generic": true,
+      "label": "read.row.sqlite-second-client",
+      "behavior": "Opens its own SQLite handle, runs a query with args and returns rows as text values"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/s3_object_test.go#s3Body@35",
+    "file": "apps/kira-space/internal/flows/dbflow/s3_object_test.go",
+    "line": 35,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "read.string.s3-object",
+      "behavior": "Gets an S3 object and returns its body as a string."
+    },
+    "opus": {
+      "generic": true,
+      "label": "read.file.s3-object",
+      "behavior": "Gets an object through the fixture client and returns its body as text"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/datagrip/jdbc.go#redactQueryCredentials@247",
+    "file": "apps/kira-space/internal/datagrip/jdbc.go",
+    "line": 247,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "escape.query-string.redact-credentials",
+      "behavior": "Masks query values whose key contains pass, pwd, secret or token"
+    },
+    "opus": {
+      "generic": true,
+      "label": "filter.query-string.credentials",
+      "behavior": "Replaces query values whose key contains pass, pwd, secret or token, case-insensitive; keeps fragment."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/render.go#advanceProjStack@460",
+    "file": "apps/kira-space/internal/dbmcp/render.go",
+    "line": 460,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "parse.list.projection-depth-stack",
+      "behavior": "Advances the paren-depth stack tracking projection list, wrapped call and select state per token."
+    },
+    "opus": {
+      "generic": true,
+      "label": "parse.sql-statement.projection-depth",
+      "behavior": "Steps a per-paren-depth stack tracking whether tokens sit in a SELECT/RETURNING list"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/helpers_test.go#newSQLiteFile@26",
+    "file": "apps/kira-space/internal/flows/dbflow/helpers_test.go",
+    "line": 26,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "build.fixture.sqlite-users",
+      "behavior": "Creates a SQLite file with users table of 3 rows and a view."
+    },
+    "opus": {
+      "generic": true,
+      "label": "build.fixture.sqlite-file",
+      "behavior": "Creates a temp SQLite file with a 3-row users table and a view"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/gitflow/main_test.go#TestMain@10",
+    "file": "apps/kira-space/internal/flows/gitflow/main_test.go",
+    "line": 10,
+    "why": "generic",
+    "sonnet": {
+      "generic": true,
+      "label": "build.test-harness.main",
+      "behavior": "Exits with flowharness.Main for the package."
+    },
+    "opus": {
+      "generic": false,
+      "label": "build.test-harness.test-main",
+      "behavior": "Runs the package tests through the flow harness main and exits with its code"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/render.go#skipQuoted@563",
+    "file": "apps/kira-space/internal/dbmcp/render.go",
+    "line": 563,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "parse.string.skip-quoted",
+      "behavior": "Returns the index after a quoted run; a doubled closer escapes."
+    },
+    "opus": {
+      "generic": true,
+      "label": "parse.sql-statement.skip-quoted",
+      "behavior": "Returns index after a quoted run where a doubled closer escapes"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/render.go#bareProjectionOrdinals@409",
+    "file": "apps/kira-space/internal/dbmcp/render.go",
+    "line": 409,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "search.list.bare-projection-ordinals",
+      "behavior": "Returns select-list ordinals where an item is exactly name or qualifier.name."
+    },
+    "opus": {
+      "generic": true,
+      "label": "search.sql-statement.projection-ordinals",
+      "behavior": "Finds positions of a bare or qualified name in the first top-level SELECT list"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/render.go#tokIsWord@481",
+    "file": "apps/kira-space/internal/dbmcp/render.go",
+    "line": 481,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "match.list.token-word",
+      "behavior": "True when the token at i is a word equal to one of the given words."
+    },
+    "opus": {
+      "generic": true,
+      "label": "match.sql-statement.token-word",
+      "behavior": "Bounds-safe test that a token is one of given words"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/grid_clipboard_test.go#csvCell@36",
+    "file": "apps/kira-space/internal/flows/dbflow/grid_clipboard_test.go",
+    "line": 36,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "format.string.csv-cell",
+      "behavior": "Formats a grid cell for CSV with formula guard and quoting; nil is empty."
+    },
+    "opus": {
+      "generic": true,
+      "label": "encode.csv.formula-safe-cell",
+      "behavior": "Encodes a nullable CSV cell, prefixing formula starters with an apostrophe, quoting when needed"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/datagrip/jdbc.go#redactURLCredentials@219",
+    "file": "apps/kira-space/internal/datagrip/jdbc.go",
+    "line": 219,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "escape.url.redact-credentials",
+      "behavior": "Masks userinfo and credential-looking query values in a URL"
+    },
+    "opus": {
+      "generic": true,
+      "label": "filter.url.credentials",
+      "behavior": "Masks URL userinfo and credential-looking query values with REDACTED."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/second_client_test.go#inputFromConfig@192",
+    "file": "apps/kira-space/internal/flows/dbflow/second_client_test.go",
+    "line": 192,
+    "why": "generic",
+    "sonnet": {
+      "generic": true,
+      "label": "convert.connection.input-from-config",
+      "behavior": "Maps a resolved connection config to create input, copying options."
+    },
+    "opus": {
+      "generic": false,
+      "label": "convert.config.connection-input",
+      "behavior": "Converts a resolved config to a connection input, sslmode disable for postgres, MCP denied"
+    }
+  },
+  {
+    "id": "apps/kira-space/frontend/src/studio/api/state/variableCompletion.ts#isAfterPipe@88",
+    "file": "apps/kira-space/frontend/src/studio/api/state/variableCompletion.ts",
+    "line": 88,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "match.string.after-pipe",
+      "behavior": "True when a pipe sits between the nearest unclosed {{ before a position and that position"
+    },
+    "opus": {
+      "generic": true,
+      "label": "match.template.after-pipe",
+      "behavior": "True when a pipe sits between the last {{ before the caret and the caret."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/connfiles/loader.go#problemSig@132",
+    "file": "apps/kira-space/internal/connfiles/loader.go",
+    "line": 132,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "format.string.problem-signature",
+      "behavior": "Formats a problem as line:message, empty for nil."
+    },
+    "opus": {
+      "generic": true,
+      "label": "format.error.problem-signature",
+      "behavior": "Formats a decode problem as line:message, empty for nil"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/exemptions.go#mint@37",
+    "file": "apps/kira-space/internal/dbmcp/exemptions.go",
+    "line": 37,
+    "why": "generic",
+    "sonnet": {
+      "generic": true,
+      "label": "cache.record.mint-ttl-id",
+      "behavior": "Stores a record under a fresh id with expiry; purges expired then evicts oldest past 256."
+    },
+    "opus": {
+      "generic": false,
+      "label": "save.cache.exemption",
+      "behavior": "Purges expired records, evicts oldest past 256, stores record under fresh id with approval TTL"
+    }
+  },
+  {
+    "id": "apps/kira-space/frontend/src/studio/api/variablesForm.ts#LOOPBACK@39",
+    "file": "apps/kira-space/frontend/src/studio/api/variablesForm.ts",
+    "line": 39,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "match.set.loopback-hosts",
+      "behavior": "Set of loopback host names: localhost, 127.0.0.1, [::1]"
+    },
+    "opus": {
+      "generic": true,
+      "label": "match.url.loopback-host",
+      "behavior": "Set of loopback host names: localhost, 127.0.0.1, [::1]."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/console_mysql_test.go#mysqlRows@19",
+    "file": "apps/kira-space/internal/flows/dbflow/console_mysql_test.go",
+    "line": 19,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "load.result-set.mysql",
+      "behavior": "Runs query on own MySQL client from fixture config, scans rows."
+    },
+    "opus": {
+      "generic": true,
+      "label": "read.row.mysql-second-client",
+      "behavior": "Opens its own MySQL client from fixture config, runs a query, returns rows as text values"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbmcpflow/exec_stop_test.go#assertGone@163",
+    "file": "apps/kira-space/internal/flows/dbmcpflow/exec_stop_test.go",
+    "line": 163,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "assert.process.gone-with-group",
+      "behavior": "Waits until a process, its child and the group return ESRCH"
+    },
+    "opus": {
+      "generic": true,
+      "label": "wait.process.group-gone",
+      "behavior": "Waits until a process, its child and its process group all report ESRCH to signal 0."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/datagrip/jdbc.go#stripAnyJDBCPrefix@286",
+    "file": "apps/kira-space/internal/datagrip/jdbc.go",
+    "line": 286,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "parse.string.jdbc-prefix-any",
+      "behavior": "Trims a leading jdbc: from a URL string"
+    },
+    "opus": {
+      "generic": true,
+      "label": "normalize.url.strip-jdbc",
+      "behavior": "Trims a leading jdbc: so the rest parses as a URL."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/console_mysql_test.go#errnoOf@88",
+    "file": "apps/kira-space/internal/flows/dbflow/console_mysql_test.go",
+    "line": 88,
+    "why": "generic",
+    "sonnet": {
+      "generic": true,
+      "label": "decode.error.mysql-errno",
+      "behavior": "Extracts SQL errno and statement index from a flow data error."
+    },
+    "opus": {
+      "generic": false,
+      "label": "decode.error.sql-errno",
+      "behavior": "Extracts sqlErrno and statementIndex from a data error's JSON details"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/render.go#errorCode@108",
+    "file": "apps/kira-space/internal/dbmcp/render.go",
+    "line": 108,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "resolve.error-code.adapter-or-ipc",
+      "behavior": "Extracts an adapter or ipc error code; false for internal faults."
+    },
+    "opus": {
+      "generic": true,
+      "label": "map-error.error-code.extract",
+      "behavior": "Extracts the adapter or ipcerr code from an error chain; false for uncoded errors"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/server.go#browseScalarSchema@417",
+    "file": "apps/kira-space/internal/dbmcp/server.go",
+    "line": 417,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "build.schema.scalar-union",
+      "behavior": "Builds JSON schema accepting string, number or boolean with a description"
+    },
+    "opus": {
+      "generic": true,
+      "label": "build.schema.json-scalar",
+      "behavior": "Returns a JSON schema accepting string, number or boolean with the given description."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/gitflow/perf_test.go#inotifyWatchCount@259",
+    "file": "apps/kira-space/internal/flows/gitflow/perf_test.go",
+    "line": 259,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "measure.process.inotify-watches",
+      "behavior": "Sums inotify watches over /proc/self/fdinfo."
+    },
+    "opus": {
+      "generic": true,
+      "label": "measure.file.inotify-watches",
+      "behavior": "Counts this process inotify watches across all instances via /proc fdinfo"
+    }
+  },
+  {
+    "id": "apps/kira-space/frontend/src/studio/api/state/history.ts#message@33",
+    "file": "apps/kira-space/frontend/src/studio/api/state/history.ts",
+    "line": 33,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "map-error.error.text",
+      "behavior": "Thin wrapper returning errorText of an unknown error"
+    },
+    "opus": {
+      "generic": true,
+      "label": "format.error.message",
+      "behavior": "Alias of errorText for an unknown thrown value."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbmcpflow/e2e_review_request_test.go#sameFields@56",
+    "file": "apps/kira-space/internal/flows/dbmcpflow/e2e_review_request_test.go",
+    "line": 56,
+    "why": "generic",
+    "sonnet": {
+      "generic": true,
+      "label": "assert.record.fields-equal",
+      "behavior": "Fails when the held request fields differ from the card fields by deep equality"
+    },
+    "opus": {
+      "generic": false,
+      "label": "assert.map.held-equals-card",
+      "behavior": "Fails when the held request fields differ deeply from the prompt card fields."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/editorlaunch/start_unix.go#detach@13",
+    "file": "apps/kira-space/internal/editorlaunch/start_unix.go",
+    "line": 13,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "spawn.process.detach-unix",
+      "behavior": "Sets new process group on the command"
+    },
+    "opus": {
+      "generic": true,
+      "label": "spawn.process.detach-unix",
+      "behavior": "Puts the child in its own process group via Setpgid."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/second_client_test.go#sqliteExec@68",
+    "file": "apps/kira-space/internal/flows/dbflow/second_client_test.go",
+    "line": 68,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "dispatch.sql-statement.sqlite",
+      "behavior": "Runs statements on own SQLite client in order."
+    },
+    "opus": {
+      "generic": true,
+      "label": "write.sql-statement.sqlite-second-client",
+      "behavior": "Opens its own SQLite handle and runs each statement in order"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/render.go#parenGroups@389",
+    "file": "apps/kira-space/internal/dbmcp/render.go",
+    "line": 389,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "group.list.paren-groups",
+      "behavior": "Returns the token slices inside each top-level paren pair."
+    },
+    "opus": {
+      "generic": true,
+      "label": "parse.sql-statement.paren-groups",
+      "behavior": "Returns token runs inside each top-level paren pair"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/approval.go#Wipe@121",
+    "file": "apps/kira-space/internal/dbmcp/approval.go",
+    "line": 121,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "delete.secret.supplied-inputs",
+      "behavior": "Zeroes and removes every value held"
+    },
+    "opus": {
+      "generic": true,
+      "label": "delete.map.wipe-bytes",
+      "behavior": "Zeroes every held byte slice and empties the map."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/render.go#isBareProjection@494",
+    "file": "apps/kira-space/internal/dbmcp/render.go",
+    "line": 494,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "classify.list.bare-projection",
+      "behavior": "True when the token at i, optionally qualified, is a whole projection item."
+    },
+    "opus": {
+      "generic": true,
+      "label": "match.sql-statement.bare-projection",
+      "behavior": "Reports a possibly qualified name standing alone as one projection item"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/render.go#cellAt@267",
+    "file": "apps/kira-space/internal/dbmcp/render.go",
+    "line": 267,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "read.string.nullable-cell",
+      "behavior": "Returns a column row's text, nil for SQL NULL."
+    },
+    "opus": {
+      "generic": true,
+      "label": "read.row.nullable-cell",
+      "behavior": "Returns a page cell as text, nil for SQL NULL"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/gitflow/worktree_state_test.go#countXY@54",
+    "file": "apps/kira-space/internal/flows/gitflow/worktree_state_test.go",
+    "line": 54,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "measure.record.xy-counts",
+      "behavior": "Counts staged and unstaged from a status XY pair."
+    },
+    "opus": {
+      "generic": true,
+      "label": "measure.record.porcelain-xy",
+      "behavior": "Counts a porcelain XY code toward staged and unstaged totals"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/exec_keep.go#noMask@56",
+    "file": "apps/kira-space/internal/dbmcp/exec_keep.go",
+    "line": 56,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "wrap.string.identity-mask",
+      "behavior": "Mask that returns text unchanged"
+    },
+    "opus": {
+      "generic": true,
+      "label": "convert.string.identity",
+      "behavior": "Returns its input unchanged; default mask function."
+    }
+  },
+  {
+    "id": "apps/kira-space/frontend/src/studio/api/collectionDrop.ts#hasAncestorIn@39",
+    "file": "apps/kira-space/frontend/src/studio/api/collectionDrop.ts",
+    "line": 39,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "match.tree.ancestor-in-set",
+      "behavior": "Walks parent links; true if any ancestor id is in the set."
+    },
+    "opus": {
+      "generic": true,
+      "label": "search.tree.ancestor-in-set",
+      "behavior": "Walks the parentId chain through an id map and reports whether any ancestor is in the set"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/console_delimiter_test.go#rootRows@89",
+    "file": "apps/kira-space/internal/flows/dbflow/console_delimiter_test.go",
+    "line": 89,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "load.result-set.mysql-root",
+      "behavior": "Runs query on root MySQL client, scans rows to strings."
+    },
+    "opus": {
+      "generic": true,
+      "label": "read.row.sql-second-client",
+      "behavior": "Runs a query on a given *sql.DB and returns rows as text values, NULL as nil"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/second_client_test.go#sqliteExecArgs@243",
+    "file": "apps/kira-space/internal/flows/dbflow/second_client_test.go",
+    "line": 243,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "dispatch.sql-statement.sqlite-args",
+      "behavior": "Runs one parameterised statement on own SQLite client."
+    },
+    "opus": {
+      "generic": true,
+      "label": "write.sql-statement.sqlite-params",
+      "behavior": "Opens its own SQLite handle and runs one parameterised statement"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/browse.go#MarshalJSON@52",
+    "file": "apps/kira-space/internal/dbmcp/browse.go",
+    "line": 52,
+    "why": "generic",
+    "sonnet": {
+      "generic": true,
+      "label": "encode.json.scalar",
+      "behavior": "Marshals the held scalar value"
+    },
+    "opus": {
+      "generic": false,
+      "label": "encode.json.filter-scalar",
+      "behavior": "Encodes the held filter scalar."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/second_client_test.go#pgRows@83",
+    "file": "apps/kira-space/internal/flows/dbflow/second_client_test.go",
+    "line": 83,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "load.result-set.postgres",
+      "behavior": "Runs query on own pgx connection, scans rows to strings or nil."
+    },
+    "opus": {
+      "generic": true,
+      "label": "read.row.postgres-second-client",
+      "behavior": "Opens its own pgx connection, runs a query and returns rows as text values"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/http.go#clientFromUserAgent@68",
+    "file": "apps/kira-space/internal/dbmcp/http.go",
+    "line": 68,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "parse.string.client-user-agent",
+      "behavior": "Turns a claude-code user agent into a display name and version, ASCII only, 64 bytes max."
+    },
+    "opus": {
+      "generic": true,
+      "label": "format.string.user-agent-client",
+      "behavior": "Turns product/version of a user agent into \"Name version\", printable ASCII only, 64 bytes max"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/render.go#errResult@77",
+    "file": "apps/kira-space/internal/dbmcp/render.go",
+    "line": 77,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "build.result.tool-error",
+      "behavior": "Wraps text as a caller-correctable IsError MCP tool result."
+    },
+    "opus": {
+      "generic": true,
+      "label": "wrap.result.mcp-error",
+      "behavior": "Wraps text as a caller-correctable IsError MCP tool result"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/datagrip/jdbc.go#credentialQueryKeys@243",
+    "file": "apps/kira-space/internal/datagrip/jdbc.go",
+    "line": 243,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "match.string.credential-keys",
+      "behavior": "Lower-case markers of query keys whose values are secrets"
+    },
+    "opus": {
+      "generic": true,
+      "label": "filter.query-string.credential-keys",
+      "behavior": "Lookup list of substrings marking a query key as a credential: pass, pwd, secret, token."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/datagrip/jdbc.go#stripJDBCPrefix@282",
+    "file": "apps/kira-space/internal/datagrip/jdbc.go",
+    "line": 282,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "parse.string.jdbc-prefix",
+      "behavior": "Trims a given jdbc prefix from a URL string"
+    },
+    "opus": {
+      "generic": true,
+      "label": "normalize.url.strip-prefix",
+      "behavior": "Trims a given prefix from a raw URL string."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbmcpflow/browse_test.go#idFilter@118",
+    "file": "apps/kira-space/internal/flows/dbmcpflow/browse_test.go",
+    "line": 118,
+    "why": "generic",
+    "sonnet": {
+      "generic": true,
+      "label": "build.record.id-filter",
+      "behavior": "Builds an id column filter map for an operator and values."
+    },
+    "opus": {
+      "generic": false,
+      "label": "build.query.id-filter",
+      "behavior": "Builds an id column filter spec with op and values"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/second_client_test.go#scanRows@32",
+    "file": "apps/kira-space/internal/flows/dbflow/second_client_test.go",
+    "line": 32,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "convert.result-set.string-rows",
+      "behavior": "Scans SQL rows into [][]any with NULL as nil and bytes as strings."
+    },
+    "opus": {
+      "generic": true,
+      "label": "read.row.sql-scan-text",
+      "behavior": "Scans database/sql rows into [][]any: NULL nil, bytes as string, others fmt.Sprint"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/browse.go#UnmarshalJSON@37",
+    "file": "apps/kira-space/internal/dbmcp/browse.go",
+    "line": 37,
+    "why": "generic",
+    "sonnet": {
+      "generic": true,
+      "label": "decode.json.scalar",
+      "behavior": "Decodes a JSON string, boolean or number, keeping exact number text"
+    },
+    "opus": {
+      "generic": false,
+      "label": "decode.json.filter-scalar",
+      "behavior": "Decodes a filter value keeping numbers exact; rejects anything but string, number or boolean."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/gitflow/bound_test.go#boundCode@18",
+    "file": "apps/kira-space/internal/flows/gitflow/bound_test.go",
+    "line": 18,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "load.error-code.ipc-error",
+      "behavior": "Unwraps ipcerr.Error and returns code and message."
+    },
+    "opus": {
+      "generic": true,
+      "label": "assert.error.ipc-error",
+      "behavior": "Fails unless the error is an ipcerr.Error and returns its code and message"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/connection_secrets_test.go#leaks@29",
+    "file": "apps/kira-space/internal/flows/dbflow/connection_secrets_test.go",
+    "line": 29,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "search.file-tree.plain-secret",
+      "behavior": "Walks a directory and lists files containing given bytes."
+    },
+    "opus": {
+      "generic": true,
+      "label": "search.file.byte-content",
+      "behavior": "Walks a directory tree and lists every regular file whose bytes contain the given string"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/s3_object_test.go#s3Put@22",
+    "file": "apps/kira-space/internal/flows/dbflow/s3_object_test.go",
+    "line": 22,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "write.record.s3-object",
+      "behavior": "Puts an S3 object with optional input and returns its ETag."
+    },
+    "opus": {
+      "generic": true,
+      "label": "write.file.s3-object",
+      "behavior": "Puts an object body through the fixture client with optional input fields; returns ETag"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/server.go#withPanicRecovery@459",
+    "file": "apps/kira-space/internal/dbmcp/server.go",
+    "line": 459,
+    "why": "generic",
+    "sonnet": {
+      "generic": true,
+      "label": "guard.error.panic-recovery",
+      "behavior": "Wraps tool handler to recover panics, log stack, bind cancellation and tag op source"
+    },
+    "opus": {
+      "generic": false,
+      "label": "wrap.ipc-call.panic-recovery",
+      "behavior": "Wraps a tool handler: recovers panic into generic error result, logs stack, binds cancel, tags MCP source."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbaudit/recorder.go#stripURL@405",
+    "file": "apps/kira-space/internal/dbaudit/recorder.go",
+    "line": 405,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "escape.url.strip-credentials",
+      "behavior": "Drops userinfo, query and fragment from a URL, then masks the rest"
+    },
+    "opus": {
+      "generic": true,
+      "label": "normalize.url.strip-credentials",
+      "behavior": "Drops userinfo, query and fragment from a URL and redacts the rest."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#hdr@33",
+    "file": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go",
+    "line": 33,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "format.command-line.curl-header",
+      "behavior": "Formats a curl -H header flag with shell quoting."
+    },
+    "opus": {
+      "generic": true,
+      "label": "build.shell-arg.curl-header",
+      "behavior": "Builds a quoted -H header flag for curl"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/gitflow/perf_test.go#skipUnlessPerf@22",
+    "file": "apps/kira-space/internal/flows/gitflow/perf_test.go",
+    "line": 22,
+    "why": "generic",
+    "sonnet": {
+      "generic": true,
+      "label": "guard.env.perf-gate",
+      "behavior": "Skips in short mode or unless KIRA_GIT_PERF=1."
+    },
+    "opus": {
+      "generic": false,
+      "label": "guard.env.perf-opt-in",
+      "behavior": "Skips in short mode or unless KIRA_GIT_PERF=1"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/kafka_produce_test.go#kafkaEnd@47",
+    "file": "apps/kira-space/internal/flows/dbflow/kafka_produce_test.go",
+    "line": 47,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "measure.number.kafka-end-offsets",
+      "behavior": "Sums broker end offsets of a topic."
+    },
+    "opus": {
+      "generic": true,
+      "label": "measure.message.kafka-end-offsets",
+      "behavior": "Sums end offsets across a topic's partitions via the admin client"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/render.go#splitTopLevel@361",
+    "file": "apps/kira-space/internal/dbmcp/render.go",
+    "line": 361,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "group.list.split-top-level",
+      "behavior": "Splits tokens at separators found at paren depth 0."
+    },
+    "opus": {
+      "generic": true,
+      "label": "parse.sql-statement.split-top-level",
+      "behavior": "Splits tokens on a separator predicate at paren depth zero"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/dbmcp/query_select.go#filterHashOf@210",
+    "file": "apps/kira-space/internal/dbmcp/query_select.go",
+    "line": 210,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "hash.string.filter-binding",
+      "behavior": "Hashes select plus sorted keep names and filters; empty without either."
+    },
+    "opus": {
+      "generic": true,
+      "label": "hash.map.filter-key",
+      "behavior": "SHA-256 hex over a string plus map entries in sorted key order, NUL-separated"
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/datagrip/jdbc.go#redactUserinfo@223",
+    "file": "apps/kira-space/internal/datagrip/jdbc.go",
+    "line": 223,
+    "why": "verb.object",
+    "sonnet": {
+      "generic": true,
+      "label": "escape.url.redact-userinfo",
+      "behavior": "Replaces the userinfo before the last @ with REDACTED"
+    },
+    "opus": {
+      "generic": true,
+      "label": "filter.url.userinfo",
+      "behavior": "Replaces text between scheme and last @ with REDACTED; schemeless userinfo too unless it holds / ? #."
+    }
+  },
+  {
+    "id": "apps/kira-space/internal/flows/dbflow/sqs_test.go#send@54",
+    "file": "apps/kira-space/internal/flows/dbflow/sqs_test.go",
+    "line": 54,
+    "why": "generic",
+    "sonnet": {
+      "generic": false,
+      "label": "write.message.sqs",
+      "behavior": "Sends a message to a queue URL and returns its id."
+    },
+    "opus": {
+      "generic": true,
+      "label": "write.message.sqs-second-client",
+      "behavior": "Sends a message body to a queue URL through the fixture client and returns its id"
+    }
+  }
+]

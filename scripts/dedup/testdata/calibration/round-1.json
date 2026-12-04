@@ -1,0 +1,73 @@
+{
+  "round": 1,
+  "base": "4eb229a965008ebd6ae5a5c08922d32dc74d9368",
+  "thresholds": {
+    "K": 0.7,
+    "R": 0.85,
+    "L": 0.75,
+    "V": 1
+  },
+  "classes": {
+    "go": {
+      "slices": [
+        "S055",
+        "S056",
+        "S057",
+        "S058"
+      ],
+      "pairs": 819,
+      "K": 0.865,
+      "R": 0.794,
+      "L": 0.541,
+      "labelEqual": 0.235,
+      "V": 1,
+      "passes": {
+        "K": true,
+        "R": false,
+        "L": false,
+        "V": true
+      },
+      "pass": false
+    },
+    "frontend": {
+      "slices": [
+        "S013",
+        "S014",
+        "S015"
+      ],
+      "pairs": 606,
+      "K": 0.917,
+      "R": 0.767,
+      "L": 0.696,
+      "labelEqual": 0.304,
+      "V": 1,
+      "passes": {
+        "K": true,
+        "R": false,
+        "L": false,
+        "V": true
+      },
+      "pass": false
+    },
+    "test": {
+      "slices": [
+        "T010",
+        "T011",
+        "T012"
+      ],
+      "pairs": 799,
+      "K": 0.803,
+      "R": 0.768,
+      "L": 0.644,
+      "labelEqual": 0.26,
+      "V": 1,
+      "passes": {
+        "K": true,
+        "R": false,
+        "L": false,
+        "V": true
+      },
+      "pass": false
+    }
+  }
+}
