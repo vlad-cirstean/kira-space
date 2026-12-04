@@ -1,0 +1,4075 @@
+{
+  "base": "4eb229a965008ebd6ae5a5c08922d32dc74d9368",
+  "rows": [
+    {
+      "area": ".",
+      "lang": "json",
+      "class": "prod",
+      "files": 6,
+      "total": 698,
+      "blank": 0,
+      "comment": 24,
+      "code": 674
+    },
+    {
+      "area": ".",
+      "lang": "mod",
+      "class": "prod",
+      "files": 1,
+      "total": 178,
+      "blank": 4,
+      "comment": 0,
+      "code": 174
+    },
+    {
+      "area": ".",
+      "lang": "other",
+      "class": "other",
+      "files": 1,
+      "total": 193,
+      "blank": 51,
+      "comment": 9,
+      "code": 133
+    },
+    {
+      "area": ".",
+      "lang": "other",
+      "class": "docs",
+      "files": 4,
+      "total": 860,
+      "blank": 189,
+      "comment": 7,
+      "code": 664
+    },
+    {
+      "area": ".",
+      "lang": "other",
+      "class": "data",
+      "files": 2,
+      "total": 3588,
+      "blank": 1460,
+      "comment": 0,
+      "code": 2128
+    },
+    {
+      "area": ".",
+      "lang": "toml",
+      "class": "prod",
+      "files": 1,
+      "total": 5,
+      "blank": 1,
+      "comment": 0,
+      "code": 4
+    },
+    {
+      "area": ".",
+      "lang": "yaml",
+      "class": "prod",
+      "files": 1,
+      "total": 60,
+      "blank": 4,
+      "comment": 7,
+      "code": 49
+    },
+    {
+      "area": ".claude",
+      "lang": "json",
+      "class": "data",
+      "files": 1,
+      "total": 45,
+      "blank": 0,
+      "comment": 0,
+      "code": 45
+    },
+    {
+      "area": ".claude/hooks",
+      "lang": "shell",
+      "class": "prod",
+      "files": 2,
+      "total": 32,
+      "blank": 3,
+      "comment": 8,
+      "code": 21
+    },
+    {
+      "area": ".githooks",
+      "lang": "shell",
+      "class": "prod",
+      "files": 2,
+      "total": 116,
+      "blank": 9,
+      "comment": 13,
+      "code": 94
+    },
+    {
+      "area": ".github/actions",
+      "lang": "yaml",
+      "class": "prod",
+      "files": 1,
+      "total": 138,
+      "blank": 3,
+      "comment": 2,
+      "code": 133
+    },
+    {
+      "area": ".github/workflows",
+      "lang": "yaml",
+      "class": "prod",
+      "files": 7,
+      "total": 1344,
+      "blank": 74,
+      "comment": 66,
+      "code": 1204
+    },
+    {
+      "area": "apps/kira-space",
+      "lang": "go",
+      "class": "prod",
+      "files": 7,
+      "total": 415,
+      "blank": 49,
+      "comment": 38,
+      "code": 328
+    },
+    {
+      "area": "apps/kira-space",
+      "lang": "json",
+      "class": "prod",
+      "files": 2,
+      "total": 67,
+      "blank": 0,
+      "comment": 5,
+      "code": 62
+    },
+    {
+      "area": "apps/kira-space",
+      "lang": "other",
+      "class": "other",
+      "files": 1,
+      "total": 8,
+      "blank": 0,
+      "comment": 0,
+      "code": 8
+    },
+    {
+      "area": "apps/kira-space",
+      "lang": "other",
+      "class": "docs",
+      "files": 1,
+      "total": 249,
+      "blank": 43,
+      "comment": 2,
+      "code": 204
+    },
+    {
+      "area": "apps/kira-space",
+      "lang": "ts",
+      "class": "prod",
+      "files": 2,
+      "total": 174,
+      "blank": 3,
+      "comment": 27,
+      "code": 144
+    },
+    {
+      "area": "apps/kira-space",
+      "lang": "yaml",
+      "class": "prod",
+      "files": 1,
+      "total": 42,
+      "blank": 6,
+      "comment": 3,
+      "code": 33
+    },
+    {
+      "area": "apps/kira-space/build",
+      "lang": "yaml",
+      "class": "prod",
+      "files": 2,
+      "total": 153,
+      "blank": 10,
+      "comment": 12,
+      "code": 131
+    },
+    {
+      "area": "apps/kira-space/build/appicon.icon",
+      "lang": "json",
+      "class": "data",
+      "files": 1,
+      "total": 28,
+      "blank": 0,
+      "comment": 0,
+      "code": 28
+    },
+    {
+      "area": "apps/kira-space/build/darwin",
+      "lang": "other",
+      "class": "data",
+      "files": 2,
+      "total": 1077,
+      "blank": 0,
+      "comment": 4,
+      "code": 1073
+    },
+    {
+      "area": "apps/kira-space/build/darwin",
+      "lang": "yaml",
+      "class": "prod",
+      "files": 1,
+      "total": 196,
+      "blank": 15,
+      "comment": 5,
+      "code": 176
+    },
+    {
+      "area": "apps/kira-space/cmd/g1measure",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 103,
+      "blank": 10,
+      "comment": 3,
+      "code": 90
+    },
+    {
+      "area": "apps/kira-space/dist-mobile",
+      "lang": "other",
+      "class": "data",
+      "files": 1,
+      "total": 0,
+      "blank": 0,
+      "comment": 0,
+      "code": 0
+    },
+    {
+      "area": "apps/kira-space/frontend",
+      "lang": "html",
+      "class": "prod",
+      "files": 1,
+      "total": 15,
+      "blank": 0,
+      "comment": 0,
+      "code": 15
+    },
+    {
+      "area": "apps/kira-space/frontend",
+      "lang": "json",
+      "class": "prod",
+      "files": 4,
+      "total": 122,
+      "blank": 0,
+      "comment": 0,
+      "code": 122
+    },
+    {
+      "area": "apps/kira-space/frontend",
+      "lang": "ts",
+      "class": "prod",
+      "files": 2,
+      "total": 43,
+      "blank": 3,
+      "comment": 5,
+      "code": 35
+    },
+    {
+      "area": "apps/kira-space/frontend/mobile",
+      "lang": "css",
+      "class": "prod",
+      "files": 1,
+      "total": 6,
+      "blank": 0,
+      "comment": 1,
+      "code": 5
+    },
+    {
+      "area": "apps/kira-space/frontend/mobile",
+      "lang": "html",
+      "class": "prod",
+      "files": 1,
+      "total": 20,
+      "blank": 0,
+      "comment": 0,
+      "code": 20
+    },
+    {
+      "area": "apps/kira-space/frontend/mobile",
+      "lang": "other",
+      "class": "data",
+      "files": 1,
+      "total": 19,
+      "blank": 0,
+      "comment": 0,
+      "code": 19
+    },
+    {
+      "area": "apps/kira-space/frontend/mobile",
+      "lang": "ts",
+      "class": "prod",
+      "files": 17,
+      "total": 1200,
+      "blank": 105,
+      "comment": 44,
+      "code": 1051
+    },
+    {
+      "area": "apps/kira-space/frontend/mobile",
+      "lang": "vue",
+      "class": "prod",
+      "files": 20,
+      "total": 1861,
+      "blank": 92,
+      "comment": 19,
+      "code": 1750
+    },
+    {
+      "area": "apps/kira-space/frontend/src",
+      "lang": "css",
+      "class": "prod",
+      "files": 3,
+      "total": 489,
+      "blank": 36,
+      "comment": 149,
+      "code": 304
+    },
+    {
+      "area": "apps/kira-space/frontend/src",
+      "lang": "ts",
+      "class": "prod",
+      "files": 520,
+      "total": 59247,
+      "blank": 4601,
+      "comment": 5652,
+      "code": 48994
+    },
+    {
+      "area": "apps/kira-space/frontend/src",
+      "lang": "vue",
+      "class": "prod",
+      "files": 419,
+      "total": 62254,
+      "blank": 3500,
+      "comment": 2118,
+      "code": 56636
+    },
+    {
+      "area": "apps/kira-space/frontend/wails",
+      "lang": "ts",
+      "class": "prod",
+      "files": 1,
+      "total": 31,
+      "blank": 0,
+      "comment": 3,
+      "code": 28
+    },
+    {
+      "area": "apps/kira-space/internal",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 33,
+      "blank": 5,
+      "comment": 4,
+      "code": 24
+    },
+    {
+      "area": "apps/kira-space/internal/adapterhost",
+      "lang": "go",
+      "class": "prod",
+      "files": 14,
+      "total": 2784,
+      "blank": 276,
+      "comment": 271,
+      "code": 2237
+    },
+    {
+      "area": "apps/kira-space/internal/adapterhost",
+      "lang": "go",
+      "class": "test",
+      "files": 12,
+      "total": 2395,
+      "blank": 286,
+      "comment": 106,
+      "code": 2003
+    },
+    {
+      "area": "apps/kira-space/internal/adapters",
+      "lang": "go",
+      "class": "prod",
+      "files": 155,
+      "total": 27997,
+      "blank": 2502,
+      "comment": 2336,
+      "code": 23159
+    },
+    {
+      "area": "apps/kira-space/internal/adapters",
+      "lang": "go",
+      "class": "test",
+      "files": 80,
+      "total": 18090,
+      "blank": 1434,
+      "comment": 747,
+      "code": 15909
+    },
+    {
+      "area": "apps/kira-space/internal/ade",
+      "lang": "go",
+      "class": "prod",
+      "files": 93,
+      "total": 28243,
+      "blank": 1907,
+      "comment": 1341,
+      "code": 24995
+    },
+    {
+      "area": "apps/kira-space/internal/ade",
+      "lang": "go",
+      "class": "test",
+      "files": 35,
+      "total": 5419,
+      "blank": 420,
+      "comment": 93,
+      "code": 4906
+    },
+    {
+      "area": "apps/kira-space/internal/adeflow",
+      "lang": "go",
+      "class": "test",
+      "files": 5,
+      "total": 1360,
+      "blank": 71,
+      "comment": 9,
+      "code": 1280
+    },
+    {
+      "area": "apps/kira-space/internal/adeflow",
+      "lang": "go",
+      "class": "prod",
+      "files": 11,
+      "total": 3873,
+      "blank": 263,
+      "comment": 153,
+      "code": 3457
+    },
+    {
+      "area": "apps/kira-space/internal/adeflow",
+      "lang": "other",
+      "class": "docs",
+      "files": 2,
+      "total": 70,
+      "blank": 10,
+      "comment": 0,
+      "code": 60
+    },
+    {
+      "area": "apps/kira-space/internal/adeflow",
+      "lang": "yaml",
+      "class": "test",
+      "files": 3,
+      "total": 183,
+      "blank": 0,
+      "comment": 0,
+      "code": 183
+    },
+    {
+      "area": "apps/kira-space/internal/agentapi",
+      "lang": "go",
+      "class": "prod",
+      "files": 8,
+      "total": 1759,
+      "blank": 149,
+      "comment": 102,
+      "code": 1508
+    },
+    {
+      "area": "apps/kira-space/internal/agentapi",
+      "lang": "go",
+      "class": "test",
+      "files": 3,
+      "total": 410,
+      "blank": 29,
+      "comment": 1,
+      "code": 380
+    },
+    {
+      "area": "apps/kira-space/internal/agentnotify",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 459,
+      "blank": 37,
+      "comment": 23,
+      "code": 399
+    },
+    {
+      "area": "apps/kira-space/internal/agentusage",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 172,
+      "blank": 18,
+      "comment": 11,
+      "code": 143
+    },
+    {
+      "area": "apps/kira-space/internal/apiaccess",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 170,
+      "blank": 13,
+      "comment": 10,
+      "code": 147
+    },
+    {
+      "area": "apps/kira-space/internal/apiaccess",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 61,
+      "blank": 3,
+      "comment": 0,
+      "code": 58
+    },
+    {
+      "area": "apps/kira-space/internal/apifiles",
+      "lang": "go",
+      "class": "prod",
+      "files": 16,
+      "total": 4320,
+      "blank": 319,
+      "comment": 191,
+      "code": 3810
+    },
+    {
+      "area": "apps/kira-space/internal/apifiles",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 71,
+      "blank": 5,
+      "comment": 0,
+      "code": 66
+    },
+    {
+      "area": "apps/kira-space/internal/apifiles",
+      "lang": "json",
+      "class": "data",
+      "files": 2,
+      "total": 266,
+      "blank": 0,
+      "comment": 0,
+      "code": 266
+    },
+    {
+      "area": "apps/kira-space/internal/apifiles",
+      "lang": "other",
+      "class": "docs",
+      "files": 1,
+      "total": 18,
+      "blank": 7,
+      "comment": 0,
+      "code": 11
+    },
+    {
+      "area": "apps/kira-space/internal/apivars",
+      "lang": "go",
+      "class": "prod",
+      "files": 5,
+      "total": 791,
+      "blank": 69,
+      "comment": 115,
+      "code": 607
+    },
+    {
+      "area": "apps/kira-space/internal/apivars",
+      "lang": "go",
+      "class": "test",
+      "files": 2,
+      "total": 282,
+      "blank": 20,
+      "comment": 8,
+      "code": 254
+    },
+    {
+      "area": "apps/kira-space/internal/apivars",
+      "lang": "json",
+      "class": "data",
+      "files": 1,
+      "total": 493,
+      "blank": 0,
+      "comment": 0,
+      "code": 493
+    },
+    {
+      "area": "apps/kira-space/internal/appcore",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 49,
+      "blank": 5,
+      "comment": 12,
+      "code": 32
+    },
+    {
+      "area": "apps/kira-space/internal/appshell",
+      "lang": "go",
+      "class": "prod",
+      "files": 3,
+      "total": 128,
+      "blank": 17,
+      "comment": 14,
+      "code": 97
+    },
+    {
+      "area": "apps/kira-space/internal/appshell",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 66,
+      "blank": 5,
+      "comment": 3,
+      "code": 58
+    },
+    {
+      "area": "apps/kira-space/internal/appwire",
+      "lang": "go",
+      "class": "prod",
+      "files": 6,
+      "total": 1941,
+      "blank": 115,
+      "comment": 158,
+      "code": 1668
+    },
+    {
+      "area": "apps/kira-space/internal/appwire",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 19,
+      "blank": 2,
+      "comment": 1,
+      "code": 16
+    },
+    {
+      "area": "apps/kira-space/internal/bridge",
+      "lang": "go",
+      "class": "prod",
+      "files": 88,
+      "total": 13840,
+      "blank": 1587,
+      "comment": 1227,
+      "code": 11026
+    },
+    {
+      "area": "apps/kira-space/internal/bridge",
+      "lang": "go",
+      "class": "test",
+      "files": 11,
+      "total": 1722,
+      "blank": 181,
+      "comment": 52,
+      "code": 1489
+    },
+    {
+      "area": "apps/kira-space/internal/buildinfo",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 6,
+      "blank": 1,
+      "comment": 3,
+      "code": 2
+    },
+    {
+      "area": "apps/kira-space/internal/cliprobe",
+      "lang": "go",
+      "class": "prod",
+      "files": 6,
+      "total": 269,
+      "blank": 36,
+      "comment": 32,
+      "code": 201
+    },
+    {
+      "area": "apps/kira-space/internal/cliprobe",
+      "lang": "go",
+      "class": "test",
+      "files": 3,
+      "total": 200,
+      "blank": 19,
+      "comment": 0,
+      "code": 181
+    },
+    {
+      "area": "apps/kira-space/internal/clisetup",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 27,
+      "blank": 3,
+      "comment": 6,
+      "code": 18
+    },
+    {
+      "area": "apps/kira-space/internal/codeworkspace",
+      "lang": "go",
+      "class": "prod",
+      "files": 9,
+      "total": 1271,
+      "blank": 133,
+      "comment": 122,
+      "code": 1016
+    },
+    {
+      "area": "apps/kira-space/internal/codeworkspace",
+      "lang": "go",
+      "class": "test",
+      "files": 4,
+      "total": 555,
+      "blank": 58,
+      "comment": 14,
+      "code": 483
+    },
+    {
+      "area": "apps/kira-space/internal/config",
+      "lang": "go",
+      "class": "prod",
+      "files": 3,
+      "total": 71,
+      "blank": 14,
+      "comment": 12,
+      "code": 45
+    },
+    {
+      "area": "apps/kira-space/internal/config",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 26,
+      "blank": 2,
+      "comment": 1,
+      "code": 23
+    },
+    {
+      "area": "apps/kira-space/internal/configsync",
+      "lang": "go",
+      "class": "prod",
+      "files": 13,
+      "total": 3522,
+      "blank": 260,
+      "comment": 177,
+      "code": 3085
+    },
+    {
+      "area": "apps/kira-space/internal/configsync",
+      "lang": "go",
+      "class": "test",
+      "files": 4,
+      "total": 314,
+      "blank": 16,
+      "comment": 6,
+      "code": 292
+    },
+    {
+      "area": "apps/kira-space/internal/configsync",
+      "lang": "json",
+      "class": "data",
+      "files": 1,
+      "total": 53,
+      "blank": 0,
+      "comment": 0,
+      "code": 53
+    },
+    {
+      "area": "apps/kira-space/internal/connections",
+      "lang": "go",
+      "class": "prod",
+      "files": 4,
+      "total": 1261,
+      "blank": 106,
+      "comment": 138,
+      "code": 1017
+    },
+    {
+      "area": "apps/kira-space/internal/connections",
+      "lang": "go",
+      "class": "test",
+      "files": 3,
+      "total": 787,
+      "blank": 107,
+      "comment": 21,
+      "code": 659
+    },
+    {
+      "area": "apps/kira-space/internal/connfiles",
+      "lang": "go",
+      "class": "prod",
+      "files": 10,
+      "total": 2094,
+      "blank": 187,
+      "comment": 104,
+      "code": 1803
+    },
+    {
+      "area": "apps/kira-space/internal/connfiles",
+      "lang": "json",
+      "class": "data",
+      "files": 1,
+      "total": 266,
+      "blank": 0,
+      "comment": 0,
+      "code": 266
+    },
+    {
+      "area": "apps/kira-space/internal/connfiles",
+      "lang": "other",
+      "class": "docs",
+      "files": 1,
+      "total": 5,
+      "blank": 2,
+      "comment": 0,
+      "code": 3
+    },
+    {
+      "area": "apps/kira-space/internal/datagrip",
+      "lang": "go",
+      "class": "prod",
+      "files": 8,
+      "total": 1106,
+      "blank": 115,
+      "comment": 115,
+      "code": 876
+    },
+    {
+      "area": "apps/kira-space/internal/datagrip",
+      "lang": "go",
+      "class": "test",
+      "files": 5,
+      "total": 884,
+      "blank": 64,
+      "comment": 47,
+      "code": 773
+    },
+    {
+      "area": "apps/kira-space/internal/datagrip",
+      "lang": "other",
+      "class": "data",
+      "files": 4,
+      "total": 160,
+      "blank": 0,
+      "comment": 4,
+      "code": 156
+    },
+    {
+      "area": "apps/kira-space/internal/dbaudit",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 419,
+      "blank": 31,
+      "comment": 26,
+      "code": 362
+    },
+    {
+      "area": "apps/kira-space/internal/dbmcp",
+      "lang": "go",
+      "class": "prod",
+      "files": 42,
+      "total": 10128,
+      "blank": 826,
+      "comment": 965,
+      "code": 8337
+    },
+    {
+      "area": "apps/kira-space/internal/dbmcp",
+      "lang": "go",
+      "class": "test",
+      "files": 19,
+      "total": 2493,
+      "blank": 235,
+      "comment": 69,
+      "code": 2189
+    },
+    {
+      "area": "apps/kira-space/internal/editorlaunch",
+      "lang": "go",
+      "class": "prod",
+      "files": 4,
+      "total": 134,
+      "blank": 18,
+      "comment": 12,
+      "code": 104
+    },
+    {
+      "area": "apps/kira-space/internal/enginecache",
+      "lang": "go",
+      "class": "prod",
+      "files": 5,
+      "total": 701,
+      "blank": 85,
+      "comment": 67,
+      "code": 549
+    },
+    {
+      "area": "apps/kira-space/internal/enginecache",
+      "lang": "go",
+      "class": "test",
+      "files": 3,
+      "total": 346,
+      "blank": 50,
+      "comment": 5,
+      "code": 291
+    },
+    {
+      "area": "apps/kira-space/internal/execcmd",
+      "lang": "go",
+      "class": "prod",
+      "files": 21,
+      "total": 5982,
+      "blank": 444,
+      "comment": 361,
+      "code": 5177
+    },
+    {
+      "area": "apps/kira-space/internal/execcmd",
+      "lang": "go",
+      "class": "test",
+      "files": 10,
+      "total": 1714,
+      "blank": 72,
+      "comment": 26,
+      "code": 1616
+    },
+    {
+      "area": "apps/kira-space/internal/execrules",
+      "lang": "go",
+      "class": "prod",
+      "files": 2,
+      "total": 399,
+      "blank": 34,
+      "comment": 26,
+      "code": 339
+    },
+    {
+      "area": "apps/kira-space/internal/execrules",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 270,
+      "blank": 11,
+      "comment": 0,
+      "code": 259
+    },
+    {
+      "area": "apps/kira-space/internal/filehandlers",
+      "lang": "go",
+      "class": "prod",
+      "files": 3,
+      "total": 429,
+      "blank": 44,
+      "comment": 38,
+      "code": 347
+    },
+    {
+      "area": "apps/kira-space/internal/filetypes",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 178,
+      "blank": 19,
+      "comment": 9,
+      "code": 150
+    },
+    {
+      "area": "apps/kira-space/internal/flowharness",
+      "lang": "go",
+      "class": "test",
+      "files": 24,
+      "total": 5733,
+      "blank": 584,
+      "comment": 254,
+      "code": 4895
+    },
+    {
+      "area": "apps/kira-space/internal/flowharness",
+      "lang": "proto",
+      "class": "test",
+      "files": 2,
+      "total": 40,
+      "blank": 5,
+      "comment": 4,
+      "code": 31
+    },
+    {
+      "area": "apps/kira-space/internal/flows",
+      "lang": "go",
+      "class": "test",
+      "files": 448,
+      "total": 80436,
+      "blank": 6299,
+      "comment": 2323,
+      "code": 71814
+    },
+    {
+      "area": "apps/kira-space/internal/flows",
+      "lang": "json",
+      "class": "data",
+      "files": 7,
+      "total": 225,
+      "blank": 0,
+      "comment": 0,
+      "code": 225
+    },
+    {
+      "area": "apps/kira-space/internal/flows",
+      "lang": "other",
+      "class": "data",
+      "files": 5,
+      "total": 47,
+      "blank": 0,
+      "comment": 1,
+      "code": 46
+    },
+    {
+      "area": "apps/kira-space/internal/flows",
+      "lang": "other",
+      "class": "docs",
+      "files": 4,
+      "total": 5,
+      "blank": 0,
+      "comment": 0,
+      "code": 5
+    },
+    {
+      "area": "apps/kira-space/internal/flows",
+      "lang": "yaml",
+      "class": "test",
+      "files": 3,
+      "total": 34,
+      "blank": 0,
+      "comment": 1,
+      "code": 33
+    },
+    {
+      "area": "apps/kira-space/internal/gitaskpass",
+      "lang": "go",
+      "class": "prod",
+      "files": 5,
+      "total": 394,
+      "blank": 45,
+      "comment": 58,
+      "code": 291
+    },
+    {
+      "area": "apps/kira-space/internal/gitaskpass",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 477,
+      "blank": 40,
+      "comment": 5,
+      "code": 432
+    },
+    {
+      "area": "apps/kira-space/internal/gitclient",
+      "lang": "go",
+      "class": "prod",
+      "files": 27,
+      "total": 4314,
+      "blank": 441,
+      "comment": 504,
+      "code": 3369
+    },
+    {
+      "area": "apps/kira-space/internal/gitclient",
+      "lang": "go",
+      "class": "test",
+      "files": 26,
+      "total": 5996,
+      "blank": 585,
+      "comment": 168,
+      "code": 5243
+    },
+    {
+      "area": "apps/kira-space/internal/gitclient",
+      "lang": "other",
+      "class": "data",
+      "files": 2,
+      "total": 8,
+      "blank": 0,
+      "comment": 0,
+      "code": 8
+    },
+    {
+      "area": "apps/kira-space/internal/gitcred",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 156,
+      "blank": 19,
+      "comment": 15,
+      "code": 122
+    },
+    {
+      "area": "apps/kira-space/internal/gitcred",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 98,
+      "blank": 8,
+      "comment": 0,
+      "code": 90
+    },
+    {
+      "area": "apps/kira-space/internal/githost",
+      "lang": "go",
+      "class": "prod",
+      "files": 30,
+      "total": 3605,
+      "blank": 372,
+      "comment": 302,
+      "code": 2931
+    },
+    {
+      "area": "apps/kira-space/internal/githost",
+      "lang": "go",
+      "class": "test",
+      "files": 14,
+      "total": 1402,
+      "blank": 105,
+      "comment": 19,
+      "code": 1278
+    },
+    {
+      "area": "apps/kira-space/internal/githost",
+      "lang": "json",
+      "class": "data",
+      "files": 9,
+      "total": 202,
+      "blank": 0,
+      "comment": 0,
+      "code": 202
+    },
+    {
+      "area": "apps/kira-space/internal/githost",
+      "lang": "other",
+      "class": "data",
+      "files": 9,
+      "total": 76143,
+      "blank": 11673,
+      "comment": 54,
+      "code": 64416
+    },
+    {
+      "area": "apps/kira-space/internal/gitops",
+      "lang": "go",
+      "class": "prod",
+      "files": 12,
+      "total": 857,
+      "blank": 88,
+      "comment": 139,
+      "code": 630
+    },
+    {
+      "area": "apps/kira-space/internal/gitops",
+      "lang": "go",
+      "class": "test",
+      "files": 8,
+      "total": 922,
+      "blank": 93,
+      "comment": 32,
+      "code": 797
+    },
+    {
+      "area": "apps/kira-space/internal/gitpath",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 19,
+      "blank": 4,
+      "comment": 8,
+      "code": 7
+    },
+    {
+      "area": "apps/kira-space/internal/gitpath",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 97,
+      "blank": 13,
+      "comment": 10,
+      "code": 74
+    },
+    {
+      "area": "apps/kira-space/internal/gitpreflight",
+      "lang": "go",
+      "class": "prod",
+      "files": 7,
+      "total": 985,
+      "blank": 94,
+      "comment": 141,
+      "code": 750
+    },
+    {
+      "area": "apps/kira-space/internal/gitpreflight",
+      "lang": "go",
+      "class": "test",
+      "files": 7,
+      "total": 1257,
+      "blank": 103,
+      "comment": 33,
+      "code": 1121
+    },
+    {
+      "area": "apps/kira-space/internal/gitprepare",
+      "lang": "go",
+      "class": "prod",
+      "files": 4,
+      "total": 419,
+      "blank": 48,
+      "comment": 59,
+      "code": 312
+    },
+    {
+      "area": "apps/kira-space/internal/gitprepare",
+      "lang": "go",
+      "class": "test",
+      "files": 4,
+      "total": 713,
+      "blank": 63,
+      "comment": 20,
+      "code": 630
+    },
+    {
+      "area": "apps/kira-space/internal/gitreview",
+      "lang": "go",
+      "class": "prod",
+      "files": 13,
+      "total": 2098,
+      "blank": 182,
+      "comment": 164,
+      "code": 1752
+    },
+    {
+      "area": "apps/kira-space/internal/gitreview",
+      "lang": "go",
+      "class": "test",
+      "files": 5,
+      "total": 945,
+      "blank": 64,
+      "comment": 20,
+      "code": 861
+    },
+    {
+      "area": "apps/kira-space/internal/gitreview",
+      "lang": "sql",
+      "class": "prod",
+      "files": 1,
+      "total": 98,
+      "blank": 10,
+      "comment": 1,
+      "code": 87
+    },
+    {
+      "area": "apps/kira-space/internal/gitrpc",
+      "lang": "go",
+      "class": "prod",
+      "files": 17,
+      "total": 3041,
+      "blank": 273,
+      "comment": 240,
+      "code": 2528
+    },
+    {
+      "area": "apps/kira-space/internal/gitrpc",
+      "lang": "go",
+      "class": "test",
+      "files": 10,
+      "total": 1661,
+      "blank": 191,
+      "comment": 34,
+      "code": 1436
+    },
+    {
+      "area": "apps/kira-space/internal/gitsearch",
+      "lang": "go",
+      "class": "prod",
+      "files": 4,
+      "total": 401,
+      "blank": 40,
+      "comment": 42,
+      "code": 319
+    },
+    {
+      "area": "apps/kira-space/internal/gitsearch",
+      "lang": "go",
+      "class": "test",
+      "files": 4,
+      "total": 565,
+      "blank": 46,
+      "comment": 11,
+      "code": 508
+    },
+    {
+      "area": "apps/kira-space/internal/gitsession",
+      "lang": "go",
+      "class": "prod",
+      "files": 32,
+      "total": 9333,
+      "blank": 879,
+      "comment": 831,
+      "code": 7623
+    },
+    {
+      "area": "apps/kira-space/internal/gitsession",
+      "lang": "go",
+      "class": "test",
+      "files": 25,
+      "total": 6160,
+      "blank": 660,
+      "comment": 136,
+      "code": 5364
+    },
+    {
+      "area": "apps/kira-space/internal/gitstore",
+      "lang": "go",
+      "class": "prod",
+      "files": 5,
+      "total": 350,
+      "blank": 53,
+      "comment": 36,
+      "code": 261
+    },
+    {
+      "area": "apps/kira-space/internal/gitstore",
+      "lang": "go",
+      "class": "test",
+      "files": 2,
+      "total": 274,
+      "blank": 31,
+      "comment": 4,
+      "code": 239
+    },
+    {
+      "area": "apps/kira-space/internal/gitwire",
+      "lang": "go",
+      "class": "generated",
+      "files": 5,
+      "total": 731,
+      "blank": 101,
+      "comment": 5,
+      "code": 625
+    },
+    {
+      "area": "apps/kira-space/internal/graphplane",
+      "lang": "go",
+      "class": "prod",
+      "files": 2,
+      "total": 294,
+      "blank": 27,
+      "comment": 22,
+      "code": 245
+    },
+    {
+      "area": "apps/kira-space/internal/graphplane",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 215,
+      "blank": 22,
+      "comment": 1,
+      "code": 192
+    },
+    {
+      "area": "apps/kira-space/internal/grpcclient",
+      "lang": "go",
+      "class": "prod",
+      "files": 6,
+      "total": 1415,
+      "blank": 147,
+      "comment": 128,
+      "code": 1140
+    },
+    {
+      "area": "apps/kira-space/internal/grpcclient",
+      "lang": "go",
+      "class": "test",
+      "files": 7,
+      "total": 1283,
+      "blank": 119,
+      "comment": 42,
+      "code": 1122
+    },
+    {
+      "area": "apps/kira-space/internal/httpclient",
+      "lang": "go",
+      "class": "prod",
+      "files": 7,
+      "total": 1257,
+      "blank": 109,
+      "comment": 160,
+      "code": 988
+    },
+    {
+      "area": "apps/kira-space/internal/httpclient",
+      "lang": "go",
+      "class": "test",
+      "files": 3,
+      "total": 1190,
+      "blank": 96,
+      "comment": 35,
+      "code": 1059
+    },
+    {
+      "area": "apps/kira-space/internal/imageclip",
+      "lang": "go",
+      "class": "prod",
+      "files": 4,
+      "total": 221,
+      "blank": 32,
+      "comment": 26,
+      "code": 163
+    },
+    {
+      "area": "apps/kira-space/internal/imageclip",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 74,
+      "blank": 6,
+      "comment": 2,
+      "code": 66
+    },
+    {
+      "area": "apps/kira-space/internal/ipcfixture",
+      "lang": "go",
+      "class": "test",
+      "files": 15,
+      "total": 2243,
+      "blank": 229,
+      "comment": 134,
+      "code": 1880
+    },
+    {
+      "area": "apps/kira-space/internal/ipcfixture",
+      "lang": "json",
+      "class": "data",
+      "files": 6,
+      "total": 3384,
+      "blank": 0,
+      "comment": 0,
+      "code": 3384
+    },
+    {
+      "area": "apps/kira-space/internal/keptvars",
+      "lang": "go",
+      "class": "prod",
+      "files": 7,
+      "total": 912,
+      "blank": 82,
+      "comment": 74,
+      "code": 756
+    },
+    {
+      "area": "apps/kira-space/internal/keptvars",
+      "lang": "go",
+      "class": "test",
+      "files": 2,
+      "total": 352,
+      "blank": 23,
+      "comment": 3,
+      "code": 326
+    },
+    {
+      "area": "apps/kira-space/internal/lannet",
+      "lang": "go",
+      "class": "prod",
+      "files": 4,
+      "total": 375,
+      "blank": 28,
+      "comment": 17,
+      "code": 330
+    },
+    {
+      "area": "apps/kira-space/internal/lannet",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 49,
+      "blank": 5,
+      "comment": 1,
+      "code": 43
+    },
+    {
+      "area": "apps/kira-space/internal/localauth",
+      "lang": "go",
+      "class": "prod",
+      "files": 3,
+      "total": 255,
+      "blank": 38,
+      "comment": 47,
+      "code": 170
+    },
+    {
+      "area": "apps/kira-space/internal/localauth",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 179,
+      "blank": 24,
+      "comment": 6,
+      "code": 149
+    },
+    {
+      "area": "apps/kira-space/internal/mask",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 424,
+      "blank": 41,
+      "comment": 54,
+      "code": 329
+    },
+    {
+      "area": "apps/kira-space/internal/mask",
+      "lang": "go",
+      "class": "test",
+      "files": 2,
+      "total": 488,
+      "blank": 44,
+      "comment": 12,
+      "code": 432
+    },
+    {
+      "area": "apps/kira-space/internal/maskreview",
+      "lang": "go",
+      "class": "prod",
+      "files": 3,
+      "total": 890,
+      "blank": 81,
+      "comment": 71,
+      "code": 738
+    },
+    {
+      "area": "apps/kira-space/internal/maskreview",
+      "lang": "go",
+      "class": "test",
+      "files": 3,
+      "total": 198,
+      "blank": 20,
+      "comment": 2,
+      "code": 176
+    },
+    {
+      "area": "apps/kira-space/internal/maskrules",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 239,
+      "blank": 21,
+      "comment": 19,
+      "code": 199
+    },
+    {
+      "area": "apps/kira-space/internal/maskrules",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 56,
+      "blank": 5,
+      "comment": 3,
+      "code": 48
+    },
+    {
+      "area": "apps/kira-space/internal/mcpauth",
+      "lang": "go",
+      "class": "prod",
+      "files": 2,
+      "total": 227,
+      "blank": 24,
+      "comment": 39,
+      "code": 164
+    },
+    {
+      "area": "apps/kira-space/internal/mcpauth",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 223,
+      "blank": 22,
+      "comment": 2,
+      "code": 199
+    },
+    {
+      "area": "apps/kira-space/internal/mobileterm",
+      "lang": "go",
+      "class": "prod",
+      "files": 3,
+      "total": 817,
+      "blank": 68,
+      "comment": 25,
+      "code": 724
+    },
+    {
+      "area": "apps/kira-space/internal/mobileterm",
+      "lang": "go",
+      "class": "test",
+      "files": 3,
+      "total": 472,
+      "blank": 43,
+      "comment": 5,
+      "code": 424
+    },
+    {
+      "area": "apps/kira-space/internal/mobileweb",
+      "lang": "go",
+      "class": "prod",
+      "files": 16,
+      "total": 2228,
+      "blank": 213,
+      "comment": 146,
+      "code": 1869
+    },
+    {
+      "area": "apps/kira-space/internal/mobileweb",
+      "lang": "go",
+      "class": "test",
+      "files": 9,
+      "total": 1281,
+      "blank": 98,
+      "comment": 16,
+      "code": 1167
+    },
+    {
+      "area": "apps/kira-space/internal/openedfiles",
+      "lang": "go",
+      "class": "prod",
+      "files": 3,
+      "total": 430,
+      "blank": 43,
+      "comment": 50,
+      "code": 337
+    },
+    {
+      "area": "apps/kira-space/internal/openedfiles",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 59,
+      "blank": 8,
+      "comment": 2,
+      "code": 49
+    },
+    {
+      "area": "apps/kira-space/internal/oplog",
+      "lang": "go",
+      "class": "prod",
+      "files": 8,
+      "total": 1425,
+      "blank": 122,
+      "comment": 72,
+      "code": 1231
+    },
+    {
+      "area": "apps/kira-space/internal/oplog",
+      "lang": "go",
+      "class": "test",
+      "files": 2,
+      "total": 193,
+      "blank": 14,
+      "comment": 0,
+      "code": 179
+    },
+    {
+      "area": "apps/kira-space/internal/page",
+      "lang": "go",
+      "class": "prod",
+      "files": 4,
+      "total": 888,
+      "blank": 98,
+      "comment": 78,
+      "code": 712
+    },
+    {
+      "area": "apps/kira-space/internal/page",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 45,
+      "blank": 5,
+      "comment": 3,
+      "code": 37
+    },
+    {
+      "area": "apps/kira-space/internal/page",
+      "lang": "go",
+      "class": "generated",
+      "files": 26,
+      "total": 2607,
+      "blank": 392,
+      "comment": 26,
+      "code": 2189
+    },
+    {
+      "area": "apps/kira-space/internal/postman",
+      "lang": "go",
+      "class": "prod",
+      "files": 7,
+      "total": 1887,
+      "blank": 139,
+      "comment": 167,
+      "code": 1581
+    },
+    {
+      "area": "apps/kira-space/internal/postman",
+      "lang": "go",
+      "class": "test",
+      "files": 6,
+      "total": 1246,
+      "blank": 105,
+      "comment": 54,
+      "code": 1087
+    },
+    {
+      "area": "apps/kira-space/internal/postman",
+      "lang": "json",
+      "class": "data",
+      "files": 10,
+      "total": 425,
+      "blank": 0,
+      "comment": 0,
+      "code": 425
+    },
+    {
+      "area": "apps/kira-space/internal/preconnect",
+      "lang": "go",
+      "class": "prod",
+      "files": 3,
+      "total": 681,
+      "blank": 77,
+      "comment": 76,
+      "code": 528
+    },
+    {
+      "area": "apps/kira-space/internal/preconnect",
+      "lang": "go",
+      "class": "test",
+      "files": 3,
+      "total": 607,
+      "blank": 60,
+      "comment": 19,
+      "code": 528
+    },
+    {
+      "area": "apps/kira-space/internal/proof",
+      "lang": "go",
+      "class": "prod",
+      "files": 9,
+      "total": 1743,
+      "blank": 141,
+      "comment": 97,
+      "code": 1505
+    },
+    {
+      "area": "apps/kira-space/internal/proof",
+      "lang": "go",
+      "class": "test",
+      "files": 3,
+      "total": 235,
+      "blank": 16,
+      "comment": 5,
+      "code": 214
+    },
+    {
+      "area": "apps/kira-space/internal/queryplan",
+      "lang": "go",
+      "class": "prod",
+      "files": 10,
+      "total": 1467,
+      "blank": 155,
+      "comment": 93,
+      "code": 1219
+    },
+    {
+      "area": "apps/kira-space/internal/queryplan",
+      "lang": "go",
+      "class": "test",
+      "files": 2,
+      "total": 225,
+      "blank": 22,
+      "comment": 7,
+      "code": 196
+    },
+    {
+      "area": "apps/kira-space/internal/queryplan",
+      "lang": "json",
+      "class": "data",
+      "files": 56,
+      "total": 2116,
+      "blank": 0,
+      "comment": 0,
+      "code": 2116
+    },
+    {
+      "area": "apps/kira-space/internal/repocfg",
+      "lang": "go",
+      "class": "prod",
+      "files": 9,
+      "total": 1392,
+      "blank": 121,
+      "comment": 74,
+      "code": 1197
+    },
+    {
+      "area": "apps/kira-space/internal/repocfg",
+      "lang": "json",
+      "class": "data",
+      "files": 1,
+      "total": 219,
+      "blank": 0,
+      "comment": 0,
+      "code": 219
+    },
+    {
+      "area": "apps/kira-space/internal/repocfg",
+      "lang": "other",
+      "class": "docs",
+      "files": 1,
+      "total": 10,
+      "blank": 1,
+      "comment": 0,
+      "code": 9
+    },
+    {
+      "area": "apps/kira-space/internal/sessionrestore",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 271,
+      "blank": 28,
+      "comment": 20,
+      "code": 223
+    },
+    {
+      "area": "apps/kira-space/internal/storage",
+      "lang": "go",
+      "class": "prod",
+      "files": 87,
+      "total": 14211,
+      "blank": 1194,
+      "comment": 1213,
+      "code": 11804
+    },
+    {
+      "area": "apps/kira-space/internal/storage",
+      "lang": "go",
+      "class": "test",
+      "files": 36,
+      "total": 3692,
+      "blank": 319,
+      "comment": 121,
+      "code": 3252
+    },
+    {
+      "area": "apps/kira-space/internal/storage",
+      "lang": "sql",
+      "class": "prod",
+      "files": 33,
+      "total": 1541,
+      "blank": 178,
+      "comment": 83,
+      "code": 1280
+    },
+    {
+      "area": "apps/kira-space/internal/storage",
+      "lang": "sql",
+      "class": "test",
+      "files": 1,
+      "total": 939,
+      "blank": 125,
+      "comment": 0,
+      "code": 814
+    },
+    {
+      "area": "apps/kira-space/internal/tableref",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 293,
+      "blank": 29,
+      "comment": 13,
+      "code": 251
+    },
+    {
+      "area": "apps/kira-space/internal/tableref",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 140,
+      "blank": 8,
+      "comment": 0,
+      "code": 132
+    },
+    {
+      "area": "apps/kira-space/internal/taskfiles",
+      "lang": "go",
+      "class": "test",
+      "files": 11,
+      "total": 1088,
+      "blank": 82,
+      "comment": 25,
+      "code": 981
+    },
+    {
+      "area": "apps/kira-space/internal/taskfiles",
+      "lang": "go",
+      "class": "prod",
+      "files": 16,
+      "total": 3813,
+      "blank": 280,
+      "comment": 216,
+      "code": 3317
+    },
+    {
+      "area": "apps/kira-space/internal/tree",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 295,
+      "blank": 26,
+      "comment": 29,
+      "code": 240
+    },
+    {
+      "area": "apps/kira-space/internal/tree",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 709,
+      "blank": 83,
+      "comment": 10,
+      "code": 616
+    },
+    {
+      "area": "apps/kira-space/internal/updates",
+      "lang": "go",
+      "class": "prod",
+      "files": 3,
+      "total": 264,
+      "blank": 30,
+      "comment": 28,
+      "code": 206
+    },
+    {
+      "area": "apps/kira-space/internal/updates",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 86,
+      "blank": 3,
+      "comment": 0,
+      "code": 83
+    },
+    {
+      "area": "apps/kira-space/tests/claude",
+      "lang": "go",
+      "class": "test",
+      "files": 30,
+      "total": 7235,
+      "blank": 425,
+      "comment": 154,
+      "code": 6656
+    },
+    {
+      "area": "apps/kira-space/tests/claude",
+      "lang": "json",
+      "class": "data",
+      "files": 3,
+      "total": 3019,
+      "blank": 0,
+      "comment": 0,
+      "code": 3019
+    },
+    {
+      "area": "apps/kira-space/tests/claude",
+      "lang": "mod",
+      "class": "test",
+      "files": 1,
+      "total": 151,
+      "blank": 4,
+      "comment": 0,
+      "code": 147
+    },
+    {
+      "area": "apps/kira-space/tests/claude",
+      "lang": "other",
+      "class": "data",
+      "files": 2,
+      "total": 452,
+      "blank": 0,
+      "comment": 0,
+      "code": 452
+    },
+    {
+      "area": "apps/kira-space/tests/claude",
+      "lang": "other",
+      "class": "docs",
+      "files": 13,
+      "total": 581,
+      "blank": 129,
+      "comment": 0,
+      "code": 452
+    },
+    {
+      "area": "apps/kira-space/tests/claude",
+      "lang": "yaml",
+      "class": "test",
+      "files": 9,
+      "total": 116,
+      "blank": 0,
+      "comment": 5,
+      "code": 111
+    },
+    {
+      "area": "apps/kira-space/tests/contract",
+      "lang": "json",
+      "class": "data",
+      "files": 287,
+      "total": 49422,
+      "blank": 0,
+      "comment": 0,
+      "code": 49422
+    },
+    {
+      "area": "apps/kira-space/tests/e2e-real",
+      "lang": "ts",
+      "class": "test",
+      "files": 20,
+      "total": 1323,
+      "blank": 153,
+      "comment": 59,
+      "code": 1111
+    },
+    {
+      "area": "apps/kira-space/tests/fixtures",
+      "lang": "json",
+      "class": "data",
+      "files": 161,
+      "total": 5341,
+      "blank": 0,
+      "comment": 0,
+      "code": 5341
+    },
+    {
+      "area": "apps/kira-space/tests/ipc",
+      "lang": "ts",
+      "class": "test",
+      "files": 13,
+      "total": 4319,
+      "blank": 124,
+      "comment": 59,
+      "code": 4136
+    },
+    {
+      "area": "apps/kira-space/tests/mobile",
+      "lang": "ts",
+      "class": "test",
+      "files": 14,
+      "total": 1594,
+      "blank": 136,
+      "comment": 31,
+      "code": 1427
+    },
+    {
+      "area": "apps/kira-space/tests/perf",
+      "lang": "ts",
+      "class": "test",
+      "files": 19,
+      "total": 3934,
+      "blank": 202,
+      "comment": 69,
+      "code": 3663
+    },
+    {
+      "area": "apps/kira-space/tests/screenshots",
+      "lang": "ts",
+      "class": "test",
+      "files": 20,
+      "total": 3139,
+      "blank": 189,
+      "comment": 38,
+      "code": 2912
+    },
+    {
+      "area": "apps/kira-space/tests/support",
+      "lang": "ts",
+      "class": "test",
+      "files": 2,
+      "total": 480,
+      "blank": 27,
+      "comment": 6,
+      "code": 447
+    },
+    {
+      "area": "apps/kira-space/tests/ui",
+      "lang": "ts",
+      "class": "test",
+      "files": 488,
+      "total": 95331,
+      "blank": 8062,
+      "comment": 1567,
+      "code": 85702
+    },
+    {
+      "area": "apps/kira-space/tests/unit",
+      "lang": "json",
+      "class": "data",
+      "files": 2,
+      "total": 1654,
+      "blank": 0,
+      "comment": 0,
+      "code": 1654
+    },
+    {
+      "area": "apps/kira-space/tests/unit",
+      "lang": "json",
+      "class": "test",
+      "files": 1,
+      "total": 33,
+      "blank": 0,
+      "comment": 0,
+      "code": 33
+    },
+    {
+      "area": "apps/kira-space/tests/unit",
+      "lang": "ts",
+      "class": "test",
+      "files": 127,
+      "total": 17045,
+      "blank": 1809,
+      "comment": 442,
+      "code": 14794
+    },
+    {
+      "area": "apps/kira-space/tests/visual",
+      "lang": "css",
+      "class": "test",
+      "files": 1,
+      "total": 5,
+      "blank": 0,
+      "comment": 1,
+      "code": 4
+    },
+    {
+      "area": "apps/kira-space/tests/visual",
+      "lang": "other",
+      "class": "docs",
+      "files": 1,
+      "total": 24,
+      "blank": 5,
+      "comment": 0,
+      "code": 19
+    },
+    {
+      "area": "apps/kira-space/tests/visual",
+      "lang": "other",
+      "class": "test",
+      "files": 1,
+      "total": 16,
+      "blank": 0,
+      "comment": 1,
+      "code": 15
+    },
+    {
+      "area": "apps/kira-space/tests/visual",
+      "lang": "ts",
+      "class": "test",
+      "files": 35,
+      "total": 2755,
+      "blank": 197,
+      "comment": 52,
+      "code": 2506
+    },
+    {
+      "area": "apps/kira-space/tools/gendoctypes",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 145,
+      "blank": 9,
+      "comment": 4,
+      "code": 132
+    },
+    {
+      "area": "docs",
+      "lang": "other",
+      "class": "docs",
+      "files": 6,
+      "total": 7613,
+      "blank": 784,
+      "comment": 140,
+      "code": 6689
+    },
+    {
+      "area": "docs/design",
+      "lang": "css",
+      "class": "docs",
+      "files": 1,
+      "total": 229,
+      "blank": 16,
+      "comment": 36,
+      "code": 177
+    },
+    {
+      "area": "docs/design",
+      "lang": "html",
+      "class": "docs",
+      "files": 48,
+      "total": 10261,
+      "blank": 575,
+      "comment": 776,
+      "code": 8910
+    },
+    {
+      "area": "docs/design",
+      "lang": "json",
+      "class": "docs",
+      "files": 1,
+      "total": 36,
+      "blank": 5,
+      "comment": 0,
+      "code": 31
+    },
+    {
+      "area": "docs/design",
+      "lang": "other",
+      "class": "docs",
+      "files": 1,
+      "total": 109,
+      "blank": 21,
+      "comment": 4,
+      "code": 84
+    },
+    {
+      "area": "docs/design",
+      "lang": "ts",
+      "class": "docs",
+      "files": 1,
+      "total": 114,
+      "blank": 6,
+      "comment": 7,
+      "code": 101
+    },
+    {
+      "area": "docs/history",
+      "lang": "other",
+      "class": "docs",
+      "files": 7,
+      "total": 8779,
+      "blank": 1108,
+      "comment": 142,
+      "code": 7529
+    },
+    {
+      "area": "docs/v0.3.30",
+      "lang": "other",
+      "class": "docs",
+      "files": 3,
+      "total": 873,
+      "blank": 155,
+      "comment": 0,
+      "code": 718
+    },
+    {
+      "area": "internal/agentcfg",
+      "lang": "go",
+      "class": "prod",
+      "files": 8,
+      "total": 1320,
+      "blank": 115,
+      "comment": 83,
+      "code": 1122
+    },
+    {
+      "area": "internal/agentcfg",
+      "lang": "json",
+      "class": "data",
+      "files": 1,
+      "total": 119,
+      "blank": 0,
+      "comment": 0,
+      "code": 119
+    },
+    {
+      "area": "internal/agentcfg",
+      "lang": "other",
+      "class": "docs",
+      "files": 2,
+      "total": 34,
+      "blank": 12,
+      "comment": 0,
+      "code": 22
+    },
+    {
+      "area": "internal/agentctx",
+      "lang": "go",
+      "class": "prod",
+      "files": 3,
+      "total": 234,
+      "blank": 28,
+      "comment": 18,
+      "code": 188
+    },
+    {
+      "area": "internal/agentctx",
+      "lang": "other",
+      "class": "docs",
+      "files": 1,
+      "total": 7,
+      "blank": 3,
+      "comment": 0,
+      "code": 4
+    },
+    {
+      "area": "internal/agentmcp",
+      "lang": "go",
+      "class": "prod",
+      "files": 15,
+      "total": 2234,
+      "blank": 220,
+      "comment": 155,
+      "code": 1859
+    },
+    {
+      "area": "internal/agentmcp",
+      "lang": "go",
+      "class": "test",
+      "files": 2,
+      "total": 753,
+      "blank": 50,
+      "comment": 13,
+      "code": 690
+    },
+    {
+      "area": "internal/agentport",
+      "lang": "go",
+      "class": "prod",
+      "files": 16,
+      "total": 3323,
+      "blank": 236,
+      "comment": 118,
+      "code": 2969
+    },
+    {
+      "area": "internal/agentport",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 54,
+      "blank": 2,
+      "comment": 2,
+      "code": 50
+    },
+    {
+      "area": "internal/agentsandbox",
+      "lang": "go",
+      "class": "prod",
+      "files": 12,
+      "total": 1682,
+      "blank": 149,
+      "comment": 99,
+      "code": 1434
+    },
+    {
+      "area": "internal/agentsandbox",
+      "lang": "go",
+      "class": "test",
+      "files": 7,
+      "total": 675,
+      "blank": 49,
+      "comment": 9,
+      "code": 617
+    },
+    {
+      "area": "internal/appevent",
+      "lang": "go",
+      "class": "prod",
+      "files": 3,
+      "total": 180,
+      "blank": 18,
+      "comment": 31,
+      "code": 131
+    },
+    {
+      "area": "internal/appevent",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 111,
+      "blank": 8,
+      "comment": 0,
+      "code": 103
+    },
+    {
+      "area": "internal/approvals",
+      "lang": "go",
+      "class": "prod",
+      "files": 2,
+      "total": 219,
+      "blank": 29,
+      "comment": 21,
+      "code": 169
+    },
+    {
+      "area": "internal/appsettings",
+      "lang": "go",
+      "class": "prod",
+      "files": 3,
+      "total": 219,
+      "blank": 27,
+      "comment": 26,
+      "code": 166
+    },
+    {
+      "area": "internal/appstorage",
+      "lang": "go",
+      "class": "prod",
+      "files": 3,
+      "total": 407,
+      "blank": 39,
+      "comment": 45,
+      "code": 323
+    },
+    {
+      "area": "internal/appupdate",
+      "lang": "go",
+      "class": "prod",
+      "files": 4,
+      "total": 668,
+      "blank": 83,
+      "comment": 58,
+      "code": 527
+    },
+    {
+      "area": "internal/appupdate",
+      "lang": "go",
+      "class": "test",
+      "files": 3,
+      "total": 353,
+      "blank": 47,
+      "comment": 8,
+      "code": 298
+    },
+    {
+      "area": "internal/configfs",
+      "lang": "go",
+      "class": "prod",
+      "files": 17,
+      "total": 1804,
+      "blank": 153,
+      "comment": 86,
+      "code": 1565
+    },
+    {
+      "area": "internal/configfs",
+      "lang": "go",
+      "class": "test",
+      "files": 7,
+      "total": 529,
+      "blank": 39,
+      "comment": 5,
+      "code": 485
+    },
+    {
+      "area": "internal/configfs",
+      "lang": "json",
+      "class": "data",
+      "files": 1,
+      "total": 40,
+      "blank": 0,
+      "comment": 0,
+      "code": 40
+    },
+    {
+      "area": "internal/conventiontest",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 627,
+      "blank": 35,
+      "comment": 22,
+      "code": 570
+    },
+    {
+      "area": "internal/credshape",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 49,
+      "blank": 5,
+      "comment": 4,
+      "code": 40
+    },
+    {
+      "area": "internal/desknotify",
+      "lang": "go",
+      "class": "prod",
+      "files": 2,
+      "total": 85,
+      "blank": 11,
+      "comment": 5,
+      "code": 69
+    },
+    {
+      "area": "internal/docker",
+      "lang": "go",
+      "class": "prod",
+      "files": 16,
+      "total": 4765,
+      "blank": 414,
+      "comment": 143,
+      "code": 4208
+    },
+    {
+      "area": "internal/docker",
+      "lang": "go",
+      "class": "test",
+      "files": 8,
+      "total": 1148,
+      "blank": 100,
+      "comment": 3,
+      "code": 1045
+    },
+    {
+      "area": "internal/embedded",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 95,
+      "blank": 11,
+      "comment": 8,
+      "code": 76
+    },
+    {
+      "area": "internal/filelock",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 24,
+      "blank": 2,
+      "comment": 3,
+      "code": 19
+    },
+    {
+      "area": "internal/fileservice",
+      "lang": "go",
+      "class": "prod",
+      "files": 10,
+      "total": 1517,
+      "blank": 114,
+      "comment": 106,
+      "code": 1297
+    },
+    {
+      "area": "internal/fileservice",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 260,
+      "blank": 9,
+      "comment": 6,
+      "code": 245
+    },
+    {
+      "area": "internal/flowtest",
+      "lang": "go",
+      "class": "test",
+      "files": 12,
+      "total": 2352,
+      "blank": 197,
+      "comment": 143,
+      "code": 2012
+    },
+    {
+      "area": "internal/fswatch",
+      "lang": "go",
+      "class": "prod",
+      "files": 8,
+      "total": 695,
+      "blank": 78,
+      "comment": 61,
+      "code": 556
+    },
+    {
+      "area": "internal/fswatch",
+      "lang": "go",
+      "class": "test",
+      "files": 5,
+      "total": 636,
+      "blank": 46,
+      "comment": 18,
+      "code": 572
+    },
+    {
+      "area": "internal/gitremote",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 54,
+      "blank": 2,
+      "comment": 5,
+      "code": 47
+    },
+    {
+      "area": "internal/gitremote",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 40,
+      "blank": 2,
+      "comment": 0,
+      "code": 38
+    },
+    {
+      "area": "internal/harness",
+      "lang": "go",
+      "class": "prod",
+      "files": 53,
+      "total": 5984,
+      "blank": 588,
+      "comment": 599,
+      "code": 4797
+    },
+    {
+      "area": "internal/harness",
+      "lang": "go",
+      "class": "test",
+      "files": 12,
+      "total": 1184,
+      "blank": 88,
+      "comment": 38,
+      "code": 1058
+    },
+    {
+      "area": "internal/harness",
+      "lang": "json",
+      "class": "data",
+      "files": 2,
+      "total": 122,
+      "blank": 0,
+      "comment": 0,
+      "code": 122
+    },
+    {
+      "area": "internal/harness",
+      "lang": "other",
+      "class": "data",
+      "files": 3,
+      "total": 29,
+      "blank": 1,
+      "comment": 0,
+      "code": 28
+    },
+    {
+      "area": "internal/harness",
+      "lang": "ts",
+      "class": "prod",
+      "files": 1,
+      "total": 73,
+      "blank": 0,
+      "comment": 3,
+      "code": 70
+    },
+    {
+      "area": "internal/ids",
+      "lang": "go",
+      "class": "prod",
+      "files": 2,
+      "total": 127,
+      "blank": 20,
+      "comment": 18,
+      "code": 89
+    },
+    {
+      "area": "internal/ipcerr",
+      "lang": "go",
+      "class": "prod",
+      "files": 3,
+      "total": 150,
+      "blank": 20,
+      "comment": 16,
+      "code": 114
+    },
+    {
+      "area": "internal/jsonx",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 37,
+      "blank": 3,
+      "comment": 3,
+      "code": 31
+    },
+    {
+      "area": "internal/keepawake",
+      "lang": "go",
+      "class": "prod",
+      "files": 4,
+      "total": 305,
+      "blank": 45,
+      "comment": 44,
+      "code": 216
+    },
+    {
+      "area": "internal/keepawake",
+      "lang": "go",
+      "class": "test",
+      "files": 2,
+      "total": 359,
+      "blank": 45,
+      "comment": 17,
+      "code": 297
+    },
+    {
+      "area": "internal/kirapaths",
+      "lang": "go",
+      "class": "prod",
+      "files": 4,
+      "total": 91,
+      "blank": 15,
+      "comment": 18,
+      "code": 58
+    },
+    {
+      "area": "internal/kiraschema",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 5,
+      "blank": 1,
+      "comment": 3,
+      "code": 1
+    },
+    {
+      "area": "internal/kiraschema",
+      "lang": "go",
+      "class": "generated",
+      "files": 1,
+      "total": 1672,
+      "blank": 64,
+      "comment": 64,
+      "code": 1544
+    },
+    {
+      "area": "internal/kiratime",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 49,
+      "blank": 9,
+      "comment": 9,
+      "code": 31
+    },
+    {
+      "area": "internal/layeringtest",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 54,
+      "blank": 3,
+      "comment": 7,
+      "code": 44
+    },
+    {
+      "area": "internal/linewriter",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 78,
+      "blank": 8,
+      "comment": 6,
+      "code": 64
+    },
+    {
+      "area": "internal/linewriter",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 19,
+      "blank": 2,
+      "comment": 0,
+      "code": 17
+    },
+    {
+      "area": "internal/llmprompts",
+      "lang": "go",
+      "class": "prod",
+      "files": 13,
+      "total": 2766,
+      "blank": 254,
+      "comment": 119,
+      "code": 2393
+    },
+    {
+      "area": "internal/llmprompts",
+      "lang": "go",
+      "class": "test",
+      "files": 4,
+      "total": 388,
+      "blank": 29,
+      "comment": 2,
+      "code": 357
+    },
+    {
+      "area": "internal/llmprompts",
+      "lang": "other",
+      "class": "data",
+      "files": 39,
+      "total": 327,
+      "blank": 22,
+      "comment": 0,
+      "code": 305
+    },
+    {
+      "area": "internal/localsock",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 120,
+      "blank": 12,
+      "comment": 19,
+      "code": 89
+    },
+    {
+      "area": "internal/localsock",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 45,
+      "blank": 2,
+      "comment": 0,
+      "code": 43
+    },
+    {
+      "area": "internal/logging",
+      "lang": "go",
+      "class": "prod",
+      "files": 3,
+      "total": 163,
+      "blank": 22,
+      "comment": 15,
+      "code": 126
+    },
+    {
+      "area": "internal/logging",
+      "lang": "go",
+      "class": "test",
+      "files": 2,
+      "total": 74,
+      "blank": 10,
+      "comment": 2,
+      "code": 62
+    },
+    {
+      "area": "internal/loginshell",
+      "lang": "go",
+      "class": "prod",
+      "files": 3,
+      "total": 160,
+      "blank": 16,
+      "comment": 13,
+      "code": 131
+    },
+    {
+      "area": "internal/loginshell",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 107,
+      "blank": 12,
+      "comment": 4,
+      "code": 91
+    },
+    {
+      "area": "internal/mcpcall",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 50,
+      "blank": 5,
+      "comment": 5,
+      "code": 40
+    },
+    {
+      "area": "internal/metrics",
+      "lang": "go",
+      "class": "prod",
+      "files": 9,
+      "total": 733,
+      "blank": 86,
+      "comment": 101,
+      "code": 546
+    },
+    {
+      "area": "internal/metrics",
+      "lang": "go",
+      "class": "test",
+      "files": 2,
+      "total": 413,
+      "blank": 38,
+      "comment": 18,
+      "code": 357
+    },
+    {
+      "area": "internal/notify",
+      "lang": "go",
+      "class": "prod",
+      "files": 2,
+      "total": 141,
+      "blank": 18,
+      "comment": 22,
+      "code": 101
+    },
+    {
+      "area": "internal/notify",
+      "lang": "go",
+      "class": "test",
+      "files": 2,
+      "total": 114,
+      "blank": 15,
+      "comment": 10,
+      "code": 89
+    },
+    {
+      "area": "internal/pairing",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 361,
+      "blank": 39,
+      "comment": 35,
+      "code": 287
+    },
+    {
+      "area": "internal/pairing",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 439,
+      "blank": 55,
+      "comment": 12,
+      "code": 372
+    },
+    {
+      "area": "internal/palette",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 64,
+      "blank": 11,
+      "comment": 11,
+      "code": 42
+    },
+    {
+      "area": "internal/procgroup",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 38,
+      "blank": 3,
+      "comment": 6,
+      "code": 29
+    },
+    {
+      "area": "internal/procroots",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 47,
+      "blank": 5,
+      "comment": 5,
+      "code": 37
+    },
+    {
+      "area": "internal/prompts",
+      "lang": "go",
+      "class": "prod",
+      "files": 5,
+      "total": 461,
+      "blank": 56,
+      "comment": 39,
+      "code": 366
+    },
+    {
+      "area": "internal/prompts",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 265,
+      "blank": 21,
+      "comment": 0,
+      "code": 244
+    },
+    {
+      "area": "internal/releaseline",
+      "lang": "go",
+      "class": "prod",
+      "files": 2,
+      "total": 278,
+      "blank": 20,
+      "comment": 16,
+      "code": 242
+    },
+    {
+      "area": "internal/releaseline",
+      "lang": "go",
+      "class": "test",
+      "files": 2,
+      "total": 235,
+      "blank": 12,
+      "comment": 5,
+      "code": 218
+    },
+    {
+      "area": "internal/releaseline",
+      "lang": "json",
+      "class": "data",
+      "files": 2,
+      "total": 690,
+      "blank": 0,
+      "comment": 0,
+      "code": 690
+    },
+    {
+      "area": "internal/runoutcome",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 178,
+      "blank": 23,
+      "comment": 9,
+      "code": 146
+    },
+    {
+      "area": "internal/scriptruns",
+      "lang": "go",
+      "class": "prod",
+      "files": 19,
+      "total": 4069,
+      "blank": 325,
+      "comment": 219,
+      "code": 3525
+    },
+    {
+      "area": "internal/scriptruns",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 324,
+      "blank": 25,
+      "comment": 10,
+      "code": 289
+    },
+    {
+      "area": "internal/scripts",
+      "lang": "go",
+      "class": "prod",
+      "files": 14,
+      "total": 2829,
+      "blank": 225,
+      "comment": 160,
+      "code": 2444
+    },
+    {
+      "area": "internal/scripts",
+      "lang": "json",
+      "class": "data",
+      "files": 1,
+      "total": 195,
+      "blank": 0,
+      "comment": 0,
+      "code": 195
+    },
+    {
+      "area": "internal/scripts",
+      "lang": "other",
+      "class": "docs",
+      "files": 1,
+      "total": 11,
+      "blank": 1,
+      "comment": 0,
+      "code": 10
+    },
+    {
+      "area": "internal/secrets",
+      "lang": "go",
+      "class": "prod",
+      "files": 8,
+      "total": 503,
+      "blank": 59,
+      "comment": 61,
+      "code": 383
+    },
+    {
+      "area": "internal/secrets",
+      "lang": "go",
+      "class": "test",
+      "files": 3,
+      "total": 379,
+      "blank": 33,
+      "comment": 13,
+      "code": 333
+    },
+    {
+      "area": "internal/shell",
+      "lang": "go",
+      "class": "prod",
+      "files": 24,
+      "total": 1921,
+      "blank": 207,
+      "comment": 215,
+      "code": 1499
+    },
+    {
+      "area": "internal/shell",
+      "lang": "go",
+      "class": "test",
+      "files": 10,
+      "total": 815,
+      "blank": 107,
+      "comment": 34,
+      "code": 674
+    },
+    {
+      "area": "internal/sqlb",
+      "lang": "go",
+      "class": "prod",
+      "files": 12,
+      "total": 440,
+      "blank": 59,
+      "comment": 35,
+      "code": 346
+    },
+    {
+      "area": "internal/sqlitex",
+      "lang": "go",
+      "class": "prod",
+      "files": 3,
+      "total": 333,
+      "blank": 33,
+      "comment": 39,
+      "code": 261
+    },
+    {
+      "area": "internal/sqlitex",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 89,
+      "blank": 8,
+      "comment": 3,
+      "code": 78
+    },
+    {
+      "area": "internal/startupfail",
+      "lang": "go",
+      "class": "prod",
+      "files": 7,
+      "total": 488,
+      "blank": 45,
+      "comment": 68,
+      "code": 375
+    },
+    {
+      "area": "internal/startupfail",
+      "lang": "go",
+      "class": "test",
+      "files": 3,
+      "total": 588,
+      "blank": 54,
+      "comment": 34,
+      "code": 500
+    },
+    {
+      "area": "internal/terminal",
+      "lang": "go",
+      "class": "prod",
+      "files": 8,
+      "total": 1611,
+      "blank": 166,
+      "comment": 156,
+      "code": 1289
+    },
+    {
+      "area": "internal/terminal",
+      "lang": "go",
+      "class": "test",
+      "files": 6,
+      "total": 749,
+      "blank": 72,
+      "comment": 31,
+      "code": 646
+    },
+    {
+      "area": "internal/termtext",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 143,
+      "blank": 11,
+      "comment": 14,
+      "code": 118
+    },
+    {
+      "area": "internal/termtext",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 111,
+      "blank": 13,
+      "comment": 3,
+      "code": 95
+    },
+    {
+      "area": "internal/testx",
+      "lang": "go",
+      "class": "prod",
+      "files": 2,
+      "total": 107,
+      "blank": 11,
+      "comment": 15,
+      "code": 81
+    },
+    {
+      "area": "internal/textloss",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 125,
+      "blank": 10,
+      "comment": 8,
+      "code": 107
+    },
+    {
+      "area": "internal/textloss",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 35,
+      "blank": 2,
+      "comment": 0,
+      "code": 33
+    },
+    {
+      "area": "internal/tokenauth",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 43,
+      "blank": 5,
+      "comment": 5,
+      "code": 33
+    },
+    {
+      "area": "internal/toolexec",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 225,
+      "blank": 27,
+      "comment": 29,
+      "code": 169
+    },
+    {
+      "area": "internal/toolexec",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 151,
+      "blank": 16,
+      "comment": 6,
+      "code": 129
+    },
+    {
+      "area": "internal/windowsvc",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 70,
+      "blank": 10,
+      "comment": 13,
+      "code": 47
+    },
+    {
+      "area": "internal/workerproc",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 135,
+      "blank": 14,
+      "comment": 10,
+      "code": 111
+    },
+    {
+      "area": "packages/api-core",
+      "lang": "json",
+      "class": "prod",
+      "files": 2,
+      "total": 37,
+      "blank": 0,
+      "comment": 2,
+      "code": 35
+    },
+    {
+      "area": "packages/api-core",
+      "lang": "json",
+      "class": "data",
+      "files": 2,
+      "total": 718,
+      "blank": 0,
+      "comment": 0,
+      "code": 718
+    },
+    {
+      "area": "packages/api-core",
+      "lang": "other",
+      "class": "docs",
+      "files": 1,
+      "total": 6,
+      "blank": 1,
+      "comment": 0,
+      "code": 5
+    },
+    {
+      "area": "packages/api-core",
+      "lang": "ts",
+      "class": "prod",
+      "files": 23,
+      "total": 2876,
+      "blank": 201,
+      "comment": 377,
+      "code": 2298
+    },
+    {
+      "area": "packages/api-core",
+      "lang": "ts",
+      "class": "test",
+      "files": 9,
+      "total": 1635,
+      "blank": 163,
+      "comment": 62,
+      "code": 1410
+    },
+    {
+      "area": "packages/db-fixtures",
+      "lang": "sql",
+      "class": "test",
+      "files": 5,
+      "total": 1612,
+      "blank": 154,
+      "comment": 375,
+      "code": 1083
+    },
+    {
+      "area": "packages/db-fixtures",
+      "lang": "ts",
+      "class": "test",
+      "files": 8,
+      "total": 628,
+      "blank": 60,
+      "comment": 44,
+      "code": 524
+    },
+    {
+      "area": "packages/docker-ui",
+      "lang": "json",
+      "class": "prod",
+      "files": 2,
+      "total": 49,
+      "blank": 0,
+      "comment": 0,
+      "code": 49
+    },
+    {
+      "area": "packages/docker-ui",
+      "lang": "ts",
+      "class": "prod",
+      "files": 14,
+      "total": 1847,
+      "blank": 173,
+      "comment": 41,
+      "code": 1633
+    },
+    {
+      "area": "packages/docker-ui",
+      "lang": "ts",
+      "class": "test",
+      "files": 1,
+      "total": 93,
+      "blank": 11,
+      "comment": 5,
+      "code": 77
+    },
+    {
+      "area": "packages/docker-ui",
+      "lang": "vue",
+      "class": "prod",
+      "files": 37,
+      "total": 4681,
+      "blank": 284,
+      "comment": 28,
+      "code": 4369
+    },
+    {
+      "area": "packages/git-core",
+      "lang": "json",
+      "class": "prod",
+      "files": 2,
+      "total": 34,
+      "blank": 0,
+      "comment": 1,
+      "code": 33
+    },
+    {
+      "area": "packages/git-core",
+      "lang": "other",
+      "class": "data",
+      "files": 4,
+      "total": 0,
+      "blank": 0,
+      "comment": 0,
+      "code": 0
+    },
+    {
+      "area": "packages/git-core",
+      "lang": "ts",
+      "class": "prod",
+      "files": 35,
+      "total": 4114,
+      "blank": 372,
+      "comment": 729,
+      "code": 3013
+    },
+    {
+      "area": "packages/git-core",
+      "lang": "ts",
+      "class": "test",
+      "files": 15,
+      "total": 2490,
+      "blank": 257,
+      "comment": 97,
+      "code": 2136
+    },
+    {
+      "area": "packages/git-ipc",
+      "lang": "json",
+      "class": "prod",
+      "files": 2,
+      "total": 37,
+      "blank": 0,
+      "comment": 1,
+      "code": 36
+    },
+    {
+      "area": "packages/git-ipc",
+      "lang": "json",
+      "class": "data",
+      "files": 1,
+      "total": 44,
+      "blank": 0,
+      "comment": 0,
+      "code": 44
+    },
+    {
+      "area": "packages/git-ipc",
+      "lang": "proto",
+      "class": "prod",
+      "files": 1,
+      "total": 52,
+      "blank": 7,
+      "comment": 16,
+      "code": 29
+    },
+    {
+      "area": "packages/git-ipc",
+      "lang": "ts",
+      "class": "prod",
+      "files": 8,
+      "total": 2607,
+      "blank": 168,
+      "comment": 622,
+      "code": 1817
+    },
+    {
+      "area": "packages/git-ipc",
+      "lang": "ts",
+      "class": "generated",
+      "files": 6,
+      "total": 638,
+      "blank": 126,
+      "comment": 12,
+      "code": 500
+    },
+    {
+      "area": "packages/git-ipc",
+      "lang": "ts",
+      "class": "test",
+      "files": 2,
+      "total": 646,
+      "blank": 88,
+      "comment": 6,
+      "code": 552
+    },
+    {
+      "area": "packages/git-ui",
+      "lang": "css",
+      "class": "prod",
+      "files": 1,
+      "total": 84,
+      "blank": 12,
+      "comment": 8,
+      "code": 64
+    },
+    {
+      "area": "packages/git-ui",
+      "lang": "json",
+      "class": "prod",
+      "files": 2,
+      "total": 54,
+      "blank": 0,
+      "comment": 1,
+      "code": 53
+    },
+    {
+      "area": "packages/git-ui",
+      "lang": "other",
+      "class": "data",
+      "files": 4,
+      "total": 0,
+      "blank": 0,
+      "comment": 0,
+      "code": 0
+    },
+    {
+      "area": "packages/git-ui",
+      "lang": "ts",
+      "class": "prod",
+      "files": 82,
+      "total": 9607,
+      "blank": 804,
+      "comment": 993,
+      "code": 7810
+    },
+    {
+      "area": "packages/git-ui",
+      "lang": "ts",
+      "class": "test",
+      "files": 27,
+      "total": 4475,
+      "blank": 475,
+      "comment": 137,
+      "code": 3863
+    },
+    {
+      "area": "packages/git-ui",
+      "lang": "vue",
+      "class": "prod",
+      "files": 46,
+      "total": 9850,
+      "blank": 759,
+      "comment": 597,
+      "code": 8494
+    },
+    {
+      "area": "packages/shared",
+      "lang": "json",
+      "class": "prod",
+      "files": 2,
+      "total": 31,
+      "blank": 0,
+      "comment": 2,
+      "code": 29
+    },
+    {
+      "area": "packages/shared",
+      "lang": "proto",
+      "class": "prod",
+      "files": 1,
+      "total": 144,
+      "blank": 20,
+      "comment": 24,
+      "code": 100
+    },
+    {
+      "area": "packages/shared",
+      "lang": "ts",
+      "class": "prod",
+      "files": 61,
+      "total": 7484,
+      "blank": 678,
+      "comment": 730,
+      "code": 6076
+    },
+    {
+      "area": "packages/shared",
+      "lang": "ts",
+      "class": "generated",
+      "files": 27,
+      "total": 1988,
+      "blank": 401,
+      "comment": 63,
+      "code": 1524
+    },
+    {
+      "area": "packages/theme",
+      "lang": "css",
+      "class": "prod",
+      "files": 7,
+      "total": 769,
+      "blank": 65,
+      "comment": 112,
+      "code": 592
+    },
+    {
+      "area": "packages/theme",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 67,
+      "blank": 7,
+      "comment": 4,
+      "code": 56
+    },
+    {
+      "area": "packages/theme",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 154,
+      "blank": 8,
+      "comment": 1,
+      "code": 145
+    },
+    {
+      "area": "packages/theme",
+      "lang": "json",
+      "class": "prod",
+      "files": 2,
+      "total": 31,
+      "blank": 0,
+      "comment": 2,
+      "code": 29
+    },
+    {
+      "area": "packages/theme",
+      "lang": "json",
+      "class": "data",
+      "files": 1,
+      "total": 16690,
+      "blank": 0,
+      "comment": 0,
+      "code": 16690
+    },
+    {
+      "area": "packages/theme",
+      "lang": "ts",
+      "class": "prod",
+      "files": 58,
+      "total": 2140,
+      "blank": 199,
+      "comment": 210,
+      "code": 1731
+    },
+    {
+      "area": "packages/theme",
+      "lang": "ts",
+      "class": "test",
+      "files": 2,
+      "total": 240,
+      "blank": 33,
+      "comment": 0,
+      "code": 207
+    },
+    {
+      "area": "packages/theme",
+      "lang": "vue",
+      "class": "prod",
+      "files": 157,
+      "total": 5165,
+      "blank": 506,
+      "comment": 159,
+      "code": 4500
+    },
+    {
+      "area": "packages/workbench",
+      "lang": "css",
+      "class": "prod",
+      "files": 2,
+      "total": 46,
+      "blank": 5,
+      "comment": 6,
+      "code": 35
+    },
+    {
+      "area": "packages/workbench",
+      "lang": "json",
+      "class": "prod",
+      "files": 2,
+      "total": 34,
+      "blank": 0,
+      "comment": 2,
+      "code": 32
+    },
+    {
+      "area": "packages/workbench",
+      "lang": "ts",
+      "class": "prod",
+      "files": 131,
+      "total": 10877,
+      "blank": 966,
+      "comment": 1058,
+      "code": 8853
+    },
+    {
+      "area": "packages/workbench",
+      "lang": "ts",
+      "class": "test",
+      "files": 53,
+      "total": 7551,
+      "blank": 662,
+      "comment": 338,
+      "code": 6551
+    },
+    {
+      "area": "packages/workbench",
+      "lang": "vue",
+      "class": "prod",
+      "files": 137,
+      "total": 12797,
+      "blank": 810,
+      "comment": 476,
+      "code": 11511
+    },
+    {
+      "area": "scripts",
+      "lang": "shell",
+      "class": "prod",
+      "files": 28,
+      "total": 3692,
+      "blank": 342,
+      "comment": 299,
+      "code": 3051
+    },
+    {
+      "area": "scripts",
+      "lang": "ts",
+      "class": "prod",
+      "files": 7,
+      "total": 2906,
+      "blank": 162,
+      "comment": 154,
+      "code": 2590
+    },
+    {
+      "area": "scripts",
+      "lang": "ts",
+      "class": "test",
+      "files": 1,
+      "total": 595,
+      "blank": 28,
+      "comment": 1,
+      "code": 566
+    },
+    {
+      "area": "scripts/copy",
+      "lang": "json",
+      "class": "prod",
+      "files": 1,
+      "total": 21,
+      "blank": 0,
+      "comment": 0,
+      "code": 21
+    },
+    {
+      "area": "scripts/copy",
+      "lang": "ts",
+      "class": "prod",
+      "files": 7,
+      "total": 1744,
+      "blank": 126,
+      "comment": 63,
+      "code": 1555
+    },
+    {
+      "area": "scripts/copy",
+      "lang": "ts",
+      "class": "test",
+      "files": 2,
+      "total": 494,
+      "blank": 25,
+      "comment": 1,
+      "code": 468
+    },
+    {
+      "area": "scripts/dedup",
+      "lang": "json",
+      "class": "data",
+      "files": 2,
+      "total": 246,
+      "blank": 0,
+      "comment": 0,
+      "code": 246
+    },
+    {
+      "area": "scripts/dedup",
+      "lang": "other",
+      "class": "docs",
+      "files": 7,
+      "total": 349,
+      "blank": 93,
+      "comment": 0,
+      "code": 256
+    },
+    {
+      "area": "scripts/dedup",
+      "lang": "ts",
+      "class": "prod",
+      "files": 14,
+      "total": 3031,
+      "blank": 204,
+      "comment": 125,
+      "code": 2702
+    },
+    {
+      "area": "scripts/dedup",
+      "lang": "ts",
+      "class": "test",
+      "files": 3,
+      "total": 297,
+      "blank": 28,
+      "comment": 0,
+      "code": 269
+    },
+    {
+      "area": "scripts/demo-dbs",
+      "lang": "lua",
+      "class": "prod",
+      "files": 1,
+      "total": 66,
+      "blank": 10,
+      "comment": 9,
+      "code": 47
+    },
+    {
+      "area": "scripts/demo-dbs",
+      "lang": "other",
+      "class": "docs",
+      "files": 1,
+      "total": 213,
+      "blank": 36,
+      "comment": 0,
+      "code": 177
+    },
+    {
+      "area": "scripts/demo-dbs",
+      "lang": "shell",
+      "class": "prod",
+      "files": 4,
+      "total": 152,
+      "blank": 26,
+      "comment": 17,
+      "code": 109
+    },
+    {
+      "area": "scripts/demo-dbs",
+      "lang": "sql",
+      "class": "prod",
+      "files": 8,
+      "total": 1819,
+      "blank": 88,
+      "comment": 251,
+      "code": 1480
+    },
+    {
+      "area": "scripts/demo-dbs",
+      "lang": "ts",
+      "class": "prod",
+      "files": 3,
+      "total": 740,
+      "blank": 53,
+      "comment": 19,
+      "code": 668
+    },
+    {
+      "area": "scripts/demo-dbs",
+      "lang": "yaml",
+      "class": "prod",
+      "files": 1,
+      "total": 171,
+      "blank": 8,
+      "comment": 16,
+      "code": 147
+    },
+    {
+      "area": "scripts/releaseindex",
+      "lang": "go",
+      "class": "prod",
+      "files": 1,
+      "total": 45,
+      "blank": 4,
+      "comment": 5,
+      "code": 36
+    },
+    {
+      "area": "scripts/releaseretention",
+      "lang": "go",
+      "class": "prod",
+      "files": 2,
+      "total": 175,
+      "blank": 14,
+      "comment": 6,
+      "code": 155
+    },
+    {
+      "area": "scripts/releaseretention",
+      "lang": "go",
+      "class": "test",
+      "files": 1,
+      "total": 144,
+      "blank": 10,
+      "comment": 2,
+      "code": 132
+    },
+    {
+      "area": "scripts/uiaudit",
+      "lang": "ts",
+      "class": "prod",
+      "files": 13,
+      "total": 2098,
+      "blank": 136,
+      "comment": 52,
+      "code": 1910
+    },
+    {
+      "area": "scripts/uiaudit",
+      "lang": "ts",
+      "class": "test",
+      "files": 1,
+      "total": 68,
+      "blank": 5,
+      "comment": 0,
+      "code": 63
+    },
+    {
+      "area": "site",
+      "lang": "json",
+      "class": "prod",
+      "files": 2,
+      "total": 35,
+      "blank": 0,
+      "comment": 0,
+      "code": 35
+    },
+    {
+      "area": "site",
+      "lang": "ts",
+      "class": "prod",
+      "files": 2,
+      "total": 100,
+      "blank": 5,
+      "comment": 6,
+      "code": 89
+    },
+    {
+      "area": "site/scripts",
+      "lang": "json",
+      "class": "prod",
+      "files": 1,
+      "total": 13,
+      "blank": 0,
+      "comment": 0,
+      "code": 13
+    },
+    {
+      "area": "site/scripts",
+      "lang": "ts",
+      "class": "prod",
+      "files": 8,
+      "total": 560,
+      "blank": 47,
+      "comment": 34,
+      "code": 479
+    },
+    {
+      "area": "site/scripts",
+      "lang": "ts",
+      "class": "test",
+      "files": 1,
+      "total": 89,
+      "blank": 13,
+      "comment": 0,
+      "code": 76
+    },
+    {
+      "area": "site/src",
+      "lang": "astro",
+      "class": "prod",
+      "files": 23,
+      "total": 1113,
+      "blank": 52,
+      "comment": 2,
+      "code": 1059
+    },
+    {
+      "area": "site/src",
+      "lang": "css",
+      "class": "prod",
+      "files": 3,
+      "total": 154,
+      "blank": 11,
+      "comment": 10,
+      "code": 133
+    },
+    {
+      "area": "site/src",
+      "lang": "other",
+      "class": "data",
+      "files": 1,
+      "total": 1,
+      "blank": 0,
+      "comment": 0,
+      "code": 1
+    },
+    {
+      "area": "site/src",
+      "lang": "other",
+      "class": "docs",
+      "files": 23,
+      "total": 1709,
+      "blank": 552,
+      "comment": 8,
+      "code": 1149
+    },
+    {
+      "area": "site/src",
+      "lang": "ts",
+      "class": "prod",
+      "files": 13,
+      "total": 1105,
+      "blank": 49,
+      "comment": 41,
+      "code": 1015
+    },
+    {
+      "area": "site/tests",
+      "lang": "ts",
+      "class": "test",
+      "files": 5,
+      "total": 769,
+      "blank": 60,
+      "comment": 7,
+      "code": 702
+    }
+  ]
+}
