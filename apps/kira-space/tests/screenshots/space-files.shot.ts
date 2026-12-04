@@ -6,11 +6,13 @@ import { IPC } from '../ui/support/ipcChannels';
 import { STORY, storyBoard } from './support/buildStory';
 import { shoot } from './support/shoot';
 
-// The task Files window with a file open and its row menu. Output: /screenshots/framed.
+// The task Files window with a file open, inline blame on line 1 and its row menu.
+// Output: /screenshots/framed.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const FILE = 'src/orders/exportCsv.ts';
 const BRANCH = STORY.apiBranchId;
+const BLAME_AUTHOR = 'Ana';
 
 const SOURCE = `import { db } from '../db';
 
@@ -51,6 +53,10 @@ const PATHS = [
 
 test('task files window', async ({ relaunch, consoleErrors }) => {
   const read = contract<Record<string, unknown>>('ade-task-files', 'read');
+  const blame = contract<Record<string, unknown>>(
+    'ade-task-files',
+    'AdeTaskService.TaskFileBlame#committed',
+  );
   const target = contract<{ taskId: string }>('ade-task-files', 'window');
   const control = taskFilesControl([
     {
@@ -72,6 +78,16 @@ test('task files window', async ({ relaunch, consoleErrors }) => {
         text: SOURCE,
       },
     },
+    {
+      channel: IPC.adeTaskFileBlame,
+      response: {
+        ...blame,
+        sha: '7d3e9b1c'.padEnd(40, '0'),
+        author: BLAME_AUTHOR,
+        authorTimeSeconds: Math.floor(CAPTURE_NOW / 1000) - 2 * 3600,
+        summary: STORY.taskTitle,
+      },
+    },
   ]);
   const { window: page } = await relaunch({
     ...CAPTURE_LAUNCH,
@@ -90,6 +106,7 @@ test('task files window', async ({ relaunch, consoleErrors }) => {
   const row = dirRow(FILE);
   await row.click();
   await expect(page.locator(`${t('ade-files-viewer')}[data-path="${FILE}"]`)).toBeVisible();
+  await expect(page.locator('.kira-blame-inline')).toContainText(BLAME_AUTHOR);
   await row.click({ button: 'right' });
   await expect(page.locator(t('context-menu'))).toBeVisible();
   await page.clock.setFixedTime(CAPTURE_NOW + 1000);
