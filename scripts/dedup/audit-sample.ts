@@ -21,7 +21,7 @@ const PASS_STRATUM = 0.85;
 
 type Category = keyof typeof TARGETS;
 
-interface Pick {
+export interface Pick {
   id: string;
   category: Category;
   stratum: string;
@@ -31,7 +31,7 @@ interface Pick {
 }
 
 /** Share `total` over pools proportionally (largest remainder), at least 1 each, capped by size. */
-function allocate(sizes: readonly number[], total: number): number[] {
+export function allocate(sizes: readonly number[], total: number): number[] {
   const sum = sizes.reduce((a, b) => a + b, 0);
   if (sum === 0) return sizes.map(() => 0);
   const raw = sizes.map((s) => (s / sum) * total);
@@ -50,7 +50,7 @@ function allocate(sizes: readonly number[], total: number): number[] {
   return out;
 }
 
-function collect(tree: string): Map<string, Pick[]> {
+export function collect(tree: string): Map<string, Pick[]> {
   const t = loadTree(tree);
   const pools = new Map<string, Pick[]>();
   for (const s of t.manifest.slices) {
@@ -84,7 +84,7 @@ function collect(tree: string): Map<string, Pick[]> {
   return pools;
 }
 
-function pickSample(pools: Map<string, Pick[]>, seed: string, only: Set<string>): Pick[] {
+export function pickSample(pools: Map<string, Pick[]>, seed: string, only: Set<string>): Pick[] {
   const rand = seededRandom(seed);
   const picks: Pick[] = [];
   for (const category of Object.keys(TARGETS) as Category[]) {
