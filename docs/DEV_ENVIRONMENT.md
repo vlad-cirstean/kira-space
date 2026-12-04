@@ -627,6 +627,22 @@ Data-only commits under `testdata/` skip the full hook run (`scripts/hook-scope.
   agent's `audit/sample.json`.
 - Reduce and shards: `bun run dup:reduce --db <base index>` (labels per object family, wrapper
   links), `bun scripts/dedup/shards.ts` (refuses once a verdict exists).
+- Signals (stage G, from the chapter checkout): `bun run dup:signals --tree <base worktree> --db
+  <base index>` writes `testdata/signals/<source>.jsonl` for jscpd, dupl, codegraph (five sweeps),
+  families, knip, deadcode and uiaudit; `--source <name>` limits it. The tree needs its own
+  `node_modules`; `go tool` borrows this checkout's go.mod through `-modfile` because the base
+  predates the `deadcode` tool line. Takes about a minute.
+- UI inventory (stage U): `KIRA_UI_INVENTORY=<dir> bun run build:test`, then the same env on
+  `playwright test --config=apps/kira-space/playwright.config.ts --project=ui --project=mobile-ios`
+  (set `PLAYWRIGHT_BROWSERS_PATH` where browsers are installed). Each launch writes
+  `<dir>/<slug>.<launch>.json` and one WebP crop per computed-style signature to `<dir>/crops/`.
+  Then `bun scripts/dedup/ui.ts --dir <dir>` writes `testdata/ui/{groups,crops}.json`. The build
+  keeps Vue's component paths only with the env set; crops stay out of git.
+- Candidates and ledger: `bun run dup:candidates [--db <index>]` (needs `reduce/canon/*.json`;
+  without an index the interface exemption E1 is skipped), `bun scripts/dedup/shards.ts`, then
+  `bun run dup:ledger [--allow-missing]` after adjudication, `bun scripts/dedup/followups.ts`
+  (rewrites "## Proposed follow-up phases" in the P807 plan) and `bun run dup:catalog
+  [--repo-url <https url>]` (fails above 8 MB).
 - Resume: everything derives from disk and git. Rerun the `--next` loop; a stream worktree that
   is gone comes back with `git worktree add <path> p807-<letter>`.
 - Ratchet: `bun run lint:dup` measures in about 5s warm (jscpd and dupl run in parallel). It
