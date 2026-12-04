@@ -602,6 +602,38 @@ Flow tests run a fake `opencode` (`fakeagent` persona, `flowharness.WithOpenCode
   Run `python3 -I stub.py stub.log &`. In the project `opencode.json` (not the user one: a hermetic probe redirects that away) put `{"provider":{"stub":{"npm":"@ai-sdk/openai-compatible","options":{"baseURL":"http://127.0.0.1:8787/v1","apiKey":"x"},"models":{"m":{}}}}}`. Then `echo hi | $OC run -m stub/m --format json` and grep `stub.log` for markers. The stub answers every POST the same, title requests included. Kill it after. Orchestrator runs saw it work offline on the local stub; the first run fetches provider and plugin packages through npm, which can be slow. Whether it works with no network at all is unconfirmed.
 - Need a model key (still unverified, see Known open items): the `run --format json` tool and cost events (`step_start`, `text`, `step_finish` verified), the error for `-s <unknown id>`, plugin event names (`/tmp/kp.js` writing each event to a file, loaded through `OPENCODE_CONFIG_DIR` (a dir whose `opencode.json` lists the plugin; verified to load)), the MCP tool permission key, and whether a TUI session appears in `session list` before its first prompt.
 
+## Duplication toolkit — `scripts/dedup/`
+
+Audit of repeated work over every tracked file. Machine data lives in `scripts/dedup/testdata/`;
+config the scripts read (`vocabulary.json`, `exemptions.json`, `baseline.json`) sits beside them.
+Data-only commits under `testdata/` skip the full hook run (`scripts/hook-scope.sh`).
+
+- Base worktree: `git worktree add --detach <path> <manifest.base>`, then `bun install
+  --frozen-lockfile` and `sh scripts/codegraph-setup.sh` inside it. Agents read source and call
+  `codegraph_explore` there. CodeGraph skips `build/` dirs; `skeleton.ts` gives those files one
+  `file` unit each.
+- Stage T files: `bun scripts/dedup/files.ts [--db <index>]` (class per tracked file, prints each
+  unclassified one), `bun scripts/dedup/manifest.ts [--check]` (slices, streams, coverage),
+  `bun scripts/dedup/loc.ts` (LOC report). `manifest.base` is the commit the three ran at.
+- Skeleton: `bun scripts/dedup/skeleton.ts --all --db <base>/.codegraph/codegraph.db`
+  (`--check` compares the index file set to the slices first).
+- Per unit: `bun run dup:status --stage C|M|J --stream A --next --tree <streamTree>` prints
+  `none` or a JSON line `{unit, state, step, paths}`; states `pending`, `partial` (delete the
+  file, rerun), `uncommitted-valid` (commit it), `done`. `--summary [--require-done]` counts per
+  stream. `bun run dup:validate --unit <slice> --tree <streamTree>` and `--all` validate.
+- Calibration: `bun scripts/dedup/calibrate.ts --round <n>` writes `calibration/round-<n>.json`
+  and a disagreement sample; `--round <n> --decide` writes `calibration/decision.json`.
+- Sample audit: `bun scripts/dedup/audit-sample.ts --seed <base>`, then `--evaluate` on the
+  agent's `audit/sample.json`.
+- Reduce and shards: `bun run dup:reduce --db <base index>` (labels per object family, wrapper
+  links), `bun scripts/dedup/shards.ts` (refuses once a verdict exists).
+- Resume: everything derives from disk and git. Rerun the `--next` loop; a stream worktree that
+  is gone comes back with `git worktree add <path> p807-<letter>`.
+- Ratchet: `bun run lint:dup` measures in about 5s warm (jscpd and dupl run in parallel). It
+  needs `go` on PATH. A dedupe phase that lowers a metric runs `bun run lint:dup --update` and
+  commits `baseline.json`; `--update` refuses a raise. Exempt paths: `exemptions.json`, kind
+  `path`.
+
 ## Mac checklist (user-run)
 
 The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbelt, so these steps wait for a Mac.

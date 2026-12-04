@@ -52,8 +52,8 @@ jobs:
           go test -tags imagecliptest ./apps/kira-space/internal/imageclip/...
           CGO_ENABLED=0 go vet ./internal/fswatch
 
-  # Lint, typecheck, frontend builds, lint:dead, verify:packaging, bun unit tests: no cgo or darwin
-  # tags.
+  # Lint, typecheck, frontend builds, lint:dead, lint:dup, verify:packaging, bun unit tests: no cgo
+  # or darwin tags.
   checks-linux:
     name: checks (Linux)
     runs-on: ubuntu-24.04
@@ -76,6 +76,7 @@ jobs:
       - run: bun run typecheck
       - run: bun run build
       - run: bun run lint:dead
+      - run: bun run lint:dup
       - run: bun run verify:packaging
       - run: bun run test:unit
 

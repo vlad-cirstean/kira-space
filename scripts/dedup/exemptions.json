@@ -1,0 +1,20 @@
+[
+  {
+    "id": "E1",
+    "kind": "interface-parallel",
+    "reason": "one implementation per package by design (adapters, git hosts, trackers, agent providers)",
+    "rule": "every member is a method implementing the same interface method (CodeGraph implements edges plus same name) and members sit in distinct packages"
+  },
+  {
+    "id": "E2",
+    "kind": "path",
+    "paths": ["apps/kira-space/internal/adapters/*/*_test.go"],
+    "reason": "adapter conformance suites, CLAUDE.md Tests"
+  },
+  {
+    "id": "E3",
+    "kind": "path",
+    "paths": ["apps/kira-space/tests/claude/**"],
+    "reason": "opt-in real claude module, own go.mod"
+  }
+]

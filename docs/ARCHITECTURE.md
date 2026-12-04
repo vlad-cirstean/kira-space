@@ -120,6 +120,7 @@ whatever sandbox a session happens to be in),
 - Biome is the single TS/Vue formatter and linter; ESLint and Prettier are not used.
 - bun run lint also runs scripts/check-tokens.sh, scripts/check-theme-classes.sh and scripts/check-class-conflicts.ts.
 - golangci-lint and knip run only in the pre-push hook and CI (.githooks/pre-push), not per commit.
+- The duplication ratchet (`bun run lint:dup`, `scripts/dedup/ratchet.ts`) measures lines in clones per prod and test side (`ts.*` jscpd, `go.*` dupl `-t 100`) plus `family.<id>` hand-rolled-concern counts, generated and exemption paths excluded, and fails when any metric is above `scripts/dedup/baseline.json`; it runs in the pre-push hook and CI `checks (Linux)` next to knip, and a dedupe phase lowers the baseline with `bun run lint:dup --update`, which refuses a raise.
 - One SQLite database, ~/.kira-space/kira.db, serves every module. It is accessed from Go via database/sql with modernc.org/sqlite (pure Go, no cgo), WAL, SetMaxOpenConns(1); there is no ORM and Drizzle is gone. Every writer queues on that one connection; hold no transaction across network or process I/O.
 - Packaging uses wails3 task darwin:package:dmg plus scripts/sign-bundle.sh; the .app and .dmg are ad-hoc signed (identity -), with no notarization.
 - App icon is an Icon Composer `appicon.icon` with one full-bleed layer; the system applies the mask. actool 26 compiles it to `Assets.car`, named by `CFBundleIconName` `appicon` (P349).
