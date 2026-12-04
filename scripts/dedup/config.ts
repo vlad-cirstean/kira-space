@@ -1,0 +1,181 @@
+/** Shared paths, thresholds and git helpers for the duplication toolkit (`scripts/dedup/`). */
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+export const ROOT = join(import.meta.dir, '..', '..');
+export const TOOL_DIR = join(ROOT, 'scripts', 'dedup');
+
+export type Pass = 'prod' | 'test';
+export type Stream = 'A' | 'B' | 'C' | 'D';
+export const STREAMS: readonly Stream[] = ['A', 'B', 'C', 'D'];
+
+/** Slice bounds in lines: closes at `max`, or at an area change once it holds `min`. */
+export const PASS_PARAMS: Record<Pass, { max: number; min: number; prefix: string }> = {
+  prod: { max: 5000, min: 2500, prefix: 'S' },
+  test: { max: 10000, min: 6000, prefix: 'T' },
+};
+
+/** Slices that hold calibration code (prod: path prefixes, test: path prefixes). */
+export const CALIBRATION_PREFIXES: Record<Pass, readonly string[]> = {
+  prod: [
+    'apps/kira-space/internal/dbmcp/',
+    'apps/kira-space/internal/connections/',
+    'apps/kira-space/frontend/src/studio/api/',
+  ],
+  test: ['apps/kira-space/internal/flows/dbmcpflow/'],
+};
+
+export const MAX_BEHAVIOR_CHARS = 120;
+export const MAX_VARIANT_WORDS = 3;
+
+/** Metric inputs of the ratchet and the signal sources. */
+export const JSCPD_MIN_TOKENS = 50;
+export const JSCPD_MIN_LINES = 5;
+export const DUPL_THRESHOLD = 100;
+
+export function dataDir(tree: string = ROOT): string {
+  return join(tree, 'scripts', 'dedup', 'testdata');
+}
+
+export function dataPath(tree: string, ...parts: string[]): string {
+  return join(dataDir(tree), ...parts);
+}
+
+export function readJson<T>(path: string): T {
+  return JSON.parse(readFileSync(path, 'utf8')) as T;
+}
+
+/** Biome-style layout: two-space indent and a trailing newline. */
+export function writeJson(path: string, value: unknown): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+export function git(args: string[], cwd: string = ROOT): string {
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28 });
+  if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr.trim()}`);
+  return r.stdout;
+}
+
+export function gitOk(args: string[], cwd: string = ROOT): boolean {
+  return spawnSync('git', args, { cwd, stdio: 'ignore' }).status === 0;
+}
+
+export function resolveRev(rev: string, cwd: string = ROOT): string {
+  return git(['rev-parse', '--verify', `${rev}^{commit}`], cwd).trim();
+}
+
+export function treeFiles(base: string, cwd: string = ROOT): string[] {
+  return git(['ls-tree', '-r', '-z', '--name-only', base], cwd)
+    .split('\0')
+    .filter(Boolean)
+    .sort(byCodepoint);
+}
+
+export function byCodepoint(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** Blob contents at `base` (null for a path that is not a blob), one `git cat-file` process. */
+export function readBlobs(
+  base: string,
+  paths: readonly string[],
+  cwd: string = ROOT,
+): Map<string, Buffer | null> {
+  const out = new Map<string, Buffer | null>();
+  if (paths.length === 0) return out;
+  const r = spawnSync('git', ['cat-file', '--batch'], {
+    cwd,
+    input: paths.map((p) => `${base}:${p}\n`).join(''),
+    maxBuffer: 1 << 30,
+  });
+  if (r.status !== 0) throw new Error(`git cat-file: ${String(r.stderr)}`);
+  const buf = r.stdout;
+  let pos = 0;
+  for (const p of paths) {
+    const nl = buf.indexOf(0x0a, pos);
+    const header = buf.subarray(pos, nl).toString('utf8');
+    pos = nl + 1;
+    const m = /^[0-9a-f]+ (\w+) (\d+)$/.exec(header);
+    if (m?.[1] !== 'blob') {
+      out.set(p, null);
+      continue;
+    }
+    const size = Number(m[2]);
+    out.set(p, buf.subarray(pos, pos + size));
+    pos += size + 1;
+  }
+  return out;
+}
+
+/** Line count of text: a final unterminated line counts, a trailing newline does not. */
+export function countLines(text: string): number {
+  if (text === '') return 0;
+  const n = text.split('\n').length;
+  return text.endsWith('\n') ? n - 1 : n;
+}
+
+/** Area key of directory segments: first 4 under `apps/`, else the first 2. */
+export function areaOfDir(dirParts: readonly string[]): string {
+  return dirParts.slice(0, dirParts[0] === 'apps' ? 4 : 2).join('/') || '.';
+}
+
+export function areaOf(path: string): string {
+  return areaOfDir(path.split('/').slice(0, -1));
+}
+
+export type Lang =
+  | 'go'
+  | 'ts'
+  | 'vue'
+  | 'sql'
+  | 'shell'
+  | 'lua'
+  | 'yaml'
+  | 'astro'
+  | 'css'
+  | 'html'
+  | 'proto'
+  | 'toml'
+  | 'mod'
+  | 'json'
+  | 'other';
+
+const LANG_BY_EXT: Record<string, Lang> = {
+  go: 'go',
+  ts: 'ts',
+  mts: 'ts',
+  mjs: 'ts',
+  js: 'ts',
+  vue: 'vue',
+  sql: 'sql',
+  sh: 'shell',
+  lua: 'lua',
+  yml: 'yaml',
+  yaml: 'yaml',
+  astro: 'astro',
+  css: 'css',
+  html: 'html',
+  proto: 'proto',
+  fbs: 'proto',
+  toml: 'toml',
+  mod: 'mod',
+  json: 'json',
+};
+
+export function langOf(path: string): Lang {
+  if (path.startsWith('.githooks/') && !/\.[^/]+$/.test(path)) return 'shell';
+  const m = /\.([A-Za-z0-9]+)$/.exec(path);
+  return (m && LANG_BY_EXT[m[1].toLowerCase()]) || 'other';
+}
+
+/** Languages CodeGraph indexes; the rest get regex or file units in the skeleton. */
+export const INDEXED_LANGS: ReadonlySet<Lang> = new Set([
+  'go',
+  'ts',
+  'vue',
+  'astro',
+  'yaml',
+  'lua',
+]);
