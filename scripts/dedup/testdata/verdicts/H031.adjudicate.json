@@ -1,0 +1,108 @@
+[
+  {
+    "candidate": "C-bad3b86e",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Three one-line state resets on different state: VariableCell.cancel delegates to variablesMatrix.stopEditing (editing=null), collections.cancelRename clears renamingKey in a different store. cancel is a caller of stopEditing, not a copy; cancelRename touches unrelated state. Nothing to merge; a shared helper would be larger than the members.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/frontend/src/studio/api/state/collections.ts#cancelRename@354"], "diff": "Clears collections state.renamingKey, not variablesMatrix.editing.", "consequence": "Merging would couple two stores (one concern per store rule)." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.92
+  },
+  {
+    "candidate": "C-c9401033",
+    "decision": "keep",
+    "byDesign": false,
+    "reason": "connfiles.nilIfEmpty and datagrip.optionalString are byte-identical 6-line string-to-*string helpers, each private with one caller site in its own package. No shared pointer-helper package exists in the repo; same-named nilIfEmpty in storage/repos returns any and in internal/scripts takes []string, so they are not the same helper. Extracting needs a new exported package plus imports in both packages, adding about as many lines as it removes for a trivial idiom. Not worth a cross-package dependency.",
+    "behaviorDiffs": [],
+    "design": { "location": "n/a (would need a new shared Go package, none exists)", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.75
+  },
+  {
+    "candidate": "C-ca9d4cf1",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Containment false positive: initAppMetrics (lines 15-20) is a function inside the useAppMetricsStore setup (lines 6-23) in the same file. One implementation.",
+    "behaviorDiffs": [],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.98
+  },
+  {
+    "candidate": "C-eaba5337",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Containment false positive: onKeydown (lines 92-97) is part of the CollectionRow.vue component (lines 1-185). Single implementation. (Similar Space-key handler in project/TreeRow.vue is outside this candidate and the file notes http/** may not import project/**.)",
+    "behaviorDiffs": [],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.97
+  },
+  {
+    "candidate": "C-f50233ed",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Three distinct agent-facing messages: noParamsText (kind takes no bind params), unknownKeptText (missing temp variable), keptGoneError.why (removal reason switch). Different inputs, wording and callers; only shared trait is fmt.Sprintf/text output.",
+    "behaviorDiffs": [],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.95
+  },
+  {
+    "candidate": "C-526022fb",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "One implementation already: collections store createCollection (Pinia + TanStack mutation). CollectionsPanel.onNewCollection and CollectionsTree actions.newCollection are thin call sites into it, and menu.ts newCollection is the CollectionMenuActions interface member that CollectionsTree implements (actions injected by design so menu.ts stays mutation-free). Layered call chain, not duplication.",
+    "behaviorDiffs": [],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.93
+  },
+  {
+    "candidate": "C-71025aca",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Layered chain: appCommands nextTab/prevTab are shortcut bindings that call useTabsStore().activateNextTab/activatePrevTab, which call actions.stepTab(visibleWorkspace(), +/-1). Each layer is a single one-liner with a distinct role (App.vue chord binding vs. store action scoping to the visible workspace). Next vs previous differ only in direction by design.",
+    "behaviorDiffs": [],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-b45cc9a3",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "sortedLines (misc_test.go) already reuses lines (helpers_test.go) and adds sort.Strings; it composes the helper rather than duplicating it. lines has many unsorted callers (blame, graph, concurrency tests), sortedLines has two sorted callers.",
+    "behaviorDiffs": [],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.96
+  }
+]

@@ -1,0 +1,155 @@
+[
+  {
+    "candidate": "C-38d06a41",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "hostileCells (clipboard TSV/CSV/JSON contract: formula starters, control chars, RTL, 4000-rune value) and fvCases (filter-by-value: quote/backslash/LIKE wildcards with decoys, labelled) are distinct fixture datasets feeding different contracts (studio-grid-clipboard vs studio-filter-by-value). Shared only the shape []*string. Sharing one list would couple two contracts and lose the decoy/label structure. The inline `s` pointer closure in fvCases is the pointer-helper concern handled by C-2d567cee, not this fixture.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/dbflow/grid_clipboard_test.go#hostileCells@16", "apps/kira-space/internal/flows/dbflow/grid_filter_value_test.go#fvCases@26"], "diff": "Different values and purpose; fvCases carries labels and decoy rows, hostileCells is positional and contract-ordered.", "consequence": "Merging changes both golden contracts." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-7a9b7a2d",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Three distinct naming rules in dbmcpflow tests: pgScratch/flatScratch derive an engine's scratch relation name (engine.scratch field, postgres schema-qualified app.p602_<area>_pg, others p602_<area>_<kind>); allowEntry maps that name to an mcp.tables allow-list entry (sqlite bare, others prefixed with database kira_test.). flatScratch is already the shared factory for 5 engines. allowEntry operates on the output of scratch, a different layer. No merge reduces code.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/engine_modes_test.go#allowEntry@22"], "diff": "Adds database qualifier kira_test. for non-sqlite engines; operates on an already-derived scratch name.", "consequence": "Folding it into scratch derivation would break SQL statements that use the unqualified name." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-bed629de",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Cross-language, unrelated semantics: splitTarget (Vue, SaveRequestDialog) splits an option value `<collectionId>:<folderId>` at first ':' and maps empty folder to null; driverFamily (Go, datagrip) takes the prefix before the first '.' of a DataGrip driver ref via strings.Cut. Different separators, return shapes and domains; no shared module could serve both. Each is a 1-3 line idiom.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/frontend/src/studio/api/SaveRequestDialog.vue#splitTarget@85", "apps/kira-space/internal/datagrip/jdbc.go#driverFamily@62"], "diff": "':' vs '.', returns pair with null vs single prefix; TS vs Go.", "consequence": "No common implementation possible across the IPC boundary." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.95
+  },
+  {
+    "candidate": "C-c4ae4efa",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "stopForEdit does a graceful ContainerStop (respects StopTimeout, user-stop semantics) to build a stopped edit fixture; restoreEnv.kill sends SIGKILL and then polls inspect until not running, simulating a crash so the restore tracker records a casualty rather than a user stop. The restore feature distinguishes exactly these two (TestRestoreIgnoresUserStop vs kill paths), so the behaviors must stay distinct.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/dockerflow/edit_test.go#stopForEdit@100"], "diff": "Graceful stop, returns error, no wait.", "consequence": "Restore tracker treats as user stop (not restorable)." },
+      { "members": ["apps/kira-space/internal/flows/dockerflow/restore_test.go#kill@121"], "diff": "SIGKILL, t.Fatal on error, waits until State.Running is false, variadic ids.", "consequence": "Restore tracker treats as casualty (restorable); swapping in a stop would break restore tests." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-f055d65a",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Three layers of one flow, not parallel implementations: CollectionMenuActions.rename (menu.ts interface method, injected action that starts inline rename via contextMenuStore.afterClose + collectionsStore.beginRename), CollectionsTree.onRename (template handler for the committed name) and collectionsStore.renameRow (Pinia store action running the TanStack mutation). renameRow is the sole implementation; onRename is a one-line delegate and menu rename begins editing rather than renaming. Matches CLAUDE.md layering (store owns mutation, menu.ts stays free of mutations).",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/frontend/src/studio/api/menu.ts#rename@17"], "diff": "Begins rename UI (sets renamingKey), no mutation.", "consequence": "Not interchangeable with renameRow." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-2d567cee",
+    "decision": "use-library",
+    "byDesign": false,
+    "reason": "sp(string) in dbflow duplicates ptr[T] in the same package (dbflow/helpers_test.go); ptr[T] is also redeclared per test package in dbmcpflow and gitflow. go.mod is go 1.27.3, so the builtin new(expr) (Go 1.26+) returns a pointer to a copy of any value and replaces all four helpers with no shared package. 99 ptr( call sites plus 14 sp( sites become new(...); no explicit type arguments are used anywhere, so inference is identical (untyped constants default the same way in both).",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/dbflow/grid_clipboard_test.go#sp@21"], "diff": "String-only; otherwise identical to ptr[string].", "consequence": "None after replacement." }
+    ],
+    "design": {
+      "location": "Go builtin new(expr); no new code.",
+      "api": "Replace sp(x) and ptr(x) with new(x); delete func sp in dbflow/grid_clipboard_test.go and func ptr in dbflow/helpers_test.go, dbmcpflow/mcp_test.go, gitflow/ops_local_test.go.",
+      "migration": "Mechanical rewrite across 28 test files in dbflow, dbmcpflow, gitflow (rg -l '\\bptr\\(' plus grid_clipboard_test.go). Leave the local closure `ptr := func(s string) *string` in dbflow/grid_paging_test.go:183 or replace it with new too. gofmt, go vet, go test -run '^$' on the three packages to confirm compile.",
+      "tests": "No new tests; compile plus existing flow tests cover it."
+    },
+    "netLoc": 5,
+    "touches": {
+      "files": [
+        "apps/kira-space/internal/flows/dbflow/grid_clipboard_test.go",
+        "apps/kira-space/internal/flows/dbflow/helpers_test.go",
+        "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go",
+        "apps/kira-space/internal/flows/gitflow/ops_local_test.go"
+      ],
+      "packages": [
+        "apps/kira-space/internal/flows/dbflow",
+        "apps/kira-space/internal/flows/dbmcpflow",
+        "apps/kira-space/internal/flows/gitflow"
+      ]
+    },
+    "risk": "low",
+    "riskWhy": "Test-only, mechanical, compiler-checked; touches 28 files (call sites) but no behavior. Only risk is toolchain lacking new(expr), which go.mod 1.27.3 rules out.",
+    "confidence": 0.8
+  },
+  {
+    "candidate": "C-5164fa08",
+    "decision": "use-library",
+    "byDesign": false,
+    "reason": "equalInts (dbflow/grid_paging_test.go) and equalStrings (dbmcpflow/scripts_test.go) are hand-rolled slices.Equal (stdlib since Go 1.21). equalStrings joins with \\x00, which falsely equates same-length slices whose elements differ only in \\x00 placement (e.g. [\"a\\x00\",\"b\"] vs [\"a\",\"\\x00b\"]); slices.Equal is strictly correct. Not merged into one helper since stdlib already serves both.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#equalStrings@93"], "diff": "Join-based comparison can report equal for different slices containing \\x00.", "consequence": "slices.Equal is stricter; script output lines in these tests contain no \\x00, so no assertion changes." }
+    ],
+    "design": {
+      "location": "Go stdlib slices.Equal.",
+      "api": "Replace equalInts(a, b) and equalStrings(a, b) call sites (2 each) with slices.Equal(a, b); delete both funcs; add \"slices\" import to both files.",
+      "migration": "Two files; repocfg/file.go has a third copy (equalStrings, not a member) that the same change can cover.",
+      "tests": "None new; existing flow tests exercise the call sites."
+    },
+    "netLoc": 12,
+    "touches": {
+      "files": [
+        "apps/kira-space/internal/flows/dbflow/grid_paging_test.go",
+        "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go"
+      ],
+      "packages": [
+        "apps/kira-space/internal/flows/dbflow",
+        "apps/kira-space/internal/flows/dbmcpflow"
+      ]
+    },
+    "risk": "low",
+    "riskWhy": "Test-only, stdlib drop-in with identical semantics for the data used.",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-639e4416",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "editorlaunch.isFile is production code returning true only for an existing non-directory (it is the injected `exists` seam for VS Code candidate paths). gitflow fileExists is a test helper that returns a func() bool closure for testx.WaitUntil and accepts directories. Different packages (prod vs _test), different return shape and different directory semantics; sharing would need a new exported package for a 3-line stat call.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/editorlaunch/locate.go#isFile@22"], "diff": "Rejects directories; returns bool.", "consequence": "A directory named like a VS Code binary must not be picked." },
+      { "members": ["apps/kira-space/internal/flows/gitflow/matrix_test.go#fileExists@139"], "diff": "Accepts any existing path; returns a polling closure.", "consequence": "Swapping changes wait predicate shape." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.9
+  }
+]

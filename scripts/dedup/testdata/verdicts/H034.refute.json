@@ -1,0 +1,71 @@
+[
+  {
+    "candidate": "C-ff18a740",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/datagrip/apply.go:98 type-asserts *RefusalError and reads Code; identity load-bearing (adjudicator says errors.As, actual is direct assertion; same conclusion)",
+      "apps/kira-space/internal/dbmcp/limits_gate.go:97 errors.As target *planCheckError",
+      "apps/kira-space/internal/dbmcp/tools.go:302 errors.As target *maskingRefusedError",
+      "apps/kira-space/internal/datagrip/errors.go:29 vs apps/kira-space/internal/dbmcp/render.go:61: shared base would add datagrip<->dbmcp dependency for 1-line methods"
+    ],
+    "netLoc": 0,
+    "risk": "low",
+    "confidence": 0.93
+  },
+  {
+    "candidate": "C-068905b0",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/dbmcp/browse.go:461-463 doubles backslashes for non-sqlite kinds",
+      "apps/kira-space/internal/flows/dbflow/grid_types_test.go:22 sqlQuote never doubles backslashes; mirrors frontend rowsToInsert per comment at :24",
+      "apps/kira-space/internal/flows/dbflow/grid_types_test.go:76 postgres fixture holds backslash text, so swapping would change expected INSERT and break replay contract at :96"
+    ],
+    "netLoc": 0,
+    "risk": "low",
+    "confidence": 0.93
+  },
+  {
+    "candidate": "C-840e2e95",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/dbmcp/server.go:69 is an interface method declaration with no body; implementations at adapterhost/router.go:387 and per-adapter classifiers",
+      "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go:115-123 test oracle feeding mode arg at :127; using production classifier would make assertion tautological"
+    ],
+    "netLoc": 0,
+    "risk": "low",
+    "confidence": 0.94
+  },
+  {
+    "candidate": "C-8873eb04",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/dbmcp/exec_keep.go:56 noMask is identity default for keepResult.mask func field (:61)",
+      "apps/kira-space/internal/dbmcp/exec_result.go:12-17 maskText applies raw.Mask when non-nil; overlap is only the nil guard"
+    ],
+    "netLoc": 0,
+    "risk": "low",
+    "confidence": 0.95
+  },
+  {
+    "candidate": "C-c2d3dfe9",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/frontend/src/studio/api/variablesForm.ts:39 TS set used at :51 for UI default, cannot share Go code across IPC",
+      "apps/kira-space/internal/connections/resolve.go:154-160 Go helper used by readyAddr :148; semantics differ (127.0.0.0/8, case-insensitive localhost)"
+    ],
+    "netLoc": 0,
+    "risk": "low",
+    "confidence": 0.88
+  },
+  {
+    "candidate": "C-f089d774",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/connfiles/validate.go:40-42 exact-key map of four driver option names",
+      "apps/kira-space/internal/datagrip/jdbc.go:243 substring markers used at :272-273 strings.Contains; different sets and match rules"
+    ],
+    "netLoc": 0,
+    "risk": "low",
+    "confidence": 0.92
+  }
+]

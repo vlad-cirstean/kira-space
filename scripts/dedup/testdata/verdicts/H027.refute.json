@@ -1,0 +1,95 @@
+[
+  {
+    "candidate": "C-c39903a5",
+    "outcome": "upheld",
+    "points": [
+      "packages/workbench/src/behaviour/clipboard.ts:16-27: copyOrReportError already the shared helper (try copyText, onSuccess, onError(errorText)).",
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue:119-126 and apps/kira-space/frontend/src/studio/api/state/curl.ts:287-291: call sites only, differing in error sink (collectionsStore.fail + announceApp vs state.error); nothing left to merge.",
+      "apps/kira-space/frontend/src/studio/api/menu.ts:25: copyUrl is a CollectionMenuActions interface member, implemented at CollectionsTree.vue:119; confirms members are declarations, not implementations."
+    ],
+    "netLoc": 0,
+    "risk": "low",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-d56809a8",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/flows/gitflow/graphstream_test.go:130 vs apps/kira-space/internal/flows/gitflow/remote_guard_test.go:136: different setting, fixture and RPC under test; overlap is rig setup already factored into newRig/setSettings."
+    ],
+    "netLoc": 0,
+    "risk": "low",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-1b0dc831",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/flows/dbmcpflow/browse_test.go:106-116 and :142-152: bodies identical except out type and IsError message; generic decodeTool[T] in same package is safe.",
+      "Call sites: 33 (grep of decodeCount(/decodeBrowse( gives 35 incl. 2 definitions) across browse_test.go, browse_paging_test.go, engine_browse_test.go, engine_masking_test.go; matches ~33. All in package dbmcpflow, compile-checked.",
+      "apps/kira-space/internal/flows/dbmcpflow/browse_test.go:109: proposed fixed prefix 'browse_table = %q, want <want>' drops the word 'count' from the count message ('browse_table count = ...'); cosmetic only, or pass full prefix to keep it verbatim.",
+      "netLoc: deletes 2x11 lines + 1 blank, adds ~11-12 for helper; ~11 holds."
+    ],
+    "netLoc": 11,
+    "risk": "low",
+    "confidence": 0.8
+  },
+  {
+    "candidate": "C-90751ac3",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/flows/gitflow/errors_test.go:19 vs apps/kira-space/internal/flows/gitflow/matrix_test.go:78: deleted-worktree classification vs unknown op kind E_UNKNOWN_METHOD; distinct guards."
+    ],
+    "netLoc": 0,
+    "risk": "low",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-48157475",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go:103-111 and apps/kira-space/internal/flows/dbmcpflow/mode_test.go:49-57: byte-identical bodies on same *fixture receiver (connect(t, f.token(t)), Fatal, Cleanup Close).",
+      "Call counts confirmed: 9 externalSession( calls (10 grep hits incl. definition), 81 .session(t) hits. Rename is compile-checked, test-only.",
+      "netLoc: 9-line body + 1 doc comment line + blank = ~10-11; 10 holds."
+    ],
+    "netLoc": 10,
+    "risk": "low",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-59a61627",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/datagrip/jdbc.go:309-311: one-line wrapper over model.TruncateUTF16(name, 120) (UTF-16 units, tied to Input.Validate).",
+      "apps/kira-space/internal/dbaudit/recorder.go:414-419: rune-count cap, no flag.",
+      "apps/kira-space/internal/dbmcp/api_tools.go:204-212: byte cap on rune boundary with flag. Three distinct units; merging changes limits. Byte-based family (apps/kira-space/internal/storage/repos/filter_history.go:53, apps/kira-space/internal/oplog/redact.go:128) is separate, as adjudicator notes."
+    ],
+    "netLoc": 0,
+    "risk": "low",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-739c8de6",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/connfiles/loader.go:468-476: byte loop trimming '-' at both ends == strings.Trim(s, \"-\"); callers at loader.go:458, :460, :528 (3 sites, as stated).",
+      "apps/kira-space/internal/enginecache/pages.go:89-102: trimmed/isSpace trim ASCII ' \\t\\n\\r\\v\\f' only; strings.Trim with that cutset is byte-identical (cutset is all ASCII so Trim's rune decoding cannot split a multibyte rune). Sole caller PageCacheKey pages.go:66-67; cache key/label unchanged.",
+      "apps/kira-space/internal/apifiles/slug.go:26: precedent already uses strings.Trim(..., \"-\") for same slug shape; no new dependency or cycle (stdlib only, pages.go already imports strings).",
+      "netLoc: removes ~10+11+4 lines, adds 1-2 const lines; ~21 holds."
+    ],
+    "netLoc": 21,
+    "risk": "low",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-786a8d09",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/dbmcp/kept_params.go:95-97,117,154: adjudicator says distinctNames is used only for len(); wrong, result is also iterated in first-use order at :117 and :154. Order is first-seen in both members, nil iterates fine, so keep verdict stands, but any future shared helper must preserve stable order.",
+      "apps/kira-space/internal/connfiles/file.go:128-138: map-based stable dedupe returning non-nil slice; no shared generic dedupe in repo (grep for func Dedupe/Unique/Distinct[ generics found none), samber/lo absent from go.mod. Pair-level helper not worth a new package; family-level deferral reasonable."
+    ],
+    "netLoc": 0,
+    "risk": "low",
+    "confidence": 0.6
+  }
+]

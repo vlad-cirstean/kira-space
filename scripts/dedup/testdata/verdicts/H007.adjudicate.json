@@ -1,0 +1,33 @@
+[
+  {
+    "candidate": "C-be05408e",
+    "decision": "keep",
+    "byDesign": false,
+    "reason": "Four flow tests share only the flowharness IPC-call shape (flowharness.New, app.W.GitSvc, svc.X(ctx, bridge.GitXArgs{WindowKey, Params}), app.Contract). Each drives a disjoint GitService surface: TestGitServiceBound the read methods, events, settings refusals and window close; TestGitServiceBoundReview the review and change-request methods against fakehost; TestGitServiceBoundWrites stash/op/worktree/remote writes plus cancel, window-close-mid-write and credential-prompt withdrawal; TestGitWindowCloseAndReopen the J-BC-045 hold release over a raw stream. Distinct fixtures (fakehost forge vs bare remote vs smartHTTP), distinct mask field lists and distinct contract scenarios (git-bound, git-bound-review, git-bound-writes). Only literal duplication: the 6-line `chk := func(err error)` closure in bound_review_test.go:29 and bound_writes_test.go:41. Hoisting it to a package helper saves ~5 lines net and changes ~60 call sites; merging the tests would mix unrelated scenarios and contract keys and lose per-surface failure isolation. Not worth a merge.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/gitflow/bound_review_test.go#TestGitServiceBoundReview@18"], "diff": "Uses fakehost forge via WithGitHost and WithoutGh; asserts host-side reviews/comments.", "consequence": "Needs its own harness options; cannot share setup with the read or write tests." },
+      { "members": ["apps/kira-space/internal/flows/gitflow/bound_writes_test.go#TestGitServiceBoundWrites@35"], "diff": "Registers windows w1/w4 in app.W.Windows, builds bare remote and clones, uses smartHTTP auth and blockCheckouts; wider mask list.", "consequence": "Fixture set is disjoint from the other members." },
+      { "members": ["apps/kira-space/internal/flows/gitflow/bound_test.go#TestGitWindowCloseAndReopen@165"], "diff": "Goes through OpenGitStreamFor stream calls, not the bound GitService, and checks Registry().IsOpen.", "consequence": "Different IPC path (stream vs bound); not the same assertion pattern." },
+      { "members": ["apps/kira-space/internal/flows/gitflow/bound_test.go#TestGitServiceBound@29"], "diff": "Inline `if err != nil { t.Fatal(err) }` instead of a chk closure; contract scenario git-bound.", "consequence": "Style variance only." }
+    ],
+    "design": { "location": "apps/kira-space/internal/flows/gitflow (unchanged)", "api": "none", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.85
+  },
+  {
+    "candidate": "C-b9d23daa",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Parent/child composition, not parallel implementations. VariablesView.vue is the Variables tab shell: ViewHead, toolbar (filter SearchField, collection and narrow-owner pickers, new-environment InlineValueInput, Add variable), error/renamed/secret-storage Alerts, ApiConfigProblems, EmptyState, footer counts, and useElementSize narrow detection. It renders <VariablesMatrix :model :narrow> at line 281. VariablesMatrix.vue is the grid itself: Table with pinned name column, per-owner columns, cell/row menus, lock/rename/describe/share/delete edits, keyboard shortcuts, new-row inputs and history Popover. Both read useVariablesMatrixStore/useVariablesStore/useVariableSetStore, but share state through Pinia per the frontend rules; no logic is repeated between them.",
+    "behaviorDiffs": [],
+    "design": { "location": "apps/kira-space/frontend/src/studio/api (unchanged)", "api": "none", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.95
+  }
+]

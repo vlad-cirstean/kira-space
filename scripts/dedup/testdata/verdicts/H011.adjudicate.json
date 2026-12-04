@@ -1,0 +1,46 @@
+[
+  {
+    "candidate": "C-963ea6b7",
+    "decision": "keep",
+    "byDesign": false,
+    "reason": "Four dbmcpflow flow tests assert distinct queue behaviors: per-item answer order and stale re-answer (TestApprovalsPerItem), one Answer mixing query, held-response and stale ids (TestApprovalsAnswerAllMixed), grouping and deny by origin session (TestE2EApprovalsSessions), and five mixed-kind cards answered in reverse, deny-all, commit races (TestE2EConcurrency). Each records its own contract key (approvals-studio, e2e-approvals-sessions, e2e-concurrency) that a paired UI spec replays, per the CLAUDE.md split-at-IPC rule. Shared machinery (newFixture, callAsync/callToolAsync, f.items, f.answerItems, wait, queueLen) already lives in approvals_helpers_test.go. Only residual overlap is the 3-line raise loop (callAsync then f.items(t, i+1)); extracting it saves a handful of lines and couples tests with different call shapes (exec vs run_query, per-session clients). No merge earns its keep.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/approvals_test.go#TestApprovalsPerItem@18"], "diff": "db writes only; checks 10m window, origin client, stale re-answer coded error; contract approvals-studio", "consequence": "merging would drop or blur approvals-studio contract fixtures read by tests/ui/approvals.spec.ts" },
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/approvals_test.go#TestApprovalsAnswerAllMixed@78"], "diff": "preview mode on; one Answer call over query + response + missing id; per-id results", "consequence": "distinct per-result error semantics; no other member covers it" },
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/e2e_approvals_sessions_test.go#TestE2EApprovalsSessions@19"], "diff": "two studio sessions with identities; asserts origin.session/task/step and that denying one session leaves the other pending", "consequence": "own contract key e2e-approvals-sessions for UI grouping spec" },
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/e2e_concurrency_test.go#TestE2EConcurrency@62"], "diff": "three clients, five mixed kinds, typed input answer, deny-all, commit race subtests; -race pressure", "consequence": "backend-only pressure suite; folding others in would lengthen a -race run and mix contract keys" }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "n/a", "tests": "n/a" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.82
+  },
+  {
+    "candidate": "C-b59e1b02",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Parent/child, not parallel implementations. CollectionsPanel.vue is the panel shell (PanelHeader actions, search toggle via usePanelHeaderSearch, ImportReportStrip, collapsible SectionHeading, empty state, ApiConfigProblems, command registration) and renders <CollectionsTree>. CollectionsTree.vue owns the virtualized tree (useTreeVirtualRows), selection, context menus, drag/drop, delete confirmation and shortcuts. Codegraph shows CollectionsTree's only caller is CollectionsPanel. No shared logic to merge.",
+    "behaviorDiffs": [],
+    "design": { "location": "n/a", "api": "n/a", "migration": "n/a", "tests": "n/a" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.95
+  },
+  {
+    "candidate": "C-e105bb02",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "ImportReportStrip.vue renders the collections store's import report, export warning, mutation error and tree-load error strips. VariablesView.vue is the Variables matrix tab (ViewHead, toolbar pickers via shadcn DropdownMenu, new-environment input, error/rename/secret-storage strips, empty state). Only common shape is the shadcn Alert strip with an AlertAction dismiss TooltipIconButton, which is the theme's primitive used as intended; the pattern recurs in 19 .vue files repo-wide, so any DismissibleAlert wrapper is a theme-wide decision, not a merge of these two members. Content, stores and actions differ entirely.",
+    "behaviorDiffs": [],
+    "design": { "location": "n/a", "api": "n/a", "migration": "n/a", "tests": "n/a" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.85
+  }
+]

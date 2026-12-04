@@ -1,0 +1,133 @@
+[
+  {
+    "candidate": "C-cea5cc8b",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Different contracts. datagrip.redactUserinfo works on raw JDBC strings that often fail url.Parse (no scheme, unencoded '/?#' in password, mongodb+srv, multi-host), keeps host, path and query (query handled separately by redactQueryCredentials) and substitutes REDACTED. dbaudit.stripURL requires a parseable URL, returns \"\" on parse failure, drops userinfo AND query AND fragment, then runs oplog.RedactText. Neither can serve the other's callers without changing output that crosses the bridge or lands in the audit trail.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/datagrip/jdbc.go#redactUserinfo@223"], "diff": "String-scan on last '@'; handles scheme-less userinfo; keeps query and fragment; marker REDACTED.", "consequence": "Import-report labels keep the diagnostic host/database; unparseable JDBC URLs still redacted." },
+      { "members": ["apps/kira-space/internal/dbaudit/recorder.go#stripURL@405"], "diff": "url.Parse; parse error returns empty string; strips query and fragment entirely.", "consequence": "Audit summary keeps only scheme/host/path; swapping in redactUserinfo would leak query params into the audit trail." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.85
+  },
+  {
+    "candidate": "C-de043340",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Both derive a cancellable child context with a stop func, but the trigger and cause differ: bindRequestCancellation ties ctx to the stored HTTP request context via context.AfterFunc (go-sdk detaches handler ctx); watchKept subscribes to KeptStore.OnRemove for specific kept-variable ids and cancels with a keptGoneError cause that ask() inspects via context.Cause. Only the 'WithCancel + stop wrapper' idiom is shared, which is stdlib already.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/dbmcp/kept_tools.go#watchKept@91"], "diff": "WithCancelCause with typed cause; filters uses without id; no-op when Kept store nil.", "consequence": "Approval wait ends with an actionable 'temporary variable ... was cleared' message." },
+      { "members": ["apps/kira-space/internal/dbmcp/http.go#bindRequestCancellation@101"], "diff": "Plain WithCancel; trigger is request ctx Done.", "consequence": "Client disconnect cancels tool handler." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.88
+  },
+  {
+    "candidate": "C-17429023",
+    "decision": "merge",
+    "byDesign": false,
+    "reason": "Same fixture type, same package (dbmcpflow tests). maskPeople and maskColumn are byte-identical except the hardcoded table name ('people' vs 'notes'). One helper taking the table serves all callers (about 7 maskPeople and 3 maskColumn call sites across browse_test, mcp_test, confirm_test, maskreview_test, query_select_test, e2e_db_select_chain_test).",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/browse_test.go#maskPeople@48", "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#maskColumn@367"], "diff": "TableName literal 'people' vs 'notes'.", "consequence": "Resolved by a table parameter; call sites pass the table explicitly." }
+    ],
+    "design": {
+      "location": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go (fixture helpers live there)",
+      "api": "func (f *fixture) maskColumn(t *testing.T, table, column string)",
+      "migration": "Delete maskPeople from browse_test.go; change maskColumn signature to take table; rewrite maskPeople(t, c) calls to maskColumn(t, \"people\", c) and existing maskColumn(t, c) calls to maskColumn(t, \"notes\", c).",
+      "tests": "Existing dbmcpflow flow tests cover it; run go test ./internal/flows/dbmcpflow/..."
+    },
+    "netLoc": 7,
+    "touches": { "files": ["apps/kira-space/internal/flows/dbmcpflow/browse_test.go", "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go", "apps/kira-space/internal/flows/dbmcpflow/confirm_test.go", "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go", "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go", "apps/kira-space/internal/flows/dbmcpflow/e2e_db_select_chain_test.go"], "packages": ["apps/kira-space/internal/flows/dbmcpflow"] },
+    "risk": "low",
+    "riskWhy": "Test-only helper; mechanical call-site edits, compiler catches misses.",
+    "confidence": 0.8
+  },
+  {
+    "candidate": "C-2286a3f5",
+    "decision": "keep",
+    "byDesign": false,
+    "reason": "Not duplicated logic. textResult (success) and errResult (IsError: true) are the two MCP result constructors and differ in the IsError flag that clients act on. refusal is a deliberate 1-value adapter over errResult so prepareExec/execCheckArgs can return a single *mcp.CallToolResult; it already reuses errResult rather than duplicating it. Collapsing textResult/errResult behind a bool would hurt readability at 50+ errResult call sites for ~3 lines.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/dbmcp/render.go#textResult@72", "apps/kira-space/internal/dbmcp/render.go#errResult@77"], "diff": "IsError false vs true.", "consequence": "Agent treats one as success, other as correctable failure." },
+      { "members": ["apps/kira-space/internal/dbmcp/exec_tools.go#refusal@145"], "diff": "Drops errResult's (any, error) returns.", "consequence": "Fits single-value return shape of prepareExec helpers." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.85
+  },
+  {
+    "candidate": "C-304bbb8a",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Already consolidated: every member routes to one entry point. CollectionsTree actions.variables/environments and RequestVariablesPanel.openAll call variablesStore.openEnvironments, which calls tabs.openVariablesTab (the single tab-open implementation). menu.ts lines 34/36 are interface slot declarations for two distinct menu items (row-scoped vs background), not implementations. openAll additionally emits 'close'. Nothing to merge.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/frontend/src/studio/api/RequestVariablesPanel.vue#openAll@162"], "diff": "Also emits close on the panel.", "consequence": "Popover closes after navigation." },
+      { "members": ["apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#variables@130", "apps/kira-space/frontend/src/studio/api/menu.ts#variables@34"], "diff": "Passes collection id so the matrix focuses that collection's column.", "consequence": "Row-scoped vs global open." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.85
+  },
+  {
+    "candidate": "C-cf6c234e",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Same shape (errors.As then Message, else err.Error()) over different error types in different packages: connections.errorMessage unwraps *ipcerr.Error (whose Error() is JSON, so unwrapping is essential); dbmcp.probeMessage unwraps *adapters.Error to drop wrapper prefixes like ProbeError. A shared generic helper would need a type parameter plus a message accessor interface neither type implements, adding more code than the 7-line bodies it replaces.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/connections/service.go#errorMessage@207"], "diff": "Targets *ipcerr.Error.", "consequence": "Avoids JSON text in UI state." },
+      { "members": ["apps/kira-space/internal/dbmcp/reach.go#probeMessage@54"], "diff": "Targets *adapters.Error.", "consequence": "Agent sees adapter message without wrapping." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.8
+  },
+  {
+    "candidate": "C-0310daa8",
+    "decision": "keep",
+    "byDesign": false,
+    "reason": "Two PreLimit test fakes with different trip conditions: fakeBrowseLimit trips only in masked mode on SQL containing 'big' (browse preview), fakeRowsLimit trips on '/* big */' in any mode. Only the returned LimitHit literal is shared (4 fields). Extracting a shared hit var saves ~2 lines and couples two independent test files; not worth it.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/browse_test.go#Check@488"], "diff": "Requires c.Mode == masked and \"'big'\" in SQL.", "consequence": "Targets browse_table's generated preview query." },
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/exemption_test.go#Check@24"], "diff": "Requires '/* big */' marker, any mode.", "consequence": "Targets run_query statements." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.8
+  },
+  {
+    "candidate": "C-1ef1c563",
+    "decision": "keep",
+    "byDesign": true,
+    "reason": "Per-store method by design (CLAUDE.md: one Pinia store, one concern). collections and variables stores each own their useTaskAction surface and expose dismissError() = surface.reset(). VariablesView.dismissError is a composer clearing three distinct stores' errors (matrix, variableSet, variables) for one shown banner, not a reimplementation. Merging would require a cross-store error store, widening concerns.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/frontend/src/studio/api/VariablesView.vue#dismissError@48"], "diff": "Clears three stores, one via setVariableSetError(null).", "consequence": "Banner shows union of errors; must clear all." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.85
+  }
+]

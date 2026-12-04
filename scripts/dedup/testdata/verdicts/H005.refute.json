@@ -1,0 +1,17 @@
+[
+  {
+    "candidate": "C-b3e5227c",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue:37 imports VariableCell as its per-cell child; parent/child composition, not a copy",
+      "apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue:88-97 onSave/onSaveSecret/onClear/onReveal handle VariableCell emits; single write path matrix.edit",
+      "apps/kira-space/frontend/src/studio/api/RequestVariablesPanel.vue:58-72 rows resolved from request refs via two useVariableRows queries, skipping dynamic/fake names, missing sorted first; no MatrixModel equivalent",
+      "apps/kira-space/frontend/src/studio/api/RequestVariablesPanel.vue:133-136 begin refuses secrets; VariableCell.vue:68-84 edits secrets (saveSecret) and emits clear on empty value: diverging semantics confirmed",
+      "apps/kira-space/frontend/src/studio/api/RequestVariablesPanel.vue:78-85 add target chosen by user, defaults to request environment; VariablesMatrix.vue:74-76 targets active column",
+      "Only shared logic is env-over-collection precedence (RequestVariablesPanel.vue:66-69 vs VariableCell.vue:57-64) on different input shapes; extraction gains no net LOC. netLoc 0 holds."
+    ],
+    "netLoc": 0,
+    "risk": "low",
+    "confidence": 0.85
+  }
+]

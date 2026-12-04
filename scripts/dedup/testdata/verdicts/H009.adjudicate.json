@@ -1,0 +1,34 @@
+[
+  {
+    "candidate": "C-233f4e62",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "VariablesView (Variables tab shell: toolbar, pickers, alerts, empty state, footer) renders VariablesMatrix, which renders VariableCell per owner column; composition hierarchy, not parallel implementations. uiaudit:c6 overlap is one-line Tailwind/icon idiom: warning CodiconIcon size 12 inside 'flex items-center gap-1 text-warn' (VariableCell.vue:200-201 'unset' status vs VariablesView.vue:298-300 footer missing count). Different text, different role; extracting a 2-line warn-label component would add more lines than it saves and the same idiom appears across unrelated files (RepoList, DateTimePicker, workbench), so it belongs to no single shared concern here.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/frontend/src/studio/api/VariableCell.vue#VariableCell@1"], "diff": "Renders one matrix cell (value/secret/inherited/missing/empty kinds), edit via variablesMatrix store, emits save/saveSecret/clear/reveal.", "consequence": "Cell-level editing logic; no counterpart in VariablesView." },
+      { "members": ["apps/kira-space/frontend/src/studio/api/VariablesView.vue#VariablesView@1"], "diff": "Tab-level layout: ViewHead, toolbar, collection/owner pickers, new-environment input, error/rename/secret-storage alerts, EmptyState, footer counts; uses useElementSize for narrow mode.", "consequence": "Container concerns; shares no logic with the cell beyond utility classes." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.93
+  },
+  {
+    "candidate": "C-fd2f4220",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "VariablesMatrix is the sole caller of VariableCell (VariablesMatrix.vue:445-473 renders <VariableCell> per column and handles its save/saveSecret/clear/reveal emits via matrix.edit). Parent/child split of one feature, already factored. uiaudit:c2 hits are the shared class string 'flex min-w-0 items-center gap-1' (VariableCell.vue:122, VariablesMatrix.vue:332/400) also used in AdeBranchRow, KeptValueView, FieldRowsTable, OperationsPanel, SectionHeading etc.; a Tailwind layout idiom, not duplicated behavior. Matrix name cell (lock toggle, row rename/describe InlineValueInput) and value cell (value kinds, secret reveal/replace) share no rendering logic. Only true intra-member repeat is VariableCell's two identical warn 'Set' Buttons (VariableCell.vue:169-180 and 182-193, secret-unset vs secretEmpty); folding them into one v-if branch is a local cleanup inside one member, out of this candidate's cross-member scope.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue#VariablesMatrix@1"], "diff": "Table, headers (active radio, colour chip, column menu), name column with lock/rename/describe, row/cell context menus, keyboard navigation and shortcuts, paste, history popover, new-row inputs; dispatches all edits.", "consequence": "Owns grid orchestration; VariableCell has none of it." },
+      { "members": ["apps/kira-space/frontend/src/studio/api/VariableCell.vue#VariableCell@1"], "diff": "Single-cell display and inline edit with secret masking/reveal; emits to parent rather than editing.", "consequence": "Leaf presentational component; merging into the matrix would inline 216 lines into a 525-line file and lose the per-cell reactive scope." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.94
+  }
+]

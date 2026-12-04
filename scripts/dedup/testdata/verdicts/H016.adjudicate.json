@@ -1,0 +1,255 @@
+[
+  {
+    "candidate": "C-f6d806a4",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Jaccard hit on shared dbflow helpers only (createConn, connect, tableNodePath, DataStream, upd/del/vals/guarded, MutateWire, wantRows, sqliteRows). Scenarios differ: TestGridStaleRow is contract studio-grid-stale (two windows over a composite-PK table, vanished row fails naming 'affected 0', guarded update/delete E_CONFLICT, forced overwrite, cross-window cache freshness). TestGridMutateChangeSet is contract J-GRID-020 (quoted table and column names, Preview quoting, mixed update/insert/delete plan, PK-violation rollback, composite key, delete-all then insert, typed guarded plan). Shared setup is already factored into helpers; no assertion overlaps.",
+    "behaviorDiffs": [],
+    "design": {
+      "location": "n/a",
+      "api": "n/a",
+      "migration": "n/a",
+      "tests": "n/a"
+    },
+    "netLoc": 0,
+    "touches": {
+      "files": [],
+      "packages": []
+    },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-3ffd2b1c",
+    "decision": "merge-partial",
+    "byDesign": false,
+    "reason": "Five dbmcpflow fixture helpers edit the fixture connection file. setReviewed and mcpSet already go through ConnectionFiles.Patch with configfs.NodeSet. exposure and setAutoExplain instead hand-roll the same edit as text surgery: list connections to find the file, cfg.File, strings.Replace on a YAML fragment ('enabled: true', '\\nmcp:\\n' + 'auto_explain: false'), cfg.SaveFile with BaseHash. Both are leaf edits Patch expresses directly (mcp.enabled bool, mcp.auto_explain false or unset), and both callers only need the effect (read lane closes; auto-explain off), not the SaveFile path. setExplainThreshold must stay: explain_threshold_test.go:106 writes an out-of-range value and asserts the returned ProblemView (line, schema bound) while the last good value serves; Patch refuses an invalidating edit with InvalidError and writes nothing, so the SaveFile path is the behaviour under test.",
+    "behaviorDiffs": [
+      {
+        "members": [
+          "apps/kira-space/internal/flows/dbmcpflow/engine_modes_test.go#exposure@56",
+          "apps/kira-space/internal/flows/dbmcpflow/expensive_test.go#setAutoExplain@82"
+        ],
+        "diff": "Text replace via ConnectionConfig.File/SaveFile (IPC service) and fatal when the expected YAML fragment is absent; Patch edits the node by path through ConnectionFiles.",
+        "consequence": "Fragment-presence precondition is lost; replaced by Patch's own not-found/broken/invalid errors. Same OnChange flush, so the lane close and auto_explain reload still fire."
+      },
+      {
+        "members": [
+          "apps/kira-space/internal/flows/dbmcpflow/expensive_test.go#setAutoExplain@82"
+        ],
+        "diff": "Takes an arbitrary connID (pg connection in browse_test.go:593, expensive_test.go:306, engine_expensive_test.go:116), not f.connID.",
+        "consequence": "Shared helper takes connID explicitly; mcpSet/setReviewed pass f.connID."
+      },
+      {
+        "members": [
+          "apps/kira-space/internal/flows/dbmcpflow/expensive_test.go#setExplainThreshold@113"
+        ],
+        "diff": "Must write an invalid file and return its ProblemView.",
+        "consequence": "Kept on SaveFile; excluded from merge."
+      },
+      {
+        "members": [
+          "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#setReviewed@51"
+        ],
+        "diff": "Waits on Deps.MaskReview after the patch.",
+        "consequence": "Keeps its wait line after calling the shared helper."
+      }
+    ],
+    "design": {
+      "location": "apps/kira-space/internal/flows/dbmcpflow (fixture helper file holding mcpSet, review_test.go)",
+      "api": "func (f *fixture) patchConn(t *testing.T, connID string, sets ...configfs.NodeSet) { t.Helper(); if err := f.app.W.ConnectionFiles.Patch(connID, sets...); err != nil { t.Fatalf(\"Patch %s: %v\", connID, err) } }. exposure(t,on) = patchConn(t, f.connID, NodeSet{Path: {\"mcp\",\"enabled\"}, Value: on}); setAutoExplain(t,id,on) = patchConn(t, id, NodeSet{Path: {\"mcp\",\"auto_explain\"}, Value: false, Unset: on}); mcpSet builds its NodeSets and calls patchConn; setReviewed calls patchConn then MaskReview.Wait.",
+      "migration": "Rewrite exposure and setAutoExplain bodies onto patchConn; route mcpSet and setReviewed through it. Leave setExplainThreshold and explainThresholdLineRe untouched. Call sites unchanged.",
+      "tests": "Rerun dbmcpflow TestDbMcpEngineModes (step 9 exposure), engine_expensive, expensive_test.go and browse_test.go auto-explain cases (Docker)."
+    },
+    "netLoc": 30,
+    "touches": {
+      "files": [
+        "apps/kira-space/internal/flows/dbmcpflow/engine_modes_test.go",
+        "apps/kira-space/internal/flows/dbmcpflow/expensive_test.go",
+        "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go",
+        "apps/kira-space/internal/flows/dbmcpflow/review_test.go"
+      ],
+      "packages": [
+        "apps/kira-space/internal/flows/dbmcpflow"
+      ]
+    },
+    "risk": "low",
+    "riskWhy": "Test-only helpers; Patch is the same write path mcpSet already uses across ~40 call sites. Only risk is Patch's InvalidError if a toggled file failed to decode, which the text path would surface later anyway.",
+    "confidence": 0.75
+  },
+  {
+    "candidate": "C-d8d60e20",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Both are Postgres grid-mutate flow tests but cover different behaviour. TestGridGuardTypesPostgres checks optimistic guards per column type (numeric, bigint, double, timestamptz, xml, point, polygon, path, char, enum, uuid, inet): fresh guard passes, server change gives E_CONFLICT with details.changed, single-column refresh passes, guarded delete, unknown-column expect is a contract error. TestGridMutatePgKeysetRetry pages 2000 rows by keyset cursor, stages updates across pages, asserts a unique violation rolls back the whole plan and the fixed retry touches exactly 5 rows. Overlap is helpers only (StartPostgres, pgFixtureConn, pgExec, tableNodePath, upd, vals, wantRows, pgRows).",
+    "behaviorDiffs": [],
+    "design": {
+      "location": "n/a",
+      "api": "n/a",
+      "migration": "n/a",
+      "tests": "n/a"
+    },
+    "netLoc": 0,
+    "touches": {
+      "files": [],
+      "packages": []
+    },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-67d39eba",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Shared only the Mongo seed boilerplate (StartMongo, mongoSecondClient, Drop, InsertMany, createConn/connect/tableNodePath/DataStream), about six lines already on helpers. TestConsoleMongo is contract studio-console-mongo: console Execute returns canonical extended JSON, records four Copy-all formats, aggregate, missing collection, updateMany counts, refused cursor chain and unterminated statement. TestDocumentProjectionAndLargeDocument is a grid Read: projection never leaks hidden fields, a 4 MiB document clips to the 64 KiB cell cap and is marked truncated. Different IPC calls (data:execute vs data:read), different contracts.",
+    "behaviorDiffs": [],
+    "design": {
+      "location": "n/a",
+      "api": "n/a",
+      "migration": "n/a",
+      "tests": "n/a"
+    },
+    "netLoc": 0,
+    "touches": {
+      "files": [],
+      "packages": []
+    },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-1bc114b2",
+    "decision": "merge-partial",
+    "byDesign": false,
+    "reason": "TestConnectionDuplicateOwnsSecret and TestConnectionDuplicateKeepsRenamedFileSecret share identical setup (same Postgres-kind input with fileSecret, createConn, Duplicate, UpdateCredentials dup -> 'staging'); OwnsSecret then only adds two Reveal assertions (original keeps fileSecret, copy reads staging) that KeepsRenamedFileSecret can make right after its UpdateCredentials call, before the rename. Folding removes one test and its duplicated setup. TestDuplicateRotatesIndependently stays separate: it needs Docker and proves rotation through a real Postgres connect (copy connects with inherited secret, fails with stale one, original keeps connecting), which Reveal cannot show; OwnsSecret runs in the no-Docker loop, so its assertions must survive in a no-Docker test, hence fold into KeepsRenamed rather than delete.",
+    "behaviorDiffs": [
+      {
+        "members": [
+          "apps/kira-space/internal/flows/dbflow/connection_secrets_test.go#TestDuplicateRotatesIndependently@95"
+        ],
+        "diff": "Real auth against Postgres via connectState; requires Docker.",
+        "consequence": "Kept; not merged."
+      },
+      {
+        "members": [
+          "apps/kira-space/internal/flows/dbflow/connfiles_test.go#TestConnectionDuplicateOwnsSecret@326"
+        ],
+        "diff": "Asserts dup password equals original before rotation.",
+        "consequence": "Folded assertion kept in KeepsRenamedFileSecret before UpdateCredentials."
+      }
+    ],
+    "design": {
+      "location": "apps/kira-space/internal/flows/dbflow/connfiles_test.go",
+      "api": "No new API. Move OwnsSecret's local password(id) Reveal closure into TestConnectionDuplicateKeepsRenamedFileSecret; assert password(dup.ID)==fileSecret after Duplicate, and password(conn.ID)==fileSecret, password(dup.ID)==\"staging\" after UpdateCredentials. Final Reveal of staging reuses the closure.",
+      "migration": "Delete TestConnectionDuplicateOwnsSecret; extend KeepsRenamedFileSecret; optionally rename it TestConnectionDuplicateOwnsAndKeepsSecret.",
+      "tests": "go test ./apps/kira-space/internal/flows/dbflow -run 'TestConnectionDuplicate'."
+    },
+    "netLoc": 22,
+    "touches": {
+      "files": [
+        "apps/kira-space/internal/flows/dbflow/connfiles_test.go"
+      ],
+      "packages": [
+        "apps/kira-space/internal/flows/dbflow"
+      ]
+    },
+    "risk": "low",
+    "riskWhy": "Test-only; same assertions survive in one no-Docker test. A failure now reports under one test name instead of two.",
+    "confidence": 0.7
+  },
+  {
+    "candidate": "C-d4af29e7",
+    "decision": "merge-partial",
+    "byDesign": false,
+    "reason": "useAdeLayoutStore and useLayoutStore persist leaves of the same Go Layout record through the same IPC (control.layoutSet, control.layoutGetAll, control.onLayoutChanged), each with its own useDebounceFn writer and its own hydrateThenSubscribe, so boot calls layoutGetAll twice and holds two layoutChanged subscriptions (main.ts:127-128). One concern split across two stores; adeLayout's comment justifies keeping panel.ade out of the shared zod schema, not out of the layout store, and layout.ts is itself Space-only. adeLayout also lacks layout's local-wins echo handling: an echo of any layout write (e.g. a project-panel drag) landing during an ade drag's debounce resets width to the server value. Folding panel.ade into useLayoutStore (state field plus patchLayout/mergePatch/applyRemote coverage) fixes that and drops the second hydrate. useModeStore is a different concern (per-window mode via windowsSetMode, flushed on onFlushBeforeClose/onWindowFlushBeforeClose, hydrated from boot args): keep. The common debounce/fireAndForget/hydrateThenSubscribe pattern is already shared via VueUse and workbench helpers.",
+    "behaviorDiffs": [
+      {
+        "members": [
+          "apps/kira-space/frontend/src/state/adeLayout.ts#useAdeLayoutStore@16"
+        ],
+        "diff": "apply() overwrites width on every layoutChanged echo; no pendingPatch local-wins.",
+        "consequence": "Resolved by merge: ade width rides layout's pendingPatch and applyLocal(pendingPatch) after applyRemote."
+      },
+      {
+        "members": [
+          "apps/kira-space/frontend/src/state/adeLayout.ts#useAdeLayoutStore@16"
+        ],
+        "diff": "panel.ade is absent from shared Layout/LayoutPatch zod types; adeLayout casts.",
+        "consequence": "Merged store keeps a Space-local AdeLayoutSlice type and the same cast at the layoutSet and applyRemote boundary; shared schema untouched."
+      },
+      {
+        "members": [
+          "apps/kira-space/frontend/src/state/mode.ts#useModeStore@11"
+        ],
+        "diff": "Different IPC (windowsSetMode), per-window, flush-before-close hooks, no subscribe.",
+        "consequence": "Excluded; kept as its own store."
+      }
+    ],
+    "design": {
+      "location": "apps/kira-space/frontend/src/state/layout.ts (Pinia, existing layout store)",
+      "api": "useLayoutStore gains adeWidth: Ref<number> (0 = list at 400px) and setAdeWidth(w: number), which calls patchLayout with { panel: { ade: { width: w } } } cast via a local AdeLayoutPatch type; mergePatch and applyLocal/applyRemote carry panel.ade.width.",
+      "migration": "Delete state/adeLayout.ts; AdePanelPane.vue switches to useLayoutStore().adeWidth/setAdeWidth; main.ts drops useAdeLayoutStore and adeLayoutStore.hydrate().",
+      "tests": "No unit test (thin store). UI specs touching the ADE panel width (ade-v2 panel resize) and layout persistence run in PR CI; vue-tsc and lint locally."
+    },
+    "netLoc": 22,
+    "touches": {
+      "files": [
+        "apps/kira-space/frontend/src/state/adeLayout.ts",
+        "apps/kira-space/frontend/src/state/layout.ts",
+        "apps/kira-space/frontend/src/ade/v2/panel/AdePanelPane.vue",
+        "apps/kira-space/frontend/src/main.ts"
+      ],
+      "packages": [
+        "apps/kira-space/frontend"
+      ]
+    },
+    "risk": "med",
+    "riskWhy": "Touches a store with 22 callers and the boot hydrate path; mergePatch must carry the cast-only panel.ade leaf or ade widths get dropped from coalesced writes.",
+    "confidence": 0.55
+  },
+  {
+    "candidate": "C-5111fbed",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Both are sections of ApiVariablesDialog editing one ApiEnvironmentFileModel draft with the same errorFor prop shape, but render disjoint fields. EnvironmentFields: name, description, colour (Input, SwatchPicker). ApiAgentAccessForm: auto-approve reads checkbox, per-class review choices with inherit-collapse logic, per-variable agent toggle with default hosts for secrets, TagsInput host list with validation. Both already compose shadcn-vue Field/FieldLabel/FieldError primitives; the shared part is the defineProps/defineModel two-liner. Nothing to merge.",
+    "behaviorDiffs": [],
+    "design": {
+      "location": "n/a",
+      "api": "n/a",
+      "migration": "n/a",
+      "tests": "n/a"
+    },
+    "netLoc": 0,
+    "touches": {
+      "files": [],
+      "packages": []
+    },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-9602eb3a",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Both gitflow tests build a dirty main with a diverged branch and call preflight.checkout, but test different paths. TestCheckoutDirtyAutostash: blocked verdict offers autoStash, repo setting CheckoutAutoStash round-trips, autostash checkout lands feature with clean tree, stash.list entry tagged main holds the local edit, op log row (contract git-stash). TestCheckoutPreflightGoesStale: preflight then an external change (tree turns clean: no empty stash; outside merge starts: stash and discard both refuse OperationInProgress, MERGE_HEAD and HEAD intact). Setup differs (untracked u.txt, branch names, subtests own setup closure); a shared repo builder would save about five lines and couple two contracts. Not worth merging.",
+    "behaviorDiffs": [],
+    "design": {
+      "location": "n/a",
+      "api": "n/a",
+      "migration": "n/a",
+      "tests": "n/a"
+    },
+    "netLoc": 0,
+    "touches": {
+      "files": [],
+      "packages": []
+    },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.85
+  }
+]

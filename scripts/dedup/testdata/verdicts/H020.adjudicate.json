@@ -1,0 +1,144 @@
+[
+  {
+    "candidate": "C-b5d8bae8",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "TestGridMutateChangeSet proves a writable change set (quoting, preview, rollback on PK violation, composite keys, guarded typed plan) under contract gridMutateScenario; TestReadOnlySQLiteRefusesWrites proves a read-only connection refuses grid mutate and console writes under contract studio-readonly. Shared setup (sqliteExec, createConn, connect, tableNodePath, DataStream, upd/ins/del/vals, wantRows, sqliteRows) is already factored into package helpers; jaccard overlap is those helper calls, not duplicated logic.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#TestGridMutateChangeSet@52", "apps/kira-space/internal/flows/dbflow/readonly_test.go#TestReadOnlySQLiteRefusesWrites@29"], "diff": "Opposite scenarios: writable connection expects applied ops; ReadOnly=true expects refusal and unchanged rows.", "consequence": "Merging would collapse two contract scenarios (gridMutateScenario, studio-readonly) whose UI halves replay them separately." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-a909fade",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "TestPushRefusals covers pre-receive hook rejection message and ProtectedBranch on wrong confirm token; TestPushUpstreamWithOtherName (J-REM-010) covers push to a differently named upstream (release/123) with no stray same-name branch, then protected gate by remote name. Both already share newRig, newRemotePair, r.remote and remoteFailure; remaining code is scenario-specific assertions.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/gitflow/remote_guard_test.go#TestPushRefusals@83", "apps/kira-space/internal/flows/gitflow/remote_test.go#TestPushUpstreamWithOtherName@258"], "diff": "Different setups (hook file vs tracking branch with renamed upstream) and different asserted outcomes (HookRejected message, ProtectedBranch via token vs via release/* name, push success to resolved branch).", "consequence": "No shared body to extract beyond existing helpers." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-32062aa5",
+    "decision": "merge-partial",
+    "byDesign": false,
+    "reason": "Two real overlaps. (1) fixture.e2eOpts inlines the exact two Replace calls of urlMasks (test server URL and host:port); it should compose urlMasks(srvURL). (2) dockerflow editOpts and restoreEnv.opts both start with Replace(d.Prefix(), \"kira-flow-\") and Replace(runIDOf(d), \"run\"); a shared dockerNameMasks(d) helper removes that pair. selectChainOpts and execStopMasks stay: their Mask field sets differ from e2eOpts on purpose (e2eOpts also masks environment.id and expiresInSeconds; execStopMasks masks op-row id/startedAt/durationMs), and widening or narrowing masks changes committed contract snapshots.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/e2e_db_select_chain_test.go#selectChainOpts@17", "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#e2eOpts@87"], "diff": "selectChainOpts masks createdAt, expiresAt, cwd and replaces dbPath only; e2eOpts additionally masks environment.id, expiresInSeconds and replaces the server URL.", "consequence": "Unifying would alter masked fields in e2e-db-select-chain snapshots; kept separate." },
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/exec_stop_test.go#execStopMasks@115"], "diff": "Masks op-log fields (id, startedAt, durationMs), unrelated to approval payloads.", "consequence": "Not mergeable; kept." },
+      { "members": ["apps/kira-space/internal/flows/dockerflow/edit_test.go#editOpts@38", "apps/kira-space/internal/flows/dockerflow/restore_test.go#opts@136"], "diff": "Different Mask field sets and different extra Replace sources (anon volume vs container ids); only the prefix/run-id Replace pair is shared.", "consequence": "Extract only the shared pair; each keeps its own Mask and extras." }
+    ],
+    "design": {
+      "location": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go (urlMasks, existing); apps/kira-space/internal/flows/dockerflow/edit_test.go beside runIDOf",
+      "api": "e2eOpts: opts := append([]flowharness.ContractOption{Mask(...), Replace(f.dbPath, \"/data/mcp.db\")}, urlMasks(srvURL)...). dockerflow: func dockerNameMasks(d *flowharness.Docker) []flowharness.ContractOption { return []flowharness.ContractOption{flowharness.Replace(d.Prefix(), \"kira-flow-\"), flowharness.Replace(runIDOf(d), \"run\")} }, used by editOpts and restoreEnv.opts.",
+      "migration": "Edit the two opts builders in each package; option order within the slice is preserved (Mask first, then Replaces) so contract output is identical.",
+      "tests": "Rerun dbmcpflow e2e contract tests using e2eOpts and dockerflow edit/restore tests (Docker required); snapshots must not change."
+    },
+    "netLoc": 1,
+    "touches": {
+      "files": ["apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go", "apps/kira-space/internal/flows/dockerflow/edit_test.go", "apps/kira-space/internal/flows/dockerflow/restore_test.go"],
+      "packages": ["apps/kira-space/internal/flows/dbmcpflow", "apps/kira-space/internal/flows/dockerflow"]
+    },
+    "risk": "low",
+    "riskWhy": "Test-only option builders; Replace order matters only if patterns overlap (URL vs host:port order kept as in urlMasks, which matches e2eOpts today).",
+    "confidence": 0.6
+  },
+  {
+    "candidate": "C-74631f64",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "TestReviewFilesCopyIsAdded is a correctness guard (copy listed as added, rename as renamed) on a tiny repo; TestReviewPerf is an opt-in (skipUnlessPerf) timing harness over a 3000-file synthetic branch calling many review RPCs. Overlap is only newRig/NewRepo/Commit/Checkout/call scaffolding.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/gitflow/misc_test.go#TestReviewFilesCopyIsAdded@282", "apps/kira-space/internal/flows/gitflow/review_perf_test.go#TestReviewPerf@19"], "diff": "Assertion test vs measurement-only logging benchmark gated by env.", "consequence": "Different purposes; nothing to merge." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.92
+  },
+  {
+    "candidate": "C-6a8f0aed",
+    "decision": "keep",
+    "byDesign": true,
+    "reason": "Three Pinia setup stores each own one dialog's state, per CLAUDE.md 'One Pinia store, one concern'. Shapes differ: apiVariablesDialog holds file+tab (open = file !== null), dynamicValues a bare open flag, saveRequestDialog tabId/suggestedName/protocol payload plus a waitForClose promise handshake used by useCollectionsStore. A generic dialog-store factory would only cover the open flag (2-3 lines each) and would push payload typing into generics for no real reduction. ApiDialogs.vue already gates each on its own flag.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/frontend/src/studio/api/state/saveRequestDialog.ts#useSaveRequestDialogStore@20"], "diff": "Has pendingClose promise settlement on open/close/wait.", "consequence": "Cannot share a plain open/close store." },
+      { "members": ["apps/kira-space/frontend/src/studio/api/state/apiVariablesDialog.ts#useApiVariablesDialogStore@6"], "diff": "No open boolean; open state derives from file !== null, plus tab selection.", "consequence": "Different public API (open(name, on)/close)." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.85
+  },
+  {
+    "candidate": "C-e158537e",
+    "decision": "keep",
+    "byDesign": false,
+    "reason": "Four test assertion helpers share only a one-condition shape (res.IsError plus strings.Contains). wantRefusal checks several substrings; wantTimeoutRefusal parses measured/limit via measuredRe and checks elapsed time; e6WantGone checks a built prefix on plain text, not a CallToolResult; cliFixture.refused also calls the tool and asserts no approval was queued. Routing the shared line through wantRefusal saves about one line per helper and loses each helper's specific failure message.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/e2e_kept_expiry_test.go#e6WantGone@66"], "diff": "Operates on a string with HasPrefix, no IsError check.", "consequence": "Not expressible via wantRefusal." },
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/engine_timeout_test.go#wantTimeoutRefusal@30"], "diff": "Regex extraction of measured ms vs 1000 limit and wall-time bound.", "consequence": "Only its first check overlaps." },
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#refused@121"], "diff": "Performs the call and checks queueLen == 0.", "consequence": "Only its first check overlaps." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.75
+  },
+  {
+    "candidate": "C-08e89721",
+    "decision": "merge",
+    "byDesign": false,
+    "reason": "listedStatementTimeouts and listViews are byte-identical except the element type: call MCP list {what:[connections]}, fail on error/IsError, unmarshal {connections:[]T}. columnReview repeats the same call and unmarshal with an anonymous {id, withheldColumns} element, then picks f.connID. A generic test helper listConnections[T any](t, sess) []T in mcp_test.go (next to text()) serves all three.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#columnReview@84"], "diff": "Does not fail on res.IsError (only on transport error); unmarshal failure message includes the raw text.", "consequence": "Helper fails on IsError too: stricter, and an IsError list result would already fail columnReview's unmarshal or lookup. Helper's unmarshal failure message includes text(res) to keep columnReview's diagnostics." }
+    ],
+    "design": {
+      "location": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go",
+      "api": "func listConnections[T any](t *testing.T, sess *mcp.ClientSession) []T { t.Helper(); res, err := sess.CallTool(ctx, &mcp.CallToolParams{Name: \"list\", Arguments: map[string]any{\"what\": []string{\"connections\"}}}); if err != nil || res.IsError { t.Fatalf(\"list = %v, %v\", res, err) }; var out struct{ Connections []T `json:\"connections\"` }; if err := json.Unmarshal([]byte(text(res)), &out); err != nil { t.Fatalf(\"list %q: %v\", text(res), err) }; return out.Connections }",
+      "migration": "Delete listedStatementTimeouts and listViews bodies; callers use listConnections[listedTimeout](t, sess) and listConnections[expensiveListView](t, sess) (or keep the names as one-line wrappers). columnReview declares its element struct and loops over listConnections[...] result. Seven other test sites issue the same list call and may adopt it later; out of this candidate's scope.",
+      "tests": "Rerun dbmcpflow TestDbMcpEngineTimeout*, TestDbMcpListConnectionsExpensiveQuery, explain_threshold and engine_expensive tests, TestDbMcpColumnReview."
+    },
+    "netLoc": 16,
+    "touches": {
+      "files": ["apps/kira-space/internal/flows/dbmcpflow/mcp_test.go", "apps/kira-space/internal/flows/dbmcpflow/engine_timeout_test.go", "apps/kira-space/internal/flows/dbmcpflow/expensive_test.go", "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go"],
+      "packages": ["apps/kira-space/internal/flows/dbmcpflow"]
+    },
+    "risk": "low",
+    "riskWhy": "Test-only helper in one package; only behavior change is columnReview also failing on an IsError list result.",
+    "confidence": 0.85
+  },
+  {
+    "candidate": "C-ca65747e",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Family 'spawn' grouping is lexical. commandView only formats an approval card's raw line/view (ShellQuote, ViewOf), spawning nothing. execRun.spawn is the MCP exec pipeline: op-row recording, execcmd.Run (already delegating to toolexec.RunIOTail), redirect, secret redaction, keep/select, review delivery. editorlaunch VSCode.Open starts a detached editor with childEnv and detach, never waiting for output. No shared process-spawn code to merge; the capture-run path is already centralized in toolexec.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/dbmcp/exec_tools.go#spawn@538", "apps/kira-space/internal/editorlaunch/launch.go#Open@14"], "diff": "Captured, capped, ctx-cancelled run vs fire-and-forget detached Start with reaper goroutine.", "consequence": "Incompatible lifecycles; one helper cannot serve both." },
+      { "members": ["apps/kira-space/internal/dbmcp/exec_approval.go#commandView@50"], "diff": "Pure formatting, no process.", "consequence": "Not in the spawn concern at all." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.9
+  }
+]

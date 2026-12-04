@@ -1,0 +1,75 @@
+[
+  {
+    "candidate": "C-60c03156",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/flows/dbmcpflow/browse_test.go:497 TestDbMcpBrowseExemption is the only browse_table exemption test",
+      "apps/kira-space/internal/flows/dbmcpflow/exemption_test.go:127 TestDbMcpExemptionApproved records contracts",
+      "apps/kira-space/internal/flows/dbmcpflow/timeout_test.go:158 real statement_timeout path; keep verdict holds"
+    ]
+  },
+  {
+    "candidate": "C-10d2dcb9",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/flows/gitflow/review_perf_test.go:20 skipUnlessPerf(t): opt-in timing harness, not a correctness duplicate"
+    ]
+  },
+  {
+    "candidate": "C-94f14758",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_review_cli_test.go:13 and exec_review_test.go:271 drive different fixtures and branches; no cheaper shared table found"
+    ]
+  },
+  {
+    "candidate": "C-ade71bbe",
+    "outcome": "weakened",
+    "points": [
+      "apps/kira-space/frontend/src/main.ts:128 adeLayoutStore.hydrate() is called once per window from mountShell (only caller), so the 'leak' is latent, not a live bug; the 'bug fix' rationale is overstated",
+      "apps/kira-space/frontend/src/state/layout.ts:43-53 per store the idiom is ~11 lines vs ~5 with the helper; 4 stores x6 + adeLayout x2 = ~26 removed, helper ~10 + new spec case ~12 added: netLoc ~4-6, consistent with claim",
+      "packages/workbench/src/state/hydrateThenSubscribe.ts:14-19 helper must keep current=null before awaiting so a failed snapshot leaves no stale unsubscribe (layout.ts:47 pattern); otherwise semantics preserved",
+      "apps/kira-space/frontend/src/state/settings.ts:67 applySettings is a hoisted function declaration, so const hydrateSettings = rehydrator({apply: applySettings}) is safe"
+    ],
+    "netLoc": 5,
+    "risk": "low",
+    "confidence": 0.5
+  },
+  {
+    "candidate": "C-d1d4a6a0",
+    "outcome": "weakened",
+    "points": [
+      "apps/kira-space/internal/flows/dbmcpflow/ops_test.go:121-125 primary subtest checks listed-op fields and records the ops-running Contract while the op is running, between waitListed and cancelOp; a tail-only hook cannot host it, so the table needs a second mid-skeleton hook (design API names only 'tail')",
+      "apps/kira-space/internal/flows/dbmcpflow/ops_test.go:106-115 primary uses f.connect + defer Close and callAsync (callOutcome{res,err}); mode_test.go:239-246 uses f.session and a raw goroutine returning *CallToolResult; mcp_test.go:349 callAsync hardcodes mode=modeOf(sql) so the read lane cannot reuse it; unifying the async shape costs lines",
+      "apps/kira-space/internal/flows/dbmcpflow/mode_test.go:255 vs ops_test.go:134 differing cancel timeouts (20s vs 15s) must be unified or parameterized",
+      "Shared skeleton is ~15 lines; table struct, two hooks, loop and t.Run cost ~10-12, so real saving is ~3-5, not 12"
+    ],
+    "netLoc": 4,
+    "risk": "low",
+    "confidence": 0.35
+  },
+  {
+    "candidate": "C-413eaeca",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/flows/dbmcpflow/tables_test.go:19-32 raw sql.Open/db.Exec seeding, 14 lines; f.execSQL form is ~5, saving ~9",
+      "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go:36 execSQL opens the same f.dbPath (adds busy_timeout only, benign)",
+      "apps/kira-space/internal/flows/dbmcpflow/tables_test.go:220 bypass test still uses sql.Open, so database/sql import stays as design says"
+    ],
+    "netLoc": 9
+  },
+  {
+    "candidate": "C-d1e91df1",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/connections/resolve.go:128 readyAddr and apps/kira-space/internal/datagrip/jdbc.go:122 resolveFields differ in outcome; shared logic is only stdlib url.Parse"
+    ]
+  },
+  {
+    "candidate": "C-e4613c06",
+    "outcome": "upheld",
+    "points": [
+      "Members validate args, build preview SELECT, and execute/render respectively; no two implement the same thing"
+    ]
+  }
+]

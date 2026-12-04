@@ -1,0 +1,37 @@
+[
+  {
+    "candidate": "C-9578d89a",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Three distinct surfaces over the same variables domain, not parallel implementations. RequestVariablesPanel is a per-request PopoverContent: it filters a request's refs (drops dynamic/fake names), resolves each against environment-then-collection via useVariableRows, sorts missing first, and offers an add-to-target input with a target picker. VariableCell is one TableCell of the Variables matrix: six-way kind (value/secret/secretEmpty/inherited/missing/empty), secret reveal toggle, SecretCellInput, edit state keyed by cellKey in the matrix store, emits save/saveSecret/clear/reveal to VariablesMatrix. VariablesView is the tab shell: toolbar pickers, new-environment input, error/rename/secret-storage alerts, empty state, footer counts, narrow mode via useElementSize; it renders VariablesMatrix and holds no per-cell logic. Shared rendering already goes through shared primitives (MaskedValue, TruncatedText, TextTooltip, InlineValueInput, Alert, Button) and shared state (useVariablesMatrixStore.edit, TanStack Query apiVariablesQueryOptions). The only overlapping logic is the panel's env-over-collection lookup (rows computed, ~12 lines) versus matrixModel's byOwner/variableOf, which answers a different question (per-owner grid, first-row-wins) and lives in a different shape; extracting it would add an API for ~10 lines net. Label signals (popover vs table cell vs panel) confirm different roles.",
+    "behaviorDiffs": [
+      {
+        "members": [
+          "apps/kira-space/frontend/src/studio/api/RequestVariablesPanel.vue#RequestVariablesPanel@1",
+          "apps/kira-space/frontend/src/studio/api/VariableCell.vue#VariableCell@1"
+        ],
+        "diff": "Panel skips inline editing of secrets entirely (begin returns on isSecret) and edits in a local editingName ref; cell supports secret set/replace/reveal and keeps edit state in the matrix store keyed by cellKey. Panel commit always sets (empty string allowed); cell maps empty to unset when a row exists and to nothing otherwise.",
+        "consequence": "A shared value-editor component would need both edit-state sources and both empty-value semantics; merging changes behavior of one surface."
+      },
+      {
+        "members": [
+          "apps/kira-space/frontend/src/studio/api/RequestVariablesPanel.vue#RequestVariablesPanel@1",
+          "apps/kira-space/frontend/src/studio/api/VariablesView.vue#VariablesView@1"
+        ],
+        "diff": "Panel shows only matrix.error; view merges matrix, variableSet and variables store errors with a dismiss action, plus rename and secret-storage notices.",
+        "consequence": "Error surfaces differ by intent (transient popover vs full tab); no common component without flags for each."
+      }
+    ],
+    "design": {
+      "location": "none",
+      "api": "none",
+      "migration": "none",
+      "tests": "none"
+    },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.85
+  }
+]

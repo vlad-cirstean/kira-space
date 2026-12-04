@@ -1,0 +1,130 @@
+[
+  {
+    "candidate": "C-b4342ed7",
+    "decision": "keep",
+    "byDesign": false,
+    "reason": "dbmcp.resultText (unexported, 7 production callers, single-content fast path) builds the bytes the server sends; dbmcpflow's text() is the flow test's client-side reader of a received CallToolResult. Sharing would mean exporting a server-internal helper only so the IPC-boundary flow test reads results through server code, coupling the assertion to the implementation it checks. Same output for every input; 9 test lines are not worth that coupling.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/dbmcp/tools.go#resultText@379"], "diff": "Fast path returns Content[0].Text directly when there is exactly one TextContent.", "consequence": "None observable: output equals the builder loop's for one item." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "n/a", "tests": "n/a" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change.",
+    "confidence": 0.65
+  },
+  {
+    "candidate": "C-cb6dfe7c",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Each member is a one-line call to the shared model.EncodePath with a different, adapter-specific segment list (topic; database db0 + key; bucket + object). tablePath has its own schema/table branching. The shared encoding already lives in model.EncodePath; the members are distinct path shapes, not duplicated logic.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/browse_test.go#tablePath@28"], "diff": "Variadic parts with schema/table vs table-only kind selection.", "consequence": "Not expressible as the same one-liner as the others." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "n/a", "tests": "n/a" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change.",
+    "confidence": 0.85
+  },
+  {
+    "candidate": "C-391d6836",
+    "decision": "merge",
+    "byDesign": false,
+    "reason": "writer, shellBox and keepAlive (same package dockerflow) each build container.Config{Cmd: sh -c script, StopTimeout: 1} and call d.RunWith; they differ only in the HostConfig (volume mount, restart policy, none) and labels. One helper taking host config serves all three and keeps the 1 s stop timeout in one place.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/dockerflow/disk_test.go#writer@22"], "diff": "Passes a HostConfig with a volume mount when vol is set, nil labels.", "consequence": "Resolved: host passed through the new parameter." },
+      { "members": ["apps/kira-space/internal/flows/dockerflow/restore_test.go#keepAlive@152"], "diff": "Passes restartPolicy(policy) HostConfig, fixed script exec sleep 300.", "consequence": "Resolved: host passed through the new parameter." },
+      { "members": ["apps/kira-space/internal/flows/dockerflow/helpers_test.go#shellBox@34"], "diff": "Nil HostConfig, caller labels.", "consequence": "Resolved: shellBox delegates with nil host, so its 7 callers stay unchanged." }
+    ],
+    "design": {
+      "location": "apps/kira-space/internal/flows/dockerflow/helpers_test.go",
+      "api": "func shellBoxWith(d *flowharness.Docker, name, script string, host *container.HostConfig, labels map[string]string) string; shellBox(d, name, script, labels) becomes return shellBoxWith(d, name, script, nil, labels)",
+      "migration": "writer: return shellBoxWith(d, name, writerScript, host, nil). keepAlive: return shellBoxWith(d, name, \"exec sleep 300\", restartPolicy(policy), nil). shellBox callers untouched.",
+      "tests": "Run dockerflow suite (TestDiskUsage, restore tests, streams tests) under KIRA_FLOW_DOCKER."
+    },
+    "netLoc": 0,
+    "touches": { "files": ["apps/kira-space/internal/flows/dockerflow/helpers_test.go", "apps/kira-space/internal/flows/dockerflow/disk_test.go", "apps/kira-space/internal/flows/dockerflow/restore_test.go"], "packages": ["apps/kira-space/internal/flows/dockerflow"] },
+    "risk": "low",
+    "riskWhy": "Test-only, same package, identical container config after refactor.",
+    "confidence": 0.55
+  },
+  {
+    "candidate": "C-4a30b35c",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "kafkaProduce writes n keyed records via kgo ProduceSync on a Kafka fixture; sqsRig.send sends one message via the AWS SQS SDK and returns its id. Different clients, protocols, inputs and outputs; only the 'second client writes fixture data' intent is shared.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/dbflow/kafka_browse_test.go#kafkaProduce@39", "apps/kira-space/internal/flows/dbflow/sqs_test.go#send@54"], "diff": "Kafka batch of n keyed records vs one SQS message returning MessageId.", "consequence": "No shared implementation possible." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "n/a", "tests": "n/a" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change.",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-4c97e6e0",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "All three already open menus through the shared Pinia contextMenu store (openContextMenuAt / openContextMenu); what remains is per-surface item building and anchoring. ApiNewTab anchors below a button rect; onContextMenu handles multi-selection vs nav.contextMenu with focus restore; onBackgroundContextMenu opens backgroundMenu at the event. The shared concern is already centralized.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/frontend/src/studio/api/ApiNewTab.vue#onClick@37"], "diff": "Anchors at button rect bottom+2 via openContextMenuAt.", "consequence": "Different positioning API." },
+      { "members": ["apps/kira-space/frontend/src/studio/api/CollectionsTree.vue#onContextMenu@211"], "diff": "Multi-selection branch with onRestoreFocus, else tree nav.contextMenu.", "consequence": "Selection-aware logic unique to the tree." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "n/a", "tests": "n/a" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change.",
+    "confidence": 0.85
+  },
+  {
+    "candidate": "C-5d25f30d",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Same name and linear-scan shape only. dbflow indexOf matches []oplog.Record by Kind and Status; dbmcpflow indexOf matches []opMark by topic and (source+kind==execute or opID). Different element types, predicates and packages; a generic slices.IndexFunc call would not shorten either.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/throttle_test.go#indexOf@70"], "diff": "Compound predicate on opMark with execute-kind or opID match.", "consequence": "Not the same search." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "n/a", "tests": "n/a" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change.",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-a10ec69c",
+    "decision": "keep",
+    "byDesign": false,
+    "reason": "DropTarget (explicit Refresh) hard-drops counts; InvalidateAfterMutation only marks counts stale so the pager keeps its greyed total. The one differing line is the whole point of each method; sibling DropPagesOnly is a third variant. Folding them behind a flag would hide the semantic distinction callers in adapterhost/data.go rely on, for ~3 lines saved.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/enginecache/cache.go#DropTarget@162", "apps/kira-space/internal/enginecache/cache.go#InvalidateAfterMutation@173"], "diff": "counts.dropTarget vs counts.markTargetStale.", "consequence": "Refresh loses the total; mutation keeps it stale. Intended." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "n/a", "tests": "n/a" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change.",
+    "confidence": 0.8
+  },
+  {
+    "candidate": "C-b3cbf42b",
+    "decision": "keep",
+    "byDesign": false,
+    "reason": "dbmcp.mustJSON is production: returns json.RawMessage and panics on a programming error. dbmcpflow mustJSON is a test helper: takes *testing.T, calls t.Fatal and returns string. Different failure model, return type and package (test cannot reuse an unexported production symbol). Both are 4-line json.Marshal wrappers; sharing buys nothing.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/dbmcp/approval_item.go#mustJSON@280", "apps/kira-space/internal/flows/dbmcpflow/kept_test.go#mustJSON@125"], "diff": "panic + RawMessage vs t.Fatal + string.", "consequence": "Not interchangeable." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "n/a", "tests": "n/a" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change.",
+    "confidence": 0.85
+  }
+]

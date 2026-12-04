@@ -1,0 +1,75 @@
+[
+  {
+    "candidate": "C-11fa8ca8",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/connfiles/secrets.go:144-147 Reveal(kind,name) has no caller: every non-test .Reveal( call site in apps/ and internal/ (apivars/reveal.go:56, apifiles/lifecycle.go:634, apifiles/variables_edit.go:198,478, bridge/connections.go:83, bridge/variables.go:163) targets apifiles.Secrets, apivars or connections.Service; test .Reveal( calls hit bridge services only",
+      "No interface in connections/ declares a Reveal(kind,name) method that *connfiles.Secrets must satisfy; codegraph shows only SecretStore.Reveal -> apifiles Secrets.Reveal dispatch",
+      "apps/kira-space/internal/connfiles/secrets.go:161 Snapshot still takes context.Context, so the context import survives the deletion",
+      "Deletion removes 4 lines plus a blank line; netLoc 4 is right within one line"
+    ],
+    "netLoc": 4,
+    "risk": "low",
+    "confidence": 0.85
+  },
+  {
+    "candidate": "C-2e36447e",
+    "outcome": "upheld",
+    "points": [
+      "No change proposed; members set state in different owners (component-local, matrix store, collections store) and menu.ts entries are interface signatures, so no extraction is smaller than the call it replaces"
+    ]
+  },
+  {
+    "candidate": "C-f7383831",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/flows/dbflow/helpers_test.go:62-69 connect t.Fatalf on error and returns model.ConnectionState",
+      "apps/kira-space/internal/flows/dbflow/connection_secrets_test.go:19-26 connectState swallows the error and returns \"error\"",
+      "apps/kira-space/internal/flows/dbmcpflow/unreachable_test.go:32-37 connectConn fails unless Status == connected; fixture method in another package",
+      "Three distinct failure semantics over one bridge call; keep holds"
+    ]
+  },
+  {
+    "candidate": "C-25bfd7ee",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/flows/gitflow/helpers_test.go:144-149 external waits for any repo.changed on r.gs",
+      "apps/kira-space/internal/flows/gitflow/helpers_test.go:189-200 externalOn counts only kind=refsChanged per stream; folding external into it would time out non-refs changes",
+      "apps/kira-space/internal/flows/dbflow/preconnect_test.go:32-38 waitOp already delegates to flowharness Events.WaitAfter on ChannelOpUpdate, a different event source than GitStream.Events"
+    ]
+  },
+  {
+    "candidate": "C-4361c892",
+    "outcome": "upheld",
+    "points": [
+      "Members are one-line Array.find / Go loop bodies over different typed collections, one in Go (dockerflow/helpers_test.go:39); a shared findById saves nothing per site"
+    ]
+  },
+  {
+    "candidate": "C-50c9b4f5",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/flows/dbflow/console_large_test.go:21 and console_script_test.go:196 assert different scenarios; shared setup already goes through sqliteExec/sqliteInput/createConn/connect helpers"
+    ]
+  },
+  {
+    "candidate": "C-5d234a0d",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/frontend/src/studio/api/state/history.ts:46-48 listKey carries the item/tab scope rule; history.ts:88 tab cleanup removes listKey('', tabId) exact, so per-family key shapes are load-bearing"
+    ]
+  },
+  {
+    "candidate": "C-92207c83",
+    "outcome": "weakened",
+    "points": [
+      "Design holds: apps/kira-space/frontend/src/studio/api/state/revealExpiry.ts:33-35 clearAll has exactly three callers (curl.ts:178, variables.ts:338, variables.ts:385), each preceded by emptying the same map, so emptying inside clearAll changes no caller",
+      "apps/kira-space/frontend/src/studio/api/state/revealExpiry.ts:19-20 schedule calls clear(key) to re-arm, so clear must not delete the value; separate drop(key) is required as designed",
+      "apps/kira-space/frontend/src/studio/api/state/curl.ts:163,169 state.revealedSecretValues is never reassigned (only mutated at 176, 277), so the map reference captured by createRevealExpiry stays valid",
+      "netLoc overstated: revealExpiry.ts gains drop (about 4-5 lines) plus one map-delete line in clearAll (+5..6); variables.ts saves 3 (one line each in clearRevealed, clearRevealedHistory, forgetRevealed); curl.ts saves 3 if dropRevealed stays as a wrapper or about 7 if its definition (174-179) is removed and inlined at its 3 call sites (184, 205, 213). Net about 0 to 4, not 5"
+    ],
+    "netLoc": 2,
+    "risk": "low",
+    "confidence": 0.7
+  }
+]

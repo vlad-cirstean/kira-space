@@ -1,0 +1,79 @@
+[
+  {
+    "candidate": "C-fdd220c5",
+    "decision": "merge-partial",
+    "byDesign": false,
+    "reason": "Five gitflow worktree flow tests share a rig (newRig/open/op/mustOp) but mostly pin different scenarios. Two real overlaps: (1) TestWorktreeAddBranchCheckedOutElsewhere (errors_test.go:71-89) repeats the 'branch checked out in main' refuse case of TestWorktreeAddModesBlockersAndPrunable (worktree_state_test.go:304-305: existingBranch main, refused, path not created); the only extra assertions are preflight.worktreeAdd verdict blocked for that case and rawProcessText(res.Error.Message) false. (2) The locked-worktree remove block is byte-identical in TestWorktreeRemoveInline (worktree_remove_test.go:55-61) and TestWorktreeRemoveBlockersAndRecheck (worktree_state_test.go:183-188). Rest is not duplicate: TestWorktreeAddRemove pins the git:worktree.list#after-add contract and the add/list/dirty/clean remove round trip; TestWorktreeRemoveInline is the git-worktree-remove contract scenario for tests/ui/git-worktree-remove.spec.ts (clean/dirty preflight + dirty-refused op contracts); TestWorktreeRemoveBlockersAndRecheck pins main/current/openInAnotherWindow blockers and token staleness; TestWorktreeAddModesBlockersAndPrunable pins every add mode, AlreadyExists/NotFound refusals and prunable listing.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/gitflow/errors_test.go#TestWorktreeAddBranchCheckedOutElsewhere@71"], "diff": "Asserts preflight.worktreeAdd verdict blocked for a branch checked out in the main worktree, and that the op error message is not raw git process text (rawProcessText). Does not assert error Kind.", "consequence": "Folding it in must add both assertions to the refuse('branch checked out in main') case; otherwise preflight coverage of WorktreeConflict and the no-raw-text guard for this error are lost." },
+      { "members": ["apps/kira-space/internal/flows/gitflow/worktree_state_test.go#TestWorktreeAddModesBlockersAndPrunable@242"], "diff": "Asserts Error.Kind == WorktreeConflict and no path created, on a cloned repo with a bare remote; preflight only checked for the file-path case.", "consequence": "Already covers the op half; host for the merged case." },
+      { "members": ["apps/kira-space/internal/flows/gitflow/worktree_remove_test.go#TestWorktreeRemoveInline@14", "apps/kira-space/internal/flows/gitflow/worktree_state_test.go#TestWorktreeRemoveBlockersAndRecheck@153"], "diff": "Identical locked remove assertion (WorktreeLocked naming 'usb', directory kept). BlockersAndRecheck then unlocks and reuses the worktree for its token checks.", "consequence": "Drop lock/op/assert/unlock from BlockersAndRecheck (it continues on the unlocked worktree); RemoveInline keeps the case next to its UI contract scenario." }
+    ],
+    "design": {
+      "location": "apps/kira-space/internal/flows/gitflow (tests only)",
+      "api": "No new API. In TestWorktreeAddModesBlockersAndPrunable, after refuse(\"branch checked out in main\", ...) add: preflight.worktreeAdd for {Path: p6, Mode: existingBranch, Branch: main} must be blocked, and the refused op's Error.Message must fail rawProcessText (extend refuse with a rawProcessText check for every case, which also strengthens the other refusals).",
+      "migration": "Delete TestWorktreeAddBranchCheckedOutElsewhere from errors_test.go (check imports gitpreflight/gitrpc/os still used there). Delete the locked block (lock, op, assert, stat, unlock) from TestWorktreeRemoveBlockersAndRecheck.",
+      "tests": "go test ./apps/kira-space/internal/flows/gitflow -run 'TestWorktree' ; refuse's rawProcessText check must hold for AlreadyExists/NotFound too, verify before widening it, else scope it to the main-branch case."
+    },
+    "netLoc": 20,
+    "touches": { "files": ["apps/kira-space/internal/flows/gitflow/errors_test.go", "apps/kira-space/internal/flows/gitflow/worktree_state_test.go"], "packages": ["apps/kira-space/internal/flows/gitflow"] },
+    "risk": "low",
+    "riskWhy": "Test-only consolidation; every dropped assertion is re-homed or already present verbatim in another test. Only risk is the widened rawProcessText check failing for another refusal kind, which the tests step names.",
+    "confidence": 0.7
+  },
+  {
+    "candidate": "C-dbe4ed0b",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Three surfaces of the API module, each a different entry point: ApiStart.vue is the ModuleStart front door (new request, new gRPC request, import collection, import curl as large dialog buttons); CollectionsPanel.vue is the panel shell (header TooltipIconButtons: search, new request, new collection, environments; tree, empty state, command registration for api.dynamicValues/api.importCurl); menu.ts menuForRow builds per-row context menus bound to injected CollectionMenuActions targeting a row (new request in folder, rename, duplicate, move, variables, export, delete). uiaudit:c6 overlap is the repeated label+icon pairing (studio.api.common.newRequest.label + ICON.add, shared.grpc.newRequest.title + 'symbol-interface') and a one-line onImportCurl wrapper in both Vue files. The bound actions differ (openApiRequestTab with no target vs actions.newRequest(row) into a collection/folder), and the presentation differs (Button with text, icon button with tooltip, MenuItem). Extracting a label/icon descriptor would save ~2 lines per site and couple three unrelated component types; menuForRow's request/container branches are already the single builder used by CollectionsTree.vue (its only caller).",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/frontend/src/studio/api/ApiStart.vue#ApiStart@1"], "diff": "Empty-state front door; opens untargeted request/gRPC tabs, imports Postman, opens curl dialog.", "consequence": "No counterpart elsewhere with the same layout or action set." },
+      { "members": ["apps/kira-space/frontend/src/studio/api/CollectionsPanel.vue#CollectionsPanel@1"], "diff": "Panel shell with header search via usePanelHeaderSearch, collapse state, EmptyState when no collections, registers palette commands.", "consequence": "Container concern; only shares an icon+label pair with ApiStart." },
+      { "members": ["apps/kira-space/frontend/src/studio/api/menu.ts#menuForRow@96"], "diff": "Row-scoped MenuItem[] per row kind (request vs collection vs folder), actions injected.", "consequence": "Different data model (MenuItem), different targets." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "none", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.85
+  },
+  {
+    "candidate": "C-51e5d475",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Member script_tools.go:23 is the one-line ScriptControl.Start interface method declaration (consumer-declared seam over the script-run service), not an implementation. The three tests are separate flow-test halves with separate UI halves/contracts: TestDbMcpScriptRunAndLogs (exposure filtering, run/fail, tail/head/contains log reads, already-running refusal, hidden-script run isolation, cancel; UI half tests/ui/automations-mcp.spec.ts), TestDbMcpScriptApproval (prompt-mode approval, secret param refusal, changed-since-preview refusal, masked secret; contract dbmcp-approval-script), TestDbMcpScriptLongRunning (mcp.mode long returns at once, polling, contract dbmcp-script-long). They already share helpers (createScript, allowMCP, callTool, decodeResult, lineTexts, equalStrings). Only residue: each opens its session with the 5-line f.connect(t, f.token(t)) + defer Close block where the existing f.session(t) helper (mode_test.go:49) does the same with t.Cleanup; that is a 12-line cleanup, not a duplicated implementation, and timeout_test.go/mcp_test.go repeat it too.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/dbmcp/script_tools.go#Start@23"], "diff": "Interface method signature only.", "consequence": "Nothing to merge." },
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#TestDbMcpScriptRunAndLogs@99", "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#TestDbMcpScriptApproval@238", "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#TestDbMcpScriptLongRunning@332"], "diff": "Disjoint scenarios (short run + logs, approval gate, long mode) with distinct contracts and UI specs.", "consequence": "Merging would join independent e2e halves the CLAUDE.md test split pairs one to one with UI specs." }
+    ],
+    "design": { "location": "n/a", "api": "n/a", "migration": "Optional unrelated cleanup: replace the inline connect/defer blocks with f.session(t).", "tests": "none" },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.85
+  },
+  {
+    "candidate": "C-46cd6cbf",
+    "decision": "merge-partial",
+    "byDesign": false,
+    "reason": "The five tests assert different list-tool fields (browse capability, engine timeout enforcement on real engines, expensiveQuery check, access summary/enforcement, statementTimeout) and pin different contracts (dbmcp-expensive-query, dbmcp-list-access, dbmcp-statement-timeout) mirrored by UI specs, so the tests stay separate. The duplicated part is the call-list-and-decode plumbing: listViews (expensive_test.go:353) and listedStatementTimeouts (engine_timeout_test.go:208) are the same 13-line function differing only in element type, and TestDbMcpBrowseList (browse_test.go:446-454) and TestDbMcpListConnectionsAccess (mode_test.go:173-185) inline the same call+unmarshal. The package already has generic decodeResult[T] and callTool (scripts_test.go), so one generic helper serves every caller. Merge only that helper; keep the test bodies.",
+    "behaviorDiffs": [
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/expensive_test.go#TestDbMcpListConnectionsExpensiveQuery@368", "apps/kira-space/internal/flows/dbmcpflow/engine_timeout_test.go#TestDbMcpEngineTimeoutEnforcement@177", "apps/kira-space/internal/flows/dbmcpflow/timeout_test.go#TestDbMcpListConnectionsStatementTimeout@236"], "diff": "Use listViews/listedStatementTimeouts: Fatalf 'list = %v, %v' on error or IsError, then t.Fatal on JSON error.", "consequence": "decodeResult fails on IsError with the tool text and on JSON with the payload; same pass/fail semantics, clearer message." },
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/browse_test.go#TestDbMcpBrowseList@435", "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#TestDbMcpListConnectionsAccess@169"], "diff": "Inline CallTool+Unmarshal with Fatalf 'list = %q (%v)'; Access decodes into an anonymous struct.", "consequence": "Name the Access element struct locally and call the helper; assertions unchanged." },
+      { "members": ["apps/kira-space/internal/flows/dbmcpflow/engine_timeout_test.go#TestDbMcpEngineTimeoutEnforcement@177"], "diff": "Real-engine (Docker, engineTest) check of TimeoutEnforcementOf against each engine's declared enforcement; overlaps the per-kind table in TestDbMcpListConnectionsStatementTimeout only in expected values.", "consequence": "By design: the fixture-only test pins the list shape/contract, the engine test pins engine conformance; keep both." }
+    ],
+    "design": {
+      "location": "apps/kira-space/internal/flows/dbmcpflow, next to decodeResult/callTool in scripts_test.go (or a small list_helpers_test.go)",
+      "api": "func listedConnections[T any](t *testing.T, sess *mcp.ClientSession) []T { t.Helper(); return decodeResult[struct{ Connections []T `json:\"connections\"` }](t, callTool(t, sess, \"list\", map[string]any{\"what\": []string{\"connections\"}})).Connections }",
+      "migration": "Delete listViews and listedStatementTimeouts; replace callers with listedConnections[expensiveListView] / listedConnections[listedTimeout]; replace the inline blocks in TestDbMcpBrowseList and TestDbMcpListConnectionsAccess. Optionally also maskreview_test.go:86, review_test.go:95, mcp_test.go:156 (same pattern, outside members). In TestDbMcpListConnectionsStatementTimeout use f.session(t) instead of inline connect/defer.",
+      "tests": "go test ./apps/kira-space/internal/flows/dbmcpflow -run 'TestDbMcp(BrowseList|ListConnections)'; engine test runs under the complete Docker suite (engineTest), compile-check is enough locally."
+    },
+    "netLoc": 38,
+    "touches": { "files": ["apps/kira-space/internal/flows/dbmcpflow/expensive_test.go", "apps/kira-space/internal/flows/dbmcpflow/engine_timeout_test.go", "apps/kira-space/internal/flows/dbmcpflow/browse_test.go", "apps/kira-space/internal/flows/dbmcpflow/mode_test.go", "apps/kira-space/internal/flows/dbmcpflow/timeout_test.go", "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go"], "packages": ["apps/kira-space/internal/flows/dbmcpflow"] },
+    "risk": "low",
+    "riskWhy": "Test helper consolidation in one package; contracts and assertions unchanged. listViews/listedStatementTimeouts may have callers beyond the members (TestDbMcpExpensiveQueryPostgres etc.); all switch to the generic helper mechanically.",
+    "confidence": 0.75
+  }
+]

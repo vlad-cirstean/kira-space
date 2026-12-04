@@ -1,0 +1,53 @@
+[
+  {
+    "candidate": "C-f8d6dac3",
+    "decision": "merge-partial",
+    "byDesign": false,
+    "reason": "The three test bodies are not duplicates. Each covers a different exec dispatch branch of dbmcp.Server.exec (exec_tools.go:123): TestExecCLI covers run.cli (docker/gh contexts, mounts, gh repo targets, credential refusals), TestExecKube covers run.kubectl specifics (contexts, Secret redaction, redirects, op rows), TestExecTool covers kubectl cards, curl, select/keep, rules, defaults and unknown-deny. The cliList subtests are split on purpose (exec_test.go:704 comment). Per CLAUDE.md each feature keeps its own flow test, so the test functions stay. The duplication is in the helpers around them: (1) the rule-setting helper exists three times: cliFixture.setRules (exec_cli_test.go:101), the setRules closure in TestExecKube (exec_kube_test.go:38) and the setRules closure plus kubeRules wrapper in TestExecTool (exec_test.go:253, :575), all of which write a SettingsSetArgs ExecRules patch. (2) execRule (exec_cli_test.go:116) and the rule closure (exec_test.go:263) are identical. (3) cliFixture.cliArgs (exec_cli_test.go:76) and execFixture.kubectlArgs (exec_test.go:33) both read FakeDir/<tool>-<n>.args. cliFixture and execFixture both embed *fixture, so one receiver serves all three. The two cardOrder closures differ in when they add confirm (read only vs always) and in the group checks, so they stay.",
+    "behaviorDiffs": [
+      {
+        "members": [
+          "apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#TestExecCLI@133",
+          "apps/kira-space/internal/flows/dbmcpflow/exec_test.go#TestExecTool@42"
+        ],
+        "diff": "The CLI setRules records a contract under execCLIScenario (dbmcp-exec-cli). The TestExecTool closure records under execScenario (dbmcp-exec) through contractExec, which also replaces the kubeconfig path. The kube closure records no contract.",
+        "consequence": "The shared helper must not pick the scenario. It returns the SettingsSetArgs, and each caller passes the result to its own contract helper with the existing key, so the golden contract files and UI replay keys stay byte-identical."
+      },
+      {
+        "members": [
+          "apps/kira-space/internal/flows/dbmcpflow/exec_test.go#TestExecTool@42"
+        ],
+        "diff": "The TestExecTool setRules registers no cleanup. Callers add t.Cleanup(setRules(t, \"\", empty)) by hand (curl*Rule subtests, kubeRules, rulesInvalid). The CLI and kube versions register the cleanup inside the helper.",
+        "consequence": "A helper that always registers the empty-rules cleanup on the passed t matches what every current caller does. rulesInvalid still needs its own cleanup, because it writes the leaf directly rather than through the helper. Keep that one."
+      },
+      {
+        "members": [
+          "apps/kira-space/internal/flows/dbmcpflow/exec_kube_test.go#TestExecKube@23"
+        ],
+        "diff": "The oneView subtest calls setRules(t, nil), which writes a nil slice, not an empty one.",
+        "consequence": "Keep the variadic helper's nil-versus-empty behavior: pass the slice through unchanged (rules ...execrules.Rule with no args gives nil). The settings repo already accepts both. No observable change."
+      }
+    ],
+    "design": {
+      "location": "apps/kira-space/internal/flows/dbmcpflow/exec_fixture_test.go (beside execFixture; methods on the embedded *fixture so cliFixture and execFixture both get them)",
+      "api": "func execRule(action, tool string, verbs, targets, effects []string) execrules.Rule (move from exec_cli_test.go unchanged); func (f *fixture) setExecRules(t *testing.T, rules ...execrules.Rule) bridge.SettingsSetArgs: writes the ExecRules patch, registers t.Cleanup resetting to []execrules.Rule{}, returns the args for the caller to contract; func (f *fixture) fakeArgs(t *testing.T, tool string, n int) string: reads FakeDir/<tool>-<n>.args.",
+      "migration": "exec_cli_test.go: delete cliFixture.setRules, cliArgs and execRule. The setRules(t, key, ...) call sites become args := c.setExecRules(t, ...), plus c.contract(t, \"args:SettingsService.Set#\"+key, args) at the two keyed sites (dockerPruneDenyRule, ghAllowRule). cliArgs calls become fakeArgs. exec_kube_test.go: delete the setRules closure and call k.setExecRules. exec_test.go: delete the setRules closure, the rule closure, kubeRules and kubectlArgs. The keyed call sites contract the returned args through k.contractExec with the same keys. Drop the hand-written t.Cleanup(setRules(...)) lines in curlDenyRule, curlAllowRule and curlAskRule. Keep the rulesInvalid cleanup, which now calls k.setExecRules(t). The cliList probe loop in exec_test.go:713 can use fakeArgs.",
+      "tests": "No new tests. Run go test ./apps/kira-space/internal/flows/dbmcpflow -run 'TestExecCLI|TestExecKube|TestExecTool' and confirm the contract goldens are unchanged (no -update diff). Run the frontend Exec pane UI spec that replays args:SettingsService.Set#* in PR CI."
+    },
+    "netLoc": 28,
+    "touches": {
+      "files": [
+        "apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go",
+        "apps/kira-space/internal/flows/dbmcpflow/exec_kube_test.go",
+        "apps/kira-space/internal/flows/dbmcpflow/exec_test.go",
+        "apps/kira-space/internal/flows/dbmcpflow/exec_fixture_test.go"
+      ],
+      "packages": [
+        "apps/kira-space/internal/flows/dbmcpflow"
+      ]
+    },
+    "risk": "low",
+    "riskWhy": "Test-only change in one package. The main hazard is the contract golden keys and scenario names that the UI specs replay. The design keeps every key and scenario at its call site. Moving cleanup into the helper matches what current callers already do.",
+    "confidence": 0.7
+  }
+]

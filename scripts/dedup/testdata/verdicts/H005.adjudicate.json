@@ -1,0 +1,37 @@
+[
+  {
+    "candidate": "C-b3e5227c",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Three members are a composition, not parallel copies. VariableCell.vue is the per-cell child that VariablesMatrix.vue renders in its v-for (VariablesMatrix.vue:445-473, emits save/saveSecret/clear/reveal handled by onSave/onSaveSecret/onClear/onReveal); merging a parent with its own child component is meaningless. RequestVariablesPanel.vue is a request-scoped popover: it resolves only the names a request references (skipping dynamic/fake names via @kira/api-core), from two TanStack Query fetches (useVariableRows collection/environment), sorts missing first, and offers an add-to-target menu plus a link to the full editor. The matrix works off MatrixModel (all names x all owners) with lock/share/rename/describe/history/reveal/clipboard/keyboard-grid behaviour the panel lacks. Shared pieces are already factored: InlineValueInput, MaskedValue, TruncatedText, TextTooltip, ColourChip, shadcn Input/Button/Popover/Table, and the single write path useVariablesMatrixStore().edit. Remaining overlap is a few lines of env-over-collection precedence (panel rows computed vs VariableCell kind 'inherited'), computed from different data shapes (ApiVariable arrays vs MatrixModel.variableOf); extracting it would add a helper roughly the size of what it removes.",
+    "behaviorDiffs": [
+      {
+        "members": [
+          "apps/kira-space/frontend/src/studio/api/RequestVariablesPanel.vue#RequestVariablesPanel@1",
+          "apps/kira-space/frontend/src/studio/api/VariableCell.vue#VariableCell@1"
+        ],
+        "diff": "Panel never edits secrets (begin returns on isSecret) and shows MaskedValue only; cell edits secrets via SecretCellInput, reveals via ValueRevealButton, and handles rowSecret/secretEmpty. Panel edit with empty value sets ''; cell with empty value emits clear (unset) when a row exists.",
+        "consequence": "Sharing one cell component would change panel semantics (secret edit, empty-means-unset) or need flags that reproduce both paths."
+      },
+      {
+        "members": [
+          "apps/kira-space/frontend/src/studio/api/RequestVariablesPanel.vue#RequestVariablesPanel@1",
+          "apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue#VariablesMatrix@1"
+        ],
+        "diff": "Panel 'add missing' targets a user-chosen owner via a radio MenuIconButton defaulting to the request's environment; matrix new-row targets the active column. Panel data comes from useVariableRows queries; matrix from MatrixModel.",
+        "consequence": "Different target selection and data sources; no single implementation serves both without parameterising away the difference."
+      }
+    ],
+    "design": {
+      "location": "n/a (no change)",
+      "api": "n/a",
+      "migration": "n/a",
+      "tests": "n/a"
+    },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.85
+  }
+]

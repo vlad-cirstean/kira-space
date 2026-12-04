@@ -1,0 +1,16 @@
+[
+  {
+    "candidate": "C-8fe4e980",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/frontend/src/studio/api/EnvironmentColumnMenu.vue:63 and apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue:476 pass ICON.moreActions ('ellipsis', packages/theme/src/icons.ts:27) to MenuIconButton: the 'more actions' concept, so the second 'variables' icon is a classifier false positive",
+      "apps/kira-space/frontend/src/studio/api/VariablesView.vue:133 and :247, apps/kira-space/frontend/src/studio/api/menu.ts:180 and :238 all use ICON.variables ('variable-group', packages/theme/src/icons.ts:34); no site uses a second glyph for variables",
+      "apps/kira-space/frontend/src/studio/api/menu.ts:177-181 vs :235-240: menuForRow runs actions.variables(row) with no shortcut, backgroundMenu runs actions.environments() with moduleShortcut('api','api.environments'); merging couples distinct actions for ~5 lines",
+      "apps/kira-space/frontend/src/studio/api/EnvironmentColumnMenu.vue:44-57 feeds variableColumnMenu, apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue:198-219 feeds variableRowMenu: MenuIconButton (packages/workbench/src/components/MenuIconButton.vue:1) is already the shared primitive",
+      "side note, not a refutation: apps/kira-space/frontend/src/studio/api/menu.ts:246 gives the 'dynamic-values' item ICON.variables too; a vocabulary nit, no duplicated logic"
+    ],
+    "netLoc": 0,
+    "risk": "low",
+    "confidence": 0.9
+  }
+]

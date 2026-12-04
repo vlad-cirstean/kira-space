@@ -1,0 +1,37 @@
+[
+  {
+    "candidate": "C-8fe4e980",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Signal is uiaudit c6 vocabulary cluster 'one concept, 2 icons: variables', not code duplication. Its 'ellipsis' sites (EnvironmentColumnMenu.vue:63, VariablesMatrix.vue:476) are MenuIconButton triggers using ICON.moreActions with an aria label from the studio.api.variables.* namespace; the concept there is 'more actions', not 'variables', so the second icon is a classifier false positive. Every real 'variables' site (VariablesView.vue:133/247, menu.ts:180/238) already uses ICON.variables. Members also do different jobs: EnvironmentColumnMenu performs the column menu (move/rename/agent/yaml/duplicate/delete) built by variableColumnMenu; VariablesMatrix is the grid with cell/row menus; VariablesView is the tab shell with toolbar pickers; menuForRow/backgroundMenu build the collections tree row and background menus with disjoint item sets. All already share the MenuItem model, MenuIconButton, the injected-actions builder pattern in menu.ts and the shared deleteItem/moveMenu helpers. No duplicated logic remains to merge.",
+    "behaviorDiffs": [
+      {
+        "members": [
+          "apps/kira-space/frontend/src/studio/api/menu.ts#menuForRow@96",
+          "apps/kira-space/frontend/src/studio/api/menu.ts#backgroundMenu@209"
+        ],
+        "diff": "Both carry a 'Variables' item with ICON.variables, but menuForRow's runs actions.variables(row) (opens the tab on that collection's default column) while backgroundMenu's runs actions.environments() with the api.environments shortcut.",
+        "consequence": "Different targets and shortcut; sharing one item builder would save about 5 lines and couple two distinct actions. Not worth merging."
+      },
+      {
+        "members": [
+          "apps/kira-space/frontend/src/studio/api/EnvironmentColumnMenu.vue#EnvironmentColumnMenu@1",
+          "apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue#VariablesMatrix@1"
+        ],
+        "diff": "Both render MenuIconButton with ICON.moreActions and the studio.api.variables.actions.aria label; the column version feeds variableColumnMenu, the row version feeds variableRowMenu.",
+        "consequence": "This is the intended shared primitive used twice with different item lists; the icon is correct for the 'more actions' concept."
+      }
+    ],
+    "design": {
+      "location": "none",
+      "api": "none",
+      "migration": "none; optionally teach the uiaudit vocabulary classifier to key MenuIconButton/ICON.moreActions sites to the 'more actions' concept so they stop landing in the 'variables' cluster",
+      "tests": "none"
+    },
+    "netLoc": 0,
+    "touches": { "files": [], "packages": [] },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.9
+  }
+]

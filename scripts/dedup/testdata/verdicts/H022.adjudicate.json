@@ -1,0 +1,291 @@
+[
+  {
+    "candidate": "C-b3f19ded",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Same 'secret must not appear' theme, three different checks. leakHits/noLeak (e2e_helpers_test.go) is the full leak sweep: six encodings from leakForms (raw, JSON-escaped, no-HTML JSON, query/path escape, base64) across agent text, op log, slog capture, events, approvals, prompts, kept list, external and studio tool lists, and every file under SpaceHome; leakHits is split out because e2e_seams_test.go:73 asserts an exact hit count, noLeak just reports. noSecret (exec_restored_test.go) is a pure string check of the apiSecret constant in caller-supplied text only (3 call sites in exec_curl_test.go: error, result, listing), raw form only, no fixture. noValueAnywhere (userinput_test.go) checks only the op log (Ops.Recent limit 100) for a typed value; one caller (exec_input_test.go:87). Folding noSecret or noValueAnywhere into noLeak widens each assertion to every surface and encoding, which changes what those tests prove (a user-typed kept secret is legitimately stored, so the SpaceHome/kept sweeps could hit) and costs an extra studio session plus file walk per call. Folding noLeak down loses its coverage. Overlap is a 3-line strings.Contains loop; no shared implementation serves all callers.",
+    "behaviorDiffs": [
+      {
+        "members": [
+          "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#leakHits@163",
+          "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#noLeak@216"
+        ],
+        "diff": "Six encodings, ~12 state surfaces plus a SpaceHome walk; opens two MCP sessions.",
+        "consequence": "Heavy, fixture-bound full sweep; unsuitable as a drop-in for narrow checks."
+      },
+      {
+        "members": [
+          "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#noSecret@173"
+        ],
+        "diff": "Raw apiSecret only, caller-supplied strings only, no fixture.",
+        "consequence": "Pure narrow check on one tool reply; widening changes the assertion."
+      },
+      {
+        "members": [
+          "apps/kira-space/internal/flows/dbmcpflow/userinput_test.go#noValueAnywhere@79"
+        ],
+        "diff": "Op log only, raw form, any value.",
+        "consequence": "Scope deliberately excludes kept store where the typed value legitimately lives."
+      }
+    ],
+    "design": {
+      "location": "n/a",
+      "api": "n/a",
+      "migration": "n/a",
+      "tests": "n/a"
+    },
+    "netLoc": 0,
+    "touches": {
+      "files": [],
+      "packages": []
+    },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.75
+  },
+  {
+    "candidate": "C-5b3bfde2",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Jaccard hit on shared harness setup only (flowharness.New, sqliteExec seed table, createConn(sqliteInput), connect, DataStream: ~5 lines, already helper calls). Bodies test unrelated things: TestConsoleLargeResultCapped checks row/byte/cell caps and truncation flags on one 12,000-row page; TestConsoleScriptSQLite checks splitter-trap statements map 1:1 to pages, contracts, and effects via a second client. No shared assertion logic to extract.",
+    "behaviorDiffs": [
+      {
+        "members": [
+          "apps/kira-space/internal/flows/dbflow/console_large_test.go#TestConsoleLargeResultCapped@21",
+          "apps/kira-space/internal/flows/dbflow/console_script_test.go#TestConsoleScriptSQLite@53"
+        ],
+        "diff": "Cap/truncation assertions vs statement-split and effects contract.",
+        "consequence": "Distinct scenarios; merging would conflate two contracts."
+      }
+    ],
+    "design": {
+      "location": "n/a",
+      "api": "n/a",
+      "migration": "n/a",
+      "tests": "n/a"
+    },
+    "netLoc": 0,
+    "touches": {
+      "files": [],
+      "packages": []
+    },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-66b06925",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Pattern family by 'queue' label. entryLocked (dbmcp/approval.go) is production: linear scan of the broker's notify.PendingQueue snapshot by RequestID under b.mu, 4 callers (ResponseFor, StagedSecret, DropStaged, answer). The test helpers read the app approvals.Queue through ApprovalsSvc.List: list (fatal on error), stageNow (oldest item's decoded stage or ''), queueLen (len of list), assertNoItem (fatal when queueLen != 0). Different queue (broker-internal vs app approvals service), different layer (prod vs test). Test helpers already compose (stageNow/queueLen/assertNoItem all call list). Nothing to merge.",
+    "behaviorDiffs": [
+      {
+        "members": [
+          "apps/kira-space/internal/dbmcp/approval.go#entryLocked@468"
+        ],
+        "diff": "Prod lookup by request id on broker's private PendingQueue, caller holds mu.",
+        "consequence": "Not reachable or reusable from flow tests."
+      },
+      {
+        "members": [
+          "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#list@44",
+          "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#stageNow@80",
+          "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#queueLen@89",
+          "apps/kira-space/internal/flows/dbmcpflow/exemption_test.go#assertNoItem@119"
+        ],
+        "diff": "Test views over ApprovalsSvc.List; already layered on list.",
+        "consequence": "Already factored."
+      }
+    ],
+    "design": {
+      "location": "n/a",
+      "api": "n/a",
+      "migration": "n/a",
+      "tests": "n/a"
+    },
+    "netLoc": 0,
+    "touches": {
+      "files": [],
+      "packages": []
+    },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-785c9cb6",
+    "decision": "merge-partial",
+    "byDesign": false,
+    "reason": "browseTable (dbmcp/browse.go) is the production browse_table handler (gate chain, 75 lines); it shares only a tool name with the test helper browseCall and stays. browseCall (browse_test.go) returns (res, err) without t because browseAsync runs it in a goroutine and browse wraps it; it also pre-fills connectionId and peoplePath, so it cannot become callTool. cancelOp (ops_test.go) is callTool(t, sess, \"operations\", {\"cancel\": id}) verbatim: sess.CallTool with t.Fatalf on transport error, return res. Merge only cancelOp onto callTool (same package, scripts_test.go), keeping its name and signature for its call sites.",
+    "behaviorDiffs": [
+      {
+        "members": [
+          "apps/kira-space/internal/flows/dbmcpflow/ops_test.go#cancelOp@54",
+          "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callTool@55"
+        ],
+        "diff": "Fatal message text differs: 'operations cancel %q: %v' vs '%s: %v' (tool name).",
+        "consequence": "Failure message loses the op id; test outcomes identical. Acceptable or keep id via t.Helper context."
+      },
+      {
+        "members": [
+          "apps/kira-space/internal/flows/dbmcpflow/browse_test.go#browseCall@58"
+        ],
+        "diff": "No t, returns err, default args merged.",
+        "consequence": "Needed for goroutine use; excluded from merge."
+      },
+      {
+        "members": [
+          "apps/kira-space/internal/dbmcp/browse.go#browseTable@478"
+        ],
+        "diff": "Production handler.",
+        "consequence": "Not a duplicate; excluded."
+      }
+    ],
+    "design": {
+      "location": "apps/kira-space/internal/flows/dbmcpflow/ops_test.go",
+      "api": "func cancelOp(t *testing.T, sess *mcp.ClientSession, id string) *mcp.CallToolResult { t.Helper(); return callTool(t, sess, \"operations\", map[string]any{\"cancel\": id}) }",
+      "migration": "Replace cancelOp body with the callTool delegation; call sites unchanged.",
+      "tests": "Run dbmcpflow TestDbMcpCancelOperation and TestDbMcpCancelScriptRun plus scripts tests using cancelOp."
+    },
+    "netLoc": 4,
+    "touches": {
+      "files": [
+        "apps/kira-space/internal/flows/dbmcpflow/ops_test.go"
+      ],
+      "packages": [
+        "apps/kira-space/internal/flows/dbmcpflow"
+      ]
+    },
+    "risk": "low",
+    "riskWhy": "Test-only one-function body swap with identical semantics apart from fatal message text.",
+    "confidence": 0.65
+  },
+  {
+    "candidate": "C-cc2262b2",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Pattern family by 'read file' label across three domains and two languages. customScripts.ts readFile is a Pinia store passthrough to control.customScriptsFile, wired into the workbench automations module seam (ScriptsSeam.readFile) consumed by packages/workbench runFileQueries. useApiFile is a TanStack Query hook for one API config file (apiFileKey, enabled guard). connfiles Loader.File looks up a folder entry under mu and flushes pending changes; Loader.detail builds connection FileDetail (text, hash, problem, id by stem from DB, referenced secret views) and is shared by File and SaveFile. Each reads a different config type over a different IPC method with different payloads (ScriptFileView, ApiFileDetail, connfiles.FileDetail). Generic file read underneath is already shared (configfs.Folder.Read). Whether customScripts.readFile should move behind TanStack Query is a Frontend-rule question, not duplication.",
+    "behaviorDiffs": [
+      {
+        "members": [
+          "apps/kira-space/frontend/src/state/customScripts.ts#readFile@70",
+          "apps/kira-space/frontend/src/studio/api/state/apiFileQueries.ts#useApiFile@12"
+        ],
+        "diff": "Plain promise via store seam vs cached TanStack query, different bridge methods and types.",
+        "consequence": "Different consumers (workbench seam vs dialog)."
+      },
+      {
+        "members": [
+          "apps/kira-space/internal/connfiles/loader.go#File@386",
+          "apps/kira-space/internal/connfiles/loader.go#detail@397"
+        ],
+        "diff": "Go backend lookup plus connection-specific detail with secret views.",
+        "consequence": "detail already shared by File and SaveFile."
+      }
+    ],
+    "design": {
+      "location": "n/a",
+      "api": "n/a",
+      "migration": "n/a",
+      "tests": "n/a"
+    },
+    "netLoc": 0,
+    "touches": {
+      "files": [],
+      "packages": []
+    },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-baa8f998",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Both are engineTest matrix tests in dbmcpflow, matched on shared scaffolding (engineConn, scratch, setup, args/sql, call/text). TestDbMcpEngineNoExplain runs mongodb+redis only, asserts explain:true is refused and reads are never expensive (expensiveRows 0). TestDbMcpEngineKeptParams runs every engine, binds kept text/list as params on SQL engines via keptSQLByKind, checks injection-safe storage, and asserts non-SQL engines refuse params. Different features; scaffolding already factored into engine helpers.",
+    "behaviorDiffs": [
+      {
+        "members": [
+          "apps/kira-space/internal/flows/dbmcpflow/engine_expensive_test.go#TestDbMcpEngineNoExplain@138",
+          "apps/kira-space/internal/flows/dbmcpflow/engine_kept_test.go#TestDbMcpEngineKeptParams@46"
+        ],
+        "diff": "EXPLAIN refusal/expensive threshold vs kept-variable parameter binding.",
+        "consequence": "Distinct contracts."
+      }
+    ],
+    "design": {
+      "location": "n/a",
+      "api": "n/a",
+      "migration": "n/a",
+      "tests": "n/a"
+    },
+    "netLoc": 0,
+    "touches": {
+      "files": [],
+      "packages": []
+    },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-02eba067",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Shared remote-pair setup (newRig, newRemotePair, r.open, y commits+push, x commits) already factored. TestPushRejectedNonFastForward asserts a classified non-ff push rejection, remote ref unchanged, and repeatable rejection kind. TestPullStrategiesDirtyTree runs ff-only/merge/rebase pulls over a dirty unrelated file plus a rebase-conflict abort subtest. Different git operations and assertions.",
+    "behaviorDiffs": [
+      {
+        "members": [
+          "apps/kira-space/internal/flows/gitflow/errors_test.go#TestPushRejectedNonFastForward@50",
+          "apps/kira-space/internal/flows/gitflow/remote_test.go#TestPullStrategiesDirtyTree@296"
+        ],
+        "diff": "Push rejection vs pull strategy behaviour over a dirty tree.",
+        "consequence": "Distinct scenarios."
+      }
+    ],
+    "design": {
+      "location": "n/a",
+      "api": "n/a",
+      "migration": "n/a",
+      "tests": "n/a"
+    },
+    "netLoc": 0,
+    "touches": {
+      "files": [],
+      "packages": []
+    },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.92
+  },
+  {
+    "candidate": "C-0eb7542d",
+    "decision": "not-duplicate",
+    "byDesign": false,
+    "reason": "Both start Redis, open a second client, create+connect a connection and edit via ds.Mutate. TestReadOnlyRedisRefusesEdit sets ReadOnly, asserts Mutate and console SET both refused under the readonly contract scenario (one of a per-engine readonly family), value unchanged. TestRedisKeyTypesReadAndRefuseEdit (writable connection) reads list/set/zset/hash keys, asserts edits are refused naming the type, TTL kept, and a 5,000-field hash pages by cursor without duplicates. Different refusal causes and contracts; setup is ~6 lines of existing helpers.",
+    "behaviorDiffs": [
+      {
+        "members": [
+          "apps/kira-space/internal/flows/dbflow/readonly_test.go#TestReadOnlyRedisRefusesEdit@90",
+          "apps/kira-space/internal/flows/dbflow/redis_edit_test.go#TestRedisKeyTypesReadAndRefuseEdit@100"
+        ],
+        "diff": "Read-only connection refusal vs per-type edit refusal and hash paging.",
+        "consequence": "Distinct contracts (readonly scenario vs studio-redis-edit)."
+      }
+    ],
+    "design": {
+      "location": "n/a",
+      "api": "n/a",
+      "migration": "n/a",
+      "tests": "n/a"
+    },
+    "netLoc": 0,
+    "touches": {
+      "files": [],
+      "packages": []
+    },
+    "risk": "low",
+    "riskWhy": "No change proposed.",
+    "confidence": 0.9
+  }
+]

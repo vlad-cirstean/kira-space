@@ -1,0 +1,30 @@
+[
+  {
+    "candidate": "C-1e09203d",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/frontend/src/studio/api/CollectionsPanel.vue:142 renders <CollectionsTree> as its child: parent/child composition, not parallel copies",
+      "apps/kira-space/frontend/src/studio/api/CollectionsPanel.vue:44 panel shell owns search via shared usePanelHeaderSearch; tree owns rows",
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue:47 virtual rows, :240 useListNavigation, :304 useTreePointerDrag: tree-only behavior",
+      "apps/kira-space/frontend/src/studio/api/VariablesView.vue:36 driven by useVariablesMatrixStore/useMatrixModel, :34 NARROW_PX picker; no tree or panel logic shared",
+      "No change proposed; netLoc 0 holds"
+    ],
+    "netLoc": 0,
+    "risk": "low",
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-ebce184e",
+    "outcome": "upheld",
+    "points": [
+      "apps/kira-space/internal/dbmcp/exec_tools.go:538 spawn is the single spawn path: callers exec_tools.go:431 (kubectl), :534 (outside), exec_cli.go:109 (cli)",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_kube_test.go:34 only member test reaching spawn (kubectl); redirect test e2e_exec_redirect_review_test.go:22 and review-chain/held-writes use curl",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_review_chain_test.go:24 POST select+keep vs e2e_held_writes_exec_test.go:35 GET keep-only: overlap limited to withhold/send assertions",
+      "e2e_exec_review_chain_test.go:15 and e2e_held_writes_exec_test.go:24 record distinct contract keys backing separate UI specs (split-e2e rule); folding drops held-text/listing/Source.Request and timeout/exec-off/client-close/user-entry/scope-full cases",
+      "Setup already shared (execSetup, startExecHeld, startExecHeldFromQueue, finish, keptValue); netLoc 0 holds"
+    ],
+    "netLoc": 0,
+    "risk": "low",
+    "confidence": 0.85
+  }
+]
