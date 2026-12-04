@@ -6,6 +6,7 @@
  *   blind  - identical body after also collapsing identifiers and literals.
  *   name   - same symbol name in 2+ files, same language, line-set similarity >= --similarity.
  *   calls  - ordered `calls` edges, LCS/max >= --lcs with >= --min-callees callees.
+ *   jaccard - unordered callee sets, idf-weighted Jaccard >= --jaccard, >= 5 distinct callees.
  * Every hit is a candidate to read, never a verdict.
  */
 import { Database } from 'bun:sqlite';
@@ -24,10 +25,11 @@ const HELP = `codegraph-duplicates.ts - duplication candidates from .codegraph/c
   --path <substr>     keep groups with a member whose file path contains substr (repeatable)
   --lang <name>       go | typescript | vue | ... (default: all)
   --min-lines <n>     smallest body, in lines (default 6)
-  --sweep <list>      comma list of exact,blind,name,calls (default: all)
+  --sweep <list>      comma list of exact,blind,name,calls,jaccard (default: all)
   --similarity <r>    name sweep line-set ratio (default 0.6)
   --lcs <r>           calls sweep LCS ratio (default 0.7)
   --min-callees <n>   calls sweep minimum callees (default 6)
+  --jaccard <r>       jaccard sweep weighted ratio (default 0.6)
   --include-tests     keep _test.go / *.test.ts / *.spec.ts (default: dropped)
   --include-generated keep files the index flags generated (default: dropped)
   --top <n>           groups per sweep (default 20)
@@ -42,10 +44,11 @@ const { values: o } = parseArgs({
     path: { type: 'string', multiple: true },
     lang: { type: 'string' },
     'min-lines': { type: 'string', default: '6' },
-    sweep: { type: 'string', default: 'exact,blind,name,calls' },
+    sweep: { type: 'string', default: 'exact,blind,name,calls,jaccard' },
     similarity: { type: 'string', default: '0.6' },
     lcs: { type: 'string', default: '0.7' },
     'min-callees': { type: 'string', default: '6' },
+    jaccard: { type: 'string', default: '0.6' },
     'include-tests': { type: 'boolean', default: false },
     'include-generated': { type: 'boolean', default: false },
     top: { type: 'string', default: '20' },
@@ -98,6 +101,9 @@ const top = Number(o.top);
 const simMin = Number(o.similarity);
 const lcsMin = Number(o.lcs);
 const minCallees = Number(o['min-callees']);
+const jaccardMin = Number(o.jaccard);
+const JACCARD_MIN_CALLEES = 5;
+const JACCARD_SEED_CALLEES = 3;
 const sweeps = new Set((o.sweep ?? '').split(','));
 const pathFilters = o.path ?? [];
 const TEST_RE = /(_test\.go|\.test\.[jt]sx?|\.spec\.[jt]sx?)$/;
@@ -338,10 +344,65 @@ function callsSweep() {
   }
 }
 
+function calleeSets(): Map<string, Set<string>> {
+  const sets = new Map<string, Set<string>>();
+  const ids = new Set(fns.map((f) => f.id));
+  const q = db.query("select source, target from edges where kind = 'calls'");
+  for (const e of q.all() as { source: string; target: string }[]) {
+    if (!ids.has(e.source)) continue;
+    const set = sets.get(e.source) ?? new Set<string>();
+    set.add(e.target);
+    sets.set(e.source, set);
+  }
+  return sets;
+}
+
+/** Weighted Jaccard of two callee sets. */
+function weightedJaccard(a: Set<string>, b: Set<string>, weight: (c: string) => number): number {
+  let shared = 0;
+  let union = 0;
+  for (const x of a) {
+    union += weight(x);
+    if (b.has(x)) shared += weight(x);
+  }
+  for (const x of b) if (!a.has(x)) union += weight(x);
+  return union > 0 ? shared / union : 0;
+}
+
+/** Unordered callee sets weighted by ln(N / df); peers come from the rarest callees' callers. */
+function jaccardSweep() {
+  const sets = calleeSets();
+  const inv = new Map<string, string[]>();
+  for (const [id, set] of sets) for (const c of set) push1(inv, c, id);
+  const weight = (c: string) => Math.log(fns.length / (inv.get(c)?.length ?? 1));
+  const byId = new Map(fns.map((f) => [f.id, f]));
+  const seen = new Set<string>();
+  const peersOf = (set: Set<string>): string[] =>
+    [...set]
+      .sort((x, y) => (inv.get(x)?.length ?? 0) - (inv.get(y)?.length ?? 0))
+      .slice(0, JACCARD_SEED_CALLEES)
+      .flatMap((c) => ((inv.get(c)?.length ?? 0) > 300 ? [] : (inv.get(c) ?? [])));
+  for (const [id, set] of sets) {
+    const a = byId.get(id);
+    if (!a || set.size < JACCARD_MIN_CALLEES) continue;
+    for (const otherId of peersOf(set)) {
+      const key = id < otherId ? `${id}\0${otherId}` : `${otherId}\0${id}`;
+      const b = byId.get(otherId);
+      const other = sets.get(otherId);
+      if (otherId === id || seen.has(key) || !b || !other) continue;
+      seen.add(key);
+      if (other.size < JACCARD_MIN_CALLEES || a.file === b.file || !keepGroup([a, b])) continue;
+      const ratio = weightedJaccard(set, other, weight);
+      if (ratio >= jaccardMin) push('jaccard', ratio, [a, b]);
+    }
+  }
+}
+
 if (sweeps.has('exact')) hashSweep('exact');
 if (sweeps.has('blind')) hashSweep('blind');
 if (sweeps.has('name')) nameSweep();
 if (sweeps.has('calls')) callsSweep();
+if (sweeps.has('jaccard')) jaccardSweep();
 
 const result = [...sweeps].flatMap((s) =>
   out
@@ -360,7 +421,7 @@ if (o.json) {
     console.log(`\n## ${s}: ${out.filter((g) => g.sweep === s).length} groups, top ${gs.length}`);
     for (const g of gs)
       console.log(
-        `${g.sweep === 'name' || g.sweep === 'calls' ? `${g.score} ` : ''}${g.lines}L x${g.members.length} ${g.members[0].name}\n${g.members.map((m) => `    ${m.loc}`).join('\n')}`,
+        `${g.sweep === 'name' || g.sweep === 'calls' || g.sweep === 'jaccard' ? `${g.score} ` : ''}${g.lines}L x${g.members.length} ${g.members[0].name}\n${g.members.map((m) => `    ${m.loc}`).join('\n')}`,
       );
   }
 }
