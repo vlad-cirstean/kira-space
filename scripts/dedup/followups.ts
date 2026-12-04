@@ -15,7 +15,8 @@ export const MAX_PHASE_LOC = 1500;
 export const MAX_PHASE_FILES = 30;
 const SRC_DEPTH = 3;
 const RISK_RANK: Record<Risk, number> = { low: 0, med: 1, high: 2 };
-const SECTION = '## Proposed follow-up phases';
+const SECTION = /^## Proposed follow-up phases$/m;
+const NEXT_HEADING = /\n## /;
 const CLEANUP_DIRS =
   'scripts/dedup/testdata/{inventory,skeleton,calibration,reduce,signals,verdicts}';
 
@@ -151,11 +152,14 @@ export function renderPhases(phases: readonly Phase[]): string {
   return out.join('\n');
 }
 
-/** Plan text with its follow-up section replaced, or appended when absent. */
+/** Plan with its follow-up section replaced (later `## ` sections kept), or appended if absent. */
 export function withSection(plan: string, section: string): string {
-  const at = plan.indexOf(SECTION);
-  const head = at >= 0 ? plan.slice(0, at) : `${plan.trimEnd()}\n\n`;
-  return `${head}${section}`;
+  const at = SECTION.exec(plan)?.index ?? -1;
+  if (at < 0) return `${plan.trimEnd()}\n\n${section}`;
+  const rest = plan.slice(at + 1);
+  const next = NEXT_HEADING.exec(rest);
+  const tail = next ? `\n${rest.slice(next.index + 1)}` : '';
+  return `${plan.slice(0, at)}${section.trimEnd()}\n${tail}`;
 }
 
 function main(): number {
