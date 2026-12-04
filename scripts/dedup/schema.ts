@@ -150,3 +150,43 @@ export function schemaSummary(): string {
     `kind is one of ${RECORD_KINDS.join(', ')}.`,
   ].join('\n');
 }
+
+export const CANDIDATE_TYPES = ['dup', 'pattern', 'family', 'library', 'dead', 'ui'] as const;
+export type CandidateType = (typeof CANDIDATE_TYPES)[number];
+
+export interface CandidateMember {
+  id: string;
+  file: string;
+  line: number;
+  end: number;
+  lines: number;
+  generic: boolean;
+  label: string;
+}
+
+export interface Candidate {
+  id: string;
+  type: CandidateType;
+  capability: string | null;
+  sources: string[];
+  members: CandidateMember[];
+  estLines: number;
+  exempt: string | null;
+}
+
+export const DECISIONS = [
+  'merge',
+  'merge-partial',
+  'keep',
+  'delete',
+  'use-library',
+  'not-duplicate',
+] as const;
+export const REFUTE_OUTCOMES = ['upheld', 'weakened', 'refuted'] as const;
+
+export interface Shard {
+  id: string;
+  stream: string;
+  candidates: string[];
+  lines: number;
+}
