@@ -10,8 +10,8 @@ Read-only on source.
 - Discovery: call `ToolSearch` for `codegraph`, then `codegraph_explore` with
   `projectPath: {{baseTree}}` on every member before any Read or Grep for a symbol, caller or
   call-graph question. The orchestrator checks your log.
-- Use only the input below and the source. Do not open anything under `scripts/dedup/testdata`,
-  `docs/v0.3.30/plans`, or any catalog; decide from the code.
+- Use only the input below and the source; decide from the code. Read nothing else in this
+  repository's tooling or planning directories.
 
 ## Input
 
@@ -21,9 +21,10 @@ Each candidate lists member ids, `file:line-end` ranges, type and signal sources
 
 ## Decisions
 
-Copy the definitions and decision rules from `scripts/dedup/prompts/adjudicate.md` in
-`{{baseTree}}` ("Rules of decision" only). `actionable` is true for `merge`, `merge-partial`,
-`delete`, `use-library`; false for `keep`, `not-duplicate`.
+Decide with these rules. `actionable` is true for `merge`, `merge-partial`, `delete`,
+`use-library`; false for `keep`, `not-duplicate`.
+
+{{rules}}
 
 ## Output
 

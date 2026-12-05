@@ -1,16 +1,22 @@
 #!/usr/bin/env bun
 /**
  * Token accounting for the map-value experiments, from agent JSONL (de-duplicated by message id).
- *   bun scripts/dedup/usage.ts --log --exp <x> --unit <u> --agent <id> [--discarded]
+ *   bun scripts/dedup/usage.ts --log --exp <x> --unit <u> (--agent <id> | --transcript <file>...)
+ * [--discarded]
  *   bun scripts/dedup/usage.ts --sum [--exp <x>]
  *   bun scripts/dedup/usage.ts --audit <id> --forbid <regex>...
- * `--sum` exits 3 when phase fresh reaches the budget, 4 when `--exp` reached its cap.
+ *   bun scripts/dedup/usage.ts --audit-exp <x> --transcript <file>...
+ * `--transcript` takes subagent transcript files (JSONL, `agent-<id>.jsonl` or an output_file); one
+ * spend line per file. `--sum` exits 3 when phase fresh reaches the budget, 4 when `--exp` reached
+ * its cap. `--audit-exp` applies the experiment's forbidden patterns (outside the prompt line) and
+ * requires a real `codegraph_explore` call on the experiment's project path; exit 1 on a problem.
  */
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { dataPath, ROOT, readJson } from './config';
+import { FORBIDDEN, REQUIRE_PROJECT } from './p808common';
 
 export interface Spend {
   exp: string;
@@ -84,6 +90,46 @@ export function sumUsage(text: string): Omit<Spend, 'exp' | 'unit' | 'agent'> {
   return { model, fresh, total, steps, seconds };
 }
 
+/** Tool calls of the transcript whose serialised input matches `re` (de-duplicated by message id).
+ * */
+export function toolCalls(
+  text: string,
+  re: RegExp,
+  name?: RegExp,
+): { name: string; input: string }[] {
+  const byId = new Map<string, { name: string; input: string }[]>();
+  let anon = 0;
+  for (const raw of text.split('\n')) {
+    if (!raw.trim()) continue;
+    const l = JSON.parse(raw) as Line;
+    if (!Array.isArray(l.message?.content)) continue;
+    const calls = (l.message.content as { type: string; name?: string; input?: unknown }[])
+      .filter((c) => c.type === 'tool_use' && (!name || name.test(c.name ?? '')))
+      .map((c) => ({ name: c.name ?? '', input: JSON.stringify(c.input ?? {}) }))
+      .filter((c) => re.test(c.input));
+    byId.set(l.message.id ?? `anon-${anon++}`, calls);
+  }
+  return [...byId.values()].flat();
+}
+
+/** Problems of a transcript for one experiment: forbidden text, missing or misdirected discovery.
+ * */
+export function auditProblems(text: string, exp: string): string[] {
+  const lines = text.split('\n');
+  const first = lines.findIndex((l) => /"role":\s*"user"/.test(l));
+  const body = lines.filter((_, i) => i !== first).join('\n');
+  const out = (FORBIDDEN[exp] ?? [])
+    .filter((p) => new RegExp(p).test(body))
+    .map((p) => `forbidden ${p}`);
+  const explore = toolCalls(text, /./, /codegraph_explore/);
+  if (explore.length === 0) out.push('no codegraph_explore call');
+  const want = REQUIRE_PROJECT[exp];
+  const bad = want ? explore.filter((c) => !c.input.includes(want)) : [];
+  if (bad.length > 0)
+    out.push(`${bad.length} codegraph_explore call(s) without projectPath ${want}`);
+  return out;
+}
+
 export function readSpend(): Spend[] {
   if (!existsSync(SPEND)) return [];
   return readFileSync(SPEND, 'utf8')
@@ -92,23 +138,110 @@ export function readSpend(): Spend[] {
     .map((l) => JSON.parse(l) as Spend);
 }
 
-function sums(): {
-  by: Map<string, { fresh: number; total: number }>;
-  fresh: number;
-  total: number;
-} {
+/** Fresh and total tokens per experiment, from the spend log. */
+export function spendByExp(): Map<string, { fresh: number; total: number }> {
   const by = new Map<string, { fresh: number; total: number }>();
-  let fresh = 0;
-  let total = 0;
   for (const s of readSpend()) {
     const cur = by.get(s.exp) ?? { fresh: 0, total: 0 };
     cur.fresh += s.fresh;
     cur.total += s.total;
     by.set(s.exp, cur);
-    fresh += s.fresh;
-    total += s.total;
   }
-  return { by, fresh, total };
+  return by;
+}
+
+function sums(): {
+  by: Map<string, { fresh: number; total: number }>;
+  fresh: number;
+  total: number;
+} {
+  const by = spendByExp();
+  const all = [...by.values()];
+  return {
+    by,
+    fresh: all.reduce((a, v) => a + v.fresh, 0),
+    total: all.reduce((a, v) => a + v.total, 0),
+  };
+}
+
+interface Opts {
+  log?: boolean;
+  sum?: boolean;
+  audit?: string;
+  forbid?: string[];
+  exp?: string;
+  unit?: string;
+  agent?: string;
+  transcript?: string[];
+  'audit-exp'?: string;
+  discarded?: boolean;
+}
+
+function logSpend(o: Opts): number {
+  const files = (o.transcript ?? []).map((f) => ({
+    file: f,
+    agent: basename(f).replace(/^agent-|\.jsonl$/g, ''),
+  }));
+  if (o.agent) {
+    const file = findAgentFile(o.agent);
+    if (!file) {
+      console.error(`usage: no agent-${o.agent}.jsonl under ${PROJECTS}`);
+      return 1;
+    }
+    files.push({ file, agent: o.agent });
+  }
+  if (!o.exp || !o.unit || files.length === 0) {
+    console.error('usage: --log needs --exp --unit and --agent or --transcript');
+    return 2;
+  }
+  mkdirSync(dirname(SPEND), { recursive: true });
+  for (const f of files) {
+    const row: Spend = {
+      exp: o.exp,
+      unit: o.unit,
+      agent: f.agent,
+      ...sumUsage(readFileSync(f.file, 'utf8')),
+      ...(o.discarded ? { discarded: true } : {}),
+    };
+    appendFileSync(SPEND, `${JSON.stringify(row)}\n`);
+    console.log(JSON.stringify(row));
+  }
+  return 0;
+}
+
+function auditExp(exp: string, files: readonly string[]): number {
+  let bad = 0;
+  for (const f of files) {
+    for (const p of auditProblems(readFileSync(f, 'utf8'), exp)) {
+      console.error(`audit: ${f}: ${p}`);
+      bad += 1;
+    }
+  }
+  return bad > 0 ? 1 : 0;
+}
+
+function auditId(id: string, patterns: readonly string[]): number {
+  const file = findAgentFile(id);
+  if (!file) {
+    console.error(`usage: no agent-${id}.jsonl`);
+    return 1;
+  }
+  const text = readFileSync(file, 'utf8');
+  const hits = patterns.map((p) => new RegExp(p)).filter((re) => re.test(text));
+  for (const re of hits) console.error(`audit: forbidden ${re} found in ${file}`);
+  return hits.length > 0 ? 1 : 0;
+}
+
+function summarize(exp: string | undefined): number {
+  const budget = readJson<{ phase: number; caps: Record<string, number> }>(BUDGET);
+  const s = sums();
+  for (const [name, v] of [...s.by].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    console.log(`${name}: fresh ${v.fresh} total ${v.total} cap ${budget.caps[name] ?? '-'}`);
+  }
+  console.log(`phase: fresh ${s.fresh} total ${s.total} cap ${budget.phase}`);
+  if (s.fresh >= budget.phase) return 3;
+  const used = exp ? (s.by.get(exp)?.fresh ?? 0) : 0;
+  return exp && used >= (budget.caps[exp] ?? Number.POSITIVE_INFINITY) ? 4 : 0;
 }
 
 function main(): number {
@@ -121,57 +254,17 @@ function main(): number {
       exp: { type: 'string' },
       unit: { type: 'string' },
       agent: { type: 'string' },
+      transcript: { type: 'string', multiple: true },
+      'audit-exp': { type: 'string' },
       discarded: { type: 'boolean', default: false },
     },
     allowPositionals: true,
   });
-  if (o.log) {
-    if (!o.exp || !o.unit || !o.agent) {
-      console.error('usage: --log needs --exp --unit --agent');
-      return 2;
-    }
-    const file = findAgentFile(o.agent);
-    if (!file) {
-      console.error(`usage: no agent-${o.agent}.jsonl under ${PROJECTS}`);
-      return 1;
-    }
-    const row: Spend = {
-      exp: o.exp,
-      unit: o.unit,
-      agent: o.agent,
-      ...sumUsage(readFileSync(file, 'utf8')),
-      ...(o.discarded ? { discarded: true } : {}),
-    };
-    mkdirSync(dirname(SPEND), { recursive: true });
-    appendFileSync(SPEND, `${JSON.stringify(row)}\n`);
-    console.log(JSON.stringify(row));
-    return 0;
-  }
-  if (o.audit) {
-    const file = findAgentFile(o.audit);
-    if (!file) {
-      console.error(`usage: no agent-${o.audit}.jsonl`);
-      return 1;
-    }
-    const text = readFileSync(file, 'utf8');
-    const res = [...(o.forbid ?? []), ...positionals].map((p) => new RegExp(p));
-    const hits = res.filter((re) => re.test(text));
-    for (const re of hits) console.error(`audit: forbidden ${re} found in ${file}`);
-    return hits.length > 0 ? 1 : 0;
-  }
-  if (o.sum) {
-    const budget = readJson<{ phase: number; caps: Record<string, number> }>(BUDGET);
-    const s = sums();
-    for (const [exp, v] of [...s.by].sort(([a], [b]) => (a < b ? -1 : 1))) {
-      console.log(`${exp}: fresh ${v.fresh} total ${v.total} cap ${budget.caps[exp] ?? '-'}`);
-    }
-    console.log(`phase: fresh ${s.fresh} total ${s.total} cap ${budget.phase}`);
-    if (s.fresh >= budget.phase) return 3;
-    if (o.exp && (s.by.get(o.exp)?.fresh ?? 0) >= (budget.caps[o.exp] ?? Number.POSITIVE_INFINITY))
-      return 4;
-    return 0;
-  }
-  console.error('usage: pass --log, --sum or --audit');
+  if (o.log) return logSpend(o);
+  if (o['audit-exp']) return auditExp(o['audit-exp'], o.transcript ?? []);
+  if (o.audit) return auditId(o.audit, [...(o.forbid ?? []), ...positionals]);
+  if (o.sum) return summarize(o.exp);
+  console.error('usage: pass --log, --sum, --audit or --audit-exp');
   return 2;
 }
 

@@ -8,7 +8,7 @@ Two independent judges labelled candidates; they disagree on some. Model: opus. 
 - Source lives in `{{baseTree}}`. Check every cited line yourself.
 - Discovery: call `ToolSearch` for `codegraph`, then `codegraph_explore` with
   `projectPath: {{baseTree}}` before any Read or Grep for a symbol or call-graph question.
-- Do not open anything under `scripts/dedup/testdata` or `docs/v0.3.30/plans`.
+- Use only the input below and the source.
 
 ## Input
 

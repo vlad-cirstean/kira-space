@@ -86,5 +86,257 @@
     "steps": [
       "f"
     ]
+  },
+  {
+    "unit": "b:S013",
+    "paths": [
+      "scripts/dedup/testdata/p808/b/S013.jsonl"
+    ],
+    "model": "sonnet",
+    "exp": "b",
+    "stream": "A",
+    "steps": [
+      "b"
+    ]
+  },
+  {
+    "unit": "b:S014",
+    "paths": [
+      "scripts/dedup/testdata/p808/b/S014.jsonl"
+    ],
+    "model": "sonnet",
+    "exp": "b",
+    "stream": "B",
+    "steps": [
+      "b"
+    ]
+  },
+  {
+    "unit": "b:S015",
+    "paths": [
+      "scripts/dedup/testdata/p808/b/S015.jsonl"
+    ],
+    "model": "sonnet",
+    "exp": "b",
+    "stream": "C",
+    "steps": [
+      "b"
+    ]
+  },
+  {
+    "unit": "b:S055",
+    "paths": [
+      "scripts/dedup/testdata/p808/b/S055.jsonl"
+    ],
+    "model": "sonnet",
+    "exp": "b",
+    "stream": "D",
+    "steps": [
+      "b"
+    ]
+  },
+  {
+    "unit": "b:S056",
+    "paths": [
+      "scripts/dedup/testdata/p808/b/S056.jsonl"
+    ],
+    "model": "sonnet",
+    "exp": "b",
+    "stream": "A",
+    "steps": [
+      "b"
+    ]
+  },
+  {
+    "unit": "b:S057",
+    "paths": [
+      "scripts/dedup/testdata/p808/b/S057.jsonl"
+    ],
+    "model": "sonnet",
+    "exp": "b",
+    "stream": "B",
+    "steps": [
+      "b"
+    ]
+  },
+  {
+    "unit": "b:S058",
+    "paths": [
+      "scripts/dedup/testdata/p808/b/S058.jsonl"
+    ],
+    "model": "sonnet",
+    "exp": "b",
+    "stream": "C",
+    "steps": [
+      "b"
+    ]
+  },
+  {
+    "unit": "b:T010",
+    "paths": [
+      "scripts/dedup/testdata/p808/b/T010.jsonl"
+    ],
+    "model": "sonnet",
+    "exp": "b",
+    "stream": "D",
+    "steps": [
+      "b"
+    ]
+  },
+  {
+    "unit": "b:T011",
+    "paths": [
+      "scripts/dedup/testdata/p808/b/T011.jsonl"
+    ],
+    "model": "sonnet",
+    "exp": "b",
+    "stream": "A",
+    "steps": [
+      "b"
+    ]
+  },
+  {
+    "unit": "b:T012",
+    "paths": [
+      "scripts/dedup/testdata/p808/b/T012.jsonl"
+    ],
+    "model": "sonnet",
+    "exp": "b",
+    "stream": "B",
+    "steps": [
+      "b"
+    ]
+  },
+  {
+    "unit": "d:Q1",
+    "paths": [
+      "scripts/dedup/testdata/p808/d/authored/Q1.json"
+    ],
+    "model": "sonnet",
+    "exp": "d",
+    "stream": "A",
+    "steps": [
+      "d"
+    ]
+  },
+  {
+    "unit": "d:Q2",
+    "paths": [
+      "scripts/dedup/testdata/p808/d/authored/Q2.json"
+    ],
+    "model": "sonnet",
+    "exp": "d",
+    "stream": "B",
+    "steps": [
+      "d"
+    ]
+  },
+  {
+    "unit": "d:Q3",
+    "paths": [
+      "scripts/dedup/testdata/p808/d/authored/Q3.json"
+    ],
+    "model": "sonnet",
+    "exp": "d",
+    "stream": "C",
+    "steps": [
+      "d"
+    ]
+  },
+  {
+    "unit": "d:Q4",
+    "paths": [
+      "scripts/dedup/testdata/p808/d/authored/Q4.json"
+    ],
+    "model": "sonnet",
+    "exp": "d",
+    "stream": "D",
+    "steps": [
+      "d"
+    ]
+  },
+  {
+    "unit": "a:author1",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/authored/author1.json"
+    ],
+    "model": "sonnet",
+    "exp": "a",
+    "stream": "B",
+    "steps": [
+      "case"
+    ]
+  },
+  {
+    "unit": "a:author2",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/authored/author2.json"
+    ],
+    "model": "sonnet",
+    "exp": "a",
+    "stream": "C",
+    "steps": [
+      "case"
+    ]
+  },
+  {
+    "unit": "a:author3",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/authored/author3.json"
+    ],
+    "model": "sonnet",
+    "exp": "a",
+    "stream": "D",
+    "steps": [
+      "case"
+    ]
+  },
+  {
+    "unit": "a:author4",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/authored/author4.json"
+    ],
+    "model": "sonnet",
+    "exp": "a",
+    "stream": "A",
+    "steps": [
+      "case"
+    ]
+  },
+  {
+    "unit": "a:author5",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/authored/author5.json"
+    ],
+    "model": "sonnet",
+    "exp": "a",
+    "stream": "B",
+    "steps": [
+      "case"
+    ]
+  },
+  {
+    "unit": "e:refresh-sonnet",
+    "paths": [
+      "scripts/dedup/testdata/p808/e/refresh-sonnet.jsonl"
+    ],
+    "model": "sonnet",
+    "exp": "e",
+    "stream": "A",
+    "steps": [
+      "e"
+    ]
+  },
+  {
+    "unit": "e:refresh-opus",
+    "paths": [
+      "scripts/dedup/testdata/p808/e/refresh-opus.jsonl"
+    ],
+    "model": "opus",
+    "exp": "e",
+    "stream": "B",
+    "steps": [
+      "e"
+    ]
   }
 ]

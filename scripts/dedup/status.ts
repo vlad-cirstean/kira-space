@@ -164,7 +164,10 @@ function fileState(t: Tree, u: Unit, i: number): UnitState {
       shard?.candidates ?? [],
     );
   } else if (u.stage === 'P') {
-    problems = checkUnitFile(u.steps[i], abs);
+    problems =
+      u.steps[i] === 'b'
+        ? validateUnit(t, u.unit.slice(2), { path: abs, model: 'sonnet' as Model })
+        : checkUnitFile(u.steps[i], abs);
   } else if (u.stage === 'M') {
     problems = validateUnit(t, u.unit);
   } else {
