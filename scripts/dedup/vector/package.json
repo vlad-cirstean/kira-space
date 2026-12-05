@@ -1,0 +1,9 @@
+{
+  "name": "kira-dedup-vector",
+  "private": true,
+  "type": "module",
+  "description": "P808 embedding arm of the retrieval experiment; deleted unless the search layer ships embeddings.",
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2"
+  }
+}
