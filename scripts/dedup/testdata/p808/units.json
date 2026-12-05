@@ -434,5 +434,29 @@
     "steps": [
       "d"
     ]
+  },
+  {
+    "unit": "d:Q5",
+    "paths": [
+      "scripts/dedup/testdata/p808/d/authored/Q5.json"
+    ],
+    "model": "sonnet",
+    "exp": "d",
+    "stream": "C",
+    "steps": [
+      "d"
+    ]
+  },
+  {
+    "unit": "d:Q5r",
+    "paths": [
+      "scripts/dedup/testdata/p808/d/authored/Q5r.json"
+    ],
+    "model": "sonnet",
+    "exp": "d",
+    "stream": "D",
+    "steps": [
+      "d"
+    ]
   }
 ]

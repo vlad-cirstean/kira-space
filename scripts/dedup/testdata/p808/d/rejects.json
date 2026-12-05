@@ -7,6 +7,10 @@
     {
       "handle": "Q4-08",
       "reason": "plain text names the seed symbol or its file"
+    },
+    {
+      "handle": "Q5-04",
+      "reason": "plain text names the seed symbol or its file"
     }
   ],
   "dropped": [
@@ -15,5 +19,7 @@
       "reason": "plain text names the seed symbol or its file"
     }
   ],
-  "pendingRewrite": []
+  "pendingRewrite": [
+    "Q5-04"
+  ]
 }

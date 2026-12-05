@@ -1,5 +1,4 @@
 {
-  "base": "4eb229a96",
   "targets": [
     {
       "id": "C-60ef65e0",
@@ -1035,6 +1034,158 @@
         }
       ],
       "handle": "Q4-10"
+    },
+    {
+      "id": "apps/kira-space/internal/dbmcp/sessions.go#clear@82",
+      "kind": "generic",
+      "seed": {
+        "id": "apps/kira-space/internal/dbmcp/sessions.go#clear@82",
+        "file": "apps/kira-space/internal/dbmcp/sessions.go",
+        "line": 82,
+        "end": 89,
+        "name": "clear"
+      },
+      "members": [
+        {
+          "id": "apps/kira-space/internal/dbmcp/sessions.go#clear@82",
+          "file": "apps/kira-space/internal/dbmcp/sessions.go",
+          "name": "clear"
+        }
+      ],
+      "handle": "Q5-01"
+    },
+    {
+      "id": "apps/kira-space/internal/flows/dockerflow/edit_test.go#registerRecreated@338",
+      "kind": "generic",
+      "seed": {
+        "id": "apps/kira-space/internal/flows/dockerflow/edit_test.go#registerRecreated@338",
+        "file": "apps/kira-space/internal/flows/dockerflow/edit_test.go",
+        "line": 338,
+        "end": 343,
+        "name": "registerRecreated"
+      },
+      "members": [
+        {
+          "id": "apps/kira-space/internal/flows/dockerflow/edit_test.go#registerRecreated@338",
+          "file": "apps/kira-space/internal/flows/dockerflow/edit_test.go",
+          "name": "registerRecreated"
+        }
+      ],
+      "handle": "Q5-02"
+    },
+    {
+      "id": "apps/kira-space/internal/flows/dockerflow/helpers_test.go#sleeper@30",
+      "kind": "generic",
+      "seed": {
+        "id": "apps/kira-space/internal/flows/dockerflow/helpers_test.go#sleeper@30",
+        "file": "apps/kira-space/internal/flows/dockerflow/helpers_test.go",
+        "line": 30,
+        "end": 32,
+        "name": "sleeper"
+      },
+      "members": [
+        {
+          "id": "apps/kira-space/internal/flows/dockerflow/helpers_test.go#sleeper@30",
+          "file": "apps/kira-space/internal/flows/dockerflow/helpers_test.go",
+          "name": "sleeper"
+        }
+      ],
+      "handle": "Q5-03"
+    },
+    {
+      "id": "apps/kira-space/internal/dbmcp/http.go#closeHTTP@187",
+      "kind": "generic",
+      "seed": {
+        "id": "apps/kira-space/internal/dbmcp/http.go#closeHTTP@187",
+        "file": "apps/kira-space/internal/dbmcp/http.go",
+        "line": 187,
+        "end": 199,
+        "name": "closeHTTP"
+      },
+      "members": [
+        {
+          "id": "apps/kira-space/internal/dbmcp/http.go#closeHTTP@187",
+          "file": "apps/kira-space/internal/dbmcp/http.go",
+          "name": "closeHTTP"
+        }
+      ],
+      "handle": "Q5-04"
+    },
+    {
+      "id": "apps/kira-space/internal/dbmcp/api_inputs.go#secondsLeft@137",
+      "kind": "generic",
+      "seed": {
+        "id": "apps/kira-space/internal/dbmcp/api_inputs.go#secondsLeft@137",
+        "file": "apps/kira-space/internal/dbmcp/api_inputs.go",
+        "line": 137,
+        "end": 137,
+        "name": "secondsLeft"
+      },
+      "members": [
+        {
+          "id": "apps/kira-space/internal/dbmcp/api_inputs.go#secondsLeft@137",
+          "file": "apps/kira-space/internal/dbmcp/api_inputs.go",
+          "name": "secondsLeft"
+        }
+      ],
+      "handle": "Q5-05"
+    },
+    {
+      "id": "apps/kira-space/internal/connfiles/file.go#orDefault@121",
+      "kind": "generic",
+      "seed": {
+        "id": "apps/kira-space/internal/connfiles/file.go#orDefault@121",
+        "file": "apps/kira-space/internal/connfiles/file.go",
+        "line": 121,
+        "end": 126,
+        "name": "orDefault"
+      },
+      "members": [
+        {
+          "id": "apps/kira-space/internal/connfiles/file.go#orDefault@121",
+          "file": "apps/kira-space/internal/connfiles/file.go",
+          "name": "orDefault"
+        }
+      ],
+      "handle": "Q5-06"
+    },
+    {
+      "id": "apps/kira-space/internal/flows/dbflow/console_mongo_test.go#jsonArray@53",
+      "kind": "generic",
+      "seed": {
+        "id": "apps/kira-space/internal/flows/dbflow/console_mongo_test.go#jsonArray@53",
+        "file": "apps/kira-space/internal/flows/dbflow/console_mongo_test.go",
+        "line": 53,
+        "end": 60,
+        "name": "jsonArray"
+      },
+      "members": [
+        {
+          "id": "apps/kira-space/internal/flows/dbflow/console_mongo_test.go#jsonArray@53",
+          "file": "apps/kira-space/internal/flows/dbflow/console_mongo_test.go",
+          "name": "jsonArray"
+        }
+      ],
+      "handle": "Q5-07"
+    },
+    {
+      "id": "apps/kira-space/internal/flows/dbflow/s3_object_test.go#s3Body@35",
+      "kind": "generic",
+      "seed": {
+        "id": "apps/kira-space/internal/flows/dbflow/s3_object_test.go#s3Body@35",
+        "file": "apps/kira-space/internal/flows/dbflow/s3_object_test.go",
+        "line": 35,
+        "end": 44,
+        "name": "s3Body"
+      },
+      "members": [
+        {
+          "id": "apps/kira-space/internal/flows/dbflow/s3_object_test.go#s3Body@35",
+          "file": "apps/kira-space/internal/flows/dbflow/s3_object_test.go",
+          "name": "s3Body"
+        }
+      ],
+      "handle": "Q5-08"
     }
   ],
   "reserve": [
