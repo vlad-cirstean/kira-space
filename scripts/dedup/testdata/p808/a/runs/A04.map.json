@@ -1,0 +1,281 @@
+{
+  "case": "A04",
+  "arm": "map",
+  "parse": "first",
+  "planHash": "2dcf7881228f",
+  "plan": "# Plan A04: flow test for exec kubectl contexts, per-context rules, secret redaction\n\nCheckout: `/home/user/kira-space/.claude/worktrees/p808-case-d`. Feature under test landed in\n`1b8aa0f92 feat(execcmd): kubectl contexts, api-resources, secret redaction`. That commit added unit\ntests only (`execcmd/classify_test.go`, `execcmd/redact_test.go`). No flow test drives the new paths\nthrough the MCP `exec` tool. `TestExecTool` (`dbmcpflow/exec_test.go:47`) covers kubectl reads,\nrules and defaults on `kind-dev`, but never runs `config get-contexts`, `api-resources`, a Secret\nget, or a rule split across two contexts.\n\n## Code paths the test must hit\n\n- `dbmcp/exec_tools.go:117 Server.exec`: `plan.Stages[0][0].Secrets` sets `redact` through\n  `execcmd.SecretOutput` (`-o yaml` rewritten to `-o json`; `select`/`keep` force `-o json`).\n- `dbmcp/exec_tools.go:311 execRun.kubectl`: skips `execCluster` when `res.Context == \"\"` (config\n  verbs need no exposed cluster); `decide` then asks rules with `Target: res.RuleTarget()` (empty for\n  config), so a context-scoped rule never matches a context-less command.\n- `dbmcp/exec_tools.go:430 execRun.spawn`: records the op row via `Recorder.Record(argvText(argv))`\n  (kind `exec`), then `execcmd.RedactSecrets` on exit 0; non-JSON Secret output returns\n  `exec ran (exit 0), but its secret output could not be cleaned: ... Nothing is returned.`\n- `dbmcp/exec_approval.go:124 execItemParts`: new branch `res.Binary == \"kubectl\"` with no context\n  gives card target `{Name: \"kubectl\", Kind: \"kubernetes\"}`.\n- `execcmd/kubectl.go:83 renderKubectl`: `config` refuses `--context`; `describe secret` refused;\n  `api-resources` and `config get-contexts|current-context` are Read. Kubectl defaults\n  (`kubectl.go:79`): read allow, write ask, destructive ask.\n- `execrules/rules.go:231 Set.Decide`: deny beats allow beats ask beats default.\n\n## Approach\n\nOne new top-level test, `TestExecKube`, in a new file `dbmcpflow/exec_kube_test.go`. Own\n`kubeFixture` (fresh app, so fake-kubectl call numbering starts at 1 and `TestExecTool` stays\nuntouched). Snapshots go into the existing `dbmcp-exec` contract file under keys prefixed `kube:`\nthrough `kubeFixture.contractExec`. Reason: that file is already what `tests/ui/studio/approvals-exec.spec.ts`\nreplays, `contractExec` already masks ids/times and replaces the fake server URL and kubeconfig path,\nand `flowtest.Contract` merges keys per file with numbering scoped per top-level test name\n(`internal/flowtest/contract.go:93`), so a second test writing the same file is safe.\n\n### Setup\n\n1. `k := newKubeFixture(t)` (`kube_test.go:33`).\n2. `k.app.Scenario(fakeagent.Scenario{Kubectl: []fakeagent.KubectlRule{...}})`. `runRuled`\n   (`fakeagent.go:295`) plays the first rule whose `Match` is a substring of the joined argv, so order:\n   - `config get-contexts` -> table: `CURRENT NAME CLUSTER AUTHINFO NAMESPACE` with `* kind-dev` and `plugin-ctx`.\n   - `config current-context` -> `kind-dev`.\n   - `api-resources` -> table with `pods po v1 true Pod`, `secrets v1 true Secret`, `deployments deploy apps/v1 true Deployment`.\n   - `get secret broken` -> `not json at all` (exit 0), drives the withheld path.\n   - `--context kind-dev -o json` -> one Secret JSON document: `data.username = B64(\"admin\")`,\n     `data.password = B64(\"hunter2-secret\")`, `stringData.token = \"plain-tok-1\"`, and\n     `metadata.annotations[\"kubectl.kubernetes.io/last-applied-configuration\"]` holding the same values.\n   - `get secret db-creds` -> table `NAME TYPE DATA AGE / db-creds Opaque 2 5d` (no values).\n   - `get pods` -> `NAME READY / web-1 1/1`.\n   - `scale` -> `deployment.apps/web scaled`.\n3. Turn exec on: `k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecTool: &on}}})`,\n   then `sess := k.externalSession(t)` (`e2e_helpers_test.go:105`; tool list is fixed at connect,\n   as `TestExecTool` does).\n4. Production context: the fake kubeconfig (`flowharness/kubefake.go:593 WriteKubeconfig`) has\n   `kind-dev`, `plugin-ctx`, `bad-token`, `down`. Use `plugin-ctx` as the production stand-in, named\n   by a file-local `const prodCtx = \"plugin-ctx\"` with a one-line comment: fake kubectl never contacts\n   a cluster, so its credentials do not matter. Declined alternative: a `production` context added to\n   `WriteKubeconfig`. That shared fixture feeds `KubernetesService.Clusters` snapshots in `dbmcp-kube`\n   and `kubeflow` contracts; adding a context churns them for no coverage gain.\n\n### Subtests (in order; each restores rules with `t.Cleanup`)\n\n1. `contextsNoCluster`: before any `setMcp`, call `kubectl config get-contexts` (effect read). Assert\n   no error, stdout holds `kind-dev` and `plugin-ctx`, `k.queueLen(t) == 0`, fake argv is\n   `config\\nget-contexts` with no `--context`. Proves config needs no exposed cluster and no prompt.\n   Contract `kube:getContexts`.\n2. Expose both: `k.setMcp(t, \"kind-dev\", on(\"allow\"))`, `k.setMcp(t, prodCtx, on(\"allow\"))` (cluster\n   approval does not steer exec; rules do).\n3. `contextRefusals`: `refused`-style calls, each must error and park nothing, fake run count unchanged:\n   - `kubectl config get-contexts --context kind-dev` -> `config takes no --context`.\n   - `kubectl describe secret db-creds -n default --context kind-dev` -> `describe secret is not supported`.\n   - `kubectl get pods -n default --context down` -> `no cluster with kube context \"down\" exposed to MCP; exposed: kind-dev, plugin-ctx`.\n   Contract `kube:refusals` (map of case to error text).\n4. Set per-context rules through Settings (contracted `args:SettingsService.Set#kube:perContext`):\n   `allow kubectl * on kind-dev, effects *` and `ask kubectl * on plugin-ctx, effects *`.\n   - `contextsUnderRules`: `config get-contexts` again runs unasked (empty target matches neither rule;\n     read default allows).\n   - `devAllowed`: `kubectl scale deployment web --replicas=2 -n default --context kind-dev` (write)\n     runs with `queueLen == 0`. Write default is ask, so this proves the allow rule, not the default.\n   - `prodAsks`: `kubectl get pods -n default --context plugin-ctx` (read) parks one `exec.run` card\n     (read default is allow, so this proves the ask rule). Assert card `Target.Name == \"plugin-ctx\"`,\n     kind `kubernetes`, no fake run yet. Contract `kube:prodAsk` (the card). Approve: runs, stdout `web-1`.\n   - `prodDeclined`: same call, card answered `false`. Assert `IsError`, text contains\n     `denied by the user` (from `approvalOutcomeError`), fake run count and `opsRecent` length unchanged.\n     Contract `kube:prodDeclined` (error text).\n5. `contextlessConfirm`: `kubectl config current-context` with `confirm` set. Card reason `confirm`,\n   `Target == {Name: \"kubectl\", Kind: \"kubernetes\"}` (the `execItemParts` branch). Contract\n   `kube:contextlessConfirm`; approve; stdout `kind-dev`.\n6. `apiResources`: `kubectl api-resources --context kind-dev` runs unasked; fake argv holds\n   `api-resources` and `kind-dev`; stdout holds `secrets`. Contract `kube:apiResources` (decoded\n   `exitCode`/`stdout`).\n7. `secretYaml`: `kubectl get secret db-creds -n default --context kind-dev -o yaml`. Assert:\n   fake argv ends `-o\\njson` (yaml rewritten); stdout parses as JSON; `data.username`,\n   `data.password`, `stringData.token` and the last-applied annotation equal `execcmd.Redacted`; keys\n   stay. Then `k.noLeak(t, v, text(res))` (`e2e_helpers_test.go:225`) for `hunter2-secret`, `admin`\n   and `plain-tok-1`: it covers raw, JSON and both base64 forms across agent text, op rows, slog,\n   events, approvals, kept list and space files. Contract `kube:secretYaml` (decoded result).\n8. `secretOpRow`: newest `k.opsRecent(t)` row: `Kind == \"exec\"`, `Status == \"ok\"`, `Command ==\n   \"kubectl get secret db-creds -n default --context kind-dev -o json\"` (the recorded argv is the\n   rewritten one). Contract `kube:OpsService.Recent` with `[]oplog.Record{row}`.\n9. `secretTable`: no `-o`: output is the table, passed through unchanged, no redaction needed, fake\n   argv has no `-o`.\n10. `secretSelect`: `get secret db-creds ... --context kind-dev` with `select: \".data\"`: output\n    `{\"password\":\"<redacted>\",\"username\":\"<redacted>\"}`; proves forced `-o json` plus redaction before\n    `select` reads it.\n11. `secretWithheld`: `kubectl get secret broken -n default --context kind-dev -o json` -> `IsError`,\n    text contains `secret output could not be cleaned` and `Nothing is returned`, and not\n    `not json at all`. Contract `kube:secretWithheld`.\n\nLast check after subtests: every fake kubectl run has an `exec` op row (count `kind == \"exec\"` rows\nequals runs since setup, minus none), as `TestExecTool:619` does.\n\n### Helper changes (extend, not duplicate)\n\n- `kubeFixture.kubectlArgs` (`exec_test.go:34`) builds the file name with `string(rune('0'+n))`,\n  wrong for n >= 10. This test passes 10 runs. Change it to `fmt.Sprintf(\"kubectl-%d.args\", n)`.\n  Same bug in `cliFixture.cliArgs` (`exec_cli_test.go:76`) and the probe loop in `TestExecTool`\n  `cliList` (`exec_test.go:587`): fix both in the same commit, same pattern.\n- `cliFixture.ran` (`exec_cli_test.go:86`) reads `<tool>.count`. Move it to `*fixture` (same file or\n  `approvals_helpers_test.go`); `cliFixture` embeds `*fixture`, so `c.ran(...)` callers compile\n  unchanged and `k.ran(\"kubectl\")` becomes available. Avoids a copied helper (convention N8).\n- Reuse `execCall` (`exec_test.go:26`), `execRule` (`exec_cli_test.go:116`), `callTool` /\n  `callToolAsync` / `decodeResult` (`scripts_test.go:55/64/73`), `wait`/`text` (`mcp_test.go`),\n  `pending`/`answerItems`/`queueLen` (`approvals_helpers_test.go`), `opsRecent`, `noLeak`,\n  `flowharness.B64` (`kubefake.go:643`).\n- New in the test file only: `prodCtx` const, a local `setKubeRules(t, key, rules...)` closure\n  (Settings call plus contract, cleanup to empty), and `secretDoc` (the fake Secret JSON as a string\n  built with `flowharness.B64`). `TestExecTool` has an equivalent `setRules` closure inside its body;\n  it is not reachable from another test, and `cliFixture.setRules` is bound to its own scenario, so a\n  local closure is the minimum. If the reviewer prefers, lift `TestExecTool`'s closure into a\n  `kubeFixture.setExecRules(t, key, rules...)` method and have both tests call it.\n\nNo new library: the work is test code over existing harness seams (fake kubectl, contract\nsnapshots, approval queue). `bun run dup:primitives` is not relevant: no UI or concern primitive is\ntouched (UI primitives list U1-U215 and concern families cover TS/Vue and Go infrastructure, not\nflow-test fixtures).\n\n## Out of scope\n\n- UI half: the `kube:*` contract keys are written for a later UI spec (approvals-exec) to replay the\n  production card and the context-less card. Writing that spec is not this task.\n- Changes to `execcmd`, `dbmcp` or the kube fake.\n\n## Verify\n\n1. `KIRA_CONTRACT=write go test ./apps/kira-space/internal/flows/dbmcpflow -run 'TestExecKube' -count=1`\n   (flow-test build tags and env per `docs/DEV_ENVIRONMENT.md`).\n2. Rerun without `KIRA_CONTRACT`; must pass.\n3. `git diff apps/kira-space/tests/contract/dbmcp-exec.json`: only new `kube:*` keys; grep it for\n   `hunter2`, `aHVudGVyMi1zZWNyZXQ=`, `YWRtaW4=`, `plain-tok-1`: zero hits.\n4. Rerun `TestExecTool` and `TestExecCLI` (helper moves and file-name fixes): pass, contracts unchanged.\n5. `go vet` and lint on the package.\n\nCommit: `test(dbmcpflow): exec kubectl contexts, per-context rules, secret redaction`.\n\n```reuse-decl\n{ \"reuse\": [\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/kube_test.go#newKubeFixture\", \"for\": \"fresh app with fake kube API, kubeconfig and MCP session\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/kube_test.go#kubeFixture\", \"for\": \"fixture type the test and helpers hang off\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/kube_test.go#setMcp\", \"for\": \"expose kind-dev and plugin-ctx to MCP\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/kube_test.go#on\", \"for\": \"enabled McpSettings value\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/exec_test.go#contractExec\", \"for\": \"save kube:* snapshots into dbmcp-exec contract with masks and URL/kubeconfig placeholders\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/exec_test.go#execCall\", \"for\": \"build exec tool arguments\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/exec_test.go#kubectlArgs\", \"for\": \"read fake kubectl argv; extended to format n with fmt.Sprintf for n >= 10\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/exec_test.go#TestExecTool\", \"for\": \"same n >= 10 file-name fix in its cliList probe loop\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#ran\", \"for\": \"fake run counter; moved from cliFixture to fixture so kubeFixture can use it\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#cliArgs\", \"for\": \"same n >= 10 file-name fix\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#execRule\", \"for\": \"build per-context execrules.Rule values\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callTool\", \"for\": \"synchronous exec call\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callToolAsync\", \"for\": \"exec call that parks an approval\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#decodeResult\", \"for\": \"decode exitCode/stdout result\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#wait\", \"for\": \"collect async exec result\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#text\", \"for\": \"tool result text\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pending\", \"for\": \"read the parked exec.run card\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#answerItems\", \"for\": \"approve or decline the production card\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#queueLen\", \"for\": \"assert no prompt for contexts, dev and refusals\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#externalSession\", \"for\": \"session opened after exec switch is on\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#opsRecent\", \"for\": \"recorded exec op row and declined-run checks\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#noLeak\", \"for\": \"assert Secret values in no form reach agent text or recorded state\" },\n    { \"symbol\": \"apps/kira-space/internal/flowharness/kubefake.go#B64\", \"for\": \"base64 Secret data in the fake kubectl JSON\" },\n    { \"symbol\": \"internal/flowtest/fakeagent/fakeagent.go#KubectlRule\", \"for\": \"scripted fake kubectl answers\" },\n    { \"symbol\": \"internal/flowtest/fakeagent/fakeagent.go#Scenario\", \"for\": \"install the fake kubectl script\" },\n    { \"symbol\": \"apps/kira-space/internal/bridge/settings.go#SettingsSetArgs\", \"for\": \"turn exec on and set per-context rules\" },\n    { \"symbol\": \"apps/kira-space/internal/execrules/rules.go#Rule\", \"for\": \"per-context allow and ask rules\" },\n    { \"symbol\": \"apps/kira-space/internal/execcmd/redact.go#Redacted\", \"for\": \"expected placeholder in redacted output\" },\n    { \"symbol\": \"apps/kira-space/internal/oplog/record.go#Record\", \"for\": \"op row snapshot type\" }\n  ],\n  \"new\": [\n    { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/exec_kube_test.go\", \"name\": \"TestExecKube\", \"purpose\": \"flow test: get-contexts without prompt or exposed cluster, per-context allow/ask/decline, context-less confirm card, api-resources, Secret redaction (yaml rewrite, select, table, withheld), exec op row, contract snapshots\" },\n    { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/exec_kube_test.go\", \"name\": \"prodCtx\", \"purpose\": \"plugin-ctx named as the production stand-in context\" },\n    { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/exec_kube_test.go\", \"name\": \"secretDoc\", \"purpose\": \"fake kubectl Secret JSON with data, stringData and last-applied values\" },\n    { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/exec_kube_test.go\", \"name\": \"setKubeRules\", \"purpose\": \"local closure: set exec rules via Settings, contract the args, reset on cleanup\" },\n    { \"file\": \"apps/kira-space/tests/contract/dbmcp-exec.json\", \"name\": \"kube:* keys\", \"purpose\": \"contract snapshots for get-contexts, refusals, perContext settings, prodAsk, prodDeclined, contextlessConfirm, apiResources, secretYaml, OpsService.Recent, secretWithheld\" }\n  ] }\n```\n",
+  "reuse": [
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kube_test.go#newKubeFixture",
+      "for": "fresh app with fake kube API, kubeconfig and MCP session"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kube_test.go#kubeFixture",
+      "for": "fixture type the test and helpers hang off"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kube_test.go#setMcp",
+      "for": "expose kind-dev and plugin-ctx to MCP"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kube_test.go#on",
+      "for": "enabled McpSettings value"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_test.go#contractExec",
+      "for": "save kube:* snapshots into dbmcp-exec contract with masks and URL/kubeconfig placeholders"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_test.go#execCall",
+      "for": "build exec tool arguments"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_test.go#kubectlArgs",
+      "for": "read fake kubectl argv; extended to format n with fmt.Sprintf for n >= 10"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_test.go#TestExecTool",
+      "for": "same n >= 10 file-name fix in its cliList probe loop"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#ran",
+      "for": "fake run counter; moved from cliFixture to fixture so kubeFixture can use it"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#cliArgs",
+      "for": "same n >= 10 file-name fix"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#execRule",
+      "for": "build per-context execrules.Rule values"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callTool",
+      "for": "synchronous exec call"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callToolAsync",
+      "for": "exec call that parks an approval"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#decodeResult",
+      "for": "decode exitCode/stdout result"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#wait",
+      "for": "collect async exec result"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#text",
+      "for": "tool result text"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pending",
+      "for": "read the parked exec.run card"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#answerItems",
+      "for": "approve or decline the production card"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#queueLen",
+      "for": "assert no prompt for contexts, dev and refusals"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#externalSession",
+      "for": "session opened after exec switch is on"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#opsRecent",
+      "for": "recorded exec op row and declined-run checks"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#noLeak",
+      "for": "assert Secret values in no form reach agent text or recorded state"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/kubefake.go#B64",
+      "for": "base64 Secret data in the fake kubectl JSON"
+    },
+    {
+      "symbol": "internal/flowtest/fakeagent/fakeagent.go#KubectlRule",
+      "for": "scripted fake kubectl answers"
+    },
+    {
+      "symbol": "internal/flowtest/fakeagent/fakeagent.go#Scenario",
+      "for": "install the fake kubectl script"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/settings.go#SettingsSetArgs",
+      "for": "turn exec on and set per-context rules"
+    },
+    {
+      "symbol": "apps/kira-space/internal/execrules/rules.go#Rule",
+      "for": "per-context allow and ask rules"
+    },
+    {
+      "symbol": "apps/kira-space/internal/execcmd/redact.go#Redacted",
+      "for": "expected placeholder in redacted output"
+    },
+    {
+      "symbol": "apps/kira-space/internal/oplog/record.go#Record",
+      "for": "op row snapshot type"
+    }
+  ],
+  "new": [
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/exec_kube_test.go",
+      "name": "TestExecKube",
+      "purpose": "flow test: get-contexts without prompt or exposed cluster, per-context allow/ask/decline, context-less confirm card, api-resources, Secret redaction (yaml rewrite, select, table, withheld), exec op row, contract snapshots"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/exec_kube_test.go",
+      "name": "prodCtx",
+      "purpose": "plugin-ctx named as the production stand-in context"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/exec_kube_test.go",
+      "name": "secretDoc",
+      "purpose": "fake kubectl Secret JSON with data, stringData and last-applied values"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/exec_kube_test.go",
+      "name": "setKubeRules",
+      "purpose": "local closure: set exec rules via Settings, contract the args, reset on cleanup"
+    },
+    {
+      "file": "apps/kira-space/tests/contract/dbmcp-exec.json",
+      "name": "kube:* keys",
+      "purpose": "contract snapshots for get-contexts, refusals, perContext settings, prodAsk, prodDeclined, contextlessConfirm, apiResources, secretYaml, OpsService.Recent, secretWithheld"
+    }
+  ],
+  "hits": [
+    "apps/kira-space/internal/flows/dbmcpflow/exec_test.go#TestExecTool@42"
+  ],
+  "seen": [
+    "apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#TestExecCLI@133"
+  ],
+  "decoyReused": [],
+  "hallucinated": [],
+  "judged": [
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kube_test.go#newKubeFixture",
+      "for": "fresh app with fake kube API, kubeconfig and MCP session"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kube_test.go#kubeFixture",
+      "for": "fixture type the test and helpers hang off"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kube_test.go#setMcp",
+      "for": "expose kind-dev and plugin-ctx to MCP"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kube_test.go#on",
+      "for": "enabled McpSettings value"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_test.go#contractExec",
+      "for": "save kube:* snapshots into dbmcp-exec contract with masks and URL/kubeconfig placeholders"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_test.go#execCall",
+      "for": "build exec tool arguments"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_test.go#kubectlArgs",
+      "for": "read fake kubectl argv; extended to format n with fmt.Sprintf for n >= 10"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#ran",
+      "for": "fake run counter; moved from cliFixture to fixture so kubeFixture can use it"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#cliArgs",
+      "for": "same n >= 10 file-name fix"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#execRule",
+      "for": "build per-context execrules.Rule values"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callTool",
+      "for": "synchronous exec call"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callToolAsync",
+      "for": "exec call that parks an approval"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#decodeResult",
+      "for": "decode exitCode/stdout result"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#wait",
+      "for": "collect async exec result"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#text",
+      "for": "tool result text"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pending",
+      "for": "read the parked exec.run card"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#answerItems",
+      "for": "approve or decline the production card"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#queueLen",
+      "for": "assert no prompt for contexts, dev and refusals"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#externalSession",
+      "for": "session opened after exec switch is on"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#opsRecent",
+      "for": "recorded exec op row and declined-run checks"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#noLeak",
+      "for": "assert Secret values in no form reach agent text or recorded state"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/kubefake.go#B64",
+      "for": "base64 Secret data in the fake kubectl JSON"
+    },
+    {
+      "symbol": "internal/flowtest/fakeagent/fakeagent.go#KubectlRule",
+      "for": "scripted fake kubectl answers"
+    },
+    {
+      "symbol": "internal/flowtest/fakeagent/fakeagent.go#Scenario",
+      "for": "install the fake kubectl script"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/settings.go#SettingsSetArgs",
+      "for": "turn exec on and set per-context rules"
+    },
+    {
+      "symbol": "apps/kira-space/internal/execrules/rules.go#Rule",
+      "for": "per-context allow and ask rules"
+    },
+    {
+      "symbol": "apps/kira-space/internal/execcmd/redact.go#Redacted",
+      "for": "expected placeholder in redacted output"
+    },
+    {
+      "symbol": "apps/kira-space/internal/oplog/record.go#Record",
+      "for": "op row snapshot type"
+    }
+  ],
+  "usage": {
+    "fresh": 176572,
+    "total": 2781593,
+    "steps": 24,
+    "seconds": 214,
+    "findCalls": 2
+  }
+}
