@@ -1,0 +1,17 @@
+{
+  "rejected": [
+    {
+      "handle": "Q3-09",
+      "reason": "plain text names the seed symbol or its file"
+    },
+    {
+      "handle": "Q4-08",
+      "reason": "plain text names the seed symbol or its file"
+    }
+  ],
+  "dropped": [],
+  "pendingRewrite": [
+    "Q3-09",
+    "Q4-08"
+  ]
+}

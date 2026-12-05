@@ -120,54 +120,6 @@
     ]
   },
   {
-    "unit": "d:Q1",
-    "paths": [
-      "scripts/dedup/testdata/p808/d/authored/Q1.json"
-    ],
-    "model": "sonnet",
-    "exp": "d",
-    "stream": "A",
-    "steps": [
-      "d"
-    ]
-  },
-  {
-    "unit": "d:Q2",
-    "paths": [
-      "scripts/dedup/testdata/p808/d/authored/Q2.json"
-    ],
-    "model": "sonnet",
-    "exp": "d",
-    "stream": "B",
-    "steps": [
-      "d"
-    ]
-  },
-  {
-    "unit": "d:Q3",
-    "paths": [
-      "scripts/dedup/testdata/p808/d/authored/Q3.json"
-    ],
-    "model": "sonnet",
-    "exp": "d",
-    "stream": "C",
-    "steps": [
-      "d"
-    ]
-  },
-  {
-    "unit": "d:Q4",
-    "paths": [
-      "scripts/dedup/testdata/p808/d/authored/Q4.json"
-    ],
-    "model": "sonnet",
-    "exp": "d",
-    "stream": "D",
-    "steps": [
-      "d"
-    ]
-  },
-  {
     "unit": "a:author1",
     "paths": [
       "scripts/dedup/testdata/p808/a/authored/author1.json"
@@ -409,6 +361,78 @@
     "stream": "B",
     "steps": [
       "frefute"
+    ]
+  },
+  {
+    "unit": "d:Q1",
+    "paths": [
+      "scripts/dedup/testdata/p808/d/authored/Q1.json"
+    ],
+    "model": "sonnet",
+    "exp": "d",
+    "stream": "A",
+    "steps": [
+      "d"
+    ]
+  },
+  {
+    "unit": "d:Q2",
+    "paths": [
+      "scripts/dedup/testdata/p808/d/authored/Q2.json"
+    ],
+    "model": "sonnet",
+    "exp": "d",
+    "stream": "B",
+    "steps": [
+      "d"
+    ]
+  },
+  {
+    "unit": "d:Q3",
+    "paths": [
+      "scripts/dedup/testdata/p808/d/authored/Q3.json"
+    ],
+    "model": "sonnet",
+    "exp": "d",
+    "stream": "C",
+    "steps": [
+      "d"
+    ]
+  },
+  {
+    "unit": "d:Q4",
+    "paths": [
+      "scripts/dedup/testdata/p808/d/authored/Q4.json"
+    ],
+    "model": "sonnet",
+    "exp": "d",
+    "stream": "D",
+    "steps": [
+      "d"
+    ]
+  },
+  {
+    "unit": "d:Q3r",
+    "paths": [
+      "scripts/dedup/testdata/p808/d/authored/Q3r.json"
+    ],
+    "model": "sonnet",
+    "exp": "d",
+    "stream": "A",
+    "steps": [
+      "d"
+    ]
+  },
+  {
+    "unit": "d:Q4r",
+    "paths": [
+      "scripts/dedup/testdata/p808/d/authored/Q4r.json"
+    ],
+    "model": "sonnet",
+    "exp": "d",
+    "stream": "B",
+    "steps": [
+      "d"
     ]
   }
 ]

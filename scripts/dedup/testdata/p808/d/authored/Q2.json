@@ -1,0 +1,12 @@
+[
+{"target":"Q2-01","plain":"I need a test that fetches from an HTTP remote behind basic auth, answering, wrongly answering and dismissing login prompts.","ident":"gitAuthPrompt"},
+{"target":"Q2-02","plain":"I need a test that adds git worktrees in every mode, checks refused additions leave nothing behind, and shows deleted directories as prunable.","ident":"worktreeAdd"},
+{"target":"Q2-03","plain":"I need the path that runs an allow-listed external command-line tool, checks policy, asks the user for approval, then spawns it.","ident":"runCLI"},
+{"target":"Q2-04","plain":"I need a test helper that lists the connection's columns the agent is not allowed to see until reviewed.","ident":"withheldColumns"},
+{"target":"Q2-05","plain":"I need a test that force pushes with a stale lease, expecting refusal when a colleague pushed first, then succeeding after review.","ident":"forceWithLease"},
+{"target":"Q2-06","plain":"I need a small helper that compares two integer slices for same length and same elements in order.","ident":"sliceEqual"},
+{"target":"Q2-07","plain":"I need a helper that boots a throwaway Postgres container for tests and returns ready connection settings for it.","ident":"postgresContainer"},
+{"target":"Q2-08","plain":"I need a test helper that renders a command view's tokens into text lines, breaking wherever a token is marked to wrap.","ident":"viewLines"},
+{"target":"Q2-09","plain":"I need a helper that decodes the table-preview tool's JSON response into rows and columns, failing the test on an error result.","ident":"parseTablePreview"},
+{"target":"Q2-10","plain":"I need a helper that opens one more authenticated client session against the external server and closes it when the test ends.","ident":"newClientSession"}
+]
