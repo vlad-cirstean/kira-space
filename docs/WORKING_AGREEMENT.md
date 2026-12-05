@@ -48,6 +48,11 @@ saving real tokens, not performing a style.
   Spawn an Opus subagent (`Agent` tool, `model: "opus"`) whose only job is writing it. No plan means
   no implementing straight from spec. Sole exception: chapter close phase, done by one Sonnet
   implementer with no planner and no plan file.
+- Every plan has a reuse-search section. Before adding a helper, recipe, component or guard, it
+  lists existing symbols and guards doing similar work and why each does not fit. Plan without it
+  goes back.
+- Planner and reviewer prompts restate the reuse-search and duplication rules; files on disk do not
+  bind a subagent.
 - Once plan lands, spawn a Sonnet subagent (`model: "sonnet"`) to implement it. Default: one
   sequential subagent for whole phase. Fresh subagent starts cold: its prompt carries plan and any
   prior-phase context it needs; never assume it remembers anything.
@@ -181,9 +186,10 @@ resume from disk alone.
 ## Code review
 
 - Code review (once a phase or batch is otherwise complete, on request) is one Opus subagent
-  covering three dimensions: (1) architecture/structure/maintainability/security, (2) functional
-  correctness and business logic, (3) performance and resource efficiency. It reports findings, never
-  fixes.
+  covering four dimensions: (1) architecture/structure/maintainability/security, (2) functional
+  correctness and business logic, (3) performance and resource efficiency, (4) duplication: does the
+  diff repeat logic, a recipe or a primitive that already exists (found by search, not memory). It
+  reports findings, never fixes.
 - No separate planner step. Reviewer scopes own area at start (owned files, one-hop callers, what
   earlier rounds parked) and goes straight to findings.
 - Scope: everything changed since last review session, not whole repo, not only latest chapter.
@@ -207,6 +213,8 @@ resume from disk alone.
   non-commercial-only tier, no functionality gated behind paid/Enterprise tier. Check license at
   package level *and* for the specific feature used, not only headline badge. Applies to every new
   dependency.
+- A confirmed repeated pattern becomes a guard or lint rule where a pattern can express it, added by
+  the phase that removes the repeats. Where none fits, that phase's plan says why.
 - Comments: very concise, only where code can't say it (non-obvious *why*, constraint, workaround).
   Never restate what code shows. Never cite phase, plan section, review round or finding ids; never
   narrate what code used to do.

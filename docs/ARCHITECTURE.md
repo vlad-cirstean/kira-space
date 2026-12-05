@@ -2588,8 +2588,6 @@ Every SecondaryTabs `count` renders `Badge variant="count"`, in ADE and elsewher
 - Live work for the quit gate is running smart and headless script runs plus agent PTYs, plus running ADE runs in Space; plain shell tabs do not count.
 - LifecycleService gains ConfirmQuit, CancelQuit and QuitStatus; QuitPrompt.vue renders ConfirmDialogView titled "Quit {app}?".
 - Closing the last window and OnShutdown never ask for quit confirmation.
-- Not solved: there is no detached runner and no PTY survival across restart.
-
 ### Restore after restart (P701)
 
 - One dialog at launch lists what a quit or crash cut: script runs, Docker containers and agents. Nothing starts until the user confirms. Space only; phones never show it.
@@ -4369,3 +4367,4 @@ Performance:
 - **The Wayland state stays `requested` (P430).** The portal does not report the trigger the user bound, so Kira cannot confirm it works.
 - **Capture reads clipboard text only (P430).** Images and files on the clipboard show the empty state.
 - **No retention for task-linked data (P543, P544).** Tasks are archived, never deleted, so the `ade_tasks` cascades never fire. Proofs linked to a task (`pruneClosed` skips them) keep their payloads, and `ade_db_audit` keeps up to 2000 rows per task, forever. A retention rule for archived tasks is not decided.
+- **Agents do not survive an app restart (P701).** No detached runner and no PTY survival: a quit or crash ends every agent process. The restore dialog resumes the session with `claude --resume` but the in-flight turn is lost. A detached runner would target Mac and Linux only, no Windows; under Docker the container would own the process.

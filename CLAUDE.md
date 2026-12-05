@@ -132,14 +132,16 @@ call graphs, blast radius), registered as MCP server via committed `.mcp.json`. 
 not the `codegraph` CLI.
 
 - Mandatory for discovery: whenever a subagent finds or understands something it doesn't already
-  know (Opus plan, duplication/bug audit, tracing callers or blast radius before a structural
-  decision). Read injected context before opening whole files; call `codegraph_explore` before
-  Read/Grep for any symbol/call-graph/blast-radius question in that work.
+  know (Opus plan, reuse search, duplication/bug audit, tracing callers or blast radius before a
+  structural decision). Read injected context before opening whole files; call
+  `codegraph_explore` before Read/Grep for any symbol/call-graph/blast-radius question in that work.
 - Not required for a subagent executing an already-named fix (exact file:line and concrete change
   from a committed plan or findings doc): nothing left to discover, and `Edit` needs its own prior
   `Read` anyway.
 - CLAUDE.md on disk does not make a subagent follow this. Every discovery subagent's prompt (Opus
-  planner, audit agent) restates the requirement explicitly.
+  planner, audit agent, reviewer) restates the requirement explicitly, including the reuse search:
+  `codegraph_explore` for each planned helper, plus `bun run dup:primitives` for UI and concern
+  primitives. Plan cites the hits.
 - Before accepting a plan or audit's findings, orchestrating session greps that subagent's tool-call
   log for real `codegraph_explore` calls; prose claims don't count. Loading via `ToolSearch` without
   calling doesn't count. Discovery subagent that skipped it goes back to redo the lookup.
