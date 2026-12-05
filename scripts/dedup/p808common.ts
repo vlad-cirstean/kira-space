@@ -104,7 +104,7 @@ export const FORBIDDEN: Record<string, string[]> = {
     'P807',
     'ledger',
   ],
-  case: ['testdata/(?!p808/a/authored/)', 'P807', 'ledger'],
+  case: ['testdata/(?![`]|p808/a/authored)', 'P807', 'ledger'],
   e: [],
 };
 FORBIDDEN.judge = FORBIDDEN.a.map((p) => (p === 'testdata/' ? 'testdata/(?!p808/a/judge/)' : p));

@@ -1,0 +1,8 @@
+[
+{"case":"A19","focus":"Test helper that blocks until the approval queue shows a held command output awaiting the user's review, polling briefly and failing the test if it never appears within ten seconds."},
+{"case":"A20","focus":"End-to-end backend test that git credential prompts reach the right window: board-triggered fetch goes to the main window, a stream from a second window raises it there, falls back when that window closes, withdraws on disconnect, and closes once answered."},
+{"case":"A21","focus":"Security test that a table allow-list for the database agent tool cannot be evaded: many tricky SQL spellings (quoting, joins, subqueries, comments, views, writes) must be refused before any approval is queued, leaving data unread and unchanged."},
+{"case":"A22","focus":"Test helper that issues a query through the database agent tool in the background in a chosen mode, returning a channel for the eventual result so the test can act, such as approving, while the call is still pending."},
+{"case":"N01","focus":"Test that two windows editing a table behave sanely when another client changed rows underneath: staged updates or deletes on vanished rows fail with an affected-count error, nothing is applied, and the other window's next read shows fresh data instead of cache."},
+{"case":"N02","focus":"Header menu for one column of the variables grid, letting the user edit the column's underlying file (dotenv or YAML text), and for an environment rename it, set agent access, duplicate it, or delete it after confirmation."}
+]

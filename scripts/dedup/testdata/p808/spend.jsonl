@@ -32,3 +32,7 @@
 {"exp":"b","unit":"b:T012","agent":"aa277a7041d9a2d20.output","model":"claude-sonnet-5-5","fresh":145722,"total":1737922,"steps":18,"seconds":136}
 {"exp":"b","unit":"b:T010","agent":"a1a7016e2e64340fd.output","model":"claude-sonnet-5-5","fresh":327379,"total":4309378,"steps":27,"seconds":337,"discarded":true}
 {"exp":"b","unit":"b:T010","agent":"a53ee63a720dcc67e.output","model":"claude-sonnet-5-5","fresh":139989,"total":1945425,"steps":18,"seconds":146}
+{"exp":"a","unit":"a:author2","agent":"a8ce7e208579ea809.output","model":"claude-sonnet-5-5","fresh":49273,"total":690414,"steps":9,"seconds":28}
+{"exp":"a","unit":"a:author4","agent":"ad32c83d1c9049fce.output","model":"claude-sonnet-5-5","fresh":43022,"total":583021,"steps":8,"seconds":26}
+{"exp":"a","unit":"a:author1","agent":"aa8f9aa57113cc436.output","model":"claude-sonnet-5-5","fresh":36265,"total":479993,"steps":7,"seconds":25,"discarded":true}
+{"exp":"a","unit":"a:author3","agent":"a82cdf0102c6d4214.output","model":"claude-sonnet-5-5","fresh":42686,"total":584622,"steps":8,"seconds":29,"discarded":true}

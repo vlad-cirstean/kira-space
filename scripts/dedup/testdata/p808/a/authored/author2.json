@@ -1,0 +1,8 @@
+[
+{"case":"A07","focus":"Remember how wide the user made the agent-development panel, so the width survives restarts and stays in sync across windows. Load the saved width on startup, follow later changes from elsewhere, and save the new value shortly after dragging stops rather than on every pixel. Zero means the default width."},
+{"case":"A08","focus":"Tiny membership check on a list of strings: tell whether a given column name appears among the columns a database query returned, so a test can assert a masked column is still present in the result."},
+{"case":"A09","focus":"Verify that cancelling the credential prompt while deleting a branch on a password-protected remote fails cleanly with a recognised cancel or auth error, leaves the remote branch and local refs untouched, and that retrying with the correct password then deletes the remote branch."},
+{"case":"A10","focus":"End-to-end check that the Git module removes a linked worktree inline without a dialog: a clean one goes in one step, a dirty one is refused until the user confirms discarding changes with the typed token, and a locked one is refused naming its lock reason. Also records contracts the UI test reads."},
+{"case":"A11","focus":"Run a user-registered command-line tool, other than the built-in ones, on behalf of an agent: check its container context, apply allow/deny rules, locate the binary, ask the user for approval when required, then recheck conditions after the wait and start it with an optional time limit."},
+{"case":"A12","focus":"Test helper that asks the database assistant server for its list of connections and returns each connection's configured statement timeout, so tests can confirm the per-engine timeout values shown to the agent."}
+]
