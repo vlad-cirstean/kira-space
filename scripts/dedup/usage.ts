@@ -8,7 +8,8 @@
  *   bun scripts/dedup/usage.ts --audit-exp <x> --transcript <file>...
  * `--transcript` takes subagent transcript files (JSONL, `agent-<id>.jsonl` or an output_file); one
  * spend line per file. `--sum` exits 3 when phase fresh reaches the budget, 4 when `--exp` reached
- * its cap. `--audit-exp` applies the experiment's forbidden patterns (outside the prompt line) and
+ * its cap. `--audit-exp` applies the experiment's forbidden patterns (agent text, tool inputs and
+ * tool results only, never injected context) and
  * requires a real `codegraph_explore` call on the experiment's project path; exit 1 on a problem.
  */
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
@@ -112,12 +113,38 @@ export function toolCalls(
   return [...byId.values()].flat();
 }
 
+/** Text the agent touched: its own text, tool_use inputs and tool_result contents. Injected context
+ * (system, attachments, user prompt) is excluded: Claude Code puts CLAUDE.md prose there. */
+export function touchedText(text: string): string {
+  type Part = {
+    type: string;
+    text?: string;
+    input?: unknown;
+    content?: string | { text?: string }[];
+  };
+  const out: string[] = [];
+  for (const raw of text.split('\n')) {
+    if (!raw.trim()) continue;
+    const content = (JSON.parse(raw) as Line).message?.content;
+    if (!Array.isArray(content)) continue;
+    for (const c of content as Part[]) {
+      if (c.type === 'text' && c.text) out.push(c.text);
+      else if (c.type === 'tool_use') out.push(JSON.stringify(c.input ?? {}));
+      else if (c.type === 'tool_result')
+        out.push(
+          typeof c.content === 'string'
+            ? c.content
+            : (c.content ?? []).map((x) => x.text ?? '').join('\n'),
+        );
+    }
+  }
+  return out.join('\n');
+}
+
 /** Problems of a transcript for one experiment: forbidden text, missing or misdirected discovery.
  * */
 export function auditProblems(text: string, exp: string): string[] {
-  const lines = text.split('\n');
-  const first = lines.findIndex((l) => /"role":\s*"user"/.test(l));
-  const body = lines.filter((_, i) => i !== first).join('\n');
+  const body = touchedText(text);
   const out = (FORBIDDEN[exp] ?? [])
     .filter((p) => new RegExp(p).test(body))
     .map((p) => `forbidden ${p}`);

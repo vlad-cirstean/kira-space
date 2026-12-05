@@ -1,0 +1,30 @@
+import { expect, test } from 'bun:test';
+import { auditProblems } from './usage';
+
+const explore = {
+  message: {
+    id: 'm1',
+    content: [
+      {
+        type: 'tool_use',
+        name: 'mcp__codegraph__codegraph_explore',
+        input: { projectPath: '/home/user/kira-space/.claude/worktrees/base' },
+      },
+    ],
+  },
+};
+const lines = (...l: object[]): string => l.map((x) => JSON.stringify(x)).join('\n');
+const injected = { message: { role: 'user', content: 'i18n catalogs, whole catalog' } };
+const result = (t: string): object => ({
+  message: { role: 'user', content: [{ type: 'tool_result', content: t }] },
+});
+
+test('injected context is ignored', () => {
+  const p = auditProblems(lines(injected, explore), 'f');
+  expect(p.filter((x) => x.startsWith('forbidden'))).toEqual([]);
+});
+
+test('tool result hit is caught', () => {
+  const p = auditProblems(lines(injected, explore, result('see catalog here')), 'f');
+  expect(p.some((x) => x.startsWith('forbidden'))).toBe(true);
+});
