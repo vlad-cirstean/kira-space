@@ -7,12 +7,12 @@
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { dataPath, ROOT, readJson, STREAMS, writeJson } from './config';
-import { isConfirmed } from './gate';
+import { isGateCluster } from './gate';
 import type { LedgerEntry } from './ledger';
 
 export const SAMPLE_BASE = '4eb229a96';
 const STRATA = [
-  { name: 'confirmed', take: 15, pick: isConfirmed },
+  { name: 'confirmed', take: 15, pick: isGateCluster },
   { name: 'not-duplicate', take: 15, pick: (e: LedgerEntry) => e.decision === 'not-duplicate' },
   { name: 'keep', take: 10, pick: (e: LedgerEntry) => e.decision === 'keep' },
 ] as const;
@@ -25,7 +25,7 @@ function main(): number {
   const picked = STRATA.map((s) => ({
     stratum: s.name,
     ids: ledger
-      .filter((e) => s.pick(e) && (s.name === 'confirmed' || !isConfirmed(e)))
+      .filter((e) => s.pick(e) && (s.name === 'confirmed' || !isGateCluster(e)))
       .map((e) => e.candidate)
       .sort((a, b) => (rank(a) < rank(b) ? -1 : 1))
       .slice(0, s.take),

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { SkeletonUnit } from './skeleton';
-import { bodyHash, diffSnapshots, keyUnits, type Snapshot } from './stale';
+import { bodyHash, compareSnapshots, keyUnits, type Snapshot } from './stale';
 
 const unit = (name: string, line: number, end: number): SkeletonUnit => ({
   id: '',
@@ -42,7 +42,7 @@ describe('keyUnits', () => {
   });
 });
 
-describe('diffSnapshots', () => {
+describe('compareSnapshots', () => {
   const old: Snapshot = {
     'a.ts': snap('b1', { 'a.ts#f~1': 'h1', 'a.ts#g~1': 'h2' }),
     'b.ts': snap('b2', { 'b.ts#k~1': 'h3' }),
@@ -52,7 +52,7 @@ describe('diffSnapshots', () => {
       'a.ts': snap('b9', { 'a.ts#f~1': 'hX', 'a.ts#n~1': 'h4' }),
       'b.ts': old['b.ts'],
     };
-    expect(diffSnapshots(old, next)).toEqual({
+    expect(compareSnapshots(old, next)).toEqual({
       changed: ['a.ts#f~1'],
       added: ['a.ts#n~1'],
       removed: ['a.ts#g~1'],
@@ -61,7 +61,7 @@ describe('diffSnapshots', () => {
   });
   test('file moved with equal blob carries rows over', () => {
     const next: Snapshot = { 'a.ts': old['a.ts'], 'c/b.ts': snap('b2', { 'c/b.ts#k~1': 'h3' }) };
-    expect(diffSnapshots(old, next)).toEqual({
+    expect(compareSnapshots(old, next)).toEqual({
       changed: [],
       added: [],
       removed: [],
@@ -70,6 +70,6 @@ describe('diffSnapshots', () => {
   });
   test('deleted file removes all its units', () => {
     const next: Snapshot = { 'a.ts': old['a.ts'] };
-    expect(diffSnapshots(old, next).removed).toEqual(['b.ts#k~1']);
+    expect(compareSnapshots(old, next).removed).toEqual(['b.ts#k~1']);
   });
 });

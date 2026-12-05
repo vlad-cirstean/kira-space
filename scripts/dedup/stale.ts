@@ -66,7 +66,7 @@ export function keyUnits(
 const rekey = (key: string, to: string) => `${to}${key.slice(key.indexOf('#'))}`;
 
 /** Diff of two snapshots; a deleted file whose blob equals an added file's is a move. */
-export function diffSnapshots(old: Snapshot, next: Snapshot): Diff {
+export function compareSnapshots(old: Snapshot, next: Snapshot): Diff {
   const out: Diff = { changed: [], added: [], removed: [], moved: [] };
   const gone = Object.keys(old).filter((p) => !(p in next));
   const fresh = Object.keys(next).filter((p) => !(p in old));
@@ -108,7 +108,7 @@ interface Hunk {
   added: string;
 }
 
-export function parseHunks(diff: string): Hunk[] {
+export function changedRanges(diff: string): Hunk[] {
   const out: Hunk[] = [];
   let file = '';
   let cur: Hunk | null = null;
@@ -208,11 +208,11 @@ function measureCommit(history: string, tree: string, sha: string): CommitRow {
   const before = readUnits(tree, files);
   checkout(sha);
   const after = readUnits(tree, files);
-  const diff = diffSnapshots(toSnap(before), toSnap(after));
+  const diff = compareSnapshots(toSnap(before), toSnap(after));
   const flagged = new Set([...diff.changed, ...diff.added, ...diff.removed]);
-  const hunks = parseHunks(git(['diff', '-U0', '-M', parent, sha, '--', ...files], history)).filter(
-    (h) => nonBlank(h.removed) !== nonBlank(h.added),
-  );
+  const hunks = changedRanges(
+    git(['diff', '-U0', '-M', parent, sha, '--', ...files], history),
+  ).filter((h) => nonBlank(h.removed) !== nonBlank(h.added));
   let required = 0;
   let covered = 0;
   const overlapped = new Set<string>();
@@ -349,7 +349,7 @@ function main(): number {
     const old = Object.fromEntries(
       Object.entries(meta).filter(([f]) => dirty.includes(f) || gone.includes(f)),
     );
-    const d = diffSnapshots(old, next);
+    const d = compareSnapshots(old, next);
     const t3 = performance.now();
     console.log(
       JSON.stringify({

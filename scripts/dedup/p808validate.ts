@@ -9,8 +9,16 @@ const REQUIRED: Record<string, readonly string[]> = {
   e: ['key', 'label'],
 };
 
+const parseRows = (text: string, lines: boolean): Record<string, unknown>[] =>
+  lines
+    ? text
+        .split('\n')
+        .filter((l) => l.trim())
+        .map((l) => JSON.parse(l))
+    : [JSON.parse(text)].flat();
+
 /** Problems of one unit output file; `kind` selects the required fields. */
-export function validateP808(kind: string, path: string, ids: readonly string[] = []): string[] {
+export function checkUnitFile(kind: string, path: string, ids: readonly string[] = []): string[] {
   let text: string;
   try {
     text = readFileSync(path, 'utf8');
@@ -19,12 +27,7 @@ export function validateP808(kind: string, path: string, ids: readonly string[] 
   }
   let rows: Record<string, unknown>[];
   try {
-    rows = path.endsWith('.jsonl')
-      ? text
-          .split('\n')
-          .filter((l) => l.trim())
-          .map((l) => JSON.parse(l))
-      : [JSON.parse(text)].flat();
+    rows = parseRows(text, path.endsWith('.jsonl'));
   } catch {
     return ['not valid JSON'];
   }

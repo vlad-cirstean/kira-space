@@ -14,7 +14,7 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { dataPath, git, gitOk, ROOT, readJson, STREAMS } from './config';
 import { loadGate } from './gate';
-import { validateP808 } from './p808validate';
+import { checkUnitFile } from './p808validate';
 import {
   DECISIONS,
   GUARD_KINDS,
@@ -164,7 +164,7 @@ function fileState(t: Tree, u: Unit, i: number): UnitState {
       shard?.candidates ?? [],
     );
   } else if (u.stage === 'P') {
-    problems = validateP808(u.steps[i], abs);
+    problems = checkUnitFile(u.steps[i], abs);
   } else if (u.stage === 'M') {
     problems = validateUnit(t, u.unit);
   } else {

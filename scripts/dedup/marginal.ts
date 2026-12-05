@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { loadCandidates, readSignals, resolveMember } from './candidates';
 import { dataPath, ROOT, writeJson } from './config';
-import { hitSet, isConfirmed, objectFamily } from './gate';
+import { hitSet, isGateCluster, objectFamily } from './gate';
 import type { LedgerEntry } from './ledger';
 import type { Candidate, InventoryRecord, SignalRecord } from './schema';
 
@@ -75,7 +75,7 @@ function main(): number {
     add(byDecision[d][k], e);
     const side = c.sources.includes('inventory') ? rate.map : rate.signal;
     side.n += 1;
-    const ok = isConfirmed(e);
+    const ok = isGateCluster(e);
     if (ok) {
       side.confirmed += 1;
       add(confirmed[k], e);

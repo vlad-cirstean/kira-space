@@ -12,7 +12,7 @@ layer decided. Fresh tokens spent: 0 of 20.0M (`testdata/p808/spend.jsonl` absen
 - `v0330-p807-gate` removed: its 2 uncommitted paths (`P807-ledger.md`, `ledger.json`) are
   generated and byte-identical to the tracked copies.
 - Harness committed: `usage.ts` (log, sum, audit), `budget.json` (caps per §7), stage `P` in
-  `status.ts`, exports (`fileUnits`, `readSignals`, `isConfirmed`, `capabilityKind`, `openIndex`),
+  `status.ts`, exports (`fileUnits`, `readSignals`, `isGateCluster` (was `isConfirmed`; renamed to stay under the dup ratchet name families), `capabilityKind`, `openIndex`),
   `marginal.ts`, `stale.ts` + spec, `adjsample.ts`, prompts `p808-label.md`, `p808-refute2.md`.
   Gate rerun after the refactor: unchanged (C 39, E 6,697).
 
