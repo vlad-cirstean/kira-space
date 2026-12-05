@@ -31,3 +31,4 @@
 {"exp":"b","unit":"b:S057","agent":"a3589bd0ae97dade0.output","model":"claude-sonnet-5-5","fresh":175464,"total":2216521,"steps":28,"seconds":208}
 {"exp":"b","unit":"b:T012","agent":"aa277a7041d9a2d20.output","model":"claude-sonnet-5-5","fresh":145722,"total":1737922,"steps":18,"seconds":136}
 {"exp":"b","unit":"b:T010","agent":"a1a7016e2e64340fd.output","model":"claude-sonnet-5-5","fresh":327379,"total":4309378,"steps":27,"seconds":337,"discarded":true}
+{"exp":"b","unit":"b:T010","agent":"a53ee63a720dcc67e.output","model":"claude-sonnet-5-5","fresh":139989,"total":1945425,"steps":18,"seconds":146}
