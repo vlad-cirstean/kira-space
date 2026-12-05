@@ -40,7 +40,7 @@ interface Canon {
 }
 
 /** A candidate before ids, estimates and exemptions. */
-interface Draft {
+export interface Draft {
   type: CandidateType;
   capability: string | null;
   sources: Set<string>;
@@ -144,7 +144,7 @@ function capabilityDrafts(ctx: Ctx, canon: Canon, records: readonly InventoryRec
   return drafts;
 }
 
-function readSignals(tree: string): SignalRecord[] {
+export function readSignals(tree: string): SignalRecord[] {
   const dir = dataPath(tree, 'signals');
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
@@ -219,7 +219,7 @@ function signalDrafts(
   return out;
 }
 
-function syntheticMember(m: SignalMember): CandidateMember {
+export function syntheticMember(m: SignalMember): CandidateMember {
   return {
     id: `${m.file}#${m.symbol ?? ''}@${m.start}`,
     file: m.file,

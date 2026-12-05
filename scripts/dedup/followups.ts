@@ -15,7 +15,8 @@ export const MAX_PHASE_LOC = 1500;
 export const MAX_PHASE_FILES = 30;
 const SRC_DEPTH = 3;
 const RISK_RANK: Record<Risk, number> = { low: 0, med: 1, high: 2 };
-const SECTION = /^## Proposed follow-up phases$/m;
+const HEADING = '## Proposed follow-up phases';
+const SECTION = new RegExp(`^${HEADING}$`, 'm');
 const NEXT_HEADING = /\n## /;
 const CLEANUP_DIRS =
   'scripts/dedup/testdata/{inventory,skeleton,calibration,reduce,signals,verdicts}';
@@ -29,6 +30,7 @@ export interface Phase {
   risk: Risk;
   files: string[];
   tests: string[];
+  guards: string[];
 }
 
 const PATH_TOKEN = /[\w@.-]+(?:\/[\w@.-]+)+/;
@@ -41,6 +43,16 @@ export function ownerOf(entry: LedgerEntry): string {
   const dirs = /\.\w+$/.test(parts[parts.length - 1]) ? parts.slice(0, -1) : parts;
   const src = dirs.indexOf('src');
   return (src >= 0 ? dirs.slice(0, src + 1 + SRC_DEPTH) : dirs).join('/') || 'unplaced';
+}
+
+/** One `<kind>: <rule>` per distinct guard; entries answering `none` give their why. */
+function guardsOf(entries: readonly LedgerEntry[]): string[] {
+  const named = entries.flatMap((e) =>
+    e.guard && e.guard.kind !== 'none' ? [`${e.guard.kind}: ${e.guard.rule}`] : [],
+  );
+  if (named.length > 0) return [...new Set(named)];
+  const why = entries.flatMap((e) => (e.guard?.kind === 'none' ? [e.guard.why] : []));
+  return why.length > 0 ? [`none (${[...new Set(why)].join('; ')})`] : [];
 }
 
 interface Group {
@@ -117,6 +129,7 @@ export function proposePhases(ledger: readonly LedgerEntry[]): Phase[] {
         risk,
         files: [...touched(part)].sort(),
         tests: [...new Set(part.map((e) => e.design?.tests ?? '').filter(Boolean))],
+        guards: guardsOf(part),
       });
     }
   }
@@ -130,7 +143,7 @@ export function proposePhases(ledger: readonly LedgerEntry[]): Phase[] {
 }
 
 export function renderPhases(phases: readonly Phase[]): string {
-  const out = [SECTION, ''];
+  const out = [HEADING, ''];
   for (const p of phases) {
     out.push(
       `### ${p.order}. ${p.title}`,
@@ -139,6 +152,9 @@ export function renderPhases(phases: readonly Phase[]): string {
       `- Net LOC: ${p.netLoc}, risk ${p.risk}, priority ${p.priority}`,
       `- Files (${p.files.length}): ${p.files.slice(0, 40).join(', ')}${p.files.length > 40 ? ', ...' : ''}`,
       `- Tests: ${p.tests.length > 0 ? p.tests.join('; ') : 'none named'}`,
+      ...(p.guards.length > 0 ? p.guards : ['none (adjudication named no guard)']).map(
+        (g) => `- Guard: ${g}`,
+      ),
       '',
     );
   }

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { withSection } from './followups';
+import { renderPhases, withSection } from './followups';
 
 test('withSection ignores prose mentions and keeps later sections', () => {
   const plan =
@@ -12,4 +12,11 @@ test('withSection ignores prose mentions and keeps later sections', () => {
   expect(withSection('a\n', '## Proposed follow-up phases\n\nx\n')).toBe(
     'a\n\n## Proposed follow-up phases\n\nx\n',
   );
+});
+
+test('withSection applied twice with renderPhases output leaves one heading', () => {
+  const section = renderPhases([]);
+  const once = withSection('intro\n', section);
+  const twice = withSection(once, section);
+  expect(twice.match(/^## Proposed follow-up phases$/gm)).toHaveLength(1);
 });

@@ -26,8 +26,14 @@ signals, `estLines`). Standards: `CLAUDE.md` and `docs/ARCHITECTURE.md` in `{{ba
   "behaviorDiffs": [{ "members": ["id"], "diff": "…", "consequence": "…" }],
   "design": { "location": "…", "api": "…", "migration": "…", "tests": "…" },
   "netLoc": 0, "touches": { "files": [], "packages": [] },
-  "risk": "low|med|high", "riskWhy": "…", "confidence": 0.0 }
+  "risk": "low|med|high", "riskWhy": "…", "confidence": 0.0,
+  "guard": { "kind": "family|ui-primitive|convention|none", "rule": "…", "why": "…" } }
 ```
+
+`guard` is the check that would stop the pattern returning once merged: a family in
+`scripts/dedup/families.ts`, a `U<n>` rule in `scripts/check-ui-primitives.sh`, or an `N<n>` rule in
+`scripts/check-conventions.ts`. Name the rule it adds or extends. `none` needs a `why` (no pattern
+can express it).
 
 ## Rules of decision
 
@@ -40,6 +46,8 @@ signals, `estLines`). Standards: `CLAUDE.md` and `docs/ARCHITECTURE.md` in `{{ba
 - `byDesign: true` with `keep` when one implementation per package is intended (interface
   parallel); say why in `reason`.
 - `confidence` in [0, 1]. Do not inflate; the refuter checks you.
+- Members can be bare clone ranges with an empty `label`. Read the enclosing function, method or
+  component in full before judging, not only the range.
 - Every candidate gets an entry, however small.
 
 ## Steps

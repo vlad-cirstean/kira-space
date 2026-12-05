@@ -256,6 +256,15 @@ export interface BehaviorDiff {
   consequence: string;
 }
 
+export const GUARD_KINDS = ['family', 'ui-primitive', 'convention', 'none'] as const;
+
+/** The check that stops a merged pattern from returning. */
+export interface Guard {
+  kind: (typeof GUARD_KINDS)[number];
+  rule: string;
+  why: string;
+}
+
 export interface AdjudicateEntry {
   candidate: string;
   decision: DecisionKind;
@@ -268,6 +277,7 @@ export interface AdjudicateEntry {
   risk: Risk;
   riskWhy: string;
   confidence: number;
+  guard?: Guard;
 }
 
 export interface RefuteEntry {

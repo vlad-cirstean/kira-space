@@ -8,8 +8,17 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { loadCandidates } from './candidates';
-import { dataPath, PLANS_DIR, ROOT, readJson, writeJson } from './config';
-import type { AdjudicateEntry, Candidate, DecisionKind, RefuteEntry, Risk, Shard } from './schema';
+import { dataPath, PLANS_DIR, ROOT, readJson, TOOL_DIR, writeJson } from './config';
+import { type Exemption, loadExemptions } from './exempt';
+import type {
+  AdjudicateEntry,
+  Candidate,
+  DecisionKind,
+  Guard,
+  RefuteEntry,
+  Risk,
+  Shard,
+} from './schema';
 
 export interface LedgerEntry {
   candidate: string;
@@ -28,6 +37,7 @@ export interface LedgerEntry {
   risk: Risk | null;
   riskWhy: string;
   confidence: number;
+  guard?: Guard;
   refute: { outcome: RefuteEntry['outcome']; points: string[] } | null;
   priority: number;
 }
@@ -93,6 +103,7 @@ export function finalVerdict(
     risk,
     riskWhy: adj.riskWhy,
     confidence,
+    ...(adj.guard ? { guard: adj.guard } : {}),
     refute: ref ? { outcome: ref.outcome, points: [ref.points].flat() } : null,
     priority: priorityOf(decision, netLoc, confidence, risk),
   };
@@ -119,6 +130,26 @@ export function loadVerdicts(tree: string = ROOT): {
     }
   }
   return { adjudicate, refute };
+}
+
+/** `E-` entries for `byDesign` keeps the refuter left standing, once per id. */
+export function byDesignExemptions(
+  entries: readonly LedgerEntry[],
+  candidates: readonly Candidate[],
+  existing: readonly Exemption[],
+): Exemption[] {
+  const have = new Set(existing.map((e) => e.id));
+  const byId = new Map(candidates.map((c) => [c.id, c]));
+  const out: Exemption[] = [];
+  for (const e of entries) {
+    const id = `E-${e.candidate}`;
+    const c = byId.get(e.candidate);
+    if (!c || have.has(id) || e.decision !== 'keep' || !e.byDesign) continue;
+    if (e.refute?.outcome === 'refuted') continue;
+    out.push({ id, kind: 'candidate', members: c.members.map((m) => m.id), reason: e.reason });
+    have.add(id);
+  }
+  return out;
 }
 
 const cell = (s: string) => s.replace(/\|/g, '/');
@@ -182,10 +213,15 @@ function main(): number {
     return 1;
   }
   entries.sort((a, b) => b.priority - a.priority || (a.candidate < b.candidate ? -1 : 1));
+  const existing = loadExemptions();
+  const added = byDesignExemptions(entries, candidates, existing);
+  if (added.length > 0) writeJson(join(TOOL_DIR, 'exemptions.json'), [...existing, ...added]);
   writeJson(dataPath(ROOT, 'ledger.json'), { entries });
   mkdirSync(PLANS_DIR, { recursive: true });
   writeFileSync(join(PLANS_DIR, 'P807-ledger.md'), renderLedger(entries));
-  console.log(`ledger: ${entries.length} entries (${missing.length} open)`);
+  console.log(
+    `ledger: ${entries.length} entries (${missing.length} open), ${added.length} exemptions added`,
+  );
   return 0;
 }
 

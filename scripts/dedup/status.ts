@@ -14,7 +14,14 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { dataPath, git, gitOk, ROOT, readJson, STREAMS } from './config';
 import { loadGate } from './gate';
-import { DECISIONS, type Model, REFUTE_OUTCOMES, type Shard } from './schema';
+import {
+  DECISIONS,
+  GUARD_KINDS,
+  type Guard,
+  type Model,
+  REFUTE_OUTCOMES,
+  type Shard,
+} from './schema';
 import { loadTree, type Tree, validateUnit } from './validate';
 
 export type UnitState = 'pending' | 'partial' | 'uncommitted-valid' | 'done';
@@ -107,6 +114,17 @@ export function verdictProblems(
     seen.add(id);
     if (!allowed.includes(String(e?.[field])))
       out.push(`${id}: ${field} must be one of ${allowed.join(', ')}`);
+    const guard = e?.guard as Record<string, unknown> | undefined;
+    if (
+      kind === 'adjudicate' &&
+      guard !== undefined &&
+      !(
+        GUARD_KINDS.includes(guard?.kind as Guard['kind']) &&
+        typeof guard.rule === 'string' &&
+        typeof guard.why === 'string'
+      )
+    )
+      out.push(`${id}: guard needs kind (${GUARD_KINDS.join(', ')}), rule and why`);
   }
   for (const id of ids) if (!seen.has(id)) out.push(`candidate ${id} has no entry`);
   return out;
