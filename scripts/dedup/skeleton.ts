@@ -47,7 +47,7 @@ function mainCheckoutDb(): string | undefined {
   return first ? join(first.slice(9), '.codegraph', 'codegraph.db') : undefined;
 }
 
-function openIndex(explicit: string | undefined): Database {
+export function openIndex(explicit: string | undefined): Database {
   let path = resolve(
     explicit ?? process.env.CODEGRAPH_DB ?? join(ROOT, '.codegraph', 'codegraph.db'),
   );
@@ -169,41 +169,48 @@ interface NodeRow {
   end_line: number;
 }
 
+/** Units of one file: index nodes plus regex or whole-file units, ids assigned. */
+export function fileUnits(
+  file: string,
+  lines: readonly string[],
+  db: Database,
+  indexed: ReadonlySet<string>,
+): SkeletonUnit[] {
+  const units: SkeletonUnit[] = [];
+  const isIndexed = indexed.has(file);
+  if (isIndexed && INDEXED_LANGS.has(langOf(file))) {
+    const query = db.query(
+      `select kind, name, file_path, start_line, end_line from nodes
+     where file_path = ? and kind in ('function','method','component','class','variable','constant')
+     order by start_line, start_column, end_line desc, name`,
+    );
+    for (const n of query.all(file) as NodeRow[]) {
+      // Stores are `constant` nodes in current indexes, `variable` in older ones.
+      const isStore = n.kind === 'variable' || n.kind === 'constant';
+      if (isStore && !STORE_RE.test(lines[n.start_line - 1] ?? '')) continue;
+      if (!isStore && !INDEX_KINDS.includes(n.kind)) continue;
+      units.push({
+        id: '',
+        file,
+        line: n.start_line,
+        // CodeGraph ends .vue/.astro components one past the last line.
+        end: Math.min(n.end_line, Math.max(n.start_line, lines.length)),
+        kind: isStore ? 'store' : (n.kind as SkeletonKind),
+        name: n.name,
+      });
+    }
+  }
+  units.push(...regexUnits(file, lines, isIndexed));
+  return assignIds(units);
+}
+
 function sliceSkeleton(
   slice: Slice,
   db: Database,
   indexed: ReadonlySet<string>,
   text: (file: string) => string[],
 ): SkeletonUnit[] {
-  const units: SkeletonUnit[] = [];
-  const query = db.query(
-    `select kind, name, file_path, start_line, end_line from nodes
-     where file_path = ? and kind in ('function','method','component','class','variable','constant')
-     order by start_line, start_column, end_line desc, name`,
-  );
-  for (const file of slice.files) {
-    const lines = text(file);
-    const isIndexed = indexed.has(file);
-    if (isIndexed && INDEXED_LANGS.has(langOf(file))) {
-      for (const n of query.all(file) as NodeRow[]) {
-        // Stores are `constant` nodes in current indexes, `variable` in older ones.
-        const isStore = n.kind === 'variable' || n.kind === 'constant';
-        if (isStore && !STORE_RE.test(lines[n.start_line - 1] ?? '')) continue;
-        if (!isStore && !INDEX_KINDS.includes(n.kind)) continue;
-        units.push({
-          id: '',
-          file,
-          line: n.start_line,
-          // CodeGraph ends .vue/.astro components one past the last line.
-          end: Math.min(n.end_line, Math.max(n.start_line, lines.length)),
-          kind: isStore ? 'store' : (n.kind as SkeletonKind),
-          name: n.name,
-        });
-      }
-    }
-    units.push(...regexUnits(file, lines, isIndexed));
-  }
-  return assignIds(units);
+  return slice.files.flatMap((file) => fileUnits(file, text(file), db, indexed));
 }
 
 function main(): number {

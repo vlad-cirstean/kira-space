@@ -97,7 +97,7 @@ function estimate(type: CandidateType, members: readonly CandidateMember[]): num
 const variantOf = (label: string) => label.split('.')[2] ?? '';
 
 /** At least 2 members in 2 files; a capability of feature-specific records needs 3 (pattern). */
-function capabilityKind(members: readonly CandidateMember[]): 'dup' | 'pattern' | null {
+export function capabilityKind(members: readonly CandidateMember[]): 'dup' | 'pattern' | null {
   if (members.length < 2 || new Set(members.map((m) => m.file)).size < 2) return null;
   if (members.some((m) => m.generic)) return 'dup';
   return members.length >= 3 ? 'pattern' : null;
@@ -144,7 +144,7 @@ function capabilityDrafts(ctx: Ctx, canon: Canon, records: readonly InventoryRec
   return drafts;
 }
 
-function readSignals(tree: string): SignalRecord[] {
+export function readSignals(tree: string): SignalRecord[] {
   const dir = dataPath(tree, 'signals');
   if (!existsSync(dir)) return [];
   return readdirSync(dir)

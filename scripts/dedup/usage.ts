@@ -126,10 +126,15 @@ function main(): number {
     allowPositionals: true,
   });
   if (o.log) {
-    if (!o.exp || !o.unit || !o.agent)
-      return (console.error('usage: --log needs --exp --unit --agent'), 2);
+    if (!o.exp || !o.unit || !o.agent) {
+      console.error('usage: --log needs --exp --unit --agent');
+      return 2;
+    }
     const file = findAgentFile(o.agent);
-    if (!file) return (console.error(`usage: no agent-${o.agent}.jsonl under ${PROJECTS}`), 1);
+    if (!file) {
+      console.error(`usage: no agent-${o.agent}.jsonl under ${PROJECTS}`);
+      return 1;
+    }
     const row: Spend = {
       exp: o.exp,
       unit: o.unit,
@@ -144,7 +149,10 @@ function main(): number {
   }
   if (o.audit) {
     const file = findAgentFile(o.audit);
-    if (!file) return (console.error(`usage: no agent-${o.audit}.jsonl`), 1);
+    if (!file) {
+      console.error(`usage: no agent-${o.audit}.jsonl`);
+      return 1;
+    }
     const text = readFileSync(file, 'utf8');
     const res = [...(o.forbid ?? []), ...positionals].map((p) => new RegExp(p));
     const hits = res.filter((re) => re.test(text));

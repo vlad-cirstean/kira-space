@@ -29,6 +29,19 @@ export type Decision = 'go' | 'limited' | 'no-go';
 export type PassNumbers = Record<Pass, number>;
 
 const CONFIRMED: readonly DecisionKind[] = ['merge', 'merge-partial', 'delete', 'use-library'];
+
+/** Gate rule for a confirmed cluster: actionable decision, positive net LOC, not refuted. */
+export function isConfirmed(e: LedgerEntry): boolean {
+  return (
+    e.type !== 'dead' &&
+    !e.exempt &&
+    e.refute !== null &&
+    e.refute.outcome !== 'refuted' &&
+    e.decision !== null &&
+    CONFIRMED.includes(e.decision) &&
+    e.netLoc > 0
+  );
+}
 const SIGNAL_SOURCE = /^(?:jscpd|dupl|codegraph|jaccard)/;
 const PASSES: readonly Pass[] = ['prod', 'test'];
 
@@ -291,9 +304,7 @@ function reportMode(chapterTree: string): number {
   const confirmed: Confirmed[] = [];
   for (const e of ledger) {
     const c = byId.get(e.candidate);
-    if (!c || e.type === 'dead' || e.exempt || !e.refute || e.refute.outcome === 'refuted')
-      continue;
-    if (!e.decision || !CONFIRMED.includes(e.decision) || e.netLoc <= 0) continue;
+    if (!c || !isConfirmed(e) || !e.refute) continue;
     const members = c.members.map(
       (m) => ({ lines: m.lines, pass: classOf.get(m.file) === 'test' ? 'test' : 'prod' }) as const,
     );
