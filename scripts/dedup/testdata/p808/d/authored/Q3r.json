@@ -1,0 +1,1 @@
+[{ "target": "Q3-09", "plain": "I need a handler that abandons an in-progress edit by notifying the parent, but only the first time it is triggered.", "ident": "abandonEdit" }]

@@ -1,0 +1,1 @@
+[{"target":"Q4-08","plain":"I need to read the accumulated contents of a buffer as a string while another goroutine may still be writing to it.","ident":"lockedBufferContents"}]
