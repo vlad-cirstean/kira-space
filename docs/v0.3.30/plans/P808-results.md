@@ -165,3 +165,7 @@ units), `judge`, `a` (planner runs and their `a3` twins), none for `e`.
    - `rm -rf scripts/dedup/vector/node_modules`. Delete `scripts/dedup/vector/` and its knip
      ignore too unless (d) ships an embeddings arm.
 
+
+## Deviations
+
+- Audit pattern `catalog` narrowed to the artifact path because it matched source comments; F1 run kept, not discarded.

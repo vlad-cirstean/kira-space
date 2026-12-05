@@ -25,6 +25,13 @@ test('injected context is ignored', () => {
 });
 
 test('tool result hit is caught', () => {
-  const p = auditProblems(lines(injected, explore, result('see catalog here')), 'f');
+  const p = auditProblems(lines(injected, explore, result('read testdata/ledger.json')), 'f');
   expect(p.some((x) => x.startsWith('forbidden'))).toBe(true);
+});
+
+test('source comment naming a catalog passes, catalog artifact fails', () => {
+  const ok = auditProblems(lines(explore, result('re-check against the catalog')), 'f');
+  expect(ok.filter((x) => x.startsWith('forbidden'))).toEqual([]);
+  const bad = auditProblems(lines(explore, result('cat scripts/dedup/catalog.ts')), 'f');
+  expect(bad.some((x) => x.startsWith('forbidden'))).toBe(true);
 });

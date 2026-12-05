@@ -90,7 +90,13 @@ export const promptTemplate = (name: string): string =>
 /** Leak audit patterns per experiment (`usage.ts --audit-exp`). */
 export const FORBIDDEN: Record<string, string[]> = {
   d: ['testdata/(inventory|calibration|reduce|ledger|candidates)', 'plans/P807'],
-  f: ['testdata/(verdicts|ledger|candidates|gate)', 'plans/P807', 'catalog'],
+  f: [
+    'testdata/(verdicts|ledger|candidates|gate)',
+    'plans/P807',
+    'scripts/dedup/(testdata/)?\\S*catalog',
+    'testdata/catalog',
+    'dup:catalog',
+  ],
   b: ['testdata/(inventory|calibration)'],
   a: [
     '/home/user/kira-space/(?!\\.claude/worktrees/(p808-|v0330/scripts/dedup/find\\.ts))',
