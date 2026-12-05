@@ -1,0 +1,84 @@
+[
+  {
+    "candidate": "C-3ffd2b1c",
+    "decision": "merge-partial",
+    "actionable": true,
+    "reason": "Members: exposure and setAutoExplain. Both hand-edit the connection file as text: List() then File then string Replace then SaveFile. They flip one mcp bool, mcp.enabled and mcp.auto_explain. mcpSet and setReviewed already make the same kind of edit through ConnectionFiles.Patch with configfs.NodeSet. Patch keeps comments, retries a conflict once, and NodeSet.Unset covers the default-omitted case. setAutoExplain's on branch is dead: every caller (browse_test.go:593, engine_expensive_test.go:116, expensive_test.go:306) passes false. Design: one fixture helper in dbmcpflow, mcpFlag(t, connID, key string, v bool), about 7 lines. It calls f.app.W.ConnectionFiles.Patch(connID, configfs.NodeSet{Path: []string{\"mcp\", key}, Value: v}). exposure becomes mcpFlag(f.connID, \"enabled\", on). setAutoExplain becomes mcpFlag(connID, \"auto_explain\", false). Excluded: setExplainThreshold must stay on SaveFile. explain_threshold_test.go:106 saves an out-of-range value and checks the ProblemView it gets back, which the connection-explain-threshold contract records. Patch would reject that edit with InvalidError and never save it. Its List-lookup loop then has no twin left. Excluded: setReviewed also waits on MaskReview. Excluded: mcpSet takes string values across about 40 call sites, so widening it to any is churn for no gain. netLoc about +38: 48 lines removed (19 in exposure, 29 in setAutoExplain), about 10 added (the helper and 2 one-line bodies or inlined calls).",
+    "evidence": [
+      "apps/kira-space/internal/flows/dbmcpflow/engine_modes_test.go:56-74 exposure text-replaces enabled: true/false via File+SaveFile",
+      "apps/kira-space/internal/flows/dbmcpflow/expensive_test.go:82-110 setAutoExplain text-inserts auto_explain: false via File+SaveFile; on branch unused",
+      "apps/kira-space/internal/flows/dbmcpflow/expensive_test.go:113-142 setExplainThreshold returns saved.Problem; explain_threshold_test.go:106-111 asserts a problem for 10 rows",
+      "apps/kira-space/internal/flows/dbmcpflow/review_test.go:30-39 mcpSet uses ConnectionFiles.Patch with NodeSet under mcp",
+      "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go:51-57 setReviewed uses ConnectionFiles.Patch then MaskReview.Wait",
+      "apps/kira-space/internal/connfiles/loader.go:652-663 Patch edits YAML leaves, refuses an invalid result",
+      "internal/configfs/edit.go:16-20 NodeSet has Unset",
+      "apps/kira-space/internal/connfiles/file.go:76-83 MCP.Enabled and AutoExplain fields"
+    ],
+    "confidence": 0.65,
+    "netLoc": 38,
+    "design": {
+      "location": "apps/kira-space/internal/flows/dbmcpflow (fixture helper next to mcpSet in review_test.go)"
+    }
+  },
+  {
+    "candidate": "C-f8d6dac3",
+    "decision": "merge-partial",
+    "actionable": true,
+    "reason": "The test bodies are distinct scenarios and stay: docker/gh in TestExecCLI, kubectl contexts/Secret redaction/op rows in TestExecKube, kubectl/curl/select/keep in TestExecTool. Only their setup helpers duplicate. (1) Exec rules are set the same way three times, each with a reset to an empty list: cliFixture.setRules (exec_cli_test.go:101-114), the setRules closure in TestExecKube (exec_kube_test.go:38-48), and the setRules closure in TestExecTool, whose callers add the reset by hand (exec_test.go:253-263, with t.Cleanup at each call site). fixture.patchRules (exec_restored_test.go:166-171) is the same without a reset. (2) The rule closure in exec_test.go:264-266 matches execRule at exec_cli_test.go:116-118 line for line, in the same package. (3) Each test enables exec with an inline Settings.Set ExecTool patch (exec_cli_test.go:68-71, exec_kube_test.go:33-36, exec_test.go:65-68). fixture.setExecTool already does this (e2e_exec_util_test.go:61-66). Design: one helper in dbmcpflow, (f *fixture) setExecRules(t, rules) bridge.SettingsSetArgs. It sets the rules, registers a t.Cleanup reset to empty, and returns the args so CLI and exec callers can still record their args:SettingsService.Set#key contract. Use execRule and f.setExecTool everywhere. Contract scenario names differ per file, so callers keep the contract call. netLoc about +40.",
+    "evidence": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go:101-118 cliFixture.setRules and execRule",
+      "apps/kira-space/internal/flows/dbmcpflow/exec_kube_test.go:33-48 inline ExecTool enable and setRules closure",
+      "apps/kira-space/internal/flows/dbmcpflow/exec_test.go:65-68 inline ExecTool enable",
+      "apps/kira-space/internal/flows/dbmcpflow/exec_test.go:253-266 setRules and rule closures; call sites add t.Cleanup(setRules(empty))",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go:61-66 existing fixture.setExecTool",
+      "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go:166-171 existing fixture.patchRules"
+    ],
+    "confidence": 0.65,
+    "netLoc": 40,
+    "design": {
+      "location": "apps/kira-space/internal/flows/dbmcpflow (fixture helper next to setExecTool in e2e_exec_util_test.go)"
+    }
+  },
+  {
+    "candidate": "C-9602eb3a",
+    "decision": "keep",
+    "actionable": false,
+    "reason": "The tests check different behavior. TestCheckoutDirtyAutostash runs a blocked preflight, turns the autostash setting on, then checks the checkout result, the stash entry tagged with main, the contract snapshots and the ops log. TestCheckoutPreflightGoesStale has two subtests about a preflight going stale: the tree turns clean, so no empty stash is made; an outside merge makes the op refuse. The shared part is the setup: about 7 lines that build a dirty tree on main with a diverged branch. Even that differs: branch name, file content, and an untracked u.txt in one. The setup in preflight_test.go is already a local closure used by both subtests. Sharing it across files saves about 5 lines and couples the scenarios. Not worth merging.",
+    "evidence": [
+      "apps/kira-space/internal/flows/gitflow/ops_local_test.go:27-84 autostash checkout with settings, stash.list and ops log",
+      "apps/kira-space/internal/flows/gitflow/preflight_test.go:17-84 stale preflight, clean-tree and outside-merge subtests"
+    ],
+    "confidence": 0.75,
+    "netLoc": 0,
+    "byDesign": false
+  },
+  {
+    "candidate": "C-d56809a8",
+    "decision": "not-duplicate",
+    "actionable": false,
+    "reason": "The overlap is only the rig idiom: newRig, open the repo, r.setSettings, then one call. Both already go through the shared helpers in helpers_test.go (setSettings, call). The tests cover different features with different assertions. One checks that graph.loadMore uses the stored page size. The other checks that remote.pullPreflight uses the stored pull strategy over the git config. Nothing is left to factor out.",
+    "evidence": [
+      "apps/kira-space/internal/flows/gitflow/graphstream_test.go:130-141 page size via graph.loadMore/graph.status",
+      "apps/kira-space/internal/flows/gitflow/remote_guard_test.go:136-148 pull strategy via remote.pullPreflight",
+      "apps/kira-space/internal/flows/gitflow/helpers_test.go:56-59 shared rig.setSettings"
+    ],
+    "confidence": 0.9,
+    "netLoc": 0
+  },
+  {
+    "candidate": "C-20e5740d",
+    "decision": "merge-partial",
+    "actionable": true,
+    "reason": "Members: tabClose.ts find, which reuses findHttpRequestTab and findGrpcRequestTab. find repeats both finders' lookup, a useTabsStore().tabs.find by id and then a narrowing with asHttpRequestTab or asGrpcRequestTab. Its body can be findHttpRequestTab(tabId) ?? findGrpcRequestTab(tabId), imported from '../tabs'. Sibling state modules (collections.ts, curl.ts, raw.ts, variables.ts) already import '../tabs', and tabs.ts imports only state/variablesMatrix, which does not import tabClose, so no import cycle. The two finders stay: each serves its own typed callers in httprequest and grpcrequest views. Behavior is the same apart from a second linear scan when the tab is gRPC, which is negligible. netLoc about +1, with the asHttpRequestTab and asGrpcRequestTab imports dropped from tabClose. Small gain; low confidence that it is worth a change.",
+    "evidence": [
+      "apps/kira-space/frontend/src/studio/api/state/tabClose.ts:51-54 find narrows http ?? grpc over useTabsStore().tabs",
+      "apps/kira-space/frontend/src/studio/api/tabs.ts:163-169 findHttpRequestTab and findGrpcRequestTab do the same lookup per kind",
+      "apps/kira-space/frontend/src/state/tabDomain.ts:422-428 asHttpRequestTab/asGrpcRequestTab"
+    ],
+    "confidence": 0.5,
+    "netLoc": 1,
+    "design": {
+      "location": "apps/kira-space/frontend/src/studio/api/state/tabClose.ts reusing ../tabs finders"
+    }
+  }
+]

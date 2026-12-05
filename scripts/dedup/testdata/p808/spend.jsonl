@@ -1,0 +1,4 @@
+{"exp":"f","unit":"f:F2","agent":"a4560f838efdbc3ed.output","model":"claude-opus-5-5","fresh":154975,"total":1215558,"steps":10,"seconds":60}
+{"exp":"f","unit":"f:F1","agent":"a976d6b0399e486fa.output","model":"claude-opus-5-5","fresh":160061,"total":1103779,"steps":9,"seconds":70}
+{"exp":"f","unit":"f:F3","agent":"af98395c27aa5d9cd.output","model":"claude-opus-5-5","fresh":183163,"total":2799501,"steps":20,"seconds":128}
+{"exp":"f","unit":"f:F4","agent":"a19051325b6256677.output","model":"claude-opus-5-5","fresh":180446,"total":1588547,"steps":12,"seconds":93}

@@ -1,0 +1,78 @@
+[
+  {
+    "candidate": "C-8edc41d0",
+    "decision": "delete",
+    "actionable": true,
+    "reason": "Only one pair duplicates. TestGraphStreamCreditBackpressure asserts the credit invariant: no chunk beyond granted credit, and one more credit releases one more chunk. TestGitGraphPlane's 'Credit 1' section asserts the same thing on the same harness, through Next, Quiet(300ms), Credit(1) and Next, and its later cancel and redial steps build on that stream. Delete the standalone test. TestGraphWalksArePrivatePerConnection checks per-connection walk isolation of loadMore, status and refresh. TestStalledStreamBlocksOnlyItsOwnConnection checks that a zero-credit stream blocks only its own connection's graph.loadMore. Neither repeats another member, so keep both.",
+    "evidence": [
+      "apps/kira-space/internal/flows/gitflow/graph_plane_test.go:58-68 credit-1 stream holds the second chunk until Credit(1)",
+      "apps/kira-space/internal/flows/gitflow/graphstream_test.go:96-127 credit-2 stream holds the third chunk until Credit(1)",
+      "apps/kira-space/internal/flows/gitflow/graphstream_test.go:65-94 walk privacy across connections, distinct",
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go:90-123 stalled stream blocks own loadMore, other connection proceeds, distinct",
+      "apps/kira-space/internal/graphplane/plane.go:175-194 single creditGate.acquire path both tests exercise"
+    ],
+    "design": {
+      "location": "apps/kira-space/internal/flows/gitflow (remove TestGraphStreamCreditBackpressure from graphstream_test.go)",
+      "api": "none; coverage stays in TestGitGraphPlane"
+    },
+    "netLoc": 32,
+    "byDesign": false,
+    "confidence": 0.6
+  },
+  {
+    "candidate": "C-5afed03b",
+    "decision": "keep",
+    "actionable": false,
+    "reason": "Both tests share a table-driven refusal loop: callTool, check IsError and the substring, check for no secret leak, then empty queue and unchanged notes. Each feeds that loop distinct cases. Kept-params refusals check placeholder count, named placeholders, object and mixed values and secret params. Query-select errors check jq syntax, keep names, explain and mode, and the test then runs further post-statement failure scenarios. Extracting the about 15 shared lines into one helper saves roughly 10 lines net. Other dbmcpflow refusal loops (exec_test.go, exec_kept_test.go, exec_cli_test.go) differ in shape and would not fit it. The test intent is not duplicated, and the saving is too small to justify the indirection.",
+    "evidence": [
+      "apps/kira-space/internal/flows/dbmcpflow/kept_params_test.go:198-228 kept-params refusal table and post-checks",
+      "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go:327-349 select/keep refusal table and post-checks",
+      "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go:351-387 post-run failure scenarios unique to select"
+    ],
+    "netLoc": 10,
+    "byDesign": false,
+    "confidence": 0.6
+  },
+  {
+    "candidate": "C-90751ac3",
+    "decision": "not-duplicate",
+    "actionable": false,
+    "reason": "The two tests share only rig setup (newRig, NewRepo, Commit, open) and the wireErr helper. TestRepoDeletedWhileOpen checks that a removed repo dir yields classified errors without raw process text across status, refs, stash, op.run and repo.open. TestUnservedOpKindIsRefused checks that an unknown op kind yields E_UNKNOWN_METHOD naming the kind. They test different behaviors and their assertions do not overlap.",
+    "evidence": [
+      "apps/kira-space/internal/flows/gitflow/errors_test.go:19-48",
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go:78-88"
+    ],
+    "netLoc": 0,
+    "byDesign": false,
+    "confidence": 0.9
+  },
+  {
+    "candidate": "C-4f3e54b6",
+    "decision": "not-duplicate",
+    "actionable": false,
+    "reason": "The two tests share already-extracted helpers (upd, ins, del, guarded, wantRows, MutateWire, contractMask), not logic. TestGridMutateChangeSet covers the studio-grid-mutate contract. It runs on a quoted table and checks preview quoting, a PK violation rolling back the whole plan, composite keys, delete-all then insert, and the typed guarded plan. TestGridPasteNullAndEmpty covers the studio-grid-paste contract. It checks NULL-versus-empty per column type and whitespace preservation on a NOT NULL column. Each pairs with its own UI half and contract scenario.",
+    "evidence": [
+      "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go:52-141 contract studio-grid-mutate",
+      "apps/kira-space/internal/flows/dbflow/grid_paste_test.go:13-52 contract studio-grid-paste",
+      "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go:16-45 shared helpers already factored"
+    ],
+    "netLoc": 0,
+    "byDesign": false,
+    "confidence": 0.85
+  },
+  {
+    "candidate": "C-5d234a0d",
+    "decision": "keep",
+    "actionable": false,
+    "reason": "These are one-line TanStack Query key factories, each with its own prefix and argument shape. listKey and snapshotKey close over the history domain and the tab/item scope rule (itemId ? '' : tabId). apiFileKey nests under apiConfigKey so that invalidating apiConfigKey covers it. reconcileTree and reconcileEnvironments match on these exact prefix positions (queryKey[1], queryKey[2]). A generic key builder or a query-key-factory dependency would replace six readable one-liners without removing any logic. This is the idiomatic TanStack pattern the Frontend rules already call for.",
+    "evidence": [
+      "apps/kira-space/frontend/src/studio/api/state/apiFileQueries.ts:9",
+      "apps/kira-space/frontend/src/studio/api/state/apiQueries.ts:30-41",
+      "apps/kira-space/frontend/src/studio/api/state/apiQueries.ts:178-224 reconcilers depend on key positions",
+      "apps/kira-space/frontend/src/studio/api/state/history.ts:46-59 domain-closed keys with scope rule"
+    ],
+    "netLoc": 0,
+    "byDesign": true,
+    "confidence": 0.85
+  }
+]
