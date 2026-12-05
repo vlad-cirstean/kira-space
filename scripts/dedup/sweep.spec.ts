@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   clusterGroups,
-  dedupeRanges,
+  dropOverlaps,
   type Group,
   overlapShare,
   overlapsRef,
@@ -23,7 +23,7 @@ describe('overlap', () => {
   });
 
   test('dedupe keeps the longer of a pair', () => {
-    const kept = dedupeRanges([r('a', 20, 30), r('a', 1, 100), r('a', 200, 210)]);
+    const kept = dropOverlaps([r('a', 20, 30), r('a', 1, 100), r('a', 200, 210)]);
     expect(kept).toEqual([r('a', 1, 100), r('a', 200, 210)]);
   });
 });

@@ -12,7 +12,14 @@ import { Database } from 'bun:sqlite';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { type Draft, finalize, loadCandidates, readSignals, syntheticMember } from './candidates';
+import {
+  chunk,
+  type Draft,
+  finalize,
+  loadCandidates,
+  readSignals,
+  syntheticMember,
+} from './candidates';
 import { dataPath, PLANS_DIR, ROOT, readJson, resolveRev, writeJson } from './config';
 import { type Exemption, loadExemptions, pathExemptions } from './exempt';
 import type { LedgerEntry } from './ledger';
@@ -53,7 +60,7 @@ export function overlapShare(a: Range, b: Range): number {
 export const overlaps = (a: Range, b: Range): boolean => overlapShare(a, b) >= OVERLAP_SHARE;
 
 /** Keeps the longer range of every overlapping pair. */
-export function dedupeRanges<M extends Range>(members: readonly M[]): M[] {
+export function dropOverlaps<M extends Range>(members: readonly M[]): M[] {
   const kept: M[] = [];
   const bySize = [...members].sort(
     (a, b) =>
@@ -80,7 +87,7 @@ export function clusterGroups<M extends Range>(
   const parent = groups.map((_, i) => i);
   const sets = groups.map((g) => ({
     sources: new Set(g.sources),
-    members: dedupeRanges(g.members),
+    members: dropOverlaps(g.members),
   }));
   const find = (i: number): number => {
     while (parent[i] !== i) {
@@ -112,7 +119,7 @@ export function clusterGroups<M extends Range>(
     const ra = find(a);
     const rb = find(b);
     if (ra === rb) continue;
-    const members = dedupeRanges([...sets[ra].members, ...sets[rb].members]);
+    const members = dropOverlaps([...sets[ra].members, ...sets[rb].members]);
     if (members.length > cap) continue;
     parent[rb] = ra;
     sets[ra] = { sources: new Set([...sets[ra].sources, ...sets[rb].sources]), members };
@@ -357,16 +364,6 @@ function uiTrack(ctx: Ctx, signals: readonly SignalRecord[], resolveMember: Reso
   };
 }
 
-/** Chunks of at most 25 by file, so one family or package never makes a 100-member candidate. */
-function chunks(ms: CandidateMember[]): CandidateMember[][] {
-  const sorted = [...ms].sort((a, b) =>
-    a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line,
-  );
-  const out: CandidateMember[][] = [];
-  for (let i = 0; i < sorted.length; i += MAX_MEMBERS) out.push(sorted.slice(i, i + MAX_MEMBERS));
-  return out;
-}
-
 function libraryTrack(
   ctx: Ctx,
   signals: readonly SignalRecord[],
@@ -378,7 +375,7 @@ function libraryTrack(
     const rolled = s.members.filter((m) => m.class === 'prod' && m.handRolled === true);
     const live = liveMembers(ctx, rolled, 1, dropped);
     if (!live) continue;
-    for (const part of chunks(uniqueMembers(live.map(resolveMember)))) {
+    for (const part of chunk(uniqueMembers(live.map(resolveMember)))) {
       drafts.push({
         type: 'library',
         capability: null,
@@ -421,7 +418,7 @@ function deadTrack(
   const drafts: Draft[] = [];
   for (const rows of byDir.values()) {
     const testOnly = new Map(rows.map((r) => [r.m.id, r.testOnly]));
-    for (const part of chunks(uniqueMembers(rows.map((r) => r.m)))) {
+    for (const part of chunk(uniqueMembers(rows.map((r) => r.m)))) {
       drafts.push({
         type: 'dead',
         capability: null,

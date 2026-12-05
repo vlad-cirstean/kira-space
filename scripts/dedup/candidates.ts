@@ -104,7 +104,7 @@ function capabilityKind(members: readonly CandidateMember[]): 'dup' | 'pattern' 
 }
 
 /** Chunks of at most 25 sorted by language and file; a stub chunk joins its predecessor. */
-function chunk(members: readonly CandidateMember[]): CandidateMember[][] {
+export function chunk(members: readonly CandidateMember[]): CandidateMember[][] {
   const sorted = [...members].sort((a, b) =>
     `${a.file.split('.').pop()}\0${a.file}`.localeCompare(`${b.file.split('.').pop()}\0${b.file}`),
   );
