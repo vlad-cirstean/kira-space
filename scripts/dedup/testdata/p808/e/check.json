@@ -1,0 +1,8 @@
+{
+  "files": 5198,
+  "units": 30917,
+  "clean": { "dirtyFiles": 0, "totalMs": 138 },
+  "edited5Warm": { "dirtyFiles": 5, "stale": 5, "syncMs": 846, "totalMs": 990 },
+  "edited5FirstSync": { "dirtyFiles": 5, "stale": 5, "syncMs": 8688, "totalMs": 8827 },
+  "note": "warm = CodeGraph index already synced to the working tree; first run after edits pays the sync"
+}
