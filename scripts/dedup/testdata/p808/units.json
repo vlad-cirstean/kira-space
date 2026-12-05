@@ -120,66 +120,6 @@
     ]
   },
   {
-    "unit": "a:author1",
-    "paths": [
-      "scripts/dedup/testdata/p808/a/authored/author1.json"
-    ],
-    "model": "sonnet",
-    "exp": "a",
-    "stream": "B",
-    "steps": [
-      "case"
-    ]
-  },
-  {
-    "unit": "a:author2",
-    "paths": [
-      "scripts/dedup/testdata/p808/a/authored/author2.json"
-    ],
-    "model": "sonnet",
-    "exp": "a",
-    "stream": "C",
-    "steps": [
-      "case"
-    ]
-  },
-  {
-    "unit": "a:author3",
-    "paths": [
-      "scripts/dedup/testdata/p808/a/authored/author3.json"
-    ],
-    "model": "sonnet",
-    "exp": "a",
-    "stream": "D",
-    "steps": [
-      "case"
-    ]
-  },
-  {
-    "unit": "a:author4",
-    "paths": [
-      "scripts/dedup/testdata/p808/a/authored/author4.json"
-    ],
-    "model": "sonnet",
-    "exp": "a",
-    "stream": "A",
-    "steps": [
-      "case"
-    ]
-  },
-  {
-    "unit": "a:author5",
-    "paths": [
-      "scripts/dedup/testdata/p808/a/authored/author5.json"
-    ],
-    "model": "sonnet",
-    "exp": "a",
-    "stream": "B",
-    "steps": [
-      "case"
-    ]
-  },
-  {
     "unit": "e:refresh-sonnet",
     "paths": [
       "scripts/dedup/testdata/p808/e/refresh-sonnet.jsonl"
@@ -457,6 +397,66 @@
     "stream": "D",
     "steps": [
       "d"
+    ]
+  },
+  {
+    "unit": "a:author1",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/authored/author1.json"
+    ],
+    "model": "sonnet",
+    "exp": "a",
+    "stream": "A",
+    "steps": [
+      "case"
+    ]
+  },
+  {
+    "unit": "a:author2",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/authored/author2.json"
+    ],
+    "model": "sonnet",
+    "exp": "a",
+    "stream": "B",
+    "steps": [
+      "case"
+    ]
+  },
+  {
+    "unit": "a:author3",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/authored/author3.json"
+    ],
+    "model": "sonnet",
+    "exp": "a",
+    "stream": "C",
+    "steps": [
+      "case"
+    ]
+  },
+  {
+    "unit": "a:author4",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/authored/author4.json"
+    ],
+    "model": "sonnet",
+    "exp": "a",
+    "stream": "D",
+    "steps": [
+      "case"
+    ]
+  },
+  {
+    "unit": "a:author5",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/authored/author5.json"
+    ],
+    "model": "sonnet",
+    "exp": "a",
+    "stream": "A",
+    "steps": [
+      "case"
     ]
   }
 ]
