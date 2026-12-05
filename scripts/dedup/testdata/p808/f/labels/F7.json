@@ -1,0 +1,80 @@
+[
+  {
+    "candidate": "C-7ca06739",
+    "decision": "merge-partial",
+    "actionable": true,
+    "confidence": 0.7,
+    "byDesign": false,
+    "members": ["apps/kira-space/internal/flows/gitflow/complete_test.go#TestCredentialPrompt@92"],
+    "reason": "The three tests cover different scenarios and stay separate: a remote.run fetch with a wrong then a right secret (complete suite), an ADE Refresh with right, wrong and dismissed prompts plus stale/empty Provide checks, and a deleteRemoteBranch cancel then success. They already share the answer/answerLogin helpers. The real duplicate is setup. TestCredentialPrompt builds its own git-http-backend CGI server behind basic auth (backend lookup, Stat/Skip, cgi.Handler, httptest server), which repeats the same package's smartHTTP helper that the other two members call. Swap those lines for `url, _ := smartHTTP(t, root, \"alice\", \"s3cret\")` and use url+\"/repo.git\". Behavior diffs, all resolved: smartHTTP finds the backend with `git --exec-path` instead of LookPath plus a hard-coded fallback; it fails where the old code skipped when the binary is missing, but the normal suite already needs it through TestHTTPRemoteCredentialPrompt; it uses net.Listen tcp4 instead of httptest, which has no effect here; it also counts challenges, which the caller ignores. The goroutine-plus-channel run closures in complete_test and remote_test look alike, but they are 6 lines each with different params and return shapes, so not worth a helper.",
+    "design": {
+      "location": "apps/kira-space/internal/flows/gitflow/credential_test.go smartHTTP (existing helper, same package)",
+      "api": "reuse smartHTTP(t, root, user, pass) (url string, challenges *atomic.Int32)",
+      "netLoc": 16
+    },
+    "evidence": [
+      "apps/kira-space/internal/flows/gitflow/complete_test.go:104-120 inline git-http-backend + basic-auth httptest server",
+      "apps/kira-space/internal/flows/gitflow/credential_test.go:21-46 smartHTTP does the same (cgi.Handler, GIT_PROJECT_ROOT, GIT_HTTP_EXPORT_ALL, Basic realm challenge)",
+      "apps/kira-space/internal/flows/gitflow/credential_test.go:116 TestHTTPRemoteCredentialPrompt calls smartHTTP",
+      "apps/kira-space/internal/flows/gitflow/remote_test.go:391 TestDeleteRemoteBranchCredentialCancel calls smartHTTP",
+      "apps/kira-space/internal/flows/gitflow/complete_test.go:136-155 vs credential_test.go:131-194 vs remote_test.go:406-436: different ops and assertions"
+    ]
+  },
+  {
+    "candidate": "C-d4af29e7",
+    "decision": "keep",
+    "actionable": false,
+    "confidence": 0.6,
+    "byDesign": false,
+    "reason": "All three are Pinia setup stores with the same persist pattern: state, then useDebounceFn(TIMING.persist), then fireAndForget(control.X). That shared part already comes from libraries and helpers (VueUse useDebounceFn, workbench fireAndForget, hydrateThenSubscribe). What is left is one concern per store. useModeStore holds the window's module, writes it through windowsSetMode, and flushes on close through onFlushBeforeClose; it has no hydrate subscription. useLayoutStore holds the shared Layout schema's panel and per-mode sizes, merges patches and keeps local edits over echoes. useAdeLayoutStore holds the Space-only panel.ade.width slice, kept apart on purpose because the shared Layout type carries only panels both apps use. Folding adeLayout into layout would mean widening the store's typed state past the shared schema, and the stores would not get smaller. Mode is a different subsystem, and CLAUDE.md wants one store per concern. No merge.",
+    "evidence": [
+      "apps/kira-space/frontend/src/state/mode.ts:11-43 window mode via control.windowsSetMode + flush-before-close",
+      "apps/kira-space/frontend/src/state/layout.ts:16-96 shared Layout, pendingPatch merge, applyRemote keeps local",
+      "apps/kira-space/frontend/src/state/adeLayout.ts:10-14 comment: Space-only slice, shared Layout schema carries only common panels",
+      "packages/shared/domain/layout.ts:55-62 defaultLayout has no ade panel"
+    ]
+  },
+  {
+    "candidate": "C-59bd0957",
+    "decision": "not-duplicate",
+    "actionable": false,
+    "confidence": 0.8,
+    "byDesign": false,
+    "reason": "The members only share the quote-doubling idea. quoteIdent (browse.go) builds a quoted identifier for the display and EXPLAIN preview: backtick, or a double quote for postgres/sqlite, with the quote char doubled. skipQuoted (render.go) is a lexer step in tokenizeSQL that returns the index past a quoted run with doubled-closer escapes. One produces text and the other scans it, so neither can replace the other. A side note, not part of this pair: quoteIdent overlaps adapters.QuoteIdentDouble and QuoteIdentBacktick. Those panic on NUL, which is only safe inside RunOp's recover, and neither does ClickHouse backslash escaping. So switching to them is not a clean use-library either.",
+    "evidence": [
+      "apps/kira-space/internal/dbmcp/browse.go:174-180 quoteIdent builds a quoted identifier",
+      "apps/kira-space/internal/dbmcp/render.go:563-576 skipQuoted returns an index past a quoted run",
+      "apps/kira-space/internal/dbmcp/render.go:536-546 tokenizeSQL is skipQuoted's only caller",
+      "apps/kira-space/internal/adapters/sqltext.go:26-39 QuoteIdentDouble/Backtick panic on NUL"
+    ]
+  },
+  {
+    "candidate": "C-786a8d09",
+    "decision": "keep",
+    "actionable": false,
+    "confidence": 0.55,
+    "byDesign": false,
+    "reason": "Both functions dedupe a string slice and keep order. dedupe uses a seen map and returns a non-nil empty slice, which ReviewedColumns' 'never nil' contract relies on. distinctNames uses an O(n^2) slices.Contains, bounded by maxParamEntries=64, and returns nil when the input is empty. One generic helper returning a non-nil slice would serve both callers, since distinctNames' callers only call len and range. But the two live in unrelated packages (connfiles, dbmcp). The repo has no shared slice-utility package, the stdlib slices package has no order-preserving dedupe, and samber/lo is not a dependency. A new package for one 10-line function costs about what it saves, roughly 19 lines removed against 12 added, so keep.",
+    "evidence": [
+      "apps/kira-space/internal/connfiles/file.go:128-138 dedupe map-based, non-nil result",
+      "apps/kira-space/internal/connfiles/file.go:208-214 ReviewedColumns 'never nil'",
+      "apps/kira-space/internal/dbmcp/kept_params.go:168-176 distinctNames O(n^2), nil on empty",
+      "apps/kira-space/internal/dbmcp/kept_params.go:18 maxParamEntries = 64"
+    ]
+  },
+  {
+    "candidate": "C-60c03156",
+    "decision": "keep",
+    "actionable": false,
+    "confidence": 0.75,
+    "byDesign": false,
+    "reason": "The shared steps are already factored into helpers in exemption_test.go and used by all four tests: exemptionID, exemptAsync, decodeExemption, f.items, f.answerItems and wait. What remains is a 3-4 line call sequence, and each test asserts something different. Browse uses browse_table through browseAsync with the fakeBrowseLimit fixture and also checks the different-call refusal. Approved checks the refusal text, contract snapshots and that a replayed id is refused. Denied checks that a delete did not run (noteCount). The timeout test uses the real statement_timeout through timeoutFixture and checks duration and refusal on retry. A combined requestExemption helper would save about 2 lines per test, and only for the run_query members, not browse. Not worth merging.",
+    "evidence": [
+      "apps/kira-space/internal/flows/dbmcpflow/exemption_test.go:53-113 shared helpers newExemptionFixture/exemptionID/exemptAsync/decodeExemption",
+      "apps/kira-space/internal/flows/dbmcpflow/browse_test.go:497-534 browse_table via browseAsync, fakeBrowseLimit, mismatch check",
+      "apps/kira-space/internal/flows/dbmcpflow/exemption_test.go:127-160 approve + contracts + replay",
+      "apps/kira-space/internal/flows/dbmcpflow/exemption_test.go:167-184 deny + noteCount",
+      "apps/kira-space/internal/flows/dbmcpflow/timeout_test.go:158-188 real timeout, duration and re-refusal"
+    ]
+  }
+]

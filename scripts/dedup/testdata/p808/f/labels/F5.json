@@ -1,0 +1,87 @@
+[
+  {
+    "candidate": "C-2d567cee",
+    "decision": "use-library",
+    "actionable": true,
+    "reason": "All four members are one-line pointer-to-value helpers. sp in dbflow duplicates ptr from the same package (dbflow/helpers_test.go:23): sp(s) is ptr[string](s). The three generic ptr[T] copies sit in separate _test packages (dbflow, dbmcpflow, gitflow_test). go.mod declares go 1.27.3, and since Go 1.26 the builtin new accepts an expression (new(v) returns *T holding v). That covers every call: no caller passes an explicit type argument (grep 'ptr\\[' finds only the definitions), so new(x) infers the same T that ptr(x) did. Replace ptr(...) and sp(...) with new(...) and delete all four definitions. No shared helper package is needed. Fallback if the builtin form is not adopted: delete sp and use dbflow's ptr, and keep the per-package ptr copies, since a test helper has no shared home across test packages.",
+    "design": {
+      "location": "builtin new(expr) (Go 1.26+) at each call site; no new package",
+      "api": "new(v) in place of ptr(v) / sp(v)"
+    },
+    "netLoc": 4,
+    "byDesign": false,
+    "confidence": 0.7,
+    "evidence": [
+      "apps/kira-space/internal/flows/dbflow/grid_clipboard_test.go:16-21 sp used only for the hostileCells literal",
+      "apps/kira-space/internal/flows/dbflow/helpers_test.go:23 func ptr[T any](v T) *T { return &v } (same package as sp)",
+      "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go:34 identical generic ptr, 39 ptr( call sites in package",
+      "apps/kira-space/internal/flows/gitflow/ops_local_test.go:144 identical generic ptr, 2 call sites",
+      "go.mod:3 go 1.27.3"
+    ]
+  },
+  {
+    "candidate": "C-15d50918",
+    "decision": "merge-partial",
+    "actionable": true,
+    "reason": "All eleven members json.Unmarshal an approval item payload in a test helper. decodeKept, decodeSelectPayload and payloadOf have the same body (var pl T; Unmarshal(it.Payload); t.Fatal; return), differing only in T. A generic decodePayload[T any](t, raw []byte) T in dbmcpflow replaces all three. Their 24 call sites become decodePayload[keptPayload](t, it.Payload) and the like. execReviewItem, decodeExemption and cardNotes keep their extra checks (kind/reason guard, .Notes projection) but shrink to a guard plus a call to the generic helper. Keep the rest as written. decodeItem post-processes into pendingReq (stage, request-ID trimming). e6ExpiryOf concatenates two kept lists. firstStage checks for a nil stage and that argv is absent. fields and nestedFields decode into map[string]any to pick keys by path. Each holds logic the generic decode does not cover.",
+    "design": {
+      "location": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go",
+      "api": "func decodePayload[T any](t testing.TB, raw []byte) T",
+      "members_merged": ["decodeKept", "decodeSelectPayload", "payloadOf"],
+      "members_reusing_helper": ["execReviewItem", "decodeExemption", "cardNotes"],
+      "members_kept": ["decodeItem", "e6ExpiryOf", "fields", "nestedFields", "firstStage"]
+    },
+    "netLoc": 18,
+    "byDesign": false,
+    "confidence": 0.65,
+    "evidence": [
+      "apps/kira-space/internal/flows/dbmcpflow/kept_params_test.go:39-46 decodeKept: plain Unmarshal into keptPayload",
+      "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go:55-62 decodeSelectPayload: same body, querySelectPayload",
+      "apps/kira-space/internal/flows/dbmcpflow/review_test.go:84-91 payloadOf: same body, reviewPayload",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go:135-145 execReviewItem: kind guard then same decode",
+      "apps/kira-space/internal/flows/dbmcpflow/exemption_test.go:107-117 decodeExemption: kind/reason guard then same decode",
+      "apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go:39-46 cardNotes: decode viewPayload, return Notes",
+      "apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go:25-35 firstStage: extra nil-stage and argv checks",
+      "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go:24-42 decodeItem: builds pendingReq, derives Stage",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_kept_expiry_test.go:45-64 e6ExpiryOf: concatenates two kept lists",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_review_request_test.go:21-54 fields/nestedFields: map[string]any key picking"
+    ]
+  },
+  {
+    "candidate": "C-4a30b35c",
+    "decision": "not-duplicate",
+    "actionable": false,
+    "reason": "The helpers share only a seeding role. kafkaProduce builds n keyed kgo.Records and calls ProduceSync on a franz-go client. sqsRig.send sends one message body with the AWS SQS SDK SendMessage and returns the MessageId. The clients, APIs, inputs and return values all differ. Nothing shared remains to merge beyond the t.Helper / t.Fatalf shape.",
+    "byDesign": false,
+    "confidence": 0.9,
+    "evidence": [
+      "apps/kira-space/internal/flows/dbflow/kafka_browse_test.go:39-48 kgo.Record batch via fx.Client.ProduceSync",
+      "apps/kira-space/internal/flows/dbflow/sqs_test.go:54-61 r.fx.Client.SendMessage, returns MessageId"
+    ]
+  },
+  {
+    "candidate": "C-baa8f998",
+    "decision": "not-duplicate",
+    "actionable": false,
+    "reason": "Both tests use the same engineTest/engineConn/setup harness, which is already shared. The scenarios differ. NoExplain runs on mongodb and redis only and checks that explain:true is refused, that reads are never expensive and that expensiveRows is 0. KeptParams runs on every engine with a per-kind SQL table and checks parameter binding of kept text and list values, injection safety and the takes-no-params refusal on non-SQL kinds. The similarity score comes from the harness calls, not from repeated logic.",
+    "byDesign": false,
+    "confidence": 0.85,
+    "evidence": [
+      "apps/kira-space/internal/flows/dbmcpflow/engine_expensive_test.go:138-158 explain refusal and expensiveRows on mongodb/redis",
+      "apps/kira-space/internal/flows/dbmcpflow/engine_kept_test.go:46-90 kept param binding across SQL engines via keptSQLByKind"
+    ]
+  },
+  {
+    "candidate": "C-e247aff7",
+    "decision": "not-duplicate",
+    "actionable": false,
+    "reason": "All three call commit.detail through the shared call[T] helper, which is the only common pattern. Each builds its own repo shape and checks different behavior. TestCopyValues checks that subject, body and trailers rebuild git %B, that NFC and NFD paths stay distinct, and the git-copy-values contract. TestCommitDetailAndDiff compares name-status, hunks, binary bodies, file.read and file.goToTarget against git. TestCommitDetailMergeParentSelector checks that parentIndex changes the file list and that an out-of-range index gives E_BAD_REQUEST. Merging them would only join unrelated scenarios.",
+    "byDesign": false,
+    "confidence": 0.85,
+    "evidence": [
+      "apps/kira-space/internal/flows/gitflow/copy_values_test.go:14-72 message/trailer rebuild and NFC/NFD paths",
+      "apps/kira-space/internal/flows/gitflow/detail_test.go:62-174 name-status, hunks, binary, file.read, goToTarget vs git",
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go:48-76 merge parentIndex selection and bad-index error"
+    ]
+  }
+]
