@@ -1,0 +1,4 @@
+[
+{"case":"N03","focus":"Prove that a connection marked read-only is enforced by the backend, not just by disabled UI buttons. A file-based SQL database holds two rows. Grid edits (update, insert, delete) and console writes (insert, drop) must each be refused with a wire error, leaving the data unchanged for another client, while a plain read still succeeds. Refusals are recorded as a shared contract."},
+{"case":"N04","focus":"Verify temporary variables kept by one command-execution call and reused in later calls. A call stores a value from a response; a later request substitutes it, with the approval card showing a preview and the server receiving the exact value. Cover clearing while waiting, malformed or unsafe references being refused before anything is sent, scope isolation, listing without leaking values, allow rules, and hidden secret values."}
+]
