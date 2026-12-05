@@ -3,15 +3,16 @@
  * Index of the shared primitives the repo already guards, for planners and reviewers doing a reuse
  * search. Usage: bun run dup:primitives. Prints to stdout, never committed: generated from the
  * guards themselves (U rules, N rules, families, workbench behaviour exports) so it cannot drift.
+ * `--root <dir>` reads the guards of another checkout (a replay case worktree); a missing guard
+ * file leaves its section empty.
  */
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 import { ROOT } from './config';
 import { FAMILIES } from './families';
 
-const UI_GUARDS = join(ROOT, 'scripts', 'check-ui-primitives.sh');
-const CONVENTIONS = join(ROOT, 'scripts', 'check-conventions.ts');
-const BEHAVIOUR = join(ROOT, 'packages', 'workbench', 'src', 'behaviour');
+const read = (path: string): string => (existsSync(path) ? readFileSync(path, 'utf8') : '');
 
 /** `U<n>` ids with their message, from the `id@@files@@exempt@@message@@regex` heredoc. */
 export function uiRules(script: string): { id: string; message: string; owners: string }[] {
@@ -37,12 +38,14 @@ export function conventionRules(source: string): { id: string; text: string }[] 
   return out;
 }
 
-function behaviourExports(): string[] {
-  return readdirSync(BEHAVIOUR)
+function behaviourExports(root: string): string[] {
+  const dir = join(root, 'packages', 'workbench', 'src', 'behaviour');
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
     .filter((n) => n.endsWith('.ts') && !n.endsWith('.spec.ts'))
     .sort()
     .flatMap((n) => {
-      const src = readFileSync(join(BEHAVIOUR, n), 'utf8');
+      const src = readFileSync(join(dir, n), 'utf8');
       const names = [
         ...src.matchAll(/^export (?:async )?(?:function|const|class|interface|type) (\w+)/gm),
       ].map((m) => m[1]);
@@ -51,14 +54,16 @@ function behaviourExports(): string[] {
 }
 
 function main(): number {
+  const { values: o } = parseArgs({ options: { root: { type: 'string' } } });
+  const root = resolve(o.root ?? ROOT);
   const out = [
     '# UI primitives (scripts/check-ui-primitives.sh): rule, rule message [owner files]',
   ];
-  for (const r of uiRules(readFileSync(UI_GUARDS, 'utf8'))) {
+  for (const r of uiRules(read(join(root, 'scripts', 'check-ui-primitives.sh')))) {
     out.push(`${r.id} ${r.message}${r.owners ? ` [${r.owners}]` : ''}`);
   }
   out.push('', '# Conventions (scripts/check-conventions.ts)');
-  for (const r of conventionRules(readFileSync(CONVENTIONS, 'utf8'))) {
+  for (const r of conventionRules(read(join(root, 'scripts', 'check-conventions.ts')))) {
     out.push(`${r.id} ${r.text}`);
   }
   out.push('', '# Library per concern family (scripts/dedup/families.ts)');
@@ -69,7 +74,7 @@ function main(): number {
   out.push(
     '',
     '# Workbench behaviour modules (packages/workbench/src/behaviour)',
-    ...behaviourExports(),
+    ...behaviourExports(root),
   );
   console.log(out.join('\n'));
   return 0;
