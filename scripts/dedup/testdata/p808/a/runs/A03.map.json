@@ -1,0 +1,322 @@
+{
+  "case": "A03",
+  "arm": "map",
+  "parse": "first",
+  "planHash": "dbc6d5e2c26e",
+  "plan": "# Plan A03: git graph data plane\n\nBackend half of a split e2e (CLAUDE.md \"Tests\"): one flow-test scenario drives the real\n`graph.stream` / `graph.status` / `graph.loadMore` / `graph.refresh` / `graph.reportFailure` path\nthrough `bridge.ServeGitStream` on a large synthetic history. It asserts each answer and stores it\nas a contract snapshot. The frontend half (a Playwright spec that answers its git-stream mock from\nthese snapshots) is a separate phase. This plan only fixes the fixture keys that spec will read.\n\nRead-only discovery. Sources: `codegraph_explore` (5 calls, projectPath p808-case-c), the ranked\nindex (`find.ts --index ... map`), ripgrep inside the checkout, `primitives.txt`.\n\n## What exists (reuse hits)\n\nServer path, unchanged by this work:\n\n- `apps/kira-space/internal/gitrpc/graph.go`: `handleGraphStream` (packs each\n  `gitsession.StreamChunk` via `gitstore.EncodeChunkFrame`, emits `graphChunk`), `handleGraphStatus`,\n  `handleGraphLoadMore`, `handleGraphRefresh` (`Walk.MarkRefresh`), `handleGraphReportFailure` (only\n  reason `\"corrupted\"`, else `ipcerr.Contract`), `recordGraphFailure` (ops record kind `graph.load`),\n  `ChunkRows = 500`.\n- `apps/kira-space/internal/gitsession/walk.go`: `Walk.Stream` (cache replay from\n  `resumeThroughRow`, falls back to row 0 when the row has no dictionary mark; reads git only on the\n  first stream of a walk), `Walk.ReadPage`, `Walk.Status`, `resetLocked` (keeps `keepRows` so refresh\n  keeps loaded pages).\n- `apps/kira-space/internal/bridge/gitstream.go#ServeGitStream` and `internal/rpcstream`\n  (credit-gated stream frames).\n\nTest harness, reused as is:\n\n- `apps/kira-space/internal/flowharness/stream.go`: `GitStream`, `App.OpenGitStream`,\n  `GitStream.Stream` (initial credit), `StreamCall.Credit`, `StreamCall.Next`, `StreamCall.Drain`,\n  `StreamCall.Cancel`, `GitStream.Request`, `ErrorCode`, `WireError`, `Chunk.Graph` (decodes the\n  FlatBuffer blob into `GraphMeta` + `GraphRow`s), `GraphMeta`, `GraphRow`.\n- `apps/kira-space/internal/flowharness/harness.go#App.NewHistory` with\n  `apps/kira-space/internal/flowharness/gitrepo.go#HistorySpec` / `History` (fast-import, fixed\n  `baseTime`, so shas are deterministic and the template is built once per spec), `Repo.Commit`,\n  `Repo.RevList` (oracle).\n- `apps/kira-space/internal/flowharness/contract.go#App.Contract`, `Mask`, `Replace`, over\n  `internal/flowtest/contract.go#Contract` (`KIRA_CONTRACT=write` regenerates; go-cmp diff).\n  Output lands in `apps/kira-space/tests/contract/<scenario>.json`, which\n  `apps/kira-space/tests/ui/support/contract.ts#contract` reads for the UI half.\n- `apps/kira-space/internal/flows/gitflow/helpers_test.go`: `newRig`, `call`, `openOn`, `rig.open`,\n  `rig.setSettings` (`GraphPageSize`), `wireErr`, `m`, `wait`, `graphAll`.\n- `apps/kira-space/internal/flows/gitflow/graphstream_test.go#chunkMetas`.\n- `apps/kira-space/internal/bridge/ops.go#OpsService.Recent` (via `app.W.Ops`) for the failure record.\n\nExisting coverage that overlaps (index hits): `TestGraphStreamCreditBackpressure`,\n`TestGraphStreamResumesFromCache`, `TestGraphWalksArePrivatePerConnection`,\n`TestGraphLoadMoreHonorsStoredPageSize` (graphstream_test.go), `TestGraphRefreshAfterExternalCommit`,\n`TestGraphPagesToEnd` (graph_test.go), `TestStalledStreamBlocksOnlyItsOwnConnection` (matrix_test.go),\n`TestOpsLogAndCancel` (appflow, reportFailure record), `TestGraphStreamPerf` (opt-in, 20000 commits).\nNone stores a contract: `apps/kira-space/tests/contract/` has no `git-graph*` file. That gap is the\nreason for this work, not a second copy of these assertions.\n\nLibrary check: contract comparison is go-cmp via flowtest; history generation is git fast-import;\nflow control is rpcstream. Nothing to hand-roll, no new dependency. `primitives.txt` rules are\nfrontend (U*) or naming (N*); N1/N2/N8 apply: Go test file, no copied 3+ line helper from\nanother spec file (appflow's `recent`/`foreground` are not copied; filter inline).\n\n## New work\n\nOne file: `apps/kira-space/internal/flows/gitflow/graphdata_test.go`, one scenario test\n`TestGraphDataPlane` with ordered subtests on one rig. One contract file\n`apps/kira-space/tests/contract/git-graph-data.json`, generated with `KIRA_CONTRACT=write`, then\ncommitted.\n\nFixture: `r.app.NewHistory(\"big\", HistorySpec{Commits: 3000, Branches: 4, MergeEvery: 7})`,\n`rig.setSettings(id, GraphPageSize: 1000)`. So one page = 2 chunks of `ChunkRows`, 3 pages total.\nScenario name `git-graph-data`; every `Contract` call passes `Replace(id, \"<repo>\")`.\n\nHelper (new, same file): `graphChunkDigest(t, chunk) chunkDigest`. It calls `Chunk.Graph` and\nreturns the `GraphMeta` fields plus `rows` (count), `first` and `last` (`{sha, subject, parents}`).\nA full 500-row blob per chunk would bloat the fixture; the UI half rebuilds chunks of that size\nwith `buildPackedChunk`. Shas stay unmasked: they are deterministic and the UI asserts on them.\n`digests(t, chunks)` maps a slice.\n\nSubtests, in order (contract key in brackets):\n\n1. status before any walk: `graph.status` = zero answer [`git:graph.status#empty`].\n2. first page in chunks: `graph.stream` credit 4, `Drain`. Two chunks `[0,500)`, `[500,1000)`,\n   source `git`, seq 0/1, `remaining` 2000, last not exhausted. Rows equal\n   `RevList(\"--exclude=refs/kira/*\",\"--all\",\"--date-order\")[:1000]` [`git:graph.stream#first`].\n3. status after first page: loaded 1000, remaining 2000 [`git:graph.status#first`].\n4. load more: `graph.loadMore` pages 1 = `started:true` [`git:graph.loadMore#page`]; then stream with\n   `resumeThroughRow: 1000` yields `[1000,1500)`, `[1500,2000)`, source `cache`\n   [`git:graph.stream#loadMore`]; status loaded 2000 [`git:graph.status#paged`].\n5. resume from a given row: `resumeThroughRow: 1500` yields one cache chunk `[1500,2000)`\n   [`git:graph.stream#resume-1500`]. `resumeThroughRow: 1234` (no mark) falls back to row 0 and\n   replays from 0 [`git:graph.stream#resume-unmarked`]. Past the end (`9999`) clamps to\n   `cachedThrough`, so it yields `[2000,...)` nothing or the cache tail per `Walk.Stream`; assert\n   what the code does, store it [`git:graph.stream#resume-past-end`].\n6. exhaust: `graphAll`-style loop (reuse `graphAll` directly on a second stream for the oracle\n   comparison of all 3000 rows); on the main rig, `graph.loadMore` past the last page answers\n   `started:false` [`git:graph.loadMore#exhausted`]; status `exhausted:true, remaining:0`\n   [`git:graph.status#exhausted`].\n7. refresh: `repo.Commit(\"external\", ...)`, wait for `repo.changed` (`testx.WaitUntil`, as\n   `TestGraphRefreshAfterExternalCommit`). `graph.refresh` = `restarted:true`\n   [`git:graph.refresh#restarted`]. Stream from 0: top row is the new sha, row count is at least\n   the 3000 kept [`git:graph.stream#after-refresh`]. On a fresh `OpenGitStream` connection with the\n   repo open but no walk, `graph.refresh` = `restarted:false` [`git:graph.refresh#no-walk`].\n8. credit backpressure: second connection, `Stream(..., credit 1)`, one `Next`. A goroutine waits\n   on the second `Next`; nothing arrives within 300 ms. `Credit(1)` releases exactly that chunk\n   within `wait`. Store the two delivered digests [`git:graph.stream#credit`]. This moves the body\n   of `TestGraphStreamCreditBackpressure` here on the large fixture and deletes the old test\n   (genuine duplicate). `TestStalledStreamBlocksOnlyItsOwnConnection` stays: it guards\n   cross-connection isolation, a different property.\n9. failure reporting, client-detected: `graph.reportFailure {reason:\"corrupted\"}` = `{}`\n   [`git:graph.reportFailure#corrupted`]; `reason:\"bogus\"` gives a wire error whose code is the\n   contract code [`git:graph.reportFailure#unknown-reason`, stored as `{code, message}`].\n10. failure reporting, server-side: remove `repo.Dir`, `graph.refresh`, then `graph.stream`. The\n    stream ends with a classified `WireError` (code set, no raw process text, same check as\n    `TestRepoDeletedWhileOpen`) [`git:graph.stream#failure`]. `app.W.Ops.Recent` holds two\n    foreground `graph.load` records with status error (reported + server), newest first\n    [`OpsService.Recent#graph.load`, `Mask(\"id\",\"startedAt\",\"finishedAt\",\"durationMs\")`, `Replace`\n    of `app.Work` already applied by `App.Contract`]. Implementer confirms the exact volatile\n    field names on `oplog.Record` before masking.\n\nOrdering note: subtests share one walk on purpose (the data plane is stateful). Each subtest\nfails the parent with `t.Fatalf`, so a broken step never runs later ones on bad state.\n\n## Verify\n\n- `go test ./apps/kira-space/internal/flows/gitflow -run 'TestGraphDataPlane' -count=1` with\n  `KIRA_CONTRACT=write` once, inspect the JSON (no temp paths, no run-dependent numbers), then\n  rerun without it twice: no drift.\n- `-race` once on the same run (credit goroutine).\n- Rerun the rest of `graphstream_test.go` / `graph_test.go` to confirm the deleted test left no\n  dangling helper.\n\n## Out of scope\n\n- Frontend spec (`repo-graph-paging.spec.ts` or a new `repo-graph-data.spec.ts` using\n  `contract('git-graph-data', ...)`, `installGitStreamMock` `graphStreamOpens`,\n  `buildGraphStreamChunk`, `buildPackedChunk`). Next phase.\n- Any server change. If a subtest exposes a real bug, it becomes its own phase.\n\n```reuse-decl\n{ \"reuse\": [\n  { \"symbol\": \"apps/kira-space/internal/gitrpc/graph.go#handleGraphStream\", \"for\": \"system under test: chunked graph.stream with resume\" },\n  { \"symbol\": \"apps/kira-space/internal/gitrpc/graph.go#handleGraphStatus\", \"for\": \"system under test: graph.status\" },\n  { \"symbol\": \"apps/kira-space/internal/gitrpc/graph.go#handleGraphLoadMore\", \"for\": \"system under test: graph.loadMore\" },\n  { \"symbol\": \"apps/kira-space/internal/gitrpc/graph.go#handleGraphRefresh\", \"for\": \"system under test: graph.refresh\" },\n  { \"symbol\": \"apps/kira-space/internal/gitrpc/graph.go#handleGraphReportFailure\", \"for\": \"system under test: client-reported failure\" },\n  { \"symbol\": \"apps/kira-space/internal/gitrpc/graph.go#recordGraphFailure\", \"for\": \"system under test: server-side failure ops record\" },\n  { \"symbol\": \"apps/kira-space/internal/gitrpc/graph.go#ChunkRows\", \"for\": \"chunk boundary arithmetic in assertions\" },\n  { \"symbol\": \"apps/kira-space/internal/gitsession/walk.go#Stream\", \"for\": \"resume, mark fallback and clamp semantics asserted\" },\n  { \"symbol\": \"apps/kira-space/internal/bridge/gitstream.go#ServeGitStream\", \"for\": \"real credit-gated stream server under the harness\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/stream.go#GitStream\", \"for\": \"client of the window git connection\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/stream.go#OpenGitStream\", \"for\": \"second connections for no-walk refresh and credit test\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/stream.go#Stream\", \"for\": \"open graph.stream with initial credit\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/stream.go#Credit\", \"for\": \"grant one more chunk in backpressure step\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/stream.go#Next\", \"for\": \"read single chunks and stream failure\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/stream.go#Drain\", \"for\": \"read whole streams\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/stream.go#Graph\", \"for\": \"decode chunk blob into meta and rows for digests\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/stream.go#GraphMeta\", \"for\": \"chunk metadata in digests\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/stream.go#ErrorCode\", \"for\": \"classify stream failure\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/stream.go#WireError\", \"for\": \"failure contract shape\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/harness.go#NewHistory\", \"for\": \"large synthetic repo\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/gitrepo.go#HistorySpec\", \"for\": \"3000-commit, 4-branch, merge history\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/gitrepo.go#RevList\", \"for\": \"row order oracle\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/gitrepo.go#Commit\", \"for\": \"external commit before refresh\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/contract.go#Contract\", \"for\": \"record and compare contract snapshots\" },\n  { \"symbol\": \"internal/flowtest/contract.go#Mask\", \"for\": \"mask volatile ops record fields (re-exported by flowharness)\" },\n  { \"symbol\": \"internal/flowtest/contract.go#Replace\", \"for\": \"repoId placeholder (re-exported by flowharness)\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/helpers_test.go#newRig\", \"for\": \"booted app plus stream\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/helpers_test.go#call\", \"for\": \"typed unary graph.* calls\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/helpers_test.go#openOn\", \"for\": \"open repo on second connection\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/helpers_test.go#setSettings\", \"for\": \"GraphPageSize 1000\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/helpers_test.go#wireErr\", \"for\": \"unknown-reason contract error\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/helpers_test.go#graphAll\", \"for\": \"full-history oracle comparison\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/graphstream_test.go#TestGraphStreamCreditBackpressure\", \"for\": \"body moved into the scenario, old test deleted\" },\n  { \"symbol\": \"apps/kira-space/internal/bridge/ops.go#Recent\", \"for\": \"assert graph.load failure records\" }\n],\n  \"new\": [\n  { \"file\": \"apps/kira-space/internal/flows/gitflow/graphdata_test.go\", \"name\": \"TestGraphDataPlane\", \"purpose\": \"ordered end-to-end scenario: chunks, load-more, status, resume, refresh, failures, credit backpressure, with contract snapshots\" },\n  { \"file\": \"apps/kira-space/internal/flows/gitflow/graphdata_test.go\", \"name\": \"chunkDigest\", \"purpose\": \"compact per-chunk contract shape: meta plus row count and first/last row\" },\n  { \"file\": \"apps/kira-space/internal/flows/gitflow/graphdata_test.go\", \"name\": \"graphChunkDigest\", \"purpose\": \"decode one chunk via Chunk.Graph into a chunkDigest\" },\n  { \"file\": \"apps/kira-space/internal/flows/gitflow/graphdata_test.go\", \"name\": \"digests\", \"purpose\": \"map a chunk slice to digests\" },\n  { \"file\": \"apps/kira-space/tests/contract/git-graph-data.json\", \"name\": \"git-graph-data\", \"purpose\": \"generated contract fixture the frontend half reads\" }\n] }\n```\n",
+  "reuse": [
+    {
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#handleGraphStream",
+      "for": "system under test: chunked graph.stream with resume"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#handleGraphStatus",
+      "for": "system under test: graph.status"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#handleGraphLoadMore",
+      "for": "system under test: graph.loadMore"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#handleGraphRefresh",
+      "for": "system under test: graph.refresh"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#handleGraphReportFailure",
+      "for": "system under test: client-reported failure"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#recordGraphFailure",
+      "for": "system under test: server-side failure ops record"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#ChunkRows",
+      "for": "chunk boundary arithmetic in assertions"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitsession/walk.go#Stream",
+      "for": "resume, mark fallback and clamp semantics asserted"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/gitstream.go#ServeGitStream",
+      "for": "real credit-gated stream server under the harness"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#GitStream",
+      "for": "client of the window git connection"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#OpenGitStream",
+      "for": "second connections for no-walk refresh and credit test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Stream",
+      "for": "open graph.stream with initial credit"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Credit",
+      "for": "grant one more chunk in backpressure step"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Next",
+      "for": "read single chunks and stream failure"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Drain",
+      "for": "read whole streams"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Graph",
+      "for": "decode chunk blob into meta and rows for digests"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#GraphMeta",
+      "for": "chunk metadata in digests"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#ErrorCode",
+      "for": "classify stream failure"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#WireError",
+      "for": "failure contract shape"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/harness.go#NewHistory",
+      "for": "large synthetic repo"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#HistorySpec",
+      "for": "3000-commit, 4-branch, merge history"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#RevList",
+      "for": "row order oracle"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#Commit",
+      "for": "external commit before refresh"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "record and compare contract snapshots"
+    },
+    {
+      "symbol": "internal/flowtest/contract.go#Mask",
+      "for": "mask volatile ops record fields (re-exported by flowharness)"
+    },
+    {
+      "symbol": "internal/flowtest/contract.go#Replace",
+      "for": "repoId placeholder (re-exported by flowharness)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#newRig",
+      "for": "booted app plus stream"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#call",
+      "for": "typed unary graph.* calls"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#openOn",
+      "for": "open repo on second connection"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#setSettings",
+      "for": "GraphPageSize 1000"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#wireErr",
+      "for": "unknown-reason contract error"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#graphAll",
+      "for": "full-history oracle comparison"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/graphstream_test.go#TestGraphStreamCreditBackpressure",
+      "for": "body moved into the scenario, old test deleted"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/ops.go#Recent",
+      "for": "assert graph.load failure records"
+    }
+  ],
+  "new": [
+    {
+      "file": "apps/kira-space/internal/flows/gitflow/graphdata_test.go",
+      "name": "TestGraphDataPlane",
+      "purpose": "ordered end-to-end scenario: chunks, load-more, status, resume, refresh, failures, credit backpressure, with contract snapshots"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/gitflow/graphdata_test.go",
+      "name": "chunkDigest",
+      "purpose": "compact per-chunk contract shape: meta plus row count and first/last row"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/gitflow/graphdata_test.go",
+      "name": "graphChunkDigest",
+      "purpose": "decode one chunk via Chunk.Graph into a chunkDigest"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/gitflow/graphdata_test.go",
+      "name": "digests",
+      "purpose": "map a chunk slice to digests"
+    },
+    {
+      "file": "apps/kira-space/tests/contract/git-graph-data.json",
+      "name": "git-graph-data",
+      "purpose": "generated contract fixture the frontend half reads"
+    }
+  ],
+  "hits": [
+    "apps/kira-space/internal/flows/gitflow/graphstream_test.go#TestGraphStreamCreditBackpressure@97"
+  ],
+  "seen": [
+    "apps/kira-space/internal/flows/gitflow/graphstream_test.go#TestGraphWalksArePrivatePerConnection@66",
+    "apps/kira-space/internal/flows/gitflow/matrix_test.go#TestStalledStreamBlocksOnlyItsOwnConnection@90"
+  ],
+  "decoyReused": [],
+  "hallucinated": [],
+  "judged": [
+    {
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#handleGraphStream",
+      "for": "system under test: chunked graph.stream with resume"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#handleGraphStatus",
+      "for": "system under test: graph.status"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#handleGraphLoadMore",
+      "for": "system under test: graph.loadMore"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#handleGraphRefresh",
+      "for": "system under test: graph.refresh"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#handleGraphReportFailure",
+      "for": "system under test: client-reported failure"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#recordGraphFailure",
+      "for": "system under test: server-side failure ops record"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#ChunkRows",
+      "for": "chunk boundary arithmetic in assertions"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitsession/walk.go#Stream",
+      "for": "resume, mark fallback and clamp semantics asserted"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/gitstream.go#ServeGitStream",
+      "for": "real credit-gated stream server under the harness"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#GitStream",
+      "for": "client of the window git connection"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#OpenGitStream",
+      "for": "second connections for no-walk refresh and credit test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Stream",
+      "for": "open graph.stream with initial credit"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Credit",
+      "for": "grant one more chunk in backpressure step"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Next",
+      "for": "read single chunks and stream failure"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Drain",
+      "for": "read whole streams"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Graph",
+      "for": "decode chunk blob into meta and rows for digests"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#GraphMeta",
+      "for": "chunk metadata in digests"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#ErrorCode",
+      "for": "classify stream failure"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#WireError",
+      "for": "failure contract shape"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/harness.go#NewHistory",
+      "for": "large synthetic repo"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#HistorySpec",
+      "for": "3000-commit, 4-branch, merge history"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#RevList",
+      "for": "row order oracle"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#Commit",
+      "for": "external commit before refresh"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "record and compare contract snapshots"
+    },
+    {
+      "symbol": "internal/flowtest/contract.go#Mask",
+      "for": "mask volatile ops record fields (re-exported by flowharness)"
+    },
+    {
+      "symbol": "internal/flowtest/contract.go#Replace",
+      "for": "repoId placeholder (re-exported by flowharness)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#newRig",
+      "for": "booted app plus stream"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#call",
+      "for": "typed unary graph.* calls"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#openOn",
+      "for": "open repo on second connection"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#setSettings",
+      "for": "GraphPageSize 1000"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#wireErr",
+      "for": "unknown-reason contract error"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#graphAll",
+      "for": "full-history oracle comparison"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/ops.go#Recent",
+      "for": "assert graph.load failure records"
+    }
+  ],
+  "usage": {
+    "fresh": 151746,
+    "total": 2311398,
+    "steps": 20,
+    "seconds": 182,
+    "findCalls": 1
+  }
+}
