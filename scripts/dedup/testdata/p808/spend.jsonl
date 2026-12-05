@@ -6,3 +6,5 @@
 {"exp":"f","unit":"f:F8","agent":"accab9fec1bd92457.output","model":"claude-opus-5-5","fresh":101081,"total":937616,"steps":8,"seconds":74}
 {"exp":"f","unit":"f:F5","agent":"a76a6a724abdac682.output","model":"claude-opus-5-5","fresh":110661,"total":1945360,"steps":15,"seconds":103}
 {"exp":"f","unit":"f:F7","agent":"ac82f57a7414b61e7.output","model":"claude-opus-5-5","fresh":131634,"total":1321760,"steps":10,"seconds":106}
+{"exp":"f","unit":"f:F2:refute","agent":"af325c442aa90b2e3.output","model":"claude-opus-5-5","fresh":44179,"total":496285,"steps":6,"seconds":30}
+{"exp":"f","unit":"f:F1:refute","agent":"aa6508a107450b4f3.output","model":"claude-opus-5-5","fresh":33106,"total":470472,"steps":6,"seconds":35,"discarded":true}

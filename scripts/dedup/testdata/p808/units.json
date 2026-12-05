@@ -1,93 +1,5 @@
 [
   {
-    "unit": "f:F1",
-    "exp": "f",
-    "stream": "A",
-    "paths": [
-      "scripts/dedup/testdata/p808/f/labels/F1.json"
-    ],
-    "steps": [
-      "f"
-    ]
-  },
-  {
-    "unit": "f:F2",
-    "exp": "f",
-    "stream": "B",
-    "paths": [
-      "scripts/dedup/testdata/p808/f/labels/F2.json"
-    ],
-    "steps": [
-      "f"
-    ]
-  },
-  {
-    "unit": "f:F3",
-    "exp": "f",
-    "stream": "C",
-    "paths": [
-      "scripts/dedup/testdata/p808/f/labels/F3.json"
-    ],
-    "steps": [
-      "f"
-    ]
-  },
-  {
-    "unit": "f:F4",
-    "exp": "f",
-    "stream": "D",
-    "paths": [
-      "scripts/dedup/testdata/p808/f/labels/F4.json"
-    ],
-    "steps": [
-      "f"
-    ]
-  },
-  {
-    "unit": "f:F5",
-    "exp": "f",
-    "stream": "A",
-    "paths": [
-      "scripts/dedup/testdata/p808/f/labels/F5.json"
-    ],
-    "steps": [
-      "f"
-    ]
-  },
-  {
-    "unit": "f:F6",
-    "exp": "f",
-    "stream": "B",
-    "paths": [
-      "scripts/dedup/testdata/p808/f/labels/F6.json"
-    ],
-    "steps": [
-      "f"
-    ]
-  },
-  {
-    "unit": "f:F7",
-    "exp": "f",
-    "stream": "C",
-    "paths": [
-      "scripts/dedup/testdata/p808/f/labels/F7.json"
-    ],
-    "steps": [
-      "f"
-    ]
-  },
-  {
-    "unit": "f:F8",
-    "exp": "f",
-    "stream": "D",
-    "paths": [
-      "scripts/dedup/testdata/p808/f/labels/F8.json"
-    ],
-    "steps": [
-      "f"
-    ]
-  },
-  {
     "unit": "b:S013",
     "paths": [
       "scripts/dedup/testdata/p808/b/S013.jsonl"
@@ -337,6 +249,166 @@
     "stream": "B",
     "steps": [
       "e"
+    ]
+  },
+  {
+    "unit": "f:F1",
+    "exp": "f",
+    "stream": "A",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/labels/F1.json"
+    ],
+    "steps": [
+      "f"
+    ]
+  },
+  {
+    "unit": "f:F2",
+    "exp": "f",
+    "stream": "B",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/labels/F2.json"
+    ],
+    "steps": [
+      "f"
+    ]
+  },
+  {
+    "unit": "f:F3",
+    "exp": "f",
+    "stream": "C",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/labels/F3.json"
+    ],
+    "steps": [
+      "f"
+    ]
+  },
+  {
+    "unit": "f:F4",
+    "exp": "f",
+    "stream": "D",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/labels/F4.json"
+    ],
+    "steps": [
+      "f"
+    ]
+  },
+  {
+    "unit": "f:F5",
+    "exp": "f",
+    "stream": "A",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/labels/F5.json"
+    ],
+    "steps": [
+      "f"
+    ]
+  },
+  {
+    "unit": "f:F6",
+    "exp": "f",
+    "stream": "B",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/labels/F6.json"
+    ],
+    "steps": [
+      "f"
+    ]
+  },
+  {
+    "unit": "f:F7",
+    "exp": "f",
+    "stream": "C",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/labels/F7.json"
+    ],
+    "steps": [
+      "f"
+    ]
+  },
+  {
+    "unit": "f:F8",
+    "exp": "f",
+    "stream": "D",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/labels/F8.json"
+    ],
+    "steps": [
+      "f"
+    ]
+  },
+  {
+    "unit": "f:F1:refute",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/refute/F1.json"
+    ],
+    "model": "opus",
+    "exp": "f",
+    "stream": "A",
+    "steps": [
+      "frefute"
+    ]
+  },
+  {
+    "unit": "f:F2:refute",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/refute/F2.json"
+    ],
+    "model": "opus",
+    "exp": "f",
+    "stream": "B",
+    "steps": [
+      "frefute"
+    ]
+  },
+  {
+    "unit": "f:F3:refute",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/refute/F3.json"
+    ],
+    "model": "opus",
+    "exp": "f",
+    "stream": "C",
+    "steps": [
+      "frefute"
+    ]
+  },
+  {
+    "unit": "f:F4:refute",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/refute/F4.json"
+    ],
+    "model": "opus",
+    "exp": "f",
+    "stream": "D",
+    "steps": [
+      "frefute"
+    ]
+  },
+  {
+    "unit": "f:F6:refute",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/refute/F6.json"
+    ],
+    "model": "opus",
+    "exp": "f",
+    "stream": "A",
+    "steps": [
+      "frefute"
+    ]
+  },
+  {
+    "unit": "f:F7:refute",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/refute/F7.json"
+    ],
+    "model": "opus",
+    "exp": "f",
+    "stream": "B",
+    "steps": [
+      "frefute"
     ]
   }
 ]
