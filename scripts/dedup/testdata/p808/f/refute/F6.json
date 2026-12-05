@@ -1,0 +1,7 @@
+[
+  {
+    "candidate": "C-11fa8ca8",
+    "holds": "X",
+    "why": "Both agree openSecret (resolve.go:83-93) and resolveSecret (resolve.go:95-106) are layered: resolveSecret calls openSecret and maps ErrSecretMissing/ErrSecretUnreadable to ipcerr.T; Service.Reveal (service.go:465) calls openSecret raw and treats missing as nil. Y stops there and misses the actionable point. connfiles.(*Secrets).Reveal (connfiles/secrets.go:144-147) has zero callers: a whole-tree grep for `.Reveal(` over all Go files, tests included, hits only its definition plus apifiles Secrets.Reveal(name) callers (apivars/reveal.go:56, apifiles/lifecycle.go:634, variables_edit.go:198/478), service-level Reveal calls, and unrelated Reveal methods. No interface declares Reveal(kind, name string); the only Reveal interface method is apivars/vars.go Reveal(name string), which apifiles.Secrets satisfies, not connfiles. Codegraph blast radius lists callers for apifiles and connections Reveal but none for connfiles Reveal. Dead method, so delete is actionable; Y's actionable:false is wrong."
+  }
+]
