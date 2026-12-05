@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { auditProblems } from './usage';
+import { auditProblems, sumUsage, toolCalls } from './usage';
 
 const explore = {
   message: {
@@ -34,4 +34,19 @@ test('source comment naming a catalog passes, catalog artifact fails', () => {
   expect(ok.filter((x) => x.startsWith('forbidden'))).toEqual([]);
   const bad = auditProblems(lines(explore, result('cat scripts/dedup/catalog.ts')), 'f');
   expect(bad.some((x) => x.startsWith('forbidden'))).toBe(true);
+});
+
+test('tool calls merge across lines of one message id', () => {
+  const text = lines(explore, { message: { id: 'm1', content: [{ type: 'text', text: 'done' }] } });
+  expect(toolCalls(text, /./, /codegraph_explore/).length).toBe(1);
+  expect(auditProblems(text, 'b')).toEqual([]);
+});
+
+test('a repeated tool_use block counts once, distinct blocks both count', () => {
+  const use = (id: string): object => ({
+    message: { id: 'm2', content: [{ type: 'tool_use', id, name: 'Bash', input: { id } }] },
+  });
+  expect(toolCalls(lines(use('t1'), use('t1')), /./).length).toBe(1);
+  expect(toolCalls(lines(use('t1'), use('t2')), /./).length).toBe(2);
+  expect(sumUsage(lines(use('t1'), use('t2'))).steps).toBe(2);
 });

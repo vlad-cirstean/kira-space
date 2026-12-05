@@ -41,6 +41,31 @@ interface Line {
   };
 }
 
+interface ToolUse {
+  type: string;
+  id?: string;
+  name?: string;
+  input?: unknown;
+}
+
+/** tool_use blocks per message id, merged across the lines that share the id (one line per content
+ * block) and de-duplicated by block id; a block without an id falls back to its serialised form. */
+function toolUsesById(text: string): Map<string, ToolUse[]> {
+  const byId = new Map<string, Map<string, ToolUse>>();
+  let anon = 0;
+  for (const raw of text.split('\n')) {
+    if (!raw.trim()) continue;
+    const l = JSON.parse(raw) as Line;
+    if (!Array.isArray(l.message?.content)) continue;
+    const key = l.message.id ?? `anon-${anon++}`;
+    const blocks = byId.get(key) ?? new Map<string, ToolUse>();
+    for (const c of l.message.content as ToolUse[])
+      if (c.type === 'tool_use') blocks.set(c.id ?? JSON.stringify(c), c);
+    byId.set(key, blocks);
+  }
+  return new Map([...byId].map(([k, v]) => [k, [...v.values()]]));
+}
+
 const SPEND = dataPath(ROOT, 'p808', 'spend.jsonl');
 const BUDGET = dataPath(ROOT, 'p808', 'budget.json');
 const PROJECTS = join(homedir(), '.claude', 'projects');
@@ -59,7 +84,8 @@ export function findAgentFile(id: string, base: string = PROJECTS): string | nul
   return existsSync(base) ? walk(base) : null;
 }
 
-/** Sums usage of one agent file; the last line of a repeated message id wins. */
+/** Sums usage of one agent file; the last usage line of a repeated message id wins. Steps count
+ * the distinct tool_use blocks of all lines of an id. */
 export function sumUsage(text: string): Omit<Spend, 'exp' | 'unit' | 'agent'> {
   const byId = new Map<string, Line>();
   let first = '';
@@ -84,33 +110,24 @@ export function sumUsage(text: string): Omit<Spend, 'exp' | 'unit' | 'agent'> {
     fresh += f;
     total += f + (u.cache_read_input_tokens ?? 0);
     model = l.message?.model ?? model;
-    if (Array.isArray(l.message?.content))
-      steps += l.message.content.filter((c) => c.type === 'tool_use').length;
   }
+  for (const blocks of toolUsesById(text).values()) steps += blocks.length;
   const seconds = first && last ? Math.round((Date.parse(last) - Date.parse(first)) / 1000) : 0;
   return { model, fresh, total, steps, seconds };
 }
 
-/** Tool calls of the transcript whose serialised input matches `re` (de-duplicated by message id).
+/** Tool calls of the transcript whose serialised input matches `re` (merged per message id).
  * */
 export function toolCalls(
   text: string,
   re: RegExp,
   name?: RegExp,
 ): { name: string; input: string }[] {
-  const byId = new Map<string, { name: string; input: string }[]>();
-  let anon = 0;
-  for (const raw of text.split('\n')) {
-    if (!raw.trim()) continue;
-    const l = JSON.parse(raw) as Line;
-    if (!Array.isArray(l.message?.content)) continue;
-    const calls = (l.message.content as { type: string; name?: string; input?: unknown }[])
-      .filter((c) => c.type === 'tool_use' && (!name || name.test(c.name ?? '')))
-      .map((c) => ({ name: c.name ?? '', input: JSON.stringify(c.input ?? {}) }))
-      .filter((c) => re.test(c.input));
-    byId.set(l.message.id ?? `anon-${anon++}`, calls);
-  }
-  return [...byId.values()].flat();
+  return [...toolUsesById(text).values()]
+    .flat()
+    .filter((c) => !name || name.test(c.name ?? ''))
+    .map((c) => ({ name: c.name ?? '', input: JSON.stringify(c.input ?? {}) }))
+    .filter((c) => re.test(c.input));
 }
 
 /** Text the agent touched: its own text, tool_use inputs and tool_result contents. Injected context
