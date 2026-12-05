@@ -19,7 +19,5 @@
       "reason": "plain text names the seed symbol or its file"
     }
   ],
-  "pendingRewrite": [
-    "Q5-04"
-  ]
+  "pendingRewrite": []
 }
