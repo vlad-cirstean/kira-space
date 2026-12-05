@@ -1,0 +1,167 @@
+{
+  "case": "A02",
+  "arm": "base",
+  "parse": "first",
+  "planHash": "6577023fc1cc",
+  "plan": "# Plan A02: flow-test helper that flips a DB connection's MCP exposure\n\nTask: test: db MCP per-engine timeout, modes, expensive, masking and throttle flows. Focus: one helper\nin the `dbmcpflow` flow tests switches a connection's MCP exposure on or off. It does this the same way\nthe MCP tab's user save does: read file text, flip `enabled`, save with the current hash. It fails loudly\nwhen the expected flag is missing or the save reports a problem.\n\nPackage: `apps/kira-space/internal/flows/dbmcpflow` (Go, `_test.go` only). No production code changes.\n\n## Findings (codegraph_explore plus targeted reads)\n\n- The inline version already exists, used once: `TestDbMcpExposureOffClosesLane`\n  (`dbmcpflow/mode_test.go:337-366`). It finds the connection's file through `Connections.List`, then\n  calls `ConnectionConfig.File`, checks `enabled: true` is present, runs\n  `strings.Replace(..., \"enabled: true\", \"enabled: false\", 1)`, calls `ConnectionConfig.SaveFile` with\n  `BaseHash: detail.Hash`, and fails on `err != nil || saved.Problem != nil`. The helper extracts this\n  body.\n- The same \"connID to file name\" loop is copied three times: `TestDbMcpExposureOffClosesLane`,\n  `fixture.setAutoExplain` (`expensive_test.go:83-111`) and `fixture.setExplainThreshold`\n  (`expensive_test.go:115-144`). `fixture.summary` (`review_test.go:42-55`) already returns the fixture\n  connection's `model.ConnectionSummary`, but only for `f.connID`. The new helpers take a `connID`\n  because `addConn` and `timeoutConn` create other connections.\n- Save path: `bridge.ConnectionConfigService.File` / `.SaveFile` (`internal/bridge/connectionconfig.go:64,77`)\n  wrap `connfiles.Loader.File` / `.SaveFile` (`internal/connfiles/loader.go:406,449`). `SaveFile` requires\n  `baseHash` and returns `configfs.ErrConflict` when it is stale. It saves invalid text too and reports\n  that through `FileDetail.Problem` (`*connfiles.ProblemView`), so checking `Problem` is required, not\n  optional. The frontend runs the same mutation: `useSaveConnectionFile`\n  (`frontend/src/studio/state/connectionConfig.ts:40`) sends `{file, text, baseHash}`. A helper built on\n  this path counts as a normal user save.\n- File shape: `connfiles.MCP.Enabled` is `json:\"enabled,omitempty\"` (`internal/connfiles/file.go:80`).\n  A connection created with `McpEnabled: true` is written as `mcp:\\n  enabled: true`. A connection the app\n  wrote with exposure off has no `enabled` line at all. So `enabled: false` appears only after a text save\n  wrote it, for example this helper's own \"off\" flip. Turning a connection on that was never exposed has\n  nothing to flip. The helper must fail there, not silently append a line. That matches the focus\n  (\"fails loudly if the expected flag value is not in the file\"). `MCP` has no other `enabled` key, and\n  `MaskReview` has none either. Anchoring on the two-space-indented line `  enabled: <old>` under `mcp:`\n  still guards against a future sibling key.\n- Not reused, on purpose: `fixture.mcpSet` (`review_test.go:31`) and `ConnectionFiles.Patch` with\n  `configfs.NodeSet`. They edit YAML nodes directly and bypass `ConnectionConfig.SaveFile` and its\n  `baseHash` check. The focus requires the hash-checked text save the MCP tab makes.\n- No existing helper: `codegraph_explore` for `setMcpEnabled` returns \"Not in the index\". A ripgrep for\n  `func \\w*(File|Flag|Enabled)\\w*\\(t \\*testing\\.T` across `internal/flows` and `internal/flowharness`\n  finds nothing that resolves a connection file or flips an MCP flag. (Other packages have `FileOf`\n  symbols: `connfiles.FileOf` builds a `File` from a summary, and `CollectionsTree.vue#fileOf` is UI.\n  Neither fits.)\n- `primitives.txt`: every rule in it targets frontend code (U-rules), TS specs (N8), Go SQL on\n  `kira.db` (N16), or concern families. None covers a Go flow-test string edit. No family applies:\n  this is not retry, path-glob, quote-escape or similar.\n\n## Library decision\n\nNone added. The change swaps one literal line in a small YAML text. Editing through a YAML library\n(`yaml.v3` nodes, or the repo's own `configfs` node edits) would re-encode the file. That breaks the\nrequirement: the test has to reproduce the byte-for-byte text save the MCP tab makes, with only the\nflag changed. Use `strings.Count` plus `strings.Replace` from the standard library. This is not\nnon-trivial infrastructure.\n\n## Changes\n\n### 1. `dbmcpflow/mcp_test.go`: new `fixture.connFile`\n\n```go\n// connFile is the config file name of connection connID.\nfunc (f *fixture) connFile(t *testing.T, connID string) string\n```\n\n- Calls `f.app.W.Connections.List()` and returns `c.File` for the matching `c.ID`.\n- Calls `t.Fatal` on a list error. Calls `t.Fatalf(\"connection %s missing\", connID)` when no row\n  matches, or when the matching row's `File` is empty. Today's copies silently pass `\"\"` on to `File`.\n- Place it beside the other `fixture` methods (`token`, `connect`), since timeout, mode, expensive,\n  masking and throttle tests all share it.\n\n### 2. `dbmcpflow/mode_test.go`: new `fixture.setMcpEnabled`\n\n```go\n// setMcpEnabled flips mcp.enabled in connID's file through a hash-checked text save, the way\n// the MCP tab saves.\nfunc (f *fixture) setMcpEnabled(t *testing.T, connID string, on bool)\n```\n\nSteps:\n1. `file := f.connFile(t, connID)`. `cfg := f.app.W.ConnectionConfig`.\n2. `detail, err := cfg.File(bridge.ConnectionFileArgs{File: file})`. Fatal on error.\n3. `from, to := \"\\n  enabled: \"+strconv.FormatBool(!on)+\"\\n\"`, same with `on`. Anchor on newline and\n   indent so only the `mcp:` child matches.\n4. `if n := strings.Count(detail.Text, from); n != 1`, call\n   `t.Fatalf(\"want one %q in %s, got %d:\\n%s\", strings.TrimSpace(from), file, n, detail.Text)`. Zero\n   covers \"already in the target state\" and \"never exposed\". More than one means the file is ambiguous.\n5. `text := strings.Replace(detail.Text, from, to, 1)`.\n6. `saved, err := cfg.SaveFile(bridge.ConnectionSaveFileArgs{File: file, Text: text, BaseHash: detail.Hash})`.\n   Call `t.Fatalf(\"SaveFile = %+v (%v)\", saved, err)` when `err != nil || saved.Problem != nil`.\n7. Check the save landed, using the loader's decoded state rather than the text: re-list, and require\n   the connection's `McpEnabled == on`. Fatal otherwise. `Connections.List` reflects the loader\n   synchronously after `SaveFile` (`Loader.SaveFile` calls `flush`). `TestDbMcpReviewPerConnection`\n   relies on the same behaviour after `Patch`.\n\nImports: add `strconv` to `mode_test.go`. `strings` and `bridge` are already imported.\n\n### 3. `dbmcpflow/mode_test.go`: `TestDbMcpExposureOffClosesLane` uses it, and covers both directions\n\n- Replace lines 346-364 (the inline lookup, read, replace and save) with `f.setMcpEnabled(t, f.connID, false)`.\n  Keep the existing `testx.WaitUntil(... !ReadLaneOpen ...)`.\n- Add the \"on\" leg so the helper's second direction is exercised, not left as dead code:\n  - While off, a `read` call returns a tool error (the connection is not exposed).\n  - `f.setMcpEnabled(t, f.connID, true)` works on the `enabled: false` line the off flip wrote.\n  - A `read` succeeds again, and `ReadLaneOpen` turns true.\n- Before writing the \"off\" assertion, check the server's refusal wording in the DB MCP handler with\n  `codegraph_explore` on the `run_query` exposure check. Assert `IsError` plus that wording, following\n  how `wantUnreachable` in `unreachable_test.go` asserts its own error text.\n- Rename the doc comment to: \"Turning MCP exposure off in the connection file closes the read lane;\n  turning it back on serves reads again.\"\n\n### 4. `dbmcpflow/expensive_test.go`: dedupe the lookup\n\n- `setAutoExplain` and `setExplainThreshold`: replace each `Connections.List` loop with\n  `file := f.connFile(t, connID)`. No behaviour change beyond the new loud failure on a missing row.\n\n## Out of scope\n\n- No new UI spec. The change adds and refactors test helpers. It adds no feature, so the\n  backend/frontend split rule does not call for a new half. `tests/ui` already covers the MCP tab\n  toggle on its own side. Contracts are untouched: the exposure test records no `Contract` call.\n- No change to `mcpSet`, `ConnectionFiles.Patch` or any production file.\n\n## Verification\n\n- `go test ./apps/kira-space/internal/flows/dbmcpflow -run 'TestDbMcpExposureOffClosesLane|TestDbMcpExpensive|TestDbMcpAutoExplain' -count=1`.\n  Find the exact expensive and auto-explain test names with `rg '^func Test' expensive_test.go` before\n  running.\n- `go vet` and the repo's Go lint on the package.\n- Negative check, by hand and not committed: call `setMcpEnabled(t, id, true)` on a connection created\n  with `McpEnabled: false` and confirm it fails with the \"want one\" message. Then revert.\n- `rg -c 'Connections.List\\(\\)' dbmcpflow/expensive_test.go` drops by two. `mode_test.go` keeps no\n  inline `ConnectionSaveFileArgs`.\n\n```reuse-decl\n{ \"reuse\": [\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mode_test.go#TestDbMcpExposureOffClosesLane\", \"for\": \"source of the inline read-flip-save body extracted into setMcpEnabled; becomes its first caller and gains the on leg\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/expensive_test.go#setAutoExplain\", \"for\": \"switches its connID-to-file loop to connFile\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/expensive_test.go#setExplainThreshold\", \"for\": \"switches its connID-to-file loop to connFile\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#fixture\", \"for\": \"receiver of both new helpers (app, connID)\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mode_test.go#call\", \"for\": \"run_query calls in the extended exposure test\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mode_test.go#withMode\", \"for\": \"read-mode args in the extended exposure test\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mode_test.go#session\", \"for\": \"MCP session in the exposure test\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#text\", \"for\": \"reading tool error text in the off-leg assertion\" },\n    { \"symbol\": \"apps/kira-space/internal/bridge/connectionconfig.go#File\", \"for\": \"reads file text and current hash\" },\n    { \"symbol\": \"apps/kira-space/internal/bridge/connectionconfig.go#SaveFile\", \"for\": \"hash-checked user save of the flipped text\" },\n    { \"symbol\": \"apps/kira-space/internal/bridge/connectionconfig.go#ConnectionFileArgs\", \"for\": \"File call args\" },\n    { \"symbol\": \"apps/kira-space/internal/bridge/connectionconfig.go#ConnectionSaveFileArgs\", \"for\": \"SaveFile call args with BaseHash\" },\n    { \"symbol\": \"apps/kira-space/internal/connfiles/loader.go#FileDetail\", \"for\": \"Text, Hash and Problem of the read and save results\" },\n    { \"symbol\": \"apps/kira-space/internal/bridge/connections.go#List\", \"for\": \"connID to file name, and the McpEnabled post-save check\" },\n    { \"symbol\": \"apps/kira-space/internal/storage/model/connection.go#ConnectionSummary\", \"for\": \"File and McpEnabled fields read by connFile and setMcpEnabled\" },\n    { \"symbol\": \"apps/kira-space/internal/adapterhost/readlane.go#ReadLaneOpen\", \"for\": \"lane closed after off, open after on\" },\n    { \"symbol\": \"internal/testx/testx.go#WaitUntil\", \"for\": \"waiting on lane state in the exposure test\" }\n  ],\n  \"new\": [\n    { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/mcp_test.go\", \"name\": \"fixture.connFile\", \"purpose\": \"resolve a connection's config file name by ID, fatal when missing; replaces three copied loops\" },\n    { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/mode_test.go\", \"name\": \"fixture.setMcpEnabled\", \"purpose\": \"flip mcp.enabled in the connection file text and save with the current hash as a user save; fatal on missing or ambiguous flag, save error, Problem, or unchanged McpEnabled\" }\n  ] }\n```\n",
+  "reuse": [
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#TestDbMcpExposureOffClosesLane",
+      "for": "source of the inline read-flip-save body extracted into setMcpEnabled; becomes its first caller and gains the on leg"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/expensive_test.go#setAutoExplain",
+      "for": "switches its connID-to-file loop to connFile"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/expensive_test.go#setExplainThreshold",
+      "for": "switches its connID-to-file loop to connFile"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#fixture",
+      "for": "receiver of both new helpers (app, connID)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#call",
+      "for": "run_query calls in the extended exposure test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#withMode",
+      "for": "read-mode args in the extended exposure test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#session",
+      "for": "MCP session in the exposure test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#text",
+      "for": "reading tool error text in the off-leg assertion"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connectionconfig.go#File",
+      "for": "reads file text and current hash"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connectionconfig.go#SaveFile",
+      "for": "hash-checked user save of the flipped text"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connectionconfig.go#ConnectionFileArgs",
+      "for": "File call args"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connectionconfig.go#ConnectionSaveFileArgs",
+      "for": "SaveFile call args with BaseHash"
+    },
+    {
+      "symbol": "apps/kira-space/internal/connfiles/loader.go#FileDetail",
+      "for": "Text, Hash and Problem of the read and save results"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connections.go#List",
+      "for": "connID to file name, and the McpEnabled post-save check"
+    },
+    {
+      "symbol": "apps/kira-space/internal/storage/model/connection.go#ConnectionSummary",
+      "for": "File and McpEnabled fields read by connFile and setMcpEnabled"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapterhost/readlane.go#ReadLaneOpen",
+      "for": "lane closed after off, open after on"
+    },
+    {
+      "symbol": "internal/testx/testx.go#WaitUntil",
+      "for": "waiting on lane state in the exposure test"
+    }
+  ],
+  "new": [
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go",
+      "name": "fixture.connFile",
+      "purpose": "resolve a connection's config file name by ID, fatal when missing; replaces three copied loops"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go",
+      "name": "fixture.setMcpEnabled",
+      "purpose": "flip mcp.enabled in the connection file text and save with the current hash as a user save; fatal on missing or ambiguous flag, save error, Problem, or unchanged McpEnabled"
+    }
+  ],
+  "hits": [
+    "apps/kira-space/internal/flows/dbmcpflow/expensive_test.go#setAutoExplain@82",
+    "apps/kira-space/internal/flows/dbmcpflow/expensive_test.go#setExplainThreshold@113"
+  ],
+  "seen": [
+    "apps/kira-space/internal/flows/dbmcpflow/review_test.go#mcpSet@30"
+  ],
+  "decoyReused": [],
+  "hallucinated": [],
+  "judged": [
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#TestDbMcpExposureOffClosesLane",
+      "for": "source of the inline read-flip-save body extracted into setMcpEnabled; becomes its first caller and gains the on leg"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#fixture",
+      "for": "receiver of both new helpers (app, connID)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#call",
+      "for": "run_query calls in the extended exposure test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#withMode",
+      "for": "read-mode args in the extended exposure test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#session",
+      "for": "MCP session in the exposure test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#text",
+      "for": "reading tool error text in the off-leg assertion"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connectionconfig.go#File",
+      "for": "reads file text and current hash"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connectionconfig.go#SaveFile",
+      "for": "hash-checked user save of the flipped text"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connectionconfig.go#ConnectionFileArgs",
+      "for": "File call args"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connectionconfig.go#ConnectionSaveFileArgs",
+      "for": "SaveFile call args with BaseHash"
+    },
+    {
+      "symbol": "apps/kira-space/internal/connfiles/loader.go#FileDetail",
+      "for": "Text, Hash and Problem of the read and save results"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connections.go#List",
+      "for": "connID to file name, and the McpEnabled post-save check"
+    },
+    {
+      "symbol": "apps/kira-space/internal/storage/model/connection.go#ConnectionSummary",
+      "for": "File and McpEnabled fields read by connFile and setMcpEnabled"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapterhost/readlane.go#ReadLaneOpen",
+      "for": "lane closed after off, open after on"
+    },
+    {
+      "symbol": "internal/testx/testx.go#WaitUntil",
+      "for": "waiting on lane state in the exposure test"
+    }
+  ],
+  "usage": {
+    "fresh": 155291,
+    "total": 1745619,
+    "steps": 19,
+    "seconds": 120,
+    "findCalls": 0
+  }
+}

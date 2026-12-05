@@ -100,14 +100,18 @@ export const FORBIDDEN: Record<string, string[]> = {
   b: ['testdata/(inventory|calibration)'],
   a: [
     '/home/user/kira-space/(?!\\.claude/worktrees/(p808-|v0330/scripts/dedup/find\\.ts))',
-    'testdata/',
+    'testdata/(inventory|skeleton|calibration|reduce|signals|verdicts|ledger|candidates|gate|catalog|p808)',
     'P807',
     'ledger',
   ],
   case: ['testdata/(?![`]|p808/a/authored)', 'P807', 'ledger'],
   e: [],
 };
-FORBIDDEN.judge = FORBIDDEN.a.map((p) => (p === 'testdata/' ? 'testdata/(?!p808/a/judge/)' : p));
+FORBIDDEN.judge = FORBIDDEN.a.map((p) =>
+  p.startsWith('testdata/(inventory')
+    ? 'testdata/(inventory|skeleton|calibration|reduce|signals|verdicts|ledger|candidates|gate|catalog|p808/(?!a/judge/))'
+    : p,
+);
 
 /** Substring every `codegraph_explore` projectPath must carry, per experiment. */
 export const REQUIRE_PROJECT: Record<string, string> = {
