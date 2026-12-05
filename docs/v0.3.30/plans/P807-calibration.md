@@ -85,8 +85,9 @@ total per slice.
 Plan: all 156 slices mapped with Opus (decision above). Multiplier: 156 / 10 = 15.6 times the
 measured round-2 Opus per-slice average (final prompts).
 
-- Total: 3,461,412 x 15.6 = about 54.0M tokens (cache reads dominate).
-- Fresh: 221,227 x 15.6 = about 3.45M tokens.
+- Wrong: the earlier figures (about 54.0M total, 3.45M fresh) multiplied by 15.6 (156 / 10), the ratio of slice counts, not the slice count.
+- Corrected, 156 slices: total 3,461,412 x 156 = about 540M; fresh 221,227 x 156 = about 34.5M.
+- Remaining 146 slices by measured class averages (108 prod x 178k, 38 test x 322k): about 31.5M fresh, 496M total.
 
 Calibration slices were picked by path (dbmcp, connections, studio api, dbmcpflow), not sampled at
 random, so per-slice size may differ from the other 146. Test slices run heavier: Opus T010 to T012
