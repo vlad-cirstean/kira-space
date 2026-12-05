@@ -40,7 +40,7 @@ interface Canon {
 }
 
 /** A candidate before ids, estimates and exemptions. */
-export interface Draft {
+interface Draft {
   type: CandidateType;
   capability: string | null;
   sources: Set<string>;
@@ -104,7 +104,7 @@ function capabilityKind(members: readonly CandidateMember[]): 'dup' | 'pattern' 
 }
 
 /** Chunks of at most 25 sorted by language and file; a stub chunk joins its predecessor. */
-export function chunk(members: readonly CandidateMember[]): CandidateMember[][] {
+function chunk(members: readonly CandidateMember[]): CandidateMember[][] {
   const sorted = [...members].sort((a, b) =>
     `${a.file.split('.').pop()}\0${a.file}`.localeCompare(`${b.file.split('.').pop()}\0${b.file}`),
   );
@@ -144,7 +144,7 @@ function capabilityDrafts(ctx: Ctx, canon: Canon, records: readonly InventoryRec
   return drafts;
 }
 
-export function readSignals(tree: string): SignalRecord[] {
+function readSignals(tree: string): SignalRecord[] {
   const dir = dataPath(tree, 'signals');
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
@@ -219,7 +219,7 @@ function signalDrafts(
   return out;
 }
 
-export function syntheticMember(m: SignalMember): CandidateMember {
+function syntheticMember(m: SignalMember): CandidateMember {
   return {
     id: `${m.file}#${m.symbol ?? ''}@${m.start}`,
     file: m.file,

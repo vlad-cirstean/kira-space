@@ -643,9 +643,7 @@ Data-only commits under `testdata/` skip the full hook run (`scripts/hook-scope.
   `bun run dup:ledger [--allow-missing]` after adjudication, `bun scripts/dedup/followups.ts`
   (rewrites "## Proposed follow-up phases" in the P807 plan) and `bun run dup:catalog
   [--repo-url <https url>]` (fails above 8 MB).
-- Sweep: `bun run dup:sweep [--db <index>]` selects the repo-wide signal candidates (writes
-  `testdata/sweep/selection.json`, appends `sweep:*` candidates), `--verify` rechecks them,
-  `--report` writes `P807-sweep.md`; `bun scripts/dedup/shards.ts --append` shards them.
+- `bun scripts/dedup/shards.ts --append` shards candidates no shard holds.
 - Primitives: `bun run dup:primitives` prints the guarded UI, convention and library primitives for
   a reuse search; generated, never committed.
 - Resume: everything derives from disk and git. Rerun the `--next` loop; a stream worktree that

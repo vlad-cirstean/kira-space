@@ -43,25 +43,17 @@ function pack(items: readonly Candidate[], maxCount: number, maxLines: number): 
 
 /**
  * Shards for candidates no shard holds, ids continuing after the last one, streams continuing the
- * round-robin. `order` ranks candidates by id (selection rank); the rest follow by `estLines`.
+ * round-robin, `estLines` desc.
  * Dead candidates pack light, as in `buildShards`; library ones pack like dup.
  */
 export function appendShards(
   existing: readonly Shard[],
   candidates: readonly Candidate[],
-  order: readonly string[] = [],
 ): Shard[] {
   const taken = new Set(existing.flatMap((s) => s.candidates));
-  const rank = new Map(order.map((id, i) => [id, i]));
   const open = candidates
     .filter((c) => c.exempt === null && !taken.has(c.id))
-    .sort(
-      (a, b) =>
-        (rank.get(a.id) ?? Number.POSITIVE_INFINITY) -
-          (rank.get(b.id) ?? Number.POSITIVE_INFINITY) ||
-        b.estLines - a.estLines ||
-        (a.id < b.id ? -1 : 1),
-    );
+    .sort((a, b) => b.estLines - a.estLines || (a.id < b.id ? -1 : 1));
   const groups = [
     ...pack(
       open.filter((c) => c.type !== 'dead'),
@@ -105,16 +97,6 @@ export function buildShards(candidates: readonly Candidate[]): Shard[] {
   }));
 }
 
-/** Selection order of `testdata/sweep/selection.json`, track by track; empty without the file. */
-function selectionOrder(): string[] {
-  const path = dataPath(ROOT, 'sweep', 'selection.json');
-  if (!existsSync(path)) return [];
-  const sel = readJson<{ tracks: Record<string, { selected: { id: string }[] }> }>(path);
-  return ['dup', 'ui', 'library', 'dead'].flatMap((t) =>
-    (sel.tracks[t]?.selected ?? []).map((s) => s.id),
-  );
-}
-
 function append(list: readonly Candidate[]): number {
   const path = dataPath(ROOT, 'shards.json');
   const existing = readJson<{ shards: Shard[] }>(path).shards;
@@ -124,7 +106,7 @@ function append(list: readonly Candidate[]): number {
     console.error(`shards: --append would change existing shards, ${gone[0]} left candidates.json`);
     return 1;
   }
-  const added = appendShards(existing, list, selectionOrder());
+  const added = appendShards(existing, list);
   writeJson(path, { shards: [...existing, ...added] });
   console.log(`shards: appended ${added.length} shards, ${existing.length + added.length} in all`);
   return 0;
