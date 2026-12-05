@@ -1,0 +1,114 @@
+{
+  "thresholds": {
+    "R": 0.85,
+    "R_core": 0.9,
+    "L": 0.75,
+    "V": 1,
+    "overmark": 1.8,
+    "cost": 0.85,
+    "D": 0.85
+  },
+  "classes": {
+    "go": {
+      "slices": [
+        "S055",
+        "S056",
+        "S057",
+        "S058"
+      ],
+      "pairs": 836,
+      "K": 0.755,
+      "R": 0.883,
+      "L": 0.625,
+      "R_core": 0.971,
+      "V": 1,
+      "overmark": 1.325,
+      "cost": 0.917,
+      "sonnetFreshPerSlice": 163284,
+      "passes": {
+        "R": true,
+        "R_core": true,
+        "L": false,
+        "V": true,
+        "overmark": true,
+        "cost": false
+      },
+      "pass": false
+    },
+    "frontend": {
+      "slices": [
+        "S013",
+        "S014",
+        "S015"
+      ],
+      "pairs": 608,
+      "K": 0.383,
+      "R": 0.818,
+      "L": 0.667,
+      "R_core": 0.963,
+      "V": 1,
+      "overmark": 2.75,
+      "cost": 0.853,
+      "sonnetFreshPerSlice": 151766,
+      "passes": {
+        "R": false,
+        "R_core": true,
+        "L": false,
+        "V": true,
+        "overmark": false,
+        "cost": false
+      },
+      "pass": false
+    },
+    "test": {
+      "slices": [
+        "T010",
+        "T011",
+        "T012"
+      ],
+      "pairs": 813,
+      "K": 0.693,
+      "R": 0.692,
+      "L": 0.722,
+      "R_core": 0.947,
+      "V": 1,
+      "overmark": 0.929,
+      "cost": 0.778,
+      "sonnetFreshPerSlice": 250559,
+      "passes": {
+        "R": false,
+        "R_core": true,
+        "L": false,
+        "V": true,
+        "overmark": true,
+        "cost": true
+      },
+      "pass": false
+    }
+  },
+  "D": {
+    "value": 0.767,
+    "sonnet": 23,
+    "opus": 30,
+    "testable": 38,
+    "threshold": 0.85
+  },
+  "missed": [
+    {
+      "cluster": "C-391d6836",
+      "member": "apps/kira-space/internal/flows/dockerflow/disk_test.go#writer@22",
+      "sonnet": "non-generic"
+    },
+    {
+      "cluster": "C-391d6836",
+      "member": "apps/kira-space/internal/flows/dockerflow/helpers_test.go#shellBox@34",
+      "sonnet": "non-generic"
+    },
+    {
+      "cluster": "C-391d6836",
+      "member": "apps/kira-space/internal/flows/dockerflow/restore_test.go#keepAlive@152",
+      "sonnet": "non-generic"
+    }
+  ],
+  "verdict": "FAIL"
+}
