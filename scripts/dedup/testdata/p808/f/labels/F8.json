@@ -1,0 +1,85 @@
+[
+  {
+    "candidate": "C-61768f28",
+    "decision": "use-library",
+    "actionable": true,
+    "reason": "Three byte-identical hand-rolled contains([]string, string) bool helpers, one per flow test package (dbmcpflow, dockerflow, gitflow_test). Each is exactly stdlib slices.Contains; slices is already imported elsewhere in dbmcpflow. Delete all three and switch the 8 call sites (maskreview_test 268/281, containers_test 77/125, streams_test 38, ops_local_test 40, misc_test 86, preflight_test 34) to slices.Contains, adding the slices import per file. No behavior diff: same linear equality scan.",
+    "design": {
+      "location": "Go stdlib slices.Contains at each call site; no shared helper needed (packages are separate test packages)",
+      "api": "slices.Contains(list, s)"
+    },
+    "netLoc": 21,
+    "byDesign": false,
+    "confidence": 0.95,
+    "evidence": [
+      "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go:287-294",
+      "apps/kira-space/internal/flows/dockerflow/containers_test.go:100-107",
+      "apps/kira-space/internal/flows/gitflow/ops_local_test.go:18-25",
+      "apps/kira-space/internal/flows/dbmcpflow/browse_test.go:459 (slices.Contains already used in package)",
+      "apps/kira-space/internal/flows/dockerflow/streams_test.go:38",
+      "apps/kira-space/internal/flows/gitflow/misc_test.go:86",
+      "apps/kira-space/internal/flows/gitflow/preflight_test.go:34"
+    ]
+  },
+  {
+    "candidate": "C-6d12afae",
+    "decision": "not-duplicate",
+    "actionable": false,
+    "reason": "Two distinct scenarios sharing only the standard rig setup (newRig, newRemotePair, commit+push from the y clone, open x). TestPushRejectedNonFastForward asserts a classified non-fast-forward push rejection, an unmoved remote and a repeatable error kind; TestFetchIgnoresStaleAskpassDirectory sets TMPDIR with a stale kira-askpass dir and asserts fetch succeeds. The shared lines are already harness calls; extracting the 4-line push-from-y preamble would save almost nothing and blur two unrelated tests.",
+    "netLoc": 0,
+    "byDesign": false,
+    "confidence": 0.9,
+    "evidence": [
+      "apps/kira-space/internal/flows/gitflow/errors_test.go:50-69",
+      "apps/kira-space/internal/flows/gitflow/remote_guard_test.go:150-166"
+    ]
+  },
+  {
+    "candidate": "C-cc2262b2",
+    "decision": "not-duplicate",
+    "actionable": false,
+    "reason": "Members sit in different layers and domains. customScripts.ts readFile is a one-line Pinia store passthrough to control.customScriptsFile (script files); useApiFile is a TanStack Query hook over control.apiConfigFile (API collection files); connfiles Loader.File/detail is the Go backend building a connection FileDetail with id-by-stem lookup and referenced-secret views. Only the 'read one config file as text+hash' shape is shared; the backend payloads (scripts.FileView, apifiles.FileDetail, connfiles.FileDetail) differ in fields and sources, and the two frontend members wrap different bridge calls with different caching models. Nothing here collapses into one implementation.",
+    "netLoc": 0,
+    "byDesign": false,
+    "confidence": 0.85,
+    "evidence": [
+      "apps/kira-space/frontend/src/state/customScripts.ts:70-72",
+      "apps/kira-space/frontend/src/studio/api/state/apiFileQueries.ts:12-21",
+      "apps/kira-space/internal/connfiles/loader.go:386-395",
+      "apps/kira-space/internal/connfiles/loader.go:397-425"
+    ]
+  },
+  {
+    "candidate": "C-4b963886",
+    "decision": "keep",
+    "actionable": false,
+    "reason": "Intended general/complete split. TestDbMcpEngineTimeout runs through engineTest, which calls flowharness.Complete and iterates every engine (Docker containers); its own comment calls it the real-engine half of TestDbMcpStatementTimeout*. The timeout_test.go members are the general-suite SQLite tests and assert things the engine test does not: op:end status/error via mcpExecEnds and lane usability after a timeout (Refuses), and rollback verified through a direct sql.Open count (Write). The refusal-text check overlaps wantTimeoutRefusal, but thresholds differ on purpose (measured >= 1000 vs >= 900 jitter allowance plus a 4 s wall bound), so reusing the helper would loosen the general assertion. Gain would be about 5 lines.",
+    "netLoc": 0,
+    "byDesign": true,
+    "confidence": 0.75,
+    "evidence": [
+      "apps/kira-space/internal/flows/dbmcpflow/engine_timeout_test.go:45-112",
+      "apps/kira-space/internal/flows/dbmcpflow/engine_timeout_test.go:30-43",
+      "apps/kira-space/internal/flows/dbmcpflow/engines_test.go:278-290",
+      "apps/kira-space/internal/flows/dbmcpflow/timeout_test.go:106-132",
+      "apps/kira-space/internal/flows/dbmcpflow/timeout_test.go:134-156"
+    ]
+  },
+  {
+    "candidate": "C-f965ccf6",
+    "decision": "not-duplicate",
+    "actionable": false,
+    "reason": "Three one-line method declarations in three different consumer-declared interfaces, each for a separate subsystem with a different signature and meaning: OpsControl.CancelRunning(ctx, opID) (bool, error) over adapterhost ops, ExecOpsControl.StopExec(id) bool over oplog exec rows, ScriptRunControl.Stop(id) error over script runs. cancelOperation dispatches across them deliberately by id kind. TestDbMcpCancelScriptRun is a flow test of the run: path only and duplicates none of them. A unified Stopper interface would erase the distinct return contracts (not-running vs error) the dispatcher relies on.",
+    "netLoc": 0,
+    "byDesign": false,
+    "confidence": 0.9,
+    "evidence": [
+      "apps/kira-space/internal/dbmcp/ops_tools.go:14-17",
+      "apps/kira-space/internal/dbmcp/ops_tools.go:25-30",
+      "apps/kira-space/internal/dbmcp/ops_tools.go:41-44",
+      "apps/kira-space/internal/dbmcp/ops_tools.go:158-187",
+      "apps/kira-space/internal/bridge/dbmcp_exec.go:128",
+      "apps/kira-space/internal/flows/dbmcpflow/ops_test.go:180-222"
+    ]
+  }
+]

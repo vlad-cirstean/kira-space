@@ -1,0 +1,83 @@
+[
+  {
+    "candidate": "C-11fa8ca8",
+    "decision": "not-duplicate",
+    "actionable": false,
+    "reason": "Layered, not parallel. resolveSecret already delegates to openSecret and only maps its errors to ipcerr codes; openSecret is shared by resolve and Service.Reveal. openSecret takes a `${secret:...}` ref and runs it through configfs.Resolver on a fresh Snapshot; connfiles.Secrets.Reveal takes a bare kind+name and reads Snapshot().Secret directly. Different input (ref text vs name), different layer (connections vs connfiles). Nothing left to fold.",
+    "evidence": [
+      "apps/kira-space/internal/connections/resolve.go:83-93 openSecret: ref==\"\" -> nil; configfs.Resolver{Secrets: files.Secrets().Snapshot(), Namespace: kind}.Resolve(ref)",
+      "apps/kira-space/internal/connections/resolve.go:95-106 resolveSecret calls openSecret, maps ErrSecretMissing/ErrSecretUnreadable to ipcerr.T",
+      "apps/kira-space/internal/connections/service.go:465 Reveal calls openSecret directly, treats ErrSecretMissing as nil",
+      "apps/kira-space/internal/connfiles/secrets.go:145-147 Reveal(kind, name) = Snapshot().Secret(ctx, kind, name), no ref parsing"
+    ],
+    "confidence": 0.85,
+    "byDesign": false,
+    "netLoc": 0
+  },
+  {
+    "candidate": "C-6fbc691b",
+    "decision": "merge-partial",
+    "actionable": true,
+    "reason": "Only the two dbmcpflow members duplicate each other: callModeAsync is callToolAsync with Name fixed to run_query and a 4-key args map; same package, same callOutcome type, same goroutine+buffered-chan body. Replace callModeAsync's body with a one-line delegation to callToolAsync (or inline at its 2 call sites, review_test.go:166 and :202). The same applies to the unlisted callAsync in mcp_test.go:349. The gitflow members (refreshOnce, asyncFetch) wrap different calls (AdeTask.Refresh, GitStream.Request) with different result types in another package; sharing them would need a generic `async[T](func() T) <-chan T` in a test-helper package to save about 3 lines each. Not worth it, so leave them.",
+    "evidence": [
+      "apps/kira-space/internal/flows/dbmcpflow/review_test.go:68-75 callModeAsync: go sess.CallTool(run_query, {connectionId, sql, path:\"\", mode}) -> chan callOutcome",
+      "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go:64-71 callToolAsync: go sess.CallTool(name, args) -> chan callOutcome",
+      "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go:344-357 callOutcome type plus callAsync with the same shape",
+      "apps/kira-space/internal/flows/gitflow/credential_test.go:100-107 refreshOnce: AdeTask.Refresh -> <-chan adewire.RefreshResult",
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go:145-153 asyncFetch: gs.Request(remote.run) -> <-chan gitsession.RemoteOpResult"
+    ],
+    "design": {
+      "location": "apps/kira-space/internal/flows/dbmcpflow (scripts_test.go callToolAsync stays the one implementation)",
+      "api": "func callModeAsync(sess *mcp.ClientSession, connID, sqlText, mode string) chan callOutcome { return callToolAsync(sess, \"run_query\", map[string]any{\"connectionId\": connID, \"sql\": sqlText, \"path\": \"\", \"mode\": mode}) }",
+      "members": ["review_test.go#callModeAsync@68", "scripts_test.go#callToolAsync@64"]
+    },
+    "confidence": 0.7,
+    "byDesign": false,
+    "netLoc": 5
+  },
+  {
+    "candidate": "C-77f301b7",
+    "decision": "not-duplicate",
+    "actionable": false,
+    "reason": "The singleflight family signal is a false hit. abortInFlight cancels an in-flight Connect and waits for it to end; it does not collapse concurrent callers onto one result. dedupe removes duplicates from a []string while keeping order. explainPreflight is a validation chain returning (summary, modes, msg, err). None shares a body with another, and x/sync/singleflight fits none: no caller asks for a deduplicated concurrent result. Go's stdlib has no order-keeping slice dedupe (slices.Compact needs sorted input), and no lo-style dependency exists, so dedupe also stays as it is.",
+    "evidence": [
+      "apps/kira-space/internal/connections/service.go:656-664 abortInFlight: lookup inFlight[id], a.cancel(), <-a.done",
+      "apps/kira-space/internal/connfiles/file.go:128-138 dedupe: seen-map, order-preserving []string",
+      "apps/kira-space/internal/dbmcp/tools.go:659-681 explainPreflight: resolveEnabled, needsDatabasePath, queryplan.Supported/Explainable, modesOf read deny",
+      "go.mod:66 golang.org/x/sync present, but no member does request coalescing"
+    ],
+    "confidence": 0.9,
+    "byDesign": false,
+    "netLoc": 0
+  },
+  {
+    "candidate": "C-304bbb8a",
+    "decision": "not-duplicate",
+    "actionable": false,
+    "reason": "Already centralized. Every member reaches the single Pinia store action variablesStore.openEnvironments, which calls openVariablesTab. menu.ts variables/environments are interface declarations for two distinct menu items (row-scoped at menu.ts:181, background at menu.ts:240). CollectionsTree's actions are the one-line injections the menu.ts design requires. openAll adds emit('close') for its popover. These are call sites of one implementation, not copies.",
+    "evidence": [
+      "apps/kira-space/frontend/src/studio/api/state/variables.ts:206-208 openEnvironments(collectionId?) -> openVariablesTab(collectionId)",
+      "apps/kira-space/frontend/src/studio/api/tabs.ts:175-178 openVariablesTab: focusCollection + openTab('environments', reuse)",
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue:130-131 variables/environments actions call variablesStore.openEnvironments",
+      "apps/kira-space/frontend/src/studio/api/RequestVariablesPanel.vue:162-165 openAll: openEnvironments(collectionId || undefined); emit('close')",
+      "apps/kira-space/frontend/src/studio/api/menu.ts:34,36 interface members; used at menu.ts:181 (row) and :240 (background)"
+    ],
+    "confidence": 0.85,
+    "byDesign": false,
+    "netLoc": 0
+  },
+  {
+    "candidate": "C-f7383831",
+    "decision": "keep",
+    "actionable": false,
+    "reason": "Each helper is a 5-line wrapper of Connections.Connect with a different contract: connectState turns an error into the string \"error\" and returns Status; connect fails the test on error and returns the full ConnectionState; connectConn is a fixture method that fails unless Status == \"connected\". They live in two test packages (dbflow, dbmcpflow). One shared helper would have to take all three contracts, or each caller would rebuild its own check, so nothing would be saved. Sharing across packages would also mean adding API to flowharness for about 6 lines per helper.",
+    "evidence": [
+      "apps/kira-space/internal/flows/dbflow/connection_secrets_test.go:19-26 connectState: err -> \"error\", else st.Status",
+      "apps/kira-space/internal/flows/dbflow/helpers_test.go:62-69 connect: err -> t.Fatalf, returns model.ConnectionState",
+      "apps/kira-space/internal/flows/dbmcpflow/unreachable_test.go:32-37 (*fixture).connectConn: fatal unless st.Status == \"connected\""
+    ],
+    "confidence": 0.75,
+    "byDesign": false,
+    "netLoc": 0
+  }
+]
