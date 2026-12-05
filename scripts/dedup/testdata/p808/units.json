@@ -458,5 +458,569 @@
     "steps": [
       "case"
     ]
+  },
+  {
+    "unit": "a:author1r",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/authored/author1r.json"
+    ],
+    "model": "sonnet",
+    "exp": "a",
+    "stream": "B",
+    "steps": [
+      "case"
+    ]
+  },
+  {
+    "unit": "a:author2r",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/authored/author2r.json"
+    ],
+    "model": "sonnet",
+    "exp": "a",
+    "stream": "C",
+    "steps": [
+      "case"
+    ]
+  },
+  {
+    "unit": "a:author4r",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/authored/author4r.json"
+    ],
+    "model": "sonnet",
+    "exp": "a",
+    "stream": "D",
+    "steps": [
+      "case"
+    ]
+  },
+  {
+    "unit": "a:A01:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A01.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "A",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A03:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A03.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "C",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A04:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A04.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "D",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A05:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A05.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "A",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A06:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A06.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "B",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A08:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A08.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "D",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A09:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A09.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "A",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A10:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A10.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "B",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A12:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A12.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "D",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A13:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A13.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "A",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A14:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A14.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "B",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A15:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A15.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "C",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A16:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A16.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "D",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A17:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A17.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "A",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A18:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A18.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "B",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A19:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A19.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "C",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A20:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A20.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "D",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A21:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A21.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "A",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A22:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A22.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "B",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:N01:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/N01.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "C",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:N03:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/N03.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "A",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:N04:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/N04.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "B",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A01:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A01.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "A",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A03:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A03.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "C",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A04:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A04.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "D",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A05:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A05.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "A",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A06:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A06.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "B",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A08:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A08.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "D",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A09:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A09.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "A",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A10:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A10.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "B",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A12:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A12.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "D",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A13:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A13.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "A",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A14:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A14.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "B",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A15:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A15.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "C",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A16:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A16.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "D",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A17:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A17.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "A",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A18:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A18.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "B",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A19:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A19.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "C",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A20:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A20.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "D",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A21:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A21.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "A",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A22:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A22.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "B",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:N01:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/N01.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "C",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:N03:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/N03.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "A",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:N04:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/N04.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "B",
+    "steps": [
+      "arun"
+    ]
   }
 ]
