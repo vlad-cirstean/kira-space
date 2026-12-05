@@ -1,0 +1,90 @@
+[
+  {
+    "unit": "f:F1",
+    "exp": "f",
+    "stream": "A",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/labels/F1.json"
+    ],
+    "steps": [
+      "f"
+    ]
+  },
+  {
+    "unit": "f:F2",
+    "exp": "f",
+    "stream": "B",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/labels/F2.json"
+    ],
+    "steps": [
+      "f"
+    ]
+  },
+  {
+    "unit": "f:F3",
+    "exp": "f",
+    "stream": "C",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/labels/F3.json"
+    ],
+    "steps": [
+      "f"
+    ]
+  },
+  {
+    "unit": "f:F4",
+    "exp": "f",
+    "stream": "D",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/labels/F4.json"
+    ],
+    "steps": [
+      "f"
+    ]
+  },
+  {
+    "unit": "f:F5",
+    "exp": "f",
+    "stream": "A",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/labels/F5.json"
+    ],
+    "steps": [
+      "f"
+    ]
+  },
+  {
+    "unit": "f:F6",
+    "exp": "f",
+    "stream": "B",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/labels/F6.json"
+    ],
+    "steps": [
+      "f"
+    ]
+  },
+  {
+    "unit": "f:F7",
+    "exp": "f",
+    "stream": "C",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/labels/F7.json"
+    ],
+    "steps": [
+      "f"
+    ]
+  },
+  {
+    "unit": "f:F8",
+    "exp": "f",
+    "stream": "D",
+    "paths": [
+      "scripts/dedup/testdata/p808/f/labels/F8.json"
+    ],
+    "steps": [
+      "f"
+    ]
+  }
+]
