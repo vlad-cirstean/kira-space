@@ -1022,5 +1022,29 @@
     "steps": [
       "arun"
     ]
+  },
+  {
+    "unit": "a:A02:base",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A02.base.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "B",
+    "steps": [
+      "arun"
+    ]
+  },
+  {
+    "unit": "a:A02:map",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/runs/A02.map.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "B",
+    "steps": [
+      "arun"
+    ]
   }
 ]
