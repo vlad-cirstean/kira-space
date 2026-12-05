@@ -1,0 +1,254 @@
+{
+  "confirmed": {
+    "det-found": {
+      "count": 18,
+      "netLoc": 261
+    },
+    "map-only": {
+      "count": 21,
+      "netLoc": 289
+    },
+    "neither": {
+      "count": 0,
+      "netLoc": 0
+    }
+  },
+  "all": {
+    "det-found": {
+      "count": 105,
+      "netLoc": 259
+    },
+    "map-only": {
+      "count": 103,
+      "netLoc": 286
+    },
+    "neither": {
+      "count": 1,
+      "netLoc": 0
+    }
+  },
+  "byDecision": {
+    "merge": {
+      "det-found": {
+        "count": 8,
+        "netLoc": 143
+      },
+      "map-only": {
+        "count": 3,
+        "netLoc": 11
+      },
+      "neither": {
+        "count": 0,
+        "netLoc": 0
+      }
+    },
+    "merge-partial": {
+      "det-found": {
+        "count": 10,
+        "netLoc": 91
+      },
+      "map-only": {
+        "count": 14,
+        "netLoc": 234
+      },
+      "neither": {
+        "count": 0,
+        "netLoc": 0
+      }
+    },
+    "use-library": {
+      "det-found": {
+        "count": 1,
+        "netLoc": 21
+      },
+      "map-only": {
+        "count": 3,
+        "netLoc": 40
+      },
+      "neither": {
+        "count": 0,
+        "netLoc": 0
+      }
+    },
+    "delete": {
+      "det-found": {
+        "count": 0,
+        "netLoc": 0
+      },
+      "map-only": {
+        "count": 1,
+        "netLoc": 4
+      },
+      "neither": {
+        "count": 0,
+        "netLoc": 0
+      }
+    },
+    "not-duplicate": {
+      "det-found": {
+        "count": 74,
+        "netLoc": 0
+      },
+      "map-only": {
+        "count": 44,
+        "netLoc": -3
+      },
+      "neither": {
+        "count": 0,
+        "netLoc": 0
+      }
+    },
+    "keep": {
+      "det-found": {
+        "count": 12,
+        "netLoc": 4
+      },
+      "map-only": {
+        "count": 38,
+        "netLoc": 0
+      },
+      "neither": {
+        "count": 1,
+        "netLoc": 0
+      }
+    }
+  },
+  "totalConfirmedNetLoc": 550,
+  "confirmRate": {
+    "mapSourced": {
+      "n": 118,
+      "confirmed": 29,
+      "rate": 0.2457627118644068
+    },
+    "signalSourced": {
+      "n": 91,
+      "confirmed": 10,
+      "rate": 0.10989010989010989
+    }
+  },
+  "sM": 0.5254545454545455,
+  "sMTimesELow": 2893.1527272727276,
+  "thresholds": {
+    "sM": 0.40882673447148565,
+    "floor": 2251,
+    "clusters": 5,
+    "families": 2
+  },
+  "mapOnlyConfirmed": [
+    {
+      "id": "C-46cd6cbf",
+      "netLoc": 38,
+      "family": "db"
+    },
+    {
+      "id": "C-3ffd2b1c",
+      "netLoc": 30,
+      "family": "app"
+    },
+    {
+      "id": "C-f8d6dac3",
+      "netLoc": 28,
+      "family": "text"
+    },
+    {
+      "id": "C-739c8de6",
+      "netLoc": 21,
+      "family": "text"
+    },
+    {
+      "id": "C-8edc41d0",
+      "netLoc": 29,
+      "family": "net-ipc"
+    },
+    {
+      "id": "C-7ca06739",
+      "netLoc": 20,
+      "family": "app"
+    },
+    {
+      "id": "C-1bc114b2",
+      "netLoc": 22,
+      "family": "app"
+    },
+    {
+      "id": "C-5164fa08",
+      "netLoc": 14,
+      "family": "data"
+    },
+    {
+      "id": "C-9f777bae",
+      "netLoc": 10,
+      "family": "concurrency"
+    },
+    {
+      "id": "C-d4af29e7",
+      "netLoc": 22,
+      "family": "app"
+    },
+    {
+      "id": "C-6fbc691b",
+      "netLoc": 8,
+      "family": "net-ipc"
+    },
+    {
+      "id": "C-56034ad5",
+      "netLoc": 7,
+      "family": "data"
+    },
+    {
+      "id": "C-413eaeca",
+      "netLoc": 8,
+      "family": "db"
+    },
+    {
+      "id": "C-2d567cee",
+      "netLoc": 5,
+      "family": "data"
+    },
+    {
+      "id": "C-11fa8ca8",
+      "netLoc": 4,
+      "family": "app"
+    },
+    {
+      "id": "C-cbdd9992",
+      "netLoc": 12,
+      "family": "text"
+    },
+    {
+      "id": "C-785c9cb6",
+      "netLoc": 4,
+      "family": "net-ipc"
+    },
+    {
+      "id": "C-92207c83",
+      "netLoc": 2,
+      "family": "app"
+    },
+    {
+      "id": "C-391d6836",
+      "netLoc": 2,
+      "family": "app"
+    },
+    {
+      "id": "C-7350068b",
+      "netLoc": 2,
+      "family": "app"
+    },
+    {
+      "id": "C-276dff46",
+      "netLoc": 1,
+      "family": "ui"
+    }
+  ],
+  "families": [
+    "app",
+    "concurrency",
+    "data",
+    "db",
+    "net-ipc",
+    "text",
+    "ui"
+  ],
+  "verdict": "PASS"
+}
