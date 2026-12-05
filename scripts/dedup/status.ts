@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Unit state from disk only, for the stage loops (calibration C, map M, adjudication J).
- *   bun scripts/dedup/status.ts --stage C|M|J [--stream A-D] [--round <n>] --next
+ *   bun scripts/dedup/status.ts --stage C|M|J|P [--stream A-D] [--round <n>] --next
  *   bun scripts/dedup/status.ts [--stage <s>] --summary [--require-done]
  * `--next` prints `none` or one JSON line {unit, state, stream, step, paths}. States: pending (no
  * file), partial (file without a valid result), uncommitted-valid, done (valid and committed).
@@ -14,6 +14,7 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { dataPath, git, gitOk, ROOT, readJson, STREAMS } from './config';
 import { loadGate } from './gate';
+import { validateP808 } from './p808validate';
 import {
   DECISIONS,
   GUARD_KINDS,
@@ -25,7 +26,7 @@ import {
 import { loadTree, type Tree, validateUnit } from './validate';
 
 export type UnitState = 'pending' | 'partial' | 'uncommitted-valid' | 'done';
-export type Stage = 'C' | 'M' | 'J';
+export type Stage = 'C' | 'M' | 'J' | 'P';
 
 export interface Unit {
   unit: string;
@@ -49,6 +50,19 @@ export function calibrationPath(slice: string, model: Model, round: number): str
 }
 
 function listUnits(t: Tree, stage: Stage, round: number): Unit[] {
+  if (stage === 'P') {
+    const path = dataPath(t.tree, 'p808', 'units.json');
+    if (!existsSync(path)) return [];
+    return readJson<
+      { unit: string; exp: string; stream: string; paths: string[]; steps?: string[] }[]
+    >(path).map((u) => ({
+      unit: u.unit,
+      stage,
+      stream: u.stream,
+      paths: u.paths,
+      steps: u.steps ?? u.paths.map(() => u.exp),
+    }));
+  }
   if (stage === 'M') {
     const gate = loadGate(t.tree);
     if (!gate || gate.decision === 'no-go') return [];
@@ -149,6 +163,8 @@ function fileState(t: Tree, u: Unit, i: number): UnitState {
       readFileSync(abs, 'utf8'),
       shard?.candidates ?? [],
     );
+  } else if (u.stage === 'P') {
+    problems = validateP808(u.steps[i], abs);
   } else if (u.stage === 'M') {
     problems = validateUnit(t, u.unit);
   } else {
