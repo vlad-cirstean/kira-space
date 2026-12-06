@@ -14,3 +14,4 @@
 - F004 agent a99f0f875f64d3ca3, 181000 fresh, ingest clean, codegraph 11
 - F005 agent a1c49bdfb37bf4bb6, 163463 fresh, ingest clean, codegraph 12
 - F006 agent a2fd60c0512523547, 49719 fresh, ingest clean, codegraph 10
+- F006 done. 333 eligible left, flow cap left 203,665 at 1051/card: N=184 (0.95 rule); re-plan --max-cards 184.
