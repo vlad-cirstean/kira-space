@@ -34,6 +34,7 @@ import {
   readBlobs,
   readJson,
   TOOL_DIR,
+  tryJson,
   writeJson,
 } from './config';
 import type { Manifest } from './manifest';
@@ -142,7 +143,7 @@ const dirOfKey = (k: string) => k.slice(0, k.indexOf('#')).split('/').slice(0, -
 
 /** Units of about 380 cards in path order; a directory moves whole to the next unit once the
  * current one holds half its size and the directory would not fit. */
-export function chunkByDir(keys: readonly string[]): string[][] {
+export function groupByDir(keys: readonly string[]): string[][] {
   const groups: string[][] = [];
   for (const k of keys) {
     const last = groups[groups.length - 1];
@@ -231,7 +232,7 @@ function plan(o: {
       o.scope === 'prefiltered' ? prefilter(keys, o.max ?? keys.length) : keys.slice(0, o.max);
     const order = new Map(keys.map((k, i) => [k, i]));
     chosen.sort((a, b) => (order.get(a) as number) - (order.get(b) as number));
-    chunkByDir(chosen).forEach((cards, i) => {
+    groupByDir(chosen).forEach((cards, i) => {
       units.push({
         unit: `M${String(i + 1).padStart(3, '0')}`,
         kind: 'map',
@@ -522,10 +523,8 @@ export function checkCompact(
     .filter((l) => l.trim() !== '')
     .forEach((line, at) => {
       const where = `line ${at + 1}`;
-      let e: Compact;
-      try {
-        e = JSON.parse(line) as Compact;
-      } catch {
+      const e = tryJson(line) as Compact | undefined;
+      if (typeof e !== 'object' || e === null) {
         problems.push(`${where}: not JSON`);
         return;
       }

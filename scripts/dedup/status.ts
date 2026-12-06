@@ -12,7 +12,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { dataPath, git, gitOk, ROOT, readJson, STREAMS } from './config';
+import { dataPath, git, gitOk, ROOT, readJson, STREAMS, tryJson } from './config';
 import { loadGate } from './gate';
 import { checkUnitFile } from './p808validate';
 import {
@@ -110,12 +110,8 @@ export function verdictProblems(
   text: string,
   ids: string[],
 ): string[] {
-  let data: unknown;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    return ['not valid JSON'];
-  }
+  const data = tryJson(text);
+  if (data === undefined) return ['not valid JSON'];
   if (!Array.isArray(data)) return ['not a JSON array'];
   const out: string[] = [];
   const field = kind === 'adjudicate' ? 'decision' : 'outcome';

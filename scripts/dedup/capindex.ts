@@ -217,7 +217,7 @@ function parseRowLine(raw: string, at: string, st: ChunkState, index: Index, pro
   });
 }
 
-function parseChunk(name: string, text: string, index: Index, problems: string[]) {
+function parsePart(name: string, text: string, index: Index, problems: string[]) {
   if (Buffer.byteLength(text) > MAX_FILE_BYTES && text.split('\n#f ').length > 2)
     problems.push(`${name}: over ${MAX_FILE_BYTES} bytes`);
   const lines = text.split('\n');
@@ -254,7 +254,7 @@ export function readIndex(dir: string): Parsed {
   for (const name of dirFileNames(dir)) {
     const text = readFileSync(join(dir, name), 'utf8');
     bytes += Buffer.byteLength(text);
-    parseChunk(name, text, index, problems);
+    parsePart(name, text, index, problems);
   }
   return { index, problems, bytes };
 }
@@ -295,7 +295,7 @@ export interface FreshDiff {
   removed: string[];
 }
 
-export function diffBlobs(index: Index, scan: ReadonlyMap<string, string>): FreshDiff {
+export function compareBlobs(index: Index, scan: ReadonlyMap<string, string>): FreshDiff {
   const out: FreshDiff = { changed: [], added: [], removed: [] };
   for (const [f, blob] of scan) {
     const old = index.blobs.get(f);
@@ -545,7 +545,7 @@ function check(dir: string, tree: string, warn: boolean): number {
     console.error(`index: malformed, ${problems.length} problems`);
     return 1;
   }
-  const d = diffBlobs(index, scanTree(tree));
+  const d = compareBlobs(index, scanTree(tree));
   const n = d.changed.length + d.added.length + d.removed.length;
   if (n === 0) {
     console.log(

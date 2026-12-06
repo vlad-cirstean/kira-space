@@ -43,6 +43,15 @@ export function dataPath(tree: string, ...parts: string[]): string {
   return join(dataDir(tree), ...parts);
 }
 
+/** Parsed JSON, `undefined` when `text` is not JSON. */
+export function tryJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
 export function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(path, 'utf8')) as T;
 }

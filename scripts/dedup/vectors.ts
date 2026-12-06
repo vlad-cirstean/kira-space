@@ -34,9 +34,9 @@ const CHUNK = 2000;
 export const REVISION =
   /REVISION = '([0-9a-f]{40})'/.exec(readFileSync(join(SRC_DIR, 'embed.mjs'), 'utf8'))?.[1] ?? '';
 
-export const cacheRoot = (): string =>
+export const storeRoot = (): string =>
   process.env.KIRA_DEDUP_CACHE ?? join(homedir(), '.cache', 'kira-dedup');
-const installDir = () => join(cacheRoot(), 'vector');
+const installDir = () => join(storeRoot(), 'vector');
 
 export const textHash = (text: string): string => createHash('sha1').update(text).digest('hex');
 
@@ -71,7 +71,7 @@ export function embedTexts(texts: readonly string[], runtime = 'bun'): number[][
     const input = join(tmp, 'in.json');
     const output = join(tmp, 'out.json');
     writeFileSync(input, JSON.stringify(texts));
-    const r = spawnSync(runtime, ['embed.mjs', input, output, join(cacheRoot(), 'hf')], {
+    const r = spawnSync(runtime, ['embed.mjs', input, output, join(storeRoot(), 'hf')], {
       cwd: installDir(),
       encoding: 'utf8',
       maxBuffer: 1 << 28,
@@ -85,8 +85,8 @@ export function embedTexts(texts: readonly string[], runtime = 'bun'): number[][
 }
 
 function openStore(): Database {
-  mkdirSync(cacheRoot(), { recursive: true });
-  const db = new Database(join(cacheRoot(), 'vectors.sqlite'));
+  mkdirSync(storeRoot(), { recursive: true });
+  const db = new Database(join(storeRoot(), 'vectors.sqlite'));
   db.run(
     'create table if not exists v (model text, revision text, h text, vec blob, primary key (model, revision, h))',
   );
@@ -167,7 +167,7 @@ function main(): number {
   const keep = new Set(texts.map(textHash));
   const pruned = o['no-prune'] ? 0 : prune(keep);
   console.log(
-    `vectors: ${keep.size} texts, ${added} embedded, ${pruned} pruned, cache ${cacheRoot()}`,
+    `vectors: ${keep.size} texts, ${added} embedded, ${pruned} pruned, cache ${storeRoot()}`,
   );
   return 0;
 }

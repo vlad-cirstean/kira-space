@@ -1,0 +1,114 @@
+{
+  "commits": [
+    {
+      "sha": "7357843f8379643235fcbe85b5afde20ab03b3d8",
+      "parent": "fd62314107ab4b09ec77f04e01814cbf28e07d7a",
+      "files": 1,
+      "changed": 1,
+      "added": 0,
+      "removed": 0,
+      "moved": 0,
+      "required": 1,
+      "covered": 1,
+      "flaggedChanged": 1,
+      "falseFlags": 0
+    },
+    {
+      "sha": "fd62314107ab4b09ec77f04e01814cbf28e07d7a",
+      "parent": "7dd527e8d39a252d8a00543d6f467bda0446afbf",
+      "files": 3,
+      "changed": 0,
+      "added": 20,
+      "removed": 0,
+      "moved": 0,
+      "required": 20,
+      "covered": 20,
+      "flaggedChanged": 0,
+      "falseFlags": 0
+    },
+    {
+      "sha": "7dd527e8d39a252d8a00543d6f467bda0446afbf",
+      "parent": "e2dd13cc2111dbb3d76ad27a30a1fcb171a84702",
+      "files": 1,
+      "changed": 0,
+      "added": 8,
+      "removed": 0,
+      "moved": 0,
+      "required": 8,
+      "covered": 8,
+      "flaggedChanged": 0,
+      "falseFlags": 0
+    },
+    {
+      "sha": "e2dd13cc2111dbb3d76ad27a30a1fcb171a84702",
+      "parent": "a447a59a2e5307d5705c7e445969ae609ed82b66",
+      "files": 0,
+      "changed": 0,
+      "added": 0,
+      "removed": 0,
+      "moved": 0,
+      "required": 0,
+      "covered": 0,
+      "flaggedChanged": 0,
+      "falseFlags": 0
+    },
+    {
+      "sha": "a447a59a2e5307d5705c7e445969ae609ed82b66",
+      "parent": "a1668e848926b5fd87a47629dc2eba7b1cce847b",
+      "files": 6,
+      "changed": 0,
+      "added": 31,
+      "removed": 0,
+      "moved": 0,
+      "required": 31,
+      "covered": 31,
+      "flaggedChanged": 0,
+      "falseFlags": 0
+    },
+    {
+      "sha": "a1668e848926b5fd87a47629dc2eba7b1cce847b",
+      "parent": "8bdf34c09b910cac72acaea3dd4e30ac2eaa9824",
+      "files": 3,
+      "changed": 0,
+      "added": 24,
+      "removed": 0,
+      "moved": 0,
+      "required": 24,
+      "covered": 24,
+      "flaggedChanged": 0,
+      "falseFlags": 0
+    },
+    {
+      "sha": "8bdf34c09b910cac72acaea3dd4e30ac2eaa9824",
+      "parent": "e8d59c6597b10f260d7f7fb5dbd97a969d54b02f",
+      "files": 1,
+      "changed": 0,
+      "added": 12,
+      "removed": 0,
+      "moved": 0,
+      "required": 12,
+      "covered": 12,
+      "flaggedChanged": 0,
+      "falseFlags": 0
+    },
+    {
+      "sha": "e8d59c6597b10f260d7f7fb5dbd97a969d54b02f",
+      "parent": "517a2dba5d0f8d5ef2e346d28ec40815a8859dea",
+      "files": 2,
+      "changed": 1,
+      "added": 7,
+      "removed": 0,
+      "moved": 0,
+      "required": 8,
+      "covered": 8,
+      "flaggedChanged": 1,
+      "falseFlags": 0
+    }
+  ],
+  "summary": {
+    "commits": 8,
+    "definition": "net changed + added units per commit (one squash commit per chapter)",
+    "mean": 13,
+    "p90": 31
+  }
+}

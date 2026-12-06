@@ -11,8 +11,8 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
   CAP_BYTES,
+  compareBlobs,
   defaultDir,
-  diffBlobs,
   type Index,
   indexedFiles,
   isAi,
@@ -141,7 +141,7 @@ export function refreshIndex(
   for (const [file, rows] of oldRows)
     if (!now.has(file) && !moves.has(file)) vanished.push(...rows.filter((r) => isAi(r.src)));
   const queued: { why: QueueItem['why']; row: Row }[] = [];
-  const pending = new Map<string, Row[]>();
+  const unmatched = new Map<string, Row[]>();
   for (const file of work) {
     const units = now.get(file)?.units;
     if (!units) throw new Error(`refresh: no units for changed file ${file}`);
@@ -168,7 +168,7 @@ export function refreshIndex(
     units.forEach((u, i) => {
       if (!matchedUnits.has(i)) fresh.push({ file, u, at: i });
     });
-    pending.set(file, rows);
+    unmatched.set(file, rows);
   }
   // d: a vanished AI row follows its body to a new unit, even into another file.
   const byHash = new Map<string, number[]>();
@@ -184,17 +184,17 @@ export function refreshIndex(
     }
     taken.add(i);
     const f = fresh[i];
-    (pending.get(f.file) as Row[])[f.at] = carried(r, f.file, f.u);
+    (unmatched.get(f.file) as Row[])[f.at] = carried(r, f.file, f.u);
     report.kept += 1;
   }
   fresh.forEach((f, i) => {
     if (taken.has(i)) return;
     const row = stubRow(f.file, f.u);
-    (pending.get(f.file) as Row[])[f.at] = row;
+    (unmatched.get(f.file) as Row[])[f.at] = row;
     report.stubsAdded += 1;
     queued.push({ why: 'new', row });
   });
-  for (const [file, rows] of pending) out.set(file, rows);
+  for (const [file, rows] of unmatched) out.set(file, rows);
   const all = [...out.keys()].sort().flatMap((f) => out.get(f) as Row[]);
   const next: Index = {
     vocab: old.vocab,
@@ -240,7 +240,7 @@ function refresh(tree: string, dir: string): number {
     return 1;
   }
   const scan = scanTree(tree);
-  const d = diffBlobs(parsed.index, scan);
+  const d = compareBlobs(parsed.index, scan);
   if (d.changed.length + d.added.length + d.removed.length === 0) {
     console.log(`index fresh: ${parsed.index.blobs.size} files`);
     return 0;

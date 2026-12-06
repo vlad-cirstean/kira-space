@@ -18,6 +18,7 @@ import {
   readBlobs,
   readJson,
   treeFiles,
+  tryJson,
 } from './config';
 import type { FileEntry } from './files';
 import { loadGate } from './gate';
@@ -155,13 +156,10 @@ function parseRows(raw: readonly string[], out: string[]): Row[] {
   const rows: Row[] = [];
   raw.forEach((text, i) => {
     if (text.trim() === '') return;
-    try {
-      const v: unknown = JSON.parse(text);
-      if (isObj(v)) rows.push({ n: i + 1, obj: v });
-      else out.push(`line ${i + 1}: not a JSON object`);
-    } catch {
-      out.push(`line ${i + 1}: not valid JSON`);
-    }
+    const v = tryJson(text);
+    if (v === undefined) out.push(`line ${i + 1}: not valid JSON`);
+    else if (isObj(v)) rows.push({ n: i + 1, obj: v });
+    else out.push(`line ${i + 1}: not a JSON object`);
   });
   return rows;
 }

@@ -26,8 +26,8 @@ import {
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
+  compareBlobs,
   defaultDir,
-  diffBlobs,
   embedText,
   type Index,
   type Row as IndexRow,
@@ -45,11 +45,11 @@ import { type InventoryRecord, loadVocabulary } from './schema';
 import { fileUnits } from './skeleton';
 import { SOURCE } from './stale';
 import {
-  cacheRoot,
   embedMissing,
   embedTexts,
   installReady,
   loadVectors,
+  storeRoot,
   textHash,
 } from './vectors';
 import { queryWords, splitWords } from './words';
@@ -218,7 +218,7 @@ export const isIdentifier = (text: string): boolean => !/\s/.test(text.trim());
 
 /** FTS5 database of the index rows in the shared cache, rebuilt when the index files change. */
 function openFts(dir: string, rows: readonly IndexRow[]): Database {
-  const root = cacheRoot();
+  const root = storeRoot();
   mkdirSync(root, { recursive: true });
   const path = join(root, `find-${indexSha(dir).slice(0, 12)}.sqlite`);
   if (!existsSync(path)) {
@@ -430,7 +430,7 @@ function findMain(positionals: string[], o: Record<string, string | boolean | un
   const shown = new Set(top);
   const caps = capabilityOf(dir);
   const guards = guardsFor(expandWords(text));
-  const d = diffBlobs(index, scanTree(ROOT));
+  const d = compareBlobs(index, scanTree(ROOT));
   const stale = d.changed.length + d.added.length + d.removed.length;
   const hits = top.map((id) => ({
     row: index.rows[id],
