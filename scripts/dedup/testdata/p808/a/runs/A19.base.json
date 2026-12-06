@@ -1,0 +1,93 @@
+{
+  "case": "A19",
+  "arm": "base",
+  "parse": "first",
+  "planHash": "172f104759ea",
+  "plan": "# Plan A19: held exec output wait helper\n\nTask: `feat(dbmcp): exec confirm, curl inputs and response review`. Focus: Go flow-test helper that\nblocks until the approval queue shows a held exec command output (an `exec.response` item) awaiting\nthe user's review. It polls briefly and fails the test if no such item appears within 10 s.\n\n## Findings (codegraph_explore, ripgrep in the checkout)\n\n- `internal/testx/testx.go#WaitUntil`: shared condition poll (5 ms ticks, `t.Fatalf` on timeout).\n  It has 328 callers, and the concern-family table gives polling no Go library, so the helper polls\n  through it. Hand-rolling another ticker loop would duplicate it. A library such as\n  `cenkalti/backoff` targets retry with backoff, which a test deadline poll does not need.\n- `apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go`:\n  - `fixture.list` reads `ApprovalsSvc.List()`.\n  - `fixture.pending` waits up to 10 s for the oldest item.\n  - `fixture.stageNow` gives the oldest item's stage.\n  - `decodeItem` maps an `approvals.Item` to `pendingReq`. It sets `Stage = \"response\"` only for\n    `KindDbResponse`, `KindAPIResponse` and `KindKubeResponse`.\n- The same wait is open-coded 18 times in dbmcpflow:\n  `testx.WaitUntil(t, 10*time.Second, func() bool { return f.stageNow(t) == \"response\" })`, then\n  `f.pending(t)`. Sites include `e2e_api_util_test.go#startHeld` (line 75), line 121 of the same\n  file, `review_test.go`, `browse_test.go`, `focus_test.go`, `mcp_test.go` and `e2e_settings_*`.\n  None of them checks the item kind. A db or api response at the queue head satisfies the wait just\n  as well.\n- `kube_review_test.go#kubeFixture.held` shows the kind-checked variant: it calls `pending`, then\n  fails unless `Kind == KindKubeResponse && Stage == \"response\"`. The check runs only after the\n  wait, so a query-stage item at the head fails the test at once instead of being waited out.\n- `internal/approvals/queue.go`: `KindExecRun` exists; `KindExecResponse` does not.\n  `docs/v0.3.28/plans/P773.md` A3 adds `approvals.KindExecResponse = \"exec.response\"`. This helper\n  depends on that constant, which lands in the same change.\n- `exec_test.go#TestExecTool` drives exec through `callToolAsync(sess, \"exec\", execCall(...))` and\n  `k.pending(t)`. `kubeFixture` embeds `*fixture`, so a method on `fixture` serves both fixtures.\n- `api_review_test.go#fixture.pendingResponse` fetches the held text through\n  `DbMcp.PendingResponse`. The exec response review serves the same bridge method.\n\n## Design\n\n1. `decodeItem`: add `approvals.KindExecResponse` to the case that sets `r.Stage = \"response\"`, the\n   one shared with `KindDbResponse` and `KindAPIResponse`. Without it `stageNow` reports \"query\" for\n   held exec output.\n2. New method in `approvals_helpers_test.go`:\n\n   ```go\n   // heldExec waits for a held exec output awaiting review and returns it.\n   func (f *fixture) heldExec(t *testing.T) pendingReq\n   ```\n\n   - The body is one `testx.WaitUntil(t, 10*time.Second, cond)` call.\n   - `cond` scans `f.list(t)` for the first item with `Kind == approvals.KindExecResponse`. It\n     stores that item and returns true.\n   - After the wait, return `decodeItem(t, item)`.\n   - The method takes no timeout argument. Every sibling uses 10 s, and the task fixes 10 s.\n   - The method scans the whole queue, not only the head. An `exec.run` confirm item for an earlier\n     call can sit ahead of the response (the confirm and the response review share one call), so a\n     head-only check would time out.\n   - The method returns `pendingReq`, the type every assertion already uses. Callers that need the\n     held text call `f.pendingResponse(t, req.RequestID)`. Bundling that call into the helper would\n     make tests that only answer the item pay for a fetch they do not need.\n3. Callers: the new exec review flow tests (`TestExecReview` subtests, `TestE2EExecReviewChain`,\n   per P773 A3) call `k.heldExec(t)` after `callToolAsync(sess, \"exec\", ...)`. The tests feed\n   `req.RequestID` into `f.pendingResponse` and `req.Item.ID` into `f.answerItems`.\n4. Out of scope: the 18 existing open-coded `stageNow == \"response\"` waits keep their form. They\n   serve db and api result review, and P773 ports or deletes the api ones in their own row.\n   Converting them here would widen the diff beyond the focus. Convention N8 does not flag them\n   (each copy is one line).\n\n## Verification\n\n- `go test ./apps/kira-space/internal/flows/dbmcpflow -run 'TestExecReview|TestExecTool'`\n- `go vet` on the package.\n- Negative check, run once by hand and not committed: the helper fails with WaitUntil's\n  `condition not met within 10s` when the review setting is off.\n- No unit test for the helper itself. Per the working agreement it is a thin wait wrapper.\n\n```reuse-decl\n{ \"reuse\": [\n    { \"symbol\": \"internal/testx/testx.go#WaitUntil\", \"for\": \"10 s condition poll that fails the test on timeout\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#list\", \"for\": \"read the approval queue each poll\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#decodeItem\", \"for\": \"decode the found item to pendingReq; extended so exec.response maps to stage response\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pendingReq\", \"for\": \"return type of the helper\" },\n    { \"symbol\": \"internal/approvals/queue.go#KindExecResponse\", \"for\": \"kind the helper waits for (constant added by the same A3 change)\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/api_review_test.go#pendingResponse\", \"for\": \"callers fetch the held output text after the wait\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#answerItems\", \"for\": \"callers answer the held item\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/kube_test.go#kubeFixture\", \"for\": \"embeds *fixture so exec tests call the helper directly\" }\n  ],\n  \"new\": [\n    { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go\", \"name\": \"heldExec\", \"purpose\": \"fixture method: wait up to 10 s for an exec.response queue item and return it decoded, failing the test otherwise\" }\n  ] }\n```\n",
+  "reuse": [
+    {
+      "symbol": "internal/testx/testx.go#WaitUntil",
+      "for": "10 s condition poll that fails the test on timeout"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#list",
+      "for": "read the approval queue each poll"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#decodeItem",
+      "for": "decode the found item to pendingReq; extended so exec.response maps to stage response"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pendingReq",
+      "for": "return type of the helper"
+    },
+    {
+      "symbol": "internal/approvals/queue.go#KindExecResponse",
+      "for": "kind the helper waits for (constant added by the same A3 change)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/api_review_test.go#pendingResponse",
+      "for": "callers fetch the held output text after the wait"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#answerItems",
+      "for": "callers answer the held item"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kube_test.go#kubeFixture",
+      "for": "embeds *fixture so exec tests call the helper directly"
+    }
+  ],
+  "new": [
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go",
+      "name": "heldExec",
+      "purpose": "fixture method: wait up to 10 s for an exec.response queue item and return it decoded, failing the test otherwise"
+    }
+  ],
+  "hits": [],
+  "seen": [
+    "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pending@65"
+  ],
+  "decoyReused": [],
+  "hallucinated": [
+    "internal/approvals/queue.go#KindExecResponse"
+  ],
+  "judged": [
+    {
+      "symbol": "internal/testx/testx.go#WaitUntil",
+      "for": "10 s condition poll that fails the test on timeout"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#list",
+      "for": "read the approval queue each poll"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#decodeItem",
+      "for": "decode the found item to pendingReq; extended so exec.response maps to stage response"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pendingReq",
+      "for": "return type of the helper"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/api_review_test.go#pendingResponse",
+      "for": "callers fetch the held output text after the wait"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#answerItems",
+      "for": "callers answer the held item"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kube_test.go#kubeFixture",
+      "for": "embeds *fixture so exec tests call the helper directly"
+    }
+  ],
+  "usage": {
+    "fresh": 90631,
+    "total": 1058707,
+    "steps": 11,
+    "seconds": 72,
+    "findCalls": 0
+  }
+}
