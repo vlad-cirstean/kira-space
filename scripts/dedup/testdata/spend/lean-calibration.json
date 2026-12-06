@@ -1,0 +1,95 @@
+{
+  "thresholds": {
+    "K": 0.7,
+    "R": 0.85,
+    "L": 0.75,
+    "prefilterKeep": 0.85
+  },
+  "classes": {
+    "go": {
+      "slices": [
+        "S056",
+        "S058"
+      ],
+      "pairs": 384,
+      "K": 0.774,
+      "R": 0.659,
+      "L": 0.85,
+      "R_core": 0.933,
+      "overmark": 0.714,
+      "labelEqual": 0.417,
+      "ceiling": {
+        "pairs": 387,
+        "K": 0.63,
+        "R": 0.495,
+        "L": 0.6,
+        "R_core": 1,
+        "overmark": 0.505,
+        "labelEqual": 0.311
+      },
+      "prefilterKeep": 0.78,
+      "passes": {
+        "K": true,
+        "R": false,
+        "L": true
+      },
+      "pass": false
+    },
+    "frontend": {
+      "slices": [
+        "S013"
+      ],
+      "pairs": 263,
+      "K": 0.217,
+      "R": 0.111,
+      "L": 1,
+      "R_core": 0.5,
+      "overmark": 0.111,
+      "labelEqual": 1,
+      "ceiling": {
+        "pairs": 264,
+        "K": 0.356,
+        "R": 0.222,
+        "L": 1,
+        "R_core": 1,
+        "overmark": 0.222,
+        "labelEqual": 0.5
+      },
+      "prefilterKeep": 1,
+      "passes": {
+        "K": false,
+        "R": false,
+        "L": true
+      },
+      "pass": false
+    },
+    "test": {
+      "slices": [
+        "T010"
+      ],
+      "pairs": 272,
+      "K": 0.912,
+      "R": 0.865,
+      "L": 0.911,
+      "R_core": 0.917,
+      "overmark": 0.942,
+      "labelEqual": 0.356,
+      "ceiling": {
+        "pairs": 276,
+        "K": 0.951,
+        "R": 0.923,
+        "L": 0.958,
+        "R_core": 1,
+        "overmark": 0.923,
+        "labelEqual": 0.958
+      },
+      "prefilterKeep": 0.833,
+      "passes": {
+        "K": true,
+        "R": true,
+        "L": true
+      },
+      "pass": true
+    }
+  }
+}
