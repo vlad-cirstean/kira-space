@@ -87,7 +87,8 @@
       "apps/kira-space/internal/proof/mermaid.go",
       "apps/kira-space/internal/taskfiles/proofmd.go"
     ],
-    "bytes": 173881
+    "bytes": 173881,
+    "superseded": true
   },
   {
     "unit": "X001",
@@ -167,7 +168,8 @@
       "apps/kira-space/internal/proof/mermaid.go",
       "apps/kira-space/internal/taskfiles/proofmd.go"
     ],
-    "bytes": 92443
+    "bytes": 92443,
+    "superseded": true
   },
   {
     "unit": "J002",
@@ -351,7 +353,8 @@
       "apps/kira-space/internal/flows/dbflow/redis_edit_test.go",
       "apps/kira-space/frontend/src/state/tabKinds.ts"
     ],
-    "bytes": 179656
+    "bytes": 179656,
+    "superseded": true
   },
   {
     "unit": "X002",
@@ -496,7 +499,8 @@
       "apps/kira-space/internal/flows/dbflow/redis_edit_test.go",
       "apps/kira-space/frontend/src/state/tabKinds.ts"
     ],
-    "bytes": 69033
+    "bytes": 69033,
+    "superseded": true
   },
   {
     "unit": "J003",
@@ -534,7 +538,8 @@
       "apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue",
       "apps/kira-space/frontend/src/shortcuts/appCommands.ts"
     ],
-    "bytes": 11175
+    "bytes": 11175,
+    "superseded": true
   },
   {
     "unit": "X003",
@@ -563,10 +568,323 @@
       "apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue",
       "apps/kira-space/frontend/src/shortcuts/appCommands.ts"
     ],
-    "bytes": 2958
+    "bytes": 2958,
+    "superseded": true
   },
   {
     "unit": "J004",
+    "kind": "judge",
+    "cards": [
+      "S-8f10f32c",
+      "S-e5e7f3f9",
+      "S-42eeca6d",
+      "S-2938b6e8",
+      "S-93b32ee7",
+      "S-97340346",
+      "S-7b95b72e",
+      "S-9369124a",
+      "S-9ff6b059",
+      "S-ad42eecd",
+      "S-2d295767",
+      "S-fcfe1d81",
+      "S-c8f755de",
+      "S-f2f65713",
+      "S-c4be323f",
+      "S-5d56ac67",
+      "S-d6c80190",
+      "S-a0eb47fb"
+    ],
+    "files": [
+      "apps/kira-space/internal/flows/dbmcpflow/exec_kept_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_db_params_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/kept_params_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_db_select_chain_test.go",
+      "apps/kira-space/internal/flows/gitflow/remote_test.go",
+      "apps/kira-space/internal/flows/gitflow/complete_test.go",
+      "apps/kira-space/internal/flows/gitflow/remote_guard_test.go",
+      "apps/kira-space/internal/flows/gitflow/errors_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/explain_threshold_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/expensive_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/timeout_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/mode_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/browse_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/engine_timeout_test.go",
+      "apps/kira-space/internal/flows/gitflow/worktree_state_test.go",
+      "apps/kira-space/internal/flows/gitflow/ops_local_test.go",
+      "apps/kira-space/internal/flows/gitflow/worktree_remove_test.go",
+      "apps/kira-space/internal/dbmcp/exec_tools.go",
+      "apps/kira-space/internal/dbmcp/exec_git.go",
+      "apps/kira-space/internal/dbmcp/exec_cli.go",
+      "apps/kira-space/internal/dbmcp/script_tools.go",
+      "apps/kira-space/internal/flows/dbmcpflow/mask_journey_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/engine_masking_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go",
+      "apps/kira-space/frontend/src/state/repoTabs.ts",
+      "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go",
+      "apps/kira-space/internal/flows/dbflow/grid_faults_test.go",
+      "apps/kira-space/internal/flows/dbflow/grid_paste_test.go",
+      "apps/kira-space/internal/flows/dbflow/readonly_test.go",
+      "apps/kira-space/internal/flows/dbflow/connfiles_test.go",
+      "apps/kira-space/internal/flows/dbflow/sqlite_test.go",
+      "apps/kira-space/internal/flows/dbflow/connection_secrets_test.go",
+      "apps/kira-space/frontend/src/state/mobileAccess.ts",
+      "apps/kira-space/frontend/src/state/settings.ts",
+      "apps/kira-space/frontend/src/state/keepAwake.ts",
+      "apps/kira-space/frontend/src/state/layout.ts",
+      "apps/kira-space/frontend/src/state/adeLayout.ts",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_kept_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_held_writes_exec_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_review_chain_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/exec_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/exec_kube_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_review_request_test.go",
+      "apps/kira-space/internal/flows/gitflow/credential_routes_test.go",
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_select_failures_db_test.go",
+      "apps/kira-space/internal/flows/gitflow/credential_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/browse_paging_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/engine_browse_test.go",
+      "apps/kira-space/internal/flows/dbflow/console_delimiter_test.go",
+      "apps/kira-space/internal/flows/dbflow/console_large_test.go",
+      "apps/kira-space/internal/flows/dbflow/console_txstate_test.go",
+      "apps/kira-space/internal/flows/dbflow/console_script_test.go",
+      "apps/kira-space/internal/adapters/testsupport/spec.go",
+      "apps/kira-space/internal/execcmd/git.go",
+      "apps/kira-space/internal/execcmd/kubectl.go",
+      "apps/kira-space/internal/flows/dockerflow/containers_test.go",
+      "apps/kira-space/internal/gitpreflight/checkout_test.go",
+      "apps/kira-space/internal/gitprepare/script_test.go",
+      "apps/kira-space/internal/proof/mermaid.go",
+      "apps/kira-space/internal/taskfiles/proofmd.go"
+    ],
+    "bytes": 173881
+  },
+  {
+    "unit": "J005",
+    "kind": "judge",
+    "cards": [
+      "S-0b9a6536",
+      "S-c129df8d",
+      "S-af20b204",
+      "S-38b342ac",
+      "S-a48a5fb2",
+      "S-35697b2c",
+      "S-3a80c4f0",
+      "S-2e691cdf",
+      "S-d97262d9",
+      "S-25649a41",
+      "S-adf15f69",
+      "S-be2161e7",
+      "S-ffee1824",
+      "S-a4e08586",
+      "S-b776a1c9",
+      "S-844aa705",
+      "S-ac94fae0",
+      "S-7e1261d7",
+      "S-a51a6b0a",
+      "S-d8d636ac",
+      "S-e3bd7a4a",
+      "S-d1388980",
+      "S-a7737954",
+      "S-fb3f68fc",
+      "S-31753f0e",
+      "S-4b396593",
+      "S-6cb2db21",
+      "S-11c18960",
+      "S-a5689f46",
+      "S-d043f1da",
+      "S-e1970685",
+      "S-3739a389",
+      "S-1b8f6b09",
+      "S-93897f61",
+      "S-78056b36",
+      "S-fd8f79b1",
+      "S-db0f977c",
+      "S-8d726fac",
+      "S-ec87a275",
+      "S-c80ff73c",
+      "S-e9539ab1",
+      "S-ed54a9cc",
+      "S-fd990739",
+      "S-08a60126",
+      "S-f459a7cb",
+      "S-7ad59253",
+      "S-2c9b4e56",
+      "S-49c81b23",
+      "S-ee593daf",
+      "S-34590406",
+      "S-6a26a52b",
+      "S-e4d0df19",
+      "S-d6411451",
+      "S-2c03e3bf",
+      "S-db426cd3"
+    ],
+    "files": [
+      "apps/kira-space/internal/flows/gitflow/graph_plane_test.go",
+      "apps/kira-space/internal/flows/gitflow/matrix_test.go",
+      "apps/kira-space/internal/flows/gitflow/graphstream_test.go",
+      "apps/kira-space/frontend/src/state/coderepos.ts",
+      "apps/kira-space/frontend/src/state/customScripts.ts",
+      "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/exemption_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/exec_review_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/exec_review_cli_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/browse_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/mode_test.go",
+      "apps/kira-space/internal/flows/dbflow/grid_paging_test.go",
+      "apps/kira-space/internal/flows/mobileflow/writes_test.go",
+      "apps/kira-space/internal/gitsession/walk_test.go",
+      "apps/kira-space/internal/ipcfixture/redis_test.go",
+      "apps/kira-space/internal/repocfg/file.go",
+      "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/tables_test.go",
+      "apps/kira-space/internal/dbmcp/browse.go",
+      "apps/kira-space/internal/dbmcp/explain.go",
+      "apps/kira-space/internal/flows/dbmcpflow/timeout_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/throttle_test.go",
+      "apps/kira-space/internal/flowharness/stream.go",
+      "apps/kira-space/internal/flows/gitflow/credential_test.go",
+      "apps/kira-space/internal/flows/gitflow/helpers_test.go",
+      "apps/kira-space/internal/flows/githostflow/host_test.go",
+      "apps/kira-space/internal/flows/reviewflow/review_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go",
+      "apps/kira-space/internal/dbmcp/approval_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/exec_fixture_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_settings_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/exec_kept_test.go",
+      "apps/kira-space/internal/enginecache/cache.go",
+      "apps/kira-space/internal/flows/dbmcpflow/expensive_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/engine_modes_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/review_test.go",
+      "apps/kira-space/frontend/src/studio/api/ImportReportStrip.vue",
+      "apps/kira-space/frontend/src/studio/api/ApiConfigProblems.vue",
+      "apps/kira-space/frontend/src/studio/api/state/history.ts",
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts",
+      "apps/kira-space/frontend/src/state/mode.ts",
+      "apps/kira-space/frontend/src/state/adeLayout.ts",
+      "apps/kira-space/frontend/src/state/layout.ts",
+      "apps/kira-space/internal/flows/dbflow/grid_faults_test.go",
+      "apps/kira-space/internal/flows/dbflow/grid_mutate_pg_test.go",
+      "apps/kira-space/frontend/src/studio/api/state/apiFileQueries.ts",
+      "apps/kira-space/frontend/src/studio/api/state/apiConfig.ts",
+      "apps/kira-space/frontend/src/studio/api/state/apiQueries.ts",
+      "apps/kira-space/frontend/src/studio/api/state/curl.ts",
+      "apps/kira-space/frontend/src/studio/api/state/variables.ts",
+      "apps/kira-space/internal/flows/adeflow/orchestrator_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/kept_params_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go",
+      "apps/kira-space/internal/dbmcp/approval_item.go",
+      "apps/kira-space/internal/dbmcp/exec_tools.go",
+      "apps/kira-space/internal/dbmcp/kept_params.go",
+      "apps/kira-space/internal/tableref/tableref.go",
+      "apps/kira-space/frontend/src/studio/api/SecretCellInput.vue",
+      "apps/kira-space/frontend/src/studio/api/InlineValueInput.vue",
+      "apps/kira-space/internal/datagrip/datasources.go",
+      "apps/kira-space/internal/datagrip/configdir.go",
+      "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/engine_timeout_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/ops_test.go",
+      "apps/kira-space/internal/apifiles/project.go",
+      "apps/kira-space/internal/connfiles/file.go",
+      "apps/kira-space/internal/datagrip/jdbc.go",
+      "apps/kira-space/internal/gitsession/worktree.go",
+      "apps/kira-space/internal/storage/repos/adehandover.go",
+      "apps/kira-space/internal/storage/repos/adesessions.go",
+      "internal/scripts/file.go",
+      "apps/kira-space/internal/dbmcp/script_tools.go",
+      "apps/kira-space/internal/dbmcp/list_tool.go",
+      "apps/kira-space/internal/dbmcp/ops_tools.go",
+      "apps/kira-space/internal/bridge/adewire/results.go",
+      "apps/kira-space/internal/connfiles/projection.go",
+      "apps/kira-space/internal/dbmcp/confirm.go",
+      "apps/kira-space/internal/storage/repos/aderepoconfig.go",
+      "apps/kira-space/internal/storage/repos/connections.go",
+      "apps/kira-space/internal/flows/dbmcpflow/engine_kept_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/engine_expensive_test.go",
+      "apps/kira-space/internal/flows/gitflow/errors_test.go",
+      "apps/kira-space/internal/flows/gitflow/remote_guard_test.go",
+      "apps/kira-space/frontend/src/state/tabDomain.ts",
+      "apps/kira-space/frontend/src/studio/api/state/collectionKeys.ts",
+      "apps/kira-space/frontend/src/studio/api/state/variablesMatrix.ts",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_review_request_test.go",
+      "apps/kira-space/frontend/src/state/gitCredential.ts",
+      "apps/kira-space/internal/flows/dockerflow/edit_test.go",
+      "apps/kira-space/internal/flows/dockerflow/restore_test.go",
+      "apps/kira-space/internal/flows/dbflow/postgres_test.go",
+      "apps/kira-space/internal/bridge/mobile.go",
+      "apps/kira-space/frontend/src/state/mobileAccess.ts",
+      "apps/kira-space/internal/flows/dbmcpflow/opguard_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_db_select_chain_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/exec_stop_test.go",
+      "apps/kira-space/internal/flows/dbflow/kafka_produce_test.go",
+      "apps/kira-space/internal/flows/dbflow/kafka_browse_test.go",
+      "apps/kira-space/internal/flows/dbflow/sqs_test.go",
+      "apps/kira-space/tests/claude/details_bench_test.go",
+      "apps/kira-space/internal/dbmcp/render.go",
+      "apps/kira-space/internal/dbmcp/exec_approval.go",
+      "apps/kira-space/internal/flows/dbflow/preconnect_test.go",
+      "apps/kira-space/internal/flows/dbflow/sqlite_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_secret_test.go",
+      "apps/kira-space/frontend/src/studio/api/RequestVariablesPanel.vue",
+      "apps/kira-space/frontend/src/studio/api/VariableCell.vue",
+      "apps/kira-space/frontend/src/studio/api/menu.ts",
+      "apps/kira-space/internal/flows/dockerflow/disk_test.go",
+      "apps/kira-space/internal/flows/dockerflow/helpers_test.go",
+      "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue",
+      "apps/kira-space/frontend/src/studio/api/DynamicValuesDialog.vue",
+      "apps/kira-space/internal/flows/dbflow/document_test.go",
+      "apps/kira-space/internal/flows/dbflow/redis_edit_test.go",
+      "apps/kira-space/frontend/src/state/tabKinds.ts"
+    ],
+    "bytes": 179656
+  },
+  {
+    "unit": "J006",
+    "kind": "judge",
+    "cards": [
+      "S-caa42c69",
+      "S-0180671c",
+      "S-8dbe0e68",
+      "S-081a96d8",
+      "S-b5b2a4c1",
+      "S-706968c0",
+      "S-43fde19e",
+      "S-f034d712",
+      "S-4fe60625",
+      "S-fa736322"
+    ],
+    "files": [
+      "apps/kira-space/internal/flows/dbflow/preconnect_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/throttle_test.go",
+      "apps/kira-space/internal/gitclient/porcelain/scan_test.go",
+      "apps/kira-space/internal/enginecache/cache.go",
+      "apps/kira-space/internal/enginecache/lru.go",
+      "apps/kira-space/frontend/src/studio/api/state/apiVariablesDialog.ts",
+      "apps/kira-space/frontend/src/studio/api/state/raw.ts",
+      "apps/kira-space/internal/flows/dbflow/grid_clipboard_test.go",
+      "apps/kira-space/internal/flows/dbflow/helpers_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go",
+      "apps/kira-space/internal/flows/gitflow/ops_local_test.go",
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts",
+      "apps/kira-space/frontend/src/studio/api/state/variables.ts",
+      "apps/kira-space/internal/flows/dbmcpflow/engine_modes_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/engines_test.go",
+      "apps/kira-space/internal/dbmcp/kept_params.go",
+      "apps/kira-space/frontend/src/studio/api/menu.ts",
+      "apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue",
+      "apps/kira-space/frontend/src/shortcuts/appCommands.ts"
+    ],
+    "bytes": 11175
+  },
+  {
+    "unit": "J007",
     "kind": "judge",
     "cards": [
       "S-fd5deaf8",
@@ -661,7 +979,7 @@
     "bytes": 178077
   },
   {
-    "unit": "J005",
+    "unit": "J008",
     "kind": "judge",
     "cards": [
       "S-b02568c7",
@@ -766,7 +1084,7 @@
     "bytes": 172640
   },
   {
-    "unit": "J006",
+    "unit": "J009",
     "kind": "judge",
     "cards": [
       "S-8ec748f8",
@@ -877,7 +1195,7 @@
     "bytes": 168944
   },
   {
-    "unit": "J007",
+    "unit": "J010",
     "kind": "judge",
     "cards": [
       "S-50d9ed5e",
@@ -1006,7 +1324,7 @@
     "bytes": 177753
   },
   {
-    "unit": "J008",
+    "unit": "J011",
     "kind": "judge",
     "cards": [
       "S-cfa11ee6",
@@ -1104,7 +1422,7 @@
     "bytes": 174588
   },
   {
-    "unit": "J009",
+    "unit": "J012",
     "kind": "judge",
     "cards": [
       "S-149bd0f3",
@@ -1225,7 +1543,7 @@
     "bytes": 176060
   },
   {
-    "unit": "J010",
+    "unit": "J013",
     "kind": "judge",
     "cards": [
       "S-cc6cebc1",
@@ -1367,7 +1685,7 @@
     "bytes": 177824
   },
   {
-    "unit": "J011",
+    "unit": "J014",
     "kind": "judge",
     "cards": [
       "S-f00347c7",
@@ -1495,7 +1813,7 @@
     "bytes": 178880
   },
   {
-    "unit": "J012",
+    "unit": "J015",
     "kind": "judge",
     "cards": [
       "S-ebcd0070",
@@ -1617,7 +1935,7 @@
     "bytes": 172735
   },
   {
-    "unit": "J013",
+    "unit": "J016",
     "kind": "judge",
     "cards": [
       "S-a5fd15bf",
@@ -1753,7 +2071,7 @@
     "bytes": 178023
   },
   {
-    "unit": "J014",
+    "unit": "J017",
     "kind": "judge",
     "cards": [
       "S-eec9eafe",
@@ -1883,7 +2201,7 @@
     "bytes": 172899
   },
   {
-    "unit": "J015",
+    "unit": "J018",
     "kind": "judge",
     "cards": [
       "F-5730772d",
@@ -2012,7 +2330,7 @@
     "bytes": 175525
   },
   {
-    "unit": "J016",
+    "unit": "J019",
     "kind": "judge",
     "cards": [
       "F-5d42f54f",
@@ -2125,7 +2443,7 @@
     "bytes": 173821
   },
   {
-    "unit": "J017",
+    "unit": "J020",
     "kind": "judge",
     "cards": [
       "S-7b065652",
@@ -2274,7 +2592,7 @@
     "bytes": 177379
   },
   {
-    "unit": "J018",
+    "unit": "J021",
     "kind": "judge",
     "cards": [
       "S-6afe95b5",
@@ -2408,7 +2726,7 @@
     "bytes": 177106
   },
   {
-    "unit": "J019",
+    "unit": "J022",
     "kind": "judge",
     "cards": [
       "S-150ce335",
@@ -2563,7 +2881,7 @@
     "bytes": 175636
   },
   {
-    "unit": "J020",
+    "unit": "J023",
     "kind": "judge",
     "cards": [
       "S-8bcef1d1",
@@ -2720,7 +3038,7 @@
     "bytes": 178845
   },
   {
-    "unit": "J021",
+    "unit": "J024",
     "kind": "judge",
     "cards": [
       "S-5dbafb0a",
@@ -2865,7 +3183,7 @@
     "bytes": 178994
   },
   {
-    "unit": "J022",
+    "unit": "J025",
     "kind": "judge",
     "cards": [
       "S-729cc763",
@@ -2891,6 +3209,7 @@
       "S-f1c80618",
       "S-65c97b3a",
       "S-fcbf5bc3",
+      "S-3c35f3c7",
       "S-220c0f78",
       "S-b94d8bd4",
       "S-9db2661a",
@@ -2906,9 +3225,7 @@
       "S-48158803",
       "S-ec494dae",
       "S-b785a420",
-      "S-1a05d699",
-      "S-bec8a286",
-      "S-0265231e"
+      "S-1a05d699"
     ],
     "files": [
       "packages/api-core/src/http/curl/parse.ts",
@@ -2963,6 +3280,7 @@
       "apps/kira-space/internal/storage/repos/aderepoconfig.go",
       "apps/kira-space/internal/gitsession/removed.go",
       "apps/kira-space/internal/gitsession/incremental.go",
+      "scripts/dedup/sweep.ts",
       "apps/kira-space/tests/claude/dbmcp_test.go",
       "apps/kira-space/internal/agentapi/send.go",
       "apps/kira-space/internal/agentapi/resolve.go",
@@ -2995,19 +3313,16 @@
       "apps/kira-space/internal/tableref/tableref.go",
       "apps/kira-space/internal/adapters/mongo/mongo_test.go",
       "apps/kira-space/internal/adapters/mysqlfamily/mysqlfamily_test.go",
-      "apps/kira-space/internal/adapters/postgres/postgres_test.go",
-      "apps/kira-space/frontend/src/studio/api/EnvironmentSelect.vue",
-      "apps/kira-space/frontend/src/studio/api/MethodSelect.vue",
-      "apps/kira-space/internal/flows/adeflow/detailsfiles_test.go",
-      "apps/kira-space/internal/flows/adeflow/detailswatch_test.go",
-      "apps/kira-space/internal/flows/adeflow/dbaudit_test.go"
+      "apps/kira-space/internal/adapters/postgres/postgres_test.go"
     ],
-    "bytes": 178801
+    "bytes": 177353
   },
   {
-    "unit": "J023",
+    "unit": "J026",
     "kind": "judge",
     "cards": [
+      "S-bec8a286",
+      "S-0265231e",
       "S-5668f501",
       "S-c9d4be21",
       "S-d2589ce4",
@@ -3041,7 +3356,6 @@
       "S-27dec374",
       "S-8438ef81",
       "S-a5f00b7b",
-      "S-3c35f3c7",
       "S-641db0cb",
       "S-fa488b36",
       "S-b0b9b276",
@@ -3051,6 +3365,11 @@
       "S-a1d07d34"
     ],
     "files": [
+      "apps/kira-space/frontend/src/studio/api/EnvironmentSelect.vue",
+      "apps/kira-space/frontend/src/studio/api/MethodSelect.vue",
+      "apps/kira-space/internal/flows/adeflow/detailsfiles_test.go",
+      "apps/kira-space/internal/flows/adeflow/detailswatch_test.go",
+      "apps/kira-space/internal/flows/adeflow/dbaudit_test.go",
       "apps/kira-space/internal/ade/worktreeremove.go",
       "apps/kira-space/internal/ade/taskbranches.go",
       "apps/kira-space/internal/ade/archive.go",
@@ -3155,7 +3474,6 @@
       "apps/kira-space/tests/ui/studio/s3-object-edit.spec.ts",
       "apps/kira-space/tests/ui/studio/sqs-poll-visibility.spec.ts",
       "apps/kira-space/tests/ui/studio/stream-produce.spec.ts",
-      "scripts/dedup/sweep.ts",
       "apps/kira-space/internal/gitrpc/search.go",
       "apps/kira-space/internal/gitrpc/graph.go",
       "scripts/check-class-conflicts.ts",
@@ -3172,10 +3490,10 @@
       "apps/kira-space/internal/gitrpc/worktree.go",
       "apps/kira-space/internal/execcmd/docker.go"
     ],
-    "bytes": 177762
+    "bytes": 178662
   },
   {
-    "unit": "J024",
+    "unit": "J027",
     "kind": "judge",
     "cards": [
       "S-bc9a2965",
@@ -3371,7 +3689,7 @@
     "bytes": 179719
   },
   {
-    "unit": "J025",
+    "unit": "J028",
     "kind": "judge",
     "cards": [
       "S-a188bcf9",
@@ -3545,7 +3863,7 @@
     "bytes": 177725
   },
   {
-    "unit": "J026",
+    "unit": "J029",
     "kind": "judge",
     "cards": [
       "S-d2d555be",
@@ -3714,7 +4032,7 @@
     "bytes": 177324
   },
   {
-    "unit": "J027",
+    "unit": "J030",
     "kind": "judge",
     "cards": [
       "S-ea101a7f",
@@ -3902,7 +4220,7 @@
     "bytes": 177662
   },
   {
-    "unit": "J028",
+    "unit": "J031",
     "kind": "judge",
     "cards": [
       "S-136e4095",
@@ -4110,7 +4428,7 @@
     "bytes": 179653
   },
   {
-    "unit": "J029",
+    "unit": "J032",
     "kind": "judge",
     "cards": [
       "S-ba872f04",
@@ -4308,7 +4626,7 @@
     "bytes": 178487
   },
   {
-    "unit": "J030",
+    "unit": "J033",
     "kind": "judge",
     "cards": [
       "S-88936564",
@@ -4501,7 +4819,7 @@
     "bytes": 176237
   },
   {
-    "unit": "J031",
+    "unit": "J034",
     "kind": "judge",
     "cards": [
       "S-6d9255e5",
@@ -4693,7 +5011,7 @@
     "bytes": 176976
   },
   {
-    "unit": "J032",
+    "unit": "J035",
     "kind": "judge",
     "cards": [
       "S-d2e292ad",
@@ -4879,7 +5197,7 @@
     "bytes": 172596
   },
   {
-    "unit": "J033",
+    "unit": "J036",
     "kind": "judge",
     "cards": [
       "S-b5979292",
@@ -5088,7 +5406,7 @@
     "bytes": 162404
   },
   {
-    "unit": "J034",
+    "unit": "J037",
     "kind": "judge",
     "cards": [
       "S-8649ebeb",
@@ -5146,11 +5464,11 @@
       "S-4ed8c364",
       "S-dd0f25ba",
       "S-7b1c34aa",
+      "S-7b54e911",
       "S-7f2ca39c",
       "S-a486c53b",
       "S-ec085cac",
-      "S-70284c14",
-      "S-20fe3742"
+      "S-70284c14"
     ],
     "files": [
       "apps/kira-space/internal/httpclient/client.go",
@@ -5272,22 +5590,23 @@
       "internal/scripts/schedule.go",
       "internal/scripts/smart.go",
       "apps/kira-space/internal/adapters/kafka/read.go",
+      "scripts/dedup/ledger.ts",
+      "scripts/dedup/sweep.ts",
+      "scripts/dedup/mapper.ts",
       "apps/kira-space/internal/codeworkspace/search_test.go",
       "internal/terminal/session.go",
       "apps/kira-space/internal/flowharness/servers/ca.go",
       "apps/kira-space/internal/adapters/postgres/read.go",
       "apps/kira-space/internal/adapters/postgres/console.go",
-      "apps/kira-space/internal/adapters/postgres/tablerefs.go",
-      "apps/kira-space/internal/ade/tracker.go",
-      "apps/kira-space/internal/ade/route.go",
-      "apps/kira-space/internal/ade/runengine_wave4_test.go"
+      "apps/kira-space/internal/adapters/postgres/tablerefs.go"
     ],
-    "bytes": 156881
+    "bytes": 157001
   },
   {
-    "unit": "J035",
+    "unit": "J038",
     "kind": "judge",
     "cards": [
+      "S-20fe3742",
       "S-792d47cd",
       "S-f513ff97",
       "S-607c45b4",
@@ -5346,10 +5665,12 @@
       "S-daeb74cd",
       "S-cd125977",
       "S-9f4f50b8",
-      "S-b02b0525",
-      "S-38c975f6"
+      "S-b02b0525"
     ],
     "files": [
+      "apps/kira-space/internal/ade/tracker.go",
+      "apps/kira-space/internal/ade/route.go",
+      "apps/kira-space/internal/ade/runengine_wave4_test.go",
       "apps/kira-space/internal/adapters/redis/adapter.go",
       "apps/kira-space/internal/adapters/mysqlfamily/adapter.go",
       "apps/kira-space/internal/adapters/postgres/adapter.go",
@@ -5461,7 +5782,6 @@
       "apps/kira-space/internal/grpcclient/reflect.go",
       "packages/git-ui/src/state/changeRequests.ts",
       "packages/git-ui/src/state/packedStream.ts",
-      "apps/kira-space/internal/ade/tracker.go",
       "apps/kira-space/internal/ade/launches.go",
       "apps/kira-space/internal/connections/service.go",
       "apps/kira-space/internal/ade/reconcile.go",
@@ -5471,16 +5791,15 @@
       "apps/kira-space/internal/adeflow/writer.go",
       "apps/kira-space/internal/apifiles/slug.go",
       "apps/kira-space/internal/adapters/kafka/kafka_test.go",
-      "apps/kira-space/internal/adapters/sqs/sqs_test.go",
-      "apps/kira-space/internal/githost/github/sync.go",
-      "apps/kira-space/internal/githost/github/pr.go"
+      "apps/kira-space/internal/adapters/sqs/sqs_test.go"
     ],
-    "bytes": 153445
+    "bytes": 153688
   },
   {
-    "unit": "J036",
+    "unit": "J039",
     "kind": "judge",
     "cards": [
+      "S-38c975f6",
       "S-2dbe16e9",
       "S-09fdf24b",
       "S-15174781",
@@ -5497,7 +5816,6 @@
       "S-495755ef",
       "S-8af1a82d",
       "S-71493c62",
-      "S-7b54e911",
       "S-8804077f",
       "S-4238aab2",
       "S-fdf4b95c",
@@ -5543,6 +5861,8 @@
       "S-a5690755"
     ],
     "files": [
+      "apps/kira-space/internal/githost/github/sync.go",
+      "apps/kira-space/internal/githost/github/pr.go",
       "apps/kira-space/internal/adeflow/writer.go",
       "apps/kira-space/internal/flows/proofflow/files_test.go",
       "apps/kira-space/internal/adeflow/writer_test.go",
@@ -5575,9 +5895,6 @@
       "apps/kira-space/internal/ade/artifacts.go",
       "apps/kira-space/internal/ade/linkface.go",
       "apps/kira-space/internal/ade/repoconfig.go",
-      "scripts/dedup/ledger.ts",
-      "scripts/dedup/sweep.ts",
-      "scripts/dedup/mapper.ts",
       "apps/kira-space/internal/apifiles/edit.go",
       "apps/kira-space/internal/apifiles/lifecycle.go",
       "internal/llmprompts/bound.go",
@@ -5669,10 +5986,10 @@
       "apps/kira-space/internal/ade/status.go",
       "apps/kira-space/frontend/src/ade/v2/workflows/statuses/AdeTaskStatuses.vue"
     ],
-    "bytes": 148404
+    "bytes": 148145
   },
   {
-    "unit": "J037",
+    "unit": "J040",
     "kind": "judge",
     "cards": [
       "S-a22bd315",
@@ -5872,7 +6189,7 @@
     "bytes": 146280
   },
   {
-    "unit": "J038",
+    "unit": "J041",
     "kind": "judge",
     "cards": [
       "S-56885b3e",
@@ -6056,10 +6373,10 @@
       "apps/kira-space/tests/ui/repo-workspace.spec.ts",
       "packages/git-ui/src/state/ops.ts"
     ],
-    "bytes": 132487
+    "bytes": 132486
   },
   {
-    "unit": "J039",
+    "unit": "J042",
     "kind": "judge",
     "cards": [
       "S-644711e5",
@@ -6245,7 +6562,7 @@
     "bytes": 125791
   },
   {
-    "unit": "J040",
+    "unit": "J043",
     "kind": "judge",
     "cards": [
       "S-d9ca25fe",
@@ -6419,7 +6736,7 @@
     "bytes": 118668
   },
   {
-    "unit": "J041",
+    "unit": "J044",
     "kind": "judge",
     "cards": [
       "S-217e65db",
@@ -6592,7 +6909,7 @@
     "bytes": 120805
   },
   {
-    "unit": "J042",
+    "unit": "J045",
     "kind": "judge",
     "cards": [
       "S-16699641",
@@ -6799,7 +7116,7 @@
     "bytes": 112211
   },
   {
-    "unit": "J043",
+    "unit": "J046",
     "kind": "judge",
     "cards": [
       "S-3503228a",
@@ -6963,7 +7280,7 @@
     "bytes": 103028
   },
   {
-    "unit": "J044",
+    "unit": "J047",
     "kind": "judge",
     "cards": [
       "S-8a802c3b",
@@ -7144,7 +7461,7 @@
     "bytes": 107417
   },
   {
-    "unit": "J045",
+    "unit": "J048",
     "kind": "judge",
     "cards": [
       "S-cea163b8",
@@ -7337,7 +7654,7 @@
     "bytes": 95380
   },
   {
-    "unit": "J046",
+    "unit": "J049",
     "kind": "judge",
     "cards": [
       "S-90d91344",
@@ -7514,7 +7831,7 @@
     "bytes": 95587
   },
   {
-    "unit": "J047",
+    "unit": "J050",
     "kind": "judge",
     "cards": [
       "S-732826e9",
@@ -7692,7 +8009,7 @@
     "bytes": 98083
   },
   {
-    "unit": "J048",
+    "unit": "J051",
     "kind": "judge",
     "cards": [
       "S-022b0403",
@@ -7866,7 +8183,7 @@
     "bytes": 95963
   },
   {
-    "unit": "J049",
+    "unit": "J052",
     "kind": "judge",
     "cards": [
       "S-3707b5ca",
@@ -8039,7 +8356,7 @@
     "bytes": 86063
   },
   {
-    "unit": "J050",
+    "unit": "J053",
     "kind": "judge",
     "cards": [
       "S-d6823c57",
@@ -8221,7 +8538,7 @@
     "bytes": 101538
   },
   {
-    "unit": "J051",
+    "unit": "J054",
     "kind": "judge",
     "cards": [
       "S-0f18fbc2",
@@ -8413,10 +8730,10 @@
       "apps/kira-space/internal/flows/dbflow/sqlite_test.go",
       "apps/kira-space/internal/connfiles/secrets.go"
     ],
-    "bytes": 90040
+    "bytes": 90068
   },
   {
-    "unit": "J052",
+    "unit": "J055",
     "kind": "judge",
     "cards": [
       "S-ef92fe49",
@@ -8600,7 +8917,7 @@
     "bytes": 97014
   },
   {
-    "unit": "J053",
+    "unit": "J056",
     "kind": "judge",
     "cards": [
       "S-61eff386",
@@ -8790,7 +9107,7 @@
     "bytes": 84950
   },
   {
-    "unit": "J054",
+    "unit": "J057",
     "kind": "judge",
     "cards": [
       "S-2c7a1875",
@@ -8969,7 +9286,7 @@
     "bytes": 87618
   },
   {
-    "unit": "J055",
+    "unit": "J058",
     "kind": "judge",
     "cards": [
       "S-95ca8301",
@@ -9149,7 +9466,7 @@
     "bytes": 85196
   },
   {
-    "unit": "J056",
+    "unit": "J059",
     "kind": "judge",
     "cards": [
       "S-29b6447a",
@@ -9329,7 +9646,7 @@
     "bytes": 70609
   },
   {
-    "unit": "J057",
+    "unit": "J060",
     "kind": "judge",
     "cards": [
       "S-5ff59182",
@@ -9503,7 +9820,7 @@
     "bytes": 72012
   },
   {
-    "unit": "J058",
+    "unit": "J061",
     "kind": "judge",
     "cards": [
       "S-884d9885",
@@ -9669,7 +9986,7 @@
     "bytes": 68047
   },
   {
-    "unit": "J059",
+    "unit": "J062",
     "kind": "judge",
     "cards": [
       "S-6bc2d8e2",
@@ -9851,7 +10168,7 @@
     "bytes": 70080
   },
   {
-    "unit": "J060",
+    "unit": "J063",
     "kind": "judge",
     "cards": [
       "S-ad960108",
@@ -10023,7 +10340,7 @@
     "bytes": 69112
   },
   {
-    "unit": "J061",
+    "unit": "J064",
     "kind": "judge",
     "cards": [
       "S-d4e0f96e",
@@ -10194,7 +10511,7 @@
     "bytes": 63635
   },
   {
-    "unit": "J062",
+    "unit": "J065",
     "kind": "judge",
     "cards": [
       "S-0207fba6",
@@ -10367,7 +10684,7 @@
     "bytes": 44963
   },
   {
-    "unit": "J063",
+    "unit": "J066",
     "kind": "judge",
     "cards": [
       "S-92571b9c",
@@ -10535,7 +10852,7 @@
     "bytes": 45889
   },
   {
-    "unit": "J064",
+    "unit": "J067",
     "kind": "judge",
     "cards": [
       "S-e7ae6a68",
