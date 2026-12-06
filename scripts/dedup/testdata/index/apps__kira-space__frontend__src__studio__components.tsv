@@ -2,6 +2,6 @@
 #f GrpcStatusBadge.vue e2c97c8b34da
 #f HttpStatusBadge.vue 3e9210c40a15
 #f ReviewChoiceField.vue ff44b98761eb
--	GrpcStatusBadge	GrpcStatusBadge.vue:1	s	3e1a3e76327f	component GrpcStatusBadge
--	HttpStatusBadge	HttpStatusBadge.vue:1	s	89bac266135d	component HttpStatusBadge
--	ReviewChoiceField	ReviewChoiceField.vue:1	s	df3c76174af9	component ReviewChoiceField
+render.badge.grpc-status	GrpcStatusBadge	GrpcStatusBadge.vue:1	G	3e1a3e76327f	gRPC status chip toned by code with meaning tooltip.
+render.badge.http-status	HttpStatusBadge	HttpStatusBadge.vue:1	G	89bac266135d	HTTP status chip toned by status class with meaning tooltip.
+render.field.review-choice	ReviewChoiceField	ReviewChoiceField.vue:1	F	df3c76174af9	Segmented inherit, review or send setting for response review.

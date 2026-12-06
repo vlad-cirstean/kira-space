@@ -4,4 +4,4 @@
 #f context.ts d20a3f2b42bb
 -	DockerPanel	DockerPanel.vue:1	s	0042e40ff078	component DockerPanel
 -	DockerView	DockerView.vue:1	s	3d705524a392	component DockerView
--	studioDocker	context.ts:9	d	863896cef828	studioDocker(): DockerContext; One Docker module context per app; created on first use, after Pinia is active.
+build.context.docker	studioDocker	context.ts:9	F	863896cef828	Lazily creates one Docker module context with appearance and external opener.

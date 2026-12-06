@@ -4,13 +4,13 @@
 #f queries.ts 5e5b3ac148a1
 #f state.ts 875b9434a70a
 #f wire.ts 60fdec6f9466
--	CaptureWindow	CaptureWindow.vue:1	s	b0b8fba06630	component CaptureWindow
+render.window.capture	CaptureWindow	CaptureWindow.vue:1	F	b0b8fba06630	Quick capture popup: input, shortcut hint, status badge and alerts.
 -	close	CaptureWindow.vue:49	s	5d6514b42265	close(): void
 -	add	CaptureWindow.vue:53	s	05cfe7b91b09	add(day: string | null): void
--	keyOf	chord.ts:17	s	c7809e938271	keyOf(code: string): string | null
--	chordFromEvent	chord.ts:31	d	22d40b487711	chordFromEvent(e: KeyInput, mac: boolean): string | null; The accelerator, or null until the keydown is a complete globa
+convert.shortcut.key-code	keyOf	chord.ts:17	G	c7809e938271	Maps a KeyboardEvent code to a key name: letter, digit, F1-F12, Space or punctuation.
+build.shortcut.accelerator	chordFromEvent	chord.ts:31	G	22d40b487711	Builds an accelerator string from a keydown with modifiers, null until a complete global chord.
 -	captureItemKey	queries.ts:5	s	ae7b9f002b1b	captureItemKey(windowKey: string)
--	useCaptureStatus	queries.ts:8	s	d3a4e6605d5f	useCaptureStatus()
+fetch.record.capture-status	useCaptureStatus	queries.ts:8	F	d3a4e6605d5f	Queries capture status and writes pushed status events into the query cache.
 -	useConfirmCapture	queries.ts:27	d	5b6d9769f59c	useConfirmCapture(); A rejection keeps the popup open, and so does a notice in the result.
 -	useDismissCapture	queries.ts:31	s	081634be68fc	useDismissCapture()
--	useCaptureWindowStore	state.ts:6	d	22a0ba9ad098	useCaptureWindowStore= defineStore('captureWindow', () => { const item = ref<CaptureItem | null>(null); return { item }.
+load.window.capture-item	useCaptureWindowStore	state.ts:6	F	22a0ba9ad098	Holds the capture item that marks a window as a capture popup.

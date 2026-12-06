@@ -16,3 +16,11 @@
 {"key":"internal/agentsandbox/policy.go#ProbeGit~1","label":"read.file.git-layout","proposed":"read.+git-layout.dot-git"}
 {"key":"internal/agentsandbox/proxy.go#StartProxy~1","label":"spawn.connection.sandbox-proxy","proposed":"spawn.+server.sandbox-proxy"}
 {"key":"internal/agentsandbox/watcher.go#newWatcher~1","label":"build.config.denial-watcher","proposed":"build.+watcher.denial"}
+{"key":"apps/kira-space/frontend/src/ade/v2/workflows/AdeResultEdge.vue#AdeResultEdge~1","label":"render.html.workflow-result-edge","proposed":"render.+graph-edge.workflow-result"}
+{"key":"apps/kira-space/frontend/src/ade/v2/workflows/AdeResultEdge.vue#smoothCorners~1","label":"build.string.svg-rounded-path","proposed":"build.+svg-path.rounded-corners"}
+{"key":"apps/kira-space/frontend/src/studio/beautify.ts#skipped~1","label":"parse.html.xml-skipped-input","proposed":"parse.+xml.skipped-input"}
+{"key":"apps/kira-space/frontend/src/studio/beautify.ts#leaf~1","label":"parse.html.xml-leaf","proposed":"parse.+xml.leaf-node"}
+{"key":"apps/kira-space/frontend/src/studio/beautify.ts#tryParseXml~1","label":"parse.html.xml-tree","proposed":"parse.+xml.tree"}
+{"key":"apps/kira-space/frontend/src/studio/beautify.ts#scanXml~1","label":"validate.html.xml-balanced","proposed":"validate.+xml.balanced"}
+{"key":"apps/kira-space/frontend/src/studio/beautify.ts#renderXml~1","label":"format.html.xml-nodes","proposed":"format.+xml.nodes"}
+{"key":"apps/kira-space/frontend/src/studio/beautify.ts#beautifyXml~1","label":"format.html.xml-beautify","proposed":"format.+xml.beautify"}

@@ -40,43 +40,43 @@
 #f kinds.ts 702f41c36043
 #f pendingResponse.ts 70f00aff809f
 #f requestLine.ts 2aab8e753c19
--	ApiRequestView	ApiRequestView.vue:1	s	e84cc9cb94d3	component ApiRequestView
+render.panel.api-request-approval	ApiRequestView	ApiRequestView.vue:1	F	e84cc9cb94d3	API request approval view: request line, headers, body editor and kept value marks.
 -	formParts	ApiRequestView.vue:43	s	fc32d9038411	formParts(row: number, part: 'name' | 'value')
 -	headerParts	ApiRequestView.vue:48	s	ab203d3af248	headerParts(row: number, part: 'name' | 'value')
 -	ApprovalStatement	ApprovalStatement.vue:1	s	4ff8c664b2d6	component ApprovalStatement
 -	DbExemptionBody	DbExemptionBody.vue:1	s	2c6ffee82c7f	component DbExemptionBody
 -	DbExemptionDetails	DbExemptionDetails.vue:1	s	fb8e4eae491e	component DbExemptionDetails
--	DbParamsList	DbParamsList.vue:1	s	acda394c77a3	component DbParamsList
+render.list.db-params	DbParamsList	DbParamsList.vue:1	F	acda394c77a3	Key-value list of statement params with kept variable marks and types.
 -	DbQueryBody	DbQueryBody.vue:1	s	a531d2d9cb3f	component DbQueryBody
 -	DbQueryDetails	DbQueryDetails.vue:1	s	d9c4e510d2f6	component DbQueryDetails
--	DbRequestView	DbRequestView.vue:1	s	957a5520de72	component DbRequestView
+render.panel.db-request	DbRequestView	DbRequestView.vue:1	F	957a5520de72	Read-only DB request: statement and bound kept params.
 -	DbResponseBody	DbResponseBody.vue:1	s	bbf1b3b0038c	component DbResponseBody
 -	DbResponseDetails	DbResponseDetails.vue:1	s	db0e731e32ee	component DbResponseDetails
 -	ExecBody	ExecBody.vue:1	s	04882c88030b	component ExecBody
 -	pairName	ExecBody.vue:35	s	1a588fd92b01	pairName(field: 'header' | 'query' | 'form', index: number): string
--	ExecFields	ExecFields.vue:1	s	c5d5851b6fa6	component ExecFields
+render.panel.exec-fields	ExecFields	ExecFields.vue:1	F	c5d5851b6fa6	Exec approval fields as grouped pills with notes, tones and values.
 -	hasParts	ExecFields.vue:25	s	7145eb4f9aca	hasParts(f: ExecField): boolean
--	pillLabel	ExecFields.vue:43	s	512df4693396	pillLabel(group: ExecField['group']): string
+format.i18n-text.exec-pill-group	pillLabel	ExecFields.vue:43	F	512df4693396	Label text for an exec field group.
 -	pillTestid	ExecFields.vue:59	s	914dad8bd967	pillTestid(group: string): string
 -	toneOf	ExecFields.vue:64	d	9132c27296d6	toneOf(f: ExecField): StatusTone; Worst tone of a field's values colours the row icon and pill.
 -	pillNote	ExecFields.vue:70	d	2cb6bdb943f6	pillNote(f: ExecField): string; Note of a flag that is on; the backend sends it once per field.
--	pillLines	ExecFields.vue:73	d	37b3d2b246e1	pillLines(fields: readonly ExecField[]): PillLine[]; Pills without a note pack on one line; a noted pill takes its own l
+group.list.exec-pill-lines	pillLines	ExecFields.vue:73	F	37b3d2b246e1	Packs note-less exec pills on one line; each noted pill gets its own line.
 -	valueLines	ExecFields.vue:84	s	01032fb5f45b	valueLines(f: ExecField): ExecFieldValue[]
 -	shown	ExecFields.vue:86	s	b7d24c0b0ed1	shown(f: ExecField): ExecFieldValue[]
 -	toggleable	ExecFields.vue:90	s	5831929e4921	toggleable(f: ExecField): boolean
--	ExecNote	ExecNote.vue:1	s	99bb6d86df6a	component ExecNote
+render.popover.exec-note	ExecNote	ExecNote.vue:1	F	99bb6d86df6a	Toned glyph note for one exec flag, inline or in a popover on narrow widths.
 -	glyphTone	ExecNote.vue:12	s	6508098327f6	glyphTone(tone: StatusTone): string
--	ExecRawCommand	ExecRawCommand.vue:1	s	e1c62b6f1e13	component ExecRawCommand
--	ExecRawLines	ExecRawLines.vue:1	s	60c253e0f8f3	component ExecRawLines
+render.panel.exec-raw-command	ExecRawCommand	ExecRawCommand.vue:1	F	e1c62b6f1e13	Collapsible raw exec command view.
+render.panel.exec-raw-lines	ExecRawLines	ExecRawLines.vue:1	F	60c253e0f8f3	Raw exec command lines with token colours, attached notes and copy.
 -	ExecResponseBody	ExecResponseBody.vue:1	s	890916195302	component ExecResponseBody
--	ExecTokenText	ExecTokenText.vue:1	s	da7fda9a4c9c	component ExecTokenText
--	ExecValue	ExecValue.vue:1	s	3168895c601a	component ExecValue
+render.command-line.exec-tokens	ExecTokenText	ExecTokenText.vue:1	F	da7fda9a4c9c	Exec tokens in syntax colours with spaces between non-joined tokens.
+render.field.exec-value	ExecValue	ExecValue.vue:1	F	3168895c601a	Renders one exec field value: tokens, HTTP method, badges or icon.
 -	text	ExecValue.vue:21	s	31706b97c902	text(tokens: readonly ExecToken[] | undefined): string
--	FilterBox	FilterBox.vue:1	s	fae8d52144e9	component FilterBox
--	FlushEditor	FlushEditor.vue:1	s	ca7586e64703	component FlushEditor
--	KeptVariablesPanel	KeptVariablesPanel.vue:1	s	497a94ccfe93	component KeptVariablesPanel
+render.panel.approval-filter	FilterBox	FilterBox.vue:1	F	fae8d52144e9	Shows the jq select and kept names an approved call carries.
+render.editor.flush-readonly	FlushEditor	FlushEditor.vue:1	F	ca7586e64703	Flush Monaco editor sized to content with ranges, hover and dialect.
+render.panel.kept-variables	KeptVariablesPanel	KeptVariablesPanel.vue:1	F	497a94ccfe93	Panel listing kept variables with clear actions.
 -	usedIn	KeptVariablesPanel.vue:27	s	252a509d668b	usedIn(u: KeptUse): string
--	PendingResponse	PendingResponse.vue:1	s	9a84e71a1108	component PendingResponse
+render.panel.pending-response	PendingResponse	PendingResponse.vue:1	F	9a84e71a1108	Held response view: tabs for table and raw JSON with keeps list and errors.
 -	plain	PendingResponse.vue:56	s	5c3beccdfe04	plain(key: MessageKey): Column
 -	ProofOpenWindow	ProofOpenWindow.vue:1	s	eb0d56eeae17	component ProofOpenWindow
 -	ProofReviewBody	ProofReviewBody.vue:1	s	e9b456908712	component ProofReviewBody
@@ -85,59 +85,59 @@
 -	ProofReviewDetails	ProofReviewDetails.vue:1	s	fbddc5282e4c	component ProofReviewDetails
 -	RequestLine	RequestLine.vue:1	s	19694cc98e17	component RequestLine
 -	classOf	RequestLine.vue:33	s	e555b0684f43	classOf(tk: UrlToken, inOrigin: boolean): string[]
--	partsOf	RequestLine.vue:40	d	48e8eb5a5c0a	partsOf(tk: UrlToken); Kept-value marks inside one token, in token-local offsets.
--	ResultReview	ResultReview.vue:1	s	330c0d12a81b	component ResultReview
--	ReviewRequest	ReviewRequest.vue:1	s	d17f2eb51377	component ReviewRequest
+convert.list.token-kept-ranges	partsOf	RequestLine.vue:40	F	48e8eb5a5c0a	Clips kept marks to one URL token in token-local offsets and splits its text.
+render.panel.result-review	ResultReview	ResultReview.vue:1	F	330c0d12a81b	Review of a held result with view tabs and the request below.
+render.panel.review-request	ReviewRequest	ReviewRequest.vue:1	F	d17f2eb51377	Collapsed section showing the request a held result answers.
 -	ReviewResultOption	ReviewResultOption.vue:1	s	b9202e3eefce	component ReviewResultOption
 -	onTick	ReviewResultOption.vue:26	s	ec1ab6fbd48f	onTick(v: boolean): void
 -	ReviewTable	ReviewTable.vue:1	s	5596a00d7009	component ReviewTable
--	measure	ReviewTable.vue:47	s	1b69d0787c62	measure(): void
+measure.column.text-widths	measure	ReviewTable.vue:47	F	1b69d0787c62	Measures review table column widths from labels and sampled rows within bounds.
 -	widthFor	ReviewTable.vue:73	s	883654cef17c	widthFor(c: number): number
 -	commitWidth	ReviewTable.vue:77	s	71ff0863e5d0	commitWidth(c: number, width: number): void
 -	resetWidth	ReviewTable.vue:81	s	4d4b888bd706	resetWidth(c: number): void
 -	heightOf	ReviewTable.vue:96	s	eb96a27fcc35	heightOf(r: number): number
 -	isOpenRow	ReviewTable.vue:97	s	d58c274ca3e5	isOpenRow(r: number): boolean
--	toggleRow	ReviewTable.vue:98	s	9ce11b255ff7	toggleRow(r: number): void
+toggle.row.expanded	toggleRow	ReviewTable.vue:98	F	9ce11b255ff7	Expands or collapses a review table row, dropping its stored height on collapse.
 -	setHeight	ReviewTable.vue:108	s	31806035e856	setHeight(r: number, h: number): void
 -	resetHeight	ReviewTable.vue:111	s	5b7db02bbc4f	resetHeight(r: number): void
--	showCell	ReviewTable.vue:125	s	64802ae76e9d	showCell(e: MouseEvent, r: number, c: number): void
+open.popover.cell-value	showCell	ReviewTable.vue:125	F	64802ae76e9d	Anchors the cell popover on a non-null cell with a column and row label.
 -	isActiveCell	ReviewTable.vue:141	s	3954ac7af40d	isActiveCell(r: number, c: number): boolean
 -	firstFilledCol	ReviewTable.vue:144	s	4083d1687ce5	firstFilledCol(r: number): number
 -	cellAt	ReviewTable.vue:151	d	4c72305ed391	cellAt(e: Event, r: number, current: CellPos | null): CellPos | null; Cell under the event, else the row's first filled
--	trackCell	ReviewTable.vue:156	s	1e87de1ada27	trackCell(e: Event, r: number, focus: boolean): void
+select.selection.hover-focus-cell	trackCell	ReviewTable.vue:156	F	1e87de1ada27	Tracks the hovered or focused cell, ignoring hover while the popover is open.
 -	rowEl	ReviewTable.vue:164	s	2e3c9d4c9b2a	rowEl(r: number): HTMLElement | null
 -	releaseHover	ReviewTable.vue:167	d	3e7d68e5a591	releaseHover(r: number): void; Open popover is anchored to this cell; focus and pointer leaving must not drop it.
 -	releaseFocus	ReviewTable.vue:172	s	a6a97ebdc026	releaseFocus(e: FocusEvent, r: number): void
 -	focusPopover	ReviewTable.vue:188	d	ddf2e85ca936	focusPopover(e: Event): void; Focus the popover itself, not its Copy button: a focus-opened tooltip would take the first
--	moveCell	ReviewTable.vue:193	d	daf2c6508114	moveCell(r: number, from: number, dir: 1 | -1): Promise<void>; ArrowLeft/Right on the expand button roves across the row
+focus.table.rove-row-cells	moveCell	ReviewTable.vue:193	F	daf2c6508114	Moves focus to the next non-null cell in a direction along the row.
 -	ScriptRunBody	ScriptRunBody.vue:1	s	ce5158e3d1ef	component ScriptRunBody
 -	ScriptRunDetails	ScriptRunDetails.vue:1	s	59560bf32f9e	component ScriptRunDetails
--	rows	ScriptRunDetails.vue:15	s	9a29d7b2b3f1	rows(values: ScriptValue[]): { name: string; value: string }[]
--	StagedKeepList	StagedKeepList.vue:1	s	71a81ee6ae41	component StagedKeepList
--	TabbedContent	TabbedContent.vue:1	s	4d89f854ec22	component TabbedContent
--	UserInputsPanel	UserInputsPanel.vue:1	s	efab0a9ffa62	component UserInputsPanel
+filter.secret.script-values	rows	ScriptRunDetails.vue:15	F	9a29d7b2b3f1	Lists script values, replacing secrets with saved or missing status text.
+render.list.staged-keeps	StagedKeepList	StagedKeepList.vue:1	F	71a81ee6ae41	List of values a held result keeps, each droppable.
+render.tab-strip.side-tabs	TabbedContent	TabbedContent.vue:1	G	4d89f854ec22	Content with text tabs in a right column, centred on the first code line.
+render.form.user-inputs	UserInputsPanel	UserInputsPanel.vue:1	F	efab0a9ffa62	Approval form for API user inputs with secret fields.
 -	typed	UserInputsPanel.vue:27	s	f8b22ea72ad7	typed(name: string): string
 -	onType	UserInputsPanel.vue:30	s	74e6bfc98547	onType(name: string, v: string): void
 -	fieldId	UserInputsPanel.vue:34	s	891adb0bb956	fieldId(name: string): string
--	useCodeLineHeight	codeLine.ts:5	d	e19766a6399e	useCodeLineHeight(); The data font's line box in px: the flush editor's 1.5 multiplier, also `leading-normal`.
--	fieldIcon	execGlyphs.ts:139	d	7e342f746948	fieldIcon( id: string, shape: string, action: readonly string[], isBool: boolean, ): string; Icon of a field: by id, the
+measure.number.code-line-height	useCodeLineHeight	codeLine.ts:5	F	e19766a6399e	Line box height in px from the settings font size times 1.5.
+resolve.icon.exec-field	fieldIcon	execGlyphs.ts:139	F	7e342f746948	Picks an exec field icon by id, then shape, then boolean check, else generic.
 -	actionIcon	execGlyphs.ts:212	d	3b87645cf27a	actionIcon(words: readonly string[], effect: ExecEffect): string; Icon of the action: its last verb word, else the effec
 -	kindIcon	execGlyphs.ts:253	d	9430332dfd9f	kindIcon(word: string): string; Icon of a kubectl kind word: lowercase, singular, plural or short; `kind.group` maps by
 -	tokenClass	execTokens.ts:19	d	30e118eb54d3	tokenClass(tk: ExecToken): string; Theme class of one token.
--	rawLines	execTokens.ts:23	d	6744596603bc	rawLines(tokens: readonly ExecToken[]): ExecToken[][]; The raw view's lines: a new line starts at each token the backend
--	attachNotes	execTokens.ts:39	d	3620b18fe123	attachNotes( lines: readonly (readonly ExecToken[])[], notes: readonly OutsideNote[], ): { byLine: Map<number, OutsideNo
+group.line.exec-wrap	rawLines	execTokens.ts:23	F	6744596603bc	Splits exec tokens into lines, starting a new line at each wrap-marked token.
+group.line.attach-notes	attachNotes	execTokens.ts:39	F	3620b18fe123	Places each outside note on the raw line holding its flag token; rest stay unplaced.
 -	readOnlyWording	kinds.ts:59	d	47f27e6091b2	readOnlyWording(enforcement: string, connReadOnly: boolean): string; Every read runs on the read lane and a read-only co
--	dbVerdict	kinds.ts:66	s	f2d9d211dbe1	dbVerdict(item: ApprovalItem): ApprovalVerdict
+classify.record.db-approval-verdict	dbVerdict	kinds.ts:66	F	f2d9d211dbe1	Builds the DB approval verdict and facts from operation class and kept variables.
 -	exemptionVerdict	kinds.ts:129	d	25c63013733a	exemptionVerdict(item: ApprovalItem): ApprovalVerdict; "Lift limit" does not say read, so a read-only exemption keeps a
--	resultVerdict	kinds.ts:156	d	422fad086c43	resultVerdict(read: boolean, ranTooltip: MessageKey): ApprovalVerdict; The held result: one badge naming what produced i
+build.badge.held-result-verdict	resultVerdict	kinds.ts:156	F	422fad086c43	Verdict badge for a held result: read or ran, with tone and icon.
 -	DbTargetIcon	kinds.ts:173	s	382222e5111e	DbTargetIcon(p)
 -	dbOperation	kinds.ts:178	s	bb5baf2b2d0b	dbOperation(item: ApprovalItem): string
 -	connectionWhere	kinds.ts:186	d	a945294de0f2	connectionWhere(item: ApprovalItem): ApprovalWherePart[]; The connection's host (data font), then its database or path a
 -	planRisks	kinds.ts:198	d	95a87d814181	planRisks(plan: DbMcpApprovalPlan | null, withRows: boolean): ApprovalRisk[]; The plan's estimate over its threshold, th
 -	queryRisks	kinds.ts:240	s	f954e45bdab0	queryRisks(item: ApprovalItem): ApprovalRisk[]
 -	exemptionRisks	kinds.ts:254	s	b47536785505	exemptionRisks(item: ApprovalItem): ApprovalRisk[]
--	keptFacts	kinds.ts:291	d	dc89d1101bb3	keptFacts(kept: readonly KeptUse[], keeps: readonly string[], prefix: string): Fact[]; Chips for the kept variables a re
--	keptRisks	kinds.ts:316	d	39780ca1ddc2	keptRisks(kept: readonly KeptUse[], expiresAt: number, prefix: string): ApprovalRisk[]; The tag for a kept variable that
+build.badge.kept-facts	keptFacts	kinds.ts:291	F	dc89d1101bb3	Chips for kept variables a request uses and names it keeps, with prefixed testids.
+build.badge.kept-expiring-risk	keptRisks	kinds.ts:316	F	39780ca1ddc2	Warn tag when a used kept variable expires before the card.
 -	execKept	kinds.ts:330	d	57e5592cd6d9	execKept(p: ReturnType<typeof execPayloadSchema.parse>): KeptUse[]; The kept variables a curl request reads; a pending o
 -	execRisks	kinds.ts:333	s	0af7ec664464	execRisks(item: ApprovalItem): ApprovalRisk[]
 -	execVerdict	kinds.ts:343	d	8ab63c4fedf5	execVerdict(item: ApprovalItem): ApprovalVerdict; Read is green, write amber, destructive red; a command outside the sup
@@ -145,7 +145,7 @@
 -	notTarget	kinds.ts:399	s	f7ebabe26e84	notTarget(item: ApprovalItem, parts: ApprovalWherePart[]): ApprovalWherePart[]
 -	execTool	kinds.ts:402	s	0e68036203bf	execTool(binary: string | undefined, server: string): ApprovalWherePart[]
 -	studioApprovalKinds	kinds.ts:411	d	b575d8074f73	studioApprovalKinds(): ApprovalKinds; Studio's approval kinds (internal/approvals Kind* constants), each mapping a subje
--	usePendingResponse	pendingResponse.ts:7	d	f805f3d2382f	usePendingResponse(requestId: () => string); The held result of a response-stage approval.
+fetch.result.pending-response	usePendingResponse	pendingResponse.ts:7	F	f805f3d2382f	Queries and parses a response-stage approval's held result, not kept after close.
 -	withVars	requestLine.ts:36	d	e38d539fa0bc	withVars(text: string, from: number, kind: UrlTokenKind): UrlToken[]; `{{name}}` references become `var` tokens inside a
--	portAt	requestLine.ts:43	d	fb10adcd2e87	portAt(authority: string): number; Last ':' of the authority after any userinfo that is not inside a reference.
+parse.url.port-index	portAt	requestLine.ts:43	F	fb10adcd2e87	Index of the authority's port colon after userinfo and outside references, else -1.
 -	tokenizeRequestUrl	requestLine.ts:55	s	66572063cc1f	tokenizeRequestUrl(url: string): RequestLineTokens

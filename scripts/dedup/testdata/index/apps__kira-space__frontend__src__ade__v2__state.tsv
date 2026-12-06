@@ -25,39 +25,39 @@
 #f useRepoGate.ts f0318fe8103c
 #f useServicesGate.ts 2add86033435
 #f useSetupWait.ts 1a8d7930ee39
--	activateAdeStores	activate.ts:16	d	2586d567f486	activateAdeStores(app: App): void; A watcher made under a component instance pins its tree after unmount; stores owning
--	useAdeAddUiStore	adeAddUi.ts:4	s	ed157ce7e9e9	useAdeAddUiStore= defineStore('adeAddUi', () => { const addOpen = ref(false); const attachTo = ref<{ taskId: strin...
--	openAttach	adeAddUi.ts:8	s	fc85ea5d8503	openAttach(taskId: string, title: string): void
--	useAdeAgentsUiStore	adeAgentsUi.ts:8	s	e7c19f4e6623	useAdeAgentsUiStore= defineStore('adeAgentsUi', () => { const tab = ref<AgentsTab>('context'); const dirty = ref(fals...
--	leave	adeAgentsUi.ts:13	d	80a8d97c8d21	leave(): Promise<boolean>; Resolves true when the caller may leave: nothing unsaved, or the user discards it.
+register.context.ade-stores	activateAdeStores	activate.ts:16	F	2586d567f486	Instantiates watcher-owning ADE stores once inside the app context so they outlive components.
+toggle.popover.add-ui-state	useAdeAddUiStore	adeAddUi.ts:4	F	ed157ce7e9e9	Store for the add popover's open flag and optional attach-to-task target.
+open.popover.attach-task	openAttach	adeAddUi.ts:8	F	fc85ea5d8503	Sets the attach target task and opens the add popover.
+guard.form.agents-unsaved	useAdeAgentsUiStore	adeAgentsUi.ts:8	F	e7c19f4e6623	Holds agents page tab and dirty flag; asks to discard unsaved edits before leaving.
+confirm.dialog.discard-unsaved	leave	adeAgentsUi.ts:13	F	80a8d97c8d21	Resolves true when nothing is dirty or the user confirms discarding context or settings edits.
 -	openTab	adeAgentsUi.ts:28	s	43c9e7ca5091	openTab(next: AgentsTab): Promise<void>
--	useAdeBoardUiStore	adeBoardUi.ts:10	s	a9c6bc1f451f	useAdeBoardUiStore= defineStore('adeBoardUi', () => { const tabs = useAdePanelTabsStore(); const view = ref<AdeView>...
--	select	adeBoardUi.ts:36	s	15325c826390	select(taskId: string | null): void
--	selectBranch	adeBoardUi.ts:41	s	bc74d6ee73db	selectBranch(taskId: string, branchId: string): void
--	openTask	adeBoardUi.ts:46	s	e1cac920a47e	openTask(taskId: string): void
--	openSession	adeBoardUi.ts:52	d	b21d5551d55e	openSession(e: OpenSessionEvent): void; Selects a session's task or branch and opens its Sessions tab.
--	openSessions	adeBoardUi.ts:63	s	cf8d59babc0f	openSessions(taskId: string): void
--	useAdeDetailsListStore	adeDetailsList.ts:7	d	37f7ddc5e022	useAdeDetailsListStore= defineStore('adeDetailsList', () => { const showTimeline = usePersistedState('kira.ade.details.t
+select.selection.board-ui	useAdeBoardUiStore	adeBoardUi.ts:10	F	a9c6bc1f451f	Board UI state: current view, selected task and branch, revealed session and history window.
+select.selection.task	select	adeBoardUi.ts:36	F	15325c826390	Selects a task and clears the selected branch.
+select.selection.branch	selectBranch	adeBoardUi.ts:41	F	bc74d6ee73db	Selects a task together with one of its branches.
+open.panel.task	openTask	adeBoardUi.ts:46	F	e1cac920a47e	Switches to plan view and selects the task.
+open.panel.session-tab	openSession	adeBoardUi.ts:52	F	b21d5551d55e	Selects a session's task or branch, opens its Sessions tab, focuses it and picks the session.
+open.panel.sessions-tab	openSessions	adeBoardUi.ts:63	F	cf8d59babc0f	Selects a task, requests agent focus and opens its Sessions tab, keeping the later view.
+persist.setting.details-list	useAdeDetailsListStore	adeDetailsList.ts:7	F	37f7ddc5e022	Details list store: persisted timeline and DB audit toggles plus in-memory expanded keys.
 -	setShowDbAudit	adeDetailsList.ts:12	s	89f7e8d6494d	setShowDbAudit(on: boolean): void
 -	setShowTimeline	adeDetailsList.ts:16	s	e4b78c27f5d3	setShowTimeline(on: boolean): void
--	isExpanded	adeDetailsList.ts:23	s	a0c07f96385f	isExpanded(key: string): boolean
--	setExpanded	adeDetailsList.ts:27	s	e51f55f8c948	setExpanded(key: string, on: boolean): void
--	useAdeDialogsStore	adeDialogs.ts:39	d	b9fd3a8c0637	useAdeDialogsStore= defineStore('adeDialogs', () => { const ui = useAdeBoardUiStore(); const ops = useAdeOpsStore();...;
--	open	adeDialogs.ts:73	s	5bba78f1c524	open(next: DialogSpec): void
+match.set.expanded-key	isExpanded	adeDetailsList.ts:23	G	a0c07f96385f	Tells whether a key is in the expanded set.
+toggle.set.expanded-key	setExpanded	adeDetailsList.ts:27	G	e51f55f8c948	Adds or removes a key from the expanded set by flag.
+open.dialog.claude-dialog-state	useAdeDialogsStore	adeDialogs.ts:39	F	b9fd3a8c0637	Store owning the Claude dialog: open spec, edits, in-flight work and every delivery rule.
+open.dialog.reset-spec	open	adeDialogs.ts:73	F	5bba78f1c524	Stops setup wait and opens a dialog spec with message, push, override and error state reset.
 -	close	adeDialogs.ts:83	s	43767ea93a7a	close(): void
--	deps	adeDialogs.ts:88	s	0d3157f895aa	deps(): FlowDeps | null
--	send	adeDialogs.ts:141	s	181bf58acd68	send(): Promise<void>
+build.record.flow-deps	deps	adeDialogs.ts:88	F	0d3157f895aa	Assembles dialog flow dependencies: context, launch mutations, op runner, confirm and repo gate.
+write.message.dialog-send	send	adeDialogs.ts:141	F	181bf58acd68	Sends the open dialog spec with message, push, override and autostash choices.
 -	discardAnyway	adeDialogs.ts:155	s	e069bb83729d	discardAnyway(): Promise<void>
--	archive	adeDialogs.ts:160	s	46d55266f5bb	archive(taskId: string): Promise<void>
--	act	adeDialogs.ts:167	s	a1894b131579	act(a: RebaseAct): void
+write.ipc-call.archive-task	archive	adeDialogs.ts:160	F	46d55266f5bb	Clears the task's action error and requests its archive through the flow deps.
+open.dialog.rebase-action	act	adeDialogs.ts:167	F	a1894b131579	Opens abort-rebase confirm or the rebase or change-base dialog for a rebase action.
 -	confirmAbort	adeDialogs.ts:177	s	a8921d114981	confirmAbort(): Promise<string | null>
 -	pickBase	adeDialogs.ts:189	d	e42c05f111c9	pickBase(choice: BaseChoice): void; Base picker's choice; the edited prompt no longer fits it.
--	merge	adeDialogs.ts:195	s	906587e8618b	merge(branchId: string, target: string): void
+open.dialog.merge	merge	adeDialogs.ts:195	F	906587e8618b	Opens the merge dialog spec for a branch into a target.
 -	session	adeDialogs.ts:200	s	28c38e7153f6	session(taskId: string): Promise<void>
--	start	adeDialogs.ts:205	s	2fac1102a2f1	start(branchId: string): Promise<void>
--	pick	adeDialogs.ts:210	s	6c253692f7e3	pick(branchId: string, choice: string): void
--	useAdeFilesWindowStore	adeFilesWindow.ts:5	d	2e00f1fcf272	useAdeFilesWindowStore= defineStore('adeFilesWindow', () => { const taskId = ref<string | null>(null); return { taskId }
--	useAdeNoteComposerStore	adeNoteComposer.ts:6	d	6cfa874015b7	useAdeNoteComposerStore= defineStore('adeNoteComposer', () => { const opened = ref<Record<string, boolean>>({}); const d
+open.dialog.start-branch	start	adeDialogs.ts:205	F	2fac1102a2f1	Opens the start dialog for a branch once required services are confirmed.
+patch.record.target-choice	pick	adeDialogs.ts:210	F	6c253692f7e3	Sets the choice of one branch target in the open dialog spec.
+load.window.files-task	useAdeFilesWindowStore	adeFilesWindow.ts:5	F	2e00f1fcf272	Holds the task id set at boot that marks a window as that task's Files window.
+cache.form.note-drafts	useAdeNoteComposerStore	adeNoteComposer.ts:6	F	6cfa874015b7	In-memory per-task note composer state: revealed flag and draft text, pruned with tasks.
 -	isOpen	adeNoteComposer.ts:10	s	40084556e0e5	isOpen(taskId: string): boolean
 -	draftOf	adeNoteComposer.ts:11	s	f30ab96b8569	draftOf(taskId: string): string
 -	show	adeNoteComposer.ts:13	s	2382a25161f9	show(taskId: string): void
@@ -65,103 +65,103 @@
 -	clear	adeNoteComposer.ts:19	s	400565446357	clear(taskId: string): void
 -	prune	adeNoteComposer.ts:23	s	b3c870c02b97	prune(taskIds: ReadonlySet<string>): void
 -	mirrorKind	adeOpMirror.ts:18	s	e5456005b135	mirrorKind(rec: SpaceOpRecord): AdeOpKind | null
--	installAdeOpMirror	adeOpMirror.ts:27	d	25111c12f336	installAdeOpMirror(): () => void; Mirrors running backend agent ops into `adeOps`; ops finished at hydration never track
--	opLoadingText	adeOps.ts:47	s	f1707321d9c6	opLoadingText(kind: AdeOpKind): string
+sync.flight.backend-ops	installAdeOpMirror	adeOpMirror.ts:27	F	25111c12f336	Watches the op log, tracks running backend agent ops in adeOps and settles them when done or gone.
+format.i18n-text.op-loading	opLoadingText	adeOps.ts:47	F	f1707321d9c6	Maps an ADE op kind to its loading message text.
 -	OpAborted	adeOps.ts:100	d	efe90243dcb0	Thrown in an op's `fn` to end it silently: the caller handed the work on (a repo prompt, then a fresh op).
--	useAdeOpsStore	adeOps.ts:106	d	2282d13bb8d5	useAdeOpsStore= defineStore('adeOps', () => { const ui = useAdeBoardUiStore(); const ops = reactive(new Map<stri...; In-
--	forTask	adeOps.ts:110	s	06699cbae030	forTask(taskId: string): AdeOp[]
+register.flight.ade-ops	useAdeOpsStore	adeOps.ts:106	F	2282d13bb8d5	Store of in-flight ADE ops: client calls run after confirm plus mirrored backend ops.
+filter.flight.by-task	forTask	adeOps.ts:110	F	06699cbae030	Lists in-flight ops belonging to one task.
 -	forBranch	adeOps.ts:114	s	16219655f825	forBranch(taskId: string, branchId: string): AdeOp[]
 -	forSession	adeOps.ts:118	s	1186ee9aa6c1	forSession(sessionId: string): AdeOp[]
--	isRunning	adeOps.ts:122	s	5bda61639839	isRunning(id: string): boolean
+match.flight.running-id	isRunning	adeOps.ts:122	G	5bda61639839	Tells whether an op id is in the in-flight map.
 -	fail	adeOps.ts:126	s	09ec5eb4b51e	fail(op: AdeOp, err: unknown): string
--	run	adeOps.ts:134	d	4fd9a1707163	run(input: AdeOpInput, fn: () => Promise<unknown>): Promise<boolean>; Starts `fn`; resolves true on success.
+guard.flight.dedupe-op	run	adeOps.ts:134	F	4fd9a1707163	Runs fn once per op id while tracking it in flight; clears task error and records failure.
 -	track	adeOps.ts:152	d	b56972699d12	track(input: AdeOpInput): void; A backend op started: chip only.
 -	settle	adeOps.ts:159	d	18faf671b984	settle(id: string, result: { ok: boolean; error?: string; durationMs: number }): void; Backend op ended: toasts only a f
--	useAdePanelTabsStore	adePanelTabs.ts:7	d	6bbd4e44b807	useAdePanelTabsStore= defineStore('adePanelTabs', () => { const taskTabs = ref<Record<string, TaskPanelTab>>({}); cons..
+select.tab-strip.panel-tabs	useAdePanelTabsStore	adePanelTabs.ts:7	F	6bbd4e44b807	In-memory per-task and per-branch panel tab, selected session and agent focus scope.
 -	taskTab	adePanelTabs.ts:14	s	dd380c4c83bd	taskTab(taskId: string): TaskPanelTab
 -	branchTab	adePanelTabs.ts:15	s	12db81c14aa9	branchTab(branchId: string): string
 -	sessionOf	adePanelTabs.ts:16	s	13fbb5ebf075	sessionOf(taskId: string): string | null
--	setTaskTab	adePanelTabs.ts:18	s	0fb2284a2627	setTaskTab(taskId: string, tab: TaskPanelTab): void
--	setBranchTab	adePanelTabs.ts:21	s	ad78c26415b6	setBranchTab(branchId: string, tab: string): void
--	selectSession	adePanelTabs.ts:24	s	31be6a8e6850	selectSession(taskId: string, sessionId: string): void
--	requestAgentFocus	adePanelTabs.ts:28	s	251ccf7508c0	requestAgentFocus(scope: string): void
+select.tab-strip.task-tab	setTaskTab	adePanelTabs.ts:18	F	0fb2284a2627	Sets a task's panel tab.
+select.tab-strip.branch-tab	setBranchTab	adePanelTabs.ts:21	F	ad78c26415b6	Sets a branch's panel tab.
+select.selection.session	selectSession	adePanelTabs.ts:24	F	31be6a8e6850	Records the selected session for a task.
+focus.panel.agent-scope	requestAgentFocus	adePanelTabs.ts:28	F	251ccf7508c0	Sets the scope whose Sessions tab takes keyboard focus once shown.
 -	takeAgentFocus	adePanelTabs.ts:32	d	3d40d8f9872d	takeAgentFocus(scope: string): boolean; True, and clears the request, when it was for scope.
 -	dropMissing	adePanelTabs.ts:38	s	d1509f24b0bd	dropMissing(rec: Record<string, unknown>, keep: ReadonlySet<string>): void
 -	prune	adePanelTabs.ts:42	s	7c42e0dfa8aa	prune(taskIds: ReadonlySet<string>, branchIds: ReadonlySet<string>): void
--	useAdeRepoGateStore	adeRepoGate.ts:7	d	84b768d6fc6e	useAdeRepoGateStore= defineStore('adeRepoGate', () => { const addRepo = useAddTaskRepo(); const request = ref<{ task...;
+guard.dialog.repo-gate	useAdeRepoGateStore	adeRepoGate.ts:7	F	84b768d6fc6e	Store asking for a repo on a task; resolves on pick or cancel, skipping repos a failed try added.
 -	close	adeRepoGate.ts:15	s	0d2b43508cd8	close(chosen: boolean): void
--	ask	adeRepoGate.ts:23	s	95185fa0cb32	ask(taskId: string): Promise<boolean>
+open.dialog.ask-repo	ask	adeRepoGate.ts:23	F	95185fa0cb32	Cancels any open ask, resets attempt state and returns a promise resolved on repo pick or cancel.
 -	confirm	adeRepoGate.ts:46	s	c278f65ce573	confirm(codeRepoIds: readonly string[]): void
 -	cancel	adeRepoGate.ts:51	s	9f5ce5f21918	cancel(): void
--	useAdeReposUiStore	adeReposUi.ts:10	s	890c560c7076	useAdeReposUiStore= defineStore('adeReposUi', () => { const tab = ref<ReposTab>('repos'); const selectedRepoId = ref...
--	leave	adeReposUi.ts:16	d	6165e5d70515	leave(): Promise<boolean>; Resolves true when the caller may leave: nothing unsaved, or the user discards it.
+guard.form.repos-unsaved	useAdeReposUiStore	adeReposUi.ts:10	F	890c560c7076	Repos page tab, selected repo and dirty flag, with discard guard and guarded open.
+confirm.dialog.discard-unsaved	leave	adeReposUi.ts:16	F	6165e5d70515	Resolves true when nothing is dirty or the user confirms discarding repo edits.
 -	setTab	adeReposUi.ts:28	s	fcc6b9f508b6	setTab(next: ReposTab): Promise<void>
 -	pickRepo	adeReposUi.ts:34	s	fb2df3a131c6	pickRepo(id: string): Promise<void>
--	open	adeReposUi.ts:41	s	bd0a4ecf46b8	open(opts: { repoId?: string; tab?: ReposTab } = {}): Promise<void>
--	useAdeReviewWindowStore	adeReviewWindow.ts:7	d	4872b486e7cf	useAdeReviewWindowStore= defineStore('adeReviewWindow', () => { const target = ref<ReviewWindowTarget | null>(null); con
--	toggleAgentPanel	adeReviewWindow.ts:14	s	05732bdb9045	toggleAgentPanel(): void
--	useAdeServicesGateStore	adeServicesGate.ts:10	d	b92e6f5ac44e	useAdeServicesGateStore= defineStore('adeServicesGate', () => { const runDialog = useScriptRunDialogStore(); /** The tas
+open.panel.repos-page	open	adeReposUi.ts:41	F	bd0a4ecf46b8	Switches to ADE repos view, guards unsaved edits, then selects the repo and tab.
+load.window.review-target	useAdeReviewWindowStore	adeReviewWindow.ts:7	F	4872b486e7cf	Review window store: boot target, right tab and persisted agent panel visibility.
+toggle.panel.agent	toggleAgentPanel	adeReviewWindow.ts:14	F	05732bdb9045	Flips the agent panel visibility flag.
+guard.dialog.services-gate	useAdeServicesGateStore	adeServicesGate.ts:10	F	b92e6f5ac44e	Asks before a start whose repo services are not running; resolves continue or cancel, remembers skips.
 -	close	adeServicesGate.ts:19	s	c10ac7ddd728	close(proceed: boolean): void
 -	ask	adeServicesGate.ts:26	s	084e82fc6a41	ask(taskId: string): Promise<boolean>
 -	proceed	adeServicesGate.ts:35	d	6d954c6362ee	proceed(): void; Continue: the start goes on; this task is not asked about missing services again.
 -	cancel	adeServicesGate.ts:43	s	193c9580058d	cancel(): void
--	run	adeServicesGate.ts:48	d	cce4a933e875	run(entry: RequiredService): void; Closes the ask without starting and opens the script's run dialog for the task.
--	useAdeStageDialogStore	adeStageDialog.ts:26	d	c9df0ef99c3f	useAdeStageDialogStore= defineStore('adeStageDialog', () => { const { model } = usePlanModel(); const stepDone = useStep
--	restore	adeStageDialog.ts:104	s	2719cfba9819	restore(k: KeptMove): void
--	open	adeStageDialog.ts:113	s	6220fe985a09	open( args: { taskId: string; toStepId?: string; routed?: boolean; seed?: Handover | null; }, startMode: 'move' | 'pass'
+open.dialog.script-run	run	adeServicesGate.ts:48	F	cce4a933e875	Closes the services ask without starting and opens the script run dialog for the task.
+open.dialog.stage-move-state	useAdeStageDialogStore	adeStageDialog.ts:26	F	c9df0ef99c3f	Store behind the stage dialog: move or pass mode, choices, notes, kept moves and submit.
+load.form.kept-move	restore	adeStageDialog.ts:104	F	2719cfba9819	Restores the dialog's mode, picks, typed notes and close choice from a kept move.
+open.dialog.stage-move	open	adeStageDialog.ts:113	F	6220fe985a09	Opens the stage dialog for a task and target step, restoring kept input or seeding a handover.
 -	openPass	adeStageDialog.ts:138	s	7ab89cc05f4b	openPass(id: string): void
--	close	adeStageDialog.ts:142	s	17b0e7005eed	close(): void
--	submit	adeStageDialog.ts:149	d	95332f0b7409	submit(): boolean; Closes at once and runs the move detached; a refusal reopens the dialog with the typed notes, else ke
+close.dialog.stage-move	close	adeStageDialog.ts:142	F	17b0e7005eed	Clears the dialog's task and seed, closing it.
+write.ipc-call.stage-move	submit	adeStageDialog.ts:149	F	95332f0b7409	Closes at once and runs the move detached; a quick refusal reopens with typed notes.
 -	dismiss	adeStageDialog.ts:203	s	c1330211a2f9	dismiss(): Promise<boolean>
--	useAdeTakeOverStore	adeTakeOver.ts:19	d	9dae487639c9	useAdeTakeOverStore= defineStore('adeTakeOver', () => { const ui = useAdeBoardUiStore(); const launchOpener = useLaun...
+open.terminal.take-over-state	useAdeTakeOverStore	adeTakeOver.ts:19	F	9dae487639c9	Store driving take over: continue a session in an interactive Claude Code terminal.
 -	cancelWait	adeTakeOver.ts:46	s	5cb18c9aa1aa	cancelWait(): void
--	launch	adeTakeOver.ts:52	d	67ea0683839b	launch(sessionId: string): Promise<string | null>; Launches the take over; resolves an error message, `null` on success
--	request	adeTakeOver.ts:79	d	07d84e127f0a	request(sessionId: string): Promise<void>; Takes over `sessionId`, asking first when its run is still running.
--	resumeArchived	adeTakeOver.ts:99	d	85feb2cc7f59	resumeArchived(taskId: string, sessionId: string): Promise<void>; Resume in an archived task: restores the task to Later
+spawn.terminal.take-over	launch	adeTakeOver.ts:52	F	67ea0683839b	Launches take over for a session, opens its terminal and selects it; returns an error text or null.
+confirm.dialog.take-over-running	request	adeTakeOver.ts:79	F	07d84e127f0a	Checks services, then asks before taking over a running headless run, else launches directly.
+spawn.terminal.resume-archived	resumeArchived	adeTakeOver.ts:99	F	85feb2cc7f59	Restores an archived task to Later, then takes over its session, recording errors on the task.
 -	confirmYes	adeTakeOver.ts:116	d	00abb9dbb491	confirmYes(): Promise<string | null>; The confirm's `Take over`: an error keeps the dialog open.
 -	cancel	adeTakeOver.ts:121	s	410a96980d4e	cancel(): void
 -	sameSet	adeTerminals.ts:7	s	2996e751f26f	sameSet(a: Set<string>, b: Set<string>): boolean
 -	sameIds	adeTerminals.ts:9	s	da89beaf107e	sameIds( a: { id: string; local?: string }[], b: { id: string; local?: string }[], ): boolean
--	useAdeTerminalsStore	adeTerminals.ts:17	d	333e5c247d5f	useAdeTerminalsStore= defineStore('adeTerminals', () => { const terminalsStore = useTerminalsStore(); const sessions =..
+close.terminal.reap-stopped	useAdeTerminalsStore	adeTerminals.ts:17	F	333e5c247d5f	Closes tracked terminals no running session holds once their local status is exited or failed.
 -	track	adeTerminals.ts:22	s	afdb48edbd95	track(terminalId: string): void
--	switchAdeView	adeView.ts:7	d	bda3d652d167	switchAdeView(next: AdeView): Promise<boolean>; Opens `next` after the current page has no unsaved edits or the user dis
--	useAdeWorkflowDraftStore	adeWorkflowDraft.ts:28	d	7713a9dfe634	useAdeWorkflowDraftStore= defineStore('adeWorkflowDraft', () => { const { draft, baseHash, dirty } = guardedDraftState<W
--	open	adeWorkflowDraft.ts:41	s	7cec6fb7143c	open(wf: Workflow | null, hash = ''): void
+route.panel.ade-view-guarded	switchAdeView	adeView.ts:7	F	bda3d652d167	Switches ADE view after the current page's leave guard passes; false if user keeps edits.
+patch.record.workflow-draft	useAdeWorkflowDraftStore	adeWorkflowDraft.ts:28	F	7713a9dfe634	Graph editor store: workflow draft copy, selection, fresh step ids and edit operations.
+load.record.workflow-draft	open	adeWorkflowDraft.ts:41	F	7cec6fb7143c	Loads a cloned workflow as the draft with its base hash, clearing dirty, selection and fresh ids.
 -	edit	adeWorkflowDraft.ts:49	s	46e0ac70ef74	edit(next: Workflow): void
 -	markSaved	adeWorkflowDraft.ts:57	d	68974cc21aee	markSaved(): void; After a save: ids of added steps stop following their name.
--	select	adeWorkflowDraft.ts:60	s	4eada9d6d589	select(sel: Selection | null): void
+select.selection.workflow-step	select	adeWorkflowDraft.ts:60	F	4eada9d6d589	Sets the selected step and bumps the selection key.
 -	wf	adeWorkflowDraft.ts:65	s	102c3f92fce0	wf(): Workflow | null
 -	patchWorkflow	adeWorkflowDraft.ts:66	s	3fdaaf5253a6	patchWorkflow(p: Partial<Pick<Workflow, 'name'>>): void
--	patchStep	adeWorkflowDraft.ts:70	d	4c052a3670c3	patchStep(stepId: string, p: Partial<WorkflowStep>): void; A step's id follows its name until the first save.
--	replaceStep	adeWorkflowDraft.ts:91	s	843f8b640f87	replaceStep(next: WorkflowStep): void
--	createStep	adeWorkflowDraft.ts:96	d	6927080f4d0f	createStep(kind: StepKind, afterId?: string): void; New step of `kind` at the end or after `afterId`; becomes the select
--	createFromLibrary	adeWorkflowDraft.ts:105	d	cd7bd8b1d960	createFromLibrary(lib: WorkflowStep, afterId?: string): void; Library step `lib` at the end or after `afterId`; becomes
+patch.record.workflow-step	patchStep	adeWorkflowDraft.ts:70	F	4c052a3670c3	Merges fields into a step; a fresh step's id follows its new name and refs are renamed.
+patch.record.replace-step	replaceStep	adeWorkflowDraft.ts:91	F	843f8b640f87	Replaces the step with the same id in the draft.
+build.record.workflow-step	createStep	adeWorkflowDraft.ts:96	F	6927080f4d0f	Adds a new step of a kind at the end or after a step, marks it fresh and selects it.
+build.record.library-step-ref	createFromLibrary	adeWorkflowDraft.ts:105	F	cd7bd8b1d960	Inserts a reference to a library step with a free id and selects it.
 -	detach	adeWorkflowDraft.ts:116	s	0352a1eb53cf	detach(stepId: string): void
 -	resetField	adeWorkflowDraft.ts:122	d	2402707197ec	resetField(stepId: string, lib: WorkflowStep, key: Overridable): void; One overridden field of a reference back at the l
 -	deleteStep	adeWorkflowDraft.ts:126	s	62781118cf67	deleteStep(stepId: string): void
 -	moveStepBy	adeWorkflowDraft.ts:130	s	263b0a384ac2	moveStepBy(stepId: string, delta: -1 | 1): void
 -	makeStart	adeWorkflowDraft.ts:134	s	ec3f3cee2ea7	makeStart(stepId: string): void
--	route	adeWorkflowDraft.ts:138	s	3819bb064359	route(stepId: string, resultId: string, target: string): void
+patch.record.step-route	route	adeWorkflowDraft.ts:138	F	3819bb064359	Routes a step result to a target step or end in the draft.
 -	clear	adeWorkflowDraft.ts:142	s	1c4042d9fcfb	clear(stepId: string, resultIds: string[]): void
 -	createResult	adeWorkflowDraft.ts:146	s	899c54ad2344	createResult(stepId: string): void
 -	deleteResult	adeWorkflowDraft.ts:150	s	44025b6667a6	deleteResult(stepId: string, resultId: string): void
--	changeResult	adeWorkflowDraft.ts:154	s	28fb96d8a344	changeResult( stepId: string, resultId: string, p: Partial<Pick<StepResult, 'id' | 'ok' | 'description'>>, ): void
--	useAdeWorkflowsUiStore	adeWorkflowsUi.ts:10	d	8cff826d02f6	useAdeWorkflowsUiStore= defineStore('adeWorkflowsUi', () => { /** Selected file name (`null` = first listed). */ const w
--	leave	adeWorkflowsUi.ts:22	d	a9ef09fd6be9	leave(): Promise<boolean>; True when the caller may leave the editor: nothing unsaved, or the user discards.
+patch.record.step-result	changeResult	adeWorkflowDraft.ts:154	F	28fb96d8a344	Updates a step result's id, ok flag or description in the draft.
+guard.form.workflows-unsaved	useAdeWorkflowsUiStore	adeWorkflowsUi.ts:10	F	8cff826d02f6	Workflows page state: selected workflow and step files, modes, tab, dirty flag and leave guard.
+confirm.dialog.discard-unsaved	leave	adeWorkflowsUi.ts:22	F	a9ef09fd6be9	Resolves true when nothing is dirty or the user confirms discarding workflow edits.
 -	openWorkflow	adeWorkflowsUi.ts:34	s	e78cce198020	openWorkflow(fileName: string | null): void
--	openStep	adeWorkflowsUi.ts:40	s	a2354d90989c	openStep(fileName: string | null): void
+open.panel.library-step	openStep	adeWorkflowsUi.ts:40	F	a2354d90989c	Opens the steps tab in form mode on a step file and switches to workflows view.
 -	setTab	adeWorkflowsUi.ts:48	d	4b610a8ebc75	setTab(next: WorkflowsTab): Promise<boolean>; Switches tab; false when the user kept unsaved edits.
 -	openStatuses	adeWorkflowsUi.ts:56	d	f40d619563b1	openStatuses(): Promise<boolean>; Opens the Workflows page on the task statuses editor; false if the user kept unsaved e
--	runsTarget	opTarget.ts:5	d	1cc0297fde3b	runsTarget(runIds: readonly string[], taskId: string, stepId: string): string; Op target of a retry or resume, shared by
--	timedCall	refusalTiming.ts:5	d	e06be4198c38	timedCall(call: () => Promise<T>): { call: () => Promise<T>; prompt: () => boolean; }; Times an op's last bridge call; `
+build.id.op-target	runsTarget	opTarget.ts:5	F	1cc0297fde3b	Joins non-empty run ids naturally sorted with plus, else falls back to task and step key.
+measure.duration.call-timing	timedCall	refusalTiming.ts:5	F	e06be4198c38	Wraps a call to time it; prompt() is true when it finished before the slow-op threshold.
 -	isTaskNoRepo	useRepoGate.ts:5	d	c838a5517672	isTaskNoRepo(err: unknown): boolean; Bridge refusal code for a work start on a task with no repo.
--	useRepoGate	useRepoGate.ts:9	d	ae8615b14ceb	useRepoGate(); Asks for a repo before a start, and after a stale-board refusal.
+retry.ipc-call.after-repo-ask	useRepoGate	useRepoGate.ts:9	F	ae8615b14ceb	Runs a call; on no-repo refusal asks for a repo then retries once; also ensures and op variants.
 -	retryAfterRepo	useRepoGate.ts:14	d	b41fd485ebdd	retryAfterRepo(taskId: string, call: () => Promise<T>): Promise<T>; Runs `call`; on E_TASK_NO_REPO (stale board) asks fo
--	ensureRepo	useRepoGate.ts:24	d	7121cc8b0dfd	ensureRepo(taskId: string, needsRepo: boolean): Promise<boolean>; With `needsRepo` asks for a repo first; false when the
--	opAfterRepo	useRepoGate.ts:30	d	d9abd89a4bca	opAfterRepo( taskId: string, call: () => Promise<unknown>, startOp: (fn: () => Promise<unknown>) => Promise<boolean>, ):
--	useServicesGate	useServicesGate.ts:6	d	56f353749a21	useServicesGate(); The ask is advisory: a failed read of the services never blocks a start.
--	ensureServices	useServicesGate.ts:9	s	f1218e6982a4	ensureServices(taskId: string): Promise<boolean>
+guard.record.require-repo	ensureRepo	useRepoGate.ts:24	F	7121cc8b0dfd	When a repo is needed asks for one first; false if the user cancels.
+retry.ipc-call.op-after-repo	opAfterRepo	useRepoGate.ts:30	F	d9abd89a4bca	Runs call as an op; on no-repo refusal ends it, asks for a repo and starts a fresh op.
+guard.dialog.services-ask	useServicesGate	useServicesGate.ts:6	F	56f353749a21	Exposes ensureServices: advisory ask before a start when required services are not running.
+guard.dialog.ensure-services	ensureServices	useServicesGate.ts:9	F	f1218e6982a4	Fetches required services for a task and asks when some are stopped; read failure never blocks.
 -	isPreparing	useSetupWait.ts:5	d	0885f76718a2	isPreparing(err: unknown): boolean; The bridge refuses a launch with this code while the branch's prepare script still r
--	useSetupWait	useSetupWait.ts:10	d	28753979e67c	useSetupWait(retry: () => Promise<void>, intervalMs = 2000); Holds a launch until its worktree is prepared: `start()` re
+poll.timer.retry-until-stopped	useSetupWait	useSetupWait.ts:10	G	28753979e67c	Interval runner repeating an async retry while waiting, skipping overlaps, until stop() is called.
 -	start	useSetupWait.ts:26	s	34007696a11c	start(): void
 -	stop	useSetupWait.ts:30	s	e26858e9f99f	stop(): void

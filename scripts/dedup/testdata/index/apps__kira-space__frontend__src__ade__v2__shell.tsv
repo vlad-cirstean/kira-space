@@ -1,9 +1,9 @@
 # dir apps/kira-space/frontend/src/ade/v2/shell
 #f AdeCaptureBox.vue f1828cec905f
 #f AdeShell.vue 65edf6b45799
--	AdeCaptureBox	AdeCaptureBox.vue:1	s	1cc000ca3d6e	component AdeCaptureBox
--	onEnter	AdeCaptureBox.vue:25	s	26720b25e234	onEnter(): Promise<void>
--	AdeShell	AdeShell.vue:1	s	49809a8a3eec	component AdeShell
+render.field.capture-task	AdeCaptureBox	AdeCaptureBox.vue:1	F	1cc000ca3d6e	Labelled input that captures a typed title as a new later task and announces success.
+save.record.capture-task	onEnter	AdeCaptureBox.vue:25	F	26720b25e234	Trims input, captures it as an undated task, clears the box and sets the announcement.
+render.window.ade-shell	AdeShell	AdeShell.vue:1	F	49809a8a3eec	ADE main shell: view tabs with badges, plan, needs and repos pages, and global dialogs.
 -	onView	AdeShell.vue:36	s	db2c63cc6e2d	onView(view: unknown): void
 -	reviewTarget	AdeShell.vue:51	s	64a6df09b5d9	reviewTarget(): { taskId?: string; branchId?: string; el?: HTMLElement }
 -	onReviewCode	AdeShell.vue:67	s	574320db20a9	onReviewCode(): void

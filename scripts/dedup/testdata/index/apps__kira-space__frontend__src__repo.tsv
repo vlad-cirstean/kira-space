@@ -18,7 +18,7 @@
 -	GitPanel	GitPanel.vue:1	s	ff4408eba9d9	component GitPanel
 -	GitStart	GitStart.vue:1	s	e3b08c857f7f	component GitStart
 -	RepoConfigForm	RepoConfigForm.vue:1	s	a4d371578f54	component RepoConfigForm
--	worktree	RepoConfigForm.vue:30	s	7bd534bb4ad8	worktree(key: keyof Pick<RepoFileWorktree, 'prepare_timeout' | 'base_path'>)
+patch.config.worktree-accessor	worktree	RepoConfigForm.vue:30	F	7bd534bb4ad8	Returns get and set accessors for one worktree field of the repo config file.
 -	setPrepare	RepoConfigForm.vue:42	d	48d7b416458e	setPrepare(v: string): void; The model holds at most one of text and reference: a write of either drops the other.
 -	setPrepareRun	RepoConfigForm.vue:46	s	e5b9ac4a5330	setPrepareRun(ref: RepoScriptRefValue | undefined): void
 -	parseTargets	RepoConfigForm.vue:53	s	85cd46f73b15	parseTargets(v: string): string[]
@@ -27,7 +27,7 @@
 -	setEnv	RepoConfigForm.vue:80	s	3b57841a5874	setEnv(i: number, env: NonNullable<RepoFileModel['environments']>[number]): void
 -	removeEnv	RepoConfigForm.vue:83	s	fe20a0c11269	removeEnv(i: number): void
 -	addEnv	RepoConfigForm.vue:86	s	0ba7390994a2	addEnv(): void
--	setService	RepoConfigForm.vue:93	s	8cb41e4741f6	setService(i: number, ref: RepoScriptRefValue | undefined): void
+patch.config.repo-service	setService	RepoConfigForm.vue:93	F	8cb41e4741f6	Replaces a service ref at an index, or removes it and shows a blank service row.
 -	fillBlankService	RepoConfigForm.vue:102	s	7f8943d3829e	fillBlankService(ref: RepoScriptRefValue | undefined): void
 -	removeService	RepoConfigForm.vue:107	s	a594aaf93245	removeService(i: number): void
 -	RepoEnvRow	RepoEnvRow.vue:1	s	4f231f509efa	component RepoEnvRow
@@ -59,12 +59,12 @@
 -	rowRecord	RepoList.vue:370	d	7222477e32ad	rowRecord(row: NavRow): { id: string; name: string } | undefined; F2 renames, Delete removes, Ctrl/Cmd+C copies the focu
 -	RepoReviewView	RepoReviewView.vue:1	s	963ba8360afc	component RepoReviewView
 -	mountReview	RepoReviewView.vue:26	s	f74a91d1c5ac	mountReview(): Promise<void>
--	RepoScriptField	RepoScriptField.vue:1	s	08957ff5ac21	component RepoScriptField
+render.field.repo-script	RepoScriptField	RepoScriptField.vue:1	F	08957ff5ac21	Repo script field toggling between inline command and script ref picker.
 -	onPicked	RepoScriptField.vue:36	s	30f5fc5bd719	onPicked(v: RepoScriptRefValue | undefined): void
 -	RepoServiceRow	RepoServiceRow.vue:1	s	c72fb17787ad	component RepoServiceRow
 -	RepoWorktreeRow	RepoWorktreeRow.vue:1	s	60299bd3ca3a	component RepoWorktreeRow
--	RunScriptRefPicker	RunScriptRefPicker.vue:1	s	5676a144be8f	component RunScriptRefPicker
+render.form.script-ref-picker	RunScriptRefPicker	RunScriptRefPicker.vue:1	F	5676a144be8f	Picker of a run script ref with params form, status and errors.
 -	pick	RunScriptRefPicker.vue:46	s	5b18cdc8d816	pick(name: string): void
 -	setParams	RunScriptRefPicker.vue:49	s	44c8a9c6bf5b	setParams(values: Record<string, string[]>): void
 -	removeBad	RunScriptRefPicker.vue:54	s	e9164b0505d9	removeBad(): void
--	fileIconStyle	fileIcon.ts:5	s	191ede6ebcec	fileIconStyle(path: string): Record<string, string>
+resolve.icon.file-mask-style	fileIconStyle	fileIcon.ts:5	G	191ede6ebcec	Builds CSS mask and color style for a file path's icon.

@@ -3,6 +3,6 @@
 #f AdeStageDialog.vue b7055dfa55ef
 -	AdeHandoverPrompt	AdeHandoverPrompt.vue:1	s	2f32b0e122b3	component AdeHandoverPrompt
 -	notNow	AdeHandoverPrompt.vue:45	s	7c85ba7ff6e7	notNow(): Promise<void>
--	AdeStageDialog	AdeStageDialog.vue:1	s	01b07e1e9358	component AdeStageDialog
+render.dialog.stage-move	AdeStageDialog	AdeStageDialog.vue:1	F	01b07e1e9358	Dialog to move a task to another stage or pass, with notes, choices and session close option.
 -	close	AdeStageDialog.vue:59	s	cf7d5420f1ee	close(): void
 -	move	AdeStageDialog.vue:63	s	6e8d015ae724	move(): void

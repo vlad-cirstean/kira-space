@@ -54,9 +54,9 @@
 -	grpcHistoryDelete	apiControl.ts:330	s	c0255ef163d9	grpcHistoryDelete(id: string): Promise<void>
 -	grpcHistoryClear	apiControl.ts:331	s	a5110d4a8653	grpcHistoryClear(itemId: string, tabId: string): Promise<void>
 -	grpcHistoryAdopt	apiControl.ts:333	s	57c287d6983b	grpcHistoryAdopt(tabId: string, itemId: string): Promise<number>
--	readResponse	data.ts:25	s	0cbf60ff5840	readResponse(req: ReadRequestWire): Promise<ReadResponse>
+read.page.data-response	readResponse	data.ts:25	F	0cbf60ff5840	Sends a data read request without timeout and checks the returned page structure.
 -	count	data.ts:33	s	a5fb6495e220	count(req: CountRequestWire): Promise<CountResponse>
--	invalidate	data.ts:35	s	907cb0324b28	invalidate( connectionId: string, path: string, scope?: 'all' | 'pages', ): Promise<void>
+invalidate.cache.data-path	invalidate	data.ts:35	F	907cb0324b28	Asks the data plane to invalidate a connection path's pages or all cache.
 -	preview	data.ts:42	s	66a0ecffee9b	preview(req: PreviewRequestWire): Promise<PreviewResponse>
 -	mutate	data.ts:44	s	a2d2b1c44a4b	mutate(req: MutateRequestWire): Promise<MutateResponse>
 -	execute	data.ts:46	s	96c2d8853d90	execute(req: ExecuteRequestWire): Promise<ExecuteResponse>
@@ -173,7 +173,7 @@
 -	schemaSet	index.ts:504	s	3eb83b7208d8	schemaSet(connectionId: string, ddl: string): Promise<ConnectionDdl>
 -	onSchemaChanged	index.ts:506	s	a23e4e461020	onSchemaChanged(cb: (ddl: ConnectionDdl) => void): (() => void)
 -	rejectAllPending	port.ts:30	s	cbcd8c291deb	rejectAllPending(message: string): void
--	parseDetails	port.ts:51	d	fa1573ee1225	parseDetails(text: string | undefined): unknown; Error frame details are JSON text ({"changed":true}); unparseable text
--	handleMessage	port.ts:60	s	a8b385a21f4b	handleMessage(message: PortResponse | PortEvent): void
--	onPortEvent	port.ts:100	s	3147d34389b1	onPortEvent(topic: string, cb: (payload: unknown) => void): () => void
+decode.json.error-details	parseDetails	port.ts:51	G	fa1573ee1225	Parses error frame details JSON, undefined when missing or unparseable.
+dispatch.message.port	handleMessage	port.ts:60	G	a8b385a21f4b	Routes port events to topic listeners and settles the pending request by id.
+subscribe.event-bus.port-topic	onPortEvent	port.ts:100	G	3147d34389b1	Adds a listener for a port event topic; returns removal.
 -	request	port.ts:114	d	ee149d4abd4a	request( op: string, payload: unknown = null, opts?: { timeoutMs?: number | null }, ): Promise<unknown>; `timeoutMs: nul

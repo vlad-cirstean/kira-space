@@ -7,16 +7,16 @@
 -	ConfigSyncReviewWindow	ConfigSyncReviewWindow.vue:1	s	695323c157ca	component ConfigSyncReviewWindow
 -	choiceOf	ConfigSyncReviewWindow.vue:62	s	5327bd5ba291	choiceOf(row: ConfigSyncRow): ConfigSyncChoice
 -	onDeactivate	ConfigSyncReviewWindow.vue:64	s	f8edc36b09fd	onDeactivate(row: ConfigSyncRow, off: boolean): void
--	onPull	ConfigSyncReviewWindow.vue:68	s	8c36ae47a68f	onPull(): Promise<void>
+write.ipc-call.config-sync-pull	onPull	ConfigSyncReviewWindow.vue:68	F	8c36ae47a68f	Applies the preview with picked conflict choices, then closes the review window.
 -	onCancel	ConfigSyncReviewWindow.vue:77	s	52bc08e1f7c9	onCancel(): void
--	ConfigSyncToast	ConfigSyncToast.vue:1	s	f179cf9e3c2b	component ConfigSyncToast
+render.toast.config-sync	ConfigSyncToast	ConfigSyncToast.vue:1	F	f179cf9e3c2b	Floating config sync notice with review and dismiss actions.
 -	onReview	ConfigSyncToast.vue:14	s	fb1f830aca8d	onReview(): void
 -	onDismiss	ConfigSyncToast.vue:17	s	b28dc0f43ed5	onDismiss(): void
--	ConfigSyncUnitRow	ConfigSyncUnitRow.vue:1	s	ef5fa032538b	component ConfigSyncUnitRow
+render.list.config-sync-unit	ConfigSyncUnitRow	ConfigSyncUnitRow.vue:1	F	ef5fa032538b	One config sync unit row: badge, choice tabs, checkbox and error.
 -	unitKey	domain.ts:93	d	8d85c3f7359f	unitKey(row: Pick<ConfigSyncRow, 'file' | 'entry'>): string; The unit key SetDeactivated takes: the file, or file#entry.
 -	configSyncWindowKey	queries.ts:8	s	c2ecb59634db	configSyncWindowKey(windowKey: string)
 -	setStatus	queries.ts:11	s	bcbc740e593e	setStatus(qc: QueryClient)
--	useConfigSyncStatus	queries.ts:15	d	339de8da3822	useConfigSyncStatus(); Every change arrives as an event, so the query never polls.
--	useConfigSyncMutations	queries.ts:26	d	d0418357ea6e	useConfigSyncMutations(); Mutations return the new status and write it into the cache.
+fetch.config.sync-status	useConfigSyncStatus	queries.ts:15	F	339de8da3822	Queries config sync status and keeps it current from change events, never polling.
+write.config.sync-mutations	useConfigSyncMutations	queries.ts:26	F	d0418357ea6e	Config sync mutations whose returned status is written into the status cache.
 -	useRepoSharedText	queries.ts:66	s	ba33dfc128e7	useRepoSharedText()
--	useConfigSyncPreview	queries.ts:71	d	29a8eda2393f	useConfigSyncPreview(enabled: () => boolean); A preview is single use and time limited, so never fresh.
+fetch.config.sync-preview	useConfigSyncPreview	queries.ts:71	F	29a8eda2393f	Queries a single-use config sync preview, never cached or fresh.

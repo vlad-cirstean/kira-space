@@ -2,29 +2,29 @@
 #f beautify.ts c1f378952759
 #f boot.ts f92b423f3c8d
 #f debugHooks.ts b453b013b87e
--	firstError	beautify.ts:37	d	4194b64bf690	firstError(text: string): number | null | 'deep'; First syntax error offset, null when valid, 'deep' when nesting overfl
--	indented	beautify.ts:56	s	30f145c6e856	indented(text: string): string
--	compact	beautify.ts:72	s	bcebbf5726f1	compact(text: string): string
--	scanJson	beautify.ts:86	d	10813376c4a0	scanJson(text: string): { ok: boolean; offset?: number }; Used by detect.ts's `json` gate: the app's one definition of "
--	beautifyJson	beautify.ts:92	s	92da92f239dd	beautifyJson(text: string, mode: BeautifyMode): BeautifyResult
--	indentJson	beautify.ts:111	d	4d0917ad9ea4	indentJson(text: string): string | null; JSON re-indented with values byte-identical, or null when it is not JSON.
--	prettyJson	beautify.ts:117	d	b90a40b44ba0	prettyJson(text: string): string; `indentJson`, or the text itself when it is not JSON.
+validate.json.first-error-offset	firstError	beautify.ts:37	G	4194b64bf690	Offset of the first JSON syntax error, null when valid, deep on stack overflow.
+format.json.indented	indented	beautify.ts:56	G	30f145c6e856	Applies indent edits to JSON text, leaving values byte-identical.
+format.json.compact	compact	beautify.ts:72	G	bcebbf5726f1	Joins JSON tokens without whitespace trivia.
+validate.json.scan	scanJson	beautify.ts:86	G	10813376c4a0	Reports whether text is valid JSON with the error offset when known.
+format.json.beautify	beautifyJson	beautify.ts:92	G	92da92f239dd	Reformats JSON indented or compact, or returns the text with an invalid or too-deep reason.
+format.json.indent-or-null	indentJson	beautify.ts:111	G	4d0917ad9ea4	Re-indents JSON, null when the text is not JSON.
+format.json.pretty-or-raw	prettyJson	beautify.ts:117	G	b90a40b44ba0	Re-indents JSON, returning the text unchanged when not JSON.
 -	XmlScanError	beautify.ts:150	s	27ae17535387	class XmlScanError
 -	constructor	beautify.ts:151	s	c3964673588c	constructor(readonly reason: CatalogReason)
 -	fail	beautify.ts:155	s	c4ba7d175c85	fail(key: MessageKey, params?: CatalogReason['params']): never
 -	parseXmlTree	beautify.ts:159	s	e62e39d588ac	parseXmlTree(text: string): XmlNode[]
 -	children	beautify.ts:162	s	b168ed590ef3	children()
 -	endOf	beautify.ts:165	s	bcbababcee3c	endOf(close: string, from: number)
--	skipped	beautify.ts:170	d	b6d191ba3ef7	skipped(at: number): never; Input the parser skipped: a stray close tag, or a tag cut off by end of input.
+parse.html.xml-skipped-input	skipped	beautify.ts:170	G	b6d191ba3ef7	Throws the right scan error for skipped input: unterminated, malformed or mismatched close tag.
 -	take	beautify.ts:186	d	724ef42ac608	take(end = p.endIndex + 1): string | null; Source from `done` to `end`; null when an earlier event already took it.
--	leaf	beautify.ts:193	s	8b72cf7adf6a	leaf( end: number | undefined, terminator: string, key: MessageKey, params: CatalogReason['params'] = {}, )
--	tryParseXml	beautify.ts:281	s	86be9ff5325c	tryParseXml( text: string, ): { ok: true; nodes: XmlNode[] } | { ok: false; reason: CatalogReason }
--	scanXml	beautify.ts:293	d	2cdd4589e61d	scanXml(text: string): { ok: boolean }; Used by detect.ts's `xml` gate: true only when every tag balances.
--	renderXml	beautify.ts:297	s	7fc6faa2a7d0	renderXml(nodes: XmlNode[], mode: BeautifyMode, depth: number, out: string[]): void
--	beautifyXml	beautify.ts:316	s	0a3aa4aceb1a	beautifyXml(text: string, mode: BeautifyMode): BeautifyResult
--	startStudioSync	boot.ts:17	d	9b11fa0ee76f	startStudioSync(): void; Database and API modules need subscriptions live before panels mount.
+parse.html.xml-leaf	leaf	beautify.ts:193	G	8b72cf7adf6a	Consumes a leaf node up to its terminator, failing with the given reason when missing.
+parse.html.xml-tree	tryParseXml	beautify.ts:281	G	86be9ff5325c	Parses XML into nodes or returns the scan error reason.
+validate.html.xml-balanced	scanXml	beautify.ts:293	G	2cdd4589e61d	True only when every XML tag balances.
+format.html.xml-nodes	renderXml	beautify.ts:297	G	7fc6faa2a7d0	Writes XML nodes to lines, indented by depth or compact, skipping whitespace-only text.
+format.html.xml-beautify	beautifyXml	beautify.ts:316	G	0a3aa4aceb1a	Reformats XML indented or compact, or returns text with the parse failure reason.
+subscribe.ipc-event.studio-sync-init	startStudioSync	boot.ts:17	F	9b11fa0ee76f	Starts studio data, connection, tree, schema, mask and saved query syncs before panels mount.
 -	hydrateStudio	boot.ts:29	d	7c7da663453c	hydrateStudio(): Promise<unknown[]>; The database and API modules' own boot state.
--	storeStats	debugHooks.ts:71	s	db2b4432a8ea	storeStats( entries: readonly { page: P; decodeCacheRows: number; decodeCacheChars: number; viewCacheRows: number; }[],
+measure.cache.page-store-stats	storeStats	debugHooks.ts:71	F	db2b4432a8ea	Sums page bytes and decode and view cache rows across page store entries.
 -	sumMatches	debugHooks.ts:92	s	11c9497a79ca	sumMatches(state: Record<string, { matches: readonly unknown[] }>): number
--	frameBufferStats	debugHooks.ts:98	s	2d57f349de75	frameBufferStats(allEntries: readonly { page: Parameters<typeof pageChunks>[0] }[]): { count: number; bytes: number; }
--	installStudioDebugHooks	debugHooks.ts:172	d	7e2075d1898d	installStudioDebugHooks(): void; Every window.__kira* assignment is test or DevTools only and must never ship: __KIRA_DE
+measure.bytes.unique-frame-buffers	frameBufferStats	debugHooks.ts:98	F	2d57f349de75	Counts distinct backing buffers of page chunks and their total bytes.
+register.metric.studio-debug-hooks	installStudioDebugHooks	debugHooks.ts:172	F	7e2075d1898d	Installs window debug hooks for retention, scroll trace and counts when the build flag is on.

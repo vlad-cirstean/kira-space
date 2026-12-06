@@ -8,30 +8,30 @@
 #f keptHighlight.ts e9e67eeedb70
 #f keptQueries.ts ad4614320323
 #f useKeptReveal.ts 67a019432f15
--	KeptFullValue	KeptFullValue.vue:1	s	20567ea3975c	component KeptFullValue
--	KeptNameMark	KeptNameMark.vue:1	s	2bf9f9347958	component KeptNameMark
--	KeptValueView	KeptValueView.vue:1	s	86a186e97835	component KeptValueView
+render.panel.kept-full-value	KeptFullValue	KeptFullValue.vue:1	F	20567ea3975c	Loads and shows a kept variable's whole value, JSON indented.
+render.html.kept-name-mark	KeptNameMark	KeptNameMark.vue:1	F	2bf9f9347958	Kept variable name in the request mark style, with optional type.
+render.field.kept-value	KeptValueView	KeptValueView.vue:1	F	86a186e97835	Kept value preview: masked reveal, truncation, copy and error.
 -	parsed	KeptValueView.vue:24	s	bee7a03b3ace	parsed(json: string): { ok: true; value: unknown } | { ok: false }
 -	plainText	KeptValueView.vue:33	d	49685fb6caba	plainText(json: string): string; Strings raw, other JSON pretty-printed: the text of a whole value as copied.
 -	valueText	KeptValueView.vue:63	s	0cc2508912e8	valueText(): Promise<string>
--	TempVarRow	TempVarRow.vue:1	s	cef997dfd2b2	component TempVarRow
--	useKeptExpiry	keptExpiry.ts:10	d	83a0518faaaf	useKeptExpiry(expiresAt: () => string); "47m left" for a temporary variable lifetime, "Expired" once over.
--	keptTypeLabel	keptFormat.ts:13	d	fc60136ee999	keptTypeLabel(e: TypedEntry): string; "List of 12", "Text": what the variable holds, never its value.
--	keptDetails	keptFormat.ts:40	d	fb64547d4966	keptDetails( e: DetailedEntry, extra: { origin?: string; usedIn?: string } = {}, ): string[]; Tooltip lines of a variabl
--	keptSiteLabel	keptFormat.ts:61	d	014c2c46bc9d	keptSiteLabel( site: KeptSite, pairName: (field: 'header' | 'query' | 'form', index: number) => string, ): string; Where
--	hoverOf	keptFormat.ts:85	s	75e5ff4db08a	hoverOf(use: KeptUse, from: number, to: number): ConsoleHoverInfo
+render.list.temp-var-row	TempVarRow	TempVarRow.vue:1	F	cef997dfd2b2	Temporary variable row: name mark, type badge, value view and tooltip details.
+format.duration.kept-expiry-left	useKeptExpiry	keptExpiry.ts:10	F	83a0518faaaf	Live countdown text of time left for a kept variable, or expired.
+format.i18n-text.kept-type	keptTypeLabel	keptFormat.ts:13	F	fc60136ee999	Describes what a kept variable holds by type and item count.
+format.i18n-text.kept-details	keptDetails	keptFormat.ts:40	F	fb64547d4966	Tooltip lines for a kept variable: setter, session, hosts, set and expiry times, use.
+format.i18n-text.kept-site	keptSiteLabel	keptFormat.ts:61	F	014c2c46bc9d	Names where a request reads a variable: URL, body, header or query pair.
+build.tooltip.kept-hover	hoverOf	keptFormat.ts:85	F	75e5ff4db08a	Hover info for a kept variable span: name, type and expiry time.
 -	keptHover	keptFormat.ts:99	d	d40361a92906	keptHover(uses: readonly KeptUse[]); Monaco hover for a reference in a body: name, type and expiry, value preview.
--	keptStatementHover	keptFormat.ts:111	d	a981df013ec9	keptStatementHover(uses: readonly KeptUse[], statement: string); Same hover for a SQL placeholder, found by the backend'
--	keptRefs	keptHighlight.ts:25	d	9a7df35e09ec	keptRefs(text: string): KeptRef[]; `{{plain.<name>}}` and `{{secret.<name>}}` spans, same grammar as internal/keptvars R
--	keptRanges	keptHighlight.ts:43	s	36e8161ec2e2	keptRanges( uses: readonly KeptUse[], field: KeptSite['field'], index?: number, part?: string, ): KeptRange[]
--	keptParts	keptHighlight.ts:61	s	bc2e51986f71	keptParts( text: string, ranges: readonly KeptRange[], ): { text: string; match: boolean }[]
+build.tooltip.kept-statement-hover	keptStatementHover	keptFormat.ts:111	F	a981df013ec9	Hover source finding the kept variable at an offset in the sent statement.
+parse.template.kept-refs	keptRefs	keptHighlight.ts:25	F	9a7df35e09ec	Finds plain and secret double-brace reference spans with their names.
+filter.list.kept-site-ranges	keptRanges	keptHighlight.ts:43	F	36e8161ec2e2	Ranges of kept variable sites for a field, optional index and part.
+parse.string.split-marked-ranges	keptParts	keptHighlight.ts:61	G	bc2e51986f71	Splits text into marked and unmarked parts by ordered ranges, skipping invalid ones.
 -	keptEditorRanges	keptHighlight.ts:81	d	a57b015a33bc	keptEditorRanges(names: ReadonlySet<string>); Monaco ranges for references of the given names in `doc`; offsets re-deriv
--	keptStatementRanges	keptHighlight.ts:92	d	ac78b762b24a	keptStatementRanges(uses: readonly KeptUse[], statement: string); Monaco ranges for placeholders bound to kept variables
--	prettyKeptJson	keptHighlight.ts:107	d	82b413651db0	prettyKeptJson(body: string): string | null; Pretty-prints a JSON body holding references: each unquoted reference becom
--	useKeptVars	keptQueries.ts:11	s	c5e23dcba68e	useKeptVars()
--	useKeptValue	keptQueries.ts:23	d	5b118d9fa89f	useKeptValue(id: MaybeRefOrGetter<string>, enabled: MaybeRefOrGetter<boolean>); Full value, fetched once `enabled` turns
--	useClearKept	keptQueries.ts:35	s	a5b4dae474de	useClearKept()
--	useDropStaged	keptQueries.ts:47	d	da037c25b5f4	useDropStaged(requestId: () => string); Removes one value a held result keeps; refetches the held result, whose keep lis
--	useKeptReveal	useKeptReveal.ts:14	d	45ee308b8f81	useKeptReveal(call: (confirmed: boolean) => Promise<RevealResult>); Shows a secret kept value on demand behind the OS ga
+build.list.kept-statement-ranges	keptStatementRanges	keptHighlight.ts:92	F	ac78b762b24a	Editor highlight ranges for kept placeholders, only for the exact statement sent.
+format.json.with-kept-refs	prettyKeptJson	keptHighlight.ts:107	F	82b413651db0	Pretty-prints JSON with references swapped for sentinel numbers, then restored.
+fetch.list.kept-vars	useKeptVars	keptQueries.ts:11	F	c5e23dcba68e	Queries kept variables, refetching on change events.
+fetch.record.kept-value	useKeptValue	keptQueries.ts:23	F	5b118d9fa89f	Queries a kept variable's full value once enabled, not cached after.
+delete.record.clear-kept	useClearKept	keptQueries.ts:35	F	a5b4dae474de	Mutation clearing some or all kept variables, invalidating them after.
+delete.record.drop-staged-keep	useDropStaged	keptQueries.ts:47	F	da037c25b5f4	Drops one value a held result keeps and refetches that held result.
+open.secret.reveal-timed	useKeptReveal	useKeptReveal.ts:14	F	45ee308b8f81	Reveals a secret kept value behind the OS gate, hiding it after a timeout.
 -	hide	useKeptReveal.ts:37	s	a8827c060e53	hide(): void
 -	reveal	useKeptReveal.ts:44	s	38b46e94bc17	reveal(): Promise<void>

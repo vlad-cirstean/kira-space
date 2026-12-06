@@ -1,15 +1,15 @@
 # dir apps/kira-space/frontend/src/ade/v2/workflows/statuses
 #f AdeStatusName.vue 6689a6c56494
 #f AdeTaskStatuses.vue 7782bae34644
--	AdeStatusName	AdeStatusName.vue:1	s	cf96d7a84644	component AdeStatusName
+render.field.inline-status-name	AdeStatusName	AdeStatusName.vue:1	F	cf96d7a84644	Inline-edit input for a status name, focused on mount, keeping text when commit rejects.
 -	AdeTaskStatuses	AdeTaskStatuses.vue:1	s	d78ce4ca2ae0	component AdeTaskStatuses
 -	statusColorLabel	AdeTaskStatuses.vue:66	s	cbe2a4cd697a	statusColorLabel(c: string): string
--	commit	AdeTaskStatuses.vue:68	s	159f207ab732	commit( next: TaskStatusDef[], nextDefaults: StatusDefaults = defaults.value, reassign: Record<string, string> = {}, ):
+save.config.task-statuses	commit	AdeTaskStatuses.vue:68	F	159f207ab732	Saves statuses, slot defaults and reassignments; returns the saved list or null.
 -	edit	AdeTaskStatuses.vue:77	s	9c725668b278	edit(id: string, patch: Partial<TaskStatusDef>): Promise<TaskStatusDef[] | null>
 -	rename	AdeTaskStatuses.vue:81	s	647116b4b8f0	rename(s: TaskStatusDef, name: string): Promise<void>
 -	setDefault	AdeTaskStatuses.vue:85	s	f64915034115	setDefault(slot: Slot, id: string): void
 -	uniqueName	AdeTaskStatuses.vue:89	s	a7d4607e9e32	uniqueName(): string
 -	add	AdeTaskStatuses.vue:97	s	50662787935c	add(): Promise<void>
--	move	AdeTaskStatuses.vue:105	s	2289c3ebd4db	move(from: string, to: string): void
+patch.list.reorder-status	move	AdeTaskStatuses.vue:105	F	2289c3ebd4db	Moves a status before another in the list and saves.
 -	remove	AdeTaskStatuses.vue:132	s	35adeb77c361	remove(s: TaskStatusDef): void
--	confirmRemove	AdeTaskStatuses.vue:138	s	833371bee0ed	confirmRemove(): Promise<void>
+delete.record.status-reassign	confirmRemove	AdeTaskStatuses.vue:138	F	833371bee0ed	Removes a status, moving default slots and tasks to the chosen replacement, and saves.

@@ -5,15 +5,15 @@
 #f meaningful.ts de6d033285a6
 #f queries.ts d6d58c67f0d9
 #f useTaskUpdates.ts 0f45d7950b48
--	AdeTaskUpdates	AdeTaskUpdates.vue:1	s	d9ca8fe7fa0a	component AdeTaskUpdates
+render.popover.task-updates	AdeTaskUpdates	AdeTaskUpdates.vue:1	F	d9ca8fe7fa0a	Lists a task's tracked updates grouped, with badges and mark-seen actions.
 -	seen	AdeTaskUpdates.vue:19	s	5a63e9561239	seen(itemKeys: string[]): void
--	AdeUpdatesDot	AdeUpdatesDot.vue:1	s	191b9b01a200	component AdeUpdatesDot
--	AdeUpdatesPopover	AdeUpdatesPopover.vue:1	s	b5578a99b55b	component AdeUpdatesPopover
--	meaningfulUpdates	meaningful.ts:6	s	31be74f99177	meaningfulUpdates( updates: readonly TrackedUpdate[], tracking: TrackingSettings, ): TrackedUpdate[]
+render.badge.updates-dot	AdeUpdatesDot	AdeUpdatesDot.vue:1	F	191b9b01a200	Status dot with tooltip flagging unseen updates.
+render.popover.updates	AdeUpdatesPopover	AdeUpdatesPopover.vue:1	F	b5578a99b55b	Dot trigger opening a popover of the task's tracked updates.
+filter.list.tracked-updates	meaningfulUpdates	meaningful.ts:6	F	31be74f99177	Keeps updates whose concepts are tracked by settings or kind defaults, trimming untracked concepts.
 -	useTrackedUpdates	queries.ts:9	s	3d4b512bb408	useTrackedUpdates()
 -	withoutSeen	queries.ts:16	s	ea809f530a4f	withoutSeen(prev: TrackedUpdatesResult, args: MarkTrackedSeenArgs): TrackedUpdatesResult
--	useMarkTrackedSeen	queries.ts:26	s	69997a3b0c7b	useMarkTrackedSeen()
--	group	useTaskUpdates.ts:10	s	2abebef41365	group(items: readonly TrackedUpdate[], key: (u: TrackedUpdate) => string)
+patch.cache.mark-tracked-seen	useMarkTrackedSeen	queries.ts:26	F	69997a3b0c7b	Mutation marking tracked updates seen with an optimistic cache update, invalidated on settle.
+group.list.tracked-updates	group	useTaskUpdates.ts:10	F	2abebef41365	Groups tracked updates into a map by key, skipping empty keys.
 -	build	useTaskUpdates.ts:20	s	ad91ed3311cb	build()
 -	describe	useTaskUpdates.ts:31	s	5fc0c4d11f89	describe(u: TrackedUpdate): string
 -	pending	useTaskUpdates.ts:41	s	1f2f47f66af7	pending(taskId: string, itemKey: string): boolean

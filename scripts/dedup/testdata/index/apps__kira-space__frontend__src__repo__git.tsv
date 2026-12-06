@@ -12,67 +12,67 @@
 #f viewStateStore.ts 30117b722d11
 -	cancel	boundGit.ts:13	s	5488f7ca62f4	cancel(): void
 -	forgetGitWindowReset	boundGit.ts:98	d	038f03a3e48d	forgetGitWindowReset(): void; Forgets the memoized reset so the next call resends it; unit specs share one module graph.
--	gitWindowReady	boundGit.ts:106	d	b8fcf1f1628a	gitWindowReady(): Promise<void>; Resets this window's Go connection once per page load, so a reload releases old holds a
--	callBound	boundGit.ts:123	d	faf06a460c34	callBound( method: RequestKey, params: unknown, signal: AbortSignal | undefined, inflight: Set<() => void>, ): Promise<u
+connect.connection.git-window-reset	gitWindowReady	boundGit.ts:106	F	b8fcf1f1628a	Resets this window's Go git connection once per load, memoising the promise and clearing on failure.
+dispatch.ipc-call.bound-git	callBound	boundGit.ts:123	F	faf06a460c34	Runs a bound git method after window reset, with abort and in-flight cancel tracking.
 -	finish	boundGit.ts:139	s	91281dc24272	finish()
 -	stop	boundGit.ts:144	s	2f44a8aa1a4f	stop(code: 'cancelled' | 'transport-closed')
 -	fail	boundGit.ts:150	s	0305b9ca7a55	fail(err: unknown)
 -	closeOut	boundGit.ts:156	s	40a464a2cc62	closeOut()
 -	onAbort	boundGit.ts:157	s	b8081a7652f4	onAbort()
--	onGitEvent	boundGit.ts:173	d	affa57b6dd66	onGitEvent(event: string, handler: (payload: unknown) => void): () => void; Subscribes to a Go-pushed git event; returns
--	gitCall	gitCall.ts:15	d	197b7cb2fb5e	gitCall( method: K, params: ParamsOf<K>, signal?: AbortSignal, ): Promise<ResultOf<K>>; Runs one git method.
--	onGitRepoEvent	gitCall.ts:26	d	67b0a1669e8a	onGitRepoEvent( event: K, gitRepoId: string, handler: (payload: EventPayload<K>) => void, ): () => void; A Go-pushed git
--	loadGitUi	gitUiModule.ts:11	d	d0c4bb7ed0ed	loadGitUi(): Promise<GitUiModule>; Loads the git-ui chunk once.
--	dial	graphStream.ts:22	s	273b9f09e0b8	dial(): GraphPlane
--	streamGraph	graphStream.ts:36	d	2339600c7502	streamGraph( params: StreamParamsOf<'graph.stream'>, onChunk: (chunk: StreamChunkOf<'graph.stream'>) => void | Promise<v
+subscribe.ipc-event.git	onGitEvent	boundGit.ts:173	F	affa57b6dd66	Subscribes to a Go-pushed git event by prefixed name; returns unsubscribe.
+dispatch.ipc-call.git-method	gitCall	gitCall.ts:15	F	197b7cb2fb5e	Runs one git method and applies the review repaint rule after it.
+subscribe.ipc-event.git-repo-scoped	onGitRepoEvent	gitCall.ts:26	F	67b0a1669e8a	Subscribes to a git event, forwarding only payloads for one repo id.
+load.cache.lazy-chunk-once	loadGitUi	gitUiModule.ts:11	F	d0c4bb7ed0ed	Imports the git UI chunk once, memoised, clearing the memo on failure.
+connect.channel.git-graph-stream	dial	graphStream.ts:22	F	273b9f09e0b8	Opens the git graph stream channel and plane, forgetting it when the channel closes.
+stream.row.git-graph	streamGraph	graphStream.ts:36	F	2339600c7502	Streams a repo's graph rows on the window connection after reset, dialing if needed.
 -	takePendingReviewTarget	hostHandlers.ts:48	d	f2f0fa731bb4	takePendingReviewTarget( codeRepoId: string, ): { repoId: string; branch: string } | null; Consumed once: a later mount
 -	stashPendingBlameReveal	hostHandlers.ts:61	s	90652713f2d4	stashPendingBlameReveal( codeRepoId: string, target: { repoId: string; sha: string }, ): void
 -	takePendingBlameReveal	hostHandlers.ts:69	d	203f2d46bf0d	takePendingBlameReveal(codeRepoId: string): { repoId: string; sha: string } | null; Consumed once: a later graph remount
 -	clearPendingTargets	hostHandlers.ts:76	d	e90664733ed7	clearPendingTargets(codeRepoId: string): void; Workspace close: a stashed target must not replay into a later workspace
--	gitRepoIdFor	hostHandlers.ts:89	d	6fba45cacb99	gitRepoIdFor(codeRepoId: string): string | undefined; `code_repos.id` to the git `repoId`; `undefined` when unknown, nev
+resolve.id.git-repo	gitRepoIdFor	hostHandlers.ts:89	F	6fba45cacb99	Maps a code repo id to its git repo id, undefined when unknown.
 -	codeRepoIdFor	hostHandlers.ts:94	d	e8992afdf26a	codeRepoIdFor(gitRepoId: string): string | undefined; Reverse of `gitRepoIdFor`; `undefined` on a miss.
--	findChangeInDetail	hostHandlers.ts:101	d	adcf60a3f78d	findChangeInDetail( remoteRequest: Transport['request'], gitRepoId: string, sha: string, path: string, parentIndex: numb
--	createHostHandlers	hostHandlers.ts:147	s	9f5b2a02818b	createHostHandlers(deps: HostHandlersDeps): HostHandlers
--	repoHeadOf	repoHead.ts:5	d	9cc9b60040c5	repoHeadOf(repo: RepoSummary | undefined): RepoHead | undefined; View-head identity for a repo record: name, dimmed pare
+search.git-diff.change-in-commit	findChangeInDetail	hostHandlers.ts:101	F	adcf60a3f78d	Finds one file change and its base sha in a commit's detail via the remote request.
+build.map.git-host-handlers	createHostHandlers	hostHandlers.ts:147	F	9f5b2a02818b	Builds handlers for git UI host methods: app init, tabs, layout, repo panel and control calls.
+build.record.repo-head	repoHeadOf	repoHead.ts:5	F	9cc9b60040c5	Builds a repo head view: name, parent directory segment and palette colour.
 -	release	repoHolds.ts:15	d	5488f7ca62f4	release(): void; Idempotent; the last release sends `repo.close`.
--	enqueue	repoHolds.ts:27	s	5da4a9fcdedb	enqueue(path: string, fn: () => Promise<T>): Promise<T>
--	useGitRepoHold	repoHolds.ts:44	d	3e9717445d75	useGitRepoHold(path: () => string): { ready: () => Promise<unknown> }; Hold scoped to a composable or component; follows
+queue.queue.per-key-serial	enqueue	repoHolds.ts:27	G	5da4a9fcdedb	Chains fn after the key's previous promise so calls run serially; drops the tail when idle.
+lock.lock.scoped-repo-hold	useGitRepoHold	repoHolds.ts:44	F	3e9717445d75	Scope-bound repo hold following a path getter; releases on dispose, retakes after a failed open.
 -	swap	repoHolds.ts:46	s	bbe79ec9318d	swap(next: string)
--	withGitRepoHold	repoHolds.ts:70	d	8560f7d4859b	withGitRepoHold(path: string, fn: () => Promise<T>): Promise<T>; Holds `path` for the duration of `fn`.
--	holdGitRepo	repoHolds.ts:80	s	2d1f353dc84f	holdGitRepo(path: string): GitRepoHold
--	onReviewRepaint	reviewRepaint.ts:21	d	aca27a29db81	onReviewRepaint(listener: (event: ReviewRepaintEvent) => void): () => void; Registered by `views/repo/reviewDecorations.
--	notifyReviewRepaint	reviewRepaint.ts:28	s	989512230396	notifyReviewRepaint(event: ReviewRepaintEvent): void
--	registerCommentsRefresh	reviewRepaint.ts:48	d	c32e906c1982	registerCommentsRefresh( emit: () => void, holds: (repoId: string) => boolean, ): () => void; A transport's `ui.action r
--	afterReviewWrite	reviewRepaint.ts:60	d	46cdee0ef1b8	afterReviewWrite(method: RequestKey, params: unknown): void; The repaint rule for a review write that just succeeded; a
--	pinnedGraphTabId	reviewSession.ts:10	d	7fd3eaa7f1e0	pinnedGraphTabId(codeRepoId: string): string | null; Exported so views/repo/blameAnnotation.ts finds the pinned graph ta
+lock.lock.repo-hold-during	withGitRepoHold	repoHolds.ts:70	F	8560f7d4859b	Holds a repo path while fn runs, waiting for open first and releasing after.
+lock.lock.git-repo-refcount	holdGitRepo	repoHolds.ts:80	F	2d1f353dc84f	Refcounts a queued repo.open per path; last release queues repo.close; failed open drops entry.
+subscribe.event-bus.review-repaint	onReviewRepaint	reviewRepaint.ts:21	F	aca27a29db81	Adds a review repaint listener; returns its removal.
+publish.event-bus.review-repaint	notifyReviewRepaint	reviewRepaint.ts:28	F	989512230396	Calls every review repaint listener with the event.
+register.subscription.comments-refresh	registerCommentsRefresh	reviewRepaint.ts:48	F	c32e906c1982	Registers a transport's comments refresh emitter with its repo filter; returns removal.
+publish.event-bus.after-review-write	afterReviewWrite	reviewRepaint.ts:60	F	46cdee0ef1b8	After a successful review mark or comment write, notifies repaint and comments refresh.
+search.tab-strip.pinned-graph-tab	pinnedGraphTabId	reviewSession.ts:10	F	7fd3eaa7f1e0	Finds the repo workspace's graph tab id, or null.
 -	loadReviewSession	reviewSession.ts:16	d	6482a3f9f5fe	loadReviewSession(codeRepoId: string): unknown | null; `review.session.load` answer; `null` for never saved or graph tab
 -	reviewKeepKey	reviewSession.ts:24	d	f2f7ab6fd0a0	reviewKeepKey(codeRepoId: string): string; View-state key prefix of a repo's review mount.
 -	saveReviewSession	reviewSession.ts:30	d	fe8b4505399c	saveReviewSession(codeRepoId: string, session: unknown | null): void; `review.session.save` answer; `session: null` clea
--	createLocalEmitter	transport.ts:28	d	45afa9895902	createLocalEmitter(): { on<K extends EventKey>(method: K, handler: (payload: EventPayload<K>) => void): () => void; /**;
--	createNativeGitTransport	transport.ts:73	d	b6aa4d5efe9b	createNativeGitTransport(codeRepoId: string): Transport; Requests go through the window's shared Go connection (`bridge.
+build.event-bus.typed-local	createLocalEmitter	transport.ts:28	G	45afa9895902	Typed local pub-sub; emit reports whether any listener received the payload.
+build.channel.native-git-transport	createNativeGitTransport	transport.ts:73	F	b6aa4d5efe9b	Git transport over the window's Go connection: tracks opened repos, holds, events, streams.
 -	unregisterRefresh	transport.ts:77	s	e4300905fdfa	unregisterRefresh()
 -	send	transport.ts:84	s	74b6bf3d392c	send(method: RequestKey, params: unknown, signal?: AbortSignal): Promise<unknown>
--	openHold	transport.ts:86	s	5a28db0d6bd7	openHold(path: string): Promise<unknown>
+lock.lock.transport-open-hold	openHold	transport.ts:86	F	5a28db0d6bd7	Takes or reuses a repo hold for a path and records its repo id; releases on failure.
 -	releaseHolds	transport.ts:108	s	19bf1529e871	releaseHolds()
--	ensureOpen	transport.ts:113	s	61e426215726	ensureOpen(params: unknown): Promise<unknown> | undefined
+guard.ipc-call.ensure-repo-open	ensureOpen	transport.ts:113	F	61e426215726	Opens the hold for params' repo id once, memoised per id; undefined without an id.
 -	request	transport.ts:133	s	12ae48709747	request(method: RequestKey, params: unknown, signal?: AbortSignal): Promise<unknown>
--	stream	transport.ts:148	s	994ab95cdf5f	stream( params: unknown, onChunk: (chunk: never) => void, signal?: AbortSignal, ): Promise<void>
--	on	transport.ts:156	s	02f7e9640f98	on(method: EventKey, handler: (payload: never) => void): () => void
--	dispose	transport.ts:168	s	2a5addf14304	dispose(): void
+stream.row.graph-after-open	stream	transport.ts:148	F	994ab95cdf5f	Ensures the repo is open, then streams its graph rows.
+subscribe.ipc-event.held-repo-scoped	on	transport.ts:156	F	02f7e9640f98	Subscribes to a git event, dropping repo-scoped payloads for repos this transport does not hold.
+close.channel.git-transport	dispose	transport.ts:168	F	2a5addf14304	Unsubscribes events, cancels in-flight calls, releases holds and unregisters refresh.
 -	request	transport.ts:191	s	6873535e946b	request( method: K, params: ParamsOf<K>, signal?: AbortSignal, ): Promise<ResultOf<K>>
 -	on	transport.ts:208	d	b5ef3cd51969	on(method: K, handler: (payload: EventPayload<K>) => void): () => void; Go-emitted events and the graph stream still for
 -	stream	transport.ts:211	s	4bae2f642dc7	stream( _method: K, params: StreamParamsOf<K>, onChunk: (chunk: StreamChunkOf<K>) => void, signal?: AbortSignal, ): Prom
 -	dispose	transport.ts:219	s	42a204e68006	dispose(): void
--	linkAbort	transport.ts:231	d	16a2ececb846	linkAbort(a: AbortSignal, b?: AbortSignal): AbortSignal; Aborts when either signal does; not `AbortSignal.any`.
+merge.context.abort-signals	linkAbort	transport.ts:231	G	16a2ececb846	Returns a signal aborting when either input aborts, without AbortSignal.any.
 -	onAbort	transport.ts:238	s	e1ed88d93f5e	onAbort()
--	leaseOf	transport.ts:258	d	abd2f98cb964	leaseOf(shared: SharedClient): Transport; A fresh view onto `shared.transport` per call.
+wrap.channel.transport-lease	leaseOf	transport.ts:258	F	abd2f98cb964	Per-caller lease over a shared transport tracking its subscriptions and streams for dispose.
 -	request	transport.ts:263	s	63f08dc9cad4	request(method, params, signal)
 -	on	transport.ts:266	s	824ef73478bf	on(method, handler)
 -	stream	transport.ts:275	s	a70cecb51038	stream(method, params, onChunk, signal)
 -	dispose	transport.ts:278	s	965979a973cd	dispose(): void
 -	evictSharedClient	transport.ts:292	s	ed8310410de4	evictSharedClient(codeRepoId: string, shared: SharedClient): void
--	gitTransportFor	transport.ts:302	d	e98dc3331b70	gitTransportFor(codeRepoId: string): Transport; One lease per call over one shared client per repo workspace, so a cold
--	disposeGitTransport	transport.ts:315	d	ed7338c91e8f	disposeGitTransport(codeRepoId: string): void; Called from the workspace close path; no-op if the graph tab never mounte
+resolve.channel.shared-git-transport	gitTransportFor	transport.ts:302	F	e98dc3331b70	Returns a new lease on the repo's shared git transport, creating the transport once.
+close.channel.shared-git-transport	disposeGitTransport	transport.ts:315	F	ed7338c91e8f	Clears pending targets and evicts the repo's shared transport and leases.
 -	TabViewStateStore	viewStateStore.ts:9	s	2b3cd5fe92b5	class TabViewStateStore
 -	constructor	viewStateStore.ts:13	s	038cde67c9d0	constructor(tabId: string, parse: (raw: unknown) => PersistedViewState | null)
 -	read	viewStateStore.ts:18	s	588080a1bd0a	read(): PersistedViewState | null
