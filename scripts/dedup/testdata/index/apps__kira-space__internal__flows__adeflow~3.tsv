@@ -22,7 +22,6 @@
 #f workflowfiles_test.go 5f1629bca8ea
 #f workflows_test.go 2f62f456093f
 #f worktreeremove_test.go 7dc5d8aab5b7
--	TestRunningSessionsList	sessions_test.go:336	d	4fbe0437db91	TestRunningSessionsList(t *testing.T); status bar agents; Contract ade-sessions-running: tests/ui/status-agents.spec.ts
 -	TestStageSessionResume	sessions_test.go:387	s	d55923e45ec2	TestStageSessionResume(t *testing.T)
 spawn.process.agent-hook	hook	sessionstatus_test.go:18	F	ab3fcea555da	Runs the agent hook binary with a payload for a terminal and flushes the hook server
 read.row.session-unseen-at	unseenAt	sessionstatus_test.go:38	F	e9f6d9867dcb	Queries an agent session's unseen_at value from the DB

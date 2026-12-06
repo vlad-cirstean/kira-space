@@ -41,7 +41,6 @@
 #f services_test.go a55ab2592f2f
 #f sessionrestore_test.go 4eb6baec216c
 #f sessions_test.go 9e025732d58d
--	TestArchiveRisk	lifecycle_test.go:24	s	af50fd050439	TestArchiveRisk(t *testing.T)
 -	TestReviewWindowAndAgent	lifecycle_test.go:83	s	14cc94e6aa25	TestReviewWindowAndAgent(t *testing.T)
 -	TestRestartRecovery	lifecycle_test.go:142	s	91eccadce02d	TestRestartRecovery(t *testing.T)
 build.fixture.github-clone	githubClone	lifecycle_test.go:190	F	3897d89f0dda	Builds a clone with a github.com origin, imports it and creates a task on it
@@ -274,3 +273,4 @@ wait.fixture.session-state	waitSession	sessions_test.go:50	F	d3febfc63eea	Polls 
 -	TestInteractiveSessions	sessions_test.go:70	s	3f73266dd3bf	TestInteractiveSessions(t *testing.T)
 -	TestRestartSession	sessions_test.go:174	s	17bdcea3206f	TestRestartSession(t *testing.T)
 -	TestCloseSession	sessions_test.go:269	s	b0a4cbc7f804	TestCloseSession(t *testing.T)
+-	TestRunningSessionsList	sessions_test.go:336	d	4fbe0437db91	TestRunningSessionsList(t *testing.T); status bar agents; Contract ade-sessions-running: tests/ui/status-agents.spec.ts

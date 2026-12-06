@@ -32,8 +32,13 @@ func sleeper(d *flowharness.Docker, name string, labels map[string]string) strin
 }
 
 func shellBox(d *flowharness.Docker, name, script string, labels map[string]string) string {
+	return shellBoxWith(d, name, script, nil, labels)
+}
+
+// shellBoxWith runs script in a labelled container with host config; stops within a second.
+func shellBoxWith(d *flowharness.Docker, name, script string, host *container.HostConfig, labels map[string]string) string {
 	stop := 1
-	return d.RunWith(name, container.Config{Cmd: []string{"sh", "-c", script}, StopTimeout: &stop}, nil, labels)
+	return d.RunWith(name, container.Config{Cmd: []string{"sh", "-c", script}, StopTimeout: &stop}, host, labels)
 }
 
 func findContainer(list []docker.Container, id string) *docker.Container {

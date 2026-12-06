@@ -238,7 +238,7 @@ load.yaml.workflow	workflowYaml	helpers_test.go:65	G	cd5c3ea3aa7f	Read workflow 
 save.yaml.workflow	saveEntry	helpers_test.go:75	G	882a973c5365	Save workflow entry, fail on refusal
 save.record.task-link	linkTask	helpers_test.go:85	G	f8a86eb15761	Task plus AddLink caller
 build.fixture.hold-dir	holdDir	helpers_test.go:105	G	3a06214d6cf1	Hold file path maker
--	releaseHolds	helpers_test.go:113	d	bdb28280378c	releaseHolds(t *testing.T, flag func(string) string, names ...string); releaseHolds creates the named hold files at clea
+write.fixture.holds	releaseHolds	helpers_test.go:113	G	bdb28280378c	Release hold files at cleanup
 spawn.process.task-run	startTaskRun	helpers_test.go:123	G	be4848464dbf	Start a task run and wait for state
 load.fixture.board	board	helpers_test.go:133	F	91605c49ced6	Fetches the task board, failing on error
 load.fixture.refreshed-branch	freshBranch	helpers_test.go:143	F	7bc86019699b	Refreshes a repo synchronously and returns the task's branch row
@@ -269,3 +269,4 @@ resolve.url.host-link	resolve	hostlink_test.go:109	F	e9d3af2e34bc	Resolves a hos
 match.uuid.v7	isV7	ids_test.go:15	G	da861f6a871d	Reports whether a string parses as a version 7 UUID
 -	TestAdeIDs	ids_test.go:21	d	3be5bb5c9e43	TestAdeIDs(t *testing.T); Backend half of tests/ui/ade-ids.spec.ts.
 build.fixture.done-run	doneFixture	lifecycle_test.go:16	F	a9bf20ff8ca3	Builds a run fixture and runs its single step to done so the worktree exists
+-	TestArchiveRisk	lifecycle_test.go:24	s	af50fd050439	TestArchiveRisk(t *testing.T)

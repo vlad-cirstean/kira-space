@@ -149,8 +149,7 @@ func restartPolicy(name container.RestartPolicyMode) *container.HostConfig {
 }
 
 func keepAlive(d *flowharness.Docker, name string, policy container.RestartPolicyMode) string {
-	stop := 1
-	return d.RunWith(name, container.Config{Cmd: []string{"sh", "-c", "exec sleep 300"}, StopTimeout: &stop}, restartPolicy(policy), nil)
+	return shellBoxWith(d, name, "exec sleep 300", restartPolicy(policy), nil)
 }
 
 func startedAt(t *testing.T, e restoreEnv, id string) time.Time {
