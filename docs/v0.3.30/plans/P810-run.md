@@ -26,3 +26,6 @@ Spend 1,567,661 fresh of 9.0M (ref 880,555 over its 800k kind cap because of 2 d
 - Spot check, 5 rows from each of M012, M001, M025, M041: 20 of 20 plausible (g flags on mergeOnRemote and sessionClient arguable).
 - Scope N (G1 formula): floor(0.95 x (9.0M - 0.2M - 1.568M) / 590) approx 11.6k cards, above 5,000.
 Decision: stop; owner decides. Thresholds R 0.85 and K 0.70 exceed what Opus reaches against itself on go and frontend.
+
+## G1 override (owner: "It's fine, continue")
+Owner accepted G1 figures. Scope: prefiltered, max 11,645 cards (35 units, 5,969 lowest-ranked cut). budget map 7,919,445; close.batch 338 (200,000/590). Defaults: no prompt tuning round before widening.
