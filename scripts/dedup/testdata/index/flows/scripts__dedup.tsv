@@ -14,16 +14,16 @@
 -	main	candidates.ts:403	c	108940787896	-	capabilityDrafts readSignals signalDrafts familyDrafts deadDrafts uiDrafts uiauditDrafts finalize
 -	signalDrafts	candidates.ts:206	c	50b349079203	-	membersOf attachShare resolveMember
 -	uiauditDrafts	candidates.ts:316	c	a4bb950f058e	-	membersOf resolveMember
--	buildIndex	capindex.ts:502	c	9785c2da35fc	-	fileLines readLines pairRecords stubRow carryLabel trimToCap flows.ts#buildFlows flows.ts#loadGraph
+-	buildIndex	capindex.ts:502	c	b0f72e62d0e6	-	fileLines pairRecords stubRow carryLabel trimToCap flows.ts#buildFlows flows.ts#loadGraph flows.ts#trimFlows
 -	check	capindex.ts:583	c	e148920332c5	-	dirFileNames labelProblems flows.ts#flowProblems compareBlobs flowStale flows.ts#hashed flows.ts#buildFlows flows.ts#compareFlows
 compare.list.stale-flows	flowStale	capindex.ts:565	F	36490854d385	Rebuilds flows from the codegraph DB and lists differences against the index's stored flows	flows.ts#buildFlows flows.ts#compareFlows flows.ts#loadGraph flows.ts#grow flows.ts#wrapped flows.ts#hashOf flows.ts#hashed flows.ts#nameOfKey
 -	indexSha	capindex.ts:727	c	a8d83c022895	-	dirFileNames flows.ts#flowFileNames
 -	main	capindex.ts:738	c	2ea2f80b887c	-	check stats applyProposals capabilities reduce.ts#readRecordsDir buildIndex dirFileNames labelProblems
 -	parsePart	capindex.ts:237	c	01e597fa018d	-	parseFileLine parseRowLine
 -	readIndex	capindex.ts:262	c	c1b27f7ec5c9	-	dirFileNames parsePart flows.ts#readFlows parseFileLine parseRowLine flows.ts#flowFileNames flows.ts#parseFlowLine flows.ts#refKey
--	serialize	capindex.ts:106	c	b73d7fc0f4c2	-	baseOf flush size slugOf flows.ts#serializeFlows flows.ts#flowLine flows.ts#nameRef
+-	serialize	capindex.ts:106	c	2889ea805403	-	flush size slugOf flows.ts#serializeFlows flows.ts#flowLine flows.ts#nameRef
 -	unitInfos	capindex.ts:358	c	b18f2b5853ab	-	stale.ts#keyUnits firstSentence stripDoc
--	renderCards	cards.ts:115	c	aa186190eb1f	-	cardText flowCardText headOf capindex.ts#baseOf
+-	renderCards	cards.ts:115	c	f8a3400fd01e	-	cardText flowCardText headOf
 -	deadSection	catalog.ts:102	c	6b5a2bb7e9c5	-	readSignalFile owner
 -	main	catalog.ts:131	c	3d757ee71282	-	optional normalizeRepoUrl capabilitySection labelOf loadCanons familySection deadSection readSignalFile
 -	derive	dquery.ts:49	c	765f0651420d	-	parseId single
@@ -33,18 +33,18 @@ select.record.query-targets	plan	dquery.ts:133	F	bf52474331ef	Derives or extends
 -	buildFileEntries	files.ts:124	c	1ba5154f180a	-	config.ts#treeFiles config.ts#countLines
 -	main	files.ts:144	c	dbb37e11773b	-	config.ts#resolveRev buildFileEntries generatedFromIndex config.ts#treeFiles config.ts#countLines
 -	collectRows	find.ts:148	c	ff56036544ef	-	treeSource capindex.ts#pairRecords firstSentence
--	createFinder	find.ts:366	c	e3c613cc03d3	-	poolOf capindex.ts#indexSha openFts flows.ts#indexTexts vectors.ts#textHash prepareRows isIdentifier fts
+-	createFinder	find.ts:366	c	f92287d8f1d5	-	poolOf capindex.ts#indexSha openFts flows.ts#indexTexts prepareRows isIdentifier fts semantic
 -	findMain	find.ts:544	c	193d12edd402	-	createFinder foldHits capabilityOf expandWords guardsFor capindex.ts#compareBlobs siblingsOf poolOf
 search.query.fts-words	fts	find.ts:415	F	8212bb2f5ff2	Expands text to words plus canonical verbs and OR-matches them in full-text search within a kind span	expandWords span words.ts#queryWords
 -	guardsFor	find.ts:484	c	41726784c4d1	-	read primitives.ts#uiRules hit primitives.ts#conventionRules
 -	main	find.ts:623	c	851a249f4182	-	buildIndex search findMain collectRows openRows words.ts#queryWords createFinder foldHits
--	prepareRows	find.ts:388	c	57c79e9ba30f	-	vectors.ts#installReady vectors.ts#loadVectors vectors.ts#embedMissing dot vectors.ts#installDir vectors.ts#openStore vectors.ts#fromBlob vectors.ts#textHash
+-	prepareRows	find.ts:388	c	1384bde1134c	-	vectors.ts#installReady vectors.ts#loadVectors vectors.ts#embedMissing dot vectors.ts#installDir vectors.ts#openStore vectors.ts#fromBlob vectors.ts#storeVectors
 -	semantic	find.ts:422	c	4b1eeca3e3f7	-	prepareRows span dot vectors.ts#installReady vectors.ts#loadVectors vectors.ts#embedMissing vectors.ts#installDir vectors.ts#openStore
 group.list.call-flows	buildFlows	flows.ts:147	F	b3b85b471ecf	Groups index rows into entry flows by call graph, in key order with members hashed and unlabeled	grow wrapped hashOf classOf eligible
-measure.byte-size.flow-files	flowBytes	flows.ts:419	F	a265c1334930	Totals the serialized byte size of all flow files	serializeFlows flowLine capindex.ts#slugOf capindex.ts#baseOf nameRef
+measure.byte-size.flow-files	flowBytes	flows.ts:419	F	366afacbdb31	Totals the serialized byte size of all flow files	serializeFlows flowLine capindex.ts#slugOf nameRef
 parse.line.flow-tsv	parseFlowLine	flows.ts:240	F	547a65c9d816	Parses a seven-column flow line into a flow with member keys, collecting problems instead of throwing	refKey memberKey
 read.file.flow-tsv	readFlows	flows.ts:268	F	e299d794e4a9	Reads every flow file and parses its lines, collecting syntax, sort and size problems instead of throwing	flowFileNames parseFlowLine refKey memberKey
-encode.file.flow-tsv	serializeFlows	flows.ts:193	F	6ce9a19651c2	Groups flows by source directory into slugged TSV file texts, split at 32 KB	flowLine capindex.ts#slugOf capindex.ts#baseOf nameRef occurrenceOf nameOfKey
+encode.file.flow-tsv	serializeFlows	flows.ts:193	F	23383425a756	Groups flows by source directory into slugged TSV file texts, split at 32 KB	flowLine capindex.ts#slugOf nameRef occurrenceOf nameOfKey
 truncate.list.flows-byte-cap	trimFlows	flows.ts:425	F	206a23bca30d	Drops composed flows tier by tier, tests first, until the serialized index fits the byte cap	test flowBytes classOf serializeFlows flowLine capindex.ts#slugOf
 -	main	followups.ts:181	c	a85d052b5a56	-	proposePhases renderPhases withSection ownerOf config.ts#areaOfDir sum flush split
 -	proposePhases	followups.ts:87	c	fec29aa6e4fd	-	ownerOf config.ts#areaOfDir sum flush split touched guardsOf
@@ -69,12 +69,11 @@ truncate.list.flows-byte-cap	trimFlows	flows.ts:425	F	206a23bca30d	Drops compose
 -	plan	mapper.ts:373	c	95f4159c8a2a	-	unfinished prefilter groupByDir mergePlan fanInOf dropReason dirOfKey unitNumber
 -	prefilter	mapper.ts:244	c	11937bc8314b	-	fanInOf dropReason
 -	renderCardUnit	mapper.ts:663	c	3d9f8b469658	-	lines~2 cards.ts#renderCards resolveUnitCards cards.ts#cardText cards.ts#flowCardText bareKey isFlowCard cards.ts#headOf
--	sourceOf	mapper.ts:193	c	384e6074769a	-	lines capindex.ts#readLines capindex.ts#fileLines
 -	status	mapper.ts:1150	c	9be58281f19a	-	readBudget sumFresh pendingUnits
 -	main	maprefresh.ts:391	c	4d1b74309178	-	setFlow setLabel refresh setProblem syncedDb unitsOf capindex.ts#compareBlobs stale.ts#pairMoves
 -	refreshIndex	maprefresh.ts:119	c	1880059e0ae9	-	stale.ts#pairMoves capindex.ts#isAi matchInFile carried capindex.ts#lower capindex.ts#stubRow bySymbol free
 -	refresh	maprefresh.ts:259	c	27fd9336111b	-	capindex.ts#compareBlobs syncedDb stale.ts#pairMoves unitsOf refreshIndex flows.ts#carryFlows flows.ts#buildFlows flows.ts#loadGraph
--	setLabel	maprefresh.ts:359	c	2aef13de910a	-	setProblem syncedDb unitsOf capindex.ts#readLines capindex.ts#fileLines
+-	setLabel	maprefresh.ts:359	c	6a79ce576db5	-	setProblem syncedDb unitsOf
 -	main	marginal.ts:50	c	272cab2b3357	-	candidates.ts#readSignals zero classify add gate.ts#objectFamily gate.ts#hitSet candidates.ts#resolveMember
 -	main	p808.ts:108	c	3fcf6ebe508b	-	planB planRuns check p808report.ts#renderReport fscore.ts#disagreeing p808report.ts#opt p808report.ts#st p808report.ts#eStatus
 render.template.judge-batch-prompt	renderF	p808prompt.ts:56	F	dbac1e4dc589	Builds judge prompt parts for a batch's candidates with seeded X and Y label positions and source ranges	range section fscore.ts#labelsOf fscore.ts#positions fscore.ts#readIf fscore.ts#range fscore.ts#ledgerIsX
@@ -106,7 +105,7 @@ render.template.judge-batch-prompt	renderF	p808prompt.ts:56	F	dbac1e4dc589	Build
 -	rgArm	retrieval.ts:81	c	bf09a7cebbee	-	words.ts#queryWords run
 -	runArms	retrieval.ts:259	c	6882946f4d29	-	each rgArm cgQueryArm cgExploreArm find.ts#buildIndex ftsRank find.ts#collectRows find.ts#rowText
 -	scoreAll	retrieval.ts:323	c	cac8bdbc37ca	-	firstHit aggregate share
--	scoreFind	retrieval.ts:348	c	2d4381676cf9	-	find.ts#createFinder scoreAll share~2 find.ts#poolOf capindex.ts#indexSha find.ts#openFts flows.ts#indexTexts vectors.ts#textHash
+-	scoreFind	retrieval.ts:348	c	ddc025dfebdc	-	find.ts#createFinder scoreAll share~2 find.ts#poolOf capindex.ts#indexSha find.ts#openFts flows.ts#indexTexts find.ts#prepareRows
 -	scoreFlows	retrieval.ts:490	c	35ec9c402e65	-	pairQueries find.ts#createFinder stubCondition rankOf baseKey flows.ts#composeFlowText rowOf words
 -	append	shards.ts:100	c	1b7aa948b477	-	appendShards pack memberLines
 -	main	shards.ts:115	c	392d3ff680b4	-	append buildShards appendShards pack light memberLines
@@ -126,6 +125,22 @@ render.template.judge-batch-prompt	renderF	p808prompt.ts:56	F	dbac1e4dc589	Build
 -	snapshotTree	stale.ts:291	c	c0e71365dbeb	-	readUnits toSnap withDb gitBlob keyUnits
 -	main	status.ts:185	c	c3e530e63d16	-	gate.ts#loadGate listUnits unitStatus n fileState verdictProblems committed
 -	unitStatus	status.ts:177	c	ec1bee920342	-	fileState verdictProblems committed config.ts#gitOk
+-	buildClusters	sweep.ts:989	c	74f4a87c8c30	-	buildEdges symbolClusters flowClusters sourceReader rankClusters cardSize renderCluster historyOf
+-	buildCtx	sweep.ts:436	c	189305a3d811	-	vectors.ts#installReady vectors.ts#loadVectors capindex.ts#embedText norm loadGraphFacts classOfFile voOf capindex.ts#indexSha
+-	buildEdges	sweep.ts:561	c	90a76790351d	-	variantOf sourceBits keep signalGroups cosOf voOf edgeDrop add
+-	clustersCommand	sweep.ts:1041	c	6dfefb7ed5e8	-	indexFresh buildCtx scanPairs buildClusters vectors.ts#installReady vectors.ts#loadVectors capindex.ts#embedText norm
+-	flowClusters	sweep.ts:700	c	35f4457948ef	-	flowVector allPairs components lines splitMembers meanCos norm scanBlocks
+-	keep	sweep.ts:577	c	9767f65bb780	-	edgeDrop add
+-	main	sweep.ts:1084	c	e91988697745	-	clustersCommand recallCommand indexFresh buildCtx scanPairs buildClusters loadedClusters p807Entries
+-	memberCard	sweep.ts:828	c	ea40842329ed	-	headerOf sigOf callersText fenceOf bodyText
+-	p807Entries	sweep.ts:903	c	e3e93368e060	-	resolveSpan isConfirmed overlap
+-	rankClusters	sweep.ts:753	c	41b99399a3a6	-	rankValue clusterId estimateOf classOfRows sha8
+-	recallCommand	sweep.ts:1061	c	4bbb1cae118e	-	indexFresh buildCtx loadedClusters p807Entries recallOf scanPairs buildClusters printRecall
+-	renderCluster	sweep.ts:849	c	24dc3ee43528	-	memberCard stepLine headerOf sigOf callersText fenceOf bodyText
+-	scanPairs	sweep.ts:977	c	495f9ed3bb5f	-	allPairs scanBlocks
+-	signalGroups	sweep.ts:504	c	e78ffc2ba906	-	candidates.ts#readSignals resolveSpan overlap
+-	splitMembers	sweep.ts:137	c	31905204135e	-	components find
+-	symbolClusters	sweep.ts:648	c	528e0ac58a48	-	components splitMembers meanCos find
 -	auditExp	usage.ts:256	c	154728b443cd	-	auditProblems touchedText toolCalls toolUsesById
 -	auditId	usage.ts:267	c	e81d55db8bf5	-	findAgentFile walk
 -	logSpend	usage.ts:224	c	8ddab2197792	-	findAgentFile sumUsage walk toolUsesById
@@ -137,5 +152,5 @@ render.template.judge-batch-prompt	renderF	p808prompt.ts:56	F	dbac1e4dc589	Build
 -	validateLines	validate.ts:224	c	e2b80107d7cc	-	parseRows checkDone checkMarkers checkRecords isObj checkRecord checkAgainstSkeleton checkTypes
 -	validateSliceFile	validate.ts:267	c	644e37986afe	-	config.ts#countLines validateLines parseRows checkDone checkMarkers checkRecords isObj checkRecord
 -	validateUnit	validate.ts:291	c	e63da2c56720	-	expectedModel validateSliceFile config.ts#countLines validateLines parseRows checkDone checkMarkers checkRecords
--	embedMissing	vectors.ts:123	c	fca32055cc64	-	textHash storeVectors openStore toBlob
--	main	vectors.ts:155	c	255f0856b204	-	syncInstall flows.ts#indexTexts loadVectors embedMissing textHash prune installDir installReady
+-	embedMissing	vectors.ts:123	c	7e6a571f1b48	-	storeVectors openStore toBlob
+-	main	vectors.ts:155	c	005c37352079	-	syncInstall flows.ts#indexTexts loadVectors embedMissing prune installDir installReady capindex.ts#embedText
