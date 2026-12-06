@@ -1,5 +1,4 @@
 # dir apps/kira-space/internal/bridge
-#f proofshots.go 3a265c5bc1cf
 #f queries.go 597180fd50c8
 #f repoconfig.go e719d88eddbd
 #f responsehistory.go c0cdfe56428d
@@ -16,12 +15,6 @@
 #f update.go b0775086351c
 #f variables.go cc7f88dcb559
 #f windows.go 78c8ae3c2a92
--	decodeShot	proofshots.go:251	d	8f4ad2e847f4	decodeShot(b64 string, magic []byte, notKey string) ([]byte, error); decodeShot decodes a base64 screenshot, capping enc
--	SaveJpegTo	proofshots.go:263	d	1ac66ddb048f	SaveJpegTo(args ProofSaveJpegToArgs) (ProofSaveJpegToResult, error); SaveJpegTo writes one screenshot into an OpenShotFo
--	CloseShotFolder	proofshots.go:286	d	d5d9d40c921c	CloseShotFolder(args ProofShotFolderArgs) error; CloseShotFolder ends a save walk and removes the folder when nothing wa
--	RevealShotFolder	proofshots.go:295	s	8052ad536a38	RevealShotFolder(args ProofShotFolderArgs) error
--	notifySaved	queries.go:31	d	dae901a77734	notifySaved(q model.SavedQuery, err error); notifySaved broadcasts a successful write; a failed one changed nothing.
--	List	queries.go:42	s	410feb019a8f	List(args QueriesListArgs) ([]model.SavedQuery, error)
 -	ListConsole	queries.go:49	s	b7a317a4c065	ListConsole(args QueriesListArgs) ([]model.SavedQuery, error)
 -	Save	queries.go:64	s	faf594f69a3f	Save(args QueriesSaveArgs) (model.SavedQuery, error)
 -	SaveConsole	queries.go:81	s	0defa8a0179b	SaveConsole(args QueriesSaveConsoleArgs) (model.SavedQuery, error)

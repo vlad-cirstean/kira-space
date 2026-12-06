@@ -20,11 +20,11 @@
 #f capture.go 95e4129ff41f
 #f clitools.go 8c9ada8648b2
 #f codeworkspace.go 3498d923e4f8
--	StepYaml	adesteps.go:11	s	a4a9b5c8932f	StepYaml(ctx context.Context, args adewire.FileNameArgs) (adewire.StepYaml, error)
+load.yaml.step-source	StepYaml	adesteps.go:11	F	a4a9b5c8932f	Checks file name, returns a library step's YAML source with engine errors mapped to wire codes
 -	ValidateStepYaml	adesteps.go:20	s	d54a4df6e34a	ValidateStepYaml(ctx context.Context, args adewire.ValidateStepYamlArgs) (adewire.StepValidation, error)
--	SaveStep	adesteps.go:28	s	140911d9929d	SaveStep(ctx context.Context, args adewire.SaveStepArgs) (adewire.StepEntry, error)
--	SaveStepYaml	adesteps.go:37	s	34ecc7a2d8f1	SaveStepYaml(ctx context.Context, args adewire.SaveStepYamlArgs) (adewire.StepEntry, error)
--	NewStep	adesteps.go:50	d	4e64d82ef0c0	NewStep(ctx context.Context, args adewire.NewStepArgs) (adewire.StepEntry, error); NewStep creates a library step, or sa
+save.config.library-step	SaveStep	adesteps.go:28	F	140911d9929d	Checks file name, persists a library step entry through the engine
+save.yaml.library-step	SaveStepYaml	adesteps.go:37	F	34ecc7a2d8f1	Checks file name and YAML size, saves raw step YAML to the library
+build.config.library-step	NewStep	adesteps.go:50	F	4e64d82ef0c0	Checks name, creates a library step or copies an inline workflow step into the library
 -	DeleteStep	adesteps.go:60	d	976ff743dfa5	DeleteStep(ctx context.Context, args adewire.DeleteStepArgs) error; DeleteStep removes a library step that no workflow r
 -	AdeTaskOpenSession	adetask.go:58	d	f0f9458043ec	AdeTaskOpenSession(e appcore.Emitter, windowKey string, payload adewire.OpenSessionEvent); AdeTaskOpenSession is FocusSe
 -	AdeTaskBoardChanged	adetask.go:63	d	a76e0b2ca94c	AdeTaskBoardChanged(ev *Events, payload adewire.BoardChangedEvent); AdeTaskBoardChanged is TaskBoard.OnBoard's target: e
@@ -35,124 +35,124 @@
 -	AdeTaskSessionsChanged	adetask.go:89	d	03d85fe36d44	AdeTaskSessionsChanged(ev *Events); AdeTaskSessionsChanged is TaskBoard.OnSessions' target: payload-free.
 -	AdeTaskWorkflowsChanged	adetask.go:92	d	dd3a9f999ce9	AdeTaskWorkflowsChanged(ev *Events); AdeTaskWorkflowsChanged is TaskBoard.OnWorkflows' target: payload-free.
 -	AdeTaskReposChanged	adetask.go:95	d	f8a7b06bbe33	AdeTaskReposChanged(ev *Events); AdeTaskReposChanged is TaskBoard.OnRepos' target: payload-free.
--	adeTaskError	adetask.go:132	d	9ca065465f6b	adeTaskError(err error) error; adeTaskError maps store and engine sentinels to wire codes.
+map-error.error.ade-task	adeTaskError	adetask.go:132	F	9ca065465f6b	Maps store and engine sentinels to ipcerr wire codes; switch-loses-work carries run and log counts
 -	validateAdeFromStep	adetask.go:171	d	ac51baa1c1a8	validateAdeFromStep(id string) error; validateAdeFromStep checks the optional stale-guard step id.
 -	adeTaskInvalid	adetask.go:178	s	1b90be4361a7	adeTaskInvalid(msg string) error
 -	validateAdeTaskID	adetask.go:180	s	603384276b33	validateAdeTaskID(value, field string) error
 -	validateAdeTaskJira	adetask.go:182	s	bd1d95b465fa	validateAdeTaskJira(j *adewire.Jira) error
 -	validateAdeTaskRepoIDs	adetask.go:189	s	e984d3a215af	validateAdeTaskRepoIDs(ids []string) error
 -	validateCreateTask	adetask.go:201	s	5161b09c4b20	validateCreateTask(a adewire.CreateTaskArgs) error
--	validateAdeBaseChoice	adetask.go:240	d	be6f67a3eec2	validateAdeBaseChoice(c adewire.BaseChoice, field string) error; validateAdeBaseChoice checks a base choice: optional br
--	validateAdeOnto	adetask.go:252	s	a7bf39303490	validateAdeOnto(a adewire.OntoArgs) error
+validate.git-ref.base-choice	validateAdeBaseChoice	adetask.go:240	F	be6f67a3eec2	Checks optional ref name and planner branch id of a base choice, prefixing field paths
+validate.git-ref.rebase-onto	validateAdeOnto	adetask.go:252	F	a7bf39303490	Checks branch and queue-with ids, refuses onto plus queueWith together, checks onto base
 -	validateUpdateTask	adetask.go:270	s	bfdd1faf9f8f	validateUpdateTask(a adewire.UpdateTaskArgs) error
--	validateSaveStatuses	adetask.go:305	s	4137f56b1be7	validateSaveStatuses(a adewire.SaveStatusesArgs) error
+validate.enum.task-statuses	validateSaveStatuses	adetask.go:305	F	4137f56b1be7	Bounds status count, checks each status, defaults and reassign map name valid status ids
 -	validateSetPlan	adetask.go:333	s	daae12db89c6	validateSetPlan(a adewire.SetPlanArgs) error
--	Board	adetask.go:355	s	f5b936e49607	Board(ctx context.Context) (adewire.Board, error)
--	ChangeRequests	adetask.go:361	s	31593fb0bfff	ChangeRequests(ctx context.Context) (adewire.ChangeRequestsResult, error)
+load.record.task-board	Board	adetask.go:355	F	f5b936e49607	Loads the task board for the current user, mapping engine errors
+list.record.change-requests	ChangeRequests	adetask.go:361	F	31593fb0bfff	Returns open change requests from the engine for the current user
 -	TrackedUpdates	adetask.go:367	s	b50bc7e9bc56	TrackedUpdates(ctx context.Context) (adewire.TrackedUpdatesResult, error)
--	MarkTrackedSeen	adetask.go:373	s	6606bbd92bbf	MarkTrackedSeen(ctx context.Context, args adewire.MarkTrackedSeenArgs) error
--	Refresh	adetask.go:389	s	aaf1d4930c25	Refresh(ctx context.Context, args adewire.RefreshArgs) (adewire.RefreshResult, error)
--	ForcePush	adetask.go:398	s	d103f0ff040d	ForcePush(ctx context.Context, args adewire.BranchArgs) (adewire.ForcePushResult, error)
--	CandidateBranches	adetask.go:407	s	db01e09cbac9	CandidateBranches(ctx context.Context, args adewire.CandidateBranchesArgs) (adewire.CandidateBranchesResult, error)
--	Workflows	adetask.go:418	s	8f8a59e65107	Workflows(ctx context.Context) (adewire.WorkflowsResult, error)
--	Repos	adetask.go:424	s	061790e105d9	Repos(ctx context.Context) (adewire.ReposResult, error)
--	HostProviders	adetask.go:431	d	2a0841e8e785	HostProviders(context.Context) (githost.Providers, error); HostProviders lists the registered code host providers, for t
--	validateHostLink	adetask.go:436	d	b5eef97af846	validateHostLink(raw string) error; validateHostLink refuses a non-empty value no registered provider recognises as a li
--	CreateTask	adetask.go:446	s	86c90d7d621e	CreateTask(ctx context.Context, args adewire.CreateTaskArgs) (adewire.Task, error)
--	UpdateTask	adetask.go:458	s	86412f168ac1	UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs) (adewire.Task, error)
--	SaveStatuses	adetask.go:473	d	984b15ea7851	SaveStatuses(ctx context.Context, args adewire.SaveStatusesArgs) (adewire.SaveStatusesResult, error); SaveStatuses rewri
--	AddTaskRepo	adetask.go:482	s	7a142c2df45e	AddTaskRepo(ctx context.Context, args adewire.AddTaskRepoArgs) (adewire.Branch, error)
--	RebasePreview	adetask.go:500	d	ae4786e87783	RebasePreview(ctx context.Context, args adewire.OntoArgs) (adewire.RebasePreview, error); RebasePreview returns the prom
--	Rebase	adetask.go:509	s	609f198a2b9c	Rebase(ctx context.Context, args adewire.RebaseArgs) (adewire.RebaseStart, error)
--	AbortRebase	adetask.go:521	s	07ffe398e417	AbortRebase(ctx context.Context, args adewire.BranchArgs) error
--	SetBranchBase	adetask.go:529	s	3cf4257d3b83	SetBranchBase(ctx context.Context, args adewire.SetBranchBaseArgs) error
--	SetTaskBranch	adetask.go:540	s	eff56c202735	SetTaskBranch(ctx context.Context, args adewire.SetTaskBranchArgs) (adewire.Branch, error)
+patch.record.tracked-seen	MarkTrackedSeen	adetask.go:373	F	6606bbd92bbf	Checks task id and item-key count cap, marks tracked update items as seen
+sync.remote.task-repos	Refresh	adetask.go:389	F	aaf1d4930c25	Checks repo ids, refreshes code repo state through the engine
+write.git-ref.force-push	ForcePush	adetask.go:398	F	d103f0ff040d	Checks branch id, force-pushes the task branch via the engine
+list.git-ref.candidate-branches	CandidateBranches	adetask.go:407	F	db01e09cbac9	Checks optional repo id, lists branches that could be added to a task
+list.config.workflows	Workflows	adetask.go:418	F	8f8a59e65107	Returns available workflows from the engine for the current user
+list.record.code-repos	Repos	adetask.go:424	F	061790e105d9	Returns code repos known to the engine for the current user
+list.remote.host-providers	HostProviders	adetask.go:431	F	2a0841e8e785	Returns registered code host provider infos for link labels
+validate.url.host-link	validateHostLink	adetask.go:436	F	b5eef97af846	Accepts blank, otherwise refuses a value no registered provider parses as a link
+build.record.task	CreateTask	adetask.go:446	F	86c90d7d621e	Checks create args and host link, creates a task through the engine
+patch.record.task	UpdateTask	adetask.go:458	F	86412f168ac1	Checks patch fields and optional host link, applies task update through the engine
+save.enum.task-statuses	SaveStatuses	adetask.go:473	F	984b15ea7851	Checks then rewrites the status set; tasks on removed statuses move to their reassign target
+build.git-ref.task-repo	AddTaskRepo	adetask.go:482	F	7a142c2df45e	Checks task, repo and optional base choice, attaches a repo branch row to a task
+load.record.rebase-preview	RebasePreview	adetask.go:500	F	ae4786e87783	Checks onto args, returns the prompt a rebase would send plus its stack and blockers
+spawn.process.rebase-run	Rebase	adetask.go:509	F	609f198a2b9c	Checks onto args and message size, starts a branch rebase run
+close.process.rebase-run	AbortRebase	adetask.go:521	F	07ffe398e417	Checks branch id, aborts the branch's in-flight rebase
+patch.git-ref.branch-base	SetBranchBase	adetask.go:529	F	3cf4257d3b83	Checks branch id and base choice, changes the base a task branch builds on
+patch.git-ref.task-branch	SetTaskBranch	adetask.go:540	F	eff56c202735	Checks row id and ref name, sets the branch name on a task row
 -	UpdateTaskRepo	adetask.go:552	s	046796dd270a	UpdateTaskRepo(ctx context.Context, args adewire.UpdateTaskRepoArgs) (adewire.Branch, error)
--	RemoveTaskBranch	adetask.go:564	s	1888d26820f8	RemoveTaskBranch(ctx context.Context, args adewire.RemoveTaskRowArgs) error
+delete.git-ref.task-branch	RemoveTaskBranch	adetask.go:564	F	1888d26820f8	Checks branch id, removes a branch from its task row
 -	RemoveTaskRepo	adetask.go:573	d	e57d5ce0635a	RemoveTaskRepo(ctx context.Context, args adewire.RemoveTaskRowArgs) error; RemoveTaskRepo detaches a row, its branch inc
 -	RepoBranches	adetask.go:582	d	5607fcb25963	RepoBranches(ctx context.Context, args adewire.RepoBranchesArgs) (adewire.RepoBranches, error); RepoBranches lists the b
--	AddExistingBranch	adetask.go:596	s	aa818f5708de	AddExistingBranch(ctx context.Context, args adewire.AddExistingBranchArgs) (adewire.AddExistingBranchResult, error)
--	validateHostLinkArgs	adetask.go:615	s	8da5e3bc7874	validateHostLinkArgs(args adewire.HostLinkArgs) (adewire.HostLinkArgs, error)
--	ResolveHostLink	adetask.go:629	d	c55b556abcd5	ResolveHostLink(ctx context.Context, args adewire.HostLinkArgs) (adewire.HostLinkTarget, error); ResolveHostLink names t
--	AddHostLink	adetask.go:639	s	83ee1d0e7317	AddHostLink(ctx context.Context, args adewire.HostLinkArgs) (adewire.AddExistingBranchResult, error)
--	SetPlan	adetask.go:649	s	96d068643965	SetPlan(ctx context.Context, args adewire.SetPlanArgs) error
--	ShelveTask	adetask.go:658	d	6d3b1f015b64	ShelveTask(ctx context.Context, args adewire.ShelveTaskArgs) error; ShelveTask moves a task onto the Later or Backlog sh
--	CaptureTask	adetask.go:674	s	d123a80e8de4	CaptureTask(ctx context.Context, args adewire.CaptureTaskArgs) (adewire.Task, error)
--	SetQueuedAfter	adetask.go:691	s	577fc5ddf57e	SetQueuedAfter(ctx context.Context, args adewire.SetQueuedAfterArgs) error
--	validateAdeYaml	adetask.go:704	s	0ff8676b4eb8	validateAdeYaml(src string) error
--	validateAdePath	adetask.go:711	s	ea78d62d0408	validateAdePath(path, field string) error
--	WorkflowYaml	adetask.go:721	s	c0da0f249d62	WorkflowYaml(ctx context.Context, args adewire.FileNameArgs) (adewire.WorkflowYaml, error)
--	ValidateWorkflowYaml	adetask.go:730	s	a6b6138a5c2a	ValidateWorkflowYaml(ctx context.Context, args adewire.ValidateWorkflowYamlArgs) (adewire.WorkflowValidation, error)
--	SaveWorkflow	adetask.go:738	s	4297114c4db4	SaveWorkflow(ctx context.Context, args adewire.SaveWorkflowArgs) (adewire.WorkflowEntry, error)
--	SaveWorkflowYaml	adetask.go:747	s	de4e73c363a8	SaveWorkflowYaml(ctx context.Context, args adewire.SaveWorkflowYamlArgs) (adewire.WorkflowEntry, error)
+build.git-ref.existing-branch	AddExistingBranch	adetask.go:596	F	aa818f5708de	Checks repo id, ref and optional task id, adds an existing branch to a given or new task
+validate.url.host-link-args	validateHostLinkArgs	adetask.go:615	F	8da5e3bc7874	Trims link, enforces 2048-byte cap and no control chars, checks optional task id
+resolve.url.host-link	ResolveHostLink	adetask.go:629	F	c55b556abcd5	Checks link args, names the branch a pasted link targets without changing state
+build.git-ref.host-link	AddHostLink	adetask.go:639	F	83ee1d0e7317	Checks link args, adds the branch a pasted host link points at
+save.record.task-plan	SetPlan	adetask.go:649	F	96d068643965	Checks plan order and day map, stores the task plan through the engine
+patch.record.task-shelf	ShelveTask	adetask.go:658	F	6d3b1f015b64	Checks task and before ids, moves a task onto the Later or Backlog shelf
+build.record.captured-task	CaptureTask	adetask.go:674	F	d123a80e8de4	Requires non-blank title, checks name and date, captures a new task
+patch.queue.queued-after	SetQueuedAfter	adetask.go:691	F	577fc5ddf57e	Checks branch ids, orders a branch after another in the run queue
+validate.yaml.size-cap	validateAdeYaml	adetask.go:704	F	0ff8676b4eb8	Refuses YAML source above the configured byte cap
+validate.path.size-cap	validateAdePath	adetask.go:711	F	ea78d62d0408	Refuses empty path, path above byte cap, or path containing NUL
+load.yaml.workflow	WorkflowYaml	adetask.go:721	F	c0da0f249d62	Checks file name, returns a workflow's YAML source
+validate.yaml.workflow	ValidateWorkflowYaml	adetask.go:730	F	a6b6138a5c2a	Size-checks YAML, returns the engine's workflow validation result
+save.config.workflow	SaveWorkflow	adetask.go:738	F	4297114c4db4	Checks file name, persists a structured workflow entry
+save.yaml.workflow	SaveWorkflowYaml	adetask.go:747	F	de4e73c363a8	Checks file name and YAML size, saves raw workflow YAML
 -	ImportWorkflow	adetask.go:759	s	7820927645a0	ImportWorkflow(ctx context.Context, args adewire.ImportWorkflowArgs) (adewire.WorkflowEntry, error)
--	NewWorkflow	adetask.go:768	s	00cf3da3e883	NewWorkflow(ctx context.Context, args adewire.NewWorkflowArgs) (adewire.WorkflowEntry, error)
--	AddFolder	adetask.go:777	s	89b82f2a7037	AddFolder(ctx context.Context, args adewire.FolderArgs) (adewire.FolderImportResult, error)
--	SetFolderWatch	adetask.go:786	s	3634b187e905	SetFolderWatch(ctx context.Context, args adewire.FolderArgs) (adewire.Folder, error)
--	SetFolderHidden	adetask.go:795	s	a0eb755bb770	SetFolderHidden(ctx context.Context, args adewire.FolderHiddenArgs) (adewire.Folder, error)
--	RemoveFolder	adetask.go:804	s	69f22b953178	RemoveFolder(ctx context.Context, args adewire.PathArgs) error
--	RecordMerge	adetask.go:812	s	00335434cfe3	RecordMerge(ctx context.Context, args adewire.RecordMergeArgs) error
--	StartRun	adetask.go:823	s	1ac3e97c48d2	StartRun(ctx context.Context, args adewire.StartRunArgs) (adewire.StartRunResult, error)
--	SetTaskWorkflow	adetask.go:852	s	ccb9eeffb90f	SetTaskWorkflow(ctx context.Context, args adewire.SetTaskWorkflowArgs) (adewire.Task, error)
--	Approve	adetask.go:864	s	a166982f9e53	Approve(ctx context.Context, args adewire.StepArgs) error
--	RetryRun	adetask.go:875	s	e905e15eaf12	RetryRun(ctx context.Context, args adewire.RunArgs) error
--	ResumeRun	adetask.go:883	s	400185d7f70d	ResumeRun(ctx context.Context, args adewire.RunArgs) error
--	ReviewStep	adetask.go:892	d	1164e5a959d4	ReviewStep(ctx context.Context, args adewire.BranchArgs) (adewire.ReviewStepState, error); ReviewStep describes the bran
--	SendReview	adetask.go:901	s	47b2ceab2135	SendReview(ctx context.Context, args adewire.SendReviewArgs) error
--	FinishReview	adetask.go:917	s	3ca07845e272	FinishReview(ctx context.Context, args adewire.FinishReviewArgs) error
--	StepDone	adetask.go:931	s	5ee40ae171a1	StepDone(ctx context.Context, args adewire.StepDoneArgs) (adewire.Task, error)
+build.config.workflow	NewWorkflow	adetask.go:768	F	00cf3da3e883	Checks name, creates a new workflow entry
+register.directory.task-folder	AddFolder	adetask.go:777	F	89b82f2a7037	Checks path, imports a folder of tasks, optionally watching it
+patch.directory.folder-watch	SetFolderWatch	adetask.go:786	F	3634b187e905	Checks path, toggles watching on an imported folder
+patch.directory.folder-hidden	SetFolderHidden	adetask.go:795	F	a0eb755bb770	Checks path, toggles hidden flag on an imported folder
+delete.directory.task-folder	RemoveFolder	adetask.go:804	F	69f22b953178	Checks path, removes an imported folder
+save.git-commit.merge-record	RecordMerge	adetask.go:812	F	00335434cfe3	Checks branch id and target ref, records that a branch merged into target
+spawn.process.task-run	StartRun	adetask.go:823	F	1ac3e97c48d2	Checks task, branch names, from-step and message size, starts a workflow run
+patch.config.task-workflow	SetTaskWorkflow	adetask.go:852	F	ccb9eeffb90f	Checks task id and workflow id pattern, assigns a workflow to a task
+confirm.record.step-approval	Approve	adetask.go:864	F	a166982f9e53	Checks task and step ids, approves a gated workflow step
+retry.process.run	RetryRun	adetask.go:875	F	e905e15eaf12	Checks run id, retries a failed run
+spawn.process.resume-run	ResumeRun	adetask.go:883	F	400185d7f70d	Checks run id, resumes a stopped run
+load.record.review-step	ReviewStep	adetask.go:892	F	1164e5a959d4	Checks branch id, describes the branch's review step for its review window
+write.message.review	SendReview	adetask.go:901	F	47b2ceab2135	Checks run and optional target run ids, sends review feedback to a run
+close.record.review	FinishReview	adetask.go:917	F	3ca07845e272	Checks run id and result, finishes a review step with that result
+patch.record.step-done	StepDone	adetask.go:931	F	5ee40ae171a1	Checks task id and handover notes, marks the current step done
 -	validateAdeHandoverNotes	adetask.go:944	d	b7aba0910115	validateAdeHandoverNotes(notes *string) error; validateAdeHandoverNotes refuses over-limit text; nil keeps the draft.
--	Handovers	adetask.go:952	d	6d6bc9cdd951	Handovers(ctx context.Context, args adewire.TaskArgs) (adewire.HandoversResult, error); Handovers lists a task's handove
--	AddNote	adetask.go:962	d	a8831051baa4	AddNote(ctx context.Context, args adewire.AddNoteArgs) (adewire.Handover, error); AddNote appends a user note to the tas
--	TaskProofs	adetask.go:975	d	d442ac7aa1a0	TaskProofs(ctx context.Context, args adewire.TaskArgs) (adewire.TaskProofsResult, error); TaskProofs lists a task's proo
--	DbAudit	adetask.go:985	d	7ba1c8b9b18e	DbAudit(ctx context.Context, args adewire.TaskArgs) (adewire.DbAuditResult, error); DbAudit lists a task's Kira Studio c
--	UpdateHandover	adetask.go:995	d	53bee6b3ec98	UpdateHandover(ctx context.Context, args adewire.UpdateHandoverArgs) error; UpdateHandover replaces a handover body (not
+list.record.handovers	Handovers	adetask.go:952	F	6d6bc9cdd951	Lists a task's handover rows newest first, archived tasks included
+save.record.task-note	AddNote	adetask.go:962	F	a8831051baa4	Checks task id and body, appends a user note to the task's notes chain
+list.record.task-proofs	TaskProofs	adetask.go:975	F	d442ac7aa1a0	Lists a task's proof sessions newest first, archived tasks included
+list.log.db-audit	DbAudit	adetask.go:985	F	7ba1c8b9b18e	Lists a task's Studio calls and approvals newest first, archived tasks included
+patch.record.handover	UpdateHandover	adetask.go:995	F	53bee6b3ec98	Checks id and body, replaces a handover body; empty body deletes it
 -	DismissHandover	adetask.go:1007	d	33932aa5e109	DismissHandover(ctx context.Context, args adewire.TaskArgs) error; DismissHandover hides the "move to next stage" prompt
--	Artifacts	adetask.go:1017	d	5c01a42228f6	Artifacts(ctx context.Context, args adewire.TaskArgs) (adewire.ArtifactsResult, error); Artifacts lists a task's detecte
+list.record.task-artifacts	Artifacts	adetask.go:1017	F	5c01a42228f6	Lists detected and stored artifacts of a task; a failed source shows as a gap
 -	validateLinkText	adetask.go:1027	d	c3f0b94d21d0	validateLinkText(text string) error; validateLinkText checks one non-empty, bounded line without control characters.
--	AddLink	adetask.go:1035	s	208126ebd91a	AddLink(ctx context.Context, args adewire.AddLinkArgs) (adewire.LinkResult, error)
--	EditLink	adetask.go:1047	s	8701fd14e462	EditLink(ctx context.Context, args adewire.EditLinkArgs) (adewire.LinkResult, error)
--	RemoveArtifact	adetask.go:1079	d	23cf1500e91d	RemoveArtifact(ctx context.Context, args adewire.RemoveArtifactArgs) error; RemoveArtifact deletes a stored artifact; de
--	DismissFoundLink	adetask.go:1091	d	f36b8d3ca909	DismissFoundLink(ctx context.Context, args adewire.DismissFoundLinkArgs) error; DismissFoundLink hides a link found in n
--	SetTaskStep	adetask.go:1102	s	cb3c0d86f4b7	SetTaskStep(ctx context.Context, args adewire.SetTaskStepArgs) (adewire.Task, error)
--	NextPass	adetask.go:1122	d	577fbf3c18bf	NextPass(ctx context.Context, args adewire.NextPassArgs) (adewire.NextPassResult, error); NextPass starts an orchestrato
--	RetrySetup	adetask.go:1137	s	bbabefc15b37	RetrySetup(ctx context.Context, args adewire.BranchArgs) error
--	ReadLog	adetask.go:1145	s	bc81996e4de5	ReadLog(ctx context.Context, args adewire.ReadLogArgs) (adewire.LogPage, error)
--	RunSandbox	adetask.go:1161	d	97bb781ce850	RunSandbox(ctx context.Context, args adewire.RunArgs) (adewire.RunSandboxDetail, error); RunSandbox returns the sandbox
+save.url.task-link	AddLink	adetask.go:1035	F	208126ebd91a	Checks task id and link text, adds a link artifact to a task
+patch.url.task-link	EditLink	adetask.go:1047	F	8701fd14e462	Checks slot-specific fields, edits a task's jira, host or artifact link
+delete.record.task-artifact	RemoveArtifact	adetask.go:1079	F	23cf1500e91d	Checks task and artifact ids, deletes a stored artifact
+patch.url.dismiss-found-link	DismissFoundLink	adetask.go:1091	F	f36b8d3ca909	Hides a link found in notes and handovers, never main links
+patch.record.task-step	SetTaskStep	adetask.go:1102	F	cb3c0d86f4b7	Checks task, step and from-step ids, moves a task to a workflow step
+spawn.process.orchestrator-pass	NextPass	adetask.go:1122	F	577fbf3c18bf	Starts an orchestrator's next pass at first step with optional message and last handover
+retry.process.branch-setup	RetrySetup	adetask.go:1137	F	bbabefc15b37	Checks branch id, reruns a branch's failed setup
+read.log.run-setup	ReadLog	adetask.go:1145	F	bc81996e4de5	Checks kind is run or setup and id, returns one page of that log
+load.config.run-sandbox	RunSandbox	adetask.go:1161	F	97bb781ce850	Checks run id, returns the sandbox a headless run started with
 -	SessionSandbox	adetask.go:1171	d	58b40f0bd929	SessionSandbox(ctx context.Context, args adewire.SessionSandboxArgs) (adewire.RunSandboxDetail, error); SessionSandbox r
--	Sessions	adetask.go:1180	s	e33f4730e0d0	Sessions(ctx context.Context) (adewire.SessionsResult, error)
--	MarkSessionSeen	adetask.go:1187	d	0be5a79ecc75	MarkSessionSeen(ctx context.Context, args adewire.MarkSessionSeenArgs) (bool, error); MarkSessionSeen clears a finished
--	StopRun	adetask.go:1196	s	c3ff962fbe41	StopRun(ctx context.Context, args adewire.RunArgs) error
--	TakeOver	adetask.go:1204	s	8d9e8bf0d6a4	TakeOver(ctx context.Context, args adewire.TakeOverArgs) (adewire.Launch, error)
+list.record.agent-sessions	Sessions	adetask.go:1180	F	e33f4730e0d0	Returns agent sessions for the current user
+patch.record.session-seen	MarkSessionSeen	adetask.go:1187	F	0be5a79ecc75	Clears a finished session's unseen marker; idempotent, true when it was set
+close.process.run	StopRun	adetask.go:1196	F	c3ff962fbe41	Checks run id, stops a running workflow run
+spawn.terminal.session-takeover	TakeOver	adetask.go:1204	F	8d9e8bf0d6a4	Checks session id, launches an interactive takeover of a session
 -	RestartSession	adetask.go:1213	s	d3a2d5b13535	RestartSession(ctx context.Context, args adewire.RestartSessionArgs) (adewire.Launch, error)
--	CloseSession	adetask.go:1222	s	d8370b733df2	CloseSession(ctx context.Context, args adewire.CloseSessionArgs) error
--	LaunchStep	adetask.go:1230	s	f2db0e1c9eb9	LaunchStep(ctx context.Context, args adewire.LaunchStepArgs) (adewire.Launch, error)
--	StartBranch	adetask.go:1245	s	eae59283413e	StartBranch(ctx context.Context, args adewire.StartBranchArgs) (adewire.Launch, error)
--	StartAdHoc	adetask.go:1257	s	5a7892e7b576	StartAdHoc(ctx context.Context, args adewire.StartAdHocArgs) (adewire.Launch, error)
--	Send	adetask.go:1269	s	b2f71577ec7e	Send(ctx context.Context, args adewire.SendArgs) error
--	FocusSession	adetask.go:1285	d	b0804a74947b	FocusSession(_ context.Context, args adewire.FocusSessionArgs) (bool, error); FocusSession brings a running session's te
--	ArchiveRisk	adetask.go:1316	s	aeb53f19d79e	ArchiveRisk(ctx context.Context, args adewire.TaskArgs) (adewire.ArchiveRisk, error)
--	RequiredServices	adetask.go:1326	d	44bff3c2c67a	RequiredServices(ctx context.Context, args adewire.TaskArgs) (adewire.RequiredServices, error); RequiredServices reads t
--	ArchiveTask	adetask.go:1335	s	42bdebf25280	ArchiveTask(ctx context.Context, args adewire.ArchiveTaskArgs) error
--	ArchivedTask	adetask.go:1344	d	122fc785e0b3	ArchivedTask(_ context.Context, args adewire.TaskArgs) (adewire.ArchivedTask, error); ArchivedTask reads an archived tas
--	RestoreTask	adetask.go:1353	d	e94a6e0bfd8b	RestoreTask(ctx context.Context, args adewire.TaskArgs) (adewire.Task, error); RestoreTask unarchives a task into Later.
+close.process.agent-session	CloseSession	adetask.go:1222	F	d8370b733df2	Checks session id, closes an agent session
+spawn.process.step-session	LaunchStep	adetask.go:1230	F	f2db0e1c9eb9	Checks task, from-step and message size, launches the task's step session
+spawn.process.branch-session	StartBranch	adetask.go:1245	F	eae59283413e	Checks branch id and message size, launches an agent on a branch
+spawn.process.ad-hoc-session	StartAdHoc	adetask.go:1257	F	5a7892e7b576	Checks branch id and provider id, launches an ad hoc agent session
+write.message.agent-session	Send	adetask.go:1269	F	b2f71577ec7e	Requires session id and non-empty bounded message, sends it to a session
+focus.window.session-terminal	FocusSession	adetask.go:1285	F	b0804a74947b	Brings a running session's terminal window forward; false, not error, when stopped or closed
+load.record.archive-risk	ArchiveRisk	adetask.go:1316	F	aeb53f19d79e	Checks task id, reports what archiving the task would lose
+read.container.required-services	RequiredServices	adetask.go:1326	F	44bff3c2c67a	Reads repo services a task needs and whether Kira runs each
+close.record.task-archive	ArchiveTask	adetask.go:1335	F	42bdebf25280	Checks task id, archives a task, optionally discarding tokens
+load.record.archived-task	ArchivedTask	adetask.go:1344	F	122fc785e0b3	Checks task id, reads an archived task and its branch rows
+patch.record.task-unarchive	RestoreTask	adetask.go:1353	F	e94a6e0bfd8b	Checks task id, unarchives a task into Later
 -	OpenFilesWindow	adetask.go:1363	d	484b760beb2d	OpenFilesWindow(ctx context.Context, args adewire.TaskArgs) (bool, error); OpenFilesWindow opens or focuses the task's F
 -	FilesWindowTarget	adetask.go:1392	d	33a33c5a45a8	FilesWindowTarget(ctx context.Context, args adewire.WindowKeyArgs) (*adewire.TaskFilesWindowTarget, error); FilesWindowT
--	OpenReviewWindow	adetask.go:1400	d	ff8e00113f13	OpenReviewWindow(ctx context.Context, args adewire.BranchArgs) (bool, error); OpenReviewWindow opens or focuses the bran
--	ReviewWindowTarget	adetask.go:1424	d	7763ed22a7c0	ReviewWindowTarget(ctx context.Context, args adewire.WindowKeyArgs) (*adewire.ReviewWindowTarget, error); ReviewWindowTa
--	ReviewWorking	adetask.go:1433	s	870caec735b7	ReviewWorking(ctx context.Context, args adewire.BranchArgs) (adewire.ReviewWorking, error)
--	ReviewWorkingDiff	adetask.go:1442	s	00502b449390	ReviewWorkingDiff(ctx context.Context, args adewire.ReviewWorkingDiffArgs) (codeworkspace.DiffContent, error)
+open.window.review	OpenReviewWindow	adetask.go:1400	F	ff8e00113f13	Opens or focuses a branch's review window; true when newly opened
+resolve.window.review-target	ReviewWindowTarget	adetask.go:1424	F	7763ed22a7c0	Returns what a window reviews, null when it is no review window
+load.git-diff.review-working	ReviewWorking	adetask.go:1433	F	870caec735b7	Checks branch id, returns uncommitted-change review state for a branch
+read.git-diff.working-file	ReviewWorkingDiff	adetask.go:1442	F	00502b449390	Checks branch id and path, returns uncommitted diff content for one file
 -	ReviewAgent	adetask.go:1455	d	3e0e6327c3c6	ReviewAgent(_ context.Context, args adewire.TaskArgs) (adewire.ReviewAgentState, error); ReviewAgent returns the task's
--	LaunchReviewAgent	adetask.go:1473	d	95fa27782441	LaunchReviewAgent(ctx context.Context, args adewire.TaskArgs) (adewire.ReviewAgentLaunch, error); LaunchReviewAgent star
+spawn.process.review-agent	LaunchReviewAgent	adetask.go:1473	F	95fa27782441	Starts or resumes the review agent; conflict error when one already runs
 -	ForwardReviewComments	adetask.go:1483	d	584e247cde44	ForwardReviewComments(ctx context.Context, args adewire.BranchArgs) (adewire.ForwardReviewResult, error); ForwardReviewC
--	PanelForward	adetask.go:1492	s	21b5f588360d	PanelForward(ctx context.Context, args adewire.TaskArgs) (adewire.PanelForward, error)
--	ForwardPanelEdits	adetask.go:1502	d	b7de19d54b1e	ForwardPanelEdits(ctx context.Context, args adewire.TaskArgs) (adewire.PanelForwardResult, error); ForwardPanelEdits pas
+load.record.panel-forward	PanelForward	adetask.go:1492	F	21b5f588360d	Checks task id, returns pending panel edits ready to forward
+write.message.panel-edits	ForwardPanelEdits	adetask.go:1502	F	b7de19d54b1e	Pastes pending panel edits into the step's running agents
 -	DismissPanelEdits	adetask.go:1512	d	085eac210653	DismissPanelEdits(ctx context.Context, args adewire.TaskArgs) error; DismissPanelEdits drops the pending panel edits wit
 -	ReviewForwardText	adetask.go:1521	d	a5f0f20b1dcb	ReviewForwardText(ctx context.Context, args adewire.BranchArgs) (adewire.ReviewForwardText, error); ReviewForwardText re
--	DetailsDiskChanges	adetask.go:1531	d	4ec164c9c948	DetailsDiskChanges(ctx context.Context, args adewire.DiskChangesArgs) ([]adewire.DiskChange, error); DetailsDiskChanges
--	DetailsAcceptDisk	adetask.go:1540	s	4d6f114c6862	DetailsAcceptDisk(ctx context.Context, args adewire.DiskResolveArgs) error
--	DetailsDiscardDisk	adetask.go:1548	s	8a5bc2a9e929	DetailsDiscardDisk(ctx context.Context, args adewire.DiskResolveArgs) error
--	DetailsFolder	adetask.go:1557	d	a8e91ab9fbc8	DetailsFolder(_ context.Context, args adewire.DiskChangesArgs) (adewire.DetailsFolder, error); DetailsFolder is the abso
+diff.file.task-folder	DetailsDiskChanges	adetask.go:1531	F	4ec164c9c948	Lists task folder files that differ from the accepted copy
+save.file.accept-disk	DetailsAcceptDisk	adetask.go:1540	F	4d6f114c6862	Accepts on-disk versions of given task folder paths as the new copy
+delete.file.discard-disk	DetailsDiscardDisk	adetask.go:1548	F	8a5bc2a9e929	Discards on-disk changes of given task folder paths
+resolve.path.task-folder	DetailsFolder	adetask.go:1557	F	a8e91ab9fbc8	Checks task id, returns the absolute path of the task's folder
 -	Open	adetask_files.go:17	s	3523510ce10c	Open(paths []string) error
 -	RevealFile	adetask_files.go:21	s	c0ad2abbce9f	RevealFile(path string) error
 -	TaskFiles	adetask_files.go:67	s	9ec9ca5e668f	TaskFiles(ctx context.Context, args adewire.BranchArgs) (AdeTaskFileListing, error)
@@ -169,22 +169,22 @@
 -	ReviewUpdateLocal	adetask_review_sync.go:30	d	6a632ad6523a	ReviewUpdateLocal(ctx context.Context, args adewire.ReviewUpdateLocalArgs) (adewire.ReviewSync, error); ReviewUpdateLoca
 -	validateWorkingRange	adetask_review_working.go:20	s	f4fc1c2df7c0	validateWorkingRange(r gitreview.LineRange) error
 -	ReviewWorkingFile	adetask_review_working.go:28	d	44999fd7cce0	ReviewWorkingFile(ctx context.Context, args adewire.ReviewWorkingDiffArgs) (adewire.ReviewWorkingFileReview, error); Rev
--	ReviewWorkingMark	adetask_review_working.go:41	d	647183148ab4	ReviewWorkingMark(ctx context.Context, args adewire.ReviewWorkingMarkArgs) (adewire.ReviewWorkingMarkResult, error); Rev
+patch.record.reviewed-files	ReviewWorkingMark	adetask_review_working.go:41	F	647183148ab4	Checks branch, paths and line ranges, marks uncommitted files reviewed or not
 -	ReviewWorkingStamp	adetask_review_working.go:80	d	eaffa27f7125	ReviewWorkingStamp(ctx context.Context, args adewire.ReviewWorkingStampArgs) (adewire.ReviewWorkingStamp, error); Review
 -	ReviewWorkingComments	adetask_review_working.go:96	d	5f23edb40ad2	ReviewWorkingComments(ctx context.Context, args adewire.BranchArgs) (adewire.ReviewWorkingCommentsResult, error); Review
 -	ReviewWorkingCommentAdd	adetask_review_working.go:106	d	3c0913aed760	ReviewWorkingCommentAdd(ctx context.Context, args adewire.ReviewWorkingCommentAddArgs) (gitsession.CommentEntry, error);
--	validateAdeBranchName	adetask_validate.go:32	d	790ba30ae2af	validateAdeBranchName(value, field string) error; validateAdeBranchName checks a git ref name: non-empty, no NUL, space
--	validateAdeItemID	adetask_validate.go:47	d	18e5cfd90748	validateAdeItemID(value, field string) error; validateAdeItemID checks a queue item id: a branch, or a new-work id ("nw:
--	validateAdeName	adetask_validate.go:60	s	54266cd10046	validateAdeName(value, field string) error
+validate.git-ref.branch-name	validateAdeBranchName	adetask_validate.go:32	G	790ba30ae2af	Refuses empty ref, over 255 bytes, containing NUL, space or colon, or leading dash
+validate.id.item-id	validateAdeItemID	adetask_validate.go:47	G	18e5cfd90748	Refuses empty id, over 255 bytes, or containing NUL or newline
+validate.string.name-length	validateAdeName	adetask_validate.go:60	F	54266cd10046	Refuses names above the product name byte cap
 -	adeMessageTooLong	adetask_validate.go:67	s	7d1b1b72417d	adeMessageTooLong() error
 -	adeYamlTooLarge	adetask_validate.go:71	s	f39496e00d86	adeYamlTooLarge() error
 -	validateAdeNotes	adetask_validate.go:75	s	c4147e043536	validateAdeNotes(notes string) error
--	validateAdeEst	adetask_validate.go:82	s	b6a7444f1891	validateAdeEst(est string) error
--	validateAdeURL	adetask_validate.go:95	s	4d14e625ed2d	validateAdeURL(value, field string) error
+validate.duration.task-estimate	validateAdeEst	adetask_validate.go:82	F	b6a7444f1891	Accepts blank; else requires hours or days pattern and refuses estimates over the cap
+validate.url.http-scheme	validateAdeURL	adetask_validate.go:95	F	4d14e625ed2d	Accepts blank; refuses over-length values or ones not starting with http:// or https://
 -	validateAdeJira	adetask_validate.go:108	s	49734b247bda	validateAdeJira(key, url string) error
--	validateAdeISODate	adetask_validate.go:115	s	8a85c221600e	validateAdeISODate(value string) error
+validate.timestamp.iso-date	validateAdeISODate	adetask_validate.go:115	G	8a85c221600e	Refuses values not parseable as YYYY-MM-DD
 -	AgentContextChanged	agentcontext.go:14	d	9909b922f856	AgentContextChanged(ev *Events); AgentContextChanged is the file watcher's target.
--	ReportFocus	agentnotify.go:25	s	8a25e0817f8b	ReportFocus(a ReportFocusArgs) error
+write.window.focus-report	ReportFocus	agentnotify.go:25	F	8a25e0817f8b	Requires window key, bounds field lengths, forwards window focus state to the notifier
 -	SendTest	agentnotify.go:42	d	61567fb6e15c	SendTest() error; SendTest posts a test notification; nothing happens while notifications are off.
 -	List	agentport.go:16	d	f6aa930dfb2a	List(ctx context.Context) []agentport.PortProvider; List names the providers with an Import and an Export, and where the
 -	ImportPreview	agentport.go:21	d	f12955f940ff	ImportPreview(ctx context.Context, args agentport.ImportPreviewArgs) (agentport.ImportPreview, error); ImportPreview rea
@@ -195,65 +195,64 @@
 -	Restore	agentport.go:46	d	5dda5b984250	Restore(ctx context.Context, args agentport.RestoreArgs) (agentport.PortResult, error); Restore writes one backup back o
 -	Cancel	agentport.go:51	d	a78a3ba2f852	Cancel(args agentport.CancelArgs); Cancel drops a preview.
 -	toWireAgentSessions	agentsessions.go:22	s	8443d6e2e5d5	toWireAgentSessions(sessions []terminal.AgentSession) []AgentSessionWire
--	AgentSessions	agentsessions.go:32	d	417c2f891a3c	AgentSessions() AgentSessionsEvent; AgentSessions is the boot-time hydrate: a window opened later needs a snapshot, sinc
+load.snapshot.agent-sessions	AgentSessions	agentsessions.go:32	F	417c2f891a3c	Returns boot-time snapshot of agent sessions for windows opened after change events fired
 -	AgentSessionsChanged	agentsessions.go:42	s	4db32be3de88	AgentSessionsChanged(e appevent.Emitter, reg *terminal.Registry)
 -	EmitAgentEvent	agentsessions.go:50	d	914a4c700c62	EmitAgentEvent(e appevent.Emitter, ev harness.AgentEvent); EmitAgentEvent is the HookOptions.OnEvent broadcast half; Age
 -	AgentSettingsChanged	agentsettings.go:15	d	f48dd41b54c5	AgentSettingsChanged(ev *Events); AgentSettingsChanged is the file watcher's target.
 -	Get	agentusage.go:16	d	6e17c2df8a9b	Get() (agentusage.Snapshot, error); Get returns the current snapshot; state "off" while agent.usageEnabled is false.
 -	AgentUsageChanged	agentusage.go:21	d	b51ec5754cd0	AgentUsageChanged(e appevent.Emitter, snap agentusage.Snapshot); AgentUsageChanged is the usage Service's OnChange targe
--	View	apiconfig.go:38	s	0a730ab1aa68	View() (apifiles.View, error)
--	AgentAccess	apiconfig.go:47	d	4777b95b97b9	AgentAccess() ([]agentapi.EnvView, error); AgentAccess lists environments sharing variables with agents: names and hosts
--	SetSecret	apiconfig.go:56	d	9b79fe83352c	SetSecret(args ApiSecretArgs) (apifiles.View, error); SetSecret seals one secret value; a store that cannot seal keeps i
+load.config.api-view	View	apiconfig.go:38	F	0a730ab1aa68	Returns API config files view, wrapping failure as internal error
+list.env.agent-access	AgentAccess	apiconfig.go:47	F	4777b95b97b9	Lists environments sharing variables with agents: names and hosts, never values
+save.secret.api-secret	SetSecret	apiconfig.go:56	F	9b79fe83352c	Checks name and value bounds, seals one secret, emits config change
 -	DeleteSecret	apiconfig.go:70	s	b27c6fdb98bc	DeleteSecret(args ApiSecretNameArgs) (apifiles.View, error)
 -	EditVariables	apiconfig.go:86	d	b1317673e90d	EditVariables(args ApiEditVariablesArgs) (apifiles.View, error); EditVariables edits collection and environment files in
 -	tooBig	apiconfig.go:104	s	9cd3a43ee385	tooBig(v *string) bool
 -	checkVariableEdits	apiconfig.go:108	s	a150cc616076	checkVariableEdits(edits []apifiles.VariableEdit) error
 -	UnlockVariables	apiconfig.go:149	d	f0c111bedb8d	UnlockVariables(args ApiUnlockArgs) (ApiUnlockResult, error); UnlockVariables writes secret values back to files as plai
--	File	apiconfig.go:205	s	8be8eadeee4c	File(args ApiFileArgs) (apifiles.FileDetail, error)
--	SaveFile	apiconfig.go:218	d	b00c22e3920a	SaveFile(args ApiSaveFileArgs) (apifiles.FileDetail, error); SaveFile writes the text; invalid text is saved with its pr
--	Form	apiconfig.go:234	d	5c71e0ce9875	Form(args ApiFormArgs) (configfs.FormResult, error); Form applies edits to the draft and decodes it; stateless, the dial
--	emitApiData	apidata.go:34	s	65fcc862e5a4	emitApiData(e appcore.Emitter, changes ...ApiDataChange)
--	EmitApiChanges	apidata.go:39	d	3310f4586ec7	EmitApiChanges(e appcore.Emitter, ch apifiles.Changes); EmitApiChanges pushes what a config file load or write made stal
+read.file.api-config	File	apiconfig.go:205	F	8be8eadeee4c	Requires file name, returns API config file text detail
+save.file.api-config	SaveFile	apiconfig.go:218	F	b00c22e3920a	Requires file and base hash, writes text; invalid text saved with its problem
+decode.form.api-config	Form	apiconfig.go:234	F	5c71e0ce9875	Applies form edits to draft text and decodes it statelessly; caller saves text separately
+publish.event-bus.api-data	emitApiData	apidata.go:34	F	65fcc862e5a4	Emits one api-data-changed event carrying given changes
+publish.event-bus.api-changes	EmitApiChanges	apidata.go:39	F	3310f4586ec7	Collects what a config load or write made stale and emits it as one event
 -	treeChange	apidata.go:76	s	b6a98859e0b3	treeChange() ApiDataChange
 -	savedRequestChange	apidata.go:78	s	85fb17bd5303	savedRequestChange(itemID string) ApiDataChange
 -	variablesChange	apidata.go:82	s	641c591b4477	variablesChange(scope model.VariableScope, ownerID string) ApiDataChange
 -	environmentsChange	apidata.go:86	s	12a25304c09f	environmentsChange() ApiDataChange
 -	configChange	apidata.go:88	s	441de0a4a64a	configChange() ApiDataChange
--	wailsVersion	app.go:17	s	da6cdbe11ccb	wailsVersion() string
--	Info	app.go:44	s	281fc9f0da8b	Info() (AppInfo, error)
+read.version.module-dep	wailsVersion	app.go:17	G	da6cdbe11ccb	Reads build info, returns the Wails module version or unknown
+load.version.app-info	Info	app.go:44	F	281fc9f0da8b	Returns app, Go and Wails versions plus home dir and repo URL
 -	OpenURL	browser.go:5	s	9755f01f9cbc	OpenURL(url string) error
 -	IsCaptureKey	capture.go:25	s	770806ae12fb	IsCaptureKey(key string) bool
 -	List	capture.go:47	s	9a8ee16858f8	List() ([]model.WindowRecord, error)
 -	Create	capture.go:48	s	19a3a3049183	Create(model.WindowRecord) error
--	WindowItem	capture.go:104	d	4e04ff3f5ffc	WindowItem(_ context.Context, args CaptureWindowArgs) (*CaptureItem, error); WindowItem returns the popup's item, null f
+load.record.capture-item	WindowItem	capture.go:104	F	4e04ff3f5ffc	Checks window key, returns popup's capture item under lock; null when absent
 -	Status	capture.go:118	s	80e07a1ea022	Status(context.Context) (shell.HotkeyState, error)
--	Dismiss	capture.go:125	s	b57fa40a9035	Dismiss(_ context.Context, args CaptureWindowArgs) error
--	Confirm	capture.go:137	d	d651200b4ca8	Confirm(ctx context.Context, args CaptureConfirmArgs) (CaptureResult, error); Confirm adds the item as a task and closes
--	add	capture.go:171	d	f19b6d57d3d3	add(ctx context.Context, e captureEntry, title string, day *string) (CaptureResult, error); add captures a task at the t
+close.window.capture-popup	Dismiss	capture.go:125	F	b57fa40a9035	Checks key names a capture window, closes that popup
+confirm.record.capture-item	Confirm	capture.go:137	F	d651200b4ca8	Adds popup item as a task then closes popup; an error keeps both so retry is safe
+build.record.captured-task	add	capture.go:171	F	f19b6d57d3d3	Captures task at top of Later or a day, then fetches change request head as review branch
 -	errText	capture.go:209	s	4531e3fc2dd0	errText(err error) string
 -	singleLink	capture.go:216	s	4ba0842cc2b2	singleLink(text string) bool
 -	closePopup	capture.go:220	s	75d277d7decb	closePopup(key string)
--	CaptureForget	capture.go:228	d	bcf56b51bb09	CaptureForget(s *CaptureService, key string); CaptureForget drops key's item on window close; a function, so it stays un
--	CaptureApply	capture.go:239	d	050cd967e7ef	CaptureApply(s *CaptureService, c model.CaptureSettings) shell.HotkeyState; CaptureApply registers or releases the hotke
--	CaptureReportShortcutError	capture.go:253	d	753405102ae0	CaptureReportShortcutError(s *CaptureService, err error); CaptureReportShortcutError turns an asynchronous Wails registr
--	captureTrigger	capture.go:264	d	56a010749378	captureTrigger(s *CaptureService); captureTrigger is the hotkey callback: read the clipboard once, classify, show the po
--	classify	capture.go:309	d	7d6bdefef7c5	classify(ctx context.Context, raw string, ok bool) captureEntry; classify builds the item for clipboard text: change req
--	firstLine	capture.go:341	s	4f8fc6ba4c49	firstLine(text string) string
--	cutUTF8	capture.go:350	s	b3cb2f494fef	cutUTF8(s string, n int) string
+delete.map.capture-entry	CaptureForget	capture.go:228	F	bcf56b51bb09	Drops a window's capture entry under lock, clearing current key when it matches
+register.shortcut.capture-hotkey	CaptureApply	capture.go:239	F	050cd967e7ef	Registers or releases capture hotkey from settings, emitting state when it changes
+patch.shortcut.registration-failed	CaptureReportShortcutError	capture.go:253	F	753405102ae0	Turns async hotkey registration failure into failed state, emitting when it changes
+open.window.capture-popup	captureTrigger	capture.go:264	F	56a010749378	Hotkey callback: reads clipboard once, classifies it, shows or focuses capture popup
+classify.string.clipboard-capture	classify	capture.go:309	F	7d6bdefef7c5	Sorts clipboard text into change request link, issue key or link, other, or empty
+search.line.first-non-blank	firstLine	capture.go:341	G	4f8fc6ba4c49	Returns first non-blank trimmed line of text
+truncate.string.utf8-boundary	cutUTF8	capture.go:350	G	b3cb2f494fef	Cuts string to at most n bytes without splitting a rune
 -	reposChanged	codeworkspace.go:39	s	f85190344288	reposChanged()
 -	gitPathSetting	codeworkspace.go:82	d	8bf2346800b5	gitPathSetting() string; gitPathSetting reads git.path fresh each call: a stale value is a correctness bug.
 -	session	codeworkspace.go:92	d	0690335557f4	session(ctx context.Context, id string) (*codeworkspace.Session, *model.CodeRepo, error); session resolves id's code_rep
--	ListRepos	codeworkspace.go:107	s	1d73279ff645	ListRepos() ([]model.CodeRepo, error)
+list.record.code-repos	ListRepos	codeworkspace.go:107	F	1d73279ff645	Lists stored code repos, mapping failure to internal error
 -	RepoHeads	codeworkspace.go:125	s	10ab00e676fd	RepoHeads(ctx context.Context, args CodeRepoHeadsArgs) ([]CodeRepoHead, error)
 -	RepoWorktreeLinks	codeworkspace.go:182	d	2bbf45c213ac	RepoWorktreeLinks(ctx context.Context) ([]CodeRepoWorktreeLink, error); RepoWorktreeLinks groups repositories by `--git-
--	ImportRepo	codeworkspace.go:264	d	c25b9f0a0d0b	ImportRepo(ctx context.Context, args CodeWorkspaceImportArgs) (model.CodeRepo, error); ImportRepo stores path as a code_
+register.directory.code-repo	ImportRepo	codeworkspace.go:264	F	c25b9f0a0d0b	Stores path as code repo row; refuses non-git or known repo and needs git available
 -	RenameRepo	codeworkspace.go:295	s	d0985a68913a	RenameRepo(args CodeWorkspaceRenameArgs) (model.CodeRepo, error)
 -	SetRepoColor	codeworkspace.go:309	s	6707aa4e66f7	SetRepoColor(args CodeWorkspaceSetColorArgs) (model.CodeRepo, error)
--	SetRepoHidden	codeworkspace.go:326	s	257f310a8268	SetRepoHidden(args CodeWorkspaceSetHiddenArgs) (model.CodeRepo, error)
--	ReorderRepos	codeworkspace.go:340	s	30635d424889	ReorderRepos(args CodeWorkspaceReorderArgs) ([]model.CodeRepo, error)
+patch.record.repo-hidden	SetRepoHidden	codeworkspace.go:326	F	257f310a8268	Requires id, toggles a code repo's hidden flag, emits repo change
+patch.list.repo-order	ReorderRepos	codeworkspace.go:340	F	30635d424889	Requires unique ids, reorders code repos, emits repo change
 -	RemoveRepo	codeworkspace.go:358	s	284726e55f13	RemoveRepo(args CodeWorkspaceIDArgs) error
 -	ReadFile	codeworkspace.go:372	d	bef515202032	ReadFile(ctx context.Context, args CodeWorkspaceReadFileArgs) (codeworkspace.FileContent, error); ReadFile refuses ".."
--	ReadFileForEdit	codeworkspace.go:409	d	8b7f2709e5cb	ReadFileForEdit(ctx context.Context, args CodeWorkspaceReadFileArgs) (codeworkspace.EditContent, error); ReadFileForEdit
+read.file.for-edit	ReadFileForEdit	codeworkspace.go:409	F	8b7f2709e5cb	Reads workspace file plus hash a write must present; flags text that is not UTF-8
 -	WriteFile	codeworkspace.go:433	d	41ee8b675e1e	WriteFile(ctx context.Context, args CodeWorkspaceWriteFileArgs) (CodeWorkspaceWriteResult, error); WriteFile replaces an
--	OpenWorkspace	codeworkspace.go:472	d	18b8ea63a141	OpenWorkspace(ctx context.Context, args CodeWorkspaceIDArgs) error; OpenWorkspace opens args.ID's session, the registry
--	CloseWorkspace	codeworkspace.go:481	s	dc2b970571b9	CloseWorkspace(args CodeWorkspaceIDArgs) error
+open.directory.code-workspace	OpenWorkspace	codeworkspace.go:472	F	18b8ea63a141	Requires id, opens repo's workspace session registry entry

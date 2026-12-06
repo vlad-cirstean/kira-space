@@ -28,40 +28,41 @@
 #f gitservice_graph.go f40481d6ce45
 #f gitservice_review.go eef7d22795a6
 #f gitservice_writes.go e8b17a943151
--	ReadDiff	codeworkspace.go:491	d	73d1af2a8803	ReadDiff(ctx context.Context, args CodeWorkspaceReadFileArgs) (codeworkspace.DiffContent, error); ReadDiff reads args.Pa
+-	CloseWorkspace	codeworkspace.go:481	s	dc2b970571b9	CloseWorkspace(args CodeWorkspaceIDArgs) error
+read.git-diff.head-vs-worktree	ReadDiff	codeworkspace.go:491	F	73d1af2a8803	Reads a file's HEAD and worktree sides read-only, never touching the working tree
 -	Shutdown	codeworkspace.go:515	s	5fc21c66a410	Shutdown()
 -	newSearchCoalescer	codeworkspace.go:557	s	e3dd3ddda57a	newSearchCoalescer(emit appcore.Emitter, windowKey, searchID string) *searchCoalescer
 -	push	codeworkspace.go:565	d	e2d3365ff929	push(fm codeworkspace.FileMatches); push is Search's onFile callback, possibly concurrent; the Coalescer's mutex covers
 -	finish	codeworkspace.go:567	s	05162670b173	finish(stats *codeworkspace.SearchStats, errInfo *CodeSearchEventErr)
 -	flush	codeworkspace.go:572	d	79eeac1815fe	flush(files []codeworkspace.FileMatches, done bool, final searchCoalescerFinal); flush runs under the Coalescer's lock,
--	runSearch	codeworkspace.go:586	d	59731fabb81f	runSearch(emit appcore.Emitter, sess *codeworkspace.Session, windowKey string, req codeworkspace.SearchRequest) CodeWork
--	List	collections.go:40	s	1cfca74bbeda	List() (CollectionsTree, error)
--	readErr	collections.go:54	d	1e7e51fde27a	readErr(v T, err error) (T, error); readErr maps a read failure: missing is E_NOT_FOUND, a folder or other-protocol item
--	GetRequest	collections.go:67	s	80f0bf56ed6f	GetRequest(args CollectionsItemArgs) (model.SavedRequest, error)
+spawn.worker.workspace-search	runSearch	codeworkspace.go:586	F	59731fabb81f	Starts search on a goroutine that outlives the call, streams coalesced results, returns handle
+load.tree.collections	List	collections.go:40	F	1cfca74bbeda	Returns collections and their items, wrapping failure as internal
+map-error.error.collection-read	readErr	collections.go:54	F	1e7e51fde27a	Maps read failure: missing to not-found, folder or other protocol to bad request, else internal
+load.record.saved-request	GetRequest	collections.go:67	F	80f0bf56ed6f	Requires item id, reads saved request with read error mapping
 -	GetGrpcRequest	collections.go:75	d	5f741d5f8b47	GetGrpcRequest(args CollectionsItemArgs) (model.SavedGrpcRequest, error); GetGrpcRequest is GetRequest's gRPC sibling.
--	SaveRequest	collections.go:93	d	7306ee780a5c	SaveRequest(args CollectionsSaveRequestArgs) (ItemSummary, error); SaveRequest replaces the request's node in its file a
--	saveItemErr	collections.go:127	d	6d8bda27c5fa	saveItemErr(err error) error; saveItemErr: a changed item answers E_CONFLICT with details.changed.
+save.record.saved-request	SaveRequest	collections.go:93	F	7306ee780a5c	Checks id, name and request, replaces request node in its file, returns item row
+map-error.error.request-changed	saveItemErr	collections.go:127	F	6d8bda27c5fa	Maps changed-request error to conflict with changed detail, else API file mapping
 -	SaveGrpcRequest	collections.go:137	d	364c76693a41	SaveGrpcRequest(args CollectionsSaveGrpcRequestArgs) (ItemSummary, error); SaveGrpcRequest is SaveRequest's gRPC sibling
--	CreateCollection	collections.go:166	d	62c994648f52	CreateCollection(args CollectionsCreateCollectionArgs) (CollectionSummary, error); CreateCollection writes a new empty c
--	CreateItem	collections.go:189	s	5524d1bcd35c	CreateItem(args CollectionsCreateItemArgs) (ItemSummary, error)
--	CreateGrpcItem	collections.go:221	s	45ae3c820042	CreateGrpcItem(args CollectionsCreateGrpcItemArgs) (ItemSummary, error)
--	createItem	collections.go:239	s	66bc335a2caa	createItem(collectionID string, parentID *string, n apifiles.NewItem) (ItemSummary, error)
+build.file.collection	CreateCollection	collections.go:166	F	62c994648f52	Requires name, writes a new empty collection file, returns its summary
+build.record.collection-item	CreateItem	collections.go:189	F	5524d1bcd35c	Checks collection id, kind and name, creates folder or HTTP request item
+build.record.grpc-item	CreateGrpcItem	collections.go:221	F	45ae3c820042	Checks collection id and name, creates gRPC request item with default TLS and reflection
+write.record.collection-item	createItem	collections.go:239	F	66bc335a2caa	Creates item under optional parent in collection file, reads it back as summary
 -	Rename	collections.go:259	s	6cafc97ae64b	Rename(args CollectionsTargetArgs) error
--	DeleteMany	collections.go:284	d	ad5d2bf9b317	DeleteMany(args CollectionsDeleteManyArgs) error; DeleteMany deletes collection files and items, each with its subtree.
+delete.file.collection-items	DeleteMany	collections.go:284	F	ad5d2bf9b317	Requires ids, deletes collection files and items with their subtrees
 -	MoveItems	collections.go:300	d	3fd94e580002	MoveItems(args CollectionsMoveItemsArgs) (map[string]string, error); MoveItems moves requests and folders with subtrees
 -	ReorderCollections	collections.go:318	s	16df96186ec0	ReorderCollections(args CollectionsReorderCollectionsArgs) error
--	apiFilesErr	collections.go:330	d	dedb8644ca99	apiFilesErr(err error) error; apiFilesErr maps a write failure: missing row or item is E_NOT_FOUND, a broken or refused
--	importWarningDetail	collections.go:382	s	0236faee7328	importWarningDetail(kind string, n int) string
--	Import	collections.go:448	d	2e745022c5cc	Import(args CollectionsImportArgs) (ImportResult, error); Import parses and writes each file: a collection in one transa
+map-error.error.api-files	apiFilesErr	collections.go:330	F	dedb8644ca99	Maps API file write failures to not-found, bad request with line, or conflict codes
+format.i18n-text.import-warning	importWarningDetail	collections.go:382	F	0236faee7328	Picks translated text for a Postman import warning kind with its count
+load.file.collection-import	Import	collections.go:448	F	2e745022c5cc	Parses each path, writes collections and environments, reports per-file results, emits changes
 -	importErrorMessage	collections.go:483	s	35ceb4d888c4	importErrorMessage(err error) string
--	importFile	collections.go:499	s	57d19e76404b	importFile(path string) (importedFile, error)
--	importEnvironment	collections.go:520	s	b83146daa8f3	importEnvironment(env *postman.Environment) (*EnvironmentImportReport, error)
+parse.file.postman	importFile	collections.go:499	F	57d19e76404b	Opens host file and parses it as Postman collection or environment
+save.env.postman-environment	importEnvironment	collections.go:520	F	b83146daa8f3	Writes imported environment file, looks up its row id, reports unset secrets
 -	importCollection	collections.go:556	s	047b90d5eff9	importCollection(tree *postman.Tree) (importedFile, error)
--	writeExportFile	collections.go:597	d	60d1a1b1cdd1	writeExportFile(path string, write func(io.Writer) error) error; writeExportFile writes atomically beside the target and
--	Export	collections.go:623	d	8d130bb3e5d3	Export(args CollectionsExportArgs) (ExportReport, error); Export writes the collection at path as Collection v2.1 JSON.
+write.file.atomic-replace	writeExportFile	collections.go:597	F	60d1a1b1cdd1	Writes via temp file beside target, renaming only on full success
+encode.json.postman-collection	Export	collections.go:623	F	8d130bb3e5d3	Loads collection tree, writes it as Collection v2.1 JSON at path atomically
 -	IsConfigSyncKey	configsync.go:21	d	1c5a1999c1a2	IsConfigSyncKey(key string) bool; IsConfigSyncKey reports whether key names the shared-config review window.
 -	Forget	configsync.go:43	d	8ff56de22889	Forget(key string); Forget drops the review window's key when it closes.
--	syncErr	configsync.go:51	s	5ab7d641731e	syncErr(err error) error
+map-error.error.config-sync	syncErr	configsync.go:51	F	5ab7d641731e	Maps config sync errors to translated wire codes, others to internal
 -	syncResult	configsync.go:76	s	d13ce6f5198f	syncResult(v T, err error) (T, error)
 -	Status	configsync.go:126	s	9938cd629118	Status() (configsync.Status, error)
 -	SetRepo	configsync.go:128	s	bcfdf2e2ab38	SetRepo(args ConfigSyncSetRepoArgs) (configsync.Status, error)
@@ -77,39 +78,39 @@
 -	IsReviewWindow	configsync.go:170	d	a59be43873da	IsReviewWindow(args ConfigSyncWindowArgs) (bool, error); IsReviewWindow reports whether windowKey is the shared-config r
 -	OpenReview	configsync.go:178	d	0d238da7fda8	OpenReview() error; OpenReview opens the review window, or focuses the one already open.
 -	CloseReview	configsync.go:181	d	81213851b04e	CloseReview() error; CloseReview closes the review window, if open.
--	open	configsync.go:191	s	e941bb785928	open()
--	View	connectionconfig.go:46	s	a8fc9a654f49	View() (connfiles.View, error)
+open.window.config-sync-review	open	configsync.go:191	F	e941bb785928	Opens or focuses the single config sync review window and sets its title
+load.config.connection-view	View	connectionconfig.go:46	F	a8fc9a654f49	Returns connection config files view, wrapping failure as internal
 -	File	connectionconfig.go:54	s	4c5cadc8b75e	File(args ConnectionFileArgs) (connfiles.FileDetail, error)
 -	SaveFile	connectionconfig.go:67	d	7822cf32233a	SaveFile(args ConnectionSaveFileArgs) (connfiles.FileDetail, error); SaveFile writes the text, saving invalid text too w
--	DeleteFile	connectionconfig.go:82	d	4fbef01b577b	DeleteFile(args ConnectionFileArgs) error; DeleteFile removes a file that never held a valid connection; others use Conn
+delete.file.connection-config	DeleteFile	connectionconfig.go:82	F	4fbef01b577b	Removes a file that never held a valid connection; one that did is bad request
 -	Form	connectionconfig.go:104	d	277f93cdbb9a	Form(args ConnectionFormArgs) (configfs.FormResult, error); Form applies the form's edits to the draft and decodes it, w
 -	validSecret	connectionconfig.go:118	s	47e56f4ad9f5	validSecret(kind, name string) error
 -	SetSecret	connectionconfig.go:130	d	37817e5ce185	SetSecret(args ConnectionSecretArgs) (connfiles.View, error); SetSecret seals one secret value under name; a store that
--	EmitConnectionChanges	connectionconfig.go:152	d	38af11642ba3	EmitConnectionChanges(e appcore.Emitter, masks *maskrules.Service, review *maskreview.Service, ch connfiles.Changes); Em
--	List	connections.go:14	s	87ee9a38d246	List() ([]model.ConnectionSummary, error)
--	Create	connections.go:21	s	e8ad6fcccb22	Create(input ConnectionsCreateArgs) (model.ConnectionSummary, error)
--	UpdateCredentials	connections.go:35	d	6a5ef8d7fb3e	UpdateCredentials(args ConnectionsCredentialsArgs) error; UpdateCredentials edits the file's username and seals the pass
--	Duplicate	connections.go:46	s	007dd2607753	Duplicate(args ConnectionsIDArgs) (model.ConnectionSummary, error)
--	Delete	connections.go:53	s	d384086571e2	Delete(args ConnectionsIDArgs) error
+publish.event-bus.connection-changes	EmitConnectionChanges	connectionconfig.go:152	F	38af11642ba3	Invalidates mask caches, emits mask, review, DDL and file-change events for changed connections
+list.connection.summaries	List	connections.go:14	F	87ee9a38d246	Passes through to connection service list
+build.connection.new	Create	connections.go:21	F	e8ad6fcccb22	Passes create args to connection service
+save.credential.connection	UpdateCredentials	connections.go:35	F	6a5ef8d7fb3e	Requires id, edits username and seals password; a live connection reconnects
+clone.connection.duplicate	Duplicate	connections.go:46	F	007dd2607753	Requires id, duplicates a connection
+delete.connection.by-id	Delete	connections.go:53	F	d384086571e2	Requires id, removes a connection
 -	Reorder	connections.go:64	s	50bbf0f5e26f	Reorder(args ConnectionsReorderArgs) ([]model.ConnectionSummary, error)
--	Reveal	connections.go:78	d	6c6761344df8	Reveal(args ConnectionsRevealArgs) connections.RevealResult; Reveal never errors: undecryptable secrets, declined prompt
--	Test	connections.go:87	d	481d565c24e9	Test(args ConnectionsIDArgs) connections.TestResult; Test never errors: failure comes back inside TestResult; it tests t
--	Connect	connections.go:95	s	92290b1abd76	Connect(args ConnectionsIDArgs) (model.ConnectionState, error)
--	Disconnect	connections.go:102	s	ebe50b9eb760	Disconnect(args ConnectionsIDArgs) (model.ConnectionState, error)
--	States	connections.go:109	s	1bef95217573	States() ([]model.ConnectionState, error)
+decrypt.secret.connection-reveal	Reveal	connections.go:78	F	6c6761344df8	Reveals connection secrets; errors, declines and needed confirms come back as outcome
+connect.connection.test-saved	Test	connections.go:87	F	481d565c24e9	Tests saved connection file; failure returned inside result, never as error
+connect.connection.open	Connect	connections.go:95	F	92290b1abd76	Requires id, connects a saved connection
+close.connection.disconnect	Disconnect	connections.go:102	F	ebe50b9eb760	Requires id, disconnects a live connection
+list.connection.states	States	connections.go:109	F	1bef95217573	Returns live states of all connections
 -	SecretsStatus	connections.go:121	d	ac8829060ce2	SecretsStatus() (SecretStorageStatus, error); SecretsStatus reports the Keychain-backed cipher's status; secrets.Status
 -	TestConnectionsServiceRejectsBareID	connections_test.go:14	d	ec9342bc4ad5	TestConnectionsServiceRejectsBareID(t *testing.T); ConnectionsService id-taking methods must reject a bare id before tou
--	Explain	console.go:39	d	ffb1bf38459c	Explain(args ConsoleExplainArgs) (ConsoleExplainResult, error); Explain composes, runs and parses EXPLAIN through the sa
--	kindOf	console.go:96	s	1d487aad089e	kindOf(connectionID string) (string, error)
+parse.query.explain-plan	Explain	console.go:39	F	ffb1bf38459c	Composes, runs and parses EXPLAIN through the execute seam with op log and throttling
+search.connection.kind-by-id	kindOf	console.go:96	F	1d487aad089e	Scans connection list for id, returns its kind or not-found
 -	unreadablePlan	console.go:109	s	72ca9597d8f3	unreadablePlan(connectionID string, err error) error
 -	wrapAdapterErr	console.go:116	d	9233a46b7a98	wrapAdapterErr(err error) error; wrapAdapterErr keeps an engine error's code (E_CANCELLED, E_ENGINE_DOWN, E_QUERY): the
 -	Publish	customscripts.go:33	d	7bfebbdde283	Publish(emit appevent.Emitter, snap scripts.Snapshot); Publish emits the latest snapshot on ChannelCustomScriptsChanged.
 -	List	customscripts.go:37	s	07a3a90efc8a	List() (scripts.Snapshot, error)
--	Create	customscripts.go:39	s	dd1b8002e3cd	Create(args CustomScriptsCreateArgs) (scripts.CustomScript, error)
--	Delete	customscripts.go:43	s	39b3a5187ddf	Delete(args CustomScriptsDeleteArgs) error
--	File	customscripts.go:47	s	07493d5e2099	File(args CustomScriptsFileArgs) (scripts.FileView, error)
--	SaveFile	customscripts.go:51	s	14c758a7e4c9	SaveFile(args CustomScriptsSaveFileArgs) (scripts.FileView, error)
--	SetSecrets	customscripts.go:55	s	c9f082fd128a	SetSecrets(args CustomScriptsSetSecretsArgs) (scripts.CustomScript, error)
+build.record.custom-script	Create	customscripts.go:39	F	dd1b8002e3cd	Passes create args to the custom scripts store
+delete.record.custom-script	Delete	customscripts.go:43	F	39b3a5187ddf	Passes delete args to the custom scripts store
+read.file.custom-script	File	customscripts.go:47	F	07493d5e2099	Returns a custom script's file view
+save.file.custom-script	SaveFile	customscripts.go:51	F	14c758a7e4c9	Saves a custom script's file text
+save.secret.custom-script	SetSecrets	customscripts.go:55	F	c9f082fd128a	Stores secrets for a custom script
 -	SetScheduleTarget	customscripts.go:59	s	e7068e9125a1	SetScheduleTarget(args CustomScriptsSetScheduleTargetArgs) (scripts.CustomScript, error)
 -	Reorder	customscripts.go:63	s	22451f6aa41b	Reorder(args CustomScriptsReorderArgs) error
 -	ReorderCollections	customscripts.go:67	s	6aebb07d8e89	ReorderCollections(args CustomScriptsReorderCollectionsArgs) error
@@ -117,147 +118,154 @@
 -	Move	customscripts.go:75	s	87b8df6dc75a	Move(args CustomScriptsMoveArgs) error
 -	RenameCollection	customscripts.go:77	s	c11bddf47a04	RenameCollection(args CustomScriptsRenameCollectionArgs) error
 -	DeleteCollection	customscripts.go:81	s	4f211f2c8fc8	DeleteCollection(args CustomScriptsDeleteCollectionArgs) error
--	Scan	datagrip.go:22	d	3d0398e7504a	Scan(args DataGripScanArgs) (datagrip.Preview, error); Scan is first step — file reads only, never a credential store.
+read.file.datagrip-project	Scan	datagrip.go:22	F	3d0398e7504a	Requires path, previews DataGrip data sources from files only; bad project is bad request
 -	Create	datagrip.go:44	s	472d1f3fad18	Create(in datagrip.CreatorInput) (model.ConnectionSummary, error)
--	Import	datagrip.go:50	d	d82f80e33065	Import(args DataGripImportArgs) (datagrip.Report, error); Import re-parses, fetches and decrypts each selected row's pas
+build.connection.datagrip-import	Import	datagrip.go:50	F	d82f80e33065	Re-parses project, decrypts selected passwords once, creates connections through adapter
 -	NewDbMcpService	dbmcp.go:63	s	639fafdcf6e8	NewDbMcpService(deps appcore.Deps, installer harness.MCPInstaller, approvals *dbmcp.ApprovalBroker) *DbMcpService
--	serverConfig	dbmcp.go:117	d	a7f1953e188c	serverConfig(port int) dbmcp.Config; serverConfig is shared by both instances; the external adds Token, the session pool
+build.config.db-mcp-server	serverConfig	dbmcp.go:117	F	a7f1953e188c	Assembles shared Studio MCP server config from service deps
 -	NewDbMcpSessions	dbmcp.go:144	d	05974e91d5db	NewDbMcpSessions(s *DbMcpService) *dbmcp.SessionPool; NewDbMcpSessions returns the pool for db_mcp steps; a package func
--	Status	dbmcp.go:164	s	d26bf34f6bd1	Status() DbMcpStatus
--	dbMcpTokenProviderFor	dbmcp.go:170	d	421e34462265	dbMcpTokenProviderFor(home string, mint bool) dbmcp.TokenProvider; dbMcpTokenProviderFor implements dbmcp.TokenProvider:
+load.record.db-mcp-status	Status	dbmcp.go:164	F	d26bf34f6bd1	Returns embedded Studio MCP server status
+build.credential.token-provider	dbMcpTokenProviderFor	dbmcp.go:170	F	421e34462265	Returns provider that remints or loads-or-mints token, keeping helper token file in sync
 -	remintDbMcpToken	dbmcp.go:198	d	aec41160f258	remintDbMcpToken(path, helperPath string) (mcpauth.Record, string, bool, error); remintDbMcpToken persists the record (h
--	helperTokenMatchesRecord	dbmcp.go:212	s	73b6c45627b6	helperTokenMatchesRecord(helperPath string, rec mcpauth.Record) bool
+match.credential.helper-token	helperTokenMatchesRecord	dbmcp.go:212	G	73b6c45627b6	Loads helper token file and verifies it against token record; false on any failure
 -	helperTokenValid	dbmcp.go:222	d	0215807ac611	helperTokenValid(srv *dbmcp.Server) bool; helperTokenValid gates Command/Install on the mirror verifying against the rec
--	explainThreshold	dbmcp.go:229	d	911b48ca127c	explainThreshold() int; explainThreshold reads dbmcp.Config.ExplainThreshold fresh each call, as a stale one would mis-f
+load.setting.expensive-query-rows	explainThreshold	dbmcp.go:229	F	911b48ca127c	Reads expensive-query row threshold fresh from settings, falling back to default
 -	previewResponses	dbmcp.go:240	d	88156c8406fb	previewResponses() bool; previewResponses reads dbmcp.Config.PreviewResponses fresh each call; a read failure fails clos
 -	execTool	dbmcp.go:251	d	87910a8c314b	execTool() bool; execTool reads dbmcp.ExecConfig.Enabled fresh each call; a read failure fails closed: the tool is not l
 -	execUnknown	dbmcp.go:261	d	486825f5bfa4	execUnknown() string; execUnknown is dbmcp.ExecConfig.Unknown's real backend; a read failure denies.
 -	execDockerContexts	dbmcp.go:271	d	5547dc356f48	execDockerContexts() (map[string]string, error); execDockerContexts maps docker context names to their endpoint hosts.
 -	execReview	dbmcp.go:286	s	08bff273cb34	execReview() map[string]execcmd.ReviewClasses
--	execConfig	dbmcp.go:300	s	023b6737ef11	execConfig() *dbmcp.ExecConfig
--	startIfEnabled	dbmcp.go:318	d	07411fe5550f	startIfEnabled(); startIfEnabled is the boot call: failure is logged, never fatal.
+build.config.db-mcp-exec	execConfig	dbmcp.go:300	F	023b6737ef11	Assembles exec tool config when env, router and op log exist, else nil
+spawn.process.db-mcp-boot	startIfEnabled	dbmcp.go:318	F	07411fe5550f	Boot start of Studio MCP server when its setting is on; failure logged, never fatal
 -	stop	dbmcp.go:328	s	43e0c014cd61	stop()
 -	StartDbMcpIfEnabled	dbmcp.go:334	d	01d49a6fe9b3	StartDbMcpIfEnabled(s *DbMcpService); StartDbMcpIfEnabled and StopDbMcp are main.go's boot and shutdown hooks, package-l
 -	StopDbMcp	dbmcp.go:335	s	213012a64a53	StopDbMcp(s *DbMcpService)
--	SetEnabled	dbmcp.go:344	d	6a3e65765872	SetEnabled(args DbMcpSetEnabledArgs) (DbMcpStatus, error); SetEnabled patches the settings leaf and starts or stops the
--	Regenerate	dbmcp.go:362	d	911aac9f9103	Regenerate() DbMcpStatus; Regenerate mints a fresh token for the running instance without touching setting or lifecycle;
+toggle.setting.db-mcp-enabled	SetEnabled	dbmcp.go:344	F	6a3e65765872	Patches enabled setting, emits change, starts or stops instance in one call
+generate.credential.db-mcp-token	Regenerate	dbmcp.go:362	F	911aac9f9103	Mints fresh token for running instance, saving record and helper token; no-op when stopped
 -	toWireDbMcpInstallResult	dbmcp.go:395	s	185596ea5084	toWireDbMcpInstallResult(r harness.InstallResult) DbMcpInstallResult
--	InstallAgent	dbmcp.go:400	d	c0624f9a7acd	InstallAgent(ctx context.Context) DbMcpInstallResult; InstallAgent never returns a Go error, matching MCPInstaller.Insta
--	PendingResponse	dbmcp.go:443	d	001700a90181	PendingResponse(args DbMcpApprovalArgs) (DbMcpPendingResponse, error); PendingResponse returns the exact text the AI cli
+register.config.agent-mcp	InstallAgent	dbmcp.go:400	F	c0624f9a7acd	Installs Studio MCP into AI agent config when server runs with valid helper token
+load.message.pending-approval	PendingResponse	dbmcp.go:443	F	001700a90181	Returns exact text AI client gets if user sends request's result; not-found once resolved
 -	AgentAPIGlobals	dbmcp_api.go:13	d	14732a56146a	AgentAPIGlobals(settings *repos.SettingsRepo) func() (agentapi.Globals, error); AgentAPIGlobals reads the user's API set
--	ExecRuleSet	dbmcp_api.go:25	d	0a41b71770a2	ExecRuleSet(settings *repos.SettingsRepo) (execrules.Set, error); ExecRuleSet reads the user's exec rules and defaults,
+load.config.exec-rules	ExecRuleSet	dbmcp_api.go:25	F	0a41b71770a2	Reads and compiles exec rules, failing closed on unreadable settings or rules
 -	AgentAPIAccess	dbmcp_api.go:38	d	6b1f2f891951	AgentAPIAccess(settings *repos.SettingsRepo) func() (execrules.HTTPPolicy, error); AgentAPIAccess is the curl view of th
--	ExecTools	dbmcp_exec.go:40	d	8fb2052cc70a	ExecTools(ctx context.Context, _ ExecToolsArgs) (ExecToolsResult, error); ExecTools lists exec CLIs with install status
+list.process.exec-cli-tools	ExecTools	dbmcp_exec.go:40	F	8fb2052cc70a	Probes exec CLIs concurrently via version command, returns install status and rules
 -	effectNames	dbmcp_exec.go:65	s	d33087c3ce13	effectNames(es []execcmd.Effect) []string
--	Record	dbmcp_exec.go:79	d	0d37178d3ddb	Record(ctx context.Context, note execcmd.OpNote, fn func(context.Context) error) error; Record implements execcmd.Record
--	RunningExec	dbmcp_exec.go:117	d	2175cf7603fc	RunningExec(taskID string) []dbmcp.ExecOp; RunningExec implements dbmcp.ExecOpsControl.
+log.process.exec-op	Record	dbmcp_exec.go:79	F	0d37178d3ddb	Runs exec inside an op log entry with origin, command and cancel, finishing with result
+list.process.running-exec	RunningExec	dbmcp_exec.go:117	F	2175cf7603fc	Lists cancellable running exec ops for a task
 -	StopExec	dbmcp_exec.go:128	d	5b8350e46253	StopExec(id string) bool; StopExec implements dbmcp.ExecOpsControl.
--	exposedScripts	dbmcp_scripts.go:15	d	0114ae090a12	exposedScripts(repo *scripts.Repo) ([]scripts.CustomScript, error); exposedScripts lists the MCP-enabled normal scripts
+filter.list.mcp-scripts	exposedScripts	dbmcp_scripts.go:15	F	0114ae090a12	Keeps MCP-enabled normal scripts in panel order
 -	isExposed	dbmcp_scripts.go:30	d	91f2e7a73ccf	isExposed(repo *scripts.Repo, scriptID string) (bool, error); isExposed reports whether a script is an MCP-enabled norma
 -	NewScriptControl	dbmcp_scripts.go:42	d	be483c314a9b	NewScriptControl(svc *scriptruns.Service) dbmcp.ScriptControl; NewScriptControl adapts the script-run service to dbmcp's
--	Exposed	dbmcp_scripts.go:46	s	95894e861116	Exposed() ([]dbmcp.ExposedScript, error)
+list.record.exposed-scripts	Exposed	dbmcp_scripts.go:46	F	95894e861116	Maps MCP-exposed scripts to tool descriptors with params
 -	approvalValues	dbmcp_scripts.go:66	d	25ed5d592798	approvalValues(env []scriptruns.EnvVar, params bool) []dbmcp.ApprovalValue; approvalValues maps env entries to approval
 -	Plan	dbmcp_scripts.go:82	s	a7b5bbdfd64d	Plan(scriptID string, params map[string][]string) (dbmcp.ScriptPlan, error)
 -	Start	dbmcp_scripts.go:93	s	6f60378b9074	Start(scriptID string, params map[string][]string, hash string) (string, error)
 -	scriptRunOf	dbmcp_scripts.go:101	s	49678bdf19d8	scriptRunOf(r scriptruns.Run) dbmcp.ScriptRun
--	Run	dbmcp_scripts.go:112	s	47a225207c91	Run(runID string) (dbmcp.ScriptRun, bool, error)
+load.record.script-run	Run	dbmcp_scripts.go:112	F	47a225207c91	Loads a script run; missing row is a not-found flag, not an error
 -	Wait	dbmcp_scripts.go:123	s	206bec68706b	Wait(ctx context.Context, runID string) (dbmcp.ScriptRun, error)
--	Log	dbmcp_scripts.go:131	s	dca4b5db71c1	Log(runID string, q dbmcp.ScriptLogQuery) (dbmcp.ScriptLog, error)
+read.log.script-run	Log	dbmcp_scripts.go:131	F	dca4b5db71c1	Queries a run's log slice, maps chunks to lines
 -	NewScriptRunControl	dbmcp_scripts.go:147	d	96e4133d16b9	NewScriptRunControl(svc *scriptruns.Service) dbmcp.ScriptRunControl; NewScriptRunControl adapts the script-run service t
--	Live	dbmcp_scripts.go:151	s	f7e285e1823c	Live() ([]dbmcp.LiveRun, error)
+list.process.live-script-runs	Live	dbmcp_scripts.go:151	F	f7e285e1823c	Lists live runs of MCP-exposed scripts
 -	Stop	dbmcp_scripts.go:173	s	313eb2806d1d	Stop(id string) error
--	Tables	dbmcp_tables.go:12	d	a6a989f244d5	Tables(ctx context.Context, args ConnectionsIDArgs) (dbmcp.TablesListing, error); Tables lists a connection's live table
+list.schema.live-tables	Tables	dbmcp_tables.go:12	F	a6a989f244d5	Lists a connection's live tables, views and collections for the MCP allow list
 -	TestDbMcpTokenProviderForRemintsOnMissingHelperFile	dbmcp_test.go:9	s	21eda76b7512	TestDbMcpTokenProviderForRemintsOnMissingHelperFile(t *testing.T)
 -	TestDbMcpTokenProviderForRemintsOnMismatchedHelperFile	dbmcp_test.go:41	d	7e08e616a177	TestDbMcpTokenProviderForRemintsOnMismatchedHelperFile(t *testing.T); A helper file whose plaintext does not verify agai
 -	TestDbMcpTokenProviderForKeepsMatchingHelperFile	dbmcp_test.go:73	d	c841a944fff2	TestDbMcpTokenProviderForKeepsMatchingHelperFile(t *testing.T); TestDbMcpTokenProviderForKeepsMatchingHelperFile is the
 -	NewEvents	events.go:103	s	25742d9e2635	NewEvents(e appevent.Emitter) *Events
 -	AttachMetrics	events.go:107	s	151a8d8d863c	AttachMetrics(m *metrics.Ticker) (detach func())
--	AttachOpLog	events.go:115	d	af7de640cec3	AttachOpLog(l *oplog.Log) (detach func()); AttachOpLog broadcasts every op record change to all windows; background chan
+subscribe.event-bus.op-log	AttachOpLog	events.go:115	F	af7de640cec3	Broadcasts every op record update and coalesced batch to all windows; returns detach
 -	AttachApprovals	events.go:127	s	69bbebf594cf	AttachApprovals(q *approvals.Queue) (detach func())
 -	Status	filehandlers.go:17	d	196593940808	Status() (filehandlers.StatusResult, error); Status reads the live handler of every associated extension.
--	Set	filehandlers.go:26	d	040ebbe1b98e	Set(args filehandlers.SetArgs) (filehandlers.SetResult, error); Set makes Kira Space (On) or the previous app (off) the
+register.setting.file-handler	Set	filehandlers.go:26	F	040ebbe1b98e	Makes app or previous app default for extensions; unsupported is contract error
 -	SaveFile	files.go:56	s	9da654219515	SaveFile(req SaveFileRequest) (string, error)
 -	OpenFile	files.go:57	s	5760b4301417	OpenFile(req OpenFileRequest) (string, error)
 -	OpenFiles	files.go:58	s	57614a877f10	OpenFiles(req OpenFilesRequest) ([]string, error)
 -	OpenDirectory	files.go:59	s	63a291f6355a	OpenDirectory(req OpenDirectoryRequest) (string, error)
--	ChooseSave	files.go:68	d	8e3190275bbb	ChooseSave(args FilesChooseSaveArgs) (FilesChooseSaveResult, error); ChooseSave takes filepath.Base of the suggested nam
--	ChooseOpen	files.go:85	s	080ce57110b0	ChooseOpen(args FilesChooseOpenArgs) (FilesChooseOpenResult, error)
--	ChooseOpenMany	files.go:109	s	807bd0009313	ChooseOpenMany(args FilesChooseOpenArgs) (FilesChooseOpenManyResult, error)
--	ChooseFolder	files.go:142	s	d133620de85e	ChooseFolder(args FilesChooseFolderArgs) (FilesChooseFolderResult, error)
--	wailsFilter	files.go:157	d	297d0e7b527e	wailsFilter(filters []FileFilter) (name, pattern string, ok bool); wailsFilter flattens per-group filters into the one e
+open.dialog.save-file	ChooseSave	files.go:68	F	8e3190275bbb	Opens save dialog in downloads with base name of the suggestion
+open.dialog.open-file	ChooseOpen	files.go:85	F	080ce57110b0	Opens single-file dialog with flattened filters, stats chosen file
+open.dialog.open-files	ChooseOpenMany	files.go:109	F	807bd0009313	Opens multi-file dialog with flattened filters, stats chosen files
+open.dialog.choose-folder	ChooseFolder	files.go:142	F	d133620de85e	Opens directory dialog, reports chosen path or cancel
+build.glob.open-panel-filter	wailsFilter	files.go:157	G	297d0e7b527e	Flattens per-group extension filters into one name and pattern
 -	downloadsDir	files.go:177	d	55c072483e3f	downloadsDir() string; downloadsDir substitutes Electron's downloads path; Wails' EnvironmentManager has no path API.
 -	SaveFile	files_test.go:25	s	8fdcb7d8a09a	SaveFile(req bridge.SaveFileRequest) (string, error)
 -	OpenFile	files_test.go:30	s	f39f9148255e	OpenFile(req bridge.OpenFileRequest) (string, error)
 -	OpenFiles	files_test.go:35	s	f52e7f2b596e	OpenFiles(bridge.OpenFilesRequest) ([]string, error)
 -	OpenDirectory	files_test.go:37	s	aa1aa3377d90	OpenDirectory(req bridge.OpenDirectoryRequest) (string, error)
 -	TestWailsFilterTranslation	files_test.go:44	d	bff323049158	TestWailsFilterTranslation(t *testing.T); Wails' open panel takes one flattened extension set matching a literal ".<ext>
--	List	filters.go:23	s	e0dec88eaf09	List(args FiltersListArgs) (model.TreeVisibility, error)
--	Replace	filters.go:41	d	fb75d457b2e3	Replace(args FiltersReplaceArgs) (model.TreeVisibility, error); Replace writes the whole visibility set into the file's
--	uniqueNonBlank	filters.go:52	s	17389d821179	uniqueNonBlank(in []string) []string
+load.config.tree-visibility	List	filters.go:23	F	e0dec88eaf09	Requires connection id, returns its tree visibility from the connection file
+save.config.tree-visibility	Replace	filters.go:41	F	fb75d457b2e3	Writes deduped non-blank hidden kinds and paths into the file's tree section
+filter.list.unique-non-blank	uniqueNonBlank	filters.go:52	G	17389d821179	Drops blank and repeated strings, keeping first-seen order
 -	Pending	gitcredential.go:11	s	de2e9f1774c7	Pending() gitcred.Snapshot
 -	Provide	gitcredential.go:12	s	bf3be3783623	Provide(requestID string, secret *string) bool
 -	Subscribe	gitcredential.go:13	s	f704feb96393	Subscribe(fn func(gitcred.Snapshot)) (unsubscribe func())
--	toWirePrompts	gitcredential.go:32	s	3bf73b202503	toWirePrompts(snap gitcred.Snapshot) []GitCredentialPrompt
--	Pending	gitcredential.go:42	s	0a6a5d978978	Pending() []GitCredentialPrompt
--	Provide	gitcredential.go:54	d	75f58df4b11d	Provide(args GitCredentialProvideArgs) (bool, error); Provide reports whether the prompt was still waiting; a stale or r
+convert.list.git-credential-prompts	toWirePrompts	gitcredential.go:32	F	3bf73b202503	Maps relay snapshot to wire prompt rows
+list.credential.pending-prompts	Pending	gitcredential.go:42	F	0a6a5d978978	Returns git credential prompts still waiting
+write.credential.prompt-answer	Provide	gitcredential.go:54	F	75f58df4b11d	Requires request id, passes secret to waiting prompt; false when stale
 -	AttachGitCredentialPush	gitcredential.go:63	d	ef114f1e1e48	AttachGitCredentialPush(s *GitCredentialService) (unsubscribe func()); AttachGitCredentialPush broadcasts every relay ch
--	ServeGitGraph	gitgraph.go:19	d	5bb8ebfa876c	ServeGitGraph(ctx context.Context, windows *GitWindows, conn StreamSession); ServeGitGraph runs the graph data plane for
--	OpenChangeRequestURL	githost.go:27	d	95a299dcfc88	OpenChangeRequestURL(args OpenChangeRequestURLArgs) error; OpenChangeRequestURL refuses any URL no provider accepts: mac
--	Providers	githost.go:41	d	af80a3c47d7c	Providers() githost.Providers; Providers lists every registered code host provider, for naming it in the UI.
--	Tools	githost.go:50	d	616c0978e152	Tools(ctx context.Context, args ToolsArgs) (ToolsResult, error); Tools probes every code host CLI concurrently; Refresh
+stream.stream-chunk.git-graph	ServeGitGraph	gitgraph.go:19	F	5bb8ebfa876c	Serves graph data plane on one connection, routing open frames to window handlers
+open.url.change-request	OpenChangeRequestURL	githost.go:27	F	95a299dcfc88	Refuses URLs no provider accepts as change request, then opens in browser
+list.remote.host-providers	Providers	githost.go:41	F	af80a3c47d7c	Lists every registered code host provider for UI naming
+list.process.host-cli-tools	Tools	githost.go:50	F	616c0978e152	Probes every code host CLI concurrently; refresh bypasses cache
 -	nonNil	githost.go:83	s	aace59a45c86	nonNil(s []string) []string
 -	Run	githost_test.go:16	s	cd7694ba3710	Run(_ context.Context, _ string, _ github.Spec) (github.Result, error)
 -	Locate	githost_test.go:22	s	6f566942a097	Locate(string) (string, []string, bool)
--	OpenURL	githost_test.go:31	s	7a8cf0b896f5	OpenURL(url string) error
+mock.url.browser-open	OpenURL	githost_test.go:31	G	7a8cf0b896f5	Records the opened URL and counts calls
 -	registryKnowing	githost_test.go:37	s	ecc2bbb9b6d2	registryKnowing(hosts ...string) *gitsession.Registry
 -	TestGitHostService_OpenChangeRequestURL	githost_test.go:45	s	8a5f51bb605f	TestGitHostService_OpenChangeRequestURL(t *testing.T)
 -	defaultHosts	githost_test.go:112	s	03f40d6ad6fc	defaultHosts() *gitsession.Registry
 -	NewGitService	gitservice.go:21	s	36b10f12aecf	NewGitService(windows *GitWindows) *GitService
--	callGit	gitservice.go:25	d	a29f5f15e62a	callGit(ctx context.Context, windows *GitWindows, key, method string, params any) (T, error); callGit runs one gitrpc re
--	AppInit	gitservice.go:122	d	843d96209f87	AppInit(ctx context.Context, a GitAppInitArgs) (gitrpc.AppInitResult, error); AppInit answers app.init: contract version
--	RepoOpen	gitservice.go:126	s	696c2e376d0b	RepoOpen(ctx context.Context, a GitRepoOpenArgs) (gitrpc.RepoOpenResult, error)
--	RepoClose	gitservice.go:130	s	0814487b9922	RepoClose(ctx context.Context, a GitRepoCloseArgs) (struct{}, error)
--	StatusGet	gitservice.go:134	s	3a0db6a48f44	StatusGet(ctx context.Context, a GitStatusGetArgs) (gitpreflight.StatusSummary, error)
--	RefsList	gitservice.go:138	s	2b7343571a1c	RefsList(ctx context.Context, a GitRefsListArgs) (gitsession.RefsResult, error)
+dispatch.ipc-call.gitrpc	callGit	gitservice.go:25	F	a29f5f15e62a	Marshals params, runs one gitrpc request on the window's conn, decodes typed answer
+load.config.git-app-init	AppInit	gitservice.go:122	F	843d96209f87	Asks window's git conn for contract version, discovery status and date format
+open.directory.git-repo	RepoOpen	gitservice.go:126	F	696c2e376d0b	Opens a repo on the window's git conn
+close.directory.git-repo	RepoClose	gitservice.go:130	F	0814487b9922	Closes a repo on the window's git conn
+load.record.git-status	StatusGet	gitservice.go:134	F	3a0db6a48f44	Returns working tree status summary over gitrpc
+list.git-ref.refs	RefsList	gitservice.go:138	F	2b7343571a1c	Lists repo refs over gitrpc
 -	CommitDetail	gitservice.go:142	s	2520bf0e49a2	CommitDetail(ctx context.Context, a GitCommitDetailArgs) (porcelain.CommitDetail, error)
--	CommitFileDiff	gitservice.go:146	s	18be1009871b	CommitFileDiff(ctx context.Context, a GitCommitFileDiffArgs) (gitsession.FileDiffResult, error)
+read.git-diff.commit-file	CommitFileDiff	gitservice.go:146	F	18be1009871b	Returns one file's diff within a commit over gitrpc
 -	WorkingDetail	gitservice.go:150	s	18513aa0e8eb	WorkingDetail(ctx context.Context, a GitWorkingDetailArgs) (gitrpc.WorkingDetailResult, error)
--	FileRead	gitservice.go:154	s	b95e8e5c9478	FileRead(ctx context.Context, a GitFileReadArgs) (gitsession.BlobResult, error)
--	FileGoToTarget	gitservice.go:158	s	81968ea6daf3	FileGoToTarget(ctx context.Context, a GitFileGoToTargetArgs) (gitsession.GoToTarget, error)
+read.file.git-blob	FileRead	gitservice.go:154	F	b95e8e5c9478	Reads a file blob at a revision over gitrpc
+resolve.path.go-to-target	FileGoToTarget	gitservice.go:158	F	81968ea6daf3	Resolves a go-to target for a file location over gitrpc
 -	BlameLine	gitservice.go:162	s	23b06493bf52	BlameLine(ctx context.Context, a GitBlameLineArgs) (porcelain.BlameLine, error)
--	SearchRun	gitservice.go:166	s	8053d4651d1b	SearchRun(ctx context.Context, a GitSearchRunArgs) (gitrpc.SearchRunResult, error)
--	RepoSettingsGet	gitservice.go:170	s	3d0e9af0c3a0	RepoSettingsGet(ctx context.Context, a GitRepoSettingsGetArgs) (gitrpc.RepoSettingsSnapshot, error)
--	RepoSettingsSet	gitservice.go:176	d	88e4ca5c384f	RepoSettingsSet(ctx context.Context, a GitRepoSettingsSetArgs) (gitrpc.RepoSettingsSnapshot, error); RepoSettingsSet ans
--	GraphStatus	gitservice_graph.go:16	d	ed17469182a4	GraphStatus(ctx context.Context, a GitGraphStatusArgs) (gitrpc.GraphStatusResult, error); GraphStatus answers graph.stat
--	GraphLoadMore	gitservice_graph.go:27	d	f1e4233c458e	GraphLoadMore(ctx context.Context, a GitGraphLoadMoreArgs) (gitrpc.GraphLoadMoreResult, error); GraphLoadMore answers gr
--	GraphRefresh	gitservice_graph.go:38	d	b9b3066affeb	GraphRefresh(ctx context.Context, a GitGraphRefreshArgs) (gitrpc.GraphRefreshResult, error); GraphRefresh answers graph.
--	GraphReportFailure	gitservice_graph.go:49	d	ddeae1b662bf	GraphReportFailure(ctx context.Context, a GitGraphReportFailureArgs) (struct{}, error); GraphReportFailure answers graph
--	ResetWindow	gitservice_graph.go:60	d	0995bedd4e01	ResetWindow(_ context.Context, a GitResetWindowArgs) (struct{}, error); ResetWindow drops the window's Conn and every ho
--	ReviewResolveBase	gitservice_review.go:18	d	04941d1dddc6	ReviewResolveBase(ctx context.Context, a GitReviewResolveBaseArgs) (gitreview.BaseResolution, error); ReviewResolveBase
--	ReviewFiles	gitservice_review.go:29	d	cc753c1e3353	ReviewFiles(ctx context.Context, a GitReviewFilesArgs) (gitsession.RangeFilesResult, error); ReviewFiles answers review.
--	ReviewRemovedList	gitservice_review.go:40	d	42f70a972730	ReviewRemovedList(ctx context.Context, a GitReviewRemovedListArgs) (gitsession.ReviewRemovedResult, error); ReviewRemove
--	ReviewRemovedDismiss	gitservice_review.go:51	d	175409dc8b3e	ReviewRemovedDismiss(ctx context.Context, a GitReviewRemovedDismissArgs) (gitrpc.ReviewRemovedDismissResult, error); Rev
+search.git-commit.repo-search	SearchRun	gitservice.go:166	F	8053d4651d1b	Runs a repo search request over gitrpc
+load.setting.git-repo	RepoSettingsGet	gitservice.go:170	F	3d0e9af0c3a0	Returns repo settings snapshot over gitrpc
+patch.setting.git-repo	RepoSettingsSet	gitservice.go:176	F	88e4ca5c384f	Refuses patches touching Kira-only fields, then applies repo settings patch
+load.git-commit.graph-status	GraphStatus	gitservice_graph.go:16	F	ed17469182a4	Returns commit graph status over gitrpc
+paginate.git-commit.graph	GraphLoadMore	gitservice_graph.go:27	F	f1e4233c458e	Loads the next page of the commit graph over gitrpc
+sync.git-commit.graph-refresh	GraphRefresh	gitservice_graph.go:38	F	b9b3066affeb	Refreshes the commit graph over gitrpc
+log.error.graph-failure	GraphReportFailure	gitservice_graph.go:49	F	ddeae1b662bf	Reports a graph render failure to the git conn
+close.window.git-conn-reset	ResetWindow	gitservice_graph.go:60	F	0995bedd4e01	Drops window's git conn and every hold, walk and subscription
+resolve.git-ref.review-base	ReviewResolveBase	gitservice_review.go:18	F	04941d1dddc6	Resolves review base revision over gitrpc
+list.file.review-range	ReviewFiles	gitservice_review.go:29	F	cc753c1e3353	Lists files changed in the review range over gitrpc
+list.file.review-removed	ReviewRemovedList	gitservice_review.go:40	F	42f70a972730	Lists removed files awaiting review over gitrpc
+patch.file.review-removed-dismiss	ReviewRemovedDismiss	gitservice_review.go:51	F	175409dc8b3e	Dismisses removed files from review over gitrpc
 -	ReviewFileDiff	gitservice_review.go:62	d	adbe2cfeb66a	ReviewFileDiff(ctx context.Context, a GitReviewFileDiffArgs) (gitsession.ReviewFileDiffResult, error); ReviewFileDiff an
 -	ReviewSnapshot	gitservice_review.go:73	d	4970d677824f	ReviewSnapshot(ctx context.Context, a GitReviewSnapshotArgs) (gitrpc.ReviewSnapshotResult, error); ReviewSnapshot answer
--	ReviewMark	gitservice_review.go:84	d	f85c678a29f1	ReviewMark(ctx context.Context, a GitReviewMarkArgs) (gitrpc.ReviewMarkResult, error); ReviewMark answers review.mark.
--	ReviewMarkMany	gitservice_review.go:95	d	0195bd9fea48	ReviewMarkMany(ctx context.Context, a GitReviewMarkManyArgs) (gitrpc.ReviewMarkManyResult, error); ReviewMarkMany answer
--	ReviewCommentAdd	gitservice_review.go:106	d	d3c28ef5e489	ReviewCommentAdd(ctx context.Context, a GitReviewCommentAddArgs) (gitrpc.ReviewCommentAddResult, error); ReviewCommentAd
--	ReviewCommentList	gitservice_review.go:117	d	fd8539bc4a41	ReviewCommentList(ctx context.Context, a GitReviewCommentListArgs) (gitsession.CommentListResult, error); ReviewCommentL
--	ReviewCommentRemove	gitservice_review.go:128	d	162b618b50ec	ReviewCommentRemove(ctx context.Context, a GitReviewCommentRemoveArgs) (gitrpc.ReviewCommentRemoveResult, error); Review
--	ReviewCommentSetState	gitservice_review.go:139	d	f84022e442fd	ReviewCommentSetState(ctx context.Context, a GitReviewCommentSetStateArgs) (gitrpc.ReviewCommentSetStateResult, error);
--	ReviewCommentEdit	gitservice_review.go:150	d	81a13954b64c	ReviewCommentEdit(ctx context.Context, a GitReviewCommentEditArgs) (gitrpc.ReviewCommentEditResult, error); ReviewCommen
--	ReviewCommentClear	gitservice_review.go:161	d	14a82191c9ee	ReviewCommentClear(ctx context.Context, a GitReviewCommentClearArgs) (gitrpc.ReviewCommentClearResult, error); ReviewCom
--	ReviewCommentExport	gitservice_review.go:172	d	bd3519eda1b3	ReviewCommentExport(ctx context.Context, a GitReviewCommentExportArgs) (gitrpc.ReviewCommentExportResult, error); Review
--	CommitResolveChangeRequests	gitservice_review.go:183	d	ffae5a7a1ce6	CommitResolveChangeRequests(ctx context.Context, a GitCommitResolveChangeRequestsArgs) (gitrpc.ChangeRequestLookup, erro
--	BranchResolveChangeRequest	gitservice_review.go:194	d	d37220c8a022	BranchResolveChangeRequest(ctx context.Context, a GitBranchResolveChangeRequestArgs) (gitrpc.ChangeRequestLookup, error)
--	BranchChangeRequestIndex	gitservice_review.go:205	d	ca0f16727796	BranchChangeRequestIndex(ctx context.Context, a GitBranchChangeRequestIndexArgs) (gitrpc.BranchChangeRequestIndexResult,
--	BranchSyncChangeRequests	gitservice_review.go:216	d	801f0aa2a1ea	BranchSyncChangeRequests(ctx context.Context, a GitBranchSyncChangeRequestsArgs) (struct{}, error); BranchSyncChangeRequ
--	GitHostInfo	gitservice_review.go:227	d	e2b9f412c0a1	GitHostInfo(ctx context.Context, a GitGitHostInfoArgs) (gitrpc.GitHostInfoResult, error); GitHostInfo answers gitHost.in
--	ChangeRequestBrowserUrl	gitservice_review.go:238	d	14287607ebcc	ChangeRequestBrowserUrl(ctx context.Context, a GitChangeRequestBrowserUrlArgs) (gitrpc.ChangeRequestBrowserUrlResult, er
+patch.record.review-mark	ReviewMark	gitservice_review.go:84	F	f85c678a29f1	Marks one file or range reviewed over gitrpc
+patch.record.review-mark-many	ReviewMarkMany	gitservice_review.go:95	F	0195bd9fea48	Marks many files reviewed over gitrpc
+save.record.review-comment	ReviewCommentAdd	gitservice_review.go:106	F	d3c28ef5e489	Adds a review comment over gitrpc
+list.record.review-comments	ReviewCommentList	gitservice_review.go:117	F	fd8539bc4a41	Lists review comments over gitrpc
+delete.record.review-comment	ReviewCommentRemove	gitservice_review.go:128	F	162b618b50ec	Removes a review comment over gitrpc
+patch.record.review-comment-state	ReviewCommentSetState	gitservice_review.go:139	F	f84022e442fd	Sets a review comment's state over gitrpc
+patch.record.review-comment-body	ReviewCommentEdit	gitservice_review.go:150	F	81a13954b64c	Edits a review comment's body over gitrpc
+delete.record.review-comments-all	ReviewCommentClear	gitservice_review.go:161	F	14a82191c9ee	Clears review comments over gitrpc
+encode.record.review-comment-export	ReviewCommentExport	gitservice_review.go:172	F	bd3519eda1b3	Exports review comments as encoded text over gitrpc
+resolve.git-commit.change-requests	CommitResolveChangeRequests	gitservice_review.go:183	F	ffae5a7a1ce6	Looks up change requests containing given commits over gitrpc
+resolve.git-ref.change-request	BranchResolveChangeRequest	gitservice_review.go:194	F	d37220c8a022	Looks up a branch's change request via the code host
+load.git-ref.change-request-index	BranchChangeRequestIndex	gitservice_review.go:205	F	ca0f16727796	Returns branch to change request index over gitrpc
+sync.git-ref.change-requests	BranchSyncChangeRequests	gitservice_review.go:216	F	801f0aa2a1ea	Syncs branch change requests from the code host
+load.remote.git-host-info	GitHostInfo	gitservice_review.go:227	F	e2b9f412c0a1	Returns code host info for the repo over gitrpc
+build.url.change-request-browser	ChangeRequestBrowserUrl	gitservice_review.go:238	F	14287607ebcc	Returns browser URL of a change request over gitrpc
 -	ChangeRequestReviewState	gitservice_review.go:249	d	de7bfa4d2566	ChangeRequestReviewState(ctx context.Context, a GitChangeRequestReviewStateArgs) (gitrpc.ChangeRequestReviewStateResult,
--	ChangeRequestSubmitReview	gitservice_review.go:260	d	b8b8d3544ef6	ChangeRequestSubmitReview(ctx context.Context, a GitChangeRequestSubmitReviewArgs) (gitrpc.ChangeRequestPostResult, erro
--	ChangeRequestComment	gitservice_review.go:271	d	9a91691d9cf6	ChangeRequestComment(ctx context.Context, a GitChangeRequestCommentArgs) (gitrpc.ChangeRequestPostResult, error); Change
--	ChangeRequestLineComment	gitservice_review.go:282	d	35df5edc2bf3	ChangeRequestLineComment(ctx context.Context, a GitChangeRequestLineCommentArgs) (gitrpc.ChangeRequestLineCommentResult,
+write.remote.change-request-review	ChangeRequestSubmitReview	gitservice_review.go:260	F	b8b8d3544ef6	Submits a change request review to the code host
+write.remote.change-request-comment	ChangeRequestComment	gitservice_review.go:271	F	9a91691d9cf6	Posts a change request comment to the code host
+write.remote.line-comment	ChangeRequestLineComment	gitservice_review.go:282	F	35df5edc2bf3	Posts a change request line comment to the code host
 -	PreflightCheckout	gitservice_writes.go:84	d	81ab03c3c666	PreflightCheckout(ctx context.Context, a GitPreflightCheckoutArgs) (gitpreflight.CheckoutPreflight, error); PreflightChe
 -	StashList	gitservice_writes.go:89	d	082fceba31ec	StashList(ctx context.Context, a GitStashListArgs) (gitrpc.StashListResult, error); StashList answers stash.list.
 -	StashShow	gitservice_writes.go:94	d	40f7814fdc9f	StashShow(ctx context.Context, a GitStashShowArgs) (gitsession.StashShowResult, error); StashShow answers stash.show.
+-	PreflightStashBranch	gitservice_writes.go:99	d	751581e925a8	PreflightStashBranch(ctx context.Context, a GitPreflightStashBranchArgs) (gitpreflight.StashBranchPreflight, error); Pre
+write.git-ref.op-run	OpRun	gitservice_writes.go:104	F	10d3acdf887c	Runs a git write operation over gitrpc
+validate.remote.pull-preflight	RemotePullPreflight	gitservice_writes.go:109	F	f0a4177755f6	Returns pull preflight checks over gitrpc
+validate.remote.push-preflight	RemotePushPreflight	gitservice_writes.go:114	F	ab522c613fad	Returns push preflight checks over gitrpc
+sync.remote.remote-op	RemoteRun	gitservice_writes.go:119	F	a45ca9ee81e6	Runs a remote fetch, pull or push operation over gitrpc
+close.remote.remote-op-cancel	RemoteCancel	gitservice_writes.go:124	F	ef96b1927518	Cancels a running remote operation over gitrpc
+list.directory.git-worktrees	WorktreeList	gitservice_writes.go:129	F	c1dd65f0edb7	Lists repo worktrees over gitrpc
