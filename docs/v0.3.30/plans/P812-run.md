@@ -5,3 +5,4 @@
 - X001 agent acaf215d3f97b316e, 140627 fresh, ingest clean, codegraph 17
 - J002 agent af2f9b7014035396a DISCARDED: write outside out.jsonl (build.py, members.txt in scratchpad); 275,882 fresh counted. Rerun once, fresh agent, no helper files.
 - J002 agent abbc41bd4c1ccf181, 357569 fresh, ingest clean, codegraph 36
+- X002 agent ac0e5d41eb7b7a151, 86788 fresh, ingest clean, codegraph 10
