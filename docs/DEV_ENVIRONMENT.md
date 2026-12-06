@@ -654,7 +654,7 @@ Data-only commits under `testdata/` skip the full hook run (`scripts/hook-scope.
   body changed since labelling, `d`/`s` stub from doc/signature. `hash` is the 12-hex whitespace-
   collapsed body hash. `desc` is at most 120 chars.
 - `bun run dup:index --check [--warn]` prints `index fresh`, a stale line, or `index: none`; malformed
-  rows exit 1, stale exits 0 with `--warn`. `--init [--tree --out]` builds from CodeGraph, `--stats`
+  rows or an index over the 5 MB cap exit 1, stale exits 0 with `--warn`. `--init [--tree --out]` builds from CodeGraph, `--stats`
   counts by `src`. No index yet is not an error.
 - `bun run dup:find <words>` (or an identifier): one token is an identifier and runs FTS5 only;
   several words fuse FTS5 bm25 and bge-small embeddings by reciprocal rank (k 60, top 30 each),
@@ -664,12 +664,34 @@ Data-only commits under `testdata/` skip the full hook run (`scripts/hook-scope.
 - `bun run dup:map:refresh [--tree]`: no AI. Moved files keep rows, changed files match by name and
   body hash (lowercase `src` when the body changed), new units get stub rows; prints the queue to
   label. `--set '<file>#<name>[~n]' --label <l> --desc <text> --generic|--feature` labels one row.
-- `bun run dup:map:run`: Opus mapper loop, one unit in flight. `--plan [--scope all|prefiltered
-  --max-cards N --ref ...]` writes the unit plan, `--next` prints the prompt and cards (exit 3 at
-  the spend cap), `--check <unit>` validates the agent file, `--ingest <unit> --transcript <jsonl>`
-  audits it and writes rows plus a spend line, `--status`, `--plan-close` queues the chapter close.
-  Caps in `testdata/spend/budget.json`, log `testdata/spend/index.jsonl`, scratch in `$DEDUP_RUNS`
-  (default `.claude/worktrees/index-runs`), `$DEDUP_SPEND` overrides the log.
+- `bun run dup:map:run`: Opus mapper loop, one unit in flight. Caps in `testdata/spend/budget.json`,
+  log `testdata/spend/index.jsonl`, scratch in `$DEDUP_RUNS` (default
+  `.claude/worktrees/index-runs`), `$DEDUP_SPEND` redirects plan, log, budget and `scope.json`.
+  - `--plan [--scope all|prefiltered --max-cards N --ref ...] [--force]` writes the unit plan.
+    Prefilter drops units under 3 lines, file kinds, Go `Test|Benchmark|Fuzz|Example` funcs and
+    domain-named units called from one file or none; `scope.json` holds eligible, chosen and drop
+    counts. A re-plan keeps units with a kept spend line, numbers new units past every `M<n>` in
+    plan and spend, and refuses while a rendered unit has no spend line unless `--force`.
+  - `--next [--unit <id>]` prints the prompt and cards of the first (or named) pending unit. It
+    prints `next: projected <n> fresh, after it <sum>/<cap>` and exits 3 when the projection (kept
+    fresh per card of the kind, 600 before any) passes the total or kind cap. `--list` shows pending
+    units with cards, top directory and test-file share.
+  - `--check <unit>` validates the agent file. `--ingest <unit> (--agent <id> | --transcript
+    <jsonl>)` audits the transcript, writes rows plus a spend line, records the agent id in
+    `<unit dir>/agent.txt`, and prints `git add` and the commit subject. A discard still counts its
+    spend. The audit needs a `codegraph_explore` call with the unit's `projectPath`, refuses writes
+    outside the output, `git commit` or `push`, and any touch of `testdata/(inventory|calibration)`
+    (reference units also `testdata/index` and `plans/P807`-`P809`). Ingest exits 1, writing
+    nothing, when the index would pass the 5 MB cap.
+  - `--sample <n> [--unit <id>]` prints seeded random rows of kept map units: key, label, `g`,
+    `file:line`, description. `--status`, `--plan-close` (queues the chapter close).
+  - `--add tune` queues one vocabulary unit. The agent reads `proposed.jsonl` and writes only
+    `out.json` (`accepted` terms, `aliases`); ingest validates it, bumps `vocabulary.json`
+    (biome-formatted), applies the proposals and sets `meta.json` `vocab`. No `cluster` kind.
+- `bun scripts/dedup/calibrate.ts --lean <dir> [--out <file>]`: lean ref records of
+  `testdata/calibration/lean/` against Opus round 2 per class (K, R, L, R_core, over-mark,
+  label-equal), Opus round 1 as ceiling, and the prefilter keep share of Opus-generic units; writes
+  `testdata/spend/lean-calibration.json`, exits 1 when a class fails K, R or L.
 - `bun run dup:vectors`: embeds index texts into the shared cache `~/.cache/kira-dedup`
   (`$KIRA_DEDUP_CACHE`): `vector/` install (about 600 MB, `bun install --frozen-lockfile` on first
   use), `hf/` model files (revision pinned in `vector/embed.mjs`), `vectors.sqlite`, and
