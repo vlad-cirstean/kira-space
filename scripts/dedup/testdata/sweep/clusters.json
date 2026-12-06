@@ -1,5 +1,5 @@
 {
-  "indexSha": "03abac8d0605a5f288818625942add8f4a099734",
+  "indexSha": "bfd0cd096202356d56bbc6bf8a05f7654c19d949",
   "config": {
     "cosL": 0.78,
     "cosV": 0.8,
@@ -51,7 +51,7 @@
       "9": 43,
       "10": 60
     },
-    "pairSeconds": 42.5
+    "pairSeconds": 42.6
   },
   "clusters": [
     {
