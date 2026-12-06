@@ -4,31 +4,31 @@
 #f openedfiles.go f03bd86db1c2
 #f terminal.go 016a52af91d2
 -	RealAfter	coalesce.go:15	d	71f23e3b553b	RealAfter(d time.Duration, f func()) Stop; RealAfter is the production After.
--	NewCoalescer	coalesce.go:35	d	1aac60f3dc1b	NewCoalescer(delay time.Duration, after After, flush func(paths []string)) *Coalescer; NewCoalescer builds a Coalescer;
--	Add	coalesce.go:40	d	203635d7775f	Add(path string); Add buffers path and restarts the flush timer; a no-op after Close.
--	fire	coalesce.go:56	d	dfaacc9dd8fe	fire(gen int); fire flushes the buffer unless a later Add or Close superseded this timer.
--	Close	coalesce.go:69	d	93702941f755	Close(); Close stops the timer and drops the buffer.
+build.timer.path-coalescer	NewCoalescer	coalesce.go:35	G	1aac60f3dc1b	Creates a coalescer that batches paths and flushes them after a quiet delay
+debounce.path.buffer-restart-timer	Add	coalesce.go:40	G	203635d7775f	Buffers a path and restarts the flush timer; no-op after close
+debounce.path.flush-batch	fire	coalesce.go:56	G	dfaacc9dd8fe	Flushes the buffered batch unless a later add or close superseded this timer generation
+close.timer.coalescer	Close	coalesce.go:69	G	93702941f755	Marks closed, stops the pending timer and drops buffered paths
 -	after	coalesce_test.go:15	s	875e8d9daafc	after(_ time.Duration, f func()) Stop
 -	fire	coalesce_test.go:20	s	f552ff8f7922	fire()
 -	TestCoalescer	coalesce_test.go:26	s	e720a6b3acec	TestCoalescer(t *testing.T)
 -	IsWindowKey	openedfiles.go:30	d	a3398af00a6d	IsWindowKey(key string) bool; IsWindowKey reports whether key names the files window.
 -	List	openedfiles.go:47	s	a25ae122a1c7	List() ([]model.CodeRepo, error)
 -	Resolve	openedfiles.go:52	d	1d08446bf718	Resolve(path string, repos []model.CodeRepo) (Target, error); Resolve accepts an existing regular file with a vocabulary
--	resolveRepos	openedfiles.go:64	d	6e41cc239fa8	resolveRepos(repos []model.CodeRepo) []repoRoot; resolveRepos resolves each root once; an unresolvable root is dropped.
--	resolve	openedfiles.go:76	d	df33f474f5cd	resolve(path string, repos []repoRoot, anyTypeInRepo bool) (Target, string, error); resolve is Resolve plus the absolute
+resolve.path.repo-roots	resolveRepos	openedfiles.go:64	F	6e41cc239fa8	Resolves each code repo root once through the host, dropping unresolvable ones
+resolve.path.opened-file-target	resolve	openedfiles.go:76	F	df33f474f5cd	Makes a path absolute, checks extension and existence, and maps it to a repo or standalone target
 -	within	openedfiles.go:126	s	38a9261d95bd	within(root, p string) bool
 -	New	openedfiles.go:152	s	f364adc7988d	New(repos RepoLister) *Service
 -	NewWithAfter	openedfiles.go:155	d	50d8e9f6bef9	NewWithAfter(repos RepoLister, after After) *Service; NewWithAfter is New with an injected timer.
 -	Add	openedfiles.go:162	d	67002a54445e	Add(path string); Add queues one externally opened path; the batch lands in the files window.
 -	Close	openedfiles.go:169	d	d463f3398f6a	Close(); Close drops any batch still waiting; called at teardown.
--	Open	openedfiles.go:172	d	014973e4c8bd	Open(paths []string); Open shows qualifying paths; others are logged and skipped, and none opens no window.
--	deliver	openedfiles.go:188	d	c157e7f234f8	deliver(targets []Target); deliver picks the live files window, else a new one.
+open.window.opened-files	Open	openedfiles.go:172	F	014973e4c8bd	Resolves requested paths, logs and skips unqualified ones, and delivers the rest to a window
+open.window.reuse-or-new	deliver	openedfiles.go:188	F	c157e7f234f8	Hands targets to the live files window, focusing it, or opens a new one
 -	Pending	openedfiles.go:223	d	c969bc97facf	Pending(windowKey string) []Target; Pending returns windowKey's targets once; a second call returns none.
--	Forget	openedfiles.go:232	d	44c94dc358db	Forget(windowKey string); Forget drops windowKey's targets: the window closed before its page pulled them.
--	Read	openedfiles.go:243	d	69b2c899c83d	Read(path string) (codeworkspace.FileContent, error); Read reads a standalone file for the viewer: absolute, clean path
--	TerminalPath	terminal.go:19	d	4a0771cae4af	TerminalPath(raw, cwd, home string) (string, bool); TerminalPath makes a terminal-printed path absolute: `~` expands aga
--	terminalCandidates	terminal.go:41	d	3219a055b9f1	terminalCandidates(raw string, cwds []string, home string) []string; terminalCandidates lists the absolute paths raw may
--	firstOpenable	terminal.go:61	d	528ffe716e8b	firstOpenable(repos []repoRoot, raw string, cwds []string, home string) (Target, string, bool); firstOpenable resolves t
--	Openable	terminal.go:71	d	66409aec48a2	Openable(cwds []string, home string, paths []string) []string; Openable returns each path's absolute file path, "" when
--	OpenTerminalPath	terminal.go:84	d	3cdf3d705bc7	OpenTerminalPath(raw string, cwds []string, home string, line, col int) error; OpenTerminalPath opens the file raw names
--	repos	terminal.go:94	s	146b18d7c5b8	repos() []model.CodeRepo
+delete.map.window-targets	Forget	openedfiles.go:232	F	44c94dc358db	Drops pending targets of a closed window and clears it as the files window
+read.file.standalone-viewer	Read	openedfiles.go:243	F	69b2c899c83d	Reads a file for the viewer after requiring an absolute clean path with supported extension
+resolve.path.terminal-printed	TerminalPath	terminal.go:19	G	4a0771cae4af	Expands tilde against home, joins relative paths to cwd, returns false when impossible
+build.path.terminal-candidates	terminalCandidates	terminal.go:41	G	3219a055b9f1	Lists deduplicated absolute candidates for a raw path against each cwd, incl. a/ b/ stripped forms
+search.path.first-openable	firstOpenable	terminal.go:61	F	528ffe716e8b	Returns the first candidate of a raw path that resolves to an openable target
+resolve.path.openable-batch	Openable	terminal.go:71	F	66409aec48a2	Maps each raw path to its openable absolute path or empty string, trying cwds in order
+open.file.terminal-path-cursor	OpenTerminalPath	terminal.go:84	F	3cdf3d705bc7	Opens the file a terminal path names in its own window with cursor at line and column
+load.record.code-repos	repos	terminal.go:94	F	146b18d7c5b8	Lists code repos, logging and returning none on error so files open standalone

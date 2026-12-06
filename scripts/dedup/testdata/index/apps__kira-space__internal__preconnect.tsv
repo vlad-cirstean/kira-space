@@ -5,36 +5,36 @@
 #f supervisor_test.go e1829f44ae0d
 #f tail.go 78d93ec4bb1f
 #f tail_test.go 11c077e3d286
--	signalName	signal.go:10	d	2bdf13c2b383	signalName(sig syscall.Signal) string; signalName maps a syscall.Signal to Node's NodeJS.Signals name: Go's Signal.Strin
--	DialReady	supervisor.go:37	d	348df0e0daae	DialReady(addr string) *ReadyCheck; DialReady returns a ReadyCheck that succeeds once a TCP dial to addr connects.
+format.signal.node-name	signalName	signal.go:10	G	2bdf13c2b383	Maps a syscall signal to its Node-style SIG name instead of Go prose
+build.connection.tcp-ready-check	DialReady	supervisor.go:37	G	348df0e0daae	Ready check succeeding once a short-timeout TCP dial to the address connects
 -	Write	supervisor.go:106	s	4c2fa28ab47c	Write(p []byte) (int, error)
 -	pushStderr	supervisor.go:111	s	3689b7b6f3e3	pushStderr(chunk string)
--	lastStderr	supervisor.go:117	s	739a580b48e2	lastStderr() *string
--	New	supervisor.go:134	s	a448bd018cc2	New() *Supervisor
--	OnExit	supervisor.go:140	d	6074704d83ae	OnExit(fn func(Exit)) (unsubscribe func()); OnExit registers fn for every exit after arming (or found dead-on-arm); retu
--	Start	supervisor.go:149	d	5924db4917a3	Start(ctx context.Context, connectionID, command string, ready *ReadyCheck, delay time.Duration) (Start, error); Start k
+read.log.stderr-tail	lastStderr	supervisor.go:117	G	739a580b48e2	Returns the tracked stderr tail under its lock, nil when empty
+build.process.supervisor	New	supervisor.go:134	F	a448bd018cc2	Creates a supervisor with an empty per-connection entry map
+subscribe.process.exit	OnExit	supervisor.go:140	F	6074704d83ae	Registers a listener for armed sidecar exits and returns its unsubscribe
+spawn.process.preconnect-script	Start	supervisor.go:149	F	5924db4917a3	Kills any tracked script for the connection, spawns the command and waits until ready or exit
 -	armTimeout	supervisor.go:263	d	bf2c6d76a018	armTimeout(); armTimeout starts the readiness timeout from delay end, so a long delay never trips it.
 -	timeoutC	supervisor.go:266	d	497fc29329d0	timeoutC() <-chan time.Time; timeoutC is nil (blocks in select) until armTimeout runs.
 -	stop	supervisor.go:273	s	39dd6c91b256	stop()
--	spawn	supervisor.go:282	d	11d58a16ec63	spawn(connectionID, command string) (*entry, chan outcome, error); spawn starts command in its own process group; return
--	finishExit	supervisor.go:337	d	bc3ef19ffe04	finishExit(connectionID string, e *entry, out outcome) (Start, error); finishExit classifies a script that exited before
--	probeLoop	supervisor.go:355	d	d7c9766aa72a	probeLoop(ctx context.Context, ready *ReadyCheck, ch chan<- struct{}); probeLoop signals ch once Check succeeds, retryin
+spawn.process.group-with-stderr	spawn	supervisor.go:282	F	11d58a16ec63	Starts a shell command in its own process group from home with augmented PATH and stderr tail
+classify.process.early-exit	finishExit	supervisor.go:337	F	bc3ef19ffe04	Classifies a script exiting before ready: clean one-shot keeps group, else error with stderr
+poll.connection.ready-check	probeLoop	supervisor.go:355	G	d7c9766aa72a	Retries a readiness check every interval and signals once it succeeds or context ends
 -	stderrSuffix	supervisor.go:369	s	901fd450ebf2	stderrSuffix(tail *string) string
--	awaitExit	supervisor.go:378	d	3b8a5f06c160	awaitExit(connectionID string, e *entry, outcomeCh chan outcome); awaitExit blocks for a settled sidecar's real exit and
--	Arm	supervisor.go:410	d	9d249d0f682e	Arm(connectionID string); Arm marks connectionID's sidecar armed: any exit now fires OnExit, synchronously if it already
--	Stop	supervisor.go:439	d	5eab9c6d8113	Stop(connectionID string); Stop kills the process tracked for connectionID, if any; idempotent, self-inflicted kills nev
--	StopAll	supervisor.go:450	d	243c164bba35	StopAll(); StopAll kills every tracked process concurrently and waits for all to exit.
--	killEntry	supervisor.go:473	d	27b10378b6d4	killEntry(connectionID string, e *entry); killEntry sends SIGTERM to the group, SIGKILL after killGrace, waits (bounded)
+wait.process.sidecar-exit	awaitExit	supervisor.go:378	F	3b8a5f06c160	Blocks for a settled sidecar's exit and emits it unless killing or not yet armed
+register.process.armed-exit	Arm	supervisor.go:410	F	9d249d0f682e	Arms a connection's sidecar so exits fire listeners, immediately if already dead
+close.process.kill-tracked	Stop	supervisor.go:439	F	5eab9c6d8113	Kills the process tracked for a connection, idempotently and without firing exit listeners
+close.process.kill-all-concurrent	StopAll	supervisor.go:450	F	243c164bba35	Kills every tracked process concurrently and waits for all
+close.process.group-term-kill	killEntry	supervisor.go:473	F	27b10378b6d4	Sends SIGTERM to the group, SIGKILL after grace, waits bounded and removes the entry
 -	drainStderr	supervisor.go:507	d	5065428744ed	drainStderr(); drainStderr picks up stderr buffered after the leader exits, bounded in case a surviving member holds the
--	groupDead	supervisor.go:512	s	49801f5f869e	groupDead() bool
+match.channel.closed-nonblocking	groupDead	supervisor.go:512	G	49801f5f869e	Non-blocking check whether the group-gone channel is closed
 -	watchGroup	supervisor.go:522	d	3b04718469ba	watchGroup(); watchGroup closes groupGone once the reaped leader's group has no members.
--	classifyExit	supervisor.go:531	d	6c6fa1b01f67	classifyExit(err error) outcome; classifyExit turns cmd.Wait()'s error into an outcome: nil code and signal is unclassif
--	exitDetail	supervisor.go:553	d	20c1197705b5	exitDetail(out outcome, tail *string) string; exitDetail formats the exit detail plus stderr tail.
--	withAugmentedPath	supervisor.go:571	d	ba42f34eadf8	withAugmentedPath(env []string) []string; withAugmentedPath replaces the PATH= entry (never adding a second) with itself
+classify.process.exit-outcome	classifyExit	supervisor.go:531	G	6c6fa1b01f67	Turns a wait error into an exit code, signal name or unclassifiable outcome
+format.error.exit-detail-stderr	exitDetail	supervisor.go:553	G	20c1197705b5	Formats signal or exit code detail plus an optional stderr tail
+patch.env.path-fallbacks	withAugmentedPath	supervisor.go:571	G	ba42f34eadf8	Replaces the PATH entry with itself plus fallback bin dirs, never adding a second or empty element
 -	init	supervisor_internal_test.go:11	d	20f3c06c78cc	init(); Lowers settleWindow/killGrace so supervisor_test.go's sidecar and kill-escalation tests skip 2s of wall clock ea
 -	TestWithAugmentedPath_NeverLeadsWithAnEmptyElement	supervisor_internal_test.go:16	s	7cf2d5f75cdd	TestWithAugmentedPath_NeverLeadsWithAnEmptyElement(t *testing.T)
--	entryPID	supervisor_test.go:24	s	0770f17035bd	entryPID(t *testing.T, s *Supervisor, connectionID string) int
--	entryDead	supervisor_test.go:35	s	7d314e08a03a	entryDead(s *Supervisor, connectionID string) *Exit
+read.process.tracked-pid	entryPID	supervisor_test.go:24	F	0770f17035bd	Test helper returning the pid tracked for a connection, failing when absent
+read.process.tracked-exit	entryDead	supervisor_test.go:35	F	7d314e08a03a	Test helper returning a tracked entry's recorded exit, or nil
 -	handle	supervisor_test.go:53	s	e6c9a8dea6df	handle(e Exit)
 -	count	supervisor_test.go:59	s	e176b369167d	count() int
 -	last	supervisor_test.go:65	s	eb8888fca4cd	last() Exit
@@ -46,7 +46,7 @@
 -	TestSigtermEscalatesToSigkill	supervisor_test.go:213	d	a526bcf2f8fc	TestSigtermEscalatesToSigkill(t *testing.T); A script ignoring SIGTERM must be dead when Stop returns, and Stop must blo
 -	TestBackgroundedSetsidChildDoesNotDelayStart	supervisor_test.go:234	d	7698221ef553	TestBackgroundedSetsidChildDoesNotDelayStart(t *testing.T); A helper that left the process group (setsid) holding the st
 -	TestOneShotWithBackgroundChildKeepsRealExitAndIsReaped	supervisor_test.go:256	s	e358f750e81a	TestOneShotWithBackgroundChildKeepsRealExitAndIsReaped(t *testing.T)
--	readPID	supervisor_test.go:283	s	b3370ec477a6	readPID(t *testing.T, path string) int
+wait.file.pid-file	readPID	supervisor_test.go:283	G	b3370ec477a6	Polls until a file holds a parseable pid and returns it
 -	TestStartAbortsOnContextCancellationDuringSettle	supervisor_test.go:297	s	5369cf806d8e	TestStartAbortsOnContextCancellationDuringSettle(t *testing.T)
 -	TestProcessGroupKillReachesGrandchild	supervisor_test.go:339	d	c8aacf73e986	TestProcessGroupKillReachesGrandchild(t *testing.T); A script that backgrounds a child must not leave that grandchild ru
 -	fileReady	supervisor_test.go:351	s	996daf633f2c	fileReady(path string) *ReadyCheck
@@ -54,9 +54,9 @@
 -	TestStartProbeTimeoutKillsScript	supervisor_test.go:381	s	eec0e4d6a49b	TestStartProbeTimeoutKillsScript(t *testing.T)
 -	TestStartCancelDuringProbeWait	supervisor_test.go:400	s	6e5bca970268	TestStartCancelDuringProbeWait(t *testing.T)
 -	TestStartDelay	supervisor_test.go:420	d	e5f66abf0b28	TestStartDelay(t *testing.T); Start returns at max(delay, readiness): an exit-0 script waits out the delay, a failure or
--	push	tail.go:17	d	2a97d18b5f86	push(chunk string); push appends chunk to the tail; capCarry trims after every push so a newline-free stderr (curl's bar
+write.line.tail-tracker	push	tail.go:17	G	2a97d18b5f86	Feeds a stderr chunk, keeping the last non-blank line and capping carry without newlines
 -	capCarry	tail.go:41	d	2280f9f23949	capCarry(); capCarry bounds carry to stderrTailMax bytes, keeping the first ones to match value()'s prefix truncation; n
--	value	tail.go:47	s	9e56cd6d4fcb	value() string
+truncate.line.tail-cap	value	tail.go:47	G	9e56cd6d4fcb	Returns the last tracked line cut to the tail byte cap
 -	splitLines	tail.go:55	d	c87a7131921c	splitLines(s string) []string; splitLines mirrors JS's `.split(/\r?\n/)`.
 -	TestTailTracker	tail_test.go:8	s	b39deae7bb90	TestTailTracker(t *testing.T)
 -	TestTailTracker_CarryNeverGrowsPastTheCap	tail_test.go:37	s	f74df4adfe50	TestTailTracker_CarryNeverGrowsPastTheCap(t *testing.T)

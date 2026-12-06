@@ -10,54 +10,54 @@
 #f runner.go 16dbcf43fd6c
 #f writer.go 144f7df4a439
 -	Subscribe	dbsource.go:26	s	3e37c93c151d	Subscribe() (<-chan DbEvent, func())
--	NewDbSource	dbsource.go:58	d	13360dfc8cc3	NewDbSource(src DbEventSource, log *Log, prune func(string, time.Time, int) error, connName func(string) string, retenti
--	Start	dbsource.go:63	d	0d75db83da4e	Start(); Start prunes once, then consumes on one goroutine until Stop or channel close.
--	Stop	dbsource.go:71	d	1d1158f1471a	Stop(); Stop ends the consumer, waiting boundedly for in-flight ops so quit never hangs.
--	pruneDb	dbsource.go:82	s	4b0d6957fc04	pruneDb()
--	consume	dbsource.go:99	s	6064fc49b5e6	consume(events <-chan DbEvent)
--	start	dbsource.go:119	s	50680c90364d	start(payload json.RawMessage, ops map[string]*inFlight)
--	end	dbsource.go:155	s	fc2196e99411	end(payload json.RawMessage, ops map[string]*inFlight) bool
--	settleAll	dbsource.go:197	d	b8aa3f124a4b	settleAll(ops map[string]*inFlight); settleAll finishes ops that never reached op:end when the source closed.
+build.event-bus.db-op-source	NewDbSource	dbsource.go:58	F	13360dfc8cc3	Creates the DB operation source with prune, connection naming and retention hooks
+subscribe.event-bus.db-ops	Start	dbsource.go:63	F	0d75db83da4e	Prunes once, subscribes to DB op events and consumes them on a goroutine
+close.subscription.bounded-wait	Stop	dbsource.go:71	F	1d1158f1471a	Unsubscribes and waits a bounded time for the consumer to finish so quit never hangs
+delete.log.db-op-retention	pruneDb	dbsource.go:82	F	4b0d6957fc04	Prunes DB op rows older than the retention window or beyond the hard row cap
+dispatch.ipc-event.db-op-topics	consume	dbsource.go:99	F	6064fc49b5e6	Routes op start and end events to handlers, pruning periodically and settling leftovers on close
+log.ipc-event.db-op-start	start	dbsource.go:119	F	50680c90364d	Decodes an op-start payload, validates kind and source, and admits or announces the record
+log.ipc-event.db-op-end	end	dbsource.go:155	F	fc2196e99411	Decodes an op-end payload and settles the record with status, duration, rows and capped error
+patch.log.settle-unfinished-ops	settleAll	dbsource.go:197	F	b8aa3f124a4b	Marks ops that never ended as errored with an app-exited message when the source closes
 -	capCommand	dbsource.go:218	s	26518032db09	capCommand(s *string) (*string, bool)
 -	capError	dbsource.go:226	s	b9148959fbfa	capError(s *string) *string
--	FinishCall	finish.go:10	d	a5102964c585	FinishCall(op *Op, isError bool, text string, err error); FinishCall ends op from an MCP tools/call verdict: canceled ct
+classify.result.mcp-call-status	FinishCall	finish.go:10	F	a5102964c585	Ends an op as cancelled, error or ok from an MCP tool call's context error and result flag
 -	Upsert	log.go:35	s	5dadc8b37652	Upsert(Record) error
 -	Prune	log.go:36	s	ee0cd2659c6c	Prune(cutoff time.Time, maxRows int) error
 -	PruneCategory	log.go:37	s	c996c739d93d	PruneCategory(category string, cutoff time.Time, maxRows int) error
 -	WithStore	log.go:72	d	b599fcfc2cb5	WithStore(s Store) Option; WithStore persists foreground records and failed background records to s.
--	New	log.go:74	s	1e30deac66cc	New(opts ...Option) *Log
--	Seed	log.go:91	d	f594f12aa911	Seed(recs []Record); Seed fills the foreground lane from persisted rows, newest first; call before any window opens.
--	Close	log.go:112	s	de25177b6e21	Close()
+build.log.op-log	New	log.go:74	F	1e30deac66cc	Creates the operation log with maps, flush interval, options and a background writer
+load.log.persisted-rows	Seed	log.go:91	F	f594f12aa911	Fills the foreground lane from persisted records, newest first, before windows open
+close.log.closers	Close	log.go:112	F	de25177b6e21	Runs registered closers once and drains the persistence writer within a bound
 -	OnUpdate	log.go:129	s	45bb0732af62	OnUpdate(fn func(Record)) func()
 -	OnBatch	log.go:132	d	b6ff5ab67a9d	OnBatch(fn func([]Record)) func(); OnBatch subscribes to coalesced background changes (last state per id, at most once a
--	Start	log.go:145	s	50057b5255b0	Start(ctx context.Context, m Meta) *Op
--	Record	log.go:197	s	90785567b9b8	Record(ctx context.Context, m Meta, status, errMsg string)
--	insertFront	log.go:201	s	df1cb9226ca7	insertFront(lane []*Record, rec *Record, capacity int) []*Record
--	Admit	log.go:214	d	99a6c9ca633e	Admit(rec Record, persist bool) bool; Admit adds an externally clocked record to the foreground lane; false, unchanged,
--	Settle	log.go:238	d	2e5015632e2a	Settle(id string, fn func(*Record)) (Record, bool); Settle applies fn to foreground record id, then publishes and stores
--	Announce	log.go:262	s	380677f2690d	Announce(rec Record)
--	Recent	log.go:273	d	6eabaca8ba18	Recent(limit int) []Record; Recent returns up to limit foreground and limit background records, newest first.
--	Lookup	log.go:294	s	992d9565c8c5	Lookup(id string) (Record, bool)
--	CancellableRunning	log.go:310	s	866dba18c7cb	CancellableRunning(taskID string) []Record
--	Cancel	log.go:327	d	767a2a8a77a5	Cancel(id string) bool; Cancel calls the registered cancel func under the log lock, so an unregistered op is never cance
--	publish	log.go:337	s	47c586a588b3	publish(snap Record, foreground, persist bool)
--	persist	log.go:348	s	7e26e2f48ea1	persist(snap Record)
--	queueBatch	log.go:359	s	28b0c3e52b7c	queueBatch(snap Record)
+log.record.start-op	Start	log.go:145	F	50057b5255b0	Creates a running op record from context origin and meta, inserts it in its lane and publishes
+log.record.one-shot-op	Record	log.go:197	F	90785567b9b8	Starts and immediately finishes an op with the given status and error
+patch.list.insert-front-capped	insertFront	log.go:201	G	df1cb9226ca7	Prepends an item to a slice, dropping and clearing entries past capacity
+save.log.admit-external-record	Admit	log.go:214	F	99a6c9ca633e	Inserts an externally clocked record into the foreground lane unless its id is taken
+patch.log.settle-record	Settle	log.go:238	F	2e5015632e2a	Applies a mutation to a foreground record by id, then publishes and persists it
+publish.ipc-event.op-record	Announce	log.go:262	F	380677f2690d	Emits a record to update listeners without storing it, normalizing nil steps
+list.log.recent-lanes	Recent	log.go:273	F	6eabaca8ba18	Returns clones of up to limit foreground and background records, newest first
+search.log.record-by-id	Lookup	log.go:294	F	992d9565c8c5	Scans both lanes for a record id and returns a clone
+filter.log.cancellable-running	CancellableRunning	log.go:310	F	866dba18c7cb	Returns running cancellable foreground records belonging to a task
+close.context.registered-cancel	Cancel	log.go:327	F	767a2a8a77a5	Invokes an op's registered cancel function under the log lock
+publish.log.record-snapshot	publish	log.go:337	F	47c586a588b3	Optionally persists a snapshot, then emits foreground ones now and queues background ones
+save.log.async-upsert	persist	log.go:348	F	7e26e2f48ea1	Submits an upsert of the record to the background writer, logging store failures
+queue.log.background-batch	queueBatch	log.go:359	F	28b0c3e52b7c	Coalesces background record updates by id and schedules a single timed flush
 -	flush	log.go:372	s	49e387ddfda3	flush()
 -	dropPendingLocked	log.go:389	s	660644daa4a2	dropPendingLocked(id string)
--	SetCommand	log.go:392	d	a6a1742e9740	SetCommand(cmd string); SetCommand fixes the displayed command (session and MCP ops).
+patch.command-line.op-display	SetCommand	log.go:392	F	a6a1742e9740	Fixes the op's displayed command, truncated on a rune boundary, and publishes
 -	ID	log.go:405	s	3f7dd1ecd280	ID() string
--	SetCancel	log.go:412	s	4432eec9aeac	SetCancel(fn func() bool)
--	ClearCancel	log.go:429	d	0dacb482091e	ClearCancel(); ClearCancel unregisters the cancel handler; call it before releasing the op's slot.
--	Finish	log.go:444	d	3288c9ff9d5d	Finish(status, errMsg string); Finish records the outcome, ignoring later calls; a failing step's stderr tail joins errM
--	dedupeLocked	log.go:509	s	dff35b446098	dedupeLocked(rec *Record) *Record
+register.context.cancel-handler	SetCancel	log.go:412	F	4432eec9aeac	Registers a cancel function for a running op and marks it cancellable
+delete.context.cancel-handler	ClearCancel	log.go:429	F	0dacb482091e	Unregisters an op's cancel function and publishes the change
+log.result.op-finish	Finish	log.go:444	F	3288c9ff9d5d	Records an op's outcome once, adding failing step stderr, deduping errors and trimming lanes
+search.log.dedupe-window	dedupeLocked	log.go:509	F	dff35b446098	Finds a recent identical error record within the dedupe window, expiring old entries
 -	derefStr	log.go:527	s	cda5d406cc99	derefStr(p *string) string
--	containsRec	log.go:534	s	eb2b784b5c6c	containsRec(lane []*Record, r *Record) bool
--	removeRec	log.go:543	s	635e2e74ad77	removeRec(lane []*Record, r *Record) []*Record
--	lastFailedStderr	log.go:552	s	717f7139fc17	lastFailedStderr(steps []Step) string
--	clearCancelLocked	log.go:561	s	4ae6aa0f646f	clearCancelLocked() bool
--	BeginStep	log.go:578	d	35c0e71f6c27	BeginStep(argv []string, readOnly bool) *StepRef; BeginStep records a git spawn as a step of the op; nil when the op alr
--	End	log.go:619	s	28d0ae9e43e9	End(status string, exit *int, stderr string)
+search.list.pointer-member	containsRec	log.go:534	G	eb2b784b5c6c	Reports whether a slice holds the exact pointer
+delete.list.pointer-member	removeRec	log.go:543	G	635e2e74ad77	Removes the first occurrence of a pointer from a slice
+search.log.last-failed-stderr	lastFailedStderr	log.go:552	F	717f7139fc17	Returns stderr of the last errored step, scanning backwards
+delete.map.cancel-entry	clearCancelLocked	log.go:561	F	4ae6aa0f646f	Removes the op's cancel handler and clears its cancellable flag; false when none
+log.command-line.git-step-begin	BeginStep	log.go:578	F	35c0e71f6c27	Appends a git spawn as a running step of the op; nil once the op finished
+log.result.step-end	End	log.go:619	F	28d0ae9e43e9	Sets a step's status, exit code, redacted stderr tail and duration
 -	renderCommand	log.go:651	s	2487e4266e89	renderCommand(argv []string) string
 -	renderTool	log.go:653	s	f955542be6e6	renderTool(name string, argv []string) string
 -	quoteArg	log.go:663	s	d9e8d10b76e5	quoteArg(s string) string
@@ -66,28 +66,28 @@
 -	TestCancelNeverRunsAfterClearCancel	log_test.go:50	s	fb2d276567e3	TestCancelNeverRunsAfterClearCancel(t *testing.T)
 -	TestConcurrentOpsEmitRunningFirstFinalLast	log_test.go:73	s	84df71b15a27	TestConcurrentOpsEmitRunningFirstFinalLast(t *testing.T)
 -	TestBackgroundFailureDedupe	log_test.go:120	s	9549f51cf47a	TestBackgroundFailureDedupe(t *testing.T)
--	WithOrigin	origin.go:17	d	1f039d7ecf0a	WithOrigin(ctx context.Context, o Origin) context.Context; WithOrigin returns ctx stamped with o.
--	OriginFrom	origin.go:22	d	c2a2fb9831fd	OriginFrom(ctx context.Context) (Origin, bool); OriginFrom returns the stamped origin, if any.
--	WithOp	origin.go:28	d	6e4f17ea5e1a	WithOp(ctx context.Context, op *Op) context.Context; WithOp carries the enclosing op to the spawn sites, which record th
--	OpFrom	origin.go:36	d	687f39b0f28c	OpFrom(ctx context.Context) *Op; OpFrom returns the enclosing op, or nil.
+patch.context.origin	WithOrigin	origin.go:17	F	1f039d7ecf0a	Returns a context carrying an op origin value
+load.context.origin	OriginFrom	origin.go:22	F	c2a2fb9831fd	Extracts the op origin stamped on a context, if any
+patch.context.enclosing-op	WithOp	origin.go:28	F	6e4f17ea5e1a	Returns a context carrying the enclosing op for spawn sites; nil op leaves it unchanged
+load.context.enclosing-op	OpFrom	origin.go:36	F	687f39b0f28c	Extracts the enclosing op from a context, or nil
 -	clone	record.go:94	s	12fb5268831c	clone() Record
--	RedactText	redact.go:19	d	4b1ccc050f1c	RedactText(s string) string; RedactText masks URL credentials in free text.
--	RedactArgv	redact.go:28	d	2a772967f126	RedactArgv(argv []string) []string; RedactArgv masks secrets in a git argv: URL userinfo, secret-keyed `-c`/`--config-en
--	redactKeyValue	redact.go:52	s	f92c4b218e7f	redactKeyValue(kv string) string
--	RedactJSON	redact.go:65	d	b14836229da9	RedactJSON(raw []byte, maxBytes int) string; RedactJSON renders MCP tool arguments for display: secret-keyed values and
--	redactValue	redact.go:83	s	52afd2906406	redactValue(key string, v any) any
--	allStrings	redact.go:118	s	be6427e267ec	allStrings(a []any) bool
--	truncateRunes	redact.go:128	d	181fc8d16542	truncateRunes(s string, max int) string; truncateRunes cuts s to max bytes on a rune boundary plus an ellipsis.
--	tail	redact.go:140	d	caa03d98c6c3	tail(s string, max int) string; tail keeps the last max bytes of s on a rune boundary.
+filter.credential.url-userinfo	RedactText	redact.go:19	G	4b1ccc050f1c	Masks userinfo credentials of URLs embedded in free text
+filter.command-line.git-secrets	RedactArgv	redact.go:28	G	2a772967f126	Masks URL userinfo, secret-keyed -c and --config-env values and password flags in git argv
+filter.secret.key-value	redactKeyValue	redact.go:52	G	f92c4b218e7f	Masks the value of a key=value pair whose key looks secret, else masks URL credentials
+filter.json.tool-args	RedactJSON	redact.go:65	G	b14836229da9	Renders JSON arguments for display with secrets masked, truncated to a byte limit
+filter.json.secret-keys-recursive	redactValue	redact.go:83	G	52afd2906406	Walks decoded JSON masking secret-keyed strings, URL credentials and argv arrays
+match.list.all-strings	allStrings	redact.go:118	G	be6427e267ec	Reports whether every element of a slice is a string
+truncate.string.rune-boundary-ellipsis	truncateRunes	redact.go:128	G	181fc8d16542	Cuts text to a byte cap on a rune boundary and appends an ellipsis
+truncate.string.rune-boundary-tail	tail	redact.go:140	G	caa03d98c6c3	Keeps the last bytes of text up to a cap, starting on a rune boundary
 -	TestRedactArgv	redact_test.go:9	s	30c76a8185fa	TestRedactArgv(t *testing.T)
 -	TestRedactJSON	redact_test.go:35	s	5c22e354b5c6	TestRedactJSON(t *testing.T)
--	NewRecordingRunner	runner.go:22	s	7fa0070539cf	NewRecordingRunner(inner gitclient.Runner, l *Log) gitclient.Runner
--	Start	runner.go:26	s	c951672432e7	Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error)
--	Wait	runner.go:76	s	a0dd079f9c4b	Wait() (gitclient.Result, error)
--	Close	runner.go:97	d	bad1661040d0	Close() error; Close without Wait is a streaming reader stopping early.
+wrap.process.recording-git-runner	NewRecordingRunner	runner.go:22	F	7fa0070539cf	Wraps a git runner so each spawn is recorded in the op log
+spawn.process.recorded-git-step	Start	runner.go:26	F	c951672432e7	Starts git via the inner runner, recording redacted argv as an op step or a standalone op
+wait.process.record-step-outcome	Wait	runner.go:76	F	a0dd079f9c4b	Waits for the process and records its outcome once: error, cancelled or exit status
+close.process.record-early-stop	Close	runner.go:97	F	bad1661040d0	Closes a streaming process early and records it once as ok or cancelled
 -	spawnStatus	runner.go:109	s	abf0fe792f70	spawnStatus(ctx context.Context, err error) string
--	errorText	runner.go:116	s	81ab1765d67a	errorText(exit *int, stderr string) string
--	spawnKind	runner.go:132	d	82fb64480560	spawnKind(args []string) string; spawnKind is the git subcommand: the first argument that is no option or option value.
--	newWriter	writer.go:23	s	628696aaddf5	newWriter() *writer
--	submit	writer.go:34	s	251f27c23ab0	submit(fn func()) bool
--	close	writer.go:54	d	53bb5f030ea2	close(bound time.Duration); close stops accepting jobs and waits up to bound for the queue to drain.
+format.error.exit-stderr-tail	errorText	runner.go:116	G	81ab1765d67a	Joins an exit code and trimmed stderr tail into one error message
+parse.command-line.git-subcommand	spawnKind	runner.go:132	G	82fb64480560	Returns the first argv entry that is neither an option nor an option's value
+build.worker.serial-job-queue	newWriter	writer.go:23	G	628696aaddf5	Starts a goroutine draining a buffered job channel in order
+queue.worker.nonblocking-submit	submit	writer.go:34	G	251f27c23ab0	Enqueues a job without blocking; false when closed or the queue is full
+close.worker.bounded-drain	close	writer.go:54	G	53bb5f030ea2	Stops accepting jobs and waits up to a bound for the queue to drain

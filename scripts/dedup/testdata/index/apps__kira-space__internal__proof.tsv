@@ -11,96 +11,96 @@
 #f tasklink.go 3b6e02c081d4
 #f validate.go 78d3f9629808
 #f viewstate.go b2f1b193bdb1
--	FormatOfName	image.go:46	d	bab40ce1e973	FormatOfName(name string) string; FormatOfName maps a file extension to an image format, "" if not allowed.
+classify.image.extension-format	FormatOfName	image.go:46	F	bab40ce1e973	Maps a file extension to an allowed image format, empty when not allowed
 -	ImageExt	image.go:61	d	be9cdd7572d3	ImageExt(format string) string; ImageExt is the file extension of a format.
 -	MaxImageBytes	image.go:69	d	8483944876ff	MaxImageBytes(format string) int; MaxImageBytes is the file cap of a format.
--	CheckImage	image.go:78	d	66d6ed37880a	CheckImage(name string, raw []byte) (ImageInfo, error); CheckImage vets one image file: extension must match content, ra
--	sniffRaster	image.go:123	s	3cf78fb92c2b	sniffRaster(raw []byte) string
--	decodeConfig	image.go:135	s	1907931e1af3	decodeConfig(format string, raw []byte) (image.Config, error)
--	decodeFull	image.go:146	s	51dd81a35fae	decodeFull(format string, raw []byte) error
--	checkNotAnimated	image.go:161	d	a20efd6905df	checkNotAnimated(format string, raw []byte) error; checkNotAnimated refuses APNG (acTL before IDAT) and animated WebP (V
+validate.image.proof-upload	CheckImage	image.go:78	F	66d6ed37880a	Vets an image: extension must match content, rasters decode within limits, no animation, safe SVG
+classify.image.magic-bytes	sniffRaster	image.go:123	G	3cf78fb92c2b	Detects PNG, JPEG or WebP from leading magic bytes
+decode.image.raster-config	decodeConfig	image.go:135	G	1907931e1af3	Decodes raster dimensions and color model for PNG, JPEG or WebP
+decode.image.raster-full	decodeFull	image.go:146	G	51dd81a35fae	Fully decodes PNG, JPEG or WebP bytes to prove they are well-formed
+validate.image.not-animated	checkNotAnimated	image.go:161	F	a20efd6905df	Refuses APNG (acTL before IDAT) and animated WebP (VP8X flag or ANIM chunk)
 -	String	image.go:199	d	4cc6af1a3c5d	String() string; String names an image for a message.
 -	SniffFormat	image.go:202	d	fe20e111bbfa	SniffFormat(raw []byte) string; SniffFormat names raw's raster format by magic bytes; "" if not PNG, JPEG or WebP.
--	b64	image_test.go:19	s	76e1252456d1	b64(t *testing.T, s string) []byte
--	pngOf	image_test.go:28	s	9bbe92c07a72	pngOf(t *testing.T, w, h int) []byte
--	jpegOf	image_test.go:37	s	7155e9ec0659	jpegOf(t *testing.T, w, h int) []byte
+decode.bytes.base64-must	b64	image_test.go:19	G	76e1252456d1	Test helper decoding standard base64, failing the test on error
+build.fixture.png-image	pngOf	image_test.go:28	G	9bbe92c07a72	Encodes a blank grayscale PNG of the given size
+build.fixture.jpeg-image	jpegOf	image_test.go:37	G	7155e9ec0659	Encodes a blank grayscale JPEG of the given size
 -	pngChunk	image_test.go:47	d	698bd49000ef	pngChunk(typ string, data []byte) []byte; pngChunk builds one PNG chunk; the animation scan does not check the CRC.
--	apng	image_test.go:54	s	025f579d7260	apng(t *testing.T) []byte
--	animatedWebP	image_test.go:63	s	8964d663e1f6	animatedWebP(flagOnly bool) []byte
+build.fixture.apng-image	apng	image_test.go:54	G	025f579d7260	Builds a PNG with an acTL chunk inserted before IDAT to look animated
+build.fixture.animated-webp	animatedWebP	image_test.go:63	G	8964d663e1f6	Builds a WebP with the VP8X animation flag and optionally an ANIM chunk
 -	TestCheckImage	image_test.go:85	d	67a49620d671	TestCheckImage(t *testing.T); One row per rule: the extension picks the format, the content must agree, caps and animati
--	InlineToJSON	inline.go:13	d	ce9897e7d9d2	InlineToJSON(n *yaml.Node) (json.RawMessage, error); InlineToJSON converts an inline step's YAML node to raw JSON by wal
+convert.yaml.inline-json	InlineToJSON	inline.go:13	G	ce9897e7d9d2	Converts a YAML node to raw JSON preserving number text and key order
 -	inlineErr	inline.go:21	s	44c4bbffa63b	inlineErr(n *yaml.Node, msg string) error
--	writeJSON	inline.go:25	s	1bb6bfd07825	writeJSON(buf *bytes.Buffer, n *yaml.Node) error
--	writeMapping	inline.go:56	s	f868279d5297	writeMapping(buf *bytes.Buffer, n *yaml.Node) error
--	writeScalar	inline.go:85	s	2dad20e90868	writeScalar(buf *bytes.Buffer, n *yaml.Node) error
+encode.json.from-yaml-node	writeJSON	inline.go:25	G	1bb6bfd07825	Writes a YAML node as JSON by kind, refusing anchors and aliases
+encode.json.yaml-mapping	writeMapping	inline.go:56	G	f868279d5297	Writes a YAML mapping as a JSON object, refusing merge keys, non-string and duplicate keys
+encode.json.yaml-scalar	writeScalar	inline.go:85	G	2dad20e90868	Writes a YAML scalar as JSON null, bool, number or string by its tag
 -	TestInlineToJSON	inline_test.go:10	s	3e18b2892653	TestInlineToJSON(t *testing.T)
--	checkMarkdown	markdown.go:34	d	4b61c66c0cd8	checkMarkdown(data []byte) (any, error); checkMarkdown validates a markdown step: CommonMark plus GFM tables and left-ma
+validate.markdown.proof-step	checkMarkdown	markdown.go:34	F	4b61c66c0cd8	Checks a markdown step: CommonMark plus GFM tables and mermaid fences, no raw HTML or images
 -	isHTML	markdown.go:102	s	a9701180c05e	isHTML(n ast.Node) bool
 -	isMermaid	markdown.go:106	s	28fa9b72a162	isMermaid(fb *ast.CodeBlock, src []byte) bool
 -	fenceBody	markdown.go:114	s	a5bd2045f290	fenceBody(fb *ast.CodeBlock, src []byte) string
 -	lineAt	markdown.go:119	d	cfe734f4a552	lineAt(s string, off int) int; lineAt is the 1-based line of byte offset off in s.
--	checkMermaid	mermaid.go:25	d	cd3028405082	checkMermaid(src string) error; checkMermaid validates one block's source (LF-normalised, control-free); its error compl
--	contains	mermaid.go:61	s	a0830a8728cb	contains(list []string, s string) bool
+validate.markdown.mermaid-block	checkMermaid	mermaid.go:25	F	cd3028405082	Checks a mermaid block's size, line count and diagram type against limits
+search.list.string-member	contains	mermaid.go:61	G	a0830a8728cb	Reports whether a string slice contains a value
 -	IsWindowKey	service.go:29	d	a3398af00a6d	IsWindowKey(key string) bool; IsWindowKey reports whether key names a proof window.
--	New	service.go:54	d	354392f48f31	New(d Deps) *Service; New builds a Service.
+build.config.proof-service	New	service.go:54	F	354392f48f31	Creates the service with a default clock and registers its review approval owner
 -	Answer	service.go:68	s	ec8e21c27a74	Answer(ref string, a approvals.Answer) error
 -	emit	service.go:80	s	2ea08571bc3c	emit(sessionID string)
 -	NotifyChanged	service.go:87	d	539742a498b1	NotifyChanged(id string); NotifyChanged announces an accepted change of the proof's files.
 -	reviewID	service.go:89	s	d4084c854c78	reviewID(sessionID string) string
 -	withdrawReviewItem	service.go:91	s	323d1bd86bbe	withdrawReviewItem(sessionID string)
 -	putReview	service.go:113	s	014237f1dea1	putReview(id, name string)
--	RaisePendingReviews	service.go:143	d	089a5f7307aa	RaisePendingReviews(); RaisePendingReviews re-raises reviews of closed sessions with a pending edit; a restart loses the
+queue.record.pending-proof-reviews	RaisePendingReviews	service.go:143	F	089a5f7307aa	Re-raises review approvals for closed sessions with a pending edit after restart
 -	IsUserError	service.go:155	d	060a1635c057	IsUserError(err error) bool; IsUserError reports whether err is a caller-correctable failure (validation or repo conflic
 -	notFound	service.go:198	s	fd4be7420427	notFound() error
--	meta	service.go:202	s	7e4d42901304	meta(rows []repos.ProofStepRow) []StepMeta
--	revision	service.go:211	s	d8e17ca88c05	revision(id string, rev int) (Revision, error)
+convert.row.proof-step-meta	meta	service.go:202	F	7e4d42901304	Maps stored step rows to step metadata values
+load.record.proof-revision	revision	service.go:211	F	d8e17ca88c05	Loads a revision row and its step metadata, not-found when absent
 -	version	service.go:226	s	623c39c52bf3	version(row repos.ProofSessionRow) string
--	Session	service.go:235	d	92e79dc91991	Session(id string) (Detail, error); Session returns one closed session.
--	Step	service.go:283	d	ca2207eb2233	Step(id string, rev, ordinal int) (StepDetail, error); Step returns one step of a closed or pending revision.
--	imageData	service.go:310	s	5e42ff44dac7	imageData(payload []byte) (json.RawMessage, error)
--	ViewStates	service.go:338	d	3b8daeba8aef	ViewStates(id string, rev int) ([]ViewStateEntry, error); ViewStates returns the saved view state of one revision's step
--	SetViewState	service.go:356	d	d1dd7eb59852	SetViewState(id string, rev, ordinal int, state ViewState) error; SetViewState saves one step's view state after checkin
--	AcceptEdit	service.go:371	d	b568b2ece0db	AcceptEdit(id string) error; AcceptEdit makes the agent's pending revision current.
--	RejectEdit	service.go:386	d	88ad7e73185e	RejectEdit(id string) error; RejectEdit drops the agent's pending revision.
--	Delete	service.go:401	d	a908befa5709	Delete(id string) error; Delete removes a closed session and withdraws its review.
+load.record.closed-proof-session	Session	service.go:235	F	92e79dc91991	Returns a closed session's detail with current and pending revisions and task link
+load.record.proof-step	Step	service.go:283	F	ca2207eb2233	Returns one step's metadata and data, inlining image bytes for image steps
+read.image.proof-step-blob	imageData	service.go:310	F	5e42ff44dac7	Decodes image step metadata and attaches its blob bytes as a data payload
+load.record.step-view-states	ViewStates	service.go:338	F	3b8daeba8aef	Returns decoded saved view states for a revision's steps
+save.record.step-view-state	SetViewState	service.go:356	F	d1dd7eb59852	Validates and stores one step's view state as JSON
+confirm.record.agent-pending-revision	AcceptEdit	service.go:371	F	b568b2ece0db	Makes the agent's pending revision current, notifies and withdraws the review item
+delete.record.agent-pending-revision	RejectEdit	service.go:386	F	88ad7e73185e	Drops the agent's pending revision, notifies and withdraws the review item
+delete.record.proof-session	Delete	service.go:401	F	a908befa5709	Removes a closed session and its task files and withdraws its review
 -	Blobs	service.go:425	d	f4a7c001cd4d	Blobs() *store.Blobs; Blobs is the store holding the bytes of proof files.
 -	SetOnEditResolved	service.go:429	d	ca69598e1b1b	SetOnEditResolved(fn func(sessionID string, accepted bool) error); SetOnEditResolved registers the files-follow-edit hoo
--	SessionOf	service.go:434	d	74e626a5ea7a	SessionOf(taskID, slug string) (id string, ok bool, err error); SessionOf returns the proof session of a task folder.
+load.id.task-proof-session	SessionOf	service.go:434	F	74e626a5ea7a	Returns the session id stored for a task folder
 -	RaiseReview	service.go:443	d	0f450a8021b0	RaiseReview(id string); RaiseReview puts the review of a pending edit in the approvals queue, replacing an earlier one.
 -	WithdrawReview	service.go:451	d	2df6cd879e45	WithdrawReview(id string); WithdrawReview removes the review of an edit that no longer exists.
--	LinkOf	service.go:457	d	b20457ef44ac	LinkOf(id string) (taskID, slug string, ok bool, err error); LinkOf returns the task and proof folder of a session.
+load.path.proof-task-folder	LinkOf	service.go:457	F	b20457ef44ac	Returns the task id and folder slug linked to a session
 -	SetOnDelete	service.go:462	d	c2d7c6e1649b	SetOnDelete(fn func(taskID, slug string) error); SetOnDelete registers the hook that deletes a proof's folder with its r
--	LegacyProofs	service.go:465	d	8ba4f361fc5a	LegacyProofs(taskID string) ([]repos.LegacyProof, error); LegacyProofs lists the sessions of a task whose files the migr
--	PurgeTaskless	service.go:470	d	0efbc0785b08	PurgeTaskless(); PurgeTaskless deletes the sessions no task holds, one log line each: they have no entry point.
+list.record.legacy-proofs	LegacyProofs	service.go:465	F	8ba4f361fc5a	Lists a task's sessions whose files migration has not yet written
+delete.record.taskless-sessions	PurgeTaskless	service.go:470	F	0efbc0785b08	Deletes sessions no task holds, logging one line each
 -	svgError	svg.go:34	d	b8be8faa0354	svgError(line int, format string, args ...any) error; svgError names the offending element or attribute and its line.
--	CheckSVG	svg.go:51	d	a54164098e58	CheckSVG(raw []byte) (width, height int, err error); CheckSVG validates a SVG file and returns its intrinsic size.
--	token	svg.go:77	s	07f33d4ae13a	token(line int, tok xml.Token) error
--	start	svg.go:102	s	e2baff5be48b	start(line int, t xml.StartElement) error
--	size	svg.go:129	d	7ee85d640e0b	size() (int, int, error); size is the verdict once the stream ended: well-formed, sized and within the limits.
--	xmlnsOf	svg.go:146	s	fd758184893b	xmlnsOf(t xml.StartElement) string
--	checkSVGAttrs	svg.go:155	s	ad490ec4f5bb	checkSVGAttrs(line int, t xml.StartElement) error
--	checkHref	svg.go:180	d	0df1b95dcb93	checkHref(v string) error; checkHref allows a #fragment or an embedded raster data URL passing the raster checks.
--	checkCSS	svg.go:200	d	fb98f8576630	checkCSS(css string) error; checkCSS refuses @import, @keyframes and url() except a #fragment or allowed data image.
+validate.image.svg-safe-size	CheckSVG	svg.go:51	F	a54164098e58	Strict-decodes an SVG within byte, element and depth limits and returns its intrinsic size
+validate.image.svg-token	token	svg.go:77	F	07f33d4ae13a	Checks one SVG token: refuses directives, matches end tags, vets style text
+validate.image.svg-start-element	start	svg.go:102	F	e2baff5be48b	Checks a start element against element and depth limits, root namespace and attributes
+validate.image.svg-final-size	size	svg.go:129	F	7ee85d640e0b	Final verdict: root present, all tags closed and a valid intrinsic size
+search.html.xmlns-attr	xmlnsOf	svg.go:146	G	fd758184893b	Returns an XML element's default namespace attribute value
+validate.html.svg-attrs	checkSVGAttrs	svg.go:155	F	ad490ec4f5bb	Refuses event handler attributes, javascript: values and unsafe href or style
+validate.url.svg-href	checkHref	svg.go:180	F	0df1b95dcb93	Allows only a fragment or an embedded raster data URL passing image checks
+validate.string.svg-css	checkCSS	svg.go:200	F	fb98f8576630	Refuses @import, @keyframes and url() other than a fragment or allowed data image
 -	truncate	svg.go:217	s	5eff90721df7	truncate(s string, n int) string
--	svgSize	svg.go:224	s	a2fef589fd8d	svgSize(t xml.StartElement) (w, h int, ok bool)
--	svgLen	svg.go:252	s	714a15eee93f	svgLen(s string) (int, bool)
+parse.number.svg-intrinsic-size	svgSize	svg.go:224	G	a2fef589fd8d	Derives width and height from width/height attributes or the viewBox
+parse.number.svg-length	svgLen	svg.go:252	G	714a15eee93f	Parses a positive SVG length with optional px unit into an int
 -	TestCheckSVGHostile	svg_test.go:12	d	1f7abe339bd0	TestCheckSVGHostile(t *testing.T); One hostile file per rule: the message names the element or attribute and the line.
 -	TestCheckSVGAllowed	svg_test.go:47	s	7cbab64b50e6	TestCheckSVGAllowed(t *testing.T)
 -	TestCheckSVGLimits	svg_test.go:59	d	a5769790d188	TestCheckSVGLimits(t *testing.T); Size rules that a fixture file cannot hold: the byte cap and the nesting depth.
 -	TaskProofs	tasklink.go:20	d	165899367fe6	TaskProofs(taskID string) ([]TaskProof, error); TaskProofs lists a task's sessions, newest closed first.
 -	Error	validate.go:48	s	75f5d7cbb263	Error() string
--	invalid	validate.go:50	s	ed157caf6132	invalid(format string, args ...any) error
--	NormalizeName	validate.go:55	d	361f0ed1c996	NormalizeName(name string) (clean, key string, err error); NormalizeName trims name, checks it and returns the name with
--	CheckText	validate.go:68	d	d01e41724340	CheckText(field, s string, maxRunes int) error; CheckText validates an optional free-text field: valid UTF-8 within max
+build.error.invalid-input	invalid	validate.go:50	F	ed157caf6132	Formats a message into the package's invalid-input error type
+normalize.string.proof-name-key	NormalizeName	validate.go:55	F	361f0ed1c996	Trims and checks a name's length and characters, returning it with its uniqueness key
+validate.string.utf8-max-runes	CheckText	validate.go:68	G	d01e41724340	Rejects text that is invalid UTF-8 or longer than a rune limit
 -	ValidLanguage	validate.go:88	d	4ad8fa3ab782	ValidLanguage(l string) bool; ValidLanguage reports whether l is a language a step's query can be written in.
--	ValidateStep	validate.go:101	d	6dd5d0e205ba	ValidateStep(view string, data json.RawMessage) ([]byte, error); ValidateStep checks one step's raw JSON data for view,
--	withShape	validate.go:146	d	5c4c8391d58e	withShape(view string, err error) error; withShape appends the view's format to a rejection of the data's shape.
--	decodeStrict	validate.go:158	s	64a48a044bb9	decodeStrict(data json.RawMessage, into any) error
--	checkTable	validate.go:175	s	6f11d18ffaf4	checkTable(data json.RawMessage) (tablePayload, error)
--	inferType	validate.go:225	d	dcd917db2992	inferType(cell json.RawMessage) string; inferType classifies a cell; "" for null, so the first non-null cell decides.
--	checkDocuments	validate.go:249	s	94b4b15ba269	checkDocuments(data json.RawMessage) (any, error)
--	checkEntries	validate.go:315	s	83c8a4876e9c	checkEntries(data json.RawMessage) (any, error)
+validate.json.proof-step-view	ValidateStep	validate.go:101	F	6dd5d0e205ba	Checks a step's raw JSON for its view, preserving precision and key order, returns payload
+patch.error.view-shape-hint	withShape	validate.go:146	F	5c4c8391d58e	Appends the view's expected format to a data-shape rejection
+decode.json.strict-no-trailing	decodeStrict	validate.go:158	G	64a48a044bb9	Decodes JSON rejecting unknown fields and trailing content
+validate.json.table-payload	checkTable	validate.go:175	F	6f11d18ffaf4	Checks table columns and rows against limits and infers each column's type
+classify.json.cell-type	inferType	validate.go:225	G	dcd917db2992	Classifies a raw JSON cell as text, json, number or boolean; empty for null
+validate.json.documents-payload	checkDocuments	validate.go:249	F	94b4b15ba269	Checks a documents payload's count, ids and sizes against limits
+validate.json.entries-payload	checkEntries	validate.go:315	F	83c8a4876e9c	Checks a key-value entries payload's count and sizes against limits
 -	okIdx	viewstate.go:40	s	f2d9bff5e43f	okIdx(n int) bool
 -	okIdxPtr	viewstate.go:42	s	b928f956f741	okIdxPtr(p *int) bool
--	check	viewstate.go:44	s	ac2a1c38c912	check() error
--	Check	viewstate.go:70	d	83390024b133	Check() error; Check validates v and fills the empty collections so a stored state decodes to non-null.
+validate.selection.view-state	check	viewstate.go:44	F	ac2a1c38c912	Checks a saved selection's kind and its row and column indexes
+validate.record.view-state	Check	viewstate.go:70	F	83390024b133	Checks scroll offsets, indexes and selection, filling empty collections for non-null decode

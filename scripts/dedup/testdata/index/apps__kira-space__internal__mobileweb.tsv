@@ -26,39 +26,39 @@
 #f writes.go 68d6fb1c5395
 -	List	approvals.go:16	s	e8bdf3a0aff0	List() []approvals.Item
 -	Answer	approvals.go:17	s	f74db34abd75	Answer(ids []string, approve bool, options map[string]json.RawMessage) []approvals.Result
--	phoneApprovals	approvals.go:32	d	78837a2c141f	phoneApprovals(items []approvals.Item) ([]approvals.Item, error); phoneApprovals keeps the phone kinds and strips absolu
--	baseWorktrees	approvals.go:58	s	242f0d0c91fb	baseWorktrees(v any)
+filter.record.phone-approvals	phoneApprovals	approvals.go:32	F	78837a2c141f	Keeps phone-allowed approval kinds and strips absolute paths from origin, target and payload
+patch.path.worktree-basename	baseWorktrees	approvals.go:58	F	242f0d0c91fb	Walks a decoded JSON value, replacing every worktree string value with its base name
 -	approvalsEvent	approvals.go:75	s	ba2f594e6108	approvalsEvent(v any) (any, error)
 -	handleApprovals	approvals.go:83	s	a375bc63526b	handleApprovals(w http.ResponseWriter, _ *http.Request, _ repos.MobileDeviceRow)
 -	handleApprovalAnswer	approvals.go:102	s	d7bd2736f320	handleApprovalAnswer(w http.ResponseWriter, r *http.Request, _ repos.MobileDeviceRow)
--	parseCookie	auth.go:53	s	8159604bf44f	parseCookie(r *http.Request) (deviceID, token string, ok bool)
--	authenticate	auth.go:64	d	288e94a62b7e	authenticate(r *http.Request) (repos.MobileDeviceRow, verdict); authenticate checks the device cookie; a store failure n
--	remoteIP	auth.go:91	s	200ff5ee7090	remoteIP(r *http.Request) string
--	withDevice	auth.go:101	d	74ecf74d8219	withDevice(h func(http.ResponseWriter, *http.Request, repos.MobileDeviceRow)) http.HandlerFunc; withDevice guards a hand
--	touch	auth.go:145	s	2c06eeccba31	touch(id, ip string)
+parse.credential.device-cookie	parseCookie	auth.go:53	F	8159604bf44f	Splits the session cookie value at the dot into device id and token; ok only when both are present
+authenticate.credential.device-cookie	authenticate	auth.go:64	F	288e94a62b7e	Looks up the cookie's device row and verifies its token; store errors never reject the phone
+parse.url.remote-ip	remoteIP	auth.go:91	G	200ff5ee7090	Returns the host part of the request's remote address, falling back to the raw value
+guard.http-request.device-auth	withDevice	auth.go:101	F	74ecf74d8219	Decorates a handler with device auth, rate limiting failed guesses per IP and devices per id
+throttle.timestamp.device-last-seen	touch	auth.go:145	F	2c06eeccba31	Persists a device's last-seen time at most once per interval, tracked in a guarded map
 -	setCookie	auth.go:160	s	f7d160bc2548	setCookie(w http.ResponseWriter, deviceID, token string, maxAge time.Duration)
 -	clearCookie	auth.go:167	s	b71865267253	clearCookie(w http.ResponseWriter)
 -	sameOriginRequest	auth.go:176	d	a6a200542cd4	sameOriginRequest(r *http.Request) bool; sameOriginRequest is the CSRF check for state changes: Origin must be this serv
 -	isSafeMethod	auth.go:189	s	555490e91077	isSafeMethod(m string) bool
--	csrfGuard	auth.go:195	d	7e7430c15ba0	csrfGuard(rt route, next http.Handler) http.Handler; csrfGuard wraps state-changing routes and every WebSocket upgrade:
+guard.http-request.csrf-same-origin	csrfGuard	auth.go:195	F	7e7430c15ba0	Refuses cross-origin unsafe methods and every WebSocket upgrade with 403 before the handler runs
 -	TestAuth_Verdicts	auth_test.go:11	s	f2f36e352ba9	TestAuth_Verdicts(t *testing.T)
 -	TestAuth_StoreErrorIsNotARevoke	auth_test.go:58	s	5051218ddca1	TestAuth_StoreErrorIsNotARevoke(t *testing.T)
 -	TestAuth_FailedGuessesAreRateLimited	auth_test.go:72	s	7a29cd76b3e6	TestAuth_FailedGuessesAreRateLimited(t *testing.T)
 -	TestAuth_UnpairedLoadsDoNotBurnTheFailureBudget	auth_test.go:89	s	f336678624d4	TestAuth_UnpairedLoadsDoNotBurnTheFailureBudget(t *testing.T)
 -	TestSweepExpired_EndsStreamsAndTerminals	auth_test.go:99	s	d3a8868b5617	TestSweepExpired_EndsStreamsAndTerminals(t *testing.T)
--	withoutCwd	events.go:32	d	9da6aa351235	withoutCwd(v any) (any, error); withoutCwd drops every "cwd" key: the phone never sees absolute paths.
--	dropCwd	events.go:45	s	0bf1c4ca98f8	dropCwd(v any)
--	NewHub	events.go:77	s	9a73937c9cd2	NewHub() *Hub
+filter.json.drop-cwd	withoutCwd	events.go:32	F	9da6aa351235	Round-trips a value through JSON and removes every cwd key so the phone sees no absolute paths
+delete.map.cwd-keys-recursive	dropCwd	events.go:45	F	0bf1c4ca98f8	Recursively deletes cwd keys from decoded JSON maps and arrays
+build.event-bus.hub	NewHub	events.go:77	F	9a73937c9cd2	Creates an empty event hub with subscription and per-device count maps
 -	Done	events.go:92	d	ffc1b8f90019	Done() <-chan struct{}; Done closes when the hub dropped this subscription (slow consumer, revoke, shutdown).
 -	Close	events.go:95	d	3560b1f380d7	Close(); Close unsubscribes; safe to call more than once.
--	Subscribe	events.go:98	d	22bb249dc82d	Subscribe(deviceID string) (*Subscription, error); Subscribe opens a stream for deviceID, refusing past the per-device a
+subscribe.channel.per-device-cap	Subscribe	events.go:98	F	22bb249dc82d	Opens a buffered event stream for a device, refusing past per-device and total stream caps
 -	remove	events.go:111	s	12ed72400b8e	remove(s *Subscription)
--	removeLocked	events.go:117	s	6eadf6e0706f	removeLocked(s *Subscription)
--	Publish	events.go:129	d	6626c4b6ae08	Publish(name string, data any); Publish matches appevent's Emit signature so a Tap can feed it; channels outside the all
--	DisconnectDevice	events.go:165	d	e7e20de3e953	DisconnectDevice(deviceID string); DisconnectDevice ends every stream of a revoked device.
+delete.subscription.hub-entry	removeLocked	events.go:117	F	6eadf6e0706f	Once-only removal of a stream from the hub, decrementing its device count and closing done
+publish.event-bus.allowlisted-channels	Publish	events.go:129	F	6626c4b6ae08	Projects and fans out allowlisted app events to every subscriber, dropping slow ones
+close.subscription.device-streams	DisconnectDevice	events.go:165	F	e7e20de3e953	Ends every open stream belonging to a revoked device
 -	CloseAll	events.go:176	d	6b7855535099	CloseAll(); CloseAll ends every stream (server shutdown).
--	handleEvents	events.go:186	d	4cd94dbd14dd	handleEvents(w http.ResponseWriter, r *http.Request, d repos.MobileDeviceRow); handleEvents is the SSE stream; clients r
--	recv	events_test.go:13	s	a1481f798c3b	recv(t *testing.T, s *Subscription) string
+stream.ipc-event.sse	handleEvents	events.go:186	F	4cd94dbd14dd	Serves a device's server-sent event stream with flushes until client or hub closes it
+wait.message.subscription-event	recv	events_test.go:13	F	a1481f798c3b	Test helper receiving one event from a subscription channel, failing after one second
 -	TestHub_AllowlistAndFanOut	events_test.go:24	s	b71c1e89bb9a	TestHub_AllowlistAndFanOut(t *testing.T)
 -	TestHub_ScriptRunPushIsProjected	events_test.go:45	s	d5934a5dfa47	TestHub_ScriptRunPushIsProjected(t *testing.T)
 -	TestHub_SlowSubscriberIsDroppedWithoutBlocking	events_test.go:64	s	7fa68245f4f3	TestHub_SlowSubscriberIsDroppedWithoutBlocking(t *testing.T)
@@ -66,45 +66,45 @@
 -	TestHub_StreamCaps	events_test.go:118	s	707e863d005f	TestHub_StreamCaps(t *testing.T)
 -	TestHub_ConcurrentPublishSubscribe	events_test.go:146	s	c63b5a745a4b	TestHub_ConcurrentPublishSubscribe(t *testing.T)
 -	TestGuard_RemoteAndHost	guard_test.go:14	s	6b5fbbbf5489	TestGuard_RemoteAndHost(t *testing.T)
--	postJSON	guard_test.go:45	s	7865841e40d3	postJSON(s *Server, path, cookie, key, body string, mutate ...func(*http.Request)) *httptest.ResponseRecorder
--	errCode	guard_test.go:58	s	56ded5edf5d3	errCode(t *testing.T, rec *httptest.ResponseRecorder) string
+fetch.http-response.post-with-cookie	postJSON	guard_test.go:45	F	7865841e40d3	Test helper posting a JSON body with cookie, same origin and optional idempotency key
+decode.error-code.response-body	errCode	guard_test.go:58	F	56ded5edf5d3	Test helper decoding a recorded response's error body and returning its code
 -	TestWrite_RefusedWithoutOriginPermissionOrKey	guard_test.go:67	s	545b0ebdecbb	TestWrite_RefusedWithoutOriginPermissionOrKey(t *testing.T)
 -	TestWrite_AgentInputNeedsGlobalSwitch	guard_test.go:98	s	d495ba8e8c6b	TestWrite_AgentInputNeedsGlobalSwitch(t *testing.T)
 -	TestWrite_HTTPSOriginRefused	guard_test.go:114	s	1da999ae766f	TestWrite_HTTPSOriginRefused(t *testing.T)
 -	TestWrite_TerminalHandshakeNeedsSameOrigin	guard_test.go:126	s	3817b9cbd1f6	TestWrite_TerminalHandshakeNeedsSameOrigin(t *testing.T)
 -	contentSecurityPolicy	headers.go:17	s	03fd18f374a9	contentSecurityPolicy(host string) string
--	securityHeaders	headers.go:26	d	8411fbd91a3d	securityHeaders(next http.Handler) http.Handler; securityHeaders sets the hardening headers on every response, errors in
--	newIdemStore	idempotency.go:47	s	6462309aece8	newIdemStore(ttl time.Duration) *idemStore
+wrap.http-response.security-headers	securityHeaders	headers.go:26	F	8411fbd91a3d	Middleware setting CSP, nosniff and no-referrer headers on every response
+build.cache.idempotency	newIdemStore	idempotency.go:47	F	6462309aece8	Creates an expiring LRU store for idempotency entries with the given TTL
 -	idemID	idempotency.go:51	s	a2f82544acbe	idemID(device, key string) string
--	begin	idempotency.go:55	d	7d4a9b8e80b1	begin(device, key, route string) (*idemEntry, idemOutcome); begin claims the key for route or reports why not: finished
--	finish	idempotency.go:77	d	9c422dbd2966	finish(device, key string, e *idemEntry, status int, ctype string, body []byte); finish stores a result so a retry repla
--	newRecorder	idempotency.go:96	s	18adc8eefa1c	newRecorder(w http.ResponseWriter, capture bool) *recorder
+lock.id.idempotency-key	begin	idempotency.go:55	F	7d4a9b8e80b1	Claims a device key for a route or reports replay, route mismatch or still-running
+save.cache.idempotency-result	finish	idempotency.go:77	F	9c422dbd2966	Stores a finished response for replay; drops the key on 5xx or silent handler so it may rerun
+wrap.http-response.capture-recorder	newRecorder	idempotency.go:96	G	18adc8eefa1c	Wraps a response writer with optional body capture
 -	WriteHeader	idempotency.go:100	s	1bb0157228ee	WriteHeader(code int)
 -	Write	idempotency.go:105	s	d6742374acc6	Write(b []byte) (int, error)
 -	Unwrap	idempotency.go:115	s	d4ba022815f6	Unwrap() http.ResponseWriter
--	idempotent	idempotency.go:118	d	305bdb1c1aae	idempotent(rt route, next deviceHandler) deviceHandler; idempotent wraps a POST write handler with the key protocol.
+wrap.http-request.idempotency-key	idempotent	idempotency.go:118	F	305bdb1c1aae	Decorates a POST handler with the idempotency key protocol: validate, claim, replay or record
 -	TestIdempotency_ReplayMismatchInFlightAndExpiry	idempotency_test.go:14	s	f14a913a6599	TestIdempotency_ReplayMismatchInFlightAndExpiry(t *testing.T)
 -	TestIdempotency_InFlightKey	idempotency_test.go:66	s	6cdfc769b2e0	TestIdempotency_InFlightKey(t *testing.T)
 -	TestIdempotency_EntriesExpire	idempotency_test.go:82	s	628f85755d90	TestIdempotency_EntriesExpire(t *testing.T)
 -	TestIdempotency_ConcurrentSameKeyRunsOnce	idempotency_test.go:93	s	967046cf9041	TestIdempotency_ConcurrentSameKeyRunsOnce(t *testing.T)
--	startLive	integration_test.go:24	s	ccd2b82d4bc4	startLive(t *testing.T) *liveServer
+build.test-harness.live-server	startLive	integration_test.go:24	F	ccd2b82d4bc4	Starts a real mobile server on a free loopback port with fake store and reader
 -	pair	integration_test.go:46	s	1f06b06aa03f	pair(ctx context.Context) (*http.Response, error)
--	waitPending	integration_test.go:54	s	d9d9d5013e7d	waitPending(t *testing.T) string
+wait.id.pending-pairing	waitPending	integration_test.go:54	F	d9d9d5013e7d	Polls the broker until a pairing request is pending and returns its id, failing after 2s
 -	get	integration_test.go:67	s	2dbef2bd4505	get(path, cookie string) (*http.Response, error)
 -	TestIntegration_PairReadStreamRevoke	integration_test.go:73	s	f723ea82b056	TestIntegration_PairReadStreamRevoke(t *testing.T)
 -	cookieDeviceID	integration_test.go:182	s	24d3320a14ed	cookieDeviceID(v string) string
 -	TestIntegration_PairCancelledWhenPhoneDisconnects	integration_test.go:184	s	4d23a13ee50f	TestIntegration_PairCancelledWhenPhoneDisconnects(t *testing.T)
 -	TestIntegration_CloseReleasesParkedPairing	integration_test.go:206	s	979d0947f2b5	TestIntegration_CloseReleasesParkedPairing(t *testing.T)
--	peerAllowed	lan.go:10	d	ce2065826f50	peerAllowed(remoteAddr string, bound netip.Prefix, isLAN func(netip.Addr) bool) bool; peerAllowed admits only a private
--	hostAllowed	lan.go:25	d	dae693ab0aeb	hostAllowed(hostHeader string, bound netip.Addr) bool; hostAllowed is the DNS-rebinding guard: the Host header must be t
--	NewBroker	pairing.go:46	d	ccc0d4bbc319	NewBroker(now func() time.Time, sink prompts.Sink) *Broker; NewBroker builds the dialog's broker; it outlives the server
+match.url.lan-peer-subnet	peerAllowed	lan.go:10	G	ce2065826f50	Admits only a private or link-local IPv4 remote address inside the bound subnet
+match.url.host-header-ip	hostAllowed	lan.go:25	G	dae693ab0aeb	DNS-rebinding check: Host header must be the bound address as an IP literal
+build.dialog.mobile-pairing-broker	NewBroker	pairing.go:46	F	ccc0d4bbc319	Creates the pairing broker with timeouts, queue cap and localized prompt title
 -	clampLabel	pairing.go:71	d	1ba3ea2993a7	clampLabel(s string, n int) string; clampLabel cuts to n bytes on a rune boundary.
--	handlePair	pairing.go:81	d	6048df42ae8d	handlePair(w http.ResponseWriter, r *http.Request); handlePair parks until the desktop user decides; a phone holding a v
--	finishPairing	pairing.go:134	d	8be3c03e5970	finishPairing(w http.ResponseWriter, requestID string, meta MobileMeta); finishPairing persists the device row before se
+confirm.credential.mobile-pairing	handlePair	pairing.go:81	F	6048df42ae8d	Parks a phone's pairing request until the desktop user decides; known devices get their row
+save.credential.paired-device	finishPairing	pairing.go:134	F	8be3c03e5970	Takes the approved token, persists the device row, then sets the auth cookie
 -	newLimiterSet	ratelimit.go:31	s	42c9b6ccf8f6	newLimiterSet(limit rate.Limit, burst int, now func() time.Time) *limiterSet
--	entryLocked	ratelimit.go:36	d	8e1e6216d881	entryLocked(key string, now time.Time) *limiterEntry; entryLocked returns the key's limiter, creating it unless the map
--	allow	ratelimit.go:54	d	b8beeaecf563	allow(key string) bool; allow consumes one token for key; false when the bucket is empty.
--	exhausted	ratelimit.go:63	d	d38ffb624711	exhausted(key string) bool; exhausted reports whether key has no token left, without consuming one.
+load.map.limiter-entry	entryLocked	ratelimit.go:36	G	8e1e6216d881	Returns a key's rate limiter, creating it unless the map is full after sweeping idle entries
+throttle.id.token-bucket-take	allow	ratelimit.go:54	G	b8beeaecf563	Consumes one token for a key; false when its bucket is empty or no slot is free
+throttle.id.token-bucket-peek	exhausted	ratelimit.go:63	G	d38ffb624711	Reports whether a key's bucket is empty without consuming a token
 -	sweepLocked	ratelimit.go:74	s	6d7d549ea2ac	sweepLocked(now time.Time)
 -	sweep	ratelimit.go:83	d	72c09aa29f3d	sweep(); sweep drops idle entries; the server calls it on a timer.
 -	Board	reader.go:14	s	f9cbd7f1ec00	Board(ctx context.Context) (adewire.Board, error)
@@ -120,20 +120,20 @@
 -	TouchLastSeen	reader.go:28	s	96f77111978c	TouchLastSeen(id string, now int64, ip string) error
 -	Revoke	reader.go:29	s	ec0e09fc60da	Revoke(id string, now int64) error
 -	TestServer_RebindsWhenAddressChanges	rebind_test.go:12	s	7fbd21a8065a	TestServer_RebindsWhenAddressChanges(t *testing.T)
--	writeJSON	respond.go:19	s	fbf9c08dbb90	writeJSON(w http.ResponseWriter, status int, v any)
+write.http-response.json	writeJSON	respond.go:19	G	fbf9c08dbb90	Writes status and a JSON-encoded body with content type, logging encode failures
 -	writeError	respond.go:29	d	0476a0de9729	writeError(w http.ResponseWriter, status int, code, message string); writeError uses the `{code, message}` shape ipcerr.
--	writeErrorT	respond.go:34	d	dcb323589b7b	writeErrorT(w http.ResponseWriter, status int, code, key string); writeErrorT answers with the catalog text for key.
--	writeRateLimited	respond.go:38	s	efee00a5619b	writeRateLimited(w http.ResponseWriter)
--	writeServiceError	respond.go:45	d	b5394f14c4ac	writeServiceError(w http.ResponseWriter, err error); writeServiceError maps a bridge error to a status; internal failure
+write.http-response.i18n-error	writeErrorT	respond.go:34	G	dcb323589b7b	Answers an error response with the catalog text for a translation key
+write.http-response.rate-limited	writeRateLimited	respond.go:38	F	efee00a5619b	Answers 429 with a 10s Retry-After and the localized too-many-requests message
+map-error.http-response.ipc-status	writeServiceError	respond.go:45	G	b5394f14c4ac	Maps ipcerr codes to HTTP statuses; unknown failures logged and answered generically
 -	TestWriteServiceErrorConflictKeepsCatalogText	respond_test.go:13	s	16a2c7128197	TestWriteServiceErrorConflictKeepsCatalogText(t *testing.T)
 -	read	routes.go:59	s	ca9c7ebaee12	read(path string, h deviceHandler) route
 -	write	routes.go:63	s	f00202570aea	write(path, action string, p perm, h deviceHandler) route
--	routes	routes.go:69	d	543480795db6	routes() []route; routes is the complete app-port API; appMux wraps CSRF, auth, rate limit, idempotency and audit around
--	appMux	routes.go:122	d	1d1fcb387c10	appMux() *http.ServeMux; appMux registers the routes plus the static shell; other /api paths are a mux 404/405.
--	gated	routes.go:140	d	54f50e7279c9	gated(rt route) deviceHandler; gated wraps a write row's handler, outermost first: permission, rate limit, idempotency (
+route.http-request.mobile-api-table	routes	routes.go:69	F	543480795db6	Declares every app-port API route with method, access, kind, permission and handler
+register.http-request.mobile-routes	appMux	routes.go:122	F	1d1fcb387c10	Builds the mux from route rows wrapped in CSRF, auth, gates and deadlines, plus static shell
+wrap.http-request.write-route-gates	gated	routes.go:140	F	54f50e7279c9	Layers permission, rate limit, idempotency and audit around write routes; reads pass through
 -	noStore	routes.go:154	s	23255a500478	noStore(next http.Handler) http.Handler
--	deadline	routes.go:163	d	5ef980c26ff9	deadline(rt route, next http.Handler) http.Handler; deadline bounds slow clients per route; no global WriteTimeout, as S
--	readJSON	routes.go:179	d	b1cf2fc9d2eb	readJSON(s *Server, key string, coalesce bool, fetch func(context.Context) (T, error)) func(http.ResponseWriter, *http.R
+wrap.http-request.route-timeout	deadline	routes.go:163	F	5ef980c26ff9	Bounds plain routes with a per-kind deadline; streams and upgrades stay unbounded
+read.json.coalesced-flight	readJSON	routes.go:179	F	b1cf2fc9d2eb	Serves one reader call as JSON, sharing an in-flight call across concurrent requests when asked
 -	repoNames	routes.go:216	s	08f34698269d	repoNames(ctx context.Context) (repoNamesResult, error)
 -	handleLog	routes.go:228	s	8de49583024a	handleLog(w http.ResponseWriter, r *http.Request, _ repos.MobileDeviceRow)
 -	handleArchivedTask	routes.go:247	s	8208eaa35f7e	handleArchivedTask(w http.ResponseWriter, r *http.Request, _ repos.MobileDeviceRow)
@@ -143,35 +143,35 @@
 -	TestRoutes_UnsafeMethodNeedsSameOrigin	routes_test.go:91	s	bafa3273f5ef	TestRoutes_UnsafeMethodNeedsSameOrigin(t *testing.T)
 -	TestStatic_ShellAndFallback	routes_test.go:109	s	f1c8a465c259	TestStatic_ShellAndFallback(t *testing.T)
 -	TestRoutes_ConcurrentBoardReadsShareOneFetch	routes_test.go:130	s	fc8cc0ea28cf	TestRoutes_ConcurrentBoardReadsShareOneFetch(t *testing.T)
--	phoneRun	scriptruns.go:23	d	4f21d514cadb	phoneRun(v any) (any, error); phoneRun projects a script run to a keep-list; unlisted fields (cwd, command, prompt, para
--	keep	scriptruns.go:41	s	ba6f133dd2b2	keep(m map[string]any, keys []string) map[string]any
+filter.json.script-run-allowlist	phoneRun	scriptruns.go:23	F	4f21d514cadb	Projects a script run to an allowlist of fields, dropping cwd, command, prompt and output
+filter.map.keep-keys	keep	scriptruns.go:41	G	ba6f133dd2b2	Returns a new map holding only the listed keys present in the source
 -	handleRuns	scriptruns.go:52	d	073151aca3bb	handleRuns(w http.ResponseWriter, r *http.Request, _ repos.MobileDeviceRow); handleRuns serves the newest script runs, p
 -	handleComputer	scriptruns.go:87	d	4b68bd4ab15a	handleComputer(w http.ResponseWriter, r *http.Request, _ repos.MobileDeviceRow); handleComputer serves the computer summ
--	New	server.go:91	s	d7fa2107b804	New(cfg Config) *Server
--	Start	server.go:116	d	be7f51c7ef15	Start() error; Start binds the listener, refusing wildcard, loopback or non-LAN addresses: a second check after the netw
--	serve	server.go:147	d	cfd0715fda5b	serve(b *boundServer); serve starts serving b.
--	listen	server.go:157	s	55bcff2d7e6c	listen(addr netip.Addr) (*boundServer, error)
+build.config.mobile-web-server	New	server.go:91	F	d7fa2107b804	Constructs the server, defaulting clock and LAN check and creating limiters and idempotency store
+spawn.connection.lan-listener	Start	server.go:116	F	be7f51c7ef15	Binds the listener after refusing wildcard, loopback or non-LAN addresses, then starts serving
+spawn.worker.http-serve	serve	server.go:147	G	cfd0715fda5b	Runs an HTTP server on a goroutine tracked by a wait group, logging non-close errors
+open.connection.tcp4-listener	listen	server.go:157	F	55bcff2d7e6c	Listens on addr and port over tcp4 and builds an HTTP server with header and idle timeouts
 -	listenError	server.go:168	s	55d9f118370c	listenError(addr netip.Addr, port int, err error) error
--	maintain	server.go:176	d	90dc9632c4ce	maintain(stop <-chan struct{}); maintain sweeps idle limiter entries.
--	sweepTouched	server.go:196	s	1b75c5cc8fd9	sweepTouched()
--	sweepExpired	server.go:209	d	2bc1f690f233	sweepExpired(); sweepExpired ends streams and terminals of devices past ExpiresAt; authenticate checks expiry only per r
--	SetNetwork	server.go:230	d	7a528dd02e1f	SetNetwork(n lannet.Network); SetNetwork rebinds on a new interface address, opening the new listener before closing the
--	guard	server.go:266	d	e5cadf25753b	guard(next http.Handler) http.Handler; guard refuses peers outside the bound subnet and Host headers other than the boun
--	Close	server.go:281	d	720592728b72	Close() error; Close stops accepting, releases parked pairings and streams, drains 5s, then forces connections shut.
--	Status	server.go:310	s	7c2afb020618	Status() Status
--	Revoke	server.go:320	d	1fbd454a9dcb	Revoke(id string) error; Revoke marks the device revoked before ending its streams, so a racing reconnect is refused.
--	PermissionsChanged	server.go:332	d	a60c65a91248	PermissionsChanged(id string); PermissionsChanged ends a device's terminals once its agent input flag is off.
+schedule.timer.limiter-sweep	maintain	server.go:176	F	90dc9632c4ce	Ticker loop sweeping idle limiters, stale touches and expired devices until stopped
+delete.map.stale-touch-entries	sweepTouched	server.go:196	F	1b75c5cc8fd9	Drops last-seen entries older than the touch interval
+close.subscription.expired-devices	sweepExpired	server.go:209	F	2bc1f690f233	Ends streams and terminals of devices whose expiry passed
+patch.connection.rebind-listener	SetNetwork	server.go:230	F	7a528dd02e1f	Rebinds to a new interface address, opening the new listener before closing the old
+guard.http-request.lan-host	guard	server.go:266	F	e5cadf25753b	Middleware refusing peers outside the bound subnet and Host headers other than the bound IP
+close.connection.server-drain	Close	server.go:281	F	720592728b72	Stops accepting, releases pairings and streams, drains for 5s, then forces connections closed
+build.url.app-status	Status	server.go:310	F	7c2afb020618	Reports running state and the app URL from bound address and port
+delete.credential.revoke-device	Revoke	server.go:320	F	1fbd454a9dcb	Marks a device revoked in the store before ending its streams and terminals
+close.terminal.agent-input-off	PermissionsChanged	server.go:332	F	a60c65a91248	Releases a device's terminals once its agent input permission is off
 -	staticHandler	static.go:16	d	9581def3fd55	staticHandler() http.Handler; staticHandler serves the embedded mobile build: the exact file, else index.html for a page
--	serveAsset	static.go:23	d	fe9d93b72102	serveAsset(assets fs.FS, w http.ResponseWriter, r *http.Request, spa bool); serveAsset serves one file from assets.
+read.file.spa-static-asset	serveAsset	static.go:23	G	fe9d93b72102	Serves a cleaned path from an fs.FS with SPA index fallback, 404 for api paths
 -	isDirErr	static.go:60	s	c1229f99994c	isDirErr(assets fs.FS, name string) bool
 -	newFakeStore	support_test.go:31	s	7047eda2ed9e	newFakeStore() *fakeStore
--	ByID	support_test.go:33	s	69cb8f8ee718	ByID(id string) (repos.MobileDeviceRow, bool, error)
--	Insert	support_test.go:43	s	53a9fc3a203f	Insert(r repos.MobileDeviceRow) error
+mock.record.device-store-lookup	ByID	support_test.go:33	F	69cb8f8ee718	Fake device store returning a row by id or a configured lookup error
+mock.record.device-store-insert	Insert	support_test.go:43	F	53a9fc3a203f	Fake device store saving a row under its id
 -	TouchLastSeen	support_test.go:50	s	d7db3adccb07	TouchLastSeen(string, int64, string) error
--	Revoke	support_test.go:52	s	26c71ffc3989	Revoke(id string, now int64) error
+mock.record.device-store-revoke	Revoke	support_test.go:52	F	26c71ffc3989	Fake device store stamping a row's revoked time, erroring on unknown id
 -	count	support_test.go:64	s	60c5058159bc	count() int
--	addDevice	support_test.go:71	d	d89170fcd53f	addDevice(t *testing.T, id string) string; addDevice inserts a device without write permissions and returns its cookie v
--	addDeviceWith	support_test.go:77	d	934811fa9c7a	addDeviceWith(t *testing.T, id string, write, agentInput bool) string; addDeviceWith inserts a device with the given per
+build.fixture.read-only-device	addDevice	support_test.go:71	F	d89170fcd53f	Inserts a device without write permissions and returns its cookie value
+build.fixture.device-with-perms	addDeviceWith	support_test.go:77	F	934811fa9c7a	Mints a token, inserts a device with given permission flags and returns its cookie value
 -	Board	support_test.go:96	s	490b9e363159	Board(context.Context) (adewire.Board, error)
 -	ChangeRequests	support_test.go:106	s	0bda114d865e	ChangeRequests(context.Context) (adewire.ChangeRequestsResult, error)
 -	Sessions	support_test.go:109	s	931889c69291	Sessions(context.Context) (adewire.SessionsResult, error)
@@ -182,7 +182,7 @@
 -	ReadLog	support_test.go:124	s	4b09f6f97abf	ReadLog(_ context.Context, a adewire.ReadLogArgs) (adewire.LogPage, error)
 -	record	support_test.go:136	s	7f413c2175b4	record(name string, a any) error
 -	MarkSessionSeen	support_test.go:144	s	c84d82f59267	MarkSessionSeen(context.Context, adewire.MarkSessionSeenArgs) (bool, error)
--	count	support_test.go:148	s	7895f6b4ccb0	count() int
+measure.ipc-call.fake-writer-calls	count	support_test.go:148	F	7895f6b4ccb0	Returns how many calls the fake writer recorded, under its lock
 -	CaptureTask	support_test.go:154	s	76d0c21213f1	CaptureTask(_ context.Context, a adewire.CaptureTaskArgs) (adewire.Task, error)
 -	ShelveTask	support_test.go:157	s	4176c0e0a68a	ShelveTask(_ context.Context, a adewire.ShelveTaskArgs) error
 -	SetTaskStep	support_test.go:160	s	b0b37b1cc9ee	SetTaskStep(_ context.Context, a adewire.SetTaskStepArgs) (adewire.Task, error)
@@ -193,14 +193,14 @@
 -	Serve	support_test.go:180	s	cbb1b3ab73ae	Serve(w http.ResponseWriter, _ *http.Request, _ repos.MobileDeviceRow, id string, _ func() bool)
 -	ReleaseDevice	support_test.go:186	s	19db962b8188	ReleaseDevice(id string)
 -	ReleaseAll	support_test.go:191	s	b15b2889410d	ReleaseAll(string)
--	testAssets	support_test.go:193	s	2aec92a299a8	testAssets() fs.FS
--	newTestServer	support_test.go:200	s	d612fb793f74	newTestServer(t *testing.T) (*Server, *fakeStore, *fakeReader)
--	do	support_test.go:214	d	37438215ac11	do(s *Server, method, target, remote string, mutate func(*http.Request)) *httptest.ResponseRecorder; do runs a request t
--	doBody	support_test.go:218	s	b73c69d582b1	doBody(s *Server, method, target, remote, body string, mutate func(*http.Request)) *httptest.ResponseRecorder
--	withCookie	support_test.go:229	s	50dcdd7e62db	withCookie(v string) func(*http.Request)
--	loopbackNet	support_test.go:234	d	77b3c27135d2	loopbackNet() lannet.Network; loopbackNet binds tests to 127.0.0.1 inside 127.0.0.0/8; loopbackOK widens the LAN check t
+build.fixture.static-assets-fs	testAssets	support_test.go:193	F	2aec92a299a8	In-memory filesystem with an index page and one script asset
+build.test-harness.mobile-server	newTestServer	support_test.go:200	F	d612fb793f74	Builds a server with fake store, reader, writer and terminals on a loopback network
+fetch.http-response.guarded-request	do	support_test.go:214	F	37438215ac11	Runs a bodiless request through the guarded app handler as a peer at a remote address
+fetch.http-response.guarded-request-body	doBody	support_test.go:218	F	b73c69d582b1	Runs a request with body through guard, security headers and app mux into a recorder
+patch.http-request.device-cookie	withCookie	support_test.go:229	F	50dcdd7e62db	Returns a request mutator adding the device auth cookie
+build.fixture.loopback-network	loopbackNet	support_test.go:234	F	77b3c27135d2	Returns a network bound to 127.0.0.1 inside 127.0.0.0/8 for tests
 -	loopbackOK	support_test.go:238	s	bed865299838	loopbackOK(a netip.Addr) bool
--	freePort	support_test.go:240	s	b7dbf68aadde	freePort(t *testing.T) int
+build.fixture.free-tcp-port	freePort	support_test.go:240	G	b7dbf68aadde	Listens on an ephemeral loopback port, closes it and returns the port number
 -	portStr	support_test.go:250	s	d1bae78bf57b	portStr(p int) string
 -	contextCanceled	support_test.go:252	s	8f2e6482586b	contextCanceled() (context.Context, context.CancelFunc)
 -	CaptureTask	writer.go:20	s	ab5414b5505f	CaptureTask(ctx context.Context, args adewire.CaptureTaskArgs) (adewire.Task, error)
@@ -216,14 +216,14 @@
 -	ReleaseAll	writer.go:37	s	3f701ef3f60e	ReleaseAll(reason string)
 -	agentInputGlobal	writes.go:44	s	6e16517779fd	agentInputGlobal() bool
 -	handleMe	writes.go:48	s	b35b3758a2a4	handleMe(w http.ResponseWriter, _ *http.Request, d repos.MobileDeviceRow)
--	requirePerm	writes.go:58	d	50965e646b7c	requirePerm(rt route, next deviceHandler) deviceHandler; requirePerm refuses a device lacking the row's permission; agen
--	writeLimit	writes.go:82	s	04afa4f985ac	writeLimit(rt route, next deviceHandler) deviceHandler
--	auditAdd	writes.go:104	s	d638d4e0748d	auditAdd(r *http.Request, kv ...any)
--	markSeen	writes.go:113	d	11184c40f285	markSeen(ctx context.Context, device, sessionID string); markSeen clears the unseen marker; failure only logs.
+guard.http-request.device-permission	requirePerm	writes.go:58	F	50965e646b7c	Refuses a device lacking the route's write or agent-input permission or the global switch
+throttle.http-request.device-writes	writeLimit	writes.go:82	F	04afa4f985ac	Rate limits writes per device, using a separate limiter for upgrade routes
+patch.context.audit-fields	auditAdd	writes.go:104	F	d638d4e0748d	Appends key-value pairs to the request's audit fields when present in its context
+write.ipc-call.mark-session-seen	markSeen	writes.go:113	F	11184c40f285	Clears a session's unseen marker with a detached bounded context; failure only logs
 -	logWrite	writes.go:124	s	a6b90bf80dda	logWrite(device, action string, kv ...any)
--	audited	writes.go:129	s	aba82e342894	audited(rt route, next deviceHandler) deviceHandler
--	decodeBody	writes.go:141	s	410cc499c854	decodeBody(w http.ResponseWriter, r *http.Request, v any) bool
--	writeRoute	writes.go:153	d	d628d9d83323	writeRoute(s *Server, call func(ctx context.Context, wr Writer, r *http.Request, req Req) (Res, error)) deviceHandler; w
+wrap.http-request.audit-log	audited	writes.go:129	F	aba82e342894	Decorates a handler to collect audit fields and log the write with its status
+decode.json.strict-request-body	decodeBody	writes.go:141	F	410cc499c854	Decodes a size-capped request body rejecting unknown fields, answering 400 on failure
+wrap.ipc-call.writer-route	writeRoute	writes.go:153	F	d628d9d83323	Builds a handler decoding the body and running one writer call detached from the connection
 -	validate	writes.go:184	s	8b1cbda33e23	validate() error
 -	badRequest	writes.go:206	s	e653e6aadeb3	badRequest(err error) error
 -	handleLaterAdd	writes.go:208	s	98c425191a24	handleLaterAdd(w http.ResponseWriter, r *http.Request, d repos.MobileDeviceRow)
