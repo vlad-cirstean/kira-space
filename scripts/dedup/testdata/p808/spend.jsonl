@@ -68,3 +68,4 @@
 {"exp":"a","unit":"a:A15:map","agent":"aa135dffd89999f78.output","model":"claude-opus-5-5","fresh":86836,"total":1483294,"steps":16,"seconds":130}
 {"exp":"a","unit":"a:A13:map","agent":"afc4754a529d31870.output","model":"claude-opus-5-5","fresh":117255,"total":2510063,"steps":24,"seconds":184}
 {"exp":"a","unit":"a:A13:base","agent":"a08ed5da808a759ea.output","model":"claude-opus-5-5","fresh":143157,"total":4234418,"steps":32,"seconds":260}
+{"exp":"a","unit":"a:A12:map","agent":"ac7f97acd83cdbe17.output","model":"claude-opus-5-5","fresh":77407,"total":901427,"steps":11,"seconds":68}
