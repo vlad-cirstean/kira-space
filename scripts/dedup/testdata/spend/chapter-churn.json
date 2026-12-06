@@ -103,12 +103,38 @@
       "covered": 8,
       "flaggedChanged": 1,
       "falseFlags": 0
+    },
+    {
+      "sha": "517a2dba5d0f8d5ef2e346d28ec40815a8859dea",
+      "parent": "ebd220779cf79536d18fcaae71d8df1b0b43ddb6",
+      "files": 4,
+      "changed": 0,
+      "added": 32,
+      "removed": 0,
+      "moved": 0,
+      "required": 32,
+      "covered": 32,
+      "flaggedChanged": 0,
+      "falseFlags": 0
+    },
+    {
+      "sha": "ebd220779cf79536d18fcaae71d8df1b0b43ddb6",
+      "parent": "cb505437181306629a9d2f2df5c5459d9f7815f3",
+      "files": 1,
+      "changed": 2,
+      "added": 0,
+      "removed": 0,
+      "moved": 0,
+      "required": 2,
+      "covered": 2,
+      "flaggedChanged": 2,
+      "falseFlags": 0
     }
   ],
   "summary": {
-    "commits": 8,
+    "commits": 10,
     "definition": "net changed + added units per commit (one squash commit per chapter)",
-    "mean": 13,
+    "mean": 13.8,
     "p90": 31
   }
 }
