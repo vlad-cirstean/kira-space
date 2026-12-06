@@ -81,25 +81,16 @@ func (f *fixture) resultColumns(t *testing.T, r *mcp.CallToolResult) (cols, with
 // columnReview is withheldColumns in list: empty when review is off or nothing is pending.
 func (f *fixture) columnReview(t *testing.T, sess *mcp.ClientSession) (withheld []string) {
 	t.Helper()
-	res, err := sess.CallTool(ctx, &mcp.CallToolParams{Name: "list", Arguments: map[string]any{"what": []string{"connections"}}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var listed struct {
-		Connections []struct {
-			ID              string   `json:"id"`
-			WithheldColumns []string `json:"withheldColumns"`
-		} `json:"connections"`
-	}
-	if err := json.Unmarshal([]byte(text(res)), &listed); err != nil {
-		t.Fatalf("list %q: %v", text(res), err)
-	}
-	for _, c := range listed.Connections {
+	listed := listedConnections[struct {
+		ID              string   `json:"id"`
+		WithheldColumns []string `json:"withheldColumns"`
+	}](t, sess)
+	for _, c := range listed {
 		if c.ID == f.connID {
 			return c.WithheldColumns
 		}
 	}
-	t.Fatalf("list %q has no connection %s", text(res), f.connID)
+	t.Fatalf("list %+v has no connection %s", listed, f.connID)
 	return nil
 }
 
@@ -155,7 +146,7 @@ func TestDbMcpColumnReview(t *testing.T) {
 	}
 
 	// A mask rule covers the column: not pending, prompt closed, value masked.
-	f.maskColumn(t, "secret")
+	f.maskColumn(t, "notes", "secret")
 	f.app.W.Deps.MaskReview.Wait()
 	testx.WaitUntil(t, 5*time.Second, func() bool { return !f.maskingPrompt(t) })
 	r = runQuery(t, sess, f.connID, "select * from notes")

@@ -168,23 +168,14 @@ func TestDbMcpListConnectionsAccess(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
 	f.addConn(t, "frozen", "sqlite", "allow", "allow", "allow", true)
-	res, err := sess.CallTool(ctx, &mcp.CallToolParams{Name: "list", Arguments: map[string]any{"what": []string{"connections"}}})
-	if err != nil || res.IsError {
-		t.Fatalf("list = %q (%v)", text(res), err)
-	}
-	var listed struct {
-		Connections []struct {
-			Name        string `json:"name"`
-			Enforcement string `json:"enforcement"`
-			Access      string `json:"access"`
-		} `json:"connections"`
-	}
-	if err := json.Unmarshal([]byte(text(res)), &listed); err != nil {
-		t.Fatalf("list JSON: %v", err)
+	type accessView struct {
+		Name        string `json:"name"`
+		Enforcement string `json:"enforcement"`
+		Access      string `json:"access"`
 	}
 	type row struct{ Name, Enforcement, Summary string }
 	rows := []row{}
-	for _, c := range listed.Connections {
+	for _, c := range listedConnections[accessView](t, sess) {
 		rows = append(rows, row{c.Name, c.Enforcement, c.Access})
 		switch c.Name {
 		case "notes db":

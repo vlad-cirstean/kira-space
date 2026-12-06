@@ -2,7 +2,6 @@ package dbmcpflow
 
 import (
 	"encoding/hex"
-	"encoding/json"
 	"net/url"
 	"strings"
 	"testing"
@@ -140,11 +139,7 @@ func (f *fixture) execReviewItem(t *testing.T, it approvals.Item) execReviewItem
 	if it.Kind != approvals.KindExecResponse {
 		t.Fatalf("item kind = %s, want exec.response", it.Kind)
 	}
-	var p execReviewItem
-	if err := json.Unmarshal(it.Payload, &p); err != nil {
-		t.Fatal(err)
-	}
-	return p
+	return payloadAs[execReviewItem](t, it)
 }
 
 // startExecHeldFromQueue waits for the oldest response item and returns it with its held output.

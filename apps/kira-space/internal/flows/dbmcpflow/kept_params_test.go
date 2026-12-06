@@ -36,15 +36,6 @@ type keptPayload struct {
 	} `json:"kept"`
 }
 
-func decodeKept(t *testing.T, it approvals.Item) keptPayload {
-	t.Helper()
-	var pl keptPayload
-	if err := json.Unmarshal(it.Payload, &pl); err != nil {
-		t.Fatal(err)
-	}
-	return pl
-}
-
 // notesBodies reads the notes table straight from the fixture file.
 func (f *fixture) notesBodies(t *testing.T) []string {
 	t.Helper()
@@ -96,7 +87,7 @@ func TestDbMcpKeptParams(t *testing.T) {
 	const write = "insert into notes (body) values (?)"
 	pending := callToolAsync(sess, "run_query", f.paramsArgs(write, "write", "word"))
 	req := f.pending(t)
-	pl := decodeKept(t, req.Item)
+	pl := payloadAs[keptPayload](t, req.Item)
 	if len(pl.Params) != 1 || pl.Params[0] != "word" || len(pl.Placeholders) != 1 || pl.Placeholders[0] != "? 1" {
 		t.Fatalf("params %v placeholders %v, want word at ? 1", pl.Params, pl.Placeholders)
 	}
@@ -247,7 +238,7 @@ func TestDbMcpKeptParamsExemption(t *testing.T) {
 	same["exemption"] = map[string]any{"id": id, "reason": "needs the full run"}
 	pending := callToolAsync(sess, "run_query", same)
 	items := f.items(t, 1)
-	pl := decodeKept(t, items[0])
+	pl := payloadAs[keptPayload](t, items[0])
 	if items[0].Kind != approvals.KindDbExemption || len(pl.Params) != 1 || pl.Params[0] != "n" || len(pl.Kept) != 1 || pl.Kept[0].ID != meta.ID {
 		t.Fatalf("item = %s %+v, want a db.exemption naming n", items[0].Kind, pl)
 	}

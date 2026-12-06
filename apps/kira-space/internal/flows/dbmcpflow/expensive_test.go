@@ -7,7 +7,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -39,43 +38,15 @@ func (f *fixture) setExpensiveThreshold(t *testing.T, rows int) {
 }
 
 func (f *fixture) mcpCommands() (get func() []string, stop func()) {
-	events, unsub := f.app.W.Router.Host().Subscribe()
-	var mu sync.Mutex
-	mcpOps := map[string]bool{}
-	var cmds []string
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		for e := range events {
-			var p struct {
-				OpID, Kind, Source string
-				Command            *string
-			}
-			_ = json.Unmarshal(e.Payload, &p)
-			mu.Lock()
-			switch e.Topic {
-			case oplog.DbEventOpStart:
-				mcpOps[p.OpID] = p.Kind == "execute" && p.Source == "mcp"
-			case oplog.DbEventOpEnd:
-				if mcpOps[p.OpID] {
-					c := ""
-					if p.Command != nil {
-						c = *p.Command
-					}
-					cmds = append(cmds, c)
-				}
-			}
-			mu.Unlock()
+	return watchOps(f, func(e, start opEvent) (string, bool) {
+		if e.Topic != oplog.DbEventOpEnd || start.Kind != "execute" || start.Source != "mcp" {
+			return "", false
 		}
-	}()
-	return func() []string {
-			mu.Lock()
-			defer mu.Unlock()
-			return append([]string(nil), cmds...)
-		}, func() {
-			unsub()
-			<-done
+		if e.Command == nil {
+			return "", true
 		}
+		return *e.Command, true
+	})
 }
 
 func (f *fixture) setAutoExplain(t *testing.T, connID string, on bool) {
@@ -310,7 +281,7 @@ func TestDbMcpExpensiveQueryNoEstimate(t *testing.T) {
 	if r := runQuery(t, sess, conn.ID, "select * from big"); r.IsError {
 		t.Fatalf("sqlite full scan = %q, want rows (no estimate to check)", text(r))
 	}
-	views := listViews(t, sess)
+	views := listedConnections[expensiveListView](t, sess)
 	for _, v := range views {
 		if v.ID == conn.ID && v.ExpensiveRows != 0 {
 			t.Errorf("sqlite expensiveRows = %d, want none (no estimate)", v.ExpensiveRows)
@@ -323,21 +294,6 @@ type expensiveListView struct {
 	Name          string `json:"name"`
 	Kind          string `json:"kind"`
 	ExpensiveRows int    `json:"expensiveRows"`
-}
-
-func listViews(t *testing.T, sess *mcp.ClientSession) []expensiveListView {
-	t.Helper()
-	res, err := sess.CallTool(ctx, &mcp.CallToolParams{Name: "list", Arguments: map[string]any{"what": []string{"connections"}}})
-	if err != nil || res.IsError {
-		t.Fatalf("list = %v, %v", res, err)
-	}
-	var views struct {
-		Connections []expensiveListView `json:"connections"`
-	}
-	if err := json.Unmarshal([]byte(text(res)), &views); err != nil {
-		t.Fatal(err)
-	}
-	return views.Connections
 }
 
 func TestDbMcpListConnectionsExpensiveQuery(t *testing.T) {
@@ -395,7 +351,7 @@ func TestDbMcpListConnectionsExpensiveQuery(t *testing.T) {
 	}
 	all := []pinned{}
 	seen := 0
-	for _, v := range listViews(t, sess) {
+	for _, v := range listedConnections[expensiveListView](t, sess) {
 		exp, ok := want[v.Name]
 		if !ok {
 			continue

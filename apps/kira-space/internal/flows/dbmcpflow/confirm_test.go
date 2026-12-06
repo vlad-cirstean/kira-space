@@ -97,11 +97,11 @@ func TestDbMcpConfirmBrowseAndExplain(t *testing.T) {
 	f.seedPeople(t)
 	sess := f.session(t)
 	f.mcpSet(t, map[string]string{"masked": "allow", "read": "allow"})
-	f.maskPeople(t, "email")
+	f.maskColumn(t, "people", "email")
 
 	done := browseAsync(sess, f.connID, map[string]any{"limit": 2, "confirm": confirmNote})
 	items := f.items(t, 1)
-	if it := items[0]; it.Kind != approvals.KindDbQuery || it.Reason != "confirm" || it.AgentNote != confirmNote || payloadOf(t, it).Mode != "masked" {
+	if it := items[0]; it.Kind != approvals.KindDbQuery || it.Reason != "confirm" || it.AgentNote != confirmNote || payloadAs[reviewPayload](t, it).Mode != "masked" {
 		t.Fatalf("browse item = %+v, want a masked db.query confirm item", it)
 	}
 	f.answerItems(t, true, items[0].ID)

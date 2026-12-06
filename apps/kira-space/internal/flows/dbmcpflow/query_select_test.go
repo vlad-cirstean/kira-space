@@ -52,15 +52,6 @@ type querySelectPayload struct {
 	} `json:"kept"`
 }
 
-func decodeSelectPayload(t *testing.T, it approvals.Item) querySelectPayload {
-	t.Helper()
-	var pl querySelectPayload
-	if err := json.Unmarshal(it.Payload, &pl); err != nil {
-		t.Fatal(err)
-	}
-	return pl
-}
-
 type selectedResult struct {
 	Select struct {
 		Mode string `json:"mode"`
@@ -89,7 +80,7 @@ func TestDbMcpQuerySelect(t *testing.T) {
 
 	pending := callToolAsync(sess, "run_query", f.querySelectArgs(selectStmt, "read", pickBodies, nil))
 	req := f.pending(t)
-	pl := decodeSelectPayload(t, req.Item)
+	pl := payloadAs[querySelectPayload](t, req.Item)
 	if pl.Select != pickBodies || len(pl.Keeps) != 0 {
 		t.Fatalf("payload = %+v, want the select and no keeps", pl)
 	}
@@ -236,7 +227,7 @@ func TestDbMcpQuerySelectKeep(t *testing.T) {
 	args := f.querySelectArgs(chainStmt, "read", `.rowCount`, map[string]string{"n": `.rowCount`}, "ids")
 	pending := callToolAsync(sess, "run_query", args)
 	req := f.pending(t)
-	pl := decodeSelectPayload(t, req.Item)
+	pl := payloadAs[querySelectPayload](t, req.Item)
 	if len(pl.Kept) != 1 || pl.Kept[0].ID != e.ID || pl.Select != `.rowCount` || len(pl.Keeps) != 1 || pl.Keeps[0] != "n" {
 		t.Fatalf("payload = %+v, want ids bound, the select and n kept", pl)
 	}
@@ -294,7 +285,7 @@ func TestDbMcpQuerySelectKeepOnlyReview(t *testing.T) {
 func TestDbMcpQuerySelectMasked(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
-	f.maskColumn(t, "body")
+	f.maskColumn(t, "notes", "body")
 
 	res := callTool(t, sess, "run_query", f.querySelectArgs(selectStmt, "read", ".rows", nil))
 	if res.IsError || !strings.Contains(text(res), "[redacted]") || strings.Contains(text(res), "one") || strings.Contains(text(res), "two") {
@@ -429,7 +420,7 @@ func TestDbMcpQuerySelectExemption(t *testing.T) {
 	same["exemption"] = map[string]any{"id": id, "reason": "needs the full run"}
 	pending := callToolAsync(sess, "run_query", same)
 	items := f.items(t, 1)
-	if pl := decodeSelectPayload(t, items[0]); items[0].Kind != approvals.KindDbExemption || pl.Select != firstCol {
+	if pl := payloadAs[querySelectPayload](t, items[0]); items[0].Kind != approvals.KindDbExemption || pl.Select != firstCol {
 		t.Fatalf("item = %s %+v, want a db.exemption carrying the select", items[0].Kind, pl)
 	}
 	f.answerItems(t, true, items[0].ID)

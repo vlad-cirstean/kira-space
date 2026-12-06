@@ -181,7 +181,7 @@ func TestDbMcpEngineTimeoutEnforcement(t *testing.T) {
 		if err := json.Unmarshal([]byte(e.enforcement), &want); err != nil {
 			t.Fatal(err)
 		}
-		for _, v := range listedStatementTimeouts(t, sess) {
+		for _, v := range listedConnections[listedTimeout](t, sess) {
 			if v.ID != connID {
 				continue
 			}
@@ -203,19 +203,4 @@ type listedTimeout struct {
 	Name           string `json:"name"`
 	Kind           string `json:"kind"`
 	TimeoutSeconds int    `json:"timeoutSeconds"`
-}
-
-func listedStatementTimeouts(t *testing.T, sess *mcp.ClientSession) []listedTimeout {
-	t.Helper()
-	res, err := sess.CallTool(ctx, &mcp.CallToolParams{Name: "list", Arguments: map[string]any{"what": []string{"connections"}}})
-	if err != nil || res.IsError {
-		t.Fatalf("list = %v, %v", res, err)
-	}
-	var out struct {
-		Connections []listedTimeout `json:"connections"`
-	}
-	if err := json.Unmarshal([]byte(text(res)), &out); err != nil {
-		t.Fatal(err)
-	}
-	return out.Connections
 }

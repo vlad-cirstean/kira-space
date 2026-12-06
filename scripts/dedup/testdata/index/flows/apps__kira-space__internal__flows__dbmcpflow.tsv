@@ -1,9 +1,9 @@
 # dir apps/kira-space/internal/flows/dbmcpflow
--	TestDbMcpBrowseExpensiveQueryPostgres	browse_test.go:539	c	0accd4e25ed5	-	expensive_test.go#resultPlan expensive_test.go#setAutoExplain
+-	TestDbMcpBrowseExpensiveQueryPostgres	browse_test.go:492	c	0accd4e25ed5	-	expensive_test.go#resultPlan expensive_test.go#setAutoExplain
 -	TestE2EConcurrency	e2e_concurrency_test.go:62	c	4dd50b1495fc	-	raiseFive userinput_test.go#inputAnswer e2e_exec_util_test.go#execInputGet
 -	TestE2EDenyTimeout	e2e_deny_timeout_test.go:38	c	902769ac26c7	-	exec_input_test.go#execKeyArgs exec_restored_test.go#keptNames
 -	TestE2EExecKept	e2e_exec_kept_test.go:18	c	8c943c612cc1	-	exec_restored_test.go#studioGrant exec_kept_test.go#setExecAsk exec_restored_test.go#keepNames exec_restored_test.go#keptNames
--	TestE2ESettingsExec	e2e_exec_settings_test.go:36	c	2afa3644fcb5	-	offerOf reviewPatch exec_restored_test.go#setDbMcp
+-	TestE2ESettingsExec	e2e_exec_settings_test.go:26	c	0fe41ebaa84e	-	reviewPatch exec_restored_test.go#setDbMcp
 -	noLeak	e2e_helpers_test.go:205	c	31a2634819ea	-	leakHits leakForms String toolList
 -	TestE2EKeptDelete	e2e_kept_delete_test.go:17	c	08178b2030d4	-	e2e_kept_expiry_test.go#e6Clear e2e_kept_expiry_test.go#e6WantGone exec_restored_test.go#keepNames
 -	TestE2EKeptExpiry	e2e_kept_expiry_test.go:74	c	2c6a8ebaf19a	-	e6Put e6ExpiryOf e6WantGone e6Clear exec_restored_test.go#setDbMcp
@@ -14,12 +14,12 @@
 -	TestE2ESettingsDB	e2e_settings_db_test.go:39	c	f7ec03cd8949	-	reviewOnOf recordCard
 -	TestE2EUserValue	e2e_user_value_test.go:23	c	885af966b076	-	userinput_test.go#inputAnswer exec_restored_test.go#setDbMcp exec_restored_test.go#answerWith
 -	TestDbMcpEngineBrowse	engine_browse_test.go:13	c	434345a3835d	-	engine_masking_test.go#customersPathOr engine_masking_test.go#firstCell
--	TestDbMcpEngineExpensive	engine_expensive_test.go:35	c	6643c43fc1c8	-	expensive_test.go#mcpCommands expensive_test.go#resultPlan engines_test.go#runAsync engine_timeout_test.go#rowCountOf expensive_test.go#setExplainThreshold planRows expensive_test.go#setAutoExplain
--	TestDbMcpEngineMasking	engine_masking_test.go:41	c	0aca0a33d782	-	maskTarget firstCell customersPathOr assertBlankDetail maskreview_test.go#columnReview
+-	TestDbMcpEngineExpensive	engine_expensive_test.go:35	c	490cd7d86943	-	expensive_test.go#mcpCommands expensive_test.go#resultPlan engines_test.go#runAsync engine_timeout_test.go#rowCountOf expensive_test.go#setExplainThreshold planRows expensive_test.go#setAutoExplain
+-	TestDbMcpEngineMasking	engine_masking_test.go:41	c	c9098540b5ab	-	maskTarget firstCell customersPathOr assertBlankDetail maskreview_test.go#columnReview
 -	TestDbMcpEngineModes	engine_modes_test.go:79	c	a655b17b5c57	-	wantRows rootExec engines_test.go#runAsync allowEntry exposure rowsIn engine_timeout_test.go#rowCountOf
 -	wantRows	engine_modes_test.go:48	c	c7e0ed9bd135	-	rowsIn engine_timeout_test.go#rowCountOf
 -	TestDbMcpEngineQuerySelect	engine_select_test.go:45	c	eee5f250b4b2	-	decodeEnvelope engine_masking_test.go#maskTarget
--	TestDbMcpEngineThrottle	engine_throttle_test.go:17	c	97b5eb75814e	-	throttle_test.go#recordOps throttle_test.go#indexOf
+-	TestDbMcpEngineThrottle	engine_throttle_test.go:17	c	7aa6a8c07c52	-	throttle_test.go#recordOps throttle_test.go#indexOf
 -	TestDbMcpEngineTimeout	engine_timeout_test.go:46	c	cda2a8321160	-	wantTimeoutRefusal rowCountOf engines_test.go#runAsync
 -	engineTest	engines_test.go:278	c	cf8e9c8eb451	-	engines allEngines pgScratch mysqlEngine flatScratch
 -	TestExecCLI	exec_cli_test.go:118	c	bfd8e482ca0e	-	newCLIFixture cliArgs ran contract refused exec_view_test.go#firstStage exec_view_test.go#field exec_view_test.go#fieldOrder
@@ -31,14 +31,14 @@
 -	TestExecReviewKube	exec_review_test.go:261	c	c46daf4b783f	-	fakeagentScenario recordExecReview
 -	TestExecStop	exec_stop_test.go:23	c	d9c69fa40c96	-	execRow readPids execStopMasks rowByID assertGone ops_test.go#opRow
 -	TestExecTool	exec_test.go:38	c	415c75749b2f	-	kubectlArgs contractExec exec_view_test.go#firstStage exec_view_test.go#fieldText exec_view_test.go#field exec_view_test.go#hasField exec_view_test.go#fieldNote exec_view_test.go#fieldOrder
--	TestDbMcpExpensiveQueryPostgres	expensive_test.go:135	c	ed3f3766aeef	-	mcpCommands resultPlan setExplainThreshold setAutoExplain
--	TestDbMcpColumnReview	maskreview_test.go:106	c	734cffea8347	-	columnReview maskingPrompt
--	TestDbMcpMaskRuleMatchesEveryTable	maskreview_test.go:244	c	56e07c4f85c8	-	maskingPrompt contains
+-	TestDbMcpExpensiveQueryPostgres	expensive_test.go:106	c	ad9a3bbeb000	-	mcpCommands resultPlan setExplainThreshold setAutoExplain
+-	TestDbMcpColumnReview	maskreview_test.go:97	c	9ade40d87c61	-	columnReview maskingPrompt
+-	TestDbMcpMaskRuleMatchesEveryTable	maskreview_test.go:235	c	56e07c4f85c8	-	maskingPrompt contains
 -	TestInstallAgentWithoutCli	mcp_test.go:303	c	283e3f429ad7	-	noClaude helperToken
--	TestDbMcpReviewPerMode	review_test.go:128	c	8aef99475564	-	summary listReviewResults
--	TestDbMcpReviewWithhold	review_test.go:184	c	38bfb4070eda	-	seedMarker prompts_test.go#dbmcpEntries callModeAsync
--	TestDbMcpScriptLongRunning	scripts_test.go:332	c	f970efbfd179	-	equalStrings lineTexts
--	TestDbMcpScriptRunAndLogs	scripts_test.go:99	c	8a9e6a31c357	-	equalStrings lineTexts ops_test.go#listOps
--	TestThrottleSerialAcrossUserAndMcp	throttle_test.go:102	c	219d0e2a7ae8	-	connectThrottled recordOps userSlow indexOf
--	TestDbMcpStatementTimeoutQueueNotCounted	timeout_test.go:208	c	9701b527d625	-	throttle_test.go#recordOps throttle_test.go#indexOf
+-	TestDbMcpReviewPerMode	review_test.go:100	c	852c69ed5058	-	summary listReviewResults
+-	TestDbMcpReviewWithhold	review_test.go:156	c	5b90eae4a90d	-	seedMarker prompts_test.go#dbmcpEntries
+-	TestDbMcpScriptLongRunning	scripts_test.go:355	c	f970efbfd179	-	equalStrings lineTexts
+-	TestDbMcpScriptRunAndLogs	scripts_test.go:122	c	8a9e6a31c357	-	equalStrings lineTexts ops_test.go#listOps
+-	TestThrottleSerialAcrossUserAndMcp	throttle_test.go:70	c	dc5bc2a8c8b8	-	connectThrottled recordOps userSlow indexOf
+-	TestDbMcpStatementTimeoutQueueNotCounted	timeout_test.go:180	c	8407d83d4587	-	throttle_test.go#recordOps throttle_test.go#indexOf
 -	TestDbMcpUnreachableRaisesNoApproval	unreachable_test.go:73	c	917d3c4bdeca	-	connectConn vanish wantUnreachable exemption_test.go#runQueryWithExemption stateOf

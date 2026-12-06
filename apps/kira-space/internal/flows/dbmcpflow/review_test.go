@@ -71,15 +71,6 @@ func (f *fixture) seedMarker(t *testing.T) {
 	}
 }
 
-func callModeAsync(sess *mcp.ClientSession, connID, sqlText, mode string) chan callOutcome {
-	ch := make(chan callOutcome, 1)
-	go func() {
-		res, err := sess.CallTool(ctx, &mcp.CallToolParams{Name: "run_query", Arguments: map[string]any{"connectionId": connID, "sql": sqlText, "path": "", "mode": mode}})
-		ch <- callOutcome{res, err}
-	}()
-	return ch
-}
-
 type reviewPayload struct {
 	Mode          string `json:"mode"`
 	Requested     bool   `json:"requested"`
@@ -87,31 +78,12 @@ type reviewPayload struct {
 	ReviewResult  bool   `json:"reviewResult"`
 }
 
-func payloadOf(t *testing.T, it approvals.Item) reviewPayload {
-	t.Helper()
-	var p reviewPayload
-	if err := json.Unmarshal(it.Payload, &p); err != nil {
-		t.Fatal(err)
-	}
-	return p
-}
-
 func (f *fixture) listReviewResults(t *testing.T, sess *mcp.ClientSession) map[string]bool {
 	t.Helper()
-	res, err := sess.CallTool(ctx, &mcp.CallToolParams{Name: "list", Arguments: map[string]any{"what": []string{"connections"}}})
-	if err != nil || res.IsError {
-		t.Fatalf("list = %q (%v)", text(res), err)
-	}
-	var conns struct {
-		Connections []struct {
-			ID     string   `json:"id"`
-			Review []string `json:"review"`
-		} `json:"connections"`
-	}
-	if err := json.Unmarshal([]byte(text(res)), &conns); err != nil {
-		t.Fatal(err)
-	}
-	for _, c := range conns.Connections {
+	for _, c := range listedConnections[struct {
+		ID     string   `json:"id"`
+		Review []string `json:"review"`
+	}](t, sess) {
 		if c.ID == f.connID {
 			held := map[string]bool{}
 			for _, mode := range c.Review {
@@ -147,7 +119,7 @@ func TestDbMcpReviewPerMode(t *testing.T) {
 
 	done := callAsync(sess, f.connID, readStmt)
 	req := f.pending(t)
-	if p := payloadOf(t, req.Item); req.Stage != "response" || p.Mode != "read" || p.Requested {
+	if p := payloadAs[reviewPayload](t, req.Item); req.Stage != "response" || p.Mode != "read" || p.Requested {
 		t.Fatalf("pending = %+v payload %+v, want a read result held by setting", req, p)
 	}
 	f.app.Contract(t, "dbmcp-review-mode", "ApprovalsService.List#response", []approvals.Item{req.Item}, flowharness.Mask("createdAt", "expiresAt"), replace)
@@ -169,9 +141,9 @@ func TestDbMcpReviewDeclaredModeDodge(t *testing.T) {
 	sess := f.session(t)
 	f.mcpSet(t, map[string]string{"write": "allow", "review.read": "review", "review.write": "send"})
 
-	done := callModeAsync(sess, f.connID, readStmt, "write")
+	done := callToolAsync(sess, "run_query", withMode(f.connID, readStmt, "write"))
 	req := f.pending(t)
-	if req.Stage != "response" || payloadOf(t, req.Item).Mode != "write" {
+	if req.Stage != "response" || payloadAs[reviewPayload](t, req.Item).Mode != "write" {
 		t.Fatalf("pending = %+v, want the SELECT declared write held because it is a read", req)
 	}
 	f.answer(t, true, req.RequestID)
@@ -205,7 +177,7 @@ func TestDbMcpReviewWithhold(t *testing.T) {
 		t.Fatalf("withheld read = %q, want %q", text(res), withheldR)
 	}
 
-	done = callModeAsync(sess, f.connID, "update notes set body = body where id = 1", "write")
+	done = callToolAsync(sess, "run_query", withMode(f.connID, "update notes set body = body where id = 1", "write"))
 	req = f.pending(t)
 	f.answer(t, false, req.RequestID)
 	if res := wait(t, done); !res.IsError || text(res) != withheldR+" Its changes stay." {
@@ -231,8 +203,8 @@ func TestDbMcpReviewOnRequest(t *testing.T) {
 
 	done := callAsync(sess, f.connID, write)
 	req := f.pending(t)
-	if p := payloadOf(t, req.Item); req.Stage != "query" || !p.ReviewOffered || p.ReviewResult {
-		t.Fatalf("pending = %+v payload %+v, want a query item offering review, not yet on", req, payloadOf(t, req.Item))
+	if p := payloadAs[reviewPayload](t, req.Item); req.Stage != "query" || !p.ReviewOffered || p.ReviewResult {
+		t.Fatalf("pending = %+v payload %+v, want a query item offering review, not yet on", req, payloadAs[reviewPayload](t, req.Item))
 	}
 	f.app.Contract(t, "dbmcp-review-mode", "ApprovalsService.List#query", []approvals.Item{req.Item}, flowharness.Mask("createdAt", "expiresAt"), replace)
 	args := approvals.AnswerArgs{IDs: []string{req.Item.ID}, Approve: true, Options: map[string]json.RawMessage{req.Item.ID: json.RawMessage(`{"reviewResult":true}`)}}
@@ -251,7 +223,7 @@ func TestDbMcpReviewOnRequest(t *testing.T) {
 
 	testx.WaitUntil(t, 10*time.Second, func() bool { return f.stageNow(t) == "response" })
 	resp := f.pending(t)
-	if p := payloadOf(t, resp.Item); !p.Requested || p.Mode != "write" {
+	if p := payloadAs[reviewPayload](t, resp.Item); !p.Requested || p.Mode != "write" {
 		t.Fatalf("result item payload = %+v, want requested, mode write", p)
 	}
 	f.app.Contract(t, "dbmcp-review-mode", "ApprovalsService.List#requested", []approvals.Item{resp.Item}, flowharness.Mask("createdAt", "expiresAt"), replace)
@@ -287,7 +259,7 @@ func TestDbMcpReviewOnRequestExemption(t *testing.T) {
 
 	call := exemptAsync(sess, f.connID, stmt, id, "the report needs every row")
 	items := f.items(t, 1)
-	if p := payloadOf(t, items[0]); items[0].Kind != approvals.KindDbExemption || !p.ReviewOffered || p.ReviewResult {
+	if p := payloadAs[reviewPayload](t, items[0]); items[0].Kind != approvals.KindDbExemption || !p.ReviewOffered || p.ReviewResult {
 		t.Fatalf("item = %s payload %+v, want an exemption offering review", items[0].Kind, p)
 	}
 	f.app.Contract(t, "dbmcp-review-mode", "ApprovalsService.List#exemption", items, flowharness.Mask("createdAt", "expiresAt"), flowharness.Replace(f.dbPath, "/data/mcp.db"))
@@ -297,7 +269,7 @@ func TestDbMcpReviewOnRequestExemption(t *testing.T) {
 	}
 	testx.WaitUntil(t, 10*time.Second, func() bool { return f.stageNow(t) == "response" })
 	resp := f.pending(t)
-	if !payloadOf(t, resp.Item).Requested {
+	if !payloadAs[reviewPayload](t, resp.Item).Requested {
 		t.Fatalf("result item = %s, want requested", resp.Item.Payload)
 	}
 	f.answer(t, true, resp.RequestID)
@@ -314,7 +286,7 @@ func TestDbMcpReviewOnRequestAlreadyOn(t *testing.T) {
 
 	done := callAsync(sess, f.connID, readStmt)
 	req := f.pending(t)
-	if p := payloadOf(t, req.Item); !p.ReviewOffered || !p.ReviewResult {
+	if p := payloadAs[reviewPayload](t, req.Item); !p.ReviewOffered || !p.ReviewResult {
 		t.Fatalf("payload = %+v, want review offered and already on", p)
 	}
 	f.app.Contract(t, "dbmcp-review-mode", "ApprovalsService.List#on", []approvals.Item{req.Item}, flowharness.Mask("createdAt", "expiresAt"), flowharness.Replace(f.dbPath, "/data/mcp.db"))

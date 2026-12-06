@@ -370,9 +370,9 @@ func (f *fixture) setPreview(t *testing.T, on bool) bridge.SettingsSetArgs {
 	return f.setSettings(t, model.SettingsPatch{DbMcp: &model.DbMcpPatch{PreviewResponses: &on}})
 }
 
-func (f *fixture) maskColumn(t *testing.T, column string) {
+func (f *fixture) maskColumn(t *testing.T, table, column string) {
 	t.Helper()
-	_, err := f.app.W.MaskRules.Upsert(bridge.MaskRulesUpsertArgs{ConnectionID: f.connID, Fields: model.MaskRuleFields{TableName: "notes", ColumnName: column, Kind: "redact"}})
+	_, err := f.app.W.MaskRules.Upsert(bridge.MaskRulesUpsertArgs{ConnectionID: f.connID, Fields: model.MaskRuleFields{TableName: table, ColumnName: column, Kind: "redact"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -405,7 +405,7 @@ func TestDbMcpResponsePreview(t *testing.T) {
 	const read = "select id, body from notes order by id"
 	setArgs := f.setPreview(t, true)
 	f.app.Contract(t, "dbmcp-preview", "args:SettingsService.Set", setArgs)
-	f.maskColumn(t, "body")
+	f.maskColumn(t, "notes", "body")
 
 	done := callAsync(sess, f.connID, read)
 	req := f.pending(t)
@@ -455,7 +455,7 @@ func TestDbMcpResponsePreview(t *testing.T) {
 
 	done = callAsync(sess, f.connID, read)
 	req = f.pending(t)
-	f.maskColumn(t, "id")
+	f.maskColumn(t, "notes", "id")
 	f.answer(t, true, req.RequestID)
 	if w := wait(t, done); !w.IsError || !strings.Contains(text(w), "masking rules") || strings.Contains(text(w), "[redacted]") {
 		t.Fatalf("read after a rule change = %q, want it withheld for the changed masking rules", text(w))

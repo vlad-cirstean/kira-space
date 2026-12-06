@@ -82,6 +82,29 @@ func decodeResult[T any](t *testing.T, res *mcp.CallToolResult) T {
 	return out
 }
 
+// decodeTool decodes a tool result as T; isErrFmt is the failure text for an error result, with one
+// %q for the result text.
+func decodeTool[T any](t *testing.T, res *mcp.CallToolResult, isErrFmt string) T {
+	t.Helper()
+	if res.IsError {
+		t.Fatalf(isErrFmt, text(res))
+	}
+	var out T
+	if err := json.Unmarshal([]byte(text(res)), &out); err != nil {
+		t.Fatalf("result %q: %v", text(res), err)
+	}
+	return out
+}
+
+// listedConnections is the connections of the list tool, each decoded as T.
+func listedConnections[T any](t *testing.T, sess *mcp.ClientSession) []T {
+	t.Helper()
+	res := callTool(t, sess, "list", map[string]any{"what": []string{"connections"}})
+	return decodeResult[struct {
+		Connections []T `json:"connections"`
+	}](t, res).Connections
+}
+
 func lineTexts(r scriptRunResult) []string {
 	out := make([]string, 0, len(r.Lines))
 	for _, l := range r.Lines {

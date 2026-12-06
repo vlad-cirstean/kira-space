@@ -7,7 +7,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -55,43 +54,16 @@ type opEndMark struct{ Status, Error string }
 
 // mcpExecEnds records the op:end of every MCP execute op.
 func (f *fixture) mcpExecEnds() (get func() []opEndMark, stop func()) {
-	events, unsub := f.app.W.Router.Host().Subscribe()
-	var mu sync.Mutex
-	mcpOps := map[string]bool{}
-	var ends []opEndMark
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		for e := range events {
-			var p struct {
-				OpID, Kind, Source, Status string
-				Error                      *string
-			}
-			_ = json.Unmarshal(e.Payload, &p)
-			mu.Lock()
-			switch e.Topic {
-			case oplog.DbEventOpStart:
-				mcpOps[p.OpID] = p.Kind == "execute" && p.Source == "mcp"
-			case oplog.DbEventOpEnd:
-				if mcpOps[p.OpID] {
-					m := opEndMark{Status: p.Status}
-					if p.Error != nil {
-						m.Error = *p.Error
-					}
-					ends = append(ends, m)
-				}
-			}
-			mu.Unlock()
+	return watchOps(f, func(e, start opEvent) (opEndMark, bool) {
+		if e.Topic != oplog.DbEventOpEnd || start.Kind != "execute" || start.Source != "mcp" {
+			return opEndMark{}, false
 		}
-	}()
-	return func() []opEndMark {
-			mu.Lock()
-			defer mu.Unlock()
-			return append([]opEndMark(nil), ends...)
-		}, func() {
-			unsub()
-			<-done
+		m := opEndMark{Status: e.Status}
+		if e.Error != nil {
+			m.Error = *e.Error
 		}
+		return m, true
+	})
 }
 
 var measuredRe = regexp.MustCompile(`measured (\d+) ms, limit (\d+) ms`)
@@ -256,7 +228,7 @@ func TestDbMcpListConnectionsStatementTimeout(t *testing.T) {
 			t.Fatalf("create %s: %v", kind, err)
 		}
 	}
-	views := listedStatementTimeouts(t, sess)
+	views := listedConnections[listedTimeout](t, sess)
 	want := map[string]struct {
 		seconds     int
 		enforcement string

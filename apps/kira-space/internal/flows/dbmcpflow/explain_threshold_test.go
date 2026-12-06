@@ -48,7 +48,7 @@ func TestDbMcpConnectionExplainThreshold(t *testing.T) {
 	listed := func() map[string]int {
 		t.Helper()
 		out := map[string]int{}
-		for _, v := range listViews(t, sess) {
+		for _, v := range listedConnections[expensiveListView](t, sess) {
 			out[v.Name] = v.ExpensiveRows
 		}
 		return out
@@ -80,7 +80,7 @@ func TestDbMcpConnectionExplainThreshold(t *testing.T) {
 		} `json:"expensiveQuery"`
 	}
 	all := []pinned{}
-	for _, v := range listViews(t, sess) {
+	for _, v := range listedConnections[expensiveListView](t, sess) {
 		p := pinned{Name: v.Name}
 		p.ExpensiveQuery.RowsThreshold = v.ExpensiveRows
 		all = append(all, p)

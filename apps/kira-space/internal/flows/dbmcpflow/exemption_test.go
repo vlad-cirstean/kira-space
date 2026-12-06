@@ -2,7 +2,6 @@ package dbmcpflow
 
 import (
 	"context"
-	"encoding/json"
 	"regexp"
 	"strings"
 	"testing"
@@ -109,11 +108,7 @@ func decodeExemption(t *testing.T, it approvals.Item) exemptionItem {
 	if it.Kind != approvals.KindDbExemption || it.Reason != "exemption" {
 		t.Fatalf("item = %s reason %q, want a db.exemption exemption item", it.Kind, it.Reason)
 	}
-	var pl exemptionItem
-	if err := json.Unmarshal(it.Payload, &pl); err != nil {
-		t.Fatal(err)
-	}
-	return pl
+	return payloadAs[exemptionItem](t, it)
 }
 
 func assertNoItem(t *testing.T, f *fixture) {

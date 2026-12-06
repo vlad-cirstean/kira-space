@@ -1,23 +1,23 @@
 # dir apps/kira-space/internal/flows/dbmcpflow
-#f approvals_helpers_test.go 29b3ce4ace6a
+#f approvals_helpers_test.go 27d780e47e73
 #f approvals_test.go a651154e4946
 #f browse_paging_test.go f2500bfa16bb
-#f browse_test.go cc69b2c34b2b
-#f confirm_test.go a048836b32fb
+#f browse_test.go ee02bcfe735e
+#f confirm_test.go c69b95dddc96
 #f doc.go ec6679f32351
 #f e2e_approvals_sessions_test.go cfdc31492589
 #f e2e_concurrency_test.go bc18a9c2d8ea
 #f e2e_cross_mcp_test.go 6a7409c147f9
-#f e2e_db_params_test.go d33c38f6e905
-#f e2e_db_select_chain_test.go 0c3a11f32e9a
+#f e2e_db_params_test.go bad8c14d6e81
+#f e2e_db_select_chain_test.go a59be99c2c81
 #f e2e_deny_timeout_test.go 6df14f74274e
 #f e2e_exec_kept_test.go 502fcc5e6ee2
 #f e2e_exec_kube_test.go e093fbc281b2
 #f e2e_exec_redirect_review_test.go 9e22b508ae6c
 #f e2e_exec_review_chain_test.go 027ee3f94854
 #f e2e_exec_secret_test.go 45720f01eb0b
-#f e2e_exec_settings_test.go a27fac4fd782
-#f e2e_exec_util_test.go 9af1b06210e3
+#f e2e_exec_settings_test.go 1c1d2abc80a1
+#f e2e_exec_util_test.go 3eb750ad12eb
 #f e2e_exec_vars_test.go acf0d7b80ff7
 #f e2e_held_writes_db_test.go 5e860539266a
 #f e2e_held_writes_exec_test.go 347582080603
@@ -31,13 +31,13 @@
 #f e2e_settings_db_test.go 2ebeb0456cd5
 #f e2e_user_value_test.go bd579cfa2f2e
 #f engine_browse_test.go 962499446ad9
-#f engine_expensive_test.go d19e9b5cf104
+#f engine_expensive_test.go 77b754c28f57
 #f engine_kept_test.go c3c3928d0ccb
 #f engine_masking_test.go 63da4aa54112
 #f engine_modes_test.go 58d781e9bf4c
 #f engine_select_test.go c211c9b02c92
 #f engine_throttle_test.go 1ddb4ee615ab
-#f engine_timeout_test.go 66827a8d8597
+#f engine_timeout_test.go f66617ed4685
 #f engines_test.go 053c2be7d951
 #f exec_cli_test.go 56a7149b6898
 #f exec_curl_test.go f42b4a73a653
@@ -46,65 +46,65 @@
 #f exec_kept_test.go 1ccdcb1acbec
 #f exec_kube_test.go 32b26ba4ff56
 #f exec_restored_test.go f8db310ef80b
-decode.record.approval-item	decodeItem	approvals_helpers_test.go:24	F	eff44fab915a	Decodes an approval item payload into request id, stage, class, statement and connection
-list.queue.approvals	list	approvals_helpers_test.go:44	F	7870018cd5a9	Lists the approvals queue
-wait.queue.approval-count	items	approvals_helpers_test.go:54	F	c4af54e77239	Waits up to 10 s for exactly n approval items, oldest first
-wait.queue.approval-oldest	pending	approvals_helpers_test.go:65	F	8d6fe0768df9	Waits up to 10 s for any approval item and decodes the oldest
-read.queue.approval-stage	stageNow	approvals_helpers_test.go:80	F	e39faf497af7	Returns the oldest approval item's stage, or empty when the queue is empty
-measure.queue.approvals	queueLen	approvals_helpers_test.go:89	F	445b966ad28b	Returns the approvals queue length
-confirm.queue.approval-items	answerItems	approvals_helpers_test.go:91	F	31f395833920	Answers approval ids approve or deny, failing on any per-item error
-confirm.queue.approval-request	answer	approvals_helpers_test.go:105	F	eb076e78805d	Finds the queue item for a request id and answers it
+decode.json.approval-payload	payloadAs	approvals_helpers_test.go:25	G	ec921a6eb20c	Decodes an approval item payload as the given type, failing the test on bad JSON
+decode.record.approval-item	decodeItem	approvals_helpers_test.go:34	F	eff44fab915a	Decodes an approval item payload into request id, stage, class, statement and connection
+list.queue.approvals	list	approvals_helpers_test.go:54	F	7870018cd5a9	Lists the approvals queue
+wait.queue.approval-count	items	approvals_helpers_test.go:64	F	c4af54e77239	Waits up to 10 s for exactly n approval items, oldest first
+wait.queue.approval-oldest	pending	approvals_helpers_test.go:75	F	8d6fe0768df9	Waits up to 10 s for any approval item and decodes the oldest
+read.queue.approval-stage	stageNow	approvals_helpers_test.go:90	F	e39faf497af7	Returns the oldest approval item's stage, or empty when the queue is empty
+measure.queue.approvals	queueLen	approvals_helpers_test.go:99	F	445b966ad28b	Returns the approvals queue length
+confirm.queue.approval-items	answerItems	approvals_helpers_test.go:101	F	31f395833920	Answers approval ids approve or deny, failing on any per-item error
+confirm.queue.approval-request	answer	approvals_helpers_test.go:115	F	eb076e78805d	Finds the queue item for a request id and answers it
 assert.queue.approvals-per-item	TestApprovalsPerItem	approvals_test.go:18	F	cdb1ac7b278b	Concurrent writes are independent approval items answered alone in any order; records contract
 assert.queue.approvals-mixed-answer	TestApprovalsAnswerAllMixed	approvals_test.go:78	F	1a6b4baf2165	One Answer settles a query item, a held response and a stale id, each reporting alone
 assert.log.mcp-write-journey	TestMcpWriteJourneyLeavesOpLogTrail	approvals_test.go:120	F	94eb8b5e7b58	Rejected agent write never runs, approved lands for every client; op log records each
 read.log.op-statement	stmtOf	approvals_test.go:179	F	f34ccfb14fa4	Returns an op record's command, falling back to its subject
 assert.page.mcp-browse-inserts	TestDbMcpBrowsePagingUnderInserts	browse_paging_test.go:11	F	79733898473e	Key-ordered browse pages hold every pre-existing row once under inserts; offset cap refused
-encode.path.table-node	tablePath	browse_test.go:29	F	71a88cba229d	Encodes a database/schema/table or database/table node path
-build.fixture.people-table	seedPeople	browse_test.go:41	F	47dea6c376bd	Creates and seeds a 5-row people table on the fixture connection
-patch.setting.mask-rule	maskPeople	browse_test.go:49	F	dfb3a9d9bfdf	Upserts a redact mask rule on a people column
-dispatch.ipc-call.browse-table	browseCall	browse_test.go:59	F	ddcd4fe01c21	Calls browse_table on the people path with extra args merged
-dispatch.ipc-call.browse-table-sync	browse	browse_test.go:67	F	ae83cb718f38	Calls browse_table, failing the test on transport error
-dispatch.ipc-call.browse-table-async	browseAsync	browse_test.go:76	F	437b37469005	Calls browse_table in a goroutine, delivering the outcome on a channel
-decode.result.browse-count	decodeCount	browse_test.go:107	F	96fdd2bbdee7	Decodes a browse_table count result, failing on a tool error
-build.query.id-filter	idFilter	browse_test.go:119	F	f506dc2fce6c	Builds an id column filter spec with op and values
-search.column.index-by-name	col	browse_test.go:123	G	546829886985	Returns the index of a named column in a browse result, or -1
-read.column.non-null-values	names	browse_test.go:132	G	63e5af7db3de	Returns the non-null values of a column across browse result rows
-decode.result.browse-rows	decodeBrowse	browse_test.go:143	F	30b1ecc98a39	Decodes a browse_table rows result, failing on a tool error
-assert.result.tool-refusal	wantRefusal	browse_test.go:155	G	d053b593e41f	Fails unless a tool result is an error whose text contains every wanted fragment
-subscribe.event-bus.mcp-read-ops	readOps	browse_test.go:168	F	ff0fadca47c7	Counts MCP read op starts from the host event stream; returns counter and stop
-assert.query.mcp-browse-inherit	TestDbMcpBrowseInherit	browse_test.go:188	F	7f0e8da3cda9	Browse inherits read mode, returns all rows and runs one read op
-assert.query.mcp-browse-masked	TestDbMcpBrowseMaskedOnly	browse_test.go:212	F	ef94e669b199	Masked-only mode browses with masked columns and refuses raw reads
-assert.query.mcp-browse-filters	TestDbMcpBrowseFilters	browse_test.go:237	F	7af2a0c2ed49	Browse filters by op, value and null, refusing masked-column filters
-assert.column.mcp-browse-review	TestDbMcpBrowseColumnReview	browse_test.go:303	F	73e0764bb682	An unreviewed new column is withheld from browse and refused when requested
-assert.query.mcp-browse-tables	TestDbMcpBrowseTables	browse_test.go:321	F	cf1c4df0174c	A table outside the MCP table list is refused without any read op
-assert.query.mcp-browse-view	TestDbMcpBrowseView	browse_test.go:337	F	e75c3136ba34	Browsing a view over a masked column refuses or masks per settings
-assert.query.mcp-browse-prompt	TestDbMcpBrowsePrompt	browse_test.go:355	F	d3858e1fd99c	Prompt mode raises an approval showing the browse preview; records contract
-assert.query.mcp-browse-review	TestDbMcpBrowseReview	browse_test.go:390	F	96bcb72c23bb	Review settings hold a browse response for review, per masked and read setting
-assert.connection.mcp-browse-list	TestDbMcpBrowseList	browse_test.go:436	F	1bbef2337403	Connection list reports browse capability per kind; non-structured kinds refuse browse
-validate.config.mcp-masked	TestDbMcpBrowseInvalidMasked	browse_test.go:476	F	36968cfdcf58	Patching mcp.masked to an unknown value is refused naming the field
-mock.query.browse-limit-name	Name	browse_test.go:487	F	99b2e5c082ac	Names the fake limit as the expensive-query limit
-mock.query.browse-limit-check	Check	browse_test.go:489	F	48c625bad6dc	Reports a limit hit for masked previews filtering on big, else none
-assert.query.mcp-browse-exemption	TestDbMcpBrowseExemption	browse_test.go:498	F	6e1ac4c53097	A browse over a limit refuses with an exemption; approve runs it, deny keeps the limit
-assert.query.mcp-browse-explain	TestDbMcpBrowseExpensiveQueryPostgres	browse_test.go:539	F	f4c36ab21db4	Real EXPLAIN refuses an unfiltered big-table browse; a selective one passes
-assert.query.mcp-browse-count	TestDbMcpBrowseCount	browse_test.go:600	F	88d2c32a7be6	Browse count returns exact counts across filters
-assert.query.mcp-count-prompt	TestDbMcpBrowseCountPrompt	browse_test.go:646	F	e273c28ac63b	A prompted count shows its SELECT count(*) statement in the approval
-assert.query.mcp-count-exemption	TestDbMcpBrowseCountExemption	browse_test.go:664	F	4eee1ffcc83e	A count over a limit takes an exemption bound to count
-assert.page.mcp-browse-paging	TestDbMcpBrowsePaging	browse_test.go:692	F	5cff77996af5	Browse pages report order, stable-order flag and paging note, incl. key-less tables
+encode.path.table-node	tablePath	browse_test.go:27	F	71a88cba229d	Encodes a database/schema/table or database/table node path
+build.fixture.people-table	seedPeople	browse_test.go:39	F	47dea6c376bd	Creates and seeds a 5-row people table on the fixture connection
+dispatch.ipc-call.browse-table	browseCall	browse_test.go:49	F	ddcd4fe01c21	Calls browse_table on the people path with extra args merged
+dispatch.ipc-call.browse-table-sync	browse	browse_test.go:57	F	ae83cb718f38	Calls browse_table, failing the test on transport error
+dispatch.ipc-call.browse-table-async	browseAsync	browse_test.go:66	F	437b37469005	Calls browse_table in a goroutine, delivering the outcome on a channel
+decode.result.browse-count	decodeCount	browse_test.go:97	F	09f520c96623	Decodes a browse_table count result, failing on a tool error
+build.query.id-filter	idFilter	browse_test.go:102	F	f506dc2fce6c	Builds an id column filter spec with op and values
+search.column.index-by-name	col	browse_test.go:106	G	546829886985	Returns the index of a named column in a browse result, or -1
+read.column.non-null-values	names	browse_test.go:115	G	63e5af7db3de	Returns the non-null values of a column across browse result rows
+decode.result.browse-rows	decodeBrowse	browse_test.go:126	F	cff46afba50d	Decodes a browse_table rows result, failing on a tool error
+assert.result.tool-refusal	wantRefusal	browse_test.go:131	G	d053b593e41f	Fails unless a tool result is an error whose text contains every wanted fragment
+subscribe.event-bus.mcp-read-ops	readOps	browse_test.go:144	F	716a5cdf69bc	Counts MCP read op starts from the host event stream; returns counter and stop
+assert.query.mcp-browse-inherit	TestDbMcpBrowseInherit	browse_test.go:151	F	7f0e8da3cda9	Browse inherits read mode, returns all rows and runs one read op
+assert.query.mcp-browse-masked	TestDbMcpBrowseMaskedOnly	browse_test.go:175	F	d8546101877f	Masked-only mode browses with masked columns and refuses raw reads
+assert.query.mcp-browse-filters	TestDbMcpBrowseFilters	browse_test.go:200	F	946935a04a8f	Browse filters by op, value and null, refusing masked-column filters
+assert.column.mcp-browse-review	TestDbMcpBrowseColumnReview	browse_test.go:266	F	73e0764bb682	An unreviewed new column is withheld from browse and refused when requested
+assert.query.mcp-browse-tables	TestDbMcpBrowseTables	browse_test.go:284	F	cf1c4df0174c	A table outside the MCP table list is refused without any read op
+assert.query.mcp-browse-view	TestDbMcpBrowseView	browse_test.go:300	F	99881da85889	Browsing a view over a masked column refuses or masks per settings
+assert.query.mcp-browse-prompt	TestDbMcpBrowsePrompt	browse_test.go:318	F	b29022b37831	Prompt mode raises an approval showing the browse preview; records contract
+assert.query.mcp-browse-review	TestDbMcpBrowseReview	browse_test.go:353	F	1a905af11230	Review settings hold a browse response for review, per masked and read setting
+assert.connection.mcp-browse-list	TestDbMcpBrowseList	browse_test.go:399	F	cb7c7f0f15fa	Connection list reports browse capability per kind; non-structured kinds refuse browse
+validate.config.mcp-masked	TestDbMcpBrowseInvalidMasked	browse_test.go:429	F	36968cfdcf58	Patching mcp.masked to an unknown value is refused naming the field
+mock.query.browse-limit-name	Name	browse_test.go:440	F	99b2e5c082ac	Names the fake limit as the expensive-query limit
+mock.query.browse-limit-check	Check	browse_test.go:442	F	48c625bad6dc	Reports a limit hit for masked previews filtering on big, else none
+assert.query.mcp-browse-exemption	TestDbMcpBrowseExemption	browse_test.go:451	F	6e1ac4c53097	A browse over a limit refuses with an exemption; approve runs it, deny keeps the limit
+assert.query.mcp-browse-explain	TestDbMcpBrowseExpensiveQueryPostgres	browse_test.go:492	F	f4c36ab21db4	Real EXPLAIN refuses an unfiltered big-table browse; a selective one passes
+assert.query.mcp-browse-count	TestDbMcpBrowseCount	browse_test.go:553	F	ac46f1a57668	Browse count returns exact counts across filters
+assert.query.mcp-count-prompt	TestDbMcpBrowseCountPrompt	browse_test.go:599	F	e273c28ac63b	A prompted count shows its SELECT count(*) statement in the approval
+assert.query.mcp-count-exemption	TestDbMcpBrowseCountExemption	browse_test.go:617	F	4eee1ffcc83e	A count over a limit takes an exemption bound to count
+assert.page.mcp-browse-paging	TestDbMcpBrowsePaging	browse_test.go:645	F	f06ebc004ba6	Browse pages report order, stable-order flag and paging note, incl. key-less tables
 build.ipc-call.confirm-args	confirmArgs	confirm_test.go:18	F	03c052861877	Builds run_query args with a padded confirm note
 assert.queue.confirm-allowed	TestDbMcpConfirmAllowedQuery	confirm_test.go:22	F	9ec44b913e33	Confirm on an allowed query raises a confirm item with the trimmed note
 assert.queue.confirm-never-relaxes	TestDbMcpConfirmNeverRelaxes	confirm_test.go:52	F	592e794c43db	Confirm never relaxes a denied mode: the usual refusal, no item
 assert.queue.confirm-on-prompt	TestDbMcpConfirmOnPrompt	confirm_test.go:78	F	4d629a412932	Confirm on a prompted query keeps reason permission and carries the note
-assert.queue.confirm-browse-explain	TestDbMcpConfirmBrowseAndExplain	confirm_test.go:95	F	c45c95d4308d	Confirm on browse and explain raises confirm items
+assert.queue.confirm-browse-explain	TestDbMcpConfirmBrowseAndExplain	confirm_test.go:95	F	f1b7808750f2	Confirm on browse and explain raises confirm items
 assert.queue.confirm-held-result	TestDbMcpConfirmHeldResultClean	confirm_test.go:125	F	2fded55d3601	A confirmed read with review holds its result clean of the note
 assert.queue.confirm-script	TestDbMcpConfirmScript	confirm_test.go:149	F	d4a1f19939ce	Confirm on run_script raises a script.run confirm item
 assert.queue.approvals-by-session	TestE2EApprovalsSessions	e2e_approvals_sessions_test.go:19	F	0a470ea1e7f2	Queue items name their session; denying one session leaves the other pending
 build.fixture.five-approval-items	raiseFive	e2e_concurrency_test.go:33	F	ed49d7c069ec	Raises five mixed exec and query calls across sessions, checking enqueue order
 assert.queue.concurrency-pressure	TestE2EConcurrency	e2e_concurrency_test.go:62	F	05c6d561b130	Commit race and mixed Answer over five queued calls settle each exactly once
 assert.queue.cross-mcp-chain	TestE2ECrossMcp	e2e_cross_mcp_test.go:20	F	a8867ac1fb30	A value kept from run_query flows into exec and back, exact digits intact
-assert.query.kept-params	TestE2EDbParams	e2e_db_params_test.go:26	F	db40d58a0937	Kept lists and text bind as SQLite parameters; other kinds take none
+assert.query.kept-params	TestE2EDbParams	e2e_db_params_test.go:26	F	458b5f944296	Kept lists and text bind as SQLite parameters; other kinds take none
 build.snapshot.select-chain-opts	selectChainOpts	e2e_db_select_chain_test.go:17	F	f0edfbb22870	Returns contract masks for timestamps and cwd plus a db path replace
-assert.query.select-chain	TestE2EDbSelectChain	e2e_db_select_chain_test.go:21	F	4bb0caa213e8	Select and keep on run_query hold for review; nothing is kept before Send
-assert.query.select-chain-exemption	TestE2EDbSelectChainExemption	e2e_db_select_chain_test.go:125	F	0ae8077d0fd7	An exemption binds statement, select and kept params together
+assert.query.select-chain	TestE2EDbSelectChain	e2e_db_select_chain_test.go:21	F	4b6d67be2d13	Select and keep on run_query hold for review; nothing is kept before Send
+assert.query.select-chain-exemption	TestE2EDbSelectChainExemption	e2e_db_select_chain_test.go:125	F	cc6e3ceb557f	An exemption binds statement, select and kept params together
 assert.queue.deny-timeout	TestE2EDenyTimeout	e2e_deny_timeout_test.go:38	F	fb59db50a3a1	Each card kind answers deny and expiry with its own agent text, storing nothing
 assert.process.exec-kept	TestE2EExecKept	e2e_exec_kept_test.go:18	F	438f1a0845fe	Exec keeps values per session scope and reads them in later calls
 assert.process.exec-kube-select	TestE2EExecKubeSelect	e2e_exec_kube_test.go:20	F	dffb80372424	kubectl output narrowed by select, kept, then used by a later curl as a secret
@@ -112,25 +112,24 @@ assert.file.exec-redirect-review	TestExecRedirectWaitsForReview	e2e_exec_redirec
 assert.process.exec-review-chain	TestE2EExecReviewChain	e2e_exec_review_chain_test.go:19	F	2786e37ebfdd	User sees held exec result and pending keep; kept value lands only on Send
 build.url.raw-json-route	loginURL	e2e_exec_secret_test.go:23	F	a375975fea4b	Builds the test server /raw URL answering the login JSON
 assert.secret.exec-session-token	TestE2EExecSecret	e2e_exec_secret_test.go:27	F	542b9d097246	A login call keeps a session token as a secret the agent never sees
-decode.record.review-offer	offerOf	e2e_exec_settings_test.go:22	F	b5f81e32e9a3	Decodes the review-offered flags from an approval item payload
-build.setting.exec-review	reviewPatch	e2e_exec_settings_test.go:31	F	09a762b608c8	Builds a settings patch with curl review classes
-assert.setting.exec-review-timing	TestE2ESettingsExec	e2e_exec_settings_test.go:36	F	4dba7932abfe	Review and exec switch settings read at answer time apply to pending cards
-quote.shell-arg.single	sq	e2e_exec_util_test.go:25	G	f5e6ce06c34d	Single-quotes a string for POSIX shell, escaping embedded quotes as '\''
-build.command-line.curl	curlCmd	e2e_exec_util_test.go:28	G	d1a03b0e66c3	Builds a curl command line from method, quoted URL and raw flag fragments
-build.shell-arg.curl-header	hdr	e2e_exec_util_test.go:33	G	b210b02a2a47	Builds a quoted -H header flag for curl
-build.command-line.exec-curl-args	execCurlArgs	e2e_exec_util_test.go:36	F	10d47d5f7346	Builds exec tool args for a curl command, deriving effect from the method
-build.command-line.exec-json-post	execJSONPost	e2e_exec_util_test.go:51	F	3b45ff13c0e6	Builds exec args for a JSON POST curl
-build.command-line.exec-input-get	execInputGet	e2e_exec_util_test.go:55	F	84188b9427f2	Builds exec args for a GET curl requesting the apikey input
-toggle.setting.exec-tool	setExecTool	e2e_exec_util_test.go:62	F	62b26eeea5f0	Turns the exec tool on or off through settings
-build.test-harness.exec-setup	execSetup	e2e_exec_util_test.go:70	F	d323d69965f9	Starts an HTTP server, writes the Dev env and secrets, enables exec and opens a session
-patch.setting.allow-curl	allowCurl	e2e_exec_util_test.go:94	F	abc0b797b357	Patches exec rules to allow every curl request
-patch.setting.exec-review	setExecReview	e2e_exec_util_test.go:99	F	563dec8501d4	Sets review classes for one exec tool through settings
-wait.queue.exec-held	startExecHeld	e2e_exec_util_test.go:108	F	0e5575e20462	Calls exec async and waits until its response item is held; returns call, request, output
-build.url.raw-json-route	rawJSONURL	e2e_exec_util_test.go:119	G	8bd9c289ef60	Builds the test server /raw URL answering a body as application/json
-build.url.raw-json-route	execUsersURL	e2e_exec_util_test.go:124	F	a493f2284dff	Builds the test server /raw URL answering the users JSON
-decode.record.exec-review-item	execReviewItem	e2e_exec_util_test.go:138	F	26bac24afca0	Asserts an exec.response item and decodes its payload
-wait.queue.exec-held-oldest	startExecHeldFromQueue	e2e_exec_util_test.go:151	F	c1445061c872	Waits for the oldest response item and returns it with its held output
-build.snapshot.url-masks	urlMasks	e2e_exec_util_test.go:159	G	12cc59d3b715	Builds contract replaces hiding the test server port in URL and host forms
+build.setting.exec-review	reviewPatch	e2e_exec_settings_test.go:21	F	09a762b608c8	Builds a settings patch with curl review classes
+assert.setting.exec-review-timing	TestE2ESettingsExec	e2e_exec_settings_test.go:26	F	f67ede9cd987	Review and exec switch settings read at answer time apply to pending cards
+quote.shell-arg.single	sq	e2e_exec_util_test.go:24	G	f5e6ce06c34d	Single-quotes a string for POSIX shell, escaping embedded quotes as '\''
+build.command-line.curl	curlCmd	e2e_exec_util_test.go:27	G	d1a03b0e66c3	Builds a curl command line from method, quoted URL and raw flag fragments
+build.shell-arg.curl-header	hdr	e2e_exec_util_test.go:32	G	b210b02a2a47	Builds a quoted -H header flag for curl
+build.command-line.exec-curl-args	execCurlArgs	e2e_exec_util_test.go:35	F	10d47d5f7346	Builds exec tool args for a curl command, deriving effect from the method
+build.command-line.exec-json-post	execJSONPost	e2e_exec_util_test.go:50	F	3b45ff13c0e6	Builds exec args for a JSON POST curl
+build.command-line.exec-input-get	execInputGet	e2e_exec_util_test.go:54	F	84188b9427f2	Builds exec args for a GET curl requesting the apikey input
+toggle.setting.exec-tool	setExecTool	e2e_exec_util_test.go:61	F	62b26eeea5f0	Turns the exec tool on or off through settings
+build.test-harness.exec-setup	execSetup	e2e_exec_util_test.go:69	F	d323d69965f9	Starts an HTTP server, writes the Dev env and secrets, enables exec and opens a session
+patch.setting.allow-curl	allowCurl	e2e_exec_util_test.go:93	F	abc0b797b357	Patches exec rules to allow every curl request
+patch.setting.exec-review	setExecReview	e2e_exec_util_test.go:98	F	563dec8501d4	Sets review classes for one exec tool through settings
+wait.queue.exec-held	startExecHeld	e2e_exec_util_test.go:107	F	0e5575e20462	Calls exec async and waits until its response item is held; returns call, request, output
+build.url.raw-json-route	rawJSONURL	e2e_exec_util_test.go:118	G	8bd9c289ef60	Builds the test server /raw URL answering a body as application/json
+build.url.raw-json-route	execUsersURL	e2e_exec_util_test.go:123	F	a493f2284dff	Builds the test server /raw URL answering the users JSON
+decode.record.exec-review-item	execReviewItem	e2e_exec_util_test.go:137	F	c203f376fd66	Asserts an exec.response item and decodes its payload
+wait.queue.exec-held-oldest	startExecHeldFromQueue	e2e_exec_util_test.go:146	F	c1445061c872	Waits for the oldest response item and returns it with its held output
+build.snapshot.url-masks	urlMasks	e2e_exec_util_test.go:154	G	12cc59d3b715	Builds contract replaces hiding the test server port in URL and host forms
 assert.process.exec-vars	TestE2EExecVars	e2e_exec_vars_test.go:19	F	025bdf3387dd	Saved plain and secret variables fill an exec curl
 assert.query.held-writes-db	TestE2EHeldWritesDB	e2e_held_writes_db_test.go:30	F	335c5ddc48ee	Kept values on run_query reach the store only when the held result is sent
 assert.process.held-writes-exec	TestE2EHeldWritesExec	e2e_held_writes_exec_test.go:28	F	641fafd28c0b	A value an exec call keeps is staged while held and stored only on Send
@@ -171,7 +170,7 @@ assert.page.engine-browse	TestDbMcpEngineBrowse	engine_browse_test.go:13	F	b023f
 decode.json.plan-rows	planRows	engine_expensive_test.go:19	F	16529e0db458	Reads estimatedRowsRead from an explain result, reporting false when absent
 assert.query.engine-expensive	TestDbMcpEngineExpensive	engine_expensive_test.go:35	F	bc6d263d0773	Expensive-read refusal, exemption, per-connection threshold and explain output on MySQL, MariaDB, ClickHouse
 merge.map.overlay	mergeArgs	engine_expensive_test.go:129	G	72f468337e3e	Copies every extra key into base, overwriting, and returns base
-assert.query.engine-no-explain	TestDbMcpEngineNoExplain	engine_expensive_test.go:138	F	708e158f848a	MongoDB and Redis refuse explain:true and never flag a read expensive
+assert.query.engine-no-explain	TestDbMcpEngineNoExplain	engine_expensive_test.go:138	F	7a9f0d469383	MongoDB and Redis refuse explain:true and never flag a read expensive
 register.sql-statement.mariadb-kept-sql	init	engine_kept_test.go:42	F	539b67b964f8	Reuses the MySQL kept-parameter statements for MariaDB
 assert.sql-statement.engine-kept-params	TestDbMcpEngineKeptParams	engine_kept_test.go:46	F	048715f06bb0	Kept text and list bind as params on every SQL engine; MongoDB and Redis refuse them
 resolve.fixture.mask-target	maskTarget	engine_masking_test.go:17	F	6d059ccaeade	Names the masked table, column, review prefix and columns for an engine kind
@@ -193,8 +192,7 @@ assert.result.timeout-refusal	wantTimeoutRefusal	engine_timeout_test.go:30	F	836
 assert.query.engine-timeout	TestDbMcpEngineTimeout	engine_timeout_test.go:46	F	9df94b0d57ad	Slow read, write and ddl cut at 1 s, exemption runs past it, limit 0 disables it, per engine
 build.fixture.slow-view	slowView	engine_timeout_test.go:116	F	04ba5584393c	Creates a 5 s view per engine and returns its browse path, dropping it at cleanup
 assert.page.engine-timeout-browse	TestDbMcpEngineTimeoutBrowse	engine_timeout_test.go:149	F	4db74cbb1acb	browse_table page reads carry the statement limit on session-enforcing engines
-assert.connection.timeout-enforcement	TestDbMcpEngineTimeoutEnforcement	engine_timeout_test.go:177	F	37731df5b2a3	list reports which layer enforces the statement limit per engine
-list.connection.mcp-list-tool	listedStatementTimeouts	engine_timeout_test.go:208	F	dea1a7036ac7	Calls list for connections and decodes id, name, kind and timeout seconds
+assert.connection.timeout-enforcement	TestDbMcpEngineTimeoutEnforcement	engine_timeout_test.go:177	F	b8c3434a1ea9	list reports which layer enforces the statement limit per engine
 build.string.scratch-name	pgScratch	engines_test.go:50	F	7b0b71822d0d	Returns the Postgres scratch table name for an area
 build.string.scratch-name	flatScratch	engines_test.go:51	F	d5dc16bd5a86	Returns a scratch-name builder suffixed with an engine tag
 build.fixture.engine-table	allEngines	engines_test.go:67	F	723fae912f38	Lists every container engine with its statements, slow queries, seeded tables and enforcement
@@ -245,3 +243,5 @@ patch.setting.exec-rules	patchRules	exec_restored_test.go:149	F	49434bc67b87	Rep
 assert.secret.no-secret	noSecret	exec_restored_test.go:154	F	92036671bf74	Reports an error when any part holds the API secret value
 write.ipc-call.held-response-answer	finish	exec_restored_test.go:163	F	d656e3bb0386	Answers a held response item and waits for the call result
 patch.setting.exec-defaults	setDefault	exec_restored_test.go:169	F	554a928f2a2b	Sets one action for every curl effect level
+load.record.kept-variable	keptValue	exec_restored_test.go:189	F	a9e8ed5e3947	Reads a kept variable from the external scope
+list.string.kept-names	keptNames	exec_restored_test.go:194	F	576d6f1a065e	Lists kept variable names in a scope

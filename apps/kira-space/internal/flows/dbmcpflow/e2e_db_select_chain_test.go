@@ -79,7 +79,7 @@ func TestE2EDbSelectChain(t *testing.T) {
 	t.Run("a write with a select asks as a write and a denial runs nothing", func(t *testing.T) {
 		pending := callToolAsync(sess, "run_query", f.querySelectArgs("insert into notes (body) values ('three')", "write", ".rowCount", nil))
 		req := f.pending(t)
-		if req.Stage != "query" || req.Class != "write" || decodeSelectPayload(t, req.Item).Select != ".rowCount" {
+		if req.Stage != "query" || req.Class != "write" || payloadAs[querySelectPayload](t, req.Item).Select != ".rowCount" {
 			t.Fatalf("pending = %+v, want a write card carrying the select", req)
 		}
 		f.app.Contract(t, selectChainKey, "ApprovalsService.List#write", []approvals.Item{req.Item}, opts...)
@@ -105,7 +105,7 @@ func TestE2EDbSelectChain(t *testing.T) {
 	})
 
 	t.Run("a masked column reaches select and the review redacted", func(t *testing.T) {
-		f.maskColumn(t, "body")
+		f.maskColumn(t, "notes", "body")
 		pending := callToolAsync(sess, "run_query", f.querySelectArgs(selectStmt, "read", ".rows", nil))
 		req := f.pending(t)
 		held := f.pendingResponse(t, req.RequestID)
@@ -142,8 +142,8 @@ func TestE2EDbSelectChainExemption(t *testing.T) {
 	id = exemptionID(t, callTool(t, sess, "run_query", f.querySelectArgs(stmt, "read", selectA, nil, "ids")))
 	pending := callToolAsync(sess, "run_query", withExemption(selectA, id))
 	items := f.items(t, 1)
-	pl := decodeSelectPayload(t, items[0])
-	kp := decodeKept(t, items[0])
+	pl := payloadAs[querySelectPayload](t, items[0])
+	kp := payloadAs[keptPayload](t, items[0])
 	if items[0].Kind != approvals.KindDbExemption || pl.Select != selectA || len(kp.Params) != 1 || kp.Params[0] != "ids" {
 		t.Fatalf("item = %s %s, want a db.exemption with the select and params ids", items[0].Kind, items[0].Payload)
 	}
