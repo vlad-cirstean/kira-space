@@ -1,5 +1,5 @@
 {
-  "indexSha": "bf23a1fb53abe2d16ab9e0408423b68d65c745e9",
+  "indexSha": "3df42025a1390042dda26818e3d00aa95ed9e1f4",
   "config": {
     "cosL": 0.78,
     "cosV": 0.8,
@@ -51,7 +51,7 @@
       "9": 43,
       "10": 60
     },
-    "pairSeconds": 43.5
+    "pairSeconds": 39.8
   },
   "clusters": [
     {
@@ -24461,7 +24461,7 @@
       "value": 12.4,
       "rank": 1223,
       "class": "prod",
-      "cardBytes": 2822
+      "cardBytes": 3150
     },
     {
       "id": "S-a5689f46",
@@ -42185,7 +42185,7 @@
       "value": 4.46,
       "rank": 2217,
       "class": "prod",
-      "cardBytes": 1365
+      "cardBytes": 1366
     },
     {
       "id": "S-fe00c8f1",
