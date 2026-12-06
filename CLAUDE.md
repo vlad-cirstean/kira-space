@@ -42,7 +42,7 @@ Chapter's last phase closes it by hand. Its Sonnet implementer writes the close 
 a tool.
 
 1. Refresh the capability index, before the fold. Orchestrator runs `bun run dup:map:run
-   --plan-close`, then per unit `--next`, one Opus agent, `--ingest`, commit, until `none` or the
+   --plan-close` (queues symbol cards, then flow cards), then per unit `--next`, one Opus agent, `--ingest`, commit, until `none` or the
    spend stop. Then the Sonnet implementer runs `bun run dup:map:refresh` and `bun run dup:index
    --check` (must print `index fresh`), commits any change as
    `chore(dedup): index refresh v<version>`, and puts relabelled and left-over counts
@@ -146,7 +146,8 @@ not the `codegraph` CLI.
   `Read` anyway.
 - CLAUDE.md on disk does not make a subagent follow this. Every discovery subagent's prompt (Opus
   planner, audit agent, reviewer) restates the requirement explicitly, including the reuse search
-  in order: `bun run dup:find <words>` per planned helper (see "Capability index"), then
+  in order: `bun run dup:find <words>` per planned helper and per planned multi-function behavior (flow hits
+  included; see "Capability index"), then
   `codegraph_explore` on each hit and each planned helper, then `bun run dup:primitives` for UI and
   concern primitives. Plan cites the hits.
 - Before accepting a plan or audit's findings, orchestrating session greps that subagent's tool-call
@@ -165,13 +166,17 @@ not the `codegraph` CLI.
 
 ## Capability index
 
-Committed map of prod and test-helper symbols (label, one-line description, location) in
-`scripts/dedup/testdata/index/`. Format and commands: `docs/DEV_ENVIRONMENT.md`.
+Committed map of prod and test-helper symbols and the flows they form (entry plus same-dir
+callees; label, one-line description, location) in `scripts/dedup/testdata/index/`. Format and commands: `docs/DEV_ENVIRONMENT.md`.
 
-- Search it first: `bun run dup:find <words>` (plain words, or the identifier you would write).
-  Hits are leads: open each with `codegraph_explore` before reusing or rejecting it.
+- Search it first: `bun run dup:find <words>` (plain words, or the identifier you would write)
+  returns symbols and flows. A flow hit means behavior spread over several helpers; open its entry
+  and members with `codegraph_explore`. `--kind flow` narrows to flows. Hits are leads: open each
+  with `codegraph_explore` before reusing or rejecting it.
 - A commit that adds, moves, renames or removes a symbol runs `bun run dup:map:refresh` and stages
-  the index in the same commit. Label symbols you wrote with `bun run dup:map:refresh --set …`.
+  the index in the same commit. `dup:map:refresh` rebuilds flows too. Label symbols you wrote with
+  `bun run dup:map:refresh --set …`; label a flow you wrote with `--set --flow` only when its
+  composed text misleads.
 - Never edit index files by hand. Pre-push and PR CI warn on a stale index, never block.
 - Map and relabel agents: Opus, one at a time, through `bun run dup:map:run`. Orchestrator renders,
   spawns, ingests and commits each unit (`chore(dedup): index <unit>`); stop at the spend cap.

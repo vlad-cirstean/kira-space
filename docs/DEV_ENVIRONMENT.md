@@ -653,6 +653,12 @@ Data-only commits under `testdata/` skip the full hook run (`scripts/hook-scope.
   \t basename:line \t src \t hash \t desc`. `src`: `G`/`F` AI generic/feature, `g`/`f` AI whose
   body changed since labelling, `d`/`s` stub from doc/signature. `hash` is the 12-hex whitespace-
   collapsed body hash. `desc` is at most 120 chars.
+- Flow rows: `index/flows/<dir-slug>.tsv`, same slug and `~n` split, `# dir <path>`, rows `label \t
+  entry[~n] \t basename:line \t src \t hash \t desc \t members`. Flow = entry plus same-dir, same-class
+  callees (CodeGraph `calls`/`references`, fan-in at most 3, depth 3, at most 8). `src` `c` composed
+  (label and desc `-`, read from the entry row), `G`/`F`/`g`/`f` as for symbols. `hash` covers the
+  entry and members. Members: `name[~n]` or `base#name[~n]`. `dup:map:refresh` rebuilds flows and
+  carries labels by entry; a changed hash lowers an AI flow.
 - `bun run dup:index --check [--warn]` prints `index fresh`, a stale line, or `index: none`; malformed
   rows or an index over the 5 MB cap exit 1, stale exits 0 with `--warn`. `--init [--tree --out]` builds from CodeGraph, `--stats`
   counts by `src`. No index yet is not an error.
@@ -661,9 +667,13 @@ Data-only commits under `testdata/` skip the full hook run (`scripts/hook-scope.
   verb aliases from the vocabulary added as OR terms. `--fts` or `--semantic` forces one arm,
   `--limit N`, `--json`. Without the vector install it falls back to FTS and says so. Prints per
   hit label, symbol, `file:line`, description, siblings, guards touching the words, stale note.
+  Flows rank beside symbols (vector = mean of member vectors, no `dup:vectors` rerun for them);
+  `--kind symbol|flow` filters the pool. `bun scripts/dedup/retrieval.ts --score-flows <index dir>`
+  scores the flow pairs of `testdata/p811/`.
 - `bun run dup:map:refresh [--tree]`: no AI. Moved files keep rows, changed files match by name and
   body hash (lowercase `src` when the body changed), new units get stub rows; prints the queue to
-  label. `--set '<file>#<name>[~n]' --label <l> --desc <text> --generic|--feature` labels one row.
+  label. `--set '<file>#<name>[~n]' --label <l> --desc <text> --generic|--feature` labels one row;
+  with `--flow` the key names a flow entry.
 - `bun run dup:map:run`: Opus mapper loop, one unit in flight. Caps in `testdata/spend/budget.json`,
   log `testdata/spend/index.jsonl`, scratch in `$DEDUP_RUNS` (default
   `.claude/worktrees/index-runs`), `$DEDUP_SPEND` redirects plan, log, budget and `scope.json`.
@@ -676,12 +686,18 @@ Data-only commits under `testdata/` skip the full hook run (`scripts/hook-scope.
     prints `next: projected <n> fresh, after it <sum>/<cap>` and exits 3 when the projection (kept
     fresh per card of the kind, 600 before any) passes the total or kind cap. `--list` shows pending
     units with cards, top directory and test-file share.
+  - `--plan-flows [--max-cards N] [--force]` plans flow units `F001`... of at most 190 cards:
+    composed flows with a stub entry, prod before test, mostly-stub members first; Go test funcs
+    stay composed. Same merge rules as `--plan`. Flow cards render with `map-flow.md`; ingest skips a
+    card whose flow hash changed since render. A flow card costs 1.5 symbol cards in
+    `close.batch`; `--plan-close` queues flow cards after symbol cards.
   - `--check <unit>` validates the agent file. `--ingest <unit> (--agent <id> | --transcript
     <jsonl>)` audits the transcript, writes rows plus a spend line, records the agent id in
     `<unit dir>/agent.txt`, and prints `git add` and the commit subject. A discard still counts its
     spend. The audit needs a `codegraph_explore` call with the unit's `projectPath`, refuses writes
     outside the output, `git commit` or `push`, and any touch of `testdata/(inventory|calibration)`
-    (reference units also `testdata/index` and `plans/P807`-`P809`). Ingest exits 1, writing
+    (reference units also `testdata/index` and `plans/P807`-`P809`; flow units also
+    `testdata/index/flows` and `plans/P811`). Ingest exits 1, writing
     nothing, when the index would pass the 5 MB cap.
   - `--sample <n> [--unit <id>]` prints seeded random rows of kept map units: key, label, `g`,
     `file:line`, description. `--status`, `--plan-close` (queues the chapter close).
