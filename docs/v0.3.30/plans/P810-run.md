@@ -66,3 +66,8 @@ Owner accepted G1 figures. Scope: prefiltered, max 11,645 cards (35 units, 5,969
 - M075 agent abbd90a1cb51a990f, 202427 fresh, ingest clean, codegraph 13
 - M076 agent a1697b4347ddd3ede, 93301 fresh, ingest clean, codegraph 11
 - TUNE-1 agent a93cd1b65eedd5a78, 49539 fresh, ingest clean, codegraph 10
+- Map done: 43 units, 13,847 cards, fresh 8,516,316 of 9,000,000 (tune 49,539 incl.). M072-M076 clean; 4+1+2 proposals.
+- TUNE-1 agent a93cd1b65eedd5a78: 102 proposals, accepted pull-request, cancel, execute, server, xml, provider, service; alias run->execute. Vocabulary v3.
+- capabilities.tsv: 2254 auto rows. `--check` fresh; `--stats` 4,064,939 bytes, largest 32,768, labelled 15,148, unlabelled 15,130.
+- Retrieval re-score FAIL: plain MRR 0.679 hit@10 0.867 (45 all-labelled), ident MRR 0.457; thresholds 0.807 / 0.885 / 0.609. Owner question 6 default taken: rows stay, owner decides.
+- dup:find queries: quote identifier, debounce, parse duration, retry backoff plausible top-10. copy clipboard: top hits are UI test helpers, production copy helpers weaker.
