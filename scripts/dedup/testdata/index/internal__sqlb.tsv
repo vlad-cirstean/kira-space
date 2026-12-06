@@ -13,37 +13,37 @@
 #f upsert.go f8d52923e94b
 -	Build	ade_insertselect.go:14	s	d818ecfea940	Build() (string, []any)
 -	AdeInsertSelect	ade_insertselect.go:18	d	5d1622302eac	AdeInsertSelect(d Dialect, table string, cols []string, sel *sqlbuilder.SelectBuilder, tail string) Builder; AdeInsertSe
--	AdeUpsertPartial	ade_upsert.go:11	d	35cc23397bef	AdeUpsertPartial(ib *sqlbuilder.InsertBuilder, conflict []string, conflictWhere string, sets []string) *sqlbuilder.Inser
--	Args	args.go:4	d	4be9b06061d8	Args(v []T) []any; Args widens a typed slice to the []any that variadic builder methods (Cond.In) take.
--	SQL	cached.go:12	d	a42c12aa4a9a	SQL(build func() Builder) string; SQL returns the statement text, building it with build on the first call only.
+build.sql-statement.upsert-partial-index	AdeUpsertPartial	ade_upsert.go:11	G	35cc23397bef	Appends ON CONFLICT with index predicate DO UPDATE SET to an insert
+convert.list.to-any	Args	args.go:4	G	4be9b06061d8	Widens a typed slice to a slice of any
+cache.sql-statement.build-once	SQL	cached.go:12	G	a42c12aa4a9a	Builds statement text on first call only and returns it after
 -	ContainsExpr	core_contains.go:5	d	7810ff24f94e	ContainsExpr(d Dialect, col, arg string) string; ContainsExpr is arg's position in col: 0 when absent, case-sensitive, n
--	fl	dialect.go:11	s	5260a5d71875	fl() sqlbuilder.Flavor
+resolve.enum.sql-flavor	fl	dialect.go:11	G	5260a5d71875	Returns the builder flavor, defaulting to SQLite
 -	sqlite	dialect.go:18	s	986101e32c8a	sqlite() bool
--	Select	dialect.go:20	s	9656d3ba6598	Select(cols ...string) *sqlbuilder.SelectBuilder
--	InsertInto	dialect.go:24	s	92af56e5560b	InsertInto(table string) *sqlbuilder.InsertBuilder
+build.sql-statement.select	Select	dialect.go:20	G	9656d3ba6598	Starts a select builder in the dialect flavor
+build.sql-statement.insert	InsertInto	dialect.go:24	G	92af56e5560b	Starts an insert builder in the dialect flavor
 -	InsertIgnoreInto	dialect.go:28	s	5e01fad86273	InsertIgnoreInto(table string) *sqlbuilder.InsertBuilder
--	Update	dialect.go:32	s	e94665b6db88	Update(table string) *sqlbuilder.UpdateBuilder
--	DeleteFrom	dialect.go:36	s	9ce5653e16e1	DeleteFrom(table string) *sqlbuilder.DeleteBuilder
--	ScanLeafRows	leaves.go:18	d	80e2403e7880	ScanLeafRows(rows *sql.Rows, queryErr error) (map[string]json.RawMessage, error); ScanLeafRows drains rows (or reports q
--	QueryLeaves	leaves.go:39	d	b8cb58e95dde	QueryLeaves(db *sql.DB, d Dialect, selectAll *sql.Stmt, t LeafTable) (map[string]json.RawMessage, error); QueryLeaves re
--	UpsertLeafList	leaves.go:48	s	7f3f2f28d912	UpsertLeafList(tx *sql.Tx, d Dialect, t LeafTable, leaves []Leaf) error
--	UpdateLeaves	leaves.go:65	d	7f097d144d68	UpdateLeaves(db *sql.DB, d Dialect, selectAll *sql.Stmt, t LeafTable, apply func(tx *sql.Tx, stored map[string]json.RawM
--	ReplaceKeyed	leaves.go:93	d	179066db1306	ReplaceKeyed(db *sql.DB, d Dialect, table, scopeCol, idCol, scope string, keys []string, upsert func(tx *sql.Tx) error);
+build.sql-statement.update	Update	dialect.go:32	G	e94665b6db88	Starts an update builder in the dialect flavor
+build.sql-statement.delete	DeleteFrom	dialect.go:36	G	9ce5653e16e1	Starts a delete builder in the dialect flavor
+read.row.key-raw-json	ScanLeafRows	leaves.go:18	G	80e2403e7880	Drains key and value rows into a key to raw JSON map, or wraps query error
+read.row.leaf-table	QueryLeaves	leaves.go:39	G	b8cb58e95dde	Reads every key value leaf, via prepared statement when given
+write.row.leaf-upsert-json	UpsertLeafList	leaves.go:48	G	7f3f2f28d912	JSON-encodes and upserts each leaf by key in a transaction
+write.transaction.read-apply-leaves	UpdateLeaves	leaves.go:65	G	7f097d144d68	Begins, reads leaves, applies a change and commits
+write.transaction.replace-keyed	ReplaceKeyed	leaves.go:93	G	179066db1306	Upserts then deletes scope rows whose id is not kept, in one transaction
 -	Exec	run.go:9	s	469d532abd22	Exec(query string, args ...any) (sql.Result, error)
 -	Query	run.go:10	s	a7e87ee5cf80	Query(query string, args ...any) (*sql.Rows, error)
 -	QueryRow	run.go:11	s	3e7eccb9d6ba	QueryRow(query string, args ...any) *sql.Row
 -	Build	run.go:15	s	43552044f598	Build() (string, []any)
 -	build	run.go:21	s	662f562ab6fc	build(b Builder) (string, []any, error)
--	Exec	run.go:29	s	106d0ede21b5	Exec(q Querier, b Builder) (sql.Result, error)
--	Query	run.go:37	s	551e392583eb	Query(q Querier, b Builder) (*sql.Rows, error)
--	QueryRow	run.go:46	d	8a662dbbd23e	QueryRow(q Querier, b Builder) *sql.Row; QueryRow builds b and runs it, for SELECT builders, which never fail to build.
--	NextSortOrder	sortorder.go:12	d	c68e721621a7	NextSortOrder(q Querier, d Dialect, table, sortCol string, where func(sb *sqlbuilder.SelectBuilder) string) (int, error)
--	readKeys	sortorder.go:31	s	db90c0c69575	readKeys(tx *sql.Tx) ([]string, error)
--	write	sortorder.go:51	s	4ea5a443c0dc	write(tx *sql.Tx, d Dialect, keys []string) error
--	ReindexSortOrder	sortorder.go:63	d	453cd76a1ad8	ReindexSortOrder(tx *sql.Tx, d Dialect, set SortSet) error; ReindexSortOrder rewrites a sibling set's sort column dense
--	ReorderSortOrder	sortorder.go:76	d	897bd1ffb430	ReorderSortOrder(tx *sql.Tx, d Dialect, set SortSet, keys []string) error; ReorderSortOrder orders keys first, then omit
+write.sql-statement.exec-builder	Exec	run.go:29	G	106d0ede21b5	Builds a statement and executes it
+read.row.query-builder	Query	run.go:37	G	551e392583eb	Builds a statement and queries rows
+read.row.query-row-builder	QueryRow	run.go:46	G	8a662dbbd23e	Builds a select and queries one row
+read.number.next-sort-order	NextSortOrder	sortorder.go:12	G	c68e721621a7	Returns append position: max sort plus one, 0 when empty, optional filter
+read.row.sibling-keys	readKeys	sortorder.go:31	G	db90c0c69575	Reads keys of a sort set in existing order
+write.row.dense-sort-order	write	sortorder.go:51	G	4ea5a443c0dc	Writes position index as sort value for each key
+sort.row.reindex-dense	ReindexSortOrder	sortorder.go:63	G	453cd76a1ad8	Rewrites a sibling set sort column dense in current order
+sort.row.reorder-keys-first	ReorderSortOrder	sortorder.go:76	G	897bd1ffb430	Orders given keys first then the rest; unknown or duplicate key errors
 -	OffsetOnly	sqlite.go:13	d	1a1569ec481d	OffsetOnly(d Dialect, sb *sqlbuilder.SelectBuilder, n int) *sqlbuilder.SelectBuilder; OffsetOnly skips n rows with no ca
--	Sub	subquery.go:5	d	fa941d5eb9f1	Sub(b interface{ Var(arg any) string }, q Builder) string; Sub embeds q as a parenthesised subquery in a fragment of b.
--	Upsert	upsert.go:11	d	4928b451a46c	Upsert(ib *sqlbuilder.InsertBuilder, conflict, update []string, where string) *sqlbuilder.InsertBuilder; Upsert appends
--	UpsertSet	upsert.go:19	s	00d6b640449a	UpsertSet(ib *sqlbuilder.InsertBuilder, conflict, sets []string, where string) *sqlbuilder.InsertBuilder
--	UpsertNothing	upsert.go:27	s	3ef70277ee42	UpsertNothing(ib *sqlbuilder.InsertBuilder, conflict []string) *sqlbuilder.InsertBuilder
+wrap.sql-statement.subquery	Sub	subquery.go:5	G	fa941d5eb9f1	Embeds a builder as a parenthesized subquery fragment
+build.sql-statement.upsert-excluded	Upsert	upsert.go:11	G	4928b451a46c	Appends ON CONFLICT DO UPDATE SET col = excluded.col per column, optional WHERE
+build.sql-statement.upsert-set	UpsertSet	upsert.go:19	G	00d6b640449a	Appends ON CONFLICT DO UPDATE SET with given assignments and optional WHERE
+build.sql-statement.upsert-nothing	UpsertNothing	upsert.go:27	G	3ef70277ee42	Appends ON CONFLICT DO NOTHING to an insert

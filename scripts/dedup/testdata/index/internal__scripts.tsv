@@ -13,123 +13,123 @@
 #f smart.go 7628f9457649
 #f workdir.go 54491ca61b8d
 -	FileName	file.go:19	s	5d7f06925eb1	FileName(id string) string
--	StemOf	file.go:22	d	a953c91f6430	StemOf(file string) (string, bool); StemOf returns the run id of a file name and whether it is a valid id.
+parse.id.file-stem	StemOf	file.go:22	F	a953c91f6430	Strips the file extension and reports whether the stem is a valid id
 -	UnmarshalJSON	file.go:30	s	e1a39e2d7521	UnmarshalJSON(b []byte) error
 -	MarshalJSON	file.go:44	s	cf6b6eb099aa	MarshalJSON() ([]byte, error)
--	Fields	file.go:113	d	baf7959f9f3c	Fields() CustomScriptFields; Fields converts the file to the validated shape; conflicting command and prompt are the rul
--	FileOf	file.go:153	d	e161bcddf6fa	FileOf(f CustomScriptFields) File; FileOf converts validated fields to a file; a normal field at its default is left out
+convert.record.script-fields	Fields	file.go:113	F	baf7959f9f3c	Converts a script file to validated field shape, normalizing color
+convert.record.script-file	FileOf	file.go:153	F	e161bcddf6fa	Converts validated fields to a file, omitting normal fields at their default
 -	nilIfEmpty	file.go:203	s	0bfe2108011e	nilIfEmpty(s []string) []string
 -	Render	file.go:212	s	48d07ecf7872	Render() ([]byte, error)
 -	DecodeJSON	file.go:214	s	b087ea1edb9a	DecodeJSON(js string) (File, error)
--	slug	file.go:224	d	b67c807e24ee	slug(name string) string; slug turns a name into a file stem: lowercase, runs of other characters become "-", at most 60
--	Form	form.go:16	d	ebb3a42f9281	Form(args FormArgs) (configfs.FormResult, error); Form applies the form's edits to the draft text and decodes the result
+normalize.identifier-case.slug	slug	file.go:224	G	b67c807e24ee	Lowercases a name, collapses other characters to dashes, caps length at 60
+patch.yaml.form-edits	Form	form.go:16	F	ebb3a42f9281	Applies form edits to draft file text and decodes it; rejects missing file or oversize text
 -	setCollection	lifecycle.go:19	s	c75c5368cdc7	setCollection(id, name string) error
--	members	lifecycle.go:45	s	574ceff7fbd3	members(collection string) ([]string, error)
+list.id.collection-members	members	lifecycle.go:45	F	574ceff7fbd3	Lists ids of scripts in one collection
 -	checkCollectionName	lifecycle.go:59	s	9537c4c3163c	checkCollectionName(name string) (string, error)
--	Move	lifecycle.go:79	d	ad45ead562a7	Move(args MoveArgs) error; Move puts a run into a collection (or out of every one) and places it in that set's order.
+patch.list.collection-move	Move	lifecycle.go:79	F	ad45ead562a7	Moves a script into a collection or out of all, placing it in that set order
 -	RenameCollection	lifecycle.go:135	d	97b17f2bdac9	RenameCollection(args RenameCollectionArgs) error; RenameCollection renames a collection in every member file, keeping i
--	renameLocked	lifecycle.go:176	s	704e88c4ef50	renameLocked(name, newName string, ids []string) error
+write.row.rename-collection	renameLocked	lifecycle.go:176	F	704e88c4ef50	Renames a collection row and rewrites each member file collection
 -	DeleteCollection	lifecycle.go:200	d	1d68e4c049f4	DeleteCollection(args DeleteCollectionArgs) error; DeleteCollection deletes every run in the collection (file, row, save
--	NewLoader	loader.go:50	d	f7180cea0f85	NewLoader(o LoaderOptions) (*Loader, error); NewLoader builds the loader; it creates nothing on disk.
+build.config.script-loader	NewLoader	loader.go:50	F	f7180cea0f85	Builds the script folder loader with schema decoder and docs, creating nothing on disk
 -	Dir	loader.go:63	s	b68d521c0d18	Dir() string
--	Start	loader.go:67	d	9e9bd313e848	Start(); Start loads the folder, writes AGENTS.md and watches the folder; a failed docs write or watch is logged, never
--	Close	loader.go:82	s	5dfce60adaee	Close()
--	Reload	loader.go:92	s	5fa777ea8655	Reload()
--	Broadcast	loader.go:114	d	b395274d7bde	Broadcast(); Broadcast publishes the snapshot after a state change (order, secrets, schedule target).
--	publishLocked	loader.go:120	s	ce45f02f70f7	publishLocked(force bool)
+watch.directory.script-folder	Start	loader.go:67	F	9e9bd313e848	Loads the folder, writes AGENTS.md and watches for changes; failures only logged
+close.subscription.stop-once	Close	loader.go:82	G	5dfce60adaee	Swaps out the stop function under lock and calls it once
+load.file.script-folder	Reload	loader.go:92	F	5fa777ea8655	Rescans the folder, collects file problems, prunes collections and publishes
+publish.ipc-event.scripts-snapshot	Broadcast	loader.go:114	F	b395274d7bde	Forces a snapshot publish under lock after a state change
+publish.ipc-event.snapshot-dedup	publishLocked	loader.go:120	F	ce45f02f70f7	Builds snapshot JSON and emits it when changed or forced
 -	Has	loader.go:142	s	fc882773cbd4	Has(id string) bool
 -	Snapshot	loader.go:147	s	6f379821685a	Snapshot() (Snapshot, error)
--	snapshotLocked	loader.go:153	s	1a4378079def	snapshotLocked() (Snapshot, error)
--	Create	loader.go:173	d	0e3aa002385b	Create(fields CustomScriptFields, secretValues map[string]*string) (CustomScript, error); Create validates, writes the r
--	get	loader.go:217	s	9291d5e13583	get(id string) (CustomScript, error)
--	freeID	loader.go:229	d	8056ff4018ed	freeID(base string) string; freeID returns base, or base-2, base-3 ...
--	Delete	loader.go:240	d	59e667f6f1e9	Delete(id string) error; Delete removes the run file, its row, its saved secret values and its automations folder.
--	View	loader.go:284	s	ce82e60b5b80	View(file string) (FileView, error)
--	SaveFile	loader.go:316	d	065b60632ba9	SaveFile(file, text, baseHash string) (FileView, error); SaveFile writes text as the file, valid or not, keeping the las
--	TimeoutText	mcpaccess.go:40	s	b9752aa44bdf	TimeoutText() string
+build.record.scripts-snapshot	snapshotLocked	loader.go:153	F	1a4378079def	Assembles collections, scripts, problems and secret status into a snapshot
+save.file.new-script	Create	loader.go:173	F	0e3aa002385b	Validates fields, writes a new script file under a free id, loads it and seals secrets
+load.record.script-by-id	get	loader.go:217	F	9291d5e13583	Loads a script by id, wrapping sql.ErrNoRows when absent
+generate.id.free-file-stem	freeID	loader.go:229	F	8056ff4018ed	Returns base or base-N, the first whose file does not exist
+delete.file.script-and-data	Delete	loader.go:240	F	59e667f6f1e9	Removes script file, row, saved secrets and its automations folder
+read.file.script-view	View	loader.go:284	F	ce82e60b5b80	Reads a folder file with hash, problem and editable state
+save.file.hash-checked	SaveFile	loader.go:316	F	065b60632ba9	Writes file text when base hash matches, reloads and returns the view
+resolve.duration.mcp-timeout	TimeoutText	mcpaccess.go:40	F	b9752aa44bdf	Returns the set timeout, the long-mode one, or the default schedule timeout
 -	TimeoutDuration	mcpaccess.go:51	d	77647830c170	TimeoutDuration() time.Duration; TimeoutDuration parses TimeoutText; Validate has already bounded it.
 -	isZero	mcpaccess.go:59	s	2d8d13badc09	isZero() bool
--	checkTimeoutText	mcpaccess.go:65	d	b6b2282fc0d8	checkTimeoutText(text string) bool; checkTimeoutText reports whether text is a duration within the shared 1m to 24h boun
+validate.duration.timeout-bounds	checkTimeoutText	mcpaccess.go:65	F	b6b2282fc0d8	Reports whether text parses as a duration within the 1m to 24h bounds
 -	validMCPAccess	mcpaccess.go:70	s	67343a3e8d05	validMCPAccess(m *MCPAccess, kind string) error
 -	Scan	repo.go:21	s	37b617c7b7d0	Scan(dest ...any) error
--	models	repo.go:42	s	8b0e47db7d77	models() harness.Catalog
--	scanRow	repo.go:49	s	6874cb22fd70	scanRow(row rowScanner) (CustomScript, error)
--	encodeExtras	repo.go:98	d	daeb0914a90d	encodeExtras(f CustomScriptFields) (extras, error); encodeExtras encodes the params, smart and schedule columns; nil val
--	List	repo.go:123	s	260f4a5948cd	List() ([]CustomScript, error)
--	Get	repo.go:144	s	f4dad424c83f	Get(id string) (*CustomScript, error)
--	Reorder	repo.go:172	d	a225c8b49945	Reorder(collection string, ids []string) error; Reorder applies a user's drag order to one set: the ungrouped scripts ("
+load.config.model-catalog	models	repo.go:42	F	8b0e47db7d77	Returns the agent model catalog, falling back to default providers
+decode.row.custom-script	scanRow	repo.go:49	F	6874cb22fd70	Scans a script row and decodes params, smart, schedule and config JSON
+encode.json.script-extras	encodeExtras	repo.go:98	F	daeb0914a90d	Encodes params, smart and schedule columns; nil encodes as empty
+read.row.scripts-ordered	List	repo.go:123	F	260f4a5948cd	Selects all scripts by sort order then name, marking saved secrets
+read.row.script-by-id	Get	repo.go:144	F	f4dad424c83f	Selects one script by id with saved secrets; nil when absent
+write.row.reorder-scripts	Reorder	repo.go:172	F	a225c8b49945	Applies a drag order to ungrouped scripts or one collection
 -	ReorderCollections	repo.go:179	s	88264d62067d	ReorderCollections(names []string) error
--	reorderTx	repo.go:185	s	5584e2aea0d7	reorderTx(set sqlb.SortSet, ids []string) error
--	ListCollections	repo.go:200	s	e02d2d16a3df	ListCollections() ([]Collection, error)
--	SetScheduleTarget	repo.go:213	d	73dcfd63154e	SetScheduleTarget(id, taskID, branchID string) error; SetScheduleTarget sets the ADE task and branch a schedule runs in,
--	pruneCollections	repo.go:227	s	ed8a5b0cbea5	pruneCollections() error
--	requireRow	repo.go:238	s	0ff7b03df6e3	requireRow(res sql.Result, op, id string) error
+write.transaction.reorder-sort	reorderTx	repo.go:185	G	5584e2aea0d7	Rewrites a sort set order inside one transaction, rolling back on error
+read.row.collections	ListCollections	repo.go:200	F	e02d2d16a3df	Selects collections by sort order then name
+write.row.schedule-target	SetScheduleTarget	repo.go:213	F	73dcfd63154e	Sets the task and branch a schedule runs in; unknown id wraps sql.ErrNoRows
+delete.row.unused-collections	pruneCollections	repo.go:227	F	ed8a5b0cbea5	Deletes collections no script uses
+validate.result.rows-affected	requireRow	repo.go:238	G	0ff7b03df6e3	Errors with wrapped sql.ErrNoRows when a statement touched no row
 -	Projection	repo.go:253	s	53ab3d4d88da	Projection() *projection
--	Snapshot	repo.go:255	s	6e56521df6f0	Snapshot() (map[string]string, error)
--	Record	repo.go:275	s	7941264d626e	Record(file, valueJSON string, now int64) error
--	Forget	repo.go:327	s	f55845fffa3b	Forget(file string) error
+read.row.last-good-config	Snapshot	repo.go:255	F	6e56521df6f0	Reads each script last-good config JSON keyed by file name
+save.row.script-config	Record	repo.go:275	F	7941264d626e	Decodes file JSON and upserts the script row with extras, keyed by file stem
+delete.row.script-projection	Forget	repo.go:327	F	f55845fffa3b	Deletes a script row and its saved secrets in one transaction
 -	TimeoutDuration	schedule.go:33	s	a9c99399129f	TimeoutDuration() time.Duration
--	ValidCron	schedule.go:42	d	a6eede0259f5	ValidCron(expr string) error; ValidCron checks a 5-field cron expression: no @ tags, seconds or years.
--	NextFires	schedule.go:55	d	48c4d123159b	NextFires(expr, tz string, after time.Time, n int) ([]time.Time, error); NextFires returns the next n instants after `af
+validate.string.cron-expression	ValidCron	schedule.go:42	F	a6eede0259f5	Checks a 5-field cron expression, rejecting @ tags, seconds and years
+schedule.timestamp.cron-next-fires	NextFires	schedule.go:55	G	48c4d123159b	Returns the next n cron instants in a zone, skipping nonexistent and once for repeated wall times
 -	repeatedWall	schedule.go:85	d	2e85410b0efa	repeatedWall(t time.Time) bool; repeatedWall reports whether t is the second occurrence of its wall time (clock set back
--	validSchedule	schedule.go:91	s	c3c85cf6a015	validSchedule(s *Schedule, kind string, params []Param) error
--	validScheduleTimeout	schedule.go:114	s	1b5be2c4dd29	validScheduleTimeout(s *Schedule, kind string) error
--	validScheduleParams	schedule.go:130	s	96a883bae3da	validScheduleParams(s *Schedule, params []Param) error
--	assembleSchema	schema.go:23	d	7d65d938bb5f	assembleSchema(models harness.Catalog, spaceKeys bool) ([]byte, error); assembleSchema writes the validator's enums and
+validate.config.schedule	validSchedule	schedule.go:91	F	c3c85cf6a015	Validates and fills a schedule: cron, zone default, timeout and params
+validate.duration.schedule-timeout	validScheduleTimeout	schedule.go:114	F	1b5be2c4dd29	Requires no timeout for smart scripts and a bounded one for normal ones
+validate.config.schedule-params	validScheduleParams	schedule.go:130	F	96a883bae3da	Rejects secret params in a schedule and checks values against params
+build.json.script-schema	assembleSchema	schema.go:23	F	7d65d938bb5f	Writes validator enums and bounds into the base JSON schema
 -	keyIn	schema.go:73	s	0d21d883dd6f	keyIn(keys ...string) func(string) bool
 -	keyPrefix	schema.go:81	s	577de77113cd	keyPrefix(prefix string) func(string) bool
--	ruleOwners	schema.go:85	s	d1c7f7549a52	ruleOwners() []ruleOwner
--	fileRules	schema.go:109	d	b42411d5d65a	fileRules(models harness.Catalog) []configfs.Rule[File]; fileRules builds the configfs rules.
--	checkFile	schema.go:141	s	3a395c39eacd	checkFile(f File, models harness.Catalog) *ValidationError
+build.list.rule-owner-docs	ruleOwners	schema.go:85	F	d1c7f7549a52	Lists validation rule docs with the error keys each owns
+build.list.file-rules	fileRules	schema.go:109	F	b42411d5d65a	Builds config file rules: kind rule plus one per rule owner
+validate.file.script-file	checkFile	schema.go:141	F	3a395c39eacd	Validates a file fields, skipping kind conflicts left to their own rule
 -	problemOf	schema.go:154	s	8a7ffadac07d	problemOf(e *ValidationError) *configfs.Problem
--	newDecoder	schema.go:160	s	4677885bcfae	newDecoder(models harness.Catalog, spaceKeys bool, app string) (configfs.DecodeFunc[File], configfs.DocModel, error)
+build.config.yaml-decoder	newDecoder	schema.go:160	F	4677885bcfae	Builds the YAML schema decoder and doc model for script files
 -	Error	scripts.go:37	s	198b6fda0619	Error() string
--	invalid	scripts.go:40	d	9400a6c59ee7	invalid(path, key string, kv ...string) error; invalid builds a ValidationError; kv are alternating argument names and v
+build.error.validation-kv	invalid	scripts.go:40	F	9400a6c59ee7	Builds a validation error from path, key and alternating arg pairs
 -	IsCallerError	scripts.go:51	s	ba1d573ea3ba	IsCallerError(err error) bool
--	Validate	scripts.go:131	d	ec2657482bcc	Validate(models harness.Catalog) error; Validate is the complete rule set for Create and the file rule; a pointer receiv
+validate.record.script-fields	Validate	scripts.go:131	F	ec2657482bcc	Trims, fills defaults and checks every rule of script fields
 -	of	secrets.go:15	s	f3aa1ac41008	of(id string) []string
--	savedNames	secrets.go:22	s	7176bd464051	savedNames() (savedSet, error)
--	secretStatus	secrets.go:33	s	9e41201cdf8a	secretStatus() secrets.Status
--	SecretValues	secrets.go:42	d	ed0402ff1a60	SecretValues(id string) (vals map[string]string, unreadable map[string]error, err error); SecretValues opens one script'
--	pruneSecrets	secrets.go:49	s	0da9ffb59b94	pruneSecrets(q secrets.Execer, id string) error
--	pruneUnsecret	secrets.go:59	s	e3b622e5fbd8	pruneUnsecret(id string, params []Param) error
--	planSecrets	secrets.go:86	d	bb45187a29a7	planSecrets(params []Param, values map[string]*string) (set map[string]string, cleared map[string]bool, err error); plan
--	SetSecrets	secrets.go:122	d	32fe417845b1	SetSecrets(id string, values map[string]*string) error; SetSecrets saves (string) or clears (nil) id's secret param valu
--	fail	service.go:16	s	a1889691bb4c	fail(err error) error
--	List	service.go:32	s	809d623670e6	List() (Snapshot, error)
+list.secret.saved-names	savedNames	secrets.go:22	F	7176bd464051	Lists saved secret param names per script
+load.secret.backend-status	secretStatus	secrets.go:33	F	9e41201cdf8a	Returns the secret store status, unavailable without a store
+load.secret.saved-values	SecretValues	secrets.go:42	F	ed0402ff1a60	Opens one script saved secret values, naming undecryptable ones
+delete.secret.script-values	pruneSecrets	secrets.go:49	F	0da9ffb59b94	Deletes every saved secret value of one script
+delete.secret.unsecret-params	pruneUnsecret	secrets.go:59	F	e3b622e5fbd8	Drops saved values of params no longer marked secret
+validate.secret.plan-values	planSecrets	secrets.go:86	F	bb45187a29a7	Validates secret values against secret params and store: values to seal and names to drop
+save.secret.param-values	SetSecrets	secrets.go:122	F	32fe417845b1	Seals or clears a script secret param values in one transaction
+map-error.error.ipc-code	fail	service.go:16	F	a1889691bb4c	Maps loader errors to IPC errors: conflict, not-found, bad request or internal
+load.record.scripts-snapshot	List	service.go:32	F	809d623670e6	IPC handler returning the scripts snapshot
 -	Create	service.go:42	s	f4e5e69e2065	Create(args CreateArgs) (CustomScript, error)
--	Delete	service.go:54	s	b5f2ff3809ae	Delete(args DeleteArgs) error
--	File	service.go:68	s	cf0d53bf237a	File(args FileArgs) (FileView, error)
--	SaveFile	service.go:89	d	171b8a324677	SaveFile(args SaveFileArgs) (FileView, error); SaveFile writes the whole text; a file changed since BaseHash is a confli
--	SetSecrets	service.go:110	d	1306ebd9a5c4	SetSecrets(args SetSecretsArgs) (CustomScript, error); SetSecrets saves or clears the values of a run's secret params.
--	SetScheduleTarget	service.go:128	d	ee49693a686d	SetScheduleTarget(args SetScheduleTargetArgs) (CustomScript, error); SetScheduleTarget sets the ADE task and branch a sc
--	Reorder	service.go:146	d	de74e999b537	Reorder(args ReorderArgs) error; Reorder persists a drag order within one set: ungrouped ("") or one collection.
--	ReorderCollections	service.go:161	s	9e4482e05a10	ReorderCollections(args ReorderCollectionsArgs) error
--	checkOrderIDs	service.go:172	s	a47e7bff84db	checkOrderIDs(ids []string) error
+delete.file.script	Delete	service.go:54	F	b5f2ff3809ae	IPC handler: requires id, deletes the script
+read.file.script-view	File	service.go:68	F	cf0d53bf237a	IPC handler: requires file, returns its view, missing maps to not-found
+save.file.script-text	SaveFile	service.go:89	F	171b8a324677	IPC handler writing whole file text; changed since base hash is a conflict
+save.secret.param-values	SetSecrets	service.go:110	F	1306ebd9a5c4	IPC handler saving or clearing secret params, then broadcasting
+patch.config.schedule-target	SetScheduleTarget	service.go:128	F	ee49693a686d	IPC handler setting schedule task and branch, then broadcasting
+sort.list.drag-order	Reorder	service.go:146	F	de74e999b537	IPC handler persisting a drag order within one set, then broadcasting
+sort.list.collection-order	ReorderCollections	service.go:161	F	9e4482e05a10	IPC handler persisting collection order, then broadcasting
+validate.id.unique-nonempty	checkOrderIDs	service.go:172	G	a47e7bff84db	Rejects an empty or duplicate id list
 -	TimeoutDuration	smart.go:95	d	9da337e856c8	TimeoutDuration() time.Duration; TimeoutDuration parses Timeout; Validate has already bounded it.
 -	orList	smart.go:103	s	bac7c572d154	orList(items []string) string
 -	containsStr	smart.go:110	s	9165a84e2ed3	containsStr(list []string, v string) bool
--	validParams	smart.go:119	s	5bc13d7b60c1	validParams(params []Param, kind, prompt string) ([]Param, error)
--	validParamShape	smart.go:149	s	83df373aa580	validParamShape(p Param, at string) (Param, error)
--	validTextParam	smart.go:161	s	2f53f36eb628	validTextParam(p Param, at string) error
--	validChoiceParam	smart.go:179	s	5e57775e7252	validChoiceParam(p Param, at string) error
+validate.record.params	validParams	smart.go:119	F	5bc13d7b60c1	Checks param count, names, reserved and duplicate names, and each shape
+validate.record.param-shape	validParamShape	smart.go:149	F	83df373aa580	Normalizes options and defaults, then validates by param type
+validate.record.text-param	validTextParam	smart.go:161	F	2f53f36eb628	Rejects options, extra defaults or bad default text on a text param
+validate.record.choice-param	validChoiceParam	smart.go:179	F	5e57775e7252	Validates select param options, defaults and that it is not secret
 -	nonNil	smart.go:210	s	aace59a45c86	nonNil(s []string) []string
--	textProblem	smart.go:218	d	85074f5c446b	textProblem(v string) string; textProblem returns the catalog key of what is wrong with a text value, "" when it is fine
+validate.string.text-value	textProblem	smart.go:218	F	85074f5c446b	Returns catalog key for an over-long or control-character text value
 -	checkText	smart.go:231	d	0e66d828ce69	checkText(v string) error; checkText bounds a text value: no NUL or control characters except newline and tab.
 -	containsVar	smart.go:238	s	774cc7ee4eaf	containsVar(text, name string) bool
--	validSmart	smart.go:248	d	12d42e904479	validSmart(s *Smart, models harness.Catalog) (*Smart, error); validSmart fills defaults and bounds s; models are the ali
--	validPatterns	smart.go:302	s	001eca3f4c3e	validPatterns(patterns []string, bash bool) ([]string, error)
+validate.config.smart-settings	validSmart	smart.go:248	F	12d42e904479	Fills defaults and bounds smart settings: model, budget, tools, patterns, MCP
+validate.glob.bash-patterns	validPatterns	smart.go:302	F	001eca3f4c3e	Validates bash allow patterns: need Bash, count cap, shape
 -	staleStudioTool	smart.go:345	d	9307d40ba786	staleStudioTool(server, tool string) (use string, stale bool); staleStudioTool reports a grant on a Kira server for a to
 -	validMCP	smart.go:355	s	8a00d2a1c941	validMCP(choices []MCPChoice) ([]MCPChoice, error)
 -	BuiltinEnv	smart.go:399	s	757e7043ec6d	BuiltinEnv(name string) string
--	VarsUsed	smart.go:403	d	42737d9ec42b	VarsUsed(text string, params []Param) []string; VarsUsed returns the built-in variable and param names that text uses in
--	Compose	smart.go:431	d	f1369b1e5c17	Compose(text string, vals map[string]string) []Part; Compose resolves in one pass: a {name} with a value in vals becomes
--	PlainText	smart.go:453	s	b0333558b683	PlainText(parts []Part) string
+search.template.vars-used	VarsUsed	smart.go:403	F	42737d9ec42b	Returns known variable and param names used in braces, in first-seen order
+render.template.var-parts	Compose	smart.go:431	G	f1369b1e5c17	Splits text into literal and variable parts in one pass, never re-expanding values
+render.template.plain-text	PlainText	smart.go:453	G	b0333558b683	Concatenates parts, substituting values for variable parts
 -	EnvName	smart.go:473	s	e78c6db68d6e	EnvName(name string) string
--	ParamValues	smart.go:477	d	7eb744b651db	ParamValues(params []Param, given map[string][]string) (vals []ParamValue, missing []string, err error); ParamValues res
--	resolveParam	smart.go:501	d	73f354ec6457	resolveParam(p Param, vs []string) ([]string, error); resolveParam applies the default to blank input and validates the
--	ToolPolicy	smart.go:530	d	c48cd7824a15	ToolPolicy(extra []string) harness.ToolPolicy; ToolPolicy is the script's tools in the provider-neutral vocabulary; extr
--	ResolveDir	workdir.go:28	d	b008fd9a560b	ResolveDir(s CustomScript, appHome string) Dir; ResolveDir reports where s runs, without creating anything.
--	PrepareDir	workdir.go:41	d	c6b4a1cbd518	PrepareDir(d Dir) error; PrepareDir creates a DirModeKira folder (0700), refusing a symlink or non-directory at any leve
--	ensureRealDir	workdir.go:56	s	4056d28a3d5e	ensureRealDir(p string) error
--	RemoveDir	workdir.go:74	d	80b16dd5c53a	RemoveDir(appHome, id string); RemoveDir deletes a script's DirModeKira folder, best effort, only when it is a real dire
+resolve.record.param-values	ParamValues	smart.go:477	F	7eb744b651db	Resolves dialog values: rejects unknown names, fills defaults, lists missing ones
+validate.record.param-value	resolveParam	smart.go:501	F	73f354ec6457	Applies default to blank input and checks values against the param type
+convert.config.tool-policy	ToolPolicy	smart.go:530	F	c48cd7824a15	Converts script tools, bash patterns and MCP access to a provider-neutral policy
+resolve.directory.script-run-dir	ResolveDir	workdir.go:28	F	b008fd9a560b	Reports where a script runs by mode, with a blocker for a missing fixed folder
+build.directory.private-app-dir	PrepareDir	workdir.go:41	F	c6b4a1cbd518	Creates the app-mode run folder 0700, refusing symlinks; other modes only report
+build.directory.real-no-symlink	ensureRealDir	workdir.go:56	G	4056d28a3d5e	Creates a private dir when missing; errors on a symlink or non-directory
+delete.directory.script-folder	RemoveDir	workdir.go:74	F	80b16dd5c53a	Best-effort removal of a script automations folder when it is a real directory

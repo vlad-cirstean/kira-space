@@ -92,3 +92,4 @@
 {"key":"internal/harness/claude/hooks/agenthooks.go#Close~1","label":"close.process.http-server","proposed":"close.+server.http-temp-dir"}
 {"key":"internal/harness/opencode/hooks/server.go#New~1","label":"spawn.process.hook-server","proposed":"spawn.+server.hook-server"}
 {"key":"internal/harness/opencode/hooks/server.go#Close~1","label":"close.process.http-server","proposed":"close.+server.http-temp-dir"}
+{"key":"internal/scripts/schedule.go#ValidCron~1","label":"validate.string.cron-expression","proposed":"validate.+cron"}

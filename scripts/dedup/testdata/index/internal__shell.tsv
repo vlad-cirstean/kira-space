@@ -33,45 +33,45 @@
 #f wake.go 649c7a79cf66
 #f window.go cb7c0459ad0c
 #f window_test.go 6ab056237259
--	Accelerator	accel.go:15	s	450a2b2f6e7d	Accelerator() string
--	AttachActivationTrace	activation.go:12	d	dbf05880d1f6	AttachActivationTrace(app *application.App) (detach func()); Registering is load-bearing: the app delegate posts an even
+format.shortcut.accelerator	Accelerator	accel.go:15	G	450a2b2f6e7d	Joins chord modifiers and key into an accelerator string
+log.window.activation-events	AttachActivationTrace	activation.go:12	G	dbf05880d1f6	Registers macOS app activation listeners that log each event; returns detach
 -	TestCascadeSized	cascade_test.go:9	s	0922ea94cc12	TestCascadeSized(t *testing.T)
 -	ptr	cascade_test.go:32	s	6cffd4c6d5e6	ptr(v T) *T
--	ParseChord	chord.go:11	d	80f220bdd416	ParseChord(s string) (Chord, error); A chord needs CmdOrCtrl, Ctrl or Alt: Shift alone would grab plain typing.
--	canonicalKey	chord.go:39	s	a8d263eebf17	canonicalKey(k string) (string, bool)
+parse.shortcut.chord	ParseChord	chord.go:11	G	80f220bdd416	Parses a plus-joined chord, requiring CmdOrCtrl, Ctrl or Alt and a canonical key
+normalize.shortcut.key-name	canonicalKey	chord.go:39	G	a8d263eebf17	Canonicalizes a chord key name: Space, letters, digits, punctuation, named keys
 -	ConflictsWithMenu	chord.go:56	s	fa453e98f7a9	ConflictsWithMenu() bool
 -	TestCloseDecision	closedecision_test.go:5	s	f906ac609683	TestCloseDecision(t *testing.T)
 -	TestRegistryEphemeralNeverCounts	closedecision_test.go:25	s	0fb2ab2941b3	TestRegistryEphemeralNeverCounts(t *testing.T)
 -	NewCloseFlushCoordinator	closeflush.go:24	s	969afbcf7b93	NewCloseFlushCoordinator(sig Signaller) *CloseFlushCoordinator
--	wait	closeflush.go:28	s	93313f2929c3	wait(key string) (ack <-chan struct{}, done func())
--	Ack	closeflush.go:43	d	ec3728d763ba	Ack(key string); Ack fires the waiter registered for key; no waiter (timed out or never waited) is a silent no-op.
--	AttachCloseFlush	closeflush.go:67	d	295e887ce718	AttachCloseFlush( win *application.WebviewWindow, key string, coordinator *CloseFlushCoordinator, isLastWindow func() bo
+register.channel.keyed-waiter	wait	closeflush.go:28	G	93313f2929c3	Registers an ack channel under a key and returns it with a cleanup
+write.channel.keyed-ack	Ack	closeflush.go:43	G	ec3728d763ba	Closes and removes the waiter for a key; no waiter is a no-op
+wrap.window.close-flush-hook	AttachCloseFlush	closeflush.go:67	F	295e887ce718	Holds a closing window, asks it to flush tab state, closes after ack or timeout
 -	newDebouncer	debounce.go:16	s	864dd9428d2b	newDebouncer(d time.Duration) *debouncer
 -	trigger	debounce.go:21	d	75d73ac276b9	trigger(fn func()); trigger restarts the timer, replacing any pending fn.
 -	cancel	debounce.go:31	d	533ecd1a17b6	cancel(); cancel drops a pending trigger; safe with none pending.
 -	Broadcast	deps.go:15	s	16237a1d6ee3	Broadcast(channel string)
 -	SignalTo	deps.go:16	s	4e0f0abf45ee	SignalTo(windowKey, channel string)
 -	SetBounds	deps.go:26	s	29ab64a9aad5	SetBounds(key string, b WindowBounds) error
--	ChooseFolder	dialogs.go:7	d	f5b20ac06d57	ChooseFolder(open func(title string) (string, error), title string) (path string, canceled bool, err error); Every metho
--	EmitTo	emitto_native.go:8	d	be626cb09211	EmitTo(windowKey string, name string, data any); A key naming no live window is a silent no-op, like Emit with no app ye
+open.dialog.folder-picker	ChooseFolder	dialogs.go:7	G	f5b20ac06d57	Runs a folder dialog, mapping empty path to cancel and failure to internal error
+dispatch.ipc-event.to-window	EmitTo	emitto_native.go:8	G	be626cb09211	Emits an event to one named window; unknown window or no app is a no-op
 -	EmitTo	emitto_server.go:7	d	7f7f7e442cac	EmitTo(_ string, name string, data any); Every page gets every event; a listener can filter only payloads carrying an id
 -	Register	hotkey.go:12	s	ad543579d919	Register(accelerator string, callback func()) error
 -	Unregister	hotkey.go:13	s	30ed28c697c9	Unregister(accelerator string) error
 -	IsWayland	hotkey.go:30	d	26c620eab8f1	IsWayland() bool; IsWayland follows Wails' own rule: XDG_SESSION_TYPE wins, else WAYLAND_DISPLAY.
--	NewHotkeyBinding	hotkey.go:51	d	312016634843	NewHotkeyBinding(sc GlobalShortcuts, wayland func() bool) *HotkeyBinding; NewHotkeyBinding builds a binding over sc; way
--	Apply	hotkey.go:60	d	9efb6b226d04	Apply(enabled bool, accel string, cb func()) HotkeyState; Apply makes accel the one registered chord (none when disabled
+build.shortcut.hotkey-binding	NewHotkeyBinding	hotkey.go:51	G	312016634843	Builds a global hotkey binding, defaulting the Wayland check
+register.shortcut.global-hotkey	Apply	hotkey.go:60	G	9efb6b226d04	Makes one chord the registered hotkey, registering new before releasing old
 -	release	hotkey.go:87	s	608525350044	release()
 -	unregister	hotkey.go:94	s	7c084e89ea47	unregister(accel string)
--	ReportError	hotkey.go:100	s	1bc6a95f8430	ReportError(err error) HotkeyState
+patch.shortcut.hotkey-error-state	ReportError	hotkey.go:100	G	1bc6a95f8430	Records an OS registration failure in the hotkey state, rolling back on non-Wayland
 -	State	hotkey.go:113	s	8ca48fc505c5	State() HotkeyState
 -	Register	hotkey_test.go:16	s	a58a98df91c8	Register(accel string, _ func()) error
 -	Unregister	hotkey_test.go:24	s	26a28ceb373c	Unregister(accel string) error
 -	TestHotkeyApplyKeepsOldChordOnFailure	hotkey_test.go:30	s	05c280449534	TestHotkeyApplyKeepsOldChordOnFailure(t *testing.T)
 -	OpenURL	link.go:12	s	9755f01f9cbc	OpenURL(url string) error
--	OpenExternalURL	link.go:17	d	4e0a08221817	OpenExternalURL(browser Browser, raw string) error; The check is the shape of the URL alone: raw is already untrusted, r
+open.url.external-browser	OpenExternalURL	link.go:17	G	4e0a08221817	Opens only http or https URLs with a host in the browser, else bad request
 -	TestMain	main_test.go:14	s	0c43d483387e	TestMain(m *testing.M)
--	BuildMenu	menu.go:25	d	772c2fbccbbc	BuildMenu(d MenuDeps) *application.Menu; BuildMenu renders d.Template.
--	buildItem	menu.go:36	s	e9388af036b5	buildItem(sub *application.Menu, item Item, d MenuDeps)
+build.menu.app-menu	BuildMenu	menu.go:25	G	772c2fbccbbc	Renders a menu template into native submenus and items
+build.menu.item-by-kind	buildItem	menu.go:36	G	e9388af036b5	Adds one menu item by kind: separator, role, emit, quit or other action
 -	addItem	menu.go:95	d	eb2506aa41e4	addItem(m *application.Menu, item *application.MenuItem); addItem appends a pre-built item: *Menu has no exported append
 -	EditMenu	menu.go:99	s	61d837ebe6f4	EditMenu() []Item
 -	AppMenuHead	menu.go:113	d	db38be05df42	AppMenuHead() []Item; AppMenuHead is the App section's own identical opening, before each app's own items begin — About,
@@ -81,118 +81,118 @@
 -	EmitTo	menu_test.go:14	s	f406257d9408	EmitTo(string, string, any)
 -	EmitFocused	menu_test.go:15	s	281c24b3f840	EmitFocused(string, any)
 -	allMenuItems	menu_test.go:17	s	8e731f92a644	allMenuItems(m *application.Menu) []*application.MenuItem
--	acceleratorTemplate	menu_test.go:28	s	31bc9f54aaff	acceleratorTemplate() []shell.Section
+build.fixture.menu-template	acceleratorTemplate	menu_test.go:28	F	31bc9f54aaff	Test menu template with role, separator and accelerator emit items
 -	TestBuildMenuAcceleratorsAllParse	menu_test.go:54	d	0bedeabeb47b	TestBuildMenuAcceleratorsAllParse(t *testing.T); TestBuildMenuAcceleratorsAllParse walks the built menu beside its Wails
 -	List	openwindow.go:17	s	fa9e63dd8f6d	List() ([]WindowRecord, error)
 -	Create	openwindow.go:18	s	eae21a2935d0	Create(rec WindowRecord) error
 -	Delete	openwindow.go:19	s	4bf0b794afa6	Delete(key string) error
 -	ToWindowRecord	openwindow.go:22	s	4756f749b6c5	ToWindowRecord(key string, order int, bounds *WindowBounds) WindowRecord
--	OpenWindow	openwindow.go:48	d	eca659410953	OpenWindow(d WindowOpenerDeps, rec WindowRecord); GetPrimary() reads a cache macOS fills only once its native run loop f
--	wireLifecycle	openwindow.go:69	s	41ec416ec786	wireLifecycle(d WindowOpenerDeps, win *application.WebviewWindow, key string, ephemeral bool)
+open.window.workbench	OpenWindow	openwindow.go:48	F	eca659410953	Creates a hardened window from its record, restores bounds on screen, wires lifecycle
+register.window.lifecycle-hooks	wireLifecycle	openwindow.go:69	F	41ec416ec786	Wires close-flush, focus tracking and closing cleanup hooks for a window
 -	OpenNewWindow	openwindow.go:91	d	f586581075a0	OpenNewWindow(d WindowOpenerDeps); OpenNewWindow is the *New Window* (⇧⌘N) menu command: a fresh workbench, ordered afte
--	OpenNewWindowKeyed	openwindow.go:95	d	b7904cecf7ae	OpenNewWindowKeyed(d WindowOpenerDeps, key string); OpenNewWindowKeyed is OpenNewWindow under a caller-chosen key, so st
--	ReopenWindows	openwindow.go:118	d	ad4de37cfced	ReopenWindows(d WindowOpenerDeps); ReopenWindows is the Dock-reopen path (only with zero live windows): bring back the h
--	PopupOptions	popup.go:13	d	70f0725892d8	PopupOptions(sec SecurityOptions, key string, cfg Config, spec PopupSpec, screen *application.Screen) application.Webvie
--	OpenPopup	popup.go:42	d	f120eb6176d7	OpenPopup(d WindowOpenerDeps, key string, spec PopupSpec); OpenPopup opens key as an ephemeral, always-centered popup on
+open.window.new-keyed	OpenNewWindowKeyed	openwindow.go:95	F	b7904cecf7ae	Stores a new window record under a key, cascaded from the current window, and opens it
+open.window.dock-reopen	ReopenWindows	openwindow.go:118	F	ad4de37cfced	Reopens the highest-order stored window or creates a fresh one
+build.window.popup-options	PopupOptions	popup.go:13	G	70f0725892d8	Builds non-activating, centered popup window options
+open.window.ephemeral-popup	OpenPopup	popup.go:42	G	f120eb6176d7	Opens an ephemeral centered popup on the focused window screen, else primary
 -	Live	quit.go:15	s	fd10d784b1d4	Live() int
 -	Ask	quit.go:16	s	3fa206f7481c	Ask(count int)
 -	Withdraw	quit.go:18	s	7c7de2b01bdc	Withdraw()
 -	Total	quit.go:29	s	fb8afbd2f36d	Total() int
--	NewQuitter	quit.go:54	d	4bffed22022c	NewQuitter(events Signaller, beforeFlush, teardown func(), flushTimeout time.Duration, liveWindowKeys func() []string) *
+build.process.quitter	NewQuitter	quit.go:54	G	4bffed22022c	Constructs the quit coordinator with flush, teardown hooks and flush timeout
 -	SetGate	quit.go:66	d	58bbb26214ac	SetGate(g QuitGate); SetGate makes a quit with live work ask first; call it once, after construction.
 -	gateOf	quit.go:68	s	acfb8f3fb9c5	gateOf() QuitGate
 -	Asking	quit.go:75	s	6fa2ac017fde	Asking() bool
--	ConfirmQuit	quit.go:79	d	4e6ea5d8fa11	ConfirmQuit(); ConfirmQuit is the popup's "Quit anyway": the quit proceeds without asking again; a no-op when no popup i
+confirm.dialog.quit-anyway	ConfirmQuit	quit.go:79	G	4e6ea5d8fa11	Withdraws the quit prompt and starts the quit; no-op without a prompt
 -	CancelQuit	quit.go:89	s	8f0ab1951aca	CancelQuit()
 -	start	quit.go:98	s	a49f971aff49	start()
--	Attach	quit.go:106	d	f1648030ebde	Attach(app *application.App); Attach sets the app after construction: ShouldQuit goes to application.New as a method val
--	ShouldQuit	quit.go:112	d	84424fbf1c76	ShouldQuit() bool; ShouldQuit never blocks: the renderer's ack is a bound call through the main thread, so waiting would
+patch.process.attach-app	Attach	quit.go:106	G	f1648030ebde	Stores the app reference set after construction
+guard.process.should-quit	ShouldQuit	quit.go:112	G	84424fbf1c76	Non-blocking quit gate: asks to confirm while work is live, else starts flush and defers
 -	RequestQuit	quit.go:133	d	6ba38e055bc8	RequestQuit(); RequestQuit is the menu Quit item's handler; App.Quit() routes through the same applicationShouldTerminat
--	Flushed	quit.go:141	d	70c51d2f883f	Flushed(windowKey string); Flushed is one window's ack: idempotent, and an unknown key (removed, timed out or never live
+write.channel.window-flush-ack	Flushed	quit.go:141	G	70c51d2f883f	Records one window flush ack; releases the quit when none remain; unknown key no-op
 -	release	quit.go:155	s	18e028a97e1f	release()
 -	Shutdown	quit.go:159	d	366655b59e5b	Shutdown(); Shutdown is OnShutdown, for a signal or Run() error where ShouldQuit never fires; a no-op after the ordinary
--	flushThenQuit	quit.go:164	s	f29fdd4bf50b	flushThenQuit()
+wait.window.flush-then-quit	flushThenQuit	quit.go:164	G	f29fdd4bf50b	Asks live windows to flush, waits for acks or timeout, then tears down and quits
 -	Emit	quit_test.go:20	s	e0f6825d1286	Emit(name string, _ any)
 -	EmitTo	quit_test.go:26	s	9100369f24d7	EmitTo(_ string, name string, _ any)
 -	EmitFocused	quit_test.go:32	s	e0f6825d1286	EmitFocused(name string, _ any)
 -	names	quit_test.go:38	s	48b6043f532c	names() []string
 -	record	quit_test.go:51	s	d9198735cfe2	record(name string)
 -	snapshot	quit_test.go:57	s	6b9f1dd5c91c	snapshot() []string
--	newTestQuitter	quit_test.go:65	s	ea46652af980	newTestQuitter(timeout time.Duration, keys []string) (q *shell.Quitter, emitter *quitEmitter, ord *order, teardownDone c
+build.test-harness.quitter	newTestQuitter	quit_test.go:65	G	ea46652af980	Builds a quitter with recording emitter and ordered hook log for tests
 -	newTestQuitter1	quit_test.go:83	d	dc225eac82f0	newTestQuitter1(timeout time.Duration) (q *shell.Quitter, emitter *quitEmitter, ord *order, teardownDone chan struct{});
 -	waitFor	quit_test.go:87	s	91c5785b23f7	waitFor(t *testing.T, ch <-chan struct{}, within time.Duration, what string)
 -	TestFlushAckCompletesTeardown	quit_test.go:98	d	de9d8705898f	TestFlushAckCompletesTeardown(t *testing.T); TestFlushAckCompletesTeardown covers the ack arm of flushThenQuit's select:
 -	TestFlushTimeoutStillTearsDown	quit_test.go:127	d	cfed6bfd8b84	TestFlushTimeoutStillTearsDown(t *testing.T); TestFlushTimeoutStillTearsDown covers the timeout arm: a renderer that nev
 -	TestSecondShouldQuitReturnsTrue	quit_test.go:153	d	94f6182ac610	TestSecondShouldQuitReturnsTrue(t *testing.T); TestSecondShouldQuitReturnsTrue: concurrent ShouldQuit calls start one fl
 -	TestQuitWaitsForEveryWindowAck	quit_test.go:187	d	ce8c4b83c783	TestQuitWaitsForEveryWindowAck(t *testing.T); TestQuitWaitsForEveryWindowAck: teardown waits for every window's ack or t
--	NewWindowRegistry	registry.go:27	s	71560125856e	NewWindowRegistry() *WindowRegistry
--	Add	registry.go:32	d	0c5b9f91b60d	Add(key string, order int, win *application.WebviewWindow, detach func()); Add registers a newly opened window under key
+build.map.window-registry	NewWindowRegistry	registry.go:27	G	71560125856e	Constructs an empty window registry
+register.window.keyed	Add	registry.go:32	G	0c5b9f91b60d	Registers a window under a key, replacing any previous, and notifies
 -	changed	registry.go:39	s	b66fe2017409	changed()
--	AddEphemeral	registry.go:47	d	7aecc405c00c	AddEphemeral(key string, win *application.WebviewWindow, detach func()); AddEphemeral registers a window never restored
--	Close	registry.go:56	d	860839d8a950	Close(key string) bool; Close asks key's window to close through its normal WindowClosing hooks; false for an unknown ke
--	SetTitle	registry.go:67	s	445277be47c4	SetTitle(key, title string) bool
--	DetachAll	registry.go:80	d	32c66804d5e5	DetachAll(); DetachAll runs every window's detach once (beforeFlush), so no bounds listener fires into a WindowsRepo who
+register.window.ephemeral	AddEphemeral	registry.go:47	G	7aecc405c00c	Registers a window never restored and excluded from counts
+close.window.by-key	Close	registry.go:56	G	860839d8a950	Closes a keyed window through its hooks; false for unknown key
+patch.window.title	SetTitle	registry.go:67	G	445277be47c4	Sets a keyed window title; false for unknown key
+close.subscription.detach-all	DetachAll	registry.go:80	G	32c66804d5e5	Runs every window detach once outside the lock
 -	Count	registry.go:94	d	4626fae51c3b	Count() int; Count returns the window count under the mutex RemoveAndCount uses, so concurrent closes cannot race the de
--	realLocked	registry.go:100	s	10a8fe7d0f53	realLocked() int
--	OthersReal	registry.go:110	s	9d6f28618b16	OthersReal(key string) int
--	closeDecision	registry.go:122	d	0906d27c06fc	closeDecision(isEphemeral bool, otherRealWindows int) (hide, deleteRow bool); closeDecision: an ephemeral window closes
--	Focus	registry.go:131	d	8874c4624076	Focus(key string) bool; Focus raises key's window (AdeTaskService.FocusSession's cross-window Open); false for an unknow
+measure.window.non-ephemeral	realLocked	registry.go:100	G	10a8fe7d0f53	Counts non-ephemeral windows; caller holds lock
+measure.window.others-real	OthersReal	registry.go:110	G	9d6f28618b16	Counts non-ephemeral windows other than the given one
+classify.window.close-hide-delete	closeDecision	registry.go:122	G	0906d27c06fc	Decides hide versus delete row: ephemeral drops; last real window hides
+focus.window.raise	Focus	registry.go:131	G	8874c4624076	Raises and focuses a keyed window; false for unknown key
 -	Any	registry.go:150	d	e0ddd76c12fc	Any() application.Window; Any returns one live window or nil; attachDialogs falls back to it when app.Window.Current() r
--	MainKey	registry.go:161	d	50b69b390d90	MainKey() (string, bool); MainKey returns the non-ephemeral window with the lowest stored order, smallest key as tiebrea
--	Touch	registry.go:177	d	27c953fe7e56	Touch(key string); Touch records that key's window just took focus; Geometry ranks it above older ones.
+select.window.main-lowest-order	MainKey	registry.go:161	G	50b69b390d90	Picks the non-ephemeral window with lowest order, smallest key tiebreak
+patch.window.focus-seq	Touch	registry.go:177	G	27c953fe7e56	Bumps a window focus sequence so recency ranks it
 -	Geometry	registry.go:189	d	f91d82a623d7	Geometry() []WindowGeom; Geometry snapshots every live window for the tab-drop hit-test; Bounds, IsVisible and IsMinimis
 -	Has	registry.go:214	s	c291bd6f884b	Has(key string) bool
--	Focused	registry.go:221	s	04208dac2e16	Focused(key string) bool
+match.window.focused	Focused	registry.go:221	G	04208dac2e16	Reports whether a keyed window exists and holds focus
 -	AnyFocused	registry.go:230	d	b72a6d7292a5	AnyFocused() bool; AnyFocused reports whether any window is key; never call it on the main thread (IsFocused hops to it)
--	Keys	registry.go:247	s	c88f8f65fe0c	Keys() []string
--	RemoveAndCount	registry.go:259	d	5ffd1bcf10b1	RemoveAndCount(key string) (remaining int); RemoveAndCount unregisters key (no-op if unknown) and returns the remaining
--	removeAndCount	registry.go:264	s	e38030ca8194	removeAndCount(key string) (wasEphemeral bool, remaining int, found bool)
--	RowDecision	registry.go:281	d	c3ad541e3d93	RowDecision(key string) bool; RowDecision unregisters key and reports whether its windows row should be deleted; false f
+list.window.keys	Keys	registry.go:247	G	c88f8f65fe0c	Returns every registered window key under lock
+delete.window.remove-count	RemoveAndCount	registry.go:259	G	5ffd1bcf10b1	Unregisters a key and returns remaining real count atomically
+delete.window.remove-count-ephemeral	removeAndCount	registry.go:264	G	e38030ca8194	Unregisters a key, returning whether ephemeral, remaining real count and found
+classify.window.row-delete	RowDecision	registry.go:281	G	c3ad541e3d93	Unregisters a key and reports whether its stored row should be deleted
 -	TestWindowRegistry_Count	registry_test.go:11	d	4aed1d4fb70f	TestWindowRegistry_Count(t *testing.T); A nil *application.WebviewWindow is fine: Add, Count and RemoveAndCount never ca
 -	TestWindowRegistry_Count_UnaffectedByRemovingAnUnknownKey	registry_test.go:45	d	d5ee520b454c	TestWindowRegistry_Count_UnaffectedByRemovingAnUnknownKey(t *testing.T); A never-registered key (a duplicate or late Win
 -	TestWindowRegistry_MainKey	registry_test.go:57	s	5637aede3ca2	TestWindowRegistry_MainKey(t *testing.T)
--	Harden	security.go:14	d	5a3b34547549	Harden() SecurityOptions; Harden returns the locked-down posture every window uses; its one caller is window.go's Option
+build.config.window-security	Harden	security.go:14	G	5a3b34547549	Returns the locked-down webview permission posture for every window
 -	TestHarden_DenyByDefaultPosture	security_test.go:12	d	3e693b65f911	TestHarden_DenyByDefaultPosture(t *testing.T); TestHarden_DenyByDefaultPosture pins the locked-down set: every capabilit
 -	TestOptions_FileDropDisabled	security_test.go:36	d	c821dfd498f6	TestOptions_FileDropDisabled(t *testing.T); TestOptions_FileDropDisabled: EnableFileDrop stays false; the app has no fil
--	clientOrigin	tabdrop.go:24	d	249f8b5ff954	clientOrigin(src WindowBounds, innerW, innerH float64) (x, y float64); Frame equal to viewport (macOS full-size content)
--	DropPoint	tabdrop.go:32	d	2cce97006bc1	DropPoint(src WindowBounds, in DropInput) (x, y float64); Never PointerEvent.screenX: WebKit reports 0,0 under synthetic
+measure.window.client-origin	clientOrigin	tabdrop.go:24	G	249f8b5ff954	Computes the viewport offset inside a window frame from frame and inner sizes
+convert.number.drop-point	DropPoint	tabdrop.go:32	G	2cce97006bc1	Converts client pointer coordinates to screen coordinates via frame origin
 -	contains	tabdrop.go:37	s	6b8ea6412a29	contains(b WindowBounds, x, y float64) bool
--	DropTarget	tabdrop.go:43	d	c862e4e12b51	DropTarget(geoms []WindowGeom, src string, x, y float64) (key string, inSource, ok bool); DropTarget picks the window un
--	TornBounds	tabdrop.go:67	d	d54f0793a180	TornBounds(src WindowBounds, in DropInput) WindowBounds; TornBounds is a new window the size of src whose grab point sit
--	WindowPositionsKnown	tabdrop.go:75	d	3d86e49687ba	WindowPositionsKnown(isWayland func() bool) bool; WindowPositionsKnown reports whether window positions are global: fals
+search.window.drop-target	DropTarget	tabdrop.go:43	G	c862e4e12b51	Picks the window under a point: source frame first, else most recently focused
+build.window.torn-bounds	TornBounds	tabdrop.go:67	G	d54f0793a180	Bounds of a new window the size of source whose grab point sits under the drop
+match.env.global-window-positions	WindowPositionsKnown	tabdrop.go:75	G	3d86e49687ba	Reports whether window positions are global: false on Wayland unless GDK_BACKEND is x11
 -	TestDropPoint	tabdrop_test.go:5	s	35b7c0997bb6	TestDropPoint(t *testing.T)
 -	unhideApp	unhide_darwin.go:8	d	5f6c92867814	unhideApp(); unhideApp undoes Cmd+H.
 -	unhideApp	unhide_other.go:5	s	b0caa35e29be	unhideApp()
--	Emit	wails.go:21	s	cf646cff6645	Emit(name string, data any)
--	EmitFocused	wails.go:31	d	ee97b1854dd6	EmitFocused(name string, data any); EmitFocused delivers to the focused window; with none it is a silent no-op like Emit
+dispatch.ipc-event.broadcast	Emit	wails.go:21	G	cf646cff6645	Emits an event to all windows; no-op before the app exists
+dispatch.ipc-event.focused-window	EmitFocused	wails.go:31	G	ee97b1854dd6	Emits an event to the focused window only; none is a no-op
 -	NewDeferredEmitter	wails.go:45	d	9bddc7a5c19a	NewDeferredEmitter() (e appevent.Emitter, attach func(*application.App)); NewDeferredEmitter builds an appevent.Emitter
 -	attached	wails.go:61	s	6d2292fb5d7e	attached() (*dialogTarget, error)
--	SaveFile	wails.go:69	s	6d47ada1a288	SaveFile(directory, filename string) (string, error)
--	OpenFile	wails.go:84	s	61ed2315fd72	OpenFile(title, filterName, filterPattern string) (string, error)
--	OpenMultipleFiles	wails.go:100	d	3a0f7d0505c8	OpenMultipleFiles(title, filterName, filterPattern string) ([]string, error); OpenMultipleFiles is OpenFile with several
--	OpenDirectory	wails.go:117	d	98d130397022	OpenDirectory(title string) (string, error); OpenDirectory is OpenFile's panel in directory-picking mode (CanChooseDirec
+open.dialog.save-file	SaveFile	wails.go:69	G	6d47ada1a288	Shows a save dialog attached to the window with optional directory and filename
+open.dialog.open-file	OpenFile	wails.go:84	G	61ed2315fd72	Shows an open-file dialog with optional title and filter
+open.dialog.open-files-multi	OpenMultipleFiles	wails.go:100	G	3a0f7d0505c8	Shows an open-file dialog allowing several selections; empty means cancel
+open.dialog.open-directory	OpenDirectory	wails.go:117	G	98d130397022	Shows the open panel in directory-picking mode
 -	NewDeferredDialogs	wails.go:131	d	a4114bc7b2fa	NewDeferredDialogs() (d *Dialogs, attach func(app *application.App, window func() application.Window)); NewDeferredDialo
--	OpenURL	wails.go:144	s	9f6d35e63d30	OpenURL(url string) error
+open.url.browser	OpenURL	wails.go:144	G	9f6d35e63d30	Opens a URL in the system browser; errors without an app
 -	NewDeferredBrowser	wails.go:153	d	9548c723a6b4	NewDeferredBrowser() (b *browserOpener, attach func(*application.App)); NewDeferredBrowser is the same for UpdateService
 -	OpenFile	wails.go:164	s	5f8e45b42888	OpenFile(path string) error
--	RevealFile	wails.go:172	s	a072dbaed531	RevealFile(path string) error
+open.file.reveal-in-manager	RevealFile	wails.go:172	G	a072dbaed531	Reveals a path in the system file manager; errors without an app
 -	NewDeferredFileOpener	wails.go:182	d	bd068ddf0359	NewDeferredFileOpener() (f *fileOpener, attach func(*application.App)); NewDeferredFileOpener is NewDeferredBrowser's co
 -	AttachReopen	wails.go:189	d	dfda4bb8bcb3	AttachReopen(app *application.App, newWindow func()) (detach func()); AttachReopen is src/main/index.ts:141-145's `activ
 -	AttachSystemWake	wake.go:10	d	06e58f2f8d8a	AttachSystemWake(app *application.App, onWake func()) (detach func()); On Linux (wails3 task dev, -tags server) the even
--	Options	window.go:31	d	b086f6e2b6d9	Options(sec SecurityOptions, w WindowRecord, primaryWorkArea *application.Rect, cfg Config) application.WebviewWindowOpt
--	DefaultBounds	window.go:73	d	3a4b5f7b4b47	DefaultBounds(work *application.Rect) (width, height int); DefaultBounds is the first-launch size: 1280×800, shrunk only
--	FitSize	window.go:79	d	b8b3de17adc8	FitSize(work *application.Rect, width, height int) (int, int); FitSize shrinks a size to the work area minus windowSizeM
+build.window.options-from-record	Options	window.go:31	G	b086f6e2b6d9	Builds window options from stored bounds or a clamped default, with security and URL key
+measure.window.default-size	DefaultBounds	window.go:73	G	3a4b5f7b4b47	Returns first-launch 1280x800 size shrunk to fit the primary screen
+resize.window.fit-work-area	FitSize	window.go:79	G	b8b3de17adc8	Shrinks a size to the work area minus margin, never below floor or grown
 -	boundsFromRect	window.go:88	s	964c849b9f21	boundsFromRect(r application.Rect) WindowBounds
--	Attach	window.go:99	d	9895fbf5d576	Attach(win *application.WebviewWindow, d WindowDeps, key string) (detach func()); Attach wires debounced (300ms, window.
--	CascadeFrom	window.go:159	d	a74cdc4beb7b	CascadeFrom(from application.Window) *WindowBounds; Returns nil when there is no window to cascade from (the first windo
+persist.window.bounds-debounced	Attach	window.go:99	G	9895fbf5d576	Wires debounced resize and move persistence of window bounds; returns detach
+build.window.cascade-from	CascadeFrom	window.go:159	G	a74cdc4beb7b	Offsets bounds from a window within its work area; nil without a window
 -	CascadeFromSized	window.go:168	d	088419c0fc3a	CascadeFromSized(from application.Window, width, height int) *WindowBounds; CascadeFromSized is CascadeFrom at a wanted
--	cascadeSized	window.go:176	d	69dffe926a4d	cascadeSized(from application.Rect, work *application.Rect, width, height int) *WindowBounds; cascadeSized judges the wr
+build.window.cascade-sized	cascadeSized	window.go:176	G	69dffe926a4d	Cascades at a new fitted size so a larger window stays on screen
 -	workAreaOf	window.go:181	s	7787cc9c57b6	workAreaOf(from application.Window) *application.Rect
--	cascadeRect	window.go:190	d	cf765abc73ca	cascadeRect(from application.Rect, work *application.Rect) *WindowBounds; cascadeRect is CascadeFrom's pure arithmetic,
+build.window.cascade-rect	cascadeRect	window.go:190	G	cf765abc73ca	Steps a rect diagonally, wrapping to work area origin when it overflows
 -	onAnyScreen	window.go:206	s	fc2d8634507a	onAnyScreen(b application.Rect, work []application.Rect) bool
--	EnsureOnScreen	window.go:217	d	7e8b74dec2ca	EnsureOnScreen(win *application.WebviewWindow, app *application.App); EnsureOnScreen moves a window restored with bounds
+patch.window.move-on-screen	EnsureOnScreen	window.go:217	G	7e8b74dec2ca	Moves a window overlapping no screen onto the primary work area
 -	newFakeWindowStore	window_test.go:18	s	a1c18ad3e901	newFakeWindowStore() *fakeWindowStore
--	SetBounds	window_test.go:22	s	b8df6c89e719	SetBounds(key string, b shell.WindowBounds) error
+mock.window.bounds-store	SetBounds	window_test.go:22	G	b8df6c89e719	Fake store recording window bounds per key under lock
 -	boundsOf	window_test.go:29	s	870dbc753b69	boundsOf(key string) (shell.WindowBounds, bool)
 -	newAttachedWindow	window_test.go:38	s	34add0b7e2ae	newAttachedWindow(t *testing.T) (*application.WebviewWindow, *fakeWindowStore)
 -	TestAttach_PersistsResizeAfterDebounce	window_test.go:47	d	495787bbc031	TestAttach_PersistsResizeAfterDebounce(t *testing.T); TestAttach_PersistsResizeAfterDebounce is the positive control for

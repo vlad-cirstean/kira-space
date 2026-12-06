@@ -5,6 +5,6 @@
 -	SaveFile	scriptstest.go:18	s	6da37dfa4cb2	SaveFile(scripts.SaveFileArgs) (scripts.FileView, error)
 -	SetSecrets	scriptstest.go:19	s	0cde8fbdc6f8	SetSecrets(scripts.SetSecretsArgs) (scripts.CustomScript, error)
 -	Form	scriptstest.go:20	s	6b4a66952b37	Form(scripts.FormArgs) (configfs.FormResult, error)
--	Update	scriptstest.go:25	d	d05f0af08133	Update(t testing.TB, b Bound, id string, fields scripts.CustomScriptFields) scripts.CustomScript; Update replaces the co
+patch.fixture.script-file	Update	scriptstest.go:25	F	d05f0af08133	Test helper replacing a script config by rendering and saving its file, failing on invalid text
 -	SetSecrets	scriptstest.go:57	d	b0be791b9414	SetSecrets(t testing.TB, b Bound, id string, values map[string]*string) scripts.CustomScript; SetSecrets saves (string)
 -	WriteFile	scriptstest.go:67	d	3d64221e46a6	WriteFile(t testing.TB, dir, id, text string); WriteFile writes raw text as run id's file in dir, the way an external ed

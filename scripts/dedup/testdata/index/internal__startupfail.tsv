@@ -9,20 +9,20 @@
 #f report.go bd2c3a2ef008
 #f report_test.go d4ac5daf190d
 #f step.go a383b028cf93
--	alertArgv	alert.go:23	d	8f9f0aa47f06	alertArgv(title, body string) []string; "--" ends osascript's option parsing, so a body starting with "-" is never a fla
+build.command-line.osascript-alert	alertArgv	alert.go:23	G	8f9f0aa47f06	Builds osascript argv for a critical alert with title and body as safe args
 -	TestAlertArgvGolden	alert_test.go:8	s	1c8984f54a54	TestAlertArgvGolden(t *testing.T)
 -	TestAlertArgvDashPosition	alert_test.go:32	d	3f97b10891f6	TestAlertArgvDashPosition(t *testing.T); TestAlertArgvDashPosition checks "--" immediately precedes the final title and
 -	TestAlertArgvHostileBody	alert_test.go:54	d	d805029a890c	TestAlertArgvHostileBody(t *testing.T); TestAlertArgvHostileBody is the security check: a hostile title or body (quote,
 -	TestAlertArgvNoInterpolation	alert_test.go:90	d	9697afd9a185	TestAlertArgvNoInterpolation(t *testing.T); TestAlertArgvNoInterpolation: the five "-e" statements are byte-identical wh
 -	SchemaTooNew	classify.go:30	s	84c55c42472b	SchemaTooNew() (found, known int)
 -	SchemaTooOld	classify.go:34	s	f4cab93eeb4d	SchemaTooOld() (found, baseline int)
--	collapse	classify.go:39	d	df7a5e163fdc	collapse(s string, max int) string; collapse turns a possibly huge multi-line error into one line bounded to max bytes,
+truncate.line.one-line-bounded	collapse	classify.go:39	G	df7a5e163fdc	Collapses newlines to spaces and cuts to max bytes on a rune boundary
 -	bugMessage	classify.go:57	s	e87bffa8baf4	bugMessage(step Step, headline, detail string) Message
--	Classify	classify.go:63	d	35c1856d8a12	Classify(step Step, err error, info Info) Message; Classify implements the table, one Message per Step plus StepStorage'
+classify.error.startup-step	Classify	classify.go:63	F	35c1856d8a12	Maps a failed startup step and error to an advice message
 -	Error	classify_test.go:18	s	c0d2b38f8a72	Error() string
 -	SchemaTooNew	classify_test.go:19	s	91f9bd126d95	SchemaTooNew() (int, int)
--	testInfo	classify_test.go:21	s	ec2a9e4cd254	testInfo() startupfail.Info
--	allSteps	classify_test.go:31	s	c7b0a590ba76	allSteps() []startupfail.Step
+build.fixture.startup-info	testInfo	classify_test.go:21	F	ec2a9e4cd254	Test startup info with fixed app name, version and paths
+build.fixture.startup-steps	allSteps	classify_test.go:31	F	c7b0a590ba76	Lists every startup step for table tests
 -	TestClassifyCoversEveryStep	classify_test.go:46	s	7043f77824d1	TestClassifyCoversEveryStep(t *testing.T)
 -	TestClassifyExpectedColumn	classify_test.go:65	d	cd463f1a917a	TestClassifyExpectedColumn(t *testing.T); TestClassifyExpectedColumn pins the Expected column so a future edit that sile
 -	TestClassifyHeadlineNeverContainsRawError	classify_test.go:87	d	28872f9dcfc9	TestClassifyHeadlineNeverContainsRawError(t *testing.T); TestClassifyHeadlineNeverContainsRawError proves the rule acros
@@ -37,20 +37,20 @@
 -	realLookPath	exec.go:12	s	982bcb1c3583	realLookPath(name string) (string, error)
 -	realStat	exec.go:13	s	a52edfff9457	realStat(path string) (os.FileInfo, error)
 -	realGetenv	exec.go:15	s	001771ce7c24	realGetenv(key string) string
--	realRun	exec.go:19	d	a85bc87490b7	realRun(ctx context.Context, path string, args []string, stdin []byte) (string, error); realRun is the argv-only spawn (
+spawn.process.argv-stdin	realRun	exec.go:19	G	a85bc87490b7	Runs argv in its own process group, feeding stdin and returning stdout
 -	home	info.go:14	s	5d370b7e44a9	home() string
--	logsDir	info.go:21	s	4d804e382c58	logsDir() string
--	dbPath	info.go:28	s	2487832e1d52	dbPath() string
--	RenderAlert	render.go:10	d	4dfdf3ac386d	RenderAlert(msg Message, info Info) (title, body string); The body is Advice, a blank line, "Details: <Detail>", a blank
--	RenderClipboard	render.go:26	d	4dd9931c2100	RenderClipboard(msg Message, info Info, fullErr error) string; RenderClipboard is the *Copy Details* payload: the alert
--	NewReporter	report.go:46	s	2f1570df7d3f	NewReporter(d Deps) *Reporter
--	Report	report.go:76	d	c158d2f84955	Report(step Step, err error); Order matters: log first, so a crash or hang in the presenter never loses the diagnosis.
+resolve.path.logs-dir	logsDir	info.go:21	G	4d804e382c58	Returns the logs dir from an optional getter, empty when unset
+resolve.path.db-path	dbPath	info.go:28	G	2487832e1d52	Returns the database path from an optional getter, empty when unset
+format.string.startup-alert	RenderAlert	render.go:10	F	4dfdf3ac386d	Renders alert title and body: advice, details and version footer
+format.string.copy-details	RenderClipboard	render.go:26	F	4dd9931c2100	Renders the copy-details payload with step, version, paths and full error
+build.config.startup-reporter	NewReporter	report.go:46	F	2f1570df7d3f	Builds the startup failure reporter, defaulting each dependency
+log.error.startup-report	Report	report.go:76	F	c158d2f84955	Classifies the failure, logs it, prints to stderr, then presents the alert
 -	present	report.go:88	s	9b4fa9d5516b	present(msg Message, err error)
 -	envDisablesAlert	report.go:98	d	cd7b33a0587c	envDisablesAlert(v string) bool; envDisablesAlert: "", "0" and "false" leave the alert enabled; anything else disables i
--	locateBinary	report.go:108	d	9b6a4ae7a843	locateBinary(name, fallback string) (string, bool); Neither succeeding means "unavailable": the caller treats that as a
--	showAlert	report.go:120	d	950fa9a22d4a	showAlert(msg Message, err error); showAlert spawns osascript, bounded by alertTimeout, and calls copyDetails only if st
--	copyDetails	report.go:138	s	820c54b9153d	copyDetails(msg Message, err error)
--	Fatal	report.go:150	d	81bb60d3326e	Fatal(step Step, err error); Fatal is Report then exit 1, the exit code every replaced log.Fatalf site produced.
+search.path.binary-fallback	locateBinary	report.go:108	G	9b6a4ae7a843	Finds a binary on PATH or at a fallback path; false when neither
+open.dialog.osascript-alert	showAlert	report.go:120	F	950fa9a22d4a	Shows a bounded osascript alert and copies details when that button is chosen
+write.clipboard.pbcopy-details	copyDetails	report.go:138	F	820c54b9153d	Copies the details payload to the clipboard via pbcopy, bounded by timeout
+log.error.report-exit	Fatal	report.go:150	F	81bb60d3326e	Reports a startup failure then exits with status 1
 -	ReportPlatform	report.go:157	d	b2846260b976	ReportPlatform(err error); ReportPlatform is StepPlatform's entry for main.go's ErrorHandler after its FatalError assert
 -	notFound	report_test.go:21	s	0ee52f2d1d5d	notFound(string) (string, error)
 -	notStat	report_test.go:22	s	d87cef3ad8ed	notStat(string) (os.FileInfo, error)
