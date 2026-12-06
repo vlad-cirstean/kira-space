@@ -3,18 +3,18 @@
 #f notify_test.go 0d5d1c14f09a
 #f ordered.go b66822f48d77
 #f ordered_test.go 65660eb17cd3
--	Subscribe	notify.go:15	d	02d119728adb	Subscribe(fn func(T)) (unsubscribe func()); Subscribe registers fn and returns its unsubscribe func; every subscriber re
--	Emit	notify.go:37	d	efea1c431a15	Emit(v T); Emit snapshots subscribers under the lock and calls each callback unlocked, so a callback that subscribes, un
+subscribe.subscription.emitter	Subscribe	notify.go:15	G	02d119728adb	Registers a callback under a fresh id and returns its unsubscribe func
+publish.event-bus.snapshot-subscribers	Emit	notify.go:37	G	efea1c431a15	Snapshots subscribers under lock and calls each unlocked with the value
 -	TestReentrantSubscribeDoesNotDeadlock	notify_test.go:13	d	af6b3dada0da	TestReentrantSubscribeDoesNotDeadlock(t *testing.T); TestReentrantSubscribeDoesNotDeadlock guards Emit's snapshot-then-c
 -	TestConcurrentSubscribeAndEmit	notify_test.go:29	s	92070771d91c	TestConcurrentSubscribeAndEmit(t *testing.T)
--	Subscribe	ordered.go:19	s	6a2f598a3e4e	Subscribe(fn func(T)) (unsubscribe func())
--	NextSeq	ordered.go:23	s	af3c56bc19f7	NextSeq() uint64
--	Emit	ordered.go:29	d	66ee8c3e7536	Emit(seq uint64, v T); Emit publishes v unless a later seq already went out; emitMu holds check and delivery together, s
--	NewPendingQueue	ordered.go:46	s	41d03941f181	NewPendingQueue() *PendingQueue[R]
+subscribe.subscription.ordered-emitter	Subscribe	ordered.go:19	G	6a2f598a3e4e	Delegates subscription to the inner emitter
+generate.number.sequence	NextSeq	ordered.go:23	G	af3c56bc19f7	Atomically increments and returns the next sequence number
+publish.event-bus.drop-stale-seq	Emit	ordered.go:29	G	66ee8c3e7536	Emits only when seq is newer than the last emitted, holding check and delivery together
+build.queue.pending	NewPendingQueue	ordered.go:46	G	41d03941f181	Constructs an empty id-keyed FIFO queue
 -	Len	ordered.go:52	d	00724279a4a5	Len() int; Len reports how many entries are queued — dbmcp's maxPendingApprovals/gitcred's maxQueueLen own cap check.
--	Add	ordered.go:54	s	ee4ac3df4cd8	Add(id string, entry R)
--	Remove	ordered.go:61	d	efb38145fdbb	Remove(id string) (R, bool); Remove drops id and returns its entry, reporting presence: a get-and-delete, since no calle
--	Snapshot	ordered.go:78	d	664feab065ed	Snapshot() []R; Snapshot returns every entry in FIFO order as a fresh copy, safe to range over and to Remove from mid-it
--	Clear	ordered.go:88	d	a31f250a4d77	Clear() []R; Clear empties the queue and returns every entry in FIFO order, for AbandonAll's and Shutdown's resolve-ever
+queue.queue.fifo-add	Add	ordered.go:54	G	ee4ac3df4cd8	Stores entry by id and appends the id to the FIFO order
+delete.queue.get-and-delete	Remove	ordered.go:61	G	efb38145fdbb	Removes id from map and order, returning its entry and presence
+list.queue.fifo-copy	Snapshot	ordered.go:78	G	664feab065ed	Returns every entry in FIFO order as a fresh slice
+delete.queue.drain-all	Clear	ordered.go:88	G	a31f250a4d77	Empties the queue and returns every entry in FIFO order
 -	TestOrderedEmitter_DropsStaleEmit	ordered_test.go:11	d	889e63f01cf0	TestOrderedEmitter_DropsStaleEmit(t *testing.T); A later-sequenced Emit reaching the emitter first makes an earlier-sequ
 -	TestOrderedEmitter_ConcurrentNextSeqNeverRepeats	ordered_test.go:47	d	51db2debd727	TestOrderedEmitter_ConcurrentNextSeqNeverRepeats(t *testing.T); TestOrderedEmitter_ConcurrentNextSeqNeverRepeats guards

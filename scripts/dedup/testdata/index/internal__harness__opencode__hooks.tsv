@@ -1,8 +1,8 @@
 # dir internal/harness/opencode/hooks
 #f server.go f5c877e48a50
--	New	server.go:65	d	67716d67826e	New(opts harness.HookOptions) (*Server, error); New writes the plugin and the config dir's opencode.json loading it, bin
+spawn.process.hook-server	New	server.go:65	F	67716d67826e	Binds private socket, writes plugin and config loading it, starts HTTP server for agent events
 -	Status	server.go:88	s	7398191e50a4	Status() harness.HookStatus
 -	Compose	server.go:94	d	5231f97b7262	Compose(terminalID, _, command string, _ []string) (string, []string); The env carries the token: never return it from a
--	Close	server.go:103	s	aaf4241a3e39	Close() error
+close.process.http-server	Close	server.go:103	G	aaf4241a3e39	Shuts HTTP server down within a grace timeout, force-closing on failure, then removes its temp dir
 -	handleHook	server.go:119	d	c8386fd59d91	handleHook(w http.ResponseWriter, r *http.Request); handleHook checks the token, then the terminal header, then reads th
--	truncate	server.go:153	s	e66ed9fef64b	truncate(s string) string
+truncate.string.utf8-boundary	truncate	server.go:153	F	e66ed9fef64b	Caps string at hook message byte limit, backing off to an earlier rune boundary

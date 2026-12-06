@@ -20,50 +20,50 @@
 #f tools.go 78f696e7e865
 #f usermcp.go a00af81ea6b8
 -	ScrubEnv	env.go:9	d	c0f2dcadc735	ScrubEnv(environ []string) []string; ScrubEnv drops the variables that tie a child to an OpenCode session running this p
--	dropEnv	env.go:11	s	f4e0df18cb3a	dropEnv(environ, names []string) []string
+filter.env.drop-names	dropEnv	env.go:11	G	f4e0df18cb3a	Returns environ without entries whose variable name is listed
 -	mcpToolKey	facts.go:69	d	9364ce685ff9	mcpToolKey(server, tool string) string; mcpToolKey is an MCP tool's permission key (U7, UNVERIFIED); a server's wildcard
 -	refuse	headless.go:34	s	f1bd2e84d8c6	refuse(msg string) error
 -	scopeOf	headless.go:40	s	6697bd1f421e	scopeOf(s harness.HeadlessSpec) scope
 -	Script	headless.go:47	s	50b297bef3d8	Script(s harness.HeadlessSpec) string
 -	script	headless.go:49	s	001758b3de43	script(s harness.HeadlessSpec, ew envWords) string
--	mergeMCP	headless.go:89	d	e94a0dd6d802	mergeMCP(dst string, paths []string) error; mergeMCP writes every config's mcp entries to dst (0600), later files winnin
--	mergedMCPPath	headless.go:113	d	b895dd1cfc04	mergedMCPPath(paths []string) string; mergedMCPPath is beside the last config, named `<run>-app.merged.json` so the sand
--	runEnv	headless.go:123	d	9e2be5ca5c41	runEnv(ctx context.Context, s harness.HeadlessSpec) (env []string, ew envWords, remove []string, err error); runEnv is t
+merge.config.opencode-mcp	mergeMCP	headless.go:89	F	e94a0dd6d802	Writes every config mcp entries to dst at 0600, later files winning a name
+build.path.merged-mcp	mergedMCPPath	headless.go:113	F	b895dd1cfc04	Derives run-app.merged.json path beside the last config file
+build.env.opencode-run	runEnv	headless.go:123	F	9e2be5ca5c41	Builds child env with permission doc, merged MCP and app config, plus paths to remove after run
 -	removeAll	headless.go:201	s	fc4be80d4fb4	removeAll(paths []string)
 -	stdout	headless.go:219	s	fb687dc900cb	stdout(line string)
--	RunHeadless	headless.go:251	d	5a08fb9721a5	RunHeadless(ctx context.Context, spec harness.HeadlessSpec, h harness.Handler) (harness.Exit, error); RunHeadless runs o
--	finishRun	headless.go:346	d	e29f03e5a795	finishRun(ctx context.Context, spec harness.HeadlessSpec, h harness.Handler, st *runState, exit harness.Exit, start time
+spawn.process.opencode-headless	RunHeadless	headless.go:251	F	5a08fb9721a5	Validates spec, runs opencode with prompt on stdin and timeout, streams parsed events, maps exit
+publish.result.opencode-run-end	finishRun	headless.go:346	F	e29f03e5a795	Reports a late-found session id, then the closing result unless the stream already ended
 -	TestMergedMCPPathMatchesSandboxName	headless_test.go:11	d	d1daaa797837	TestMergedMCPPathMatchesSandboxName(t *testing.T); The sandbox read allow matches only `<run>-app.<role>.json` beside th
 -	TestInteractiveSandbox	headless_test.go:19	s	5cbbdf6476cd	TestInteractiveSandbox(t *testing.T)
--	Isolate	hermetic.go:17	d	09434e565d2a	Isolate(dir string, environ []string) error; Isolate fills dir for one hermetic TUI launch: a config home that drops the
+build.directory.isolated-config-home	Isolate	hermetic.go:17	F	09434e565d2a	Prepares a redirected config home in dir dropping the user OpenCode config for a hermetic launch
 -	empty	hermetic.go:26	s	099aec7ca8da	empty() bool
--	quoted	hermetic.go:29	d	8292edbf9d3a	quoted() []string; quoted renders the words: `-u NAME` pairs first, then the assignments.
--	unsetLayers	hermetic.go:42	d	9169cc17a22b	unsetLayers(own []string) []string; unsetLayers are the layerEnv names a profile export could still layer config through
--	isolatedConfigHome	hermetic.go:53	d	79f8ad95f0e4	isolatedConfigHome(dir string) string; isolatedConfigHome is the redirected config home Isolate made in dir; "" when dir
--	hermeticWords	hermetic.go:62	d	7ede220d8c6e	hermeticWords(xdg string, own []string) envWords; hermeticWords is the env of a hermetic launch: redirected config home,
--	ownLayers	hermetic.go:71	s	f9502ac892e9	ownLayers(env []string) []string
--	profileConfigHome	hermetic.go:91	d	7707fc0a4a91	profileConfigHome() string; profileConfigHome is XDG_CONFIG_HOME as the login shell exports it, which a GUI-launched app
--	redirectConfigHome	hermetic.go:112	d	bc22fd76fea8	redirectConfigHome(dir string, environ []string) (string, error); redirectConfigHome links every real config entry excep
+quote.env.env-words	quoted	hermetic.go:29	G	8292edbf9d3a	Renders -u NAME pairs first, then assignments, as quoted shell words
+list.env.unset-layers	unsetLayers	hermetic.go:42	F	9169cc17a22b	Lists config layer env names to unset, except those the launch sets itself and the hook dir
+build.path.isolated-config-home	isolatedConfigHome	hermetic.go:53	F	79f8ad95f0e4	Returns xdg subdir of dir, empty when dir is empty
+build.env.hermetic-launch	hermeticWords	hermetic.go:62	F	7ede220d8c6e	Builds env words: layer names to unset, redirected XDG_CONFIG_HOME and hermetic vars
+filter.env.own-layers	ownLayers	hermetic.go:71	F	f9502ac892e9	Collects names of config layer variables the given env sets
+cache.env.profile-xdg-config	profileConfigHome	hermetic.go:91	F	7707fc0a4a91	Probes login shell XDG_CONFIG_HOME once per process env value, cached under lock
+build.directory.redirected-config-home	redirectConfigHome	hermetic.go:112	F	bc22fd76fea8	Creates config home linking every real config entry except OpenCode own
 -	TestHermeticDebugConfig	hermetic_probe_test.go:13	d	fdb51470296d	TestHermeticDebugConfig(t *testing.T); TestHermeticDebugConfig checks the CLI fact the hermetic provider rests on (H-OC1
 -	MCPInstaller	install.go:13	d	84b1b761c067	MCPInstaller() harness.MCPInstaller; MCPInstaller shows the config snippet to add by hand: no non-interactive `mcp add`
 -	Status	install.go:17	s	451653cbe612	Status() harness.InstallStatus
 -	Install	install.go:22	s	8d09a4551290	Install(context.Context, string, string, string) harness.InstallResult
--	manual	install.go:26	s	907d0458aae2	manual() harness.InstallResult
+build.result.manual-install	manual	install.go:26	F	907d0458aae2	Returns not-found or install-failed outcome carrying manual install instructions
 -	Command	install.go:39	d	030d9dc3747f	Command(name, url, helperPath string) string; Command is the `mcp` block to paste into opencode.json, with a placeholder
 -	snippet	install.go:46	s	ff5871869276	snippet(name string, entry map[string]any) string
--	InteractiveCommand	interactive.go:17	d	e13406419a0c	InteractiveCommand(s harness.InteractiveSpec) harness.Launch; The model is never passed, as the TUI uses the user's own
--	interactiveConfig	interactive.go:69	d	f773b136806e	interactiveConfig(s harness.InteractiveSpec) string; interactiveConfig is the OPENCODE_CONFIG path: the grant file, or t
--	interactivePermission	interactive.go:82	d	cd3bbc3a6fee	interactivePermission(s harness.InteractiveSpec) string; interactivePermission is the OPENCODE_PERMISSION document, "" w
+build.command-line.opencode-interactive	InteractiveCommand	interactive.go:17	F	e13406419a0c	Builds TUI launch with resume, hermetic env words, config and permission env, no model flag
+resolve.path.opencode-config	interactiveConfig	interactive.go:69	F	f773b136806e	Picks grant or app MCP file, merging app servers into the grant file when both exist
+build.config.opencode-permission	interactivePermission	interactive.go:82	F	cd3bbc3a6fee	Builds permission JSON allowing added dirs and translated rules; empty when none needed
 -	WithPrompt	interactive.go:118	s	c5b952844d76	WithPrompt(command, prompt string) string
 -	SetSystemPaths	locate.go:17	d	cab314e86fde	SetSystemPaths(paths ...string) (restore func()); SetSystemPaths replaces the system-wide candidates and returns the res
--	Candidates	locate.go:24	d	78ac71a656ea	Candidates() []string; Candidates is the probe order after PATH: the home installs, then the system paths.
+list.path.opencode-candidates	Candidates	locate.go:24	F	78ac71a656ea	Lists probe paths after PATH: home installs, then system paths
 -	spec	locate.go:34	s	cf211753f101	spec() harness.CLISpec
--	Locate	locate.go:39	d	2fd098ea65b0	Locate(ctx context.Context, bin string) (string, error); Locate resolves the opencode CLI the way a launch does; an abso
+resolve.path.opencode-cli	Locate	locate.go:39	F	2fd098ea65b0	Resolves the opencode binary as a launch does; an absolute bin is the only path tried
 -	Available	locate.go:44	d	dbc9784c7f18	Available() error; Available is the quick probe without the login-shell fallback.
--	find	locate.go:51	s	015d05e7bcd7	find() (string, []string, bool)
--	MCPToolName	mcp.go:11	d	6383b6d4f93c	MCPToolName(t harness.MCPTool) string; MCPToolName is the tool name in Kira's vocabulary (Claude's `mcp__server__tool`),
--	MCPConfig	mcp.go:17	d	41af5b9ff243	MCPConfig(servers []harness.MCPServer) ([]byte, error); A resolved value holding a substitution mark is refused: OpenCod
--	mcpEntries	mcp.go:28	s	6ba68f873e38	mcpEntries(servers []harness.MCPServer) map[string]any
+search.path.opencode-binary	find	locate.go:51	F	015d05e7bcd7	Looks up opencode on PATH, then stats each candidate; returns found path, probed list and flag
+build.id.mcp-tool-name	MCPToolName	mcp.go:11	G	6383b6d4f93c	Joins server and tool as mcp__server__tool
+encode.json.opencode-mcp-config	MCPConfig	mcp.go:17	F	41af5b9ff243	Marshals MCP servers as opencode mcp doc, refusing output that holds substitution marks
+build.config.opencode-mcp-entries	mcpEntries	mcp.go:28	F	6ba68f873e38	Maps servers to remote url-headers entries or local command-environment entries
 -	New	opencode.go:36	s	8b980f170a17	New() *Provider
 -	ID	opencode.go:38	s	7a11e5affe4f	ID() string
 -	Label	opencode.go:40	s	41a777562bcb	Label() string
@@ -80,58 +80,58 @@
 -	TestParseMCPList	parse_test.go:84	s	69958948d546	TestParseMCPList(t *testing.T)
 -	TestPermissionDoc	parse_test.go:101	s	1917780717f1	TestPermissionDoc(t *testing.T)
 -	contains	parse_test.go:138	s	a93fd2e6ec9e	contains(s, sub string) bool
--	permissionKeys	parse_test.go:141	d	0f33e7f4ed1b	permissionKeys(t *testing.T, doc, key string) []string; permissionKeys is the pattern order of one permission key.
+decode.json.permission-key-order	permissionKeys	parse_test.go:141	F	0f33e7f4ed1b	Decodes permission doc and returns the pattern order of one key, failing test on error
 -	EnvRef	port.go:14	s	9ade1cd390e5	EnvRef(name string) string
 -	RefsToKira	port.go:20	d	040f896ab610	RefsToKira(text string) (string, bool); RefsToKira maps an OpenCode config string to settings.yaml text (`{env:NAME}` to
 -	RefsFromKira	port.go:30	d	4dc25dba0e44	RefsFromKira(text string, secretEnv func(string) string) (string, bool); RefsFromKira is RefsToKira's inverse (`${secret
 -	MCPDoc	port.go:61	s	463c5c375f9b	MCPDoc(servers []harness.MCPServer) map[string]any
--	PermissionDoc	port.go:65	d	a1e08889db2d	PermissionDoc(allow, deny []string) (doc map[string]json.RawMessage, notes []string, err error); PermissionDoc builds th
--	MergePermission	port.go:95	d	7b4397a15659	MergePermission(existing, add json.RawMessage) (merged json.RawMessage, shadowed []string, err error); MergePermission p
+build.config.opencode-permission-doc	PermissionDoc	port.go:65	F	a1e08889db2d	Translates allow and deny rules; unusable allow becomes a note, unusable deny an error
+merge.config.opencode-permission	MergePermission	port.go:95	F	7b4397a15659	Places allows after user star entry and denies last; lists allows shadowed by user denies
 -	denyCovers	port.go:132	d	4b25e44241ca	denyCovers(deny, allow string) bool; denyCovers reports whether a deny on pattern deny also matches everything allow mat
--	KiraPermissions	port.go:147	d	efcee37e3227	KiraPermissions(raw json.RawMessage) (allow, deny, skipped, mixed []string); KiraPermissions reads an OpenCode `permissi
--	kiraEntry	port.go:182	s	d98dc1e4b6cc	kiraEntry(key, pattern string) (string, bool)
+convert.config.to-kira-permissions	KiraPermissions	port.go:147	F	efcee37e3227	Reads opencode permission as allow and deny lists, noting keys with no form and mixed ones
+convert.string.kira-tool-entry	kiraEntry	port.go:182	F	d98dc1e4b6cc	Maps a permission key and pattern to a tool entry name, server wildcard to mcp prefix
 -	TestMergePermission	port_test.go:9	d	06b0eafd7918	TestMergePermission(t *testing.T); The last matching rule wins, so merge order decides whether a Kira allow can widen a
--	SandboxNeeds	sandbox.go:23	d	6c731c376cef	SandboxNeeds(home, bin string) harness.SandboxNeeds; SandboxNeeds treats the install tree as two levels above bin/openco
--	SandboxDenies	sandbox.go:48	d	8d374e54acfc	SandboxDenies(readOnly bool, readDirs []string, network bool) []string; SandboxDenies returns tool denials in Kira's (Cl
+build.config.sandbox-needs	SandboxNeeds	sandbox.go:23	F	6c731c376cef	Derives install prefix via symlink resolution, config dirs and quiet env for the opencode binary
+build.list.sandbox-denies	SandboxDenies	sandbox.go:48	F	8d374e54acfc	Lists tool deny rules: edits when read-only or under read dirs, ref-changing git commands, web tools offline
 -	APIHosts	sandbox.go:67	d	0f0b9ddbbb10	APIHosts(func(string) string) (exact, suffixes []string); APIHosts: the model API suffixes only (U16); the base-URL vari
--	FindSession	session.go:20	d	b87ccedc5dc0	FindSession(ctx context.Context, q harness.SessionQuery) (string, error); The CLI lists only the project of its cwd, so
--	parseSessionList	session.go:38	s	b7e06e273c63	parseSessionList(out []byte, q harness.SessionQuery) (id string, ok bool)
--	createdMillis	session.go:64	s	65835de9e3bc	createdMillis(v any) (int64, bool)
--	sameDir	session.go:75	s	0cf996ddc1bc	sameDir(a, b string) bool
+search.id.opencode-session	FindSession	session.go:20	F	b87ccedc5dc0	Runs opencode session list in the cwd with timeout and picks the matching session id
+search.id.session-list	parseSessionList	session.go:38	F	b7e06e273c63	Decodes session list JSON and picks a valid id in the same dir created since the query time
+parse.timestamp.millis-or-rfc3339	createdMillis	session.go:64	G	65835de9e3bc	Reads a value as float millis or RFC3339 string into unix millis
+compare.path.same-dir	sameDir	session.go:75	G	0cf996ddc1bc	Compares cleaned paths, then symlink-resolved ones; empty never matches
 -	SettingsSchema	settings.go:26	s	6de6f5fb70cf	SettingsSchema() []byte
--	RenderSettings	settings.go:42	d	c23c749ac37b	RenderSettings(s harness.AgentSettings, kind harness.LaunchKind) (harness.NativeConfig, error); A headless run gets deny
--	mergeRules	settings.go:109	s	d625b14198a2	mergeRules(dst, src map[string]*ruleSet)
--	withAppConfig	settings.go:124	d	28aa964e2fe4	withAppConfig(doc map[string]any, app *harness.AppConfig) error; withAppConfig merges the app's inline document into doc
--	checkMarks	settings.go:154	s	0b11d7e6313b	checkMarks(b []byte) error
--	appMCPFile	settings.go:164	d	4a255ab49467	appMCPFile(app *harness.AppConfig) string; appMCPFile is the path of the app's mcp file, "" when the launch has none.
--	interactiveContent	settings.go:173	d	be9acf790373	interactiveContent(s harness.InteractiveSpec) (string, error); interactiveContent is the OPENCODE_CONFIG_CONTENT value o
+render.config.opencode-settings	RenderSettings	settings.go:42	F	c23c749ac37b	Renders opencode config with model, translated rules and MCP; headless gets deny rules only
+merge.map.rule-sets	mergeRules	settings.go:109	F	d625b14198a2	Adds each source rule set entries into the destination set of the same key
+merge.config.opencode-app	withAppConfig	settings.go:124	F	28aa964e2fe4	Merges app inline config into the run doc: model, permission rules after base ones
+validate.template.substitution-marks	checkMarks	settings.go:154	F	0b11d7e6313b	Errors with catalog text when bytes contain a substitution mark
+resolve.path.app-mcp-file	appMCPFile	settings.go:164	F	4a255ab49467	Returns the app mcp file path, empty when the launch has none
+build.config.opencode-config-content	interactiveContent	settings.go:173	F	be9acf790373	Builds inline config for a TUI launch: app doc plus context file in instructions
 -	KiraAdds	settings.go:194	s	b0eebcb53ef9	KiraAdds() []string
--	parseEvent	stream.go:23	d	856392336039	parseEvent(raw string) (ev event, ok bool); parseEvent reads one stdout line (U3, partly verified: every line has type,
--	errorText	stream.go:75	d	a13fb055712a	errorText(typ string, raw json.RawMessage) (msg string, isErr bool); errorText is an error event's message: error.data.m
--	ResumeLost	stream.go:105	d	caa884c6dcb3	ResumeLost(line string) bool; ResumeLost reports whether an error line says the resumed conversation does not exist (U5,
--	add	tools.go:19	s	2c13f3af22bb	add(pattern, action string)
+parse.line.opencode-event	parseEvent	stream.go:23	F	856392336039	Decodes one stdout JSON event: type, session id, text, tool and error parts
+decode.error.opencode-error-event	errorText	stream.go:75	F	a13fb055712a	Extracts error message from data.message, else name, else plain string
+match.line.resume-lost	ResumeLost	stream.go:105	F	caa884c6dcb3	True when the error line contains a missing-conversation marker, case-insensitive
+patch.list.rule-set-entry	add	tools.go:19	F	2c13f3af22bb	Drops any entry with the same pattern and appends the new pattern-action pair
 -	hasStar	tools.go:24	s	8c0f95e17cf7	hasStar() bool
 -	hasAction	tools.go:28	s	30d86306f857	hasAction(action string) bool
 -	MarshalJSON	tools.go:32	s	0c92fd3c07fd	MarshalJSON() ([]byte, error)
 -	UnmarshalJSON	tools.go:52	s	8ebb18fe2457	UnmarshalJSON(b []byte) error
 -	unsupported	tools.go:77	s	487c3d353486	unsupported(entry string) error
 -	toolIDs	tools.go:82	d	e53bfa9645a0	toolIDs(name string) ([]string, bool); toolIDs translates one Kira (Claude vocabulary) tool name or MCP tool name into O
--	translateRules	tools.go:96	s	98551a58e65d	translateRules(entries []string, action string) (map[string]*ruleSet, error)
+convert.config.to-opencode-rules	translateRules	tools.go:96	F	98551a58e65d	Translates tool entries into opencode permission rule sets per key; errors on unsupported ones
 -	bashPattern	tools.go:135	d	8641ad3ea74f	bashPattern(arg string) string; bashPattern is the glob of a Bash(...) argument: Claude's `prefix:*` becomes `prefix*`.
 -	editPattern	tools.go:144	d	e41bba277c2b	editPattern(arg string) string; editPattern turns Claude's `//abs/**` into an absolute glob; a single leading slash is r
--	permissionDoc	tools.go:151	s	ec4c08369c8c	permissionDoc(s harness.HeadlessSpec, users []harness.UserServer) (map[string]any, error)
--	baseRules	tools.go:181	s	e8ec71e3ebb5	baseRules(s harness.HeadlessSpec) (map[string]*ruleSet, error)
--	disabledBuiltins	tools.go:209	d	c0fd3c4fa08d	disabledBuiltins(s harness.HeadlessSpec) (map[string]bool, error); disabledBuiltins turns off every built-in outside s.T
--	isolate	tools.go:233	d	c0e7ccbfc478	isolate(perm map[string]*ruleSet, tools map[string]bool); isolate denies every built-in perm and tools leave unset, and
+build.config.opencode-headless-permission	permissionDoc	tools.go:151	F	ec4c08369c8c	Builds headless permission and tools doc from base rules, disabled builtins and user MCP
+build.config.opencode-base-rules	baseRules	tools.go:181	F	e8ec71e3ebb5	Merges translated allow and deny tool rules of a run spec into one rule map
+build.config.disabled-builtins	disabledBuiltins	tools.go:209	F	c0fd3c4fa08d	Turns off every built-in tool outside the allowed list; nil list leaves all on
+patch.config.deny-unset-builtins	isolate	tools.go:233	F	c0e7ccbfc478	Denies every builtin left unset and closes pattern-only allow lists with a star deny
 -	disabledUserMCP	tools.go:248	d	fac120978712	disabledUserMCP(s harness.HeadlessSpec, users []harness.UserServer) map[string]any; disabledUserMCP disables the user's
 -	hasOff	tools.go:261	s	45d645bb8445	hasOff(tools map[string]bool, id string) bool
 -	ToolArgs	tools.go:268	d	ee5c73bd65eb	ToolArgs(pol harness.ToolPolicy) (tools, allowed []string); ToolArgs renders a tool policy in Kira's vocabulary (Claude'
 -	SetMCPListTTL	usermcp.go:33	d	29b1891d97cc	SetMCPListTTL(d time.Duration) (restore func()); SetMCPListTTL replaces how long an `opencode mcp list` result is reused
--	parseMCPList	usermcp.go:47	s	3cd3f7eaace8	parseMCPList(out string) (servers []harness.UserServer, ok bool)
+parse.line.mcp-list	parseMCPList	usermcp.go:47	F	3cd3f7eaace8	Strips ANSI and parses opencode mcp list blocks into servers with status and target
 -	targetOf	usermcp.go:74	d	db82f5b99ecb	targetOf(d string) (transport, target string); targetOf classifies a detail line: a URL gives the host, anything else th
--	statusOf	usermcp.go:82	s	850085e66e72	statusOf(text string) string
--	UserMCPServers	usermcp.go:109	d	f1336b3595b6	UserMCPServers(ctx context.Context, dir string) ([]harness.UserServer, error); UserMCPServers asks `opencode mcp list` f
+classify.enum.mcp-status	statusOf	usermcp.go:82	F	850085e66e72	Maps MCP status text to connected, needsAuth, failed or other class
+list.config.user-mcp-servers	UserMCPServers	usermcp.go:109	F	f1336b3595b6	Lists user MCP servers via cached opencode mcp list, marking stale results unknown
 -	UserMCPPresence	usermcp.go:121	d	8cf475cee3c9	UserMCPPresence(ctx context.Context, dir string, want []string, wait bool) (servers []harness.UserServer, known bool, er
 -	hasAll	usermcp.go:142	s	ec5930da4b44	hasAll(servers []harness.UserServer, want []string) bool
--	userServers	usermcp.go:158	d	f845b98834fe	userServers(ctx context.Context, dir string, ttl time.Duration) (servers []harness.UserServer, stale bool, err error); u
+cache.flight.user-mcp-servers	userServers	usermcp.go:158	F	f845b98834fe	Returns per-dir cached server list under TTL, else joins a shared detached flight running mcp list
 -	runMCPList	usermcp.go:198	s	a7e8c001d45b	runMCPList(ctx context.Context, dir string) ([]harness.UserServer, error)

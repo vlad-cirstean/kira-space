@@ -14,25 +14,25 @@
 #f validate.go 2df3fedf6373
 #f validate_test.go 6a421349248e
 -	List	bound.go:78	s	f8ebaa7d9c33	List() (PromptList, error)
--	list	bound.go:80	s	03644266e23e	list(snap Snapshot) PromptList
+list.template.prompt-views	list	bound.go:80	F	03644266e23e	Builds prompt views for the app with revision, store error, hashes, fragments and vars
 -	fragmentsOf	bound.go:101	s	aa96f48ffa28	fragmentsOf(e *entry) []ID
 -	varViews	bound.go:108	s	2809550e3de4	varViews(e *entry) []VarView
--	exampleText	bound.go:117	s	7c62d1d42456	exampleText(v reflect.Value) string
--	Save	bound.go:131	s	6eca8b999c07	Save(args SaveArgs) (PromptList, error)
+format.string.reflect-value	exampleText	bound.go:117	G	7c62d1d42456	Renders a reflected value as raw string, printed scalar or JSON
+save.template.prompt-overrides	Save	bound.go:131	F	6eca8b999c07	Rejects unknown ids, saves override changes and returns the refreshed prompt list
 -	problemsError	bound.go:154	s	ed1c101b62ef	problemsError(ps []Problem) error
--	Preview	bound.go:163	d	002c2fd290dd	Preview(args PreviewArgs) (PromptPreview, error); Preview validates and renders one entry, optionally with draft text an
--	decodeVars	bound.go:202	s	f0b4354933b8	decodeVars(e *entry, raw json.RawMessage) (any, error)
+render.template.prompt-preview	Preview	bound.go:163	F	002c2fd290dd	Validates and renders one entry with optional draft text and caller vars into parts
+decode.json.prompt-vars	decodeVars	bound.go:202	F	f0b4354933b8	Strictly decodes raw JSON into the entry vars struct, trimming the json: error prefix
 -	init	check.go:11	d	a8b22a139ed4	init(); init verifies the registry is consistent; a violation is a programming error and panics.
--	checkKeys	check.go:37	s	465d4fb86f51	checkKeys(e *entry)
--	checkParent	check.go:53	s	ed3eae355704	checkParent(e *entry)
+validate.i18n-text.catalog-keys	checkKeys	check.go:37	F	465d4fb86f51	Panics when catalog keys are on tool or argument entries, missing elsewhere, or absent from catalog
+validate.record.argument-parent	checkParent	check.go:53	F	ed3eae355704	Panics unless only argument entries have a parent and that parent is a known tool
 -	bad	check.go:69	s	428efb49ffeb	bad(e *entry, msg string)
 -	ID	entry.go:66	s	448015c2486a	ID() ID
 -	Schema	entry.go:68	s	fd1b2da4a304	Schema() []byte
 -	Text	entry.go:71	d	73fd48241489	Text(src Source, v V) string; Text is the effective text for v: the valid override rendered, else the default.
--	define	entry.go:92	s	45292c6dc539	define(e Entry, example V) Prompt[V]
--	mustEntry	entry.go:115	s	82473cdf2faa	mustEntry(id ID) *entry
--	hasApp	entry.go:124	d	e02c52756c7c	hasApp(a App) bool; hasApp reports whether the entry shows for app a; the empty app is every entry.
--	All	entry.go:145	s	21f4e55cd376	All() []Info
+register.template.prompt-entry	define	entry.go:92	F	45292c6dc539	Registers an entry with its vars struct type and example, marking literal ones
+resolve.template.must-entry	mustEntry	entry.go:115	F	82473cdf2faa	Looks up a registered entry by id, panicking when unknown
+match.enum.entry-app	hasApp	entry.go:124	F	e02c52756c7c	True when the entry shows for the app; the empty app matches every entry
+list.template.prompt-info	All	entry.go:145	F	21f4e55cd376	Lists id, kind, apps, parent, field and default of every registered entry
 -	Resolve	entry.go:159	s	ac3b1368caf2	Resolve(id ID) Resolved
 -	Revision	entry.go:160	s	eda883190b7e	Revision() uint64
 -	Resolve	entry.go:165	s	2977ea94860d	Resolve(id ID) Resolved
@@ -40,11 +40,11 @@
 -	Defaults	entry.go:169	d	4f4099edb3d8	Defaults() Source; Defaults is the registry-only Source: no store, no overrides.
 -	TestGolden	golden_test.go:17	s	ea700fc6b15e	TestGolden(t *testing.T)
 -	RenderParts	parts.go:28	d	16a7d109ee62	RenderParts(src Source, id ID, v any) ([]Part, error); RenderParts renders entry id for v with every resolved string val
--	renderPartsWith	parts.go:34	s	d82f0a8fbfdc	renderPartsWith(e *entry, text textFunc, v any) ([]Part, error)
+render.template.var-parts	renderPartsWith	parts.go:34	F	d82f0a8fbfdc	Renders entry with marker-wrapped vars and splits output into text and var parts
 -	literalParts	parts.go:54	s	56c55994d1ff	literalParts(s string) []Part
--	plainOf	parts.go:61	s	83ca699393ec	plainOf(parts []Part) string
--	wrapVars	parts.go:75	d	fdfaf1bbd98f	wrapVars(v reflect.Value, path string) reflect.Value; wrapVars deep-copies v with each non-empty string leaf framed by m
--	splitMarked	parts.go:114	d	bfb7bbf83de2	splitMarked(s string) ([]Part, bool); splitMarked turns a marked render into parts; false when the frame is malformed.
+format.string.parts-plain	plainOf	parts.go:61	F	83ca699393ec	Concatenates parts, using var values and literal text, into one plain string
+wrap.string.var-markers	wrapVars	parts.go:75	F	fdfaf1bbd98f	Deep-copies a value framing each non-empty string leaf with markers named by field path
+parse.string.marked-parts	splitMarked	parts.go:114	F	bfb7bbf83de2	Splits a marked render into text and var parts; false on a malformed frame
 -	TestRenderPartsWrapsValues	parts_test.go:8	s	23da3e4f7f5c	TestRenderPartsWrapsValues(t *testing.T)
 -	TestRenderPartsEmptyAndMarkers	parts_test.go:23	s	384f27b655dd	TestRenderPartsEmptyAndMarkers(t *testing.T)
 -	TestRenderPartsNestedNames	parts_test.go:39	s	81e1bac8f3f9	TestRenderPartsNestedNames(t *testing.T)
@@ -53,37 +53,37 @@
 -	defineStateAction	registry.go:345	s	d023fd07db16	defineStateAction(name, text string) Prompt[NoVars]
 -	defaultText	render.go:22	s	94753786c07b	defaultText(id ID) string
 -	sourceText	render.go:24	s	b7790393d1af	sourceText(src Source) textFunc
--	Render	render.go:28	d	6a9b3d53f014	Render(src Source, id ID, v any) string; Render renders entry id for v against src, v being the entry's vars type; a fai
--	checkVars	render.go:49	s	00233e77775b	checkVars(e *entry, v any)
--	renderWith	render.go:55	s	347adbb06d1d	renderWith(e *entry, text textFunc, v any) (string, error)
--	parseSet	render.go:67	s	2dee44348bb6	parseSet(root ID, text textFunc) (*template.Template, error)
--	includes	render.go:96	s	fe49a9864aad	includes(tr *parse.Tree) []string
--	walk	render.go:109	s	91fe0fd81233	walk(n parse.Node, visit func(parse.Node))
+render.template.prompt	Render	render.go:28	F	6a9b3d53f014	Renders entry for vars against a source, falling back to the default on a failing override
+validate.record.vars-type	checkVars	render.go:49	F	00233e77775b	Panics when the vars value type differs from the entry vars type
+render.template.execute	renderWith	render.go:55	F	347adbb06d1d	Parses the entry template set and executes it with the vars into a string
+parse.template.include-set	parseSet	render.go:67	F	2dee44348bb6	Parses root template and every transitively included entry into one template set
+search.template.include-names	includes	render.go:96	G	fe49a9864aad	Collects names of template invocation nodes in a parse tree
+search.tree.template-parse-walk	walk	render.go:109	G	91fe0fd81233	Visits every node of a Go template parse tree depth first, including branches
 -	walkBranch	render.go:142	s	09e528295d90	walkBranch(b *parse.BranchNode, visit func(parse.Node))
--	rootFields	render.go:149	d	28330292cef1	rootFields(tr *parse.Tree) map[string]bool; rootFields returns the top-level vars fields a tree reads: dot outside any r
--	RenderExample	render.go:211	d	024f00cabf2a	RenderExample(id ID) (string, error); RenderExample renders id's default text with its example variables, fragments incl
--	InputSchema	schema.go:13	d	23f4d0ff1067	InputSchema(src Source, tool ID, vars map[string]any) *jsonschema.Schema; A property without an entry, or an entry witho
--	RequireNonEmpty	schema.go:56	d	d428f6ffb6b3	RequireNonEmpty(sch *jsonschema.Schema, props ...string) *jsonschema.Schema; RequireNonEmpty sets minLength 1 (string) o
+search.template.root-fields	rootFields	render.go:149	G	28330292cef1	Collects top-level fields read via dot outside range or with, and via $
+render.template.example	RenderExample	render.go:211	F	024f00cabf2a	Renders entry default text with its example vars; literal entries return the default
+build.schema.tool-input	InputSchema	schema.go:13	F	23f4d0ff1067	Derives JSON schema for tool args, filling descriptions from argument entries; panics on mismatch
+patch.schema.require-non-empty	RequireNonEmpty	schema.go:56	G	d428f6ffb6b3	Sets minLength or minItems 1 on named required properties; panics on unknown or optional ones
 -	itemSchema	schema.go:84	d	8284db647eea	itemSchema(prop *jsonschema.Schema) *jsonschema.Schema; itemSchema is the object schema a nested entry describes: an arr
--	describeNested	schema.go:91	s	7099c948a053	describeNested(src Source, tool ID, parent string, obj *jsonschema.Schema, children map[string]*entry, vars map[string]a
+patch.schema.nested-descriptions	describeNested	schema.go:91	F	7099c948a053	Sets nested property descriptions from child argument entries, panicking on unmatched ones
 -	renderArgument	schema.go:105	s	36062aaeee0a	renderArgument(src Source, e *entry, v any) string
--	Hash	store.go:26	s	fcb274314a9f	Hash(text string) string
+hash.string.sha256-hex	Hash	store.go:26	G	fcb274314a9f	Returns hex-encoded SHA-256 of text
 -	Error	store.go:78	s	7f2d2c4c6f67	Error() string
 -	NewStore	store.go:99	d	3b81bc073c7a	NewStore(path string) *Store; NewStore returns a Store over path; the file need not exist.
--	Resolve	store.go:101	s	79936e4a77b2	Resolve(id ID) Resolved
--	Revision	store.go:113	d	4d359fefb682	Revision() uint64; Revision implements Source: the file's revision, 0 when it is absent or unreadable.
--	Snapshot	store.go:120	s	aacf377496e3	Snapshot() Snapshot
+resolve.template.override-or-default	Resolve	store.go:101	F	79936e4a77b2	Returns valid override text for id after refresh, else the default
+load.number.store-revision	Revision	store.go:113	F	4d359fefb682	Refreshes and returns the overrides file revision, 0 when absent or unreadable
+load.snapshot.prompt-store	Snapshot	store.go:120	F	aacf377496e3	Refreshes the store under lock and returns its snapshot
 -	snapshot	store.go:127	s	8819603ac48c	snapshot() Snapshot
--	statOf	store.go:131	s	82680dd5e769	statOf(path string) (stamp, error)
--	refresh	store.go:143	d	6b56f260557e	refresh(); refresh reloads the file when it changed.
--	pruneUnknown	store.go:168	d	faeb75e14575	pruneUnknown(); pruneUnknown drops overrides of removed ids so sync never meets them; a failed write keeps the pruned do
--	read	store.go:190	s	acf9692f3a6b	read() error
--	rebuild	store.go:215	d	810ba00c9c0e	rebuild(); rebuild recomputes what every override resolves to.
+read.file.stat-stamp	statOf	store.go:131	G	82680dd5e769	Stats a file into an mtime-size stamp; missing file yields an empty stamp
+load.file.reload-on-change	refresh	store.go:143	F	6b56f260557e	Reloads overrides when the file stamp changed, pruning unknown ids and rebuilding states
+delete.record.unknown-overrides	pruneUnknown	store.go:168	F	faeb75e14575	Drops overrides of removed ids and writes the doc, keeping pruned doc in memory on failure
+read.file.overrides-doc	read	store.go:190	F	acf9692f3a6b	Reads and decodes the overrides file, rejecting an unsupported version
+validate.template.override-states	rebuild	store.go:215	F	810ba00c9c0e	Recomputes each override state and valid texts, validating against defaults and changes
 -	effective	store.go:259	s	27c2706d5dc7	effective(id ID) string
 -	Validate	store.go:267	d	a18b4d0238d5	Validate(id ID, text string) []Problem; Validate returns the findings for text as the text of id, against the effective
--	texts	store.go:274	s	e4d7ec198ef2	texts() textFunc
--	Save	store.go:289	d	94be1597afd2	Save(changes []Change) (Snapshot, error); Save applies changes all or nothing: ErrConflict for a stale baseHash, *Proble
--	write	store.go:341	s	969216440a67	write(doc document) error
+build.template.text-lookup	texts	store.go:274	F	e4d7ec198ef2	Returns a lookup over a snapshot of valid overrides, falling back to default text
+save.template.overrides-atomic	Save	store.go:289	F	94be1597afd2	Applies changes all or nothing: conflict on stale base hash, problems on invalid text
+write.file.overrides-doc	write	store.go:341	F	969216440a67	Writes indented overrides doc at 0600, then restamps and rebuilds states
 -	newStore	store_test.go:14	s	f98377476682	newStore(t *testing.T) (*Store, string)
 -	save	store_test.go:20	s	1993509f89d0	save(t *testing.T, s *Store, id ID, text string) Snapshot
 -	TestStoreOverrideAndReset	store_test.go:29	s	6aff815bef9f	TestStoreOverrideAndReset(t *testing.T)
@@ -91,15 +91,15 @@
 -	TestStoreCorruptFileUsesDefaults	store_test.go:64	s	0e92115db186	TestStoreCorruptFileUsesDefaults(t *testing.T)
 -	TestStoreInvalidOverrideFallsBack	store_test.go:77	s	68a0533afd0e	TestStoreInvalidOverrideFallsBack(t *testing.T)
 -	TestStoreConflictAndProblems	store_test.go:97	s	f838153eacc6	TestStoreConflictAndProblems(t *testing.T)
--	DecodeOverrides	sync.go:11	d	e49aab0bbab2	DecodeOverrides(data []byte) (map[string]string, error); DecodeOverrides returns the override texts in an overrides file
--	EncodeOverrides	sync.go:33	d	b5e11b9603bc	EncodeOverrides(base []byte, texts map[string]string, now time.Time) ([]byte, error); EncodeOverrides renders texts as a
--	ValidateOverrides	sync.go:70	d	766b467b6129	ValidateOverrides(texts map[string]string) string; ValidateOverrides returns the first finding for texts taken together
--	problem	validate.go:27	s	c4f560ac5d75	problem(id ID, key string, params map[string]string) Problem
--	templateProblem	validate.go:33	d	4ead840cb66c	templateProblem(id ID, key string, err error) Problem; templateProblem converts a parse or execute error of entry id; a
--	validateText	validate.go:48	d	fa91fd36241d	validateText(id ID, text string, texts textFunc) []Problem; validateText checks text as the effective text of id; texts
--	directIncludes	validate.go:94	d	e010ab75a75a	directIncludes(text string) []ID; directIncludes lists the entries text includes; a text that does not parse includes no
--	reaches	validate.go:106	s	45cd2fdcd5d2	reaches(id ID, texts textFunc, targets map[ID]bool) bool
--	validateChanges	validate.go:128	d	7c59489c4115	validateChanges(changed map[ID]string, texts textFunc) []Problem; validateChanges validates new texts against texts, and
+decode.json.overrides	DecodeOverrides	sync.go:11	F	e49aab0bbab2	Returns override texts by prompt id from an overrides file; empty data is none
+encode.json.overrides	EncodeOverrides	sync.go:33	F	b5e11b9603bc	Renders texts as an overrides file on top of base, with hashes and timestamps
+validate.template.overrides	ValidateOverrides	sync.go:70	F	766b467b6129	Returns the first problem for texts taken together as overrides, empty when all pass
+build.error.prompt-problem	problem	validate.go:27	F	c4f560ac5d75	Builds a problem for an entry id with catalog message text
+convert.error.template-position	templateProblem	validate.go:33	F	4ead840cb66c	Turns a template error into a problem, keeping line and column only within the same entry
+validate.template.override-text	validateText	validate.go:48	F	fa91fd36241d	Checks text non-empty, size cap, UTF-8, parse, includes, field use and render for an entry
+search.template.direct-includes	directIncludes	validate.go:94	F	e010ab75a75a	Lists entry ids a text includes; unparseable text includes nothing
+search.tree.include-reach	reaches	validate.go:106	F	45cd2fdcd5d2	Walks the include graph depth first, reporting whether any target entry is reachable
+validate.template.changes-with-includers	validateChanges	validate.go:128	F	7c59489c4115	Validates changed texts and every entry that includes a changed one
 -	firstIncluded	validate.go:163	d	0e62f46546d1	firstIncluded(id ID, texts textFunc, ids []ID) ID; firstIncluded is the first of ids that entry id includes, directly or
 -	problemsFor	validate_test.go:8	s	8435d65459bb	problemsFor(t *testing.T, id ID, text string) []Problem
 -	TestValidateText	validate_test.go:13	s	616641d800d3	TestValidateText(t *testing.T)

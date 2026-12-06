@@ -27,12 +27,12 @@
 -	ModelLabel	claude.go:45	s	437972c3e68a	ModelLabel(alias string) string
 -	Models	claude.go:52	s	d2db912878da	Models() harness.Catalog
 -	ScrubSessionEnv	env.go:14	d	03369e6e42a7	ScrubSessionEnv(environ []string) []string; ScrubSessionEnv drops the variables that tie a child to the Claude Code sess
--	onStdout	headless.go:30	s	a86f31bf0079	onStdout(h harness.Handler, line string, emit func(harness.Line))
--	settingSources	headless.go:46	s	c255b7d5af84	settingSources(s harness.HeadlessSpec) string
+dispatch.stream-chunk.claude-stdout	onStdout	headless.go:30	F	a86f31bf0079	Routes one claude stdout line to rate-limit and result handlers, then emits its parsed log lines
+build.config.setting-sources	settingSources	headless.go:46	F	c255b7d5af84	Picks the --setting-sources value from isolation, user MCP, hermetic flag and config scope
 -	userMCPSettings	headless.go:69	d	e2eb18ebaa3a	userMCPSettings(s harness.HeadlessSpec) string; Project .mcp.json servers never load, so a repo cannot supply the comman
--	sandboxWords	headless.go:91	d	f2ec2566c67b	sandboxWords(sb *harness.SandboxExec) []string; sandboxWords is the env and sandbox-exec wrapper put in front of the age
--	Script	headless.go:111	d	6db2b6bf0f23	Script(s harness.HeadlessSpec) string; Script is the shell text that execs claude under the login shell, matching the TU
--	RunHeadless	headless.go:177	d	884585707b27	RunHeadless(ctx context.Context, spec harness.HeadlessSpec, h harness.Handler) (harness.Exit, error); RunHeadless starts
+build.command-line.sandbox-exec-prefix	sandboxWords	headless.go:91	F	f2ec2566c67b	Builds quoted env -u, env assignments and sandbox-exec profile words put before the agent; nil without sandbox
+build.command-line.claude-headless	Script	headless.go:111	F	6db2b6bf0f23	Assembles shell text that execs claude -p with session, MCP, model, budget, settings, dirs and tool flags
+spawn.process.claude-headless	RunHeadless	headless.go:177	F	884585707b27	Validates spec, runs claude under login shell with timeout and prompt on stdin, streams output, maps exit
 -	ScrubEnv	headless.go:268	d	a1902acf7bfe	ScrubEnv(environ []string) []string; ScrubEnv drops the variables that tie a child to the Claude Code session running th
 -	TestScriptSessionShapes	headless_test.go:9	s	7fbcbb9577e4	TestScriptSessionShapes(t *testing.T)
 -	TestScriptStageSettings	headless_test.go:22	s	3d7f6a1771cb	TestScriptStageSettings(t *testing.T)
@@ -45,55 +45,55 @@
 -	homeClaudeMd	hermetic.go:42	d	4363cd345f08	homeClaudeMd() []string; homeClaudeMd lists the user's CLAUDE.md for claudeMdExcludes (C9), empty when home is unknown.
 -	StartHooks	hookhost.go:9	d	7da20fdf9736	StartHooks(o harness.HookOptions) (harness.HookListener, error); StartHooks serves the listener the CLI's lifecycle hook
 -	UsageWindows	hookhost.go:18	d	24d5c2a075d7	UsageWindows() bool; UsageWindows: the statusline and the stream both carry the 5-hour and weekly windows.
--	InteractiveCommand	interactive.go:13	d	0468ac276e61	InteractiveCommand(s harness.InteractiveSpec) harness.Launch; InteractiveCommand picks the session id up front (`--sessi
+build.command-line.claude-interactive	InteractiveCommand	interactive.go:13	F	0468ac276e61	Builds TUI launch command with session-id or resume flag, stage args, quoted extras and sandbox prefix
 -	WithPrompt	interactive.go:81	d	839ccb22e550	WithPrompt(command, prompt string) string; WithPrompt ends flag parsing with `--` so a trailing variadic flag (--disallo
 -	TestLoadHintNamesTools	loadhint_test.go:10	d	2c660d97019a	TestLoadHintNamesTools(t *testing.T); The Space prompt's load hint must name tools exactly as claude lists them.
 -	spec	locate.go:20	s	fa9ccfaa2a8a	spec() harness.CLISpec
 -	Resolve	locate.go:24	s	968c6cffdc98	Resolve(ctx context.Context, deps Deps) (path string, probed []string, err error)
 -	Missing	locate.go:29	d	062131add9bb	Missing(probed []string) *ipcerr.Error; Missing is the user-facing error for a failed Resolve.
 -	Require	locate.go:32	d	89dc07f230a9	Require(ctx context.Context, deps Deps) (string, error); Require resolves the CLI and returns the Kira error when it is
--	SetSystemPaths	locate.go:40	d	cab314e86fde	SetSystemPaths(paths ...string) (restore func()); SetSystemPaths replaces the system-wide candidates and returns the res
--	Candidates	locate.go:48	d	3a7c60acfa42	Candidates() []string; Candidates is the probe order after PATH for the `claude` CLI: the well-known absolute paths a Fi
--	Locate	locate.go:60	d	9c9d40052f1e	Locate(ctx context.Context, bin string) (string, error); Locate resolves the claude CLI the way a launch does; an absolu
+patch.path.system-candidates	SetSystemPaths	locate.go:40	F	cab314e86fde	Swaps the system-wide CLI candidate paths and returns a func restoring the previous list
+list.path.claude-candidates	Candidates	locate.go:48	F	3a7c60acfa42	Lists probe paths after PATH: home-local claude installs, then system-wide paths
+resolve.path.claude-cli	Locate	locate.go:60	F	9c9d40052f1e	Resolves the claude binary as a launch does; an absolute bin is the only path tried
 -	Available	locate.go:65	d	eca868ce6fe5	Available() error; Available is the quick probe without the login-shell fallback.
--	find	locate.go:72	s	46b2a0a64dfd	find() (string, []string, bool)
--	MCPToolName	mcp.go:11	s	6383b6d4f93c	MCPToolName(t harness.MCPTool) string
--	MCPConfig	mcp.go:17	d	33072b429577	MCPConfig(servers []harness.MCPServer) ([]byte, error); MCPConfig is the --mcp-config document: http servers carry type,
+search.path.claude-binary	find	locate.go:72	F	46b2a0a64dfd	Looks up claude on PATH, then stats each candidate; returns found path, probed list and found flag
+build.id.mcp-tool-name	MCPToolName	mcp.go:11	G	6383b6d4f93c	Joins server and tool as mcp__server__tool
+encode.json.mcp-config	MCPConfig	mcp.go:17	G	33072b429577	Marshals MCP servers into an mcp-config doc: http type, url, headers or stdio command, args, env
 -	setTimeout	mcp.go:41	d	fc9658315f74	setTimeout(doc map[string]any, s harness.MCPServer); setTimeout writes the per-server call timeout in ms; claude ignores
 -	ToolArgs	mcp.go:49	d	ee5c73bd65eb	ToolArgs(pol harness.ToolPolicy) (tools, allowed []string); ToolArgs returns the --tools list (ticked built-ins) and the
--	MCPInstaller	mcp.go:85	s	f7729817d6b8	MCPInstaller() harness.MCPInstaller
--	LoadHint	mcp.go:91	d	59d0d96f19ba	LoadHint(ts ...harness.MCPTool) string; LoadHint tells claude to load the named tools with ToolSearch; its MCP tools are
--	SandboxNeeds	sandbox.go:18	d	0f8ca30ed853	SandboxNeeds(home, bin string) harness.SandboxNeeds; SandboxNeeds: install tree is two levels above bin/claude (npm-styl
--	SandboxDenies	sandbox.go:41	d	8d374e54acfc	SandboxDenies(readOnly bool, readDirs []string, network bool) []string; SandboxDenies refuses edits when read-only, else
--	APIHosts	sandbox.go:61	d	0b6a854f2815	APIHosts(getenv func(string) string) (exact, suffixes []string); APIHosts is anthropic.com, claude.ai and claude.com wit
+build.record.mcp-installer	MCPInstaller	mcp.go:85	F	f7729817d6b8	Constructs an MCP installer bound to the provider lookPath, stat and candidate list
+format.string.toolsearch-hint	LoadHint	mcp.go:91	F	59d0d96f19ba	Returns instruction text to load the named MCP tools via ToolSearch select; empty for none
+build.config.sandbox-needs	SandboxNeeds	sandbox.go:18	F	0f8ca30ed853	Derives install prefix, config dirs and quiet env vars the sandbox must allow for the claude binary
+build.list.sandbox-denies	SandboxDenies	sandbox.go:41	F	8d374e54acfc	Lists tool deny rules: edits when read-only or under read dirs, ref-changing git commands, web tools offline
+list.url.api-hosts	APIHosts	sandbox.go:61	F	0b6a854f2815	Lists exact hosts from base-URL env vars plus Anthropic and cloud-provider suffixes the agent must reach
 -	SettingsSchema	settings.go:19	s	6de6f5fb70cf	SettingsSchema() []byte
--	RenderSettings	settings.go:72	d	5f0fd71d83ae	RenderSettings(s harness.AgentSettings, kind harness.LaunchKind) (harness.NativeConfig, error); A headless run gets no p
--	buildSettings	settings.go:106	s	34cd7e64aa42	buildSettings(s harness.AgentSettings, sec section, kind harness.LaunchKind) settingsDoc
+render.config.claude-settings	RenderSettings	settings.go:72	F	5f0fd71d83ae	Decodes settings section and renders claude settings doc plus MCP config for the launch kind
+build.config.claude-settings-doc	buildSettings	settings.go:106	F	34cd7e64aa42	Builds settings doc with model, permissions and status line, dropping allow and mode for headless runs
 -	KiraAdds	settings.go:148	s	fe9427bebd31	KiraAdds() []string
--	StageSettings	stagesettings.go:14	d	7483f97b4ee1	StageSettings() []harness.StageSetting; StageSettings: one per-stage setting, the auto compact window.
--	stageArgs	stagesettings.go:27	d	086f08e4641f	stageArgs(v harness.StageValues, quote func(string) string) []string; stageArgs maps validated stage values onto CLI wor
--	parseLine	stream.go:33	d	43b23351cc31	parseLine(raw string) []harness.Line; parseLine turns one `claude -p --output-format stream-json` line into log lines.
--	system	stream.go:61	s	01fa3783a8b7	system(msg streamMsg) []harness.Line
--	block	stream.go:75	s	c37afcb2e7dd	block(b contentBlock) []harness.Line
+list.setting.stage-settings	StageSettings	stagesettings.go:14	F	7483f97b4ee1	Declares the auto compact window as the single bounded int per-stage setting
+build.shell-arg.stage-args	stageArgs	stagesettings.go:27	F	086f08e4641f	Maps the auto compact stage value to quoted --autocompact CLI words
+parse.line.claude-stream-json	parseLine	stream.go:33	F	43b23351cc31	Turns one stream-json line into log lines by message type; non-JSON passes through as stdout
+parse.line.system-event	system	stream.go:61	F	01fa3783a8b7	Maps system init to a session event line and permission_denied to a denied stderr line
+parse.line.content-block	block	stream.go:75	F	c37afcb2e7dd	Maps text, tool_use and errored tool_result content blocks to log lines
 -	splitLines	stream.go:90	s	24274d30e12c	splitLines(stream, text string) []harness.Line
--	resultText	stream.go:100	d	846f54001e5c	resultText(raw json.RawMessage) string; resultText flattens a tool_result content: a string, or an array of text blocks.
--	shortInput	stream.go:121	d	2b1fcf824497	shortInput(name string, raw json.RawMessage) string; shortInput is the one-glance argument of a tool call: a Bash comman
--	parseRateLimits	stream.go:145	d	6d840b359fff	parseRateLimits(raw string) (harness.RateLimits, bool); parseRateLimits reads a `rate_limit_event` stream line; ok is fa
+decode.string.tool-result-text	resultText	stream.go:100	F	846f54001e5c	Flattens tool_result content given as a string or an array of text blocks into one string
+format.string.tool-call-arg	shortInput	stream.go:121	F	2b1fcf824497	Extracts a Bash command first line or file path from tool input, capped at 200 runes
+parse.json.rate-limits	parseRateLimits	stream.go:145	F	6d840b359fff	Decodes a rate_limit_event line into five-hour and seven-day windows; false otherwise
 -	window	stream.go:174	s	a9c40b0a78c7	window() *harness.RateWindow
--	resultEnd	stream.go:183	s	c54662c25e42	resultEnd(subtype string, isError bool) harness.ResultEnd
--	parseResult	stream.go:196	d	61fbedc381c0	parseResult(raw string) (harness.Result, bool); parseResult reads a `result` stream line; ok is false for any other line
+classify.result.end-reason	resultEnd	stream.go:183	F	c54662c25e42	Maps result subtype and error flag to budget, max-turns, error or done end
+parse.result.claude-result-line	parseResult	stream.go:196	F	61fbedc381c0	Decodes a result line into end, cost, capped text and deduped denied tool names
 -	ResumeLost	stream.go:230	d	c664a904f238	ResumeLost(line string) bool; ResumeLost reports whether a stderr line is the CLI's answer to --resume of an unknown ses
--	feedFile	stream_test.go:12	s	fdec7df262ab	feedFile(t *testing.T, name string) (lines []harness.Line)
+read.fixture.stream-lines	feedFile	stream_test.go:12	F	fdec7df262ab	Scans a testdata stream file line by line through the parser and returns collected log lines
 -	TestParserLogLines	stream_test.go:27	s	7942eccf2615	TestParserLogLines(t *testing.T)
 -	TestParserDenialAndOversize	stream_test.go:37	s	a74620a37808	TestParserDenialAndOversize(t *testing.T)
 -	joinLines	stream_test.go:54	s	25c9a4c72732	joinLines(lines []harness.Line) string
--	SetMCPListTTL	usermcp.go:35	d	29b1891d97cc	SetMCPListTTL(d time.Duration) (restore func()); SetMCPListTTL sets how long a `claude mcp list` result is reused, retur
--	parseMCPList	usermcp.go:49	d	ba92671739ed	parseMCPList(out string) []harness.UserServer; Only name, transport, host or command name and a status class are kept: n
--	statusOf	usermcp.go:75	s	da40618593ef	statusOf(text string) string
+patch.cache.mcp-list-ttl	SetMCPListTTL	usermcp.go:35	F	29b1891d97cc	Overrides list and presence cache TTLs and returns a func restoring both
+parse.line.mcp-list	parseMCPList	usermcp.go:49	F	ba92671739ed	Parses claude mcp list output into servers with name, transport, host or command and status class
+classify.enum.mcp-status	statusOf	usermcp.go:75	F	da40618593ef	Maps MCP status text to connected, needsAuth, failed or other class
 -	UserMCPServers	usermcp.go:103	d	f1336b3595b6	UserMCPServers(ctx context.Context, dir string) ([]harness.UserServer, error); Kira never opens claude's config files or
 -	UserMCPPresence	usermcp.go:115	d	a0338782610d	UserMCPPresence(ctx context.Context, dir string, want []string, wait bool) (servers []harness.UserServer, known bool, er
 -	hasAll	usermcp.go:138	s	ec5930da4b44	hasAll(servers []harness.UserServer, want []string) bool
--	userServers	usermcp.go:154	d	7cc4536742f9	userServers(ctx context.Context, dir string, ttl time.Duration) (servers []harness.UserServer, stale bool, err error); T
+cache.flight.user-mcp-servers	userServers	usermcp.go:154	F	7cc4536742f9	Returns per-dir cached server list under TTL, else joins a shared detached flight running mcp list
 -	runMCPList	usermcp.go:194	s	69ab921e20d9	runMCPList(ctx context.Context, dir string) ([]harness.UserServer, error)
 -	TestParseMCPList	usermcp_test.go:15	s	3ae53c358a7d	TestParseMCPList(t *testing.T)
 -	TestUserServersFlightSurvivesCallerCancel	usermcp_test.go:52	d	7b16b09c68d5	TestUserServersFlightSurvivesCallerCancel(t *testing.T); A caller whose context ends must not fail the shared flight the

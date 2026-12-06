@@ -4,17 +4,17 @@
 #f install_test.go ba1b8f378885
 -	realLookPath	exec.go:8	s	982bcb1c3583	realLookPath(name string) (string, error)
 -	realStat	exec.go:9	s	a52edfff9457	realStat(path string) (os.FileInfo, error)
--	New	install.go:44	d	79966556e03d	New(d Deps) *Installer; New constructs an Installer over d, substituting the real OS implementation for any zero-value f
+build.record.mcp-installer	New	install.go:44	F	79966556e03d	Constructs installer, substituting real OS implementations for any missing dependency
 -	locateClaude	install.go:74	d	510999011791	locateClaude() (path string, probed []string, found bool); locateClaude checks PATH first, then every absolute candidate
 -	Status	install.go:78	s	666114c75294	Status() harness.InstallStatus
--	httpServer	install.go:91	s	646e8892a1cc	httpServer(url, helperPath string) serverJSON
+build.config.mcp-http-server	httpServer	install.go:91	F	646e8892a1cc	Builds http MCP server entry with quoted headers helper and call timeout
 -	Command	install.go:97	d	b5da6771df22	Command(name, url, helperPath string) string; Command returns the manual install line, quoting helperPath: a space would
--	detailFor	install.go:103	s	5175a49906be	detailFor(ctx context.Context, err error) string
+format.error.exec-detail	detailFor	install.go:103	G	5175a49906be	Describes failure as timed out on deadline, exec error text, or plain error message
 -	isNotRegisteredError	install.go:114	s	e8d743ee52a0	isNotRegisteredError(err error) bool
--	Registered	install.go:124	d	714e0e74c269	Registered(ctx context.Context, name string) (bool, error); Only the name column is read, as `claude mcp get`, which pri
--	Install	install.go:146	d	00d39e24c4cf	Install(ctx context.Context, name, url, helperPath string) harness.InstallResult; Install re-resolves `claude` and never
+search.line.mcp-registered	Registered	install.go:124	F	714e0e74c269	Runs claude mcp list with timeout and checks name column for server; missing CLI is false
+register.config.mcp-http-server	Install	install.go:146	F	00d39e24c4cf	Rejects relative helper path, then registers http MCP server through claude CLI as named outcome
 -	InstallJSON	install.go:158	s	36232a34f445	InstallJSON(ctx context.Context, name string, server json.RawMessage, extraEnv []string) harness.InstallResult
--	register	install.go:162	s	32874ef137c1	register(ctx context.Context, name string, server any, extraEnv []string) harness.InstallResult
+register.config.mcp-server-json	register	install.go:162	F	32874ef137c1	Locates claude and runs mcp add-json with timeout, mapping results to named install outcomes
 -	TestQuoteRoundTrips	install_test.go:17	d	1ae33e54994a	TestQuoteRoundTrips(t *testing.T); TestQuoteRoundTrips guards Command's and Install's headersHelper: single-quote wrappi
 -	TestCommandRoundTripsThroughShell	install_test.go:33	d	95fcbb790998	TestCommandRoundTripsThroughShell(t *testing.T); TestCommandRoundTripsThroughShell: the copy-paste text through a real s
 -	TestInstallRefusesRelativeHeaderHelperPath	install_test.go:58	d	df01fcb1f00c	TestInstallRefusesRelativeHeaderHelperPath(t *testing.T); TestInstallRefusesRelativeHeaderHelperPath: a relative helperP

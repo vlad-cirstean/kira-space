@@ -5,17 +5,17 @@
 #f keepawake.go 3701a8a5ef1d
 #f keepawake_test.go 84ff6cc94e44
 #f toggle.go 3882136d3f9e
--	caffeinateArgv	caffeinate.go:18	d	e22992848773	caffeinateArgv(pid int) []string; caffeinateArgv: `-i` blocks idle sleep, `-s` system sleep (AC only), `-w` exits with t
--	newCaffeinateDriver	caffeinate.go:34	s	78d03873547c	newCaffeinateDriver() *caffeinateDriver
--	OnLost	caffeinate.go:40	d	9be97ace194b	OnLost(f func(error)); OnLost implements the Controller's own lossReporter capability (keepawake.go) — registered once,
--	Acquire	caffeinate.go:48	d	1db14f204d66	Acquire() error; Acquire resolves the binary fresh each call, spawns it argv-only with no shell, and hands it to a reape
--	reap	caffeinate.go:71	d	01590b714cda	reap(cmd *exec.Cmd); reap blocks on Wait() (never under Controller's lock) and reports an exit Release did not request t
--	Release	caffeinate.go:90	d	6e1b0bf4d61c	Release(); Release marks the current child expected-to-exit and kills it, idempotent and safe when nothing runs; the rea
+build.command-line.caffeinate	caffeinateArgv	caffeinate.go:18	G	e22992848773	Builds caffeinate args blocking idle and system sleep until the given pid exits
+build.record.caffeinate-driver	newCaffeinateDriver	caffeinate.go:34	G	78d03873547c	Constructs the caffeinate driver using exec.LookPath
+register.subscription.loss-callback	OnLost	caffeinate.go:40	G	9be97ace194b	Stores the callback for unrequested child exits under lock
+spawn.process.caffeinate	Acquire	caffeinate.go:48	G	1db14f204d66	Resolves caffeinate with fallback path, starts it in own group and hands it to a reaper goroutine
+wait.process.reap-child	reap	caffeinate.go:71	G	01590b714cda	Waits for child exit and reports an exit nobody requested to the loss callback
+close.process.caffeinate	Release	caffeinate.go:90	G	6e1b0bf4d61c	Marks the current child expected to exit and kills it; idempotent when nothing runs
 -	Supported	caffeinate.go:102	s	c6369c20a35e	Supported() bool
 -	TestCaffeinateArgvGolden	caffeinate_test.go:16	d	6a4ff5b4608c	TestCaffeinateArgvGolden(t *testing.T); TestCaffeinateArgvGolden asserts the spawn's exact argv byte for byte: the spawn
 -	TestCaffeinateDriverLifecycle	caffeinate_test.go:37	d	b5155d34b6b9	TestCaffeinateDriverLifecycle(t *testing.T); TestCaffeinateDriverLifecycle catches the leak this package prevents, relea
 -	TestCaffeinateDriverReapIgnoresSupersededChild	caffeinate_test.go:62	d	4143dae7f590	TestCaffeinateDriverReapIgnoresSupersededChild(t *testing.T); TestCaffeinateDriverReapIgnoresSupersededChild reproduces
--	writeSleepHelper	caffeinate_test.go:129	s	5b7d8d7c3742	writeSleepHelper(t *testing.T) string
+build.fixture.sleep-script	writeSleepHelper	caffeinate_test.go:129	G	5b7d8d7c3742	Writes an executable sh script that sleeps 300s into a temp dir and returns its path
 -	Acquire	driver.go:10	s	42a73bffa955	Acquire() error
 -	Release	driver.go:11	s	7c7de2b01bdc	Release()
 -	Supported	driver.go:12	s	bf16c2826eee	Supported() bool
@@ -24,23 +24,23 @@
 -	Release	driver.go:30	s	e584c345bb46	Release()
 -	Supported	driver.go:31	s	4de6791fbdcf	Supported() bool
 -	OnLost	keepawake.go:28	s	9ac12485860d	OnLost(func(error))
--	New	keepawake.go:33	d	de250bea39d4	New(d Driver) *Controller; New wires d into an unheld Controller; a lossReporter driver's callback reaches reportLost on
--	Set	keepawake.go:43	d	6e9aa31c4005	Set(r Reason, on bool); Set adds or removes r, then syncs the assertion to want versus the held state, so any Set picks
--	Rearm	keepawake.go:56	d	f809b5dbc0fd	Rearm(); Rearm releases then re-acquires while held, nothing while idle: the machine-resume trigger, since a live caffei
+build.record.keepawake-controller	New	keepawake.go:33	G	de250bea39d4	Creates an unheld controller over the driver, wiring its loss callback when supported
+toggle.set.keepawake-reason	Set	keepawake.go:43	G	6e9aa31c4005	Adds or removes a reason under lock, then syncs the held assertion to whether any remain
+spawn.process.rearm-held	Rearm	keepawake.go:56	G	f809b5dbc0fd	Releases then re-acquires the assertion while held; no-op when idle
 -	Held	keepawake.go:66	s	e34c8ec74994	Held() bool
 -	Supported	keepawake.go:73	d	c65c74ff491e	Supported() bool; The driver never changes after New, so this needs no lock.
--	Err	keepawake.go:78	d	ff825f867fea	Err() error; Err returns the last acquire failure, nil once an acquire succeeded.
+load.error.last-acquire	Err	keepawake.go:78	G	ff825f867fea	Returns the last acquire failure under lock, nil after a success
 -	Close	keepawake.go:86	d	8c48b8ce956e	Close(); Close releases the assertion unconditionally on app teardown; idempotent, safe when nothing is held.
--	syncLocked	keepawake.go:96	d	da165ba27fcc	syncLocked(); syncLocked is Set's transition logic, shared with reportLost: recompute want and act only if it disagrees
+sync.process.want-vs-held	syncLocked	keepawake.go:96	G	da165ba27fcc	Acquires or releases only when wanting any reason disagrees with the held state
 -	reportLost	keepawake.go:109	d	55c09d057d57	reportLost(err error); reportLost is a driver's reaper callback: the assertion process exited without a Release.
--	acquireLocked	keepawake.go:116	s	f1825136b947	acquireLocked()
+spawn.process.acquire-record-error	acquireLocked	keepawake.go:116	G	f1825136b947	Acquires via driver, recording held state and last error
 -	releaseLocked	keepawake.go:126	s	0b6141430c41	releaseLocked()
 -	newFakeDriver	keepawake_test.go:19	s	a6a36eca12bb	newFakeDriver(t *testing.T) *fakeDriver
--	Acquire	keepawake_test.go:23	s	91019e4fd9a9	Acquire() error
--	Release	keepawake_test.go:34	s	f015fd827d91	Release()
+mock.process.driver-acquire	Acquire	keepawake_test.go:23	G	91019e4fd9a9	Fake acquire counting calls; flags a double acquire as a test error
+mock.process.driver-release	Release	keepawake_test.go:34	G	f015fd827d91	Fake release counting calls; flags release while not acquired as a test error
 -	Supported	keepawake_test.go:44	s	8fcf991b8bf5	Supported() bool
 -	OnLost	keepawake_test.go:46	s	b780ddb75ff7	OnLost(cb func(error))
--	simulateLoss	keepawake_test.go:52	s	adc4d5ea7e6b	simulateLoss(err error)
+mock.process.simulate-loss	simulateLoss	keepawake_test.go:52	G	adc4d5ea7e6b	Marks the fake released and fires the registered loss callback outside the lock
 -	counts	keepawake_test.go:62	s	879cac74fbbb	counts() (acquires, releases int)
 -	TestControllerManualOn	keepawake_test.go:68	s	61f52df0e947	TestControllerManualOn(t *testing.T)
 -	TestControllerManualOnOnOnStaysAtOneAcquire	keepawake_test.go:80	s	63c417c7aa5a	TestControllerManualOnOnOnStaysAtOneAcquire(t *testing.T)
@@ -51,5 +51,5 @@
 -	TestControllerRearmWhileIdleIsANoop	keepawake_test.go:146	s	5f50816f0144	TestControllerRearmWhileIdleIsANoop(t *testing.T)
 -	TestControllerSelfHealsAfterUnexpectedExit	keepawake_test.go:157	d	f13144ba0acc	TestControllerSelfHealsAfterUnexpectedExit(t *testing.T); TestControllerSelfHealsAfterUnexpectedExit: after the driver r
 -	TestControllerConcurrentReasonsRace	keepawake_test.go:186	d	d6f22f4437bb	TestControllerConcurrentReasonsRace(t *testing.T); TestControllerConcurrentReasonsRace drives both reasons from goroutin
--	State	toggle.go:23	d	50a1d3981360	State() State; State reads the toggle's current state — never starts or stops anything.
+load.setting.keepawake-state	State	toggle.go:23	F	50a1d3981360	Reads supported flag, manual toggle and last error without starting or stopping anything
 -	SetManual	toggle.go:36	d	202cdad47484	SetManual(on bool) State; SetManual flips the manual reason and returns the resulting state; the caller broadcasts it ov

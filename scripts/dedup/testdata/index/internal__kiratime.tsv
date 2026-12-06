@@ -1,9 +1,9 @@
 # dir internal/kiratime
 #f time.go f9398bf120b6
--	NowISO	time.go:10	s	a6a91be7b6f2	NowISO() string
--	FormatISO	time.go:16	d	d99c26959a4c	FormatISO(t time.Time) string; FormatISO formats t as JavaScript's toISOString() would, for any TEXT timestamp not deriv
--	ParseISO	time.go:22	d	48d79fd60c45	ParseISO(s string) (time.Time, error); ParseISO parses FormatISO and NowISO output (and the Node engine's toISOString())
+format.timestamp.now-iso	NowISO	time.go:10	G	a6a91be7b6f2	Returns the current time as a JavaScript-style ISO string
+encode.timestamp.js-iso	FormatISO	time.go:16	G	d99c26959a4c	Formats a time in UTC as JavaScript toISOString output
+parse.timestamp.js-iso	ParseISO	time.go:22	G	48d79fd60c45	Parses JavaScript ISO strings, falling back to RFC3339Nano
 -	NowMs	time.go:29	s	505f1c242de0	NowMs() int64
 -	ISOToMs	time.go:31	s	c6b0b00bec98	ISOToMs(s string) (int64, error)
 -	MsToISO	time.go:40	d	ba2ec060d5a3	MsToISO(ms int64) string; MsToISO is the inverse of ISOToMs: it returns the wire form of a stored instant.
--	ISOOrZero	time.go:43	d	fad7e4c9bb91	ISOOrZero(s string) int64; ISOOrZero is ISOToMs for a value that is always written by this code; a malformed one reads a
+parse.timestamp.iso-or-zero	ISOOrZero	time.go:43	G	fad7e4c9bb91	Converts ISO string to epoch millis, returning 0 when malformed

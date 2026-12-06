@@ -3,21 +3,21 @@
 #f pairing_test.go 92217c8cd888
 -	NewBroker	pairing.go:94	s	8ecda3911431	NewBroker(cfg Config) *Broker[M]
 -	Timeout	pairing.go:104	s	d960eaac562c	Timeout() time.Duration
--	Subscribe	pairing.go:106	s	446c5910558d	Subscribe(fn func(Snapshot[M])) (unsubscribe func())
--	Pending	pairing.go:110	s	71c66f3b2a49	Pending() Snapshot[M]
+subscribe.subscription.pairing-broker	Subscribe	pairing.go:106	F	446c5910558d	Registers a pending-pairing snapshot callback and returns its unsubscribe func
+load.snapshot.pending-pairing	Pending	pairing.go:110	F	71c66f3b2a49	Returns the pending requests snapshot under lock
 -	snapshotLocked	pairing.go:116	s	b355af5ce6f3	snapshotLocked() Snapshot[M]
 -	InCooldown	pairing.go:125	s	4ee239ad0e93	InCooldown(clientID string) bool
--	Request	pairing.go:134	d	6bae610d331e	Request(clientID string, meta M, onEnqueued func(Request[M])) Outcome; Request enqueues (clientID, meta) and blocks unti
--	Approve	pairing.go:173	d	97c35bc73ea5	Approve(requestID string) ActionResult; Approve resolves requestID as approved and mints one token for it alone.
--	Deny	pairing.go:177	s	cbcc5d661db3	Deny(requestID string) ActionResult
--	answer	pairing.go:181	s	aa6cbc0fe159	answer(requestID string, outcome Outcome, isDeny bool) ActionResult
--	Cancel	pairing.go:238	d	34438f1fd57c	Cancel(requestID string); Without it an Approve could mint a trust grant for a connection nobody holds.
--	TakeApprovedToken	pairing.go:256	d	e9d4b5da761a	TakeApprovedToken(requestID string) (ApprovedToken, bool); TakeApprovedToken returns and forgets the token minted for re
--	ExpireOverdue	pairing.go:268	d	3393cd7392df	ExpireOverdue(); ExpireOverdue resolves queued requests past their deadline as TimedOut with no cooldown: a timeout is n
--	RunExpiry	pairing.go:295	d	2bad1877c2a7	RunExpiry(stop <-chan struct{}, every time.Duration); A deadline from enqueue is otherwise noticed only by the next Appr
--	Shutdown	pairing.go:310	d	009d4e0db1a8	Shutdown(); A parked Request blocks on a channel that closing its connection does not release, so the owner calls this b
--	removeAllForClientLocked	pairing.go:331	d	dfcd53b4771f	removeAllForClientLocked(clientID string) []*pendingEntry[M]; removeAllForClientLocked drops clientID's remaining entrie
--	openPromptLocked	pairing.go:343	s	262f86fc4896	openPromptLocked(req Request[M])
+wait.result.pairing-request	Request	pairing.go:134	F	6bae610d331e	Enqueues a client request and blocks until approved, denied or expired; honors cooldown
+confirm.credential.pairing-approve	Approve	pairing.go:173	F	97c35bc73ea5	Resolves a request as approved and mints one token for it alone
+resolve.result.pairing-deny	Deny	pairing.go:177	F	cbcc5d661db3	Resolves a request as denied, starting the client cooldown
+resolve.result.pairing-answer	answer	pairing.go:181	F	aa6cbc0fe159	Removes request, closes its prompt, mints token on approve or sets cooldown, publishes state
+delete.queue.pairing-cancel	Cancel	pairing.go:238	F	34438f1fd57c	Drops a queued request whose connection went away, closes its prompt and publishes state
+load.credential.take-approved-token	TakeApprovedToken	pairing.go:256	F	e9d4b5da761a	Returns and forgets the token minted for a request; false when none
+resolve.result.expire-overdue	ExpireOverdue	pairing.go:268	F	3393cd7392df	Resolves queued requests past deadline as timed out, without cooldown
+schedule.timer.expiry-loop	RunExpiry	pairing.go:295	F	2bad1877c2a7	Runs overdue-expiry on a ticker until the stop channel closes
+close.queue.pairing-shutdown	Shutdown	pairing.go:310	F	009d4e0db1a8	Marks broker closed, drains queue, closes prompts and aborts every parked request
+delete.queue.client-entries	removeAllForClientLocked	pairing.go:331	F	dfcd53b4771f	Removes all queued entries of a client and closes their prompts, returning them
+open.dialog.pairing-prompt	openPromptLocked	pairing.go:343	F	262f86fc4896	Opens a pairing prompt for the request with kind or custom title when prompts exist
 -	closePromptLocked	pairing.go:357	s	a0f4bb5f0ada	closePromptLocked(requestID string)
 -	newTestBroker	pairing_test.go:15	s	245eb6894b69	newTestBroker(now func() time.Time) *Broker[struct{}]
 -	newFakeClock	pairing_test.go:26	s	a1c4abdb6fbd	newFakeClock() *fakeClock
@@ -27,7 +27,7 @@
 -	TestBroker_QueuedCountChangeIsEmittedEvenBehindAPresentedHead	pairing_test.go:114	d	09d54485a51c	TestBroker_QueuedCountChangeIsEmittedEvenBehindAPresentedHead(t *testing.T); The "1 of {{ queued }} waiting" line is fed
 -	TestBroker_DeadlineMeasuredFromEnqueue_NotPresentation	pairing_test.go:151	s	47e616f7b9fe	TestBroker_DeadlineMeasuredFromEnqueue_NotPresentation(t *testing.T)
 -	TestBroker_RequestAfterShutdownIsAbortedImmediately	pairing_test.go:190	s	108f494c1c4e	TestBroker_RequestAfterShutdownIsAbortedImmediately(t *testing.T)
--	recvOrTimeout	pairing_test.go:215	s	2b59dd4e94c9	recvOrTimeout(t *testing.T, ch chan Outcome) Outcome
+wait.result.request-outcome	recvOrTimeout	pairing_test.go:215	F	2b59dd4e94c9	Receives an outcome from the channel or fails the test after 2 seconds
 -	TestBroker_DenyOnly_SetsCooldown	pairing_test.go:226	s	717e29eba5b6	TestBroker_DenyOnly_SetsCooldown(t *testing.T)
 -	TestBroker_DoubleAnswer_ReportsAlreadyResolved	pairing_test.go:258	s	a928acca8ff9	TestBroker_DoubleAnswer_ReportsAlreadyResolved(t *testing.T)
 -	TestBroker_QueueBoundedAgainstUnlimitedEnqueue	pairing_test.go:283	d	ec32a6b6fbb3	TestBroker_QueueBoundedAgainstUnlimitedEnqueue(t *testing.T); TestBroker_QueueBoundedAgainstUnlimitedEnqueue: clientID i

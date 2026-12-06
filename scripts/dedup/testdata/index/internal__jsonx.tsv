@@ -1,3 +1,3 @@
 # dir internal/jsonx
 #f jsonx.go b20122528d7e
--	MarshalOrderedObject	jsonx.go:16	d	ea9512cd0820	MarshalOrderedObject(pairs []Pair) ([]byte, error); MarshalOrderedObject marshals pairs as a JSON object in the given or
+encode.json.ordered-object	MarshalOrderedObject	jsonx.go:16	G	ea9512cd0820	Marshals name-value pairs as a JSON object keeping the given key order

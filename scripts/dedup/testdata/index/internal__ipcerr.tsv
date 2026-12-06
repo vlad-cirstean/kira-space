@@ -8,11 +8,11 @@
 -	BadRequest	errors.go:34	s	c8d519d4d283	BadRequest(message string) *Error
 -	NotFound	errors.go:38	d	c203b7fa8025	NotFound(message string) *Error; NotFound reports a named object that does not exist (a deleted item), so a renderer can
 -	Disconnected	errors.go:40	s	9aab07f269d7	Disconnected(name string) *Error
--	NotFoundNamed	errors.go:44	s	6fea0ecaa70b	NotFoundNamed(name string) *Error
+build.error.not-found	NotFoundNamed	errors.go:44	G	6fea0ecaa70b	Builds a not-found error with catalog text naming the missing item
 -	SecretStore	errors.go:48	s	223395e8729d	SecretStore(message string) *Error
--	Wrap	errors.go:52	d	019642cc893c	Wrap(err error) error; Wrap returns err unchanged if it already carries a structured *Error (connections/service.go and
--	InternalResult	errors.go:65	d	4524f61c4266	InternalResult(v T, err error) (T, error); InternalResult is the bridge layer's dominant shape: a bound method folds a s
--	InternalErr	errors.go:73	s	ed5b8a12ed9f	InternalErr(err error) error
--	T	text.go:10	d	4d17c8a6d15a	T(code Code, key string, params map[string]string) *Error; T builds an error whose user-visible message is catalog text
--	Contract	text.go:16	d	3da46198ee53	Contract(format string, args ...any) *Error; Contract reports a caller bug (the UI always sets the value), so a violatio
+wrap.error.ipc-internal	Wrap	errors.go:52	G	019642cc893c	Returns an existing structured error unchanged, else folds the error into an internal one
+map-error.error.internal-result	InternalResult	errors.go:65	G	4524f61c4266	Passes value through, or returns zero value and an internal error built from the message
+map-error.error.internal	InternalErr	errors.go:73	G	ed5b8a12ed9f	Converts a non-nil error into an internal structured error; nil stays nil
+build.error.i18n-message	T	text.go:10	G	4d17c8a6d15a	Builds an error with code whose user-visible message is catalog text for a key
+build.error.contract-violation	Contract	text.go:16	G	3da46198ee53	Builds a contract-code error with formatted developer text for a caller bug
 -	Required	text.go:20	s	1dd8f568c838	Required(field string) *Error
