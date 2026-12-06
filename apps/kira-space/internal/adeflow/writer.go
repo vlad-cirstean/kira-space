@@ -90,27 +90,32 @@ func (r *Reader) Save(file, baseHash string, wf adewire.Workflow) (adewire.Workf
 	}
 	r.wmu.Lock()
 	defer r.wmu.Unlock()
+	if err := rewriteDoc(p, file, baseHash, func(doc *yaml.Node) ([]byte, error) { return encodeWorkflow(doc, wf, r.Steps) }); err != nil {
+		return adewire.WorkflowEntry{}, err
+	}
+	return r.entry(file, p)
+}
+
+// rewriteDoc rewrites p from its YAML node tree under the caller's lock; baseHash guards edits.
+func rewriteDoc(p, file, baseHash string, encode func(doc *yaml.Node) ([]byte, error)) error {
 	var doc yaml.Node
 	src, err := fileservice.Host().ReadFile(p)
 	if baseHash != "" && configfs.TextHash(src) != baseHash {
-		return adewire.WorkflowEntry{}, fmt.Errorf("%w: the file changed since it was loaded", ErrConflict)
+		return fmt.Errorf("%w: the file changed since it was loaded", ErrConflict)
 	}
 	switch {
 	case err == nil:
 		if err := yaml.Unmarshal(src, &doc); err != nil {
-			return adewire.WorkflowEntry{}, invalidf("fix the YAML error on line %d first", yamlErrLineOf(err))
+			return invalidf("fix the YAML error on line %d first", yamlErrLineOf(err))
 		}
 	case !os.IsNotExist(err):
-		return adewire.WorkflowEntry{}, fmt.Errorf("adeflow: read %s: %w", file, err)
+		return fmt.Errorf("adeflow: read %s: %w", file, err)
 	}
-	out, err := encodeWorkflow(&doc, wf, r.Steps)
+	out, err := encode(&doc)
 	if err != nil {
-		return adewire.WorkflowEntry{}, err
+		return err
 	}
-	if err := fileservice.Host().WriteFile(filepath.Join(r.Dir, file), out, 0o644); err != nil {
-		return adewire.WorkflowEntry{}, err
-	}
-	return r.entry(file, p)
+	return fileservice.Host().WriteFile(p, out, 0o644)
 }
 
 // Import copies a workflow file into the workflows dir as <id>.yaml; an existing target is refused.

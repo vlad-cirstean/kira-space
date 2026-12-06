@@ -2,17 +2,17 @@
 #f adeflow_test.go 015708e27143
 #f docs.go a942657d559b
 #f options.go 2fade7f53268
-#f parse.go 0a37809cb7c9
+#f parse.go 41cc2c263679
 #f reader.go 31436e7bfca3
 #f refs.go 332e3c2658c0
 #f rename.go 45e77a9146a4
 #f rename_test.go 3c938c5f4f19
 #f rules_test.go 733d43e4a22d
 #f snapshot.go 542276c119db
-#f steps.go 9e566dbcf282
+#f steps.go 30495e87d46a
 #f steps_test.go 3977d0e7b0d9
 #f stepusers.go 9979320ab83a
-#f writer.go c8cfc3e1b974
+#f writer.go eddfef46861e
 #f writer_ref.go f809bf1e7a81
 #f writer_test.go f6cdb6d6ccb4
 -	TestParse_designSamples	adeflow_test.go:12	s	3d8820f1d185	TestParse_designSamples(t *testing.T)
@@ -37,42 +37,42 @@ list.config.child-keys	childKeys	options.go:90	F	ad5af2fe575b	Lists option keys 
 search.config.option	optionFor	options.go:128	F	d877d818024e	Finds the option for a path; panics when missing.
 format.string.one-of	oneOf	options.go:137	G	dddeb6241b19	Joins values as 'a, b or c'.
 -	Parse	parse.go:37	d	529d069e6f8a	Parse(src []byte) (adewire.Workflow, *adewire.WorkflowError); Parse decodes and validates one workflow file; the Reader
-parse.yaml.workflow	ParseWith	parse.go:44	F	e8f22f8778eb	Parses and validates workflow YAML with a step library; syntax errors carry the line.
-build.error.first-failure	fail	parse.go:70	G	af417afd416a	Records the first validation error with node line and prefix; later ones ignored.
-parse.yaml.mapping-fields	fields	parse.go:82	G	265e03378fa5	Maps a YAML mapping's keys to value nodes, rejecting duplicates and keys not allowed.
-parse.yaml.string-field	str	parse.go:111	G	62c21a2372da	Reads a string scalar field, failing when missing-but-required or not a string.
--	failMissing	parse.go:135	s	b28e6712cd6e	failMissing(prefix, key string)
-parse.yaml.bool-field	boolean	parse.go:139	G	a594410bfc3d	Reads a boolean scalar field, false when absent; fails on a non-bool.
-parse.yaml.workflow-root	workflow	parse.go:151	F	bdc2ffcd2637	Validates top-level workflow keys, id, name and steps, then resolves routes.
-parse.yaml.workflow-step	step	parse.go:200	F	a82c3a97541c	Validates one step mapping by kind into a workflow step with result nodes.
-parse.yaml.step-extras	stepExtras	parse.go:274	F	a61ee37fbb5c	Reads step settings and db_mcp flag, defaulting db_mcp on for non-script steps.
-validate.template.outside-repo-vars	outsideVars	parse.go:287	F	01f8fce52754	Rejects {repo} and {branch} in an outside-repo step's prompt or command.
-validate.yaml.step-head	stepHead	parse.go:300	F	02e276e19cf5	Validates step id pattern and uniqueness, name and kind.
-parse.yaml.manual-step	manualStep	parse.go:327	F	e347f33bf08a	Reads session, outside_repo, prompt, sandbox and settings keys of a session step.
--	manualDbMcp	parse.go:373	s	ea9fc5b20eb8	manualDbMcp(step *adewire.WorkflowStep, sm map[string]*yaml.Node, sp string)
--	agent	parse.go:386	s	84a245ab0d9f	agent(sm map[string]*yaml.Node, sp string) string
-validate.id.step-status	status	parse.go:399	F	d88d21e07972	Reads a step's status id, checking pattern and length only.
--	scriptResults	parse.go:410	s	bd7d1a57f773	scriptResults(rn *resultNodes, sp string)
-validate.number.max-returns	maxReturns	parse.go:420	F	3196ce41b31d	Reads max_returns within kind-specific bounds, defaulting by review kind.
-validate.enum.before	before	parse.go:439	F	a2f3761baea1	Reads the before key, defaulting and checking it is an allowed value.
--	agentBody	parse.go:450	s	6fa70472eb54	agentBody(sm map[string]*yaml.Node, sp string, step *adewire.WorkflowStep)
-parse.yaml.sandbox	sandbox	parse.go:478	F	d1bf71b53f4e	Parses a step sandbox block with mode, paths and network flags.
-parse.yaml.agent-settings	settings	parse.go:507	F	f4fbe33b3ef6	Parses per-agent settings against the stage catalog, rejecting unknown keys.
-search.yaml.unknown-key	unknownKey	parse.go:568	G	b066f406daf7	Returns the first mapping key not in the allowed list, nil when none.
-validate.path.sandbox-paths	sandboxPaths	parse.go:577	F	22a6f1a7182e	Reads a sandbox path list, rejecting non-strings and protected paths.
-match.path.protected-sandbox	protectedSandboxPath	parse.go:615	F	d1798e5d4993	Reports whether a path is root, home, an ancestor, an agent config or keychain path.
-match.path.protected-home	protectedAbsoluteHome	parse.go:631	F	0f4f732f4ced	Catches absolute spellings of protected home, Library and keychain paths.
--	truncate	parse.go:645	s	6447c2b97a80	truncate(s string, n int) string
--	reviewConfig	parse.go:652	s	507846657ed0	reviewConfig(n *yaml.Node, sp string, candidates map[string]bool) *adewire.ReviewStepConfig
-parse.yaml.step-params	stepParams	parse.go:679	F	e3d3a24561be	Reads a smart step's params mapping of names to scalar or list values.
-parse.yaml.scalar-values	scalarValues	parse.go:709	G	74680ab598c3	Returns a node's text values: one scalar or a sequence of scalars; false otherwise.
-validate.enum.runs-on	runsOn	parse.go:728	F	440b5b6b7d15	Checks runs_on is once, each repo or only <repo>, syntax only.
-validate.duration.step-timeout	timeout	parse.go:743	F	13257b96cb4b	Checks a timeout parses as a positive duration up to 24h.
-parse.yaml.allowed-tools	allowedTools	parse.go:755	F	1061945feac3	Reads a step's allowed_tools list of non-empty strings.
-parse.yaml.step-results	results	parse.go:794	F	bf7f66eff2b8	Validates a step's 1..max results with unique ids, ok flag and route.
-resolve.id.result-routes	resolveRoutes	parse.go:842	F	34f46afb269c	Checks every result route against workflow step ids and marks returns.
-resolve.id.step-routes	resolveStepRoutes	parse.go:860	F	6449c8b7351a	Validates one step's result routes: next, end, stop or an earlier/later step id.
-select.yaml.node-fallback	cmpNode	parse.go:897	G	94cb9883c7e8	Returns the node, or the fallback when nil.
+parse.yaml.workflow	ParseWith	parse.go:44	F	5879b3181b4e	Parses and validates workflow YAML with a step library; syntax errors carry the line.
+build.error.first-failure	fail	parse.go:66	G	af417afd416a	Records the first validation error with node line and prefix; later ones ignored.
+parse.yaml.mapping-fields	fields	parse.go:78	G	265e03378fa5	Maps a YAML mapping's keys to value nodes, rejecting duplicates and keys not allowed.
+parse.yaml.string-field	str	parse.go:107	G	62c21a2372da	Reads a string scalar field, failing when missing-but-required or not a string.
+-	failMissing	parse.go:131	s	b28e6712cd6e	failMissing(prefix, key string)
+parse.yaml.bool-field	boolean	parse.go:135	G	a594410bfc3d	Reads a boolean scalar field, false when absent; fails on a non-bool.
+parse.yaml.workflow-root	workflow	parse.go:147	F	bdc2ffcd2637	Validates top-level workflow keys, id, name and steps, then resolves routes.
+parse.yaml.workflow-step	step	parse.go:196	F	a82c3a97541c	Validates one step mapping by kind into a workflow step with result nodes.
+parse.yaml.step-extras	stepExtras	parse.go:270	F	a61ee37fbb5c	Reads step settings and db_mcp flag, defaulting db_mcp on for non-script steps.
+validate.template.outside-repo-vars	outsideVars	parse.go:283	F	01f8fce52754	Rejects {repo} and {branch} in an outside-repo step's prompt or command.
+validate.yaml.step-head	stepHead	parse.go:296	F	02e276e19cf5	Validates step id pattern and uniqueness, name and kind.
+parse.yaml.manual-step	manualStep	parse.go:323	F	e347f33bf08a	Reads session, outside_repo, prompt, sandbox and settings keys of a session step.
+-	manualDbMcp	parse.go:369	s	ea9fc5b20eb8	manualDbMcp(step *adewire.WorkflowStep, sm map[string]*yaml.Node, sp string)
+-	agent	parse.go:382	s	84a245ab0d9f	agent(sm map[string]*yaml.Node, sp string) string
+validate.id.step-status	status	parse.go:395	F	d88d21e07972	Reads a step's status id, checking pattern and length only.
+-	scriptResults	parse.go:406	s	bd7d1a57f773	scriptResults(rn *resultNodes, sp string)
+validate.number.max-returns	maxReturns	parse.go:416	F	3196ce41b31d	Reads max_returns within kind-specific bounds, defaulting by review kind.
+validate.enum.before	before	parse.go:435	F	a2f3761baea1	Reads the before key, defaulting and checking it is an allowed value.
+-	agentBody	parse.go:446	s	6fa70472eb54	agentBody(sm map[string]*yaml.Node, sp string, step *adewire.WorkflowStep)
+parse.yaml.sandbox	sandbox	parse.go:474	F	d1bf71b53f4e	Parses a step sandbox block with mode, paths and network flags.
+parse.yaml.agent-settings	settings	parse.go:503	F	f4fbe33b3ef6	Parses per-agent settings against the stage catalog, rejecting unknown keys.
+search.yaml.unknown-key	unknownKey	parse.go:564	G	b066f406daf7	Returns the first mapping key not in the allowed list, nil when none.
+validate.path.sandbox-paths	sandboxPaths	parse.go:573	F	22a6f1a7182e	Reads a sandbox path list, rejecting non-strings and protected paths.
+match.path.protected-sandbox	protectedSandboxPath	parse.go:611	F	d1798e5d4993	Reports whether a path is root, home, an ancestor, an agent config or keychain path.
+match.path.protected-home	protectedAbsoluteHome	parse.go:627	F	0f4f732f4ced	Catches absolute spellings of protected home, Library and keychain paths.
+-	truncate	parse.go:641	s	6447c2b97a80	truncate(s string, n int) string
+-	reviewConfig	parse.go:648	s	507846657ed0	reviewConfig(n *yaml.Node, sp string, candidates map[string]bool) *adewire.ReviewStepConfig
+parse.yaml.step-params	stepParams	parse.go:675	F	e3d3a24561be	Reads a smart step's params mapping of names to scalar or list values.
+parse.yaml.scalar-values	scalarValues	parse.go:705	G	74680ab598c3	Returns a node's text values: one scalar or a sequence of scalars; false otherwise.
+validate.enum.runs-on	runsOn	parse.go:724	F	440b5b6b7d15	Checks runs_on is once, each repo or only <repo>, syntax only.
+validate.duration.step-timeout	timeout	parse.go:739	F	13257b96cb4b	Checks a timeout parses as a positive duration up to 24h.
+parse.yaml.allowed-tools	allowedTools	parse.go:751	F	1061945feac3	Reads a step's allowed_tools list of non-empty strings.
+parse.yaml.step-results	results	parse.go:790	F	bf7f66eff2b8	Validates a step's 1..max results with unique ids, ok flag and route.
+resolve.id.result-routes	resolveRoutes	parse.go:838	F	34f46afb269c	Checks every result route against workflow step ids and marks returns.
+resolve.id.step-routes	resolveStepRoutes	parse.go:856	F	6449c8b7351a	Validates one step's result routes: next, end, stop or an earlier/later step id.
+select.yaml.node-fallback	cmpNode	parse.go:893	G	94cb9883c7e8	Returns the node, or the fallback when nil.
 load.config.workflow-folder	folder	reader.go:53	F	22c5d057eeb9	Lazily builds the workflows config folder with decoder and projection.
 -	lookup	reader.go:67	s	70916dc56f32	lookup() StepLookup
 -	decode	reader.go:69	s	758fc07e021a	decode(file string, src []byte) (adewire.Workflow, *configfs.Problem)
@@ -158,14 +158,14 @@ resolve.config.step-lookup	lookup	steps.go:142	F	6239cf00f7e2	Returns the librar
 read.file.step-yaml	ReadYaml	steps.go:173	F	1c9f95d52b85	Reads one library step file's raw text and hash.
 validate.yaml.step-source	ValidateStepYaml	steps.go:188	F	f2cfe2d1cc43	Parses step source text and returns the step or its error.
 save.file.step-yaml	SaveYaml	steps.go:196	F	53fcf770e609	Writes raw step YAML up to 1 MiB under the write lock, valid or not.
--	Save	steps.go:214	d	8f914e94ee8f	Save(file, baseHash string, st adewire.WorkflowStep) (adewire.StepEntry, error); Save rewrites the file from the structu
-save.file.new-library-step	New	steps.go:249	F	2e4ca7abdb8f	Creates a library step file under a free slug stem, optionally copying a step.
-build.record.new-step-body	newStepBody	steps.go:273	F	2dd173516c68	Builds a new step body by kind or as the library form of a source step.
-build.record.step-defaults	withTimeout	steps.go:290	F	af2232e9bb8b	Applies default timeout, before, max returns, sandbox and db_mcp to a step.
-normalize.record.library-form	libraryForm	steps.go:301	F	fb894f9cc6ca	Strips workflow-only fields from a step so it fits a library file.
-delete.file.library-step	Delete	steps.go:323	F	565e3464eb53	Removes one library step file under the write lock.
--	entry	steps.go:339	s	c5890c03ada1	entry(file string) (adewire.StepEntry, error)
-encode.yaml.step	encodeStep	steps.go:349	F	9f4e0fd7a38d	Applies a step onto a YAML doc, encodes, and refuses output that does not re-parse.
+save.yaml.library-step	Save	steps.go:214	F	334d41fd8e3b	Rewrites a library step file from the structured step, keeping comments and key order
+save.file.new-library-step	New	steps.go:232	F	2e4ca7abdb8f	Creates a library step file under a free slug stem, optionally copying a step.
+build.record.new-step-body	newStepBody	steps.go:256	F	2dd173516c68	Builds a new step body by kind or as the library form of a source step.
+build.record.step-defaults	withTimeout	steps.go:273	F	af2232e9bb8b	Applies default timeout, before, max returns, sandbox and db_mcp to a step.
+normalize.record.library-form	libraryForm	steps.go:284	F	fb894f9cc6ca	Strips workflow-only fields from a step so it fits a library file.
+delete.file.library-step	Delete	steps.go:306	F	565e3464eb53	Removes one library step file under the write lock.
+-	entry	steps.go:322	s	c5890c03ada1	entry(file string) (adewire.StepEntry, error)
+encode.yaml.step	encodeStep	steps.go:332	F	9f4e0fd7a38d	Applies a step onto a YAML doc, encodes, and refuses output that does not re-parse.
 build.fixture.library-reader	libReader	steps_test.go:34	F	cdf73739c832	Builds a reader with a temp step library seeded from files.
 parse.yaml.reference-items	parseRef	steps_test.go:49	F	9986a8588fb9	Test helper validating a workflow head plus items through the reader.
 -	TestReference_resolve	steps_test.go:58	s	9b92a23d4832	TestReference_resolve(t *testing.T)
@@ -185,42 +185,43 @@ build.error.invalid	invalidf	writer.go:29	F	6b1b7eb1b39f	Formats a message wrapp
 validate.path.workflow-file	path	writer.go:40	F	f8e017767c2e	Checks the file name pattern and joins it to the workflows dir.
 read.file.workflow-yaml	ReadYaml	writer.go:48	F	ddec92535a04	Reads one workflow file's raw text and hash.
 save.file.workflow-yaml	SaveYaml	writer.go:65	F	55a302e7e806	Writes raw workflow YAML up to 1 MiB, valid or not, under the write lock.
-save.file.workflow	Save	writer.go:83	F	43e8947540e9	Rewrites a workflow file from structured data, keeping comments, key order and styles.
-copy.file.import-workflow	Import	writer.go:117	F	24c97d3d6f37	Copies a valid workflow file into the dir as <id>.yaml; refuses existing target.
-save.file.new-workflow	New	writer.go:153	F	197e4f5e03d3	Creates a minimal one-step manual workflow under a free slug file name.
-load.record.workflow-entry	entry	writer.go:179	F	0c9481ef0286	Reloads a just-written workflow file entry; errors if it vanished.
-format.path.slug	slug	writer.go:189	F	bbbbce3f62dc	Lowercases and dash-joins text to a slug of at most 60 chars, else fallback.
-parse.error.yaml-line	yamlErrLineOf	writer.go:200	G	62ac46210aa4	Extracts the line number from a YAML error message, 0 when absent.
-encode.yaml.workflow	encodeWorkflow	writer.go:211	F	c09cea433914	Applies a workflow onto a YAML doc, encodes, and refuses output that does not re-parse.
-search.yaml.mapping-key	find	writer.go:245	G	bd3e33a77cc6	Returns index and value node of a key in a mapping, -1 when absent.
-patch.yaml.ordered-put	put	writer.go:254	G	691912f5bccb	Sets a key's value, inserting a new key at its position in a key order.
-build.yaml.scalar	newScalar	writer.go:274	G	746d341c452a	Builds a scalar node of kind bool, int, block or text.
-compare.yaml.scalar	sameScalar	writer.go:288	G	d6c0555cc10e	Reports whether a node is a scalar equal to the wanted value for its kind.
-patch.yaml.set-scalar	setScalar	writer.go:302	G	22bf4e23a6a7	Updates a key to a value, leaving an equal node untouched; optionally adds missing.
-build.yaml.scalar-list	scalarList	writer.go:329	G	26f10eca84e3	Builds a string sequence node, flow style when empty.
-patch.yaml.set-list	setList	writer.go:340	G	8f3cda242f5e	Updates a key's string list, keeping the node when equal; adds when non-empty.
-select.yaml.item-id	itemID	writer.go:362	F	53d46d4f43ab	Returns a step item's id, else its library reference.
-sync.yaml.sequence-items	syncItems	writer.go:377	F	e8f01c9d4885	Rebuilds a sequence for ids, reusing nodes matched by id and adding fresh mappings.
-patch.yaml.apply-workflow	applyWorkflow	writer.go:405	F	629af6b01553	Writes a workflow's id, name and steps or references onto a YAML root.
-patch.yaml.apply-step	applyStep	writer.go:428	F	2e5d73773a63	Writes one step's keys for its kind and removes other kinds' keys.
-normalize.record.review-default	defaultReview	writer.go:497	F	19bfae0e2f8c	Returns the review config, defaulting to send-to-implementer when nil.
--	applyDbMcp	writer.go:504	s	2bfe745315e2	applyDbMcp(m *yaml.Node, on bool)
--	applyOutside	writer.go:512	s	b00cb031895f	applyOutside(m *yaml.Node, outside bool)
-patch.yaml.apply-sandbox	applySandbox	writer.go:521	F	094a9ce0ec11	Writes a step's sandbox block, or removes it when default.
--	applyAgent	writer.go:552	s	cdc5649cd759	applyAgent(m *yaml.Node, agent string)
-patch.yaml.apply-settings	applySettings	writer.go:562	F	1ffa98a16b5d	Writes a step's settings block in catalog order, or removes it when none set.
-match.setting.any-stage-setting	anyStageSetting	writer.go:581	F	cf9b441c9a56	Reports whether any catalog stage setting has a value.
-patch.yaml.provider-settings	applyProviderSettings	writer.go:592	F	04c4c8779d1c	Writes one provider's settings in catalog key order, dropping empty ones.
--	applyReview	writer.go:624	d	6f700af991dc	applyReview(m *yaml.Node, r adewire.ReviewStepConfig); applyReview writes a review step's block; an all-default block is
-patch.yaml.apply-results	applyResults	writer.go:645	F	64d6ab5aaa64	Writes max_returns when non-default and results when non-default or present.
--	nodeResults	writer.go:671	s	a90e5be49117	nodeResults(n *yaml.Node) []adewire.StepResult
-compare.record.step-results	sameResults	writer.go:696	F	b8a67cdac211	Compares step results by id, ok, description and defaulted route.
-patch.yaml.apply-result	applyResult	writer.go:702	F	18b060d20956	Writes one result's id, ok, description and non-default next.
-delete.yaml.drop-keys	dropKeys	writer.go:717	G	6443185a670a	Removes the given keys from a mapping node.
-patch.yaml.step-params	setParams	writer.go:727	F	9c0fdfd26eb7	Writes smart step params: scalar for one value, list for more; existing keys keep place.
--	sameParam	writer.go:768	s	a584082f7a58	sameParam(n *yaml.Node, vals []string) bool
-select.string.default	defaultStr	writer.go:773	G	3e090244c4fa	Returns the value, or the default when empty.
-filter.yaml.drop-others	dropOthers	writer.go:780	G	414c18612f24	Removes mapping keys not in the keep set.
+save.file.workflow	Save	writer.go:83	F	49ab1544ccd8	Rewrites a workflow file from structured data, keeping comments, key order and styles.
+save.yaml.workflow-doc	rewriteDoc	writer.go:100	F	52762bbd3241	Rewrites a workflow YAML file from its node tree after a base-hash conflict check
+copy.file.import-workflow	Import	writer.go:122	F	24c97d3d6f37	Copies a valid workflow file into the dir as <id>.yaml; refuses existing target.
+save.file.new-workflow	New	writer.go:158	F	197e4f5e03d3	Creates a minimal one-step manual workflow under a free slug file name.
+load.record.workflow-entry	entry	writer.go:184	F	0c9481ef0286	Reloads a just-written workflow file entry; errors if it vanished.
+format.path.slug	slug	writer.go:194	F	bbbbce3f62dc	Lowercases and dash-joins text to a slug of at most 60 chars, else fallback.
+parse.error.yaml-line	yamlErrLineOf	writer.go:205	G	62ac46210aa4	Extracts the line number from a YAML error message, 0 when absent.
+encode.yaml.workflow	encodeWorkflow	writer.go:216	F	c09cea433914	Applies a workflow onto a YAML doc, encodes, and refuses output that does not re-parse.
+search.yaml.mapping-key	find	writer.go:250	G	bd3e33a77cc6	Returns index and value node of a key in a mapping, -1 when absent.
+patch.yaml.ordered-put	put	writer.go:259	G	691912f5bccb	Sets a key's value, inserting a new key at its position in a key order.
+build.yaml.scalar	newScalar	writer.go:279	G	746d341c452a	Builds a scalar node of kind bool, int, block or text.
+compare.yaml.scalar	sameScalar	writer.go:293	G	d6c0555cc10e	Reports whether a node is a scalar equal to the wanted value for its kind.
+patch.yaml.set-scalar	setScalar	writer.go:307	G	22bf4e23a6a7	Updates a key to a value, leaving an equal node untouched; optionally adds missing.
+build.yaml.scalar-list	scalarList	writer.go:334	G	26f10eca84e3	Builds a string sequence node, flow style when empty.
+patch.yaml.set-list	setList	writer.go:345	G	8f3cda242f5e	Updates a key's string list, keeping the node when equal; adds when non-empty.
+select.yaml.item-id	itemID	writer.go:367	F	53d46d4f43ab	Returns a step item's id, else its library reference.
+sync.yaml.sequence-items	syncItems	writer.go:382	F	e8f01c9d4885	Rebuilds a sequence for ids, reusing nodes matched by id and adding fresh mappings.
+patch.yaml.apply-workflow	applyWorkflow	writer.go:410	F	629af6b01553	Writes a workflow's id, name and steps or references onto a YAML root.
+patch.yaml.apply-step	applyStep	writer.go:433	F	2e5d73773a63	Writes one step's keys for its kind and removes other kinds' keys.
+normalize.record.review-default	defaultReview	writer.go:502	F	19bfae0e2f8c	Returns the review config, defaulting to send-to-implementer when nil.
+-	applyDbMcp	writer.go:509	s	2bfe745315e2	applyDbMcp(m *yaml.Node, on bool)
+-	applyOutside	writer.go:517	s	b00cb031895f	applyOutside(m *yaml.Node, outside bool)
+patch.yaml.apply-sandbox	applySandbox	writer.go:526	F	094a9ce0ec11	Writes a step's sandbox block, or removes it when default.
+-	applyAgent	writer.go:557	s	cdc5649cd759	applyAgent(m *yaml.Node, agent string)
+patch.yaml.apply-settings	applySettings	writer.go:567	F	1ffa98a16b5d	Writes a step's settings block in catalog order, or removes it when none set.
+match.setting.any-stage-setting	anyStageSetting	writer.go:586	F	cf9b441c9a56	Reports whether any catalog stage setting has a value.
+patch.yaml.provider-settings	applyProviderSettings	writer.go:597	F	04c4c8779d1c	Writes one provider's settings in catalog key order, dropping empty ones.
+-	applyReview	writer.go:629	d	6f700af991dc	applyReview(m *yaml.Node, r adewire.ReviewStepConfig); applyReview writes a review step's block; an all-default block is
+patch.yaml.apply-results	applyResults	writer.go:650	F	64d6ab5aaa64	Writes max_returns when non-default and results when non-default or present.
+-	nodeResults	writer.go:676	s	a90e5be49117	nodeResults(n *yaml.Node) []adewire.StepResult
+compare.record.step-results	sameResults	writer.go:701	F	b8a67cdac211	Compares step results by id, ok, description and defaulted route.
+patch.yaml.apply-result	applyResult	writer.go:707	F	18b060d20956	Writes one result's id, ok, description and non-default next.
+delete.yaml.drop-keys	dropKeys	writer.go:722	G	6443185a670a	Removes the given keys from a mapping node.
+patch.yaml.step-params	setParams	writer.go:732	F	9c0fdfd26eb7	Writes smart step params: scalar for one value, list for more; existing keys keep place.
+-	sameParam	writer.go:773	s	a584082f7a58	sameParam(n *yaml.Node, vals []string) bool
+select.string.default	defaultStr	writer.go:778	G	3e090244c4fa	Returns the value, or the default when empty.
+filter.yaml.drop-others	dropOthers	writer.go:785	G	414c18612f24	Removes mapping keys not in the keep set.
 resolve.record.referenced-steps	referencedSteps	writer_ref.go:19	F	9994864ffd8b	Resolves each workflow reference's library step; nil for inline, error when missing.
 patch.yaml.apply-ref	applyRef	writer_ref.go:39	F	79f3066acb30	Writes a reference item: step, differing id, and only keys differing from the library.
 diff.yaml.ref-overrides	refOverrides	writer_ref.go:60	F	2316e51473aa	Lists keys where a step differs from its library step, with routes and review overrides.

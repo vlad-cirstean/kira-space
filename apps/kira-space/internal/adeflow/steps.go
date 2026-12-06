@@ -221,24 +221,7 @@ func (l *StepLibrary) Save(file, baseHash string, st adewire.WorkflowStep) (adew
 	}
 	l.wmu.Lock()
 	defer l.wmu.Unlock()
-	var doc yaml.Node
-	src, err := fileservice.Host().ReadFile(p)
-	if baseHash != "" && configfs.TextHash(src) != baseHash {
-		return adewire.StepEntry{}, fmt.Errorf("%w: the file changed since it was loaded", ErrConflict)
-	}
-	switch {
-	case err == nil:
-		if err := yaml.Unmarshal(src, &doc); err != nil {
-			return adewire.StepEntry{}, invalidf("fix the YAML error on line %d first", yamlErrLineOf(err))
-		}
-	case !os.IsNotExist(err):
-		return adewire.StepEntry{}, fmt.Errorf("adeflow: read %s: %w", file, err)
-	}
-	out, err := encodeStep(&doc, st)
-	if err != nil {
-		return adewire.StepEntry{}, err
-	}
-	if err := fileservice.Host().WriteFile(p, out, 0o644); err != nil {
+	if err := rewriteDoc(p, file, baseHash, func(doc *yaml.Node) ([]byte, error) { return encodeStep(doc, st) }); err != nil {
 		return adewire.StepEntry{}, err
 	}
 	return l.entry(file)
