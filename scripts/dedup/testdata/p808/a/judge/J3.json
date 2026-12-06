@@ -1,0 +1,527 @@
+[
+ {
+  "entry": "J3-01",
+  "fit": "fit",
+  "why": "flowharness.Mask re-exports flowtest.Mask (flowharness/contract.go:18, internal/flowtest/contract.go:58) which masks a key at any depth; the existing list_connections pin already uses Mask(\"id\") (dbmcpflow/timeout_test.go:297)."
+ },
+ {
+  "entry": "J3-02",
+  "fit": "fit",
+  "why": "flowtest.Contract reads <scenario>.json, writes the key when EnvContract==\"write\" and diffs otherwise (internal/flowtest/contract.go:88-127); flowharness App.Contract wraps it with the temp-dir replacements (flowharness/contract.go:26-47)."
+ },
+ {
+  "entry": "J3-03",
+  "fit": "fit",
+  "why": "newRig boots flowharness.New and opens a git stream (gitflow/helpers_test.go:27-31); same rig the worktree tests use (worktree_state_test.go:244)."
+ },
+ {
+  "entry": "J3-04",
+  "fit": "fit",
+  "why": "The decode target is gitpreflight.WorktreeRemovePreflight, which ClassifyWorktreeRemove builds with Verdict blocked/dirty/clean, Blockers (locked carries Reason) and ConfirmToken=basename (gitpreflight/worktree.go:186-217); wtRemovePreflight already decodes into it (worktree_state_test.go:138-140)."
+ },
+ {
+  "entry": "J3-05",
+  "fit": "fit",
+  "why": "runWorktreeRemove sends {kind:'worktreeRemove', path, force: confirmToken !== undefined, confirmToken} (packages/git-ui/src/state/ops.ts:1158-1164), the exact op.run payload the flow test can mirror."
+ },
+ {
+  "entry": "J3-06",
+  "fit": "fit",
+  "why": "App.NewBare creates an empty bare repo under Work (flowharness/harness.go:579-582, BareRemote gitrepo.go:207-216)."
+ },
+ {
+  "entry": "J3-07",
+  "fit": "fit",
+  "why": "wtRemovePreflight calls preflight.worktreeRemove and decodes WorktreeRemovePreflight (worktree_state_test.go:138-140)."
+ },
+ {
+  "entry": "J3-08",
+  "fit": "fit",
+  "why": "newFixture boots the app, creates an MCP-enabled SQLite connection, enables the DB MCP server and parses its URL (dbmcpflow/mcp_test.go:57-93); timeout tests already build on it (timeout_test.go:235-241)."
+ },
+ {
+  "entry": "J3-09",
+  "fit": "unfit",
+  "why": "StackCancelRestackResult is stack.cancelRestack's result (gitrpc/wire.go:934-939). remote.cancel's own wire type is RemoteCancelResult (wire.go:395-400), which existing tests decode it into (gitflow/matrix_test.go:73). The JSON shape matches, but the wrong contract type is named for the assertion."
+ },
+ {
+  "entry": "J3-10",
+  "fit": "fit",
+  "why": "model.McpStatementTimeoutDefault = 10 (storage/model/connection.go:150-153), the value the per-engine test gives each created connection (dbmcpflow/timeout_test.go:243-249) and that the want table expects (timeout_test.go:272)."
+ },
+ {
+  "entry": "J3-11",
+  "fit": "fit",
+  "why": "asyncFetch sends remote.run with RemoteRunParams{RepoID, RemoteOpParams: fetchOp} (gitflow/matrix_test.go:221-229), so fetchOp passes cleanly as the argument to a generalized asyncRemote."
+ },
+ {
+  "entry": "J3-12",
+  "fit": "fit",
+  "why": "Bare.PushFrom adds origin if missing and pushes every branch (flowharness/gitrepo.go:238-244); TestHTTPRemoteCredentialPrompt seeds the same way (credential_test.go:114-115)."
+ },
+ {
+  "entry": "J3-13",
+  "fit": "fit",
+  "why": "Repo.Commit writes files, stages and commits on the current branch and returns the sha (flowharness/gitrepo.go:92-101); a tmp branch also needs Branch/Checkout from the same file (gitrepo.go:104-116)."
+ },
+ {
+  "entry": "J3-14",
+  "fit": "fit",
+  "why": "routed(kind, ref) builds a RoutedPrompt with id kind:ref (packages/workbench/src/testing/ui/prompts.ts:7-22); git-credential-relay.spec.ts:27 uses routed('git-credential','req-1')."
+ },
+ {
+  "entry": "J3-15",
+  "fit": "fit",
+  "why": "newRemotePair seeds, makes a bare and clones x and y (gitflow/remote_test.go:21-31). Its origin is a file path, so the plan must still point x at the smartHTTP URL with remote set-url, as credential_test.go:119 does."
+ },
+ {
+  "entry": "J3-16",
+  "fit": "fit",
+  "why": "Repo.Write writes a file without staging (flowharness/gitrepo.go:80-89); the worktree test dirties a linked worktree exactly this way (worktree_state_test.go:290)."
+ },
+ {
+  "entry": "J3-17",
+  "fit": "fit",
+  "why": "blockerKinds maps blockers to kinds (worktree_state_test.go:143-149); the remove preflight emits a 'locked' blocker with Reason (gitpreflight/worktree.go:143-144)."
+ },
+ {
+  "entry": "J3-18",
+  "fit": "fit",
+  "why": "prepareWorktreeRemove re-runs the preflight, refuses blocked, returns ConfirmationRequired unless op.ConfirmToken equals pf.ConfirmToken, then forces (gitsession/worktree.go:379-397)."
+ },
+ {
+  "entry": "J3-19",
+  "fit": "fit",
+  "why": "gitrpc.RemoteRunParams{RepoID; embedded gitsession.RemoteOpParams} (gitrpc/wire.go:385-388) is remote.run's request; asyncFetch and rig.remote send it (matrix_test.go:225, helpers_test.go:156)."
+ },
+ {
+  "entry": "J3-20",
+  "fit": "unfit",
+  "why": "remote.cancel cannot cancel a deleteRemoteBranch. runPushFamily is never killable (gitsession/remote.go:416-417, 474-475), and only fetch/pull call setKillable(true) (remote.go:413, 545). opSlot.tryCancel returns false when the op is not killable (opslot.go:51-58). Cancelling the prompt is GitCredentialService.Provide with a nil Secret (bridge/gitcredential.go:46-59)."
+ },
+ {
+  "entry": "J3-21",
+  "fit": "fit",
+  "why": "Generic call[T] sends any method through MustRequest and decodes T (gitflow/helpers_test.go:34-39); preflight.worktreeAdd takes PreflightWorktreeAddParams (gitrpc/wire.go:894-900)."
+ },
+ {
+  "entry": "J3-22",
+  "fit": "fit",
+  "why": "discardRemove calls runWorktreeRemove(path, preflight.confirmToken) (packages/git-ui/src/components/WorktreeList.vue:99-104), so the token comes from the server preflight, which is the payload a flow test mirrors."
+ },
+ {
+  "entry": "J3-23",
+  "fit": "fit",
+  "why": "mustOp runs op.run and fails unless OK (gitflow/helpers_test.go:132-139)."
+ },
+ {
+  "entry": "J3-24",
+  "fit": "fit",
+  "why": "newRig = flowharness.New + OpenGitStream (gitflow/helpers_test.go:27-31); OpenGitStream gives the stream its own window connection, whose credential prompts reach the relay (TestCredentialPrompt, complete_test.go:88-130)."
+ },
+ {
+  "entry": "J3-25",
+  "fit": "fit",
+  "why": "Repo.Git/GitErr run git in the repo (flowharness/gitrepo.go:64-77); the bare has its own Bare.Git (gitrepo.go:219-226) for remote ref reads."
+ },
+ {
+  "entry": "J3-26",
+  "fit": "fit",
+  "why": "text() concatenates the result's TextContent (dbmcpflow/mcp_test.go:105-113); the existing test decodes the contract payload from text(res) (timeout_test.go:295-297)."
+ },
+ {
+  "entry": "J3-27",
+  "fit": "fit",
+  "why": "Bare.Git runs git in the bare repo and fails on error (flowharness/gitrepo.go:219-226); http.receivepack is set exactly this way in credential_test.go:116."
+ },
+ {
+  "entry": "J3-28",
+  "fit": "fit",
+  "why": "smartHTTP serves git-http-backend behind basic auth, counts 401 challenges and returns the URL (gitflow/credential_test.go:21-46)."
+ },
+ {
+  "entry": "J3-29",
+  "fit": "fit",
+  "why": "flowharness.Mask re-exports flowtest.Mask, which masks named keys at any depth (flowharness/contract.go:17-21, internal/flowtest/contract.go); git contracts already mask sha fields this way (gitflow/remote_test.go:283)."
+ },
+ {
+  "entry": "J3-30",
+  "fit": "fit",
+  "why": "rig.open returns the RepoSummary from repo.open, including RepoID (gitflow/helpers_test.go:41-53)."
+ },
+ {
+  "entry": "J3-31",
+  "fit": "fit",
+  "why": "rig.op returns OpResult without failing (gitflow/helpers_test.go:127-130); the unconfirmed dirty remove is asserted this way (worktree_state_test.go:410-412)."
+ },
+ {
+  "entry": "J3-32",
+  "fit": "fit",
+  "why": "newRig = flowharness.New + OpenGitStream (gitflow/helpers_test.go:27-31)."
+ },
+ {
+  "entry": "J3-33",
+  "fit": "fit",
+  "why": "blockerKinds (worktree_state_test.go:143-149) plus the 'locked' blocker with Reason from ClassifyWorktreeRemove (gitpreflight/worktree.go:143-144)."
+ },
+ {
+  "entry": "J3-34",
+  "fit": "fit",
+  "why": "discardRemove passes preflight.confirmToken to runWorktreeRemove, which sets force from token presence (WorktreeList.vue:99-104, ops.ts:1158-1164)."
+ },
+ {
+  "entry": "J3-35",
+  "fit": "fit",
+  "why": "rig.worktrees returns worktree.list's entries (worktree_state_test.go:133-136); a locked entry carries locked.reason, which the UI reads (WorktreeList.vue:557-559)."
+ },
+ {
+  "entry": "J3-36",
+  "fit": "fit",
+  "why": "const prompt is the relay snapshot fixture {requestId, source, repoLabel, prompt, masked} (tests/ui/git-credential-relay.spec.ts:9-15). It is file-local, so it fits only for a cancel test added in that same spec."
+ },
+ {
+  "entry": "J3-37",
+  "fit": "fit",
+  "why": "fixture.session connects with the helper token and registers sess.Close as cleanup (dbmcpflow/mode_test.go:50-58)."
+ },
+ {
+  "entry": "J3-38",
+  "fit": "fit",
+  "why": "App.Contract stores under tests/contract/<scenario>.json with Replace(a.Work, \"<work>\") built in (flowharness/contract.go:26-47)."
+ },
+ {
+  "entry": "J3-39",
+  "fit": "fit",
+  "why": "Generic ptr[T] (dbmcpflow/mcp_test.go:33) is in the same package and already fills Host/Port/Database (timeout_test.go:248-252)."
+ },
+ {
+  "entry": "J3-40",
+  "fit": "fit",
+  "why": "newFixture (dbmcpflow/mcp_test.go:57-93) is the setup every dbmcpflow test uses, including TestDbMcpListConnectionsStatementTimeout (timeout_test.go:236)."
+ },
+ {
+  "entry": "J3-41",
+  "fit": "fit",
+  "why": "requestRemove: preflight, then runWorktreeRemove only on clean, else an inline refusal (WorktreeList.vue:67-76). That is the UI sequence the test mirrors; reference only."
+ },
+ {
+  "entry": "J3-42",
+  "fit": "fit",
+  "why": "Repo.Git runs arbitrary git in the main worktree (flowharness/gitrepo.go:64-71); worktree lock/unlock with a reason is driven this way at worktree_state_test.go:277-282."
+ },
+ {
+  "entry": "J3-43",
+  "fit": "fit",
+  "why": "flowharness.Mask (flowharness/contract.go:17-21) masks named keys at any depth through flowtest.Mask."
+ },
+ {
+  "entry": "J3-44",
+  "fit": "fit",
+  "why": "wtRemovePreflight (worktree_state_test.go:138-140) is the per-path preflight.worktreeRemove call."
+ },
+ {
+  "entry": "J3-45",
+  "fit": "fit",
+  "why": "Repo.Git (flowharness/gitrepo.go:64-71) can run worktree lock and worktree list as the oracle (precedent worktree_state_test.go:277)."
+ },
+ {
+  "entry": "J3-46",
+  "fit": "fit",
+  "why": "routed('git-credential', requestId) builds the router entry (packages/workbench/src/testing/ui/prompts.ts:7-22), the same way git-credential-relay.spec.ts:27 does."
+ },
+ {
+  "entry": "J3-47",
+  "fit": "fit",
+  "why": "text() returns the raw tool text (dbmcpflow/mcp_test.go:105-113), which the timeout test unmarshals into `all` for the contract (timeout_test.go:295-297)."
+ },
+ {
+  "entry": "J3-48",
+  "fit": "fit",
+  "why": "prepareWorktreeRemove: fresh preflight, refuses blocked, ConfirmationRequired on missing or wrong token, force on match (gitsession/worktree.go:379-397)."
+ },
+ {
+  "entry": "J3-49",
+  "fit": "fit",
+  "why": "emitPrompts pushes the router list on promptsChanged (packages/workbench/src/testing/ui/prompts.ts:25-27), so the credential dialog mounts (git-credential-relay.spec.ts:27-28)."
+ },
+ {
+  "entry": "J3-50",
+  "fit": "fit",
+  "why": "mustOp fails the test unless op.run is OK (gitflow/helpers_test.go:132-139)."
+ },
+ {
+  "entry": "J3-51",
+  "fit": "fit",
+  "why": "Provide passes Secret straight to the relay; a nil Secret dismisses (bridge/gitcredential.go:46-59). A dismissed prompt ends the op with an error (credential_test.go:186-194)."
+ },
+ {
+  "entry": "J3-52",
+  "fit": "fit",
+  "why": "IPC.gitCredential 'kira:git:credential' and IPC.gitCredentialProvide 'kira:git:credential:provide' exist (tests/ui/support/ipcChannels.ts:169-170)."
+ },
+ {
+  "entry": "J3-53",
+  "fit": "fit",
+  "why": "answer's body waits for pending[0] and then Provides (gitflow/credential_test.go:49-65). The wait loop extracts cleanly into a nextPrompt helper that answer then calls."
+ },
+ {
+  "entry": "J3-54",
+  "fit": "fit",
+  "why": "asyncFetch's body sends remote.run in a goroutine into a buffered channel (gitflow/matrix_test.go:221-229); parameterizing fetchOp gives asyncRemote, and asyncFetch becomes a one-line wrapper."
+ },
+ {
+  "entry": "J3-55",
+  "fit": "fit",
+  "why": "remoteFailure asserts !OK with Error.Kind == kind and returns the error (gitflow/remote_guard_test.go:25-31)."
+ },
+ {
+  "entry": "J3-56",
+  "fit": "fit",
+  "why": "RemoteOpResult has OK, Error{Kind, Message}, Updates (gitsession/remote.go:63-70)."
+ },
+ {
+  "entry": "J3-57",
+  "fit": "fit",
+  "why": "Repo.Branch, Git and GitErr (flowharness/gitrepo.go:64-77, 104-111) work on a Bare.Clone result, which is a *Repo (gitrepo.go:229-235)."
+ },
+ {
+  "entry": "J3-58",
+  "fit": "fit",
+  "why": "App.Contract (flowharness/contract.go:26-29) is the call that pins the full list_connections payload today (dbmcpflow/timeout_test.go:297)."
+ },
+ {
+  "entry": "J3-59",
+  "fit": "fit",
+  "why": "TestDbMcpListConnectionsStatementTimeout holds the inline list_connections call and decode (timeout_test.go:258-269), the want table (270-294) and the contract pin (295-297). Swapping the call and decode for a helper works, provided raw text stays available for line 296."
+ },
+ {
+  "entry": "J3-60",
+  "fit": "fit",
+  "why": "callTool calls a named MCP tool and t.Fatalf on transport error, returning the result (dbmcpflow/scripts_test.go:53-60). It is in the same package."
+ },
+ {
+  "entry": "J3-61",
+  "fit": "fit",
+  "why": "Provide with nil Secret dismisses the prompt (bridge/gitcredential.go:46-59); precedent credential_test.go:186-194."
+ },
+ {
+  "entry": "J3-62",
+  "fit": "fit",
+  "why": "ptr[T] (dbmcpflow/mcp_test.go:33) is the same helper the per-kind setup already uses (timeout_test.go:248-252)."
+ },
+ {
+  "entry": "J3-63",
+  "fit": "fit",
+  "why": "Repo.GitErr returns the error instead of failing (flowharness/gitrepo.go:73-77), so `rev-parse --verify refs/remotes/origin/tmp` can assert the ref is gone."
+ },
+ {
+  "entry": "J3-64",
+  "fit": "fit",
+  "why": "listViews calls list_connections and decodes into []expensiveListView (dbmcpflow/expensive_test.go:355-377). list_connections renders statementTimeout per connection (dbmcp/render.go:191; timeoutViewOf dbmcp/timeout.go:85-94), so adding a StatementTimeout field works; the rename must update its callers."
+ },
+ {
+  "entry": "J3-65",
+  "fit": "fit",
+  "why": "testx.WaitUntil polls cond until a timeout, then fails (internal/testx/testx.go:18-30); answer uses it on Pending (credential_test.go:52-59)."
+ },
+ {
+  "entry": "J3-66",
+  "fit": "fit",
+  "why": "rig.worktrees (worktree_state_test.go:133-136) returns worktree.list entries before and after removal."
+ },
+ {
+  "entry": "J3-67",
+  "fit": "fit",
+  "why": "RunRemote handles deleteRemoteBranch with params.Branch naming the remote branch directly (gitsession/remote.go:349-358, 494-497), so RemoteOpParams{Kind:\"deleteRemoteBranch\", Remote, Branch} is the right params shape."
+ },
+ {
+  "entry": "J3-68",
+  "fit": "fit",
+  "why": "Repo.Commit makes the base commit (flowharness/gitrepo.go:92-101)."
+ },
+ {
+  "entry": "J3-69",
+  "fit": "fit",
+  "why": "App.NewRepo creates a repo under Work (flowharness/harness.go:573-576), as the package doc example shows (harness.go:8-14)."
+ },
+ {
+  "entry": "J3-70",
+  "fit": "fit",
+  "why": "requestRemove runs the preflight first and calls runWorktreeRemove only when clean (WorktreeList.vue:67-76)."
+ },
+ {
+  "entry": "J3-71",
+  "fit": "fit",
+  "why": "newRig supplies the app and git stream (helpers_test.go:27-31); r.open returns the repo id (helpers_test.go:41-44)."
+ },
+ {
+  "entry": "J3-72",
+  "fit": "fit",
+  "why": "The decode target is gitpreflight.WorktreeAddPreflight, which ClassifyWorktreeAdd builds with Verdict, Blockers, Notes and Routes (gitpreflight/worktree.go:86-140)."
+ },
+ {
+  "entry": "J3-73",
+  "fit": "fit",
+  "why": "testx.WaitUntil (internal/testx/testx.go:18-30) is how existing tests poll GitCredential.Pending (credential_test.go:187)."
+ },
+ {
+  "entry": "J3-74",
+  "fit": "fit",
+  "why": "emitPrompts(page, [routed('git-credential', id)]) routes the prompt to the window (prompts.ts:25-27; git-credential-relay.spec.ts:27)."
+ },
+ {
+  "entry": "J3-75",
+  "fit": "fit",
+  "why": "Bare.Clone returns a *Repo whose origin is the bare (flowharness/gitrepo.go:229-235); the app then opens it with r.open."
+ },
+ {
+  "entry": "J3-76",
+  "fit": "fit",
+  "why": "rig.refs returns refs.list (gitflow/helpers_test.go:159-162), the app's own view of remote-tracking branches."
+ },
+ {
+  "entry": "J3-77",
+  "fit": "fit",
+  "why": "GitCredentialService.Pending returns wire prompts (bridge/gitcredential.go:42-44); 'none left' is asserted with it at credential_test.go:153."
+ },
+ {
+  "entry": "J3-78",
+  "fit": "fit",
+  "why": "fetchOp is asyncFetch's fixed RemoteOpParams (gitflow/matrix_test.go:225), so it can pass to asyncRemote."
+ },
+ {
+  "entry": "J3-79",
+  "fit": "fit",
+  "why": "answerLogin loops over unseen prompts, answers Username with user and the rest with secret, skips the given ids and returns on the secret (gitflow/credential_test.go:70-99), which covers both git versions on retry."
+ },
+ {
+  "entry": "J3-80",
+  "fit": "fit",
+  "why": "smartHTTP: basic-auth git-http-backend with a challenge counter (gitflow/credential_test.go:21-46); pushes need http.receivepack on the bare (credential_test.go:116)."
+ },
+ {
+  "entry": "J3-81",
+  "fit": "fit",
+  "why": "ClassifyWorktreeRemove sets verdict blocked/dirty/clean and ConfirmToken = filepath.Base(path) for dirty (gitpreflight/worktree.go:186-217), which is what the wire returns."
+ },
+ {
+  "entry": "J3-82",
+  "fit": "fit",
+  "why": "App.Contract (flowharness/contract.go:26-29) with key list_connections under dbmcp-statement-timeout is the existing snapshot (dbmcpflow/timeout_test.go:297)."
+ },
+ {
+  "entry": "J3-83",
+  "fit": "fit",
+  "why": "App.Contract stores one key per call in tests/contract/<scenario>.json (flowharness/contract.go:26-47; flowtest.Contract writes doc[key] at internal/flowtest/contract.go:117-118), so six keys under git-worktree work."
+ },
+ {
+  "entry": "J3-84",
+  "fit": "fit",
+  "why": "RunRemote's deleteRemoteBranch path takes params.Branch as the remote branch name (gitsession/remote.go:494-497)."
+ },
+ {
+  "entry": "J3-85",
+  "fit": "fit",
+  "why": "const wait = 20 * time.Second (gitflow/helpers_test.go:111), the package timeout for WaitUntil and select."
+ },
+ {
+  "entry": "J3-86",
+  "fit": "fit",
+  "why": "flowharness.Replace (flowharness/contract.go:20) rewrites a path inside string values; the existing pin uses Replace(f.dbPath, \"/data/mcp.db\") (dbmcpflow/timeout_test.go:297)."
+ },
+ {
+  "entry": "J3-87",
+  "fit": "fit",
+  "why": "emitWailsEvent is exported from mockRuntime (tests/ui/support/mockRuntime.ts:1026) and pushes the relay snapshot on IPC.gitCredential (git-credential-relay.spec.ts:4,26)."
+ },
+ {
+  "entry": "J3-88",
+  "fit": "fit",
+  "why": "App.NewRepo creates the test repo (flowharness/harness.go, doc example at harness.go:8-14); worktree tests use it (worktree_state_test.go:245)."
+ },
+ {
+  "entry": "J3-89",
+  "fit": "fit",
+  "why": "decodeResult[T] fails on IsError or bad JSON and unmarshals text(res) into T (dbmcpflow/scripts_test.go:71-81); list_connections returns a JSON array (timeout_test.go:262-269)."
+ },
+ {
+  "entry": "J3-90",
+  "fit": "fit",
+  "why": "listViews decodes list_connections into []expensiveListView (expensive_test.go:355-377). The payload carries statementTimeout (dbmcp/render.go:191), so a json.RawMessage StatementTimeout field reads it; renaming needs its callers updated."
+ },
+ {
+  "entry": "J3-91",
+  "fit": "fit",
+  "why": "runWorktreeRemove's request {kind, path, force: token present, confirmToken} (ops.ts:1158-1164) is the op.run shape to mirror."
+ },
+ {
+  "entry": "J3-92",
+  "fit": "fit",
+  "why": "const wait (gitflow/helpers_test.go:111) is used for WaitUntil and select timeouts across the package (credential_test.go:52, complete_test.go:137)."
+ },
+ {
+  "entry": "J3-93",
+  "fit": "fit",
+  "why": "rig.open runs repo.open and returns the RepoSummary with RepoID (gitflow/helpers_test.go:41-53)."
+ },
+ {
+  "entry": "J3-94",
+  "fit": "fit",
+  "why": "Pending (bridge/gitcredential.go:42-44) and Provide, where a nil Secret dismisses (gitcredential.go:46-59); both are used together at credential_test.go:186-194."
+ },
+ {
+  "entry": "J3-95",
+  "fit": "fit",
+  "why": "dbmcp/render.go declares StatementTimeout statementTimeoutView `json:\"statementTimeout\"` on the list_connections view (render.go:191), filled by timeoutViewOf (dbmcp/timeout.go:85-94)."
+ },
+ {
+  "entry": "J3-96",
+  "fit": "fit",
+  "why": "answerLogin handles username-then-password or password-only prompts and skips stale ids (gitflow/credential_test.go:70-99)."
+ },
+ {
+  "entry": "J3-97",
+  "fit": "fit",
+  "why": "newRig = flowharness.New + OpenGitStream (gitflow/helpers_test.go:27-31), the rig the worktree flow tests already use (worktree_state_test.go:244)."
+ },
+ {
+  "entry": "J3-98",
+  "fit": "fit",
+  "why": "emitWailsEvent (tests/ui/support/mockRuntime.ts:1026) pushes the relay snapshot into the UI (git-credential-relay.spec.ts:26)."
+ },
+ {
+  "entry": "J3-99",
+  "fit": "fit",
+  "why": "RemoteOpResult OK/Error/Updates (gitsession/remote.go:63-70) decodes remote.run's result."
+ },
+ {
+  "entry": "J3-100",
+  "fit": "fit",
+  "why": "IPC.gitCredentialProvide and IPC.gitCredential exist (tests/ui/support/ipcChannels.ts:169-170)."
+ },
+ {
+  "entry": "J3-101",
+  "fit": "fit",
+  "why": "asyncFetch (gitflow/matrix_test.go:221-229) becomes asyncRemote(gs, id, fetchOp) with no behaviour change."
+ },
+ {
+  "entry": "J3-102",
+  "fit": "fit",
+  "why": "GitCredentialProvideArgs with nil Secret dismisses (bridge/gitcredential.go:46-50), and Provide forwards it to the relay (gitcredential.go:54-59)."
+ },
+ {
+  "entry": "J3-103",
+  "fit": "fit",
+  "why": "Generic call[T] (gitflow/helpers_test.go:34-39) sends remote.cancel with RemoteCancelParams and decodes RemoteCancelResult (matrix_test.go:73). For deleteRemoteBranch it returns cancelled=false, because push-family ops are never killable (gitsession/remote.go:474-475)."
+ },
+ {
+  "entry": "J3-104",
+  "fit": "unfit",
+  "why": "The contract pin at timeout_test.go:295-297 unmarshals text(res) from the inline list_connections call at timeout_test.go:258. Removing that inline call and decode leaves no raw payload for the dbmcp-statement-timeout list_connections snapshot, unless the new helper also returns the raw text."
+ },
+ {
+  "entry": "J3-105",
+  "fit": "fit",
+  "why": "call[T] sends method/params over the git stream with MustRequest and decodes T, failing on a wire error (gitflow/helpers_test.go:34-39); wtRemovePreflight and worktrees are built on it (worktree_state_test.go:133-140)."
+ }
+]
