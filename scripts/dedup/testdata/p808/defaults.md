@@ -1,5 +1,5 @@
 - P806 before P807; calibration as go/no-go gate; agent survival recorded as limitation; P807 closed at gate result.
-- P808 inserted before the dedupe phases (renumber P811-P820).
+- P808 inserted before the dedupe phases (renumber P811-P813).
 - Fold the old P812-P818 small clusters into one phase: proposed, owner did not object, not yet done.
 - Audit-pattern narrowings above recorded as deviations.
 - Case cards A07, A11, N02 dropped after one rewrite.
