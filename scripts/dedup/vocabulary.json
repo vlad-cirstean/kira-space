@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "verbs": [
     "parse",
     "format",
@@ -228,7 +228,8 @@
     "inject": "patch",
     "count": "measure",
     "start": "spawn",
-    "send": "write"
+    "send": "write",
+    "run": "execute"
   },
   "accepted": [
     {
@@ -244,6 +245,55 @@
       "family": "data",
       "version": 2,
       "reason": "Pointer-to-copy helpers in Go tests; proposed by 3 records in T010 and T012 (both models); record and wrap misfit."
+    },
+    {
+      "term": "pull-request",
+      "kind": "object",
+      "family": "git",
+      "reason": "12 rows in 2 dirs: githost/azure (client.go#prList~1, #openPRs~1, #forCommit~1, #prShow~1, #checks~1; sync.go#Page~1, #Checks~1) and githost/github (links.go#PullHead~1; pr.go#PullsForCommit~1, #PullsForBranch~1, #OpenPulls~1; sync.go#PullsPage~1). Mapper fell back to generic record; git-ref/git-commit/remote do not cover a hosted PR.",
+      "version": 3
+    },
+    {
+      "term": "cancel",
+      "kind": "verb",
+      "family": "concurrency",
+      "reason": "11 rows in 6 dirs: adapterhost (host.go#CancelOp~1, #stopOp~1, #CancelRunning~1, #CancelOpsOnAdapter~1; router.go#Cancel~1, #CancelRunning~1), frontend console/state.ts#stop~1, adapters s3/sqlite/sqs adapter.go#Cancel~1, ade/agenttools.go#CancelOperation~1. Aborts an in-flight op via context.CancelFunc and engine-side kill (confirmed in Host.stopOp); close (resource teardown) and delete do not cover it.",
+      "version": 3
+    },
+    {
+      "term": "execute",
+      "kind": "verb",
+      "family": "db",
+      "reason": "7 rows in 5 dirs: adapterhost (data.go#Execute~1, #executeOn~1; router.go#Execute~1), adapters mongo/mysqlfamily/postgres/redis adapter.go#Execute~1. Runs console statements against an engine; mapper split it across write and read, neither fits, and spawn (process) does not cover it.",
+      "version": 3
+    },
+    {
+      "term": "server",
+      "kind": "object",
+      "family": "net-ipc",
+      "reason": "7 rows in 4 dirs: agentmcp/mcp.go#NewServer~1, #startLocked~1; agentsandbox/proxy.go#StartProxy~1; harness/claude/hooks/agenthooks.go#New~1, #Close~1; harness/opencode/hooks/server.go#New~1, #Close~1. Listening endpoint; connection/process/config were misfits. Also covers the 3 single-dir +grpc-server rows in grpcclient.",
+      "version": 3
+    },
+    {
+      "term": "xml",
+      "kind": "object",
+      "family": "data",
+      "reason": "7 rows in 2 dirs: frontend/src/studio/beautify.ts (#skipped~1, #leaf~1, #tryParseXml~1, #scanXml~1, #renderXml~1, #beautifyXml~1) and tests/perf/studio/pureFns.entry.ts#xmlOf~1. Serialization format peer of json/yaml/toml; html does not cover it.",
+      "version": 3
+    },
+    {
+      "term": "provider",
+      "kind": "object",
+      "family": "app",
+      "reason": "5 rows in 2 dirs: internal/harness/harness.go (#NewRegistry~1, #Get~1, #Active~1, #For~1) and internal/harness/agentsvc/agentsvc.go#List~1. Agent provider interface (harness.Provider); mapper used process, which it is not.",
+      "version": 3
+    },
+    {
+      "term": "service",
+      "kind": "object",
+      "family": "app",
+      "reason": "3 rows in 3 dirs: agentport/agentport.go#New~1, taskfiles/submit.go#New~1, tree/service.go#New~1. In-process service struct constructors; mapper used config/record, neither fits, and no existing object covers it.",
+      "version": 3
     }
   ]
 }
