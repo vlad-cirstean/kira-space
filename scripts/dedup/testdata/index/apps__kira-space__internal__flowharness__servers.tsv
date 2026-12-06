@@ -1,0 +1,57 @@
+# dir apps/kira-space/internal/flowharness/servers
+#f ca.go ddf3c8ddc6bd
+#f grpc.go 4fb13f466870
+#f http.go 104da306b2c3
+-	NewCA	ca.go:30	d	a949d3c3d626	NewCA() (*CA, error); NewCA mints a CA valid for a day.
+-	WriteFile	ca.go:56	d	b39a91482d27	WriteFile(dir string) (string, error); WriteFile writes the CA certificate PEM into dir and returns its path.
+-	Issue	ca.go:62	d	502e523798e1	Issue(sans ...string) (tls.Certificate, error); Issue returns a leaf certificate for the DNS names and IPs in sans.
+-	serial	ca.go:89	s	72ab044916d2	serial() *big.Int
+-	WriteProtoDir	grpc.go:70	d	f1959fd01dc6	WriteProtoDir(dir string) (string, error); WriteProtoDir writes flow.proto and common/types.proto into dir, returning di
+-	compile	grpc.go:88	s	3bcb44842c80	compile(extra bool) (linker.Files, error)
+-	FindExtensionByName	grpc.go:108	s	6e48cfc239ea	FindExtensionByName(protoreflect.FullName) (protoreflect.ExtensionType, error)
+-	FindExtensionByNumber	grpc.go:112	s	2b0b8952c2f1	FindExtensionByNumber(protoreflect.FullName, protoreflect.FieldNumber) (protoreflect.ExtensionType, error)
+-	RangeExtensionsByMessage	grpc.go:116	s	0b663282a6af	RangeExtensionsByMessage(protoreflect.FullName, func(protoreflect.ExtensionType) bool)
+-	Close	grpc.go:121	s	9d4e1293f6f8	Close() error
+-	StartGRPC	grpc.go:123	s	60a6c3b870aa	StartGRPC(opts GRPCOptions) (*GRPCServer, error)
+-	register	grpc.go:169	s	a2ff27e1f1e8	register(r *protoregistry.Files, fd protoreflect.FileDescriptor) error
+-	Close	grpc.go:182	s	de6d113a11ae	Close()
+-	InFlight	grpc.go:184	s	da834412f5b5	InFlight() int
+-	Calls	grpc.go:186	s	7366b843d8cb	Calls() []Call
+-	note	grpc.go:192	s	68e8e01032df	note(ctx context.Context, method string)
+-	authorize	grpc.go:207	s	532c69a21ac1	authorize(ctx context.Context, required map[string]string) error
+-	unary	grpc.go:218	s	5b74e6836477	unary(o GRPCOptions) grpc.UnaryServerInterceptor
+-	stream	grpc.go:230	s	d338540f377c	stream(o GRPCOptions) grpc.StreamServerInterceptor
+-	echoMetadata	grpc.go:242	s	363d982898d2	echoMetadata(ctx context.Context)
+-	serviceDesc	grpc.go:260	s	31ae258160c9	serviceDesc(svc protoreflect.ServiceDescriptor) *grpc.ServiceDesc
+-	method	grpc.go:278	s	75cf2ca3896b	method(name string) protoreflect.MethodDescriptor
+-	field	grpc.go:282	s	a9287118e3be	field(m protoreflect.MessageDescriptor, name string) protoreflect.FieldDescriptor
+-	reply	grpc.go:286	s	c45586552b24	reply(m protoreflect.MethodDescriptor, in *dynamicpb.Message, text string, idx int32) *dynamicpb.Message
+-	unary	grpc.go:299	s	78938a3ec10b	unary(name string) grpc.MethodDesc
+-	serverStream	grpc.go:331	s	aed1cf829494	serverStream(_ any, ss grpc.ServerStream) error
+-	clientStream	grpc.go:359	s	306bfc0435a8	clientStream(_ any, ss grpc.ServerStream) error
+-	bidi	grpc.go:373	s	2ec709162f8f	bidi(_ any, ss grpc.ServerStream) error
+-	StartSilent	grpc.go:398	d	7cf949414e87	StartSilent() (*Silent, error); StartSilent listens on a free loopback port.
+-	Close	grpc.go:423	d	1e6a31c6c910	Close(); Close stops listening and drops accepted connections.
+-	StartHTTP	http.go:52	s	72df66ed7f06	StartHTTP() (*HTTPServer, error)
+-	StartHTTPS	http.go:54	s	df631e18d382	StartHTTPS(ca *CA, sans ...string) (*HTTPServer, error)
+-	start	http.go:65	s	b87e8ed2678e	start(cfg *tls.Config) (*HTTPServer, error)
+-	Close	http.go:94	s	e83a120054eb	Close()
+-	Requests	http.go:96	s	399082889912	Requests() []Request
+-	record	http.go:106	s	d3018acde9b6	record(r *http.Request) *Request
+-	handler	http.go:125	s	2a7489c0ebe1	handler() http.Handler
+-	writeJSON	http.go:158	s	53129d460e49	writeJSON(w http.ResponseWriter, v any)
+-	echo	http.go:163	s	29ab604be9e8	echo(w http.ResponseWriter, r *http.Request)
+-	reshape	http.go:174	d	fadc9643fc6d	reshape(w http.ResponseWriter, r *http.Request); reshape answers a JSON body re-serialised with indentation; only its le
+-	formsHandler	http.go:187	d	f5efa46b3410	formsHandler(w http.ResponseWriter, r *http.Request); formsHandler answers header X-Echo in the forms a value takes ente
+-	redirect	http.go:196	s	c3da25e44305	redirect(w http.ResponseWriter, r *http.Request)
+-	cookieSet	http.go:218	s	bc8db0e1572b	cookieSet(w http.ResponseWriter, r *http.Request)
+-	cookieEcho	http.go:231	s	b0916690026f	cookieEcho(w http.ResponseWriter, r *http.Request)
+-	basicAuth	http.go:240	d	6753d237ef70	basicAuth(w http.ResponseWriter, r *http.Request); basicAuth wants kira:secret.
+-	bearerAuth	http.go:251	d	ee86f679f832	bearerAuth(w http.ResponseWriter, r *http.Request); bearerAuth accepts any non-empty bearer token, or only ?expect= when
+-	bytesHandler	http.go:261	d	8eb25b58a510	bytesHandler(w http.ResponseWriter, r *http.Request); bytesHandler writes n bytes of a repeating pattern.
+-	rawHandler	http.go:276	d	2f9336210195	rawHandler(w http.ResponseWriter, r *http.Request); rawHandler answers with the bytes in hex= (hex) under the Content-Ty
+-	loginHandler	http.go:290	d	bd5aad51aac6	loginHandler(w http.ResponseWriter, _ *http.Request); loginHandler answers a session token the way a login endpoint does
+-	linesHandler	http.go:295	d	e8446af704be	linesHandler(w http.ResponseWriter, r *http.Request); linesHandler answers with n text lines, "line 0000001" and on.
+-	gzipHandler	http.go:305	s	d465b7df0779	gzipHandler(w http.ResponseWriter, _ *http.Request)
+-	slow	http.go:315	d	f40415608443	slow(w http.ResponseWriter, r *http.Request); slow sends headers and a first byte, then stalls the body for ms (default
+-	statusHandler	http.go:333	s	fc079efd504c	statusHandler(w http.ResponseWriter, r *http.Request)

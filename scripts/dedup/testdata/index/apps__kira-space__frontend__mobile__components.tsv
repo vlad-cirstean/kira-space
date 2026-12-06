@@ -1,0 +1,14 @@
+# dir apps/kira-space/frontend/mobile/components
+#f ActivityAgentRow.vue d5727748533f
+#f PermissionHint.vue 3f440542d82a
+#f PhoneApprovals.vue 1369ec72767f
+#f PhoneBranchRow.vue 1592571115d0
+#f PhoneRunRow.vue f3d924887142
+#f ReplySheet.vue 7fb6ca656feb
+-	ActivityAgentRow	ActivityAgentRow.vue:1	s	1016205fd9df	component ActivityAgentRow
+-	PermissionHint	PermissionHint.vue:1	s	9641427887ee	component PermissionHint
+-	PhoneApprovals	PhoneApprovals.vue:1	s	a90c9f659271	component PhoneApprovals
+-	PhoneBranchRow	PhoneBranchRow.vue:1	s	d6477859ec29	component PhoneBranchRow
+-	PhoneRunRow	PhoneRunRow.vue:1	s	9a1bba38541b	component PhoneRunRow
+-	ReplySheet	ReplySheet.vue:1	s	65f1bee23d35	component ReplySheet
+-	send	ReplySheet.vue:39	s	df8d40a060c0	send(): Promise<void>

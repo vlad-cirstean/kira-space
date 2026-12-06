@@ -1,0 +1,43 @@
+# dir apps/kira-space/tests/mobile
+#f agents.spec.ts f2bab6b1b8c7
+#f approvals.spec.ts 9110e901868f
+#f consistency.spec.ts aa237eb805ca
+#f copy-wording.spec.ts c93acc3a2818
+#f fixtures.ts 36ac4df09380
+#f insecure-origin.spec.ts afae3f877b64
+#f pairing.spec.ts 2f941a246dbd
+#f plan-prs.spec.ts c4b5c2460cf4
+#f status.spec.ts 29675c6bb660
+#f tabs.spec.ts fde9730ef484
+#f terminal.spec.ts 05f917abab52
+#f ui-leftovers.spec.ts f580b229fae5
+#f writes.spec.ts d79209beee6a
+-	t	agents.spec.ts:10	d	012dd56c9cba	t(id: string); Replying to an agent and taking over a run, from the Need you tab.
+-	waitForQuestion	agents.spec.ts:29	s	c73b5bb0e09e	waitForQuestion(server: MobileServer, item: Locator)
+-	t	approvals.spec.ts:8	d	012dd56c9cba	t(id: string); The phone's agent requests on Need You.
+-	pending	approvals.spec.ts:10	s	65c635a86e60	pending()
+-	taskItem	approvals.spec.ts:12	s	a9cfc505769b	taskItem(): ApprovalItem
+-	detailsItem	approvals.spec.ts:17	s	defbaa1e637b	detailsItem(): ApprovalItem
+-	answers	approvals.spec.ts:23	s	170ef9ac6c0d	answers(server: { state: { requests: { method: string; path: string }[] } })
+-	gets	approvals.spec.ts:30	s	37884960bcc5	gets(server: { state: { requests: { method: string; path: string }[] } })
+-	pair	approvals.spec.ts:33	s	a5a036b7b3f4	pair( server: { state: { auth: string; permissions: unknown; agentInputGlobal: boolean } }, agentInput = true, ): void
+-	t	consistency.spec.ts:9	d	012dd56c9cba	t(id: string); Touch targets and shared empty states on the phone.
+-	waitForQuestion	consistency.spec.ts:27	s	c73b5bb0e09e	waitForQuestion(server: MobileServer, item: Locator)
+-	t	copy-wording.spec.ts:7	d	012dd56c9cba	t(id: string); Catalog wording on the phone: take over confirm, empty Later lists, pairing screen.
+-	stuckBoard	copy-wording.spec.ts:13	s	7d6e54a2b406	stuckBoard(): BoardFx
+-	t	insecure-origin.spec.ts:5	d	012dd56c9cba	t(id: string); The phone app runs from plain HTTP on a LAN address, not a secure context.
+-	t	pairing.spec.ts:6	d	012dd56c9cba	t(id: string); Pairing from a fresh phone: request, match code, and the four endings.
+-	t	plan-prs.spec.ts:5	d	012dd56c9cba	t(id: string); Pull request glyphs on the Plan tab, against the committed change-requests fixture.
+-	t	status.spec.ts:7	d	012dd56c9cba	t(id: string); Activity tab and richer Plan cards.
+-	failedRun	status.spec.ts:18	d	67ca5ad5bd7a	failedRun(): Run; Masked ids and zero stamps from the contract, made distinct and recent.
+-	t	tabs.spec.ts:7	d	012dd56c9cba	t(id: string); The three read-only tabs against the committed ADE fixtures.
+-	titles	tabs.spec.ts:39	s	ff0473e5cb8b	titles(shelf: string)
+-	boardReads	tabs.spec.ts:90	s	f1fb51bf489a	boardReads()
+-	t	terminal.spec.ts:7	d	012dd56c9cba	t(id: string); The phone terminal screen against a scripted socket: checks frames sent and the reaction to frames receiv
+-	scriptSocket	terminal.spec.ts:16	s	68d255872fe8	scriptSocket(page: Page): Promise<Socket>
+-	open	terminal.spec.ts:36	s	12194f42d379	open(page: Page, server: { url: string })
+-	t	ui-leftovers.spec.ts:6	d	012dd56c9cba	t(id: string); Touch sizes, shared loading and chip primitives on the phone.
+-	expectTouch	ui-leftovers.spec.ts:9	s	b536a2cf69a4	expectTouch(page: Page, ids: readonly string[]): Promise<void>
+-	release	ui-leftovers.spec.ts:76	s	d2678fe9228c	release()
+-	t	writes.spec.ts:6	d	012dd56c9cba	t(id: string); The phone's write paths against the scripted backend: what each tap sends and how refusals show.
+-	posts	writes.spec.ts:8	s	48d9d561f264	posts(server: { state: { requests: { method: string; path: string }[] } }, path: string)

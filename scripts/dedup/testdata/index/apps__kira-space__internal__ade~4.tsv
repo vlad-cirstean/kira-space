@@ -1,0 +1,265 @@
+# dir apps/kira-space/internal/ade
+#f rebase.go ca4e9f4843ab
+#f rebasecheck.go 055aad3794e9
+#f rebasecheck_test.go b27b0647309a
+#f rebaseprompt.go 2e2403701a68
+#f rebaseverify.go d19467718dbf
+#f rebaseverify_test.go d76b71f28739
+#f reconcile.go 34edb46b5292
+#f recover.go 53c3a9332807
+#f remoteop.go 54613ab19f52
+#f remoteop_test.go c68d192c2f7c
+#f repoconfig.go 4865a109edd6
+#f restore.go 368c09b5c47c
+#f review.go c3e8ca8e51b4
+#f review_agent.go 7bd791731c30
+#f review_sync.go 020db29375a2
+#f review_working.go eeb979cf59c9
+#f reviewcomments.go fdc27bf1c83f
+#f reviewsend_test.go 572682b08ae7
+#f reviewstep.go 603a5150903d
+#f route.go 4f067b93088f
+#f runengine_test.go 9bfe2eb1049e
+#f runengine_wave4_test.go 79c31a00751f
+-	hasTrackedChanges	rebase.go:166	s	c9f1a937a0df	hasTrackedChanges(entries []porcelain.StatusEntry) bool
+-	planRebase	rebase.go:177	d	6b2e1a9e4e1e	planRebase(ctx context.Context, tc *taskCtx, args adewire.OntoArgs, commit bool) (*rebasePlan, error); planRebase resolv
+-	blockersClear	rebase.go:260	s	a833e0a3bcf5	blockersClear() bool
+-	launchGateOf	rebase.go:262	s	efaa62f15b1a	launchGateOf(ctx context.Context, sb model.AdeTaskBranch) (string, error)
+-	resolveRebaseTarget	rebase.go:275	d	5494e2e8debf	resolveRebaseTarget(p *rebasePlan, args adewire.OntoArgs) error; resolveRebaseTarget picks the ref the root goes onto; a
+-	fillRebaseSpec	rebase.go:313	s	6bb4153d9c4b	fillRebaseSpec(p *rebasePlan, paths []string, args adewire.OntoArgs)
+-	rebaseBlockers	rebase.go:336	s	55b4db3af3b4	rebaseBlockers(ctx context.Context, p *rebasePlan, entry *gitsession.RepoEntry, paths []string)
+-	rebaseIsNoOp	rebase.go:373	s	5b048af05545	rebaseIsNoOp(ctx context.Context, entry *gitsession.RepoEntry, p *rebasePlan) bool
+-	RebasePreview	rebase.go:393	s	f661ebb84be6	RebasePreview(ctx context.Context, args adewire.OntoArgs) (adewire.RebasePreview, error)
+-	Rebase	rebase.go:422	s	04c11d927756	Rebase(ctx context.Context, args adewire.RebaseArgs) (adewire.RebaseStart, error)
+-	storeRebaseBase	rebase.go:486	d	5a97820e39ad	storeRebaseBase(p *rebasePlan, noOp bool) error; storeRebaseBase writes the base change before the run starts, so a fail
+-	startRebase	rebase.go:517	s	c236ca262237	startRebase(run model.AdeRun, spec model.AdeRebaseSpec, prompt string) (model.AdeRun, error)
+-	completeRebase	rebase.go:569	d	a1348ab5d2f5	completeRebase(run model.AdeRun, sessionID string, f *agentmcp.Finish, end outcome); completeRebase verifies the result
+-	settleRebase	rebase.go:587	d	571117ebbb42	settleRebase(runID, sessionID string, spec model.AdeRebaseSpec, out outcome, force bool); settleRebase stores a rebase r
+-	releaseRebaseGate	rebase.go:617	s	82d4f94cda44	releaseRebaseGate(taskID string, spec model.AdeRebaseSpec)
+-	applyRebaseFinish	rebase.go:637	d	3d67520f9ff5	applyRebaseFinish(run model.AdeRun, f agentmcp.Finish); applyRebaseFinish applies a finish_step call of a taken-over reb
+-	AbortRebase	rebase.go:658	d	2c2d9dbcb142	AbortRebase(ctx context.Context, args adewire.BranchArgs) error; AbortRebase aborts the operation in a branch worktree;
+-	stackRebaseRun	rebase.go:704	d	79c31e46455b	stackRebaseRun(sb model.AdeTaskBranch) (*model.AdeRun, error); stackRebaseRun is the latest rebase run covering sb: root
+-	recordAbort	rebase.go:728	s	9725651e5f3d	recordAbort(ctx context.Context, sb model.AdeTaskBranch)
+-	reverifyRecovered	rebase.go:758	d	a371384bfc87	reverifyRecovered(runs []model.AdeRun); reverifyRecovered reads git for rebase runs a restart interrupted and releases t
+-	rebaseContext	rebase.go:785	s	8db4a786ae68	rebaseContext(tc *taskCtx) []string
+-	newRebaseCache	rebasecheck.go:35	s	92abadd16f05	newRebaseCache() *rebaseCache
+-	newRebaseChecker	rebasecheck.go:84	s	f0da5d5f04da	newRebaseChecker(ctx context.Context, gitStatus func(context.Context) gitclient.GitStatus, onDone func(repoID string)) *
+-	peek	rebasecheck.go:95	d	22579de94a30	peek(repoID string, cache *rebaseCache, key rebaseKey) (rebaseState, bool); peek reports the current state without start
+-	forgetFailures	rebasecheck.go:117	s	826a7cf0d1cb	forgetFailures(repoID string)
+-	request	rebasecheck.go:129	d	fe2c71d746ce	request(j rebaseJob) <-chan struct{}; request starts the check unless cached or running; the returned channel closes whe
+-	recordFailure	rebasecheck.go:181	d	f71e3247f80c	recordFailure(id jobID, j rebaseJob, err error, attempts int); recordFailure stores a failed job, schedules its retry if
+-	close	rebasecheck.go:212	s	8ff13ec24186	close()
+-	mergeTreeRun	rebasecheck.go:219	s	916c39134982	mergeTreeRun(entry *gitsession.RepoEntry) func(ctx context.Context, baseTip, tip string) ([]string, error)
+-	execute	rebasecheck.go:229	s	b375ecbffc2a	execute(j rebaseJob) ([]string, error)
+-	gitUnusableReason	rebasecheck.go:249	s	71830c03b7b4	gitUnusableReason(st gitclient.GitStatus) string
+-	firstLine	rebasecheck.go:259	s	c6a867d4341c	firstLine(s string) string
+-	logRebase	rebasecheck.go:267	s	b5507ac6f49c	logRebase(j rebaseJob, outcome string, conflicts int, reason string, cached bool, start time.Time)
+-	okGit	rebasecheck_test.go:15	s	ba1dfa2e7a4b	okGit(context.Context) gitclient.GitStatus
+-	waitFor	rebasecheck_test.go:17	s	ac4acd209085	waitFor(t *testing.T, ch <-chan struct{})
+-	TestRebaseChecker_cacheKeyFailureAndVersionGate	rebasecheck_test.go:26	s	43da68159950	TestRebaseChecker_cacheKeyFailureAndVersionGate(t *testing.T)
+-	TestRebaseChecker_realRepos	rebasecheck_test.go:84	s	370b2b351c51	TestRebaseChecker_realRepos(t *testing.T)
+-	TestRebaseChecker_pairRetryThenFailed	rebasecheck_test.go:125	d	4f769d9eeb35	TestRebaseChecker_pairRetryThenFailed(t *testing.T); A failed pair check reads as checking while a retry is pending, ret
+-	rebasePromptText	rebaseprompt.go:13	d	0d13a0d8bf31	rebasePromptText(src llmprompts.Source, spec model.AdeRebaseSpec) string; rebasePromptText is the one rebase prompt: the
+-	rebaseRunPrompt	rebaseprompt.go:30	d	cc2f7cb65856	rebaseRunPrompt(src llmprompts.Source, message string) string; rebaseRunPrompt is what the agent receives: the message p
+-	verifyRebase	rebaseverify.go:23	d	29a1cd085bc3	verifyRebase(ctx context.Context, spec model.AdeRebaseSpec) rebaseCheck; verifyRebase reads each stack branch's worktree
+-	unmergedOnly	rebaseverify.go:92	s	100278944444	unmergedOnly(entries []porcelain.StatusEntry) porcelain.StatusResult
+-	opName	rebaseverify.go:96	s	77c7699093fd	opName(op *gitpreflight.InProgressOperation) string
+-	decideRebaseOutcome	rebaseverify.go:102	d	ab34587f4421	decideRebaseOutcome(f *agentmcp.Finish, chk rebaseCheck, end outcome) outcome; decideRebaseOutcome turns the agent's rep
+-	TestDecideRebaseOutcome	rebaseverify_test.go:11	s	ac192258786c	TestDecideRebaseOutcome(t *testing.T)
+-	schedule	reconcile.go:44	s	342b9cf41427	schedule(id string, fn func())
+-	stop	reconcile.go:56	s	c0528a7ff321	stop()
+-	reconcileSoon	reconcile.go:65	s	e64f3face25c	reconcileSoon(codeRepoID string)
+-	reconcileAllSoon	reconcile.go:71	s	e1098526804b	reconcileAllSoon()
+-	reconcileRepoID	reconcile.go:82	s	1397142e4672	reconcileRepoID(ctx context.Context, codeRepoID string, h *gitHint) []string
+-	reconcileTask	reconcile.go:90	s	9eadec7c7b2a	reconcileTask(ctx context.Context, taskID string)
+-	reconcileAfterGit	reconcile.go:104	s	c2fadfb8a2d5	reconcileAfterGit(ctx context.Context, p *gitPlanned, stopped bool) []string
+-	reconcileRepo	reconcile.go:110	d	97aec4510da1	reconcileRepo(ctx context.Context, rec model.CodeRepo, h *gitHint) (notes []string); reconcileRepo adopts the worktree a
+-	setupRunning	reconcile.go:136	s	5873e744ce03	setupRunning(rowID string) bool
+-	reconcileBusy	reconcile.go:143	s	7d618beaaaf2	reconcileBusy(row model.AdeTaskBranch) bool
+-	lockedInventory	reconcile.go:152	d	37dccf23d3f7	lockedInventory(ctx context.Context, entry *gitsession.RepoEntry, repoID string) ([]porcelain.InventoryRef, error); lock
+-	reconcileRow	reconcile.go:159	s	1bd48d8b0ad8	reconcileRow(ctx context.Context, rec model.CodeRepo, row model.AdeTaskBranch, h *gitHint) string
+-	reconcileGone	reconcile.go:230	s	139e5899c731	reconcileGone(ctx context.Context, rec model.CodeRepo, row model.AdeTaskBranch, inv []porcelain.InventoryRef, h *gitHint
+-	hasOtherRow	reconcile.go:258	s	1d50ac0da57f	hasOtherRow(tc *taskCtx, row model.AdeTaskBranch) bool
+-	adoptWorktree	reconcile.go:269	d	ef23db9812fd	adoptWorktree(ctx context.Context, rec model.CodeRepo, h *gitHint, entry *gitsession.RepoEntry, inv []porcelain.Inventor
+-	adoptRow	reconcile.go:302	s	18878e6d2d9b	adoptRow(rec model.CodeRepo, h *gitHint, seg, name, base string) (sb model.AdeTaskBranch, fresh bool, err error)
+-	awaitRowSetup	reconcile.go:365	s	f71f182e83aa	awaitRowSetup(ctx context.Context, sb model.AdeTaskBranch, name, path string) string
+-	startBase	reconcile.go:392	d	92bfbeb7ed7a	startBase(ctx context.Context, entry *gitsession.RepoEntry, inv []porcelain.InventoryRef, from, name string) string; sta
+-	baseRowID	reconcile.go:411	s	2c9b3dcb6bf8	baseRowID(tc *taskCtx, codeRepoID, base, name string) string
+-	Recover	recover.go:21	d	3c69935138e6	Recover() error; Recover settles the last process life's leftovers: running runs become stuck, setups failed, sessions s
+-	syncLiveStatuses	recover.go:64	d	752f417b091f	syncLiveStatuses(); syncLiveStatuses applies each live task's position status once, correcting migration 0051's coarse b
+-	remoteSlot	remoteop.go:11	d	5c312c27352d	remoteSlot(codeRepoID string) chan struct{}; remoteSlot queues ADE remote ops per repo without holding repoMutex over th
+-	holdRemoteSlot	remoteop.go:27	d	6889ba7ffa5e	holdRemoteSlot(ctx context.Context, codeRepoID string) (context.Context, func(), error); holdRemoteSlot waits for the re
+-	runRemote	remoteop.go:38	d	c4e34bc1e44d	runRemote(ctx context.Context, codeRepoID string, entry *gitsession.RepoEntry, params gitsession.RemoteOpParams) (gitses
+-	TestRunRemote_queuesBehindHolder	remoteop_test.go:14	d	bfe6e2aa02db	TestRunRemote_queuesBehindHolder(t *testing.T); A remote op waits for the repo's slot instead of failing with OperationI
+-	TestRefreshFetch_queuedBehindSlotLeavesRepoMutexFree	remoteop_test.go:60	d	a4f54517f678	TestRefreshFetch_queuedBehindSlotLeavesRepoMutexFree(t *testing.T); A Refresh queued behind a held remote slot waits wit
+-	repoConfigs	repoconfig.go:28	d	030f867924b3	repoConfigs() ([]model.AdeRepoConfig, error); repoConfigs is RepoConfig.List until dropRepoConfigs; the shared result is
+-	dropRepoConfigs	repoconfig.go:51	d	5b0737995934	dropRepoConfigs(); dropRepoConfigs forgets the kept list on a repo file, row or import source change.
+-	ReposChanged	repoconfig.go:61	d	90c460c43d06	ReposChanged(); ReposChanged tells the board a code repo changed outside the engine.
+-	notifyRepos	repoconfig.go:66	s	67b10957bbb0	notifyRepos()
+-	repoConfig	repoconfig.go:73	s	82d65dde7dc3	repoConfig(codeRepoID string) (model.AdeRepoConfig, error)
+-	RepoConfigChanged	repoconfig.go:88	d	3316b630c919	RepoConfigChanged(changes []repocfg.Change); RepoConfigChanged drops removed targets' marks and env state, reruns change
+-	pruneRemoved	repoconfig.go:123	d	5430ea3f17a2	pruneRemoved(id string, ch repocfg.Change) error; pruneRemoved drops marks and env state of removed targets and environm
+-	withoutMain	repoconfig.go:147	d	7e8e6d56849c	withoutMain(targets []string, main string) []string; withoutMain drops main from a target list: it is never an integrati
+-	wireFolder	repoconfig.go:154	s	d7fd916fe273	wireFolder(f model.AdeFolder) adewire.Folder
+-	folderByPath	repoconfig.go:158	s	bf856479436f	folderByPath(path string) (adewire.Folder, bool, error)
+-	AddFolder	repoconfig.go:173	d	1487d09de440	AddFolder(ctx context.Context, path string, watch bool) (adewire.FolderImportResult, error); AddFolder records path and
+-	SetFolderWatch	repoconfig.go:202	d	84f4f29343cf	SetFolderWatch(_ context.Context, path string, watch bool) (adewire.Folder, error); SetFolderWatch toggles the backgroun
+-	SetFolderHidden	repoconfig.go:226	d	3fba296791ff	SetFolderHidden(_ context.Context, path string, hidden bool) (adewire.Folder, error); SetFolderHidden hides or shows eve
+-	RemoveFolder	repoconfig.go:244	d	8e154cca76c4	RemoveFolder(_ context.Context, path string) error; RemoveFolder forgets path; its repos become plain added repos so Git
+-	importFolder	repoconfig.go:259	d	b0c24fdbd117	importFolder(ctx context.Context, path string) ([]string, error); importFolder imports every repo under path not yet kno
+-	id	restore.go:66	s	60fc0e7e9052	id() string
+-	set	restore.go:78	s	08291bfec020	set(items []offerItem)
+-	list	restore.go:84	s	1037dc63cb0b	list() []offerItem
+-	find	restore.go:90	s	bb7a06338e34	find(id string) (offerItem, bool)
+-	drop	restore.go:101	s	893a5988c5f6	drop(id string)
+-	fillRestoreOffer	restore.go:109	d	1d588f419c6f	fillRestoreOffer(runs []model.AdeRun); fillRestoreOffer builds the offer after boot recovery: resumable runs, then marke
+-	CloseAgentOffer	restore.go:132	s	42dc3655524a	CloseAgentOffer()
+-	AgentRestoreState	restore.go:136	d	7e83842baec6	AgentRestoreState() []AgentItem; AgentRestoreState plans every offered agent against the board as it is now; an item alr
+-	restoreItem	restore.go:150	s	52d6bd8d2ff7	restoreItem(it offerItem, ctxs map[string]*taskCtx) (item AgentItem, keep bool)
+-	isLatestAttempt	restore.go:219	s	7e671d63db07	isLatestAttempt(tc *taskCtx, run model.AdeRun) bool
+-	RestoreAgent	restore.go:234	d	aadbcabe3810	RestoreAgent(ctx context.Context, c AgentChoice) AgentOutcome; RestoreAgent restores one offered agent: a step run resum
+-	reopenSession	restore.go:257	s	e6ff295590ba	reopenSession(ctx context.Context, sessionID string, cont bool) (*adewire.Launch, error)
+-	resumeRunInTUI	restore.go:285	d	d5e7c08cbe08	resumeRunInTUI(ctx context.Context, runID string) (*adewire.Launch, error); resumeRunInTUI opens a stopped run's convers
+-	refSpelling	review.go:26	s	53baefb58764	refSpelling(row porcelain.InventoryRef) string
+-	reviewRefs	review.go:41	s	ab61455e948c	reviewRefs(ctx context.Context, entry *gitsession.RepoEntry, sb model.AdeTaskBranch) (reviewRefs, error)
+-	reviewSpellings	review.go:70	s	1a6a0d369b06	reviewSpellings(ctx context.Context, entry *gitsession.RepoEntry, sb model.AdeTaskBranch) (branch, base string, err erro
+-	reviewTarget	review.go:78	s	1b4996ee993e	reviewTarget(ctx context.Context, tc *taskCtx, sb model.AdeTaskBranch) (adewire.ReviewWindowTarget, error)
+-	linkedChangeRequest	review.go:100	d	fadf4d237329	linkedChangeRequest(ctx context.Context, entry *gitsession.RepoEntry, hostURL string) int; linkedChangeRequest is the ch
+-	changeRequestURL	review.go:120	d	d50568b520f9	changeRequestURL(ctx context.Context, sb model.AdeTaskBranch, hostURL string) string; changeRequestURL is the branch's c
+-	reviewableBranch	review.go:138	s	9f81b9af5325	reviewableBranch(tc *taskCtx, sb model.AdeTaskBranch) error
+-	OpenReviewWindow	review.go:151	s	356d762ee3d1	OpenReviewWindow(ctx context.Context, branchID string) (ReviewWindowOpen, error)
+-	ReviewWindowTarget	review.go:211	d	aca8806a6236	ReviewWindowTarget(ctx context.Context, key string) (*adewire.ReviewWindowTarget, error); ReviewWindowTarget returns wha
+-	reviewWorktree	review.go:237	s	f12b7d00bcae	reviewWorktree(ctx context.Context, branchID string) (*gitsession.RepoEntry, model.AdeTaskBranch, string, error)
+-	ReviewWorking	review.go:243	d	127777119a3c	ReviewWorking(ctx context.Context, branchID string) (adewire.ReviewWorking, error); ReviewWorking lists a worktree's unc
+-	ReviewWorkingDiff	review.go:300	s	907769de3fa3	ReviewWorkingDiff(ctx context.Context, branchID, path string) (codeworkspace.DiffContent, error)
+-	closeTaskWindows	review.go:333	d	4edf8163f48e	closeTaskWindows(tc *taskCtx); closeTaskWindows closes the task's review and Files windows and drops their records; revi
+-	launchReviewAgent	review_agent.go:20	d	f37e25d9827d	launchReviewAgent(ctx context.Context, tc *taskCtx, tr *Tracker, message string, step *adewire.WorkflowStep) (adewire.La
+-	LaunchReviewAgent	review_agent.go:78	d	87ab58d055a3	LaunchReviewAgent(ctx context.Context, taskID string) (adewire.ReviewAgentLaunch, error); LaunchReviewAgent starts or re
+-	ReviewAgent	review_agent.go:98	d	6c4d4afc1fee	ReviewAgent(taskID string) (*adewire.Session, error); ReviewAgent returns the task's review agent row, nil if none.
+-	forwardMessage	review_agent.go:108	d	766a53fdb506	forwardMessage(ctx context.Context, tc *taskCtx, sb model.AdeTaskBranch) (string, []gitreview.Comment, adewire.ReviewWin
+-	ReviewForwardText	review_agent.go:141	d	cb6470ae7b85	ReviewForwardText(ctx context.Context, branchID string) (string, error); ReviewForwardText returns the message ForwardRe
+-	ForwardReviewComments	review_agent.go:159	d	051c99832737	ForwardReviewComments(ctx context.Context, branchID string) (int, error); ForwardReviewComments pastes the branch's open
+-	syncSideOf	review_sync.go:34	s	4d31d6c958d4	syncSideOf(ctx context.Context, entry *gitsession.RepoEntry, refs reviewRefs, side string) (syncSide, error)
+-	syncSideFor	review_sync.go:50	s	253a268e64a4	syncSideFor(ctx context.Context, entry *gitsession.RepoEntry, refs reviewRefs, row porcelain.InventoryRef, name string)
+-	wire	review_sync.go:63	s	8f772641140d	wire() adewire.RefSync
+-	reviewSyncFacts	review_sync.go:89	s	8d609f441d26	reviewSyncFacts(ctx context.Context, entry *gitsession.RepoEntry, sb model.AdeTaskBranch) (adewire.ReviewSync, reviewRef
+-	ReviewSync	review_sync.go:110	d	60fe394f37a7	ReviewSync(ctx context.Context, branchID string) (adewire.ReviewSync, error); ReviewSync reports branch and base freshne
+-	ReviewFetch	review_sync.go:120	d	cfc333df791a	ReviewFetch(ctx context.Context, branchID string) (adewire.ReviewFetchResult, error); ReviewFetch fetches the default an
+-	reviewFetchRemotes	review_sync.go:146	d	e5dcec70f81b	reviewFetchRemotes(ctx context.Context, entry *gitsession.RepoEntry, sb model.AdeTaskBranch) ([]string, error); reviewFe
+-	ReviewUpdateLocal	review_sync.go:181	d	c40622191227	ReviewUpdateLocal(ctx context.Context, branchID, side string) (adewire.ReviewSync, error); ReviewUpdateLocal fast-forwar
+-	checkFastForward	review_sync.go:220	d	0f39d27fc5b5	checkFastForward(ctx context.Context, entry *gitsession.RepoEntry, s syncSide) error; checkFastForward needs a local ref
+-	checkWorktreeIdle	review_sync.go:257	d	8d518ae5fd06	checkWorktreeIdle(ctx context.Context, entry *gitsession.RepoEntry, codeRepoID string, s syncSide) error; checkWorktreeI
+-	workingReview	review_working.go:28	s	85d4aa0b9c25	workingReview(ctx context.Context, branchID string) (*workingReview, error)
+-	workingSide	review_working.go:47	s	5f7a2e7672a9	workingSide(s codeworkspace.DiffSide) gitsession.WorkingContent
+-	wireHash	review_working.go:63	d	184dcffcd31e	wireHash(c gitsession.WorkingContent) string; wireHash is the client-echoed content hash; absent content hashes to a fix
+-	read	review_working.go:70	s	bfebc0f4103f	read(ctx context.Context, path string) (head, cur gitsession.WorkingContent, err error)
+-	current	review_working.go:89	s	092283bb73a4	current(ctx context.Context, path string) (gitsession.WorkingContent, error)
+-	promote	review_working.go:94	s	d0f9a31bb834	promote(ctx context.Context) ([]string, error)
+-	promoteBranchReview	review_working.go:102	s	5c6571ac555d	promoteBranchReview(ctx context.Context, sb model.AdeTaskBranch) error
+-	ReviewWorkingFile	review_working.go:124	d	683880b26c5c	ReviewWorkingFile(ctx context.Context, branchID, path string) (adewire.ReviewWorkingFileReview, error); ReviewWorkingFil
+-	ReviewWorkingMark	review_working.go:143	d	2218dd021065	ReviewWorkingMark(ctx context.Context, args adewire.ReviewWorkingMarkArgs) (adewire.ReviewWorkingMarkResult, error); Rev
+-	ReviewWorkingComments	review_working.go:176	d	490c7fca625c	ReviewWorkingComments(ctx context.Context, branchID string) (adewire.ReviewWorkingCommentsResult, error); ReviewWorkingC
+-	ReviewWorkingCommentAdd	review_working.go:194	d	fd590e1d59a1	ReviewWorkingCommentAdd(ctx context.Context, args adewire.ReviewWorkingCommentAddArgs) (gitsession.CommentEntry, error);
+-	warnPromote	review_working.go:212	s	16cab937cd95	warnPromote(branchID string, err error)
+-	ReviewWorkingStamp	review_working.go:218	d	8b3a3778786a	ReviewWorkingStamp(ctx context.Context, branchID string, paths []string) (string, error); ReviewWorkingStamp digests a s
+-	reviewSession	reviewcomments.go:36	d	53820f6a4a26	reviewSession(ctx context.Context, sb model.AdeTaskBranch) (repoID, branch string, err error); reviewSession is the row'
+-	snapshotReviewComments	reviewcomments.go:49	d	ffc128f9b3ed	snapshotReviewComments(ctx context.Context, rows []model.AdeTaskBranch); snapshotReviewComments stores each row's commen
+-	snapshotRowComments	reviewcomments.go:64	s	f16efe2eeae3	snapshotRowComments(ctx context.Context, store *gitreview.Store, sb model.AdeTaskBranch) error
+-	storedComments	reviewcomments.go:105	d	7aac1b844f14	storedComments(sb model.AdeTaskBranch) (cs []storedComment, ok bool); storedComments decodes a row's snapshot; ok is fal
+-	restoreReviewComments	reviewcomments.go:118	d	bcc36fc6971c	restoreReviewComments(ctx context.Context, rows []model.AdeTaskBranch); restoreReviewComments moves row snapshots back i
+-	restoreRowComments	reviewcomments.go:134	s	9328e10b8db5	restoreRowComments(ctx context.Context, store *gitreview.Store, sb model.AdeTaskBranch, cs []storedComment) error
+-	TestSendReview_changeBetweenPhases	reviewsend_test.go:17	d	a7a5d6b396df	TestSendReview_changeBetweenPhases(t *testing.T); SendReview gathers before the task lock and rechecks under it, so a ch
+-	reviewStore	reviewstep.go:27	s	15ed61503510	reviewStore() (*gitreview.Store, error)
+-	emitReview	reviewstep.go:34	s	e36d5447a7f7	emitReview(taskID, branchID string)
+-	roundSpec	reviewstep.go:40	s	771201fc1c01	roundSpec(run model.AdeRun) (model.AdeReviewSpec, error)
+-	latestRoundOf	reviewstep.go:48	s	c2eeac918e20	latestRoundOf(runs []model.AdeRun, reviewRunID string) *model.AdeRun
+-	reviewWire	reviewstep.go:66	s	f835d612625d	reviewWire(run model.AdeRun, rev model.AdeReview, round *model.AdeRun) *adewire.RunReview
+-	newWireBatch	reviewstep.go:101	s	da9e738baaf3	newWireBatch(runs []model.AdeRun) *wireBatch
+-	review	reviewstep.go:119	s	b8acbc8c448f	review(runID string) *model.AdeReview
+-	taskRounds	reviewstep.go:131	s	753f0431c2ce	taskRounds(taskID string) ([]model.AdeRun, bool)
+-	wireRun	reviewstep.go:143	s	52af0bc49c25	wireRun(r model.AdeRun) adewire.Run
+-	enterReview	reviewstep.go:168	d	40fc680e7173	enterReview(ctx context.Context, tc *taskCtx, def stepDef, run model.AdeRun, sb model.AdeTaskBranch) (model.AdeRun, erro
+-	reviewCandidates	reviewstep.go:201	d	8a15323c4c5b	reviewCandidates(tc *taskCtx, review model.AdeRun) ([]reviewCandidate, error); reviewCandidates lists agent runs on the
+-	defaultCandidate	reviewstep.go:232	s	6e73aa5b47fd	defaultCandidate(cands []reviewCandidate, def stepDef) int
+-	reviewRun	reviewstep.go:257	d	86c53ded5341	reviewRun(runID string) (*reviewCtx, error); reviewRun loads a review step run that is the latest of the current pass; t
+-	liveRound	reviewstep.go:294	s	c82fdeadc848	liveRound(taskID, reviewRunID string) (*model.AdeRun, error)
+-	ReviewStep	reviewstep.go:308	d	1aa3c6e7e909	ReviewStep(_ context.Context, branchID string) (adewire.ReviewStepState, error); ReviewStep describes a branch's review
+-	roundCommits	reviewstep.go:381	s	e3f17fca8fa8	roundCommits(tc *taskCtx, sb model.AdeTaskBranch, spec model.AdeReviewSpec) *int
+-	commentVars	reviewstep.go:394	s	9cd225a4f13a	commentVars(comments []gitreview.Comment) []llmprompts.ReviewCommentVar
+-	roundMessage	reviewstep.go:408	d	f5246030fe05	roundMessage(rc *reviewCtx, tgt adewire.ReviewWindowTarget, round int, comments []gitreview.Comment, changeRequestURL st
+-	roundVars	reviewstep.go:414	s	586a78f4596c	roundVars(rc *reviewCtx, tgt adewire.ReviewWindowTarget, round int, comments []gitreview.Comment) llmprompts.ReviewRound
+-	SendReview	reviewstep.go:422	s	07a140da3b7d	SendReview(ctx context.Context, args adewire.SendReviewArgs) error
+-	sendReview	reviewstep.go:436	d	add1f6ce53c1	sendReview(ctx context.Context, args adewire.SendReviewArgs) error; sendReview gathers outside the task lock (git and ho
+-	gatherReviewSend	reviewstep.go:455	s	f39b5f6a313c	gatherReviewSend(ctx context.Context, args adewire.SendReviewArgs) (*reviewSendGather, error)
+-	reviewMoved	reviewstep.go:478	d	bfbd054f0816	reviewMoved(args adewire.SendReviewArgs, rc, was *reviewCtx) bool; reviewMoved reports whether run, round count, branch,
+-	applyReviewSend	reviewstep.go:490	d	49f862330b0d	applyReviewSend(ctx context.Context, args adewire.SendReviewArgs, g *reviewSendGather) error; applyReviewSend is SendRev
+-	agentBusy	reviewstep.go:584	s	656b80d0a898	agentBusy(agentSessionID string) (bool, error)
+-	queueRound	reviewstep.go:596	d	5d81581667fa	queueRound(ctx context.Context, tc *taskCtx, sb model.AdeTaskBranch, path string, spec model.AdeReviewSpec, launch model
+-	launchRound	reviewstep.go:626	s	ad3a9b47b545	launchRound(ctx context.Context, tc *taskCtx, run model.AdeRun, sb model.AdeTaskBranch, path string) (model.AdeRun, erro
+-	startRound	reviewstep.go:656	s	6e9b6ef686f6	startRound(ctx context.Context, tc *taskCtx, run model.AdeRun, sb model.AdeTaskBranch, path string) (model.AdeRun, error
+-	completeReviewRound	reviewstep.go:740	s	e2765689cc5b	completeReviewRound(run model.AdeRun, sessionID string, out outcome)
+-	worktreeTip	reviewstep.go:775	s	d9ced655448e	worktreeTip(sb model.AdeTaskBranch) string
+-	queueFallback	reviewstep.go:793	d	46c51bc2c907	queueFallback(lost model.AdeRun, spec model.AdeReviewSpec); queueFallback sends the same comments to a fresh review agen
+-	resumeReviewRound	reviewstep.go:850	d	ec36214a81df	resumeReviewRound(ctx context.Context, run model.AdeRun) error; resumeReviewRound continues a restart-stopped round as a
+-	Reply	reviewstep.go:916	s	3d78a7eceb71	Reply(runID string, id string, reply string, resolved bool) error
+-	FinishReview	reviewstep.go:947	d	cebedaa59b23	FinishReview(ctx context.Context, args adewire.FinishReviewArgs) error; FinishReview ends a waiting review run on the us
+-	finishReview	reviewstep.go:952	s	aef63b51c400	finishReview(args adewire.FinishReviewArgs) error
+-	releaseHeldRounds	reviewstep.go:987	s	a81fe9ba5990	releaseHeldRounds(tc *taskCtx, sb model.AdeTaskBranch, path string)
+-	errReviewWaits	reviewstep.go:1000	s	482bf81ac060	errReviewWaits() error
+-	resultFor	route.go:38	d	c38b7749f2fb	resultFor(def stepDef, out outcome) adewire.StepResult; resultFor picks the result an outcome stands for: the reported i
+-	decideRoute	route.go:58	s	cc5f607a642d	decideRoute(run model.AdeRun, out outcome) (*pendingLoop, outcome)
+-	forward	route.go:93	s	32abe0c8f415	forward(out outcome, route string) outcome
+-	stopped	route.go:98	s	37069b8da054	stopped(out outcome) outcome
+-	decideLoop	route.go:103	s	f1ac5408677d	decideLoop(tc *taskCtx, plan []stepView, run model.AdeRun, out outcome, res adewire.StepResult, idx, target int) (*pendi
+-	lastRunOf	route.go:160	s	6400613e3a8a	lastRunOf(taskID, stepID, branchID string) (model.AdeRun, bool)
+-	nextLoops	route.go:177	d	16011d938440	nextLoops(plan []stepView, branch string) int; nextLoops is the round of a loop to an earlier step on a branch: one more
+-	returnsSpent	route.go:188	d	6809d15247ad	returnsSpent(run model.AdeRun) (int, error); returnsSpent counts the earlier returns of the run's step and branch: its `
+-	agentIDOfSession	route.go:192	s	87b1a84721b4	agentIDOfSession(sessionID string) string
+-	queue	route.go:203	s	fb575611345e	queue(b *TaskBoard)
+-	continues	route.go:219	d	ec8a5b186222	continues(plan []stepView, idx int, res adewire.StepResult) bool; continues reports whether a result of plan[idx] leaves
+-	routeContinues	route.go:235	d	e8a4c9d8f986	routeContinues(tc *taskCtx, stepID, status string) bool; routeContinues reports whether finishing the step with status c
+-	TestMain	runengine_test.go:46	s	621d4cd0bb9a	TestMain(m *testing.M)
+-	runFakeClaude	runengine_test.go:53	s	b74bfc579766	runFakeClaude(args []string) int
+-	readAll	runengine_test.go:111	s	d0ba24e7d006	readAll(f *os.File) ([]byte, error)
+-	argAfter	runengine_test.go:123	s	efcbc2938d98	argAfter(args []string, flag string) string
+-	RoundTrip	runengine_test.go:134	s	253e64233976	RoundTrip(r *http.Request) (*http.Response, error)
+-	fakeFinish	runengine_test.go:147	d	8ed93066e99a	fakeFinish(cfgPath, prompt, status, summary string) error; fakeFinish ends the step as the agent does: a done finish ref
+-	fakeFinishOnce	runengine_test.go:168	d	ebf133ff4511	fakeFinishOnce(cfgPath, status, summary string) (string, error); fakeFinishOnce returns the reply as JSON: a refused sta
+-	newEngine	runengine_test.go:229	s	8b9ebd01bfde	newEngine(t *testing.T, scen map[string][]string) *engine
+-	repo	runengine_test.go:292	d	9c184f524e75	repo(name string); repo imports a real checkout named name (the name decides its worktree directory).
+-	prepare	runengine_test.go:306	s	3f24a9b337be	prepare(repo, script string)
+-	workflow	runengine_test.go:313	s	7203f6e98841	workflow(yaml string)
+-	task	runengine_test.go:320	s	eed3ebf5a89c	task(repoNames ...string) string
+-	start	runengine_test.go:329	s	942c4c2e3607	start(taskID string) []string
+-	runs	runengine_test.go:348	s	71b38325c2c4	runs(taskID string) map[string]model.AdeRun
+-	waitRun	runengine_test.go:369	s	4b6baf72ea41	waitRun(taskID, key string, states ...string) model.AdeRun
+-	logText	runengine_test.go:385	s	2d1f5298dbc7	logText(kind, id string) string
+-	fakeFile	runengine_test.go:405	s	e4878b0b6ac1	fakeFile(name string) string
+-	flowYAML	runengine_test.go:414	s	41f6f7d4283f	flowYAML(steps string) string
+-	agentStep	runengine_test.go:416	s	e078542937d9	agentStep(id, extra string) string
+-	backTo	runengine_test.go:420	s	8c4e77b76d2d	backTo(target string) string
+-	selfReturn	runengine_test.go:424	s	294623bf8ad3	selfReturn(id string, limit int) string
+-	TestRunEngine_eachRepoAutoAdvanceApprovalAndStepDone	runengine_test.go:430	s	ef8c0718ecfd	TestRunEngine_eachRepoAutoAdvanceApprovalAndStepDone(t *testing.T)
+-	TestRunEngine_failureRules	runengine_test.go:508	s	adba3dd13cb7	TestRunEngine_failureRules(t *testing.T)
+-	TestRunEngine_retryAndTimeout	runengine_test.go:540	s	7fa7739d110a	TestRunEngine_retryAndTimeout(t *testing.T)
+-	TestRunEngine_setupGate	runengine_test.go:582	s	c8a1cfa74206	TestRunEngine_setupGate(t *testing.T)
+-	TestRunEngine_onceOnlyAndUnresolved	runengine_test.go:618	s	c8fe109729ad	TestRunEngine_onceOnlyAndUnresolved(t *testing.T)
+-	TestRunEngine_scriptStep	runengine_test.go:642	s	15b942d1049a	TestRunEngine_scriptStep(t *testing.T)
+-	branchOf	runengine_test.go:706	s	94aef1c40603	branchOf(t *testing.T, e *engine, taskID, repo string) string
+-	argAfterJoined	runengine_test.go:722	d	361d641ab809	argAfterJoined(args, flag string) string; argAfterJoined reads a flag value from the newline-joined argv the fake wrote.
+-	TestRunEngine_setTaskWorkflow	runengine_test.go:726	s	08ea9517276a	TestRunEngine_setTaskWorkflow(t *testing.T)
+-	allRuns	runengine_wave4_test.go:20	s	328336635d80	allRuns(taskID string) []model.AdeRun
+-	attempt	runengine_wave4_test.go:30	d	54502fe929bf	attempt(taskID, step string, n int) model.AdeRun; attempt finds a step's attempt by number.
+-	claudeID	runengine_wave4_test.go:41	s	df20474cc8f3	claudeID(r model.AdeRun) string
+-	TestRunEngine_sendBack	runengine_wave4_test.go:50	s	9a3abc6384e1	TestRunEngine_sendBack(t *testing.T)
+-	TestRunEngine_stopRun	runengine_wave4_test.go:144	s	2ee18fdf7561	TestRunEngine_stopRun(t *testing.T)
+-	TestRunEngine_recover	runengine_wave4_test.go:197	s	d809cba8dd72	TestRunEngine_recover(t *testing.T)
+-	TestRunEngine_recoverHeldFixRun	runengine_wave4_test.go:263	d	be32cde99b9d	TestRunEngine_recoverHeldFixRun(t *testing.T); A held fix run keeps its send-back spec across Recover and launches as a
+-	quotedAfter	runengine_wave4_test.go:322	d	9a4f769af90f	quotedAfter(t *testing.T, command, flag string) string; quotedAfter reads the single-quoted word after a quoted flag in
+-	spawn	runengine_wave4_test.go:338	d	874a7b14aeb2	spawn(l adewire.Launch) string; spawn composes a launch as the terminal host would and registers it live.
+-	TestRunEngine_takeOver	runengine_wave4_test.go:348	s	d9158d01404f	TestRunEngine_takeOver(t *testing.T)
+-	TestRunEngine_launchStep	runengine_wave4_test.go:418	s	773bdf38f96c	TestRunEngine_launchStep(t *testing.T)
+-	TestRunEngine_startBranch	runengine_wave4_test.go:445	s	33b182874488	TestRunEngine_startBranch(t *testing.T)
+-	TestRunEngine_archive	runengine_wave4_test.go:497	s	d3a66045a4ee	TestRunEngine_archive(t *testing.T)
+-	TestRunEngine_addExistingBranchWorktree	runengine_wave4_test.go:568	s	e805a5364330	TestRunEngine_addExistingBranchWorktree(t *testing.T)
+-	TestRunEngine_takeOverConcurrentOpensOnce	runengine_wave4_test.go:608	s	0b49f3133d94	TestRunEngine_takeOverConcurrentOpensOnce(t *testing.T)

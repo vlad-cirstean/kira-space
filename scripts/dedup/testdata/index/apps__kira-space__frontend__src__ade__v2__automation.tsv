@@ -1,0 +1,23 @@
+# dir apps/kira-space/frontend/src/ade/v2/automation
+#f AdeAutomationChip.vue 6cadf85ee8a7
+#f AdeAutomationsBlock.vue 956844f4300d
+#f automationItems.ts 78f2365cba73
+#f automationRuns.ts f1552be22f16
+#f smartStepBody.ts 77710509c371
+#f useChipRuns.ts 9f11ecaff90d
+#f useRunAutomation.ts 8f87d8857b2f
+-	AdeAutomationChip	AdeAutomationChip.vue:1	s	9970919c8cea	component AdeAutomationChip
+-	open	AdeAutomationChip.vue:34	s	6023f0741e4b	open(): void
+-	AdeAutomationsBlock	AdeAutomationsBlock.vue:1	s	88bda064fa54	component AdeAutomationsBlock
+-	toggle	AdeAutomationsBlock.vue:29	s	86aeb47b1eb9	toggle(id: string): void
+-	openRun	AdeAutomationsBlock.vue:34	s	6afd0a2d2c2d	openRun(run: ScriptRun): void
+-	automationItems	automationItems.ts:5	s	2eef6ac2acc2	automationItems(scripts: readonly CustomScript[]): TaskMenuItem[]
+-	chipRun	automationRuns.ts:5	d	c0b12025fa38	chipRun( runs: readonly ScriptRun[], taskId: string, seen: readonly string[], ): ScriptRun | null; The run a task card's
+-	chipRunsByTask	automationRuns.ts:19	s	1d9ed12be56a	chipRunsByTask( runs: readonly ScriptRun[], seen: readonly string[], ): Map<string, ScriptRun>
+-	runReason	automationRuns.ts:38	s	1551ee0a13e6	runReason(run: ScriptRun): string
+-	smartBodyParts	smartStepBody.ts:8	d	fbd608957cbb	smartBodyParts( body: string, params: Readonly<Record<string, readonly string[]>>, known: Readonly<Record<string, string
+-	promptParts	smartStepBody.ts:28	s	973091b9d306	promptParts( text: string, known: Readonly<Record<string, string>> = {}, ): TextPart[]
+-	useRunAutomation	useRunAutomation.ts:8	s	e58e6699aef2	useRunAutomation()
+-	start	useRunAutomation.ts:13	s	121ea29436f7	start(scriptId: string, taskId: string, branchId = ''): void
+-	menuItems	useRunAutomation.ts:18	s	51800b07f277	menuItems(taskId: string, branchId = ''): MenuItem[]
+-	submenu	useRunAutomation.ts:29	s	735218ac03ad	submenu(taskId: string, branchId = ''): MenuItem

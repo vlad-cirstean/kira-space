@@ -1,0 +1,14 @@
+# dir apps/kira-space/internal/apiaccess
+#f hostrule.go cee15fe56fba
+#f hostrule_test.go 3722a9979814
+-	ParseHostRule	hostrule.go:27	d	56923ff7beb9	ParseHostRule(s string) (HostRule, error); ParseHostRule reads one entry, refusing a path, query, userinfo or empty host
+-	splitHostPort	hostrule.go:56	d	c8bf9a72da3c	splitHostPort(s string) (string, int, error); splitHostPort splits s into host and port (0 when absent); IPv6 literals a
+-	normalizeHost	hostrule.go:91	d	4461aa88e716	normalizeHost(h string) (string, error); normalizeHost lowercases and IDNA-encodes a hostname; an IP literal stays canon
+-	String	hostrule.go:103	d	0e44f3014bb2	String() string; String is the entry as written back.
+-	MatchesHost	hostrule.go:123	d	89b3cfbe7ac5	MatchesHost(u *url.URL) bool; MatchesHost reports whether u's host and port fall under the entry, ignoring scheme.
+-	Allows	hostrule.go:132	d	f67f4403262d	Allows(u *url.URL) bool; Allows reports whether u is a place the entry permits: scheme, host and port.
+-	hostMatches	hostrule.go:146	s	4bb7beeb9459	hostMatches(host string) bool
+-	effectivePort	hostrule.go:153	s	0487f3d1d84f	effectivePort(u *url.URL) int
+-	isLoopback	hostrule.go:164	s	35d62a341716	isLoopback(host string) bool
+-	TestHostRuleAllows	hostrule_test.go:8	s	70e8ac522df6	TestHostRuleAllows(t *testing.T)
+-	TestParseHostRuleRejects	hostrule_test.go:55	s	a3cf083728ca	TestParseHostRuleRejects(t *testing.T)

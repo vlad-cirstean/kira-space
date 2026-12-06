@@ -1,0 +1,167 @@
+# dir packages/workbench/src/behaviour
+#f activeDescendant.ts 5a013e44d505
+#f asyncAction.spec.ts 6bf70f7363c0
+#f asyncAction.ts 6c112a928b78
+#f cappedList.ts 434a3e0eac0c
+#f clipboard.ts 06aa9b03e441
+#f dom.ts 69da0a100a71
+#f findBar.ts 1eb23cabd83a
+#f focus.ts 12087595e3fa
+#f followTail.ts a48038c11141
+#f formErrors.ts 3ec54b3bcea1
+#f format.ts e01cf5a49add
+#f guardedDraft.spec.ts bfc6f1211ddb
+#f guardedDraft.ts 8c9e503d5ce7
+#f inlineEdit.ts b64f5f67b4d7
+#f latest.ts c8f353334966
+#f listNavigation.spec.ts 058eccba5ecc
+#f listNavigation.ts 24525ee5d7d1
+#f liveRegion.ts c7e3f3a113b3
+#f logFilter.ts 55e9992898a1
+#f match.ts d8ebc931958b
+#f optimistic.ts 4979599a6ce5
+#f panelSearch.ts f76682798ca2
+#f pendingDecision.ts 47d90b7551bd
+#f persisted.ts 36cad764acb9
+#f sortableReorder.ts d91eb30cd407
+#f timing.ts 2a3c714fe7a4
+#f treePointerDrag.ts 77627e1fa5fd
+#f treeShortcuts.ts 579244de41f0
+#f treeVirtualRows.ts 947352ac6200
+#f viewState.ts c8487ee257fe
+#f virtualRows.ts 3a85f41fcb84
+-	isActiveDescendantKey	activeDescendant.ts:6	d	4b96b9c3948e	isActiveDescendantKey(key: string): boolean; True for the keys `useActiveDescendant` handles, so a keyup listener can sk
+-	useActiveDescendant	activeDescendant.ts:30	d	d113167037ee	useActiveDescendant(opts: ActiveDescendantOptions<T>): { activeIndex: Ref<number>; /** True once an arrow key moved the;
+-	move	activeDescendant.ts:57	s	01c2b9ffcdf3	move(step: 1 | -1): void
+-	onKeydown	activeDescendant.ts:70	d	8120a552e8b4	onKeydown(e: KeyboardEvent): boolean; Returns `true` when the key was consumed (and `preventDefault`ed).
+-	deferred	asyncAction.spec.ts:6	s	bc2d15074c6a	deferred()
+-	tick	asyncAction.spec.ts:16	s	ec24a0c65b7e	tick()
+-	setup	asyncAction.spec.ts:18	s	6f4134df72fb	setup(queue: Array<ReturnType<typeof deferred>>)
+-	taskSetup	asyncAction.spec.ts:68	s	0f6df3224485	taskSetup()
+-	derive	asyncAction.ts:33	s	71c063da7157	derive( failure: () => unknown, failed: () => boolean, describe: (err: unknown) => string | null, ): Pick<AsyncAction<ne
+-	useAsyncAction	asyncAction.ts:44	s	c34535357bc3	useAsyncAction( action: (...args: Args) => Promise<unknown>, opts: AsyncActionOptions = {}, ): AsyncAction<Args> & { fai
+-	run	asyncAction.ts:54	s	6c90e6907cc6	run(...args: Args): Promise<boolean>
+-	useTaskAction	asyncAction.ts:78	s	34fa90f2a81e	useTaskAction( opts: AsyncActionOptions = {}, ): AsyncAction<[task: () => Promise<unknown>]> & { fail: (err: unknown) =>
+-	run	asyncAction.ts:92	s	e82ccd143be9	run(task: () => Promise<unknown>): Promise<boolean>
+-	useMutationAction	asyncAction.ts:118	s	67c7748281fb	useMutationAction( mutation: UseMutationReturnType<TData, unknown, TVars, unknown>, opts: Pick<AsyncActionOptions, 'desc
+-	run	asyncAction.ts:122	s	900728561e9c	run(vars: TVars): Promise<boolean>
+-	useCappedList	cappedList.ts:5	d	0e51057c820c	useCappedList( rows: MaybeRefOrGetter<readonly T[]>, step: number, cap: Ref<number> = ref(step), ); Shows a long list `s
+-	showMore	cappedList.ts:12	s	41fcec795ae7	showMore(): void
+-	reset	cappedList.ts:15	s	974b3873bf25	reset(): void
+-	copyText	clipboard.ts:10	d	0d893d5ccaf7	copyText(text: string): Promise<void>; Returns the promise so callers can await a real rejection (denied permission, unf
+-	copyOrReportError	clipboard.ts:16	d	976de38ac4dc	copyOrReportError( text: string, onError: (message: string) => void, onSuccess?: () => void, ): Promise<void>; Not VueUs
+-	copyOrReportErrorLazy	clipboard.ts:31	d	cc6b739d5654	copyOrReportErrorLazy( text: Promise<string>, onError: (message: string) => void, onSuccess?: () => void, ): Promise<voi
+-	copyImageOrReportErrorLazy	clipboard.ts:50	d	ec46b99fe89a	copyImageOrReportErrorLazy( png: Promise<Blob>, onError: (message: string) => void, onSuccess?: () => void, ): Promise<v
+-	readClipboardText	clipboard.ts:64	d	0e25ec2f24d3	readClipboardText(): Promise<string>; Reads clipboard text; throws when the permission is denied or the window is unfocu
+-	copyWithAnnouncement	clipboard.ts:68	s	bde8d7bc718f	copyWithAnnouncement(text: string, message?: string): Promise<string | null>
+-	copyAndAnnounce	clipboard.ts:82	d	15c5a41dd7f9	copyAndAnnounce(text: string, message?: string): Promise<boolean>; For menu items, which close and have no control to fl
+-	useCopy	clipboard.ts:88	d	d02a6264611c	useCopy(); `copied` stays true for `TIMING.copiedFeedback`; both outcomes are announced.
+-	copy	clipboard.ts:98	s	f94e3ddb69f6	copy(text: string, opts: { message?: string } = {}): Promise<boolean>
+-	isEditableTarget	dom.ts:2	d	92d7c9f49d04	isEditableTarget(target: EventTarget | null): boolean; True when `target` takes typed text: an input, textarea, select o
+-	useFindBar	findBar.ts:7	d	b247e5259507	useFindBar(opts: { root: Ref<unknown>; query: Ref<string>; onQuery: (query: string) => void; next: () => void; prev: ();
+-	revealElement	focus.ts:5	d	c2ed0f42cc5c	revealElement(el: Element, opts: { block?: ScrollLogicalPosition } = {}): void; Scroll `el` into view, nearest edge by d
+-	useFocusOnMount	focus.ts:11	d	c553730a91ed	useFocusOnMount(target: MaybeElementRef, opts: { select?: boolean } = {}): void; Focus `target` (element or component in
+-	useFocusReturn	focus.ts:24	d	42a3e0ef01cf	useFocusReturn(): { capture: () => void; restore: (fallback?: () => void) => void; }; Remember the focused element on op
+-	useFollowTail	followTail.ts:9	d	32822485a633	useFollowTail( el: Ref<HTMLElement | null>, trigger: WatchSource, opts: { follow?: Ref<boolean | undefined> } = {}, ); P
+-	stick	followTail.ts:21	s	d6dbadfe4950	stick(): void
+-	jumpToLatest	followTail.ts:33	d	24f23074c3b9	jumpToLatest(): void; Resume following and jump to the newest line.
+-	useFormErrors	formErrors.ts:19	d	03668f8f1731	useFormErrors( rules: Record<F, FormErrorRule>, opts: FormErrorsOptions = {}, ); Form validation timing: a field's error
+-	errorId	formErrors.ts:34	s	0d7ec5eeb764	errorId(field: F): string
+-	errorFor	formErrors.ts:36	s	5711d6538b4e	errorFor(field: F): string | null
+-	invalidAttrs	formErrors.ts:41	s	981a6ba48448	invalidAttrs(field: F): { 'aria-invalid'?: true; 'aria-describedby'?: string }
+-	submit	formErrors.ts:50	d	f0d191d24a3d	submit(): Promise<boolean>; Call on submit.
+-	reset	formErrors.ts:69	s	2c3360158d41	reset(): void
+-	useRelativeTime	format.ts:28	d	894e1d2b4688	useRelativeTime(at: MaybeRefOrGetter<Date | number | string>); A reactive `formatRelative`: the same words, kept current
+-	tick	guardedDraft.spec.ts:6	s	ec24a0c65b7e	tick()
+-	deferred	guardedDraft.spec.ts:8	s	25e9f673faa5	deferred()
+-	setup	guardedDraft.spec.ts:16	s	17a17dceacea	setup(over: Partial<Parameters<typeof useGuardedDraft<string>>[0]> = {})
+-	guardedDraftState	guardedDraft.ts:28	s	11f5aa7f98a3	guardedDraftState(initial: T): GuardedDraftState<T>
+-	useGuardedDraft	guardedDraft.ts:57	s	bdfdba37829b	useGuardedDraft(opts: GuardedDraftOptions<T>): GuardedDraftState<T> & { saving: ComputedRef<boolean>; saveError: Compute
+-	sidePending	guardedDraft.ts:75	s	1b457cdc60df	sidePending()
+-	edit	guardedDraft.ts:109	s	73787d2c8784	edit(next: T): void
+-	save	guardedDraft.ts:114	s	f887bb8d4ec8	save(): Promise<boolean>
+-	resetTo	guardedDraft.ts:126	s	a557379fc0ea	resetTo(src: DraftSource<T> | undefined): void
+-	discard	guardedDraft.ts:138	s	f72b5197bfaf	discard(): void
+-	reload	guardedDraft.ts:142	s	06a592c302aa	reload(): Promise<void>
+-	overwrite	guardedDraft.ts:146	s	fa7deb35b031	overwrite(): Promise<void>
+-	useInlineEdit	inlineEdit.ts:21	d	7fc264e88c22	useInlineEdit(opts: InlineEditOptions): { text: Ref<string>; error: ComputedRef<string>; pending: ComputedRef<boolean>;;
+-	onInput	inlineEdit.ts:43	s	48e7d64ccc56	onInput(value: string | number): void
+-	onCancel	inlineEdit.ts:48	s	1d3b12c09fdd	onCancel(): void
+-	onCommit	inlineEdit.ts:57	s	7ad44c30b725	onCommit(): Promise<void>
+-	onKeydown	inlineEdit.ts:70	s	8bee3027bf36	onKeydown(event: KeyboardEvent): void
+-	createLatestRequest	latest.ts:10	d	32d89b9ee91e	createLatestRequest(isCancelled: (error: unknown) => boolean = () => false): { run( request: (signal: AbortSignal) => Pr
+-	runLatest	latest.ts:46	d	7779ff36ba08	runLatest( latest: LatestRequest<T>, opts: { request: (signal: AbortSignal) => Promise<T>; stillCurrent: () => boolean;;
+-	flat	listNavigation.spec.ts:4	s	0f585bf24b56	flat(...disabled: boolean[]): NavRow[]
+-	firstEnabled	listNavigation.ts:23	s	7d29bcc11fa3	firstEnabled(rows: readonly NavRow[], from: number, step: 1 | -1): number
+-	treeRight	listNavigation.ts:30	s	d611c95e5838	treeRight(rows: readonly NavRow[], active: number): NavAction
+-	treeLeft	listNavigation.ts:40	s	99f5d2f18353	treeLeft(rows: readonly NavRow[], active: number): NavAction
+-	navigate	listNavigation.ts:53	d	118788adc426	navigate( rows: readonly NavRow[], active: number, key: string, tree: boolean, ): NavAction; WAI-ARIA tree keys; Up/Down
+-	move	listNavigation.ts:59	s	5886f398e995	move(index: number): NavAction
+-	createTypeahead	listNavigation.ts:75	d	3ed6b7892e50	createTypeahead(now: () => number = Date.now, timeout: number = TIMING.typeahead); One repeated character cycles rows st
+-	createPendingFocus	listNavigation.ts:103	d	fa7faf541e6d	createPendingFocus(attempt: (key: string) => boolean); A request may land before its row renders (virtual list scrolls f
+-	useListNavigation	listNavigation.ts:156	s	ce609a70b07c	useListNavigation(opts: ListNavigationOptions<T>)
+-	rows	listNavigation.ts:160	s	5d2aa6b534d9	rows(): NavRow[]
+-	tabindexFor	listNavigation.ts:177	s	0fc8f4bc0f90	tabindexFor(key: string): 0 | -1
+-	rowElement	listNavigation.ts:181	s	5d19e3c3d97b	rowElement(key: string): HTMLElement | null
+-	focusKey	listNavigation.ts:194	s	4313f6da084c	focusKey(key: string): Promise<void>
+-	activate	listNavigation.ts:203	s	e46cf3ace8b1	activate(index: number, reason: 'move'): void
+-	onMenuKey	listNavigation.ts:217	s	f215142cdf31	onMenuKey(e: KeyboardEvent, cx: KeyContext): boolean
+-	onActivationKey	listNavigation.ts:228	s	2c250f5ecca7	onActivationKey(e: KeyboardEvent, cx: KeyContext): boolean
+-	onMoveKey	listNavigation.ts:243	s	b08b6dffd259	onMoveKey(e: KeyboardEvent, cx: KeyContext): boolean
+-	onExtendKey	listNavigation.ts:255	s	feb740643d5c	onExtendKey(e: KeyboardEvent, cx: KeyContext): boolean
+-	onTypeaheadKey	listNavigation.ts:268	s	51e530fab396	onTypeaheadKey(e: KeyboardEvent, cx: KeyContext): void
+-	onKeydown	listNavigation.ts:280	s	97829353a57e	onKeydown(e: KeyboardEvent): void
+-	contextMenu	listNavigation.ts:312	d	b8d93c4be707	contextMenu( item: T, event: MouseEvent, items: MenuItem[], options: ContextMenuOptions = {}, ): void; Selects `item` fi
+-	rowProps	listNavigation.ts:327	s	1f4a962dfea8	rowProps(key: string)
+-	createRegion	liveRegion.ts:7	d	19d717fca4ce	createRegion(): { text: Ref<string>; announce: (message: string) => void }; One polite live region; `announce` clears th
+-	announce	liveRegion.ts:17	s	fb51a1eac3f8	announce(message: string): void
+-	useLiveRegion	liveRegion.ts:25	s	c00f358945f9	useLiveRegion(): { text: Ref<string>; announce: (message: string) => void }
+-	announceApp	liveRegion.ts:33	s	e1b38c247aa5	announceApp(message: string): void
+-	useLogFilter	logFilter.ts:8	d	8059aa611fa2	useLogFilter( lines: () => readonly T[], key: MaybeRefOrGetter<string>, ); The one log find model: a kept, trimmed, case
+-	textOf	logFilter.ts:16	s	24fb0671700e	textOf(l: T): string
+-	matchesQuery	match.ts:2	d	de3048edba2d	matchesQuery(text: string, query: string): boolean; Trimmed, case-insensitive substring match; an empty query matches ev
+-	compareNatural	match.ts:10	d	378ac0fea15a	compareNatural(a: string, b: string): number; Natural order for names: 'item 2' before 'item 10', case and accents ignor
+-	splitMatches	match.ts:20	d	3c9ae150cb36	splitMatches(text: string, needle: string): HighlightPart[]; Splits `text` around case-insensitive occurrences of `needl
+-	optimisticUpdate	optimistic.ts:9	d	a4e9e8c6ef57	optimisticUpdate( qc: QueryClient, key: QueryKey, patch: (prev: TData, vars: TVars) => TData, opts: { invalidate?: 'erro
+-	restore	optimistic.ts:15	s	a85e84770b12	restore(ctx: OptimisticContext<TData> | undefined): void
+-	sideEntries	panelSearch.ts:18	s	2d2adcf687d6	sideEntries(): { root: HTMLElement; entry: PanelFindEntry }[]
+-	openFocusedPanelSearch	panelSearch.ts:27	s	fe9fd7a4b016	openFocusedPanelSearch(): boolean
+-	openActivePanelSearch	panelSearch.ts:40	d	fe0a3c8d696e	openActivePanelSearch(): boolean; Palette: open the outermost searchable left panel (the module's own panel).
+-	focusField	panelSearch.ts:48	s	1f15750b5533	focusField(container: HTMLElement, testid: string, select: boolean): Promise<void>
+-	usePanelHeaderSearch	panelSearch.ts:58	d	897417e5c882	usePanelHeaderSearch( rootEl: Ref<HTMLElement | null | undefined>, opts: { searchable: () => boolean; getSearch: () => s
+-	revealSearch	panelSearch.ts:75	s	7069f4ee7ba0	revealSearch(): void
+-	toggleSearch	panelSearch.ts:80	s	b6c6519694c0	toggleSearch(): void
+-	onPanelKeydown	panelSearch.ts:87	d	f53c471c6096	onPanelKeydown(e: KeyboardEvent): void; Printable keystroke on the panel (outside a field) redirects into the search box
+-	openSearch	panelSearch.ts:101	s	2651904c0fd7	openSearch(): void
+-	inSidePanel	panelSearch.ts:109	s	34f149829902	inSidePanel(): boolean
+-	root	panelSearch.ts:123	s	96e9d03977a9	root()
+-	usePendingDecision	pendingDecision.ts:11	d	353f30a06b88	usePendingDecision(source: PendingDecisionSource); Keys on the request id: a `pending !== null` boolean never re-fires w
+-	safeParse	persisted.ts:6	s	8bc89213e51a	safeParse(value: unknown): { success: true; data: T } | { success: false }
+-	read	persisted.ts:13	s	28fb805fca9b	read(raw: string): unknown
+-	serializerFor	persisted.ts:20	s	e2573ae7860a	serializerFor(defaultValue: T, schema: Schema<T> | undefined)
+-	readStored	persisted.ts:45	s	6bc615458839	readStored(key: string, read: (raw: string) => T, defaultValue: T): T
+-	writeStored	persisted.ts:54	s	56cbb2b6d4e8	writeStored(key: string, value: unknown, write: (v: never) => string): void
+-	listenForRemoteChanges	persisted.ts:67	s	5ac7d9a77f0e	listenForRemoteChanges(): void
+-	usePersistedState	persisted.ts:81	d	2cd9640023d9	usePersistedState( key: string, defaultValue: T, opts: { schema?: Schema<T> } = {}, ): Ref<T>; Per-device UI state in `l
+-	moveId	sortableReorder.ts:12	d	e018c56142dd	moveId(ids: readonly string[], fromId: string, toId: string): string[]; Moves to toId's pre-splice index, createTabsStor
+-	moveBlock	sortableReorder.ts:24	d	4cc8fc52ce71	moveBlock( ids: readonly string[], moving: readonly string[], toId: string, ): string[]; Moves `moving` as one block to
+-	isOutside	sortableReorder.ts:75	s	d30b7fbb44c7	isOutside(x: number, y: number): boolean
+-	useSortableReorder	sortableReorder.ts:81	d	a19c8004dfff	useSortableReorder( container: Ref<HTMLElement | null>, ids: () => readonly string[], onMove: (fromId: string, toId: str
+-	canLeave	sortableReorder.ts:103	s	96c84b93084f	canLeave(id: string | null | undefined)
+-	tearing	sortableReorder.ts:106	s	10824e0c8599	tearing()
+-	idOf	sortableReorder.ts:107	s	3a4af266e9ab	idOf(el: HTMLElement)
+-	orderAfterDrop	treePointerDrag.ts:12	d	defd0b61239b	orderAfterDrop(ids: readonly string[], dragged: string, drop: EdgeDrop): string[]; Order after dropping `dragged` on `ta
+-	useTreePointerDrag	treePointerDrag.ts:22	d	5af8e0ca9cfd	useTreePointerDrag(opts: { container: Ref<HTMLElement | null>; /** The row a press may start a drag from, or null. */ pr
+-	reset	treePointerDrag.ts:67	s	ba873fe80d88	reset(): void
+-	finish	treePointerDrag.ts:75	s	5df9675c3f25	finish(commit: boolean): void
+-	useTreeShortcuts	treeShortcuts.ts:22	d	ec293670dd50	useTreeShortcuts( nav: { container: Ref<HTMLElement | null | undefined>; activeKey: Ref<string | null>; }, actions: Tree
+-	useTreeVirtualRows	treeVirtualRows.ts:7	d	5b0a0ccf585a	useTreeVirtualRows(opts: { rows: () => readonly T[]; rowHeight: () => number; scrollElement: Ref<HTMLElement | null>; ke
+-	revealKey	treeVirtualRows.ts:35	d	79c18d72dafa	revealKey(key: string): Promise<void>; Caller sets its pending-reveal key, waits a tick for rows to reflect expansion, t
+-	keptViewState	viewState.ts:16	d	6700f99d01b1	keptViewState(): KeptViewState; A git-ui mount is its own Vue app without Pinia; its host provides the store.
+-	useKeptState	viewState.ts:22	d	81d36062020b	useKeptState( key: MaybeRefOrGetter<string>, fallback: T, ): WritableComputedRef<T>; Ref backed by the session view-stat
+-	useKeptScroll	viewState.ts:35	d	65e02c2c78fd	useKeptScroll( key: MaybeRefOrGetter<string | null>, el: Readonly<Ref<HTMLElement | null | undefined>>, opts?: { ready?:
+-	save	viewState.ts:43	s	e4f3f2a1e42b	save(): void
+-	useKeptEditorScroll	viewState.ts:69	d	4bc050e852d6	useKeptEditorScroll(key: MaybeRefOrGetter<string>): { readonly initial: number; save: (top: number) => void; }; Monaco:
+-	useVirtualRows	virtualRows.ts:30	s	3ea22a87b917	useVirtualRows(opts: UseVirtualRowsOptions)
+-	onScroll	virtualRows.ts:68	s	8f5175dca392	onScroll(): void
+-	scrollToIndex	virtualRows.ts:80	d	7e4dd9602174	scrollToIndex(index: number, inset = 0): void; Top-aligned if above the viewport, bottom-aligned if below, no-op if visi

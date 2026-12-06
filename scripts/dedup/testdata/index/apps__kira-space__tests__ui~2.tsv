@@ -1,0 +1,373 @@
+# dir apps/kira-space/tests/ui
+#f ade-v2-resume.spec.ts bdcfc0fbf154
+#f ade-v2-retention.spec.ts 78d2169e3e8d
+#f ade-v2-return-limit.spec.ts 9370f9140443
+#f ade-v2-review-deleted.spec.ts e8f1ee1dc8f9
+#f ade-v2-review-follow.spec.ts 30d943ffd26e
+#f ade-v2-review-open.spec.ts 78edd9b2513c
+#f ade-v2-review-removed.spec.ts 1307e8b72412
+#f ade-v2-review-rereview.spec.ts b5448e7a9102
+#f ade-v2-review-since.spec.ts e617b2c51422
+#f ade-v2-review-step.spec.ts 1928f19cbd64
+#f ade-v2-review-sync.spec.ts ba30086351ac
+#f ade-v2-review-uncommitted.spec.ts 340a70f82bb3
+#f ade-v2-review-working.spec.ts 2c324f570d98
+#f ade-v2-review.spec.ts cc299328a32f
+#f ade-v2-row-actions.spec.ts e6f70556c126
+#f ade-v2-run.spec.ts ee05459ec627
+#f ade-v2-sandbox.spec.ts eb7212f2c03f
+#f ade-v2-session-status.spec.ts a8f4e4e4d107
+#f ade-v2-sessions-menu.spec.ts fc42039b72fa
+#f ade-v2-sessions.spec.ts 9241c6c93fed
+#f ade-v2-shell-bar.spec.ts 7b0510a08acf
+#f ade-v2-shell.spec.ts 8a7c10aa0fe8
+#f ade-v2-stage-move.spec.ts 9b901ae7f2dd
+#f ade-v2-stage-resume.spec.ts 5009a6e615a1
+#f ade-v2-stage-settings.spec.ts b514a950ed31
+#f ade-v2-task-branches.spec.ts ef57915530b1
+#f ade-v2-task-files-window.spec.ts bd9918b3861e
+#f ade-v2-task-files.spec.ts d8ec3395d9b4
+#f ade-v2-task-flow.spec.ts b915175e09da
+#f ade-v2-task-launch.spec.ts 6a8f189f6c16
+#f ade-v2-task-menu.spec.ts ffa9dd8c8a47
+#f ade-v2-task-panel.spec.ts 70a566e5ff3f
+#f ade-v2-task-row.spec.ts bc8e64657556
+#f ade-v2-task-status.spec.ts 4f8552b336a7
+#f ade-v2-task-title-line.spec.ts ab39544c4adc
+#f ade-v2-workflow-db-mcp.spec.ts 78d37b066385
+#f ade-v2-workflow-layout.spec.ts b5848dd7d43a
+#f ade-v2-workflow-steps.spec.ts 688538284892
+#f ade-v2-workflow-switch.spec.ts fe21652be4c6
+#f ade-v2-workflows.spec.ts 47041afc6242
+#f ade-v2-worktree-remove.spec.ts 6b5021de4bf8
+#f adePromptPreview.ts c5ddc8179863
+#f agent-provider.spec.ts e7a2a0fb485d
+#f agent-usage.spec.ts 872faaf5becd
+#f approvals-alignment.spec.ts b5fb84a0b828
+#f approvals-first-frame.spec.ts 685a4b0dd111
+#f approvals-one-at-a-time.spec.ts 66b1a1ca5fc7
+#f approvals-payload.spec.ts ff2b37295d00
+#f approvals.spec.ts 10a8d10121b6
+#f automations-file.spec.ts 0a33c45a8421
+#f automations-form.spec.ts d3ddc41b3019
+#f automations-lifecycle.spec.ts 55fc05a91ff3
+#f automations-mcp.spec.ts 3cecd4c2b204
+#f automations-module.spec.ts 6be2f2ed0fe4
+#f automations-ops.spec.ts fcd0f631676f
+#f automations-order.spec.ts 1d1ad2f6500b
+#f automations-recurring.spec.ts 6fedbaea51fb
+#f automations-restore.spec.ts bd87dffb38e8
+#f automations-resume.spec.ts 4a18e97850d8
+#f automations-runs-layout.spec.ts 5df4015ff4e4
+#f automations-runs.spec.ts 92bd7dd31758
+#f automations-scripts.spec.ts f1863c65b0b2
+#f automations-secrets.spec.ts 1ba7bd81dbcc
+#f automations-smart.spec.ts 8fbc926805cb
+#f automations-tabs.spec.ts f72ad9602b83
+#f capture.spec.ts 1768a58967b3
+#f color-rails.spec.ts c394660fc833
+#f config-sync-repos.spec.ts 54f1208eabdd
+#f config-sync.spec.ts b9f1024ffc6e
+#f consistency-git.spec.ts 650e8262bea2
+#f consistency.spec.ts 025d59d99715
+#f copy-coverage-git.spec.ts 121604791e54
+#f copy-coverage.spec.ts 011da4a4e55d
+#f copy-icon-button.spec.ts 91ab5d0bb795
+#f copy-wording-git.spec.ts 98eaec785882
+#f copy-wording.spec.ts 951daee5160d
+-	release	ade-v2-resume.spec.ts:45	s	9868bd5468f8	release(page: Page)
+-	modeTab	ade-v2-retention.spec.ts:13	s	7fe1a565b3a6	modeTab(page: Page, mode: string)
+-	collect	ade-v2-retention.spec.ts:34	s	8baf3d6bc343	collect(): Promise<void>
+-	nodes	ade-v2-retention.spec.ts:38	s	dc23149e4c51	nodes(): Promise<number>
+-	t	ade-v2-return-limit.spec.ts:13	d	012dd56c9cba	t(id: string); Step return limit: run counter, stop message, limitless review step, editor field.
+-	workflows	ade-v2-return-limit.spec.ts:39	s	54daa360ea9b	workflows(maxReturns: number, review = false): ControlSnapshot
+-	board	ade-v2-return-limit.spec.ts:56	s	a90e9be09c75	board(from: ContractRun): ControlSnapshot[]
+-	edit	ade-v2-return-limit.spec.ts:57	s	616486d3e1dc	edit(b: AdeBoardFx): void
+-	open	ade-v2-return-limit.spec.ts:75	s	883303de65e0	open(page: Page): Promise<void>
+-	testsLine	ade-v2-return-limit.spec.ts:82	s	88d4be070fd4	testsLine(page: Page)
+-	openWorking	ade-v2-review-deleted.spec.ts:48	s	d37ab198bebc	openWorking(relaunch: Relaunch, diff: object = goneDiff)
+-	openCommitted	ade-v2-review-deleted.spec.ts:61	s	8a91587eb1a2	openCommitted(relaunch: Relaunch)
+-	expectOldTextAlone	ade-v2-review-deleted.spec.ts:85	s	ba0fda0dccb2	expectOldTextAlone(page: Page, oldText: string): Promise<Locator>
+-	read	ade-v2-review-follow.spec.ts:12	s	c92a5bc0740d	read(file: 'a' | 'b', side: 'left' | 'right')
+-	reads	ade-v2-review-follow.spec.ts:14	s	da40d79a2004	reads(order: ('a' | 'b')[])
+-	open	ade-v2-review-follow.spec.ts:18	s	c0ca03bd1f86	open(relaunch: Relaunch, order: ('a' | 'b')[])
+-	tree	ade-v2-review-follow.spec.ts:21	s	099dfd26ae9a	tree(page: Page)
+-	row	ade-v2-review-follow.spec.ts:22	s	72184382613a	row(page: Page, name: string)
+-	scroller	ade-v2-review-follow.spec.ts:23	s	9e6b4a3a9cd3	scroller(page: Page)
+-	inView	ade-v2-review-follow.spec.ts:25	s	936ade144cc7	inView(page: Page, target: Locator): Promise<boolean>
+-	expectInView	ade-v2-review-follow.spec.ts:30	s	099bb8534106	expectInView(page: Page, target: Locator)
+-	scrollTree	ade-v2-review-follow.spec.ts:33	s	d99b616476c3	scrollTree(page: Page, to: 'top' | 'bottom')
+-	t	ade-v2-review-open.spec.ts:9	s	012dd56c9cba	t(id: string)
+-	card	ade-v2-review-open.spec.ts:10	s	8fac3cfd5259	card(id: string)
+-	row	ade-v2-review-open.spec.ts:11	s	93c636dbdbdf	row(id: string)
+-	item	ade-v2-review-open.spec.ts:12	s	58de4c10b100	item(id: string)
+-	calls	ade-v2-review-open.spec.ts:16	s	d98ab6d336ac	calls(control: { log(): { channel: string; args?: unknown }[] })
+-	pressReview	ade-v2-review-open.spec.ts:21	d	2a22d323e2b8	pressReview(page: Page): Promise<void>; The Go menu accelerator pushes this event; no window keydown remains.
+-	pickerIds	ade-v2-review-open.spec.ts:25	s	8ec44a5a0a47	pickerIds(page: Page): Promise<string[]>
+-	git	ade-v2-review-removed.spec.ts:21	s	588b8ee22f02	git(list: object)
+-	withWorktree	ade-v2-review-rereview.spec.ts:25	s	41cde5cb7607	withWorktree(list: WorkingList)
+-	filesFor	ade-v2-review-rereview.spec.ts:27	s	7231b168a302	filesFor(moved: boolean)
+-	control	ade-v2-review-rereview.spec.ts:69	s	c8455085b9ff	control(list: WorkingList)
+-	git	ade-v2-review-rereview.spec.ts:79	s	426213aa514d	git(files: object)
+-	committedRow	ade-v2-review-rereview.spec.ts:88	s	1ad58131784b	committedRow(page: Page, name: string)
+-	workingRow	ade-v2-review-rereview.spec.ts:90	s	42c0798f0e6c	workingRow(page: Page)
+-	workingFile	ade-v2-review-since.spec.ts:31	s	2fc939fa1a49	workingFile(variant: 'reviewed' | 'unreviewed')
+-	overlays	ade-v2-review-since.spec.ts:65	d	d685ed718230	overlays(pane: Locator): Promise<Overlays>; Per rendered line: classes, computed background and box-shadow of every over
+-	row	ade-v2-review-since.spec.ts:67	s	98517a24719e	row(line: Element | undefined): Row
+-	at	ade-v2-review-since.spec.ts:78	s	2d7ebd10f948	at(sel: string, top: string)
+-	okColor	ade-v2-review-since.spec.ts:95	s	90f43dd250e3	okColor(page: import('@playwright/test').Page)
+-	hasRail	ade-v2-review-since.spec.ts:106	s	b423f07e6008	hasRail(r: Row, ok: string)
+-	openSince	ade-v2-review-since.spec.ts:108	s	6926538397b3	openSince(relaunch: Relaunch, ranges = sinceDiff.reviewedRanges, lineCount = 5)
+-	check	ade-v2-review-since.spec.ts:160	s	955804a27cc2	check(pane: Locator)
+-	workingControl	ade-v2-review-since.spec.ts:208	s	b004a711c308	workingControl(file: object, diff: object)
+-	textOf	ade-v2-review-since.spec.ts:217	s	1f83478562fa	textOf(variant: 'reviewed' | 'unreviewed', kinds: string[])
+-	workingDiff	ade-v2-review-since.spec.ts:223	s	8af54e59f22a	workingDiff(head: string, worktree: string)
+-	addedBackground	ade-v2-review-since.spec.ts:231	d	3c13b9f24c1b	addedBackground(relaunch: Relaunch, variant: 'reviewed' | 'unreviewed'); Monaco's own added-line colour: the same for an
+-	boardWithReview	ade-v2-review-step.spec.ts:22	d	b312e1c7e420	boardWithReview(key: string): ControlSnapshot[]; Contract ade-review-step; backend half: adeflow TestReviewStep* (review
+-	openTask	ade-v2-review-step.spec.ts:38	s	d1a3e6570344	openTask(page: Page): Promise<void>
+-	withSync	ade-v2-review-sync.spec.ts:57	s	ecba89633bda	withSync(sync: Sync, extra: Parameters<typeof reviewControl>[0] = [])
+-	card	ade-v2-review-uncommitted.spec.ts:14	s	8fac3cfd5259	card(id: string)
+-	boardWith	ade-v2-review-uncommitted.spec.ts:20	d	60ba32cb9d1b	boardWith(facts: Pick<Facts, 'ahead' | 'dirty'> & Partial<Facts>): ControlSnapshot; Only the backend's own facts: the re
+-	openCalls	ade-v2-review-uncommitted.spec.ts:30	s	590cb17e5584	openCalls(control: { log(): { channel: string; args?: unknown }[] })
+-	git	ade-v2-review-uncommitted.spec.ts:93	s	355bcac33be9	git(range: object)
+-	control	ade-v2-review-uncommitted.spec.ts:122	s	b786ba35d93a	control(files: object[])
+-	file	ade-v2-review-working.spec.ts:14	s	d3e66063bfe1	file(variant: 'reviewed' | 'unreviewed')
+-	texts	ade-v2-review-working.spec.ts:34	s	f3fccdca616f	texts(kinds: string[])
+-	control	ade-v2-review-working.spec.ts:66	s	cff0d2dafc1c	control(comments: object[] = [])
+-	diffReads	ade-v2-review-working.spec.ts:267	s	23caff8f6ea6	diffReads()
+-	listReads	ade-v2-review-working.spec.ts:286	s	0989e94a9a60	listReads()
+-	selected	ade-v2-review-working.spec.ts:303	s	d5fea2bb2103	selected(tree: string)
+-	openReview	ade-v2-review.spec.ts:27	s	fd4f3e74ce22	openReview( relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'], extra: readonly ControlSnapshot[] = [
+-	openPendingDiff	ade-v2-review.spec.ts:89	s	a6932a7f6780	openPendingDiff( relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'], extraResults: Record<string, unk
+-	rendered	ade-v2-review.spec.ts:179	s	46dbd7a5c94e	rendered(text: string)
+-	result	ade-v2-review.spec.ts:286	s	1e122cdd671e	result(reviewed: boolean, paths: string[])
+-	read	ade-v2-review.spec.ts:330	s	c92a5bc0740d	read(file: 'a' | 'b', side: 'left' | 'right')
+-	open	ade-v2-review.spec.ts:381	s	40edf1e41126	open()
+-	loads	ade-v2-review.spec.ts:419	s	4d99ae986127	loads()
+-	reads	ade-v2-review.spec.ts:494	s	77a520f5db35	reads()
+-	reads	ade-v2-review.spec.ts:516	s	77a520f5db35	reads()
+-	openComment	ade-v2-review.spec.ts:592	s	af2925cb00c0	openComment(id: number, state: 'open' | 'addressed' = 'open')
+-	openForward	ade-v2-review.spec.ts:607	s	3d69389b647a	openForward( relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'], comments: readonly unknown[] | { rea
+-	forwarded	ade-v2-review.spec.ts:679	s	c09bc966cf48	forwarded()
+-	calls	ade-v2-review.spec.ts:714	s	087dd68fb6ed	calls(channel: string)
+-	stored	ade-v2-review.spec.ts:753	s	a4cc0895e9d9	stored()
+-	actionsGit	ade-v2-review.spec.ts:814	s	c5ac587a4ecc	actionsGit(own = false, state = '')
+-	checks	ade-v2-review.spec.ts:878	s	e8d8c159d0de	checks()
+-	openHostCompose	ade-v2-review.spec.ts:907	s	537524b0cddd	openHostCompose( relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'], extraResults: Record<string, unk
+-	foreignTarget	ade-v2-review.spec.ts:1019	s	5dfc6a3b1ed0	foreignTarget(key: string)
+-	openCommentDialog	ade-v2-review.spec.ts:1111	s	92126d4830f5	openCommentDialog( relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'], viewport?: { width: number; he
+-	drag	ade-v2-review.spec.ts:1141	s	81e33580c0ad	drag(id: string, dx: number, dy: number)
+-	longComment	ade-v2-review.spec.ts:1193	s	41fc4ad0c4d3	longComment(extra: object = {})
+-	openComposeFromGutter	ade-v2-review.spec.ts:1204	s	818d782d98cf	openComposeFromGutter(page: Page, modified: Locator)
+-	onLine	ade-v2-review.spec.ts:1320	s	3333e32bd939	onLine(c: object)
+-	t	ade-v2-row-actions.spec.ts:11	d	012dd56c9cba	t(id: string); Plan row actions: each drives a bridge call whose backend scenario a flow test proves; each test names it
+-	item	ade-v2-row-actions.spec.ts:12	s	58de4c10b100	item(id: string)
+-	card	ade-v2-row-actions.spec.ts:13	s	8fac3cfd5259	card(id: string)
+-	t	ade-v2-run.spec.ts:20	d	012dd56c9cba	t(id: string); Workflow block, run lines, the Run dialog and the step actions on the Plan.
+-	task	ade-v2-run.spec.ts:21	s	0e6c45e97bbb	task(id: string)
+-	cellAction	ade-v2-run.spec.ts:22	s	3a8ea758fb48	cellAction(id: string, kind: string)
+-	boardWith	ade-v2-run.spec.ts:25	s	9d5fa5cfe160	boardWith(edit: (b: AdeBoardFx) => void): ControlSnapshot[]
+-	open	ade-v2-run.spec.ts:29	s	be1be4ffb36f	open(page: Page, id: string): Promise<void>
+-	step	ade-v2-run.spec.ts:36	s	7cd9aad2002a	step(page: Page, stepId: string)
+-	branchingWorkflows	ade-v2-run.spec.ts:276	d	5f4eea4bffc1	branchingWorkflows(maxReturns = 3): ControlSnapshot; Same scenario as the adeflow branching test: a review step whose `c
+-	placeRun	ade-v2-run.spec.ts:332	s	d541766a6c76	placeRun(b: AdeBoardFx, stepId: string, from: ContractRun): void
+-	t	ade-v2-sandbox.spec.ts:18	d	012dd56c9cba	t(id: string); Contract ade-sandbox; backend half: adeflow TestSandbox* (sandbox_test.go).
+-	sandboxControl	ade-v2-sandbox.spec.ts:23	s	04d090667306	sandboxControl(key: string, run: Wire = {}): ControlSnapshot[]
+-	line	ade-v2-sandbox.spec.ts:63	s	6fe363e639ec	line(page: Page)
+-	openStep	ade-v2-sandbox.spec.ts:140	s	f846e30f4df8	openStep(page: Page, step: string): Promise<void>
+-	saved	ade-v2-sandbox.spec.ts:151	s	5d14acdba44c	saved(page: Page, control: Parameters<typeof calls>[0]): Promise<Saved>
+-	sessionOf	ade-v2-sandbox.spec.ts:229	s	0d3fde786922	sessionOf(id: string)
+-	t	ade-v2-session-status.spec.ts:20	d	012dd56c9cba	t(id: string); A session with background tasks still works; a finished, unviewed one is unseen until its pane shows in a
+-	sessionsAt	ade-v2-session-status.spec.ts:27	s	28135a820a96	sessionsAt(key: 'background' | 'unseen' | 'seen'): unknown
+-	sessionsControl	ade-v2-session-status.spec.ts:48	s	10bdc74bc4d2	sessionsControl(key: 'background' | 'unseen' | 'seen')
+-	tabIcon	ade-v2-session-status.spec.ts:53	s	bf32ae572c24	tabIcon(page: Page)
+-	item	ade-v2-session-status.spec.ts:54	s	6465090df30e	item(page: Page)
+-	cardState	ade-v2-session-status.spec.ts:55	s	6b935e6aea46	cardState(page: Page)
+-	t	ade-v2-sessions-menu.spec.ts:11	d	012dd56c9cba	t(id: string); The Sessions dropdown of a task: sessions in scope, Running then Finished, a filter from 6 rows, keyboard
+-	rowOf	ade-v2-sessions-menu.spec.ts:12	s	986c30828d88	rowOf(id: string)
+-	rowIds	ade-v2-sessions-menu.spec.ts:14	s	d032d2ed6a48	rowIds(page: Page): Promise<(string | null)[]>
+-	menuIds	ade-v2-sessions-menu.spec.ts:119	s	bba0772fd7dc	menuIds()
+-	toast	ade-v2-sessions-menu.spec.ts:168	s	788491638259	toast(page: Page)
+-	t	ade-v2-sessions.spec.ts:16	s	012dd56c9cba	t(id: string)
+-	row	ade-v2-sessions.spec.ts:17	s	93c636dbdbdf	row(id: string)
+-	openHeadlessLog	ade-v2-sessions.spec.ts:190	s	059abc762256	openHeadlessLog(relaunch: Parameters<typeof openPlan>[0])
+-	head	ade-v2-sessions.spec.ts:381	s	0242304afec1	head(id: string)
+-	box	ade-v2-shell.spec.ts:21	s	1a6ab00682bb	box(id: string)
+-	t	ade-v2-stage-move.spec.ts:10	d	012dd56c9cba	t(id: string); Stage move: Next stage / Finish and the close-sessions choice.
+-	task	ade-v2-stage-move.spec.ts:11	s	0e6c45e97bbb	task(id: string)
+-	cellAction	ade-v2-stage-move.spec.ts:12	s	3a8ea758fb48	cellAction(id: string, kind: string)
+-	t	ade-v2-stage-resume.spec.ts:9	d	012dd56c9cba	t(id: string); A stopped stage session is the step's default action: Resume.
+-	taskEl	ade-v2-stage-resume.spec.ts:10	s	0e6c45e97bbb	taskEl(id: string)
+-	head	ade-v2-stage-resume.spec.ts:11	s	8710a9858b73	head(id: string)
+-	sessions	ade-v2-stage-resume.spec.ts:19	d	60bf75bfccf4	sessions(withRunning: boolean); The fixture snapshot, optionally without the running T_auth session, plus stopped stage
+-	row	ade-v2-stage-resume.spec.ts:25	s	031c046ffad6	row(id: string, at: number, agentSessionId: string)
+-	open	ade-v2-stage-resume.spec.ts:46	s	a41f9265ff06	open(relaunch: Parameters<typeof openPlan>[0], withRunning = false)
+-	t	ade-v2-stage-settings.spec.ts:10	d	012dd56c9cba	t(id: string); Stage settings in the step inspector.
+-	catalog	ade-v2-stage-settings.spec.ts:24	s	1efbb66e6d61	catalog(): Spec
+-	workflows	ade-v2-stage-settings.spec.ts:33	s	f7556f59fd67	workflows()
+-	node	ade-v2-stage-settings.spec.ts:37	s	781566c7b321	node(page: Page, step: string)
+-	input	ade-v2-stage-settings.spec.ts:39	s	c1838e9a3659	input(page: Page)
+-	settingsOf	ade-v2-stage-settings.spec.ts:40	s	6f1b08f895b7	settingsOf(out: SavedWorkflow, id: string)
+-	pick	ade-v2-stage-settings.spec.ts:43	s	a97998e4cbeb	pick(page: Page, step: string): Promise<void>
+-	t	ade-v2-task-branches.spec.ts:10	d	012dd56c9cba	t(id: string); Add, change and remove a task's repos and branches, row by row.
+-	card	ade-v2-task-branches.spec.ts:11	s	8fac3cfd5259	card(id: string)
+-	t	ade-v2-task-files-window.spec.ts:17	d	012dd56c9cba	t(id: string); A task's Files window opened from the task panel header icon, and its boot state.
+-	t	ade-v2-task-files.spec.ts:16	s	012dd56c9cba	t(id: string)
+-	rowPaths	ade-v2-task-files.spec.ts:17	s	1e8f2cd0727b	rowPaths(page: Page)
+-	editorText	ade-v2-task-files.spec.ts:21	s	20ba81133413	editorText(page: Page)
+-	group	ade-v2-task-files.spec.ts:147	s	87eb64ada87f	group(path: string)
+-	row	ade-v2-task-files.spec.ts:195	s	27d2525bd011	row(path: string)
+-	t	ade-v2-task-flow.spec.ts:9	d	012dd56c9cba	t(id: string); Task flow: archive confirmation, estimate set/change/clear, inline panel title, branch tabs.
+-	openTask	ade-v2-task-flow.spec.ts:15	s	be1be4ffb36f	openTask(page: Page, id: string): Promise<void>
+-	patches	ade-v2-task-flow.spec.ts:64	s	a3ebba96c607	patches()
+-	t	ade-v2-task-launch.spec.ts:11	d	012dd56c9cba	t(id: string); The task plus on the Sessions tab bar: a terminal or an agent session.
+-	item	ade-v2-task-launch.spec.ts:12	s	dd658fb32fe2	item(id: string)
+-	card	ade-v2-task-launch.spec.ts:13	s	8fac3cfd5259	card(id: string)
+-	bar	ade-v2-task-launch.spec.ts:14	s	e52e786b8675	bar(): string
+-	plusOf	ade-v2-task-launch.spec.ts:17	d	03579c34f941	plusOf(page: Page, id: string): Promise<Locator>; Opens the task panel's Sessions tab and returns its plus.
+-	openMenu	ade-v2-task-launch.spec.ts:23	s	2686816967e9	openMenu(page: Page, id: string): Promise<void>
+-	t	ade-v2-task-menu.spec.ts:10	d	012dd56c9cba	t(id: string); The task context menu: right-click, Shift+F10 and the panel's More button.
+-	card	ade-v2-task-menu.spec.ts:11	s	8fac3cfd5259	card(id: string)
+-	item	ade-v2-task-menu.spec.ts:12	s	58de4c10b100	item(id: string)
+-	menuIds	ade-v2-task-menu.spec.ts:14	s	8a4da2a6ab44	menuIds(page: Page): Promise<string[]>
+-	open	ade-v2-task-menu.spec.ts:44	s	5abe208fb358	open()
+-	t	ade-v2-task-panel.spec.ts:18	d	012dd56c9cba	t(id: string); Contract ade-task-panel; backend half: flows/adeflow TestTaskPanelOrigins.
+-	sessionOf	ade-v2-task-panel.spec.ts:41	s	8549064bffd5	sessionOf(id: string): string
+-	handovers	ade-v2-task-panel.spec.ts:43	s	9ba4c40d3711	handovers(): HandoverFx[]
+-	artifacts	ade-v2-task-panel.spec.ts:55	s	af333451609a	artifacts(): { artifacts: ArtifactFx[]; gaps: never[] }
+-	sessions	ade-v2-task-panel.spec.ts:68	s	aab647ffd409	sessions(): { sessions: Record<string, unknown>[] }
+-	panel	ade-v2-task-panel.spec.ts:75	s	16b23487b8c5	panel(): ControlSnapshot[]
+-	openDetails	ade-v2-task-panel.spec.ts:81	s	9234b0225d03	openDetails(page: import('@playwright/test').Page): Promise<void>
+-	expectBandUnderTitle	ade-v2-task-panel.spec.ts:87	s	571df89587b4	expectBandUnderTitle(page: import('@playwright/test').Page): Promise<string>
+-	uniq	ade-v2-task-panel.spec.ts:232	s	437f09d49d8f	uniq(xs: (number | null)[])
+-	leadAt	ade-v2-task-panel.spec.ts:248	s	17058aa6242d	leadAt(d: number)
+-	t	ade-v2-task-row.spec.ts:12	d	012dd56c9cba	t(id: string); Task row: agent indicator leads, manual status is small text with a dropdown.
+-	card	ade-v2-task-row.spec.ts:13	s	8fac3cfd5259	card(id: string)
+-	head	ade-v2-task-row.spec.ts:14	s	6f6f46465649	head(id: string)
+-	sent	ade-v2-task-row.spec.ts:16	s	5c3a4cf8952a	sent(control: Parameters<typeof calls>[0])
+-	firstChildTestId	ade-v2-task-row.spec.ts:19	s	e41212731ad4	firstChildTestId(page: Page, selector: string): Promise<string | null>
+-	heads	ade-v2-task-row.spec.ts:153	s	644e7d0f0bc4	heads(page: Page)
+-	read	ade-v2-task-row.spec.ts:171	s	e8638811e12e	read()
+-	r	ade-v2-task-row.spec.ts:358	s	5e3f7464c4cb	r(el: Element | null | undefined)
+-	cell	ade-v2-task-row.spec.ts:371	s	a035fd7d93d0	cell(el: Element, i: number)
+-	same	ade-v2-task-row.spec.ts:434	s	a54006ba443e	same(xs: (number | null | undefined)[])
+-	boxes	ade-v2-task-row.spec.ts:471	s	fe324b5299fc	boxes()
+-	q	ade-v2-task-row.spec.ts:473	s	14ee472e346a	q(sel: string)
+-	t	ade-v2-task-status.spec.ts:12	d	012dd56c9cba	t(id: string); Task statuses editor on the Workflows page, and manual moves.
+-	card	ade-v2-task-status.spec.ts:13	s	8fac3cfd5259	card(id: string)
+-	item	ade-v2-task-status.spec.ts:14	s	58de4c10b100	item(id: string)
+-	openEditor	ade-v2-task-status.spec.ts:35	s	7c9d8275a2fe	openEditor(page: Page): Promise<void>
+-	sentSaves	ade-v2-task-status.spec.ts:42	s	37ce7f5db952	sentSaves(control: Parameters<typeof calls>[0])
+-	sent	ade-v2-task-status.spec.ts:85	s	56dd523da4b9	sent()
+-	t	ade-v2-task-title-line.spec.ts:8	d	012dd56c9cba	t(id: string); Panel header title stays inside the task colour band at any title length, width or font size.
+-	expectClear	ade-v2-task-title-line.spec.ts:11	s	ff662c97d669	expectClear(page: Page): Promise<void>
+-	setFont	ade-v2-task-title-line.spec.ts:28	s	2556ce431bb3	setFont(page: Page, px: number)
+-	t	ade-v2-workflow-db-mcp.spec.ts:12	d	012dd56c9cba	t(id: string); The Kira database tools option of a workflow step.
+-	stepOf	ade-v2-workflow-db-mcp.spec.ts:23	s	20326c91823d	stepOf(out: SavedWorkflow, id: string): SavedStep | undefined
+-	node	ade-v2-workflow-db-mcp.spec.ts:25	s	781566c7b321	node(page: Page, step: string)
+-	dbMcp	ade-v2-workflow-db-mcp.spec.ts:27	s	92e67e6b0cc6	dbMcp(page: Page)
+-	t	ade-v2-workflow-layout.spec.ts:9	d	012dd56c9cba	t(id: string); The workflow graph is locked: one direction, one node size, vertical scroll, no zoom.
+-	open	ade-v2-workflow-layout.spec.ts:11	s	8dc03a7c871d	open( relaunch: Parameters<typeof openPlan>[0], extra: Parameters<typeof openPlan>[1] = [], ): Promise<Page>
+-	box	ade-v2-workflow-layout.spec.ts:23	s	dd7a1a279bfd	box(l: Locator): Promise<{ x: number; y: number; width: number; height: number }>
+-	node	ade-v2-workflow-layout.spec.ts:28	s	781566c7b321	node(page: Page, step: string)
+-	scale	ade-v2-workflow-layout.spec.ts:30	s	3bb783f2cecc	scale(page: Page)
+-	read	ade-v2-workflow-layout.spec.ts:152	s	c44ce0c98df2	read()
+-	t	ade-v2-workflow-steps.spec.ts:13	d	012dd56c9cba	t(id: string); The step library: Workflows page tabs, Steps tab, library steps in the editor.
+-	node	ade-v2-workflow-steps.spec.ts:39	s	781566c7b321	node(page: Page, step: string)
+-	openSteps	ade-v2-workflow-steps.spec.ts:42	s	73fba993cf66	openSteps(page: Page): Promise<void>
+-	t	ade-v2-workflow-switch.spec.ts:9	d	012dd56c9cba	t(id: string); A workflow switch that would delete runs and logs asks first, naming the counts.
+-	refusal	ade-v2-workflow-switch.spec.ts:11	s	b2e12140fdab	refusal()
+-	pickBugfix	ade-v2-workflow-switch.spec.ts:16	s	7c98c8d52488	pickBugfix(relaunch: Parameters<typeof openPlan>[0])
+-	t	ade-v2-workflows.spec.ts:21	s	012dd56c9cba	t(id: string)
+-	node	ade-v2-workflows.spec.ts:38	s	781566c7b321	node(page: Page, step: string)
+-	stepOf	ade-v2-workflows.spec.ts:40	s	20326c91823d	stepOf(out: SavedWorkflow, id: string): SavedStep | undefined
+-	ids	ade-v2-workflows.spec.ts:42	s	c182465e18b4	ids(out: SavedWorkflow): string[]
+-	menuItem	ade-v2-workflows.spec.ts:43	s	b96f11802b6c	menuItem(page: Page, step: string, item: string): Promise<void>
+-	openYaml	ade-v2-workflows.spec.ts:48	s	f9da6f8a591e	openYaml(page: Page): Promise<void>
+-	skip	ade-v2-workflows.spec.ts:584	s	131ca38e321a	skip(id: string): Promise<void>
+-	option	ade-v2-workflows.spec.ts:668	s	9b29224980f5	option(value: string)
+-	t	ade-v2-worktree-remove.spec.ts:11	d	012dd56c9cba	t(id: string); A stale-token refusal reloads the board; backend half: TestDiscardTokenFollowsShownSet (adeflow/discardto
+-	runPreviewSnapshots	adePromptPreview.ts:15	s	d87787c6db4a	runPreviewSnapshots(): ControlSnapshot[]
+-	previewText	adePromptPreview.ts:24	d	1a97d1ee3dcc	previewText(key: (typeof KEYS)[number]): string; A preview as one string: literal text and variable values.
+-	openSettings	agent-provider.spec.ts:25	s	2870a8096599	openSettings(page: Page, section: string): Promise<void>
+-	t	agent-provider.spec.ts:58	s	012dd56c9cba	t(id: string)
+-	snapshot	agent-usage.spec.ts:13	s	d6714fedd0e1	snapshot(five: number | null, seven: number | null, extra: Record<string, unknown> = {})
+-	fromContract	agent-usage.spec.ts:31	d	d9b86ab2918f	fromContract(key: string); Backend snapshot (flows/usageflow, contract claude-usage); times are wall-clock, so dates com
+-	pct	agent-usage.spec.ts:46	s	9c20fbf6ef2b	pct(w: UsageWindow | null)
+-	usageControl	agent-usage.spec.ts:48	s	abe866f0aee7	usageControl(snap: unknown)
+-	item	agent-usage.spec.ts:49	s	7e8a31d5e75a	item(page: Page)
+-	text	agent-usage.spec.ts:50	s	4803bf094d0f	text(page: Page)
+-	row	agent-usage.spec.ts:68	s	f588f0c54a34	row(label: string)
+-	family	agent-usage.spec.ts:79	s	3245bd28b077	family(selector: string)
+-	t	approvals-alignment.spec.ts:14	d	012dd56c9cba	t(id: string); Every approval-dialog kind lines up on one grid: left edge, content indent, line-1 baseline, details colu
+-	midY	approvals-alignment.spec.ts:16	s	67d76a057116	midY(l: Locator)
+-	baseline	approvals-alignment.spec.ts:22	d	6cca8cc30d38	baseline(l: Locator): Promise<number>; The alphabetic baseline of an element's first text line, measured with a zero-siz
+-	mk	approvals-alignment.spec.ts:61	s	061e7ef86ccc	mk( id: string, kind: string, target: Partial<ApprovalItem['target']>, operation: ApprovalItem['operation'], payload: un
+-	studioItems	approvals-alignment.spec.ts:117	s	739a4d42a0f4	studioItems(): ApprovalItem[]
+-	curlResponse	approvals-alignment.spec.ts:345	s	95075c073838	curlResponse(id: string): ApprovalItem
+-	kubectlResponse	approvals-alignment.spec.ts:373	s	c298aa3f3351	kubectlResponse(id: string): ApprovalItem
+-	show	approvals-alignment.spec.ts:389	s	2c796c2ad7d3	show(page: Page, item: ApprovalItem)
+-	checkItems	approvals-alignment.spec.ts:401	s	01593cd0b2a1	checkItems(page: Page, items: ApprovalItem[])
+-	checkItem	approvals-alignment.spec.ts:412	s	af939400cade	checkItem(page: Page)
+-	byId	approvals-alignment.spec.ts:519	s	be8eb6ae3e56	byId(id: string)
+-	item	approvals-alignment.spec.ts:532	s	a9a5a5f3cf1a	item(id: string)
+-	checkTabs	approvals-alignment.spec.ts:535	d	8665c7410217	checkTabs(it: Locator); A8: tabs right column
+-	checkFlush	approvals-alignment.spec.ts:547	d	1166a8e500ff	checkFlush(it: Locator); A11: flush editor
+-	t	approvals-one-at-a-time.spec.ts:11	d	012dd56c9cba	t(id: string); One approval at a time with a fixed footer; only a long body scrolls.
+-	bodyOf	approvals-one-at-a-time.spec.ts:31	s	a1b739219a0b	bodyOf()
+-	t	approvals-payload.spec.ts:11	d	012dd56c9cba	t(id: string); Frontend half of adeflow TestOrchestratorSpawn and dbmcpflow TestDbMcpExplainApproval: Go payloads never
+-	first	approvals-payload.spec.ts:13	s	d13667304ec8	first(scenario: string, key: string): ApprovalItem
+-	squash	approvals-payload.spec.ts:41	s	2e3769d2626f	squash(x: string)
+-	monacoLoaded	approvals-payload.spec.ts:62	d	b9921c6e58d1	monacoLoaded(page: import('@playwright/test').Page); Monaco and its worker cost tens of MB: only kinds that render in it
+-	t	approvals.spec.ts:16	s	012dd56c9cba	t(id: string)
+-	pending	approvals.spec.ts:18	s	d94683b5f7ff	pending(): ApprovalItem
+-	queue	approvals.spec.ts:59	s	72a0c96ca74d	queue(n: number): ApprovalItem[]
+-	file	automations-mcp.spec.ts:18	s	3824a07e9deb	file(key: string)
+-	form	automations-mcp.spec.ts:20	s	765599e3d88c	form(key: string)
+-	list	automations-mcp.spec.ts:22	s	26ded9491384	list()
+-	base	automations-mcp.spec.ts:30	s	1e9d3a9f9972	base( formResponse: unknown = form('read'), extra: readonly { channel: string; response?: unknown }[] = [], )
+-	dialog	automations-mcp.spec.ts:42	s	af484c1a3820	dialog(page: import('@playwright/test').Page)
+-	openDialog	automations-mcp.spec.ts:45	s	f3aae9d90327	openDialog(page: import('@playwright/test').Page): Promise<void>
+-	mcpEdits	automations-mcp.spec.ts:164	s	052f9cc37461	mcpEdits(path: string)
+-	openAgentRunLog	automations-mcp.spec.ts:265	s	aa321ae6122a	openAgentRunLog(relaunch: (options?: RelaunchOptions) => Promise<KiraApp>)
+-	tab	automations-module.spec.ts:54	s	b8cd00ac51e2	tab(page: import('@playwright/test').Page)
+-	dialog	automations-module.spec.ts:58	s	ed51761c6df9	dialog(page: import('@playwright/test').Page)
+-	openTerminalModule	automations-module.spec.ts:62	s	3e2cf65506c8	openTerminalModule(page: import('@playwright/test').Page): Promise<void>
+-	group	automations-module.spec.ts:197	s	3c8fb8e2d6b9	group(name: string)
+-	run	automations-runs-layout.spec.ts:26	s	d1b6282b21f9	run(i: number)
+-	control	automations-runs-layout.spec.ts:54	s	9c35ece61623	control(runCount: number): ControlSnapshot[]
+-	heights	automations-runs-layout.spec.ts:64	s	7745aceb405c	heights(page: Page): Promise<{ panel: number; runs: number; list: number }>
+-	box	automations-runs-layout.spec.ts:65	s	3e7e79e9eb2f	box(id: string)
+-	modeTab	automations-scripts.spec.ts:55	s	3024e81cb641	modeTab(page: Page)
+-	t	automations-tabs.spec.ts:21	d	012dd56c9cba	t(id: string); The key includes the task, so two tasks run one script side by side; a repeat focuses the live tab.
+-	adeRun	automations-tabs.spec.ts:24	s	4d74b836cfff	adeRun(id: string, taskId: string)
+-	startFor	automations-tabs.spec.ts:94	s	f133814a1297	startFor(taskId: string): Promise<void>
+-	today	capture.spec.ts:23	s	8204d656a473	today()
+-	paintOf	color-rails.spec.ts:63	s	152bd51bd088	paintOf(el: Locator)
+-	script	color-rails.spec.ts:196	s	197aad1b61ef	script(id: string, color: string, sortOrder: number)
+-	t	config-sync-repos.spec.ts:12	d	012dd56c9cba	t(id: string); UI half of configsyncflow TestConfigSyncRepos: the repos module in pane and review window, and Copy for s
+-	row	config-sync-repos.spec.ts:42	s	622d5fc59e80	row(id: string)
+-	byKind	config-sync-repos.spec.ts:47	s	aabcf21a8ca3	byKind(kind: string)
+-	t	config-sync.spec.ts:12	d	012dd56c9cba	t(id: string); UI half of configsyncflow TestConfigSync: the Shared config pane, toast and review window.
+-	withStatus	config-sync.spec.ts:32	s	363eafda7a36	withStatus(over: Partial<Status> = {}): ControlSnapshot[]
+-	openPane	config-sync.spec.ts:36	s	df4e049bfa5a	openPane( relaunch: (o: { control: ControlSnapshot[] }) => Promise<{ window: Page; control: { log(): { channel: string;
+-	tid	consistency-git.spec.ts:21	d	2574b2cfd7b3	tid(page: Page, id: string); Shared git behaviours (short SHA, capped lists, icons, menus, ages, catalog text); Go suite
+-	firstRow	consistency-git.spec.ts:22	s	04cb9858bc40	firstRow(page: Page)
+-	t	consistency.spec.ts:31	s	012dd56c9cba	t(id: string)
+-	openDockerWith	consistency.spec.ts:251	s	ebf658aac9a4	openDockerWith( relaunch: Relaunch, handlers: Record<string, (args: unknown) => unknown>, control: readonly ControlSnaps
+-	dockerError	consistency.spec.ts:266	s	3a31b2cf3b4c	dockerError(code: string, message: string)
+-	icon	consistency.spec.ts:411	s	892217214ce2	icon(el: Locator, name: string)
+-	tid	copy-coverage-git.spec.ts:36	s	2574b2cfd7b3	tid(page: Page, id: string)
+-	gridRow	copy-coverage-git.spec.ts:37	s	04cb9858bc40	gridRow(page: Page)
+-	openGraph	copy-coverage-git.spec.ts:134	s	ad4acfa3e75e	openGraph(relaunch: Relaunch): Promise<Page>
+-	openCommitMenu	copy-coverage-git.spec.ts:144	s	735fdb0eebf6	openCommitMenu(page: Page): Promise<void>
+-	expectDialogCatalog	copy-coverage-git.spec.ts:149	s	01fe8dc9d683	expectDialogCatalog(page: Page): Promise<void>
+-	t	copy-coverage.spec.ts:55	s	012dd56c9cba	t(id: string)
+-	fixtureData	copy-coverage.spec.ts:57	s	6d8d08e44fe0	fixtureData(): RegExp[]
+-	walk	copy-coverage.spec.ts:59	s	1a86d24d3077	walk(value: unknown): void
+-	change	copy-coverage.spec.ts:173	s	9674be5b2494	change(path: string)
+-	loc	copy-coverage.spec.ts:290	s	7ab811f2cd47	loc(page: Page, testid: string)
+-	openRow	copy-icon-button.spec.ts:33	s	4fadbc67b127	openRow( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], writeText: string, )
+-	tid	copy-wording-git.spec.ts:12	s	2574b2cfd7b3	tid(page: Page, id: string)
+-	featureRow	copy-wording-git.spec.ts:13	s	e216002e0ace	featureRow(page: Page)
+-	t	copy-wording.spec.ts:33	d	012dd56c9cba	t(id: string); The wording of confirm dialogs, empty states, plurals and the reset action; each assertion pins the catal

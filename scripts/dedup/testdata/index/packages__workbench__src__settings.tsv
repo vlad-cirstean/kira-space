@@ -1,0 +1,9 @@
+# dir packages/workbench/src/settings
+#f fonts.ts f0d6135e7955
+#f useSettingsDeepLinkReset.ts f2465416ebf4
+-	getMeasureCtx	fonts.ts:10	s	3f15fdc4917c	getMeasureCtx(): CanvasRenderingContext2D | null
+-	measuredWidth	fonts.ts:17	s	2edde1bf061d	measuredWidth(ctx: CanvasRenderingContext2D, font: string): number
+-	primaryFamily	fonts.ts:23	d	652e01ddb564	primaryFamily(stack: string): string; First entry of a family list, quotes kept: ctx.font parses the same verbatim strin
+-	resolveFontFallback	fonts.ts:29	d	f2cf9b194066	resolveFontFallback(stack: string): 'serif' | 'monospace' | 'sans-serif' | null; Which CSS generic a stack's trailing fa
+-	fontStackAvailable	fonts.ts:41	d	df158be8acce	fontStackAvailable(stack: string): boolean; True when the primary family resolves to a distinct face; a trailing generic
+-	useSettingsDeepLinkReset	useSettingsDeepLinkReset.ts:5	d	7a70c1f037b5	useSettingsDeepLinkReset(store: { settingsSection: S | null; }): void; SettingsDialog clears the deep-link section on un

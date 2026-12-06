@@ -1,0 +1,151 @@
+# dir apps/kira-space/tests/unit
+#f ade-notes-markdown.spec.ts 3ea48c1873a3
+#f ade-v2-board-parity.spec.ts 6c927e79b55f
+#f ade-v2-dialog.spec.ts 0f2fac8418c0
+#f ade-v2-dropplan.spec.ts eecc6efd3640
+#f ade-v2-link-groups.spec.ts 16c75d8256c0
+#f ade-v2-plan-model-memo.spec.ts 519894c8b2d2
+#f ade-v2-progress.spec.ts 38117d6a9093
+#f ade-v2-refetch-gate.spec.ts 11ab76390c2e
+#f ade-v2-timeline.spec.ts 042f154c9769
+#f ade-v2-workflow-graph.spec.ts 29f03c843a50
+#f blame-line-controller.spec.ts a1aa489acd54
+#f colour-palette.spec.ts 64459b343f1a
+#f editors-shared-model-refcount.spec.ts d9f6f2e2c21f
+#f git-repo-holds.spec.ts a8c3ea0f4900
+#f git-transport-bound.spec.ts 975a5a41d52b
+#f go-ts-vocabulary-parity.spec.ts d48943fd8822
+#f mock-runtime-bindings.spec.ts 188852951a59
+#f move-block.spec.ts b52cf79deddc
+#f repo-file-tab-revision.spec.ts b3fa95fb9106
+#f repo-go-to-file-handler.spec.ts 2dbd8a7c4096
+#f repo-review-diff-tab.spec.ts cde3a9c9dfec
+#f repo-tab-slots.spec.ts 6cb2094369a0
+#f repo-tree-sort-collator.spec.ts 26f24e3eea46
+#f search-insert-not-deep-reactive.spec.ts 9512efc5958c
+#f terminal-file-paths.spec.ts 802cd8f73369
+-	roundTrip	ade-notes-markdown.spec.ts:11	d	7567ddd09ee4	roundTrip(md: string): string; Parses `md`, validates the result against the schema, and returns the re-serialized Markd
+-	plain	ade-v2-board-parity.spec.ts:55	s	204ab2b43748	plain(v: string): string
+-	lc	ade-v2-board-parity.spec.ts:63	s	7a06f1de90d8	lc(v: string | undefined)
+-	lcAll	ade-v2-board-parity.spec.ts:64	s	960691b6bfe2	lcAll(v: readonly string[])
+-	normalizeBoard	ade-v2-board-parity.spec.ts:102	s	ad46a4695b5c	normalizeBoard(raw: Board, sess: SessionsResult): Board
+-	runs	ade-v2-board-parity.spec.ts:103	s	8a2d08b6201a	runs(t: Board['tasks'][number])
+-	nick	ade-v2-board-parity.spec.ts:131	s	7d79a5475410	nick(id: string)
+-	nick	ade-v2-board-parity.spec.ts:155	s	7d79a5475410	nick(id: string)
+-	hoursOf	ade-v2-board-parity.spec.ts:156	s	b9caa40296ac	hoursOf(sub: string): number
+-	estHours	ade-v2-board-parity.spec.ts:157	s	f4f80dfe8f00	estHours(est: string): number
+-	windowedBands	ade-v2-board-parity.spec.ts:162	s	e482c01a595b	windowedBands(): MockupComponent[]
+-	dayOf	ade-v2-board-parity.spec.ts:163	s	21adb225b7b3	dayOf(b: MockupComponent): number | null
+-	isFolded	ade-v2-board-parity.spec.ts:167	s	857dc577caf2	isFolded(b: MockupComponent)
+-	boxes	ade-v2-board-parity.spec.ts:184	s	f867db5a0210	boxes(): MockupComponent[]
+-	boxOf	ade-v2-board-parity.spec.ts:185	s	bafd7e4125bd	boxOf(id: string): MockupComponent
+-	tasks	ade-v2-board-parity.spec.ts:216	s	b8ba3b9aab55	tasks()
+-	cellOf	ade-v2-board-parity.spec.ts:218	s	c5b4858e1693	cellOf(taskId: string)
+-	flat	ade-v2-board-parity.spec.ts:266	s	b02d48eb7b00	flat(parts: readonly (string | { value: string })[]): string
+-	byBranch	ade-v2-board-parity.spec.ts:270	s	99dccaad753c	byBranch()
+-	oracleRow	ade-v2-board-parity.spec.ts:272	s	ee6866c77575	oracleRow(taskId: string, b: Branch): { row: MockupComponent; cell: MockupComponent }
+-	pick	ade-v2-board-parity.spec.ts:358	s	3db2ed609942	pick(c: { label: string; tip: string })
+-	ours	ade-v2-board-parity.spec.ts:379	s	eef6416430cb	ours()
+-	key	ade-v2-board-parity.spec.ts:389	s	35eee05a8201	key(kind: string, what: string, action: string, scope: string)
+-	curly	ade-v2-board-parity.spec.ts:393	d	54e31b3e462c	curly(s: string); Product words differ from the mockup's by style rules: curly quotes, capitalised scope, "Each reposito
+-	singular	ade-v2-board-parity.spec.ts:423	s	b346ba5fb860	singular(s: string)
+-	tagFor	ade-v2-board-parity.spec.ts:430	s	135ad33a5bfe	tagFor(over: Partial<Branch>)
+-	actionFor	ade-v2-board-parity.spec.ts:469	s	1ca68a9a6534	actionFor(state: 'failed' | 'stuck')
+-	needsFor	ade-v2-board-parity.spec.ts:502	s	79edf8f63920	needsFor(sessionId: string, finishedAt: number | null)
+-	ctxWith	ade-v2-dialog.spec.ts:26	s	2d0362b235ab	ctxWith(sessions: Session[], repoName?: (id: string) => string): DialogCtx
+-	rbSpec	ade-v2-dialog.spec.ts:57	s	68493fccb31b	rbSpec(c: DialogCtx, branchId: string)
+-	mockupMessage	ade-v2-dialog.spec.ts:70	s	b90f8f1274c7	mockupMessage(dialog: Record<string, unknown>, push = false): string
+-	tui	ade-v2-dialog.spec.ts:115	s	1666b11aca28	tui(over: Partial<Session>): Session
+-	running	ade-v2-dialog.spec.ts:174	s	4a7ba624f736	running(id: string, branchId: string): Session
+-	currentStep	ade-v2-dialog.spec.ts:281	s	9a1572117371	currentStep()
+-	ev	ade-v2-dialog.spec.ts:328	s	5fe926b6456b	ev(event: string, terminalId = 't1')
+-	art	ade-v2-link-groups.spec.ts:16	d	59cf3de745c6	art(over: Partial<Artifact> & Pick<Artifact, 'kind'>): Artifact; The backend files the category and face; the spec fills
+-	labels	ade-v2-link-groups.spec.ts:40	s	a39ba1ba25a3	labels(sections: Sections, id: string, tier: 'main' | 'related'): string[]
+-	jiraTask	ade-v2-link-groups.spec.ts:43	s	a91f2255f9cf	jiraTask(): Task
+-	card	ade-v2-plan-model-memo.spec.ts:20	s	81e6e76587fb	card(id: string, title = id, tag = 'open'): Card
+-	progress	ade-v2-plan-model-memo.spec.ts:62	s	ee3c4668cc31	progress(label: string)
+-	run	ade-v2-plan-model-memo.spec.ts:64	s	fb6db1eb4e12	run(cache: ProgressCache, t: Task, w: Workflow | null, facts: string, label: string)
+-	input	ade-v2-progress.spec.ts:30	s	f27aadd50fc3	input( runs: Run[], over: Partial<Task> = {}, wf: Workflow | null = workflow, ): ProgressInput
+-	run	ade-v2-progress.spec.ts:51	s	259dd700b8ba	run(stepId: string, branchId: string, over: Partial<Run> = {}): Run
+-	doneOn	ade-v2-progress.spec.ts:53	s	9aae833ce76c	doneOn(stepId: string): Run[]
+-	targets	ade-v2-progress.spec.ts:96	s	e51516a10d70	targets(over: Partial<Task>)
+-	lineOf	ade-v2-progress.spec.ts:223	s	f99bb4bcb1a0	lineOf(runs: Run[], branchId = 'b_web')
+-	blocked	ade-v2-progress.spec.ts:247	s	4e1eed281736	blocked(runs: Run[], over: Partial<Task> = {})
+-	r	ade-v2-progress.spec.ts:264	s	1995ee5a8201	r(route: string)
+-	done	ade-v2-progress.spec.ts:265	s	002e02b159de	done(route: string)
+-	harness	ade-v2-refetch-gate.spec.ts:16	s	051f6f7d97b8	harness(): Harness
+-	tick	ade-v2-refetch-gate.spec.ts:44	s	ec24a0c65b7e	tick()
+-	iso	ade-v2-timeline.spec.ts:24	s	f68fcee86379	iso(offset: number): string
+-	board	ade-v2-timeline.spec.ts:37	s	1bfb166cc4c2	board(specs: TaskSpec[], extra: Partial<Board> = {}): Board
+-	view	ade-v2-timeline.spec.ts:66	s	4dbb5a72b6a4	view(b: Board, over: Partial<TimelineInput> = {}, settings = SETTINGS)
+-	many	ade-v2-timeline.spec.ts:215	s	f6b64938b1e4	many(n: number, extra: TaskSpec[] = [])
+-	keysOf	ade-v2-timeline.spec.ts:259	s	d64c3bc78c2a	keysOf(v: ReturnType<typeof view>)
+-	noon	ade-v2-timeline.spec.ts:305	s	23f9438e77d1	noon(offset: number)
+-	res	ade-v2-workflow-graph.spec.ts:22	s	b5c96cccb5fc	res(id: string, ok: boolean, next = ok ? 'next' : 'stop', loop = false): StepResult
+-	step	ade-v2-workflow-graph.spec.ts:29	s	0ec0552ef742	step(id: string, results: StepResult[] = defaultResults()): WorkflowStep
+-	wfOf	ade-v2-workflow-graph.spec.ts:31	s	4eea124407a4	wfOf(steps: WorkflowStep[]): Workflow
+-	next	ade-v2-workflow-graph.spec.ts:36	s	266933ef4fae	next(wf: Workflow, id: string, result: string): string
+-	order	ade-v2-workflow-graph.spec.ts:38	s	cb15e47cebab	order(wf: Workflow): string[]
+-	at	ade-v2-workflow-graph.spec.ts:186	s	85517c5ba27e	at(g: Graph, id: string): GraphNode
+-	cx	ade-v2-workflow-graph.spec.ts:187	s	aac6c120dd69	cx(g: Graph, id: string): number
+-	layout	ade-v2-workflow-graph.spec.ts:188	s	e6289b8937eb	layout(steps: WorkflowStep[]): Graph
+-	p	ade-v2-workflow-graph.spec.ts:206	s	ed126f046a34	p(id: string): GraphNode
+-	lane	ade-v2-workflow-graph.spec.ts:229	s	f5c7d42d058c	lane(source: string, target: string): number | undefined
+-	base	ade-v2-workflow-graph.spec.ts:245	s	c710907056bc	base(): Workflow
+-	sleep	blame-line-controller.spec.ts:21	s	260c655e0c07	sleep(ms: number): Promise<void>
+-	eventually	blame-line-controller.spec.ts:27	d	bf218b413344	eventually(assertion: () => void, timeoutMs = 3000): Promise<void>; Retries an assertion until it holds; fixed sleeps ra
+-	callCount	blame-line-controller.spec.ts:40	s	db01588c1bbd	callCount(calls: readonly unknown[], n: number)
+-	fakeCursor	blame-line-controller.spec.ts:42	s	fe98dbd76a88	fakeCursor()
+-	resolve	blame-line-controller.spec.ts:62	s	d8b3a21114f1	resolve(result: BlameResult): void
+-	reject	blame-line-controller.spec.ts:63	s	b70fb4fd6184	reject(err: unknown): void
+-	fakeBlameCalls	blame-line-controller.spec.ts:70	d	eb453c6bbc75	fakeBlameCalls(): { calls: PendingCall[]; emitRepoChanged: (repoId: string) => void; }; Answers `RepoOpen`/`RepoClose` a
+-	result	blame-line-controller.spec.ts:106	s	23696a133d8a	result(sha: string): BlameResult
+-	read	colour-palette.spec.ts:8	d	d7d0f447428e	read(rel: string): string; Own OKLab and WCAG helpers; also pins the TS, Go and SQL name lists to the token order.
+-	rawToken	colour-palette.spec.ts:11	s	bd6093c73ded	rawToken(name: string): string
+-	token	colour-palette.spec.ts:17	d	e344933cfb1e	token(name: string): string; Token value with `var(--kira-x)` chains resolved to hex.
+-	num	colour-palette.spec.ts:22	s	3713fd4b202c	num(name: string): number
+-	rgbOf	colour-palette.spec.ts:27	s	c5b350683da3	rgbOf(hex: string): Rgb
+-	lin	colour-palette.spec.ts:29	s	2434daa833c0	lin(c: number): number
+-	luminance	colour-palette.spec.ts:33	s	9e909a36d348	luminance(hex: string): number
+-	contrast	colour-palette.spec.ts:37	s	f3f3e4153c70	contrast(a: string, b: string): number
+-	oklab	colour-palette.spec.ts:42	s	1df5f1f19750	oklab(hex: string): Lab
+-	dist	colour-palette.spec.ts:53	s	fe9512cc1864	dist(a: string, b: string): number
+-	chromaOf	colour-palette.spec.ts:57	s	3180f96d432b	chromaOf(hex: string): number
+-	gamma	colour-palette.spec.ts:59	s	0cebde611141	gamma(v: number): number
+-	srgbOf	colour-palette.spec.ts:61	d	f14181d7819f	srgbOf(L: number, C: number, hue: number): Rgb; OKLCH to sRGB channels (unclamped, 0-1).
+-	inGamut	colour-palette.spec.ts:73	s	67a89222f1ca	inGamut(c: Rgb): boolean
+-	recipe	colour-palette.spec.ts:75	d	3802278a27c8	recipe(L: number, C: number, hue: number): Rgb; Band recipe: fixed lightness, chroma clamped down until the colour fits
+-	pairs	colour-palette.spec.ts:92	s	402e7306ea5a	pairs(list: readonly string[]): number[]
+-	blockNames	colour-palette.spec.ts:101	d	3a991de756a5	blockNames(prefix: string, exclude: RegExp): string[]; The ordered names of a `--kira-<prefix>-<name>:` token block.
+-	goNames	colour-palette.spec.ts:107	d	ace039610269	goNames(name: string): string[]; The quoted names of a Go array literal `var <name> = [...]string{...}`.
+-	tint	colour-palette.spec.ts:200	s	faddbaebef53	tint(ink: string, ground: string): string
+-	fakeModel	editors-shared-model-refcount.spec.ts:16	s	d100f72660e8	fakeModel(text: string): FakeModel
+-	fakeMod	editors-shared-model-refcount.spec.ts:31	s	0fe495cddf8b	fakeMod(): MonacoModule
+-	fakeDiffEditor	editors-shared-model-refcount.spec.ts:39	s	b6a8c33dce74	fakeDiffEditor(): import('monaco-editor').editor.IStandaloneDiffEditor
+-	resolve	git-repo-holds.spec.ts:13	s	9c853dcc5417	resolve(value: unknown): void
+-	reject	git-repo-holds.spec.ts:14	s	b70fb4fd6184	reject(err: unknown): void
+-	recordBoundCalls	git-repo-holds.spec.ts:19	s	3ed4c45b5174	recordBoundCalls(): void
+-	tick	git-repo-holds.spec.ts:45	s	c041d0178603	tick()
+-	names	git-repo-holds.spec.ts:46	s	1fffacb4b5e3	names()
+-	opened	git-repo-holds.spec.ts:47	s	85ec7f5a32cc	opened(repoId: string)
+-	resolve	git-transport-bound.spec.ts:21	s	9c853dcc5417	resolve(value: unknown): void
+-	reject	git-transport-bound.spec.ts:22	s	b70fb4fd6184	reject(err: unknown): void
+-	recordBoundCalls	git-transport-bound.spec.ts:29	s	a09082947a11	recordBoundCalls(): void
+-	tick	git-transport-bound.spec.ts:63	s	c041d0178603	tick()
+-	names	git-transport-bound.spec.ts:64	s	286c86b17152	names()
+-	settle	git-transport-bound.spec.ts:65	s	7531abc3bb84	settle(p: Promise<unknown>)
+-	extractGoStringSet	go-ts-vocabulary-parity.spec.ts:9	d	7ee7d4a2d758	extractGoStringSet(source: string, varName: string): Set<string>; Pulls every `"key": true` entry from a Go `map[string]
+-	mappedMethods	mock-runtime-bindings.spec.ts:14	d	1d0585c45381	mappedMethods(file: string): Set<string>; Read as text: the module pulls in the Playwright-only `@workbench/testing` ali
+-	boundMethods	mock-runtime-bindings.spec.ts:23	s	e9d81f1b454b	boundMethods(): Set<string>
+-	freshRepoId	repo-file-tab-revision.spec.ts:24	s	e6fadcb4f468	freshRepoId(): string
+-	freshRepoPair	repo-go-to-file-handler.spec.ts:24	s	f24839f38f36	freshRepoPair(): { codeRepoId: string; gitRepoId: string }
+-	handlersWithGoToTarget	repo-go-to-file-handler.spec.ts:42	d	23c18b079f7c	handlersWithGoToTarget(result: unknown); Only 'file.goToTarget' is exercised; anything else is a test mistake.
+-	freshRepoId	repo-review-diff-tab.spec.ts:21	s	be14e19569f7	freshRepoId()
+-	freshWorkspace	repo-tab-slots.spec.ts:25	s	c309b26f3c2f	freshWorkspace()
+-	freshRepoId	repo-tab-slots.spec.ts:31	s	af786620a3ac	freshRepoId(): string
+-	openFile	repo-tab-slots.spec.ts:36	s	7a6dad6881a4	openFile(workspace: string, path: string, preview: boolean, previewCohort = false)
+-	group	search-insert-not-deep-reactive.spec.ts:17	s	8d5d4bfe649c	group(path: string): FileMatches
+-	deliver	search-insert-not-deep-reactive.spec.ts:39	s	bc14f3dad6d8	deliver()
+-	rand	search-insert-not-deep-reactive.spec.ts:58	s	bcd31bd8ec46	rand()
+-	found	terminal-file-paths.spec.ts:11	d	349e7e2212fa	found(text: string); Interacting parser rules (token breaks, punctuation, position suffix, URL exclusion, qualification)
+-	row	terminal-file-paths.spec.ts:105	s	3cf646326bdf	row(text: string): CellRow

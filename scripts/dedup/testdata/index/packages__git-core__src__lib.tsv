@@ -1,0 +1,14 @@
+# dir packages/git-core/src/lib
+#f assert.ts 21ba22908e5c
+#f sha.ts ed4603741f49
+#f textRef.ts d05de71e725b
+#f typed.ts d76e1fed804d
+#f worktreeOrder.ts 89b904362426
+-	AssertionError	assert.ts:2	d	e877eebeda83	Invariant checks for code that has already validated its input.
+-	constructor	assert.ts:3	s	3a3681151b95	constructor(message: string)
+-	assert	assert.ts:9	s	6200bdfa4f35	assert(condition: unknown, message: string): asserts condition
+-	assertDefined	assert.ts:15	s	dbf480d88375	assertDefined(value: T | undefined | null, message: string): T
+-	shortSha	sha.ts:4	d	16373d67a6ec	shortSha(sha: string): string; The 7-character abbreviation shown for a commit id everywhere in the UI.
+-	growUint32	typed.ts:5	d	64adfe5c6ea8	growUint32( current: Uint32Array<ArrayBuffer>, minLength: number, ): Uint32Array<ArrayBuffer>; Doubles capacity (256-slo
+-	orderWorktrees	worktreeOrder.ts:11	d	560a4b1bbce4	orderWorktrees(entries: readonly T[]): T[]; Current worktree first, then main, then the rest, each group in natural path
+-	byPath	worktreeOrder.ts:12	s	be73d647101c	byPath(a: T, b: T): number

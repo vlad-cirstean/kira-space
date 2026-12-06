@@ -1,0 +1,49 @@
+# dir internal/sqlb
+#f ade_insertselect.go 3e392639c69e
+#f ade_upsert.go 10e189976c47
+#f args.go d76586f72b73
+#f cached.go 65406573c620
+#f core_contains.go 01f71908193f
+#f dialect.go f6fd626eda7e
+#f leaves.go 83d5c7479b81
+#f run.go d05966cb8dd4
+#f sortorder.go e690942a16f6
+#f sqlite.go 4d66b34082b2
+#f subquery.go 23f188d1c173
+#f upsert.go f8d52923e94b
+-	Build	ade_insertselect.go:14	s	d818ecfea940	Build() (string, []any)
+-	AdeInsertSelect	ade_insertselect.go:18	d	5d1622302eac	AdeInsertSelect(d Dialect, table string, cols []string, sel *sqlbuilder.SelectBuilder, tail string) Builder; AdeInsertSe
+-	AdeUpsertPartial	ade_upsert.go:11	d	35cc23397bef	AdeUpsertPartial(ib *sqlbuilder.InsertBuilder, conflict []string, conflictWhere string, sets []string) *sqlbuilder.Inser
+-	Args	args.go:4	d	4be9b06061d8	Args(v []T) []any; Args widens a typed slice to the []any that variadic builder methods (Cond.In) take.
+-	SQL	cached.go:12	d	a42c12aa4a9a	SQL(build func() Builder) string; SQL returns the statement text, building it with build on the first call only.
+-	ContainsExpr	core_contains.go:5	d	7810ff24f94e	ContainsExpr(d Dialect, col, arg string) string; ContainsExpr is arg's position in col: 0 when absent, case-sensitive, n
+-	fl	dialect.go:11	s	5260a5d71875	fl() sqlbuilder.Flavor
+-	sqlite	dialect.go:18	s	986101e32c8a	sqlite() bool
+-	Select	dialect.go:20	s	9656d3ba6598	Select(cols ...string) *sqlbuilder.SelectBuilder
+-	InsertInto	dialect.go:24	s	92af56e5560b	InsertInto(table string) *sqlbuilder.InsertBuilder
+-	InsertIgnoreInto	dialect.go:28	s	5e01fad86273	InsertIgnoreInto(table string) *sqlbuilder.InsertBuilder
+-	Update	dialect.go:32	s	e94665b6db88	Update(table string) *sqlbuilder.UpdateBuilder
+-	DeleteFrom	dialect.go:36	s	9ce5653e16e1	DeleteFrom(table string) *sqlbuilder.DeleteBuilder
+-	ScanLeafRows	leaves.go:18	d	80e2403e7880	ScanLeafRows(rows *sql.Rows, queryErr error) (map[string]json.RawMessage, error); ScanLeafRows drains rows (or reports q
+-	QueryLeaves	leaves.go:39	d	b8cb58e95dde	QueryLeaves(db *sql.DB, d Dialect, selectAll *sql.Stmt, t LeafTable) (map[string]json.RawMessage, error); QueryLeaves re
+-	UpsertLeafList	leaves.go:48	s	7f3f2f28d912	UpsertLeafList(tx *sql.Tx, d Dialect, t LeafTable, leaves []Leaf) error
+-	UpdateLeaves	leaves.go:65	d	7f097d144d68	UpdateLeaves(db *sql.DB, d Dialect, selectAll *sql.Stmt, t LeafTable, apply func(tx *sql.Tx, stored map[string]json.RawM
+-	ReplaceKeyed	leaves.go:93	d	179066db1306	ReplaceKeyed(db *sql.DB, d Dialect, table, scopeCol, idCol, scope string, keys []string, upsert func(tx *sql.Tx) error);
+-	Exec	run.go:9	s	469d532abd22	Exec(query string, args ...any) (sql.Result, error)
+-	Query	run.go:10	s	a7e87ee5cf80	Query(query string, args ...any) (*sql.Rows, error)
+-	QueryRow	run.go:11	s	3e7eccb9d6ba	QueryRow(query string, args ...any) *sql.Row
+-	Build	run.go:15	s	43552044f598	Build() (string, []any)
+-	build	run.go:21	s	662f562ab6fc	build(b Builder) (string, []any, error)
+-	Exec	run.go:29	s	106d0ede21b5	Exec(q Querier, b Builder) (sql.Result, error)
+-	Query	run.go:37	s	551e392583eb	Query(q Querier, b Builder) (*sql.Rows, error)
+-	QueryRow	run.go:46	d	8a662dbbd23e	QueryRow(q Querier, b Builder) *sql.Row; QueryRow builds b and runs it, for SELECT builders, which never fail to build.
+-	NextSortOrder	sortorder.go:12	d	c68e721621a7	NextSortOrder(q Querier, d Dialect, table, sortCol string, where func(sb *sqlbuilder.SelectBuilder) string) (int, error)
+-	readKeys	sortorder.go:31	s	db90c0c69575	readKeys(tx *sql.Tx) ([]string, error)
+-	write	sortorder.go:51	s	4ea5a443c0dc	write(tx *sql.Tx, d Dialect, keys []string) error
+-	ReindexSortOrder	sortorder.go:63	d	453cd76a1ad8	ReindexSortOrder(tx *sql.Tx, d Dialect, set SortSet) error; ReindexSortOrder rewrites a sibling set's sort column dense
+-	ReorderSortOrder	sortorder.go:76	d	897bd1ffb430	ReorderSortOrder(tx *sql.Tx, d Dialect, set SortSet, keys []string) error; ReorderSortOrder orders keys first, then omit
+-	OffsetOnly	sqlite.go:13	d	1a1569ec481d	OffsetOnly(d Dialect, sb *sqlbuilder.SelectBuilder, n int) *sqlbuilder.SelectBuilder; OffsetOnly skips n rows with no ca
+-	Sub	subquery.go:5	d	fa941d5eb9f1	Sub(b interface{ Var(arg any) string }, q Builder) string; Sub embeds q as a parenthesised subquery in a fragment of b.
+-	Upsert	upsert.go:11	d	4928b451a46c	Upsert(ib *sqlbuilder.InsertBuilder, conflict, update []string, where string) *sqlbuilder.InsertBuilder; Upsert appends
+-	UpsertSet	upsert.go:19	s	00d6b640449a	UpsertSet(ib *sqlbuilder.InsertBuilder, conflict, sets []string, where string) *sqlbuilder.InsertBuilder
+-	UpsertNothing	upsert.go:27	s	3ef70277ee42	UpsertNothing(ib *sqlbuilder.InsertBuilder, conflict []string) *sqlbuilder.InsertBuilder

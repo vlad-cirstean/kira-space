@@ -1,0 +1,259 @@
+# dir apps/kira-space/internal/adapters
+#f abort.go 57a8e18142c0
+#f abort_test.go c77c2334737e
+#f adapter.go be8cf88ed2b2
+#f caps.go 41481f193d70
+#f classify.go cf4a7813ba91
+#f classify_test.go 109aa40b4029
+#f conditions.go 717ac173d33f
+#f conditions_test.go 5b84581d8d9f
+#f connguard.go 12852fd11ff4
+#f connguard_test.go e527ea5a41ca
+#f connset.go 77b2173c8cc4
+#f connset_test.go aef9f7a4e196
+#f consolecap.go 972b597e6695
+#f consolecap_test.go 2bdf124ba53a
+#f errors.go 54c2ae605821
+#f errors_test.go 9160baec166e
+#f format.go 79ff90516416
+#f guarded.go 18a2311fe6e7
+#f lane.go a76ed9ed6623
+#f live.go 109c750785f8
+#f ping.go 9ccac179683a
+#f registry.go b4cf8d6a87d0
+#f relationalpage.go 77bf8ff971ae
+#f rowops.go 44253a428e56
+#f rowops_test.go 36b9e027485b
+#f sqlmask.go a27928fd315f
+#f sqlmask_test.go 0659fba89867
+#f sqlmutate.go ee425afdb01c
+#f sqlmutate_test.go 23d0c3e4dba2
+#f sqlparams.go 048575999cb1
+#f sqlparams_test.go bec42737f0fa
+#f sqltext.go f7697a678ea3
+-	RunWithAbortRace	abort.go:7	d	ff077dda16e3	RunWithAbortRace(ctx context.Context, release func(), issue func(context.Context) (T, error)) (T, error); RunWithAbortRa
+-	TestRunWithAbortRace_CallerCtxCancelledDoesNotReachIssue	abort_test.go:12	s	71a2c726078c	TestRunWithAbortRace_CallerCtxCancelledDoesNotReachIssue(t *testing.T)
+-	Kind	adapter.go:26	s	d493da8cb322	Kind() string
+-	Caps	adapter.go:27	s	573416a659b3	Caps() Caps
+-	Connect	adapter.go:29	s	7512408a9b73	Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *OpCtx) (ConnectInfo, error)
+-	Disconnect	adapter.go:30	s	4459ae52f09c	Disconnect(ctx context.Context) error
+-	Children	adapter.go:33	s	b3e3d3d80018	Children(ctx context.Context, path model.NodePath, op *OpCtx) (TreeChildren, error)
+-	Describe	adapter.go:36	s	09bbb3fc059c	Describe(ctx context.Context, path model.NodePath, op *OpCtx) (model.ObjectMeta, error)
+-	SchemaColumns	adapter.go:40	s	aa1c3b77ed8c	SchemaColumns(ctx context.Context, path model.NodePath, op *OpCtx) ([]model.RelationColumns, error)
+-	Definition	adapter.go:44	s	7ddc5646cd91	Definition(ctx context.Context, path model.NodePath, op *OpCtx) (model.ObjectDefinition, error)
+-	Cancel	adapter.go:47	s	8d96e4c77cfd	Cancel(ctx context.Context, opID string) (bool, error)
+-	Read	adapter.go:50	s	0bd11b242d6a	Read(ctx context.Context, req ReadRequest, op *OpCtx) (page.Page, error)
+-	Count	adapter.go:53	s	d38d4554e90f	Count(ctx context.Context, req CountRequest, op *OpCtx) (CountResult, error)
+-	Preview	adapter.go:56	s	4bf586b4075e	Preview(plan model.MutationPlan) ([]string, error)
+-	Mutate	adapter.go:60	s	0b336d7e3abc	Mutate(ctx context.Context, plan model.MutationPlan, op *OpCtx) (model.MutationResult, error)
+-	Execute	adapter.go:64	s	fb76ddb369f6	Execute(ctx context.Context, req model.ConsoleRequest, op *OpCtx) ([]page.Page, error)
+-	DownloadObject	adapter.go:68	s	d8a724a8a4ec	DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *OpCtx) (model.ObjectTransferResult, error)
+-	KeyTypes	adapter.go:72	s	c53661a39e76	KeyTypes(ctx context.Context, paths []model.NodePath, op *OpCtx) ([]string, error)
+-	SetTransaction	adapter.go:152	d	611870fc486d	SetTransaction(s TxState); SetTransaction records the session's transaction state once a console batch settles.
+-	Transaction	adapter.go:159	d	0bad949970c2	Transaction() TxState; Transaction returns the state SetTransaction recorded, TxUnknown if none.
+-	NewOpCtx	adapter.go:166	d	2db377e6d304	NewOpCtx(opID string) *OpCtx; NewOpCtx constructs an OpCtx for opID.
+-	SetCommand	adapter.go:171	d	515813a04ac9	SetCommand(text string); SetCommand records the exact statement about to run (Adapter rule 3).
+-	SetRows	adapter.go:178	d	b4e67dfd4705	SetRows(n int); SetRows records the number of rows an operation touched, for the op-log.
+-	Command	adapter.go:185	d	c0db218c30ec	Command() string; Command returns the most recently set command text.
+-	Rows	adapter.go:192	d	c6a53d6ff936	Rows() *int; Rows returns the most recently set row count, or nil if none was ever set.
+-	SetPath	adapter.go:199	d	c54ece688613	SetPath(path string); SetPath records the batch's console path so the Operations panel re-run reopens there.
+-	Path	adapter.go:206	d	65c1ee06b8c1	Path() *string; Path returns the most recently set path, or nil if none was ever set.
+-	ClassifyStatement	classify.go:23	s	2a24574b641f	ClassifyStatement(ctx context.Context, statement string) (OpClass, error)
+-	ClassifiesRemotely	classify.go:29	s	bf16c2826eee	ClassifiesRemotely() bool
+-	sqlWordBoundaryContainsAny	classify.go:53	s	0558f6effa8e	sqlWordBoundaryContainsAny(s string, words map[string]bool) bool
+-	isSQLWordBoundary	classify.go:62	s	96f50dfa976e	isSQLWordBoundary(r rune) bool
+-	ExplainAnalyzeTarget	classify.go:68	d	fa92faa67b88	ExplainAnalyzeTarget(rest string) (hasAnalyze bool, target string, ok bool); ExplainAnalyzeTarget reports whether ANALYZ
+-	ClassifySQL	classify.go:103	d	c01a74edc26f	ClassifySQL(statement string, d SQLDialect) OpClass; ClassifySQL classifies by leading keyword over comment-stripped tex
+-	mariadbAnalyzeTarget	classify.go:173	d	8fbbf125a5ec	mariadbAnalyzeTarget(rest string) (string, bool); mariadbAnalyzeTarget returns the statement a MariaDB ANALYZE prefix ex
+-	TestClassifySQLMySQLLexer	classify_test.go:9	s	455148671ffa	TestClassifySQLMySQLLexer(t *testing.T)
+-	TestClassifySQL	classify_test.go:36	s	1cfa87a8553c	TestClassifySQL(t *testing.T)
+-	BuildConditionsSQL	conditions.go:19	d	a9697a5410a8	BuildConditionsSQL(conds []model.Condition, columns map[string]model.ColumnMeta, quote func(string) string, placeholder;
+-	conditionValue	conditions.go:64	s	c5d950992a7d	conditionValue(v any, column string, binary bool) (any, error)
+-	AppendWhere	conditions.go:90	d	05a57ee56a97	AppendWhere(whereSQL, extra string) string; AppendWhere ANDs extra (a parenthesised predicate list) onto a WHERE clause,
+-	ApplyConditions	conditions.go:103	d	83e7ce37ccbc	ApplyConditions(whereSQL string, conds []model.Condition, columns []model.ColumnMeta, quote func(string) string, placeho
+-	RejectConditions	conditions.go:122	d	10131150a829	RejectConditions(kind string, conds []model.Condition) error; RejectConditions refuses structured conditions on engines
+-	TestBuildConditionsSQL	conditions_test.go:13	s	10910226c2f9	TestBuildConditionsSQL(t *testing.T)
+-	equalParam	conditions_test.go:88	s	8890f694a520	equalParam(a, b any) bool
+-	init	connguard.go:21	s	1db345d75b24	init()
+-	Lock	connguard.go:29	d	808f822049e3	Lock(ctx context.Context) error; Lock takes the connection, or fails with E_CANCELLED once ctx is done while queued.
+-	Unlock	connguard.go:45	d	6f9803069967	Unlock(); Unlock frees the connection; prefer Release from an op's cleanup.
+-	Track	connguard.go:52	d	44aab98fccad	Track() (done func()); Track registers one RunWithAbortRace goroutine touching the connection; call it synchronously bef
+-	WaitInFlight	connguard.go:68	d	4c4ee2d9c8e9	WaitInFlight(); WaitInFlight blocks until every tracked goroutine has settled.
+-	BeginCancel	connguard.go:78	d	901474cd2e19	BeginCancel(); BeginCancel records a pending server-side cancel; call it in the locked step that pops the query.
+-	EndCancel	connguard.go:86	d	3e30dffed77b	EndCancel(); EndCancel pairs BeginCancel once the cancel has been delivered or abandoned.
+-	waitIdle	connguard.go:96	s	0b3b4e2a6143	waitIdle()
+-	Release	connguard.go:105	d	d7c44736648e	Release(); Release waits for abandoned queries and cancels so none hits the next op, in the background.
+-	CloseWithin	connguard.go:122	d	ca164669bf19	CloseWithin(ctx context.Context, grace time.Duration, graceful, force func()); CloseWithin runs graceful when the connec
+-	tryLock	connguard_test.go:11	s	5817ad9197c7	tryLock(g *ConnGuard, within time.Duration) bool
+-	TestConnGuardLockQueuedOpIsCancellable	connguard_test.go:21	s	0dabd549c781	TestConnGuardLockQueuedOpIsCancellable(t *testing.T)
+-	TestConnGuardReleaseHoldsConnectionUntilPendingWorkEnds	connguard_test.go:45	s	e1021d0510a6	TestConnGuardReleaseHoldsConnectionUntilPendingWorkEnds(t *testing.T)
+-	TestConnGuardCloseWithin	connguard_test.go:71	s	1e7b14c57bce	TestConnGuardCloseWithin(t *testing.T)
+-	TestConnGuardCancelPopBlocksReleaseOfSameQuery	connguard_test.go:104	d	abe3fbe002c9	TestConnGuardCancelPopBlocksReleaseOfSameQuery(t *testing.T); A popped cancel must keep the connection held past the can
+-	NewConnSet	connset.go:43	d	134f255afd08	NewConnSet(opts ConnSetOptions[K, C]) *ConnSet[K, C]; NewConnSet constructs a ConnSet from opts.
+-	Get	connset.go:53	d	16c5f468edcc	Get(ctx context.Context, key K) (C, error); Get returns key's entry, dialing if absent and evicting the least-recently-u
+-	Current	connset.go:117	d	ba7a48110639	Current(key K) (entry C, ok bool); Current returns key's live entry without dialing; ok is false if never opened, evicte
+-	touchLocked	connset.go:124	s	9f6b7bab1274	touchLocked(key K)
+-	detachLRULocked	connset.go:135	d	ea950ab3a1cd	detachLRULocked() (victim C, hasVictim bool); detachLRULocked removes the LRU non-Primary entry for the caller to Close
+-	Drop	connset.go:159	d	28b7119da486	Drop(ctx context.Context, key K, entry C); Drop removes and closes key's entry if it is still entry, for an unusable one
+-	CloseAll	connset.go:178	d	e28fe8a2ac40	CloseAll(ctx context.Context); CloseAll closes every open entry after releasing mu, as eviction does.
+-	connSetForTest	connset_test.go:13	s	a868168c3e16	connSetForTest(dial func(ctx context.Context, key string) (*fakeEntry, error), max int) *ConnSet[string, *fakeEntry]
+-	TestConnSetDetachLRULocked_NeverEvictsPrimary	connset_test.go:22	s	1d01d5eeb272	TestConnSetDetachLRULocked_NeverEvictsPrimary(t *testing.T)
+-	TestConnSetDetachLRULocked_NoOpWhenOnlyPrimaryIsOpen	connset_test.go:40	s	55972aba5dd4	TestConnSetDetachLRULocked_NoOpWhenOnlyPrimaryIsOpen(t *testing.T)
+-	TestConnSetDetachLRULocked_NeverTouchesVictimClose	connset_test.go:51	d	1c99d2061f73	TestConnSetDetachLRULocked_NeverTouchesVictimClose(t *testing.T); Regression: eviction must never call Close (a network
+-	TestConnSetGet_SingleFlightPerKey	connset_test.go:81	d	586dce4c4a1c	TestConnSetGet_SingleFlightPerKey(t *testing.T); Regression: concurrent Gets for one unopened key dial once.
+-	TestConnSetGet_DifferentKeysDialConcurrently	connset_test.go:117	s	fc204f6f19fa	TestConnSetGet_DifferentKeysDialConcurrently(t *testing.T)
+-	ConsoleCapFor	consolecap.go:12	d	1214d0bc2c2a	ConsoleCapFor(req model.ConsoleRequest) page.ResultCap; ConsoleCapFor resolves req's cap: a zero field takes the default
+-	RemainingCap	consolecap.go:25	d	8d81a066e291	RemainingCap(c page.ResultCap, used int) page.ResultCap; RemainingCap charges used bytes against c's budget; Floor is 1
+-	TestRemainingCapSharesBudgetAcrossBatch	consolecap_test.go:9	s	4b457cbdd93d	TestRemainingCapSharesBudgetAcrossBatch(t *testing.T)
+-	IsReadOnlyRefusal	errors.go:42	d	16b475a1aab1	IsReadOnlyRefusal(err error) bool; IsReadOnlyRefusal reports whether err carries ErrReadOnlyRefused.
+-	RefusedWrite	errors.go:45	d	08abf0b1b570	RefusedWrite(cause error) error; RefusedWrite wraps cause (may be nil) so IsReadOnlyRefusal matches.
+-	Error	errors.go:61	s	0774711bcc79	Error() string
+-	Unwrap	errors.go:62	s	ea86b87cc064	Unwrap() error
+-	New	errors.go:65	d	b5774c1c1c12	New(code ErrorCode, message string, cause error) *Error; New constructs an *Error.
+-	AtStatement	errors.go:70	d	8ce7466361d1	AtStatement(err error, index int) error; AtStatement tags err with the 0-based failed console statement index; non-*Erro
+-	MergeDetails	errors.go:76	d	e65623e0982c	MergeDetails(err error, fields map[string]any) error; MergeDetails adds fields to err's structured details, keeping exis
+-	CarryDetails	errors.go:98	d	65c689144ed5	CarryDetails(to *Error, from error) *Error; CarryDetails copies from's details onto to, for rewriting one error into ano
+-	WithDetails	errors.go:107	d	47d8a535c68b	WithDetails(details string) *Error; WithDetails sets the structured details the error frame carries and returns e.
+-	RowChanged	errors.go:114	d	13d24f4259e9	RowChanged(key string) *Error; RowChanged is the E_CONFLICT for a guarded write whose row changed; details.changed asks
+-	T	errors.go:120	d	43c423343df2	T(code ErrorCode, key string, params map[string]string, cause error) *Error; T builds an Error whose message is catalog
+-	Internal	errors.go:126	d	ffdd733b8b33	Internal(message string, cause error) *Error; Internal reports an unexpected fault such as a recovered panic; text is de
+-	Contract	errors.go:131	d	ceeaaae723c1	Contract(message string, cause error) *Error; Contract reports a Kira bug (a violated invariant); text is developer Engl
+-	Error	errors.go:144	s	dbca6285ad01	Error() string
+-	Unwrap	errors.go:151	s	8daeeed2d3a8	Unwrap() []error
+-	StatementTimeout	errors.go:159	d	b5b665520c95	StatementTimeout(limit, elapsed time.Duration, cause error) *Error; StatementTimeout is the E_TIMEOUT error for a statem
+-	CodeOf	errors.go:166	d	c112db7383a6	CodeOf(err error) (ErrorCode, bool); CodeOf reports err's ErrorCode via errors.As, so callers branch without the concret
+-	Unsupported	errors.go:175	d	e6c303cfcefb	Unsupported(kind, what string) error; Unsupported is the shared capability-stub message.
+-	NoQueryConsole	errors.go:180	d	b68f4668d17e	NoQueryConsole(kind string) error; NoQueryConsole is the refusal for a kind without a query console.
+-	AssertWritable	errors.go:185	d	ffc9220513b0	AssertWritable(readOnly bool) error; AssertWritable returns the shared read-only refusal when readOnly is set.
+-	ReadOnlyViolation	errors.go:194	d	912433304030	ReadOnlyViolation(connReadOnly bool) error; ReadOnlyViolation is the refusal when a statement escapes a read-only wrap,
+-	OpenTransaction	errors.go:203	d	735253b07e0b	OpenTransaction() error; OpenTransaction refuses a per-request read-only wrap while the connection holds a user transact
+-	endsTransaction	errors.go:216	d	91f158ed2c67	endsTransaction(stmt string) bool; endsTransaction reports a bare COMMIT, END, ABORT or ROLLBACK, which ends the read-on
+-	scanQuote	errors.go:241	d	cb9996ff1101	scanQuote(r []rune, i int, escapeBackslash bool) int; scanQuote returns the quoted run's exclusive end; a doubled quote
+-	isEStringOpen	errors.go:262	d	36a9a1f4006e	isEStringOpen(r []rune, i int) bool; isEStringOpen reports whether the quote at r[i] opens E'...', needing a standalone
+-	isSQLIdentRune	errors.go:276	s	9fdd9d1395e9	isSQLIdentRune(r rune) bool
+-	scanDollarQuote	errors.go:282	d	afa40b6f0397	scanDollarQuote(r []rune, i int) int; scanDollarQuote returns the end of a Postgres dollar-quoted string at r[i], or -1
+-	runesEqual	errors.go:304	s	14ff4abbca90	runesEqual(a, b []rune) bool
+-	StripSQLComments	errors.go:335	d	db7a4a38c262	StripSQLComments(s string, d SQLDialect) string; StripSQLComments blanks comments, quote-aware; executable comments (`/*
+-	SQLQuotingHazard	errors.go:343	d	c369cfb549c0	SQLQuotingHazard(s string) (reason string, found bool); SQLQuotingHazard reports the first construct a quote-unaware sca
+-	lexSQLComments	errors.go:353	d	eaa994f1bca8	lexSQLComments(s string, d SQLDialect) (stripped, hazard string); lexSQLComments is StripSQLComments's scan; hazard name
+-	isQuoteStart	errors.go:417	s	3def6a65286f	isQuoteStart(c rune) bool
+-	startsLineComment	errors.go:419	s	92edce63dee4	startsLineComment(r []rune, i int, d SQLDialect) bool
+-	startsBlockCommentOpen	errors.go:433	s	888bddbffe05	startsBlockCommentOpen(r []rune, i int) bool
+-	startsBlockCommentClose	errors.go:437	s	53ff49b0a8a1	startsBlockCommentClose(r []rune, i int) bool
+-	scanQuoteArm	errors.go:441	s	48703096835b	scanQuoteArm(r []rune, i int) (next int, chunk string)
+-	scanDollarArm	errors.go:446	s	e30d2ebd61a0	scanDollarArm(r []rune, i int) (next int, chunk string)
+-	scanLineCommentArm	errors.go:453	s	74a5325736df	scanLineCommentArm(r []rune, i int) (next int, chunk string)
+-	scanExecCommentCloseArm	errors.go:461	s	1798d8aee6b5	scanExecCommentCloseArm(i int) (next int, chunk string)
+-	scanBlockCommentOpenArm	errors.go:465	s	5d440c35b5b1	scanBlockCommentOpenArm(r []rune, i int, st commentScanState) (next int, chunk string, out commentScanState)
+-	scanBlockCommentCloseArm	errors.go:474	s	ec476a01c417	scanBlockCommentCloseArm(i int, depth int) (next int, chunk string, newDepth int)
+-	execCommentMarkerLen	errors.go:484	d	15e9f9519b33	execCommentMarkerLen(r []rune, i int) int; execCommentMarkerLen returns the executable-comment opener length at r[i] (/*
+-	AssertNoTransactionEscalation	errors.go:503	d	5043fd005219	AssertNoTransactionEscalation(statements []string, d SQLDialect) error; AssertNoTransactionEscalation rejects `READ WRIT
+-	AssertNoHiddenStatement	errors.go:518	d	f71d5d8652f1	AssertNoHiddenStatement(s string, d SQLDialect) error; AssertNoHiddenStatement rejects quoted backslashes and extra `;`
+-	quoteHasBackslash	errors.go:530	d	25dd8ac95096	quoteHasBackslash(s string) bool; quoteHasBackslash reports a raw backslash in any quoted run, skipping dollar quotes.
+-	CheckNotStarted	errors.go:554	d	fd093f4f053f	CheckNotStarted(ctx context.Context) error; CheckNotStarted reports a cancel that landed before the call started.
+-	CheckCancelled	errors.go:562	d	fdbb16ce5356	CheckCancelled(ctx context.Context) error; CheckCancelled is the mid-flight sibling of CheckNotStarted, re-run after a b
+-	RequireConnected	errors.go:570	d	adc1e79e283e	RequireConnected(handle *H) (*H, error); RequireConnected guards against use before connect() ran.
+-	ClassifyNetError	errors.go:588	d	1507aaa96276	ClassifyNetError(err error) NetError; ClassifyNetError runs the errors.As/errors.Is checks every adapter's mapError repe
+-	TestStripSQLComments	errors_test.go:11	d	495909004296	TestStripSQLComments(t *testing.T); Exercises the scanner arms directly; quoting and comment arms share depth state.
+-	TestAssertNoTransactionEscalation	errors_test.go:54	s	883c99711542	TestAssertNoTransactionEscalation(t *testing.T)
+-	TestAssertNoTransactionEscalationMySQLLexer	errors_test.go:149	s	bb2987c7c633	TestAssertNoTransactionEscalationMySQLLexer(t *testing.T)
+-	TestStripSQLCommentsDialects	errors_test.go:172	s	a3913a7b34f1	TestStripSQLCommentsDialects(t *testing.T)
+-	AbbreviateCount	format.go:17	d	b37defb645bd	AbbreviateCount(n int64) string; AbbreviateCount abbreviates n with a unit suffix for adapters' detail strings ("~N", "N
+-	trimTrailingZero	format.go:40	s	5ac52e0a4aaa	trimTrailingZero(f float64) string
+-	Load	guarded.go:13	d	c89438e5f62b	Load() T; Load returns a copy of the current value.
+-	Update	guarded.go:20	d	a3a02ac0d133	Update(fn func(*T)); Update applies fn to the guarded value under the lock.
+-	View	guarded.go:28	d	70085c94aa36	View(fn func(T)); View runs fn under the lock, needed when T holds a map or slice Update mutates; fn must not do I/O.
+-	LaneConfig	lane.go:16	d	a62c2f286390	LaneConfig(cfg model.ResolvedConnectionConfig) model.ResolvedConnectionConfig; LaneConfig is cfg for a read lane: read-o
+-	IsLaneConfig	lane.go:28	d	7dd9653821ea	IsLaneConfig(options map[string]any) bool; IsLaneConfig reports whether options open a read lane.
+-	init	live.go:11	s	80174235e876	init()
+-	SetLiveAdapter	live.go:16	d	ed2b88d8273c	SetLiveAdapter(connectionID string, adapter Adapter); SetLiveAdapter registers connectionID's adapter.
+-	GetLiveAdapter	live.go:23	d	b4b4e1109ec4	GetLiveAdapter(connectionID string) (Adapter, bool); GetLiveAdapter returns connectionID's adapter and whether one is re
+-	DeleteLiveAdapter	live.go:31	d	0b5da5ed7dcb	DeleteLiveAdapter(connectionID string); DeleteLiveAdapter removes connectionID's entry.
+-	DeleteLiveAdapterIf	live.go:39	d	dbe9072f58d9	DeleteLiveAdapterIf(connectionID string, expected Adapter) bool; DeleteLiveAdapterIf removes connectionID's entry only i
+-	Ping	ping.go:11	s	4459ae52f09c	Ping(ctx context.Context) error
+-	PingFailure	ping.go:16	d	b608a48c9a63	PingFailure(err error) error; PingFailure maps a failed Ping to an Error; a generic query failure becomes CodeEngineDown
+-	Register	registry.go:10	d	ea1a8eb6cfd2	Register(kind string, ctor Constructor); Register adds kind's constructor to the registry, called from each adapter pack
+-	CreateAdapter	registry.go:15	d	c0c37aa44367	CreateAdapter(kind string, deps Deps) (Adapter, error); CreateAdapter builds kind's adapter through its registered const
+-	PlanRelationalPage	relationalpage.go:50	d	e8760014a7ee	PlanRelationalPage(args RelationalPageArgs) (RelationalPagePlan, error); PlanRelationalPage runs the shared readPage pro
+-	Track	relationalpage.go:126	d	7520cb8aa773	Track(pageSize int) bool; Track counts one streamed row against pageSize; false once pageSize is exceeded (the probe row
+-	Finish	relationalpage.go:136	d	6e10de96c142	Finish( builder *page.TabularPageBuilder, plan RelationalPagePlan, req ReadReq, fetch FetchColumns, order EffectiveOrder
+-	selectTiebreaker	relationalpage.go:163	d	40816cd622b0	selectTiebreaker(primaryKey []string, uniqueKeys [][]string, extra []string) []string; selectTiebreaker picks primary ke
+-	RunRowOps	rowops.go:14	d	fb3faaa7568c	RunRowOps(ctx context.Context, plan model.MutationPlan, readOnly bool, apply func(ctx context.Context, i int, op model.M
+-	RunKindDispatched	rowops.go:34	d	6505a13cc142	RunKindDispatched(ctx context.Context, op *OpCtx, plan model.MutationPlan, readOnly bool, statements []string, dispatch;
+-	DispatchUpdateDeleteInsert	rowops.go:41	d	7b360d758903	DispatchUpdateDeleteInsert(update, delete, insert func(ctx context.Context, rowOp model.MutationRowOp) (int, error)) fun
+-	ParseHeaderPairs	rowops.go:59	d	fe0a5e6a3dac	ParseHeaderPairs(raw *string) ([]HeaderPair, error); ParseHeaderPairs decodes a $headers JSON object in document order,
+-	ParseHeaderJSON	rowops.go:102	d	42f3a908c1c1	ParseHeaderJSON(raw *string) (map[string]string, error); ParseHeaderJSON is ParseHeaderPairs as a map; SQS attributes ar
+-	ValueFrom	rowops.go:118	d	ee2460ead6de	ValueFrom(values model.RowValues, label string) (string, error); ValueFrom returns the required $value, which may be emp
+-	PreviewProduce	rowops.go:127	d	49ed78c9e8e5	PreviewProduce(plan model.MutationPlan, target string, renderOpText func(op model.MutationRowOp, target string) (string,
+-	TestParseHeaderPairs_KeepsOrderAndRepeats	rowops_test.go:8	s	1d33e6703d10	TestParseHeaderPairs_KeepsOrderAndRepeats(t *testing.T)
+-	TestParseHeaderPairs_Rejects	rowops_test.go:23	s	af8ee75e1bfe	TestParseHeaderPairs_Rejects(t *testing.T)
+-	RedactStatement	sqlmask.go:6	s	6786a62d7576	RedactStatement(statement string) (redacted string, ok bool)
+-	MaskSQLLiterals	sqlmask.go:13	d	83c8404438ee	MaskSQLLiterals(statement string, d SQLDialect) (masked string, ok bool); MaskSQLLiterals replaces string literals with
+-	TestMaskSQLLiterals	sqlmask_test.go:5	s	bce3e6f4d4b0	TestMaskSQLLiterals(t *testing.T)
+-	OrderedOps	sqlmutate.go:17	d	a84c572d25b3	OrderedOps(ops []model.MutationRowOp) []model.MutationRowOp; OrderedOps orders delete, update, insert; a stable sort kee
+-	AssertColumnsKnown	sqlmutate.go:27	d	1f4dcc3d608e	AssertColumnsKnown(columns []model.ColumnMeta, names []string) error; AssertColumnsKnown refuses unknown column names; a
+-	AssertAffectedExactlyOne	sqlmutate.go:41	d	b358f80836bc	AssertAffectedExactlyOne(kind string, n int64) error; AssertAffectedExactlyOne errors unless the statement of kind affec
+-	AssertKeyIsPrimaryKey	sqlmutate.go:50	d	17f442059d6b	AssertKeyIsPrimaryKey(primaryKey []string, key model.RowValues, qualifiedName string) error; AssertKeyIsPrimaryKey refus
+-	LiteralRenderer	sqlmutate.go:74	d	75aec1d7a33e	LiteralRenderer(_ string, value *string) (string, error); LiteralRenderer renders preview text: an escaped SQL literal,
+-	DecodeBinaryCellText	sqlmutate.go:82	d	37fdd1888b2d	DecodeBinaryCellText(text string) ([]byte, error); DecodeBinaryCellText decodes the app-wide "0x<hex>" binary-cell displ
+-	NewParamRenderer	sqlmutate.go:93	d	70e849a66f74	NewParamRenderer(placeholder func(int) string, isBinary func(name string) bool) ValueRenderer; NewParamRenderer pushes o
+-	whereFromKey	sqlmutate.go:115	s	a7e69aa308da	whereFromKey(key, expect model.RowValues, render ValueRenderer, params *[]any, quote func(string) string, expr exprFor)
+-	guardExpr	sqlmutate.go:143	s	f7320d77a7fa	guardExpr(expr exprFor, name string, quote func(string) string) string
+-	RenderRowOp	sqlmutate.go:152	d	b95a3928d550	RenderRowOp(relationSQL string, op model.MutationRowOp, render ValueRenderer, params *[]any, quote func(string) string);
+-	renderRowOp	sqlmutate.go:156	s	9fab4f473b7c	renderRowOp(relationSQL string, op model.MutationRowOp, render ValueRenderer, params *[]any, quote func(string) string,
+-	ValidateMutationOps	sqlmutate.go:196	d	012f07d70c84	ValidateMutationOps(ops []model.MutationRowOp, columns []model.ColumnMeta, primaryKey []string, qualifiedName string) er
+-	keyLabel	sqlmutate.go:234	s	6cce888aa174	keyLabel(key model.RowValues) string
+-	CompileMutationOps	sqlmutate.go:247	d	912afc94a62e	CompileMutationOps(relationSQL string, ordered []model.MutationRowOp, paramRenderer, literalRenderer ValueRenderer, quot
+-	BinaryColumnsOf	sqlmutate.go:269	d	38e7fc8c2971	BinaryColumnsOf(columns []model.ColumnMeta, typeClassFor func(dataType string) page.TypeClass) func(name string) bool; B
+-	PreviewSQLMutation	sqlmutate.go:281	d	fa5ef3c0242b	PreviewSQLMutation(plan model.MutationPlan, relationSQL string, literalRenderer ValueRenderer, quote func(string) string
+-	RunSQLMutation	sqlmutate.go:297	d	ac43fede2b75	RunSQLMutation(ctx context.Context, beginSQL string, exec func(sqlText string, params []any) (int64, error), rollback fu
+-	applyExpectColumn	sqlmutate.go:349	d	ebe0e5145b3a	applyExpectColumn(ops []model.MutationRowOp, columns []model.ColumnMeta, rule ExpectColumn) ([]model.MutationRowOp, expr
+-	RunRelationalMutate	sqlmutate.go:382	d	bfb49b9a2442	RunRelationalMutate(ctx context.Context, op *OpCtx, readOnly bool, plan model.MutationPlan, deps RelationalMutateDeps) (
+-	ResolveDatabaseTablePath	sqlmutate.go:410	d	a902228845d7	ResolveDatabaseTablePath(path model.NodePath) (database, table string, err error); ResolveDatabaseTablePath checks the t
+-	commitFailure	sqlmutate.go:419	d	a68b949a5e01	commitFailure(err error) error; commitFailure words a failed COMMIT; outcome is unknown (refusal vs connection lost afte
+-	rowValues	sqlmutate_test.go:10	s	b50fd1cb51cf	rowValues(pairs ...any) model.RowValues
+-	TestOrderedOps_StableWithinKind	sqlmutate_test.go:24	d	0088f3422c98	TestOrderedOps_StableWithinKind(t *testing.T); OrderedOps must be stable: same-kind ops keep their plan order.
+-	TestRenderRowOp_PreservesColumnOrder	sqlmutate_test.go:54	d	a4c8f275b5b9	TestRenderRowOp_PreservesColumnOrder(t *testing.T); RenderRowOp must emit columns in the wire's own key order — a map wo
+-	TestNewParamRenderer_DecodesBinaryColumns	sqlmutate_test.go:89	d	84bb886a9a6c	TestNewParamRenderer_DecodesBinaryColumns(t *testing.T); A binary column's edited "0x<hex>" text must decode to raw byte
+-	ParamDialectOf	sqlparams.go:30	d	ace1e0e74a2b	ParamDialectOf(kind string) (ParamStyle, SQLDialect, bool); ParamDialectOf returns a kind's placeholder style and commen
+-	Error	sqlparams.go:67	s	b6bbb5149825	Error() string
+-	paramSyntax	sqlparams.go:69	s	e4c89d77fd0d	paramSyntax(format string, args ...any) error
+-	codeMask	sqlparams.go:74	d	232a155f6f3d	codeMask(r []rune, d SQLDialect) ([]bool, error); codeMask marks the runes of statement that are plain code, outside quo
+-	lexForParams	sqlparams.go:115	s	45614e6ecfb6	lexForParams(statement string, d SQLDialect) ([]rune, []bool, error)
+-	isIdentStart	sqlparams.go:124	s	c4c23509a9fb	isIdentStart(c rune) bool
+-	isParamIdentRune	sqlparams.go:126	s	7e60867dd41e	isParamIdentRune(c rune) bool
+-	PlaceholderSites	sqlparams.go:130	d	a7535b4f0ab8	PlaceholderSites(statement string, d SQLDialect, style ParamStyle) ([]PlaceholderSite, error); PlaceholderSites lists a
+-	dollarSite	sqlparams.go:173	d	8a5c30b08c89	dollarSite(r []rune, i int, byteAt []int) (site PlaceholderSite, end int, ok bool, err error); dollarSite parses `$n` at
+-	questionSite	sqlparams.go:193	d	8246b105bb22	questionSite(r []rune, i int, d SQLDialect, byteAt []int, index int) (site PlaceholderSite, end int, ok bool, err error)
+-	isSQLiteNamedStart	sqlparams.go:207	s	ab14e7bd69af	isSQLiteNamedStart(r []rune, i int) bool
+-	bracedSite	sqlparams.go:219	d	f50639333909	bracedSite(r []rune, i int, byteAt []int, index int) (site PlaceholderSite, end int, ok bool); bracedSite parses `{name:
+-	braceSite	sqlparams.go:232	d	09d49ab746e0	braceSite(r []rune, i int) (site PlaceholderSite, end int, ok bool); braceSite parses `{name:Type}` at r[i]; ok is false
+-	SecondStatement	sqlparams.go:286	d	14cb2b3b5560	SecondStatement(statement string, d SQLDialect) bool; SecondStatement reports whether a `;` outside literals and comment
+-	DecodeParam	sqlparams.go:335	d	3343ee14a0d1	DecodeParam(name string, raw json.RawMessage) (ParamValue, error); DecodeParam decodes one kept value; objects, nested l
+-	objectErr	sqlparams.go:344	s	457c4d2f65a3	objectErr(name string) error
+-	decodeScalarOrList	sqlparams.go:348	s	f25645193f08	decodeScalarOrList(name string, raw json.RawMessage, top bool) (ParamValue, error)
+-	decodeList	sqlparams.go:381	s	4a0b76219e77	decodeList(name string, raw json.RawMessage) (ParamValue, error)
+-	DecodeBinds	sqlparams.go:410	d	45bdcccf3b12	DecodeBinds(params []model.BindParam) ([]ParamValue, error); DecodeBinds decodes every bound value of a request.
+-	CommandWithParams	sqlparams.go:424	d	1cae9ca0ea53	CommandWithParams(command string, params []model.BindParam, style ParamStyle) string; CommandWithParams logs the stateme
+-	RefuseParams	sqlparams.go:443	d	c1f123c68b19	RefuseParams(kind string, req model.ConsoleRequest) error; RefuseParams is the first line of an adapter that takes no bi
+-	siteTexts	sqlparams_test.go:9	s	28eb5b0c629d	siteTexts(t *testing.T, stmt string, d SQLDialect, s ParamStyle) []string
+-	TestPlaceholderSites	sqlparams_test.go:22	s	bdcf2c1a8d80	TestPlaceholderSites(t *testing.T)
+-	TestPlaceholderSitesIndexAndOffsets	sqlparams_test.go:50	s	0252f602702e	TestPlaceholderSitesIndexAndOffsets(t *testing.T)
+-	TestPlaceholderSitesRefusals	sqlparams_test.go:67	s	44a941ba23af	TestPlaceholderSitesRefusals(t *testing.T)
+-	TestSecondStatement	sqlparams_test.go:95	s	c668546b9634	TestSecondStatement(t *testing.T)
+-	TestDecodeParam	sqlparams_test.go:117	s	2993b83f32e9	TestDecodeParam(t *testing.T)
+-	QuoteIdentDouble	sqltext.go:26	d	638a27f61517	QuoteIdentDouble(name string) string; QuoteIdentDouble quotes for double-quote dialects; NUL panics, caught at the recov
+-	QuoteIdentBacktick	sqltext.go:34	d	5479767b8001	QuoteIdentBacktick(name string) string; QuoteIdentBacktick quotes for MySQL/MariaDB's backtick dialect.
+-	BuildKeysetWhereSQL	sqltext.go:54	d	857300ee3bca	BuildKeysetWhereSQL(req ReadReq, order EffectiveOrder, fingerprint, whereSQL string, quote func(string) string, placehol
+-	BuildPageSQL	sqltext.go:89	d	ad248d60b550	BuildPageSQL(relationSQL, selectList, whereSQL, orderBySQL string, req ReadReq, placeholder func(int) string, addParam f
+-	NewParamAccumulator	sqltext.go:111	d	cb027dd322dc	NewParamAccumulator() (addParam func(any) int, params *[]any); NewParamAccumulator returns an addParam closure: "?" dial
+-	BuildCountSQL	sqltext.go:121	d	091a7405341e	BuildCountSQL(relationSQL string, filter *string) string; BuildCountSQL builds "SELECT count(*) AS n FROM <relation> [WH
+-	BuildCountSQLWhere	sqltext.go:126	d	f89ba2a54f43	BuildCountSQLWhere(relationSQL, where string) string; BuildCountSQLWhere is BuildCountSQL for an already assembled WHERE
+-	SetCommand	sqltext.go:136	d	709ecdead13b	SetCommand(op *OpCtx, sqlText string, params []any, logParams bool); SetCommand records the op-log command text, appendi
+-	BuildOrderBy	sqltext.go:147	d	efea906d1c96	BuildOrderBy(terms []OrderTerm, quote func(string) string) string; BuildOrderBy renders the ORDER BY clause for terms, q
+-	BuildKeysetPredicate	sqltext.go:157	d	391e723a60f8	BuildKeysetPredicate(columns []string, direction, mode string, firstParamIndex int, placeholder func(int) string) string
+-	EncodePageToken	sqltext.go:176	d	93af318d4e5a	EncodePageToken(key []string, fingerprint string) string; EncodePageToken encodes key and fingerprint as an unpadded bas
+-	DecodePageToken	sqltext.go:187	d	93efee64679f	DecodePageToken(token, expectedFingerprint string) ([]string, error); DecodePageToken returns E_QUERY when the token is
+-	RequestFingerprint	sqltext.go:204	d	e326031c583b	RequestFingerprint(parts any) string; RequestFingerprint is sha1 hex, first 16 chars; process-local suffices since only
+-	ResolveProjection	sqltext.go:215	d	d2f8387f08ab	ResolveProjection(columns []model.ColumnMeta, requested []string) ([]model.ColumnMeta, error); ResolveProjection returns
+-	SafeInt	sqltext.go:246	d	3ce8d3e9ae2a	SafeInt(value int, label string) (int, error); SafeInt rejects negatives; for app-generated integers inlined into SQL.

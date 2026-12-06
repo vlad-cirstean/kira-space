@@ -1,0 +1,12 @@
+# dir site/src/lib
+#f build.ts ab9e081f7fd2
+#f buttons.ts 725f4ad39e24
+#f installShots.ts d6fed6a13338
+#f shots.ts b073cbf0f44a
+-	isBuildId	build.ts:9	s	1dbe7d6818fb	isBuildId(id: string)
+-	resolveBuild	build.ts:12	d	c59ecf8a5685	resolveBuild(): Promise<ResolvedBuildSection[]>; Resolves the Build page sections; throws at build time on a shot-list r
+-	button	buttons.ts:14	s	30b68f1c9d20	button(variant: keyof typeof variants, size: keyof typeof sizes = 'md'): string
+-	installShot	installShots.ts:15	d	331f5ecf6f26	installShot(file: string): InstallShot; Throws on a missing file, so the build never ships without the committed image.
+-	find	shots.ts:42	s	94cc6c39bd06	find(file: string): ImageMetadata | undefined
+-	resolveShot	shots.ts:57	d	49bcf9a39119	resolveShot(id: string): Promise<ResolvedShot>; Resolves one listed shot; throws at build time when a file is missing, u
+-	resolveAllShots	shots.ts:94	d	69bd6920c45f	resolveAllShots(): Promise<ResolvedShot[]>; Fails the build when a listed shot has no file or the manifest and the site

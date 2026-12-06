@@ -1,0 +1,47 @@
+# dir packages/git-core/src/model
+#f commit.ts c2b1f55fb382
+#f conflict.ts 017cb2707dee
+#f diff.spec.ts c3a8d943d14f
+#f diff.ts ab6b5c09dee5
+#f operation.spec.ts f2b8b61f94c3
+#f operation.ts 23260f72204f
+#f ref.ts 77e0a5b4049f
+#f remote.ts 49304d81cc77
+#f repo.ts af4c9ab2870c
+#f review.ts bfd4e028e31c
+#f reviewRanges.spec.ts 359e15dbaf79
+#f reviewRanges.ts ff25e3e70ac8
+#f stash.ts 6cbd8cc3adf4
+#f status.spec.ts f9d77afcb6d4
+#f status.ts d3bb3ec4651b
+#f tag.spec.ts 0ba1e0f25fef
+#f tag.ts 2ba6ff6be268
+-	line	diff.spec.ts:10	s	bc87b6c88495	line(partial: Partial<DiffLine> & { kind: DiffLine['kind'] }): DiffLine
+-	hunk	diff.spec.ts:20	s	9917a0cb561f	hunk(partial: Partial<DiffHunk> & Pick<DiffHunk, 'lines'>): DiffHunk
+-	rowIndexOf	diff.spec.ts:51	s	ee994128d32d	rowIndexOf(lineIndex: number)
+-	otherSide	diff.ts:51	s	4a99fb0bf791	otherSide(side: DiffSide): DiffSide
+-	clamp1	diff.ts:55	s	209a671ecfcc	clamp1(n: number): number
+-	flattenDiffRows	diff.ts:63	s	5d227220bf16	flattenDiffRows(hunks: readonly DiffHunk[]): DiffRow[]
+-	mapDiffLineToRevision	diff.ts:91	d	b16be4102625	mapDiffLineToRevision( hunks: readonly DiffHunk[], rowIndex: number, side: DiffSide, ): number; Maps a diff row to a lin
+-	mapLineAcrossDiff	diff.ts:124	d	b6e15f8c365a	mapLineAcrossDiff( hunks: readonly DiffHunk[], line: number, from: DiffSide, ): number; Drift re-map: maps `line`, known
+-	op	operation.spec.ts:39	s	2185817d988c	op( partial: Partial<InProgressOperation> & Pick<InProgressOperation, 'kind'>, ): InProgressOperation
+-	canRunOp	operation.ts:226	d	667d582d7ba5	canRunOp( inProgress: InProgressOperation | null, opKind: OpRequest['kind'], ): boolean; Pure predicate over `(inProgres
+-	describeInProgress	operation.ts:238	d	ce8a37ea56b5	describeInProgress(op: InProgressOperation): TextRef; The one sentence naming an in-progress operation, shared by the ba
+-	line	reviewRanges.spec.ts:13	s	c2bc517d610a	line( kind: DiffLine['kind'], oldLine: number | undefined, newLine: number | undefined, ): DiffLine
+-	hunk	reviewRanges.spec.ts:21	s	7e374662a0ad	hunk( oldStart: number, oldLines: number, newStart: number, newLines: number, lines: readonly DiffLine[], ): DiffHunk
+-	normalizeRanges	reviewRanges.ts:19	d	20ad41db04f2	normalizeRanges(ranges: readonly LineRange[]): readonly LineRange[]; Drops invalid ranges (non-integer, `start < 1`, `en
+-	clampRanges	reviewRanges.ts:41	d	9a96f609b7e1	clampRanges(ranges: readonly LineRange[], lineCount: number): readonly LineRange[]; Clamps every range into `1..lineCoun
+-	coverage	reviewRanges.ts:55	d	0d4ca33b3588	coverage( target: LineRange, ranges: readonly LineRange[], ): 'none' | 'partial' | 'full'; Presentation-only coverage of
+-	selectionToRange	reviewRanges.ts:75	d	e28c14b9affb	selectionToRange(sel: SelectionShape): LineRange; The modified pane's own line numbers map straight to a `LineRange`: th
+-	hunkChangeBlock	reviewRanges.ts:84	s	aeb7347d312b	hunkChangeBlock(hunk: DiffHunk): LineRange | undefined
+-	result	status.spec.ts:6	s	2609270d6f0b	result( entries: StatusEntry[], branch: Partial<StatusResult['branch']> = {}, ): StatusResult
+-	ordinary	status.spec.ts:23	s	a39774bcd1e7	ordinary(path: string, staged: 'M' | '.' = 'M', unstaged: 'M' | '.' = '.'): StatusEntry
+-	untracked	status.spec.ts:38	s	6f689aa29fca	untracked(path: string): StatusEntry
+-	ignored	status.spec.ts:42	s	d85867326c3b	ignored(path: string): StatusEntry
+-	unmerged	status.spec.ts:46	s	2d0d713864bc	unmerged(path: string): StatusEntry
+-	headStateFromBranch	status.ts:98	d	71648b56d540	headStateFromBranch(branch: StatusBranchInfo): HeadState; `status --branch`'s header carries HEAD's identity, saving a s
+-	summarizeStatus	status.ts:104	s	c3daddfde384	summarizeStatus( status: StatusResult, inProgress: InProgressOperation | null, ): StatusSummary
+-	dirtyPathsFrom	status.ts:156	d	0473c4dd4f27	dirtyPathsFrom(status: StatusResult): { path: string; tracked: boolean }[]; Fold for the Go preflight's `dirty` input: n
+-	ref	tag.spec.ts:5	s	2dc7b4b4c995	ref(partial: Partial<RefRecord>): RefRecord
+-	isAnnotated	tag.ts:7	d	2ff01a75fca7	isAnnotated(ref: RefRecord): boolean; Tests `objectType === "tag"`, never "has `annotation`", so it holds before a calle
+-	tagTargetCommit	tag.ts:15	d	e1a773a99a91	tagTargetCommit(ref: RefRecord): string; The commit a tag ultimately points at: peeled for an annotated tag, the ref's o

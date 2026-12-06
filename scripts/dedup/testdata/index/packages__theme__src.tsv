@@ -1,0 +1,78 @@
+# dir packages/theme/src
+#f CodiconIcon.vue 6a0b0ead34f3
+#f NumberStepperInput.vue 54f5bcb24be4
+#f RunState.vue 103fb48b1bf0
+#f SwatchPicker.vue dd5b1ceeb125
+#f bandClasses.ts 1eb89ed0dd54
+#f base.css bc99d3073a60
+#f blame-annotation.css 8a6ea91e684e
+#f colour.ts f27ee087cab3
+#f format.spec.ts 1bb08c1b0ce6
+#f format.ts ba27a4e3d45d
+#f icons.ts 9cdfc1211aee
+#f methodColor.ts 4e7d064d8c89
+#f primitives.css d876b300aba9
+#f review-decorations.css 3afa7e46589a
+#f shadcn-bridge.css 0d1ee5916567
+#f shortcutText.ts 92e89543ff9a
+#f stickyBand.ts cb478042134e
+#f tailwind-core.css 105210dff6ae
+#f timing.ts deeb21a3f7a2
+#f tokens.css caeb64eacdba
+#f varText.ts 64de6dcfb56a
+#f wrapSelection.ts 41639629ef48
+-	CodiconIcon	CodiconIcon.vue:1	s	b31cd57eac86	component CodiconIcon
+-	NumberStepperInput	NumberStepperInput.vue:1	s	a5c804a48ec8	component NumberStepperInput
+-	stepBy	NumberStepperInput.vue:29	s	a051f3da705e	stepBy(dir: 1 | -1): void
+-	RunState	RunState.vue:1	s	8500302c2529	component RunState
+-	SwatchPicker	SwatchPicker.vue:1	s	c23a2683426b	component SwatchPicker
+-	base.css	base.css:1	s	74f992bec3d3	css-file base.css
+-	blame-annotation.css	blame-annotation.css:1	s	645ddc250226	css-file blame-annotation.css
+-	hueOfSlot	colour.ts:24	s	667d4b200caa	hueOfSlot(slot: number): Hue
+-	hueOfName	colour.ts:29	d	4f068e59f682	hueOfName(name: string | null | undefined): Hue | null; 'none' is a stored default: paint a mark only when this returns
+-	inkVar	colour.ts:36	s	13d8849d5cd5	inkVar(hue: Hue): string
+-	bandStyle	colour.ts:41	d	8a5fb7d85a0b	bandStyle(hue: Hue | null | undefined): Record<string, string> | undefined; The `--band` / `--band-hover` / `--band-ink`
+-	swatchClass	colour.ts:105	s	615b24e1d1fd	swatchClass(color: string): string
+-	colorMarkClass	colour.ts:118	s	489b2e809cf6	colorMarkClass(mark: ColorMark, color: string | null | undefined): string
+-	inkTextClass	colour.ts:125	s	b2857d14f35b	inkTextClass(color: string | null | undefined): string
+-	colourLabel	colour.ts:193	s	efd845cb7831	colourLabel(color: OfferedColor | StatusColour): string
+-	age	format.spec.ts:115	s	e0f2c3a524d9	age(delta: number): string
+-	ago	format.spec.ts:142	s	b2229d7d829e	ago(ms: number): string
+-	formatBytes	format.ts:12	d	a67e2d373d37	formatBytes(bytes: number): string; 1024 steps, one decimal under 100, none above.
+-	formatPercent	format.ts:26	d	e5e9741f3ea5	formatPercent(n: number): string; Multi-core CPU can pass 100%.
+-	formatDuration	format.ts:33	s	04361af1453e	formatDuration(ms: number): string
+-	formatCompactDuration	format.ts:51	d	fb880b351d25	formatCompactDuration(ms: number, options: { ceil?: boolean } = {}): string; `ceil` rounds a partial second up (a countd
+-	formatCurrency	format.ts:78	d	4b709dd10a98	formatCurrency(usd: number): string; An amount in US dollars in the user's locale: '$0.42'.
+-	formatElapsed	format.ts:83	d	101372ded76b	formatElapsed(ms: number): string; A running clock: 'm:ss', or 'h:mm:ss' from the first hour.
+-	toMillis	format.ts:93	s	c666345f753e	toMillis(at: Instant): number
+-	relativeTimeOptions	format.ts:106	d	f1df0defe44b	relativeTimeOptions(): FormatTimeAgoOptions<RelativeUnit>; `justNow` is a plain string in VueUse, so options resolve per
+-	formatRelative	format.ts:131	d	57446ecd574a	formatRelative(at: Instant, now: number = Date.now()): string; A future instant reads 'in 5m'.
+-	formatDateTime	format.ts:141	d	8b0ca4cd0146	formatDateTime(at: Instant): string; 'Oct 11, 2026, 4:29 AM' in the user's locale.
+-	formatWeekdayDate	format.ts:151	s	eef29d4b6042	formatWeekdayDate(at: Instant): string
+-	formatAgeCompact	format.ts:162	d	52dc24bb8d04	formatAgeCompact(timestampSeconds: number, nowMs: number = Date.now()): string; A future timestamp (clock skew) clamps t
+-	formatAbsoluteUtc	format.ts:187	d	7990c37defe0	formatAbsoluteUtc(timestampSeconds: number): string; '2024-03-14 09:41' in UTC; always 16 characters.
+-	get	format.ts:189	s	4fd7fc2d070c	get(type: Intl.DateTimeFormatPartTypes): string
+-	localTimezone	format.ts:194	s	c8f1be730387	localTimezone(): string
+-	formatZonedWeekdayClock	format.ts:203	d	fe2e142ffd60	formatZonedWeekdayClock(ms: number, timezone: string): string; A zone Intl rejects falls back to UTC.
+-	weekdayNames	format.ts:218	d	9bbaefcd64ce	weekdayNames(style: 'long' | 'short' | 'narrow' = 'short'): string[]; Weekday names in the user's locale, Sunday first.
+-	monthNames	format.ts:224	d	ab986d1c3a5e	monthNames(style: 'long' | 'short' = 'long'): string[]; Month names in the user's locale, January first.
+-	formatClockTime	format.ts:230	d	9a027086d526	formatClockTime(at: Instant): string; '04:29:57.123' in local time.
+-	pad	format.ts:232	s	c729820a91d2	pad(n: number, len = 2): string
+-	displayValue	format.ts:237	d	412174c0604a	displayValue(value: string | number | null | undefined): string; An em dash, never an empty cell or '-'.
+-	methodTextClass	methodColor.ts:16	s	96c147e330bc	methodTextClass(token: MethodToken): string
+-	primitives.css	primitives.css:1	s	e1c93b6ae869	css-file primitives.css
+-	review-decorations.css	review-decorations.css:1	s	dc7724ea3ece	css-file review-decorations.css
+-	shadcn-bridge.css	shadcn-bridge.css:1	s	2cb631fe17d1	css-file shadcn-bridge.css
+-	resolveChord	shortcutText.ts:7	s	7f585fcc8876	resolveChord(id: ShortcutId): Chord
+-	formatShortcut	shortcutText.ts:30	d	1647df749716	formatShortcut(id: ShortcutId): string; 'Ctrl+C' / '⌘C', matching VS Code's own display order and glyphs.
+-	ariaKeyShortcuts	shortcutText.ts:55	d	4fda205d2c2e	ariaKeyShortcuts(id: ShortcutId): string; WAI-ARIA `aria-keyshortcuts` form: 'Meta+N', 'Control+Shift+P', 'Alt+F8'.
+-	subtreeBoundaryIndex	stickyBand.ts:29	s	bbbb99e85191	subtreeBoundaryIndex( rows: readonly T[], fromIndex: number, depth: number, ): number
+-	ancestorsOf	stickyBand.ts:41	d	8d33b1fc8a2a	ancestorsOf( rows: readonly T[], anchorIndex: number, ): { row: T; index: number }[]; Ancestors of `anchorIndex`, outerm
+-	slotTopFor	stickyBand.ts:58	s	d3a87cebd7d1	slotTopFor(k: number, keptCount: number, boundaryY: number, rowHeight: number): number
+-	stickyBand	stickyBand.ts:62	s	339964bf811f	stickyBand( rows: readonly T[], scrollTop: number, rowHeight: number, maxRows: number = STICKY_MAX_ROWS, ): StickySlot<T
+-	stickyInsetFor	stickyBand.ts:110	d	2220d2461839	stickyInsetFor( rows: readonly StickyRowLike[], index: number, rowHeight: number, maxRows: number = STICKY_MAX_ROWS, ):;
+-	tailwind-core.css	tailwind-core.css:1	s	48ce15b67a4f	css-file tailwind-core.css
+-	tokens.css	tokens.css:1	s	88fc8e5a574c	css-file tokens.css
+-	plainText	varText.ts:12	s	ad0b6e0abdb1	plainText(parts: readonly TextPart[]): string
+-	wrapSelectionOnType	wrapSelection.ts:13	d	00095b553849	wrapSelectionOnType(e: KeyboardEvent): void; Keydown listener for text inputs: wraps the selection in the typed pair and
+-	autoClosePairsOnType	wrapSelection.ts:37	d	646bf27c000a	autoClosePairsOnType(e: KeyboardEvent): void; Keydown listener: an opener inserts the pair, a closer steps over an ident

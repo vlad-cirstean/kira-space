@@ -1,0 +1,113 @@
+# dir apps/kira-space/frontend/src/studio/project
+#f ConnectionFileDialog.vue c0b7697d8625
+#f CredentialsUpdateDialog.vue 34b376c0c3e1
+#f DataGripImportDialog.vue 57260f2942be
+#f ErrorPopover.vue 2ca3f4731df8
+#f FiltersDialog.vue 98b44cf041e8
+#f MaskingReviewPrompt.vue 70f2a7a29d43
+#f NewConnectionDialog.vue 36f475fc49ae
+#f ProjectTree.vue 7bbe3265bdc7
+#f SchemaDialog.vue e94ec8bc0b6f
+#f TreeRow.vue bdd085430132
+#f connectionReorder.ts e0dd57bed4c7
+#f filter.ts cb17d49ce7c5
+#f filterTree.ts 9b2528eb9394
+#f grouping.ts f0668a04a713
+#f menu.ts 595f0d123118
+-	ConnectionFileDialog	ConnectionFileDialog.vue:1	s	932c20fe3a6e	component ConnectionFileDialog
+-	flushSecrets	ConnectionFileDialog.vue:60	s	658cf88c7a1a	flushSecrets(): Promise<void>
+-	savedSecret	ConnectionFileDialog.vue:136	s	9568d8102afb	savedSecret(kind: 'password' | 'uri'): boolean
+-	close	ConnectionFileDialog.vue:142	s	2a32839f9f4d	close(): void
+-	onDuplicate	ConnectionFileDialog.vue:147	d	7c6930b83613	onDuplicate(): Promise<void>; The copy is a new file; the dialog follows it.
+-	onDelete	ConnectionFileDialog.vue:156	s	1b965c2ad89d	onDelete(): Promise<void>
+-	onTest	ConnectionFileDialog.vue:178	s	ff7e66c29fdd	onTest(): Promise<void>
+-	CredentialsUpdateDialog	CredentialsUpdateDialog.vue:1	s	190895fc58a7	component CredentialsUpdateDialog
+-	onOpenChange	CredentialsUpdateDialog.vue:44	s	8f29d489d904	onOpenChange(open: boolean): void
+-	DataGripImportDialog	DataGripImportDialog.vue:1	s	6708ce770f38	component DataGripImportDialog
+-	skipLabel	DataGripImportDialog.vue:93	s	7bf3109b3149	skipLabel(row: DataGripPreviewRow): string
+-	warningLabel	DataGripImportDialog.vue:110	s	be90772ab053	warningLabel(code: string): string
+-	reportErrorLabel	DataGripImportDialog.vue:117	d	3b1fade7ed14	reportErrorLabel(row: DataGripReportRow): string; row.error is "<code>: <detail>" or a bare code; only the leading segme
+-	reportOutcome	DataGripImportDialog.vue:128	s	2059dd4ddbbd	reportOutcome(row: DataGripReportRow): { label: string; tone: 'ok' | 'warn' | 'error' }
+-	ErrorPopover	ErrorPopover.vue:1	s	8d0bdb81a84b	component ErrorPopover
+-	onCopy	ErrorPopover.vue:23	s	177ee654c1be	onCopy(): void
+-	FiltersDialog	FiltersDialog.vue:1	s	a63fef7c05f8	component FiltersDialog
+-	sig	FiltersDialog.vue:53	s	bf5045331d4e	sig(v: TreeVisibility): string
+-	ancestorsOf	FiltersDialog.vue:84	d	cc46f6f7f386	ancestorsOf(path: string): Set<string>; Every ancestor segment of `path`, outermost first, as state/tree.ts's revealPath
+-	onToggleKind	FiltersDialog.vue:147	s	e9b71be74bad	onToggleKind(kind: NodeKind): void
+-	onToggleNode	FiltersDialog.vue:152	s	fc187af6c743	onToggleNode(row: FilterNodeRow): void
+-	onToggleExpand	FiltersDialog.vue:157	s	c1c12d889b25	onToggleExpand(path: string): void
+-	allObjects	FiltersDialog.vue:166	d	97a649491552	allObjects(): void; All/None act on the currently listed subset only, so under a name filter just matching rows and ance
+-	noneObjects	FiltersDialog.vue:175	s	835cbebe5a9f	noneObjects(): void
+-	allKinds	FiltersDialog.vue:184	s	aaeec95c400a	allKinds(): void
+-	noneKinds	FiltersDialog.vue:189	s	86359933a1d9	noneKinds(): void
+-	onSave	FiltersDialog.vue:194	s	43842fc58c0e	onSave(): Promise<void>
+-	MaskingReviewPrompt	MaskingReviewPrompt.vue:1	s	4d59bf2a78e0	component MaskingReviewPrompt
+-	review	MaskingReviewPrompt.vue:30	s	abc79029c790	review(): void
+-	NewConnectionDialog	NewConnectionDialog.vue:1	s	8b243383eb19	component NewConnectionDialog
+-	pickKind	NewConnectionDialog.vue:38	s	5ea05b3b284a	pickKind(picked: ConnectionKind): void
+-	inputFor	NewConnectionDialog.vue:44	s	d98c367d52a1	inputFor(): ConnectionInput
+-	browse	NewConnectionDialog.vue:97	s	75f620f69446	browse(): Promise<void>
+-	ProjectTree	ProjectTree.vue:1	s	7d19b03fb3e1	component ProjectTree
+-	isKeyBrowserRow	ProjectTree.vue:52	d	930837233fdb	isKeyBrowserRow(row: TreeRowVm): boolean; Unbounded-key-space `database`/`bucket` rows open Browse; gate on the capabili
+-	dragProps	ProjectTree.vue:80	s	ba0cda1eb238	dragProps(row: TreeRowVm)
+-	onSelect	ProjectTree.vue:102	s	8a463c26eb74	onSelect(row: TreeRowVm): void
+-	onToggle	ProjectTree.vue:108	d	aee3fc5a587c	onToggle(row: TreeRowVm): void; A group row has no adapter path, so the twisty toggles treeStore.expanded directly, not
+-	onOpen	ProjectTree.vue:119	d	b07bf84cc03d	onOpen(row: TreeRowVm): void; Reusing an open tab for the same (connectionId, path) needs an explicit reload; a fresh ta
+-	rowMenuItems	ProjectTree.vue:157	s	3c0a100eb296	rowMenuItems(row: TreeRowVm): Promise<MenuItem[]>
+-	onContextMenu	ProjectTree.vue:171	s	7b3e31cad6f0	onContextMenu(row: TreeRowVm, event: MouseEvent): Promise<void>
+-	onBackgroundContextMenu	ProjectTree.vue:176	s	7cc02928b962	onBackgroundContextMenu(event: MouseEvent): void
+-	viaMenu	ProjectTree.vue:214	d	5fa42d32bcb6	viaMenu(id: ShortcutId): (key: string) => void; Dispatch through the menu builder so disabled gating and the chord stay
+-	SchemaDialog	SchemaDialog.vue:1	s	a6c74c6c1364	component SchemaDialog
+-	onDocChange	SchemaDialog.vue:95	s	19e8ba6990a2	onDocChange(text: string): void
+-	onSave	SchemaDialog.vue:100	s	6aa4f8332b1d	onSave(): Promise<void>
+-	TreeRow	TreeRow.vue:1	s	4a15d7f384aa	component TreeRow
+-	onFocus	TreeRow.vue:100	d	b8799ff23956	onFocus(): void; A focused row is the roving stop, so Shift+F10 and arrows act on it.
+-	onClick	TreeRow.vue:104	s	8e8efad8676d	onClick(): void
+-	onDblClick	TreeRow.vue:108	s	d37977cd3df9	onDblClick(): void
+-	onTwistyClick	TreeRow.vue:114	s	c780cc0c0460	onTwistyClick(): void
+-	onContextMenu	TreeRow.vue:118	s	b263c41b819a	onContextMenu(e: MouseEvent): void
+-	onKeydown	TreeRow.vue:123	d	f6f4b0a4a797	onKeydown(e: KeyboardEvent): void; The container's onTreeKeydown claims Enter for the primary action; Space mirrors a si
+-	useConnectionReorder	connectionReorder.ts:16	d	ed1229f77f92	useConnectionReorder(opts: { container: Ref<HTMLElement | null>; ids: () => readonly string[]; disabled: () => boolean;;
+-	toSets	filter.ts:10	s	eb2e82326644	toSets(v: TreeVisibility): VisibilitySets
+-	isVisible	filter.ts:16	d	3768372a1203	isVisible(node: TreeNode, sets: VisibilitySets): boolean; Filters apply at render time over cached nodes, never changing
+-	connectionKindFor	filterTree.ts:46	s	284c6b0abba0	connectionKindFor(connectionId: string): ConnectionKind | undefined
+-	kindRows	filterTree.ts:50	s	f214bb0599a2	kindRows(connectionId: string, v: TreeVisibility): FilterKindRow[]
+-	nodeRows	filterTree.ts:71	s	8b2ad61b8755	nodeRows( connectionId: string, v: TreeVisibility, expandedPaths: ReadonlySet<string>, nameFilter: string, ): FilterNode
+-	childrenOf	filterTree.ts:87	s	c4914656f58c	childrenOf(node: TreeNode): TreeNode[] | undefined
+-	matches	filterTree.ts:92	d	e37edc774e91	matches(node: TreeNode): boolean; Whether `node` or anything cached beneath it matches the name filter; decides which br
+-	stateOf	filterTree.ts:99	d	815739bceedc	stateOf(node: TreeNode, ancestorHidden: boolean): 'on' | 'off' | 'partial'; Effective visibility, independent of the dia
+-	reasonFor	filterTree.ts:107	s	7a58a8ea7522	reasonFor(node: TreeNode, ancestorHiddenName: string | null): string | null
+-	emit	filterTree.ts:121	s	0ad3bdf98848	emit( nodes: TreeNode[], depth: number, ancestorHidden: boolean, ancestorHiddenName: string | null, ): void
+-	previewCounts	filterTree.ts:164	d	78be9ce18a71	previewCounts( connectionId: string, v: TreeVisibility, ): { shown: number; total: number }; Live-consequence strip: nod
+-	toggleKind	filterTree.ts:182	s	f9a8173ed9eb	toggleKind(v: TreeVisibility, kind: NodeKind): TreeVisibility
+-	toggleNode	filterTree.ts:193	d	69ac6df1b0ad	toggleNode(v: TreeVisibility, row: FilterNodeRow): TreeVisibility; Ticking one node returns the next set: hiding a conta
+-	isRoutineKind	grouping.ts:33	d	a306d7de0ef8	isRoutineKind(kind: NodeKind, connectionKind: ConnectionKind): boolean; MariaDB's and MySQL's `function` nodes include s
+-	labelForKind	grouping.ts:41	d	3014b7d51da4	labelForKind( kind: NodeKind, connectionKind: ConnectionKind, form: 'singular' | 'plural' = 'plural', ): string; Display
+-	labelForGroup	grouping.ts:66	s	2b5936f54738	labelForGroup(kind: NodeKind, connectionKind: ConnectionKind): string
+-	partitionChildren	grouping.ts:72	d	bb99d1c59249	partitionChildren(nodes: TreeNode[]): { ungrouped: TreeNode[]; groups: { kind: NodeKind; nodes: TreeNode[] }[]; }; Split
+-	isLeafKind	grouping.ts:96	d	d0448cdf96ce	isLeafKind(kind: NodeKind, keyBrowser = false): boolean; Kinds whose rows never expand whatever a cached `hasChildren` s
+-	isLeafNode	grouping.ts:105	d	3d764d00f91a	isLeafNode( node: Pick<TreeNode, 'kind' | 'hasChildren'>, keyBrowser = false, ): boolean; A table expands only when the
+-	qualifiedNameFor	menu.ts:50	d	900f29a6a40d	qualifiedNameFor(row: MenuRowLike): string; Built locally from the path, never an engine round trip.
+-	openItems	menu.ts:60	d	943dae294431	openItems( row: MenuRowLike, opts: { idBase: string; label: string; icon: string; openTab: (connectionId: string, path:;
+-	definitionItem	menu.ts:93	d	b893ff2d175f	definitionItem(row: MenuRowLike): MenuItem[]; Offered only when the connection's caps say so, never a permanently disabl
+-	copyNameItems	menu.ts:108	s	f53e19d7572f	copyNameItems(row: MenuRowLike, qualified = false): MenuItem[]
+-	refreshItem	menu.ts:137	d	600a90c2f102	refreshItem(row: MenuRowLike): MenuItem; Only relationMenu/collectionMenu share this refreshObject call; other menus' Re
+-	countItem	menu.ts:148	d	93d6a0bb254f	countItem( row: MenuRowLike, opts: { id: string; label: string; kind: CountableKind; openTab: (connectionId: string, pat
+-	reportingErrors	menu.ts:171	d	0d7e85445251	reportingErrors(row: TreeRowVm, items: MenuItem[]): MenuItem[]; Wraps each item's run so a rejection (clipboard denied,
+-	guarded	menu.ts:173	s	a13b46a301e5	guarded(run: () => void | Promise<void>)
+-	menuForRow	menu.ts:193	s	5afd63a4a125	menuForRow(row: TreeRowVm): MenuItem[]
+-	rawMenuForRow	menu.ts:197	s	bca877923ebb	rawMenuForRow(row: TreeRowVm): MenuItem[]
+-	consoleMenuItem	menu.ts:229	d	610ce330fcf1	consoleMenuItem(row: TreeRowVm): MenuItem[]; Offered only when the connection's caps say so, as "Open definition"; share
+-	canUpdateCredentials	menu.ts:246	d	3d8900e69210	canUpdateCredentials(record: ConnectionSummary | undefined): boolean; Network kinds in fields mode only: URI mode keeps
+-	connectionMenu	menu.ts:255	s	92ee739cb0d5	connectionMenu(row: TreeRowVm): MenuItem[]
+-	setAsDefaultMenuItem	menu.ts:384	d	d55602a3093c	setAsDefaultMenuItem(row: TreeRowVm): MenuItem[]; Postgres-only: MariaDB's console already switches database with `USE d
+-	browseMenuItem	menu.ts:401	d	074d1b91260c	browseMenuItem(row: TreeRowVm): MenuItem[]; First, ahead of Refresh: the primary action of a redis `database` / s3 `buck
+-	containerMenu	menu.ts:421	s	af359c2b0c89	containerMenu(row: TreeRowVm): MenuItem[]
+-	bucketMenu	menu.ts:446	d	5f64dc8bfde0	bucketMenu(row: TreeRowVm): MenuItem[]; S3 bucket row: containerMenu plus Upload; an empty bucket has no object row to o
+-	relationMenu	menu.ts:454	d	9d9a594751d7	relationMenu(row: TreeRowVm): MenuItem[]; Own ordering: Open data / Open data in new tab come before Refresh.
+-	collectionMenu	menu.ts:484	d	17ee6df684cc	collectionMenu(row: TreeRowVm): MenuItem[]; The collection row: relationMenu opening a 'document' tab, plus "Open defini
+-	groupMenu	menu.ts:508	d	a99813bc683b	groupMenu(row: TreeRowVm): MenuItem[]; The synthetic folder has no real node: Refresh reloads the parent listing; Collap
+-	streamNodeMenu	menu.ts:532	d	770c8a5b267d	streamNodeMenu(row: TreeRowVm): MenuItem[]; Redis 'namespace'/'key' and s3 'prefix'/'object' rows are not in the tree; t
+-	consumerGroupMenu	menu.ts:547	d	af1479ef675c	consumerGroupMenu(row: TreeRowVm): MenuItem[]; Apart from the sequence/function case: their caps.definition is true but
+-	savedFiltersSubmenu	menu.ts:553	d	16e44e098da9	savedFiltersSubmenu(row: TreeRowVm): MenuItem[]; Reads the on-demand cache state/tree.ts fills just before the menu open
+-	emptyBackgroundMenu	menu.ts:581	s	31572a599dd9	emptyBackgroundMenu(): MenuItem[]

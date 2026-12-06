@@ -1,0 +1,264 @@
+# dir apps/kira-space/internal/ade
+#f steps.go f813115af8e2
+#f steps_test.go 65447209e778
+#f taskbranches.go b5dfd21d4ae1
+#f taskcreate.go 2de90cbe8222
+#f taskdir.go 1b231c540df7
+#f taskfiles.go 0cb1d5da093c
+#f taskfolder.go 79e91ccde77b
+#f taskfolder_test.go 05ba1bb44680
+#f taskwatch.go 81de05edcda7
+#f taskwf.go fc4aabe759c2
+#f taskworkflow.go a4a01d2aed86
+#f toolnames_test.go 006099baf1ae
+#f tracker.go 715625bc2047
+#f tracker_test.go 07c381cc5a46
+#f updates.go f2f587be2f4e
+#f vars.go 2ab75e121ba8
+#f workflows.go 40d3a2e3986f
+#f workflows_test.go 7e337e43b2e2
+#f worktreedir.go fd88a9f00ea1
+#f worktreeremove.go fc6973c051f5
+-	nextStep	steps.go:72	s	748b9f062331	nextStep(wf adewire.Workflow, from int) (int, bool)
+-	stepTargets	steps.go:89	d	9372484088da	stepTargets(runsOn string, review bool, mine []mineBranch, hasBranch, folderOK bool) ([]string, error); stepTargets reso
+-	state	steps.go:137	d	becf654c1b09	state() string; state is the worst-of aggregate: stuck > failed > running/back > pending; done when all targets are.
+-	started	steps.go:167	s	e4302aa4d1f1	started() bool
+-	resultOf	steps.go:184	s	bbae7c8a8dae	resultOf(id string) (adewire.StepResult, bool)
+-	routeIndex	steps.go:194	d	312af5b858f0	routeIndex(steps []stepView, i int, route string) int; routeIndex resolves a run's stored forward route to the next step
+-	runRoute	steps.go:207	s	af28684cfd78	runRoute(r model.AdeRun) string
+-	forwardTarget	steps.go:215	d	d83524029596	forwardTarget(steps []stepView, i int, branches []string) int; forwardTarget is the earliest forward route among the don
+-	walkPath	steps.go:230	d	3d698d8b4f09	walkPath(steps []stepView, entry int) (path []int, skipped []bool); walkPath follows routes from the entry: skipped step
+-	currentStep	steps.go:253	d	bce10c076fe8	currentStep(steps []stepView, entry int) int; currentStep is the end of the route path from the entry; -1 past the last
+-	chainRerun	steps.go:273	d	3c817f819f52	chainRerun(steps []stepView, entry int) []rerun; chainRerun finds, per target branch, the first step to rerun after a se
+-	targetBranches	steps.go:283	s	13a12ed26bd4	targetBranches(steps []stepView) []string
+-	chainRerunBranch	steps.go:297	s	8101802a052b	chainRerunBranch(steps []stepView, entry int, bid string) (rerun, bool)
+-	nextAction	steps.go:326	s	950e0dd975a3	nextAction(steps []stepView, entry int) action
+-	view	steps_test.go:11	s	633cd7e5b0b7	view(def stepDef, targets []string, runs ...model.AdeRun) stepView
+-	run	steps_test.go:19	s	343c3262dfa0	run(branch, state string, attempt int) model.AdeRun
+-	TestStepState	steps_test.go:23	s	7c1204e10a5a	TestStepState(t *testing.T)
+-	TestNextAction	steps_test.go:45	s	9ae2cfc7d8c7	TestNextAction(t *testing.T)
+-	TestStepTargets	steps_test.go:77	s	a413c3cb15c2	TestStepTargets(t *testing.T)
+-	TestStepTargetsNonMineOnly	steps_test.go:117	s	97ce03c4e3a5	TestStepTargetsNonMineOnly(t *testing.T)
+-	loopRun	steps_test.go:124	s	dab2dd00c0a5	loopRun(branch, state string, attempt, loops int) model.AdeRun
+-	TestChainRerun	steps_test.go:130	s	db3c6faf8cc1	TestChainRerun(t *testing.T)
+-	routed	steps_test.go:177	s	fc2cbd92915e	routed(branch string, attempt int, route string) model.AdeRun
+-	TestWalkPath	steps_test.go:183	s	0f557b01150d	TestWalkPath(t *testing.T)
+-	TestNextAction_route	steps_test.go:209	s	89c5284fada1	TestNextAction_route(t *testing.T)
+-	TestChainRerun_route	steps_test.go:222	s	516924e60997	TestChainRerun_route(t *testing.T)
+-	TestWalkPath_entry	steps_test.go:237	s	d9ec02d972da	TestWalkPath_entry(t *testing.T)
+-	editableRow	taskbranches.go:21	d	1b322e774093	editableRow(ctx context.Context, taskID, branchID string) (*taskCtx, model.AdeTaskBranch, error); editableRow loads the
+-	ownKind	taskbranches.go:63	d	ccefb73921d5	ownKind(kind string) string; ownKind is the kind a row keeps when replaced by a branch this app creates: never review.
+-	detachRow	taskbranches.go:70	s	e3f5bbac81e4	detachRow(ctx context.Context, old model.AdeTaskBranch, replacement *model.AdeTaskBranch, discardToken string) (worktree
+-	detachLinked	taskbranches.go:92	d	392f0be4a4b4	detachLinked(ctx context.Context, lb linkedBranch, old model.AdeTaskBranch, replacement *model.AdeTaskBranch, discardTok
+-	discardRefusal	taskbranches.go:125	d	f1053aa3a1b0	discardRefusal(name string, count int, current, token string) error; discardRefusal is nil when token confirms the workt
+-	refuseDiscard	taskbranches.go:139	d	f50c7cbccf6d	refuseDiscard(name string, count int, current, token string) error; refuseDiscard is discardRefusal that also pushes the
+-	blockedText	taskbranches.go:147	s	dfaad15d6f61	blockedText(ctx context.Context, lb linkedBranch) (string, error)
+-	removeRowBranch	taskbranches.go:157	d	b17440874dc7	removeRowBranch(ctx context.Context, tc *taskCtx, old model.AdeTaskBranch, discardToken string) (worktreeErr, err error)
+-	checkFreshName	taskbranches.go:168	s	8e8c99ec1dd5	checkFreshName(ctx context.Context, repoID, name string) error
+-	SetTaskBranch	taskbranches.go:209	d	219b1bf1292f	SetTaskBranch(ctx context.Context, args adewire.SetTaskBranchArgs) (adewire.Branch, error); SetTaskBranch gives a row it
+-	setTaskBranch	taskbranches.go:213	s	9da81e398c6a	setTaskBranch(ctx context.Context, args adewire.SetTaskBranchArgs) (adewire.Branch, error)
+-	createNamed	taskbranches.go:262	s	8a1fedffbb6e	createNamed(ctx context.Context, tc *taskCtx, rec model.CodeRepo, row *model.AdeTaskBranch, name string) error
+-	wireRow	taskbranches.go:278	s	0fa7ba9baf6f	wireRow(ctx context.Context, branchID string) (adewire.Branch, error)
+-	RemoveTaskBranch	taskbranches.go:288	s	d496129f8c43	RemoveTaskBranch(ctx context.Context, args adewire.RemoveTaskRowArgs) error
+-	RemoveTaskRepo	taskbranches.go:311	s	4bd4d93a548a	RemoveTaskRepo(ctx context.Context, args adewire.RemoveTaskRowArgs) error
+-	UpdateTaskRepo	taskbranches.go:333	d	affb4bf3456d	UpdateTaskRepo(ctx context.Context, args adewire.UpdateTaskRepoArgs) (adewire.Branch, error); UpdateTaskRepo swaps the r
+-	taskCreateItemID	taskcreate.go:81	s	f418c15ec199	taskCreateItemID(ref string) string
+-	Answer	taskcreate.go:87	d	88df6ed01d4d	Answer(ref string, a approvals.Answer) error; Answer approves or denies; the item has no options.
+-	taskRequestWait	taskcreate.go:98	s	54da01d4c6c7	taskRequestWait() time.Duration
+-	resolveTaskRequest	taskcreate.go:107	d	cf8f2242ead9	resolveTaskRequest(ref string, v taskVerdict) bool; resolveTaskRequest withdraws the item and hands the call the verdict
+-	abandonTaskRequests	taskcreate.go:123	s	290a54a5294c	abandonTaskRequests(taskID string)
+-	abandonAllTaskRequests	taskcreate.go:138	s	676a3431c17a	abandonAllTaskRequests()
+-	openTaskRequest	taskcreate.go:151	s	096833ad2512	openTaskRequest(parentID string, p childPlan, expires time.Time) *taskRequest
+-	SpawnTask	taskcreate.go:190	d	d536559039e6	SpawnTask(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.CreateTaskArgs) (agentmcp.CreateTaskResult, error)
+-	finishWait	taskcreate.go:230	d	fb3d79244020	finishWait(r *taskRequest, v taskVerdict) taskVerdict; finishWait withdraws a call whose wait ended; the verdict is the
+-	planChildTask	taskcreate.go:235	s	270ffc81187d	planChildTask(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.CreateTaskArgs) (childPlan, error)
+-	resolveWorkflowRef	taskcreate.go:282	d	32b87137a618	resolveWorkflowRef(ref string) (adewire.Workflow, error); resolveWorkflowRef finds a workflow by id, then exact name, wi
+-	createChild	taskcreate.go:311	d	18344efaf839	createChild(call agentmcp.SpaceCall, p childPlan, res agentmcp.CreateTaskResult) (agentmcp.CreateTaskResult, error); cre
+-	taskDir	taskdir.go:12	d	cc28bab38561	taskDir(taskID string) (string, error); taskDir is where a run or session works while its task has no branch; created on
+-	removeTaskDir	taskdir.go:24	d	1d19e4a0e01e	removeTaskDir(taskID string); removeTaskDir drops the task folder, best effort.
+-	taskWorktree	taskfiles.go:18	d	2f951cc37648	taskWorktree(ctx context.Context, branchID string, gate func(tc *taskCtx, sb model.AdeTaskBranch) error) (*gitsession.Re
+-	mainWorktree	taskfiles.go:52	d	8d3916b894d1	mainWorktree(ctx context.Context, entry *gitsession.RepoEntry) (string, error); mainWorktree is the repo's main worktree
+-	taskSession	taskfiles.go:79	d	dabde2d2dbb2	taskSession(ctx context.Context, branchID string) (sess *codeworkspace.Session, main bool, err error); taskSession opens
+-	badPath	taskfiles.go:94	d	0cb4ead4ab3e	badPath(err error) error; badPath maps a path escape to ErrBadPath; callers map fs.ErrNotExist first.
+-	TaskFiles	taskfiles.go:109	s	e90ad13e2d2a	TaskFiles(ctx context.Context, branchID string) (TaskFileListing, error)
+-	TaskFileRead	taskfiles.go:121	s	ad51b659cfc9	TaskFileRead(ctx context.Context, branchID, rel string, ifStat *codeworkspace.FileStat) (codeworkspace.FileContent, erro
+-	TaskFileBlame	taskfiles.go:138	d	a0ae8da04668	TaskFileBlame(ctx context.Context, branchID, rel string, line int) (porcelain.BlameLine, error); TaskFileBlame blames on
+-	TaskFilesSession	taskfiles.go:158	s	2ce183f3d237	TaskFilesSession(ctx context.Context, branchID string) (*codeworkspace.Session, error)
+-	TaskFilesPeek	taskfiles.go:163	s	65bc1fa2b1ba	TaskFilesPeek(branchID string) *codeworkspace.Session
+-	TaskFilesClose	taskfiles.go:167	s	f432917e2fba	TaskFilesClose(branchID string)
+-	TaskFileTarget	taskfiles.go:169	s	430a1aa0f65c	TaskFileTarget(ctx context.Context, branchID, rel string) (root, abs string, err error)
+-	filesDir	taskfolder.go:20	d	85c3fa596077	filesDir(taskID string) (string, error); filesDir is the task's file folder, created; "" means no files root.
+-	childFolders	taskfolder.go:33	d	3cac6418cfc8	childFolders(taskID string) []string; childFolders are an orchestrator's existing children's folders; fixed at launch, l
+-	taskFolderDenyFiles	taskfolder.go:51	s	8d83cc1ff6d8	taskFolderDenyFiles(dir string) []string
+-	taskFolderDenies	taskfolder.go:61	d	e2714490dd03	taskFolderDenies(dirs ...string) []string; taskFolderDenies back the sandbox on a host without Seatbelt; Claude's absolu
+-	taskFolderAllows	taskfolder.go:73	d	1af09e9c7630	taskFolderAllows(dir string) []string; taskFolderAllows let a headless run write its draft and files with no prompt; Kir
+-	withTaskFolder	taskfolder.go:78	s	78bf088afa75	withTaskFolder(spec harness.HeadlessSpec, taskID string) (harness.HeadlessSpec, error)
+-	withTaskFolderArgs	taskfolder.go:94	s	e54d675fa9b5	withTaskFolderArgs(pa *PrepareArgs, taskID string) error
+-	appendMissing	taskfolder.go:109	s	4cb23aa2e85b	appendMissing(dst []string, add ...string) []string
+-	TestWithTaskFolder	taskfolder_test.go:11	s	36cfa67960dd	TestWithTaskFolder(t *testing.T)
+-	spaceCallOf	taskwatch.go:53	s	fd091f245520	spaceCallOf(g agentmcp.Grant) agentmcp.SpaceCall
+-	callerKey	taskwatch.go:57	s	b89e7f457dc3	callerKey(c agentmcp.SpaceCall) string
+-	registerSpaceGrant	taskwatch.go:61	d	d95d753688d2	registerSpaceGrant(g agentmcp.Grant) (string, func(), error); registerSpaceGrant registers an agent grant and, for a Spa
+-	watchTask	taskwatch.go:74	s	6902f4f8e88b	watchTask(call agentmcp.SpaceCall)
+-	newTaskWatch	taskwatch.go:103	s	549239f87524	newTaskWatch(taskID string) (*taskWatch, error)
+-	unwatchTask	taskwatch.go:119	s	eb841e4bd2fc	unwatchTask(call agentmcp.SpaceCall)
+-	stopTaskWatches	taskwatch.go:162	s	7f22e2761f5f	stopTaskWatches()
+-	skipDir	taskwatch.go:178	s	6e6759572a52	skipDir(p string) bool
+-	hasHiddenSegment	taskwatch.go:186	s	1bc9248cb540	hasHiddenSegment(rel string) bool
+-	walkFiles	taskwatch.go:195	s	c4e124c2d86f	walkFiles(dir string) []string
+-	skipRel	taskwatch.go:226	s	8458be6d5954	skipRel(rel string) bool
+-	slashRel	taskwatch.go:231	s	579e994b9e8f	slashRel(name string) string
+-	relOf	taskwatch.go:239	s	ba72b5e31dd3	relOf(name string) string
+-	keepTaskFile	taskwatch.go:241	s	fa588a46db61	keepTaskFile(rel string) string
+-	loop	taskwatch.go:255	s	4c5a2d0e618e	loop()
+-	handle	taskwatch.go:262	s	3f75ef5f52b7	handle(ev fileservice.Event)
+-	queue	taskwatch.go:285	s	4b0e71131530	queue(rel string)
+-	fire	taskwatch.go:299	s	a1453b652146	fire()
+-	take	taskwatch.go:304	s	ca11bddec2cd	take() (rels []string, call agentmcp.SpaceCall, one bool)
+-	run	taskwatch.go:323	d	8f751a4a7870	run(rels []string, call agentmcp.SpaceCall, one bool); run applies the paths as the one live caller; with none or severa
+-	stop	taskwatch.go:337	d	5a9ffd264530	stop(last *agentmcp.SpaceCall); stop ends the watcher; with last set, queued edits apply as that caller first.
+-	workflowHash	taskwf.go:21	d	ee399baceae6	workflowHash(js []byte) string; workflowHash hashes the canonical JSON adeflow.Reader records.
+-	newWorkflowMemo	taskwf.go:34	s	b7be415c5abb	newWorkflowMemo() *lru.Cache[string, wfMemoEntry]
+-	workflow	taskwf.go:41	d	25ca0179f001	workflow() adewire.Workflow; workflow returns a copy to reorder or replace steps in; map and slice step fields stay shar
+-	decodedSnapshot	taskwf.go:49	d	7e46f4eb0597	decodedSnapshot(t model.AdeTask) (wfMemoEntry, bool); decodedSnapshot decodes a started task's snapshot, memoised by has
+-	taskWorkflow	taskwf.go:74	d	d0df4421c554	taskWorkflow(t model.AdeTask) (adewire.Workflow, bool); taskWorkflow returns the task's snapshot once started, else the
+-	snapshotWorkflow	taskwf.go:89	d	548aef147a5d	snapshotWorkflow(t *model.AdeTask) error; snapshotWorkflow stores the effective workflow on a task without one; task mut
+-	decorateTask	taskwf.go:117	d	20c2a378fd32	decorateTask(out *adewire.Task, t model.AdeTask, live func(id string) liveInfo); decorateTask fills workflow-dependent w
+-	liveWorkflows	taskwf.go:142	d	f61944bc43aa	liveWorkflows() func(id string) liveInfo; liveWorkflows returns a memoised id lookup of live workflows.
+-	Error	taskworkflow.go:14	s	653b9c109ba0	Error() string
+-	SetTaskWorkflow	taskworkflow.go:20	d	ac53cdf0f15d	SetTaskWorkflow(_ context.Context, args adewire.SetTaskWorkflowArgs) (adewire.Task, error); SetTaskWorkflow switches the
+-	clearStepMessages	taskworkflow.go:71	s	f947e4139aaa	clearStepMessages(taskID string)
+-	toolName	toolnames_test.go:9	d	7926a39316f3	toolName(t harness.MCPTool) string; toolName is the claude --allowedTools name of a Kira tool.
+-	learnLock	tracker.go:187	s	253ef8e70261	learnLock(cwd string) *sync.Mutex
+-	NewTracker	tracker.go:194	d	ae7f2ab96e59	NewTracker(deps TrackerDeps) *Tracker; NewTracker applies TrackerDeps defaults.
+-	SetStartedHandler	tracker.go:223	d	feb61dec823e	SetStartedHandler(fn func(taskID string)); SetStartedHandler installs TrackerDeps.OnStarted after construction.
+-	SetAgentStartedHandler	tracker.go:230	d	4295951dfb5a	SetAgentStartedHandler(fn func(recordID string, pid int)); SetAgentStartedHandler installs TrackerDeps.OnAgentStarted af
+-	OnAgentStarted	tracker.go:237	d	8118dcb8cb03	OnAgentStarted(terminalID string, pid int); OnAgentStarted reports a composed launch's shell pid to the handler, keyed b
+-	SetStoppedHandler	tracker.go:249	d	7d5a555a1640	SetStoppedHandler(fn func(recordID string)); SetStoppedHandler installs TrackerDeps.OnStopped; call before any window ex
+-	SetHooks	tracker.go:256	d	f1627401b53a	SetHooks(fn func(provider, terminalID, cwd, command, configFile string, addDirs []string) (string, []string, error)); Se
+-	hooksFn	tracker.go:262	s	a7e32cc4e276	hooksFn() func(string, string, string, string, string, []string) (string, []string, error)
+-	pruneExpiredPendingLocked	tracker.go:269	d	5c14f479333c	pruneExpiredPendingLocked(now time.Time) []string; pruneExpiredPendingLocked drops intents older than PendingTTL (mu hel
+-	releaseExpired	tracker.go:282	d	ae482d1d5012	releaseExpired(recordIDs []string); releaseExpired tells OnStopped about intents that never composed; mu must not be hel
+-	Prepare	tracker.go:298	d	99a26b60a744	Prepare(args PrepareArgs) (PrepareResult, error); Prepare validates a launch request, mints a terminalId and records a p
+-	resumeTarget	tracker.go:379	d	5afd3a8de28b	resumeTarget(args PrepareArgs) (recordID, agentSessionID, cwd string, agent harness.Provider, err error); resumeTarget v
+-	errSessionIDUnknown	tracker.go:419	s	a19df8f4acc9	errSessionIDUnknown() error
+-	learnSessionID	tracker.go:426	d	5e9876f788a4	learnSessionID(recordID string) (string, error); learnSessionID returns recordID's stored agent session id.
+-	learnAsync	tracker.go:470	d	3134b89643ee	learnAsync(recordIDs ...string); learnAsync runs learnSessionID in the background; FindSession takes seconds, so Stop ne
+-	learnOne	tracker.go:484	s	c0d9173e3070	learnOne(id string)
+-	expirePending	tracker.go:506	d	106c3fce41b9	expirePending(terminalID string); expirePending releases a never-composed intent after PendingTTL so its grant is not he
+-	hasPending	tracker.go:523	d	de1c2a90cc3f	hasPending(match func(pendingIntent) bool) bool; hasPending reports whether a matching launch awaits Compose within laun
+-	Compose	tracker.go:541	d	f6698ec19a40	Compose(terminalID, cwd, command string) (_ string, _ []string, composeErr error); Compose is BoundService.ComposeAgent'
+-	Abort	tracker.go:650	d	3155c66bb866	Abort(terminalID string); Abort is BoundService.AbortAgent's target after Open failed: a fresh record is deleted, a resu
+-	armGraceLocked	tracker.go:696	d	83976dc2ae5d	armGraceLocked(recordID string); armGraceLocked schedules the Reconcile after a record's grace window; mu is held.
+-	clearTurnLocked	tracker.go:717	s	1091f5d76f8f	clearTurnLocked(recordID string)
+-	forgetLocked	tracker.go:724	d	dc9afdde143d	forgetLocked(recordID string, now time.Time) (lastActive int64, ok bool); forgetLocked drops a live record's in-memory s
+-	Stop	tracker.go:751	d	64af6a9250c5	Stop(recordID string) error; Stop ends a live record now, skipping grace, for a deliberate terminal close (Restart).
+-	Reconcile	tracker.go:784	d	0704331214d7	Reconcile(); Reconcile stops tracked records whose terminal is gone and grace elapsed; idempotent.
+-	HandleEvent	tracker.go:839	d	0c25bd7c9260	HandleEvent(ev harness.AgentEvent); HandleEvent is the hooks listener's OnEvent target; events for unknown terminals are
+-	trackStatusLocked	tracker.go:882	d	ec3f7b37b7f0	trackStatusLocked(recordID string, ev harness.AgentEvent) (backgroundChanged, markUnseen bool); trackStatusLocked update
+-	setBackgroundLocked	tracker.go:930	s	d3d8b275e444	setBackgroundLocked(recordID string, n int) bool
+-	Background	tracker.go:943	d	15594b6e77ca	Background(recordID string) int; Background is a running record's live background task count, 0 when none or unknown.
+-	Send	tracker.go:951	d	0a2ca6f3ca61	Send(sessionID, message string) error; Send pastes message into a record's live terminal plus Enter; the record id is st
+-	count	tracker.go:984	s	398382b35724	count() int
+-	start	tracker.go:986	s	c7e6b86455c4	start(id string) openTools
+-	end	tracker.go:998	s	d5ea1f158a05	end(id string) openTools
+-	TerminalOf	tracker.go:1010	d	12a3199b7a22	TerminalOf(recordID string) (string, bool); TerminalOf returns the live terminal bound to recordID.
+-	RecordOf	tracker.go:1018	d	a0403d0c816c	RecordOf(terminalID string) (string, bool); RecordOf returns the ade session record bound to a live terminal.
+-	Get	tracker.go:1027	d	bb43dfcb43f9	Get(id string) (*model.AdeSession, error); Get returns the recorded session, nil if none; it reads State and TerminalID
+-	MarkQuit	tracker.go:1033	d	02abd3ba29ef	MarkQuit(); MarkQuit flags live TUI records for the next start's restore offer; call before terminals shut down.
+-	Close	tracker.go:1047	d	7017d9973088	Close() error; Close flushes lastActive values to the store, after terminals closed and before the database closes.
+-	newFakeLive	tracker_test.go:27	s	bbffa78476ef	newFakeLive() *fakeLive
+-	add	tracker_test.go:29	s	b745088a93ee	add(id string)
+-	remove	tracker_test.go:35	s	e7476ab6d5d2	remove(id string)
+-	AgentSessions	tracker_test.go:41	s	b19b1cc49008	AgentSessions() []terminal.AgentSession
+-	Write	tracker_test.go:51	s	6e1c35440389	Write(id string, b []byte) error
+-	newFakeClock	tracker_test.go:63	s	a1c4abdb6fbd	newFakeClock() *fakeClock
+-	Now	tracker_test.go:65	s	be465b19c165	Now() time.Time
+-	advance	tracker_test.go:71	s	ada494d0366b	advance(d time.Duration)
+-	newTestTracker	tracker_test.go:77	s	e7f06edb3bd7	newTestTracker(t *testing.T) (*Tracker, *repos.AdeSessionsRepo, *fakeLive, *fakeClock)
+-	composeAndSpawn	tracker_test.go:106	s	0d1ace9bdce9	composeAndSpawn(t *testing.T, tr *Tracker, live *fakeLive, args PrepareArgs) PrepareResult
+-	listSessions	tracker_test.go:119	s	c3044d165e67	listSessions(tr *Tracker) ([]model.AdeSession, error)
+-	TestTracker_PrepareComposeReconcileLive	tracker_test.go:123	s	b2d7ff9c97d0	TestTracker_PrepareComposeReconcileLive(t *testing.T)
+-	TestTracker_ReconcileStopsOnExitAfterGrace	tracker_test.go:149	s	9c082a4aad06	TestTracker_ReconcileStopsOnExitAfterGrace(t *testing.T)
+-	TestTracker_ComposeMismatchedCommandRefused	tracker_test.go:172	s	901a6d77e2dc	TestTracker_ComposeMismatchedCommandRefused(t *testing.T)
+-	TestTracker_SpawnNeverRegisteredStopsAfterGrace	tracker_test.go:183	s	f6e590af3c27	TestTracker_SpawnNeverRegisteredStopsAfterGrace(t *testing.T)
+-	TestTracker_ResumeRejectsRunningRecord	tracker_test.go:202	s	5d6fc534dbde	TestTracker_ResumeRejectsRunningRecord(t *testing.T)
+-	TestTracker_ResumeUnknownRecordRefused	tracker_test.go:214	s	d8cb45bd051d	TestTracker_ResumeUnknownRecordRefused(t *testing.T)
+-	TestTracker_ResumeUsesRecordedCwdAndReusesAgentSessionID	tracker_test.go:221	s	e9db81cfa305	TestTracker_ResumeUsesRecordedCwdAndReusesAgentSessionID(t *testing.T)
+-	TestTracker_HandleEventUpdatesAgentSessionIDOnClear	tracker_test.go:258	s	72dbbd2f243f	TestTracker_HandleEventUpdatesAgentSessionIDOnClear(t *testing.T)
+-	TestTracker_HandleEventUnknownTerminalIgnored	tracker_test.go:276	s	3f7449fd323d	TestTracker_HandleEventUnknownTerminalIgnored(t *testing.T)
+-	TestTracker_SendWritesBracketedPasteThenEnter	tracker_test.go:282	s	8d7534cf6a3f	TestTracker_SendWritesBracketedPasteThenEnter(t *testing.T)
+-	TestTracker_SendRefusedWhenNotRunning	tracker_test.go:299	s	e86e235cd650	TestTracker_SendRefusedWhenNotRunning(t *testing.T)
+-	TestTracker_ConcurrentComposeReconcileHandleEvent	tracker_test.go:306	s	eadd809fd75c	TestTracker_ConcurrentComposeReconcileHandleEvent(t *testing.T)
+-	TestTracker_ResumeAfterAbandonedLaunchAndDoubleComposeGuard	tracker_test.go:355	s	0ebff66f832e	TestTracker_ResumeAfterAbandonedLaunchAndDoubleComposeGuard(t *testing.T)
+-	TestTracker_TaskSessionComposeResumeAndStopped	tracker_test.go:399	s	31209b4c3885	TestTracker_TaskSessionComposeResumeAndStopped(t *testing.T)
+-	TestTracker_ResumeRefusesMissingOrNonDirectoryCwd	tracker_test.go:466	s	f0f2234d978b	TestTracker_ResumeRefusesMissingOrNonDirectoryCwd(t *testing.T)
+-	TestTracker_PrepareRequiresTask	tracker_test.go:506	s	40edc1f320c3	TestTracker_PrepareRequiresTask(t *testing.T)
+-	TestTracker_AbortDeletesFreshAndStopsResumed	tracker_test.go:513	s	694c9c22889a	TestTracker_AbortDeletesFreshAndStopsResumed(t *testing.T)
+-	TestTracker_HasPendingIgnoresAbandonedLaunch	tracker_test.go:559	s	ead32617ec09	TestTracker_HasPendingIgnoresAbandonedLaunch(t *testing.T)
+-	TestTracker_ExpiredPendingIntentReleasesItsRecord	tracker_test.go:574	s	ce4279e3b6db	TestTracker_ExpiredPendingIntentReleasesItsRecord(t *testing.T)
+-	TestTracker_StopClearsTurnState	tracker_test.go:592	s	cf2f046a1e5d	TestTracker_StopClearsTurnState(t *testing.T)
+-	ID	tracker_test.go:615	s	07ce679f8a77	ID() string
+-	FindSession	tracker_test.go:617	s	bcd56eba340c	FindSession(_ context.Context, q harness.SessionQuery) (string, error)
+-	TestTracker_learnSessionIDOneIdPerRecord	tracker_test.go:626	d	039789725c7e	TestTracker_learnSessionIDOneIdPerRecord(t *testing.T); Two records of one cwd learn their ids in parallel: the single c
+-	testProvider	tracker_test.go:660	s	46e8def727ab	testProvider(t *testing.T) harness.Provider
+-	withDefaults	updates.go:40	s	04a6dab96e1b	withDefaults() UpdatesConfig
+-	newUpdateWatcher	updates.go:64	s	83f10f25631a	newUpdateWatcher(b *TaskBoard, cfg UpdatesConfig) *updateWatcher
+-	start	updates.go:68	s	48d353e8d86e	start()
+-	tick	updates.go:78	s	03a0b2a073ea	tick()
+-	close	updates.go:87	s	9869395a6c12	close()
+-	boardChanged	updates.go:98	s	cc7ced8bafb5	boardChanged()
+-	run	updates.go:117	d	d6dda323c54a	run(ctx context.Context, fresh bool); run observes once; concurrent passes of one kind share a result.
+-	observe	updates.go:123	s	319c77540a49	observe(ctx context.Context, fresh bool) error
+-	pass	updates.go:145	s	1f6b3389a6d3	pass(ctx context.Context, fresh bool) error
+-	notifyUpdates	updates.go:229	s	588ab37c0327	notifyUpdates()
+-	branchObservations	updates.go:236	d	38621e2105c4	branchObservations(ctx context.Context, created []model.AdeTaskBranch, prev map[model.AdeTrackedKey]model.AdeTrackedItem
+-	crObservations	updates.go:276	d	14b73d64b497	crObservations(ctx context.Context, created []model.AdeTaskBranch, prev map[model.AdeTrackedKey]model.AdeTrackedItem) []
+-	crObservation	updates.go:306	d	ba05806d4111	crObservation(ctx context.Context, entry *gitsession.RepoEntry, br model.AdeTaskBranch, prev map[model.AdeTrackedKey]mod
+-	keepCRCounts	updates.go:327	d	820e159758bb	keepCRCounts(snap *updates.CRSnap, old model.AdeTrackedItem); keepCRCounts fills counts the fallback omits from the same
+-	TrackedUpdates	updates.go:342	d	87bf7f1a940c	TrackedUpdates(_ context.Context) (adewire.TrackedUpdatesResult, error); TrackedUpdates returns items whose snapshot dif
+-	MarkTrackedSeen	updates.go:392	d	190977e297e5	MarkTrackedSeen(_ context.Context, args adewire.MarkTrackedSeenArgs) error; MarkTrackedSeen marks the given items of a t
+-	substitute	vars.go:19	d	3f2eb94b898a	substitute(text string, v runVars, quote bool) string; substitute fills {task} {jira} {repo} {branch} {worktree} in one
+-	stepVars	vars.go:51	d	2a5a672ae51b	stepVars(in promptInput) llmprompts.StepVars; stepVars maps a run to the step prompt's template variables; Message and t
+-	composePrompt	vars.go:67	s	920a871b9b9f	composePrompt(src llmprompts.Source, in promptInput) string
+-	composeResumePrompt	vars.go:73	d	a4c87f7bd2d0	composeResumePrompt(src llmprompts.Source, line string, files llmprompts.FilesVars, results []adewire.StepResult, space;
+-	repoLineVars	vars.go:92	s	646ac723e955	repoLineVars(repos []repoLine) []llmprompts.RepoLineVars
+-	composeManualMessage	vars.go:102	d	f68ea96601f8	composeManualMessage(src llmprompts.Source, step adewire.WorkflowStep, title, jiraKey, jiraURL, notes string, repos []re
+-	repoVars	vars.go:113	s	25eedeb71f74	repoVars(title, jiraKey string, repos []repoLine) runVars
+-	capNotes	vars.go:127	s	a4fc8b372d0b	capNotes(notes string) string
+-	composeReviewMessage	vars.go:134	s	d706808395ac	composeReviewMessage(src llmprompts.Source, title, jiraKey, jiraURL, notes string, repos []repoLine, in handoverText, fi
+-	composeStartMessage	vars.go:143	d	cd67e5017a0d	composeStartMessage(src llmprompts.Source, title, jiraKey, jiraURL string, repo repoLine, step string, context []string,
+-	wfErr	workflows.go:22	s	ce47f482486e	wfErr(err error) error
+-	workflowUsage	workflows.go:32	s	d209e507f9ad	workflowUsage() (func(id string) int, error)
+-	withUsage	workflows.go:46	s	d76a8fb9f2fa	withUsage(e adewire.WorkflowEntry) adewire.WorkflowEntry
+-	scheduleWorkflows	workflows.go:56	s	d438521217a9	scheduleWorkflows()
+-	workflowsFileChanged	workflows.go:73	d	b2a78fa1d949	workflowsFileChanged(); List records valid files as last-valid before the channel fires.
+-	stepsFileChanged	workflows.go:79	d	544e16e9ec1f	stepsFileChanged(); stepsFileChanged re-reads both folders, since a step edit changes referencing workflows.
+-	WorkflowYaml	workflows.go:85	d	54d38effd4b1	WorkflowYaml(_ context.Context, file string) (adewire.WorkflowYaml, error); WorkflowYaml returns one workflow file's raw
+-	ValidateWorkflowYaml	workflows.go:91	d	4279e41849ef	ValidateWorkflowYaml(_ context.Context, src string) adewire.WorkflowValidation; ValidateWorkflowYaml parses text without
+-	secretParamMsg	workflows.go:99	s	79270cfb39ce	secretParamMsg(step, param string) string
+-	SaveWorkflow	workflows.go:105	d	1d17c559fe09	SaveWorkflow(_ context.Context, args adewire.SaveWorkflowArgs) (adewire.WorkflowEntry, error); SaveWorkflow rewrites a f
+-	SaveWorkflowYaml	workflows.go:118	d	242006019b34	SaveWorkflowYaml(_ context.Context, args adewire.SaveWorkflowYamlArgs) (adewire.WorkflowEntry, error); SaveWorkflowYaml
+-	ImportWorkflow	workflows.go:128	d	524fda4baff5	ImportWorkflow(_ context.Context, args adewire.ImportWorkflowArgs) (adewire.WorkflowEntry, error); ImportWorkflow copies
+-	NewWorkflow	workflows.go:138	d	1160b7c33b3c	NewWorkflow(_ context.Context, args adewire.NewWorkflowArgs) (adewire.WorkflowEntry, error); NewWorkflow creates a minim
+-	Start	workflows.go:148	d	443c55eaffb8	Start(); Start begins the workflows folder watch and the watched repo folders; Close stops it.
+-	stopWatchers	workflows.go:188	s	c2eacee636e7	stopWatchers()
+-	keepStem	workflows.go:207	d	a38847ae1c7a	keepStem(module, file string) bool; keepStem: a shared-repo file keeps its stem on rename.
+-	settleNames	workflows.go:212	d	a4bd86ac7ff3	settleNames(); settleNames finishes a crash-interrupted rename, then runs the one-time names migration.
+-	waitUntil	workflows_test.go:22	s	f6be0cef8a80	waitUntil(t *testing.T, what string, ok func() bool)
+-	TestWorkflows_writesAndExternalEdits	workflows_test.go:35	d	4d234e333fb8	TestWorkflows_writesAndExternalEdits(t *testing.T); Workflow files: app writes and external edits reach Workflows and th
+-	WorktreesBase	worktreedir.go:20	s	41d691f3144d	WorktreesBase(home string) string
+-	worktreeDirFor	worktreedir.go:24	d	a3d673cadfeb	worktreeDirFor(sb model.AdeTaskBranch, repoName, owned string) (string, error); worktreeDirFor returns <home>/kira-space
+-	ownWorktreePath	worktreedir.go:56	s	6ebbdead2c26	ownWorktreePath(repoName string, sb model.AdeTaskBranch) string
+-	worktreeOwners	worktreedir.go:63	s	08a76ed483d8	worktreeOwners(repoName string, live []model.AdeTaskBranch, codeRepoID string) map[string]model.AdeTaskBranch
+-	headIn	worktreedir.go:87	s	b4917cf0af2b	headIn(inv []porcelain.InventoryRef, own string) string
+-	resolveAttachment	worktreedir.go:102	d	0f2faaa69c3f	resolveAttachment(sb model.AdeTaskBranch, own, holder string, owners map[string]model.AdeTaskBranch, ownExists bool) att
+-	newAttachCache	worktreedir.go:140	s	31bcc54d27e7	newAttachCache() *attachCache
+-	seed	worktreedir.go:144	s	5e7f93bd69ef	seed(codeRepoID string, inv []porcelain.InventoryRef)
+-	load	worktreedir.go:148	s	81abb37d5f01	load(ctx context.Context, codeRepoID string) (*attachFacts, error)
+-	worktree	worktreedir.go:180	s	2851049e5b91	worktree(ctx context.Context, sb model.AdeTaskBranch) (attachment, error)
+-	rowWorktree	worktreedir.go:206	s	9ef8ab2856a4	rowWorktree(ctx context.Context, sb model.AdeTaskBranch) (attachment, error)
+-	RemoveWorktree	worktreeremove.go:21	d	4f721836e494	RemoveWorktree(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.RemoveWorktreeArgs) (agentmcp.RemoveWorktreeR
+-	callerCwd	worktreeremove.go:108	d	016d49b804bb	callerCwd(call agentmcp.SpaceCall) string; callerCwd is the working directory behind call, "" if unknown.
+-	inside	worktreeremove.go:131	d	1cd7b5fc8d3b	inside(dir, path string) bool; inside reports whether dir is path or under it.
+-	dirtyPaths	worktreeremove.go:140	d	a4ecbc99c6c6	dirtyPaths(entries []adewire.DirtyEntry) string; dirtyPaths names the first three changed paths and counts the rest.

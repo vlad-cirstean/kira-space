@@ -1,0 +1,196 @@
+# dir apps/kira-space/internal/configsync
+#f apply.go b8ca572cb716
+#f entries.go 6cd8cb0f21d4
+#f fetch.go 651e04728d7f
+#f files.go afdbf3f6c429
+#f gate.go 4f5b50af53ee
+#f gate_test.go 48f3658db9c7
+#f hasbase.go 2bf5abce9ece
+#f merge.go 48c56d602ac7
+#f merge_test.go dd7ea4e3cf4c
+#f mirror.go 3c62d368164f
+#f modules.go 5716e462b74f
+#f plan.go fcd3f19e173d
+#f refresh_test.go 54ad89efc47f
+#f repos.go 543b77ad7d09
+#f repos_test.go ee782015e6fa
+#f repourl.go 37188c007df2
+#f service.go 88e340f4b6ac
+-	Preview	apply.go:36	d	22382dce4f95	Preview(ctx context.Context) (Preview, error); Preview computes the plan for the fetched commit and opens a ten-minute,
+-	Apply	apply.go:104	d	03e563f31358	Apply(ctx context.Context, token string, choices map[string]string) (ApplyResult, error); Apply writes the previewed pla
+-	freshBackupDir	apply.go:145	d	6d64092e988a	freshBackupDir(now time.Time) string; freshBackupDir names a backup dir that does not exist yet, so two applies in one s
+-	addSession	apply.go:154	s	d9d509d2f1e5	addSession(sess *session)
+-	takeSession	apply.go:173	s	35a4a19577ef	takeSession(ctx context.Context, token string) (*plan, error)
+-	collect	apply.go:209	s	374608fcc2da	collect(p *plan, choices map[string]string) (work []pending, skipBase map[*filePlan]bool, out ApplyResult)
+-	commit	apply.go:236	d	1d7dad664279	commit(p *plan, jr journal, work []pending, skipBase map[*filePlan]bool) error; commit runs the journaled write: backup,
+-	writeOne	apply.go:262	s	682915866fc1	writeOne(w pending) error
+-	journalPath	apply.go:273	s	2604f256bcb7	journalPath() string
+-	writeJournal	apply.go:275	s	802146ae4fa3	writeJournal(jr journal) error
+-	backup	apply.go:283	s	8305693aa7f7	backup(jr journal, work []pending) error
+-	stageBase	apply.go:296	s	2ef199365d76	stageBase(p *plan, skip map[*filePlan]bool) error
+-	finish	apply.go:328	d	67103923cb7c	finish(jr journal) error; finish swaps base.next in, records the applied commit, drops the journal; safe to repeat.
+-	finishState	apply.go:348	s	da3bab856327	finishState(home string, jr journal) error
+-	rollback	apply.go:360	s	31a0000339cf	rollback(jr journal)
+-	rollbackFiles	apply.go:366	s	70a1846ad114	rollbackFiles(home string, jr journal) error
+-	Recover	apply.go:399	d	f663dbfb2a97	Recover(home string) error; Recover settles an apply a crash cut short: an applying journal rolls back, a committed one
+-	pruneBackups	apply.go:427	s	4328469a0a42	pruneBackups()
+-	newEntrySet	entries.go:28	s	f905fefc360d	newEntrySet() entrySet
+-	put	entries.go:30	s	8696d808b9a5	put(id string, v any) error
+-	agentSettingsEntries	entries.go:43	d	61853f6e652e	agentSettingsEntries(text []byte) (entrySet, error); agentSettingsEntries splits settings.yaml: env, MCP servers and hoo
+-	splitTop	entries.go:67	s	22c95ed2bad3	splitTop(set entrySet, k string, v any) error
+-	splitPermissions	entries.go:88	s	3d24d3c7c998	splitPermissions(set entrySet, list string, val any) error
+-	promptEntries	entries.go:102	d	9d5f6a90140e	promptEntries(text []byte) (entrySet, error); promptEntries splits llm-prompts.json by prompt id; the value is the overr
+-	planEntries	entries.go:125	d	60cf49ae5447	planEntries(ours, base, theirs map[string]string, deactivated map[string]bool) []entryDecision; planEntries decides ever
+-	sideOf	entries.go:143	s	898eaa4f539b	sideOf(m map[string]string, id string) side
+-	applyAgentEntries	entries.go:150	d	55842d8e7198	applyAgentEntries(ours []byte, theirs entrySet, take []string) ([]byte, error); applyAgentEntries returns settings.yaml
+-	permissionItems	entries.go:202	d	565983b621bf	permissionItems(ours []byte, list string) []string; permissionItems is one permission list's local rules, in file order.
+-	renderNew	entries.go:217	d	3a6983f2ab7b	renderNew(paths [][]string, values []any, unsets []bool) ([]byte, error); renderNew writes a settings document with no l
+-	applyPromptEntries	entries.go:244	d	af3d6558aeea	applyPromptEntries(ours []byte, oursSet, theirs entrySet, take []string, now time.Time) ([]byte, error); applyPromptEntr
+-	encodeBaseEntries	entries.go:259	s	8e933d111ece	encodeBaseEntries(canon map[string]string) ([]byte, error)
+-	decodeBaseEntries	entries.go:263	s	01fead9cd6b3	decodeBaseEntries(data []byte) (map[string]string, error)
+-	FetchNow	fetch.go:12	d	088b166b4062	FetchNow(ctx context.Context, windowKey string) (Status, error); FetchNow fetches and recomputes what a pull would chang
+-	fetch	fetch.go:21	d	99f8467ed8ea	fetch(ctx context.Context, windowKey string, explicit bool) *syncError; fetch runs one fetch; nil on success, else the c
+-	arm	fetch.go:82	d	6ac31b39317c	arm(d time.Duration); arm schedules the next background fetch after d, replacing a pending one.
+-	disarm	fetch.go:94	s	2160ccd1868f	disarm()
+-	rearm	fetch.go:105	d	2dec86c18b36	rearm(); rearm restarts the schedule after a successful explicit fetch, clearing a stop and backoff.
+-	tick	fetch.go:119	d	68cb9a302bde	tick(); tick is one background fetch: reads the interval fresh, backs off on transient failures, stops on a permanent on
+-	syncDir	files.go:39	s	b4ff3b4de9b7	syncDir(home string) string
+-	branch	files.go:55	s	15bb0fb6e030	branch() string
+-	minutes	files.go:62	s	1f9f1e49ba73	minutes() int
+-	mode	files.go:69	s	023f444222e6	mode(module string) string
+-	deactivated	files.go:76	s	fd35f7a7d03c	deactivated(module string) map[string]bool
+-	loadSettings	files.go:129	d	99f593b377e4	loadSettings(home string) (Settings, error); loadSettings reads sync.yaml; a missing file is no repository.
+-	saveSettings	files.go:144	s	32708df74d18	saveSettings(home string, s Settings) error
+-	loadState	files.go:184	s	33f5f6e30080	loadState(home string) State
+-	saveState	files.go:193	s	2f479042bc7d	saveState(home string, st State) error
+-	exists	files.go:204	d	269186f2bf1d	exists(p string) bool; exists reports whether p exists; a dangling symlink counts.
+-	credentialProblem	gate.go:16	d	c57ae6a8fc1f	credentialProblem(text []byte, md bool) string; credentialProblem finds a literal credential in shared YAML or JSON; ref
+-	entryCredentialProblem	gate.go:32	d	b4f29a3092b8	entryCredentialProblem(id string, v any) string; entryCredentialProblem is credentialProblem for one entry value (no lin
+-	holdsSecretName	gate.go:53	s	d6ac4250a277	holdsSecretName(parentKey, k string) bool
+-	literalCredentialMessage	gate.go:60	s	d479853e9d47	literalCredentialMessage(line int, path []string) string
+-	credentialAt	gate.go:64	s	d5fd6bd8e935	credentialAt(line int, path []string) string
+-	sharedCredentialAt	gate.go:77	d	04984e00d37f	sharedCredentialAt(text []byte) (string, bool); sharedCredentialAt locates the first literal credential in a rendered sh
+-	scanNode	gate.go:91	s	2796ed2d8546	scanNode(n *yaml.Node, parentKey string, path []string) (line int, at []string, hit bool)
+-	isLiteralString	gate.go:125	s	3096c6d819dc	isLiteralString(n *yaml.Node) bool
+-	markdownCredential	gate.go:130	d	025d9e375b2d	markdownCredential(text string) string; markdownCredential checks a markdown file's words; pure hex passes, as commit id
+-	isHex	gate.go:145	s	8ed17b92d75d	isHex(w string) bool
+-	TestGateRules	gate_test.go:6	d	b387eb2cacaa	TestGateRules(t *testing.T); TestGateRules guards the name, URI and entry-id rules of the credential gate.
+-	HasBase	hasbase.go:11	d	87e738a83f17	HasBase(home, module, file string) bool; HasBase reports whether the shared repo last delivered module/file: its base co
+-	equal	merge.go:9	s	a4df83abcdaa	equal(b side) bool
+-	decide	merge.go:25	d	1e72be7bb74b	decide(ours, base, theirs side) verdict; decide is the three-way rule: ours is local, base the last applied shared versi
+-	effective	merge.go:38	d	0d3cb31d191c	effective(theirs side, deactivated bool) side; effective is theirs after per-unit deactivation: a deactivated unit is ab
+-	TestDecide	merge_test.go:10	d	f6d7120c814a	TestDecide(t *testing.T); TestDecide guards the three-way table, including deactivation and a never-synced same-name loc
+-	TestPlanEntries	merge_test.go:45	d	bf2acf9647a3	TestPlanEntries(t *testing.T); TestPlanEntries guards the entry unit: each entry decides alone, deactivated and blocked
+-	Error	mirror.go:42	s	204334acc617	Error() string
+-	problem	mirror.go:44	s	d4b68dd4dd66	problem() *Problem
+-	manifestError	mirror.go:46	s	29992678016d	manifestError(message string) *syncError
+-	firstLine	mirror.go:58	d	c00aa13587bd	firstLine(s string) string; firstLine trims git's stderr to one line; the URL holds no credential.
+-	run	mirror.go:64	d	7ccce30f1afd	run(ctx context.Context, dir string, args, env []string, readOnly bool) (gitclient.Result, *syncError); run spawns git i
+-	classifyFetch	mirror.go:85	s	e82defe567c3	classifyFetch(stderr string, exit int) *syncError
+-	fetch	mirror.go:103	d	a9ff0366f778	fetch(ctx context.Context, url, branch string, env []string) (string, *syncError); fetch updates the mirror from url and
+-	parseManifest	mirror.go:141	s	9acf188bc387	parseManifest(src []byte) (manifest, *syncError)
+-	readTree	mirror.go:160	d	dbda41492b02	readTree(ctx context.Context, commit string) (*sharedTree, *syncError); readTree lists commit's files, reads the manifes
+-	isEntryModule	modules.go:27	s	9cc6c561b4c3	isEntryModule(module string) bool
+-	validMode	modules.go:31	s	724f0e0cc7f5	validMode(module, mode string) bool
+-	defaultMode	modules.go:44	s	f273cde08867	defaultMode(module string) string
+-	modesOf	modules.go:52	d	721e90aa10bf	modesOf(module string) []string; modesOf lists a module's modes.
+-	runsCommands	modules.go:63	d	354582142c58	runsCommands(module string) bool; runsCommands marks modules whose content starts processes.
+-	syncableFile	modules.go:71	d	c31010a2a60e	syncableFile(module, name string) bool; syncableFile reports whether a shared file of module is read; hidden files, the
+-	isEntryFile	modules.go:85	d	c9f61cdc1ce9	isEntryFile(module, file, mode string) bool; isEntryFile: entries only for a combined settings or prompts file.
+-	actionable	plan.go:62	s	525e62d26817	actionable() bool
+-	rows	plan.go:125	s	6e11de147d54	rows() []Row
+-	changes	plan.go:139	s	8dc4c56fbc48	changes() int
+-	localPath	plan.go:151	s	084cfd261040	localPath(module, file string) string
+-	readLocal	plan.go:155	s	58d5a499b0fb	readLocal(path string) ([]byte, bool, error)
+-	baseName	plan.go:163	s	fe18ce7b6ab7	baseName(file string, entry bool) string
+-	baseAt	plan.go:170	s	f634d6502f48	baseAt(rel string) string
+-	baseFiles	plan.go:174	s	55359431864e	baseFiles(module string) []string
+-	buildPlan	plan.go:188	s	c16417a03113	buildPlan(ctx context.Context, t *sharedTree, set Settings) (*plan, error)
+-	planFile	plan.go:225	s	52ce385f63d3	planFile(module, file string, set Settings, shared []byte) (*filePlan, error)
+-	planFileUnit	plan.go:241	s	b1061656fd3d	planFileUnit(fp *filePlan, deactivated bool) error
+-	sharedProblem	plan.go:286	d	01eccf4d07d7	sharedProblem(module, file string, data []byte) string; sharedProblem is the gate every shared file passes before it can
+-	unsetSecrets	plan.go:313	s	f1d1c3444e50	unsetSecrets(module, text string) []string
+-	settingsRunCommands	plan.go:327	s	56a20dcfc5d8	settingsRunCommands(data []byte) bool
+-	entryRunsCommands	plan.go:340	s	6b6f2f094aa9	entryRunsCommands(module, id string, v any) bool
+-	planEntryFile	plan.go:358	s	e5d6d41d264a	planEntryFile(fp *filePlan, deact map[string]bool) error
+-	gateEntries	plan.go:435	d	1e365d6924f0	gateEntries(theirs entrySet, base map[string]string) (adjusted map[string]string, blocked map[string]string); gateEntrie
+-	entryRows	plan.go:450	s	0beca2b71c43	entryRows(fp *filePlan, decisions []entryDecision, adjusted map[string]string, deactIDs map[string]bool, blocked map[str
+-	merged	plan.go:491	d	28d8a352b514	merged(fp *filePlan, choices map[string]string, now time.Time) (text []byte, changed bool, err error); merged returns a
+-	mergedProblem	plan.go:525	s	2ce16225db51	mergedProblem(fp *filePlan, text []byte) string
+-	resultFor	plan.go:550	s	d73c104d752e	resultFor(fp *filePlan, choices map[string]string, now time.Time) fileResult
+-	bytesEqual	plan.go:572	s	2f2b9d8c884d	bytesEqual(a, b []byte, bOK bool) bool
+-	diffs	plan.go:574	s	921ddff9f313	diffs(p *plan) []FileDiff
+-	newRow	plan.go:592	d	b3ad0151c38f	newRow(r *rowPlan, entry string) *rowPlan; newRow fills a row's identity: module, shared file, entry and, for repos, the
+-	targetName	plan.go:607	d	b535c163903b	targetName() string; targetName is the local file a repos unit merges into; a repository without one gets it named on fi
+-	rowTargetID	plan.go:616	s	a71b9b374cbd	rowTargetID(file, repoID string) string
+-	TestRefreshAsyncCoalesces	refresh_test.go:11	d	f87a65717752	TestRefreshAsyncCoalesces(t *testing.T); A burst of RefreshAsync calls while a pass runs collapses into one follow-up pa
+-	Targets	repos.go:38	s	56835701e942	Targets() []RepoTarget
+-	CheckShared	repos.go:40	s	f59f1c931457	CheckShared(data []byte) string
+-	CheckLocal	repos.go:42	s	db93de148f6a	CheckLocal(file string, data []byte) string
+-	NewFile	repos.go:45	s	7ee97653b157	NewFile(repoID string, taken map[string]bool) (file string, text []byte, err error)
+-	SharedText	repos.go:47	s	28806dc15af4	SharedText(repoID, origin string) ([]byte, error)
+-	Reload	repos.go:48	s	7c7de2b01bdc	Reload()
+-	repoEntries	repos.go:53	d	813d6dd0b44c	repoEntries(text []byte) (entrySet, error); repoEntries splits a repos file into sync entries: the prepare keys as one e
+-	putTopEntries	repos.go:75	s	3e803b5e542c	putTopEntries(set *entrySet, top map[string]any) error
+-	putWorktreeEntries	repos.go:104	s	5ccb64892af1	putWorktreeEntries(set *entrySet, w map[string]any) error
+-	putEnvironmentEntries	repos.go:122	s	9bdd275262bd	putEnvironmentEntries(set *entrySet, envs []any) error
+-	applyRepoEntries	repos.go:139	d	ea33604ced03	applyRepoEntries(src []byte, theirs entrySet, take []string) ([]byte, error); applyRepoEntries returns the repo file tex
+-	mergeEnvironments	repos.go:175	d	68c9d62dd9f0	mergeEnvironments(src []byte, theirs entrySet, take map[string]bool) []any; mergeEnvironments is the local environment l
+-	originsOf	repos.go:210	d	f3aa80936ac0	originsOf(ctx context.Context, repoID string) (originState, error); originsOf reads the origin remote URLs of repoID; no
+-	repoBaseName	repos.go:241	d	3d84f0b8a71f	repoBaseName(repoID string) string; repoBaseName is the merge base file of a target repository under a shared file's bas
+-	repoBaseDirs	repos.go:246	s	c7775c8b39be	repoBaseDirs() []string
+-	readRepoOrigin	repos.go:260	s	eeb0e37a0d85	readRepoOrigin(shared string) string
+-	sharedOriginKey	repos.go:269	d	0bc40c4aa125	sharedOriginKey(data []byte) string; sharedOriginKey is the normalized origin of a shared repos file that passed the gat
+-	repoFingerprint	repos.go:282	d	7a1c5c7ebd38	repoFingerprint(parts []string) string; repoFingerprint identifies the repo set a plan was built for: each repository, i
+-	repoTargets	repos.go:295	s	47959c9334e7	repoTargets(ctx context.Context) (repoTargets, error)
+-	boolStr	repos.go:323	s	4a006cb960d9	boolStr(b bool) string
+-	planRepos	repos.go:341	d	7bd8f5f5d246	planRepos(ctx context.Context, p *plan, t *sharedTree, set Settings) error; planRepos plans every shared file against ev
+-	sharedRepoNames	repos.go:387	d	2cda7271d15c	sharedRepoNames(t *sharedTree) []string; sharedRepoNames lists, sorted, the shared repos files of the tree and of the re
+-	collectSharedRepoFiles	repos.go:407	d	7fe33a4c8023	collectSharedRepoFiles(t *sharedTree, sorted []string) (files map[string]*sharedRepoFile, claimed map[string]string); co
+-	sharedFileBlock	repos.go:432	d	7923abdb436a	sharedFileBlock(s *Service, name string, sh *sharedRepoFile) (*filePlan, bool); sharedFileBlock is the blocked row of a
+-	originConflictRows	repos.go:444	d	3e3826bb34be	originConflictRows(name string, sh *sharedRepoFile, rt repoTargets) []*filePlan; originConflictRows blocks a live shared
+-	repoRowFile	repos.go:456	s	0e60327f14f0	repoRowFile(shared string, r Row) *filePlan
+-	planRepoTarget	repos.go:465	s	a7a99536ff3f	planRepoTarget(shared string, sh *sharedRepoFile, tg RepoTarget, deact map[string]bool, taken map[string]bool) (*filePla
+-	stageRepoBase	repos.go:502	d	3886da6a91b9	stageRepoBase(p *plan, next string) error; stageRepoBase settles the repos part of base.next: bases of targets no plan n
+-	pruneRepoBaseDir	repos.go:530	s	6be3782e5a2b	pruneRepoBaseDir(dir, name string, keep map[string]bool) (left int, err error)
+-	scriptCredentialProblem	repos.go:552	d	cb8a9e9e5f21	scriptCredentialProblem(text []byte) string; scriptCredentialProblem finds a credential embedded in a string value, such
+-	scanWords	repos.go:563	s	dd38c2159e52	scanWords(n *yaml.Node, path []string) (line int, at []string, hit bool)
+-	wordsHoldCredential	repos.go:588	s	20c43b3cd816	wordsHoldCredential(s string) bool
+-	MarshalJSON	repos.go:609	s	be2a1433b842	MarshalJSON() ([]byte, error)
+-	ordered	repos.go:651	s	2cf74fc4c00b	ordered(v any) any
+-	TestRepoEntriesIgnoreLocalKeys	repos_test.go:30	s	8050d6d4a0ca	TestRepoEntriesIgnoreLocalKeys(t *testing.T)
+-	TestApplyRepoEntries	repos_test.go:58	s	3db260d9a556	TestApplyRepoEntries(t *testing.T)
+-	gitIn	repos_test.go:118	s	54f2a94e4ae0	gitIn(t *testing.T, dir string, args ...string)
+-	TestOriginClasses	repos_test.go:125	s	1338415dd48e	TestOriginClasses(t *testing.T)
+-	validRepoURL	repourl.go:18	d	86faf1c5e206	validRepoURL(raw string) error; validRepoURL accepts https, ssh, scp-like and file URLs, refusing userinfo that could ho
+-	validBranch	repourl.go:57	d	a0da80d73d1c	validBranch(b string) bool; validBranch accepts a plain branch name, stricter than git, so it never reads as an option.
+-	Error	service.go:90	s	84a207602959	Error() string
+-	Unwrap	service.go:97	s	ea86b87cc064	Unwrap() error
+-	errf	service.go:99	s	3b0b14d94f10	errf(kind ErrKind, key string) *Error
+-	internal	service.go:101	s	d503f173b57f	internal(err error) *Error
+-	New	service.go:157	s	c11ff03626b4	New(o Options) *Service
+-	now	service.go:176	s	d2bfed613d42	now() time.Time
+-	load	service.go:179	d	322f002cf4c1	load() error; load reads settings and state once.
+-	Start	service.go:193	s	239b97690927	Start()
+-	Stop	service.go:209	s	f42ea3442c81	Stop()
+-	statusLocked	service.go:220	d	23e99148ec74	statusLocked() Status; statusLocked builds the status.
+-	Status	service.go:243	s	6de0b6207089	Status() Status
+-	emit	service.go:250	s	e708ff31cb60	emit()
+-	refreshLocked	service.go:256	s	f82e230732a6	refreshLocked(ctx context.Context)
+-	setProblem	service.go:288	s	9574118ed79a	setProblem(p *Problem)
+-	SetRepo	service.go:299	d	2a46438b71c4	SetRepo(ctx context.Context, url, branch, windowKey string) (Status, error); SetRepo stores the repository, forgets the
+-	RemoveRepo	service.go:338	d	04515ef71749	RemoveRepo() (Status, error); RemoveRepo deletes mirror, base, state and settings; applied files stay local.
+-	mutate	service.go:362	s	62ea9dc441f6	mutate(fn func(*Settings) *Error) (Status, error)
+-	cloneMap	service.go:392	s	0da8748d513d	cloneMap(m map[string]string) map[string]string
+-	cloneLists	service.go:400	s	1c1c03675e35	cloneLists(m map[string][]string) map[string][]string
+-	SetFetchMinutes	service.go:409	d	5a1787c7dda3	SetFetchMinutes(n int) (Status, error); SetFetchMinutes sets the background interval: 0 is off, else 5 to 1440.
+-	SetMode	service.go:424	s	2cc288149762	SetMode(module, mode string) (Status, error)
+-	SetDeactivated	service.go:432	d	d2c3d79a2935	SetDeactivated(module, unit string, off bool) (Status, error); SetDeactivated marks a shared unit (file, or file#entry)
+-	Dismiss	service.go:451	d	37efc8028b95	Dismiss(sha string) (Status, error); Dismiss hides the toast for commit sha until the next new commit.
+-	randomToken	service.go:468	s	b9891a37c5f6	randomToken() (string, error)
+-	modeOf	service.go:476	s	d6929c97b173	modeOf(path, fallback string) os.FileMode
+-	checkJournal	service.go:488	s	10a76b22c650	checkJournal() bool
+-	RefreshAsync	service.go:497	d	1172ee256a69	RefreshAsync(); RefreshAsync recomputes the change count after registered repositories moved; it never blocks.
+-	refreshLoop	service.go:513	d	30a569fef2ac	refreshLoop(); refreshLoop collapses calls arriving during a refresh into one follow-up: at most two plans per burst.
+-	refreshOnce	service.go:529	s	6da4fcdf7395	refreshOnce()
+-	RepoSharedText	service.go:548	d	a3f6a1c73d9d	RepoSharedText(ctx context.Context, repoID string) (string, error); RepoSharedText is repoID's shared repos file: its ht

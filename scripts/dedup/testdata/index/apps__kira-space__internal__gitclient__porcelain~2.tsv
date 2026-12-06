@@ -1,0 +1,32 @@
+# dir apps/kira-space/internal/gitclient/porcelain
+#f status_test.go 5d09c34837cc
+#f types.go e2b6fd76831e
+#f workingdiff.go 24223ecba650
+#f workingdiff_test.go 57707e0224bc
+#f worktree.go a10e354208a0
+#f worktree_test.go d1db413ee730
+-	TestParseStatus_Unmerged	status_test.go:95	s	207f020106e6	TestParseStatus_Unmerged(t *testing.T)
+-	TestParseStatus_Unborn	status_test.go:114	d	fd425b526964	TestParseStatus_Unborn(t *testing.T); TestParseStatus_Unborn: probe "(initial)" is the unborn signal, not an error.
+-	TestParseStatus_PathWithSpace	status_test.go:133	d	ef8ae21b6cc7	TestParseStatus_PathWithSpace(t *testing.T); TestParseStatus_PathWithSpace proves the space-limited split keeps a path's
+-	TestParseStatus_UnrecognisedMarker	status_test.go:146	s	a70955d1b591	TestParseStatus_UnrecognisedMarker(t *testing.T)
+-	TestParseStatus_UntrackedPathStaysDecomposed	status_test.go:153	s	48c84a738ac6	TestParseStatus_UntrackedPathStaysDecomposed(t *testing.T)
+-	TestParseStatus_RenamedMissingOriginalPathChunk	status_test.go:168	s	bafee22b4a24	TestParseStatus_RenamedMissingOriginalPathChunk(t *testing.T)
+-	EmptyTreeHashArgs	workingdiff.go:7	d	8bc14a7b6447	EmptyTreeHashArgs() []string; EmptyTreeHashArgs builds `hash-object -t tree /dev/null`: the empty-tree id depends on the
+-	ParseEmptyTreeHash	workingdiff.go:12	d	da4ba280be08	ParseEmptyTreeHash(stdout []byte) string; ParseEmptyTreeHash trims EmptyTreeHashArgs' stdout into the object id.
+-	WorkingNameStatusArgs	workingdiff.go:18	d	35ebfea7ce67	WorkingNameStatusArgs(base string) []string; WorkingNameStatusArgs is NameStatusArgs for the working tree: plain `git di
+-	TestParseWorkingDiff_Mixed	workingdiff_test.go:13	s	40c5e5b04940	TestParseWorkingDiff_Mixed(t *testing.T)
+-	TestParseWorkingDiff_UnstagedRename	workingdiff_test.go:34	s	80d9539c13a4	TestParseWorkingDiff_UnstagedRename(t *testing.T)
+-	TestParseWorkingDiff_UnbornHead	workingdiff_test.go:49	s	24991d31ba2e	TestParseWorkingDiff_UnbornHead(t *testing.T)
+-	TestEmptyTreeHashArgs_MatchesRepositoryObjectFormat	workingdiff_test.go:60	s	ef9847b6a04e	TestEmptyTreeHashArgs_MatchesRepositoryObjectFormat(t *testing.T)
+-	requireGitInit	workingdiff_test.go:99	s	71f71804e5f9	requireGitInit(t *testing.T, dir string)
+-	WorktreeListArgs	worktree.go:11	d	4f99ac10f376	WorktreeListArgs() []string; WorktreeListArgs is `git worktree list --porcelain -z` (-z since git 2.36, below the 2.38 f
+-	ParseWorktreeList	worktree.go:31	d	daf9c7d3cb77	ParseWorktreeList(raw []byte) ([]WorktreeRecord, error); ParseWorktreeList parses -z output: attribute lines end in NUL,
+-	cutFirstSpace	worktree.go:84	d	08efb37efde2	cutFirstSpace(s string) (key, value string, found bool); cutFirstSpace splits "key value" at the first space; value is "
+-	nul	worktree_test.go:10	d	185b590a8a65	nul(parts ...string) []byte; nul joins parts with a trailing NUL each, matching git's `worktree list --porcelain -z` fra
+-	TestParseWorktreeList_Golden	worktree_test.go:19	s	061f9e1a0c83	TestParseWorktreeList_Golden(t *testing.T)
+-	TestParseWorktreeList_LockedAndPrunable	worktree_test.go:45	s	f9b8a9036ea6	TestParseWorktreeList_LockedAndPrunable(t *testing.T)
+-	TestParseWorktreeList_DetachedAndBare	worktree_test.go:72	d	03bee669dc73	TestParseWorktreeList_DetachedAndBare(t *testing.T); TestParseWorktreeList_DetachedAndBare covers the two boolean-only a
+-	TestParseWorktreeList_NewlineInPath	worktree_test.go:93	s	7385bd83de1a	TestParseWorktreeList_NewlineInPath(t *testing.T)
+-	TestParseWorktreeList_UnknownAttributeIgnored	worktree_test.go:108	d	945f2dd6806b	TestParseWorktreeList_UnknownAttributeIgnored(t *testing.T); TestParseWorktreeList_UnknownAttributeIgnored: a future att
+-	TestParseWorktreeList_TruncatedInput	worktree_test.go:123	s	7d177bd13a1f	TestParseWorktreeList_TruncatedInput(t *testing.T)
+-	TestParseWorktreeList_PathComposesToNFC	worktree_test.go:144	d	0fc08706c4a4	TestParseWorktreeList_PathComposesToNFC(t *testing.T); TestParseWorktreeList_PathComposesToNFC: git's decomposed `worktr

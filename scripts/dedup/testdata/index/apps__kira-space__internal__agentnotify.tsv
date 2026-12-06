@@ -1,0 +1,24 @@
+# dir apps/kira-space/internal/agentnotify
+#f agentnotify.go ab2ba94a204a
+-	Send	agentnotify.go:39	s	92241222ee9b	Send(Note) error
+-	SinkFor	agentnotify.go:42	d	9c7115e2aab2	SinkFor(d desknotify.Sink) Sink; SinkFor adapts a shared desktop sink; ids stay in Data for the click.
+-	Send	agentnotify.go:46	s	f0f355940ea5	Send(n Note) error
+-	New	agentnotify.go:111	s	52290e3e21ab	New(d Deps) *Notifier
+-	SetSink	agentnotify.go:124	s	dc3eee36f9aa	SetSink(s Sink)
+-	ReportFocus	agentnotify.go:130	s	b98f7df288f8	ReportFocus(f FocusState)
+-	HandleEvent	agentnotify.go:136	s	5a9676273cd7	HandleEvent(ev harness.AgentEvent)
+-	notifyTerminal	agentnotify.go:177	s	414fa39517c6	notifyTerminal(kind Kind, ev harness.AgentEvent, message string)
+-	HandleRuns	agentnotify.go:209	s	004c0bbbb7e6	HandleRuns(runs []adewire.Run)
+-	HandleScriptRun	agentnotify.go:256	d	e2917e193dd9	HandleScriptRun(r scriptruns.Run); HandleScriptRun: a smart run notifies on failed, blocked or done per prefs, never can
+-	watchedScriptRunLocked	agentnotify.go:324	s	7f1e8a95180b	watchedScriptRunLocked(runID string) bool
+-	runEndedTitle	agentnotify.go:333	s	1eafa0e2b1a4	runEndedTitle(r adewire.Run, name string) string
+-	stepResult	agentnotify.go:358	d	323bedff16cb	stepResult(r adewire.Run) string; stepResult is the agent-reported step result; "" for implicit done and failed.
+-	runEnded	agentnotify.go:368	s	7b5c6a9bba73	runEnded(s adewire.RunState) bool
+-	SendTest	agentnotify.go:372	s	807ea60c7df1	SendTest()
+-	Click	agentnotify.go:382	s	ea038f42fc1f	Click(data map[string]any)
+-	send	agentnotify.go:396	s	8639f380bf06	send(sink Sink, note Note)
+-	watchedLocked	agentnotify.go:405	d	d645ae49b4b4	watchedLocked(t Target, terminalID string) bool; watchedLocked reports whether the user already looks at t's session.
+-	watchedRunLocked	agentnotify.go:416	s	9238ab128a3e	watchedRunLocked(taskID string) bool
+-	admitLocked	agentnotify.go:425	s	f8d951759ae6	admitLocked(key string) bool
+-	body	agentnotify.go:439	s	90ba3973aac8	body(p Prefs, message, fallback string) string
+-	oneLine	agentnotify.go:449	s	d740b633d1c1	oneLine(s string) string

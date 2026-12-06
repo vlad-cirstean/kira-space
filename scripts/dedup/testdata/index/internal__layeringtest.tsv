@@ -1,0 +1,4 @@
+# dir internal/layeringtest
+#f layeringtest.go 76b7a1509d5a
+-	Run	layeringtest.go:15	d	0d47ea701ea1	Run(t *testing.T, modulePrefix string, exempt map[string]bool); Run asserts no internal/* package under modulePrefix, ex
+-	RunAllowing	layeringtest.go:22	d	a8b336593eca	RunAllowing(t *testing.T, modulePrefix string, exempt map[string]bool, allowedDeps []string); RunAllowing is Run plus br

@@ -1,0 +1,261 @@
+# dir apps/kira-space/internal/ade
+#f runengine_wave4_test.go 79c31a00751f
+#f runnote.go f3eab3987c67
+#f runs.go 2b37bbadc8e5
+#f sandbox.go 68a830bd7e97
+#f sandbox_tui.go 33a40690dba3
+#f scriptref.go 694e5cfbda2b
+#f services.go bc79bb70fb3e
+#f setup.go 483b0235cab2
+#f smartstep.go aea965348dc8
+#f stagesessions.go 07d60c4bd01e
+#f stagesettings.go 7c1ef1e63be9
+#f statefile.go 37cc73d2221a
+#f statewriter_test.go 8d08c7568743
+#f status.go 8a19ae4d5bdc
+#f steplib.go 0bb8153c9b17
+#f steps.go f813115af8e2
+-	TestRunEngine_startBranchReleasesRunHeldForMissingWorktree	runengine_wave4_test.go:638	s	1dd34630156a	TestRunEngine_startBranchReleasesRunHeldForMissingWorktree(t *testing.T)
+-	holdRunNote	runnote.go:24	d	26438c6f38ef	holdRunNote(runID, note string) bool; holdRunNote shows note while any call waits; false for a non-ADE run.
+-	releaseRunNote	runnote.go:47	d	9626958129f8	releaseRunNote(taskID, runID string); releaseRunNote restores the note when the last waiting call ends.
+-	setRunNote	runnote.go:63	d	9e10c4596025	setRunNote(runID, note string) (prev string, ok bool); setRunNote sets an ADE run's note and returns the old one.
+-	restoreRunNote	runnote.go:81	d	4d18f46596fa	restoreRunNote(taskID, runID, set, note string); restoreRunNote restores the pre-request note only while the run still s
+-	recordFinish	runs.go:48	d	7090e2ebb3c2	recordFinish(runID string, f agentmcp.Finish); recordFinish is the MCP callback; the last call of a run wins and is appl
+-	takeFinish	runs.go:58	s	49d1b8fadc3b	takeFinish(runID string) (agentmcp.Finish, bool)
+-	taskMu	runs.go:66	s	5e369744093c	taskMu(id string) *sync.Mutex
+-	sinceKey	runs.go:92	s	2c7665d6cfe6	sinceKey(stepID, branchID string) string
+-	inPass	runs.go:94	s	01e833206034	inPass(run model.AdeRun) bool
+-	active	runs.go:98	s	71ff9a6a7bee	active() bool
+-	branch	runs.go:102	s	573cc03b5e3b	branch(id string) (model.AdeTaskBranch, bool)
+-	loadTaskCtx	runs.go:111	s	42c34b0e3d8c	loadTaskCtx(taskID string) (*taskCtx, error)
+-	loadSpaceFacts	runs.go:139	s	40a1c88e459e	loadSpaceFacts() (spaceFacts, error)
+-	buildTaskCtx	runs.go:158	s	55009628adfd	buildTaskCtx(task model.AdeTask, f spaceFacts) (*taskCtx, error)
+-	cmpNonEmpty	runs.go:183	s	481f37ead32e	cmpNonEmpty(a, b string) string
+-	plan	runs.go:191	d	5362f927d96b	plan(tc *taskCtx) ([]stepView, error); plan resolves steps to targets and the current pass's latest runs.
+-	entryIndex	runs.go:230	d	c93bc0c789bf	entryIndex(plan []stepView) int; entryIndex is the entry step's index in plan, -1 when not at a step.
+-	currentStepID	runs.go:238	d	971952dbfcb0	currentStepID(tc *taskCtx) string; currentStepID derives the step from runs: "done" when finished, "" without position.
+-	staleStep	runs.go:261	d	3f655dc425ab	staleStep(tc *taskCtx, from string) error; staleStep refuses when the named step is no longer the task's step.
+-	stepNumber	runs.go:269	d	4d9e825a331a	stepNumber(plan []stepView, idx int) (n, of int); stepNumber is a step's 1-based position among automatic steps and thei
+-	stepIndex	runs.go:282	s	5dc747420d1e	stepIndex(plan []stepView, stepID string) int
+-	emitRuns	runs.go:286	s	34d7e3d5c825	emitRuns(runs ...model.AdeRun)
+-	notifySessions	runs.go:315	s	eb16427c8ea5	notifySessions()
+-	StartRun	runs.go:322	d	6e039c55dd5d	StartRun(ctx context.Context, args adewire.StartRunArgs) (adewire.StartRunResult, error); StartRun prepares branches and
+-	doStartRun	runs.go:327	s	40aa391bd28c	doStartRun(ctx context.Context, args adewire.StartRunArgs) (adewire.StartRunResult, error)
+-	checkBranchNames	runs.go:389	s	f674b5b1d97c	checkBranchNames(tc *taskCtx, names map[string]string) error
+-	prepareStepWorktrees	runs.go:401	d	1ff6e0bc89e5	prepareStepWorktrees(ctx context.Context, tc *taskCtx, def stepDef, names map[string]string) (map[string]string, error);
+-	prepareWorktrees	runs.go:410	d	9f72d5a9961c	prepareWorktrees(ctx context.Context, tc *taskCtx, names map[string]string, agentStep bool) (map[string]string, error);
+-	prepareWorktree	runs.go:458	d	fcaae0934a5d	prepareWorktree(ctx context.Context, sb model.AdeTaskBranch, title string, names map[string]string, agentStep bool) (str
+-	stepMessageKey	runs.go:481	s	54da17d48cac	stepMessageKey(taskID, stepID string) string
+-	setStepMessage	runs.go:486	d	c723edd9cf73	setStepMessage(taskID, stepID, message string); setStepMessage keeps the Run dialog's edited text for a step, retries in
+-	stepMessage	runs.go:496	s	20d9c5aec62c	stepMessage(taskID, stepID string) string
+-	targetErr	runs.go:502	s	b8d6ba0de4cb	targetErr(v stepView) error
+-	folderAllowed	runs.go:514	d	0f088e4b729c	folderAllowed(tc *taskCtx, def stepDef) error; folderAllowed refuses task-folder runs on repo steps, except outside-repo
+-	startStep	runs.go:525	d	3fc29155d1c5	startStep(ctx context.Context, tc *taskCtx, plan []stepView, idx int, paths map[string]string) ([]model.AdeRun, error);
+-	queueRun	runs.go:542	d	c4794d972e02	queueRun(ctx context.Context, tc *taskCtx, plan []stepView, idx int, branchID string, attempt int, path string, opts run
+-	runTarget	runs.go:572	s	5d24577a07da	runTarget(ctx context.Context, tc *taskCtx, def stepDef, branchID, path string) (model.AdeTaskBranch, string, *model.Ade
+-	gateNote	runs.go:601	s	7018ce6cd618	gateNote(setup *model.AdeWorktreeSetup) string
+-	runVarsFor	runs.go:611	s	c48f96e848ea	runVarsFor(tc *taskCtx, sb model.AdeTaskBranch, path string) runVars
+-	launch	runs.go:619	d	2da35b4e8bbe	launch(ctx context.Context, tc *taskCtx, plan []stepView, idx int, run model.AdeRun, sb model.AdeTaskBranch, path string
+-	failLaunch	runs.go:653	s	2bdb44aff3bb	failLaunch(run model.AdeRun, cause error)
+-	startRun	runs.go:664	s	40a7523deb4c	startRun(ctx context.Context, tc *taskCtx, plan []stepView, idx int, run model.AdeRun, sb model.AdeTaskBranch, path stri
+-	stepRepo	runs.go:784	d	8db5e0aa51c8	stepRepo(sb model.AdeTaskBranch) (*model.CodeRepo, error); stepRepo is the code repo a step on sb runs in; empty for the
+-	parseStepTimeout	runs.go:798	s	30612826039e	parseStepTimeout(s string) time.Duration
+-	fromOutcome	runs.go:814	d	8f7712d6d795	fromOutcome(state string, o runoutcome.Outcome) outcome; fromOutcome converts the shared outcome; the run note is its re
+-	agentEnd	runs.go:819	d	ad1c1794b953	agentEnd(agent runoutcome.Agent, exit harness.Exit, runErr error, timeout string) runoutcome.Process; agentEnd is how an
+-	hermetic	runs.go:831	d	0873921ab95c	hermetic() bool; hermetic is the agent.hermetic setting for one launch; on without a reader.
+-	configScope	runs.go:833	s	7ecd01decb9a	configScope() harness.ConfigScope
+-	allowedTools	runs.go:840	s	971b6b228e82	allowedTools(p harness.MCPHost, step []string, space, orchestrator bool) []string
+-	proposeAgentID	runs.go:861	d	53ef14ce34c1	proposeAgentID(agent harness.Provider, resume string) string; proposeAgentID returns a headless row's start id: resumed,
+-	agentFor	runs.go:893	d	db597c42cd78	agentFor(id string) (harness.Provider, error); agentFor returns the provider that ran the conversation id continues, els
+-	agentForStep	runs.go:902	d	85bbaf2a83a1	agentForStep(resumeID, stepAgent string) (harness.Provider, error); agentForStep picks the continued conversation's prov
+-	agentForResume	runs.go:910	d	74c7ea915fe5	agentForResume(resumeID string) (harness.Provider, error); agentForResume is agentFor over the provider recorded with th
+-	grantResults	runs.go:922	d	b617370e158b	grantResults(implicit bool, def stepDef) []agentmcp.ResultSpec; grantResults are finish_step's results for a run; rebase
+-	superviseAgent	runs.go:929	s	1540318591da	superviseAgent(ctx context.Context, run model.AdeRun, l agentLaunch)
+-	preflightAgent	runs.go:1063	d	e2b45cde4396	preflightAgent(ctx context.Context, l *agentLaunch) error; preflightAgent checks a smart step's MCP servers and writes t
+-	withTicked	runs.go:1077	s	6a33cbd1ace1	withTicked(spec harness.HeadlessSpec, ticked agentcfg.Ticked) harness.HeadlessSpec
+-	wireTicked	runs.go:1088	d	7433fbb276d7	wireTicked(ctx context.Context, l agentLaunch, runID string) (agentcfg.Ticked, error); wireTicked wires the servers a sm
+-	headlessApp	runs.go:1096	d	c876d7cdced8	headlessApp(ctx context.Context, l agentLaunch, runID string) (agentcfg.Prepared, error); headlessApp prepares app agent
+-	prepareApp	runs.go:1103	s	02d25d86f85c	prepareApp(ctx context.Context, l agentcfg.Launch) (agentcfg.Prepared, error)
+-	withAppEnv	runs.go:1112	d	2f516ff54dea	withAppEnv(environ []string, app *harness.AppConfig) []string; withAppEnv appends app env after the process env: it over
+-	endAgentRun	runs.go:1130	d	bad35e56692f	endAgentRun(ctx context.Context, run model.AdeRun, l agentLaunch, e runEnd); endAgentRun turns the process end into the
+-	roundTools	runs.go:1168	s	f92f49101cdc	roundTools(p harness.MCPHost, tools []string, round bool) []string
+-	learnAgentSessionID	runs.go:1177	d	961ffe469e1c	learnAgentSessionID(sessionID, id string, also func(string)); learnAgentSessionID stores the id a self-assigning agent r
+-	sessionAgentID	runs.go:1189	d	403f4d3c37f0	sessionAgentID(sessionID string) string; sessionAgentID reads the stored agent session id; "" for an agent that assigns
+-	lostOutcome	runs.go:1198	d	db83d923ee5f	lostOutcome(agent runoutcome.Agent, lost bool, lastErr string) (outcome, bool); lostOutcome is the outcome of a resume w
+-	agentOutcome	runs.go:1208	s	41d82bba1d19	agentOutcome(an runoutcome.Agent, runID string, exit harness.Exit, runErr error, def stepDef, lastErr string, resumeLost
+-	fromFinish	runs.go:1221	s	12dc08775583	fromFinish(f agentmcp.Finish, exit *int, results []adewire.StepResult) outcome
+-	finishState	runs.go:1231	d	6260e68ed1e9	finishState(o *runoutcome.Outcome, f agentmcp.Finish, results []adewire.StepResult) string; finishState fills o from fin
+-	resultSpecs	runs.go:1249	s	302beba45c68	resultSpecs(results []adewire.StepResult) []agentmcp.ResultSpec
+-	reportOf	runs.go:1258	d	6b599520c30c	reportOf(f agentmcp.Finish) *model.AgentReport; reportOf is the detail a finish_step call carried beyond status and summ
+-	superviseScript	runs.go:1265	s	953020af14d7	superviseScript(ctx context.Context, run model.AdeRun, def stepDef, rec model.CodeRepo, sb model.AdeTaskBranch, path, co
+-	stopHeadlessSession	runs.go:1328	d	faa17829aad6	stopHeadlessSession(sessionID string, now int64, out outcome); stopHeadlessSession marks a session stopped and, unless u
+-	completeRun	runs.go:1343	s	dd580be02851	completeRun(run model.AdeRun, sessionID string, out outcome)
+-	recordOutcomeLocked	runs.go:1352	d	c4a4ebaaa332	recordOutcomeLocked(run model.AdeRun, sessionID string, out outcome); recordOutcomeLocked stores and acts on an outcome:
+-	advanceLocked	runs.go:1379	d	50b6ac66bf10	advanceLocked(ctx context.Context, taskID string); advanceLocked applies the step machine's next action; the task mutex
+-	onSetupReady	runs.go:1425	s	f13f9dd67ea2	onSetupReady(branchID string)
+-	launchHeldLocked	runs.go:1437	d	8d9d3672357a	launchHeldLocked(sb model.AdeTaskBranch); launchHeldLocked launches a finished-setup branch's pending runs; task mutex h
+-	Approve	runs.go:1469	d	3e436c9b26d6	Approve(ctx context.Context, args adewire.StepArgs) error; Approve starts a step that waits for approval.
+-	approve	runs.go:1474	s	2ed831055714	approve(ctx context.Context, args adewire.StepArgs) error
+-	RetryRun	runs.go:1502	d	46ded6892bdb	RetryRun(ctx context.Context, runID string) error; RetryRun starts a new attempt of a failed or stuck run.
+-	retryRun	runs.go:1507	s	265f86c7cc15	retryRun(ctx context.Context, runID string) error
+-	runResumable	runs.go:1552	d	baaaac9befd6	runResumable(run model.AdeRun) bool; runResumable says a restart stopped the run mid-session, so its conversation can co
+-	ResumeRun	runs.go:1557	d	ddf5cbd9047f	ResumeRun(ctx context.Context, runID string) error; ResumeRun continues the agent session of a run a restart stopped, as
+-	resumeRun	runs.go:1562	s	799811c8116f	resumeRun(ctx context.Context, runID string) error
+-	queueResumeLocked	runs.go:1595	d	9b6d752a61c1	queueResumeLocked(ctx context.Context, run model.AdeRun, spec model.AdeRunLaunch) (model.AdeRun, error); queueResumeLock
+-	restartHeadless	runs.go:1616	d	13ccac0120e9	restartHeadless(ctx context.Context, rec *model.AdeSession) (adewire.Launch, error); restartHeadless stops a step run an
+-	StepDone	runs.go:1655	d	dd0e6099090b	StepDone(_ context.Context, taskID string, notes *string, closeSessions bool) (adewire.Task, error); StepDone ends the m
+-	SetTaskStep	runs.go:1708	d	92aade7a9a48	SetTaskStep(_ context.Context, taskID, stepID, fromStepID string, notes *string, closeSessions bool) (adewire.Task, erro
+-	passSince	runs.go:1779	d	d9ae0b11dab8	passSince(tc *taskCtx, target int) (map[string]int, error); passSince is the watermark for moving to step index target:
+-	RetrySetup	runs.go:1798	d	5e9a6537d1d6	RetrySetup(ctx context.Context, branchID string) error; RetrySetup reruns a failed prepare script.
+-	setPendingNote	runs.go:1847	s	07003a925d4d	setPendingNote(branchID, note string)
+-	StopRun	runs.go:1857	d	340fbb4925cc	StopRun(_ context.Context, runID string) error; StopRun stops a running run (it becomes stuck, "stopped by you") or a pe
+-	markStopped	runs.go:1886	s	60d10efe3d10	markStopped(run model.AdeRun) error
+-	ReadLog	runs.go:1898	d	0f7d0989c33f	ReadLog(_ context.Context, args adewire.ReadLogArgs) (adewire.LogPage, error); ReadLog returns a page of a run or setup
+-	Sessions	runs.go:1924	d	bfb3ee0c4308	Sessions(_ context.Context) (adewire.SessionsResult, error); Sessions lists the v2 task sessions, running first.
+-	MarkSessionSeen	runs.go:1941	d	5cffc654d8e9	MarkSessionSeen(_ context.Context, sessionID string) (bool, error); MarkSessionSeen clears a session's unseen marker and
+-	toWireSession	runs.go:1952	s	2d76999668e3	toWireSession(s model.AdeSession) adewire.Session
+-	storedOutcome	runs.go:1971	s	0b25f1271cca	storedOutcome(o model.AdeRunOutcome) *model.AdeRunOutcome
+-	sandboxGrantFor	sandbox.go:47	d	6d53e46ae81f	sandboxGrantFor(rebase bool, access agentsandbox.Access) *agentmcp.SandboxGrant; sandboxGrantFor is a run's tool grant:
+-	sandboxInput	sandbox.go:54	s	68407964bee9	sandboxInput(run model.AdeRun, l agentLaunch, sd adewire.StepSandbox) (agentsandbox.Input, error)
+-	requestedWorktreeDirs	sandbox.go:115	d	7fea3bdcc15e	requestedWorktreeDirs(taskID string) ([]string, error); requestedWorktreeDirs are the folders new worktrees land in, so
+-	prepareSandbox	sandbox.go:145	d	c37d3ffdc957	prepareSandbox(ctx context.Context, run model.AdeRun, l agentLaunch) (*sandboxRun, error); prepareSandbox prepares the r
+-	prepareScriptSandbox	sandbox.go:194	d	8cd438063b91	prepareScriptSandbox(ctx context.Context, run model.AdeRun, def stepDef, branch, path string) (*sandboxRun, error); prep
+-	storeSandbox	sandbox.go:227	s	0f0496472efb	storeSandbox(runID string, sr *sandboxRun, enforced bool, reason string) error
+-	cleanup	sandbox.go:245	s	ff17f04e65c6	cleanup()
+-	endSandbox	sandbox.go:257	s	b0313b95f684	endSandbox(runID string, sr *sandboxRun)
+-	on	sandbox.go:262	s	9c7ba95dab42	on() bool
+-	applySandbox	sandbox.go:266	d	d907058d72d0	applySandbox(spec harness.HeadlessSpec, sr *sandboxRun, l agentLaunch) harness.HeadlessSpec; applySandbox adds the sandb
+-	watchSandbox	sandbox.go:293	d	0d0986f43862	watchSandbox(run model.AdeRun, sr *sandboxRun, sink *logSink, pid int) func(); watchSandbox starts the denial watch for
+-	watchDenials	sandbox.go:306	s	4376d8425458	watchDenials(id string, sr *sandboxRun, pid int, count func(n int, listJSON string), onNew func(agentsandbox.Denial), ch
+-	countDenials	sandbox.go:357	s	2c30d7424d18	countDenials(runID string, delta int, listJSON string)
+-	sandboxOutcome	sandbox.go:366	s	3626d09781e9	sandboxOutcome(out outcome) outcome
+-	sandboxTargetOf	sandbox.go:375	s	4fa756ec3c5f	sandboxTargetOf(runID string) (sandboxTarget, error)
+-	FetchRemote	sandbox.go:384	d	f1ed5b336163	FetchRemote(ctx context.Context, runID, remote string) (agentmcp.RemoteResult, error); FetchRemote implements agentmcp.S
+-	fetchTarget	sandbox.go:401	s	a52461c87040	fetchTarget(ctx context.Context, t sandboxTarget, remote string) (*gitsession.RepoEntry, error)
+-	PushBranch	sandbox.go:419	s	4d04d02728d1	PushBranch(ctx context.Context, runID string, force bool) (agentmcp.RemoteResult, error)
+-	pushTarget	sandbox.go:439	d	18cbafeab2d1	pushTarget(ctx context.Context, t sandboxTarget, force bool) (*gitsession.RepoEntry, string, gitsession.RemoteOpParams,;
+-	remoteResult	sandbox.go:472	s	60e97e66a198	remoteResult(remote, branch string, res gitsession.RemoteOpResult) (agentmcp.RemoteResult, error)
+-	short	sandbox.go:493	s	bfee38a35223	short(sha string) string
+-	noticeSandbox	sandbox.go:500	s	19ee7d0324ce	noticeSandbox(sink *logSink, sr *sandboxRun)
+-	sandboxSupport	sandbox.go:517	d	81187d3e8385	sandboxSupport() adewire.SandboxSupport; sandboxSupport is whether this OS enforces step sandboxes; Reason is the notice
+-	badgeOf	sandbox.go:528	s	cd9db33c1f88	badgeOf(s repos.AdeRunSandbox) *adewire.RunSandboxBadge
+-	badgeFrom	sandbox.go:532	s	7d6ddfd7904d	badgeFrom(access string, enforced bool, denialCount int, denialsJSON string) *adewire.RunSandboxBadge
+-	badgeTasks	sandbox.go:542	s	8e543caf8729	badgeTasks(tasks []adewire.Task)
+-	runProvider	sandbox.go:567	d	8f5cd467cb00	runProvider(runID string) harness.Provider; runProvider is the provider a stored run ran under; the active one when it h
+-	notEnforcedText	sandbox.go:578	s	08d7be8bb741	notEnforcedText(runID string) string
+-	RunSandbox	sandbox.go:585	s	7c0d01cc7100	RunSandbox(_ context.Context, runID string) (adewire.RunSandboxDetail, error)
+-	sandboxDetail	sandbox.go:603	s	40eef960af35	sandboxDetail(access string, enforced bool, reason, profile, policyJSON, denialsJSON string, denialCount int) adewire.Ru
+-	manualSandboxPlan	sandbox_tui.go:51	d	ecc0470d9fe6	manualSandboxPlan(sd adewire.StepSandbox, tc *taskCtx, lines []repoLine, cwd, folder string) (*tuiSandboxPlan, error); m
+-	resumeSandboxPlan	sandbox_tui.go:87	d	324554fefd06	resumeSandboxPlan(ctx context.Context, tc *taskCtx, rec *model.AdeSession, cwd string) (*tuiSandboxPlan, error); resumeS
+-	prepareTUISandbox	sandbox_tui.go:122	d	a106ad6fa41a	prepareTUISandbox(ctx context.Context, recordID string, agent harness.Provider, plan *tuiSandboxPlan, files launchFiles)
+-	applyTUISandbox	sandbox_tui.go:163	d	8353c1519db8	applyTUISandbox(pa *PrepareArgs, sr *sandboxRun, sd adewire.StepSandbox); applyTUISandbox puts the prepared sandbox on t
+-	holdTUISandbox	sandbox_tui.go:183	s	520693de1e30	holdTUISandbox(recordID string, sr *sandboxRun) func()
+-	endTUISandbox	sandbox_tui.go:195	s	664ec39545a9	endTUISandbox(recordID string, live *liveTUISandbox)
+-	OnTUIAgentStarted	sandbox_tui.go:221	d	f36893a39313	OnTUIAgentStarted(recordID string, pid int); OnTUIAgentStarted is Tracker's agent-started target: the sandbox row is sto
+-	storeSessionSandbox	sandbox_tui.go:251	s	2a1c545740c9	storeSessionSandbox(sessionID string, sr *sandboxRun, enforced bool, reason string) error
+-	countSessionDenials	sandbox_tui.go:265	s	16ba7756af7b	countSessionDenials(sessionID string, delta int, listJSON string)
+-	badgeSessions	sandbox_tui.go:274	s	7ddacdc2d51a	badgeSessions(out []adewire.Session)
+-	SessionSandbox	sandbox_tui.go:296	s	6f97c91d8715	SessionSandbox(_ context.Context, sessionID string) (adewire.RunSandboxDetail, error)
+-	sandboxTUI	sandbox_tui.go:326	d	4a22368ff702	sandboxTUI(ctx context.Context, pa *PrepareArgs, recordID string, agent harness.Provider, plan *tuiSandboxPlan, app *har
+-	Error	scriptref.go:32	s	83a931c21e2a	Error() string
+-	refFail	scriptref.go:34	s	a000892f39d2	refFail(format string, a ...any) error
+-	resolveScriptRef	scriptref.go:38	d	11bcdbebfc47	resolveScriptRef(all []scripts.CustomScript, use scriptUse, name string, given map[string][]string, vars map[string]stri
+-	findRefScript	scriptref.go:87	d	78c91792dd1a	findRefScript(all []scripts.CustomScript, use scriptUse, name string) (scripts.CustomScript, error); findRefScript finds
+-	listScripts	scriptref.go:113	s	4def10ae67cd	listScripts() ([]scripts.CustomScript, error)
+-	RequiredServices	services.go:14	d	4753bd8ecc73	RequiredServices(ctx context.Context, taskID string) (adewire.RequiredServices, error); RequiredServices reads the repo
+-	repoServiceRefs	services.go:72	d	483d334f2407	repoServiceRefs(tc *taskCtx) ([]repoRefs, error); repoServiceRefs lists, per repo of the task's branches, the services i
+-	branchServices	services.go:97	d	e3dcb9f68d11	branchServices(ctx context.Context, tc *taskCtx, taskID string, item adewire.RequiredService, scriptID string, cache *at
+-	runningScript	services.go:130	s	d2fecbde22fe	runningScript(scriptID string) (*scriptruns.Run, error)
+-	serviceState	services.go:137	s	1b47979a19d0	serviceState(run *scriptruns.Run) (state, runID string)
+-	slug	setup.go:29	s	c4827633a19f	slug(s string) string
+-	pathSegment	setup.go:51	s	c07c59999284	pathSegment(s string) string
+-	taskTitle	setup.go:60	d	136457bf69a7	taskTitle(t model.AdeTask, branches []model.AdeTaskBranch) string; taskTitle mirrors labels.ts taskTitle.
+-	localBranch	setup.go:75	s	389f429a8a42	localBranch(inv []porcelain.InventoryRef, short string) (porcelain.InventoryRef, bool)
+-	remoteBranch	setup.go:84	s	43b2d1b28b3c	remoteBranch(inv []porcelain.InventoryRef, short string) (porcelain.InventoryRef, bool)
+-	branchExists	setup.go:95	s	9d7f72120336	branchExists(inv []porcelain.InventoryRef, short string) bool
+-	ensureWorktree	setup.go:112	d	d6beabcf3b66	ensureWorktree(ctx context.Context, rec model.CodeRepo, sb model.AdeTaskBranch, naming newBranchName) (worktreeResult, e
+-	namedWorktree	setup.go:135	s	59c2e03aabeb	namedWorktree(ctx context.Context, entry *gitsession.RepoEntry, rec model.CodeRepo, sb model.AdeTaskBranch, inv []porcel
+-	newBranchWorktree	setup.go:170	s	27e66ede081e	newBranchWorktree(ctx context.Context, entry *gitsession.RepoEntry, rec model.CodeRepo, sb model.AdeTaskBranch, naming n
+-	registeredWorktree	setup.go:193	s	f954744282af	registeredWorktree(ctx context.Context, entry *gitsession.RepoEntry, path string) bool
+-	claimBranchName	setup.go:210	d	2c2b6e445339	claimBranchName(sb model.AdeTaskBranch, n newBranchName, inv []porcelain.InventoryRef) (string, error); claimBranchName
+-	branchNameErr	setup.go:239	s	6c4ce6530720	branchNameErr(err error, name string) error
+-	newBranchBase	setup.go:248	d	9fd78fbdfb7f	newBranchBase(ctx context.Context, entry *gitsession.RepoEntry, sb model.AdeTaskBranch) (full, display, refusal string,;
+-	startPoint	setup.go:271	d	10003ba4466f	startPoint(ctx context.Context, entry *gitsession.RepoEntry, sb model.AdeTaskBranch) (string, error); startPoint is the
+-	addWorktree	setup.go:282	s	232fe6473a92	addWorktree(ctx context.Context, entry *gitsession.RepoEntry, req gitsession.OpRequest) error
+-	worktreeOf	setup.go:299	d	c796b1f8da5b	worktreeOf(ctx context.Context, sb model.AdeTaskBranch) (string, error); worktreeOf is where the row's branch is checked
+-	setupReadyOf	setup.go:304	s	b91cbe74b44d	setupReadyOf(worktree string, s *model.AdeWorktreeSetup) bool
+-	startSetup	setup.go:313	d	e84237085b67	startSetup(rec model.CodeRepo, sb model.AdeTaskBranch, name, path string, onReady func(branchID string)) error; startSet
+-	claimSetup	setup.go:373	s	a97e79697a59	claimSetup(branchID string) (context.Context, func(), bool)
+-	refSetupScript	setup.go:391	d	2b12665f3554	refSetupScript(sb model.AdeTaskBranch, path string, ref *model.ScriptRef) (setupScript, error); refSetupScript resolves
+-	runSetup	setup.go:410	s	a96534210bec	runSetup(ctx context.Context, rec model.CodeRepo, sb model.AdeTaskBranch, name, path string, script setupScript, timeout
+-	recordSetupFailure	setup.go:478	d	0bd3f54b81bb	recordSetupFailure(sb model.AdeTaskBranch, note string); recordSetupFailure stores a setup that failed before the script
+-	planSmartStep	smartstep.go:34	d	988b6fd55e4a	planSmartStep(tc *taskCtx, sb model.AdeTaskBranch, path string, def stepDef) (*smartStep, error); planSmartStep resolves
+-	smartStepOf	smartstep.go:68	d	810f8c7d9140	smartStepOf(tc *taskCtx, stepID string) bool; smartStepOf reports whether step stepID runs a smart script; its runs hand
+-	secretParams	smartstep.go:82	d	2f2f1b281f45	secretParams(script scripts.CustomScript, given map[string][]string, file string) (map[string][]string, error); secretPa
+-	mcpNames	smartstep.go:119	s	40316999f950	mcpNames() []string
+-	checkMCP	smartstep.go:129	d	74bfeff70e91	checkMCP(ctx context.Context, src agentcfg.ServerSource, agent harness.Provider, home string) error; checkMCP fails with
+-	spec	smartstep.go:144	s	e8e0df14fac5	spec(agent harness.Provider, base harness.HeadlessSpec, space bool) harness.HeadlessSpec
+-	smartOutcome	smartstep.go:161	d	9da9f9e80c4f	smartOutcome(an runoutcome.Agent, runID string, exit harness.Exit, runErr error, res *harness.Result, step *smartStep, r
+-	workflowSecretParam	smartstep.go:181	d	3a52783f1755	workflowSecretParam(wf *adewire.Workflow) (step, param string); workflowSecretParam names the first secret param a smart
+-	stageSessions	stagesessions.go:12	d	14a73bb3a1e5	stageSessions(taskID, from, to string) ([]model.AdeSession, error); stageSessions lists the running interactive sessions
+-	closeStageSessionsLocked	stagesessions.go:32	d	7db5471898cc	closeStageSessionsLocked(taskID, from, to string) error; closeStageSessionsLocked closes a move's stage sessions, skippi
+-	stageValues	stagesettings.go:14	d	b8f28312b1a8	stageValues(settings map[string]map[string]string, agent harness.Provider) harness.StageValues; stageValues are the step
+-	stepSettingsOf	stagesettings.go:32	d	ae1204041269	stepSettingsOf(tc *taskCtx, stepID string) map[string]map[string]string; stepSettingsOf are a step's settings; nil if no
+-	stepAgentOf	stagesettings.go:45	d	1e1338799cf5	stepAgentOf(tc *taskCtx, stepID string) string; stepAgentOf is a step's agent id; "" means the Agent setting.
+-	stageCatalog	stagesettings.go:58	d	ac9fcd5e1205	stageCatalog() []adewire.StageSettingSpec; stageCatalog lists every stage setting the registered providers take, copy re
+-	markStateDirty	statefile.go:163	d	8fb920e61ca0	markStateDirty(taskID string, touch bool); markStateDirty schedules a rewrite; touch marks agent activity, which keeps t
+-	markStateFor	statefile.go:203	d	38c4042ae599	markStateFor(ch adewire.BoardChangedEvent); markStateFor is the board trigger: the named tasks' writers, or every live w
+-	markAllStateDirty	statefile.go:213	s	c858f27cd59c	markAllStateDirty()
+-	agentLive	statefile.go:227	d	c9fcb98b4769	agentLive(taskID string) bool; agentLive reports whether the task has a running session or run; true on lookup error.
+-	runStateWriter	statefile.go:235	s	fe65e1ca2035	runStateWriter(taskID string, w *stateWriter)
+-	writeStateNow	statefile.go:286	d	cd41637d2f8d	writeStateNow(taskID string); writeStateNow writes state.yaml before returning, so the file exists when an agent starts.
+-	stateWriterOf	statefile.go:298	s	33fe5268ae4f	stateWriterOf(taskID string) *stateWriter
+-	writeState	statefile.go:306	d	5be49bfc7fc1	writeState(taskID string, w *stateWriter); writeState renders and writes the file when its body changed; one task's call
+-	writeStateLocked	statefile.go:315	s	67ae2869a85e	writeStateLocked(df *detailsFiles, taskID string, w *stateWriter) error
+-	writeArchivedState	statefile.go:350	s	f35dc38f1a0d	writeArchivedState(taskID string)
+-	diskRev	statefile.go:393	s	349e625ef341	diskRev(ctx context.Context, taskID string) int
+-	writeKira	statefile.go:410	s	6a1b11da414e	writeKira(ctx context.Context, taskID, rel string, kind taskfiles.Kind, data []byte) error
+-	setKira	statefile.go:429	s	9176d549f319	setKira(taskID, rel string, data []byte)
+-	kiraBytes	statefile.go:442	s	2a82d62414da	kiraBytes(taskID, rel string) []byte
+-	sharedAttach	statefile.go:449	s	08dfda6fd633	sharedAttach() *attachCache
+-	renderState	statefile.go:459	s	725a3e89e8d3	renderState(ctx context.Context, taskID string) (stateDoc, error)
+-	stateStepOf	statefile.go:517	s	6a275cc96164	stateStepOf(tc *taskCtx) stateStep
+-	setupOfInfo	statefile.go:536	s	dc9fc4f64327	setupOfInfo(s agentmcp.SetupInfo) *stateSetup
+-	runStatus	statefile.go:548	s	df871d3ca581	runStatus(state string) string
+-	outcomeText	statefile.go:560	s	d53dba04a20a	outcomeText(o any) string
+-	stateChain	statefile.go:571	s	7b2218d6ea87	stateChain(tc *taskCtx) (*stateChain, error)
+-	stateChildren	statefile.go:595	s	1b8b214c2a47	stateChildren(children []model.AdeTask) ([]stateChild, error)
+-	childStep	statefile.go:635	s	7aeedc5b8d88	childStep(t model.AdeTask, facts spaceFacts, runs []model.AdeRun) (step string, finished bool)
+-	statePending	statefile.go:657	s	3a1687673750	statePending(taskID string) []statePending
+-	cmpString	statefile.go:683	s	4294788a6061	cmpString(a, b string) int
+-	taskYAML	statefile.go:693	s	a482cc0e5c1d	taskYAML(tc *taskCtx) []byte
+-	stateBoard	statewriter_test.go:16	d	4775dd09eca7	stateBoard(t *testing.T) (*boardHarness, string); stateBoard is a board harness with the task file layer on and one task
+-	hasWriter	statewriter_test.go:27	s	4ae377f34e24	hasWriter(b *TaskBoard, id string) bool
+-	eventually	statewriter_test.go:29	s	3593360ec26d	eventually(t *testing.T, what string, ok func() bool)
+-	TestStateWriterIdleKeepsLiveAgent	statewriter_test.go:41	d	a26d2f9c71b6	TestStateWriterIdleKeepsLiveAgent(t *testing.T); An idle writer stays while a session runs and leaves once the agent sto
+-	TestArchiveWaitsForInFlightRender	statewriter_test.go:65	d	1cabd574f10f	TestArchiveWaitsForInFlightRender(t *testing.T); An archive waits for a render in flight, so the final file is the archi
+-	resolveStepStatus	status.go:15	d	aff520252c04	resolveStepStatus(set []model.AdeTaskStatus, defaults model.AdeStatusDefaults, step adewire.WorkflowStep) string; resolv
+-	notStarted	status.go:26	d	fbb20fdc7630	notStarted(tc *taskCtx, plan []stepView) bool; notStarted: the task sits at its first non-skipped step, nothing run in t
+-	statusKey	status.go:37	d	8a17430225a4	statusKey(tc *taskCtx) (key string, ok bool); statusKey names the status-showing workflow position: "done" when finished
+-	syncStatus	status.go:70	d	45664c498cef	syncStatus(taskID string); syncStatus applies the status of the task's workflow position when it changed since the last
+-	loadStatusConfig	status.go:77	s	8236f7da44f0	loadStatusConfig() (statusConfig, error)
+-	syncStatusWith	status.go:89	s	1cc8c8c8afb0	syncStatusWith(taskID string, cfg *statusConfig)
+-	OnTUIStarted	status.go:131	d	7399808f8262	OnTUIStarted(taskID string); OnTUIStarted is Tracker.OnStarted's target: a first session of a task counts as started.
+-	SaveStatuses	status.go:140	d	da7b1fe17685	SaveStatuses(_ context.Context, args adewire.SaveStatusesArgs) (adewire.SaveStatusesResult, error); SaveStatuses rewrite
+-	toWireStatuses	status.go:154	s	1454abf680bc	toWireStatuses(set []model.AdeTaskStatus) []adewire.TaskStatusDef
+-	toWireDefaults	status.go:162	s	400a4b6deed9	toWireDefaults(d model.AdeStatusDefaults) adewire.StatusDefaults
+-	steps	steplib.go:14	d	8a1ae75f4b53	steps() (*adeflow.StepLibrary, error); steps is the library the workflows reader resolves against.
+-	startStepLibrary	steplib.go:22	d	54e9a1f8afdc	startStepLibrary(); startStepLibrary writes the library's AGENTS.md and watches its folder.
+-	stepUsers	steplib.go:41	d	39230e8241c2	stepUsers() map[string][]string; stepUsers returns sorted ids of workflows referencing each library step.
+-	stepList	steplib.go:50	d	c97c8a92f87c	stepList() []adewire.StepEntry; stepList lists the library with referencing workflows.
+-	stepSecretParam	steplib.go:58	s	b455cbeb8018	stepSecretParam(step adewire.WorkflowStep) error
+-	withStepUsage	steplib.go:65	s	815d848af939	withStepUsage(e adewire.StepEntry) adewire.StepEntry
+-	StepYaml	steplib.go:73	d	ef6c8d182374	StepYaml(_ context.Context, file string) (adewire.StepYaml, error); StepYaml returns one library file's raw text.
+-	ValidateStepYaml	steplib.go:83	d	a5d7c4f5d4e3	ValidateStepYaml(_ context.Context, src string) adewire.StepValidation; ValidateStepYaml parses text without touching di
+-	SaveStep	steplib.go:95	d	5b90a046d504	SaveStep(_ context.Context, args adewire.SaveStepArgs) (adewire.StepEntry, error); SaveStep rewrites a library file from
+-	SaveStepYaml	steplib.go:111	d	76666f548865	SaveStepYaml(_ context.Context, args adewire.SaveStepYamlArgs) (adewire.StepEntry, error); SaveStepYaml writes text as g
+-	NewStep	steplib.go:125	d	4a492e9fe7e1	NewStep(_ context.Context, args adewire.NewStepArgs) (adewire.StepEntry, error); NewStep creates a library step, or save
+-	DeleteStep	steplib.go:144	d	05d7d3258dfc	DeleteStep(_ context.Context, args adewire.DeleteStepArgs) error; DeleteStep removes a library file no workflow referenc
+-	manual	steps.go:37	s	0cf278612924	manual() bool
+-	workflowSteps	steps.go:39	s	79bb05f55bd6	workflowSteps(wf adewire.Workflow) []stepDef
+-	firstStep	steps.go:70	s	3925254745ec	firstStep(wf adewire.Workflow) (int, bool)

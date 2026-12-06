@@ -1,0 +1,10 @@
+# dir packages/workbench/src/automations/smart
+#f SmartBadge.vue 69ed287622b0
+#f smartSettings.ts ac663b594913
+-	SmartBadge	SmartBadge.vue:1	s	9c6ffbb70002	component SmartBadge
+-	defaultSmart	smartSettings.ts:11	d	e000eedd7a68	defaultSmart(model: string): SmartSettings; A new smart script's settings; `model` is the active provider's default alia
+-	orderedTools	smartSettings.ts:24	d	0c0f215c9b3f	orderedTools(tools: readonly string[]): string[]; The ticked built-ins in the order the picker lists them.
+-	allowedToolsOf	smartSettings.ts:30	d	ef084475c5ac	allowedToolsOf(s: SmartSettings): string[]; The `--allowedTools` words a smart script grants, as the run passes them (in
+-	varsUsed	smartSettings.ts:47	d	94344cdeddcc	varsUsed(prompt: string): string[]; Distinct `{name}` placeholders of a prompt, in order of first use.
+-	isBuiltinVar	smartSettings.ts:56	s	bf6fde742a0b	isBuiltinVar(name: string): boolean
+-	withMcp	smartSettings.ts:60	s	3bcbd6190541	withMcp( mcp: readonly McpChoice[], server: string, tools: string[], allTools: boolean, ): McpChoice[]

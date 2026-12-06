@@ -1,0 +1,18 @@
+# dir apps/kira-space/frontend/src/ade/v2/repos
+#f AdeReposPage.vue 456a817107d8
+-	AdeReposPage	AdeReposPage.vue:1	s	1faf6009676c	component AdeReposPage
+-	hasProblem	AdeReposPage.vue:68	s	aeeed103bfc8	hasProblem(id: string)
+-	nickOf	AdeReposPage.vue:69	s	6d551e3079e8	nickOf(id: string)
+-	pickOtherFile	AdeReposPage.vue:83	s	192f6f429d18	pickOtherFile(file: string): Promise<void>
+-	measure	AdeReposPage.vue:111	s	85348cfc5101	measure(el: unknown): void
+-	run	AdeReposPage.vue:137	s	44afce8cb190	run(task: () => Promise<void>): Promise<void>
+-	onImport	AdeReposPage.vue:142	s	3dbd71b5f8ca	onImport()
+-	onAddFolder	AdeReposPage.vue:144	s	90d070fbe4a6	onAddFolder()
+-	onWatch	AdeReposPage.vue:152	s	f3d9ed2ca65e	onWatch(path: string, watch: boolean)
+-	onRemoveFolder	AdeReposPage.vue:155	s	93a3c3e81027	onRemoveFolder(path: string)
+-	onHideFolder	AdeReposPage.vue:158	s	674e48496e28	onHideFolder(path: string, hidden: boolean)
+-	onHideRepo	AdeReposPage.vue:161	s	2ca5ba3d263a	onHideRepo(id: string, hidden: boolean)
+-	onRemoveRepo	AdeReposPage.vue:164	s	33b9abbddfda	onRemoveRepo(id: string, name: string)
+-	parentDir	AdeReposPage.vue:167	s	0e23ab435bd0	parentDir(root: string): string
+-	baseName	AdeReposPage.vue:173	s	f44de0a03c16	baseName(path: string): string
+-	repoRowClass	AdeReposPage.vue:182	s	3b43de8ccfcb	repoRowClass(r: { id: string; hidden: boolean; color: string }): string

@@ -1,0 +1,39 @@
+# dir apps/kira-space/frontend/src/studio/editor
+#f MonacoHost.vue b9b393ca688d
+#f chunkedText.ts 0a216fdd22cd
+#f completion.ts 6392b009856b
+#f diagnostics.ts 56957db02634
+#f findRanges.ts b3ab9383410d
+#f hoverInfo.ts 1108c9ecebd3
+#f searchPattern.ts 57e613f5d04f
+-	MonacoHost	MonacoHost.vue:1	s	855866732200	component MonacoHost
+-	cancelFill	MonacoHost.vue:100	s	1aef26f39ac9	cancelFill(): void
+-	resolveWordWrap	MonacoHost.vue:121	s	13052c799eb8	resolveWordWrap(): 'on' | 'off'
+-	attachWrapOnType	MonacoHost.vue:141	d	aaf0f25e1eb5	attachWrapOnType(ed: StandaloneCodeEditor, m: TextModel): MonacoDisposable; Select All, Undo and Redo use `EditorOrNativ
+-	kindFor	MonacoHost.vue:193	s	ffe4898bdd1f	kindFor(m: MonacoModule, type?: EditorCompletionKind): CompletionItemKind
+-	languageId	MonacoHost.vue:213	s	7ab638c0c299	languageId(): string
+-	hasCompletion	MonacoHost.vue:217	s	f9c1a958f4c6	hasCompletion(): boolean
+-	wordBasedSuggestions	MonacoHost.vue:223	d	2426edff7a57	wordBasedSuggestions(): 'off' | undefined; Word-based suggestions stay off when completion is this host's own: with `aut
+-	buildCompletionProvider	MonacoHost.vue:229	d	a02d27d48f64	buildCompletionProvider(m: MonacoModule): CompletionItemProvider; Model-scoped (empty for any other model): Monaco's pro
+-	toSuggestions	MonacoHost.vue:242	s	f03778b2bee2	toSuggestions(result: EditorCompletionResult)
+-	buildHoverProvider	MonacoHost.vue:275	s	a5eaa0e68fe4	buildHoverProvider(): HoverProvider
+-	registerProviders	MonacoHost.vue:308	s	3f3e98db21c8	registerProviders(m: MonacoModule, id: string): void
+-	repaintRanges	MonacoHost.vue:324	s	956d5deda3c2	repaintRanges(): void
+-	scheduleLint	MonacoHost.vue:376	s	5dd2374928e6	scheduleLint(m: MonacoModule): void
+-	applyBaseOptions	MonacoHost.vue:385	s	480bce2e3499	applyBaseOptions(): ConstructionOptions
+-	finishFill	MonacoHost.vue:435	s	660065619d10	finishFill(m: TextModel, doc: string): void
+-	fillModel	MonacoHost.vue:446	d	215de79571ae	fillModel(doc: string, onFirstContent?: () => void): Promise<void>; Replaces the model's content with `doc`.
+-	updateDebugHook	MonacoHost.vue:576	d	e7ae36b89278	updateDebugHook(): void; tests/ui text-reading seam: Monaco virtualises `.view-lines`, so a full read needs the model.
+-	applyExternalDoc	MonacoHost.vue:634	d	bea27dd94330	applyExternalDoc(doc: string): void; `doc` is a string, so an equal value triggers no watcher and the editor keeps text
+-	isHighSurrogate	chunkedText.ts:7	s	f972ea22a539	isHighSurrogate(c: number): boolean
+-	textChunks	chunkedText.ts:10	d	2b4239497adb	textChunks(text: string, opts: TextChunkOptions): Generator<string>; Splits `text` into consecutive slices; concatenatin
+-	nextFrame	chunkedText.ts:37	s	2215e5fe3c04	nextFrame(): Promise<void>
+-	pumpChunks	chunkedText.ts:43	d	fc4b57e399cd	pumpChunks( chunks: Iterable<string>, apply: (chunk: string, index: number) => void, opts: PumpOptions = {}, ): Promise<
+-	optionsKey	findRanges.ts:29	d	189745f93c09	optionsKey(query: string, o: FindOptions): string; Options half of the cache key; `doc` compares by reference, never con
+-	matchPositions	findRanges.ts:33	s	5e20cf20b2e6	matchPositions(doc: string, query: string, o: FindOptions): readonly MatchPosition[]
+-	findQueryIsInvalid	findRanges.ts:66	d	73a2fc1e33e2	findQueryIsInvalid( query: string, options: FindOptions = DEFAULT_FIND_OPTIONS, ): boolean; True when `query` cannot com
+-	findRanges	findRanges.ts:83	d	d39aa69eb2c7	findRanges( doc: string, query: string, currentIndex?: number, options: FindOptions = DEFAULT_FIND_OPTIONS, ): readonly;
+-	escapeMarkdownSyntaxTokens	hoverInfo.ts:22	s	20d0c9379a91	escapeMarkdownSyntaxTokens(text: string): string
+-	fenceMarkdownValue	hoverInfo.ts:28	d	5512498587f0	fenceMarkdownValue(value: string): string; A fixed triple-backtick fence let a value containing triple backticks close i
+-	escapeRegExp	searchPattern.ts:11	s	644cb8d53ad4	escapeRegExp(text: string): string
+-	compileSearchPattern	searchPattern.ts:19	d	25ccb6771083	compileSearchPattern(text: string, o: SearchPatternOptions): RegExp; Throws SyntaxError synchronously on an invalid rege

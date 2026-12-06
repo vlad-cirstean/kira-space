@@ -1,0 +1,16 @@
+# dir apps/kira-space/internal/imageclip
+#f imageclip.go 1bccc59de678
+#f imageclip_darwin.go 022f30025926
+#f imageclip_darwin_test.go a84b11e40bd2
+#f imageclip_other.go ab827b3e08e2
+#f readback_darwin.go 1d0e1f71351b
+-	New	imageclip.go:11	d	fc2a07b5b118	New(invoke func(func())) *Clipboard; New returns a Clipboard; production passes application.InvokeSync, tests may call d
+-	MultiImage	imageclip_darwin.go:62	d	b2865227b90a	MultiImage() bool; MultiImage reports whether NSPasteboard is available; probed once, on the main thread.
+-	WriteImages	imageclip_darwin.go:70	d	fd6f4a68fac1	WriteImages(paths []string) error; WriteImages puts one item per PNG path on the general pasteboard, in order.
+-	writeImagesTo	imageclip_darwin.go:75	d	8bf417f10ff0	writeImagesTo(name string, paths []string) error; writeImagesTo writes to the named pasteboard; "" is the general one.
+-	writePNG	imageclip_darwin_test.go:19	s	5089bd6e739a	writePNG(t *testing.T, dir, name string, shade uint8) string
+-	TestWriteImagesPrivatePasteboard	imageclip_darwin_test.go:35	d	21b2ee8235be	TestWriteImagesPrivatePasteboard(t *testing.T); Only check of the native write, on real AppKit.
+-	MultiImage	imageclip_other.go:11	d	4566fd779dcb	MultiImage() bool; MultiImage reports false: no platform here holds several images.
+-	WriteImages	imageclip_other.go:14	d	9f64aef3150a	WriteImages([]string) error; WriteImages is unsupported here.
+-	readPasteboard	readback_darwin.go:62	s	eab64baf852e	readPasteboard(name string) []pasteItem
+-	releasePasteboard	readback_darwin.go:81	s	4a61c28c8113	releasePasteboard(name string)

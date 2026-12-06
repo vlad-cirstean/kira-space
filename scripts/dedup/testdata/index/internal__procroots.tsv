@@ -1,0 +1,4 @@
+# dir internal/procroots
+#f procroots.go 98f20230a0b3
+-	Track	procroots.go:19	d	f3118026d2b1	Track(pid int) (untrack func()); Track registers pid as a root until the returned func runs; ref-counted per pid, and th
+-	Roots	procroots.go:39	d	1a00375c9dca	Roots() []int32; Roots returns a snapshot of the tracked root pids, in no particular order.

@@ -1,0 +1,9 @@
+# dir internal/agentsandbox/sandboxtest
+#f fake.go 830ad24f2d44
+-	Support	fake.go:29	s	c7f660dd4241	Support() agentsandbox.Support
+-	Prepare	fake.go:36	s	879a28c61bfa	Prepare(p agentsandbox.Policy, rt agentsandbox.Runtime) (agentsandbox.Prepared, error)
+-	Release	fake.go:65	d	0eb050b9bf96	Release(string); Release is a no-op: the fake registers nothing per run.
+-	Watch	fake.go:67	s	7bea0c21bf98	Watch(pid int, runID string, on func(agentsandbox.Denial)) func()
+-	Inject	fake.go:82	d	ef0a19839a13	Inject(runID string, d agentsandbox.Denial) bool; Inject reports a denial on a watched run; it reports false when the ru
+-	WatchedRun	fake.go:97	s	812efd85ec29	WatchedRun() string
+-	Policies	fake.go:106	s	43129046de32	Policies() []agentsandbox.Policy

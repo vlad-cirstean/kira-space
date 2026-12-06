@@ -1,0 +1,82 @@
+# dir packages/git-core/src/graph
+#f colors.ts ebb0a5e9c852
+#f displayOrder.spec.ts 7b0bff1d4548
+#f displayOrder.ts 6974e599d319
+#f edges.ts 3eedd1dd0389
+#f lanes.spec.ts c780c2756a5c
+#f lanes.ts 87fee698ecc6
+#f layout.ts 079ffeb562d2
+#f rowPlan.spec.ts c8ed19ddac18
+#f rowPlan.ts 6dadb057f4ac
+#f types.ts b1a936e20e54
+-	initialColorState	colors.ts:6	s	a29bbe3d1071	initialColorState(paletteSize: number = DEFAULT_PALETTE_SIZE): ColorState
+-	allocateColor	colors.ts:14	d	20d39d17d8c7	allocateColor(state: ColorState, neighbours: readonly number[]): number; Bounded by `paletteSize` iterations, so size 1
+-	advanceColorState	colors.ts:30	d	808766a57e04	advanceColorState(state: ColorState, color: number): ColorState; The state to carry forward after `allocateColor` return
+-	inputOf	displayOrder.spec.ts:11	d	4cdad24bac7b	inputOf(parents: readonly (readonly number[])[]): LayoutInput; Chain, stack and readiness rules interact, and the paging
+-	unresolvedSha	displayOrder.spec.ts:28	s	946db9dc078c	unresolvedSha(row: number)
+-	order	displayOrder.spec.ts:29	s	9347f415f7bd	order(parents: readonly (readonly number[])[])
+-	sha	displayOrder.spec.ts:63	s	e9cc5975f949	sha(row: number)
+-	planOf	displayOrder.spec.ts:72	s	5140e9522016	planOf(store: CommitStore)
+-	rand	displayOrder.spec.ts:94	s	a693d892bcc5	rand()
+-	firstParentRowOf	displayOrder.ts:17	s	1490aea4f7e0	firstParentRowOf(input: LayoutInput, row: number): number
+-	buildChains	displayOrder.ts:22	s	8115890266c6	buildChains(input: LayoutInput, childCount: Int32Array): Chains
+-	forkKeys	displayOrder.ts:49	d	5b377977e70e	forkKeys( input: LayoutInput, chains: Chains, firstParentSha: (row: number) => string | undefined, ): { chainKey: Int32A
+-	localTopoOrder	displayOrder.ts:78	d	5e721ff13d55	localTopoOrder( input: LayoutInput, firstParentSha: (row: number) => string | undefined, ): Int32Array; `firstParentSha(
+-	EdgeBuffer	edges.ts:32	d	25bc7c6eaa5e	One chunk's edges.
+-	constructor	edges.ts:41	s	82414daaceb9	constructor(startGlobalIndex: number)
+-	append	edges.ts:49	d	13a3bcbbf98a	append(fromRow: number, toRow: number, fromLane: number, toLane: number, color: number): number; Appends one edge; `from
+-	patchTarget	edges.ts:80	d	87d2a0b1e759	patchTarget(globalEdgeIndex: number, toRow: number): void; Resolves an `UNRESOLVED_ROW` target in place or via a `#patch
+-	patchConvergence	edges.ts:101	d	775922655efb	patchConvergence(globalEdgeIndex: number, toLane: number): void; Counterpart of `patchTarget`: converges a lane into `to
+-	count	edges.ts:115	s	9f429de1682f	count(): number
+-	nextGlobalIndex	edges.ts:119	s	272fc9e5a7ef	nextGlobalIndex(): number
+-	maxEdgeSpan	edges.ts:123	s	45520e77e1c4	maxEdgeSpan(): number
+-	build	edges.ts:131	d	a50f15710cfd	build(from: number, to: number): BuiltEdges; Builds the CSR index and trims every buffer to its appended length; `edgeIn
+-	edgeAt	lanes.spec.ts:32	d	9e06e911fef1	edgeAt(edges: Uint32Array, localIndex: number); The canonical `feature` off `main`: feature's oldest commit (row 3) and
+-	freshFrontier	lanes.ts:31	s	c3ffa9d27003	freshFrontier(): LayoutFrontier
+-	toMutable	lanes.ts:57	s	83397daab451	toMutable(frontier: LayoutFrontier | undefined): MutableState
+-	neighbourColorsOf	lanes.ts:69	s	45c67187a073	neighbourColorsOf(state: MutableState, lane: number): number[]
+-	findExpectingLane	lanes.ts:80	s	346f76cfb76c	findExpectingLane(state: MutableState, row: number, skip: number | undefined): number
+-	allocateLane	lanes.ts:92	d	25465f0e867e	allocateLane(state: MutableState): number; Allocates a lane for a new claim: the leftmost `LANE_EMPTY` slot, else a fres
+-	assignColor	lanes.ts:104	s	4e3dcab4dd89	assignColor(state: MutableState, lane: number): number
+-	assignLanes	lanes.ts:112	d	613280224106	assignLanes( input: LayoutInput, frontier: LayoutFrontier | undefined, ): LaneAssignment; The forward pass over `input.f
+-	layoutAppend	layout.ts:13	s	53e155bb5240	layoutAppend(input: LayoutInput, frontier?: LayoutFrontier): LayoutAppendResult
+-	layoutTransferList	layout.ts:52	d	7c79071b7d3f	layoutTransferList(chunk: LayoutChunk): ArrayBuffer[]; Each `ArrayBuffer` behind `chunk`'s arrays, once, for `postMessag
+-	sha	rowPlan.spec.ts:5	s	43a020006224	sha(n: number): string
+-	commit	rowPlan.spec.ts:9	s	85de7abcbbb5	commit(n: number, parents: number[])
+-	tip	rowPlan.spec.ts:20	s	ff312a0bf5c5	tip(n: number, key: string, label = key): TipRef
+-	records	rowPlan.spec.ts:28	d	248942972ae8	records(); `main` (checked out, tip row 0) chains 0, 1, 3 (row 3 the shared root).
+-	tips	rowPlan.spec.ts:31	s	d300e7858a0c	tips(): TipRef[]
+-	records	rowPlan.spec.ts:110	d	d19832c2165d	records(); `main` chains 0, 1, 7; `feature` chains 2 to 7.
+-	tips	rowPlan.spec.ts:122	s	d300e7858a0c	tips(): TipRef[]
+-	interleaved	rowPlan.spec.ts:237	d	6e05ac4c3fac	interleaved(r1: number, r2: number); Branch B's rows form two runs (`r1`, `r2`) split by 3-row runs of C, which forks el
+-	kindsOf	rowPlan.spec.ts:260	s	f6c7f49cb1fd	kindsOf(plan: ReturnType<typeof buildRowPlan>)
+-	records	rowPlan.spec.ts:316	d	d19832c2165d	records(); `main` (tip row 0): 0, 1, 7 (shared root).
+-	tips	rowPlan.spec.ts:328	s	d300e7858a0c	tips(): TipRef[]
+-	records	rowPlan.spec.ts:367	s	15a9b99cb986	records()
+-	tips	rowPlan.spec.ts:370	s	021af123bde0	tips(): TipRef[]
+-	entryAt	rowPlan.ts:57	s	3dcf92fde555	entryAt(displayRow: number): RowPlanEntry
+-	storeRowAt	rowPlan.ts:58	s	56dcc845dfc4	storeRowAt(displayRow: number): number
+-	displayRowOf	rowPlan.ts:63	d	1e3d5cd0c18a	displayRowOf(storeRow: number): number; `-1` when `storeRow` is hidden in a placeholder or outside `[0, storeLength)`; c
+-	containingDisplayRow	rowPlan.ts:68	d	1e3d5cd0c18a	containingDisplayRow(storeRow: number): number; The row showing `storeRow`: itself if visible, else the placeholder hidi
+-	groupKeyAt	rowPlan.ts:69	s	a55ad4fa3ad2	groupKeyAt(displayRow: number): string
+-	RowPlanImpl	rowPlan.ts:89	s	eaae04b4cb6e	class RowPlanImpl
+-	constructor	rowPlan.ts:98	s	65e08c23ff9d	constructor( entries: readonly RowPlanEntry[], storeRowToDisplayRow: Int32Array, storeRowToContainingDisplayRow: Int32Ar
+-	entryAt	rowPlan.ts:114	s	8c293f12f0f3	entryAt(displayRow: number): RowPlanEntry
+-	storeRowAt	rowPlan.ts:120	s	ffa4d5a8b953	storeRowAt(displayRow: number): number
+-	displayRowOf	rowPlan.ts:124	s	f18365decca6	displayRowOf(storeRow: number): number
+-	containingDisplayRow	rowPlan.ts:129	s	d7dbb285b868	containingDisplayRow(storeRow: number): number
+-	groupKeyAt	rowPlan.ts:137	s	eaed4c694a08	groupKeyAt(displayRow: number): string
+-	identityRowPlan	rowPlan.ts:146	d	89ca3a29ddc4	identityRowPlan(rowCount: number, revision = 0): RowPlan; The plan with no tips yet and for collapse off: one entry per
+-	IdentityRowPlan	rowPlan.ts:150	s	d3b128cc3c2c	class IdentityRowPlan
+-	constructor	rowPlan.ts:155	s	121c2f0d4cc9	constructor(rowCount: number, revision: number)
+-	entryAt	rowPlan.ts:161	s	7ef6352707ad	entryAt(displayRow: number): RowPlanEntry
+-	storeRowAt	rowPlan.ts:169	s	e87d3ae3c8af	storeRowAt(displayRow: number): number
+-	displayRowOf	rowPlan.ts:177	s	6a1f5f5eeefe	displayRowOf(storeRow: number): number
+-	containingDisplayRow	rowPlan.ts:182	s	dd9bf4c1f8f9	containingDisplayRow(storeRow: number): number
+-	groupKeyAt	rowPlan.ts:190	s	f848be175acb	groupKeyAt(displayRow: number): string
+-	rankTips	rowPlan.ts:200	d	865fdf481797	rankTips(tips: readonly TipRef[]): Map<string, number>; First tip wins a shared sha (a branch and a tag on one commit);
+-	assignRowRanks	rowPlan.ts:210	d	ac34af3090c7	assignRowRanks( store: CommitStore, tipRankBySha: ReadonlyMap<string, number>, otherRank: number, rowCount: number, ): I
+-	collapseRuns	rowPlan.ts:259	d	aa9f536597a8	collapseRuns( order: Int32Array, rank: Int32Array, groupKeyByIndex: readonly string[], options: RowPlanOptions, rowCount
+-	pushCommit	rowPlan.ts:270	s	011684d1f25d	pushCommit(row: number, groupIndex: number)
+-	buildRowPlan	rowPlan.ts:317	d	78d6a9c2705d	buildRowPlan( store: CommitStore, tips: readonly TipRef[], options: RowPlanOptions, ): RowPlan; Builds the `RowPlan` aga
+-	projectLayoutInput	rowPlan.ts:359	d	6afbc4b8aa82	projectLayoutInput(plan: RowPlan, base: LayoutInput): LayoutInput; Re-expresses `base` as a `LayoutInput` in display-row

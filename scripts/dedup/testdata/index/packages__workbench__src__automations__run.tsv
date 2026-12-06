@@ -1,0 +1,25 @@
+# dir packages/workbench/src/automations/run
+#f AdeContextFields.vue 54b56f77fef7
+#f ParamsForm.vue 4530f6691564
+#f RunPreview.vue 75cfd285e3c9
+#f RunScriptDialog.vue e3c029d296b8
+#f RunScriptDialogHost.vue bdf83c7c64f8
+#f runDialog.ts f6011f5b98ee
+-	AdeContextFields	AdeContextFields.vue:1	s	f14aa35966f5	component AdeContextFields
+-	pickTask	AdeContextFields.vue:42	s	6775749bf26b	pickTask(id: string): void
+-	ParamsForm	ParamsForm.vue:1	s	b9d969a5e3f0	component ParamsForm
+-	isSaved	ParamsForm.vue:25	s	1bf9499fb686	isSaved(p: ScriptParam): boolean
+-	set	ParamsForm.vue:29	s	cca56eb8a4db	set(name: string, next: string[]): void
+-	choices	ParamsForm.vue:33	s	bcad678000dd	choices(p: ScriptParam): string[]
+-	selectItems	ParamsForm.vue:37	s	073c208b88df	selectItems(p: ScriptParam): { value: string; label: string; testid: string }[]
+-	toggle	ParamsForm.vue:45	s	a903d734b01c	toggle(p: ScriptParam, option: string, on: boolean): void
+-	RunPreview	RunPreview.vue:1	s	58885423c001	component RunPreview
+-	envParts	RunPreview.vue:30	s	0a0e8ced53a5	envParts(e: ScriptRunPreview['env'][number]): TextPart[]
+-	RunScriptDialog	RunScriptDialog.vue:1	s	2aabd1087932	component RunScriptDialog
+-	runKey	RunScriptDialog.vue:71	s	02276fa80a86	runKey()
+-	editPrompt	RunScriptDialog.vue:140	s	707e35d7d23b	editPrompt(): void
+-	run	RunScriptDialog.vue:144	s	3d4e6b2f1471	run(): Promise<void>
+-	RunScriptDialogHost	RunScriptDialogHost.vue:1	s	1cabae7236fd	component RunScriptDialogHost
+-	useScriptRunDialogStore	runDialog.ts:18	d	07f7eca10415	useScriptRunDialogStore= defineStore('scriptRunDialog', () => { const request = ref<RunDialogRequest | null>(null); func
+-	open	runDialog.ts:21	s	fb416c6f913d	open(req: RunDialogRequest): void
+-	close	runDialog.ts:25	s	f9830eaca546	close(): void

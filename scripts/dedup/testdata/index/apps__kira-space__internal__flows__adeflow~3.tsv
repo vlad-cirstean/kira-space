@@ -1,0 +1,58 @@
+# dir apps/kira-space/internal/flows/adeflow
+#f taskfiles_test.go 4b84b3fc4408
+#f taskfiles_window_test.go 743bbc49aa3c
+#f taskpanel_test.go 7b81fb7ed1c0
+#f toolnames_test.go 87328ff4fdc4
+#f trackedupdates_test.go d7e08c8b3be4
+#f twowindows_test.go 709cf1e928e9
+#f workflow_editor_test.go 4113951b9464
+#f workflow_switch_test.go 88c57464eee5
+#f workflowfiles_test.go 5f1629bca8ea
+#f workflows_test.go 2f62f456093f
+#f worktreeremove_test.go 7dc5d8aab5b7
+-	TestTaskFiles	taskfiles_test.go:27	s	c2149ccb0dd0	TestTaskFiles(t *testing.T)
+-	TestTaskFileBlame	taskfiles_test.go:152	d	8d4657e7cf9c	TestTaskFileBlame(t *testing.T); Blame of a worktree line: committed lines match git, an edited line answers the zero sh
+-	TestTaskFileBlameMainWorktree	taskfiles_test.go:200	d	cf5e8562e107	TestTaskFileBlameMainWorktree(t *testing.T); A row without a worktree blames its repo's main worktree.
+-	TestTaskFilesMainWorktree	taskfiles_test.go:215	d	9aec8d8a55fb	TestTaskFilesMainWorktree(t *testing.T); A row without a worktree opens its repo's main worktree; a missing main checkou
+-	errMessage	taskfiles_test.go:263	s	2c9e533cdfc2	errMessage(err error) string
+-	waitSearchDone	taskfiles_test.go:272	d	85e5c6982785	waitSearchDone(t *testing.T, app *flowharness.App, window string); waitSearchDone blocks until the window's search pushe
+-	taskSearchHits	taskfiles_test.go:286	d	128934d2a778	taskSearchHits(app *flowharness.App, window string) (hits map[string][]int, done bool, total int); taskSearchHits folds
+-	TestTaskFilesSearch	taskfiles_test.go:305	d	8b8353dce61b	TestTaskFilesSearch(t *testing.T); A search finds matches; a bad regex is refused up front, Cancel and Close end it quie
+-	TestTaskFilesWindow	taskfiles_window_test.go:15	d	15d0b05fd25c	TestTaskFilesWindow(t *testing.T); Backend half of the task Files window; contract ade-task-files: tests/ui/ade-v2-task-
+-	draftOf	taskpanel_test.go:29	s	42a0a5e26187	draftOf(hs []adewire.Handover) (adewire.Handover, bool)
+-	TestTaskPanelOrigins	taskpanel_test.go:38	s	24f805d699f9	TestTaskPanelOrigins(t *testing.T)
+-	toolName	toolnames_test.go:10	d	81d648698652	toolName(t harness.MCPTool) string; toolName is the claude --allowedTools name of a Kira tool.
+-	spaceToolNames	toolnames_test.go:13	d	f613d51dc48c	spaceToolNames() []string; spaceToolNames are the claude names of the Kira Space tools.
+-	orchestratorToolNames	toolnames_test.go:18	d	21cf91393627	orchestratorToolNames() []string; orchestratorToolNames are the claude names of the tools only an orchestrator task carr
+-	trackedUpdates	trackedupdates_test.go:28	s	7eeee7b2257e	trackedUpdates(t *testing.T, app *flowharness.App) []adewire.TrackedUpdate
+-	updateOf	trackedupdates_test.go:37	s	50fe3bc3853c	updateOf(t *testing.T, ups []adewire.TrackedUpdate, kind string) adewire.TrackedUpdate
+-	refresh	trackedupdates_test.go:48	s	6e3bd1d1a2ce	refresh(t *testing.T, app *flowharness.App)
+-	TestTrackedUpdates	trackedupdates_test.go:56	s	8a862dfc5fa2	TestTrackedUpdates(t *testing.T)
+-	TestTrackingSettings	trackedupdates_test.go:147	s	11546efce825	TestTrackingSettings(t *testing.T)
+-	TestTwoWindowsEditOneTask	twowindows_test.go:14	d	73c18cab39cd	TestTwoWindowsEditOneTask(t *testing.T); J-ADE-044: two windows edit one task at once, each field through its own call;
+-	workflowEntry	workflow_editor_test.go:25	s	b3682139a648	workflowEntry(t *testing.T, app *flowharness.App, file string) (adewire.WorkflowEntry, adewire.WorkflowsResult)
+-	badRequest	workflow_editor_test.go:43	s	2eaa7a56f930	badRequest(t *testing.T, err error) string
+-	stepIndex	workflow_editor_test.go:52	s	da0ce3a5168f	stepIndex(t *testing.T, wf adewire.Workflow, id string) int
+-	TestWorkflowReturnToStepThatNeverRuns	workflow_editor_test.go:63	s	b5cbd08104de	TestWorkflowReturnToStepThatNeverRuns(t *testing.T)
+-	manualOf	workflow_editor_test.go:114	d	538ca753fe27	manualOf(s adewire.WorkflowStep) adewire.WorkflowStep; manualOf mirrors the editor's withKind(step, 'manual'): id, name,
+-	TestWorkflowEditorClearsStaleImplementer	workflow_editor_test.go:122	s	463e5f005500	TestWorkflowEditorClearsStaleImplementer(t *testing.T)
+-	TestWorkflowEditorOutsideRepo	workflow_editor_test.go:185	d	a24ef9ad3dd7	TestWorkflowEditorOutsideRepo(t *testing.T); script sandbox and outside-repo steps survive a save and reload; contract a
+-	TestWorkflowEditorManualSandbox	workflow_editor_test.go:236	d	d8f0b71f4736	TestWorkflowEditorManualSandbox(t *testing.T); a manual session step keeps its sandbox through save and reload; off writ
+-	TestWorkflowAuthoredChoicesReachRuns	workflow_switch_test.go:22	d	094d82e1dee0	TestWorkflowAuthoredChoicesReachRuns(t *testing.T); J-WF-010, J-WF-001: what a workflow author chose is what runs, promp
+-	TestWorkflowSwitchKeepsOtherTasksRuns	workflow_switch_test.go:56	d	db3085b2ca07	TestWorkflowSwitchKeepsOtherTasksRuns(t *testing.T); J-WF-010: same id is a no-op, a live run refuses the switch, other
+-	workflowFile	workflow_switch_test.go:117	s	9b25ed5dac1d	workflowFile(t *testing.T, app *flowharness.App, name string) string
+-	TestWorkflowSaveRefusalsKeepLastValid	workflow_switch_test.go:127	d	e1af4047dc1d	TestWorkflowSaveRefusalsKeepLastValid(t *testing.T); J-WF-011, J-WF-001: a broken YAML save is written, the last valid w
+-	TestWorkflowSaveOnStaleBaseRefused	workflow_switch_test.go:167	d	b26b7816c583	TestWorkflowSaveOnStaleBaseRefused(t *testing.T); J-WF-011 step 1-2: a save on an older file hash is refused; the fresh
+-	TestWorkflowEditWhileTaskRuns	workflow_switch_test.go:201	d	61a1e695ed49	TestWorkflowEditWhileTaskRuns(t *testing.T); J-WF-002: a task keeps the workflow it began with, its running step's snaps
+-	lastValidRow	workflowfiles_test.go:17	s	fc2308744586	lastValidRow(t *testing.T, app *flowharness.App, file string) (string, bool)
+-	fileEntry	workflowfiles_test.go:30	s	3823b6614c9b	fileEntry(t *testing.T, app *flowharness.App, file string) (adewire.WorkflowEntry, bool)
+-	waitWorkflowsEvent	workflowfiles_test.go:45	d	3e16676ea535	waitWorkflowsEvent(t *testing.T, app *flowharness.App, mark int); waitWorkflowsEvent waits for the watcher's workflows c
+-	TestWorkflowFilesSync	workflowfiles_test.go:52	d	e8f031dea8b9	TestWorkflowFilesSync(t *testing.T); TestWorkflowFilesSync: an external edit reaches the DB projection and channel, a br
+-	TestWorkflowSaveWritesAtomicallyOnce	workflowfiles_test.go:111	d	04a712de3928	TestWorkflowSaveWritesAtomicallyOnce(t *testing.T); TestWorkflowSaveWritesAtomicallyOnce: an app save leaves no temp fil
+-	TestWorkflowsYaml	workflows_test.go:12	s	e961b7ca36f2	TestWorkflowsYaml(t *testing.T)
+-	agentCreate	worktreeremove_test.go:30	d	f0898fe4124a	agentCreate(t *testing.T, repo, name string) adewire.Branch; agentCreate creates name for the task as the agent does, vi
+-	agentRemove	worktreeremove_test.go:43	d	af6dc0d201e8	agentRemove(t *testing.T, branch string) agentmcp.RemoveWorktreeResult; agentRemove is the agent's worktree.remove for a
+-	refusedRemove	worktreeremove_test.go:52	s	6ad305124da9	refusedRemove(t *testing.T, branch, want string)
+-	newRemoveFixture	worktreeremove_test.go:60	s	b9d0d46d5cf5	newRemoveFixture(t *testing.T, actions []fakeagent.Action, opts ...flowharness.Opt) *brFixture
+-	TestAgentWorktreeRemove	worktreeremove_test.go:65	s	fc7aac24a591	TestAgentWorktreeRemove(t *testing.T)
+-	TestUserWorktreeRemoveNoConfirm	worktreeremove_test.go:210	d	97b542b447ee	TestUserWorktreeRemoveNoConfirm(t *testing.T); The user removes without a confirm dialog: clean goes at once; changes ne

@@ -1,0 +1,4 @@
+# dir apps/kira-space/tests/ipc/clickhouse
+#f clickhouse.fixture.ts 68e56b86c12b
+#f clickhouse.frontend.spec.ts 22660b6cd421
+-	nodePathByName	clickhouse.frontend.spec.ts:16	s	c546c11ccda3	nodePathByName(name: string, kind?: string): string

@@ -1,0 +1,6 @@
+# dir apps/kira-space/frontend/src/studio/workbench
+#f UploadObjectDialog.vue 892bd9c0882c
+-	UploadObjectDialog	UploadObjectDialog.vue:1	s	eef568589505	component UploadObjectDialog
+-	chooseFile	UploadObjectDialog.vue:70	s	43c9e6f91645	chooseFile(): Promise<void>
+-	onClose	UploadObjectDialog.vue:79	s	4f9adc67e31f	onClose(): void
+-	onUpload	UploadObjectDialog.vue:83	s	df6d74aad23f	onUpload(): Promise<void>

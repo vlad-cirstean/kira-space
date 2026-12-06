@@ -1,0 +1,85 @@
+# dir apps/kira-space/internal/flows/appflow
+#f appinfo_test.go 58eebeb68dcc
+#f clitools_test.go 5454f24dc228
+#f doc.go 254daa8c2bad
+#f filehandlers_test.go a0d8e228a809
+#f helpers_test.go 971cb14e8b73
+#f keepawake_test.go a0bfbb3bbdca
+#f layout_test.go f7d88d5641ec
+#f main_test.go 6901e4a9e31b
+#f metrics_test.go 1d0edb8192be
+#f misc_test.go 4ddde765096a
+#f ops_test.go 22e4982b1fab
+#f quit_test.go 4cafd6b17fa5
+#f settings_legacy_test.go a702b0994938
+#f settings_test.go 2d70da43bd5c
+#f settingsops_test.go d5c81142e727
+#f studioapp_test.go f00149ad21f1
+#f studioerrors_test.go 7a57cd8579ab
+#f update_test.go af91edfb0bdd
+#f window_test.go 32694d756fbb
+-	TestAppInfo	appinfo_test.go:13	s	e98f3477251a	TestAppInfo(t *testing.T)
+-	TestAboutGitHubLink	appinfo_test.go:26	d	085b272ea975	TestAboutGitHubLink(t *testing.T); UI half: tests/ui/settings-about.spec.ts.
+-	toolOf	clitools_test.go:20	s	65b33a9c6509	toolOf(t *testing.T, res bridge.ToolsResult, provider string) bridge.Tool
+-	purposes	clitools_test.go:31	s	5be691769452	purposes(s clisetup.Setup) []string
+-	TestCliTools	clitools_test.go:39	s	dbddb75b2a0f	TestCliTools(t *testing.T)
+-	handlerStatus	filehandlers_test.go:11	s	40808793f2c8	handlerStatus(t *testing.T, app *flowharness.App) filehandlers.StatusResult
+-	stateOf	filehandlers_test.go:20	s	655c81abd12f	stateOf(res filehandlers.StatusResult, ext string) filehandlers.ExtStatus
+-	TestFileHandlersSetAndRestore	filehandlers_test.go:31	s	9752a648a452	TestFileHandlersSetAndRestore(t *testing.T)
+-	TestFileHandlersUnsupportedByDefault	filehandlers_test.go:102	s	a9a7126cce8e	TestFileHandlersUnsupportedByDefault(t *testing.T)
+-	TestFileHandlersSharedTypeRestoresFromSibling	filehandlers_test.go:114	s	39afaaf4d968	TestFileHandlersSharedTypeRestoresFromSibling(t *testing.T)
+-	TestFileHandlersStaleRowReplacedWhenFinderChangedHandler	filehandlers_test.go:135	s	f586b9d41b01	TestFileHandlersStaleRowReplacedWhenFinderChangedHandler(t *testing.T)
+-	claude	helpers_test.go:22	s	f297390f1673	claude(app *flowharness.App, byRepo map[string][]fakeagent.Action)
+-	importRepo	helpers_test.go:26	s	a621b868106e	importRepo(t *testing.T, app *flowharness.App, dir string) model.CodeRepo
+-	cloneWithMain	helpers_test.go:36	d	51d5cf8b84cc	cloneWithMain(app *flowharness.App, dir string) (*flowharness.Repo, *flowharness.Bare); cloneWithMain returns a clone at
+-	setSettings	helpers_test.go:45	s	663aa62160bc	setSettings(t *testing.T, app *flowharness.App, patch model.SettingsPatch)
+-	setGitPath	helpers_test.go:52	s	44544c66e244	setGitPath(t *testing.T, app *flowharness.App, path string)
+-	setAgentKeepAwake	helpers_test.go:57	s	2b17c964a74a	setAgentKeepAwake(t *testing.T, app *flowharness.App, on bool)
+-	realGit	helpers_test.go:62	s	964184d14267	realGit(t *testing.T) string
+-	createTask	helpers_test.go:75	s	3000b8db769c	createTask(t *testing.T, app *flowharness.App, title string, repoIDs ...string) adewire.Task
+-	writeExecutable	helpers_test.go:84	s	79a56186720e	writeExecutable(t *testing.T, path, body string)
+-	TestKeepAwakeManualAndAgents	keepawake_test.go:27	s	9227347882f7	TestKeepAwakeManualAndAgents(t *testing.T)
+-	TestLayoutAdePanelWidth	layout_test.go:14	d	8efe275b2299	TestLayoutAdePanelWidth(t *testing.T); the ADE panel width is a layout leaf, patched alone, kept across a restart and ra
+-	TestLayoutCellEditorHeight	layout_test.go:42	d	b2d2df83159b	TestLayoutCellEditorHeight(t *testing.T); the cell editor dock height is a layout leaf, kept across a restart and range-
+-	TestLayoutPanelSizesPerModule	layout_test.go:71	d	04f87e71b6a9	TestLayoutPanelSizesPerModule(t *testing.T); panel sizes are per module; a patch to one module leaves the others at thei
+-	TestMain	main_test.go:10	s	ed7fe1b23c60	TestMain(m *testing.M)
+-	TestAppMetricsCountsAgents	metrics_test.go:17	d	9e9cf91ca4eb	TestAppMetricsCountsAgents(t *testing.T); Backend half of the status bar metrics scenario: a running agent shows in Agen
+-	TestDateFormatReachesGit	misc_test.go:12	s	8cba8180091e	TestDateFormatReachesGit(t *testing.T)
+-	TestOpenLinks	misc_test.go:33	s	974cd4265e4b	TestOpenLinks(t *testing.T)
+-	TestTerminalLinkOpen	misc_test.go:77	s	2a3be35ca484	TestTerminalLinkOpen(t *testing.T)
+-	openRepo	ops_test.go:18	s	b730290cff5d	openRepo(t *testing.T, gs *flowharness.GitStream, dir string) string
+-	recent	ops_test.go:28	s	2c26b91800cb	recent(t *testing.T, app *flowharness.App) []oplog.Record
+-	foreground	ops_test.go:38	d	b8c5ae7e2511	foreground(rows []oplog.Record) []oplog.Record; foreground drops the hidden-by-default background reads.
+-	kinds	ops_test.go:42	s	5ebdb8edd483	kinds(rows []oplog.Record) []string
+-	TestOpsLogAndCancel	ops_test.go:50	s	5322530eb270	TestOpsLogAndCancel(t *testing.T)
+-	TestOpsEveryGitSpawn	ops_test.go:153	d	2f4f51534155	TestOpsEveryGitSpawn(t *testing.T); Backend half of the Operations panel contract; UI half: tests/ui/operations.spec.ts.
+-	persisted	ops_test.go:241	s	d7b31c5f6110	persisted(t *testing.T, app *flowharness.App, where string) int
+-	quitPrompts	quit_test.go:21	s	13ad8e2a41bc	quitPrompts(app *flowharness.App) []prompts.Routed
+-	TestQuitConfirm	quit_test.go:31	s	6952867f6502	TestQuitConfirm(t *testing.T)
+-	TestQuitWithoutLiveWorkAsksNothing	quit_test.go:153	d	d56aacc7800a	TestQuitWithoutLiveWorkAsksNothing(t *testing.T); A quit with nothing live raises no prompt.
+-	TestSettingsLegacyMemoryKeys	settings_legacy_test.go:14	d	1f3d943bd27c	TestSettingsLegacyMemoryKeys(t *testing.T); Guards upgrades from v0.3.18: leaves of the removed memory module stay in th
+-	gitStatusOf	settings_test.go:14	s	ca1433e6998d	gitStatusOf(gs *flowharness.GitStream) gitrpc.AppInitResult
+-	refreshErrors	settings_test.go:20	s	e430a3b4abe8	refreshErrors(t *testing.T, app *flowharness.App) []*adewire.RemoteOpError
+-	importErr	settings_test.go:33	s	f4c720c609ef	importErr(app *flowharness.App, dir string) error
+-	TestGitPathSettingEverywhere	settings_test.go:40	d	7c47473bb88c	TestGitPathSettingEverywhere(t *testing.T); Guards Discovery's cache and settings propagation: one git.gitPath change re
+-	TestSettingsCarryDatabaseSections	settingsops_test.go:13	d	4c66da5443eb	TestSettingsCarryDatabaseSections(t *testing.T); Guards the one settings surface: database sections save through Setting
+-	TestDataGripScan	studioapp_test.go:14	s	b82362a93ecc	TestDataGripScan(t *testing.T)
+-	sqliteInput	studioerrors_test.go:18	s	27b9b3898af0	sqliteInput(name, path string) connections.Input
+-	wantCode	studioerrors_test.go:26	s	6c97b7abc4e5	wantCode(t *testing.T, err error, code string) *ipcerr.Error
+-	TestRelativeSQLitePathRefused	studioerrors_test.go:36	d	e60dd0494b7c	TestRelativeSQLitePathRefused(t *testing.T); The UI spec tests/ui/consistency.spec.ts asserts the same relative-path tex
+-	TestDeletedSavedQueryIsNotFound	studioerrors_test.go:45	s	4659b3666e3a	TestDeletedSavedQueryIsNotFound(t *testing.T)
+-	TestTabsSaveWithoutWindowKeyIsContract	studioerrors_test.go:66	s	0334b133901b	TestTabsSaveWithoutWindowKeyIsContract(t *testing.T)
+-	TestAdapterFailureKeepsDriverText	studioerrors_test.go:74	d	f1ebd09e15b3	TestAdapterFailureKeepsDriverText(t *testing.T); Driver text is shown as the driver wrote it: no catalog wrapper, no rew
+-	updateRelease	update_test.go:20	s	5ab37ff07017	updateRelease(tag string, edit func(*releaseline.Release)) releaseline.Release
+-	indexServer	update_test.go:30	d	2ccf003f3fa1	indexServer(t *testing.T, rels []releaseline.Release, failWith func(http.ResponseWriter)) *httptest.Server; indexServer
+-	updateChecker	update_test.go:47	s	b915d1b610bf	updateChecker(srv *httptest.Server, running string) *appupdate.Checker
+-	TestUpdateStepsOneMinorAtATime	update_test.go:53	s	dfb7641f201c	TestUpdateStepsOneMinorAtATime(t *testing.T)
+-	TestUpdateCheckFailsClosed	update_test.go:85	s	bc175bb48c7b	TestUpdateCheckFailsClosed(t *testing.T)
+-	TestUpdateRefusedInDevBuild	update_test.go:114	s	fc27ba817102	TestUpdateRefusedInDevBuild(t *testing.T)
+-	TestCheckForUpdatesRefusedInDevBuild	update_test.go:131	s	f0e125ae91c0	TestCheckForUpdatesRefusedInDevBuild(t *testing.T)
+-	ensureWindow	window_test.go:17	s	7046deb3816f	ensureWindow(t *testing.T, app *flowharness.App, key string) windowsvc.EnsureResult
+-	tab	window_test.go:26	s	027156557c6c	tab(id, workspace string) model.TabRecord
+-	tabIDs	window_test.go:31	s	7d72c263e6c7	tabIDs(t *testing.T, app *flowharness.App, key string) []string
+-	TestWindowScopedState	window_test.go:45	s	5535af6d4db7	TestWindowScopedState(t *testing.T)
+-	addWindows	window_test.go:100	d	43f83dddd70c	addWindows(t *testing.T, app *flowharness.App, keys ...string) map[string]int; A fake window registers under the real re
+-	TestQuitFlushHandshake	window_test.go:109	s	28ae2768b76f	TestQuitFlushHandshake(t *testing.T)

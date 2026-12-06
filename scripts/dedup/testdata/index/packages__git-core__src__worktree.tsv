@@ -1,0 +1,3 @@
+# dir packages/git-core/src/worktree
+#f label.ts 4aeb42552e5a
+-	worktreeLabel	label.ts:18	d	6c56bdc8e2e5	worktreeLabel(entry: WorktreeLabelInput): string; Row identity text shared by `WorktreeList.vue`'s picker row and Space'

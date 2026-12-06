@@ -1,0 +1,46 @@
+# dir internal/harness/claude/hooks
+#f agenthooks.go 60fbace35ece
+#f config.go 5df2da0a43ec
+#f http.go ed8fdd0bad56
+#f server_test.go 47509486c743
+#f shim.go 869d3e8e0a04
+#f statusline.go fe9a00d322d4
+-	New	agenthooks.go:42	d	88ded3ed8f96	New(opts harness.HookOptions) (*Server, error); A failure here is never fatal to the caller — AgentHooksService.
+-	Status	agenthooks.go:106	s	5268dfcfb7b7	Status() harness.HookStatus
+-	Compose	agenthooks.go:116	d	dda5054fe8fe	Compose(terminalID, _, command string, addDirs []string) (string, []string); The env carries KIRA_AGENT_HOOK_TOKEN in pl
+-	ComposeInto	agenthooks.go:129	s	6aec07181998	ComposeInto(terminalID, _, command, configFile string, addDirs []string) (string, []string, error)
+-	SettingsPath	agenthooks.go:179	d	e9d36006705a	SettingsPath() string; SettingsPath is the generated hooks.json's absolute path: the `--settings` flag value and the Set
+-	Env	agenthooks.go:184	d	b655c10779e3	Env(terminalID string) []string; Env is the three variables a launch's shell needs: the tab id, and the shim's socket an
+-	Close	agenthooks.go:195	d	aaf4241a3e39	Close() error; Close shuts the HTTP server down with a bounded context and removes the temp directory (shim, hooks.json,
+-	withAdditionalDirectories	agenthooks.go:211	d	c3bbc9f1915e	withAdditionalDirectories(raw json.RawMessage, dirs []string) (json.RawMessage, error); withAdditionalDirectories unions
+-	buildHooksDocument	config.go:44	d	911a8c4bcb7d	buildHooksDocument(quotedShimCommand string, statusLine *statusLineEntry, addDirs []string) ([]byte, error); Generated w
+-	shellSingleQuote	config.go:63	d	1bf27fd96e53	shellSingleQuote(s string) (string, error); ComposeLaunch appends after `--settings`.
+-	liveBackground	http.go:47	d	f56bd50a2f35	liveBackground(req hookRequest, kind harness.EventKind) int; liveBackground counts running or pending tasks.
+-	needsInput	http.go:79	s	5fd38a0c1ddf	needsInput(req hookRequest) bool
+-	mux	http.go:89	s	95ed00ec98a9	mux() http.Handler
+-	handleHook	http.go:96	s	e6bcf3709043	handleHook(w http.ResponseWriter, r *http.Request)
+-	bearerToken	http.go:151	s	1798601e8c7e	bearerToken(r *http.Request) string
+-	truncateMessage	http.go:162	d	e66ed9fef64b	truncateMessage(s string) string; truncateMessage bounds s to maxHookMessageBytes, backing off to the nearest earlier ru
+-	newTestServer	server_test.go:21	s	bf40f195eee3	newTestServer(t *testing.T, onEvent func(harness.AgentEvent)) *Server
+-	clientFor	server_test.go:31	s	2b57537dd374	clientFor(s *Server) *http.Client
+-	postHook	server_test.go:43	s	f8132b7cc0ae	postHook(t *testing.T, client *http.Client, token, terminalID, body string) *http.Response
+-	record	server_test.go:70	s	b95245d035fa	record(e harness.AgentEvent)
+-	all	server_test.go:76	s	f36144b50f63	all() []harness.AgentEvent
+-	wait	server_test.go:84	s	8b98d55b17bd	wait(t *testing.T, n int) []harness.AgentEvent
+-	TestValidRequestDeliversEvent	server_test.go:95	d	eb2b9f2028d8	TestValidRequestDeliversEvent(t *testing.T); TestValidRequestDeliversEvent: a valid POST with a token and X-Kira-Termina
+-	TestWrongTokenRejected	server_test.go:126	s	f7f34643dbd1	TestWrongTokenRejected(t *testing.T)
+-	TestMissingTerminalHeaderRejected	server_test.go:141	s	1e31154748ad	TestMissingTerminalHeaderRejected(t *testing.T)
+-	TestOversizedBodyRejected	server_test.go:156	s	2730e18f23cf	TestOversizedBodyRejected(t *testing.T)
+-	TestDroppedFieldsNeverReachEvent	server_test.go:175	d	1152c0c109b9	TestDroppedFieldsNeverReachEvent(t *testing.T); TestDroppedFieldsNeverReachEvent: tool_input, tool_response and transcri
+-	TestCloseRemovesDirectoryAndSocket	server_test.go:208	s	521f0a9b7544	TestCloseRemovesDirectoryAndSocket(t *testing.T)
+-	TestShellSingleQuoteRefusesUnquotable	server_test.go:226	s	6955590a0937	TestShellSingleQuoteRefusesUnquotable(t *testing.T)
+-	TestMessageTruncatedOnRuneBoundary	server_test.go:240	d	5724b5114586	TestMessageTruncatedOnRuneBoundary(t *testing.T); TestMessageTruncatedOnRuneBoundary guards bound: a Notification messag
+-	jsonString	server_test.go:276	s	9213c212764e	jsonString(s string) string
+-	isValidUTF8	server_test.go:289	s	85179ef7c8a3	isValidUTF8(s string) bool
+-	TestShimInertWithoutSessionEnv	server_test.go:295	d	405cc0d8e7b1	TestShimInertWithoutSessionEnv(t *testing.T); TestShimInertWithoutSessionEnv: outside a Kira session hooks.json reaches
+-	buildShim	shim.go:14	d	521b593ecb19	buildShim(curlPath, sockPath string) (string, error); buildShim renders the script every hook event runs; curlPath is re
+-	window	statusline.go:35	s	5982b19531d7	window() *harness.RateWindow
+-	handleStatusLine	statusline.go:56	d	732103dab500	handleStatusLine(w http.ResponseWriter, r *http.Request); handleStatusLine is POST /statusline: same token and terminal
+-	wrapStatusLine	statusline.go:88	d	239372a51e1a	wrapStatusLine(user *statusLineEntry) (*statusLineEntry, []string); wrapStatusLine is the statusLine Kira installs: a us
+-	composeTerminalSettings	statusline.go:100	s	073080cc1d18	composeTerminalSettings(terminalID string, addDirs []string, statusLine bool) (string, error)
+-	userStatusLine	statusline.go:118	d	2af01b897a09	userStatusLine(raw json.RawMessage) *statusLineEntry; userStatusLine is the app-supplied statusLine of a settings docume

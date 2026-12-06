@@ -1,0 +1,16 @@
+# dir apps/kira-space/internal/bridge/adewire
+#f channels.go f5fb577dd298
+#f details.go 4fb88690ec8a
+#f results.go 17807fc29ff1
+#f steps.go 933af570b20f
+#f wire.go 93ef4578b58d
+#f wire_test.go 0f3addd9c216
+-	DefaultLimit	results.go:23	d	fa1287472708	DefaultLimit(review bool) int; DefaultLimit is the return limit of a step that sets none; 0 is no limit.
+-	DefaultRoute	results.go:31	d	6b9313c45ebd	DefaultRoute(ok bool) string; DefaultRoute is where a result goes when it names no route.
+-	DefaultResults	results.go:39	d	0b874fd0b1db	DefaultResults() []StepResult; DefaultResults are the results of a step that declares none: done goes on, failed stops t
+-	DefaultSandbox	wire.go:183	d	581d157e36b1	DefaultSandbox() StepSandbox; DefaultSandbox is the policy without a sandbox block: unconfined, network on.
+-	WriteSandbox	wire.go:188	d	722f13b9c7e3	WriteSandbox() StepSandbox; WriteSandbox writes the worktree with network on; blocks without access and rebase runs use
+-	Normalized	wire.go:193	d	6a587996f8f9	Normalized() StepSandbox; Normalized fills the default into a zero value.
+-	IsDefault	wire.go:207	d	9368da30294e	IsDefault() bool; IsDefault reports whether s equals the default policy.
+-	TestFixturesMatchWireTypes	wire_test.go:18	s	5f72c4ffee65	TestFixturesMatchWireTypes(t *testing.T)
+-	firstDiff	wire_test.go:95	s	e21e8ecff827	firstDiff(path string, a, b any) (string, any, any)

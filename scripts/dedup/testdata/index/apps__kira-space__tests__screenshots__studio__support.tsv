@@ -1,0 +1,8 @@
+# dir apps/kira-space/tests/screenshots/studio/support
+#f acme.ts af285bacd276
+#f acmeMongo.ts 77de6a16a25c
+-	table	acme.ts:24	s	d2c53266ab4a	table(name: string, detail: string)
+-	col	acme.ts:39	s	110106e68096	col( name: string, dataType: string, typeClass: ColumnDescriptor['typeClass'], isPrimaryKey = false, ): ColumnDescriptor
+-	collection	acmeMongo.ts:38	s	36f9cfa76d25	collection(name: string)
+-	oid	acmeMongo.ts:45	s	f8d3ef7ba170	oid(n: number)
+-	acmeMongo	acmeMongo.ts:80	s	835fc04b811e	acmeMongo(): { control: ControlSnapshot[]; port: PortSnapshot[] }

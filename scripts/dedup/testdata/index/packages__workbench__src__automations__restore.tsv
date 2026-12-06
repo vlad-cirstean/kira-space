@@ -1,0 +1,17 @@
+# dir packages/workbench/src/automations/restore
+#f RunsRestoreBanner.vue e3ae863a7033
+#f RunsRestoreDialog.vue a7d8fd20bdf9
+#f restoreQueries.ts 3fe7b8119f6e
+#f rows.ts 4dc0a30c50c2
+-	RunsRestoreBanner	RunsRestoreBanner.vue:1	s	a84572123935	component RunsRestoreBanner
+-	review	RunsRestoreBanner.vue:17	s	d0bc378da0f3	review(): Promise<void>
+-	RunsRestoreDialog	RunsRestoreDialog.vue:1	s	c84b73d7eb59	component RunsRestoreDialog
+-	submit	RunsRestoreDialog.vue:35	s	6d67ef57992b	submit({ ids }: RestoreConfirm): Promise<void>
+-	dismissAll	RunsRestoreDialog.vue:55	s	f73081a0ad1f	dismissAll(): Promise<void>
+-	useRunsRestoreState	restoreQueries.ts:11	s	d66160845760	useRunsRestoreState()
+-	settle	restoreQueries.ts:26	d	d3a0bb02c99c	settle(); Started runs leave the offer and the run list gains them.
+-	useRestoreRuns	restoreQueries.ts:28	s	0a1312c49235	useRestoreRuns()
+-	useDismissRunsRestore	restoreQueries.ts:40	s	c95c625764d9	useDismissRunsRestore()
+-	badges	rows.ts:7	s	676c49f352a3	badges(it: ScriptRunRestoreItem): string[]
+-	runRestoreRows	rows.ts:26	d	ac697095fd9d	runRestoreRows( items: readonly ScriptRunRestoreItem[], errors: ReadonlyMap<string, string>, group?: string, ): RestoreR
+-	useOpenRestoredRun	rows.ts:46	d	35043d895d7d	useOpenRestoredRun(): ( it: ScriptRunRestoreItem, started: ScriptRunStarted, ) => void; Opens a restored run's tab the w

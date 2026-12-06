@@ -1,0 +1,119 @@
+# dir apps/kira-space/internal/adapters/s3
+#f adapter.go a8beb9379792
+#f authmatrix_test.go 863845cb0361
+#f caps.go ef287fc0a4de
+#f catalog.go dc14d14c0d24
+#f catalog_test.go b1ce872c2f82
+#f client.go 8af009e5a6dd
+#f errors.go 3f617b58ddba
+#f mutate.go df051b5bb364
+#f mutate_path_test.go 3a42de505fa0
+#f read.go f34a91a228f3
+#f s3_scope_acl_test.go 243c9e428b03
+#f s3_test.go 091e05ff6ee5
+#f transfer.go b497967911ab
+-	init	adapter.go:13	s	a5b0cca0a351	init()
+-	setConnected	adapter.go:38	d	aebc72171932	setConnected(client *awss3.Client, scopedBucket string, readOnly bool); setConnected writes, under lock, every field a s
+-	clearConnected	adapter.go:47	d	109092c01d66	clearConnected(); clearConnected clears the connected fields under lock.
+-	Kind	adapter.go:54	s	fb54d768db20	Kind() string
+-	Caps	adapter.go:55	s	4efff7c23981	Caps() adapters.Caps
+-	Connect	adapter.go:58	d	e5d97afb0213	Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *adapters.OpCtx) (adapters.ConnectInfo, error); Conn
+-	Disconnect	adapter.go:77	d	0fe875312cf2	Disconnect(ctx context.Context) error; Disconnect closes the connection.
+-	enforceScope	adapter.go:84	d	7bf967db87e0	enforceScope(scopedBucket, bucket string) error; enforceScope refuses any bucket but options.bucket: the tree honours th
+-	requireClient	adapter.go:91	s	96ddd19403c4	requireClient() (*awss3.Client, error)
+-	Children	adapter.go:96	d	6b411d473cc5	Children(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (adapters.TreeChildren, error); Children lists on
+-	Describe	adapter.go:134	d	02208bcdec2c	Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error); Describe is unreachabl
+-	Definition	adapter.go:139	d	a4332d608dcf	Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error); Definition is
+-	SchemaColumns	adapter.go:145	d	e5a2904e7f05	SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error); SchemaColu
+-	resolveObjectTarget	adapter.go:149	s	f6d03a76a141	resolveObjectTarget(path model.NodePath) (bucket, key string, err error)
+-	Read	adapter.go:171	d	d63cbe0381e7	Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error); Read returns one page of row
+-	Count	adapter.go:187	d	8d2988b9c3a7	Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error); Count returns a
+-	Preview	adapter.go:203	d	a2e22a81e0c5	Preview(plan model.MutationPlan) ([]string, error); Preview renders the mutation without executing.
+-	Mutate	adapter.go:209	d	b2f2524e5ac7	Mutate(ctx context.Context, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error); Mutate: one clie
+-	Execute	adapter.go:219	d	9b11cb1417d4	Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error); Execute is never reache
+-	DownloadObject	adapter.go:224	d	12fc1f9fb3f9	DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *adapters.OpCtx) (model.ObjectTransferResult, er
+-	KeyTypes	adapter.go:237	d	268eb7ea0588	KeyTypes(ctx context.Context, paths []model.NodePath, op *adapters.OpCtx) ([]string, error); KeyTypes is unreachable: ca
+-	Cancel	adapter.go:243	d	97aeb4944fba	Cancel(ctx context.Context, opID string) (bool, error); Cancel is a no-op, as no server-side kill exists: the op ctx on
+-	TestS3_AuthMatrix	authmatrix_test.go:20	s	08fa7bfae168	TestS3_AuthMatrix(t *testing.T)
+-	mergeOptions	authmatrix_test.go:163	s	93e5c4b021b4	mergeOptions(base map[string]any, key string, value any) map[string]any
+-	listBuckets	catalog.go:19	d	b1feb496e5b3	listBuckets(ctx context.Context, client *s3.Client, scopedBucket string) ([]model.TreeNode, error); listBuckets: scopedB
+-	ListObjectsV2	catalog.go:53	s	379114bd14e8	ListObjectsV2(context.Context, *s3.ListObjectsV2Input, ...func(*s3.Options)) (*s3.ListObjectsV2Output, error)
+-	listPrefixChildren	catalog.go:58	d	60dea8b0bd6c	listPrefixChildren(ctx context.Context, client prefixLister, bucket string, prefixSegments []string, op *adapters.OpCtx)
+-	ListObjectsV2	catalog_test.go:20	s	fe8e9231a2af	ListObjectsV2(_ context.Context, in *s3.ListObjectsV2Input, _ ...func(*s3.Options)) (*s3.ListObjectsV2Output, error)
+-	TestListPrefixChildren_SplitsCommonPrefixesAndContentsSendsExpectedInput	catalog_test.go:25	s	b986e5c65bd2	TestListPrefixChildren_SplitsCommonPrefixesAndContentsSendsExpectedInput(t *testing.T)
+-	TestListPrefixChildren_SkipsExactPrefixDirectoryMarker	catalog_test.go:55	s	540b02c43e85	TestListPrefixChildren_SkipsExactPrefixDirectoryMarker(t *testing.T)
+-	TestListPrefixChildren_UnclearedTokenRunsMaxRoundsAndTruncates	catalog_test.go:70	s	8305effe7322	TestListPrefixChildren_UnclearedTokenRunsMaxRoundsAndTruncates(t *testing.T)
+-	TestListPrefixChildren_CompletesWithinCapReportsNoTruncation	catalog_test.go:86	s	86cba0ddaa15	TestListPrefixChildren_CompletesWithinCapReportsNoTruncation(t *testing.T)
+-	connect	client.go:14	d	e8ed743df828	connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(level, message string)) (*s3.Client, error); c
+-	mapError	errors.go:9	d	816184ac92e4	mapError(err error) *adapters.Error; mapError wraps awscfg.MapError so a future divergence has a place to live.
+-	resolveBucketSegment	mutate.go:31	d	5d8464f96aa0	resolveBucketSegment(path model.NodePath) (string, error); resolveBucketSegment checks only the leading bucket segment;
+-	keyFrom	mutate.go:39	s	4e9e9ce41157	keyFrom(values model.RowValues, label string) (string, error)
+-	fileFrom	mutate.go:47	s	f880cce23668	fileFrom(values model.RowValues) (string, error)
+-	contentTypeFrom	mutate.go:55	s	8f37b0bd40d0	contentTypeFrom(values model.RowValues) *string
+-	preview	mutate.go:64	d	125257d26924	preview(plan model.MutationPlan) ([]string, error); preview is synchronous: no network call.
+-	renderOpText	mutate.go:80	s	168063653148	renderOpText(bucket string, op model.MutationRowOp) (string, error)
+-	applyPreservedAttributes	mutate.go:114	d	0dbde4e31463	applyPreservedAttributes(in *s3.PutObjectInput, head *s3.HeadObjectOutput); preservedAttributes copies the HeadObject at
+-	aclGrantHeaders	mutate.go:168	d	cf7fdb540f4a	aclGrantHeaders(ctx context.Context, client *s3.Client, bucket, key string, log func(level, message string)) (grants gra
+-	isConditionalPutUnsupported	mutate.go:218	d	536909c8c541	isConditionalPutUnsupported(err error) bool; isConditionalPutUnsupported reports an endpoint rejecting IfMatch/IfNoneMat
+-	isPreconditionFailed	mutate.go:227	d	0d59862fb685	isPreconditionFailed(err error) bool; isPreconditionFailed reports whether err is 412 for a failed IfMatch/IfNoneMatch c
+-	applyUpdate	mutate.go:232	s	d8faaf8fbc99	applyUpdate(ctx context.Context, client *s3.Client, bucket string, op model.MutationRowOp, log func(level, message strin
+-	applyInsert	mutate.go:289	s	9d0c7fe77dd8	applyInsert(ctx context.Context, client *s3.Client, bucket string, op model.MutationRowOp, log func(level, message strin
+-	applyDelete	mutate.go:341	s	5f8a5017a8a0	applyDelete(ctx context.Context, client *s3.Client, bucket string, op model.MutationRowOp) (int, error)
+-	mutate	mutate.go:356	d	2a2ba0f94eb1	mutate(ctx context.Context, client *s3.Client, op *adapters.OpCtx, readOnly bool, scopedBucket string, plan model.Mutati
+-	TestS3_Preview_AcceptsPathsBelowBucket	mutate_path_test.go:12	d	025801e81e56	TestS3_Preview_AcceptsPathsBelowBucket(t *testing.T); Delete sends the object path, upload a prefix path; mutate accepts
+-	formatBytes	read.go:21	d	378a389651f8	formatBytes(n int64) string; formatBytes matches the frontend: 1024 steps, one decimal under 100, half-up like JS toFixe
+-	pushMetadataFields	read.go:53	d	d51a7cb22879	pushMetadataFields(builder *page.KeyValuePageBuilder, meta headObjectLike); pushMetadataFields pushes the metadata once
+-	sortedMetadata	read.go:76	d	42f47f5b7b42	sortedMetadata(meta map[string]string) []mapEntry; sortedMetadata orders meta alphabetically; S3 lowercases metadata key
+-	sortEntries	read.go:87	s	9c2aca482536	sortEntries(entries []mapEntry)
+-	isoOrNil	read.go:96	d	21fa5526147c	isoOrNil(t *time.Time) *string; isoOrNil formats t (JS toISOString's exact format), or nil when t itself is nil.
+-	readObject	read.go:107	d	aaef94fe784e	readObject(ctx context.Context, client *s3.Client, bucket, key string, op *adapters.OpCtx) (page.KeyValuePage, error); r
+-	headFromHead	read.go:153	s	636d3bb6f1da	headFromHead(head *s3.HeadObjectOutput) headObjectLike
+-	headFromGet	read.go:161	s	715d16800237	headFromGet(res *s3.GetObjectOutput) headObjectLike
+-	countObject	read.go:171	d	a0760ead9a47	countObject(ctx context.Context, client *s3.Client, bucket, key string, op *adapters.OpCtx) (adapters.CountResult, error
+-	TestS3_Mutate_UpdatePreservesACL	s3_scope_acl_test.go:18	d	6bb1c577b4d2	TestS3_Mutate_UpdatePreservesACL(t *testing.T); an edit re-sends the object's ACL; PutObject alone would reset it to own
+-	TestS3_ScopedBucket_RefusesOtherBuckets	s3_scope_acl_test.go:59	d	871af911da4b	TestS3_ScopedBucket_RefusesOtherBuckets(t *testing.T); options.bucket scopes every path, not only the root listing.
+-	TestS3_Mutate_InsertRefusesNonRegularSource	s3_scope_acl_test.go:95	d	4c04754fa42e	TestS3_Mutate_InsertRefusesNonRegularSource(t *testing.T); an upload source must be a regular file.
+-	TestS3_Connect_CancelledCtxReturns	s3_scope_acl_test.go:108	s	ea79d99d85f0	TestS3_Connect_CancelledCtxReturns(t *testing.T)
+-	TestMain	s3_test.go:16	s	ebd95a400f84	TestMain(m *testing.M)
+-	newAdapter	s3_test.go:24	s	9a6bbb27ab7b	newAdapter(t *testing.T) adapters.Adapter
+-	connectedAdapter	s3_test.go:33	s	8cc0af1645e6	connectedAdapter(t *testing.T, fixture *testsupport.S3Fixture) adapters.Adapter
+-	bucketPath	s3_test.go:46	s	33b0004d7118	bucketPath(fixture *testsupport.S3Fixture, name string) model.NodePath
+-	objectPath	s3_test.go:51	d	0b0ee2d2c025	objectPath(fixture *testsupport.S3Fixture, bucket, key string) model.NodePath; objectPath builds a path; only the bucket
+-	offsetRead	s3_test.go:55	s	ad5fb0e69ea7	offsetRead(path model.NodePath) adapters.ReadRequest
+-	fieldsOf	s3_test.go:60	d	aa4d353d6222	fieldsOf(t *testing.T, p page.KeyValuePage) map[string]string; fieldsOf returns a KeyValuePage's field/value pairs as an
+-	TestS3_ConnectDisconnect	s3_test.go:66	d	7ff636d806f9	TestS3_ConnectDisconnect(t *testing.T); 1.
+-	TestS3_Connect_UnparseableURI	s3_test.go:88	d	345e2ba683ea	TestS3_Connect_UnparseableURI(t *testing.T); An unparseable URI is E_CONNECT, not E_QUERY: a pre-connect configuration f
+-	TestS3_Connect_ProfileNotFoundIsAuthError	s3_test.go:104	s	18328c460d38	TestS3_Connect_ProfileNotFoundIsAuthError(t *testing.T)
+-	TestS3_Caps	s3_test.go:124	d	572227ba6ba4	TestS3_Caps(t *testing.T); 3.
+-	TestS3_SchemaColumns_Unsupported	s3_test.go:154	d	063ee85c6fc7	TestS3_SchemaColumns_Unsupported(t *testing.T); the non-SQL kinds report the capability false and the method is not impl
+-	TestS3_Children_RootIsFlatBucketList	s3_test.go:163	d	99cb1ded7537	TestS3_Children_RootIsFlatBucketList(t *testing.T); 4.
+-	TestS3_Children_BucketRootDelimiterGrouped	s3_test.go:184	d	e0e4288e51fb	TestS3_Children_BucketRootDelimiterGrouped(t *testing.T); 5.
+-	TestS3_Children_DescendIntoPrefix	s3_test.go:209	d	221678d48859	TestS3_Children_DescendIntoPrefix(t *testing.T); 6.
+-	TestS3_Children_LeafAndEmptyBucket	s3_test.go:229	d	7de39bec152d	TestS3_Children_LeafAndEmptyBucket(t *testing.T); 7.
+-	TestS3_DescribeDefinitionUnsupported	s3_test.go:252	d	aa96515bd7f7	TestS3_DescribeDefinitionUnsupported(t *testing.T); 8.
+-	TestS3_Read_RootObjectMetadataAndBody	s3_test.go:271	d	6fe9142b203c	TestS3_Read_RootObjectMetadataAndBody(t *testing.T); 9.
+-	TestS3_Read_NestedObject	s3_test.go:296	d	bec48f901f71	TestS3_Read_NestedObject(t *testing.T); 10.
+-	TestS3_Read_SiblingObjectDistinct	s3_test.go:314	d	b048ccac5bff	TestS3_Read_SiblingObjectDistinct(t *testing.T); 11.
+-	TestS3_Read_NonexistentObjectIsQueryError	s3_test.go:328	d	a116b5b35128	TestS3_Read_NonexistentObjectIsQueryError(t *testing.T); 12.
+-	TestS3_Count_Exact	s3_test.go:342	d	efe5734d7edf	TestS3_Count_Exact(t *testing.T); 13.
+-	TestS3_ExecuteUnsupported	s3_test.go:356	d	fbc8f1aab95b	TestS3_ExecuteUnsupported(t *testing.T); 14.
+-	TestS3_Cancel_PermanentNoOp	s3_test.go:369	d	4e735a5ba5fe	TestS3_Cancel_PermanentNoOp(t *testing.T); 15.
+-	TestS3_Read_AlreadyCancelledContext	s3_test.go:380	d	87546399d920	TestS3_Read_AlreadyCancelledContext(t *testing.T); 16.
+-	TestS3_Preview_RendersByteExactCommands	s3_test.go:396	d	343f8bbc9159	TestS3_Preview_RendersByteExactCommands(t *testing.T); 17.
+-	TestS3_Read_OversizedObjectNoBodyRow	s3_test.go:441	d	137318314315	TestS3_Read_OversizedObjectNoBodyRow(t *testing.T); 18.
+-	TestS3_Count_ExcludesBodyRowForOversized	s3_test.go:463	d	960ac17dea28	TestS3_Count_ExcludesBodyRowForOversized(t *testing.T); 19.
+-	TestS3_Mutate_UpdatePreservesAttributes	s3_test.go:482	d	297eed0258af	TestS3_Mutate_UpdatePreservesAttributes(t *testing.T); 20.
+-	TestS3_Mutate_ReadOnlyConnectionRefused	s3_test.go:517	d	4ad960961979	TestS3_Mutate_ReadOnlyConnectionRefused(t *testing.T); 21.
+-	TestS3_Mutate_DeleteThenSecondDeleteIsQueryError	s3_test.go:550	d	bb3e45ea24ec	TestS3_Mutate_DeleteThenSecondDeleteIsQueryError(t *testing.T); 22.
+-	TestS3_Mutate_InsertUploadsLocalFile	s3_test.go:582	d	c913def90631	TestS3_Mutate_InsertUploadsLocalFile(t *testing.T); 23.
+-	TestS3_Mutate_InsertRefusesExistingKeyAndMissingSource	s3_test.go:624	d	bebf8b28df9f	TestS3_Mutate_InsertRefusesExistingKeyAndMissingSource(t *testing.T); 24.
+-	TestS3_DownloadObject_ExactBytes	s3_test.go:658	d	beb8f1effbe9	TestS3_DownloadObject_ExactBytes(t *testing.T); 25.
+-	TestS3_DownloadObject_AlreadyCancelledLeavesNoFile	s3_test.go:691	d	384374a21733	TestS3_DownloadObject_AlreadyCancelledLeavesNoFile(t *testing.T); 26.
+-	TestS3_DownloadObject_CancelledMidStreamLeavesNoFile	s3_test.go:711	s	3d78aa70d12c	TestS3_DownloadObject_CancelledMidStreamLeavesNoFile(t *testing.T)
+-	assertEmptyDir	s3_test.go:738	s	03efb0ad9ebf	assertEmptyDir(t *testing.T, dir string)
+-	TestS3_DownloadObject_NonexistentObject	s3_test.go:750	d	30a200a78d6e	TestS3_DownloadObject_NonexistentObject(t *testing.T); 27.
+-	TestS3_DownloadObject_OversizedObjectFullBody	s3_test.go:769	d	bac4dce5850a	TestS3_DownloadObject_OversizedObjectFullBody(t *testing.T); 28.
+-	downloadObject	transfer.go:18	d	e374323e5f12	downloadObject(ctx context.Context, client *s3.Client, bucket, key, destPath string, op *adapters.OpCtx) (model.ObjectTr
+-	Error	transfer.go:58	s	bd06503a81f8	Error() string
+-	errNoBody	transfer.go:60	s	4dce9db482c4	errNoBody(key string) error
+-	openUploadBody	transfer.go:63	d	8d749d2c8c6b	openUploadBody(sourcePath string) (*os.File, int64, error); openUploadBody stats the file before any network call; a see

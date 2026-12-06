@@ -1,0 +1,111 @@
+# dir internal/harness
+#f context.go fbb9fb1955e1
+#f eventqueue.go 193953bb298e
+#f eventqueue_test.go 7aa3c6575540
+#f harness.go fe025d8340f6
+#f headless.go 037d510fd7d7
+#f hermetic.go bbbb6a5f9e03
+#f hooks.go 3563d17ff94a
+#f interactive.go e79ab7ea2ede
+#f locate.go 57a4221b4001
+#f locate_test.go b27572310243
+#f mcp.go ce094e09c952
+#f sandbox.go e744f2408e64
+#f session.go 3c2a47f126a1
+#f settings.go 30347136187e
+#f stagesettings.go 02bd81acea43
+-	KeepsContextOnResume	context.go:6	s	bf16c2826eee	KeepsContextOnResume() bool
+-	KeepsContextOnResume	context.go:9	s	dfba58d6c84e	KeepsContextOnResume(p Provider) bool
+-	newEventQueue	eventqueue.go:36	s	19d10e8d8d73	newEventQueue(fn func(AgentEvent)) *eventQueue
+-	laneLocked	eventqueue.go:44	d	ac21024ce38b	laneLocked(terminalID string) *lane; laneLocked returns the terminal's lane, starting its worker when it has none.
+-	run	eventqueue.go:55	s	61a4d1c2dd63	run(terminalID string, l *lane)
+-	call	eventqueue.go:77	s	a3abcfbb08d8	call(ev AgentEvent)
+-	acquire	eventqueue.go:86	s	d791795b48bb	acquire() bool
+-	enqueue	eventqueue.go:96	s	09b1c74211f8	enqueue(ev AgentEvent)
+-	barrierAll	eventqueue.go:113	s	6b4fe33c90a6	barrierAll()
+-	close	eventqueue.go:132	d	f17a7abaa2cc	close(); close stops intake, drains what is queued, then waits for the lane workers to exit.
+-	TestEventQueuePerSenderOrder	eventqueue_test.go:11	s	912dccbbb5b6	TestEventQueuePerSenderOrder(t *testing.T)
+-	TestEventQueueBackpressure	eventqueue_test.go:46	s	ca3d3f0bc2bf	TestEventQueueBackpressure(t *testing.T)
+-	TestEventQueueCloseDrains	eventqueue_test.go:80	s	eaf0c3627c62	TestEventQueueCloseDrains(t *testing.T)
+-	TestEventQueueBarrierAllWaitsForEarlier	eventqueue_test.go:105	s	fed2fe48e8d1	TestEventQueueBarrierAllWaitsForEarlier(t *testing.T)
+-	TestEventQueuePanicKeepsWorker	eventqueue_test.go:121	s	be742891e089	TestEventQueuePanicKeepsWorker(t *testing.T)
+-	ID	harness.go:21	s	d493da8cb322	ID() string
+-	Label	harness.go:22	s	d493da8cb322	Label() string
+-	Command	harness.go:24	s	d493da8cb322	Command() string
+-	ProductLabel	harness.go:26	s	d493da8cb322	ProductLabel() string
+-	HeadlessLabel	harness.go:28	s	d493da8cb322	HeadlessLabel() string
+-	ModelLabel	harness.go:29	s	8979837551ca	ModelLabel(alias string) string
+-	Models	harness.go:30	s	eb09add113e1	Models() Catalog
+-	StageSettings	harness.go:32	s	87f27103c7a0	StageSettings() []StageSetting
+-	Locate	harness.go:42	s	607919dc0ae4	Locate(ctx context.Context, bin string) (string, error)
+-	Available	harness.go:43	s	42a73bffa955	Available() error
+-	Valid	harness.go:52	s	855f3c0a297f	Valid(m string) bool
+-	NewRegistry	harness.go:60	d	83f264c50b66	NewRegistry(ps ...Provider) *Registry; NewRegistry registers ps in order; a duplicate ID panics, a programming error.
+-	Get	harness.go:73	s	3b9bad99ec97	Get(id string) (Provider, bool)
+-	IDs	harness.go:78	s	90afa6b71e8c	IDs() []string
+-	Models	harness.go:82	d	57407e5888d0	Models() Catalog; Models is every registered catalog in registration order, deduplicated, with the default provider's de
+-	Active	harness.go:106	d	4fcb7ba39eb2	Active() Provider; Active falls back to DefaultProvider, with a warning, on a read error, "" or an unknown id.
+-	For	harness.go:133	d	42f7493b28b6	For(id string) (Provider, error); For resolves the provider a stored conversation ran under; "" means DefaultProvider, t
+-	Error	harness.go:152	s	d02e292df894	Error() string
+-	Is	harness.go:156	s	700015934bee	Is(target error) bool
+-	HeadlessOf	harness.go:158	s	cb69655061ca	HeadlessOf(p Provider) (Headless, bool)
+-	CapsCost	harness.go:165	s	bf16c2826eee	CapsCost() bool
+-	CapsCost	harness.go:169	d	bcbf02862a82	CapsCost(p Provider) bool; CapsCost reports whether p can enforce HeadlessSpec.MaxBudgetUSD.
+-	Error	harness.go:180	s	3726e911e330	Error() string
+-	Unwrap	harness.go:182	s	08d2fb2d0d3f	Unwrap() error
+-	RunHeadless	headless.go:11	s	623b7c68b561	RunHeadless(ctx context.Context, s HeadlessSpec, h Handler) (Exit, error)
+-	ScrubEnv	headless.go:13	s	994d8d48282c	ScrubEnv(environ []string) []string
+-	ResumeLost	headless.go:15	s	52570d0f574a	ResumeLost(line string) bool
+-	Isolate	hermetic.go:12	s	30879ffe9582	Isolate(dir string, environ []string) error
+-	PrepareIsolation	hermetic.go:19	d	7509ca3b3f35	PrepareIsolation(p Provider, parent, stem string, environ []string) (dir string, release func(), err error); PrepareIsol
+-	StartHooks	hooks.go:13	s	19851dc36ce0	StartHooks(o HookOptions) (HookListener, error)
+-	Compose	hooks.go:27	s	55a4930744c2	Compose(terminalID, cwd, command string, addDirs []string) (string, []string)
+-	Status	hooks.go:28	s	2023d4e924f9	Status() HookStatus
+-	Close	hooks.go:29	s	42a73bffa955	Close() error
+-	ComposeInto	hooks.go:37	s	2d89f0b3b75e	ComposeInto(terminalID, cwd, command, configFile string, addDirs []string) (string, []string, error)
+-	NewHooks	hooks.go:92	s	e3c7a9c03a52	NewHooks(reg *Registry, opts HookOptions) *Hooks
+-	Start	hooks.go:98	d	039825768c59	Start() error; Start starts every host not running; one failing does not stop the others, failures return joined and tha
+-	queued	hooks.go:127	d	7fe4dbf61ea3	queued() HookOptions; queued returns the options handed to listeners, OnEvent feeding the per-terminal lanes; caller hol
+-	Flush	hooks.go:136	d	381f4e702e7e	Flush(); Flush returns once every accepted event is handled; tests use it as a sync point.
+-	Stop	hooks.go:147	d	a8757f0f267e	Stop() error; Stop closes every listener, then drains the terminal lanes; listeners close first since their shutdown wai
+-	Compose	hooks.go:166	d	f69d7a7991b9	Compose(provider, terminalID, cwd, command, configFile string, addDirs []string) (string, []string, error); Hooks go int
+-	Status	hooks.go:184	d	d3a1c48ea4d6	Status(provider string) HookStatus; Status is the provider's listener state; zero while stopped or hookless.
+-	UsageWindows	hooks.go:195	s	bf16c2826eee	UsageWindows() bool
+-	ReportsUsage	hooks.go:199	d	01f5f23cad6d	ReportsUsage(p Provider) bool; ReportsUsage reports whether p feeds usage limits.
+-	InteractiveCommand	interactive.go:18	s	de14cb16493e	InteractiveCommand(s InteractiveSpec) Launch
+-	WithPrompt	interactive.go:19	s	9997a3d15271	WithPrompt(command, prompt string) string
+-	withDefaults	locate.go:39	s	5005af34e0bc	withDefaults() CLIDeps
+-	resolveKey	locate.go:66	s	a9fc7d9bfb1c	resolveKey(spec CLISpec) string
+-	ResolveCLI	locate.go:72	d	9082fe14333e	ResolveCLI(ctx context.Context, spec CLISpec, deps CLIDeps) (path string, probed []string, err error); ResolveCLI looks
+-	probeLoginShell	locate.go:106	d	418a2a815b3c	probeLoginShell(ctx context.Context, spec CLISpec, deps CLIDeps, probed []string) (string, []string, error); probeLoginS
+-	CLIMissing	locate.go:125	s	4d24c39bd21b	CLIMissing(spec CLISpec, probed []string) *ipcerr.Error
+-	RequireCLI	locate.go:130	d	e46a97faffae	RequireCLI(ctx context.Context, spec CLISpec, deps CLIDeps) (string, error); RequireCLI resolves the CLI and returns the
+-	TestResolveCLI_newerBinaryEarlierOnPathWins	locate_test.go:13	d	07704b50fdf8	TestResolveCLI_newerBinaryEarlierOnPathWins(t *testing.T); A binary earlier on an unchanged PATH wins at the next resolv
+-	MCPConfig	mcp.go:15	s	a4ec938f1a96	MCPConfig(servers []MCPServer) ([]byte, error)
+-	MCPToolName	mcp.go:16	s	4a3a29708a20	MCPToolName(t MCPTool) string
+-	ToolArgs	mcp.go:17	s	866fff09b662	ToolArgs(p ToolPolicy) (tools, allowed []string)
+-	UserMCPServers	mcp.go:19	s	b8430a956f29	UserMCPServers(ctx context.Context, dir string) ([]UserServer, error)
+-	UserMCPPresence	mcp.go:22	s	a77ab19e7b4e	UserMCPPresence(ctx context.Context, dir string, want []string, wait bool) (servers []UserServer, known bool, err error)
+-	MCPInstaller	mcp.go:23	s	faf49a3ad2ca	MCPInstaller() MCPInstaller
+-	ToolNames	mcp.go:54	s	b6eded55a5be	ToolNames(p MCPHost, ts ...MCPTool) []string
+-	LoadHint	mcp.go:65	s	ac49ae892d1b	LoadHint(ts ...MCPTool) string
+-	Error	mcp.go:82	s	1570a432922e	Error() string
+-	Status	mcp.go:89	s	a4a421874ed0	Status() InstallStatus
+-	Install	mcp.go:90	s	ed959f0e79b3	Install(ctx context.Context, name, url, helperPath string) InstallResult
+-	Command	mcp.go:92	s	ca43254ee494	Command(name, url, helperPath string) string
+-	InstallJSON	mcp.go:98	s	8bfceb9aeb14	InstallJSON(ctx context.Context, name string, server json.RawMessage, extraEnv []string) InstallResult
+-	ActiveInstaller	mcp.go:128	d	b4fc75a0883d	ActiveInstaller(sel Selector) MCPInstaller; ActiveInstaller resolves the active provider's installer on every call, so a
+-	inst	mcp.go:132	s	cec08269556c	inst() MCPInstaller
+-	Status	mcp.go:134	s	5ca9112a7d63	Status() InstallStatus
+-	Install	mcp.go:136	s	e2a4399cb073	Install(ctx context.Context, name, url, helperPath string) InstallResult
+-	Command	mcp.go:140	s	e819d91e7db2	Command(name, url, helperPath string) string
+-	SandboxNeeds	sandbox.go:6	s	9d6eccaf4df9	SandboxNeeds(home, bin string) SandboxNeeds
+-	SandboxDenies	sandbox.go:8	s	728651b4293c	SandboxDenies(readOnly bool, readDirs []string, network bool) []string
+-	APIHosts	sandbox.go:11	s	f222461981dd	APIHosts(getenv func(string) string) (exact, suffixes []string)
+-	FindSession	session.go:13	s	173727fbc394	FindSession(ctx context.Context, q SessionQuery) (string, error)
+-	ValidSessionID	session.go:25	d	7e7c99a7f738	ValidSessionID(id string) bool; ValidSessionID reports whether id is safe to put in a later shell command: 1 to 128 char
+-	SettingsSchema	settings.go:8	s	78da23a137c8	SettingsSchema() []byte
+-	RenderSettings	settings.go:10	s	be91c029ef3c	RenderSettings(s AgentSettings, kind LaunchKind) (NativeConfig, error)
+-	KiraAdds	settings.go:11	s	186f47c9a2b8	KiraAdds() []string
+-	SettingsHostOf	settings.go:70	s	a767b0837710	SettingsHostOf(p Provider) (SettingsHost, bool)
+-	Parse	stagesettings.go:27	d	d80172bc07e9	Parse(v string) (string, bool); Parse returns the canonical value of v, false when v is not valid for s.

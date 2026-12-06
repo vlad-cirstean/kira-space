@@ -1,0 +1,56 @@
+# dir apps/kira-space/internal/flowharness/fakehost
+#f fakehost.go f59e8f1f6b17
+-	New	fakehost.go:54	d	2e5847fb2ba6	New() *Forge; New returns an empty fake host.
+-	AddChangeRequest	fakehost.go:62	s	af4f02deae5b	AddChangeRequest(cr githost.ChangeRequest)
+-	SetChangeRequest	fakehost.go:69	s	7640f4b16574	SetChangeRequest(cr githost.ChangeRequest)
+-	RemoveChangeRequest	fakehost.go:82	s	dfec9e27bf90	RemoveChangeRequest(number int)
+-	SetChecksState	fakehost.go:90	d	95bed462da7e	SetChecksState(number int, state string); SetChecksState sets a merge request's CI state without changing the host's lis
+-	AddComments	fakehost.go:100	s	717b90d38695	AddComments(number, n int)
+-	SetAssignees	fakehost.go:106	s	972bc10e5c1d	SetAssignees(number int, logins ...string)
+-	bumpComments	fakehost.go:113	s	3c7a91d262bf	bumpComments(number, n int)
+-	touch	fakehost.go:118	s	820df02eb39a	touch(number int)
+-	SetAccount	fakehost.go:128	d	ea780b7cb98d	SetAccount(name string); SetAccount changes the signed-in account name.
+-	SetRateLimited	fakehost.go:134	s	13013f6e2de7	SetRateLimited(until time.Time)
+-	SetHead	fakehost.go:140	s	7665c21d57d2	SetHead(number int, sha string)
+-	Calls	fakehost.go:151	s	46e132786322	Calls() []string
+-	ResetCalls	fakehost.go:158	d	bfc1cbda68cb	ResetCalls(); ResetCalls forgets every recorded call.
+-	Count	fakehost.go:164	s	09384b40a43d	Count(prefix string) int
+-	record	fakehost.go:174	s	aa99c566c053	record(call string)
+-	ID	fakehost.go:180	s	dc004855cb34	ID() string
+-	Terms	fakehost.go:182	s	85b4f3d853e0	Terms() githost.Terms
+-	ParseRemote	fakehost.go:191	s	522ed9a5c9e5	ParseRemote(remoteURL string) (githost.Repo, bool)
+-	Claims	fakehost.go:199	s	c441b9da0438	Claims(_ context.Context, host string) bool
+-	Status	fakehost.go:201	s	3d9ec42c2b2e	Status(context.Context, githost.Repo) githost.Status
+-	Account	fakehost.go:205	s	aa5d522561e8	Account(context.Context, githost.Repo) string
+-	accountName	fakehost.go:207	s	10e2ba801697	accountName() string
+-	Hold	fakehost.go:214	d	76ee2aec2d04	Hold() (release func()); Hold makes ForCommit, ForBranch and Open wait until release runs or the context ends.
+-	held	fakehost.go:232	s	ca7190c3b5a9	held(ctx context.Context) bool
+-	ForCommit	fakehost.go:249	s	9836ac55cc36	ForCommit(ctx context.Context, _ githost.Repo, sha string) ([]githost.ChangeRequest, githost.Status)
+-	ForBranch	fakehost.go:257	s	6f31fa23e580	ForBranch(ctx context.Context, _ githost.Repo, branch string) ([]githost.ChangeRequest, githost.Status)
+-	Open	fakehost.go:265	s	91d872cebf3a	Open(ctx context.Context, _ githost.Repo) ([]githost.ChangeRequest, githost.Status)
+-	SetOffline	fakehost.go:273	s	7f30dcf10d27	SetOffline(v bool)
+-	match	fakehost.go:279	s	095e5e37bcb1	match(keep func(githost.ChangeRequest) bool) ([]githost.ChangeRequest, githost.Status)
+-	ChangeRequestURL	fakehost.go:294	s	e81b80316d1e	ChangeRequestURL(r githost.Repo, number int) string
+-	RepoURL	fakehost.go:298	s	5de51db901d9	RepoURL(r githost.Repo) string
+-	BranchURL	fakehost.go:302	s	ef2096072e0d	BranchURL(r githost.Repo, branch string) string
+-	IsChangeRequestURL	fakehost.go:308	s	c2c55f96a95b	IsChangeRequestURL(_ context.Context, u *url.URL) bool
+-	ParseLink	fakehost.go:314	s	2f69eee29ae8	ParseLink(raw string) (githost.Link, bool)
+-	rateLimit	fakehost.go:325	s	8b8f4c8fe146	rateLimit() (githost.Status, bool)
+-	nodeID	fakehost.go:334	s	9671d7f034fd	nodeID(number int) string
+-	withSyncFields	fakehost.go:336	s	533e395b5899	withSyncFields(cr githost.ChangeRequest) githost.ChangeRequest
+-	Page	fakehost.go:348	s	2993b0a83f8d	Page(_ context.Context, _ githost.Repo, cursor string, first int) (githost.ChangeRequestPage, githost.Status)
+-	Probe	fakehost.go:372	s	e579d39f689f	Probe(_ context.Context, _ githost.Repo, etag string) (bool, string, githost.Status)
+-	Checks	fakehost.go:388	s	d3c658455712	Checks(_ context.Context, _ githost.Repo, nodeIDs []string) ([]githost.ChangeRequest, githost.Status)
+-	SetAuthor	fakehost.go:404	s	99a0e8590f79	SetAuthor(number int, login string)
+-	Reviews	fakehost.go:410	s	840fe38c3b37	Reviews(number int) []githost.Review
+-	Comments	fakehost.go:416	s	ccef23fad976	Comments(number int) []string
+-	LineComments	fakehost.go:422	s	932f95aa7af9	LineComments(number int) []githost.LineComment
+-	CommentOnLines	fakehost.go:429	d	fb7b4bec3c8c	CommentOnLines(_ context.Context, _ githost.Repo, number int, c githost.LineComment) githost.Status; CommentOnLines reco
+-	goneStatus	fakehost.go:443	s	055cb2df799f	goneStatus() githost.Status
+-	find	fakehost.go:448	d	e0d3d2b6c3fc	find(number int) (githost.ChangeRequest, bool); find returns merge request number, under f.mu.
+-	ReviewTarget	fakehost.go:457	s	f997c8c231dc	ReviewTarget(_ context.Context, _ githost.Repo, number int) (githost.ReviewTarget, githost.Status)
+-	SubmitReview	fakehost.go:472	s	0483c33d4f1d	SubmitReview(_ context.Context, _ githost.Repo, number int, rv githost.Review) githost.Status
+-	Comment	fakehost.go:489	s	b44e1c6d9d89	Comment(_ context.Context, _ githost.Repo, number int, body string) githost.Status
+-	ParseChangeRequestLink	fakehost.go:507	d	269156f787cd	ParseChangeRequestLink(_ context.Context, raw string) (githost.Repo, int, bool); ParseChangeRequestLink reads a merge re
+-	Setup	fakehost.go:519	s	cc6b53a2e50b	Setup() clisetup.Setup
+-	CLIStatus	fakehost.go:530	s	b5efdcd7eca6	CLIStatus(ctx context.Context, _ bool) githost.Status

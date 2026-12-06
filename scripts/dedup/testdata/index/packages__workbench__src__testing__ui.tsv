@@ -1,0 +1,147 @@
+# dir packages/workbench/src/testing/ui
+#f approvals.ts 9dafd906d38c
+#f codeEditor.ts 5410c580eda1
+#f contract.ts 1221ff109a3f
+#f copyCoverage.ts a50ede77eafd
+#f drag.ts 596c4cd7eca1
+#f fixtures.ts 4ce96634e5ad
+#f heapProbe.ts f20b85c745eb
+#f heapSnapshot.ts cd4f7e454c07
+#f llmPrompts.ts 7f7d1eac243a
+#f locators.ts 9c4cb786ad42
+#f memProbe.ts 45ae67d161e0
+#f mockRuntime.ts 2c9160dadefe
+#f panelResize.ts 2150389919ad
+#f perfProbe.ts 34be10beea5d
+#f prompts.ts 7a3abbdfaeb6
+#f server.ts 055336ad5ab7
+#f styleProbe.ts 8b2abae5b382
+#f uiInventory.ts a06f4f7d9b96
+-	liveItem	approvals.ts:8	d	532c1dbc451d	liveItem(item: ApprovalItem, seconds = 600, createdAt = Date.now()): ApprovalItem; A recorded item given a live clock: i
+-	pushApprovals	approvals.ts:13	d	e82335c68736	pushApprovals(page: Page, items: ApprovalItem[]): Promise<void>; Pushes the queue's whole list and router entries target
+-	answeredOk	approvals.ts:22	d	943c42e7877e	answeredOk(ids: string[]): { id: string; code: string; error: string }[]; The mock answer for an ApprovalsService.Answer
+-	editorRoot	codeEditor.ts:7	d	194aee8ff897	editorRoot(host: Locator): Locator; Shared steps for specs typing into a CodeTextEditor; Monaco virtualises lines, so fu
+-	codeEditorText	codeEditor.ts:13	s	1641ebeefba6	codeEditorText(host: Locator): Promise<string>
+-	replaceCodeEditorText	codeEditor.ts:20	d	0a25f5bd5da7	replaceCodeEditorText( page: Page, host: Locator, text: string, ): Promise<void>; Replaces the whole text of the editor.
+-	expectHighlighted	codeEditor.ts:34	d	0927618e7e8e	expectHighlighted(host: Locator, language: string): Promise<void>; The editor root has the language, and one line paints
+-	hydrateString	contract.ts:31	s	ff937e412123	hydrateString(s: string, origins: ContractOptions<unknown>['origins']): string
+-	hydrate	contract.ts:42	s	34a2964b1dcf	hydrate(v: unknown, origins: ContractOptions<unknown>['origins']): unknown
+-	createContract	contract.ts:56	d	44c06b00ae39	createContract(dir: string); Binds the loader to one app's tests/contract directory.
+-	contract	contract.ts:57	s	19c2890f8c42	contract( scenario: string, key: string, options: ContractOptions<T> = {}, ): T
+-	setPseudoLocale	copyCoverage.ts:22	s	f111df3e3d50	setPseudoLocale(page: Page): Promise<void>
+-	expectCatalogText	copyCoverage.ts:37	d	a8d689c91474	expectCatalogText( locator: Locator, options: CatalogTextOptions = {}, ): Promise<void>; Fails on any text, aria-label,
+-	hasBareLetter	copyCoverage.ts:49	s	daf124d9bbb8	hasBareLetter(value: string): boolean
+-	describe	copyCoverage.ts:58	s	e4c75b89907c	describe(el: Element): string
+-	scanAttributes	copyCoverage.ts:62	s	cbc7786a1abf	scanAttributes(el: Element): void
+-	visit	copyCoverage.ts:79	s	27013c4eaa2c	visit(node: Node): void
+-	boxCenter	drag.ts:8	s	0c052766e3b0	boxCenter(box: { x: number; y: number; width: number; height: number }): Point
+-	sortableHover	drag.ts:14	d	f63933f6bd60	sortableHover( page: Page, from: Point, to: Point, { start = { x: 0, y: 10 } }: { start?: Point } = {}, ): Promise<void>
+-	dragTabOut	drag.ts:32	d	f5730d87f70c	dragTabOut(page: Page, source: Locator, to: Point): Promise<void>; Drags `source` past the window edge (client `to`; neg
+-	dragTab	drag.ts:44	s	b8fd3a2660e8	dragTab(page: Page, source: Locator, target: Locator): Promise<void>
+-	createUiFixtures	fixtures.ts:50	s	b9d5728ef7c8	createUiFixtures(config: UiFixturesConfig<TExtra, TOptions>)
+-	closeCurrent	fixtures.ts:76	d	209541cc4c9a	closeCurrent(): Promise<void>; `KIRA_STYLE_PROBE` names a directory: dump computed styles before each page closes.
+-	launch	fixtures.ts:92	s	08a5fef35ec6	launch(options?: TOptions): Promise<KiraApp<TExtra>>
+-	isReadChannel	heapProbe.ts:8	s	138b4afa3f84	isReadChannel(channel: string): boolean
+-	HeapSampler	heapProbe.ts:12	s	c0b39859be8f	class HeapSampler
+-	constructor	heapProbe.ts:13	s	62a7aefc5b8f	constructor(private readonly cdp: CDPSession)
+-	attach	heapProbe.ts:15	s	87470ecc803f	attach(page: Page): Promise<HeapSampler>
+-	sampleMb	heapProbe.ts:22	d	b211161f31c9	sampleMb(): Promise<number>; Used JS heap in MB after two forced GCs.
+-	closeAllTabs	heapProbe.ts:31	d	887a745585fb	closeAllTabs(page: Page, keep = 0): Promise<void>; Closes every tab through a tab's context menu; `keep` pinned tabs sta
+-	open	heapProbe.ts:47	s	61e3403fb125	open(): Promise<void>
+-	reads	heapProbe.ts:56	d	6fad42878fb2	reads(): Promise<string[]>; Cumulative read calls so far, one label per call.
+-	closeAll	heapProbe.ts:57	s	61e3403fb125	closeAll(): Promise<void>
+-	tally	heapProbe.ts:76	s	f578bbaf95de	tally(labels: readonly string[]): Record<string, number>
+-	added	heapProbe.ts:83	d	bf5b77418f19	added(before: readonly string[], after: readonly string[]): string[]; Labels in `after` beyond those in `before`; the li
+-	activate	heapProbe.ts:93	s	af3de908b797	activate(page: Page, index: number): Promise<void>
+-	round	heapProbe.ts:104	s	006c411a1429	round( s: HeapScenario, sampler: HeapSampler, label: string, ): Promise<HeapReport['rounds'][number]>
+-	runHeapScenario	heapProbe.ts:128	d	68b02a9c8b1b	runHeapScenario(s: HeapScenario): Promise<HeapReport>; Open each tab, three switch rounds, six minutes away, one more ro
+-	kb	heapSnapshot.ts:38	s	e0eb7bd2e1ff	kb(n: number)
+-	takeSnapshotToFile	heapSnapshot.ts:41	d	a887ca45895c	takeSnapshotToFile(cdp: CDPSession, file: string): Promise<void>; Streams `HeapProfiler.takeHeapSnapshot` chunks to `fil
+-	onChunk	heapSnapshot.ts:43	s	4bcbde14a945	onChunk(e: { chunk: string })
+-	parseSnapshot	heapSnapshot.ts:58	s	4cf42c458ce2	parseSnapshot(file: string): Promise<Snapshot>
+-	namedRootSizes	heapSnapshot.ts:62	s	3195244a1ce4	namedRootSizes(s: Snapshot, roots: readonly NamedRoot[]): SnapshotReport['named']
+-	constructorRows	heapSnapshot.ts:75	s	2080e9e39e44	constructorRows(s: Snapshot): ConstructorRow[]
+-	analyse	heapSnapshot.ts:103	s	bcec800ca5f8	analyse(s: Snapshot, named: readonly NamedRoot[]): SnapshotReport
+-	captureSnapshot	heapSnapshot.ts:121	s	3e40adb58d27	captureSnapshot( cdp: CDPSession, file: string, opts: CaptureOptions, ): Promise<SnapshotReport>
+-	retainerPath	heapSnapshot.ts:141	d	179e8062086b	retainerPath(s: Snapshot, nodeIndex: number, maxHops = 14): string[]; Walks one retainer chain (nearest to the GC root f
+-	diffSnapshotFiles	heapSnapshot.ts:169	d	a2ea19e88c9a	diffSnapshotFiles( fileA: string, fileB: string, focus?: RegExp, ): Promise<{ rows: DiffRow[]; topPath: string[] }>; Con
+-	promptRow	llmPrompts.ts:5	d	40bd2e10d49f	promptRow(page: Page, id: string): Locator; Shared steps of the settings-llm-prompts specs (Settings > Prompts).
+-	promptBadges	llmPrompts.ts:8	s	9aa967214cdd	promptBadges(page: Page, id: string): Locator
+-	promptEditor	llmPrompts.ts:11	s	4582f8f0972d	promptEditor(page: Page): Locator
+-	promptEditorText	llmPrompts.ts:15	d	16e60f08dc15	promptEditorText(host: Locator): Promise<string>; Monaco virtualises lines: the full text is read from the host's debug
+-	typeDraft	llmPrompts.ts:22	d	3d03ceae23e0	typeDraft(page: Page, text: string): Promise<void>; Replaces the selected prompt's text in the editor.
+-	previewAnswer	llmPrompts.ts:32	d	6b03a468e83f	previewAnswer( channel: string, id: string, text: string | undefined, response: unknown, ); A Preview answer for one req
+-	tid	locators.ts:4	d	f4317789597f	tid(page: Page, id: string): Locator; The element with `data-testid="<id>"`: the one locator spelling every UI spec uses
+-	worldEnabled	memProbe.ts:77	d	eaeba6170f80	worldEnabled(name: string): boolean; `KIRA_RAM_WORLD=a,b` narrows to worlds; unset runs all.
+-	cpuTimes	memProbe.ts:82	s	27e4d5e4486f	cpuTimes(): { busy: number; total: number }
+-	waitForQuietHost	memProbe.ts:92	d	f3775e7f7c25	waitForQuietHost(maxMs = 120_000): Promise<number>; load1 decays for minutes, so gate on instantaneous CPU busy (<= 25 %
+-	psRss	memProbe.ts:108	s	127653d01129	psRss(pids: readonly number[]): number
+-	psMatchRss	memProbe.ts:120	d	0d44f204a2b6	psMatchRss(): { rendererMb: number; totalMb: number }; Fallback: the Playwright Chromium processes by command line.
+-	SUSPECTS_FN	memProbe.ts:133	s	8088806a0623	SUSPECTS_FN()
+-	count	memProbe.ts:134	s	2a627b9ef5cd	count(s: string)
+-	INTROSPECT_FN	memProbe.ts:156	s	ef4e8959b2b8	INTROSPECT_FN()
+-	BYTES_FN	memProbe.ts:224	d	41d6b7fc8e65	BYTES_FN(); JSON length, not heap truth; -1 on a cycle or failure.
+-	size	memProbe.ts:230	s	56549233005a	size(data: unknown): number
+-	bump	memProbe.ts:237	s	e32845a51053	bump(family: string, bytes: number)
+-	PINIA_ROOT	memProbe.ts:257	s	8a9f33f8b15b	PINIA_ROOT(id: string)
+-	MemSampler	memProbe.ts:261	s	5fbc6048bb97	class MemSampler
+-	constructor	memProbe.ts:262	s	cd242d52ef55	constructor( readonly app: string, readonly world: string, readonly page: Page, readonly engine: Engine, private readonl
+-	attach	memProbe.ts:274	s	69900ee6219a	attach(app: string, world: string, page: Page, info: TestInfo): Promise<MemSampler>
+-	rss	memProbe.ts:302	s	a587ac246200	rss(): Promise<Rss>
+-	rssOnce	memProbe.ts:317	s	6d29798959dc	rssOnce(): Promise<Rss>
+-	sample	memProbe.ts:338	s	4017705d0f0c	sample(checkpoint: string): Promise<MemPoint>
+-	emit	memProbe.ts:363	s	a31af238800e	emit(tag: string, rec: unknown): void
+-	namedRoots	memProbe.ts:372	d	9d03da6ce914	namedRoots(): Promise<{ name: string; expression: string }[]>; Named roots: pinia stores, query `state.data` and the i18
+-	snapshot	memProbe.ts:403	d	6678c4ed2d93	snapshot(checkpoint: string, keep = false): Promise<SnapshotReport | undefined>; Returns undefined unless `KIRA_RAM_SNAP
+-	snapshotFile	memProbe.ts:439	d	3b77fb2b75ad	snapshotFile(checkpoint: string): string; Where `snapshot(checkpoint, true)` leaves its file.
+-	activateTabs	memProbe.ts:464	s	240bcf6d8bb0	activateTabs(page: Page, count: number): Promise<void>
+-	runMemWorld	memProbe.ts:485	d	13cfe9cd672b	runMemWorld(w: MemWorld): Promise<MemSampler>; Derived: slope `(openN - open1) / (N - 1)`, retention `closed - mode`, le
+-	mb	memProbe.ts:533	s	b0a0e20342d9	mb(p: MemPoint)
+-	runMemSteps	memProbe.ts:560	s	cdcd23ffc802	runMemSteps(w: MemStepsWorld): Promise<MemSampler>
+-	log	mockRuntime.ts:28	d	66c8cedb6464	log(): ControlLogEntry[]; Every Call this mock actually answered, in order.
+-	release	mockRuntime.ts:31	d	3508700d150f	release(channel: string): void; Releases one call on `channel` held with `hold: true`; safe before the request arrives,
+-	respond	mockRuntime.ts:34	d	738fc65d364f	respond(channel: string, response: unknown): void; From now on answers every call on `channel` with `response`, whatever
+-	resolveWailsRuntimeJsPath	mockRuntime.ts:49	d	f81f66fb0b61	resolveWailsRuntimeJsPath(cwd: string): string; `go list` resolves the path of the version go.mod pins, not a GOPATH pat
+-	buildChannelMaps	mockRuntime.ts:60	d	21fe48188b8d	buildChannelMaps( ipc: Readonly<Record<string, string>>, fqnSuffixByIpcKey: Readonly<Record<string, string>>, bridgePkg:
+-	canonical	mockRuntime.ts:92	d	c814e5252817	canonical(value: unknown, options: CanonicalOptions): string; Structured clone keeps a key whose value is `undefined`, J
+-	sortNested	mockRuntime.ts:110	d	c5699d9713a3	sortNested(v: unknown): unknown; Nested objects compare by content, not key order (a Go contract writes keys sorted).
+-	runtimeErrorBody	mockRuntime.ts:119	d	b0e14aa29d72	runtimeErrorBody(code: string, message: string, details?: unknown): string; Shape `internal/bridge` writes for a bound m
+-	serveWailsRuntimeJs	mockRuntime.ts:127	s	eed000d20bdf	serveWailsRuntimeJs(route: Route, runtimeJsPath: string): Promise<void>
+-	installControlMocks	mockRuntime.ts:158	d	5cdedbf7c9b7	installControlMocks( page: Page, snapshots: readonly ControlSnapshot[], config: InstallControlMocksConfig, ): Promise<Co
+-	release	mockRuntime.ts:190	s	911d934dba9a	release(channel: string): void
+-	waitForRelease	mockRuntime.ts:200	s	a800e0e5ea6c	waitForRelease(channel: string): Promise<void>
+-	fulfillMissingSnapshot	mockRuntime.ts:215	d	da525b589934	fulfillMissingSnapshot( route: Route, channel: string, callArgs: unknown, ): Promise<void>; Split out to keep the route
+-	findSnap	mockRuntime.ts:293	d	919bace5bd95	findSnap(args: unknown): ControlSnapshot | undefined; A channel called with the same args every time has exactly one sna
+-	emitWailsEvent	mockRuntime.ts:332	d	1cdd4bd7bc26	emitWailsEvent(page: Page, name: string, data: unknown): Promise<void>; Delivers a pushed Wails event into a page runnin
+-	center	panelResize.ts:3	s	f074a13f186e	center(handle: Locator): Promise<{ x: number; y: number }>
+-	expectIdle	panelResize.ts:9	s	1a8a5b792ef1	expectIdle(page: Page, handle: Locator): Promise<void>
+-	openDock	panelResize.ts:14	s	b126fb96ad42	openDock(page: Page): Promise<void>
+-	webkitRssMb	perfProbe.ts:11	d	1cf2969f6f6f	webkitRssMb(): number; WebKit processes' resident set size, in MB.
+-	RssSampler	perfProbe.ts:29	d	ca9faeb2a5bb	Samples process RSS on a timer, bucketed by `tag`.
+-	start	perfProbe.ts:34	s	624d9616388f	start(intervalMs = 25): void
+-	phase	perfProbe.ts:40	s	3b8a6754e95f	phase(tag: string): void
+-	stats	perfProbe.ts:44	s	54a5ff319288	stats(tag: string): RssStats
+-	stop	perfProbe.ts:51	s	579d498ce58c	stop(): void
+-	startFrames	perfProbe.ts:72	d	f01431334479	startFrames(page: Page): Promise<void>; Records requestAnimationFrame intervals in the page.
+-	tick	perfProbe.ts:78	s	dc9a418210f4	tick(now: number): void
+-	stopFrames	perfProbe.ts:89	d	399cfdce4dac	stopFrames(page: Page): Promise<FrameStats>; Stops the recording and summarises it.
+-	at	perfProbe.ts:95	s	276053299648	at(q: number): number
+-	flick	perfProbe.ts:120	d	52d5a1c870d3	flick( page: Page, opts: FlickOptions, ): Promise<{ events: number; distancePx: number }>; Replays a momentum scroll as
+-	measureFlick	perfProbe.ts:146	d	8dd2ac42afbb	measureFlick( page: Page, rss: RssSampler, label: string, opts: FlickOptions, ): Promise<FlickResult>; Runs one flick wi
+-	formatResult	perfProbe.ts:163	s	301f45f71c28	formatResult(r: FlickResult): string
+-	attachResults	perfProbe.ts:174	d	e4da20a61c51	attachResults(info: TestInfo, results: readonly unknown[]): Promise<void>; Attaches results to the Playwright report as
+-	routed	prompts.ts:7	d	f1f112b82674	routed( kind: PromptKind, ref: string, over: Partial<RoutedPrompt> = {}, ): RoutedPrompt; One routed prompt as the Go ro
+-	emitPrompts	prompts.ts:25	d	4c1f0319dc8a	emitPrompts(page: Page, list: RoutedPrompt[]): Promise<void>; Pushes the router's whole prompt list (kira:prompts:change
+-	close	server.ts:22	s	61e3403fb125	close(): Promise<void>
+-	serveStatic	server.ts:27	d	3d79df033296	serveStatic( distDir: string, pathname: string, res: ServerResponse, ): Promise<void>; Serves one static file under `dis
+-	startServer	server.ts:53	d	c3ac89cdd1b3	startServer(distDir: string): Promise<UiServer>; Static server over `frontend/dist`, one per worker.
+-	dumpComputedStyles	styleProbe.ts:13	d	977593484f1a	dumpComputedStyles(page: Page, file: string): Promise<void>; Serialises computed styles so a CSS conversion can be diffe
+-	intern	styleProbe.ts:18	s	0ea7ed5e0d7e	intern(cs: CSSStyleDeclaration): number
+-	keyOf	styleProbe.ts:33	s	b0e30b08f2b5	keyOf(el: Element): string
+-	installUiInventory	uiInventory.ts:35	d	90c965abf7dd	installUiInventory(page: Page): Promise<void>; Records every matching element once per signature on a page, until `dumpU
+-	componentOf	uiInventory.ts:55	s	44868cecb29b	componentOf(el: Element): string | null
+-	record	uiInventory.ts:60	s	16842b9c7d1e	record(el: Element)
+-	visit	uiInventory.ts:78	s	ad10230c25db	visit(node: Node)
+-	toWebp	uiInventory.ts:101	d	45190ab8c821	toWebp(page: Page, png: Buffer): Promise<Buffer>; PNG to WebP at most `CROP_MAX_WIDTH` wide; browsers without WebP encod
+-	crop	uiInventory.ts:127	s	8bf3d4580968	crop(page: Page, key: string, file: string): Promise<void>
+-	dumpUiInventory	uiInventory.ts:145	d	eb7ed501db85	dumpUiInventory( page: Page, dir: string, slug: string, launch: number, spec: string, ): Promise<void>; Writes `<dir>/<s

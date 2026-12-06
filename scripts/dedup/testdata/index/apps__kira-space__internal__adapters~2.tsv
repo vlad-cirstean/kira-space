@@ -1,0 +1,67 @@
+# dir apps/kira-space/internal/adapters
+#f sqltext.go f7697a678ea3
+#f sqltext_test.go bb250d117d71
+#f sslmode.go f55908535fe4
+#f tablerefs.go 0f32afc7c46b
+#f tracker.go 61a9a9fb363c
+#f tree.go 86ef83ac32ae
+-	WhereClause	sqltext.go:255	d	d102e16fb71f	WhereClause(filter *string) string; WhereClause returns parenthesised WHERE (<filter>) or "", closed on its own line so
+-	ParseCountValue	sqltext.go:263	d	c37432972c87	ParseCountValue(raw any) (int64, error); ParseCountValue parses a count into int64: count(*) is a 64-bit integer.
+-	PrimaryKeyFromIndexes	sqltext.go:279	d	fd9db5999d1f	PrimaryKeyFromIndexes(indexes []model.IndexMeta) []string; PrimaryKeyFromIndexes returns the primary-key columns of inde
+-	MarkPrimaryKey	sqltext.go:289	d	6e9b987e84ae	MarkPrimaryKey(cols []model.ColumnMeta, pk []string) []model.ColumnMeta; MarkPrimaryKey stamps IsPrimaryKey on each of c
+-	ResolveKeyShape	sqltext.go:311	d	f2a27082c793	ResolveKeyShape(raw []model.ColumnMeta, indexes []model.IndexMeta) KeyShape; ResolveKeyShape derives the KeyShape from r
+-	StripOneTrailingSemicolon	sqltext.go:347	d	4ff2000e6c12	StripOneTrailingSemicolon(text string) string; StripOneTrailingSemicolon removes one trailing semicolon and the whitespa
+-	JoinConsoleStatements	sqltext.go:357	d	3e8358fd8da5	JoinConsoleStatements(statements []string, lineCommentPrefixes ...string) string; JoinConsoleStatements joins with ";\n"
+-	BeginReadOnlyConsole	sqltext.go:380	d	6b68a3314a7e	BeginReadOnlyConsole(ctx context.Context, beginSQL string, exec func(context.Context, string) error, waitInFlight func()
+-	SingleStatusPage	sqltext.go:393	d	2b4c12bb815c	SingleStatusPage(text, dataType string) page.TabularPage; SingleStatusPage is the one-column, one-row "status" page for
+-	AssertKeysetSupported	sqltext.go:404	d	741ae25ea5ec	AssertKeysetSupported(wantsKeyset, isTextSort, eligible bool) error; AssertKeysetSupported errors when keyset paging was
+-	ValidateRequestedTerms	sqltext.go:421	d	212d6712f56a	ValidateRequestedTerms(terms []OrderTerm, columnByName map[string]model.ColumnMeta) error; ValidateRequestedTerms checks
+-	ComputeEffectiveOrder	sqltext.go:434	d	734539b46f1f	ComputeEffectiveOrder(sort_ *model.SortSpec, columns []model.ColumnMeta, tiebreaker []string) (EffectiveOrder, error); C
+-	ResolveFetchColumns	sqltext.go:511	d	0e253eec131b	ResolveFetchColumns(projected, all []model.ColumnMeta, order EffectiveOrder, resolveHidden func(string) (model.ColumnMet
+-	BuildScanOrderBy	sqltext.go:559	d	2b6b35af8849	BuildScanOrderBy(sort_ *model.SortSpec, order EffectiveOrder, reverseRows bool, quote func(string) string) string; Build
+-	keysetValueAt	sqltext.go:595	d	5f872b106d5a	keysetValueAt(args KeysetPositionArgs, row int) ([]string, error); keysetValueAt reads one displayed row's tiebreaker va
+-	nextPrevTokens	sqltext.go:612	d	5d456fccf16d	nextPrevTokens(args KeysetPositionArgs, rowCount int) (nextToken, prevToken *string, err error); nextPrevTokens builds n
+-	BuildKeysetPosition	sqltext.go:646	d	6810348f2669	BuildKeysetPosition(args KeysetPositionArgs) (page.PagePosition, error); BuildKeysetPosition builds the whole forward-an
+-	col	sqltext_test.go:13	s	c7d8e8b574f8	col(name string, position int, isPrimaryKey bool) model.ColumnMeta
+-	nullableCol	sqltext_test.go:17	s	2d6daf2b68e8	nullableCol(name string, position int) model.ColumnMeta
+-	testColumns	sqltext_test.go:21	s	e7ffd61ef837	testColumns() []model.ColumnMeta
+-	structuredSort	sqltext_test.go:25	s	a8c8b33f8748	structuredSort(terms ...model.SortTerm) *model.SortSpec
+-	textSort	sqltext_test.go:29	s	70e616a61bea	textSort(text string) *model.SortSpec
+-	TestComputeEffectiveOrder_TextSortIneligible	sqltext_test.go:33	s	10127ad37f8a	TestComputeEffectiveOrder_TextSortIneligible(t *testing.T)
+-	TestComputeEffectiveOrder_MixedDirectionsDisqualify	sqltext_test.go:44	s	7c01a3059de4	TestComputeEffectiveOrder_MixedDirectionsDisqualify(t *testing.T)
+-	TestComputeEffectiveOrder_NoTiebreaker	sqltext_test.go:65	s	a276644ee399	TestComputeEffectiveOrder_NoTiebreaker(t *testing.T)
+-	TestComputeEffectiveOrder_TiebreakerAppendedDeduped	sqltext_test.go:79	s	fe9dca0b1b04	TestComputeEffectiveOrder_TiebreakerAppendedDeduped(t *testing.T)
+-	TestComputeEffectiveOrder_NullableSortColumnDisqualifiesKeyset	sqltext_test.go:99	d	0899c85a9480	TestComputeEffectiveOrder_NullableSortColumnDisqualifiesKeyset(t *testing.T); A nullable sort column disqualifies keyset
+-	TestComputeEffectiveOrder_InvalidDirectionRejected	sqltext_test.go:122	d	af9a1a97f57d	TestComputeEffectiveOrder_InvalidDirectionRejected(t *testing.T); BuildOrderBy uppercases Direction, but BuildKeysetPred
+-	TestBuildKeysetPredicate_CaseSensitiveDirectionMismatchDemonstratesF11	sqltext_test.go:147	d	25d2af48b34d	TestBuildKeysetPredicate_CaseSensitiveDirectionMismatchDemonstratesF11(t *testing.T); An upper-case direction picks the
+-	TestComputeEffectiveOrder_NullablePrimaryKeySortColumnStillEligible	sqltext_test.go:159	d	8ad21d6d18e0	TestComputeEffectiveOrder_NullablePrimaryKeySortColumnStillEligible(t *testing.T); A primary-key column wrongly flagged
+-	TestComputeEffectiveOrder_NullableNonSortColumnStillEligible	sqltext_test.go:173	s	92226fa46e9f	TestComputeEffectiveOrder_NullableNonSortColumnStillEligible(t *testing.T)
+-	TestComputeEffectiveOrder_NoSortEligibleOnTiebreaker	sqltext_test.go:185	s	9a50e6336684	TestComputeEffectiveOrder_NoSortEligibleOnTiebreaker(t *testing.T)
+-	TestPageToken_MismatchedFingerprint	sqltext_test.go:200	d	babda3114806	TestPageToken_MismatchedFingerprint(t *testing.T); A token carries its request fingerprint; decoding under a different f
+-	TestBuildKeysetPredicate_OperatorFlips	sqltext_test.go:212	s	1365c1370a86	TestBuildKeysetPredicate_OperatorFlips(t *testing.T)
+-	TestBuildKeysetPosition	sqltext_test.go:230	s	d262fe7cab41	TestBuildKeysetPosition(t *testing.T)
+-	TestResolveProjection_OrdinalOrderAndDedup	sqltext_test.go:312	d	22678b5896a1	TestResolveProjection_OrdinalOrderAndDedup(t *testing.T); ResolveProjection returns ordinal order, not request order, an
+-	TestResolveProjection_EmptyNonNilRequestedIsRejected	sqltext_test.go:331	s	8ebd7aca636a	TestResolveProjection_EmptyNonNilRequestedIsRejected(t *testing.T)
+-	TestResolveProjection_NilRequestedMeansEveryColumn	sqltext_test.go:337	s	aaa73bb1fc84	TestResolveProjection_NilRequestedMeansEveryColumn(t *testing.T)
+-	assertTokenDecodesTo	sqltext_test.go:347	s	6c5b50c65787	assertTokenDecodesTo(t *testing.T, token *string, fp string, want []string)
+-	TestStripOneTrailingSemicolon	sqltext_test.go:361	s	72c2cdeb7edf	TestStripOneTrailingSemicolon(t *testing.T)
+-	TestWhereClause_TrailingLineCommentDoesNotEatClosingParen	sqltext_test.go:375	s	bb9b3580cfd9	TestWhereClause_TrailingLineCommentDoesNotEatClosingParen(t *testing.T)
+-	TestJoinConsoleStatements	sqltext_test.go:388	s	aeea66ce409e	TestJoinConsoleStatements(t *testing.T)
+-	ParseSSLMode	sslmode.go:8	d	c1fb3bc5d3a5	ParseSSLMode(options map[string]any, engine string, accepted ...string) (mode string, enabled bool, err error); ParseSSL
+-	SkipsVerification	sslmode.go:23	d	0d96f093b91a	SkipsVerification(mode string) bool; SkipsVerification reports the verify-none/insecure escape hatch that redis, mongo a
+-	NeedsProbe	tablerefs.go:23	d	54cbcc6b6e46	NeedsProbe() bool; NeedsProbe reports whether ResolveTables must run.
+-	ParseTables	tablerefs.go:30	s	8268cc9c9aa8	ParseTables(statement string, path model.NodePath) TableParse
+-	ResolveTables	tablerefs.go:33	s	1b583eba30e7	ResolveTables(ctx context.Context, p TableParse, path model.NodePath, op *OpCtx) (refs []tableref.Ref, refusal string, e
+-	TrackerFor	tracker.go:22	d	8bad13854ee2	TrackerFor(opID string) func(q Q) (release func()); TrackerFor registers q as opID's running query and returns its relea
+-	PopRunning	tracker.go:47	d	4c8b841c4392	PopRunning(opID string) (q Q, ok bool); PopRunning removes and returns opID's running query in one locked step, beating
+-	PopRunningWith	tracker.go:52	d	dce5f747e350	PopRunningWith(opID string, onPop func(Q)) (q Q, ok bool); PopRunningWith also runs onPop under the lock, making its pen
+-	Snapshot	tracker.go:64	d	b3c7d6ab1a99	Snapshot() []string; Snapshot copies all running opIDs without removing them; Disconnect cancels each before Drain.
+-	Drain	tracker.go:75	d	859060f20fd6	Drain(ctx context.Context); Drain refuses registrations, waits for releases, clears the map, and reopens; ctx bounds it.
+-	UnexpectedPathKind	tree.go:15	d	f6068be154f8	UnexpectedPathKind(depth int, kind string) error; UnexpectedPathKind is the shared segment-kind mismatch error, naming t
+-	LeafChildren	tree.go:24	d	927c273d8e98	LeafChildren(kind string, leafKinds map[string]bool) (TreeChildren, error); LeafChildren is the relational adapters' sha
+-	Seg	tree.go:39	d	96bb051b4283	Seg(label string, kinds ...string) PathPart; Seg is the common PathPart: Kinds defaults to {label}, one position accepti
+-	AnySeg	tree.go:47	d	0c1feb66ec0b	AnySeg(label string) PathPart; AnySeg is a PathPart that accepts any Kind at that position.
+-	RequirePath	tree.go:53	d	eebbda65ff6d	RequirePath(path model.NodePath, op string, parts ...PathPart) ([]model.PathSegment, error); RequirePath checks path has
+-	RequirePathPrefix	tree.go:62	d	dbc60efb117c	RequirePathPrefix(path model.NodePath, op string, parts ...PathPart) ([]model.PathSegment, error); RequirePathPrefix is
+-	kindsMatch	tree.go:69	s	a22ae9892d6b	kindsMatch(segs []model.PathSegment, parts []PathPart) bool
+-	pathErr	tree.go:81	s	4928222355bb	pathErr(path model.NodePath, op string, parts []PathPart) error

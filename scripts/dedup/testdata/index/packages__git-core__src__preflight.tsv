@@ -1,0 +1,7 @@
+# dir packages/git-core/src/preflight
+#f tag.spec.ts f657dc91dfc6
+#f tag.ts abc72b02b50b
+#f types.ts e7e43e106960
+-	ref	tag.spec.ts:5	s	2dc7b4b4c995	ref(partial: Partial<RefRecord>): RefRecord
+-	validateRefName	tag.ts:7	d	b710f0d38d5e	validateRefName(name: string): { readonly valid: boolean; readonly error: TextRef | undefined; }; Rejects a leading `-`
+-	classifyTagCreate	tag.ts:29	s	9463ac37a9a0	classifyTagCreate(input: { readonly name: string; /** The existing tag ref of this name, if any. */ readonly existing: R

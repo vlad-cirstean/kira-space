@@ -1,0 +1,79 @@
+# dir apps/kira-space/internal/flows/harnessflow
+#f context_test.go 6706e1203231
+#f doc.go aecce4d7f18a
+#f hermetic_test.go 1655319386f4
+#f main_test.go 5cc5e90f44f4
+#f opencode_test.go 7a2c6243fd46
+#f port_journey_test.go 343eaf3d3eca
+#f port_test.go ec941d15c202
+#f provider_test.go 503ed6332b8a
+#f settings_test.go c565c5708101
+-	newRecorder	context_test.go:32	s	7311efe875bd	newRecorder(t *testing.T, app *flowharness.App) *recorder
+-	next	context_test.go:37	d	ce5a45e440c6	next() (args, context string); next waits for an unseen call and returns its argv and recorded context file bytes.
+-	nextStem	context_test.go:46	d	1dfb9b00b742	nextStem() string; nextStem waits for an unseen call and returns the path prefix of its recorded files.
+-	saveContext	context_test.go:64	s	72bd1789d6a9	saveContext(t *testing.T, app *flowharness.App, text string)
+-	smartRun	context_test.go:75	s	7c5baf646a98	smartRun(t *testing.T, app *flowharness.App, name, model string) scriptruns.Run
+-	openAgent	context_test.go:100	s	c4d9e660648c	openAgent(t *testing.T, app *flowharness.App, l adewire.Launch)
+-	TestAgentContextReachesEveryLaunch	context_test.go:112	d	e3f48b0c235e	TestAgentContextReachesEveryLaunch(t *testing.T); TestAgentContextReachesEveryLaunch: saved agent context reaches every
+-	TestHermeticOpenCode	hermetic_test.go:20	d	c30561a1c527	TestHermeticOpenCode(t *testing.T); TestHermeticOpenCode: a hermetic OpenCode TUI launch sees a redirected config home,
+-	hermeticOpenCode	hermetic_test.go:30	s	8b195f4dc6da	hermeticOpenCode(t *testing.T, on bool)
+-	TestMain	main_test.go:10	s	ed7fe1b23c60	TestMain(m *testing.M)
+-	ocWorkflow	opencode_test.go:30	s	c67ea201ad04	ocWorkflow(id, agent string) string
+-	ocAgentFlow	opencode_test.go:39	s	e021730ead9c	ocAgentFlow(id, extra string) string
+-	fakeRead	opencode_test.go:45	s	8bd7c6eb13d2	fakeRead(t *testing.T, app *flowharness.App, name string) string
+-	waitFake	opencode_test.go:51	s	eef6b1ecc915	waitFake(t *testing.T, app *flowharness.App, name string) string
+-	envLines	opencode_test.go:58	s	155e38503eee	envLines(t *testing.T, raw string) map[string]string
+-	openTUI	opencode_test.go:75	s	ac3e85fbf1e4	openTUI(t *testing.T, app *flowharness.App, l adewire.Launch)
+-	hookPost	opencode_test.go:85	s	58b9e977e093	hookPost(t *testing.T, sock, token, terminalID, body string) int
+-	TestOpenCodeNotFound	opencode_test.go:105	d	0d6bafa5718e	TestOpenCodeNotFound(t *testing.T); With no opencode CLI installed the provider is still listed, as not found.
+-	TestOpenCodeProvider	opencode_test.go:119	d	904ec262c7bb	TestOpenCodeProvider(t *testing.T); OpenCode registers beside claude, chosen per launch, step or default, runs interacti
+-	TestOpenCodeHeadless	opencode_test.go:265	d	77b716d26b21	TestOpenCodeHeadless(t *testing.T); An opencode agent step runs headless, learns its session id from events, resumes wit
+-	TestAgentContextOpenCode	opencode_test.go:314	d	846081c286d5	TestAgentContextOpenCode(t *testing.T); The agent context reaches OpenCode as `instructions` in OPENCODE_CONFIG_CONTENT,
+-	journeyLiterals	port_journey_test.go:30	d	665d30b50ff1	journeyLiterals(names ...string) portLiterals; journeyLiterals are shape-free credential values: only location (env, hea
+-	jsonFile	port_journey_test.go:39	d	5b4a1b504b50	jsonFile(t *testing.T, path string) map[string]any; jsonFile parses a native JSON file as the providers do (JSONC tolera
+-	jsonAt	port_journey_test.go:52	s	741b40f00513	jsonAt(t *testing.T, doc map[string]any, path ...string) any
+-	jsonEqual	port_journey_test.go:65	s	ea51fc73d7ac	jsonEqual(t *testing.T, what string, got any, want string)
+-	editText	port_journey_test.go:79	d	aa42a047b4ff	editText(t *testing.T, text, old, new string) string; editText replaces old with new once; a miss fails the test.
+-	wantBadRequest	port_journey_test.go:87	s	e95b9b83c2c6	wantBadRequest(t *testing.T, what string, err error)
+-	stableBackups	port_journey_test.go:99	d	b17079c2d4b5	stableBackups(list []agentport.Backup) []agentport.Backup; stableBackups gives run-independent backup stamps: entry i of
+-	stableResult	port_journey_test.go:111	s	c824a9759e41	stableResult(r agentport.PortResult) agentport.PortResult
+-	backupBytes	port_journey_test.go:118	s	998419c78083	backupBytes(t *testing.T, real string, b agentport.Backup) []byte
+-	backupsOf	port_journey_test.go:123	s	bad1dff31a65	backupsOf(t *testing.T, app *flowharness.App, provider, role string) []agentport.Backup
+-	countBackups	port_journey_test.go:138	s	97ff8d7c18ef	countBackups(t *testing.T, app *flowharness.App, provider string) int
+-	TestAgentPortClaudeJourney	port_journey_test.go:149	d	c1606c2884b9	TestAgentPortClaudeJourney(t *testing.T); TestAgentPortClaudeJourney: import a user Claude config, preview masked, apply
+-	TestAgentPortExportProbes	port_journey_test.go:505	d	67402ef3195d	TestAgentPortExportProbes(t *testing.T); TestAgentPortExportProbes: padding 0 survives import and export; an export with
+-	newPortLiterals	port_test.go:29	s	d1c6e770b4a2	newPortLiterals(names ...string) portLiterals
+-	fill	port_test.go:37	s	8ff155cf50a7	fill(text string) string
+-	seed	port_test.go:44	s	10ed91abd84a	seed(t *testing.T, fixture, path string) []byte
+-	scan	port_test.go:62	d	064943c802fd	scan(t *testing.T, app *flowharness.App, skip ...string); scan fails when any literal sits in a Kira-kept file under roo
+-	absent	port_test.go:83	s	029da9e7b6b9	absent(t *testing.T, what string, v any)
+-	portItem	port_test.go:93	s	97d07518a63d	portItem(t *testing.T, items []agentport.Item, id string) agentport.Item
+-	portHas	port_test.go:104	s	be158a621752	portHas(items []agentport.Item, id string) bool
+-	portIDs	port_test.go:113	s	eb1db6711540	portIDs(items []agentport.Item) []string
+-	portItemByText	port_test.go:121	s	b901562f8470	portItemByText(t *testing.T, items []agentport.Item, kind, contains string) agentport.Item
+-	readFile	port_test.go:132	s	f853c2d33d8f	readFile(t *testing.T, path string) string
+-	globOne	port_test.go:141	s	cfc1d3d69c12	globOne(t *testing.T, pattern string) string
+-	selectAll	port_test.go:150	s	0b71d731691f	selectAll(prev agentport.ImportPreview, skip ...string) agentport.ImportApplyArgs
+-	TestAgentPortClaude	port_test.go:170	d	ad16ffa25d77	TestAgentPortClaude(t *testing.T); TestAgentPortClaude: Import reads Claude's user files into Kira's stores; Export rend
+-	TestAgentPortOpenCode	port_test.go:417	d	e70b3a5a229d	TestAgentPortOpenCode(t *testing.T); TestAgentPortOpenCode: the same for OpenCode's JSONC config and AGENTS.md.
+-	setProvider	provider_test.go:40	s	5bc074d13247	setProvider(t *testing.T, app *flowharness.App, id string)
+-	claudeCalls	provider_test.go:48	s	e047d74ec63f	claudeCalls(t *testing.T, app *flowharness.App) int
+-	wantGone	provider_test.go:63	s	1b6a2a0f52d0	wantGone(t *testing.T, err error)
+-	TestSecondProviderRegistered	provider_test.go:73	d	fd18cc325afd	TestSecondProviderRegistered(t *testing.T); TestSecondProviderRegistered: a second provider chosen via agent.provider ru
+-	cloneWithMain	provider_test.go:229	d	51d5cf8b84cc	cloneWithMain(app *flowharness.App, dir string) (*flowharness.Repo, *flowharness.Bare); cloneWithMain returns a clone of
+-	branchOf	provider_test.go:238	s	e86b2d8f4ac6	branchOf(t *testing.T, app *flowharness.App, taskID, repoID string) adewire.Branch
+-	latestRun	provider_test.go:253	s	25f4d86b4196	latestRun(t *testing.T, app *flowharness.App, taskID, stepID string) adewire.Run
+-	sessionByID	provider_test.go:273	s	6104b0a2ad07	sessionByID(t *testing.T, app *flowharness.App, id string) adewire.Session
+-	task	provider_test.go:287	s	2402675c21cc	task(t *testing.T, app *flowharness.App, repoID, flowID, yaml string) adewire.Task
+-	personaArgs	provider_test.go:299	s	ab29c9f38022	personaArgs(t *testing.T, app *flowharness.App) string
+-	TestLeanProviderSeams	provider_test.go:318	d	f59156073bbd	TestLeanProviderSeams(t *testing.T); TestLeanProviderSeams: a provider with only the roles a minimal agent needs.
+-	TestHermeticToggleReachesEveryLaunch	provider_test.go:459	d	5c915552c68e	TestHermeticToggleReachesEveryLaunch(t *testing.T); Earlier launches keep what they got.
+-	sansFolderDenies	provider_test.go:526	d	3d1f706e2155	sansFolderDenies(cmd string) string; sansFolderDenies drops the task folder's deny flags every launch carries.
+-	appFiles	settings_test.go:47	s	6c153acce473	appFiles(t *testing.T, root string) []string
+-	saveSettings	settings_test.go:59	s	a8d853d943f1	saveSettings(t *testing.T, app *flowharness.App, text string) agentcfg.View
+-	mcpWith	settings_test.go:72	s	26d8a89b8d36	mcpWith(t *testing.T, stem, want string) string
+-	noMCPWith	settings_test.go:84	s	cc7126b3700a	noMCPWith(t *testing.T, stem, unwanted string)
+-	columnsHolding	settings_test.go:94	s	d0d6bbeadc1d	columnsHolding(t *testing.T, db *sql.DB, needle string) []string
+-	TestAgentSettingsReachEveryLaunch	settings_test.go:140	d	d680866d8db2	TestAgentSettingsReachEveryLaunch(t *testing.T); TestAgentSettingsReachEveryLaunch: saved settings reach every launch th
+-	contentDoc	settings_test.go:380	d	dd244b333f97	contentDoc(t *testing.T, content string) map[string]json.RawMessage; contentDoc is a launch's OPENCODE_CONFIG_CONTENT as
+-	TestAgentSettingsOpenCode	settings_test.go:392	d	82c61def67e1	TestAgentSettingsOpenCode(t *testing.T); TestAgentSettingsOpenCode: non-secret settings reach OpenCode through OPENCODE_

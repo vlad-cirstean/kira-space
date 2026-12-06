@@ -1,0 +1,62 @@
+# dir internal/metrics
+#f probe_darwin.go dcef2cafadbb
+#f probe_darwin_calibration_test.go 56a126dc9ec6
+#f probe_other.go af92cc4fed6f
+#f processlist_darwin.go 0c8b280fc5fa
+#f processlist_other.go 1eebef41b387
+#f responsible_darwin.go 5801482e906e
+#f responsible_nocgo_darwin.go ed38b9473710
+#f responsible_other.go 872191af7c94
+#f sampler.go 7d85bb23d86c
+#f sampler_test.go eea7a975d3a7
+#f ticker.go a65f74de3380
+-	machTicksToSeconds	probe_darwin.go:78	s	e9e03d5360c7	machTicksToSeconds(ticks uint64) float64
+-	defaultProbe	probe_darwin.go:89	d	f20f1f03c70d	defaultProbe(pid int32) (procSample, bool); A pid returning EPERM falls back to taskinfoFallback, not a silent zero, whi
+-	taskinfoFallback	probe_darwin.go:110	s	7271ebf96888	taskinfoFallback(pid int32) (procSample, bool)
+-	TestDefaultProbe_CPUTimeMatchesGetrusage	probe_darwin_calibration_test.go:14	d	f134e9d505d9	TestDefaultProbe_CPUTimeMatchesGetrusage(t *testing.T); Cannot run in this sandbox (no macOS toolchain): run on a real M
+-	timevalSeconds	probe_darwin_calibration_test.go:48	s	bffeaaa3c1ff	timevalSeconds(tv syscall.Timeval) float64
+-	burnCPU	probe_darwin_calibration_test.go:54	d	cb39dac22dbb	burnCPU(d time.Duration); burnCPU spins (not sleeps) for at least d wall-clock so RUSAGE_SELF's Utime accumulates measur
+-	defaultProbe	probe_other.go:5	s	690c8b21ecd7	defaultProbe(pid int32) (procSample, bool)
+-	listProcesses	processlist_darwin.go:19	d	f543134a51bd	listProcesses() ([]procEntry, error); A pid whose path cannot be read is skipped, as the gopsutil path does: proc_pidpat
+-	listProcesses	processlist_other.go:7	s	caa684a866f1	listProcesses() ([]procEntry, error)
+-	responsiblePID	responsible_darwin.go:14	d	92d93c4667b9	responsiblePID(pid int32) int32; Returns -1 if the pid has no distinct responsible process (a normal top-level app).
+-	responsiblePID	responsible_nocgo_darwin.go:9	s	b9a9bcd01398	responsiblePID(pid int32) int32
+-	responsiblePID	responsible_other.go:8	d	b9a9bcd01398	responsiblePID(pid int32) int32; responsiblePID has no equivalent outside macOS's XPC responsibility tracking.
+-	NewSampler	sampler.go:63	d	bfd563e08de2	NewSampler(pids func() (ProcessSet, map[int32]procSample, error)) *Sampler; NewSampler takes a pid-discovery function; S
+-	Sample	sampler.go:67	s	39de29634227	Sample() (Sample, error)
+-	cpuDeltaPercent	sampler.go:125	d	685ab7370154	cpuDeltaPercent(prev, cur map[int32]cpuState, elapsedSeconds float64, logicalCPUs int) float64; cpuDeltaPercent is Sampl
+-	AppProcessSet	sampler.go:169	d	7b959789594c	AppProcessSet(anchorNeedles, helperNeedles []string) ([]int32, error); AppProcessSet splits helpers from anchors because
+-	ProcessSets	sampler.go:176	d	2ef89a11e434	ProcessSets(anchorNeedles, helperNeedles []string, agentRoots, scriptRoots []int32) (ProcessSet, error); ProcessSets giv
+-	groupProcesses	sampler.go:185	d	e0794eed7675	groupProcesses(entries []procEntry, anchorNeedles, helperNeedles []string, agentRoots, scriptRoots []int32, tracked bool
+-	includeHelper	sampler.go:246	d	eb0bef971961	includeHelper(tracked, isAnchor bool) bool; includeHelper is AppProcessSet's inclusion rule, pure so both branches test
+-	containsAny	sampler.go:253	s	7cf282ec29df	containsAny(s string, needles []string) bool
+-	NewCachedPIDs	sampler.go:282	d	8cff16b99288	NewCachedPIDs(resolve func() (ProcessSet, error), rescanEvery int) *CachedPIDs; NewCachedPIDs builds a CachedPIDs; resca
+-	PIDs	sampler.go:288	d	795f2b33b2ba	PIDs() (ProcessSet, map[int32]procSample, error); A revalidate-only tick (sinceScan != 0) confirms createTime and return
+-	rescan	sampler.go:315	s	2f96575497cb	rescan() (map[int32]procSample, error)
+-	revalidate	sampler.go:341	s	16816efbd586	revalidate()
+-	processCreateTime	sampler.go:351	s	10f8a6d321d4	processCreateTime(pid int32) (int64, bool)
+-	gopsutilProbe	sampler.go:363	d	e8c8251a1925	gopsutilProbe(pid int32) (procSample, bool); gopsutilProbe is probe_other.go's defaultProbe body, used only under !darwi
+-	gopsutilCreateTime	sampler.go:387	d	8e884e68059b	gopsutilCreateTime(pid int32) (int64, bool); gopsutilCreateTime is probe_darwin.go's EPERM-fallback identity tag; its on
+-	TestCpuDeltaPercent_SamePidSameProcess_ContributesDelta	sampler_test.go:9	s	ca18d26f78f3	TestCpuDeltaPercent_SamePidSameProcess_ContributesDelta(t *testing.T)
+-	TestCpuDeltaPercent_ReusedPidDifferentCreateTime_ContributesNothing	sampler_test.go:18	s	d6ea554ba37d	TestCpuDeltaPercent_ReusedPidDifferentCreateTime_ContributesNothing(t *testing.T)
+-	TestCpuDeltaPercent_NewPid_ContributesNothingThisTick	sampler_test.go:29	s	3429cefb5be8	TestCpuDeltaPercent_NewPid_ContributesNothingThisTick(t *testing.T)
+-	TestCpuDeltaPercent_ZeroElapsed_ReturnsZero	sampler_test.go:38	s	ab0cce8e3612	TestCpuDeltaPercent_ZeroElapsed_ReturnsZero(t *testing.T)
+-	TestCpuDeltaPercent_NormalizesByLogicalCPUCount	sampler_test.go:48	d	dc376dc20631	TestCpuDeltaPercent_NormalizesByLogicalCPUCount(t *testing.T); Regression: StatusBar.vue renders CPUPercent unclamped as
+-	TestCpuDeltaPercent_ZeroLogicalCPUs_ReturnsZero	sampler_test.go:58	s	56951621ecc1	TestCpuDeltaPercent_ZeroLogicalCPUs_ReturnsZero(t *testing.T)
+-	TestCpuDeltaPercent_ClampingRules	sampler_test.go:68	d	2a3a68ec4fda	TestCpuDeltaPercent_ClampingRules(t *testing.T); Clamp and monotonicity rules: a negative per-pid delta cannot drag down
+-	TestIncludeHelper_TrackedFailsClosedOnUnknownResponsible	sampler_test.go:99	s	c913a72d7b14	TestIncludeHelper_TrackedFailsClosedOnUnknownResponsible(t *testing.T)
+-	TestIncludeHelper_TrackedIncludesOwnAnchor	sampler_test.go:105	s	7b55b7c52194	TestIncludeHelper_TrackedIncludesOwnAnchor(t *testing.T)
+-	TestIncludeHelper_UntrackedAlwaysIncludes	sampler_test.go:111	s	815651dee91c	TestIncludeHelper_UntrackedAlwaysIncludes(t *testing.T)
+-	TestCachedPIDs_ResolveOnlyRunsEveryRescanEvery	sampler_test.go:117	s	c6dd8ea7ce2f	TestCachedPIDs_ResolveOnlyRunsEveryRescanEvery(t *testing.T)
+-	TestCachedPIDs_DropsExitedPidBeforeNextRescan	sampler_test.go:139	s	4cc3095f33ad	TestCachedPIDs_DropsExitedPidBeforeNextRescan(t *testing.T)
+-	containsPID	sampler_test.go:177	s	4c83c777a68b	containsPID(pids []int32, want int32) bool
+-	TestSampler_Sample_ReusesFreshProcSamples_NoDoubleProbe	sampler_test.go:188	d	77f4e2670c56	TestSampler_Sample_ReusesFreshProcSamples_NoDoubleProbe(t *testing.T); With RescanEvery == 1, Sample reuses the procSamp
+-	TestSampler_Sample_FallsBackToProbeWhenNoFreshSample	sampler_test.go:226	d	24bbdb8a2619	TestSampler_Sample_FallsBackToProbeWhenNoFreshSample(t *testing.T); A pid missing from a revalidate-only tick's map must
+-	TestGroupProcesses	sampler_test.go:253	d	c44085f0405c	TestGroupProcesses(t *testing.T); Tree walk plus classification precedence: a slip double counts or drops a group silent
+-	sameSet	sampler_test.go:342	s	7678e047a0b6	sameSet(a, b []int32) bool
+-	NewTicker	ticker.go:36	d	c2a087a7af56	NewTicker(pids func() (ProcessSet, map[int32]procSample, error), interval time.Duration) *Ticker; NewTicker takes a pid-
+-	NewAppTicker	ticker.go:45	s	12f2c0ba3a0b	NewAppTicker(appName string, agentRoots, scriptRoots func() []int32) *Ticker
+-	OnSample	ticker.go:55	s	33e5a1b89ad5	OnSample(fn func(Sample)) (unsubscribe func())
+-	Start	ticker.go:60	d	96bc09febc2a	Start(); Start begins sampling on its own goroutine; call it at most once.
+-	run	ticker.go:64	s	3d4bdf505390	run()
+-	Stop	ticker.go:92	d	b809541320eb	Stop(); Stop ends the sampling goroutine and waits for it to exit.

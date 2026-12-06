@@ -1,0 +1,65 @@
+# dir internal/startupfail
+#f alert.go e783c3534fd8
+#f alert_test.go dad7a20c204e
+#f classify.go d47ba5afa158
+#f classify_test.go 2f7e6107a461
+#f exec.go 68e327365b40
+#f info.go 9b8b93256b28
+#f render.go 12e7191b5af0
+#f report.go bd2c3a2ef008
+#f report_test.go d4ac5daf190d
+#f step.go a383b028cf93
+-	alertArgv	alert.go:23	d	8f9f0aa47f06	alertArgv(title, body string) []string; "--" ends osascript's option parsing, so a body starting with "-" is never a fla
+-	TestAlertArgvGolden	alert_test.go:8	s	1c8984f54a54	TestAlertArgvGolden(t *testing.T)
+-	TestAlertArgvDashPosition	alert_test.go:32	d	3f97b10891f6	TestAlertArgvDashPosition(t *testing.T); TestAlertArgvDashPosition checks "--" immediately precedes the final title and
+-	TestAlertArgvHostileBody	alert_test.go:54	d	d805029a890c	TestAlertArgvHostileBody(t *testing.T); TestAlertArgvHostileBody is the security check: a hostile title or body (quote,
+-	TestAlertArgvNoInterpolation	alert_test.go:90	d	9697afd9a185	TestAlertArgvNoInterpolation(t *testing.T); TestAlertArgvNoInterpolation: the five "-e" statements are byte-identical wh
+-	SchemaTooNew	classify.go:30	s	84c55c42472b	SchemaTooNew() (found, known int)
+-	SchemaTooOld	classify.go:34	s	f4cab93eeb4d	SchemaTooOld() (found, baseline int)
+-	collapse	classify.go:39	d	df7a5e163fdc	collapse(s string, max int) string; collapse turns a possibly huge multi-line error into one line bounded to max bytes,
+-	bugMessage	classify.go:57	s	e87bffa8baf4	bugMessage(step Step, headline, detail string) Message
+-	Classify	classify.go:63	d	35c1856d8a12	Classify(step Step, err error, info Info) Message; Classify implements the table, one Message per Step plus StepStorage'
+-	Error	classify_test.go:18	s	c0d2b38f8a72	Error() string
+-	SchemaTooNew	classify_test.go:19	s	91f9bd126d95	SchemaTooNew() (int, int)
+-	testInfo	classify_test.go:21	s	ec2a9e4cd254	testInfo() startupfail.Info
+-	allSteps	classify_test.go:31	s	c7b0a590ba76	allSteps() []startupfail.Step
+-	TestClassifyCoversEveryStep	classify_test.go:46	s	7043f77824d1	TestClassifyCoversEveryStep(t *testing.T)
+-	TestClassifyExpectedColumn	classify_test.go:65	d	cd463f1a917a	TestClassifyExpectedColumn(t *testing.T); TestClassifyExpectedColumn pins the Expected column so a future edit that sile
+-	TestClassifyHeadlineNeverContainsRawError	classify_test.go:87	d	28872f9dcfc9	TestClassifyHeadlineNeverContainsRawError(t *testing.T); TestClassifyHeadlineNeverContainsRawError proves the rule acros
+-	TestClassifyExpectedFalseIsHonest	classify_test.go:99	d	098dd2f48d59	TestClassifyExpectedFalseIsHonest(t *testing.T); TestClassifyExpectedFalseIsHonest proves the "no fake remedy" rule: eve
+-	TestClassifySchemaTooNewArm	classify_test.go:113	d	781584787bbe	TestClassifySchemaTooNewArm(t *testing.T); TestClassifySchemaTooNewArm drives StepStorage with a local fake, proving Cla
+-	Error	classify_test.go:132	s	19d723fbee00	Error() string
+-	SchemaTooOld	classify_test.go:133	s	8a3300f21d68	SchemaTooOld() (int, int)
+-	TestClassifySchemaTooOldArm	classify_test.go:136	d	7ecf3778fd61	TestClassifySchemaTooOldArm(t *testing.T); TestClassifySchemaTooOldArm: a pre-baseline database gets its own pointed mes
+-	TestClassifyStorageGenericArm	classify_test.go:148	d	fb754f604e01	TestClassifyStorageGenericArm(t *testing.T); TestClassifyStorageGenericArm confirms an ordinary (non-schema) storage.Ope
+-	TestCollapseDetail	classify_test.go:160	d	5dc696f22e89	TestCollapseDetail(t *testing.T); TestCollapseDetail: a large multi-line error collapses to one line of at most detailCa
+-	TestCollapseDetailKeepsRuneBoundary	classify_test.go:180	d	180729b92629	TestCollapseDetailKeepsRuneBoundary(t *testing.T); TestCollapseDetailKeepsRuneBoundary: a multi-byte rune straddling byt
+-	realLookPath	exec.go:12	s	982bcb1c3583	realLookPath(name string) (string, error)
+-	realStat	exec.go:13	s	a52edfff9457	realStat(path string) (os.FileInfo, error)
+-	realGetenv	exec.go:15	s	001771ce7c24	realGetenv(key string) string
+-	realRun	exec.go:19	d	a85bc87490b7	realRun(ctx context.Context, path string, args []string, stdin []byte) (string, error); realRun is the argv-only spawn (
+-	home	info.go:14	s	5d370b7e44a9	home() string
+-	logsDir	info.go:21	s	4d804e382c58	logsDir() string
+-	dbPath	info.go:28	s	2487832e1d52	dbPath() string
+-	RenderAlert	render.go:10	d	4dfdf3ac386d	RenderAlert(msg Message, info Info) (title, body string); The body is Advice, a blank line, "Details: <Detail>", a blank
+-	RenderClipboard	render.go:26	d	4dd9931c2100	RenderClipboard(msg Message, info Info, fullErr error) string; RenderClipboard is the *Copy Details* payload: the alert
+-	NewReporter	report.go:46	s	2f1570df7d3f	NewReporter(d Deps) *Reporter
+-	Report	report.go:76	d	c158d2f84955	Report(step Step, err error); Order matters: log first, so a crash or hang in the presenter never loses the diagnosis.
+-	present	report.go:88	s	9b4fa9d5516b	present(msg Message, err error)
+-	envDisablesAlert	report.go:98	d	cd7b33a0587c	envDisablesAlert(v string) bool; envDisablesAlert: "", "0" and "false" leave the alert enabled; anything else disables i
+-	locateBinary	report.go:108	d	9b6a4ae7a843	locateBinary(name, fallback string) (string, bool); Neither succeeding means "unavailable": the caller treats that as a
+-	showAlert	report.go:120	d	950fa9a22d4a	showAlert(msg Message, err error); showAlert spawns osascript, bounded by alertTimeout, and calls copyDetails only if st
+-	copyDetails	report.go:138	s	820c54b9153d	copyDetails(msg Message, err error)
+-	Fatal	report.go:150	d	81bb60d3326e	Fatal(step Step, err error); Fatal is Report then exit 1, the exit code every replaced log.Fatalf site produced.
+-	ReportPlatform	report.go:157	d	b2846260b976	ReportPlatform(err error); ReportPlatform is StepPlatform's entry for main.go's ErrorHandler after its FatalError assert
+-	notFound	report_test.go:21	s	0ee52f2d1d5d	notFound(string) (string, error)
+-	notStat	report_test.go:22	s	d87cef3ad8ed	notStat(string) (os.FileInfo, error)
+-	fixedNow	report_test.go:23	s	bc20c1ad355d	fixedNow() time.Time
+-	TestReportOsascriptAbsent	report_test.go:27	d	6ebd25434eb8	TestReportOsascriptAbsent(t *testing.T); (a) osascript absent (LookPath and Stat fail): no spawn, yet the stderr write s
+-	TestReportOsascriptPresentSpawnsExpectedArgv	report_test.go:59	d	b2698524f355	TestReportOsascriptPresentSpawnsExpectedArgv(t *testing.T); (b) osascript present: exactly one spawn with its own path a
+-	TestReportCopyDetailsSpawnsPbcopyWithClipboardPayload	report_test.go:109	d	54b42fde10cd	TestReportCopyDetailsSpawnsPbcopyWithClipboardPayload(t *testing.T); (c) "Copy Details" pressed: a second spawn, of pbco
+-	TestReportOKPressedNoSecondSpawn	report_test.go:155	d	e45d48d1f1a7	TestReportOKPressedNoSecondSpawn(t *testing.T); (d) "OK" pressed: no second spawn.
+-	TestReportOsascriptNonZeroExitNoPanic	report_test.go:182	s	f92f1d1e24f8	TestReportOsascriptNonZeroExitNoPanic(t *testing.T)
+-	TestReportEnvVarDisablesAlert	report_test.go:209	s	a63f89309225	TestReportEnvVarDisablesAlert(t *testing.T)
+-	TestReportAlertOnceAtMostOneSpawnPerReporter	report_test.go:242	d	c5dc5b3d74ee	TestReportAlertOnceAtMostOneSpawnPerReporter(t *testing.T); TestReportAlertOnceAtMostOneSpawnPerReporter proves the "at
+-	TestReportLogsHeadlineAndStep	report_test.go:272	s	3f12b57df729	TestReportLogsHeadlineAndStep(t *testing.T)

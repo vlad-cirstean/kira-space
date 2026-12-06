@@ -1,0 +1,16 @@
+# dir apps/kira-space/frontend/src/ade/v2/services
+#f AdeServicesGateDialog.vue 90dd955807d0
+#f requiredServices.ts bb0ce77041c3
+-	AdeServicesGateDialog	AdeServicesGateDialog.vue:1	s	4bfd1ae60d20	component AdeServicesGateDialog
+-	repoLabel	AdeServicesGateDialog.vue:35	s	8861b685c1e2	repoLabel(id: string): string
+-	branchLabel	AdeServicesGateDialog.vue:37	s	2e45f9c8f271	branchLabel(s: RequiredService): string
+-	running	AdeServicesGateDialog.vue:48	s	cdae64547698	running()
+-	stopped	AdeServicesGateDialog.vue:49	s	a322acb35ee2	stopped()
+-	noWorktree	AdeServicesGateDialog.vue:50	s	d2271e94eff8	noWorktree()
+-	invalid	AdeServicesGateDialog.vue:51	s	d00e8431fc4e	invalid()
+-	requiredServicesKey	requiredServices.ts:11	s	4480581ef08e	requiredServicesKey(taskId: string)
+-	options	requiredServices.ts:12	s	830a7229a0fe	options(taskId: string)
+-	needsStart	requiredServices.ts:18	s	34fefac78601	needsStart(s: RequiredService): boolean
+-	fetchRequiredServices	requiredServices.ts:22	d	f0324211d203	fetchRequiredServices(taskId: string): Promise<RequiredServices>; Never the cache.
+-	useRequiredServices	requiredServices.ts:26	s	df2147f09f71	useRequiredServices(taskId: MaybeRefOrGetter<string>)
+-	refresh	requiredServices.ts:27	s	a19878cac271	refresh(): void

@@ -1,0 +1,234 @@
+# dir apps/kira-space/tests/ui/support
+#f adeReviewStep.ts f143f422d6a5
+#f adeStage.ts c8ee2e10360e
+#f adeV2.ts 96f0c8e5e687
+#f approvalGeometry.ts bba2f63d1475
+#f approvalItems.ts bd63f13af62a
+#f approvals.ts e4855ec31924
+#f bootSnapshots.ts 25e48230c708
+#f branchMenu.ts 41ab08033ed1
+#f capture.ts 9d5878d2dbf4
+#f clock.ts aa08c102bbba
+#f contract.ts fac38c93239e
+#f dbOps.ts b389a81419b4
+#f firstFrame.ts a4b4c42a4ba5
+#f freezeProbe.ts 9489b40d814b
+#f gitStreamMock.ts fb2fa76ea6d3
+#f gitUiPortFixtures.ts 9a22b50dcbf9
+#f graphBranchHistoryFixture.ts 9d46dc6356f8
+#f graphPagingFixture.ts 08a1e0b11207
+#f graphStreamFixture.ts 0c623ab5c8fa
+#f ipcCalls.ts 589374e7519f
+#f ipcChannels.ts 40421aefa7b9
+#f layoutWorkerProbe.ts ccbf21b74f71
+#f links.ts e1c4420928a4
+#f logSpecs.ts 2421075fe09a
+#f mockRuntime.ts 2339b51123f9
+#f moduleRoundTrip.ts 781a417f0d3b
+#f pageErrors.ts 6ea7e780bc4c
+#f panelFind.ts 65da39aca278
+#f radioKeys.ts 4a7479fbfe09
+#f repoFiles.ts 12127d0b21c9
+#f repoRows.ts 9c93116d7390
+#f reviewHunkDiff.ts 4283e194b187
+#f scroll.ts 5edb577878f4
+#f selection.ts a8607d5af864
+#f toggleGroup.ts 8640d030d35e
+#f types.ts 64ab3ca1b60e
+-	t	adeReviewStep.ts:11	d	13fb7b1f0d55	t(id: string); Shared by review step UI and visual specs: the backend's ReviewStep answers (contract ade-review-step) on
+-	reviewStep	adeReviewStep.ts:26	s	ef314607adfd	reviewStep(key: string): StepWire
+-	run	adeReviewStep.ts:29	s	5808fceebf64	run(r: Wire, id: string): Wire
+-	comment	adeReviewStep.ts:48	s	80641703ccfc	comment(id: number, over: Wire = {}): Wire
+-	GIT	adeReviewStep.ts:72	s	c5279bed9adb	GIT(comments: Wire[])
+-	openWindow	adeReviewStep.ts:90	s	cd0093fb4885	openWindow( relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'], key: string, comments: Wire[] = ANSWE
+-	stageSession	adeStage.ts:21	s	adff9e715417	stageSession(id: string, taskId: string, stepId: string): SessionFx
+-	sessionsOf	adeStage.ts:28	d	5e83e34cc27a	sessionsOf(taskId: string, own: SessionFx[]): ControlSnapshot; The fixture sessions with `taskId`'s terminal sessions re
+-	taskAtStep	adeStage.ts:34	s	47ec2ccc4763	taskAtStep(taskId: string, stepId: string): ControlSnapshot
+-	reviewLast	adeStage.ts:45	d	ada9cf7e19e5	reviewLast(): ControlSnapshot; The standard workflow without its script tail, so Review is the last stage.
+-	adeFixture	adeV2.ts:17	s	936cffb979c0	adeFixture(name: string): T
+-	rgbOf	adeV2.ts:21	s	b93c7e5805fd	rgbOf(hex: string): string
+-	bandsOf	adeV2.ts:30	s	491daad8ad94	bandsOf(suffix: string): string[]
+-	hueBand	adeV2.ts:37	s	16725f575a20	hueBand(name: string): { rest: string; hover: string }
+-	pick	adeV2.ts:38	s	a93defeb3e06	pick(suffix: string): string
+-	statusInk	adeV2.ts:46	s	f600c6e21358	statusInk(name: string): string
+-	bandOfTask	adeV2.ts:52	s	3ab10a2d916e	bandOfTask(taskId: string): { rest: string; hover: string }
+-	repoRecord	adeV2.ts:98	s	d8d6cdf3ed5b	repoRecord(id: string, name: string, order: number, color: string)
+-	firstWorkflow	adeV2.ts:117	s	0847551e481d	firstWorkflow(): unknown
+-	archivedTaskFx	adeV2.ts:121	s	1bca0a023582	archivedTaskFx(taskId = 'H_1', codeRepoId = 'repo-api'): ContractJson
+-	adeBoard	adeV2.ts:136	s	461af6df1e80	adeBoard(edit: (board: AdeBoardFx) => void): AdeBoardFx
+-	adeBoardSnapshot	adeV2.ts:142	s	fd78c3c8c2d4	adeBoardSnapshot(edit: (board: AdeBoardFx) => void): ControlSnapshot
+-	alertsWithoutRepo	adeV2.ts:147	s	9a166a064fcc	alertsWithoutRepo(step: string, runs: Record<string, unknown>[] = [])
+-	libraryStep	adeV2.ts:170	s	39f0139c4cd8	libraryStep(): unknown
+-	adeV2Control	adeV2.ts:178	d	aaf99bc4257d	adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSnapshot[]; Boots into the ade mode with the committed fixt
+-	openPlan	adeV2.ts:293	s	1f0749195019	openPlan( relaunch: (options?: RelaunchOptions) => Promise<KiraApp>, extra: readonly ControlSnapshot[] = [], ): Promise<
+-	revealHead	adeV2.ts:302	s	22070d8edaff	revealHead(page: Page, taskId: string, testid: string): Promise<void>
+-	revealRow	adeV2.ts:308	s	6e1f2cf851b6	revealRow( page: Page, branchId: string, scope: 'board' | 'panel', testid: string, ): Promise<void>
+-	selectTask	adeV2.ts:323	s	1add78b0265b	selectTask(page: Page, id: string): Promise<void>
+-	openSessions	adeV2.ts:329	s	65922277aaa6	openSessions(page: Page, taskId: string): Promise<void>
+-	bandOf	adeV2.ts:335	s	ae87e0005dda	bandOf(page: Page, day: number)
+-	emitRuns	adeV2.ts:340	d	22f0856ae35f	emitRuns(page: Page, runs: Record<string, unknown>[]): Promise<void>; Pushes `runs` as an `ade:task:runs` event.
+-	emitLog	adeV2.ts:344	s	49b78ec840b6	emitLog( page: Page, kind: 'run' | 'setup', id: string, chunks: { seq: number; at: number; stream: string; text: string
+-	emitSessions	adeV2.ts:353	s	9d56653246f5	emitSessions(page: Page): Promise<void>
+-	emitOpenSession	adeV2.ts:357	s	01a2d05e30da	emitOpenSession( page: Page, event: { taskId: string; branchId: string; sessionId: string }, ): Promise<void>
+-	emitAgentEvent	adeV2.ts:364	s	3fa9f0555894	emitAgentEvent( page: Page, terminalId: string, event: string, cwd = '', extra: { agentId?: string; background?: number
+-	emitAgentSessions	adeV2.ts:388	s	df25bc8bb6a9	emitAgentSessions(page: Page, terminalIds: readonly string[]): Promise<void>
+-	openBillTask	adeV2.ts:394	s	74d0b81b60b4	openBillTask(page: Page): Promise<void>
+-	gotoAdeRepos	adeV2.ts:399	s	a443aefd3136	gotoAdeRepos(page: Page): Promise<void>
+-	openAdeRepos	adeV2.ts:406	d	1ddaa27e6c78	openAdeRepos( relaunch: Parameters<typeof openPlan>[0], extra: readonly ControlSnapshot[] = [], ); Boots into the Reposi
+-	openWorkflows	adeV2.ts:417	d	71b6b9e03e8e	openWorkflows( relaunch: Parameters<typeof openPlan>[0], extra: readonly ControlSnapshot[] = [], ); Boots into the Workf
+-	script	adeV2.ts:427	s	524d61f126ed	script(id: string, name: string, kind: 'script' | 'smart', command: string)
+-	alertsInPlan	adeV2.ts:459	s	9a38821b878b	alertsInPlan(b: AdeBoardFx): void
+-	openTask	adeV2.ts:481	s	512598e4d50e	openTask(page: Page, id: string): Promise<void>
+-	openDetails	adeV2.ts:486	s	2e7068da053a	openDetails(page: Page, id = 'T_alerts'): Promise<void>
+-	openAdvanced	adeV2.ts:493	d	3203ecafd176	openAdvanced(page: Page): Promise<void>; Opens the inspector's collapsed Advanced section.
+-	saved	adeV2.ts:498	s	9bcb17a8e451	saved( page: Page, control: Parameters<typeof calls>[0], n: number, ): Promise<T>
+-	taskFilesControl	adeV2.ts:515	s	e704a0405cf7	taskFilesControl(extra: readonly ControlSnapshot[] = []): ControlSnapshot[]
+-	taskSearchEvent	adeV2.ts:532	s	207bd74a34aa	taskSearchEvent(searchId = 'search-1')
+-	openFilesWindow	adeV2.ts:564	s	6d7092626e3e	openFilesWindow( relaunch: (options?: RelaunchOptions) => Promise<KiraApp>, control: readonly ControlSnapshot[] = taskFi
+-	openTaskFile	adeV2.ts:581	s	48cf7d3352c0	openTaskFile(page: Page, path: string): Promise<void>
+-	box	approvalGeometry.ts:7	s	792fa13c2485	box(l: Locator)
+-	left	approvalGeometry.ts:12	s	dc70bf781ad9	left(l: Locator)
+-	right	approvalGeometry.ts:13	s	58d683f68978	right(l: Locator)
+-	near	approvalGeometry.ts:17	s	07464186afaa	near(actual: number, expected: number, what: string)
+-	base	approvalItems.ts:6	s	e19e4e691e02	base(id: string, kind: string, name: string, kindLabel: string, payload: unknown)
+-	dbQueryItem	approvalItems.ts:21	d	ee153f4ca388	dbQueryItem(id: string, lines: number): ApprovalItem; A db.query approval whose statement is `lines` long.
+-	execRequestItem	approvalItems.ts:38	d	c0d88b555f2e	execRequestItem(id: string, lines: number): ApprovalItem; An exec.run curl approval with a JSON body of `lines` lines.
+-	seedApprovals	approvals.ts:10	d	46ecbe81fab8	seedApprovals(items: ApprovalItem[]): ControlSnapshot[]; Lists answers that already hold `items`, so the first fetch can
+-	detailsEditItem	approvals.ts:18	d	369a317b1523	detailsEditItem(scenario: string, key = 'detailsEdit'): ApprovalItem; The live details.edit approval a contract scenario
+-	mergeBootSnapshots	bootSnapshots.ts:48	d	cceeb6c1e3d4	mergeBootSnapshots(overrides: readonly ControlSnapshot[]): ControlSnapshot[]; A spec's snapshot replaces the default: mo
+-	t	branchMenu.ts:4	s	012dd56c9cba	t(id: string)
+-	pick	branchMenu.ts:7	d	2d0b0bdaf08c	pick( page: Page, branchId: string, item: string, scope: 'panel' | 'board' = 'panel', ): Promise<void>; Opens the row me
+-	installMocks	capture.ts:15	s	b76c530480c8	installMocks( page: Page, options?: RelaunchOptions, ): Promise<{ control: ControlMockHandle }>
+-	t	capture.ts:28	s	13fb7b1f0d55	t(id: string)
+-	captureControl	capture.ts:64	s	ca6474f1c703	captureControl( item: Item, extra: readonly ControlSnapshot[] = [], ): ControlSnapshot[]
+-	calls	capture.ts:71	s	e4f573eb0bbc	calls(control: ControlMockHandle, channel: string)
+-	freezeClock	clock.ts:12	d	edf37790ef31	freezeClock(page: Page): Promise<void>; Installs the fake clock after boot, then freezes it: app timers fire only when a
+-	runCoalesceWindow	clock.ts:18	d	60d774b01ddf	runCoalesceWindow(page: Page): Promise<void>; Runs out the auto-refresh coalesce window.
+-	installFakeTimers	clock.ts:26	d	edf37790ef31	installFakeTimers(page: Page): Promise<void>; Installs Playwright's fake clock, paused: without `pauseAt`, CDP round tri
+-	settleTooltipSkipDelay	clock.ts:31	s	e508ae22b38b	settleTooltipSkipDelay(page: Page): Promise<void>
+-	runToJustBeforeTooltipDelay	clock.ts:36	d	a6a5f76308e1	runToJustBeforeTooltipDelay(page: Page): Promise<void>; Runs the clock up to, but not past, the tooltip open delay.
+-	runPastTooltipDelay	clock.ts:40	s	2b63070f54ae	runPastTooltipDelay(page: Page): Promise<void>
+-	dbOp	dbOps.ts:2	d	832042556bd2	dbOp(record: Record<string, unknown>): Record<string, unknown>; A database op as the merged op log carries it, with the
+-	unmaskedOps	dbOps.ts:24	d	56c32cefe687	unmaskedOps(ops: Record<string, unknown>[]): Record<string, unknown>[]; Contract ops with the masked id and start time g
+-	armFirstFrame	firstFrame.ts:27	d	21607f279d01	armFirstFrame( page: Page, dialogTestId: string, contentTestId: string, ): Promise<void>; Starts a per-frame probe; call
+-	tick	firstFrame.ts:45	s	6e9bb0ef1b9c	tick(): void
+-	firstFrame	firstFrame.ts:69	d	18f62c8f45d6	firstFrame(page: Page): Promise<FirstFrame>; Resolves once the armed probe settles.
+-	framesLate	firstFrame.ts:75	d	7c5d293f6856	framesLate(r: FirstFrame): number; Frames the content lagged the dialog by; Infinity when the content never appeared.
+-	installFreezeProbe	freezeProbe.ts:18	d	02fcb6ded3bb	installFreezeProbe(page: Page): Promise<void>; Installs a rAF-gap probe on every navigation; WebKit has no `longtask` en
+-	tick	freezeProbe.ts:24	s	08b04cdcc315	tick(now: number)
+-	resetFreezeProbe	freezeProbe.ts:62	s	a31b0e1bad6d	resetFreezeProbe(page: Page): Promise<void>
+-	readFreezeProbe	freezeProbe.ts:66	s	d5750d0b38a6	readFreezeProbe(page: Page): Promise<FreezeReading>
+-	expectResponsive	freezeProbe.ts:70	s	2a0e6b261cb1	expectResponsive(page: Page, label: string, budgetMs: number): Promise<void>
+-	measureClickLatency	freezeProbe.ts:83	s	c2d1b24b8ff2	measureClickLatency( page: Page, target: Locator, changed: () => Promise<boolean>, timeoutMs = 30_000, ): Promise<number
+-	installArgs	gitStreamMock.ts:76	s	6512c6e177d9	installArgs(args: GitStreamMockArgs): InstallArgs
+-	installInBrowser	gitStreamMock.ts:102	s	cea0b0aafa13	installInBrowser({ repoId, extraResults, graphStreamChunks, graphStreamOpens, graphStreamHoldAfter, graphStreamHoldOpen,
+-	send	gitStreamMock.ts:166	s	9505f6948e2a	send(data: string): void
+-	close	gitStreamMock.ts:167	s	5488f7ca62f4	close(): void
+-	deliver	gitStreamMock.ts:173	s	3d48256e3f0c	deliver(socket: MockSocket, envelope: unknown): Promise<void>
+-	deliverGraphStreamChunk	gitStreamMock.ts:185	d	4f090d6c6acf	deliverGraphStreamChunk( socket: MockSocket, id: string, chunk: GraphStreamChunkFixture, open: number, ): void; Assemble
+-	answerRequest	gitStreamMock.ts:219	s	1c7601e3ab30	answerRequest( method: string | undefined, params: unknown, ): { failure?: { code: string; message: string }; result?: u
+-	createGitMockSocket	gitStreamMock.ts:340	s	41345e27860c	createGitMockSocket(): MockSocket
+-	send	gitStreamMock.ts:348	s	0cd11fa42ace	send(data: string)
+-	end	gitStreamMock.ts:377	s	5bad79efd7ef	end(): void
+-	finish	gitStreamMock.ts:380	s	28b6c176dc9d	finish(): void
+-	close	gitStreamMock.ts:394	s	02df611a8e58	close()
+-	installGitStreamMock	gitStreamMock.ts:414	s	6fadcdfba152	installGitStreamMock( page: Page, gitRepoId: string, extraResults?: Record<string, unknown>, graphStreamChunks?: readonl
+-	installGitStreamMockOnInit	gitStreamMock.ts:436	s	1c0e42311651	installGitStreamMockOnInit( page: Page, args: GitStreamMockArgs, ): Promise<void>
+-	gitStreamRequests	gitStreamMock.ts:447	d	a3d21c0328c0	gitStreamRequests(page: Page): Promise<string[]>; Every method seen in a `t: 'req'` frame, in order, answered or not.
+-	gitGraphFrames	gitStreamMock.ts:453	s	190504ac4dd2	gitGraphFrames( page: Page, ): Promise<{ t: string; id?: string; windowKey?: string; credit?: number; params?: unknown }
+-	gitGraphDials	gitStreamMock.ts:461	s	59b4a6f459b1	gitGraphDials(page: Page): Promise<number>
+-	gitGraphClose	gitStreamMock.ts:467	s	3e36c83cd3cf	gitGraphClose(page: Page): Promise<void>
+-	gitBoundWindowKeys	gitStreamMock.ts:473	s	46b50b4032b5	gitBoundWindowKeys(page: Page): Promise<string[]>
+-	gitStreamParams	gitStreamMock.ts:479	s	3c801692a2dc	gitStreamParams(page: Page, method: string): Promise<unknown[]>
+-	gitStreamEmit	gitStreamMock.ts:496	d	0bb25f796fe8	gitStreamEmit(page: Page, method: string, payload: unknown): Promise<void>; Pushes a server event (`t: 'evt'`) to every
+-	gitStreamDelivered	gitStreamMock.ts:508	s	3611bbd79c06	gitStreamDelivered(page: Page, open: number): Promise<number>
+-	gitStreamRelease	gitStreamMock.ts:515	s	471b4a8ae0ae	gitStreamRelease(page: Page): Promise<void>
+-	gitStreamReleaseNext	gitStreamMock.ts:521	s	6e4282bbfacf	gitStreamReleaseNext(page: Page): Promise<void>
+-	refRow	gitUiPortFixtures.ts:40	s	e7e31ccce3ba	refRow(shortName: string, extra: Record<string, unknown> = {})
+-	singleRowChunks	gitUiPortFixtures.ts:73	s	1176ed429226	singleRowChunks(rows: readonly PackedChunkRow[]): GraphStreamChunkFixture[]
+-	chunkedRows	gitUiPortFixtures.ts:89	s	65800f35f03a	chunkedRows( rows: readonly PackedChunkRow[], size: number, ): GraphStreamChunkFixture[]
+-	oneChunk	gitUiPortFixtures.ts:109	s	4eaaefae3414	oneChunk(rows: readonly PackedChunkRow[]): GraphStreamChunkFixture[]
+-	rootRow	gitUiPortFixtures.ts:120	s	2361125372cc	rootRow(sha: string, subject: string, extra: Partial<PackedChunkRow> = {})
+-	manyRowShas	gitUiPortFixtures.ts:126	s	675ac72886b2	manyRowShas(n: number): string
+-	manyRows	gitUiPortFixtures.ts:129	s	ce9f9a469e84	manyRows(count: number): PackedChunkRow[]
+-	realisticRows	gitUiPortFixtures.ts:149	d	8f4c5c7d1a8c	realisticRows(count: number): PackedChunkRow[]; A realistic history, newest first: a merge every 12 rows, six long branc
+-	refsAtTip	gitUiPortFixtures.ts:181	s	cfe776ac07de	refsAtTip(sha: string)
+-	openPortGraph	gitUiPortFixtures.ts:195	s	cc03d6faaebe	openPortGraph(relaunch: Relaunch, options: OpenGraphOptions): Promise<Page>
+-	persistedViewState	gitUiPortFixtures.ts:209	s	0370601bce0b	persistedViewState(scrollRow: number): Record<string, unknown>
+-	restorePortGraph	gitUiPortFixtures.ts:230	s	bae42457f6f3	restorePortGraph( relaunch: Relaunch, viewState: Record<string, unknown>, chunks: readonly GraphStreamChunkFixture[], re
+-	file	gitUiPortFixtures.ts:268	s	b0e94933445d	file(kind: string, path: string)
+-	openCommitDetail	gitUiPortFixtures.ts:292	s	a2344a509897	openCommitDetail(relaunch: Relaunch): Promise<Page>
+-	openRefsPopover	gitUiPortFixtures.ts:348	s	b2f5f85001fc	openRefsPopover(relaunch: Relaunch): Promise<Page>
+-	reviewFile	gitUiPortFixtures.ts:364	s	83073dbfdc66	reviewFile(path: string, kind: 'none' | 'partial' | 'full')
+-	manyReviewFiles	gitUiPortFixtures.ts:379	s	dc5be4dcdb76	manyReviewFiles(n: number)
+-	openReviewListing	gitUiPortFixtures.ts:414	s	1506ccb27fb2	openReviewListing( relaunch: Relaunch, options: { chunks?: readonly GraphStreamChunkFixture[]; results?: Record<string,
+-	restoredFileTabs	gitUiPortFixtures.ts:433	d	9d29dfa64fe3	restoredFileTabs(path: string, fileActive = true): ControlSnapshot; Restored tabs of the port repo: the pinned graph and
+-	openPortGraphWithFile	gitUiPortFixtures.ts:465	s	8075d993a5a7	openPortGraphWithFile( relaunch: Relaunch, options: OpenGraphWithFileOptions, ): Promise<Page>
+-	historySha	graphBranchHistoryFixture.ts:15	s	8c678bfaa0d2	historySha(n: number)
+-	parentsOf	graphBranchHistoryFixture.ts:20	s	d2a368cdee17	parentsOf(n: number): number[]
+-	historyRows	graphBranchHistoryFixture.ts:29	s	449fe024acec	historyRows(from: number, to: number): PackedChunkRow[]
+-	rewalkRows	graphBranchHistoryFixture.ts:41	s	ba759d0e73aa	rewalkRows(withHead: boolean, count: number): PackedChunkRow[]
+-	refsList	graphBranchHistoryFixture.ts:51	d	e3f6c503d6d6	refsList(headSha: string); `main` at `headSha` plus every other block's side tip.
+-	pageChunks	graphBranchHistoryFixture.ts:70	d	d4037a00bc25	pageChunks( rows: readonly PackedChunkRow[], from: number, to: number, last: boolean, ): GraphStreamChunkFixture[]; `row
+-	pagingSha	graphPagingFixture.ts:11	s	8c678bfaa0d2	pagingSha(n: number)
+-	parentRows	graphPagingFixture.ts:13	s	8863bde4aa9a	parentRows(n: number): number[]
+-	pagingRows	graphPagingFixture.ts:33	s	85ddb09eabf8	pagingRows(from: number, to: number): PackedChunkRow[]
+-	buildOneCommitChunk	graphStreamFixture.ts:10	s	aad5bb0a534a	buildOneCommitChunk(sha: string, subject: string): PackedCommitChunk
+-	multiBranchSha	graphStreamFixture.ts:14	s	1aa092626a0f	multiBranchSha(row: number): string
+-	buildMultiBranchChunk	graphStreamFixture.ts:57	s	567de54b3833	buildMultiBranchChunk(): PackedCommitChunk
+-	buildMultiBranchRefsList	graphStreamFixture.ts:72	s	3deacf79407c	buildMultiBranchRefsList(): unknown
+-	buildGraphStreamChunk	graphStreamFixture.ts:140	d	6fd560f71d07	buildGraphStreamChunk( repoId: string, seq: number, commits: PackedCommitChunk, options: { readonly exhausted?: boolean;
+-	buildForkInterleaveChunk	graphStreamFixture.ts:226	s	edd8af48fcc6	buildForkInterleaveChunk(): PackedCommitChunk
+-	buildForkInterleaveRefsList	graphStreamFixture.ts:236	s	7eee96a1edd7	buildForkInterleaveRefsList(): unknown
+-	branch	graphStreamFixture.ts:237	s	6d55128d031a	branch(name: string, row: number, committerDate: number, isHead: boolean)
+-	calls	ipcCalls.ts:1	s	c788e675125a	calls(control: { log(): { channel: string; args?: unknown }[] }, channel: string)
+-	installLayoutWorkerProbe	layoutWorkerProbe.ts:16	s	aa872e5f6891	installLayoutWorkerProbe(page: Page): Promise<void>
+-	act	layoutWorkerProbe.ts:24	s	a979297362d7	act(action: RaceAction): void
+-	wrapped	layoutWorkerProbe.ts:54	s	a8028330c3fc	wrapped(this: Worker, event: MessageEvent)
+-	step	layoutWorkerProbe.ts:61	s	308f127ace85	step(): void
+-	layoutReplies	layoutWorkerProbe.ts:73	d	66a0daa6860a	layoutReplies(page: Page): Promise<number>; Layout worker replies handled so far.
+-	armAfterLayout	layoutWorkerProbe.ts:78	d	335d0612c76a	armAfterLayout(page: Page, depth: number, action: RaceAction): Promise<void>; Runs `action` `depth` microtasks after the
+-	raceSubject	layoutWorkerProbe.ts:89	s	2be40369ba90	raceSubject(page: Page): Promise<string | null | undefined>
+-	row	links.ts:8	d	3b1a62f8d2ab	row(scope: Page | Locator, target: string): Locator; Page object for the link strip; the card and add popover render in
+-	section	links.ts:13	s	86e790ba3014	section(scope: Page | Locator, category: string): Locator
+-	cardOf	links.ts:16	s	4578e707fda9	cardOf(scope: Page | Locator): Locator
+-	openCard	links.ts:20	d	1ae9e4248fea	openCard(scope: Page | Locator, target: string): Promise<Locator>; Right-clicks the row (a plain click opens the link) a
+-	openIn	links.ts:28	d	0b14066b90b9	openIn(scope: Page | Locator, target: string): Promise<void>; Clicks the row: opens the link in the browser.
+-	addLine	links.ts:33	d	4981f94607bf	addLine(page: Page, text: string): Promise<void>; Opens the add popover with `+`, types the text and presses Enter.
+-	linkSnapshots	links.ts:40	s	78ee82c96c36	linkSnapshots( links: object, artifacts: readonly (FacedInput & { source: string })[], ): { channel: string; response: u
+-	faced	links.ts:74	s	9bf3f63e067c	faced(a: T): T & { category: string; face: unknown }
+-	longLog	logSpecs.ts:4	d	5a4b75055c6b	longLog(n: number); `n` stdout chunks, the first ANSI-green: ~18 px each, far above the default viewport.
+-	dragSelect	logSpecs.ts:12	s	6766e3ad2064	dragSelect(page: Page, rows: Locator): Promise<string>
+-	longLogText	logSpecs.ts:27	d	443e46519c36	longLogText(n: number); The `longLog(n)` text as Copy log writes it: ANSI stripped, one line each.
+-	stubClipboard	logSpecs.ts:33	d	35443ab80cac	stubClipboard(page: Page): Promise<() => Promise<string[]>>; Replaces the clipboard write with a recorder in `window.__c
+-	dropKey	mockRuntime.ts:747	s	f3d05537de35	dropKey(key: string, value: unknown)
+-	inferredBootMode	mockRuntime.ts:752	d	906cb5773f00	inferredBootMode(byChannel: ReadonlyMap<string, MockSnapshot[]>): string | undefined; The mode a fresh boot answers wind
+-	installControlMocks	mockRuntime.ts:764	s	c329f921f9fa	installControlMocks( page: Page, snapshots: readonly ControlSnapshot[], ): Promise<ControlMockHandle>
+-	emulateAdeTaskPush	mockRuntime.ts:869	s	b6c796254840	emulateAdeTaskPush(page: Page): void
+-	switchModule	moduleRoundTrip.ts:16	s	86d2434e316d	switchModule(page: Page, mode: ModuleMode): Promise<void>
+-	roundTrip	moduleRoundTrip.ts:24	d	0ae86b9cec5c	roundTrip(page: Page, away: ModuleMode, back: ModuleMode): Promise<void>; Leaves `back` for `away` and returns, so every
+-	trackErrors	pageErrors.ts:4	d	74c7aee7d744	trackErrors(page: Page): string[]; Collects page and console errors from now on; assert the array is empty at the end.
+-	benign	pageErrors.ts:7	d	86b676c7be06	benign(text: string); Benign browser notice when a layout settles mid-observation; fires nondeterministically.
+-	pressFind	panelFind.ts:5	d	9a3f2bbddbc4	pressFind(page: Page): Promise<void>; The app picks Cmd or Ctrl from the UA, which Linux WebKit reports as macOS.
+-	expectPanelFind	panelFind.ts:11	d	6a9522fb8121	expectPanelFind(page: Page, from: Locator, field: Locator): Promise<void>; Cmd/Ctrl+F with focus on `from` reveals and f
+-	pressArrow	radioKeys.ts:7	d	7f734052d543	pressArrow( page: Page, key: 'ArrowUp' | 'ArrowDown', target: Locator, ): Promise<void>; Reka's radio checks from a `set
+-	target	repoFiles.ts:11	s	4282099f8f83	target(repo: RepoFx, relPath: string)
+-	filesWindowControl	repoFiles.ts:18	d	b92675d8227d	filesWindowControl( repo: RepoFx & Record<string, unknown>, relPaths: readonly string[], extra: readonly ControlSnapshot
+-	openMoreFiles	repoFiles.ts:32	s	94fe3dc6398a	openMoreFiles( page: Page, control: ControlMockHandle, repo: RepoFx, relPaths: readonly string[], line?: number, ): Prom
+-	restoredRepoTabs	repoFiles.ts:75	d	bd56b1287a51	restoredRepoTabs( workspaceId: string, tabs: readonly RestoredTab[], graphActive = false, ): ControlSnapshot; The persis
+-	repoTab	repoRows.ts:3	s	5d9062167546	repoTab(page: Page, kind?: string)
+-	repoRowById	repoRows.ts:9	s	f0d7e23e8d3c	repoRowById(page: Page, id: string)
+-	t	reviewHunkDiff.ts:10	d	13fb7b1f0d55	t(id: string); Review-window fixtures shared by the review UI specs and the visual spec.
+-	change	reviewHunkDiff.ts:18	s	8a2969626627	change(path: string)
+-	status	reviewHunkDiff.ts:23	s	0ff998b57a4b	status(kind: 'none' | 'full', changedSinceReview: boolean)
+-	reviewControl	reviewHunkDiff.ts:54	s	6b53f1038d0a	reviewControl(extra: readonly ControlSnapshot[] = []): ControlSnapshot[]
+-	boxOf	reviewHunkDiff.ts:63	s	f336da304858	boxOf(l: Locator)
+-	renderedLine	reviewHunkDiff.ts:69	s	18e7e9efba43	renderedLine(modified: Locator, text: string)
+-	openHunkDiff	reviewHunkDiff.ts:98	s	5ae7400e7641	openHunkDiff( relaunch: Relaunch, opts: HunkDiffOptions = {}, ): Promise<{ page: Page; modified: Locator }>
+-	read	reviewHunkDiff.ts:102	s	74472c6b742d	read(side: 'left' | 'right')
+-	openDiffWindow	reviewHunkDiff.ts:154	d	7f6330225eff	openDiffWindow( relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'], files: readonly string[], extraRe
+-	scrollTop	scroll.ts:4	s	56758c4ad9f4	scrollTop(el: Locator)
+-	scrollTo	scroll.ts:7	d	69911effc21f	scrollTo(el: Locator, top: number): Promise<number>; Sets `scrollTop`, waits until it sticks above 0 and returns the set
+-	dragAcross	selection.ts:4	d	4bba2d4d6d51	dragAcross(page: Page, target: Locator): Promise<string>; Drags from the box's top-left to its bottom-right and returns
+-	expectOn	toggleGroup.ts:3	s	0a5fea4a1a66	expectOn(item: Locator): Promise<void>
+-	expectStaysOnAfterClick	toggleGroup.ts:8	d	ec5a6da0d41d	expectStaysOnAfterClick(item: Locator): Promise<void>; A click on the selected item changes nothing: a single-select gro

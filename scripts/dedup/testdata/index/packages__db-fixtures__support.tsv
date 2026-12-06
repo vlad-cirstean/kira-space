@@ -1,0 +1,25 @@
+# dir packages/db-fixtures/support
+#f common.ts be90ab1f2e7c
+#f connectionConfig.ts a5519db599b4
+#f docker.ts 7f1416ba5c0a
+#f kafka.ts ef9facb77118
+#f mariadb.ts 0bbdd10746bd
+#f postgres.ts 03dbfaba6e32
+#f sqlite.ts ae014fb8e992
+-	baseConnectionConfig	common.ts:7	d	8a536e19cfd6	baseConnectionConfig( overrides: Pick< ResolvedConnectionConfig, 'id' | 'name' | 'kind' | 'host' | 'port' | 'database' |
+-	resolveDockerHost	docker.ts:11	s	06feebc6f017	resolveDockerHost(): void
+-	isDockerAvailable	docker.ts:34	s	a265fbc97f61	isDockerAvailable(): Promise<boolean>
+-	stop	kafka.ts:21	s	61e3403fb125	stop(): Promise<void>
+-	startKafka	kafka.ts:27	s	f8df50edf492	startKafka(): Promise<KafkaFixture>
+-	start	kafka.ts:32	s	dfe2e53dc702	start(): Promise<KafkaFixture>
+-	stop	mariadb.ts:25	s	61e3403fb125	stop(): Promise<void>
+-	startMariadb	mariadb.ts:31	s	df3d0c8b036a	startMariadb(opts?: { seedBigTable?: boolean }): Promise<MariaFixture>
+-	start	mariadb.ts:36	s	d9f77dfc41d8	start(opts?: { seedBigTable?: boolean }): Promise<MariaFixture>
+-	stop	postgres.ts:22	s	61e3403fb125	stop(): Promise<void>
+-	startPostgres	postgres.ts:29	s	ef55c9cfd923	startPostgres(opts?: { seedBigTable?: boolean }): Promise<PgFixture>
+-	start	postgres.ts:34	s	f959d2cb0181	start(opts?: { seedBigTable?: boolean }): Promise<PgFixture>
+-	seedScrollFixture	postgres.ts:90	d	82490db72dcf	seedScrollFixture(uri: string): Promise<void>; Creates the wide-and-tall scroll-render shape on the `startPostgres()` co
+-	stop	sqlite.ts:15	s	61e3403fb125	stop(): Promise<void>
+-	sqliteAvailable	sqlite.ts:19	d	498877ddfc0b	sqliteAvailable(): Promise<boolean>; A legible skip naming the runtime requirement, not a bare module-resolution error.
+-	startSqlite	sqlite.ts:34	s	b0429db7715a	startSqlite(opts?: { seedBigTable?: boolean }): Promise<SqliteFixture>
+-	start	sqlite.ts:39	s	3b5b5ae9faf7	start(opts?: { seedBigTable?: boolean }): Promise<SqliteFixture>

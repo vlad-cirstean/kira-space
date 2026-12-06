@@ -1,0 +1,6 @@
+# dir apps/kira-space/frontend/src/openedfiles
+#f OpenedFilesWindow.vue 9a54d3c09261
+#f queries.ts fdb564dbaab3
+#f wire.ts 7e0db1542c14
+-	OpenedFilesWindow	OpenedFilesWindow.vue:1	s	49ad7985e989	component OpenedFilesWindow
+-	openedFilesWindowKey	queries.ts:1	s	89e397fbc33f	openedFilesWindowKey(windowKey: string)

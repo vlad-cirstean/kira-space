@@ -1,0 +1,20 @@
+# dir internal/logging
+#f log.go 3fb917c1924e
+#f log_test.go 7c7418a221d3
+#f sweep.go 4201d9a6bd22
+#f wails.go 1c6cdce5e7ce
+#f wails_test.go ef3ee69fcee1
+-	newDailyWriter	log.go:22	s	821b69507357	newDailyWriter(dir string, now func() time.Time) *dailyWriter
+-	Write	log.go:26	s	42d44c8b901e	Write(p []byte) (int, error)
+-	Init	log.go:50	d	cb9dd5eea4d0	Init(dir string, isDev bool) error; In a dev build (isDev) records also go to stderr; dir and isDev are arguments becaus
+-	SetLevel	log.go:66	d	810e7e82963d	SetLevel(s string); An unrecognized value is a no-op, never a panic — it can only reach here from an already-validated s
+-	TestSetLevel	log_test.go:12	d	93ef4b4b463f	TestSetLevel(t *testing.T); Uses the package's own `level` LevelVar, the one Init wires into the real handler, so a wiri
+-	TestSetLevel_UnrecognizedIsNoOp	log_test.go:32	s	6a2343bac0b5	TestSetLevel_UnrecognizedIsNoOp(t *testing.T)
+-	Sweep	sweep.go:16	d	e24e7e859ac1	Sweep(dir string); Sweep is best-effort: a logs directory or file failure never blocks startup.
+-	WailsLogger	wails.go:18	d	5a0cccbac955	WailsLogger(base *slog.Logger) *slog.Logger; Wails logs every bound call at Debug with arguments and result; dropping th
+-	Enabled	wails.go:24	s	e5c69dfce0b6	Enabled(ctx context.Context, l slog.Level) bool
+-	Handle	wails.go:28	s	8b38fe2f65b1	Handle(ctx context.Context, r slog.Record) error
+-	WithAttrs	wails.go:42	s	464ae5526eb1	WithAttrs(attrs []slog.Attr) slog.Handler
+-	WithGroup	wails.go:46	s	5014ea7fe97f	WithGroup(name string) slog.Handler
+-	TestWailsLoggerDropsBindingArgsAndResult	wails_test.go:10	s	73db21ddd119	TestWailsLoggerDropsBindingArgsAndResult(t *testing.T)
+-	TestWailsLoggerKeepsOtherRecords	wails_test.go:27	s	29215655a545	TestWailsLoggerKeepsOtherRecords(t *testing.T)

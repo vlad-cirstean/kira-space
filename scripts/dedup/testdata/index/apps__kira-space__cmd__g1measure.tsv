@@ -1,0 +1,5 @@
+# dir apps/kira-space/cmd/g1measure
+#f main.go 43c0041dae39
+-	main	main.go:15	s	2136be53dcfa	main()
+-	describe	main.go:67	s	3ebe6b367f6c	describe(pids []int32) ([]procInfo, uint64)
+-	splitNonEmpty	main.go:86	s	511da10f0998	splitNonEmpty(s string, sep rune) []string

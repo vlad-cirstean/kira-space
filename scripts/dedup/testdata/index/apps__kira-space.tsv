@@ -1,0 +1,25 @@
+# dir apps/kira-space
+#f launch_native.go 69afc9b0da2a
+#f launch_server.go 81862d277442
+#f locator_native.go a916c96ed4b5
+#f locator_server.go ddbf22870082
+#f main.go e380bf1663c5
+#f notify_darwin.go 271205d448a1
+#f notify_other.go 2f96e14c6c86
+#f playwright.config.ts 84ef801c899b
+#f playwright.perf.config.ts bcbdb277dc02
+-	newEditorLauncher	launch_native.go:10	s	c2bc99c62df4	newEditorLauncher() bridge.EditorLauncher
+-	newTaskRevealer	launch_native.go:12	s	cf82b0362db1	newTaskRevealer(opener bridge.TaskRevealer) bridge.TaskRevealer
+-	newEditorLauncher	launch_server.go:8	d	34f736355cce	newEditorLauncher() bridge.EditorLauncher; The server build's host is not the viewer's machine: reveal and open would hi
+-	newTaskRevealer	launch_server.go:10	s	a1418847b730	newTaskRevealer(bridge.TaskRevealer) bridge.TaskRevealer
+-	platformLocator	locator_native.go:10	s	cdb2d8e1efdb	platformLocator() cliprobe.Locator
+-	platformLocator	locator_server.go:12	d	d9719124fa63	platformLocator() cliprobe.Locator; The -tags server build is test and sandbox only, never shipped: it resolves real git
+-	openProofWindow	main.go:48	s	61b579f5a61d	openProofWindow(app *application.App, winDeps shell.WindowOpenerDeps, rec shell.WindowRecord)
+-	proofBounds	main.go:55	d	e0848157a647	proofBounds(from application.Window, primary *application.Screen) *shell.WindowBounds; proofBounds cascades from the cur
+-	main	main.go:72	d	bfc09e867f8e	main(); Startup order: argv shims (askpass), EnsureLayout, logging, instance lock, storage.Open, configsync.Recover, app
+-	acquireSingleInstance	main.go:279	d	0076523ba324	acquireSingleInstance(reporter *startupfail.Reporter) *os.File; acquireSingleInstance guards one instance before storage
+-	purgeReviewWindows	main.go:292	d	761421100ea4	purgeReviewWindows(repositories *repos.Repos); purgeReviewWindows drops review windows a previous run left; they are nev
+-	purgeKeyedWindows	main.go:300	d	4ea9f4bffd2e	purgeKeyedWindows(repositories *repos.Repos); purgeKeyedWindows drops capture, opened-file, task Files and proof window
+-	ephemeralWindowKey	main.go:318	d	6be5a0fd53d9	ephemeralWindowKey(key string) bool; ephemeralWindowKey reports a never-restored window: capture, opened file, task File
+-	notifyServices	notify_darwin.go:15	d	ccd4973a9c2b	notifyServices(wired *appwire.Wired) []application.Service; notifyServices registers the native notifications service an
+-	notifyServices	notify_other.go:14	d	75f5395f7f3d	notifyServices(*appwire.Wired) []application.Service; notifyServices is a no-op off macOS: the D-Bus and toast backends

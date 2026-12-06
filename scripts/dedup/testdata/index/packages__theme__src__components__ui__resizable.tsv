@@ -1,0 +1,21 @@
+# dir packages/theme/src/components/ui/resizable
+#f ResizeHandle.vue 1602b943f9df
+#f index.ts 366f2619d871
+#f paneResizeMath.spec.ts 787144bcbf74
+#f paneResizeMath.ts debaa047f196
+#f useLiveSize.ts 4548481e1ce7
+#f usePaneResize.ts 0c34e1e14d12
+-	ResizeHandle	ResizeHandle.vue:1	s	faf831ac6289	component ResizeHandle
+-	clampSize	paneResizeMath.ts:18	s	b6b0ef61d538	clampSize(size: number, { min, max, unit }: ResizeBounds): number
+-	toUnit	paneResizeMath.ts:23	s	4cc26d21a943	toUnit(deltaPx: number, { unit, containerPx }: ResizeBounds): number
+-	signOf	paneResizeMath.ts:28	s	c386bc2b7976	signOf(direction: ResizeDirection): 1 | -1
+-	sizeAfterDrag	paneResizeMath.ts:31	d	a741ae091518	sizeAfterDrag( startSize: number, deltaPx: number, direction: ResizeDirection, bounds: ResizeBounds, ): number; Size aft
+-	sizeAfterKey	paneResizeMath.ts:42	d	7bfb9ef8307f	sizeAfterKey( key: string, size: number, axis: ResizeAxis, direction: ResizeDirection, stepPx: number, bounds: ResizeBou
+-	useLiveSize	useLiveSize.ts:6	d	8db958dccf3d	useLiveSize(committed: () => number, onCommit: (size: number) => void); A pane size that previews live during a drag and
+-	usePaneResize	usePaneResize.ts:44	d	49c9936d9384	usePaneResize(options: PaneResizeOptions); One pane-resize gesture for every splitter and column handle.
+-	containerPx	usePaneResize.ts:51	s	aa298d92a9f8	containerPx(): number
+-	bounds	usePaneResize.ts:59	s	eade36c24917	bounds(): ResizeBounds
+-	setCursor	usePaneResize.ts:70	s	79f88e51c01a	setCursor(on: boolean): void
+-	pointerOf	usePaneResize.ts:80	s	65f7b0e7d52b	pointerOf(e: PointerEvent): number
+-	abort	usePaneResize.ts:106	s	a5d84c33c043	abort(): void
+-	onKeydown	usePaneResize.ts:117	s	66c4e2eef0b0	onKeydown(e: KeyboardEvent): void

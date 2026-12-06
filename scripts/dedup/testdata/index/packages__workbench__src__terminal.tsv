@@ -1,0 +1,62 @@
+# dir packages/workbench/src/terminal
+#f TerminalHostView.vue d98df63dab27
+#f TerminalTabView.vue ea3616189e90
+#f fileLinkProvider.ts 6e42c844a67f
+#f filePaths.ts 99a2a12e9614
+#f linkMenu.ts 4cfc0d2cbb7d
+#f terminalHost.ts 4b052c9354d7
+#f terminalRenderer.ts 039abe36b52f
+#f terminalRendererLoader.ts 502907af4eec
+#f useTerminalMount.ts 479cd7e54099
+-	TerminalHostView	TerminalHostView.vue:1	s	0436e153eaf4	component TerminalHostView
+-	TerminalTabView	TerminalTabView.vue:1	s	e3fed05971e5	component TerminalTabView
+-	tail	TerminalTabView.vue:26	s	136efa8cdc9a	tail(): Promise<string>
+-	open	fileLinkProvider.ts:10	s	e7632fac1091	open(event: MouseEvent, target: FileLinkTarget): void
+-	hover	fileLinkProvider.ts:11	s	a8eb3681bc54	hover(event: MouseEvent, text: string, link: HoveredLink): void
+-	leave	fileLinkProvider.ts:12	s	5488f7ca62f4	leave(): void
+-	cellRow	fileLinkProvider.ts:15	s	c6d8b574fc88	cellRow(line: IBufferLine): CellRow
+-	createFileLinkProvider	fileLinkProvider.ts:29	s	317f38c8c207	createFileLinkProvider( term: Terminal, tabId: string, fileLinks: TerminalFileLinks, handlers: FileLinkHandlers, ): ILin
+-	position	filePaths.ts:30	s	c8641bbc363d	position(digits: string): number | null
+-	qualifies	filePaths.ts:36	s	c1fcc8e348af	qualifies(path: string): boolean
+-	fileUrlPath	filePaths.ts:43	s	9315689e43cb	fileUrlPath(url: string): string | null
+-	parse	filePaths.ts:53	s	8b9aeefa0eb2	parse(raw: string, start: number): FilePathMatch | null
+-	withTrailingPosition	filePaths.ts:82	d	0cd34f238043	withTrailingPosition(m: FilePathMatch, text: string): FilePathMatch; Position written after the path: tsc `(12,5)`, Pyth
+-	quotedSpan	filePaths.ts:101	d	c4c631362800	quotedSpan(text: string, i: number): { match: FilePathMatch; next: number } | null; A quote opens a span only after a no
+-	findFilePaths	filePaths.ts:113	s	fa2d02419af9	findFilePaths(text: string): FilePathMatch[]
+-	toCellRange	filePaths.ts:166	d	58f19dca2d2d	toCellRange(rows: CellRow[], start: number, end: number): CellRange | null; Maps `[start, end)` of the rows' text onto 0
+-	openLink	linkMenu.ts:10	s	81bb17c23048	openLink(uri: string): void
+-	openFile	linkMenu.ts:11	s	4e6351daf9f7	openFile(target: FileLinkTarget): void
+-	copy	linkMenu.ts:12	s	2fbc4c60b471	copy(text: string): void
+-	linkMenuItems	linkMenu.ts:16	d	7c884ea29b34	linkMenuItems(link: HoveredLink, actions: LinkMenuActions): MenuItem[]; Right-click menu of a hovered terminal link.
+-	appearance	terminalRenderer.ts:34	d	f71e23e56bb6	appearance(): { fontFamily: string; fontSize: number }; Read fresh at call time.
+-	onTerminalOutput	terminalRenderer.ts:35	s	77a8dca92df3	onTerminalOutput(tabId: string, cb: (bytes: Uint8Array) => void): () => void
+-	writeTerminal	terminalRenderer.ts:36	s	dbcb37161c42	writeTerminal(tabId: string, bytes: Uint8Array): void
+-	openLink	terminalRenderer.ts:38	d	4996d200a9a8	openLink(url: string): void; Opens an http(s) link from terminal output; never throws.
+-	resolve	terminalRenderer.ts:55	d	e15577bb32a6	resolve(tabId: string, paths: string[]): Promise<(string | null)[]>; One answer per path: the absolute path of the opena
+-	open	terminalRenderer.ts:57	d	20578417534e	open(tabId: string, target: FileLinkTarget): void; Opens one target in Kira Space; never throws (announces a failure).
+-	isWebUrl	terminalRenderer.ts:61	d	5309b31793f3	isWebUrl(uri: string): boolean; Mirrors the Go OpenExternalURL rule; Go stays the authority.
+-	show	terminalRenderer.ts:68	s	5e21f61a5192	show(event: MouseEvent, uri: string): void
+-	hide	terminalRenderer.ts:69	s	5488f7ca62f4	hide(): void
+-	createLinkHint	terminalRenderer.ts:72	s	e0d10fab1412	createLinkHint(term: Terminal): LinkHint | null
+-	cssVar	terminalRenderer.ts:136	s	54f17b078df0	cssVar(name: string): string
+-	terminalTheme	terminalRenderer.ts:142	d	54c1e52dc073	terminalTheme(): import('@xterm/xterm').ITheme; Only the four colours with a token are themed; the sixteen ANSI colours
+-	getOrCreateTerminal	terminalRenderer.ts:164	d	3477cd115412	getOrCreateTerminal( tabId: string, deps: TerminalRendererDeps, size?: { cols: number; rows: number }, launchKind?: stri
+-	activate	terminalRenderer.ts:180	s	44c37552ea40	activate(event: MouseEvent, uri: string): void
+-	hover	terminalRenderer.ts:189	s	de8a21221b43	hover(e: MouseEvent, uri: string)
+-	leave	terminalRenderer.ts:193	s	e29e6842e7f2	leave()
+-	openLink	terminalRenderer.ts:255	s	2781cd1f3261	openLink(uri: string)
+-	openFile	terminalRenderer.ts:258	s	06a6329dc3c2	openFile(target: FileLinkTarget)
+-	copy	terminalRenderer.ts:259	s	7a822f7f87ab	copy(text: string)
+-	onContextMenu	terminalRenderer.ts:261	s	d4861a073e24	onContextMenu(e: MouseEvent): void
+-	open	terminalRenderer.ts:270	s	a3701e9c33ff	open(): void
+-	openTerminalIfNeeded	terminalRenderer.ts:286	d	b85f056fd1d8	openTerminalIfNeeded(tabId: string): void; Attaches tabId's renderer to its host on first call; no-op for an id with no
+-	fitTerminal	terminalRenderer.ts:292	d	e1333ba6fb3e	fitTerminal(tabId: string): { cols: number; rows: number } | null; Re-measures tabId's terminal against its container an
+-	serializeTerminal	terminalRenderer.ts:304	d	4f2ae494f966	serializeTerminal( tabId: string, maxBytes: number = SNAPSHOT_LIMIT_BYTES, ): Promise<{ snapshot: string; cols: number;;
+-	focusTerminal	terminalRenderer.ts:322	d	aef024a4e976	focusTerminal(tabId: string): boolean; Gives tabId's terminal the keyboard; false when no terminal is attached for it.
+-	tailTerminal	terminalRenderer.ts:330	d	00781334d68c	tailTerminal(tabId: string, lines: number): string; The last `lines` non-empty-trailing rows of tabId's terminal, '' whe
+-	applyTerminalAppearance	terminalRenderer.ts:341	d	81cb13ae5948	applyTerminalAppearance( tabId: string, deps: TerminalRendererDeps, ): { cols: number; rows: number } | null; Re-applies
+-	loadTerminalRenderer	terminalRendererLoader.ts:5	s	ea1241a039fb	loadTerminalRenderer(): Promise<typeof import('./terminalRenderer')>
+-	useTerminalMount	useTerminalMount.ts:44	d	dc86cf382032	useTerminalMount(options: UseTerminalMountOptions); Mount, resize, appearance-watch and unmount lifecycle around termina
+-	reportSize	useTerminalMount.ts:70	s	629e30afb679	reportSize(size: { cols: number; rows: number }): void
+-	mount	useTerminalMount.ts:89	s	8544c71518b4	mount(): Promise<void>
+-	focusTerminal	useTerminalMount.ts:157	d	c1c2284907ad	focusTerminal(): void; Focuses the terminal; before the renderer is ready, applies once it is.

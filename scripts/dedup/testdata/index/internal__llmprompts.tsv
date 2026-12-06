@@ -1,0 +1,106 @@
+# dir internal/llmprompts
+#f bound.go cc074cd5f762
+#f check.go 500ba49c27c2
+#f entry.go b971c0f1422a
+#f golden_test.go 88fa23a0275d
+#f parts.go 05764ad05b79
+#f parts_test.go baa9f5e85b32
+#f registry.go 0de2410689fa
+#f render.go 287f32fd9aed
+#f schema.go 91fd129cf7dd
+#f store.go 9f239bf0673b
+#f store_test.go 569dc3f7a6c5
+#f sync.go 1215a1e9516f
+#f validate.go 2df3fedf6373
+#f validate_test.go 6a421349248e
+-	List	bound.go:78	s	f8ebaa7d9c33	List() (PromptList, error)
+-	list	bound.go:80	s	03644266e23e	list(snap Snapshot) PromptList
+-	fragmentsOf	bound.go:101	s	aa96f48ffa28	fragmentsOf(e *entry) []ID
+-	varViews	bound.go:108	s	2809550e3de4	varViews(e *entry) []VarView
+-	exampleText	bound.go:117	s	7c62d1d42456	exampleText(v reflect.Value) string
+-	Save	bound.go:131	s	6eca8b999c07	Save(args SaveArgs) (PromptList, error)
+-	problemsError	bound.go:154	s	ed1c101b62ef	problemsError(ps []Problem) error
+-	Preview	bound.go:163	d	002c2fd290dd	Preview(args PreviewArgs) (PromptPreview, error); Preview validates and renders one entry, optionally with draft text an
+-	decodeVars	bound.go:202	s	f0b4354933b8	decodeVars(e *entry, raw json.RawMessage) (any, error)
+-	init	check.go:11	d	a8b22a139ed4	init(); init verifies the registry is consistent; a violation is a programming error and panics.
+-	checkKeys	check.go:37	s	465d4fb86f51	checkKeys(e *entry)
+-	checkParent	check.go:53	s	ed3eae355704	checkParent(e *entry)
+-	bad	check.go:69	s	428efb49ffeb	bad(e *entry, msg string)
+-	ID	entry.go:66	s	448015c2486a	ID() ID
+-	Schema	entry.go:68	s	fd1b2da4a304	Schema() []byte
+-	Text	entry.go:71	d	73fd48241489	Text(src Source, v V) string; Text is the effective text for v: the valid override rendered, else the default.
+-	define	entry.go:92	s	45292c6dc539	define(e Entry, example V) Prompt[V]
+-	mustEntry	entry.go:115	s	82473cdf2faa	mustEntry(id ID) *entry
+-	hasApp	entry.go:124	d	e02c52756c7c	hasApp(a App) bool; hasApp reports whether the entry shows for app a; the empty app is every entry.
+-	All	entry.go:145	s	21f4e55cd376	All() []Info
+-	Resolve	entry.go:159	s	ac3b1368caf2	Resolve(id ID) Resolved
+-	Revision	entry.go:160	s	eda883190b7e	Revision() uint64
+-	Resolve	entry.go:165	s	2977ea94860d	Resolve(id ID) Resolved
+-	Revision	entry.go:166	s	a0b4da3509f7	Revision() uint64
+-	Defaults	entry.go:169	d	4f4099edb3d8	Defaults() Source; Defaults is the registry-only Source: no store, no overrides.
+-	TestGolden	golden_test.go:17	s	ea700fc6b15e	TestGolden(t *testing.T)
+-	RenderParts	parts.go:28	d	16a7d109ee62	RenderParts(src Source, id ID, v any) ([]Part, error); RenderParts renders entry id for v with every resolved string val
+-	renderPartsWith	parts.go:34	s	d82f0a8fbfdc	renderPartsWith(e *entry, text textFunc, v any) ([]Part, error)
+-	literalParts	parts.go:54	s	56c55994d1ff	literalParts(s string) []Part
+-	plainOf	parts.go:61	s	83ca699393ec	plainOf(parts []Part) string
+-	wrapVars	parts.go:75	d	fdfaf1bbd98f	wrapVars(v reflect.Value, path string) reflect.Value; wrapVars deep-copies v with each non-empty string leaf framed by m
+-	splitMarked	parts.go:114	d	bfb7bbf83de2	splitMarked(s string) ([]Part, bool); splitMarked turns a marked render into parts; false when the frame is malformed.
+-	TestRenderPartsWrapsValues	parts_test.go:8	s	23da3e4f7f5c	TestRenderPartsWrapsValues(t *testing.T)
+-	TestRenderPartsEmptyAndMarkers	parts_test.go:23	s	384f27b655dd	TestRenderPartsEmptyAndMarkers(t *testing.T)
+-	TestRenderPartsNestedNames	parts_test.go:39	s	81e1bac8f3f9	TestRenderPartsNestedNames(t *testing.T)
+-	TestRenderPartsSelfCheckFallsBack	parts_test.go:56	s	5ed5f53d4b82	TestRenderPartsSelfCheckFallsBack(t *testing.T)
+-	arg	registry.go:240	s	ab85a73c9b8a	arg(parent ID, field string, apps []App, applies Applies, text string, example V) Prompt[V]
+-	defineStateAction	registry.go:345	s	d023fd07db16	defineStateAction(name, text string) Prompt[NoVars]
+-	defaultText	render.go:22	s	94753786c07b	defaultText(id ID) string
+-	sourceText	render.go:24	s	b7790393d1af	sourceText(src Source) textFunc
+-	Render	render.go:28	d	6a9b3d53f014	Render(src Source, id ID, v any) string; Render renders entry id for v against src, v being the entry's vars type; a fai
+-	checkVars	render.go:49	s	00233e77775b	checkVars(e *entry, v any)
+-	renderWith	render.go:55	s	347adbb06d1d	renderWith(e *entry, text textFunc, v any) (string, error)
+-	parseSet	render.go:67	s	2dee44348bb6	parseSet(root ID, text textFunc) (*template.Template, error)
+-	includes	render.go:96	s	fe49a9864aad	includes(tr *parse.Tree) []string
+-	walk	render.go:109	s	91fe0fd81233	walk(n parse.Node, visit func(parse.Node))
+-	walkBranch	render.go:142	s	09e528295d90	walkBranch(b *parse.BranchNode, visit func(parse.Node))
+-	rootFields	render.go:149	d	28330292cef1	rootFields(tr *parse.Tree) map[string]bool; rootFields returns the top-level vars fields a tree reads: dot outside any r
+-	RenderExample	render.go:211	d	024f00cabf2a	RenderExample(id ID) (string, error); RenderExample renders id's default text with its example variables, fragments incl
+-	InputSchema	schema.go:13	d	23f4d0ff1067	InputSchema(src Source, tool ID, vars map[string]any) *jsonschema.Schema; A property without an entry, or an entry witho
+-	RequireNonEmpty	schema.go:56	d	d428f6ffb6b3	RequireNonEmpty(sch *jsonschema.Schema, props ...string) *jsonschema.Schema; RequireNonEmpty sets minLength 1 (string) o
+-	itemSchema	schema.go:84	d	8284db647eea	itemSchema(prop *jsonschema.Schema) *jsonschema.Schema; itemSchema is the object schema a nested entry describes: an arr
+-	describeNested	schema.go:91	s	7099c948a053	describeNested(src Source, tool ID, parent string, obj *jsonschema.Schema, children map[string]*entry, vars map[string]a
+-	renderArgument	schema.go:105	s	36062aaeee0a	renderArgument(src Source, e *entry, v any) string
+-	Hash	store.go:26	s	fcb274314a9f	Hash(text string) string
+-	Error	store.go:78	s	7f2d2c4c6f67	Error() string
+-	NewStore	store.go:99	d	3b81bc073c7a	NewStore(path string) *Store; NewStore returns a Store over path; the file need not exist.
+-	Resolve	store.go:101	s	79936e4a77b2	Resolve(id ID) Resolved
+-	Revision	store.go:113	d	4d359fefb682	Revision() uint64; Revision implements Source: the file's revision, 0 when it is absent or unreadable.
+-	Snapshot	store.go:120	s	aacf377496e3	Snapshot() Snapshot
+-	snapshot	store.go:127	s	8819603ac48c	snapshot() Snapshot
+-	statOf	store.go:131	s	82680dd5e769	statOf(path string) (stamp, error)
+-	refresh	store.go:143	d	6b56f260557e	refresh(); refresh reloads the file when it changed.
+-	pruneUnknown	store.go:168	d	faeb75e14575	pruneUnknown(); pruneUnknown drops overrides of removed ids so sync never meets them; a failed write keeps the pruned do
+-	read	store.go:190	s	acf9692f3a6b	read() error
+-	rebuild	store.go:215	d	810ba00c9c0e	rebuild(); rebuild recomputes what every override resolves to.
+-	effective	store.go:259	s	27c2706d5dc7	effective(id ID) string
+-	Validate	store.go:267	d	a18b4d0238d5	Validate(id ID, text string) []Problem; Validate returns the findings for text as the text of id, against the effective
+-	texts	store.go:274	s	e4d7ec198ef2	texts() textFunc
+-	Save	store.go:289	d	94be1597afd2	Save(changes []Change) (Snapshot, error); Save applies changes all or nothing: ErrConflict for a stale baseHash, *Proble
+-	write	store.go:341	s	969216440a67	write(doc document) error
+-	newStore	store_test.go:14	s	f98377476682	newStore(t *testing.T) (*Store, string)
+-	save	store_test.go:20	s	1993509f89d0	save(t *testing.T, s *Store, id ID, text string) Snapshot
+-	TestStoreOverrideAndReset	store_test.go:29	s	6aff815bef9f	TestStoreOverrideAndReset(t *testing.T)
+-	TestStoreSeesExternalRewrite	store_test.go:44	s	8451aa0180f3	TestStoreSeesExternalRewrite(t *testing.T)
+-	TestStoreCorruptFileUsesDefaults	store_test.go:64	s	0e92115db186	TestStoreCorruptFileUsesDefaults(t *testing.T)
+-	TestStoreInvalidOverrideFallsBack	store_test.go:77	s	68a0533afd0e	TestStoreInvalidOverrideFallsBack(t *testing.T)
+-	TestStoreConflictAndProblems	store_test.go:97	s	f838153eacc6	TestStoreConflictAndProblems(t *testing.T)
+-	DecodeOverrides	sync.go:11	d	e49aab0bbab2	DecodeOverrides(data []byte) (map[string]string, error); DecodeOverrides returns the override texts in an overrides file
+-	EncodeOverrides	sync.go:33	d	b5e11b9603bc	EncodeOverrides(base []byte, texts map[string]string, now time.Time) ([]byte, error); EncodeOverrides renders texts as a
+-	ValidateOverrides	sync.go:70	d	766b467b6129	ValidateOverrides(texts map[string]string) string; ValidateOverrides returns the first finding for texts taken together
+-	problem	validate.go:27	s	c4f560ac5d75	problem(id ID, key string, params map[string]string) Problem
+-	templateProblem	validate.go:33	d	4ead840cb66c	templateProblem(id ID, key string, err error) Problem; templateProblem converts a parse or execute error of entry id; a
+-	validateText	validate.go:48	d	fa91fd36241d	validateText(id ID, text string, texts textFunc) []Problem; validateText checks text as the effective text of id; texts
+-	directIncludes	validate.go:94	d	e010ab75a75a	directIncludes(text string) []ID; directIncludes lists the entries text includes; a text that does not parse includes no
+-	reaches	validate.go:106	s	45cd2fdcd5d2	reaches(id ID, texts textFunc, targets map[ID]bool) bool
+-	validateChanges	validate.go:128	d	7c59489c4115	validateChanges(changed map[ID]string, texts textFunc) []Problem; validateChanges validates new texts against texts, and
+-	firstIncluded	validate.go:163	d	0e62f46546d1	firstIncluded(id ID, texts textFunc, ids []ID) ID; firstIncluded is the first of ids that entry id includes, directly or
+-	problemsFor	validate_test.go:8	s	8435d65459bb	problemsFor(t *testing.T, id ID, text string) []Problem
+-	TestValidateText	validate_test.go:13	s	616641d800d3	TestValidateText(t *testing.T)
+-	TestValidateChangesFragmentBreaksIncluder	validate_test.go:50	s	b3d982323c41	TestValidateChangesFragmentBreaksIncluder(t *testing.T)

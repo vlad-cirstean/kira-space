@@ -1,0 +1,184 @@
+# dir apps/kira-space/internal/adapters/clickhouse
+#f adapter.go d96af33acb6d
+#f authmatrix_test.go 9f4ad5ff9550
+#f caps.go 3d304193caed
+#f catalog.go 61983dea75ac
+#f catalog_test.go 9b6392cff2e5
+#f clickhouse_test.go 15cf15056d13
+#f client.go 6a2606f1728f
+#f client_test.go 9d15b5cd82f6
+#f console.go daa613a19d69
+#f console_internal_test.go 0fdbac88f4d1
+#f definition.go 24edda52fc84
+#f errors.go 2e35c67583e3
+#f mutate.go d7fb1bec991c
+#f order_internal_test.go 70f3b9167c42
+#f params.go de9afc954f2d
+#f params_test.go 6dac55c51f20
+#f query.go 9eb443e44806
+#f read.go 267d8b5bde5e
+#f sort_internal_test.go dc408f370a4c
+#f tablerefs.go cf830c9836e4
+#f tablerefs_parse_test.go 7da58c692f2a
+#f tablerefs_test.go c90064186ef7
+#f typefidelity_test.go 864ba244926c
+-	init	adapter.go:13	s	5ed6cf141064	init()
+-	setConnected	adapter.go:39	d	aeabe63a6fc6	setConnected(handle *Handle); setConnected writes the handle under lock.
+-	clearConnected	adapter.go:47	d	9573ec39f1d5	clearConnected(); clearConnected clears the handle under lock.
+-	Kind	adapter.go:51	s	b7b7284afa51	Kind() string
+-	Caps	adapter.go:52	s	4efff7c23981	Caps() adapters.Caps
+-	Connect	adapter.go:55	d	484cf4ec5368	Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *adapters.OpCtx) (adapters.ConnectInfo, error); Conn
+-	Disconnect	adapter.go:98	d	dfd9971bf71e	Disconnect(ctx context.Context) error; Disconnect closes the connection.
+-	Ping	adapter.go:112	d	62247da328a1	Ping(ctx context.Context) error; Ping is adapters.Pinger: SELECT 1 over the connected handle.
+-	nextQueryID	adapter.go:130	d	61ddf956ac8c	nextQueryID(opID string, seq int) string; nextQueryID gives each top-level call a fresh seq, so each gets a unique query
+-	trackerFor	adapter.go:135	d	a1653b4a38a4	trackerFor(opID string) TrackQuery; trackerFor registers the running query_id and hands back its release.
+-	newOpSeq	adapter.go:148	s	66dbf37a6678	newOpSeq(opID string) *opSeq
+-	next	adapter.go:149	s	392b7a8df439	next(a *Adapter) string
+-	Children	adapter.go:156	d	646c7f8ff242	Children(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (adapters.TreeChildren, error); Children lists on
+-	requireRelationPath	adapter.go:198	d	dfcac0dddb18	requireRelationPath(path model.NodePath, opName string) (databaseSegment, objectSegment model.PathSegment, err error); r
+-	Describe	adapter.go:207	d	559108e8b53c	Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error); Describe returns colum
+-	SchemaColumns	adapter.go:245	d	acd7202a4b25	SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error); SchemaColu
+-	Definition	adapter.go:261	d	e1937dd53517	Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error); Definition ret
+-	Read	adapter.go:275	d	31cabf12e85a	Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error); Read returns one page of row
+-	Count	adapter.go:303	d	a7264fbe1295	Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error); Count needs onl
+-	Preview	adapter.go:330	d	a2e22a81e0c5	Preview(plan model.MutationPlan) ([]string, error); Preview renders the mutation without executing.
+-	Mutate	adapter.go:335	d	3cacb867dfb8	Mutate(ctx context.Context, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error); Mutate commits t
+-	Execute	adapter.go:345	d	dacf8cc5dbf0	Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error); Execute runs the consol
+-	DownloadObject	adapter.go:355	d	2bddf7bf2808	DownloadObject(context.Context, model.ObjectDownloadRequest, *adapters.OpCtx) (model.ObjectTransferResult, error); Downl
+-	KeyTypes	adapter.go:360	d	b2697be2325c	KeyTypes(context.Context, []model.NodePath, *adapters.OpCtx) ([]string, error); KeyTypes is unreachable: caps.KeyTypes i
+-	Cancel	adapter.go:365	d	8024e75c7cd8	Cancel(ctx context.Context, opID string) (bool, error); KILL QUERY is a free second HTTP request on the pool, never carr
+-	requireHandle	adapter.go:385	s	f9464db57d6c	requireHandle() (*Handle, error)
+-	TestClickHouse_AuthMatrix	authmatrix_test.go:19	s	1fdc7eb64ca2	TestClickHouse_AuthMatrix(t *testing.T)
+-	listDatabases	catalog.go:21	d	ba8fc303850d	listDatabases(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery) ([]model.TreeNode, e
+-	relevantTables	catalog.go:56	s	9d71e8af5705	relevantTables(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, schema string) ([]s
+-	kindForEngine	catalog.go:63	d	00709e41d736	kindForEngine(engine string) string; kindForEngine maps an engine name to an object kind; all others read through SELECT
+-	listTablesAndViews	catalog.go:76	d	c48cd58e2b7e	listTablesAndViews(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, schema string);
+-	tableRank	catalog.go:118	s	5d93b4052f24	tableRank(t systemTableRow) int
+-	lessTableIdx	catalog.go:126	d	80d2b68c970d	lessTableIdx(tables []systemTableRow, lowerNames []string, i, j int) bool; lessTableIdx is lessTable's rule over a preco
+-	listColumnsRaw	catalog.go:145	s	1654edf2d8f6	listColumnsRaw(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, schema, table strin
+-	toColumnMeta	catalog.go:153	d	332e374ab431	toColumnMeta(row systemColumnRow) model.ColumnMeta; Nullability lives in the type; isPrimaryKey stays false (sparse inde
+-	listSchemaColumns	catalog.go:171	d	5e2ad0e81225	listSchemaColumns(ctx context.Context, h *Handle, tablesQueryID, columnsQueryID string, op *adapters.OpCtx, track TrackQ
+-	splitTopLevelCommas	catalog.go:211	d	4836afd7f7d5	splitTopLevelCommas(expr string) []string; splitTopLevelCommas is a parenthesis-aware split for a key expression such as
+-	listIndexes	catalog.go:236	d	2125c167390f	listIndexes(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, schema, table, primary
+-	listCheckConstraints	catalog.go:273	d	9e0d767c415c	listCheckConstraints(createTableQuery string) []constraintRow; system.constraints is missing on clickhouse-server:26.3,
+-	getTableRow	catalog.go:331	s	6a239db96fb3	getTableRow(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, schema, table string)
+-	getReadTarget	catalog.go:344	d	12813bb65f02	getReadTarget(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, schema, table string
+-	TestListCheckConstraints	catalog_test.go:7	d	946e98e8c9cd	TestListCheckConstraints(t *testing.T); Parenthesis-aware CREATE TABLE parser: doubled backtick names, nested parenthese
+-	TestSplitTopLevelCommas	catalog_test.go:96	s	ba3b8d2c6e03	TestSplitTopLevelCommas(t *testing.T)
+-	TestMain	clickhouse_test.go:22	s	f4a7dcede952	TestMain(m *testing.M)
+-	newAdapter	clickhouse_test.go:41	s	ddea2568e66b	newAdapter(t *testing.T) adapters.Adapter
+-	opCtx	clickhouse_test.go:58	d	9eb25127e1fa	opCtx(t *testing.T, name string) *adapters.OpCtx; opCtx returns an OpCtx with an id unique per call and run: ClickHouse
+-	connectedAdapter	clickhouse_test.go:63	s	7a20e0f9c7ae	connectedAdapter(t *testing.T, cfg model.ResolvedConnectionConfig) adapters.Adapter
+-	derefStr	clickhouse_test.go:78	s	a4279a8bb201	derefStr(s *string) string
+-	TestClickHouse	clickhouse_test.go:85	s	e229f1c6507a	TestClickHouse(t *testing.T)
+-	waitForProcessesClean	clickhouse_test.go:755	d	44c1670be901	waitForProcessesClean(t *testing.T, side adapters.Adapter, queryID string, timeout time.Duration); waitForProcessesClean
+-	TestClickHouse_ReadLane	clickhouse_test.go:778	d	0ed8d7370f98	TestClickHouse_ReadLane(t *testing.T); DB MCP read lane: readonly=2 on every request makes the server refuse the write.
+-	TestClickHouse_ReadConditions	clickhouse_test.go:799	d	85c1035ad14d	TestClickHouse_ReadConditions(t *testing.T); Structured conditions travel as typed query parameters and filter on real C
+-	TestClickHouse_StatementTimeout	clickhouse_test.go:818	d	133802e38510	TestClickHouse_StatementTimeout(t *testing.T); DB MCP statement timeout: max_execution_time with throw overflow stops th
+-	chAdmin	clickhouse_test.go:859	d	c9cb1be33959	chAdmin(fixture *testsupport.ClickHouseFixture, setup, teardown string) func(t *testing.T) adapters.Adapter; chAdmin ret
+-	chReadTimeoutCase	clickhouse_test.go:870	d	33ed21bbc5e8	chReadTimeoutCase(fixture *testsupport.ClickHouseFixture, lane bool) testsupport.ReadStatementTimeoutCase; Browse-page t
+-	chCapKill	clickhouse_test.go:887	d	b4512cbf0d4f	chCapKill(fixture *testsupport.ClickHouseFixture) testsupport.Scenario; chCapKill: a console read stopping at the row ca
+-	chExplainPlan	clickhouse_test.go:920	d	3612c75a3a08	chExplainPlan(fixture *testsupport.ClickHouseFixture) testsupport.Scenario; chExplainPlan: EXPLAIN PLAN plus EXPLAIN EST
+-	TestClickHouse_ExplainPlan	clickhouse_test.go:930	d	5e9b0919f7dd	TestClickHouse_ExplainPlan(t *testing.T); DB MCP expensive-query check: the lane's EXPLAIN estimate separates a full sca
+-	TestClickHouse_BoundParams	clickhouse_test.go:937	d	fe05d2e7ef06	TestClickHouse_BoundParams(t *testing.T); Bound parameters on the console path ({name:Type} placeholders, param_<name> i
+-	chBoundParams	clickhouse_test.go:943	s	837645b28b6e	chBoundParams(connID string, scratch bool) testsupport.Scenario
+-	settingsAllowed	client.go:43	d	245fb0359fc9	settingsAllowed() bool; settingsAllowed reports whether per-request settings may be sent (readonly=1 refuses them).
+-	sendReadonly	client.go:46	d	9ad0a360f46e	sendReadonly() bool; sendReadonly reports whether readonly=2 may be sent: only a readonly=0 profile can raise it.
+-	targetFromURI	client.go:58	d	2f44f754ab7a	targetFromURI(rawURI string) (host, database, username, password *string, port *int, err error); targetFromURI parses ho
+-	targetFromFields	client.go:88	d	1972477ea709	targetFromFields(cfg model.ResolvedConnectionConfig) (host, database, username, password *string, port *int); targetFrom
+-	resolveScheme	client.go:93	d	75c31b044858	resolveScheme(options map[string]any) (string, error); sslmode only distinguishes http from https here: require, verify-
+-	resolveTarget	client.go:106	d	fc525c4ee8ba	resolveTarget(cfg model.ResolvedConnectionConfig, log func(level, message string)) (resolvedTarget, error); resolveTarge
+-	parsePort	client.go:144	s	a13dbfb2689b	parsePort(s string) (int, error)
+-	OpenClient	client.go:163	d	f182040ed16f	OpenClient(cfg model.ResolvedConnectionConfig, log func(level, message string)) (*Handle, error); OpenClient sets MaxIdl
+-	TestResolveTarget_Sslmode	client_test.go:11	d	32122b8902fc	TestResolveTarget_Sslmode(t *testing.T); `prefer` is valid for every other engine and options come only from connection-
+-	ClassifyStatement	console.go:18	d	d9985ab20220	ClassifyStatement(_ context.Context, statement string) (adapters.OpClass, error); ClassifyStatement satisfies adapters.S
+-	classifyClickHouseSQL	console.go:24	d	f2dfab999749	classifyClickHouseSQL(statement string) adapters.OpClass; classifyClickHouseSQL corrects ClassifySQL for bare EXPLAIN, w
+-	stripClickHouseExplainKindAndSettings	console.go:59	d	b881c4edae2b	stripClickHouseExplainKindAndSettings(rest string) string; stripClickHouseExplainKindAndSettings leaves the target state
+-	outputFormatClause	console.go:83	d	b330d70db1bf	outputFormatClause(sql string) string; outputFormatClause returns the user's trailing FORMAT clause ("" when none); a di
+-	isRowReturning	console.go:92	s	9a58d278e32e	isRowReturning(sql string) bool
+-	runRowReturning	console.go:101	s	bb43f8900643	runRowReturning(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, sql string, limit
+-	killQueryBestEffort	console.go:145	d	0071492d3f35	killQueryBestEffort(h *Handle, queryID string); killQueryBestEffort stops a query the cap or app timer abandoned; cancel
+-	mergeSettings	console.go:155	s	a42cd2713b9b	mergeSettings(base, extra map[string]string) map[string]string
+-	engineTimeoutSettings	console.go:176	d	f58c4adfb3e2	engineTimeoutSettings(h *Handle, timeout time.Duration) map[string]string; engineTimeoutSettings is the per-request time
+-	settingsRefused	console.go:186	d	70037a29e561	settingsRefused(err error) bool; settingsRefused reports a server refusal of the timeout settings (readonly=1 profile: c
+-	withStatementTimeout	console.go:198	d	f5c238e84639	withStatementTimeout(ctx context.Context, h *Handle, timeout time.Duration, nextQueryID func() string, log func(level, m
+-	execute	console.go:229	d	3d74580d31a0	execute(ctx context.Context, h *Handle, op *adapters.OpCtx, track TrackQuery, statements []string, params []model.BindPa
+-	RedactStatement	console.go:272	d	9d9bdb5b40a7	RedactStatement(statement string) (string, bool); RedactStatement satisfies adapters.StatementRedactor: string literals
+-	TestClassifyClickHouseSQLReclassifiesBareExplainByTarget	console_internal_test.go:12	s	20d72205ac73	TestClassifyClickHouseSQLReclassifiesBareExplainByTarget(t *testing.T)
+-	TestClassifyClickHouseSQLHandlesComposedExplainStatements	console_internal_test.go:42	d	aac502e3a729	TestClassifyClickHouseSQLHandlesComposedExplainStatements(t *testing.T); Every statement queryplan.StatementsFor("clickh
+-	TestClassifyClickHouseSQLOtherExplainKinds	console_internal_test.go:63	d	151a6c0d5e37	TestClassifyClickHouseSQLOtherExplainKinds(t *testing.T); Covers EXPLAIN kinds StatementsFor does not compose (AST, SYNT
+-	TestIsRowReturning	console_internal_test.go:87	d	6f62481cee24	TestIsRowReturning(t *testing.T); isRowReturning decides streamed query vs command: a misroute buffers a whole result an
+-	TestDecodeRowNullSentinel	console_internal_test.go:110	d	e63ff03c34d4	TestDecodeRowNullSentinel(t *testing.T); decodeRow reads the sentinel as NULL only where the column can be NULL.
+-	TestEscapeParamValue	console_internal_test.go:117	s	282cb440590d	TestEscapeParamValue(t *testing.T)
+-	toConstraintMeta	definition.go:13	s	7aece6fd6514	toConstraintMeta(row constraintRow) model.ConstraintMeta
+-	buildTableSection	definition.go:19	d	5feb34dd73dc	buildTableSection(target ReadTarget) model.DefinitionSection; buildTableSection fills "Table properties" (Engine, Sortin
+-	formatThousands	definition.go:50	d	2330ff859937	formatThousands(n int64) string; formatThousands keeps toLocaleString()'s thousands grouping in the definition view.
+-	buildDefinition	definition.go:67	d	077974b7dd14	buildDefinition(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, segments []model.P
+-	extractCodeFromBody	errors.go:41	d	d0c39ab5e2e7	extractCodeFromBody(body string) (code, message string); extractCodeFromBody is the fallback after the X-ClickHouse-Exce
+-	Error	errors.go:53	s	664d29429914	Error() string
+-	codeOf	errors.go:56	d	82b82fdebab5	codeOf(err error) string; codeOf returns the ClickHouse result code mapCode attached to err, or "".
+-	mapCode	errors.go:65	d	bf43a55778f3	mapCode(code, message string) error; mapCode maps by numeric code, never message text, from an already-extracted (code,
+-	mapTransportError	errors.go:90	d	4c3e65d96609	mapTransportError(err error) error; mapTransportError is the network fallback, derived from Go error types as in postgre
+-	mapHTTPError	errors.go:114	d	485d3173b730	mapHTTPError(headerCode string, body string) error; mapHTTPError reads the X-ClickHouse-Exception-Code header, else the
+-	mapExceptionTrailer	errors.go:127	d	a5d46dde76cb	mapExceptionTrailer(trailer string) error; mapExceptionTrailer handles a 200 that failed mid-stream: the `__exception__`
+-	assertInsertOnly	mutate.go:13	d	8ed731b195cc	assertInsertOnly(op model.MutationRowOp) error; assertInsertOnly: a MergeTree PRIMARY KEY cannot address one row, so can
+-	literalFor	mutate.go:24	d	180d88d651ef	literalFor(value *string) string; literalFor escapes with backslash-then-quote, ClickHouse's literal rule, not other ada
+-	renderInsert	mutate.go:34	d	5aa09076ce4a	renderInsert(relationSQL string, ops []model.MutationRowOp, render func(*string) string) string; renderInsert renders al
+-	preview	mutate.go:65	d	4ad5333bbfa6	preview(plan model.MutationPlan) ([]string, error); preview is synchronous: no catalog lookup, no network.
+-	mutate	mutate.go:83	d	cd910cde6b60	mutate(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, readOnly bool, plan model.M
+-	columns	order_internal_test.go:11	s	129a4cd3b342	columns(names ...string) []model.ColumnMeta
+-	TestComputeOrderBySql_EmptySortingKeyFallsBackToEveryColumn	order_internal_test.go:19	s	f3d05f6c32bb	TestComputeOrderBySql_EmptySortingKeyFallsBackToEveryColumn(t *testing.T)
+-	TestComputeOrderBySql_EmptySortingKeyAndNoColumnsStaysEmpty	order_internal_test.go:31	s	74fb6055dbb4	TestComputeOrderBySql_EmptySortingKeyAndNoColumnsStaysEmpty(t *testing.T)
+-	TestComputeOrderBySql_RealSortingKeyIsUsedVerbatim	order_internal_test.go:42	s	b220087512bd	TestComputeOrderBySql_RealSortingKeyIsUsedVerbatim(t *testing.T)
+-	TestComputeOrderBySql_ExplicitSortStillTakesPrecedenceOverTheFallback	order_internal_test.go:53	s	079fd595b959	TestComputeOrderBySql_ExplicitSortStillTakesPrecedenceOverTheFallback(t *testing.T)
+-	boundParams	params.go:24	d	4dd37b0020d7	boundParams(params []model.BindParam) (map[string]string, error); boundParams encodes bound values as ClickHouse paramet
+-	paramText	params.go:48	s	2292166514ed	paramText(v adapters.ParamValue) string
+-	quotedString	params.go:78	s	f8f1ce1503ac	quotedString(s string) string
+-	TestBoundParamsEncoding	params_test.go:11	s	8befa2f1fe1b	TestBoundParamsEncoding(t *testing.T)
+-	TestBoundParamsCap	params_test.go:28	s	ae60294d8eff	TestBoundParamsCap(t *testing.T)
+-	nullableColumns	query.go:28	d	5c774c454d98	nullableColumns(types []string) []bool; nullableColumns reports, per header type, whether a column can hold NULL.
+-	decodeRow	query.go:37	d	fd084d7c5d12	decodeRow(values []string, nullable []bool) []*string; decodeRow maps the sentinel to NULL for Nullable columns, or thos
+-	buildURL	query.go:50	d	1adb0b722181	buildURL(h *Handle, queryID string, settings, extraParams map[string]string, readOnly bool) string; buildURL: with no se
+-	escapeParamValue	query.go:85	d	30d7819e4947	escapeParamValue(v string) string; escapeParamValue doubles backslashes (server unescapes after decoding) and escapes ta
+-	doRequest	query.go:91	s	fa20a4a06054	doRequest(ctx context.Context, h *Handle, sql, queryID string, settings, extraParams map[string]string, readOnly bool) (
+-	streamRows	query.go:117	d	51c277e69567	streamRows(resp *http.Response, onHeader func(names, types []string), onRow func(values []*string) bool) error; streamRo
+-	StreamQuery	query.go:161	d	b65806e0050b	StreamQuery(ctx context.Context, h *Handle, queryID string, sql string, op *adapters.OpCtx, track TrackQuery, settings,;
+-	RunCommand	query.go:178	d	aa1986149229	RunCommand(ctx context.Context, h *Handle, queryID string, sql string, op *adapters.OpCtx, track TrackQuery, settings, p
+-	writtenRowsFromSummary	query.go:199	s	bcea12a4d00c	writtenRowsFromSummary(header string) int64
+-	RunCatalogQuery	query.go:221	d	9f4182757d62	RunCatalogQuery(ctx context.Context, h *Handle, queryID string, sql string, op *adapters.OpCtx, track TrackQuery, params
+-	quoteIdent	read.go:16	d	ad5b61c36301	quoteIdent(name string) string; quoteIdent doubles backslashes: ClickHouse applies string-literal escapes to identifiers
+-	unwrapType	read.go:32	d	ae3ea20d471d	unwrapType(declared string) (inner string, nullable bool); unwrapType strips Nullable(...) and LowCardinality(...) in ei
+-	baseTypeName	read.go:49	s	0e6edeb62a2e	baseTypeName(inner string) string
+-	typeClassFor	read.go:68	d	4490198a1a99	typeClassFor(declared string) page.TypeClass; typeClassFor: String is text, never binary; composites are json; Aggregate
+-	computeOrderBySql	read.go:88	d	073fb65def73	computeOrderBySql(sort *model.SortSpec, target ReadTarget) (string, error); computeOrderBySql uses the requested sort, e
+-	readPage	read.go:130	d	527b80ebe870	readPage(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, target ReadTarget, req re
+-	conditionsWhere	read.go:228	d	b463cfb97f76	conditionsWhere(whereSQL string, conds []model.Condition, columns []model.ColumnMeta) (string, map[string]string, error)
+-	paramType	read.go:258	d	d180df409433	paramType(declared string) string; paramType is the column type a bound value parses as; Enum and FixedString take Strin
+-	countRows	read.go:268	d	648ec3abb1ef	countRows(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, target QualifiedName, fi
+-	sortedNames	sort_internal_test.go:10	s	2a11566e723d	sortedNames(rows []systemTableRow) []string
+-	toLowerASCII	sort_internal_test.go:28	d	56a8b11d0735	toLowerASCII(s string) string; toLowerASCII avoids importing strings here; production uses strings.ToLower.
+-	TestSortedTables_TablesBeforeViewsThenCaseInsensitiveName	sort_internal_test.go:38	s	9e3e24bae2a5	TestSortedTables_TablesBeforeViewsThenCaseInsensitiveName(t *testing.T)
+-	TestSortedTables_StableOnEqualKeys	sort_internal_test.go:59	s	20b46f9b0536	TestSortedTables_StableOnEqualKeys(t *testing.T)
+-	TestSortedTables_EmptyAndSingleton	sort_internal_test.go:72	s	5c766e3a4080	TestSortedTables_EmptyAndSingleton(t *testing.T)
+-	chEngineAllowed	tablerefs.go:27	d	47a1aed80b0c	chEngineAllowed(name string) bool; chEngineAllowed admits only engines holding their own data; Merge, Distributed, Buffe
+-	chDeniedFunc	tablerefs.go:35	s	50c81b917f3d	chDeniedFunc(name string) bool
+-	ParseTables	tablerefs.go:41	d	982d5453ff37	ParseTables(statement string, path model.NodePath) adapters.TableParse; ParseTables is adapters.TableReferencer.
+-	refuse	tablerefs.go:65	s	1e1ec0cba6ed	refuse(msg string)
+-	identName	tablerefs.go:71	s	0eb2216ad479	identName(i *chparser.Ident) string
+-	addTable	tablerefs.go:78	s	7bc9c1a8bf05	addTable(t *chparser.TableIdentifier, scope map[string]bool)
+-	parseTablesClickHouse	tablerefs.go:96	s	b19a6cdb2ad7	parseTablesClickHouse(sql, database string) (out adapters.TableParse)
+-	statement	tablerefs.go:115	s	3167863c39a0	statement(s chparser.Expr)
+-	walk	tablerefs.go:158	s	5baf380daecb	walk(n chparser.Expr, scope map[string]bool)
+-	isNameExpr	tablerefs.go:208	d	088df7f046f4	isNameExpr(e chparser.Expr) bool; isNameExpr reports a bare, possibly parenthesised identifier: a table after IN.
+-	withScope	tablerefs.go:233	d	e36d88f4fc2b	withScope(q *chparser.SelectQuery, scope map[string]bool); withScope walks q without its WITH clause: "name AS (subquery
+-	copyScope	tablerefs.go:262	s	e36382ea5b3e	copyScope(s map[string]bool) map[string]bool
+-	isSubquery	tablerefs.go:270	s	c2c80ace7f76	isSubquery(e chparser.Expr) bool
+-	ResolveTables	tablerefs.go:279	d	0a362f23a679	ResolveTables(ctx context.Context, p adapters.TableParse, _ model.NodePath, op *adapters.OpCtx) ([]tableref.Ref, string,
+-	TestParseTablesClickHouse	tablerefs_parse_test.go:11	s	6f1008e43a13	TestParseTablesClickHouse(t *testing.T)
+-	sameRefs	tablerefs_parse_test.go:87	s	513c5da18912	sameRefs(a []tableref.Ref, want []string) bool
+-	sameFuncs	tablerefs_parse_test.go:103	s	c15f7a82aab4	sameFuncs(a []adapters.FuncRef, want []string) bool
+-	TestClickHouse_TableProbe	tablerefs_test.go:12	d	aee5a1915be6	TestClickHouse_TableProbe(t *testing.T); conformance: the live function probe behind the table allow list.
+-	chExec	typefidelity_test.go:15	s	71493fbb539f	chExec(t *testing.T, a adapters.Adapter, path model.NodePath, stmts ...string)
+-	cellStrings	typefidelity_test.go:24	s	e7724ab6e112	cellStrings(tp page.TabularPage) [][]string
+-	chAnalyticTypes	typefidelity_test.go:40	d	dc626a5fab75	chAnalyticTypes(cfg model.ResolvedConnectionConfig) testsupport.Scenario; chAnalyticTypes: analytic types read back as e
+-	chConsoleFormat	typefidelity_test.go:100	d	6ffe7e2d9075	chConsoleFormat(cfg model.ResolvedConnectionConfig) testsupport.Scenario; chConsoleFormat is J-CONS-023: UInt64 above 2^

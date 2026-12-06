@@ -1,0 +1,16 @@
+# dir apps/kira-space/frontend/src/studio/theme
+#f EngineIcon.vue 7cbf56af35c5
+#f cellClass.ts 270e22142557
+#f icons.ts fcf51b0bb367
+-	EngineIcon	EngineIcon.vue:1	s	c23ef47d2f32	component EngineIcon
+-	cellClass	cellClass.ts:25	s	3b97a24fd43e	cellClass(flags: CellClassFlags): Record<string, boolean>
+-	classesFrom	cellClass.ts:34	d	e5345235609d	classesFrom(flags: CellClassFlags): string[]; {@link cellClass} keys as an array, for `setCellCssStyles` and lone class
+-	nodeIcon	icons.ts:28	d	f0d1d1539fef	nodeIcon(kind: NodeKind | 'group'): string; 'group' is a renderer-only tree row (project/grouping.ts), not a NodeKind, b
+-	columnTypeCategory	icons.ts:45	d	7a6b0ad6700f	columnTypeCategory(dataType: string): ColumnTypeCategory; A fallback guesser: each Go adapter's typeClassFor() is author
+-	categoryForTypeClass	icons.ts:92	d	3c53517a2af9	categoryForTypeClass(typeClass: TypeClass): ColumnTypeCategory; The authoritative path: a ColumnDescriptor's server-side
+-	columnTypeIcon	icons.ts:121	s	d102602143da	columnTypeIcon(dataType: string): string
+-	redisTypeIcon	icons.ts:140	d	e443af3e6f5e	redisTypeIcon(type: string | null | undefined): string; Falls back to the generic key glyph: a row whose type has not ar
+-	redisTypeLabel	icons.ts:148	d	da3d330b652b	redisTypeLabel(type: string | null | undefined): string | undefined; A Browse row's type badge text: `undefined` where r
+-	columnTypeTextClass	icons.ts:179	s	0fb8ed3a7da2	columnTypeTextClass(dataType: string): string
+-	typeClassColor	icons.ts:187	d	73f268738a8a	typeClassColor(typeClass: TypeClass): string; Counterpart of columnTypeTextClass for a caller holding a ColumnDescriptor
+-	typeClassTextClass	icons.ts:191	s	383cac7f10c1	typeClassTextClass(typeClass: TypeClass): string

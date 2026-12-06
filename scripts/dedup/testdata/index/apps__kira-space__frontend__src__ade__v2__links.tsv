@@ -1,0 +1,51 @@
+# dir apps/kira-space/frontend/src/ade/v2/links
+#f AdeLinkAdd.vue 651b6209f28d
+#f AdeLinkCard.vue d4c5e78ea64f
+#f AdeLinkEdit.vue e785eb783a2c
+#f AdeLinkRow.vue a375d0ee5f04
+#f AdeLinkStrip.vue f24ab1bf057a
+#f foundSource.ts 4f2579767064
+#f linkGroups.ts 0dd27afa4f0c
+#f sourceLabel.ts 86f3bcdce061
+#f useTaskLinks.ts d58416b2e26f
+-	AdeLinkAdd	AdeLinkAdd.vue:1	s	067fbf778279	component AdeLinkAdd
+-	submit	AdeLinkAdd.vue:28	s	61b2b65e19a1	submit(raw: string): Promise<void>
+-	run	AdeLinkAdd.vue:50	s	b79f58e1b16a	run(raw: string): void
+-	onPaste	AdeLinkAdd.vue:54	s	386cfe210466	onPaste(e: ClipboardEvent): void
+-	onKeydown	AdeLinkAdd.vue:60	s	4308e65ca75b	onKeydown(e: KeyboardEvent): void
+-	AdeLinkCard	AdeLinkCard.vue:1	s	c10790388117	component AdeLinkCard
+-	canEdit	AdeLinkCard.vue:38	s	9f4b0e669e1f	canEdit()
+-	onKind	AdeLinkCard.vue:48	s	884f22984ef4	onKind(value: string): void
+-	openTitle	AdeLinkCard.vue:52	d	00c3ea5b632e	openTitle(e: MouseEvent): void; The title opens like its pill.
+-	AdeLinkEdit	AdeLinkEdit.vue:1	s	af47ec5627d5	component AdeLinkEdit
+-	AdeLinkRow	AdeLinkRow.vue:1	s	75f596d48dd0	component AdeLinkRow
+-	AdeLinkStrip	AdeLinkStrip.vue:1	s	e4197b9e0ef1	component AdeLinkStrip
+-	canAdd	AdeLinkStrip.vue:50	s	6d9e6fc7c36f	canAdd()
+-	canEdit	AdeLinkStrip.vue:51	s	286612c7035d	canEdit(item: LinkItem)
+-	openCard	AdeLinkStrip.vue:54	s	6f3a0f22d665	openCard(item: LinkItem): void
+-	openItem	AdeLinkStrip.vue:58	s	7ea9138f1b6f	openItem(item: LinkItem): void
+-	onCardClose	AdeLinkStrip.vue:63	d	cc2fac28d7ce	onCardClose(e: Event, item: LinkItem): void; Put focus back on the row unless a pointer outside closed it (no trigger re
+-	setOpen	AdeLinkStrip.vue:69	s	097fe3e78d45	setOpen(key: string, value: boolean): void
+-	rows	AdeLinkStrip.vue:79	s	01370c3957d5	rows(): HTMLElement[]
+-	allItems	AdeLinkStrip.vue:82	s	f24ce7e68ad9	allItems(sections: readonly LinkSection[]): LinkItem[]
+-	boxesOf	AdeLinkStrip.vue:89	d	f62793caad95	boxesOf(s: LinkSection); Boxes of at most BOX_MAX rows, split evenly (10 is 5+5); each repeats the header, so no card fr
+-	removeFocused	AdeLinkStrip.vue:128	s	c18dd0d8aa0a	removeFocused(item: LinkItem, el: HTMLElement): Promise<void>
+-	itemOf	AdeLinkStrip.vue:134	s	96fa89d803a7	itemOf(el: HTMLElement): LinkItem | undefined
+-	onKeydown	AdeLinkStrip.vue:137	s	869c473647f8	onKeydown(e: KeyboardEvent): void
+-	foundSourceLabel	foundSource.ts:6	d	64f6ac49e666	foundSourceLabel(f: ArtifactFound): string; A found link's source in words: "note of …", "handover A to B", "draft hando
+-	norm	linkGroups.ts:32	s	2afbd5470e76	norm(url: string): string
+-	artifactLabel	linkGroups.ts:35	s	30a85ac1f3db	artifactLabel(a: Artifact): string
+-	storedEditText	linkGroups.ts:42	d	eda915370d9a	storedEditText(a: Artifact): string; Free text a stored row edits as: `title url`, bare url, or title/ref.
+-	fromArtifact	linkGroups.ts:47	s	3e5d03a34ce0	fromArtifact(a: Artifact, tier: LinkItem['tier']): LinkItem
+-	tierOf	linkGroups.ts:123	d	5b41bbef0b8f	tierOf(a: Artifact, ownSet: ReadonlySet<string>): LinkItem['tier']; Main: slots, detected rows and stored rows whose URL
+-	hostSlot	linkGroups.ts:131	d	ebddca4a6bfb	hostSlot(task: Task, match: Artifact | undefined): LinkItem; Host-link slot: borrows face, category, title, status from
+-	linkGroups	linkGroups.ts:166	d	e18b22bc9318	linkGroups( task: Task, artifacts: readonly Artifact[], opts: { ownUrls?: readonly string[] } = {}, ): LinkSection[]; Th
+-	sourceLabel	sourceLabel.ts:13	s	ca8514ada046	sourceLabel(source: string): string
+-	useTaskLinks	useTaskLinks.ts:19	d	0afacfeda53b	useTaskLinks( task: MaybeRefOrGetter<Task>, opts: { enabled?: MaybeRefOrGetter<boolean> } = {}, ); The task's links as c
+-	commit	useTaskLinks.ts:45	d	55a6e92ecc57	commit(item: LinkItem, text: string): Promise<void>; Saves one link's edit; empty text removes it.
+-	remove	useTaskLinks.ts:68	s	268c071d91c0	remove(item: LinkItem): Promise<void>
+-	recategorise	useTaskLinks.ts:72	s	c5941c7a4108	recategorise(item: LinkItem, kind: Artifact['kind']): Promise<void>
+-	promote	useTaskLinks.ts:86	d	4732a5c2a497	promote(item: LinkItem): Promise<void>; Files a found link as a main link, as a paste would: `title url`, else the url.
+-	dismiss	useTaskLinks.ts:91	s	773184b5c444	dismiss(item: LinkItem): Promise<void>
+-	add	useTaskLinks.ts:97	s	ba6befb6e6c9	add(line: string)
+-	openLink	useTaskLinks.ts:100	d	e0b6e608cdf9	openLink(item: LinkItem): boolean; Opens a link in the browser; false when it has no url, so the caller shows the card.

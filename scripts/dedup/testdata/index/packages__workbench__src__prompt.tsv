@@ -1,0 +1,8 @@
+# dir packages/workbench/src/prompt
+#f TextPromptDialog.vue 3ea7c0bf6473
+#f useTextPrompt.ts 6a13664734a5
+-	TextPromptDialog	TextPromptDialog.vue:1	s	c00be7805c84	component TextPromptDialog
+-	useTextPrompt	useTextPrompt.ts:11	d	c16509fa510c	useTextPrompt(); In-app window.prompt() (the webview has none): `open` resolves null or the text.
+-	open	useTextPrompt.ts:14	s	b5fc3aa1f062	open(title: string, initial: string): Promise<string | null>
+-	submit	useTextPrompt.ts:23	s	cf5e62354cc3	submit(): void
+-	cancel	useTextPrompt.ts:30	s	5d91d58fd638	cancel(): void

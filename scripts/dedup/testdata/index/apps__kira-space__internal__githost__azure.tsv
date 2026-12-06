@@ -1,0 +1,119 @@
+# dir apps/kira-space/internal/githost/azure
+#f client.go c6ec30d07e40
+#f discovery.go 995030e13a9b
+#f doc.go 4fa8ae7aed7a
+#f errors.go 2f501864f7c4
+#f links.go 8b5ee2be5d69
+#f map.go 5247e18c378c
+#f map_test.go 86a92bb7c60d
+#f parse_test.go 6c935d29c03c
+#f provider.go d89672d4f486
+#f remote.go 8dafd045a724
+#f review.go 679459ae1fea
+#f runner.go bab3b79f7083
+#f sync.go 5318d7bc3b38
+-	argv	client.go:31	d	305ecf25b05e	argv(sub []string, org string, extra ...string) []string; argv builds one az call naming its organization with --detect
+-	NewClient	client.go:56	d	18a2833f74cd	NewClient(d *Discovery, r Runner) *Client; NewClient builds a Client over discovery and runner.
+-	invalidRepo	client.go:58	s	fec733d3ccc8	invalidRepo(r githost.Repo) githost.Status
+-	call	client.go:63	d	4bc2dd02d41b	call(ctx context.Context, org string, write bool, args []string) ([]byte, githost.Status); call runs one az command for
+-	callJSON	client.go:75	s	8706f5b6a719	callJSON(ctx context.Context, org string, write bool, args []string, out any) githost.Status
+-	prList	client.go:88	s	80d3cc7c0782	prList(ctx context.Context, r githost.Repo, extra ...string) ([]rawPR, githost.Status)
+-	forBranch	client.go:100	s	7d64414a4980	forBranch(ctx context.Context, r githost.Repo, branch string) ([]githost.ChangeRequest, githost.Status)
+-	openPRs	client.go:117	d	10ba63758acc	openPRs(ctx context.Context, r githost.Repo) ([]rawPR, githost.Status); openPRs is the active snapshot, at most maxOpenP
+-	open	client.go:134	s	1b75dc020cda	open(ctx context.Context, r githost.Repo) ([]githost.ChangeRequest, githost.Status)
+-	forCommit	client.go:144	d	a347ad45c3b7	forCommit(ctx context.Context, r githost.Repo, sha string) ([]githost.ChangeRequest, githost.Status); forCommit finds pu
+-	invoke	client.go:182	d	a0906a526bf9	invoke(ctx context.Context, org string, write bool, method, resource string, route []string, query string, body, out any
+-	prShow	client.go:204	s	3a80b202c504	prShow(ctx context.Context, r githost.Repo, number int) (rawPR, githost.Status)
+-	head	client.go:215	s	88341df4fbc5	head(ctx context.Context, r githost.Repo, number int) (githost.ChangeRequestHead, githost.Status)
+-	policies	client.go:223	s	698ad1c393fd	policies(ctx context.Context, org string, number int) ([]rawPolicy, githost.Status)
+-	checks	client.go:232	d	ad66067be4d6	checks(ctx context.Context, r githost.Repo, ids []int) ([]githost.ChangeRequest, githost.Status); checks refreshes pull
+-	NewDiscovery	discovery.go:42	d	b5a204cbe188	NewDiscovery(locator cliprobe.Locator, runner Runner, clock cliprobe.Clock) *Discovery; NewDiscovery builds a Discovery
+-	Status	discovery.go:61	d	fcbed8d7e30e	Status(ctx context.Context, org string) githost.Status; Status is whether az can act on org; "" means the default organi
+-	Forget	discovery.go:66	d	436de57ffd80	Forget(org string); Forget drops org's cached probe ("" is the default), so the next Status asks az again.
+-	ForgetDefaults	discovery.go:69	d	7ec35ae65c1b	ForgetDefaults(); ForgetDefaults drops the cached defaults and probes depending on them.
+-	probe	discovery.go:78	s	a8261f566ff7	probe(ctx context.Context, org string) githost.Status
+-	az	discovery.go:105	s	0f67871d7fc9	az(ctx context.Context) githost.Status
+-	probeAz	discovery.go:109	s	8fd18a489a21	probeAz(ctx context.Context) githost.Status
+-	parseVersion	discovery.go:141	s	1b8e31d80c94	parseVersion(out []byte) (version string, hasExt, ok bool)
+-	loadDefaults	discovery.go:156	s	e5483a841ece	loadDefaults(ctx context.Context, path string) (Defaults, githost.Status)
+-	parseDefaults	discovery.go:169	s	20e342d03281	parseDefaults(out string) Defaults
+-	Defaults	discovery.go:196	d	9d7a491c88fd	Defaults(ctx context.Context) (Defaults, githost.Status); Defaults is the default organization URL and project; "" when
+-	account	discovery.go:205	d	2c8782147f77	account(ctx context.Context, path string) string; account is the az login, best effort: a PAT sign-in has no az account.
+-	run	discovery.go:214	d	4986db187a0c	run(ctx context.Context, path string, timeout time.Duration, args []string) ([]byte, error); run spawns az under its own
+-	runWithin	discovery.go:218	s	adfd2671f3fa	runWithin(ctx context.Context, r Runner, path string, timeout time.Duration, args []string) ([]byte, error)
+-	Error	errors.go:27	s	285224f2666f	Error() string
+-	Is	errors.go:31	s	106a2238c19b	Is(target error) bool
+-	signInReason	errors.go:33	s	52777a9ea238	signInReason(org string) string
+-	gone	errors.go:38	d	8c5d66b58d89	gone(org string) githost.Status; gone is the Status of a repository Azure DevOps hides from the viewer.
+-	status	errors.go:42	s	e42619804baf	status(org, kind, reason string) githost.Status
+-	httpCode	errors.go:47	d	21c41df54f3f	httpCode(code string) *regexp.Regexp; httpCode matches a bare HTTP status, not digits inside an id such as TF401027.
+-	containsAny	errors.go:58	s	3aee40ab9ede	containsAny(s string, subs ...string) bool
+-	classify	errors.go:69	d	e332248657a2	classify(org string, runErr, ctxErr error, write bool) githost.Status; classify is the one place an az exit or stderr li
+-	repoPath	links.go:15	s	69bc6fe908fa	repoPath(r githost.Repo) string
+-	RepoURL	links.go:23	s	906596e381b3	RepoURL(r githost.Repo) string
+-	ChangeRequestURL	links.go:25	s	9ee12c77e9e9	ChangeRequestURL(r githost.Repo, number int) string
+-	BranchURL	links.go:29	s	02f7aecd3073	BranchURL(r githost.Repo, branch string) string
+-	IsChangeRequestURL	links.go:35	s	85684f2245cf	IsChangeRequestURL(_ context.Context, u *url.URL) bool
+-	parseWeb	links.go:50	d	c607422be55a	parseWeb(raw string) (webLink, bool); parseWeb reads dev.azure.com/{org}/{project}/{_git/{repo}|_workitems}/...
+-	pullRequestNumber	links.go:87	d	e041e4251f59	pullRequestNumber() (int, bool); pullRequestNumber is n in .../pullrequest/{n}[/].
+-	workItemNumber	links.go:95	d	9d3d69ff020d	workItemNumber() (int, bool); workItemNumber is n in .../_workitems/edit/{n}.
+-	positive	links.go:102	s	40a0b0b2ae46	positive(s string) (int, bool)
+-	ParseLink	links.go:112	s	61be484a7a64	ParseLink(raw string) (githost.Link, bool)
+-	ParseBranchLink	links.go:128	d	c3c88300a5bc	ParseBranchLink(_ context.Context, raw string) (githost.BranchLink, bool); ParseBranchLink reads a pull request, branch
+-	ChangeRequestHead	links.go:147	s	2cacb987cc7e	ChangeRequestHead(ctx context.Context, r githost.Repo, number int) (githost.ChangeRequestHead, githost.Status)
+-	ChangeRequestRef	links.go:152	d	d69c13fce4c6	ChangeRequestRef(number int) string; ChangeRequestRef is the merge preview ref; Azure serves no head ref.
+-	ParseChangeRequestLink	links.go:157	d	8b043f87a6f3	ParseChangeRequestLink(ctx context.Context, raw string) (githost.Repo, int, bool); ParseChangeRequestLink reads a pull r
+-	raw	map.go:75	s	84248ac6311c	raw() rawPR
+-	trimRef	map.go:108	s	98009a62766a	trimRef(ref string) string
+-	parseTime	map.go:110	s	af7ee692a5a4	parseTime(s string) int64
+-	mapPR	map.go:119	d	1fb708e94db9	mapPR(r githost.Repo, p rawPR) githost.ChangeRequest; mapPR makes a neutral ChangeRequest; Azure keeps no update time, s
+-	mapPRs	map.go:151	s	f6e5d77a06b1	mapPRs(r githost.Repo, raw []rawPR) []githost.ChangeRequest
+-	reviewDecision	map.go:161	d	bdc958db6ba9	reviewDecision(p rawPR) string; reviewDecision: rejection or wait-for-author wins, then an unvoted required reviewer, th
+-	checksState	map.go:181	d	34864b5db272	checksState(evals []rawPolicy) string; checksState rolls up Build and Status policy evaluations only.
+-	fixture	map_test.go:16	s	772ba368f74b	fixture(t *testing.T, name string) []byte
+-	TestMapPR	map_test.go:27	s	85769afb6b91	TestMapPR(t *testing.T)
+-	TestMapRESTMatchesProjection	map_test.go:66	s	8387f1a042f8	TestMapRESTMatchesProjection(t *testing.T)
+-	TestReviewDecision	map_test.go:89	s	c3038d1654d8	TestReviewDecision(t *testing.T)
+-	TestChecksState	map_test.go:112	s	b78675c8b0b8	TestChecksState(t *testing.T)
+-	TestClassify	map_test.go:141	s	7d52bf9f40d5	TestClassify(t *testing.T)
+-	TestParseVersionAndDefaults	map_test.go:195	s	83366f604ef2	TestParseVersionAndDefaults(t *testing.T)
+-	TestParseRemote	parse_test.go:11	s	3d17d8dcdce2	TestParseRemote(t *testing.T)
+-	TestParseLinks	parse_test.go:53	s	38e446023037	TestParseLinks(t *testing.T)
+-	TestURLRoundTrip	parse_test.go:114	s	23a2a9281a51	TestURLRoundTrip(t *testing.T)
+-	New	provider.go:36	d	bd2989712a94	New(o Options) *Provider; New builds the Azure Repos provider over the `az` CLI.
+-	ID	provider.go:49	s	ca040cbfd71e	ID() string
+-	Terms	provider.go:51	s	a13b27180436	Terms() githost.Terms
+-	ParseRemote	provider.go:58	s	e1bd315a6d46	ParseRemote(remoteURL string) (githost.Repo, bool)
+-	Claims	provider.go:61	d	0843398448d1	Claims(_ context.Context, host string) bool; Claims is dev.azure.com, the host every Azure Repos remote normalizes to.
+-	Status	provider.go:63	s	5034da76af0e	Status(ctx context.Context, r githost.Repo) githost.Status
+-	Account	provider.go:71	s	82f83952da73	Account(ctx context.Context, r githost.Repo) string
+-	ForCommit	provider.go:75	s	ab4f648be28b	ForCommit(ctx context.Context, r githost.Repo, sha string) ([]githost.ChangeRequest, githost.Status)
+-	ForBranch	provider.go:79	s	7b8f696cc77e	ForBranch(ctx context.Context, r githost.Repo, branch string) ([]githost.ChangeRequest, githost.Status)
+-	Open	provider.go:83	s	f7d436bbcc53	Open(ctx context.Context, r githost.Repo) ([]githost.ChangeRequest, githost.Status)
+-	Setup	provider.go:87	s	a2a90c6dd6d3	Setup() clisetup.Setup
+-	CLIStatus	provider.go:102	d	dfba3b6651ca	CLIStatus(ctx context.Context, refresh bool) githost.Status; CLIStatus probes the default organization.
+-	ParseRemote	remote.go:23	d	a2242ef49d08	ParseRemote(raw string) (githost.Repo, bool); ParseRemote reads Azure DevOps remote forms: - https://[org@]dev.azure.com
+-	hasControl	remote.go:40	s	091b668eb176	hasControl(s string) bool
+-	unescapeSegments	remote.go:51	d	7600d118b87a	unescapeSegments(path string) ([]string, bool); unescapeSegments splits path on "/" and unescapes each segment; empty, c
+-	repoOf	remote.go:67	s	6e2c200ce8a8	repoOf(org, project, name string) (githost.Repo, bool)
+-	legacyOrg	remote.go:76	d	322cbc62d9b7	legacyOrg(host string) (string, bool); legacyOrg is the organization of a {org}.visualstudio.com host.
+-	parseHTTPS	remote.go:85	s	a6257542558c	parseHTTPS(raw string) (githost.Repo, bool)
+-	parseSCP	remote.go:121	d	f9d86155201b	parseSCP(raw string) (githost.Repo, bool); parseSCP reads {user}@host:v3/{org}/{project}/{repo}.
+-	sshHost	remote.go:134	s	ea941d621ce9	sshHost(host string) bool
+-	sshV3Path	remote.go:139	s	69827812ebef	sshV3Path(path string) (githost.Repo, bool)
+-	parseSSHURL	remote.go:148	d	2685f30859d1	parseSSHURL(rest string) (githost.Repo, bool); parseSSHURL reads [user@]host[:22]/v3/{org}/{project}/{repo} or the legac
+-	split	remote.go:181	d	e4bcb981486d	split(r githost.Repo) (org, project string, ok bool); split reads r.Owner as "<org>/<project>".
+-	orgURL	remote.go:187	d	2ff4e40851a1	orgURL(org string) string; orgURL is the organization URL `az --org` takes.
+-	normalizeOrgURL	remote.go:190	d	f875a0ec9d36	normalizeOrgURL(raw string) (string, bool); normalizeOrgURL canonicalizes an organization URL from `az devops configure`
+-	ReviewTarget	review.go:16	s	c6f6c26b16b6	ReviewTarget(ctx context.Context, r githost.Repo, number int) (githost.ReviewTarget, githost.Status)
+-	Comment	review.go:25	s	4db5dcbaa367	Comment(ctx context.Context, r githost.Repo, number int, body string) githost.Status
+-	newThread	review.go:33	s	e6fbe52900bb	newThread(body string) map[string]any
+-	postThread	review.go:40	s	25e455fb78d2	postThread(ctx context.Context, org, project string, r githost.Repo, number int, thread map[string]any) githost.Status
+-	CommentOnLines	review.go:47	d	886e2c11759a	CommentOnLines(ctx context.Context, r githost.Repo, number int, c githost.LineComment) githost.Status; CommentOnLines po
+-	SubmitReview	review.go:62	d	5624c4aa9e00	SubmitReview(ctx context.Context, r githost.Repo, number int, rv githost.Review) githost.Status; SubmitReview posts the
+-	Run	runner.go:12	s	9c60a38aa3cb	Run(ctx context.Context, path string, args []string) ([]byte, error)
+-	NewExecRunner	runner.go:28	d	d96014d60bc3	NewExecRunner() Runner; NewExecRunner returns the real runner.
+-	Run	runner.go:30	s	f6b6f7117e64	Run(ctx context.Context, path string, args []string) ([]byte, error)
+-	Page	sync.go:14	d	66aea9b26b1a	Page(ctx context.Context, r githost.Repo, cursor string, first int) (githost.ChangeRequestPage, githost.Status); Page re
+-	Probe	sync.go:43	d	3e89891ea259	Probe(ctx context.Context, r githost.Repo, etag string) (bool, string, githost.Status); Probe reads the newest pull requ
+-	Checks	sync.go:63	d	28a6d0ad6871	Checks(ctx context.Context, r githost.Repo, nodeIDs []string) ([]githost.ChangeRequest, githost.Status); Checks returns

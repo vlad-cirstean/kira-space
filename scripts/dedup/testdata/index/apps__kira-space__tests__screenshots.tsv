@@ -1,0 +1,13 @@
+# dir apps/kira-space/tests/screenshots
+#f phone.shot.ts e221ba63e1b4
+#f space-files.shot.ts 24b2e4633097
+#f space.shot.ts a594796fb378
+-	t	phone.shot.ts:15	s	012dd56c9cba	t(id: string)
+-	errors	phone.shot.ts:27	s	69c56969db0e	errors(page: import('@playwright/test').Page): string[]
+-	still	phone.shot.ts:36	s	8f12c7352bac	still(page: import('@playwright/test').Page): Promise<void>
+-	t	space-files.shot.ts:12	d	012dd56c9cba	t(id: string); The task Files window with a file open, inline blame on line 1 and its row menu.
+-	dirRow	space-files.shot.ts:101	s	27d2525bd011	dirRow(path: string)
+-	sha	space.shot.ts:30	d	db7aa2d9cfa9	sha(n: number); Deterministic hex that reads like a real hash, not a repeated byte.
+-	ref	space.shot.ts:78	s	52d2f978ad5c	ref( shortName: string, refname: string, kind: string, objectId: string, isHead = false, )
+-	runScript	space.shot.ts:318	s	ca88c806552c	runScript( id: string, name: string, order: number, extra: Record<string, unknown> = {}, )
+-	scriptRun	space.shot.ts:367	s	08f737c1d24b	scriptRun( id: string, script: (typeof RUN_SCRIPTS)[number], hoursAgo: number, state: 'done' | 'failed', reason: string,

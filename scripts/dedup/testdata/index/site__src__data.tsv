@@ -1,0 +1,9 @@
+# dir site/src/data
+#f build.ts a2efe1319e8e
+#f content.ts 4b2cad9aaff0
+#f icons.ts ff73dad8d04b
+#f nav.ts 4f98d0763d90
+#f shotCapture.ts efbd23b376d6
+#f shots.ts 39416e52e374
+-	href	nav.ts:4	d	4e30518208ad	href(path = ''): string; Joins a site-relative path to the Pages base path.
+-	shotFiles	shotCapture.ts:115	d	9807b8c36cf5	shotFiles(id: ShotId): { main: string }; Files under screenshots/ that one shot writes: the single source for site, fill

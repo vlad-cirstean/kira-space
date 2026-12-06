@@ -1,0 +1,36 @@
+# dir apps/kira-space/frontend/src/ade/v2/notes
+#f AdeNoteBody.vue 83b2f49859ec
+#f AdeNoteEntry.vue b1d2b4778c4f
+#f AdeNotesEditor.vue f497979d2661
+#f asyncEditor.ts b14be6ce9e61
+#f noteChain.ts 163aeeeb74a9
+#f notesDoc.ts 49e7095765a0
+#f notesExtensions.ts 4fdd972dc217
+#f prose.ts 51b33149302f
+-	AdeNoteBody	AdeNoteBody.vue:1	s	85b2def075c1	component AdeNoteBody
+-	onClick	AdeNoteBody.vue:36	d	42af6deddafb	onClick(event: MouseEvent): void; Delegated: the links live inside the injected HTML.
+-	AdeNoteEntry	AdeNoteEntry.vue:1	s	e54f372cd813	component AdeNoteEntry
+-	save	AdeNoteEntry.vue:58	s	807ab6ffea3a	save(): Promise<void>
+-	time	AdeNoteEntry.vue:63	s	436710f4dc95	time(h: Handover): string
+-	AdeNotesEditor	AdeNotesEditor.vue:1	s	304a7f624adb	component AdeNotesEditor
+-	emitPending	AdeNotesEditor.vue:42	s	e0595a78d625	emitPending(): void
+-	chain	AdeNotesEditor.vue:119	s	ff0e87c048ec	chain()
+-	openLink	AdeNotesEditor.vue:175	s	21ca9b25810d	openLink(): void
+-	applyLink	AdeNotesEditor.vue:180	s	73ce7d2ff221	applyLink(): void
+-	onLinkKey	AdeNotesEditor.vue:195	s	4268ede86209	onLinkKey(e: KeyboardEvent): void
+-	load	asyncEditor.ts:3	s	289544839feb	load()
+-	prefetchNotesEditor	asyncEditor.ts:9	s	70c3d9a0fe08	prefetchNotesEditor(): void
+-	noteAuthor	noteChain.ts:8	d	6d1262d81e3e	noteAuthor(h: Handover): NoteAuthor; Who wrote the entry: the user, an agent (`agent` and `run` rows), a child task's co
+-	authorLabel	noteChain.ts:22	s	ad05b9a49e24	authorLabel(a: NoteAuthor): string
+-	authorAria	noteChain.ts:37	s	ff45b5ddc344	authorAria(a: NoteAuthor): string
+-	isReadOnlyEntry	noteChain.ts:53	d	45ab1275fd1f	isReadOnlyEntry(h: Handover): boolean; A child's finish is a copy of another task's text: it is not edited here.
+-	childOf	noteChain.ts:58	d	d5e56eb9cf22	childOf(h: Handover): { id: string; title: string } | null; The child a `child` row came from, `null` when the child is
+-	stepLabel	noteChain.ts:63	s	915a8b6e7010	stepLabel(name: string, id: string): string
+-	entryTitle	noteChain.ts:68	d	ef761130db81	entryTitle(h: Handover): string; The entry's heading: a note is a note; a draft or handed row names the stages it spans.
+-	noteStage	noteChain.ts:88	d	17f31134df79	noteStage(h: Handover): string; "during {stage}" for a note written in a stage; '' otherwise.
+-	splitLines	notesDoc.ts:9	s	8364a01a338d	splitLines(node: JSONContent): JSONContent[]
+-	keepBreaks	notesDoc.ts:20	s	1ad0ae37d068	keepBreaks(node: JSONContent): JSONContent
+-	parseWithLineBreaks	notesDoc.ts:28	s	3c81734ca68b	parseWithLineBreaks(md: string): JSONContent
+-	parseMarkdown	notesDoc.ts:32	s	8f44572f6941	parseMarkdown(md: string): JSONContent
+-	notesExtensions	notesExtensions.ts:10	d	472b0131e5ce	notesExtensions(opts: { placeholder?: string } = {}): AnyExtension[]; Shared with the Markdown round-trip spec.
+-	noteProse	prose.ts:2	d	bd7f233f17d6	noteProse(flush: boolean | undefined): string; One class string, so the editable and read-only styles never drift.

@@ -1,0 +1,91 @@
+# dir apps/kira-space/internal/enginecache
+#f cache.go a64549f4d370
+#f cache_test.go 82b729224445
+#f counts.go 3946f0a131da
+#f generation.go 6a3239ecab0b
+#f generation_test.go 35c1f19b4037
+#f lru.go 7270696696ea
+#f lru_test.go bd8e692d8d2c
+#f pages.go 8cd6dc7647f0
+compare.metric.cache-stats	equal	cache.go:21	G	9550b05aafea	Struct equality of two stats values
+build.cache.engine-cache	NewCache	cache.go:41	F	76e4e96c1110	Builds page and count stores, generation tracker and listener map with L2 budget
+measure.cache.stats-snapshot	currentStatsLocked	cache.go:55	F	bc4196b9f539	Assembles L2 page stats and L3 count entries; caller holds lock
+throttle.metric.emit-on-change	scheduleEmitLocked	cache.go:64	G	110d2f0844b4	Schedules one 1s AfterFunc that notifies listeners only when stats changed
+patch.cache.page-budget	Configure	cache.go:89	G	3af0bc167d00	Sets L2 budget under lock and schedules stats emit
+read.cache.page-lookup	ReadPage	cache.go:98	G	e769d08140b2	Returns cached value for key under lock and schedules stats emit
+save.cache.page	StorePage	cache.go:107	F	23c412da3d44	Stores a page for a read request unconditionally
+load.cache.generation-snapshot	CurrentGeneration	cache.go:116	F	364a4ad24b2f	Captures connection and path invalidation generation under lock
+save.cache.page-if-current	StorePageIfCurrent	cache.go:124	F	6080566db756	Stores a page only when target generation still matches snapshot
+load.cache.row-count	Count	cache.go:135	F	a78d8e12bcaf	Returns cached count for connection, path and filter
+save.cache.row-count	StoreCount	cache.go:142	F	fd36d63cbbe8	Stores a count unconditionally
+save.cache.count-if-current	StoreCountIfCurrent	cache.go:151	F	c1514942defa	Stores a count only when target generation still matches snapshot
+delete.cache.target	DropTarget	cache.go:162	F	7f8ad5fddd1e	Drops target pages and counts and bumps its generation
+invalidate.cache.target-after-mutation	InvalidateAfterMutation	cache.go:173	F	ae98838a8dc2	Drops target pages, marks counts stale, bumps generation
+delete.cache.target-pages	DropPagesOnly	cache.go:183	F	2e94d66f71ba	Drops target pages, keeps stale counts, bumps generation
+delete.cache.connection	DropConnection	cache.go:192	F	44dfc6140d9c	Drops every page and count of a connection and bumps its generation
+delete.cache.all	Clear	cache.go:202	G	ecff836857f7	Drops all pages and counts, bumps global generation, schedules emit
+measure.cache.stats	Stats	cache.go:212	G	71a84fedb92f	Returns current stats under lock
+subscribe.metric.stats-listener	OnStatsChanged	cache.go:219	G	810a91ce35e7	Registers a listener under an id and returns its unsubscribe func
+-	fakePage	cache_test.go:11	s	f17c83d6fd9d	fakePage(byteSize int) page.Page
+-	TestCache_L2NeverExceedsBudgetAfterEviction	cache_test.go:15	s	ad0e118e4947	TestCache_L2NeverExceedsBudgetAfterEviction(t *testing.T)
+-	TestCache_L3BoundedAtExactly2048Entries	cache_test.go:31	s	921318471519	TestCache_L3BoundedAtExactly2048Entries(t *testing.T)
+-	TestCache_InvalidateAfterMutation_DropsPagesButOnlyStalesCounts	cache_test.go:43	s	2a90f80b84ba	TestCache_InvalidateAfterMutation_DropsPagesButOnlyStalesCounts(t *testing.T)
+-	TestCache_InvalidateAfterMutation_DoesNotPromoteAStaleFlipInEvictionOrder	cache_test.go:67	s	f26ceb531f54	TestCache_InvalidateAfterMutation_DoesNotPromoteAStaleFlipInEvictionOrder(t *testing.T)
+-	filterFor	cache_test.go:93	s	5cd5d01a91a8	filterFor(i int) string
+-	pageOffsetCursor	cache_test.go:97	s	7d68ab322792	pageOffsetCursor(offset int) model.PageCursor
+build.string.count-cache-key	countKey	counts.go:32	F	fda2c95ec22e	Joins connection id, path and filter with NUL separators
+build.cache.count-store	newCountStore	counts.go:44	F	0e975e2b61ad	Builds count store over a byte LRU with L3 budget
+load.cache.row-count-ttl	get	counts.go:50	F	572ec5373505	Returns count, dropping past 30 min and marking stale past TTL or mark
+save.cache.row-count	put	counts.go:67	F	0c3cdce03760	Stores count with nominal entry size and connection, path, filter meta
+convert.pointer.deref-or-empty	filterLabel	counts.go:72	G	60380c3d70b2	Dereferences a string pointer, empty for nil
+invalidate.cache.target-counts	markTargetStale	counts.go:81	F	948adc92521e	Marks a target counts stale in place, returning how many changed
+delete.cache.target-counts	dropTarget	counts.go:95	F	49e8feeae011	Deletes counts of one connection and path
+delete.cache.connection-counts	dropConnection	counts.go:99	F	4208a09533db	Deletes counts of one connection
+delete.cache.all-entries	clear	counts.go:103	G	bf7f503861f7	Clears the underlying LRU
+measure.cache.entries	entryCount	counts.go:105	G	0b2eeb07e731	Returns underlying LRU entry count
+build.cache.generation-tracker	newGenerationTracker	generation.go:11	F	fbb9e137ca40	Builds tracker with empty connection and target generation maps
+build.string.target-gen-key	targetGenKey	generation.go:21	F	ed1f69c3d060	Joins connection id and path with NUL
+load.cache.generation-snapshot	snapshot	generation.go:23	F	a90d13ed0f71	Captures global, connection and target generations
+invalidate.cache.target-generation	bumpTarget	generation.go:33	F	fd27517dea72	Increments one target generation
+invalidate.cache.connection-generation	bumpConnection	generation.go:39	F	1467884fb537	Increments one connection generation, invalidating all its targets
+invalidate.cache.global-generation	bumpGlobal	generation.go:44	G	dffe1a280902	Increments the global generation counter
+-	TestCache_StorePageIfCurrent_StoresWhenNothingInvalidatedInBetween	generation_test.go:5	s	2296a0b4b821	TestCache_StorePageIfCurrent_StoresWhenNothingInvalidatedInBetween(t *testing.T)
+-	TestCache_StorePageIfCurrent_SkipsAfterConcurrentDropTarget	generation_test.go:19	s	9e2f9d2564a5	TestCache_StorePageIfCurrent_SkipsAfterConcurrentDropTarget(t *testing.T)
+-	TestCache_StorePageIfCurrent_SkipsAfterConcurrentDropConnection	generation_test.go:35	s	1e53508727af	TestCache_StorePageIfCurrent_SkipsAfterConcurrentDropConnection(t *testing.T)
+-	TestCache_StorePageIfCurrent_SkipsAfterConcurrentClear	generation_test.go:51	s	1db9bfff45d7	TestCache_StorePageIfCurrent_SkipsAfterConcurrentClear(t *testing.T)
+-	TestCache_StoreCountIfCurrent_SkipsAfterConcurrentInvalidateAfterMutation	generation_test.go:66	s	25d782ef232d	TestCache_StoreCountIfCurrent_SkipsAfterConcurrentInvalidateAfterMutation(t *testing.T)
+-	TestCache_StoreCountIfCurrent_StoresWhenNothingInvalidatedInBetween	generation_test.go:80	s	6361ecf937b6	TestCache_StoreCountIfCurrent_StoresWhenNothingInvalidatedInBetween(t *testing.T)
+-	TestCache_StorePageIfCurrent_UnrelatedTargetInvalidationDoesNotBlockStore	generation_test.go:94	s	6c092e6bb867	TestCache_StorePageIfCurrent_UnrelatedTargetInvalidationDoesNotBlockStore(t *testing.T)
+build.cache.byte-lru	NewByteLru	lru.go:46	G	f9040d053d7e	Constructs byte-budgeted LRU with optional warn logger
+measure.cache.budget-bytes	BudgetBytes	lru.go:53	G	902cb68b4568	Returns byte budget
+measure.cache.total-bytes	Bytes	lru.go:54	G	6196670e11be	Returns total stored bytes
+measure.cache.entries	Size	lru.go:55	G	3939ec7a8d1f	Returns entry count
+patch.cache.budget	SetBudget	lru.go:58	G	2e1b887134aa	Sets byte budget and evicts down to it
+read.cache.lru-get	Get	lru.go:64	G	e8a8ea59dce5	Returns value for key, moving a hit to newest
+cache.record.lru-set	Set	lru.go:75	G	a1aa3cfbe721	Inserts or replaces newest entry, refusing one over half budget, then evicts
+format.string.oversize-warning	warnMessage	lru.go:91	G	3c4c319c94f8	Words refusal to store an entry over half the byte budget
+patch.cache.in-place-update	Update	lru.go:98	G	dd92ec93e4f4	Replaces value and size in place, keeping age and position, then evicts
+delete.cache.lru-key	Delete	lru.go:112	G	d5afc3cbb7b4	Removes key and reports whether it existed
+delete.cache.lru-predicate	DeleteWhere	lru.go:124	G	7e374460566f	Removes every entry whose meta satisfies a predicate, returning count
+delete.cache.lru-all	Clear	lru.go:141	G	e948485e9614	Removes every entry and resets byte total
+list.cache.lru-snapshot	Entries	lru.go:148	G	0594161002d6	Returns copied entries oldest first
+delete.cache.evict-oldest	evictToBudget	lru.go:157	G	3b92d78cc1aa	Evicts oldest entries until total bytes fit budget
+-	TestByteLru_EvictsOldestOnceBudgetExceeded	lru_test.go:8	s	67e129bbfe37	TestByteLru_EvictsOldestOnceBudgetExceeded(t *testing.T)
+-	TestByteLru_GetTouchesEntry	lru_test.go:28	s	5a55a61dbfe8	TestByteLru_GetTouchesEntry(t *testing.T)
+-	TestByteLru_RefusesEntryOverHalfBudget	lru_test.go:43	s	0cc50850eb3e	TestByteLru_RefusesEntryOverHalfBudget(t *testing.T)
+-	TestByteLru_DeleteWhere	lru_test.go:59	s	667b0f910a07	TestByteLru_DeleteWhere(t *testing.T)
+-	TestByteLru_UpdateDoesNotTouchPositionOrTimestamp	lru_test.go:78	s	49a3d519fa46	TestByteLru_UpdateDoesNotTouchPositionOrTimestamp(t *testing.T)
+-	TestByteLru_UpdateOnMissingKeyIsNoop	lru_test.go:115	s	9f67cf6ee852	TestByteLru_UpdateOnMissingKeyIsNoop(t *testing.T)
+-	TestByteLru_SetBudgetShrinksImmediately	lru_test.go:125	s	3ece8238ad57	TestByteLru_SetBudgetShrinksImmediately(t *testing.T)
+encode.string.canonical-sort	canonicalSort	pages.go:29	F	d8c8262ad9ff	Encodes a sort spec as text or structured column:direction form
+hash.query.page-cache-key	PageCacheKey	pages.go:59	F	e51bd978302b	Normalizes a read request to canonical JSON and returns its sha1 hex key
+normalize.string.trim-ascii-space	trimmed	pages.go:89	G	2d2312ffab53	Trims ASCII whitespace from both ends
+match.string.ascii-space	isSpace	pages.go:100	G	661318fad78f	Reports whether a byte is ASCII whitespace
+build.cache.page-store	newPageStore	pages.go:109	F	5ec71f0b13c3	Builds page store over byte LRU with default 64 MiB budget
+patch.cache.budget	configureBudget	pages.go:113	G	473cff799fc6	Sets underlying LRU byte budget
+read.cache.page-hit-count	get	pages.go:115	F	d358cb52c88d	Returns cached page, counting hits and misses
+save.cache.page	put	pages.go:125	F	f31902474af0	Stores a page sized by its byte size with request meta
+delete.cache.target-pages	dropTarget	pages.go:129	F	13cd2cf0f73c	Deletes pages of one connection and path
+delete.cache.connection-pages	dropConnection	pages.go:133	F	9561a9a53b8b	Deletes pages of one connection
+delete.cache.all-reset-stats	clear	pages.go:138	G	879ab70b019d	Clears LRU and resets hit and miss counters
+measure.cache.lru-stats	stats	pages.go:147	G	f4e6678165e8	Returns bytes, budget, entries, hits and misses

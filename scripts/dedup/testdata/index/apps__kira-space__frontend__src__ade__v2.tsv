@@ -1,0 +1,197 @@
+# dir apps/kira-space/frontend/src/ade/v2
+#f AdeAbortRebaseDialog.vue 8e5ca425749e
+#f AdeActivityIcon.vue 6329552e4d7d
+#f AdeAddPopover.vue ab186190ced0
+#f AdeChip.vue 9abfd86af2c5
+#f AdeForcePushDialog.vue e8dac4a99e81
+#f AdeLinkTarget.vue 88dba11fbddf
+#f AdeOrchestratorBadge.vue 9462a5a5a48b
+#f AdeParentChip.vue f7ae9743e4dc
+#f AdeRepoTag.vue 1ed9f609787c
+#f activity.ts b6d72fbe33c3
+#f boardEvent.ts 66eb7b7aa772
+#f branchOptions.ts 57bdfda09577
+#f hostLabels.ts dd281f84f4e1
+#f jira.ts 4742ca1acbed
+#f localDay.ts d3047cdeebfe
+#f pushMerge.ts 1afdcbe70af2
+#f queries.ts 182e4a7ed352
+#f readQueries.ts b8151bb212f1
+#f readSignals.ts b2efcfb82907
+#f reader.ts eb48236cc445
+#f refetchGate.ts 599eee96e718
+#f runState.ts 0047976af68d
+#f tones.css f58505920d37
+#f tones.ts 1519c08ef498
+#f useConfirmRun.ts 965901a01077
+#f useSharedNow.ts 0b86adeaaa4b
+#f wire.ts fc0d18d6b824
+-	AdeAbortRebaseDialog	AdeAbortRebaseDialog.vue:1	s	4c1a77e99d6e	component AdeAbortRebaseDialog
+-	AdeActivityIcon	AdeActivityIcon.vue:1	s	ae66c9e16367	component AdeActivityIcon
+-	AdeAddPopover	AdeAddPopover.vue:1	s	a8aaf93179bf	component AdeAddPopover
+-	repoLabel	AdeAddPopover.vue:64	s	d57036fcf27d	repoLabel(id: string): string
+-	addNew	AdeAddPopover.vue:95	s	0fb1c8098068	addNew(): Promise<void>
+-	pickLink	AdeAddPopover.vue:140	s	220093307bbc	pickLink(): Promise<void>
+-	pick	AdeAddPopover.vue:152	s	26743e551fcf	pick(value: string): Promise<void>
+-	AdeChip	AdeChip.vue:1	s	23f3bb7e2162	component AdeChip
+-	AdeForcePushDialog	AdeForcePushDialog.vue:1	s	ba3801edc84e	component AdeForcePushDialog
+-	confirm	AdeForcePushDialog.vue:16	s	41fdadb6ed1e	confirm(): void
+-	AdeLinkTarget	AdeLinkTarget.vue:1	s	7a59c41e011d	component AdeLinkTarget
+-	AdeOrchestratorBadge	AdeOrchestratorBadge.vue:1	s	67c9a7dfecf3	component AdeOrchestratorBadge
+-	AdeParentChip	AdeParentChip.vue:1	s	8e32c5599e3b	component AdeParentChip
+-	AdeRepoTag	AdeRepoTag.vue:1	s	dda62ac833be	component AdeRepoTag
+-	activityLabel	activity.ts:17	s	d6e6f365d70f	activityLabel(kind: ActivityKind): string
+-	agentSessionName	activity.ts:30	d	5aa75505d36a	agentSessionName(shortSessionId: string): string; `Claude 9ab0`: the agent's name and a short session id.
+-	shortId	activity.ts:35	d	4030aa494440	shortId(id: string): string; Last four characters of a UUID (a v7 head is a timestamp), else the first four of a prefixe
+-	withTuiActivity	activity.ts:48	d	30feedeadc9d	withTuiActivity( sessions: readonly Session[], activity: ReadonlyMap<string, Pick<AgentActivity, 'phase' | 'background'>
+-	activityKind	activity.ts:62	d	0cc9db86acbd	activityKind(s: Session): ActivityKind; Display precedence: a busy running session shows that; else unseen; else idle or
+-	normalizeBoardEvent	boardEvent.ts:12	d	90b2957b2ef5	normalizeBoardEvent(raw: BoardChangedEvent | null | undefined): BoardChange; Reads a push payload; none, unknown shape o
+-	invalidateTaskFamily	boardEvent.ts:21	d	cf0008b6d392	invalidateTaskFamily( queryClient: QueryClient, prefix: readonly unknown[], change: BoardChange, ): void; Invalidates a
+-	candidateOptions	branchOptions.ts:10	d	f7204debd42a	candidateOptions( list: readonly CandidateBranch[], repoLabel: (codeRepoId: string) => string, now: number, ): PickerOpt
+-	candidateOf	branchOptions.ts:29	s	2b902f0658d5	candidateOf(value: string): { codeRepoId: string; name: string }
+-	newBranchError	branchOptions.ts:34	s	e3db393b28b3	newBranchError(name: string): string | null
+-	exclusionText	branchOptions.ts:39	s	23c365f4e201	exclusionText(code: BaseExclusion): string | undefined
+-	baseValue	branchOptions.ts:46	d	0617dcdda9fd	baseValue(c: BaseChoice | null): string | null; `b:<id>` planner branch; `r:<ref>` git ref (`r:` is main); `p:<ref>` pre
+-	baseChoiceOf	branchOptions.ts:51	s	906ee4f0b974	baseChoiceOf(value: string): BaseChoice
+-	baseGroups	branchOptions.ts:56	s	45ff99241871	baseGroups(): PickerGroup[]
+-	baseOptions	branchOptions.ts:65	s	746594c03658	baseOptions(data: RepoBranches): PickerOption[]
+-	useHostLabels	hostLabels.ts:7	d	7893018e6074	useHostLabels(); Several providers join with " or " in registration order.
+-	joined	hostLabels.ts:10	s	8481509bc5ef	joined(pick: (p: HostWordsSource) => string): string
+-	infoOf	hostLabels.ts:12	s	775e705ca770	infoOf(provider: string): HostInfo | null
+-	shortOf	hostLabels.ts:17	s	52260c05d5de	shortOf(link: HostLink): string
+-	factOf	hostLabels.ts:18	s	cfd726be6a4d	factOf(link: HostLink): string
+-	chipOf	hostLabels.ts:22	s	35149c4fb55a	chipOf(link: HostLink | null): string
+-	parseJira	jira.ts:4	d	a4af362c85ec	parseJira(input: string): { key: string; url: string }; One input takes a bare key or a pasted link; `{key: '', url: ''}
+-	localIso	localDay.ts:2	d	36fe8459016f	localIso(date: Date): string; The one place the plan reads the local calendar day.
+-	localIsoOfMs	localDay.ts:6	s	50a30fb10855	localIsoOfMs(ms: number): string
+-	mergeRuns	pushMerge.ts:4	d	3ce718031e15	mergeRuns(board: Board, event: RunsChangedEvent): Board; Unknown runs append to their task; the board push that follows
+-	appendChunks	pushMerge.ts:20	s	2b77ec6befc4	appendChunks(page: LogPage, chunks: LogPage['chunks']): LogPage
+-	candidatesKey	queries.ts:102	s	350b6c6c5ef6	candidatesKey(codeRepoId: string)
+-	reviewTargetKey	queries.ts:109	s	22629e6edccb	reviewTargetKey(windowKey: string)
+-	filesWindowTargetKey	queries.ts:111	s	8a8605805d7a	filesWindowTargetKey(windowKey: string)
+-	useCandidates	queries.ts:115	d	299b7bdf87bc	useCandidates(codeRepoId: () => string, enabled: () => boolean); Branches that can join the plan, of one repo or ('') ev
+-	useRefresh	queries.ts:127	s	8f611ac59004	useRefresh()
+-	useForcePush	queries.ts:134	s	5b593cee8d52	useForcePush()
+-	useCreateTask	queries.ts:138	s	cc4083182dd7	useCreateTask()
+-	useAddExistingBranch	queries.ts:142	s	08bda32bccda	useAddExistingBranch()
+-	useResolveHostLink	queries.ts:149	d	f4557d93010e	useResolveHostLink(url: MaybeRefOrGetter<string>); The branch a pasted PR or branch link names; read only, so it runs as
+-	useAddHostLink	queries.ts:161	s	f1f1a5ad77be	useAddHostLink()
+-	useAddTaskRepo	queries.ts:165	s	c10d0e84dd22	useAddTaskRepo()
+-	useSetTaskBranch	queries.ts:169	s	b690f0bc9a57	useSetTaskBranch()
+-	useUpdateTaskRepo	queries.ts:177	s	9a71b85b58ea	useUpdateTaskRepo()
+-	useRemoveTaskBranch	queries.ts:183	s	82477e941775	useRemoveTaskBranch()
+-	useRemoveTaskRepo	queries.ts:191	s	172806fee344	useRemoveTaskRepo()
+-	withFace	queries.ts:200	d	24328ad7eb2c	withFace(j: Jira, prev: TaskJira | null): TaskJira; A patched Jira slot until the board refetch brings the backend's fac
+-	withTaskPatch	queries.ts:209	d	2f97319f571c	withTaskPatch(board: Board, args: UpdateTaskArgs): Board; Applies a task patch to a board snapshot: a `null` field is un
+-	useUpdateTask	queries.ts:228	s	fa6382e41b21	useUpdateTask()
+-	withSavedStatuses	queries.ts:236	d	60320929bdaf	withSavedStatuses(board: Board, args: SaveStatusesArgs): Board; The saved set replaces `board.statuses`; the board push
+-	useSaveStatuses	queries.ts:247	s	a0a46c15433c	useSaveStatuses()
+-	withSavedIds	queries.ts:265	d	01dd02efab5f	withSavedIds(board: Board, args: SaveStatusesArgs, result: SaveStatusesResult): Board; Swaps each new status's placehold
+-	withPlan	queries.ts:278	d	8c094aa9781c	withPlan(board: Board, args: SetPlanArgs): Board; Applies a plan write as the backend does: `order` replaces, a `null` d
+-	useSetPlan	queries.ts:288	s	27bf402dc62c	useSetPlan()
+-	useShelveTask	queries.ts:295	s	56f46fdb93ae	useShelveTask()
+-	useCaptureTask	queries.ts:303	d	3927d2f3ec4a	useCaptureTask(); Adds a title-only task at the top of Later.
+-	useRunSandbox	queries.ts:308	d	e06d1750bd6e	useRunSandbox(runId: MaybeRefOrGetter<string>, enabled: MaybeRefOrGetter<boolean>); The stored sandbox of a run, for the
+-	useSessionSandbox	queries.ts:317	d	eb7b405a5ada	useSessionSandbox( sessionId: MaybeRefOrGetter<string>, enabled: MaybeRefOrGetter<boolean>, ); The sandbox a manual step
+-	useWorkflowYaml	queries.ts:328	s	ee13f7b32e32	useWorkflowYaml(fileName: MaybeRefOrGetter<string>)
+-	useValidateWorkflowYaml	queries.ts:336	s	7ac0fdbe809b	useValidateWorkflowYaml()
+-	useSaveWorkflow	queries.ts:348	s	3a554c593465	useSaveWorkflow()
+-	useSaveWorkflowYaml	queries.ts:355	s	75d4c8904c82	useSaveWorkflowYaml()
+-	useStepYaml	queries.ts:362	s	12a9be30ad27	useStepYaml(fileName: MaybeRefOrGetter<string>)
+-	useValidateStepYaml	queries.ts:370	s	f90a7274b9ea	useValidateStepYaml()
+-	useSaveStep	queries.ts:376	s	2d6f1d18159d	useSaveStep()
+-	useSaveStepYaml	queries.ts:383	s	bbbf6c3f8d71	useSaveStepYaml()
+-	useNewStep	queries.ts:391	d	aaecd51c75fc	useNewStep(); Creates a library step, or saves `from` (an inline step) to the library.
+-	useDeleteStep	queries.ts:395	s	fc99eadc8635	useDeleteStep()
+-	useImportWorkflow	queries.ts:399	s	f670f07bd3bf	useImportWorkflow()
+-	useNewWorkflow	queries.ts:405	s	07c2fbb114a6	useNewWorkflow()
+-	useSetTaskWorkflow	queries.ts:409	s	1e24e4d95de8	useSetTaskWorkflow()
+-	useStartRun	queries.ts:415	s	1ff139ef01c2	useStartRun()
+-	useApprove	queries.ts:419	s	988e41c10603	useApprove()
+-	useRetryRun	queries.ts:423	s	6f9905103784	useRetryRun()
+-	useResumeRun	queries.ts:427	s	931290d072d9	useResumeRun()
+-	useStepDone	queries.ts:431	s	773302c9df97	useStepDone()
+-	withStep	queries.ts:436	d	d6b3f2df43c5	withStep(board: Board, args: SetTaskStepArgs): Board; Applies a step move to a board snapshot; the backend's push reconc
+-	useSetTaskStep	queries.ts:443	s	5fc60ded07c7	useSetTaskStep()
+-	useNextPass	queries.ts:450	s	863d9c0f34a1	useNextPass()
+-	useRetrySetup	queries.ts:461	s	9cf772b392b7	useRetrySetup()
+-	useOpenReviewWindow	queries.ts:467	s	8298d9952a30	useOpenReviewWindow()
+-	useOpenFilesWindow	queries.ts:475	d	db54c263412c	useOpenFilesWindow(); Opens a task's Files window; Go focuses an already open one.
+-	useTakeOver	queries.ts:482	s	1b6f80e5f213	useTakeOver()
+-	useRestartSession	queries.ts:486	s	45efc3476224	useRestartSession()
+-	useCloseSession	queries.ts:492	s	d2d5e84b7758	useCloseSession()
+-	useLaunchStep	queries.ts:498	s	cc9c310199a7	useLaunchStep()
+-	useStartBranch	queries.ts:502	s	391e6e006ec5	useStartBranch()
+-	useStartAdHoc	queries.ts:506	s	3e562d8cc190	useStartAdHoc()
+-	useSend	queries.ts:510	s	c521f16164dc	useSend()
+-	useStopRun	queries.ts:514	s	cbb1a63e0c4a	useStopRun()
+-	useRecordMerge	queries.ts:518	s	fda9a347439e	useRecordMerge()
+-	useArchiveRisk	queries.ts:522	s	a2c699fa7f5a	useArchiveRisk()
+-	useArchiveTask	queries.ts:526	s	1b3bd569fd2d	useArchiveTask()
+-	useRestoreTask	queries.ts:532	d	b13707031e4d	useRestoreTask(); Unarchives a task; the board and sessions refetch and its archived read is dropped, since it would fai
+-	withSeen	queries.ts:545	s	81670c160411	withSeen(prev: SessionsResult, args: MarkSessionSeenArgs): SessionsResult
+-	useMarkSessionSeen	queries.ts:553	d	e87b6aec4e22	useMarkSessionSeen(); Marks a finished session viewed; the cached list drops its unseen flag at once.
+-	useFocusSession	queries.ts:560	s	d81ff0c01745	useFocusSession()
+-	useReviewAgent	queries.ts:565	d	85a95b791426	useReviewAgent(taskId: MaybeRefOrGetter<string>); The task's review agent and where it runs; a sessions push refetches i
+-	useHandovers	queries.ts:573	d	afe6723d0808	useHandovers(taskId: MaybeRefOrGetter<string>); The task's handover history, newest first; a board push refetches it.
+-	useTaskProofs	queries.ts:581	d	7bd8b992af5a	useTaskProofs(taskId: MaybeRefOrGetter<string>); Proof sessions attached to a task, newest closed first; a proof or boar
+-	useTaskDbAudit	queries.ts:590	d	064566597fdc	useTaskDbAudit(taskId: MaybeRefOrGetter<string>); Database calls and approvals of a task's agent sessions, newest first;
+-	useDeleteProof	queries.ts:598	d	15baf748b59a	useDeleteProof(); Deletes a proof: its folder and rows go; the chain refetches.
+-	useTaskArtifacts	queries.ts:607	d	ce2046627aa6	useTaskArtifacts( taskId: MaybeRefOrGetter<string>, enabled: MaybeRefOrGetter<boolean> = true, ); The task's artifacts;
+-	refetchArtifacts	queries.ts:618	s	c94fe263cf92	refetchArtifacts()
+-	useAddLink	queries.ts:620	s	327e16729cca	useAddLink()
+-	useEditLink	queries.ts:627	s	4e57ededdff5	useEditLink()
+-	useRemoveArtifact	queries.ts:634	s	6951eb05a0d4	useRemoveArtifact()
+-	useDismissFoundLink	queries.ts:641	s	3b924db24e8a	useDismissFoundLink()
+-	useAddNote	queries.ts:648	s	840fa1c34e10	useAddNote()
+-	useUpdateHandover	queries.ts:655	s	259018ad3cd9	useUpdateHandover()
+-	useDismissHandover	queries.ts:662	s	f0d8d846563d	useDismissHandover()
+-	useReviewStep	queries.ts:667	d	97b1bec577d1	useReviewStep(branchId: MaybeRefOrGetter<string>); A branch's review step; the review, board and runs pushes refetch it.
+-	useSendReview	queries.ts:674	s	8bd84fae4008	useSendReview()
+-	useFinishReview	queries.ts:678	s	e2ee1cb186bb	useFinishReview()
+-	useForwardReviewComments	queries.ts:682	s	6d52ca0cfcf0	useForwardReviewComments()
+-	usePanelForward	queries.ts:691	d	0e5bd7bc0a9d	usePanelForward(taskId: MaybeRefOrGetter<string>); The task's pending panel edits and the agents that would take them; b
+-	useForwardPanelEdits	queries.ts:698	s	b893bcc56421	useForwardPanelEdits()
+-	useDismissPanelEdits	queries.ts:706	s	929b8052107d	useDismissPanelEdits()
+-	useReviewForwardText	queries.ts:713	s	7913d0de062a	useReviewForwardText()
+-	useLaunchReviewAgent	queries.ts:720	s	63060bccdb05	useLaunchReviewAgent()
+-	useRepoBranches	queries.ts:728	d	3926d191c2a4	useRepoBranches(args: MaybeRefOrGetter<RepoBranchesArgs | null>); Bases the picker offers for a repo; read on open (git
+-	useRebasePreview	queries.ts:741	d	c79c85178fee	useRebasePreview(args: MaybeRefOrGetter<OntoArgs | null>); The prompt, stack and blockers a Rebase would use; the key ho
+-	useRebase	queries.ts:753	s	2f3c3b4d3bb9	useRebase()
+-	useAbortRebase	queries.ts:759	s	29e489eea920	useAbortRebase()
+-	useSetBranchBase	queries.ts:763	s	624ec2820b80	useSetBranchBase()
+-	useAdePromptPreview	queries.ts:770	d	1a2051f4c9e5	useAdePromptPreview( id: string, vars: MaybeRefOrGetter<Record<string, unknown> | null>, ); Renders registry prompt `id`
+-	adePromptPreviewOptions	queries.ts:779	d	b8609e7edd30	adePromptPreviewOptions(id: string, v: Record<string, unknown> | null); Query options of one preview, shared with the Ru
+-	logKey	readQueries.ts:13	s	1b66d3e8bf2e	logKey(kind: LogKind, id: string)
+-	archivedTaskKey	readQueries.ts:19	s	993a4e9aac43	archivedTaskKey(taskId: string)
+-	useBoard	readQueries.ts:22	s	9e9f3a6ccbf7	useBoard()
+-	useBoardHistory	readQueries.ts:35	d	5da1c3451661	useBoardHistory(); Archived tasks of the board; the one reader of `board.history`, so history can move to its own query.
+-	useChangeRequests	readQueries.ts:40	s	b3b5d1dd764a	useChangeRequests()
+-	useWorkflows	readQueries.ts:49	s	79d0d97b0966	useWorkflows()
+-	useSessions	readQueries.ts:58	s	1ad0dcfa9e49	useSessions()
+-	useGitHostProviders	readQueries.ts:68	d	04282575fb4d	useGitHostProviders(); Every registered code host provider; static for the app's life, never invalidated.
+-	useRepoNames	readQueries.ts:77	d	97d42aacda7a	useRepoNames(); Repo names for read-only clients; the desktop reads the full repo settings elsewhere.
+-	useLog	readQueries.ts:86	d	11f036cdcf2e	useLog(kind: MaybeRefOrGetter<LogKind>, id: MaybeRefOrGetter<string>); One log from its first chunk; the log push append
+-	useArchivedTask	readQueries.ts:99	d	187e631fde81	useArchivedTask(taskId: MaybeRefOrGetter<string | null>); An archived task and its branch rows (no host calls); immutabl
+-	onBoard	readSignals.ts:21	d	839f07148454	onBoard(cb: (change: BoardChange) => void): () => void; The payload arrives normalized (`normalizeBoardEvent`); a push w
+-	onWorkflows	readSignals.ts:22	s	75d15f5929b7	onWorkflows(cb: () => void): () => void
+-	onSessions	readSignals.ts:23	s	75d15f5929b7	onSessions(cb: () => void): () => void
+-	onRuns	readSignals.ts:24	s	1a95e8a378ba	onRuns(cb: (event: RunsChangedEvent) => void): () => void
+-	onLog	readSignals.ts:25	s	a222a9874be5	onLog(cb: (event: LogEvent) => void): () => void
+-	installAdeReadSignals	readSignals.ts:31	d	d2853a63a16f	installAdeReadSignals(queryClient: QueryClient, source: AdeSignalSource): void; Shared cache upkeep for the read queries
+-	board	reader.ts:21	s	54147106ba5d	board(): Promise<Board>
+-	changeRequests	reader.ts:22	s	3c4883b180c5	changeRequests(): Promise<ChangeRequestsResult>
+-	sessions	reader.ts:23	s	ab2da9ffb659	sessions(): Promise<SessionsResult>
+-	workflows	reader.ts:24	s	8e505a3dfb09	workflows(): Promise<WorkflowsResult>
+-	repos	reader.ts:25	s	9bba1edb4298	repos(): Promise<{ repos: RepoName[] }>
+-	readLog	reader.ts:26	s	bd6f1892ddd6	readLog(args: ReadLogArgs): Promise<LogPage>
+-	hostProviders	reader.ts:27	s	0c75ffc8bbfe	hostProviders(): Promise<HostProviders>
+-	archivedTask	reader.ts:28	s	bf2a8d7bbc38	archivedTask(args: TaskArgs): Promise<ArchivedTask>
+-	useAdeReader	reader.ts:33	s	7087ab62f28f	useAdeReader(): AdeReader
+-	createRefetchGate	refetchGate.ts:5	d	46734910caa8	createRefetchGate(queryClient: QueryClient, queryKey: QueryKey); Single-flight refetch for push signals: idle refetches
+-	pump	refetchGate.ts:9	s	f46a220504ef	pump(): Promise<void>
+-	runStateLabel	runState.ts:15	s	c887d75122ff	runStateLabel(state: string): string
+-	reviewPhaseLabel	runState.ts:27	s	e32d734ddcf7	reviewPhaseLabel(phase: ReviewPhase): string
+-	tones.css	tones.css:1	s	65e77cf64e0c	css-file tones.css
+-	useConfirmRun	useConfirmRun.ts:6	d	b2fc90ff4143	useConfirmRun( open: () => boolean, run: () => Promise<string | null>, onDone: () => void, ); `run` resolves with an err
+-	confirm	useConfirmRun.ts:18	s	0e09d0512868	confirm(): Promise<void>

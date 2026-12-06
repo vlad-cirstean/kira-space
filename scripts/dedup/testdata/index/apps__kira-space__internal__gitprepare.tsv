@@ -1,0 +1,54 @@
+# dir apps/kira-space/internal/gitprepare
+#f doc.go 35fad7c6bd1d
+#f output.go 1e3318bd3b1f
+#f output_test.go aec37ab5edab
+#f runner.go 34f69431e1c0
+#f runner_internal_test.go 078772b5dfe4
+#f runner_test.go 24a0160a3bd6
+#f script.go aa7a3752bfd3
+#f script_test.go 4361121a0f3d
+-	newOutputCollector	output.go:57	s	dfeb0903e01d	newOutputCollector(onBatch func([]Line)) *outputCollector
+-	Write	output.go:72	s	53c48b1f2e1b	Write(p []byte) (int, error)
+-	stdoutWriter	output.go:77	s	2c8f6016c5cd	stdoutWriter() *streamWriter
+-	stderrWriter	output.go:78	s	68616eb5174e	stderrWriter() *streamWriter
+-	write	output.go:80	s	ad36757c4b6f	write(stream string, chunk []byte)
+-	flush	output.go:109	d	d011c53d730b	flush(); flush runs once after the process exits: unterminated trailing bytes become a final line and any pending batch
+-	awaitDrained	output.go:127	d	3c2dcbddcaa7	awaitDrained(); awaitDrained blocks until every reserved ticket has delivered, so a tick claimed before closed finishes
+-	tick	output.go:137	d	63ed0109a0ac	tick(); tick is the idle-flush path: a small pending batch is delivered within about batchInterval even in a lull.
+-	reserveDelivery	output.go:147	d	5af817535280	reserveDelivery(batch []Line) (ticket uint64, reserved bool); reserveDelivery runs under mu: a non-empty batch takes the
+-	finishDelivery	output.go:160	d	eabf9dd0a2f3	finishDelivery(batch []Line, ticket uint64, reserved bool); finishDelivery runs after mu is released: it waits for earli
+-	addLineLocked	output.go:180	s	db63807ba3ed	addLineLocked(stream, text string)
+-	takeBatchIfDueLocked	output.go:191	s	ab0d102bb814	takeBatchIfDueLocked(force bool) []Line
+-	finalLines	output.go:207	s	e73020eacc08	finalLines() []Line
+-	isTruncated	output.go:215	s	5c2d62979e0a	isTruncated() bool
+-	TestOutputCollector_LineSplittingAcrossWrites	output_test.go:12	d	ae3a286c4a16	TestOutputCollector_LineSplittingAcrossWrites(t *testing.T); TestOutputCollector_LineSplittingAcrossWrites guards reasse
+-	TestOutputCollector_TrailingUnterminatedLineFlushed	output_test.go:25	d	cd15a284b512	TestOutputCollector_TrailingUnterminatedLineFlushed(t *testing.T); TestOutputCollector_TrailingUnterminatedLineFlushed g
+-	TestOutputCollector_UnterminatedStreamBufDoesNotGrowUnbounded	output_test.go:38	s	2cb26a0cf5a7	TestOutputCollector_UnterminatedStreamBufDoesNotGrowUnbounded(t *testing.T)
+-	TestOutputCollector_RetainedLinesCapped	output_test.go:67	d	95241c2ece93	TestOutputCollector_RetainedLinesCapped(t *testing.T); TestOutputCollector_RetainedLinesCapped guards maxRetainedLines.
+-	TestOutputCollector_RetainedBytesCapped	output_test.go:85	d	253d94575b81	TestOutputCollector_RetainedBytesCapped(t *testing.T); TestOutputCollector_RetainedBytesCapped guards maxRetainedOutput:
+-	TestOutputCollector_NoTruncationUnderCap	output_test.go:108	s	f3df0e18c0e4	TestOutputCollector_NoTruncationUnderCap(t *testing.T)
+-	TestOutputCollector_BatchCappedByLineCount	output_test.go:120	s	47813ffaf726	TestOutputCollector_BatchCappedByLineCount(t *testing.T)
+-	TestOutputCollector_BatchThrottledByInterval	output_test.go:144	s	a41a614e1334	TestOutputCollector_BatchThrottledByInterval(t *testing.T)
+-	TestOutputCollector_FlushDeliversPendingUnconditionally	output_test.go:184	s	602ea3cc8080	TestOutputCollector_FlushDeliversPendingUnconditionally(t *testing.T)
+-	TestOutputCollector_DeliveriesSerializeInFormationOrder	output_test.go:209	s	3a427e953f50	TestOutputCollector_DeliveriesSerializeInFormationOrder(t *testing.T)
+-	TestOutputCollector_FlushWaitsForInFlightTickAndRejectsLaterWrites	output_test.go:271	d	8c8e893821a2	TestOutputCollector_FlushWaitsForInFlightTickAndRejectsLaterWrites(t *testing.T); Guards a tick finishing its onBatch be
+-	TestOutputCollector_RetainedTranscriptStopsAtFirstDroppedLine	output_test.go:315	d	530338dcb797	TestOutputCollector_RetainedTranscriptStopsAtFirstDroppedLine(t *testing.T); Once a line is dropped for size, later shor
+-	Run	runner.go:50	s	d7e1e13f072a	Run(ctx context.Context, spec Spec) (Result, error)
+-	NewOSRunner	runner.go:54	d	fe31bacbeb21	NewOSRunner() Runner; NewOSRunner returns the real, os/exec-backed Runner.
+-	Run	runner.go:62	d	9b63f655fc7d	Run(ctx context.Context, spec Spec) (Result, error); Run spawns the script under spec.Dir and spec.Env; Setsid reaches f
+-	TestRun_CancellationSendsExactlyOneImmediateSIGKILL_EscalationTimerNeverFires	runner_internal_test.go:14	s	0be23b314307	TestRun_CancellationSendsExactlyOneImmediateSIGKILL_EscalationTimerNeverFires(t *testing.T)
+-	TestRun_DescendantIgnoringSIGTERMIsKilledPromptlyAfterCancel	runner_internal_test.go:72	s	ea6529f64106	TestRun_DescendantIgnoringSIGTERMIsKilledPromptlyAfterCancel(t *testing.T)
+-	TestRun_BackgroundChildHoldingPipesReturnsIncompleteResult	runner_internal_test.go:130	s	94f02b90a832	TestRun_BackgroundChildHoldingPipesReturnsIncompleteResult(t *testing.T)
+-	TestRun_ExitCodeAndStdout	runner_test.go:12	s	ac725d69982b	TestRun_ExitCodeAndStdout(t *testing.T)
+-	TestRun_RunsInSpecifiedDir	runner_test.go:33	s	7e8d2af1ed63	TestRun_RunsInSpecifiedDir(t *testing.T)
+-	TestRun_EnvIsExactlySpecEnv	runner_test.go:52	s	9df37dbf9b48	TestRun_EnvIsExactlySpecEnv(t *testing.T)
+-	TestRun_StdinClosed	runner_test.go:72	d	b211cd4b7c27	TestRun_StdinClosed(t *testing.T); TestRun_StdinClosed guards stdin closed, never a pty: a script reading stdin gets EOF
+-	TestRun_CancelKillsProcess	runner_test.go:89	d	7ef9b64813d3	TestRun_CancelKillsProcess(t *testing.T); TestRun_CancelKillsProcess guards a cancelled ctx terminating the child.
+-	TestRun_OnBatchDeliveredDuringRun	runner_test.go:112	d	64606d9d78e2	TestRun_OnBatchDeliveredDuringRun(t *testing.T); TestRun_OnBatchDeliveredDuringRun guards streaming to OnBatch while the
+-	TestOSRunner_perSpecTimeout	runner_test.go:139	s	2bdb55ee1598	TestOSRunner_perSpecTimeout(t *testing.T)
+-	BuildEnv	script.go:16	d	1396ee8b8e45	BuildEnv(base []string, vars Vars) []string; BuildEnv builds the child's whole environment: base scrubbed of loginshell.
+-	TestBuildEnv_ScrubsEveryNamedKey	script_test.go:20	d	fdfea4813cdf	TestBuildEnv_ScrubsEveryNamedKey(t *testing.T); TestBuildEnv_ScrubsEveryNamedKey: a base holding all named keys yields a
+-	hasExact	script_test.go:45	s	b2eaf3f14390	hasExact(env []string, kv string) bool
+-	TestBuildEnv_AddsHygieneAndKiraVars	script_test.go:54	s	000a6d4cb2ba	TestBuildEnv_AddsHygieneAndKiraVars(t *testing.T)
+-	TestBuildEnv_OmitsBranchWhenDetached	script_test.go:70	d	857523a0668f	TestBuildEnv_OmitsBranchWhenDetached(t *testing.T); TestBuildEnv_OmitsBranchWhenDetached: KIRA_WORKTREE_BRANCH is absent
+-	TestBuildEnv_MaliciousBranchNameStaysOneEnvValue	script_test.go:79	s	0157f3dbb6cc	TestBuildEnv_MaliciousBranchNameStaysOneEnvValue(t *testing.T)

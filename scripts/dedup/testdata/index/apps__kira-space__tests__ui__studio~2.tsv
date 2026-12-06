@@ -1,0 +1,393 @@
+# dir apps/kira-space/tests/ui/studio
+#f dbmcp-preview.spec.ts f1f5be2e68dd
+#f dbmcp-review-connection.spec.ts 0be14ea92f53
+#f dbmcp-review-mode.spec.ts aac15f92572b
+#f dbmcp-script-long.spec.ts 919da05f615b
+#f dbmcp-unreachable.spec.ts 038470f00776
+#f definition.spec.ts 31a7cbc404cd
+#f docker-disk.spec.ts 7d7c72c8a36f
+#f docker-edit.spec.ts 6625d3cdcf16
+#f docker-module.spec.ts 46a9725f3bc7
+#f docker-restore.spec.ts 69d9829f8dfd
+#f document-edit.spec.ts 1a8572637c39
+#f document-new-save-double-submit.spec.ts b8c58c2b28b3
+#f document-view-readonly.spec.ts d68b09c8e88a
+#f e2e-approvals-sessions.spec.ts 23b6266312e0
+#f e2e-concurrency.spec.ts c16520e65699
+#f e2e-cross-mcp.spec.ts 390c66fcf676
+#f e2e-db-params.spec.ts 9746b77a9a49
+#f e2e-db-select-chain.spec.ts d1399bea4d79
+#f e2e-deny-timeout.spec.ts a6d509d294fa
+#f e2e-exec-kept.spec.ts ac6026baf594
+#f e2e-exec-kube-select.spec.ts db29bf91a6a0
+#f e2e-exec-review-chain.spec.ts 39a3b62ea154
+#f e2e-exec-secret.spec.ts b049856ecf28
+#f e2e-exec-vars.spec.ts a8189a1d1fb5
+#f e2e-held-writes-db.spec.ts 9719c0aef995
+#f e2e-held-writes-exec.spec.ts e8603cf52287
+#f e2e-kept-delete.spec.ts 92abe544e4f6
+#f e2e-kept-expiry.spec.ts 74a00a2efa07
+#f e2e-mask-echo.spec.ts 1938d751343a
+#f e2e-review-request.spec.ts 57fa410a95f7
+#f e2e-select-failures-db.spec.ts 3628e8def336
+#f e2e-settings-db.spec.ts 06aa7dccc9d5
+#f e2e-settings-exec.spec.ts 64110eeaa50a
+#f e2e-user-value.spec.ts 3fd3e267efde
+#f font-roles.spec.ts 531041401e69
+#f grid-clipboard-bytes.spec.ts db63364554e0
+#f grid-clipboard-roundtrip.spec.ts 909c00531376
+#f grid-commit-in-flight.spec.ts 8300379e8d17
+#f grid-commit-roundtrip.spec.ts bc59d69a932d
+#f grid-connection-drop.spec.ts 83e82b7c55b8
+#f grid-copy-insert.spec.ts d58a2e57c76d
+#f grid-copy-menu.spec.ts 53ac6581d195
+#f grid-copy-truncated.spec.ts 342befa7ab12
+#f grid-filter-by-value.spec.ts 148d8bd0394a
+#f grid-keyboard-edit.spec.ts 2ad3692114e1
+#f grid-lost-ack.spec.ts 04a6737b8d7e
+#f grid-staged-close.spec.ts fc95133439fa
+#f grid-staged-survive.spec.ts 4de86921f609
+#f grid-stale-row.spec.ts 9132156916e5
+#f grpc-request-conflict.spec.ts 6716dff1c2b3
+#f grpc-request.spec.ts c6c8fdfd2a74
+#f http-curl.spec.ts a17d00acede0
+#f http-dynamic-values.spec.ts 1c15d11dfc9e
+#f http-history.spec.ts d34f87986b1e
+#f http-pipes.spec.ts e3fdec5787c6
+#f http-raw.spec.ts 260d9a9f955e
+#f http-request-body.spec.ts b6cd34494109
+#f http-request.spec.ts 0d74d9e0d8ff
+#f http-variables.spec.ts 99c598070a7b
+#f immediate-write-connection-drop.spec.ts 775a9af83a2b
+#f interaction.spec.ts f110ca0be11a
+#f kept-variables-user.spec.ts 5be01a6ad622
+#f kept-variables.spec.ts f021d7dfb821
+#f leaks.spec.ts edbde988846e
+#f list-keyboard-docker.spec.ts e49aaab237fe
+#f mask-copy.spec.ts a4d86c7968bf
+#f mask-preview.spec.ts d8052e99c694
+#f mode-switch.spec.ts 7ef1af8694fa
+#f module-state.spec.ts 62f8925e3099
+#f mutations.spec.ts 10b3680dfeae
+#f native-copy.spec.ts 07b77821d92e
+#f op-id-guard.spec.ts 55aa7fed5555
+#f op-ids.spec.ts 8fc641fea7f9
+#f ops-exec-stop.spec.ts 9bf3c288d639
+#f panel-find.spec.ts 0c56d9a2242f
+#f panel-size-per-module.spec.ts f4361cf450ff
+#f perf.spec.ts 49884f26272a
+#f preconnect.spec.ts 78d6e4cb1459
+#f proof-copy-all.spec.ts 7455e3d70990
+#f proof-grid-lines.spec.ts 8a7a44f16931
+#f proof-image.spec.ts d1c5fc624bbe
+#f proof-markdown.spec.ts ff658cc97fb5
+#f proof-stale.spec.ts 3e25e077fc44
+#f proof-window.spec.ts e28a05388c2e
+#f readonly-connection.spec.ts 968fefa86c58
+#f redis-edit.spec.ts 104db2c45fda
+#f row-coloring.spec.ts 398074640d44
+#f s3-object-edit.spec.ts 54b7432ad762
+#f saved-queries-conflict.spec.ts 54491a00689c
+#f saved-queries-sync.spec.ts 7dbb797d264c
+#f script-order.spec.ts b8365216d928
+#f scroll-trace.spec.ts 8994e7e4e549
+#f secret-reveal.spec.ts 98ab12fe037f
+#f secrets.spec.ts c6e883a0a8f5
+#f settings-apply-on-save.spec.ts 12d3808f4184
+#f settings-cache.spec.ts 262ee5f9532a
+#f slick-grid.spec.ts acb1f72f2982
+-	items	dbmcp-preview.spec.ts:24	s	21c341bef9d9	items()
+-	held	dbmcp-preview.spec.ts:25	s	42639391c176	held()
+-	first	dbmcp-preview.spec.ts:27	s	42f55e109fbc	first(alreadyRan?: boolean): ApprovalItem
+-	mocks	dbmcp-preview.spec.ts:36	s	adaf22285bde	mocks(id: string)
+-	bigResult	dbmcp-preview.spec.ts:80	s	8886a6d03db4	bigResult()
+-	openBig	dbmcp-preview.spec.ts:101	s	5ef131e7432a	openBig(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'])
+-	height	dbmcp-preview.spec.ts:167	s	24ee6b1dd558	height()
+-	col	dbmcp-preview.spec.ts:239	s	427719fb2cab	col(el: Locator)
+-	reviewed	dbmcp-review-connection.spec.ts:15	s	9f1ece640c75	reviewed()
+-	inheriting	dbmcp-review-connection.spec.ts:18	s	fdf90ab130e6	inheriting(): ConnectionSummary
+-	other	dbmcp-review-connection.spec.ts:28	s	4e26c0e6ace4	other(): ConnectionSummary
+-	list	dbmcp-review-mode.spec.ts:16	s	2263b28a8b40	list()
+-	view	dbmcp-review-mode.spec.ts:17	s	e9e65e4a391f	view()
+-	items	dbmcp-review-mode.spec.ts:19	s	c983c515aec5	items(key: string)
+-	card	dbmcp-review-mode.spec.ts:20	s	32bf54fc50cf	card(page: import('@playwright/test').Page, it: ApprovalItem)
+-	openTab	dbmcp-review-mode.spec.ts:24	s	fd335393826c	openTab( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], kind: string, mcp: Record<string, unknown>, )
+-	checked	dbmcp-review-mode.spec.ts:56	s	c826411e4265	checked(page: import('@playwright/test').Page, mode: string, value: string)
+-	snapshot	dbmcp-script-long.spec.ts:11	d	a2dd8f174602	snapshot(); Contract dbmcp-script-long; backend half dbmcpflow TestDbMcpScriptLongRunning and termflow TestRunsForm.
+-	running	dbmcp-script-long.spec.ts:15	s	9d5700a2eed8	running()
+-	log	dbmcp-script-long.spec.ts:16	s	78c058625e5a	log()
+-	ended	dbmcp-script-long.spec.ts:20	s	641f7c3bb257	ended()
+-	openRun	dbmcp-script-long.spec.ts:23	s	7f7e5654398d	openRun( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], runs: unknown[], )
+-	switchToSource	definition.spec.ts:126	s	e1421d8dad1a	switchToSource(view: import('@playwright/test').Locator)
+-	switchToStructure	definition.spec.ts:131	s	0ad77747f4a1	switchToStructure(view: import('@playwright/test').Locator)
+-	container	docker-disk.spec.ts:35	s	65b5608cfd7b	container(id: string, name: string, extra: Record<string, unknown> = {})
+-	detail	docker-disk.spec.ts:54	s	87fa2e5f4a6d	detail(c: ReturnType<typeof container>)
+-	setup	docker-disk.spec.ts:75	s	630674f63b9f	setup( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], handlers: Record<string, (args: unknown) => unkn
+-	row	docker-edit.spec.ts:42	s	1cd58146f536	row(id: string, name: string, extra: Json = {}): Json
+-	specFixture	docker-edit.spec.ts:61	s	c44689121d05	specFixture(tag = ''): Json
+-	setup	docker-edit.spec.ts:73	s	87a9f8d84f1d	setup( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], opts: Setup = {}, )
+-	openEdit	docker-edit.spec.ts:124	s	4b7822d75033	openEdit(page: Page, name = 'kira-flow-edit'): Promise<void>
+-	tid	docker-edit.spec.ts:132	s	33f56842fb2d	tid(page: Page, id: string): Locator
+-	field	docker-edit.spec.ts:133	s	5451d2502e12	field(page: Page, id: string): Locator
+-	showTab	docker-edit.spec.ts:135	s	a88dd56c3b2f	showTab(page: Page, tab: 'inplace' | 'recreate'): Promise<void>
+-	withoutIdentity	docker-edit.spec.ts:140	s	4300840bb2c7	withoutIdentity(args: unknown): unknown
+-	execOpenArgs	docker-module.spec.ts:24	s	19945a7f1ad6	execOpenArgs()
+-	pendingFixture	docker-restore.spec.ts:9	s	8f702bc723c3	pendingFixture()
+-	argsFixture	docker-restore.spec.ts:10	s	2367a6d5dfa0	argsFixture()
+-	resultFixture	docker-restore.spec.ts:11	s	8863c4997588	resultFixture()
+-	banner	docker-restore.spec.ts:13	s	f8c889cf517a	banner(page: import('@playwright/test').Page)
+-	openDialog	docker-restore.spec.ts:16	s	a156a669ffa1	openDialog(page: import('@playwright/test').Page): Promise<void>
+-	overlap	docker-restore.spec.ts:172	s	ca648305573e	overlap(): Promise<boolean>
+-	unmask	document-edit.spec.ts:23	s	0f347b855f5c	unmask(v: unknown): unknown
+-	opsOf	document-edit.spec.ts:25	s	62d191421289	opsOf(key: string): unknown[]
+-	bodyOf	document-edit.spec.ts:27	s	c26076cf4009	bodyOf(op: unknown, field: 'changes' | 'expect'): string
+-	readOf	document-edit.spec.ts:89	s	8c0f12ffe896	readOf(body: string): PortSnapshot
+-	mutateOf	document-edit.spec.ts:98	s	45948064e429	mutateOf(ops: unknown[], reply: Partial<PortSnapshot>): PortSnapshot
+-	openEditor	document-edit.spec.ts:110	s	cde39a67bdee	openEditor(page: import('@playwright/test').Page): Promise<void>
+-	replaceWord	document-edit.spec.ts:129	s	5835831bc40b	replaceWord( page: import('@playwright/test').Page, from: string, to: string, ): Promise<void>
+-	expectEditorText	document-edit.spec.ts:155	s	168f785494fd	expectEditorText( page: import('@playwright/test').Page, text: string, ): Promise<void>
+-	tooltip	document-view-readonly.spec.ts:49	s	3a71a1c92c5e	tooltip(page: Page): Locator
+-	assertTooltipShows	document-view-readonly.spec.ts:51	s	f3647fdeac13	assertTooltipShows( page: Page, trigger: Locator, text: string | RegExp, ): Promise<void>
+-	sessionKeyOf	e2e-approvals-sessions.spec.ts:9	d	581559196973	sessionKeyOf(it: ApprovalItem); Contract e2e-approvals-sessions.
+-	items	e2e-approvals-sessions.spec.ts:11	s	89e52e70f25c	items()
+-	held	e2e-concurrency.spec.ts:13	s	edc7fffa5c54	held(round: 'five' | 'all')
+-	list	e2e-concurrency.spec.ts:17	s	db50ded8c955	list(round: 'five' | 'all')
+-	queue	e2e-concurrency.spec.ts:20	s	6c6247c255be	queue(round: 'five' | 'all'): ApprovalItem[]
+-	dialog	e2e-concurrency.spec.ts:40	s	f43605cc2a55	dialog(page: import('@playwright/test').Page)
+-	item	e2e-cross-mcp.spec.ts:10	s	60f87279e3ce	item(key: string)
+-	item	e2e-db-params.spec.ts:10	s	70d496fd5be4	item()
+-	live	e2e-db-params.spec.ts:17	s	94cb851d7547	live(it: ApprovalItem)
+-	items	e2e-db-select-chain.spec.ts:19	s	af430c9e52bf	items(key: string)
+-	item	e2e-db-select-chain.spec.ts:20	s	fe00b856cfa5	item(key: string)
+-	held	e2e-db-select-chain.spec.ts:21	s	4d7899d797ca	held(key: string)
+-	approveArgs	e2e-db-select-chain.spec.ts:22	s	96c09f2a6e84	approveArgs(key: string)
+-	approve	e2e-db-select-chain.spec.ts:25	s	0a1e469ad427	approve(page: import('@playwright/test').Page, it: ApprovalItem)
+-	answered	e2e-db-select-chain.spec.ts:27	s	bfe6db779ea6	answered(control: { log(): { channel: string; args?: unknown }[] })
+-	item	e2e-deny-timeout.spec.ts:12	s	e973ff447c9e	item(kind: string)
+-	deny	e2e-deny-timeout.spec.ts:14	s	3beb62ceda41	deny(kind: string)
+-	live	e2e-deny-timeout.spec.ts:17	s	c0b98ca12174	live(it: ApprovalItem): ApprovalItem
+-	item	e2e-exec-kept.spec.ts:13	s	60f87279e3ce	item(key: string)
+-	live	e2e-exec-kept.spec.ts:16	s	b143d977e2d4	live(key: string): KeptList
+-	item	e2e-exec-kube-select.spec.ts:11	s	60f87279e3ce	item(key: string)
+-	item	e2e-exec-review-chain.spec.ts:10	s	60f87279e3ce	item(key: string)
+-	answer	e2e-exec-review-chain.spec.ts:12	s	6ce6046e1646	answer(key: string)
+-	held	e2e-exec-review-chain.spec.ts:17	s	e589c29862cc	held()
+-	t	e2e-exec-review-chain.spec.ts:22	s	012dd56c9cba	t(id: string)
+-	item	e2e-exec-secret.spec.ts:17	s	60f87279e3ce	item(key: string)
+-	reveal	e2e-exec-secret.spec.ts:19	s	51f799d32619	reveal(key: string)
+-	liveKinds	e2e-exec-secret.spec.ts:21	s	103428454c02	liveKinds(): KeptList
+-	item	e2e-exec-vars.spec.ts:11	s	8581b49fa76f	item()
+-	item	e2e-held-writes-db.spec.ts:17	s	b8ed1431ee97	item()
+-	held	e2e-held-writes-db.spec.ts:18	s	642face0613f	held()
+-	answerOf	e2e-held-writes-db.spec.ts:19	s	8127135428f0	answerOf(key: string)
+-	mocks	e2e-held-writes-db.spec.ts:22	s	3599856833cd	mocks(key: string)
+-	item	e2e-held-writes-exec.spec.ts:12	s	974e70fec1b0	item()
+-	held	e2e-held-writes-exec.spec.ts:13	s	7de8e3c0d926	held()
+-	list	e2e-held-writes-exec.spec.ts:14	s	7be5b21cc26d	list(key: string): KeptList
+-	item	e2e-kept-delete.spec.ts:13	s	60f87279e3ce	item(key: string)
+-	items	e2e-kept-expiry.spec.ts:18	s	af430c9e52bf	items(key: string)
+-	withExpiry	e2e-kept-expiry.spec.ts:20	s	326b308cd09d	withExpiry(it: ApprovalItem, leftSeconds: number, createdAt = Date.now()): ApprovalItem
+-	keptList	e2e-kept-expiry.spec.ts:31	s	b143d977e2d4	keptList(key: string): KeptList
+-	item	e2e-review-request.spec.ts:12	s	60f87279e3ce	item(key: string)
+-	held	e2e-review-request.spec.ts:14	s	d47dcd6aa1b1	held(key: string)
+-	flat	e2e-review-request.spec.ts:21	s	af2915a8995c	flat(s: string): string
+-	requestContent	e2e-review-request.spec.ts:22	s	d72a580a7e91	requestContent(key: string)
+-	cardText	e2e-review-request.spec.ts:24	s	bfe047d705d4	cardText(page: Page, key: string, testid: string): Promise<string>
+-	item	e2e-select-failures-db.spec.ts:17	s	54a572c58959	item()
+-	held	e2e-select-failures-db.spec.ts:18	s	ca127d61910d	held()
+-	answer	e2e-select-failures-db.spec.ts:19	s	d90c49df2ba1	answer()
+-	mocks	e2e-select-failures-db.spec.ts:20	s	a9a250ee1989	mocks()
+-	first	e2e-settings-db.spec.ts:11	s	60f87279e3ce	first(key: string)
+-	answerArgs	e2e-settings-db.spec.ts:13	s	96c09f2a6e84	answerArgs(key: string)
+-	patch	e2e-settings-exec.spec.ts:10	s	e06200d367f1	patch(key: string)
+-	review	e2e-settings-exec.spec.ts:12	s	4fcfe54db1c6	review(read: boolean)
+-	reply	e2e-settings-exec.spec.ts:17	s	20e5c8d70936	reply(over: object)
+-	sent	e2e-settings-exec.spec.ts:44	s	e956048648e2	sent()
+-	item	e2e-user-value.spec.ts:18	s	60f87279e3ce	item(key: string)
+-	typed	e2e-user-value.spec.ts:20	s	2ed235397be3	typed()
+-	VALUE	e2e-user-value.spec.ts:21	s	cf54601babb3	VALUE()
+-	connectAndOpenGrid	font-roles.spec.ts:61	s	b6e924e84032	connectAndOpenGrid(page: Page): Promise<void>
+-	rootFontVar	font-roles.spec.ts:80	s	70c64b4b6eaf	rootFontVar(page: Page, name: string): Promise<string>
+-	computedFontFamily	font-roles.spec.ts:89	d	85e977dffbe3	computedFontFamily(page: Page, selector: string): Promise<string>; Compare an element's computed family against another
+-	readFont	font-roles.spec.ts:145	s	93c821424abe	readFont(el: Element)
+-	menuCopy	grid-clipboard-bytes.spec.ts:56	s	df81f284bb0c	menuCopy( page: Page, browserName: string, target: ReturnType<typeof gridCell>, id: string, submenu: string, ): Promise<
+-	portFor	grid-commit-in-flight.spec.ts:51	s	0911df2f4c6f	portFor(ops: readonly unknown[], secondName: string): PortSnapshot[]
+-	openGrid	grid-commit-in-flight.spec.ts:99	s	7973d411ad40	openGrid(page: import('@playwright/test').Page): Promise<void>
+-	readSnap	grid-commit-roundtrip.spec.ts:90	s	3f7ffeea3565	readSnap(rows: (string | null)[][]): PortSnapshot
+-	copyInsert	grid-copy-insert.spec.ts:53	s	a4fba9c0001f	copyInsert(page: Page, browserName: string): Promise<string>
+-	col	grid-copy-menu.spec.ts:25	s	18cb902b0d18	col(name: string): ColumnDescriptor
+-	openMenuItem	grid-copy-menu.spec.ts:58	s	70fb53273b94	openMenuItem(page: Page, id: string, submenu?: string): Promise<void>
+-	cellAt	grid-copy-menu.spec.ts:99	s	93c5a7df086e	cellAt(row: number, c: number)
+-	gutterAt	grid-copy-menu.spec.ts:103	s	39192b252106	gutterAt(row: number)
+-	keyboardCopy	grid-copy-menu.spec.ts:108	s	7d36aa334972	keyboardCopy(): Promise<string>
+-	menuCopy	grid-copy-menu.spec.ts:117	s	fddf89888dd1	menuCopy( target: ReturnType<typeof cellAt>, id: string, submenu?: string, ): Promise<string>
+-	keyboardCopy	grid-copy-menu.spec.ts:207	s	331845636b68	keyboardCopy(): Promise<string>
+-	menuCopy	grid-copy-menu.spec.ts:216	s	86a34c148f27	menuCopy( target: ReturnType<typeof gridCell>, id: string, submenu?: string, ): Promise<string>
+-	page	grid-filter-by-value.spec.ts:78	s	2eb1336e06ea	page(rows: (string | null)[][]): LogicalPage
+-	read	grid-filter-by-value.spec.ts:110	s	82f1e1047ec0	read(filter: string | null)
+-	lostAck	grid-lost-ack.spec.ts:69	s	b9f14e66193e	lostAck(ops: unknown[]): PortSnapshot
+-	conflictOn	grid-lost-ack.spec.ts:84	s	549c3f1e2be9	conflictOn(ops: unknown[]): PortSnapshot
+-	reloaded	grid-lost-ack.spec.ts:89	s	f0e1a82b273d	reloaded(rows: string[][]): PortSnapshot
+-	readFails	grid-lost-ack.spec.ts:113	s	0a6016b6e3ba	readFails(): PortSnapshot
+-	openGrid	grid-lost-ack.spec.ts:122	s	06094f95635a	openGrid(page: Page): Promise<void>
+-	stageEdit	grid-lost-ack.spec.ts:128	s	5a2ea485fce3	stageEdit(page: Page): Promise<void>
+-	stageInsert	grid-lost-ack.spec.ts:135	s	9e589910acf0	stageInsert(page: Page): Promise<void>
+-	expectUnknownOutcomeShown	grid-lost-ack.spec.ts:143	s	d7acfefece89	expectUnknownOutcomeShown(page: Page): Promise<void>
+-	sentMutates	grid-lost-ack.spec.ts:149	s	9c21de0a1b99	sentMutates(stream: { ops(): Promise<{ op: string }[]> })
+-	reads	grid-lost-ack.spec.ts:279	s	1ea5be8821cb	reads()
+-	executeAt	grid-staged-close.spec.ts:38	s	3f7aded3377e	executeAt(statement: string, transaction: 'idle' | 'open'): PortSnapshot
+-	tabClose	grid-staged-close.spec.ts:44	s	1b2ee832e141	tabClose(page: Page, kind: string)
+-	stageAndCommit	grid-stale-row.spec.ts:98	s	11593bf8caa4	stageAndCommit(page: import('@playwright/test').Page): Promise<void>
+-	saves	grpc-request-conflict.spec.ts:89	s	30dfc05d62a6	saves()
+-	openHttpModeAndNewGrpcRequest	grpc-request.spec.ts:19	d	861809423ab0	openHttpModeAndNewGrpcRequest(page: Page): Promise<void>; Located by row id: collections.spec.ts's helper over `collecti
+-	grpcTab	grpc-request.spec.ts:25	s	5e5c2d84a8a3	grpcTab(state: Record<string, unknown> = {}): Record<string, unknown>
+-	describeCalls	grpc-request.spec.ts:183	s	3eb539467a58	describeCalls()
+-	holdGrpcCallPending	grpc-request.spec.ts:323	d	0e70117d2b1d	holdGrpcCallPending(page: Page): Promise<() => string | undefined>; Holds `GrpcService.Call` open, as the real `runServe
+-	widthAt	grpc-request.spec.ts:1025	s	05dea5fa14a9	widthAt()
+-	methodWidthAt	grpc-request.spec.ts:1028	d	3c4c8b157041	methodWidthAt(); The method select is `flex: 1` like the address field, so both share added width; guards a no-op `flex:
+-	tlsWidthAt	grpc-request.spec.ts:1032	s	a94a45dcae84	tlsWidthAt()
+-	secretRequestSetup	http-curl.spec.ts:191	s	8939489cf2b0	secretRequestSetup(): { ENV: object; SECRET_VAR: object }
+-	env	http-curl.spec.ts:345	s	1a515a9f36aa	env(id: string, name: string, isActive: boolean)
+-	hostVar	http-curl.spec.ts:353	s	3b6826becac2	hostVar(ownerId: string, value: string)
+-	openDialog	http-dynamic-values.spec.ts:120	s	0aedaa07b1fc	openDialog(): Promise<void>
+-	entryAt	http-history.spec.ts:517	s	78601b0a497e	entryAt(i: number): unknown
+-	httpResponse	http-raw.spec.ts:12	s	1e8bd047d163	httpResponse(overrides: Record<string, unknown>): Record<string, unknown>
+-	openBodyPane	http-request-body.spec.ts:9	s	a5ad5bfc9cf7	openBodyPane(page: Page): Promise<void>
+-	typeInto	http-request-body.spec.ts:13	s	af3978f29014	typeInto(view: Locator, page: Page, text: string): Promise<void>
+-	hasTokenColor	http-request-body.spec.ts:21	d	2405de4fe609	hasTokenColor(view: Locator, rgb: string): Promise<boolean>; True when a descendant of `view` has a token painted in the
+-	clears	http-request.spec.ts:573	s	0cf562bc07f1	clears()
+-	measureGrowField	http-request.spec.ts:593	s	d1fd69d7e8b7	measureGrowField(wrap: Locator): Promise<GrowMeasurement>
+-	locate	http-request.spec.ts:603	s	6c70501259fe	locate(index: number): { node: Text; offset: number }
+-	openVariablesDialog	http-variables.spec.ts:58	s	8bac40cd42f1	openVariablesDialog(page: Page): Promise<void>
+-	readPayload	interaction.spec.ts:266	s	c320d2960fd8	readPayload( path: string, extra?: Partial<Record<'filter' | 'sort' | 'projection', unknown>>, )
+-	previewPayload	interaction.spec.ts:281	s	afc0dee56070	previewPayload(path: string, filter: string)
+-	menuItemIds	interaction.spec.ts:954	s	44559170b0bf	menuItemIds(page: Page): Promise<string[]>
+-	nudgeInside	interaction.spec.ts:971	d	83b3945c57f4	nudgeInside(page: Page, locator: Locator): Promise<void>; v6 anchors a drag at the cell under the first pointer move; Pl
+-	rightClick	interaction.spec.ts:977	s	d7046a08cbc1	rightClick(locator: Locator): Promise<void>
+-	openSubmenu	interaction.spec.ts:997	s	29fd31f03b4f	openSubmenu(page: Page, triggerId: string): Promise<void>
+-	clipboardText	interaction.spec.ts:1002	s	ee943721cd12	clipboardText(page: Page): Promise<string>
+-	discardChanges	interaction.spec.ts:1006	s	28efd4bb3a26	discardChanges(page: Page): Promise<void>
+-	liveList	kept-variables-user.spec.ts:12	s	aacb5c2dfd61	liveList(): KeptList
+-	reveal	kept-variables-user.spec.ts:23	s	5907c8bf9162	reveal(key: string)
+-	liveList	kept-variables.spec.ts:10	d	bbb61c56aa98	liveList(): KeptList; Contract kept-vars; backend half dbmcpflow TestKeptVarsService.
+-	idOf	kept-variables.spec.ts:22	s	04e18bb7ae31	idOf(name: string)
+-	entry	kept-variables.spec.ts:27	s	35a7dfaf6e6a	entry(page: import('@playwright/test').Page, name: string)
+-	connectionRootRow	leaks.spec.ts:23	d	54ba40717e61	connectionRootRow(page: Page, name: string): Locator; Leak sweep over `window.__kiraRetainedBytes` and `__kiraTreeConnec
+-	connectAndExpand	leaks.spec.ts:27	s	0c9fe3b7669b	connectAndExpand(page: Page, name: string): Promise<void>
+-	openDefinitionFromMenu	leaks.spec.ts:40	s	9aafd91c52df	openDefinitionFromMenu(page: Page, path: string): Promise<void>
+-	retainedBytes	leaks.spec.ts:45	s	19c638d8ef42	retainedBytes(page: Page): Promise<number>
+-	retention	leaks.spec.ts:49	s	695c3156b275	retention(page: Page): Promise<unknown>
+-	waitForGrid	leaks.spec.ts:53	s	737abac1215b	waitForGrid(page: Page): Promise<void>
+-	copyRows	mask-copy.spec.ts:65	s	8eebc8f1afb2	copyRows(page: Page, browserName: string, id: string): Promise<string>
+-	keyboardCopy	mask-copy.spec.ts:75	s	8af178119bd3	keyboardCopy(page: Page, browserName: string): Promise<string>
+-	expectNoRealName	mask-copy.spec.ts:85	s	48da22c773de	expectNoRealName(text: string)
+-	anyModeTab	mode-switch.spec.ts:29	s	57e5a3d9dbd8	anyModeTab(page: Page, mode: string): Locator
+-	renderedModes	mode-switch.spec.ts:33	s	7c424c77b12e	renderedModes(page: Page): Promise<string[]>
+-	createAndConnect	mode-switch.spec.ts:67	s	3b4278b21aa2	createAndConnect(page: import('@playwright/test').Page): Promise<void>
+-	setModeCalls	mode-switch.spec.ts:212	d	71bd1c7ecd17	setModeCalls(); support/clock.ts — after boot, never before
+-	inkBounds	mode-switch.spec.ts:251	d	a487a0ceb44e	inkBounds( locator: Locator, ): Promise<{ top: number; bottom: number; left: number; right: number } | null>; Ink measur
+-	modeTabInk	mode-switch.spec.ts:307	s	87051b85008c	modeTabInk( page: Page, mode: string, ): Promise<{ centreOffsetX: number; centreOffsetY: number; iconRightInset: number
+-	t	module-state.spec.ts:24	d	012dd56c9cba	t(id: string); No backend half: the state is frontend-only and session-only, never sent over IPC.
+-	firstLine	module-state.spec.ts:200	d	e69b8ab9be15	firstLine(); Monaco scrolls by wheel; its first rendered line moves.
+-	editCell	mutations.spec.ts:148	s	d9eaa6a38c12	editCell( page: import('@playwright/test').Page, row: number, column: string, value: string, )
+-	hoverCount	mutations.spec.ts:257	d	75372eb65d97	hoverCount(): Promise<void>; Move away first, every time, to guarantee a real hover.
+-	row	ops-exec-stop.spec.ts:11	s	a107117c6d2c	row(key: string)
+-	t	panel-find.spec.ts:17	s	012dd56c9cba	t(id: string)
+-	drag	panel-size-per-module.spec.ts:12	s	3dcbdfb37e62	drag(page: Page, selector: string, dx: number, dy: number): Promise<void>
+-	panelWidth	panel-size-per-module.spec.ts:20	s	c4969db85bca	panelWidth(page: Page)
+-	dockHeight	panel-size-per-module.spec.ts:22	s	53fe7925f54e	dockHeight(page: Page)
+-	writes	panel-size-per-module.spec.ts:27	s	fbdf9f1e6d65	writes()
+-	retainedBytes	perf.spec.ts:23	s	cb9b8f58b1bd	retainedBytes(page: Page): Promise<number>
+-	sample	perf.spec.ts:101	s	47b4928a4121	sample(now: number): void
+-	multiImage	proof-copy-all.spec.ts:12	s	47b7a901c0c8	multiImage( commit: Json = { response: contract('proof', 'ProofService.CommitShotClip') }, )
+-	stepsReady	proof-copy-all.spec.ts:27	s	e963efe7d920	stepsReady(page: import('@playwright/test').Page)
+-	calls	proof-copy-all.spec.ts:32	s	c0c2da05fd6f	calls(log: { channel: string; args: unknown }[], channel: string)
+-	result	proof-grid-lines.spec.ts:7	d	f256f317296c	result(page: Page); The proof window grids draw cell and row lines in --kira-grid-line; rendering only.
+-	openTab	proof-grid-lines.spec.ts:8	s	543069bb5007	openTab(page: Page, title: string)
+-	gridLine	proof-grid-lines.spec.ts:11	s	49ce2ec7ea6a	gridLine(page: Page)
+-	rowLine	proof-grid-lines.spec.ts:21	s	4c6dd2140bbe	rowLine(row: Locator)
+-	open	proof-grid-lines.spec.ts:27	s	c8097bdcdbf6	open(page: Page, baseUrl: string, tab: string): Promise<void>
+-	tab	proof-image.spec.ts:19	s	4cdb43d1bb78	tab(page: Page, n: number)
+-	region	proof-image.spec.ts:21	s	60753a4f86f0	region(page: Page)
+-	stepReady	proof-image.spec.ts:22	s	64fb8862740c	stepReady(page: Page)
+-	expectFits	proof-image.spec.ts:57	s	b2a6b857cab4	expectFits()
+-	tab	proof-markdown.spec.ts:26	s	4cdb43d1bb78	tab(page: Page, n: number)
+-	markdown	proof-markdown.spec.ts:28	s	0b1e2d9c1e42	markdown(page: Page)
+-	diagram	proof-markdown.spec.ts:29	s	f167e964f88b	diagram(page: Page)
+-	stepReady	proof-markdown.spec.ts:30	s	e391e986f45d	stepReady(page: Page)
+-	viewStateCalls	proof-markdown.spec.ts:32	s	c56baf52f763	viewStateCalls(log: { channel: string; args: unknown }[])
+-	tableRows	proof-markdown.spec.ts:35	s	8db3393f312b	tableRows(text: string): string[][]
+-	open	proof-markdown.spec.ts:48	s	f929c6bbc824	open( relaunch: ( o: Json, ) => Promise<{ window: Page; control: { log(): { channel: string; args: unknown }[] } }>, url
+-	changedEvent	proof-stale.spec.ts:21	s	625203ff9a10	changedEvent()
+-	deletedEvent	proof-stale.spec.ts:22	s	3bcfd755556a	deletedEvent()
+-	stepsReady	proof-stale.spec.ts:27	s	e963efe7d920	stepsReady(page: import('@playwright/test').Page)
+-	tabTitles	proof-stale.spec.ts:31	s	4bdd89a46335	tabTitles(page: import('@playwright/test').Page)
+-	strip	proof-stale.spec.ts:33	s	fb87523a3999	strip(page: import('@playwright/test').Page)
+-	staleControl	proof-stale.spec.ts:36	s	bbe6bf1bb65f	staleControl()
+-	copiedImageCount	proof-window.spec.ts:29	s	946d0524ff3b	copiedImageCount(page: Page)
+-	tabTitles	proof-window.spec.ts:34	s	ca35aaeac558	tabTitles(page: Page)
+-	stepsReady	proof-window.spec.ts:36	s	64fb8862740c	stepsReady(page: Page)
+-	setViewStates	proof-window.spec.ts:40	s	c56baf52f763	setViewStates(log: { channel: string; args: unknown }[])
+-	size	proof-window.spec.ts:70	s	9e3a679e8138	size(loc: typeof description)
+-	selectionOf	proof-window.spec.ts:163	s	2f81e5aaa04d	selectionOf()
+-	control	proof-window.spec.ts:231	s	e88691c6d5e2	control()
+-	firstQueryLine	proof-window.spec.ts:257	s	6ab6142e9a56	firstQueryLine(win: Page = page)
+-	expectRestored	proof-window.spec.ts:277	s	f09d85a48603	expectRestored(win: Page)
+-	savedFiles	proof-window.spec.ts:343	s	011cc775bfca	savedFiles(log: { channel: string; args: unknown }[])
+-	expectLocationLayout	proof-window.spec.ts:436	d	239f41022706	expectLocationLayout(): Promise<void>; Block must not clip, uppercase, or overprint the item below it.
+-	refused	readonly-connection.spec.ts:61	s	92ee9248b9f5	refused(r: Refusal): PortSnapshot
+-	readOf	redis-edit.spec.ts:28	s	3eefaca7412a	readOf(redisType: 'string' | 'hash', values: string[]): PortSnapshot
+-	mutateOf	redis-edit.spec.ts:60	s	cc2c8f16653f	mutateOf(reply: Partial<PortSnapshot>): PortSnapshot
+-	openKey	redis-edit.spec.ts:72	s	b5f2cc839c19	openKey(page: import('@playwright/test').Page): Promise<void>
+-	connectAndOpenBigRows	row-coloring.spec.ts:49	s	785eacc28eec	connectAndOpenBigRows(page: Page): Promise<void>
+-	gridCell	row-coloring.spec.ts:67	s	a71ee7c00c38	gridCell(page: Page, column: string)
+-	computedColor	row-coloring.spec.ts:71	s	1348a3a76608	computedColor(page: Page, column: string): Promise<string>
+-	inlineColor	row-coloring.spec.ts:75	s	f25f882064cc	inlineColor(page: Page, column: string): Promise<string>
+-	withKey	s3-object-edit.spec.ts:16	s	36390df69c5d	withKey(ops: unknown[]): unknown[]
+-	opsOf	s3-object-edit.spec.ts:24	s	bfc770a62736	opsOf(key: string): unknown[]
+-	readOf	s3-object-edit.spec.ts:43	s	fef0bc4183d1	readOf(body: string): PortSnapshot
+-	mutateOf	s3-object-edit.spec.ts:67	s	ba1dc8e87f1e	mutateOf(ops: unknown[], reply: Partial<PortSnapshot>): PortSnapshot
+-	stageEdit	s3-object-edit.spec.ts:79	s	f6fc27165dea	stageEdit(page: import('@playwright/test').Page): Promise<void>
+-	updates	saved-queries-conflict.spec.ts:88	s	e5a3f99ac33c	updates()
+-	rename	saved-queries-conflict.spec.ts:90	s	ac2fca951d00	rename()
+-	reads	saved-queries-sync.spec.ts:48	s	ab5eb34842ba	reads()
+-	script	script-order.spec.ts:11	s	dec6ebfb0399	script(id: string, collection: string, sortOrder: number)
+-	collection	script-order.spec.ts:31	s	f55caae4aea1	collection(name: string, sortOrder: number)
+-	scriptIds	script-order.spec.ts:45	s	fb6e183bcf39	scriptIds(page: Page, scope: string)
+-	groupIds	script-order.spec.ts:49	s	11f6617580e5	groupIds(page: Page)
+-	calls	script-order.spec.ts:53	s	6437cd1a582b	calls( control: { log(): { channel: string; args?: unknown }[] }, channel: string, ): unknown[]
+-	open	script-order.spec.ts:62	s	37018923ae88	open(page: Page): Promise<void>
+-	drag	script-order.spec.ts:69	d	39fb56b66a06	drag( page: Page, from: Locator, to: Locator, landed?: () => Promise<void>, ): Promise<void>; `landed` asserts the dragg
+-	row	script-order.spec.ts:95	s	b97bb01ef47d	row(page: Page, id: string)
+-	header	script-order.spec.ts:96	s	ea92cd1ada55	header(page: Page, name: string)
+-	secretRow	secret-reveal.spec.ts:16	s	8c7def83a52f	secretRow(set: boolean)
+-	openSecretCell	secret-reveal.spec.ts:30	s	34ba7c381b55	openSecretCell( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], set: boolean, )
+-	list	secret-reveal.spec.ts:93	s	2263b28a8b40	list()
+-	view	secret-reveal.spec.ts:94	s	e9e65e4a391f	view()
+-	ID	secret-reveal.spec.ts:96	s	31824f4c2b4e	ID()
+-	detail	secret-reveal.spec.ts:97	s	65454e60e7dc	detail(over: Partial<ConnectionFileDetail> = {})
+-	formRead	secret-reveal.spec.ts:103	s	446a2b46ae87	formRead(over: Record<string, unknown> = {}): ControlSnapshot
+-	revealOk	secret-reveal.spec.ts:113	s	669a271c6077	revealOk(password: string | null, uri: string | null = null): ControlSnapshot
+-	revealCalls	secret-reveal.spec.ts:118	s	5cc30ab3215d	revealCalls(control: { log(): { channel: string }[] })
+-	open	secret-reveal.spec.ts:121	s	f2cb3cc21d4b	open( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], extra: ControlSnapshot[], opts: { form?: ControlS
+-	view	secrets.spec.ts:59	s	e0abc803e0d3	view(available: boolean, set: boolean): ConnectionConfigView
+-	detail	secrets.spec.ts:76	s	de937a4de474	detail(set: boolean): ConnectionFileDetail
+-	control	secrets.spec.ts:91	s	99dedb5e202d	control(available: boolean, set: boolean): ControlSnapshot[]
+-	openFile	secrets.spec.ts:107	s	adff479b8848	openFile(page: import('@playwright/test').Page): Promise<void>
+-	dialog	settings-apply-on-save.spec.ts:13	d	601c5370d2eb	dialog(page: Page); A settings change is observable via the CSS custom property applyAppearance() writes: kira-row-heigh
+-	densityButton	settings-apply-on-save.spec.ts:17	s	e1250d69b91d	densityButton(page: Page, density: 'compact' | 'comfortable')
+-	rowHeightVar	settings-apply-on-save.spec.ts:21	s	d64f0de723eb	rowHeightVar(page: Page): Promise<string>
+-	settingsSetCalls	settings-apply-on-save.spec.ts:25	s	1711ba347128	settingsSetCalls(control: { log(): { channel: string; args: unknown }[] })
+-	spikeGridColumns	slick-grid.spec.ts:39	d	64b8de79cc11	spikeGridColumns(): ColumnDescriptor[]; 60 data columns, 61 with the gutter
+-	spikeGridRow	slick-grid.spec.ts:79	s	ad281448bf24	spikeGridRow(i: number): (string | null)[]
+-	spikeGridRows	slick-grid.spec.ts:89	s	dc03337f5a6e	spikeGridRows(count: number): (string | null)[][]
+-	spikeGridMeta	slick-grid.spec.ts:93	s	4b2c7578a523	spikeGridMeta()
+-	readSnapshot	slick-grid.spec.ts:162	s	81c8ae6f96ac	readSnapshot(pageSize: number): PortSnapshot
+-	connectAndOpenSpikeGrid	slick-grid.spec.ts:237	s	7b3257d8a3b9	connectAndOpenSpikeGrid( page: import('@playwright/test').Page, readySelector = '[data-testid="data-grid"] .slick-cell',
+-	reopenSpikeGridTab	slick-grid.spec.ts:262	s	ebc4348221d5	reopenSpikeGridTab(page: import('@playwright/test').Page): Promise<void>
+-	rightViewport	slick-grid.spec.ts:272	s	56ea62413966	rightViewport(page: import('@playwright/test').Page)
+-	slickStyleTagCount	slick-grid.spec.ts:278	d	515ff41f833a	slickStyleTagCount(page: import('@playwright/test').Page): Promise<number>; Counts `<style>` elements with a `.slickgrid
+-	doubledFramesDuringScroll	slick-grid.spec.ts:298	d	5c5f4aecbfb5	doubledFramesDuringScroll(frames: TraceFrames): number[]; A doubled frame after a scroll event still counts, so a chase
+-	wheelFling	slick-grid.spec.ts:309	s	e3223723527f	wheelFling( page: import('@playwright/test').Page, viewport: ReturnType<typeof rightViewport>, steps = 60, deltaY = 900,
+-	dataRow	slick-grid.spec.ts:337	s	0641802316bb	dataRow(p: import('@playwright/test').Page, row: number)
+-	decodeCacheRows	slick-grid.spec.ts:367	s	ca46a1f2ba8b	decodeCacheRows(): Promise<number>

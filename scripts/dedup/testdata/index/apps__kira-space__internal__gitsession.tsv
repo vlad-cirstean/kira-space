@@ -1,0 +1,264 @@
+# dir apps/kira-space/internal/gitsession
+#f autofetch.go 81a27c20a3b7
+#f autofetch_test.go 9ad47472abf8
+#f cache.go a234ea29b890
+#f cache_test.go 025b3db0bbbc
+#f changerequests.go fdfc61c19cfb
+#f changerequests_test.go d3006112209e
+#f comments.go 03a1b1d4118e
+#f comments_test.go 78297e342a27
+#f concurrency_test.go 34d1790b6ee7
+#f conn.go 4d4c4746042e
+#f conn_test.go 95f70276a39a
+#f crreview.go 3f6c56bd5aea
+#f crshare.go afc4f28f447f
+#f crshare_test.go 072e61c60b76
+#f crsync.go f6fe71faeecd
+-	autoFetchOutcome	autofetch.go:34	d	18ec1977449d	autoFetchOutcome(kind string) autoFetchVerdict; autoFetchOutcome classifies a failed fetch's error kind; unknown kinds s
+-	nextAutoFetchDelay	autofetch.go:46	d	090399959ae9	nextAutoFetchDelay(interval time.Duration, failures int) time.Duration; nextAutoFetchDelay doubles the interval per tran
+-	startAutoFetch	autofetch.go:75	d	bff26d1c305d	startAutoFetch(minutes int); startAutoFetch arms the timer once if minutes > 0; the first tick waits a full interval, no
+-	EnsureAutoFetch	autofetch.go:89	d	5f8d6e6d8010	EnsureAutoFetch(); EnsureAutoFetch re-reads settings and arms the timer if the interval is non-zero; a quiet-only entry
+-	markAcquiredNonQuiet	autofetch.go:101	d	b348ff265bb9	markAcquiredNonQuiet(); markAcquiredNonQuiet records the first non-quiet acquirer; once set, the entry stays eligible fo
+-	hasNonQuietAcquirer	autofetch.go:107	s	15754aa4c008	hasNonQuietAcquirer() bool
+-	stopAutoFetch	autofetch.go:113	s	14d5dde29ba6	stopAutoFetch()
+-	rescheduleAutoFetch	autofetch.go:123	s	fc3b74e4be76	rescheduleAutoFetch(delay time.Duration)
+-	disableAutoFetch	autofetch.go:132	s	43aeb94d256c	disableAutoFetch()
+-	pauseAutoFetch	autofetch.go:141	d	b9998f4dbe41	pauseAutoFetch(); pauseAutoFetch stops ticking for an interval of zero, clearing only `timer`, so the next EnsureAutoFet
+-	autoFetchTick	autofetch.go:149	d	61ca5ee88660	autoFetchTick(); autoFetchTick re-reads the interval and, when nothing else uses the repository, runs one silent fetch v
+-	settleAutoFetch	autofetch.go:180	s	991bc34bde3b	settleAutoFetch(interval time.Duration, remote string, result RemoteOpResult, err error)
+-	stopAutoFetchFor	autofetch.go:214	d	64342e5036ff	stopAutoFetchFor(remote, kind, message string); stopAutoFetchFor stops the timer on a permanent failure, records the mar
+-	rearmAutoFetch	autofetch.go:237	d	8fa7b2509412	rearmAutoFetch(); rearmAutoFetch clears a failure stop after a successful explicit fetch or pull, then re-arms through E
+-	autoFetchStatus	autofetch.go:249	s	e2775496605f	autoFetchStatus() *gitpreflight.AutoFetchStatus
+-	autoFetchDisabled	autofetch.go:255	s	7b7e6ab98467	autoFetchDisabled() bool
+-	pickAutoFetchRemote	autofetch.go:262	d	a2b2d86fb75f	pickAutoFetchRemote(ctx context.Context) (string, bool); pickAutoFetchRemote: "origin" if it exists, else the sole remot
+-	newDenyingHTTPServerForAutoFetch	autofetch_test.go:21	s	04f747d00174	newDenyingHTTPServerForAutoFetch(t *testing.T) string
+-	runAutoFetchGit	autofetch_test.go:36	s	27b5b003595d	runAutoFetchGit(t *testing.T, dir string, args ...string)
+-	TestAutoFetch_NeverPromptsAndStopsAfterAuthFailure	autofetch_test.go:50	s	67672a397307	TestAutoFetch_NeverPromptsAndStopsAfterAuthFailure(t *testing.T)
+-	TestAutoFetch_NetworkFailureBacksOff	autofetch_test.go:104	s	9b8cfc3b8da8	TestAutoFetch_NetworkFailureBacksOff(t *testing.T)
+-	TestNextAutoFetchDelay	autofetch_test.go:142	s	7cf1aa271c7a	TestNextAutoFetchDelay(t *testing.T)
+-	TestAutoFetchOutcome	autofetch_test.go:167	s	dff2ae3160af	TestAutoFetchOutcome(t *testing.T)
+-	TestAutoFetch_ZeroIntervalPausesWithoutPermanentlyDisabling	autofetch_test.go:182	d	f9d64b3bbfe2	TestAutoFetch_ZeroIntervalPausesWithoutPermanentlyDisabling(t *testing.T); A user interval of zero pauses auto-fetch wit
+-	TestRegistry_ReconcileAutoFetch_RearmsEveryPausedEntry	autofetch_test.go:239	d	af8578579943	TestRegistry_ReconcileAutoFetch_RearmsEveryPausedEntry(t *testing.T); ReconcileAutoFetch re-arms open entries after fetc
+-	newDetailCache	cache.go:28	s	a064b539f0ca	newDetailCache() *detailCache
+-	get	cache.go:33	s	317e14d77f26	get(sha string, parentIndex int) (porcelain.CommitDetail, bool)
+-	set	cache.go:37	s	c845cc812527	set(sha string, parentIndex int, v porcelain.CommitDetail)
+-	dropAll	cache.go:42	d	f3ce9e39f369	dropAll(); dropAll evicts every entry on refsChanged, before the fan-out like Walk's stale mark.
+-	newValueCache	cache.go:54	s	dcc84c1ecc55	newValueCache() *valueCache[T]
+-	get	cache.go:56	s	998c1a89648b	get() (T, bool)
+-	set	cache.go:66	s	10ddafd00984	set(v T)
+-	drop	cache.go:73	s	1bb4893ac07c	drop()
+-	newRefsCache	cache.go:83	s	413ba3261f85	newRefsCache() *refsCache
+-	newMergeBaseCache	cache.go:104	s	54917f72ac00	newMergeBaseCache() *mergeBaseCache
+-	get	cache.go:109	s	cafbd34528ef	get(base, branch string) (mergeBaseCacheValue, bool)
+-	set	cache.go:113	s	1f04c555388a	set(base, branch string, v mergeBaseCacheValue)
+-	dropAll	cache.go:118	d	858eadbada4d	dropAll(); dropAll evicts every entry on refsChanged and invalidateAfterWrite, before the fan-out.
+-	newDiffCache	cache.go:144	s	d58f7250b920	newDiffCache(capacityBytes int64) *diffCache
+-	get	cache.go:153	s	ff08a7841aef	get(baseSHA, sha, path string) (porcelain.FileDiffBody, int64, bool)
+-	set	cache.go:165	s	1073bf1b9b9b	set(baseSHA, sha, path string, body porcelain.FileDiffBody, bytes int64)
+-	clear	cache.go:187	d	de0a7cace717	clear(); clear drops every entry on RepoEntry.teardown.
+-	touchLocked	cache.go:196	s	a945303c0729	touchLocked(key diffCacheKey)
+-	removeFromOrderLocked	cache.go:202	s	7c68061afcab	removeFromOrderLocked(key diffCacheKey)
+-	diffBody	cache_test.go:11	s	c6261e1d984e	diffBody(tag string) porcelain.FileDiffBody
+-	TestDiffCache_GetSetRoundTrips	cache_test.go:15	s	e1d5341985ab	TestDiffCache_GetSetRoundTrips(t *testing.T)
+-	TestDiffCache_EvictsLeastRecentlyUsedFirst	cache_test.go:33	s	a55745f32caf	TestDiffCache_EvictsLeastRecentlyUsedFirst(t *testing.T)
+-	TestDiffCache_ReSettingAnExistingKeyMovesItToMostRecentlyUsed	cache_test.go:56	s	83fbeebc14a1	TestDiffCache_ReSettingAnExistingKeyMovesItToMostRecentlyUsed(t *testing.T)
+-	TestDiffCache_ClearDropsEverything	cache_test.go:77	s	8c84090234ce	TestDiffCache_ClearDropsEverything(t *testing.T)
+-	TestEntryMeta_TTLDropAndErrors	cache_test.go:98	d	a3148a786b78	TestEntryMeta_TTLDropAndErrors(t *testing.T); entryMeta: a value lives entryMetaTTL, a write drops it, a failed read is
+-	disabledResult	changerequests.go:41	s	3ee732a98ab9	disabledResult() ChangeRequestLookup
+-	unavailableResult	changerequests.go:43	s	a165a2dd6df0	unavailableResult(status githost.Status) ChangeRequestLookup
+-	okResult	changerequests.go:48	s	5cf3cc94b702	okResult(crs []githost.ChangeRequest) ChangeRequestLookup
+-	newHostState	changerequests.go:104	s	ccabb035dd33	newHostState() *hostState
+-	resetCaches	changerequests.go:111	d	aa254f3c0c5b	resetCaches(); resetCaches empties every cached fact and the breaker; caller holds s.mu.
+-	claimSnapshotFetch	changerequests.go:140	d	b0041e63a5e4	claimSnapshotFetch() (fetch *snapshotFetch, leader bool); claimSnapshotFetch returns the fetch to wait on; leader is tru
+-	finishSnapshotFetch	changerequests.go:151	s	622df888b42b	finishSnapshotFetch(fetch *snapshotFetch, crs []githost.ChangeRequest, status githost.Status)
+-	markStale	changerequests.go:164	d	b8acb963cbe8	markStale(); markStale drops host detection (a remote may have changed) and marks cached facts stale, not dropped, so th
+-	classify	changerequests.go:174	d	a510b7f80fc5	classify(cachedAt time.Time, ttl time.Duration) cacheState; classify reports how an entry cached at cachedAt may be used
+-	classifyAge	changerequests.go:184	s	f94e94c5e9ea	classifyAge(cachedAt time.Time, ttl time.Duration) cacheState
+-	claimRefresh	changerequests.go:195	s	5fdd20db5537	claimRefresh(key string) bool
+-	releaseRefresh	changerequests.go:205	s	614b4e2e6f1f	releaseRefresh(key string)
+-	breakerUntil	changerequests.go:211	s	9fa5f19e9fc0	breakerUntil() time.Time
+-	armBreaker	changerequests.go:217	s	ab8c19f0311f	armBreaker(status githost.Status)
+-	breakerStatus	changerequests.go:225	d	420f9e0672f3	breakerStatus() (githost.Status, bool); breakerStatus returns the cached status while the breaker is armed: no host call
+-	eagerPurgeAllowed	changerequests.go:240	d	ce24a9fa936d	eagerPurgeAllowed() bool; eagerPurgeAllowed reports whether enough time passed since the last eager pass, claiming this
+-	commitCacheGet	changerequests.go:250	s	bfa5418a8ac2	commitCacheGet(sha string) ([]githost.ChangeRequest, cacheState)
+-	commitCachePut	changerequests.go:260	s	467598e7532d	commitCachePut(gen uint64, sha string, crs []githost.ChangeRequest)
+-	branchCacheGet	changerequests.go:277	s	4e10a381a2a1	branchCacheGet(branch string) (*githost.ChangeRequest, cacheState)
+-	branchCachePut	changerequests.go:291	s	3efa96fde822	branchCachePut(gen uint64, branch string, cr *githost.ChangeRequest)
+-	snapshotGet	changerequests.go:300	s	9c94f02ef908	snapshotGet() ([]githost.ChangeRequest, cacheState)
+-	generation	changerequests.go:309	s	1c2c3360ac2e	generation() uint64
+-	snapshotPut	changerequests.go:315	s	fe455859493c	snapshotPut(gen uint64, crs []githost.ChangeRequest)
+-	hostSetting	changerequests.go:327	d	b33c11cbc90a	hostSetting() string; hostSetting reads the setting uncached: a live change applies on the next lookup.
+-	hostRepo	changerequests.go:333	d	f0813efcaf45	hostRepo(ctx context.Context) (githost.Provider, githost.Repo, bool); hostRepo resolves the "origin" remote's host and r
+-	hostRepoGen	changerequests.go:340	d	f884d140e233	hostRepoGen(ctx context.Context) (githost.Provider, githost.Repo, bool, uint64); hostRepoGen is hostRepo plus the cache
+-	ensureSnapshot	changerequests.go:385	d	2538c9a5097b	ensureSnapshot(ctx context.Context) ([]githost.ChangeRequest, githost.Status); ensureSnapshot is the repo-wide open snap
+-	refreshInBackground	changerequests.go:408	d	e3a8e62c996c	refreshInBackground(key string, fn func(ctx context.Context)); refreshInBackground runs fn once per key in the entry's l
+-	fetchSnapshot	changerequests.go:421	s	407b69e2e99c	fetchSnapshot(ctx context.Context) ([]githost.ChangeRequest, githost.Status)
+-	ResolveCommitChangeRequests	changerequests.go:451	d	f512f33f0471	ResolveCommitChangeRequests(ctx context.Context, sha string) ChangeRequestLookup; ResolveCommitChangeRequests: setting o
+-	fetchCommitChangeRequests	changerequests.go:471	s	a56af6c76779	fetchCommitChangeRequests(ctx context.Context, p githost.Provider, repo githost.Repo, sha string, gen uint64) ChangeRequ
+-	ResolveBranchChangeRequest	changerequests.go:489	d	7903432aeecc	ResolveBranchChangeRequest(ctx context.Context, branch string) ChangeRequestLookup; ResolveBranchChangeRequest: a snapsh
+-	resolveBranchChangeRequest	changerequests.go:495	d	77d3634e449e	resolveBranchChangeRequest(ctx context.Context, branch string, fresh bool) ChangeRequestLookup; resolveBranchChangeReque
+-	CachedBranchChangeRequest	changerequests.go:546	d	8377adce429c	CachedBranchChangeRequest(ctx context.Context, branch string) (githost.ChangeRequest, bool); CachedBranchChangeRequest i
+-	branchResult	changerequests.go:567	s	8310d50f43c1	branchResult(cr *githost.ChangeRequest) ChangeRequestLookup
+-	fetchBranchChangeRequest	changerequests.go:574	s	b647cf155706	fetchBranchChangeRequest(ctx context.Context, p githost.Provider, repo githost.Repo, branch string, gen uint64) ChangeRe
+-	ChangeRequestURL	changerequests.go:600	d	ab36461055ea	ChangeRequestURL(ctx context.Context, number int) (string, bool); ChangeRequestURL composes a change request's browser U
+-	RepoURL	changerequests.go:609	d	d70073062ea3	RepoURL(ctx context.Context) (string, bool); RepoURL is the Branch link's web root, gated as ChangeRequestURL.
+-	BranchURL	changerequests.go:618	d	4265c05949b5	BranchURL(ctx context.Context, branch string) (string, bool); BranchURL is one branch's web page, gated as ChangeRequest
+-	HostRepo	changerequests.go:627	d	91774cb4f5d4	HostRepo(ctx context.Context) (githost.Provider, githost.Repo, bool); HostRepo is the provider and host repository of th
+-	HostInfo	changerequests.go:632	d	9728658e24d8	HostInfo(ctx context.Context) (githost.Info, bool); HostInfo describes the resolved host; false when off or unmatched.
+-	eagerResolveClosedBranches	changerequests.go:646	d	3f398501555a	eagerResolveClosedBranches(); eagerResolveClosedBranches runs in its own goroutine; skipped when off, unmatched or the b
+-	maybePurgeClosed	changerequests.go:681	d	c50183d5951d	maybePurgeClosed(ctx context.Context, branch string, cr *githost.ChangeRequest); maybePurgeClosed is the eager-purge sit
+-	Start	changerequests_test.go:22	s	9cee528a8d2c	Start(ctx context.Context, path string, spec gitclient.Spec) (gitclient.Process, error)
+-	Locate	changerequests_test.go:31	s	6f566942a097	Locate(string) (string, []string, bool)
+-	Run	changerequests_test.go:41	s	259a37c51917	Run(_ context.Context, _ string, spec github.Spec) (github.Result, error)
+-	count	changerequests_test.go:49	s	535577ef9133	count() int
+-	openPullsJSON	changerequests_test.go:51	s	2d59e68ad8b5	openPullsJSON() []byte
+-	onePullJSON	changerequests_test.go:55	s	301262095e5e	onePullJSON(number int, state string, draft bool, headRef string) []byte
+-	threePullsJSON	changerequests_test.go:66	s	b96bd797ac5c	threePullsJSON() []byte
+-	newGhTestFixture	changerequests_test.go:86	s	dc90e98efb31	newGhTestFixture(t *testing.T, remoteURL string) *ghTestFixture
+-	TestResolveCommitPr_CachesWithinTTL	changerequests_test.go:115	s	86c2db166d15	TestResolveCommitPr_CachesWithinTTL(t *testing.T)
+-	TestResolveCommitPr_DifferentShaMisses	changerequests_test.go:135	s	893c81498626	TestResolveCommitPr_DifferentShaMisses(t *testing.T)
+-	TestRefsChanged_KeepsCommitFactsAndRefreshesInBackground	changerequests_test.go:148	s	3af92ee78c79	TestRefsChanged_KeepsCommitFactsAndRefreshesInBackground(t *testing.T)
+-	TestRefsChanged_StaleRefreshIsSingleFlight	changerequests_test.go:183	s	c52ef88fae0f	TestRefsChanged_StaleRefreshIsSingleFlight(t *testing.T)
+-	TestGhState_EagerPurgeAllowed_ThrottlesRapidCalls	changerequests_test.go:207	s	297a7c0b209e	TestGhState_EagerPurgeAllowed_ThrottlesRapidCalls(t *testing.T)
+-	TestBreaker_SuppressesFurtherSpawnsAfterRateLimit	changerequests_test.go:228	s	f599e75058ee	TestBreaker_SuppressesFurtherSpawnsAfterRateLimit(t *testing.T)
+-	TestBreaker_NotClearedByRefsChanged	changerequests_test.go:248	s	3f646a98b00c	TestBreaker_NotClearedByRefsChanged(t *testing.T)
+-	seedReviewSession	changerequests_test.go:267	s	96a4cac7c56a	seedReviewSession(t *testing.T, store *gitreview.Store, repoID, branch string)
+-	hasSession	changerequests_test.go:279	s	a45ec2eb18e1	hasSession(t *testing.T, store *gitreview.Store, repoID, branch string) bool
+-	TestResolveBranchPr_PurgesOnClosed	changerequests_test.go:288	s	bb1bcd9661ea	TestResolveBranchPr_PurgesOnClosed(t *testing.T)
+-	TestResolveBranchPr_PurgesOnMerged	changerequests_test.go:304	s	fe9e096e2d4e	TestResolveBranchPr_PurgesOnMerged(t *testing.T)
+-	TestResolveBranchPr_NeverPurgesOnOpen	changerequests_test.go:320	s	b8df7b7a4c8d	TestResolveBranchPr_NeverPurgesOnOpen(t *testing.T)
+-	TestResolveBranchPr_ColdCacheCostsOneBulkFetchForManyBranches	changerequests_test.go:338	d	f1e47d324ab8	TestResolveBranchPr_ColdCacheCostsOneBulkFetchForManyBranches(t *testing.T); ResolveBranchChangeRequest never called ens
+-	Run	changerequests_test.go:365	s	d3e8a5cff8d3	Run(_ context.Context, _ string, spec github.Spec) (github.Result, error)
+-	count	changerequests_test.go:384	s	2d80595ed0c4	count() int
+-	TestResolveBranchPr_SnapshotForkPrNotBadgedOntoSameNamedLocalBranch	changerequests_test.go:388	d	8d473cecdee2	TestResolveBranchPr_SnapshotForkPrNotBadgedOntoSameNamedLocalBranch(t *testing.T); Regression: the snapshot matched a fo
+-	TestResolveCommitPr_NonGitHubRemoteNeverSpawns	changerequests_test.go:421	s	a15622f1c05c	TestResolveCommitPr_NonGitHubRemoteNeverSpawns(t *testing.T)
+-	newSingleFlightGhRunner	changerequests_test.go:443	s	1a170c06d11a	newSingleFlightGhRunner(result github.Result) *singleFlightGhRunner
+-	Run	changerequests_test.go:447	s	a6d3a0658c6a	Run(_ context.Context, _ string, spec github.Spec) (github.Result, error)
+-	snapshotCallCount	changerequests_test.go:464	s	d3bd73771b02	snapshotCallCount() int
+-	TestEnsureSnapshot_SingleFlightOnColdCache	changerequests_test.go:472	d	3ac32a39d826	TestEnsureSnapshot_SingleFlightOnColdCache(t *testing.T); The branch picker fires up to 6 concurrent resolveChangeReques
+-	TestHostStateDropsPutsFromBeforeAReset	changerequests_test.go:539	s	96c53ced0ce0	TestHostStateDropsPutsFromBeforeAReset(t *testing.T)
+-	toCommentEntry	comments.go:42	s	bd71b1b7360e	toCommentEntry(ac gitreview.AnchoredComment) CommentEntry
+-	millisPtr	comments.go:55	s	aa2dc77b32fe	millisPtr(t *time.Time) *int64
+-	toCommentEntries	comments.go:63	s	127e5dbffb36	toCommentEntries(acs []gitreview.AnchoredComment) []CommentEntry
+-	AddComment	comments.go:73	d	fb67e72451c6	AddComment(ctx context.Context, branch, path, at string, r gitreview.LineRange, body, kind string) (CommentEntry, error)
+-	anchoredComments	comments.go:98	d	989b41a95867	anchoredComments(ctx context.Context, branch, at string) (string, []gitreview.AnchoredComment, error); anchoredComments
+-	ListComments	comments.go:124	d	e7f6214a6f4a	ListComments(ctx context.Context, branch, at string) (CommentListResult, error); ListComments is review.comment.list.
+-	ExportComments	comments.go:132	s	4482f513e9a1	ExportComments(ctx context.Context, branch, at string) (string, string, error)
+-	RemoveComment	comments.go:142	d	a13e994507d3	RemoveComment(ctx context.Context, branch string, id string) (bool, error); RemoveComment is review.comment.remove: a pa
+-	SetCommentState	comments.go:154	d	8f5fb0f27822	SetCommentState(ctx context.Context, branch string, id string, state string) (bool, error); SetCommentState is review.co
+-	EditComment	comments.go:166	d	14bacb15ec4f	EditComment(ctx context.Context, branch string, id string, body, kind string) (bool, error); EditComment is review.comme
+-	ClearComments	comments.go:178	d	f54a5201bf18	ClearComments(ctx context.Context, branch string) (int, error); ClearComments is review.comment.clear, a pass-through pl
+-	lineCountAt	comments.go:190	d	a2cbc487410f	lineCountAt(ctx context.Context, at, path string, cache map[string]int) (int, error); lineCountAt memoises the snapshot
+-	anchorAll	comments.go:204	d	ae1220cc875b	anchorAll(ctx context.Context, at string, cs []gitreview.Comment) ([]gitreview.AnchoredComment, error); anchorAll is the
+-	anchorOne	comments.go:222	d	3b1981050cd0	anchorOne( ctx context.Context, at string, c gitreview.Comment, lineCounts map[string]int, patches map[string][]porcelai
+-	unionRange	comments.go:273	d	21b9a5ea2562	unionRange(rs []gitreview.LineRange) gitreview.LineRange; unionRange envelopes a possibly split projection into the one
+-	buildCommentFixture	comments_test.go:11	s	c201a8f7c69f	buildCommentFixture(t *testing.T) (dir, sha1 string, entry *RepoEntry)
+-	addTestComment	comments_test.go:25	s	2b8980bd73b5	addTestComment(t *testing.T, ctx context.Context, entry *RepoEntry, at string, r gitreview.LineRange) CommentEntry
+-	TestAnchorOne_ExactAfterUnrelatedCommits	comments_test.go:36	d	ba8e22bf6b92	TestAnchorOne_ExactAfterUnrelatedCommits(t *testing.T); Tier 0: a.txt never moves, an unrelated file changes; blob-oid e
+-	TestAnchorOne_ProjectedWhenLinesShiftAbove	comments_test.go:65	s	302559e06461	TestAnchorOne_ProjectedWhenLinesShiftAbove(t *testing.T)
+-	TestAnchorOne_RemovedWhenCommentedLinesDeleted	comments_test.go:88	s	8456cce6ad5b	TestAnchorOne_RemovedWhenCommentedLinesDeleted(t *testing.T)
+-	TestAnchorOne_StaleAfterAmend	comments_test.go:111	s	eab2badb1d42	TestAnchorOne_StaleAfterAmend(t *testing.T)
+-	TestAnchorOne_StaleAfterPrune	comments_test.go:137	s	4470bf8508fa	TestAnchorOne_StaleAfterPrune(t *testing.T)
+-	TestAnchorOne_ExactAtExplicitOlderRevision	comments_test.go:159	s	12a445c9e4a3	TestAnchorOne_ExactAtExplicitOlderRevision(t *testing.T)
+-	TestConcurrent_OpenAfterCloseIsARelease	concurrency_test.go:15	s	d6006838e43d	TestConcurrent_OpenAfterCloseIsARelease(t *testing.T)
+-	TestConcurrent_OpenRacingCloseNeverLeaksAHold	concurrency_test.go:50	d	56b098449b28	TestConcurrent_OpenRacingCloseNeverLeaksAHold(t *testing.T); 200 Open/Close races: an Open beating Close's map swap stor
+-	TestConcurrent_SubscribeRacingTeardown	concurrency_test.go:99	d	2ead8b74b28c	TestConcurrent_SubscribeRacingTeardown(t *testing.T); 200 Subscribe/Registry.Close races: Subscribe once panicked on nil
+-	TestConcurrent_UnsubscribeAfterTeardown	concurrency_test.go:124	d	d288f9c21de0	TestConcurrent_UnsubscribeAfterTeardown(t *testing.T); Subscribe before teardown, unsubscribe after it closed every subs
+-	TestConcurrent_SubscribeSameConnNeverOrphansTheWinner	concurrency_test.go:138	s	1c0d275e5e60	TestConcurrent_SubscribeSameConnNeverOrphansTheWinner(t *testing.T)
+-	TestConcurrent_CatFileAfterTeardownIsRefused	concurrency_test.go:187	s	a0819314e872	TestConcurrent_CatFileAfterTeardownIsRefused(t *testing.T)
+-	TestConcurrent_AutoFetchArmsOnOpen	concurrency_test.go:205	d	8f217d0e48d8	TestConcurrent_AutoFetchArmsOnOpen(t *testing.T); Interval 0 arms no timer; a later Open arms one, a second does not, a
+-	TestConcurrent_RemoteOpSlotAdmitsExactlyOne	concurrency_test.go:266	s	bc375a0f745b	TestConcurrent_RemoteOpSlotAdmitsExactlyOne(t *testing.T)
+-	TestConcurrent_WalkPairIsolationUnderLoad	concurrency_test.go:308	s	b0b9541387d0	TestConcurrent_WalkPairIsolationUnderLoad(t *testing.T)
+-	Origin	conn.go:75	d	f337102d1860	Origin() oplog.Origin; Origin is the op-log attribution for work this connection's user asked for.
+-	NewConn	conn.go:83	s	fe06cd96793d	NewConn(id ConnID, clientID, clientLabel string, emit func(method string, payload any)) *Conn
+-	SetEmit	conn.go:92	d	f6d6475614b4	SetEmit(fn func(method string, payload any)); SetEmit installs this connection's Emit function; bridge's GitWindows call
+-	Emit	conn.go:99	d	29f6019b3279	Emit(method string, payload any); Emit calls the installed Emit function, or nothing if none yet.
+-	Done	conn.go:108	s	9e5e8409eb21	Done() <-chan struct{}
+-	DisableAutoFetch	conn.go:112	d	1463718728c4	DisableAutoFetch(); DisableAutoFetch opts this Conn's Opens out of arming auto-fetch; call once after NewConn, before di
+-	RouteCredentials	conn.go:114	s	607625d24199	RouteCredentials(fn func(ctx context.Context, req gitaskpass.Request) (string, bool))
+-	AskCredential	conn.go:120	d	45ccd576deca	AskCredential(ctx context.Context, req gitaskpass.Request) (string, bool); AskCredential is this connection's gitaskpass
+-	Open	conn.go:138	d	5764b67ea748	Open(ctx context.Context, reg *Registry, gitPath, path string) (gitclient.RepoSummary, error); Open acquires path's repo
+-	alreadyHeld	conn.go:200	s	ddfa27653d9a	alreadyHeld(repoID string) (*RepoEntry, bool)
+-	RecordFailure	conn.go:212	d	c8fa83d135a7	RecordFailure(repoID, kind, message string); RecordFailure writes one Operations-log record for a failure no running op
+-	Entry	conn.go:220	d	b570a91b80c0	Entry(repoID string) (*RepoEntry, bool); Entry returns the held RepoEntry for per-repo requests that are not graph.* wal
+-	CloseRepo	conn.go:226	d	8a0c792b5189	CloseRepo(repoID string) bool; CloseRepo releases this connection's hold on repoID, reporting whether one existed; walks
+-	Close	conn.go:250	d	87a541184133	Close(); Close releases every hold (bridge's disconnect teardown), disposing every walk first.
+-	disposePair	conn.go:270	s	8b342371b3dd	disposePair(pair *walkPair)
+-	Walk	conn.go:281	d	6a437d79c612	Walk(repoID string, gitPath string, spec porcelain.WalkSpec, pageSize int, precomputedTotal *int) (*Walk, error); Walk r
+-	walkForSlot	conn.go:324	s	e48cb1432cdf	walkForSlot(repoID string, slot func(*walkPair) *Walk) (*Walk, bool)
+-	WalkFor	conn.go:338	d	4e8c5e8ca9e8	WalkFor(repoID string) (*Walk, bool); WalkFor returns the existing graph walk for repoID, if any, creating none.
+-	ReviewWalkFor	conn.go:343	d	a659fad06af4	ReviewWalkFor(repoID string) (*Walk, bool); ReviewWalkFor returns the existing review walk for repoID, if any, creating
+-	markWalksStale	conn.go:349	d	b51ada02d8fa	markWalksStale(repoID string); markWalksStale marks both slots stale without taking a walk's mu: snapshot under c.mu, Ma
+-	TestConn_OpenTwiceSamePathOneRefOneHold	conn_test.go:14	s	3b1e969fccad	TestConn_OpenTwiceSamePathOneRefOneHold(t *testing.T)
+-	TestConn_CloseRepoFullyReleases	conn_test.go:50	s	f83d5c5e7986	TestConn_CloseRepoFullyReleases(t *testing.T)
+-	TestConn_CloseReleasesEveryHoldAndUnsubscribes	conn_test.go:80	s	a09f867125d7	TestConn_CloseReleasesEveryHoldAndUnsubscribes(t *testing.T)
+-	TestConn_ConcurrentOpenSameRepoTakesOneRef	conn_test.go:118	s	da6cda70e3aa	TestConn_ConcurrentOpenSameRepoTakesOneRef(t *testing.T)
+-	revListShas	conn_test.go:159	s	7c1b1f1958b5	revListShas(t *testing.T, dir string) []string
+-	TestConn_ReviewWalkDoesNotDisturbTheGraphWalk	conn_test.go:170	s	12ba032722ce	TestConn_ReviewWalkDoesNotDisturbTheGraphWalk(t *testing.T)
+-	TestConn_MarkWalksStaleRacesSafelyWithWalkRebuild	conn_test.go:268	d	0df801c2813f	TestConn_MarkWalksStaleRacesSafelyWithWalkRebuild(t *testing.T); One goroutine alternates the graph slot between two spe
+-	TestConn_DisableAutoFetch_OptsThisConnOutOfArming	conn_test.go:304	s	7bd273c12ce8	TestConn_DisableAutoFetch_OptsThisConnOutOfArming(t *testing.T)
+-	TestRegistry_ReconcileAutoFetch_NeverArmsAQuietOnlyEntry	conn_test.go:359	d	a8cf7fc9ad3e	TestRegistry_ReconcileAutoFetch_NeverArmsAQuietOnlyEntry(t *testing.T); ReconcileAutoFetch armed every entry regardless
+-	TestConn_EmitSetEmitConcurrentAccessIsRaceFree	conn_test.go:409	d	4185c26d6d9d	TestConn_EmitSetEmitConcurrentAccessIsRaceFree(t *testing.T); Regression: GitWindows builds a Conn with no Emit; ForConn
+-	reviewHost	crreview.go:32	s	5210f5bf62c5	reviewHost(ctx context.Context) (githost.Provider, githost.ChangeRequestReviews, githost.Repo, bool)
+-	reviewUnavailable	crreview.go:44	s	c71b089f85e8	reviewUnavailable(status githost.Status) ChangeRequestReviewState
+-	hostHeadName	crreview.go:51	d	131fce0e4916	hostHeadName(ctx context.Context, branch string) (string, error); hostHeadName is the head name the host knows branch by
+-	ChangeRequestReviewState	crreview.go:74	d	dcaa0c4a91e1	ChangeRequestReviewState(ctx context.Context, branch string, number int) (ChangeRequestReviewState, error); ChangeReques
+-	SubmitChangeRequestReview	crreview.go:128	d	50edc65c62b6	SubmitChangeRequestReview(ctx context.Context, number int, review githost.Review) ChangeRequestPost; SubmitChangeRequest
+-	CommentOnChangeRequest	crreview.go:135	d	db567fda5e99	CommentOnChangeRequest(ctx context.Context, number int, body string) ChangeRequestPost; CommentOnChangeRequest posts a c
+-	post	crreview.go:141	s	569f1e157934	post(ctx context.Context, fn func(githost.ChangeRequestReviews, githost.Repo) githost.Status) ChangeRequestPost
+-	postResult	crreview.go:153	d	aa352fc972fe	postResult(ctx context.Context, status githost.Status) ChangeRequestPost; postResult maps a write's status: success sync
+-	CommentOnChangeRequestLines	crreview.go:174	d	5d5555f7dccc	CommentOnChangeRequestLines(ctx context.Context, number int, headSha, path string, r gitreview.LineRange, body string) (
+-	endColumn	crreview.go:212	s	0aff1f9f9970	endColumn(content []byte, n int) int
+-	newCRShared	crshare.go:22	s	3b613797223d	newCRShared() *crShared
+-	keyLocked	crshare.go:24	s	edfb23076f14	keyLocked(key string) *crKey
+-	attach	crshare.go:33	s	8755a8648f98	attach(key string, e *RepoEntry)
+-	detach	crshare.go:39	s	db34717da9b2	detach(key string, e *RepoEntry)
+-	peers	crshare.go:48	d	3189bfa32661	peers(key string) []*RepoEntry; peers lists the entries attached to key, so a change reaches every window.
+-	acquire	crshare.go:63	d	e8af9608f99a	acquire(ctx context.Context, key string) (k *crKey, release func(), ok bool); acquire takes the key's gate; ok is false
+-	TestCRSharedGateSerialisesStateReadWrite	crshare_test.go:13	d	562ad0c7c030	TestCRSharedGateSerialisesStateReadWrite(t *testing.T); Syncers on one key read, advance and write back the sync state w
+-	TestCRSharedKeysAreIndependent	crshare_test.go:49	s	8033f83229a7	TestCRSharedKeysAreIndependent(t *testing.T)
+-	TestCRSharedAcquireHonoursContext	crshare_test.go:71	s	85f3559a2760	TestCRSharedAcquireHonoursContext(t *testing.T)
+-	TestCRSharedPeers	crshare_test.go:85	s	94db2cacc8eb	TestCRSharedPeers(t *testing.T)
+-	UpsertChangeRequests	crsync.go:25	s	52e55767d9b7	UpsertChangeRequests(repoKey string, rows []model.GitHostChangeRequest) (changed int, err error)
+-	DeleteChangeRequest	crsync.go:26	s	5764c41ea779	DeleteChangeRequest(repoKey string, number int) (bool, error)
+-	NewestPerBranch	crsync.go:27	s	d475797e5851	NewestPerBranch(repoKey, headOwner string) ([]model.GitHostChangeRequest, error)
+-	ChangeRequestsForBranch	crsync.go:28	s	09cd3faddcef	ChangeRequestsForBranch(repoKey, headOwner, headRef string) ([]model.GitHostChangeRequest, error)
+-	OpenChangeRequests	crsync.go:29	s	1e783dd17bfd	OpenChangeRequests(repoKey string) ([]model.GitHostChangeRequest, error)
+-	SyncState	crsync.go:30	s	aadb860db648	SyncState(repoKey string) (model.GitHostSyncState, bool, error)
+-	PutSyncState	crsync.go:31	s	a5f4ae53d219	PutSyncState(repoKey string, s model.GitHostSyncState) error
+-	DropRepo	crsync.go:32	s	3aac84e24ced	DropRepo(repoKey string) error
+-	PruneIdle	crsync.go:33	s	1d0b77b19b51	PruneIdle(before int64) error
+-	withDefaults	crsync.go:60	s	b56b9b3d26c1	withDefaults() CRSyncConfig
+-	newCRSyncer	crsync.go:115	s	3f8cefc191dc	newCRSyncer(e *RepoEntry, store ChangeRequestStore, cfg CRSyncConfig, share *crShared) *crSyncer
+-	start	crsync.go:123	s	ae0de2dc7a82	start()
+-	stop	crsync.go:132	s	d5956bda321d	stop()
+-	interval	crsync.go:145	s	5576ac318f90	interval() time.Duration
+-	armLocked	crsync.go:152	s	a3ac35cbcc5f	armLocked(d time.Duration)
+-	tick	crsync.go:162	s	b48aa5bcbe24	tick()
+-	waitLocked	crsync.go:173	s	7c967d2fef1d	waitLocked(now time.Time) time.Duration
+-	continueWaitLocked	crsync.go:183	d	a7a45a8d194c	continueWaitLocked(now time.Time) time.Duration; continueWaitLocked is the wait before a backfill continuation, past the
+-	trigger	crsync.go:191	d	ad5ac356ed26	trigger(explicit bool) (done <-chan struct{}, started bool); trigger starts or joins a run; started is false when a gate
+-	loop	crsync.go:210	s	b5b0bbba4e66	loop(done chan struct{})
+-	onRefsChanged	crsync.go:233	d	143a0ba116ab	onRefsChanged(); onRefsChanged runs a delta after a ref change, within the min gap.
+-	sync	crsync.go:241	d	c6516f5d0af2	sync(ctx context.Context, focused *bool, wait bool); sync is the explicit request: focused false only records the blur.
+-	runOnce	crsync.go:273	s	1d283c07a1eb	runOnce()
+-	noteKey	crsync.go:325	s	c72802ecdb27	noteKey(key string)
+-	crRepoKey	crsync.go:332	d	2660404b4a01	crRepoKey(p githost.Provider, repo githost.Repo) string; crRepoKey names a repository across clones: provider|host|owner
+-	dropForgotten	crsync.go:337	d	4db990c606c2	dropForgotten(); dropForgotten removes the last key's rows when the host was switched off or no longer matches.
+-	failed	crsync.go:357	s	6046444d5128	failed(status githost.Status)
+-	succeeded	crsync.go:373	s	4eb144f18695	succeeded()
+-	holdUntil	crsync.go:380	s	b02eaeb383bb	holdUntil(reset time.Time)
+-	later	crsync.go:386	s	7d9099711f2c	later(a, b time.Time) time.Time
+-	fail	crsync.go:393	s	763e8236b271	fail(status githost.Status) bool
+-	dropRepo	crsync.go:404	s	734e9be160e1	dropRepo()
+-	storeErr	crsync.go:413	d	b91938289d48	storeErr(err error) bool; storeErr logs a store failure and ends the run; the host is fine, so no backoff.
+-	prepare	crsync.go:419	d	9519cef47b04	prepare() bool; prepare drops rows from another account or an older layout.
+-	sync	crsync.go:437	s	abaa883d645c	sync() bool
+-	isStopped	crsync.go:459	s	012610e72856	isStopped() bool
+-	lowBudgetStop	crsync.go:465	s	1230aefbebdc	lowBudgetStop() bool
+-	noteBudget	crsync.go:471	s	c68e97f4dd9d	noteBudget(rl githost.RateLimit)
+-	store	crsync.go:478	s	1421e90f4195	store(items []githost.ChangeRequest) bool
+-	backfill	crsync.go:495	d	b72a990d7677	backfill() bool; backfill pages the whole history newest first, persisting the cursor after every page so a restart resu
+-	delta	crsync.go:546	d	464137e34d5a	delta() bool; delta reads changes since the last run: a conditional probe, then pages newest first until the watermark.
+-	walkDelta	crsync.go:588	d	91c17a35a55b	walkDelta(page func(cursor string) (githost.ChangeRequestPage, githost.Status), watermark int64, skew time.Duration, pag
+-	deltaStop	crsync.go:611	d	7ad355f54274	deltaStop(items []githost.ChangeRequest, watermark int64, skew time.Duration) (keep int, done bool); deltaStop cuts a ne

@@ -1,0 +1,33 @@
+# dir packages/docker-ui/src/state
+#f dockerEdit.ts ab4cb8ff18e7
+#f dockerExec.ts 54b85c22deff
+#f dockerStats.ts 9a828402bfcf
+#f dockerUi.ts a218885043fe
+#f useStatsSubscription.ts 8c2273b6ea59
+-	useDockerEditStore	dockerEdit.ts:25	d	47defe7d15d2	useDockerEditStore= defineStore('dockerEdit', () => { const drafts = reactive<Record<string, EditDraft>>({}); const ...;
+-	pending	dockerEdit.ts:32	s	f52f5522535b	pending(id: string): PendingChange[]
+-	fresh	dockerEdit.ts:37	s	4b4ecaf021ee	fresh(spec: DockerEditSpec): EditDraft
+-	ensure	dockerEdit.ts:47	d	888dff56423e	ensure(spec: DockerEditSpec): void; Feed a fetched spec in: create the draft, follow a clean one, flag a dirty one stale
+-	rebase	dockerEdit.ts:67	d	ad50c94ee98a	rebase(spec: DockerEditSpec): void; Re-base onto a newer spec, keeping every field the user edited.
+-	expectRebase	dockerEdit.ts:78	s	18e1b1eb212c	expectRebase(id: string): void
+-	reset	dockerEdit.ts:82	s	96c8b959fe56	reset(id: string, section?: EditSection): void
+-	discard	dockerEdit.ts:89	s	577424a28551	discard(id: string): void
+-	begin	dockerEdit.ts:97	s	a65c6f6ab30c	begin(id: string, section: EditSection): void
+-	end	dockerEdit.ts:103	s	eb9a8f3df4df	end(id: string): void
+-	useDockerExecSessionsStore	dockerExec.ts:15	s	3ac615f96138	useDockerExecSessionsStore= defineStore('dockerExecSessions', () => { const sessions = reactive<DockerExecSession[]>([])
+-	forContainer	dockerExec.ts:18	s	e693ba810caf	forContainer(containerId: string): DockerExecSession[]
+-	open	dockerExec.ts:22	s	d67871650090	open(ctx: DockerContext, containerId: string): DockerExecSession
+-	close	dockerExec.ts:35	s	86129f43ae30	close(ctx: DockerContext, id: string): void
+-	closeForContainer	dockerExec.ts:44	s	2db91e8459b1	closeForContainer(ctx: DockerContext, containerId: string): void
+-	useDockerStatsStore	dockerStats.ts:7	s	bd03cbf7fd57	useDockerStatsStore= defineStore('dockerStats', () => { const latest = shallowReactive(new Map<string, DockerStatsSampl.
+-	ingest	dockerStats.ts:11	s	be40c6b0eb8d	ingest(samples: readonly DockerStatsSample[]): void
+-	forget	dockerStats.ts:21	s	1a3e923df2e9	forget(ids: readonly string[]): void
+-	reset	dockerStats.ts:28	s	a74aa6a07147	reset(): void
+-	safeParse	dockerUi.ts:9	s	4894000a3477	safeParse(v: unknown)
+-	useDockerUiStore	dockerUi.ts:21	s	66a23204d5f3	useDockerUiStore= defineStore('dockerUi', () => { const section = usePersistedState<DockerSection>('kira.docker.sect...
+-	select	dockerUi.ts:31	s	9bd00fafe606	select(next: DockerSelection | null, tab: DockerDetailTab = 'overview'): void
+-	setSection	dockerUi.ts:36	s	f67fe0e37e55	setSection(next: DockerSection): void
+-	toggleGroup	dockerUi.ts:41	s	3d8ec511950f	toggleGroup(name: string): void
+-	useStatsSubscription	useStatsSubscription.ts:10	d	99a2803f617a	useStatsSubscription(ids: Ref<string[]>): void; Best effort: a failed call logs; the next visibility or id change resubs
+-	listen	useStatsSubscription.ts:29	s	18b4502c6c30	listen(): void
+-	unlisten	useStatsSubscription.ts:33	s	357d91241c0b	unlisten(): void

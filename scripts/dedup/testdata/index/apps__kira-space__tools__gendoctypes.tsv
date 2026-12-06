@@ -1,0 +1,7 @@
+# dir apps/kira-space/tools/gendoctypes
+#f main.go fdd1b21a07ea
+-	main	main.go:27	s	50a4e6c30427	main()
+-	fatal	main.go:58	s	2d48b1bb2464	fatal(err error)
+-	splice	main.go:64	d	f5456eb7a63a	splice(src, block string) (string, error); splice replaces the marked block, or inserts it after the root dict's opening
+-	esc	main.go:83	s	05446f24803f	esc(s string) string
+-	render	main.go:92	d	d58e73951f4d	render() string; render returns the block at two-tab indent, without a trailing newline.

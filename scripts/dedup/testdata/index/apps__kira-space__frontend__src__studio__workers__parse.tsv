@@ -1,0 +1,27 @@
+# dir apps/kira-space/frontend/src/studio/workers/parse
+#f client.ts bf55e6e4a666
+#f handlers.ts ea6408dd6c76
+#f instance.ts 3d91bdda90fe
+#f parse.worker.ts 241fe329fc15
+#f protocol.ts 4bffbf800ba0
+#f useParseWorker.ts 356f5e5e183b
+-	postMessage	client.ts:8	s	8aeda7631491	postMessage(message: WorkerRequest): void
+-	terminate	client.ts:9	s	5488f7ca62f4	terminate(): void
+-	addEventListener	client.ts:10	s	d76eccdf947d	addEventListener(type: 'message', cb: (e: MessageEvent<WorkerResponse>) => void): void
+-	addEventListener	client.ts:11	s	55bbb747188d	addEventListener(type: 'error', cb: (e: unknown) => void): void
+-	abortError	client.ts:28	s	b77875484333	abortError(): DOMException
+-	parseInline	client.ts:31	d	48385d58e6f1	parseInline(kind: K, input: JobInput<K>): JobOutput<K>; Same handler, same tick.
+-	run	client.ts:36	s	f7f2c018021a	run(kind: K, input: JobInput<K>, opts?: RunOptions): Promise<JobOutput<K>>
+-	createParseClient	client.ts:43	d	1a892028a05c	createParseClient(makeWorker: () => WorkerLike): ParseClient; One lazy worker, one job in flight, FIFO queue.
+-	settle	client.ts:49	s	d03bd4806735	settle(job: Job, run: () => unknown): void
+-	runInline	client.ts:62	s	004f7ff06fbc	runInline(job: Job): void
+-	killWorker	client.ts:66	s	61e4262981b6	killWorker(): void
+-	onWorkerFailure	client.ts:71	s	0db76bc3da09	onWorkerFailure(): void
+-	spawn	client.ts:79	s	4a45b73ee022	spawn(): WorkerLike
+-	pump	client.ts:99	s	31be19e6f613	pump(): void
+-	abort	client.ts:120	s	ed169acfed0e	abort(job: Job): void
+-	onAbort	client.ts:144	s	2aa7a4cf07ac	onAbort()
+-	formatBody	handlers.ts:11	d	cbf08f2cd4d4	formatBody(body: string, wantText: boolean): PrettyResult; One parse per body: detects the format and, when asked, retur
+-	useParseWorker	useParseWorker.ts:10	d	1597cc8b7371	useParseWorker(); Component-scoped shared parse worker access: jobs abort on scope dispose; `runLatest` also aborts the
+-	run	useParseWorker.ts:15	s	413a8fe02f88	run( kind: K, input: JobInput<K>, opts?: RunOptions, ): Promise<JobOutput<K>>
+-	runLatest	useParseWorker.ts:24	s	0df11208cd2e	runLatest( key: string, kind: K, input: JobInput<K>, ): Promise<JobOutput<K>>

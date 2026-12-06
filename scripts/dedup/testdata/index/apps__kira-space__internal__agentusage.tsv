@@ -1,0 +1,9 @@
+# dir apps/kira-space/internal/agentusage
+#f agentusage.go 83bdd6d98cbd
+-	FromSession	agentusage.go:43	d	5d135230601b	FromSession(percent float64, resetsAtSeconds int64) *Window; FromSession converts a reported window: percent 0-100, rese
+-	clamp	agentusage.go:47	s	13d3d1af4110	clamp(p float64) float64
+-	New	agentusage.go:72	s	99153311a198	New(deps Deps) *Service
+-	Ingest	agentusage.go:85	d	0baf161bf044	Ingest(source string, five, seven *Window); Ingest merges a reading: a non-nil window replaces the stored one.
+-	Get	agentusage.go:115	d	685932a90106	Get() Snapshot; Get returns the snapshot minus windows whose reset time passed, as the CLI does.
+-	load	agentusage.go:145	s	336ece157428	load()
+-	persistLocked	agentusage.go:161	d	f75418e78775	persistLocked(); persistLocked writes the numbers atomically; a failure only costs the restart carry-over.

@@ -1,0 +1,114 @@
+# dir apps/kira-space/frontend/src/ade/v2/panel
+#f AdeBranchPanel.vue 5b04b7805497
+#f AdeEstimateField.vue 5c9b7f893b8a
+#f AdeMainBranches.vue ccdf31d11ebf
+#f AdeMainTab.vue fba0958feadb
+#f AdePanel.vue 190a25b3ebc8
+#f AdePanelForwardBar.vue 09cb43a0207e
+#f AdePanelFrame.vue b076290f8d84
+#f AdePanelPane.vue 18b9c8792e03
+#f AdeRow.vue 1c6bcff14c24
+#f AdeRowDetail.vue c015aa3d72bd
+#f AdeRunLog.vue a64644dab345
+#f AdeRunOutcome.vue 7da2cd8e9c84
+#f AdeRunSandboxBadge.vue 94c4ba7b58b2
+#f AdeSetupProgress.vue c68926f03dbf
+#f AdeStatusPicker.vue c49d702ba4dc
+#f AdeStepBlock.vue dbbf21a51bb8
+#f AdeStepMover.vue 3c36140b9aa8
+#f AdeTaskActions.vue cc1955976361
+#f AdeTaskBranchForm.vue 4eba44c72fee
+#f AdeTaskBranchMenu.vue 1af7c68501f6
+#f AdeTaskHeader.vue 6c09d2bff3a1
+#f AdeTaskPanel.vue 79dd3180f6d8
+#f AdeWorkflowBlock.vue 194e774bfa9b
+#f AdeWorktreeSetup.vue b949d1838128
+#f adeRow.ts 12223b46b7aa
+#f headerActions.ts 1be87d13c98c
+#f outcomeText.ts 54351d90e6a5
+#f useEstimateWrite.ts 6315effaa570
+#f useOpenBranchPr.ts 9b46920b41dc
+#f useStepMoves.ts d5503e8b0291
+#f useSwitchWorkflow.ts 8a91da93714c
+-	AdeBranchPanel	AdeBranchPanel.vue:1	s	4d7d0f5cfb9d	component AdeBranchPanel
+-	onRetrySetup	AdeBranchPanel.vue:118	s	c452442070e4	onRetrySetup(): Promise<void>
+-	run	AdeBranchPanel.vue:151	s	8c1601131574	run(a: HeaderAction, ev?: MouseEvent): void
+-	markItemSeen	AdeBranchPanel.vue:188	s	9cf7ab4880ee	markItemSeen(itemKey: string): void
+-	open	AdeBranchPanel.vue:200	s	3d7910d0498a	open(url: string, e: MouseEvent, seenKey?: string): void
+-	intoNote	AdeBranchPanel.vue:252	s	12838768a02c	intoNote(i: Integration): string
+-	deployNote	AdeBranchPanel.vue:272	s	07c15f8f14fe	deployNote(d: Deployment): string
+-	AdeEstimateField	AdeEstimateField.vue:1	s	4bb104727aec	component AdeEstimateField
+-	split	AdeEstimateField.vue:23	s	80244d9fec07	split(est: string): { num: string; unit: 'h' | 'd' }
+-	commit	AdeEstimateField.vue:37	s	fef97987dcb0	commit(): void
+-	pickUnit	AdeEstimateField.vue:42	s	9593cc057fe8	pickUnit(next: 'h' | 'd'): void
+-	clear	AdeEstimateField.vue:47	s	15372ed6fbc9	clear(): void
+-	AdeMainBranches	AdeMainBranches.vue:1	s	ee759520f5ae	component AdeMainBranches
+-	onAddRepo	AdeMainBranches.vue:53	s	6b4de3a4d238	onAddRepo(id: string): Promise<void>
+-	AdeMainTab	AdeMainTab.vue:1	s	be3aa1760db3	component AdeMainTab
+-	write	AdeMainTab.vue:42	s	10b2a43f187d	write(patch: Partial<TaskPatch>): Promise<boolean>
+-	AdePanel	AdePanel.vue:1	s	6868304ea795	component AdePanel
+-	AdePanelForwardBar	AdePanelForwardBar.vue:1	s	32bd432c0af9	component AdePanelForwardBar
+-	badgeOf	AdePanelForwardBar.vue:33	s	aac39f281561	badgeOf(sessionId: string)
+-	forward	AdePanelForwardBar.vue:37	s	2d4c15472bbd	forward(): Promise<void>
+-	dismiss	AdePanelForwardBar.vue:49	s	e78c76cb9a81	dismiss(): Promise<void>
+-	AdePanelFrame	AdePanelFrame.vue:1	s	4f33bcb9ac54	component AdePanelFrame
+-	AdePanelPane	AdePanelPane.vue:1	s	662403826080	component AdePanelPane
+-	AdeRow	AdeRow.vue:1	s	73306d8b742d	component AdeRow
+-	AdeRowDetail	AdeRowDetail.vue:1	s	99b0affe3bc9	component AdeRowDetail
+-	AdeRunLog	AdeRunLog.vue:1	s	192a2913195f	component AdeRunLog
+-	toLine	AdeRunLog.vue:20	s	009147014cd9	toLine(c: LogChunk): LogLine
+-	AdeRunOutcome	AdeRunOutcome.vue:1	s	9b25e54de14d	component AdeRunOutcome
+-	copy	AdeRunOutcome.vue:104	s	d93247348530	copy(): void
+-	AdeRunSandboxBadge	AdeRunSandboxBadge.vue:1	s	947022c745f5	component AdeRunSandboxBadge
+-	shown	AdeRunSandboxBadge.vue:31	s	2f8eeb78bad7	shown(): boolean
+-	AdeSetupProgress	AdeSetupProgress.vue:1	s	8324db722dc5	component AdeSetupProgress
+-	onRetry	AdeSetupProgress.vue:30	s	87e4abe722b1	onRetry(): Promise<void>
+-	AdeStatusPicker	AdeStatusPicker.vue:1	s	6423d38e1c50	component AdeStatusPicker
+-	move	AdeStatusPicker.vue:36	s	c753c15c25e1	move(statusId: string): Promise<void>
+-	AdeStepBlock	AdeStepBlock.vue:1	s	d46aa886ef66	component AdeStepBlock
+-	moveTo	AdeStepBlock.vue:61	s	2b750872eddf	moveTo(stepId: string): void
+-	onMenu	AdeStepBlock.vue:66	s	8ccd205ca46c	onMenu(ev: MouseEvent): void
+-	reportRun	AdeStepBlock.vue:94	d	3cf693a782ec	reportRun(runId: string); A failed step that reported detail (reason, conflicted files, last git error) shows it.
+-	target	AdeStepBlock.vue:99	d	1dafbc524070	target(branchId: string): { repo: string; codeRepoId: string; name: string; named: boolean; }; Repo label per run target
+-	at	AdeStepBlock.vue:126	s	15dc9b178e1c	at(branchId: string): number
+-	heldRow	AdeStepBlock.vue:131	s	44e49ff6aa64	heldRow(rl: { run: { branchId: string }; note: string })
+-	stateLabel	AdeStepBlock.vue:141	s	f42e6779e2b3	stateLabel(s: StepBlock['state']): string
+-	glyphClass	AdeStepBlock.vue:157	s	bd7299d0ef49	glyphClass(state: string): string
+-	statusClass	AdeStepBlock.vue:164	s	8b62490f7b60	statusClass(state: string): string
+-	run	AdeStepBlock.vue:167	d	31c6ba8e7687	run( kind: 'approve' | 'retry' | 'resume', target: string, fn: () => Promise<unknown>, ): Promise<void>; The write runs
+-	onApprove	AdeStepBlock.vue:188	s	a883b690b1a8	onApprove(stepId: string): Promise<void>
+-	onRetry	AdeStepBlock.vue:192	s	4fe11dee4972	onRetry(runId: string): Promise<void>
+-	onResume	AdeStepBlock.vue:196	s	c7d828278561	onResume(runId: string): Promise<void>
+-	canTakeOver	AdeStepBlock.vue:201	s	0501fb7cbddd	canTakeOver(r: StepRun): boolean
+-	onReview	AdeStepBlock.vue:206	s	3f6682c9a90f	onReview(branchId: string): void
+-	logToggleLabel	AdeStepBlock.vue:210	s	dcab77acec34	logToggleLabel(runId: string): string
+-	AdeStepMover	AdeStepMover.vue:1	s	673c243f0e35	component AdeStepMover
+-	AdeTaskActions	AdeTaskActions.vue:1	s	215b14d9f3e8	component AdeTaskActions
+-	openMore	AdeTaskActions.vue:22	s	e8c7100e79e9	openMore(ev: MouseEvent): void
+-	openFilesWindow	AdeTaskActions.vue:38	s	32d84dc88cbf	openFilesWindow(ev: MouseEvent): void
+-	AdeTaskBranchForm	AdeTaskBranchForm.vue:1	s	7501b2e2adfd	component AdeTaskBranchForm
+-	submitBranch	AdeTaskBranchForm.vue:50	s	11002b769056	submitBranch(name: string, existing: boolean, discard = false): Promise<void>
+-	submitRepo	AdeTaskBranchForm.vue:71	s	36053fb91ff6	submitRepo(codeRepoId: string): Promise<void>
+-	AdeTaskBranchMenu	AdeTaskBranchMenu.vue:1	s	eaea4ed1b319	component AdeTaskBranchMenu
+-	openForm	AdeTaskBranchMenu.vue:91	s	40497addaa32	openForm(next: 'branch' | 'repo'): void
+-	remove	AdeTaskBranchMenu.vue:97	d	c81f124d4bd1	remove(what: 'branch' | 'repo'): void; A dirty row's item is the explicit discard; the server refuses rows dirtied after
+-	AdeTaskHeader	AdeTaskHeader.vue:1	s	a65f4bc647c6	component AdeTaskHeader
+-	AdeTaskPanel	AdeTaskPanel.vue:1	s	dc8b3ff7cde0	component AdeTaskPanel
+-	showSession	AdeTaskPanel.vue:77	s	bb9de48c2214	showSession(sessionId: string): void
+-	onRestore	AdeTaskPanel.vue:89	s	8eedec684148	onRestore(): Promise<void>
+-	AdeWorkflowBlock	AdeWorkflowBlock.vue:1	s	b0e48c428c52	component AdeWorkflowBlock
+-	pick	AdeWorkflowBlock.vue:31	s	cefb13cacdeb	pick(value: unknown): Promise<void>
+-	edit	AdeWorkflowBlock.vue:35	s	b4c783364334	edit(): void
+-	AdeWorktreeSetup	AdeWorktreeSetup.vue:1	s	08d8fa08634e	component AdeWorktreeSetup
+-	headerActions	headerActions.ts:36	s	7d6380d0650d	headerActions(i: HeaderInput): HeaderAction[]
+-	asHeader	headerActions.ts:50	s	c20ea8e9eee6	asHeader(a: RebaseAct): HeaderAction
+-	outcomeText	outcomeText.ts:5	s	9dcb81be8628	outcomeText(run: Run, title: string, state: string): string
+-	useEstimateWrite	useEstimateWrite.ts:7	d	26c15e64f602	useEstimateWrite(taskId: MaybeRefOrGetter<string>); Estimate write shared by the Task tab row and the plan card chip.
+-	save	useEstimateWrite.ts:10	s	edd902a34dcd	save(value: string): Promise<void>
+-	useOpenBranchPr	useOpenBranchPr.ts:6	s	aaf1f11afdae	useOpenBranchPr()
+-	open	useOpenBranchPr.ts:10	s	04f77d3dc2e6	open(taskId: string, branchId: string, url: string): void
+-	useStepMoves	useStepMoves.ts:7	s	a12696553df6	useStepMoves(card: MaybeRefOrGetter<CardModel>)
+-	move	useStepMoves.ts:26	s	cb2ae25f4330	move(toStepId: string): void
+-	lossCounts	useSwitchWorkflow.ts:7	s	b9fdd63a52d4	lossCounts(err: unknown): { runs: number; logs: number }
+-	useSwitchWorkflow	useSwitchWorkflow.ts:13	d	e8c3ba56dc6d	useSwitchWorkflow(); `switchTo` resolves false when the user declines the loss confirmation; any other failure throws.
+-	switchTo	useSwitchWorkflow.ts:24	s	f729fc901b2a	switchTo(taskId: string, workflowId: string): Promise<boolean>

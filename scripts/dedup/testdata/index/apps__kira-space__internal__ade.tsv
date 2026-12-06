@@ -1,0 +1,258 @@
+# dir apps/kira-space/internal/ade
+#f agentops.go eeb9e579f338
+#f agents_test.go 736bb2329b7b
+#f agenttools.go 4fe9ea815878
+#f agenttools_test.go 92c77481d9e9
+#f archive.go 0169e0cd63c4
+#f archived.go 76762b3cd24c
+#f artifacthost.go 826d4bf85dd1
+#f artifacthost_test.go 561c059a7190
+#f artifacts.go 8bf371f8bccb
+#f automation.go 42933a60093c
+#f base.go 931f781cd826
+#f board.go 06e23ed52ef0
+#f board_bench_test.go 6e99338cf2ec
+#f board_deadline.go 3484415dc4f7
+#f board_deadline_test.go 21dc41d8c19a
+#f board_facts.go 6151bb9971ce
+#f board_refresh_test.go 8fe2151f4f8a
+#f board_remote_test.go fdfea5c43a0b
+#f board_step_test.go 46988148ee80
+#f board_test.go feefd009a4f3
+#f board_writes.go 768010dee99d
+-	startAgentOp	agentops.go:18	d	9ad96b554ef2	startAgentOp(ctx context.Context, kind, taskID, command string) *oplog.Op; startAgentOp opens an agent op for taskID; a
+-	finishApprovalOp	agentops.go:27	d	88417f11bf09	finishApprovalOp(op *oplog.Op, v taskVerdict); finishApprovalOp ends an approval op from the user's verdict; partial app
+-	toolErr	agenttools.go:22	s	263dfb0455e0	toolErr(err error) error
+-	spaceCtx	agenttools.go:32	s	f4feac9400c1	spaceCtx(taskID string) (*taskCtx, error)
+-	spaceWritable	agenttools.go:43	s	6e3d2f9ec98c	spaceWritable(tc *taskCtx) error
+-	resolveRepoRef	agenttools.go:54	d	5990b48300f5	resolveRepoRef(ref string, cands []repoCandidate, kind string) (string, error); resolveRepoRef matches nickname, then na
+-	joinOrNone	agenttools.go:93	s	32dd880913d6	joinOrNone(s []string) string
+-	registeredCandidates	agenttools.go:100	s	b712815c0213	registeredCandidates() ([]repoCandidate, []model.AdeRepoConfig, error)
+-	taskCandidates	agenttools.go:112	s	010834ae80bf	taskCandidates(tc *taskCtx, cfgs []model.AdeRepoConfig) []repoCandidate
+-	setupInfoFrom	agenttools.go:130	s	f1c1bfee160b	setupInfoFrom(row *model.AdeWorktreeSetup, worktree string) agentmcp.SetupInfo
+-	worktreePath	agenttools.go:140	s	0def087fa35e	worktreePath(ctx context.Context, sb model.AdeTaskBranch) string
+-	spaceInfo	agenttools.go:147	d	9ad29ea59852	spaceInfo(ctx context.Context, tc *taskCtx, includeRegistered bool) (agentmcp.TaskInfo, error); spaceInfo builds the tas
+-	spaceInfoWith	agenttools.go:151	s	a1ee752b17e9	spaceInfoWith(ctx context.Context, tc *taskCtx, includeRegistered bool, cache *attachCache) (agentmcp.TaskInfo, error)
+-	DeclareRepos	agenttools.go:206	d	aa3b3159184d	DeclareRepos(ctx context.Context, taskID string, refs []string) (agentmcp.TaskInfo, error); DeclareRepos implements agen
+-	checkNewBranchName	agenttools.go:259	d	8b75a2bdea48	checkNewBranchName(ctx context.Context, rec model.CodeRepo, name string) (string, error); checkNewBranchName returns the
+-	branchNameRefusal	agenttools.go:268	d	032c2728606c	branchNameRefusal(ctx context.Context, rec model.CodeRepo, name string) (string, error); branchNameRefusal returns the r
+-	reservedBranchText	agenttools.go:292	d	e0974c483954	reservedBranchText(ctx context.Context, codeRepoID, name string) (string, error); reservedBranchText says why a branch n
+-	checkedOutName	agenttools.go:311	s	3a6a3ae12b1d	checkedOutName(head string) string
+-	setupDone	agenttools.go:320	d	ca3c2190c3a5	setupDone(branchID string) <-chan struct{}; setupDone returns the channel closing when the branch's live setup records i
+-	taskRow	agenttools.go:331	d	3a70303fb46f	taskRow(ctx context.Context, tc *taskCtx, cfgs []model.AdeRepoConfig, repo, branch, worktree string) (named *model.AdeTa
+-	findWorktreeRow	agenttools.go:356	d	33cb9b389207	findWorktreeRow(ctx context.Context, tc *taskCtx, worktree string) (found int, shown []string, err error); findWorktreeR
+-	checkWorktreeAgrees	agenttools.go:383	s	9776a8e1da0e	checkWorktreeAgrees(tc *taskCtx, cfgs []model.AdeRepoConfig, row *model.AdeTaskBranch, repo, branch, worktree string) er
+-	nonEmpty	agenttools.go:399	s	f34b40f3e762	nonEmpty(in []string) []string
+-	recentRuns	agenttools.go:417	s	8c52cf53aff8	recentRuns(taskID string, limit int) ([]recentRun, error)
+-	RunGit	agenttools.go:439	d	6f354850bb56	RunGit(ctx context.Context, dir string, argv []string) (string, int, error); RunGit runs one checked git command of the
+-	ListOperations	agenttools.go:455	d	dc9cfd95aae9	ListOperations(_ context.Context, taskID string) ([]agentmcp.OperationInfo, error); ListOperations implements agentmcp.S
+-	CancelOperation	agenttools.go:473	d	8d3d4213b4b7	CancelOperation(ctx context.Context, taskID, opID string) (agentmcp.CancelOperationResult, error); CancelOperation imple
+-	toolErrText	agenttools_test.go:14	s	80debd5732cc	toolErrText(t *testing.T, err error) string
+-	TestSpaceTools_declareIsAdditiveAndIdempotent	agenttools_test.go:23	s	26a1e400f2df	TestSpaceTools_declareIsAdditiveAndIdempotent(t *testing.T)
+-	branch	agenttools_test.go:57	s	3f9691f07c79	branch(t *testing.T, taskID, repo string) model.AdeTaskBranch
+-	TestSpaceTools_startRunCreatesNoBranch	agenttools_test.go:66	s	1d3e54d1459f	TestSpaceTools_startRunCreatesNoBranch(t *testing.T)
+-	linkedBranches	archive.go:27	s	ac69ac5dc287	linkedBranches(ctx context.Context, tc *taskCtx) ([]linkedBranch, error)
+-	linkedBranchOf	archive.go:43	d	2ab60b485612	linkedBranchOf(ctx context.Context, sb model.AdeTaskBranch) (linkedBranch, bool, error); linkedBranchOf reports the bran
+-	linkedBranchIn	archive.go:47	s	a542857719e9	linkedBranchIn(ctx context.Context, cache *attachCache, sb model.AdeTaskBranch) (linkedBranch, bool, error)
+-	ArchiveRisk	archive.go:72	s	8e32fd2bd7b5	ArchiveRisk(ctx context.Context, taskID string) (adewire.ArchiveRisk, error)
+-	branchRisk	archive.go:92	s	df2737f20482	branchRisk(ctx context.Context, lb linkedBranch) (adewire.BranchRisk, error)
+-	archiveTips	archive.go:133	d	0c8d797be77c	archiveTips(ctx context.Context, lb linkedBranch) (tip, mainTip string, hasMain bool, err error); archiveTips resolves t
+-	ArchiveTask	archive.go:149	s	165eb8d32258	ArchiveTask(ctx context.Context, taskID string, discardTokens map[string]string) error
+-	checkDiscard	archive.go:224	s	7e5c28a648d6	checkDiscard(ctx context.Context, lb linkedBranch, token string) error
+-	snapshotChangeRequests	archive.go:241	d	d3a0643a3eb2	snapshotChangeRequests(ctx context.Context, taskID string, rows []model.AdeTaskBranch); snapshotChangeRequests stores ea
+-	stopTaskWork	archive.go:266	s	9475c1e5a43f	stopTaskWork(tc *taskCtx) error
+-	closeTaskTerminals	archive.go:292	s	6e0d7beb4f9d	closeTaskTerminals(taskID string) error
+-	removeWorktree	archive.go:311	s	e834f1e512c5	removeWorktree(ctx context.Context, lb linkedBranch, discardToken string) error
+-	removeWorktreeLocked	archive.go:321	d	c1c07534922f	removeWorktreeLocked(ctx context.Context, lb linkedBranch, discardToken string) error; removeWorktreeLocked is removeWor
+-	ArchivedTask	archived.go:15	d	2fb13ac303bd	ArchivedTask(taskID string) (adewire.ArchivedTask, error); ArchivedTask returns the archived task and its branch rows, d
+-	RestoreTask	archived.go:54	d	92dcf0c80857	RestoreTask(ctx context.Context, taskID string) (adewire.Task, error); RestoreTask unarchives the task into Later; workt
+-	lastKind	artifacthost.go:31	s	7d2a47fc62d2	lastKind(repoID string) string
+-	setKind	artifacthost.go:37	s	8030906eee61	setKind(repoID, kind string)
+-	begin	artifacthost.go:56	d	abfa52a9eaee	begin(taskID string, job confirmJob) bool; begin claims the job; while one runs, job is kept dirty and false returned.
+-	end	artifacthost.go:71	d	94a355bd962a	end(taskID string) (confirmJob, bool); end releases the job or returns the call kept meanwhile; the job stays claimed.
+-	confirmArtifacts	artifacthost.go:89	d	5720c092584a	confirmArtifacts(sc ArtifactScope, set repoShareSet, facts *artifactFacts, servedArts []adewire.Artifact, servedGaps []a
+-	confirmOnce	artifacthost.go:101	s	eebb971500ce	confirmOnce(job confirmJob)
+-	sameShare	artifacthost.go:122	d	442e5b55c587	sameShare(a, b []adewire.Artifact, ag, bg []adewire.ArtifactGap) bool; sameShare compares repo shares, ignoring a deploy
+-	TestArtifactHostKeepsLatestCall	artifacthost_test.go:7	d	bf8df16f2fd0	TestArtifactHostKeepsLatestCall(t *testing.T); A call arriving during a task's confirm job is kept as the latest and han
+-	userArtifactKind	artifacts.go:37	d	c7f7c027b812	userArtifactKind(kind string) bool; userArtifactKind reports whether the user may file a stored row under kind: agent-re
+-	Name	artifacts.go:44	s	d493da8cb322	Name() string
+-	Artifacts	artifacts.go:45	s	018810d83777	Artifacts(ctx context.Context, s ArtifactScope) ([]adewire.Artifact, []adewire.ArtifactGap, error)
+-	builtinArtifactSources	artifacts.go:63	s	01e853de3cf3	builtinArtifactSources() []ArtifactSource
+-	TaskArtifacts	artifacts.go:69	d	5ad8f07e7be5	TaskArtifacts(ctx context.Context, taskID string) (adewire.ArtifactsResult, error); TaskArtifacts lists the task's artif
+-	taskArtifacts	artifacts.go:73	s	57510b9e40df	taskArtifacts(ctx context.Context, taskID string, quick bool) (adewire.ArtifactsResult, error)
+-	mergeArtifacts	artifacts.go:130	d	3704151d3631	mergeArtifacts(all []adewire.Artifact) []adewire.Artifact; mergeArtifacts dedups and sorts; among detected ones the firs
+-	artifactLess	artifacts.go:155	d	2d267e945331	artifactLess(out []adewire.Artifact) func(i, j int) bool; artifactLess is a total order independent of source completion
+-	artifactPass	artifacts.go:175	d	4e2f063be8de	artifactPass(a adewire.Artifact) int; artifactPass orders the merge: detected, then stored, then links found in notes, w
+-	artifactKey	artifacts.go:185	s	4b2883240bcb	artifactKey(a adewire.Artifact) string
+-	Name	artifacts.go:197	s	d9528400c0e1	Name() string
+-	Artifacts	artifacts.go:199	s	848634f347c0	Artifacts(_ context.Context, sc ArtifactScope) ([]adewire.Artifact, []adewire.ArtifactGap, error)
+-	Name	artifacts.go:217	s	5b93ce5e618d	Name() string
+-	Artifacts	artifacts.go:219	s	1aeed542f2f1	Artifacts(_ context.Context, sc ArtifactScope) ([]adewire.Artifact, []adewire.ArtifactGap, error)
+-	wireStoredArtifact	artifacts.go:231	s	ed406118155a	wireStoredArtifact(r model.AdeTaskArtifact) adewire.Artifact
+-	Name	artifacts.go:240	s	0da725da54f8	Name() string
+-	Artifacts	artifacts.go:242	s	10e17ab8bcdc	Artifacts(ctx context.Context, sc ArtifactScope) ([]adewire.Artifact, []adewire.ArtifactGap, error)
+-	repoShares	artifacts.go:267	d	2d0284e185f8	repoShares(ctx context.Context, sc ArtifactScope, set repoShareSet, facts *artifactFacts, resolve bool) ([]adewire.Artif
+-	artifactFacts	artifacts.go:306	d	575db1ec7ee6	artifactFacts(ctx context.Context, sc ArtifactScope) *artifactFacts; artifactFacts reads the rows' facts from the kept b
+-	factsOfBoard	artifacts.go:322	s	c2a61b85a5e2	factsOfBoard(board adewire.Board, rows []model.AdeTaskBranch, current bool) *artifactFacts
+-	branch	artifacts.go:336	s	a29c39e40d67	branch(id string) (adewire.Branch, bool)
+-	quickRepoArtifacts	artifacts.go:345	d	5014a9a4c053	quickRepoArtifacts(ctx context.Context, sc ArtifactScope, repoID, nick string, rows []model.AdeTaskBranch) []adewire.Art
+-	repoNicks	artifacts.go:384	s	d521b7ebdccb	repoNicks() (map[string]string, error)
+-	namedBranches	artifacts.go:396	s	eecb91c8f0e6	namedBranches(rows []model.AdeTaskBranch) []model.AdeTaskBranch
+-	repoArtifacts	artifacts.go:408	d	eade08bedcd7	repoArtifacts(ctx context.Context, sc ArtifactScope, repoID, nick string, rows []model.AdeTaskBranch, facts *artifactFac
+-	cachedRepoHost	artifacts.go:435	d	d1aa393a6949	cachedRepoHost(ctx context.Context, entry *gitsession.RepoEntry, named []model.AdeTaskBranch) (crs map[string]adewire.Ch
+-	repoShare	artifacts.go:460	d	48933c8092db	repoShare(sc ArtifactScope, nick string, named []model.AdeTaskBranch, in repoShareInput) ([]adewire.Artifact, []adewire.
+-	artifactBranchVisible	artifacts.go:511	d	4bd4613b84f4	artifactBranchVisible(sc ArtifactScope, r model.AdeTaskBranch) bool; artifactBranchVisible reports whether a row is a br
+-	deploymentArtifacts	artifacts.go:518	s	4fc5b083c5e3	deploymentArtifacts(wb adewire.Branch, nick string) []adewire.Artifact
+-	normalizeArtifact	artifacts.go:536	s	83cdadc7cad4	normalizeArtifact(in agentmcp.ArtifactInput) agentmcp.ArtifactInput
+-	storeCleanLocked	artifacts.go:550	d	faf14fb0ff74	storeCleanLocked(tc *taskCtx, source, stepID, runID, sessionID string, clean []agentmcp.ArtifactInput) ([]model.AdeTaskA
+-	ListArtifacts	artifacts.go:596	d	983ecbea850b	ListArtifacts(ctx context.Context, taskID string) (agentmcp.TaskArtifacts, error); ListArtifacts is the task's artifacts
+-	agentArtifacts	artifacts.go:604	s	295671fa9f33	agentArtifacts(res adewire.ArtifactsResult) agentmcp.TaskArtifacts
+-	pastedArtifactTitle	artifacts.go:619	d	5bb20b794283	pastedArtifactTitle(raw string) string; pastedArtifactTitle names a pasted link: the host link ref if a provider claims
+-	RemoveArtifact	artifacts.go:638	d	b061bccd7d0c	RemoveArtifact(_ context.Context, args adewire.RemoveArtifactArgs) error; RemoveArtifact deletes a stored artifact of a
+-	claimOn	automation.go:28	d	c9b020370867	claimOn(branchID string) string; claimOn names the automation holding the branch's worktree, "" when none.
+-	Tasks	automation.go:35	d	fce7f87f6b0f	Tasks() ([]scriptruns.TaskChoice, error); Tasks lists live tasks in board order (scriptruns.ADE).
+-	archived	automation.go:56	d	4a388f0019de	archived(taskID string) bool; archived reports whether the task is archived; a run sees it as deleted.
+-	Context	automation.go:62	d	880e5bebe403	Context(taskID, branchID string) (scriptruns.ADEContext, error); Context implements scriptruns.ADE.
+-	branchContext	automation.go:105	s	061e74578088	branchContext(tc *taskCtx, sb model.AdeTaskBranch, c *scriptruns.ADEContext) error
+-	adeVars	automation.go:143	s	e67963b71866	adeVars(tc *taskCtx, sb model.AdeTaskBranch, path string) map[string]string
+-	busyLocked	automation.go:155	d	fe5bb7b50970	busyLocked(sb model.AdeTaskBranch) (string, error); Task mutex held.
+-	Busy	automation.go:173	d	4bcb4cc4cd69	Busy(branchID string) string; Busy implements scriptruns.ADE.
+-	ClaimWorktree	automation.go:190	d	1a58b9b73af4	ClaimWorktree(ctx context.Context, branchID, script string) (func(), error); ClaimWorktree implements scriptruns.ADE; it
+-	releaseClaim	automation.go:217	s	ac43769af668	releaseClaim(sb model.AdeTaskBranch)
+-	Tools	automation.go:231	d	ec246424d501	Tools() agentmcp.SpaceTools; Tools implements scriptruns.ADE.
+-	launchAutomationHeld	automation.go:235	d	64122953fa11	launchAutomationHeld(); launchAutomationHeld launches step runs a smart script held at the last quit; no claim survives
+-	SandboxGit	automation.go:260	d	4ff2e1cd7257	SandboxGit() agentmcp.SandboxGit; SandboxGit serves state remote.fetch and branch.push to a sandboxed smart run.
+-	SandboxTarget	automation.go:263	d	2c3797e1fe8b	SandboxTarget(runID, branchID, worktree string) (func(), error); SandboxTarget points sandbox git tools at a branch's wo
+-	baseCtxFor	base.go:14	s	3718a32b1549	baseCtxFor(ctx context.Context, entry *gitsession.RepoEntry, codeRepoID string) (*boardCtx, error)
+-	display	base.go:58	s	bcc8b404f14e	display(mainName string) string
+-	resolveChoice	base.go:66	d	f365c0ff3e22	resolveChoice(sc *boardCtx, self *model.AdeTaskBranch, nick string, c adewire.BaseChoice) (baseTarget, error); resolveCh
+-	plannerChoice	base.go:90	s	277b258860fc	plannerChoice(sc *boardCtx, self *model.AdeTaskBranch, other model.AdeTaskBranch) (baseTarget, error)
+-	storedBase	base.go:110	d	ac610ff7b9c8	storedBase(ctx context.Context, codeRepoID, nick string, c adewire.BaseChoice) (base, baseBranchID string, err error); s
+-	repoNickOf	base.go:129	s	d93c2e61cbdc	repoNickOf(codeRepoID string) string
+-	SetBranchBase	base.go:144	d	4e5e45e4b923	SetBranchBase(ctx context.Context, args adewire.SetBranchBaseArgs) error; SetBranchBase changes the base of a branch not
+-	descendants	base.go:185	s	8e06ec458d72	descendants(byID map[string]model.AdeTaskBranch, id string) map[string]bool
+-	RepoBranches	base.go:197	d	118c565de96b	RepoBranches(ctx context.Context, args adewire.RepoBranchesArgs) (adewire.RepoBranches, error); RepoBranches lists the b
+-	refPresence	base.go:266	s	3df6ac19be71	refPresence(sc *boardCtx, short string) (local, remote bool)
+-	prompts	board.go:239	s	806f97806470	prompts() llmprompts.Source
+-	NewTaskBoard	board.go:247	d	8e61a1aa66c4	NewTaskBoard(deps TaskBoardDeps) *TaskBoard; NewTaskBoard builds the engine; Close releases it.
+-	track	board.go:278	d	cd5edc855d0f	track() bool; track registers a background task; false once Close ran.
+-	runTracked	board.go:289	d	5a5bdbc47dd1	runTracked(fn func()); runTracked runs fn on the caller's goroutine unless Close ran; Close waits for it.
+-	goTracked	board.go:298	d	dbe603a00bf6	goTracked(fn func()); goTracked runs fn in the background; Close waits for it.
+-	Close	board.go:309	d	9d5a03ba0d32	Close(); Close stops pending work and releases the Conn.
+-	handleEmit	board.go:338	s	c9e580480d95	handleEmit(method string, payload any)
+-	checkDone	board.go:356	d	0046ff174857	checkDone(repoID string); checkDone is the conflict checker's done hook; repoID may be a pairRepoID.
+-	scheduleBoard	board.go:362	d	cb7acd6d46b1	scheduleBoard(); scheduleBoard debounces board invalidations.
+-	scheduleBoardWith	board.go:365	d	c0b4cf066c15	scheduleBoardWith(ch adewire.BoardChangedEvent); scheduleBoardWith is scheduleBoard for a change of known scope; merged
+-	repoMutex	board.go:382	s	925c0b6d9680	repoMutex(codeRepoID string) *sync.Mutex
+-	cachesFor	board.go:393	s	3212870d497d	cachesFor(codeRepoID string) (*repoCaches, *rebaseCache)
+-	openRepo	board.go:406	d	2396ce752ea2	openRepo(ctx context.Context, codeRepoID string) (*gitsession.RepoEntry, error); openRepo opens the code repo's root on
+-	load	board.go:463	s	cbd75a5ae27f	load() (boardData, error)
+-	branchesByRepo	board.go:498	d	6406040977b2	branchesByRepo(branches []model.AdeTaskBranch) (ids []string, by map[string][]model.AdeTaskBranch); branchesByRepo group
+-	buildBoard	board.go:512	d	43809995faa6	buildBoard(ctx context.Context) (adewire.Board, error); buildBoard assembles the Board snapshot; a conflict-check miss r
+-	writeBoardMarks	board.go:567	d	affe1ad63e79	writeBoardMarks(w model.AdeBranchFactWrites, marks []model.AdeBranchMark); writeBoardMarks persists computed marks off t
+-	applyChecks	board.go:593	d	85395ba362a9	applyChecks(repoID string, res *repoResult); applyChecks fills each visible branch's conflict state from the checker, qu
+-	assemble	board.go:607	s	a9935af14343	assemble(d boardData, repoIDs []string, results map[string]*repoResult) adewire.Board
+-	toWireTask	board.go:677	s	355b9cefb0df	toWireTask(t model.AdeTask, branchIDs []string, runs []model.AdeRun, reviews map[string]model.AdeReview) adewire.Task
+-	indexRuns	board.go:702	d	2e4395957799	indexRuns(runs []model.AdeRun) (map[stepOnBranch][]int, map[string]*model.AdeRun); indexRuns builds once what wireTaskRu
+-	wireTaskRuns	board.go:723	s	18e472cdebae	wireTaskRuns(runs []model.AdeRun, branchIDs []string, reviews map[string]model.AdeReview, dst []adewire.Run) []adewire.R
+-	toWireRun	board.go:752	s	10fff0793cb9	toWireRun(r model.AdeRun) adewire.Run
+-	toWireHistory	board.go:762	s	78f54dbd1f50	toWireHistory(tasks []model.AdeTask, branches []model.AdeTaskBranch) []adewire.HistoryEntry
+-	ChangeRequests	board.go:793	d	557c17fbfea8	ChangeRequests(ctx context.Context) (adewire.ChangeRequestsResult, error); ChangeRequests resolves each created branch's
+-	resolveRepoHost	board.go:839	d	2cedb6894778	resolveRepoHost(ctx context.Context, entry *gitsession.RepoEntry, branches []model.AdeTaskBranch) (kind string, host *gi
+-	wireChangeRequest	board.go:885	d	88526f0f594e	wireChangeRequest(cr githost.ChangeRequest) adewire.ChangeRequest; wireChangeRequest is a live change request with the s
+-	Refresh	board.go:894	d	d4c20fbc60f7	Refresh(ctx context.Context, codeRepoIDs []string) (adewire.RefreshResult, error); Refresh fetches repos (none: every li
+-	WaitRefreshTails	board.go:938	d	9bff4e0dc113	WaitRefreshTails(); WaitRefreshTails blocks until every Refresh tail has finished and pushed the board.
+-	markTails	board.go:947	d	7d751db15db3	markTails(tails []refreshTailJob, delta int); markTails adds delta to the running-tail count of every repo with a tail.
+-	tailRunningFor	board.go:960	s	91e2345e9754	tailRunningFor(codeRepoID string) bool
+-	runRefreshTails	board.go:966	s	6b6e83c6d2a5	runRefreshTails(tails []refreshTailJob)
+-	refreshFailure	board.go:981	s	2d7b66ba493d	refreshFailure(id string, err error) adewire.RepoRefresh
+-	refreshRepo	board.go:996	d	685690779f59	refreshRepo(ctx context.Context, id string) (out adewire.RepoRefresh, tail func(context.Context)); refreshRepo fetches a
+-	refreshFetch	board.go:1041	d	1b856b4adead	refreshFetch(ctx context.Context, id string, out *adewire.RepoRefresh) (*refreshFetched, *adewire.RepoRefresh); refreshF
+-	refreshTail	board.go:1090	d	3a46cc66d0dd	refreshTail(ctx context.Context, id string, entry *gitsession.RepoEntry, mine []model.AdeTaskBranch, facts *repoResult);
+-	remoteOpError	board.go:1110	s	359af8cf0f05	remoteOpError(e *gitsession.RemoteOpError) *adewire.RemoteOpError
+-	checkPrMerges	board.go:1118	d	1924eb10581f	checkPrMerges(ctx context.Context, entry *gitsession.RepoEntry, branches []model.AdeTaskBranch, facts *repoResult) map[s
+-	countBranchRefsChanged	board.go:1159	d	7928608bd027	countBranchRefsChanged(ctx context.Context, entry *gitsession.RepoEntry, branches []model.AdeTaskBranch, beforeTips map[
+-	ForcePush	board.go:1188	d	11ae81d0590f	ForcePush(ctx context.Context, branchID string) (adewire.ForcePushResult, error); ForcePush pushes one created branch wi
+-	forcePush	board.go:1192	s	3d8814cdd96b	forcePush(ctx context.Context, branchID string) (adewire.ForcePushResult, error)
+-	lastFetchAt	board.go:1235	d	adbba40beb42	lastFetchAt(entry *gitsession.RepoEntry) *int64; lastFetchAt reads the worktree's own FETCH_HEAD; git writes it per link
+-	applyParents	board.go:1245	d	515be968b030	applyParents(tasks []adewire.Task); applyParents names each child's orchestrator and archived state, even if the parent
+-	Start	board_bench_test.go:20	s	1800542fd024	Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error)
+-	BenchmarkBoardWarm	board_bench_test.go:27	d	bf75057089cb	BenchmarkBoardWarm(b *testing.B); BenchmarkBoardWarm builds the board after an invalidation: one repo, 10 branches, 3 ta
+-	BenchmarkBoardHit	board_bench_test.go:30	d	57d9bde71ecb	BenchmarkBoardHit(b *testing.B); BenchmarkBoardHit reads the same board with no invalidation.
+-	benchBoard	board_bench_test.go:32	s	bbf511e20664	benchBoard(b *testing.B, invalidate bool)
+-	repoMoved	board_deadline.go:54	d	ba3b96a785c8	repoMoved(id string); repoMoved records a change that can alter one repo's facts; call it before the board invalidation
+-	allReposMoved	board_deadline.go:64	s	0aac13c70388	allReposMoved()
+-	movedOf	board_deadline.go:71	s	3691e34e75bb	movedOf(id string) uint64
+-	rowHash	board_deadline.go:73	s	7f3a1def93cb	rowHash(sb model.AdeTaskBranch) string
+-	rowsSig	board_deadline.go:77	s	7119fd47bbfc	rowsSig(rows []model.AdeTaskBranch, setups map[string]model.AdeWorktreeSetup) (string, map[string]string)
+-	earlier	board_deadline.go:91	s	8930686ff63b	earlier(a, b time.Time) time.Time
+-	cloneRepoResult	board_deadline.go:98	s	f40e065136a0	cloneRepoResult(r *repoResult) *repoResult
+-	repoFactsDeadlined	board_deadline.go:110	d	f9568e369d15	repoFactsDeadlined(ctx context.Context, id string, rows []model.AdeTaskBranch, setups map[string]model.AdeWorktreeSetup,
+-	startFacts	board_deadline.go:182	d	b43a5faa36fe	startFacts(id string, fl *repoFlight, seq uint64, per map[string]string, rows []model.AdeTaskBranch, setups map[string]m
+-	overlayFacts	board_deadline.go:218	d	f3f826f5d5bb	overlayFacts(last *repoLast, rows []model.AdeTaskBranch, per map[string]string, setups map[string]model.AdeWorktreeSetup
+-	repoUpdating	board_deadline_test.go:14	s	beddc4cf1a08	repoUpdating(t *testing.T, h *boardHarness, id string) (bool, string)
+-	boardQuiet	board_deadline_test.go:30	d	5855bd9a7e98	boardQuiet(b *TaskBoard) bool; boardQuiet: no debounced invalidation or push is pending.
+-	settleBoard	board_deadline_test.go:42	d	75076b4e000d	settleBoard(t *testing.T, h *boardHarness); settleBoard waits until background sources stop moving the board gen, so a l
+-	TestBoardFacts_deadlineShowsLastGoodThenLands	board_deadline_test.go:61	d	e1dbd1f58729	TestBoardFacts_deadlineShowsLastGoodThenLands(t *testing.T); A facts build held past the deadline shows last good facts
+-	TestBoardFacts_staleFlightResultIsNotReused	board_deadline_test.go:118	d	3931ddeaa210	TestBoardFacts_staleFlightResultIsNotReused(t *testing.T); A flight joined by a newer-counter build predates a change: i
+-	TestBoardFacts_twoStalledReposSettle	board_deadline_test.go:167	d	3c5817d7e374	TestBoardFacts_twoStalledReposSettle(t *testing.T); Two repos whose facts both outlast the deadline land close together.
+-	zeroBranch	board_facts.go:35	s	03fbd031ed20	zeroBranch(sb model.AdeTaskBranch, base string, setup *adewire.WorktreeSetup) adewire.Branch
+-	toWireSetup	board_facts.go:44	s	57f842729534	toWireSetup(s model.AdeWorktreeSetup) *adewire.WorktreeSetup
+-	ownerOf	board_facts.go:77	s	228966c0077b	ownerOf(row porcelain.InventoryRef) string
+-	resolveBase	board_facts.go:106	d	69df61d7a15a	resolveBase(sb model.AdeTaskBranch) baseRef; resolveBase is the one base rule: live planner parent by id, main, another
+-	plannerRef	board_facts.go:132	s	d034e06531bd	plannerRef(other model.AdeTaskBranch) (baseRef, bool)
+-	loadBoardShared	board_facts.go:161	s	978b4e5639db	loadBoardShared(live []model.AdeTaskBranch) (*boardShared, error)
+-	repoFacts	board_facts.go:181	d	78bb0becf98b	repoFacts(ctx context.Context, codeRepoID string, branches []model.AdeTaskBranch, setups map[string]model.AdeWorktreeSet
+-	repoFactsWith	board_facts.go:185	s	6a501445c847	repoFactsWith(ctx context.Context, codeRepoID string, branches []model.AdeTaskBranch, setups map[string]model.AdeWorktre
+-	collectRepo	board_facts.go:218	s	ffea5e6ea96c	collectRepo(ctx context.Context, entry *gitsession.RepoEntry, codeRepoID string, branches []model.AdeTaskBranch, setupOf
+-	nonNil	board_facts.go:317	s	aace59a45c86	nonNil(s []string) []string
+-	computeBranch	board_facts.go:324	s	96cbc4a24796	computeBranch(ctx context.Context, sc *boardCtx, sb model.AdeTaskBranch, rebaseC *rebaseCache, setup *adewire.WorktreeSe
+-	mergedFacts	board_facts.go:408	d	d5f6efc02885	mergedFacts(sb model.AdeTaskBranch, row porcelain.InventoryRef, depth int, ownCommits, baseOK bool, wb *adewire.Branch,;
+-	fillUpstream	board_facts.go:439	s	f286d8ae2ce2	fillUpstream(ctx context.Context, wb *adewire.Branch, sb model.AdeTaskBranch, row porcelain.InventoryRef) error
+-	recordedMerge	board_facts.go:453	d	eb035b37e8b4	recordedMerge(sc *boardCtx, sb model.AdeTaskBranch) bool; recordedMerge reports whether the stored merge of sb holds at
+-	mainDepth	board_facts.go:461	s	927fb44da71a	mainDepth(ctx context.Context, sb model.AdeTaskBranch, row porcelain.InventoryRef, baseAhead int) (int, error)
+-	loadFacts	board_facts.go:472	s	f87610a27d45	loadFacts(sc *boardCtx, branches []model.AdeTaskBranch, shared *boardShared) error
+-	loadOwners	board_facts.go:505	s	a3d3a15bc6c9	loadOwners(sc *boardCtx, shared *boardShared) error
+-	putByName	board_facts.go:538	d	243fcff9f601	putByName(m map[string]model.AdeTaskBranch, sb model.AdeTaskBranch); putByName indexes sb by name; an owner row wins ove
+-	branchMissing	board_facts.go:550	d	4ac6b8ff2a28	branchMissing(sc *boardCtx, sb model.AdeTaskBranch, resolved bool) bool; branchMissing: the row's own worktree has no br
+-	fillAttach	board_facts.go:562	d	edc7247a508a	fillAttach(sc *boardCtx, wb *adewire.Branch, sb model.AdeTaskBranch, holder string); fillAttach sets the row's worktree
+-	fetchStamp	board_refresh_test.go:14	s	b33d52439adb	fetchStamp(t *testing.T, h *boardHarness, repoID string) int64
+-	TestTaskBoard_RefreshAllFetchesEveryBoardRepo	board_refresh_test.go:28	s	29dabe56ae4e	TestTaskBoard_RefreshAllFetchesEveryBoardRepo(t *testing.T)
+-	TestTaskBoard_RefreshNamedRepoWithoutLiveBranches	board_refresh_test.go:64	s	377336931501	TestTaskBoard_RefreshNamedRepoWithoutLiveBranches(t *testing.T)
+-	repoState	board_refresh_test.go:78	s	6342b0e31def	repoState(t *testing.T, h *boardHarness, repoID string) (remote string, fetched *int64)
+-	TestTaskBoard_RefreshWithDefaultGitPathSetting	board_refresh_test.go:93	s	738a6e96a8e8	TestTaskBoard_RefreshWithDefaultGitPathSetting(t *testing.T)
+-	TestTaskBoard_RefreshWithoutRemoteIsNotAnError	board_refresh_test.go:121	s	447af392a464	TestTaskBoard_RefreshWithoutRemoteIsNotAnError(t *testing.T)
+-	TestTaskBoard_LinkedWorktreeRootShowsFetch	board_refresh_test.go:151	s	7adefce56d32	TestTaskBoard_LinkedWorktreeRootShowsFetch(t *testing.T)
+-	TestTaskBoard_RefreshFetchesMovedReviewBranch	board_remote_test.go:8	s	1c55265af9a9	TestTaskBoard_RefreshFetchesMovedReviewBranch(t *testing.T)
+-	TestTaskBoard_ForcePushSucceedsAndRejectsStaleLease	board_remote_test.go:48	s	47d658a9312c	TestTaskBoard_ForcePushSucceedsAndRejectsStaleLease(t *testing.T)
+-	TestRunEngine_SetTaskStepMovesBothWaysAndGuardsLiveRuns	board_step_test.go:11	s	6cc1677bf223	TestRunEngine_SetTaskStepMovesBothWaysAndGuardsLiveRuns(t *testing.T)
+-	TestRunEngine_StartedTaskKeepsItsWorkflowAfterAnEdit	board_step_test.go:42	s	b98ce4015b3b	TestRunEngine_StartedTaskKeepsItsWorkflowAfterAnEdit(t *testing.T)
+-	newBoardHarness	board_test.go:38	s	080fe604e4f3	newBoardHarness(t testing.TB) *boardHarness
+-	newBoardHarnessWith	board_test.go:40	s	6b07ecc8c60a	newBoardHarnessWith(t testing.TB, wrap func(gitclient.Runner) gitclient.Runner) *boardHarness
+-	onBoard	board_test.go:78	s	bd52afa59d38	onBoard(ev adewire.BoardChangedEvent)
+-	pushed	board_test.go:85	s	b6d587551c4f	pushed() []adewire.BoardChangedEvent
+-	setRepoFile	board_test.go:91	s	076e3f69602e	setRepoFile(id string, edit func(*repocfg.File))
+-	addRepo	board_test.go:100	s	e67d62c6f3ce	addRepo(id, root string)
+-	addTask	board_test.go:113	s	137d72498ebb	addTask(id, kind string, specs ...branchSpec)
+-	boardBranch	board_test.go:127	s	d7fbf4f6859e	boardBranch(t testing.TB, b adewire.Board, id string) adewire.Branch
+-	commitFile	board_test.go:138	s	70ba9de02a50	commitFile(t testing.TB, dir, name, content, msg string)
+-	TestTaskBoard_snapshotAssembly	board_test.go:145	s	6e22e7613504	TestTaskBoard_snapshotAssembly(t *testing.T)
+-	TestTaskBoard_notCreatedAndTooOldGit	board_test.go:271	s	e3eee42ae1ab	TestTaskBoard_notCreatedAndTooOldGit(t *testing.T)
+-	addRepoFromPath	board_test.go:304	s	46a3d6c3bd85	addRepoFromPath(id, root string)
+-	invalid	board_writes.go:36	s	afa96a264b09	invalid(format string, args ...any) error
+-	trimInvalid	board_writes.go:40	s	bdc88e34bbe4	trimInvalid(err error) string
+-	wireTask	board_writes.go:44	s	2f4b99ef9caa	wireTask(t model.AdeTask) (adewire.Task, error)
+-	firstStepID	board_writes.go:76	s	772dfe13bc05	firstStepID(wf adewire.Workflow) string
+-	requireRepos	board_writes.go:83	s	4e8fa82d5c71	requireRepos(ids []string) error
+-	mainShortName	board_writes.go:101	s	425633bafc59	mainShortName(ctx context.Context, codeRepoID string) string
+-	jiraFields	board_writes.go:114	s	49665f1b5334	jiraFields(j *adewire.Jira) (key, url string)
+-	buildNewTask	board_writes.go:127	s	e3830e49034f	buildNewTask(ctx context.Context, args adewire.CreateTaskArgs, kind, parentID string) (newTask, error)
+-	CreateTask	board_writes.go:176	d	9697973a7676	CreateTask(ctx context.Context, args adewire.CreateTaskArgs) (adewire.Task, error); CreateTask creates a task with one n
+-	UpdateTask	board_writes.go:206	d	c0b06d65f726	UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs) (adewire.Task, error); UpdateTask applies a patch; a review
+-	AddTaskRepo	board_writes.go:263	s	fdf609e0c324	AddTaskRepo(ctx context.Context, args adewire.AddTaskRepoArgs) (adewire.Branch, error)
+-	CandidateBranches	board_writes.go:287	d	b755fe7a233a	CandidateBranches(ctx context.Context, codeRepoID string) (adewire.CandidateBranchesResult, error); CandidateBranches li
+-	repoCandidates	board_writes.go:332	s	007ed789e974	repoCandidates(ctx context.Context, codeRepoID string, taken map[string]bool) ([]adewire.CandidateBranch, error)
+-	AddExistingBranch	board_writes.go:368	d	8005bff7deeb	AddExistingBranch(ctx context.Context, args adewire.AddExistingBranchArgs) (adewire.AddExistingBranchResult, error); Add
+-	addExistingBranch	board_writes.go:374	s	a8133685287b	addExistingBranch(ctx context.Context, args adewire.AddExistingBranchArgs) (adewire.AddExistingBranchResult, error)
+-	prepareAttached	board_writes.go:388	d	1ae9d784ac9e	prepareAttached(ctx context.Context, sb model.AdeTaskBranch); prepareAttached gives an attached branch its worktree and
+-	resolveExisting	board_writes.go:424	d	b42ca02cfdf8	resolveExisting(ctx context.Context, codeRepoID, name, taskKind string, forceReview bool) (existingBranch, error); resol

@@ -1,0 +1,33 @@
+# dir apps/kira-space/internal/filehandlers
+#f filehandlers.go f9e4f947cf0f
+#f registry_darwin.go 5aabf60cbcf9
+#f registry_other.go 8acdbeb788ea
+-	Supported	filehandlers.go:23	s	bf16c2826eee	Supported() bool
+-	Resolve	filehandlers.go:25	s	74aa82351e91	Resolve(ext string) (uti string, dynamic bool)
+-	Default	filehandlers.go:26	s	06873cf5ef96	Default(uti string) (App, error)
+-	SetDefault	filehandlers.go:27	s	e7de10903a0a	SetDefault(uti, appPath string) error
+-	Self	filehandlers.go:28	s	541a71f9db71	Self() App
+-	Supported	filehandlers.go:33	s	e24168fa9d7c	Supported() bool
+-	Resolve	filehandlers.go:34	s	02e3b808975f	Resolve(string) (string, bool)
+-	Default	filehandlers.go:35	s	10dba72d3226	Default(string) (App, error)
+-	SetDefault	filehandlers.go:36	s	0deb675259bb	SetDefault(string, string) error
+-	Self	filehandlers.go:37	s	6be5178a7dd5	Self() App
+-	Get	filehandlers.go:73	s	aec9ec22272a	Get(ext string) (appPath string, ok bool, err error)
+-	Put	filehandlers.go:74	s	9a6d0179c45d	Put(ext, appPath, bundleID string) error
+-	Delete	filehandlers.go:75	s	18a1ba8f3e39	Delete(ext string) error
+-	isSelf	filehandlers.go:83	s	c40d3b72805c	isSelf(self, app App) bool
+-	Status	filehandlers.go:93	s	52442f57120a	Status() (StatusResult, error)
+-	Set	filehandlers.go:125	d	83855640c74c	Set(args SetArgs) (SetResult, error); Set makes Kira Space (on) or the saved app (off) the default; an extension that ca
+-	utiIndex	filehandlers.go:153	d	f883c87c6715	utiIndex() map[string]string; utiIndex resolves the vocabulary once per call, leaving out dynamic extensions.
+-	sharing	filehandlers.go:165	d	4199ed371f7f	sharing(idx map[string]string, ext, uti string) []string; sharing returns every extension resolving to uti, ext included
+-	turnOn	filehandlers.go:176	s	d0e263b1e53c	turnOn(self App, idx map[string]string, exts []string) error
+-	turnOff	filehandlers.go:219	d	c1ad65130435	turnOff(self App, idx map[string]string, ext string) (bool, error); turnOff reports whether ext is off Kira Space afterw
+-	deleteRows	filehandlers.go:254	s	7c758c6d8ba5	deleteRows(exts []string) error
+-	NewRegistry	registry_darwin.go:111	d	d7fbb0db3045	NewRegistry() Registry; NewRegistry is the platform Registry.
+-	Supported	registry_darwin.go:113	s	dcd3d6f4160f	Supported() bool
+-	goString	registry_darwin.go:115	s	9711ae95b86e	goString(p *C.char) string
+-	Resolve	registry_darwin.go:123	s	9aaafa3b6297	Resolve(ext string) (string, bool)
+-	Default	registry_darwin.go:131	s	0df8da71ba44	Default(uti string) (App, error)
+-	SetDefault	registry_darwin.go:141	s	febd0ac285bd	SetDefault(uti, appPath string) error
+-	Self	registry_darwin.go:158	s	da12fbfad314	Self() App
+-	NewRegistry	registry_other.go:6	d	75a4f7091768	NewRegistry() Registry; NewRegistry is the platform Registry: no default-app control outside the macOS app.

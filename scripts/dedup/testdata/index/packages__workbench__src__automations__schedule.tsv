@@ -1,0 +1,26 @@
+# dir packages/workbench/src/automations/schedule
+#f ScheduleConfirmDialog.vue fe82b173b7fd
+#f ScheduleConfirmHost.vue 306cd802eabe
+#f ScheduleConfirmPrompt.vue 9a6ddefb1a18
+#f ScheduleTargetDialog.vue 772dd4dc2af2
+#f ScriptScheduleLine.vue 82296c569444
+#f confirmDialog.ts f47b9149fe14
+#f scheduleQueries.ts 76f7c314a2c1
+#f scheduleText.ts 63551c6e531b
+-	ScheduleConfirmDialog	ScheduleConfirmDialog.vue:1	s	6b3ac494dbc8	component ScheduleConfirmDialog
+-	run	ScheduleConfirmDialog.vue:120	s	15ee533c32f1	run(): Promise<void>
+-	declineOrClose	ScheduleConfirmDialog.vue:126	s	e58686cd15fc	declineOrClose(): void
+-	onChord	ScheduleConfirmDialog.vue:135	s	9d35c09fed07	onChord(event: KeyboardEvent): void
+-	ScheduleConfirmHost	ScheduleConfirmHost.vue:1	s	c11591f17443	component ScheduleConfirmHost
+-	ScheduleConfirmPrompt	ScheduleConfirmPrompt.vue:1	s	2a5b711c5b4f	component ScheduleConfirmPrompt
+-	ScheduleTargetDialog	ScheduleTargetDialog.vue:1	s	8fac541b9f28	component ScheduleTargetDialog
+-	save	ScheduleTargetDialog.vue:48	s	38137c369d6f	save(): Promise<void>
+-	ScriptScheduleLine	ScriptScheduleLine.vue:1	s	ef102086549a	component ScriptScheduleLine
+-	useScheduleConfirmStore	confirmDialog.ts:10	d	d7d87bf8fcbd	useScheduleConfirmStore= defineStore('scheduleConfirm', () => { const request = ref<ScheduleConfirmRequest | null>(null)
+-	openNow	confirmDialog.ts:13	s	b65499f93738	openNow(scriptId: string): void
+-	close	confirmDialog.ts:17	s	f9830eaca546	close(): void
+-	useNextFires	scheduleQueries.ts:9	d	41f8eb3dc6bb	useNextFires( cron: MaybeRefOrGetter<string>, timezone: MaybeRefOrGetter<string>, count: number, enabled: MaybeRefOrGett
+-	schedulePresets	scheduleText.ts:5	s	fd855539d562	schedulePresets(): readonly { label: string; cron: string }[]
+-	timezones	scheduleText.ts:17	d	db9d1a3d8c64	timezones(): string[]; Every IANA zone the runtime knows, with UTC first.
+-	newSchedule	scheduleText.ts:27	s	d58449954497	newSchedule(): ScriptSchedule
+-	clockText	scheduleText.ts:41	d	1f8e14f7f52a	clockText(ms: number, timezone: string): string; "09:00" in the zone, for a row's `next` text.

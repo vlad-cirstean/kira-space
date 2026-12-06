@@ -1,0 +1,147 @@
+# dir apps/kira-space/internal/adapters/sqlite
+#f adapter.go 6bc3add11e83
+#f authmatrix_test.go 4abac117775e
+#f caps.go c7129c5496f4
+#f catalog.go 40f63bc3e834
+#f catalog_internal_test.go 33486b77e773
+#f client.go 3fad009fbbf0
+#f console.go 7c1058f571e2
+#f definition.go 064d6568cdb9
+#f dsn_internal_test.go 5d117dadba74
+#f errors.go 48feb9cb6804
+#f mutate.go 524978ce6863
+#f mutate_internal_test.go 2c72ed57146c
+#f query.go 3cb28a6f58c9
+#f query_internal_test.go 3b8e51551cbd
+#f read.go be8a174d20cc
+#f referenced_by_internal_test.go c45fbb155325
+#f sqlite_test.go 9f3271337d7f
+#f tablerefs.go 32708cfd1bc2
+#f tablerefs_parse_test.go 60950077c207
+-	init	adapter.go:15	s	5385b730ea7f	init()
+-	Ping	adapter.go:49	d	10dfdccdec49	Ping(ctx context.Context) error; Ping is adapters.Pinger; an open handle survives an unlinked file, so the file check fa
+-	Kind	adapter.go:67	s	7cca3c19a7e2	Kind() string
+-	Caps	adapter.go:68	s	4efff7c23981	Caps() adapters.Caps
+-	setConnected	adapter.go:71	d	7c9c884dfc5a	setConnected(db *sql.DB, file string, readOnly bool); setConnected is Connect's own locked write of db/file/readOnly tog
+-	beginOp	adapter.go:79	d	e5b7bfbec166	beginOp() bool; beginOp registers one runOnConn goroutine against inFlight, or refuses once Disconnect started.
+-	clearConnected	adapter.go:90	d	05d3ac6d4dee	clearConnected(); clearConnected is Disconnect's own locked write.
+-	Connect	adapter.go:95	d	8ed9df8b8578	Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *adapters.OpCtx) (adapters.ConnectInfo, error); Conn
+-	connectError	adapter.go:157	d	b5f6924bc805	connectError(ctx context.Context, err error) error; connectError reports a cancelled Connect as E_CANCELLED, not whateve
+-	Disconnect	adapter.go:165	d	a5da47b14667	Disconnect(ctx context.Context) error; Disconnect closes the connection.
+-	runOnConn	adapter.go:203	d	939152a09810	runOnConn(ctx context.Context, a *Adapter, opID string, fn func(context.Context, *sql.Conn) (T, error)) (T, error); runO
+-	Cancel	adapter.go:251	d	ed21a6b5b812	Cancel(_ context.Context, opID string) (bool, error); Cancel interrupts a running statement (sqlite3_interrupt), which i
+-	Children	adapter.go:264	d	f543fd307b07	Children(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (adapters.TreeChildren, error); Children lists on
+-	Describe	adapter.go:302	d	1c24e01a3220	Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error); Describe returns colum
+-	SchemaColumns	adapter.go:348	d	51f9ac7c51f9	SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error); SchemaColu
+-	Definition	adapter.go:361	d	56257d938a25	Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error); Definition ret
+-	Read	adapter.go:374	d	9ff5f4f4f04e	Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error); Read returns one page of row
+-	Count	adapter.go:398	d	281c84e6ea69	Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error); Count returns a
+-	Preview	adapter.go:420	d	a2e22a81e0c5	Preview(plan model.MutationPlan) ([]string, error); Preview renders the mutation without executing.
+-	Mutate	adapter.go:425	d	113fcffa57e1	Mutate(ctx context.Context, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error); Mutate commits t
+-	Execute	adapter.go:432	d	1d076e6648f4	Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error); Execute runs the consol
+-	DownloadObject	adapter.go:441	d	0d1b69fc8402	DownloadObject(context.Context, model.ObjectDownloadRequest, *adapters.OpCtx) (model.ObjectTransferResult, error); Downl
+-	KeyTypes	adapter.go:446	d	772124e6b67f	KeyTypes(context.Context, []model.NodePath, *adapters.OpCtx) ([]string, error); KeyTypes is unreachable: Caps.KeyTypes i
+-	TestSqlite_AuthMatrix	authmatrix_test.go:15	s	5a57b28c880b	TestSqlite_AuthMatrix(t *testing.T)
+-	execFor	catalog.go:21	d	c3651343acc0	execFor(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx) QueryExecutor; execFor binds one conn/op pair; ctx is t
+-	listDatabases	catalog.go:35	d	b081d6bd45d7	listDatabases(exec QueryExecutor) ([]model.TreeNode, error); listDatabases lists the tree's one "schema" level from `PRA
+-	relevantTables	catalog.go:69	d	259488336e8b	relevantTables(exec QueryExecutor, schema string) ([]tableListRow, error); relevantTables lists tree tables, hiding FTS5
+-	statsQueryFailed	catalog.go:88	d	12251e283545	statsQueryFailed(err error) bool; statsQueryFailed reports the never-ANALYZEd case: no sqlite_stat1 table, so the fixed
+-	loadRowEstimates	catalog.go:95	d	61b8dcdabd5d	loadRowEstimates(exec QueryExecutor) (map[string]int64, error); loadRowEstimates fetches estimates in bulk; the max acro
+-	getRowEstimateFor	catalog.go:122	d	a1da4b7e27dc	getRowEstimateFor(exec QueryExecutor, table string) (*int, error); getRowEstimateFor is describe's single-table loadRowE
+-	listTablesAndViews	catalog.go:152	d	85d9daa30b9d	listTablesAndViews(exec QueryExecutor, schema string) ([]model.TreeNode, error); listTablesAndViews lists a database's t
+-	scanXInfoRow	catalog.go:210	s	f87d5936f532	scanXInfoRow(r *sql.Rows) (tableXInfoRow, error)
+-	listColumns	catalog.go:220	d	4154f0f38917	listColumns(exec QueryExecutor, schema, table string) ([]model.ColumnMeta, []tableXInfoRow, error); listColumns uses `ta
+-	listSchemaColumns	catalog.go:252	d	3a74f0249c5c	listSchemaColumns(exec QueryExecutor, schema string) ([]model.RelationColumns, error); listSchemaColumns widens listColu
+-	primaryKeyFromColumns	catalog.go:315	d	31d9ecebea59	primaryKeyFromColumns(columns []model.ColumnMeta, raw []tableXInfoRow) []string; primaryKeyFromColumns reads table_xinfo
+-	pkIsKeysetEligible	catalog.go:341	d	f953cf0195bb	pkIsKeysetEligible(primaryKey []string, columns []model.ColumnMeta, withoutRowid bool) bool; pkIsKeysetEligible reports
+-	listIndexes	catalog.go:371	d	cd3155619c43	listIndexes(exec QueryExecutor, schema, table string) ([]model.IndexMeta, error); listIndexes passes schema as each prag
+-	fetchForeignKeyList	catalog.go:432	d	4917fb408a9b	fetchForeignKeyList(exec QueryExecutor, schema, table string) ([]foreignKeyListRow, error); fetchForeignKeyList passes s
+-	synthesizeFkName	catalog.go:447	d	082b13259542	synthesizeFkName(table, firstColumn string) string; synthesizeFkName names a foreign key: `foreign_key_list` never repor
+-	groupByID	catalog.go:451	s	df44971ca03c	groupByID(rows []foreignKeyListRow) [][]foreignKeyListRow
+-	listForeignKeys	catalog.go:470	d	60434d0c1840	listForeignKeys(exec QueryExecutor, schema, table string) ([]model.ForeignKeyMeta, error); listForeignKeys lists outboun
+-	fetchReferencingForeignKeys	catalog.go:506	d	4430d530e4f7	fetchReferencingForeignKeys(exec QueryExecutor, schema, target string) ([]referencingFKRow, error); fetchReferencingFore
+-	listReferencedBy	catalog.go:525	d	fc8e9106a2c4	listReferencedBy(exec QueryExecutor, schema, table string, allTables []string) ([]model.ForeignKeyMeta, error); listRefe
+-	listAllTableNames	catalog.go:579	s	56d6ae000af4	listAllTableNames(exec QueryExecutor, schema string) ([]string, error)
+-	pickRowidColumn	catalog.go:613	s	34febebff725	pickRowidColumn(columns []model.ColumnMeta, isRowidTable bool) *string
+-	getReadTarget	catalog.go:632	d	842185d5ade0	getReadTarget(exec QueryExecutor, schema, table string) (ReadTarget, error); getReadTarget resolves columns, PK, unique
+-	TestPkIsKeysetEligible	catalog_internal_test.go:11	d	6fbde1cdb559	TestPkIsKeysetEligible(t *testing.T); SQLite PRIMARY KEY does not imply NOT NULL: a nullable PK would drop NULL-keyed ro
+-	resolveFilePath	client.go:18	d	6310f773a596	resolveFilePath(cfg model.ResolvedConnectionConfig) (string, error); resolveFilePath: url.Parse already percent-decodes
+-	rejectDSNMetacharacters	client.go:48	d	08914fb5afc7	rejectDSNMetacharacters(path string) error; rejectDSNMetacharacters: SQLite's URI parser splits at the first `?` and `#`
+-	assertFileExists	client.go:57	d	24c128df167a	assertFileExists(path string) error; assertFileExists: Kira never creates a database; a plain DSN open would (see buildD
+-	buildDSN	client.go:70	d	88c246e32904	buildDSN(path string, readOnly bool) string; buildDSN uses mode=ro/rw, never rwc: a missing file fails SQLITE_CANTOPEN;
+-	ClassifyStatement	console.go:15	d	5031094e79ac	ClassifyStatement(_ context.Context, statement string) (adapters.OpClass, error); ClassifyStatement satisfies adapters.S
+-	columnsFor	console.go:21	d	72f5dcb40084	columnsFor(names, declTypes []string) []page.ColumnDescriptor; columnsFor builds descriptors from declared origin types
+-	runOneStatement	console.go:34	d	22e3cd61402a	runOneStatement(ctx context.Context, conn *sql.Conn, sqlText string, args []any, limit page.ResultCap) (page.TabularPage
+-	execute	console.go:92	d	77ca67bdd77c	execute(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, statements []string, params []model.BindParam, limit pa
+-	reportTransaction	console.go:120	d	46c27291d041	reportTransaction(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx); reportTransaction probes state, as modernc l
+-	RedactStatement	console.go:136	d	2510723bd10e	RedactStatement(statement string) (string, bool); RedactStatement satisfies adapters.StatementRedactor: string literals
+-	boundArgs	console.go:141	d	b2ac73199b1f	boundArgs(params []model.BindParam) ([]any, error); boundArgs turns bound values into driver arguments: modernc binds th
+-	buildConstraints	definition.go:14	d	ccc263c73c2e	buildConstraints(exec QueryExecutor, schema, table string, target ReadTarget) ([]model.ConstraintMeta, error); buildCons
+-	buildDefinition	definition.go:73	d	1bbefd58ab2c	buildDefinition(exec QueryExecutor, segments []model.PathSegment, schema string, kind, name string) (model.ObjectDefinit
+-	strp	dsn_internal_test.go:11	s	2f3d1f18000c	strp(s string) *string
+-	TestResolveFilePath_RejectsQueryAndFragmentMetacharacters	dsn_internal_test.go:13	s	258513671e72	TestResolveFilePath_RejectsQueryAndFragmentMetacharacters(t *testing.T)
+-	TestResolveFilePath_OrdinaryPathsAreUnaffected	dsn_internal_test.go:52	s	c23662b9feb3	TestResolveFilePath_OrdinaryPathsAreUnaffected(t *testing.T)
+-	TestBuildDSN_WithoutTheGuardAQueryCharacterWouldSplitBeforeTheRealMode	dsn_internal_test.go:64	d	be5696c6d227	TestBuildDSN_WithoutTheGuardAQueryCharacterWouldSplitBeforeTheRealMode(t *testing.T); Pins the string hazard: a path wit
+-	asAdapterError	dsn_internal_test.go:76	s	243abe6c899c	asAdapterError(err error, target **adapters.Error) bool
+-	mapError	errors.go:25	d	d05803f64d9d	mapError(err error) error; mapError classifies by the driver's numeric code, never message text; CONSTRAINT (19) and ERR
+-	literalRenderer	mutate.go:17	d	004e448448e8	literalRenderer(name string, value *string, _ *[]any) (string, error); literalRenderer adapts LiteralRenderer to adapter
+-	preview	mutate.go:22	d	da7928ddb237	preview(plan model.MutationPlan) ([]string, error); preview is synchronous: no catalog lookup, no network.
+-	mutate	mutate.go:32	d	a01a2948b373	mutate(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, readOnly bool, plan model.MutationPlan) (model.MutationR
+-	newFlippingCtx	mutate_internal_test.go:27	s	b97d9d4e9b1f	newFlippingCtx(after int32) flippingCtx
+-	Err	mutate_internal_test.go:35	s	7f5bb060a6a9	Err() error
+-	Done	mutate_internal_test.go:42	s	54ef6af84979	Done() <-chan struct{}
+-	orderItemsQuantityPlan	mutate_internal_test.go:46	s	521f203979ba	orderItemsQuantityPlan(id, quantity string) model.MutationPlan
+-	TestMutateCancelledMidTransactionDoesNotLeakOpenTransaction	mutate_internal_test.go:61	d	78164aae80d6	TestMutateCancelledMidTransactionDoesNotLeakOpenTransaction(t *testing.T); Calls mutate() directly: runOnConn uses an ad
+-	wordAt	query.go:23	d	6329c8bdd76c	wordAt(s string, i int) string; wordAt returns the lowercase keyword at i, or "" mid-identifier or on a non-letter.
+-	isWordByte	query.go:34	s	1815266a768a	isWordByte(c byte) bool
+-	triggerDepth	query.go:39	d	11aed3aa40fe	triggerDepth(depth int, word string) int; triggerDepth counts BEGIN and CASE blocks in a trigger body; each END closes o
+-	scanNormalArm	query.go:59	d	706e2b9c3f2b	scanNormalArm(s string, i int) (nextIndex, nextState int, found bool); scanNormalArm handles the top-level state: commen
+-	scanLineCommentArm	query.go:78	s	e0a631e41cf6	scanLineCommentArm(s string, i int) (nextIndex, nextState int)
+-	scanBlockCommentArm	query.go:85	s	96cd7c7ff02a	scanBlockCommentArm(s string, i int) (nextIndex, nextState int)
+-	scanQuoteArm	query.go:93	d	fd210bc45f92	scanQuoteArm(s string, i int, quote byte, state int) (nextIndex, nextState int); scanQuoteArm: a doubled quote char is e
+-	scanSingleArm	query.go:103	s	39515883cdc0	scanSingleArm(s string, i int) (nextIndex, nextState int)
+-	scanDoubleArm	query.go:107	s	f7f40a3910a0	scanDoubleArm(s string, i int) (nextIndex, nextState int)
+-	scanBacktickArm	query.go:111	s	a52449f44a5f	scanBacktickArm(s string, i int) (nextIndex, nextState int)
+-	firstTopLevelSemicolon	query.go:117	d	043281354532	firstTopLevelSemicolon(s string) int; firstTopLevelSemicolon returns the first ';' outside comments and literals, or -1;
+-	assertSingleStatement	query.go:157	d	423e4e9e3eb4	assertSingleStatement(sqlText string) error; assertSingleStatement must precede the driver, which runs a multi-statement
+-	runRows	query.go:174	d	5ad503fa0a04	runRows(ctx context.Context, conn *sql.Conn, sqlText string, params []any, op *adapters.OpCtx, logParams bool, scan func
+-	runArrayQuery	query.go:200	d	32206e1003c5	runArrayQuery(ctx context.Context, conn *sql.Conn, sqlText string, params []any, op *adapters.OpCtx, logParams bool) ([]
+-	streamArrayQuery	query.go:229	d	f4d40d342bc5	streamArrayQuery(ctx context.Context, conn *sql.Conn, sqlText string, params []any, op *adapters.OpCtx, logParams bool,;
+-	runCommand	query.go:256	d	4c4f8ac00d17	runCommand(ctx context.Context, conn *sql.Conn, sqlText string, params []any, op *adapters.OpCtx, suppressCommand bool);
+-	TestFirstTopLevelSemicolon	query_internal_test.go:5	s	33c394206c10	TestFirstTopLevelSemicolon(t *testing.T)
+-	typeClassFor	read.go:27	d	c3d35c7b97d8	typeClassFor(declaredType string) page.TypeClass; typeClassFor applies SQLite's affinity rules to the declared type, plu
+-	resolveKeysetColumnMeta	read.go:53	d	e1ce9706724a	resolveKeysetColumnMeta(target ReadTarget, name string) (model.ColumnMeta, error); resolveKeysetColumnMeta makes a synth
+-	selectExpr	read.go:67	d	d53e7fe73c56	selectExpr(ident string) string; selectExpr wraps identifiers: modernc re-parses date-looking TEXT into time.Time, with
+-	questionPlaceholder	read.go:74	s	15ea5da2826e	questionPlaceholder(int) string
+-	readPage	read.go:77	d	90fafcb57510	readPage(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, target ReadTarget, req readReq) (page.TabularPage, err
+-	countRows	read.go:167	d	b7668e2fc60c	countRows(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, target QualifiedName, filter *string, conds []model.C
+-	toCellText	read.go:193	d	a66255e522bf	toCellText(value any) *string; toCellText switches on the Go type (SQLite is dynamically typed); time.Time comes only fr
+-	countingExecutor	referenced_by_internal_test.go:14	d	60ba7af90209	countingExecutor(conn *sql.Conn) (QueryExecutor, *int); countingExecutor counts the queries run, the direct measure of t
+-	mustExec	referenced_by_internal_test.go:33	s	f88e7c4dd341	mustExec(t *testing.T, conn *sql.Conn, stmt string)
+-	setupReferencedBySchema	referenced_by_internal_test.go:40	s	3272a5ea8de9	setupReferencedBySchema(t *testing.T) *sql.Conn
+-	TestListReferencedBy_OneQueryFindsEveryReferencingTable	referenced_by_internal_test.go:71	s	1310b014d071	TestListReferencedBy_OneQueryFindsEveryReferencingTable(t *testing.T)
+-	TestListReferencedBy_SelfReferencingTableAppearsInItsOwnReferencedBy	referenced_by_internal_test.go:111	s	23f184e44a42	TestListReferencedBy_SelfReferencingTableAppearsInItsOwnReferencedBy(t *testing.T)
+-	TestListReferencedBy_TableWithNoReferencersIsEmpty	referenced_by_internal_test.go:129	s	49455ced263b	TestListReferencedBy_TableWithNoReferencersIsEmpty(t *testing.T)
+-	TestMain	sqlite_test.go:29	s	dfe4049d5292	TestMain(m *testing.M)
+-	newAdapter	sqlite_test.go:47	s	49f90ee3ec48	newAdapter(t *testing.T) adapters.Adapter
+-	connectedAdapter	sqlite_test.go:56	s	ef37c9bbe0a0	connectedAdapter(t *testing.T, cfg model.ResolvedConnectionConfig) adapters.Adapter
+-	TestSqlite	sqlite_test.go:68	s	e920f09a43ce	TestSqlite(t *testing.T)
+-	TestSqlite_ReadLane	sqlite_test.go:1076	d	489d59394829	TestSqlite_ReadLane(t *testing.T); DB MCP read lane: the file is opened read-only, so the engine refuses the write.
+-	TestSqlite_PingFileRemoved	sqlite_test.go:1096	d	9c4ba52f35df	TestSqlite_PingFileRemoved(t *testing.T); An open handle survives an unlinked file; Ping must still report the database
+-	TestSqlite_ExplainPlan	sqlite_test.go:1123	d	ee8004ea5a40	TestSqlite_ExplainPlan(t *testing.T); TestSqlite_ExplainPlan: EXPLAIN QUERY PLAN parses, and with no row estimate never
+-	sqliteExplainPlan	sqlite_test.go:1128	s	1094607ed3ec	sqliteExplainPlan(connID string) testsupport.Scenario
+-	TestSqlite_BoundParams	sqlite_test.go:1136	d	ae2468f366ef	TestSqlite_BoundParams(t *testing.T); Bound parameters on the console path; the probes need only the seeded regions.
+-	sqliteBoundParams	sqlite_test.go:1141	s	c891103fd703	sqliteBoundParams(connID string, scratch bool) testsupport.Scenario
+-	ParseTables	tablerefs.go:18	d	d83eb3190d60	ParseTables(statement string, _ model.NodePath) adapters.TableParse; ParseTables is adapters.TableReferencer; SQLite has
+-	ResolveTables	tablerefs.go:23	d	0d025a749f81	ResolveTables(context.Context, adapters.TableParse, model.NodePath, *adapters.OpCtx) ([]tableref.Ref, string, error); Re
+-	refuse	tablerefs.go:33	s	2ad9c34d41bc	refuse(msg string)
+-	add	tablerefs.go:40	d	e5363791c688	add(schema, name *sql.Ident); add records a table; a schema other than main (temp, attached) is refused.
+-	parseTablesSQLite	tablerefs.go:55	s	407e182313a1	parseTablesSQLite(statement string) (out adapters.TableParse)
+-	statement	tablerefs.go:73	s	56afe7cc4b11	statement(s sql.Statement)
+-	target	tablerefs.go:118	s	a190182617eb	target(t *sql.QualifiedTableName)
+-	walk	tablerefs.go:124	s	978050df8e16	walk(n sql.Node, scope map[string]bool, skip *sql.QualifiedTableName)
+-	extend	tablerefs.go:134	s	7bd736874277	extend(names ...string) map[string]bool
+-	withScope	tablerefs.go:147	d	e1dd0efeaf06	withScope(wc *sql.WithClause) map[string]bool; withScope sets up wc's CTEs: each body sees earlier ones (all for WITH RE
+-	Visit	tablerefs.go:163	s	2626791ede3a	Visit(n sql.Node) (sql.Visitor, sql.Node, error)
+-	VisitEnd	tablerefs.go:223	s	e48c46b1a8a4	VisitEnd(n sql.Node) (sql.Node, error)
+-	TestParseTablesSQLite	tablerefs_parse_test.go:8	s	797a54825eec	TestParseTablesSQLite(t *testing.T)

@@ -1,0 +1,37 @@
+# dir apps/kira-space/frontend/src/studio/views/browse
+#f BrowseView.vue 3ea892106a7a
+#f menu.ts 7fb9493dbc32
+#f state.ts e5c974e28533
+-	BrowseView	BrowseView.vue:1	s	48cfd8abc3a6	component BrowseView
+-	onCrumbClick	BrowseView.vue:101	s	400a670771b6	onCrumbClick(path: string): void
+-	onUp	BrowseView.vue:106	s	29e5ac159c96	onUp(): void
+-	onReload	BrowseView.vue:110	s	df1ba0a8273b	onReload(): void
+-	toggleFilter	BrowseView.vue:124	s	d1f7408a3b1a	toggleFilter(): void
+-	onRowClick	BrowseView.vue:188	d	144592c87512	onRowClick(node: TreeNode): void; A single click only selects; the detail pane reacts to `rt.selected`.
+-	keyType	BrowseView.vue:198	d	82cdd3a5c318	keyType(path: string): string | undefined; Reads `keyTypesVersion` because `rt.keyTypes` is markRaw'd.
+-	onRowOpen	BrowseView.vue:216	d	837955fd57f4	onRowOpen(node: TreeNode): void; A container descends; a leaf previews in the split; the context menu opens a tab.
+-	onUploadClick	BrowseView.vue:233	s	0f015bbf1d49	onUploadClick(): void
+-	menuFor	BrowseView.vue:250	s	0679b641bba5	menuFor(node: TreeNode): MenuItem[]
+-	onRowMenu	BrowseView.vue:255	s	b708f1b2ed43	onRowMenu(node: TreeNode, rect: DOMRect): void
+-	viaMenu	BrowseView.vue:261	s	046f7f72266e	viaMenu(id: ShortcutId): (path: string) => void
+-	onVisibleRange	BrowseView.vue:277	s	5111d0f277cf	onVisibleRange(range: { start: number; end: number }): void
+-	containerRowMenu	menu.ts:18	d	cf606a2b457f	containerRowMenu( tabId: string, connectionId: string, node: TreeNode, stale: boolean, ): MenuItem[]; Container rows (re
+-	keyRowMenu	menu.ts:51	d	0c909eedb223	keyRowMenu(connectionId: string, node: TreeNode): MenuItem[]; Key leaf: open and copy-name only, no download or delete r
+-	objectRowMenu	menu.ts:66	d	6d05badb5541	objectRowMenu( tabId: string, connectionId: string, node: TreeNode, stale: boolean, ): MenuItem[]; Object leaf: open, op
+-	menuForNode	menu.ts:141	s	73932032c5f6	menuForNode( tabId: string, connectionId: string, node: TreeNode, stale: boolean, ): MenuItem[]
+-	defaultRuntime	state.ts:50	s	8ae751c60ccc	defaultRuntime(): BrowseViewRuntime
+-	useBrowseViewStore	state.ts:68	s	9e8704b86e23	useBrowseViewStore= defineStore('browseView', () => { const { runtime, ensureRuntime, setActionError } = createRuntime..
+-	currentLevel	state.ts:81	d	1754fa2563fc	currentLevel(tabId: string): string | null; The level a tab shows: `''` means the tab's container path, so fresh and res
+-	load	state.ts:87	s	8e0430179cc5	load(tabId: string, opts?: { refresh?: boolean }): Promise<void>
+-	reload	state.ts:123	s	abb2cd9df17d	reload(tabId: string): Promise<void>
+-	setLevel	state.ts:129	d	894871bd94b9	setLevel(tabId: string, level: string): Promise<void>; Normalizes `level` to `''` at the tab's own container path, so de
+-	descend	state.ts:145	s	017c1ac4130c	descend(tabId: string, path: string): Promise<void>
+-	ascend	state.ts:150	d	382718e59788	ascend(tabId: string): Promise<void>; One level shallower; a no-op at the tab's container.
+-	goToLevel	state.ts:159	s	017c1ac4130c	goToLevel(tabId: string, path: string): Promise<void>
+-	setFilter	state.ts:163	s	de4345ba2ac6	setFilter(tabId: string, filter: string): void
+-	setFilterOpen	state.ts:168	s	d7287bb7d4a7	setFilterOpen(tabId: string, open: boolean): void
+-	selectRow	state.ts:172	s	1033821f8fe1	selectRow(tabId: string, path: string | null): void
+-	ensureKeyTypes	state.ts:189	d	dd3edd412a47	ensureKeyTypes(tabId: string, paths: readonly string[]): void; Fetches redis TYPE for `paths` not known or in flight; th
+-	loadKeyTypes	state.ts:206	s	3cfa76b4ade4	loadKeyTypes( tabId: string, batch: string[], seq: number, pending: Set<string>, ): Promise<void>
+-	invalidateLevel	state.ts:240	d	8cd6f8be5a05	invalidateLevel(connectionId: string, path: string): Promise<void>; Tells a live Browse tab its level may be stale after
+-	isStale	state.ts:250	d	3346fe3922ae	isStale(tabId: string): boolean; Shown level is stale: connection gone or relisted under another session.

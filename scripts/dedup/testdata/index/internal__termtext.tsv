@@ -1,0 +1,22 @@
+# dir internal/termtext
+#f termtext.go afe1605d1887
+#f termtext_test.go 6f7e4631671a
+-	SanitizeLine	termtext.go:13	d	b3ef9c0dd30a	SanitizeLine(raw string) string; SanitizeLine cleans one split line: ANSI CSI/OSC sequences go first, then invalid UTF-8
+-	stripANSI	termtext.go:37	d	aed086963d2c	stripANSI(s string) string; stripANSI removes every ANSI CSI ("\x1b[" ...
+-	consumeCSI	termtext.go:65	d	a677f8789054	consumeCSI(s string, i int) int; consumeCSI returns the index just past the ANSI CSI sequence ("\x1b[" ...
+-	consumeOSC	termtext.go:78	d	b81a360711c7	consumeOSC(s string, i int) int; consumeOSC returns the index just past the ANSI OSC sequence ("\x1b]" ...
+-	NewTail	termtext.go:101	s	0518d4ad5e91	NewTail(maxBytes int) *Tail
+-	Write	termtext.go:104	d	60aaf4f27a0d	Write(b []byte) (int, error); Write appends b, dropping the oldest bytes past the cap; it never fails.
+-	Lines	termtext.go:117	d	4e124317c3a6	Lines(n int) string; A trailing "\r" is ignored and a "\r" inside a line keeps only the text after it (progress redraws)
+-	TestSanitizeLine_InvalidUTF8ReplacedWithReplacementChar	termtext_test.go:8	s	34f98b4e338c	TestSanitizeLine_InvalidUTF8ReplacedWithReplacementChar(t *testing.T)
+-	TestSanitizeLine_StripsC0ControlBytesExceptTab	termtext_test.go:19	s	70b5393fdbe7	TestSanitizeLine_StripsC0ControlBytesExceptTab(t *testing.T)
+-	TestSanitizeLine_StripsDEL	termtext_test.go:28	s	0f443a9ce2e1	TestSanitizeLine_StripsDEL(t *testing.T)
+-	TestSanitizeLine_StripsCSI	termtext_test.go:35	s	2d9def9fd14e	TestSanitizeLine_StripsCSI(t *testing.T)
+-	TestSanitizeLine_StripsOSC	termtext_test.go:43	s	f6a42132f46a	TestSanitizeLine_StripsOSC(t *testing.T)
+-	TestSanitizeLine_UnterminatedEscapeDropped	termtext_test.go:52	s	7e131747df92	TestSanitizeLine_UnterminatedEscapeDropped(t *testing.T)
+-	TestSanitizeLine_PlainTextUnaffected	termtext_test.go:61	d	d544d71fffb1	TestSanitizeLine_PlainTextUnaffected(t *testing.T); SanitizeLine sees one newline-split line only (an embedded '\n' woul
+-	TestTail_EscapeSplitAcrossWrites	termtext_test.go:68	s	5900c3ff3146	TestTail_EscapeSplitAcrossWrites(t *testing.T)
+-	TestTail_CarriageReturnKeepsLastRedraw	termtext_test.go:77	s	4707e3b3fdad	TestTail_CarriageReturnKeepsLastRedraw(t *testing.T)
+-	TestTail_LineCapKeepsEnd	termtext_test.go:85	s	d98f626e15f3	TestTail_LineCapKeepsEnd(t *testing.T)
+-	TestTail_ByteCapDropsPartialLeadingLine	termtext_test.go:93	s	4c92b05d1d8b	TestTail_ByteCapDropsPartialLeadingLine(t *testing.T)
+-	TestTail_UnterminatedLastLineKept	termtext_test.go:105	s	0ca513c2a689	TestTail_UnterminatedLastLineKept(t *testing.T)

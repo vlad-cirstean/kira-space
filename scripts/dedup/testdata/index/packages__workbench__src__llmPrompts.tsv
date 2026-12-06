@@ -1,0 +1,28 @@
+# dir packages/workbench/src/llmPrompts
+#f PromptArgumentField.vue 4ed4a8376bcb
+#f PromptDetail.vue 943f8c63b1a8
+#f PromptEditor.vue fcf15830bc34
+#f PromptTitle.vue ae16d9ff883c
+#f PromptsPane.vue f4aa830b4443
+#f queries.ts 07ac6c98f209
+-	PromptArgumentField	PromptArgumentField.vue:1	s	56fe551ed0e4	component PromptArgumentField
+-	PromptDetail	PromptDetail.vue:1	s	4c1609052c68	component PromptDetail
+-	PromptEditor	PromptEditor.vue:1	s	4fbf3f4d2521	component PromptEditor
+-	syncDebugText	PromptEditor.vue:21	s	84825ef8eea9	syncDebugText(): void
+-	paintProblems	PromptEditor.vue:26	s	d86b72e58b97	paintProblems(): void
+-	PromptTitle	PromptTitle.vue:1	s	0b2a515c7d3f	component PromptTitle
+-	PromptsPane	PromptsPane.vue:1	s	2e1783867938	component PromptsPane
+-	argsOf	PromptsPane.vue:41	s	3e53f7ebb4dd	argsOf(parent: string): LlmPromptView[]
+-	isEdited	PromptsPane.vue:56	s	54c87dceaaf1	isEdited(p: LlmPromptView): boolean
+-	rowEdited	PromptsPane.vue:60	s	cb423b8485c6	rowEdited(p: LlmPromptView): boolean
+-	commitWidth	PromptsPane.vue:64	s	3dece88be63b	commitWidth(size: number): void
+-	llmPromptsList	queries.ts:27	s	947b019fe19a	llmPromptsList(): Promise<LlmPromptList>
+-	llmPromptsSave	queries.ts:28	s	08c4b0ffbddf	llmPromptsSave(changes: LlmPromptChange[]): Promise<LlmPromptList>
+-	llmPromptsPreview	queries.ts:29	s	719ca757ec76	llmPromptsPreview(args: LlmPromptPreviewArgs): Promise<LlmPromptPreview>
+-	onLlmPromptsChanged	queries.ts:30	s	16cc1f9dc7ae	onLlmPromptsChanged(cb: (event: LlmPromptsChangedEvent) => void): () => void
+-	useLlmPromptsControl	queries.ts:35	s	21cc987af3bf	useLlmPromptsControl(): LlmPromptsControl
+-	llmPromptKindKey	queries.ts:44	d	8e4b77a94d4d	llmPromptKindKey(kind: LlmPromptKind): string; Catalog key of a kind's explanation.
+-	llmPromptVarKey	queries.ts:49	d	3b009a33ddac	llmPromptVarKey(name: string): string; Catalog key of a variable's explanation; `name` is the Go field name.
+-	useLlmPrompts	queries.ts:54	d	85c9ccc0f86e	useLlmPrompts(); This app's prompts with their store state.
+-	useLlmPromptPreview	queries.ts:68	d	496b572c7bb9	useLlmPromptPreview(args: MaybeRefOrGetter<LlmPromptPreviewArgs | null>); Renders a draft; the text is debounced so typi
+-	useSaveLlmPrompts	queries.ts:94	d	2899b1ab8465	useSaveLlmPrompts(); Saves a batch all or nothing; the list is replaced with the result.

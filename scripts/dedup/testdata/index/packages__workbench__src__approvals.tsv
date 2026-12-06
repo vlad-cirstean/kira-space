@@ -1,0 +1,53 @@
+# dir packages/workbench/src/approvals
+#f ApprovalBox.vue ee86d234df9f
+#f ApprovalCode.vue 10061736f3a6
+#f ApprovalDetailItem.vue e0705dcf2dc6
+#f ApprovalDetails.vue da8b0c26e775
+#f ApprovalItemActions.vue fa60ac99bcfc
+#f ApprovalItemCard.vue ec71261ce870
+#f ApprovalPairs.vue 00d0f90ae9c9
+#f ApprovalValues.vue 35e61904b336
+#f ApprovalsDialog.vue 7384eac2d498
+#f ApprovalsSurface.vue 79a96e74ca06
+#f ApprovalsToast.vue 03f31d1472e2
+#f approvalFooter.ts dec03f8df237
+#f approvalGroups.ts 9ce2924efb7b
+#f approvalsQueries.ts ee75cb2feca7
+#f blankInput.ts 1054b00f6eab
+#f registry.ts 224397feb468
+#f safeKind.ts 7555031fa239
+#f useCountdown.ts a91ce96577c0
+-	ApprovalBox	ApprovalBox.vue:1	s	8f3b75bb9413	component ApprovalBox
+-	ApprovalCode	ApprovalCode.vue:1	s	01f24e381c67	component ApprovalCode
+-	ApprovalDetailItem	ApprovalDetailItem.vue:1	s	f5761fbe616e	component ApprovalDetailItem
+-	ApprovalDetails	ApprovalDetails.vue:1	s	11012326dc6e	component ApprovalDetails
+-	ApprovalItemActions	ApprovalItemActions.vue:1	s	ac7f7f176164	component ApprovalItemActions
+-	ApprovalItemCard	ApprovalItemCard.vue:1	s	2e648563704e	component ApprovalItemCard
+-	ApprovalPairs	ApprovalPairs.vue:1	s	14edc72b9426	component ApprovalPairs
+-	ApprovalValues	ApprovalValues.vue:1	s	1fecbe0013ac	component ApprovalValues
+-	ApprovalsDialog	ApprovalsDialog.vue:1	s	1cc6fd43bd01	component ApprovalsDialog
+-	pickGroup	ApprovalsDialog.vue:80	s	0d7adb73c41f	pickGroup(key: string): void
+-	denyAll	ApprovalsDialog.vue:86	d	36b2f7116555	denyAll(): void; Only the shown item can be approved, by its own click; Deny is safe in bulk.
+-	onChord	ApprovalsDialog.vue:113	s	5cad16fdc8aa	onChord(event: KeyboardEvent): void
+-	ApprovalsSurface	ApprovalsSurface.vue:1	s	ae65e708ea3a	component ApprovalsSurface
+-	show	ApprovalsSurface.vue:49	s	9dcf456c627f	show(): void
+-	ApprovalsToast	ApprovalsToast.vue:1	s	30845ccb9bc1	component ApprovalsToast
+-	approvalRequester	approvalFooter.ts:7	d	e85698c8a5e5	approvalRequester( def: ApprovalKindDef | undefined, item: ApprovalItem, ): Safe<string>; Footer text for desktop and ph
+-	approvalLabels	approvalFooter.ts:16	s	edc550ec84e2	approvalLabels( def: ApprovalKindDef | undefined, item: ApprovalItem, ): Safe<{ approve: string; deny: string } | undefi
+-	approvalGroupKey	approvalGroups.ts:9	d	78717c3488bf	approvalGroupKey(item: ApprovalItem): string; The group of an item: its agent session, else its ADE task, else client an
+-	groupApprovals	approvalGroups.ts:17	d	8711718b19e1	groupApprovals(items: readonly ApprovalItem[]): ApprovalGroup[]; Items grouped by requester.
+-	approvalsList	approvalsQueries.ts:12	s	9aaae7867b99	approvalsList(): Promise<ApprovalItem[]>
+-	approvalsAnswer	approvalsQueries.ts:13	s	229640cdc76d	approvalsAnswer(args: ApprovalAnswerArgs): Promise<ApprovalResult[]>
+-	onApprovalsChanged	approvalsQueries.ts:14	s	086a4e5c7ea7	onApprovalsChanged(cb: (items: ApprovalItem[]) => void): () => void
+-	useApprovalsControl	approvalsQueries.ts:19	s	7c9f1d2c9639	useApprovalsControl(): ApprovalsControl
+-	useApprovals	approvalsQueries.ts:28	d	fc7822b3e99f	useApprovals(); Every pending item, oldest first.
+-	useAnswerApprovals	approvalsQueries.ts:44	d	a8fc9e513f07	useAnswerApprovals(); Answers ids with one decision.
+-	answerOptions	approvalsQueries.ts:55	d	228c154839b4	answerOptions( store: ReturnType<typeof useApprovalsStore>, ids: string[], approve: boolean, ): Record<string, unknown>;
+-	useApprovalActions	approvalsQueries.ts:76	d	97b7373f1eb8	useApprovalActions(); Answers with each body's collected options; a refused item stays listed with its error.
+-	answer	approvalsQueries.ts:80	s	0c9a158e0b5d	answer(ids: string[], approve: boolean): Promise<void>
+-	blankInput	blankInput.ts:6	d	4a6480a1664b	blankInput( def: ApprovalKindDef | undefined, item: ApprovalItem, typed: Record<string, string> | undefined, ): string |
+-	provideApprovalKinds	registry.ts:75	s	1a0a152d2b4d	provideApprovalKinds(kinds: ApprovalKinds): void
+-	useApprovalKinds	registry.ts:79	s	e905e469e18e	useApprovalKinds(): ApprovalKinds
+-	useApprovalKind	registry.ts:83	s	6a27286b63c7	useApprovalKind(kind: string): ApprovalKindDef | undefined
+-	safeKind	safeKind.ts:9	d	b803bf341be0	safeKind(kind: string, fn: () => T, fallback: T): Safe<T>; Kind code parses an uncontrolled payload; one throw must not
+-	useCountdown	useCountdown.ts:7	d	0593735349fd	useCountdown(expiresAt: () => number | null); Seconds left until `expiresAt` (ms), or null when it never expires; the ba

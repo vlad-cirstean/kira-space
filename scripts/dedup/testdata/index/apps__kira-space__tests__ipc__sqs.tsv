@@ -1,0 +1,4 @@
+# dir apps/kira-space/tests/ipc/sqs
+#f sqs.fixture.ts e21c90886a75
+#f sqs.frontend.spec.ts a8943194a11c
+-	nodePathByName	sqs.frontend.spec.ts:12	s	1fae2160048b	nodePathByName(name: string): string

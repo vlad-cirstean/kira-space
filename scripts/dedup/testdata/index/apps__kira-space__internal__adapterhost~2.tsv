@@ -1,0 +1,29 @@
+# dir apps/kira-space/internal/adapterhost
+#f throttle_test.go 8963c0abf5d4
+#f wire.go 2248c02e0fcf
+-	TestThrottle_LifecycleKindsBypassGate	throttle_test.go:63	d	add0ed70be83	TestThrottle_LifecycleKindsBypassGate(t *testing.T); connect, disconnect and test bypass the gate even with an exhausted
+-	TestThrottle_CancelledWhileQueued_NoEvents	throttle_test.go:95	d	b754421d73b7	TestThrottle_CancelledWhileQueued_NoEvents(t *testing.T); A cancelled queued op unblocks with E_CANCELLED and emits no o
+-	TestThrottle_SetToZeroRemovesLimiter	throttle_test.go:152	d	01fac79c87e0	TestThrottle_SetToZeroRemovesLimiter(t *testing.T); SetThrottle(id, 0) must remove the limiter, so a reused id starts wi
+-	holdOp	throttle_test.go:168	d	6d55296b2182	holdOp(t *testing.T, h *Host, connID string) (release chan struct{}, done chan error); holdOp starts a read whose fn blo
+-	waitRegistered	throttle_test.go:189	s	9a9b6b0cf85d	waitRegistered(t *testing.T, h *Host, n int)
+-	TestThrottle_SerialPerConnection	throttle_test.go:206	s	8e1eb50e38c6	TestThrottle_SerialPerConnection(t *testing.T)
+-	TestThrottle_FIFOOrder	throttle_test.go:235	s	fc225a7dcb5c	TestThrottle_FIFOOrder(t *testing.T)
+-	TestThrottle_CancelWhileWaitingForSlot	throttle_test.go:267	s	322c6fd666be	TestThrottle_CancelWhileWaitingForSlot(t *testing.T)
+-	TestThrottle_BusyTimeout	throttle_test.go:302	s	d98862cd0a45	TestThrottle_BusyTimeout(t *testing.T)
+-	TestThrottle_RateTimeout	throttle_test.go:317	s	f9676ecfd57f	TestThrottle_RateTimeout(t *testing.T)
+-	TestThrottle_LiveRateChangeKeepsSlot	throttle_test.go:337	s	1e9948d3f7a1	TestThrottle_LiveRateChangeKeepsSlot(t *testing.T)
+-	TestThrottle_ExemptKindsRunWhileSlotHeld_UnlistedKindGated	throttle_test.go:365	s	c5708565c4f9	TestThrottle_ExemptKindsRunWhileSlotHeld_UnlistedKindGated(t *testing.T)
+-	TestThrottle_ReentrantAdmitDoesNotDeadlock	throttle_test.go:384	s	9b00538da7c3	TestThrottle_ReentrantAdmitDoesNotDeadlock(t *testing.T)
+-	ClassifyStatement	throttle_test.go:409	s	2b3a3c02df01	ClassifyStatement(context.Context, string) (adapters.OpClass, error)
+-	ClassifiesRemotely	throttle_test.go:415	s	87a2a3cdf14b	ClassifiesRemotely() bool
+-	TestThrottle_ClassifyStatementTakesTurnOnlyForRemoteClassifier	throttle_test.go:417	s	0d0f856ee077	TestThrottle_ClassifyStatementTakesTurnOnlyForRemoteClassifier(t *testing.T)
+-	validFilter	wire.go:16	s	56ec18e63e66	validFilter(f *string) error
+-	validPageSize	wire.go:23	s	2a374cac0c18	validPageSize(n int) error
+-	validCursor	wire.go:32	s	32ddcca21d82	validCursor(c model.PageCursor) error
+-	Validate	wire.go:59	s	0129c0dfe28f	Validate() error
+-	Validate	wire.go:88	s	002bad5f74f8	Validate() error
+-	Validate	wire.go:112	s	415e89279696	Validate() error
+-	Validate	wire.go:131	s	e004dfd83741	Validate() error
+-	Validate	wire.go:152	s	4ede82f18e3c	Validate() error
+-	Validate	wire.go:184	s	fe7e6cb7ef5a	Validate() error
+-	Validate	wire.go:215	s	df61e3665551	Validate() error

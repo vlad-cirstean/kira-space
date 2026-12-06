@@ -1,0 +1,269 @@
+# dir apps/kira-space/frontend/src/studio/views/grid
+#f ColumnsMenu.vue b08841fa31e2
+#f DataToolbar.vue a461781df0dd
+#f DataView.vue f6ea20acc9e7
+#f FilterToolbar.vue a26563c8b101
+#f FkPreviewPopover.vue dde1308cf8da
+#f PreviewCommandPanel.vue 2186557c51b1
+#f SlickGridHost.vue 79cc299b29ce
+#f filterCompletion.ts db1211ea097c
+#f fkPreview.ts 93ab71b8f362
+#f focusRequest.ts 4ed22aed3905
+#f maskPreview.ts dda6b01e153a
+#f menu.ts 0ddde220f519
+#f openEdit.ts 230d44f0fb0b
+#f page.ts 19b0ea900e78
+#f paste.ts 5e4988dc177e
+#f pendingChanges.ts 941091b1d8c4
+#f reconcile.ts ecdece06b173
+#f search.ts 6622908a7fcb
+#f sortTerms.ts d0babc62feeb
+#f state.ts c0eff51888cb
+-	ColumnsMenu	ColumnsMenu.vue:1	s	4a814f7cfe90	component ColumnsMenu
+-	currentProjection	ColumnsMenu.vue:44	s	8c305c59b590	currentProjection(): string[] | null
+-	currentColumnOrder	ColumnsMenu.vue:47	s	74a18903e5c5	currentColumnOrder(): string[] | null
+-	initialOrder	ColumnsMenu.vue:52	s	0e621f692742	initialOrder(): string[]
+-	focusSearch	ColumnsMenu.vue:71	s	0a89df0cf2d3	focusSearch(): void
+-	toggle	ColumnsMenu.vue:91	s	086fcdcc8138	toggle(name: string): void
+-	selectAll	ColumnsMenu.vue:96	s	c48634950c88	selectAll(): void
+-	selectNone	ColumnsMenu.vue:99	s	4ef1e0e7a759	selectNone(): void
+-	sameProjection	ColumnsMenu.vue:103	s	25d4692a4762	sameProjection(a: string[] | null, b: string[] | null): boolean
+-	sameOrder	ColumnsMenu.vue:109	s	35bdfefe8261	sameOrder(a: string[], b: string[] | null): boolean
+-	DataToolbar	DataToolbar.vue:1	s	1fc41af79f7c	component DataToolbar
+-	onToggleMaskPreview	DataToolbar.vue:105	s	22c27720fc36	onToggleMaskPreview(): void
+-	onFirst	DataToolbar.vue:132	s	8dcfb79d819e	onFirst(): void
+-	onPrev	DataToolbar.vue:135	s	a1b81429fd6b	onPrev(): void
+-	onNext	DataToolbar.vue:138	s	70f4fc21d037	onNext(): void
+-	onLast	DataToolbar.vue:141	s	a0dd02c03061	onLast(): void
+-	onJump	DataToolbar.vue:144	s	0e2e4bf75356	onJump(pageIndex: number): void
+-	onCount	DataToolbar.vue:147	s	5f80321da9e3	onCount(): void
+-	onPageSize	DataToolbar.vue:150	s	bfe72e0adf5a	onPageSize(size: PageSize): void
+-	onToggleSearch	DataToolbar.vue:153	s	e3077cdc9409	onToggleSearch(): void
+-	openColumnSearch	DataToolbar.vue:160	d	1d2d2c4c0f64	openColumnSearch(): void; Opening focuses the search box via open-auto-focus; an already-open menu is focused here.
+-	onAddRow	DataToolbar.vue:181	s	4a2d7e34f46a	onAddRow(): void
+-	onDeleteRow	DataToolbar.vue:194	d	7bb3a5ef26f7	onDeleteRow(): void; A selection at or past the real row count is a pending insert: delete discards it rather than stagi
+-	DataView	DataView.vue:1	s	a84e49e1f3ba	component DataView
+-	confirmKeepUnmatched	DataView.vue:113	d	9d367cbbcd5b	confirmKeepUnmatched(count: number): Promise<boolean>; `commitPending` rejections need a try/catch and a message; staged
+-	onCommit	DataView.vue:124	s	c0b3b699252f	onCommit(): Promise<void>
+-	onDiscard	DataView.vue:148	s	289a9599e4bc	onDiscard(): void
+-	onRefresh	DataView.vue:155	s	a0cd6e0c927e	onRefresh(): void
+-	onStop	DataView.vue:160	s	189bf493b860	onStop(): void
+-	onGoToMatch	DataView.vue:194	s	b4d200f38bd2	onGoToMatch(match: Match): void
+-	onRevealColumn	DataView.vue:197	s	d7c8cad287f5	onRevealColumn(name: string): void
+-	onCloseSearch	DataView.vue:200	s	e120879b4c12	onCloseSearch(): void
+-	FilterToolbar	FilterToolbar.vue:1	s	0fa98fb49649	component FilterToolbar
+-	sortToText	FilterToolbar.vue:44	s	a4cb428fe944	sortToText(sort: SortSpec | null): string
+-	recordHistory	FilterToolbar.vue:78	s	6c08dc592bf9	recordHistory(where: string | null, orderBy: SortSpec | null): void
+-	applyWhere	FilterToolbar.vue:87	s	b6fd09a7ccc2	applyWhere(): Promise<void>
+-	applyOrderBy	FilterToolbar.vue:100	s	5e3604b68722	applyOrderBy(): Promise<void>
+-	onClear	FilterToolbar.vue:109	d	5f08d25f7005	onClear(): Promise<void>; Permanent filter row: Clear empties both fields and refetches via `setFilter`/`setSort`.
+-	onWhereEscape	FilterToolbar.vue:118	d	6f0dae0dd2c2	onWhereEscape(): void; AutocompleteField's `@escape` fires only once its dropdown is closed.
+-	onOrderByEscape	FilterToolbar.vue:122	s	2c58768abc3f	onOrderByEscape(): void
+-	applyFromHistory	FilterToolbar.vue:131	s	d371d75375d5	applyFromHistory(where: string | null, orderBy: SortSpec | null): void
+-	FkPreviewPopover	FkPreviewPopover.vue:1	s	7d3695303a77	component FkPreviewPopover
+-	load	FkPreviewPopover.vue:43	s	8122988f416d	load(): Promise<void>
+-	onOpenChange	FkPreviewPopover.vue:68	s	e9fda2b25130	onOpenChange(open: boolean): void
+-	onOpenClick	FkPreviewPopover.vue:72	s	f8cae12fae5f	onOpenClick(): void
+-	PreviewCommandPanel	PreviewCommandPanel.vue:1	s	060a8ae3d48a	component PreviewCommandPanel
+-	close	PreviewCommandPanel.vue:93	s	10be5b3725e8	close(): void
+-	SlickGridHost	SlickGridHost.vue:1	s	0270d662d0dc	component SlickGridHost
+-	tab	SlickGridHost.vue:145	s	4a8552333b2d	tab()
+-	currentDisplayRows	SlickGridHost.vue:152	d	0ccfa20f1ca7	currentDisplayRows(): number[] | null; Plain read at mount and page reload, not a live `watch` on search state.
+-	gutterFormatter	SlickGridHost.vue:160	s	70ed1b6b9578	gutterFormatter( _row: number, _cell: number, _value: unknown, _columnDef: KiraColumn, dataContext: RowHandle, ): string
+-	cellFormatter	SlickGridHost.vue:172	d	20e1e19196c5	cellFormatter( _row: number, _cell: number, value: unknown, columnDef: KiraColumn, dataContext: RowHandle, ): string | F
+-	rt	SlickGridHost.vue:215	s	b0f926f7e716	rt()
+-	hasPrimaryKey	SlickGridHost.vue:219	s	c551a4fafda0	hasPrimaryKey(): boolean
+-	isWritable	SlickGridHost.vue:222	s	26bcc58ec417	isWritable(): boolean
+-	caps	SlickGridHost.vue:231	s	accaa7876b44	caps()
+-	maskPreviewOn	SlickGridHost.vue:235	s	349b2217c9d9	maskPreviewOn(): boolean
+-	canEditTable	SlickGridHost.vue:240	d	8b764a240e3a	canEditTable(): boolean; Masked values must never commit: `!maskPreviewOn()` is the whole edit lockout.
+-	canDeleteRows	SlickGridHost.vue:244	d	f425a8c4c2bb	canDeleteRows(): boolean; An engine can offer only one of canUpdate/canDelete.
+-	qualifiedName	SlickGridHost.vue:274	s	6f48d79b4660	qualifiedName(): string
+-	currentOrder	SlickGridHost.vue:283	s	a03955c36476	currentOrder(): string[]
+-	displayOrder	SlickGridHost.vue:288	s	eec3efdddfde	displayOrder(p: TabularPage): string[]
+-	displayCell	SlickGridHost.vue:292	s	6d3da803a73e	displayCell(row: number, displayCol: number): DisplayCellView
+-	rowSnapshot	SlickGridHost.vue:300	s	f4f7ee237bcd	rowSnapshot(row: number): RowSnapshot
+-	currentDialect	SlickGridHost.vue:319	s	84d3ca40df6d	currentDialect()
+-	isDeleted	SlickGridHost.vue:323	s	7ad816ed320f	isDeleted(row: number): boolean
+-	rowsForColumnOps	SlickGridHost.vue:327	s	48108711d2d8	rowsForColumnOps(rowCount: number): number[]
+-	columnValuesFor	SlickGridHost.vue:330	s	ad4daa782f24	columnValuesFor(displayCol: number): string[]
+-	foreignKeyNamesFor	SlickGridHost.vue:347	s	881b3e38c028	foreignKeyNamesFor(meta: ObjectMeta | null): Set<string>
+-	keyLabelFor	SlickGridHost.vue:352	s	45c2d133269f	keyLabelFor( descriptor: ColumnDescriptor | undefined, name: string, foreignKeyNames: Set<string>, ): 'PK' | 'FK' | null
+-	dataTypeFor	SlickGridHost.vue:363	d	a2e6ff14c16e	dataTypeFor( name: string, descriptor: ColumnDescriptor | undefined, metaByName: Map<string, ColumnMeta>, ): string; DES
+-	buildColumns	SlickGridHost.vue:372	d	f39a8ddc3ed8	buildColumns( page: ReturnType<typeof getPage>, order: string[], storedWidths: Record<string, number>, settledWidths: Re
+-	insertRowColumns	SlickGridHost.vue:441	s	0bb2697d8a57	insertRowColumns(order: readonly string[]): NonNullable<ItemMetadata['columns']>
+-	foldMaskRulesOnly	SlickGridHost.vue:460	d	d52dd18ef663	foldMaskRulesOnly(): void; Skips the tag-cache rebuild, which reassigns `maskTransform`.
+-	refreshMaskFolding	SlickGridHost.vue:465	s	23a5e3118cab	refreshMaskFolding(): void
+-	refreshMaskTagCache	SlickGridHost.vue:471	s	4ed861bf40eb	refreshMaskTagCache(): Promise<void>
+-	refreshMaskTagsAndRerender	SlickGridHost.vue:490	d	4bdb5b756c27	refreshMaskTagsAndRerender(): void; A `correlationKeyFor` failure must not leave preview on unmasked: turn it off, surfa
+-	dataSourceState	SlickGridHost.vue:509	s	8dde54426c8d	dataSourceState(p: ReturnType<typeof getPage>, order: string[]): GridDataSourceState
+-	closeFkPreview	SlickGridHost.vue:537	s	cd1cba30e7e5	closeFkPreview(): void
+-	onViewportScroll	SlickGridHost.vue:567	d	f5a9d4e97062	onViewportScroll(): void; Scroll-work mark lives in KiraSlickGrid's `render()`: throttled far jumps render past this lis
+-	onViewportScrollPersist	SlickGridHost.vue:584	s	249f31b1b720	onViewportScrollPersist(): void
+-	tagRenderedRows	SlickGridHost.vue:590	d	564f8a9fc51a	tagRenderedRows(): void; Visible-window report drives pruning; overscanned bounds keep runway rows' decode cache.
+-	fieldAtDisplayCol	SlickGridHost.vue:615	d	39580a4d7c22	fieldAtDisplayCol(displayCol: number): string | undefined; Display column to SlickGrid column id; the gutter sits at 0,
+-	onCellRangeSelecting	SlickGridHost.vue:622	d	31ec0abda626	onCellRangeSelecting(_e: unknown, args: { range: SlickRange }): void; Live drag feedback: CELL-mode `onCellRangeSelectin
+-	computeStagedHash	SlickGridHost.vue:640	d	79f5d1e41ad5	computeStagedHash(): Record<number, Record<string, string>>; Bounded by what the user staged, clipped to the rendered ra
+-	refreshStagedLayer	SlickGridHost.vue:659	s	4ba4da479eea	refreshStagedLayer(): void
+-	computeSearchHashes	SlickGridHost.vue:665	d	e15113bc60a5	computeSearchHashes(): [EdgeHash, EdgeHash]; Every match, unclipped: recompute only on result, current-match or filter c
+-	refreshSearchLayer	SlickGridHost.vue:684	s	7320b3b81cf8	refreshSearchLayer(): void
+-	onGridRendered	SlickGridHost.vue:696	s	db002484a14d	onGridRendered(): void
+-	navEntryAt	SlickGridHost.vue:710	s	400f528b4b95	navEntryAt(pos: number, cellIdx: number): CellNavEntry | null
+-	placeNavButtonsForRenderedCells	SlickGridHost.vue:729	d	f5e83a0b6393	placeNavButtonsForRenderedCells(): void; One <button> per rendered nav-eligible cell from a column-level precheck; a PK
+-	fkEdgesFor	SlickGridHost.vue:764	d	e43c71286ef8	fkEdgesFor(meta: ObjectMeta | null, columnName: string): ForeignKeyMeta[]; The popover needs a column's raw FK edges; a
+-	fkEdgeForItem	SlickGridHost.vue:767	s	b1c29fe37cec	fkEdgeForItem(edges: ForeignKeyMeta[], item: MenuItem): ForeignKeyMeta | null
+-	onGridClick	SlickGridHost.vue:772	s	2c368dc57430	onGridClick(e: SlickEventData, args: OnClickEventArgs): void
+-	openPreview	SlickGridHost.vue:793	s	5a36a1da8b80	openPreview(fk: ForeignKeyMeta, openInNewTab: () => void): void
+-	currentWidths	SlickGridHost.vue:819	s	8e9c97f2e061	currentWidths(): Record<string, number>
+-	settledWidthsFor	SlickGridHost.vue:825	d	4132bd9795ee	settledWidthsFor(page: ReturnType<typeof getPage>): Record<string, number>; Re-measuring every reload resized columns th
+-	rebuildAndSetColumns	SlickGridHost.vue:835	s	6764848aa8fc	rebuildAndSetColumns(): void
+-	onHeaderCellRendered	SlickGridHost.vue:845	d	ec00005fea58	onHeaderCellRendered(_e: unknown, args: OnHeaderCellRenderedEventArgs): void; PK/FK badge and select zone are header DOM
+-	onBeforeHeaderCellDestroy	SlickGridHost.vue:890	s	072c9bcf95a4	onBeforeHeaderCellDestroy(_e: unknown, _args: OnBeforeHeaderCellDestroyEventArgs): void
+-	currentSortTerms	SlickGridHost.vue:892	s	08ce028bb7ed	currentSortTerms(): { column: string; direction: 'asc' | 'desc' }[]
+-	syncSortIndicators	SlickGridHost.vue:901	s	617cf1369a76	syncSortIndicators(): void
+-	cycleSortFor	SlickGridHost.vue:918	d	4df7db070c99	cycleSortFor(name: string): void; Header clicks never reach native sort, so `grid.onSort` cannot fire; menu Sort calls `
+-	onSelectAll	SlickGridHost.vue:936	d	b23f70211b40	onSelectAll(): void; Corner selects one `range`, never `row`s: `isSelected` is O(rows), 80-130 ms on 1 000 x 61.
+-	onHeaderClick	SlickGridHost.vue:955	s	6dc6c19f52a3	onHeaderClick(_e: unknown, args: OnHeaderClickEventArgs): void
+-	onColumnsResized	SlickGridHost.vue:960	s	ee4385f063b9	onColumnsResized(): void
+-	toPageRowSelection	SlickGridHost.vue:974	s	5211d40309e9	toPageRowSelection(sel: Selection): Selection
+-	toPageRow	SlickGridHost.vue:980	s	4c9c772be820	toPageRow(pos: number)
+-	toPositionSelection	SlickGridHost.vue:992	s	b57f9e2f2781	toPositionSelection(sel: Selection): Selection
+-	toPos	SlickGridHost.vue:997	s	2cdab6032e68	toPos(row: number)
+-	refreshSelectionForFilterChange	SlickGridHost.vue:1012	d	6a01b3ee3f92	refreshSelectionForFilterChange(): void; `selectedCellCssClass` paints from ranges recomputed only in `setSelectedRanges
+-	onSelectedRangesChanged	SlickGridHost.vue:1052	d	cefe2aac533d	onSelectedRangesChanged(_e: unknown, ranges: SlickRange[]): void; Model owns geometry, `rt().selection` the meaning.
+-	onHeaderSelectClick	SlickGridHost.vue:1064	d	c1e7631a4dcc	onHeaderSelectClick(displayCol: number, e: MouseEvent): void; Via `pendingSelectionKind`, so the model and `rt().selecti
+-	startEditCell	SlickGridHost.vue:1089	s	ee9c9dd4b5dd	startEditCell(row: number, displayCol: number): void
+-	applyCellFocusRequest	SlickGridHost.vue:1102	d	2b74dddc3b5b	applyCellFocusRequest(req: CellFocusRequest): boolean; Not `startEditCell`: its `setActiveCell` suppresses `onActiveCell
+-	onBeforeEditCell	SlickGridHost.vue:1121	s	77bf3b382e5c	onBeforeEditCell(_e: SlickEventData, args: OnBeforeEditCellEventArgs): boolean
+-	insertInputTarget	SlickGridHost.vue:1141	d	e9dfee182b99	insertInputTarget( e: Event, ): { insertId: string; column: string; input: HTMLInputElement } | null; One delegated list
+-	dockPageStale	SlickGridHost.vue:1153	s	a9e6f4ba1a5e	dockPageStale(published: ReturnType<typeof getPage>): boolean
+-	isGeneratedColumn	SlickGridHost.vue:1159	s	bd3d56b205c3	isGeneratedColumn(name: string): boolean
+-	onInsertGridInput	SlickGridHost.vue:1163	s	19bad8143f84	onInsertGridInput(e: Event): void
+-	onInsertGridKeydown	SlickGridHost.vue:1169	s	929f076b13a7	onInsertGridKeydown(e: KeyboardEvent): void
+-	onGutterContextMenu	SlickGridHost.vue:1176	d	cc1451340725	onGutterContextMenu(row: number, e: MouseEvent): void; Right-click inside the selection acts on all of it; outside, it r
+-	onCellContextMenu	SlickGridHost.vue:1204	d	b016778cd7e9	onCellContextMenu(row: number, displayCol: number, e: MouseEvent): void; `setActiveCell` is not cosmetic: `handleActiveC
+-	onHeaderContextMenuHandler	SlickGridHost.vue:1265	d	71aceacd8fd5	onHeaderContextMenuHandler(displayCol: number, e: MouseEvent): void; A header right-click keeps the selection: headerMen
+-	onGridContextMenu	SlickGridHost.vue:1284	d	4b46b5c82438	onGridContextMenu(e: SlickEventData): void; `handleContextMenu` resolves nothing and keeps the native menu; args are `{}
+-	onGridHeaderContextMenu	SlickGridHost.vue:1295	s	a01f844b4719	onGridHeaderContextMenu(e: SlickEventData, args: { column: KiraColumn }): void
+-	copySource	SlickGridHost.vue:1303	s	6e0a1f052838	copySource(): CopySource
+-	onCopy	SlickGridHost.vue:1316	d	a7e8d0412ab4	onCopy(): void; Local, focus-scoped copy/paste, never a native Electron accelerator.
+-	onPaste	SlickGridHost.vue:1331	d	de2ad158433d	onPaste(): Promise<void>; TSV if tab, else CSV, from the selection anchor across display columns; rows past the page bec
+-	clearSelectedCells	SlickGridHost.vue:1365	s	0a1b00d88014	clearSelectedCells(sel: Selection): void
+-	onKeydown	SlickGridHost.vue:1397	s	49dc66c1db9a	onKeydown(e: SlickEventData): void
+-	applyPageAndOrder	SlickGridHost.vue:1671	d	a4ed4f5462f5	applyPageAndOrder(): boolean; Returns whether it rebuilt: `pageVersion` counts every tab's loads, and another tab's rebu
+-	selectionTarget	SlickGridHost.vue:1804	s	846ccfbaf29d	selectionTarget(): { row: number; col: number } | null
+-	columnCompletions	filterCompletion.ts:28	s	acb0ab8125b0	columnCompletions(tabId: string): Completion[]
+-	quotedIfNeeded	filterCompletion.ts:41	d	aba2faa071e3	quotedIfNeeded(dialect: SqlDialect | undefined, c: Completion): Completion; A column needing quotes is inserted quoted;
+-	keywordCompletions	filterCompletion.ts:46	s	3379bb27a787	keywordCompletions(keywords: readonly string[]): Completion[]
+-	whereCandidates	filterCompletion.ts:51	d	b6fb766e4e8f	whereCandidates(tabId: string, dialect: SqlDialect | undefined): Completion[]; Columns first, keywords after — a user ty
+-	orderByCandidates	filterCompletion.ts:60	s	e38476fa5c72	orderByCandidates(tabId: string, dialect: SqlDialect | undefined): Completion[]
+-	fetchReferencedRow	fkPreview.ts:44	d	a834c5da9b6d	fetchReferencedRow( connectionId: string, sourceTabId: string, entry: ForeignKeyMeta, filter: string, signal: PreviewSig
+-	registerGridHost	focusRequest.ts:16	s	b1a9991181ca	registerGridHost(tabId: string, apply: (req: CellFocusRequest) => boolean): void
+-	unregisterGridHost	focusRequest.ts:20	s	c684fff079ae	unregisterGridHost(tabId: string): void
+-	requestCellFocus	focusRequest.ts:28	d	99e117df785f	requestCellFocus(tabId: string, req: CellFocusRequest): void; Applies `req` now when a host is registered for `tabId` an
+-	consumeCellFocus	focusRequest.ts:34	s	75711db7c236	consumeCellFocus(tabId: string): CellFocusRequest | null
+-	clearCellFocus	focusRequest.ts:44	d	9a50bc43c984	clearCellFocus(tabId: string): void; Called by `load()` catch and tab-close cleanup: a page-less load cannot satisfy a r
+-	buildMaskTagCache	maskPreview.ts:19	d	1a7c4a3564ea	buildMaskTagCache( page: TabularPage, rules: ReadonlyMap<string, MaskingRule>, key: Uint8Array | null, ): Promise<Map<st
+-	createMaskPreviewTransform	maskPreview.ts:56	d	be5be93cc9b4	createMaskPreviewTransform( rules: ReadonlyMap<string, MaskingRule>, tagCache: ReadonlyMap<string, string>, ): (view: Ce
+-	filterColumnNames	menu.ts:20	d	7929557ca0c9	filterColumnNames(names: readonly string[], query: string): string[]; Names matching any whitespace/comma-separated term
+-	nextProjectionFromSelectedColumns	menu.ts:30	d	53cc349a103a	nextProjectionFromSelectedColumns( selectedColumnNames: readonly string[], allColumnNames: readonly string[], ): string[
+-	nextProjectionAfterHidingColumn	menu.ts:42	d	cd83d8d78c91	nextProjectionAfterHidingColumn( currentProjection: string[] | null, allColumnNames: string[], columnName: string, ): st
+-	qualifiedNameForPath	menu.ts:54	s	e61a5fbaa382	qualifiedNameForPath(connectionId: string, path: string): string
+-	foreignKeyValueFilter	menu.ts:73	d	8ebbee3668d1	foreignKeyValueFilter( dialect: SqlDialect | undefined, columns: string[], referencedColumns: string[], rowValues: Recor
+-	navigateForeignKey	menu.ts:94	d	3fd9665a0858	navigateForeignKey(entry: ForeignKeyMeta, ctx: FkNavContext): void; New tab filtered to this row's value(s); no-op when
+-	editReferencedRow	menu.ts:116	d	1df16afcfcb6	editReferencedRow(entry: ForeignKeyMeta, ctx: FkNavContext): Promise<void>; `navigateForeignKey`, then request caret foc
+-	fkNavItem	menu.ts:135	d	f2e975f107e5	fkNavItem(idPrefix: string, entry: ForeignKeyMeta, ctx: FkNavContext): MenuItem; Ids derive from the constraint name (un
+-	foreignKeyNavItems	menu.ts:158	d	11624902f2ab	foreignKeyNavItems( columnName: string, meta: ObjectMeta | null, ctx: FkNavContext, ): MenuItem[]; One item per outbound
+-	fkEditItem	menu.ts:170	d	f292814246db	fkEditItem(entry: ForeignKeyMeta, ctx: FkNavContext): MenuItem; Mirrors `fkNavItem` (same disabled predicate and ids); t
+-	foreignKeyEditItems	menu.ts:189	s	44f1114eb49c	foreignKeyEditItems( columnName: string, meta: ObjectMeta | null, ctx: FkNavContext, ): MenuItem[]
+-	referencedByItems	menu.ts:202	d	07b47d4fcd4f	referencedByItems( columnName: string, meta: ObjectMeta | null, ctx: FkNavContext, ): MenuItem[]; Flat "referencing_tabl
+-	referencedByMenuItems	menu.ts:212	d	97e015961711	referencedByMenuItems( columnName: string, meta: ObjectMeta | null, ctx: FkNavContext, ): MenuItem[]; `[]`, not a lone s
+-	cellMenu	menu.ts:264	s	cf47c970424b	cellMenu(ctx: CellMenuContext): MenuItem[]
+-	snapshotsThunk	menu.ts:391	d	9ef9d4d387c4	snapshotsThunk(ctx: RowMenuContext): () => RowSnapshot[]; Memoized so the four Copy items share one decode pass.
+-	copiedMessage	menu.ts:396	s	279ec37078dc	copiedMessage(rows: readonly RowSnapshot[], plainKey: MessageKey): string
+-	hasPendingChange	menu.ts:402	s	d6969dace6b7	hasPendingChange(ctx: RowMenuContext): boolean
+-	rowMenu	menu.ts:408	s	d3b933af877c	rowMenu(ctx: RowMenuContext): MenuItem[]
+-	existingMaskRule	menu.ts:515	d	c3fa752a25a5	existingMaskRule(ctx: HeaderMenuContext): MaskRule | undefined; A rule masks its column name in every table (new rules u
+-	markColumnMaskKind	menu.ts:521	s	ab1eb57cb422	markColumnMaskKind(ctx: HeaderMenuContext, kind: MaskKind): Promise<void>
+-	clearColumnMask	menu.ts:537	s	957af5696e95	clearColumnMask(ctx: HeaderMenuContext): Promise<void>
+-	headerMenu	menu.ts:542	s	04e479e20bad	headerMenu(ctx: HeaderMenuContext): MenuItem[]
+-	registerOpenEditFlush	openEdit.ts:5	s	2d11248d9d55	registerOpenEditFlush(tabId: string, flush: () => void): void
+-	unregisterOpenEditFlush	openEdit.ts:9	s	7f72cc6fc1f5	unregisterOpenEditFlush(tabId: string): void
+-	flushOpenEdit	openEdit.ts:13	s	e9f7cb9a0b7b	flushOpenEdit(tabId: string): void
+-	cell	page.ts:19	s	3d5e8de7c355	cell(tabId: string, row: number, col: number): CellView
+-	resolvePasteTarget	paste.ts:17	d	c154aad7615e	resolvePasteTarget( sel: Extract<Selection, { kind: 'cell' | 'range' | 'row' }>, page: TabularPage, displayRows: readonl
+-	columnIsGenerated	paste.ts:43	s	9eaddb763afc	columnIsGenerated(page: TabularPage, name: string): boolean
+-	pastedValue	paste.ts:51	d	385da7fdceb2	pastedValue(page: TabularPage, name: string, text: string): string | null; Empty pasted field is NULL in a nullable colu
+-	stagePastedRow	paste.ts:60	d	941d052f2940	stagePastedRow( tabId: string, page: TabularPage, columns: readonly string[], startCol: number, row: number, isNewRow: b
+-	applyPastedCells	paste.ts:96	d	2e83d81b8c41	applyPastedCells( tabId: string, page: TabularPage, columns: readonly string[], target: PasteTarget, parsed: readonly (r
+-	isOutcomeUnknown	pendingChanges.ts:58	s	4f4e58d4bf32	isOutcomeUnknown(err: unknown): boolean
+-	usePendingChangesStore	pendingChanges.ts:92	d	2070d24ddc00	usePendingChangesStore= defineStore('pendingChanges', () => { const pendingState = reactive({} as Record<string, TabPend
+-	ensure	pendingChanges.ts:98	s	96a0212e6201	ensure(tabId: string): TabPending
+-	pendingFor	pendingChanges.ts:105	s	d2d9ebbde810	pendingFor(tabId: string): TabPending | undefined
+-	rawPendingFor	pendingChanges.ts:112	d	b58090652baf	rawPendingFor(tabId: string): TabPending | undefined; The cell extractor runs during SlickGrid's synchronous render, so
+-	hasPending	pendingChanges.ts:117	s	6287ebd227b7	hasPending(tabId: string): boolean
+-	clearPending	pendingChanges.ts:122	s	fbb20cd89c66	clearPending(tabId: string): void
+-	registerFullPrimaryKeyAccessor	pendingChanges.ts:131	s	0bc96b876415	registerFullPrimaryKeyAccessor(fn: (tabId: string) => string[] | null): void
+-	computeRowKey	pendingChanges.ts:135	s	f7015bd384ac	computeRowKey( page: TabularPage, full: string[] | null, row: number, ): RowKeyEntry | null
+-	keysFor	pendingChanges.ts:153	s	f2da1f0d2cf3	keysFor( tabId: string, ): { page: TabularPage; keys: PageKeys; full: string[] | null } | null
+-	rowKeyOf	pendingChanges.ts:172	d	3420536281f7	rowKeyOf(tabId: string, row: number): RowKeyEntry | null; Row identity for staging: the table's full primary key from th
+-	rowsByKey	pendingChanges.ts:182	s	b2f04b140565	rowsByKey(tabId: string): Map<string, number>
+-	pageHasFullPrimaryKey	pendingChanges.ts:200	d	4d084ccce288	pageHasFullPrimaryKey(tabId: string): boolean; Whether the current page has every primary-key column, so a row can be ad
+-	isPendingDelete	pendingChanges.ts:209	s	debf6196d933	isPendingDelete(tabId: string, row: number): boolean
+-	stagedValue	pendingChanges.ts:214	s	a13ef0a5be57	stagedValue(tabId: string, row: number, column: string): string | null | undefined
+-	stagedOriginal	pendingChanges.ts:219	s	361339a1d077	stagedOriginal(tabId: string, row: number, column: string): string | null | undefined
+-	rawStagedValue	pendingChanges.ts:227	d	2204cbffdd42	rawStagedValue(tabId: string, row: number, column: string): string | null | undefined; Non-reactive twins for dataSource
+-	rawRowChange	pendingChanges.ts:234	s	88d055425458	rawRowChange(tabId: string, row: number): 'delete' | 'edit' | null
+-	hasRowChange	pendingChanges.ts:243	s	f8a22589b1db	hasRowChange(tabId: string, row: number): boolean
+-	pendingOnPage	pendingChanges.ts:253	d	4024b487d128	pendingOnPage(tabId: string): { edits: Map<number, Record<string, string | null>>; deletes: Set<number>; }; Staged edits
+-	offPageCount	pendingChanges.ts:274	s	2e73aef00318	offPageCount(tabId: string): number
+-	stageChange	pendingChanges.ts:281	s	07c61ab2466e	stageChange(tabId: string, row: number, column: string, value: string | null): void
+-	editedCells	pendingChanges.ts:317	d	a04ee64c460c	editedCells(tabId: string): PendingCellDiff[]; One entry per staged (row, column) edit, in staging order, for the previe
+-	stageEdit	pendingChanges.ts:342	d	8126d483f178	stageEdit(tabId: string, row: number, column: string, value: string): void; Refuses while this tab's commit is in flight
+-	discardCellEdit	pendingChanges.ts:348	d	a9ae3669dc8b	discardCellEdit(tabId: string, row: number, column: string): void; Cell editor's Revert: un-stages one column's edit; de
+-	discardRowChange	pendingChanges.ts:370	d	2032341e15b7	discardRowChange(tabId: string, row: number): void; Row menu's "Revert row(s)": un-stages a row's edit and/or delete; an
+-	stageNull	pendingChanges.ts:380	d	a6406fe66a74	stageNull(tabId: string, row: number, column: string): void; The cell menu's "Set NULL": stages an actual SQL NULL, skip
+-	duplicateAsInsert	pendingChanges.ts:386	d	901ee9575bb2	duplicateAsInsert(tabId: string, row: number): string | null; PK columns stay blank (verbatim guarantees a collision); g
+-	guardedRow	pendingChanges.ts:409	d	a1884e7e42ba	guardedRow(tabId: string, row: number): Record<string, string | null>; Idempotent, never a toggle: only `discardRowChang
+-	stageDelete	pendingChanges.ts:420	s	9653f408c86a	stageDelete(tabId: string, rows: number[]): void
+-	addInsertRow	pendingChanges.ts:431	s	6dc96acdc2cc	addInsertRow(tabId: string, columns: string[]): string
+-	stageInsertValue	pendingChanges.ts:441	s	151e63bf59f8	stageInsertValue( tabId: string, insertId: string, column: string, value: string | null, ): void
+-	discardInsertRow	pendingChanges.ts:452	s	e0a4aa700ce0	discardInsertRow(tabId: string, insertId: string): void
+-	buildPlan	pendingChanges.ts:461	d	cd83803ba5eb	buildPlan(tabId: string, guard = false): MutationRowOp[] | null; `guard` adds each op's loaded values so the server refu
+-	withExpect	pendingChanges.ts:465	s	09008aa89e20	withExpect(expect: Record<string, string | null>)
+-	previewPending	pendingChanges.ts:483	s	7718b60c9dc1	previewPending( connectionId: string, path: string, tabId: string, ): Promise<string[]>
+-	reconcileAfterUnknownCommit	pendingChanges.ts:496	d	f2ebe7ffae72	reconcileAfterUnknownCommit( tabId: string, reconcile: CommitReconcile, ): Promise<void>; `reconcile.reload` must throw
+-	failAfterUnknownOutcome	pendingChanges.ts:526	d	0965152e3a66	failAfterUnknownOutcome( tabId: string, err: unknown, reconcile: CommitReconcile, ): Promise<never>; The staged set is s
+-	commitPending	pendingChanges.ts:545	s	b4d70583c967	commitPending( connectionId: string, path: string, tabId: string, afterCommit?: () => Promise<void>, // Asked when the s
+-	send	pendingChanges.ts:571	d	94aeedf20dbb	send(planned: MutationRowOp[]): Promise<MutateResponse>; A lost acknowledgement settles the staged set first, on the fir
+-	discardPending	pendingChanges.ts:598	s	f7ad737f5610	discardPending(tabId: string): void
+-	isCommitting	pendingChanges.ts:603	s	db1c8cf1a229	isCommitting(tabId: string): boolean
+-	rowKeyId	reconcile.ts:8	d	7f0e3b5ae2ed	rowKeyId(key: RowKey): string; After a commit with a lost acknowledgement, settle staged edits against a reload: compare
+-	serverText	reconcile.ts:17	d	6f36ab6b4dfa	serverText(row: number, column: string): string | null | undefined; The reloaded cell text; undefined when the column is
+-	settleOnPage	reconcile.ts:38	d	f24081d0a770	settleOnPage(p: TabPending, page: ReconcilePage): Verdict; Clears staged edits and inserts the page shows as saved, keep
+-	insertStored	reconcile.ts:82	d	9f2c4826612d	insertStored(values: Record<string, string | null>, page: ReconcilePage): boolean; An insert is known stored only when i
+-	unresolvedCount	reconcile.ts:98	s	5e7b7aa46045	unresolvedCount(u: Unresolved): number
+-	dropUnresolved	reconcile.ts:102	s	947f038e6ee3	dropUnresolved(p: TabPending, u: Unresolved): void
+-	settleUnresolved	reconcile.ts:112	d	9ca04e65a001	settleUnresolved( verdict: Verdict, confirmKeep: (count: number) => Promise<boolean>, ): Promise<boolean>; Saved rows pr
+-	runSearch	search.ts:18	s	028f8936bf81	runSearch(tabId, q, onProgress)
+-	parseTextSortTerms	sortTerms.ts:3	d	25bec86a0be7	parseTextSortTerms( text: string, knownColumns: readonly string[], ): { column: string; direction: 'asc' | 'desc' }[]; O
+-	defaultRuntime	state.ts:55	s	69c4e008567f	defaultRuntime(): DataViewRuntime
+-	useGridViewStore	state.ts:69	s	8f96f2503612	useGridViewStore= defineStore('gridView', () => { const { runtime, ensureRuntime, setActionError, toggleSearchOpen, ...
+-	setMaskPreview	state.ts:77	d	598b8f2d90a1	setMaskPreview(tabId: string, on: boolean): boolean; Guard here, not per caller: `markColumnMaskKind` could turn preview
+-	toggleMaskPreview	state.ts:82	s	686f2e1f9ece	toggleMaskPreview(tabId: string): void
+-	loadMeta	state.ts:88	s	c6cae0dc82f6	loadMeta(tabId: string): Promise<void>
+-	load	state.ts:102	d	e74c3c9a2c46	load( tabId: string, cursor?: PageCursor, revertPageIndexOnFailure?: number, ): Promise<void>; `revertPageIndexOnFailure
+-	loadPage	state.ts:111	d	5691de199378	loadPage( tabId: string, cursor?: PageCursor, revertPageIndexOnFailure?: number, ): Promise<boolean>; `load`, reporting
+-	reload	state.ts:165	d	7caeb684a3f3	reload(tabId: string): Promise<void>; The explicit ↻ Refresh: hard-drops both pages and the count (`scope: 'all'`).
+-	reloadAfterMutation	state.ts:174	d	5dbf462f05e6	reloadAfterMutation(tabId: string, opts?: { strict?: boolean }): Promise<void>; Post-commit reload: `scope: 'pages'` kee
+-	requireLoaded	state.ts:178	s	13125c55bd24	requireLoaded(loaded: boolean): void
+-	runCount	state.ts:205	s	5c2899cbcd80	runCount(tabId: string): Promise<void>
+-	setPageSize	state.ts:223	s	bc81af31a32a	setPageSize(tabId: string, pageSize: DataTabState['pageSize']): Promise<void>
+-	setProjection	state.ts:226	s	d0b3bac99a47	setProjection(tabId: string, projection: string[] | null): Promise<void>
+-	setFilter	state.ts:229	s	71b88018c3d7	setFilter(tabId: string, filter: string | null): Promise<void>
+-	setSort	state.ts:236	s	866318f61d61	setSort(tabId: string, sort: SortSpec | null): Promise<void>
+-	setColumnOrder	state.ts:238	s	a7a6779a3f74	setColumnOrder(tabId: string, columnOrder: string[] | null): void
+-	settledWidthsFor	state.ts:242	s	7b204b4862d6	settledWidthsFor(tabId: string): DataViewRuntime['settledWidths']
+-	setSettledWidths	state.ts:246	s	25a7634ba661	setSettledWidths(tabId: string, key: string, widths: Record<string, number>): void
+-	setFilterDraft	state.ts:250	s	5db87dcf82a5	setFilterDraft( tabId: string, draft: { where?: string | null; orderBy?: string | null }, ): void
+-	isStale	state.ts:260	d	53b01ac70e63	isStale(tabId: string): boolean; Shown page is stale: connection gone or read under another session.

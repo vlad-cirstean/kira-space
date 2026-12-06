@@ -1,0 +1,127 @@
+# dir apps/kira-space/frontend/src/ade/v2/plan
+#f AdeArchivedFinder.vue 0e713062d1e5
+#f AdeAttention.vue c7b250c885be
+#f AdeBranchChips.vue 5a6c66a64a91
+#f AdeBranchPr.vue ddeeb4f4245a
+#f AdeBranchProg.vue 42a08949a8a0
+#f AdeBranchRow.vue 00ba0eac61b5
+#f AdeBranchTip.vue 987e6d014ea1
+#f AdeDayBand.vue c4e7746bd3d2
+#f AdeEstimateChip.vue ad043c426655
+#f AdeHistoryBar.vue e2c62fbd7fa4
+#f AdeHistoryControl.vue 639d2b8102ba
+#f AdeOpStatus.vue 7f1eeb596c3b
+#f AdePlanView.vue 882538a7e23b
+#f AdeStepMenu.vue 6a7f8eedb574
+#f AdeTagIcon.vue 73e1edaa5ead
+#f AdeTaskAddMenu.vue 5a213f12e043
+#f AdeTaskCard.vue f9e6782d8e16
+#f AdeTaskChildren.vue c89f9efd936f
+#f AdeTaskKey.vue 638ee93bcc59
+#f AdeTaskSessions.vue 84537fc6305a
+#f AdeTaskStatusMenu.vue 9ef00427ef67
+#f AdeTaskTitle.vue 4caec6839b79
+#f attach.ts 4adcfa0b4a2a
+#f glyphs.ts 043e85e4b545
+#f planModelMemo.ts b3b5ed3bbdb1
+#f taskGrid.ts 84e7b8ceb2de
+#f usePlanDrag.ts 7cae7bbeebc6
+#f usePlanModel.ts 538795e4031b
+#f useSharedRepos.ts 6ea82f3ee801
+#f useTaskMenu.ts f0564f4ca9d1
+#f useTaskWrites.ts 2887b9d6b8f2
+-	AdeArchivedFinder	AdeArchivedFinder.vue:1	s	01251a5ad239	component AdeArchivedFinder
+-	pick	AdeArchivedFinder.vue:21	s	c6338b562227	pick(taskId: string): void
+-	AdeAttention	AdeAttention.vue:1	s	f149ab8d7cab	component AdeAttention
+-	onClick	AdeAttention.vue:12	s	9e6e450655ab	onClick(): void
+-	AdeBranchChips	AdeBranchChips.vue:1	s	6665d43641fa	component AdeBranchChips
+-	AdeBranchPr	AdeBranchPr.vue:1	s	5573f5acb654	component AdeBranchPr
+-	AdeBranchProg	AdeBranchProg.vue:1	s	ea011259b7c3	component AdeBranchProg
+-	segClass	AdeBranchProg.vue:12	s	99f49832429f	segClass(state: string): string
+-	AdeBranchRow	AdeBranchRow.vue:1	s	13504dea863a	component AdeBranchRow
+-	pick	AdeBranchRow.vue:96	d	b550dd6c23f9	pick(): void; A review card has no head, so its row stands for the task.
+-	failAction	AdeBranchRow.vue:129	s	37db4b4122b8	failAction(taskId: string, err: unknown): void
+-	act	AdeBranchRow.vue:134	s	2e1ff0ac4380	act(a: BranchAction): void
+-	menuItems	AdeBranchRow.vue:154	s	adeb43d1d6a9	menuItems(): MenuItem[]
+-	onMenu	AdeBranchRow.vue:232	s	cf34525d4cda	onMenu(ev: MouseEvent): void
+-	onMenuKey	AdeBranchRow.vue:242	s	ce9d99dd4372	onMenuKey(): void
+-	AdeBranchTip	AdeBranchTip.vue:1	s	18de9efdc274	component AdeBranchTip
+-	segClass	AdeBranchTip.vue:34	s	99f49832429f	segClass(state: string): string
+-	staleClass	AdeBranchTip.vue:35	s	76b0d8b4297d	staleClass(tone: string): string
+-	AdeDayBand	AdeDayBand.vue:1	s	ceb1e6f6cee1	component AdeDayBand
+-	AdeEstimateChip	AdeEstimateChip.vue:1	s	558a805f4bc1	component AdeEstimateChip
+-	AdeHistoryBar	AdeHistoryBar.vue:1	s	77082ed16450	component AdeHistoryBar
+-	onDate	AdeHistoryBar.vue:10	s	f8c82de66da7	onDate(e: Event): void
+-	AdeHistoryControl	AdeHistoryControl.vue:1	s	3c1686ecfe02	component AdeHistoryControl
+-	AdeOpStatus	AdeOpStatus.vue:1	s	b8577ec85977	component AdeOpStatus
+-	AdePlanView	AdePlanView.vue:1	s	858edef810a8	component AdePlanView
+-	failRefresh	AdePlanView.vue:73	s	01b296dcb72f	failRefresh(codeRepoId: string, message: string): void
+-	refreshAll	AdePlanView.vue:78	d	4fb943f7875e	refreshAll(): Promise<void>; Failures are per-repo toasts, so the action itself never fails.
+-	runRefresh	AdePlanView.vue:89	s	17e908b11078	runRefresh(): Promise<void>
+-	spansOf	AdePlanView.vue:115	s	0d8cb2ea77db	spansOf(m: PlanModel, band: TimelineBand): BandProps['spans']
+-	historyOf	AdePlanView.vue:138	s	21c45a910327	historyOf(band: TimelineBand): BandProps['history']
+-	overdueNote	AdePlanView.vue:169	s	66712e491982	overdueNote(band: TimelineBand): string
+-	overflowNote	AdePlanView.vue:173	s	6f3fd3badac1	overflowNote(band: TimelineBand): string
+-	overflowLabel	AdePlanView.vue:180	s	b85ab7793f8f	overflowLabel(band: TimelineBand): string
+-	shift	AdePlanView.vue:193	s	5cdb6b292cef	shift(ids: readonly string[], toDay: number): Promise<void>
+-	onRollover	AdePlanView.vue:201	s	d2da3972b92a	onRollover(band: TimelineBand): void
+-	onOverflowMove	AdePlanView.vue:206	s	090048b98751	onOverflowMove(band: TimelineBand): void
+-	startIdsOf	AdePlanView.vue:235	s	9eabd8af8148	startIdsOf(band: TimelineBand): string[]
+-	onDayMenu	AdePlanView.vue:243	s	4204e7f53761	onDayMenu(band: TimelineBand, ev: MouseEvent): void
+-	scrollToDay	AdePlanView.vue:289	s	239ad38c2656	scrollToDay(k: number): void
+-	openHistory	AdePlanView.vue:302	s	6c4ef5e16832	openHistory(): Promise<void>
+-	hideHistory	AdePlanView.vue:312	s	eb81131c3bac	hideHistory(): void
+-	syncTodayBelowLine	AdePlanView.vue:336	d	455fc025e3b1	syncTodayBelowLine(): void; A jump carrying today's band across the viewport changes no intersection, so re-read the edg
+-	revealDay	AdePlanView.vue:345	s	442238acf3c9	revealDay(k: number): Promise<void>
+-	onGoToDate	AdePlanView.vue:356	s	ede86b419111	onGoToDate(iso: string): Promise<void>
+-	onFindArchived	AdePlanView.vue:360	s	05912efc8482	onFindArchived(taskId: string): Promise<void>
+-	onForcePush	AdePlanView.vue:370	s	8ad5b56c42f7	onForcePush(row: BranchRowModel): void
+-	AdeStepMenu	AdeStepMenu.vue:1	s	74032542bcc8	component AdeStepMenu
+-	AdeTagIcon	AdeTagIcon.vue:1	s	a2a629a879a0	component AdeTagIcon
+-	AdeTaskAddMenu	AdeTaskAddMenu.vue:1	s	2d2b62c20971	component AdeTaskAddMenu
+-	pickRepo	AdeTaskAddMenu.vue:33	s	c0570d9ea138	pickRepo(codeRepoId: string): Promise<void>
+-	addBranch	AdeTaskAddMenu.vue:37	s	b41a44b2f929	addBranch(): void
+-	AdeTaskCard	AdeTaskCard.vue:1	s	d8542e977f08	component AdeTaskCard
+-	onRowMenu	AdeTaskCard.vue:80	s	59fae1777944	onRowMenu(at: MouseEvent | HTMLElement): void
+-	segClass	AdeTaskCard.vue:115	s	de8512d81773	segClass(state: string): string
+-	AdeTaskChildren	AdeTaskChildren.vue:1	s	da5084d74633	component AdeTaskChildren
+-	AdeTaskKey	AdeTaskKey.vue:1	s	a8b28d12ecd0	component AdeTaskKey
+-	AdeTaskSessions	AdeTaskSessions.vue:1	s	8f452eea89ce	component AdeTaskSessions
+-	tip	AdeTaskSessions.vue:25	s	912f33d77735	tip(): string
+-	AdeTaskStatusMenu	AdeTaskStatusMenu.vue:1	s	a410ec233e9b	component AdeTaskStatusMenu
+-	pick	AdeTaskStatusMenu.vue:30	s	9c3cb36e3d97	pick(value: unknown): Promise<void>
+-	AdeTaskTitle	AdeTaskTitle.vue:1	s	11c3535a9f72	component AdeTaskTitle
+-	cancel	AdeTaskTitle.vue:21	s	9729b744ad74	cancel(): void
+-	commit	AdeTaskTitle.vue:25	s	37668de8f600	commit(title: string): Promise<void>
+-	attachOf	attach.ts:12	d	54335a4fd960	attachOf(br: Branch, titleOf: (taskId: string) => string): AttachFact | null; Detached: the branch's worktree is elsewhe
+-	rowActionSplit	glyphs.ts:80	d	9992bc6d161b	rowActionSplit(actions: readonly BranchAction[]): { shown: BranchAction[]; overflow: BranchAction[]; }; Status cluster h
+-	cachedProgress	planModelMemo.ts:18	d	de8c52a72a7d	cachedProgress( cache: ProgressCache, task: Task, workflow: Workflow | null, facts: string, build: () => TaskProgress, )
+-	reuseModels	planModelMemo.ts:34	d	34b7bbb1825d	reuseModels( previous: ReadonlyMap<string, T>, ids: Iterable<string>, build: (id: string) => T | null, ): Map<string, T>
+-	bandOf	usePlanDrag.ts:8	d	20d235dfb330	bandOf(root: HTMLElement, y: number): HTMLElement | null; Shared drag state for day bands: the slot resolves from live c
+-	resolveSlot	usePlanDrag.ts:23	d	58f91b8db625	resolveSlot( root: HTMLElement, x: number, y: number, draggedId: string, ): DropTarget | null; Slot under the pointer: b
+-	keyOf	usePlanDrag.ts:50	s	32046da860bf	keyOf(t: DropTarget | null): string
+-	usePlanDrag	usePlanDrag.ts:55	s	60de99823983	usePlanDrag( root: Ref<HTMLElement | null>, onDrop: (taskId: string, target: DropTarget | null) => void, )
+-	begin	usePlanDrag.ts:75	s	d173424514fd	begin(taskId: string): void
+-	end	usePlanDrag.ts:81	s	3776c5ae5e84	end(): void
+-	buildRow	usePlanModel.ts:155	s	1099f0220d5b	buildRow(c: Ctx, task: Task, bid: string, depth: number): BranchRowModel
+-	repoNamesOf	usePlanModel.ts:197	s	4d31e93fe69f	repoNamesOf(c: Ctx, branches: Branch[]): string[]
+-	cardMeta	usePlanModel.ts:206	s	eaaf79ea39b9	cardMeta(c: Ctx, entry: TimelineEntry): string
+-	titleOfTask	usePlanModel.ts:216	s	62ca6ef3fea1	titleOfTask(c: Ctx, task: Task): string
+-	parentOf	usePlanModel.ts:221	s	c870d0c3f0b4	parentOf(c: Ctx, task: Task): ParentModel | null
+-	childrenOf	usePlanModel.ts:232	s	888e1b455a51	childrenOf(c: Ctx, id: string): ChildModel[]
+-	buildCard	usePlanModel.ts:247	s	0fac2ac06317	buildCard(c: Ctx, id: string): CardModel | null
+-	buildPlanModel	usePlanModel.ts:296	s	0bbf22083b15	buildPlanModel()
+-	repoLabel	usePlanModel.ts:358	s	34a0d57761f7	repoLabel(codeRepoId: string): string
+-	prTitle	usePlanModel.ts:461	s	5a45bda18659	prTitle(id)
+-	cardFor	usePlanModel.ts:470	s	0de1c89f509e	cardFor(id: string): CardModel | null
+-	focusable	useTaskMenu.ts:34	d	f2c2ad6084a5	focusable(el: Element): HTMLElement | null; The card box is not focusable; its header is.
+-	useTaskMenu	useTaskMenu.ts:39	s	4d8e2058f9c5	useTaskMenu(card: MaybeRefOrGetter<CardModel>)
+-	fail	useTaskMenu.ts:62	s	36821f1b7c0a	fail(taskId: string, err: unknown): void
+-	run	useTaskMenu.ts:67	s	464ccfffb6db	run(cmd: TaskMenuCmd): Promise<void>
+-	toItem	useTaskMenu.ts:165	s	75bf81803f41	toItem(e: TaskMenuItem): MenuItem
+-	toSub	useTaskMenu.ts:178	s	9f9f4d711b45	toSub(e: TaskSubEntry): MenuItem
+-	toMenu	useTaskMenu.ts:195	s	b35a394ed790	toMenu(e: TaskMenuEntry): MenuItem
+-	items	useTaskMenu.ts:202	s	14169a789b79	items(): MenuItem[] | null
+-	open	useTaskMenu.ts:230	s	994da3e6686a	open(ev: MouseEvent): void
+-	openAt	useTaskMenu.ts:240	s	b6ed1677dd11	openAt(el: Element): void
+-	buildTaskWrites	useTaskWrites.ts:19	d	3457bad83179	buildTaskWrites(); Task writes every card, menu and button shares, one mutation observer each; pending state is in `adeO

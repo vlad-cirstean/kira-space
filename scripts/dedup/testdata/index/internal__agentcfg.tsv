@@ -1,0 +1,69 @@
+# dir internal/agentcfg
+#f build.go 60a5ef2f2bf9
+#f prepare.go 159c9565ac93
+#f rules.go 4dfdb37d25dc
+#f secrets.go 4626f246f80d
+#f servers.go 74f7cefeff37
+#f service.go acddd0d2c2f9
+#f settings.go 937a1fc8962e
+#f store.go b94377029bd1
+-	enabled	build.go:24	s	7f346e4116b2	enabled() bool
+-	skipSet	build.go:27	d	b4755271d00c	skipSet(section json.RawMessage) map[string]bool; skipSet is the provider section's skip_hooks as a set.
+-	agentSettings	build.go:41	d	c0da7632fcb0	agentSettings(provider string, resolve func(string) (string, error)) (harness.AgentSettings, error); agentSettings build
+-	resolveMap	build.go:93	d	637e55c1b0f1	resolveMap(m map[string]string, resolve func(string) (string, error)) (map[string]string, error); resolveMap transforms
+-	remove	prepare.go:42	s	30d0dbedff75	remove()
+-	Prepare	prepare.go:54	d	1bf9e5aeafc6	Prepare(ctx context.Context, l Launch) (Prepared, error); Prepare resolves a launch's settings and writes the provider f
+-	resolver	prepare.go:94	d	7589b444f5ea	resolver(ctx context.Context, set Settings) (func(string) (string, error), *[]string, error); resolver resolves a launch
+-	writeFiles	prepare.go:116	d	bdb2e0696a12	writeFiles(l Launch, cfg harness.NativeConfig) (*harness.AppConfig, *runFiles, error); writeFiles writes each non-inline
+-	track	prepare.go:139	s	2c2788a55d35	track(r *runFiles, add bool)
+-	Close	prepare.go:150	d	ced1c4e497a2	Close() error; Close removes every run file not released yet (a quit with agents running).
+-	Sweep	prepare.go:163	d	454c8d5c7d25	Sweep(dirs ...string) error; Sweep removes run files and hermetic isolation dirs left by a crash; call it at start befor
+-	envLookup	prepare.go:191	d	95c69c5d8515	envLookup(ctx context.Context, set Settings) (func(string) (string, bool), error); envLookup is the resolver's env sourc
+-	cloneMap	prepare.go:226	s	9db9bc38a415	cloneMap(m map[string]string) map[string]string
+-	envRefNames	prepare.go:234	s	e2be86de2dce	envRefNames(set Settings) []string
+-	problem	rules.go:13	d	cd4fccc98c09	problem(path, key string, args map[string]string) *configfs.Problem; problem builds a Problem at a JSON pointer; the loa
+-	pointer	rules.go:17	s	23151db92d00	pointer(parts ...string) string
+-	rules	rules.go:26	d	e83c1900db23	rules(providers []string) []configfs.Rule[Settings]; rules are the cross-field checks run after schema validation.
+-	checkTransport	rules.go:47	s	ef47fa466b5c	checkTransport(s Settings) *configfs.Problem
+-	checkKiraNames	rules.go:69	s	27bf03f71e47	checkKiraNames(s Settings) *configfs.Problem
+-	checkMatchers	rules.go:94	s	a57dc64215f1	checkMatchers(s Settings) *configfs.Problem
+-	checkSkips	rules.go:104	s	5ce79f47dbb6	checkSkips(s Settings, providers []string) *configfs.Problem
+-	NewSecrets	secrets.go:29	d	47db026d5830	NewSecrets(db *sql.DB, cipher *secrets.Cipher) *SecretStore; NewSecrets wraps db, the shared kira.db pool, which the cal
+-	Put	secrets.go:33	s	ae59186d69f1	Put(name, value string) error
+-	Delete	secrets.go:38	d	75e9a55d3aa5	Delete(name string) error; Delete removes name; an absent name is not an error.
+-	Names	secrets.go:45	d	bd07c341619c	Names() ([]string, error); Names lists the saved secret names, never their values.
+-	Snapshot	secrets.go:55	d	8a112b5f33f7	Snapshot() configfs.SecretSource; Snapshot resolves `${secret:name}` for one launch: the first reference decrypts all ag
+-	app	servers.go:40	s	820aab654c09	app() bool
+-	List	servers.go:46	d	df5be2d2d37e	List(ctx context.Context, p harness.Provider, dir string) (ServerList, error); List returns every server in the last goo
+-	serverRow	servers.go:66	d	2e8d5f409126	serverRow(name string, m MCPServer) harness.UserServer; serverRow is a picker row: transport and target only, never args
+-	Missing	servers.go:81	d	14fdc7db904e	Missing(ctx context.Context, p harness.Provider, dir string, names []string, wait bool) (missing string, known bool, err
+-	Gone	servers.go:106	s	7c58176944e9	Gone(p harness.Provider, name string) harness.ErrServerGone
+-	Wire	servers.go:115	d	c4141a8bdcac	Wire(ctx context.Context, l Launch, names []string) (Ticked, error); Wire returns what a run passes: the app MCP file (h
+-	Get	service.go:77	s	09176c185ddd	Get() (View, error)
+-	Save	service.go:80	d	3c71a1585872	Save(args SaveArgs) (View, error); Save writes the file; a file changed since BaseHash is a conflict error.
+-	SetSecret	service.go:96	s	a141039c97ce	SetSecret(args SetSecretArgs) (View, error)
+-	DeleteSecret	service.go:117	d	b6212720fb68	DeleteSecret(args DeleteSecretArgs) (View, error); DeleteSecret removes one credential; an absent name is not an error.
+-	view	service.go:129	s	4ce52fb06ad1	view() (View, error)
+-	storage	service.go:154	s	85c8e894ccf2	storage() secrets.Status
+-	savedNames	service.go:162	s	d8bf840815e8	savedNames() ([]string, error)
+-	secretViews	service.go:169	s	08282dec221f	secretViews(saved, referenced []string) []SecretView
+-	referencedSecrets	service.go:185	d	16d06a40f02c	referencedSecrets(s Settings) []string; referencedSecrets lists the ${secret:name} names anywhere in the settings, sorte
+-	walkStrings	service.go:207	s	fd45ca685528	walkStrings(v any, f func(string))
+-	providerViews0	service.go:223	d	7dc866505f46	providerViews0() []ProviderView; providerViews0 lists each provider with no settings: nothing rendered, only what Kira a
+-	eachHost	service.go:231	s	3fff0d190d3b	eachHost(f func(id string, p harness.Provider, host harness.SettingsHost))
+-	providerViews	service.go:248	d	4b5f1e1cb5ff	providerViews(set Settings, secs []SecretView) ([]ProviderView, error); providerViews renders each provider's launch con
+-	UnmarshalJSON	settings.go:42	d	cc19a3b5b26f	UnmarshalJSON(b []byte) error; UnmarshalJSON reads known keys into fields and the rest into Sections; the schema already
+-	MarshalJSON	settings.go:63	s	f369be18880c	MarshalJSON() ([]byte, error)
+-	sortedKeys	settings.go:83	d	990f51f53414	sortedKeys(m map[string]V) []string; sortedKeys is m's keys in order.
+-	New	store.go:85	d	b5696d7c6012	New(o Options) (*Store, error); New builds a Store with the schema from the registered providers; it creates nothing on
+-	assembleSchema	store.go:111	s	a68dcd05a386	assembleSchema() ([]byte, error)
+-	path	store.go:136	s	5d8c764b6092	path() string
+-	View	store.go:139	d	153ded2b791e	View() FileView; View returns the file's text, hash and state, also recording a valid file as last good.
+-	Settings	store.go:162	d	ec5bae9313a2	Settings() (Settings, bool); Settings is the file's settings, or the last good ones while the file is invalid; ok is fal
+-	Save	store.go:172	d	6ec535ba8acb	Save(text, baseHash string) (FileView, error); Save writes text as the file; a file changed since baseHash (TextHash(nil
+-	Watch	store.go:189	d	e73105367b83	Watch(onChange func()) (stop func(), err error); Watch calls onChange (debounced) when the folder's YAML files change.
+-	WriteDocs	store.go:193	d	070337c3ade4	WriteDocs(context configfs.DocModel) error; WriteDocs writes the folder's AGENTS.md: the folder intro, the context file'
+-	Check	store.go:199	d	43204d5edd90	Check(text []byte) *configfs.Problem; Check decodes text as settings.yaml without saving it: nil when it is valid.
+-	ForProvider	store.go:206	d	627726167f23	ForProvider(provider string) (as harness.AgentSettings, ok bool, err error); ForProvider is the settings as one provider
+-	NeutralEvent	store.go:215	s	54bcbc38e7ef	NeutralEvent(kind harness.EventKind) (string, bool)
+-	HookEventKind	store.go:224	s	794c14af7a03	HookEventKind(neutral string) (harness.EventKind, bool)

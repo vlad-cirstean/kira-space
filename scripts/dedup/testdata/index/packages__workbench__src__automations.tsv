@@ -1,0 +1,153 @@
+# dir packages/workbench/src/automations
+#f AutomationsNewTab.vue 9627a3262eac
+#f AutomationsPanel.vue 4627eb32b0a8
+#f AutomationsStart.vue fe94a87bdfe2
+#f RunFileDialog.vue 65b261264595
+#f RunSecretsSection.vue 8fb5ef94a179
+#f ScriptBrokenRow.vue 13226d85dfee
+#f ScriptGroupHeader.vue 2766d52c4539
+#f ScriptRow.vue 20a91d050380
+#f module.ts 553b4e6b188b
+#f newScriptRequest.ts 18a05610c714
+#f panelMenus.ts 8a9293f94372
+#f runFileQueries.ts 70e1490134bb
+#f runScript.ts 9390ea4f8a7e
+#f scriptActions.ts 570fa64c16c6
+#f scriptTabs.ts 685d59e650fc
+#f scriptVars.ts 48b90faad524
+-	AutomationsNewTab	AutomationsNewTab.vue:1	s	12eb34424cd1	component AutomationsNewTab
+-	AutomationsPanel	AutomationsPanel.vue:1	s	1e8266220772	component AutomationsPanel
+-	matches	AutomationsPanel.vue:67	s	320fe80e2f87	matches(script: CustomScript, q: string): boolean
+-	isOpen	AutomationsPanel.vue:99	s	6902296b3610	isOpen(name: string): boolean
+-	toggleGroup	AutomationsPanel.vue:103	s	aa27f301f08f	toggleGroup(name: string): void
+-	openGroup	AutomationsPanel.vue:109	s	9da5980844ce	openGroup(name: string): void
+-	scriptIdOf	AutomationsPanel.vue:120	s	4af803afc049	scriptIdOf(el: HTMLElement): string | null
+-	dropScript	AutomationsPanel.vue:123	s	c9102849e99e	dropScript(collection: string, id: string, beforeId: string | null): void
+-	reorderSet	AutomationsPanel.vue:127	s	3b73240bc087	reorderSet(collection: string, ids: readonly string[], from: string, to: string): void
+-	reorderGroups	AutomationsPanel.vue:131	s	fcb63af71108	reorderGroups(from: string, to: string): void
+-	freeCollectionName	AutomationsPanel.vue:135	s	8aa83433739e	freeCollectionName(): string
+-	moveToNewCollection	AutomationsPanel.vue:143	s	be9471eeb961	moveToNewCollection(script: CustomScript): Promise<void>
+-	commitRename	AutomationsPanel.vue:152	s	df476abcf2a4	commitRename(name: string, next: string): void
+-	confirmDeleteCollection	AutomationsPanel.vue:162	s	929fe157fa35	confirmDeleteCollection(name: string): Promise<void>
+-	guarded	AutomationsPanel.vue:175	s	790f8b19c20b	guarded(fn: () => Promise<unknown>): Promise<void>
+-	createScript	AutomationsPanel.vue:190	d	0cfc1ac67ecb	createScript(kind: ScriptKind, collection = ''): Promise<void>; A new run starts from a small valid example, opened as t
+-	scriptById	AutomationsPanel.vue:252	s	7e933dd6b25d	scriptById(id: string): CustomScript | undefined
+-	editFile	AutomationsPanel.vue:256	s	f715b38fb45f	editFile(script: CustomScript): void
+-	openItem	AutomationsPanel.vue:260	s	350c1ccefc98	openItem(item: NavItem): void
+-	groupSize	AutomationsPanel.vue:269	s	5dbdeb0a5e40	groupSize(name: string): number
+-	runScript	AutomationsPanel.vue:318	s	dd1cc0a8f723	runScript(script: CustomScript): Promise<void>
+-	onRemove	AutomationsPanel.vue:325	d	7d777cdec17b	onRemove(script: CustomScript): Promise<void>; Both surfaces named: a script removed here also stops launching from the
+-	openMenu	AutomationsPanel.vue:331	s	7d5c14c3ca38	openMenu(item: NavItem, e: MouseEvent, items: MenuItem[]): void
+-	navItemOf	AutomationsPanel.vue:336	s	7a6c8c8fac3e	navItemOf(id: string): NavItem
+-	runNow	AutomationsPanel.vue:349	s	fc8fdc339dd4	runNow(script)
+-	editTarget	AutomationsPanel.vue:356	s	4e287ee307e7	editTarget(script)
+-	collections	AutomationsPanel.vue:360	s	e008b4a77f98	collections()
+-	moveTo	AutomationsPanel.vue:361	s	0b55c7c710a1	moveTo(script, collection)
+-	onGroupMenu	AutomationsPanel.vue:365	s	142cc15014b1	onGroupMenu(e: MouseEvent, name: string): void
+-	onContextMenu	AutomationsPanel.vue:380	s	4dc12e1f6c1a	onContextMenu(e: MouseEvent, script: CustomScript): void
+-	AutomationsStart	AutomationsStart.vue:1	s	815fedeb15d8	component AutomationsStart
+-	RunFileDialog	RunFileDialog.vue:1	s	b2ad36b3b1e5	component RunFileDialog
+-	flushSecrets	RunFileDialog.vue:66	s	695e8c54405a	flushSecrets(): Promise<void>
+-	clientErrors	RunFileDialog.vue:182	d	e3d4b0d3a258	clientErrors(s: Section): number; Client-side checks, on top of the server problem's pointer count.
+-	RunSecretsSection	RunSecretsSection.vue:1	s	492427770164	component RunSecretsSection
+-	ScriptBrokenRow	ScriptBrokenRow.vue:1	s	1f3578fa6e71	component ScriptBrokenRow
+-	ScriptGroupHeader	ScriptGroupHeader.vue:1	s	98d2b1c6a703	component ScriptGroupHeader
+-	ScriptRow	ScriptRow.vue:1	s	1ab17b078338	component ScriptRow
+-	problemText	ScriptRow.vue:33	s	62dd49f1d9fa	problemText(): string
+-	firstLine	ScriptRow.vue:37	s	8ded0f0189db	firstLine(command: string): string
+-	records	module.ts:35	s	0c5ebd242321	records(): readonly CustomScript[]
+-	collections	module.ts:36	s	99afca7f7aa1	collections(): readonly ScriptCollection[]
+-	problems	module.ts:38	d	3c2feb01607d	problems(): readonly ScriptFileProblem[]; Run files that are invalid now.
+-	secretStorage	module.ts:39	s	ae25891edf89	secretStorage(): SecretStorageStatus
+-	create	module.ts:40	s	083c5b8defbd	create(fields: CustomScriptFields): Promise<CustomScript>
+-	remove	module.ts:41	s	4cd2a5928762	remove(id: string): Promise<void>
+-	readFile	module.ts:42	s	009bcf82e362	readFile(file: string): Promise<ScriptFileView>
+-	saveFile	module.ts:44	d	f7af26173d1a	saveFile(file: string, text: string, baseHash: string): Promise<ScriptFileView>; A file changed since `baseHash` answers
+-	form	module.ts:46	d	7c56e68034c0	form(file: string, text: string, edits: FormEdit[]): Promise<RunFormResult>; Applies form edits to a draft; writes nothi
+-	setSecrets	module.ts:48	d	79a63073c3da	setSecrets(id: string, values: SecretValues): Promise<void>; A string saves, null clears, an absent name keeps.
+-	setScheduleTarget	module.ts:49	s	6a34e09e508a	setScheduleTarget(id: string, taskId: string, branchId: string): Promise<void>
+-	reorder	module.ts:50	s	60abf7c51602	reorder(collection: string, ids: string[]): Promise<void>
+-	reorderCollections	module.ts:51	s	a86f0b9b8741	reorderCollections(names: string[]): Promise<void>
+-	move	module.ts:53	d	2920b2475194	move(id: string, collection: string, beforeId: string | null): Promise<void>; `collection` '' ungroups; `beforeId` null
+-	renameCollection	module.ts:55	d	878283703f03	renameCollection(name: string, newName: string): Promise<void>; Renames the collection in every member run file.
+-	removeCollection	module.ts:57	d	15232745c157	removeCollection(name: string): Promise<void>; Deletes every run in the collection.
+-	list	module.ts:62	d	dc5bbc64c5eb	list(limit?: number, taskId?: string): Promise<ScriptRun[]>; A task id narrows to that task's runs.
+-	stop	module.ts:63	s	4cd2a5928762	stop(id: string): Promise<void>
+-	resolveDir	module.ts:65	d	b5a0422200b0	resolveDir(scriptId: string): Promise<ScriptDir>; An empty id answers the app home, for an unsaved script.
+-	mcpServers	module.ts:66	s	192675db0d1e	mcpServers(): Promise<ScriptMcpServerList>
+-	onChanged	module.ts:67	s	1abaace468fd	onChanged(cb: (run: ScriptRun) => void): () => void
+-	preview	module.ts:68	s	8794298741c4	preview(args: ScriptRunArgs): Promise<ScriptRunPreview>
+-	start	module.ts:70	d	83d5f7b98ffc	start(args: ScriptRunArgs, hash: string): Promise<ScriptRunStarted>; A script edited since `hash` answers E_CONFLICT.
+-	resume	module.ts:72	d	0305fa7359de	resume(id: string): Promise<ScriptRunStarted>; Continues a restart-ended smart run's Claude session as a new run.
+-	resumeCommand	module.ts:73	s	5c18d375cef8	resumeCommand(runId: string): Promise<ScriptRunResumeLaunch>
+-	restoreState	module.ts:74	s	44b08fc29842	restoreState(): Promise<ScriptRunRestoreState>
+-	restore	module.ts:76	d	cb0f99d3f108	restore(items: ScriptRunRestoreChoice[]): Promise<ScriptRunRestoreResult>; One outcome each; a failed run stays on the l
+-	restoreDismiss	module.ts:78	d	61e3403fb125	restoreDismiss(): Promise<void>; Forgets the list.
+-	readLog	module.ts:79	s	1afb3f3a205e	readLog(id: string, afterSeq: number): Promise<ScriptRunLogPage>
+-	onLog	module.ts:80	s	84d5ece7e29b	onLog(cb: (push: { runId: string; chunks: ScriptRunLogChunk[] }) => void): () => void
+-	nextFires	module.ts:82	d	f34a7df87688	nextFires(cron: string, timezone: string, count?: number): Promise<number[]>; Rejects with the Go validation text.
+-	schedulePreview	module.ts:84	d	4eef0ca22bee	schedulePreview(scriptId: string, secrets: Record<string, string[]>): Promise<ScriptRunPreview>; `secrets` fills secret
+-	runScheduleNow	module.ts:85	s	12f5235c2f92	runScheduleNow( scriptId: string, hash: string, secrets: Record<string, string[]>, ): Promise<ScriptRunStarted>
+-	confirmAccept	module.ts:90	s	e4f68bc1556f	confirmAccept( runId: string, hash: string, secrets: Record<string, string[]>, ): Promise<ScriptRunStarted>
+-	confirmDecline	module.ts:95	s	5bcbb991d5bb	confirmDecline(runId: string): Promise<void>
+-	defaultCwd	module.ts:114	s	206b993ac6c3	defaultCwd(): string
+-	chooseFolder	module.ts:116	d	e301ce3ca543	chooseFolder(title: string): Promise<string | null>; The native folder picker; null when cancelled.
+-	openTerminalTab	module.ts:118	d	0d3af246aa34	openTerminalTab(opts: { cwd: string; launch?: TerminalLaunch; replace?: string }): void; `replace` names a tab whose str
+-	openRunTab	module.ts:120	d	d6075541c15a	openRunTab(state: ScriptRunTabState, replace?: string): void; `replace` names a tab it takes over.
+-	showAutomations	module.ts:129	s	5488f7ca62f4	showAutomations(): void
+-	showOperations	module.ts:130	s	5488f7ca62f4	showOperations(): void
+-	useAutomationsModule	module.ts:136	s	2aba089ef412	useAutomationsModule(): AutomationsModuleContext
+-	useNewTerminal	module.ts:143	d	612cdb74d666	useNewTerminal(): { canOpen: ComputedRef<boolean>; open(): void }; Shared `cwd === ''` guard: disabled until the default
+-	open	module.ts:146	s	866707597501	open(): void
+-	useNewScriptRequestStore	newScriptRequest.ts:7	d	db3c4169f00b	useNewScriptRequestStore= defineStore('newScriptRequest', () => { const requested = ref<ScriptKind | null>(null); functi
+-	request	newScriptRequest.ts:10	s	8e555849ddb5	request(kind: ScriptKind): void
+-	take	newScriptRequest.ts:14	s	37885c65c9d8	take(): ScriptKind | null
+-	run	panelMenus.ts:11	s	33ca5374fa54	run(script: CustomScript): void | Promise<void>
+-	runNow	panelMenus.ts:12	s	de5611047cab	runNow(script: CustomScript): void
+-	editFile	panelMenus.ts:13	s	de5611047cab	editFile(script: CustomScript): void
+-	editTarget	panelMenus.ts:15	d	de5611047cab	editTarget(script: CustomScript): void; Set the ADE task and branch of a recurring run.
+-	collections	panelMenus.ts:17	d	e99ac74701fe	collections(): readonly string[]; Collection names, in panel order.
+-	moveTo	panelMenus.ts:18	s	47160e2b2d54	moveTo(script: CustomScript, collection: string): void | Promise<void>
+-	moveToNew	panelMenus.ts:19	s	33ca5374fa54	moveToNew(script: CustomScript): void | Promise<void>
+-	remove	panelMenus.ts:20	s	33ca5374fa54	remove(script: CustomScript): void | Promise<void>
+-	create	panelMenus.ts:24	s	c2a46cc82a13	create(kind: ScriptKind): void
+-	rename	panelMenus.ts:25	s	5488f7ca62f4	rename(): void
+-	remove	panelMenus.ts:26	s	1d8a3b25e41f	remove(): void | Promise<void>
+-	groupMenu	panelMenus.ts:29	s	c56bd6fcfbc6	groupMenu(actions: GroupMenuActions): MenuItem[]
+-	newScriptItems	panelMenus.ts:55	d	a8883b76d7f7	newScriptItems( create: (kind: ScriptKind) => void, { root }: { root: boolean }, ): MenuItem[]; `root`: the item creates
+-	scriptMenu	panelMenus.ts:79	s	ccb9fe85ed8f	scriptMenu(script: CustomScript, actions: ScriptMenuActions): MenuItem[]
+-	runFileKey	runFileQueries.ts:8	d	eff1c78e1ebd	runFileKey(file: string); Server state for one run file: text, hash and validity.
+-	useRunFile	runFileQueries.ts:10	s	2eb65155d851	useRunFile(file: MaybeRefOrGetter<string>)
+-	useSaveRunFile	runFileQueries.ts:19	s	49febefa3a60	useSaveRunFile()
+-	useRunForm	runFileQueries.ts:30	d	7d54f9449f58	useRunForm(file: MaybeRefOrGetter<string>); Applies form edits to a draft text and decodes it; a stateless call, nothing
+-	applyRunFileEdits	runFileQueries.ts:41	d	9b3ad31eeb41	applyRunFileEdits( scripts: Pick<ScriptsSeam, 'readFile' | 'form' | 'saveFile'>, file: string, edits: FormEdit[], ): Pro
+-	useRunScript	runScript.ts:15	d	cbd4588c38a4	useRunScript(): ( script: CustomScript, prefill?: Record<string, string[]>, context?: RunContext, ) => Promise<void>; St
+-	useRerun	runScript.ts:63	d	479216c7683f	useRerun(): (run: ScriptRun) => Promise<void>; Run again: reopens the script with the run's non-secret params; a multise
+-	runFileName	scriptActions.ts:6	s	64b6d596d886	runFileName(id: string): string
+-	useRemoveScript	scriptActions.ts:11	d	4e5f785bd192	useRemoveScript(): ( scripts: ScriptsSeam, script: CustomScript, ) => Promise<boolean>; One copy of the confirm-then-rem
+-	keyOf	scriptTabs.ts:19	s	398c04798425	keyOf(run: Pick<ScriptRun, 'scriptId' | 'taskId' | 'branchId'>): ScriptTabKey
+-	sameKey	scriptTabs.ts:23	s	3da0c0f54163	sameKey(a: ScriptTabKey, b: ScriptTabKey): boolean
+-	tabKey	scriptTabs.ts:27	s	4b8019f0641c	tabKey(tab: ScriptTabLike): ScriptTabKey | null
+-	isLiveTab	scriptTabs.ts:47	d	8d3b2d65a9d4	isLiveTab( tab: ScriptTabLike, terminalStatus: (tabId: string) => string | undefined, ): boolean; Live: a terminal with
+-	pickKeyTab	scriptTabs.ts:62	d	6c503b31e51b	pickKeyTab( tabs: readonly ScriptTabLike[], key: ScriptTabKey, live: (tab: ScriptTabLike) => boolean, ): { focus?: strin
+-	placeRunTab	scriptTabs.ts:75	d	b6fe507614e6	placeRunTab( tabs: readonly ScriptTabLike[], state: ScriptRunTabState, live: (tab: ScriptTabLike) => boolean, ): { activ
+-	focusLive	scriptTabs.ts:89	d	7371712ffeae	focusLive(key: ScriptTabKey): boolean; Focuses the live tab of `key`; false when none is live.
+-	isLive	scriptTabs.ts:90	s	7371712ffeae	isLive(key: ScriptTabKey): boolean
+-	replaceTarget	scriptTabs.ts:91	s	87ca4722c5ea	replaceTarget(key: ScriptTabKey): string | undefined
+-	openRun	scriptTabs.ts:93	d	2fa24c178e3d	openRun(target: ScriptTabKey & { runId: string; label: string }): void; Opens a run's tab: the tab already showing it, e
+-	useScriptTabs	scriptTabs.ts:96	s	c74b24114d6a	useScriptTabs(): ScriptTabs
+-	live	scriptTabs.ts:98	s	00ac3a92663d	live(tab: ScriptTabLike): boolean
+-	isLive	scriptTabs.ts:101	s	bfb595ec2f1e	isLive(key: ScriptTabKey): boolean
+-	paramEnvName	scriptVars.ts:18	s	80110deb9bd0	paramEnvName(name: string): string
+-	builtinEnvName	scriptVars.ts:22	s	128fb4a202a5	builtinEnvName(name: string): string
+-	paramDetail	scriptVars.ts:29	s	81065359888f	paramDetail(p: ScriptParam): string
+-	scriptCandidates	scriptVars.ts:34	d	260e11f8a9cc	scriptCandidates( src: ScriptVarSource, ): (ctx: { text: string; from: number; word: string }) => Completion[]; Suggests
+-	refsIn	scriptVars.ts:88	s	750403f5e4c9	refsIn(text: string, src: ScriptVarSource): VarRef[]
+-	paramBy	scriptVars.ts:90	s	c148f353ae57	paramBy(n: string)
+-	isBuiltin	scriptVars.ts:91	s	8b85ff1f4a81	isBuiltin(n: string)
+-	scriptHighlights	scriptVars.ts:119	d	8810db24149f	scriptHighlights(src: ScriptVarSource): (doc: string) => RangeHighlight[]; Known vars paint as variables; a secret param
+-	scriptHover	scriptVars.ts:131	s	8470c1c48c08	scriptHover( src: ScriptVarSource, ): (text: string, offset: number) => string[] | null
+-	envVarsUsed	scriptVars.ts:152	d	839a2deaf8fb	envVarsUsed(command: string, params: readonly ScriptParam[]): string[]; Names of the params and built-ins the body uses,
+-	promptVarsUsed	scriptVars.ts:161	d	1fddaaffe3a3	promptVarsUsed(prompt: string, params: readonly ScriptParam[]): string[]; Names a prompt uses in `{…}`, restricted to th
+-	usesValue	scriptVars.ts:169	s	cfdca320acd4	usesValue(name: string, src: ScriptVarSource): string
+-	usesParts	scriptVars.ts:181	d	a1b07f3a1b41	usesParts(src: ScriptVarSource, body: string): TextPart[]; The "Uses:" line: each used var with what the run gets withou

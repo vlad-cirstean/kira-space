@@ -1,0 +1,37 @@
+# dir apps/kira-space/tests/screenshots/studio
+#f apiAgent.shot.ts 4ee76c9ae568
+#f apiVariables.shot.ts f05812fce66c
+#f execReview.shot.ts b07d6b1f8dd8
+#f mongo.shot.ts c05946200cac
+#f studio.shot.ts aeb9977cbcd3
+-	t	apiAgent.shot.ts:11	d	012dd56c9cba	t(id: string); The agent temporary variables in Settings.
+-	uid	apiVariables.shot.ts:11	d	a9e9d7eb5b97	uid(n: number); The Api Variables tab, one grid of names by files.
+-	env	apiVariables.shot.ts:17	s	7241bdd8f4ca	env(id: string, name: string, order: number, color: string, isActive: boolean)
+-	row	apiVariables.shot.ts:27	s	bb0a51bed536	row( scope: 'collection' | 'environment', ownerId: string, name: string, order: number, over: Record<string, unknown> =
+-	list	apiVariables.shot.ts:48	s	78107089edb5	list(ownerId: string, scope: string, rows: unknown[]): ControlSnapshot
+-	envRows	apiVariables.shot.ts:54	s	ad25d3939b5f	envRows(id: string, baseUrl: string, region: string)
+-	t	execReview.shot.ts:16	s	012dd56c9cba	t(id: string)
+-	execDocker	execReview.shot.ts:29	s	b5afe6d70510	execDocker()
+-	execGh	execReview.shot.ts:30	s	db22fba8d6db	execGh()
+-	execDockerRm	execReview.shot.ts:31	s	e364c26701ef	execDockerRm()
+-	execCurl	execReview.shot.ts:32	s	d5e0043af56e	execCurl()
+-	kubectlItem	execReview.shot.ts:34	s	b765d63c74e0	kubectlItem(id: string, scenario: string): ApprovalItem
+-	curlStage	execReview.shot.ts:54	s	1568d18ac199	curlStage(method: 'GET' | 'POST')
+-	curlItem	execReview.shot.ts:72	s	01b53d88544c	curlItem(id: string, method: 'GET' | 'POST'): ApprovalItem
+-	kubectlRead	execReview.shot.ts:121	s	ea661491bee4	kubectlRead(): ApprovalItem
+-	kubectlWrite	execReview.shot.ts:122	s	9660df0741b6	kubectlWrite(): ApprovalItem
+-	kubectlOutsideNotes	execReview.shot.ts:123	s	23a465a35458	kubectlOutsideNotes(): ApprovalItem
+-	gitRemove	execReview.shot.ts:124	s	a283c7b8583e	gitRemove(): ApprovalItem
+-	cliCard	execReview.shot.ts:130	s	e87d7b4147ed	cliCard(base: ApprovalItem, id: string): ApprovalItem
+-	dockerRun	execReview.shot.ts:132	s	8d6dd7fb1624	dockerRun(): ApprovalItem
+-	ghMerge	execReview.shot.ts:133	s	ef0aa6f03c7e	ghMerge(): ApprovalItem
+-	dockerRm	execReview.shot.ts:134	s	08897cfd697d	dockerRm(): ApprovalItem
+-	outsideShort	execReview.shot.ts:136	s	2c7d00138be1	outsideShort(): ApprovalItem
+-	kubectlGet	execReview.shot.ts:139	s	87d23106d57e	kubectlGet(): ApprovalItem
+-	ghApi	execReview.shot.ts:140	s	de4a53dddcdf	ghApi(): ApprovalItem
+-	curlSelect	execReview.shot.ts:143	s	36fecf106148	curlSelect(): ApprovalItem
+-	curlKeep	execReview.shot.ts:151	s	7ada812531d0	curlKeep(): ApprovalItem
+-	rule	execReview.shot.ts:296	s	744c1fe59207	rule( action: string, tool: string, verbs: string[], targets: string[], effects = ['*'], )
+-	connectAndExpand	studio.shot.ts:41	s	8be827670422	connectAndExpand(page: Page): Promise<void>
+-	apiCollection	studio.shot.ts:146	s	85ec04e2a77b	apiCollection(id: string, name: string, order: number)
+-	apiItem	studio.shot.ts:154	s	11ef72ceca73	apiItem( collectionId: string, id: string, kind: 'request' | 'folder', name: string, method: string, url: string, order:

@@ -1,0 +1,7 @@
+# dir apps/kira-space/frontend/src/studio/components
+#f GrpcStatusBadge.vue e2c97c8b34da
+#f HttpStatusBadge.vue 3e9210c40a15
+#f ReviewChoiceField.vue ff44b98761eb
+-	GrpcStatusBadge	GrpcStatusBadge.vue:1	s	3e1a3e76327f	component GrpcStatusBadge
+-	HttpStatusBadge	HttpStatusBadge.vue:1	s	89bac266135d	component HttpStatusBadge
+-	ReviewChoiceField	ReviewChoiceField.vue:1	s	df3c76174af9	component ReviewChoiceField

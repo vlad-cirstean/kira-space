@@ -1,0 +1,4 @@
+# dir scripts/releaseindex
+#f main.go ac8803cbd6d7
+-	main	main.go:17	s	169dbb8edb7d	main()
+-	run	main.go:27	s	4a2a8073415b	run(asset, publish string) error

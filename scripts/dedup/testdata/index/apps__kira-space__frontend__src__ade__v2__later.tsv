@@ -1,0 +1,10 @@
+# dir apps/kira-space/frontend/src/ade/v2/later
+#f AdeLaterPage.vue 23cc64797940
+#f AdeShelfRow.vue eeb26aadf1f2
+#f AdeShelfSection.vue 9b340ab89106
+-	AdeLaterPage	AdeLaterPage.vue:1	s	70637ae1f1de	component AdeLaterPage
+-	cardsOf	AdeLaterPage.vue:22	s	fe15223af029	cardsOf(shelf: 'later' | 'backlog')
+-	AdeShelfRow	AdeShelfRow.vue:1	s	121eb8cce237	component AdeShelfRow
+-	openMore	AdeShelfRow.vue:23	s	8788afea13dd	openMore(ev: MouseEvent): void
+-	AdeShelfSection	AdeShelfSection.vue:1	s	404dd017ecbb	component AdeShelfSection
+-	put	AdeShelfSection.vue:21	s	0f98ac5b6be6	put(taskId: string, beforeId: string): void

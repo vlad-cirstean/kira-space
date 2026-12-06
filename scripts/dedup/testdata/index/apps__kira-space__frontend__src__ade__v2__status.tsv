@@ -1,0 +1,12 @@
+# dir apps/kira-space/frontend/src/ade/v2/status
+#f AdeAgentsStatusItem.vue fb9880e1fc0d
+#f AdeAgentsStatusList.vue d7226ec3e1a9
+#f AdeAgentsStatusRow.vue f267b998d886
+#f agentsSummary.ts 4fbbdaa6f1dd
+-	AdeAgentsStatusItem	AdeAgentsStatusItem.vue:1	s	1787f16491da	component AdeAgentsStatusItem
+-	AdeAgentsStatusList	AdeAgentsStatusList.vue:1	s	ce609d06c817	component AdeAgentsStatusList
+-	titleOf	AdeAgentsStatusList.vue:38	s	859324ee0716	titleOf(taskId: string): string
+-	open	AdeAgentsStatusList.vue:40	s	06bbd6203d86	open(taskId: string, sessionId: string, branchId: string): void
+-	showAll	AdeAgentsStatusList.vue:46	s	4c2a5fa37cda	showAll(): void
+-	AdeAgentsStatusRow	AdeAgentsStatusRow.vue:1	s	b5bcfda55b7d	component AdeAgentsStatusRow
+-	agentsSummary	agentsSummary.ts:13	d	0d1d7a057939	agentsSummary(sessions: readonly Session[]): AgentsSummary; Counts running sessions by activity, finished-not-viewed und

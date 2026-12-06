@@ -1,0 +1,13 @@
+# dir internal/ids
+#f ids.go 720b46021fbe
+#f prefixes.go e5886a6a4974
+-	NewID	ids.go:17	d	ba2c7b7a6331	NewID() string; NewID returns a UUIDv7 string for every key and machine identifier: it sorts by creation time and fits a
+-	IsUUID	ids.go:20	d	4aa5534becf8	IsUUID(s string) bool; IsUUID reports whether s is a canonical UUID of any RFC 9562 version, so legacy v4 ids pass.
+-	New	ids.go:28	s	d67de24d0ef5	New(p Prefix) string
+-	Is	ids.go:33	d	9ec344e6a7aa	Is(p Prefix, s string) bool; Is reports whether s is exactly one id of prefix p.
+-	Body	ids.go:39	d	8af4e7b5a855	Body(s string) string; Body returns the part after the first underscore, or s when there is none.
+-	IsClientID	ids.go:50	d	7fbc0b6f90bd	IsClientID(s string) bool; IsClientID reports whether s is a safe client-minted opaque id: 1 to 64 bytes of [A-Za-z0-9_:
+-	onlyAlphabet	ids.go:66	s	ca49b5ff5e00	onlyAlphabet(s string) bool
+-	buildPattern	ids.go:75	s	e161633f4677	buildPattern() string
+-	size	prefixes.go:34	s	91fd2f31c352	size() int
+-	init	prefixes.go:36	s	b518831e0eda	init()

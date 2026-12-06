@@ -1,0 +1,189 @@
+# dir apps/kira-space/internal/adapters/redis
+#f adapter.go b903a61c664e
+#f authmatrix_test.go e4e5588374b3
+#f caps.go fc9b09f604a7
+#f catalog.go 6937ad178cc9
+#f catalog_test.go 94909a4560a1
+#f client.go 8cd417d1a503
+#f client_test.go 3949e3a78080
+#f connset_wiring_test.go 5078ec7bd806
+#f console.go 3af3c7f0a7fa
+#f console_internal_test.go 400892b7a625
+#f console_test.go 0cb1e7f9c526
+#f consolebound.go 10597cbd3f04
+#f errors.go c6e2d49c53bc
+#f export_test.go badbf96c8032
+#f mutate.go 6b82a902fd4d
+#f mutate_path_test.go 58e7d08c817e
+#f read.go abcf1cd6c556
+#f redis_test.go 9fad730db547
+-	init	adapter.go:13	s	82e39aed7744	init()
+-	setConnected	adapter.go:34	d	570a8160b743	setConnected(set *dbConnectionSet, defaultDbIndex int, readOnly bool); setConnected writes, under lock, every field a su
+-	clearConnected	adapter.go:44	d	1cebf59314c5	clearConnected(); clearConnected writes under lock after closeAll (a network call run unlocked); readOnly stays set.
+-	Kind	adapter.go:48	s	96ef682bfaf4	Kind() string
+-	Caps	adapter.go:49	s	4efff7c23981	Caps() adapters.Caps
+-	Connect	adapter.go:54	d	7f40261b0706	Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *adapters.OpCtx) (adapters.ConnectInfo, error); Conn
+-	Disconnect	adapter.go:84	d	313448f43119	Disconnect(ctx context.Context) error; Disconnect closes the connection.
+-	Ping	adapter.go:93	d	ef52c5a0193d	Ping(ctx context.Context) error; Ping is adapters.Pinger: PING on the primary connection.
+-	requireSet	adapter.go:109	s	b392996484e7	requireSet() (*dbConnectionSet, error)
+-	Children	adapter.go:114	d	0847bf2b8bfb	Children(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (adapters.TreeChildren, error); Children lists on
+-	Describe	adapter.go:165	d	d54d9e09ec3b	Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error); Describe is unreachabl
+-	Definition	adapter.go:170	d	25b846125190	Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error); Definition is
+-	SchemaColumns	adapter.go:175	d	e582afb05732	SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error); SchemaColu
+-	resolveKeyTarget	adapter.go:179	s	4ff5dd38505a	resolveKeyTarget(path model.NodePath) (dbIndex int, key string, err error)
+-	Read	adapter.go:192	d	b97e3e3eb110	Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error); Read returns one page of row
+-	Count	adapter.go:217	d	f91e9abc4383	Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error); Count returns a
+-	Preview	adapter.go:238	d	a2e22a81e0c5	Preview(plan model.MutationPlan) ([]string, error); Preview renders the mutation without executing.
+-	Mutate	adapter.go:243	d	61338c022698	Mutate(ctx context.Context, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error); Mutate supports
+-	Execute	adapter.go:264	d	3c91a1a6bb0f	Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error); Execute runs the consol
+-	DownloadObject	adapter.go:284	d	2031f6bd2750	DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *adapters.OpCtx) (model.ObjectTransferResult, er
+-	KeyTypes	adapter.go:289	d	9c1a4f96c68c	KeyTypes(ctx context.Context, paths []model.NodePath, op *adapters.OpCtx) ([]string, error); KeyTypes returns each path'
+-	Cancel	adapter.go:334	d	97aeb4944fba	Cancel(ctx context.Context, opID string) (bool, error); Cancel is a permanent no-op: browse ops check CheckCancelled, an
+-	TestRedis_AuthMatrix	authmatrix_test.go:14	s	5ea678389ce8	TestRedis_AuthMatrix(t *testing.T)
+-	listDatabases	catalog.go:26	d	7d8eb9d98e75	listDatabases(ctx context.Context, primary *goredis.Client) ([]model.TreeNode, error); listDatabases reads INFO keyspace
+-	dbIndexFromName	catalog.go:61	d	8150006af0f4	dbIndexFromName(name string) (int, error); dbIndexFromName parses a "db<N>" node name into N.
+-	Scan	catalog.go:73	s	c066e890a632	Scan(ctx context.Context, cursor uint64, match string, count int64) *goredis.ScanCmd
+-	escapeGlobPrefix	catalog.go:77	d	b82b754c5fa6	escapeGlobPrefix(s string) string; escapeGlobPrefix backslash-escapes MATCH metacharacters (`* ? [ ] \`) so "a*b:" scans
+-	add	catalog.go:100	d	8756cfabe304	add(key, prefix, dbName string, namespaceSegments []string); add classifies a SCANned key as namespace or leaf and merge
+-	scanRound	catalog.go:139	d	527e4a747360	scanRound(ctx context.Context, conn scanner, cursor uint64, matchPattern, prefix, dbName string, namespaceSegments []str
+-	buildNamespaceNodes	catalog.go:152	d	fd8db1f3e20b	buildNamespaceNodes(acc namespaceScanAccumulator) []model.TreeNode; buildNamespaceNodes sorts acc into the ordered node
+-	listNamespaceChildren	catalog.go:167	d	81898b2a8db9	listNamespaceChildren(ctx context.Context, conn scanner, dbName string, namespaceSegments []string, op *adapters.OpCtx);
+-	Pipeline	catalog.go:206	s	4cbe95217a5b	Pipeline() goredis.Pipeliner
+-	groupByDB	catalog.go:210	d	a0afe69a11b9	groupByDB(dbIndices []int) (order []int, byDB map[int][]int); groupByDB batches keys per db, carrying indices so KeyType
+-	keyTypes	catalog.go:222	d	2bdea6ed9102	keyTypes(ctx context.Context, conn typer, keys []string) ([]string, error); keyTypes is one pipelined TYPE round trip; a
+-	Scan	catalog_test.go:22	s	42df849690f0	Scan(_ context.Context, cursor uint64, match string, count int64) *goredis.ScanCmd
+-	TestListNamespaceChildren_SplitsOnFirstColonAfterPrefix	catalog_test.go:32	s	98cc3ee077d7	TestListNamespaceChildren_SplitsOnFirstColonAfterPrefix(t *testing.T)
+-	TestListNamespaceChildren_NestedLevelJoinsPrefixAndDedups	catalog_test.go:55	s	a8c5a4a2f220	TestListNamespaceChildren_NestedLevelJoinsPrefixAndDedups(t *testing.T)
+-	TestListNamespaceChildren_UnresolvedCursorRunsMaxRoundsAndTruncates	catalog_test.go:77	s	5db5f2a27394	TestListNamespaceChildren_UnresolvedCursorRunsMaxRoundsAndTruncates(t *testing.T)
+-	TestListNamespaceChildren_CompletesWithinCapReportsNoTruncation	catalog_test.go:93	s	f00c4232a8b5	TestListNamespaceChildren_CompletesWithinCapReportsNoTruncation(t *testing.T)
+-	Type	catalog_test.go:117	s	0676c5240aba	Type(ctx context.Context, key string) *goredis.StatusCmd
+-	Exec	catalog_test.go:123	s	e02c42608051	Exec(context.Context) ([]goredis.Cmder, error)
+-	Pipeline	catalog_test.go:131	s	58ce48b8863b	Pipeline() goredis.Pipeliner
+-	TestKeyTypes_PreservesInputOrder	catalog_test.go:133	s	e130ba006f22	TestKeyTypes_PreservesInputOrder(t *testing.T)
+-	TestKeyTypes_DeletedKeyReportsNone	catalog_test.go:152	s	aab060c8a537	TestKeyTypes_DeletedKeyReportsNone(t *testing.T)
+-	TestKeyTypes_EmptyBatchIsANoop	catalog_test.go:166	s	3dd3385ae237	TestKeyTypes_EmptyBatchIsANoop(t *testing.T)
+-	TestGroupByDB_HonoursDBIndexAndOrder	catalog_test.go:179	d	e3cd30995d0c	TestGroupByDB_HonoursDBIndexAndOrder(t *testing.T); KeyTypes routing: each result lands at its original index, each db i
+-	TestListNamespaceChildren_EscapesGlobMetacharactersInPrefix	catalog_test.go:210	s	0b601694ac56	TestListNamespaceChildren_EscapesGlobMetacharactersInPrefix(t *testing.T)
+-	TestListNamespaceChildren_SkipsKeyThatDoesNotActuallyStartWithPrefix	catalog_test.go:227	s	e4f096ddff32	TestListNamespaceChildren_SkipsKeyThatDoesNotActuallyStartWithPrefix(t *testing.T)
+-	TestListNamespaceChildren_AlreadyCancelledContextFailsBeforeFirstScan	catalog_test.go:241	s	030f150a76b0	TestListNamespaceChildren_AlreadyCancelledContextFailsBeforeFirstScan(t *testing.T)
+-	resolveFields	client.go:36	d	47577544ecc1	resolveFields(cfg model.ResolvedConnectionConfig, log func(level, message string)) (connectFields, int, error); resolveF
+-	acquire	client.go:134	s	f29dc3fd2e75	acquire() bool
+-	release	client.go:144	s	7438a4b9f4c8	release()
+-	retire	client.go:155	d	763cc315adc9	retire(force bool); retire marks the entry evicted; closes now, or on last release unless force.
+-	newDbConnectionSet	client.go:165	s	41a7da624b16	newDbConnectionSet(fields connectFields, defaultDbIndex int, log func(level, message string)) *dbConnectionSet
+-	dial	client.go:184	d	0e177411d5a7	dial(ctx context.Context, dbIndex int) (*clientEntry, error); dial is get()'s single dial attempt, split out so get() ho
+-	get	client.go:218	d	b8ccf4f0b28b	get(ctx context.Context, dbIndex int) (*goredis.Client, func(), error); get returns dbIndex's connection, dialing if abs
+-	primary	client.go:231	s	5496375a519d	primary(ctx context.Context) (*goredis.Client, func(), error)
+-	isReadOnlyCommand	client.go:237	d	98101c11cbf0	isReadOnlyCommand(ctx context.Context, client *goredis.Client, name string, args []string) bool; isReadOnlyCommand asks
+-	subcommandReadOnly	client.go:264	d	83b272e62218	subcommandReadOnly(ctx context.Context, client *goredis.Client, full string) bool; subcommandReadOnly looks up container
+-	closeAll	client.go:289	s	5ed04583fd1f	closeAll()
+-	connectRedis	client.go:295	d	3bdb65f26efb	connectRedis(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(level, message string)) (*dbConnectionSet
+-	TestResolveFields_TLSModes	client_test.go:11	d	b1a86c7841c9	TestResolveFields_TLSModes(t *testing.T); require/prefer/verify-full all verify certificates, as Kafka; verify-none/inse
+-	TestResolveFields_RedissSchemeEnablesTLS	client_test.go:62	d	2986f7e35693	TestResolveFields_RedissSchemeEnablesTLS(t *testing.T); rediss:// must produce TLS even with no sslmode option.
+-	TestResolveFields_PlainRedisSchemeStaysPlaintext	client_test.go:80	d	4e0aed5af7bc	TestResolveFields_PlainRedisSchemeStaysPlaintext(t *testing.T); A plain redis:// URI must stay plaintext; the rediss://
+-	TestResolveFields_UnparsableURIIsConnectError	client_test.go:93	d	4f164f0f1850	TestResolveFields_UnparsableURIIsConnectError(t *testing.T); An unparsable URI must return a connect error, as in other
+-	TestGet_SingleFlightPerDbIndex	connset_wiring_test.go:16	d	04ec552ce501	TestGet_SingleFlightPerDbIndex(t *testing.T); Checks newDbConnectionSet's wiring onto adapters.ConnSet serializes concur
+-	TestClientEntry_EvictionWaitsForLastRelease	connset_wiring_test.go:57	d	fd350a04f994	TestClientEntry_EvictionWaitsForLastRelease(t *testing.T); An LRU eviction must not close a client another op holds: clo
+-	isHexDigit	console.go:22	d	e86f3c85522f	isHexDigit(r rune) bool; isHexDigit and hexDigitVal back tokenize's \xHH escape; redis-cli's sdssplitargs accepts either
+-	hexDigitVal	console.go:26	s	f9c55ff10b15	hexDigitVal(r rune) int
+-	scanQuotedToken	console.go:49	d	d9e6b3baeab4	scanQuotedToken(runes []rune, i int) (string, int, error); scanQuotedToken follows sdssplitargs: double quotes take esca
+-	scanBareToken	console.go:89	d	8d0062aa2d87	scanBareToken(runes []rune, i int) (string, int); scanBareToken consumes one unquoted, whitespace-delimited token starti
+-	tokenize	console.go:101	d	b003c08a4f1f	tokenize(line string) ([]string, error); Redis console takes native CLI syntax (whitespace-separated tokens, optional qu
+-	formatReplyItem	console.go:130	s	e0203daea0e1	formatReplyItem(value any) string
+-	pushReplyItem	console.go:153	d	07ce93fbdbbd	pushReplyItem(builder *page.KeyValuePageBuilder, field string, item any); pushReplyItem pushes a reply entry; a non-UTF-
+-	resultToPage	console.go:169	d	308f6d4d62fb	resultToPage(command string, args []string, reply any, limit page.ResultCap) page.KeyValuePage; resultToPage formats any
+-	pushCapped	console.go:200	d	749f6633c7b2	pushCapped(builder *page.KeyValuePageBuilder, limit page.ResultCap, count int, entry func(i int) (field, value string));
+-	hashReadPage	console.go:213	d	fb569b95ce7a	hashReadPage(upper string, args []string, reply any, limit page.ResultCap) (page.KeyValuePage, bool); hashReadPage build
+-	ClassifiesRemotely	console.go:267	d	f5a5f9849718	ClassifiesRemotely() bool; ClassifiesRemotely satisfies adapters.RemoteClassifier: a COMMAND table cache miss queries th
+-	ClassifyStatement	console.go:271	d	95828a59e8c0	ClassifyStatement(ctx context.Context, statement string) (adapters.OpClass, error); ClassifyStatement treats run_query a
+-	rejectConnectionStateCommand	console.go:317	d	85ef29fcbc2b	rejectConnectionStateCommand(command string, args []string) error; rejectConnectionStateCommand is the guard, checked be
+-	blockingTimeout	console.go:350	d	2c02e5da8eb7	blockingTimeout(command string, args []string) (d time.Duration, ok bool); blockingTimeout reports a blocking command's
+-	consoleReadTimeoutFor	console.go:395	d	d6f4576ab805	consoleReadTimeoutFor(command string, args []string) (time.Duration, error); consoleReadTimeoutFor gives a blocking comm
+-	runConsoleCommand	console.go:408	d	a3d57107b42a	runConsoleCommand(ctx context.Context, conn *goredis.Client, argv []any, timeout time.Duration) (any, error); runConsole
+-	execute	console.go:427	d	e791ba6b4d90	execute(ctx context.Context, set *dbConnectionSet, dbIndex int, readOnly bool, op *adapters.OpCtx, statements []string,;
+-	RedactStatement	console.go:494	d	368a45bfc7a7	RedactStatement(statement string) (string, bool); RedactStatement satisfies adapters.StatementRedactor: keys and values
+-	TestPlanBounded	console_internal_test.go:8	s	27a81271bf24	TestPlanBounded(t *testing.T)
+-	TestTokenize_QuotedAndUnquoted	console_test.go:12	s	538b9bbee834	TestTokenize_QuotedAndUnquoted(t *testing.T)
+-	TestTokenize_SingleQuotes	console_test.go:28	s	ada445b0ee39	TestTokenize_SingleQuotes(t *testing.T)
+-	TestTokenize_EscapeInsideQuotes	console_test.go:38	s	42be829f81e7	TestTokenize_EscapeInsideQuotes(t *testing.T)
+-	TestTokenize_EscapeOutsideQuotesNotHonoured	console_test.go:48	s	6f82bd990384	TestTokenize_EscapeOutsideQuotesNotHonoured(t *testing.T)
+-	TestTokenize_NewlineEscapeInsideDoubleQuotes	console_test.go:60	d	bc35ea8978fb	TestTokenize_NewlineEscapeInsideDoubleQuotes(t *testing.T); A `\n` in a double-quoted token must become a newline byte,
+-	TestTokenize_HexEscapeInsideDoubleQuotes	console_test.go:71	d	db34670091da	TestTokenize_HexEscapeInsideDoubleQuotes(t *testing.T); \xHH support, including a byte that is not valid standalone UTF-
+-	TestTokenize_SingleQuoteOnlyEscapesApostrophe	console_test.go:83	d	0a208657f67f	TestTokenize_SingleQuoteOnlyEscapesApostrophe(t *testing.T); Single quotes: only \' is special; every other backslash se
+-	TestTokenize_TrailingContentAfterClosingQuoteIsError	console_test.go:102	d	f2fe7ea9cf86	TestTokenize_TrailingContentAfterClosingQuoteIsError(t *testing.T); A closing quote followed by a non-space is an error,
+-	TestTokenize_UnterminatedQuoteIsError	console_test.go:113	s	ea2ff66d5bc9	TestTokenize_UnterminatedQuoteIsError(t *testing.T)
+-	kvEntry	console_test.go:127	s	d026ce12bbf0	kvEntry(t *testing.T, pg page.KeyValuePage, i int) (field, value string)
+-	TestResultToPage_HGETCarriesRealFieldName	console_test.go:137	d	dff56f14f6d4	TestResultToPage_HGETCarriesRealFieldName(t *testing.T); HGET's Field must be the real hash field, not "HGET", or a mask
+-	TestResultToPage_HMGETCarriesRealFieldNamesPositionally	console_test.go:149	d	9bfe15874e5f	TestResultToPage_HMGETCarriesRealFieldNamesPositionally(t *testing.T); Each HMGET reply element pairs with the field nam
+-	TestResultToPage_HGETALLCarriesRealFieldNames	console_test.go:168	d	1b5c74a31e9a	TestResultToPage_HGETALLCarriesRealFieldNames(t *testing.T); `HGETALL user:1` with an "email" mask rule must yield real
+-	TestResultToPage_GenericReplyIsNotFieldsAreColumns	console_test.go:188	d	872918fe83d1	TestResultToPage_GenericReplyIsNotFieldsAreColumns(t *testing.T); Commands outside hashReadCommands (GET) carry no real
+-	planBounded	consolebound.go:41	d	a90894cee651	planBounded(command string, args []string, want int, length func(cmd, key string) (int64, error)) (boundPlan, error); pl
+-	hasRangeMode	consolebound.go:70	d	37fd10cd2814	hasRangeMode(upper string, args []string) bool; hasRangeMode reports whether a ZRANGE carries BYSCORE or BYLEX (the LIMI
+-	planIndexRange	consolebound.go:83	d	33520f0152c3	planIndexRange(lengthCmd string, args []string, want int, length func(cmd, key string) (int64, error)) (boundPlan, error
+-	planLimit	consolebound.go:114	d	a6b7127294f5	planLimit(args []string, want int) boundPlan; planLimit bounds BYSCORE/BYLEX ranges with `LIMIT 0 want`; arguments start
+-	planCount	consolebound.go:138	d	e0d7e5edc773	planCount(args []string, want int) boundPlan; planCount bounds XRANGE/XREVRANGE: add `COUNT want`, or lower an existing
+-	runBoundedCommand	consolebound.go:162	d	95db61840c28	runBoundedCommand(ctx context.Context, conn *goredis.Client, c consoleCommand, argv []any, limit page.ResultCap) (any, e
+-	runScan	consolebound.go:194	d	bb32839fc349	runScan(ctx context.Context, conn *goredis.Client, sp scanPlan, want, maxBytes int, timeout time.Duration) (any, error);
+-	mapError	errors.go:17	d	1f1746868db2	mapError(err error) *adapters.Error; mapError maps driver errors to the closed code set with the server message verbatim
+-	SetConsoleReadTimeout	export_test.go:6	d	6e3985ea3174	SetConsoleReadTimeout(d time.Duration) (restore func()); SetConsoleReadTimeout shortens the console read timeout for a t
+-	resolveDatabaseSegment	mutate.go:18	d	a42c56073178	resolveDatabaseSegment(path model.NodePath) (string, error); resolveDatabaseSegment checks only the leading database seg
+-	keyNameFrom	mutate.go:26	s	49a439078792	keyNameFrom(values model.RowValues, label string) (string, error)
+-	renderOpText	mutate.go:34	s	835e5908c169	renderOpText(op model.MutationRowOp) (string, error)
+-	preview	mutate.go:67	d	b28f9fef203a	preview(plan model.MutationPlan) ([]string, error); preview is synchronous: no network, no TYPE lookup.
+-	assertEditableType	mutate.go:83	d	170e11174031	assertEditableType(ctx context.Context, conn *goredis.Client, key string) error; assertEditableType: edit covers string-
+-	applyUpdate	mutate.go:95	d	3231ab2716da	applyUpdate(ctx context.Context, conn *goredis.Client, rowOp model.MutationRowOp) (int, error); applyUpdate is mutateDB'
+-	applyDelete	mutate.go:119	d	400fa8a66e22	applyDelete(ctx context.Context, conn *goredis.Client, rowOp model.MutationRowOp) (int, error); applyDelete is the "dele
+-	applyInsert	mutate.go:132	d	c48216dbadf6	applyInsert(ctx context.Context, conn *goredis.Client, rowOp model.MutationRowOp) (int, error); applyInsert is the inser
+-	mutateDB	mutate.go:152	d	29d31bf9450d	mutateDB(ctx context.Context, conn *goredis.Client, op *adapters.OpCtx, readOnly bool, plan model.MutationPlan) (model.M
+-	TestRedis_Preview_AcceptsPathsBelowDatabase	mutate_path_test.go:11	d	88433691c11e	TestRedis_Preview_AcceptsPathsBelowDatabase(t *testing.T); A namespaced-key delete sends the key path below the database
+-	readMeta	read.go:29	d	bae6ac000ed4	readMeta(ctx context.Context, conn *goredis.Client, key string) (keyMeta, error); readMeta reads a key's type, TTL and b
+-	readString	read.go:58	s	30055d9fe690	readString(ctx context.Context, conn *goredis.Client, key string, meta keyMeta) (page.KeyValuePage, error)
+-	decodeScanCursor	read.go:74	d	0c2401d19a50	decodeScanCursor(req readReq, pairSize int, fingerprint string) (cursor uint64, rowOffset int, err error); decodeScanCur
+-	scanFamilyRound	read.go:105	d	2cb7c7338eae	scanFamilyRound(ctx context.Context, scanOnce scanRoundFn, cursor uint64, pairSize, rowOffset, rowCount int, builder *pa
+-	readScanFamily	read.go:123	d	fa847e1af6a1	readScanFamily(ctx context.Context, scanOnce scanRoundFn, pairSize int, redisType string, meta keyMeta, req readReq, fin
+-	readHash	read.go:175	s	3922591d597e	readHash(ctx context.Context, conn *goredis.Client, key string, meta keyMeta, req readReq, fingerprint string) (page.Key
+-	readSet	read.go:181	s	cacf50b8cda1	readSet(ctx context.Context, conn *goredis.Client, key string, meta keyMeta, req readReq, fingerprint string) (page.KeyV
+-	readZSet	read.go:187	s	1c87543b5156	readZSet(ctx context.Context, conn *goredis.Client, key string, meta keyMeta, req readReq, fingerprint string) (page.Key
+-	readList	read.go:194	d	f9e98d6b5900	readList(ctx context.Context, conn *goredis.Client, key string, meta keyMeta, req readReq) (page.KeyValuePage, error); r
+-	MarshalJSON	read.go:235	s	629e5a85485c	MarshalJSON() ([]byte, error)
+-	parseStreamEntry	read.go:244	d	391d5642ff53	parseStreamEntry(raw any) (id string, fields streamFields, err error); parseStreamEntry reads one [id, [field, value, ..
+-	readStream	read.go:273	d	eaea74af72f8	readStream(ctx context.Context, conn *goredis.Client, key string, meta keyMeta, req readReq, fingerprint string) (page.K
+-	readKey	read.go:345	d	c538b0e45440	readKey(ctx context.Context, conn *goredis.Client, key string, req readReq, op *adapters.OpCtx) (page.KeyValuePage, erro
+-	countKey	read.go:376	d	5b99f29d93f0	countKey(ctx context.Context, conn *goredis.Client, key string) (adapters.CountResult, error); countKey counts exactly v
+-	TestMain	redis_test.go:25	s	14a3b0d209ba	TestMain(m *testing.M)
+-	newAdapter	redis_test.go:42	s	e12cd1c3304b	newAdapter(t *testing.T) adapters.Adapter
+-	connectedAdapter	redis_test.go:51	s	b5d3ac423dd8	connectedAdapter(t *testing.T, fixture *testsupport.RedisFixture) adapters.Adapter
+-	TestRedis_ConnectDisconnect	redis_test.go:65	d	ac14d6de3203	TestRedis_ConnectDisconnect(t *testing.T); 1.
+-	TestRedis_Connect_WrongPasswordIsAuthError	redis_test.go:85	d	ffc0e1116ce2	TestRedis_Connect_WrongPasswordIsAuthError(t *testing.T); 2 (re-baselined against the Go driver): wrong password is E_AU
+-	TestRedis_Connect_LeastPrivilegeAclUser	redis_test.go:104	d	ade9c5a074bc	TestRedis_Connect_LeastPrivilegeAclUser(t *testing.T); A least-privilege ACL user (~* +@all -@dangerous, the commonly re
+-	TestRedis_Children_Databases	redis_test.go:135	d	6d0b64a44942	TestRedis_Children_Databases(t *testing.T); 3.
+-	TestRedis_Children_RootNamespacesAndKeys	redis_test.go:149	s	b6c79b255eea	TestRedis_Children_RootNamespacesAndKeys(t *testing.T)
+-	TestRedis_Children_KeyIsLeaf	redis_test.go:180	d	8a36c2444782	TestRedis_Children_KeyIsLeaf(t *testing.T); children() of a key leaf marshals as "nodes":[], never null.
+-	TestRedis_Read_Hash_Small	redis_test.go:204	d	5ae479d2e05f	TestRedis_Read_Hash_Small(t *testing.T); 8/9/10: no exact row count on the paged case, as HSCAN's COUNT is a hint that r
+-	TestRedis_Read_Hash_Big	redis_test.go:224	s	69598e26a4db	TestRedis_Read_Hash_Big(t *testing.T)
+-	TestRedis_Read_Set	redis_test.go:259	s	f9bda8065c4c	TestRedis_Read_Set(t *testing.T)
+-	TestRedis_Read_Set_Big_RowNumberingContinuesAcrossPages	redis_test.go:289	d	93111e860edd	TestRedis_Read_Set_Big_RowNumberingContinuesAcrossPages(t *testing.T); A set's display index is a running total across p
+-	TestRedis_Read_ZSet	redis_test.go:331	s	3ad9f18f3b29	TestRedis_Read_ZSet(t *testing.T)
+-	TestRedis_Read_List_NoWindowClamp	redis_test.go:353	d	fbfe427446ae	TestRedis_Read_List_NoWindowClamp(t *testing.T); list: offset paging honours the requested page size in full — no LIST_W
+-	TestRedis_Read_Stream	redis_test.go:374	d	dc04eda5de79	TestRedis_Read_Stream(t *testing.T); stream: XRANGE with the +1 probe.
+-	TestRedis_Read_StringWithTTL	redis_test.go:420	d	bb99c671ed35	TestRedis_Read_StringWithTTL(t *testing.T); string type + TTL surfaced.
+-	TestRedis_Read_VanishedKeyIsQueryError	redis_test.go:446	d	0ed5ddd71042	TestRedis_Read_VanishedKeyIsQueryError(t *testing.T); 15: a vanished key is E_QUERY, not E_NOT_FOUND, which would wrongl
+-	TestRedis_Count	redis_test.go:464	d	1bbb25436419	TestRedis_Count(t *testing.T); count: exact via O(1) type-length commands.
+-	TestRedis_Mutate_InsertUpdateDelete	redis_test.go:482	d	cfd9d41d2288	TestRedis_Mutate_InsertUpdateDelete(t *testing.T); Mutating tests run against db index 1, never db0, whose exact root li
+-	strp	redis_test.go:577	s	2f3d1f18000c	strp(s string) *string
+-	TestRedis_Mutate_NonStringTypeUneditable	redis_test.go:580	d	40535a23fb7d	TestRedis_Mutate_NonStringTypeUneditable(t *testing.T); mutate: editing a non-string-type key is rejected server-side to
+-	TestRedis_Cancel_PermanentNoOp	redis_test.go:614	d	15b0d61c0f49	TestRedis_Cancel_PermanentNoOp(t *testing.T); 21: cancel is a permanent no-op, and honest about it — caps.Cancel is true
+-	TestRedis_Console_Execute	redis_test.go:631	d	feaf8aa6af70	TestRedis_Console_Execute(t *testing.T); console: a generic command dispatch through client.Do.
+-	TestRedis_Console_CollectionReadsStopAtResultCap	redis_test.go:657	d	70be2b5b2660	TestRedis_Console_CollectionReadsStopAtResultCap(t *testing.T); Collection reads stop at the cap through their bounded f
+-	TestRedis_ReadOnlyConnection_ConsoleAllowsReadsRefusesWrites	redis_test.go:692	d	9ba6679b3861	TestRedis_ReadOnlyConnection_ConsoleAllowsReadsRefusesWrites(t *testing.T); Redis alone enforces read-only per command v
+-	TestRedis_ConsoleCreatedKeyAppearsInTreeAndReads	redis_test.go:742	d	ca2a0a562328	TestRedis_ConsoleCreatedKeyAppearsInTreeAndReads(t *testing.T); Redis's implicit-creation analogue: the one place consol
+-	TestRedis_Caps	redis_test.go:799	d	867e69878ea5	TestRedis_Caps(t *testing.T); caps honesty.
+-	TestRedis_SchemaColumns_Unsupported	redis_test.go:820	d	6d24f5addcc2	TestRedis_SchemaColumns_Unsupported(t *testing.T); the non-SQL kinds report the capability false and the method is not i
+-	consoleRun	redis_test.go:829	s	9b31242fcf6d	consoleRun(a adapters.Adapter, fixture *testsupport.RedisFixture, ctx context.Context, opID string, statements ...string
+-	calibratedLoopIterations	redis_test.go:833	s	232fcdf1f288	calibratedLoopIterations(t *testing.T, root *goredis.Client, target time.Duration) int64
+-	TestRedis_Console_SlowCommandTimesOutWithoutResend	redis_test.go:846	d	8dccb690a34f	TestRedis_Console_SlowCommandTimesOutWithoutResend(t *testing.T); A reply slower than the read timeout is E_TIMEOUT and
+-	TestRedis_Console_BlockingCommands	redis_test.go:876	d	011e1fe0aa26	TestRedis_Console_BlockingCommands(t *testing.T); Blocking commands honour their own timeout, an unbounded block is refu
+-	TestRedis_ReadOnlyConnection_ContainerSubcommands	redis_test.go:904	d	f66eff0e4bd3	TestRedis_ReadOnlyConnection_ContainerSubcommands(t *testing.T); container commands are classified by their subcommand's
+-	TestRedis_Connect_CancelledCtxReturns	redis_test.go:927	s	fe26f1023bd7	TestRedis_Connect_CancelledCtxReturns(t *testing.T)
+-	TestRedis_ReadLane	redis_test.go:935	d	d1a73cec415c	TestRedis_ReadLane(t *testing.T); DB MCP read lane: redis has no read-only session, so the lane relies on Kira's COMMAND
+-	TestRedis_Ping	redis_test.go:944	s	24534c3ac4c9	TestRedis_Ping(t *testing.T)

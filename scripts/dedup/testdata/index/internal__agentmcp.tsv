@@ -1,0 +1,162 @@
+# dir internal/agentmcp
+#f artifacts.go 3137358bb240
+#f doc.go 5527f41a0ede
+#f gittool.go c7b2aba94c6d
+#f gittool_test.go 95bbe11225cc
+#f mcp.go 860610e3dee4
+#f mcp_test.go d03e2d7e4453
+#f optools.go a58afb3ca656
+#f orchestrator.go 4dbebe81f6e5
+#f progress.go 9f027f961ee1
+#f reply.go 04bca1094259
+#f result.go 9b198a4e43f9
+#f review.go 02492b29b705
+#f sandboxgit.go 6651d14c5e3b
+#f space.go b4e6dbf4bdae
+#f state.go ae981d3f8800
+#f suffix.go fa7c7f05327f
+#f tools.go b5af2e99529b
+-	ReportableArtifactKind	artifacts.go:39	s	5a0e5eef4ea2	ReportableArtifactKind(kind string) bool
+-	CleanArtifact	artifacts.go:78	d	94ca4c24e93c	CleanArtifact(in ArtifactInput) (ArtifactInput, string); CleanArtifact trims an input and returns it, or the refusal tex
+-	CleanArtifactAs	artifacts.go:82	s	ad93a56233b4	CleanArtifactAs(in ArtifactInput, kindOK func(string) bool) (ArtifactInput, string)
+-	normalizeArtifactURL	artifacts.go:111	d	ee2438879591	normalizeArtifactURL(u *url.URL) string; normalizeArtifactURL is the dedupe form: lower-case scheme and host, no fragmen
+-	artifactsReply	artifacts.go:122	d	95944bfd177c	artifactsReply(ctx context.Context, req *mcp.CallToolRequest, taskID string) mcp.Content; artifactsReply is the compact-
+-	artifactBlocks	artifacts.go:155	d	8fc0cebe16d2	artifactBlocks(ctx context.Context, req *mcp.CallToolRequest, g Grant) []mcp.Content; artifactBlocks is the task's artif
+-	finishContent	artifacts.go:162	s	8a4a307ce3f0	finishContent(ctx context.Context, req *mcp.CallToolRequest, ack string, g Grant) []mcp.Content
+-	CheckGitArgs	gittool.go:95	d	91f93e5b9e45	CheckGitArgs(args []string, push bool) error; CheckGitArgs reports why the git tool refuses args (words after git); nil
+-	allows	gittool.go:125	s	939c6fe27231	allows(opt string) bool
+-	check	gittool.go:137	s	400fa29300d8	check(sub string, rest []string) error
+-	checkRebase	gittool.go:174	s	934b326b985b	checkRebase(rest []string) error
+-	checkCheckout	gittool.go:207	s	8449b9eb2859	checkCheckout(rest []string) error
+-	checkFetch	gittool.go:226	s	26e8ce0966dc	checkFetch(rest []string) error
+-	checkPush	gittool.go:248	s	fcb9b223406d	checkPush(rest []string) error
+-	RunGit	gittool.go:284	s	a7aacd81ae92	RunGit(ctx context.Context, dir string, argv []string) (output string, exitCode int, err error)
+-	gitArgv	gittool.go:287	s	353d85983ca2	gitArgv(args []string) []string
+-	addGitTool	gittool.go:295	s	f35a7a33dda1	addGitTool(srv *mcp.Server)
+-	TestCheckGitArgs	gittool_test.go:8	s	2fa9f5c18421	TestCheckGitArgs(t *testing.T)
+-	TestGitArgvPlain	gittool_test.go:95	s	e1b6df1fe2f7	TestGitArgvPlain(t *testing.T)
+-	IsImplicit	mcp.go:84	s	b56f998c13bb	IsImplicit(results []ResultSpec) bool
+-	resultsOrImplicit	mcp.go:88	s	102961fae413	resultsOrImplicit(r []ResultSpec) []ResultSpec
+-	NewServer	mcp.go:149	d	5926697e98cc	NewServer(o Options) *Server; NewServer returns a stopped Server; config files go in o.Dir (created 0700).
+-	checkFinish	mcp.go:165	d	6f1daf580389	checkFinish(a finishArgs) string; checkFinish bounds the call's text fields; the error names the field.
+-	statusIDs	mcp.go:187	d	ead7c2a50d66	statusIDs(results []ResultSpec) []string; statusIDs are the values finish_step's status takes for results: their ids, th
+-	needsReason	mcp.go:197	d	fda0c5fa21fe	needsReason(results []ResultSpec, status string) bool; needsReason reports whether status is needs_input or a not-ok res
+-	finishSchema	mcp.go:209	s	89ddd36055ca	finishSchema(results []ResultSpec) (*jsonschema.Schema, error)
+-	state	mcp.go:229	s	b53090c2dd69	state() bool
+-	any	mcp.go:231	s	1316d7437ddc	any() bool
+-	toolSetOf	mcp.go:233	s	779ded2c4339	toolSetOf(g Grant) toolSet
+-	buildMCPServer	mcp.go:242	d	598d806a6145	buildMCPServer(ts toolSet, results []ResultSpec) *mcp.Server; buildMCPServer returns a grant's tool set, so an agent nev
+-	markFinished	mcp.go:277	d	c5f123375818	markFinished(info *auth.TokenInfo) bool; markFinished flags the registration behind info; false when it was already flag
+-	refuseAfterFinish	mcp.go:297	d	306f596455a2	refuseAfterFinish(srv *mcp.Server); refuseAfterFinish answers every tools/call of a finished OneShot grant, so a late ca
+-	registered	mcp.go:311	d	ecd3038f78ba	registered(info *auth.TokenInfo) (registration, bool); registered resolves the registration behind a request; a released
+-	grant	mcp.go:329	s	096d5e44b607	grant(info *auth.TokenInfo) (Grant, bool)
+-	toolError	mcp.go:334	s	31b24c1229b7	toolError(text string) *mcp.CallToolResult
+-	finishStep	mcp.go:338	s	3aa42dfe123d	finishStep(ctx context.Context, req *mcp.CallToolRequest, args finishArgs) (*mcp.CallToolResult, any, error)
+-	finishRun	mcp.go:358	d	2df8ae52ab9d	finishRun(ctx context.Context, req *mcp.CallToolRequest, g Grant, args finishArgs) (ack, refuse string, err error); fini
+-	isOKStatus	mcp.go:403	s	1e168fdd4d06	isOKStatus(results []ResultSpec, status string) bool
+-	verify	mcp.go:412	s	13a151d6cee7	verify(_ context.Context, token string, _ *http.Request) (*auth.TokenInfo, error)
+-	startLocked	mcp.go:424	d	964b07398594	startLocked() error; startLocked binds the listener and begins serving; s.mu is held.
+-	sharedServer	mcp.go:456	d	981e7e12ef8c	sharedServer(key toolSet) *mcp.Server; sharedServer returns the tool set for a grant's flags, rebuilt when a prompt edit
+-	checkGrant	mcp.go:472	d	62aa064f1a3a	checkGrant(g Grant) (Grant, error); checkGrant validates a grant against the server's tools and normalizes its parts.
+-	Register	mcp.go:512	d	d641468bd577	Register(g Grant) (configPath string, release func(), err error); Register mints a token, writes the grant's MCP config
+-	extraServers	mcp.go:565	d	5fcb3a48c10d	extraServers(in []harness.MCPServer) ([]harness.MCPServer, error); extraServers checks a grant's extra servers: each nee
+-	forget	mcp.go:576	s	36af332d85ea	forget(id uint64)
+-	callCtx	mcp.go:592	d	25509437d705	callCtx(ctx context.Context, req *mcp.CallToolRequest) (context.Context, func()); callCtx also ends ctx when the registr
+-	Port	mcp.go:607	d	80920f628910	Port() int; Port is the loopback port the server listens on, 0 before the first Register.
+-	Close	mcp.go:619	s	f77ffba5462a	Close() error
+-	RoundTrip	mcp_test.go:24	s	a8c129a6bd80	RoundTrip(r *http.Request) (*http.Response, error)
+-	connect	mcp_test.go:30	s	2a6632246de6	connect(t *testing.T, cfgPath, tokenOverride string) (*mcp.ClientSession, error)
+-	connectWith	mcp_test.go:35	s	469866d7cc3a	connectWith(t *testing.T, cfgPath, tokenOverride string, opts *mcp.ClientOptions) (*mcp.ClientSession, error)
+-	TestFinishStepServer	mcp_test.go:63	s	0722fa45cb05	TestFinishStepServer(t *testing.T)
+-	rec	mcp_test.go:136	s	2f11bc41b3c7	rec(s string)
+-	DeclareRepos	mcp_test.go:142	s	b87a47af11bc	DeclareRepos(_ context.Context, task string, repos []string) (TaskInfo, error)
+-	RemoveWorktree	mcp_test.go:147	s	f6a05a8a9d24	RemoveWorktree(ctx context.Context, call SpaceCall, args RemoveWorktreeArgs) (RemoveWorktreeResult, error)
+-	CancelOperation	mcp_test.go:162	s	c4ef25c77fe2	CancelOperation(_ context.Context, task, opID string) (CancelOperationResult, error)
+-	SubmitForFinish	mcp_test.go:167	s	32adcfc757b4	SubmitForFinish(context.Context, SpaceCall, string, bool) (SubmitFinish, error)
+-	FinishSession	mcp_test.go:171	s	3d43f9284aeb	FinishSession(_ context.Context, call SpaceCall) (string, error)
+-	ListArtifacts	mcp_test.go:176	s	0a6b448eb5df	ListArtifacts(_ context.Context, task string) (TaskArtifacts, error)
+-	SpawnTask	mcp_test.go:183	s	18f25d21d2e4	SpawnTask(context.Context, SpaceCall, CreateTaskArgs) (CreateTaskResult, error)
+-	Reply	mcp_test.go:189	s	d9020363e3bd	Reply(string, string, string, bool) error
+-	FetchRemote	mcp_test.go:193	s	af6f44841d43	FetchRemote(context.Context, string, string) (RemoteResult, error)
+-	PushBranch	mcp_test.go:197	s	d5cceae63b10	PushBranch(context.Context, string, bool) (RemoteResult, error)
+-	toolNames	mcp_test.go:201	s	382251373283	toolNames(t *testing.T, s *mcp.ClientSession) map[string]bool
+-	stateCall	mcp_test.go:214	s	0475a7d7c887	stateCall(t *testing.T, s *mcp.ClientSession, action string, args map[string]any, token ...string) (*mcp.CallToolResult,
+-	firstItem	mcp_test.go:228	s	1f81e1ef3331	firstItem(t *testing.T, reply map[string]any) map[string]any
+-	TestGrantScopes	mcp_test.go:238	d	c7ef143e0264	TestGrantScopes(t *testing.T); A grant exposes only its own tools and acts on its own task; a released token is dead.
+-	TestStateInvalidCalls	mcp_test.go:328	s	01b234ad8e49	TestStateInvalidCalls(t *testing.T)
+-	TestToolSchemaBudget	mcp_test.go:363	d	aa02428b9175	TestToolSchemaBudget(t *testing.T); Every grant's tools/list stays inside its token budget (bytes/4 of the tools/list JS
+-	TestRegisterRefusesUselessGrants	mcp_test.go:402	s	233ff4405018	TestRegisterRefusesUselessGrants(t *testing.T)
+-	TestFinishStepStatusEnum	mcp_test.go:419	d	357a8ff26e63	TestFinishStepStatusEnum(t *testing.T); A run grant's finish_step status enum is its step's result ids plus needs_input;
+-	TestReleaseCancelsBlockedCall	mcp_test.go:477	s	e70fca542c67	TestReleaseCancelsBlockedCall(t *testing.T)
+-	TestOnToolCallReportsEveryCall	mcp_test.go:505	s	40c61f286cd1	TestOnToolCallReportsEveryCall(t *testing.T)
+-	TestStateReportsProgress	mcp_test.go:542	d	91428564fd87	TestStateReportsProgress(t *testing.T); A state call reports progress to a client that sent a progress token, in order,
+-	TestStepFinishImplicitSubmit	mcp_test.go:579	d	5011045f8d2f	TestStepFinishImplicitSubmit(t *testing.T); An ok step.finish the board refuses (no draft) records nothing and is an inv
+-	TestNoProofTool	mcp_test.go:614	s	5276dba36cd9	TestNoProofTool(t *testing.T)
+-	TestReviewRoundStateIsSubsetOfSpaceState	mcp_test.go:641	d	af7fba08f368	TestReviewRoundStateIsSubsetOfSpaceState(t *testing.T); On --resume the CLI replays the first-loaded state schema, so a
+-	recordCalls	optools.go:17	s	767ffb6b6114	recordCalls(srv *mcp.Server)
+-	SpawnTask	orchestrator.go:57	s	8f35dd15b995	SpawnTask(ctx context.Context, call SpaceCall, args CreateTaskArgs) (CreateTaskResult, error)
+-	orchestratorCall	orchestrator.go:60	s	645b7f492834	orchestratorCall(req *mcp.CallToolRequest) (SpaceCall, *mcp.CallToolResult)
+-	addOrchestratorTools	orchestrator.go:72	s	f0776bbf79cd	addOrchestratorTools(srv *mcp.Server)
+-	cleanCreateTask	orchestrator.go:77	d	a5c75a74a35f	cleanCreateTask(a CreateTaskArgs) (CreateTaskArgs, string); cleanCreateTask trims args and returns the refusal text when
+-	addCreateTaskTool	orchestrator.go:102	s	39032acac6c6	addCreateTaskTool(srv *mcp.Server)
+-	withProgress	progress.go:22	d	9493629ccdfa	withProgress(ctx context.Context, req *mcp.CallToolRequest) context.Context; withProgress returns ctx carrying a reporte
+-	ReportProgress	progress.go:35	d	db01a513face	ReportProgress(ctx context.Context, msg string); ReportProgress tells the tool call's caller how it is going; a no-op wh
+-	newReply	reply.go:40	d	5830729b26b6	newReply(items []Item, next string) Reply; newReply counts items by status into the summary line.
+-	text	reply.go:54	s	67e29681249e	text() string
+-	result	reply.go:70	d	09427a16ea94	result(extra ...mcp.Content) *mcp.CallToolResult; result is the reply as a tool result: text for the agent, the JSON as
+-	oneItem	reply.go:77	s	03ff545c3d91	oneItem(it Item, next string) Reply
+-	ResultOutcome	result.go:16	d	7b1a3e3d26e1	ResultOutcome(agent runoutcome.Agent, res *harness.Result, exit int, budgetUSD float64) (runoutcome.Outcome, bool); Resu
+-	ApplyResult	result.go:36	d	e296a045a4c9	ApplyResult(out runoutcome.Outcome, res *harness.Result) runoutcome.Outcome; ApplyResult adds the cost and the permissio
+-	FirstNonEmpty	result.go:55	s	0db19f8e1dc2	FirstNonEmpty(vals ...string) string
+-	Reply	review.go:12	s	ba0cece2c520	Reply(runID string, id string, reply string, resolved bool) error
+-	FetchRemote	sandboxgit.go:25	s	f7a5c05ac36d	FetchRemote(ctx context.Context, runID, remote string) (RemoteResult, error)
+-	PushBranch	sandboxgit.go:26	s	5b45567a18d3	PushBranch(ctx context.Context, runID string, force bool) (RemoteResult, error)
+-	remoteName	sandboxgit.go:32	d	b4137bdab60d	remoteName(s string) string; remoteName bounds the remote argument before it reaches git.
+-	runGrant	sandboxgit.go:40	s	3db12579a382	runGrant(req *mcp.CallToolRequest) (Grant, bool)
+-	trimRemoteOutput	sandboxgit.go:48	s	f98df7b9d15d	trimRemoteOutput(out string) string
+-	Error	space.go:19	s	79ea342d1b17	Error() string
+-	DeclareRepos	space.go:105	s	c5a330366bdf	DeclareRepos(ctx context.Context, taskID string, repos []string) (TaskInfo, error)
+-	SubmitForFinish	space.go:108	s	2a0765edc229	SubmitForFinish(ctx context.Context, call SpaceCall, status string, ok bool) (SubmitFinish, error)
+-	FinishSession	space.go:111	s	e86ba2604668	FinishSession(ctx context.Context, call SpaceCall) (string, error)
+-	ListArtifacts	space.go:113	s	6bd09bbe6187	ListArtifacts(ctx context.Context, taskID string) (TaskArtifacts, error)
+-	CancelOperation	space.go:115	s	f6221773b309	CancelOperation(ctx context.Context, taskID, opID string) (CancelOperationResult, error)
+-	RemoveWorktree	space.go:118	s	65a696d78bd4	RemoveWorktree(ctx context.Context, call SpaceCall, args RemoveWorktreeArgs) (RemoveWorktreeResult, error)
+-	fail	space.go:122	d	2f3365123646	fail(tool string, err error) *mcp.CallToolResult; fail turns an engine error into a tool result: ToolError verbatim, els
+-	spaceOnly	state.go:47	s	00f0310de925	spaceOnly(ts toolSet) bool
+-	reviewOrSpace	state.go:51	d	f8e3db428d2c	reviewOrSpace(ts toolSet) bool; The CLI keeps the first schema a conversation loads, and a review round resumes the impl
+-	stateActionsOf	state.go:66	s	b2602dd21410	stateActionsOf(ts toolSet) []stateAction
+-	stateActionByName	state.go:76	s	87bef93076b2	stateActionByName(actions []stateAction, name string) *stateAction
+-	fieldNamed	state.go:85	s	bccec875831e	fieldNamed(name string) (stateField, bool)
+-	exampleCall	state.go:94	s	aba797d309f7	exampleCall(action string) string
+-	actionNames	state.go:103	s	5c9178d3682a	actionNames(actions []stateAction) []string
+-	stateTool	state.go:111	s	9a9c87c49421	stateTool(ts toolSet) *mcp.Tool
+-	fixOf	state.go:131	s	d6910511495c	fixOf(action, why string) string
+-	str	state.go:140	s	f87b28714de2	str(k string) string
+-	raw	state.go:146	s	b61613ca729f	raw(k string) string
+-	boolean	state.go:152	s	f55406961f86	boolean(k string) bool
+-	list	state.go:158	s	c8b538411f1c	list(k string) []string
+-	decodeState	state.go:166	d	9ffb9f3819cb	decodeState(raw json.RawMessage, actions []stateAction) (stateCallArgs, *stateInvalid); decodeState runs the shape step
+-	strayKeys	state.go:203	s	8dcdb57a3a52	strayKeys(m map[string]json.RawMessage, known func(string) bool) []string
+-	argsNotObject	state.go:214	s	5cf40af6c28b	argsNotObject(a json.RawMessage, example string) *stateInvalid
+-	checkFields	state.go:223	d	b08d8aa5f097	checkFields(act *stateAction, fields map[string]json.RawMessage) *stateInvalid; checkFields is the field step: no stray
+-	kindOK	state.go:243	s	0a325317c578	kindOK(kind byte, raw json.RawMessage) bool
+-	invalidItem	state.go:264	s	b432a4ed714e	invalidItem(action, msg string) Item
+-	stateFail	state.go:270	d	19acbd88cd1e	stateFail(action, id string, err error) Item; stateFail turns an action error into an item: a ToolError is the agent's t
+-	stateCall	state.go:279	s	81a617902fff	stateCall(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error)
+-	oneOut	state.go:304	s	f0c32a82b21c	oneOut(it Item, next string) stateOutcome
+-	runState	state.go:308	s	69d766866052	runState(ctx context.Context, req *mcp.CallToolRequest, g Grant, d stateCallArgs) stateOutcome
+-	stateRepoDeclare	state.go:344	s	0416936005c0	stateRepoDeclare(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome
+-	stateWorktreeRemove	state.go:356	s	49995a4f161b	stateWorktreeRemove(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome
+-	cmpNonEmpty	state.go:369	s	481f37ead32e	cmpNonEmpty(a, b string) string
+-	declaredText	state.go:376	s	a5de813df3a5	declaredText(info TaskInfo) string
+-	removedItem	state.go:388	s	646c9ed7ddd5	removedItem(id, outcome, next string) Item
+-	sandboxState	state.go:398	s	7f4748f8fb93	sandboxState(ctx context.Context, req *mcp.CallToolRequest, d stateCallArgs, run func(context.Context, Grant) (RemoteRes
+-	reviewState	state.go:417	s	dd1f826beda1	reviewState(g Grant, d stateCallArgs) Item
+-	finishState	state.go:440	d	6a58364d7de4	finishState(ctx context.Context, req *mcp.CallToolRequest, g Grant, d stateCallArgs) stateOutcome; finishState is step.f
+-	addStateTool	state.go:468	s	c92bf29aaab9	addStateTool(srv *mcp.Server, ts toolSet)
+-	FinishVars	suffix.go:5	s	55797f3794a5	FinishVars(results []ResultSpec) llmprompts.FinishVars
+-	FinishInstruction	suffix.go:15	d	96f3b9b686ef	FinishInstruction(src llmprompts.Source, results []ResultSpec) string; FinishInstruction ends every agent step prompt; i
+-	PlainFinishInstruction	suffix.go:21	d	523e4f7f9578	PlainFinishInstruction(src llmprompts.Source, results []ResultSpec) string; PlainFinishInstruction is FinishInstruction
+-	SpaceNote	suffix.go:28	d	48ac14b26854	SpaceNote(src llmprompts.Source) string; SpaceNote tells an agent to use git through exec for branches and worktrees.
+-	RebaseReport	suffix.go:32	s	938b3decea96	RebaseReport(src llmprompts.Source) string
+-	ScriptReport	suffix.go:36	s	2fb8df57e742	ScriptReport(src llmprompts.Source) string

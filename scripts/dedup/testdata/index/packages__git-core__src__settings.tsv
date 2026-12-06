@@ -1,0 +1,8 @@
+# dir packages/git-core/src/settings
+#f schema.spec.ts 9b41a6eed721
+#f schema.ts 220f8d26a75b
+-	isSettingKey	schema.ts:126	s	779bf79605c9	isSettingKey(key: string): key is SettingKey
+-	defaultSettings	schema.ts:132	d	7ffa2fe384ac	defaultSettings(): Settings; The canonical default for every key, straight from `SETTINGS` — the single cast below just
+-	coerceOne	schema.ts:152	s	7ce76d6a7aee	coerceOne(def: SettingDef<unknown>, value: unknown): CoerceOne
+-	coerceSettings	schema.ts:190	d	fef946274151	coerceSettings(raw: Readonly<Record<string, unknown>>): CoerceResult; Never throws or returns a partly-valid object: a b
+-	repoSettingKeys	schema.ts:214	d	13f1c69b1622	repoSettingKeys(): readonly SettingKey[]; The seven keys marked `source: 'repo'`, exactly what `RepoSettingsDialog.vue`/

@@ -1,0 +1,18 @@
+# dir apps/kira-space/internal/flows/promptflow
+#f doc.go 7e9ba9adb23f
+#f main_test.go fed250605546
+#f prompts_test.go 3fae82d9c168
+-	TestMain	main_test.go:10	s	ed7fe1b23c60	TestMain(m *testing.M)
+-	newApp	prompts_test.go:24	s	690a0ec7a112	newApp(t *testing.T) (*flowharness.App, *notifysink.Sink, *fakeclock.Clock)
+-	advance	prompts_test.go:34	d	1478b6914b8a	advance(t *testing.T, clock *fakeclock.Clock, d time.Duration); advance waits for the scheduler loop to sleep, then move
+-	addWindow	prompts_test.go:42	s	d2bcbc5d57d6	addWindow(app *flowharness.App, key string, order int)
+-	code	prompts_test.go:46	s	e5c5bb18f456	code(err error) string
+-	listed	prompts_test.go:55	d	9fb1a890cb30	listed(t *testing.T, app *flowharness.App, kind prompts.Kind, n int) []prompts.Routed; listed waits until the router lis
+-	count	prompts_test.go:74	s	1272f250f7e9	count(t *testing.T, app *flowharness.App, kind prompts.Kind) int
+-	target	prompts_test.go:89	s	1d8bdf3eed08	target(t *testing.T, app *flowharness.App, id string) string
+-	confirmScript	prompts_test.go:104	s	513f3c30a5d0	confirmScript(t *testing.T, app *flowharness.App, name string) scripts.CustomScript
+-	TestScheduleConfirmRoutes	prompts_test.go:116	s	e5b60f3fe843	TestScheduleConfirmRoutes(t *testing.T)
+-	runScript	prompts_test.go:198	s	4e4e26fc6177	runScript(t *testing.T, app *flowharness.App, runID string) string
+-	TestUpdatePrompt	prompts_test.go:213	s	347d4d03ca61	TestUpdatePrompt(t *testing.T)
+-	TestNotifyPromptsSetting	prompts_test.go:245	s	dbedd082cf5d	TestNotifyPromptsSetting(t *testing.T)
+-	TestPromptsFollowWindows	prompts_test.go:275	d	4b2ac73a6887	TestPromptsFollowWindows(t *testing.T); J-PROMPT-010: each prompt names one live window, queuing only while none exists;

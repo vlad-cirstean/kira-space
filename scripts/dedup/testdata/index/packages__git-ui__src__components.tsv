@@ -1,0 +1,180 @@
+# dir packages/git-ui/src/components
+#f AppToolbar.vue 11fd81c32161
+#f CommitGrid.vue 94bb42aeb809
+#f CommitMeta.vue 7d21c1f0a9af
+#f DetailPane.vue 69fa92e0c3e3
+#f EmptyRepositoryPanel.vue 396770b26b67
+#f FailureBanner.vue c4e6f47659e8
+#f FileTree.vue 0b9ab85dcdc5
+#f FileTreeToolbar.vue fc76eda23d98
+#f GitBlockedPanel.vue 591660391999
+#f GitViewHead.vue 8c2d8abd42f4
+#f LoadMoreButton.vue e510a3d709e1
+#f NoRepositoryPanel.vue a3030bf85c75
+#f PullStrategyPicker.vue e28720b998a5
+#f RefreshButton.vue b00245293a1a
+#f RefsPopover.vue f515c6557d5c
+#f RefsPopoverBranches.vue be08f78b9108
+#f RowActionsButton.vue ab175df0b297
+#f SearchBox.vue 5b921a152f67
+#f SearchResults.vue 201d891eebdb
+#f StashDetailPane.vue 77e23660d813
+#f StashList.vue 70e6eb8b1f9b
+#f StashRows.vue 9a95ef642c8d
+#f TagList.vue 42ffc4512a1d
+#f UncommittedChangesStrip.vue 1f820b585125
+#f WorkingDetailPane.vue 2d75b07f7a18
+#f WorktreeList.vue 936d9247145e
+-	AppToolbar	AppToolbar.vue:1	s	0f1dfff116df	component AppToolbar
+-	openChangeRequest	AppToolbar.vue:65	s	3b589b889f73	openChangeRequest(number: number): void
+-	onAutoFetchMarkerClick	AppToolbar.vue:101	s	648ea7177be2	onAutoFetchMarkerClick(): Promise<void>
+-	doFetch	AppToolbar.vue:127	s	2d13adc4739c	doFetch(): Promise<void>
+-	doPush	AppToolbar.vue:133	s	13d89c3ffa4c	doPush(): Promise<void>
+-	doForcePush	AppToolbar.vue:140	s	25c3d50a968d	doForcePush(): Promise<void>
+-	doCancel	AppToolbar.vue:188	s	50f7964d73ae	doCancel(): Promise<void>
+-	CommitGrid	CommitGrid.vue:1	s	88f7dd24037c	component CommitGrid
+-	remeasureDateWidth	CommitGrid.vue:102	s	2f3bfba3b42d	remeasureDateWidth(): void
+-	minWidthFor	CommitGrid.vue:109	s	1bfffe92164c	minWidthFor(column: keyof ColumnWidths): number
+-	graphWidth	CommitGrid.vue:114	s	9fa4a25689b2	graphWidth(): number
+-	plan	CommitGrid.vue:124	d	649fdf067daa	plan(): RowPlan; Display rows (SlickGrid) vs store rows (props): an accessor, so a plan rebuild only invalidates the gri
+-	handleFocusIn	CommitGrid.vue:167	s	84a2f21ec8e0	handleFocusIn(event: FocusEvent): void
+-	fitInput	CommitGrid.vue:174	s	738353b909f2	fitInput(): ColumnFitInput
+-	searchPattern	CommitGrid.vue:187	s	3b56a62ed3f3	searchPattern(): RegExp | undefined
+-	groupLabelFor	CommitGrid.vue:196	d	63d0f9bf7a2e	groupLabelFor(groupIndex: number): string | undefined; Branch name for a placeholder's text and `aria-label`; `undefined
+-	availableWidth	CommitGrid.vue:202	d	6e73ea7dd1c9	availableWidth(): number; Width the column model sums to: viewport `clientWidth`; `host.clientWidth` gives a permanent h
+-	currentColumns	CommitGrid.vue:207	s	38f2bde9f554	currentColumns(): Column<CommitRecord>[]
+-	updateHandlePositions	CommitGrid.vue:225	s	448b6bac5f28	updateHandlePositions(): void
+-	emitGraphWidth	CommitGrid.vue:247	s	ec294d7d919d	emitGraphWidth(): void
+-	rebuildColumns	CommitGrid.vue:254	s	03d77f2bdb79	rebuildColumns(): void
+-	setColumnWidth	CommitGrid.vue:265	s	7db4ac4d7544	setColumnWidth(column: keyof ColumnWidths, next: number): void
+-	toggleGroup	CommitGrid.vue:280	s	55194fb3ad28	toggleGroup(displayRow: number): void
+-	handleClick	CommitGrid.vue:287	d	96030972669a	handleClick(displayRow: number): void; Unselected click opens the detail pane, selected toggles it; a collapsed placehol
+-	changeRequestNumberFromClick	CommitGrid.vue:303	d	d7e818a70205	changeRequestNumberFromClick(event: MouseEvent | undefined): number | undefined; Click on the inline PR badge opens that
+-	handleContextMenu	CommitGrid.vue:314	d	2f8b4c0577e5	handleContextMenu(event: MouseEvent): void; Right-click selects the row and opens the shared menu at the click point; a
+-	openMenuFromKeyboard	CommitGrid.vue:343	s	f687cbfeac96	openMenuFromKeyboard(row: number): void
+-	pageSize	CommitGrid.vue:352	s	c09bebec52a4	pageSize(): number
+-	moveSelection	CommitGrid.vue:360	d	4ec483fc3629	moveSelection(displayRow: number): void; A collapsed placeholder has no sha but takes focus (keyboard users must reach i
+-	focusedRowIndex	CommitGrid.vue:380	s	476623b01a6a	focusedRowIndex()
+-	handleKeyDown	CommitGrid.vue:391	d	dbd6c50f2924	handleKeyDown(event: KeyboardEvent): boolean; Keyboard model via `grid.onKeyDown` (SlickGrid intercepts `PageUp`/`PageDo
+-	scheduleAncestryRebuild	CommitGrid.vue:401	s	ef7483dc4751	scheduleAncestryRebuild(): void
+-	raiseLaneFloor	CommitGrid.vue:413	s	3c6caba3ff0a	raiseLaneFloor(): void
+-	handlePlanPublished	CommitGrid.vue:423	d	28c37adbcd74	handlePlanPublished(): void; Repaint synchronously on a published plan, so a click or scroll in the same task never meet
+-	scheduleResize	CommitGrid.vue:439	s	3988afeccb23	scheduleResize(): void
+-	applyAccessibility	CommitGrid.vue:460	d	3b70fee6cbcf	applyAccessibility(range: { startRow: number; endRow: number }): void; Called from `onRendered`: counts, selection, rovi
+-	rowNodeAt	CommitGrid.vue:472	s	ce80c0ddd965	rowNodeAt(row: number): HTMLElement | null
+-	applyInitialScrollRow	CommitGrid.vue:530	d	dc96431cac0c	applyInitialScrollRow(row: number): void; Applies persisted `initialScrollRow` once; `displayRowOf` `-1` means the plan
+-	scrollToRow	CommitGrid.vue:761	d	9e3a79d3b053	scrollToRow(row: number): Promise<void>; Resolves the selected sha after a refresh re-walk: expands a hidden row's group
+-	scrollToTopRow	CommitGrid.vue:776	d	0b7606f960cf	scrollToTopRow(row: number): void; Auto-refresh restore: pins `row` to the viewport top, beating `scrollRowIntoView`; un
+-	getViewportTop	CommitGrid.vue:782	s	a9e92e8bde1c	getViewportTop(): number | undefined
+-	focusGrid	CommitGrid.vue:789	d	f14ef8cf74e7	focusGrid(): void; A second `Escape` in `SearchBox.vue` refocuses the grid; a same-value `select` no-ops, so invalidate
+-	CommitMeta	CommitMeta.vue:1	s	0865931d043f	component CommitMeta
+-	renderBody	CommitMeta.vue:57	s	9ff1183c1763	renderBody(): void
+-	renderDecoration	CommitMeta.vue:72	s	fd9fddad762a	renderDecoration(): void
+-	copySha	CommitMeta.vue:201	d	86886bb1b0f3	copySha(): void; The facts row's copy path, the only sha-copy affordance here.
+-	openAllChanges	CommitMeta.vue:208	d	43c974e8ea8d	openAllChanges(): Promise<void>; `detail` already carries the full file list, so no expand-first check.
+-	openChangeRequest	CommitMeta.vue:218	d	70ad42079f2e	openChangeRequest(number: number): Promise<void>; One open path for the change request row and the facts-row icon.
+-	DetailPane	DetailPane.vue:1	s	a3d9807f4277	component DetailPane
+-	onOpenFile	DetailPane.vue:29	d	13450bfd9f1a	onOpenFile(index: number, pinned: boolean): void; `pinned` is `false` for click/arrow move, `true` for double click/`Ent
+-	EmptyRepositoryPanel	EmptyRepositoryPanel.vue:1	s	bc2a0925d2ea	component EmptyRepositoryPanel
+-	FailureBanner	FailureBanner.vue:1	s	8a33ad1e967f	component FailureBanner
+-	FileTree	FileTree.vue:1	s	e8dfc70f33ee	component FileTree
+-	onFilterInput	FileTree.vue:94	s	6f850161e224	onFilterInput(value: string): void
+-	isExpanded	FileTree.vue:100	s	62287268ee3d	isExpanded(path: string): boolean
+-	toggleDir	FileTree.vue:103	s	bc49ae14251d	toggleDir(path: string): void
+-	expandDir	FileTree.vue:109	s	1919ce690395	expandDir(path: string): void
+-	collapseDir	FileTree.vue:115	s	5c5c3e6a3437	collapseDir(path: string): void
+-	rowKey	FileTree.vue:204	s	563a18fc6198	rowKey(row: KeyedRow): string
+-	rowClass	FileTree.vue:211	d	24c9d907d606	rowClass(row: KeyedRow): string; Theme `rowVariants` layout (`data` keeps the Git graph font); focus ring is `group-focu
+-	selectRow	FileTree.vue:222	d	58c94e56253d	selectRow(index: number, options: { follow?: boolean } = {}): void; Every selection change also opens the file unpinned
+-	onRowClick	FileTree.vue:232	s	15cb9a67443a	onRowClick(index: number): void
+-	onRowDblClick	FileTree.vue:245	d	bd2259c0013e	onRowDblClick(index: number): void; Pins a permanent tab; relies on `click` firing first so the host converts the previe
+-	indexOfKey	FileTree.vue:251	s	02a901c6b83b	indexOfKey(key: string): number
+-	statusLetter	FileTree.vue:288	s	88322f1ff0f3	statusLetter(change: FileChange): string
+-	statusClass	FileTree.vue:292	s	4b0e5478140e	statusClass(change: FileChange): string
+-	fileIconStyle	FileTree.vue:298	d	69a5a075b83b	fileIconStyle(path: string): Record<string, string>; The row's leading glyph: a per-language seti-ui icon as a CSS mask,
+-	fileTitle	FileTree.vue:303	s	c0267ed0e985	fileTitle(change: FileChange): string
+-	copyPath	FileTree.vue:314	s	5d6283f046f1	copyPath(path: string): void
+-	openFileMenu	FileTree.vue:321	s	1a3621fe85da	openFileMenu(x: number, y: number, path: string): void
+-	onRowContextMenu	FileTree.vue:331	s	a75bffc7ec62	onRowContextMenu(event: MouseEvent, row: KeyedRow, index: number): void
+-	goToFile	FileTree.vue:343	d	02a30fb62119	goToFile(path: string): Promise<void>; A tree row has no cursor, so "go to file" is the row's job and "go to line" the e
+-	onFileMenuSelect	FileTree.vue:362	s	92aeb9783a81	onFileMenuSelect(path: string, id: string): void
+-	dirOf	FileTree.vue:369	d	8b8220823a84	dirOf(path: string): string; Directory portion of a flat-mode row's path, for the review sidebar's dimmed suffix; `''` f
+-	reviewAttentionFor	FileTree.vue:375	d	1125ce454596	reviewAttentionFor(path: string): ReviewAttention; Review accessors: the template calls them only behind `v-if="reviewSt
+-	reviewToggleTitle	FileTree.vue:385	s	6dbb3937d6bc	reviewToggleTitle(path: string): string
+-	reviewCheckboxState	FileTree.vue:386	s	967785be4647	reviewCheckboxState(path: string)
+-	folderState	FileTree.vue:390	s	8c2a30158d9d	folderState(path: string): boolean | 'indeterminate'
+-	folderToggleTitle	FileTree.vue:397	s	c873df907c0d	folderToggleTitle(path: string): string
+-	onToggleFolder	FileTree.vue:400	s	4fe60dfd0ec9	onToggleFolder(path: string): void
+-	FileTreeToolbar	FileTreeToolbar.vue:1	s	418d6776a4f6	component FileTreeToolbar
+-	GitBlockedPanel	GitBlockedPanel.vue:1	s	9f82b5783f69	component GitBlockedPanel
+-	GitViewHead	GitViewHead.vue:1	s	2653d9640de8	component GitViewHead
+-	LoadMoreButton	LoadMoreButton.vue:1	s	33d89337f858	component LoadMoreButton
+-	handlePress	LoadMoreButton.vue:36	s	06dc552a1b55	handlePress(event: MouseEvent): void
+-	handleCancel	LoadMoreButton.vue:42	s	8e3436419f97	handleCancel(): void
+-	NoRepositoryPanel	NoRepositoryPanel.vue:1	s	2cd3cd751e65	component NoRepositoryPanel
+-	PullStrategyPicker	PullStrategyPicker.vue:1	s	dc5649aabe14	component PullStrategyPicker
+-	onMenuSelect	PullStrategyPicker.vue:71	s	43fdeff2fd10	onMenuSelect(id: string): Promise<void>
+-	close	PullStrategyPicker.vue:78	s	94cdb34f0009	close(): void
+-	onOpenChange	PullStrategyPicker.vue:85	s	383682dda793	onOpenChange(value: boolean): Promise<void>
+-	runDefault	PullStrategyPicker.vue:108	s	4dd9214be1f9	runDefault(): Promise<void>
+-	runWith	PullStrategyPicker.vue:113	s	dc5e0057ab56	runWith(strategy: PullStrategy): Promise<void>
+-	RefreshButton	RefreshButton.vue:1	s	dd415da9a2d7	component RefreshButton
+-	doRefresh	RefreshButton.vue:39	s	9dc170e801dd	doRefresh(): Promise<void>
+-	RefsPopover	RefsPopover.vue:1	s	4ebd9db0426d	component RefsPopover
+-	focusTrigger	RefsPopover.vue:86	s	4871db6bfa63	focusTrigger(): void
+-	resetCaps	RefsPopover.vue:125	s	99c8461a4dd7	resetCaps(): void
+-	sectionOf	RefsPopover.vue:129	s	4b8849340816	sectionOf(cap: { visible: { value: readonly T[] }; hiddenCount: { value: number }; }): PickerList<T>
+-	rowEl	RefsPopover.vue:172	s	d0f32c8ed762	rowEl(id: string): HTMLElement | null
+-	openRowContextMenu	RefsPopover.vue:203	d	f36b5afa0d46	openRowContextMenu(event: MouseEvent, items: MenuItem[], rowId: string): void; The row becomes the roving stop and takes
+-	onFilterDown	RefsPopover.vue:210	d	142fdbc95de4	onFilterDown(event: KeyboardEvent): void; `ArrowDown` from the filter box moves into the list.
+-	close	RefsPopover.vue:267	d	04b7150196e2	close(): void; Resets run from the Popover's `@update:open(false)`: trigger click, Escape, outside click or `close()`.
+-	open	RefsPopover.vue:274	d	e9d95ef91074	open(tab?: PickerTab): void; `tab` omitted keeps the last tab.
+-	onOpenChange	RefsPopover.vue:281	d	6b7b60c08b19	onOpenChange(value: boolean): void; Filter focus lives in `onOpenAutoFocus` so both routes share it.
+-	onOpenAutoFocus	RefsPopover.vue:287	d	8df0980e856b	onOpenAutoFocus(e: Event): void; `preventDefault()` skips reka's default first-focusable.
+-	onCloseAutoFocus	RefsPopover.vue:295	s	f2c59ca80d06	onCloseAutoFocus(e: Event): void
+-	closeForCheckout	RefsPopover.vue:303	d	68338f9b78b5	closeForCheckout(): void; `close()` unmounts the focused row button, so focus the trigger first or the dialog's focus-re
+-	RefsPopoverBranches	RefsPopoverBranches.vue:1	s	f4b7511fa58c	component RefsPopoverBranches
+-	changeRequestFor	RefsPopoverBranches.vue:59	s	f2be646ac604	changeRequestFor( shortName: string, ): { number: number; url: string; title: string; state: string } | undefined
+-	changeRequestTooltip	RefsPopoverBranches.vue:65	s	c481d828a726	changeRequestTooltip(shortName: string): string
+-	checkoutBranch	RefsPopoverBranches.vue:71	s	ca80ee13d5f5	checkoutBranch(row: RefRow): Promise<void>
+-	checkoutRemote	RefsPopoverBranches.vue:76	s	f8e152566e35	checkoutRemote(row: RefRow): Promise<void>
+-	menuFor	RefsPopoverBranches.vue:81	s	ab0e88a1e1d8	menuFor(row: RefRow)
+-	onRowContextMenu	RefsPopoverBranches.vue:91	s	7eefa0e1b618	onRowContextMenu(event: MouseEvent, row: RefRow, rowId: string): void
+-	onRefMenuSelect	RefsPopoverBranches.vue:99	s	4fff6902f892	onRefMenuSelect(row: RefRow, id: string): Promise<void>
+-	confirmForceDelete	RefsPopoverBranches.vue:138	s	cbb7901e399b	confirmForceDelete(): Promise<void>
+-	submitRename	RefsPopoverBranches.vue:144	s	17bef0b88c71	submitRename(from: string, to: string): Promise<void>
+-	RowActionsButton	RowActionsButton.vue:1	s	dd51a7adba1d	component RowActionsButton
+-	SearchBox	SearchBox.vue:1	s	15a50ef829ca	component SearchBox
+-	onPopoverOpenChange	SearchBox.vue:66	s	1ffbea99007b	onPopoverOpenChange(value: boolean): void
+-	ignoreOwnRow	SearchBox.vue:75	d	4d1382fff6db	ignoreOwnRow(e: CustomEvent<{ originalEvent: PointerEvent | FocusEvent }>): void; Clicks inside the popover anchor must
+-	onHover	SearchBox.vue:112	s	c67f480fcf8e	onHover(option: SearchOption): void
+-	selectOption	SearchBox.vue:117	s	6c7322a7c0e9	selectOption(option: SearchOption): void
+-	onKeydown	SearchBox.vue:126	s	4b44021c8673	onKeydown(event: KeyboardEvent): void
+-	onScopeChange	SearchBox.vue:157	s	5d1b3f6e50f9	onScopeChange(value: string): void
+-	SearchResults	SearchResults.vue:1	s	4425367fcf97	component SearchResults
+-	optionClass	SearchResults.vue:48	d	6b508d425b1a	optionClass(option: SearchOption): string; Vertical padding and the keyboard-active background go through `cn()`: `px-2`
+-	StashDetailPane	StashDetailPane.vue:1	s	dc801abbd041	component StashDetailPane
+-	onOpenFile	StashDetailPane.vue:33	s	5e3b20272210	onOpenFile(index: number, pinned: boolean): void
+-	StashList	StashList.vue:1	s	fd24c9a3d872	component StashList
+-	stashRowModel	StashList.vue:33	s	8b38e0f56f43	stashRowModel(entry: StashEntry): StashRowModel
+-	menuFor	StashList.vue:51	s	bb83a1313ec8	menuFor(entry: StashEntry)
+-	onMenuSelect	StashList.vue:55	s	632574847289	onMenuSelect(id: string, entry: StashEntry): Promise<void>
+-	StashRows	StashRows.vue:1	s	3db2e4b7c7c5	component StashRows
+-	select	StashRows.vue:46	s	f8e9a3b312cb	select(entry: StashEntry): void
+-	onContextMenu	StashRows.vue:54	s	1255be65289e	onContextMenu(event: MouseEvent, entry: StashEntry): void
+-	onMenuSelect	StashRows.vue:59	s	6d719081a7bc	onMenuSelect(entry: StashEntry, id: string): void
+-	TagList	TagList.vue:1	s	7d2fcc4cb283	component TagList
+-	checkout	TagList.vue:29	s	146e8b117a5d	checkout(row: RefRow): Promise<void>
+-	targetCommit	TagList.vue:36	d	a2b4da65d0d5	targetCommit(row: RefRow): string; The peeled commit of an annotated tag (its `objectId` is the tag object's), else the
+-	onContextMenu	TagList.vue:43	s	07fa4dd99e61	onContextMenu(event: MouseEvent, row: RefRow): void
+-	menuFor	TagList.vue:48	s	4655a19a0c33	menuFor(row: RefRow)
+-	onRefMenuSelect	TagList.vue:58	s	2112c2a08604	onRefMenuSelect(row: RefRow, id: string): Promise<void>
+-	UncommittedChangesStrip	UncommittedChangesStrip.vue:1	s	3d85f09224a4	component UncommittedChangesStrip
+-	WorkingDetailPane	WorkingDetailPane.vue:1	s	a34bbd02169d	component WorkingDetailPane
+-	onOpenFile	WorkingDetailPane.vue:30	s	e032333a7952	onOpenFile(index: number, pinned: boolean): void
+-	WorktreeList	WorktreeList.vue:1	s	46577494a2bc	component WorktreeList
+-	switchTo	WorktreeList.vue:34	s	bc6bf8bf27db	switchTo(entry: WorktreeEntry): void
+-	requestRemove	WorktreeList.vue:47	s	d32178fc663c	requestRemove(entry: WorktreeEntry): Promise<void>
+-	clearRefusal	WorktreeList.vue:58	s	70ae02fc5944	clearRefusal(): void
+-	blockerText	WorktreeList.vue:62	s	2d9942f9438c	blockerText(preflight: WorktreeRemovePreflight): string
+-	discardRemove	WorktreeList.vue:79	s	639bf2ea95e5	discardRemove(): Promise<void>

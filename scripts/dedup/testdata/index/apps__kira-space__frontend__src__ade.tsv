@@ -1,0 +1,7 @@
+# dir apps/kira-space/frontend/src/ade
+#f AdeView.vue 03af6d285fb2
+#f queries.ts 20a757c445d1
+#f state.ts ddfa18183647
+-	AdeView	AdeView.vue:1	s	6c0cabb07042	component AdeView
+-	installAdeSignals	queries.ts:33	d	dd31ef143c7d	installAdeSignals( queryClient: QueryClient, agent: Pick<ReturnType<typeof useAgentSessionsStore>, 'sessions'>, ): void;
+-	refreshReviewStep	queries.ts:73	d	8548a50e9e67	refreshReviewStep(): void; Review steps are keyed by branch, so a board push cannot narrow them to its task ids.

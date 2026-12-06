@@ -1,0 +1,7 @@
+# dir internal/palette
+#f palette.go 4339e9694061
+-	Normalize	palette.go:32	d	e39e4fea6139	Normalize(name string) string; Normalize maps a retired identity name to its current hue; any other name passes through.
+-	Valid	palette.go:39	s	faeda80cc6c5	Valid(name string) bool
+-	ValidStatus	palette.go:41	s	590ff23fd1ec	ValidStatus(name string) bool
+-	AutoRepoColor	palette.go:50	s	89e3889c9638	AutoRepoColor(n int) string
+-	Names	palette.go:57	s	9dd284e5b7f3	Names() []string

@@ -1,0 +1,81 @@
+# dir apps/kira-space/internal/keptvars
+#f describe.go 9cdfd97cc6e6
+#f entry.go cd56fcb4bad2
+#f forms.go c9973e45cb9a
+#f forms_test.go 673aa444ee7d
+#f refs.go c8f5ddf33786
+#f store.go 52cd8ff2aef6
+#f store_test.go 9088ffebbc1f
+#f sweep.go e92e0ace3270
+#f watch.go 8f41c6191c59
+-	Describe	describe.go:13	d	450353cb7cb9	Describe(raw json.RawMessage) (typ string, items, bytes int, err error); Describe reports a value's compact size, JSON t
+-	Bound	entry.go:68	d	2f30811aa05a	Bound() bool; Bound reports whether a value must go only to its origin and is always reviewed.
+-	ValidName	entry.go:91	d	d123dda14a24	ValidName(name string) error; ValidName checks a variable name works as a JS identifier and inside {{plain.<name>}} or {
+-	analyze	entry.go:100	d	5d2aaeb5661b	analyze(raw json.RawMessage) (compact []byte, typ string, items int, err error); analyze compacts raw, reporting JSON ty
+-	depthOf	entry.go:131	s	ba3606665c51	depthOf(b []byte) int
+-	Preview	entry.go:157	d	9351fa65466c	Preview(value []byte, n int) (text string, truncated bool); Preview cuts a compact value to at most n bytes on a rune bo
+-	SecretText	forms.go:16	d	cb93abe0cddb	SecretText(e Entry) string; SecretText is a value's wire text: a string as is, other JSON as its literal.
+-	SecretTexts	forms.go:27	d	6eb251eeae93	SecretTexts(e Entry) []string; SecretTexts lists every text a secret may show as, including each leaf of arrays and obje
+-	leaves	forms.go:54	s	f3e4706a66da	leaves(v any, add func(string))
+-	forms	forms.go:72	d	64489d5eac35	forms(text string) []string; forms lists the spellings of text a server may echo back.
+-	Spellings	forms.go:98	d	6801e8a5840e	Spellings(text string) []string; Spellings lists the forms a server may echo text in: raw, JSON-escaped, and from 8 byte
+-	SecretPairs	forms.go:102	d	08d66192dda7	SecretPairs(entries []Entry) []string; SecretPairs maps each secret form to {{secret.<name>}}, longest first so a prefix
+-	SecretReplacer	forms.go:122	d	5ad80e572ec4	SecretReplacer(entries []Entry) *strings.Replacer; SecretReplacer maps every form of the entries' values to {{secret.<na
+-	SecretRaw	forms.go:131	d	b2c463d5bd63	SecretRaw(entries []Entry) []string; SecretRaw lists the raw texts of the values (leaves included), for maskers matching
+-	secret	forms_test.go:9	s	54f55dfdba45	secret(name, value string) Entry
+-	TestSecretReplacerLongestFirst	forms_test.go:14	s	5eb845f618d5	TestSecretReplacerLongestFirst(t *testing.T)
+-	TestSecretFormsEncodedOnlyFromEightBytes	forms_test.go:21	s	8c6e86e9878f	TestSecretFormsEncodedOnlyFromEightBytes(t *testing.T)
+-	TestSecretJSONEscapedForm	forms_test.go:34	s	95685b613fad	TestSecretJSONEscapedForm(t *testing.T)
+-	TestSecretEmptyValueMasksNothing	forms_test.go:44	s	063fd1b23ccf	TestSecretEmptyValueMasksNothing(t *testing.T)
+-	IsKeptName	refs.go:21	d	e0c2f4d9063f	IsKeptName(name string) bool; IsKeptName reports whether a reference name (as apivars.Names returns) is a temporary vari
+-	RefSpans	refs.go:27	d	e6da60fd4c0c	RefSpans(text string) []RefSpan; RefSpans lists text's temporary-variable references, grammar as other {{name}} referenc
+-	ToUTF16	refs.go:58	d	ceaa70a72437	ToUTF16(text string, byteOffset int) int; ToUTF16 converts a byte offset to UTF-16 code units, the unit browsers index b
+-	New	store.go:83	d	7a0ac72c88a1	New(o Options) *Store; New returns a store and starts its sweeper.
+-	now	store.go:96	s	1e92647def66	now() time.Time
+-	newID	store.go:98	s	9f606e014db2	newID() string
+-	removeLocked	store.go:114	s	7697704e6695	removeLocked(it *item, why Reason, b *batch)
+-	remember	store.go:136	s	b9c4396016ae	remember(id string, why Reason)
+-	dueLocked	store.go:145	s	b3a705a7951c	dueLocked(b *batch)
+-	finish	store.go:153	d	18a413ac26b6	finish(b *batch, rev uint64); finish bumps the revision, then runs watchers outside the lock; call after Unlock.
+-	commitLocked	store.go:163	d	cf96d28dcb8e	commitLocked(b *batch) uint64; commitLocked bumps the revision for a dirty batch and returns it.
+-	ttlFor	store.go:170	s	6db599611e7f	ttlFor(p Put) time.Duration
+-	Retention	store.go:182	d	e6c904ad5ce7	Retention() time.Duration; Retention is how long a value Put now would be kept: the setting, capped at MaxTTL.
+-	Put	store.go:186	d	c4b0baf20baa	Put(p Put) (Meta, error); Put stores a value, replacing the same source's entry of that name; refuses at a cap, never ev
+-	checkCapsLocked	store.go:244	d	df16e642a2be	checkCapsLocked(scope string, old *item, size int) error; checkCapsLocked applies the caps as if old (the entry being re
+-	entry	store.go:258	s	d79b3289724c	entry() Entry
+-	live	store.go:262	s	fdedd6d950b9	live(it *item) bool
+-	Get	store.go:266	d	8ff41ccf6da1	Get(scope, name string) (Entry, bool); Get returns a scope's live entry by name; an expired entry is absent even before
+-	Meta	store.go:277	d	457f6b219413	Meta(scope, name string) (Meta, bool); Meta is Get without the value: it copies nothing, for checks that need only the f
+-	ByID	store.go:288	d	1d68f34b84d0	ByID(id string) (Entry, bool); ByID returns the live entry with that id.
+-	Secrets	store.go:299	d	57fcdeefa9e4	Secrets() []Entry; Secrets returns copies of the live secret entries of every scope, for building response masks.
+-	List	store.go:312	d	dcc55549dcc8	List(scope string) []Meta; List returns the live entries of a scope, newest first; scope "" lists every scope.
+-	clearWhere	store.go:330	s	47e2346ee4be	clearWhere(why Reason, pick func(*item) bool) int
+-	Clear	store.go:352	d	c10244e6f1e8	Clear(ids ...string) int; Clear removes the entries with those ids and reports how many it removed.
+-	ClearScope	store.go:361	d	256f6c7ad889	ClearScope(scope string) int; ClearScope removes every entry of a scope: its session ended.
+-	ClearAll	store.go:366	d	38ab78d20561	ClearAll() int; ClearAll removes every entry.
+-	Close	store.go:371	d	e116714b038f	Close(); Close stops the sweeper and removes every entry (reason quit); later Puts fail; idempotent.
+-	now	store_test.go:20	s	cfc6a8d1ec61	now() time.Time
+-	advance	store_test.go:26	s	68d141a3a8f1	advance(d time.Duration)
+-	newClockStore	store_test.go:32	s	5c76ec3270b5	newClockStore(t *testing.T, onChange func(uint64)) (*Store, *clock)
+-	put	store_test.go:40	s	b16bfb57f71b	put(t *testing.T, s *Store, scope, name, value string, kind SourceKind) Meta
+-	TestGetRefusesAtExactExpiry	store_test.go:49	s	9e3e96442d86	TestGetRefusesAtExactExpiry(t *testing.T)
+-	TestSweepBatchOneRevisionWatchersOnce	store_test.go:68	s	34e971c784f0	TestSweepBatchOneRevisionWatchersOnce(t *testing.T)
+-	TestEarlierExpiryResetsTimer	store_test.go:94	s	ab4b2c5421f6	TestEarlierExpiryResetsTimer(t *testing.T)
+-	TestReplaceNewIDFiresReplacedFreesSize	store_test.go:119	s	532871bdc99b	TestReplaceNewIDFiresReplacedFreesSize(t *testing.T)
+-	TestCaps	store_test.go:138	s	4d4ed70460ec	TestCaps(t *testing.T)
+-	TestNameTakenAcrossSourceKinds	store_test.go:184	s	02afebc811f8	TestNameTakenAcrossSourceKinds(t *testing.T)
+-	TestOnRemoveAbsentStopAndReentry	store_test.go:195	s	e4856af17d31	TestOnRemoveAbsentStopAndReentry(t *testing.T)
+-	TestClearZeroesStoredBytesNotCopies	store_test.go:216	s	8323772a1097	TestClearZeroesStoredBytesNotCopies(t *testing.T)
+-	TestCloseFiresQuitAndStopsSweeper	store_test.go:232	s	bea4a9cb7fc3	TestCloseFiresQuitAndStopsSweeper(t *testing.T)
+-	TestConcurrentInvariants	store_test.go:252	s	64e0624fb2f5	TestConcurrentInvariants(t *testing.T)
+-	Len	sweep.go:11	s	85e88f0293c3	Len() int
+-	Less	sweep.go:12	s	c7ed7fb43140	Less(i, j int) bool
+-	Swap	sweep.go:13	s	9c3aedcce369	Swap(i, j int)
+-	Push	sweep.go:17	s	8b04823175b3	Push(x any)
+-	Pop	sweep.go:22	s	69c3de85c010	Pop() any
+-	poke	sweep.go:33	d	198087ef609a	poke(); poke tells the sweeper the earliest expiry may have moved.
+-	sweep	sweep.go:41	d	33e52ac6c854	sweep(); sweep removes every due entry as one batch: one revision, one push.
+-	nextDue	sweep.go:51	d	e369763be06d	nextDue() (time.Duration, bool); nextDue is the wait until the earliest expiry; ok is false for an empty store.
+-	sweeper	sweep.go:60	s	3fa5494fde6a	sweeper()
+-	fire	watch.go:11	s	810e97ec995c	fire(r Removal)
+-	OnRemove	watch.go:15	d	e98a18c6565d	OnRemove(ids []string, fn func(Removal)) (stop func()); OnRemove calls fn once with the first removal among ids (an abse

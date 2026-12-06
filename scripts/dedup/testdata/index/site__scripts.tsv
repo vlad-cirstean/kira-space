@@ -1,0 +1,42 @@
+# dir site/scripts
+#f check-docs.ts 83bcbdb0f871
+#f check-icons.ts 674afcb2b6d2
+#f check-share-image.ts a402992187d6
+#f docsRules.spec.ts f8b0efd86d3e
+#f docsRules.ts 61283dc1df9f
+#f share-image-input.ts 4970894e6cb6
+#f share-image.ts b33abb4990c5
+#f shots-fill.ts 23bc6c9ed138
+-	print	check-docs.ts:12	s	b35184d94f64	print(line: string)
+-	print	check-icons.ts:17	s	b35184d94f64	print(line: string)
+-	fail	check-icons.ts:19	s	af11ffa3c2e1	fail(file: string, reason: string)
+-	attr	check-icons.ts:33	s	fa39355b91f1	attr(tag: string, name: string)
+-	rules	docsRules.spec.ts:8	s	2c620a872008	rules(body: string, isMdx = false): string[]
+-	words	docsRules.spec.ts:12	s	710acbdc5661	words(n: number)
+-	aside	docsRules.spec.ts:73	s	36080566d4b6	aside(inner: string)
+-	splitSentences	docsRules.ts:25	s	11460eb1d7b1	splitSentences(text: string): string[]
+-	wordCount	docsRules.ts:32	s	4a695c9a87e7	wordCount(sentence: string): number
+-	longSentences	docsRules.ts:37	d	5f99a3c9bc81	longSentences(text: string): string[]; D1
+-	fillerHits	docsRules.ts:76	d	f90303b3ca07	fillerHits(text: string): string[]; D2
+-	abbreviationHits	docsRules.ts:84	d	b73885366f98	abbreviationHits(text: string): string[]; D3
+-	arrowHits	docsRules.ts:93	d	b8619a9c50ba	arrowHits(text: string): string[]; D4
+-	emojiHits	docsRules.ts:98	d	65e505701fa6	emojiHits(text: string): string[]; D5
+-	termHits	docsRules.ts:121	d	874d1a0c25c5	termHits(text: string): string[]; D7
+-	markerHits	docsRules.ts:132	d	4b92c62c4ea5	markerHits(text: string): string[]; D8
+-	tableHit	docsRules.ts:139	d	780e3230d32a	tableHit(rows: readonly (readonly string[])[]): string | undefined; `rows` is every table row (header first) as cell tex
+-	proseHits	docsRules.ts:148	d	f06f94acb4d1	proseHits(text: string, relaxed: boolean): string[]; D2 and D1 are off inside asides; every other rule always runs.
+-	inline	docsRules.ts:168	s	458e651ea8dd	inline(node: Node): string
+-	collect	docsRules.ts:190	s	2dc4a2176bc5	collect(source: string, isMdx: boolean): { yaml?: string; violations: Violation[] }
+-	emit	docsRules.ts:201	s	51a4c45f08f7	emit(node: Node, messages: string[])
+-	walk	docsRules.ts:208	s	bfcdcaa23008	walk(node: Node, relaxed: boolean)
+-	sourceExists	docsRules.ts:234	s	5a54d371e567	sourceExists(root: string, path: string): boolean
+-	frontmatterHits	docsRules.ts:239	s	0f2ea1ee849a	frontmatterHits(yaml: string | undefined, source: string, root: string): Violation[]
+-	lineOf	docsRules.ts:240	s	8de3e42df7be	lineOf(key: string)
+-	v	docsRules.ts:242	s	bac574aef058	v(key: string, message: string): Violation
+-	asProse	docsRules.ts:250	s	d04181ea5af2	asProse(key: string, text: string)
+-	checkDocument	docsRules.ts:273	d	95bd6f0cf468	checkDocument(source: string, isMdx: boolean, root: string): Violation[]; Checks one docs page; `root` is the repo root
+-	b64	share-image-input.ts:16	s	2e7d3b396a1b	b64(path: string)
+-	shareImageHtml	share-image-input.ts:18	s	d85154e1ebf0	shareImageHtml(): string
+-	shareImageHash	share-image-input.ts:45	s	576921586a13	shareImageHash(): string
+-	print	shots-fill.ts:13	s	b35184d94f64	print(line: string)
+-	append	shots-fill.ts:68	s	a3ea6e06e334	append(name: string, line: string)

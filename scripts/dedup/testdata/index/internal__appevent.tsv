@@ -1,0 +1,24 @@
+# dir internal/appevent
+#f appevent.go 2a12ca7bb26d
+#f coalescer.go 5398a65fb21b
+#f coalescer_test.go 2db23a61b318
+#f tap.go dc3278b85276
+-	Emit	appevent.go:8	s	27afc7f233c8	Emit(name string, data any)
+-	EmitTo	appevent.go:9	s	4ea4de39a734	EmitTo(windowKey string, name string, data any)
+-	EmitFocused	appevent.go:10	s	27afc7f233c8	EmitFocused(name string, data any)
+-	NewEvents	appevent.go:19	s	99beaaa025b5	NewEvents(e Emitter) *Events
+-	Signal	appevent.go:25	d	a28d1fce61bc	Signal(channel string); Signal emits a payload-free channel (nil, not {}) to the focused window only, as Electron's send
+-	SignalTo	appevent.go:29	s	d759ce3728ba	SignalTo(windowKey, channel string)
+-	Broadcast	appevent.go:35	d	b5f89bba6206	Broadcast(channel string); Broadcast emits a payload-free channel to every window, the quit handshake's trigger: every w
+-	NewCoalescer	coalescer.go:26	s	06e27de60aeb	NewCoalescer(interval time.Duration, maxSize int, sizeOf func(T) int, flush func(batch []T, done bool, final F)) *Coales
+-	Push	coalescer.go:32	d	8a532e48529d	Push(item T); Push adds one item, flushing immediately (done=false) once accumulated size crosses maxSize; a no-op after
+-	onTimer	coalescer.go:51	s	f7968bf0b357	onTimer()
+-	Finish	coalescer.go:63	d	ed57e0477be0	Finish(final F); Finish is the terminal flush, carrying final — always sent, even with nothing pending, so a caller's ow
+-	flushAndUnlock	coalescer.go:75	d	24a25a55db47	flushAndUnlock(done bool, final F); flushAndUnlock takes the batch under mu, queues for flushMu, releases mu, then emits
+-	add	coalescer_test.go:20	s	8a8cb9e9dcdb	add(batch []int, done bool, final string)
+-	all	coalescer_test.go:26	s	6c3be5b56685	all() []flushed
+-	TestCoalescerPushDoesNotWaitOnFlush	coalescer_test.go:32	s	93f6d0376464	TestCoalescerPushDoesNotWaitOnFlush(t *testing.T)
+-	TestCoalescerKeepsOrder	coalescer_test.go:56	s	663c6e3bd703	TestCoalescerKeepsOrder(t *testing.T)
+-	TestCoalescerFinishIsLastAndOnce	coalescer_test.go:80	s	4e9c5dcc00d7	TestCoalescerFinishIsLastAndOnce(t *testing.T)
+-	NewTap	tap.go:10	s	fde0bea46f75	NewTap(inner Emitter, sink func(name string, data any)) *Tap
+-	Emit	tap.go:14	s	8ea069a71f45	Emit(name string, data any)

@@ -1,0 +1,124 @@
+# dir apps/kira-space/internal/postman
+#f aliases.go 6270f21e56eb
+#f aliases_test.go 6831646163fa
+#f body.go 09b591469b59
+#f collection.go 59441cefaca2
+#f environment.go 6c479049005a
+#f environment_test.go fac30ebf9764
+#f parse.go 44981519914d
+#f parse_limit_test.go 87e82b711c57
+#f roundtrip_test.go bf6dee219be6
+#f url.go 3635cb654f03
+#f variables_test.go b429024af7ab
+#f write.go 9f7ccda69a66
+#f write_test.go d13f6d7fba74
+-	rewriteAliases	aliases.go:73	d	2a5127336e9e	rewriteAliases(s string) string; rewriteAliases replaces every `{{$name}}` whose name is in aliasToFake with `{{fake.x.y
+-	rewriteRequestAliases	aliases.go:105	d	3f6b6648235f	rewriteRequestAliases(r *model.SavedRequest); rewriteRequestAliases rewrites every request field carrying a `{{reference
+-	TestRewriteAliases	aliases_test.go:10	s	3a667d1cdba0	TestRewriteAliases(t *testing.T)
+-	TestRewriteRequestAliasesCoversEveryFieldThatCanCarryAReference	aliases_test.go:54	s	ab7b7ca53cbd	TestRewriteRequestAliasesCoversEveryFieldThatCanCarryAReference(t *testing.T)
+-	applyTo	body.go:32	s	1e3b31b92e1e	applyTo(r *model.SavedRequest)
+-	bodyOf	body.go:42	s	449f36b9820e	bodyOf(r model.SavedRequest) savedBody
+-	defaultBody	body.go:56	d	a67b350455cd	defaultBody() savedBody; defaultBody is what an absent, null or mode-less `body` imports as; codeLanguage 'json' like th
+-	importBody	body.go:62	d	132ef6583b76	importBody(raw json.RawMessage, rep *Report) savedBody; importBody is the import half; rep is optional: Parse counts war
+-	rawLanguage	body.go:109	d	dbbb2047ccca	rawLanguage(raw json.RawMessage) string; rawLanguage reads options.raw.language, an untyped Postman convention: a free-f
+-	importKeyValueRows	body.go:124	d	960ad123f937	importKeyValueRows(raw json.RawMessage) []model.SavedHeader; importKeyValueRows decodes a Postman key/value array (url-e
+-	importURLEncoded	body.go:140	s	eb92110e05ca	importURLEncoded(raw json.RawMessage) []model.SavedField
+-	importFormData	body.go:149	s	7574bd43b90f	importFormData(raw json.RawMessage, rep *Report) []model.SavedFormField
+-	fileSources	body.go:193	d	1c1688e700f1	fileSources(raw json.RawMessage) []string; fileSources handles formdata's `src` string, null or array: an array expands
+-	importFileBody	body.go:212	d	95ec768a251c	importFileBody(raw json.RawMessage, rep *Report) *model.SavedFile; importFileBody handles `file` mode: a null src with i
+-	graphqlEnvelope	body.go:234	d	2571fcc471d7	graphqlEnvelope(raw json.RawMessage) string; graphqlEnvelope builds `{"query","variables","operationName"}`; an object `
+-	isJSONNull	body.go:267	s	7d895915f40a	isJSONNull(raw json.RawMessage) bool
+-	baseName	body.go:273	d	356a784e1fa5	baseName(path string) string; baseName is filepath.Base over a possibly foreign OS path; Linux's Base would miss a Windo
+-	buildBody	body.go:284	d	23bb1bf08333	buildBody(b savedBody) json.RawMessage; buildBody is the export half for a changed body; `none` returns nil, omitting th
+-	warn	collection.go:108	s	9f40d536412b	warn(kind string)
+-	warnN	collection.go:110	s	b9383565dc76	warnN(kind string, n int)
+-	mustRaw	collection.go:119	d	758ba9cff928	mustRaw(v any) json.RawMessage; mustRaw marshals with HTML escaping off: the default escapes '<', '>' and '&', which wou
+-	decodeString	collection.go:130	d	b69e7e2b4383	decodeString(raw json.RawMessage) (string, bool); decodeString reports whether raw is a JSON string and its value; never
+-	decodeScalarString	collection.go:143	d	16935946c292	decodeScalarString(raw json.RawMessage) (string, bool); decodeScalarString accepts a string, number or boolean as litera
+-	decodeDescription	collection.go:169	d	e1a0fe719dbd	decodeDescription(raw json.RawMessage) string; decodeDescription accepts a plain string or an object with "content" and
+-	decodeBool	collection.go:181	s	23a006e960af	decodeBool(raw json.RawMessage) (bool, bool)
+-	decodeObject	collection.go:192	s	5f754dbf5102	decodeObject(raw json.RawMessage) map[string]json.RawMessage
+-	decodeArray	collection.go:203	s	1a3c0b1b1500	decodeArray(raw json.RawMessage) []json.RawMessage
+-	cloneOrigin	collection.go:215	d	f5edfa63c94f	cloneOrigin(src map[string]json.RawMessage) map[string]json.RawMessage; cloneOrigin copies a member map so a caller's sh
+-	ParseFile	environment.go:30	d	1fb945eadeca	ParseFile(r io.Reader) (*File, error); ParseFile classifies an export by shape (`info` block: collection, `values` array
+-	unwrapAPIDocument	environment.go:55	d	6860dad25227	unwrapAPIDocument(doc map[string]json.RawMessage) map[string]json.RawMessage; unwrapAPIDocument unwraps one Postman API
+-	parseEnvironment	environment.go:73	s	9f85b7b80497	parseEnvironment(doc map[string]json.RawMessage) *Environment
+-	TestParseFile	environment_test.go:11	s	1bc2f11a64b5	TestParseFile(t *testing.T)
+-	Parse	parse.go:28	d	5a7923a0b5ff	Parse(r io.Reader) (*Tree, error); Parse refuses only an oversized file, a non-object or info-less document, and the ver
+-	readDocument	parse.go:36	s	6852eaa6d20f	readDocument(r io.Reader) (map[string]json.RawMessage, error)
+-	parseCollection	parse.go:52	s	5af536d78f3e	parseCollection(doc map[string]json.RawMessage) (*Tree, error)
+-	VariableValue	parse.go:106	s	c61ebe7c92ee	VariableValue(raw json.RawMessage) string
+-	decodeVariableEntry	parse.go:122	d	760520487d83	decodeVariableEntry(obj map[string]json.RawMessage, unnamed *unnamedKeys) (v Variable, disabled bool); decodeVariableEnt
+-	newUnnamedKeys	parse.go:149	s	d12b7bf5e4f1	newUnnamedKeys(entries []json.RawMessage) *unnamedKeys
+-	next	parse.go:163	s	d3e6ec89270d	next() string
+-	DecodeVariables	parse.go:173	s	9f4fb9c373ed	DecodeVariables(raw json.RawMessage) (vars []Variable, ok bool)
+-	decodeVariables	parse.go:188	d	2705f7a6a380	decodeVariables(raw json.RawMessage) (vars []Variable, counts variableCounts); decodeVariables decodes `variable[]`; dis
+-	checkSchemaVersion	parse.go:213	d	354744cff8c7	checkSchemaVersion(info map[string]json.RawMessage) error; checkSchemaVersion accepts v2.1 and an absent or unknown `inf
+-	decodeItems	parse.go:238	s	72808a5eb138	decodeItems(dec *json.Decoder, depth int) ([]itemNode, error)
+-	decodeItemObject	parse.go:270	s	f23f61e47ae7	decodeItemObject(dec *json.Decoder, depth int) (itemNode, error)
+-	decodeItemMember	parse.go:298	d	70a9552884a4	decodeItemMember(dec *json.Decoder, depth int) ([]itemNode, error); decodeItemMember reads an `item` value: an array bec
+-	skipNested	parse.go:313	s	756222f89a59	skipNested(dec *json.Decoder) error
+-	walkItems	parse.go:330	s	a141c7b5b8d5	walkItems(nodes []itemNode, parent int, t *Tree)
+-	countScriptsAndAuth	parse.go:384	d	929a40d0b8db	countScriptsAndAuth(obj map[string]json.RawMessage, rep *Report); countScriptsAndAuth reports scripts and auth blocks on
+-	countInertMembers	parse.go:393	s	37842a300ebd	countInertMembers(obj map[string]json.RawMessage, rep *Report)
+-	stripSensitiveOrigin	parse.go:402	d	b6477dab2a6f	stripSensitiveOrigin(origin map[string]json.RawMessage); stripSensitiveOrigin strips a folder or item's origin clone; Pa
+-	stripRequestAuthOrigin	parse.go:411	s	c32eb5671401	stripRequestAuthOrigin(raw json.RawMessage) json.RawMessage
+-	stripResponseAuthOrigin	parse.go:426	d	1b5897c73d9f	stripResponseAuthOrigin(raw json.RawMessage) json.RawMessage; stripResponseAuthOrigin removes `auth` from saved examples
+-	blankSecretVariableValues	parse.go:455	d	73a4f16f12b3	blankSecretVariableValues(raw json.RawMessage) (blanked json.RawMessage, changed bool); blankSecretVariableValues blanks
+-	defaultRequestName	parse.go:479	s	52e04b3322c4	defaultRequestName(url string) string
+-	importRequest	parse.go:495	d	be104bee1445	importRequest(raw json.RawMessage, rep *Report) model.SavedRequest; importRequest handles `request` as object or string;
+-	importHeaders	parse.go:523	d	5134d641017c	importHeaders(raw json.RawMessage) []model.SavedHeader; importHeaders handles `header` as a list or a raw "A: 1\nB: 2" s
+-	TestParse_RefusesAnImplausiblyLargeFile	parse_limit_test.go:13	s	db1367862b7b	TestParse_RefusesAnImplausiblyLargeFile(t *testing.T)
+-	TestParse_AcceptsAnOrdinarilySizedFile	parse_limit_test.go:30	s	463c361c133b	TestParse_AcceptsAnOrdinarilySizedFile(t *testing.T)
+-	nestedCollection	parse_limit_test.go:37	s	395dfc916a8a	nestedCollection(depth int, payload string) string
+-	TestParse_FolderDepthCapAndSinglePassDecode	parse_limit_test.go:55	d	4b52782c84c1	TestParse_FolderDepthCapAndSinglePassDecode(t *testing.T); nesting past the cap is refused with a named error; at the ca
+-	TestParse_StripsAuthFromSavedExamples	parse_limit_test.go:80	d	fddcf8537062	TestParse_StripsAuthFromSavedExamples(t *testing.T); a saved example's originalRequest repeats the request's auth block;
+-	parseFile	roundtrip_test.go:16	s	967cc70fa709	parseFile(t *testing.T, name string) *postman.Tree
+-	exported	roundtrip_test.go:31	d	3cb5ca5a3f03	exported(t *testing.T, tree *postman.Tree) map[string]any; exported writes tree and decodes the result, asserting agains
+-	decodeFile	roundtrip_test.go:44	s	c6fef0b3efe1	decodeFile(t *testing.T, name string) map[string]any
+-	items	roundtrip_test.go:57	s	8d8bdbb17e89	items(root map[string]any) map[string]map[string]any
+-	requestOf	roundtrip_test.go:80	s	793efdd4f13e	requestOf(t *testing.T, item map[string]any) map[string]any
+-	itemIndex	roundtrip_test.go:89	s	8d16ef103c04	itemIndex(t *testing.T, tree *postman.Tree, name string) int
+-	TestNestingAndOrderSurviveARoundTrip	roundtrip_test.go:102	s	776c129a4d54	TestNestingAndOrderSurviveARoundTrip(t *testing.T)
+-	TestEveryOneOfParsesAndSurvives	roundtrip_test.go:155	s	5a0274035c3e	TestEveryOneOfParsesAndSurvives(t *testing.T)
+-	TestEveryBodyModeRoundTripsUntouched	roundtrip_test.go:253	s	be2cb6efcb51	TestEveryBodyModeRoundTripsUntouched(t *testing.T)
+-	TestImportTranslatesEveryBodyMode	roundtrip_test.go:267	s	3b9071a437b1	TestImportTranslatesEveryBodyMode(t *testing.T)
+-	TestAnEditedBodyExportsCanonicallyAndShedsItsOrigin	roundtrip_test.go:366	s	e6963d56db61	TestAnEditedBodyExportsCanonicallyAndShedsItsOrigin(t *testing.T)
+-	TestAnEditedParamDescriptionExportsAndShedsItsOrigin	roundtrip_test.go:415	s	f363fe97cdf3	TestAnEditedParamDescriptionExportsAndShedsItsOrigin(t *testing.T)
+-	TestObjectFormAliasesRoundTripUntouchedAndSurviveShedOrigin	roundtrip_test.go:438	s	5dfeecddc00b	TestObjectFormAliasesRoundTripUntouchedAndSurviveShedOrigin(t *testing.T)
+-	TestExportStripsLocalFilePathsToTheirBaseName	roundtrip_test.go:477	s	4f37e0a9a2ef	TestExportStripsLocalFilePathsToTheirBaseName(t *testing.T)
+-	TestTheVerbatimRuleIsPerMember	roundtrip_test.go:516	s	648f9239c7a6	TestTheVerbatimRuleIsPerMember(t *testing.T)
+-	TestPreservedButInertSurvivesAFullCycle	roundtrip_test.go:565	s	3769835e75f8	TestPreservedButInertSurvivesAFullCycle(t *testing.T)
+-	TestTheVersionGate	roundtrip_test.go:645	s	1302ff02a11a	TestTheVersionGate(t *testing.T)
+-	TestMalformedItemsImportWithDefaults	roundtrip_test.go:667	s	592a70a71b63	TestMalformedItemsImportWithDefaults(t *testing.T)
+-	TestAnExportReImportsToTheSameTree	roundtrip_test.go:712	s	d577e65f3873	TestAnExportReImportsToTheSameTree(t *testing.T)
+-	TestURLSplitAndBuild	roundtrip_test.go:759	s	33e43545a9f5	TestURLSplitAndBuild(t *testing.T)
+-	mustJSON	roundtrip_test.go:802	s	89ee0eeb286b	mustJSON(t *testing.T, v any) []byte
+-	Split	url.go:22	d	993cb7b62678	Split(text string) SplitURL; Split is two IndexOfs, not a parser, so 'api.exa' still splits cleanly.
+-	parseQuery	url.go:30	s	d072d21dc21f	parseQuery(query string) []queryPair
+-	containsVariable	url.go:50	d	ba329fb191fc	containsVariable(s string) bool; containsVariable reports whether s has a {{name}} reference that Build's splitting must
+-	Build	url.go:52	s	04198fe397d8	Build(raw string) map[string]json.RawMessage
+-	hostSegments	url.go:98	d	a1364dd58456	hostSegments(host string) []string; hostSegments splits a host on '.', except `{{baseUrl}}` stays one segment.
+-	isAllDigits	url.go:105	s	4e76286b9858	isAllDigits(s string) bool
+-	ImportParamDescriptions	url.go:116	d	1cca0e8261d0	ImportParamDescriptions(raw json.RawMessage) map[string]string; ImportParamDescriptions reads query param descriptions f
+-	BuildWithDescriptions	url.go:140	d	62513e486731	BuildWithDescriptions(raw string, descriptions map[string]string) map[string]json.RawMessage; BuildWithDescriptions is B
+-	ImportURL	url.go:168	d	1c952ded411c	ImportURL(raw json.RawMessage) string; ImportURL turns Postman's `url` (string or object) back into this app's raw URL s
+-	reconstructURL	url.go:187	d	40c654d859a3	reconstructURL(obj map[string]json.RawMessage) string; reconstructURL rebuilds the string from protocol, host, port, pat
+-	reconstructQuery	url.go:217	s	5211026226bb	reconstructQuery(raw json.RawMessage) string
+-	joinStringOrArray	url.go:243	d	e2998b322a11	joinStringOrArray(raw json.RawMessage, sep string) string; joinStringOrArray joins `host`/`path` from a string or an arr
+-	TestDecodeVariableEntry	variables_test.go:12	d	201cfe6ff707	TestDecodeVariableEntry(t *testing.T); TestDecodeVariableEntry runs one entry table through both the collection and envi
+-	Write	write.go:20	d	d1d2c0b72f1e	Write(w io.Writer, t *Tree) error; Write emits t through json.Encoder with SetEscapeHTML(false), as ipcfixture/write.go
+-	buildItems	write.go:50	s	fd1ea7804843	buildItems(t *Tree, parent int) json.RawMessage
+-	buildItem	write.go:67	s	ccb61e6052a3	buildItem(t *Tree, idx int) json.RawMessage
+-	importedOriginForCompare	write.go:82	d	567442f79a1b	importedOriginForCompare(origin json.RawMessage) model.SavedRequest; importedOriginForCompare re-imports origin through
+-	buildRequest	write.go:86	s	d384831c5540	buildRequest(origin json.RawMessage, saved model.SavedRequest) json.RawMessage
+-	buildVariables	write.go:136	d	568350adc34f	buildVariables(vars []Variable) json.RawMessage; buildVariables emits `[{key, value, type?}]`; a secret's `value` is alw
+-	buildHeaders	write.go:160	s	884de2a69fb8	buildHeaders(headers []model.SavedHeader) json.RawMessage
+-	ShedOrigin	write.go:177	d	84989252df3b	ShedOrigin(origin map[string]json.RawMessage, saved model.SavedRequest) map[string]json.RawMessage; ShedOrigin, called b
+-	requestEqual	write.go:214	s	03d47ad0d573	requestEqual(a, b model.SavedRequest) bool
+-	headersEqual	write.go:220	s	795413b0106d	headersEqual(a, b []model.SavedHeader) bool
+-	bodyEqual	write.go:232	s	17852cd541f9	bodyEqual(a, b savedBody) bool
+-	fieldsEqual	write.go:251	s	9214429685b9	fieldsEqual(a, b []model.SavedField) bool
+-	formFieldsEqual	write.go:263	s	f1fb1ed2e35e	formFieldsEqual(a, b []model.SavedFormField) bool
+-	filePathOf	write.go:277	s	4c12d844f0d9	filePathOf(f *model.SavedFile) string
+-	TestWriteSkipsGrpcItems	write_test.go:12	s	5deb8407fcd8	TestWriteSkipsGrpcItems(t *testing.T)

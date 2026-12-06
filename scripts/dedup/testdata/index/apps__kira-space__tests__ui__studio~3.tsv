@@ -1,0 +1,92 @@
+# dir apps/kira-space/tests/ui/studio
+#f slick-grid.spec.ts acb1f72f2982
+#f smoke.spec.ts d76f98f380f6
+#f sql-schema.spec.ts 4fff84163442
+#f sqs-poll-visibility.spec.ts dde71197d422
+#f stream-copy.spec.ts ec358fc103c5
+#f stream-produce.spec.ts 10f6edaf512b
+#f studio-mcp-copy.spec.ts d83219992ba8
+#f studio-mcp-settings.spec.ts d0ea72ad4563
+#f tab-filter-state.spec.ts d3b08b5ef5fd
+#f tab-multi-select.spec.ts f5041432d29f
+#f tab-switch-retention.spec.ts 8ce0e70eb9da
+#f tab-window-move.spec.ts c239297800cd
+#f tabs.spec.ts 7ea285d48556
+#f terminal-claude-missing.spec.ts 7e43661468e7
+#f tooltips.spec.ts 232f6438874f
+#f tree.spec.ts 6bc253c5013a
+#f ui-leftovers-docker-automations.spec.ts aa513888ac9f
+#f view-connection-drop.spec.ts ef18075d633f
+#f view-head-band.spec.ts 8cd2add4539c
+#f workbench.spec.ts 1c5d8e698ed0
+-	slickBand	slick-grid.spec.ts:434	d	05ab69115462	slickBand(); The mounted row band must cover the viewport height, else users scroll into blank rows.
+-	isCapture	slick-grid.spec.ts:635	s	377cbdcd7d8b	isCapture(options: boolean | AddEventListenerOptions | undefined)
+-	netListeners	slick-grid.spec.ts:651	s	3b356585b369	netListeners()
+-	flingFromRest	slick-grid.spec.ts:666	s	2995112d8922	flingFromRest( page: import('@playwright/test').Page, viewport: ReturnType<typeof rightViewport>, ): Promise<void>
+-	jumpFromRest	slick-grid.spec.ts:677	s	ef29d7bd1809	jumpFromRest( page: import('@playwright/test').Page, viewport: ReturnType<typeof rightViewport>, ): Promise<void>
+-	staleRunwayFrames	slick-grid.spec.ts:695	d	9ec9451f6187	staleRunwayFrames( frames: NonNullable<ReturnType<NonNullable<Window['__kiraScrollTrace']>['stop']>>['frames'], ): numbe
+-	fling	slick-grid.spec.ts:1042	s	fa17035cd45f	fling(): Promise<{ doubled: number[]; p95: number }>
+-	gutterCell	slick-grid.spec.ts:1206	s	c567caace9ec	gutterCell(page: import('@playwright/test').Page, row: number)
+-	notEllipsised	slick-grid.spec.ts:1741	s	cd8278c60cec	notEllipsised()
+-	left	slick-grid.spec.ts:1821	s	b3631cd5fe1f	left(node: Element | null): number
+-	connectPostgresOnly	sql-schema.spec.ts:19	s	9cfe87fc5431	connectPostgresOnly(page: Page, name: string, _color: string): Promise<void>
+-	connectAndExpandPostgres	sql-schema.spec.ts:31	s	70f16949be1a	connectAndExpandPostgres(page: Page, name: string, _color: string): Promise<void>
+-	clearAndType	sql-schema.spec.ts:45	s	238ba0e75b9b	clearAndType(view: Locator, page: Page, text: string): Promise<void>
+-	openSchemaDialog	sql-schema.spec.ts:89	s	ef13532f8c98	openSchemaDialog(): Promise<void>
+-	mutateOf	sqs-poll-visibility.spec.ts:82	s	b4652ac93710	mutateOf(ops: unknown[], reply: Partial<PortSnapshot>): PortSnapshot
+-	openQueue	sqs-poll-visibility.spec.ts:89	s	9f38a24b81b0	openQueue(page: import('@playwright/test').Page)
+-	reads	sqs-poll-visibility.spec.ts:117	s	1ea5be8821cb	reads()
+-	expectedCopy	stream-copy.spec.ts:46	s	b205deb5ade9	expectedCopy(r: (string | null)[])
+-	values	stream-produce.spec.ts:23	s	2a9fc96ebfe4	values(op: unknown)
+-	mutateOf	stream-produce.spec.ts:25	s	e1d7e25658dd	mutateOf(ops: unknown[], reply: Partial<PortSnapshot>): PortSnapshot
+-	openTopic	stream-produce.spec.ts:41	s	a2973bcfd0b3	openTopic(page: import('@playwright/test').Page)
+-	compose	stream-produce.spec.ts:58	s	23af89149469	compose( page: import('@playwright/test').Page, fields: { key?: string; body: string; headers?: string }, )
+-	nav	studio-mcp-settings.spec.ts:19	s	339cf688d1b8	nav(id: string)
+-	definitionOf	tab-filter-state.spec.ts:38	s	be100fee4803	definitionOf(path: string, qualifiedName: string)
+-	setup	tab-multi-select.spec.ts:36	s	f3d1c8d13f62	setup(tabs: unknown[], extra: ControlSnapshot[] = []): ControlSnapshot[]
+-	ids	tab-multi-select.spec.ts:46	s	2abbf7624bac	ids(page: Page)
+-	selectedIds	tab-multi-select.spec.ts:50	s	3a3328729a9b	selectedIds(page: Page)
+-	addTo	tab-multi-select.spec.ts:54	s	146d120388d2	addTo(page: Page, id: string)
+-	b64	tab-multi-select.spec.ts:243	s	199f92283536	b64(s: string)
+-	openTerminal	tab-multi-select.spec.ts:249	s	84a41ff40ff0	openTerminal(page: Page): Promise<string>
+-	connect	tab-switch-retention.spec.ts:18	s	60083786b8c7	connect(page: Page): Promise<void>
+-	reads	tab-switch-retention.spec.ts:92	s	857bf376eedb	reads()
+-	ids	tab-window-move.spec.ts:37	s	2abbf7624bac	ids(page: Page)
+-	setup	tab-window-move.spec.ts:42	s	db44a032d4e2	setup(opts: { dragOut: boolean; tabs: unknown[] }): ControlSnapshot[]
+-	openApi	tab-window-move.spec.ts:51	s	0409afee92aa	openApi(page: Page): Promise<void>
+-	b64	tab-window-move.spec.ts:222	s	199f92283536	b64(s: string)
+-	openRunsTerminal	tab-window-move.spec.ts:228	s	a948e9cd913f	openRunsTerminal(page: Page): Promise<string>
+-	termMove	tab-window-move.spec.ts:239	s	619f1705f2d3	termMove(extra: ControlSnapshot[]): ControlSnapshot[]
+-	terminalTab	tab-window-move.spec.ts:329	s	f83165c471a8	terminalTab(id: string)
+-	runTab	tab-window-move.spec.ts:425	s	c71abcb04d24	runTab(id: string)
+-	menuItemIds	tabs.spec.ts:30	s	3dfc895d737c	menuItemIds(page: import('@playwright/test').Page): Promise<string[]>
+-	createAndConnect	tabs.spec.ts:45	s	63cead28047f	createAndConnect(page: import('@playwright/test').Page): Promise<void>
+-	rowOrder	tabs.spec.ts:199	s	21aa4aec7075	rowOrder()
+-	openConnectionAndGrid	tooltips.spec.ts:65	d	989ec2bfe520	openConnectionAndGrid(page: Page): Promise<void>; Scenario 1's connect-and-open steps: a real grid must be open for Attr
+-	injectHeaderTooltipTrigger	tooltips.spec.ts:190	s	a86001b08558	injectHeaderTooltipTrigger( page: Page, style: { top?: string; bottom?: string; left?: string; right?: string }, ): Prom
+-	px	tooltips.spec.ts:198	s	7f75d7e23181	px(v: string | undefined): number | null
+-	hoverInjectedTrigger	tooltips.spec.ts:224	s	0d4d2620bb08	hoverInjectedTrigger(trigger: Locator): Promise<void>
+-	part	tooltips.spec.ts:316	s	b4a480051d4f	part(id: string): Locator
+-	box	tooltips.spec.ts:330	s	d5e84d4c184f	box(id: string)
+-	opsCount	tree.spec.ts:95	s	928cbf060ba2	opsCount(log: { channel: string }[]): number
+-	menuItemIds	tree.spec.ts:99	s	e0c060810d41	menuItemIds(page: Page): Promise<string[]>
+-	expectConnectionTint	tree.spec.ts:114	s	85f5b7e467b8	expectConnectionTint(row: Locator): Promise<void>
+-	expandNext	tree.spec.ts:389	s	46042633fe8d	expandNext(row: Locator): Promise<Locator>
+-	findFollowingGroup	tree.spec.ts:399	s	c3bc3e19ff97	findFollowingGroup(start: Locator, label: string): Promise<Locator>
+-	filterKindRow	tree.spec.ts:485	s	1c50bc6d2fb5	filterKindRow(kind: string)
+-	filterKindCheckbox	tree.spec.ts:489	d	fc49c3b64383	filterKindCheckbox(kind: string); Reka's CheckboxRoot renders `<button role="checkbox">`, not a native input.
+-	filterObjectRow	tree.spec.ts:492	s	080ac0e4b56e	filterObjectRow(path: string)
+-	filterObjectCheckbox	tree.spec.ts:495	s	4147b7aeb83d	filterObjectCheckbox(path: string)
+-	openFilters	tree.spec.ts:498	s	eb838699a734	openFilters(path: string): Promise<void>
+-	saveFilters	tree.spec.ts:503	s	18eafc4f0215	saveFilters(): Promise<void>
+-	cancelFilters	tree.spec.ts:507	s	01c461cec44d	cancelFilters(dirty: boolean): Promise<void>
+-	container	ui-leftovers-docker-automations.spec.ts:42	s	f7a046f941ab	container(id: string, name: string)
+-	setupDocker	ui-leftovers-docker-automations.spec.ts:62	s	a01ca239788c	setupDocker(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'])
+-	row	ui-leftovers-docker-automations.spec.ts:86	s	154180eb02c5	row(page: Page, name: string)
+-	openLogs	ui-leftovers-docker-automations.spec.ts:89	s	0241bcd9e023	openLogs(page: Page, docker: Awaited<ReturnType<typeof setupDocker>>['docker'])
+-	order	ui-leftovers-docker-automations.spec.ts:260	s	ce796b0ebdb5	order()
+-	connectFixture	view-connection-drop.spec.ts:35	s	a9311dad8aee	connectFixture(page: import('@playwright/test').Page): Promise<void>
+-	restoredTab	view-connection-drop.spec.ts:186	s	fea3a61e3cd3	restoredTab(kind: string, connectionId: string, path: string, state: object)
+-	runs	view-connection-drop.spec.ts:237	s	b787c166fc50	runs()
+-	openNewCalls	workbench.spec.ts:68	s	e0edf786582c	openNewCalls()
+-	setManualCalls	workbench.spec.ts:89	s	bfcebb7cab57	setManualCalls()

@@ -1,0 +1,135 @@
+# dir internal/scripts
+#f file.go b3d813fa225f
+#f form.go 1cb895af7b52
+#f lifecycle.go 10ea79b6fd16
+#f loader.go 655c3ee692a4
+#f mcpaccess.go 4cee0265d322
+#f repo.go 91002f869e01
+#f schedule.go 4b21b0f89ab3
+#f schema.go 09342c05220e
+#f scripts.go 5107d728a67e
+#f secrets.go a96eed6a369d
+#f service.go 811064cb7a34
+#f smart.go 7628f9457649
+#f workdir.go 54491ca61b8d
+-	FileName	file.go:19	s	5d7f06925eb1	FileName(id string) string
+-	StemOf	file.go:22	d	a953c91f6430	StemOf(file string) (string, bool); StemOf returns the run id of a file name and whether it is a valid id.
+-	UnmarshalJSON	file.go:30	s	e1a39e2d7521	UnmarshalJSON(b []byte) error
+-	MarshalJSON	file.go:44	s	cf6b6eb099aa	MarshalJSON() ([]byte, error)
+-	Fields	file.go:113	d	baf7959f9f3c	Fields() CustomScriptFields; Fields converts the file to the validated shape; conflicting command and prompt are the rul
+-	FileOf	file.go:153	d	e161bcddf6fa	FileOf(f CustomScriptFields) File; FileOf converts validated fields to a file; a normal field at its default is left out
+-	nilIfEmpty	file.go:203	s	0bfe2108011e	nilIfEmpty(s []string) []string
+-	Render	file.go:212	s	48d07ecf7872	Render() ([]byte, error)
+-	DecodeJSON	file.go:214	s	b087ea1edb9a	DecodeJSON(js string) (File, error)
+-	slug	file.go:224	d	b67c807e24ee	slug(name string) string; slug turns a name into a file stem: lowercase, runs of other characters become "-", at most 60
+-	Form	form.go:16	d	ebb3a42f9281	Form(args FormArgs) (configfs.FormResult, error); Form applies the form's edits to the draft text and decodes the result
+-	setCollection	lifecycle.go:19	s	c75c5368cdc7	setCollection(id, name string) error
+-	members	lifecycle.go:45	s	574ceff7fbd3	members(collection string) ([]string, error)
+-	checkCollectionName	lifecycle.go:59	s	9537c4c3163c	checkCollectionName(name string) (string, error)
+-	Move	lifecycle.go:79	d	ad45ead562a7	Move(args MoveArgs) error; Move puts a run into a collection (or out of every one) and places it in that set's order.
+-	RenameCollection	lifecycle.go:135	d	97b17f2bdac9	RenameCollection(args RenameCollectionArgs) error; RenameCollection renames a collection in every member file, keeping i
+-	renameLocked	lifecycle.go:176	s	704e88c4ef50	renameLocked(name, newName string, ids []string) error
+-	DeleteCollection	lifecycle.go:200	d	1d68e4c049f4	DeleteCollection(args DeleteCollectionArgs) error; DeleteCollection deletes every run in the collection (file, row, save
+-	NewLoader	loader.go:50	d	f7180cea0f85	NewLoader(o LoaderOptions) (*Loader, error); NewLoader builds the loader; it creates nothing on disk.
+-	Dir	loader.go:63	s	b68d521c0d18	Dir() string
+-	Start	loader.go:67	d	9e9bd313e848	Start(); Start loads the folder, writes AGENTS.md and watches the folder; a failed docs write or watch is logged, never
+-	Close	loader.go:82	s	5dfce60adaee	Close()
+-	Reload	loader.go:92	s	5fa777ea8655	Reload()
+-	Broadcast	loader.go:114	d	b395274d7bde	Broadcast(); Broadcast publishes the snapshot after a state change (order, secrets, schedule target).
+-	publishLocked	loader.go:120	s	ce45f02f70f7	publishLocked(force bool)
+-	Has	loader.go:142	s	fc882773cbd4	Has(id string) bool
+-	Snapshot	loader.go:147	s	6f379821685a	Snapshot() (Snapshot, error)
+-	snapshotLocked	loader.go:153	s	1a4378079def	snapshotLocked() (Snapshot, error)
+-	Create	loader.go:173	d	0e3aa002385b	Create(fields CustomScriptFields, secretValues map[string]*string) (CustomScript, error); Create validates, writes the r
+-	get	loader.go:217	s	9291d5e13583	get(id string) (CustomScript, error)
+-	freeID	loader.go:229	d	8056ff4018ed	freeID(base string) string; freeID returns base, or base-2, base-3 ...
+-	Delete	loader.go:240	d	59e667f6f1e9	Delete(id string) error; Delete removes the run file, its row, its saved secret values and its automations folder.
+-	View	loader.go:284	s	ce82e60b5b80	View(file string) (FileView, error)
+-	SaveFile	loader.go:316	d	065b60632ba9	SaveFile(file, text, baseHash string) (FileView, error); SaveFile writes text as the file, valid or not, keeping the las
+-	TimeoutText	mcpaccess.go:40	s	b9752aa44bdf	TimeoutText() string
+-	TimeoutDuration	mcpaccess.go:51	d	77647830c170	TimeoutDuration() time.Duration; TimeoutDuration parses TimeoutText; Validate has already bounded it.
+-	isZero	mcpaccess.go:59	s	2d8d13badc09	isZero() bool
+-	checkTimeoutText	mcpaccess.go:65	d	b6b2282fc0d8	checkTimeoutText(text string) bool; checkTimeoutText reports whether text is a duration within the shared 1m to 24h boun
+-	validMCPAccess	mcpaccess.go:70	s	67343a3e8d05	validMCPAccess(m *MCPAccess, kind string) error
+-	Scan	repo.go:21	s	37b617c7b7d0	Scan(dest ...any) error
+-	models	repo.go:42	s	8b0e47db7d77	models() harness.Catalog
+-	scanRow	repo.go:49	s	6874cb22fd70	scanRow(row rowScanner) (CustomScript, error)
+-	encodeExtras	repo.go:98	d	daeb0914a90d	encodeExtras(f CustomScriptFields) (extras, error); encodeExtras encodes the params, smart and schedule columns; nil val
+-	List	repo.go:123	s	260f4a5948cd	List() ([]CustomScript, error)
+-	Get	repo.go:144	s	f4dad424c83f	Get(id string) (*CustomScript, error)
+-	Reorder	repo.go:172	d	a225c8b49945	Reorder(collection string, ids []string) error; Reorder applies a user's drag order to one set: the ungrouped scripts ("
+-	ReorderCollections	repo.go:179	s	88264d62067d	ReorderCollections(names []string) error
+-	reorderTx	repo.go:185	s	5584e2aea0d7	reorderTx(set sqlb.SortSet, ids []string) error
+-	ListCollections	repo.go:200	s	e02d2d16a3df	ListCollections() ([]Collection, error)
+-	SetScheduleTarget	repo.go:213	d	73dcfd63154e	SetScheduleTarget(id, taskID, branchID string) error; SetScheduleTarget sets the ADE task and branch a schedule runs in,
+-	pruneCollections	repo.go:227	s	ed8a5b0cbea5	pruneCollections() error
+-	requireRow	repo.go:238	s	0ff7b03df6e3	requireRow(res sql.Result, op, id string) error
+-	Projection	repo.go:253	s	53ab3d4d88da	Projection() *projection
+-	Snapshot	repo.go:255	s	6e56521df6f0	Snapshot() (map[string]string, error)
+-	Record	repo.go:275	s	7941264d626e	Record(file, valueJSON string, now int64) error
+-	Forget	repo.go:327	s	f55845fffa3b	Forget(file string) error
+-	TimeoutDuration	schedule.go:33	s	a9c99399129f	TimeoutDuration() time.Duration
+-	ValidCron	schedule.go:42	d	a6eede0259f5	ValidCron(expr string) error; ValidCron checks a 5-field cron expression: no @ tags, seconds or years.
+-	NextFires	schedule.go:55	d	48c4d123159b	NextFires(expr, tz string, after time.Time, n int) ([]time.Time, error); NextFires returns the next n instants after `af
+-	repeatedWall	schedule.go:85	d	2e85410b0efa	repeatedWall(t time.Time) bool; repeatedWall reports whether t is the second occurrence of its wall time (clock set back
+-	validSchedule	schedule.go:91	s	c3c85cf6a015	validSchedule(s *Schedule, kind string, params []Param) error
+-	validScheduleTimeout	schedule.go:114	s	1b5be2c4dd29	validScheduleTimeout(s *Schedule, kind string) error
+-	validScheduleParams	schedule.go:130	s	96a883bae3da	validScheduleParams(s *Schedule, params []Param) error
+-	assembleSchema	schema.go:23	d	7d65d938bb5f	assembleSchema(models harness.Catalog, spaceKeys bool) ([]byte, error); assembleSchema writes the validator's enums and
+-	keyIn	schema.go:73	s	0d21d883dd6f	keyIn(keys ...string) func(string) bool
+-	keyPrefix	schema.go:81	s	577de77113cd	keyPrefix(prefix string) func(string) bool
+-	ruleOwners	schema.go:85	s	d1c7f7549a52	ruleOwners() []ruleOwner
+-	fileRules	schema.go:109	d	b42411d5d65a	fileRules(models harness.Catalog) []configfs.Rule[File]; fileRules builds the configfs rules.
+-	checkFile	schema.go:141	s	3a395c39eacd	checkFile(f File, models harness.Catalog) *ValidationError
+-	problemOf	schema.go:154	s	8a7ffadac07d	problemOf(e *ValidationError) *configfs.Problem
+-	newDecoder	schema.go:160	s	4677885bcfae	newDecoder(models harness.Catalog, spaceKeys bool, app string) (configfs.DecodeFunc[File], configfs.DocModel, error)
+-	Error	scripts.go:37	s	198b6fda0619	Error() string
+-	invalid	scripts.go:40	d	9400a6c59ee7	invalid(path, key string, kv ...string) error; invalid builds a ValidationError; kv are alternating argument names and v
+-	IsCallerError	scripts.go:51	s	ba1d573ea3ba	IsCallerError(err error) bool
+-	Validate	scripts.go:131	d	ec2657482bcc	Validate(models harness.Catalog) error; Validate is the complete rule set for Create and the file rule; a pointer receiv
+-	of	secrets.go:15	s	f3aa1ac41008	of(id string) []string
+-	savedNames	secrets.go:22	s	7176bd464051	savedNames() (savedSet, error)
+-	secretStatus	secrets.go:33	s	9e41201cdf8a	secretStatus() secrets.Status
+-	SecretValues	secrets.go:42	d	ed0402ff1a60	SecretValues(id string) (vals map[string]string, unreadable map[string]error, err error); SecretValues opens one script'
+-	pruneSecrets	secrets.go:49	s	0da9ffb59b94	pruneSecrets(q secrets.Execer, id string) error
+-	pruneUnsecret	secrets.go:59	s	e3b622e5fbd8	pruneUnsecret(id string, params []Param) error
+-	planSecrets	secrets.go:86	d	bb45187a29a7	planSecrets(params []Param, values map[string]*string) (set map[string]string, cleared map[string]bool, err error); plan
+-	SetSecrets	secrets.go:122	d	32fe417845b1	SetSecrets(id string, values map[string]*string) error; SetSecrets saves (string) or clears (nil) id's secret param valu
+-	fail	service.go:16	s	a1889691bb4c	fail(err error) error
+-	List	service.go:32	s	809d623670e6	List() (Snapshot, error)
+-	Create	service.go:42	s	f4e5e69e2065	Create(args CreateArgs) (CustomScript, error)
+-	Delete	service.go:54	s	b5f2ff3809ae	Delete(args DeleteArgs) error
+-	File	service.go:68	s	cf0d53bf237a	File(args FileArgs) (FileView, error)
+-	SaveFile	service.go:89	d	171b8a324677	SaveFile(args SaveFileArgs) (FileView, error); SaveFile writes the whole text; a file changed since BaseHash is a confli
+-	SetSecrets	service.go:110	d	1306ebd9a5c4	SetSecrets(args SetSecretsArgs) (CustomScript, error); SetSecrets saves or clears the values of a run's secret params.
+-	SetScheduleTarget	service.go:128	d	ee49693a686d	SetScheduleTarget(args SetScheduleTargetArgs) (CustomScript, error); SetScheduleTarget sets the ADE task and branch a sc
+-	Reorder	service.go:146	d	de74e999b537	Reorder(args ReorderArgs) error; Reorder persists a drag order within one set: ungrouped ("") or one collection.
+-	ReorderCollections	service.go:161	s	9e4482e05a10	ReorderCollections(args ReorderCollectionsArgs) error
+-	checkOrderIDs	service.go:172	s	a47e7bff84db	checkOrderIDs(ids []string) error
+-	TimeoutDuration	smart.go:95	d	9da337e856c8	TimeoutDuration() time.Duration; TimeoutDuration parses Timeout; Validate has already bounded it.
+-	orList	smart.go:103	s	bac7c572d154	orList(items []string) string
+-	containsStr	smart.go:110	s	9165a84e2ed3	containsStr(list []string, v string) bool
+-	validParams	smart.go:119	s	5bc13d7b60c1	validParams(params []Param, kind, prompt string) ([]Param, error)
+-	validParamShape	smart.go:149	s	83df373aa580	validParamShape(p Param, at string) (Param, error)
+-	validTextParam	smart.go:161	s	2f53f36eb628	validTextParam(p Param, at string) error
+-	validChoiceParam	smart.go:179	s	5e57775e7252	validChoiceParam(p Param, at string) error
+-	nonNil	smart.go:210	s	aace59a45c86	nonNil(s []string) []string
+-	textProblem	smart.go:218	d	85074f5c446b	textProblem(v string) string; textProblem returns the catalog key of what is wrong with a text value, "" when it is fine
+-	checkText	smart.go:231	d	0e66d828ce69	checkText(v string) error; checkText bounds a text value: no NUL or control characters except newline and tab.
+-	containsVar	smart.go:238	s	774cc7ee4eaf	containsVar(text, name string) bool
+-	validSmart	smart.go:248	d	12d42e904479	validSmart(s *Smart, models harness.Catalog) (*Smart, error); validSmart fills defaults and bounds s; models are the ali
+-	validPatterns	smart.go:302	s	001eca3f4c3e	validPatterns(patterns []string, bash bool) ([]string, error)
+-	staleStudioTool	smart.go:345	d	9307d40ba786	staleStudioTool(server, tool string) (use string, stale bool); staleStudioTool reports a grant on a Kira server for a to
+-	validMCP	smart.go:355	s	8a00d2a1c941	validMCP(choices []MCPChoice) ([]MCPChoice, error)
+-	BuiltinEnv	smart.go:399	s	757e7043ec6d	BuiltinEnv(name string) string
+-	VarsUsed	smart.go:403	d	42737d9ec42b	VarsUsed(text string, params []Param) []string; VarsUsed returns the built-in variable and param names that text uses in
+-	Compose	smart.go:431	d	f1369b1e5c17	Compose(text string, vals map[string]string) []Part; Compose resolves in one pass: a {name} with a value in vals becomes
+-	PlainText	smart.go:453	s	b0333558b683	PlainText(parts []Part) string
+-	EnvName	smart.go:473	s	e78c6db68d6e	EnvName(name string) string
+-	ParamValues	smart.go:477	d	7eb744b651db	ParamValues(params []Param, given map[string][]string) (vals []ParamValue, missing []string, err error); ParamValues res
+-	resolveParam	smart.go:501	d	73f354ec6457	resolveParam(p Param, vs []string) ([]string, error); resolveParam applies the default to blank input and validates the
+-	ToolPolicy	smart.go:530	d	c48cd7824a15	ToolPolicy(extra []string) harness.ToolPolicy; ToolPolicy is the script's tools in the provider-neutral vocabulary; extr
+-	ResolveDir	workdir.go:28	d	b008fd9a560b	ResolveDir(s CustomScript, appHome string) Dir; ResolveDir reports where s runs, without creating anything.
+-	PrepareDir	workdir.go:41	d	c6b4a1cbd518	PrepareDir(d Dir) error; PrepareDir creates a DirModeKira folder (0700), refusing a symlink or non-directory at any leve
+-	ensureRealDir	workdir.go:56	s	4056d28a3d5e	ensureRealDir(p string) error
+-	RemoveDir	workdir.go:74	d	80b16dd5c53a	RemoveDir(appHome, id string); RemoveDir deletes a script's DirModeKira folder, best effort, only when it is a real dire

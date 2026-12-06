@@ -1,0 +1,19 @@
+# dir site/tests
+#f build.spec.ts c5870c1c0280
+#f docs.spec.ts d1b2b93d103b
+#f shotImage.ts 1f3624d24112
+#f site.spec.ts 13829908d73b
+#f visual.spec.ts 95339b5d41f5
+-	walk	docs.spec.ts:17	s	a9df3dac9dd5	walk(dir: string): string[]
+-	pageOf	docs.spec.ts:23	s	dcc75b1b934f	pageOf(file: string): DocPage
+-	watchErrors	docs.spec.ts:67	s	3ad4bab3d00b	watchErrors(page: Page): string[]
+-	favicon	docs.spec.ts:81	s	9e07213dcc0c	favicon(url: string)
+-	expectShotImage	shotImage.ts:8	d	064f6f48a65c	expectShotImage(page: Page, id: ShotId): Promise<void>; A window shot shows the whole framed image at any width; a cropp
+-	scrollThrough	site.spec.ts:55	s	82c8484375ce	scrollThrough(page: Page): Promise<void>
+-	openPage	site.spec.ts:65	s	a36bd9adf79c	openPage(page: Page, route: Route): Promise<string[]>
+-	add	site.spec.ts:122	s	bd24a5153ce7	add(value: string | null)
+-	meta	site.spec.ts:219	s	4a07395ddc02	meta(name: string)
+-	style	site.spec.ts:246	s	fe6de8de93d6	style(loc: typeof install)
+-	metrics	site.spec.ts:258	s	d08889aa8ed3	metrics(loc: typeof install)
+-	copied	site.spec.ts:297	s	c8abdb968a71	copied()
+-	selected	site.spec.ts:314	s	c3224f90650e	selected(selector: string)

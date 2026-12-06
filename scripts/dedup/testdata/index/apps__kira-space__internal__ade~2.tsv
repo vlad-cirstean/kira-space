@@ -1,0 +1,286 @@
+# dir apps/kira-space/internal/ade
+#f board_writes.go 768010dee99d
+#f boardcache.go 20dfe9619347
+#f boardcache_test.go 92e1c714cae8
+#f callwait.go cba0b685cedf
+#f dbaudit.go 499a13c1f878
+#f dbmcp.go 70666764f6c6
+#f dbmcp_fake_test.go 225e5cc9b00a
+#f deploy.go 3a53e89fab1d
+#f details.go cee6ae0d27fe
+#f detailshandlers.go 72eb21a3c957
+#f detailsmcp.go 915f59ad4add
+#f detailsmigrate.go 76a88b27a1f1
+#f detailsprompt.go e49dd2585db7
+#f detailssubmit.go 2bc78ff94f6b
+#f diskchanges_lock_test.go 558d1173406f
+#f facts.go 4debaeee417b
+#f facts_test.go b85c70ca09fb
+#f fileswindow.go 91963b0907f3
+#f folders_test.go de38b71527de
+#f folderwatch.go c5d7b31e5783
+#f foundlinks.go 99fe1c7163cc
+#f gitfacts.go 376161426e11
+#f gitfacts_test.go 9d6567a36189
+#f gitintercept.go fa2643ab825a
+#f gitrepo_test.go 1491fbd99d3f
+-	draftOf	board_writes.go:461	s	c313b216db05	draftOf(taskID, codeRepoID string) (*model.AdeTaskBranch, error)
+-	attachExistingBranch	board_writes.go:474	s	789246fa0668	attachExistingBranch(ctx context.Context, args adewire.AddExistingBranchArgs, attached *model.AdeTaskBranch, nf newTaskF
+-	SetPlan	board_writes.go:541	s	afb7dd3b9ad8	SetPlan(_ context.Context, args adewire.SetPlanArgs) error
+-	ShelveTask	board_writes.go:570	d	092cd548a3c3	ShelveTask(_ context.Context, args adewire.ShelveTaskArgs) error; ShelveTask moves a task onto the Later or Backlog shel
+-	CaptureTask	board_writes.go:600	s	47c4e4032133	CaptureTask(_ context.Context, args adewire.CaptureTaskArgs) (adewire.Task, error)
+-	SetQueuedAfter	board_writes.go:615	s	7c62f4c38b57	SetQueuedAfter(_ context.Context, args adewire.SetQueuedAfterArgs) error
+-	Workflows	board_writes.go:649	s	c0f899bcacaa	Workflows(_ context.Context) (adewire.WorkflowsResult, error)
+-	Repos	board_writes.go:664	s	8cdbb213cfa6	Repos(_ context.Context) (adewire.ReposResult, error)
+-	queueCycle	board_writes.go:712	d	21ab58c2b8ac	queueCycle(byID map[string]model.AdeTaskBranch, selfID string, start model.AdeTaskBranch) bool; queueCycle reports wheth
+-	hostRegistry	board_writes.go:745	s	630f406d077d	hostRegistry() *githost.Registry
+-	hostLink	board_writes.go:752	s	f35524180ecb	hostLink(raw string) *githost.Link
+-	merge	boardcache.go:58	s	d1199418ebec	merge(ev adewire.BoardChangedEvent)
+-	event	boardcache.go:73	s	77c5e9540c56	event() adewire.BoardChangedEvent
+-	taskChanged	boardcache.go:86	d	316a9e6ad36d	taskChanged(ids ...string) adewire.BoardChangedEvent; taskChanged is the notification of a change touching only these ta
+-	invalidateBoard	boardcache.go:90	s	79f9249d1c44	invalidateBoard()
+-	Board	boardcache.go:96	d	2167816bdfdf	Board(ctx context.Context) (adewire.Board, error); Board returns the shared snapshot while current and fresh, else joins
+-	finishBoardFlight	boardcache.go:137	d	2fab1254afe6	finishBoardFlight(gen uint64, fl *boardFlight, began time.Time, board adewire.Board, err error); finishBoardFlight publi
+-	boardLatest	boardcache.go:151	d	bcd927c833d1	boardLatest() (board adewire.Board, current, ok bool); boardLatest is the kept snapshot of any gen, read-only; current i
+-	notifyBoard	boardcache.go:161	s	1b6efd4e2b11	notifyBoard()
+-	notifyBoardWith	boardcache.go:165	d	34576f6f19ad	notifyBoardWith(ch adewire.BoardChangedEvent); notifyBoardWith invalidates the snapshot at once and pushes ch, merged wi
+-	notifyBoardNow	boardcache.go:179	d	e713131df530	notifyBoardNow(ch adewire.BoardChangedEvent); notifyBoardNow is notifyBoardWith pushing before it returns, for a caller
+-	flushBoardPush	boardcache.go:193	s	adf4c4694b68	flushBoardPush()
+-	takeBoardPush	boardcache.go:203	s	998ab78a0798	takeBoardPush() (adewire.BoardChangedEvent, bool)
+-	emitBoard	boardcache.go:213	s	686b9122cffb	emitBoard(ev adewire.BoardChangedEvent)
+-	stopBoardPush	boardcache.go:220	s	9551b79d399c	stopBoardPush()
+-	stallFirstBuild	boardcache_test.go:21	s	97b6189c63d7	stallFirstBuild(h *boardHarness) *stalledBuilds
+-	TestBoardCache_concurrentColdReadersShareOneBuild	boardcache_test.go:32	s	ee4451fa13e0	TestBoardCache_concurrentColdReadersShareOneBuild(t *testing.T)
+-	TestBoardCache_readerAfterInvalidationNeverGetsOlderBuild	boardcache_test.go:55	s	b2e1cd36a0f5	TestBoardCache_readerAfterInvalidationNeverGetsOlderBuild(t *testing.T)
+-	TestBoardCache_callerCancelLeavesBuildRunning	boardcache_test.go:85	s	b0675f815ea9	TestBoardCache_callerCancelLeavesBuildRunning(t *testing.T)
+-	TestBoardPush_coalescesAndMerges	boardcache_test.go:105	s	3e797a71c3b9	TestBoardPush_coalescesAndMerges(t *testing.T)
+-	TestBoardPush_nowEmitsBeforeReturnAndLeavesNoTimerPush	boardcache_test.go:131	s	fc45b12e99b2	TestBoardPush_nowEmitsBeforeReturnAndLeavesNoTimerPush(t *testing.T)
+-	eqBoardEvent	boardcache_test.go:151	s	086f65b09a7b	eqBoardEvent(a, b adewire.BoardChangedEvent) bool
+-	callWait	callwait.go:14	s	fe388b74f7da	callWait() time.Duration
+-	waitText	callwait.go:22	d	91bffd79c270	waitText(d time.Duration) string; waitText is d in whole minutes, or seconds under one.
+-	ListForTask	dbaudit.go:13	s	e496035dde35	ListForTask(taskID string) ([]model.DbAuditCall, error)
+-	DbAudit	dbaudit.go:17	d	76eae16b67a2	DbAudit(_ context.Context, taskID string) ([]adewire.DbAuditEntry, error); DbAudit lists a task's Kira Studio calls, new
+-	Grant	dbmcp.go:14	s	7e1d31196bed	Grant(dbmcp.SessionIdentity) (harness.MCPServer, func(), error)
+-	grantDbMcp	dbmcp.go:19	d	023977c40b33	grantDbMcp(def stepDef, id dbmcp.SessionIdentity, g *agentmcp.Grant) (release func(), err error); grantDbMcp adds the Ki
+-	withDbMcpTool	dbmcp.go:42	d	80e3a15ceb7d	withDbMcpTool(def stepDef, space bool, tools []string) []string; withDbMcpTool adds the session server's allow rule for
+-	withoutExternalDb	dbmcp.go:51	d	982a1a8c1cb4	withoutExternalDb(def stepDef, denied []string) []string; withoutExternalDb denies the user-scope kira-studio server in
+-	joinRelease	dbmcp.go:58	s	68fc9ac2d456	joinRelease(a, b func()) func()
+-	tuiStepDef	dbmcp.go:63	d	e024691594b4	tuiStepDef(tc *taskCtx, stepID string) stepDef; tuiStepDef is the workflow step a TUI session opens for; zero if none.
+-	Grant	dbmcp_fake_test.go:12	s	eb55856cb530	Grant(dbmcp.SessionIdentity) (harness.MCPServer, func(), error)
+-	scriptRunner	deploy.go:30	s	922941392265	scriptRunner() gitprepare.Runner
+-	runEnvScript	deploy.go:39	d	c049eb264b48	runEnvScript(ctx context.Context, rec *model.CodeRepo, nick string, env model.AdeRepoEnv, all func() ([]scripts.CustomSc
+-	RunEnvScripts	deploy.go:81	d	dd42aa530e7e	RunEnvScripts(ctx context.Context, codeRepoID string) error; RunEnvScripts runs every environment script of one repo seq
+-	RunAllEnvScripts	deploy.go:135	d	8635444ed07a	RunAllEnvScripts(ctx context.Context); RunAllEnvScripts runs every repo a live task uses, four at a time, then refreshes
+-	refreshEnvScripts	deploy.go:158	s	35b4f09495c3	refreshEnvScripts(codeRepoID string)
+-	resolveCommit	deploy.go:169	d	25aedf0ed927	resolveCommit(ctx context.Context, sha string) (string, bool, error); resolveCommit resolves a stored sha in this clone;
+-	deploymentFacts	deploy.go:181	s	01b4028c3d77	deploymentFacts(ctx context.Context, sc *boardCtx, sb model.AdeTaskBranch, baseTip, tip string) []adewire.Deployment
+-	deploymentRow	deploy.go:198	s	9caf119d6e35	deploymentRow(ctx context.Context, sc *boardCtx, sb model.AdeTaskBranch, baseTip, tip, env string, st model.AdeEnvState)
+-	movedBack	deploy.go:272	d	a9040eb0cc62	movedBack(ctx context.Context, sc *boardCtx, baseTip, tip, current, prevSha string) (bool, error); movedBack: the previo
+-	missingNote	deploy.go:287	s	f245a4798e50	missingNote(env, short string, n int) string
+-	initDetails	details.go:70	s	452947e19eda	initDetails()
+-	sweepBlobs	details.go:107	s	4fb4403d8617	sweepBlobs()
+-	sweepBlobs	details.go:115	s	3842a5c8a610	sweepBlobs(blobs *store.Blobs, files *repos.TaskFilesRepo, cutoff time.Time)
+-	open	details.go:131	s	fd3af2ab539c	open(taskID string) (store.Store, error)
+-	taskCallOf	details.go:151	s	60c5e02ef7ef	taskCallOf(tc *taskCtx) taskCall
+-	withTaskCall	details.go:155	s	35f689a650b3	withTaskCall(ctx context.Context, c taskCall) context.Context
+-	ctxWithTask	details.go:159	s	f90b1b9b4c4a	ctxWithTask(ctx context.Context, taskID string) context.Context
+-	taskOf	details.go:166	s	b2d1a08b6021	taskOf(ctx context.Context, taskID string) (taskCall, error)
+-	withDetailsSession	details.go:173	s	19fa22b9a179	withDetailsSession(ctx context.Context, s detailsSession) context.Context
+-	detailsSessionOf	details.go:177	s	7c4d952e1e90	detailsSessionOf(ctx context.Context) detailsSession
+-	fileSlug	details.go:187	s	6b71b8a22282	fileSlug(id string) string
+-	draftRel	details.go:195	s	a5254235ffff	draftRel(stepID string) string
+-	noteRel	details.go:197	s	41ecebf653de	noteRel(h model.AdeHandover) string
+-	handedRel	details.go:203	s	58e7bf96c1af	handedRel(n int, h model.AdeHandover) string
+-	fileSlugOrEmpty	details.go:209	s	45ad0a45ccd2	fileSlugOrEmpty(id string) string
+-	sha	details.go:216	s	370f61a79e22	sha(b []byte) string
+-	userEdit	details.go:243	s	73274076283f	userEdit(links bool, rowIDs ...string) mirrorOpts
+-	mirrorTask	details.go:249	d	3a12c55ae32c	mirrorTask(taskID string, o mirrorOpts); mirrorTask writes the task's cached notes, handovers and links to files; caller
+-	mirror	details.go:259	s	47e90f954406	mirror(b *TaskBoard, taskID string, o mirrorOpts) error
+-	mirroredKind	details.go:305	s	40c76e3b34f5	mirroredKind(k string) bool
+-	wanted	details.go:314	d	d128de34d741	wanted(b *TaskBoard, call taskCall, o mirrorOpts) ([]wantFile, error); wanted builds every file the task cache calls for
+-	writeWanted	details.go:342	d	0b9ac4780c84	writeWanted(ctx context.Context, st store.Store, taskID string, w wantFile, row model.TaskFile, by string) error; writeW
+-	recordRel	details.go:382	s	0d9ad067c711	recordRel(_ context.Context, taskID string, w wantFile) error
+-	dropStale	details.go:396	d	c9e513e99065	dropStale(ctx context.Context, st store.Store, taskID string, r model.TaskFile, force bool) error; dropStale removes a g
+-	empty	details.go:426	s	a365f9fb1799	empty() bool
+-	normLinkURL	details.go:430	s	6cf467653c94	normLinkURL(u string) string
+-	entryOfArtifact	details.go:432	s	99c5de1114e0	entryOfArtifact(a model.AdeTaskArtifact) taskfiles.LinkEntry
+-	currentLinks	details.go:436	s	f58f25ba81cc	currentLinks(b *TaskBoard, taskID string) (linksDoc, error)
+-	linksIn	details.go:446	s	c8949a0e8297	linksIn(tx taskfiles.Tx, taskID string) (linksDoc, error)
+-	sameLinks	details.go:462	s	e6343351f131	sameLinks(disk, want []byte) bool
+-	renderLinks	details.go:472	s	a37742247164	renderLinks(l linksDoc) []byte
+-	scalar	details.go:505	s	5ef4a3f01b7d	scalar(s string) *yaml.Node
+-	marshalNode	details.go:507	s	5cb2e4f6e723	marshalNode(n *yaml.Node) string
+-	parseLinks	details.go:517	s	d2edaec915ff	parseLinks(raw []byte, norm func(agentmcp.ArtifactInput) agentmcp.ArtifactInput) (linksDoc, error)
+-	planHandoverFiles	details.go:557	d	d142a674febf	planHandoverFiles(rows []model.AdeHandover, force map[string]bool) []wantFile; planHandoverFiles names every note, draft
+-	cache	detailshandlers.go:27	s	bc68fb09d0cd	cache() repos.DetailsCache
+-	Parse	detailshandlers.go:31	s	aff4f93fcbdd	Parse(rel string, c taskfiles.Class, raw []byte) (taskfiles.Parsed, error)
+-	Diff	detailshandlers.go:44	s	2f323e993e08	Diff(ctx context.Context, tx taskfiles.Tx, taskID, rel string, c taskfiles.Class, parsed taskfiles.Parsed) ([]taskfiles.
+-	isLatest	detailshandlers.go:104	d	3c27d3875e82	isLatest(tx taskfiles.Tx, taskID, rel string, c taskfiles.Class) (bool, error); isLatest reports whether rel is the task
+-	authorOfRow	detailshandlers.go:119	d	f41a8f63b332	authorOfRow(r *model.AdeHandover, s detailsSession) taskfiles.Author; authorOfRow names a row's writer from the calling
+-	row	detailshandlers.go:129	d	41f03d5bf63f	row(ctx context.Context, tx taskfiles.Tx, taskID, rel string, c taskfiles.Class) (*model.AdeHandover, error); row finds
+-	stepOfSlug	detailshandlers.go:139	d	6bff596e7156	stepOfSlug(ctx context.Context, taskID, slug string) string; stepOfSlug maps a draft file name's step slug back to a ste
+-	Apply	detailshandlers.go:148	s	427394981f18	Apply(ctx context.Context, tx taskfiles.Tx, taskID, rel string, c taskfiles.Class, parsed taskfiles.Parsed, accepted []t
+-	Adopt	detailshandlers.go:161	s	572140356b81	Adopt(ctx context.Context, tx taskfiles.Tx, taskID, rel string, c taskfiles.Class, parsed taskfiles.Parsed) error
+-	adoptText	detailshandlers.go:176	d	70b6232596a3	adoptText(ctx context.Context, tx taskfiles.Tx, taskID, rel string, c taskfiles.Class, parsed taskfiles.Parsed) error; a
+-	Remove	detailshandlers.go:225	s	01d244f29e30	Remove(ctx context.Context, tx taskfiles.Tx, taskID, rel string, c taskfiles.Class) error
+-	Render	detailshandlers.go:244	s	2c9e2243bda4	Render(ctx context.Context, tx taskfiles.Tx, taskID, rel string, c taskfiles.Class) ([]byte, bool, error)
+-	kiraText	detailshandlers.go:270	d	3cbbcfbaedf7	kiraText(ctx context.Context, taskID, rel string, c taskfiles.Class) (string, error); kiraText is what a Kira-owned file
+-	readme	detailshandlers.go:284	s	a1dbd4847a04	readme(ctx context.Context, taskID string) (string, error)
+-	readmeText	detailshandlers.go:292	s	dc1c0e7a44b5	readmeText(tc *taskCtx, step string) string
+-	applyLinks	detailshandlers.go:316	d	39945cae1fba	applyLinks(ctx context.Context, tx taskfiles.Tx, taskID string, parsed taskfiles.Parsed, accepted []taskfiles.Change) er
+-	slot	detailshandlers.go:352	d	258796a7a041	slot(ch taskfiles.Change) bool; slot applies a jira or pr slot change; reports whether it changed.
+-	entry	detailshandlers.go:364	s	b432bd1e17b5	entry(ch taskfiles.Change) error
+-	handedEnds	detailshandlers.go:399	s	46940875ec84	handedEnds(rel string) (from, to string)
+-	proofAccepted	detailshandlers.go:411	s	e50cd5ac9411	proofAccepted(tx taskfiles.Tx, taskID, rel string) ([]byte, bool, error)
+-	submitSession	detailsmcp.go:13	s	0bf345306729	submitSession(call agentmcp.SpaceCall) detailsSession
+-	FinishSession	detailsmcp.go:26	d	69999943ffcb	FinishSession(ctx context.Context, call agentmcp.SpaceCall) (string, error); FinishSession is a session's step.finish: s
+-	finishDraft	detailsmcp.go:43	d	96ae07535cd5	finishDraft(taskID string) (string, error); finishDraft marks the stage's draft finished and raises the move prompt; a m
+-	SubmitForFinish	detailsmcp.go:78	d	528f6e6751bf	SubmitForFinish(ctx context.Context, call agentmcp.SpaceCall, status string, ok bool) (agentmcp.SubmitFinish, error); Su
+-	noStageRun	detailsmcp.go:109	d	a871de6358a5	noStageRun(runID string) bool; noStageRun reports a run that is no stage of the task (rebase, check, script): it hands n
+-	draftBody	detailsmcp.go:114	s	464663d01dc0	draftBody(taskID, stepID string) (string, error)
+-	submitReply	detailsmcp.go:130	d	7825c53dcb2c	submitReply(res taskfiles.Result) string; submitReply is the count line, then one line per changed or refused file.
+-	proofLine	detailsmcp.go:151	d	df1ce2ae9b1f	proofLine(sb *strings.Builder, f taskfiles.FileResult) bool; proofLine writes a proof result's unit line plus one line p
+-	proofPlural	detailsmcp.go:196	s	bdd56decad64	proofPlural(n int, word string) string
+-	changeText	detailsmcp.go:203	s	50b4486d77c4	changeText(c *taskfiles.ProofChanged) string
+-	Part	detailsmigrate.go:33	s	d64b97d8057c	Part() string
+-	plan	detailsmigrate.go:35	s	353518fd804e	plan(taskID string) ([]wantFile, error)
+-	Export	detailsmigrate.go:49	s	da6523d0c0e8	Export(ctx context.Context, taskID string, st store.Store) (taskfiles.Manifest, error)
+-	Verify	detailsmigrate.go:76	s	d16cf7333a65	Verify(ctx context.Context, taskID string, st store.Store, m taskfiles.Manifest) error
+-	Record	detailsmigrate.go:96	s	18e492b229e0	Record(_ context.Context, tx taskfiles.Tx, taskID string, _ taskfiles.Manifest) error
+-	Part	detailsmigrate.go:115	s	5c5db5e414a8	Part() string
+-	current	detailsmigrate.go:117	s	2e95f64572da	current(taskID string) (linksDoc, error)
+-	Export	detailsmigrate.go:121	s	f9c2e0e1b6e1	Export(ctx context.Context, taskID string, st store.Store) (taskfiles.Manifest, error)
+-	Verify	detailsmigrate.go:132	s	784a28ef28f1	Verify(ctx context.Context, taskID string, st store.Store, m taskfiles.Manifest) error
+-	Record	detailsmigrate.go:155	d	d858768314a2	Record(context.Context, taskfiles.Tx, string, taskfiles.Manifest) error; Record points at nothing: links keep no path; t
+-	startDetails	detailsmigrate.go:161	d	380be701449e	startDetails(); startDetails runs at app start: finish interrupted writes, export old rows once, then mirror every live
+-	filesVarsFor	detailsprompt.go:12	d	efaac5b92803	filesVarsFor(tc *taskCtx, stepID, agentID string, orchestrator bool) llmprompts.FilesVars; filesVars is the prompt's tas
+-	filesVars	detailsprompt.go:20	s	1208c03f803c	filesVars(tc *taskCtx, stepID string, agent harness.Provider, orchestrator bool) llmprompts.FilesVars
+-	sessionTools	detailsprompt.go:41	d	9b0cc419379b	sessionTools(orchestrator bool) []harness.MCPTool; sessionTools are the Kira tools a stage needs at once: state, plus th
+-	detailsItemID	detailssubmit.go:25	s	53885abc5350	detailsItemID(taskID string) string
+-	Pending	detailssubmit.go:29	s	992d3b6d314a	Pending(_ context.Context, p taskfiles.PendingSubmit) error
+-	addPending	detailssubmit.go:48	s	a798de08532a	addPending(b *TaskBoard, p taskfiles.PendingSubmit)
+-	putItem	detailssubmit.go:62	s	0414739b9b0e	putItem(b *TaskBoard, taskID string)
+-	titleOf	detailssubmit.go:110	s	34c30bbd3750	titleOf(taskID string) string
+-	Answer	detailssubmit.go:123	d	a3b0b997a241	Answer(taskID string, a approvals.Answer) error; Answer approves or denies pending files; none approved means all, and l
+-	SubmitFiles	detailssubmit.go:183	d	59103fe0aadb	SubmitFiles(ctx context.Context, taskID string, s detailsSession, paths []string, mode submitMode) (taskfiles.Result, er
+-	recordFileErrors	detailssubmit.go:231	d	3616782ca828	recordFileErrors(taskID string, named []string, res taskfiles.Result) bool; recordFileErrors keeps invalid and rejected
+-	pruneGoneFileErrors	detailssubmit.go:274	d	d50c807b1d33	pruneGoneFileErrors(taskID string) bool; pruneGoneFileErrors drops entries of paths neither on disk nor indexed: the age
+-	fileErrorsOf	detailssubmit.go:318	s	05c1ebcb14de	fileErrorsOf(taskID string) []stateFileError
+-	hasFileError	detailssubmit.go:330	d	da6d80fb488f	hasFileError(taskID, path string) bool; hasFileError reports whether path has an open agent error; the disk banner skips
+-	clearFileErrors	detailssubmit.go:337	s	8fb8cd83f35a	clearFileErrors(taskID string)
+-	SyncTaskFiles	detailssubmit.go:354	d	05db3faf530c	SyncTaskFiles(ctx context.Context, call agentmcp.SpaceCall, rels []string) (string, error); SyncTaskFiles applies the ag
+-	markSynced	detailssubmit.go:396	s	81aad4989855	markSynced(key string)
+-	DiskChanges	detailssubmit.go:407	d	c367f633fa3e	DiskChanges(ctx context.Context, taskID string) ([]adewire.DiskChange, error); DiskChanges lists task-folder files that
+-	lastDisk	detailssubmit.go:479	s	89cd8cee0fe6	lastDisk(taskID string) ([]adewire.DiskChange, bool)
+-	diskGeneration	detailssubmit.go:486	s	aa144973881f	diskGeneration(taskID string) uint64
+-	storeDisk	detailssubmit.go:492	s	b18ad1aecc71	storeDisk(taskID string, out []adewire.DiskChange, gen uint64)
+-	dropDisk	detailssubmit.go:502	d	f80f63a336e9	dropDisk(taskID string); dropDisk forgets the last DiskChanges answer after a write, so a cached answer is never older t
+-	AcceptDisk	detailssubmit.go:511	d	f487f5c4dc98	AcceptDisk(ctx context.Context, taskID string, paths []string) error; AcceptDisk makes the named changes (all if empty)
+-	DiscardDisk	detailssubmit.go:515	s	637b3a1a3674	DiscardDisk(ctx context.Context, taskID string, paths []string) error
+-	resolveDisk	detailssubmit.go:519	s	650d727e719e	resolveDisk(ctx context.Context, taskID string, paths []string, accept bool) error
+-	TaskFolder	detailssubmit.go:561	s	54995df88f0d	TaskFolder(taskID string) (string, error)
+-	askDisk	diskchanges_lock_test.go:16	s	170bf36e7fff	askDisk(b *TaskBoard, id string) <-chan diskAnswer
+-	TestDiskChangesDuringTaskOp	diskchanges_lock_test.go:27	d	64e8a1bf7f01	TestDiskChangesDuringTaskOp(t *testing.T); DiskChanges answers its last result while a task op holds the lock, blocks af
+-	pairFacts	facts.go:27	d	118e82bdcbf5	pairFacts(items []pairItem, isAncestor func(x, y string) bool, mergeTree func(tipA, tipB string) (paths []string, pendin
+-	orderPair	facts.go:63	d	61cf2b5b9a38	orderPair(x, y pairItem) (a, b pairItem, ok bool); orderPair applies kind filter and ordering: a mine×review pair orders
+-	sharedFiles	facts.go:79	s	34fb33272356	sharedFiles(a, b map[string]bool) []string
+-	intersectSorted	facts.go:90	s	d2e681aea48b	intersectSorted(paths, shared []string) []string
+-	mergedRule	facts.go:107	d	546740a25feb	mergedRule(tipInMain, ownCommits, recordedAtTip bool) bool; mergedRule: merged iff the tip is reachable from main and th
+-	atRisk	facts.go:130	d	83a0ff4b6143	atRisk(in atRiskInput) atRiskResult; atRisk: dirty paths count for any branch with a linked worktree, never new work; un
+-	noAncestor	facts_test.go:8	s	33359e436c11	noAncestor(x, y string) bool
+-	mergeTreeReturning	facts_test.go:10	s	6a7575255879	mergeTreeReturning(paths ...string) func(string, string) ([]string, bool, error)
+-	TestPairFacts_MineReviewConflict	facts_test.go:14	s	d54d3cc68ed8	TestPairFacts_MineReviewConflict(t *testing.T)
+-	TestPairFacts_MineMineShare	facts_test.go:32	s	8d10872f094a	TestPairFacts_MineMineShare(t *testing.T)
+-	TestPairFacts_ParkedExcluded	facts_test.go:53	s	d181899edaeb	TestPairFacts_ParkedExcluded(t *testing.T)
+-	TestPairFacts_MergedExcluded	facts_test.go:65	s	bbf637d0031d	TestPairFacts_MergedExcluded(t *testing.T)
+-	TestPairFacts_AncestorPairExcluded	facts_test.go:77	s	15f26ac29beb	TestPairFacts_AncestorPairExcluded(t *testing.T)
+-	TestPairFacts_ReviewReviewExcluded	facts_test.go:90	s	5ba2adc919f4	TestPairFacts_ReviewReviewExcluded(t *testing.T)
+-	TestPairFacts_NoSharedPathsNoMergeTreeCall	facts_test.go:102	s	2c7d6ce23cc4	TestPairFacts_NoSharedPathsNoMergeTreeCall(t *testing.T)
+-	TestPairFacts_ConflictedPathOutsideSharedDropped	facts_test.go:122	s	5da30d2c8f8e	TestPairFacts_ConflictedPathOutsideSharedDropped(t *testing.T)
+-	TestPairFacts_PendingAndFailedChecks	facts_test.go:137	s	1d316cfe401e	TestPairFacts_PendingAndFailedChecks(t *testing.T)
+-	TestMergedRule	facts_test.go:155	s	9095d2b54264	TestMergedRule(t *testing.T)
+-	TestAtRisk_ReviewDirtyCountedUnmergedNot	facts_test.go:177	s	e1edec1448a8	TestAtRisk_ReviewDirtyCountedUnmergedNot(t *testing.T)
+-	TestAtRisk_MergedMineUnmergedZero	facts_test.go:188	s	bb02e58ea4d1	TestAtRisk_MergedMineUnmergedZero(t *testing.T)
+-	TestAtRisk_NewWorkNone	facts_test.go:199	s	c414b7e07979	TestAtRisk_NewWorkNone(t *testing.T)
+-	IsFilesWindowKey	fileswindow.go:21	d	aef329ebf188	IsFilesWindowKey(key string) bool; IsFilesWindowKey reports whether key names a Files window.
+-	add	fileswindow.go:30	s	d5f5a775fe89	add(key, taskID string)
+-	keyOf	fileswindow.go:39	s	57adff60f87a	keyOf(taskID string) (string, bool)
+-	taskOf	fileswindow.go:46	s	0710940947cb	taskOf(key string) (string, bool)
+-	remove	fileswindow.go:53	s	cae7cc0de9a1	remove(key string) (string, bool)
+-	OpenFilesWindow	fileswindow.go:73	d	31e864198d57	OpenFilesWindow(_ context.Context, taskID string) (FilesWindowOpen, error); OpenFilesWindow records the task's Files win
+-	FilesWindowTarget	fileswindow.go:107	d	eb39ffa9af34	FilesWindowTarget(key string) *adewire.TaskFilesWindowTarget; FilesWindowTarget returns the task a Files window shows, n
+-	ForgetFilesWindow	fileswindow.go:117	d	05360d8810ef	ForgetFilesWindow(key string); ForgetFilesWindow drops key's registration and releases its task's file sessions; a nativ
+-	filesWindowKey	fileswindow.go:134	s	c0b9d5a96426	filesWindowKey(taskID string) (string, bool)
+-	mk	folders_test.go:12	s	090be8db84b7	mk(t *testing.T, parts ...string) string
+-	TestScanFolder_rules	folders_test.go:21	s	1dc4d9033c20	TestScanFolder_rules(t *testing.T)
+-	TestAddFolder_importsRealReposOnly	folders_test.go:65	s	c1380f5b09c0	TestAddFolder_importsRealReposOnly(t *testing.T)
+-	TestFolderWatch_importsNewRepo	folders_test.go:125	s	71d29332fee0	TestFolderWatch_importsNewRepo(t *testing.T)
+-	TestImportFolder_midScanChangesKeepUnhiddenRepo	folders_test.go:152	s	1745a659ea67	TestImportFolder_midScanChangesKeepUnhiddenRepo(t *testing.T)
+-	scanFolder	folderwatch.go:27	d	8cea77d2cbbd	scanFolder(root string) folderScan; scanFolder walks root to depth 3, stopping at repo roots; skips hidden directories,
+-	skipFolderName	folderwatch.go:57	s	b7d1f7dd98bc	skipFolderName(name string) bool
+-	stopsFolderWalk	folderwatch.go:61	d	46fd4228ea7b	stopsFolderWalk(dir string) (repo, stop bool); stopsFolderWalk reports whether a scan stops at dir: a repo root, linked
+-	skipFolderDir	folderwatch.go:69	d	e890b82300b4	skipFolderDir(dir string) bool; skipFolderDir is the watch's SkipDir, scanFolder's rule for every directory below root.
+-	isBareRepo	folderwatch.go:74	s	f75a88cd8410	isBareRepo(dir string) bool
+-	startFolderWatch	folderwatch.go:93	s	577c76ae4f20	startFolderWatch(path string)
+-	stopFolderWatch	folderwatch.go:111	s	3ffbf37a489a	stopFolderWatch(path string)
+-	rescan	folderwatch.go:121	s	369f7d16f625	rescan()
+-	loop	folderwatch.go:132	s	31c7310e0d3b	loop()
+-	stop	folderwatch.go:141	s	8980bfcc44e5	stop()
+-	Name	foundlinks.go:25	s	6e9473c07a4b	Name() string
+-	Artifacts	foundlinks.go:27	s	c74ed3511bab	Artifacts(_ context.Context, sc ArtifactScope) ([]adewire.Artifact, []adewire.ArtifactGap, error)
+-	foundArtifact	foundlinks.go:86	d	247e51358ebb	foundArtifact(task model.AdeTask, key string, createdAt int64) *adewire.Artifact; foundArtifact builds the detected arti
+-	normalizeLinkURL	foundlinks.go:103	d	234665e27083	normalizeLinkURL(raw string) (string, bool); normalizeLinkURL is the stored-row form of a URL, so keys match AddLink and
+-	clipTitle	foundlinks.go:109	s	55712f402000	clipTitle(t string) string
+-	DismissFoundLink	foundlinks.go:118	d	0d57fb4927af	DismissFoundLink(_ context.Context, args adewire.DismissFoundLinkArgs) error; DismissFoundLink hides a found link of a l
+-	newRepoCaches	gitfacts.go:64	s	9364ac335e30	newRepoCaches() *repoCaches
+-	resolveQueuedRef	gitfacts.go:78	d	9ba80242b6b8	resolveQueuedRef(inventory []porcelain.InventoryRef, short, defaultRemote string) (porcelain.InventoryRef, bool); resolv
+-	dirtyCode	gitfacts.go:94	s	613a25766da3	dirtyCode(e porcelain.StatusEntry) (string, bool)
+-	toDirtyEntries	gitfacts.go:107	s	0a540433a17e	toDirtyEntries(entries []porcelain.StatusEntry) []DirtyEntry
+-	resolveKind	gitfacts.go:117	s	c570bc1fcc2d	resolveKind(row porcelain.InventoryRef, userEmail, override string) string
+-	resolveBaseRow	gitfacts.go:133	d	c284ee2f2d4c	resolveBaseRow(inventory []porcelain.InventoryRef, short, defaultRemote string) (porcelain.InventoryRef, bool); resolveB
+-	mainDisplay	gitfacts.go:149	d	b949271ed4e2	mainDisplay(full string) (name, ref string); mainDisplay shortens MainRef's refname: `refs/heads/X` is name X, ref X; `r
+-	aheadBehind	gitfacts.go:163	d	1ec8e78be05d	aheadBehind(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, left, right string) (int, int, error);
+-	ancestrySignature	gitfacts.go:180	s	42b10efbfd80	ancestrySignature(existing []string, tips, refs map[string]string) string
+-	cloneAncestry	gitfacts.go:190	s	889fe1787a01	cloneAncestry(m map[string][]string) map[string][]string
+-	computeAncestry	gitfacts.go:200	d	8cb1806462ba	computeAncestry(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, existing []string, tips, refs map[
+-	queryAncestry	gitfacts.go:219	s	c784ba4bee3f	queryAncestry(ctx context.Context, entry *gitsession.RepoEntry, existing []string, tips, refs map[string]string) (map[st
+-	findRemoteRow	gitfacts.go:250	s	3014c8bd878c	findRemoteRow(inventory []porcelain.InventoryRef, remote, short string) (porcelain.InventoryRef, bool)
+-	remoteTwin	gitfacts.go:261	d	88ee44b807d9	remoteTwin(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, inv []porcelain.InventoryRef, row porce
+-	rangeFacts	gitfacts.go:289	d	2fa22b2e80a0	rangeFacts(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, parentTip, tip string) (branchFactsValu
+-	computePairFacts	gitfacts.go:309	d	25ab55e66c9f	computePairFacts(entry *gitsession.RepoEntry, caches *repoCaches, checker *rebaseChecker, repoID string, ancestryOf map[
+-	pairRepoID	gitfacts.go:347	s	1607fc3d2423	pairRepoID(repoID string) string
+-	filesSet	gitfacts.go:349	s	3dad0a66f218	filesSet(changes []porcelain.FileChange) map[string]bool
+-	forcePushRemote	gitfacts.go:357	s	52ca148157ac	forcePushRemote(ctx context.Context, entry *gitsession.RepoEntry, branch string) string
+-	TestMainDisplay	gitfacts_test.go:7	d	6bcc7b84a6dd	TestMainDisplay(t *testing.T); TestMainDisplay covers a local-only main, a remote-tracking main, and a nested branch nam
+-	GitExec	gitintercept.go:46	d	20f79d5fd247	GitExec() dbmcp.GitExec; GitExec is the board's git for exec; TaskBoard.RunGit is the sandbox's spawn, so this seam is a
+-	PlanGit	gitintercept.go:50	s	d25f83bf4ba2	PlanGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []string) (dbmcp.GitPlan, error)
+-	ProtectedFiles	gitintercept.go:62	d	71a9871502a5	ProtectedFiles(o dbmcp.ApprovalOrigin) []string; ProtectedFiles implements dbmcp.GitExec: the task folder's Kira-owned f
+-	RunGit	gitintercept.go:71	d	66bc64f709e3	RunGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []string) (dbmcp.GitOutcome, error); RunGit implements dbmcp.Gi
+-	gitOrigin	gitintercept.go:100	s	20bdc4d143f5	gitOrigin(ctx context.Context, o dbmcp.ApprovalOrigin) context.Context
+-	runPlanned	gitintercept.go:104	s	dc2f54b2b6d3	runPlanned(ctx context.Context, p *gitPlanned) (dbmcp.GitOutcome, error)
+-	taskSandboxed	gitintercept.go:137	s	468114f8124e	taskSandboxed(ctx context.Context, tc *taskCtx) bool
+-	planGit	gitintercept.go:143	s	d68793de2d41	planGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []string) (*gitPlanned, error)
+-	gitFolder	gitintercept.go:166	s	d51bdcd4a627	gitFolder(cwd, dir string) (string, error)
+-	evalDir	gitintercept.go:183	s	70ead5c34a75	evalDir(p string) string
+-	within	gitintercept.go:191	s	447353a691c1	within(dir, base string) bool
+-	gitSite	gitintercept.go:199	s	1d47329d91f9	gitSite(ctx context.Context, p *gitPlanned) error
+-	repoNick	gitintercept.go:251	s	d4cdf2c9caf7	repoNick(tc *taskCtx, rec model.CodeRepo) string
+-	gitGate	gitintercept.go:258	s	42dd3f79bc8d	gitGate(ctx context.Context, p *gitPlanned) error
+-	liveRowNamed	gitintercept.go:322	s	8affda01d480	liveRowNamed(live []model.AdeTaskBranch, codeRepoID, name string) (model.AdeTaskBranch, bool)
+-	takenText	gitintercept.go:331	s	06d38c335daa	takenText(live []model.AdeTaskBranch, p *gitPlanned, name string) string
+-	gateSwitch	gitintercept.go:339	s	a23adbf960b3	gateSwitch(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error
+-	openCRRefusal	gitintercept.go:375	s	0dfe9be2b304	openCRRefusal(ctx context.Context, p *gitPlanned, branch, what string) error
+-	capFirst	gitintercept.go:390	s	b9e544770747	capFirst(s string) string
+-	gateRename	gitintercept.go:397	s	507297d0a063	gateRename(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error
+-	countNamed	gitintercept.go:437	s	2c8239a782e6	countNamed(live []model.AdeTaskBranch, codeRepoID, name string) int
+-	gateDelete	gitintercept.go:447	s	3a812fd9bfbd	gateDelete(p *gitPlanned, live []model.AdeTaskBranch) error
+-	NextWorktreePath	gitintercept.go:475	d	2ead93988d30	NextWorktreePath(repoName string) string; NextWorktreePath is a fresh folder an agent may give git worktree add; stable
+-	freshWorktreePath	gitintercept.go:487	s	e6d6319a7613	freshWorktreePath(parent string) string
+-	gateWorktreeAdd	gitintercept.go:497	s	063bce7a5c94	gateWorktreeAdd(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error
+-	ownFolderRow	gitintercept.go:533	s	287dfcd25d03	ownFolderRow(p *gitPlanned, path string) (model.AdeTaskBranch, bool)
+-	gateWorktreeRm	gitintercept.go:542	s	4f9818a262a6	gateWorktreeRm(ctx context.Context, p *gitPlanned) error
+-	sandboxRemoteRefusal	gitintercept.go:564	d	1451efbabd62	sandboxRemoteRefusal(ctx context.Context, p *gitPlanned) error; sandboxRemoteRefusal refuses a remote command while a sa
+-	gateRemote	gitintercept.go:573	d	ffc9b19240b1	gateRemote(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error; gateRemote refuses fetch, pull and pus
+-	runGitQueue	gitrepo_test.go:21	d	21a0c2436ca6	runGitQueue(t testing.TB, dir string, args ...string) string; runGitQueue runs git with the "mine" identity as author an
+-	runGitQueueAs	gitrepo_test.go:26	s	2d9719531afb	runGitQueueAs(t testing.TB, dir, name, email string, args ...string) string
+-	writeQueueFile	gitrepo_test.go:41	s	c28aca9d3939	writeQueueFile(t testing.TB, dir, name, content string)

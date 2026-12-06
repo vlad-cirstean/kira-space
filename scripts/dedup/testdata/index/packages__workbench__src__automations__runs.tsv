@@ -1,0 +1,72 @@
+# dir packages/workbench/src/automations/runs
+#f RunElapsed.vue 04a91d27e856
+#f RunLog.vue d77476a720de
+#f RunOutcomeBlock.vue 8f6bf78ab5b5
+#f RunStatusBadge.vue e92e39589382
+#f RunsSection.vue ed5339b0f7d7
+#f RunsStatusItem.vue 71b060f75429
+#f ScriptRunView.vue 449812302c5e
+#f runOps.ts a09d41a5282f
+#f runStates.ts a47d9d3abbda
+#f runText.ts fdb9fe25b81f
+#f runsQueries.ts ecb575abaae7
+#f useAutomationOps.ts 3e17a0e03ddd
+-	RunElapsed	RunElapsed.vue:1	s	a7555824d96d	component RunElapsed
+-	RunLog	RunLog.vue:1	s	d20d05cb9534	component RunLog
+-	RunOutcomeBlock	RunOutcomeBlock.vue:1	s	c41be4095aef	component RunOutcomeBlock
+-	copyForAgent	RunOutcomeBlock.vue:29	s	ededbe8509dc	copyForAgent(): Promise<void>
+-	RunStatusBadge	RunStatusBadge.vue:1	s	b10833f10555	component RunStatusBadge
+-	RunsSection	RunsSection.vue:1	s	3f8ae70dc8e7	component RunsSection
+-	show	RunsSection.vue:30	s	a1b8f782f81b	show(run: ScriptRun): void
+-	RunsStatusItem	RunsStatusItem.vue:1	s	ef1fa5f5f7bb	component RunsStatusItem
+-	show	RunsStatusItem.vue:16	s	ef8ac5837295	show(): void
+-	ScriptRunView	ScriptRunView.vue:1	s	97e4ea623884	component ScriptRunView
+-	continueInTerminal	ScriptRunView.vue:49	s	21df1bc67f12	continueInTerminal(): Promise<void>
+-	isAutomationOp	runOps.ts:25	s	42aa5d5f4d66	isAutomationOp(r: OpLogRecord): r is AutomationOp
+-	isLiveRun	runOps.ts:29	s	6c8b758f3f20	isLiveRun(run: ScriptRun): boolean
+-	runStartedAt	runOps.ts:33	s	d7874720c37f	runStartedAt(run: ScriptRun): number
+-	automationOp	runOps.ts:37	s	27129fd2da20	automationOp(run: ScriptRun): AutomationOp
+-	mirrorRuns	runStates.ts:10	s	7f8d4a1b7a4e	mirrorRuns(runs: readonly ScriptRun[]): void
+-	terminalRunState	runStates.ts:20	d	f9d5b6bfe6ae	terminalRunState(terminalId: string): ScriptRunState | undefined; State of the run a terminal tab carries; the tab id is
+-	scriptRunState	runStates.ts:24	s	38a64f4f2905	scriptRunState(runId: string): ScriptRunState | undefined
+-	stateLabel	runText.ts:15	s	1a3e06fd8f8f	stateLabel(state: ScriptRun['state']): string
+-	runElapsedMs	runText.ts:23	d	a580e1be33c8	runElapsedMs(run: RunTimes, now: number): number | null; Elapsed for a run at `now`: live while running, fixed once fini
+-	runReportText	runText.ts:31	d	815c7a6f31d8	runReportText(run: ScriptRun, tail: string): string; Plain-text report to paste to an agent; `tail` is the live terminal
+-	upsert	runsQueries.ts:17	s	876ae84c59d3	upsert(runs: readonly ScriptRun[], run: ScriptRun): ScriptRun[]
+-	useRunsFeed	runsQueries.ts:26	d	7d09cee85775	useRunsFeed(): void; One push subscription shared by every live run list in the window.
+-	useScriptRuns	runsQueries.ts:43	d	12016e88c99c	useScriptRuns(); The run list, live via the push channel: each event replaces its run in the cache.
+-	useLiveRunByScript	runsQueries.ts:60	d	862ba9d2ffd4	useLiveRunByScript(); The newest running run of each script.
+-	useTaskScriptRuns	runsQueries.ts:71	d	89a290b9b615	useTaskScriptRuns(taskId: MaybeRefOrGetter<string>); The runs of one ADE task, kept live by the same push channel.
+-	key	runsQueries.ts:73	s	0e83f5e61d22	key()
+-	useSeenRuns	runsQueries.ts:93	d	b93566a27ac5	useSeenRuns(); Run ids the person has opened; an ended run not in it still wants a look.
+-	useScriptRunByTerminal	runsQueries.ts:105	d	0d30631970d1	useScriptRunByTerminal(terminalId: MaybeRefOrGetter<string>); The run a terminal tab belongs to; the tab id is the termi
+-	useStopScriptRun	runsQueries.ts:113	s	df23e3479537	useStopScriptRun()
+-	useResumeScriptRun	runsQueries.ts:122	d	003e9564d83f	useResumeScriptRun(); Resumes an interrupted smart run and opens the new run's tab.
+-	useResolveDir	runsQueries.ts:138	s	3d778dff73d9	useResolveDir()
+-	useScriptRun	runsQueries.ts:143	s	0b5bbf3b2c6c	useScriptRun(id: MaybeRefOrGetter<string>)
+-	appendChunks	runsQueries.ts:151	s	ec266ed1f03c	appendChunks( page: ScriptRunLogPage, chunks: readonly ScriptRunLogChunk[], ): ScriptRunLogPage
+-	useRunLog	runsQueries.ts:161	d	f064b0a264e6	useRunLog(id: MaybeRefOrGetter<string>); A smart run's log: the first page by ReadLog, then pushed chunks appended into
+-	key	runsQueries.ts:163	s	aedefff6178b	key()
+-	canStopRun	useAutomationOps.ts:19	s	cc5f85227e89	canStopRun(run: ScriptRun): boolean
+-	useStopAutomationRun	useAutomationOps.ts:24	d	0979ecdb206c	useStopAutomationRun(): (run: ScriptRun) => void; Stops a live run: a waiting one is declined, a running one is stopped.
+-	triggerLabel	useAutomationOps.ts:40	s	2005bf4e9755	triggerLabel(run: ScriptRun): string
+-	extraText	useAutomationOps.ts:55	s	b42a302cc817	extraText(run: ScriptRun): string
+-	mergeNewestFirst	useAutomationOps.ts:60	d	4ad506b448d6	mergeNewestFirst( ops: readonly R[], autos: readonly AutomationOp[], ): (R | AutomationOp)[]; Both linked lists are newe
+-	merge	useAutomationOps.ts:86	s	1c9f121da70e	merge(ops: readonly R[]): (R | AutomationOp)[]
+-	kindLabel	useAutomationOps.ts:87	s	206b993ac6c3	kindLabel(): string
+-	runningNote	useAutomationOps.ts:89	d	15f76074418c	runningNote(op: AutomationOp): string | null; Shown in place of the command while a run waits for its confirmation.
+-	statusNote	useAutomationOps.ts:90	s	15f76074418c	statusNote(op: AutomationOp): string | null
+-	detailLines	useAutomationOps.ts:91	s	0fdc91dd63a1	detailLines(op: AutomationOp): OpLogDetailLine[]
+-	canCancel	useAutomationOps.ts:92	s	72dcee29dc31	canCancel(op: AutomationOp): boolean
+-	cancel	useAutomationOps.ts:93	s	619c6cc05872	cancel(op: AutomationOp): void
+-	menuFor	useAutomationOps.ts:94	s	6b9c23044d9f	menuFor(op: AutomationOp): MenuItem[]
+-	useAutomationOps	useAutomationOps.ts:98	d	ed1c64e8f934	useAutomationOps(filters: OpFilterState): AutomationOps; Automation runs as Operations panel rows, for an app's panel to
+-	terminalTabOpen	useAutomationOps.ts:118	s	ae137e286d36	terminalTabOpen(run: ScriptRun): boolean
+-	canOpen	useAutomationOps.ts:121	s	871e983ef897	canOpen(run: ScriptRun): boolean
+-	openRun	useAutomationOps.ts:125	s	ae9b8eb5789d	openRun(run: ScriptRun): void
+-	canCancel	useAutomationOps.ts:132	s	801ec9fbc5dc	canCancel(op: AutomationOp): boolean
+-	cancel	useAutomationOps.ts:135	s	4638bea4afdc	cancel(op: AutomationOp): void
+-	menuFor	useAutomationOps.ts:139	s	bed010682822	menuFor(op: AutomationOp): MenuItem[]
+-	statusNote	useAutomationOps.ts:183	s	c7892e8e0f1d	statusNote(op: AutomationOp): string | null
+-	runningNote	useAutomationOps.ts:188	s	9b7adbb8160c	runningNote(op: AutomationOp): string | null
+-	detailLines	useAutomationOps.ts:192	s	0b2c1fb3620b	detailLines(op: AutomationOp): OpLogDetailLine[]

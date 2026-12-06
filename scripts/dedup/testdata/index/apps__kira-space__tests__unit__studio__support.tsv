@@ -1,0 +1,9 @@
+# dir apps/kira-space/tests/unit/studio/support
+#f benignTabsSave.ts f0f1364aba7d
+#f connectionRecord.ts 5b5241669a89
+#f consoleHarness.ts 0f8e568565e3
+-	benignTabsSave	benignTabsSave.ts:4	d	7fb61d46c7b7	benignTabsSave(): Promise<void>; Set before restoreAfterEach snapshots, so the benign default is what gets restored.
+-	seedConnectionRecord	connectionRecord.ts:7	d	4da7c4766e3c	seedConnectionRecord( store: { records: ConnectionSummary[]; connectionRecord(id: string): ConnectionSummary | undefined
+-	bootstrapConsole	consoleHarness.ts:8	s	3d08f43efa83	bootstrapConsole(opts: { control?: boolean } = {})
+-	scanPlan	consoleHarness.ts:43	d	7be2894e444c	scanPlan(rows: number): Plan; A hand-built Go plan for a Seq Scan estimated at `rows` rows read, flagged from the defaul
+-	explainResult	consoleHarness.ts:63	s	29075791f711	explainResult(...plans: Plan[]): ConsoleExplainResult

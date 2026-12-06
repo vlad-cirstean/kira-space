@@ -1,0 +1,37 @@
+# dir apps/kira-space/frontend/src/studio/kept
+#f KeptFullValue.vue 83febf86412f
+#f KeptNameMark.vue a1d736fb06c4
+#f KeptValueView.vue 92d18f562e46
+#f TempVarRow.vue 3bc9f2a1337f
+#f keptExpiry.ts 9e63e0b8698c
+#f keptFormat.ts d8ece2f60be7
+#f keptHighlight.ts e9e67eeedb70
+#f keptQueries.ts ad4614320323
+#f useKeptReveal.ts 67a019432f15
+-	KeptFullValue	KeptFullValue.vue:1	s	20567ea3975c	component KeptFullValue
+-	KeptNameMark	KeptNameMark.vue:1	s	2bf9f9347958	component KeptNameMark
+-	KeptValueView	KeptValueView.vue:1	s	86a186e97835	component KeptValueView
+-	parsed	KeptValueView.vue:24	s	bee7a03b3ace	parsed(json: string): { ok: true; value: unknown } | { ok: false }
+-	plainText	KeptValueView.vue:33	d	49685fb6caba	plainText(json: string): string; Strings raw, other JSON pretty-printed: the text of a whole value as copied.
+-	valueText	KeptValueView.vue:63	s	0cc2508912e8	valueText(): Promise<string>
+-	TempVarRow	TempVarRow.vue:1	s	cef997dfd2b2	component TempVarRow
+-	useKeptExpiry	keptExpiry.ts:10	d	83a0518faaaf	useKeptExpiry(expiresAt: () => string); "47m left" for a temporary variable lifetime, "Expired" once over.
+-	keptTypeLabel	keptFormat.ts:13	d	fc60136ee999	keptTypeLabel(e: TypedEntry): string; "List of 12", "Text": what the variable holds, never its value.
+-	keptDetails	keptFormat.ts:40	d	fb64547d4966	keptDetails( e: DetailedEntry, extra: { origin?: string; usedIn?: string } = {}, ): string[]; Tooltip lines of a variabl
+-	keptSiteLabel	keptFormat.ts:61	d	014c2c46bc9d	keptSiteLabel( site: KeptSite, pairName: (field: 'header' | 'query' | 'form', index: number) => string, ): string; Where
+-	hoverOf	keptFormat.ts:85	s	75e5ff4db08a	hoverOf(use: KeptUse, from: number, to: number): ConsoleHoverInfo
+-	keptHover	keptFormat.ts:99	d	d40361a92906	keptHover(uses: readonly KeptUse[]); Monaco hover for a reference in a body: name, type and expiry, value preview.
+-	keptStatementHover	keptFormat.ts:111	d	a981df013ec9	keptStatementHover(uses: readonly KeptUse[], statement: string); Same hover for a SQL placeholder, found by the backend'
+-	keptRefs	keptHighlight.ts:25	d	9a7df35e09ec	keptRefs(text: string): KeptRef[]; `{{plain.<name>}}` and `{{secret.<name>}}` spans, same grammar as internal/keptvars R
+-	keptRanges	keptHighlight.ts:43	s	36e8161ec2e2	keptRanges( uses: readonly KeptUse[], field: KeptSite['field'], index?: number, part?: string, ): KeptRange[]
+-	keptParts	keptHighlight.ts:61	s	bc2e51986f71	keptParts( text: string, ranges: readonly KeptRange[], ): { text: string; match: boolean }[]
+-	keptEditorRanges	keptHighlight.ts:81	d	a57b015a33bc	keptEditorRanges(names: ReadonlySet<string>); Monaco ranges for references of the given names in `doc`; offsets re-deriv
+-	keptStatementRanges	keptHighlight.ts:92	d	ac78b762b24a	keptStatementRanges(uses: readonly KeptUse[], statement: string); Monaco ranges for placeholders bound to kept variables
+-	prettyKeptJson	keptHighlight.ts:107	d	82b413651db0	prettyKeptJson(body: string): string | null; Pretty-prints a JSON body holding references: each unquoted reference becom
+-	useKeptVars	keptQueries.ts:11	s	c5e23dcba68e	useKeptVars()
+-	useKeptValue	keptQueries.ts:23	d	5b118d9fa89f	useKeptValue(id: MaybeRefOrGetter<string>, enabled: MaybeRefOrGetter<boolean>); Full value, fetched once `enabled` turns
+-	useClearKept	keptQueries.ts:35	s	a5b4dae474de	useClearKept()
+-	useDropStaged	keptQueries.ts:47	d	da037c25b5f4	useDropStaged(requestId: () => string); Removes one value a held result keeps; refetches the held result, whose keep lis
+-	useKeptReveal	useKeptReveal.ts:14	d	45ee308b8f81	useKeptReveal(call: (confirmed: boolean) => Promise<RevealResult>); Shows a secret kept value on demand behind the OS ga
+-	hide	useKeptReveal.ts:37	s	a8827c060e53	hide(): void
+-	reveal	useKeptReveal.ts:44	s	38b46e94bc17	reveal(): Promise<void>

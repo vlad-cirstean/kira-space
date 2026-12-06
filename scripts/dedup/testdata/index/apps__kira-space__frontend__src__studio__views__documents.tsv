@@ -1,0 +1,99 @@
+# dir apps/kira-space/frontend/src/studio/views/documents
+#f DocumentEditor.vue 90ce48aad3df
+#f DocumentFilterRow.vue e9af86a73c11
+#f DocumentToolbar.vue 8bc5a3c21488
+#f DocumentView.vue 3904a5ca1234
+#f ProjectionMenu.vue d9f3f778951c
+#f RowActionButton.vue 2246f9d18183
+#f menu.ts 2cc099b37669
+#f mutations.ts 6ca745774889
+#f page.ts 956d811468c5
+#f projection.ts c2c6459ff190
+#f search.ts ac17017f2daf
+#f sortDocument.ts 91a9d21b4694
+#f state.ts 72973bcf622a
+#f useDocumentEdit.ts 8d4ca06604c7
+#f useDocumentGate.ts ecdad40bcddf
+#f useDocumentSearchMatches.ts ac6c4f4a5815
+#f useRowTip.ts 4de9f3890490
+-	DocumentEditor	DocumentEditor.vue:1	s	2f30c45b00b2	component DocumentEditor
+-	DocumentFilterRow	DocumentFilterRow.vue:1	s	084094c428ad	component DocumentFilterRow
+-	recordFilterHistory	DocumentFilterRow.vue:75	s	e2ced4e56438	recordFilterHistory(search: string, sort: SortSpec | null): void
+-	onSearchInput	DocumentFilterRow.vue:84	s	7409afd79ca5	onSearchInput(): void
+-	onSearchEscape	DocumentFilterRow.vue:92	s	4681d6151858	onSearchEscape(): void
+-	onSortInput	DocumentFilterRow.vue:97	s	bb13ffee9238	onSortInput(): void
+-	onSortEscape	DocumentFilterRow.vue:105	s	504bd5d31ab1	onSortEscape(): void
+-	onClearFilter	DocumentFilterRow.vue:110	s	1028e846d411	onClearFilter(): void
+-	applyFromFilterHistory	DocumentFilterRow.vue:119	s	2047804553c1	applyFromFilterHistory(where: string | null, orderBy: SortSpec | null): void
+-	DocumentToolbar	DocumentToolbar.vue:1	s	49a4426dbc66	component DocumentToolbar
+-	DocumentView	DocumentView.vue:1	s	8b502715b0cc	component DocumentView
+-	onToggleSearch	DocumentView.vue:117	s	18aba3ec471b	onToggleSearch(): void
+-	onCloseSearch	DocumentView.vue:121	s	e43deb17f40c	onCloseSearch(): void
+-	rowAt	DocumentView.vue:138	d	ce87f089dc41	rowAt(row: number): DocumentRowEntry | null; Resolves one page row: id/body decode plus parsed tree, memoized by page.ts
+-	idsOf	DocumentView.vue:149	d	7fcdee8075f8	idsOf(indices: readonly number[]): string[]; Every row's `_id` for Expand all/Collapse all and the row menu, over the cu
+-	onListScroll	DocumentView.vue:235	s	622f55f2cadd	onListScroll(): void
+-	onGoToMatch	DocumentView.vue:253	s	87799b4a656f	onGoToMatch(match: Match): void
+-	rowMenuFor	DocumentView.vue:265	s	6c201ab50811	rowMenuFor(row: number)
+-	onRowContextMenu	DocumentView.vue:279	s	6f04020959f4	onRowContextMenu(e: MouseEvent, row: number): void
+-	onDeleteRow	DocumentView.vue:285	s	4026b6815c64	onDeleteRow(id: string): Promise<void>
+-	_onStop	DocumentView.vue:298	s	63e19cea3c35	_onStop(): void
+-	onRefresh	DocumentView.vue:302	s	74ed7bd4d2d7	onRefresh(): void
+-	onExpandAll	DocumentView.vue:308	s	1a701ffb3079	onExpandAll(): void
+-	onCollapseAll	DocumentView.vue:312	s	61a5dd3432af	onCollapseAll(): void
+-	onRowClick	DocumentView.vue:316	s	eed9e53c762f	onRowClick(i: number): void
+-	ProjectionMenu	ProjectionMenu.vue:1	s	f1e2a2b858f3	component ProjectionMenu
+-	currentProjection	ProjectionMenu.vue:27	s	8ea393bacf85	currentProjection(): string[] | null
+-	toggle	ProjectionMenu.vue:41	s	16527e26f106	toggle(name: string): void
+-	selectAll	ProjectionMenu.vue:46	s	b284cca7666f	selectAll(): void
+-	selectNone	ProjectionMenu.vue:50	s	0902aa80b0be	selectNone(): void
+-	RowActionButton	RowActionButton.vue:1	s	bcfdc74d6d59	component RowActionButton
+-	copyOrReportError	menu.ts:14	d	826bafaa536b	copyOrReportError(tabId: string, text: string, announce: MessageKey): Promise<void>; A rejected clipboard write must not
+-	confirmDeleteDocument	menu.ts:25	s	56dae4c596df	confirmDeleteDocument(id: string): Promise<boolean>
+-	rowMenu	menu.ts:39	d	c2cf673e4ec5	rowMenu( tabId: string, id: string, body: string, // A thunk, not a decoded array: decoding every row's `_id` on right-c
+-	saveDocumentEdit	mutations.ts:15	d	673335aaab79	saveDocumentEdit( tabId: string, id: string, newBodyEjson: string, loadedBody: string, ): Promise<boolean>; Resolves fal
+-	saveNewDocument	mutations.ts:33	s	8745dfd2fb91	saveNewDocument(tabId: string, bodyEjson: string): Promise<void>
+-	deleteDocument	mutations.ts:38	s	a123d9e9863c	deleteDocument(tabId: string, id: string): Promise<void>
+-	documentId	page.ts:30	s	62bf0254468d	documentId(tabId: string, row: number): string | null
+-	documentRow	page.ts:35	s	fbbf591dbaf7	documentRow(tabId: string, row: number): DocumentRow | null
+-	pageFieldNames	page.ts:45	d	b7bc1ef67f51	pageFieldNames(tabId: string): readonly string[] | null; Worker's field names for the current page; `null` until it answ
+-	fieldNamesOnPage	page.ts:49	s	c96ddfa5d6b9	fieldNamesOnPage(tabId: string): readonly string[]
+-	setsEqual	projection.ts:3	d	e701994e021b	setsEqual(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean; ProjectionMenu.vue's pure close-time decision, split
+-	nextDocumentProjectionOnClose	projection.ts:11	d	e0317aff0125	nextDocumentProjectionOnClose( selected: ReadonlySet<string>, initialSelected: ReadonlySet<string>, fieldNamesLength: nu
+-	previewLineFor	search.ts:13	d	9dfc752e2560	previewLineFor(body: string): string; Exported so DocumentView.vue builds the same collapsed-row string a search matched
+-	runSearch	search.ts:19	d	c58377c2351e	runSearch(tabId, q, onProgress); Loaded page only, never the server, over each document's rendered preview line: columns
+-	formatSortKey	sortDocument.ts:5	d	78dbded92920	formatSortKey(column: string): string; The Mongo ORDER BY box of FilterToolbar.vue: parsed to the structured sort a colu
+-	sortSpecToText	sortDocument.ts:9	s	cdabf7d4105c	sortSpecToText(sort: SortSpec | null): string
+-	parseSortText	sortDocument.ts:21	s	cc69299cc722	parseSortText(text: string): SortSpec | null
+-	defaultRuntime	state.ts:34	s	7bfca237f94a	defaultRuntime(): DocumentViewRuntime
+-	useDocumentViewStore	state.ts:45	s	5052b09a79bd	useDocumentViewStore= defineStore('documentView', () => { const { runtime, ensureRuntime, setActionError, toggleSearchOp
+-	load	state.ts:51	d	48de50b92bc9	load( tabId: string, cursor?: PageCursor, revertPageIndexOnFailure?: number, ): Promise<void>; Mirrors grid `load()`: `r
+-	reload	state.ts:95	s	92ab32fae0a6	reload(tabId: string): Promise<void>
+-	runCount	state.ts:102	s	0427c0f289e2	runCount(tabId: string): Promise<void>
+-	setSearch	state.ts:125	s	92a673069e63	setSearch(tabId: string, text: string): void
+-	setProjection	state.ts:134	d	3bc7771af31d	setProjection(tabId: string, projection: string[] | null): void; Each setter resets `pageIndex` to 0: a new filter, sort
+-	setSort	state.ts:137	s	40b3ebbf08dd	setSort(tabId: string, sort: SortSpec | null): void
+-	setPageSize	state.ts:139	s	7db25b6f020a	setPageSize(tabId: string, pageSize: DocumentTabState['pageSize']): void
+-	selectRow	state.ts:144	d	b97e2d395545	selectRow(tabId: string, row: number | null): void; The clicked row's highlight: no cell editor dock to publish into.
+-	isDocumentExpanded	state.ts:150	d	87f9397b96f9	isDocumentExpanded(tabId: string, id: string): boolean; Expanded by default: `expanded[id] === undefined` means expanded
+-	toggleExpanded	state.ts:155	s	e9d151217919	toggleExpanded(tabId: string, id: string): void
+-	setAllExpanded	state.ts:170	d	042fa66272b3	setAllExpanded(tabId: string, ids: string[], value: boolean): void; Expand all* clears the map (10 000 rows persist no k
+-	isStale	state.ts:182	d	76cbcccecef7	isStale(tabId: string): boolean; Shown page is stale: connection gone, or read under another session.
+-	setFilterDraft	state.ts:189	s	f77e8e83548c	setFilterDraft( tabId: string, draft: { search?: string | null; sort?: string | null }, ): void
+-	useDocumentEdit	useDocumentEdit.ts:13	s	e0a62fe84412	useDocumentEdit( tabId: () => string, isEditable: (row: number) => boolean, isStale: () => boolean, )
+-	onAddDocument	useDocumentEdit.ts:49	s	8a7c8ef5bb43	onAddDocument(): void
+-	cancelCreate	useDocumentEdit.ts:54	s	e3fdbbae53b3	cancelCreate(): void
+-	commitCreate	useDocumentEdit.ts:58	s	72b7e6399773	commitCreate(): Promise<void>
+-	startEdit	useDocumentEdit.ts:73	s	22f3c4aa70c4	startEdit(row: number, id: string, body: string): void
+-	cancelEdit	useDocumentEdit.ts:81	s	49ee808d2ad2	cancelEdit(): void
+-	commitEdit	useDocumentEdit.ts:86	s	06fe3c10e4df	commitEdit(): Promise<void>
+-	useDocumentGate	useDocumentGate.ts:13	d	0b1759866ad9	useDocumentGate(tab: () => DocumentTabRecord); Capability, read-only, projection, truncation and stale-connection gates
+-	editGateFor	useDocumentGate.ts:52	d	b9e91899a58c	editGateFor(row: number): { editable: boolean; label: string }; Under a projection a whole-document replace would drop h
+-	useDocumentSearchMatches	useDocumentSearchMatches.ts:14	s	fde3a65063e3	useDocumentSearchMatches(tabId: () => string)
+-	isSearchMatch	useDocumentSearchMatches.ts:38	s	41538bee4a2c	isSearchMatch(row: number): boolean
+-	isCurrentSearchMatch	useDocumentSearchMatches.ts:41	s	b5ff640f4245	isCurrentSearchMatch(row: number): boolean
+-	previewSegments	useDocumentSearchMatches.ts:46	d	8bed0530f125	previewSegments(row: number, body: string): PreviewSegment[]; Match.start/end are offsets into previewLineFor(body): not
+-	useRowTip	useRowTip.ts:15	d	08b46de768a5	useRowTip(); One tooltip for all row action buttons: anchored to a fixed invisible span moved over the hovered `[data-ti
+-	tipSource	useRowTip.ts:23	s	759708b192a8	tipSource(e: Event): HTMLElement | null
+-	showRowTip	useRowTip.ts:26	s	20a743c02497	showRowTip(e: Event): void
+-	hideRowTip	useRowTip.ts:38	s	5a63bf10b8d5	hideRowTip(e: PointerEvent | FocusEvent): void
+-	clearRowTip	useRowTip.ts:43	s	bab4c554dd85	clearRowTip(): void

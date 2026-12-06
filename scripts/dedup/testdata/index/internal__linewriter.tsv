@@ -1,0 +1,9 @@
+# dir internal/linewriter
+#f linewriter.go b57c6155bd16
+#f linewriter_test.go e9c27aae55c3
+-	New	linewriter.go:21	d	1dc673a628dc	New(onLine func(string)) *Writer; New returns a Writer calling onLine for each complete line, outside its lock.
+-	Write	linewriter.go:24	d	b92bb1c6532e	Write(p []byte) (int, error); Write implements io.Writer.
+-	accumulate	linewriter.go:45	s	4bf31061d96c	accumulate(b []byte)
+-	take	linewriter.go:57	s	8d6f316ae4d6	take() string
+-	Flush	linewriter.go:67	d	3d27cd529046	Flush(); Flush emits a trailing line with no newline.
+-	TestCapsLongLine	linewriter_test.go:8	s	4ff43b7e18c2	TestCapsLongLine(t *testing.T)

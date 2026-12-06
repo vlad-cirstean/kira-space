@@ -1,0 +1,20 @@
+# dir internal/toolexec
+#f exec.go 0711743409ee
+#f exec_test.go b89f3549e487
+-	Error	exec.go:36	s	56bf25a717d9	Error() string
+-	FirstLineBounded	exec.go:43	s	efd7e3cf5434	FirstLineBounded(s string, max int) string
+-	IsExecutable	exec.go:56	d	48b94fed48f5	IsExecutable(stat func(string) (os.FileInfo, error), path string) bool; IsExecutable reports a regular file (or symlink
+-	Locate	exec.go:66	d	7765c582ad4d	Locate(lookPath func(string) (string, error), stat func(string) (os.FileInfo, error), name string, candidates []string);
+-	Run	exec.go:87	d	348eacc6d464	Run(ctx context.Context, path string, args []string) error; Run is the argv-only spawn: os/exec never interprets args, s
+-	RunIO	exec.go:99	d	f5edbe22d3c0	RunIO(ctx context.Context, path string, args []string, dir string, env []string, stdin []byte) ([]byte, error); RunIO is
+-	RunIOTracked	exec.go:105	d	6798541f5e14	RunIOTracked(ctx context.Context, path string, args []string, dir string, env []string, stdin []byte, onStart func(pid i
+-	RunIOTail	exec.go:117	d	ca5cf996a3b8	RunIOTail(ctx context.Context, path string, args []string, dir string, env []string, stdin []byte, tail int) (Tail, erro
+-	Write	exec.go:144	s	21d9008b0e23	Write(p []byte) (int, error)
+-	cut	exec.go:154	s	4df61719454c	cut()
+-	bytes	exec.go:161	s	4fa7566055bf	bytes() ([]byte, bool)
+-	Write	exec.go:173	s	524d9254b913	Write(p []byte) (int, error)
+-	spawn	exec.go:181	s	b1fc4881c109	spawn(ctx context.Context, sp spec) ([]byte, error)
+-	TestRun_CancelKillsGrandchild	exec_test.go:15	d	17a0af1fb566	TestRun_CancelKillsGrandchild(t *testing.T); TestRun_CancelKillsGrandchild: the default cancel killed the direct child o
+-	TestRun_CancellationStopsEscalationTimerAfterCleanExit	exec_test.go:48	s	a3609241704c	TestRun_CancellationStopsEscalationTimerAfterCleanExit(t *testing.T)
+-	waitForPidFile	exec_test.go:101	s	b0a9f2225f11	waitForPidFile(t *testing.T, path string) int
+-	TestTailBuffer	exec_test.go:123	s	c9895ffe2848	TestTailBuffer(t *testing.T)

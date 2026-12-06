@@ -1,0 +1,107 @@
+# dir apps/kira-space/frontend/src/studio/views/stream
+#f StreamComposeMessage.vue 29efe3f182e5
+#f StreamFilterHistoryMenu.vue 88f5f93ed4e7
+#f StreamFilterRow.vue e2cf46d765bd
+#f StreamRowsTable.vue 6d9c8679cd36
+#f StreamSearchToolbar.vue 7352a7c21bf4
+#f StreamToolbar.vue e864037ed838
+#f StreamView.vue 7f9fa04dcffc
+#f menu.ts 43010854a156
+#f mutations.ts 4c2a066a9d03
+#f page.ts bf3205350738
+#f search.ts b93361d7409d
+#f state.ts 0e920ddfea61
+#f streamFilterHistory.ts 302065beff74
+#f useStreamGate.ts 2a3e9cb07d1f
+-	StreamComposeMessage	StreamComposeMessage.vue:1	s	6d5c58ffa1de	component StreamComposeMessage
+-	submit	StreamComposeMessage.vue:48	s	26b6222b9230	submit(): Promise<void>
+-	StreamFilterHistoryMenu	StreamFilterHistoryMenu.vue:1	s	a35aefc52ab2	component StreamFilterHistoryMenu
+-	target	StreamFilterHistoryMenu.vue:20	s	021a01150390	target(): { connectionId: string; path: string } | null
+-	summarize	StreamFilterHistoryMenu.vue:30	s	a380132f1540	summarize(entry: StreamFilterHistoryEntry): string
+-	apply	StreamFilterHistoryMenu.vue:43	s	417b65b487d9	apply(entry: StreamFilterHistoryEntry): void
+-	togglePin	StreamFilterHistoryMenu.vue:48	s	03b2f94e08ec	togglePin(entry: StreamFilterHistoryEntry): void
+-	remove	StreamFilterHistoryMenu.vue:54	s	6252eff6e80f	remove(entry: StreamFilterHistoryEntry): void
+-	StreamFilterRow	StreamFilterRow.vue:1	s	a122bf1ebe6f	component StreamFilterRow
+-	currentFilterInput	StreamFilterRow.vue:77	s	0b747e6f6d55	currentFilterInput()
+-	validateTimestamp	StreamFilterRow.vue:88	s	12496e4b67d2	validateTimestamp(): boolean
+-	onApplyFilter	StreamFilterRow.vue:98	s	aab45eb72988	onApplyFilter(): Promise<void>
+-	onClearFilter	StreamFilterRow.vue:103	s	7ca543761e72	onClearFilter(): Promise<void>
+-	onApplyFromHistory	StreamFilterRow.vue:115	s	9b3b6216a71e	onApplyFromHistory( offset: string | null, partitions: number[], timestamp: string | null, ): void
+-	onPickTimestamp	StreamFilterRow.vue:135	s	a9f328055d5c	onPickTimestamp(date: Date): void
+-	onTogglePartition	StreamFilterRow.vue:163	s	5d92aeba06dd	onTogglePartition(p: number): void
+-	StreamRowsTable	StreamRowsTable.vue:1	s	dc672b72f6ec	component StreamRowsTable
+-	columnLabel	StreamRowsTable.vue:49	s	7c81952db0ee	columnLabel(id: CellColumn): string
+-	resizeLabel	StreamRowsTable.vue:52	s	23a1a883dd69	resizeLabel(id: CellColumn): string
+-	onRowClick	StreamRowsTable.vue:72	s	46795e75b03f	onRowClick(i: number): void
+-	rowMenuFor	StreamRowsTable.vue:76	s	8763a339ef8c	rowMenuFor(row: number)
+-	onCellClick	StreamRowsTable.vue:108	d	82e2a8eee1ce	onCellClick(i: number, column: CellColumn): void; A cell click selects the row and publishes the column's value read-onl
+-	cellOf	StreamRowsTable.vue:137	d	e50e63731916	cellOf(e: Event): { i: number; column: CellColumn } | null; Stable handlers recover row and column from data attributes;
+-	onGutterClick	StreamRowsTable.vue:142	s	233983e06df0	onGutterClick(e: MouseEvent): void
+-	onGutterKeydown	StreamRowsTable.vue:148	d	32ae3ab97411	onGutterKeydown(e: KeyboardEvent): void; Each column is its own role="option" (Biome rejects grid markup); the gutter is
+-	onCellClickFromEvent	StreamRowsTable.vue:154	s	6cabdcbbff5e	onCellClickFromEvent(e: MouseEvent): void
+-	onCellKeydown	StreamRowsTable.vue:158	s	a186c2829f75	onCellKeydown(e: KeyboardEvent): void
+-	streamRowClass	StreamRowsTable.vue:177	d	a86986c701e4	streamRowClass(i: number): string; Priority: current match, match, selected, hover.
+-	onGoToMatch	StreamRowsTable.vue:188	s	229ad23d1b41	onGoToMatch(row: number): void
+-	widthFor	StreamRowsTable.vue:209	s	13fbc6a7f44a	widthFor(column: string): number
+-	onResizeCommit	StreamRowsTable.vue:213	s	a09bbc4c1e28	onResizeCommit(column: string, width: number): void
+-	onResizeCancel	StreamRowsTable.vue:219	s	785e03d90366	onResizeCancel(column: string): void
+-	StreamSearchToolbar	StreamSearchToolbar.vue:1	s	e13dcd16b435	component StreamSearchToolbar
+-	toggleFilter	StreamSearchToolbar.vue:34	s	0ddf11914b6c	toggleFilter(): void
+-	searchNow	StreamSearchToolbar.vue:45	s	7ca0c320f4c2	searchNow(q: string): void
+-	next	StreamSearchToolbar.vue:58	s	02c2b2d830b4	next(): void
+-	prev	StreamSearchToolbar.vue:62	s	49ebc5732476	prev(): void
+-	close	StreamSearchToolbar.vue:67	s	4f06afdb9286	close(): void
+-	StreamToolbar	StreamToolbar.vue:1	s	42e8263befd3	component StreamToolbar
+-	validVisibility	StreamToolbar.vue:50	s	3ec896e65e58	validVisibility(text: string): boolean
+-	onPoll	StreamToolbar.vue:70	d	7f1a0f44acb8	onPoll(): Promise<void>; A read-only SQS poll hides messages for the chosen time and raises their receive count: ask onc
+-	onDeleteMessage	StreamToolbar.vue:140	d	1033df0ce64c	onDeleteMessage(): Promise<void>; SQS-only Delete targets the selected row; the context menu stays copy-only for every e
+-	StreamView	StreamView.vue:1	s	e9f5908a9bf3	component StreamView
+-	onRefresh	StreamView.vue:46	d	c712c03fad3d	onRefresh(): void; Inert for SQS: view.refresh reaches this directly, and a refresh must never call ReceiveMessage.
+-	rowMenu	menu.ts:9	d	1d2569d13e47	rowMenu(row: StreamRow | null, onError: (message: string) => void): MenuItem[]; Read-only view: copy-only row menu, key
+-	cellJson	menu.ts:50	d	eff409625e4c	cellJson(value: string | null, binary: boolean): string | { base64: string } | null; A text cell is its string; a binary
+-	parseCell	menu.ts:54	s	efb72a867010	parseCell(text: string): unknown
+-	rowAsJson	menu.ts:64	d	6c8c92fcfa78	rowAsJson(row: StreamRow): string; Headers and attributes cells hold JSON text; parsing keeps order and repeated names (
+-	produceKafkaMessage	mutations.ts:15	s	52892bfc71f6	produceKafkaMessage( tabId: string, fields: { key: string | null; body: string; headers: string | null }, ): Promise<voi
+-	sendSqsMessage	mutations.ts:24	s	a3e188a3e681	sendSqsMessage( tabId: string, body: string, headers: string | null, ): Promise<void>
+-	deleteSqsMessage	mutations.ts:35	d	169df61d9755	deleteSqsMessage(tabId: string, messageId: string): Promise<void>; `messageId` mirrors adapters/sqs/mutate.go ID_FIELD:
+-	streamRow	page.ts:29	s	1abcfe76d32c	streamRow(tabId: string, row: number): StreamRow | null
+-	cached	page.ts:35	s	df9ed367ac72	cached(subKey: string, chunk: Parameters<typeof cellText>[0]): string
+-	useStreamSearchStore	search.ts:18	s	8597440c8439	useStreamSearchStore= defineStore('streamSearch', () => { const searchState = reactive({} as Record<string, StreamSearch
+-	clearSearchState	search.ts:21	s	518fc6a53aef	clearSearchState(tabId: string): void
+-	rowMatches	search.ts:30	d	c3622f9ea3f8	rowMatches( page: StreamPage, row: number, needle: string, decoder: TextDecoder, ): boolean; Not `streamRow`: its cached
+-	runSearch	search.ts:50	s	8152ab36bf35	runSearch(tabId: string, query: string): void
+-	matchedRows	search.ts:73	d	06d9d1363686	matchedRows(tabId: string): number[] | null; Matches are already ascending distinct row indices; the toggle only gates t
+-	goToNextMatch	search.ts:78	s	7e1f992326c3	goToNextMatch(tabId: string): number | null
+-	goToPrevMatch	search.ts:85	s	0c440057f0e4	goToPrevMatch(tabId: string): number | null
+-	isBatchPagination	state.ts:29	d	f019ac7b9a4c	isBatchPagination(connectionId: string): boolean; SQS 'batch' pagination is re-read only on an explicit Poll: every read
+-	defaultRuntime	state.ts:52	s	2e6b8885852d	defaultRuntime(): StreamViewRuntime
+-	currentStreamFilter	state.ts:68	d	07763c523280	currentStreamFilter(tab: StreamTabRecord): string | null; load()'s filter encoding, shared so runCount sends the same fi
+-	readFilter	state.ts:82	d	36e9566c0c73	readFilter(tab: StreamTabRecord): string | null; A read-only batch (SQS) poll carries its hide time in the filter; other
+-	useStreamViewStore	state.ts:102	s	8f8a2461104d	useStreamViewStore= defineStore('streamView', () => { const { runtime, ensureRuntime, setActionError, toggleSearchOpen..
+-	load	state.ts:106	s	4942ac32fe9d	load(tabId: string, cursor?: PageCursor): Promise<void>
+-	reload	state.ts:144	s	4486beee7d36	reload(tabId: string): Promise<void>
+-	runCount	state.ts:163	s	6be6787b065e	runCount(tabId: string): Promise<void>
+-	stop	state.ts:178	s	8212ce3bb54b	stop(tabId: string): void
+-	acknowledgeReceive	state.ts:184	d	16b1f7832d10	acknowledgeReceive(tabId: string): void; SQS polls share one enginecache.PageCacheKey: invalidate first, or a second Pol
+-	setPollVisibilityTimeout	state.ts:189	d	dc26bc6d11a0	setPollVisibilityTimeout(tabId: string, seconds: number): void; A new hide time changes what the confirm names, so the n
+-	fetchRedriveLimit	state.ts:196	d	f180b764b1ca	fetchRedriveLimit(tabId: string): Promise<number | 'none' | null>; The first confirm precedes any page: read the redrive
+-	poll	state.ts:212	s	0b45f9c4e79d	poll(tabId: string): Promise<void>
+-	goNext	state.ts:220	d	e7704e4843d8	goNext(tabId: string): Promise<void>; Kafka's offsetWindow is token-driven: forward-only, no position to go back to.
+-	setPageSize	state.ts:228	d	8348e42b353e	setPageSize(tabId: string, pageSize: PageSize): Promise<void>; Mirrors setPageSize in grid/state.ts: reset the continuat
+-	applyStreamFilter	state.ts:243	d	de8a961f6fc9	applyStreamFilter(tabId: string, filter: StreamFilterInput): Promise<void>; Kafka-only (StreamView.vue hides the filter
+-	selectRow	state.ts:263	d	b97e2d395545	selectRow(tabId: string, row: number | null): void; The row last clicked, paired with publishSelectedCell().
+-	isStale	state.ts:268	d	ac3c0865e26b	isStale(tabId: string): boolean; Shown page is stale: connection gone, or read under another session.
+-	setFilterDraft	state.ts:272	s	76797325fa65	setFilterDraft( tabId: string, draft: { offset?: string | null; timestamp?: string | null; partitions?: number[] | null;
+-	useStreamFilterHistoryStore	streamFilterHistory.ts:27	s	6dd9273821ac	useStreamFilterHistoryStore= defineStore('streamFilterHistory', () => { // Keyed by connectionId+path, not tabId: tabs o
+-	storeKey	streamFilterHistory.ts:31	s	f34084d63e6c	storeKey(connectionId: string, path: string): string
+-	isEmpty	streamFilterHistory.ts:35	s	bc8d88dcffdd	isEmpty(filter: StreamFilterInput): boolean
+-	samePartitions	streamFilterHistory.ts:39	s	b1f8b8d59edb	samePartitions(a: number[], b: number[]): boolean
+-	sameFilter	streamFilterHistory.ts:46	s	62e44046d389	sameFilter(a: StreamFilterInput, b: StreamFilterEntryLike): boolean
+-	recordStreamFilterUse	streamFilterHistory.ts:55	d	9b31e4e1e64c	recordStreamFilterUse( connectionId: string, path: string, filter: StreamFilterInput, ): void; A cleared filter is not h
+-	listStreamFilterHistory	streamFilterHistory.ts:81	s	10ca471c7d1c	listStreamFilterHistory(connectionId: string, path: string): StreamFilterHistoryEntry[]
+-	toggleStreamFilterHistoryPin	streamFilterHistory.ts:85	s	1b0681359c3e	toggleStreamFilterHistoryPin(connectionId: string, path: string, id: string): void
+-	deleteStreamFilterHistoryEntry	streamFilterHistory.ts:90	s	67b06ee1c7ae	deleteStreamFilterHistoryEntry(connectionId: string, path: string, id: string): void
+-	visibilityLabel	useStreamGate.ts:8	s	1cd4a7249eb9	visibilityLabel(seconds: number): string
+-	redriveSentence	useStreamGate.ts:14	s	e7249036c174	redriveSentence(limit: number | 'none' | null): string
+-	useStreamGate	useStreamGate.ts:21	d	60db43132ceb	useStreamGate(tab: () => StreamTabRecord); Capability and read-only gates plus the loaded page for one stream tab.
+-	rowAt	useStreamGate.ts:63	s	00df561cbb1a	rowAt(i: number)

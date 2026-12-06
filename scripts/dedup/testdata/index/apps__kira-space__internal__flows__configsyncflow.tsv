@@ -1,0 +1,33 @@
+# dir apps/kira-space/internal/flows/configsyncflow
+#f configsync_test.go db50b8ea935a
+#f doc.go 4d3c8ef15a10
+#f main_test.go 47fea0f52676
+#f repos_test.go ef65950f391d
+#f repos_watch_test.go ca11d8af02ec
+-	configPath	configsync_test.go:29	s	7295e2cece9a	configPath(app *flowharness.App, rel string) string
+-	read	configsync_test.go:33	s	711be2c5d719	read(t *testing.T, path string) string
+-	write	configsync_test.go:42	s	787b9e0a33c2	write(t *testing.T, path, text string)
+-	row	configsync_test.go:52	s	0d4d83b68753	row(t *testing.T, p configsync.Preview, id string) configsync.Row
+-	setup	configsync_test.go:63	s	d03d721f4c03	setup(t *testing.T, app *flowharness.App, files map[string]string) (*flowharness.Repo, configsync.Status)
+-	TestConfigSync	configsync_test.go:79	s	7325aa7d06d3	TestConfigSync(t *testing.T)
+-	mustStatus	configsync_test.go:251	s	d5545efa42f3	mustStatus(t *testing.T, svc *bridge.ConfigSyncService) configsync.Status
+-	standalone	configsync_test.go:261	d	a9292a396d2f	standalone(t *testing.T, write func(path string, data []byte) error, mods ...func(*configsync.Options)) (*configsync.Ser
+-	journalPath	configsync_test.go:296	s	2be856004e92	journalPath(home string) string
+-	TestApplyRollsBackOnWriteFailure	configsync_test.go:300	s	c1ae9916f46d	TestApplyRollsBackOnWriteFailure(t *testing.T)
+-	TestRecoverRollsBackInterruptedApply	configsync_test.go:329	d	7337bc42d2c0	TestRecoverRollsBackInterruptedApply(t *testing.T); A crash between two writes leaves an applying journal; Recover rolls
+-	preview	configsync_test.go:377	s	1493f89e8c3b	preview(t *testing.T, svc *configsync.Service) configsync.Preview
+-	plainWrite	configsync_test.go:386	s	25d6e0091dd2	plainWrite(path string, data []byte) error
+-	TestSameSecondBackupsStayDistinct	configsync_test.go:391	d	0bb57802d2ce	TestSameSecondBackupsStayDistinct(t *testing.T); Two applies in one second keep both backups, each with its own bytes.
+-	TestMidApplyFailureRestoresReplacedFiles	configsync_test.go:441	d	10de9576f938	TestMidApplyFailureRestoresReplacedFiles(t *testing.T); A write failing after earlier files landed restores them byte fo
+-	TestRecoverFinishesCommittedJournal	configsync_test.go:489	s	10ec0f3cacd2	TestRecoverFinishesCommittedJournal(t *testing.T)
+-	TestStalePreviewWritesNothing	configsync_test.go:544	d	f1e8a22edf04	TestStalePreviewWritesNothing(t *testing.T); An edit to a target after the preview fails the apply and writes nothing.
+-	TestAgentSettingsReferencesStayText	configsync_test.go:573	d	832caba98642	TestAgentSettingsReferencesStayText(t *testing.T); A shared agent settings file keeps ${NAME} and ${secret:NAME} as text
+-	TestMain	main_test.go:10	s	ed7fe1b23c60	TestMain(m *testing.M)
+-	importRepoAt	repos_test.go:37	s	22c03af46a13	importRepoAt(t *testing.T, app *flowharness.App, r *flowharness.Repo) (id, repoID string)
+-	repoWire	repos_test.go:46	s	dd832c5a8e37	repoWire(t *testing.T, app *flowharness.App, codeRepoID string) adewire.Repo
+-	rowOf	repos_test.go:61	s	bd4baf448950	rowOf(p configsync.Preview, id string) (configsync.Row, bool)
+-	fetchPreview	repos_test.go:70	s	983a5fdcee1a	fetchPreview(t *testing.T, svc *bridge.ConfigSyncService) configsync.Preview
+-	reposFiles	repos_test.go:82	s	4cba063a5c4b	reposFiles(t *testing.T, app *flowharness.App) []string
+-	TestConfigSyncRepos	repos_test.go:97	s	6d0ea5ae2814	TestConfigSyncRepos(t *testing.T)
+-	errCode	repos_test.go:342	s	a9bf7b19378d	errCode(err error) string
+-	TestConfigSyncReposWatchFolderRescan	repos_watch_test.go:15	d	b5278a01524f	TestConfigSyncReposWatchFolderRescan(t *testing.T); A repo imported by the watch-folder rescan must reach the repos modu

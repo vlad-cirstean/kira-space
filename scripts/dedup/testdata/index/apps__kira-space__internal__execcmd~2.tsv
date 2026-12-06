@@ -1,0 +1,67 @@
+# dir apps/kira-space/internal/execcmd
+#f table.go 34d6bf32a4f7
+#f view.go 0c3a021385b6
+#f view_test.go bac92106bcb0
+-	splitHint	table.go:358	d	8c84583c2422	splitHint(cluster string) string; splitHint spells a cluster such as `Aoyaml` as separate words; empty when a letter is
+-	parseUntil	table.go:379	d	627daad8b7da	parseUntil(args []string, n int) (Parsed, []string, error); parseUntil is parseFlags stopping after the n-th positional,
+-	deny	table.go:410	s	6ed86bb4b096	deny(format string, a ...any) *Refusal
+-	denyVerb	table.go:415	d	81398bf4e104	denyVerb(v Verb, format string, a ...any) *Refusal; denyVerb is deny quoting the verb's grammar.
+-	withForm	table.go:422	d	f4439dd900c5	withForm(v Verb, err error) error; withForm adds v's grammar to an escapable refusal that quotes none yet.
+-	withFlags	table.go:430	s	9af5df656241	withFlags(longs ...string) Renderer
+-	forVerb	table.go:442	d	948139b40a79	forVerb(v Verb) Renderer; forVerb limits r to the flags v allows, since a short letter may differ per verb.
+-	lookup	table.go:447	d	63a8d63ff152	lookup(word, sub string) (Verb, bool); lookup finds the verb for a first word and, for grouped verbs, a second; no argum
+-	hasSubs	table.go:456	s	c5d0c32dffdc	hasSubs(word string) bool
+-	split	table.go:469	d	d6ff3be80ff3	split(args []string, pre func(word, sub string) error) (verbSplit, error); split finds the verb at the head of args; pre
+-	finish	table.go:506	d	4f353a4b080d	finish(sp verbSplit, p Parsed) (Parsed, []string, error); finish merges global flags into p, checks positionals against
+-	worktreePath	table.go:527	d	92726251a356	worktreePath(r Renderer, what, path string, rc RenderCtx) (string, error); worktreePath checks a path argument is plain
+-	noTemplates	table.go:542	d	1b61eb934aee	noTemplates(r Renderer, argv []string) error; noTemplates refuses a token holding `{{`: variables resolve only in curl.
+-	credential	table.go:552	d	4a2d6c4d70ac	credential(binary, what string) *Refusal; credential is the non-escapable refusal for a command that touches a CLI's own
+-	checkFlags	table.go:558	d	229923b51828	checkFlags(p Parsed, v Verb, key string) error; checkFlags refuses flags the verb does not allow and enforces its Need g
+-	match	table.go:587	d	e252dcea5cb4	match(pos []string) (Verb, []string, error); match finds the verb for the positionals and returns the positionals after
+-	ShellQuote	view.go:69	d	b4a40f01d30d	ShellQuote(s string) string; ShellQuote quotes s for a POSIX shell: left as is when plain, else in single quotes.
+-	ViewOf	view.go:77	d	58fec63bfb4d	ViewOf(res Result) (View, bool); ViewOf builds the command view from argv then redirects; ok is false when the walk refu
+-	withRedirects	view.go:98	s	9620debe383e	withRedirects(v View, rds []Redirect) View
+-	Title	view.go:116	d	20a77f38638e	Title() string; Title is the command's one-line name: curl `METHOD host`, else binary, action and head positionals.
+-	partsText	view.go:137	d	8e42c01e07cc	partsText(parts []Token) string; partsText joins parts, spacing before each part that does not Join.
+-	elem	view.go:170	d	e32ac68a75a1	elem(masked string, parts []Token, role elemRole); elem adds the tokens of one argv element; masked is its text, parts i
+-	markWraps	view.go:195	d	eed41aeb5b05	markWraps() (flagLine bool); markWraps sets Token.Wrap by the raw view's rule and reports whether the last element is on
+-	textParts	view.go:221	d	d3e4e509d719	textParts(text string, kind TokenKind) []Token; textParts splits text on {{variables}}; a mask stays a masked token.
+-	sepTok	view.go:244	s	ae1e9e14dea0	sepTok(s string) Token
+-	concat	view.go:247	d	78c4dc602c18	concat(parts ...[]Token) []Token; concat appends each slice, joining its first token to the previous slice.
+-	portParts	view.go:261	d	305cc356fc2f	portParts(v string) []Token; portParts splits `[IP:][HOST:]CONTAINER[/proto]`: numbers for the ports, `:` and `/` seps.
+-	kindParts	view.go:285	d	8382d6646ad5	kindParts(v string) []Token; kindParts splits kubectl `kind[,kind...]` or `kind/name`: kind words are values, the name a
+-	shapeParts	view.go:301	d	42561a45d2db	shapeParts(shape Shape, v string) []Token; shapeParts splits one flag value into tokens by the flag's shape.
+-	maskWord	view.go:340	s	8142cd233376	maskWord(w string, nameCred bool) bool
+-	maskHeader	view.go:351	d	a22e5f9b9376	maskHeader(h string) string; maskHeader replaces the literal credential words of one `Name: value` header.
+-	maskField	view.go:367	d	565c372b73b4	maskField(f string) string; maskField replaces the value of a credential-shaped `name=value` form field.
+-	capBody	view.go:378	s	0eaa0b561a00	capBody(s string) string
+-	scanTable	view.go:405	s	31a54c9aa604	scanTable(r Renderer, argv []string) (scanResult, bool)
+-	noteFor	view.go:466	d	d0e00a0076bd	noteFor(notes []FlagNote, long, val, key string) FlagNote; noteFor returns the first note matching flag f, val and verb
+-	viewTable	view.go:479	s	4c2b42fb340e	viewTable(ent Entry, argv []string) (View, bool)
+-	positionalKind	view.go:529	s	9a23beabf5cd	positionalKind(v Verb) TokenKind
+-	maskScan	view.go:538	d	b8f06aaa5c71	maskScan(r Renderer, sc *scanResult, argv []string) (masked []string, flagAt map[int][]flagEv, isVal map[int]bool); mask
+-	maskedValue	view.go:561	s	260e0aba826b	maskedValue(r Renderer, ev flagEv) string
+-	emitTableFlags	view.go:574	d	80cf9ad024e0	emitTableFlags(b *builder, fb *fieldBuilder, r Renderer, sc scanResult, ev flagEv, e string, masked []string); emitTable
+-	finishView	view.go:590	s	c339db8f8286	finishView(b *builder, fb *fieldBuilder, masked []string) (View, bool)
+-	viewGit	view.go:599	s	81506d5e5ef2	viewGit(ent Entry, argv []string) (View, bool)
+-	emitGitFlag	view.go:662	d	c48f63c0eca0	emitGitFlag(b *builder, fb *fieldBuilder, r Renderer, g *GitCmd, key string, argv []string, i int) int; emitGitFlag emit
+-	emitGitOne	view.go:687	d	29d038132933	emitGitOne(b *builder, text, val string, valParts []Token); emitGitOne emits one flag element: the flag token and, given
+-	viewOfLine	view_test.go:94	s	008d90c76795	viewOfLine(t *testing.T, wt, line string) (Result, View)
+-	viewWorktree	view_test.go:116	s	b16c9749832f	viewWorktree(t *testing.T) string
+-	joined	view_test.go:130	d	3f1fd66354b9	joined(v View) string; joined rebuilds one-line token text, with a space before each non-Join token.
+-	sum	view_test.go:142	d	737246316ec6	sum(v View) string; sum is a compact token list: `kind:text`, `+` before joined, `⏎` before wrapped.
+-	TestViewEveryVerb	view_test.go:157	s	fea016a5701a	TestViewEveryVerb(t *testing.T)
+-	TestViewTokens	view_test.go:193	s	9767080d04c0	TestViewTokens(t *testing.T)
+-	lines	view_test.go:226	d	e6a82aa49a42	lines(v View) []string; lines is the raw view's lines: tokens joined, a break before each wrapped token.
+-	TestViewRawLines	view_test.go:241	s	67b4a08fe0ce	TestViewRawLines(t *testing.T)
+-	TestViewNotes	view_test.go:276	s	cb5f4dba5684	TestViewNotes(t *testing.T)
+-	TestViewNoteDedupe	view_test.go:308	d	efc2ec41d855	TestViewNoteDedupe(t *testing.T); A fact the value already draws carries tone only; a later value's repeated note is bla
+-	TestViewCurlMasks	view_test.go:327	s	df34425f6d03	TestViewCurlMasks(t *testing.T)
+-	TestOutsideNotes	view_test.go:351	s	945c94495fb3	TestOutsideNotes(t *testing.T)
+-	TestOutsideView	view_test.go:375	d	02bc4c28a4a8	TestOutsideView(t *testing.T); OutsideView walks a literal argv: verbs only for registered binaries, `=` splits, `--` st
+-	TestShellQuote	view_test.go:412	s	db1cbdfcda0a	TestShellQuote(t *testing.T)
+-	TestFlagsOneWord	view_test.go:420	s	8b31a013f190	TestFlagsOneWord(t *testing.T)
+-	fieldSum	view_test.go:441	d	5ca4e5b9d9d9	fieldSum(v View) string; fieldSum is a compact field list: `id=v1|v2`, bare `id` for an on boolean, `!` after a note.
+-	fieldParts	view_test.go:465	d	5b5b28e52dbe	fieldParts(v View, id string) string; fieldParts is the compact token list of the first value of field id.
+-	TestViewFields	view_test.go:474	s	5ed339adbe76	TestViewFields(t *testing.T)
+-	TestViewOutAndTitle	view_test.go:522	s	e767b1b1d85b	TestViewOutAndTitle(t *testing.T)

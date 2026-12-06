@@ -1,0 +1,376 @@
+# dir apps/kira-space/tests/ui
+#f copy-wording.spec.ts 951daee5160d
+#f dialog-surface.spec.ts 071b5aad60b4
+#f docker-logs-copy.spec.ts 70c2904570ab
+#f fixtures.ts eb62bc9034f2
+#f focus-ring.spec.ts 10747b1fb045
+#f git-bound-review.spec.ts 20dadb250803
+#f git-bound-writes.spec.ts 8234671e971e
+#f git-bound.spec.ts def78ba91561
+#f git-credential-relay.spec.ts 8160c7ceadf1
+#f git-graph-plane.spec.ts 0516e082820c
+#f git-host-azure.spec.ts bdac6cee9507
+#f git-host-provider.spec.ts 00a11aa0dbf3
+#f git-panel-hidden.spec.ts 5430456b353f
+#f git-panel-tab.spec.ts 3cc7ef8c6595
+#f git-worktree-remove.spec.ts 0d1255bc3dbe
+#f github-links-browser.spec.ts 88b694b7853a
+#f graph-blank-rows.spec.ts d178e3f986ee
+#f list-keyboard-git.spec.ts b00daa0a2445
+#f list-keyboard.spec.ts 8a8efa2a00f0
+#f mobile-access.spec.ts bbc497a90475
+#f module-actions.spec.ts b1d079ed17c8
+#f module-state.spec.ts 7ea7924dae01
+#f modules.spec.ts 6c46ed8fbe56
+#f network-offline.spec.ts 94ed13783875
+#f opened-files.spec.ts 77c1f290037a
+#f operations-db.spec.ts f249f8f456f1
+#f operations.spec.ts 7ab17d423846
+#f panel-find.spec.ts 56083b83d82b
+#f panel-resize.spec.ts c160cefa1448
+#f prompts-typing.spec.ts e2e6a541b4dd
+#f prompts.spec.ts 1eb6ddbee6cb
+#f quit-confirm.spec.ts eae6e5f10081
+#f repo-commit-detail.spec.ts 0cc7cc23bf15
+#f repo-commit-meta.spec.ts b55eea8e4df2
+#f repo-config-file.spec.ts 301e8e624abd
+#f repo-config-form.spec.ts 455dd775c759
+#f repo-file-edit.spec.ts d957ad70c132
+#f repo-file-gate.spec.ts 98501fdf36e1
+#f repo-file-tree.spec.ts c0a5ec8d4ac4
+#f repo-floating-geometry.spec.ts 37bea6c6d06a
+#f repo-graph-badges.spec.ts 0bc0b0d2ba87
+#f repo-graph-branch-order.spec.ts 5f3525bf72fe
+#f repo-graph-change-request-badge.spec.ts 1fa60126e7e0
+#f repo-graph-change-request-index.spec.ts 43e71033b49e
+#f repo-graph-columns.spec.ts b2bddb8b568b
+#f repo-graph-failures.spec.ts 1653758c5ed9
+#f repo-graph-keep-state.spec.ts 97aa1dc8ee26
+#f repo-graph-lifecycle.spec.ts 34ad98cf4a3d
+#f repo-graph-lines.spec.ts 6c71768f7bd6
+#f repo-graph-paging.spec.ts 373c1e9f88f7
+#f repo-graph-refresh.spec.ts b6452c6c7fd2
+#f repo-graph-rewalk.spec.ts 9c01828ddb46
+#f repo-graph-stream-lanes.spec.ts 0e37ba124ddc
+#f repo-graph-toolbar.spec.ts 0909b7083fea
+#f repo-graph-widths.spec.ts 6308c65de665
+#f repo-last-active.spec.ts 5c0bbadd9735
+#f repo-order.spec.ts d3ad374c3446
+#f repo-refs-popover.spec.ts 2d3ddbd8ff0c
+#f repo-resize.spec.ts 503346a2d0a2
+#f repo-review-interaction.spec.ts c2452dc040f7
+#f repo-script-picker.spec.ts 5a7ad97021bc
+#f repo-services.spec.ts ccbfe07d3f7b
+#f repo-workspace.spec.ts 08328149f83a
+#f resize-handle-color.spec.ts fc6a7f6a4bf5
+#f review-module-state.spec.ts 1f970bbee82f
+#f running-ops-db.spec.ts f198d120a8e5
+#f running-ops-status.spec.ts 38a7a69434fe
+#f scrollbars.spec.ts 5e027db5abdc
+#f selection-colour.spec.ts e110c30b9862
+#f session-restore.spec.ts 1451250a0e75
+#f settings-about.spec.ts cd6cd6287798
+#f settings-agent-notify.spec.ts 951fca222489
+#f settings-agent.spec.ts c6dd6035b2b3
+#f settings-capture.spec.ts 13e6515a2de1
+#f settings-cli-tools.spec.ts b32b5eaf058e
+#f settings-file-types.spec.ts 79995c09ceca
+#f settings-legacy-keys.spec.ts d40238d0a8c2
+#f settings-llm-prompts.spec.ts 16f43b3062bb
+#f settings-ops-merged.spec.ts cf4b9932f69a
+#f settings-updates.spec.ts 1cfd72845dee
+#f shortcut-hints.spec.ts ca3aa4cd0b65
+-	openReposPage	copy-wording.spec.ts:37	s	934ad7e473a9	openReposPage(relaunch: Relaunch, extra: ControlSnapshot[] = [])
+-	withCount	copy-wording.spec.ts:111	s	68efabdd1369	withCount(n: number): ControlSnapshot
+-	installMocks	fixtures.ts:42	s	432beb7530ba	installMocks(page: Page, options?: RelaunchOptions): Promise<KiraAppExtra>
+-	resolveFocusColor	focus-ring.spec.ts:3	s	27afcf4e9a61	resolveFocusColor(window: import('@playwright/test').Page): Promise<string>
+-	tabUntilTestId	focus-ring.spec.ts:15	d	f43c769ca331	tabUntilTestId( window: import('@playwright/test').Page, testid: string, ): Promise<void>; Capped and asserted so a tab-
+-	pageKey	git-bound-review.spec.ts:34	s	008c0ab05996	pageKey(page: Page)
+-	count	git-bound-review.spec.ts:36	s	a929632f8e27	count(page: Page, method: string)
+-	openReview	git-bound-review.spec.ts:39	s	c9b097e6f5c0	openReview(relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'])
+-	openBound	git-bound-writes.spec.ts:36	s	ca78a9500e96	openBound(relaunch: Parameters<typeof openPortGraph>[0])
+-	progress	git-bound-writes.spec.ts:46	s	af3de76e155b	progress(p: Page)
+-	progressEvent	git-bound-writes.spec.ts:64	s	319120ff83d2	progressEvent(repoId: string, phase: string)
+-	row	git-bound.spec.ts:21	s	be9e76028d9b	row(p: Page, n: number)
+-	refsRequests	git-bound.spec.ts:22	s	466024b33650	refsRequests(p: Page)
+-	openBound	git-bound.spec.ts:25	s	8587749b7150	openBound(relaunch: Parameters<typeof openPortGraph>[0])
+-	loadButton	git-graph-plane.spec.ts:35	s	3c50decf4005	loadButton(p: Page)
+-	pageKey	git-graph-plane.spec.ts:37	s	dc5ff85f1fa1	pageKey(p: Page)
+-	framesOf	git-graph-plane.spec.ts:39	s	ec1cf0f6515e	framesOf(p: Page, t: string)
+-	openGraph	git-graph-plane.spec.ts:41	s	8c1358568754	openGraph(relaunch: Relaunch, options: { holdAfter?: number } = {}): Promise<Page>
+-	resets	git-graph-plane.spec.ts:116	s	faadfa523ecc	resets()
+-	az	git-host-azure.spec.ts:16	d	4176f656fcda	az(key: string); Azure Repos as the code host.
+-	t	git-host-azure.spec.ts:18	s	012dd56c9cba	t(id: string)
+-	t	git-host-provider.spec.ts:29	s	012dd56c9cba	t(id: string)
+-	openForgeCommit	git-host-provider.spec.ts:33	s	b953bcf672b5	openForgeCommit(relaunch: Parameters<typeof openPortGraph>[0]): Promise<Page>
+-	forgeChangeRequests	git-host-provider.spec.ts:104	d	c76ea97f89c4	forgeChangeRequests(); The ADE board: the branch panel and task link read the host from the board's answers.
+-	t	git-panel-hidden.spec.ts:12	d	012dd56c9cba	t(id: string); Hidden repos leave the Repos list; Show hidden brings them back dimmed.
+-	record	git-panel-hidden.spec.ts:14	s	3df139329bab	record(id: string, name: string, order: number, hidden: boolean)
+-	listRepos	git-panel-hidden.spec.ts:30	s	671bc88eca1d	listRepos(...records: ReturnType<typeof record>[]): ControlSnapshot
+-	repoRow	git-panel-hidden.spec.ts:34	s	f998589b7e51	repoRow(page: Page, id: string)
+-	asked	git-panel-hidden.spec.ts:121	s	12421a610e97	asked()
+-	panelTab	git-panel-tab.spec.ts:21	s	5eb4606d1744	panelTab(page: Page, name: 'repos' | 'files' | 'review')
+-	modeTab	git-panel-tab.spec.ts:23	s	b5a6e2839995	modeTab(page: Page, mode: 'git' | 'automations')
+-	tid	git-worktree-remove.spec.ts:16	d	2574b2cfd7b3	tid(page: Page, id: string); Contract git-worktree-remove; backend half: flows/gitflow TestWorktreeRemoveInline (worktre
+-	preflight	git-worktree-remove.spec.ts:21	s	a1cbe28c35e6	preflight(key: 'clean' | 'dirty'): Preflight
+-	openWorktrees	git-worktree-remove.spec.ts:31	s	5263d8ab9623	openWorktrees(relaunch: Parameters<typeof openPortGraph>[0], verdict: Preflight)
+-	t	github-links-browser.spec.ts:10	d	012dd56c9cba	t(id: string); Contract github-links-browser; backend half: flows/githostflow TestGitHubLinksOpenInBrowser.
+-	openArgs	github-links-browser.spec.ts:32	s	4804a3a42b49	openArgs(name: string)
+-	snapshots	github-links-browser.spec.ts:35	s	8f65d353735d	snapshots()
+-	loadButton	graph-blank-rows.spec.ts:39	s	3c50decf4005	loadButton(p: Page)
+-	refreshButton	graph-blank-rows.spec.ts:41	s	a960829a026e	refreshButton(p: Page)
+-	subjectOf	graph-blank-rows.spec.ts:43	s	20e6a5f9d11b	subjectOf(p: Page, row: number)
+-	openGraph	graph-blank-rows.spec.ts:53	s	553445048ee4	openGraph(relaunch: Relaunch, options: OpenOptions): Promise<Page>
+-	frames	graph-blank-rows.spec.ts:75	s	7551ae052460	frames(p: Page)
+-	gridProblems	graph-blank-rows.spec.ts:81	s	ccc8a7da6fa0	gridProblems(p: Page, rowCount?: number): Promise<string[]>
+-	snapshot	graph-blank-rows.spec.ts:131	s	1f9ca7c06ae6	snapshot(p: Page): Promise<Snapshot>
+-	setScrollTop	graph-blank-rows.spec.ts:156	s	a4c99c9d94ee	setScrollTop(p: Page, top: number | 'end'): Promise<void>
+-	scrollToCollapsedRow	graph-blank-rows.spec.ts:163	s	30bc831a8373	scrollToCollapsedRow(p: Page): Promise<void>
+-	wheel	graph-blank-rows.spec.ts:173	s	d27db2518e02	wheel(p: Page, steps: number, deltaY: number): Promise<void>
+-	selectedSubject	graph-blank-rows.spec.ts:181	d	f76ae1edff6b	selectedSubject(p: Page): Promise<string | null>; The subject of the selected row, scrolling the list until that row is
+-	frame	graph-blank-rows.spec.ts:187	s	6fb772271ced	frame()
+-	find	graph-blank-rows.spec.ts:188	s	cf1664c678a2	find()
+-	refsRequests	graph-blank-rows.spec.ts:205	s	466024b33650	refsRequests(p: Page)
+-	race	graph-blank-rows.spec.ts:332	s	e0f0723ebd45	race(depth: number, trigger: () => Promise<void>): Promise<void>
+-	menu	list-keyboard-git.spec.ts:15	d	29599a479653	menu(p: Page); Git lists bound through useListNavigation: commit file tree, branch picker, review commit list; the menu
+-	row	list-keyboard-git.spec.ts:92	s	c6cf25aae736	row(i: number)
+-	opRecord	list-keyboard.spec.ts:42	s	8b9412f77c08	opRecord(id: string): Record<string, unknown>
+-	row	list-keyboard.spec.ts:81	s	9d5a6bf5f62c	row(i: number)
+-	row	list-keyboard.spec.ts:174	s	792e542b1dc1	row(path: string)
+-	row	list-keyboard.spec.ts:230	s	de94b327498b	row(id: string)
+-	match	list-keyboard.spec.ts:278	s	a0d998bc945b	match(line: number)
+-	row	list-keyboard.spec.ts:330	s	71317e58000d	row(i: number)
+-	row	list-keyboard.spec.ts:438	s	74a239c5c3c4	row(id: string)
+-	httpEntry	list-keyboard.spec.ts:478	s	27010e7e9a35	httpEntry(id: string, status: number, sentAt: string)
+-	entry	list-keyboard.spec.ts:535	s	933194874fa0	entry(id: string)
+-	openPane	mobile-access.spec.ts:64	s	f864db02dab0	openPane(window: import('@playwright/test').Page): Promise<void>
+-	modeTab	module-actions.spec.ts:10	d	7fe1a565b3a6	modeTab(page: Page, mode: string); Playwright cannot press a native accelerator, so each case emits the channel.
+-	panel	module-actions.spec.ts:12	s	012dd56c9cba	panel(id: string)
+-	createdKinds	module-actions.spec.ts:61	s	46acd7ff8deb	createdKinds(control: { log(): { channel: string; args?: unknown }[] })
+-	calls	module-actions.spec.ts:108	s	087dd68fb6ed	calls(channel: string)
+-	t	module-state.spec.ts:38	s	012dd56c9cba	t(id: string)
+-	script	module-state.spec.ts:40	s	ad5f20a59d0f	script(i: number)
+-	topLine	module-state.spec.ts:144	s	94b39b281f62	topLine()
+-	modeTab	modules.spec.ts:9	d	834b0e023271	modeTab(page: Page, mode: 'git' | 'automations' | 'ade'); Module switching is cross-store state: mode, workspace and per
+-	setModeCalls	modules.spec.ts:57	s	71bd1c7ecd17	setModeCalls()
+-	repoRow	modules.spec.ts:78	s	1fb9cee52d2a	repoRow(page: Page)
+-	tab	modules.spec.ts:82	s	333b9fff9cc3	tab(page: Page, kind?: string)
+-	t	network-offline.spec.ts:16	d	012dd56c9cba	t(id: string); The webview `offline` event flips TanStack's onlineManager.
+-	goOffline	network-offline.spec.ts:17	s	2870a057b1ef	goOffline(page: Page)
+-	withRepo	opened-files.spec.ts:22	s	2bc1001845ee	withRepo(t: Target): Target
+-	boot	opened-files.spec.ts:36	s	9c758a82d35e	boot(targets: Target[]): ControlSnapshot[]
+-	tabs	opened-files.spec.ts:57	s	03105462c498	tabs(page: import('@playwright/test').Page)
+-	opRecord	operations-db.spec.ts:15	s	467dc3c1413f	opRecord(overrides: Record<string, unknown>): Record<string, unknown>
+-	opRecord	operations.spec.ts:12	s	4da854b0dc5c	opRecord(overrides: Record<string, unknown>): Record<string, unknown>
+-	openDock	operations.spec.ts:176	s	b0047a384e7e	openDock( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], records: Record<string, unknown>[], )
+-	clip	operations.spec.ts:320	s	5547897b9169	clip()
+-	ids	operations.spec.ts:389	s	cd08c478ac2c	ids()
+-	t	panel-find.spec.ts:12	d	012dd56c9cba	t(id: string); Cmd/Ctrl+F in a left panel reveals its search; the menu Find event and palette entry route there too.
+-	width	panel-resize.spec.ts:128	s	32c3735b5dd4	width()
+-	modeTab	panel-resize.spec.ts:129	s	87ad6b18a038	modeTab(mode: string)
+-	t	prompts-typing.spec.ts:14	d	012dd56c9cba	t(id: string); Prompt dialogs never take the screen while the user types and answer only to two-key chords after PROMPT_
+-	approval	prompts-typing.spec.ts:17	s	fbc5547128ea	approval(): ApprovalItem
+-	startTyping	prompts-typing.spec.ts:23	s	fce12a095b91	startTyping(page: Page): Promise<void>
+-	credential	prompts.spec.ts:12	d	27a075bbd60f	credential(requestId: string); One popup at a time, as the Go router targets it (flows/promptflow); router pushes are mo
+-	credentialEntry	prompts.spec.ts:21	d	275bc93b3f49	credentialEntry(over: Partial<RoutedPrompt> = {}): RoutedPrompt; The router's credential entry (flows/gitflow TestCreden
+-	approvalItem	prompts.spec.ts:101	s	dc4953882760	approvalItem(): ApprovalItem
+-	approvalEntry	prompts.spec.ts:108	d	171061bbfe73	approvalEntry(over: Partial<RoutedPrompt> = {}): RoutedPrompt; The router's approval entry (flows/dbmcpflow TestDbMcpApp
+-	openDetail	repo-commit-detail.spec.ts:27	s	351dc8e099d8	openDetail( relaunch: Parameters<typeof openPortGraph>[0], detail: Detail, parents: string[], )
+-	height	repo-commit-meta.spec.ts:32	s	38b21013c6e5	height(sel: string)
+-	t	repo-config-file.spec.ts:34	s	012dd56c9cba	t(id: string)
+-	saved	repo-config-file.spec.ts:36	s	6c406750c6a9	saved()
+-	none	repo-config-file.spec.ts:37	s	4e1f06df3c13	none()
+-	broken	repo-config-file.spec.ts:38	s	7de8d3dd4f90	broken()
+-	open	repo-config-file.spec.ts:40	s	3da207c99f25	open(relaunch: Parameters<typeof openPlan>[0], extra: ControlSnapshot[] = [])
+-	t	repo-config-form.spec.ts:26	s	012dd56c9cba	t(id: string)
+-	file	repo-config-form.spec.ts:29	s	f8aed9a0f6ed	file()
+-	saved	repo-config-form.spec.ts:30	s	a20a9ed55753	saved()
+-	form	repo-config-form.spec.ts:31	s	fb1d7d39ea93	form(name: string)
+-	args	repo-config-form.spec.ts:32	s	705aab15ab7a	args(name: string)
+-	formCall	repo-config-form.spec.ts:34	s	b86be0f349f5	formCall(name: string): ControlSnapshot
+-	open	repo-config-form.spec.ts:40	s	e2a89384386b	open(relaunch: Parameters<typeof openPlan>[0], extra: ControlSnapshot[] = [])
+-	readSnap	repo-file-edit.spec.ts:36	s	7bd78c27a688	readSnap(text: string): ControlSnapshot
+-	editSnap	repo-file-edit.spec.ts:47	s	eca095ae935d	editSnap(...responses: EditContent[]): ControlSnapshot[]
+-	writeSnap	repo-file-edit.spec.ts:53	s	02bafff84a4b	writeSnap(text: string, baseHash: string, result: { hash: string }): ControlSnapshot
+-	openFile	repo-file-edit.spec.ts:75	s	df146ac7be63	openFile( relaunch: (o?: RelaunchOptions) => Promise<KiraApp>, control: ControlSnapshot[], )
+-	log	repo-file-edit.spec.ts:84	s	2354ab2a5095	loglog(): { channel: string; args: unknown }[]
+-	lines	repo-file-edit.spec.ts:85	s	22c0f74ef6bf	lines(page: Page)
+-	writes	repo-file-edit.spec.ts:86	s	f71a29ec5dc5	writes(control: ControlLog)
+-	startEditing	repo-file-edit.spec.ts:89	s	c52899613386	startEditing(page: Page): Promise<void>
+-	boot	repo-file-gate.spec.ts:92	s	2b26206755be	boot(relPath: string)
+-	editorLines	repo-file-gate.spec.ts:93	s	c298d19ab11e	editorLines(page: import('@playwright/test').Page)
+-	readA	repo-file-gate.spec.ts:105	s	ab652760ae53	readA()
+-	diffTabs	repo-file-tree.spec.ts:5	s	0c2ac04078e2	diffTabs(p: Page)
+-	fileTreeRows	repo-file-tree.spec.ts:8	s	5bead5aa2cdf	fileTreeRows(relaunch: Parameters<typeof openCommitDetail>[0])
+-	expandedRow	repo-floating-geometry.spec.ts:7	d	2c302a6d8f69	expandedRow(relaunch: Parameters<typeof openReviewListing>[0]); One geometry case per floating mechanism of the shared g
+-	row	repo-graph-badges.spec.ts:17	s	be9e76028d9b	row(p: Page, n: number)
+-	message	repo-graph-badges.spec.ts:18	s	51fccb349e2f	message(p: Page, n: number)
+-	detail	repo-graph-badges.spec.ts:19	s	e4f24454b626	detail(p: Page)
+-	bootRealistic	repo-graph-badges.spec.ts:25	s	0f7f0d643e14	bootRealistic(relaunch: Relaunch): Promise<Page>
+-	setDetailOpen	repo-graph-badges.spec.ts:36	s	28d0ef90e8ea	setDetailOpen(page: Page, open: boolean): Promise<void>
+-	rect	repo-graph-badges.spec.ts:47	s	7fd45a2d59a1	rect(l: Locator)
+-	expectBadgeLineGeometry	repo-graph-badges.spec.ts:49	s	b920d6bec3a3	expectBadgeLineGeometry(page: Page): Promise<void>
+-	expectBadgesWhole	repo-graph-badges.spec.ts:79	s	545df1171330	expectBadgesWhole(page: Page): Promise<void>
+-	expectPlusChip	repo-graph-badges.spec.ts:107	s	dbfae404404f	expectPlusChip(page: Page): Promise<void>
+-	bootBranchOrder	repo-graph-branch-order.spec.ts:18	s	508ce0ad5433	bootBranchOrder(relaunch: Relaunch): Promise<Page>
+-	messageCell	repo-graph-branch-order.spec.ts:27	s	e3a674c0a4d1	messageCell(p: Page, row: number)
+-	rowPaths	repo-graph-branch-order.spec.ts:30	s	1f88b0cb5a44	rowPaths(p: Page, row: number)
+-	pathCount	repo-graph-branch-order.spec.ts:33	s	fe061f45615d	pathCount(p: Page, row: number)
+-	message	repo-graph-change-request-badge.spec.ts:28	s	3ddab94d2fca	message(page: import('@playwright/test').Page, row: number)
+-	record	repo-graph-change-request-index.spec.ts:34	s	d11594b2703c	record(number: number, headRef: string, headSha: string, state: string)
+-	badge	repo-graph-change-request-index.spec.ts:74	s	4de574a6ec9d	badge(page: import('@playwright/test').Page, row: number)
+-	open	repo-graph-change-request-index.spec.ts:82	s	9e897499e9c6	open(page: import('@playwright/test').Page)
+-	row	repo-graph-columns.spec.ts:23	s	be9e76028d9b	row(p: Page, n: number)
+-	detail	repo-graph-columns.spec.ts:24	s	e4f24454b626	detail(p: Page)
+-	closeDetail	repo-graph-columns.spec.ts:26	s	546aff6228b5	closeDetail(p: Page): Promise<void>
+-	bootGrid	repo-graph-columns.spec.ts:33	s	ec2f37af0c86	bootGrid( relaunch: Relaunch, rows: Parameters<typeof singleRowChunks>[0], options: { holdAfter?: number; tip?: string;
+-	height	repo-graph-columns.spec.ts:93	s	7ee1ffe7e0a0	height(n: number)
+-	height	repo-graph-columns.spec.ts:135	s	7ee1ffe7e0a0	height(n: number)
+-	width	repo-graph-columns.spec.ts:200	s	b86c9f56f4af	width(sel: string)
+-	overflow	repo-graph-columns.spec.ts:225	s	87453b42a473	overflow()
+-	status	repo-graph-failures.spec.ts:62	s	7f0ae57bc330	status(autoFetch: unknown): unknown
+-	openGraph	repo-graph-failures.spec.ts:74	s	2e1064f83f3c	openGraph(page: import('@playwright/test').Page)
+-	row	repo-graph-keep-state.spec.ts:24	s	be9e76028d9b	row(p: Page, n: number)
+-	viewport	repo-graph-keep-state.spec.ts:25	s	d43b98d0d1ed	viewport(p: Page)
+-	count	repo-graph-keep-state.spec.ts:26	s	74159c0f9684	count(p: Page, method: string)
+-	boot	repo-graph-keep-state.spec.ts:44	s	5ee148f76854	boot( relaunch: Relaunch, extra: Record<string, unknown> = {}, control: ControlSnapshot[] = CONTROL, ): Promise<Page>
+-	openFileTab	repo-graph-keep-state.spec.ts:65	s	0c3a7ce34b69	openFileTab(page: Page): Promise<void>
+-	tag	repo-graph-keep-state.spec.ts:71	s	a0a329092c4e	tag(p: Page)
+-	connectionStateIn	repo-graph-lifecycle.spec.ts:46	d	d40ca455a194	connectionStateIn(page: import('@playwright/test').Page, hostTestId: string); `tab-strip-pinned` is a sibling of `tab-st
+-	sha	repo-graph-lines.spec.ts:25	s	8b02e35baf19	sha(n: number)
+-	commitRows	repo-graph-lines.spec.ts:27	s	57ca9d331877	commitRows()
+-	svgs	repo-graph-lines.spec.ts:76	s	1ee4f744b64f	svgs(p: Page)
+-	graphWidth	repo-graph-lines.spec.ts:78	s	ac5140f21b55	graphWidth(p: Page): Promise<number>
+-	laneLineCoverage	repo-graph-lines.spec.ts:84	s	e1825534ff53	laneLineCoverage(p: Page): Promise<number>
+-	expectLines	repo-graph-lines.spec.ts:125	s	d0b71e214f87	expectLines(p: Page, minWidth: number): Promise<void>
+-	chunk	repo-graph-paging.spec.ts:35	s	f584f8eda436	chunk(from: number, to: number, seq: number, last: boolean)
+-	pageChunks	repo-graph-paging.spec.ts:47	s	db432c12d822	pageChunks(from: number, to: number, last: boolean)
+-	rowAt	repo-graph-paging.spec.ts:98	s	4a73c023ddba	rowAt(p: Page, row: number)
+-	openRepo	repo-graph-paging.spec.ts:107	s	e1694d7c0f3f	openRepo(p: Page, errors: string[]): Promise<void>
+-	scrollToRow	repo-graph-paging.spec.ts:121	d	c008935f007b	scrollToRow(p: Page, row: number, loadedRows: number): Promise<void>; Scrolls inside the page, steering by the rendered
+-	frame	repo-graph-paging.spec.ts:124	s	9bfa9dc5e84a	frame()
+-	visibleReports	repo-graph-paging.spec.ts:153	d	3a3aadb3ec84	visibleReports(p: Page): Promise<RowReport[]>; Per visible row: node x's the row SVG clips, full-height runs' x's, node
+-	clippedNodes	repo-graph-paging.spec.ts:189	s	017028be1209	clippedNodes(p: Page): Promise<string[]>
+-	stackedRuns	repo-graph-paging.spec.ts:201	d	d9caa0c20945	stackedRuns(p: Page): Promise<string[]>; A lane holds one open edge or one node per row; two runs on one x mean a line i
+-	sweep	repo-graph-paging.spec.ts:207	s	8124960a02b9	sweep( p: Page, rows: readonly number[], loadedRows: number, check: (p: Page) => Promise<string[]>, ): Promise<string[]>
+-	range	repo-graph-paging.spec.ts:221	s	8154ca8c97e3	range(from: number, to: number, step: number)
+-	loadMore	repo-graph-paging.spec.ts:224	s	37fe5c648e18	loadMore(p: Page): Promise<void>
+-	handle	repo-graph-paging.spec.ts:277	s	464e2d7c9b5d	handle(p: Page, name: string)
+-	closeDetail	repo-graph-paging.spec.ts:280	s	469dfdb1011d	closeDetail(p: Page): Promise<void>
+-	drag	repo-graph-paging.spec.ts:286	s	a7b7314306ab	drag(p: Page, name: string, dx: number): Promise<void>
+-	overflow	repo-graph-paging.spec.ts:296	s	9cb484389bdd	overflow(p: Page): Promise<string[]>
+-	diagonalWheel	repo-graph-paging.spec.ts:316	s	285723412a10	diagonalWheel(p: Page): Promise<void>
+-	row	repo-graph-refresh.spec.ts:25	s	be9e76028d9b	row(p: Page, n: number)
+-	viewport	repo-graph-refresh.spec.ts:26	s	d43b98d0d1ed	viewport(p: Page)
+-	refreshes	repo-graph-refresh.spec.ts:27	s	06906ad880d5	refreshes(p: Page)
+-	bootOne	repo-graph-refresh.spec.ts:30	s	f9470b95d0d1	bootOne(relaunch: Relaunch)
+-	sha	repo-graph-rewalk.spec.ts:21	s	7aab5443a812	sha(n: number)
+-	rows	repo-graph-rewalk.spec.ts:26	d	6f7f5a7bcad6	rows(from: number, to: number, label: string); Linear history, row i's parent is row i + 1.
+-	page	repo-graph-rewalk.spec.ts:33	s	548a291bfb6c	page(from: number, to: number, label: string, seq: number)
+-	message	repo-graph-rewalk.spec.ts:65	s	e7795d2d6717	message(p: Page, row: number)
+-	check	repo-graph-stream-lanes.spec.ts:36	s	8cc3b6669961	check(node: Node): void
+-	expectAllRenderedRowsHaveLanes	repo-graph-stream-lanes.spec.ts:78	s	c8662b6b9d86	expectAllRenderedRowsHaveLanes(page: Page): Promise<void>
+-	boot	repo-graph-widths.spec.ts:18	s	86ec049812ac	boot(relaunch: Parameters<typeof restorePortGraph>[0]): Promise<Page>
+-	cells	repo-graph-widths.spec.ts:31	d	692657e3a39c	cells(page: Page); Left edges and widths of the four cells of row 0, in column order.
+-	handleCenter	repo-graph-widths.spec.ts:41	s	d6ebab426ff4	handleCenter(page: Page, name: string): Promise<number>
+-	expectLayoutConsistent	repo-graph-widths.spec.ts:48	d	8947ae23f367	expectLayoutConsistent(page: Page): Promise<void>; The grid re-lays out on an rAF, then handles follow in a Vue flush; p
+-	assertLayoutConsistent	repo-graph-widths.spec.ts:54	s	f9d2e49b7786	assertLayoutConsistent(page: Page): Promise<void>
+-	drag	repo-graph-widths.spec.ts:72	s	61dcf5e1395b	drag(page: Page, name: string, dx: number): Promise<void>
+-	repo	repo-last-active.spec.ts:8	d	24ed6e43878b	repo(n: number); Relaunch activates the repo that was active last, not the first restored one.
+-	graphTab	repo-last-active.spec.ts:20	s	38f509d0cae3	graphTab(r: { id: string }, order: number)
+-	row	repo-last-active.spec.ts:36	s	7cdfe992d45c	row(page: Page, r: { id: string })
+-	t	repo-order.spec.ts:13	d	012dd56c9cba	t(id: string); Top-level repos in the Git panel reorder by drag only; worktree rows stay in git order.
+-	record	repo-order.spec.ts:15	s	c087b2fdc6c8	record(id: string, name: string, order: number)
+-	orderOf	repo-order.spec.ts:47	s	e4f09a467909	orderOf(page: Page)
+-	dragAbove	repo-order.spec.ts:52	s	cf71b2432e37	dragAbove(page: Page, from: string, to: string): Promise<void>
+-	now	repo-resize.spec.ts:8	d	0083ce3fcb18	now(handle: Locator): Promise<number>; The git detail pane and commit grid columns resize through one ResizeHandle: drag
+-	dragBy	repo-resize.spec.ts:11	s	5f976b2fb6c2	dragBy(page: Page, handle: Locator, dx: number): Promise<void>
+-	reviewRow	repo-review-interaction.spec.ts:23	d	f0701b56addb	reviewRow(p: Page, sha = SHA_A); The review sidebar inside Space: row gestures, host-answered actions, the Files pane ch
+-	tabOfKind	repo-review-interaction.spec.ts:24	s	12bea00d887d	tabOfKind(p: Page, kind: string)
+-	base	repo-review-interaction.spec.ts:26	s	d061b6ee2672	base(name: string)
+-	box	repo-review-interaction.spec.ts:69	s	79b9ee7f2140	box(path: string)
+-	t	repo-script-picker.spec.ts:25	s	012dd56c9cba	t(id: string)
+-	file	repo-script-picker.spec.ts:28	s	f8aed9a0f6ed	file()
+-	saved	repo-script-picker.spec.ts:29	s	a20a9ed55753	saved()
+-	list	repo-script-picker.spec.ts:30	s	9c84a4235a84	list()
+-	form	repo-script-picker.spec.ts:31	s	fb1d7d39ea93	form(name: string)
+-	formCall	repo-script-picker.spec.ts:33	s	808cc68e9acf	formCall(name: string): ControlSnapshot
+-	open	repo-script-picker.spec.ts:39	s	8bd8f55a6245	open( relaunch: Parameters<typeof openPlan>[0], forms: string[], scripts: unknown = list(), extra: ControlSnapshot[] = [
+-	expectDraft	repo-script-picker.spec.ts:58	d	b41610720fd5	expectDraft(page: Page, text: string): Promise<void>; Waits until the draft holds `text`, so the next edit diffs against
+-	toForm	repo-script-picker.spec.ts:63	s	8c1fed93b354	toForm(page: Page)
+-	pickPrepare	repo-script-picker.spec.ts:65	s	c0074c6f8e9a	pickPrepare(page: Page): Promise<void>
+-	load	repo-script-picker.spec.ts:146	s	602db61db2ac	load(name: string)
+-	t	repo-services.spec.ts:21	s	012dd56c9cba	t(id: string)
+-	form	repo-services.spec.ts:24	s	2e86b3d249f5	form(name: string)
+-	scripts	repo-services.spec.ts:27	d	0dd591c05535	scripts(): ScriptsFx; The picker contract's scripts, renamed to the ones the services name.
+-	open	repo-services.spec.ts:73	s	0d8bc7f2651c	open( relaunch: Parameters<typeof openPlan>[0], extra: ControlSnapshot[] = [], first = one, )
+-	expectDraft	repo-services.spec.ts:106	s	6ce8eaa8b154	expectDraft(page: Page, text: string): Promise<void>
+-	cursorToLine2	repo-workspace.spec.ts:35	d	d66493b4a964	cursorToLine2(page: Page): Promise<void>; Cursor to line 2 whatever line the click landed on (files have at most 3 lines
+-	readFileSnap	repo-workspace.spec.ts:56	s	22891212b138	readFileSnap(path: string, text: string): ControlSnapshot
+-	blameDiffStream	repo-workspace.spec.ts:318	d	50d3c0712679	blameDiffStream(sides: readonly unknown[]); file.read answers the left side first.
+-	found	repo-workspace.spec.ts:329	s	e7a185a943fb	found(content: string)
+-	writes	repo-workspace.spec.ts:634	s	8dd3067b7a2c	writes()
+-	assertCentred	repo-workspace.spec.ts:854	s	94c891424177	assertCentred(tabLocator: import('@playwright/test').Locator)
+-	multiBranchResults	repo-workspace.spec.ts:883	s	794e3911f060	multiBranchResults(extraResults?: Record<string, unknown>): Record<string, unknown>
+-	bootMultiBranchGraph	repo-workspace.spec.ts:902	s	8ffa206ae9a2	bootMultiBranchGraph( page: import('@playwright/test').Page, extraResults?: Record<string, unknown>, preinstalled = fals
+-	messageCell	repo-workspace.spec.ts:920	s	f45eabfb4a0d	messageCell(page: import('@playwright/test').Page, row: number)
+-	rowOrder	repo-workspace.spec.ts:1061	s	884b477b00fd	rowOrder()
+-	expectNeutral	resize-handle-color.spec.ts:25	s	4d2b3b49c0d9	expectNeutral(color: string): void
+-	bg	resize-handle-color.spec.ts:31	s	152bd51bd088	bg(el: Locator)
+-	shadow	resize-handle-color.spec.ts:32	s	6472bc92a4a2	shadow(el: Locator)
+-	expectHoverAndDrag	resize-handle-color.spec.ts:34	s	932342f994b9	expectHoverAndDrag( page: Page, handle: Locator, read: (el: Locator) => Promise<string>, axis: 'x' | 'y', ): Promise<voi
+-	after	resize-handle-color.spec.ts:144	s	fbffe950d228	after(el: Locator)
+-	t	review-module-state.spec.ts:21	d	012dd56c9cba	t(id: string); The Git Review segment keeps filter, selection, expanded rows and scroll across a module round trip.
+-	host	review-module-state.spec.ts:22	s	f4950079dc64	host(p: Page)
+-	commitRows	review-module-state.spec.ts:23	s	f8eb2b84ea6c	commitRows(p: Page)
+-	filesTree	review-module-state.spec.ts:24	s	13b3b8952dae	filesTree(p: Page)
+-	firstRow	review-module-state.spec.ts:25	s	14909d9ab381	firstRow(p: Page)
+-	fileRow	review-module-state.spec.ts:26	s	7070bd099ade	fileRow(p: Page)
+-	toolbar	review-module-state.spec.ts:27	s	75b5045d4859	toolbar(p: Page)
+-	open	review-module-state.spec.ts:29	s	6a5383491fd3	open(relaunch: Parameters<typeof openReviewListing>[0]): Promise<Page>
+-	run	running-ops-db.spec.ts:20	s	5dad23a25335	run(state: string)
+-	opRecord	running-ops-status.spec.ts:8	d	addf7ea889f1	opRecord(overrides: Record<string, unknown>): Record<string, unknown>; Status bar running-ops widget.
+-	head	selection-colour.spec.ts:32	s	8710a9858b73	head(id: string)
+-	openGrid	selection-colour.spec.ts:76	s	5e1ab9c99104	openGrid(page: Page): Promise<void>
+-	env	selection-colour.spec.ts:143	s	da77707da64b	env(id: string, name: string, sortOrder: number, isActive: boolean)
+-	quit	session-restore.spec.ts:15	d	35f80d3e0cb6	quit(); The one dialog a restart opens for scripts, Docker containers and agents.
+-	dockerState	session-restore.spec.ts:19	s	00e0d8d6443d	dockerState()
+-	mixedArgs	session-restore.spec.ts:23	s	55192574f06b	mixedArgs()
+-	mixedResult	session-restore.spec.ts:28	s	3643887b3a26	mixedResult()
+-	partialResult	session-restore.spec.ts:32	s	00eec2a0f6c6	partialResult()
+-	full	session-restore.spec.ts:38	d	253878c9af09	full(): SessionRestoreState; Scripts and agents from the quit offer, Docker from the engine offer.
+-	withTerminalIds	session-restore.spec.ts:41	s	deac68fdce03	withTerminalIds(r: SessionRestoreResult): SessionRestoreResult
+-	plainScript	session-restore.spec.ts:57	s	2333da628341	plainScript(s: SessionRestoreState)
+-	base	session-restore.spec.ts:78	s	67578c73cac2	base(state: SessionRestoreState, claim = true)
+-	dialog	session-restore.spec.ts:91	s	8f1872245f93	dialog(page: Page)
+-	row	session-restore.spec.ts:92	s	c0aae8f7e266	row(page: Page, id: string)
+-	check	session-restore.spec.ts:94	s	bdea55aefea1	check(page: Page, id: string)
+-	option	session-restore.spec.ts:96	s	1b7cdf19ac97	option(page: Page, id: string)
+-	about	settings-about.spec.ts:10	d	a2d9695a0840	about(); UI half of appflow's TestAboutGitHubLink: the About pane in Settings.
+-	opened	settings-about.spec.ts:12	s	aaa1d8ce8c5c	opened()
+-	id	settings-about.spec.ts:14	s	68a267365947	id(s: string)
+-	snapshot	settings-about.spec.ts:16	s	28c59b184ed3	snapshot()
+-	openPane	settings-about.spec.ts:24	s	25d2d27fd894	openPane(page: Page): Promise<void>
+-	openClaudeCodePane	settings-agent-notify.spec.ts:11	s	ebcd54f1edd9	openClaudeCodePane(page: Page): Promise<void>
+-	sw	settings-agent-notify.spec.ts:16	s	2035af3b9bc5	sw(page: Page, suffix = '')
+-	mode	settings-agent-notify.spec.ts:83	s	bb260e73f461	mode(m: string)
+-	openedId	settings-agent-notify.spec.ts:88	s	398583b8dd5b	openedId()
+-	openPane	settings-capture.spec.ts:9	d	4f8fdfb6ea0c	openPane(page: Page): Promise<void>; UI half of captureflow's settings scenario: the Capture pane in Settings.
+-	id	settings-capture.spec.ts:14	s	68a267365947	id(s: string)
+-	t	settings-cli-tools.spec.ts:11	d	012dd56c9cba	t(id: string); The CLI tools settings pane.
+-	tools	settings-cli-tools.spec.ts:12	s	98f34823e94c	tools(key: string)
+-	openPane	settings-cli-tools.spec.ts:14	s	d0e24470c420	openPane( relaunch: (o: { control: ControlSnapshot[] }) => Promise<{ window: Page; control: { log(): { channel: string;
+-	azure	settings-cli-tools.spec.ts:59	s	7651d246dd48	azure(key: string)
+-	t	settings-file-types.spec.ts:12	d	012dd56c9cba	t(id: string); The File types settings pane.
+-	status	settings-file-types.spec.ts:23	s	e6fa5c49bf0f	status(key: string)
+-	groupOf	settings-file-types.spec.ts:26	s	a4eb8cf19cbd	groupOf(s: Status, ext: string)
+-	openPane	settings-file-types.spec.ts:32	s	5b24262af979	openPane( relaunch: (o: { control: ControlSnapshot[] }) => Promise<{ window: Page; control: { log(): { channel: string;
+-	promptList	settings-llm-prompts.spec.ts:82	s	718550a92746	promptList(...prompts: ContractJson[])
+-	openPrompts	settings-llm-prompts.spec.ts:89	s	ca4d018cfe8e	openPrompts(page: Page): Promise<void>
+-	previewOf	settings-llm-prompts.spec.ts:94	s	25c921e119af	previewOf(id: string, text: string | undefined, response: unknown)
+-	dbRecord	settings-ops-merged.spec.ts:37	s	03df4ab38f50	dbRecord(id: string, connectionId: string, command: string)
+-	tracking	settings-updates.spec.ts:11	s	793dcb91bd62	tracking()
+-	id	settings-updates.spec.ts:13	s	68a267365947	id(s: string)
+-	openPane	settings-updates.spec.ts:15	s	7b627d324195	openPane(page: Page): Promise<void>
+-	chip	shortcut-hints.spec.ts:76	s	aa6f72bec493	chip(id: string)
+-	itemChip	shortcut-hints.spec.ts:77	s	e19f5841e6e9	itemChip(itemId: string)

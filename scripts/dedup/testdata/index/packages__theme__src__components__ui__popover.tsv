@@ -1,0 +1,25 @@
+# dir packages/theme/src/components/ui/popover
+#f Popover.vue 88f94ec19518
+#f PopoverAnchor.vue 442a8ee75cec
+#f PopoverBar.vue 13e90452c1fe
+#f PopoverBody.vue b5437609b649
+#f PopoverContent.vue 357259b2ee77
+#f PopoverDescription.vue 8b9b64985ce5
+#f PopoverFooter.vue 34384207895d
+#f PopoverHeader.vue 84b7c505233a
+#f PopoverList.vue b9800426b063
+#f PopoverTitle.vue f2fd27e4a1f7
+#f PopoverTrigger.vue a89f7e557f6b
+#f index.ts e3bfddd8add6
+-	Popover	Popover.vue:1	s	8ffe1110a25a	component Popover
+-	PopoverAnchor	PopoverAnchor.vue:1	s	bcb9dc44ce6e	component PopoverAnchor
+-	PopoverBar	PopoverBar.vue:1	s	540ee4ef8b80	component PopoverBar
+-	PopoverBody	PopoverBody.vue:1	s	7b02ea3c7605	component PopoverBody
+-	PopoverContent	PopoverContent.vue:1	s	c7d9f99930dd	component PopoverContent
+-	onOpenAutoFocus	PopoverContent.vue:35	d	0eb4c3deb051	onOpenAutoFocus(event: Event): void; Same rule as DialogContent: a destructive popover opens with focus on `data-dialog-
+-	PopoverDescription	PopoverDescription.vue:1	s	491ab1c358d6	component PopoverDescription
+-	PopoverFooter	PopoverFooter.vue:1	s	dc8adc2cf410	component PopoverFooter
+-	PopoverHeader	PopoverHeader.vue:1	s	c644ac6ef2de	component PopoverHeader
+-	PopoverList	PopoverList.vue:1	s	7bee6b403e6b	component PopoverList
+-	PopoverTitle	PopoverTitle.vue:1	s	93c868366380	component PopoverTitle
+-	PopoverTrigger	PopoverTrigger.vue:1	s	9baf8c0eccf5	component PopoverTrigger

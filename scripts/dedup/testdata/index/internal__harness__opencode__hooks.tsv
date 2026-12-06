@@ -1,0 +1,8 @@
+# dir internal/harness/opencode/hooks
+#f server.go f5c877e48a50
+-	New	server.go:65	d	67716d67826e	New(opts harness.HookOptions) (*Server, error); New writes the plugin and the config dir's opencode.json loading it, bin
+-	Status	server.go:88	s	7398191e50a4	Status() harness.HookStatus
+-	Compose	server.go:94	d	5231f97b7262	Compose(terminalID, _, command string, _ []string) (string, []string); The env carries the token: never return it from a
+-	Close	server.go:103	s	aaf4241a3e39	Close() error
+-	handleHook	server.go:119	d	c8386fd59d91	handleHook(w http.ResponseWriter, r *http.Request); handleHook checks the token, then the terminal header, then reads th
+-	truncate	server.go:153	s	e66ed9fef64b	truncate(s string) string

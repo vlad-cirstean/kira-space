@@ -1,0 +1,17 @@
+# dir internal/releaseline
+#f index.go 539db74519b4
+#f index_test.go 8c2c2ea8a7ac
+#f releaseline.go 5c19f5a1b195
+#f releaseline_test.go f804c2417de5
+-	DecodeReleases	index.go:30	d	30df8789c09e	DecodeReleases(data []byte) ([]Release, error); DecodeReleases accepts an array of pages (`gh api --paginate --slurp`),
+-	FormatIndex	index.go:56	d	87cc2767e51a	FormatIndex(rels []Release, asset, publish string) (string, error); Every candidate needs a sha256 digest on asset; one
+-	ParseIndex	index.go:104	d	def5544a8b02	ParseIndex(r io.Reader) ([]Release, error); ParseIndex is the strict inverse of FormatIndex; one malformed line rejects
+-	TestFormatIndex	index_test.go:21	s	1e949c4cbc0a	TestFormatIndex(t *testing.T)
+-	TestParseIndex	index_test.go:74	s	4670ceca3605	TestParseIndex(t *testing.T)
+-	TestIndexGolden	index_test.go:131	d	d11b90b75038	TestIndexGolden(t *testing.T); TestIndexGolden pins every next_step.json case's index text in testdata/next_step_index.j
+-	Version	releaseline.go:30	d	8b19d72acdb3	Version(tag string) (string, bool); Version returns tag's canonical form (vX.Y.Z), or false for a non-release tag (no v
+-	HasAsset	releaseline.go:40	s	c2a2ae10ef1c	HasAsset(r Release, name string) bool
+-	Eligible	releaseline.go:50	d	e76810f0fe79	Eligible(r Release, asset string) bool; Updater and retention both use it, so they never disagree on which releases are
+-	Lines	releaseline.go:61	d	dcc3a9f6deef	Lines(rels []Release, eligible func(Release) bool) []Line; Lines groups releases that pass eligible (with a plain versio
+-	NextStep	releaseline.go:90	d	07a0ca8e806d	NextStep(current string, rels []Release, asset string) Step; The target is always strictly newer than current, so a down
+-	TestNextStep	releaseline_test.go:13	d	270896cf2952	TestNextStep(t *testing.T); testdata/next_step.json is the one table of stepping cases.

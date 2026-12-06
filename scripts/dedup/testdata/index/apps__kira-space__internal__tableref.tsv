@@ -1,0 +1,32 @@
+# dir apps/kira-space/internal/tableref
+#f tableref.go ee7016c260dc
+#f tableref_test.go b1ff73bb5b3d
+-	Levels	tableref.go:19	d	fd7d555ab5b0	Levels(kind string) int; Levels is how many parts an entry has for kind: 3 postgres; 2 mysql, mariadb, clickhouse, mongo
+-	Applies	tableref.go:31	s	5762af67a1db	Applies(kind string) bool
+-	parts	tableref.go:33	s	832666bd852f	parts(kind string) []string
+-	fromParts	tableref.go:45	s	a0133b8c455d	fromParts(kind string, p []string) Ref
+-	needsQuote	tableref.go:55	s	5856d5fe42ab	needsQuote(seg string) bool
+-	quote	tableref.go:59	s	496ff6285a3e	quote(seg string) string
+-	Format	tableref.go:67	d	5827ec19dcc9	Format(kind string, r Ref) string; Format writes the canonical entry, quoting only where Parse needs it.
+-	scanQuoted	tableref.go:76	d	2bf5c3fd0f1d	scanQuoted(rs []rune, i int) (string, int, error); scanQuoted reads a quoted segment from its opening quote; returns the
+-	scanBare	tableref.go:100	d	5bbceba43548	scanBare(rs []rune, i int) (string, int, error); scanBare reads an unquoted segment up to the next '.'; returns the text
+-	Parse	tableref.go:116	d	2d3682fdc204	Parse(kind, entry string) (Ref, error); Parse reads one entry; quoted segments may hold '.', doubled '"' and spaces.
+-	splitParts	tableref.go:131	s	57450d8ee680	splitParts(entry string) ([]string, error)
+-	FormatColumn	tableref.go:160	s	15ecec44159a	FormatColumn(kind string, c ColumnRef) string
+-	ParseColumn	tableref.go:168	s	77c98b2c31b3	ParseColumn(kind, entry string) (ColumnRef, error)
+-	ColumnKey	tableref.go:183	s	6e88e0a1c7f3	ColumnKey(kind string, c ColumnRef) string
+-	asciiLower	tableref.go:191	s	c44153b7334d	asciiLower(s string) string
+-	Key	tableref.go:200	s	2c3470472cbd	Key(kind string, r Ref) string
+-	nameKey	tableref.go:208	s	66a0bf2584a9	nameKey(kind, name string) string
+-	NewSet	tableref.go:224	d	7ec7315a4bed	NewSet(kind string, entries []string) (*Set, error); NewSet parses entries; nil means all (returns nil, nil), an empty n
+-	Allows	tableref.go:246	s	caaf2ef67a50	Allows(r Ref) bool
+-	AllowsName	tableref.go:254	d	0f26edaa6848	AllowsName(name string) bool; AllowsName reports whether any entry has this name part; a nil set allows all.
+-	Entries	tableref.go:261	s	26a605aad741	Entries() []string
+-	IsRelationKind	tableref.go:270	s	db6878336a54	IsRelationKind(nodeKind string) bool
+-	FromPath	tableref.go:273	d	400058308ecc	FromPath(kind string, segs []model.PathSegment) (r Ref, ok bool); FromPath maps a tree path to the relation it is or sit
+-	TestParseFormatRoundTrip	tableref_test.go:9	s	cbc66b8b902f	TestParseFormatRoundTrip(t *testing.T)
+-	TestParseRejects	tableref_test.go:31	s	142d145edb9d	TestParseRejects(t *testing.T)
+-	TestKeyFoldsOnlyForSQLite	tableref_test.go:50	s	4ba2ffd951be	TestKeyFoldsOnlyForSQLite(t *testing.T)
+-	TestNewSetNilAndEmpty	tableref_test.go:65	s	8b741b878180	TestNewSetNilAndEmpty(t *testing.T)
+-	TestFromPath	tableref_test.go:78	s	9579a81b052c	TestFromPath(t *testing.T)
+-	TestColumnEntries	tableref_test.go:111	s	821b56f94c4d	TestColumnEntries(t *testing.T)

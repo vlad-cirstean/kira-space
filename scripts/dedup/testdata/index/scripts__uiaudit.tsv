@@ -1,0 +1,125 @@
+# dir scripts/uiaudit
+#f classes.ts b61348d44867
+#f cluster.spec.ts 717c138d22e8
+#f cluster.ts 321a696716e9
+#f display.ts fe44f8a138ef
+#f files.ts e72da39fbccc
+#f libraries.ts 14359bae837d
+#f modules.ts 20e4b4a86819
+#f nearmiss.ts a92a6e57c75b
+#f report.ts 88e70faa42cd
+#f run.ts b66712253c13
+#f scripts.ts 2e5971fa69bb
+#f sfc.ts d2766f8e4241
+#f templates.ts 18f9ec3323cf
+#f vocabulary.ts 1d4115674382
+-	literalValue	classes.ts:25	s	0b6963faa604	literalValue(n: ts.Node): string | undefined
+-	literalsUnder	classes.ts:31	d	fb80bd0bb25d	literalsUnder(root: ts.Node, keys: boolean): { text: string; node: ts.Node }[]; String literals under a node: values, pl
+-	calleeName	classes.ts:43	s	70541c4d0a2c	calleeName(call: ts.CallExpression): string
+-	collectFromCode	classes.ts:47	s	5eccb9d5d9b2	collectFromCode( file: SourceFile, sf: ts.SourceFile, lineOf: (n: ts.Node) => number, occ: Occurrence[], classBinding: b
+-	push	classes.ts:54	s	0bed135391b8	push(text: string, node: ts.Node): void
+-	walk	classes.ts:68	s	fff165ebb4b2	walk(n: ts.Node): void
+-	collect	classes.ts:90	s	133f458900f5	collect(files: SourceFile[]): Occurrence[]
+-	sharedConstants	classes.ts:129	d	0f53c49e4f1b	sharedConstants(): SharedConstant[]; Shared class constants: exported strings of theme `lib/*.ts` (frames, rowVariants)
+-	exactClusters	classes.ts:159	s	6b258d6b545e	exactClusters(occ: Occurrence[]): Cluster[]
+-	nearClusterList	classes.ts:183	s	d5cbb0ec96d2	nearClusterList(occ: Occurrence[]): Cluster[]
+-	sharedConstantClusters	classes.ts:214	s	83b18e90f34c	sharedConstantClusters(occ: Occurrence[], consts: SharedConstant[]): Cluster[]
+-	runClasses	classes.ts:239	s	4748c7753af1	runClasses(): ChannelResult
+-	toks	cluster.spec.ts:11	s	3c7dbafd1826	toks(prefix: string, n: number): string[]
+-	normaliseClasses	cluster.ts:18	d	019d6e09eb70	normaliseClasses(raw: string): string[]; Class tokens as the app renders them: `cn` conflict folding, deduped, sorted.
+-	jaccard	cluster.ts:27	s	94912b485d32	jaccard(a: readonly string[], b: readonly string[]): number
+-	stableKey	cluster.ts:37	d	ea2cf5ea1232	stableKey(signature: string): string; First 10 hex of the sha1 of an already normalised signature.
+-	nearPairs	cluster.ts:45	d	9d68117caf94	nearPairs( items: readonly { tokens: readonly string[] }[], threshold: number, ): [number, number][]; All index pairs wi
+-	components	cluster.ts:86	d	590b451ecc20	components(size: number, pairs: readonly [number, number][]): number[][]; Connected components of the pair graph, single
+-	find	cluster.ts:88	s	f6a8640a7a95	find(x: number): number
+-	nearClusters	cluster.ts:114	d	80b091ed44bf	nearClusters( items: readonly { tokens: readonly string[] }[], threshold: number, minTokens = 1, ): number[][]; Near clu
+-	qualifiesSubtree	cluster.ts:131	d	eeb015a9d684	qualifiesSubtree(elementCount: number): boolean; A subtree is hashed only from the element-count floor up.
+-	classify	display.ts:33	s	7dfaa4933ced	classify(text: string, fallback: Kind): Kind
+-	numberValue	display.ts:67	s	06f976dd2202	numberValue(n: ts.Node | undefined): number | undefined
+-	stringValue	display.ts:71	s	0399f9608f4d	stringValue(n: ts.Node | undefined): string | undefined
+-	intlHit	display.ts:80	s	32d59a6927de	intlHit(n: ts.Node): Found | undefined
+-	methodHit	display.ts:95	s	bb8b0dd9087a	methodHit(n: ts.CallExpression, sf: ts.SourceFile): Found | undefined
+-	byteMathHit	display.ts:132	s	01606fc1ed42	byteMathHit(n: ts.Node): Found | undefined
+-	unitHits	display.ts:142	s	b4c82d66b88d	unitHits(n: ts.Node, sf: ts.SourceFile): Found[]
+-	literalHits	display.ts:157	s	a84b31c847a3	literalHits(n: ts.Node): Found[]
+-	hitsIn	display.ts:168	s	f1e088969b3c	hitsIn(p: ParsedCode): Hit[]
+-	isFallbackBranch	display.ts:183	s	cd2e37cd20bc	isFallbackBranch(n: ts.Node): boolean
+-	fileHits	display.ts:195	s	dbddd94d92e9	fileHits(f: SourceFile): Hit[]
+-	runDisplay	display.ts:204	s	2b34a0d2f8bd	runDisplay(): ChannelResult
+-	scanDirs	files.ts:18	d	d9cf32c33478	scanDirs(): string[]; `DIRS` and `CORE_DIRS` of check-ui-primitives.sh: the guard script stays the one list.
+-	isScanned	files.ts:37	s	8fe146b14b1f	isScanned(rel: string): boolean
+-	walk	files.ts:41	s	68680310488f	walk(dir: string, out: string[]): void
+-	loadFiles	files.ts:54	s	0ce3cd5d6aaa	loadFiles(): SourceFile[]
+-	callPattern	libraries.ts:27	s	d111d24cd2e4	callPattern( n: ts.CallExpression, sf: ts.SourceFile, hasClear: boolean, ): string | undefined
+-	globalPattern	libraries.ts:45	s	c4c3201d32a4	globalPattern(n: ts.Node, sf: ts.SourceFile): string | undefined
+-	moduleStateHits	libraries.ts:59	s	4c01614144d3	moduleStateHits(p: ParsedCode): Hit[]
+-	codeHits	libraries.ts:78	s	12f6570eb10c	codeHits(p: ParsedCode, file: SourceFile): Hit[]
+-	queryStateHits	libraries.ts:93	d	3b67e364affe	queryStateHits(file: SourceFile): Hit[]; Loading or error ref in a script that awaits calls: a hand-rolled query state.
+-	templateHits	libraries.ts:117	s	291ab20b27fd	templateHits(file: SourceFile): Hit[]
+-	commentFor	libraries.ts:146	d	8da56292960c	commentFor(file: SourceFile, line: number): string | undefined; The comment run directly above a line, or trailing on it
+-	runLibraries	libraries.ts:166	s	d32ee11939ad	runLibraries(): ChannelResult
+-	segment	modules.ts:14	s	f6e5f666ac6b	segment(parts: string[], i: number): string
+-	studioModule	modules.ts:18	s	555c1626812f	studioModule(parts: string[]): string
+-	adeModule	modules.ts:25	s	527a80061626	adeModule(parts: string[]): string
+-	appSrcModule	modules.ts:30	s	85ef35edd249	appSrcModule(parts: string[]): string
+-	moduleOf	modules.ts:39	d	b0f82b98f612	moduleOf(rel: string): string; Module of a repo-relative path: the first path segment that names an area.
+-	isSharedHome	nearmiss.ts:13	s	770ad53d2103	isSharedHome(path: string): boolean
+-	memberNames	nearmiss.ts:22	s	d2d4a92e75a0	memberNames(members: ts.NodeArray<ts.TypeElement>): string[]
+-	emitNames	nearmiss.ts:32	s	636325896be6	emitNames(members: ts.NodeArray<ts.TypeElement>): string[]
+-	literalMembers	nearmiss.ts:47	s	14cdb07687b3	literalMembers( members: ts.NodeArray<ts.TypeElement> | undefined, emits: boolean, ): string[]
+-	runtimeNames	nearmiss.ts:55	s	c6689bb509e5	runtimeNames(arg: ts.Expression | undefined): string[]
+-	declaredShapes	nearmiss.ts:66	d	87a50f9b2410	declaredShapes(sf: ts.SourceFile): Map<string, ts.NodeArray<ts.TypeElement>>; Interface and type-literal member lists of
+-	componentApi	nearmiss.ts:78	d	e260d5d190bf	componentApi(file: SourceFile): ComponentApi; Prop and emit names a component declares through `defineProps` and `define
+-	baseName	nearmiss.ts:100	s	c29f61f6d05a	baseName(path: string): string
+-	treeMatch	nearmiss.ts:105	d	8a3c25078dc2	treeMatch(a: TNode, b: TNode): number | undefined; Whole-subtree match when both roots hold enough elements, root-only o
+-	propsOverlap	nearmiss.ts:117	s	40a270222b88	propsOverlap(a: string[], b: string[]): { shared: string[]; ratio: number } | undefined
+-	nearMissClusters	nearmiss.ts:125	s	d34175b09d59	nearMissClusters(files: SourceFile[]): Cluster[]
+-	collisionClusters	nearmiss.ts:169	s	faf2e4ede39b	collisionClusters(files: SourceFile[]): Cluster[]
+-	runNearMiss	nearmiss.ts:194	s	0d4299206adf	runNearMiss(): ChannelResult
+-	moduleSet	report.ts:24	s	7e5470ce5881	moduleSet(c: Cluster): string[]
+-	sortClusters	report.ts:29	d	a1f5fa5fc74a	sortClusters(clusters: Cluster[]): Cluster[]; Module spread first, then site count, then key for a stable order.
+-	renderChannel	report.ts:38	s	3cbc6cef66c7	renderChannel(r: ChannelResult): string
+-	renderReport	report.ts:63	s	39a2d3fdf793	renderReport( results: ChannelResult[], meta: { files: number; vue: number; ts: number }, ): string
+-	arg	run.ts:27	s	e13093bf5e64	arg(name: string): string | undefined
+-	resolveName	scripts.ts:19	d	6ba1397f1ea3	resolveName(name: string): string | undefined; jscpd names a file relative to the scanned root's parent (`apps/` or `pac
+-	cloneClusters	scripts.ts:27	s	1db4f9d4fefa	cloneClusters(): Cluster[]
+-	shapeOf	scripts.ts:92	d	b6ad1a434fe7	shapeOf(file: SourceFile): Shape | undefined; One component: state refs, a watch or computed, and calls into the bridge.
+-	shapeClusters	scripts.ts:131	s	611245c4c9ba	shapeClusters(files: SourceFile[]): Cluster[]
+-	runScripts	scripts.ts:157	s	396f2e84f000	runScripts(): ChannelResult
+-	childElements	sfc.ts:15	d	72e9bcdb1025	childElements(node: { children?: unknown[] }): ElementNode[]; Child elements of a node, looking through `v-if` and `v-fo
+-	visit	sfc.ts:17	s	7ad78469cb06	visit(n: WalkNode): void
+-	templateRoot	sfc.ts:36	s	8b61d546f46d	templateRoot(file: SourceFile): RootNode | null
+-	walkElements	sfc.ts:41	s	51c9d3094440	walkElements( file: SourceFile, fn: (el: ElementNode, parent: ElementNode | null) => void, ): void
+-	go	sfc.ts:47	s	7aac054a1b8e	go(n: { children?: unknown[] }, parent: ElementNode | null): void
+-	staticAttr	sfc.ts:56	s	b1f210bf422e	staticAttr(el: ElementNode, name: string): AttributeNode | undefined
+-	directives	sfc.ts:62	s	4e0b458b703c	directives(el: ElementNode): DirectiveNode[]
+-	directiveName	sfc.ts:66	s	98c18170cc61	directiveName(d: DirectiveNode): string
+-	templateExpressions	sfc.ts:72	d	ee2f132e9327	templateExpressions( file: SourceFile, ): { code: string; line: number; raw: boolean; directive?: string; el?: ElementNo
+-	visit	sfc.ts:79	s	a79ead00ce4f	visit(n: WalkNode): void
+-	scriptBlocks	sfc.ts:121	d	f3f1ae076749	scriptBlocks(file: SourceFile): ParsedCode[]; A script block, as TS AST with file-relative line numbers.
+-	parseExpression	sfc.ts:142	d	12f4ed281137	parseExpression(e: { code: string; line: number; raw: boolean }): ParsedCode; A template expression as TS AST, wrapped i
+-	visit	sfc.ts:151	s	0293fb1576fd	visit(node: ts.Node, fn: (n: ts.Node) => void): void
+-	textOf	sfc.ts:157	d	9cf0da60eb62	textOf(node: ts.Node, sf: ts.SourceFile): string; Source text of a callee or receiver, trimmed to one line.
+-	scriptText	sfc.ts:162	d	030683435d71	scriptText(file: SourceFile): string; The script text a file's code lives in (all blocks), for coarse presence checks.
+-	elementSignature	templates.ts:32	d	d9bdd73005d7	elementSignature(el: ElementNode): { classes: string[]; props: string[] }; Normalised signature of one element: tag, sor
+-	build	templates.ts:53	s	92c6d2574de4	build(file: SourceFile, el: ElementNode, parent: TNode | null, out: TNode[]): Built
+-	templateNodes	templates.ts:84	d	4384e15276d5	templateNodes(): { nodes: TNode[]; roots: Map<string, TNode> }; Every element node of every template, plus each file's r
+-	toSite	templates.ts:102	s	ee726aaebb2f	toSite(n: TNode)
+-	exactClusters	templates.ts:106	s	74df4cf488b2	exactClusters(big: TNode[]): Cluster[]
+-	repeated	templates.ts:113	s	59775e640ce7	repeated(h: string): TNode[] | undefined
+-	nearClustersOf	templates.ts:137	s	10e9cfc897ed	nearClustersOf(big: TNode[], exact: Cluster[]): Cluster[]
+-	runTemplates	templates.ts:192	s	6e93d63ce6dc	runTemplates(): ChannelResult
+-	conceptFromKey	vocabulary.ts:45	d	aeb0e42403bc	conceptFromKey(key: string): string; Concept of an icon: the catalog key next to it, generic trailing segments dropped.
+-	keyIn	vocabulary.ts:50	s	5fd81539ea28	keyIn(el: ElementNode): string | undefined
+-	resolveGlyph	vocabulary.ts:66	s	65ff82f04382	resolveGlyph(expr: string): { glyph: string; literal: boolean } | undefined
+-	iconAttrs	vocabulary.ts:84	d	394e9e5f042f	iconAttrs(el: ElementNode): IconAttr[]; `icon` props, and `name` on CodiconIcon, static or bound.
+-	wanted	vocabulary.ts:86	s	179e9ac64dbc	wanted(name: string): boolean
+-	nearbyKey	vocabulary.ts:107	d	c4a68fb3c27a	nearbyKey(el: ElementNode, up: ElementNode[]): string | undefined; Catalog key of the label on the element or its two ne
+-	templateIconUses	vocabulary.ts:115	s	93c4ebf60f81	templateIconUses(file: SourceFile): IconUse[]
+-	go	vocabulary.ts:119	s	c572987cd558	go(el: ElementNode, up: ElementNode[]): void
+-	scriptIconUses	vocabulary.ts:137	s	1ec29a52a52b	scriptIconUses(file: SourceFile): IconUse[]
+-	iconClusters	vocabulary.ts:170	s	a2f8cdcbbf2b	iconClusters(uses: IconUse[]): Cluster[]
+-	flatten	vocabulary.ts:228	s	9a70b331bb1b	flatten(o: unknown, prefix: string, out: Map<string, string>): void
+-	catalogClusters	vocabulary.ts:249	s	2256a19c6a96	catalogClusters(): Cluster[]
+-	site	vocabulary.ts:252	s	4c7b5002351f	site(key: string): Site
+-	runVocabulary	vocabulary.ts:301	s	15c355d4f87d	runVocabulary(): ChannelResult

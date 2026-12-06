@@ -1,0 +1,3 @@
+# dir apps/kira-space/internal
+#f layering_test.go 223e83facee1
+-	TestDomainPackagesDoNotImportBridge	layering_test.go:31	d	1c4714aae6b6	TestDomainPackagesDoNotImportBridge(t *testing.T); adewire is a pure wire-type leaf the v2 ADE engine returns directly,

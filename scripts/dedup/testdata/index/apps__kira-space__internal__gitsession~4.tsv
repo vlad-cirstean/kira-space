@@ -1,0 +1,16 @@
+# dir apps/kira-space/internal/gitsession
+#f worktree_state.go 282816cdbe9a
+#f worktree_test.go 903c3aeac565
+-	runInDirAllowing	worktree_state.go:127	d	4529e9bcb4c1	runInDirAllowing(ctx context.Context, dir string, args []string, ok ...int) (gitclient.Result, error); runInDirAllowing
+-	WorktreeHead	worktree_state.go:146	d	40dcd9a36c6b	WorktreeHead(ctx context.Context, path string) (ref, tip string, err error); WorktreeHead returns the full ref HEAD poin
+-	WorktreeUpstreamTip	worktree_state.go:165	d	a76e68f3adff	WorktreeUpstreamTip(ctx context.Context, path string) (string, error); WorktreeUpstreamTip returns the upstream commit o
+-	newWorktreeTestEntry	worktree_test.go:11	d	54e296aabfa6	newWorktreeTestEntry(t *testing.T, repoDir string) *RepoEntry; newWorktreeTestEntry opens repoDir like newQueriesTestEnt
+-	initWorktreeTestRepo	worktree_test.go:18	d	d6419e2ff528	initWorktreeTestRepo(t *testing.T) string; initWorktreeTestRepo builds a one-commit repo on "main".
+-	TestWorktrees_MainAndLinked	worktree_test.go:30	s	7f1741e627f9	TestWorktrees_MainAndLinked(t *testing.T)
+-	TestWorktreeAddPreflight_Clean	worktree_test.go:56	s	09a3e1a28a55	TestWorktreeAddPreflight_Clean(t *testing.T)
+-	TestWorktreeAddPreflight_BranchCheckedOutElsewhere	worktree_test.go:72	s	3781ae988ffa	TestWorktreeAddPreflight_BranchCheckedOutElsewhere(t *testing.T)
+-	TestWorktreeRemovePreflight_MainAndCurrentBlocked	worktree_test.go:91	s	a2d3a7b8b849	TestWorktreeRemovePreflight_MainAndCurrentBlocked(t *testing.T)
+-	TestRunOp_WorktreeRemove_DirtyRequiresConfirmation	worktree_test.go:112	s	2f2d5b5d5376	TestRunOp_WorktreeRemove_DirtyRequiresConfirmation(t *testing.T)
+-	TestRunOp_WorktreeRemove_MainWorktreeBlocked	worktree_test.go:186	s	353445cd42e8	TestRunOp_WorktreeRemove_MainWorktreeBlocked(t *testing.T)
+-	TestRunOp_WorktreeAdd_NewBranch	worktree_test.go:200	s	3a034e6bbb6e	TestRunOp_WorktreeAdd_NewBranch(t *testing.T)
+-	TestRunOp_WorktreeAdd_BlockedNeverSpawns	worktree_test.go:227	d	008964060204	TestRunOp_WorktreeAdd_BlockedNeverSpawns(t *testing.T); TestRunOp_WorktreeAdd_BlockedNeverSpawns: a blocked preflight ne

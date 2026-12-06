@@ -1,0 +1,26 @@
+# dir packages/workbench/src/prompts
+#f PromptHost.vue 11cffa46c2e6
+#f PromptsToast.vue 69a5e1ebf88c
+#f QuitPrompt.vue 6f4ca3aa38b9
+#f UpdatePrompt.vue 3fd6ab8d54a8
+#f promptsQueries.ts 1c39e08e8129
+-	PromptHost	PromptHost.vue:1	s	69dbfe8bbdb5	component PromptHost
+-	PromptsToast	PromptsToast.vue:1	s	0f2252b3cbd1	component PromptsToast
+-	QuitPrompt	QuitPrompt.vue:1	s	a3b5586c6d6a	component QuitPrompt
+-	UpdatePrompt	UpdatePrompt.vue:1	s	712740a9314f	component UpdatePrompt
+-	promptsList	promptsQueries.ts:12	s	1b989ae8fb42	promptsList(): Promise<RoutedPrompt[]>
+-	promptsClaim	promptsQueries.ts:13	s	4cd2a5928762	promptsClaim(id: string): Promise<void>
+-	quitStatus	promptsQueries.ts:14	s	156f82ba661a	quitStatus(): Promise<QuitStatus>
+-	quitConfirm	promptsQueries.ts:15	s	61e3403fb125	quitConfirm(): Promise<void>
+-	quitCancel	promptsQueries.ts:16	s	61e3403fb125	quitCancel(): Promise<void>
+-	onPromptsChanged	promptsQueries.ts:17	s	a23e4a3caa4e	onPromptsChanged(cb: (prompts: RoutedPrompt[]) => void): () => void
+-	onPromptsReveal	promptsQueries.ts:18	s	0a722591b00f	onPromptsReveal(cb: (event: { id: string }) => void): () => void
+-	usePromptsControl	promptsQueries.ts:23	s	f03b0f05ac87	usePromptsControl(): PromptsControl
+-	usePrompts	promptsQueries.ts:32	d	5e54f3f1a0f8	usePrompts(); Every open prompt with its target window.
+-	releaseFn	promptsQueries.ts:63	s	d2678fe9228c	releaseFn()
+-	onRelease	promptsQueries.ts:65	s	41dcaa7236fa	onRelease(fn: () => void): void
+-	release	promptsQueries.ts:69	s	d37f58d54107	release(): void
+-	hide	promptsQueries.ts:73	s	bf0285dff2a8	hide(id: string): void
+-	reveal	promptsQueries.ts:78	s	22ac9b3c36a6	reveal(id: string): void
+-	prune	promptsQueries.ts:83	s	88f9f99c921e	prune(live: string[]): void
+-	useClaimPrompt	promptsQueries.ts:92	d	f27093b6ff94	useClaimPrompt(); Moves a prompt here and shows it, even after Escape hid it.

@@ -1,0 +1,7 @@
+# dir apps/kira-space/frontend/src/ade/v2/agents
+#f AdeAgentsPage.vue db3067f205d2
+#f useAgentFileEditor.ts 4566718976c1
+-	AdeAgentsPage	AdeAgentsPage.vue:1	s	4daf80950a27	component AdeAgentsPage
+-	useAgentFileEditor	useAgentFileEditor.ts:18	d	363eaa7c40aa	useAgentFileEditor( query: { data: Ref<V | undefined>; refetch: () => Promise<{ data: V | undefined }> }, save: { mutate
+-	saveNow	useAgentFileEditor.ts:45	s	c0900bf634b3	saveNow(): Promise<void>
+-	onInput	useAgentFileEditor.ts:49	s	d881ae4fbebf	onInput(v: string | number): void

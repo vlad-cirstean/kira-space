@@ -1,0 +1,9 @@
+# dir apps/kira-space/frontend/src/shortcuts
+#f appCommands.ts 8265775b1de1
+#f moduleActions.ts 5a1c7b729456
+focus.tab-strip.next	nextTab	appCommands.ts:6	F	34929ad82e0e	Activates the next tab via the tabs store
+focus.tab-strip.previous	prevTab	appCommands.ts:7	F	c93e9e2dc02d	Activates the previous tab via the tabs store
+close.tab-strip.active	closeTab	appCommands.ts:8	F	c44fcec90b02	Closes the active tab via the tabs store
+build.list.palette-commands	appPaletteCommands	appCommands.ts:12	F	3611bd9a4c9d	Returns a getter yielding studio palette commands only in API mode of the main window
+open.panel.new-script	newScript	moduleActions.ts:14	F	0783518127f3	Shows the project panel if hidden and requests a new script or smart script
+dispatch.shortcut.module-action	runModuleAction	moduleActions.ts:49	F	659163b66bca	Runs the handler the active module maps to a global chord, no-op when unmapped

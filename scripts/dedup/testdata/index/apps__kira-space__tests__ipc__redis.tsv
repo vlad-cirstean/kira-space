@@ -1,0 +1,6 @@
+# dir apps/kira-space/tests/ipc/redis
+#f redis.fixture.ts 7ea6681108f1
+#f redis.frontend.spec.ts 6526fb00065e
+-	nodePathByName	redis.frontend.spec.ts:16	d	8801d34f40f7	nodePathByName(name: string): string; Every path comes from the fixture's captured tree.ts:children() responses, never h
+-	setup	redis.frontend.spec.ts:37	s	aff94a95ef39	setup(relaunch: Relaunch): Promise<Page>
+-	openLeaf	redis.frontend.spec.ts:50	s	7ceb371e20c0	openLeaf(row: Locator): Promise<void>

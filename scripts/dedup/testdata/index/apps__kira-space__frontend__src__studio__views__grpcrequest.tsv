@@ -1,0 +1,62 @@
+# dir apps/kira-space/frontend/src/studio/views/grpcrequest
+#f CallHistoryList.vue e96c21865159
+#f GrpcMetadataTable.vue b3073b96ec89
+#f GrpcRequestView.vue 5c6ec6bc9f9b
+#f ResponsePane.vue 022bad2c1df6
+#f SchemaBrowser.vue 55d8d718a98c
+#f history.ts cc636fd44033
+#f resolve.ts d23f3c656a5e
+#f schemaQuery.ts 463b6b3c2e99
+#f state.ts d0ebba5159b3
+-	CallHistoryList	CallHistoryList.vue:1	s	2dcdd013e0ef	component CallHistoryList
+-	onRowClick	CallHistoryList.vue:67	s	53b9281d55a4	onRowClick(id: string): void
+-	onRowKeydown	CallHistoryList.vue:73	d	e8540d9d1d25	onRowKeydown(e: KeyboardEvent, id: string): void; List navigation claims Enter and arrows; Space mirrors a click.
+-	onDelete	CallHistoryList.vue:89	s	bb814b2055d5	onDelete(id: string): void
+-	onClear	CallHistoryList.vue:93	s	acc2bf651f10	onClear(): Promise<void>
+-	GrpcMetadataTable	GrpcMetadataTable.vue:1	s	71aabfa67cb2	component GrpcMetadataTable
+-	blankMetadata	GrpcMetadataTable.vue:22	s	d7372deb8921	blankMetadata(): GrpcMetadataState
+-	onUpdateRows	GrpcMetadataTable.vue:26	s	35c6a787cfc1	onUpdateRows(metadata: GrpcMetadataState[]): void
+-	GrpcRequestView	GrpcRequestView.vue:1	s	75c7bfb977c6	component GrpcRequestView
+-	setTlsMode	GrpcRequestView.vue:87	s	e83bf5bd9eb2	setTlsMode(mode: 'plaintext' | 'tls'): void
+-	onTargetInput	GrpcRequestView.vue:91	s	72af0dfd8c1c	onTargetInput(value: string): void
+-	onMethodSelect	GrpcRequestView.vue:108	s	e3a268da8c9f	onMethodSelect(rawValue: unknown): void
+-	onCall	GrpcRequestView.vue:149	s	98a3256b47af	onCall(): void
+-	onStop	GrpcRequestView.vue:153	s	3038759414f9	onStop(): void
+-	setRequestPane	GrpcRequestView.vue:198	s	3bb8bc2211b3	setRequestPane(pane: 'message' | 'metadata' | 'schema'): void
+-	toggleFieldFilter	GrpcRequestView.vue:208	s	35896a7bc7d3	toggleFieldFilter(): void
+-	toggleFieldDescriptions	GrpcRequestView.vue:213	s	2e3f6a01aebc	toggleFieldDescriptions(): void
+-	onMessageInput	GrpcRequestView.vue:223	s	9db7276199be	onMessageInput(value: string): void
+-	onBeautify	GrpcRequestView.vue:235	s	0f78f71665c3	onBeautify(): Promise<void>
+-	ResponsePane	ResponsePane.vue:1	s	f15a4c32409d	component ResponsePane
+-	setResponsePane	ResponsePane.vue:136	s	fc18e2dee354	setResponsePane(pane: GrpcResponsePane): void
+-	viewHistory	ResponsePane.vue:140	s	5db8f4ec53b0	viewHistory(): void
+-	toggleExpanded	ResponsePane.vue:145	s	dabb031ffcef	toggleExpanded(seq: number): void
+-	onBackToLatest	ResponsePane.vue:186	s	51a436309b1d	onBackToLatest(): void
+-	toggleFind	ResponsePane.vue:193	s	41fb9566e99a	toggleFind(): void
+-	closeFind	ResponsePane.vue:196	s	a18920291cfb	closeFind(): void
+-	setMessageHost	ResponsePane.vue:209	s	74e0851847ec	setMessageHost(seq: number, el: unknown): void
+-	SchemaBrowser	SchemaBrowser.vue:1	s	d9bdb82f6a42	component SchemaBrowser
+-	setDescriptorMode	SchemaBrowser.vue:50	s	1098a00aa765	setDescriptorMode(mode: 'reflection' | 'proto'): void
+-	onTargetInput	SchemaBrowser.vue:54	s	72af0dfd8c1c	onTargetInput(value: string): void
+-	chooseProtoFile	SchemaBrowser.vue:58	s	e9ab7be7d4d5	chooseProtoFile(): Promise<void>
+-	addImportPath	SchemaBrowser.vue:70	s	7855485954be	addImportPath(): void
+-	removeImportPath	SchemaBrowser.vue:79	s	15211025d2b0	removeImportPath(i: number): void
+-	selectMethod	SchemaBrowser.vue:104	s	5c41d4c62ee5	selectMethod(service: string, method: string): void
+-	useGrpcCallHistoryStore	history.ts:26	s	2b8658a91de1	useGrpcCallHistoryStore= defineStore('grpcCallHistory', () => { const { ui, view: viewGrpcHistoryEntry, backToL...
+-	setFilterQuery	history.ts:37	s	bce17333bb1c	setFilterQuery(tabId: string, query: string): void
+-	resolveGrpcTabState	resolve.ts:20	d	dee057d3aa54	resolveGrpcTabState( state: Pick<GrpcRequestTabState, 'target' | 'metadata' | 'message'>, values: Readonly<Record<string
+-	grpcSchemaSourceFor	schemaQuery.ts:38	s	d0b7009edbfa	grpcSchemaSourceFor(tab: GrpcRequestTabRecord): GrpcSchemaSource
+-	grpcSchemaKey	schemaQuery.ts:56	s	29e4a602f9a3	grpcSchemaKey(source: GrpcSchemaSource)
+-	isComplete	schemaQuery.ts:77	s	85ec9ff9010a	isComplete(source: GrpcSchemaSource): boolean
+-	describeSchema	schemaQuery.ts:82	d	49c5dc5f1ed2	describeSchema( source: GrpcSchemaSource, reload: boolean, signal?: AbortSignal, ): Promise<GrpcSchemaWire>; Describe ha
+-	dropSchemaKey	schemaQuery.ts:128	s	114d00be3f0d	dropSchemaKey(key: readonly unknown[]): void
+-	useGrpcSchema	schemaQuery.ts:142	d	9e12ca69a8b3	useGrpcSchema(tab: MaybeRefOrGetter<GrpcRequestTabRecord>); The tab's schema, fetched once its source is complete and de
+-	reload	schemaQuery.ts:167	d	47b2e36e6be6	reload(): Promise<void>; Go invalidates its descriptor cache on `reload`; the reply replaces this key's data.
+-	defaultRuntime	state.ts:65	s	058294d593ed	defaultRuntime(): GrpcRequestViewRuntime
+-	findMethod	state.ts:80	d	7fd4759967d4	findMethod( schema: GrpcSchemaWire | null, service: string, method: string, ): { clientStreaming: boolean; serverStreami
+-	applyGrpcEvent	state.ts:93	d	f247c5f1a26f	applyGrpcEvent(tabId: string, rt: GrpcRequestViewRuntime, event: GrpcCallEvent): void; Per-call apply step: the subscrip
+-	useGrpcRequestViewStore	state.ts:121	s	55da26670b2d	useGrpcRequestViewStore= defineStore('grpcRequestView', () => { // dropResources is noDrop: the runtime lives here, so a
+-	ensureGrpcCallSubscription	state.ts:129	s	53a92c702783	ensureGrpcCallSubscription(): void
+-	call	state.ts:146	d	a8de6ca984cb	call(tabId: string): Promise<void>; One Call op via GrpcService.Call and the op scheduler, unary or streaming; `streamin
+-	stop	state.ts:232	s	39c6f5d2879c	stop(tabId: string): void
+-	setSchemaFilter	state.ts:236	s	b0feb1a0d089	setSchemaFilter(tabId: string, query: string): void

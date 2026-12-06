@@ -1,0 +1,14 @@
+# dir apps/kira-space/tests/unit/support
+#f adeV2Fixtures.ts bad7a90e665f
+#f mockupV2Oracle.ts 3e9f3762b2b0
+-	mkBranch	adeV2Fixtures.ts:29	s	14795fa19372	mkBranch(over: Partial<Branch> & Pick<Branch, 'id' | 'taskId'>): Branch
+-	mkTask	adeV2Fixtures.ts:65	s	a4bc95f69d82	mkTask(over: Partial<Task> & Pick<Task, 'id'>): Task
+-	mkRun	adeV2Fixtures.ts:93	s	349b941cfafd	mkRun(over: Partial<Run> & Pick<Run, 'taskId' | 'stepId' | 'branchId'>): Run
+-	mkPlan	adeV2Fixtures.ts:115	s	9dc619a4aab5	mkPlan(over: Partial<Plan> = {}): Plan
+-	mkStep	adeV2Fixtures.ts:119	s	95d9736f17ea	mkStep(over: Partial<WorkflowStep> & Pick<WorkflowStep, 'id'>): WorkflowStep
+-	mkManual	adeV2Fixtures.ts:147	d	5d377cdfa1c0	mkManual(over: Partial<WorkflowStep> & Pick<WorkflowStep, 'id'>): WorkflowStep; A manual step: no runs, no results.
+-	loadFixture	adeV2Fixtures.ts:164	d	af49e129218b	loadFixture(name: string): T; Loads `tests/fixtures/ade-v2/<name>.json` typed as its wire shape; the cast lives here, th
+-	loadCtor	mockupV2Oracle.ts:15	s	3bb8b8a63aa0	loadCtor(): new (props: Record<string, unknown>) => MockupComponent
+-	setTimeout	mockupV2Oracle.ts:20	s	d1de920d6e7f	setTimeout()
+-	clearTimeout	mockupV2Oracle.ts:21	s	d8444930e03e	clearTimeout()
+-	runMockupV2	mockupV2Oracle.ts:40	d	783378e893cf	runMockupV2(statePatch: Record<string, unknown> = {}): MockupComponent; One fresh `renderVals()` of the mockup's default

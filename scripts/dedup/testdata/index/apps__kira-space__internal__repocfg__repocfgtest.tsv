@@ -1,0 +1,4 @@
+# dir apps/kira-space/internal/repocfg/repocfgtest
+#f repocfgtest.go cc2bf607302f
+-	New	repocfgtest.go:13	d	cbe3eee91b23	New(t testing.TB, db *sql.DB, dir string) *repocfg.Store; New starts a Store over db with its folder in dir, no watch: t
+-	Set	repocfgtest.go:27	d	1f06775a64e3	Set(t testing.TB, s *repocfg.Store, path string, edit func(*repocfg.File)); Set writes the repo's file, existing or new;

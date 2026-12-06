@@ -1,0 +1,40 @@
+# dir internal/flowtest/fakeprovider
+#f fakeprovider.go 010099c302f2
+#f lean.go 02bfcf3799c1
+-	ScrubEnv	fakeprovider.go:42	s	994d8d48282c	ScrubEnv(environ []string) []string
+-	New	fakeprovider.go:53	s	d32a80fe8337	New() *Provider
+-	Headless	fakeprovider.go:57	s	814ac276cc52	Headless() []HeadlessCall
+-	MCPConfigs	fakeprovider.go:63	s	9f7bcd8f1790	MCPConfigs() int
+-	MCPConfig	fakeprovider.go:70	d	849aeee1f5c5	MCPConfig(servers []harness.MCPServer) ([]byte, error); MCPConfig renders as Claude does and counts the call: a run pinn
+-	ID	fakeprovider.go:77	s	5178826b9042	ID() string
+-	Label	fakeprovider.go:78	s	0bba9f181844	Label() string
+-	Command	fakeprovider.go:79	s	6425dc383a18	Command() string
+-	ProductLabel	fakeprovider.go:80	s	0bba9f181844	ProductLabel() string
+-	HeadlessLabel	fakeprovider.go:81	s	85dc2a8bb601	HeadlessLabel() string
+-	ModelLabel	fakeprovider.go:83	s	50da6e0440bb	ModelLabel(alias string) string
+-	StageSettings	fakeprovider.go:86	d	86a410708197	StageSettings() []harness.StageSetting; StageSettings: the fake takes none, so a step's values always fall to provider d
+-	Models	fakeprovider.go:88	s	65d2e7553f90	Models() harness.Catalog
+-	Locate	fakeprovider.go:92	s	9cdc37c4fa49	Locate(_ context.Context, _ string) (string, error)
+-	Available	fakeprovider.go:96	s	753cddc03d42	Available() error
+-	RunHeadless	fakeprovider.go:101	s	f9c0126af538	RunHeadless(_ context.Context, s harness.HeadlessSpec, h harness.Handler) (harness.Exit, error)
+-	ResumeLost	fakeprovider.go:128	s	bcde56c11062	ResumeLost(string) bool
+-	InteractiveCommand	fakeprovider.go:130	s	a088c895b4c4	InteractiveCommand(s harness.InteractiveSpec) harness.Launch
+-	sandboxPrefix	fakeprovider.go:158	d	363a21d86c71	sandboxPrefix(sb *harness.SandboxExec) string; sandboxPrefix is the wrapper words in front of the persona: env overrides
+-	SettingsSchema	fakeprovider.go:177	s	8ca7f655dcef	SettingsSchema() []byte
+-	KiraAdds	fakeprovider.go:181	s	ec3be0ba0617	KiraAdds() []string
+-	RenderSettings	fakeprovider.go:185	d	eeffbea1c22f	RenderSettings(s harness.AgentSettings, _ harness.LaunchKind) (harness.NativeConfig, error); RenderSettings writes the w
+-	WithPrompt	fakeprovider.go:205	s	3be3b411792f	WithPrompt(command, prompt string) string
+-	NewLean	lean.go:30	s	a5f071378cc6	NewLean() *Lean
+-	ID	lean.go:35	s	eb3d74ed0f26	ID() string
+-	Label	lean.go:36	s	6821cb353131	Label() string
+-	Command	lean.go:37	s	d80249dc4932	Command() string
+-	ProductLabel	lean.go:38	s	6821cb353131	ProductLabel() string
+-	HeadlessLabel	lean.go:39	s	c04db0e03b26	HeadlessLabel() string
+-	ModelLabel	lean.go:41	s	4f41e21dcd0d	ModelLabel(alias string) string
+-	StageSettings	lean.go:43	s	1079d0f47d80	StageSettings() []harness.StageSetting
+-	Models	lean.go:45	s	d7a9d064674f	Models() harness.Catalog
+-	Locate	lean.go:49	s	9b1715b2c401	Locate(_ context.Context, _ string) (string, error)
+-	Available	lean.go:53	s	ccdb0aa22ce3	Available() error
+-	InteractiveCommand	lean.go:59	d	b8919b3ada5e	InteractiveCommand(s harness.InteractiveSpec) harness.Launch; InteractiveCommand starts a session with no id up front; a
+-	WithPrompt	lean.go:71	s	497de34d2d4f	WithPrompt(command, prompt string) string
+-	FindSession	lean.go:74	d	033d498b1f7d	FindSession(_ context.Context, q harness.SessionQuery) (string, error); FindSession returns the newest session the perso

@@ -1,0 +1,74 @@
+# dir apps/kira-space/internal/queryplan
+#f clickhouse.go 6aecc2ee0c1f
+#f issues.go 187bc8dc6609
+#f mariadb.go fd30ba0fa167
+#f metrics.go b6b950f4c1c0
+#f mysql.go b4d2db04a44f
+#f parse.go 29f134c7df06
+#f parse_test.go 13bdb352d009
+#f plan.go 826a465f3fca
+#f postgres.go ea6f1a1d77db
+#f sqlite.go 2055580fb7c1
+#f statements.go efb9520767ac
+#f statements_test.go a207b3c17c78
+-	chIndexMetrics	clickhouse.go:34	s	c4790574051c	chIndexMetrics(indexes []chRawIndex) []Metric
+-	intOrPlaceholder	clickhouse.go:60	s	2ec8f21ed1c5	intOrPlaceholder(v *int) string
+-	finalizeChNode	clickhouse.go:77	s	2d4bed69bb64	finalizeChNode(b *chBuilderNode) Node
+-	chBuildNode	clickhouse.go:85	s	f02162739ea9	chBuildNode(raw json.RawMessage, mergeTreeNodes *[]*chBuilderNode) *chBuilderNode
+-	chMergeTreeIssues	clickhouse.go:125	d	fbcd21cad9bd	chMergeTreeIssues(b *chBuilderNode, typed chRawNode); chMergeTreeIssues adds two ReadFromMergeTree issues from typed's P
+-	parseClickhousePlan	clickhouse.go:158	s	7eb362e88e01	parseClickhousePlan(planRawText string, estimateRows []estimateRow, thresholdRows int) (Plan, error)
+-	mustMarshalEstimateRows	clickhouse.go:202	s	e63ee72cae77	mustMarshalEstimateRows(rows []estimateRow) string
+-	commaFormat	issues.go:10	d	9f93dde8ee22	commaFormat(n float64) string; commaFormat renders a whole-number count thousands-grouped, like JS toLocaleString().
+-	pushWideScanIssueTo	issues.go:33	d	20240dfbcd02	pushWideScanIssueTo(issues *[]Issue, label string, rows float64, thresholdRows int); pushWideScanIssueTo is pushWideScan
+-	pushWideScanIssue	issues.go:45	d	96f46b49e8a8	pushWideScanIssue(node *Node, rows float64, thresholdRows int); pushWideScanIssue flags any scan-type node whose row est
+-	tableLabel	issues.go:50	d	ba596f51e0f2	tableLabel(name, accessType *string) string; tableLabel names a table-level node ("Full scan on t", bare name); MySQL an
+-	pushIndexIssues	issues.go:65	d	696a9db2d536	pushIndexIssues(node *Node, relation string, accessType *string, possibleKeys []string, key *string); pushIndexIssues pu
+-	maxEstimatedRows	issues.go:81	d	3d8a37bbddff	maxEstimatedRows(scans []float64) *float64; maxEstimatedRows is the widest scan-node read, taking bare row counts not no
+-	rollupIssues	issues.go:95	d	da848f2fd37a	rollupIssues(root *Node) []Issue; rollupIssues collects every node's issues, depth-first, into one deduplicated, ordered
+-	isOverThreshold	issues.go:117	d	82f09f4b85ee	isOverThreshold(estimatedRowsRead *float64, thresholdRows int) bool; isOverThreshold is strictly the row-count threshold
+-	sortMetricsByLabel	issues.go:122	d	b0da58f53dc0	sortMetricsByLabel(metrics []Metric) []Metric; sortMetricsByLabel sorts untyped metrics by label, as Go maps are unorder
+-	rowNoun	issues.go:128	d	1627374280b9	rowNoun(n float64) string; rowNoun matches the catalog's one/other plural split for "row".
+-	mariadbTableMetrics	mariadb.go:49	s	033b2315ab10	mariadbTableMetrics(rawMap map[string]json.RawMessage) []Metric
+-	mariadbTableNode	mariadb.go:53	s	3d6f1dc07dcc	mariadbTableNode(raw json.RawMessage, thresholdRows int, scans *[]float64) Node
+-	mariadbEntryNode	mariadb.go:92	s	73375d997e1f	mariadbEntryNode(entry mariadbLoopEntry, scans *[]float64, thresholdRows int) *Node
+-	mariadbEntriesToNodes	mariadb.go:130	s	c17badcccfd0	mariadbEntriesToNodes(entries []mariadbLoopEntry, scans *[]float64, thresholdRows int) []Node
+-	parseMariadbPlan	mariadb.go:140	s	9aa0fe414727	parseMariadbPlan(rawText string, thresholdRows int) (Plan, error)
+-	decodeRawObject	metrics.go:12	d	0e7073214f5b	decodeRawObject(raw json.RawMessage) map[string]json.RawMessage; decodeRawObject decodes raw as a JSON object of raw fie
+-	formatMetricValue	metrics.go:20	d	4bfaf29fa924	formatMetricValue(raw json.RawMessage) string; formatMetricValue renders like JS String(value), joining scalar arrays wi
+-	formatMetricScalar	metrics.go:30	s	836acbfbe76f	formatMetricScalar(v any) string
+-	formatJSNumber	metrics.go:53	d	5c785647abb9	formatJSNumber(n float64) string; formatJSNumber renders like Number.prototype.toString: shortest round-trip digits, fix
+-	collectMetrics	metrics.go:89	d	b018a343c345	collectMetrics(raw map[string]json.RawMessage, typedKeys map[string]bool) []Metric; collectMetrics turns every raw key n
+-	mysqlTableMetrics	mysql.go:55	s	0c6be3098cca	mysqlTableMetrics(rawMap map[string]json.RawMessage) []Metric
+-	mysqlTableNode	mysql.go:72	s	123aeee2d73b	mysqlTableNode(raw json.RawMessage, thresholdRows int, scans *[]float64) Node
+-	mysqlWrap	mysql.go:137	s	4ba3a6da93fb	mysqlWrap(label string, children []Node, issues []Issue) Node
+-	mysqlBlockNodes	mysql.go:147	s	a23559bdfc15	mysqlBlockNodes(raw json.RawMessage, thresholdRows int, scans *[]float64) []Node
+-	mysqlV2Node	mysql.go:204	d	d8a483b10936	mysqlV2Node(raw json.RawMessage, thresholdRows int, scans *[]float64) Node; mysqlV2Node builds a schema 2.0 node: leaves
+-	mysqlV2TopCost	mysql.go:270	d	8dd3daa53697	mysqlV2TopCost(top *Node) *float64; mysqlV2TopCost returns the topmost node's cost, breadth-first: MySQL 9 omits it on S
+-	parseMysqlV2	mysql.go:285	s	450795ec83e9	parseMysqlV2(rawText string, plan json.RawMessage, thresholdRows int) Plan
+-	parseMysqlPlan	mysql.go:307	s	eea8431f29b2	parseMysqlPlan(rawText string, thresholdRows int) (Plan, error)
+-	cellAt	parse.go:14	s	642fce52e2ef	cellAt(pg page.TabularPage, row, col int) *string
+-	cellText	parse.go:26	s	6b002823a392	cellText(pg page.TabularPage, row, col int) string
+-	firstCellTruncated	parse.go:35	d	cf5bd743a736	firstCellTruncated(pg page.TabularPage) bool; firstCellTruncated reports whether the plan's single cell was clipped on t
+-	columnIndex	parse.go:42	s	ae0853065ce4	columnIndex(pg page.TabularPage, name string) int
+-	FromPages	parse.go:53	d	c78619534f67	FromPages(kind string, pages []page.Page, thresholdRows int) (Plan, error); FromPages turns an EXPLAIN batch's pages int
+-	parseIntCell	parse.go:118	s	9b23646879a9	parseIntCell(s string) int
+-	parseFloatCell	parse.go:124	s	f4a9a52c35d6	parseFloatCell(s string) float64
+-	fixtureCases	parse_test.go:31	s	1fd89e2981d4	fixtureCases(t *testing.T) []string
+-	loadInput	parse_test.go:49	s	33fd97f8af6f	loadInput(t *testing.T, caseName string) fixtureInput
+-	loadExpectedRaw	parse_test.go:62	s	3295764552c5	loadExpectedRaw(t *testing.T, caseName string) []byte
+-	buildPages	parse_test.go:71	s	6f9397bbcc48	buildPages(t *testing.T, spec []pageSpec) []page.Page
+-	buildTruncatedPage	parse_test.go:97	d	f59aeab9b452	buildTruncatedPage(t *testing.T) []page.Page; buildTruncatedPage builds the one-page, one-oversized-cell shape of every
+-	normalizeNode	parse_test.go:114	d	9de4d9d56b71	normalizeNode(n Node) Node; normalizeNode sorts metrics by label recursively, so a built Plan matches the sorted fixture
+-	normalizePlan	parse_test.go:127	s	4a8eddd2c2e9	normalizePlan(p Plan) Plan
+-	TestFixtures	parse_test.go:132	s	6819a25dc05e	TestFixtures(t *testing.T)
+-	TestFormatJSNumberMatchesJSToString	parse_test.go:187	d	7758d948e834	TestFormatJSNumberMatchesJSToString(t *testing.T); TestFormatJSNumberMatchesJSToString pins Number.prototype.toString's
+-	pgBuildNode	postgres.go:37	s	e3870eb0b1bd	pgBuildNode(raw json.RawMessage, thresholdRows int, scans *[]float64) Node
+-	parsePostgresPlan	postgres.go:136	s	23e2d70ea79e	parsePostgresPlan(rawText string, thresholdRows int) (Plan, error)
+-	sqliteNodeForRow	sqlite.go:22	s	82e802dc4aab	sqliteNodeForRow(detail string) Node
+-	finalizeSqliteNode	sqlite.go:52	s	2231f395503a	finalizeSqliteNode(b *sqliteBuilderNode) Node
+-	parseSqlitePlan	sqlite.go:61	s	fbaaf23f2e20	parseSqlitePlan(rows []sqliteExplainRow) Plan
+-	Explainable	statements.go:16	d	6761529e9e95	Explainable(sql string) bool; Explainable requires a leading SELECT/WITH and no embedded `;` (as ClassifySQL): Postgres
+-	StatementsFor	statements.go:26	d	2d616f71478d	StatementsFor(kind, sql string) []string; StatementsFor composes the EXPLAIN statements for kind, never ANALYZE.
+-	Supported	statements.go:45	d	06a3fe54f5a5	Supported(kind string) bool; Supported reports whether kind has an EXPLAIN this package composes and parses.
+-	HasRowEstimate	statements.go:51	d	9a2e70061401	HasRowEstimate(kind string) bool; HasRowEstimate reports whether kind's plan has an estimated row count: Supported minus
+-	TestExplainableEmbeddedSemicolon	statements_test.go:6	d	d96a76371137	TestExplainableEmbeddedSemicolon(t *testing.T); Explainable's raw-semicolon guard.

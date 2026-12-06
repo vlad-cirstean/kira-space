@@ -1,0 +1,26 @@
+# dir apps/kira-space/tests/e2e-real/support
+#f bound.ts cf95daa86134
+#f build.ts a6b259b51ae5
+#f connections.ts 1b9da1d42a53
+#f flowServers.ts 4b5af083e18f
+#f gitRepo.ts bb458d2914e2
+#f kafka.ts cf2c81c68638
+#f mariadb.ts 035861d6e7f0
+#f passthrough.ts c27643b85214
+#f postgres.ts ff13656805d4
+#f routes.ts 6555bae2c759
+#f sqlite.ts 2f4417ea1fb4
+-	bound	bound.ts:6	d	9e22a7af383a	bound( baseURL: string, service: string, method: string, args?: unknown, ): Promise<T>; Calls a bound Kira Space service
+-	envWithGoBin	build.ts:17	d	aee36d58c1d3	envWithGoBin(): NodeJS.ProcessEnv; `scripts/setup.sh` installs `wails3` and expects it on PATH; set explicitly so fixtur
+-	buildPrerequisites	build.ts:25	s	9297ef930c36	buildPrerequisites(): Promise<void>
+-	run	build.ts:30	s	8aaa863457bd	run(cmd: string, args: string[], cwd = ROOT_DIR)
+-	createConnection	connections.ts:15	d	75f6dc5bc853	createConnection( kira: Pick<KiraSpaceApp, 'call'>, spec: ConnectionSpec, ): Promise<void>; A connection is a file and t
+-	requests	flowServers.ts:37	d	a73e567caaf2	requests(): Promise<FlowServerRequest[]>; Every request the plain HTTP server received so far, in arrival order.
+-	buildBinary	flowServers.ts:42	s	4078f5f72b1b	buildBinary(): Promise<void>
+-	startFlowServers	flowServers.ts:59	s	71414ccaa456	startFlowServers(): Promise<{ servers: FlowServers; stop: () => Promise<void>; }>
+-	requests	flowServers.ts:79	s	605c3ecdc708	requests()
+-	git	gitRepo.ts:8	d	05c54be20649	git(cwd: string, ...args: string[]): string; Runs real git in `cwd` with fixed identity and dates, so shas are stable.
+-	createRepo	gitRepo.ts:28	d	e32aa4230f0b	createRepo( dir: string, commits: ReadonlyArray<{ subject: string; files: Record<string, string> }>, ): Promise<void>; C
+-	runtimeErrorBody	passthrough.ts:34	s	e1587d3e96a2	runtimeErrorBody(code: string, message: string): string
+-	installPassthrough	passthrough.ts:42	s	7e125b029d28	installPassthrough(page: Page, fakes: PassthroughFakes = {}): Promise<void>
+-	stubNativeDialogs	routes.ts:6	d	ded24e4f3844	stubNativeDialogs(page: Page): Promise<void>; A native dialog has no server-build equivalent.

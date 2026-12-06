@@ -1,0 +1,13 @@
+# dir apps/kira-space/frontend/src/ade/v2/settings
+#f AdeSettingsPane.vue 2a4e8dc0a8f0
+#f AdeSettingsResult.vue 40934eff8341
+#f AdeSettingsSecrets.vue 4772ee59ec67
+#f queries.ts ec5cdc0d07a5
+#f types.ts cfb254628481
+-	AdeSettingsPane	AdeSettingsPane.vue:1	s	157949e8c523	component AdeSettingsPane
+-	AdeSettingsResult	AdeSettingsResult.vue:1	s	4408db71c58f	component AdeSettingsResult
+-	AdeSettingsSecrets	AdeSettingsSecrets.vue:1	s	b4fe571aae97	component AdeSettingsSecrets
+-	useAgentSettings	queries.ts:7	s	4ac2860c6c6b	useAgentSettings()
+-	useSaveAgentSettings	queries.ts:11	s	b5c58294ca25	useSaveAgentSettings()
+-	useSetAgentSecret	queries.ts:19	s	5de3317dc574	useSetAgentSecret()
+-	useDeleteAgentSecret	queries.ts:29	s	a9c32e58c580	useDeleteAgentSecret()

@@ -1,0 +1,24 @@
+# dir apps/kira-space/internal/lannet
+#f lannet.go 2fa8b84ac5d5
+#f lannet_darwin.go 613885bd7542
+#f lannet_linux.go 0b1ad0b49263
+#f lannet_linux_test.go ee2643b92e1e
+#f lannet_other.go d2d13c7161f7
+-	IsLAN	lannet.go:36	d	58175db878ec	IsLAN(a netip.Addr) bool; IsLAN reports whether a is a private or link-local IPv4 address.
+-	Detect	lannet.go:42	d	5cc8f1e218ef	Detect() (Network, error); Detect identifies the network behind the default IPv4 route.
+-	Find	lannet.go:81	d	3ab36756641e	Find(id Identity) (Network, error); Find reports whether the identified network exists now, ignoring the default route,
+-	indexOf	lannet.go:119	s	1723193cc47a	indexOf(ifaces []net.Interface, name string) int
+-	ifaceV4	lannet.go:128	s	397573e23464	ifaceV4(ifc *net.Interface) []netip.Prefix
+-	defaultRoute	lannet_darwin.go:14	s	1226b673a84a	defaultRoute() (netip.Addr, string, error)
+-	arpTable	lannet_darwin.go:34	s	c2b354f23467	arpTable() (map[netip.Addr]string, error)
+-	selectDefaultRoute	lannet_darwin.go:48	d	94af15518f64	selectDefaultRoute(msgs []route.Message) (netip.Addr, int, bool); selectDefaultRoute picks the unscoped default gateway
+-	arpFromMessages	lannet_darwin.go:76	d	a1b4b33d5e77	arpFromMessages(msgs []route.Message) map[netip.Addr]string; arpFromMessages maps destination IPv4 to the 6-byte link-la
+-	formatMAC	lannet_darwin.go:100	s	50073cacbec7	formatMAC(b []byte) string
+-	defaultRoute	lannet_linux.go:22	s	eded83f7c1dc	defaultRoute() (netip.Addr, string, error)
+-	arpTable	lannet_linux.go:31	s	72b799910bbc	arpTable() (map[netip.Addr]string, error)
+-	parseDefaultRoute	lannet_linux.go:42	d	573f3eeceaff	parseDefaultRoute(r io.Reader) (netip.Addr, string, error); parseDefaultRoute reads /proc/net/route: hex addresses in ho
+-	parseARP	lannet_linux.go:84	d	bc412466a2dd	parseARP(r io.Reader) (map[netip.Addr]string, error); parseARP reads /proc/net/arp, keeping complete entries with a non-
+-	TestParseDefaultRoute	lannet_linux_test.go:19	s	74d38934574d	TestParseDefaultRoute(t *testing.T)
+-	TestParseARP	lannet_linux_test.go:29	s	6b27e94b5c3b	TestParseARP(t *testing.T)
+-	defaultRoute	lannet_other.go:10	s	9388ee674d14	defaultRoute() (netip.Addr, string, error)
+-	arpTable	lannet_other.go:12	s	d5a69ce1ad08	arpTable() (map[netip.Addr]string, error)

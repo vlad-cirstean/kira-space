@@ -1,0 +1,69 @@
+# dir packages/git-ipc/src
+#f blobFrame.ts 389fd31376f5
+#f codec.ts b16c862e224b
+#f contract.ts d1a448e41f54
+#f graphChunkCodec.ts dc35bc4e5489
+#f graphPlane.spec.ts 795eac2d315b
+#f graphPlane.ts a089fed6ebee
+#f index.ts 21e625e6aa0a
+#f streamChannel.spec.ts 8a3bb7be8a9a
+#f streamChannel.ts eb59d3cd9353
+#f transport.ts 5d69cea88629
+-	MalformedBlobFrameError	blobFrame.ts:11	d	b46c2c870b39	Thrown on a blob frame it cannot parse; never a silent truncation.
+-	constructor	blobFrame.ts:12	s	98a0e3636f7c	constructor(reason: string)
+-	isBlobMarker	blobFrame.ts:18	s	4d4b0afda72b	isBlobMarker(value: unknown): value is { readonly $blob: true }
+-	substituteBlob	blobFrame.ts:27	d	2c2be39b4c42	substituteBlob(value: unknown, blob: ArrayBuffer, seen: { count: number }): unknown; Replaces the single `{"$blob":true}
+-	substituteBlobRoot	blobFrame.ts:41	s	e4620ca2ed23	substituteBlobRoot(message: unknown, blob: ArrayBuffer): unknown
+-	parseBlobFrameBody	blobFrame.ts:53	s	2fa2dea05cab	parseBlobFrameBody(body: Uint8Array): unknown
+-	isFlatBufferStreamPayload	codec.ts:16	s	d3a9140f2c50	isFlatBufferStreamPayload(value: unknown): value is FlatBufferStreamPayload
+-	encodeStreamPayload	codec.ts:36	d	84964ee23c6b	encodeStreamPayload(method: StreamKey, chunk: unknown): unknown; Wraps one stream's chunk for the wire; every `StreamKey
+-	decodeStreamPayload	codec.ts:67	d	99a50f83c725	decodeStreamPayload(method: StreamKey, payload: unknown): unknown; Reverses `encodeStreamPayload`; throws on a `payload.
+-	addDecorationRef	graphChunkCodec.ts:46	d	ea3c92df408e	addDecorationRef(builder: flatbuffers.Builder, ref: DecorationRef): number; toWire
+-	toWire	graphChunkCodec.ts:75	d	faac2500c814	toWire(chunk: PackedCommitChunk): ArrayBuffer; Builds one `gitwire.Frame` FlatBuffer holding the chunk, as exactly-sized
+-	copyColumn	graphChunkCodec.ts:162	d	1ed5b5f789eb	copyColumn(view: Uint8Array | null): ArrayBuffer; fromWire A fresh `ArrayBuffer` copy of a column, never a view, which w
+-	readDecorationRef	graphChunkCodec.ts:167	s	b36ff171723d	readDecorationRef(ref: GeneratedDecorationRef): DecorationRef
+-	fromWire	graphChunkCodec.ts:205	d	70d7a6546a23	fromWire(buffer: ArrayBuffer): PackedCommitChunk; Reads a `PackedCommitChunk` from a `toWire` frame; every property is e
+-	tick	graphPlane.spec.ts:9	s	f31ebf396f03	tick(times = 1): Promise<void>
+-	drop	graphPlane.spec.ts:17	d	5488f7ca62f4	drop(): void; Closes both ends as a dropped socket does.
+-	createChannelPair	graphPlane.spec.ts:21	d	6d4f5c778b38	createChannelPair(): Pair; In-memory pipe: posting on one end invokes the other end's handler after a structuredClone.
+-	end	graphPlane.spec.ts:24	s	956a25d080b0	end(self: 0 | 1): StreamChannel
+-	end	graphPlane.spec.ts:55	s	17fd804d25aa	end(id: number, error?: { code: string; message: string }): void
+-	createPeer	graphPlane.spec.ts:59	d	bf523fb1bd8d	createPeer( channel: StreamChannel, stream: (ctx: { id: number; signal: AbortSignal; emit: Emit }) => Promise<void>, ):;
+-	end	graphPlane.spec.ts:68	s	ece7b8a5e0e0	end(id: number, error?: { code: string; message: string })
+-	emit	graphPlane.spec.ts:80	s	7c9378c1f074	emit(chunk)
+-	emptyPackedChunk	graphPlane.spec.ts:109	s	7ebb31596d76	emptyPackedChunk(): PackedCommitChunk
+-	chunkFor	graphPlane.spec.ts:127	s	e3d677e8051b	chunkFor(seq: number): StreamChunkOf<'graph.stream'>
+-	stream	graphPlane.ts:29	d	d19a2fed7ac8	stream( windowKey: string, params: StreamParamsOf<'graph.stream'>, onChunk: (chunk: StreamChunkOf<'graph.stream'>) => vo
+-	dispose	graphPlane.ts:35	s	5488f7ca62f4	dispose(): void
+-	createGraphPlane	graphPlane.ts:38	s	c57df9162be9	createGraphPlane(channel: StreamChannel): GraphPlane
+-	finish	graphPlane.ts:42	s	40a195185c7e	finish(id: number): void
+-	settleAll	graphPlane.ts:49	s	de48f39fbfd1	settleAll(): void
+-	handleFrame	graphPlane.ts:59	s	eab72066c771	handleFrame(frame: InFrame): void
+-	MockSocket	streamChannel.spec.ts:11	s	d30bf03b7f03	class MockSocket
+-	send	streamChannel.spec.ts:24	s	44257404fb67	send(data: string | ArrayBuffer | ArrayBufferView<ArrayBuffer>): void
+-	close	streamChannel.spec.ts:28	s	804e9fdb7f91	close(): void
+-	deliver	streamChannel.spec.ts:32	s	cf945536ca94	deliver(data: ArrayBuffer): void
+-	open	streamChannel.spec.ts:36	s	b68e54cd8250	open(): void
+-	toArrayBuffer	streamChannel.spec.ts:42	s	eb9fdda166e9	toArrayBuffer(bytes: Uint8Array): ArrayBuffer
+-	jsonFrame	streamChannel.spec.ts:46	s	db55f45a7b8b	jsonFrame(value: unknown): ArrayBuffer
+-	buildBlobFrame	streamChannel.spec.ts:50	s	e543ada77d59	buildBlobFrame(header: unknown, blob: Uint8Array): ArrayBuffer
+-	expectedDecorationRef	streamChannel.spec.ts:236	s	a3fdf0d48a45	expectedDecorationRef(r: { kind: string; name?: string; isHead?: boolean; }): DecorationRef
+-	send	streamChannel.ts:22	s	8eb9839bc3d8	send(data: string | ArrayBuffer | ArrayBufferView<ArrayBuffer>): void
+-	close	streamChannel.ts:23	s	5488f7ca62f4	close(): void
+-	post	streamChannel.ts:27	s	b7dea1301ab8	post(message: unknown): void
+-	onMessage	streamChannel.ts:28	s	9b50e3f44daa	onMessage(handler: (message: unknown) => void): () => void
+-	close	streamChannel.ts:29	s	5488f7ca62f4	close(): void
+-	onClose	streamChannel.ts:30	s	df41499f83e7	onClose(handler: (err?: Error) => void): () => void
+-	StreamFrameDeliveryError	streamChannel.ts:33	s	9135900fcac8	class StreamFrameDeliveryError
+-	constructor	streamChannel.ts:34	s	cdf1ac197d35	constructor(reason: string)
+-	decodeFrame	streamChannel.ts:40	s	344738cdaa6f	decodeFrame(data: ArrayBuffer): unknown
+-	createStreamChannel	streamChannel.ts:50	s	d40961c11caa	createStreamChannel(socket: StreamSocketLike): StreamChannel
+-	fireClose	streamChannel.ts:56	s	9953e83e4678	fireClose(err?: Error): void
+-	TransportError	transport.ts:18	s	f02ac009e70e	class TransportError
+-	constructor	transport.ts:21	s	709a0eb37968	constructor(code: TransportErrorCode, message: string)
+-	RpcError	transport.ts:37	s	19364c0b1ab0	class RpcError
+-	constructor	transport.ts:40	s	418eb122b69e	constructor(wire: WireError)
+-	request	transport.ts:49	s	748997c5e88d	request( method: K, params: ParamsOf<K>, signal?: AbortSignal, ): Promise<ResultOf<K>>
+-	on	transport.ts:55	s	e71e28e81dea	on(method: K, handler: (payload: EventPayload<K>) => void): () => void
+-	stream	transport.ts:57	s	25ecf1012e85	stream( method: K, params: StreamParamsOf<K>, onChunk: (chunk: StreamChunkOf<K>) => void, signal?: AbortSignal, ): Promi
+-	dispose	transport.ts:64	s	5488f7ca62f4	dispose(): void

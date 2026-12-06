@@ -1,0 +1,32 @@
+# dir apps/kira-space/internal/graphplane
+#f credit.go ffd5dade4277
+#f plane.go 033f74f1415f
+#f plane_test.go 322df5ce0bbc
+-	newCreditGate	credit.go:16	s	971fd99d456d	newCreditGate() *creditGate
+-	grant	credit.go:18	s	8ace9064bc42	grant(n int)
+-	acquire	credit.go:31	d	e692bb41e70e	acquire(ctx context.Context) error; acquire blocks until a credit is free or ctx is done, so a cancelled stream's emit u
+-	Send	plane.go:27	s	76c968f22479	Send(frame []byte) error
+-	Receive	plane.go:28	s	1367ea4d8fda	Receive() ([]byte, error)
+-	Serve	plane.go:82	d	6daf14c17cd9	Serve(ctx context.Context, conn Conn, open OpenFunc, maxFrameBytes int); Serve runs a connection until peer close or ctx
+-	writeLoop	plane.go:112	s	51e4d854d3cb	writeLoop()
+-	enqueue	plane.go:123	s	5e0f613c64ed	enqueue(b []byte)
+-	handle	plane.go:130	s	d0ee498fddd9	handle(raw []byte)
+-	handleOpen	plane.go:156	s	974abc90d06b	handleOpen(f inFrame)
+-	run	plane.go:175	s	7ee2dd67f634	run(ctx context.Context, f inFrame, s *stream)
+-	sendEnd	plane.go:210	s	2b2a749f2f34	sendEnd(id int, err error)
+-	encodeChunk	plane.go:224	d	d76de95f8ea9	encodeChunk(h outHeader, blob []byte) ([]byte, error); encodeChunk lays out 0x00 | uint32BE headerLen | header | blob (p
+-	wireErrorFrom	plane.go:241	s	33820cf358cd	wireErrorFrom(err error) *wireError
+-	newPipe	plane_test.go:18	s	647338f6770c	newPipe() *pipe
+-	Send	plane_test.go:22	s	87c2ba98440c	Send(b []byte) error
+-	Receive	plane_test.go:31	s	20acb08184a6	Receive() ([]byte, error)
+-	send	plane_test.go:40	s	b7604a783c14	send(t *testing.T, v any)
+-	next	plane_test.go:50	d	eeb9ac6453ce	next(t *testing.T) (outHeader, []byte); next reads one outbound frame and splits a blob frame into header and blob.
+-	quiet	plane_test.go:70	s	b0e45df6a4b0	quiet(t *testing.T)
+-	serve	plane_test.go:79	s	c1cf490059c6	serve(t *testing.T, p *pipe, open OpenFunc, maxFrame int) (stop func())
+-	chunksOf	plane_test.go:96	s	a5a5b6feba90	chunksOf(n int) OpenFunc
+-	TestPlane_CreditGatesChunks	plane_test.go:107	s	3faa65943a46	TestPlane_CreditGatesChunks(t *testing.T)
+-	TestPlane_CancelUnblocksCreditWait	plane_test.go:130	s	7513a19f4b84	TestPlane_CancelUnblocksCreditWait(t *testing.T)
+-	TestPlane_OpenErrorEndsStream	plane_test.go:153	s	123a92c1ff9b	TestPlane_OpenErrorEndsStream(t *testing.T)
+-	TestPlane_FrameCapEndsStream	plane_test.go:168	s	b8571606b8a9	TestPlane_FrameCapEndsStream(t *testing.T)
+-	TestPlane_DuplicateLiveIDKeepsFirst	plane_test.go:180	s	31ef87ef5757	TestPlane_DuplicateLiveIDKeepsFirst(t *testing.T)
+-	TestPlane_CloseCancelsStreams	plane_test.go:197	s	e08c670e4313	TestPlane_CloseCancelsStreams(t *testing.T)

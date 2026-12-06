@@ -1,0 +1,64 @@
+# dir apps/kira-space/frontend/src/workbench
+#f AgentUsageItem.vue 49367ba3f7e6
+#f GitCredentialDialog.vue e7f78487854b
+#f MobilePairingDialog.vue b3ab82411dac
+#f OperationsPanel.vue c128295d35b6
+#f PairingRequestDialog.vue 3edb5cc7c2ad
+#f SettingsDialog.vue a37d7116a563
+#f StatusBar.vue db7f03e7d944
+#f WorkbenchShell.vue 084a5a40c676
+#f automationsModule.ts ff2509d1ecaf
+#f host.ts 7d6cf1d501ba
+#f modes.ts 1c2429c77e0d
+#f tabViews.ts aeb060726438
+#f tabWindowMove.ts 130303caa575
+-	AgentUsageItem	AgentUsageItem.vue:1	s	84a532a12fd9	component AgentUsageItem
+-	toneOf	AgentUsageItem.vue:52	s	546b63fe12d6	toneOf(percent: number): 'warn' | 'error' | undefined
+-	GitCredentialDialog	GitCredentialDialog.vue:1	s	c3d2bc8b6c65	component GitCredentialDialog
+-	onSubmit	GitCredentialDialog.vue:36	s	0c8e987c8e9e	onSubmit(): void
+-	onCancel	GitCredentialDialog.vue:43	s	145eb359e92b	onCancel(): void
+-	onChord	GitCredentialDialog.vue:52	s	990cdb5c244b	onChord(event: KeyboardEvent): void
+-	MobilePairingDialog	MobilePairingDialog.vue:1	s	2577ef1bc520	component MobilePairingDialog
+-	onDeny	MobilePairingDialog.vue:15	s	05af3a392c77	onDeny(): Promise<void>
+-	onApprove	MobilePairingDialog.vue:20	s	a24e17196304	onApprove(): Promise<void>
+-	OperationsPanel	OperationsPanel.vue:1	s	f504affc6b0c	component OperationsPanel
+-	moduleName	OperationsPanel.vue:83	s	91a45c25f19c	moduleName(id: string): string
+-	isDb	OperationsPanel.vue:111	s	5d946d932514	isDb(record: SpaceOpRecord): boolean
+-	connectionFor	OperationsPanel.vue:115	s	28767587427f	connectionFor(record: SpaceOpRecord)
+-	connectionNameFor	OperationsPanel.vue:119	s	7ec8cd39fc1e	connectionNameFor(id: string): string | undefined
+-	tabFor	OperationsPanel.vue:123	s	e18eaebd23df	tabFor(record: SpaceOpRecord)
+-	tabTitleFor	OperationsPanel.vue:127	s	771d8202d360	tabTitleFor(record: SpaceOpRecord): string
+-	sourceText	OperationsPanel.vue:132	s	907a099bac15	sourceText(record: SpaceOpRecord): string
+-	revealTab	OperationsPanel.vue:137	s	771b2539634a	revealTab(record: SpaceOpRecord): void
+-	onRerun	OperationsPanel.vue:146	d	d8c2d610985a	onRerun(record: SpaceOpRecord): Promise<void>; Re-run reopens the exact command in a fresh console tab; a truncated comm
+-	codeLanguage	OperationsPanel.vue:165	s	3b618b8be3bf	codeLanguage(record: Row): EditorLanguageId | null
+-	isExec	OperationsPanel.vue:179	s	997991f3bd6b	isExec(record: SpaceOpRecord): boolean
+-	cancelLabel	OperationsPanel.vue:184	d	98100dc67904	cancelLabel(record: Row): string | undefined; An exec run ends for good when stopped, so its action reads Stop; the rest
+-	canCancel	OperationsPanel.vue:188	s	b4fdc3c985dc	canCancel(record: Row): boolean
+-	onCancel	OperationsPanel.vue:192	s	57a7e01329d6	onCancel(record: Row): void
+-	parentTool	OperationsPanel.vue:197	s	d59d6aeecfb7	parentTool(record: SpaceOpRecord): string | null
+-	runningNote	OperationsPanel.vue:202	d	62957d77ebbe	runningNote(record: Row, now: number): string | null; Counts the preconnect delay down in the command cell, then shows t
+-	statusNote	OperationsPanel.vue:212	s	ff1919f501c4	statusNote(record: Row): string | null
+-	stepText	OperationsPanel.vue:219	s	b8fd88b04cdd	stepText(step: SpaceOpStep): string
+-	fieldsFor	OperationsPanel.vue:226	s	8bb0ac1c39e5	fieldsFor(record: Row): OpLogField[]
+-	stepsFor	OperationsPanel.vue:265	s	ecc6e8cfb542	stepsFor(record: Row): readonly OpLogStep[]
+-	detailLines	OperationsPanel.vue:269	s	cc240492987d	detailLines(record: Row): OpLogDetailLine[]
+-	detailsText	OperationsPanel.vue:279	s	13524fc915f7	detailsText(record: SpaceOpRecord): string
+-	menuFor	OperationsPanel.vue:297	s	249f40913231	menuFor(record: Row): MenuItem[]
+-	PairingRequestDialog	PairingRequestDialog.vue:1	s	e9925efb0342	component PairingRequestDialog
+-	SettingsDialog	SettingsDialog.vue:1	s	348a1acffe99	component SettingsDialog
+-	save	SettingsDialog.vue:77	s	2e6b7a93c23e	save(patch: SettingsPatch): Promise<void>
+-	StatusBar	StatusBar.vue:1	s	fa475ff0ab3a	component StatusBar
+-	onRevealBlameCommit	StatusBar.vue:75	s	134ddfa89cba	onRevealBlameCommit(): void
+-	WorkbenchShell	WorkbenchShell.vue:1	s	e24489391547	component WorkbenchShell
+-	createAutomationsModule	automationsModule.ts:14	d	7abcef50989c	createAutomationsModule(): AutomationsModuleContext; App-owned Automations context, provided once in App.vue.
+-	createWorkbenchHost	host.ts:15	d	80f7c0f24791	createWorkbenchHost(): WorkbenchHost<WorkspaceKey, TabRecord>; The WorkbenchHost instance App.vue provides once: `tabBad
+-	movable	tabWindowMove.ts:24	d	dbedc747a502	movable(tab: TabRecord): boolean; Mirrors Go model.IsMovableTab.
+-	createTabWindowMove	tabWindowMove.ts:32	d	470585ddbd4a	createTabWindowMove(): TabWindowMove<TabRecord>; Created once in App.vue's setup: the queries need a component scope.
+-	snapshotBudget	tabWindowMove.ts:45	d	a0ae6ae5b39a	snapshotBudget(count: number): number; Tabs of one move share the bridge's snapshot budget: 4 MiB each, 16 MiB in all.
+-	releaseHeld	tabWindowMove.ts:50	s	3034ca77db45	releaseHeld(ids: readonly string[]): Promise<void>
+-	move	tabWindowMove.ts:58	s	16602e983a7a	move( tabs: readonly TabRecord[], to: Parameters<TabWindowMove<TabRecord>['move']>[1], ): Promise<void>
+-	moveList	tabWindowMove.ts:73	s	6961b3c0b803	moveList( list: readonly TabRecord[], to: Parameters<TabWindowMove<TabRecord>['move']>[1], ): Promise<void>
+-	installTabInbox	tabWindowMove.ts:128	s	44c8f329d56f	installTabInbox(): void
+-	pullOnce	tabWindowMove.ts:134	s	cb66aa0b993e	pullOnce(): Promise<void>
+-	pull	tabWindowMove.ts:166	d	0595947284e6	pull(): void; One pull at a time, so two nudges never race on the same inbox.

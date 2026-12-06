@@ -1,0 +1,22 @@
+# dir apps/kira-space/frontend/src/configsync
+#f ConfigSyncReviewWindow.vue 000cc97defbc
+#f ConfigSyncToast.vue 8b2356c096f1
+#f ConfigSyncUnitRow.vue 430c43be265c
+#f domain.ts 245b41e3407c
+#f queries.ts 1f66cde458c5
+-	ConfigSyncReviewWindow	ConfigSyncReviewWindow.vue:1	s	695323c157ca	component ConfigSyncReviewWindow
+-	choiceOf	ConfigSyncReviewWindow.vue:62	s	5327bd5ba291	choiceOf(row: ConfigSyncRow): ConfigSyncChoice
+-	onDeactivate	ConfigSyncReviewWindow.vue:64	s	f8edc36b09fd	onDeactivate(row: ConfigSyncRow, off: boolean): void
+-	onPull	ConfigSyncReviewWindow.vue:68	s	8c36ae47a68f	onPull(): Promise<void>
+-	onCancel	ConfigSyncReviewWindow.vue:77	s	52bc08e1f7c9	onCancel(): void
+-	ConfigSyncToast	ConfigSyncToast.vue:1	s	f179cf9e3c2b	component ConfigSyncToast
+-	onReview	ConfigSyncToast.vue:14	s	fb1f830aca8d	onReview(): void
+-	onDismiss	ConfigSyncToast.vue:17	s	b28dc0f43ed5	onDismiss(): void
+-	ConfigSyncUnitRow	ConfigSyncUnitRow.vue:1	s	ef5fa032538b	component ConfigSyncUnitRow
+-	unitKey	domain.ts:93	d	8d85c3f7359f	unitKey(row: Pick<ConfigSyncRow, 'file' | 'entry'>): string; The unit key SetDeactivated takes: the file, or file#entry.
+-	configSyncWindowKey	queries.ts:8	s	c2ecb59634db	configSyncWindowKey(windowKey: string)
+-	setStatus	queries.ts:11	s	bcbc740e593e	setStatus(qc: QueryClient)
+-	useConfigSyncStatus	queries.ts:15	d	339de8da3822	useConfigSyncStatus(); Every change arrives as an event, so the query never polls.
+-	useConfigSyncMutations	queries.ts:26	d	d0418357ea6e	useConfigSyncMutations(); Mutations return the new status and write it into the cache.
+-	useRepoSharedText	queries.ts:66	s	ba33dfc128e7	useRepoSharedText()
+-	useConfigSyncPreview	queries.ts:71	d	29a8eda2393f	useConfigSyncPreview(enabled: () => boolean); A preview is single use and time limited, so never fresh.

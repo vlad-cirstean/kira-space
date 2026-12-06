@@ -1,0 +1,130 @@
+# dir internal/configfs
+#f atomic.go 7f1fa3f4b075
+#f docs.go 3320d157c6b9
+#f docs_test.go efbea1e5c9d2
+#f edit.go f1a854f01fba
+#f edit_test.go bf47c518e244
+#f folder.go 1bab367043a7
+#f form.go 34be856afb6f
+#f problem.go 66c48ea48436
+#f refcheck.go 9cc41eb6bdab
+#f refs.go a5ae09fc9e58
+#f refs_test.go 194d4305de88
+#f render.go 69fb20ec0c1d
+#f render_test.go 34f54e11cdf2
+#f resolve.go b769826aeb4d
+#f root.go 5b16e6094151
+#f schema.go 039e71a039bf
+#f schema_test.go 1863fdd48ad3
+#f skip.go 04c5ef8c207c
+#f skip_test.go 196b3b3a104b
+#f table.go 8e13f4decd01
+#f text.go afa70f202316
+#f watch.go 8b11d6ba06fb
+#f watch_test.go 212917432292
+#f yamlnode.go 6b4c82312f26
+-	TextHash	atomic.go:18	d	8b90cef0b55f	TextHash(src []byte) string; TextHash identifies a file's text for conflict checks; "" for no file.
+-	DocFromSchema	docs.go:47	s	48f36ae176bc	DocFromSchema(schemaJSON []byte, rules []string) (DocModel, error)
+-	walk	docs.go:63	s	a37c1653df29	walk(s map[string]any, path string, required bool)
+-	walkProps	docs.go:93	s	67def0846fca	walkProps(props map[string]any, req map[string]bool, path string)
+-	requiredSet	docs.go:106	s	3ef80bd6a680	requiredSet(s map[string]any) map[string]bool
+-	optionOf	docs.go:116	s	efa65f82904e	optionOf(s map[string]any, path string, required bool) DocOption
+-	join	docs.go:133	s	d6f7e9535f27	join(path, name string) string
+-	str	docs.go:140	s	849025c6f38e	str(v any) string
+-	typeOf	docs.go:142	s	20b4cad0a761	typeOf(s map[string]any) string
+-	rangeOf	docs.go:159	s	e8e4a004f95f	rangeOf(s map[string]any) string
+-	writeOptions	docs.go:172	s	c95944856d82	writeOptions(b *bytes.Buffer, opts []DocOption, h string)
+-	writeRules	docs.go:205	s	fca34fcc3376	writeRules(b *bytes.Buffer, rules []string, h string)
+-	writeRefsSection	docs.go:216	s	275a31f545fe	writeRefsSection(b *bytes.Buffer, h string)
+-	writeFileDoc	docs.go:224	s	c392cb3cce0e	writeFileDoc(b *bytes.Buffer, m DocModel, h string, hidden bool)
+-	RenderAgentsMD	docs.go:249	s	ddf4658c9c58	RenderAgentsMD(m DocModel) []byte
+-	WriteDocs	docs.go:279	d	a42474c0c0f9	WriteDocs(m DocModel) error; WriteDocs writes AGENTS.md into the folder when its bytes differ, creating the folder if mi
+-	sizeText	docs.go:289	s	979253cd59a9	sizeText(n int) string
+-	TestAgentsDocCoversSchema	docs_test.go:10	d	5009aa05cda4	TestAgentsDocCoversSchema(t *testing.T); TestAgentsDocCoversSchema is the drift guard: every schema property path and ru
+-	TestAgentsDocKeyedBy	docs_test.go:30	s	88e92a313467	TestAgentsDocKeyedBy(t *testing.T)
+-	EditYAML	edit.go:24	d	97c8a820b43d	EditYAML(src []byte, sets []NodeSet) ([]byte, error); EditYAML applies sets to a YAML mapping in order, creating missing
+-	setNode	edit.go:60	s	ad2b9d7a0f8b	setNode(m *yaml.Node, path []string, val *yaml.Node) error
+-	unsetNode	edit.go:93	d	d93069261336	unsetNode(m *yaml.Node, path []string); unsetNode removes the key at path and prunes parents it leaves empty and uncomme
+-	hasComment	edit.go:121	s	70a45a94ef10	hasComment(n *yaml.Node) bool
+-	valueNode	edit.go:127	d	9dcbc37ddf56	valueNode(v any) (*yaml.Node, error); valueNode renders v as a YAML node through RenderYAML, so quoting and block scalar
+-	TestEditYAML	edit_test.go:8	s	0cdb551d219c	TestEditYAML(t *testing.T)
+-	TestEditYAMLUnset	edit_test.go:28	s	915293f36353	TestEditYAMLUnset(t *testing.T)
+-	Snapshot	folder.go:26	s	e945f9087d6c	Snapshot() (map[string]string, error)
+-	Record	folder.go:27	s	1016ce4215d4	Record(file, valueJSON string, now int64) error
+-	Forget	folder.go:28	s	275119a8f48f	Forget(file string) error
+-	now	folder.go:53	s	0dbe7f8072ea	now() time.Time
+-	visible	folder.go:60	s	37bc7c532f49	visible(name string) bool
+-	List	folder.go:66	d	55998a1d2121	List() []Entry[T]; List loads config files by name, keeping the last good value of an invalid one and forgetting gone fi
+-	Get	folder.go:97	d	586718002232	Get(file string) (Entry[T], bool); Get loads one file; ok is false when it does not exist or the name is not a config fi
+-	Read	folder.go:107	s	a099be1990eb	Read(file string) ([]byte, string, error)
+-	Save	folder.go:124	d	7a0527799e5f	Save(file, baseHash string, src []byte) (Entry[T], error); Save writes src, valid or not, keeping the last good value in
+-	path	folder.go:153	s	3a7335af58b0	path(file string) (string, error)
+-	get	folder.go:166	s	eccb6e48e01d	get() map[string]string
+-	entryFor	folder.go:179	s	5b27400d005f	entryFor(file string, lg *lastGood) Entry[T]
+-	warnOnce	folder.go:206	s	8f211a6a4da7	warnOnce(file, hash string, p *Problem)
+-	record	folder.go:219	s	3634f892ab43	record(file string, v *T, lg *lastGood)
+-	Form	form.go:25	d	ca9999da8fd0	Form(decode DecodeFunc[T], name string, text []byte, edits []Edit) FormResult; With no edits the text is unchanged; refe
+-	editProblem	form.go:52	s	99280b0d27bf	editProblem(err error, edits []Edit) *Problem
+-	newRefChecker	refcheck.go:14	s	9059aa311d80	newRefChecker(schemaJSON []byte) (*refChecker, error)
+-	resolve	refcheck.go:22	s	1f7edb78015c	resolve(s map[string]any) map[string]any
+-	check	refcheck.go:39	s	57588894bf05	check(schema map[string]any, val any, pointer string, at Locator) *Problem
+-	checkString	refcheck.go:78	s	07c9b6ec0241	checkString(schema map[string]any, text, pointer string, at Locator) *Problem
+-	Refs	refs.go:33	d	f220c11c927c	Refs(text string) ([]Ref, *Problem); Refs parses the references in text; a malformed `${...}` is a Problem naming the by
+-	badRef	refs.go:67	s	c0d5560e7ce0	badRef(at int) *Problem
+-	wholeSecret	refs.go:72	d	13f3fd57f700	wholeSecret(text string) bool; wholeSecret reports whether text is exactly one secret reference.
+-	unescape	refs.go:78	d	e26140b7f2ad	unescape(s string) string; unescape turns `$${` into `${` in the literal parts of a resolved string.
+-	TestRefs	refs_test.go:10	s	2284a45bae9c	TestRefs(t *testing.T)
+-	TestWholeSecretAndResolve	refs_test.go:31	s	dc0258ecf98f	TestWholeSecretAndResolve(t *testing.T)
+-	TestSchema_referenceFields	refs_test.go:57	s	d299fe748cf1	TestSchema_referenceFields(t *testing.T)
+-	RenderYAML	render.go:15	d	a02e94f3c996	RenderYAML(v any, header string) ([]byte, error); A string a YAML reader would re-type (yes, 1.0, ~) is quoted and a mul
+-	jsonNode	render.go:44	d	d87574e16c30	jsonNode(dec *json.Decoder) (*yaml.Node, error); jsonNode reads one JSON value into a yaml.Node, keeping object key orde
+-	TestRenderYAML_roundTrip	render_test.go:12	d	b6ad62437041	TestRenderYAML_roundTrip(t *testing.T); The runs migration exports user scripts through RenderYAML: a value a YAML reade
+-	Secret	resolve.go:15	s	1778f1588a11	Secret(ctx context.Context, namespace, name string) (string, error)
+-	Secret	resolve.go:20	s	080a5ba87dcc	Secret(ctx context.Context, namespace, name string) (string, error)
+-	Resolve	resolve.go:38	d	232e8731386e	Resolve(ctx context.Context, text string) (string, []Used, error); Resolve substitutes every reference in text; a missin
+-	Root	root.go:8	s	5d07b20f08b9	Root(home string) string
+-	ModuleDir	root.go:10	s	03e7108c8122	ModuleDir(home, module string) string
+-	YAMLSchema	schema.go:24	d	11db7f741b11	YAMLSchema(schemaJSON []byte, rules ...Rule[T]) (DecodeFunc[T], DocModel, error); Every Problem points at the file line
+-	YAMLSchemaSkip	schema.go:37	d	ba336cd96eb8	YAMLSchemaSkip(schemaJSON []byte, skip Skip, rules ...Rule[T]) ( func(file string, src []byte) (T, []Skipped, *Problem),
+-	checkValue	schema.go:89	d	8bd5a90eb69b	checkValue(sch *jsonschema.Schema, rc *refChecker, rules []Rule[T], val any, at Locator) (T, *Problem); checkValue valid
+-	dropElement	schema.go:118	s	5697b6d654f7	dropElement(skip Skip, val any, skipped []Skipped, p *Problem) (any, []Skipped, bool)
+-	compileSchema	schema.go:142	s	06df0508f592	compileSchema(schemaJSON []byte) (*jsonschema.Schema, error)
+-	validate	schema.go:158	s	cb7ad73274f2	validate(sch *jsonschema.Schema, val any, at Locator) *Problem
+-	pointerOf	schema.go:173	s	5134cded9edc	pointerOf(tokens []string) string
+-	fieldName	schema.go:182	s	41b16e2e7cf1	fieldName(pointer string) string
+-	ratString	schema.go:194	s	fc1c2ec06b0b	ratString(r *big.Rat) string
+-	problemFor	schema.go:201	s	9de3f4e87aeb	problemFor(verr *jsonschema.ValidationError, at Locator) *Problem
+-	probeDecode	schema_test.go:23	s	8b34300e06a7	probeDecode(t *testing.T, rules ...Rule[probe]) DecodeFunc[probe]
+-	TestSchema_problemLines	schema_test.go:32	s	4b20edadec01	TestSchema_problemLines(t *testing.T)
+-	TestSchema_validAndRules	schema_test.go:62	s	7b29f07488b2	TestSchema_validAndRules(t *testing.T)
+-	splitPointer	skip.go:30	s	a7b4e9aa7228	splitPointer(ptr string) []string
+-	child	skip.go:42	s	9096274e29a9	child(node any, tok string) (any, bool)
+-	valueAt	skip.go:57	s	df6933fb995b	valueAt(doc any, ptr string) (any, bool)
+-	setAt	skip.go:69	d	c27c6096c212	setAt(doc any, ptr string, v any) (any, error); setAt replaces the value at ptr and returns the (possibly new) root.
+-	under	skip.go:97	s	c946bc3f9e33	under(ptr, base string) bool
+-	dupRule	skip_test.go:41	s	acf6adde7195	dupRule() Rule[skFile]
+-	skipDecoder	skip_test.go:64	s	a81b9d22652b	skipDecoder(t *testing.T, max int) func(string, []byte) (skFile, []Skipped, *Problem)
+-	TestYAMLSchemaSkip	skip_test.go:82	s	8e74ed0bf2c1	TestYAMLSchemaSkip(t *testing.T)
+-	TestYAMLSchemaZeroSkipFailsFirstProblem	skip_test.go:150	s	731c9b682bd8	TestYAMLSchemaZeroSkipFailsFirstProblem(t *testing.T)
+-	Snapshot	table.go:19	s	626cc112af9b	Snapshot() (map[string]string, error)
+-	Record	table.go:42	s	36eb549f1569	Record(file, valueJSON string, now int64) error
+-	Forget	table.go:52	s	ac7c6536aeb4	Forget(file string) error
+-	Text	text.go:12	d	4cb109ba6649	Text(max int) DecodeFunc[string]; Text decodes a prose file (Markdown): UTF-8 text of at most max bytes, no further sche
+-	Watch	watch.go:17	d	43024223458a	Watch(onChange func()) (stop func(), err error); Watch calls onChange when a file of the folder changes; see WatchDir.
+-	WatchDir	watch.go:23	d	e8a9f7991151	WatchDir(dir, ext string, onChange func()) (stop func(), err error); WatchDir calls onChange (debounced 200ms, one call
+-	relevantEvent	watch.go:54	d	0c9f37e8be17	relevantEvent(dir, ext string, ev fileservice.Event) bool; relevantEvent reports whether ev touches dir itself or a visi
+-	waitFire	watch_test.go:12	s	9e8e4fd3c905	waitFire(t *testing.T, ch <-chan struct{})
+-	expectQuiet	watch_test.go:21	s	66392e1d1964	expectQuiet(t *testing.T, ch <-chan struct{})
+-	startWatch	watch_test.go:30	s	ccf2cdc4d248	startWatch(t *testing.T, dir string) <-chan struct{}
+-	TestWatch_burstsAndFiltering	watch_test.go:41	s	1d247248a9a3	TestWatch_burstsAndFiltering(t *testing.T)
+-	TestWatch_dirCreatedLater	watch_test.go:71	s	78a711c7b00a	TestWatch_dirCreatedLater(t *testing.T)
+-	TestWatch_atomicWriteFiresOnce	watch_test.go:85	s	78a8d8d1520e	TestWatch_atomicWriteFiresOnce(t *testing.T)
+-	locator	yamlnode.go:19	s	7358dc2641cd	locator() Locator
+-	lastSlash	yamlnode.go:33	s	d0cca6ea7250	lastSlash(p string) int
+-	escapePointer	yamlnode.go:42	s	9c3db6813074	escapePointer(s string) string
+-	fail	yamlnode.go:64	s	c9e77dfe9630	fail(n *yaml.Node, pointer, message string)
+-	setNode	yamlnode.go:71	d	1b16366d762d	setNode(pointer string, n *yaml.Node); setNode indexes a container unless its key node is already there: errors point at
+-	value	yamlnode.go:77	s	d84c0cc5b2c4	value(n *yaml.Node, pointer string) any
+-	scalar	yamlnode.go:122	s	a4fbc6e7597e	scalar(n *yaml.Node) any
+-	parseNode	yamlnode.go:150	d	b9883711f658	parseNode(src []byte) (*yaml.Node, *Problem); parseNode parses src and returns the document root.
+-	splitYAMLError	yamlnode.go:159	s	b38b79aa629c	splitYAMLError(err error) (int, string)

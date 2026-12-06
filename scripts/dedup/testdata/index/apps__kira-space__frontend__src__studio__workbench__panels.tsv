@@ -1,0 +1,10 @@
+# dir apps/kira-space/frontend/src/studio/workbench/panels
+#f ProjectPanel.vue bcda074552c8
+#f StudioStart.vue c2f7fb5d9529
+-	ProjectPanel	ProjectPanel.vue:1	s	78c0d59a0519	component ProjectPanel
+-	StudioStart	StudioStart.vue:1	s	464ae55a915e	component StudioStart
+-	connectionFor	StudioStart.vue:35	s	fca700bd9679	connectionFor(entry: RecentTableEntry)
+-	hueFor	StudioStart.vue:39	s	a342e05fd4a1	hueFor(entry: RecentTableEntry)
+-	iconFor	StudioStart.vue:46	s	edbb175bca69	iconFor(entry: RecentTableEntry): string
+-	iconColorClass	StudioStart.vue:56	s	289c239f7ccb	iconColorClass(entry: RecentTableEntry): string
+-	openRecent	StudioStart.vue:60	s	9cdf1207e10d	openRecent(entry: RecentTableEntry): void

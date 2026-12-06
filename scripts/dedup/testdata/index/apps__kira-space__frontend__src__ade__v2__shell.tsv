@@ -1,0 +1,9 @@
+# dir apps/kira-space/frontend/src/ade/v2/shell
+#f AdeCaptureBox.vue f1828cec905f
+#f AdeShell.vue 65edf6b45799
+-	AdeCaptureBox	AdeCaptureBox.vue:1	s	1cc000ca3d6e	component AdeCaptureBox
+-	onEnter	AdeCaptureBox.vue:25	s	26720b25e234	onEnter(): Promise<void>
+-	AdeShell	AdeShell.vue:1	s	49809a8a3eec	component AdeShell
+-	onView	AdeShell.vue:36	s	db2c63cc6e2d	onView(view: unknown): void
+-	reviewTarget	AdeShell.vue:51	s	64a6df09b5d9	reviewTarget(): { taskId?: string; branchId?: string; el?: HTMLElement }
+-	onReviewCode	AdeShell.vue:67	s	574320db20a9	onReviewCode(): void

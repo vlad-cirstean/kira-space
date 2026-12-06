@@ -1,0 +1,233 @@
+# dir apps/kira-space/frontend/src/views/repo
+#f LocalFileView.vue 4ebc768984fe
+#f RepoDiffView.vue 6696f0661a62
+#f RepoFileEditBar.vue 4024e9f758e5
+#f RepoFileView.vue 4fd07bf19f21
+#f RepoGraphView.vue c66445f43a4d
+#f RepoMultiDiffView.vue 688f3d361b2e
+#f ReviewBanner.vue 125a68200228
+#f ReviewHunkMark.vue 642c61f36451
+#f ReviewThread.vue de79271d43be
+#f blameAnnotation.ts 4959a711347f
+#f blameLine.ts eabebed569ed
+#f blameSource.ts 8e7224b7a7a5
+#f diffLayout.ts dbfd8b48a02c
+#f diffNavigation.ts b94e8053a40c
+#f editors.ts ab6e8cff50ff
+#f fileContent.ts f9631ad826b9
+#f language.ts 316fbed58e91
+#f markdownReading.ts 0e5397a16de9
+#f monaco.ts eb0c5736b000
+#f reveal.ts a2b1cd6bd29a
+#f reviewAnchor.ts 0812e12965a2
+#f reviewDecorations.ts 647455e5913f
+#f reviewSource.ts 86a1670f6158
+#f useDiffEditor.ts f85b4fc9f612
+#f useFileEdit.ts 582fb161a35a
+#f useInlineBlame.ts c7df236c3eb2
+#f useReadonlyFileViewer.ts 9e2b6f448d7f
+-	LocalFileView	LocalFileView.vue:1	s	3d4eda1f4330	component LocalFileView
+-	mountEditor	LocalFileView.vue:52	s	706ee7ea186c	mountEditor(text: string): Promise<void>
+-	RepoDiffView	RepoDiffView.vue:1	s	2d85f8cc88a2	component RepoDiffView
+-	hasAdjacentFile	RepoDiffView.vue:79	s	2e34003ab898	hasAdjacentFile(dir: 'next' | 'previous'): boolean
+-	crossFile	RepoDiffView.vue:98	d	878031c39935	crossFile(dir: 'next' | 'previous'): void; Past the last (first) change, open the next (previous) file in the review lis
+-	onNextChange	RepoDiffView.vue:110	s	636150ed36b3	onNextChange(): void
+-	onPreviousChange	RepoDiffView.vue:114	s	4b14b1b54c77	onPreviousChange(): void
+-	onGoToFile	RepoDiffView.vue:121	s	f1e065fc6682	onGoToFile(): void
+-	onMarkRefused	RepoDiffView.vue:132	s	0b62d4ed11e5	onMarkRefused(): void
+-	mount	RepoDiffView.vue:137	s	8e8c04bae81d	mount(): Promise<void>
+-	teardown	RepoDiffView.vue:273	d	0de69fcf3825	teardown(): void; A tab switch: the widget disposes, models survive until a real close calls dropResources.
+-	RepoFileEditBar	RepoFileEditBar.vue:1	s	5a29218809b5	component RepoFileEditBar
+-	RepoFileView	RepoFileView.vue:1	s	6965e82ba40e	component RepoFileView
+-	teardownEditor	RepoFileView.vue:51	s	fef8761f6d1f	teardownEditor(): void
+-	resolveText	RepoFileView.vue:86	d	a8f56e93ac24	resolveText( repoId: string, rev: string | null, cachedModel: ReturnType<typeof peekModel>, ): Promise<ResolvedText>; Th
+-	mount	RepoFileView.vue:113	s	203b62e6462d	mount(): Promise<void>
+-	RepoGraphView	RepoGraphView.vue:1	s	2930e41e4e33	component RepoGraphView
+-	currentRepoHead	RepoGraphView.vue:26	s	7f6667a8916a	currentRepoHead()
+-	mountGraph	RepoGraphView.vue:29	s	79aa1c46cf16	mountGraph(): Promise<void>
+-	RepoMultiDiffView	RepoMultiDiffView.vue:1	s	452a72044141	component RepoMultiDiffView
+-	containerRef	RepoMultiDiffView.vue:38	s	129e6008e350	containerRef(path: string): Ref<HTMLElement | null>
+-	setContainer	RepoMultiDiffView.vue:49	s	efb64892daab	setContainer(path: string, el: Element | ComponentPublicInstance | null): void
+-	mountSection	RepoMultiDiffView.vue:56	s	993cdf605b65	mountSection(path: string): Promise<void>
+-	disposeSection	RepoMultiDiffView.vue:79	d	dcde42600c35	disposeSection(path: string): void; Collapsing disposes the editor widget only; models stay cached in editors.ts, so re-
+-	toggle	RepoMultiDiffView.vue:85	s	d3d863a2aca8	toggle(meta: SectionMeta): void
+-	goToFile	RepoMultiDiffView.vue:95	s	dc8ec651f077	goToFile(path: string): void
+-	basename	RepoMultiDiffView.vue:99	s	a13f1029a266	basename(path: string): string
+-	ReviewBanner	ReviewBanner.vue:1	s	cf2a70684160	component ReviewBanner
+-	ReviewHunkMark	ReviewHunkMark.vue:1	s	ffa6bc15a5f6	component ReviewHunkMark
+-	ReviewThread	ReviewThread.vue:1	s	66dfe22af170	component ReviewThread
+-	wireKind	ReviewThread.vue:122	d	8e6cb5207798	wireKind(): ReviewCommentKind; Edit and submit never carry the host tab: it is a destination, not a comment kind.
+-	submit	ReviewThread.vue:124	s	22530c7351aa	submit(): Promise<void>
+-	startEdit	ReviewThread.vue:138	s	06897745550d	startEdit(): void
+-	cancelEdit	ReviewThread.vue:147	s	23d767e78095	cancelEdit(): void
+-	act	ReviewThread.vue:152	s	78d032492e6a	act(action: () => Promise<void> | undefined): void
+-	dispose	blameAnnotation.ts:19	s	5488f7ca62f4	dispose(): void
+-	annotationText	blameAnnotation.ts:24	s	7b120376f7cf	annotationText(state: LineState): string
+-	hoverMessage	blameAnnotation.ts:30	s	cd404d357df6	hoverMessage(state: LineState): { value: string }[]
+-	attachBlameAnnotation	blameAnnotation.ts:42	d	99a2393467a3	attachBlameAnnotation( mod: MonacoModule, editor: CodeEditor, controller: BlameLineController, reveal?: (sha: string) =>
+-	paint	blameAnnotation.ts:50	s	e1ef2f9cb033	paint(state: BlameLineState): void
+-	invalidate	blameLine.ts:43	d	5488f7ca62f4	invalidate(): void; Clears the cache and re-resolves the cursor line.
+-	dispose	blameLine.ts:45	d	5488f7ca62f4	dispose(): void; Also disposes `deps.source`.
+-	clampSubject	blameLine.ts:52	d	4942c0fd1383	clampSubject(summary: string): string; Injected text must be one line: normalise whitespace and clamp length so a commit
+-	toState	blameLine.ts:57	s	0d6e5c8d881d	toState(line: number, result: BlameResult | null): BlameLineState
+-	blameLineText	blameLine.ts:71	d	a320c29a22f7	blameLineText(state: Extract<BlameLineState, { kind: 'resolved' }>): string; Inline annotation text: `<author>, <age> ·
+-	blameLineTooltip	blameLine.ts:80	d	67dcae2dda4b	blameLineTooltip(state: Extract<BlameLineState, { kind: 'resolved' }>): { subject: string; author: string; date: string;
+-	createBlameLineController	blameLine.ts:94	d	657aaa7d7eeb	createBlameLineController(deps: BlameLineControllerDeps): BlameLineController; Resolves `blame.line` for the cursor line
+-	touchCache	blameLine.ts:107	s	3487edb1a2b0	touchCache(line: number, value: BlameResult | null): void
+-	paint	blameLine.ts:115	s	b8c294cb8f30	paint(line: number, result: BlameResult | null): void
+-	cancelPending	blameLine.ts:122	s	b3514c4aa875	cancelPending(): void
+-	resolveLine	blameLine.ts:128	s	ec7dfb5437b9	resolveLine(line: number): Promise<void>
+-	refresh	blameLine.ts:155	s	a0a6ecc8fe91	refresh(): void
+-	invalidate	blameLine.ts:176	d	31abf2e9409c	invalidate(): void; Clearing `lastLine` first makes `refresh()` re-trigger on an unmoved cursor.
+-	line	blameSource.ts:14	s	786660a03062	line(line: number, signal: AbortSignal): Promise<BlameResult>
+-	onStale	blameSource.ts:15	s	75d15f5929b7	onStale(cb: () => void): () => void
+-	dispose	blameSource.ts:16	s	5488f7ca62f4	dispose(): void
+-	onRepoStale	blameSource.ts:32	s	1e609e0e475d	onRepoStale(gitRepoId: string, cb: () => void): () => void
+-	blameSourceFor	blameSource.ts:39	s	b9285d4c4913	blameSourceFor(spec: BlameSourceSpec): BlameSource
+-	useDiffLayout	diffLayout.ts:10	d	f0530421ef14	useDiffLayout(): Ref<DiffLayout>; The one per-device layout choice every repo diff editor follows.
+-	next	diffNavigation.ts:13	d	36bf0c0747fb	next(): boolean; Move to the adjacent change; false when none further.
+-	previous	diffNavigation.ts:14	s	36bf0c0747fb	previous(): boolean
+-	land	diffNavigation.ts:19	d	d5f390b78dea	land(at: 'first' | 'last'): void; Go to the first or last change once the diff is computed, and on each recompute until
+-	settle	diffNavigation.ts:20	s	5488f7ca62f4	settle(): void
+-	dispose	diffNavigation.ts:21	s	5488f7ca62f4	dispose(): void
+-	attachDiffNavigation	diffNavigation.ts:26	d	9d8e7b631697	attachDiffNavigation(diffEditor: DiffEditor): DiffNavigation; Own change index, not Monaco's goToDiff: that wraps around
+-	refresh	diffNavigation.ts:33	s	b80bdc36f8e5	refresh(): void
+-	reveal	diffNavigation.ts:41	s	711447a50d85	reveal(at: number): void
+-	applyPending	diffNavigation.ts:49	s	67b65d5c0d21	applyPending(): void
+-	addRefs	editors.ts:35	s	df8b61f4c17f	addRefs(tabId: string, uris: readonly string[]): void
+-	releaseRefs	editors.ts:50	d	0cf3e62a693c	releaseRefs(tabId: string, uris: readonly string[]): string[]; Drops tabId's reference to each of `uris`, returning thos
+-	registerEditor	editors.ts:68	d	06e3ef0ec893	registerEditor(tabId: string, uri: string, editor: StandaloneEditor): boolean; Called on mount and remount; replaces any
+-	registerDiffEditor	editors.ts:80	d	3fe56ab00a09	registerDiffEditor( tabId: string, uris: string[], editor: StandaloneDiffEditor, ): void; repo-diff's counterpart to reg
+-	releaseUnusedPriorRefs	editors.ts:95	d	0cdbf2d4cd48	releaseUnusedPriorRefs(tabId: string, nextUris: readonly string[]): void; A remount recomputes identical uris, so this i
+-	rememberRead	editors.ts:103	d	4face2aa6173	rememberRead(tabId: string, known: KnownRead): void; Records what the current mount read, once its editor is registered.
+-	knownRead	editors.ts:109	d	1e331ad2f852	knownRead(tabId: string, currentVersionIds: readonly number[]): KnownRead | null; The last read, if every model that hel
+-	releaseWidget	editors.ts:119	d	7629aad1b7e6	releaseWidget(entry: RepoEditorEntry): void; Detaches models before dispose: a widget disposed with models attached stay
+-	unmountEditor	editors.ts:129	d	66ff7d43868e	unmountEditor(tabId: string): void; Called on Vue unmount (tab switch): disposes the widget, keeps the uris so dropResou
+-	dropRepoFileTab	editors.ts:140	d	fe8aee589b24	dropRepoFileTab(tabId: string): void; `dropResources(tabId)` hook: disposes the live widget and cached models no other t
+-	dropLocalFileTab	editors.ts:149	d	0d1d173645dc	dropLocalFileTab(tabId: string): void; local-file's dropResources: same body as dropRepoFileTab.
+-	dropRepoDiffTab	editors.ts:156	d	0d1d173645dc	dropRepoDiffTab(tabId: string): void; repo-diff's dropResources: same body, named separately since tabKinds.ts wires one
+-	dropRepoMultiDiffTab	editors.ts:164	d	f56924d96240	dropRepoMultiDiffTab(tabId: string): void; repo-multi-diff's dropResources: several diff editors register under `${tabId
+-	editorForTab	editors.ts:171	s	d0ff8a95220c	editorForTab(tabId: string): StandaloneEditor | undefined
+-	loadFileContent	fileContent.ts:27	d	6f536dfcd3fb	loadFileContent( repoId: string, path: string, rev: string | null, /** * Worktree text a previous mount read, with its s
+-	monacoLanguageFor	language.ts:215	d	97c1a91b5645	monacoLanguageFor(path: string): string; The Monaco language id for `path`: the extension only, never sniffed.
+-	slugify	markdownReading.ts:12	d	a9d2fa8d9351	slugify(text: string): string; GitHub heading slugs, numbered on collision (`-1`, `-2`) so same-named headings get disti
+-	loadRenderer	markdownReading.ts:22	s	d9f9b5ccb242	loadRenderer(): Promise<MarkdownItInstance>
+-	renderMarkdownReading	markdownReading.ts:53	d	394aee415909	renderMarkdownReading(text: string): Promise<string>; Renders markdown `text` to HTML safe for `v-html`, since `html: fa
+-	repoFileUriObject	monaco.ts:18	d	3a0775e275a7	repoFileUriObject( mod: MonacoModule, repoId: string, path: string, ): import('monaco-editor').Uri; Built with `Uri.from
+-	repoFileUri	monaco.ts:26	s	d91a155eb0f7	repoFileUri(mod: MonacoModule, repoId: string, path: string): string
+-	taskFileUri	monaco.ts:32	d	9c4582b9817a	taskFileUri(mod: MonacoModule, branchId: string, path: string): string; A task branch's worktree file: keyed by branch i
+-	localFileUri	monaco.ts:37	d	4f202e85bfc1	localFileUri(mod: MonacoModule, path: string): string; An externally opened file outside any repository: its absolute pa
+-	repoRevisionFileUri	monaco.ts:43	d	832976475c76	repoRevisionFileUri( mod: MonacoModule, repoId: string, path: string, rev: string, ): string; A repo-file tab pinned to
+-	repoUriPair	monaco.ts:59	d	11456377fe56	repoUriPair( mod: MonacoModule, repoId: string, path: string, queryA: string, queryB: string, ): [import('monaco-editor'
+-	repoDiffUris	monaco.ts:74	d	d7daa3b1e62f	repoDiffUris( mod: MonacoModule, repoId: string, path: string, ): { head: import('monaco-editor').Uri; worktree: import(
+-	repoRevisionDiffUris	monaco.ts:84	d	93382a74cf76	repoRevisionDiffUris( mod: MonacoModule, repoId: string, path: string, left: string, right: string, ): { left: import('m
+-	peekModel	monaco.ts:96	d	370b1de1e1d3	peekModel(uri: string): import('monaco-editor').editor.ITextModel | undefined; The cached live model at `uri`, if any; n
+-	getOrCreateModel	monaco.ts:101	s	6c049e4eb9a0	getOrCreateModel( mod: MonacoModule, uri: string, text: string, language: string, ): import('monaco-editor').editor.ITex
+-	disposeModel	monaco.ts:119	s	2091c6296ef1	disposeModel(uri: string): void
+-	requestReveal	reveal.ts:17	d	f85691c78436	requestReveal(tabId: string, req: RevealRequest): void; Applies `req` at once when the tab's editor is live; otherwise s
+-	consumeReveal	reveal.ts:30	d	8b7587260ed0	consumeReveal(tabId: string): RevealRequest | null; Mount hook: takes and clears the tab's pending reveal, preferred ove
+-	applyMountReveal	reveal.ts:40	d	b014b58be51b	applyMountReveal( editor: import('monaco-editor').editor.IStandaloneCodeEditor, pendingReveal: RevealRequest | null, res
+-	applyReveal	reveal.ts:66	s	bbbe83ed65d3	applyReveal( editor: import('monaco-editor').editor.IStandaloneCodeEditor, req: RevealRequest, ): void
+-	anchorParts	reviewAnchor.ts:7	d	53f64c169cbc	anchorParts( comment: ReviewComment | undefined, branch: string, ): TextPart[] | undefined; Display parts for a comment
+-	reload	reviewDecorations.ts:54	d	5488f7ca62f4	reload(): void; Re-reads the diff and comments after the file's models were rewritten.
+-	dispose	reviewDecorations.ts:55	s	5488f7ca62f4	dispose(): void
+-	commentHoverMessage	reviewDecorations.ts:58	s	eab9c70d0273	commentHoverMessage(comment: ReviewComment): { value: string }
+-	attachReviewDecorations	reviewDecorations.ts:67	d	af9a55cacd2b	attachReviewDecorations( mod: MonacoModule, diffEditor: DiffEditor, source: ReviewSource, ): ReviewDecorationsHandle; At
+-	keepGlyphMarginOff	reviewDecorations.ts:78	s	d746644b5dc0	keepGlyphMarginOff(): void
+-	closeZone	reviewDecorations.ts:112	s	51d04e719bfa	closeZone(): void
+-	openZone	reviewDecorations.ts:124	s	72303b2965db	openZone( afterLine: number, mount: (container: HTMLElement, onResize: (height: number) => void) => App, ): void
+-	getId	reviewDecorations.ts:133	s	7c0d122bcf80	getId()
+-	getDomNode	reviewDecorations.ts:134	s	6bc90df5f58e	getDomNode()
+-	getPosition	reviewDecorations.ts:135	s	30a8c5940d77	getPosition()
+-	onDomNodeTop	reviewDecorations.ts:147	s	c25170aa0ea1	onDomNodeTop(top)
+-	onComputedHeight	reviewDecorations.ts:150	s	69fde8d20973	onComputedHeight(height)
+-	layout	reviewDecorations.ts:154	s	dfc8eaa18c4c	layout(): void
+-	closeErrorZone	reviewDecorations.ts:188	s	be2efb9331e3	closeErrorZone(): void
+-	showBannerZone	reviewDecorations.ts:199	d	7990f1ba4209	showBannerZone(message: string, retryable: boolean): void; One banner zone, two uses: a real failure (Retry can succeed)
+-	showLoadError	reviewDecorations.ts:213	s	4b1693c7b87d	showLoadError(): void
+-	showNoBaseConfigured	reviewDecorations.ts:217	s	49e44a76dfe2	showNoBaseConfigured(): void
+-	paintAddGlyph	reviewDecorations.ts:221	s	adb44cccbeda	paintAddGlyph(): void
+-	clearHunkRows	reviewDecorations.ts:242	s	413d628df171	clearHunkRows(): void
+-	paintHunkRows	reviewDecorations.ts:254	s	d8abcf721e17	paintHunkRows(rows: readonly { block: LineRange; reviewed: boolean }[]): void
+-	paint	reviewDecorations.ts:285	s	e917a1be6a0a	paint(): void
+-	loadDiff	reviewDecorations.ts:350	d	4d2da070fe83	loadDiff(): Promise<boolean>; `onReviewRepaint` dispatches by event `kind`: a `mark` mutation cannot change comments nor
+-	revealCommentLines	reviewDecorations.ts:384	s	659107b44e0d	revealCommentLines(): void
+-	loadComments	reviewDecorations.ts:400	s	11bb05fde828	loadComments(): Promise<void>
+-	load	reviewDecorations.ts:427	d	eecc047a8b59	load(): Promise<void>; Mount-time (and Retry) load only: repaint reloads call `loadDiff`/`loadComments` directly.
+-	mark	reviewDecorations.ts:431	s	8fc7a8e42edb	mark(range: LineRange, reviewed: boolean): Promise<void>
+-	currentSelectionRange	reviewDecorations.ts:443	s	e7b39e207d55	currentSelectionRange(): LineRange
+-	toggleThread	reviewDecorations.ts:452	s	9b5a7e66b01e	toggleThread(comment: ReviewComment): void
+-	openCompose	reviewDecorations.ts:477	s	cab0b6c89de5	openCompose(line: number): void
+-	runThreadAction	reviewDecorations.ts:499	d	9818d0b7ff42	runThreadAction( name: string, call: () => Promise<unknown>, closeAfter = true, ): Promise<void>; Runs one thread action
+-	handleSubmit	reviewDecorations.ts:513	s	5224a735d553	handleSubmit(line: number, body: string, kind: ReviewCommentKind): Promise<void>
+-	handlePostToHost	reviewDecorations.ts:519	s	57250c98b634	handlePostToHost( line: number, body: string, ): Promise<{ number: number; short: string }>
+-	handleEdit	reviewDecorations.ts:536	s	17de857059b0	handleEdit( comment: ReviewComment, body: string, kind: ReviewCommentKind, ): Promise<void>
+-	handleSetState	reviewDecorations.ts:544	s	cbc1aa778299	handleSetState(comment: ReviewComment, state: ReviewCommentState): Promise<void>
+-	handleDelete	reviewDecorations.ts:548	s	0588f91a1721	handleDelete(comment: ReviewComment): Promise<void>
+-	loadDiff	reviewSource.ts:36	d	ee888950b8fe	loadDiff(): Promise<ReviewDiffLoad | null>; Rejects on a failed load; resolves `null` when no base branch is configured.
+-	loadComments	reviewSource.ts:37	s	c447749bf70e	loadComments(): Promise<readonly ReviewComment[]>
+-	mark	reviewSource.ts:38	s	22b72de47e93	mark(range: LineRange, reviewed: boolean): Promise<void>
+-	addComment	reviewSource.ts:39	s	fc8307c14e4f	addComment(range: LineRange, body: string, kind: ReviewCommentKind): Promise<void>
+-	editComment	reviewSource.ts:40	s	b2b4ae35f144	editComment(id: string, body: string, kind: ReviewCommentKind): Promise<void>
+-	setCommentState	reviewSource.ts:41	s	8cecec28bce3	setCommentState(id: string, state: ReviewCommentState): Promise<void>
+-	removeComment	reviewSource.ts:42	s	4cd2a5928762	removeComment(id: string): Promise<void>
+-	hostComment	reviewSource.ts:44	d	27258c76d313	hostComment(): HostCommentTarget | null; The change request a compose may post a line comment to; absent when none.
+-	postToChangeRequest	reviewSource.ts:46	d	15e80355c936	postToChangeRequest(range: LineRange, body: string): Promise<{ number: number; short: string }>; Posts a line comment to
+-	subscribe	reviewSource.ts:48	d	34827d78dbb4	subscribe(onDiff: () => void, onComments: () => void): () => void; Fires `onDiff` when a mark of this file lands, `onCom
+-	dispose	reviewSource.ts:49	s	5488f7ca62f4	dispose(): void
+-	held	reviewSource.ts:74	d	77b7558a4237	held(hold: GitRepoHold, call: () => Promise<T>): Promise<T>; Runs `call` once the source's hold on the repo is open.
+-	resolveBase	reviewSource.ts:79	s	ee605d386d37	resolveBase(hold: GitRepoHold, repoId: string, branch: string): Promise<string | null>
+-	toLoad	reviewSource.ts:95	s	e7d0004b7948	toLoad( body: FileDiffBody, reviewedRanges: readonly LineRange[], lineCount: number, ): ReviewDiffLoad
+-	idMutations	reviewSource.ts:108	s	8427575b01b3	idMutations( hold: () => GitRepoHold, gitRepoId: string, branch: string, ): Pick<ReviewSource, 'editComment' | 'setComme
+-	subscribeRepaint	reviewSource.ts:130	s	c9a6e02bc6d3	subscribeRepaint( gitRepoId: string, branch: string, path: string, scope: 'commit' | 'working', onDiff: () => void, onCo
+-	committedReviewSource	reviewSource.ts:148	s	a986f290c73c	committedReviewSource(deps: CommittedReviewDeps): ReviewSource
+-	fetchDiff	reviewSource.ts:188	s	f2ebfee1a049	fetchDiff(mode: 'sinceReview' | 'range'): Promise<ResultOf<'review.fileDiff'>>
+-	workingReviewSource	reviewSource.ts:234	s	d12a9c085d37	workingReviewSource(args: { readonly target: ReviewWindowTarget; readonly path: string; /** * Hash of the worktree text
+-	lease	reviewSource.ts:247	s	31dc59744761	lease(): GitRepoHold
+-	reloadOnConflict	reviewSource.ts:252	d	57ae72a7608a	reloadOnConflict(write: () => Promise<unknown>): Promise<void>; On E_CONFLICT the diff query re-reads, rewriting the edi
+-	toDiffSide	useDiffEditor.ts:48	d	b8eafd6758ea	toDiffSide(result: { readonly kind: 'found' | 'missing' | 'binary' | 'tooLarge'; readonly content?: string; readonly byt
+-	isDeletion	useDiffEditor.ts:66	d	82de43c50f8f	isDeletion(diff: { head: DiffSide; worktree: DiffSide }): boolean; A file at the left side gone on the right: shown as o
+-	sideFromModel	useDiffEditor.ts:82	s	210c4dc19054	sideFromModel(model: TextModel, extra: Partial<DiffSide>): DiffSide
+-	settleSide	useDiffEditor.ts:87	d	7476f362e319	settleSide( side: DiffSideRead, model: TextModel | undefined, extra: Partial<DiffSide>, ): DiffSide | null; A side as re
+-	loadDiffSides	useDiffEditor.ts:97	d	03dc79439d0f	loadDiffSides( repoId: string, path: string, left: string | null, right: string | null, reviewBranch: string | undefined
+-	wireGoToFile	useDiffEditor.ts:173	d	fd19b35cc121	wireGoToFile( modifiedEditor: import('monaco-editor').editor.IStandaloneCodeEditor, repoId: string, path: string, gitRep
+-	diffBlameSpec	useDiffEditor.ts:209	d	1bc8c729c78c	diffBlameSpec( p: Pick<DiffEditorParams, 'path' | 'right' | 'workingBranchId'>, gitRepoId: string | undefined, ): BlameS
+-	mount	useDiffEditor.ts:272	s	61e3403fb125	mount(): Promise<void>
+-	dispose	useDiffEditor.ts:274	d	5488f7ca62f4	dispose(): void; Disposes the widget only; models survive in editors.ts until dropResources closes the tab.
+-	goToFile	useDiffEditor.ts:275	s	5488f7ca62f4	goToFile(): void
+-	useDiffEditor	useDiffEditor.ts:280	d	673eb6bf3182	useDiffEditor( container: Ref<HTMLElement | null>, params: DiffEditorParams, ): DiffEditorHandle; Read-only as in the fi
+-	mountDeleted	useDiffEditor.ts:296	d	dde980135432	mountDeleted( mod: MonacoModule, host: HTMLElement, uri: string, text: string, language: string, ): void; One read-only
+-	mount	useDiffEditor.ts:335	s	d487f817570d	mount(): Promise<void>
+-	dispose	useDiffEditor.ts:468	s	40c60f24b9fe	dispose(): void
+-	goToFile	useDiffEditor.ts:479	s	681cb48c129a	goToFile(): void
+-	useFileEdit	useFileEdit.ts:42	d	8e84d78dfe33	useFileEdit(o: FileEditOptions); Edit mode of one mounted file view: option switching, hash-guarded save, discard prompt
+-	model	useFileEdit.ts:67	s	4df0f896c456	model(): Model | null
+-	trackDirty	useFileEdit.ts:71	s	60a3ea6e7e91	trackDirty(): void
+-	failureText	useFileEdit.ts:81	s	7082cea1290d	failureText(c: EditContent): string
+-	readFresh	useFileEdit.ts:94	s	8cb47e5a43a8	readFresh(): Promise<EditContent | null>
+-	syncBuffer	useFileEdit.ts:106	d	8beda82cb673	syncBuffer(text: string, hash: string): void; Replaces the buffer with `text` as the new clean, saved state.
+-	enterOptions	useFileEdit.ts:113	s	3dddbfda451c	enterOptions(): void
+-	attach	useFileEdit.ts:122	d	97e90ba5e155	attach(e: StandaloneEditor, mod: MonacoModule): void; Called once the editor exists.
+-	detach	useFileEdit.ts:143	s	4baabd4d3f2a	detach(): void
+-	enter	useFileEdit.ts:151	s	01d47a4e16fd	enter(): Promise<void>
+-	leave	useFileEdit.ts:171	s	5c658f9f4664	leave(): void
+-	persist	useFileEdit.ts:181	s	9632310dedbf	persist(force: boolean): Promise<void>
+-	save	useFileEdit.ts:206	s	f9c59e162898	save()
+-	overwrite	useFileEdit.ts:209	d	32e11fb22581	overwrite(): Promise<void>; Takes the file's current hash as the new base, then saves over it.
+-	reload	useFileEdit.ts:224	d	bb42bb33c652	reload(): Promise<void>; Discards the buffer for the file on disk, staying in edit mode.
+-	done	useFileEdit.ts:240	s	a92150c84e1c	done(): Promise<void>
+-	checkDisk	useFileEdit.ts:270	d	539bacf09555	checkDisk(): Promise<void>; The file may have changed under the editor: a clean buffer follows the disk, a dirty one rai
+-	attach	useInlineBlame.ts:34	d	2ea857e39411	attach(params: InlineBlameAttachParams): void; Starts blame for this editor: cursor-line controller, status-bar publish,
+-	dispose	useInlineBlame.ts:36	d	5488f7ca62f4	dispose(): void; Tears down everything `attach()` started; safe when `attach()` never ran.
+-	useInlineBlame	useInlineBlame.ts:39	s	b90de85ca1e7	useInlineBlame(): InlineBlameHandle
+-	attach	useInlineBlame.ts:51	s	e888778d6ecb	attach({ source, reveal, editor, mod }: InlineBlameAttachParams): void
+-	claim	useInlineBlame.ts:71	d	98f49179ae5a	claim(): void; Resolved even when `inlineBlame` is off to feed the status bar: the setting governs the inline annotation
+-	syncBlameAnnotation	useInlineBlame.ts:84	s	6002a08c1208	syncBlameAnnotation(): void
+-	dispose	useInlineBlame.ts:96	s	a2cc4c5ace70	dispose(): void
+-	useReadonlyFileViewer	useReadonlyFileViewer.ts:77	d	58b06cd3a03b	useReadonlyFileViewer(o: ReadonlyViewerOptions); The read-only Monaco viewer both file views share: option block, model
+-	ensureMarkdownRendered	useReadonlyFileViewer.ts:102	d	da10265faa8f	ensureMarkdownRendered(): Promise<void>; Rendered on the first switch to Reading, so a markdown file never toggled never
+-	onViewChange	useReadonlyFileViewer.ts:114	s	3f27f5d2851e	onViewChange(next: 'source' | 'reading'): void
+-	onReadingClick	useReadonlyFileViewer.ts:128	d	493f6873dc52	onReadingClick(event: MouseEvent): void; Every anchor click is neutralised: the webview has no back button.
+-	setText	useReadonlyFileViewer.ts:142	d	ac3d99d0238b	setText(text: string): void; Records the file text and, for markdown opened on Reading, starts rendering it.
+-	createEditor	useReadonlyFileViewer.ts:152	d	5d01f43eb3ba	createEditor(mod: MonacoModule, uri: string, text: string): StandaloneEditor | null; Mounts a read-only editor over the
+-	dispose	useReadonlyFileViewer.ts:185	d	93ff5c101ad5	dispose(): void; Releases the find binding and editor reference; the view drops the widget.

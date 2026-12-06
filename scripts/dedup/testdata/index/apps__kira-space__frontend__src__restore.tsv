@@ -1,0 +1,15 @@
+# dir apps/kira-space/frontend/src/restore
+#f SessionRestoreDialog.vue d75b6a52c7d3
+#f SessionRestoreHost.vue 1339dfe81af3
+#f queries.ts c9dbdcfb74ef
+render.dialog.session-restore	SessionRestoreDialog	SessionRestoreDialog.vue:1	F	2e34b288931f	Builds script, Docker and agent restore rows and runs the chosen restore, opening agent sessions
+build.record.agent-restore-row	agentRow	SessionRestoreDialog.vue:56	F	93f4a3179289	Maps a restorable agent session to a restore dialog row with badges, state and continue option
+write.ipc-call.session-restore	submit	SessionRestoreDialog.vue:87	F	2b8678e3f4fe	Sends picked scripts, Docker ids and agents to restore, opens started runs and agent terminals
+close.dialog.session-restore	dismiss	SessionRestoreDialog.vue:133	F	36682f3ae9f8	Closes the restore offer on the backend, ignoring failure, then emits close
+render.dialog.session-restore-host	SessionRestoreHost	SessionRestoreHost.vue:1	F	4309bfc1095b	Claims the restore offer once something is ready and shows the restore dialog when claimed
+match.record.restore-ready	hasReadyItem	queries.ts:11	F	9659c9d3ade4	True when any script, pending Docker item or agent in the restore state is ready
+fetch.record.session-restore	useSessionRestoreState	queries.ts:19	F	3aaa11051965	Queries the restore offer, polling fast while open with nothing ready
+invalidate.cache.session-restore	settle	queries.ts:38	F	d3b9e7fefd8c	Invalidates restore, script run, Docker restore and ADE task queries together
+write.ipc-call.claim-restore	useClaimSessionRestore	queries.ts:46	F	b9963019fffe	Mutation that claims the restore offer for this window
+write.ipc-call.restore-session	useRestoreSession	queries.ts:53	F	abfd0e02eb12	Mutation that restores picked items and invalidates related queries on settle
+close.ipc-call.restore-offer	useCloseSessionRestore	queries.ts:64	F	c56575bc74b0	Mutation that closes the restore offer and invalidates related queries on settle

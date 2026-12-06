@@ -1,0 +1,8 @@
+# dir internal/localsock
+#f localsock.go 829f7f2d11a9
+#f localsock_test.go ff7db4860bec
+-	Listen	localsock.go:47	d	1482d8f1abd2	Listen(opts Options) (*Listener, error); Listen creates opts.DirPrefix's own 0700 temp directory, a unix socket named "s
+-	Serve	localsock.go:79	d	1abfc39d5aff	Serve(handle func(net.Conn)); Accept returning an error ends the loop: callers stop a listener only by closing it.
+-	Close	localsock.go:102	d	0c005cc8a217	Close() error; Close stops accepting, waits for in-flight Serve handlers and removes Dir, including whatever the caller
+-	RandHex	localsock.go:114	s	bb5814c0ea4f	RandHex(n int) (string, error)
+-	TestCloseWaitsForAcceptedConns	localsock_test.go:10	s	08bb25cfebdb	TestCloseWaitsForAcceptedConns(t *testing.T)

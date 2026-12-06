@@ -1,0 +1,5 @@
+# dir internal/harness/providers
+#f providers.go bce2efb4c832
+-	New	providers.go:13	d	ebe30902a745	New(extra ...harness.Provider) *harness.Registry; New builds the registry: Claude, OpenCode, then extra (a test or a lat
+-	StageCatalog	providers.go:24	d	532966497d19	StageCatalog() []StageSet; StageCatalog lists every registered provider's stage settings in registration order; provider
+-	ConfigDirs	providers.go:38	d	d98c120ecb97	ConfigDirs() []string; ConfigDirs are the home config folder names (".claude") of every registered provider, a static se

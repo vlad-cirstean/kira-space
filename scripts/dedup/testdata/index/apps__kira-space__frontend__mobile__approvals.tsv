@@ -1,0 +1,5 @@
+# dir apps/kira-space/frontend/mobile/approvals
+#f TaskCreateBrief.vue 9ce376f46738
+#f kinds.ts 10d86000b7cc
+-	TaskCreateBrief	TaskCreateBrief.vue:1	s	82953e9e0bad	component TaskCreateBrief
+-	mobileApprovalKinds	kinds.ts:7	d	2643993cc3e0	mobileApprovalKinds(): ApprovalKinds; mobileweb/approvals.go allowlists the same two.

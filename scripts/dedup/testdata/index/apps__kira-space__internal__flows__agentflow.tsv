@@ -1,0 +1,6 @@
+# dir apps/kira-space/internal/flows/agentflow
+#f agent_test.go 98d1382ee966
+#f doc.go 86091ab65b8e
+#f main_test.go a5f820f26050
+-	TestInfoNamesTheProvider	agent_test.go:9	s	23de7fc4d03b	TestInfoNamesTheProvider(t *testing.T)
+-	TestMain	main_test.go:10	s	ed7fe1b23c60	TestMain(m *testing.M)

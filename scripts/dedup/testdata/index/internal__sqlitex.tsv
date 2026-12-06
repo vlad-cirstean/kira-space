@@ -1,0 +1,26 @@
+# dir internal/sqlitex
+#f load.go d4c4da51580b
+#f query.go e20764d5a913
+#f sqlitex.go 6e2ad78272a8
+#f sqlitex_test.go 58b8acf605e3
+-	LoadMigrations	load.go:19	d	d8e96fb475d2	LoadMigrations(fsys fs.FS, sources []MigrationSource) ([]Migration, error); LoadMigrations returns each source's fsys fi
+-	QueryRow	query.go:12	s	3e7eccb9d6ba	QueryRow(query string, args ...any) *sql.Row
+-	QueryAll	query.go:17	d	b348c9b4244e	QueryAll(rows *sql.Rows, queryErr error, scan func(*sql.Rows) (v T, keep bool, err error)) ([]T, error); QueryAll drains
+-	QueryOne	query.go:40	d	f1c431369bf6	QueryOne(q Queryer, scan func(*sql.Row) (*T, error), query string, args ...any) (*T, error); Any other error is returned
+-	BuildDSN	sqlitex.go:22	d	bd9397093ba4	BuildDSN(path string) string; BuildDSN sets pragmas in the DSN query string so every pooled connection carries them (mod
+-	escapeDSNPath	sqlitex.go:35	d	62bc6687ad55	escapeDSNPath(path string) string; escapeDSNPath percent-encodes the three bytes modernc's SQLITE_OPEN_URI treats as URI
+-	Open	sqlitex.go:44	d	eebf04b30592	Open(path string) (*sql.DB, error); The home or logs directory must already exist: Open does not create it, since locati
+-	OpenImmediate	sqlitex.go:50	d	e57cb2aa64d6	OpenImmediate(path string) (*sql.DB, error); OpenImmediate opens for a file two processes write: _txlock=immediate makes
+-	openDSN	sqlitex.go:54	s	cd4daedd10e6	openDSN(path, dsn string) (*sql.DB, error)
+-	Error	sqlitex.go:90	s	71c5b77e23c9	Error() string
+-	SchemaTooNew	sqlitex.go:99	d	74e0a0c1188b	SchemaTooNew() (found, known int); SchemaTooNew lets a caller recognise the refusal through a locally defined duck-typed
+-	Error	sqlitex.go:105	s	09291a7b6dd1	Error() string
+-	SchemaTooOld	sqlitex.go:112	s	b43604dc2c90	SchemaTooOld() (found, baseline int)
+-	Migrate	sqlitex.go:116	d	5e638b3cc358	Migrate(db *sql.DB, migrations []Migration) error; Migrate applies pending schema_version steps in order, one transactio
+-	applyForeignKeysOff	sqlitex.go:183	d	53d669068a21	applyForeignKeysOff(db *sql.DB, m Migration) (err error); applyForeignKeysOff applies one ForeignKeysOff step on a pinne
+-	checkForeignKeys	sqlitex.go:221	d	d8b0bf84c3f1	checkForeignKeys(tx *sql.Tx) error; checkForeignKeys fails on the first foreign_key_check violation, naming table, rowid
+-	RequireOneRow	sqlitex.go:240	d	ea53197e2bf1	RequireOneRow(res sql.Result, what string) error; RequireOneRow turns an UPDATE or DELETE with RowsAffected() == 0 into
+-	openTemp	sqlitex_test.go:10	s	af3a49265aa5	openTemp(t *testing.T) *sql.DB
+-	scalar	sqlitex_test.go:20	s	c28a3d053c44	scalar(t *testing.T, db *sql.DB, q string) string
+-	TestSchemaTooOld	sqlitex_test.go:31	d	f80c1a7cbfbf	TestSchemaTooOld(t *testing.T); A database below the baseline refuses, at it is a no-op, above it applies later steps, a
+-	TestForeignKeysOffStepRollsBackOnViolation	sqlitex_test.go:71	d	571248d00f9e	TestForeignKeysOffStepRollsBackOnViolation(t *testing.T); A foreign-key step that leaves an orphan rolls back whole and

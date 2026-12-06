@@ -1,0 +1,81 @@
+# dir apps/kira-space/internal/page
+#f builder.go 41f762420f14
+#f chunk.go efa6fe9501da
+#f encode.go 89bea4926a0f
+#f scratch.go 627c03414055
+#f scratch_test.go 4ebda0522615
+-	Reached	builder.go:48	s	7fc00084b87e	Reached(rows, bytes int) bool
+-	CappedPosition	builder.go:53	d	6f177b53ac41	CappedPosition(rowCount int, truncated bool) PagePosition; CappedPosition is UnpagedPosition plus the console cap's trun
+-	UnpagedPosition	builder.go:59	s	83dcb697c807	UnpagedPosition(rowCount int) PagePosition
+-	PageKind	builder.go:78	s	3d3e67937efb	PageKind() PageKind
+-	Size	builder.go:79	s	fd10d784b1d4	Size() int
+-	Rows	builder.go:80	s	fd10d784b1d4	Rows() int
+-	nowEpochMs	builder.go:83	s	87d574184d37	nowEpochMs() int64
+-	sumChunkBytes	builder.go:87	s	fb33e7b7a447	sumChunkBytes(chunks ...Chunk) int
+-	PageKind	builder.go:107	s	e3a71ab32153	PageKind() PageKind
+-	Size	builder.go:108	s	3b23f0fd7be3	Size() int
+-	Rows	builder.go:109	s	59a203f38a7a	Rows() int
+-	columnEnvelopeBytesFor	builder.go:113	d	c130bffadc56	columnEnvelopeBytesFor(col ColumnDescriptor) int; columnEnvelopeBytesFor estimates JS UTF-16 length with len([]rune(s));
+-	PageByteSize	builder.go:119	d	b84560c3fb35	PageByteSize(p TabularPage) int; PageByteSize keeps the UTF-16 estimate exactly: the L2 budget is only as honest as it,
+-	NewTabularPageBuilder	builder.go:137	d	5f866d6abb46	NewTabularPageBuilder(columns []ColumnDescriptor) *TabularPageBuilder; NewTabularPageBuilder mirrors page.ts's createTab
+-	AppendRow	builder.go:145	s	aa774b21d4d8	AppendRow(values []*string) error
+-	RowCount	builder.go:160	d	d5408ccb4bb1	RowCount() int; RowCount is the number of rows appended so far.
+-	Bytes	builder.go:163	d	77e12a617234	Bytes() int; Bytes is the cell text bytes held so far, after per-cell truncation.
+-	SetColumns	builder.go:171	s	2a20c08c5c22	SetColumns(columns []ColumnDescriptor) error
+-	Reverse	builder.go:179	s	1f20716f40f2	Reverse()
+-	Finish	builder.go:181	s	ea10e9fcec47	Finish(position PagePosition) TabularPage
+-	PageKind	builder.go:210	s	8cfdae79d656	PageKind() PageKind
+-	Size	builder.go:211	s	75f6592bc776	Size() int
+-	Rows	builder.go:212	s	99925c4f1f76	Rows() int
+-	NewDocumentPageBuilder	builder.go:223	d	24c849e99cc7	NewDocumentPageBuilder(singleRow bool) *DocumentPageBuilder; NewDocumentPageBuilder mirrors page.ts's createDocumentPage
+-	Push	builder.go:231	s	a14d0b988508	Push(id, body string)
+-	RowCount	builder.go:239	d	3bb054537e95	RowCount() int; RowCount is the number of documents pushed so far.
+-	Bytes	builder.go:242	d	e4837bc8ce68	Bytes() int; Bytes is the cell text bytes held so far.
+-	Finish	builder.go:244	s	f68c54b80d5d	Finish(position PagePosition) DocumentPage
+-	PageKind	builder.go:270	s	5ffed0bdc8b0	PageKind() PageKind
+-	Size	builder.go:271	s	77c03be0def0	Size() int
+-	Rows	builder.go:272	s	4e94c037e6a1	Rows() int
+-	NewKeyValuePageBuilder	builder.go:287	d	de6e792ed398	NewKeyValuePageBuilder(redisType string, ttlMs, memoryBytes *int64, singleRow bool) *KeyValuePageBuilder; NewKeyValuePag
+-	SetFieldsAreColumns	builder.go:299	s	9edcc74e8ba5	SetFieldsAreColumns(v bool) *KeyValuePageBuilder
+-	RowCount	builder.go:305	d	3f02371db73d	RowCount() int; RowCount is the number of entries pushed so far.
+-	Bytes	builder.go:308	d	e94aba89edc1	Bytes() int; Bytes is the cell text bytes held so far.
+-	Push	builder.go:310	s	f11747ed3b22	Push(field, value string)
+-	PushBinary	builder.go:317	s	f9ef2b1c4ff3	PushBinary(field, value string)
+-	Finish	builder.go:323	s	71517121595d	Finish(position PagePosition) KeyValuePage
+-	PageKind	builder.go:351	s	3a242a8f4e1b	PageKind() PageKind
+-	Size	builder.go:352	s	5a9081047c9b	Size() int
+-	Rows	builder.go:353	s	d0b6d2b1230e	Rows() int
+-	NewStreamPageBuilder	builder.go:376	d	a3c8c8eda790	NewStreamPageBuilder(visibilityTimeoutSeconds *int) *StreamPageBuilder; NewStreamPageBuilder mirrors page.ts's createStr
+-	SetMaxReceiveCount	builder.go:384	s	f1f7f2eed998	SetMaxReceiveCount(n *int)
+-	Push	builder.go:386	s	bc4946934a15	Push(row StreamRow)
+-	Finish	builder.go:404	s	623b026e19da	Finish(position PagePosition) StreamPage
+-	BytesCell	chunk.go:44	d	27401211cf13	BytesCell(b []byte) (text string, binary bool); BytesCell returns b as cell text: as-is if valid UTF-8, else base64 with
+-	bitsetBytes	chunk.go:51	s	4952e7ee8b06	bitsetBytes(rowCount int) int
+-	IsNull	chunk.go:55	s	fc5fcc205f57	IsNull(chunk Chunk, row int) bool
+-	CellText	chunk.go:59	s	5603e0809812	CellText(chunk Chunk, row int) string
+-	IsTruncated	chunk.go:65	d	75b2527dcafe	IsTruncated(chunk Chunk, row int) bool; IsTruncated reports whether row was clipped at MaxCellBytes; Truncated is a sort
+-	IsBinary	chunk.go:70	s	a37f92682fa6	IsBinary(chunk Chunk, row int) bool
+-	ChunkByteSize	chunk.go:77	d	366d5df3017e	ChunkByteSize(chunk Chunk) int; ChunkByteSize is the measured byte cost L2 budgets against; the []uint32 switch left it
+-	EncodePage	encode.go:21	d	d2e5e9888814	EncodePage(b *flatbuffers.Builder, p Page) flatbuffers.UOffsetT; EncodePage writes p into b and returns the wire.Page of
+-	encodeTabularPage	encode.go:42	s	36d5e85ebc3d	encodeTabularPage(b *flatbuffers.Builder, p TabularPage) flatbuffers.UOffsetT
+-	encodeDocumentPage	encode.go:68	s	1490e224cfa9	encodeDocumentPage(b *flatbuffers.Builder, p DocumentPage) flatbuffers.UOffsetT
+-	encodeKeyValuePage	encode.go:83	s	be296773d5db	encodeKeyValuePage(b *flatbuffers.Builder, p KeyValuePage) flatbuffers.UOffsetT
+-	encodeStreamPage	encode.go:105	s	bf39dc30d87f	encodeStreamPage(b *flatbuffers.Builder, p StreamPage) flatbuffers.UOffsetT
+-	encodeChunk	encode.go:134	d	e6e53b90d5a2	encodeChunk(b *flatbuffers.Builder, c Chunk) flatbuffers.UOffsetT; encodeChunk always writes all four vectors: offsets a
+-	encodeColumnDescriptor	encode.go:155	s	77637aa177a0	encodeColumnDescriptor(b *flatbuffers.Builder, c ColumnDescriptor) flatbuffers.UOffsetT
+-	encodePagePosition	encode.go:169	s	5b21e0033f17	encodePagePosition(b *flatbuffers.Builder, p PagePosition) flatbuffers.UOffsetT
+-	createUint32Vector	encode.go:197	d	dc77b1460b48	createUint32Vector(b *flatbuffers.Builder, v []uint32) flatbuffers.UOffsetT; createUint32Vector writes a 4-byte-aligned
+-	createUint32VectorSlow	encode.go:208	s	8216c7676aaf	createUint32VectorSlow(b *flatbuffers.Builder, v []uint32) flatbuffers.UOffsetT
+-	encodeTypeClass	encode.go:216	s	af698b06c3c7	encodeTypeClass(t TypeClass) wire.TypeClass
+-	encodeStrategy	encode.go:237	s	f12ead7d6ae3	encodeStrategy(s string) wire.Strategy
+-	encodeRedisType	encode.go:256	d	0a1d837fc8f4	encodeRedisType(s string) wire.RedisType; encodeRedisType maps "string"/"set" onto the wire enum's string_/set_, which w
+-	newColumnScratch	scratch.go:18	s	fef2b878a0f1	newColumnScratch() *columnScratch
+-	grow	scratch.go:22	s	8773ce2b70e8	grow(extra int)
+-	truncateUTF8ToBoundary	scratch.go:37	d	78e8039e4147	truncateUTF8ToBoundary(b []byte, maxBytes int) []byte; truncateUTF8ToBoundary cuts b at maxBytes on a rune boundary so n
+-	markBinary	scratch.go:51	d	5df9f82f8aca	markBinary(row int); markBinary flags row's text as base64 of non-UTF-8 bytes.
+-	appendValue	scratch.go:59	d	d190d81f6ce4	appendValue(value *string, row int, maxBytes int) bool; appendValue appends one row's value, nil for NULL; reports trunc
+-	finish	scratch.go:83	s	8f0908259851	finish(rowCount int, reversed bool) Chunk
+-	TestTruncateUTF8ToBoundary_LatinOneStyleRunIsNotTreatedAsContinuationBytes	scratch_test.go:8	s	f555bb589390	TestTruncateUTF8ToBoundary_LatinOneStyleRunIsNotTreatedAsContinuationBytes(t *testing.T)
+-	TestTruncateUTF8ToBoundary_DropsAGenuinelySplitMultiByteRune	scratch_test.go:19	d	fe79af9904a2	TestTruncateUTF8ToBoundary_DropsAGenuinelySplitMultiByteRune(t *testing.T); A valid multi-byte UTF-8 rune split by the c
+-	TestTruncateUTF8ToBoundary_BackOffNeverExceedsThreeBytes	scratch_test.go:31	s	38a6348d031e	TestTruncateUTF8ToBoundary_BackOffNeverExceedsThreeBytes(t *testing.T)
+-	TestTruncateUTF8ToBoundary_NoTruncationNeeded	scratch_test.go:39	s	2a3693a5d7a8	TestTruncateUTF8ToBoundary_NoTruncationNeeded(t *testing.T)

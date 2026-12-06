@@ -1,0 +1,100 @@
+# dir apps/kira-space/internal/ipcfixture
+#f channels.go f7d6ac4ba7b9
+#f clickhouse_test.go 600e07c0da16
+#f decode.go 1cf852152700
+#f fixture_assert_test.go ef2aa7716014
+#f frozen.go 297155af4efc
+#f harness.go 8ad5469090cf
+#f harness_test.go 63e57035c295
+#f kafka_test.go 57cc71dc316d
+#f mariadb_test.go c57d57174bf6
+#f mysql_test.go 199726e1aa42
+#f redis_test.go 32bf93a33ee3
+#f sqs_test.go b0867a82c300
+#f types.go bc9607f0d462
+#f wireid.go 899b074c294c
+#f write.go 5212749127db
+-	TestFixture_ClickHouse	clickhouse_test.go:17	s	29402429b05f	TestFixture_ClickHouse(t *testing.T)
+-	decodeColumn	decode.go:53	d	46df4ed8e266	decodeColumn(chunk page.Chunk, rowCount int) []*string; decodeColumn is decode.ts's decodeColumn, built on page.IsNull/p
+-	DecodePage	decode.go:67	d	7416df47329a	DecodePage(p page.Page) (any, error); DecodePage is decode.ts's decodePage: a page.Page to one Logical*Page struct, drop
+-	readFirstIDThenFilterToOne	fixture_assert_test.go:16	s	f2fedcf6a370	readFirstIDThenFilterToOne(t *testing.T, rec *Recorder, connectionID, tablePath string) *string
+-	loadCommittedJSONFixture	fixture_assert_test.go:56	s	b9f32ed6bfa0	loadCommittedJSONFixture(t *testing.T, path string) committedJSONFixture
+-	canonicalize	fixture_assert_test.go:69	s	6ccdc0179e40	canonicalize(t *testing.T, v any) any
+-	assertMatchesCommittedJSONFixture	fixture_assert_test.go:82	s	ab2b6b111666	assertMatchesCommittedJSONFixture(t *testing.T, rec *Recorder, jsonFixturePath string)
+-	repoRootForWrite	fixture_assert_test.go:103	s	749d8622e3e0	repoRootForWrite(t *testing.T) string
+-	maybeWriteFixture	fixture_assert_test.go:112	s	7324ebd82a70	maybeWriteFixture(t *testing.T, rec *Recorder, adapterName string) bool
+-	FreezeInnerIDNode	frozen.go:19	d	73a89ef81fa2	FreezeInnerIDNode(nodes []model.TreeNode, parentPath string) []model.TreeNode; FreezeInnerIDNode freezes the Name and Pa
+-	FreezeDefinition	frozen.go:36	d	496da1288306	FreezeDefinition(d model.ObjectDefinition) model.ObjectDefinition; FreezeDefinition freezes GeneratedAt, which is wall-c
+-	FreezeNodeDetail	frozen.go:43	d	a0cc68b13576	FreezeNodeDetail(nodes []model.TreeNode, name, detail string) []model.TreeNode; FreezeNodeDetail overrides the named nod
+-	FreezeCoordinator	frozen.go:61	d	1a3009782a4d	FreezeCoordinator(d model.ObjectDefinition) model.ObjectDefinition; FreezeCoordinator freezes the coordinator broker add
+-	FreezeQueueTimestamps	frozen.go:101	d	b80a9fd824a9	FreezeQueueTimestamps(def model.ObjectDefinition) model.ObjectDefinition; FreezeQueueTimestamps freezes LocalStack epoch
+-	FreezeConnectionSummary	frozen.go:156	d	7ea2c59c92ea	FreezeConnectionSummary(s model.ConnectionSummary) FrozenConnectionSummary; FreezeConnectionSummary applies the frozen f
+-	FreezeConnectionState	frozen.go:180	d	751b0f0025a6	FreezeConnectionState(s model.ConnectionState) model.ConnectionState; FreezeConnectionState zeroes Since: the connect ti
+-	canonicalizeJSONTextEntries	frozen.go:202	d	57aeb3a69a34	canonicalizeJSONTextEntries(arr []any); canonicalizeJSONTextEntries re-parses each JSON-text entry, masks it and re-seri
+-	MaskContinuationTokens	frozen.go:223	d	a6c71d492959	MaskContinuationTokens(v any); MaskContinuationTokens masks token and serverVersion strings and sorts "nodes" by "name",
+-	applyStructuralMasks	frozen.go:243	d	23490fb94a29	applyStructuralMasks(t map[string]any); applyStructuralMasks runs rules keyed on several fields or a value, which do not
+-	dropGroupTypeFields	frozen.go:249	d	644084ed3433	dropGroupTypeFields(t map[string]any); "Group" rows.
+-	maskGroupRowByName	frozen.go:274	d	42f132d583e4	maskGroupRowByName(t map[string]any); maskGroupRowByName masks kafka Group rows that differ between kadm and old kafkajs
+-	maskWithPlaceholder	frozen.go:297	s	a95244e00321	maskWithPlaceholder(placeholder string) maskRule
+-	init	frozen.go:309	s	d67e276761ad	init()
+-	maskJSONTextEntries	frozen.go:377	d	41cb5f556d56	maskJSONTextEntries(_ map[string]any, _ string, val any); maskJSONTextEntries masks JSON-text entry arrays ("attrs", "he
+-	sortByNameField	frozen.go:386	s	83fefd591ae9	sortByNameField(nodes []any)
+-	mintID	harness.go:51	s	f00e75bdc24c	mintID() string
+-	trackConnected	harness.go:60	s	4466b4f1b09a	trackConnected(id string)
+-	disconnectTracked	harness.go:66	s	a9f58c136dd1	disconnectTracked()
+-	NewApp	harness.go:77	d	f6296e029c8f	NewApp(t *testing.T) *App; NewApp builds one App per test in a fresh Space home; cleanup runs in reverse of main.go's te
+-	SeedConnection	harness.go:153	d	c20c15fc638c	SeedConnection(t *testing.T, id string, fields model.ConnectionFields, password *string) model.ConnectionSummary; SeedCo
+-	Emit	harness.go:184	s	b78cad9a2ca8	Emit(string, any)
+-	EmitTo	harness.go:185	s	49f8e2182767	EmitTo(string, string, any)
+-	EmitFocused	harness.go:186	s	b78cad9a2ca8	EmitFocused(string, any)
+-	NewRecorder	harness.go:194	s	275c830df85a	NewRecorder(app *App) *Recorder
+-	recordControl	harness.go:196	s	d1a2a417b4a4	recordControl(channel string, args, response any)
+-	recordPort	harness.go:200	s	e1b7d0e1ce73	recordPort(op string, payload, response any, delayMs *int)
+-	OverrideLastControlResponse	harness.go:206	d	48375db88d74	OverrideLastControlResponse(response any); OverrideLastControlResponse replaces the last ControlSnapshot's Response wher
+-	ConnectionsList	harness.go:210	s	48d7d244f96a	ConnectionsList(t *testing.T) []model.ConnectionSummary
+-	ConnectionsStates	harness.go:224	s	a255e3c83c19	ConnectionsStates(t *testing.T) []model.ConnectionState
+-	ConnectionsConnect	harness.go:237	s	21d41adafa7a	ConnectionsConnect(t *testing.T, id string) model.ConnectionState
+-	TreeChildren	harness.go:255	s	1de5d9181ba3	TreeChildren(t *testing.T, connectionID, path string, refresh bool) tree.ChildrenResult
+-	TreeDescribe	harness.go:269	s	904f7ac50158	TreeDescribe(t *testing.T, connectionID, path string, refresh bool, tabID *string) tree.DescribeResult
+-	TreeDefinition	harness.go:280	s	f193195de276	TreeDefinition(t *testing.T, connectionID, path string, refresh bool, tabID *string) tree.DefinitionResult
+-	OpsCancel	harness.go:293	d	dff0e6feb722	OpsCancel(t *testing.T, opID string) bool; OpsCancel matches committed fixtures: no args, no response; kept so a regener
+-	DataRead	harness.go:303	s	9ebc9ec00434	DataRead(t *testing.T, req adapterhost.ReadRequestWire, delayMs *int) adapterhost.ReadResponse
+-	DataCount	harness.go:322	s	69429136df59	DataCount(t *testing.T, req adapterhost.CountRequestWire) adapterhost.CountResponse
+-	DataExecute	harness.go:339	s	b1c4371d7147	DataExecute(t *testing.T, req adapterhost.ExecuteRequestWire) adapterhost.ExecuteResponse
+-	DataMutate	harness.go:361	s	75d342bce235	DataMutate(t *testing.T, req adapterhost.MutateRequestWire) adapterhost.MutateResponse
+-	DataInvalidate	harness.go:375	s	ef29e50e234b	DataInvalidate(t *testing.T, req adapterhost.InvalidateRequestWire)
+-	Disconnect	harness_test.go:17	s	fecd80d040d3	Disconnect(context.Context) error
+-	TestApp_DisconnectTracked_DisconnectsEveryTrackedConnection	harness_test.go:22	s	8b8df182f38d	TestApp_DisconnectTracked_DisconnectsEveryTrackedConnection(t *testing.T)
+-	TestApp_DisconnectTracked_NoOpWhenNothingWasConnected	harness_test.go:40	s	1bdcf8d751d2	TestApp_DisconnectTracked_NoOpWhenNothingWasConnected(t *testing.T)
+-	sortStreamByKey	kafka_test.go:21	s	7e6c20d45abc	sortStreamByKey(p LogicalStreamPage) LogicalStreamPage
+-	sectionByTitle	kafka_test.go:48	s	deae707ca532	sectionByTitle(sections []model.DefinitionSection, title string) *model.DefinitionSection
+-	TestFixture_Kafka	kafka_test.go:57	s	980a33d1c172	TestFixture_Kafka(t *testing.T)
+-	TestMain	mariadb_test.go:18	s	9c73159daefe	TestMain(m *testing.M)
+-	fieldsOf	mariadb_test.go:30	s	df4881a0ed39	fieldsOf(cfg model.ResolvedConnectionConfig) model.ConnectionFields
+-	nodeNamed	mariadb_test.go:38	s	4b65295785e7	nodeNamed(nodes []model.TreeNode, kind, name string) *model.TreeNode
+-	strp	mariadb_test.go:47	s	2f3d1f18000c	strp(s string) *string
+-	intp	mariadb_test.go:48	s	08cfd20f29e5	intp(i int) *int
+-	TestFixture_MariaDB	mariadb_test.go:50	s	e4829d77b0d1	TestFixture_MariaDB(t *testing.T)
+-	nodeByName	mysql_test.go:16	s	aeb20cb8d1d7	nodeByName(nodes []model.TreeNode, name string) *model.TreeNode
+-	TestFixture_MySQL	mysql_test.go:25	s	1fdb1353f88d	TestFixture_MySQL(t *testing.T)
+-	int64p	redis_test.go:20	s	7bdc36db89f1	int64p(i int64) *int64
+-	sortedPtrStrings	redis_test.go:22	s	53cec9094a8b	sortedPtrStrings(in []*string) []string
+-	sortedMapKeys	redis_test.go:33	s	059a7323a037	sortedMapKeys(m map[string]string) []string
+-	stringSlicesEqual	redis_test.go:42	s	73b872018810	stringSlicesEqual(a, b []string) bool
+-	sortKeyValueFields	redis_test.go:54	s	3129351c4d53	sortKeyValueFields(p LogicalKeyValuePage) LogicalKeyValuePage
+-	syntheticHashPage	redis_test.go:76	s	5d1597fe6b00	syntheticHashPage(startIndex, count int, nextToken, prevToken *string, hasMore bool) LogicalKeyValuePage
+-	recordDataRead	redis_test.go:95	s	277a20056323	recordDataRead(rec *Recorder, payload any, logical any, source string)
+-	TestFixture_Redis	redis_test.go:104	s	34af421f4219	TestFixture_Redis(t *testing.T)
+-	TestFixture_SQS	sqs_test.go:18	s	ceec98d4f8d7	TestFixture_SQS(t *testing.T)
+-	rawJSON	types.go:23	d	1cc26ad236c4	rawJSON(v any) json.RawMessage; rawJSON marshals v with HTML escaping off (write.go's first trap) and panics on a marsha
+-	WireOpID	wireid.go:13	d	201d7174ed45	WireOpID(label string) string; WireOpID maps a readable fixture label ("be-read-orders") to a stable UUID-shaped op id,
+-	WireRead	wireid.go:23	d	ca62d6785b47	WireRead(req adapterhost.ReadRequestWire) adapterhost.ReadRequestWire; WireRead returns req with its op id mapped by Wir
+-	WireCount	wireid.go:29	d	fb0104025517	WireCount(req adapterhost.CountRequestWire) adapterhost.CountRequestWire; WireCount returns req with its op id mapped by
+-	WireExecute	wireid.go:35	d	9bbfa1c6d924	WireExecute(req adapterhost.ExecuteRequestWire) adapterhost.ExecuteRequestWire; WireExecute returns req with its op id m
+-	WireMutate	wireid.go:41	d	a1082e880d31	WireMutate(req adapterhost.MutateRequestWire) adapterhost.MutateRequestWire; WireMutate returns req with its op id mappe
+-	IsWriteMode	write.go:15	d	437bd2a39a7e	IsWriteMode() bool; IsWriteMode reports whether FixtureWriteEnv is "write".
+-	mustMarshalNoEscape	write.go:21	d	8cc4cf8ae236	mustMarshalNoEscape(v any) []byte; mustMarshalNoEscape is the package's marshal primitive: json escapes <, > and &, corr
+-	marshalIndentNoEscape	write.go:33	d	c5e5e9919a7c	marshalIndentNoEscape(v any, prefix, indent string) ([]byte, error); marshalIndentNoEscape is json.MarshalIndent without
+-	FixturePathFor	write.go:45	d	75e6b4f4151c	FixturePathFor(repoRoot, adapterName string) string; FixturePathFor returns adapterName's fixture path under repoRoot.
+-	WriteFixtureModule	write.go:50	d	74d5906712e8	WriteFixtureModule(filePath, jsonPath, adapterName string, control []ControlSnapshot, port []PortSnapshot) error; WriteF
+-	writeJSONCopy	write.go:89	s	12e533299e5c	writeJSONCopy(path string, control []ControlSnapshot, port []PortSnapshot) error

@@ -1,0 +1,73 @@
+# dir packages/theme/src/components
+#f AttributeTooltip.vue 8cc7c472bd03
+#f BranchChip.vue 5e23d904b337
+#f ClampedContent.vue adebc685faa0
+#f CodeBlock.vue e0f9a5a26101
+#f DetailHeader.vue bc530623b826
+#f DetailSection.vue 841f20f627a3
+#f Disclosure.vue 9a7d1ed9ed0c
+#f EmptyState.vue fed0dfd5c76e
+#f HighlightedText.vue e056a5c37314
+#f InlineState.vue 882a05a80b86
+#f KeyValueList.vue 2df2a86cb2d3
+#f MaskedValue.vue d4bf810ad778
+#f PathChip.vue 55d3bd671701
+#f PickerTrigger.vue 42e9e7b75c7a
+#f ResetToDefaultButton.vue 7d837b290b7e
+#f ScriptProgress.vue 6f553b3027b8
+#f SearchField.vue 245aa4f236c5
+#f SecondaryTabs.vue d296e2c28e23
+#f SectionHeading.vue 5e9a701529ec
+#f ShortcutKbd.vue 30553dea4ef7
+#f Spinner.vue d75abc1099c8
+#f SplitButton.vue c2745f225950
+#f StatusDot.vue 19a96f05592b
+#f TextTooltip.vue 2057c8ee40bc
+#f TooltipAnchorBridge.vue 8f6d03aba03b
+#f TooltipDetails.vue 6877e7e12f55
+#f TooltipIconButton.vue 06a630921949
+#f TruncatedText.vue 416c1eb2fe1f
+#f ValueChip.vue 4699e2d17c91
+#f ValueRevealButton.vue 500b3b4cd7dc
+#f VarText.vue 76a602d54d71
+-	AttributeTooltip	AttributeTooltip.vue:1	s	f202271d2d2e	component AttributeTooltip
+-	readParts	AttributeTooltip.vue:41	s	758543e32064	readParts(el: HTMLElement): TooltipContentShape | null
+-	leave	AttributeTooltip.vue:54	s	bdcb81f35f7d	leave(): void
+-	enter	AttributeTooltip.vue:62	s	b8aeabcb8694	enter(el: HTMLElement): void
+-	onPointerMove	AttributeTooltip.vue:72	s	0acd426bc22a	onPointerMove(e: PointerEvent): void
+-	onFocusIn	AttributeTooltip.vue:80	d	2787f85ba1dc	onFocusIn(e: FocusEvent): void; A focusable row/checkbox behind `data-kira-tip` opens its tip on keyboard focus, like re
+-	onFocusOut	AttributeTooltip.vue:87	s	a70b59842636	onFocusOut(e: FocusEvent): void
+-	BranchChip	BranchChip.vue:1	s	f5c4cb18373e	component BranchChip
+-	ClampedContent	ClampedContent.vue:1	s	4a054c85b27d	component ClampedContent
+-	CodeBlock	CodeBlock.vue:1	s	17759f04c678	component CodeBlock
+-	DetailHeader	DetailHeader.vue:1	s	ace1ab940017	component DetailHeader
+-	DetailSection	DetailSection.vue:1	s	ba8a93f10518	component DetailSection
+-	Disclosure	Disclosure.vue:1	s	8b71bb8b37d6	component Disclosure
+-	EmptyState	EmptyState.vue:1	s	16231a9cd798	component EmptyState
+-	HighlightedText	HighlightedText.vue:1	s	7dd1cd00565d	component HighlightedText
+-	InlineState	InlineState.vue:1	s	97c31da09902	component InlineState
+-	KeyValueList	KeyValueList.vue:1	s	53017c9783c1	component KeyValueList
+-	MaskedValue	MaskedValue.vue:1	s	0a098590d622	component MaskedValue
+-	PathChip	PathChip.vue:1	s	efed04077874	component PathChip
+-	PickerTrigger	PickerTrigger.vue:1	s	ba162661d2f3	component PickerTrigger
+-	ResetToDefaultButton	ResetToDefaultButton.vue:1	s	2cbc17bc1ce0	component ResetToDefaultButton
+-	ScriptProgress	ScriptProgress.vue:1	s	2419b0602307	component ScriptProgress
+-	SearchField	SearchField.vue:1	s	8568d547d68b	component SearchField
+-	focus	SearchField.vue:40	s	7684613addf1	focus(): void
+-	onEscape	SearchField.vue:44	s	bd761702fe26	onEscape(e: KeyboardEvent): void
+-	clear	SearchField.vue:50	s	41c7a488ce75	clear(): void
+-	SecondaryTabs	SecondaryTabs.vue:1	s	0cb5ddef5b3b	component SecondaryTabs
+-	onUpdate	SecondaryTabs.vue:48	s	7506eea494ce	onUpdate(v: unknown): void
+-	SectionHeading	SectionHeading.vue:1	s	639550eae929	component SectionHeading
+-	ShortcutKbd	ShortcutKbd.vue:1	s	022924206d65	component ShortcutKbd
+-	Spinner	Spinner.vue:1	s	9855108bd45b	component Spinner
+-	SplitButton	SplitButton.vue:1	s	80d852ba9a28	component SplitButton
+-	StatusDot	StatusDot.vue:1	s	db5c11fc35b4	component StatusDot
+-	TextTooltip	TextTooltip.vue:1	s	72d53e9f3d04	component TextTooltip
+-	TooltipAnchorBridge	TooltipAnchorBridge.vue:1	s	b7e887506f22	component TooltipAnchorBridge
+-	TooltipDetails	TooltipDetails.vue:1	s	a11b2d3e9e01	component TooltipDetails
+-	TooltipIconButton	TooltipIconButton.vue:1	s	6bfefeaaf545	component TooltipIconButton
+-	TruncatedText	TruncatedText.vue:1	s	b721bc961bd6	component TruncatedText
+-	ValueChip	ValueChip.vue:1	s	f9b8b733423c	component ValueChip
+-	ValueRevealButton	ValueRevealButton.vue:1	s	0a1e244b6497	component ValueRevealButton
+-	VarText	VarText.vue:1	s	45ed283d1dd9	component VarText

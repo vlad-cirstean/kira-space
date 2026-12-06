@@ -1,0 +1,151 @@
+# dir internal/agentport
+#f agentport.go 1928e6b3439a
+#f backup.go 2bbd87f1cc5d
+#f backups.go 8316d65e20f8
+#f classify.go e0c433b167e5
+#f classify_test.go ca8fd13b6b72
+#f claude_export.go 8a7500c34975
+#f claude_import.go f086e099327c
+#f export.go 87987262ab73
+#f import.go 7472c88b56ac
+#f item.go 04849df899ad
+#f jsonpatch.go 96fa682d803b
+#f jsonscan.go 94b448ca73bb
+#f opencode_export.go 0e5e7f693a2d
+#f opencode_import.go 390db363b5ab
+#f servers.go 0e6da02488ba
+#f session.go f65301db926b
+#f yamledit.go 0ad38494bfe6
+-	New	agentport.go:60	s	4902ca0328c0	New(o Options) *Service
+-	Close	agentport.go:67	s	1ee586e7f871	Close() error
+-	home	agentport.go:72	s	415da9c51e4f	home() string
+-	env	agentport.go:83	s	6ea9d90453cc	env(ctx context.Context, names ...string) map[string]string
+-	claudeTargets	agentport.go:109	s	b0bfb32a1b9b	claudeTargets(ctx context.Context) (files []target, configDir string)
+-	openCodeTargets	agentport.go:131	d	6028e9f3ab4f	openCodeTargets(ctx context.Context) []target; openCodeTargets are OpenCode's user-level files.
+-	targets	agentport.go:147	s	60a3c883f499	targets(ctx context.Context, provider string) ([]target, string, bool)
+-	display	agentport.go:158	s	487ed417e24e	display(path string) string
+-	neutralEvent	agentport.go:167	s	c1113487b27d	neutralEvent(k harness.EventKind) (string, bool)
+-	List	agentport.go:181	s	846a64e7660f	List(ctx context.Context) []PortProvider
+-	resolveTarget	backup.go:20	d	9bbc6e7a7e6c	resolveTarget(path string) (string, error); resolveTarget follows a symlink (a dotfile manager's) to the file that gets
+-	backup	backup.go:28	s	ab0c5ea81cc4	backup(path string, data []byte, mode os.FileMode, now time.Time) (string, error)
+-	writeFile	backup.go:50	d	8a85a5333c7f	writeFile(path string, data []byte, defMode os.FileMode) error; writeFile writes data atomically, creating parent direct
+-	readIfExists	backup.go:65	d	ca6c1c6d9d2e	readIfExists(path string, max int64) (data []byte, mode os.FileMode, exists bool, err error); readIfExists reads path; e
+-	backupPattern	backups.go:40	d	67d56a3ee3e6	backupPattern(base string) *regexp.Regexp; backupPattern matches the backups of one target file: stamp, then the optiona
+-	listTarget	backups.go:49	s	ca72209d8aca	listTarget(t target) ([]backupEntry, error)
+-	Backups	backups.go:98	d	37c47d3c9b46	Backups(ctx context.Context, args BackupsArgs) ([]Backup, error); Backups lists the provider's export backups, newest fi
+-	unknownBackup	backups.go:116	s	18f9495ddd2f	unknownBackup() error
+-	Restore	backups.go:122	d	973260fde60b	Restore(ctx context.Context, args RestoreArgs) (PortResult, error); Restore writes a backup's bytes over its target afte
+-	classify	classify.go:33	d	299cb3e63d9b	classify(l loc, name, value string) []part; classify splits value into literal and credential parts; a value with a refe
+-	split	classify.go:60	s	a62d8c13b7e9	split(value string) []part
+-	argParts	classify.go:71	d	37a535b356bf	argParts(prev, v string) []part; argParts classifies one argument: --flag=value or a value after a secret-named flag, el
+-	urlValue	classify.go:88	d	8981435285a7	urlValue(v string) []part; urlValue classifies a value that is a URL (a connection string in an env var or an argument).
+-	urlParts	classify.go:97	d	18c7e43f8c99	urlParts(u string) []part; urlParts seals userinfo, a credential-looking path segment, and a query value whose parameter
+-	mergeLiterals	classify.go:141	s	4e7187ea1da5	mergeLiterals(in []part) []part
+-	hasSecret	classify.go:155	s	97d5aa2f0aaf	hasSecret(ps []part) bool
+-	TestClassify	classify_test.go:10	d	77e349d540e3	TestClassify(t *testing.T); TestClassify guards the interacting rules (location, name, value pattern, flag adjacency, sc
+-	exportClaude	claude_export.go:57	s	e24844b69687	exportClaude(ctx context.Context, ex *exporter, sess *exportSession, files []target, configDir, agentDir string) (cliMis
+-	claudeSettingsPatch	claude_export.go:106	d	8b9914bac2e0	claudeSettingsPatch(f *exportFile, r renderedClaude, env []string) error; claudeSettingsPatch computes the merged settin
+-	hasHook	claude_export.go:168	d	71a0155cf581	hasHook(event, matcher, command string) bool; hasHook reports whether the file already has a hook of the event with this
+-	claudeServers	claude_export.go:187	d	bf4e1c8a1c84	claudeServers(ctx context.Context, ex *exporter, sess *exportSession, p harness.Provider, servers []harness.MCPServer, a
+-	claudeServerDoc	claude_export.go:215	s	56788a90caba	claudeServerDoc(srv harness.MCPServer) (claudeServerDoc, ExportServer, bool)
+-	applyServers	claude_export.go:256	d	a30aeedc2174	applyServers(ctx context.Context, exp *exportSession, res *PortResult, now time.Time); applyServers registers each serve
+-	skipReason	claude_import.go:26	d	c3e6711de961	skipReason(key, arg string) string; skipReason is the i18n text of a skip; arg fills the one placeholder some reasons ha
+-	importClaude	claude_import.go:52	s	e40234e12fe4	importClaude(im *importer, files []target)
+-	claudeHookEvents	claude_import.go:70	d	88784b306d02	claudeHookEvents() []string; claudeHookEvents are the event names the claude section accepts, read from its schema.
+-	claudeSettings	claude_import.go:96	s	222b3b4b3d2b	claudeSettings(t target, src *Source)
+-	claudeEnv	claude_import.go:124	s	954652a2783a	claudeEnv(raw json.RawMessage)
+-	claudePermissions	claude_import.go:153	s	eada822ec93c	claudePermissions(raw json.RawMessage)
+-	permission	claude_import.go:189	d	4208a25752cc	permission(kind, entry string); permission adds one allow or deny entry.
+-	claudeModel	claude_import.go:198	s	c78729c06111	claudeModel(raw json.RawMessage)
+-	claudeStatusLine	claude_import.go:210	s	56b28937ed01	claudeStatusLine(raw json.RawMessage)
+-	claudeHooks	claude_import.go:245	s	d724a2926c7b	claudeHooks(raw json.RawMessage)
+-	claudeHook	claude_import.go:262	s	ff507da9785a	claudeHook(event, matcher, typ, command string, timeout int)
+-	neutralOf	claude_import.go:301	d	8d876e0912c1	neutralOf(event string) (string, bool); neutralOf is the settings.yaml event name of a Claude event.
+-	claudeServers	claude_import.go:306	d	de5900211d72	claudeServers(t target, src *Source); claudeServers reads the user mcpServers of ~/.claude.json and nothing else in that
+-	claudeServer	claude_import.go:341	s	2c0bdbd075b5	claudeServer(name string, raw json.RawMessage)
+-	changed	export.go:69	s	620d032f65f2	changed() bool
+-	skip	export.go:96	s	66d812b307e8	skip(what, reason string)
+-	hashOf	export.go:98	s	d5a49d7a712f	hashOf(b []byte) string
+-	secretEnv	export.go:107	d	a1c29ac79b01	secretEnv(name string) string; secretEnv is the variable a secret travels as; two secrets deriving one name are an error
+-	safe	export.go:118	d	c25f9ee15fa5	safe(what string, l loc, name, value string, conv func(string, func(string) string) (string, bool), agent string) (strin
+-	claudeRefs	export.go:140	d	d386ad4c728f	claudeRefs(text string, secretEnv func(string) string) (string, bool); claudeRefs writes settings text as Claude config
+-	readFor	export.go:163	s	2db4d18efdc2	readFor(t target, defMode os.FileMode, max int64) (*exportFile, error)
+-	maskText	export.go:176	d	8baf80b6e22b	maskText(text string) string; maskText hides credential-looking strings in the shown diff, which is never the written by
+-	ExportPreview	export.go:207	d	9718cd21e7c4	ExportPreview(ctx context.Context, args ExportPreviewArgs) (ExportPreview, error); ExportPreview renders the app's setti
+-	displayText	export.go:282	d	7836e709874f	displayText(role string, b []byte) string; displayText is a file's text for the diff: JSON is masked, context is the use
+-	exportContext	export.go:291	d	590ac8ca3434	exportContext(ex *exporter, sess *exportSession, files []target, text string) error; exportContext adds the context file
+-	ExportApply	export.go:312	d	17ec9d651cbf	ExportApply(ctx context.Context, args ExportApplyArgs) (PortResult, error); ExportApply writes the confirmed files, each
+-	normalize	export.go:351	s	a809433a367c	normalize(b []byte) []byte
+-	quoteInner	export.go:358	s	79be58c65aa0	quoteInner(s string) string
+-	collectSecrets	export.go:368	d	4ef2d43f4943	collectSecrets(std []byte, out *[]string); collectSecrets gathers every JSON string that looks like a credential (creden
+-	newImporter	import.go:68	s	24c22403d9b8	newImporter(refIn func(string) (string, bool)) (*importer, *importSession, error)
+-	secretEnvName	import.go:113	s	fdf9a931f482	secretEnvName(name string) string
+-	mapSecretRefs	import.go:126	d	e4f3813a735c	mapSecretRefs(v string) string; mapSecretRefs turns ${KIRA_SECRET_X} back into ${secret:x} when a saved secret derives t
+-	sanitizeName	import.go:146	s	229a0f15a2c4	sanitizeName(s string) string
+-	assign	import.go:160	d	05e144752659	assign(base, value string) (name string, reuse bool); assign picks the secret name for value: an equal saved value is re
+-	value	import.go:182	d	3faa0be7e3b8	value(l loc, name, raw, base, field string) (text string, slots []SecretSlot, pend []pendingSecret, reason string); valu
+-	add	import.go:216	s	ed614dd13476	add(id, kind string, ops []op, slots []SecretSlot, pend []pendingSecret) *Item
+-	skip	import.go:231	s	cae6cda050bd	skip(id, kind, reason string)
+-	skipKey	import.go:235	s	6f41948c0f11	skipKey(key, kind, reason string)
+-	hookName	import.go:237	s	9d2212da1804	hookName(prefix, event string) string
+-	curHasHook	import.go:248	s	c15830b2912a	curHasHook(prefix, name string) bool
+-	sectionHooks	import.go:268	d	44dea86655e1	sectionHooks(provider string) map[string]hookRow; sectionHooks are the provider-only hooks of the current settings; pref
+-	sameHook	import.go:278	s	dbfdec1d2af2	sameHook(provider, event, matcher, command string) bool
+-	importContext	import.go:292	s	7fa445df6d0a	importContext(t target, display string, src *Source)
+-	readProblem	import.go:325	s	af3164e6facc	readProblem(path string, err error, limit int64) string
+-	baseName	import.go:333	s	52c7e84198ad	baseName(path string) string
+-	finishImport	import.go:340	s	df2fc9e172a6	finishImport(provider string, im *importer, sess *importSession) ImportPreview
+-	ImportPreview	import.go:364	d	3b28324ec6df	ImportPreview(ctx context.Context, args ImportPreviewArgs) (ImportPreview, error); ImportPreview reads the provider's na
+-	noteUnsetEnv	import.go:396	d	6450538c7cc2	noteUnsetEnv(ctx context.Context, im *importer); noteUnsetEnv notes each variable imported values name that the login sh
+-	has	import.go:409	s	e50c04a03b86	has(provider string) bool
+-	expired	import.go:442	s	b22f8d572d19	expired() error
+-	stale	import.go:446	s	c277f6d9125d	stale() error
+-	ImportApply	import.go:452	d	737f6cf4a49b	ImportApply(_ context.Context, args ImportApplyArgs) (PortResult, error); ImportApply writes selected items: secrets fir
+-	contextText	import.go:512	d	5885e32c8e94	contextText(it *Item, mode, cur string) (string, error); contextText is the new context.md text for the chosen context i
+-	editSettings	import.go:526	s	eac5b7d7e42d	editSettings(text []byte, chosen []*Item) ([]byte, error)
+-	putSecrets	import.go:550	d	77ee7f5af8b0	putSecrets(chosen []*Item, res *PortResult) (err error); putSecrets seals the chosen items' credentials once per name; a
+-	putSecret	import.go:584	s	f7e4bcbec496	putSecret(st *secretState, p pendingSecret, res *PortResult) error
+-	saveError	import.go:613	s	681947609a11	saveError(err error) error
+-	Cancel	import.go:624	s	fdccd0ffe8b5	Cancel(args CancelArgs)
+-	plain	item.go:63	d	b20a1d78a771	plain(v any) any; plain converts v to JSON-shaped values with maps in place of omaps and float64 numbers.
+-	equalValue	item.go:98	s	be7dfb5ace39	equalValue(a, b any) bool
+-	toNode	item.go:100	s	99e50c7c5eb2	toNode(v any) *yaml.Node
+-	strNode	item.go:150	s	aef758ccc5c1	strNode(s string) *yaml.Node
+-	snippet	item.go:154	d	fa7c4e8c8295	snippet(path []string, value any, asList bool) string; snippet renders value at path as the YAML text it has in settings
+-	lookup	item.go:171	s	a9958bd205a4	lookup(doc map[string]any, path []string) (any, bool)
+-	resolveState	item.go:185	s	35a8fb1d6d6b	resolveState(cur map[string]any)
+-	worse	item.go:217	s	bba6e1311321	worse(a, b string) string
+-	newPatcher	jsonpatch.go:27	d	475103a5506a	newPatcher(found map[string]json.RawMessage, others []string) *patcher; newPatcher knows the document's top-level keys (
+-	ptr	jsonpatch.go:41	s	202d5f83198a	ptr(parts ...string) string
+-	mark	jsonpatch.go:49	s	1aee7455638a	mark(at string, v any, depth int)
+-	ensure	jsonpatch.go:59	s	0abbed5cdec2	ensure(parts []string, container string)
+-	set	jsonpatch.go:70	d	dab8727b3d0f	set(path []string, v any); set adds or replaces the value at path unless it already equals v.
+-	appendTo	jsonpatch.go:91	d	ed7be7ec550c	appendTo(path []string, v any); appendTo adds v to the list at path, creating the list, unless an equal entry exists.
+-	apply	jsonpatch.go:114	d	650c8a5300d5	apply(base []byte) ([]byte, error); apply patches base, a document or empty text for a new one; a new document is format
+-	topLevel	jsonscan.go:14	d	41ecd75d71a9	topLevel(raw []byte, want ...string) (found map[string]json.RawMessage, others []string, err error); topLevel streams a
+-	skipValue	jsonscan.go:50	s	49f803601e33	skipValue(dec *json.Decoder) error
+-	stripSchema	opencode_export.go:19	d	3dd77fd0ef8c	stripSchema(b []byte) []byte; stripSchema drops the top-level "$schema" OpenCode inserts on every run, so the staleness
+-	exportOpenCode	opencode_export.go:30	s	57c80a2e49b7	exportOpenCode(ex *exporter, sess *exportSession, files []target) error
+-	openCodePatch	opencode_export.go:59	s	0370f53f4c34	openCodePatch(f *exportFile, as harness.AgentSettings, model string, plugins []string) error
+-	openCodeMCP	opencode_export.go:94	s	49176d8a0251	openCodeMCP(p *patcher, servers []harness.MCPServer)
+-	openCodePermission	opencode_export.go:130	s	86b79383df55	openCodePermission(p *patcher, existing json.RawMessage, as harness.AgentSettings) error
+-	openCodeRefIn	opencode_import.go:17	s	ea0963b01a0e	openCodeRefIn(v string) (string, bool)
+-	importOpenCode	opencode_import.go:19	s	d5ebf9163d68	importOpenCode(im *importer, files []target)
+-	openCodeConfig	opencode_import.go:33	s	aa7aec59ba46	openCodeConfig(t target, src *Source)
+-	openCodeServers	opencode_import.go:77	s	14b5ca875a92	openCodeServers(raw json.RawMessage)
+-	openCodePermission	opencode_import.go:109	s	9746a367faaf	openCodePermission(raw json.RawMessage)
+-	openCodePlugins	opencode_import.go:128	s	80019b79a551	openCodePlugins(raw json.RawMessage)
+-	addServer	servers.go:19	d	c513a27d35f1	addServer(name string, s nativeServer); addServer adds one native MCP server's item, or a skipped item with the reason.
+-	newSessions	session.go:26	s	e5f08b14fc22	newSessions(now func() time.Time) *sessions
+-	put	session.go:30	s	dbb607d928bd	put(sess *session) string
+-	take	session.go:47	d	47767d6ebfa7	take(token string) (*session, bool); take removes and returns the live session of token.
+-	drop	session.go:58	s	2d3137f86bd8	drop(token string)
+-	clear	session.go:64	s	a1950e5131a8	clear()
+-	newEditor	yamledit.go:23	s	6ed3bedc68ec	newEditor(text []byte) (*editor, error)
+-	child	yamledit.go:42	d	ab5256a17f46	child(m *yaml.Node, key string, create *yaml.Node) *yaml.Node; child returns key's value node in mapping m, creating an
+-	mapping	yamledit.go:55	s	5d50600928c3	mapping() *yaml.Node
+-	apply	yamledit.go:57	s	376faa19f02e	apply(o op) error
+-	bytes	yamledit.go:96	d	9a8dd23d44b7	bytes() ([]byte, error); bytes encodes the edited document with 2-space indent.
+-	reorder	yamledit.go:108	d	e1cf06abac4f	reorder(); reorder puts the common keys first in schema order, then provider sections by name.
+-	marshalNode	yamledit.go:133	s	6561651f8bce	marshalNode(n *yaml.Node) ([]byte, error)
+-	sortedKeys	yamledit.go:146	s	990f51f53414	sortedKeys(m map[string]V) []string

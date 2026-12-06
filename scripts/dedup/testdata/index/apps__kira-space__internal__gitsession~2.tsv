@@ -1,0 +1,241 @@
+# dir apps/kira-space/internal/gitsession
+#f crsync.go f6fe71faeecd
+#f crsync_test.go 0949c390d318
+#f entry.go a6bef7f05a6e
+#f incremental.go 5f271e4902e2
+#f incremental_test.go 5c0c4d00fcb7
+#f main_test.go 1ad80ac33d78
+#f meta.go 7562e97efafb
+#f oplog.go 07201c353a4d
+#f oplog_test.go f980a64d8f9a
+#f ops.go e408f011fbe7
+#f ops_test.go 61c68cb1d404
+#f opslot.go 9187110fc190
+#f preflight.go 33842b1578a0
+#f preflight_test.go 12d8a38897d4
+#f queries.go af8b37e741bd
+#f queries_test.go 17e7fa6d575b
+#f queuefacts.go 73a2e29f2f3f
+#f refs.go ec5b575d95f8
+#f refs_test.go 37ba044d40fc
+#f registry.go 98bf651d8cb4
+-	refreshChecks	crsync.go:623	d	031ced1413c2	refreshChecks() bool; refreshChecks re-reads review and checks state, which updatedAt does not reflect: pending ones whi
+-	crRow	crsync.go:675	s	b01efa15e2d4	crRow(cr githost.ChangeRequest, nowMs int64) model.GitHostChangeRequest
+-	crFromRow	crsync.go:688	s	818c5e98e412	crFromRow(row model.GitHostChangeRequest) githost.ChangeRequest
+-	ChangeRequestIndex	crsync.go:718	d	338f8373db59	ChangeRequestIndex(ctx context.Context) ChangeRequestIndex; ChangeRequestIndex answers from SQLite at once; a repository
+-	SyncChangeRequests	crsync.go:766	d	dbac17673989	SyncChangeRequests(ctx context.Context, focused *bool, wait bool); SyncChangeRequests is branch.syncChangeRequests: sync
+-	crStore	crsync.go:772	s	31e1018ce5da	crStore() ChangeRequestStore
+-	noteChangeRequests	crsync.go:779	s	242719451e50	noteChangeRequests()
+-	indexedBranch	crsync.go:793	d	9321216f7982	indexedBranch(p githost.Provider, repo githost.Repo, branch string) (githost.ChangeRequest, bool); indexedBranch answers
+-	indexedOpen	crsync.go:813	d	fa03c8a97e03	indexedOpen(p githost.Provider, repo githost.Repo) ([]githost.ChangeRequest, bool); indexedOpen is the open snapshot rea
+-	reconcileBranch	crsync.go:838	d	15784768acb9	reconcileBranch(p githost.Provider, repo githost.Repo, branch string, found []githost.ChangeRequest); reconcileBranch dr
+-	at	crsync_test.go:14	s	65bc190e5733	at(updatedMs ...int64) []githost.ChangeRequest
+-	TestDeltaStop	crsync_test.go:22	s	96ec87dfc0c0	TestDeltaStop(t *testing.T)
+-	TestWalkDeltaPageCap	crsync_test.go:49	d	654c4f46d6d1	TestWalkDeltaPageCap(t *testing.T); A walk hitting the page cap before an older item reports unreached, so the run backf
+-	TestContinueWaitHonoursMinGap	crsync_test.go:73	d	21220fc2b5c4	TestContinueWaitHonoursMinGap(t *testing.T); A continuation armed before MinGap is refused by trigger and slips to the f
+-	PruneIdle	crsync_test.go:91	s	52a0ca25f082	PruneIdle(int64) error
+-	TestRegistryPrunesChangeRequestsOnce	crsync_test.go:94	d	c0cdb5fb07a4	TestRegistryPrunesChangeRequestsOnce(t *testing.T); An entry's first run must not prune others' state while their runs h
+-	Signals	entry.go:23	s	4bd874ed77f8	Signals() <-chan gitclient.Signal
+-	Close	entry.go:24	s	42a73bffa955	Close() error
+-	newRepoEntry	entry.go:115	d	edfb2b45664b	newRepoEntry( summary gitclient.RepoSummary, repo *gitclient.Repo, w Watcher, settings func() ([]string, int, string), r
+-	RepoSettings	entry.go:161	d	aa959076a976	RepoSettings() model.GitRepoSettings; RepoSettings resolves a request's optional empty field, falling back to defaults w
+-	pump	entry.go:173	d	ba221dc25964	pump(); pump drains the watcher, fanning each signal out to every subscriber.
+-	note	entry.go:180	s	1ebe0d066a21	note(sig gitclient.Signal)
+-	Subscribe	entry.go:213	d	9045537b1d86	Subscribe(_ ConnID, deliver func(Event)) func(); Subscribe registers deliver for every future signal, wrapped in the coa
+-	Head	entry.go:247	d	d9c384a099e0	Head(ctx context.Context) (gitclient.HeadState, error); Head returns the live head, re-resolving if refsChanged marked i
+-	setHead	entry.go:273	d	13df8ba90591	setHead(h gitclient.HeadState); setHead stores a freshly resolved head and clears the stale flag.
+-	cacheGeneration	entry.go:280	s	8eb55a246caf	cacheGeneration() uint64
+-	invalidateAfterWrite	entry.go:286	d	79009742a7f6	invalidateAfterWrite(); invalidateAfterWrite drops what a local write invalidates without waiting for the watcher, a sec
+-	CatFile	entry.go:300	d	c629878e60b3	CatFile() *catfile.Session; CatFile returns nil once torn down: an unguarded lazy construction let racing readers start
+-	detachCatFile	entry.go:323	d	2456edd0edbb	detachCatFile() *catfile.Session; detachCatFile forgets the memoised cat-file session and returns it for Close outside a
+-	closeCatFile	entry.go:332	d	3b6c563a8ecf	closeCatFile(); closeCatFile closes and forgets the memoised session; it restarts lazily.
+-	errIfTornDown	entry.go:340	d	45b82d2fcc49	errIfTornDown() error; errIfTornDown is a slot claimer's check: a claim after teardown's forceCancel would run uncancell
+-	teardown	entry.go:350	d	418fd88880ce	teardown(); teardown stops the watcher, pump and subscribers, and closes the cat-file session.
+-	reviewFileStatus	incremental.go:66	d	348a1da16fbe	reviewFileStatus(rec gitreview.FileRecord, found, changedSinceReview bool) ReviewFileStatus; reviewFileStatus folds a st
+-	ReviewFileStatusFor	incremental.go:88	d	cc820d205e5e	ReviewFileStatusFor(rec gitreview.FileRecord) ReviewFileStatus; ReviewFileStatusFor converts a just-written record to wi
+-	nonNil	incremental.go:93	d	8a203d324ab4	nonNil(s []T) []T; nonNil keeps a wire `readonly T[]` as `[]`, not `null`.
+-	mergeBase	incremental.go:102	d	5b69264e53a3	mergeBase(ctx context.Context, base, branch string) (string, bool, error); mergeBase is `merge-base <base> <branch>`: ex
+-	trimTrailingNewline	incremental.go:125	s	9f42f0f2d9b7	trimTrailingNewline(b []byte) string
+-	branchTip	incremental.go:130	d	a176a7deb9ab	branchTip(ctx context.Context, branch string) (string, error); branchTip resolves branch's short name against the cached
+-	blobOID	incremental.go:144	d	de55c57c0899	blobOID(ctx context.Context, rev, path string) (string, error); blobOID resolves rev:path's blob oid via the batch sessi
+-	blobOIDs	incremental.go:167	d	426f5df4d8c3	blobOIDs(ctx context.Context, rev string, paths []string) ([]string, error); blobOIDs resolves oids for paths in one --b
+-	readCurrentContent	incremental.go:210	d	5c6a5da5e1e2	readCurrentContent(ctx context.Context, rev, path string) (string, []byte, error); readCurrentContent reads rev:path via
+-	countLines	incremental.go:232	d	9beb050391c9	countLines(content []byte) int; countLines counts '\n' bytes, plus one without a trailing newline.
+-	readSnapshotSource	incremental.go:245	d	204bb2614ca9	readSnapshotSource(ctx context.Context, tip, path string) (gitreview.ContentKind, []byte, int, string, error); readSnaps
+-	measureCurrentLineCount	incremental.go:267	d	7c75b8df6314	measureCurrentLineCount(ctx context.Context, tip, path string) (int, error); measureCurrentLineCount is tip:path's line
+-	sumHunkDelta	incremental.go:273	d	f1fc99015e9e	sumHunkDelta(hunks []porcelain.DiffHunk) int; sumHunkDelta sums (NewLines - OldLines) over hunks.
+-	parseAndResolve	incremental.go:293	d	af9d757e7678	parseAndResolve(ctx context.Context, raw []byte) (porcelain.ParsedBody, porcelain.FileDiffBody, error); parseAndResolve
+-	FileDelta	incremental.go:313	d	7976346e5593	FileDelta(ctx context.Context, branch, path string, rec gitreview.FileRecord, snapshot []byte, tip string) (deltaResult,
+-	contentDelta	incremental.go:398	d	8106326f740d	contentDelta(ctx context.Context, oldContent, newContent []byte) ([]porcelain.DiffHunk, porcelain.FileDiffBody, int64, e
+-	recordRanges	incremental.go:426	d	aa10002c5689	recordRanges(rec gitreview.FileRecord) []gitreview.LineRange; recordRanges returns rec's ranges in snapshot coordinates;
+-	rangeFileDiffBody	incremental.go:435	d	2fb208a3031c	rangeFileDiffBody(ctx context.Context, mergeBase, tip, path string) (porcelain.FileDiffBody, int64, error); rangeFileDif
+-	RangeFiles	incremental.go:453	d	8cca5b01495e	RangeFiles(ctx context.Context, base, branch string) (RangeFilesResult, error); RangeFiles is review.files: the file lis
+-	rangeFilesRecords	incremental.go:460	d	4f6442f19b9f	rangeFilesRecords(ctx context.Context, base, branch string) (RangeFilesResult, map[string]gitreview.FileRecord, error);
+-	renameSource	incremental.go:528	d	0e1f5260ab36	renameSource(records map[string]gitreview.FileRecord, ch porcelain.FileChange) string; renameSource returns the old path
+-	ReviewSnapshot	incremental.go:551	d	d3d0ebe29fef	ReviewSnapshot(ctx context.Context, branch, path string) (ReviewSnapshotResult, error); ReviewSnapshot reads path's stor
+-	ReviewFileDiff	incremental.go:569	d	fb421903d5fe	ReviewFileDiff(ctx context.Context, base, branch, path, mode string) (ReviewFileDiffResult, error); ReviewFileDiff is re
+-	normalizeState	incremental.go:628	d	1425a12cdcbc	normalizeState(next []gitreview.LineRange, lineCount int) (string, []gitreview.LineRange); normalizeState returns "full"
+-	MarkFile	incremental.go:637	d	cf01d96149ae	MarkFile(ctx context.Context, branch, path string, reviewed bool, ranges []gitreview.LineRange) (gitreview.FileRecord, e
+-	MarkFiles	incremental.go:656	d	d50f930b5782	MarkFiles(ctx context.Context, branch string, paths []string, reviewed bool) ([]gitreview.FileRecord, error); MarkFiles
+-	markChunk	incremental.go:685	d	5d7cf3357abd	markChunk(ctx context.Context, tip, branch string, paths []string, reviewed bool, recs map[string]gitreview.FileRecord);
+-	markFileAt	incremental.go:712	s	8223a96c83e4	markFileAt(ctx context.Context, tip, branch, path string, reviewed bool, ranges []gitreview.LineRange) (gitreview.FileRe
+-	prepareMark	incremental.go:724	d	a33607110410	prepareMark(ctx context.Context, tip, branch, path string, reviewed bool, ranges []gitreview.LineRange) (gitreview.PutIt
+-	incFixtureEnv	incremental_test.go:20	d	50ee31e937e4	incFixtureEnv() []string; incFixtureEnv isolates fixture repos' git config from the machine's: never --global/--system.
+-	runInc	incremental_test.go:28	s	cac5c4878160	runInc(t *testing.T, dir string, args ...string) string
+-	writeIncFile	incremental_test.go:40	s	a084e033c8ab	writeIncFile(t *testing.T, dir, name, content string)
+-	commitInc	incremental_test.go:47	s	bf6771733a0f	commitInc(t *testing.T, dir, msg string) string
+-	newIncrementalTestEntry	incremental_test.go:53	s	5ff33c248c41	newIncrementalTestEntry(t *testing.T, repoDir string) (*RepoEntry, *gitreview.Store)
+-	blobOIDInc	incremental_test.go:60	s	25d2051172af	blobOIDInc(t *testing.T, dir, rev, path string) string
+-	buildFileDeltaFixture	incremental_test.go:65	s	d7c8759f032b	buildFileDeltaFixture(t *testing.T) (dir, sha1 string)
+-	TestFileDelta_UnchangedAfterUnrelatedCommits	incremental_test.go:79	d	fb7054698456	TestFileDelta_UnchangedAfterUnrelatedCommits(t *testing.T); Tier 0: only an unrelated file changes; blob-oid equality an
+-	TestFileDelta_FastAfterANormalEdit	incremental_test.go:116	d	4fda07128940	TestFileDelta_FastAfterANormalEdit(t *testing.T); Tier 1: an ordinary commit edits the reviewed file; the snapshot commi
+-	TestFileDelta_FastPathTooLargePatch_StillReportsTheRealCurrentLineCount	incremental_test.go:157	d	2cc0e25f0614	TestFileDelta_FastPathTooLargePatch_StillReportsTheRealCurrentLineCount(t *testing.T); Too-large fast-path patch: Parsed
+-	TestFileDelta_SlowAfterAmend	incremental_test.go:201	s	cf2bac185dd4	TestFileDelta_SlowAfterAmend(t *testing.T)
+-	TestFileDelta_SlowAfterPrune	incremental_test.go:245	d	b3fd89614c29	TestFileDelta_SlowAfterPrune(t *testing.T); Slow path with the snapshot commit gone (exit 128): still correct.
+-	TestFileDelta_SnapshotUnavailableForRewrittenBinary	incremental_test.go:290	s	5959cc423266	TestFileDelta_SnapshotUnavailableForRewrittenBinary(t *testing.T)
+-	TestReviewFileDiff_NoSnapshotForAFileWithNoRecord	incremental_test.go:336	s	a48f12ad6da2	TestReviewFileDiff_NoSnapshotForAFileWithNoRecord(t *testing.T)
+-	TestRangeFiles_MergeBaseIsCachedAcrossRequests	incremental_test.go:373	s	cf1652fecb79	TestRangeFiles_MergeBaseIsCachedAcrossRequests(t *testing.T)
+-	TestMarkFile_StoredBlobOIDMatchesGit	incremental_test.go:440	s	8b8ce2388ae4	TestMarkFile_StoredBlobOIDMatchesGit(t *testing.T)
+-	waitForRefsChangedInc	incremental_test.go:464	s	25410025c3ee	waitForRefsChangedInc(t *testing.T, entry *RepoEntry)
+-	TestRangeFiles_RenamedUnchangedKeepsReview	incremental_test.go:478	d	5b5c76392862	TestRangeFiles_RenamedUnchangedKeepsReview(t *testing.T); A renamed file with identical content keeps its review under t
+-	TestMarkFile_RangedMarkAfterTooLargeFileShrinks	incremental_test.go:526	d	21bd1d861f9c	TestMarkFile_RangedMarkAfterTooLargeFileShrinks(t *testing.T); A file marked over MaxSnapshotBytes stores LineCount 0; o
+-	newArgSpawnCountingRunner	incremental_test.go:573	s	071692302fcf	newArgSpawnCountingRunner(verbs ...string) *argSpawnCountingRunner
+-	Start	incremental_test.go:583	s	7f8c95fc3a20	Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error)
+-	count	incremental_test.go:590	s	3bef746d94b5	count(verb string) int32
+-	TestMain	main_test.go:12	s	14b082332c2a	TestMain(m *testing.M)
+-	newEntryMeta	meta.go:25	s	898560a4ed52	newEntryMeta() *entryMeta
+-	drop	meta.go:29	s	5198a3e26c61	drop()
+-	metaGet	meta.go:37	d	c13f94308bdb	metaGet(m *entryMeta, key string, load func() (T, error)) (T, error); metaGet returns the fresh cached value for key, el
+-	startOp	oplog.go:12	s	8666bcd6c64a	startOp(ctx context.Context, kind, source string) *oplog.Op
+-	recordFailure	oplog.go:18	d	b3bad2a0e72c	recordFailure(ctx context.Context, kind, source, message string); recordFailure logs a finished failure no running op co
+-	finishOp	oplog.go:25	d	f65869572b67	finishOp(op *oplog.Op, ok bool, errKind, errMsg string, err error); finishOp maps an entry point's outcome onto a log st
+-	finishOpResult	oplog.go:40	s	928d9c6c7cd0	finishOpResult(op *oplog.Op, r OpResult, err error)
+-	finishRemoteResult	oplog.go:48	s	254d77972c59	finishRemoteResult(op *oplog.Op, r RemoteOpResult, err error)
+-	newOpLogRepo	oplog_test.go:14	s	12c7dab425d2	newOpLogRepo(t *testing.T) string
+-	TestOpLog_RunOpSuccessRecordsCommandAndSource	oplog_test.go:25	s	75056a68ecb9	TestOpLog_RunOpSuccessRecordsCommandAndSource(t *testing.T)
+-	TestOpLog_RunOpFailureRecordsError	oplog_test.go:51	s	b1f59a191d90	TestOpLog_RunOpFailureRecordsError(t *testing.T)
+-	TestOpLog_RunOpRecordsStepsAndWriteCommand	oplog_test.go:66	s	696ec728c685	TestOpLog_RunOpRecordsStepsAndWriteCommand(t *testing.T)
+-	TestOpLog_AutoFetchRemoteIsBackground	oplog_test.go:96	s	c2cd1631953d	TestOpLog_AutoFetchRemoteIsBackground(t *testing.T)
+-	Start	oplog_test.go:123	s	54d5ed6cfe3f	Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error)
+-	TestOpLog_CancelledFetchEndsCancelled	oplog_test.go:132	s	03b2a5ef2a7e	TestOpLog_CancelledFetchEndsCancelled(t *testing.T)
+-	fgRecs	oplog_test.go:182	d	3b497fdaf1d3	fgRecs(l *oplog.Log) []oplog.Record; fgRecs is the log's foreground lane: the rows a user sees by default.
+-	validOpArg	ops.go:22	d	d92f5d6dc42e	validOpArg(field, value string) error; validOpArg runs in each prepare* function: which OpRequest fields matter, and whe
+-	Error	ops.go:91	s	f271b3f4098d	Error() string
+-	prepareCheckout	ops.go:131	d	19230bcf6b9d	prepareCheckout(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error); prepareCheckout with AutoStash prepe
+-	prepareBranchCreate	ops.go:204	s	47757aeeb218	prepareBranchCreate(_ context.Context, _ *RepoEntry, op OpRequest) (prepared, error)
+-	prepareBranchDelete	ops.go:231	s	3979a5056dc9	prepareBranchDelete(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error)
+-	prepareBranchRename	ops.go:239	d	c204984ca0b8	prepareBranchRename(_ context.Context, _ *RepoEntry, op OpRequest) (prepared, error); prepareBranchRename: `git branch -
+-	prepareTagCreate	ops.go:253	s	492c047db09e	prepareTagCreate(_ context.Context, _ *RepoEntry, op OpRequest) (prepared, error)
+-	prepareTagDelete	ops.go:263	s	cd2d40ad9bfc	prepareTagDelete(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error)
+-	prepareStashPush	ops.go:270	s	df1761b7ecd6	prepareStashPush(_ context.Context, _ *RepoEntry, op OpRequest) (prepared, error)
+-	prepareStashApply	ops.go:274	s	f99298631a47	prepareStashApply(_ context.Context, _ *RepoEntry, op OpRequest) (prepared, error)
+-	stashPositionMismatch	ops.go:283	d	813f3a56d8e8	stashPositionMismatch(ctx context.Context, e *RepoEntry, index int, sha string) (*OpError, error); stashPositionMismatch
+-	prepareStashPop	ops.go:298	s	6dc563a4e728	prepareStashPop(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error)
+-	prepareStashDrop	ops.go:309	s	5a617b93bb56	prepareStashDrop(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error)
+-	prepareStashBranch	ops.go:320	s	ed69dd6db34d	prepareStashBranch(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error)
+-	reclassifyStashPop	ops.go:338	d	bb3c88781fb3	reclassifyStashPop(opErr *OpError, status porcelain.StatusResult, _ *gitpreflight.InProgressOperation) *OpError; reclass
+-	runWriteArgvList	ops.go:355	d	49661fddfd3c	runWriteArgvList(ctx context.Context, argvList [][]string) (opErr *OpError, failedAt int, err error); runWriteArgvList r
+-	RunOp	ops.go:382	d	8bfd7a7b96fa	RunOp(ctx context.Context, conn ConnID, connLabel string, op OpRequest) (result OpResult, runErr error); RunOp writes ea
+-	autoStashFailureNote	ops.go:439	d	db59d018e3f5	autoStashFailureNote(ctx context.Context) string; autoStashFailureNote names the stash a failed switch left behind; a pl
+-	readBackAfterWrite	ops.go:452	s	eb9d93b1d7fd	readBackAfterWrite(ctx context.Context) (porcelain.StatusResult, *gitpreflight.InProgressOperation, gitclient.HeadState,
+-	lastKnownHead	ops.go:466	s	16c070806a31	lastKnownHead() gitclient.HeadState
+-	TestOpTable_ServesExactlyTheThirteenNamedKinds	ops_test.go:16	d	c0c50d686b3d	TestOpTable_ServesExactlyTheThirteenNamedKinds(t *testing.T); Locks the served kinds: a kind absent here answers ErrUnse
+-	initStashConflictRepo	ops_test.go:40	s	516a14fea6a4	initStashConflictRepo(t *testing.T) (dir string)
+-	TestRunOp_StashPopConflict_Reclassifies	ops_test.go:68	s	9213d532d635	TestRunOp_StashPopConflict_Reclassifies(t *testing.T)
+-	initAutoStashRepo	ops_test.go:106	s	38584a594038	initAutoStashRepo(t *testing.T) (dir string)
+-	TestPrepareCheckout_AutoStash_DirtyProducesStashThenSwitch	ops_test.go:128	s	0525c9f70b38	TestPrepareCheckout_AutoStash_DirtyProducesStashThenSwitch(t *testing.T)
+-	TestPrepareCheckout_AutoStash_CleanTreeOneArgv	ops_test.go:164	s	ea3bca47e48f	TestPrepareCheckout_AutoStash_CleanTreeOneArgv(t *testing.T)
+-	TestPrepareCheckout_AutoStash_UntrackedOnly_IncludesDashU	ops_test.go:188	s	9ac64a224a05	TestPrepareCheckout_AutoStash_UntrackedOnly_IncludesDashU(t *testing.T)
+-	TestPrepareCheckout_AutoStash_BothFlagsRefusedWithZeroSpawns	ops_test.go:219	d	9728dfeebaf8	TestPrepareCheckout_AutoStash_BothFlagsRefusedWithZeroSpawns(t *testing.T); AutoStash and DiscardLocalChanges together r
+-	TestPrepareCheckout_AutoStash_InProgressRefusesWithNoArgv	ops_test.go:251	s	b9b8f4f73a7a	TestPrepareCheckout_AutoStash_InProgressRefusesWithNoArgv(t *testing.T)
+-	TestRunOp_AutoStash_DoesNotPopBack	ops_test.go:272	s	660470009ff0	TestRunOp_AutoStash_DoesNotPopBack(t *testing.T)
+-	gitOutputAllowingFailure	ops_test.go:318	s	95af6630fd96	gitOutputAllowingFailure(t *testing.T, dir string, args ...string)
+-	initMidMergeRepo	ops_test.go:329	s	cd29690378c6	initMidMergeRepo(t *testing.T) (dir string)
+-	TestRunOp_AutoStashCheckout_SwitchFailureMentionsTheStash	ops_test.go:357	d	b2d0f156044d	TestRunOp_AutoStashCheckout_SwitchFailureMentionsTheStash(t *testing.T); A git switch failure after a successful stash p
+-	claim	opslot.go:18	d	4d9b1569c286	claim(kind string, cancel context.CancelFunc, killable bool) bool; claim reserves the slot; killable starts false and se
+-	setKillable	opslot.go:28	s	66d3f3055539	setKillable(v bool)
+-	release	opslot.go:34	s	de8ae9c3bcc9	release()
+-	tryCancel	opslot.go:41	d	fd5eb36e64e2	tryCancel() bool; tryCancel is the cancel executor's entry: false when nothing runs or the phase is not killable.
+-	forceCancel	opslot.go:52	d	b7fbe3aa7cf8	forceCancel(); forceCancel is teardown's unconditional cancel, regardless of killable.
+-	rewrittenPaths	preflight.go:15	d	c8a0046647c3	rewrittenPaths(ctx context.Context, target string) ([]string, error); rewrittenPaths reads the paths target's checkout w
+-	PreflightCheckout	preflight.go:32	d	99a5b2c2a968	PreflightCheckout(ctx context.Context, target, mode string) (gitpreflight.CheckoutPreflight, error); PreflightCheckout i
+-	resolveCommit	preflight.go:79	d	1f6c7385547e	resolveCommit(ctx context.Context, ref string) (*resolvedCommit, error); resolveCommit resolves ref to sha and subject;
+-	isAncestorOrNot	preflight.go:98	d	78c3625d29b1	isAncestorOrNot(ctx context.Context, a, b string) (bool, error); isAncestorOrNot runs `merge-base --is-ancestor a b`: ex
+-	PreflightStashBranch	preflight.go:108	d	c1a214cb6131	PreflightStashBranch(ctx context.Context, sha, branch string) (gitpreflight.StashBranchPreflight, error); PreflightStash
+-	initPreflightTestRepo	preflight_test.go:11	s	110780018556	initPreflightTestRepo(t *testing.T) string
+-	assertNoCanary	preflight_test.go:23	s	18181348b01e	assertNoCanary(t *testing.T, dir string)
+-	TestPreflightCheckoutRejectsFlagLikeTarget	preflight_test.go:30	s	23b917568859	TestPreflightCheckoutRejectsFlagLikeTarget(t *testing.T)
+-	repoWorkingDir	queries.go:35	s	0165b7056f59	repoWorkingDir(s gitclient.RepoSummary) string
+-	runOne	queries.go:44	d	ca09f69cae79	runOne(ctx context.Context, args []string) ([]byte, error); runOne runs one read-only git spawn through Repo.Read and re
+-	runAllowingExit	queries.go:61	d	32a130799dc2	runAllowingExit(ctx context.Context, args []string, ok ...int) (gitclient.Result, error); runAllowingExit classifies onl
+-	allRecords	queries.go:83	d	1bbd4ae7c115	allRecords(raw []byte) ([][]byte, error); allRecords frames raw through RecordSplitter and returns every complete record
+-	runRecords	queries.go:97	d	e30e6d1f53a2	runRecords(ctx context.Context, args []string) ([][]byte, error); runRecords is the runOne+allRecords shape shared by th
+-	fileChanges	queries.go:107	d	e204cc499966	fileChanges(ctx context.Context, nameStatusArgs []string) ([]porcelain.FileChange, error); fileChanges is the name-statu
+-	stashUntrackedPaths	queries.go:117	d	48e1572ceff4	stashUntrackedPaths(ctx context.Context, untrackedSha string) ([]string, error); stashUntrackedPaths turns a stash's unt
+-	resolveFrom	queries.go:131	d	548fadf7bc4d	resolveFrom(parents []string, parentIndex int) (*string, error); resolveFrom validates parentIndex (a root commit is val
+-	CommitDetail	queries.go:147	d	3fb0be94e325	CommitDetail(ctx context.Context, sha string, parentIndex int) (porcelain.CommitDetail, error); CommitDetail runs the me
+-	FileDiff	queries.go:223	d	90d8fa78db74	FileDiff(ctx context.Context, sha, path, originalPath string, parentIndex int) (FileDiffResult, error); FileDiff is comm
+-	resolveParsedBody	queries.go:290	d	c5727614b48e	resolveParsedBody(ctx context.Context, parsed porcelain.ParsedBody) (porcelain.FileDiffBody, error); resolveParsedBody t
+-	blobSizeOrNil	queries.go:315	d	ac2c26142805	blobSizeOrNil(ctx context.Context, oid string) (*int64, error); blobSizeOrNil looks up oid's size via --batch-check; nil
+-	looksBinary	queries.go:342	s	02f608832bb9	looksBinary(content []byte) bool
+-	Blob	queries.go:352	d	240994cff194	Blob(ctx context.Context, rev, path string) (BlobResult, error); Blob is file.read: `<rev>:<path>` through the cat-file
+-	GoToTarget	queries.go:397	d	67601ff6b7d8	GoToTarget(ctx context.Context, rev, path string) (GoToTarget, error); GoToTarget decides in order: bare repo is histori
+-	BlameLine	queries.go:417	d	0270f0a2d450	BlameLine(ctx context.Context, rev, path string, line int) (porcelain.BlameLine, error); BlameLine blames path's line in
+-	BlameLineIn	queries.go:423	d	3ae4f7a388f1	BlameLineIn(ctx context.Context, dir, path string, line int) (porcelain.BlameLine, error); BlameLineIn blames path's lin
+-	blameLine	queries.go:427	s	69d11181e88e	blameLine(ctx context.Context, dir, rev, path string, line int) (porcelain.BlameLine, error)
+-	historicalOrUnavailable	queries.go:440	s	d8affcb445a4	historicalOrUnavailable(ctx context.Context, rev, path string) (GoToTarget, error)
+-	commitOID	queries.go:458	d	686d783ffb0f	commitOID(ctx context.Context, rev string) string; commitOID pins rev to the commit id it names now, so a tab on a branc
+-	worktreeDiff	queries.go:467	d	05e6eacf9126	worktreeDiff(ctx context.Context, rev, path string) []porcelain.DiffHunk; worktreeDiff is the drift re-map spawn, uncach
+-	runGitQ	queries_test.go:20	s	0cce759ef502	runGitQ(t *testing.T, dir string, args ...string)
+-	newQueriesTestEntry	queries_test.go:34	d	2a4a87108551	newQueriesTestEntry(t *testing.T, repoDir string) *RepoEntry; newQueriesTestEntry opens repoDir on a fresh Conn/Registry
+-	initGoToTargetRepo	queries_test.go:40	s	c2ed696d10d1	initGoToTargetRepo(t *testing.T) (dir string, rev string)
+-	lineRange	queries_test.go:64	s	141930794c90	lineRange(from, to int) string
+-	trimTrailingNL	queries_test.go:72	s	1e4ba981f02b	trimTrailingNL(s string) string
+-	runOutput	queries_test.go:79	s	def0f643efd6	runOutput(t *testing.T, dir string, args ...string) string
+-	TestBlob_NewlineInRevDoesNotDesyncTheSharedSession	queries_test.go:92	d	c7a7c0efc227	TestBlob_NewlineInRevDoesNotDesyncTheSharedSession(t *testing.T); A newline in `rev` desynced the shared cat-file sessio
+-	TestGoToTarget_LivePresentAndUnchanged	queries_test.go:122	d	f08f294bb54e	TestGoToTarget_LivePresentAndUnchanged(t *testing.T); Live, no drift: a file identical to rev's version answers hunks=ni
+-	TestGoToTarget_LiveEditedAboveTheCursor	queries_test.go:143	s	56d62e53d2c2	TestGoToTarget_LiveEditedAboveTheCursor(t *testing.T)
+-	TestGoToTarget_HistoricalPathNotOnDiskButBlobExists	queries_test.go:166	d	386c2447d0f5	TestGoToTarget_HistoricalPathNotOnDiskButBlobExists(t *testing.T); Historical: a path deleted since rev is off disk but
+-	TestGoToTarget_HistoricalPinsBranchToCommit	queries_test.go:182	d	fce4fb3ee974	TestGoToTarget_HistoricalPinsBranchToCommit(t *testing.T); Historical pins a branch name to a full commit id, so a moved
+-	TestGoToTarget_UnavailableNeitherOnDiskNorInRevision	queries_test.go:198	s	4a680be6d151	TestGoToTarget_UnavailableNeitherOnDiskNorInRevision(t *testing.T)
+-	TestGoToTarget_PathEscapingRootIsRefused	queries_test.go:214	d	7d6ee646fb5a	TestGoToTarget_PathEscapingRootIsRefused(t *testing.T); A path escaping the worktree root is refused.
+-	TestGoToTarget_BareRepoAlwaysTakesTheHistoricalBranch	queries_test.go:226	s	c20eb31b560a	TestGoToTarget_BareRepoAlwaysTakesTheHistoricalBranch(t *testing.T)
+-	TestBlameLine_Committed	queries_test.go:251	d	c9534d91f48b	TestBlameLine_Committed(t *testing.T); Committed blame on a real repo: live.txt line 1 blames to the base commit.
+-	TestBlameLine_UncommittedEdit	queries_test.go:273	d	3740ee5b6adb	TestBlameLine_UncommittedEdit(t *testing.T); An unstaged edit blames to the all-zero sentinel, not a stale sha.
+-	TestBlameLine_PathEscapingRootIsRefused	queries_test.go:292	s	5f627c28dc61	TestBlameLine_PathEscapingRootIsRefused(t *testing.T)
+-	Start	queries_test.go:310	s	23607742e2a2	Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error)
+-	TestRefs_ConcurrentInvalidationDuringSpawnNotClobbered	queries_test.go:322	d	e749cc584a4e	TestRefs_ConcurrentInvalidationDuringSpawnNotClobbered(t *testing.T); Regression: a Refs() read started before a ref cha
+-	BranchInventory	queuefacts.go:23	d	47ecf7f31c8e	BranchInventory(ctx context.Context) ([]porcelain.InventoryRef, error); BranchInventory is the queue Snapshot's first re
+-	fillRebasingWorktrees	queuefacts.go:37	d	0911fe02124c	fillRebasingWorktrees(ctx context.Context, refs []porcelain.InventoryRef) error; fillRebasingWorktrees sets the worktree
+-	rebaseHeadName	queuefacts.go:59	s	7f612f8f05ad	rebaseHeadName(gitDir string) string
+-	MainRef	queuefacts.go:73	d	e9d2e25ce965	MainRef(ctx context.Context) (ref, tip string, ok bool, err error); MainRef is origin/HEAD's target if it resolves, else
+-	DefaultRemote	queuefacts.go:107	d	0c6de4f72da1	DefaultRemote(ctx context.Context) (string, bool); DefaultRemote is pickAutoFetchRemote's rule: origin if present, else
+-	AheadBehind	queuefacts.go:113	d	164b5c858ab8	AheadBehind(ctx context.Context, left, right string) (ahead, behind int, err error); AheadBehind is `rev-list --left-rig
+-	RangeChanges	queuefacts.go:123	d	96451818738c	RangeChanges(ctx context.Context, base, tip string) ([]porcelain.FileChange, error); RangeChanges is a branch's file cha
+-	Ancestors	queuefacts.go:134	d	b4fb271b185b	Ancestors(ctx context.Context, tip string, among []string) ([]string, error); Ancestors reports which of among are ances
+-	MergeTreeConflicts	queuefacts.go:152	d	b4dda18ae04f	MergeTreeConflicts(ctx context.Context, a, b string) (porcelain.MergePrediction, error); MergeTreeConflicts predicts a t
+-	WorktreeStatus	queuefacts.go:168	d	f004a1f6d2ab	WorktreeStatus(ctx context.Context, dir string) ([]porcelain.StatusEntry, error); WorktreeStatus is a worktree's dirty e
+-	ConfigValue	queuefacts.go:185	d	2bb48b735eae	ConfigValue(ctx context.Context, key string) (string, error); ConfigValue is `git config --get <key>`; exit 1 (unset) is
+-	IsAncestor	queuefacts.go:199	d	c6b92e07bd1e	IsAncestor(ctx context.Context, a, b string) (bool, error); IsAncestor reports whether a is reachable from b; an unresol
+-	CountRange	queuefacts.go:203	s	2f7f1d72f52a	CountRange(ctx context.Context, base, tip string) (int, error)
+-	Cherry	queuefacts.go:209	d	c62c703c3393	Cherry(ctx context.Context, upstream, head, limit string) (plus, minus int, err error); Cherry runs `git cherry <upstrea
+-	DiffPatchID	queuefacts.go:219	d	b19d94187d98	DiffPatchID(ctx context.Context, base, tip string) (string, error); DiffPatchID is the patch id of the PR-shaped diff ba
+-	RecentPatchIDs	queuefacts.go:227	s	e81ba6025743	RecentPatchIDs(ctx context.Context, ref string, n int) ([]string, error)
+-	pipePatchID	queuefacts.go:232	d	ad812b668fcb	pipePatchID(ctx context.Context, producer []string) ([]string, error); pipePatchID streams a patch-producing read into `
+-	ResolveCommit	queuefacts.go:275	d	f07465c5fabb	ResolveCommit(ctx context.Context, sha string) (full string, ok bool, err error); ResolveCommit resolves an abbreviated
+-	Remotes	queuefacts.go:286	s	48a55558e772	Remotes(ctx context.Context) ([]string, error)
+-	RemoteFor	queuefacts.go:296	d	705508bda5b6	RemoteFor(ctx context.Context, p githost.Provider, r githost.Repo) (string, bool); RemoteFor names the remote whose URL
+-	remoteURLList	queuefacts.go:313	d	0a1b832308ed	remoteURLList(ctx context.Context) []remoteURL; remoteURLList is every remote's URL, origin first, cached until refsChan
+-	CheckBranchName	queuefacts.go:347	s	4e6888612aec	CheckBranchName(ctx context.Context, name string) (bool, error)
+-	WorktreeHeadRef	queuefacts.go:358	s	c3a7a731594a	WorktreeHeadRef(ctx context.Context, dir string) (string, error)
+-	Refs	refs.go:22	d	b738d8e0e4e2	Refs(ctx context.Context) (RefsResult, error); Refs is refs.list: cache-reading, dropped on refsChanged before the fan-o
+-	refsSnapshot	refs.go:41	d	03f1e0e31b5c	refsSnapshot(ctx context.Context) (RefsResult, error); refsSnapshot is the uncached refs.list twin: preflight and checko
+-	subtractOwnWorktree	refs.go:104	d	7e268d7e4b45	subtractOwnWorktree(rows []porcelain.RefRow, ownRoot string) []porcelain.RefRow; subtractOwnWorktree omits rows whose %(
+-	resolveCheckoutTarget	refs.go:125	d	c7477389cc7a	resolveCheckoutTarget(snapshot RefsResult, target string) resolvedCheckoutTarget; resolveCheckoutTarget resolves a bare
+-	localNameForRemoteBranch	refs.go:146	d	218eccbc123c	localNameForRemoteBranch(remoteBranchName string) string; localNameForRemoteBranch picks the created branch name ("origi
+-	TestSubtractOwnWorktree_NFDWorktreePathMatchesNFCOwnRoot	refs_test.go:12	d	16d3203c98b1	TestSubtractOwnWorktree_NFDWorktreePathMatchesNFCOwnRoot(t *testing.T); Regression: both sides are NFC by now (Identify
+-	TestSubtractOwnWorktree_DifferentWorktreeIsKept	refs_test.go:39	d	8eb152b30138	TestSubtractOwnWorktree_DifferentWorktreeIsKept(t *testing.T); Negative twin: a genuinely different worktree's CheckedOu
+-	NewRegistry	registry.go:70	s	269f5868239b	NewRegistry(runner gitclient.Runner) *Registry
+-	Acquire	registry.go:90	d	4e26b9b7bf8a	Acquire(ctx context.Context, gitPath, path string) (*RepoEntry, func(), error); Acquire identifies path outside any lock
+-	AcquireQuiet	registry.go:95	d	614ada439708	AcquireQuiet(ctx context.Context, gitPath, path string) (*RepoEntry, func(), error); AcquireQuiet is Acquire without arm
+-	acquire	registry.go:99	s	fd6e59038ae7	acquire( ctx context.Context, gitPath, path string, skipInitialAutoFetch bool, ) (*RepoEntry, func(), error)

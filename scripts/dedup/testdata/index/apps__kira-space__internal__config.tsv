@@ -1,0 +1,15 @@
+# dir apps/kira-space/internal/config
+#f env.go 099e8fd56234
+#f lock.go 49af0219ae34
+#f lock_test.go 546230ceb888
+#f paths.go 1fd609bcfff4
+-	IsDev	env.go:6	d	00705023eb1f	IsDev() bool; IsDev wraps kirapaths.IsDev, which holds the build-tag-gated logic (isProductionBuild, KIRA_DEV).
+-	AcquireLock	lock.go:11	d	47d40a3e50b9	AcquireLock(path string) (f *os.File, ok bool, err error); AcquireLock takes an exclusive non-blocking flock on path; ok
+-	TestAcquireLock	lock_test.go:8	s	429b0a63b066	TestAcquireLock(t *testing.T)
+-	KiraSpaceHome	paths.go:13	d	3071d37f797a	KiraSpaceHome() string; KiraSpaceHome is this app's data directory, honouring KIRA_SPACE_HOME.
+-	DbPath	paths.go:18	d	99dca1fd70ff	DbPath() string; DbPath is the database file kira.db under KiraSpaceHome().
+-	DbPathAt	paths.go:23	d	bd1ad9d1eaf0	DbPathAt(home string) string; DbPathAt is DbPath against an explicit home dir, so tests pass t.TempDir().
+-	LogsDir	paths.go:27	s	49d54fa1a2ed	LogsDir() string
+-	LogsDirAt	paths.go:32	d	9f67e0023007	LogsDirAt(home string) string; LogsDirAt is LogsDir against an explicit home dir — see DbPathAt.
+-	EnsureLayout	paths.go:37	d	9f5408bfe845	EnsureLayout() error; EnsureLayout creates the home and its logs directory at 0700, tightening a loose existing one.
+-	EnsureLayoutAt	paths.go:43	d	02a5d25fe267	EnsureLayoutAt(home string) error; EnsureLayoutAt is EnsureLayout for an explicit home, also creating <home>/config at 0

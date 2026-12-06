@@ -1,0 +1,42 @@
+# dir packages/api-core/src/http/curl
+#f detect.ts 8a8bc8e4ce58
+#f flags.ts 1a913dc63d9b
+#f generate.ts a4668d1028ea
+#f parse.ts f81cedb4abd9
+#f tokenize.ts 16082504b781
+-	firstMeaningfulLine	detect.ts:10	d	a3620f1cb63b	firstMeaningfulLine(text: string): string; A `\`-continued command arrives as several lines; the *first* non-empty one i
+-	looksLikeCurlCommand	detect.ts:30	d	ae545dd9c0e4	looksLikeCurlCommand(text: string): boolean; True when `text` is a curl command to parse rather than paste.
+-	isCurlCommandName	detect.ts:42	d	b0fe78e12905	isCurlCommandName(command: string): boolean; True for `curl` or `curl.exe` under any `/` or `\` path, any case.
+-	known	flags.ts:36	s	467afc6ade19	known(id: CurlFlagId, arity: CurlFlagArity): FlagSpec
+-	ignored	flags.ts:39	s	6c7458b02595	ignored(arity: CurlFlagArity): FlagSpec
+-	warned	flags.ts:42	s	94f4352ffccf	warned(arity: CurlFlagArity): FlagSpec
+-	lookupFlag	flags.ts:150	d	c2fcbd9c7369	lookupFlag(token: string): FlagSpec | undefined; Exact-spelling lookup only — no clustering, no `=` splitting (the argv
+-	expandShortCluster	flags.ts:155	d	fab640802208	expandShortCluster(token: string): string[] | null; "short-flag clustering (`-sSL`) is expanded".
+-	contentTypeIsMultipart	generate.ts:17	s	b9763c911a07	contentTypeIsMultipart(value: string): boolean
+-	toCurl	generate.ts:25	d	b2e49f35d46d	toCurl(req: CurlRequest): string; A resolved request as a curl command; unresolved `{{ }}` references stay verbatim, so
+-	basename	parse.ts:37	s	eb0fdbb186a0	basename(path: string): string
+-	utf8Base64	parse.ts:46	d	c0c5e825a810	utf8Base64(s: string): string; UTF-8 base64 that never throws: `btoa` alone throws outside Latin-1 and encodes codepoint
+-	parseAsKeyValue	parse.ts:57	d	e7411b14062b	parseAsKeyValue(piece: string): { name: string; value: string } | null; Splits the raw, possibly percent-encoded text, s
+-	decodeQueryComponent	parse.ts:67	d	126c3cabe947	decodeQueryComponent(s: string): string; Inverse of generate.ts's `goQueryEscape`, so a re-send does not double-encode;
+-	toUrlEncodedRows	parse.ts:79	d	56922c4c5161	toUrlEncodedRows(pieces: readonly RawDataPiece[]): HttpUrlEncodedFieldState[]; `-d`/`--data-raw` pieces are wire-ready,
+-	codeLanguageForContentType	parse.ts:99	s	33d683c0f254	codeLanguageForContentType(contentType: string): HttpCodeLanguage | null
+-	encodeDataUrlencodePiece	parse.ts:112	d	74c2df216878	encodeDataUrlencodePiece(text: string): string; What curl puts on the query for `-G --data-urlencode`, measured from cur
+-	dataUrlencodeIsFile	parse.ts:125	s	e84107ab0797	dataUrlencodeIsFile(value: string): boolean
+-	pushHeader	parse.ts:150	s	a42bcaf35887	pushHeader(acc: CurlAccumulator, name: string, value: string): void
+-	handleHeaderFlag	parse.ts:154	s	f839bef10c3c	handleHeaderFlag(acc: CurlAccumulator, raw: string): void
+-	handleFormFlag	parse.ts:180	s	d9201b33b6a1	handleFormFlag(acc: CurlAccumulator, id: 'form' | 'form-string', raw: string): void
+-	handle	parse.ts:277	s	9b84b027761a	handle( acc: CurlAccumulator, spec: FlagSpec, raw: string, value: string | undefined, ): void
+-	splitInlineValue	parse.ts:388	d	56351085530a	splitInlineValue(token: string): { token: string; inlineValue: string | undefined }; A `--flag=value` token split into f
+-	handleUnrecognizedToken	parse.ts:399	d	1e73b2dad15b	handleUnrecognizedToken( acc: CurlAccumulator, token: string, raw: string, i: number, ): number; Expands a short cluster
+-	consumeFlagToken	parse.ts:425	d	ac0cf1e86b31	consumeFlagToken(acc: CurlAccumulator, argv: readonly string[], i: number): number; One flag slot (caller handles non-fl
+-	parseArgv	parse.ts:442	s	ac39058a196d	parseArgv(acc: CurlAccumulator, argv: readonly string[]): void
+-	resolveMethod	parse.ts:459	d	7715115f0cf1	resolveMethod(acc: CurlAccumulator): string; Method precedence: `-X` > `-I`/`--head` > `-T`/`--upload-file` > `-G`/`--ge
+-	resolveUrl	parse.ts:483	d	74ac8f22351e	resolveUrl(acc: CurlAccumulator): string; URL pick, extra-URL warning and `-G` query merge; the merge empties `acc.rawDa
+-	noBody	parse.ts:519	s	e47a639dbca9	noBody(): BodyResolution
+-	filterLiteralPieces	parse.ts:531	d	184138beea4f	filterLiteralPieces(acc: CurlAccumulator): RawDataPiece[]; Drops the three file-inlining piece shapes with a warning eac
+-	decideBodyFromPieces	parse.ts:569	s	9c0297e5633f	decideBodyFromPieces(acc: CurlAccumulator, literalPieces: RawDataPiece[]): BodyResolution
+-	joined	parse.ts:574	s	69ce5ab0bfe7	joined()
+-	resolveBodyMode	parse.ts:611	d	88fe2cf26a67	resolveBodyMode(acc: CurlAccumulator): BodyResolution; Body-mode dispatch: formdata, lone `--data-binary @path` as `file
+-	resolveMethodAndBody	parse.ts:659	d	961321831af1	resolveMethodAndBody(acc: CurlAccumulator): ParsedCurl; Splits method, URL and body-mode resolution so each carries only
+-	parseCurl	parse.ts:681	s	50833a9c9244	parseCurl(text: string): ParsedCurl | { error: string }
+-	tokenize	tokenize.ts:40	d	536292e5b9a8	tokenize(text: string): TokenizeResult; Turns pasted curl text into `argv`: `shlex.split` lexes (an unterminated quote r

@@ -1,0 +1,3 @@
+# dir apps/kira-space/frontend/src/studio/shortcuts
+#f studioCommands.ts 4321b8d070da
+-	studioPaletteCommands	studioCommands.ts:9	d	0abc5436e6c0	studioPaletteCommands(): PaletteCommand[]; API-mode palette commands, only where the sole other path is a right-click me

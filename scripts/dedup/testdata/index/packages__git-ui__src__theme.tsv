@@ -1,0 +1,16 @@
+# dir packages/git-ui/src/theme
+#f git.css 971935975f04
+#f readTokens.ts 1e9491806a5f
+-	git.css	git.css:1	s	28ba29fd0dc3	css-file git.css
+-	read	readTokens.ts:32	s	206b993ac6c3	read(): string
+-	createProbe	readTokens.ts:37	d	96de2f96557d	createProbe(token: LengthToken): LengthProbe | undefined; Tokens are `:root`-scoped, so a probe resolves anywhere; `docu
+-	TokenReader	readTokens.ts:54	s	97fe359c27a3	class TokenReader
+-	constructor	readTokens.ts:61	s	18cb38422d42	constructor(target: HTMLElement = document.documentElement)
+-	#readAll	readTokens.ts:67	s	a867d55e0c26	#readAll(): TokenMap
+-	tokens	readTokens.ts:81	d	f3aac0326c3d	tokens(): TokenMap; Cached token values as of the last read or theme-change re-read.
+-	refresh	readTokens.ts:86	d	06c358f062f3	refresh(): TokenMap; Force a synchronous re-read, bypassing the cache.
+-	onChange	readTokens.ts:91	s	83a3a253579f	onChange(listener: TokenChangeListener): () => void
+-	watch	readTokens.ts:98	d	a6b324372d7f	watch(body: HTMLElement = document.body): void; Notifies only when a tracked token moved, since the listener's full re-r
+-	dispose	readTokens.ts:115	s	8d188c849297	dispose(): void
+-	rowHeightPx	readTokens.ts:128	d	b1538031f59c	rowHeightPx(reader: TokenReader): number; A malformed or missing value falls back rather than putting `NaN` into SlickGr
+-	compactRowHeightPx	readTokens.ts:134	d	90e2ecf8d3af	compactRowHeightPx(reader: TokenReader): number; An undecorated row, and the grid's default `rowHeight`.

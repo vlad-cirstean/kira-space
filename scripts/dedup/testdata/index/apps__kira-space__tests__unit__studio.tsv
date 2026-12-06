@@ -1,0 +1,235 @@
+# dir apps/kira-space/tests/unit/studio
+#f api-collection-drop.spec.ts 3779a0420df5
+#f api-collections-delete-orphans-cache.spec.ts cbb7d4627c59
+#f api-collections-search-debounce.spec.ts 99ffc16c8aaa
+#f api-copy-curl-reveal-cancel.spec.ts 4c1ae47a09c9
+#f api-secret-reveal-expiry-round2.spec.ts 79be68b6af76
+#f api-server-state-refresh.spec.ts c9966283a1f1
+#f api-variables-delete-eviction.spec.ts 20002fd6351b
+#f api-variables-duplicate-names.spec.ts 7a66796e7cb0
+#f api-variables-ensure-load-race.spec.ts 0e71df4b4f31
+#f api-variables-reveal-grace-expiry.spec.ts b97351363b07
+#f autocomplete-tokenizers.spec.ts 5671aa81853f
+#f beautify-depth.spec.ts d02b4e1b5c87
+#f beautify-lossless.spec.ts 30e7d9fed935
+#f bridge-port.spec.ts 737af343d1f5
+#f bridge-unwrap.spec.ts 9b7552ec0d7a
+#f browse-key-types.spec.ts 761a88dc991d
+#f chunked-text.spec.ts 7bf295b1c593
+#f column-widths-cache.spec.ts cb5be68f7a48
+#f console-auto-explain-race.spec.ts f9e3a2a2a336
+#f console-auto-explain-worst.spec.ts 1c3a1a960dac
+#f console-column-widths-session.spec.ts 2911ad086c6e
+#f console-explain-embedded-semicolon.spec.ts 13eae63b686f
+#f console-format.spec.ts d2851f25b65a
+#f console-mongo-brackets.spec.ts bba97a2ef676
+#f console-overlapping-explain-clobber.spec.ts af13656723db
+#f console-result-cap.spec.ts 5dfb0ee10a7b
+#f console-root-completion.spec.ts 680b6855b71d
+#f console-run-after-tab-close.spec.ts 096409badd2d
+#f console-stop-auto-explain.spec.ts f1e102adec5a
+#f console-stop-explain-resolves-anyway.spec.ts 86f30cb299cf
+#f console-transaction.spec.ts 1a2e91102eb8
+#f credential-paste.spec.ts 1134b4463465
+#f ddl-schema.spec.ts 7199779dbec7
+#f document-byte-label.spec.ts 03d86895691c
+#f document-collapse-all-preserves-other-pages.spec.ts 28d5ea24d337
+#f document-console-row-menu-lazy-snapshot.spec.ts 45299c8e91ff
+#f document-projection-menu-close.spec.ts 4c21b35b1b26
+#f document-row-height-cache.spec.ts cd822af02cdf
+#f e2e-real-build-lock.spec.ts eab86011d637
+#f ejson.spec.ts 98535acaa7b6
+#f find-ranges-memo.spec.ts b8d1d04680d6
+#f frame-golden.spec.ts bdb64488c28a
+#f grid-clipboard-formats-safety.spec.ts 50d2e197c123
+#f grid-commit-double-submit.spec.ts 7d4030aa93df
+#f grid-menu-projection-empty-guard.spec.ts 7d59fd82fd23
+#f grid-paste-row-cell-kind-target.spec.ts 0fa2ac923d4e
+#f grid-pending-by-primary-key.spec.ts 33fce58aeb20
+#f grid-row-menu-lazy-snapshot.spec.ts 84000066f6ef
+#f grid-rows-for-selection.spec.ts 6fc4e391aac6
+#f grid-rows-to-insert.spec.ts 5ebb3a3a3b16
+#f grid-sort-terms.spec.ts 9530868ded0e
+#f grid-sql-literal-escaping.spec.ts 9e54820cf3fb
+#f grid-stage-delete-idempotent.spec.ts 5d85294998fb
+#f grid-staged-value-snapshot.spec.ts 829d37d906da
+#f grpc-stream-terminal-race.spec.ts 924b24b30a73
+#f hover-markdown-escape.spec.ts 62ac01c507a0
+#f hover-value-caption.spec.ts 82f1f3d4ae68
+#f http-send-tab-close-leak.spec.ts 15d4b31083f4
+#f hydrate-then-subscribe.spec.ts 248830bee8dd
+#f ipc-fixture-sync.spec.ts 13629e0faa24
+#f kira-slick-grid.spec.ts 084ddaffce82
+#f mask-parity.spec.ts 8536286f8149
+#f match-index.spec.ts ea74e36cf72c
+#f mongo-sort-document-roundtrip.spec.ts 3cfc54334366
+#f mongo-srv-uri.spec.ts f9f0317f0057
+#f page-navigation-in-flight-guard.spec.ts 312b2b33312b
+#f page-store-cell-cache.spec.ts f2f936eb9a6d
+#f paint-spans-merge.spec.ts 62181c231062
+#f parse-worker-client.spec.ts 5ea6ebfe76dc
+#f resolve-column-order.spec.ts 29d33530c5c6
+#f row-range-bounds.spec.ts 1ecb7fc8774d
+#f row-values-visible-span.spec.ts 9f4bb179227f
+#f run-state.spec.ts 02826a398b3c
+#f scan.spec.ts 774b8e9437a0
+#f schema-columns-effective.spec.ts ecc535e8379b
+#f schema-ddl-cache.spec.ts 9fba1a42fdac
+#f sigma-count-refresh.spec.ts 60198227d35b
+#f slick-data-source.spec.ts 1dc57ea2ff65
+#f slick-selection.spec.ts 03be425a9007
+#f sql-cte-shadow.spec.ts 675461719b8b
+#f sql-hover-no-reparse.spec.ts de55dd783d32
+#f sql-keywords.spec.ts 8b278b837463
+#f sql-lint.spec.ts 09769bfec622
+#f sql-split-delimiter.spec.ts f9407db77ebd
+#f sql-split.spec.ts d88f19a8836c
+#f sql-tokens.spec.ts 51d9c682c206
+#f sqs-mutation-never-polls.spec.ts b417726b04da
+#f stream-count-honors-filter.spec.ts bd09c83190af
+#f stream-search-no-permanent-cache.spec.ts 84db43c3db52
+#f tabs-save-retries-after-failure.spec.ts 106ea9baf8f3
+#f tabs-save-serialized.spec.ts c48fbb56ea18
+#f timestamp-epoch-fraction.spec.ts 591787ebaf33
+#f timestamp-two-digit-year.spec.ts f45db71981db
+#f tree-state.spec.ts ae999450d2fe
+#f view-op-disconnected-status.spec.ts d728db2bc8c6
+#f view-state.spec.ts 23044f77bb7f
+-	item	api-collection-drop.spec.ts:13	s	646c2e259e88	item( id: string, kind: 'folder' | 'request', parentId: string | null, sortOrder: number, collectionId = 'c1', ): Collec
+-	row	api-collection-drop.spec.ts:35	s	8150050570be	row( kind: CollectionRowVm['kind'], id: string, extra: Partial<CollectionRowVm> = {}, ): CollectionRowVm
+-	into	api-collection-drop.spec.ts:113	s	d2dd6619d5ad	into(key: string)
+-	seedTree	api-collections-delete-orphans-cache.spec.ts:35	s	7b77d49cf2a6	seedTree(collections: CollectionSummary[], items: CollectionItemSummary[]): void
+-	savedRequestCache	api-collections-delete-orphans-cache.spec.ts:39	s	1bbac1555c40	savedRequestCache(itemId: string): unknown
+-	collection	api-collections-delete-orphans-cache.spec.ts:43	s	00f2ed763547	collection(id: string, name: string): CollectionSummary
+-	folder	api-collections-delete-orphans-cache.spec.ts:47	s	1484679ac642	folder( id: string, collectionId: string, parentId: string | null, name: string, ): CollectionItemSummary
+-	request	api-collections-delete-orphans-cache.spec.ts:68	s	83486974ec57	request( id: string, collectionId: string, parentId: string | null, name: string, ): CollectionItemSummary
+-	savedRequest	api-collections-delete-orphans-cache.spec.ts:89	s	7b5bed5d1646	savedRequest(name: string): Awaited<ReturnType<typeof control.collectionsGetRequest>>
+-	seedTree	api-collections-search-debounce.spec.ts:17	s	7b77d49cf2a6	seedTree(collections: CollectionSummary[], items: CollectionItemSummary[]): void
+-	collection	api-collections-search-debounce.spec.ts:21	s	96a6f113521a	collection(id: string, name: string, sortOrder = 0): CollectionSummary
+-	folder	api-collections-search-debounce.spec.ts:25	s	7e846edd3d9e	folder( id: string, collectionId: string, parentId: string | null, name: string, sortOrder = 0, ): CollectionItemSummary
+-	request	api-collections-search-debounce.spec.ts:47	s	091a63092ec1	request( id: string, collectionId: string, parentId: string | null, name: string, sortOrder = 0, ): CollectionItemSummar
+-	secret	api-copy-curl-reveal-cancel.spec.ts:35	s	3acb459df711	secret(name: string)
+-	withCapturedTimeout	api-secret-reveal-expiry-round2.spec.ts:21	s	09e45262a8bf	withCapturedTimeout(run: (fire: () => void) => Promise<T>): Promise<T>
+-	fire	api-secret-reveal-expiry-round2.spec.ts:28	s	fd8ece6682d2	fire()
+-	observe	api-server-state-refresh.spec.ts:31	s	aa514b81e08d	observe(fn: () => unknown): void
+-	entry	api-server-state-refresh.spec.ts:44	s	09eeb26a8a2c	entry(id: string): ResponseHistoryEntry
+-	settle	api-server-state-refresh.spec.ts:49	d	fec38b6b8b49	settle(): Promise<void>; Lets invalidate-then-refetch chains (several macrotasks deep) run to completion.
+-	mountHistoryList	api-server-state-refresh.spec.ts:53	s	a2b08918887f	mountHistoryList(tabId: string): void
+-	environment	api-variables-delete-eviction.spec.ts:53	s	c0022707b772	environment(id: string): ApiEnvironment
+-	collection	api-variables-delete-eviction.spec.ts:65	s	00f2ed763547	collection(id: string, name: string): CollectionSummary
+-	folder	api-variables-delete-eviction.spec.ts:69	s	6076dbff10d1	folder(id: string, collectionId: string): CollectionItemSummary
+-	variable	api-variables-delete-eviction.spec.ts:85	s	52a6e68b00e1	variable(id: string, ownerId: string): ApiVariable
+-	flush	api-variables-delete-eviction.spec.ts:103	d	9e694eac22fd	flush(): Promise<void>; notifyManager batches with setTimeout(0), so readers lag a refetch by one macrotask; wait that t
+-	variable	api-variables-duplicate-names.spec.ts:6	s	725f205179fe	variable(overrides: Partial<ApiVariable>): ApiVariable
+-	variable	api-variables-ensure-load-race.spec.ts:15	s	725f205179fe	variable(overrides: Partial<ApiVariable>): ApiVariable
+-	withCapturedTimeout	api-variables-reveal-grace-expiry.spec.ts:16	s	09e45262a8bf	withCapturedTimeout(run: (fire: () => void) => Promise<T>): Promise<T>
+-	fire	api-variables-reveal-grace-expiry.spec.ts:23	s	fd8ece6682d2	fire()
+-	lcg	beautify-lossless.spec.ts:60	s	a434580619a3	lcg(start: number): (n: number) => number
+-	mutate	beautify-lossless.spec.ts:68	s	b686a1e806a3	mutate(seed: string, alphabet: string, rnd: (n: number) => number): string
+-	jsonAccepts	beautify-lossless.spec.ts:82	s	12a6d1206985	jsonAccepts(t: string): boolean
+-	flush	bridge-port.spec.ts:13	s	453badc09f41	flush(): Promise<void>
+-	lastSent	bridge-port.spec.ts:26	d	4709d84d37bc	lastSent(): SentRequest; port.ts always JSON.stringifies before send, so socket.sent holds that string.
+-	frameBuffer	bridge-port.spec.ts:30	s	efc0c886774f	frameBuffer(spec: FrameSpec): ArrayBuffer
+-	corruptIdentifier	bridge-port.spec.ts:37	d	b7a19aa1dc2c	corruptIdentifier(bytes: Uint8Array): ArrayBuffer; Flips the "KIF1" file identifier so wire.Frame.bufferHasIdentifier fa
+-	resFrameWithUndecodablePayload	bridge-port.spec.ts:43	s	ea5eecdedef0	resFrameWithUndecodablePayload(id: number): ArrayBuffer
+-	callErrorLike	bridge-unwrap.spec.ts:11	s	9d05d72fedec	callErrorLike(message: string, cause?: unknown): Promise<never>
+-	flush	browse-key-types.spec.ts:21	s	254e98c919d3	flush(ticks = 10): Promise<void>
+-	openLoadedTab	browse-key-types.spec.ts:25	s	a98f5bf5c2a6	openLoadedTab(connectionId: string, path: string): Promise<string>
+-	chunks	chunked-text.spec.ts:4	s	c4d5856549a5	chunks(t: string, chunkChars: number, lineAligned: boolean): string[]
+-	measureText	column-widths-cache.spec.ts:18	s	90b747a893dc	measureText(text: string)
+-	getContext	column-widths-cache.spec.ts:23	s	8948387a8263	getContext(kind: string)
+-	buildPage	column-widths-cache.spec.ts:43	s	cc062ef56340	buildPage(rows: (string | null)[][])
+-	fakeResultPage	console-auto-explain-race.spec.ts:17	s	0d0b84dea503	fakeResultPage(): Page
+-	fakeResultPage	console-auto-explain-worst.spec.ts:29	s	0d0b84dea503	fakeResultPage(): Page
+-	shape	console-format.spec.ts:289	s	9f77f49b3b4f	shape(text: string)
+-	fakePage	console-result-cap.spec.ts:25	d	121840133a26	fakePage(): Page; A minimal fake: run() only reads page.kind and page.rowCount.
+-	addConnection	console-root-completion.spec.ts:22	s	8ccd521c0980	addConnection(id: string, kind: string, database: string | null): void
+-	dbNode	console-root-completion.spec.ts:30	s	3544a6a22612	dbNode(name: string, connected: boolean): TreeNode
+-	schemaNode	console-root-completion.spec.ts:40	s	2a73598edba7	schemaNode(name: string): TreeNode
+-	tableNode	console-root-completion.spec.ts:44	s	364ab9256251	tableNode(name: string): TreeNode
+-	fakePage	console-run-after-tab-close.spec.ts:19	s	9c349c60ed4f	fakePage(): Page
+-	runClosedMidRun	console-run-after-tab-close.spec.ts:98	s	510fe736de92	runClosedMidRun( connectionId: string, settle: (call: ReturnType<typeof deferred<ExecuteResponse>>) => void, ): Promise<
+-	target	console-transaction.spec.ts:20	s	d72df80a45ea	target(connectionId: string, path = 'database:app')
+-	values	credential-paste.spec.ts:13	s	bdb9e0192901	values(input: string, kind: ConnectionKind): Expected
+-	col	ddl-schema.spec.ts:173	s	1b50414ca63f	col(overrides: Partial<RelationColumns['columns'][number]> = {})
+-	findRun	document-console-row-menu-lazy-snapshot.spec.ts:20	s	b01839c2d14e	findRun(items: MenuItem[], ...path: string[]): () => void
+-	menuWithCountedAllIds	document-console-row-menu-lazy-snapshot.spec.ts:34	s	ffe99669c67e	menuWithCountedAllIds()
+-	allIds	document-console-row-menu-lazy-snapshot.spec.ts:36	s	7a7d133fece9	allIds()
+-	menuWithCountedAllJson	document-console-row-menu-lazy-snapshot.spec.ts:114	s	4a9110c49eea	menuWithCountedAllJson()
+-	allJson	document-console-row-menu-lazy-snapshot.spec.ts:116	s	8579c3b56139	allJson()
+-	withParseCounting	document-row-height-cache.spec.ts:28	s	915748574faf	withParseCounting(fn: () => T): T
+-	scope	document-row-height-cache.spec.ts:54	s	9a3d009e7494	scope(name: string, body = TWO_FIELD_BODY): string
+-	oldFieldNames	document-row-height-cache.spec.ts:184	s	d58f9bde5bc6	oldFieldNames(bodies: readonly string[]): string[]
+-	height	document-row-height-cache.spec.ts:233	s	0db5f99145b4	height(lines: number)
+-	withTempLockDir	e2e-real-build-lock.spec.ts:7	s	9726054708cc	withTempLockDir(fn: (lockPath: string) => Promise<void>): Promise<void>
+-	uniqueDoc	find-ranges-memo.spec.ts:6	s	d1f72e3dee1b	uniqueDoc(seed: string): string
+-	golden	frame-golden.spec.ts:11	s	037890fa9071	golden(name: string): Page
+-	source	frame-golden.spec.ts:23	s	7a00868f9171	source(name: string): string
+-	column	frame-golden.spec.ts:33	s	132cf2af1857	column(chunk: TextColumnChunk, rows: number): (string | null)[]
+-	release	grid-commit-double-submit.spec.ts:39	s	d2678fe9228c	release()
+-	pageWithRowCount	grid-paste-row-cell-kind-target.spec.ts:8	s	66e675635603	pageWithRowCount(rowCount: number)
+-	col	grid-pending-by-primary-key.spec.ts:28	s	1f11071a154d	col(name: string, isPrimaryKey: boolean): ColumnDescriptor
+-	useMeta	grid-pending-by-primary-key.spec.ts:39	s	929463fbd604	useMeta(tabId: string, primaryKey: string[]): void
+-	page	grid-pending-by-primary-key.spec.ts:62	s	168f164111ab	page(columns: ColumnDescriptor[], rows: string[][])
+-	captureMutate	grid-pending-by-primary-key.spec.ts:70	s	26447b41ea2e	captureMutate(): { ops: () => unknown[] }
+-	findRun	grid-row-menu-lazy-snapshot.spec.ts:15	s	fc21b025ab4d	findRun(items: ReturnType<typeof rowMenu>, ...path: string[]): () => void
+-	snapshot	grid-row-menu-lazy-snapshot.spec.ts:34	s	6254af2dc8a8	snapshot(_row: number): RowSnapshot
+-	snapshot	grid-row-menu-lazy-snapshot.spec.ts:52	s	6254af2dc8a8	snapshot(_row: number): RowSnapshot
+-	snapshot	grid-row-menu-lazy-snapshot.spec.ts:71	s	5d7614d4e29b	snapshot(row: number): RowSnapshot
+-	snapshot	grid-row-menu-lazy-snapshot.spec.ts:90	s	5d7614d4e29b	snapshot(row: number): RowSnapshot
+-	loadPage	grid-stage-delete-idempotent.spec.ts:20	d	c2e1fc8c3ce1	loadPage(tabId: string): void; Staging is keyed by primary key: each tab needs a loaded page where row n has id n.
+-	streamingSchema	grpc-stream-terminal-race.spec.ts:58	s	4fa2cc6d155e	streamingSchema(): GrpcSchemaWire
+-	terminalResult	grpc-stream-terminal-race.spec.ts:82	s	19d00869377f	terminalResult(): GrpcCallResultWire
+-	setUpStreamingTab	grpc-stream-terminal-race.spec.ts:95	s	96a058ed5a94	setUpStreamingTab(): string
+-	pushBatch	grpc-stream-terminal-race.spec.ts:214	s	e4817799961a	pushBatch(n: number): void
+-	resetSharedQueries	grpc-stream-terminal-race.spec.ts:237	s	2d50c6479d41	resetSharedQueries(): Promise<void>
+-	response	http-send-tab-close-leak.spec.ts:35	s	4f084ebe9570	response(): HttpResponseWire
+-	stubSend	http-send-tab-close-leak.spec.ts:83	s	e4f36e1c89e0	stubSend()
+-	push	hydrate-then-subscribe.spec.ts:5	s	e3697f5d7924	push()
+-	fixtureCases	mask-parity.spec.ts:28	s	20f2dbd6fe0c	fixtureCases(): string[]
+-	loadInput	mask-parity.spec.ts:35	s	05eba096a93d	loadInput(caseName: string): FixtureInput
+-	loadExpected	mask-parity.spec.ts:39	s	536c72dd38ee	loadExpected(caseName: string): FixtureExpected
+-	hexToBytes	mask-parity.spec.ts:44	d	23edae330584	hexToBytes(hex: string): Uint8Array; hexToBytes is browser-safe (no node:buffer), as crypto.subtle.importKey needs.
+-	countingMatches	match-index.spec.ts:8	s	e40f9c496fc8	countingMatches(items: T[]): { array: T[]; iterations: () => number }
+-	structured	mongo-sort-document-roundtrip.spec.ts:8	s	d004a0e0edcd	structured(column: string, direction: 'asc' | 'desc' = 'desc'): SortSpec
+-	mustParse	mongo-srv-uri.spec.ts:10	s	52515cb89041	mustParse(uri: string): ParsedUri
+-	fmt	mongo-srv-uri.spec.ts:33	d	908849f687c1	fmt(over: Partial<FormatInput>): string; Only the fields formatConnectionUri reads; the rest of ConnectionInput is irrel
+-	fakeHost	page-navigation-in-flight-guard.spec.ts:17	s	6c69184e2786	fakeHost(pageSize = 10)
+-	tab	page-navigation-in-flight-guard.spec.ts:24	s	151d46b5acb4	tab()
+-	patch	page-navigation-in-flight-guard.spec.ts:25	s	872077078193	patch(_id: string, patch: { pageIndex: number })
+-	runtime	page-navigation-in-flight-guard.spec.ts:28	s	66b6e61434cb	runtime()
+-	ensureRuntime	page-navigation-in-flight-guard.spec.ts:29	s	66b6e61434cb	ensureRuntime()
+-	load	page-navigation-in-flight-guard.spec.ts:30	s	b0714c4954bc	load(_id: string, cursor: PageCursor, revertPageIndexOnFailure?: number)
+-	build	page-store-cell-cache.spec.ts:17	s	824f06043907	build()
+-	FakeWorker	parse-worker-client.spec.ts:12	s	d4dca11ea06f	class FakeWorker
+-	constructor	parse-worker-client.spec.ts:18	s	84543aa832ee	constructor()
+-	postMessage	parse-worker-client.spec.ts:21	s	f5e1e23bad76	postMessage(m: WorkerRequest): void
+-	terminate	parse-worker-client.spec.ts:24	s	1c1931d8a0b1	terminate(): void
+-	addEventListener	parse-worker-client.spec.ts:27	s	d76eccdf947d	addEventListener(type: 'message', cb: (e: MessageEvent<WorkerResponse>) => void): void
+-	addEventListener	parse-worker-client.spec.ts:28	s	55bbb747188d	addEventListener(type: 'error', cb: (e: unknown) => void): void
+-	addEventListener	parse-worker-client.spec.ts:29	s	da9be4c4a93b	addEventListener(type: string, cb: (e: never) => void): void
+-	reply	parse-worker-client.spec.ts:33	s	437ef0a82aba	reply(r: WorkerResponse): void
+-	fail	parse-worker-client.spec.ts:36	s	a8c0c5571c5f	fail(): void
+-	tick	parse-worker-client.spec.ts:41	s	f1e1cc9d4c77	tick()
+-	setup	parse-worker-client.spec.ts:44	s	162e4e4c98f0	setup()
+-	pageWithColumns	resolve-column-order.spec.ts:9	s	c6b9e54c2eca	pageWithColumns(names: string[])
+-	cfg	row-range-bounds.spec.ts:12	s	00fdb30b2ddf	cfg(overrides: Partial<RowRangeExtractorConfig> = {}): RowRangeExtractorConfig
+-	record	run-state.spec.ts:15	s	b306ab353ec8	record( partial: Partial<SpaceOpRecord> & Pick<SpaceOpRecord, 'id' | 'tabId' | 'status'>, ): SpaceOpRecord
+-	runFrame	scan.spec.ts:27	s	0a1fd2236ac3	runFrame(): boolean
+-	drain	scan.spec.ts:34	s	871801f9ef61	drain(maxFrames = 20): Promise<void>
+-	scanRow	scan.spec.ts:41	s	f1fe735363b2	scanRow(row: number, _pattern: RegExp, out: RowMatch[]): void
+-	deliver	schema-ddl-cache.spec.ts:76	s	7965bbe1634d	deliver()
+-	deliver	schema-ddl-cache.spec.ts:108	s	7965bbe1634d	deliver()
+-	texts	sql-split-delimiter.spec.ts:10	s	01ab114f483a	texts(source: string)
+-	opts	sql-tokens.spec.ts:6	s	97fe677a44b4	opts(overrides: Partial<SqlTokenOptions> = {}): SqlTokenOptions
+-	names	sql-tokens.spec.ts:16	s	71ae9ebd2180	names(node: ReturnType<typeof tokenizeSql>): string[]
+-	statementsOf	sql-tokens.spec.ts:26	s	9acde0ddef8f	statementsOf(root: ReturnType<typeof tokenizeSql>)
+-	markConnected	sqs-mutation-never-polls.spec.ts:58	s	5700786980b0	markConnected(connectionId: string, caps: Caps): void
+-	markConnected	stream-count-honors-filter.spec.ts:54	s	e14372ce5b35	markConnected(connectionId: string, caps: Caps): void
+-	buildPage	stream-search-no-permanent-cache.spec.ts:16	s	74ba0c4f1446	buildPage( rows: { key: string; headers: string; attrs: string; timestamp: string; body: string }[], )
+-	flush	tabs-save-retries-after-failure.spec.ts:19	s	9e694eac22fd	flush(): Promise<void>
+-	fakeRuntime	view-op-disconnected-status.spec.ts:11	s	14a5b6d4f813	fakeRuntime()
+-	FakeIpcError	view-op-disconnected-status.spec.ts:15	s	c8e606ddcd2c	class FakeIpcError
+-	constructor	view-op-disconnected-status.spec.ts:16	s	8246c2742849	constructor(readonly code: string)
+-	emptyChunk	view-state.spec.ts:36	s	d8759fd9dbbc	emptyChunk(): TextColumnChunk
+-	makeKeyValuePage	view-state.spec.ts:163	s	52b395285ac1	makeKeyValuePage(strategy: 'offset' | 'cursor'): KeyValuePage

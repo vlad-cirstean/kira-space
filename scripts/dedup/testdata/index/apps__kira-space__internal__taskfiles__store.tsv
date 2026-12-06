@@ -1,0 +1,35 @@
+# dir apps/kira-space/internal/taskfiles/store
+#f blobs.go 5effdcce11cb
+#f local.go 723ff66b0625
+#f local_test.go cd3cdea8ea23
+#f store.go db92de9df4ff
+-	NewBlobs	blobs.go:26	s	1319271d03b6	NewBlobs(root string) (*Blobs, error)
+-	SumOf	blobs.go:34	s	6f3636a8e1ec	SumOf(data []byte) string
+-	name	blobs.go:39	s	9371b24eef7f	name(sum string) (string, error)
+-	Put	blobs.go:48	d	bdc98382b602	Put(data []byte) (string, error); Put stores data and returns its key; a present blob is only touched so Sweep cannot ta
+-	Get	blobs.go:64	d	603faaedf742	Get(sum string) ([]byte, bool, error); Get returns the bytes of a key; ok is false when absent.
+-	Remove	blobs.go:77	d	4541809d5788	Remove(sum string) error; Remove deletes a key; an absent one is fine.
+-	Sweep	blobs.go:87	d	afbc4dca3769	Sweep(live map[string]struct{}, cutoff time.Time) (int, error); Sweep deletes blobs not in live older than cutoff, plus
+-	NewLocal	local.go:26	d	97fd0c7a0c3d	NewLocal(root string) (*Local, error); NewLocal returns the store of root, creating it; the root's own symlinks are reso
+-	Root	local.go:35	d	c2d58ee48ab3	Root() string; Root is the resolved folder, for the UI's open and reveal actions and the agent's add-dir.
+-	ValidRel	local.go:39	d	c353380336d3	ValidRel(rel string) error; ValidRel reports whether rel is a clean relative slash path with no empty, dot or dot-dot se
+-	infoOf	local.go:51	s	b9e43be3678b	infoOf(i fileservice.Info) Info
+-	mapErr	local.go:56	d	05f9c96c7146	mapErr(err error, rel string) error; mapErr turns a service error into the store's sentinels, keeping the text agents al
+-	Stat	local.go:83	s	8185abac2a3b	Stat(ctx context.Context, rel string) (Info, error)
+-	Read	local.go:97	s	5956db7d876f	Read(ctx context.Context, rel string, max int64) ([]byte, Info, error)
+-	List	local.go:111	s	980bbca54820	List(ctx context.Context, opt ListOptions) ([]Entry, error)
+-	WriteAtomic	local.go:128	s	a58b747a0301	WriteAtomic(ctx context.Context, rel string, data []byte, ifVersion *Version) (Info, error)
+-	Remove	local.go:147	s	c3a1a67e993e	Remove(ctx context.Context, rel string) error
+-	Rename	local.go:160	s	a6af79c0c259	Rename(ctx context.Context, from, to string) error
+-	newTest	local_test.go:13	s	d51779c9197b	newTest(t *testing.T) *Local
+-	put	local_test.go:22	s	5cb76cc28439	put(t *testing.T, l *Local, rel, body string)
+-	TestLocalPaths	local_test.go:29	s	46ac63900e9e	TestLocalPaths(t *testing.T)
+-	TestLocalCaps	local_test.go:45	s	f570630ee797	TestLocalCaps(t *testing.T)
+-	TestLocalAtomicWrite	local_test.go:85	s	b39549e4dcbd	TestLocalAtomicWrite(t *testing.T)
+-	TestLocalRemoveRename	local_test.go:117	s	d9507e88b299	TestLocalRemoveRename(t *testing.T)
+-	Stat	store.go:52	s	ec6b6a7c93cc	Stat(ctx context.Context, rel string) (Info, error)
+-	Read	store.go:54	s	e20c8956bc06	Read(ctx context.Context, rel string, max int64) ([]byte, Info, error)
+-	List	store.go:56	s	6cbbba116c31	List(ctx context.Context, opt ListOptions) ([]Entry, error)
+-	WriteAtomic	store.go:59	s	bd0c6093906a	WriteAtomic(ctx context.Context, rel string, data []byte, ifVersion *Version) (Info, error)
+-	Remove	store.go:61	s	4dc0e95b3b89	Remove(ctx context.Context, rel string) error
+-	Rename	store.go:63	s	3668529b600f	Rename(ctx context.Context, from, to string) error

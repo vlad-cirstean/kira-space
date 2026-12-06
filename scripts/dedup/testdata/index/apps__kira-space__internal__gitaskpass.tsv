@@ -1,0 +1,45 @@
+# dir apps/kira-space/internal/gitaskpass
+#f broker.go 5869d9fd1e5d
+#f broker_test.go 57a7da2d2d03
+#f helper.go a85429f2a7a9
+#f interpose.go 1f36d48c1e6c
+#f prompt.go 67f978cdf30b
+#f wire.go b4cab64d7345
+-	New	broker.go:54	d	d0cfdc87cadf	New(opts Options) (*Broker, error); New builds the temp directory, shim and socket and starts accepting; a nil *Broker r
+-	buildShim	broker.go:97	d	e42998a383e8	buildShim(helperCommand []string) (string, error); buildShim renders the shim script: one `exec` of helperCommand's argv
+-	shellQuoteSingle	broker.go:110	d	e5c24eb94512	shellQuoteSingle(s string) string; shellQuoteSingle wraps s in single quotes, escaping an embedded quote as '\” (POSIX);
+-	Env	broker.go:116	d	18814562e2d7	Env() []string; Env returns the constant env every remote-op spawn needs: GIT_ASKPASS and SSH_ASKPASS at the shim, SSH_A
+-	ShouldInterpose	broker.go:128	d	11a3089672f8	ShouldInterpose(coreAskPass string) bool; ShouldInterpose reports whether the shim overrides coreAskPass for one spawn:
+-	WithOp	broker.go:134	d	cf09e5a003b4	WithOp(ctx context.Context, prompter Prompter, fn func(opEnv []string) error) error; WithOp registers prompter under a f
+-	Close	broker.go:156	d	31c8c7f06564	Close() error; Close stops accepting, waits for in-flight connections and removes the broker's temp directory.
+-	handleConn	broker.go:162	d	16bbec561eb8	handleConn(conn net.Conn); handleConn answers one request, bounded by b.timeout plus a small grace so a slow helper neve
+-	writeResponse	broker.go:201	s	352ac86b982c	writeResponse(conn net.Conn, resp socketResponse)
+-	TestAskpassHelperProcess	broker_test.go:18	s	3c4a840d37be	TestAskpassHelperProcess(t *testing.T)
+-	helperCommand	broker_test.go:33	s	c35d170871b6	helperCommand(t *testing.T) []string
+-	newTestBroker	broker_test.go:42	s	e35e92571a3c	newTestBroker(t *testing.T, timeout time.Duration) *Broker
+-	runShim	broker_test.go:52	s	ee8c8e3b8d05	runShim(t *testing.T, b *Broker, opEnv []string, prompt string) (stdout string, exitCode int)
+-	Ask	broker_test.go:83	s	ea7b3fef03c5	Ask(ctx context.Context, req Request) (string, bool)
+-	TestBroker_AnswerPathReachesGitAsStdout	broker_test.go:97	s	51d53d574c9b	TestBroker_AnswerPathReachesGitAsStdout(t *testing.T)
+-	TestBroker_DismissalExitsNonZeroPromptly	broker_test.go:117	s	6671e02b830d	TestBroker_DismissalExitsNonZeroPromptly(t *testing.T)
+-	TestRunHelper_SSHAskPassPromptNone_NeverContactsTheBroker	broker_test.go:138	s	7f30345ee0a4	TestRunHelper_SSHAskPassPromptNone_NeverContactsTheBroker(t *testing.T)
+-	TestRunHelper_SSHAskPassPromptConfirm_AnswerNeverPrintedExitCodeCarriesTheDecision	broker_test.go:162	s	05517ab98096	TestRunHelper_SSHAskPassPromptConfirm_AnswerNeverPrintedExitCodeCarriesTheDecision(t *testing.T)
+-	TestBroker_BrokerTimeoutEndsTheWait	broker_test.go:209	s	e6e0c6820041	TestBroker_BrokerTimeoutEndsTheWait(t *testing.T)
+-	TestBroker_OwningConnectionDiesEndsTheWait	broker_test.go:232	s	25c62cbb30a0	TestBroker_OwningConnectionDiesEndsTheWait(t *testing.T)
+-	TestBroker_OpCancellationEndsTheWait	broker_test.go:263	d	b7c6c2d85d24	TestBroker_OpCancellationEndsTheWait(t *testing.T); TestBroker_OpCancellationEndsTheWait: the op's ctx (remote.cancel) e
+-	TestBroker_WrongTokenIsRefused	broker_test.go:293	s	6334fe78d744	TestBroker_WrongTokenIsRefused(t *testing.T)
+-	TestBroker_StaleOpIDIsRefused	broker_test.go:315	s	5ee8c7758042	TestBroker_StaleOpIDIsRefused(t *testing.T)
+-	dialAndRequest	broker_test.go:323	s	72ed3f0d316e	dialAndRequest(t *testing.T, b *Broker, token, opID, prompt string) socketResponse
+-	TestRunHelper_MissingEnvExitsOne	broker_test.go:350	s	1b6abd534424	TestRunHelper_MissingEnvExitsOne(t *testing.T)
+-	TestRunHelper_MissingPromptArgExitsOne	broker_test.go:357	s	edaed3b0bc11	TestRunHelper_MissingPromptArgExitsOne(t *testing.T)
+-	TestRunHelper_BrokerNeverAnswersExitsOneWithinItsOwnTimeout	broker_test.go:365	s	433319ca620a	TestRunHelper_BrokerNeverAnswersExitsOneWithinItsOwnTimeout(t *testing.T)
+-	TestBuildShim_NoCharacterNeedsRefusing	broker_test.go:403	s	92516e7674a9	TestBuildShim_NoCharacterNeedsRefusing(t *testing.T)
+-	TestBuildShim_ShellMetacharactersDoNotExpand	broker_test.go:415	s	2fe1ca622eff	TestBuildShim_ShellMetacharactersDoNotExpand(t *testing.T)
+-	TestDeriveMasked	broker_test.go:444	s	d48e89cf9622	TestDeriveMasked(t *testing.T)
+-	TestShouldInterpose	broker_test.go:462	s	6458656ee97d	TestShouldInterpose(t *testing.T)
+-	RunHelper	helper.go:19	d	a8eba232fa03	RunHelper(args []string, env []string, stdout io.Writer) int; RunHelper is the askpass client; any failure exits 1 silen
+-	exchange	helper.go:54	d	12e0fc3d536a	exchange(env []string, prompt string, confirm bool) (resp socketResponse, ok bool); exchange sends prompt over the broke
+-	lookupEnv	helper.go:106	d	a2ba3ffe4af5	lookupEnv(env []string, key string) (string, bool); lookupEnv reads key from an env slice; the last match wins, like a r
+-	lookupEnvOr	helper.go:119	d	78f8a787403a	lookupEnvOr(env []string, key, fallback string) string; lookupEnvOr is lookupEnv with a default: SSH_ASKPASS_PROMPT is l
+-	ShouldInterpose	interpose.go:5	d	e01735684065	ShouldInterpose(coreAskPass, inheritedGitAskpass string) bool; ShouldInterpose reports whether the broker's own shim sho
+-	Ask	prompt.go:26	s	2eb086e2d118	Ask(ctx context.Context, req Request) (string, bool)
+-	DeriveMasked	prompt.go:35	d	e4383ce28be0	DeriveMasked(prompt string) bool; DeriveMasked reports whether the relayed UI masks prompt: anything unrecognised is mas

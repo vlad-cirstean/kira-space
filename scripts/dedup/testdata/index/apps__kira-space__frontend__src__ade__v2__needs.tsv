@@ -1,0 +1,18 @@
+# dir apps/kira-space/frontend/src/ade/v2/needs
+#f AdeAllSessionRow.vue c174c6bd8435
+#f AdeAllSessions.vue 55485a94d2bb
+#f AdeNeedsPage.vue 23b575dc5ba8
+#f AdeNeedsRow.vue c7475697d79b
+#f useNeedsAction.ts e379bd6993e0
+-	AdeAllSessionRow	AdeAllSessionRow.vue:1	s	78f0a245aca1	component AdeAllSessionRow
+-	open	AdeAllSessionRow.vue:37	s	3c89cc2c3a18	open(): void
+-	AdeAllSessions	AdeAllSessions.vue:1	s	2ef99db9f457	component AdeAllSessions
+-	describe	AdeAllSessions.vue:55	s	4d8d665d715f	describe(taskId: string): Pick<Group, 'title' | 'hue' | 'archived'>
+-	rank	AdeAllSessions.vue:72	s	02ea6a8d18d3	rank(rows: SessionView[]): number
+-	AdeNeedsPage	AdeNeedsPage.vue:1	s	7351c848c4c4	component AdeNeedsPage
+-	taskOf	AdeNeedsPage.vue:22	s	872b90b3360d	taskOf(taskId: string): { title: string; hue: Hue }
+-	AdeNeedsRow	AdeNeedsRow.vue:1	s	bd82acd68ab1	component AdeNeedsRow
+-	useNeedsAction	useNeedsAction.ts:18	d	37f1412c9cd5	useNeedsAction(); The Needs you row button and the `!` circle share it.
+-	op	useNeedsAction.ts:32	d	6ebc7423d4eb	op( kind: 'retry' | 'resume' | 'approve', target: string, n: NeedsItem, call: () => Promise<unknown>, ): Promise<void>;
+-	run	useNeedsAction.ts:44	s	9fedda3350a6	run(n: NeedsItem): Promise<void>
+-	perform	useNeedsAction.ts:87	s	73b64a2a8a90	perform(n: NeedsItem): Promise<void>

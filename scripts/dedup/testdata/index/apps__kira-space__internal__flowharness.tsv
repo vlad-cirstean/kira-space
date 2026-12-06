@@ -1,0 +1,290 @@
+# dir apps/kira-space/internal/flowharness
+#f apiseed.go dce507136d3a
+#f boundgit.go 0603e41fef04
+#f capturefakes.go b2de6617a277
+#f contract.go f95a1eefd84b
+#f crash.go 605db6b2e145
+#f datastream.go b8683f6401ce
+#f docker.go e0004cbfb3b5
+#f filehandlersfake.go 1f3b75aaf709
+#f gitrepo.go 8d4de1164526
+#f harness.go aec78987d58c
+#f harness_test.go d33147b42378
+#f hermetic.go b4437ba20bbe
+#f main.go eff3bec9c7c1
+#f metrics.go 025faa263709
+#f servers.go 82549cb725df
+#f shared.go ee3bc626cecc
+#f shellfakes.go 84954e409e3c
+#f stream.go e3aea0d281c4
+-	seeder	apiseed.go:15	s	8987c2921e1b	seeder() apifilestest.Seeder
+-	WriteAPIFile	apiseed.go:18	d	02041c146ed2	WriteAPIFile(t testing.TB, file string, text []byte); WriteAPIFile writes a file into the api config folder and loads it
+-	RemoveAPIFile	apiseed.go:24	d	1965c08c085d	RemoveAPIFile(t testing.TB, file string); RemoveAPIFile deletes a file from the api config folder and reloads.
+-	SeedCollection	apiseed.go:33	d	b541067bb87e	SeedCollection(t testing.TB, name string, vars ...APIVar) model.Collection; SeedCollection writes a collection file name
+-	SeedEnvironment	apiseed.go:50	d	5c4cf3e7f26b	SeedEnvironment(t testing.TB, name string, vars ...APIVar) model.Environment; SeedEnvironment writes an environment file
+-	boundCall	boundgit.go:16	s	6be88c073228	boundCall(method string) (boundFn, bool)
+-	bind	boundgit.go:192	s	3ed4c65132a0	bind(call func(ctx context.Context, key string, p P) (any, error)) boundFn
+-	requestBound	boundgit.go:202	s	817057f1a431	requestBound(call boundFn, method string, params, out any) error
+-	SetText	capturefakes.go:19	d	7585647fdc89	SetText(s string); SetText puts text on the clipboard.
+-	SetEmpty	capturefakes.go:26	d	84550d876063	SetEmpty(); SetEmpty leaves nothing (or non-text content) on the clipboard.
+-	Text	capturefakes.go:33	d	af89f5d98dbd	Text() (string, bool); Text is the app's read; it counts reads.
+-	Reads	capturefakes.go:41	d	0736a940f976	Reads() int; Reads is how many times the app read the clipboard.
+-	newShortcuts	capturefakes.go:54	s	dbef5defbae6	newShortcuts() *Shortcuts
+-	reset	capturefakes.go:57	d	213e93b4ab95	reset(); reset forgets every registration, as a relaunched process starts with none.
+-	Register	capturefakes.go:63	s	ce0bed005d1f	Register(accel string, cb func()) error
+-	Unregister	capturefakes.go:78	s	0c97762deb95	Unregister(accel string) error
+-	FailNext	capturefakes.go:89	d	ffa0c60be984	FailNext(err error); FailNext makes the next Register return err.
+-	Registered	capturefakes.go:96	d	9d4a4796df58	Registered() []string; Registered lists the registered accelerators, sorted.
+-	Registers	capturefakes.go:108	d	1e9bb9f117b9	Registers() int; Registers is how many Register calls the app made, failed ones included.
+-	Fire	capturefakes.go:114	s	0c5e394267af	Fire(t testing.TB, accel string)
+-	Contract	contract.go:23	d	a788e7c5a171	Contract(t testing.TB, scenario, key string, got any, opts ...ContractOption); Contract compares got with key in apps/ki
+-	ContractEvent	contract.go:29	d	4c5f87023929	ContractEvent(t testing.TB, scenario string, ev Event, opts ...ContractOption); ContractEvent stores ev's payload under
+-	contract	contract.go:34	s	b5f4c5d71c4d	contract(t testing.TB, scenario, key string, got any, opts ...ContractOption)
+-	contractDir	contract.go:45	s	2bcc3476eb90	contractDir() string
+-	Snapshot	crash.go:14	d	97dcdd98bb3f	Snapshot() *Snapshot; Snapshot copies every file under SpaceHome while the app runs: what a SIGKILL leaves, with no chec
+-	CrashTo	crash.go:37	d	8a512a551d83	CrashTo(s *Snapshot); CrashTo restores s as a SIGKILL leaves it: later writes are lost and SQLite recovers from the main
+-	Has	crash.go:56	d	fec9a06e9232	Has(suffix string) bool; Has reports whether the snapshot holds a non-empty file whose path ends in suffix.
+-	Error	datastream.go:61	s	13c459a52884	Error() string
+-	DataStream	datastream.go:65	s	0a89d2868b73	DataStream(t testing.TB) *DataStream
+-	Close	datastream.go:99	s	582ca9270b72	Close()
+-	send	datastream.go:110	s	3440b3dfd8ed	send(op string, payload any) (*wire.Frame, error)
+-	fire	datastream.go:122	s	ddf33316f313	fire(op string, payload any) (chan []byte, int)
+-	decodeResponse	datastream.go:139	s	736daac719a7	decodeResponse(id int, raw []byte) (*wire.Frame, error)
+-	wire	datastream.go:163	s	240603ede3c9	wire() adapterhost.ReadRequestWire
+-	Read	datastream.go:178	d	61af3fc15f34	Read(args ReadArgs) (DataPage, string, error); Read sends data:read and decodes the page.
+-	ReadFire	datastream.go:193	s	e53c31e2f5fe	ReadFire(args ReadArgs) (opID string, wait func() (DataPage, error))
+-	Count	datastream.go:212	d	0fe59e74a170	Count(connID, path string, filter *string, refresh bool) (value int64, exact bool, err error); Count sends data:count.
+-	Preview	datastream.go:224	s	9a4456eadcde	Preview(connID, path string, ops []model.MutationRowOp) ([]string, error)
+-	MutateWire	datastream.go:240	s	754c316106c8	MutateWire(connID, path string, ops []model.MutationRowOp) adapterhost.MutateRequestWire
+-	Mutate	datastream.go:245	d	f2256d4c82ab	Mutate(connID, path string, ops []model.MutationRowOp) (int, error); Mutate sends data:mutate.
+-	MutateOp	datastream.go:250	s	4766430e6d0f	MutateOp(opID, connID, path string, ops []model.MutationRowOp) (int, error)
+-	Invalidate	datastream.go:262	s	44f2e0cb1ca3	Invalidate(connID, path, scope string) error
+-	Execute	datastream.go:269	d	d774018d6049	Execute(connID, path string, stmts ...string) ([]DataPage, error); Execute sends data:execute.
+-	ExecuteTx	datastream.go:275	s	c9e3425ffb0a	ExecuteTx(connID, path string, stmts ...string) ([]DataPage, adapters.TxState, error)
+-	ExecuteFire	datastream.go:293	s	2fe4c5746afc	ExecuteFire(connID, path string, stmts ...string) (opID string, wait func() ([]DataPage, error))
+-	payloadTab	datastream.go:315	s	91c3eb824bcc	payloadTab(t testing.TB, f *wire.Frame) flatbuffers.Table
+-	sourceName	datastream.go:324	s	d97e358ab936	sourceName(s wire.Source) string
+-	decodeChunk	datastream.go:326	s	084eb0de72e7	decodeChunk(c *wire.Chunk) (cells []any, trunc, binary []bool)
+-	decodePosition	datastream.go:353	s	60639a4573b4	decodePosition(dp *DataPage, pos *wire.PagePosition)
+-	decodePage	datastream.go:364	s	4df954a0693c	decodePage(t testing.TB, p *wire.Page) DataPage
+-	zipChunks	datastream.go:432	s	c121ab6a7a71	zipChunks(chunks ...*wire.Chunk) [][]any
+-	DownloadFire	datastream.go:451	s	fb2f6ee0d6bd	DownloadFire(connID, path, dest string) (opID string, wait func() (int64, error))
+-	Download	datastream.go:468	d	8d6e106d29b5	Download(connID, path, dest string) (int64, error); Download sends data:objectDownload and waits.
+-	resolveDockerHost	docker.go:45	d	310110710418	resolveDockerHost() string; resolveDockerHost finds the engine like a user's shell: DOCKER_HOST, else docker context, el
+-	useDockerHost	docker.go:68	s	b6932afffac1	useDockerHost(t testing.TB)
+-	RequireDocker	docker.go:81	d	64a0709a1044	RequireDocker(t testing.TB) *Docker; RequireDocker returns a client to the engine, or skips (fails under KIRA_FLOW_DOCKE
+-	newClient	docker.go:113	s	f34ca0dc7c27	newClient(host string) (*client.Client, error)
+-	pullImage	docker.go:120	s	5856c1219c75	pullImage(cli *client.Client) error
+-	labelled	docker.go:138	s	9a6ce78c5fa7	labelled(extra map[string]string) map[string]string
+-	Run	docker.go:147	d	f5b28b3f6943	Run(name string, cmd []string, labels map[string]string) string; Run creates and starts a container from Image running c
+-	RunWith	docker.go:152	s	657f65d06def	RunWith(name string, cfg container.Config, host *container.HostConfig, labels map[string]string) string
+-	Prefix	docker.go:157	s	1409e6565caa	Prefix() string
+-	RunNamed	docker.go:159	s	06c4d2285ae6	RunNamed(fullName string, cfg container.Config, host *container.HostConfig, labels map[string]string) string
+-	Volume	docker.go:179	s	a6c924c938da	Volume(name string, labels map[string]string) string
+-	Network	docker.go:191	s	4f7d4c29f04a	Network(name string) (id, fullName string)
+-	Tag	docker.go:202	s	23b068e104ee	Tag(name string) string
+-	sweep	docker.go:212	s	e1c440c7ccbd	sweep(host string)
+-	Bump	docker.go:254	s	6db30c1f645a	Bump()
+-	Probe	docker.go:259	s	bba27eb31900	Probe() docker.BootProbe
+-	NewFakeHandlers	filehandlersfake.go:21	d	7a5ba8ff3b56	NewFakeHandlers() *FakeHandlers; NewFakeHandlers returns a database whose only installed app is Kira Space.
+-	uti	filehandlersfake.go:29	s	d56a12034662	uti(ext string) string
+-	Share	filehandlersfake.go:37	d	b4dc82d0a306	Share(ext, with string); Share makes ext resolve to the same type as with (yml and yaml); both must be Declare'd.
+-	Declare	filehandlersfake.go:44	d	76e02e630465	Declare(ext string, app filehandlers.App); Declare makes ext resolve to a real type, handled by app (zero App means no h
+-	Install	filehandlersfake.go:54	d	006fe77abd2e	Install(app filehandlers.App); Install makes app a valid target for SetDefault.
+-	Uninstall	filehandlersfake.go:61	d	4b56517e2ccb	Uninstall(app filehandlers.App); Uninstall removes app, as dragging it to the Trash does.
+-	HandlerOf	filehandlersfake.go:68	d	1a3e895ed1b1	HandlerOf(ext string) filehandlers.App; HandlerOf returns the current handler of ext.
+-	Supported	filehandlersfake.go:74	s	58186344f146	Supported() bool
+-	Resolve	filehandlersfake.go:76	s	9a66653886ed	Resolve(ext string) (string, bool)
+-	Default	filehandlersfake.go:82	s	61e26d09bb37	Default(uti string) (filehandlers.App, error)
+-	SetDefault	filehandlersfake.go:88	s	4cbe68634639	SetDefault(uti, appPath string) error
+-	Self	filehandlersfake.go:99	s	d614101275fe	Self() filehandlers.App
+-	gitEnv	gitrepo.go:23	s	d062f3e0f807	gitEnv(ts int) []string
+-	runGit	gitrepo.go:33	s	40bc064afe32	runGit(t testing.TB, dir string, env []string, stdin []byte, args ...string) (string, error)
+-	NewRepo	gitrepo.go:49	s	2a930496cd01	NewRepo(t testing.TB, dir string) *Repo
+-	Git	gitrepo.go:59	s	94cb5d1944c9	Git(args ...string) string
+-	GitErr	gitrepo.go:68	s	fc3424755581	GitErr(args ...string) (string, error)
+-	Write	gitrepo.go:73	s	17b9ef6aba05	Write(rel, content string)
+-	Commit	gitrepo.go:84	s	bf3b271ef259	Commit(msg string, files map[string]string) string
+-	Branch	gitrepo.go:95	s	872db4e59a10	Branch(name, from string)
+-	Tag	gitrepo.go:104	d	9f0e93c961eb	Tag(name string); Tag creates a lightweight tag at HEAD.
+-	Checkout	gitrepo.go:107	d	3860d498a2d2	Checkout(ref string); Checkout switches to ref.
+-	Merge	gitrepo.go:109	s	378c88044569	Merge(branch, msg string) string
+-	Rename	gitrepo.go:116	s	f0b2ddf2fda9	Rename(oldRel, newRel, msg string) string
+-	WriteBinary	gitrepo.go:127	s	6dee373509c9	WriteBinary(rel string, size int)
+-	Conflict	gitrepo.go:146	d	851c359b8f4c	Conflict(branchA, branchB, path string); Conflict leaves the tree mid-merge: branchA and branchB changed path differentl
+-	RevList	gitrepo.go:159	s	eebd75498bd9	RevList(args ...string) []string
+-	AddRemote	gitrepo.go:169	d	7ea83686687f	AddRemote(url string); AddRemote adds origin pointing at url.
+-	BadRemote	gitrepo.go:171	s	5ddd97cae030	BadRemote()
+-	LinkedWorktree	gitrepo.go:176	s	aa30c0a1e224	LinkedWorktree(branch string) *Repo
+-	BareRemote	gitrepo.go:188	s	72e486bf6ea2	BareRemote(t testing.TB, dir string) *Bare
+-	Git	gitrepo.go:200	d	c1282a73f14c	Git(args ...string) string; Git runs git in the bare repository.
+-	Clone	gitrepo.go:209	s	86843fc3575a	Clone(dir string) *Repo
+-	PushFrom	gitrepo.go:217	s	1e16daf77181	PushFrom(r *Repo)
+-	History	gitrepo.go:235	d	3e63d871d598	History(t testing.TB, dir string, spec HistorySpec) *Repo; History builds a repository from spec with git fast-import; b
+-	buildHistory	gitrepo.go:244	s	2948b7a510e7	buildHistory(t testing.TB, dir string, spec HistorySpec)
+-	template	gitrepo.go:299	s	2fb8863e807f	template(t testing.TB, key string, build func(dst string)) string
+-	removeTemplates	gitrepo.go:319	s	2477a4613fb8	removeTemplates()
+-	copyTree	gitrepo.go:328	s	20e3f24b12af	copyTree(t testing.TB, src, dst string)
+-	WithoutSecretStore	harness.go:100	d	dab3871cb510	WithoutSecretStore() Opt; WithoutSecretStore boots with an unavailable cipher on every OS.
+-	WithFileHandlers	harness.go:106	d	74c1f7d38464	WithFileHandlers(r filehandlers.Registry) Opt; WithFileHandlers swaps the default-app seam for a fake; without it defaul
+-	WithFakeDocker	harness.go:109	d	8d9b6d775d19	WithFakeDocker() Opt; WithFakeDocker links the test binary as `docker`, answered by the scenario's Docker rules.
+-	WithoutGh	harness.go:112	d	fe27f2136292	WithoutGh() Opt; WithoutGh leaves gh off PATH entirely, system installs included.
+-	WithAzure	harness.go:115	d	c44e2eaddb86	WithAzure(o azure.Options) Opt; WithAzure replaces the Azure Repos provider's az seams; without it no az is found.
+-	WithGitHost	harness.go:118	d	c4152910674a	WithGitHost(p githost.Provider) Opt; WithGitHost registers an extra code-host provider after GitHub and Azure Repos.
+-	WithChangeRequestSync	harness.go:124	d	ddeea46646aa	WithChangeRequestSync(c gitsession.CRSyncConfig) Opt; WithChangeRequestSync replaces the manual default sync config, so
+-	WithTrackedUpdates	harness.go:128	d	9ddad0857560	WithTrackedUpdates(c ade.UpdatesConfig) Opt; WithTrackedUpdates replaces the tracked item watcher config; default Disabl
+-	WithWayland	harness.go:131	d	847b231b9e22	WithWayland() Opt; WithWayland makes the capture hotkey report a Wayland session.
+-	WithOpenCode	harness.go:134	d	28875129eec1	WithOpenCode() Opt; WithOpenCode puts the fake opencode on PATH; else AgentService.List reports it not found.
+-	WithoutClaude	harness.go:137	d	3aea626201c1	WithoutClaude() Opt; WithoutClaude leaves claude off PATH, system installs included.
+-	WithTrackerGrace	harness.go:140	d	26a015d69bff	WithTrackerGrace(d time.Duration) Opt; WithTrackerGrace shortens the ADE tracker's grace window after a TUI spawn (30s d
+-	WithSessionRestoreWindow	harness.go:143	d	a6ae46afbc91	WithSessionRestoreWindow(d time.Duration) Opt; WithSessionRestoreWindow shortens how long after boot the restore dialog
+-	WithSandbox	harness.go:146	d	ea6f32814c44	WithSandbox(e agentsandbox.Enforcer) Opt; WithSandbox swaps the OS sandbox enforcer for a test one.
+-	WithSmartTimeout	harness.go:148	s	e2755a57077c	WithSmartTimeout(d time.Duration) Opt
+-	WithScheduleTimeout	harness.go:151	d	9f3d4ffd7412	WithScheduleTimeout(d time.Duration) Opt; WithScheduleTimeout replaces every headless scheduled run's timeout.
+-	WithUpdateChecker	harness.go:154	d	80237d87ab48	WithUpdateChecker(c *appupdate.Checker) Opt; WithUpdateChecker replaces the app update checker (a dev build never checks
+-	WithMobileClock	harness.go:157	d	ed2af70df4c8	WithMobileClock(now func() time.Time) Opt; WithMobileClock drives the phone server's pairing windows, device expiry and
+-	WithClock	harness.go:159	s	89a98ea8f8bc	WithClock(c scriptruns.Clock) Opt
+-	WithMobilePoll	harness.go:162	d	a0dbb20e690f	WithMobilePoll(d time.Duration) Opt; WithMobilePoll sets the phone network supervisor's re-check interval (10s default).
+-	WithTaskRequestWait	harness.go:165	d	e02a1318422a	WithTaskRequestWait(d time.Duration) Opt; WithTaskRequestWait bounds how long create_task waits for the user.
+-	WithCallWait	harness.go:168	d	41e9161778ec	WithCallWait(d time.Duration) Opt; WithCallWait bounds how long a state call blocks before it answers pending or waiting
+-	WithRebaseTimeout	harness.go:171	d	7fc33f459fca	WithRebaseTimeout(d time.Duration) Opt; WithRebaseTimeout bounds an ADE rebase run (20 minutes default).
+-	WithProvider	harness.go:174	d	ee98b92cab64	WithProvider(ps ...harness.Provider) Opt; WithProvider registers test-only agent providers next to claude, in order.
+-	WithWindowFocus	harness.go:177	d	2fd7667ddcc0	WithWindowFocus() Opt; WithWindowFocus replaces the window registry's focus state and raise with App.Focus.
+-	WithDockerOptions	harness.go:179	s	fba2867fd0e3	WithDockerOptions(opts ...docker.Option) Opt
+-	WithDbMcpLimits	harness.go:184	d	9906815aeec5	WithDbMcpLimits(ls ...dbmcp.Limit) Opt; WithDbMcpLimits adds run_query limits no real engine trips deterministically.
+-	WithApprovalHeldCaps	harness.go:189	d	629f5a5d12f3	WithApprovalHeldCaps(perResult, total int) Opt; WithApprovalHeldCaps replaces the DB MCP held result caps (per result, t
+-	WithApprovalTimeout	harness.go:194	d	259f0699522c	WithApprovalTimeout(d time.Duration) Opt; WithApprovalTimeout replaces how long a DB MCP approval waits.
+-	execEnv	harness.go:197	d	dfc3bc771f46	execEnv() execcmd.Env; execEnv hands exec the test process environment, not the user's login shell.
+-	Locate	harness.go:205	s	acddf1afd4d3	Locate(string) (string, []string, bool)
+-	Locate	harness.go:209	s	882eb9ff2947	Locate(string) (string, []string, bool)
+-	New	harness.go:251	d	1efde6c9c745	New(t *testing.T, opts ...Opt) *App; New boots the app, skipped without git on PATH, and tears down in main's order at c
+-	writeHome	harness.go:318	d	7892895238c4	writeHome(); writeHome writes a git identity and the PTY login-shell PATH fix: login shells reorder PATH, losing an env
+-	writeBin	harness.go:334	d	f10bf24e21da	writeBin(o options); writeBin links the test binary as claude, gh and kubectl; Main plays the fake agent under either na
+-	pathTail	harness.go:361	d	41b22ad4e97e	pathTail(o options) string; pathTail is the inherited PATH, or for WithoutGh/WithoutClaude a wrapper directory for every
+-	shellQuote	harness.go:396	s	f5e6ce06c34d	shellQuote(s string) string
+-	loopbackNetwork	harness.go:398	s	be9005f62bb1	loopbackNetwork() lannet.Network
+-	ConfigDir	harness.go:408	s	0ce7f0965caa	ConfigDir(module string) string
+-	build	harness.go:410	s	2d420fefb6a4	build()
+-	stop	harness.go:506	s	524891c18124	stop()
+-	Quit	harness.go:517	d	d3f9b6cbdf08	Quit(t testing.TB); Quit runs the app-quit sequence: BeforeFlush, Teardown, then ServiceShutdown on each bound service,
+-	Restart	harness.go:532	d	a9f7390b352e	Restart(); Restart tears the app down and rebuilds it on the same home; earlier streams and services are dead.
+-	RestartAfter	harness.go:535	d	6d53b8f63f98	RestartAfter(between func(*sql.DB)); RestartAfter is Restart running between on the reopened database before anything bo
+-	CloseWindow	harness.go:547	d	865986b6051a	CloseWindow(key string); CloseWindow runs what closing a window runs: terminal registry CloseWindow, then each OnWindowC
+-	Unregister	harness.go:555	d	ca989e8ef59d	Unregister(); Unregister drops the test provider from the next boot (Restart).
+-	DB	harness.go:558	d	c0f0885ea21d	DB() *sql.DB; DB is the live application database, for tests that plant or inspect rows no bound call reaches.
+-	Scenario	harness.go:561	d	5e3af42b675f	Scenario(s fakeagent.Scenario); Scenario installs the fake agent's scenario; later processes read it.
+-	writeScenarioFile	harness.go:570	d	e9b53e4f1d35	writeScenarioFile(); writeScenarioFile mirrors the scenario for the fake kubectl and docker, which run without the harne
+-	NewRepo	harness.go:576	s	64b677634517	NewRepo(name string) *Repo
+-	NewBare	harness.go:581	s	4385f884060e	NewBare(name string) *Bare
+-	NewHistory	harness.go:586	s	ffa1dcc6ff11	NewHistory(name string, spec HistorySpec) *Repo
+-	TestMain	harness_test.go:16	s	ed7fe1b23c60	TestMain(m *testing.M)
+-	TestHarnessBootsWithDefaultSettings	harness_test.go:20	d	2d474654127a	TestHarnessBootsWithDefaultSettings(t *testing.T); Boots the real composition root and opens a real repo through the git
+-	TestHarnessBootsStudioSide	harness_test.go:65	d	356e2bdfde60	TestHarnessBootsStudioSide(t *testing.T); Sends a Studio request over the real HTTP stack and drives a real PTY through
+-	TestDockerPing	harness_test.go:96	d	96ff5cd14b71	TestDockerPing(t *testing.T); A Docker ping through the helper: skips without an engine.
+-	SetHermetic	hermetic.go:12	d	89ad234f177a	SetHermetic(t testing.TB, on bool); SetHermetic sets agent.hermetic through SettingsService.Set, the way the UI does.
+-	Main	main.go:14	d	1cb0bc98fedf	Main(m *testing.M) int; Main is every flow package's TestMain body: os.Exit(flowharness.Main(m)).
+-	WaitMetrics	metrics.go:12	d	941610231f00	WaitMetrics(t testing.TB, mark int, pred func(metrics.Sample) bool, timeout time.Duration) metrics.Sample; WaitMetrics b
+-	CheckMetricsTotals	metrics.go:24	d	ad5af6da936e	CheckMetricsTotals(t testing.TB, s metrics.Sample); CheckMetricsTotals fails unless top-level memory and process count e
+-	sharedCA	servers.go:22	s	9de5ffa2341e	sharedCA(t testing.TB) *servers.CA
+-	CAFile	servers.go:32	d	c07dbd8253b8	CAFile(t testing.TB) string; CAFile writes the test CA certificate to a temp file and returns its path.
+-	HTTP	servers.go:44	s	4847321f12a4	HTTP(t testing.TB) *HTTPServer
+-	HTTPS	servers.go:61	d	5b0ba8e8feaa	HTTPS(t testing.TB, sans ...string) *HTTPSServer; HTTPS starts a TLS server with the same routes as HTTP; sans replace t
+-	WithGRPCTLS	servers.go:81	s	528563510a16	WithGRPCTLS(t testing.TB, sans ...string) GRPCOpt
+-	WithRequiredMetadata	servers.go:85	s	4fa37035bffa	WithRequiredMetadata(key, value string) GRPCOpt
+-	WithExtraMethod	servers.go:94	s	d4c09bf48c34	WithExtraMethod() GRPCOpt
+-	WithGRPCAddr	servers.go:96	s	780f1a0e9b72	WithGRPCAddr(addr string) GRPCOpt
+-	GRPC	servers.go:98	s	3f467f09a553	GRPC(t testing.TB, opts ...GRPCOpt) *GRPCServer
+-	Silent	servers.go:120	s	b671539a9a5c	Silent(t testing.TB) string
+-	SilentAccepting	servers.go:126	s	dae008218594	SilentAccepting(t testing.TB) (string, <-chan struct{})
+-	Complete	shared.go:19	d	15801bd4eaa8	Complete(t testing.TB); Complete skips a test unless the complete suite is on.
+-	newEvents	shared.go:21	s	aa172aaf3e3c	newEvents() *Events
+-	OpenURL	shellfakes.go:24	s	2ba292313292	OpenURL(url string) error
+-	Opened	shellfakes.go:31	s	1447739ecb9f	Opened() []string
+-	OpenFile	shellfakes.go:43	s	5fa543eae9e5	OpenFile(path string) error
+-	RevealFile	shellfakes.go:50	s	473782efa3cf	RevealFile(path string) error
+-	OpenedFiles	shellfakes.go:57	s	18c6c042458a	OpenedFiles() []string
+-	RevealedFiles	shellfakes.go:63	s	0cc9ee689df9	RevealedFiles() []string
+-	Open	shellfakes.go:77	s	5f420030a17b	Open(paths []string) error
+-	Opened	shellfakes.go:87	s	aafe49b68c6b	Opened() [][]string
+-	SetMissing	shellfakes.go:93	s	5a89da7da659	SetMissing(missing bool)
+-	SetMulti	shellfakes.go:113	d	5a014a8e83fe	SetMulti(v bool); SetMulti turns multi-image support on or off.
+-	SetFail	shellfakes.go:119	s	52ad8e036835	SetFail(err error)
+-	MultiImage	shellfakes.go:125	s	718a0c210f57	MultiImage() bool
+-	WriteImages	shellfakes.go:132	d	8558a47f7581	WriteImages(paths []string) error; WriteImages reads each file now, as the real clipboard does.
+-	Writes	shellfakes.go:150	s	17fc87e81890	Writes() [][]ClipImage
+-	AnswerSave	shellfakes.go:170	s	e5f80fb20beb	AnswerSave(path string)
+-	SaveFile	shellfakes.go:176	s	ab38ba85a45a	SaveFile(req bridge.SaveFileRequest) (string, error)
+-	AnswerFile	shellfakes.go:188	s	f5e5954aba26	AnswerFile(path string)
+-	OpenFile	shellfakes.go:194	s	9413bba37a97	OpenFile(req bridge.OpenFileRequest) (string, error)
+-	AnswerDirectory	shellfakes.go:206	s	605982614bf7	AnswerDirectory(path string)
+-	AnswerFiles	shellfakes.go:212	s	aa231a3f8ea1	AnswerFiles(paths ...string)
+-	OpenDirectory	shellfakes.go:218	s	3df6de09b334	OpenDirectory(req bridge.OpenDirectoryRequest) (string, error)
+-	OpenFiles	shellfakes.go:230	s	c539169c50f3	OpenFiles(req bridge.OpenFilesRequest) ([]string, error)
+-	SetGeometry	shellfakes.go:257	s	29b612bd8f29	SetGeometry(geoms ...shell.WindowGeom)
+-	geometry	shellfakes.go:266	s	10c0ac071774	geometry() []shell.WindowGeom
+-	openTorn	shellfakes.go:272	s	492631baaa1e	openTorn(rec shell.WindowRecord)
+-	SetAppFocused	shellfakes.go:285	d	df62eacb375a	SetAppFocused(v bool); SetAppFocused sets what AppFocused reports; default false.
+-	AppFocused	shellfakes.go:291	s	1bb8c8735152	AppFocused() bool
+-	newWindowManager	shellfakes.go:297	s	a1b996fe27fe	newWindowManager() *WindowManager
+-	OpenWindow	shellfakes.go:301	s	90ef11a62521	OpenWindow(rec shell.WindowRecord)
+-	CloseWindow	shellfakes.go:308	s	516e89a0a8a2	CloseWindow(key string) bool
+-	FocusWindow	shellfakes.go:317	s	d31a014e098d	FocusWindow(key string) bool
+-	SetWindowTitle	shellfakes.go:324	s	a78c614534c0	SetWindowTitle(key, title string)
+-	openKeyed	shellfakes.go:330	s	1e4ffe4c0c50	openKeyed(key string)
+-	openPopup	shellfakes.go:337	s	d4e058b28d3e	openPopup(key string)
+-	openNew	shellfakes.go:345	d	ceb934f062cc	openNew(); openNew counts OpenNewWindow invocations into NewWindows.
+-	Acquire	shellfakes.go:358	s	c6e29564eaea	Acquire() error
+-	Release	shellfakes.go:366	s	4978aa749224	Release()
+-	Supported	shellfakes.go:373	s	203e159883ec	Supported() bool
+-	Held	shellfakes.go:375	s	019186000b74	Held() bool
+-	Status	shellfakes.go:391	s	9382c301cff6	Status() harness.InstallStatus
+-	Install	shellfakes.go:393	s	9ac8c4bed273	Install(_ context.Context, name, url, token string) harness.InstallResult
+-	InstallCalls	shellfakes.go:400	s	488cfebd670d	InstallCalls() []McpInstall
+-	Registered	shellfakes.go:406	s	19d32b0c7696	Registered(_ context.Context, name string) (bool, error)
+-	Command	shellfakes.go:412	s	39b057470fa4	Command(name, url, helperPath string) string
+-	Script	shellfakes.go:425	s	2831f3b707e7	Script(available bool, outcome localauth.Outcome)
+-	evaluate	shellfakes.go:431	s	67d88ab192f2	evaluate(reason string) (localauth.Outcome, error)
+-	isAvailable	shellfakes.go:438	s	1c95ea983960	isAvailable() bool
+-	Focused	shellfakes.go:451	s	947974d42e0c	Focused(key string) bool
+-	Focus	shellfakes.go:457	s	54f95a2ad638	Focus(key string) bool
+-	Blur	shellfakes.go:468	s	108095b11f1b	Blur()
+-	Keys	shellfakes.go:474	s	28c9ed310280	Keys() []string
+-	Keys	shellfakes.go:489	s	ddaf83cfdc48	Keys() []string
+-	Focus	shellfakes.go:499	s	6ffd86116026	Focus(key string) bool
+-	SetTitle	shellfakes.go:506	s	5fed8abb70f2	SetTitle(key, title string) bool
+-	Open	shellfakes.go:516	s	72ec225eb90b	Open(rec shell.WindowRecord)
+-	Close	shellfakes.go:526	s	46d2764efe52	Close(key string)
+-	Send	stream.go:31	d	43a1f31f1406	Send(frame []byte) error; Send drops the frame once closeOut ran, as a write to a dead socket would.
+-	closeOut	stream.go:41	s	3a1fbce39c1f	closeOut()
+-	Receive	stream.go:50	s	aad4b3827a98	Receive() ([]byte, error)
+-	Error	stream.go:60	s	1cac5c345eb9	Error() string
+-	Graph	stream.go:91	s	b463aec8f271	Graph(t testing.TB) (GraphMeta, []GraphRow)
+-	OpenGitStream	stream.go:181	s	9c2d12ec5870	OpenGitStream() *GitStream
+-	OpenGitStreamFor	stream.go:186	d	911184710cea	OpenGitStreamFor(windowKey string) *GitStream; OpenGitStreamFor opens a stream on windowKey's connection; streams on one
+-	Key	stream.go:200	s	f260c0931e4c	Key() string
+-	Fire	stream.go:203	d	60bd2e2b8c3c	Fire(method string, params any) (cancel func()); Fire sends a request without waiting and returns its cancel, as a UI ab
+-	openPlane	stream.go:212	s	7b57f5123cff	openPlane() *pipeConn
+-	ClosePlane	stream.go:235	d	38001b142adb	ClosePlane(); ClosePlane drops the data plane connection, as a closing socket does; the next Stream redials.
+-	Close	stream.go:245	s	9494ba507923	Close()
+-	readLoop	stream.go:269	s	f0228cd8f62d	readLoop(conn *pipeConn)
+-	send	stream.go:291	s	0bc9cdc5d7fa	send(f planeFrame)
+-	register	stream.go:299	s	eb1e38aecd67	register() (int, chan frameIn)
+-	unregister	stream.go:309	s	68b47bb8d72f	unregister(id int)
+-	rawParams	stream.go:315	s	fe24722f62d8	rawParams(t testing.TB, params any) json.RawMessage
+-	mustBound	stream.go:329	s	30809e4c2ea3	mustBound(method string) boundFn
+-	Request	stream.go:340	d	03b5fcecf25b	Request(method string, params, out any) error; Request sends one request through GitService and decodes into out (nil di
+-	MustRequest	stream.go:345	s	8aa65028afc8	MustRequest(method string, params, out any)
+-	ErrorCode	stream.go:352	s	6b5ad5a2956f	ErrorCode(err error) string
+-	Stream	stream.go:367	s	6e84fe240edf	Stream(method string, params any, credit int) *StreamCall
+-	Credit	stream.go:378	d	0398f2f94a44	Credit(n int); Credit grants n more chunks.
+-	Cancel	stream.go:381	d	db7559a2efb1	Cancel(); Cancel aborts the stream.
+-	Next	stream.go:387	d	d9d60b85a9df	Next() (chunk Chunk, ok bool, err error); Next returns the next chunk; ok is false once the stream ended, err its failur
+-	NextRaw	stream.go:397	d	5366ba0ba792	NextRaw() (raw []byte, ok bool, err error); NextRaw is Next returning the frame as sent, blob header included.
+-	nextFrame	stream.go:406	s	e2e298d74fdb	nextFrame() (frameIn, bool, error)
+-	Quiet	stream.go:425	d	b3192aa62c14	Quiet(d time.Duration) bool; Quiet reports whether no frame arrives within d; arriving frames stay unread.
+-	OpenAgain	stream.go:437	d	03fc20608329	OpenAgain(params any) error; OpenAgain sends a second open with this stream's id and returns the plane's end error.
+-	Drain	stream.go:452	s	d8fbccdc139e	Drain() []Chunk
+-	Events	stream.go:470	d	600abcce12a1	Events(method string) []Event; Events returns git events pushed to this stream's window since it opened for method; "" r
+-	eventName	stream.go:481	s	a4b087667b21	eventName(e Event) (string, bool)
+-	rawData	stream.go:488	s	6e48f4f1b2af	rawData(e Event) json.RawMessage
+-	WaitEvent	stream.go:496	s	e3b07f8ba53b	WaitEvent(method string, pred func(json.RawMessage) bool, timeout time.Duration) json.RawMessage

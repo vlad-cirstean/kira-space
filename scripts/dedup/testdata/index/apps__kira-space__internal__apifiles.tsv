@@ -1,0 +1,217 @@
+# dir apps/kira-space/internal/apifiles
+#f agentenv.go 1a9b1f322725
+#f changes.go 94dd646731db
+#f docs.go 4f1f5da87c03
+#f edit.go 5d3082f53a77
+#f edit_test.go faf96aaca76a
+#f form.go 810b425a87f5
+#f format.go c30ac30deaec
+#f import.go eee03dcd31da
+#f lifecycle.go 0682003aac70
+#f order.go bfd15058787e
+#f project.go 1347a825e717
+#f rules.go c7489afe6358
+#f secrets.go 187f5b5d86fb
+#f slug.go 84be431bb5bc
+#f store.go 0b619b906f8a
+#f variables_edit.go 8e2ff66788b1
+-	EnvironmentList	agentenv.go:25	d	e141fabfeb30	EnvironmentList() ([]EnvironmentRef, error); EnvironmentList reads every environment file that has a valid value, in fil
+-	EnvironmentByID	agentenv.go:59	d	7d9bd281f9d9	EnvironmentByID(id string) (EnvironmentRef, error); EnvironmentByID is one environment's last good file; an unknown id i
+-	Empty	changes.go:23	d	e4ef86102fca	Empty() bool; Empty reports whether nothing changed.
+-	request	changes.go:27	s	b097fce3baf0	request(id string)
+-	variables	changes.go:34	s	405575b743a2	variables(scope, id string)
+-	merge	changes.go:41	s	d7fec05a2474	merge(o Changes)
+-	DocModel	docs.go:18	d	15219ba2032b	DocModel() (configfs.DocModel, error); DocModel is the AGENTS.md model of the api folder: one section per file kind.
+-	valueNode	edit.go:23	d	f12417cbbaf5	valueNode(v any) (*yaml.Node, error); valueNode renders v as a YAML node through the foundation's renderer, matching fil
+-	parseDoc	edit.go:35	s	a27772fdb834	parseDoc(src []byte) (*yaml.Node, *yaml.Node, error)
+-	encodeDoc	edit.go:46	s	6581776dbf18	encodeDoc(doc *yaml.Node) ([]byte, error)
+-	mapIndex	edit.go:60	d	cb65096a0a83	mapIndex(m *yaml.Node, key string) int; mapIndex returns the index of key's value in a mapping's Content, or -1.
+-	findItem	edit.go:69	s	f2e17cc652aa	findItem(seq *yaml.Node, id string) *yaml.Node
+-	rootItems	edit.go:89	s	45d5b097221e	rootItems(root *yaml.Node) *yaml.Node
+-	itemDiffers	edit.go:105	d	b79b5b6348f7	itemDiffers(src []byte, id string, expect ItemExpect) (bool, error); itemDiffers reports whether the item no longer hold
+-	nodeDiffers	edit.go:131	s	88aebbaae754	nodeDiffers(item *yaml.Node, key string, expect T) (bool, error)
+-	replaceRequest	edit.go:152	d	388e1af2bd97	replaceRequest(src []byte, id, name string, http *HTTP, grpc *GRPC) ([]byte, error); replaceRequest swaps the item's nam
+-	appendItem	edit.go:181	s	a26a7d7a14b8	appendItem(src []byte, parentID string, item Item) ([]byte, error)
+-	TestReplaceRequestKeepsComments	edit_test.go:28	s	e6c5b94b7066	TestReplaceRequestKeepsComments(t *testing.T)
+-	TestReplaceRequestErrors	edit_test.go:47	s	9bc2ac9ee26b	TestReplaceRequestErrors(t *testing.T)
+-	TestAppendItem	edit_test.go:56	s	85eb623d1005	TestAppendItem(t *testing.T)
+-	kindOf	form.go:28	d	62b4135228f6	kindOf(file string) (string, error); kindOf picks the file kind by suffix; anything else is not an api file.
+-	FileText	form.go:39	d	488037438747	FileText(file string) (FileDetail, error); FileText answers one file's text and state.
+-	detailLocked	form.go:49	s	0bc016d747a9	detailLocked(kind, file string) (FileDetail, error)
+-	SaveFile	form.go:79	d	98c1c295f5f2	SaveFile(file, baseHash, text string) (FileDetail, error); SaveFile writes text as the file's content, valid or not; a s
+-	saveLocked	form.go:93	s	d3f7708fb54a	saveLocked(kind, file, baseHash, text string) (FileDetail, error)
+-	Form	form.go:120	d	2a255675bfd3	Form(file, text string, edits []configfs.Edit) (configfs.FormResult, error); Form applies the form's edits to the draft
+-	enabledPtr	format.go:134	s	c3a2b891185c	enabledPtr(on bool) *bool
+-	isEnabled	format.go:142	s	6663f6f0af1f	isEnabled(p *bool) bool
+-	orDefault	format.go:144	s	3e090244c4fa	orDefault(v, def string) string
+-	Saved	format.go:153	d	4da707ce7493	Saved() model.SavedRequest; Saved converts the file form to the stored request; slices and maps are never nil, so JSON h
+-	HTTPOf	format.go:184	s	7865c9efcbb0	HTTPOf(r model.SavedRequest) HTTP
+-	Saved	format.go:224	s	751f2e65afee	Saved() model.SavedGrpcRequest
+-	GRPCOf	format.go:237	s	5ffc56323569	GRPCOf(r model.SavedGrpcRequest) GRPC
+-	importVariables	import.go:20	d	b25dd6dfb583	importVariables(stem string, vars []postman.Variable, put func(name, value string)) []Variable; importVariables converts
+-	itemsOf	import.go:49	d	0365a0da79d9	itemsOf(tree *postman.Tree, stem string, s *Store) []Item; itemsOf nests the flat Postman item list, giving each item a
+-	dropOrigins	import.go:93	s	ebcbcb36a2a2	dropOrigins(stem string)
+-	ImportCollection	import.go:103	d	04719242eda9	ImportCollection(tree *postman.Tree) (string, error); ImportCollection writes a parsed Postman collection as a collectio
+-	importCollectionLocked	import.go:113	s	f0af09c0c870	importCollectionLocked(tree *postman.Tree) (string, error)
+-	freeCollectionName	import.go:136	d	f7e9238c1a1c	freeCollectionName(name string) string; freeCollectionName is name, or "name 2", "name 3" ...
+-	freeStem	import.go:155	s	98ed55d2f6b6	freeStem(ext, base string) string
+-	ImportEnvironment	import.go:161	d	d1d9a7af2e1b	ImportEnvironment(env *postman.Environment) (string, error); ImportEnvironment writes a Postman environment as a file, s
+-	importEnvironmentLocked	import.go:171	s	71b998da57a2	importEnvironmentLocked(env *postman.Environment) (string, error)
+-	itemsSeq	lifecycle.go:23	s	0e7d144a1240	itemsSeq(item *yaml.Node) *yaml.Node
+-	itemKey	lifecycle.go:30	s	26f9afa0601f	itemKey(item *yaml.Node) string
+-	setScalar	lifecycle.go:37	s	4c6a2dc64648	setScalar(m *yaml.Node, key, value string)
+-	topmost	lifecycle.go:51	d	3df8ea353bac	topmost(root *yaml.Node, keys []string) ([]cutPoint, error); topmost finds the outermost nodes of keys in key order; a k
+-	remove	lifecycle.go:89	s	4a46714bcdec	remove()
+-	cloneNode	lifecycle.go:93	s	8bab5ba603db	cloneNode(n *yaml.Node) *yaml.Node
+-	targetSeq	lifecycle.go:106	d	e7a33b05c9ed	targetSeq(root *yaml.Node, parentKey string) (*yaml.Node, error); targetSeq returns the sequence a move lands in: folder
+-	insertAt	lifecycle.go:127	d	14f8ee19725a	insertAt(seq *yaml.Node, beforeKey string, nodes []*yaml.Node) error; insertAt puts nodes before beforeKey in seq, or la
+-	collectKeys	lifecycle.go:140	s	1256a8b63a33	collectKeys(seq *yaml.Node, into map[string]bool)
+-	RenameItem	lifecycle.go:155	s	276920fc45dd	RenameItem(itemID, name string) error
+-	RenameCollection	lifecycle.go:174	s	c4c635d799c0	RenameCollection(collectionID, name string) error
+-	deleteFiles	lifecycle.go:191	s	133fb2e01bbc	deleteFiles(files []string) error
+-	DeleteItems	lifecycle.go:210	d	70676ff6072e	DeleteItems(collectionIDs, itemIDs []string) error; DeleteItems deletes collections (their files) and items with subtree
+-	MoveItems	lifecycle.go:279	d	2d1b8b7227c1	MoveItems(itemIDs []string, collectionID string, parentID, beforeID *string) (map[string]string, error); MoveItems moves
+-	placement	lifecycle.go:334	d	7460b7d7668f	placement(id *string, collectionID string) (string, error); placement resolves an item row to its file id; nil or "" is
+-	moveWithin	lifecycle.go:348	s	c54a98f1fed6	moveWithin(g *moveGroup, file, parentKey, beforeKey string) error
+-	moveAcross	lifecycle.go:381	s	0d6b6c9664b7	moveAcross(g *moveGroup, dest, destCollection, parentKey, beforeKey string, moved map[string]string) error
+-	undoCopies	lifecycle.go:464	d	38ee1630e3ed	undoCopies(dest string, tops []string, cause error) error; undoCopies removes copies a failed move put in the target, an
+-	rekey	lifecycle.go:486	d	bf7f4a5a492d	rekey(n *yaml.Node, taken map[string]bool, pairs *[]keyPair); rekey gives a copied subtree ids free in the target file.
+-	repointHistory	lifecycle.go:502	d	7d8d797d3368	repointHistory(rows []keyPair, reverse bool) error; repointHistory moves response and call history of each row pair to t
+-	environmentFile	lifecycle.go:529	s	f058a942ef72	environmentFile(id string) (string, error)
+-	DeleteEnvironment	lifecycle.go:544	s	3a24f3ff4100	DeleteEnvironment(id string) error
+-	DuplicateEnvironment	lifecycle.go:554	d	7548087e512b	DuplicateEnvironment(id string) (string, error); DuplicateEnvironment copies the file as "<name> copy", returns the new
+-	duplicateSecrets	lifecycle.go:593	d	1572d255398e	duplicateSecrets(doc, root *yaml.Node, stem string, copied *[]string) ([]byte, error); duplicateSecrets seals each secre
+-	copySecret	lifecycle.go:633	s	3ae660d9518d	copySecret(from, to string) error
+-	ReorderCollections	order.go:17	d	e22b18cf0e43	ReorderCollections(ids []string) error; ReorderCollections puts the listed collections first, in order, the rest after i
+-	ReorderEnvironments	order.go:23	d	327513abd566	ReorderEnvironments(ids []string) error; ReorderEnvironments is ReorderCollections for environments.
+-	reorderTable	order.go:28	s	c8a3f743986a	reorderTable(set sqlb.SortSet, orderBy []string, ids []string, mark func(*Changes)) error
+-	Snapshot	project.go:39	s	14f1fe1350cd	Snapshot() (map[string]string, error)
+-	Record	project.go:43	s	143e4b686ed7	Record(file, valueJSON string, now int64) error
+-	Forget	project.go:59	s	2d7ea4b060a4	Forget(file string) error
+-	tx	project.go:75	d	e55919b643b8	tx(fn func(tx *sql.Tx, ch *Changes) error) error; tx runs fn in a transaction and, on commit, adds its reported changes
+-	encodeJSON	project.go:92	s	4e188ae003af	encodeJSON(v any) (string, error)
+-	recordCollection	project.go:104	s	1eac29bb552a	recordCollection(tx *sql.Tx, stem, valueJSON string, ch *Changes) error
+-	forgetCollection	project.go:148	s	e70d7881862f	forgetCollection(tx *sql.Tx, stem string, ch *Changes) error
+-	flatten	project.go:183	d	a2f3347a9553	flatten(items []Item, parentKey string, skippedAt map[string][]int, out *[]flatItem) error; flatten walks valid items; a
+-	syncItems	project.go:230	s	46e9a0e2c284	syncItems(tx *sql.Tx, collectionID, stem string, items []Item, skipped []SkippedItem, ch *Changes) error
+-	upsertItems	project.go:254	s	80976c33bf77	upsertItems(tx *sql.Tx, collectionID, stem string, flat []flatItem, existing map[string]itemRow, ch *Changes) (map[strin
+-	keepSkippedItems	project.go:281	d	730306f32ad5	keepSkippedItems(tx *sql.Tx, d sqlb.Dialect, skipped []SkippedItem, existing map[string]itemRow, kept map[string]bool, c
+-	deleteStaleItems	project.go:304	s	3058cac2f0b0	deleteStaleItems(tx *sql.Tx, d sqlb.Dialect, existing map[string]itemRow, unkeyed []string, kept map[string]bool, ch *Ch
+-	loadItemRows	project.go:330	s	339cf42535f1	loadItemRows(tx *sql.Tx, d sqlb.Dialect, collectionID, stem string) (map[string]itemRow, []string, error)
+-	itemKind	project.go:360	s	ed4c91d94c91	itemKind(f flatItem) string
+-	nullable	project.go:367	s	9c1e2150315b	nullable(s string) any
+-	insertItem	project.go:374	s	622b95c8d199	insertItem(tx *sql.Tx, collectionID, stem, parent string, f flatItem, now int64, ch *Changes) (string, error)
+-	updateItem	project.go:392	s	d56a611730b1	updateItem(tx *sql.Tx, d sqlb.Dialect, old itemRow, parent string, f flatItem, now int64, ch *Changes) error
+-	shedOrigin	project.go:425	s	164baad65ade	shedOrigin(originJSON string, req model.SavedRequest) string
+-	recordEnvironment	project.go:442	s	d143eb82d8d7	recordEnvironment(tx *sql.Tx, stem, valueJSON string, ch *Changes) error
+-	forgetEnvironment	project.go:485	s	ef6f50971f1c	forgetEnvironment(tx *sql.Tx, stem string, ch *Changes) error
+-	reindex	project.go:508	s	408d55732696	reindex(tx *sql.Tx, d sqlb.Dialect, table, key, order string, orderBy ...string) error
+-	secretRef	project.go:523	s	2444f2838c41	secretRef(ref string) string
+-	SecretNameOf	project.go:532	d	7d236b87395c	SecretNameOf(ref string) string; SecretNameOf is the secret name of a variable's `${secret:name}` reference, "" for none
+-	syncVariables	project.go:534	s	340ab296d5fc	syncVariables(tx *sql.Tx, d sqlb.Dialect, scope, ownerID string, vars []Variable, ch *Changes) error
+-	loadVariableRows	project.go:595	s	b42ef099e6db	loadVariableRows(tx *sql.Tx, d sqlb.Dialect, column, ownerID string) (map[string]varRow, []string, error)
+-	updateVariable	project.go:625	s	e2824c7b71af	updateVariable(tx *sql.Tx, d sqlb.Dialect, old varRow, v Variable, value string, secret bool, refArg any, order int, now
+-	boolInt	project.go:650	s	71dc1d35f4bc	boolInt(b bool) int
+-	recordHistory	project.go:657	s	5536f5a3addc	recordHistory(tx *sql.Tx, d sqlb.Dialect, variableID, old string, now int64) error
+-	problem	rules.go:35	s	3d7a54e334e5	problem(path, key string, vars map[string]string) *configfs.Problem
+-	itemKindRule	rules.go:39	s	f295cd8794d7	itemKindRule() configfs.Rule[CollectionFile]
+-	itemUniqueRule	rules.go:70	s	60eb6c4aad41	itemUniqueRule() configfs.Rule[CollectionFile]
+-	varUniqueRule	rules.go:93	s	c8a214d02ec4	varUniqueRule(vars func(T) []Variable) configfs.Rule[T]
+-	varKindRule	rules.go:106	s	ae94c0561a44	varKindRule(vars func(T) []Variable) configfs.Rule[T]
+-	agentRule	rules.go:117	s	b8ef6be2f947	agentRule() configfs.Rule[EnvironmentFile]
+-	agentProblem	rules.go:128	s	8c562ad2896d	agentProblem(i int, v Variable) *configfs.Problem
+-	collectionVars	rules.go:145	s	3ce3f6b154ec	collectionVars(f CollectionFile) []Variable
+-	environmentVars	rules.go:146	s	5df2c00d17e4	environmentVars(f EnvironmentFile) []Variable
+-	withStem	rules.go:149	d	53e86cb4bf54	withStem(ext string, decode configfs.DecodeFunc[T]) configfs.DecodeFunc[T]; withStem refuses a file whose name is not a
+-	collectionElement	rules.go:164	s	b8525e23d31f	collectionElement(path string) (string, bool)
+-	collectionStandIn	rules.go:169	s	8fb2296e3bd8	collectionStandIn(doc any, n int) any
+-	newDecoders	rules.go:203	s	54ce69990025	newDecoders() (decoders, error)
+-	assembleEnvironmentSchema	rules.go:247	d	3b0f92d3b042	assembleEnvironmentSchema() ([]byte, error); assembleEnvironmentSchema writes the palette into the schema, so they canno
+-	pruneSkipped	rules.go:262	d	11c3875502bd	pruneSkipped(f CollectionFile, skipped []configfs.Skipped) CollectionFile; pruneSkipped builds f.Skipped and removes the
+-	itemAt	rules.go:321	d	a76d9535e3cc	itemAt(items []Item, toks []string) *Item; itemAt resolves tokens like [n "items" m] (leading "items" dropped) in a stan
+-	removeAt	rules.go:340	d	4f6c521b9176	removeAt(items []Item, toks []string) []Item; removeAt deletes the item at toks (index, "items", index, ...) and returns
+-	pointerAfter	rules.go:355	s	5baedf9fdecb	pointerAfter(a, b string) bool
+-	subtreeIDs	rules.go:371	s	84df0eefbf7a	subtreeIDs(v any) []string
+-	Status	secrets.go:31	d	6b56414a6f6c	Status() secrets.Status; Status reports whether values can be sealed here.
+-	Put	secrets.go:34	d	1bb2c2768c48	Put(name, value string) error; Put seals value as name.
+-	Delete	secrets.go:39	d	3b5bb266983c	Delete(name string) error; Delete removes name; an absent name is not an error.
+-	Names	secrets.go:48	d	2412a85cf7c0	Names() ([]string, error); Names lists the saved names, never the values.
+-	Reveal	secrets.go:57	d	ce1fb25f73da	Reveal(name string) (string, error); Reveal opens one value; a name that is not set wraps configfs.ErrSecretMissing.
+-	OpenAll	secrets.go:68	d	8dc0f04335a9	OpenAll() (*Opened, error); OpenAll decrypts every Api secret once.
+-	Values	secrets.go:77	d	fd2f345da224	Values() []string; Values lists every readable value, for masking.
+-	Source	secrets.go:86	d	362f7c80a1a8	Source() configfs.SecretSource; Source resolves ${secret:name} from the opened copy.
+-	Snapshot	secrets.go:101	d	1a3450613dec	Snapshot() configfs.SecretSource; Snapshot resolves ${secret:name} for one send: the first reference decrypts every Api
+-	Slug	slug.go:25	d	f25a273b0d5d	Slug(s, fallback string) string; Slug lowercases s into a stem of letters, digits and single dashes, at most maxStem cha
+-	freeName	slug.go:38	d	14c1f75c821c	freeName(base string, taken func(string) bool) string; freeName returns base, or base-2, base-3 ...
+-	StemOf	slug.go:55	d	9571f54cddd2	StemOf(file, ext string) (string, bool); StemOf strips ext from file and reports whether the rest is a valid stem.
+-	SecretName	slug.go:61	d	39049eb772b0	SecretName(owner, variable string) string; SecretName builds a secret name from an owner stem and a variable name, withi
+-	ValidSecretName	slug.go:74	d	cc94d283c471	ValidSecretName(name string) bool; ValidSecretName reports whether name fits the secret name pattern.
+-	New	store.go:48	d	29fd3de13089	New(o Options) (*Store, error); New builds the store; it creates nothing on disk.
+-	Dir	store.go:66	d	cc0c2871012a	Dir() string; Dir is the api folder.
+-	Start	store.go:73	d	904f80bcc897	Start(); Start loads the folder, writes AGENTS.md and watches it; docs or watch failure is logged, never fatal.
+-	Close	store.go:93	d	3d44f8ba9c2a	Close(); Close stops the watch.
+-	Sync	store.go:103	s	1893e2836720	Sync()
+-	emit	store.go:112	s	5cd09027dd04	emit(ch Changes)
+-	syncLocked	store.go:118	s	f99b8ca06b3d	syncLocked() ([]configfs.Entry[CollectionFile], []configfs.Entry[EnvironmentFile])
+-	pruneOrphans	store.go:129	d	6b9fa8a04641	pruneOrphans(ce []configfs.Entry[CollectionFile], ee []configfs.Entry[EnvironmentFile]) error; pruneOrphans drops projec
+-	collectionPrune	store.go:152	s	1a6433970ec0	collectionPrune(ce []configfs.Entry[CollectionFile], ch *Changes) pruneTarget
+-	environmentPrune	store.go:158	s	98217c473cf6	environmentPrune(ee []configfs.Entry[EnvironmentFile], ch *Changes) pruneTarget
+-	pruneTable	store.go:165	d	83e01a6becef	pruneTable(tx *sql.Tx, d sqlb.Dialect, ch *Changes, t pruneTarget) error; pruneTable deletes rows whose stem has no file
+-	orphanIDs	store.go:191	s	e63039444301	orphanIDs(tx *sql.Tx, d sqlb.Dialect, t pruneTarget, present map[string]bool) ([]string, error)
+-	collectionFiles	store.go:212	s	32e87f4c5b1c	collectionFiles(es []configfs.Entry[CollectionFile]) []string
+-	environmentFiles	store.go:220	s	6fb865fe4a2f	environmentFiles(es []configfs.Entry[EnvironmentFile]) []string
+-	problemSig	store.go:229	d	42ab8f4d14cb	problemSig(p *configfs.Problem) string; problemSig is a problem's identity for change detection.
+-	collectionSig	store.go:237	d	f304755e0e37	collectionSig(e configfs.Entry[CollectionFile]) string; collectionSig is problemSig, or skipped items' lines and message
+-	noteProblems	store.go:250	d	25e4ee0db1b4	noteProblems(ce []configfs.Entry[CollectionFile], ee []configfs.Entry[EnvironmentFile]); noteProblems records file probl
+-	warnSkipped	store.go:281	d	1ab2fdfb119c	warnSkipped(file string, skipped []SkippedItem); warnSkipped logs a file's skipped items by count and first line, never
+-	View	store.go:324	s	e440f41580ea	View() (View, error)
+-	problemView	store.go:381	s	c55f428c289c	problemView(p *configfs.Problem) *ProblemView
+-	secretNames	store.go:388	s	0ae7502300a7	secretNames() (saved []string, referenced map[string]bool, err error)
+-	originKey	store.go:414	s	cb38efad2207	originKey(stem, key string) string
+-	setOrigin	store.go:416	s	059c0d0570c3	setOrigin(stem, key, originJSON string)
+-	takeOrigin	store.go:418	s	88e31ea93ee4	takeOrigin(stem, key string) string
+-	Error	store.go:438	s	d8a9cbd320f8	Error() string
+-	Error	store.go:445	s	2510e8b34408	Error() string
+-	fileExists	store.go:454	s	f08ac173dc24	fileExists(dir, name string) bool
+-	locate	store.go:459	s	0cee30503c9b	locate(itemID string) (file, key, collectionID string, err error)
+-	collectionFile	store.go:475	s	602fedd9828a	collectionFile(collectionID string) (string, error)
+-	editCollection	store.go:492	d	691cab05d803	editCollection(file string, fn func(src []byte) ([]byte, error)) error; editCollection applies fn to the file text and s
+-	editLocked	store.go:502	s	73db310b73e6	editLocked(file string, fn func(src []byte) ([]byte, error)) error
+-	noteProblems1	store.go:537	d	31851db9fd34	noteProblems1(file, sig string); noteProblems1 records one file's problem signature after a write.
+-	createFile	store.go:549	d	dc4310052533	createFile(s *Store, f *configfs.Folder[T], ext, base string, render func(stem string) ([]byte, error)) (string, error);
+-	PutSecret	store.go:569	d	2bd243b4bdae	PutSecret(name, value string) error; PutSecret seals value as the secret name.
+-	DeleteSecret	store.go:571	s	f4ee9b4ea3bd	DeleteSecret(name string) error
+-	CreateCollection	store.go:574	d	73164546a959	CreateCollection(name string) (string, error); CreateCollection writes a new empty collection file named after name; ret
+-	CreateEnvironment	store.go:584	s	f12313127370	CreateEnvironment(f EnvironmentFile) (string, error)
+-	collectionIDByStem	store.go:594	s	d5c27a5f6b14	collectionIDByStem(stem string) (string, error)
+-	environmentIDByStem	store.go:601	s	617513406673	environmentIDByStem(stem string) (string, error)
+-	itemIDByKey	store.go:608	s	33e59a3e6812	itemIDByKey(collectionID, key string) (string, error)
+-	rowID	store.go:615	s	c4ed7048c846	rowID(sel *sqlbuilder.SelectBuilder) (string, error)
+-	SaveRequest	store.go:628	d	9480fdef83d4	SaveRequest(itemID, name string, req HTTP, expect *ItemExpect) error; SaveRequest replaces an HTTP item's request and na
+-	SaveGrpcRequest	store.go:635	d	aa163bb0f51e	SaveGrpcRequest(itemID, name string, req GRPC, expect *ItemExpect) error; SaveGrpcRequest is SaveRequest for a gRPC item
+-	saveItem	store.go:641	s	edc89d9f6a76	saveItem(itemID string, expect *ItemExpect, write func(src []byte, key string) ([]byte, error)) error
+-	CreateItem	store.go:670	d	c347b0f5bb94	CreateItem(collectionID, parentItemID string, n NewItem) (string, error); CreateItem appends an item under the collectio
+-	StemOfCollection	store.go:714	d	a4d05f075581	StemOfCollection(collectionID string) (string, error); StemOfCollection returns the file stem of a collection row.
+-	EditVariables	variables_edit.go:70	d	af4c53721026	EditVariables(edits []VariableEdit) error; EditVariables applies edits as YAML node edits per file in order, keeping com
+-	editVariablesLocked	variables_edit.go:123	s	f7fe563bf688	editVariablesLocked(n int, next func(i int, run *editRun) (kind, file string, out []byte, err error)) error
+-	seal	variables_edit.go:194	s	0db0741e23c2	seal(puts []secretPut) error
+-	undo	variables_edit.go:217	s	558d621783a4	undo(saved []pendingWrite, hashes []string)
+-	readLocked	variables_edit.go:240	s	6a9ad5e4a994	readLocked(kind, file string) ([]byte, string, error)
+-	releaseUnused	variables_edit.go:247	s	6cc06810573c	releaseUnused() error
+-	applyFile	variables_edit.go:266	d	ad542801f13b	applyFile(kind, file string, key OwnerKey, edits []VariableEdit) ([]byte, error); applyFile applies one file's edits and
+-	variablesSeq	variables_edit.go:325	s	f1478b20512b	variablesSeq(root *yaml.Node, create bool) *yaml.Node
+-	findVariable	variables_edit.go:347	s	b829c30cbbb9	findVariable(seq *yaml.Node, name string) (*yaml.Node, int)
+-	removeKey	variables_edit.go:362	s	626202fff4ba	removeKey(m *yaml.Node, key string)
+-	setValueKey	variables_edit.go:371	s	85d4fe45a9ab	setValueKey(m *yaml.Node, key string, v any) error
+-	scalarOf	variables_edit.go:385	s	e48eec8f5667	scalarOf(m *yaml.Node, key string) string
+-	newSecretName	variables_edit.go:392	s	edc46d899dc8	newSecretName(stem, variable string) string
+-	put	variables_edit.go:398	s	06167c58219b	put(name, value string)
+-	invalidEdit	variables_edit.go:402	s	6c9567982aac	invalidEdit(format string, args ...any) error
+-	applyOne	variables_edit.go:406	s	4722039070ad	applyOne(root *yaml.Node, stem, kind string, e VariableEdit) error
+-	opLock	variables_edit.go:452	s	fca9808586d2	opLock(v *yaml.Node, stem string, e VariableEdit) error
+-	opUnlock	variables_edit.go:468	s	13ac06b1e516	opUnlock(v *yaml.Node, e VariableEdit) error
+-	opDescribe	variables_edit.go:495	s	abb19e8cc4ed	opDescribe(v *yaml.Node, e VariableEdit) error
+-	opShare	variables_edit.go:506	s	9b2c15601cc4	opShare(v *yaml.Node, kind string, e VariableEdit) error
+-	opSetExisting	variables_edit.go:530	s	0a4c20095a93	opSetExisting(v *yaml.Node, e VariableEdit) error
+-	opSet	variables_edit.go:555	s	8f815e28f3a8	opSet(seq, v *yaml.Node, stem string, e VariableEdit) error
+-	UnsetSecrets	variables_edit.go:586	s	39b7283ef8fa	UnsetSecrets(file string) ([]string, error)

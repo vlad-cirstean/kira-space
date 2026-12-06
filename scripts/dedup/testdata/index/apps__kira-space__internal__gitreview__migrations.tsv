@@ -1,0 +1,5 @@
+# dir apps/kira-space/internal/gitreview/migrations
+#f 0008_p557_baseline.sql da1bf32c4f26
+#f embed.go 80351283631b
+-	0008_p557_baseline.sql	0008_p557_baseline.sql:1	s	e12fdfa2344d	sql-file 0008_p557_baseline.sql
+-	All	embed.go:18	d	205d866b529f	All() ([]sqlitex.Migration, error); All returns every migration in ascending version order.

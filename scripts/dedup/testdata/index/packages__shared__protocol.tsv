@@ -1,0 +1,57 @@
+# dir packages/shared/protocol
+#f dataOps.ts eef37de18df7
+#f events.ts 55980c4bde4b
+#f frame.ts 048564cd1939
+#f page.ts 111940a8d3fe
+#f port.ts 41bb4d093229
+-	decodeChunk	frame.ts:29	d	54564b5e0fe0	decodeChunk(c: wire.Chunk): TextColumnChunk; Every frame comes through decodeFrame, which checks the "KIF1" identifier a
+-	copyChunk	frame.ts:45	d	2ae965ffba7d	copyChunk(c: TextColumnChunk): TextColumnChunk; decodeChunk's arrays are zero-copy views over the whole frame's ArrayBuf
+-	copyPageBuffers	frame.ts:55	s	bfec955182a8	copyPageBuffers(page: Page): Page
+-	decodeColumns	frame.ts:75	s	43a8ff948cd9	decodeColumns( keys: readonly K[], raw: Record<K, wire.Chunk | null>, label: string, ): Record<K, TextColumnChunk>
+-	decodeColumnDescriptor	frame.ts:89	s	4a6f105d10e0	decodeColumnDescriptor(c: wire.ColumnDescriptor): ColumnDescriptor
+-	decodePosition	frame.ts:105	s	48265b9e28ee	decodePosition(p: wire.PagePosition): PagePosition
+-	decodeTypeClass	frame.ts:117	s	c3a1d0400281	decodeTypeClass(t: wire.TypeClass): TypeClass
+-	decodeStrategy	frame.ts:138	s	9155b063e751	decodeStrategy(s: wire.Strategy): PagePosition['strategy']
+-	decodeRedisType	frame.ts:155	s	6372bd8ac6ed	decodeRedisType(t: wire.RedisType): KeyValuePage['redisType']
+-	decodeSource	frame.ts:176	s	b1ddc2db6829	decodeSource(s: wire.Source): ReadResponse['source']
+-	decodeTabularPage	frame.ts:187	s	f364db157dc3	decodeTabularPage(t: wire.TabularPage): TabularPage
+-	decodeDocumentPage	frame.ts:214	s	5963e37ef912	decodeDocumentPage(d: wire.DocumentPage): DocumentPage
+-	decodeKeyValuePage	frame.ts:233	s	116b3ace59f4	decodeKeyValuePage(k: wire.KeyValuePage): KeyValuePage
+-	decodeStreamPage	frame.ts:255	s	6cf435ca1434	decodeStreamPage(s: wire.StreamPage): StreamPage
+-	decodePage	frame.ts:285	s	79008cf87298	decodePage(p: wire.Page): Page
+-	decodeExecuteResponse	frame.ts:313	s	da4e2ddbd340	decodeExecuteResponse(frame: wire.Frame): ExecuteResponse
+-	decodePayload	frame.ts:333	s	e17afb10c650	decodePayload(frame: wire.Frame): unknown
+-	decodeFrame	frame.ts:421	s	2cc84ac85a55	decodeFrame(bytes: Uint8Array): PortResponse | PortEvent
+-	unpagedPosition	page.ts:50	s	05e173bec3bd	unpagedPosition(rowCount: number): PagePosition
+-	bitsetBytes	page.ts:139	d	e5fe5f1ecdc1	bitsetBytes(rowCount: number): number; 5 GiB
+-	binarySearch	page.ts:143	s	b9d1e810742d	binarySearch(sorted: Uint32Array, target: number): number
+-	truncateUtf8ToBoundary	page.ts:156	s	eb9eaa2a8afd	truncateUtf8ToBoundary( bytes: Uint8Array<ArrayBuffer>, maxBytes: number, ): Uint8Array<ArrayBuffer>
+-	isNull	page.ts:167	s	dcab1cf846eb	isNull(chunk: TextColumnChunk, row: number): boolean
+-	cellText	page.ts:171	s	a77121350fd3	cellText(chunk: TextColumnChunk, row: number, decoder: TextDecoder): string
+-	cellPrefixText	page.ts:179	d	f13d88fdfde9	cellPrefixText( chunk: TextColumnChunk, row: number, decoder: TextDecoder, maxBytes: number, ): string; At most `maxByte
+-	cellByteLength	page.ts:193	d	0e98686cc8b6	cellByteLength(chunk: TextColumnChunk, row: number): number; Equals `new TextEncoder().encode(cellText(chunk, row, decod
+-	isTruncated	page.ts:197	s	c9bf8c78c9a8	isTruncated(chunk: TextColumnChunk, row: number): boolean
+-	isBinary	page.ts:201	s	73f451748ed2	isBinary(chunk: TextColumnChunk, row: number): boolean
+-	chunkByteSize	page.ts:205	s	ba62adb5d35c	chunkByteSize(chunk: TextColumnChunk): number
+-	pageByteSize	page.ts:218	s	751ec999218b	pageByteSize(page: TabularPage): number
+-	pageChunks	page.ts:233	d	d8032fda5f53	pageChunks(page: Page): TextColumnChunk[]; Every TextColumnChunk a page carries, for the retention probe's frame-buffer
+-	ColumnScratch	page.ts:250	d	abc2d61ef0fd	Accumulates rows into growable scratch; copies to exactly-sized buffers only at `finish()` (a view over an oversized buf
+-	grow	page.ts:257	s	df17debbd840	grow(extra: number): void
+-	appendValue	page.ts:266	s	32a71af72d11	appendValue( value: string | null, row: number, encoder: TextEncoder, maxBytes: number = MAX_CELL_BYTES, ): boolean
+-	finish	page.ts:292	s	a3c1fce3dab8	finish(rowCount: number, reversed: boolean): TextColumnChunk
+-	appendRow	page.ts:316	s	309765a97191	appendRow(values: readonly (string | null)[]): void
+-	reverse	page.ts:318	d	5488f7ca62f4	reverse(): void; Reverses accumulated rows before finishing; used by a keyset 'before' page.
+-	finish	page.ts:319	s	1d394deea045	finish(position: PagePosition): TabularPage
+-	createTabularPageBuilder	page.ts:322	s	1597930516f6	createTabularPageBuilder(columns: ColumnDescriptor[]): TabularPageBuilder
+-	createColumnarBuilder	page.ts:365	d	efe40e03db61	createColumnarBuilder(keys: readonly K[], maxBytes: (key: K) => number); The Document/KeyValue/Stream builders differ on
+-	push	page.ts:396	d	d836ee67e5a6	push(id: string, body: string): void; `id`/`body` are each pre-serialized EJSON text (caller owns EJSON.stringify).
+-	finish	page.ts:397	s	067346e58eec	finish(position: PagePosition): DocumentPage
+-	createDocumentPageBuilder	page.ts:400	s	c4655e3f8815	createDocumentPageBuilder(opts?: { singleRow?: boolean }): DocumentPageBuilder
+-	push	page.ts:424	s	3a3b395687c4	push(field: string, value: string): void
+-	finish	page.ts:425	s	feb567332ba8	finish(position: PagePosition): KeyValuePage
+-	createKeyValuePageBuilder	page.ts:428	s	c904688e41a4	createKeyValuePageBuilder(opts: { redisType: KeyValuePage['redisType']; ttlMs: number | null; memoryBytes: number | null
+-	push	page.ts:462	s	a8c940202c01	push(row: { key: string | null; headers: string; attrs: string; timestamp: string | null; body: string | null; }): void
+-	finish	page.ts:469	s	fb273898126b	finish(position: PagePosition): StreamPage
+-	createStreamPageBuilder	page.ts:472	s	87a3842b2253	createStreamPageBuilder(opts: { visibilityTimeoutSeconds: number | null; maxReceiveCount?: number | null; }): StreamPage
+-	assertChunkStructure	page.ts:511	s	598e6172d87f	assertChunkStructure(chunk: TextColumnChunk, rowCount: number, label: string): void
+-	assertPageStructure	page.ts:532	s	7820499c9ae7	assertPageStructure(page: Page): void

@@ -1,0 +1,134 @@
+# dir internal/agentsandbox
+#f denials.go 302e1d148ddf
+#f enforce.go ea2db13c0c82
+#f enforce_darwin_test.go 0281a87058c5
+#f enforcer.go e0f60a3e8d6d
+#f launch.go 01cfec274dc7
+#f launch_test.go 916b3649451c
+#f policy.go 6803bd0e5aea
+#f policy_test.go b7f79fef7141
+#f ppid_darwin.go 93decb537c0f
+#f ppid_other.go 69284c82f70d
+#f profile.go 69b6e9cbbc5c
+#f profile_test.go 53becc3d8628
+#f proxy.go e4969683271f
+#f proxy_test.go 5b20c2cb7443
+#f runtime.go bf4e9c5e47d4
+#f watcher.go 76de81aebf90
+#f watcher_test.go f7a32baf34b6
+#f writeprotected_test.go c285662daf4d
+-	Add	denials.go:18	d	1393d58feef0	Add(d Denial) (fresh bool); Add records d and reports whether it is a new distinct denial kept in the list.
+-	Snapshot	denials.go:29	s	170965ef34ef	Snapshot() ([]Denial, int)
+-	First	denials.go:35	s	9b046bd9b842	First() (Denial, bool)
+-	BlockedReason	denials.go:45	d	d576843650d8	BlockedReason(reason string) string; BlockedReason prefixes reason with the first denial, unless reason already names it
+-	osGetenv	enforce.go:16	s	dcfc074b6bb9	osGetenv(k string) string
+-	Prepare	enforce.go:20	d	6af4b58ed631	Prepare(p Policy, rt Runtime) (Prepared, error); Prepare renders the profile and on darwin writes it and checks it compi
+-	prepare	enforce.go:28	s	fbc1b8c8202a	prepare(p Policy, rt Runtime) (Prepared, error)
+-	gitIn	enforce_darwin_test.go:23	s	526a0187db5c	gitIn(t *testing.T, dir string, args ...string)
+-	newEnforceEnv	enforce_darwin_test.go:32	s	7a184fb284c1	newEnforceEnv(t *testing.T) *enforceEnv
+-	sh	enforce_darwin_test.go:63	d	a3a3a7f00a8d	sh(t *testing.T, script string) (string, error); sh runs script under the profile and returns its combined output and ex
+-	mustPass	enforce_darwin_test.go:74	s	678c6db4772e	mustPass(t *testing.T, script string)
+-	mustDeny	enforce_darwin_test.go:81	s	b5375ecd96a6	mustDeny(t *testing.T, script string)
+-	TestEnforceWriteAccess	enforce_darwin_test.go:88	s	c13a234df0ff	TestEnforceWriteAccess(t *testing.T)
+-	TestEnforceReadAccess	enforce_darwin_test.go:114	s	305c691bc67b	TestEnforceReadAccess(t *testing.T)
+-	TestEnforceNetworkOff	enforce_darwin_test.go:123	s	02a89e29713a	TestEnforceNetworkOff(t *testing.T)
+-	TestEnforceWatcher	enforce_darwin_test.go:145	s	f356699007ce	TestEnforceWatcher(t *testing.T)
+-	NotEnforcedText	enforcer.go:16	s	843754134de8	NotEnforcedText(a Namer) string
+-	NotEnforcedScriptText	enforcer.go:23	s	db6d0a80832f	NotEnforcedScriptText() string
+-	Label	enforcer.go:29	s	d493da8cb322	Label() string
+-	Support	enforcer.go:47	s	9a21691d6967	Support() Support
+-	Prepare	enforcer.go:48	s	8a005628c075	Prepare(p Policy, rt Runtime) (Prepared, error)
+-	Watch	enforcer.go:50	s	0b469b44f0f2	Watch(pid int, runID string, on func(Denial)) (stop func())
+-	Release	enforcer.go:53	s	c9b78fa88d9b	Release(runID string)
+-	System	enforcer.go:56	s	b4020d8e1c51	System() Enforcer
+-	newSystem	enforcer.go:71	s	c30ad3b0154f	newSystem(goos string) *system
+-	Support	enforcer.go:78	s	3fe7157d61b3	Support() Support
+-	Watch	enforcer.go:85	s	1a0343227ead	Watch(pid int, runID string, on func(Denial)) func()
+-	Release	enforcer.go:98	s	5390a40596a5	Release(runID string)
+-	proxyURL	enforcer.go:100	s	90d9e8d891f2	proxyURL(runID string, agent harness.Sandboxed) (string, error)
+-	newHub	enforcer.go:129	s	86c11c0594e3	newHub() *hub
+-	add	enforcer.go:131	s	6fd8bee2feec	add(runID string, on func(Denial)) func()
+-	emit	enforcer.go:144	d	2162a4b4581a	emit(runID string, d Denial) bool; Denial.Count is how often (op, target) occurred so far, so the consumer keeps the fir
+-	release	enforcer.go:164	s	acf0f5a739bd	release(runID string)
+-	Flags	launch.go:12	d	724c4d2b0cd6	Flags(p Policy, agent harness.Sandboxed) (addDirs, disallowed []string); Flags are the permission flags backing the prof
+-	Env	launch.go:25	d	f0b6a4618139	Env(p Policy, rt Runtime, proxyURL string) []string; Env is the sandboxed run's environment overrides.
+-	MergeEnv	launch.go:53	d	7ee1d784073d	MergeEnv(environ, overrides []string) []string; MergeEnv appends overrides to environ, dropping what they replace and th
+-	ExecArgv	launch.go:71	d	c2eb91b70299	ExecArgv(e *harness.SandboxExec) []string; ExecArgv is the argv prefix running a command under e's profile: the sandbox
+-	SandboxNeeds	launch_test.go:12	s	edc598e30d55	SandboxNeeds(string, string) harness.SandboxNeeds
+-	APIHosts	launch_test.go:14	s	53ff048652a6	APIHosts(func(string) string) (exact, suffixes []string)
+-	SandboxDenies	launch_test.go:16	s	a152da69be2f	SandboxDenies(readOnly bool, _ []string, _ bool) []string
+-	TestFlagsReadAccessTaskFolder	launch_test.go:23	d	e09a49d93fec	TestFlagsReadAccessTaskFolder(t *testing.T); A read run with an allowed folder (the task folder) must not get the blanke
+-	Linked	policy.go:58	s	c0bde1095dd9	Linked() bool
+-	ExpandHome	policy.go:97	s	c95bb734c377	ExpandHome(p, home string) (string, error)
+-	ResolvePolicy	policy.go:111	d	59b4c216d755	ResolvePolicy(in Input, rt Runtime) (Policy, []string, error); ResolvePolicy expands "~/", canonicalizes with EvalSymlin
+-	resolveDenyWrite	policy.go:197	d	4c995a38ee10	resolveDenyWrite(files []string, home string) ([]string, error); resolveDenyWrite canonicalizes the folder of each file;
+-	newGuard	policy.go:217	s	7883ed59bf86	newGuard(rt Runtime) guard
+-	covers	policy.go:236	s	d2c646741602	covers(path string) bool
+-	extraPaths	policy.go:252	d	f00bb8195128	extraPaths(real func(string) (string, error), list []string, g guard) ([]string, []string, error); extraPaths canonicali
+-	realAll	policy.go:269	d	606766279630	realAll(real func(string) (string, error), list []string) ([]string, error); realAll canonicalizes worktree paths, dropp
+-	ensureDirs	policy.go:281	s	053d6e81335e	ensureDirs(in Input, p *Policy) error
+-	probeAll	policy.go:302	s	f9ec1b5ee076	probeAll(dirs []string) ([]GitLayout, error)
+-	appendUnique	policy.go:316	s	26db67cba655	appendUnique(list []string, add ...string) []string
+-	ProbeGit	policy.go:334	d	772521fdf3e1	ProbeGit(worktree string) (GitLayout, bool, error); ProbeGit reads a worktree's .git: a file points at the linked gitdir
+-	TestResolvePolicy	policy_test.go:11	s	9b7e8473a009	TestResolvePolicy(t *testing.T)
+-	TestResolvePolicyRejectsProtectedPaths	policy_test.go:59	s	44a6c0054722	TestResolvePolicyRejectsProtectedPaths(t *testing.T)
+-	mustMkdir	policy_test.go:94	s	cd8446ee2398	mustMkdir(t *testing.T, dirs ...string)
+-	mustWrite	policy_test.go:103	s	3dd29fca195c	mustWrite(t *testing.T, path, body string)
+-	parentPID	ppid_darwin.go:7	s	ef956e2c9c5f	parentPID(pid int) (int, bool)
+-	parentPID	ppid_other.go:5	s	fd93fabae9ee	parentPID(int) (int, bool)
+-	Profile	profile.go:26	d	3ef5d1771759	Profile(p Policy, rt Runtime) string; Profile renders the Seatbelt profile for p; later rules win, so sections run from
+-	agentConfig	profile.go:132	s	6cc274f6af0b	agentConfig(n harness.SandboxNeeds) []string
+-	protectWrites	profile.go:143	s	d16a2050b9a0	protectWrites(b *sbpl, rt Runtime)
+-	gitRules	profile.go:164	d	dcc57db63d53	gitRules(b *sbpl, p Policy); gitRules emits the minimal git write set per worktree, protections last so no allow path re
+-	linkedProtected	profile.go:222	d	5b77d3afaf25	linkedProtected() []string; linkedProtected are the files of a linked worktree the profile denies writes to: the pointer
+-	WriteProtected	profile.go:229	d	bd6d9672be93	WriteProtected(path string) bool; WriteProtected reports whether the profile bars writing path (the common git dir, a li
+-	ownRef	profile.go:238	d	d3e82fd19e34	ownRef(b *sbpl, common, branch string); ownRef lets the run advance its own branch: the loose ref, its lock and reflog,
+-	containsPath	profile.go:254	s	ad4e44385de7	containsPath(list []string, p string) bool
+-	under	profile.go:263	s	53c9a7b68cba	under(p, root string) bool
+-	dedupe	profile.go:265	s	9442b9374fa8	dedupe(list []string) []string
+-	joinInts	profile.go:267	s	dc853e72d68f	joinInts(v []int) string
+-	line	profile.go:277	s	809f62854de1	line(s string)
+-	section	profile.go:279	s	388168822e21	section(name string)
+-	rule	profile.go:281	s	8f9dc2dc5c71	rule(verb, op string, filters ...string)
+-	q	profile.go:292	s	268449e94807	q(s string) string
+-	sub	profile.go:297	s	d8a6c54f1b60	sub(p string) string
+-	lit	profile.go:298	s	17a518a709d4	lit(p string) string
+-	rx	profile.go:299	s	7f8d69447fe5	rx(re string) string
+-	gname	profile.go:300	s	ead50737e228	gname(n string) string
+-	gprefix	profile.go:301	s	13042ef521fd	gprefix(n string) string
+-	subs	profile.go:305	s	80c708517957	subs(paths []string) []string
+-	testRuntime	profile_test.go:17	d	0c996e385555	testRuntime(home string) Runtime; testRuntime is a Claude runtime on home with no resolved binary.
+-	fakeRuntime	profile_test.go:22	s	f903669c6e29	fakeRuntime() Runtime
+-	linked	profile_test.go:42	s	058020dac97f	linked(wt, name string) GitLayout
+-	basePolicy	profile_test.go:46	s	0acd1140a31e	basePolicy() Policy
+-	TestProfileGolden	profile_test.go:55	s	015f38e7b73a	TestProfileGolden(t *testing.T)
+-	TestProfileAllowsMCPConfigs	profile_test.go:142	d	f99137f20228	TestProfileAllowsMCPConfigs(t *testing.T); Every --mcp-config file a run gets must be readable inside its sandbox.
+-	HostAllowlist	proxy.go:22	s	4e16716f3229	HostAllowlist(exact, suffixes []string) Allowlist
+-	StartProxy	proxy.go:52	d	e70adefdd680	StartProxy(h *hub) (*Proxy, error); StartProxy listens on a loopback port, upstream being Kira's own HTTPS_PROXY when se
+-	Port	proxy.go:94	s	bd92dd3e15ae	Port() int
+-	Register	proxy.go:104	d	2dcb2dbaafbe	Register(runID string, allow Allowlist) string; Register gives a run its own proxy URL; the token attributes refusals to
+-	runFor	proxy.go:114	s	0021295f7bd8	runFor(header string) (proxyRun, bool)
+-	release	proxy.go:137	s	5e02458d837b	release(runID string)
+-	TestProxyRefusals	proxy_test.go:16	s	46b7281e5f51	TestProxyRefusals(t *testing.T)
+-	basic	proxy_test.go:74	s	fb3d3d2ee716	basic(s string) string
+-	DiscoverRuntime	runtime.go:40	d	e2f8f251a9cf	DiscoverRuntime(_ context.Context, p harness.Provider, bin string) Runtime; The probe is detached from the caller's cont
+-	ShellRuntime	runtime.go:60	d	3241545749d8	ShellRuntime(context.Context) Runtime; ShellRuntime is a sandboxed script's runtime: no agent, only the machine's own pa
+-	discover	runtime.go:78	s	c3bb30d6eff2	discover(ctx context.Context, p harness.Provider, bin string) (Runtime, bool)
+-	realPath	runtime.go:104	s	730cc6535f38	realPath(p string) string
+-	shellPathPrefixes	runtime.go:112	d	c5b74934ab38	shellPathPrefixes(ctx context.Context, home string) ([]string, bool); shellPathPrefixes reports ok=false when the probe
+-	PathPrefixes	runtime.go:129	d	54d8f125ba5e	PathPrefixes(pathVar, home string) []string; PathPrefixes keeps each PATH entry under home as its parent (the toolchain
+-	getconf	runtime.go:148	s	1209d2f9fc20	getconf(ctx context.Context, name string) string
+-	parseDenial	watcher.go:27	d	35ba67d5443d	parseDenial(line string) (pid int, d Denial, ok bool); parseDenial reads one ndjson line of `log stream`.
+-	newWatcher	watcher.go:56	s	b343c4ff0447	newWatcher(h *hub) *watcher
+-	startLogStream	watcher.go:60	s	5e491a51dead	startLogStream(ctx context.Context) (io.ReadCloser, func() error, error)
+-	watch	watcher.go:72	s	6ed612740120	watch(pid int, runID string) func()
+-	stopIfIdle	watcher.go:96	s	c5fa34dd11a8	stopIfIdle()
+-	loop	watcher.go:106	s	6b23be052cae	loop(ctx context.Context)
+-	giveUp	watcher.go:141	d	48822d8548d7	giveUp(ctx context.Context); giveUp clears the loop's cancel so the next watch starts a new loop.
+-	dispatch	watcher.go:150	s	b02a9f953ceb	dispatch(line string)
+-	attribute	watcher.go:163	d	1a94455c54da	attribute(pid int, process string) (string, bool); attribute finds the run owning pid by walking its parents up to a wat
+-	walk	watcher.go:176	s	ae7eec910001	walk(pid int, process string) (string, bool)
+-	TestAttributeVanishedProcess	watcher_test.go:14	s	e29a47f6b060	TestAttributeVanishedProcess(t *testing.T)
+-	TestLoopRestartsAfterGiveUp	watcher_test.go:30	s	8e97acd69be4	TestLoopRestartsAfterGiveUp(t *testing.T)
+-	TestLoopResetsFailuresAfterHealthyStream	watcher_test.go:66	s	6af90a4587d2	TestLoopResetsFailuresAfterHealthyStream(t *testing.T)
+-	TestGitLayoutWriteProtected	writeprotected_test.go:7	d	61331ab79027	TestGitLayoutWriteProtected(t *testing.T); WriteProtected is the exec layer's view of the profile's git rules: the commo

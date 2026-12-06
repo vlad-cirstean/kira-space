@@ -1,0 +1,65 @@
+# dir apps/kira-space/frontend/src/studio/views/shared/keyvalue
+#f KeyValueAddPopover.vue 9b24feee94fd
+#f KeyValueEditPopover.vue 41b8df6721e0
+#f KeyValuePane.vue 9d137aca64a9
+#f KeyValueRowsTable.vue 201fdc98ba2e
+#f KeyValueToolbar.vue be3361f844ab
+#f host.ts 18b2991cb302
+#f menu.ts a91666381cff
+#f mutations.ts 229bbb444175
+#f page.ts e32505ecc21c
+#f search.ts f1aa6cf3b124
+#f state.ts b717a26e3c40
+#f useKeyValueActions.ts 7e92e12e320e
+#f useKeyValueGate.ts 273123f6fe0d
+-	KeyValueAddPopover	KeyValueAddPopover.vue:1	s	f8ec829fe3f2	component KeyValueAddPopover
+-	onOpen	KeyValueAddPopover.vue:48	s	48fb54df302b	onOpen(): Promise<void>
+-	onSave	KeyValueAddPopover.vue:62	s	8e0f0fae9b6a	onSave(): Promise<void>
+-	KeyValueEditPopover	KeyValueEditPopover.vue:1	s	14a522b53d23	component KeyValueEditPopover
+-	openWith	KeyValueEditPopover.vue:40	s	9676b416e435	openWith(value: string): void
+-	onOpen	KeyValueEditPopover.vue:47	s	45d79aabfa63	onOpen(): void
+-	onSave	KeyValueEditPopover.vue:53	s	c80397e3a9ed	onSave(): Promise<void>
+-	KeyValuePane	KeyValuePane.vue:1	s	29981751ed06	component KeyValuePane
+-	onReconnectAndLoad	KeyValuePane.vue:54	s	39eceed97f9f	onReconnectAndLoad(): Promise<boolean>
+-	rowMenuFor	KeyValuePane.vue:89	s	50d5d80b6a83	rowMenuFor(field: string, value: string)
+-	onRefresh	KeyValuePane.vue:110	s	40c48c7eb594	onRefresh(): void
+-	onToggleSearch	KeyValuePane.vue:115	s	84bb2f4e50da	onToggleSearch(): void
+-	KeyValueRowsTable	KeyValueRowsTable.vue:1	s	824a5c0adae1	component KeyValueRowsTable
+-	onRowClickFromEvent	KeyValueRowsTable.vue:84	d	64fd5b8460c0	onRowClickFromEvent(e: MouseEvent): void; Stable module-scope handlers: a v-for-scoped closure defeats Vue's handler cac
+-	onRowKeydownFromEvent	KeyValueRowsTable.vue:89	d	c445102eb67c	onRowKeydownFromEvent(e: KeyboardEvent): void; The list navigation claims Enter and the arrows; Space mirrors a single c
+-	onRowContextMenuFromEvent	KeyValueRowsTable.vue:95	s	02b691cd6bef	onRowContextMenuFromEvent(e: MouseEvent): void
+-	onGoToMatch	KeyValueRowsTable.vue:104	s	8b173b73ab41	onGoToMatch(match: Match): void
+-	isSearchMatch	KeyValueRowsTable.vue:120	s	f1d743b4b893	isSearchMatch(row: number, col: 'field' | 'value'): boolean
+-	isCurrentSearchMatch	KeyValueRowsTable.vue:123	s	d5afb54a2284	isCurrentSearchMatch(row: number, col: 'field' | 'value'): boolean
+-	cellClass	KeyValueRowsTable.vue:127	s	8a2092e4bb78	cellClass(row: number, col: 'field' | 'value')
+-	KeyValueToolbar	KeyValueToolbar.vue:1	s	9239b3f4795c	component KeyValueToolbar
+-	patch	host.ts:13	s	8681d03eb309	patch(p: { pageIndex?: number; pageSize?: PageSize }): void
+-	registerKeyValueHost	host.ts:18	s	742567d56578	registerKeyValueHost(viewKey: string, host: () => KeyValueHost | null): void
+-	unregisterKeyValueHost	host.ts:22	s	a9ee25ff2c70	unregisterKeyValueHost(viewKey: string): void
+-	resolveTabHost	host.ts:28	d	6f2187fa0eeb	resolveTabHost(viewKey: string): KeyValueHost | null; Tab-backed fallback: a viewKey resolving to a real KeyValueTabReco
+-	keyValueHost	host.ts:42	s	d62ef2e9ff08	keyValueHost(viewKey: string): KeyValueHost | null
+-	rowMenu	menu.ts:9	d	9f051a5a77dc	rowMenu(opts: { field: string; value: string; redisType: KeyValuePage['redisType']; canUpdate: boolean; canDelete: boole
+-	saveValueEdit	mutations.ts:29	d	53a5604eac5a	saveValueEdit( viewKey: string, keyName: string, newValue: string, etag?: string, ): Promise<boolean>; False when the us
+-	confirmAclReset	mutations.ts:46	s	8c3aa44c4e17	confirmAclReset(detail: string): Promise<boolean>
+-	deleteKey	mutations.ts:55	s	0578ab777e6f	deleteKey(viewKey: string, keyName: string): Promise<void>
+-	addKey	mutations.ts:65	d	fbe337672d64	addKey( viewKey: string, newKeyName: string, initialValue: string, ): Promise<void>; String keys only.
+-	keyValueRow	page.ts:19	s	6867b0a94359	keyValueRow(tabId: string, row: number): KeyValueRow | null
+-	runSearch	search.ts:15	d	70458a36bbd7	runSearch(tabId, q, onProgress); Searches the loaded page only, never the server.
+-	defaultRuntime	state.ts:30	s	814c5effd577	defaultRuntime(): KeyValueViewRuntime
+-	useKeyValueViewStore	state.ts:39	s	2117da54714f	useKeyValueViewStore= defineStore('keyValueView', () => { const { runtime, ensureRuntime, setActionError, toggleSearchOp
+-	load	state.ts:51	d	07f8469d2e9f	load( viewKey: string, cursor?: PageCursor, revertPageIndexOnFailure?: number, ): Promise<void>; `revertPageIndexOnFailu
+-	reload	state.ts:108	s	96bc81cfadd3	reload(viewKey: string): Promise<void>
+-	runCount	state.ts:115	s	128bafe96f9c	runCount(viewKey: string): Promise<void>
+-	setPageSize	state.ts:135	d	b3339e94111c	setPageSize(viewKey: string, pageSize: PageSize): Promise<void>; Resets to page one and drops cursor tokens held for the
+-	isStale	state.ts:142	d	18307c151c56	isStale(viewKey: string): boolean; Stale: connection gone or read under another session; a preview pane is also stale wh
+-	hasPageFor	state.ts:154	d	0c191ab43e8f	hasPageFor(viewKey: string, path: string): boolean; The held page already shows `path` and is not stale, so a remount ne
+-	useKeyValueActions	useKeyValueActions.ts:15	s	0646ed056384	useKeyValueActions( viewKey: () => string, gate: ReturnType<typeof useKeyValueGate>, )
+-	openedETag	useKeyValueActions.ts:34	d	a7eae2791714	openedETag(): string | undefined; The object page lists its ETag as a row: the version the draft was edited against.
+-	saveObjectEdit	useKeyValueActions.ts:54	s	f98ca30e3d93	saveObjectEdit(): Promise<void>
+-	selectRow	useKeyValueActions.ts:60	d	3bd41190be15	selectRow(i: number): void; The cell editor previews any clicked row read-only; only the S3 Body row stages an edit.
+-	editObjectBody	useKeyValueActions.ts:106	s	86852aa2132b	editObjectBody(): void
+-	onDeleteKey	useKeyValueActions.ts:113	d	af8fc0037803	onDeleteKey(): Promise<void>; S3 delete rides objectStore.deleteObject: it needs the whole object path.
+-	onDownload	useKeyValueActions.ts:157	d	92add2f9003c	onDownload(): Promise<void>; A read: gated only on caps.fileTransfer, never read-only.
+-	onUpload	useKeyValueActions.ts:163	s	a3f3e8fc4a27	onUpload(): void
+-	useKeyValueGate	useKeyValueGate.ts:17	s	239243325025	useKeyValueGate(viewKey: () => string)
+-	rowAt	useKeyValueGate.ts:59	s	4f3f7b291b34	rowAt(i: number)

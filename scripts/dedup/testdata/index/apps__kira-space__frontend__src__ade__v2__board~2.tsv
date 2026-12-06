@@ -1,0 +1,13 @@
+# dir apps/kira-space/frontend/src/ade/v2/board
+#f workflowLayout.ts 681101485069
+-	spineIds	workflowLayout.ts:28	d	57d042e0afc8	spineIds(steps: readonly WorkflowStep[]): Set<string>; Main success path: from the start step, each step's first `ok` fo
+-	loopLanes	workflowLayout.ts:43	d	b20cc26a61b9	loopLanes( loops: readonly GraphEdge[], rowOf: (nodeId: string) => number, ): { lanes: Map<string, number>; count: numbe
+-	span	workflowLayout.ts:47	s	6aeadd3208be	span(e: GraphEdge): [number, number]
+-	snapSpine	workflowLayout.ts:70	d	25dc59a767bc	snapSpine( node: (id: string) => Point, ids: readonly string[], spine: ReadonlySet<string>, waypoints: Point[], ): void;
+-	layer	workflowLayout.ts:83	s	c2679d5fbf85	layer(y: number): { items: Item[]; pin?: Item }
+-	gap	workflowLayout.ts:97	s	ca6edd874795	gap(a: Item, b: Item): number
+-	layoutWorkflow	workflowLayout.ts:125	d	5b2d1c34c5ba	layoutWorkflow(wf: Workflow): Graph; Steps ranked top to bottom, main path on one column, loop edges in a left gutter; o
+-	route	workflowLayout.ts:149	s	219a330fa89e	route(e: GraphEdge): Point[]
+-	centre	workflowLayout.ts:164	s	8dfbf4932277	centre(id: string): Point
+-	rowOf	workflowLayout.ts:172	s	04c77b7a97ff	rowOf(id: string): number
+-	topologyKey	workflowLayout.ts:210	d	19674c2d18d5	topologyKey(wf: Workflow): string; Every workflow field `layoutWorkflow` reads, as one string: equal keys lay out identi

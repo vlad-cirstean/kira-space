@@ -1,0 +1,37 @@
+# dir packages/workbench/src/config
+#f ConfigFileDialog.vue f3454bc16e30
+#f ConfigFileProblem.vue b63aa5958960
+#f ConfigFormProblemAlert.vue 824449e3dcbe
+#f ConfigSecretsSection.vue 2d461fc1920f
+#f SaveConflictAlert.vue 14e62540a7d7
+#f configForm.ts d62066cb38cf
+#f configName.ts 8a1a4a204640
+#f useConfigFormDraft.ts 99bdcfc7b727
+-	ConfigFileDialog	ConfigFileDialog.vue:1	s	a780ce448363	component ConfigFileDialog
+-	errorCount	ConfigFileDialog.vue:89	s	63d6606a4b80	errorCount(s: S): number
+-	showYaml	ConfigFileDialog.vue:101	s	a9329cd8e8c6	showYaml(): void
+-	ConfigFileProblem	ConfigFileProblem.vue:1	s	84d6c6e94acb	component ConfigFileProblem
+-	ConfigFormProblemAlert	ConfigFormProblemAlert.vue:1	s	004a4999432e	component ConfigFormProblemAlert
+-	ConfigSecretsSection	ConfigSecretsSection.vue:1	s	9e2dff89f525	component ConfigSecretsSection
+-	tid	ConfigSecretsSection.vue:51	s	8eb12aabfc7d	tid(suffix: string): string
+-	open	ConfigSecretsSection.vue:53	s	952ef0aebf01	open(row: ConfigSecretRow): void
+-	close	ConfigSecretsSection.vue:60	s	842f881fa259	close(): void
+-	submit	ConfigSecretsSection.vue:67	s	36ad1f40b952	submit(): Promise<void>
+-	remove	ConfigSecretsSection.vue:73	s	bb4bdeb0ccc5	remove(row: ConfigSecretRow): Promise<void>
+-	SaveConflictAlert	SaveConflictAlert.vue:1	s	bcfb97664b53	component SaveConflictAlert
+-	getLeaf	configForm.ts:37	s	98f661a81f1c	getLeaf(root: unknown, path: readonly string[]): unknown
+-	isEmptyValue	configForm.ts:46	s	2b88c0ac2571	isEmptyValue(v: unknown): boolean
+-	sameValue	configForm.ts:50	s	290eaec2471f	sameValue(a: unknown, b: unknown): boolean
+-	diffLeaves	configForm.ts:64	d	14e1d77fadd3	diffLeaves( fields: readonly FieldSpec[], base: unknown, model: unknown, ): FormEdit[]; Edits taking `base` to `model` o
+-	pointerCovers	configForm.ts:99	d	1563988dc547	pointerCovers(problemPath: string | undefined, pointer: string): boolean; True when a problem pointer is `pointer` or si
+-	configName	configName.ts:1	s	0898f0fa6e24	configName(file: string): string
+-	useConfigFormDraft	useConfigFormDraft.ts:34	s	fa89a7cb5006	useConfigFormDraft(opts: ConfigFormDraftOptions<V>)
+-	queue	useConfigFormDraft.ts:45	s	f4776b5d88d5	queue(work: () => Promise<void>): Promise<void>
+-	adopt	useConfigFormDraft.ts:50	s	b9d3380d8582	adopt(result: FormResult<V>): void
+-	decode	useConfigFormDraft.ts:59	d	4c347711e20d	decode(): Promise<void>; Re-reads the model from the draft text (YAML edits, load, tab switch).
+-	applyModel	useConfigFormDraft.ts:76	s	e561f7015d78	applyModel(): Promise<void>
+-	onYamlInput	useConfigFormDraft.ts:121	s	03ad39b55967	onYamlInput(text: string): void
+-	showTab	useConfigFormDraft.ts:126	s	be34ace0c106	showTab(next: 'form' | 'yaml'): Promise<void>
+-	saveNow	useConfigFormDraft.ts:131	s	c0900bf634b3	saveNow(): Promise<void>
+-	errorFor	useConfigFormDraft.ts:144	d	a32847c03d26	errorFor(pointer: string): string | undefined; The problem message naming `pointer` (a JSON pointer) or a key under it.
+-	unmatched	useConfigFormDraft.ts:149	s	57233f432fee	unmatched(claimed: readonly string[]): FormProblem | null

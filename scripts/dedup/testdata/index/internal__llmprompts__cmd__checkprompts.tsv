@@ -1,0 +1,13 @@
+# dir internal/llmprompts/cmd/checkprompts
+#f main.go 862def8264c1
+#f style.go 253bcaecc7cf
+-	main	main.go:38	s	26415f00ab66	main()
+-	skipFile	main.go:85	s	967411a3b6d9	skipFile(name string) bool
+-	phrases	main.go:99	d	bbcd93f1aa7e	phrases() map[string]string; phrases returns what a copy of each registry default would carry: its first 48 characters,
+-	copies	main.go:113	s	0a86a6bbb495	copies(rel, text string, needles map[string]string) []string
+-	goProblems	main.go:124	s	468f364dcaf0	goProblems(rel string, src []byte) []string
+-	typeName	main.go:161	s	bba5891b3b76	typeName(e ast.Expr) string
+-	contains	main.go:170	s	b784e710e1b6	contains(list []string, s string) bool
+-	usesRegistry	main.go:179	s	728915a64b59	usesRegistry(e ast.Expr) bool
+-	styleProblems	style.go:24	d	760e89cb4576	styleProblems() []string; styleProblems flags filler outside template actions, backticks and double-quoted spans (docs/W
+-	budgetProblems	style.go:36	d	21a360f225df	budgetProblems(root string) []string; budgetProblems compares each entry's rendered example size (runes) with its line i

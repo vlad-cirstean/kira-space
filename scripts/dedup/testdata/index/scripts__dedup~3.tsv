@@ -1,0 +1,23 @@
+# dir scripts/dedup
+#f validate.ts 160337d30dd0
+#f vectors.ts 83a8bbdd406b
+#f words.spec.ts 36ff74c6af43
+#f words.ts 2679c49653db
+-	validateUnit	validate.ts:291	d	2b5f9c33527f	validateUnit( t: Tree, sliceId: string, opts: { path?: string; model?: Model } = {}, ): string[]; Problems of one slice'
+-	main	validate.ts:302	s	a04e308a3e57	main(): number
+-	storeRoot	vectors.ts:37	s	9d2c60e57fae	storeRoot(): string
+-	installDir	vectors.ts:39	s	a376fd7a5d16	installDir()
+-	textHash	vectors.ts:41	s	544787e1f267	textHash(text: string): string
+-	installReady	vectors.ts:44	d	232a9e89273a	installReady(): boolean; True when the shared install can embed (no network, no install attempt).
+-	syncInstall	vectors.ts:48	d	4d7dd1e871e7	syncInstall(): void; Syncs the install files into the cache; `bun install --frozen-lockfile` when they changed.
+-	embedTexts	vectors.ts:66	d	ba4484d1f408	embedTexts(texts: readonly string[], runtime = 'bun'): number[][]; Embeds texts through the shared install: one process,
+-	openStore	vectors.ts:87	s	12f8244c6de2	openStore(): Database
+-	toBlob	vectors.ts:96	s	9439902df7f2	toBlob(v: readonly number[]): Uint8Array
+-	fromBlob	vectors.ts:97	s	83f6174d01e2	fromBlob(b: Uint8Array): Float32Array
+-	loadVectors	vectors.ts:100	d	e5d60e939515	loadVectors(): Map<string, Float32Array>; Stored vectors of the pinned model, by text hash.
+-	storeVectors	vectors.ts:112	s	b9b49ab44674	storeVectors(entries: readonly [string, number[]][]): void
+-	embedMissing	vectors.ts:122	d	0233f947a5e7	embedMissing(texts: readonly string[], have: Map<string, Float32Array>): number; Embeds the texts whose hash is not stor
+-	prune	vectors.ts:136	s	68211c83a476	prune(keep: ReadonlySet<string>): number
+-	main	vectors.ts:154	s	b2ff94cebe84	main(): number
+-	splitWords	words.ts:11	d	077de9ccf9b1	splitWords(text: string): string[]; Lowercase words of an identifier or sentence: camel, `HTTPServer` runs, digits, snak
+-	queryWords	words.ts:23	d	7562448b47fc	queryWords(text: string): string[]; Query words: split, stopwords and single characters dropped, duplicates removed.

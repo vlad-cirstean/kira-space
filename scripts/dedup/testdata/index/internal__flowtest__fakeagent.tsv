@@ -1,0 +1,62 @@
+# dir internal/flowtest/fakeagent
+#f fakeagent.go ba614eab0e9b
+#f opencode.go 7c3b649a64c0
+-	Encode	fakeagent.go:51	s	7992256ecb08	Encode() string
+-	UnmarshalJSON	fakeagent.go:83	s	d586e8d4cc44	UnmarshalJSON(b []byte) error
+-	Run	fakeagent.go:171	d	b5f790b2cebe	Run(name string, args []string) int; Run plays the named tool for one invocation and returns its exit code.
+-	nextCount	fakeagent.go:208	d	ab5fb17efd5f	nextCount(dir, stem string) int; nextCount claims the next call number: O_EXCL on <stem>-<n>.claim gives concurrent proc
+-	writeFile	fakeagent.go:224	s	27aa341a3eb1	writeFile(path string, data []byte)
+-	runGh	fakeagent.go:228	s	b289e3f4782f	runGh(scen Scenario, dir string, args []string) int
+-	runKubectl	fakeagent.go:254	s	ee092241f027	runKubectl(scen Scenario, dir string, args []string) int
+-	runDocker	fakeagent.go:258	s	63701cb665a4	runDocker(scen Scenario, dir string, args []string) int
+-	runRuled	fakeagent.go:262	s	c0ff1cc2c2ac	runRuled(tool string, rules []KubectlRule, dir string, args []string) int
+-	runClaude	fakeagent.go:297	s	12b0ce48ab36	runClaude(scen Scenario, dir string, args []string) int
+-	pickAction	fakeagent.go:329	d	4e969d8c75a4	pickAction(scen Scenario, dir, repo, cwd string, args []string) pickedAction; pickAction selects this call's scripted ac
+-	runSideEffects	fakeagent.go:360	d	c2b612755a88	runSideEffects(action Action, dir, cwd string, args []string) (code int, done bool); runSideEffects plays the action's s
+-	runMCPCalls	fakeagent.go:405	d	a6e971131442	runMCPCalls(action Action, dir string, args []string) (code int, done bool); runMCPCalls plays the MCP calls in order, o
+-	finishAction	fakeagent.go:450	d	a3c0dfdaac85	finishAction(action Action, args []string, headless bool) int; finishAction ends the run per the action's name, calling
+-	writeTaskFiles	fakeagent.go:495	s	942817853b18	writeTaskFiles(files map[string]string)
+-	changeTaskFiles	fakeagent.go:508	d	88467642de32	changeTaskFiles(files map[string]string); changeTaskFiles writes files under the prompt's task folder in path order; an
+-	writeDraftAsked	fakeagent.go:531	d	6be356055800	writeDraftAsked(prompt []byte, refusal, body string) bool; writeDraftAsked writes the draft a refused done finish names,
+-	promptDoc	fakeagent.go:548	d	fd8c86501aae	promptDoc(prompt []byte) string; promptDoc is the basename of the prompt's first "path", or KIRA_DOC when none.
+-	answerPrompt	fakeagent.go:555	s	0e643f07aff6	answerPrompt(scen Scenario, dir string, args []string) (code int, answered bool)
+-	startHeadless	fakeagent.go:589	d	2bbcc2a551db	startHeadless(scen Scenario, dir, stem string, args []string) (code int, done bool); startHeadless records the prompt an
+-	runPersona	fakeagent.go:608	d	1cd783ad183b	runPersona(dir string, args []string) int; runPersona writes argv to <dir>/kira-fake-agent-<n>.args and PTY input to .pr
+-	settingsBytes	fakeagent.go:634	d	53f521adc8e9	settingsBytes(arg string) []byte; settingsBytes is what --settings holds: the file's bytes for a file name, else the inl
+-	recordAppEnv	fakeagent.go:643	s	dc832f699710	recordAppEnv(stem string)
+-	recordContext	fakeagent.go:656	d	e81eca8731c6	recordContext(stem string, args []string, flag string); recordContext keeps the bytes of the agent context file named by
+-	recordLeanSession	fakeagent.go:666	d	034536e6d1a0	recordLeanSession(dir string); recordLeanSession appends the lean agent's self-assigned session to <dir>/sessions.jsonl:
+-	recordTUIInput	fakeagent.go:679	d	341b0371eb63	recordTUIInput(stem string); recordTUIInput keeps what the app types into an interactive TUI session (stdin is a PTY).
+-	emitJSON	fakeagent.go:690	s	dcd4ce343dc2	emitJSON(v any)
+-	argsAfter	fakeagent.go:696	d	90d3bcde503d	argsAfter(args []string, flag string) []string; argsAfter returns the values after every occurrence of flag, up to the n
+-	recordEnv	fakeagent.go:714	d	80ac05ddf192	recordEnv(stem string); recordEnv keeps the KIRA_* variables, and a sandbox launch's variables in <stem>.sandbox-env so
+-	cmpStr	fakeagent.go:730	s	481f37ead32e	cmpStr(a, b string) string
+-	argAfter	fakeagent.go:737	s	efcbc2938d98	argAfter(args []string, flag string) string
+-	RoundTrip	fakeagent.go:748	s	1ca6d164a35a	RoundTrip(r *http.Request) (*http.Response, error)
+-	userConfigPath	fakeagent.go:763	s	d4536cc7bc2a	userConfigPath() string
+-	userServers	fakeagent.go:770	s	4cc26ef26ec7	userServers() map[string]serverEntry
+-	allowedServers	fakeagent.go:783	d	3e73ec9567b2	allowedServers(argv []string) (allowed map[string]bool, limited bool); allowedServers is the allowedMcpServers list of -
+-	loadsUserSettings	fakeagent.go:799	s	d758c6f5b9e6	loadsUserSettings(argv []string) bool
+-	runMCPEdit	fakeagent.go:805	d	b5605205c751	runMCPEdit(dir string, args []string) int; runMCPEdit plays `claude mcp add-json` and `mcp remove` on the user config: a
+-	runMCPList	fakeagent.go:855	s	61f34b0e5be0	runMCPList(dir string, args []string) int
+-	listStatus	fakeagent.go:897	s	50506e7a0feb	listStatus(ok bool) string
+-	callTool	fakeagent.go:906	d	ab835fc6d551	callTool(prompt []byte, cfgPaths, argv []string, server, tool string, args map[string]any) (*mcp.CallToolResult, error);
+-	refusalText	fakeagent.go:919	d	ede847ac62ae	refusalText(res *mcp.CallToolResult, err error) string; refusalText is where a refused finish says what it wants: the er
+-	callToolOnce	fakeagent.go:927	s	86367b0e4aa0	callToolOnce(cfgPaths, argv []string, server, tool string, args map[string]any) (*mcp.CallToolResult, error)
+-	CallTool	fakeagent.go:996	d	594479f28620	CallTool(prompt string, cfgPaths []string, server, tool string, args map[string]any) error; CallTool writes the draft a
+-	toolText	fakeagent.go:1001	s	6636f0f3f138	toolText(res *mcp.CallToolResult) string
+-	finishStatus	fakeagent.go:1011	s	eaaac812138a	finishStatus(tool string, args map[string]any) (string, bool)
+-	recordMCPResult	fakeagent.go:1027	d	8b14047330e2	recordMCPResult(dir, tool string, args map[string]any, res *mcp.CallToolResult); recordMCPResult keeps a scripted tool c
+-	runFakeMCP	fakeagent.go:1052	d	cfdf100d5381	runFakeMCP() int; runFakeMCP serves a stdio MCP server with two tools, for user MCP server tests.
+-	runOpenCode	opencode.go:34	s	b9a86f98aa14	runOpenCode(scen Scenario, dir string, args []string) int
+-	recordOpenCodeEnv	opencode.go:74	d	b63b88af794c	recordOpenCodeEnv(stem string); recordOpenCodeEnv keeps the OPENCODE_*, KIRA_* and XDG_CONFIG_HOME variables the call st
+-	recordOpenCodeHermetic	opencode.go:90	d	38ad6a8c820f	recordOpenCodeHermetic(stem string); recordOpenCodeHermetic writes what a hermetic launch is judged by to <stem>.hermeti
+-	recordOpenCodeContext	opencode.go:115	d	0608fac8d0e0	recordOpenCodeContext(stem string); recordOpenCodeContext keeps the bytes of the file named by `instructions` in OPENCOD
+-	readOpenCodeSessions	opencode.go:130	s	b9097929066d	readOpenCodeSessions(dir string) []openCodeSession
+-	addOpenCodeSession	opencode.go:138	s	74a4ce135e12	addOpenCodeSession(dir, cwd string) string
+-	openCodeSessionList	opencode.go:150	s	f87ea00b98d5	openCodeSessionList(dir string, args []string) int
+-	openCodeMCPList	opencode.go:165	s	d06394c0f911	openCodeMCPList(dir string, args []string) int
+-	openCodeGrant	opencode.go:196	s	aba4230a92e7	openCodeGrant() string
+-	openCodeEvent	opencode.go:216	s	7b15bc9c30f6	openCodeEvent(typ, session string, extra map[string]any)
+-	openCodeRun	opencode.go:229	d	fcbab5a33c7b	openCodeRun(scen Scenario, dir, stem, cwd string, args []string) int; openCodeRun plays `run --format json`: the prompt
+-	sameDir	opencode.go:284	s	f1c7374156b1	sameDir(a, b string) bool

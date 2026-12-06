@@ -1,0 +1,19 @@
+# dir packages/workbench/src/testing/screenshots
+#f capture.ts ceeb76bf6b5c
+#f crop.ts d787b2ef46a4
+#f phone.ts 038e24db302e
+-	fontFile	capture.ts:31	s	7f258c22a50d	fontFile(pkg: string, file: string): Promise<string>
+-	installCaptureFonts	capture.ts:37	d	db853e0aacf2	installCaptureFonts(page: Page): Promise<void>; The apps use `-apple-system` and Menlo, which Linux lacks.
+-	apply	capture.ts:63	s	6839dfa20efe	apply()
+-	frame	capture.ts:102	s	f92e0835d9c9	frame(page: Page, raw: Buffer): Promise<Buffer>
+-	encodeWebp	capture.ts:134	d	c8bec9f610de	encodeWebp(png: Buffer): Promise<Buffer>; Lossless WebP of a PNG buffer.
+-	trimTransparent	capture.ts:144	d	f1bd5f73b2d4	trimTransparent(png: Buffer): Promise<Buffer>; Crops transparent margins where alpha exceeds `TRIM_ALPHA`, plus `TRIM_SA
+-	saveShot	capture.ts:176	s	8106e8522366	saveShot(name: string, png: Buffer): Promise<string>
+-	settleMonacoTokens	capture.ts:188	d	51026c424f46	settleMonacoTokens(page: Page): Promise<void>; Monaco tokenizes asynchronously: wait until token classes stop changing,
+-	prepareCapture	capture.ts:204	d	afcf85c7beb9	prepareCapture(page: Page, consoleErrors: readonly string[]): Promise<void>; Readiness steps every capture needs before
+-	captureShot	capture.ts:217	s	b52b58ac1bf9	captureShot(page: Page, options: ShotOptions): Promise<void>
+-	floating	crop.ts:25	s	cc01325378dc	floating(page: Page, selector: string, padding: number): Promise<Buffer>
+-	region	crop.ts:54	s	972e179ff454	region( page: Page, selector: string, padding: number, topSelector?: string, bottomSelector?: string, ): Promise<Buffer>
+-	captureCrop	crop.ts:85	d	e96e9ef1cf80	captureCrop(page: Page, options: CropOptions): Promise<void>; Writes `screenshots/crop/<id>.webp`.
+-	compose	phone.ts:15	s	dd3f791fb257	compose(page: Page, raw: Buffer, width: number, height: number): Promise<Buffer>
+-	capturePhone	phone.ts:42	d	1fe0f2329d1f	capturePhone(page: Page, options: PhoneOptions): Promise<void>; Writes `screenshots/phone/<id>.webp`.

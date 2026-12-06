@@ -1,0 +1,25 @@
+# dir apps/kira-space/frontend/src/ade/v2/files/state
+#f fileSearch.ts 120ac3f898f1
+#f filesUi.ts 94bca4a6b085
+-	defaultOptions	fileSearch.ts:18	s	da9ab01a6adf	defaultOptions(): FileSearchOptions
+-	emptySearchState	fileSearch.ts:37	s	b50a225cacd3	emptySearchState(): FileSearchState
+-	insertByPath	fileSearch.ts:53	d	c7c7fe325221	insertByPath(files: FileMatches[], group: FileMatches): void; Workers emit out of order; inserting at the sorted positio
+-	useAdeFileSearchStore	fileSearch.ts:83	s	3dce41a365de	useAdeFileSearchStore= defineStore('adeFileSearch', () => { const perBranch = createPerRepoState(emptySearchState); con.
+-	searchQuery	fileSearch.ts:88	s	bc8552651f8d	searchQuery(branchId: string): string
+-	setSearchQuery	fileSearch.ts:92	s	cf3c9bb7b761	setSearchQuery(branchId: string, query: string): void
+-	searchOptions	fileSearch.ts:96	s	34d4cb0ce32b	searchOptions(branchId: string): FileSearchOptions
+-	toggleSearchOption	fileSearch.ts:100	s	6329f7d9f1f5	toggleSearchOption(branchId: string, key: keyof FileSearchOptions): void
+-	searchRunning	fileSearch.ts:105	s	7d1d29346cf8	searchRunning(branchId: string): boolean
+-	searchStats	fileSearch.ts:109	s	f549e349ab27	searchStats(branchId: string): SearchStats | null
+-	searchError	fileSearch.ts:113	s	34480a20b83f	searchError(branchId: string): string | null
+-	ensureSubscribed	fileSearch.ts:123	s	52ffbd1bb2a4	ensureSubscribed(): void
+-	handleCodeSearchEvent	fileSearch.ts:132	s	0cb22721d115	handleCodeSearchEvent(event: CodeSearchEvent): void
+-	startSearch	fileSearch.ts:156	d	d604f126cc22	startSearch(branchId: string): Promise<void>; A rejected call (bad regex, git unavailable) sets `error` and leaves `runn
+-	cancelSearch	fileSearch.ts:199	d	abec27d1e314	cancelSearch(branchId: string): void; Fire-and-forget: the terminal event it still owes clears `running`.
+-	toggleSearchCollapse	fileSearch.ts:203	s	fc1e7d583a38	toggleSearchCollapse(branchId: string, path: string): void
+-	searchRows	fileSearch.ts:209	s	bfffe381fcdd	searchRows(branchId: string): FileSearchRowVm[]
+-	dropSearch	fileSearch.ts:243	s	350c66598b2b	dropSearch(branchId: string): void
+-	useAdeFilesUiStore	filesUi.ts:13	d	bc015cbd583f	useAdeFilesUiStore= defineStore('adeFilesUi', () => { const view = ref<TaskFilesView>({ branchId: '', mode: 'files', f..
+-	patch	filesUi.ts:22	s	b93ebb5658ba	patch(p: Partial<TaskFilesView>): void
+-	expandedOf	filesUi.ts:26	s	cc1be233d726	expandedOf(branchId: string): Set<string> | undefined
+-	toggleDir	filesUi.ts:27	s	2cf5ac21bca0	toggleDir(branchId: string, path: string): void

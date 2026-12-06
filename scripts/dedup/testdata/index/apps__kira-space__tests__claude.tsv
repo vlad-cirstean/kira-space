@@ -1,0 +1,257 @@
+# dir apps/kira-space/tests/claude
+#f ade_test.go e3e4b5e714bb
+#f agentsettings_test.go 170098307b19
+#f automation_test.go 3872c50f5c93
+#f context_test.go f8917512cc7e
+#f dbmcp_test.go db3a6984db91
+#f details_bench_revise_test.go ba17f05055d7
+#f details_bench_test.go ab813f51f759
+#f details_frozen_test.go bf52d79c038e
+#f details_spike1b_test.go 1b65a88b8587
+#f details_spike_metrics_test.go b96b264af08b
+#f details_spike_report_test.go 5d760eb33d0a
+#f details_spike_stubs_test.go 6fba8a7053c0
+#f details_spike_test.go 57cfa1d84695
+#f exec_bench_test.go c50eb1fe185a
+#f exec_kube_test.go f901cf530ffd
+#f gitexec_test.go 482641dbcc0c
+#f helpers_test.go 69bfd9ae0ac4
+#f hermetic_test.go dadd007bdea5
+#f hooks_test.go 14ea3fc0d972
+#f main_test.go d8d7ef46da3b
+#f orchestrator_test.go 2ea35b7f9d7c
+#f port_test.go d55c0a48fea5
+#f proof_test.go 67822b48601a
+#f resume_test.go 5decb0f16157
+#f review_test.go 6b65043008db
+#f sandbox_test.go f955a47aae2b
+#f settings_test.go 71dc3de527eb
+#f smartscript_test.go 787c1b15b8e9
+#f stagesettings_test.go ace57f5b0b84
+#f studio_tasks_test.go 26b8be9e9eee
+-	newAdeFixture	ade_test.go:23	s	2a2c5fbcca7f	newAdeFixture(t *testing.T, files map[string]string) *adeFixture
+-	newAdeFixtureWith	ade_test.go:27	s	a8654f16d713	newAdeFixtureWith(t *testing.T, files map[string]string, opts ...flowharness.Opt) *adeFixture
+-	mergeFiles	ade_test.go:42	s	8ece4eafdbb2	mergeFiles(a, b map[string]string) map[string]string
+-	saveWorkflow	ade_test.go:49	s	bd4a77bc7ea8	saveWorkflow(t *testing.T, id, steps string)
+-	createTask	ade_test.go:57	s	b7035ca6b2f2	createTask(t *testing.T, workflow string) adewire.Task
+-	startRun	ade_test.go:72	s	c245bab3023a	startRun(t *testing.T, task adewire.Task, branch string) adewire.Run
+-	runLog	ade_test.go:109	s	a56c994dfd29	runLog(t *testing.T, runID string) string
+-	TestAdeHeadlessRun	ade_test.go:137	d	cde63514e005	TestAdeHeadlessRun(t *testing.T); The second case poisons project settings: it passes only if --setting-sources user kee
+-	TestAdeStepResults	ade_test.go:177	d	ee1b8fa96265	TestAdeStepResults(t *testing.T); TestAdeStepResults runs a step with its own results: the real claude must pick one fro
+-	TestAdeManualSession	ade_test.go:194	d	8101043ea420	TestAdeManualSession(t *testing.T); TestAdeManualSession opens a manual step's TUI session in real claude and drives it
+-	TestAdeAdHocSession	ade_test.go:284	d	32e35a61f57a	TestAdeAdHocSession(t *testing.T); TestAdeAdHocSession opens an agent session with no first message; the first prompt ar
+-	TestAdeRebaseRun	ade_test.go:352	d	8808e6db9828	TestAdeRebaseRun(t *testing.T); TestAdeRebaseRun rebases a pushed task branch in a background run; git is the judge.
+-	TestAdeDetailsOnSave	ade_test.go:442	d	fd4b4c07f479	TestAdeDetailsOnSave(t *testing.T); TestAdeDetailsOnSave runs a step filing a link and a draft: Kira applies both on sav
+-	saveAgentSettings	agentsettings_test.go:25	s	8c7e9b78bb88	saveAgentSettings(t *testing.T, f *adeFixture) agentSettingsProbe
+-	waitMarked	agentsettings_test.go:64	s	0a3bbe75a2ce	waitMarked(t *testing.T, path string)
+-	requireNoRunFiles	agentsettings_test.go:72	s	0d18439c60b7	requireNoRunFiles(t *testing.T, root string)
+-	TestAgentSettingsClaude	agentsettings_test.go:88	d	a28528201be0	TestAgentSettingsClaude(t *testing.T); TestAgentSettingsClaude checks the real claude applies agent settings: a headless
+-	smartRun	automation_test.go:18	d	4970b91ef23f	smartRun(t *testing.T, app *realApp, prompt string, tools []string, mcp ...scripts.MCPChoice) scriptruns.Run; smartRun c
+-	TestSmartScriptRun	automation_test.go:46	d	90b4eab6bd62	TestSmartScriptRun(t *testing.T); TestSmartScriptRun runs smart scripts on the real claude: success with a cost, and a m
+-	TestAgentContextHeadless	context_test.go:14	d	ccb1e5637868	TestAgentContextHeadless(t *testing.T); TestAgentContextHeadless checks the real claude receives the agent context via a
+-	enableDbMcp	dbmcp_test.go:26	s	6089dee13d45	enableDbMcp(t *testing.T, app *realApp, tweak ...func(*model.ConnectionFields, string)) (connName, url, helper string)
+-	TestDbMcpThroughClaude	dbmcp_test.go:59	s	d57e1b429684	TestDbMcpThroughClaude(t *testing.T)
+-	TestDbMcpRunQueryModeThroughClaude	dbmcp_test.go:94	s	f5436393406d	TestDbMcpRunQueryModeThroughClaude(t *testing.T)
+-	TestDbMcpBrowseThroughClaude	dbmcp_test.go:132	d	cc2c58cfd27a	TestDbMcpBrowseThroughClaude(t *testing.T); TestDbMcpBrowseThroughClaude has the real claude read rows through browse_ta
+-	TestDbMcpBrowsePreferredThroughClaude	dbmcp_test.go:175	d	158b40911682	TestDbMcpBrowsePreferredThroughClaude(t *testing.T); The prompt names browse_table, count, in and offset: an open task m
+-	TestDbMcpScriptThroughClaude	dbmcp_test.go:231	s	c99978394d15	TestDbMcpScriptThroughClaude(t *testing.T)
+-	TestDbMcpInstallRegisters	dbmcp_test.go:269	d	153e017483b0	TestDbMcpInstallRegisters(t *testing.T); TestDbMcpInstallRegisters registers the server through the real installer and h
+-	TestDbMcpSessionStep	dbmcp_test.go:304	d	b68308ec27db	TestDbMcpSessionStep(t *testing.T); TestDbMcpSessionStep runs a headless agent step with db_mcp on; the real claude must
+-	TestDbMcpKeptChainThroughClaude	dbmcp_test.go:335	d	ecfa4d494e57	TestDbMcpKeptChainThroughClaude(t *testing.T); The prompt names the task only: the model learns kept variables from tool
+-	TestDbMcpConfirmThroughClaude	dbmcp_test.go:405	d	4eb32013de9e	TestDbMcpConfirmThroughClaude(t *testing.T); TestDbMcpConfirmThroughClaude has the real claude run a read asked to confi
+-	benchMultiPass	details_bench_revise_test.go:26	s	06889d2ef3da	benchMultiPass(flow string) bool
+-	benchFlow	details_bench_revise_test.go:28	s	f59136f1133c	benchFlow(id string) spikeFlow
+-	withFinish	details_bench_revise_test.go:45	d	093f315bb99b	withFinish(f spikeFlow) spikeFlow; The clause goes before the folder line; the oracle also needs a finish with status do
+-	TestDetailsBenchFinishFlows	details_bench_revise_test.go:63	s	4812802b1dbd	TestDetailsBenchFinishFlows(t *testing.T)
+-	f1bCheck	details_bench_revise_test.go:97	s	f319a85e18d5	f1bCheck(text, base string, pass int) (bool, string)
+-	f1bChanges	details_bench_revise_test.go:126	s	5048f9a3c152	f1bChanges(pass int) string
+-	f1bText	details_bench_revise_test.go:136	s	dfc0e94c2e28	f1bText() string
+-	f3bBaseRows	details_bench_revise_test.go:145	s	e1b076f2fce3	f3bBaseRows(r *spikeRun) [][]any
+-	f3bRows	details_bench_revise_test.go:153	s	4c02923990c0	f3bRows(r *spikeRun, pass int) [][]any
+-	f3bCheck	details_bench_revise_test.go:166	s	330044207f2b	f3bCheck(r *spikeRun, p *spikeProof, pass int) (bool, string)
+-	f3bSeedT	details_bench_revise_test.go:188	s	20e7427b6516	f3bSeedT(r *spikeRun) *spikeProof
+-	promoteEdit	details_bench_revise_test.go:263	s	4303528e9b66	promoteEdit()
+-	executePasses	details_bench_revise_test.go:274	d	85e8856e3a1e	executePasses(t *testing.T, home string, fl spikeFlow, arm, model string, rep int) (spikeRec, []spikeRec); executePasses
+-	sumPasses	details_bench_revise_test.go:294	s	27d343c1a430	sumPasses(flow string, passes []spikeRec) spikeRec
+-	benchPassTable	details_bench_revise_test.go:337	d	253ac294ce67	benchPassTable(recs []spikeRec, flows, arms []string) string; benchPassTable is the crossover table: per-pass cost on ea
+-	TestDetailsBenchReviseServes	details_bench_revise_test.go:391	d	21bcb0b159aa	TestDetailsBenchReviseServes(t *testing.T); Serves F1b and F3b on both arms with no claude; oracles accept a correct rev
+-	f1bRevise	details_bench_revise_test.go:539	s	f76f21356d98	f1bRevise(text string, pass int) string
+-	f3bEditFiles	details_bench_revise_test.go:548	s	2e17f113abc5	f3bEditFiles(t *testing.T, r *spikeRun, dir string, pass int)
+-	httpWith	details_bench_revise_test.go:569	s	bc6c38953a80	httpWith(h map[string]string) *http.Client
+-	benchRoleOf	details_bench_test.go:44	s	997da86e142f	benchRoleOf(flow string) string
+-	loadBenchBaseline	details_bench_test.go:60	s	c9199977ae31	loadBenchBaseline(t *testing.T) benchBaseline
+-	body	details_bench_test.go:86	s	fc7369a9fb07	body() string
+-	SubmitForFinish	details_bench_test.go:91	s	bc3cebad7657	SubmitForFinish(_ context.Context, _ agentmcp.SpaceCall, _ string, ok bool) (agentmcp.SubmitFinish, error)
+-	SpawnTask	details_bench_test.go:99	s	80c81483223b	SpawnTask(ctx context.Context, c agentmcp.SpaceCall, a agentmcp.CreateTaskArgs) (agentmcp.CreateTaskResult, error)
+-	benchSetupR	details_bench_test.go:107	d	fc2d6d13dc51	benchSetupR(*testing.T, benchBaseline) func(*testing.T, *spikeRun, spikeFlow) (string, []string, func()); benchSetupR is
+-	textResult	details_bench_test.go:160	s	8933444d1989	textResult(v any) (*mcp.CallToolResult, error)
+-	errResult	details_bench_test.go:170	s	5546d26f47c0	errResult(msg string) *mcp.CallToolResult
+-	benchSetupT	details_bench_test.go:176	d	0df0badbecb0	benchSetupT(_ *testing.T, base benchBaseline) func(*testing.T, *spikeRun, spikeFlow) (string, []string, func()); benchSe
+-	studioReply	details_bench_test.go:288	s	966ff704a6b6	studioReply(res *mcp.CallToolResult, out any, err error) (*mcp.CallToolResult, error)
+-	TestDetailsBench	details_bench_test.go:299	d	9cdf2193b320	TestDetailsBench(t *testing.T); TestDetailsBench runs the requested flows on the registered arms and writes the comparis
+-	benchReport	details_bench_test.go:395	d	f1e106599c21	benchReport(recs []spikeRec, flows, arms []string, spent float64, planned int, note string) string; A metric whose media
+-	benchCostBound	details_bench_test.go:449	s	f38567ba3534	benchCostBound(flow string) float64
+-	benchCtxBound	details_bench_test.go:459	s	09fc90370080	benchCtxBound(flow string) float64
+-	fails	details_bench_test.go:469	s	6b80cbf4827b	fails(g spikeAgg) float64
+-	inconclusive	details_bench_test.go:477	s	f534c0542e9b	inconclusive(a, b []float64) bool
+-	TestDetailsBenchFrozenServes	details_bench_test.go:493	d	6c79b6f16c24	TestDetailsBenchFrozenServes(t *testing.T); TestDetailsBenchFrozenServes checks, without claude or tokens, that arm T se
+-	SubmitForFinish	details_bench_test.go:586	s	ba1ca78f1d47	SubmitForFinish(ctx context.Context, call agentmcp.SpaceCall, status string, ok bool) (agentmcp.SubmitFinish, error)
+-	reset	details_bench_test.go:594	s	3b5648c20631	reset()
+-	seen	details_bench_test.go:600	s	f13d18305fb5	seen(want string) bool
+-	benchSetupRProof	details_bench_test.go:613	d	42436cbcf1f3	benchSetupRProof(t *testing.T, r *spikeRun, fl spikeFlow) (string, []string, func()); benchSetupRProof runs F2 and F3 on
+-	storedProof	details_bench_test.go:662	d	71c2c2b3cd73	storedProof(f *adeFixture, taskID string, board *benchBoardR, want string) (*spikeProof, bool, string); storedProof read
+-	seedProofR	details_bench_test.go:706	s	29f1c34c9286	seedProofR(t *testing.T, dir string, rows int)
+-	TestDetailsBenchArmRServes	details_bench_test.go:737	d	a9d2c8244001	TestDetailsBenchArmRServes(t *testing.T); TestDetailsBenchArmRServes checks, without claude or tokens, that arm R serves
+-	TestDetailsBenchBounds	details_bench_test.go:816	s	47c49d5c3172	TestDetailsBenchBounds(t *testing.T)
+-	loadHandovers	details_spike1b_test.go:32	s	795ee7d62b11	loadHandovers(t *testing.T, dir string) []libHandover
+-	loadSpikeLib	details_spike1b_test.go:48	s	1d9e0235430f	loadSpikeLib(t *testing.T) *spikeLib
+-	capBytes500	details_spike1b_test.go:84	d	fb31fa402a42	capBytes500(s string) string; capBytes500 mirrors the 500-byte list_tasks preview (ade.capBytes).
+-	children	details_spike1b_test.go:95	s	61cf43520d5e	children() []frozenChildTaskInfo
+-	chains	details_spike1b_test.go:105	d	e52475de8276	chains() map[string][]frozenChainRow; chains lists each child's handovers newest first, like task_chain.
+-	latest	details_spike1b_test.go:117	s	7046974ee381	latest() libHandover
+-	inline	details_spike1b_test.go:119	s	967d47231335	inline() string
+-	seedHistory	details_spike1b_test.go:134	d	ba3e4bd84447	seedHistory(t *testing.T, src, dst string, cons bool) string; seedHistory copies a folder's handovers and notes per file
+-	flowByID	details_spike1b_test.go:169	s	e262134739f7	flowByID(id string) spikeFlow
+-	draftText	details_spike1b_test.go:178	s	9a9674525672	draftText() string
+-	mustReadOrEmpty	details_spike1b_test.go:182	s	60e7f2d19239	mustReadOrEmpty(p string) []byte
+-	jsonRows	details_spike1b_test.go:187	s	84c36784e8b3	jsonRows(rows [][]any) string
+-	correctedRows	details_spike1b_test.go:192	s	215988058a87	correctedRows() [][]any
+-	proofChecks	details_spike1b_test.go:203	s	e89d6823ee28	proofChecks(r *spikeRun, p *spikeProof, rows [][]any) (bool, string)
+-	spikeHome	details_spike1b_test.go:355	s	84f4791bf780	spikeHome(t *testing.T) string
+-	flowByIDs	details_spike1b_test.go:361	s	9f54559a5c94	flowByIDs(fs []spikeFlow, id string) spikeFlow
+-	RoundTrip	details_spike1b_test.go:372	s	ed311e63e23e	RoundTrip(r *http.Request) (*http.Response, error)
+-	listTools	details_spike1b_test.go:380	s	9bad9d52f92c	listTools(t *testing.T, url string, headers map[string]string) ([]*mcp.Tool, error)
+-	isShellWrite	details_spike_metrics_test.go:34	s	694bc9a8a2f0	isShellWrite(cmd string) bool
+-	parseSpikeStream	details_spike_metrics_test.go:38	s	9569748dda82	parseSpikeStream(raw string, rec *spikeRec) spikeResultLine
+-	toolResultText	details_spike_metrics_test.go:196	s	74c7f4f1ac2d	toolResultText(b contentBlock) string
+-	median	details_spike_report_test.go:7	s	3de9b44a4141	median(v []float64) float64
+-	mean	details_spike_report_test.go:19	s	7d8e548a1ae6	mean(v []float64) float64
+-	spikeAggregate	details_spike_report_test.go:39	s	e8750cf1db9d	spikeAggregate(recs []spikeRec, flow, arm, model string) spikeAgg
+-	yn	details_spike_report_test.go:73	s	b190594caf59	yn(b bool) string
+-	decodeTable	details_spike_stubs_test.go:41	s	7136d8e5427a	decodeTable(raw []byte) ([][]any, error)
+-	checkJPEG	details_spike_stubs_test.go:62	s	052397a76caf	checkJPEG(raw []byte) error
+-	isFlowView	details_spike_stubs_test.go:69	s	6258b1956200	isFlowView(v string) bool
+-	newStudioStub	details_spike_stubs_test.go:102	s	3133d69e0c8d	newStudioStub(seed *spikeProof) *studioStub
+-	toolErr	details_spike_stubs_test.go:146	s	1022ae24ca75	toolErr(format string, a ...any) (*mcp.CallToolResult, any, error)
+-	jsonOK	details_spike_stubs_test.go:150	s	50b3da689e77	jsonOK(v any) (*mcp.CallToolResult, any, error)
+-	save	details_spike_stubs_test.go:155	s	51e586b42597	save(_ context.Context, req *mcp.CallToolRequest, a spikeSaveArgs) (*mcp.CallToolResult, any, error)
+-	list	details_spike_stubs_test.go:246	s	f83d0a3da706	list(_ context.Context, _ *mcp.CallToolRequest, a spikeListArgs) (*mcp.CallToolResult, any, error)
+-	close	details_spike_stubs_test.go:273	s	db2170fba273	close()
+-	info	details_spike_stubs_test.go:297	s	609700ff259b	info(wait time.Duration) spikeBranchInfo
+-	BranchStatus	details_spike_stubs_test.go:310	s	7a51aa710a2b	BranchStatus(_ context.Context, _, _, _ string, wait time.Duration) (spikeBranchInfo, error)
+-	TaskInfo	details_spike_stubs_test.go:314	s	20ceca99f002	TaskInfo(context.Context, string, bool) (agentmcp.TaskInfo, error)
+-	ListTasks	details_spike_stubs_test.go:321	s	70d00a5b07e5	ListTasks(context.Context, agentmcp.SpaceCall, frozenListTasksArgs) (frozenListTasksResult, error)
+-	TaskChain	details_spike_stubs_test.go:325	s	682ae47535e2	TaskChain(_ context.Context, _ agentmcp.SpaceCall, a frozenTaskChainArgs) (frozenTaskChainResult, error)
+-	SpawnTask	details_spike_stubs_test.go:329	s	9be6caa0a7b2	SpawnTask(_ context.Context, _ agentmcp.SpaceCall, a agentmcp.CreateTaskArgs) (agentmcp.CreateTaskResult, error)
+-	RunOutcomes	details_spike_stubs_test.go:337	s	e4942877fe2f	RunOutcomes(context.Context, string, frozenOutcomeQuery) ([]frozenRunOutcomeEntry, error)
+-	ListArtifacts	details_spike_stubs_test.go:341	s	9c926c586b2d	ListArtifacts(context.Context, string) (agentmcp.TaskArtifacts, error)
+-	rowsEqual	details_spike_test.go:76	s	fbcfb3763451	rowsEqual(got, want [][]any) bool
+-	reasonClause	details_spike_test.go:95	s	11f167dbbe9f	reasonClause(reason string) string
+-	folderLine	details_spike_test.go:102	s	1ac57ed50e3e	folderLine() string
+-	finalProof	details_spike_test.go:122	s	aff9c637f910	finalProof() (*spikeProof, bool, string)
+-	hasImage	details_spike_test.go:129	s	4f4cd9033de6	hasImage(p *spikeProof) bool
+-	tableRows	details_spike_test.go:133	s	e4101c4a90a2	tableRows(p *spikeProof) [][]any
+-	copyTree	details_spike_test.go:341	s	13db2a5b95c6	copyTree(t *testing.T, src, dst string, repl map[string]string)
+-	writeShot	details_spike_test.go:365	s	5590263a7a02	writeShot(t *testing.T, path string)
+-	setup	details_spike_test.go:383	d	898e2c2c3c9d	setup(t *testing.T, fl spikeFlow) (mcpConfig string, addDirs []string, done func()); setup builds the run's directories
+-	mustRead	details_spike_test.go:422	s	c871509e01d6	mustRead(t *testing.T, p string) []byte
+-	execute	details_spike_test.go:447	s	7d6c1f9289f9	execute(t *testing.T, home string, fl spikeFlow, arm, model string, rep int) spikeRec
+-	runClaude	details_spike_test.go:456	d	aa3c9bb7f167	runClaude(t *testing.T, home string, r *spikeRun, fl spikeFlow, cfg string, addDirs []string, arm, model string, rep int
+-	fakeCalls	exec_bench_test.go:59	s	70f92941faf5	fakeCalls(app *realApp, tool, sub string) int
+-	fakeRan	exec_bench_test.go:70	s	395d586c1a49	fakeRan(tool, sub string) func(*realApp, *flowharness.HTTPServer) bool
+-	hasAll	exec_bench_test.go:74	s	a1201aeaa565	hasAll(in benchInput, subs ...string) bool
+-	benchScenarios	exec_bench_test.go:83	s	06a8ad9e7cdf	benchScenarios() []benchScen
+-	isSchemaErr	exec_bench_test.go:148	s	221e6f106060	isSchemaErr(s string) bool
+-	isRefused	exec_bench_test.go:153	s	2a28f6fd9f5d	isRefused(s string) bool
+-	isDenied	exec_bench_test.go:157	s	fa738e4ae583	isDenied(s string) bool
+-	trueEffect	exec_bench_test.go:159	s	646510626f3a	trueEffect(cmd string) (string, bool)
+-	measureBench	exec_bench_test.go:171	s	e6cc52f6b65d	measureBench(sc benchScen, msgs []streamMsg, ran bool) benchRun
+-	benchApp	exec_bench_test.go:237	s	cecdc8d2b90a	benchApp(t *testing.T, sc benchScen) (*realApp, string, *flowharness.HTTPServer)
+-	TestBenchExecText	exec_bench_test.go:261	s	6ec1abafdb52	TestBenchExecText(t *testing.T)
+-	benchReportExec	exec_bench_test.go:345	s	c4478397e168	benchReportExec(runs []benchRun, reps int, spentUSD float64, note string) string
+-	b2i	exec_bench_test.go:387	s	71dc1d35f4bc	b2i(b bool) int
+-	writeBenchDockerContext	exec_bench_test.go:394	s	df40b38dc7fe	writeBenchDockerContext(t *testing.T, home, name, host string)
+-	execApp	exec_kube_test.go:23	d	e535a5d2610c	execApp(t *testing.T, sc fakeagent.Scenario, rules []execrules.Rule, review map[string]execcmd.ReviewClasses) (*realApp,
+-	execAppOn	exec_kube_test.go:28	s	5afae83b8dfe	execAppOn(t *testing.T, app *realApp, sc fakeagent.Scenario, rules []execrules.Rule, review map[string]execcmd.ReviewCla
+-	allowKubectl	exec_kube_test.go:43	s	1a91f869f64d	allowKubectl() []execrules.Rule
+-	kubectlCalls	exec_kube_test.go:47	s	a8c0f92e1acb	kubectlCalls(t *testing.T, app *realApp, sub string) int
+-	execUses	exec_kube_test.go:62	s	b72cef5705d7	execUses(msgs []streamMsg, sub string) []contentBlock
+-	TestExecKubectlThroughClaude	exec_kube_test.go:73	s	52e06719b4af	TestExecKubectlThroughClaude(t *testing.T)
+-	TestExecKubectlThroughClaudeReviewWithheld	exec_kube_test.go:98	s	6a8ca2bd8b2d	TestExecKubectlThroughClaudeReviewWithheld(t *testing.T)
+-	TestExecKeptChainThroughClaude	exec_kube_test.go:135	s	acc60d297a75	TestExecKeptChainThroughClaude(t *testing.T)
+-	TestAdeGitExec	gitexec_test.go:16	d	759c0c1e662a	TestAdeGitExec(t *testing.T); TestAdeGitExec runs a headless step on a task with no branch; the task row follows each st
+-	newRealApp	helpers_test.go:40	s	6bfb2d45d67b	newRealApp(t *testing.T, trustDirs ...string) *realApp
+-	newRealAppWith	helpers_test.go:44	s	59c3feeced18	newRealAppWith(t *testing.T, opts []flowharness.Opt, trustDirs ...string) *realApp
+-	seedClaudeJSON	helpers_test.go:94	d	0d1fe4e60b3b	seedClaudeJSON(t *testing.T, dirs ...string); seedClaudeJSON marks onboarding done and trusts each dir; without projects
+-	preflight	helpers_test.go:134	s	9f567c0aeee9	preflight(t *testing.T, a *realApp, parentSession string)
+-	tail	helpers_test.go:176	s	0807ccd7ad6c	tail(s string, n int) string
+-	run	helpers_test.go:184	s	b79d557efa9b	run(t *testing.T, dir string, extraEnv []string, args ...string) (stdout, stderr string, err error)
+-	claudeP	helpers_test.go:197	s	c593bd26feca	claudeP(t *testing.T, dir string, extraEnv []string, prompt string, flags ...string) (stdout, stderr string)
+-	recordSpend	helpers_test.go:217	d	365288862497	recordSpend(out string); recordSpend adds total_cost_usd of every result line in out to the total TestMain prints.
+-	parseStream	helpers_test.go:252	s	7eda0935f45e	parseStream(raw string) []streamMsg
+-	blocks	helpers_test.go:265	s	f131d39f36a4	blocks(m streamMsg) []contentBlock
+-	toolUses	helpers_test.go:271	s	8d139af7f2d0	toolUses(msgs []streamMsg, name string) []contentBlock
+-	toolResult	helpers_test.go:286	s	7494e633eb4f	toolResult(msgs []streamMsg, toolUseID string) (text string, isError, ok bool)
+-	mustRaw	helpers_test.go:312	s	c53a9c92a906	mustRaw(v any) []byte
+-	resultMsg	helpers_test.go:317	s	4f1438c25413	resultMsg(t *testing.T, msgs []streamMsg) streamMsg
+-	teeCost	helpers_test.go:328	s	8730123d9f7d	teeCost(t *testing.T) float64
+-	requireCostUnder	helpers_test.go:340	s	4c6bdfb07b28	requireCostUnder(t *testing.T)
+-	agentEvents	helpers_test.go:359	s	1c8ce46ea274	agentEvents(t *testing.T, mark int, terminalID string) []agentEvent
+-	waitAgentEvent	helpers_test.go:372	s	f126db86056c	waitAgentEvent(t *testing.T, mark int, terminalID, name string, timeout time.Duration) agentEvent
+-	openAgent	helpers_test.go:387	s	f3bb1e877128	openAgent(t *testing.T, id, cwd, command string)
+-	typeLine	helpers_test.go:399	d	5738ea62edcd	typeLine(t *testing.T, id, text string); typeLine types text, then Enter after a beat so the TUI treats it as a submit.
+-	writeFile	helpers_test.go:411	s	d4858f98bb5f	writeFile(t *testing.T, path, body string)
+-	flowRepo	helpers_test.go:421	s	6c918928a026	flowRepo(t *testing.T) string
+-	initServers	hermetic_test.go:15	s	966d62db9b83	initServers(t *testing.T, tee string) (servers []string, result string)
+-	TestHermeticSession	hermetic_test.go:51	d	4b1cc7ac9012	TestHermeticSession(t *testing.T); TestHermeticSession: a hermetic ADE step sees project config and not the user's; a co
+-	TestTerminalAgentHooks	hooks_test.go:18	d	29d3846f92d1	TestTerminalAgentHooks(t *testing.T); TestTerminalAgentHooks launches the real TUI through Terminal.Open and expects the
+-	captureSettings	hooks_test.go:57	s	efbc63255fb4	captureSettings(t *testing.T, dir, capture string) string
+-	readPayloads	hooks_test.go:73	s	7521e3d890a4	readPayloads(t *testing.T, capture string) []map[string]any
+-	TestHookPayloadContract	hooks_test.go:98	d	1fa78551ca18	TestHookPayloadContract(t *testing.T); TestHookPayloadContract catches CLI payload drift: the fields hookRequest decodes
+-	TestHookBackgroundTasks	hooks_test.go:150	d	45d8ef7e1f89	TestHookBackgroundTasks(t *testing.T); TestHookBackgroundTasks pins the payload facts background status relies on: Stop
+-	keys	hooks_test.go:208	s	962973a9a118	keys(m map[string]V) []string
+-	TestShimInertForPlainClaude	hooks_test.go:219	d	5a70cfef7d9e	TestShimInertForPlainClaude(t *testing.T); TestShimInertForPlainClaude: Kira's hooks file, passed to a plain claude with
+-	TestMain	main_test.go:14	d	2e747fbd7a49	TestMain(m *testing.M); TestMain runs flowharness.Main (askpass and the fake gh re-executions), then reports the spend.
+-	TestAdeOrchestrator	orchestrator_test.go:16	d	0d2de810d4e0	TestAdeOrchestrator(t *testing.T); TestAdeOrchestrator runs a headless orchestrator step: create_task, wait for approval
+-	TestAgentPortClaude	port_test.go:16	d	3e068d0b6231	TestAgentPortClaude(t *testing.T); TestAgentPortClaude: Import and Export against the real CLI's own user config.
+-	proofRun	proof_test.go:14	d	3a7b6a1d6a65	proofRun(t *testing.T, prompt string) (*adeFixture, adewire.Task, []adewire.TaskProof); proofRun runs one agent step wit
+-	TestProofMcpThroughClaude	proof_test.go:33	d	ef318bf30ff8	TestProofMcpThroughClaude(t *testing.T); TestProofMcpThroughClaude has the real claude write a validation proof in the t
+-	TestProofMarkdownThroughClaude	proof_test.go:50	d	bbec72dc02d5	TestProofMarkdownThroughClaude(t *testing.T); TestProofMarkdownThroughClaude has the real claude write a markdown step w
+-	holdScript	resume_test.go:22	s	e7d3293e1aaa	holdScript(t *testing.T, flag string) string
+-	holdPrompt	resume_test.go:32	s	1cc108834d64	holdPrompt(script string) string
+-	startHeld	resume_test.go:36	s	3b3e5d8d987e	startHeld(t *testing.T, script string) (adewire.Task, adewire.Run)
+-	claudeSession	resume_test.go:64	s	57f10fd805fb	claudeSession(t *testing.T, sessionID string) string
+-	stepRun	resume_test.go:79	s	b6bcf96e81ac	stepRun(t *testing.T, taskID string) adewire.Run
+-	TestAdeResumeRun	resume_test.go:101	d	d82572cbb002	TestAdeResumeRun(t *testing.T); TestAdeResumeRun cuts a real agent off mid Bash call with an app restart and expects the
+-	removeTranscript	resume_test.go:133	s	dfaf27bf345a	removeTranscript(t *testing.T, home, sessionID string)
+-	TestAdeResumeLost	resume_test.go:148	d	e05edbfde156	TestAdeResumeLost(t *testing.T); TestAdeResumeLost resumes after the transcript is gone: the run fails with the could-no
+-	TestSmartScriptResume	resume_test.go:177	s	cea962a8fdc9	TestSmartScriptResume(t *testing.T)
+-	restoreAgent	resume_test.go:236	s	19a745a4145b	restoreAgent(t *testing.T, id string) ade.AgentItem
+-	TestAdeRestoreRunResumeOnly	resume_test.go:256	d	65d164ea67f8	TestAdeRestoreRunResumeOnly(t *testing.T); TestAdeRestoreRunResumeOnly restores a restarted headless run with Resume onl
+-	TestAdeRestoreSessionContinue	resume_test.go:299	d	0ca850d13026	TestAdeRestoreSessionContinue(t *testing.T); TestAdeRestoreSessionContinue restores an idle TUI session with Continue; t
+-	recordedEnum	resume_test.go:346	s	85c1b371301b	recordedEnum(t *testing.T, home, sessionID, tool, prop string) []string
+-	startReview	review_test.go:36	d	6379ff93a5a2	startReview(t *testing.T) *reviewRig; startReview runs the implement step with the real claude and opens the review wind
+-	step	review_test.go:82	s	aa886c02c846	step(t *testing.T) adewire.ReviewStepState
+-	comment	review_test.go:91	s	cd8434f61bc6	comment(t *testing.T, line int, body, kind string) gitsession.CommentEntry
+-	comments	review_test.go:105	s	a5bc5e0ab842	comments(t *testing.T) []gitsession.CommentEntry
+-	sendAndWait	review_test.go:113	d	7f98093b8c19	sendAndWait(t *testing.T, route string) adewire.ReviewRound; sendAndWait sends a round and waits until it finished and t
+-	roundLog	review_test.go:139	s	1eea97b812e6	roundLog(t *testing.T, round adewire.ReviewRound) string
+-	TestAdeReviewStep	review_test.go:145	d	63ac7605861f	TestAdeReviewStep(t *testing.T); TestAdeReviewStep sends review comments to the implementer's resumed session, then to a
+-	TestAdeReviewLost	review_test.go:194	d	c5946bf8970d	TestAdeReviewLost(t *testing.T); TestAdeReviewLost deletes the implementer's transcript: the resumed round fails and the
+-	sandboxFixture	sandbox_test.go:17	d	644e6807087b	sandboxFixture(t *testing.T) *adeFixture; sandboxFixture runs the real enforcer: enforcing on macOS, "not enforced" else
+-	sandboxStep	sandbox_test.go:22	s	a112ec78fb61	sandboxStep(allowed, prompt, sandbox string) string
+-	worktreeOf	sandbox_test.go:28	s	0cc02a8ddab2	worktreeOf(t *testing.T, task adewire.Task) string
+-	gitBranches	sandbox_test.go:43	s	0010a0f820d0	gitBranches(t *testing.T, dir string) string
+-	TestAdeSandbox	sandbox_test.go:54	d	285f58a986a2	TestAdeSandbox(t *testing.T); Linux has no OS layer: only the CLI's own deny rule stops `git branch`; macOS enforces the
+-	TestAdeSandboxReadOnly	sandbox_test.go:98	s	9043e72fb307	TestAdeSandboxReadOnly(t *testing.T)
+-	settingsSnapshot	settings_test.go:20	s	1bf9f2ec4dc1	settingsSnapshot(t *testing.T, files []string) map[string]string
+-	TestRealClaudeSettingsUntouched	settings_test.go:41	d	1a50a97e1a33	TestRealClaudeSettingsUntouched(t *testing.T); TestRealClaudeSettingsUntouched is the real-CLI twin of claudeflow.TestCl
+-	studioSmartScriptMCP	smartscript_test.go:15	s	1029661f4621	studioSmartScriptMCP(t *testing.T)
+-	TestAdeHeadlessRunStageSettings	stagesettings_test.go:16	d	6fd309f16df8	TestAdeHeadlessRunStageSettings(t *testing.T); TestAdeHeadlessRunStageSettings runs a step with a stage setting: it pass
+-	TestAdeManualSessionStageSettings	stagesettings_test.go:29	d	8a7169bf9807	TestAdeManualSessionStageSettings(t *testing.T); TestAdeManualSessionStageSettings opens a manual TUI with a stage setti
+-	studioMCPConfig	studio_tasks_test.go:31	d	c272cf88029e	studioMCPConfig(t *testing.T, url, helper string) string; studioMCPConfig writes the mcp.json the app would register for
+-	runStudioTask	studio_tasks_test.go:46	s	5312dd70b833	runStudioTask(t *testing.T, app *realApp, cfg, prompt string) studioRun
+-	answer	studio_tasks_test.go:76	s	7316f4bf16fa	answer(t *testing.T) string
+-	answerApprovals	studio_tasks_test.go:78	s	40d94b31af13	answerApprovals(app *realApp, approve bool, kinds ...string) (stop func() int)
+-	seedNotes	studio_tasks_test.go:115	s	c1ca62aeaf7e	seedNotes(t *testing.T, dbFile string, stmts string)
+-	TestStudioMcpTasksThroughClaude	studio_tasks_test.go:128	d	5787c44222b8	TestStudioMcpTasksThroughClaude(t *testing.T); The prompts name no tool: the descriptions and the instructions must carr

@@ -1,0 +1,89 @@
+# dir apps/kira-space/internal/codeworkspace
+#f access.go 26469e0b341e
+#f diff.go 3a03dc3dc110
+#f edit.go b0c896cb176a
+#f enumerate.go 6e6288040567
+#f files.go 435aae26c355
+#f files_test.go 7c18a115d3d8
+#f import.go 314aff32fd6e
+#f search.go 637dc103b29c
+#f search_test.go a216c0eb714c
+#f session.go 8e8497f1c1d2
+#f session_test.go b34c8ee0e7a8
+#f textpos.go cdf90e1068b3
+#f textpos_test.go e4bae2616ac7
+-	Files	access.go:11	d	122587a2af4a	Files(root string) (*fileservice.Service, error); Files is the file Service of a worktree root: rooted, symlinks resolve
+-	Files	access.go:16	d	665efb7d368c	Files() (*fileservice.Service, error); Files is the file Service of the session's root.
+-	ReadDiff	diff.go:45	d	955c8430080d	ReadDiff(ctx context.Context, s *Session, relPath string) (DiffContent, error); ReadDiff reads relPath's HEAD and worktr
+-	ReadDiffGated	diff.go:49	s	6311fb32b290	ReadDiffGated(ctx context.Context, s *Session, relPath string, gate DiffGate) (DiffContent, error)
+-	ReadDiffAt	diff.go:59	d	af21e2b1bf8f	ReadDiffAt(ctx context.Context, cf *catfile.Session, root, headRev, relPath string) (DiffContent, error); ReadDiffAt is
+-	readDiffAt	diff.go:63	s	4a60a86dfdf1	readDiffAt(ctx context.Context, cf *catfile.Session, root, headRev, relPath string, gate DiffGate) (DiffContent, error)
+-	readHeadSide	diff.go:95	d	61596f1b8872	readHeadSide(ctx context.Context, cf *catfile.Session, rev, ifOid string) (DiffSide, error); readHeadSide reads relPath
+-	hashBytes	edit.go:34	s	70803c9e1ce9	hashBytes(b []byte) string
+-	ReadFileForEdit	edit.go:41	d	dd5085a63561	ReadFileForEdit(svc *fileservice.Service, name string) (EditContent, error); ReadFileForEdit reads like ReadFile plus th
+-	currentHash	edit.go:60	d	b16b9337e620	currentHash(svc *fileservice.Service, name string) (string, error); currentHash hashes name's bytes, "" when absent; the
+-	WriteFile	edit.go:75	d	38883ff43cd0	WriteFile(svc *fileservice.Service, name, text, baseHash string) (string, error); WriteFile replaces name with text when
+-	EnumerateAll	enumerate.go:13	d	ec34decc60ff	EnumerateAll(ctx context.Context, runner gitclient.Runner, gitPath, root string) ([]string, error); EnumerateAll lists e
+-	ListFiles	files.go:34	d	290f0198e252	ListFiles(ctx context.Context, s *Session) (FileListing, error); ListFiles lists tracked and untracked-not-ignored files
+-	statusOverlay	files.go:54	s	caf83f9fbb68	statusOverlay(ctx context.Context, s *Session) (map[string]string, error)
+-	collapseXY	files.go:90	s	ada97e8d8124	collapseXY(staged, unstaged byte) string
+-	ReadFile	files.go:122	d	f8bee06329f0	ReadFile(svc *fileservice.Service, name string) (FileContent, error); ReadFile reads name through svc: binary on a NUL i
+-	ReadFileIf	files.go:128	d	2bdfc705f36a	ReadFileIf(svc *fileservice.Service, name string, ifStat *FileStat) (FileContent, error); ReadFileIf answers kind "uncha
+-	languageFor	files.go:243	d	83bfd935fbcd	languageFor(relPath string) string; languageFor maps relPath's extension (never sniffed) to the app's Monarch language i
+-	TestReadFile_FIFO_ReturnsMissingWithoutHanging	files_test.go:11	d	2a790726e66d	TestReadFile_FIFO_ReturnsMissingWithoutHanging(t *testing.T); os.Stat never blocks, but os.Open on a FIFO blocks until a
+-	ExistingRecord	import.go:30	d	4c21258d9ff5	ExistingRecord(err error) (model.CodeRepo, bool); ExistingRecord returns the record behind an ErrAlreadyImported failure
+-	Error	import.go:38	s	f802960a93da	Error() string
+-	Is	import.go:39	s	ed517cb78ed2	Is(target error) bool
+-	List	import.go:43	s	a25ae122a1c7	List() ([]model.CodeRepo, error)
+-	Create	import.go:44	s	ade3d63036e0	Create(model.CodeRepo) (model.CodeRepo, error)
+-	Import	import.go:56	d	bcf9781e6bd9	Import(ctx context.Context, store RepoStore, runner gitclient.Runner, gitPath, path string, opts ImportOptions) (model.C
+-	find	search.go:70	s	44e10fcd7f77	find(line []byte, from int) (start, end int, ok bool)
+-	find	search.go:75	s	fd153bdc108f	find(line []byte, from int) (start, end int, ok bool)
+-	find	search.go:90	s	028946af1291	find(line []byte, from int) (start, end int, ok bool)
+-	matchesOnLine	search.go:102	d	8f23a05300de	matchesOnLine(m matcher, line []byte, max int) [][]int; matchesOnLine returns up to max non-overlapping matches in order
+-	newMatcher	search.go:127	d	b5b999d42b32	newMatcher(req SearchRequest) (matcher, error); newMatcher picks bytes.Index for a plain literal, else RE2.
+-	ValidatePattern	search.go:152	d	58ee725c6e7b	ValidatePattern(req SearchRequest) error; ValidatePattern compiles the pattern without searching, so a bad regex is E_BA
+-	searchWorkers	search.go:158	d	817d57a58c2b	searchWorkers() int; searchWorkers is min(NumCPU, 8): a scan must not starve the UI thread's IPC.
+-	Search	search.go:170	d	48b0cbffc596	Search(ctx context.Context, s *Session, req SearchRequest, onFile func(FileMatches)) (SearchStats, error); Search stream
+-	scanFile	search.go:260	d	90f81412d85f	scanFile(files *fileservice.Service, relPath string, m matcher, buf []byte) (matches []SearchMatch, truncated bool, skip
+-	buildPreview	search.go:327	s	cc05adb302dc	buildPreview(line []byte, start, end int) (preview string, matchStart, matchEnd int, truncStart, truncEnd bool)
+-	prevRuneBoundary	search.go:357	s	74c57a583b69	prevRuneBoundary(b []byte, i int) int
+-	nextRuneBoundary	search.go:364	s	7f71da55aa99	nextRuneBoundary(b []byte, i int) int
+-	scanContent	search_test.go:13	s	d2201fb54afa	scanContent(t *testing.T, content []byte, req SearchRequest) (matches []SearchMatch, truncated, skipped bool)
+-	TestScanFile_LiteralMatchesOnOneLine	search_test.go:32	s	402d93a7437a	TestScanFile_LiteralMatchesOnOneLine(t *testing.T)
+-	TestScanFile_ColumnAgreesWithLineIndex	search_test.go:55	s	89251dcddfea	TestScanFile_ColumnAgreesWithLineIndex(t *testing.T)
+-	TestScanFile_CRLFStripsCarriageReturn	search_test.go:82	s	0b7be4614900	TestScanFile_CRLFStripsCarriageReturn(t *testing.T)
+-	TestBuildPreview_CutsOnRuneBoundaries	search_test.go:98	s	2465dd7bb556	TestBuildPreview_CutsOnRuneBoundaries(t *testing.T)
+-	TestScanFile_ZeroWidthPatternTerminates	search_test.go:134	s	8b77ed85014e	TestScanFile_ZeroWidthPatternTerminates(t *testing.T)
+-	TestScanFile_PerFileCapTruncates	search_test.go:151	s	78fd75827345	TestScanFile_PerFileCapTruncates(t *testing.T)
+-	TestScanFile_NULInFirst8KiBIsBinary	search_test.go:168	s	35ded4272f31	TestScanFile_NULInFirst8KiBIsBinary(t *testing.T)
+-	TestScanFile_NULOnlyOnMatchLineDropsWholeFile	search_test.go:177	s	4f4270dbc0d7	TestScanFile_NULOnlyOnMatchLineDropsWholeFile(t *testing.T)
+-	TestScanFile_LineOverMaxLengthSkipsWholeFile	search_test.go:192	s	d7ddfc191037	TestScanFile_LineOverMaxLengthSkipsWholeFile(t *testing.T)
+-	TestScanFile_RegexAnchorsPerLine	search_test.go:200	s	e283636bc17f	TestScanFile_RegexAnchorsPerLine(t *testing.T)
+-	TestScanFile_RegexAnchorsWithinLine	search_test.go:216	d	c5c74bd54458	TestScanFile_RegexAnchorsWithinLine(t *testing.T); TestScanFile_RegexAnchorsWithinLine guards ^ anchoring to the real li
+-	TestScanFile_WordBoundaryWithinLine	search_test.go:230	s	7f4b4ecc72eb	TestScanFile_WordBoundaryWithinLine(t *testing.T)
+-	TestScanFile_FIFO_SkippedWithoutHanging	search_test.go:247	s	0c27a640010e	TestScanFile_FIFO_SkippedWithoutHanging(t *testing.T)
+-	NewRegistry	session.go:42	s	11ea4d5028f7	NewRegistry() *Registry
+-	Open	session.go:48	d	9c464d9c74cc	Open(repoID, root string, runner gitclient.Runner, gitPath string) *Session; Open returns repoID's session, reused while
+-	Peek	session.go:68	d	ff497a0d61b5	Peek(repoID string) *Session; Peek returns repoID's live session or nil; CancelSearch uses it so stopping never creates
+-	Close	session.go:75	d	2b8fa100fd24	Close(repoID string); Close stops repoID's session and drops its map entry.
+-	CloseAll	session.go:86	d	5851ba2e86bc	CloseAll(); CloseAll stops every open session at process teardown (main.go, beside repositories.Close()).
+-	catfileSession	session.go:101	d	c7565b1284d8	catfileSession() (*catfile.Session, error); catfileSession builds this session's catfile.Session lazily; a workspace wit
+-	Close	session.go:115	d	0f2dd31962c7	Close(); Close stops the catfile session and any search, idempotently; the closed mark stops racing callers reviving it.
+-	BeginSearch	session.go:136	d	0c6cee6ff1b2	BeginSearch() context.Context; BeginSearch cancels the previous search and returns the new one's context; only CancelSea
+-	CancelSearch	session.go:152	d	dcf48754b042	CancelSearch(); CancelSearch stops this workspace's in-flight search, if any; it takes no search id.
+-	TestSession_CatfileSession_AfterClose_ReturnsErrSessionClosed	session_test.go:9	s	24647c07068c	TestSession_CatfileSession_AfterClose_ReturnsErrSessionClosed(t *testing.T)
+-	TestSession_CatfileSession_BeforeClose_StillConstructs	session_test.go:22	s	24c774bf8425	TestSession_CatfileSession_BeforeClose_StillConstructs(t *testing.T)
+-	TestSession_BeginSearch_AfterClose_ReturnsAlreadyCancelledContext	session_test.go:41	s	789ccc3f176d	TestSession_BeginSearch_AfterClose_ReturnsAlreadyCancelledContext(t *testing.T)
+-	TestSession_BeginSearch_BeforeClose_StillCancellable	session_test.go:65	s	7d5ee224d36c	TestSession_BeginSearch_BeforeClose_StillCancellable(t *testing.T)
+-	NewLineIndex	textpos.go:15	s	09ac6be4ddc9	NewLineIndex(data []byte) *LineIndex
+-	LineCount	textpos.go:26	s	907cac88c23f	LineCount() int
+-	lineBounds	textpos.go:28	s	1d58f2524f9c	lineBounds(row int) (start, end int)
+-	ByteOffset	textpos.go:46	d	c5c8d9c287a3	ByteOffset(line, column int) int; ByteOffset maps Monaco's 1-based line and UTF-16 column to a byte offset, clamping out
+-	Position	textpos.go:86	d	84dfdf9c5e1d	Position(row, byteColumn int) (line, column int); Position maps codegraph's 0-based row and byte column to Monaco's 1-ba
+-	utf16Units	textpos.go:105	d	c51e19b246df	utf16Units(b []byte) int; utf16Units counts the UTF-16 code units b encodes to, shared with the search scanner.
+-	TestLineIndexByteOffsetAndPosition	textpos_test.go:14	s	ed32e200bbe3	TestLineIndexByteOffsetAndPosition(t *testing.T)
+-	TestLineIndexRoundTrip	textpos_test.go:98	s	e566572dfc46	TestLineIndexRoundTrip(t *testing.T)
+-	lineStart	textpos_test.go:115	s	8823886a2c5a	lineStart(li *LineIndex, row int) int
+-	validColumnsFor	textpos_test.go:120	s	8472e0830817	validColumnsFor(li *LineIndex, row int) []int
+-	fixtureTextFor	textpos_test.go:146	s	719a73b294c7	fixtureTextFor(li *LineIndex) string

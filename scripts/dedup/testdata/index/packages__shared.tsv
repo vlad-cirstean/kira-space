@@ -1,0 +1,9 @@
+# dir packages/shared
+#f caps.ts 1a4b49807d53
+#f ids.ts d9f4dab54bd4
+-	newUuid	ids.ts:30	d	7fde88c35b6f	newUuid(): string; A UUIDv7 string.
+-	newUserUuidV4	ids.ts:34	s	faa3d1a9b7a8	newUserUuidV4(): string
+-	isUuid	ids.ts:39	d	92380cda8daf	isUuid(s: string): boolean; True for a canonical UUID of any version, so legacy v4 ids pass.
+-	newId	ids.ts:44	d	7014b7ac06fe	newId(prefix: IdPrefix): string; `<prefix>_<nanoid>` with the registered body length.
+-	isId	ids.ts:54	d	7e4847465701	isId(prefix: IdPrefix, s: string): boolean; True when `s` is exactly one id of `prefix`.
+-	idBody	ids.ts:62	d	f8280a14180b	idBody(s: string): string; The part after the first underscore, or `s` when there is none.

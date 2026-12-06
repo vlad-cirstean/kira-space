@@ -1,0 +1,57 @@
+# dir apps/kira-space/internal/mask
+#f mask.go a6e58e999d4d
+#f mask_test.go ec51c03720af
+#f parity_test.go 2e5202f6d179
+-	New	mask.go:55	d	e68ac1863a27	New(key []byte) *Masker; New returns a Masker over key (32 random bytes), nil when no rule correlates.
+-	Apply	mask.go:58	d	005ef6d74bb2	Apply(r Rule, value string) string; Apply masks one non-NULL cell; total: every (Rule, value) yields output, only "" map
+-	MaskNullable	mask.go:71	d	51cdcfdb4629	MaskNullable(r Rule, value *string) *string; MaskNullable applies Apply to a non-nil value and passes NULL through.
+-	maskVisible	mask.go:79	s	eb6f68779604	maskVisible(r Rule, value string) string
+-	maskName	mask.go:98	s	3fc7f7a03651	maskName(value string, keepHint bool) string
+-	firstGraphemeAndCount	mask.go:111	d	3579879a66d0	firstGraphemeAndCount(value string) (first string, count int); One walk: two separate calls would scan the first cluster
+-	maskWord	mask.go:129	d	8f5af0282943	maskWord(w string, keepHint bool) string; maskWord's single-grapheme word always gets the all-bullet form: keepHint woul
+-	maskEmail	mask.go:150	d	d59d48d6e31a	maskEmail(value string, keepHint bool) string; maskEmail keeps the domain (whole with keepHint), the local part's first
+-	maskText	mask.go:169	d	8cef8546afdf	maskText(value string) string; maskText keeps only a bucketed length: a first character or exact length is a fingerprint
+-	boundedGraphemeCount	mask.go:181	s	6d88ea13f4b4	boundedGraphemeCount(value string, limit int) int
+-	lengthBucket	mask.go:200	d	418c27899617	lengthBucket(n int) string; lengthBucket maps a grapheme count to its label ("1-8", ..., "512+"); unexported so callers
+-	maskNumber	mask.go:215	d	e02fba44a529	maskNumber(value string) string; maskNumber keeps the sign and a fixed decade range; unparseable input becomes redactLit
+-	decadeRange	mask.go:230	d	06a9d6e55164	decadeRange(value string) (string, bool); decadeRange formats the fixed power-of-ten bucket; ok is false for a non-numbe
+-	decadeExponent	mask.go:264	d	6b863ab55cc4	decadeExponent(absStr string, absVal float64) int; Counts digits, not math.Log10 (log10(100) can be 1.999999999999998, m
+-	pow10String	mask.go:286	d	086487334df5	pow10String(k int) string; pow10String renders 10^k exactly: float64 math.Pow10 would print 0.1 as 0.09999999999999999.
+-	maskDate	mask.go:296	d	9bbf45bc77f2	maskDate(value string, keepHint bool) string; maskDate keeps the year with keepHint, masks every later digit and keeps s
+-	destroyDigits	mask.go:307	s	23a9f4ab64a3	destroyDigits(s string) string
+-	tag	mask.go:326	d	15ba59c9c5d1	tag(value string) string; tag computes "#" + crockfordBase32(HMAC-SHA256(key, value))[0:6].
+-	Stricter	mask.go:350	d	4dbafb703f65	Stricter(a, b Rule) Rule; Stricter picks the lower-ranked kind; KeepHint and Correlate stay true only when both inputs a
+-	Empty	mask.go:379	d	6c9eb69728e7	Empty() bool; Empty reports whether this Set carries no rules at all.
+-	Equal	mask.go:382	d	588e06666c77	Equal(o Set) bool; Equal reports whether o carries the same rules and correlation key.
+-	keyBytes	mask.go:394	s	51e7eab53ff1	keyBytes() []byte
+-	RuleFor	mask.go:402	d	1026a4885d5b	RuleFor(column string) (Rule, bool); RuleFor looks up column case-insensitively.
+-	ApplyColumn	mask.go:411	d	df851724010a	ApplyColumn(column string, value *string) (out *string, matched bool); ApplyColumn masks value by the column's rule (mat
+-	TestApplyNullAndEmptyInvariants	mask_test.go:9	s	0b2783d3f796	TestApplyNullAndEmptyInvariants(t *testing.T)
+-	TestMaskName	mask_test.go:22	s	7b6495ce1c5b	TestMaskName(t *testing.T)
+-	TestMaskNameFallsThroughOnNoWords	mask_test.go:41	s	827ef499607a	TestMaskNameFallsThroughOnNoWords(t *testing.T)
+-	TestMaskEmail	mask_test.go:48	s	e59460ff53dc	TestMaskEmail(t *testing.T)
+-	TestMaskTextBucketing	mask_test.go:69	s	94d5d1c927a2	TestMaskTextBucketing(t *testing.T)
+-	TestMaskNumberDecadeBoundaries	mask_test.go:99	s	617358f28473	TestMaskNumberDecadeBoundaries(t *testing.T)
+-	TestMaskNumberFallsThroughOnNonNumeric	mask_test.go:128	s	865c502c5546	TestMaskNumberFallsThroughOnNonNumeric(t *testing.T)
+-	TestMaskNumberNeverTags	mask_test.go:134	s	f1ca1c87ab8e	TestMaskNumberNeverTags(t *testing.T)
+-	TestMaskDate	mask_test.go:145	s	2a0c82d6b9a1	TestMaskDate(t *testing.T)
+-	TestMaskDateFallsThroughOnUnparseable	mask_test.go:164	s	2baa0a08e176	TestMaskDateFallsThroughOnUnparseable(t *testing.T)
+-	TestMaskRedact	mask_test.go:172	s	c60a2fbc9a7e	TestMaskRedact(t *testing.T)
+-	TestApplyUnknownKindFailsClosedToRedact	mask_test.go:179	s	081aabae171c	TestApplyUnknownKindFailsClosedToRedact(t *testing.T)
+-	tagOf	mask_test.go:187	d	8d31294e8a9d	tagOf(masked string) string; tagOf extracts the "#TAG" suffix of a correlating Apply.
+-	TestTagDeterministicAndDistinguishing	mask_test.go:195	s	a428197a0046	TestTagDeterministicAndDistinguishing(t *testing.T)
+-	TestTagScopedByKey	mask_test.go:217	s	8801cc276fcb	TestTagScopedByKey(t *testing.T)
+-	TestCorrelateFalseEmitsNoTag	mask_test.go:226	s	326674a8c4c9	TestCorrelateFalseEmitsNoTag(t *testing.T)
+-	TestApplyNilKeyDegradesToNoTag	mask_test.go:234	s	3b4b1fc991e3	TestApplyNilKeyDegradesToNoTag(t *testing.T)
+-	TestStricterKindOrder	mask_test.go:242	s	8d683949991d	TestStricterKindOrder(t *testing.T)
+-	TestStricterFlagsWithinOneKind	mask_test.go:260	s	0262fc4d2236	TestStricterFlagsWithinOneKind(t *testing.T)
+-	TestStricterFlagsFoldAcrossDifferentKinds	mask_test.go:269	s	b8dc16eef64e	TestStricterFlagsFoldAcrossDifferentKinds(t *testing.T)
+-	TestSetApplyColumnCaseInsensitive	mask_test.go:284	s	00d30fe4e22e	TestSetApplyColumnCaseInsensitive(t *testing.T)
+-	TestSetEmpty	mask_test.go:307	s	f14175699deb	TestSetEmpty(t *testing.T)
+-	TestApplyNeverEchoesOriginalText	mask_test.go:314	s	5decb0876c11	TestApplyNeverEchoesOriginalText(t *testing.T)
+-	TestMaskWordCountsGraphemesNotRunes	mask_test.go:348	s	5cfbafb48557	TestMaskWordCountsGraphemesNotRunes(t *testing.T)
+-	TestMaskWordSingleGraphemeNeverEchoes	mask_test.go:358	s	87dc8627bfb0	TestMaskWordSingleGraphemeNeverEchoes(t *testing.T)
+-	TestMaskEmailEmptyLocalPartNeverEchoes	mask_test.go:372	s	b827623472b1	TestMaskEmailEmptyLocalPartNeverEchoes(t *testing.T)
+-	fixtureCases	parity_test.go:34	s	74368917acbe	fixtureCases(t *testing.T) []string
+-	loadFixture	parity_test.go:50	s	e46bee58b2c3	loadFixture(t *testing.T, name string) (fixtureInput, fixtureExpected)
+-	TestMaskFixtureParity	parity_test.go:71	s	2a51707e15fe	TestMaskFixtureParity(t *testing.T)

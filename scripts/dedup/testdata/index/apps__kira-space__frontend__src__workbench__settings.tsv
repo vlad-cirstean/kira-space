@@ -1,0 +1,73 @@
+# dir apps/kira-space/frontend/src/workbench/settings
+#f AboutPane.vue 5dc34d0eb897
+#f AdvancedPane.vue a635f15d4dba
+#f AgentPane.vue e338af56622c
+#f AppearancePane.vue 00514d7b7d8e
+#f CapturePane.vue 01a4dce05294
+#f CliToolsPane.vue eef4779cbe3a
+#f ConfigSyncPane.vue f27813665ba6
+#f DateFormatField.vue 88425ba737ad
+#f FileTypesPane.vue a054e4dee392
+#f GitPane.vue 775186e429d1
+#f MobileAccessPane.vue 9f4d907df907
+#f MobileQr.vue d034d374dee9
+#f RowDensityPreview.vue aa462708bec4
+#f UpdatesPane.vue c5e9792ed90e
+#f types.ts 4406f615d406
+#f useAppInfo.ts fc831fa3519d
+-	AboutPane	AboutPane.vue:1	s	a76c90798614	component AboutPane
+-	open	AboutPane.vue:16	s	d22cee16f92b	open(url: string): void
+-	AdvancedPane	AdvancedPane.vue:1	s	707d170aa348	component AdvancedPane
+-	setSources	AdvancedPane.vue:30	s	2f7e288e7ccb	setSources(ignore: boolean): void
+-	onOpLogRetentionInput	AdvancedPane.vue:33	s	8cacffa3dae1	onOpLogRetentionInput(e: Event): void
+-	onExpensiveQueryRowsInput	AdvancedPane.vue:37	s	14ec129d87d5	onExpensiveQueryRowsInput(e: Event): void
+-	AgentPane	AgentPane.vue:1	s	ff8149f17bc3	component AgentPane
+-	setProvider	AgentPane.vue:64	s	4ac419682c45	setProvider(id: string): void
+-	setHermetic	AgentPane.vue:68	s	824f6e62b73d	setHermetic(on: boolean): void
+-	setNotify	AgentPane.vue:72	s	c12a66844f03	setNotify(leaf: NotifyLeaf, on: boolean): void
+-	sendTest	AgentPane.vue:76	s	800d145c7200	sendTest(): void
+-	setUsage	AgentPane.vue:80	s	79dfc68e9c51	setUsage(on: boolean): void
+-	setKeepAwake	AgentPane.vue:84	s	7ba9dbecbdef	setKeepAwake(on: boolean): void
+-	AppearancePane	AppearancePane.vue:1	s	a0efdae9337b	component AppearancePane
+-	onRowColoringChange	AppearancePane.vue:26	s	2e63ba6f9173	onRowColoringChange(checked: boolean): void
+-	onInlineBlameChange	AppearancePane.vue:32	s	d96d42f475ae	onInlineBlameChange(checked: boolean): void
+-	CapturePane	CapturePane.vue:1	s	f36b6eeacebf	component CapturePane
+-	record	CapturePane.vue:28	s	c6534c04bc4a	record(e: KeyboardEvent): void
+-	CliToolsPane	CliToolsPane.vue:1	s	46e6d51b8e64	component CliToolsPane
+-	state	CliToolsPane.vue:47	s	0ac80e4c9307	state(tool: CliTool)
+-	details	CliToolsPane.vue:50	s	283492886bdb	details(tool: CliTool): string[]
+-	openDocs	CliToolsPane.vue:54	s	e1415db47e9b	openDocs(url: string): void
+-	ConfigSyncPane	ConfigSyncPane.vue:1	s	8e6b023a84a7	component ConfigSyncPane
+-	startChange	ConfigSyncPane.vue:70	s	a036de3b71a5	startChange(): void
+-	onSave	ConfigSyncPane.vue:76	s	8767317c9159	onSave(): Promise<void>
+-	onRemove	ConfigSyncPane.vue:82	s	3da31e3d5403	onRemove(): Promise<void>
+-	onInterval	ConfigSyncPane.vue:92	s	eb2da9009421	onInterval(e: Event): void
+-	onReview	ConfigSyncPane.vue:97	s	fb1f830aca8d	onReview(): void
+-	DateFormatField	DateFormatField.vue:1	s	406b9c3ce25f	component DateFormatField
+-	onDateFormatChange	DateFormatField.vue:32	s	54d9166013a4	onDateFormatChange(value: unknown): void
+-	FileTypesPane	FileTypesPane.vue:1	s	af93b1ecb5cd	component FileTypesPane
+-	groupLabel	FileTypesPane.vue:50	s	c3087d13662f	groupLabel(id: string): string
+-	available	FileTypesPane.vue:55	s	0029e61b0f5e	available(group: FileHandlerGroup): FileHandlerExt[]
+-	selfCount	FileTypesPane.vue:58	s	dfe4698a7beb	selfCount(group: FileHandlerGroup): number
+-	groupOn	FileTypesPane.vue:61	s	085bec8d0158	groupOn(group: FileHandlerGroup): boolean
+-	groupMixed	FileTypesPane.vue:65	s	13c5826785c2	groupMixed(group: FileHandlerGroup): boolean
+-	toggleGroup	FileTypesPane.vue:69	s	ba4c78f52f74	toggleGroup(group: FileHandlerGroup, on: boolean): void
+-	toggleExt	FileTypesPane.vue:72	s	9a9ed6488bf8	toggleExt(ext: FileHandlerExt, on: boolean): void
+-	handlerText	FileTypesPane.vue:76	s	8ffc67d15675	handlerText(ext: FileHandlerExt): string
+-	GitPane	GitPane.vue:1	s	bab229ddf7bd	component GitPane
+-	onFetchAutoIntervalInput	GitPane.vue:26	s	cd4048ef5d76	onFetchAutoIntervalInput(e: Event): void
+-	onGraphFontSizeInput	GitPane.vue:32	d	fd16e78b39cf	onGraphFontSizeInput(e: Event): void; An emptied field writes 0 (the "follow appearance.fontSize" sentinel), not the NaN
+-	resetProtectedBranches	GitPane.vue:46	s	45c3c77c6adb	resetProtectedBranches(): void
+-	MobileAccessPane	MobileAccessPane.vue:1	s	c33a1830ea5c	component MobileAccessPane
+-	parseIntField	MobileAccessPane.vue:37	d	da2783be80f4	parseIntField(raw: string): number; '' is NaN, not 0, so an emptied field fails the whole-number check.
+-	onTrust	MobileAccessPane.vue:101	s	af59838628a8	onTrust(): Promise<void>
+-	onForget	MobileAccessPane.vue:116	s	c267bdc0ac1d	onForget(): Promise<void>
+-	onRevoke	MobileAccessPane.vue:126	s	73b9716f31c1	onRevoke(id: string, label: string): Promise<void>
+-	lastSeenText	MobileAccessPane.vue:154	s	719513472abc	lastSeenText(device: { lastSeenAt: number; lastIp?: string }): string
+-	MobileQr	MobileQr.vue:1	s	7fb6aac9a966	component MobileQr
+-	RowDensityPreview	RowDensityPreview.vue:1	s	9a1638eee120	component RowDensityPreview
+-	UpdatesPane	UpdatesPane.vue:1	s	19be36221b90	component UpdatesPane
+-	conceptText	UpdatesPane.vue:22	s	6c894e6b2cb7	conceptText(kind: TrackedKind, id: string, part: 'label' | 'description'): string
+-	toggle	UpdatesPane.vue:26	s	5cfbd4a8192e	toggle(kind: TrackedKind, id: string, value: boolean): void
+-	parseIntField	types.ts:17	d	888cd2699ccf	parseIntField(raw: string): number; Numeric input text as a draft value: cleared or non-integer input is NaN, never 0 or
+-	useAppInfo	useAppInfo.ts:6	d	7f07a487b40b	useAppInfo(enabled: MaybeRefOrGetter<boolean>); The client default (never stale) means one fetch, on first open of About

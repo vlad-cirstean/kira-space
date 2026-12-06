@@ -1,0 +1,9 @@
+# dir internal/embedded
+#f embedded.go bde58cfb16eb
+-	StatusLocked	embedded.go:22	s	87629b7cfb56	StatusLocked() ST
+-	Status	embedded.go:26	s	9ea4de5bf6de	Status() ST
+-	startLocked	embedded.go:32	s	de283355045e	startLocked(enable bool) error
+-	stopLocked	embedded.go:47	s	9ac33541efb6	stopLocked()
+-	StartIfEnabled	embedded.go:59	d	aa49420b1cce	StartIfEnabled(scope string, enabledSetting func() (bool, error)); StartIfEnabled is the boot-time call: a failure (curl
+-	Stop	embedded.go:76	d	000247d4a84f	Stop(); stop is main.go's own shutdown call.
+-	SetRunning	embedded.go:84	d	5606774d54e3	SetRunning(enable bool) (ST, error); SetRunning starts or stops the instance under the mutex after the caller persists a

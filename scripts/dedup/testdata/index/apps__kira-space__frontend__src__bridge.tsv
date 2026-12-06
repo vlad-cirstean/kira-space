@@ -1,0 +1,301 @@
+# dir apps/kira-space/frontend/src/bridge
+#f adeReader.ts 1eb5cf2e03f4
+#f control.ts 258fd5216658
+#f coreControl.ts 599dd509846c
+#f index.ts f639505e698d
+-	board	adeReader.ts:5	s	86a7ddf6f393	board()
+-	changeRequests	adeReader.ts:6	s	507c2f5ded86	changeRequests()
+-	sessions	adeReader.ts:7	s	99a1135d2fa8	sessions()
+-	workflows	adeReader.ts:8	s	980fe619a04b	workflows()
+-	repos	adeReader.ts:9	s	b9a955a9caeb	repos()
+-	readLog	adeReader.ts:10	s	b0387d8a7e55	readLog(args)
+-	hostProviders	adeReader.ts:11	s	63c3d98222ef	hostProviders()
+-	archivedTask	adeReader.ts:12	s	c957cfcf393f	archivedTask(args)
+-	settingsGetAll	coreControl.ts:100	s	c1ef2e88b460	settingsGetAll(): Promise<Settings>
+-	settingsSet	coreControl.ts:102	s	7616e76f5ae7	settingsSet(patch: SettingsPatch): Promise<Settings>
+-	onSettingsChanged	coreControl.ts:106	s	ae057abc369a	onSettingsChanged(cb: (settings: Settings) => void): (() => void)
+-	layoutGetAll	coreControl.ts:109	s	02991449c627	layoutGetAll(): Promise<Layout>
+-	layoutSet	coreControl.ts:110	s	de6e98a0b069	layoutSet(patch: LayoutPatch): Promise<Layout>
+-	onLayoutChanged	coreControl.ts:112	s	64b88dc34518	onLayoutChanged(cb: (layout: Layout) => void): (() => void)
+-	onFlushBeforeClose	coreControl.ts:114	s	3c27ef6bb642	onFlushBeforeClose(cb: () => void): (() => void)
+-	appFlushed	coreControl.ts:115	s	5ea101a73561	appFlushed(): void
+-	onWindowFlushBeforeClose	coreControl.ts:118	s	5204c6791898	onWindowFlushBeforeClose(cb: () => void): (() => void)
+-	windowFlushed	coreControl.ts:120	s	ec92cc3fce8d	windowFlushed(): void
+-	filesChooseFolder	coreControl.ts:124	s	5518d1d7e078	filesChooseFolder(title?: string): Promise<FolderChoice>
+-	tabsList	coreControl.ts:128	s	2c642d6ab320	tabsList(): Promise<TabRecord[]>
+-	tabsSave	coreControl.ts:130	s	fcefaa1a41ba	tabsSave(tabs: TabRecord[]): Promise<void>
+-	tabsMove	coreControl.ts:131	s	b088da90566c	tabsMove({ tabs, to }: TabMoveArgs)
+-	tabsInbound	coreControl.ts:141	s	844f1c45a2d3	tabsInbound(): Promise<TabInbound[]>
+-	tabsTargets	coreControl.ts:143	s	5770ed20c9c4	tabsTargets(): Promise<TabWindowTarget[]>
+-	tabsCapabilities	coreControl.ts:145	s	597dc35a2483	tabsCapabilities(): Promise<{ dragOut: boolean }>
+-	tabsCloseEmptyWindow	coreControl.ts:148	s	25b479f522e9	tabsCloseEmptyWindow(): Promise<boolean>
+-	onTabsInbound	coreControl.ts:150	s	6c84987b0ce7	onTabsInbound(cb: () => void): (() => void)
+-	onWindowsChanged	coreControl.ts:151	s	f4ee4f319077	onWindowsChanged(cb: () => void): (() => void)
+-	terminalDefaultCwd	coreControl.ts:153	s	f86795b6a5e1	terminalDefaultCwd(): Promise<{ path: string }>
+-	terminalOpen	coreControl.ts:155	s	b261ae01d708	terminalOpen( terminalId: string, cwd: string, cols: number, rows: number, command?: string, launchKind?: TerminalLaunch
+-	terminalWrite	coreControl.ts:179	s	97a6e9b9b192	terminalWrite(terminalId: string, data: string): Promise<void>
+-	terminalResize	coreControl.ts:181	s	ae338fe963b9	terminalResize(terminalId: string, cols: number, rows: number): Promise<void>
+-	terminalClose	coreControl.ts:183	s	442307b00433	terminalClose(terminalId: string): Promise<void>
+-	terminalHold	coreControl.ts:186	s	e95cadc0d638	terminalHold(terminalId: string): Promise<TerminalHold>
+-	terminalAdopt	coreControl.ts:188	s	8c2b12c5daf1	terminalAdopt(terminalId: string): Promise<TerminalAdopt>
+-	terminalRelease	coreControl.ts:190	s	070d6b0bfae7	terminalRelease(terminalId: string): Promise<void>
+-	onTerminal	coreControl.ts:192	s	2d882445343d	onTerminal(cb: (event: TerminalEvent) => void): (() => void)
+-	onOpenSettings	coreControl.ts:194	s	5c62b68ff6e0	onOpenSettings(cb: () => void): (() => void)
+-	onCheckForUpdates	coreControl.ts:195	s	f39648d56d42	onCheckForUpdates(cb: () => void): (() => void)
+-	onToggleProjectPanel	coreControl.ts:196	s	13af2cbac7be	onToggleProjectPanel(cb: () => void): (() => void)
+-	onToggleOperationsPanel	coreControl.ts:197	s	86f4d789ac19	onToggleOperationsPanel(cb: () => void): (() => void)
+-	onTabNext	coreControl.ts:198	s	1c85c2eefe6f	onTabNext(cb: () => void): (() => void)
+-	onTabPrev	coreControl.ts:199	s	9428d0e6d66e	onTabPrev(cb: () => void): (() => void)
+-	onTabClose	coreControl.ts:200	s	895173104e48	onTabClose(cb: () => void): (() => void)
+-	onAppMetrics	coreControl.ts:202	s	7c6e5511a547	onAppMetrics(cb: (sample: AppMetricsSample) => void): (() => void)
+-	windowsOpenNew	coreControl.ts:205	s	6ae86c21e4ec	windowsOpenNew(): Promise<void>
+-	agentInfo	coreControl.ts:207	s	cac46c2e9232	agentInfo(): Promise<AgentInfo>
+-	agentInfoFor	coreControl.ts:209	s	7cccd68def1f	agentInfoFor(id: string): Promise<AgentInfo>
+-	agentList	coreControl.ts:211	s	a547216eabf0	agentList(): Promise<AgentEntry[]>
+-	windowsEnsure	coreControl.ts:215	s	81870a86f4c1	windowsEnsure(): Promise<AppMode>
+-	windowsSetMode	coreControl.ts:219	s	dd77f2434dc8	windowsSetMode(mode: AppMode): Promise<void>
+-	keepAwakeStatus	coreControl.ts:222	s	cdef1d21dac9	keepAwakeStatus(): Promise<KeepAwakeStatus>
+-	keepAwakeSetManual	coreControl.ts:224	s	8128ec8e7a2b	keepAwakeSetManual(enabled: boolean): Promise<KeepAwakeStatus>
+-	onKeepAwakeChanged	coreControl.ts:226	s	ef29ab925ec6	onKeepAwakeChanged(cb: (status: KeepAwakeStatus) => void): (() => void)
+-	updateStatus	coreControl.ts:229	s	cefbfeee3260	updateStatus(): Promise<AppUpdateStatus>
+-	updateCheck	coreControl.ts:231	s	259e18b6d279	updateCheck(): Promise<AppUpdateStatus>
+-	updateInstall	coreControl.ts:233	s	d8787a063d6c	updateInstall(): Promise<void>
+-	updateCancelInstall	coreControl.ts:234	s	74fccbe41bc3	updateCancelInstall(): Promise<void>
+-	promptsList	coreControl.ts:236	s	25336c4fcf2c	promptsList(): Promise<RoutedPrompt[]>
+-	promptsClaim	coreControl.ts:238	s	68ce796c2a95	promptsClaim(id: string): Promise<void>
+-	promptsRaiseUpdate	coreControl.ts:239	s	837d9f3a577a	promptsRaiseUpdate(ref: string): Promise<void>
+-	promptsDismiss	coreControl.ts:241	s	5e6e9aae8495	promptsDismiss(id: string): Promise<void>
+-	promptsSendTest	coreControl.ts:242	s	162112ebfb2c	promptsSendTest(): Promise<void>
+-	quitStatus	coreControl.ts:243	s	0950fe4e7e91	quitStatus(): Promise<QuitStatus>
+-	quitConfirm	coreControl.ts:245	s	69071c3b7cb8	quitConfirm(): Promise<void>
+-	quitCancel	coreControl.ts:246	s	26e1c76edc88	quitCancel(): Promise<void>
+-	onPromptsChanged	coreControl.ts:247	s	5f17cab1ec3e	onPromptsChanged(cb: (prompts: RoutedPrompt[]) => void): (() => void)
+-	onPromptsReveal	coreControl.ts:249	s	e1ab34733715	onPromptsReveal(cb: (event: { id: string }) => void): (() => void)
+-	approvalsList	coreControl.ts:252	s	144c371311be	approvalsList(): Promise<ApprovalItem[]>
+-	approvalsAnswer	coreControl.ts:254	s	f2eef1f63f88	approvalsAnswer({ ids, approve, options }: ApprovalAnswerArgs): Promise<ApprovalResult[]>
+-	onApprovalsChanged	coreControl.ts:258	s	3b052c2a0374	onApprovalsChanged(cb: (items: ApprovalItem[]) => void): (() => void)
+-	llmPromptsList	coreControl.ts:261	s	63139d12319a	llmPromptsList(): Promise<LlmPromptList>
+-	llmPromptsSave	coreControl.ts:263	s	1eceb6384c15	llmPromptsSave(changes: LlmPromptChange[]): Promise<LlmPromptList>
+-	llmPromptsPreview	coreControl.ts:265	s	2a148818adde	llmPromptsPreview({ id, text, vars }: LlmPromptPreviewArgs): Promise<LlmPromptPreview>
+-	onLlmPromptsChanged	coreControl.ts:269	s	bbbbe165cbe1	onLlmPromptsChanged(cb: (event: LlmPromptsChangedEvent) => void): (() => void)
+-	customScriptsList	index.ts:123	s	9b4eda039eb8	customScriptsList(): Promise<ScriptsSnapshot>
+-	customScriptsCreate	index.ts:125	s	bbc82d4e5dd4	customScriptsCreate( fields: CustomScriptFields, secretValues: SecretValues | null, ): Promise<CustomScript>
+-	customScriptsDelete	index.ts:132	s	cc8efd81d3a4	customScriptsDelete(id: string): Promise<void>
+-	customScriptsFile	index.ts:133	s	af332c198260	customScriptsFile(file: string): Promise<ScriptFileView>
+-	customScriptsSaveFile	index.ts:135	s	1fb4b6d5f3b0	customScriptsSaveFile(file: string, text: string, baseHash: string): Promise<ScriptFileView>
+-	customScriptsForm	index.ts:139	s	f1fb25970535	customScriptsForm(file: string, text: string, edits: FormEdit[]): Promise<RunFormResult>
+-	customScriptsSetSecrets	index.ts:147	s	6abbdeab461d	customScriptsSetSecrets(id: string, values: SecretValues): Promise<CustomScript>
+-	customScriptsSetScheduleTarget	index.ts:149	s	801268bdc253	customScriptsSetScheduleTarget( id: string, taskId: string, branchId: string, ): Promise<CustomScript>
+-	customScriptsReorder	index.ts:157	s	884f5bdb5189	customScriptsReorder(collection: string, ids: string[]): Promise<void>
+-	customScriptsReorderCollections	index.ts:159	s	50e6f0b13b68	customScriptsReorderCollections(names: string[]): Promise<void>
+-	customScriptsMove	index.ts:161	s	2a575858858c	customScriptsMove(id: string, collection: string, beforeId: string | null): Promise<void>
+-	customScriptsRenameCollection	index.ts:163	s	809cd4e99ffd	customScriptsRenameCollection(name: string, newName: string): Promise<void>
+-	customScriptsDeleteCollection	index.ts:165	s	2c5946b8fc06	customScriptsDeleteCollection(name: string): Promise<void>
+-	onCustomScriptsChanged	index.ts:167	s	919e9edb440a	onCustomScriptsChanged(cb: (snapshot: ScriptsSnapshot) => void): (() => void)
+-	scriptRunsList	index.ts:170	s	83be7358929c	scriptRunsList(limit?: number, taskId?: string): Promise<ScriptRun[]>
+-	scriptRunsNextFires	index.ts:174	s	4c72b6f20baa	scriptRunsNextFires(cron: string, timezone: string, count?: number): Promise<number[]>
+-	scriptRunsStop	index.ts:178	s	719d272cdc23	scriptRunsStop(id: string): Promise<void>
+-	scriptRunsResolveDir	index.ts:179	s	294d1e5eac6a	scriptRunsResolveDir(scriptId: string): Promise<ScriptDir>
+-	scriptRunsMcpServers	index.ts:181	s	60351c170d41	scriptRunsMcpServers(): Promise<ScriptMcpServerList>
+-	onScriptRunsChanged	index.ts:183	s	f698542aacc9	onScriptRunsChanged(cb: (run: ScriptRun) => void): (() => void)
+-	scriptRunsPreview	index.ts:185	s	aa937f49dd26	scriptRunsPreview(args: ScriptRunArgs): Promise<ScriptRunPreview>
+-	scriptRunsStart	index.ts:189	s	234973529a58	scriptRunsStart(args: ScriptRunArgs, hash: string): Promise<ScriptRunStarted>
+-	scriptRunsResume	index.ts:193	s	8b5d42de8cd1	scriptRunsResume(id: string): Promise<ScriptRunStarted>
+-	scriptRunsRestoreState	index.ts:195	s	5e213d2ef9b0	scriptRunsRestoreState(): Promise<ScriptRunRestoreState>
+-	scriptRunsRestore	index.ts:197	s	14084a79b993	scriptRunsRestore(items: ScriptRunRestoreChoice[]): Promise<ScriptRunRestoreResult>
+-	scriptRunsRestoreDismiss	index.ts:199	s	e79111839b74	scriptRunsRestoreDismiss(): Promise<void>
+-	sessionRestoreState	index.ts:200	s	30a232387180	sessionRestoreState(): Promise<SessionRestoreState>
+-	sessionRestoreClaim	index.ts:202	s	f30047cc4377	sessionRestoreClaim(): Promise<boolean>
+-	sessionRestoreRestore	index.ts:203	s	6c667c6ed69e	sessionRestoreRestore(args: SessionRestoreArgs): Promise<SessionRestoreResult>
+-	sessionRestoreClose	index.ts:205	s	2835b3df9420	sessionRestoreClose(): Promise<void>
+-	scriptRunsResumeCommand	index.ts:206	s	eb403727e043	scriptRunsResumeCommand(runId: string): Promise<ScriptRunResumeLaunch>
+-	scriptRunsReadLog	index.ts:208	s	bff4217ed791	scriptRunsReadLog(id: string, afterSeq: number): Promise<ScriptRunLogPage>
+-	onScriptRunLog	index.ts:213	s	6220298a0951	onScriptRunLog( cb: (push: { runId: string; chunks: ScriptRunLogChunk[] }) => void, ): (() => void)
+-	scriptRunsSchedulePreview	index.ts:217	s	8c9556870713	scriptRunsSchedulePreview( scriptId: string, secrets: Record<string, string[]>, ): Promise<ScriptRunPreview>
+-	scriptRunsRunScheduleNow	index.ts:224	s	1994dda0d9ee	scriptRunsRunScheduleNow( scriptId: string, hash: string, secrets: Record<string, string[]>, ): Promise<ScriptRunStarted
+-	scriptRunsConfirmAccept	index.ts:232	s	68a0315314ca	scriptRunsConfirmAccept( runId: string, hash: string, secrets: Record<string, string[]>, ): Promise<ScriptRunStarted>
+-	scriptRunsConfirmDecline	index.ts:240	s	7e71731da130	scriptRunsConfirmDecline(runId: string): Promise<void>
+-	appInfo	index.ts:244	s	113383386dfa	appInfo(): Promise<AppInfo>
+-	onCommandPalette	index.ts:245	s	1aaf6058d0d7	onCommandPalette(cb: () => void): (() => void)
+-	onViewFind	index.ts:246	s	80d7eda2ffef	onViewFind(cb: () => void): (() => void)
+-	onReviewCode	index.ts:247	s	87b695905ef2	onReviewCode(cb: () => void): (() => void)
+-	onNew	index.ts:248	s	3bc935d6d0c4	onNew(cb: () => void): (() => void)
+-	onNewAlternate	index.ts:249	s	a2a665676fe2	onNewAlternate(cb: () => void): (() => void)
+-	onImport	index.ts:250	s	b9920f7c1276	onImport(cb: () => void): (() => void)
+-	onApiEnvironments	index.ts:251	s	09cbcc881b6a	onApiEnvironments(cb: () => void): (() => void)
+-	gitHostOpenChangeRequestUrl	index.ts:253	s	5b4a1b734472	gitHostOpenChangeRequestUrl(url: string): Promise<void>
+-	captureWindowItem	index.ts:255	s	92e9a781de1a	captureWindowItem(args: { windowKey: string }): Promise<CaptureItem | null>
+-	captureConfirm	index.ts:257	s	96dfa52c616d	captureConfirm(args: { windowKey: string; itemId: string; title: string; day: string | null; }): Promise<CaptureResult>
+-	captureDismiss	index.ts:264	s	c0e19ef68316	captureDismiss(windowKey: string): Promise<void>
+-	captureStatus	index.ts:266	s	2744c601992e	captureStatus(): Promise<HotkeyState>
+-	onCaptureItem	index.ts:268	s	f07c3c471891	onCaptureItem(cb: (item: CaptureItem) => void): (() => void)
+-	onCaptureStatus	index.ts:269	s	db3845a3487e	onCaptureStatus(cb: (state: HotkeyState) => void): (() => void)
+-	gitHostProviders	index.ts:271	s	cf3aa76b6a8c	gitHostProviders(): Promise<V2.HostProviders>
+-	gitCredentialPending	index.ts:274	s	392f3b5bae0b	gitCredentialPending(): Promise<GitCredentialPrompt[]>
+-	gitCredentialProvide	index.ts:276	s	2bdef57e2af1	gitCredentialProvide(requestId: string, secret: string | null): Promise<boolean>
+-	onGitCredentialChanged	index.ts:278	s	0beda6841591	onGitCredentialChanged(cb: (prompts: GitCredentialPrompt[]) => void): (() => void)
+-	mobileStatus	index.ts:281	s	dcb1c58bffd9	mobileStatus(): Promise<MobileStatus>
+-	mobileSetEnabled	index.ts:283	s	aa784b8930a7	mobileSetEnabled(enabled: boolean): Promise<MobileStatus>
+-	mobileSetPort	index.ts:285	s	a3f859b34430	mobileSetPort(port: number): Promise<MobileStatus>
+-	mobileTrustNetwork	index.ts:287	s	b79099b92553	mobileTrustNetwork(): Promise<MobileStatus>
+-	mobileForgetNetwork	index.ts:289	s	e64fe944e727	mobileForgetNetwork(): Promise<MobileStatus>
+-	mobileSetAgentInput	index.ts:291	s	fc87f3c53f14	mobileSetAgentInput(enabled: boolean): Promise<MobileStatus>
+-	mobileSetDevicePermissions	index.ts:295	s	9c100316466d	mobileSetDevicePermissions(id: string, write: boolean, agentInput: boolean): Promise<void>
+-	mobileDevices	index.ts:297	s	cdfce0bbcbc4	mobileDevices(): Promise<MobileDevice[]>
+-	mobileRevoke	index.ts:299	s	66e40abefb54	mobileRevoke(id: string): Promise<void>
+-	mobilePairingPending	index.ts:300	s	f3de86b39a91	mobilePairingPending(): Promise<MobilePairingSnapshot>
+-	mobilePairingApprove	index.ts:302	s	78f5737a13d5	mobilePairingApprove(id: string): Promise<MobilePairingActionResult>
+-	mobilePairingDeny	index.ts:304	s	fe364bb234e8	mobilePairingDeny(id: string): Promise<MobilePairingActionResult>
+-	mobileLaunchOpened	index.ts:306	s	9d35f31883c7	mobileLaunchOpened(terminalId: string, error: string): Promise<void>
+-	mobileTerminalHolds	index.ts:308	s	9b8bdd7b5eb1	mobileTerminalHolds(): Promise<MobileTerminalHold[]>
+-	mobileReclaimTerminal	index.ts:310	s	53e1d7f9c44d	mobileReclaimTerminal(terminalId: string, cols: number, rows: number): Promise<void>
+-	onMobileTerminals	index.ts:312	s	5390b01a2215	onMobileTerminals(cb: (holds: MobileTerminalHold[]) => void): (() => void)
+-	onMobileOpenLaunch	index.ts:314	s	4f9e58fd55d5	onMobileOpenLaunch(cb: (event: V2.MobileOpenLaunchEvent) => void): (() => void)
+-	onMobileStatusChanged	index.ts:316	s	3e1d4a6253dd	onMobileStatusChanged(cb: (status: MobileStatus) => void): (() => void)
+-	onMobileDevicesChanged	index.ts:318	s	fbc66fd62d6e	onMobileDevicesChanged(cb: (devices: MobileDevice[]) => void): (() => void)
+-	onMobilePairingChanged	index.ts:320	s	20e467a3c3c1	onMobilePairingChanged(cb: (snap: MobilePairingSnapshot) => void): (() => void)
+-	codeWorkspaceListRepos	index.ts:325	s	dcd9c5f09e10	codeWorkspaceListRepos(): Promise<RepoSummary[]>
+-	codeWorkspaceRepoHeads	index.ts:327	s	6569a90070cf	codeWorkspaceRepoHeads( ids?: string[], ): Promise<Array<{ id: string; head: HeadState | null; error?: string }>>
+-	codeWorkspaceRepoWorktreeLinks	index.ts:333	s	c0c8486eb9da	codeWorkspaceRepoWorktreeLinks(): Promise< Array<{ id: string; parentId: string; error?: string }> >
+-	codeWorkspaceImportRepo	index.ts:339	s	00766a86d9c9	codeWorkspaceImportRepo(path: string): Promise<RepoSummary>
+-	codeWorkspaceRenameRepo	index.ts:341	s	c2ada168f179	codeWorkspaceRenameRepo(id: string, name: string): Promise<RepoSummary>
+-	codeWorkspaceSetRepoHidden	index.ts:343	s	a0fcdb45db9a	codeWorkspaceSetRepoHidden(id: string, hidden: boolean): Promise<RepoSummary>
+-	codeWorkspaceSetRepoColor	index.ts:345	s	d65e3c12973e	codeWorkspaceSetRepoColor(id: string, color: PaletteColor): Promise<RepoSummary>
+-	codeWorkspaceReorderRepos	index.ts:347	s	94ab7a793705	codeWorkspaceReorderRepos(ids: string[]): Promise<RepoSummary[]>
+-	codeWorkspaceRemoveRepo	index.ts:349	s	de03ca81a01f	codeWorkspaceRemoveRepo(id: string): Promise<void>
+-	codeWorkspaceReadFile	index.ts:351	s	9dd927ebda5d	codeWorkspaceReadFile(id: string, path: string, ifStat?: FileStat): Promise<FileRead>
+-	codeWorkspaceReadFileForEdit	index.ts:353	s	9465d919a855	codeWorkspaceReadFileForEdit(id: string, path: string): Promise<EditContent>
+-	codeWorkspaceWriteFile	index.ts:355	s	c9aedd787425	codeWorkspaceWriteFile( id: string, path: string, text: string, baseHash: string, ): Promise<WriteFileResult>
+-	configSyncStatus	index.ts:365	s	1386c388b74a	configSyncStatus(): Promise<ConfigSyncStatus>
+-	onConfigSyncChanged	index.ts:367	s	349bd7c66be8	onConfigSyncChanged(cb: (status: ConfigSyncStatus) => void): (() => void)
+-	configSyncSetRepo	index.ts:369	s	012191d6664f	configSyncSetRepo(args: { url: string; branch: string; windowKey: string; }): Promise<ConfigSyncStatus>
+-	configSyncRemoveRepo	index.ts:375	s	e768e6d1b539	configSyncRemoveRepo(): Promise<ConfigSyncStatus>
+-	configSyncSetFetchMinutes	index.ts:377	s	96fe6375197f	configSyncSetFetchMinutes(minutes: number): Promise<ConfigSyncStatus>
+-	configSyncSetMode	index.ts:379	s	7163de8f600b	configSyncSetMode(module: string, mode: string): Promise<ConfigSyncStatus>
+-	configSyncSetDeactivated	index.ts:381	s	e1d410e6b370	configSyncSetDeactivated( module: string, unit: string, off: boolean, ): Promise<ConfigSyncStatus>
+-	configSyncFetchNow	index.ts:389	s	681a180599f7	configSyncFetchNow(): Promise<ConfigSyncStatus>
+-	configSyncPreview	index.ts:391	s	3f1fccb82e61	configSyncPreview(): Promise<ConfigSyncPreview>
+-	configSyncApply	index.ts:393	s	3c05ff33b366	configSyncApply( token: string, choices: Record<string, ConfigSyncChoice>, ): Promise<ConfigSyncApplyResult>
+-	configSyncDismiss	index.ts:400	s	a214df5898bc	configSyncDismiss(sha: string): Promise<ConfigSyncStatus>
+-	configSyncRepoSharedText	index.ts:402	s	8b953e92e11e	configSyncRepoSharedText(path: string): Promise<string>
+-	configSyncOpenReview	index.ts:404	s	516955029fbd	configSyncOpenReview(): Promise<void>
+-	configSyncCloseReview	index.ts:405	s	5cd096c0812d	configSyncCloseReview(): Promise<void>
+-	configSyncIsReviewWindow	index.ts:406	s	ff0ed70518f2	configSyncIsReviewWindow(args: { windowKey: string }): Promise<boolean>
+-	openedFilesIsFilesWindow	index.ts:411	s	24bfbe2555d9	openedFilesIsFilesWindow(args: { windowKey: string }): Promise<boolean>
+-	onOpenedFilesArrived	index.ts:413	s	d30b96988fb4	onOpenedFilesArrived(cb: () => void): (() => void)
+-	openedFilesPending	index.ts:414	s	a58a12996466	openedFilesPending(): Promise<OpenedFileTarget[]>
+-	openedFilesRead	index.ts:418	s	83b01b5f84d5	openedFilesRead(path: string): Promise<FileContent>
+-	openedFilesTerminalResolve	index.ts:420	s	4668098b4b37	openedFilesTerminalResolve(args: OpenedFilesTerminalResolveArgs): Promise<(string | null)[]>
+-	openedFilesTerminalOpen	index.ts:424	s	a396b7758c1a	openedFilesTerminalOpen(args: OpenedFilesTerminalOpenArgs): Promise<void>
+-	fileHandlersStatus	index.ts:428	s	53e5d536e23b	fileHandlersStatus(): Promise<FileHandlersStatus>
+-	fileHandlersSet	index.ts:430	s	f031e16c7578	fileHandlersSet(exts: string[], on: boolean): Promise<FileHandlersSetResult>
+-	codeWorkspaceOpenWorkspace	index.ts:436	s	dc329e57dcee	codeWorkspaceOpenWorkspace(id: string): Promise<void>
+-	codeWorkspaceCloseWorkspace	index.ts:438	s	a0d2770fca93	codeWorkspaceCloseWorkspace(id: string): Promise<void>
+-	codeWorkspaceReadDiff	index.ts:440	s	5ee13a05e4f6	codeWorkspaceReadDiff( id: string, path: string, gate?: { ifStat?: FileStat; ifHeadOid?: string }, ): Promise<DiffRead>
+-	onCodeSearch	index.ts:447	s	aa877430e06c	onCodeSearch(cb: (event: CodeSearchEvent) => void): (() => void)
+-	terminalAgentSessions	index.ts:451	s	5c92bad04faa	terminalAgentSessions(): Promise<AgentSessionsEvent>
+-	onAgentSessions	index.ts:453	s	3c4fb60ab5d4	onAgentSessions(cb: (event: AgentSessionsEvent) => void): (() => void)
+-	onAgentEvent	index.ts:455	s	0ef2b07aede3	onAgentEvent(cb: (event: AgentEvent) => void): (() => void)
+-	opsRecent	index.ts:458	s	faa37dc26f19	opsRecent(limit: number): Promise<SpaceOpRecord[]>
+-	opsCancel	index.ts:460	s	a1348fb402ea	opsCancel(opId: string): Promise<void>
+-	onOpUpdate	index.ts:461	s	745eac667f98	onOpUpdate(cb: (record: SpaceOpRecord) => void): (() => void)
+-	onOpBatch	index.ts:462	s	cc4f70ad1c6b	onOpBatch(cb: (records: SpaceOpRecord[]) => void): (() => void)
+-	adeTaskBoard	index.ts:465	s	e9df081a2390	adeTaskBoard(): Promise<V2.Board>
+-	adeTaskChangeRequests	index.ts:467	s	6711462cf547	adeTaskChangeRequests(): Promise<V2.ChangeRequestsResult>
+-	adeTaskRefresh	index.ts:469	s	aeb20e76af4a	adeTaskRefresh(args: V2.RefreshArgs): Promise<V2.RefreshResult>
+-	adeTaskForcePush	index.ts:471	s	45562c008767	adeTaskForcePush(args: V2.BranchArgs): Promise<V2.ForcePushResult>
+-	adeTaskCreateTask	index.ts:473	s	15fa1c2d0beb	adeTaskCreateTask(args: V2.CreateTaskArgs): Promise<V2.Task>
+-	adeTaskUpdateTask	index.ts:475	s	4de4e7658378	adeTaskUpdateTask(args: V2.UpdateTaskArgs): Promise<V2.Task>
+-	adeTaskAddTaskRepo	index.ts:477	s	b1094b24bca1	adeTaskAddTaskRepo(args: V2.AddTaskRepoArgs): Promise<V2.Branch>
+-	adeTaskSetTaskBranch	index.ts:479	s	e7f6a9fe59f6	adeTaskSetTaskBranch(args: V2.SetTaskBranchArgs): Promise<V2.Branch>
+-	adeTaskUpdateTaskRepo	index.ts:481	s	562d281361b7	adeTaskUpdateTaskRepo(args: V2.UpdateTaskRepoArgs): Promise<V2.Branch>
+-	adeTaskRemoveTaskBranch	index.ts:483	s	87fbc8c61ee3	adeTaskRemoveTaskBranch(args: V2.RemoveTaskRowArgs): Promise<void>
+-	adeTaskRemoveTaskRepo	index.ts:485	s	4ec825e91a0e	adeTaskRemoveTaskRepo(args: V2.RemoveTaskRowArgs): Promise<void>
+-	adeTaskCandidateBranches	index.ts:487	s	81733b0dcccd	adeTaskCandidateBranches(args: V2.CandidateBranchesArgs): Promise<V2.CandidateBranchesResult>
+-	adeTaskAddExistingBranch	index.ts:491	s	9537a778c476	adeTaskAddExistingBranch(args: V2.AddExistingBranchArgs): Promise<V2.AddExistingBranchResult>
+-	adeTaskResolveHostLink	index.ts:495	s	14a122994bd7	adeTaskResolveHostLink(args: V2.HostLinkArgs): Promise<V2.HostLinkTarget>
+-	adeTaskAddHostLink	index.ts:497	s	4c8f2bcf735e	adeTaskAddHostLink(args: V2.HostLinkArgs): Promise<V2.AddExistingBranchResult>
+-	adeTaskSetPlan	index.ts:499	s	880d26a0bcdc	adeTaskSetPlan(args: V2.SetPlanArgs): Promise<void>
+-	adeTaskShelveTask	index.ts:500	s	baad8e61babb	adeTaskShelveTask(args: V2.ShelveTaskArgs): Promise<void>
+-	adeTaskCaptureTask	index.ts:502	s	2c21fd83bc14	adeTaskCaptureTask(args: V2.CaptureTaskArgs): Promise<V2.Task>
+-	adeTaskSetQueuedAfter	index.ts:504	s	30188e2ccb28	adeTaskSetQueuedAfter(args: V2.SetQueuedAfterArgs): Promise<void>
+-	repoConfigList	index.ts:506	s	edada60e3257	repoConfigList(): Promise<RepoConfigList>
+-	repoConfigFile	index.ts:508	s	422ae26ecbaa	repoConfigFile(args: RepoConfigFileArgs): Promise<RepoConfigFile>
+-	repoConfigSaveFile	index.ts:510	s	034d205c8cb9	repoConfigSaveFile(args: RepoConfigSaveArgs): Promise<RepoConfigFile>
+-	repoConfigForm	index.ts:512	s	555daa8fabbb	repoConfigForm(args: RepoFormArgs): Promise<RepoFormResult>
+-	onRepoConfigChanged	index.ts:520	s	0a0997ac9751	onRepoConfigChanged(cb: () => void): (() => void)
+-	agentContextGet	index.ts:521	s	45937ac8158e	agentContextGet(): Promise<AgentContextView>
+-	agentContextSave	index.ts:523	s	a07ee506f540	agentContextSave(args: AgentContextSaveArgs): Promise<AgentContextView>
+-	onAgentContextChanged	index.ts:525	s	a11ae525f5b2	onAgentContextChanged(cb: () => void): (() => void)
+-	agentSettingsGet	index.ts:526	s	7ea7c10d7959	agentSettingsGet(): Promise<AgentSettingsView>
+-	agentSettingsSave	index.ts:528	s	93cdb79d9111	agentSettingsSave(args: AgentSettingsSaveArgs): Promise<AgentSettingsView>
+-	agentSettingsSetSecret	index.ts:530	s	0ff2d0658bcb	agentSettingsSetSecret(args: AgentSetSecretArgs): Promise<AgentSettingsView>
+-	agentSettingsDeleteSecret	index.ts:532	s	f3034dc60aee	agentSettingsDeleteSecret(name: string): Promise<AgentSettingsView>
+-	agentPortList	index.ts:534	s	afdfb903a0aa	agentPortList(): Promise<PortProvider[]>
+-	agentPortImportPreview	index.ts:536	s	a70ce96cc2f6	agentPortImportPreview(args: { provider: string }): Promise<ImportPreview>
+-	agentPortImportApply	index.ts:538	s	4c3f190806e1	agentPortImportApply(args: ImportApplyArgs): Promise<PortResult>
+-	agentPortExportPreview	index.ts:540	s	3a7df80def4c	agentPortExportPreview(args: { provider: string }): Promise<ExportPreview>
+-	agentPortExportApply	index.ts:542	s	3fccb96ab3c7	agentPortExportApply(args: ExportApplyArgs): Promise<PortResult>
+-	agentPortBackups	index.ts:544	s	6e49c2a8a2b2	agentPortBackups(args: { provider: string }): Promise<Backup[]>
+-	agentPortRestore	index.ts:546	s	63797d625f02	agentPortRestore(args: RestoreArgs): Promise<PortResult>
+-	agentPortCancel	index.ts:548	s	4ab68895b8ce	agentPortCancel(args: { token: string }): Promise<void>
+-	onAgentSettingsChanged	index.ts:550	s	e61150459d49	onAgentSettingsChanged(cb: () => void): (() => void)
+-	adeTaskWorkflows	index.ts:551	s	385a671d49e2	adeTaskWorkflows(): Promise<V2.WorkflowsResult>
+-	adeTaskRepos	index.ts:553	s	2d90e449f349	adeTaskRepos(): Promise<V2.ReposResult>
+-	adeTaskWorkflowYaml	index.ts:555	s	a644ec73ca90	adeTaskWorkflowYaml(args: V2.FileNameArgs): Promise<V2.WorkflowYaml>
+-	adeTaskValidateWorkflowYaml	index.ts:557	s	846150b8144b	adeTaskValidateWorkflowYaml( args: V2.ValidateWorkflowYamlArgs, ): Promise<V2.WorkflowValidation>
+-	adeTaskSaveWorkflow	index.ts:561	s	a761b3258b2b	adeTaskSaveWorkflow(args: V2.SaveWorkflowArgs): Promise<V2.WorkflowEntry>
+-	adeTaskSaveWorkflowYaml	index.ts:563	s	3bfe49ace96a	adeTaskSaveWorkflowYaml(args: V2.SaveWorkflowYamlArgs): Promise<V2.WorkflowEntry>
+-	adeTaskImportWorkflow	index.ts:565	s	e2e7ad73ceb8	adeTaskImportWorkflow(args: V2.ImportWorkflowArgs): Promise<V2.WorkflowEntry>
+-	adeTaskNewWorkflow	index.ts:567	s	d872758a3f18	adeTaskNewWorkflow(args: V2.NewWorkflowArgs): Promise<V2.WorkflowEntry>
+-	adeTaskStepYaml	index.ts:569	s	081d9e47b074	adeTaskStepYaml(args: V2.FileNameArgs): Promise<V2.StepYaml>
+-	adeTaskValidateStepYaml	index.ts:571	s	fd2a75f00dbd	adeTaskValidateStepYaml(args: V2.ValidateStepYamlArgs): Promise<V2.StepValidation>
+-	adeTaskSaveStep	index.ts:573	s	cd6f94466c24	adeTaskSaveStep(args: V2.SaveStepArgs): Promise<V2.StepEntry>
+-	adeTaskSaveStepYaml	index.ts:575	s	94bdd381f8a1	adeTaskSaveStepYaml(args: V2.SaveStepYamlArgs): Promise<V2.StepEntry>
+-	adeTaskNewStep	index.ts:577	s	cc8aacfcf41b	adeTaskNewStep(args: V2.NewStepArgs): Promise<V2.StepEntry>
+-	adeTaskDeleteStep	index.ts:579	s	0fb2cd861077	adeTaskDeleteStep(args: V2.DeleteStepArgs): Promise<void>
+-	adeTaskAddFolder	index.ts:581	s	346e08ace41b	adeTaskAddFolder(args: V2.FolderArgs): Promise<V2.FolderImportResult>
+-	adeTaskSetFolderWatch	index.ts:583	s	c8fdff25027f	adeTaskSetFolderWatch(args: V2.FolderArgs): Promise<V2.Folder>
+-	adeTaskSetFolderHidden	index.ts:585	s	9012d571694d	adeTaskSetFolderHidden(args: V2.FolderHiddenArgs): Promise<V2.Folder>
+-	adeTaskRemoveFolder	index.ts:587	s	1f313f568a55	adeTaskRemoveFolder(args: V2.PathArgs): Promise<void>
+-	adeTaskRecordMerge	index.ts:589	s	bd465b9bee78	adeTaskRecordMerge(args: V2.RecordMergeArgs): Promise<void>
+-	adeTaskStartRun	index.ts:591	s	a11e4cfd9a82	adeTaskStartRun(args: V2.StartRunArgs): Promise<V2.StartRunResult>
+-	adeTaskSetTaskWorkflow	index.ts:593	s	4c79cdace840	adeTaskSetTaskWorkflow(args: V2.SetTaskWorkflowArgs): Promise<V2.Task>
+-	adeTaskApprove	index.ts:595	s	f4df6bebfaed	adeTaskApprove(args: V2.StepArgs): Promise<void>
+-	adeTaskRetryRun	index.ts:596	s	8b0eba4a7c07	adeTaskRetryRun(args: V2.RunArgs): Promise<void>
+-	adeTaskResumeRun	index.ts:597	s	7b65a14cb04f	adeTaskResumeRun(args: V2.RunArgs): Promise<void>
+-	adeTaskStepDone	index.ts:598	s	79a4ea12bab1	adeTaskStepDone(args: V2.StepDoneArgs): Promise<V2.Task>
+-	adeTaskHandovers	index.ts:600	s	ae9ae1c505e1	adeTaskHandovers(args: V2.TaskArgs): Promise<V2.HandoversResult>
+-	adeTaskAddNote	index.ts:602	s	d5a0b987d31e	adeTaskAddNote(args: V2.AddNoteArgs): Promise<V2.Handover>
+-	adeTaskProofs	index.ts:604	s	e12df3f73d26	adeTaskProofs(args: V2.TaskArgs): Promise<V2.TaskProofsResult>
+-	adeTaskDbAudit	index.ts:606	s	7537cef52413	adeTaskDbAudit(args: V2.TaskArgs): Promise<V2.DbAuditResult>
+-	adeTaskUpdateHandover	index.ts:608	s	293c55a62b4f	adeTaskUpdateHandover(args: V2.UpdateHandoverArgs): Promise<void>
+-	adeTaskDismissHandover	index.ts:610	s	8772420d1cb3	adeTaskDismissHandover(args: V2.TaskArgs): Promise<void>
+-	adeTaskArtifacts	index.ts:612	s	40f6c78cd8ff	adeTaskArtifacts(args: V2.TaskArgs): Promise<V2.ArtifactsResult>
+-	adeTaskTrackedUpdates	index.ts:614	s	5cf6385938ac	adeTaskTrackedUpdates(): Promise<V2.TrackedUpdatesResult>
+-	adeTaskMarkTrackedSeen	index.ts:616	s	3b9391c5d911	adeTaskMarkTrackedSeen(args: V2.MarkTrackedSeenArgs): Promise<void>
+-	onAdeTaskUpdates	index.ts:618	s	db25acc95378	onAdeTaskUpdates(cb: () => void): (() => void)
+-	cliTools	index.ts:619	s	87af2cc6e6fd	cliTools(refresh: boolean): Promise<CliToolsResult>
+-	adeTaskAddLink	index.ts:621	s	f5491de2f6a1	adeTaskAddLink(args: V2.AddLinkArgs): Promise<V2.LinkResult>
+-	adeTaskEditLink	index.ts:623	s	320e74237df6	adeTaskEditLink(args: V2.EditLinkArgs): Promise<V2.LinkResult>
+-	adeTaskRemoveArtifact	index.ts:625	s	b876157dd6f6	adeTaskRemoveArtifact(args: V2.RemoveArtifactArgs): Promise<void>
+-	adeTaskDismissFoundLink	index.ts:627	s	528d8d478337	adeTaskDismissFoundLink(args: V2.DismissFoundLinkArgs): Promise<void>
+-	adeTaskDetailsDiskChanges	index.ts:629	s	2caef1015a22	adeTaskDetailsDiskChanges(args: V2.DiskChangesArgs): Promise<V2.DiskChange[]>
+-	adeTaskDetailsAcceptDisk	index.ts:631	s	bc945f8adc1f	adeTaskDetailsAcceptDisk(args: V2.DiskResolveArgs): Promise<void>
+-	adeTaskDetailsDiscardDisk	index.ts:633	s	dcd625c5cb3f	adeTaskDetailsDiscardDisk(args: V2.DiskResolveArgs): Promise<void>
+-	adeTaskDetailsFolder	index.ts:635	s	96c085d9e2a2	adeTaskDetailsFolder(args: V2.DiskChangesArgs): Promise<V2.DetailsFolder>
+-	adeTaskSetTaskStep	index.ts:637	s	7d6277d6ef7a	adeTaskSetTaskStep(args: V2.SetTaskStepArgs): Promise<V2.Task>
+-	adeTaskNextPass	index.ts:639	s	8518d998396c	adeTaskNextPass(args: V2.NextPassArgs): Promise<V2.NextPassResult>
+-	adeTaskSaveStatuses	index.ts:641	s	17ac418139d0	adeTaskSaveStatuses(args: V2.SaveStatusesArgs): Promise<V2.SaveStatusesResult>
+-	adeTaskRetrySetup	index.ts:643	s	9f6163c1e70e	adeTaskRetrySetup(args: V2.BranchArgs): Promise<void>
+-	adeTaskReadLog	index.ts:645	s	2325217d2f7e	adeTaskReadLog(args: V2.ReadLogArgs): Promise<V2.LogPage>
+-	adeTaskRunSandbox	index.ts:647	s	24a8335bbff2	adeTaskRunSandbox(args: V2.RunArgs): Promise<V2.RunSandboxDetail>
+-	adeTaskSessionSandbox	index.ts:649	s	470eaf689f08	adeTaskSessionSandbox(args: V2.SessionSandboxArgs): Promise<V2.RunSandboxDetail>
+-	adeTaskSessions	index.ts:651	s	94d6787a9c73	adeTaskSessions(): Promise<V2.SessionsResult>
+-	adeTaskMarkSessionSeen	index.ts:653	s	7962cf2e6047	adeTaskMarkSessionSeen(args: V2.MarkSessionSeenArgs): Promise<boolean>
+-	adeTaskStopRun	index.ts:655	s	01cccaed2b15	adeTaskStopRun(args: V2.RunArgs): Promise<void>
+-	adeTaskReviewStep	index.ts:656	s	db24bdd14f83	adeTaskReviewStep(args: V2.BranchArgs): Promise<V2.ReviewStepState>
+-	adeTaskSendReview	index.ts:658	s	21acd6e10831	adeTaskSendReview(args: V2.SendReviewArgs): Promise<void>
+-	adeTaskFinishReview	index.ts:660	s	0032e1d0e12a	adeTaskFinishReview(args: V2.FinishReviewArgs): Promise<void>
+-	adeTaskTakeOver	index.ts:662	s	caf905b93941	adeTaskTakeOver(args: V2.TakeOverArgs): Promise<V2.Launch>
+-	adeTaskRestartSession	index.ts:664	s	e8d962ca2146	adeTaskRestartSession(args: V2.RestartSessionArgs): Promise<V2.Launch>

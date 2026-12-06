@@ -1,0 +1,50 @@
+# dir apps/kira-space/internal/apivars
+#f mask.go 9d4dad20a945
+#f resolve.go 854e9b226bf5
+#f resolve_test.go 10d0ef51694c
+#f reveal.go 1cfbac157a05
+#f transforms.go b5b9f378b3ad
+#f transforms_test.go 36ee5494603b
+#f vars.go 53190607ca6c
+-	Replacer	mask.go:12	d	4d49e5fe1375	Replacer(used []UsedSecret) *strings.Replacer; Replacer masks each secret's Rendered wire text, not its plaintext: a pip
+-	ReplacerPairs	mask.go:21	d	5371358a3325	ReplacerPairs(used []UsedSecret) []string; ReplacerPairs is Replacer's argument list, for callers merging it with anothe
+-	DistinctNames	mask.go:51	d	0e56f3d1acfe	DistinctNames(used []UsedSecret) int; DistinctNames counts distinct Names, so a secret used plain and piped counts once
+-	IsDynamicReference	resolve.go:26	d	5a214dded55f	IsDynamicReference(name string) bool; IsDynamicReference reports a dynamic-shaped name: `$`-prefixed (Postman) or `fake.
+-	ParseReference	resolve.go:54	d	60b2f732cd5c	ParseReference(inner string) ParsedReference; ParseReference splits inner text into a name and optional pipeline, all-or
+-	Resolve	resolve.go:87	d	3100c2e9f92a	Resolve(text string, values map[string]string, secretNames []string) SubstitutionResult; Resolve runs one pass: a resolv
+-	resolveWithSanitizer	resolve.go:102	d	9ba7cede8e10	resolveWithSanitizer(text string, values map[string]string, secretNames []string, sanitize func(string) string, onResolv
+-	resolveOneSpan	resolve.go:148	d	ff1f3a02db3a	resolveOneSpan( parsed ParsedReference, span string, values map[string]string, secrets map[string]bool, secretNames []st
+-	resolvePlainOrUnknown	resolve.go:178	d	011bc7931976	resolvePlainOrUnknown( parsed ParsedReference, span string, values map[string]string, secrets map[string]bool, secretNam
+-	nestedDeferredSecretRefs	resolve.go:214	d	39d052901a38	nestedDeferredSecretRefs(value string, pipeline []string, secrets map[string]bool, secretNames []string) []Reference; ne
+-	unresolvedNames	resolve.go:229	d	041f0396254a	unresolvedNames(fields []string, secrets map[string]string) []string; unresolvedNames lists, first-seen, every reference
+-	Names	resolve.go:245	d	99e75fb3d9f4	Names(text string) []string; Names returns every distinct {{name}} reference in text, first-seen, with no lookup.
+-	referencedFields	resolve.go:277	d	ce2c9a7ea1f7	referencedFields(url string, headers []httpclient.Header, body httpclient.Body) []string; referencedFields lists the fie
+-	NewResolver	resolve.go:328	d	bb5df01b22ee	NewResolver(collectionID, environmentID string) (*Resolver, error); NewResolver names every secret variable reachable fr
+-	NewResolverFor	resolve.go:338	d	99851a663ec0	NewResolverFor(refs map[string]string, src configfs.SecretSource) *Resolver; NewResolverFor is NewResolver over an expli
+-	Any	resolve.go:343	d	86a7b35a3354	Any() bool; Any reports whether this scope has any secret; false lets a caller skip walking its fields.
+-	Err	resolve.go:349	d	6a534aa7eea6	Err() error; Err is the first referenced secret that is unset or unreadable; the send must fail with it, never leaving t
+-	Text	resolve.go:353	d	d7f9eeb51656	Text(text string) string; Text resolves every {{name}} naming one of this scope's secrets and records it in Used(); an u
+-	URLText	resolve.go:359	d	731c566ff1d0	URLText(text string) string; URLText is Text for the URL field: an unknown span stays verbatim but injects no raw space,
+-	load	resolve.go:364	d	edc68cd25c1f	load(text string); load opens each referenced secret once.
+-	text	resolve.go:387	s	5894fae7fb49	text(text string, sanitize func(string) string) string
+-	Used	resolve.go:405	d	8445277c5117	Used() []UsedSecret; Used is every substituted secret span, one entry per distinct (Name, Placeholder), so apivars.Repla
+-	ResolveRequest	resolve.go:415	d	e322030d5f86	ResolveRequest( url string, headers []httpclient.Header, body httpclient.Body, collectionID, environmentID string, ) (st
+-	loadCorpus	resolve_test.go:32	s	cc130d37c0df	loadCorpus(t *testing.T) []corpusCase
+-	TestResolveAgainstTheSharedCorpus	resolve_test.go:48	s	270c78e9fe82	TestResolveAgainstTheSharedCorpus(t *testing.T)
+-	newResolveService	resolve_test.go:79	d	ff185e09de5c	newResolveService(t *testing.T) (svc *apivars.Service, collectionID string, addSecret func(name, value string)); newReso
+-	findUsed	resolve_test.go:105	d	7a159d278fd6	findUsed(used []apivars.UsedSecret, name string) (apivars.UsedSecret, bool); findUsed reports whether name is in used an
+-	TestResolveRequestReturnsExactlyTheSecretsItSubstituted	resolve_test.go:114	s	7c90522472d9	TestResolveRequestReturnsExactlyTheSecretsItSubstituted(t *testing.T)
+-	TestNamesFindsEveryDistinctReferenceOnce	resolve_test.go:234	s	d96364e06e8e	TestNamesFindsEveryDistinctReferenceOnce(t *testing.T)
+-	Reveal	reveal.go:31	d	31d5fc4732a7	Reveal(variableID string, confirmed bool) RevealResult; Reveal never errors: every failure comes back as a RevealResult
+-	RevealHistory	reveal.go:41	d	2b88eede15d8	RevealHistory(historyID string, confirmed bool) RevealResult; RevealHistory is Reveal for api_variable_history: an old v
+-	revealVariable	reveal.go:51	d	6b162c7d24f7	revealVariable(variableID string) (string, error); revealVariable opens the secret a variable row points at; an unset se
+-	reveal	reveal.go:63	s	9512b24c04c0	reveal(reason, id string, confirmed bool, decrypt func(string) (string, error), subject string) RevealResult
+-	IsTransformName	transforms.go:25	s	05ba471187d7	IsTransformName(name string) bool
+-	forgivingBase64Decode	transforms.go:38	d	e5429acc8363	forgivingBase64Decode(s string) ([]byte, error); forgivingBase64Decode mirrors WHATWG atob: strip whitespace, strip up t
+-	applyTransform	transforms.go:67	d	091d2fc45c1a	applyTransform(name, s string) (string, bool); applyTransform is one ApplyPipeline step; base64decode and urldecode also
+-	ApplyPipeline	transforms.go:96	d	cbd399d25805	ApplyPipeline(pipeline []string, value string) (string, bool); ApplyPipeline applies transforms left to right, returning
+-	TestBase64DecodeTransform_MatchesWHATWGForgivingBase64	transforms_test.go:9	s	a4532f47f03a	TestBase64DecodeTransform_MatchesWHATWGForgivingBase64(t *testing.T)
+-	Snapshot	vars.go:14	s	ccbe062eb520	Snapshot() configfs.SecretSource
+-	Reveal	vars.go:16	s	41c5a4c81c6f	Reveal(name string) (string, error)
+-	Authorize	vars.go:22	s	dafba59a8020	Authorize(reason string, confirmed bool) (localauth.Outcome, error)
+-	New	vars.go:41	d	6c1bbcf6b58e	New(repo *repos.VariablesRepo, auth *localauth.Authorizer, secrets SecretStore) *Service; New takes the *localauth.Autho

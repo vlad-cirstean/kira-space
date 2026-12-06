@@ -1,0 +1,20 @@
+# dir packages/workbench/src/settings/fields
+#f FontFamilyField.vue 42249ae1b0bd
+#f FontSizeField.vue 838daf637c42
+#f LogLevelField.vue d7d42dd53504
+#f NotifyPromptsField.vue 0c887ab9cfc5
+#f RowDensityField.vue 1b6f023f2e40
+#f WordWrapField.vue 02aac997a090
+-	FontFamilyField	FontFamilyField.vue:1	s	aa2203e4cadb	component FontFamilyField
+-	fontLabel	FontFamilyField.vue:21	s	e91d8d6fc6ed	fontLabel(f: FontChoice): string
+-	onChange	FontFamilyField.vue:35	s	0da308086089	onChange(value: unknown): void
+-	FontSizeField	FontSizeField.vue:1	s	9cd6296474a2	component FontSizeField
+-	onFontSizeInput	FontSizeField.vue:19	s	3c5e51dfc8c7	onFontSizeInput(e: Event): void
+-	LogLevelField	LogLevelField.vue:1	s	bc0a315c2b0b	component LogLevelField
+-	onLogLevelChange	LogLevelField.vue:22	s	fdae64ef5230	onLogLevelChange(value: unknown): void
+-	NotifyPromptsField	NotifyPromptsField.vue:1	s	6dc709a33114	component NotifyPromptsField
+-	onSendTest	NotifyPromptsField.vue:20	s	b1ec86f061bf	onSendTest(): void
+-	RowDensityField	RowDensityField.vue:1	s	660f19b72362	component RowDensityField
+-	setRowDensity	RowDensityField.vue:30	s	ad89783f0500	setRowDensity(density: RowDensity): void
+-	WordWrapField	WordWrapField.vue:1	s	b0b036dec222	component WordWrapField
+-	onWordWrapChange	WordWrapField.vue:17	s	1311b252a6bb	onWordWrapChange(checked: boolean): void

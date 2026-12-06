@@ -1,0 +1,189 @@
+# dir apps/kira-space/frontend/src/studio/state
+#f cacheStats.ts 01053165d25b
+#f cellSelection.ts 7b43bc96fc6b
+#f confirmOverwrite.ts 91fda3c9acf2
+#f connectionConfig.ts d8b367499849
+#f connectionDialogs.ts cbeee8774fc6
+#f connections.ts 65e57d4d2ae6
+#f consoleDefaults.ts a156d67ccdcc
+#f datagripImport.ts 7fd9579b6100
+#f dbmcp.ts 853cdeca5f64
+#f execTools.ts e9865c314020
+#f guardedSavedWrite.ts 89eb02d65997
+#f maskRules.ts 87a831fc71d0
+#f nodeKindLabel.ts 98ca6be5dff7
+#f objectStore.ts 5d281fbaf8c8
+#f runState.ts 1312b8c91ffc
+#f savedQueriesSync.ts 7df205b3870e
+#f schemaColumns.ts 9f0f144f4c20
+#f schemas.ts b944b9ae4df2
+#f staleData.ts 4497f08d0114
+#f studioTabs.ts 76628375a164
+#f tabIncognito.ts 5c3309643a0d
+#f tabKinds.ts 4ec479121b2a
+#f viewCommands.ts 786dbd82b9dc
+-	useCacheStatsStore	cacheStats.ts:6	s	e648f98ae3a2	useCacheStatsStore= defineStore('cacheStats', () => { const state = reactive({ // Null until the first event: the ...
+-	initCacheStats	cacheStats.ts:15	s	c1bfd04fdfe8	initCacheStats(): void
+-	useCellSelectionStore	cellSelection.ts:62	s	0177402f6b3f	useCellSelectionStore= defineStore('cellSelection', () => { // One record per tab: the owning view mounts its dock, so t
+-	selectedCellFor	cellSelection.ts:66	s	0882e704b9e5	selectedCellFor(tabId: string): SelectedCell | null
+-	publishSelectedCell	cellSelection.ts:72	d	70e114fd6c7c	publishSelectedCell(cell: SelectedCell): void; Replaces the record wholesale, never mutates: CellEditorView compares on
+-	clearSelectedCellFor	cellSelection.ts:80	d	09bc47e4266b	clearSelectedCellFor(tabId: string): void; No cell selected: cleared, a row/column selection, a page that no longer reac
+-	clearSelectedCellsWhere	cellSelection.ts:85	d	408434385d86	clearSelectedCellsWhere(match: (tabId: string) => boolean): void; Drops every selection whose tab id matches.
+-	cellKey	cellSelection.ts:101	d	18bacc4379fb	cellKey(cell: SelectedCell): string; Stable identity of a selection, for `data-cell-key` and for change detection.
+-	confirmOverwrite	confirmOverwrite.ts:7	d	026f8dfaca80	confirmOverwrite(detail: string): Promise<boolean>; Asked when the server reports the row or document changed since load
+-	isConflictWith	confirmOverwrite.ts:20	d	d954da042166	isConflictWith(err: unknown, flag: string): boolean; An `E_CONFLICT` whose `details` carry `flag` true.
+-	isChangedConflict	confirmOverwrite.ts:27	d	f0b7e799c364	isChangedConflict(err: unknown): boolean; The server reports the row, document or saved item changed since it was loaded
+-	connectionFileKey	connectionConfig.ts:15	s	852bc60dd828	connectionFileKey(file: string)
+-	useConnectionConfig	connectionConfig.ts:18	d	2c225000d871	useConnectionConfig(); Connection file validity and referenced secret names.
+-	useConnectionFile	connectionConfig.ts:29	s	427d5c25b629	useConnectionFile(file: MaybeRefOrGetter<string | null>)
+-	useSaveConnectionFile	connectionConfig.ts:40	s	cb6ac2ca0abf	useSaveConnectionFile()
+-	useConnectionForm	connectionConfig.ts:55	d	f63508f76d27	useConnectionForm(file: MaybeRefOrGetter<string>); Applies form edits to draft text and decodes it; stateless, writes no
+-	useDeleteConnectionFile	connectionConfig.ts:67	d	374f3fdefd70	useDeleteConnectionFile(); Removes a file that never held a connection.
+-	refreshAfterSecret	connectionConfig.ts:77	s	46581f1fbfaf	refreshAfterSecret(view: ConnectionConfigView): Promise<void>
+-	useSetConnectionSecret	connectionConfig.ts:82	s	7b8769de9913	useSetConnectionSecret()
+-	useTestConnection	connectionConfig.ts:95	s	7ccaa7d9b222	useTestConnection()
+-	initConnectionConfigSync	connectionConfig.ts:102	d	b7615df3344b	initConnectionConfigSync(): void; Called once in main.ts bootstrap(): a file edit anywhere refreshes view and open files
+-	useConnectionDialogStore	connectionDialogs.ts:7	d	05b46792c53a	useConnectionDialogStore= defineStore('connectionDialog', () => { const newOpen = ref(false); /** The connection file op
+-	openNew	connectionDialogs.ts:14	s	d4c80473db97	openNew(): void
+-	closeNew	connectionDialogs.ts:18	s	059e1210d41b	closeNew(): void
+-	openFile	connectionDialogs.ts:22	s	66fdad46d6b8	openFile(name: string, on: ConnectionSection | null = null): void
+-	closeFile	connectionDialogs.ts:27	s	33d07a0c799f	closeFile(): void
+-	useConnectionsStore	connections.ts:15	s	f5ad8a44edf0	useConnectionsStore= defineStore('connections', () => { const state = reactive<ConnectionsState>({ records: [], ...
+-	connectionRecord	connections.ts:24	d	c87871693a16	connectionRecord(id: string | null | undefined): ConnectionSummary | undefined; Find-by-id predicate for `records`, a pl
+-	hydrateConnections	connections.ts:32	s	f4269ff76538	hydrateConnections(): Promise<void>
+-	upsertRecord	connections.ts:57	d	34044a095123	upsertRecord(record: ConnectionSummary): void; `onConnectionsChanged` and this optimistic append race in server mode; up
+-	duplicateConnection	connections.ts:63	s	93677b93e39e	duplicateConnection(id: string): Promise<ConnectionSummary>
+-	reorderConnections	connections.ts:71	d	9a83ee4e043a	reorderConnections(ids: string[]): Promise<void>; Optimistic like the tab strip; a rejection (id deleted in another wind
+-	deleteConnection	connections.ts:83	s	65e6296a75f5	deleteConnection(id: string): Promise<void>
+-	connectConnection	connections.ts:89	s	5be06e76c0c5	connectConnection(id: string): Promise<void>
+-	disconnectConnection	connections.ts:94	s	9ae57c4a5e29	disconnectConnection(id: string): Promise<void>
+-	updateConnectionCredentials	connections.ts:101	d	dbe99182696e	updateConnectionCredentials( id: string, credentials: { username?: string; password?: string }, ): Promise<void>; Writes
+-	useConsoleDefaultsStore	consoleDefaults.ts:6	d	637f886d824c	useConsoleDefaultsStore= defineStore('consoleDefaults', () => { const defaults = reactive({} as Record<string, string>);
+-	setConsoleDefault	consoleDefaults.ts:9	s	335701d71424	setConsoleDefault(connectionId: string, path: string): void
+-	consoleDefaultFor	consoleDefaults.ts:13	s	6c3262742843	consoleDefaultFor(connectionId: string): string | null
+-	looksAlreadyImported	datagripImport.ts:14	d	d0d825fad19e	looksAlreadyImported(row: DataGripPreviewRow): boolean; "Looks like it's already imported": live comparison against conn
+-	useDatagripImportStore	datagripImport.ts:24	s	e83b10f65f59	useDatagripImportStore= defineStore('datagripImport', () => { const state = reactive({ open: false, projectPath: '...
+-	initialSelection	datagripImport.ts:35	d	5b3d9a358bad	initialSelection(preview: DataGripPreview): Set<string>; Everything that maps starts checked except a probable re-import
+-	resetDialogState	datagripImport.ts:43	s	1e11a251fc5b	resetDialogState(): void
+-	openOnFailure	datagripImport.ts:55	d	195f3d8dda86	openOnFailure(): void; A failure opens the dialog on its error alert, else it would look like a cancelled picker.
+-	pickAndScan	datagripImport.ts:67	s	1ab4a1dfc666	pickAndScan(): Promise<void>
+-	pickAndScanDataGripProject	datagripImport.ts:90	d	5c6a547ef9be	pickAndScanDataGripProject(): Promise<boolean>; Opens the native folder picker and scans the project.
+-	toggleDataGripRow	datagripImport.ts:94	s	ba63b9db80ca	toggleDataGripRow(uuid: string): void
+-	closeDataGripImportDialog	datagripImport.ts:99	s	e61175d91146	closeDataGripImportDialog(): void
+-	confirmImport	datagripImport.ts:104	s	adc167374b61	confirmImport(): Promise<void>
+-	confirmDataGripImport	datagripImport.ts:117	d	6b3322c7fc1b	confirmDataGripImport(): Promise<DataGripReport | null>; Confirm action; nothing is written before it.
+-	useDbMcpStore	dbmcp.ts:17	s	bdbeaf72a0bd	useDbMcpStore= defineStore('dbMcp', () => { const state = reactive({ status: DEFAULT_STATUS as DbMcpStatus, ...
+-	hydrateDbMcp	dbmcp.ts:23	s	78debbb99033	hydrateDbMcp(): Promise<void>
+-	setDbMcpEnabled	dbmcp.ts:29	d	ffb6619d2a99	setDbMcpEnabled(enabled: boolean): Promise<void>; Applies at once, bypassing draft/Save: SetEnabled persists and starts
+-	regenerateDbMcpToken	dbmcp.ts:38	d	d37c0fde3f45	regenerateDbMcpToken(): Promise<void>; Covers an app restart with no plaintext held: shown instead of the command when s
+-	installDbMcpAgent	dbmcp.ts:42	s	58c0b7378430	installDbMcpAgent(): Promise<void>
+-	useExecTools	execTools.ts:8	d	d0edaa02d231	useExecTools(enabled: MaybeRefOrGetter<boolean>); Install status is live: a terminal install must show on next open.
+-	guardedSavedWrite	guardedSavedWrite.ts:6	d	a70cf6617237	guardedSavedWrite( write: (guarded: boolean) => Promise<T>, ): Promise<T | undefined>; A saved query another window chan
+-	maskRulesQueryKey	maskRules.ts:9	s	b26c3706177f	maskRulesQueryKey(connectionId: string): readonly ['maskRules', string]
+-	maskRulesFor	maskRules.ts:15	s	24388e26f019	maskRulesFor(connectionId: string): MaskRule[]
+-	loadMaskRules	maskRules.ts:19	s	6f3af47e0e6e	loadMaskRules(connectionId: string): Promise<MaskRule[]>
+-	upsertMaskRule	maskRules.ts:33	d	ce872d2edac3	upsertMaskRule( connectionId: string, fields: MaskRuleFields, ): Promise<MaskRule>; upsert/remove re-call loadMaskRules
+-	removeMaskRule	maskRules.ts:44	s	35311abd831b	removeMaskRule(connectionId: string, id: string): Promise<void>
+-	regenerateMaskKey	maskRules.ts:49	s	ebe81e6a95a2	regenerateMaskKey(connectionId: string): Promise<void>
+-	invalidateCorrelationKey	maskRules.ts:64	s	b21dce1ed78a	invalidateCorrelationKey(connectionId: string): void
+-	hexToBytes	maskRules.ts:69	s	23edae330584	hexToBytes(hex: string): Uint8Array
+-	correlationKeyFor	maskRules.ts:81	d	c99faaedc179	correlationKeyFor(connectionId: string): Promise<Uint8Array | null>; Resolves connectionId's correlation key, caching on
+-	loadMaskRuleCounts	maskRules.ts:95	d	f466404174e7	loadMaskRuleCounts(): Promise<Record<string, number>>; Settings glance backend: every connection id with a rule mapped t
+-	applyRemote	maskRules.ts:103	d	c879c70a78ff	applyRemote(event: MaskRulesChangedEvent): void; The push already carries the fresh rule list, so write it straight into
+-	initMaskRulesSync	maskRules.ts:121	d	36039629f152	initMaskRulesSync(): void; Live before any Privacy tab, header menu or grid preview mounts, or another window's rule cha
+-	nodeKindLabel	nodeKindLabel.ts:26	s	21ca9ca05222	nodeKindLabel(kind: NodeKind): string
+-	useObjectStoreStore	objectStore.ts:16	d	0f1bcb0d5461	useObjectStoreStore= defineStore('objectStore', () => { const state = reactive({ open: false, connectionId: nul...; In s
+-	openUploadDialog	objectStore.ts:26	s	07b2b3b9abf9	openUploadDialog(connectionId: string, containerPath: string, tabId?: string): void
+-	uploadMenuItem	objectStore.ts:35	d	63dd63b30016	uploadMenuItem(connectionId: string, containerPath: string, tabId?: string): MenuItem[]; Offered only when caps say so (
+-	closeUploadDialog	objectStore.ts:51	s	a0b52e9fe82d	closeUploadDialog(): void
+-	downloadObject	objectStore.ts:56	d	fdd6ec57f14c	downloadObject( connectionId: string, path: string, tabId: string | null, ): Promise<string | null>; Save dialog, then d
+-	deleteObject	objectStore.ts:75	d	b5afbca0595b	deleteObject( connectionId: string, path: string, tabId: string | null, ): Promise<boolean>; Confirm, then data.mutate d
+-	uploadObject	objectStore.ts:92	d	402ecae18ab2	uploadObject(args: { connectionId: string; containerPath: string; key: string; sourcePath: string; contentType: string;;
+-	useRunStateStore	runState.ts:17	d	3b59f0bbbe34	useRunStateStore= defineStore('runState', () => { const now = ref(Date.now()); const ticker = useIntervalFn( (...; One s
+-	runStateFor	runState.ts:41	d	0a1d749b101e	runStateFor(tabId: string): RunStateVm; Ring plus elapsed time in the starting toolbar; idle keeps the last duration so
+-	useRunState	runState.ts:62	s	ae433defdc62	useRunState(tabId: () => string | null | undefined): ComputedRef<RunStateVm>
+-	initSavedQueriesSync	savedQueriesSync.ts:10	s	bff2a20536cd	initSavedQueriesSync(): void
+-	rootContainerPathFor	schemaColumns.ts:28	d	566a22e1344e	rootContainerPathFor(connectionId: string): string | null; Resolves a root console's container from loaded tree children
+-	containerPathFor	schemaColumns.ts:59	d	3f25db18e698	containerPathFor(connectionId: string, path: string): string | null; Walks back to the last database:/schema: segment, t
+-	toDdlColumn	schemaColumns.ts:74	s	523b8ff5014d	toDdlColumn(col: ColumnMeta): DdlColumn
+-	ddlSchemaFromCached	schemaColumns.ts:84	s	9a393d74791f	ddlSchemaFromCached(relations: readonly RelationColumns[]): DdlSchema
+-	useSchemaColumnsStore	schemaColumns.ts:93	s	cbb652d130e4	useSchemaColumnsStore= defineStore('schemaColumns', () => { // Keyed by rowKey(connectionId, containerPath), like tree.t
+-	generationFor	schemaColumns.ts:107	d	b5ef98170452	generationFor(connectionId: string): number; Read by ConsoleView.vue's warm-on-container watch.
+-	ensureSchemaColumns	schemaColumns.ts:114	d	6ab0314379cc	ensureSchemaColumns(connectionId: string, containerPath: string): Promise<void>; Idempotent, single-flight, fire-and-for
+-	cachedRelationsFor	schemaColumns.ts:136	d	6a1ee8f6d39d	cachedRelationsFor( connectionId: string, containerPath: string, ): readonly RelationColumns[]; Raw cached relations for
+-	effectiveSchema	schemaColumns.ts:147	d	1d6b0b4b070a	effectiveSchema( connectionId: string, containerPath: string, document: DdlSchema, ): DdlSchema; Cached columns in the D
+-	dropSchemaColumns	schemaColumns.ts:162	d	23f1c90fd5b1	dropSchemaColumns(connectionId: string, containerPath?: string): void; Drops cached columns for every container or one;
+-	initSchemaColumnsSync	schemaColumns.ts:177	d	aefb4541c5f6	initSchemaColumnsSync(): void; Rides the broadcast tree.ts listens to for metadata invalidation.
+-	schemaQueryKey	schemas.ts:16	d	d4366403abf2	schemaQueryKey(connectionId: string): readonly ['schema', string]; Each connection's pasted DDL, app-wide by connectionI
+-	commitDdl	schemas.ts:25	d	1935fe7be786	commitDdl(connectionId: string, ddl: string): void; Writes `ddl` into the cache and bumps the generation so an in-flight
+-	schemaQueryOptions	schemas.ts:30	s	9a5ab6b9babb	schemaQueryOptions(connectionId: string): { queryKey: readonly ['schema', string]; queryFn: () => Promise<string>; }
+-	ensureDdl	schemas.ts:52	d	5b35ba692a06	ensureDdl(connectionId: string): Promise<string>; Memoised per connectionId; in-flight dedupe means one fetch per connec
+-	saveDdl	schemas.ts:60	d	cb538c936ce0	saveDdl(connectionId: string, ddl: string): Promise<string>; SchemaDialog.vue's Save: writes via commitDdl so an in-flig
+-	useSaveDdlMutation	schemas.ts:66	s	7dc08fb9e727	useSaveDdlMutation()
+-	useSchemaDialogStore	schemas.ts:73	s	a47beed82d4c	useSchemaDialogStore= defineStore('schemaDialog', () => { const dialog = reactive({ open: false, connectionId: n...
+-	openSchemaDialog	schemas.ts:79	s	533a53f9602b	openSchemaDialog(connectionId: string): void
+-	closeSchemaDialog	schemas.ts:84	s	1692c2758dc6	closeSchemaDialog(): void
+-	ddlSchemaFor	schemas.ts:96	d	b2a530e9418d	ddlSchemaFor( connectionId: string, text: string | undefined, dialect: SqlDialect | undefined, ): DdlSchema; Parsed DdlS
+-	schemaDialectFor	schemas.ts:116	d	aec94d08d461	schemaDialectFor(kind: ConnectionKind | undefined): SqlDialect | undefined; project/ must not import views/: these four
+-	sqlKeywordCompletionSourceFor	schemas.ts:124	d	8a545ba96689	sqlKeywordCompletionSourceFor( kind: ConnectionKind | undefined, ): EditorCompletionSource | undefined; MonacoHost.vue's
+-	ddlParseSummary	schemas.ts:134	d	597434c4756f	ddlParseSummary(kind: ConnectionKind | undefined, text: string): string | null; Live parse summary ("N tables, M columns
+-	applyRemote	schemas.ts:147	s	01fb76531bc9	applyRemote(ddl: ConnectionDdl): void
+-	initSchemaSync	schemas.ts:158	d	fa6d1dde8b3f	initSchemaSync(): void; A document lives as long as its connection; the only cleanup is dropping a deleted connection's
+-	useStaleDataStore	staleData.ts:7	s	0e54ccc215de	useStaleDataStore= defineStore('staleData', () => { // The connection session (`ConnectionState.since`) each dataKey'...
+-	stamp	staleData.ts:11	s	43717270e777	stamp(dataKey: string, connectionId: string): void
+-	isStale	staleData.ts:16	d	d1fd1fe195af	isStale(dataKey: string, gateTabId: string, connectionId: string): boolean; Stale: the gate needs a reconnect, or data c
+-	isTabStale	staleData.ts:24	d	c8307bce5360	isTabStale(tabId: string, connectionId: string | null | undefined): boolean; `isStale` for a view whose gate tab is the
+-	useRecentTablesStore	studioTabs.ts:61	d	633bcc06c8ca	useRecentTablesStore= defineStore('recentTables', () => { // In-memory only, like the hydrated-gate set below: resets on
+-	recordRecent	studioTabs.ts:66	s	1534016ba3bd	recordRecent(connectionId: string, path: string, kind: RecentTableEntry['kind']): void
+-	pruneRecent	studioTabs.ts:75	d	7bee89daa31d	pruneRecent(liveConnectionIds: ReadonlySet<string>): void; A deleted connection's entry would reopen a tab whose row can
+-	markHydrated	studioTabs.ts:86	s	07b63c3f72e0	markHydrated(id: string): void
+-	unmarkHydrated	studioTabs.ts:92	d	e17547eb91af	unmarkHydrated(id: string): void; E_ENGINE_DOWN/E_CONNECT on a read means the adapter is gone: flip the tab back to the
+-	isHydrated	studioTabs.ts:96	s	9d35d7b93ecd	isHydrated(id: string): boolean
+-	persistable	studioTabs.ts:103	s	0e51044720ec	persistable(t: TabRecord)
+-	onOpened	studioTabs.ts:105	s	98b2a6771a3a	onOpened(record: TabRecord, reused: boolean)
+-	onClosed	studioTabs.ts:119	s	245ef347a9fc	onClosed(tabId: string)
+-	onReceived	studioTabs.ts:126	d	611d01089562	onReceived(record: TabRecord, meta: { incognito: boolean }); A tab moved in from another window stays unpersisted here.
+-	onDuplicated	studioTabs.ts:130	d	e7449f5acd17	onDuplicated(source: TabRecord, duplicate: TabRecord); Duplicating an incognito tab must not silently start persisting i
+-	studioTabsExtension	studioTabs.ts:137	s	e15f24960101	studioTabsExtension(actions: TabsStoreActions<string, TabRecord>)
+-	openTrackedTab	studioTabs.ts:181	d	66916fee2a12	openTrackedTab( kind: RecentTableEntry['kind'], connectionId: string, path: string, defaultState: () => S, opts: { newTa
+-	openDataTab	studioTabs.ts:200	d	b20277fb7c72	openDataTab( connectionId: string, path: string, opts?: { newTab?: boolean }, ): OpenTabResult | null; Without `newTab`,
+-	openDefinitionTab	studioTabs.ts:216	d	751910111937	openDefinitionTab(connectionId: string, path: string): string; Reuses an existing 'definition' tab for the same (connect
+-	openConsoleTab	studioTabs.ts:225	d	7d57cf5afc84	openConsoleTab(connectionId: string, path: string): string; A console is a scratch surface, so it always opens fresh.
+-	openDocumentTab	studioTabs.ts:234	d	89c01ba64a30	openDocumentTab( connectionId: string, path: string, opts?: { newTab?: boolean }, ): OpenTabResult | null; Reuses a 'doc
+-	openKeyValueTab	studioTabs.ts:249	d	241fdbafa24b	openKeyValueTab( connectionId: string, path: string, opts?: { newTab?: boolean }, ): OpenTabResult | null; Reuses a 'key
+-	openStreamTab	studioTabs.ts:264	d	685ed90d3918	openStreamTab( connectionId: string, path: string, opts?: { newTab?: boolean }, ): OpenTabResult | null; Reuses a 'strea
+-	openBrowseTab	studioTabs.ts:280	d	a0be1a2a752d	openBrowseTab( connectionId: string, path: string, opts?: { newTab?: boolean }, ): OpenTabResult; Opens a 'browse' tab o
+-	patchDataTabState	studioTabs.ts:290	s	c769cc1a3d31	patchDataTabState(id: string, patch: Partial<DataTabState>): void
+-	patchConsoleTabState	studioTabs.ts:294	s	21963e538f39	patchConsoleTabState(id: string, patch: Partial<ConsoleTabState>): void
+-	patchDefinitionTabState	studioTabs.ts:298	s	a0cefefa036c	patchDefinitionTabState(id: string, patch: Partial<DefinitionTabState>): void
+-	patchDocumentTabState	studioTabs.ts:302	s	138b5af869e4	patchDocumentTabState(id: string, patch: Partial<DocumentTabState>): void
+-	patchKeyValueTabState	studioTabs.ts:306	s	de2f6f622ff8	patchKeyValueTabState(id: string, patch: Partial<KeyValueTabState>): void
+-	patchStreamTabState	studioTabs.ts:310	s	8ef83f73a9f3	patchStreamTabState(id: string, patch: Partial<StreamTabState>): void
+-	patchBrowseTabState	studioTabs.ts:316	d	7a898fd88a14	patchBrowseTabState(id: string, patch: Partial<BrowseTabState>): void; Mirrors skipUnchanged of data/console/definition:
+-	findDataTab	studioTabs.ts:320	s	010489abee58	findDataTab(id: string): DataTabRecord | null
+-	findConsoleTab	studioTabs.ts:324	s	8e613772a030	findConsoleTab(id: string): ConsoleTabRecord | null
+-	findDocumentTab	studioTabs.ts:328	s	9b28a62167a5	findDocumentTab(id: string): DocumentTabRecord | null
+-	findKeyValueTab	studioTabs.ts:332	s	5e316bd5077a	findKeyValueTab(id: string): KeyValueTabRecord | null
+-	findStreamTab	studioTabs.ts:336	s	98d6c60b115e	findStreamTab(id: string): StreamTabRecord | null
+-	findBrowseTab	studioTabs.ts:340	s	755d60856439	findBrowseTab(id: string): BrowseTabRecord | null
+-	useTabIncognitoStore	tabIncognito.ts:7	d	18ac61dc89fc	useTabIncognitoStore= defineStore('tabIncognito', () => { const state = reactive({ ids: new Set<string>() }); functio...
+-	isIncognito	tabIncognito.ts:10	s	bb23e296cd98	isIncognito(tabId: string): boolean
+-	registerIncognitoSetListener	tabIncognito.ts:18	s	b6bd9537e748	registerIncognitoSetListener(fn: (tabId: string, on: boolean) => void): void
+-	setIncognito	tabIncognito.ts:22	s	72760e34fb92	setIncognito(tabId: string, on: boolean): void
+-	railColor	tabKinds.ts:82	s	9c50af483b4d	railColor(tab: TabRecord): PaletteColor | undefined
+-	incognitoMenuExtras	tabKinds.ts:88	d	3854cd288606	incognitoMenuExtras(tab: TabRecord): MenuItem[]; Both request kinds' context-menu entry; `setIncognito`'s listener flush
+-	revealInProjectPanel	tabKinds.ts:104	d	de389ad1602b	revealInProjectPanel(tab: TabRecord): MenuItem[]; Every Studio kind addresses a tree node, so "Reveal in project panel"
+-	noDrop	tabKinds.ts:122	s	832387b4e09c	noDrop(): void
+-	restoreLegacyVariableTabs	tabKinds.ts:300	d	b19c5e23577e	restoreLegacyVariableTabs( rows: readonly T[], ): T[]; Restore only: a saved `variable-set` row comes back as the Variab
+-	registerTabReload	viewCommands.ts:10	s	df75563fe30f	registerTabReload( kind: CommandTabKind, fn: (tabId: string) => Promise<void>, ): void
+-	reloadTab	viewCommands.ts:18	d	62d02a1e4b92	reloadTab(kind: CommandTabKind, tabId: string): void; Fire-and-forget, matching today's `void reload*Tab(id)` call sites
+-	registerTabCount	viewCommands.ts:29	d	c7a99b73a422	registerTabCount(kind: CountableKind, fn: (tabId: string) => Promise<void>): void; Only data and document views have a c
+-	countTab	viewCommands.ts:33	s	82bdabdb598b	countTab(kind: CountableKind, tabId: string): void
+-	setFilter	viewCommands.ts:42	s	62c6380ae7e5	setFilter(tabId: string, filter: string | null): Promise<void>
+-	setSort	viewCommands.ts:43	s	7a5b930f2214	setSort(tabId: string, sort: SortSpec | null): Promise<void>
+-	setProjection	viewCommands.ts:44	s	e8d7d18b1be5	setProjection(tabId: string, projection: string[] | null): Promise<void>
+-	registerDataQueryCommands	viewCommands.ts:49	s	fafa9b1e7c6b	registerDataQueryCommands(cmds: DataQueryCommands): void
+-	dataQueryCommands	viewCommands.ts:53	s	d30963dc89ed	dataQueryCommands(): DataQueryCommands
+-	registerBrowseInvalidate	viewCommands.ts:62	s	b710aebcdf5b	registerBrowseInvalidate( fn: (connectionId: string, path: string) => Promise<void>, ): void
+-	browseInvalidate	viewCommands.ts:72	d	c15ea62e1a00	browseInvalidate(connectionId: string, path: string): void; Fire-and-forget; a no-op, not a throw, when no Browse tab mo
+-	reloadTabsForTarget	viewCommands.ts:78	d	8099dbb1adf2	reloadTabsForTarget(connectionId: string, path: string, exceptTabId: string): void; Renderer page stores outlive engine

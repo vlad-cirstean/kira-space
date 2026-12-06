@@ -1,0 +1,43 @@
+# dir apps/kira-space/internal/flows/repoflow
+#f configfile_test.go 12e6b7adb475
+#f configform_test.go 987740b922e2
+#f doc.go ac3782097059
+#f edit_test.go a6e0ff9a799e
+#f helpers_test.go ff5bef551f53
+#f hidden_test.go 7416c25466b2
+#f import_test.go e0298ce1accc
+#f main_test.go 04f03245fe7c
+#f scriptpicker_test.go e287d2935c3d
+#f scriptref_test.go c9aa0d8d5358
+#f services_test.go 2c6c30563911
+#f sessions_test.go 4c9aa707e98f
+#f workspace_test.go 662751c93379
+-	repoWire	configfile_test.go:21	s	dd832c5a8e37	repoWire(t *testing.T, app *flowharness.App, codeRepoID string) adewire.Repo
+-	waitRepo	configfile_test.go:36	s	be9e18f10c49	waitRepo(t *testing.T, app *flowharness.App, codeRepoID string, cond func(adewire.Repo) bool) adewire.Repo
+-	repoText	configfile_test.go:46	s	ad38522dd466	repoText(key string, lines ...string) string
+-	TestRepoConfigFile	configfile_test.go:50	s	4bea3ecafdff	TestRepoConfigFile(t *testing.T)
+-	TestRepoConfigForm	configform_test.go:14	d	e81a6979f415	TestRepoConfigForm(t *testing.T); TestRepoConfigForm: the form edits a repo file as node edits (comments and key order s
+-	sha	edit_test.go:20	s	70803c9e1ce9	sha(b []byte) string
+-	failure	edit_test.go:25	s	8cc00b0ad838	failure(t *testing.T, err error) map[string]any
+-	TestEditFile	edit_test.go:42	s	57a199421049	TestEditFile(t *testing.T)
+-	importVia	helpers_test.go:20	d	74737e506081	importVia(t *testing.T, app *flowharness.App, dir string) model.CodeRepo; importVia imports dir as the ADE Repositories
+-	errCode	helpers_test.go:34	s	a9bf7b19378d	errCode(err error) string
+-	real	helpers_test.go:42	s	4c3dd804d96b	real(t *testing.T, p string) string
+-	idArgs	helpers_test.go:51	s	53c5bcdfa608	idArgs(id string) bridge.CodeWorkspaceIDArgs
+-	waitFor	helpers_test.go:53	s	a8f6a07c11c0	waitFor(t *testing.T, d time.Duration, cond func() bool)
+-	mustWrite	helpers_test.go:65	s	12508b1aa72d	mustWrite(t *testing.T, path string, data []byte)
+-	TestHideRepo	hidden_test.go:12	s	11c57b754ac8	TestHideRepo(t *testing.T)
+-	TestImportViaFolderPicker	import_test.go:13	s	45a0cf2a6f5f	TestImportViaFolderPicker(t *testing.T)
+-	TestImportEdgeCases	import_test.go:76	s	78e7afcb522e	TestImportEdgeCases(t *testing.T)
+-	TestPaletteHueNames	import_test.go:137	d	57083431107e	TestPaletteHueNames(t *testing.T); TestPaletteHueNames covers the stored identity names: lime and sky are new, olive sta
+-	TestMain	main_test.go:10	s	ed7fe1b23c60	TestMain(m *testing.M)
+-	setEdit	scriptpicker_test.go:17	s	93d5ed09936e	setEdit(value any, path ...string) configfs.Edit
+-	unsetEdit	scriptpicker_test.go:21	s	4f8f0c2c3337	unsetEdit(path ...string) configfs.Edit
+-	TestRepoScriptPicker	scriptpicker_test.go:27	d	449c630b0d6f	TestRepoScriptPicker(t *testing.T); The edits are what the form emits (tests/ui/repo-script-picker.spec.ts is the produc
+-	TestRepoScriptRefFile	scriptref_test.go:17	d	16ba14a7f21e	TestRepoScriptRefFile(t *testing.T); Contract repo-script-ref: tests/ui/ade-v2-repo-script.spec.ts reads these.
+-	TestRepoServicesFile	services_test.go:13	d	234cd3476277	TestRepoServicesFile(t *testing.T); Contract repo-services: tests/ui/repo-services.spec.ts reads these.
+-	TestHeadsAndWorktreeLinks	sessions_test.go:15	s	0d2795fede40	TestHeadsAndWorktreeLinks(t *testing.T)
+-	catFileCount	sessions_test.go:97	d	3d9afb8e56e2	catFileCount(t *testing.T, root string) int; catFileCount counts running `git cat-file` processes whose working director
+-	TestRemoveRepoClosesSessions	sessions_test.go:120	s	821c660cb481	TestRemoveRepoClosesSessions(t *testing.T)
+-	TestBrowseReadDiff	workspace_test.go:15	s	e82c55cdec00	TestBrowseReadDiff(t *testing.T)
+-	TestCloseWorkspace	workspace_test.go:187	d	2002cd4a7fc8	TestCloseWorkspace(t *testing.T); Closing a workspace twice, or one never opened, is harmless; an empty id is refused; a

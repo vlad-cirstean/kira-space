@@ -1,0 +1,237 @@
+# dir apps/kira-space/internal/taskfiles
+#f blobgc_test.go 5b9c8dc7529f
+#f classify.go 6db6478dcb30
+#f decide.go bf02091ac580
+#f decide_test.go c0dd07904afa
+#f diff.go c8ffc6e831dd
+#f diff_test.go 0036c0fa10c9
+#f handler.go 2b02744c8a69
+#f headers.go 88a0942980ae
+#f helpers_test.go 7b1428417d04
+#f index.go 6fdb19623b87
+#f migrate.go aecb18115c0e
+#f migrate_test.go b13637179552
+#f norace_test.go a70fbf02d4a1
+#f proofmd.go 6de5fc18ea53
+#f proofmd_test.go 7f82d9228b7d
+#f proofmigrate.go 3cbc51b3b165
+#f proofunit.go 459102345297
+#f race_test.go a0c5791d6833
+#f readme.go 7dd7c2d8891c
+#f readme_test.go 60c91e3e0876
+#f submit.go 10b0ec2fd4b1
+#f submit_test.go 15d7069369b7
+#f write.go 3131ea421ce6
+-	TestBlobSweepLiveSetAndAge	blobgc_test.go:14	s	0e5d89204132	TestBlobSweepLiveSetAndAge(t *testing.T)
+-	Classify	classify.go:58	d	89b76b0c6b4c	Classify(rel string) Class; Classify maps a task-relative slash path to its kind; hidden, unknown or deeper than proofs/
+-	SuggestSlug	classify.go:103	s	fcb7cff8daec	SuggestSlug(name string) string
+-	ProofFolderHint	classify.go:115	d	1a557108330f	ProofFolderHint(rel string) string; ProofFolderHint explains a proofs/ path Classify ignores; "" for any other path.
+-	hintPath	classify.go:141	d	d0df5133c9da	hintPath(rel string) string; hintPath is where a folder hint is reported: the folder for a bad name, else the path.
+-	KiraOwned	classify.go:150	d	1964f13d8aa8	KiraOwned() bool; KiraOwned reports whether only Kira writes the kind: any other write is restored.
+-	MaxBytes	classify.go:170	d	bfb629dd217e	MaxBytes(k Kind, rel string) int64; MaxBytes is the read cap of one file of kind; rel picks SVG from the raster images.
+-	Agent	decide.go:21	s	9266148d4f88	Agent() bool
+-	AuthorOf	decide.go:77	d	126b096e6e40	AuthorOf(agent bool, session, caller string) Author; AuthorOf classifies a target; an agent target with another or no se
+-	Decide	decide.go:112	s	fbb4f214c95c	Decide(rel string, in Input) Decision
+-	approvalCause	decide.go:133	d	7c749187bcce	approvalCause(in Input) Cause; approvalCause puts an agent change behind the user; only another agent's content asks.
+-	TestClassify	decide_test.go:8	s	6c9a1cabe91b	TestClassify(t *testing.T)
+-	TestDecide	decide_test.go:27	d	831004ed4509	TestDecide(t *testing.T); TestDecide pins the author rule for agent writers: target author, age, op and collisions decid
+-	TextDiff	diff.go:12	d	af49767e6a80	TextDiff(name, before, after string) string; TextDiff is the unified diff of two texts as approval and disk banner show
+-	Key	diff.go:50	d	6693862fb436	Key() string; Key is the identity of an entry: its normalized URL, else its kind and ref.
+-	DiffLinks	diff.go:67	d	6c24f6e470d4	DiffLinks(before, after Links) []Change; DiffLinks lists entry and slot changes: new content in file order, then removal
+-	diffSlot	diff.go:95	s	9cc2b3217faf	diffSlot(key, before, after string, emptyBefore, emptyAfter bool) []Change
+-	DiffProof	diff.go:118	d	58b4f21f261b	DiffProof(before, after ProofHead) []Change; DiffProof compares by step id: same hash unchanged, else edit, create, dele
+-	sameOrder	diff.go:159	s	091c5ab9e719	sameOrder(a, b []string) bool
+-	summarize	diff_test.go:9	s	279c7a975a12	summarize(cs []Change) string
+-	TestDiffLinks	diff_test.go:17	s	b1ac75ca65e0	TestDiffLinks(t *testing.T)
+-	TestDiffProof	diff_test.go:46	s	a5b020672de0	TestDiffProof(t *testing.T)
+-	TestTextDiff	diff_test.go:71	s	da60e74f2687	TestTextDiff(t *testing.T)
+-	Error	handler.go:18	s	5c67b92ed9bf	Error() string
+-	Parse	handler.go:27	s	84ff560709f3	Parse(rel string, class Class, raw []byte) (Parsed, error)
+-	Diff	handler.go:30	s	2b5c485adf92	Diff(ctx context.Context, tx Tx, taskID, rel string, class Class, parsed Parsed) ([]Change, error)
+-	Apply	handler.go:31	s	bf44ce993562	Apply(ctx context.Context, tx Tx, taskID, rel string, class Class, parsed Parsed, accepted []Change) error
+-	Adopt	handler.go:32	s	0c98492cd7db	Adopt(ctx context.Context, tx Tx, taskID, rel string, class Class, parsed Parsed) error
+-	Remove	handler.go:33	s	a7b4686890a3	Remove(ctx context.Context, tx Tx, taskID, rel string, class Class) error
+-	Render	handler.go:35	s	0fb42c887f7f	Render(ctx context.Context, tx Tx, taskID, rel string, class Class) ([]byte, bool, error)
+-	Pending	handler.go:56	s	322f614725da	Pending(ctx context.Context, p PendingSubmit) error
+-	Header	headers.go:14	d	ef4015119601	Header(k Kind) string; Header returns the comment line (newline included, or "") a Kira-created file of kind starts with
+-	newTextHandler	helpers_test.go:25	s	d731cca00d93	newTextHandler() *textHandler
+-	Parse	helpers_test.go:29	s	49a13634ce05	Parse(rel string, _ Class, raw []byte) (Parsed, error)
+-	Diff	helpers_test.go:38	s	332d69f3c414	Diff(_ context.Context, _ Tx, _, rel string, _ Class, parsed Parsed) ([]Change, error)
+-	Apply	helpers_test.go:55	s	5e60dd56de25	Apply(_ context.Context, _ Tx, _, rel string, _ Class, parsed Parsed, _ []Change) error
+-	Adopt	helpers_test.go:62	s	9027370502cd	Adopt(ctx context.Context, tx Tx, taskID, rel string, c Class, parsed Parsed) error
+-	Remove	helpers_test.go:66	s	374bc9f4fefe	Remove(_ context.Context, _ Tx, _, rel string, _ Class) error
+-	Render	helpers_test.go:73	s	43e9dfbd0a3f	Render(_ context.Context, _ Tx, _, rel string, _ Class) ([]byte, bool, error)
+-	get	helpers_test.go:80	s	c011876fbf4c	get(rel string) (string, bool)
+-	Pending	helpers_test.go:91	s	0f7464262368	Pending(_ context.Context, p PendingSubmit) error
+-	Read	helpers_test.go:102	s	55c2b164abde	Read(ctx context.Context, rel string, max int64) ([]byte, store.Info, error)
+-	newEnv	helpers_test.go:121	s	ad8d2701557e	newEnv(t *testing.T) *env
+-	seed	helpers_test.go:147	d	2ff4b53b8623	seed(rel, body string); seed writes a file as Kira (accepted at once), like a UI edit or the migration.
+-	seedBy	helpers_test.go:149	s	009479c3bf08	seedBy(writer, rel, body string)
+-	disk	helpers_test.go:162	d	4859086aa6d5	disk(rel, body string); disk writes a file the way an agent's Edit does: no Kira involvement.
+-	read	helpers_test.go:174	s	3f8340fda1d9	read(rel string) string
+-	submit	helpers_test.go:183	s	6d3ea61bc287	submit(role Role, key string, paths ...string) Result
+-	find	helpers_test.go:193	s	58313b7d9b9f	find(path string) FileResult
+-	File	index.go:12	s	188a7556e0df	File(taskID, relPath string) (*model.TaskFile, error)
+-	FilesUnder	index.go:13	s	53f3dcbbf5b2	FilesUnder(taskID, prefix string) ([]model.TaskFile, error)
+-	PutFile	index.go:14	s	cc2b6724f8a0	PutFile(model.TaskFile) error
+-	DeleteFile	index.go:15	s	990565d0495e	DeleteFile(taskID, relPath string) error
+-	PutIntent	index.go:16	s	95c6f8b2db31	PutIntent(model.TaskFileIntent) error
+-	DeleteIntent	index.go:17	s	990565d0495e	DeleteIntent(taskID, relPath string) error
+-	Querier	index.go:18	s	d4e543ce0092	Querier() sqlb.Querier
+-	Files	index.go:23	s	938aa9df21d6	Files(taskID string) ([]model.TaskFile, error)
+-	Intents	index.go:24	s	ac97d6ac5d6f	Intents() ([]model.TaskFileIntent, error)
+-	InTx	index.go:25	s	2497c0cd58fe	InTx(fn func(Tx) error) error
+-	RepoIndex	index.go:28	s	b218f564f3f3	RepoIndex(r *repos.TaskFilesRepo) Index
+-	Files	index.go:32	s	96d0f7186075	Files(taskID string) ([]model.TaskFile, error)
+-	Intents	index.go:33	s	99fb36f1faa1	Intents() ([]model.TaskFileIntent, error)
+-	InTx	index.go:34	s	62cc255f573a	InTx(fn func(Tx) error) error
+-	Part	migrate.go:27	s	d493da8cb322	Part() string
+-	Export	migrate.go:28	s	c9a776318b9e	Export(ctx context.Context, taskID string, staging store.Store) (Manifest, error)
+-	Verify	migrate.go:30	s	14e9067ec613	Verify(ctx context.Context, taskID string, staging store.Store, m Manifest) error
+-	Record	migrate.go:33	s	5849b1cdff9c	Record(ctx context.Context, tx Tx, taskID string, m Manifest) error
+-	Migration	migrate.go:37	s	d352ae3252ef	Migration(taskID, part string) (*model.TaskFilesMigration, error)
+-	SetMigration	migrate.go:38	s	d792fc900da2	SetMigration(model.TaskFilesMigration) error
+-	Run	migrate.go:54	d	96302139950c	Run(ctx context.Context) error; Run migrates every task part not marked done; a failing part is marked failed and stays
+-	migrate	migrate.go:83	s	24bfb3485783	migrate(ctx context.Context, taskID string, ex Exporter) (err error)
+-	mergeAbsent	migrate.go:142	d	3a270b7cb8c3	mergeAbsent(ctx context.Context, from, to store.Store) error; mergeAbsent copies every staged file the final folder lack
+-	Part	migrate_test.go:21	s	e2ab36244034	Part() string
+-	Export	migrate_test.go:23	s	5851aec07b0b	Export(ctx context.Context, _ string, st store.Store) (Manifest, error)
+-	Verify	migrate_test.go:36	s	67da1efe429d	Verify(context.Context, string, store.Store, Manifest) error
+-	Record	migrate_test.go:40	s	af8852badfde	Record(context.Context, Tx, string, Manifest) error
+-	TestMigrator	migrate_test.go:45	s	6438be92cca0	TestMigrator(t *testing.T)
+-	text	proofmd.go:33	s	569518ae1a27	text(folder string) string
+-	hash	proofmd.go:50	s	86e89b446180	hash() string
+-	head	proofmd.go:60	s	168015d40edb	head() ProofHead
+-	splitFrontmatter	proofmd.go:77	d	56eabd57e84f	splitFrontmatter(raw []byte) (yamlBytes []byte, ok bool); splitFrontmatter returns the YAML between the --- lines and th
+-	yamlHint	proofmd.go:107	d	0351698c2c29	yamlHint(err error, src []byte) (line int, msg string); yamlHint maps a yaml.v3 parse error to one line and one fix hint
+-	leadingSpace	proofmd.go:130	s	0e7e56582ec7	leadingSpace(s string) string
+-	parseProofMD	proofmd.go:136	d	157ce82fdfdf	parseProofMD(raw []byte, files proofFiles, used map[string]bool) (proofDoc, []problem); parseProofMD validates proof.md
+-	add	proofmd.go:166	s	d84767a1609b	add(line int, format string, args ...any)
+-	scalarOf	proofmd.go:173	s	231b53e772ff	scalarOf(n *yaml.Node) (string, bool)
+-	run	proofmd.go:180	s	49bc9648e362	run(m *yaml.Node) (proofDoc, []problem)
+-	step	proofmd.go:252	s	c568b0f50a23	step(n *yaml.Node, ids map[string]bool) (proofStep, bool)
+-	stepFields	proofmd.go:319	d	dad5959ea64c	stepFields(n *yaml.Node) (st proofStep, inline, data *yaml.Node); stepFields reads the keys of one step mapping; inline
+-	setStepText	proofmd.go:354	s	33b44ca87b79	setStepText(st *proofStep, key, s string)
+-	inline	proofmd.go:371	s	41d84c417657	inline(st *proofStep, label string, n *yaml.Node)
+-	dataFile	proofmd.go:409	s	387924fd175f	dataFile(st *proofStep, label string, n *yaml.Node)
+-	image	proofmd.go:428	s	bb1e1e5c4830	image(st *proofStep, label string, n *yaml.Node)
+-	contains	proofmd.go:444	s	b784e710e1b6	contains(list []string, s string) bool
+-	TestProofMDYamlHints	proofmd_test.go:12	d	4240ff377700	TestProofMDYamlHints(t *testing.T); One row per YAML fix-hint class: the problem carries the line in the file and a hint
+-	TestProofMDSideFiles	proofmd_test.go:43	d	616b84f87e60	TestProofMDSideFiles(t *testing.T); The unit is judged whole: a missing, invalid or unused side file each fails it, and
+-	LegacyProofs	proofmigrate.go:27	s	1e96707770f9	LegacyProofs(taskID string) ([]repos.LegacyProof, error)
+-	disk	proofmigrate.go:54	s	b59ff51a8951	disk() migUnit
+-	Part	proofmigrate.go:61	s	4cc176160bee	Part() string
+-	now	proofmigrate.go:63	s	6bac305e8ed4	now() time.Time
+-	Export	proofmigrate.go:70	s	6cd51c0e4bf7	Export(ctx context.Context, taskID string, st store.Store) (Manifest, error)
+-	plan	proofmigrate.go:102	s	64abe51b932e	plan(p repos.LegacyProof, taken map[string]bool) (*proofPlan, error)
+-	Verify	proofmigrate.go:136	d	4451e55c3783	Verify(ctx context.Context, taskID string, st store.Store, m Manifest) error; Verify re-reads the staged folders, parses
+-	Record	proofmigrate.go:172	d	daf5a855155e	Record(_ context.Context, tx Tx, taskID string, _ Manifest) error; Record points the cache at the folders: slug, step id
+-	recordSteps	proofmigrate.go:189	s	e678da5cb4b5	recordSteps(tx Tx, pl *proofPlan) error
+-	recordFiles	proofmigrate.go:212	d	81e0a56247c8	recordFiles(tx Tx, taskID string, pl *proofPlan, now int64) error; recordFiles writes a proof folder's file rows; a pend
+-	uniqueSlug	proofmigrate.go:242	s	942f51022e73	uniqueSlug(name string, taken map[string]bool) string
+-	pendingIDs	proofmigrate.go:254	d	a38dd52d8de7	pendingIDs(cur []repos.ProofStepRow, curIDs []string, pend []repos.ProofStepRow) []string; pendingIDs gives a pending st
+-	buildUnit	proofmigrate.go:280	d	4169656c9f8b	buildUnit(name, summary string, steps []repos.ProofStepRow, ids []string) (migUnit, error); buildUnit renders a revision
+-	str	proofmigrate.go:321	s	7e68d7a3f75f	str(v string) *yaml.Node
+-	renderStep	proofmigrate.go:329	s	bbf7dd6914ca	renderStep(s repos.ProofStepRow, id string, files proofFiles) (*yaml.Node, error)
+-	unstyle	proofmigrate.go:395	d	6dfc5c567711	unstyle(n *yaml.Node); unstyle turns a parsed JSON tree into block style YAML.
+-	sameStep	proofmigrate.go:409	s	49b1d7427e47	sameStep(row repos.ProofStepRow, got proofStep, files proofFiles) error
+-	ProofReview	proofunit.go:26	s	9c1f5d43422f	ProofReview(ctx context.Context, taskID, slug string, pending bool) error
+-	ProofChanged	proofunit.go:28	s	77936044fcb1	ProofChanged(ctx context.Context, sessionID string) error
+-	proofAuthor	proofunit.go:54	d	5d6abedf2e30	proofAuthor(u *repos.ProofUnit, caller string) Author; proofAuthor is the proof's writer; a proof from before the link c
+-	proofFolder	proofunit.go:58	s	993791b1a220	proofFolder(slug string) string
+-	isProofKind	proofunit.go:60	s	3bc1ecfff34c	isProofKind(k Kind) bool
+-	handles	proofunit.go:62	s	b28a532b13bf	handles(k Kind) bool
+-	unitSlugs	proofunit.go:66	s	567a4bbcd7cc	unitSlugs(paths []string) []string
+-	unit	proofunit.go:87	d	b1d1e39b25fc	unit(ctx context.Context, st store.Store, req Request, slug string, present map[string]store.Entry, byPath map[string]mo
+-	hasProblemFor	proofunit.go:160	s	e6f95be3a62e	hasProblemFor(probs []problem, name string) bool
+-	hasFileProblems	proofunit.go:169	s	e5b5c3bd0913	hasFileProblems(probs []problem) bool
+-	unitUnchanged	proofunit.go:179	d	6a6a8741baca	unitUnchanged(rels []string, present map[string]store.Entry, byPath map[string]model.TaskFile, rows []model.TaskFile) bo
+-	unitInvalid	proofunit.go:193	s	fad2b90fc5de	unitInvalid(req Request, slug string, rels []string, present map[string]store.Entry, byPath map[string]model.TaskFile, p
+-	stepRows	proofunit.go:226	s	417edccfa553	stepRows(doc proofDoc) []repos.ProofStepRow
+-	proofInfo	proofunit.go:235	s	ff64629f6970	proofInfo(doc proofDoc, read []unitFile) ([]ProofStepInfo, ProofCounts)
+-	changedOf	proofunit.go:250	s	94457a8c44ab	changedOf(changes []Change) *ProofChanged
+-	cacheHead	proofunit.go:267	s	687e07fe25e6	cacheHead(tx Tx, u *repos.ProofUnit) (ProofHead, error)
+-	unitApply	proofunit.go:285	d	ce0d18ada519	unitApply(ctx context.Context, req Request, slug string, doc proofDoc, read []unitFile, rows []model.TaskFile, byPath ma
+-	proofChanged	proofunit.go:311	s	6d8992e5ef87	proofChanged(ctx context.Context, taskID, sessionID string)
+-	setReview	proofunit.go:339	s	6c6a82058ec1	setReview(v bool)
+-	result	proofunit.go:341	s	8fc9c228f1a5	result(st Status, pr *ProofResult)
+-	invalid	proofunit.go:345	s	32924b874140	invalid(msg string)
+-	putRows	proofunit.go:349	s	a7b53a068b7c	putRows(accept bool) error
+-	run	proofunit.go:353	s	365fa74bdfec	run(tx Tx) error
+-	nameTaken	proofunit.go:379	d	8d54ae0f4e0f	nameTaken(u *repos.ProofUnit) (bool, error); nameTaken reports another proof of the task holding the name and records th
+-	create	proofunit.go:394	s	e42a08697d75	create() error
+-	unchanged	proofunit.go:413	d	fc3d28d46798	unchanged(u *repos.ProofUnit) error; unchanged covers a folder equal to the accepted proof; a waiting edit it undoes is
+-	propose	proofunit.go:427	s	5a94dd1aa953	propose(u *repos.ProofUnit, before ProofHead) error
+-	edit	proofunit.go:432	s	3e15624dc56d	edit(u *repos.ProofUnit, before ProofHead, changes []Change) error
+-	diffRows	proofunit.go:471	s	8281bc6b9a2a	diffRows(doc proofDoc, before ProofHead) []repos.ProofStepRow
+-	originsOf	proofunit.go:490	s	d2b7c3c8039d	originsOf(doc proofDoc, before ProofHead) map[int]int
+-	putUnitRows	proofunit.go:508	d	2c74639f5804	putUnitRows(tx Tx, req Request, read []unitFile, old []model.TaskFile, accept bool, by string) error; putUnitRows record
+-	unitGone	proofunit.go:550	d	98645ebb2e98	unitGone(ctx context.Context, req Request, slug string, rows []model.TaskFile) (FileResult, *PendingItem); unitGone hand
+-	deleteProofTx	proofunit.go:608	s	8280fbb900f7	deleteProofTx(tx Tx, taskID, slug string, u *repos.ProofUnit) error
+-	DeleteProof	proofunit.go:627	d	4b3dc678bcd9	DeleteProof(ctx context.Context, taskID, slug string) error; DeleteProof finishes an approved delete: folder cache, rows
+-	RestoreProof	proofunit.go:649	d	de7fe8e15b1c	RestoreProof(ctx context.Context, taskID, slug string) error; RestoreProof rewrites each accepted file from blobs, drops
+-	AcceptProofFiles	proofunit.go:699	d	5c18e5e5cbff	AcceptProofFiles(taskID, slug, by string) error; AcceptProofFiles accepts files at their pending bytes once the revision
+-	adoptProof	proofunit.go:722	d	4681cdc7edd8	adoptProof(ctx context.Context, taskID, slug, by string) error; adoptProof accepts the folder as it is on disk.
+-	Readme	readme.go:60	d	61b354c112b6	Readme(in ReadmeInput) string; Readme renders README.md within MaxReadmeLines; index lines over the budget become one "m
+-	proofLines	readme.go:80	s	e7f81e2fa24f	proofLines(proofs []ReadmeProof) []string
+-	ProofSummary	readme.go:96	d	80fc50742886	ProofSummary(p ReadmeProof) string; ProofSummary is the index text of one proof: its folder, name and steps with their v
+-	PromptProofLines	readme.go:105	d	9475963947a5	PromptProofLines(proofs []ReadmeProof) []string; PromptProofLines are a prompt's proof lines: at most maxReadmeProofs, e
+-	childLines	readme.go:117	d	4a35114e887e	childLines(children []ReadmeChild, room int) []string; childLines lists children in at most room lines; the last counts
+-	indexLine	readme.go:140	d	fbd03a6f520c	indexLine(i int, label, text string) string; indexLine is one index line: label on the first line, indent after, cut to
+-	oneLine	readme.go:149	d	ce59e805616f	oneLine(s string, max int) string; oneLine collapses whitespace and control characters to single spaces and cuts to max
+-	capBytes	readme.go:159	d	52b2c30bd718	capBytes(s string, max int) string; capBytes cuts s to max bytes at a rune boundary, ending in an ellipsis when it cut.
+-	golden	readme_test.go:14	s	517ed08dda93	golden(t *testing.T, name, got string)
+-	TestReadmeGoldens	readme_test.go:34	s	f1cba5bf0fc4	TestReadmeGoldens(t *testing.T)
+-	TestReadmeCapHoldsForAnyTask	readme_test.go:44	s	c434b1533622	TestReadmeCapHoldsForAnyTask(t *testing.T)
+-	Counts	submit.go:52	d	8cfeb180d380	Counts() Counts; Counts tallies the files that count in the summary: ignored, unchanged and restored do not.
+-	Touched	submit.go:68	d	7da762a665af	Touched() bool; Touched reports whether any file changed state: anything but unchanged and ignored.
+-	New	submit.go:109	s	4d4fc28ee813	New(cfg Config) *Service
+-	Sum	submit.go:118	s	c8bab3f541c1	Sum(b []byte) string
+-	sum	submit.go:120	s	370f61a79e22	sum(b []byte) string
+-	nowMs	submit.go:125	s	806e7ce7bbc6	nowMs() int64
+-	writerName	submit.go:127	s	de06a760fa43	writerName(r Role, key string) string
+-	Submit	submit.go:136	d	c08331aaeeae	Submit(ctx context.Context, req Request) (Result, error); Submit validates and diffs each changed task file, applies the
+-	list	submit.go:191	d	1cf82dea5fd8	list() ([]store.Entry, error); list reads the folder; one over the file cap is an invalid result, not an error.
+-	add	submit.go:207	s	7e4be32a00da	add(fr FileResult, item *PendingItem)
+-	units	submit.go:217	s	e5c728d79402	units(paths []string) map[string]bool
+-	unitUnlisted	submit.go:233	d	c8b2445ebf43	unitUnlisted(slug string) bool; unitUnlisted: a proof file lies outside a truncated listing, so a delete cannot be told.
+-	files	submit.go:245	d	3f38010b9992	files(paths []string, units map[string]bool); files runs each remaining path alone, skipping proof unit files.
+-	finish	submit.go:273	d	082b4e59b2be	finish() error; finish raises the approval for what waits on the user.
+-	targets	submit.go:288	d	dbed00a73121	targets(ctx context.Context, st store.Store, req Request, present map[string]store.Entry, rows map[string]model.TaskFile
+-	namedProblem	submit.go:321	d	045e566a613e	namedProblem(ctx context.Context, st store.Store, p string, present map[string]store.Entry, rows map[string]model.TaskFi
+-	hasEntry	submit.go:337	d	ba88a70e9b0a	hasEntry(rel string, present map[string]store.Entry, rows map[string]model.TaskFile) bool; hasEntry reports a file or fo
+-	sizeProblems	submit.go:351	d	b0319fc7791a	sizeProblems(entries []store.Entry) map[string]string; sizeProblems maps a path to its cap message when the task or proo
+-	one	submit.go:379	d	af69bfdf736d	one(ctx context.Context, st store.Store, req Request, rel string, e store.Entry, exists bool, row model.TaskFile, over m
+-	skipPath	submit.go:439	d	20738a28b028	skipPath(rel string, e store.Entry, exists bool, class Class, h Handler) (FileResult, bool); skipPath short-circuits a p
+-	settledFile	submit.go:459	d	27b3d81c48ef	settledFile(rel string, e store.Entry, exists bool, row model.TaskFile) (FileResult, bool); settledFile answers a presen
+-	markInvalid	submit.go:472	s	2879c2213daa	markInvalid(req Request, rel string, class Class, row model.TaskFile, hasRow bool, e store.Entry, msg string, line int)
+-	gone	submit.go:484	d	da11e27e4f91	gone(ctx context.Context, st store.Store, req Request, rel string, class Class, h Handler, row model.TaskFile, hasRow bo
+-	decide	submit.go:495	d	6352a27f1e65	decide(ctx context.Context, st store.Store, req Request, rel string, class Class, h Handler, parsed Parsed, info store.I
+-	applyAccepted	submit.go:541	d	bd24b87feea4	applyAccepted(ctx context.Context, tx Tx, h Handler, taskID, rel string, class Class, parsed Parsed, v verdict) error; a
+-	pendingMessage	submit.go:553	s	eddd2bb81d84	pendingMessage(rel string, cause Cause, coll *Collision) string
+-	collisionOf	submit.go:561	d	116f4918d4e7	collisionOf(req Request, row model.TaskFile, hasRow bool) *Collision; collisionOf is set when another agent accepted the
+-	judge	submit.go:576	s	455412947274	judge(req Request, rel string, class Class, changes []Change, coll *Collision, proofAccepted bool) verdict
+-	putRow	submit.go:598	d	9badb83c4387	putRow(tx Tx, req Request, rel string, class Class, row model.TaskFile, hasRow bool, info store.Info, hash, review, prob
+-	proofAccepted	submit.go:611	d	80e42178d3dc	proofAccepted(taskID string, class Class, tx Tx) bool; proofAccepted is whether the proof folder of class already has an
+-	Changed	submit.go:620	d	386eeec65384	Changed(ctx context.Context, taskID string) ([]string, error); Changed lists paths whose size or version differ from the
+-	TestSubmitDraftAccepted	submit_test.go:15	s	1e9621205f99	TestSubmitDraftAccepted(t *testing.T)
+-	TestSubmitWrongStageDraftRejectedAndRemoved	submit_test.go:38	s	1be19ba748fe	TestSubmitWrongStageDraftRejectedAndRemoved(t *testing.T)
+-	TestSubmitOtherAgentNotePending	submit_test.go:50	s	9653664f92f2	TestSubmitOtherAgentNotePending(t *testing.T)
+-	TestSubmitOwnNoteApplies	submit_test.go:68	s	3aec93aff30f	TestSubmitOwnNoteApplies(t *testing.T)
+-	TestSubmitRestoresKiraFiles	submit_test.go:79	s	aa6abdb54060	TestSubmitRestoresKiraFiles(t *testing.T)
+-	TestSubmitParseErrorHasLine	submit_test.go:98	s	46b3d319edeb	TestSubmitParseErrorHasLine(t *testing.T)
+-	TestSubmitCollision	submit_test.go:115	s	d605f0afc1e4	TestSubmitCollision(t *testing.T)
+-	TestSubmitFolderLimits	submit_test.go:137	s	8ad82718569f	TestSubmitFolderLimits(t *testing.T)
+-	TestSubmitDeletedHandedHandoverPending	submit_test.go:179	s	bd0942d36e14	TestSubmitDeletedHandedHandoverPending(t *testing.T)
+-	TestWriteRecover	submit_test.go:195	s	57597d748e87	TestWriteRecover(t *testing.T)
+-	TestChangedBudget	submit_test.go:219	s	a498006f4d2c	TestChangedBudget(t *testing.T)
+-	TestSubmitSkipsOpenIntent	submit_test.go:248	d	647b6af1de23	TestSubmitSkipsOpenIntent(t *testing.T); A file whose hash equals an open Kira write intent is Kira mid-write: submit le
+-	restoreResult	write.go:14	d	23c261a0957f	restoreResult(ctx context.Context, taskID, rel string) (FileResult, *PendingItem); restoreResult answers a read-only vio
+-	Restore	write.go:23	d	327e5eedadb3	Restore(ctx context.Context, taskID, rel string) error; Restore rewrites the file from the accepted copy the kind's hand
+-	Write	write.go:50	d	d71bf992eaeb	Write(ctx context.Context, taskID, rel string, data []byte, by string, apply func(Tx) error) error; Write: intent row, a
+-	Delete	write.go:81	d	0c6780fcb047	Delete(ctx context.Context, taskID, rel string, by string, apply func(Tx) error) error; Delete is Kira's own file remova
+-	putIntent	write.go:106	s	a150aec8c1bb	putIntent(taskID, rel, hash, by string) error
+-	dropIntent	write.go:112	s	508974b0568a	dropIntent(taskID, rel string) error
+-	Adopt	write.go:118	d	04273f8fa567	Adopt(ctx context.Context, taskID, rel, by string) error; Adopt makes the disk file the accepted copy, the user's consen
+-	Recover	write.go:163	d	e97c8cb41955	Recover(ctx context.Context) error; Recover finishes or drops every unfinished write intent at start: a matching file ha
+-	recoverOne	write.go:179	s	81f1db820122	recoverOne(ctx context.Context, in model.TaskFileIntent) error

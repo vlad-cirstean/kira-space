@@ -1,0 +1,19 @@
+# dir internal/loginshell
+#f env.go c7a50c1b15d4
+#f probe.go b75b4c15689a
+#f shell.go 9bfd29c26ee3
+#f shell_test.go 39e50e64815c
+-	gitEnvKey	env.go:29	s	483d1c7df165	gitEnvKey(k string) bool
+-	ScrubGitEnv	env.go:40	d	137b1572a8c5	ScrubGitEnv(environ []string) []string; ScrubGitEnv returns environ without the git and askpass variables that would mis
+-	ProbeEnv	probe.go:25	d	096db2ebe4ea	ProbeEnv(ctx context.Context, names []string) (map[string]string, error); ProbeEnv reads the named variables from the lo
+-	IsExecutableFile	shell.go:14	s	d6a601a119fc	IsExecutableFile(path string) bool
+-	ResolveShell	shell.go:24	d	f44f79b11217	ResolveShell(getenv func(string) string, isExecutable func(string) bool) (shell string, loginShell bool); ResolveShell t
+-	BuildArgv	shell.go:34	d	6f2bd5551cae	BuildArgv(shell string, loginShell bool, scriptText string) []string; BuildArgv is the safety-critical argv table: scrip
+-	Quote	shell.go:42	d	e5c24eb94512	Quote(s string) string; Quote wraps s in single quotes as one POSIX shell word; an embedded single quote becomes `'\”`.
+-	TestBuildArgv_Golden	shell_test.go:13	d	ce196275c2d9	TestBuildArgv_Golden(t *testing.T); TestBuildArgv_Golden: argv is exactly [shell, "-l", "-c", script], or [shell, "-c",
+-	TestBuildArgv_EmptyScriptIsStillOneElement	shell_test.go:34	d	319162e453d6	TestBuildArgv_EmptyScriptIsStillOneElement(t *testing.T); TestBuildArgv_EmptyScriptIsStillOneElement: an empty script is
+-	TestResolveShell_UsesLoginShellWhenAbsoluteAndExecutable	shell_test.go:42	s	d3940f485e40	TestResolveShell_UsesLoginShellWhenAbsoluteAndExecutable(t *testing.T)
+-	TestResolveShell_FallsBackWhenUnset	shell_test.go:57	s	e6c72d2817e7	TestResolveShell_FallsBackWhenUnset(t *testing.T)
+-	TestResolveShell_FallsBackWhenRelative	shell_test.go:66	s	52587f029ca3	TestResolveShell_FallsBackWhenRelative(t *testing.T)
+-	TestResolveShell_FallsBackWhenNotExecutable	shell_test.go:75	s	ffff89807c8f	TestResolveShell_FallsBackWhenNotExecutable(t *testing.T)
+-	TestQuote_RoundTrip	shell_test.go:84	s	d5a9e2fd159d	TestQuote_RoundTrip(t *testing.T)

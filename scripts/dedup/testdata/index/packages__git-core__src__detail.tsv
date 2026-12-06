@@ -1,0 +1,3 @@
+# dir packages/git-core/src/detail
+#f find.ts b82053b07059
+-	findChangeInDetail	find.ts:15	d	f83d2beb73ff	findChangeInDetail( detail: DetailFileLookup<F>, path: string, ): { readonly change: F; readonly baseSha: string | null;

@@ -1,0 +1,5 @@
+# dir internal/gitremote
+#f gitremote.go 0dcbcf2ce726
+#f gitremote_test.go aef3309f7c96
+-	Key	gitremote.go:12	d	6845cf6d1071	Key(raw string) (key string, ok bool); Key turns a git remote URL into a lowercase host/path project key without scheme,
+-	TestKey	gitremote_test.go:5	s	91cfb6140db8	TestKey(t *testing.T)

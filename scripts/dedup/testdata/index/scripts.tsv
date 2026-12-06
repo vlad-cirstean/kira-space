@@ -1,0 +1,266 @@
+# dir scripts
+#f check-ade-colours.sh 21688ffb5c35
+#f check-class-conflicts.ts 00e1022ca841
+#f check-conventions.spec.ts 54f1d16f0e48
+#f check-conventions.ts 0247d01865bd
+#f check-install-resolve.ts 1fd39b223de2
+#f check-install-step.ts af142843b69b
+#f check-push-refs.sh 2cf0612f2819
+#f check-theme-classes.sh 4ebd0f9e551f
+#f check-tokens.sh 7bab22ef8c57
+#f check-ui-primitives.sh 7eeadd60c83c
+#f ci-apt-install.sh 2b8c753f32be
+#f codegraph-duplicates.ts 0d13c774468c
+#f codegraph-setup.sh 780ce3559527
+#f db-compat.sh 8e9346f06790
+#f generate-wire.sh 74effc124423
+#f go-test-split.sh b956640ccd4d
+#f hook-scope.sh 2c18da44fb5e
+#f install-golangci-lint.sh 8ea319ef6d1f
+#f install.sh f55e5212f00d
+#f lib.sh b8a2816bd196
+#f playwright-install.sh cc82c2567e37
+#f prepare-dev-environment.sh 8bb90cb5a861
+#f prepare-ui-tests.sh fd10da69f6cc
+#f prepare-worktree.sh 4840c1abbbbd
+#f pull-test-images.sh ab09576e0194
+#f release-on-merge.sh 828bbaa12ba1
+#f retry.sh f1685c48be08
+#f rtk-hook-test.sh 5ab6a2fd02c7
+#f rtk-setup.sh 2a1f3b76b53b
+#f setup.sh 6f4df1c08cb2
+#f sign-bundle.sh da55f86a7735
+#f style-probe.ts b5a7ac191cde
+#f test-matrix.sh d8491e4459bd
+#f test-ui-changed.sh b18901006477
+#f ui-timings.ts f32d6725a0e2
+#f verify-packaging.sh 8cfb14e069c9
+-	check-ade-colours.sh	check-ade-colours.sh:1	s	9a10f14ebd16	file check-ade-colours.sh
+-	listVueFiles	check-class-conflicts.ts:56	s	9bff1fc3f8d2	listVueFiles(dir: string, out: string[]): void
+-	tokensOf	check-class-conflicts.ts:75	s	8cd50912553a	tokensOf(s: string): string[]
+-	mergeTokens	check-class-conflicts.ts:79	s	db0f5e915fa0	mergeTokens(tokens: string[]): string[]
+-	sameSet	check-class-conflicts.ts:84	s	532ccc989eb7	sameSet(a: string[], b: string[]): boolean
+-	collectLiterals	check-class-conflicts.ts:95	d	236fbf7377b3	collectLiterals(node: unknown, out: string[]): void; Walks a Babel-shaped AST (compiler-sfc's `:class` parse) with a gen
+-	isCnRootCall	check-class-conflicts.ts:129	s	5021f77aefe0	isCnRootCall(ast: unknown): boolean
+-	findClassAttrs	check-class-conflicts.ts:136	s	1af90564a553	findClassAttrs(node: ElementNode): { staticClass: string; classExpAst: unknown; line: number; }
+-	checkStaticSelfConflict	check-class-conflicts.ts:162	s	2b28c1e81f91	checkStaticSelfConflict( staticTokens: string[], relPath: string, line: number, hits: Hit[], ): void
+-	checkStaticVsConditional	check-class-conflicts.ts:179	s	2098543721ad	checkStaticVsConditional( classExpAst: unknown, staticTokens: string[], relPath: string, line: number, hits: Hit[], ): v
+-	checkElement	check-class-conflicts.ts:207	s	a3449c0fe885	checkElement(node: ElementNode, relPath: string, hits: Hit[]): void
+-	walk	check-class-conflicts.ts:221	d	160b0803809b	walk(node: WalkNode, relPath: string, hits: Hit[]): void; `v-if` chains hold their content under `branches[].children`;
+-	checkFile	check-class-conflicts.ts:239	s	1ef87fb2c6fc	checkFile(absPath: string, hits: Hit[]): void
+-	themeTokenNames	check-class-conflicts.ts:255	s	006467b368ef	themeTokenNames(cssPath: string, prefix: string): string[]
+-	checkDistinctFamily	check-class-conflicts.ts:295	s	7297bee28b12	checkDistinctFamily( own: string, distinctBaseline: string, cssPath: string, hits: Hit[], ): void
+-	checkSameFamily	check-class-conflicts.ts:313	s	7fe8fbd2bfda	checkSameFamily( own: string, group: string, ambiguous: string, cssPath: string, hits: Hit[], ): void
+-	checkRegistration	check-class-conflicts.ts:332	s	69bef1d9ec3c	checkRegistration(cssPath: string, hits: Hit[]): void
+-	main	check-class-conflicts.ts:343	s	c5442190f7b7	main(): void
+-	go	check-conventions.spec.ts:59	s	d9c54e65159f	go(codes: string[], extra = '')
+-	ts	check-conventions.spec.ts:61	s	0b7e5f1de829	ts(codes: string[], extra = '')
+-	store	check-conventions.spec.ts:83	s	a2c94ca9f806	store(exportName: string, id: string)
+-	body	check-conventions.spec.ts:135	s	7b8c0ad3f3a1	body(name: string, tail = 'a')
+-	fn	check-conventions.spec.ts:157	s	cc22adc61599	fn(extra: string)
+-	btn	check-conventions.spec.ts:277	s	e636266bda57	btn(variant: string, label: string, extra = '')
+-	hits	check-conventions.spec.ts:279	s	fa4af04a3f55	hits(src: string)
+-	tokens	check-conventions.spec.ts:341	s	97a39ba1e8c5	tokens(select: string, on = '#33333a')
+-	monaco	check-conventions.spec.ts:387	s	08d99cdbb446	monaco(skip = '', literal = '')
+-	hits	check-conventions.spec.ts:407	s	2046c0613558	hits(path: string, src: string)
+-	shows	check-conventions.spec.ts:450	s	16360450deb9	shows(...ids: string[]): string
+-	sfc	check-conventions.spec.ts:495	s	c55939d26f15	sfc(style: string, template = '<div class="a" />')
+-	pad	check-conventions.spec.ts:581	s	77655d7f9c20	pad(n: number): string
+-	fileNameHit	check-conventions.ts:161	s	254ff7a29c64	fileNameHit(path: string): Hit | undefined
+-	testSuffixHit	check-conventions.ts:177	s	6da73892dc08	testSuffixHit(path: string): Hit | undefined
+-	folderHits	check-conventions.ts:183	s	a3f66ff93042	folderHits(path: string): Hit[]
+-	piniaHits	check-conventions.ts:190	s	4f4027ec9c51	piniaHits(path: string, source: string): Hit[]
+-	eventHits	check-conventions.ts:209	s	2468e593e56a	eventHits(path: string, source: string, literal: RegExp): Hit[]
+-	codesOf	check-conventions.ts:223	s	280e25fbe11d	codesOf(text: string): Set<string>
+-	codeParityHits	check-conventions.ts:227	s	e8fc435b93b2	codeParityHits(goSource: string, tsSource: string): Hit[]
+-	idRegistryHits	check-conventions.ts:258	s	35e3db592fe1	idRegistryHits(goSource: string, tsSource: string): Hit[]
+-	rawIdHits	check-conventions.ts:280	s	2216f9eb86e9	rawIdHits(path: string, source: string): Hit[]
+-	migrationHits	check-conventions.ts:295	s	878bb1544d05	migrationHits( dir: string, baseline: number, files: ReadonlyMap<string, string>, strictFrom = Number.POSITIVE_INFINITY,
+-	declaredBodies	check-conventions.ts:343	d	ba1a67f5f98b	declaredBodies(source: string): Map<string, string>; Whitespace-normalised text of each top-level helper, keyed by name
+-	specHelperHits	check-conventions.ts:372	s	3c538506a258	specHelperHits( specs: ReadonlyMap<string, string>, supports: ReadonlyMap<string, string>, ): Hit[]
+-	componentsTsHit	check-conventions.ts:407	s	8838c6026a33	componentsTsHit(path: string): Hit | undefined
+-	oversizeVueHit	check-conventions.ts:417	s	e9383c9214e5	oversizeVueHit(path: string, source: string): Hit | undefined
+-	menuShortcutHits	check-conventions.ts:426	s	cb6bf929ebb0	menuShortcutHits( menuPath: string, menuSource: string, featureSources: readonly string[], scopes: ReadonlyMap<string, s
+-	displayedShortcutIds	check-conventions.ts:483	d	54bd9f2c6451	displayedShortcutIds(source: string): Set<string>; Registry ids a source shows: `shortcut` prop or item field, `moduleSh
+-	boundShortcutIds	check-conventions.ts:496	d	1a09e5536b90	boundShortcutIds(source: string): Set<string>; Registry ids a source binds through a literal id list or `registerCommand
+-	unmappedBindingHits	check-conventions.ts:507	s	9f4c7fee4284	unmappedBindingHits( path: string, src: string, scopes: ReadonlyMap<string, string>, shown: ReadonlyMap<string, Readonly
+-	shortcutDisplayHits	check-conventions.ts:534	s	cf89be05e0e4	shortcutDisplayHits( scopes: ReadonlyMap<string, string>, sources: ReadonlyMap<string, string>, noControl: Readonly<Reco
+-	stateAndMenuNameHits	check-conventions.ts:572	s	66f34c6db9bd	stateAndMenuNameHits(paths: readonly string[]): Hit[]
+-	walk	check-conventions.ts:594	s	6056b57b5f08	walk(root: string, skip: ReadonlySet<string> = SKIP_DIR): string[]
+-	readAll	check-conventions.ts:605	s	6bff65f1ff1a	readAll(paths: readonly string[]): Map<string, string>
+-	specHits	check-conventions.ts:609	s	5df4e1ee7b87	specHits(): Hit[]
+-	menuHits	check-conventions.ts:621	s	73c2235f2602	menuHits(allPaths: readonly string[]): Hit[]
+-	shortcutHits	check-conventions.ts:648	s	188e33ccbb5c	shortcutHits(allPaths: readonly string[]): Hit[]
+-	fileHits	check-conventions.ts:670	s	5a41ae326cab	fileHits(path: string, dirs: Set<string>): Hit[]
+-	read	check-conventions.ts:672	s	359910187ff5	read(): string
+-	imageHits	check-conventions.ts:689	s	ee3f7167ed0e	imageHits(tracked: readonly string[]): Hit[]
+-	tagEnd	check-conventions.ts:735	d	1e1cec32e1ff	tagEnd(source: string, from: number): number; End index (exclusive) of the tag that opens at `from`; quotes may hold `>`
+-	labelName	check-conventions.ts:748	d	242cf0f4a8e2	labelName(body: string): string; The label's name: the key segment before its role (`a.b.approve.label` gives `approve`)
+-	meansWord	check-conventions.ts:754	s	236f5df3cf46	meansWord(name: string, word: string): boolean
+-	buttonVariantHits	check-conventions.ts:758	s	0e503ecae0ac	buttonVariantHits(path: string, source: string): Hit[]
+-	stripGoComments	check-conventions.ts:803	d	7674a1594e5b	stripGoComments(src: string): string; Blanks Go comments, keeping string and rune literals, so a commented call never ma
+-	goArg	check-conventions.ts:828	d	87f0f50b76d3	goArg(src: string, from: number): { text: string; end: number }; The text of one call argument starting at `from`, up to
+-	rawSqlHits	check-conventions.ts:849	s	bedc6623fa34	rawSqlHits(path: string, source: string): Hit[]
+-	add	check-conventions.ts:854	s	97ec8a289ac6	add(what: string): void
+-	rawSqlFileHits	check-conventions.ts:872	s	7ef1d1f764f6	rawSqlFileHits(): Hit[]
+-	hexSpread	check-conventions.ts:967	s	e966fbe49c9d	hexSpread(hex: string): number | undefined
+-	neutralTokenHits	check-conventions.ts:974	s	1ec5ab59305d	neutralTokenHits(tokensCss: string): Hit[]
+-	engineThemeHits	check-conventions.ts:1005	s	c3f56da789e8	engineThemeHits(monacoTs: string, terminalTs: string, baseCss: string): Hit[]
+-	selectionClassHits	check-conventions.ts:1051	s	8b245121d7fb	selectionClassHits(path: string, source: string): Hit[]
+-	isBlueLiteral	check-conventions.ts:1092	s	058a51003075	isBlueLiteral(literal: string): boolean
+-	cssSelectionHits	check-conventions.ts:1126	s	844776168cab	cssSelectionHits(path: string, source: string): Hit[]
+-	selectionHits	check-conventions.ts:1150	s	831f4425f2ed	selectionHits(): Hit[]
+-	read	check-conventions.ts:1151	s	59b846cd08e9	read(p: string)
+-	styleBlockHits	check-conventions.ts:1167	d	6e60f4082d29	styleBlockHits(path: string, source: string): Hit[]; N20: a `<style>` block needs a `Kept CSS:` reason.
+-	cssFileHits	check-conventions.ts:1191	s	554043d319f2	cssFileHits(tracked: readonly string[]): Hit[]
+-	styleHits	check-conventions.ts:1201	s	d2841dbaef6c	styleHits(): Hit[]
+-	commentText	check-conventions.ts:1244	d	749c6b7c19c6	commentText(path: string, line: string): string | null; N21: comment text of a line, or null when the line holds no comm
+-	historyCommentHits	check-conventions.ts:1261	s	0f4a89a572c3	historyCommentHits(path: string, source: string): Hit[]
+-	trailingCommentAt	check-conventions.ts:1285	d	80bbf329c8ea	trailingCommentAt(path: string, line: string): number; N22: index of a trailing comment marker outside quotes, or -1.
+-	stripComment	check-conventions.ts:1295	s	d49c1bf2e43e	stripComment(text: string): string
+-	bracketsBroken	check-conventions.ts:1302	s	141fd24d48dc	bracketsBroken(body: string): string | null
+-	classifyComment	check-conventions.ts:1328	d	59e5877507dd	classifyComment( path: string, line: string, inBlock: boolean, flushPrev: (() => void) | null, ): { text: string | null;
+-	opensBlock	check-conventions.ts:1335	s	aba3a69da3de	opensBlock(t: string): boolean
+-	brokenCommentHits	check-conventions.ts:1350	s	1003c503e180	brokenCommentHits(path: string, source: string): Hit[]
+-	flush	check-conventions.ts:1357	s	082025f06e6e	flush(): void
+-	tabbedWidth	check-conventions.ts:1393	s	65b0cf4e4d0b	tabbedWidth(line: string): number
+-	wideCommentHits	check-conventions.ts:1400	d	3c74d8c504cf	wideCommentHits(path: string, source: string): Hit[]; N23: comment-only lines over 100 columns; a trailing comment's wid
+-	historyHits	check-conventions.ts:1434	s	42defae72605	historyHits(): Hit[]
+-	collectHits	check-conventions.ts:1451	s	dcf44540a6d2	collectHits(): Hit[]
+-	main	check-conventions.ts:1502	s	93bdf46203ff	main(): number
+-	sha	check-install-resolve.ts:12	s	d9c2dd7f549c	sha(b: Uint8Array)
+-	body	check-install-resolve.ts:13	s	d93baf44b3a3	body(tag: string)
+-	row	check-install-resolve.ts:14	s	b4209a0d49b2	row(tag: string, edit?: { size?: number; digest?: string })
+-	indexOf	check-install-resolve.ts:16	s	e9d95855a9b6	indexOf(...rows: string[])
+-	reply	check-install-resolve.ts:38	s	ffbbcec65c7f	reply(r: Reply)
+-	apiRelease	check-install-resolve.ts:57	s	929519877c43	apiRelease(tag: string)
+-	ok	check-install-resolve.ts:81	s	0870015d33ad	ok(b: string): Reply
+-	check-push-refs.sh	check-push-refs.sh:1	s	635f20cbda1e	file check-push-refs.sh
+-	grep	check-theme-classes.sh:25	s	0bc15116615f	shell-fn grep
+-	_alt	check-theme-classes.sh:56	s	c4c0f6df8db5	shell-fn _alt
+-	_family_hits	check-theme-classes.sh:58	s	df45c86c3b9f	shell-fn _family_hits
+-	check_class	check-theme-classes.sh:88	s	8ead1094b922	shell-fn check_class
+-	check_class_in_attrs	check-theme-classes.sh:106	s	73e17aa6f2e2	shell-fn check_class_in_attrs
+-	check_no_kui_class	check-theme-classes.sh:124	s	4401127f06fd	shell-fn check_no_kui_class
+-	_gu_ku_hits	check-theme-classes.sh:141	s	59b8d3bd02b7	shell-fn _gu_ku_hits
+-	check_class_all	check-theme-classes.sh:155	s	63865271e5b3	shell-fn check_class_all
+-	check_class_in_attrs_all	check-theme-classes.sh:181	s	e7dc79908114	shell-fn check_class_in_attrs_all
+-	check_alias	check-theme-classes.sh:209	s	76d00ce7b29c	shell-fn check_alias
+-	check_focus_width	check-theme-classes.sh:229	s	983d3fa0f39e	shell-fn check_focus_width
+-	_font_scale_anchor	check-theme-classes.sh:251	s	dd1e44ffe5ca	shell-fn _font_scale_anchor
+-	check_font_scale	check-theme-classes.sh:265	s	91e76466c098	shell-fn check_font_scale
+-	check_toggle_orientation	check-theme-classes.sh:496	s	58ea39f3b562	shell-fn check_toggle_orientation
+-	check_chip_copy	check-theme-classes.sh:514	s	c89a3eb4fed3	shell-fn check_chip_copy
+-	check_toggle_radius	check-theme-classes.sh:529	s	733bbc5cc417	shell-fn check_toggle_radius
+-	check_no_kv_layer	check-theme-classes.sh:548	s	69adeb8f39cf	shell-fn check_no_kv_layer
+-	check_git_ui_primitives	check-theme-classes.sh:563	s	4d84c86955a1	shell-fn check_git_ui_primitives
+-	check_git_ui_type_scale	check-theme-classes.sh:577	s	266c7f71e2e1	shell-fn check_git_ui_type_scale
+-	check_layer	check-tokens.sh:12	s	a02e3a2b2d42	shell-fn check_layer
+-	check-ui-primitives.sh	check-ui-primitives.sh:1	s	8f3b35038fc0	file check-ui-primitives.sh
+-	ci-apt-install.sh	ci-apt-install.sh:1	s	05803494ff64	file ci-apt-install.sh
+-	mainCheckoutDb	codegraph-duplicates.ts:67	d	f80f0355163e	mainCheckoutDb(): string | undefined; Linked worktrees often lack their own index; fall back to the main checkout's.
+-	fileLines	codegraph-duplicates.ts:132	s	1d2c0c741d99	fileLines(rel: string): string[] | null
+-	stripComments	codegraph-duplicates.ts:140	s	1e1ef8dde0e1	stripComments(src: string): string[]
+-	blindLine	codegraph-duplicates.ts:197	s	bc2ef37b49ca	blindLine(l: string)
+-	hash	codegraph-duplicates.ts:203	s	33473c5c18ed	hash(s: string)
+-	keepGroup	codegraph-duplicates.ts:204	s	7a0082628e06	keepGroup(g: Fn[])
+-	loc	codegraph-duplicates.ts:206	s	96f9109042e4	loc(f: Fn)
+-	push	codegraph-duplicates.ts:215	s	cb0b9505fa2b	push(sweep: string, score: number, g: Fn[])
+-	rank	codegraph-duplicates.ts:222	s	6b10a879fcee	rank(a: Group, b: Group)
+-	pushTo	codegraph-duplicates.ts:224	s	88568bc1495e	pushTo(by: Map<string, Fn[]>, key: string, f: Fn)
+-	hashSweep	codegraph-duplicates.ts:230	s	4fd6a0ff7e2b	hashSweep(sweep: 'exact' | 'blind')
+-	exactGroupKeys	codegraph-duplicates.ts:255	s	569860dcab3a	exactGroupKeys(): Set<string>
+-	lcs	codegraph-duplicates.ts:270	s	de3feb7ad7c2	lcs(a: T[], b: T[]): number
+-	nameSweep	codegraph-duplicates.ts:281	s	91145d7152fc	nameSweep()
+-	push1	codegraph-duplicates.ts:301	s	a25389c9d793	push1(m: Map<K, V[]>, k: K, v: V)
+-	loadCallees	codegraph-duplicates.ts:307	s	d92fd0c22b73	loadCallees(): Map<string, string[]>
+-	candidatePeers	codegraph-duplicates.ts:319	s	a7f129b8463b	candidatePeers(id: string, cs: string[], inv: Map<string, string[]>): [string, number][]
+-	callsSweep	codegraph-duplicates.ts:329	s	c89414e2e3d6	callsSweep()
+-	calleeSets	codegraph-duplicates.ts:347	s	85f66867343c	calleeSets(): Map<string, Set<string>>
+-	weightedJaccard	codegraph-duplicates.ts:361	d	2d199fee2f3e	weightedJaccard(a: Set<string>, b: Set<string>, weight: (c: string) => number): number; Weighted Jaccard of two callee s
+-	jaccardSweep	codegraph-duplicates.ts:373	d	e4a2e2bd36ca	jaccardSweep(); Unordered callee sets weighted by ln(N / df); peers come from the rarest callees' callers.
+-	weight	codegraph-duplicates.ts:377	s	3b4821477c3d	weight(c: string)
+-	peersOf	codegraph-duplicates.ts:380	s	cced209c4842	peersOf(set: Set<string>): string[]
+-	codegraph-setup.sh	codegraph-setup.sh:1	s	9828a90a573f	file codegraph-setup.sh
+-	usage	db-compat.sh:16	s	d06973927e83	shell-fn usage
+-	generate-wire.sh	generate-wire.sh:1	s	050512ce5990	file generate-wire.sh
+-	usage	go-test-split.sh:38	s	8e38e0faa5ac	shell-fn usage
+-	row	go-test-split.sh:46	s	a93303ce57a9	shell-fn row
+-	field	go-test-split.sh:51	s	a53b68724b5f	shell-fn field
+-	group_ok	go-test-split.sh:55	s	9c3741c6af7d	shell-fn group_ok
+-	split_target	go-test-split.sh:59	s	47db61a1a214	shell-fn split_target
+-	group_pkgs	go-test-split.sh:70	s	fdda9bd5b527	shell-fn group_pkgs
+-	shard_pkgs	go-test-split.sh:78	s	60dad7d39081	shell-fn shard_pkgs
+-	slice_tests	go-test-split.sh:94	s	e89a295d3c67	shell-fn slice_tests
+-	slice_regex	go-test-split.sh:104	s	af66f115b673	shell-fn slice_regex
+-	bundle_kinds	go-test-split.sh:108	s	26de95a91360	shell-fn bundle_kinds
+-	pins_hash	go-test-split.sh:112	s	67d2af63c0d5	shell-fn pins_hash
+-	check	go-test-split.sh:119	s	7219989ddce8	shell-fn check
+-	matrix_names	go-test-split.sh:158	s	dc20d4068c9a	shell-fn matrix_names
+-	is_full	hook-scope.sh:9	s	14cb02723dbf	shell-fn is_full
+-	any	hook-scope.sh:14	s	c4c76f5f42cf	shell-fn any
+-	typecheck_targets	hook-scope.sh:20	s	e25bf6aefa85	shell-fn typecheck_targets
+-	go_mod_dir	hook-scope.sh:40	s	d61799ce7848	shell-fn go_mod_dir
+-	go_dirs	hook-scope.sh:50	s	218f0597c493	shell-fn go_dirs
+-	nested_go_mods	hook-scope.sh:56	s	56622444719f	shell-fn nested_go_mods
+-	ui_affects	hook-scope.sh:65	s	0b70ecf860f0	shell-fn ui_affects
+-	install-golangci-lint.sh	install-golangci-lint.sh:1	s	fae9233b0abd	file install-golangci-lint.sh
+-	log	install.sh:9	s	b5495643f1d7	shell-fn log
+-	die	install.sh:17	s	84c21581184c	shell-fn die
+-	index_check	install.sh:28	s	e6b62dd26c73	shell-fn index_check
+-	index_max	install.sh:47	s	23691ce7aa5e	shell-fn index_max
+-	index_entry	install.sh:61	s	e9afa1741b87	shell-fn index_entry
+-	index_next_step	install.sh:67	s	d6df0030d818	shell-fn index_next_step
+-	fetch_index	install.sh:107	s	6ed09414bbf2	shell-fn fetch_index
+-	fetch_api_index	install.sh:125	s	e139647f9b4f	shell-fn fetch_api_index
+-	resolve_release	install.sh:215	s	c57a850010e2	shell-fn resolve_release
+-	download_release	install.sh:243	s	7fb91981b5f2	shell-fn download_release
+-	main	install.sh:271	s	44759abb8458	shell-fn main
+-	cleanup	install.sh:297	s	dd9560e1c89f	shell-fn cleanup
+-	require_cmd	lib.sh:5	s	0298391e89e3	shell-fn require_cmd
+-	ensure_gopath_on_path	lib.sh:14	s	745b6ef7f3bb	shell-fn ensure_gopath_on_path
+-	sha256_file	lib.sh:23	s	7977c3df421d	shell-fn sha256_file
+-	pinned_wails_version	lib.sh:35	s	2007f4b4d064	shell-fn pinned_wails_version
+-	go_directive	lib.sh:41	s	56e7940dc962	shell-fn go_directive
+-	pull_images	lib.sh:47	s	0809739364f0	shell-fn pull_images
+-	retry	lib.sh:84	s	a8c42a100f97	shell-fn retry
+-	playwright-install.sh	playwright-install.sh:1	s	bd1ab6630e0a	file playwright-install.sh
+-	prepare-dev-environment.sh	prepare-dev-environment.sh:1	s	4d916263955a	file prepare-dev-environment.sh
+-	warn	prepare-ui-tests.sh:17	s	86f7bcfd8947	shell-fn warn
+-	have_browser	prepare-ui-tests.sh:26	s	74e41ef5b147	shell-fn have_browser
+-	have_shell	prepare-ui-tests.sh:60	s	26d78a96fec9	shell-fn have_shell
+-	prepare-worktree.sh	prepare-worktree.sh:1	s	5532ad19fb48	file prepare-worktree.sh
+-	pull_mirror_only	pull-test-images.sh:11	s	398f9284f3bd	shell-fn pull_mirror_only
+-	pull_one	pull-test-images.sh:22	s	51479f08317d	shell-fn pull_one
+-	usage	release-on-merge.sh:14	s	6327e3b33968	shell-fn usage
+-	tag_commit	release-on-merge.sh:20	s	cd2845a041d5	shell-fn tag_commit
+-	post_merge	release-on-merge.sh:40	s	7666d7486f44	shell-fn post_merge
+-	handle_pr	release-on-merge.sh:50	s	e3fc3b765fbd	shell-fn handle_pr
+-	sweep	release-on-merge.sh:114	s	07adcf016efc	shell-fn sweep
+-	retry.sh	retry.sh:1	s	88fbe5b4901b	file retry.sh
+-	fake	rtk-hook-test.sh:12	s	6cf1c333553f	shell-fn fake
+-	run	rtk-hook-test.sh:27	s	477784cfb4d5	shell-fn run
+-	is_oss	rtk-setup.sh:39	s	4f1ea0845f0c	shell-fn is_oss
+-	is_pinned_oss	rtk-setup.sh:50	s	e045c00bb11b	shell-fn is_pinned_oss
+-	version_lt	setup.sh:34	s	05e84795fd60	shell-fn version_lt
+-	sign-bundle.sh	sign-bundle.sh:1	s	1765c6f04d84	file sign-bundle.sh
+-	load	style-probe.ts:21	s	eee1e1d889c3	load(dir: string, name: string): StyleDump | undefined
+-	jsonFiles	style-probe.ts:29	s	393ef96ab949	jsonFiles(dir: string): string[]
+-	normalise	style-probe.ts:35	d	7d251b8db38e	normalise(value: string): string; The minifier rewrites a literal `90ms` custom-property value to `.09s`; same time, so
+-	props	style-probe.ts:46	s	1fe4c5e7b275	props(dump: StyleDump, key: string): Map<string, string>
+-	noiseMask	style-probe.ts:64	s	a847c61a17df	noiseMask(a: StyleDump, b: StyleDump): Set<string>
+-	compareDumps	style-probe.ts:77	s	1f126ecc1b15	compareDumps(f: string, a: StyleDump, b: StyleDump, mask: ReadonlySet<string>): number
+-	diff	style-probe.ts:106	d	326f73d23f14	diff(beforeDir: string, afterDir: string, noiseDir?: string): number; With `noiseDir` (a second before-build run), noisy
+-	site	style-probe.ts:131	s	920385776d70	site(outDir: string): Promise<void>
+-	usage	test-matrix.sh:18	s	57789125a8b2	shell-fn usage
+-	test-ui-changed.sh	test-ui-changed.sh:1	s	469c2e8176f9	file test-ui-changed.sh
+-	collect	ui-timings.ts:39	s	7cb9a910bb02	collect(suite: Suite, rows: Row[]): void
+-	sum	ui-timings.ts:60	s	7b4cd24d58d6	sum(xs: number[]): number
+-	sec	ui-timings.ts:61	s	9bc27d77a8b2	sec(ms: number): string
+-	median	ui-timings.ts:62	s	d99a46d6fabe	median(xs: number[]): number
+-	esc	ui-timings.ts:67	s	6a719fb5dce2	esc(s: string): string
+-	n	ui-timings.ts:99	s	c8b320faafd3	n(st: string): number
+-	fail	verify-packaging.sh:13	s	005976efbf4a	shell-fn fail
+-	note	verify-packaging.sh:18	s	861ea1c76b3c	shell-fn note
+-	source_grep	verify-packaging.sh:24	s	f988b28cdb93	shell-fn source_grep
+-	s10_verdict	verify-packaging.sh:35	s	45e6935762f6	shell-fn s10_verdict

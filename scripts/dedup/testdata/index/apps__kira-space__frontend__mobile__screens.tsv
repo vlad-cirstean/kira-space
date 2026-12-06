@@ -1,0 +1,31 @@
+# dir apps/kira-space/frontend/mobile/screens
+#f ActivityScreen.vue 2133a97fe6cf
+#f LaterScreen.vue bfaec774177c
+#f LaterShelf.vue f4de8bb2a3e0
+#f NeedsScreen.vue c49f5b8e675d
+#f PairScreen.vue 779f02876bee
+#f PlanScreen.vue 49af49e628e9
+#f PlanTaskCard.vue e0d9a7af9889
+#f PlanTaskPrs.vue 8529c5ccdf84
+#f TerminalScreen.vue a39204090ba9
+-	ActivityScreen	ActivityScreen.vue:1	s	9949ffe03e5b	component ActivityScreen
+-	fetchedText	ActivityScreen.vue:79	s	ec584f202832	fetchedText(at: number | null): string
+-	LaterScreen	LaterScreen.vue:1	s	1e0ee4cb277c	component LaterScreen
+-	tasksOf	LaterScreen.vue:25	s	e0dd8fe8f689	tasksOf(shelf: 'later' | 'backlog')
+-	add	LaterScreen.vue:34	s	dee5ed1d2262	add(): Promise<void>
+-	LaterShelf	LaterShelf.vue:1	s	0b79410f65f3	component LaterShelf
+-	facts	LaterShelf.vue:23	s	8a72c324f9c3	facts(task: Task): string
+-	put	LaterShelf.vue:28	s	e0b37383fa1a	put(taskId: string, beforeId: string): void
+-	NeedsScreen	NeedsScreen.vue:1	s	156825bd7921	component NeedsScreen
+-	askTakeOver	NeedsScreen.vue:57	s	6f25fb22282f	askTakeOver(sessionId: string, what: string): void
+-	confirmTakeOver	NeedsScreen.vue:63	s	efe92b4337e6	confirmTakeOver(): Promise<void>
+-	PairScreen	PairScreen.vue:1	s	0214ee76719e	component PairScreen
+-	defaultLabel	PairScreen.vue:18	d	12a83677da44	defaultLabel(): string; The desktop prompt shows it next to the code.
+-	PlanScreen	PlanScreen.vue:1	s	4ca3d4fa9439	component PlanScreen
+-	PlanTaskCard	PlanTaskCard.vue:1	s	df8037d72384	component PlanTaskCard
+-	PlanTaskPrs	PlanTaskPrs.vue:1	s	36791e08f8a4	component PlanTaskPrs
+-	TerminalScreen	TerminalScreen.vue:1	s	729f24b0d5c3	component TerminalScreen
+-	fromTerminal	TerminalScreen.vue:55	d	3e9603b84e18	fromTerminal(bytes: Uint8Array): void; Sticky Ctrl turns the next typed letter into its control byte, then clears itself
+-	step	TerminalScreen.vue:117	s	d2899214f635	step(delta: number): void
+-	sendCompose	TerminalScreen.vue:121	s	866cfff646c3	sendCompose(): void
+-	leave	TerminalScreen.vue:129	s	85e41900a57b	leave(): void

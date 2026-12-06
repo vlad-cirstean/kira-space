@@ -1,0 +1,22 @@
+# dir apps/kira-space/internal/sessionrestore
+#f sessionrestore.go 659f9391ca85
+-	RestoreState	sessionrestore.go:24	s	1246012a2901	RestoreState() (scriptruns.RestoreState, error)
+-	Restore	sessionrestore.go:25	s	865888467616	Restore(scriptruns.RestoreArgs) (scriptruns.RestoreResult, error)
+-	Current	sessionrestore.go:30	s	4477d2520281	Current() docker.RestoreState
+-	Restore	sessionrestore.go:31	s	58e6ed75b046	Restore(context.Context, docker.RestoreArgs) (docker.RestoreResult, error)
+-	AgentRestoreState	sessionrestore.go:35	s	1733a2f8e440	AgentRestoreState() []ade.AgentItem
+-	RestoreAgent	sessionrestore.go:36	s	456e31ff6ab7	RestoreAgent(context.Context, ade.AgentChoice) ade.AgentOutcome
+-	CloseAgentOffer	sessionrestore.go:37	s	7c7de2b01bdc	CloseAgentOffer()
+-	New	sessionrestore.go:60	d	0c8f20506988	New(scripts Scripts, dock Docker, agents Agents, opts Options) *Service; New starts the offer window now: build after th
+-	open	sessionrestore.go:81	s	6914e7dd0670	open() bool
+-	State	sessionrestore.go:88	d	f4465ce1c34e	State() (State, error); State reads the three offers; Docker comes from the tracker's last tick, never a live probe.
+-	Claim	sessionrestore.go:108	d	262e297ad959	Claim() bool; Claim answers true once per process while the dialog may still open itself: the winning window shows it.
+-	Close	sessionrestore.go:119	d	33e8d9cec7a4	Close(); Close ends the auto-open and drops the agent offer; script and Docker offers stay for banners.
+-	codeOf	sessionrestore.go:153	s	ece896d37a56	codeOf(err error) (code, message string)
+-	Restore	sessionrestore.go:163	d	cacd86fadfa2	Restore(ctx context.Context, args Args) (Result, error); Restore runs scripts first, synchronously, then Docker and agen
+-	restoreScripts	sessionrestore.go:177	s	973adf617e6b	restoreScripts(choices []scriptruns.RestoreChoice, res *Result) error
+-	restoreDocker	sessionrestore.go:220	s	a8d8504bc550	restoreDocker(ctx context.Context, c DockerChoice) *docker.RestoreResult
+-	restoreAgents	sessionrestore.go:233	s	5c9ea9e8d0c2	restoreAgents(ctx context.Context, choices []ade.AgentChoice) []AgentResult
+-	DockerOf	sessionrestore.go:265	d	76a9dc53eecd	DockerOf(b *docker.BoundService) Docker; DockerOf adapts the bound Docker service; Current reads the tracker without tic
+-	Current	sessionrestore.go:267	s	9c4b7c35f872	Current() docker.RestoreState
+-	Restore	sessionrestore.go:269	s	8503d2cf7e58	Restore(_ context.Context, args docker.RestoreArgs) (docker.RestoreResult, error)

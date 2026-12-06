@@ -1,0 +1,7 @@
+# dir packages/git-ui/src/icons
+#f index.ts c7d0ce1f88b5
+#f setiFileIcon.spec.ts 028881cad8b9
+#f setiFileIcon.ts 5503fc6af313
+-	maskUrlFor	setiFileIcon.ts:30	s	4fa71aefce66	maskUrlFor(svg: string): string
+-	testFileColorOverride	setiFileIcon.ts:63	s	53d11274f6b7	testFileColorOverride(basename: string): string | undefined
+-	setiIconFor	setiFileIcon.ts:72	d	9fbdfae99c1f	setiIconFor(path: string): SetiFileIcon; `getDetails` slices from the first `.`, so a dotted directory would poison exte

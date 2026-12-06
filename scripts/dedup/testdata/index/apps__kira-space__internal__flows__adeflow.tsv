@@ -1,0 +1,287 @@
+# dir apps/kira-space/internal/flows/adeflow
+#f adhoc_test.go 7d1e3ff4a15e
+#f agent_tools_test.go 23a4ddfb8cd5
+#f agentmultiworktree_test.go f4997434ec29
+#f agentsdoc_test.go 38db62e1a0db
+#f agentwork_test.go 455dc5ab5a00
+#f archive_safety_test.go 5818ee2d4117
+#f archived_test.go 4a17d22b2872
+#f artifacts_test.go 2da4322e4b76
+#f artifactsopen_test.go 6ae4d2947288
+#f automation_test.go c6a0809fdff5
+#f base_test.go 5de2f62096b5
+#f board_scale_test.go 0ae50e8e2be5
+#f boardfacts_test.go 53672a07bc48
+#f branching_test.go 54bd64a41911
+#f brfixture_test.go 5883dcc6d858
+#f capturereview_test.go 60a4ca531d87
+#f claude_missing_test.go 3c49f264e6f9
+#f colorslots_test.go 61e764320ad8
+#f dbaudit_test.go 06d7e2b4966d
+#f dbmcpstep_test.go d302eb101a73
+#f detailsautoupdate_test.go 6336277b5cc4
+#f detailsfiles_test.go 1468eb940e93
+#f detailslinks_test.go c40f3004a6f9
+#f detailslist_test.go 6a1528a27aaf
+#f detailsopen_test.go 69bdf162ff02
+#f detailsrules_test.go 5d8dd8479c87
+#f detailswatch_test.go ddfd8f64bb5a
+#f discardtoken_test.go 00d49ffd9dd7
+#f doc.go d30af10a9edf
+#f env_test.go d19af2560d41
+#f errors_test.go b920475b77f3
+#f flatsteps_test.go bccd34e1d316
+#f folders_hidden_test.go 0e831fd8c32e
+#f forcepush_test.go dd3cc0294765
+#f foundlinks_test.go 5b161d892139
+#f gitexec_test.go 291f0c4c0d9b
+#f gitexecgate_test.go d5c9edfd5ad8
+#f gitexecsandbox_test.go f771f439f890
+#f gitexecstop_test.go c9dea6d390d6
+#f handover_test.go eddfd24c1c65
+#f helpers_test.go 150cb07d6ba9
+#f hostlink_test.go ab0f1384416b
+#f ids_test.go 09b337ae5c1f
+#f lifecycle_test.go 8f6fe555333e
+#f llmprompts_test.go b14fb15623eb
+#f main_test.go 8b0e59e10768
+#f merged_test.go 066a06c9ae4d
+-	TestAdHocSession	adhoc_test.go:17	d	3e4e96882667	TestAdHocSession(t *testing.T); ad hoc session; contract ade-adhoc: tests/ui/ade-v2-task-launch.spec.ts reads these.
+-	toolCall	agent_tools_test.go:17	s	ed9c1edd236b	toolCall(tool string, args map[string]any) fakeagent.MCPCall
+-	stateCall	agent_tools_test.go:22	d	f2d550f915c1	stateCall(action string, args map[string]any) fakeagent.MCPCall; stateCall is one state tool call of the fake agent; its
+-	stateReply	agent_tools_test.go:27	d	456a870bc00a	stateReply(t *testing.T, app *flowharness.App, name string) (reply map[string]any, errText string); stateReply reads a r
+-	replyItem	agent_tools_test.go:46	s	2879fb76949c	replyItem(t *testing.T, reply map[string]any) map[string]any
+-	TestStateToolInvalidInputAndAfterFinish	agent_tools_test.go:56	d	337a0d62a61e	TestStateToolInvalidInputAndAfterFinish(t *testing.T); J-RUN-032, J-ADE-056, OQ-ADE-6: one run calls state with valid an
+-	sortedRows	agentmultiworktree_test.go:21	d	0322fa316579	sortedRows(t *testing.T) []adewire.Branch; sortedRows are the task's rows by name, the order the contract stores.
+-	removeBy	agentmultiworktree_test.go:28	s	8ecda0c17f01	removeBy(args agentmcp.RemoveWorktreeArgs) (agentmcp.RemoveWorktreeResult, error)
+-	TestAgentMultiWorktree	agentmultiworktree_test.go:32	s	e3bbcdf95710	TestAgentMultiWorktree(t *testing.T)
+-	TestWorkflowsAgentsDoc	agentsdoc_test.go:22	d	bb9980ae1ed7	TestWorkflowsAgentsDoc(t *testing.T); TestWorkflowsAgentsDoc: Space start writes the workflows AGENTS.md naming every op
+-	TestAgentCommitReachesBoard	agentwork_test.go:13	s	dc51df2b98ea	TestAgentCommitReachesBoard(t *testing.T)
+-	TestArchiveSafetyDirtyUnmergedLocked	archive_safety_test.go:17	d	8068611de6e3	TestArchiveSafetyDirtyUnmergedLocked(t *testing.T); J-ADE-041, J-ADE-003; Contract ade-archive-safety: tests/ui/ade-v2-a
+-	TestArchiveWhileRunLive	archive_safety_test.go:143	d	2b54b9d34703	TestArchiveWhileRunLive(t *testing.T); J-ADE-042: archive with a live headless run ends it cancelled, leaving no session
+-	TestRestoreBranchCheckedOutElsewhere	archive_safety_test.go:186	d	131c876e25f4	TestRestoreBranchCheckedOutElsewhere(t *testing.T); J-ADE-043: restore never yields two worktrees on one branch checked
+-	TestArchivedHistoryAtScale	archive_safety_test.go:217	d	8461209c457d	TestArchivedHistoryAtScale(t *testing.T); J-BC-027: 2,000 archived tasks list once, newest first, with title and Jira ke
+-	TestArchivedTaskKeepsData	archived_test.go:22	s	cc851d8c4799	TestArchivedTaskKeepsData(t *testing.T)
+-	TestResumeArchivedSession	archived_test.go:161	d	78ce1873b9f6	TestResumeArchivedSession(t *testing.T); Resume of an archived task's session: Restore brings the task back, Take over c
+-	reportFiles	artifacts_test.go:34	s	89b66fe6762b	reportFiles(items ...map[string]any) map[string]string
+-	reportCall	artifacts_test.go:39	d	ba3c095fab4c	reportCall(items ...map[string]any) fakeagent.MCPCall; reportCall saves reportFiles with no tool call; the watcher or fi
+-	linksYAML	artifacts_test.go:46	s	af6b882183e6	linksYAML(slots string, items ...map[string]any) string
+-	artItem	artifacts_test.go:62	s	2c11d4b9f795	artItem(kind, title, url, ref string) map[string]any
+-	mcpReply	artifacts_test.go:66	s	5b11fa24db12	mcpReply(t *testing.T, app *flowharness.App, name string) (text string, list agentmcp.TaskArtifacts)
+-	artifactsOf	artifacts_test.go:100	s	9a29765348f6	artifactsOf(t *testing.T, app *flowharness.App, taskID string) adewire.ArtifactsResult
+-	findArtifact	artifacts_test.go:109	s	5d158fd5ec1b	findArtifact(res adewire.ArtifactsResult, kind, title string) (adewire.Artifact, bool)
+-	TestTaskArtifacts	artifacts_test.go:118	s	f30336e6c266	TestTaskArtifacts(t *testing.T)
+-	TestTaskArtifactsCapAtTwoHundred	artifacts_test.go:346	d	17e2f93a843a	TestTaskArtifactsCapAtTwoHundred(t *testing.T); An agent writes 201 links: the task keeps the cap, the refused pass says
+-	aoRefsTask	artifactsopen_test.go:28	s	bb759c44fe23	aoRefsTask(t *testing.T, taskID string) func(flowtest.Event) bool
+-	aoScoped	artifactsopen_test.go:37	d	ae109674b835	aoScoped(t *testing.T, ev flowtest.Event, taskID string) adewire.BoardChangedEvent; aoScoped is the push as the confirm
+-	aoCall	artifactsopen_test.go:47	d	59e3a28d3d26	aoCall(t *testing.T, app *flowharness.App, taskID string) adewire.ArtifactsResult; aoCall runs Artifacts and fails if it
+-	TestArtifactsOpen	artifactsopen_test.go:70	s	c873b8086f21	TestArtifactsOpen(t *testing.T)
+-	refresh	automation_test.go:40	s	d566cfdffc3e	refresh(t *testing.T)
+-	newAutoFixture	automation_test.go:53	d	e49e6895f75e	newAutoFixture(t *testing.T, extraStep string, draft bool, opts ...flowharness.Opt) *autoFixture; newAutoFixture builds
+-	script	automation_test.go:104	s	ca64f144cd10	script(t *testing.T, fields scripts.CustomScriptFields) scripts.CustomScript
+-	preview	automation_test.go:116	s	110b742a6353	preview(t *testing.T, args scriptruns.RunArgs) scriptruns.Preview
+-	start	automation_test.go:125	s	286cd69e2c7f	start(t *testing.T, args scriptruns.RunArgs) scriptruns.Started
+-	run	automation_test.go:134	s	b7a3ff54f938	run(t *testing.T, id, state string) scriptruns.Run
+-	waitCall	automation_test.go:145	s	af79a0af11b5	waitCall(t *testing.T, app *flowharness.App, prefix string, n int)
+-	stepRunOn	automation_test.go:153	s	fbf1d4d5c34e	stepRunOn(t *testing.T, app *flowharness.App, taskID, stepID, branchID string) (adewire.Run, bool)
+-	release	automation_test.go:165	s	e7b13499b6e8	release(t *testing.T, gate string)
+-	smartFields	automation_test.go:172	s	022618b9c6be	smartFields(name, prompt string) scripts.CustomScriptFields
+-	partVars	automation_test.go:176	s	ced0c3f0bee5	partVars(pv scriptruns.Preview) map[string]string
+-	TestAutomationRun	automation_test.go:186	s	f1c4166cb907	TestAutomationRun(t *testing.T)
+-	terminalOutput	automation_test.go:454	s	b70e38a630a8	terminalOutput(app *flowharness.App, window, terminalID string) string
+-	errCode	automation_test.go:467	s	e5c5bb18f456	errCode(err error) string
+-	smartStepYAML	automation_test.go:475	s	07cc791f8997	smartStepYAML(script, extra string) string
+-	runOnly	automation_test.go:480	d	53eed885ca6d	runOnly(t *testing.T, f *runFixture, branch string) adewire.Run; runOnly starts the run; a launch error is the run's own
+-	TestAutomationStep	automation_test.go:487	s	3fd6c8415939	TestAutomationStep(t *testing.T)
+-	newBaseFx	base_test.go:23	d	90654daea844	newBaseFx(t *testing.T) *baseFx; newBaseFx is an app with one imported clone "api" and an agent workflow "flow".
+-	pushBranch	base_test.go:34	d	63c31a35c637	pushBranch(t *testing.T, name string) string; pushBranch creates name from main with one commit and pushes it, keeping t
+-	task	base_test.go:43	s	d500d3eb5178	task(t *testing.T, title string, base adewire.BaseChoice) (adewire.Task, adewire.Branch)
+-	startRun	base_test.go:59	s	8f6b22fd8084	startRun(t *testing.T, task adewire.Task, br adewire.Branch, name string) error
+-	refresh	base_test.go:65	s	580fc142c8e7	refresh(t *testing.T)
+-	TestTaskBase	base_test.go:72	s	31048f8b7abd	TestTaskBase(t *testing.T)
+-	TestBoardThreeHundredTasks	board_scale_test.go:14	d	67d95aaf8757	TestBoardThreeHundredTasks(t *testing.T); J-ADE-070: 300 tasks: a reordered plan persists across restart, a second read
+-	TestFolderImportAndFacts	boardfacts_test.go:16	s	fc44198130e0	TestFolderImportAndFacts(t *testing.T)
+-	TestRefreshDefaultSettings	boardfacts_test.go:88	d	22b6efe0fb5c	TestRefreshDefaultSettings(t *testing.T); Default settings: git.gitPath is empty, so every call must resolve git through
+-	TestTaskBranches	boardfacts_test.go:176	s	e8bca6d85f91	TestTaskBranches(t *testing.T)
+-	reviewResults	branching_test.go:18	d	9b4c84c5560f	reviewResults(maxReturns int) string; reviewResults are a review step's results: approved moves on, changes loops back t
+-	backTo	branching_test.go:29	d	8c4e77b76d2d	backTo(target string) string; backTo routes the failed result to an earlier step.
+-	selfReturn	branching_test.go:34	d	294623bf8ad3	selfReturn(id string, limit int) string; selfReturn retries the step on failure, up to limit returns.
+-	acts	branching_test.go:38	s	04fc76b5794b	acts(names ...string) []fakeagent.Action
+-	stepRuns	branching_test.go:46	s	1c8d5ea600bf	stepRuns(t *testing.T, f *runFixture, stepID string) []adewire.Run
+-	resultOf	branching_test.go:59	s	6c0fe38808cf	resultOf(r adewire.Run) (result, route string)
+-	TestBranching	branching_test.go:66	s	e56a4f56692a	TestBranching(t *testing.T)
+-	newBRFixture	brfixture_test.go:38	d	47bdf9057e80	newBRFixture(t *testing.T, actions []fakeagent.Action, steps string, both bool, opts ...flowharness.Opt) *brFixture; new
+-	startRun	brfixture_test.go:53	s	c0c2a34b15ba	startRun(t *testing.T)
+-	resultOf	brfixture_test.go:61	d	c2bbd0347ea0	resultOf(t *testing.T, action string, n int) string; resultOf waits for the n-th reply of a state action and returns its
+-	branchNamed	brfixture_test.go:73	d	1bea72d1fd3c	branchNamed(t *testing.T, name string) adewire.Branch; branchNamed is the task's branch row with that name.
+-	headOf	brfixture_test.go:84	s	e8ecbb6ef1e9	headOf(t *testing.T, dir string) string
+-	headRef	brfixture_test.go:93	s	2ede6fd4c0b4	headRef(t *testing.T, dir string) string
+-	noApproval	brfixture_test.go:99	d	5a221d8870c9	noApproval(t *testing.T); noApproval checks that the task never raised an approval: no item, no approval op.
+-	TestCaptureChangeRequestForReview	capturereview_test.go:15	d	de799560203a	TestCaptureChangeRequestForReview(t *testing.T); Backend half of tests/ui/capture.spec.ts: a pasted PR captured to Today
+-	TestLaunchWithoutClaude	claude_missing_test.go:16	d	907a57b7fa3c	TestLaunchWithoutClaude(t *testing.T); A launch without the claude CLI fails with the Kira error before any terminal ope
+-	TestTaskColorSlotsTen	colorslots_test.go:13	d	5fefcc7a2342	TestTaskColorSlotsTen(t *testing.T); task colours have 10 slots: the first 10 live tasks take 0-9 without repeat, the 11
+-	Name	dbaudit_test.go:38	s	ef123049d481	Name() string
+-	Check	dbaudit_test.go:40	s	76301470ff8e	Check(_ context.Context, c dbmcp.LimitCall) (*dbmcp.LimitHit, error)
+-	callTool	dbaudit_test.go:47	s	0f59109a557d	callTool(sess *mcp.ClientSession, tool string, args map[string]any) chan *mcp.CallToolResult
+-	resultText	dbaudit_test.go:56	s	459f653990ef	resultText(res *mcp.CallToolResult) string
+-	await	dbaudit_test.go:66	s	caf2fc96b515	await(t *testing.T, ch chan *mcp.CallToolResult) *mcp.CallToolResult
+-	pendingItem	dbaudit_test.go:81	d	9d73de77ec41	pendingItem(t *testing.T, app *flowharness.App) approvals.Item; pendingItem waits for one open db.* approval and returns
+-	answerItem	dbaudit_test.go:97	s	c6778e462534	answerItem(t *testing.T, app *flowharness.App, it approvals.Item, approve bool)
+-	dbAudit	dbaudit_test.go:105	s	99fdd87f97ef	dbAudit(t *testing.T, app *flowharness.App, taskID string) adewire.DbAuditResult
+-	TestDbAuditTrail	dbaudit_test.go:116	s	f27f2716ec81	TestDbAuditTrail(t *testing.T)
+-	mcpEntry	dbmcpstep_test.go:45	s	55ddbd9997da	mcpEntry(t *testing.T, raw, name string) (sessionEntry, bool)
+-	mcpServerNames	dbmcpstep_test.go:57	s	480060668e09	mcpServerNames(t *testing.T, raw string) []string
+-	postStatus	dbmcpstep_test.go:73	d	e20dfb53c9c0	postStatus(t *testing.T, url, token string) int; postStatus POSTs an MCP initialize with the bearer token and returns th
+-	tryPost	dbmcpstep_test.go:82	s	3a22bd2b0b3b	tryPost(url, token string) (int, error)
+-	RoundTrip	dbmcpstep_test.go:101	s	e10c62a741fa	RoundTrip(r *http.Request) (*http.Response, error)
+-	sessionClient	dbmcpstep_test.go:107	s	9b07a68fa3e4	sessionClient(t *testing.T, e sessionEntry) *mcp.ClientSession
+-	TestDbMcpStep	dbmcpstep_test.go:120	s	a03c0c020d50	TestDbMcpStep(t *testing.T)
+-	mcpConfigPath	dbmcpstep_test.go:298	s	76e63ae433bd	mcpConfigPath(t *testing.T, command string) string
+-	latestRunID	dbmcpstep_test.go:307	s	af7d0521756c	latestRunID(t *testing.T, app *flowharness.App, taskID, stepID string) string
+-	duMask	detailsautoupdate_test.go:26	s	283888113007	duMask(taskID string) []flowharness.ContractOption
+-	duNamesTask	detailsautoupdate_test.go:31	d	211f0023c0d7	duNamesTask(t *testing.T, taskID string) func(flowtest.Event) bool; duNamesTask matches a board push that names the task
+-	duNamesTaskSince	detailsautoupdate_test.go:39	s	c5e794425399	duNamesTaskSince(t *testing.T, app *flowharness.App, mark int, taskID string) bool
+-	TestDetailsAutoUpdateIdleSave	detailsautoupdate_test.go:50	d	cf88376678e5	TestDetailsAutoUpdateIdleSave(t *testing.T); A save with no agent run: the idle watcher pushes the board, applies nothin
+-	TestDetailsAutoUpdateAgentProofEdit	detailsautoupdate_test.go:110	d	0a3476249b6f	TestDetailsAutoUpdateAgentProofEdit(t *testing.T); An accepted edit of the newest proof raises one proof event and a boa
+-	TestDetailsScopedPushes	detailsautoupdate_test.go:153	d	8d6466d4f185	TestDetailsScopedPushes(t *testing.T); a link, note or handover write pushes only its own task, no refs; Contract ade-de
+-	dfFolder	detailsfiles_test.go:25	s	e3b40ac1dc92	dfFolder(t *testing.T, app *flowharness.App, taskID string) string
+-	dfRead	detailsfiles_test.go:34	s	c7002297df9a	dfRead(t *testing.T, folder, rel string) string
+-	dfWrite	detailsfiles_test.go:43	s	31af8011bde6	dfWrite(t *testing.T, folder, rel, body string)
+-	dfNotes	detailsfiles_test.go:54	s	7cbaaea8c8d2	dfNotes(t *testing.T, folder string) []string
+-	dfDetailsItem	detailsfiles_test.go:66	s	e0a498c5c873	dfDetailsItem(t *testing.T, app *flowharness.App, taskID string) approvals.Item
+-	dfNoItem	detailsfiles_test.go:81	s	2e1cc8023149	dfNoItem(t *testing.T, app *flowharness.App, taskID string) bool
+-	dfAnswer	detailsfiles_test.go:95	s	79bc88f653ba	dfAnswer(t *testing.T, app *flowharness.App, taskID string, approve bool, approved ...string)
+-	dfNote	detailsfiles_test.go:112	s	be84e4d0f629	dfNote(t *testing.T, app *flowharness.App, taskID string) string
+-	dfHandoverBodies	detailsfiles_test.go:127	s	30724961b75b	dfHandoverBodies(t *testing.T, app *flowharness.App, taskID string) []string
+-	dfSync	detailsfiles_test.go:137	d	c29aa557b949	dfSync(t *testing.T, app *flowharness.App, taskID string, rels ...string) string; dfSync is the watcher's pass as sessio
+-	dfSyncAs	detailsfiles_test.go:143	d	2e5608b14f8d	dfSyncAs(t *testing.T, app *flowharness.App, taskID, session string, rels ...string) string; dfSyncAs is dfSync as the n
+-	dfDisk	detailsfiles_test.go:167	s	5b7c5ed98051	dfDisk(t *testing.T, app *flowharness.App, taskID string) []adewire.DiskChange
+-	TestDetailsFiles	detailsfiles_test.go:176	s	ff07350738cd	TestDetailsFiles(t *testing.T)
+-	TestDetailsLinks	detailslinks_test.go:19	s	31eca125dea1	TestDetailsLinks(t *testing.T)
+-	TestLinkDedupeNormalisesURLs	detailslinks_test.go:152	d	90aa08b167c5	TestLinkDedupeNormalisesURLs(t *testing.T); J-LINK-010 (OQ-ADE-1): links differing only by scheme/host case, fragment or
+-	TestLinkCategories	detailslinks_test.go:192	s	d119dafb8018	TestLinkCategories(t *testing.T)
+-	TestDetailsList	detailslist_test.go:23	s	8b0b8a5b2230	TestDetailsList(t *testing.T)
+-	TestDetailsOpenExternal	detailsopen_test.go:19	s	1b6c5375876b	TestDetailsOpenExternal(t *testing.T)
+-	TestDetailsEditRules	detailsrules_test.go:18	s	1f845ec36d7b	TestDetailsEditRules(t *testing.T)
+-	dwErrors	detailswatch_test.go:31	d	e3c4152efed2	dwErrors(t *testing.T, f *brFixture) []fileErr; dwErrors is the fileErrors section of the state file.
+-	dwErrorOf	detailswatch_test.go:45	s	485234f235a2	dwErrorOf(t *testing.T, f *brFixture, path string) (fileErr, bool)
+-	dwWaitError	detailswatch_test.go:55	s	f4d4140d0652	dwWaitError(t *testing.T, f *brFixture, path string) fileErr
+-	dwWaitNoError	detailswatch_test.go:66	s	2bfe08d73a91	dwWaitNoError(t *testing.T, f *brFixture, path string)
+-	dwWaitDisk	detailswatch_test.go:74	s	bd0cc10354e9	dwWaitDisk(t *testing.T, f *brFixture, paths ...string)
+-	dwNoDetailsItem	detailswatch_test.go:86	s	64cbd5b9bd1c	dwNoDetailsItem(t *testing.T, f *brFixture) bool
+-	dwNotes	detailswatch_test.go:101	d	35bac455a44e	dwNotes(t *testing.T, app *flowharness.App, taskID, folder, agentBody string) (older, newer string); dwNotes writes anot
+-	dwHold	detailswatch_test.go:123	s	0ffddff69178	dwHold(t *testing.T) string
+-	TestDetailsWatch	detailswatch_test.go:130	s	06198479c15e	TestDetailsWatch(t *testing.T)
+-	TestDetailsWatchLatestProof	detailswatch_test.go:224	d	6f4709bf1f8b	TestDetailsWatchLatestProof(t *testing.T); The newest proof is free to edit; another agent's older one waits.
+-	TestDetailsWatchGonePathClears	detailswatch_test.go:286	d	d7b4adf34d67	TestDetailsWatchGonePathClears(t *testing.T); A fileErrors entry for a removed path clears on the next pass.
+-	TestDetailsWatchBeyondEight	detailswatch_test.go:307	d	04ee7e93d794	TestDetailsWatchBeyondEight(t *testing.T); Nine live watchers apply their saves: no cap (macOS had 8).
+-	TestDiscardTokenFollowsShownSet	discardtoken_test.go:16	d	b9a04665e549	TestDiscardTokenFollowsShownSet(t *testing.T); Saving a listed file again keeps the discard token; a new path voids it,
+-	TestArchiveWithRunningAgentEditing	discardtoken_test.go:54	d	2a8e2bc2f78b	TestArchiveWithRunningAgentEditing(t *testing.T); Archive stops a running agent first, then compares the token once: an
+-	TestRepoEnvironments	env_test.go:13	s	9aad2c6c41b3	TestRepoEnvironments(t *testing.T)
+-	TestRunWithoutClaudeOnPath	errors_test.go:15	s	0067bc16f23f	TestRunWithoutClaudeOnPath(t *testing.T)
+-	TestRunClaudeExitsNonZero	errors_test.go:40	s	dc80f8f2047c	TestRunClaudeExitsNonZero(t *testing.T)
+-	TestWorkflowYamlInvalidThenFixed	errors_test.go:53	s	55e431120ef0	TestWorkflowYamlInvalidThenFixed(t *testing.T)
+-	TestStaleWorkflowSaveReportsCatalogText	errors_test.go:76	s	661567eb116e	TestStaleWorkflowSaveReportsCatalogText(t *testing.T)
+-	flatFlow	flatsteps_test.go:18	d	f9751dcba220	flatFlow() string; flatFlow has one step of each kind: manual spec, agent, review, script.
+-	entryOf	flatsteps_test.go:22	s	0e79c8baf0d9	entryOf(t *testing.T, f *runFixture) adewire.Task
+-	pastSpec	flatsteps_test.go:28	d	c62ef4867a34	pastSpec(t *testing.T, f *runFixture); pastSpec ends the manual first step so the task waits on Run.
+-	TestFlatSteps	flatsteps_test.go:35	s	4fa80f39e607	TestFlatSteps(t *testing.T)
+-	TestHideFolder	folders_hidden_test.go:13	s	9265b3001af2	TestHideFolder(t *testing.T)
+-	TestForcePushLease	forcepush_test.go:12	d	cf9cff1ebaca	TestForcePushLease(t *testing.T); J-ADE-057: contract ade-force-push: tests/ui/ade-v2-force-push.spec.ts reads the refus
+-	found	foundlinks_test.go:28	s	a144f97a72d1	found(res adewire.ArtifactsResult) map[string]adewire.Artifact
+-	foundURLs	foundlinks_test.go:38	s	dba0a7eceec6	foundURLs(res adewire.ArtifactsResult) []string
+-	countURL	foundlinks_test.go:47	s	b9dde4ac50c4	countURL(res adewire.ArtifactsResult, url string) int
+-	mainOf	foundlinks_test.go:58	d	3c73e559c61d	mainOf(res adewire.ArtifactsResult, url string) (adewire.Artifact, bool); mainOf returns the non-found artifact of url,
+-	TestFoundLinks	foundlinks_test.go:67	s	9ae29418b632	TestFoundLinks(t *testing.T)
+-	gitIn	gitexec_test.go:29	s	d3af4045e395	gitIn(t *testing.T, dir string, args ...string) string
+-	newGitFixture	gitexec_test.go:46	s	73f1ae0c141e	newGitFixture(t *testing.T) *gitFixture
+-	grantGit	gitexec_test.go:57	d	b3e2bc007bb6	grantGit(t *testing.T, app *flowharness.App, id, taskID, cwd string) *mcp.ClientSession; grantGit opens a git-scope sess
+-	git	gitexec_test.go:70	d	30e3099a9de3	git(t *testing.T, command string) (string, bool); git runs one command through exec and returns its result text and refu
+-	mustGit	gitexec_test.go:80	s	f274f72f35fc	mustGit(t *testing.T, command string) string
+-	ask	gitexec_test.go:90	d	25df3857e935	ask(t *testing.T, command, key string, approve bool) (string, bool); ask answers a rule-gated command's exec.run item, o
+-	checkRemoveView	gitexec_test.go:120	d	fb4a15150a31	checkRemoveView(t *testing.T, payload []byte, command string); checkRemoveView: action and path first, then force flag;
+-	newWorktree	gitexec_test.go:165	s	4273c1f5c74d	newWorktree(t *testing.T) string
+-	wtOf	gitexec_test.go:171	d	3197dbf12cfc	wtOf(repo string) string; wtOf is a fresh worktree folder for the repo, as state.yaml offers it.
+-	row	gitexec_test.go:175	s	b9cdda07f488	row(t *testing.T) adewire.Branch
+-	TestGitExec	gitexec_test.go:180	s	dc3299b1e6dd	TestGitExec(t *testing.T)
+-	TestGitExecExternalChange	gitexec_test.go:254	d	c2dcc29a8e52	TestGitExecExternalChange(t *testing.T); Plain git outside exec is followed by the watcher; outside removal of a branch
+-	TestGitExecBase	gitexec_test.go:287	d	431ba1b596c0	TestGitExecBase(t *testing.T); git worktree add's start point sets the row's base; starting from a branch stacks the row
+-	rawLines	gitexec_test.go:336	d	a2a2d1f59aeb	rawLines(v *execcmd.View) []string; rawLines is the raw view's lines: tokens joined, a break before each wrapped token.
+-	fieldOrder	gitexec_test.go:351	s	3896474940f8	fieldOrder(v *execcmd.View) string
+-	newGateFixture	gitexecgate_test.go:29	s	baf5c6c20507	newGateFixture(t *testing.T) *gateFixture
+-	rows	gitexecgate_test.go:42	s	35a82281706a	rows(t *testing.T) map[string]adewire.Branch
+-	noApprovalItems	gitexecgate_test.go:53	s	2e7d3ceb15b2	noApprovalItems(t *testing.T)
+-	TestGitExecGate	gitexecgate_test.go:64	s	75d49869b6db	TestGitExecGate(t *testing.T)
+-	TestGitExecTwenty	gitexecgate_test.go:236	s	d6c71fe53ec1	TestGitExecTwenty(t *testing.T)
+-	TestGitExecWaitsForSetup	gitexecgate_test.go:246	s	8021aeb9625c	TestGitExecWaitsForSetup(t *testing.T)
+-	TestGitExecDraftBaseWins	gitexecgate_test.go:262	s	5aeb65c79a54	TestGitExecDraftBaseWins(t *testing.T)
+-	TestGitExecRunHoldsRow	gitexecgate_test.go:278	d	40956bef8347	TestGitExecRunHoldsRow(t *testing.T); A run working on the branch keeps its name and checkout.
+-	TestGitExecSwitchRefusals	gitexecgate_test.go:308	d	ba95625191d4	TestGitExecSwitchRefusals(t *testing.T); A switch in the row folder is refused for a branch with an open change request,
+-	TestGitExecMultiWorktree	gitexecgate_test.go:335	s	ec1bda0cba9c	TestGitExecMultiWorktree(t *testing.T)
+-	TestGitExecApprovalItem	gitexecgate_test.go:355	s	bd0cdae871c6	TestGitExecApprovalItem(t *testing.T)
+-	TestGitExecConfirmAsks	gitexecgate_test.go:384	d	047479522e17	TestGitExecConfirmAsks(t *testing.T); A non-empty confirm raises the card on an allowed git write, as on every exec path
+-	TestGitExecRedirect	gitexecgate_test.go:409	d	cc234efa185f	TestGitExecRedirect(t *testing.T); `> FILE` writes git's stdout as every exec path does; a failed write is an error.
+-	TestGitExecReadSkipsReconcile	gitexecgate_test.go:439	d	6dea3f1e18dd	TestGitExecReadSkipsReconcile(t *testing.T); A read verb runs no reconcile; a branch switched behind Kira's back is foll
+-	deref	gitexecgate_test.go:454	s	ddb561fb734c	deref(s *string) string
+-	TestGitExecSandboxedTask	gitexecsandbox_test.go:17	d	7c8e4dd35c03	TestGitExecSandboxedTask(t *testing.T); A sandboxed run holds one branch of the task: no remote command or repo hook run
+-	TestGitExecPushScope	gitexecsandbox_test.go:83	d	0550f315f756	TestGitExecPushScope(t *testing.T); A push from any folder names a branch on this task, never a name the repo reserves o
+-	TestGitExecStop	gitexecstop_test.go:17	d	ec90d618cb42	TestGitExecStop(t *testing.T); Backend only: TestExecStop's UI half covers the panel.
+-	assertBoardBeforePrompt	handover_test.go:28	d	b4b38427f10d	assertBoardBeforePrompt(t *testing.T, app *flowharness.App, taskID string); assertBoardBeforePrompt: the dialog's draft
+-	handoverPrompts	handover_test.go:48	s	ec6d23629d5a	handoverPrompts(t *testing.T, app *flowharness.App) []prompts.Routed
+-	sessionCall	handover_test.go:63	s	d8ff70cbfe1a	sessionCall(finished bool) fakeagent.MCPCall
+-	writeTaskFile	handover_test.go:71	d	d540dbdf03ef	writeTaskFile(t *testing.T, app *flowharness.App, taskID, rel, body string); writeTaskFile writes under the task's folde
+-	handovers	handover_test.go:86	s	0cda996afc1e	handovers(t *testing.T, app *flowharness.App, taskID string) []adewire.Handover
+-	TestStageHandover	handover_test.go:95	s	072ca7caa5c4	TestStageHandover(t *testing.T)
+-	TestHandoverChainFourStagesSurvivesRestart	handover_test.go:252	d	d8bab1f43cf8	TestHandoverChainFourStagesSurvivesRestart(t *testing.T); J-RUN-025: a four-stage chain stores each move's text, edits r
+-	claude	helpers_test.go:26	s	f297390f1673	claude(app *flowharness.App, byRepo map[string][]fakeagent.Action)
+-	importRepo	helpers_test.go:30	s	a621b868106e	importRepo(t *testing.T, app *flowharness.App, dir string) model.CodeRepo
+-	cloneWithMain	helpers_test.go:40	d	51d5cf8b84cc	cloneWithMain(app *flowharness.App, dir string) (*flowharness.Repo, *flowharness.Bare); cloneWithMain returns a clone of
+-	board	helpers_test.go:49	s	91605c49ced6	board(t *testing.T, app *flowharness.App) adewire.Board
+-	freshBranch	helpers_test.go:59	d	7bc86019699b	freshBranch(t *testing.T, app *flowharness.App, taskID, repoID string) adewire.Branch; freshBranch is repoID's board row
+-	settledBranch	helpers_test.go:69	d	2e082d67a686	settledBranch(t *testing.T, app *flowharness.App, taskID, repoID string) adewire.Branch; settledBranch is the board row
+-	archiveConfirmed	helpers_test.go:81	d	afa9a7ffcbe1	archiveConfirmed(t *testing.T, app *flowharness.App, taskID string) error; archiveConfirmed archives as the dialog's Del
+-	repoState	helpers_test.go:96	s	8b670e5fb42f	repoState(b adewire.Board, repoID string) (adewire.RepoState, bool)
+-	branchOf	helpers_test.go:105	s	e5382d231939	branchOf(t *testing.T, b adewire.Board, taskID, repoID string) adewire.Branch
+-	taskOf	helpers_test.go:116	s	52b40266315f	taskOf(t *testing.T, b adewire.Board, taskID string) adewire.Task
+-	createTask	helpers_test.go:127	s	2bda3fa62ba3	createTask(t *testing.T, app *flowharness.App, title, workflow string, repoIDs ...string) adewire.Task
+-	saveWorkflow	helpers_test.go:136	s	988505490e76	saveWorkflow(t *testing.T, app *flowharness.App, id, yaml string)
+-	flowYAML	helpers_test.go:147	s	b1d73f2bfb7b	flowYAML(id, steps string) string
+-	agentStep	helpers_test.go:149	s	e078542937d9	agentStep(id, extra string) string
+-	latestRun	helpers_test.go:154	d	be52f2e4625d	latestRun(t *testing.T, app *flowharness.App, taskID, stepID string) (adewire.Run, bool); latestRun returns the newest r
+-	waitRun	helpers_test.go:167	s	d88da7b36866	waitRun(t *testing.T, app *flowharness.App, taskID, stepID string, states ...string) adewire.Run
+-	gitOut	helpers_test.go:187	d	407e135bdb6b	gitOut(t *testing.T, dir string, args ...string) string; gitOut runs git in dir with the harness environment and returns
+-	commitIn	helpers_test.go:199	d	a5bd818828e6	commitIn(t *testing.T, dir, name string); commitIn writes name and commits it in dir with the real git.
+-	mustAbs	helpers_test.go:208	s	43b36a43e2ff	mustAbs(t *testing.T, p string) string
+-	logText	helpers_test.go:219	s	322554552a74	logText(t *testing.T, app *flowharness.App, kind, id string) string
+-	fakeFile	helpers_test.go:239	s	e092926e88d8	fakeFile(t *testing.T, app *flowharness.App, name string) string
+-	setRepoFile	helpers_test.go:249	d	4b3147c8710a	setRepoFile(t *testing.T, app *flowharness.App, codeRepoID string, edit func(*repocfg.File)); setRepoFile edits the repo
+-	setPrepare	helpers_test.go:258	s	8df593a09cb4	setPrepare(t *testing.T, app *flowharness.App, repoID, script string)
+-	pullJSON	hostlink_test.go:27	d	0b8cb1e65ba3	pullJSON(number int, title, headRef, headOwner, login, mergedAt, sha string) string; pullJSON is a GitHub pull response.
+-	newHostLinkFixture	hostlink_test.go:39	d	21f39c72c1b5	newHostLinkFixture(t *testing.T, authFail bool) *hostLinkFixture; newHostLinkFixture builds a base repo served at github
+-	resolve	hostlink_test.go:109	s	e9d3af2e34bc	resolve(t *testing.T, url string) (adewire.HostLinkTarget, error)
+-	TestHostLink	hostlink_test.go:114	s	7df1897842d6	TestHostLink(t *testing.T)
+-	TestReviewAgentLinksPR	hostlink_test.go:230	d	06226f7da0ac	TestReviewAgentLinksPR(t *testing.T); TestReviewAgentLinksPR: the review agent's first message names the task link's PR
+-	TestHostLinkUnauthenticated	hostlink_test.go:263	s	a4f454e06b9c	TestHostLinkUnauthenticated(t *testing.T)
+-	isV7	ids_test.go:15	s	da861f6a871d	isV7(id string) bool
+-	TestAdeIDs	ids_test.go:21	d	3be5bb5c9e43	TestAdeIDs(t *testing.T); Backend half of tests/ui/ade-ids.spec.ts.
+-	doneFixture	lifecycle_test.go:16	d	a9bf20ff8ca3	doneFixture(t *testing.T, branch string) (*runFixture, adewire.Branch); doneFixture runs the task's single step to done,
+-	TestArchiveRisk	lifecycle_test.go:24	s	af50fd050439	TestArchiveRisk(t *testing.T)
+-	TestReviewWindowAndAgent	lifecycle_test.go:83	s	14cc94e6aa25	TestReviewWindowAndAgent(t *testing.T)
+-	TestRestartRecovery	lifecycle_test.go:142	s	91eccadce02d	TestRestartRecovery(t *testing.T)
+-	githubClone	lifecycle_test.go:190	d	3897d89f0dda	githubClone(t *testing.T, app *flowharness.App) (adewire.Branch, string); githubClone is a clone with a github.com origi
+-	TestGitHubWithoutGh	lifecycle_test.go:205	s	d7a385816ba2	TestGitHubWithoutGh(t *testing.T)
+-	TestGitHubChangeRequestsWithFakeGh	lifecycle_test.go:221	s	3f2f65747774	TestGitHubChangeRequestsWithFakeGh(t *testing.T)
+-	listPrompt	llmprompts_test.go:14	s	81a06f69c662	listPrompt(t *testing.T, f *runFixture, id llmprompts.ID) llmprompts.PromptView
+-	TestRunUsesEditedFinishInstruction	llmprompts_test.go:30	d	e4cfff24bede	TestRunUsesEditedFinishInstruction(t *testing.T); An edited finish instruction reaches the next run's prompt with no res
+-	TestRunPromptAsksForProofAndNamesDetails	llmprompts_test.go:51	d	76039df220cc	TestRunPromptAsksForProofAndNamesDetails(t *testing.T); A Space step prompt names the Details folder and ends with the p
+-	TestRunDialogPreview	llmprompts_test.go:72	d	582745eb530b	TestRunDialogPreview(t *testing.T); The Run dialog renders its message, Kira Space note and finish suffix through Previe
+-	TestMain	main_test.go:10	s	ed7fe1b23c60	TestMain(m *testing.M)
+-	ParseRemote	merged_test.go:24	s	5411a6bc8827	ParseRemote(string) (githost.Repo, bool)
+-	newMergedFx	merged_test.go:36	s	517eee4d0b6b	newMergedFx(t *testing.T) *mergedFx
+-	adopt	merged_test.go:49	d	cb9fce85d67c	adopt(t *testing.T, name string) adewire.Branch; adopt attaches the pushed branch as a new task's branch, returning its
+-	named	merged_test.go:57	s	ddcfa1a9d2ae	named(t *testing.T, name string) adewire.Branch
+-	started	merged_test.go:69	d	e2d191b66e7a	started(t *testing.T, title, name string, base adewire.BaseChoice) adewire.Branch; started creates a task on base and st
+-	mergeOnRemote	merged_test.go:88	d	818bcb23b8ec	mergeOnRemote(t *testing.T, branch, mode string); mergeOnRemote merges origin/branch into main on the remote with mode (
+-	followUp	merged_test.go:100	d	49b7e30d360c	followUp(t *testing.T, br adewire.Branch, file string) string; followUp commits on the branch in its worktree and return
+-	settle	merged_test.go:111	d	743b5011adc7	settle(t *testing.T, name string) adewire.Branch; settle refreshes, waits for the PR merge tail, returns the fresh board
+-	prMerged	merged_test.go:119	s	5b147adb8b96	prMerged(number int, branch, headSha string)

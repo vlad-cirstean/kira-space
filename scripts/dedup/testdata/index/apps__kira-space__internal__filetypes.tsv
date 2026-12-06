@@ -1,0 +1,12 @@
+# dir apps/kira-space/internal/filetypes
+#f filetypes.go ec2addf7fed8
+-	sys	filetypes.go:34	s	9fe40609eaa2	sys(ext, group, uti string) Entry
+-	imp	filetypes.go:36	s	89162af527fd	imp(ext, group, uti, conforms, desc string) Entry
+-	own	filetypes.go:40	s	9c61bff41acd	own(ext, desc string) Entry
+-	ownData	filetypes.go:44	s	fdd46ddbf2b4	ownData(ext, desc string) Entry
+-	All	filetypes.go:117	s	a511283c72da	All() []Entry
+-	ByGroup	filetypes.go:119	s	2db73ee735ce	ByGroup(group string) []Entry
+-	Lookup	filetypes.go:130	d	5b951e15e165	Lookup(ext string) (Entry, bool); Lookup finds an entry by extension, with or without the dot, any case.
+-	Supports	filetypes.go:140	s	000610d78f2b	Supports(path string) bool
+-	UTIs	filetypes.go:146	d	929b40e9de15	UTIs(group string) []string; UTIs returns a group's distinct UTIs in first-seen order.
+-	Imported	filetypes.go:164	s	66f8ff416d87	Imported() []ImportedTypes

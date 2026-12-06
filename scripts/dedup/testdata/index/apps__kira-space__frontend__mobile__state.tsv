@@ -1,0 +1,37 @@
+# dir apps/kira-space/frontend/mobile/state
+#f agentSessions.ts 8ab771a4ea52
+#f auth.ts e293a4b9ebf2
+#f useAdeWrites.ts 924329e2fca1
+#f useAgentsModel.ts fa899771c5f9
+#f usePhoneStatus.ts 00603f43fa80
+#f useTaskActions.ts 0813d883c2ef
+-	fourDigitCode	auth.ts:23	d	57f04db096a9	fourDigitCode(): string; Rejection sampling keeps all 10000 codes equally likely.
+-	useAuthStore	auth.ts:31	s	726610b59d4b	useAuthStore= defineStore('auth', () => { const state = reactive({ phase: 'checking' as AuthPhase, code:...
+-	onUnauthorized	auth.ts:43	s	98b92131506e	onUnauthorized(code: string): void
+-	check	auth.ts:47	s	e3c0ced5e0e1	check(): Promise<void>
+-	applyMe	auth.ts:58	s	238ee4ea5e00	applyMe(me: MobileMe): void
+-	refreshMe	auth.ts:64	d	ff8e7b9971c8	refreshMe(): Promise<void>; The desktop can change permissions while the app is open.
+-	requestAccess	auth.ts:72	s	553be510d770	requestAccess(label: string): Promise<void>
+-	cancelRequest	auth.ts:93	s	0d27838206f7	cancelRequest(): void
+-	newIntentKey	useAdeWrites.ts:12	d	70e8d7343ce1	newIntentKey(): string; A retry of the same intent reuses the key, so the server runs it once.
+-	useAdeWrites	useAdeWrites.ts:16	s	8271bfa2f557	useAdeWrites()
+-	invalidate	useAdeWrites.ts:19	s	ec39b44324dc	invalidate(...keys: (readonly string[])[])
+-	retry	useAdeWrites.ts:23	d	e8b39e97cd80	retry(count: number, err: unknown); A lost response retries with the same key; other failures are the user's to retry.
+-	onError	useAdeWrites.ts:25	s	29be32b45c99	onError(err: unknown)
+-	dayLabel	useAgentsModel.ts:95	s	c50a470eca74	dayLabel(iso: string, today: string): string
+-	runLine	useAgentsModel.ts:105	d	e44151644e00	runLine(runs: readonly Run[]): PhoneRunLine | null; Newest step run of a task: rebase and review runs sit outside its wo
+-	repoLabel	useAgentsModel.ts:141	s	199e4a4dbdf3	repoLabel(codeRepoId: string): string
+-	input	useAgentsModel.ts:154	s	27f56b795b63	input(task: Task)
+-	task	useAgentsModel.ts:163	s	ef34d95b7e01	task(id)
+-	branch	useAgentsModel.ts:164	s	ee6467c5be76	branch(id)
+-	workflow	useAgentsModel.ts:166	s	9779cdb0b137	workflow(id)
+-	installPhoneReadSignals	usePhoneStatus.ts:18	d	dd855a0040c9	installPhoneReadSignals(queryClient: QueryClient): void; Without a cached list the push is dropped: the first fetch will
+-	usePhoneRuns	usePhoneStatus.ts:31	s	e797dfaae95c	usePhoneRuns()
+-	useComputer	usePhoneStatus.ts:35	s	4cf53858b5e0	useComputer()
+-	runNeedsYou	usePhoneStatus.ts:46	s	3374a346f2af	runNeedsYou(run: PhoneRun, nowMs: number): boolean
+-	currentStepId	useTaskActions.ts:9	s	3ae8362f259a	currentStepId(c: PlanCard): string
+-	useTaskActions	useTaskActions.ts:12	s	5f91d73f8cbc	useTaskActions(card: () => PlanCard)
+-	startText	useTaskActions.ts:75	s	7333c4672c6c	startText(title: string): string
+-	ask	useTaskActions.ts:82	s	11a23adf6342	ask(next: TaskIntent): void
+-	cancel	useTaskActions.ts:89	s	f03aa3c2fdf4	cancel(): void
+-	confirm	useTaskActions.ts:93	s	43a2a6788050	confirm(): Promise<void>

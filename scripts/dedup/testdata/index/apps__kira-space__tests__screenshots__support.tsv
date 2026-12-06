@@ -1,0 +1,43 @@
+# dir apps/kira-space/tests/screenshots/support
+#f buildStory.ts 9d5a8a3e0a57
+#f phoneStory.ts 48347ce7c196
+#f phoneTerminal.ts e2f48e79b45f
+#f shoot.ts d61b2ab11b17
+#f storyApi.ts b98c5a359e3e
+-	repo	buildStory.ts:23	s	b42049c68ced	repo(id: string, name: string, order: number, color: string)
+-	storyBoardFx	buildStory.ts:42	s	804ccd25a233	storyBoardFx()
+-	storyWorkflows	buildStory.ts:60	s	33c74c11b609	storyWorkflows()
+-	storyBoard	buildStory.ts:68	s	e585c1b50346	storyBoard(extra: readonly ControlSnapshot[] = []): ControlSnapshot[]
+-	storyApprovals	buildStory.ts:80	s	7ebe3eaf8eb7	storyApprovals(): { write: ApprovalItem; exemption: ApprovalItem }
+-	storyDbAudit	buildStory.ts:147	s	f2d55125dd7f	storyDbAudit(): Rec[]
+-	storyHandoverDraft	buildStory.ts:184	s	65daec4d0644	storyHandoverDraft(): HandoverFx
+-	storyHandovers	buildStory.ts:205	s	f917531efc5b	storyHandovers(): { handovers: Rec[] }
+-	storyBoardWithDraft	buildStory.ts:227	s	19466b4d571e	storyBoardWithDraft()
+-	artifact	buildStory.ts:246	s	bbae84aa33f2	artifact(id: string, kind: string, title: string, over: Rec = {}): Rec
+-	storyArtifacts	buildStory.ts:275	s	92999a58e503	storyArtifacts(): { artifacts: Rec[]; gaps: Rec[] }
+-	codeLine	buildStory.ts:338	s	6470ae99582d	codeLine(n: number, changed: boolean)
+-	blob	buildStory.ts:341	s	b6ce3d8cecac	blob(changed: boolean)
+-	storyDiff	buildStory.ts:345	s	1bdc7216aee0	storyDiff()
+-	text	buildStory.ts:350	s	b5df6ddc3697	text(line: Rec)
+-	comment	buildStory.ts:371	s	10bde27328f8	comment(id: number, over: Rec = {}): Rec
+-	storyReview	buildStory.ts:424	s	a890eecbaf90	storyReview(key = 'answered'): { control: ControlSnapshot[]; gitStream: GitStreamMockArgs; storage: Record<string, strin
+-	proofStepFx	buildStory.ts:492	s	b186470035bc	proofStepFx(base: string, key: string, ordinal: number, patch: Rec = {}): Rec
+-	exportsPerDay	buildStory.ts:498	s	fe4da1e2ff01	exportsPerDay(counts: number[]): string
+-	proofSteps	buildStory.ts:513	s	661f0233c337	proofSteps(changed: boolean): Rec[]
+-	proofSummary	buildStory.ts:562	s	65881afb90a3	proofSummary(s: Rec, diff: string): Rec
+-	proofRev	buildStory.ts:574	s	1acbbe2912b4	proofRev(rev: number, changed: boolean, diffs: string[]): Rec
+-	storyProof	buildStory.ts:585	s	4a8f98529652	storyProof(pending = false): ControlSnapshot[]
+-	step	buildStory.ts:599	s	b814cae048a7	step(rev: number, s: Rec): ControlSnapshot
+-	storyProofChain	buildStory.ts:616	s	a16000d59adf	storyProofChain(): ControlSnapshot[]
+-	phoneBoard	phoneStory.ts:17	d	c85f3a10b4c0	phoneBoard(): Rec; The story board without the other fixture tasks.
+-	phoneSessions	phoneStory.ts:74	d	b67c0217575e	phoneSessions(): { sessions: Rec[] }; The `/api/ade/sessions` answer: the live sessions of the kept tasks.
+-	routePhoneReads	phoneStory.ts:87	s	bdd9fbc65add	routePhoneReads(page: Page): Promise<void>
+-	json	phoneStory.ts:96	s	1c7775171f34	json(body: unknown)
+-	phoneReplies	phoneStory.ts:111	s	9ee02347f98f	phoneReplies()
+-	phoneTaskRequest	phoneStory.ts:114	d	c5cfddfd36da	phoneTaskRequest(): ApprovalItem; An orchestrator's request for a child task of the story task.
+-	shoot	shoot.ts:12	d	49947e0e9f32	shoot( page: Page, id: ShotId, consoleErrors: readonly string[], ): Promise<void>; Captures one shot the way `site/src/d
+-	expandApprovalsDialog	shoot.ts:40	d	631f6e4e9196	expandApprovalsDialog(page: Page): Promise<void>; Lets the approvals dialog grow to its content; the app pins it at 640
+-	keptSource	storyApi.ts:9	s	ae98ed32fa28	keptSource(request: string, kind: 'script' | 'user')
+-	iso	storyApi.ts:16	s	2002a5b5eea2	iso(offsetMs: number)
+-	storyKeptList	storyApi.ts:19	d	0066692e94c2	storyKeptList(): KeptList; Temporary variables as Settings lists them, with live times.
+-	script	storyApi.ts:23	s	9c4956e945dd	script(request: string)

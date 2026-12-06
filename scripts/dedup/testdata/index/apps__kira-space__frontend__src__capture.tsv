@@ -1,0 +1,16 @@
+# dir apps/kira-space/frontend/src/capture
+#f CaptureWindow.vue 1ce5ca141a8a
+#f chord.ts 36917e607301
+#f queries.ts 5e5b3ac148a1
+#f state.ts 875b9434a70a
+#f wire.ts 60fdec6f9466
+-	CaptureWindow	CaptureWindow.vue:1	s	b0b8fba06630	component CaptureWindow
+-	close	CaptureWindow.vue:49	s	5d6514b42265	close(): void
+-	add	CaptureWindow.vue:53	s	05cfe7b91b09	add(day: string | null): void
+-	keyOf	chord.ts:17	s	c7809e938271	keyOf(code: string): string | null
+-	chordFromEvent	chord.ts:31	d	22d40b487711	chordFromEvent(e: KeyInput, mac: boolean): string | null; The accelerator, or null until the keydown is a complete globa
+-	captureItemKey	queries.ts:5	s	ae7b9f002b1b	captureItemKey(windowKey: string)
+-	useCaptureStatus	queries.ts:8	s	d3a4e6605d5f	useCaptureStatus()
+-	useConfirmCapture	queries.ts:27	d	5b6d9769f59c	useConfirmCapture(); A rejection keeps the popup open, and so does a notice in the result.
+-	useDismissCapture	queries.ts:31	s	081634be68fc	useDismissCapture()
+-	useCaptureWindowStore	state.ts:6	d	22a0ba9ad098	useCaptureWindowStore= defineStore('captureWindow', () => { const item = ref<CaptureItem | null>(null); return { item }.

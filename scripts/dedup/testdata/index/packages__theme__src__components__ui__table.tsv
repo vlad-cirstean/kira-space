@@ -1,0 +1,16 @@
+# dir packages/theme/src/components/ui/table
+#f Table.vue a39f8d0aa585
+#f TableBody.vue 0bf24c392ed6
+#f TableCell.vue 36d207eec77c
+#f TableEmpty.vue 145c1cbdb83a
+#f TableHead.vue 032ec7165633
+#f TableHeader.vue f49412203dc0
+#f TableRow.vue ab63e3860473
+#f index.ts c3ce6cf759e9
+-	Table	Table.vue:1	s	a65f41cafbcb	component Table
+-	TableBody	TableBody.vue:1	s	d9bf0873a7a6	component TableBody
+-	TableCell	TableCell.vue:1	s	460729e5349c	component TableCell
+-	TableEmpty	TableEmpty.vue:1	s	0d819da744c6	component TableEmpty
+-	TableHead	TableHead.vue:1	s	c6abe8bf18fe	component TableHead
+-	TableHeader	TableHeader.vue:1	s	74b01fbb3789	component TableHeader
+-	TableRow	TableRow.vue:1	s	cfe7d4d50722	component TableRow

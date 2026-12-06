@@ -1,0 +1,51 @@
+# dir apps/kira-space/frontend/src/ade/v2/workflows/inspector
+#f AdeInspectorSection.vue afb369a89916
+#f AdeStepAdvanced.vue 3118654349e9
+#f AdeStepAgentFields.vue 5980e4c6674e
+#f AdeStepAgentPick.vue c4775c5938b2
+#f AdeStepEndFields.vue 172958658db5
+#f AdeStepManualFields.vue b784d71d3ed5
+#f AdeStepResults.vue 84605af226a4
+#f AdeStepReviewFields.vue 14050c95932b
+#f AdeStepRunFields.vue 8b367c9d323d
+#f AdeStepSandbox.vue 2e8a121850fc
+#f AdeStepScriptFields.vue 0587885c7888
+#f AdeStepSettings.vue c41c5ed1eb42
+#f AdeStepStatus.vue 7878f8256225
+-	AdeInspectorSection	AdeInspectorSection.vue:1	s	06185a50dea6	component AdeInspectorSection
+-	AdeStepAdvanced	AdeStepAdvanced.vue:1	s	9feb89c6bbbc	component AdeStepAdvanced
+-	id	AdeStepAdvanced.vue:32	s	986f7ac889ec	id(k: string): string
+-	onTools	AdeStepAdvanced.vue:42	s	532788962279	onTools(v: string | number): void
+-	AdeStepAgentFields	AdeStepAgentFields.vue:1	s	8baea1cff39a	component AdeStepAgentFields
+-	setMode	AdeStepAgentFields.vue:34	s	110cabdbcf09	setMode(v: string): void
+-	id	AdeStepAgentFields.vue:54	s	986f7ac889ec	id(k: string): string
+-	AdeStepAgentPick	AdeStepAgentPick.vue:1	s	8bba1339a6be	component AdeStepAgentPick
+-	id	AdeStepAgentPick.vue:12	s	986f7ac889ec	id(k: string): string
+-	AdeStepEndFields	AdeStepEndFields.vue:1	s	c2f7d74276f4	component AdeStepEndFields
+-	onReturns	AdeStepEndFields.vue:13	s	79b19d150ba1	onReturns(v: string | number): void
+-	AdeStepManualFields	AdeStepManualFields.vue:1	s	8fa07e08434e	component AdeStepManualFields
+-	id	AdeStepManualFields.vue:13	s	986f7ac889ec	id(k: string): string
+-	AdeStepResults	AdeStepResults.vue:1	s	da2fcd683dfc	component AdeStepResults
+-	id	AdeStepResults.vue:20	s	d367724646c5	id(k: string, rid: string): string
+-	targets	AdeStepResults.vue:23	d	9dcf3188be40	targets(next: string): WorkflowStep[]; A return needs a step that runs: manual and skipped steps up to this one are not
+-	AdeStepReviewFields	AdeStepReviewFields.vue:1	s	3652b88ea307	component AdeStepReviewFields
+-	patchReview	AdeStepReviewFields.vue:32	s	7053bcfb59e0	patchReview(p: Partial<ReviewStepConfig>): void
+-	id	AdeStepReviewFields.vue:35	s	986f7ac889ec	id(k: string): string
+-	AdeStepRunFields	AdeStepRunFields.vue:1	s	38974851666b	component AdeStepRunFields
+-	onRepoAware	AdeStepRunFields.vue:67	s	374a6d517b32	onRepoAware(on: boolean): void
+-	id	AdeStepRunFields.vue:73	s	986f7ac889ec	id(k: string): string
+-	setScope	AdeStepRunFields.vue:75	s	f27a4982552d	setScope(v: string): void
+-	AdeStepSandbox	AdeStepSandbox.vue:1	s	45be4ff53470	component AdeStepSandbox
+-	set	AdeStepSandbox.vue:41	s	0296ebfd2bc3	set(p: Partial<StepSandbox>): void
+-	id	AdeStepSandbox.vue:42	s	ee52af4a33a5	id(k: string): string
+-	onRead	AdeStepSandbox.vue:72	s	82304008289c	onRead(v: string | number): void
+-	onAllow	AdeStepSandbox.vue:76	s	cfd5d2465dc4	onAllow(v: string | number): void
+-	preset	AdeStepSandbox.vue:88	s	dec553470a6c	preset(paths: readonly string[]): void
+-	AdeStepScriptFields	AdeStepScriptFields.vue:1	s	4b199f355c16	component AdeStepScriptFields
+-	AdeStepSettings	AdeStepSettings.vue:1	s	cfb00f3bbd41	component AdeStepSettings
+-	value	AdeStepSettings.vue:22	s	feb57038c80e	value(s: StageSettingSpec): string
+-	key	AdeStepSettings.vue:23	s	a26e0383b692	key(s: StageSettingSpec): string
+-	id	AdeStepSettings.vue:24	s	47213d8ff311	id(s: StageSettingSpec): string
+-	onInput	AdeStepSettings.vue:25	s	192c4b4352f1	onInput(s: StageSettingSpec, v: string | number): void
+-	AdeStepStatus	AdeStepStatus.vue:1	s	05ba7c09d69e	component AdeStepStatus
+-	id	AdeStepStatus.vue:39	s	986f7ac889ec	id(k: string): string

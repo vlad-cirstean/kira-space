@@ -1,0 +1,14 @@
+# dir apps/kira-space/frontend/src
+#f App.vue 35ff63a15363
+#f main.ts d9c2d9316634
+#f styles.css c54520cd3a00
+-	App	App.vue:1	s	fcb139d7d7df	component App
+-	mainWindow	App.vue:118	d	d8957c7afc35	mainWindow(): boolean; Review, task Files, capture, opened-files and proof windows have no project or operations panel.
+-	moduleActionSubscriptions	App.vue:135	d	b6f9414feddd	moduleActionSubscriptions(): Array<() => void>; Global module chords: one menu accelerator each, the active module picks
+-	on	App.vue:136	s	3ecca22f73f6	on(subscribe: (cb: () => void) => () => void, action: ModuleAction)
+-	beforeModeChange	App.vue:195	d	5cefbccd923c	beforeModeChange(mode: AppMode): Promise<boolean>; Leaving Agents unmounts the config editors: confirm before dropping u
+-	onNewWindow	App.vue:203	d	40780365d3d5	onNewWindow(): void; The title bar has no toast channel: a rejection is logged, not surfaced.
+-	onToggleKeepAwake	App.vue:207	s	c7bf19f1be51	onToggleKeepAwake(): void
+-	mountApp	main.ts:56	s	4eaccab86a0d	mountApp(beforeMount?: (app: VueApp) => void): void
+-	mountShell	main.ts:68	s	2cdeb5936ed4	mountShell(): Promise<void>
+-	styles.css	styles.css:1	s	1584e33c58da	css-file styles.css

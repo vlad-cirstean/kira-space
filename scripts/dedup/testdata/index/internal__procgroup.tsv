@@ -1,0 +1,4 @@
+# dir internal/procgroup
+#f procgroup.go a9ccbc176485
+-	Kill	procgroup.go:14	d	373c65777e90	Kill(pid int, sig syscall.Signal) error; Kill signals pid's whole process group (the negative pid); ESRCH is not an erro
+-	GracefulCancel	procgroup.go:23	d	4382fdd3e298	GracefulCancel(cmd *exec.Cmd, delay time.Duration, kill func(int, syscall.Signal) error) (stop func()); GracefulCancel s

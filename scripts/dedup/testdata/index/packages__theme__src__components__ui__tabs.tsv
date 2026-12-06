@@ -1,0 +1,10 @@
+# dir packages/theme/src/components/ui/tabs
+#f Tabs.vue 8be6aac17dea
+#f TabsContent.vue 6af12e155a34
+#f TabsList.vue 5c0264bbbeca
+#f TabsTrigger.vue 911b6f46dc3b
+#f index.ts 2f548ad7a842
+-	Tabs	Tabs.vue:1	s	8c1fd0e9422f	component Tabs
+-	TabsContent	TabsContent.vue:1	s	2d29be54b131	component TabsContent
+-	TabsList	TabsList.vue:1	s	4a54edf1e0c6	component TabsList
+-	TabsTrigger	TabsTrigger.vue:1	s	7df8938bc6cc	component TabsTrigger

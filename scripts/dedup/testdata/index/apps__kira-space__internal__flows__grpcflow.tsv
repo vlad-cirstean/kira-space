@@ -1,0 +1,41 @@
+# dir apps/kira-space/internal/flows/grpcflow
+#f call_test.go c2638ec935b0
+#f describe_test.go 988d8f8f9f2b
+#f doc.go f4397a4fdff8
+#f helpers_test.go b4b872fef34d
+#f main_test.go a01a4e396f29
+-	TestUnaryMetadataAndStatus	call_test.go:15	s	48f9cc9378bb	TestUnaryMetadataAndStatus(t *testing.T)
+-	TestServerStreamAndCancel	call_test.go:82	s	7f455d6c0b5b	TestServerStreamAndCancel(t *testing.T)
+-	TestClientAndBidiRefused	call_test.go:220	s	389908151a71	TestClientAndBidiRefused(t *testing.T)
+-	TestTLSTargets	call_test.go:254	s	6ef10f714bab	TestTLSTargets(t *testing.T)
+-	TestSecretsInTargetAndMetadata	call_test.go:348	s	5109f16d1ee5	TestSecretsInTargetAndMetadata(t *testing.T)
+-	mustNotContain	call_test.go:415	s	839175e16d7e	mustNotContain(t *testing.T, what, haystack, needle string)
+-	TestLargeMessages	call_test.go:422	s	58221d2bb7f7	TestLargeMessages(t *testing.T)
+-	protoArgs	call_test.go:453	d	86c14c0e67de	protoArgs(srv *flowharness.GRPCServer, target, method, msg string) bridge.GrpcCallArgs; protoArgs calls from a .proto fi
+-	TestUnaryDeadlineCancelAndConnectWait	call_test.go:462	d	383487c02b90	TestUnaryDeadlineCancelAndConnectWait(t *testing.T); J-GRPC-011: each one leaves the server with nothing in flight.
+-	TestMetadataEdgeCases	call_test.go:576	d	33ef27b4cc8c	TestMetadataEdgeCases(t *testing.T); J-GRPC-012: the server receives what the metadata table held, with keys lowercased,
+-	TestDescribeReflection	describe_test.go:15	s	990c68f7437e	TestDescribeReflection(t *testing.T)
+-	describeNeedsMetadata	describe_test.go:59	s	d828b8407399	describeNeedsMetadata(t *testing.T, app *flowharness.App)
+-	TestDescribeProtoAndCall	describe_test.go:84	s	2954bc4aee03	TestDescribeProtoAndCall(t *testing.T)
+-	describeArgsProto	describe_test.go:140	s	befc2b6bb16e	describeArgsProto(path string, importPaths []string) bridge.GrpcDescribeArgs
+-	TestReloadAfterSchemaChange	describe_test.go:144	s	2cfd7a9970c3	TestReloadAfterSchemaChange(t *testing.T)
+-	TestDescribeSilentServer	describe_test.go:169	d	9dfa4802e0ed	TestDescribeSilentServer(t *testing.T); A server that accepts TCP and never answers fails within the dial bound, naming
+-	TestDescribeCancel	describe_test.go:185	s	098805bb475c	TestDescribeCancel(t *testing.T)
+-	TestCallSilentServer	describe_test.go:214	s	ab64fb5efb79	TestCallSilentServer(t *testing.T)
+-	TestUnaryDeadline	describe_test.go:234	d	46230b954b20	TestUnaryDeadline(t *testing.T); A connected server that never replies ends a unary call at its own deadline, not at Sto
+-	newOp	helpers_test.go:31	s	008fe91d2384	newOp() string
+-	describeArgs	helpers_test.go:33	s	e30e673cf224	describeArgs(addr string) bridge.GrpcDescribeArgs
+-	callArgs	helpers_test.go:37	s	0e91fbe16a18	callArgs(addr, method, msg string) bridge.GrpcCallArgs
+-	call	helpers_test.go:44	s	4993ad1e35b1	call(t *testing.T, app *flowharness.App, args bridge.GrpcCallArgs) grpcclient.CallResult
+-	ipcErr	helpers_test.go:53	s	c803e5cfcda4	ipcErr(t *testing.T, err error) *ipcerr.Error
+-	describe	helpers_test.go:65	s	636dcfd0cc12	describe(t *testing.T, app *flowharness.App, args bridge.GrpcDescribeArgs) grpcclient.Schema
+-	findMethod	helpers_test.go:74	s	91937731c68a	findMethod(t *testing.T, s grpcclient.Schema, name string) (grpcclient.Method, bool)
+-	waitOp	helpers_test.go:92	s	1af8e84a7d2c	waitOp(t *testing.T, app *flowharness.App, opID string) oplog.Record
+-	waitUntil	helpers_test.go:112	s	516f2d9cefd0	waitUntil(t *testing.T, what string, cond func() bool)
+-	callEvents	helpers_test.go:124	d	5c6c1b01f119	callEvents(t *testing.T, app *flowharness.App, mark int) []bridge.GrpcCallEvent; callEvents decodes every kira:grpc:call
+-	history	helpers_test.go:138	s	0cb553092857	history(t *testing.T, app *flowharness.App, tab string) []model.GrpcCallHistoryEntry
+-	pairValue	helpers_test.go:147	s	0e4be31c147b	pairValue(pairs []grpcclient.MetaPair, name string) string
+-	dbBytes	helpers_test.go:156	s	9cc54fbb3136	dbBytes(t *testing.T, app *flowharness.App) []byte
+-	secretVars	helpers_test.go:181	s	1aa3364178de	secretVars(t *testing.T, app *flowharness.App, vars map[string]string) (collectionID, envID string)
+-	mustJSON	helpers_test.go:192	s	1ced59c1e001	mustJSON(t *testing.T, v any) string
+-	TestMain	main_test.go:10	s	ed7fe1b23c60	TestMain(m *testing.M)

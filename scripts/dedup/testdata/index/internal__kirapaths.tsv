@@ -1,0 +1,13 @@
+# dir internal/kirapaths
+#f env.go d8fd12607dda
+#f paths.go a3a0f1e85b97
+#f prod.go 379a09fca6c0
+#f prod_default.go 56c1b8db4184
+-	IsDev	env.go:7	d	5eed87bfa900	IsDev() bool; IsDev reports an unpackaged build, the only home of the dev menu and DevTools; it keys off the "production
+-	Home	paths.go:12	d	2f0621c0c062	Home(envVar, dirName string) string; Home resolves an app's data directory: envVar if set and non-empty, else $HOME/dirN
+-	SpaceHome	paths.go:25	d	cf40433468f9	SpaceHome() string; SpaceHome is the Kira Space data directory: $KIRA_SPACE_HOME, else ~/.kira-space.
+-	DbPathAt	paths.go:31	d	1612322b47de	DbPathAt(home, fileName string) string; DbPathAt is the database path under an explicit home, resolved by the caller, so
+-	LogsDirAt	paths.go:35	s	7b613866ed4b	LogsDirAt(home string) string
+-	EnsureLayoutAt	paths.go:41	d	40c57f09fbfe	EnsureLayoutAt(home string) error; EnsureLayoutAt creates home and its logs subdirectory at 0700, tightening an existing
+-	requireTestHome	prod.go:9	s	cf702b15c0eb	requireTestHome(string)
+-	requireTestHome	prod_default.go:12	d	14df2827caa2	requireTestHome(envVar string); requireTestHome fails a test binary that would resolve an app home from $HOME, the real

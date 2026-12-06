@@ -1,0 +1,27 @@
+# dir apps/kira-space/internal/flows/usageflow
+#f ade_test.go 89b0e90bace1
+#f doc.go e455f2098dfd
+#f helpers_test.go 329406acf3e2
+#f main_test.go a79f1e7d8523
+#f usage_test.go 98564a1791fb
+-	adeTask	ade_test.go:21	d	c41732f6ac30	adeTask(t *testing.T, app *flowharness.App) (adewire.Task, model.CodeRepo); adeTask imports a clone, saves the two-step
+-	startRun	ade_test.go:44	s	3b7f2728fc3c	startRun(t *testing.T, app *flowharness.App, task adewire.Task, repoID string)
+-	launch	helpers_test.go:27	d	ae87e62860e9	launch(t *testing.T, app *flowharness.App, terminalID, cwd string) (doc map[string]any, settingsPath string, env []strin
+-	statusLineCommand	helpers_test.go:45	d	c2edd245c2f9	statusLineCommand(doc map[string]any) string; statusLineCommand is the statusLine.command string of a settings document
+-	runStatusLine	helpers_test.go:53	d	197d4c11a25f	runStatusLine(t *testing.T, doc map[string]any, env []string, payload string) string; runStatusLine runs the settings do
+-	payload	helpers_test.go:70	d	e63204ca2ba4	payload(five float64, fiveReset int64, seven float64, sevenReset int64) string; payload is a statusline document; five a
+-	in	helpers_test.go:75	s	464392287623	in(d time.Duration) int64
+-	usage	helpers_test.go:77	s	3cc207687d1f	usage(t *testing.T, app *flowharness.App) agentusage.Snapshot
+-	waitState	helpers_test.go:86	s	ec35668c5552	waitState(t *testing.T, app *flowharness.App, pred func(agentusage.Snapshot) bool) agentusage.Snapshot
+-	setUsage	helpers_test.go:96	s	7871982c5587	setUsage(t *testing.T, app *flowharness.App, on bool)
+-	newApp	helpers_test.go:105	d	f9d150f83221	newApp(t *testing.T, opts ...flowharness.Opt) *flowharness.App; newApp boots the app with CLAUDE_CONFIG_DIR cleared so t
+-	writeFile	helpers_test.go:111	s	1ba8ab4c5180	writeFile(t *testing.T, path, content string)
+-	itoa	helpers_test.go:121	s	5416b3f7c982	itoa(n int64) string
+-	TestMain	main_test.go:10	s	ed7fe1b23c60	TestMain(m *testing.M)
+-	TestStatusLineFeed	usage_test.go:19	s	65cff68d2295	TestStatusLineFeed(t *testing.T)
+-	TestUserStatusLineFromAppSettings	usage_test.go:45	s	36d358a3ff99	TestUserStatusLineFromAppSettings(t *testing.T)
+-	TestStatusLineThrottle	usage_test.go:86	s	94287137d365	TestStatusLineThrottle(t *testing.T)
+-	TestUsageOffNoInjection	usage_test.go:99	s	e2ad0867d9cd	TestUsageOffNoInjection(t *testing.T)
+-	TestExpiredWindowDropped	usage_test.go:115	s	6ab75c3a8ede	TestExpiredWindowDropped(t *testing.T)
+-	TestSnapshotSurvivesRestart	usage_test.go:126	s	61b3b9c056dd	TestSnapshotSurvivesRestart(t *testing.T)
+-	TestRunStreamFeed	usage_test.go:145	s	6b501762356d	TestRunStreamFeed(t *testing.T)

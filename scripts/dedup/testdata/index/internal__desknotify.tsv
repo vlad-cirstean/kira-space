@@ -1,0 +1,14 @@
+# dir internal/desknotify
+#f desknotify.go 70da12d88802
+#f wails.go e4faaafc3697
+-	Send	desknotify.go:12	s	5d2f397fa0bd	Send(Note) error
+-	Remove	desknotify.go:14	s	99f2378c5607	Remove(id string) error
+-	CheckNotificationAuthorization	wails.go:12	s	d26618d7f928	CheckNotificationAuthorization() (bool, error)
+-	RequestNotificationAuthorization	wails.go:13	s	d26618d7f928	RequestNotificationAuthorization() (bool, error)
+-	SendNotification	wails.go:14	s	a37eed215d86	SendNotification(notifications.NotificationOptions) error
+-	RemoveDeliveredNotification	wails.go:15	s	99f2378c5607	RemoveDeliveredNotification(id string) error
+-	RemovePendingNotification	wails.go:16	s	99f2378c5607	RemovePendingNotification(id string) error
+-	NewWailsSink	wails.go:27	s	02899969952b	NewWailsSink(svc Notifier) *WailsSink
+-	authorized	wails.go:30	d	8b22baab1812	authorized() bool; authorized asks the OS once; the OS shows its own permission prompt on the first request.
+-	Send	wails.go:52	s	176eeaa3e7f4	Send(n Note) error
+-	Remove	wails.go:65	s	cfa305098228	Remove(id string) error

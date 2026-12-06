@@ -1,0 +1,252 @@
+# dir apps/kira-space/internal/adapterhost
+#f browse.go 7236e50399d4
+#f consolebudget_test.go be2c62e998e1
+#f data.go 6b8d12aa2adc
+#f data_test.go c61ea4c5b0ae
+#f dataframe.go 34f4fd97ba2c
+#f dataframe_cancel_test.go 902f21dd9361
+#f dataframe_test.go 9dfaa1fefe56
+#f frame.go fcc780cd83cb
+#f golden_frames_test.go ca27bd4f7af1
+#f host.go 9d26a30bb79a
+#f host_test.go d1d529f42c99
+#f op.go f33ef9aa6be0
+#f opsource.go aa3a14f1fe36
+#f probe.go 641e2cc9f7ee
+#f probe_test.go 5316fa2b05f0
+#f readlane.go 9825ad53cc0f
+#f router.go 430f035ded64
+#f router_reconnect_race_test.go 142677f83a94
+#f router_test.go 6a5d575d5d38
+#f session.go 36b9357e8f6e
+#f session_test.go b47aa0f0f5c1
+#f statement_timeout_test.go 94a3b4e9b1a2
+#f tablerefs.go 51018adda32d
+#f throttle.go c37bacee1fa1
+#f throttle_test.go 8963c0abf5d4
+-	Browse	browse.go:31	d	4ebb5a00de09	Browse(ctx context.Context, req BrowseRequest) (page.Page, error); Browse reads one relation page on the read lane, bypa
+-	BrowseCount	browse.go:94	d	9e851efa38a3	BrowseCount(ctx context.Context, req BrowseCountRequest) (adapters.CountResult, error); BrowseCount counts the rows a re
+-	TestConsoleBudgetFitsResponseLimit	consolebudget_test.go:11	d	e3bb878587fc	TestConsoleBudgetFitsResponseLimit(t *testing.T); A batch filling the console byte budget must still fit the response li
+-	NewDispatcher	data.go:21	d	8db8a57edc66	NewDispatcher(host *Host, cache *enginecache.Cache) *Dispatcher; NewDispatcher constructs a Dispatcher over host (the sc
+-	requireLiveAdapter	data.go:25	s	34a2a7901c23	requireLiveAdapter(connectionID string) (adapters.Adapter, error)
+-	decodePath	data.go:35	s	d422a8912b8d	decodePath(connectionID, encoded string) (model.NodePath, error)
+-	Read	data.go:44	d	8ee070aa970f	Read(ctx context.Context, req ReadRequestWire) (ReadResponse, error); Read is the hot path; a cache hit is no database o
+-	Count	data.go:90	d	25ea07c0f896	Count(ctx context.Context, req CountRequestWire) (CountResponse, error); Count: Refresh (the explicit refresh on a stale
+-	Preview	data.go:127	d	471e2dc64ae5	Preview(req PreviewRequestWire) (PreviewResponse, error); Preview is never an op and never touches the server; adapter.P
+-	Mutate	data.go:145	d	49fed39fd092	Mutate(ctx context.Context, req MutateRequestWire) (MutateResponse, error); Mutate always invalidates after: six of elev
+-	ObjectDownload	data.go:169	d	90f0e8c76268	ObjectDownload(ctx context.Context, req ObjectDownloadRequestWire) (ObjectDownloadResponse, error); ObjectDownload is ha
+-	Execute	data.go:190	d	d8e05056a7ec	Execute(ctx context.Context, req ExecuteRequestWire) (ExecuteResponse, error); Execute has no cache interaction: free-fo
+-	executeOn	data.go:199	d	96db5f1320dd	executeOn(ctx context.Context, adapter, lane adapters.Adapter, req ExecuteRequestWire) (ExecuteResponse, error); execute
+-	Invalidate	data.go:239	d	3e4c6f4aad11	Invalidate(req InvalidateRequestWire); Invalidate: 'pages' is the post-mutation reload, keeping the stale count mark; an
+-	Read	data_test.go:29	s	96b6900985ab	Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error)
+-	Mutate	data_test.go:36	s	ce9133ed2f47	Mutate(ctx context.Context, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error)
+-	Preview	data_test.go:39	s	34dc9c5e9c29	Preview(plan model.MutationPlan) ([]string, error)
+-	newDispatcher	data_test.go:42	s	c5c41b93421b	newDispatcher() (*Dispatcher, *Host)
+-	readReq	data_test.go:50	s	c8a636a6b2f6	readReq(pageSize int) ReadRequestWire
+-	TestDispatcher_Read_CacheAsideDiscipline	data_test.go:58	d	940d12ef8940	TestDispatcher_Read_CacheAsideDiscipline(t *testing.T); A miss runs and caches; a repeat hit touches no server and emits
+-	TestDispatcher_Mutate_InvalidatesEvenOnFailure	data_test.go:100	d	039feff1d9a9	TestDispatcher_Mutate_InvalidatesEvenOnFailure(t *testing.T); Invalidation must run even when Mutate fails: a partially
+-	TestDispatcher_Read_DoesNotCacheStaleResultRacingConcurrentInvalidate	data_test.go:129	d	18cac5175fba	TestDispatcher_Read_DoesNotCacheStaleResultRacingConcurrentInvalidate(t *testing.T); A Read whose cache miss is in fligh
+-	TestDispatcher_Invalidate_ScopeRouting	data_test.go:172	d	59d34d0604d2	TestDispatcher_Invalidate_ScopeRouting(t *testing.T); Invalidate's two scopes: "pages" drops only L2, keeping the stale
+-	Count	data_test.go:206	s	b8f7c7f41372	Count(context.Context, adapters.CountRequest, *adapters.OpCtx) (adapters.CountResult, error)
+-	DownloadObject	data_test.go:210	s	86a8c5d1717c	DownloadObject(context.Context, model.ObjectDownloadRequest, *adapters.OpCtx) (model.ObjectTransferResult, error)
+-	TestDispatcher_EmptyOpIDMinted	data_test.go:215	d	9ca3283f6337	TestDispatcher_EmptyOpIDMinted(t *testing.T); Count, Mutate and ObjectDownload take no opId from the renderer: Go mints
+-	AttachStream	dataframe.go:20	d	c439cc0de1df	AttachStream(conn StreamSession) (session *Session, detach func()); AttachStream makes conn the renderer connection, sub
+-	pushCacheStats	dataframe.go:33	d	6aca78527bc9	pushCacheStats(session *Session, stats enginecache.CacheStats); pushCacheStats emits an unsolicited cache:stats event fr
+-	HandleDataFrame	dataframe.go:43	d	89c328f4e916	HandleDataFrame(session *Session, frame []byte); HandleDataFrame dispatches a frame; ping and cache:* skip connection sc
+-	HandleDataFrameAsync	dataframe.go:81	d	594c7fdda3aa	HandleDataFrameAsync(session *Session, frame []byte); HandleDataFrameAsync runs each frame on its own goroutine, blockin
+-	respondPing	dataframe.go:99	d	74fa775cd9db	respondPing(session *Session, id int); respondPing answers the data plane's own health probe locally.
+-	decodeAndValidate	dataframe.go:103	s	2c576cacb9e9	decodeAndValidate(payload json.RawMessage, out *T) error
+-	handleDataOp	dataframe.go:113	s	c84c3560d3fd	handleDataOp(session *Session, op string, id int, payload json.RawMessage)
+-	init	dataframe.go:185	s	5f3071075a83	init()
+-	safeEncodeError	dataframe.go:191	d	a3a967cfa8af	safeEncodeError(id int, message, code string, details []byte) (body []byte); safeEncodeError substitutes internalErrorFr
+-	respond	dataframe.go:200	s	2a25c3aa4160	respond(session *Session, id int, payload any, err error)
+-	oversizedPagePayload	dataframe.go:227	d	21438f37a5d8	oversizedPagePayload(payload any) bool; oversizedPagePayload checks the measured page size before encodePayload for Read
+-	pageTooLarge	dataframe.go:242	s	bdefd9060edc	pageTooLarge(rawBytes int) bool
+-	capErrorMessage	dataframe.go:249	s	e43ea2c5923b	capErrorMessage(msg string) string
+-	respondError	dataframe.go:256	s	d86d54c81442	respondError(session *Session, id int, err error)
+-	respondCacheStats	dataframe.go:267	s	f36d520a69c7	respondCacheStats(session *Session, id int)
+-	readFrame	dataframe_cancel_test.go:14	s	370c00fcd45d	readFrame(t *testing.T, id int, connID, opID string) []byte
+-	TestHandleDataFrame_SessionClose_CancelsInFlightOp	dataframe_cancel_test.go:28	d	d6f032c6bd8f	TestHandleDataFrame_SessionClose_CancelsInFlightOp(t *testing.T); Op contexts derive from the session: closing it must c
+-	TestHandleDataFrameAsync_BoundsConcurrentOps	dataframe_cancel_test.go:67	d	1ff863b65add	TestHandleDataFrameAsync_BoundsConcurrentOps(t *testing.T); HandleDataFrameAsync blocks on fixed slots, so a frame burst
+-	newTestRouter	dataframe_test.go:19	s	9bd01188e356	newTestRouter() *Router
+-	mustFrame	dataframe_test.go:25	d	3a99a0b4e70d	mustFrame(t *testing.T, v any) []byte; mustFrame builds a JSON-text request frame; only responses and events are FlatBuf
+-	readSentFrame	dataframe_test.go:34	s	cb7e9fefe516	readSentFrame(t *testing.T, conn *fakeConn) *wire.Frame
+-	readSentFrameWithin	dataframe_test.go:39	s	04c247074888	readSentFrameWithin(t *testing.T, conn *fakeConn, timeout time.Duration) *wire.Frame
+-	payloadTable	dataframe_test.go:54	d	e3c2d649fe33	payloadTable(t *testing.T, frame *wire.Frame) flatbuffers.Table; payloadTable returns frame's union payload as a table;
+-	assertNothingSent	dataframe_test.go:63	s	ea71cd0e88be	assertNothingSent(t *testing.T, conn *fakeConn)
+-	TestHandleDataFrame_NativeRead_RespondsLocally	dataframe_test.go:73	d	bec055176021	TestHandleDataFrame_NativeRead_RespondsLocally(t *testing.T); A connection's data:read is answered locally with a real d
+-	TestHandleDataFrame_NoLiveAdapter_RespondsWithError	dataframe_test.go:106	d	e1f021f8729d	TestHandleDataFrame_NoLiveAdapter_RespondsWithError(t *testing.T); A connection with no live adapter gets a real error r
+-	TestHandleDataFrame_PreviewPanics_RespondsWithErrorInsteadOfCrashing	dataframe_test.go:127	d	d830d214057e	TestHandleDataFrame_PreviewPanics_RespondsWithErrorInsteadOfCrashing(t *testing.T); Preview skips RunOp's recover(), so
+-	TestHandleDataFrame_Ping_AnsweredLocally	dataframe_test.go:167	d	e8c70a17f84b	TestHandleDataFrame_Ping_AnsweredLocally(t *testing.T); ping is answered locally, since the engine is this process, with
+-	TestHandleDataFrame_CacheClear_ClearsGoCache	dataframe_test.go:196	d	49ce3eff15d1	TestHandleDataFrame_CacheClear_ClearsGoCache(t *testing.T); cache:clear clears the Go-native cache synchronously and ans
+-	TestAttachStream_PushesCacheStatsOnChange	dataframe_test.go:217	d	88df6bbdf8c8	TestAttachStream_PushesCacheStatsOnChange(t *testing.T); A session gets cache:stats event frames from stats-changed noti
+-	TestRespond_OversizedPayloadBecomesErrorResponse	dataframe_test.go:248	d	bebf5cafca98	TestRespond_OversizedPayloadBecomesErrorResponse(t *testing.T); An oversized response settles its request via a small er
+-	TestRespond_OversizedPayloadDoesNotPanicWithNilLog	dataframe_test.go:265	d	a89ccb368cc8	TestRespond_OversizedPayloadDoesNotPanicWithNilLog(t *testing.T); NewRouter normalises a nil adapters.Deps.Log to a no-o
+-	TestRespond_OversizedPageIsRejectedBeforeEncoding	dataframe_test.go:282	d	1cb10ba21f9a	TestRespond_OversizedPageIsRejectedBeforeEncoding(t *testing.T); respond() must pre-check Size() before encodeResponse;
+-	encodePayload	frame.go:17	d	e942c646de97	encodePayload(b *flatbuffers.Builder, payload any) (flatbuffers.UOffsetT, wire.Payload, error); encodePayload writes pay
+-	estimateFrameSize	frame.go:90	d	0bbb43e0463b	estimateFrameSize(payload any) int; estimateFrameSize sizes the builder near the wire size to avoid grow-and-copy (docs/
+-	pageSizeEstimate	frame.go:106	d	fcea51d448d8	pageSizeEstimate(rawBytes int) int; pageSizeEstimate pads page bytes for FlatBuffers overhead; an undershoot costs one g
+-	encodeResponse	frame.go:111	d	e964c6ff0702	encodeResponse(id int, payload any) ([]byte, error); encodeResponse builds a `res` frame answering id with payload.
+-	encodeError	frame.go:130	d	52a14a1a40af	encodeError(id int, message, code string, details []byte) []byte; encodeError builds a `res`, !ok frame answering id; co
+-	encodeEvent	frame.go:162	d	39bd2e21680e	encodeEvent(topic string, payload any) ([]byte, error); encodeEvent builds an `evt` frame.
+-	createStringVector	frame.go:180	s	ead192585581	createStringVector(b *flatbuffers.Builder, strs []string) flatbuffers.UOffsetT
+-	encodeSource	frame.go:188	s	10ae187f6b4b	encodeSource(s string) wire.Source
+-	ip	golden_frames_test.go:20	s	1c2fb6bfdfc5	ip(v int) *int
+-	i64	golden_frames_test.go:21	s	d3bb3e765425	i64(v int64) *int64
+-	goldenFrames	golden_frames_test.go:23	s	6704127ab8a8	goldenFrames(t *testing.T) []goldenFrame
+-	TestGoldenFrames_MatchCommittedBytes	golden_frames_test.go:96	d	ecdebf1d0ca5	TestGoldenFrames_MatchCommittedBytes(t *testing.T); TestGoldenFrames_MatchCommittedBytes encodes each payload via encode
+-	newEventSub	host.go:76	s	78ea9cddcbdc	newEventSub() *eventSub
+-	deliver	host.go:82	s	0cb443d488cc	deliver(e oplog.DbEvent)
+-	signal	host.go:93	s	6e9abab0d84c	signal()
+-	drain	host.go:102	d	afef0719e07f	drain(); drain sends one event at a time, blocking on ch<-e, for lossless delivery; after close it flushes the queue.
+-	close	host.go:122	s	90c708eb6a6d	close()
+-	NewHost	host.go:157	d	7fb96f5a910c	NewHost(deps adapters.Deps, cache *enginecache.Cache) *Host; NewHost constructs a Host; cache is used by Connect/Disconn
+-	withDefaultLog	host.go:164	d	331e8a0bdadf	withDefaultLog(deps adapters.Deps) adapters.Deps; withDefaultLog substitutes a no-op for a nil deps.Log.
+-	SetThrottle	host.go:173	d	4dc50570b77d	SetThrottle(connectionID string, perSec float64); SetThrottle installs (perSec > 0) or clears connectionID's command rat
+-	RunOp	host.go:200	d	3df99055df43	RunOp(ctx context.Context, spec OpSpec, fn func(context.Context, *adapters.OpCtx) (any, error)) (string, any, error); Ru
+-	errInvalidOpID	host.go:312	d	b793ca3cf6a0	errInvalidOpID() error; errInvalidOpID never echoes the id: it is client text that reaches logs and engines.
+-	Cancellable	host.go:318	d	400512ddc7b1	Cancellable(ctx context.Context, opID string) (context.Context, func(), error); Cancellable registers opID so CancelOp c
+-	safeRun	host.go:346	d	d576ac87e45c	safeRun(ctx context.Context, op *adapters.OpCtx, fn func(context.Context, *adapters.OpCtx) (any, error)) (value any, err
+-	emitJSON	host.go:362	s	56dfd64c5a21	emitJSON(topic string, payload any)
+-	rememberEarlyCancelLocked	host.go:371	d	f4cca4fae9c8	rememberEarlyCancelLocked(opID string); rememberEarlyCancelLocked records an unknown id for RunOp to refuse; h.mu must b
+-	CancelOp	host.go:392	d	c5858e1af144	CancelOp(ctx context.Context, opID string) (bool, error); CancelOp aborts locally first (unblocking RunOp), then kills s
+-	stopOp	host.go:410	d	9ecee62db65a	stopOp(ctx context.Context, opID string, op runningOp); stopOp is the shared tail of CancelOp and CancelRunning.
+-	RunningOps	host.go:425	d	65c3cbfadd2f	RunningOps() []RunningOp; RunningOps snapshots ops that have a panel row (op:start emitted), oldest first.
+-	CancelRunning	host.go:445	d	b9384321beab	CancelRunning(ctx context.Context, opID string) (bool, error); CancelRunning cancels a listed op; unlike CancelOp, a mis
+-	CancelOpsForConnection	host.go:458	d	7d5a8691d3e7	CancelOpsForConnection(connectionID, exceptOpID string); CancelOpsForConnection cancels all ops but exceptOpID before te
+-	CancelOpsOnAdapter	host.go:474	d	07415ffa044b	CancelOpsOnAdapter(adapter adapters.Adapter); CancelOpsOnAdapter locally cancels every running op that runs on adapter (
+-	Subscribe	host.go:490	d	473b65433056	Subscribe() (<-chan oplog.DbEvent, func()); Subscribe returns a channel of every op:start/op:end event and an unsubscrib
+-	busyOnPrimary	host.go:500	d	3adcea68926c	busyOnPrimary(connectionID string) bool; busyOnPrimary reports whether an op runs on connectionID's live adapter (not a
+-	Cancel	host_test.go:23	s	9689694b76ce	Cancel(ctx context.Context, opID string) (bool, error)
+-	TestRunOp_RefusesDuplicateOpID	host_test.go:28	d	f927a221786f	TestRunOp_RefusesDuplicateOpID(t *testing.T); RunOp must refuse a duplicate op id before op:start, which would corrupt t
+-	TestRunOp_PreservesAnAdaptersErrorCodeAcrossAPanic	host_test.go:68	d	f17492185829	TestRunOp_PreservesAnAdaptersErrorCodeAcrossAPanic(t *testing.T); quoteIdent panics with E_QUERY on a NUL byte (user inp
+-	TestRunOp_UntypedPanicStillBecomesInternalError	host_test.go:84	d	67ca203e9847	TestRunOp_UntypedPanicStillBecomesInternalError(t *testing.T); An untyped panic (an internal fault, not an *adapters.Err
+-	TestCancelOp_LocalAbortThenAdapterCancel	host_test.go:98	d	b921263e1fbd	TestCancelOp_LocalAbortThenAdapterCancel(t *testing.T); CancelOp is two-step: local abort unblocks RunOp, then the adapt
+-	TestSubscribe_DeliversEveryEventEvenWhenFarPastTheOldFixedBufferSize	host_test.go:153	d	2c5287f1c03e	TestSubscribe_DeliversEveryEventEvenWhenFarPastTheOldFixedBufferSize(t *testing.T); Delivery must not drop events when s
+-	TestSubscribe_UnsubscribeRacesEmitWithoutPanicking	host_test.go:182	d	d5880dbb0d3c	TestSubscribe_UnsubscribeRacesEmitWithoutPanicking(t *testing.T); Unsubscribe must not panic when racing a concurrent Em
+-	strp	host_test.go:200	s	2f3d1f18000c	strp(s string) *string
+-	TestCancelOp_BeforeRunOpCancelsTheLaterRun	host_test.go:202	s	2d430ac81e0c	TestCancelOp_BeforeRunOpCancelsTheLaterRun(t *testing.T)
+-	runOp	op.go:11	d	e001f68da0af	runOp(ctx context.Context, host *Host, connectionID, kind, opID string, tabID *string, adapter adapters.Adapter, call fu
+-	WithOpSource	opsource.go:14	d	288bfd2205bc	WithOpSource(ctx context.Context, source string) context.Context; WithOpSource tags ctx so every op RunOp starts under i
+-	OpSourceOf	opsource.go:19	d	74b9d5fffd89	OpSourceOf(ctx context.Context) string; OpSourceOf returns the source set by WithOpSource, OpSourceUser when unset.
+-	Error	probe.go:24	s	d9c36d564b47	Error() string
+-	Unwrap	probe.go:25	s	8d4e4771f23b	Unwrap() error
+-	IsConnectionClass	probe.go:29	d	9c460e94dbc1	IsConnectionClass(err error) bool; IsConnectionClass reports whether err means unreachable or session refused, not a sta
+-	Probe	probe.go:43	d	02a9e4669acf	Probe(ctx context.Context, connectionID string, lane bool) error; Probe checks before an approval that the connection an
+-	probePrimary	probe.go:68	d	b97ed67adf36	probePrimary(ctx context.Context, connectionID string, primary adapters.Adapter, timeout time.Duration) error; probePrim
+-	probeLane	probe.go:87	d	a8425ed8e5fb	probeLane(ctx context.Context, connectionID string, primary adapters.Adapter, cfg model.ResolvedConnectionConfig) error;
+-	openProbeLane	probe.go:120	d	51bac1325ade	openProbeLane(ctx context.Context, connectionID string, primary adapters.Adapter, cfg model.ResolvedConnectionConfig) er
+-	Caps	probe_test.go:25	s	510567406fcf	Caps() adapters.Caps
+-	Connect	probe_test.go:26	s	3dda36f832a0	Connect(context.Context, model.ResolvedConnectionConfig, *adapters.OpCtx) (adapters.ConnectInfo, error)
+-	Disconnect	probe_test.go:32	s	48c86de6f0f3	Disconnect(context.Context) error
+-	Ping	probe_test.go:38	s	7d42a381c6b3	Ping(context.Context) error
+-	counts	probe_test.go:44	s	ab5ba6fbddfb	counts() (connects, pings, disconnects int)
+-	set	probe_test.go:49	s	051fdb4d8eb2	set(connectErr, pingErr error)
+-	lane	probe_test.go:64	s	f16a4bd52dda	lane(i int) *probeFake
+-	laneCount	probe_test.go:70	s	8d92bdc6a7d6	laneCount() int
+-	newProbeEnv	probe_test.go:76	s	fcb185da97ce	newProbeEnv(t *testing.T) *probeEnv
+-	probeErr	probe_test.go:98	s	9a7d5a3f35a8	probeErr(t *testing.T, err error) *ProbeError
+-	TestRouter_Probe	probe_test.go:107	s	30f20bfc5b84	TestRouter_Probe(t *testing.T)
+-	newReadLanes	readlane.go:39	s	0792c2465ebe	newReadLanes() *readLanes
+-	setConfig	readlane.go:46	s	56093a6d74e3	setConfig(cfg model.ResolvedConnectionConfig)
+-	forgetConfig	readlane.go:52	s	364f4c49ce0f	forgetConfig(connectionID string)
+-	config	readlane.go:58	s	30900e22b69b	config(connectionID string) (model.ResolvedConnectionConfig, bool)
+-	checkout	readlane.go:67	d	3e5777505dfa	checkout(connectionID string, primary adapters.Adapter) (lane, stale *readLane); checkout returns the open lane with its
+-	release	readlane.go:86	d	a3be6d0d82a4	release(connectionID string, lane *readLane, closeIdle func(string, *readLane)); release drops one in-flight use and arm
+-	take	readlane.go:110	s	6fcfe47311bc	take(connectionID string) *readLane
+-	takeAll	readlane.go:118	s	a6d18e3049fe	takeAll() map[string]*readLane
+-	ExecuteRead	readlane.go:127	d	1b6f0366abd4	ExecuteRead(ctx context.Context, req ExecuteRequestWire) (ExecuteResponse, error); ExecuteRead runs req on the read lane
+-	acquireLane	readlane.go:149	d	ee506d13aeeb	acquireLane(ctx context.Context, connectionID string, primary adapters.Adapter, cfg model.ResolvedConnectionConfig) (*re
+-	openLane	readlane.go:163	d	57ad593f0f50	openLane(ctx context.Context, connectionID string, primary adapters.Adapter, cfg model.ResolvedConnectionConfig) (*readL
+-	stopIdle	readlane.go:193	s	bb460f35f042	stopIdle(lane *readLane)
+-	discard	readlane.go:201	s	4f39590bc170	discard(connectionID string, lane *readLane) bool
+-	teardownLane	readlane.go:212	d	4589edc7fb1a	teardownLane(ctx context.Context, connectionID string, lane *readLane); teardownLane cancels the lane's ops and disconne
+-	closeIdleLane	readlane.go:218	s	d0c877a276f6	closeIdleLane(connectionID string, lane *readLane)
+-	CloseReadLane	readlane.go:223	d	e02cf4765ace	CloseReadLane(ctx context.Context, connectionID string); CloseReadLane tears connectionID's read lane down (reconnect, d
+-	CloseReadLanes	readlane.go:230	d	10195aa43609	CloseReadLanes(ctx context.Context); CloseReadLanes tears every read lane down (DB MCP server stop, app quit).
+-	ReadLaneOpen	readlane.go:237	d	ede0fcaa09d5	ReadLaneOpen(connectionID string) bool; ReadLaneOpen reports whether connectionID has an open read lane.
+-	busy	readlane.go:244	d	8a4aa016b8ab	busy(lane *readLane) bool; busy reports whether anything besides the caller's own checkout uses lane.
+-	NewRouter	router.go:40	d	87beb345827e	NewRouter(deps adapters.Deps, cache *enginecache.Cache) *Router; NewRouter normalises deps.Log before Router or Host sto
+-	newKeyedMutex	router.go:53	s	b848f7689f2d	newKeyedMutex() *keyedMutex
+-	lock	router.go:56	d	75885aabebd2	lock(key string) func(); lock acquires key's mutex, minting it on first use, and returns the unlock func.
+-	takeLiveAdapterForTeardown	router.go:74	d	211ced0b2047	takeLiveAdapterForTeardown(connectionID string) (adapters.Adapter, bool); takeLiveAdapterForTeardown wins exclusive tear
+-	takeLiveAdapterWithEpoch	router.go:81	d	07e3bfb4def7	takeLiveAdapterWithEpoch(connectionID string) (adapters.Adapter, uint64, bool); takeLiveAdapterWithEpoch is takeLiveAdap
+-	connectStateLocked	router.go:95	s	b7f270d0ffe5	connectStateLocked(connectionID string) *connectState
+-	beginConnect	router.go:105	d	c4f1ef1ec7a0	beginConnect(connectionID string) func(); beginConnect marks a Connect in flight and returns its end func.
+-	supersededSince	router.go:121	d	26d6c2783af3	supersededSince(connectionID string, epoch uint64) bool; supersededSince reports a Connect begun, run or ended since epo
+-	disconnectAdapter	router.go:130	d	dc874428808c	disconnectAdapter(ctx context.Context, connectionID string, adapter adapters.Adapter); disconnectAdapter runs Disconnect
+-	Host	router.go:143	d	ca7f4e88f0a0	Host() *Host; Host returns the router's scheduler, for op:start/op:end subscription or cache config.
+-	SetThrottle	router.go:147	d	5692d463a6ec	SetThrottle(connectionID string, perSec float64); SetThrottle delegates to the host registry; called on connect and live
+-	PushCacheConfig	router.go:153	d	cc92c05b8e00	PushCacheConfig(settings model.Settings); PushCacheConfig pushes engine-relevant settings (today: the L2 cache byte budg
+-	Connect	router.go:158	d	46e34b06697b	Connect(ctx context.Context, cfg model.ResolvedConnectionConfig) (connections.ConnectResult, error); Connect connects cf
+-	Test	router.go:200	d	69db52c77291	Test(ctx context.Context, cfg model.ResolvedConnectionConfig) (string, error); Test connects a throwaway adapter, never
+-	RunPreconnect	router.go:224	d	84444fd8e22f	RunPreconnect(ctx context.Context, connectionID *string, command string, delay time.Duration, run func(context.Context);
+-	Disconnect	router.go:234	d	fed4b755b56f	Disconnect(ctx context.Context, connectionID string) error; Disconnect covers all three fire-and-forget call sites: onPr
+-	Children	router.go:261	s	6185b140a657	Children(ctx context.Context, connectionID string, path model.NodePath) (adapters.TreeChildren, error)
+-	Describe	router.go:285	s	16ba7230f061	Describe(ctx context.Context, connectionID string, path model.NodePath, tabID *string) (model.ObjectMeta, error)
+-	Definition	router.go:303	s	bcafc0eacd33	Definition(ctx context.Context, connectionID string, path model.NodePath, tabID *string) (model.ObjectDefinition, error)
+-	SchemaColumns	router.go:323	d	17d8aae9b4fb	SchemaColumns(ctx context.Context, connectionID string, path model.NodePath) ([]model.RelationColumns, error); SchemaCol
+-	KeyTypes	router.go:355	d	36c3dbc3da0f	KeyTypes(ctx context.Context, connectionID string, paths []model.NodePath) ([]string, error); KeyTypes is uncached: the
+-	Execute	router.go:381	d	5e056521c87b	Execute(ctx context.Context, req ExecuteRequestWire) (ExecuteResponse, error); Execute forwards to the dispatcher, like
+-	ClassifyStatement	router.go:387	d	630c0da551f2	ClassifyStatement(ctx context.Context, connectionID, statement string) (adapters.OpClass, error); ClassifyStatement serv
+-	RedactStatement	router.go:409	d	a966ca0d7feb	RedactStatement(connectionID, statement string) (string, bool); RedactStatement returns statement as the adapter would a
+-	Cancel	router.go:424	d	1f1ccf1bc4ce	Cancel(ctx context.Context, opID string) (bool, error); Cancel asks the in-process scheduler, the only place an op can b
+-	RunningOps	router.go:429	d	92a23af1456d	RunningOps() []RunningOp; RunningOps lists started ops (see Host.RunningOps).
+-	CancelRunning	router.go:432	d	174a8264c963	CancelRunning(ctx context.Context, opID string) (bool, error); CancelRunning cancels a started op without early-cancel m
+-	Connect	router_reconnect_race_test.go:21	s	a2857a2c9e3b	Connect(context.Context, model.ResolvedConnectionConfig, *adapters.OpCtx) (adapters.ConnectInfo, error)
+-	Disconnect	router_reconnect_race_test.go:24	s	dd7d6302b667	Disconnect(context.Context) error
+-	Caps	router_reconnect_race_test.go:28	s	2c4c273e434a	Caps() adapters.Caps
+-	TestRouter_Reconnect_CancelsInFlightOpsBeforeOldDisconnectWaits	router_reconnect_race_test.go:32	d	4d01554226d3	TestRouter_Reconnect_CancelsInFlightOpsBeforeOldDisconnectWaits(t *testing.T); A reconnect must cancel the old adapter's
+-	TestRouter_TakeLiveAdapterForTeardown_ExactlyOneCallerWins	router_reconnect_race_test.go:77	d	f17cd9adcd40	TestRouter_TakeLiveAdapterForTeardown_ExactlyOneCallerWins(t *testing.T); Of several concurrent teardowns of one adapter
+-	Disconnect	router_reconnect_race_test.go:122	s	06b778077262	Disconnect(context.Context) error
+-	Connect	router_reconnect_race_test.go:132	s	e95a28c78c86	Connect(context.Context, model.ResolvedConnectionConfig, *adapters.OpCtx) (adapters.ConnectInfo, error)
+-	Disconnect	router_reconnect_race_test.go:135	s	488b79732a16	Disconnect(context.Context) error
+-	Caps	router_reconnect_race_test.go:136	s	ecac30f163d7	Caps() adapters.Caps
+-	TestRouter_ConcurrentDisconnectAndReconnect_NeverLosesTheNewerAdapter	router_reconnect_race_test.go:139	d	026074a94bbf	TestRouter_ConcurrentDisconnectAndReconnect_NeverLosesTheNewerAdapter(t *testing.T); Disconnect racing a reconnect must
+-	TestRouter_SlowDisconnect_KeepsNewerConnectionThrottle	router_reconnect_race_test.go:178	d	50f63426ec3b	TestRouter_SlowDisconnect_KeepsNewerConnectionThrottle(t *testing.T); a slow Disconnect finishing after a newer Connect
+-	TestRouter_Cancel_FindsInProcessOp	router_test.go:18	d	12d0138292ed	TestRouter_Cancel_FindsInProcessOp(t *testing.T); Cancel must find an op this router's own scheduler started.
+-	TestRouter_CancelRunning	router_test.go:42	d	cb84f35f1ea9	TestRouter_CancelRunning(t *testing.T); CancelRunning must not remember a miss, must refuse a Cancellable id, and must c
+-	Children	router_test.go:93	s	1836192be4e6	Children(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (adapters.TreeChildren, error)
+-	TestRouter_Children_NilNodesMarshalAsEmptyArray	router_test.go:100	d	9f070702fa91	TestRouter_Children_NilNodesMarshalAsEmptyArray(t *testing.T); A native adapter's nil Nodes must cross the wire as `[]`,
+-	Describe	router_test.go:127	s	0f744ce30e20	Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error)
+-	Definition	router_test.go:131	s	22991f252f16	Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error)
+-	TestRouter_DescribeAndDefinition_ThreadTabIDIntoOpStart	router_test.go:137	d	46318218001f	TestRouter_DescribeAndDefinition_ThreadTabIDIntoOpStart(t *testing.T); Describe/Definition must pass tabID into op:start
+-	Connect	router_test.go:194	s	05c783fc0a2f	Connect(context.Context, model.ResolvedConnectionConfig, *adapters.OpCtx) (adapters.ConnectInfo, error)
+-	Disconnect	router_test.go:197	s	89ac9f66f756	Disconnect(context.Context) error
+-	Caps	router_test.go:198	s	1524297e19f2	Caps() adapters.Caps
+-	TestRouter_Connect_ReconnectDropsStaleCache	router_test.go:202	d	588544772b16	TestRouter_Connect_ReconnectDropsStaleCache(t *testing.T); Connect's reconnect branch (racing onPreconnectExit's Disconn
+-	Send	session.go:17	s	76c968f22479	Send(frame []byte) error
+-	Receive	session.go:18	s	1367ea4d8fda	Receive() ([]byte, error)
+-	newSession	session.go:53	s	15cbcf60f35c	newSession(conn StreamSession) *Session
+-	acquireSlot	session.go:69	d	e6bbbcd79c8e	acquireSlot() bool; acquireSlot blocks for a free slot or close; false means nothing to release.
+-	releaseSlot	session.go:79	d	86700fded937	releaseSlot(); releaseSlot must be called exactly once for every acquireSlot call that returned true.
+-	writeLoop	session.go:83	s	0e40ec3b8188	writeLoop()
+-	enqueueLocal	session.go:113	d	48e7fd4882c9	enqueueLocal(frame []byte); enqueueLocal carries unsolicited cache:stats events; a full queue drops them, the next super
+-	enqueueResponse	session.go:121	d	f1a52567e221	enqueueResponse(frame []byte); enqueueResponse blocks until there is room or the session closes: a dropped response stra
+-	enqueue	session.go:140	s	027315aad2b5	enqueue(frame []byte) error
+-	Close	session.go:159	d	1d70f90b1f8e	Close(); Close stops this session's writer and cancels every running op (ctx); idempotent.
+-	newFakeConn	session_test.go:12	s	388b2cb6a94f	newFakeConn() *fakeConn
+-	Send	session_test.go:14	s	92de0090e626	Send(frame []byte) error
+-	Receive	session_test.go:18	s	5c76666965ab	Receive() ([]byte, error)
+-	TestSession_Enqueue_ReportsStreamFullOnceQueueSaturated	session_test.go:21	d	97c575705049	TestSession_Enqueue_ReportsStreamFullOnceQueueSaturated(t *testing.T); enqueue reports ErrStreamFull once both the frame
+-	Send	session_test.go:41	s	80a08cfbad68	Send(frame []byte) error
+-	Receive	session_test.go:42	s	ec4b986c4922	Receive() ([]byte, error)
+-	TestSession_EnqueueResponse_BlocksInsteadOfDroppingUntilRoomOrClose	session_test.go:46	d	4495431e92f4	TestSession_EnqueueResponse_BlocksInsteadOfDroppingUntilRoomOrClose(t *testing.T); enqueueResponse must never drop a res
+-	TestSession_EnqueueResponse_BlocksOnByteBudgetEvenWithFrameSlotsFree	session_test.go:87	d	1ae394af8c7d	TestSession_EnqueueResponse_BlocksOnByteBudgetEvenWithFrameSlotsFree(t *testing.T); enqueueResponse must block at the 32
+-	opEndStatus	statement_timeout_test.go:14	s	b7e7ac353529	opEndStatus(t *testing.T, events <-chan oplog.DbEvent) opEndPayload
+-	TestStatementTimeout_BackstopStopsOp	statement_timeout_test.go:33	s	9dc30698d1ac	TestStatementTimeout_BackstopStopsOp(t *testing.T)
+-	TestStatementTimeout_GraceKeepsEngineError	statement_timeout_test.go:73	s	bad0233e495d	TestStatementTimeout_GraceKeepsEngineError(t *testing.T)
+-	TestStatementTimeout_QueueWaitNotCounted	statement_timeout_test.go:93	s	5160af25c33a	TestStatementTimeout_QueueWaitNotCounted(t *testing.T)
+-	TestStatementTimeout_ZeroArmsNoTimer	statement_timeout_test.go:115	s	d5c9875b1f3f	TestStatementTimeout_ZeroArmsNoTimer(t *testing.T)
+-	StatementTables	tablerefs.go:18	d	60d98b8a16c4	StatementTables(ctx context.Context, connectionID, encodedPath, statement string) (TablesResult, error); StatementTables
+-	newThrottleRegistry	throttle.go:38	s	a97cb297e029	newThrottleRegistry() *throttleRegistry
+-	set	throttle.go:43	d	4dba70a6d5d5	set(connectionID string, perSec float64); set installs (perSec > 0) or clears the gate; burst is max(1, min(10, round(pe
+-	gateFor	throttle.go:60	d	bdf827c3566b	gateFor(connectionID string) *connGate; gateFor returns the live gate for connectionID, or nil when the connection is un
+-	holdsSlot	throttle.go:69	d	095d8f6bae92	holdsSlot(ctx context.Context, connectionID string) bool; holdsSlot reports whether ctx already runs inside connectionID
+-	withHeldSlot	throttle.go:74	s	0628aff305cb	withHeldSlot(ctx context.Context, connectionID string) context.Context
+-	admit	throttle.go:80	d	053ef9265168	admit(ctx context.Context, connectionID string) (context.Context, func(), error); admit takes a slot, then a token; the
+-	waitFailure	throttle.go:112	d	d9ccb6be242b	waitFailure(ctx context.Context, timeoutKey string, wait time.Duration, perSec float64, cause error) error; waitFailure
+-	testGate	throttle_test.go:17	s	2a5212464cbc	testGate(l *rate.Limiter) *connGate
+-	noopFn	throttle_test.go:21	s	fd938f2ae953	noopFn(ctx context.Context, op *adapters.OpCtx) (any, error)
+-	TestThrottle_BurstThenPaces	throttle_test.go:25	d	d72102e74963	TestThrottle_BurstThenPaces(t *testing.T); Installs the limiter with burst 1 (SetThrottle gives 10): five reads at 50/s
+-	TestThrottle_UnsetMeansNoDelayAndNoEntry	throttle_test.go:45	d	767df625fd06	TestThrottle_UnsetMeansNoDelayAndNoEntry(t *testing.T); No SetThrottle: RunOp must not delay an unthrottled connection a

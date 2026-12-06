@@ -1,0 +1,4 @@
+# dir packages/git-core/src/testing
+#f packedChunk.ts a126a256b934
+-	toArrayBuffer	packedChunk.ts:10	s	cd7dd397c8ce	toArrayBuffer(buffer: Buffer): ArrayBuffer
+-	buildPackedChunk	packedChunk.ts:40	d	2dd911fc0911	buildPackedChunk( rows: readonly PackedChunkRow[], options: BuildPackedChunkOptions = {}, ): PackedCommitChunk; Builds a

@@ -1,0 +1,17 @@
+# dir apps/kira-space/tests/support
+#f encodeFrame.ts 929d0eb40fcd
+-	encodeTypeClass	encodeFrame.ts:63	s	f0fb35582ae4	encodeTypeClass(t: TypeClass): wire.TypeClass
+-	encodeStrategy	encodeFrame.ts:82	s	dfd9be13342f	encodeStrategy(s: PagePosition['strategy']): wire.Strategy
+-	encodeRedisType	encodeFrame.ts:97	s	feaf69be1ed0	encodeRedisType(t: KeyValuePage['redisType']): wire.RedisType
+-	encodeSource	encodeFrame.ts:116	s	7da8c712a143	encodeSource(s: 'cache' | 'server'): wire.Source
+-	encodeChunk	encodeFrame.ts:120	s	70ead40a34c8	encodeChunk(b: flatbuffers.Builder, c: TextColumnChunk): flatbuffers.Offset
+-	encodeColumnDescriptor	encodeFrame.ts:136	s	c1358f719617	encodeColumnDescriptor(b: flatbuffers.Builder, c: ColumnDescriptor): flatbuffers.Offset
+-	encodePagePosition	encodeFrame.ts:150	s	ed75e5f1ce2f	encodePagePosition(b: flatbuffers.Builder, p: PagePosition): flatbuffers.Offset
+-	encodeTabularPage	encodeFrame.ts:165	s	6b92ca5ef2c0	encodeTabularPage(b: flatbuffers.Builder, p: TabularPage): flatbuffers.Offset
+-	encodeDocumentPage	encodeFrame.ts:183	s	ff061abc1c00	encodeDocumentPage(b: flatbuffers.Builder, p: DocumentPage): flatbuffers.Offset
+-	encodeKeyValuePage	encodeFrame.ts:198	s	e2e0e4f651da	encodeKeyValuePage(b: flatbuffers.Builder, p: KeyValuePage): flatbuffers.Offset
+-	encodeStreamPage	encodeFrame.ts:216	s	c4915a8c0fbb	encodeStreamPage(b: flatbuffers.Builder, p: StreamPage): flatbuffers.Offset
+-	encodePage	encodeFrame.ts:241	s	72b02362e2e3	encodePage(b: flatbuffers.Builder, p: WirePage): flatbuffers.Offset
+-	encodePayload	encodeFrame.ts:254	s	e7a4db3c5df7	encodePayload( b: flatbuffers.Builder, payload: FramePayload, ): [flatbuffers.Offset, wire.Payload]
+-	finish	encodeFrame.ts:328	s	bd127d1cb2b0	finish(b: flatbuffers.Builder, frameOff: flatbuffers.Offset): EncodedFrame
+-	encodeFrame	encodeFrame.ts:337	s	fcdb3e380e00	encodeFrame(spec: FrameSpec): EncodedFrame

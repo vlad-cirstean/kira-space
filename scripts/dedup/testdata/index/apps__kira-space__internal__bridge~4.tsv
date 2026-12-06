@@ -1,0 +1,109 @@
+# dir apps/kira-space/internal/bridge
+#f proofshots.go 3a265c5bc1cf
+#f queries.go 597180fd50c8
+#f repoconfig.go e719d88eddbd
+#f responsehistory.go c0cdfe56428d
+#f schema.go cda64593cd1b
+#f scriptruns.go 65717db76796
+#f sessionrestore.go 45f04a0c0da8
+#f settings.go d59372376c28
+#f stream.go fb5b54565ea5
+#f studio_events.go 725d3a9b2d2f
+#f studio_stream.go 980d4f27eb09
+#f tabs.go 51c33d41c832
+#f terminal.go b1107e598c95
+#f tree.go 0a3a85de0b77
+#f update.go b0775086351c
+#f variables.go cc7f88dcb559
+#f windows.go 78c8ae3c2a92
+-	decodeShot	proofshots.go:251	d	8f4ad2e847f4	decodeShot(b64 string, magic []byte, notKey string) ([]byte, error); decodeShot decodes a base64 screenshot, capping enc
+-	SaveJpegTo	proofshots.go:263	d	1ac66ddb048f	SaveJpegTo(args ProofSaveJpegToArgs) (ProofSaveJpegToResult, error); SaveJpegTo writes one screenshot into an OpenShotFo
+-	CloseShotFolder	proofshots.go:286	d	d5d9d40c921c	CloseShotFolder(args ProofShotFolderArgs) error; CloseShotFolder ends a save walk and removes the folder when nothing wa
+-	RevealShotFolder	proofshots.go:295	s	8052ad536a38	RevealShotFolder(args ProofShotFolderArgs) error
+-	notifySaved	queries.go:31	d	dae901a77734	notifySaved(q model.SavedQuery, err error); notifySaved broadcasts a successful write; a failed one changed nothing.
+-	List	queries.go:42	s	410feb019a8f	List(args QueriesListArgs) ([]model.SavedQuery, error)
+-	ListConsole	queries.go:49	s	b7a317a4c065	ListConsole(args QueriesListArgs) ([]model.SavedQuery, error)
+-	Save	queries.go:64	s	faf594f69a3f	Save(args QueriesSaveArgs) (model.SavedQuery, error)
+-	SaveConsole	queries.go:81	s	0defa8a0179b	SaveConsole(args QueriesSaveConsoleArgs) (model.SavedQuery, error)
+-	Update	queries.go:104	s	e077ee5de97c	Update(args QueriesUpdateArgs) (model.SavedQuery, error)
+-	queryResult	queries.go:118	d	0fa0dfca9abc	queryResult(q model.SavedQuery, err error) (model.SavedQuery, error); queryResult maps the repo errors a caller can act
+-	Delete	queries.go:136	s	9744038768a8	Delete(args QueriesIDArgs) error
+-	Touch	queries.go:149	s	51541f8a7e61	Touch(args QueriesIDArgs) error
+-	HistoryList	queries.go:167	s	3b068ab910b6	HistoryList(args QueriesHistoryListArgs) ([]model.FilterHistoryEntry, error)
+-	HistoryRecord	queries.go:184	s	721da671b411	HistoryRecord(args QueriesHistoryRecordArgs) error
+-	RepoConfigChanged	repoconfig.go:15	d	e7605a76d7fa	RepoConfigChanged(ev *Events); RepoConfigChanged is the store's reload target.
+-	scopeKey	responsehistory.go:15	d	ca9f1696aacc	scopeKey(itemID, tabID string) string; scopeKey computes the scope a history row's GENERATED column does (itemId, else "
+-	List	responsehistory.go:28	d	3855a38d7b73	List(args ResponseHistoryScopeArgs) ([]model.ResponseHistoryEntry, error); List returns newest-first, at most 20 entries
+-	Get	responsehistory.go:36	s	2099080c7a80	Get(args ResponseHistoryIDArgs) (model.ResponseHistorySnapshot, error)
+-	Delete	responsehistory.go:43	s	3f0f25e2377a	Delete(args ResponseHistoryIDArgs) error
+-	Clear	responsehistory.go:50	s	59436ae7025d	Clear(args ResponseHistoryScopeArgs) error
+-	Adopt	responsehistory.go:64	d	9fde554bf031	Adopt(args ResponseHistoryAdoptArgs) (ResponseHistoryAdoptResult, error); Adopt moves a scratch tab's entries onto a new
+-	Get	schema.go:20	s	ba22d0e8819b	Get(args SchemaGetArgs) (model.ConnectionDDL, error)
+-	Set	schema.go:42	d	7377e98be86a	Set(args SchemaSetArgs) (model.ConnectionDDL, error); Set writes the DDL text into the file; the following load broadcas
+-	List	scriptruns.go:21	s	f8a20340e8af	List(args scriptruns.ListArgs) ([]scriptruns.Run, error)
+-	Get	scriptruns.go:25	s	065b0a242996	Get(args scriptruns.IDArgs) (scriptruns.Run, error)
+-	Stop	scriptruns.go:29	s	e8d3e27a439c	Stop(args scriptruns.IDArgs) error
+-	ResolveDir	scriptruns.go:33	s	701e78c513c9	ResolveDir(args scriptruns.ResolveDirArgs) (scripts.Dir, error)
+-	Preview	scriptruns.go:37	s	455a4a6576e8	Preview(args scriptruns.RunArgs) (scriptruns.Preview, error)
+-	Start	scriptruns.go:41	s	cadd1be9fa89	Start(args scriptruns.StartArgs) (scriptruns.Started, error)
+-	Resume	scriptruns.go:45	s	1522d48908cf	Resume(args scriptruns.IDArgs) (scriptruns.Started, error)
+-	ResumeCommand	scriptruns.go:49	s	8db1599bd618	ResumeCommand(args scriptruns.ResumeCommandArgs) (scriptruns.ResumeLaunch, error)
+-	ReadLog	scriptruns.go:53	s	3a74365bad4b	ReadLog(args scriptruns.ReadLogArgs) (scriptruns.LogPage, error)
+-	McpServers	scriptruns.go:57	s	d04f8e793f2d	McpServers() (agentcfg.ServerList, error)
+-	NextFires	scriptruns.go:61	s	0fb33762aef9	NextFires(args scriptruns.NextFiresArgs) ([]int64, error)
+-	SchedulePreview	scriptruns.go:65	s	f6d06d461547	SchedulePreview(args scriptruns.ScheduleArgs) (scriptruns.Preview, error)
+-	RunScheduleNow	scriptruns.go:69	s	0bcb5a23002e	RunScheduleNow(args scriptruns.ScheduleStartArgs) (scriptruns.Started, error)
+-	ConfirmAccept	scriptruns.go:73	s	6afeae59671e	ConfirmAccept(args scriptruns.ConfirmArgs) (scriptruns.Started, error)
+-	ConfirmDecline	scriptruns.go:77	s	59af2adbca75	ConfirmDecline(args scriptruns.IDArgs) error
+-	RestoreState	scriptruns.go:81	s	3ea6d17203c1	RestoreState() (scriptruns.RestoreState, error)
+-	Restore	scriptruns.go:85	s	949f523199c3	Restore(args scriptruns.RestoreArgs) (scriptruns.RestoreResult, error)
+-	RestoreDismiss	scriptruns.go:89	s	84f616e8cb3c	RestoreDismiss() error
+-	AdeAgentRestoreError	sessionrestore.go:15	d	3443c796b47f	AdeAgentRestoreError(err error) error; AdeAgentRestoreError maps an agent restore failure to its wire error, as the task
+-	State	sessionrestore.go:18	d	d6e6e04554bf	State(_ context.Context) (sessionrestore.State, error); State reads the three offers; Open says the dialog may still ope
+-	Claim	sessionrestore.go:27	d	d98eff810ed8	Claim(_ context.Context) (bool, error); Claim answers true once per process: the window that wins shows the dialog.
+-	Restore	sessionrestore.go:30	d	79eb14af2fd9	Restore(ctx context.Context, args sessionrestore.Args) (sessionrestore.Result, error); Restore starts the chosen items;
+-	Close	sessionrestore.go:39	d	496835946c6f	Close(_ context.Context) error; Close ends the auto-open and drops the agent offer without restoring anything.
+-	GetAll	settings.go:17	s	05c68c002d3d	GetAll() (model.Settings, error)
+-	Set	settings.go:27	d	76b3eea1ca33	Set(args SettingsSetArgs) (model.Settings, error); Set merges the patch, applies advanced.gitLogLevel at once, re-pushes
+-	Send	stream.go:6	s	76c968f22479	Send(frame []byte) error
+-	Receive	stream.go:7	s	1367ea4d8fda	Receive() ([]byte, error)
+-	AttachDb	studio_events.go:58	d	05563d72b4a3	AttachDb(s DbSources) (detach func()); AttachDb subscribes to every producer in s and returns one detach; detach it firs
+-	ServeEngineStream	studio_stream.go:12	d	cd554efb9bf6	ServeEngineStream(router *adapterhost.Router, conn StreamSession); ServeEngineStream runs for one connection until the r
+-	push	tabs.go:45	s	31cf4770b9c2	push(key string, in TabInbound)
+-	pop	tabs.go:54	s	22365eb7b4b3	pop(key string) []TabInbound
+-	ForgetTabWindow	tabs.go:67	d	156028591fc0	ForgetTabWindow(s *TabsService, key string); ForgetTabWindow drops key's inbox when its window closes unpulled; a functi
+-	List	tabs.go:77	s	84a76fea5b01	List(args TabsListArgs) ([]model.TabRecord, error)
+-	Save	tabs.go:89	s	1150dbd72a3a	Save(args TabsSaveArgs) error
+-	realWindows	tabs.go:155	s	2964b0f3f211	realWindows(geo []shell.WindowGeom) []shell.WindowGeom
+-	hasWindow	tabs.go:171	s	987e8d81cb20	hasWindow(geo []shell.WindowGeom, key string) bool
+-	validateMove	tabs.go:180	s	530392855335	validateMove(args TabsMoveArgs) error
+-	Move	tabs.go:238	d	2f622561ff01	Move(args TabsMoveArgs) (TabsMoveResult, error); Move re-keys tabs to a named window, a new one or the drag-out drop in
+-	windowReal	tabs.go:299	s	effff5ad9836	windowReal(geo []shell.WindowGeom, key string) bool
+-	destination	tabs.go:309	d	c0b85c5cf5c6	destination(args TabsMoveArgs, geo []shell.WindowGeom) (key string, newWindow bool, bounds *shell.WindowBounds, err erro
+-	createWindow	tabs.go:343	s	3ddf25bf13bb	createWindow(bounds *shell.WindowBounds) (*shell.WindowRecord, error)
+-	Inbound	tabs.go:361	s	1d6a083dc954	Inbound(args TabsListArgs) ([]TabInbound, error)
+-	Targets	tabs.go:369	d	52e127cb402a	Targets(args TabsListArgs) ([]TabWindowTarget, error); Targets lists the other live real windows, numbered from 1 by sto
+-	Capabilities	tabs.go:385	s	fbaeafb4c595	Capabilities() TabCaps
+-	CloseEmptyWindow	tabs.go:390	d	78a97536a464	CloseEmptyWindow(args TabsListArgs) (bool, error); CloseEmptyWindow closes this window when it holds no tab and another
+-	Children	tree.go:21	s	0e36f35c0308	Children(args TreeChildrenArgs) (tree.ChildrenResult, error)
+-	Describe	tree.go:36	s	8b16aa85a9b2	Describe(args TreeDescribeArgs) (tree.DescribeResult, error)
+-	Definition	tree.go:43	s	ff2e22f64e89	Definition(args TreeDescribeArgs) (tree.DefinitionResult, error)
+-	SchemaColumns	tree.go:52	d	269a004e3159	SchemaColumns(args TreeDescribeArgs) (tree.SchemaColumnsResult, error); SchemaColumns: Args reuses TreeDescribeArgs (Tab
+-	KeyTypes	tree.go:66	s	f8ca616d90b8	KeyTypes(args TreeKeyTypesArgs) ([]string, error)
+-	Invalidate	tree.go:79	s	0b4dbfb0d462	Invalidate(args TreeInvalidateArgs) error
+-	toWireUpdateStatus	update.go:30	s	104b702c83b0	toWireUpdateStatus(r appupdate.Result, logPath string) UpdateStatus
+-	Status	update.go:41	d	29de800759c6	Status(ctx context.Context) (UpdateStatus, error); Status blocks on the network only when a check is due, never at boot.
+-	Check	update.go:46	d	ee41e370a979	Check(ctx context.Context) (UpdateStatus, error); Check fetches now, bypassing the cache, and reports failure, which Sta
+-	InstallUpdate	update.go:60	d	763ba365a9ea	InstallUpdate(ctx context.Context) error; InstallUpdate stages the cached update through the detached installer, then qu
+-	CancelInstall	update.go:73	d	a00cb9539ed7	CancelInstall() error; CancelInstall aborts an install in progress; a no-op once the installer has handed off.
+-	ListEnvironments	variables.go:19	s	82d2d42810a4	ListEnvironments() ([]model.Environment, error)
+-	CreateEnvironment	variables.go:30	d	729f140faed2	CreateEnvironment(args VariablesCreateEnvironmentArgs) (model.Environment, error); CreateEnvironment writes a new enviro
+-	DeleteEnvironment	variables.go:62	d	fd8ed315c2e8	DeleteEnvironment(args VariablesEnvironmentIDArgs) error; DeleteEnvironment removes the environment's file.
+-	ReorderEnvironments	variables.go:75	d	86f15ea3dbc8	ReorderEnvironments(args VariablesReorderEnvironmentsArgs) error; ReorderEnvironments puts listed environments first, in
+-	DuplicateEnvironment	variables.go:86	d	6dabf9cc99d5	DuplicateEnvironment(args VariablesEnvironmentIDArgs) (model.Environment, error); DuplicateEnvironment copies the enviro
+-	SetActiveEnvironment	variables.go:108	d	f091749f4804	SetActiveEnvironment(args VariablesEnvironmentIDArgs) error; SetActiveEnvironment's id may be "" to select "No environme
+-	validScope	variables.go:122	s	8a45f256fd16	validScope(scope model.VariableScope) error
+-	List	variables.go:129	s	5a39ebae673b	List(args VariablesScopeArgs) ([]model.Variable, error)
+-	History	variables.go:143	s	77e8d533bfb5	History(args VariablesHistoryArgs) ([]model.VariableHistoryEntry, error)
+-	Reveal	variables.go:158	d	ee444152c897	Reveal(args VariablesRevealArgs) apivars.RevealResult; Reveal never errors; see apivars.Service.Reveal.
+-	RevealHistory	variables.go:171	s	cd14c20c7fdd	RevealHistory(args VariablesRevealHistoryArgs) apivars.RevealResult

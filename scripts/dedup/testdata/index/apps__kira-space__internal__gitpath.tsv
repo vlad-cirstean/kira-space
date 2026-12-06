@@ -1,0 +1,7 @@
+# dir apps/kira-space/internal/gitpath
+#f gitpath.go a117d05d8025
+#f gitpath_test.go eb31407f7e16
+-	NFC	gitpath.go:15	d	2e59ac94aaa6	NFC(p string) string; NFC returns p in form C, for absolute/directory paths only; unguarded (guard is slower).
+-	CleanNFC	gitpath.go:19	d	a20c8a10a9f4	CleanNFC(p string) string; CleanNFC is filepath.Clean composed with NFC, the form of every absolute path here; the two c
+-	TestNFC	gitpath_test.go:5	s	68d68bd20d8d	TestNFC(t *testing.T)
+-	TestCleanNFC	gitpath_test.go:86	s	c61e0afed576	TestCleanNFC(t *testing.T)

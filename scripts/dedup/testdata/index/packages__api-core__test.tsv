@@ -1,0 +1,22 @@
+# dir packages/api-core/test
+#f go-ts-api-parity.spec.ts c488521a7b62
+#f http-curl-detect.spec.ts e710bafcd7cf
+#f http-curl.spec.ts 6e24200c302c
+#f http-dynamic-fake.spec.ts fba166d1f6bb
+#f http-raw-generate-stored.spec.ts 3ea6e09e62c2
+#f http-raw-merge-headers.spec.ts b61b86e2c1e5
+#f http-raw-parse.spec.ts 9d78b64027b3
+#f http-substitution.spec.ts 7dce5d1e724f
+#f http-url.spec.ts ee92ca99ff4f
+-	stripGoLineComments	go-ts-api-parity.spec.ts:16	d	952be926bd99	stripGoLineComments(source: string): string; Strips Go `//` comments first, so a `}` or `name = N` in a comment cannot e
+-	findMapBodyEnd	go-ts-api-parity.spec.ts:27	d	df6e6bfb0cd2	findMapBodyEnd(source: string, bodyStart: number): number; Finds the map literal's closing `}`, counting depth and skipp
+-	extractGoStringSet	go-ts-api-parity.spec.ts:57	d	debba88166bc	extractGoStringSet(source: string, varName: string): Set<string>; Pulls every `"key": true` entry from a Go `map[string]
+-	extractGoStringMap	go-ts-api-parity.spec.ts:75	d	1976c3208ec4	extractGoStringMap(source: string, varName: string): Record<string, string>; The map[string]string sibling of extractGoS
+-	req	http-curl.spec.ts:92	s	cd15c92cf745	req(overrides: Partial<CurlRequest>): CurlRequest
+-	roundTrip	http-curl.spec.ts:318	s	3223b3ba460d	roundTrip(request: CurlRequest): ReturnType<typeof parseCurl>
+-	body	http-raw-generate-stored.spec.ts:5	s	9a84601cb640	body(overrides: Partial<HttpBodyWire>): HttpBodyWire
+-	h	http-raw-merge-headers.spec.ts:8	s	8c2597ef00d9	h(name: string, value: string, enabled = true, description = ''): HttpHeaderState
+-	parse	http-raw-merge-headers.spec.ts:14	s	64fc393187c7	parse(rows: HttpHeaderState[])
+-	names	http-raw-merge-headers.spec.ts:16	s	043b08558d67	names(rows: HttpHeaderState[])
+-	state	http-raw-parse.spec.ts:13	s	bc54e29a83da	state(overrides: Partial<HttpRequestTabState>): HttpRequestTabState
+-	assertOffsetsMatch	http-substitution.spec.ts:148	s	51beeda9efd6	assertOffsetsMatch(input: string): void

@@ -1,0 +1,6 @@
+# dir apps/kira-space/internal/adapters/awscfg
+#f config.go e6d70c13ac5c
+#f errors.go f0495984c333
+-	Resolve	config.go:24	d	53fee107ef97	Resolve(ctx context.Context, cfg model.ResolvedConnectionConfig, kindLabel string, log func(level, message string)) (Res
+-	mapConfigError	config.go:77	d	035f45920af5	mapConfigError(message string) *adapters.Error; mapConfigError maps a pre-connect failure (bad URI, missing region) that
+-	MapError	errors.go:25	d	e7a528b104a1	MapError(err error) *adapters.Error; MapError is the shared table; order: cancellation, auth, timeout, connect, E_QUERY

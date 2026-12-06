@@ -1,0 +1,45 @@
+# dir apps/kira-space/internal/gitclient/logsession
+#f session.go a8db9abb92a9
+#f session_test.go da0d937e32d7
+-	exhaustedLocked	session.go:86	d	35148f2e2b84	exhaustedLocked() bool; exhaustedLocked is what callers mean by "exhausted": the process drained and every produced reco
+-	Open	session.go:89	d	768a5b37f7b8	Open(deps Deps, opts Options) *Session; Open constructs a Session; nothing spawns until the first ReadPage.
+-	ReadPage	session.go:102	d	0aa5c7af7eae	ReadPage(ctx context.Context, sink func(porcelain.CommitRecord)) (Outcome, error); ReadPage reads up to one page of reco
+-	drainPendingLocked	session.go:145	d	bb65aee81e39	drainPendingLocked(sink func(porcelain.CommitRecord), pageSize int) int; drainPendingLocked delivers up to pageSize reco
+-	fillLocked	session.go:158	d	ea607c1fcb02	fillLocked(ctx context.Context, sink func(porcelain.CommitRecord), pageSize, appended int) (int, error); fillLocked is R
+-	consumeChunkLocked	session.go:183	d	f463388c43c1	consumeChunkLocked(chunk []byte, sink func(porcelain.CommitRecord), pageSize, appended int) (int, error); consumeChunkLo
+-	failLocked	session.go:207	d	66bd5cf28510	failLocked(err error) error; failLocked marks the session permanently failed: after a split or parse error the splitter
+-	finishEOFLocked	session.go:219	d	726c4bd90fc5	finishEOFLocked(ctx context.Context) error; finishEOFLocked is fillLocked's EOF tail: flush the splitter and grouper (le
+-	spawnOrResumeLocked	session.go:244	d	d6edde6a51ec	spawnOrResumeLocked(ctx context.Context) (stale bool, err error); spawnOrResumeLocked starts the walk or resumes a recla
+-	readChunkLocked	session.go:274	d	0c4659adae74	readChunkLocked(ctx context.Context) ([]byte, error); readChunkLocked reads one raw chunk off stdout; a cancelled ctx ki
+-	snapshot	session.go:296	s	5d73934102c1	snapshot(ctx context.Context) (map[string]string, error)
+-	Remaining	session.go:315	d	a006d53d66f6	Remaining(ctx context.Context) (int, error); Remaining is one `rev-list --count` over the rev set, cached for the Sessio
+-	countTotal	session.go:339	s	ee9c2c0b9d64	countTotal(ctx context.Context) (int, error)
+-	LoadedCount	session.go:357	s	1d17bbb9ca5a	LoadedCount() int
+-	Exhausted	session.go:363	s	3fec027033cb	Exhausted() bool
+-	Failed	session.go:371	d	3057be5979d3	Failed() bool; Failed reports a permanently failed Session, which gitsession/walk.go readPageLocked uses to tell from a
+-	armReclaimLocked	session.go:378	d	92462005fa13	armReclaimLocked(); armReclaimLocked arms the idle-reclaim timer unless IdleReclaim < 0.
+-	disarmReclaimLocked	session.go:392	s	428c78643907	disarmReclaimLocked()
+-	Close	session.go:400	d	5791ea7ce101	Close(); Close stops the session's process and reclaim timer; idempotent.
+-	passthroughRead	session_test.go:24	s	3e0dcaf78d25	passthroughRead(ctx context.Context, fn func(ctx context.Context) error) error
+-	Start	session_test.go:34	s	e82852140420	Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error)
+-	logSpawns	session_test.go:42	s	113b503d9ac1	logSpawns() int
+-	initRepoWithCommits	session_test.go:48	s	0f991c3c6fac	initRepoWithCommits(t *testing.T, n int) string
+-	TestSession_PageBoundary_NoRecordsDropped	session_test.go:74	s	d385ffd0e781	TestSession_PageBoundary_NoRecordsDropped(t *testing.T)
+-	TestSession_Exhaustion_FurtherReadIsNoOp	session_test.go:110	s	6c5cfe6408c0	TestSession_Exhaustion_FurtherReadIsNoOp(t *testing.T)
+-	TestSession_ReclaimAndSkipResume	session_test.go:134	s	6bba3f7b3d23	TestSession_ReclaimAndSkipResume(t *testing.T)
+-	TestSession_ExactMultiplePageIsExhaustedImmediately	session_test.go:181	d	ea6bc5e76ff0	TestSession_ExactMultiplePageIsExhaustedImmediately(t *testing.T); A page ending exactly at the last record reports Exha
+-	TestSession_StalenessGuard_RefsChangedBetweenPages	session_test.go:229	s	d46463cc6acf	TestSession_StalenessGuard_RefsChangedBetweenPages(t *testing.T)
+-	newBlockingProcess	session_test.go:274	s	4c641ee0ca1f	newBlockingProcess() *blockingProcess
+-	Stdout	session_test.go:278	s	3c7e2a709f51	Stdout() io.ReadCloser
+-	Stdin	session_test.go:279	s	c115a750fd02	Stdin() io.WriteCloser
+-	Wait	session_test.go:280	s	224d10369c1e	Wait() (gitclient.Result, error)
+-	Close	session_test.go:284	s	c8208ec7cd39	Close() error
+-	Stdout	session_test.go:294	s	f9c055b84214	Stdout() io.ReadCloser
+-	Stdin	session_test.go:295	s	811fc12c08de	Stdin() io.WriteCloser
+-	Wait	session_test.go:296	s	0fe640acde15	Wait() (gitclient.Result, error)
+-	Close	session_test.go:299	s	ee6bfaaaecf7	Close() error
+-	Start	session_test.go:305	s	da98ba97c718	Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error)
+-	Start	session_test.go:321	s	946020f650c5	Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error)
+-	logSpawns	session_test.go:330	s	1f32b59648b9	logSpawns() int
+-	TestSession_ParseErrorPermanentlyFailsSession	session_test.go:336	s	ace7ec798bc9	TestSession_ParseErrorPermanentlyFailsSession(t *testing.T)
+-	TestSession_CancellationMidPage_KillsChildAndReturnsPromptly	session_test.go:367	s	a9cc9f92c9f0	TestSession_CancellationMidPage_KillsChildAndReturnsPromptly(t *testing.T)

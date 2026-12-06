@@ -1,0 +1,4 @@
+# dir apps/kira-space/tests/ipc/kafka
+#f kafka.fixture.ts fab3f9f6fedb
+#f kafka.frontend.spec.ts 8409ece2636c
+-	nodePathByName	kafka.frontend.spec.ts:13	s	4a43c12c5187	nodePathByName(name: string, kind?: string): string

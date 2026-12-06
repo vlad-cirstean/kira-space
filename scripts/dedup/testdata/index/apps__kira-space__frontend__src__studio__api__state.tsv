@@ -1,0 +1,217 @@
+# dir apps/kira-space/frontend/src/studio/api/state
+#f apiConfig.ts 0b8d72875521
+#f apiFileQueries.ts e2354ea47f4d
+#f apiQueries.ts d46a90931d62
+#f apiVariablesDialog.ts 1928ee1a187a
+#f collectionKeys.ts 129a8b8afee5
+#f collectionSelection.ts ad1b5288d867
+#f collections.ts 631ab0143807
+#f curl.ts 481a7409220a
+#f dynamicValues.ts b3b5877df519
+#f history.ts cc270595703b
+#f matrixModel.ts fa20249abb60
+#f raw.ts c0b05fd332f5
+#f revealExpiry.ts 42270e2a747f
+#f saveRequestDialog.ts b3a20a6fa971
+#f tabClose.ts 7e79d9977f27
+#f variableCompletion.ts be12a62ed617
+#f variables.ts 53828db0759b
+#f variablesMatrix.ts 7b66ee3d3a0f
+fetch.config.api	useApiConfig	apiConfig.ts:8	F	3729c0982dc4	Binds the api-config view query options to useQuery on the shared client
+fetch.config.agent-access	useApiAgentAccess	apiConfig.ts:13	F	0699df5560a8	Binds the agent-access query options to useQuery on the shared client
+save.secret.api-config	useSetApiSecret	apiConfig.ts:17	F	c47c84d73305	Mutation that stores a secret value with no cache retention and writes the returned view to cache
+delete.secret.api-config	useDeleteApiSecret	apiConfig.ts:30	F	accb1c181799	Mutation that deletes a named secret and writes the returned config view to cache
+build.id.api-file-key	apiFileKey	apiFileQueries.ts:9	F	1cd66519857d	Query key for one api config file under the config key
+fetch.file.api-config	useApiFile	apiFileQueries.ts:12	F	01b222568ac2	Queries one collection or environment file text and hash; disabled while no file is named
+save.file.api-config	useSaveApiFile	apiFileQueries.ts:23	F	259923be90db	Mutation writing file text against a base hash; caches the detail and invalidates the config view
+patch.config.form-edits	useApiForm	apiFileQueries.ts:38	F	3d8b9fde1756	Returns a call that applies form edits to draft file text over the bridge and decodes it
+build.id.saved-request-key	apiSavedRequestKey	apiQueries.ts:30	F	bdae52abda26	Query key for one saved HTTP request by item id
+build.id.saved-grpc-key	apiSavedGrpcRequestKey	apiQueries.ts:33	F	acefe0cbe8df	Query key for one saved gRPC request by item id
+build.id.variables-key	apiVariablesKey	apiQueries.ts:39	F	d80430272575	Query key for one owner scope and id of variable rows
+build.query.collections-tree	apiCollectionsTreeQueryOptions	apiQueries.ts:50	F	1236daea3be4	Query options listing collections and items, kept while the app is open
+map-error.error-code.not-found-null	nullOnNotFound	apiQueries.ts:63	G	0770fee40d57	Returns null for an E_NOT_FOUND coded error and rethrows every other error
+build.query.saved-request	apiSavedRequestQueryOptions	apiQueries.ts:68	F	c06939da5b3d	Query options fetching and schema-parsing a saved HTTP request; not found caches null
+build.query.saved-grpc-request	apiSavedGrpcRequestQueryOptions	apiQueries.ts:83	F	c1f80a8b0350	Query options fetching and schema-parsing a saved gRPC request; not found caches null
+build.query.environments	apiEnvironmentsQueryOptions	apiQueries.ts:97	F	7a28ad90b96d	Query options listing environments, kept while the app is open
+build.query.api-config	apiConfigQueryOptions	apiQueries.ts:105	F	001b139d4ac9	Query options loading the api config view, kept while the app is open
+build.query.agent-access	apiAgentAccessQueryOptions	apiQueries.ts:113	F	98954ffd7bda	Query options loading environments shared with agents, kept while open
+build.query.variable-rows	apiVariablesQueryOptions	apiQueries.ts:121	F	acfe4c1b4778	Query options listing variable rows for one scope and owner
+load.tree.collections	loadCollectionsTree	apiQueries.ts:132	F	d1640d442a00	Cache-first imperative load of the collections tree
+load.list.environments	loadEnvironments	apiQueries.ts:136	F	41059c976b3e	Cache-first imperative load of the environment list
+load.list.variable-rows	loadVariableRows	apiQueries.ts:144	F	b05ab629a899	Cache-first load of variable rows; empty owner id resolves to an empty list without a fetch
+load.http-request.saved	loadSavedRequest	apiQueries.ts:149	F	a34b5acae297	Cache-first imperative load of one saved HTTP request, null when orphaned
+load.record.saved-grpc-request	loadSavedGrpcRequest	apiQueries.ts:153	F	ae5b31838989	Cache-first imperative load of one saved gRPC request, null when orphaned
+invalidate.cache.in-flight-safe	refreshApiQuery	apiQueries.ts:159	G	f20941d8beda	Invalidates one exact query key, then again after an already in-flight fetch settles
+delete.cache.orphaned-items	reconcileTree	apiQueries.ts:178	F	4e2aba6c483b	Nulls saved-request caches and evicts history and variables queries whose item or collection left the tree
+delete.cache.gone-environments	reconcileEnvironments	apiQueries.ts:212	F	6444f6218c55	Evicts environment variables queries whose environment left the list
+dispatch.ipc-event.api-data-change	handleApiDataChange	apiQueries.ts:228	F	e9a9d7c36ad5	Routes one api data-change kind to the matching query refreshes and reconcilers
+subscribe.ipc-event.api-data-changed	initApiDataSync	apiQueries.ts:263	F	6fb260477af5	Re-subscribes to api data-change broadcasts and handles each change, logging failures
+fetch.list.variable-rows	useVariableRows	apiQueries.ts:273	F	aaf224e97d4b	Reactive variable rows query for one scope; disabled for an empty owner id
+fetch.http-request.saved	useSavedRequest	apiQueries.ts:283	F	ec92380224e4	Reactive saved HTTP request query, disabled without an item id
+fetch.record.saved-grpc-request	useSavedGrpcRequest	apiQueries.ts:294	F	3bdce52e3f72	Reactive saved gRPC request query, disabled without an item id
+fetch.table-data.variable-matrix	useVariableMatrix	apiQueries.ts:308	F	f186edbb2439	Runs one variables query per owner and exposes collection rows and rows per environment
+invalidate.cache.edited-variables	applyEditedView	apiQueries.ts:339	F	3837e2c3499c	Caches the returned config view and refreshes each edited owner plus agent access
+save.config.variable-edits	editVariables	apiQueries.ts:354	F	0003e605dfa8	Sends variable edits in one bridge call outside a mutation cache and refreshes what they touched
+save.secret.unlock-variables	unlockVariables	apiQueries.ts:359	F	2525d89f5251	Runs the unlock through the reveal gate and refreshes touched queries only when it ran
+toggle.dialog.api-variables	useApiVariablesDialogStore	apiVariablesDialog.ts:6	F	d1c5f7bc081b	Store holding the file and section the variables dialog edits, null file when closed
+open.dialog.api-variables	open	apiVariablesDialog.ts:11	F	a82360ac92d4	Sets the edited file and the section the dialog opens on
+close.dialog.api-variables	close	apiVariablesDialog.ts:16	F	33d07a0c799f	Clears the edited file so the variables dialog closes
+build.id.collection-row-key	collectionKey	collectionKeys.ts:2	F	9aab535b4bdd	Prefixes a collection id with its tree id-space marker
+build.id.item-row-key	itemKey	collectionKeys.ts:6	F	34aaddf0ad59	Prefixes an item id with its tree id-space marker
+select.selection.multi-key	useCollectionSelectionStore	collectionSelection.ts:6	G	c0bf4ea51710	Multi-select over string keys with focus, shift anchor, ranges, select-all and pruning
+match.selection.is-selected	isSelected	collectionSelection.ts:14	G	9ef62c13e427	True when the key is in the current selection set
+select.selection.only	selectOnly	collectionSelection.ts:18	G	15b0c2c4b17a	Replaces the selection with one key and moves focus and anchor to it
+toggle.selection.key	toggle	collectionSelection.ts:24	G	2194a236de47	Adds or removes one key; on removal of the focus, focus moves to the last remaining key
+select.selection.shift-range	extendTo	collectionSelection.ts:38	G	f44f420a9d9a	Selects the range from anchor to key in the given order, optionally keeping prior keys
+select.selection.all	selectAll	collectionSelection.ts:52	G	6efd198be822	Selects every key in order, keeping focus if still selected, else the first key
+select.selection.many	selectMany	collectionSelection.ts:59	G	8b68a89c9bf8	Replaces the selection with a key list and sets focus and anchor to one key
+select.selection.collapse-to-focus	collapseToFocus	collectionSelection.ts:66	G	b64dbebaf5c9	Reduces the selection to the focused key alone
+delete.selection.gone-keys	drop	collectionSelection.ts:71	G	5ae53d0fa0e0	Removes gone keys from the selection and repairs anchor and focus
+match.string.name-or-url	rowMatches	collections.ts:72	G	8bb87e28f5db	True when a non-empty query matches the name or the url text
+load.tree-view.collections	useCollectionsStore	collections.ts:94	F	9d200b54ad89	Store owning the collections tree rows, search, expansion and every tree mutation
+close.error.collections	dismissError	collections.ts:120	F	3dfd1054aee0	Resets the tree mutation error surface
+invalidate.cache.collections-tree	afterTreeListChange	collections.ts:143	F	8214ad5a9018	Refreshes the collections tree query, then evicts caches of gone rows
+list.tree.children-of	childrenOf	collections.ts:166	F	f7155b9b24a3	Returns the pre-sorted child items of a collection and parent from the bucket index
+search.tree.subtree-match	subtreeMatches	collections.ts:180	F	ca2a0e5969c4	True when an item or any descendant matches the search query
+toggle.tree-view.row-expanded	toggleRow	collections.ts:243	F	6a43772a0c5b	Flips a row with children between expanded and collapsed
+toggle.tree-view.expand-row	expandRow	collections.ts:249	F	f7385e86c919	Marks a row with children expanded
+toggle.tree-view.collapse-row	collapseRow	collections.ts:253	F	ed444d79a0b9	Removes a row from the expanded set
+toggle.tree-view.expand-ancestors	revealItem	collections.ts:261	F	7a9551125b27	Expands a collection and every ancestor of an item from cached tree data
+save.record.new-collection	createCollection	collections.ts:286	F	53cd62e762a7	Creates a collection with the default name and selects its row
+save.record.new-item	createItem	collections.ts:315	F	6b2fa4ae68ba	Creates a folder or request with a default name, reveals and selects it
+save.record.new-grpc-item	createGrpcItem	collections.ts:341	F	0acaf0027547	Creates a gRPC request item with a default name, reveals and selects it
+select.tree-view.begin-rename	beginRename	collections.ts:349	F	f2649988feeb	Selects a row and marks it as being renamed inline
+close.field.rename	cancelRename	collections.ts:354	F	9d061d92639a	Clears the inline rename target
+save.record.rename-row	renameRow	collections.ts:369	F	7d70a47ccefe	Renames a collection or item through the mutation and re-lists the tree
+patch.tree.move-rows	moveRows	collections.ts:391	F	2c5b8adb2ede	Moves items to a placement, remaps bound tabs to new ids, reveals and reselects them
+patch.list.reorder-collections	reorderCollections	collections.ts:410	F	90ae726d24b2	Persists a new collection order through the mutation
+patch.tree.move-to-collection	moveRowsToCollection	collections.ts:414	F	c1e958e21829	Moves rows to the top level of a collection
+patch.tree.move-new-collection	moveRowsToNewCollection	collections.ts:424	F	74b467834cc6	Creates a collection, moves rows into it and starts renaming it
+list.id.subtree-items	subtreeItemIds	collections.ts:439	F	e2fbb6784858	Collects every item id a row delete removes, walking folder children from cache
+build.set.delete-plan	planDelete	collections.ts:470	F	0febc2ea0851	Reduces rows to topmost ones and gathers every item id their delete removes
+delete.record.tree-rows	deleteRows	collections.ts:480	F	7e4265e03204	Deletes topmost collections and items, then marks their saved requests orphaned in cache
+copy.record.tree-row	duplicateRow	collections.ts:497	F	9025c07f4175	Creates a copy-named folder or request copy from its saved request and re-lists
+open.tab-strip.request-row	openRequestRow	collections.ts:535	F	a8ff44355cb9	Loads a row saved request, or a default when gone, and opens its HTTP or gRPC tab
+save.http-request.save-dialog	submitSaveDialog	collections.ts:551	F	8a11124f22ac	Creates the saved row from the dialog payload, adopts history, binds the tab, closes dialog
+save.http-request.guarded	saveRequest	collections.ts:612	F	0ab658eed101	Writes a saved HTTP request with an overwrite guard and moves the dirty-compare cache
+save.record.grpc-request-guarded	saveGrpcRequest	collections.ts:640	F	57e1e3a4689a	Writes a saved gRPC request with an overwrite guard and moves the dirty-compare cache
+read.file.postman-import	importPostman	collections.ts:670	F	16b30c36b9fd	Picks Postman files, imports them, stores the report, selects the first collection, re-lists
+close.status-line.import-report	dismissReport	collections.ts:713	F	76d9d90cda93	Clears the import report
+close.status-line.export-warning	dismissExportWarning	collections.ts:717	F	e8dd50e38bcc	Clears the export warning text
+write.file.postman-export	exportCollection	collections.ts:727	F	77184add178a	Saves a collection as Postman JSON and notes stripped secrets and skipped gRPC items
+search.record.item-by-id	itemRecord	collections.ts:759	F	d9624a3a25b5	Finds a tree item by id
+resolve.id.collection-for-tab	collectionIdFor	collections.ts:764	F	4ad66ee59ef3	Returns the collection of a tab bound item, or empty for a scratch tab
+search.record.collection-by-id	collectionRecord	collections.ts:769	F	9bb1b1bf0165	Finds a collection summary by id
+format.path.folder-labels	folderPaths	collections.ts:774	F	e60a85962e6d	Lists a collection folders in tree order with slash-joined ancestor labels
+format.path.folder-walk	walk	collections.ts:776	F	34eb722db813	Recursively pushes each child folder with its prefixed label, depth first
+format.i18n-text.body-summary	bodySummary	curl.ts:26	F	cc2f4d5f1a78	Maps a parsed body mode to its translated summary label, null for none
+format.url.host-path	urlSummary	curl.ts:49	F	02a879aae0a1	Shows host plus path of a URL, the raw text when unparseable, a label when empty
+format.string.curl-summary	summarizeParsed	curl.ts:60	F	3f37c8e10025	Joins method, url, header count and body summary into a one-line preview
+parse.command-line.curl-import	useImportCurlStore	curl.ts:78	F	fa8fbe45abd6	Store for the import-from-curl dialog: open flag, live preview and submit
+open.dialog.import-curl	openImportCurlDialog	curl.ts:81	F	7d991538de01	Sets the import-curl dialog open
+close.dialog.import-curl	closeImportCurlDialog	curl.ts:85	F	a0b52e9fe82d	Sets the import-curl dialog closed
+parse.command-line.curl-preview	previewCurl	curl.ts:93	F	ef67208fa873	Parses pasted curl text into summary, warnings or error; empty text yields nothing
+parse.command-line.curl-new-tab	submitImportCurl	curl.ts:104	F	55d8449cccf0	Parses curl text into a fresh HTTP request tab and closes the dialog; false on parse error
+patch.http-request.from-curl	applyCurlToTab	curl.ts:126	F	b4e76dff5f43	Parses curl text and patches it into the given tab; false on parse error
+build.command-line.copy-as-curl	useCopyAsCurlStore	curl.ts:154	F	17deb1b315fc	Store for copy-as-curl: masked command, gated secret reveal with expiry, clipboard copy
+delete.secret.revealed-curl-values	dropRevealed	curl.ts:174	F	fe20fd002cf1	Deletes every revealed secret value of the dialog and cancels their expiry timers
+filter.secret.re-mask-command	hideSecretValues	curl.ts:182	F	3b2b1560b8e4	Supersedes pending reveals and drops dialog and shared revealed values to re-mask
+open.dialog.copy-as-curl	openCopyAsCurlDialog	curl.ts:188	F	720f21c21fe2	Opens the dialog with a frozen resolution and deferred secret names, dropping old reveals
+close.dialog.copy-as-curl	closeCopyAsCurlDialog	curl.ts:208	F	7a6e5c414f34	Closes the dialog and drops its and the shared revealed secret values
+build.command-line.curl	currentCurlCommand	curl.ts:223	F	8e6f98da5894	Renders the curl command, filling revealed secrets into the resolved request
+search.id.secret-variable	findSecretVariableId	curl.ts:241	F	0d86d5ca6883	Finds a secret variable id by name, environment rows before collection rows
+read.secret.deferred-reveal	revealSecretValues	curl.ts:258	F	70624914e37a	Reveals each deferred secret through the gate, stopping when the dialog is superseded
+copy.clipboard.curl-command	copyCurlCommand	curl.ts:287	F	b1b12e21b779	Copies the current curl command, reporting a failure into the dialog error
+toggle.dialog.dynamic-values	useDynamicValuesStore	dynamicValues.ts:9	F	3bd508db2baa	Store holding the open flag of the dynamic-values reference dialog
+open.dialog.dynamic-values	openDynamicValuesDialog	dynamicValues.ts:12	F	7d991538de01	Sets the dynamic-values dialog open
+close.dialog.dynamic-values	closeDynamicValuesDialog	dynamicValues.ts:16	F	a0b52e9fe82d	Sets the dynamic-values dialog closed
+format.error.message-text	message	history.ts:33	G	ef1fbcdccc06	Turns an unknown thrown value into display text via errorText
+build.cache.response-history	createHistoryQueries	history.ts:37	F	84b6587488ac	Builds response-history list and snapshot queries plus per-tab view and delete actions
+build.id.history-list-key	listKey	history.ts:46	F	d630f52017fc	History list key scoped by item id, or by tab id for an unbound tab
+build.query.history-list	listOptions	history.ts:49	F	901a7b59e50a	Query options listing history entries for an item or tab, kept while open
+build.id.history-snapshot-key	snapshotKey	history.ts:57	F	ab4dbd0eab73	Query key for one stored history snapshot
+build.query.history-snapshot	snapshotOptions	history.ts:60	F	2abdad3fcaf9	Query options fetching one stored history snapshot
+resolve.id.tab-history-key	listKeyFor	history.ts:67	F	2f0d48babee7	History list key for an open tab, null once the tab is closed
+build.record.tab-history-ui	ensure	history.ts:72	F	75fb52e57754	Lazily creates and returns the reactive per-tab history UI state
+fetch.list.history	useHistoryList	history.ts:93	F	34cc8190955e	History list query enabled only while the History pane shows, prefetched on change
+fetch.snapshot.history-viewing	useHistoryViewing	history.ts:113	F	3f58c0176d17	Loads the snapshot of the entry a tab views; null until loaded
+select.record.history-entry	view	history.ts:128	F	77970826dc3c	Marks one history entry as viewed for an open tab and clears its action error
+close.snapshot.back-to-latest	backToLatest	history.ts:136	F	25de0f72a0d4	Stops viewing a stored history entry for the tab
+invalidate.cache.history-list	noteRecorded	history.ts:145	F	2463b972b6fa	Clears the viewed entry after a send and refreshes the tab history list
+delete.record.history-entry	del	history.ts:152	F	0d22751c8bfe	Deletes one history entry, evicts its snapshot and refreshes the list; errors go to tab UI
+delete.list.history-all	clearAll	history.ts:169	F	60b056afbea5	Clears a tab history, evicts every listed snapshot and refreshes; errors go to tab UI
+build.table-data.variable-matrix	useMatrixModel	matrixModel.ts:26	F	afa467f45fe9	Derives the variables matrix: owners, names, per-cell variables, locks, sharing, missing count
+build.map.owner-name-index	index	matrixModel.ts:89	F	088fff4c3603	Indexes one owner variables by name, first row winning, into the owner map
+resolve.record.owner-variable	variableOf	matrixModel.ts:99	F	c6a15cc8b410	Looks up the variable of a name in one owner column
+filter.list.name-holders	holders	matrixModel.ts:112	F	eaf76e8977c7	Owners whose file holds the given variable name
+classify.enum.row-lock	lockOf	matrixModel.ts:116	F	ef4a6407c3f4	Classifies a name as secret in none, all or a mix of its holders
+search.string.variable-description	descriptionOf	matrixModel.ts:122	F	66028d268fce	First non-empty description of a name, environments before the default
+match.set.agent-shared-variable	isShared	matrixModel.ts:137	F	81783cec57f2	True when an environment shares the variable name with agents
+search.record.overridden-everywhere	overriddenEverywhere	matrixModel.ts:142	F	287d0cdd3587	True when a default exists and every environment holds its own value for the name
+parse.http-request.raw-editor	useEditRawStore	raw.ts:27	F	63761b795123	Store for the raw request editor dialog: open state, preview and apply
+open.dialog.edit-raw	openEditRawDialog	raw.ts:36	F	ff5c62ba7b94	Opens the raw editor for a tab with its text, body mode and url
+close.dialog.edit-raw	closeEditRawDialog	raw.ts:49	F	a0b52e9fe82d	Sets the raw editor dialog closed
+parse.http-request.raw-preview	previewRaw	raw.ts:57	F	bf612fe171fb	Parses raw request text into error, warnings and a body mode change notice
+patch.http-request.raw-edit	applyEditRaw	raw.ts:73	F	517f2ca2df9b	Parses raw text and patches the tab, merging headers to keep hidden rows
+schedule.timer.reveal-expiry	createRevealExpiry	revealExpiry.ts:11	F	ab4e7076271a	Per-key timers that delete a revealed map entry after the reveal grace period
+delete.timer.by-key	clear	revealExpiry.ts:14	G	20cfe21c1d4c	Stops and forgets the timer of one key
+schedule.timer.reveal-grace	schedule	revealExpiry.ts:19	F	3eb76556f882	Re-arms a key timer that deletes the map entry after the reveal grace
+delete.timer.all-keys	clearAll	revealExpiry.ts:33	G	484edc6b477b	Stops and forgets every pending timer
+toggle.dialog.save-request	useSaveRequestDialogStore	saveRequestDialog.ts:20	F	9722b7b42a40	Store for the Save as dialog: tab, suggested name, payload and a close waiter
+open.dialog.save-request	openSaveDialog	saveRequestDialog.ts:32	F	1a4b1db54ebd	Opens Save as for an HTTP request, settling any pending waiter as dismissed
+open.dialog.save-grpc-request	openSaveGrpcDialog	saveRequestDialog.ts:42	F	3627b6fca003	Opens Save as for a gRPC request, settling any pending waiter as dismissed
+close.dialog.save-request	closeSaveDialog	saveRequestDialog.ts:56	F	5ebe422bfa93	Closes the dialog, clears payload and tab, settles the waiter with the saved flag
+wait.dialog.close-result	waitForClose	saveRequestDialog.ts:65	G	a768ffebfb1c	Returns a promise settled by the next close; a newer wait settles the older one false
+guard.tab-strip.api-close	useApiTabCloseStore	tabClose.ts:39	F	b665fe1b2625	Store guarding API tab close: dirty state per tab and Save, Discard or Cancel flow
+patch.map.seen-saved	publishSeen	tabClose.ts:43	F	cbc68fddde62	Records the saved request a tab view last synced with
+delete.map.by-key	forgetSeen	tabClose.ts:47	G	1f31d1b7afdd	Deletes one key from the reactive map
+search.tab-strip.request-tab	find	tabClose.ts:51	F	f50edd613127	Finds an open tab by id narrowed to an HTTP or gRPC request tab
+classify.enum.http-close-state	httpCloseState	tabClose.ts:56	F	df1324be9e3e	Classifies an HTTP tab as clean, dirty or unknown against its cached saved row or blank
+classify.enum.grpc-close-state	grpcCloseState	tabClose.ts:71	F	7b604e9efec1	Classifies a gRPC tab as clean, dirty or unknown against its cached saved row or blank
+classify.enum.close-state	closeState	tabClose.ts:86	F	b4fe10d5b110	Close state of a tab; missing or incognito tabs are clean
+confirm.dialog.unsaved-tab-close	confirmClose	tabClose.ts:93	F	1c4e1e8397bc	Loads unknown rows, asks Save, Discard or Cancel, then saves guarded or opens Save as
+publish.record.seen-saved	usePublishSeenSaved	tabClose.ts:162	F	1fe6caeb75ef	Publishes a view last-synced saved request into the close store and forgets it on dispose
+classify.enum.reference-css-class	classFor	variableCompletion.ts:30	F	d57fb48999e1	Maps a reference kind to its editor CSS class, uncatalogued dynamic as unknown
+format.i18n-text.bad-transform	badTransformMessage	variableCompletion.ts:45	F	6c57519c0f02	Names the first pipe segment that is not a transform in a translated hint
+classify.enum.variable-scope	scopeOf	variableCompletion.ts:59	F	0cba4197b738	Environment when the name is in environment rows, else collection
+match.template.after-pipe	isAfterPipe	variableCompletion.ts:88	G	a1fa2d1751af	True when a pipe follows the last unclosed double-brace open before the caret
+build.editor.variable-support	variableSupport	variableCompletion.ts:95	F	656254bf1b46	Builds highlight, hover and completion lookups over merged variable rows
+render.template.reference-highlights	rangeHighlights	variableCompletion.ts:101	F	55c74cd9eee0	Maps each reference span of a document to a range with its CSS class
+format.tooltip.variable-hover	hoverInfo	variableCompletion.ts:111	F	fa6543a70f1a	Builds hover value and caption lines for the reference under an offset by its kind
+format.tooltip.hover-lines	hoverAt	variableCompletion.ts:171	F	798a5cff6812	Flattens hover info into lines with the value first
+select.list.completion-candidates	candidates	variableCompletion.ts:212	F	ac16d2692f48	Transform names after a pipe, else variable and fake names
+wrap.tooltip.hover-source	variableHoverSource	variableCompletion.ts:229	G	23bef9acb9ef	Adapts an offset hover lookup to a point-range hover source
+convert.enum.completion-icon-kind	completionType	variableCompletion.ts:242	G	333ea5ad511e	Maps a completion icon name to variable or method kind, undefined otherwise
+wrap.editor.completion-source	variableCompletionSource	variableCompletion.ts:255	G	be1a7e2aafbf	Adapts a candidates lookup to an editor completion source inside a template token
+load.list.environments-store	useVariablesStore	variables.ts:34	F	efde5bac37b8	Store for environments: list, active selection, per-tab incognito pick and CRUD
+close.error.environments	dismissError	variables.ts:39	F	3dfd1054aee0	Resets the environment CRUD error surface
+invalidate.cache.environments-list	afterEnvironmentsListChange	variables.ts:72	F	a6215f53c455	Refreshes the environments query, then evicts variables of gone environments
+save.setting.active-environment	setActiveEnvironment	variables.ts:86	F	171738bf341e	Persists the app-wide active environment through the mutation
+resolve.id.environment-for-tab	environmentIdForTab	variables.ts:94	F	6983e58aa4d1	Incognito tab pick when set, else the app-wide active environment id
+resolve.color.environment-for-tab	environmentColorForTab	variables.ts:101	F	692323c68aea	Colour of the tab environment: incognito pick when set, else active
+select.setting.environment-for-tab	selectEnvironmentForTab	variables.ts:109	F	ff1eabe9aeb4	Keeps an incognito tab pick in memory, otherwise sets the active environment
+save.record.new-environment	createEnvironment	variables.ts:142	F	0a3121ae6f77	Creates an environment with name, description and colour; returns it
+patch.list.reorder-environments	reorderEnvironments	variables.ts:163	F	8f1a2171165e	Persists a new environment order
+delete.file.environment	deleteEnvironment	variables.ts:180	F	6cf69bb951c1	Deletes an environment and its file through the mutation
+copy.record.environment	duplicateEnvironment	variables.ts:196	F	f34da31efd83	Duplicates an environment as an inactive copy and returns it
+open.tab-strip.variables	openEnvironments	variables.ts:206	F	f83eeeaeb175	Opens or focuses the Variables tab, optionally on a collection
+build.map.first-wins-name	firstWinsByName	variables.ts:246	F	e75ea0a3db77	Maps variable rows by name to value and secret flag, the first row per name winning
+merge.map.variable-scopes	mergeVariableRows	variables.ts:255	F	3f1ade884694	Merges collection then environment variables and splits plain values from secret names
+resolve.id.tab-owners	apiIdsForTab	variables.ts:273	F	64748f0f863a	Loads tree and environments, then resolves a tab collection and environment ids
+load.map.variables-for-send	variablesForSend	variables.ts:290	F	c06e4a6266d3	Loads both scopes of variable rows for a tab and merges them for a send
+read.secret.variable-reveal	useVariableSetStore	variables.ts:307	F	c206139979a0	Store for gated secret reveal, revealed values with expiry and the history popover
+patch.error.variable-set	setVariableSetError	variables.ts:316	F	1621bede841a	Sets the variable set error message
+delete.secret.revealed-values	clearRevealed	variables.ts:336	F	10216b716317	Drops every revealed variable plaintext and cancels their expiry timers
+delete.secret.revealed-one	forgetRevealed	variables.ts:341	F	90c2e378e766	Drops one revealed variable plaintext and its expiry timer
+read.secret.gated-reveal	revealVariable	variables.ts:350	F	a3ed0750a761	Reveals a variable through the gate, storing the plaintext with grace expiry
+delete.secret.revealed-history	clearRevealedHistory	variables.ts:383	F	b212f2d3f943	Drops every revealed history plaintext and cancels their expiry timers
+open.popover.variable-history	openHistoryMenu	variables.ts:393	F	b837fbb50063	Opens the history popover and loads entries, ignoring stale results
+close.popover.variable-history	closeHistoryMenu	variables.ts:409	F	7c3ad5b292fe	Closes the history popover and drops its entries and revealed values
+read.secret.history-reveal	revealHistoryEntry	variables.ts:417	F	4e584e4de34c	Reveals a history entry through the gate, storing it with grace expiry
+build.id.nul-joined-key	cellKey	variablesMatrix.ts:8	G	e88041de5777	Joins two strings with a NUL separator into one map key
+save.config.variables-matrix	useVariablesMatrixStore	variablesMatrix.ts:13	F	fe9f29fe0ac7	Store for Variables tab UI state with edit and unlock actions on an error surface
+save.config.matrix-edit	edit	variablesMatrix.ts:27	F	79da4cab6e12	Runs variable edits as a task, handing the edits over once so the store keeps no secret
+confirm.secret.unlock	unlock	variablesMatrix.ts:42	F	cf1908271cc4	Asks to confirm, then unlocks through the reveal gate; true only when it ran done
+focus.field.start-editing	startEditing	variablesMatrix.ts:54	F	0bba20b8fe8b	Marks one matrix cell as being edited
+focus.field.stop-editing	stopEditing	variablesMatrix.ts:58	F	7ccd484e99c1	Clears the edited matrix cell
+patch.setting.focus-collection	focusCollection	variablesMatrix.ts:63	F	c504707cbd03	Points the default column at a collection

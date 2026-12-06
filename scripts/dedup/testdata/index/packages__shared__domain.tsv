@@ -1,0 +1,169 @@
+# dir packages/shared/domain
+#f agent.ts 2cd751cf884f
+#f apiConfig.ts fbf13990d546
+#f approvals.ts 9f6b6369c6d0
+#f base64.ts 4178227efa81
+#f collections.ts 92fdc944a162
+#f color.ts a563b35f53f5
+#f connection.ts 3523a48ae694
+#f connectionConfig.ts 68ce622e3ae8
+#f console.ts b821b0ab839c
+#f datagrip.ts 6cc702252ba6
+#f dbmcp.ts 703553cdf4c8
+#f definition.ts 0d0fbb2d8bcc
+#f editor.ts d7ffc3eb6d58
+#f errorCodes.ts a4a8de29c541
+#f git.ts 9db77322b400
+#f grpc.ts 965f2cb7106c
+#f grpcHistory.ts 942dc3b36248
+#f http.ts 08ed39c6b98d
+#f kept.ts 810c0f5a5f44
+#f layout.ts 92e5a1b1bd07
+#f llmPrompts.ts a0596870cc56
+#f mask.ts 5b8f0dbca5d3
+#f maskReview.ts 9af51361ba7d
+#f mobile.ts 6f5149be6d6b
+#f mode.ts 949a62a09319
+#f moduleShortcuts.ts eb063c14d0fc
+#f mutations.ts 2af2924af7d3
+#f objectStore.ts 0f3d763d8247
+#f ops.ts 243e3c69af07
+#f path.ts b92782ee8d9d
+#f prompts.ts 5aecff945b7f
+#f proof.ts 1bef26cc18dc
+#f queries.ts 8895b94d6ab9
+#f repo.ts 72a0f9a1fd8a
+#f responseHistory.ts 6948fbaf76b6
+#f runOutcome.ts 716280830dfa
+#f schema.ts a6a04d3aa84d
+#f scriptRuns.ts 26adcb1e7300
+#f scripts.ts f6756005b479
+#f secrets.ts 13ed96ae1229
+#f sessionRestore.ts 65a2b02e0e0b
+#f settings.ts a23e88523457
+#f shortcuts.ts 8ae5e0060822
+#f sqlKeywords.ts 76d7d31cae1f
+#f sqlLex.ts 8e1eed118455
+#f sqlLint.ts 2e5c5e2c35e3
+#f sqlSplit.ts b90258fa90af
+#f sqlTokens.ts f2b5f7d46fea
+#f streamFilter.ts 50dce3770f58
+#f tabs.ts 1937f0d9da97
+#f tree.ts fb96a6559ab7
+#f treeFilter.ts 5df17cb6fa04
+#f uri.ts 18d52a2d76d7
+#f variables.ts 27d51416a1e2
+-	base64ToBytes	base64.ts:2	d	b19e6a780995	base64ToBytes(b64: string): Uint8Array; Decodes standard base64 to raw bytes; throws (like `atob`) on invalid input.
+-	defaultHttpSavedRequest	collections.ts:36	d	800b0e1229ba	defaultHttpSavedRequest(): HttpSavedRequest; An empty saved request — what a brand-new collection row starts as.
+-	defaultGrpcSavedRequest	collections.ts:56	d	24afd61994f0	defaultGrpcSavedRequest(): GrpcSavedRequest; An empty saved gRPC request — what a brand-new collection row starts as.
+-	postgres	connection.ts:33	s	aa8b0c47e878	postgres()
+-	mariadb	connection.ts:36	s	03ed98777593	mariadb()
+-	mysql	connection.ts:39	s	1d925ac39a6c	mysql()
+-	clickhouse	connection.ts:42	s	cd4728e64f21	clickhouse()
+-	mongodb	connection.ts:45	s	986d723327f5	mongodb()
+-	redis	connection.ts:48	s	bf77a35abb28	redis()
+-	kafka	connection.ts:51	s	c4e29ca12a3d	kafka()
+-	sqlite	connection.ts:54	s	6f875143df9c	sqlite()
+-	explainThresholdOf	connection.ts:66	s	d0c7f4b95307	explainThresholdOf(rows: number | undefined, appDefault: number): number
+-	hasWriteConsole	dbmcp.ts:57	s	4f24fdaf5dcf	hasWriteConsole(kind: string): boolean
+-	enforcementOf	dbmcp.ts:61	s	0c36b1febaad	enforcementOf(kind: string): DbMcpEnforcement
+-	statementTimeoutEnforcementOf	dbmcp.ts:69	d	50822475c2c3	statementTimeoutEnforcementOf(kind: string): Record<DbMcpMode, DbMcpEnforcement>; Mirror of internal/dbmcp/timeout.go ti
+-	all	dbmcp.ts:70	s	227e9297337d	all(e: DbMcpEnforcement): Record<DbMcpMode, DbMcpEnforcement>
+-	expensiveQueryCheckOf	dbmcp.ts:96	d	d1f1ce82e1d2	expensiveQueryCheckOf(kind: string, autoExplain: boolean): ExpensiveQueryCheck; Mirror of internal/dbmcp/expensive.go ex
+-	accessSummaryOf	dbmcp.ts:109	s	ade7100f027f	accessSummaryOf(c: DbMcpAccessInput): string
+-	definitionText	definition.ts:66	d	6223c4de4d9c	definitionText(def: ObjectDefinition): string; The Source pane's document: ';'-joined for 'sql', '\n\n' for 'json'.
+-	isRetryable	errorCodes.ts:64	d	2aa753a6a3f8	isRetryable(code: string | undefined): boolean; Whether a failed load offers Retry.
+-	grpcCodeClass	grpc.ts:97	d	c85ee804e614	grpcCodeClass(code: number): 'info' | 'ok' | 'warn' | 'error'; Status chip colour: OK 'ok', a few retry codes 'warn', th
+-	grpcCodeHint	grpc.ts:124	d	64d2fe8dce2d	grpcCodeHint(code: number): string; A per-code sentence, generic for a code outside the table.
+-	defaultGrpcRequestTabState	grpc.ts:173	s	c1f3a96e58f1	defaultGrpcRequestTabState(): GrpcRequestTabState
+-	grpcRequestTitle	grpc.ts:178	d	e9b44894c333	grpcRequestTitle(state: { name: string; service: string; method: string; target: string; }): string; The saved name, els
+-	grpcStreamingLabel	grpc.ts:194	s	5a396545b08d	grpcStreamingLabel(kind: GrpcStreamingKind): string
+-	defaultHttpRequestTabState	http.ts:249	s	cd4e62527a0f	defaultHttpRequestTabState(): HttpRequestTabState
+-	statusHint	http.ts:280	s	282301e2946b	statusHint(status: number): string
+-	statusClass	http.ts:291	s	29275500ed32	statusClass(status: number): 'info' | 'ok' | 'warn' | 'error'
+-	httpMethodToken	http.ts:320	s	07f752224cc3	httpMethodToken(method: string): MethodToken
+-	list	llmPrompts.ts:5	d	e40bba047afb	list(item: T); Wire types of internal/llmprompts.Bound: Go nil slices marshal to null, so every list tolerates it.
+-	graphemeCount	mask.ts:49	d	1ee3a630d888	graphemeCount(s: string): number; Counts grapheme clusters without materializing an array.
+-	firstGraphemeAndCount	mask.ts:57	d	7474d444f1ad	firstGraphemeAndCount(s: string): { first: string; count: number }; First grapheme (empty for empty s) and total count i
+-	maskWord	mask.ts:69	d	8db4d71c114d	maskWord(word: string, keepHint: boolean): string; First grapheme plus bullets when keepHint, else all bullets of the sa
+-	maskName	mask.ts:85	d	9217ad8b8938	maskName(value: string, keepHint: boolean): string; Keeps each word's first grapheme (when keepHint) plus its length.
+-	maskEmail	mask.ts:93	d	d2ae11cf9f81	maskEmail(value: string, keepHint: boolean): string; Keeps the domain (in full when keepHint) and the local part's first
+-	lengthBucket	mask.ts:111	s	7517c69ef05a	lengthBucket(n: number): string
+-	boundedGraphemeCount	mask.ts:125	d	6017978c2cc4	boundedGraphemeCount(s: string, limit: number): number; Like graphemeCount but stops at limit (lengthBucket treats n >=
+-	maskText	mask.ts:136	d	34f907fe2b40	maskText(value: string): string; Keeps only a bucketed length: no first character, no exact length.
+-	decadeExponent	mask.ts:151	d	cfa1476e2ec6	decadeExponent(absStr: string, absVal: number): number; Counts digits of a plain decimal: Math.log10 of an exact power o
+-	pow10String	mask.ts:174	d	0dd799b73645	pow10String(k: number): string; Exact 10^k as a decimal string; Math.pow cannot represent most negative powers of ten.
+-	decadeRange	mask.ts:180	d	f5fa3e14aa64	decadeRange(value: string): { range: string; ok: boolean }; `ok` is false when value does not parse as a real number.
+-	maskNumber	mask.ts:199	d	13118a9d4c63	maskNumber(value: string): string; Keeps the sign and a fixed decade range, never a digit.
+-	destroyDigits	mask.ts:207	s	054a513bdb6a	destroyDigits(s: string): string
+-	maskDate	mask.ts:217	d	6851541f6046	maskDate(value: string, keepHint: boolean): string; Keeps the year (when keepHint) and destroys later digits while prese
+-	applyVisible	mask.ts:225	d	67656fae1147	applyVisible(rule: MaskingRule, value: string): string; Dispatches by kind, returning the redaction before any tag.
+-	crockfordBase32	mask.ts:250	d	e8dd07d4e20e	crockfordBase32(bytes: Uint8Array): string; Mirrors Go's encoding/base32 bit-packing (5 bits per character, MSB first, n
+-	importHmacKey	mask.ts:271	s	366d88cd4301	importHmacKey(key: Uint8Array): Promise<CryptoKey>
+-	tag	mask.ts:288	d	21159998ec50	tag(key: Uint8Array, value: string): Promise<string>; `"#" + crockfordBase32(HMAC-SHA256(key, value))[0:6]`, internal/ma
+-	apply	mask.ts:295	s	45363e6814f7	apply( rule: MaskingRule, key: Uint8Array | null, value: string, ): Promise<string>
+-	maskNullable	mask.ts:309	d	fcda1947801c	maskNullable( rule: MaskingRule, key: Uint8Array | null, value: string | null, ): Promise<string | null>; Masks content
+-	stricter	mask.ts:331	d	f7985caa72f4	stricter(a: MaskingRule, b: MaskingRule): MaskingRule; Two rules matching the same column name (under different tables)
+-	foldRulesByColumn	mask.ts:342	s	beea73dd8aa6	foldRulesByColumn(rules: MaskRuleFields[]): Map<string, MaskingRule>
+-	maskRuleFor	maskReview.ts:43	d	73684fac100e	maskRuleFor( col: MaskReviewColumn, rules: readonly RuleLike[], ): RuleLike | undefined; Mirrors maskreview.Covered: a r
+-	reviewStateOf	maskReview.ts:51	s	a76ace2029a3	reviewStateOf( col: MaskReviewColumn, rules: readonly RuleLike[], reviewed: ReadonlySet<string>, ): MaskReviewState
+-	moduleShortcut	moduleShortcuts.ts:25	d	3ab4c3b8de0b	moduleShortcut(_mode: M, action: A): A; A control's shortcut hint for a module's chord; an unmapped pair is a type error
+-	contentTypeForFilename	objectStore.ts:59	d	e872c81c20d5	contentTypeForFilename(name: string): string; Extension to Content-Type for the upload dialog's prefill; small and expli
+-	canonicalPath	path.ts:2	d	83a552483052	canonicalPath(p: string): string; Pure, generic path normalizer with no store/state dependency.
+-	scriptsSnapshotOf	scripts.ts:158	d	ad395aa404f4	scriptsSnapshotOf(raw: unknown): ScriptsSnapshot; A Go nil slice crosses the bridge as null; coerce so the store always
+-	buildKeywords	sqlKeywords.ts:277	s	181ed8d7a938	buildKeywords(dialect: SqlDialect): ReadonlySet<string>
+-	buildTypes	sqlKeywords.ts:296	s	6fed5ae78036	buildTypes(dialect: SqlDialect): ReadonlySet<string>
+-	keywordsFor	sqlKeywords.ts:315	d	1d3cbe29fe6e	keywordsFor(dialect: SqlDialect): ReadonlySet<string>; The full keyword vocabulary for `dialect`; memoised, so one `Read
+-	typesFor	sqlKeywords.ts:328	d	a1fb675aeee4	typesFor(dialect: SqlDialect): ReadonlySet<string>; Type names for `dialect`, uppercased at completion; not scanner `Key
+-	resolveLexOptions	sqlLex.ts:40	s	2f5db0deffda	resolveLexOptions(options?: SqlScanOptions): SqlLexOptions
+-	scanLineComment	sqlLex.ts:76	d	a013f7f6fe52	scanLineComment(source: string, i: number, n: number, openerLen: number): SqlLexSpan; `openerLen` is 1 for `#`, 2 for `-
+-	scanBlockComment	sqlLex.ts:82	s	b9193b5d3525	scanBlockComment(source: string, i: number, n: number, nested: boolean): SqlLexSpan
+-	scanBracketIdent	sqlLex.ts:102	s	0122fa82c0bf	scanBracketIdent(source: string, i: number, n: number): SqlLexSpan
+-	isIdentChar	sqlLex.ts:120	s	dd17d8b2e6c3	isIdentChar(ch: string | undefined): boolean
+-	scanQuotedRun	sqlLex.ts:124	s	4b37172d31e4	scanQuotedRun( source: string, i: number, n: number, quote: string, backslashEscapes: boolean, ): SqlLexSpan
+-	scanDollarQuote	sqlLex.ts:153	d	19ed31247fdb	scanDollarQuote(source: string, i: number, n: number): SqlLexSpan | null; Postgres dollar-quoting: $$ ...
+-	scanSqlSpan	sqlLex.ts:166	d	cae530b2cb60	scanSqlSpan(source: string, i: number, options: SqlLexOptions): SqlLexSpan | null; Scans one of the four spans (line com
+-	spanMessage	sqlLint.ts:16	s	18a667f4830c	spanMessage( kind: 'blockComment' | 'quote' | 'dollarQuote' | 'bracketIdent', quoteChar?: string, ): string
+-	lintSql	sqlLint.ts:28	s	e13ea59d2a39	lintSql(source: string, options?: LintSqlOptions): LintIssue[]
+-	flushParens	sqlLint.ts:35	s	1b1b0ba5fe5a	flushParens(): void
+-	isWordChar	sqlSplit.ts:25	s	f6cad3d0ae3a	isWordChar(c: string | undefined): boolean
+-	wordAt	sqlSplit.ts:29	s	cf710dbb66f0	wordAt(source: string, i: number): string | undefined
+-	nextWord	sqlSplit.ts:37	s	652396f36c42	nextWord(source: string, from: number): string | undefined
+-	createBlockTracker	sqlSplit.ts:41	s	ad2f9df2d845	createBlockTracker(source: string)
+-	readDirective	sqlSplit.ts:71	d	eb28aec6b428	readDirective(source: string, i: number): { delimiter: string; end: number } | null; Parses a `DELIMITER <token>` line a
+-	isCommentOnly	sqlSplit.ts:96	d	778a94dc9715	isCommentOnly(text: string, lexOptions: SqlLexOptions): boolean; Only whitespace and non-executable comments; `/*!` and
+-	splitSqlScript	sqlSplit.ts:115	s	823a9315b260	splitSqlScript( source: string, options?: SplitSqlOptions, ): { statements: SqlStatement[]; directives: DelimiterDirecti
+-	pushIfNonEmpty	sqlSplit.ts:128	s	6d4f03046d34	pushIfNonEmpty(end: number): void
+-	splitSqlStatements	sqlSplit.ts:180	s	700efd27a22b	splitSqlStatements(source: string, options?: SplitSqlOptions): SqlStatement[]
+-	trimmedStatementStart	sqlSplit.ts:188	d	ed0ca4c52d30	trimmedStatementStart(source: string, s: SqlStatement): number; Where `s`'s trimmed text starts in its raw span; keeps a
+-	statementAtOffset	sqlSplit.ts:194	d	51d328f0b0c5	statementAtOffset( statements: SqlStatement[], source: string, cursor: number, ): SqlStatement | null; The statement con
+-	statementAtCursor	sqlSplit.ts:209	s	450734825080	statementAtCursor( source: string, cursor: number, options?: SplitSqlOptions, ): SqlStatement | null
+-	leaf	sqlTokens.ts:28	s	c211548fd943	leaf(name: string, from: number, to: number): MNode
+-	group	sqlTokens.ts:32	s	a4ad5700e723	group(name: string, from: number, to: number, children: readonly MNode[]): MNode
+-	groupComposite	sqlTokens.ts:45	d	9f42432e78df	groupComposite(nodes: readonly MNode[]): MNode[]; A maximal run `name ('.' name)+` becomes one CompositeIdentifier; spli
+-	groupStatements	sqlTokens.ts:84	d	b280a4b857db	groupStatements(nodes: readonly MNode[]): MNode[]; Splits a composite-grouped token list into Statements on top-level ';
+-	isDigit	sqlTokens.ts:107	s	990551b2d01b	isDigit(c: string | undefined): boolean
+-	isNonAscii	sqlTokens.ts:111	s	3030f4cab16f	isNonAscii(c: string): boolean
+-	isIdentStart	sqlTokens.ts:116	s	276065b41852	isIdentStart(c: string | undefined): boolean
+-	isIdentPart	sqlTokens.ts:123	s	f298916f0c9f	isIdentPart(c: string | undefined): boolean
+-	isWhitespace	sqlTokens.ts:138	d	f189d37a9940	isWhitespace(c: string): boolean; Same set `\s` matches, as charCodeAt range checks.
+-	scanNumberEnd	sqlTokens.ts:160	d	b0db392b1705	scanNumberEnd(source: string, start: number): number; digits, `1.5`, `1e6`/`1e-6`, `0x…`.
+-	scanNumberToken	sqlTokens.ts:188	s	edba9db8bb20	scanNumberToken(source: string, i: number): { node: MNode; next: number }
+-	scanIdentifierToken	sqlTokens.ts:193	s	9cb94015bad3	scanIdentifierToken( source: string, i: number, n: number, keywords: ReadonlySet<string>, ): { node: MNode; next: number
+-	scanOperatorToken	sqlTokens.ts:208	s	881879b2e414	scanOperatorToken(source: string, i: number): { node: MNode; next: number } | null
+-	scanSpanNode	sqlTokens.ts:216	d	7a1fc41b68d2	scanSpanNode( source: string, i: number, lexOptions: SqlLexOptions, identifierQuotes: string, ): { node: MNode | null; n
+-	scanParenGroup	sqlTokens.ts:237	d	297e359ed055	scanParenGroup( source: string, i: number, n: number, opts: SqlTokenOptions, ): { node: MNode; next: number }; A `(` thr
+-	scanLevel	sqlTokens.ts:255	d	3fd0d3d0d727	scanLevel( source: string, start: number, n: number, opts: SqlTokenOptions, insideParens: boolean, ): { nodes: MNode[];;
+-	tokenizeSql	sqlTokens.ts:337	s	5dc239e3c6c1	tokenizeSql(source: string, options: SqlTokenOptions): LNode
+-	isEmptyKafkaStreamFilter	streamFilter.ts:17	s	b5d2c2de9b6b	isEmptyKafkaStreamFilter(filter: KafkaStreamFilter): boolean
+-	encodeKafkaStreamFilter	streamFilter.ts:21	s	c75fd1a0afb5	encodeKafkaStreamFilter(filter: KafkaStreamFilter): string | null
+-	encodeSqsStreamFilter	streamFilter.ts:34	s	06f090dd5b6d	encodeSqsStreamFilter(filter: SqsStreamFilter): string
+-	tabTitle	tabs.ts:61	d	0a06865da2e2	tabTitle(record: { kind: string; path: string }): string; 'order_items': the path tail's name, generic over any record c
+-	isNodeKind	tree.ts:31	s	dc98abae1523	isNodeKind(value: string): value is NodeKind
+-	encodePath	tree.ts:46	d	d7427874a1be	encodePath(segments: PathSegment[]): string; 'schema:public/table:order%2Fitems' — the connection id is not part of the
+-	decodePath	tree.ts:50	s	689cbde6572c	decodePath(connectionId: string, encoded: string): NodePath
+-	pathParent	tree.ts:63	s	f6e6b793ecec	pathParent(encoded: string): string | null
+-	pathTail	tree.ts:69	s	96c3a814660a	pathTail(encoded: string): PathSegment | null
+-	parseConnectionUri	uri.ts:14	s	c9dc5ff80546	parseConnectionUri(uri: string): ParsedUri | null
+-	formatConnectionUri	uri.ts:37	s	9e990d1299a5	formatConnectionUri(input: Omit<ConnectionInput, 'uri' | 'mode'>): string
+-	canRoundTripToFields	uri.ts:54	d	f40df251f1ac	canRoundTripToFields(parsed: ParsedUri, kind: ConnectionKind): boolean; False for another scheme, multi-host, a unix-soc

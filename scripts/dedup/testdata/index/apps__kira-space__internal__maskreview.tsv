@@ -1,0 +1,73 @@
+# dir apps/kira-space/internal/maskreview
+#f diff.go cabee6707b4e
+#f diff_test.go 090467e5059d
+#f known.go a5687e7fef66
+#f known_test.go 5d443a32ce13
+#f service.go 15d613938ca8
+#f service_test.go 788da359c2d1
+-	Applies	diff.go:14	d	cb1c411582cd	Applies(kind string) bool; Applies reports whether column review exists for kind; kinds without fixed columns are skippe
+-	Covered	diff.go:31	d	8824426a3bd7	Covered(kind string, col tableref.ColumnRef, rules []model.MaskRule, reviewed map[string]bool) bool; Covered reports whe
+-	ReviewedKeys	diff.go:42	d	121b528d7614	ReviewedKeys(kind string, entries []string) map[string]bool; ReviewedKeys parses reviewed entries into Covered's key set
+-	Evaluate	diff.go:62	d	9e458b276d5e	Evaluate(kind string, live []LiveColumn, rules []model.MaskRule, reviewed map[string]bool, tables *tableref.Set) Evaluat
+-	pgCol	diff_test.go:11	s	6278e29322d9	pgCol(schema, table, column string) LiveColumn
+-	TestEvaluate	diff_test.go:15	s	974381bb01b6	TestEvaluate(t *testing.T)
+-	TestEvaluateSQLiteIgnoresCase	diff_test.go:60	s	7d4c26842009	TestEvaluateSQLiteIgnoresCase(t *testing.T)
+-	columnKey	known.go:31	d	93996b2d23fd	columnKey(kind, name string) string; columnKey folds case only where the engine does: Postgres and ClickHouse columns di
+-	NewKnown	known.go:40	d	e73a8adc3db9	NewKnown(kind string, live []LiveColumn) *Known; NewKnown indexes live columns by relation.
+-	scopeKey	known.go:53	s	cb32c5b56209	scopeKey(tables []tableref.Ref, parsed bool) string
+-	settled	known.go:65	s	c6abcedb600f	settled(tables []tableref.Ref, parsed bool, col string) bool
+-	Unsettled	known.go:82	d	528d3af2732c	Unsettled(tables []tableref.Ref, parsed bool, names []string) []string; Unsettled returns result columns matching no rel
+-	carry	known.go:95	d	a5113e9896c9	carry(old *Known, req Rescan) *Known; carry keeps old's aliases and req's that still match no column.
+-	liveCol	known_test.go:10	s	60d81187a33e	liveCol(kind, table, col string) LiveColumn
+-	TestKnownUnsettled	known_test.go:14	s	10326643f608	TestKnownUnsettled(t *testing.T)
+-	TestKnownRemembersAliasPerScope	known_test.go:42	s	bafb0b1ca4d6	TestKnownRemembersAliasPerScope(t *testing.T)
+-	withheld	service.go:97	s	715974ce3634	withheld() Withheld
+-	New	service.go:119	d	e2de81381e29	New(d Deps) *Service; New builds a Service.
+-	merge	service.go:139	s	2049758dd211	merge(b opts) opts
+-	scopeKeyOf	service.go:143	s	c37f5c78303d	scopeKeyOf(summary model.ConnectionSummary) string
+-	fresh	service.go:154	s	db3b1c8e55de	fresh(summary model.ConnectionSummary) *entry
+-	lockFor	service.go:164	s	a1798b5a238a	lockFor(id string) *sync.Mutex
+-	For	service.go:177	d	2f50e2b873eb	For(ctx context.Context, summary model.ConnectionSummary) Withheld; For is the gate's read: fresh cached state, else one
+-	Recheck	service.go:199	d	3685991f47be	Recheck(ctx context.Context, summary model.ConnectionSummary, req Rescan) Withheld; Recheck forces For for req.Names col
+-	usable	service.go:215	d	7924bfa7aa7e	usable(summary model.ConnectionSummary) *entry; usable is the stored entry when a partial refresh may build on it.
+-	rescan	service.go:225	s	41fbda588d54	rescan(ctx context.Context, summary model.ConnectionSummary, req Rescan) (*entry, error)
+-	withAliases	service.go:269	d	424ccef92a4a	withAliases(summary model.ConnectionSummary, old *entry, req Rescan) *entry; withAliases stores old again with the names
+-	store	service.go:280	s	93e6134c41e3	store(id string, startGen uint64, e *entry)
+-	failureReason	service.go:289	d	61fc075aca4f	failureReason(err error) string; failureReason names the failure class, never a driver message.
+-	Cached	service.go:298	d	99c72c621827	Cached(id string) (Withheld, bool); Cached is the last state without any op; ok is false before a first check.
+-	PendingCount	service.go:309	d	6df24e677893	PendingCount(id string) int; PendingCount is the cached number of columns needing review.
+-	MarkStale	service.go:319	d	3fe9a6d04f53	MarkStale(id string); MarkStale makes the next gate read check again, after an MCP write or DDL statement.
+-	Forget	service.go:328	d	1b541032979d	Forget(id string); Forget drops the state and the popup of a connection that disconnected or went away.
+-	Check	service.go:337	d	6cebcc5b461b	Check(ctx context.Context, id string, refresh bool) (Listing, error); Check runs a check for the Privacy tab and returns
+-	summary	service.go:353	s	5a0b74daa9b9	summary(id string) (*model.ConnectionSummary, error)
+-	listingOf	service.go:364	s	906fac7b6456	listingOf(kind string, e *entry) Listing
+-	Connected	service.go:376	d	1781ba2a9c2a	Connected(id string); Connected starts a background check after a connect, bypassing the persisted column cache, which c
+-	Refresh	service.go:380	d	c19f86bd4a41	Refresh(id string); Refresh starts a background check bypassing the metadata cache, after the user refreshed the tree.
+-	Wait	service.go:383	d	40276b6e76e2	Wait(); Wait blocks until every background check has finished.
+-	schedule	service.go:385	s	0314524d41ca	schedule(id string, o opts)
+-	active	service.go:412	s	e4da1fa52943	active(summary *model.ConnectionSummary) bool
+-	background	service.go:416	s	f531fd5ca0bf	background(id string, o opts)
+-	FileChanged	service.go:437	d	01c8fe813e91	FileChanged(id string); FileChanged reacts to a connection file edit, running an op only when cached columns miss the fi
+-	evaluateInto	service.go:466	s	cd1a8ba8f5ed	evaluateInto(summary model.ConnectionSummary, e *entry) error
+-	check	service.go:484	d	3db507e22737	check(ctx context.Context, summary model.ConnectionSummary, o opts) (*entry, error); check walks the live columns, evalu
+-	checkWith	service.go:489	d	2ef98dadc17e	checkWith(ctx context.Context, summary model.ConnectionSummary, o opts, req *Rescan) (*entry, error); checkWith is check
+-	promptID	service.go:513	s	e1294f7a0e3c	promptID(id string) string
+-	closePrompt	service.go:515	s	de140d546a4a	closePrompt(id string)
+-	syncPrompt	service.go:522	d	d1cfaff14db1	syncPrompt(summary model.ConnectionSummary, e *entry); syncPrompt opens the masking popup while columns need review, clo
+-	newScope	service.go:543	s	e7d71248e195	newScope(kind string, set *tableref.Set) scope
+-	wantsDatabase	service.go:562	s	cf02878247eb	wantsDatabase(db string) bool
+-	wantsContainer	service.go:564	s	192329fe11eb	wantsContainer(segs []model.PathSegment) bool
+-	run	service.go:599	s	ba6aefc1d481	run() error
+-	findContainers	service.go:608	d	33fff13eed29	findContainers(path string) error; findContainers walks database and schema nodes; a postgres schema or any other kind's
+-	visit	service.go:628	s	4920eedb8e2c	visit(n model.TreeNode, segs []model.PathSegment) error
+-	add	service.go:642	s	660bf365515c	add(c container)
+-	fetchColumns	service.go:650	s	a3cd0b25f81b	fetchColumns() error
+-	addRelation	service.go:674	s	fde22250ed78	addRelation(c container, rel model.RelationColumns)
+-	containerKeyOf	service.go:694	d	c0109de26d06	containerKeyOf(kind string, r tableref.Ref) string; containerKeyOf names the container holding r: database and schema, f
+-	nameKey	service.go:698	s	13f16ce59364	nameKey(kind, s string) string
+-	containerKeyOfSegs	service.go:705	s	e013be72316d	containerKeyOfSegs(kind string, segs []model.PathSegment) string
+-	Children	service_test.go:18	s	453b749b61aa	Children(_ context.Context, _, path string, _ bool) (tree.ChildrenResult, error)
+-	SchemaColumns	service_test.go:28	s	7edcf44a1fe2	SchemaColumns(_ context.Context, _, path string, refresh bool) (tree.SchemaColumnsResult, error)
+-	List	service_test.go:43	s	1687c16833c4	List(string) ([]model.MaskRule, error)
+-	ListForConnection	service_test.go:44	s	556eb8e105f5	ListForConnection(string) ([]string, error)
+-	TestRecheckReadsOnlyStatementContainers	service_test.go:48	d	88287bd16a34	TestRecheckReadsOnlyStatementContainers(t *testing.T); Recheck reads live only the statement's relations' containers, re

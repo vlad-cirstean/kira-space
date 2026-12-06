@@ -1,0 +1,23 @@
+# dir apps/kira-space/frontend/src/ade/v2/run
+#f AdeRepoGateDialog.vue a2f63537d02d
+#f AdeRunDialog.vue c8c2ff6f4f90
+#f AdeTaskActionButton.vue 99c9253f64a4
+#f runPreview.ts ca46ce061f75
+#f useTaskAction.ts f409aea0cb92
+-	AdeRepoGateDialog	AdeRepoGateDialog.vue:1	s	e4a008e129e8	component AdeRepoGateDialog
+-	labelOf	AdeRepoGateDialog.vue:43	s	b336d628eed1	labelOf(id: string): string
+-	pick	AdeRepoGateDialog.vue:52	s	b59c63a25087	pick(id: string): void
+-	drop	AdeRepoGateDialog.vue:56	s	3682da750c2b	drop(id: string): void
+-	openRepos	AdeRepoGateDialog.vue:59	s	4c6c68b119c3	openRepos(): void
+-	AdeRunDialog	AdeRunDialog.vue:1	s	13b13ea895ac	component AdeRunDialog
+-	close	AdeRunDialog.vue:55	s	d291c445c909	close(): void
+-	send	AdeRunDialog.vue:148	d	798f1a00e99a	send(): Promise<void>; Closes at once; a prompt refusal reopens the dialog with the typed input, a late one keeps it for
+-	AdeTaskActionButton	AdeTaskActionButton.vue:1	s	f14542015324	component AdeTaskActionButton
+-	warm	AdeTaskActionButton.vue:16	d	3c72e5f9b366	warm(): void; Hovering an agent step's Run warms the dialog's previews, so its message is there on open.
+-	runPreviewVars	runPreview.ts:19	d	ed81715e0ea1	runPreviewVars(card: CardModel | null): RunPreviewVars; The dialog and the hover prefetch share it.
+-	usePrefetchRunPreview	runPreview.ts:39	s	a7af24159cb7	usePrefetchRunPreview(): (card: CardModel) => void
+-	useTaskAction	useTaskAction.ts:17	s	1efdd6232e16	useTaskAction(card: MaybeRefOrGetter<CardModel>)
+-	runOp	useTaskAction.ts:34	d	20e17f98a6a2	runOp( kind: AdeOpKind, target: string, c: CardModel, call: () => Promise<unknown>, ): Promise<void>; A repeat click of
+-	runStep	useTaskAction.ts:47	s	e0a41d75a811	runStep( c: CardModel, a: TaskAction, step: NonNullable<CardModel['progress']['step']>, ): Promise<void>
+-	run	useTaskAction.ts:85	s	95cd21d5d6c0	run(): Promise<void>
+-	startNew	useTaskAction.ts:107	s	01d4446d9f9c	startNew(): Promise<void>

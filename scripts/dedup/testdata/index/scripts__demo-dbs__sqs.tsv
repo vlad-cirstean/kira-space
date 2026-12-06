@@ -1,0 +1,4 @@
+# dir scripts/demo-dbs/sqs
+#f seed.sh f5b5f76f1dc3
+-	create_queue	seed.sh:5	s	d419d2f440d3	shell-fn create_queue
+-	send_messages	seed.sh:9	s	472595f96307	shell-fn send_messages

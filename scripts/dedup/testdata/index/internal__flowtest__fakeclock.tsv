@@ -1,0 +1,8 @@
+# dir internal/flowtest/fakeclock
+#f fakeclock.go 73553e43f209
+-	New	fakeclock.go:22	s	02578e2a25b5	New(start time.Time) *Clock
+-	Now	fakeclock.go:26	s	30aa6a564580	Now() time.Time
+-	After	fakeclock.go:33	d	6b0b719e9c96	After(d time.Duration) <-chan time.Time; After returns a channel that receives once the fake time has moved d forward.
+-	Advance	fakeclock.go:47	s	7b01e50f8a4a	Advance(d time.Duration)
+-	Waiters	fakeclock.go:62	s	ff546ca4c7a3	Waiters() int
+-	BlockUntil	fakeclock.go:69	d	96df97341f75	BlockUntil(n int, within time.Duration) bool; BlockUntil waits until at least n timers are pending or the deadline passe

@@ -1,0 +1,3 @@
+# dir apps/kira-space/internal/adapters/relational
+#f connstate.go 000c5ce335db
+-	Disconnect	connstate.go:22	d	761b60dbed75	Disconnect( ctx context.Context, runningOpIDs []string, cancel func(context.Context, string) (bool, error), drain func(c

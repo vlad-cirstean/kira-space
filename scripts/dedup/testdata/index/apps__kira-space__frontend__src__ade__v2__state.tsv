@@ -1,0 +1,167 @@
+# dir apps/kira-space/frontend/src/ade/v2/state
+#f activate.ts f464fa5208d7
+#f adeAddUi.ts 08577258c23b
+#f adeAgentsUi.ts cd50c02cc940
+#f adeBoardUi.ts 0c32e912423f
+#f adeDetailsList.ts 227c74f8d63f
+#f adeDialogs.ts ca59afc71ffe
+#f adeFilesWindow.ts 36602d8de751
+#f adeNoteComposer.ts 967561e97967
+#f adeOpMirror.ts 2e867ff05059
+#f adeOps.ts 5c8c2174ef9a
+#f adePanelTabs.ts 5d9e6b3e8040
+#f adeRepoGate.ts b8af532b282c
+#f adeReposUi.ts 5c05391d91ca
+#f adeReviewWindow.ts 4d61e3a189f3
+#f adeServicesGate.ts d785a7a44489
+#f adeStageDialog.ts 18ba3969604a
+#f adeTakeOver.ts f4a3d81c4ec8
+#f adeTerminals.ts da5aabf42c49
+#f adeView.ts d82bfcf157e8
+#f adeWorkflowDraft.ts a0eb4cdf63dc
+#f adeWorkflowsUi.ts e5a303a8e840
+#f opTarget.ts e9b72f4fffec
+#f refusalTiming.ts ff5019f361b5
+#f useRepoGate.ts f0318fe8103c
+#f useServicesGate.ts 2add86033435
+#f useSetupWait.ts 1a8d7930ee39
+-	activateAdeStores	activate.ts:16	d	2586d567f486	activateAdeStores(app: App): void; A watcher made under a component instance pins its tree after unmount; stores owning
+-	useAdeAddUiStore	adeAddUi.ts:4	s	ed157ce7e9e9	useAdeAddUiStore= defineStore('adeAddUi', () => { const addOpen = ref(false); const attachTo = ref<{ taskId: strin...
+-	openAttach	adeAddUi.ts:8	s	fc85ea5d8503	openAttach(taskId: string, title: string): void
+-	useAdeAgentsUiStore	adeAgentsUi.ts:8	s	e7c19f4e6623	useAdeAgentsUiStore= defineStore('adeAgentsUi', () => { const tab = ref<AgentsTab>('context'); const dirty = ref(fals...
+-	leave	adeAgentsUi.ts:13	d	80a8d97c8d21	leave(): Promise<boolean>; Resolves true when the caller may leave: nothing unsaved, or the user discards it.
+-	openTab	adeAgentsUi.ts:28	s	43c9e7ca5091	openTab(next: AgentsTab): Promise<void>
+-	useAdeBoardUiStore	adeBoardUi.ts:10	s	a9c6bc1f451f	useAdeBoardUiStore= defineStore('adeBoardUi', () => { const tabs = useAdePanelTabsStore(); const view = ref<AdeView>...
+-	select	adeBoardUi.ts:36	s	15325c826390	select(taskId: string | null): void
+-	selectBranch	adeBoardUi.ts:41	s	bc74d6ee73db	selectBranch(taskId: string, branchId: string): void
+-	openTask	adeBoardUi.ts:46	s	e1cac920a47e	openTask(taskId: string): void
+-	openSession	adeBoardUi.ts:52	d	b21d5551d55e	openSession(e: OpenSessionEvent): void; Selects a session's task or branch and opens its Sessions tab.
+-	openSessions	adeBoardUi.ts:63	s	cf8d59babc0f	openSessions(taskId: string): void
+-	useAdeDetailsListStore	adeDetailsList.ts:7	d	37f7ddc5e022	useAdeDetailsListStore= defineStore('adeDetailsList', () => { const showTimeline = usePersistedState('kira.ade.details.t
+-	setShowDbAudit	adeDetailsList.ts:12	s	89f7e8d6494d	setShowDbAudit(on: boolean): void
+-	setShowTimeline	adeDetailsList.ts:16	s	e4b78c27f5d3	setShowTimeline(on: boolean): void
+-	isExpanded	adeDetailsList.ts:23	s	a0c07f96385f	isExpanded(key: string): boolean
+-	setExpanded	adeDetailsList.ts:27	s	e51f55f8c948	setExpanded(key: string, on: boolean): void
+-	useAdeDialogsStore	adeDialogs.ts:39	d	b9fd3a8c0637	useAdeDialogsStore= defineStore('adeDialogs', () => { const ui = useAdeBoardUiStore(); const ops = useAdeOpsStore();...;
+-	open	adeDialogs.ts:73	s	5bba78f1c524	open(next: DialogSpec): void
+-	close	adeDialogs.ts:83	s	43767ea93a7a	close(): void
+-	deps	adeDialogs.ts:88	s	0d3157f895aa	deps(): FlowDeps | null
+-	send	adeDialogs.ts:141	s	181bf58acd68	send(): Promise<void>
+-	discardAnyway	adeDialogs.ts:155	s	e069bb83729d	discardAnyway(): Promise<void>
+-	archive	adeDialogs.ts:160	s	46d55266f5bb	archive(taskId: string): Promise<void>
+-	act	adeDialogs.ts:167	s	a1894b131579	act(a: RebaseAct): void
+-	confirmAbort	adeDialogs.ts:177	s	a8921d114981	confirmAbort(): Promise<string | null>
+-	pickBase	adeDialogs.ts:189	d	e42c05f111c9	pickBase(choice: BaseChoice): void; Base picker's choice; the edited prompt no longer fits it.
+-	merge	adeDialogs.ts:195	s	906587e8618b	merge(branchId: string, target: string): void
+-	session	adeDialogs.ts:200	s	28c38e7153f6	session(taskId: string): Promise<void>
+-	start	adeDialogs.ts:205	s	2fac1102a2f1	start(branchId: string): Promise<void>
+-	pick	adeDialogs.ts:210	s	6c253692f7e3	pick(branchId: string, choice: string): void
+-	useAdeFilesWindowStore	adeFilesWindow.ts:5	d	2e00f1fcf272	useAdeFilesWindowStore= defineStore('adeFilesWindow', () => { const taskId = ref<string | null>(null); return { taskId }
+-	useAdeNoteComposerStore	adeNoteComposer.ts:6	d	6cfa874015b7	useAdeNoteComposerStore= defineStore('adeNoteComposer', () => { const opened = ref<Record<string, boolean>>({}); const d
+-	isOpen	adeNoteComposer.ts:10	s	40084556e0e5	isOpen(taskId: string): boolean
+-	draftOf	adeNoteComposer.ts:11	s	f30ab96b8569	draftOf(taskId: string): string
+-	show	adeNoteComposer.ts:13	s	2382a25161f9	show(taskId: string): void
+-	setDraft	adeNoteComposer.ts:16	s	238a4efc0330	setDraft(taskId: string, text: string): void
+-	clear	adeNoteComposer.ts:19	s	400565446357	clear(taskId: string): void
+-	prune	adeNoteComposer.ts:23	s	b3c870c02b97	prune(taskIds: ReadonlySet<string>): void
+-	mirrorKind	adeOpMirror.ts:18	s	e5456005b135	mirrorKind(rec: SpaceOpRecord): AdeOpKind | null
+-	installAdeOpMirror	adeOpMirror.ts:27	d	25111c12f336	installAdeOpMirror(): () => void; Mirrors running backend agent ops into `adeOps`; ops finished at hydration never track
+-	opLoadingText	adeOps.ts:47	s	f1707321d9c6	opLoadingText(kind: AdeOpKind): string
+-	OpAborted	adeOps.ts:100	d	efe90243dcb0	Thrown in an op's `fn` to end it silently: the caller handed the work on (a repo prompt, then a fresh op).
+-	useAdeOpsStore	adeOps.ts:106	d	2282d13bb8d5	useAdeOpsStore= defineStore('adeOps', () => { const ui = useAdeBoardUiStore(); const ops = reactive(new Map<stri...; In-
+-	forTask	adeOps.ts:110	s	06699cbae030	forTask(taskId: string): AdeOp[]
+-	forBranch	adeOps.ts:114	s	16219655f825	forBranch(taskId: string, branchId: string): AdeOp[]
+-	forSession	adeOps.ts:118	s	1186ee9aa6c1	forSession(sessionId: string): AdeOp[]
+-	isRunning	adeOps.ts:122	s	5bda61639839	isRunning(id: string): boolean
+-	fail	adeOps.ts:126	s	09ec5eb4b51e	fail(op: AdeOp, err: unknown): string
+-	run	adeOps.ts:134	d	4fd9a1707163	run(input: AdeOpInput, fn: () => Promise<unknown>): Promise<boolean>; Starts `fn`; resolves true on success.
+-	track	adeOps.ts:152	d	b56972699d12	track(input: AdeOpInput): void; A backend op started: chip only.
+-	settle	adeOps.ts:159	d	18faf671b984	settle(id: string, result: { ok: boolean; error?: string; durationMs: number }): void; Backend op ended: toasts only a f
+-	useAdePanelTabsStore	adePanelTabs.ts:7	d	6bbd4e44b807	useAdePanelTabsStore= defineStore('adePanelTabs', () => { const taskTabs = ref<Record<string, TaskPanelTab>>({}); cons..
+-	taskTab	adePanelTabs.ts:14	s	dd380c4c83bd	taskTab(taskId: string): TaskPanelTab
+-	branchTab	adePanelTabs.ts:15	s	12db81c14aa9	branchTab(branchId: string): string
+-	sessionOf	adePanelTabs.ts:16	s	13fbb5ebf075	sessionOf(taskId: string): string | null
+-	setTaskTab	adePanelTabs.ts:18	s	0fb2284a2627	setTaskTab(taskId: string, tab: TaskPanelTab): void
+-	setBranchTab	adePanelTabs.ts:21	s	ad78c26415b6	setBranchTab(branchId: string, tab: string): void
+-	selectSession	adePanelTabs.ts:24	s	31be6a8e6850	selectSession(taskId: string, sessionId: string): void
+-	requestAgentFocus	adePanelTabs.ts:28	s	251ccf7508c0	requestAgentFocus(scope: string): void
+-	takeAgentFocus	adePanelTabs.ts:32	d	3d40d8f9872d	takeAgentFocus(scope: string): boolean; True, and clears the request, when it was for scope.
+-	dropMissing	adePanelTabs.ts:38	s	d1509f24b0bd	dropMissing(rec: Record<string, unknown>, keep: ReadonlySet<string>): void
+-	prune	adePanelTabs.ts:42	s	7c42e0dfa8aa	prune(taskIds: ReadonlySet<string>, branchIds: ReadonlySet<string>): void
+-	useAdeRepoGateStore	adeRepoGate.ts:7	d	84b768d6fc6e	useAdeRepoGateStore= defineStore('adeRepoGate', () => { const addRepo = useAddTaskRepo(); const request = ref<{ task...;
+-	close	adeRepoGate.ts:15	s	0d2b43508cd8	close(chosen: boolean): void
+-	ask	adeRepoGate.ts:23	s	95185fa0cb32	ask(taskId: string): Promise<boolean>
+-	confirm	adeRepoGate.ts:46	s	c278f65ce573	confirm(codeRepoIds: readonly string[]): void
+-	cancel	adeRepoGate.ts:51	s	9f5ce5f21918	cancel(): void
+-	useAdeReposUiStore	adeReposUi.ts:10	s	890c560c7076	useAdeReposUiStore= defineStore('adeReposUi', () => { const tab = ref<ReposTab>('repos'); const selectedRepoId = ref...
+-	leave	adeReposUi.ts:16	d	6165e5d70515	leave(): Promise<boolean>; Resolves true when the caller may leave: nothing unsaved, or the user discards it.
+-	setTab	adeReposUi.ts:28	s	fcc6b9f508b6	setTab(next: ReposTab): Promise<void>
+-	pickRepo	adeReposUi.ts:34	s	fb2df3a131c6	pickRepo(id: string): Promise<void>
+-	open	adeReposUi.ts:41	s	bd0a4ecf46b8	open(opts: { repoId?: string; tab?: ReposTab } = {}): Promise<void>
+-	useAdeReviewWindowStore	adeReviewWindow.ts:7	d	4872b486e7cf	useAdeReviewWindowStore= defineStore('adeReviewWindow', () => { const target = ref<ReviewWindowTarget | null>(null); con
+-	toggleAgentPanel	adeReviewWindow.ts:14	s	05732bdb9045	toggleAgentPanel(): void
+-	useAdeServicesGateStore	adeServicesGate.ts:10	d	b92e6f5ac44e	useAdeServicesGateStore= defineStore('adeServicesGate', () => { const runDialog = useScriptRunDialogStore(); /** The tas
+-	close	adeServicesGate.ts:19	s	c10ac7ddd728	close(proceed: boolean): void
+-	ask	adeServicesGate.ts:26	s	084e82fc6a41	ask(taskId: string): Promise<boolean>
+-	proceed	adeServicesGate.ts:35	d	6d954c6362ee	proceed(): void; Continue: the start goes on; this task is not asked about missing services again.
+-	cancel	adeServicesGate.ts:43	s	193c9580058d	cancel(): void
+-	run	adeServicesGate.ts:48	d	cce4a933e875	run(entry: RequiredService): void; Closes the ask without starting and opens the script's run dialog for the task.
+-	useAdeStageDialogStore	adeStageDialog.ts:26	d	c9df0ef99c3f	useAdeStageDialogStore= defineStore('adeStageDialog', () => { const { model } = usePlanModel(); const stepDone = useStep
+-	restore	adeStageDialog.ts:104	s	2719cfba9819	restore(k: KeptMove): void
+-	open	adeStageDialog.ts:113	s	6220fe985a09	open( args: { taskId: string; toStepId?: string; routed?: boolean; seed?: Handover | null; }, startMode: 'move' | 'pass'
+-	openPass	adeStageDialog.ts:138	s	7ab89cc05f4b	openPass(id: string): void
+-	close	adeStageDialog.ts:142	s	17b0e7005eed	close(): void
+-	submit	adeStageDialog.ts:149	d	95332f0b7409	submit(): boolean; Closes at once and runs the move detached; a refusal reopens the dialog with the typed notes, else ke
+-	dismiss	adeStageDialog.ts:203	s	c1330211a2f9	dismiss(): Promise<boolean>
+-	useAdeTakeOverStore	adeTakeOver.ts:19	d	9dae487639c9	useAdeTakeOverStore= defineStore('adeTakeOver', () => { const ui = useAdeBoardUiStore(); const launchOpener = useLaun...
+-	cancelWait	adeTakeOver.ts:46	s	5cb18c9aa1aa	cancelWait(): void
+-	launch	adeTakeOver.ts:52	d	67ea0683839b	launch(sessionId: string): Promise<string | null>; Launches the take over; resolves an error message, `null` on success
+-	request	adeTakeOver.ts:79	d	07d84e127f0a	request(sessionId: string): Promise<void>; Takes over `sessionId`, asking first when its run is still running.
+-	resumeArchived	adeTakeOver.ts:99	d	85feb2cc7f59	resumeArchived(taskId: string, sessionId: string): Promise<void>; Resume in an archived task: restores the task to Later
+-	confirmYes	adeTakeOver.ts:116	d	00abb9dbb491	confirmYes(): Promise<string | null>; The confirm's `Take over`: an error keeps the dialog open.
+-	cancel	adeTakeOver.ts:121	s	410a96980d4e	cancel(): void
+-	sameSet	adeTerminals.ts:7	s	2996e751f26f	sameSet(a: Set<string>, b: Set<string>): boolean
+-	sameIds	adeTerminals.ts:9	s	da89beaf107e	sameIds( a: { id: string; local?: string }[], b: { id: string; local?: string }[], ): boolean
+-	useAdeTerminalsStore	adeTerminals.ts:17	d	333e5c247d5f	useAdeTerminalsStore= defineStore('adeTerminals', () => { const terminalsStore = useTerminalsStore(); const sessions =..
+-	track	adeTerminals.ts:22	s	afdb48edbd95	track(terminalId: string): void
+-	switchAdeView	adeView.ts:7	d	bda3d652d167	switchAdeView(next: AdeView): Promise<boolean>; Opens `next` after the current page has no unsaved edits or the user dis
+-	useAdeWorkflowDraftStore	adeWorkflowDraft.ts:28	d	7713a9dfe634	useAdeWorkflowDraftStore= defineStore('adeWorkflowDraft', () => { const { draft, baseHash, dirty } = guardedDraftState<W
+-	open	adeWorkflowDraft.ts:41	s	7cec6fb7143c	open(wf: Workflow | null, hash = ''): void
+-	edit	adeWorkflowDraft.ts:49	s	46e0ac70ef74	edit(next: Workflow): void
+-	markSaved	adeWorkflowDraft.ts:57	d	68974cc21aee	markSaved(): void; After a save: ids of added steps stop following their name.
+-	select	adeWorkflowDraft.ts:60	s	4eada9d6d589	select(sel: Selection | null): void
+-	wf	adeWorkflowDraft.ts:65	s	102c3f92fce0	wf(): Workflow | null
+-	patchWorkflow	adeWorkflowDraft.ts:66	s	3fdaaf5253a6	patchWorkflow(p: Partial<Pick<Workflow, 'name'>>): void
+-	patchStep	adeWorkflowDraft.ts:70	d	4c052a3670c3	patchStep(stepId: string, p: Partial<WorkflowStep>): void; A step's id follows its name until the first save.
+-	replaceStep	adeWorkflowDraft.ts:91	s	843f8b640f87	replaceStep(next: WorkflowStep): void
+-	createStep	adeWorkflowDraft.ts:96	d	6927080f4d0f	createStep(kind: StepKind, afterId?: string): void; New step of `kind` at the end or after `afterId`; becomes the select
+-	createFromLibrary	adeWorkflowDraft.ts:105	d	cd7bd8b1d960	createFromLibrary(lib: WorkflowStep, afterId?: string): void; Library step `lib` at the end or after `afterId`; becomes
+-	detach	adeWorkflowDraft.ts:116	s	0352a1eb53cf	detach(stepId: string): void
+-	resetField	adeWorkflowDraft.ts:122	d	2402707197ec	resetField(stepId: string, lib: WorkflowStep, key: Overridable): void; One overridden field of a reference back at the l
+-	deleteStep	adeWorkflowDraft.ts:126	s	62781118cf67	deleteStep(stepId: string): void
+-	moveStepBy	adeWorkflowDraft.ts:130	s	263b0a384ac2	moveStepBy(stepId: string, delta: -1 | 1): void
+-	makeStart	adeWorkflowDraft.ts:134	s	ec3f3cee2ea7	makeStart(stepId: string): void
+-	route	adeWorkflowDraft.ts:138	s	3819bb064359	route(stepId: string, resultId: string, target: string): void
+-	clear	adeWorkflowDraft.ts:142	s	1c4042d9fcfb	clear(stepId: string, resultIds: string[]): void
+-	createResult	adeWorkflowDraft.ts:146	s	899c54ad2344	createResult(stepId: string): void
+-	deleteResult	adeWorkflowDraft.ts:150	s	44025b6667a6	deleteResult(stepId: string, resultId: string): void
+-	changeResult	adeWorkflowDraft.ts:154	s	28fb96d8a344	changeResult( stepId: string, resultId: string, p: Partial<Pick<StepResult, 'id' | 'ok' | 'description'>>, ): void
+-	useAdeWorkflowsUiStore	adeWorkflowsUi.ts:10	d	8cff826d02f6	useAdeWorkflowsUiStore= defineStore('adeWorkflowsUi', () => { /** Selected file name (`null` = first listed). */ const w
+-	leave	adeWorkflowsUi.ts:22	d	a9ef09fd6be9	leave(): Promise<boolean>; True when the caller may leave the editor: nothing unsaved, or the user discards.
+-	openWorkflow	adeWorkflowsUi.ts:34	s	e78cce198020	openWorkflow(fileName: string | null): void
+-	openStep	adeWorkflowsUi.ts:40	s	a2354d90989c	openStep(fileName: string | null): void
+-	setTab	adeWorkflowsUi.ts:48	d	4b610a8ebc75	setTab(next: WorkflowsTab): Promise<boolean>; Switches tab; false when the user kept unsaved edits.
+-	openStatuses	adeWorkflowsUi.ts:56	d	f40d619563b1	openStatuses(): Promise<boolean>; Opens the Workflows page on the task statuses editor; false if the user kept unsaved e
+-	runsTarget	opTarget.ts:5	d	1cc0297fde3b	runsTarget(runIds: readonly string[], taskId: string, stepId: string): string; Op target of a retry or resume, shared by
+-	timedCall	refusalTiming.ts:5	d	e06be4198c38	timedCall(call: () => Promise<T>): { call: () => Promise<T>; prompt: () => boolean; }; Times an op's last bridge call; `
+-	isTaskNoRepo	useRepoGate.ts:5	d	c838a5517672	isTaskNoRepo(err: unknown): boolean; Bridge refusal code for a work start on a task with no repo.
+-	useRepoGate	useRepoGate.ts:9	d	ae8615b14ceb	useRepoGate(); Asks for a repo before a start, and after a stale-board refusal.
+-	retryAfterRepo	useRepoGate.ts:14	d	b41fd485ebdd	retryAfterRepo(taskId: string, call: () => Promise<T>): Promise<T>; Runs `call`; on E_TASK_NO_REPO (stale board) asks fo
+-	ensureRepo	useRepoGate.ts:24	d	7121cc8b0dfd	ensureRepo(taskId: string, needsRepo: boolean): Promise<boolean>; With `needsRepo` asks for a repo first; false when the
+-	opAfterRepo	useRepoGate.ts:30	d	d9abd89a4bca	opAfterRepo( taskId: string, call: () => Promise<unknown>, startOp: (fn: () => Promise<unknown>) => Promise<boolean>, ):
+-	useServicesGate	useServicesGate.ts:6	d	56f353749a21	useServicesGate(); The ask is advisory: a failed read of the services never blocks a start.
+-	ensureServices	useServicesGate.ts:9	s	f1218e6982a4	ensureServices(taskId: string): Promise<boolean>
+-	isPreparing	useSetupWait.ts:5	d	0885f76718a2	isPreparing(err: unknown): boolean; The bridge refuses a launch with this code while the branch's prepare script still r
+-	useSetupWait	useSetupWait.ts:10	d	28753979e67c	useSetupWait(retry: () => Promise<void>, intervalMs = 2000); Holds a launch until its worktree is prepared: `start()` re
+-	start	useSetupWait.ts:26	s	34007696a11c	start(): void
+-	stop	useSetupWait.ts:30	s	e26858e9f99f	stop(): void

@@ -1,0 +1,69 @@
+# dir apps/kira-space/internal/storage/migrations
+#f 0090_p557_baseline.sql 9b32d2b9f9c8
+#f 0091_p557_drop_legacy.sql 1380af90c846
+#f 0092_p569_proof_image_view.sql 7e4ede71d7f5
+#f 0093_p571_orchestrator.sql b5e3c336bd37
+#f 0094_p583_adopted.sql 879e95718775
+#f 0095_p593_explain_threshold.sql dbe07ea8904f
+#f 0096_p595_api_default.sql 3286a750a076
+#f 0097_p603_kube_mcp_access.sql 61702c07cf21
+#f 0098_p610_session_unseen.sql 060cbe73e8ec
+#f 0099_p620_lease_queues.sql 61dafe395210
+#f 0100_p622_ade_runs_latest.sql cb79e86af869
+#f 0101_p643_task_files.sql b51ed25e61ca
+#f 0102_p643_proof_step_key.sql 0dd5e1e7135d
+#f 0103_p701_session_restore.sql 7ddc579cf1bd
+#f 0104_p706_change_request_merge.sql 416c22aa3eca
+#f 0105_p717_kube_mcp_review.sql ca8a4f0b2e18
+#f 0106_p731_found_link_dismissals.sql ec2395f75329
+#f 0107_p751_drop_host_view_windows.sql 744848135d4c
+#f 0108_p751_drop_issue_tracker.sql e4d5bcd2d720
+#f 0109_p757_merged_tip.sql 8a0688ae59da
+#f 0110_p759_drop_proof_seen.sql 23dbde8ffe44
+#f 0111_p760_drop_kibana.sql 1b499259f68b
+#f 0112_p764_color_slots_10.sql 00c7f7344992
+#f 0113_p766_status_colours.sql 638f4dbda789
+#f 0114_p767_legacy_colours.sql b9a085fe48af
+#f 0115_p769_kube_exec_levels.sql 9a830f49c2ed
+#f 0116_p771_exec_rules.sql 25192a8cdae2
+#f 0117_p773_drop_kube_api.sql c95ffaa9282a
+#f 0118_p777_drop_lease_queues.sql b66e94dcf51d
+#f 0119_p781_drop_timeline_pane.sql 04a5c084bb0e
+#f 0120_p782_drop_cookies_pane.sql 4b889b3f8acf
+#f 0121_p794_proof_markdown_view.sql 97c3a8d6e0df
+#f 0122_p803_drop_js_scripts.sql 9dd70cdbfbbd
+#f embed.go 4ba65fb26e93
+-	0090_p557_baseline.sql	0090_p557_baseline.sql:1	s	291467f7b3a7	sql-file 0090_p557_baseline.sql
+-	0091_p557_drop_legacy.sql	0091_p557_drop_legacy.sql:1	s	23de41dd9777	sql-file 0091_p557_drop_legacy.sql
+-	0092_p569_proof_image_view.sql	0092_p569_proof_image_view.sql:1	s	549eaafe434a	sql-file 0092_p569_proof_image_view.sql
+-	0093_p571_orchestrator.sql	0093_p571_orchestrator.sql:1	s	680911413db8	sql-file 0093_p571_orchestrator.sql
+-	0094_p583_adopted.sql	0094_p583_adopted.sql:1	s	b3ff496650d5	sql-file 0094_p583_adopted.sql
+-	0095_p593_explain_threshold.sql	0095_p593_explain_threshold.sql:1	s	7f562f7069eb	sql-file 0095_p593_explain_threshold.sql
+-	0096_p595_api_default.sql	0096_p595_api_default.sql:1	s	b7f0ffc8ebdd	sql-file 0096_p595_api_default.sql
+-	0097_p603_kube_mcp_access.sql	0097_p603_kube_mcp_access.sql:1	s	0d3058bdbb6d	sql-file 0097_p603_kube_mcp_access.sql
+-	0098_p610_session_unseen.sql	0098_p610_session_unseen.sql:1	s	df019793fd38	sql-file 0098_p610_session_unseen.sql
+-	0099_p620_lease_queues.sql	0099_p620_lease_queues.sql:1	s	080ec092e425	sql-file 0099_p620_lease_queues.sql
+-	0100_p622_ade_runs_latest.sql	0100_p622_ade_runs_latest.sql:1	s	9b9a9ff3a995	sql-file 0100_p622_ade_runs_latest.sql
+-	0101_p643_task_files.sql	0101_p643_task_files.sql:1	s	779e9524b685	sql-file 0101_p643_task_files.sql
+-	0102_p643_proof_step_key.sql	0102_p643_proof_step_key.sql:1	s	b5e6c7565e51	sql-file 0102_p643_proof_step_key.sql
+-	0103_p701_session_restore.sql	0103_p701_session_restore.sql:1	s	d68284bce554	sql-file 0103_p701_session_restore.sql
+-	0104_p706_change_request_merge.sql	0104_p706_change_request_merge.sql:1	s	01cb52daf426	sql-file 0104_p706_change_request_merge.sql
+-	0105_p717_kube_mcp_review.sql	0105_p717_kube_mcp_review.sql:1	s	01f25657e055	sql-file 0105_p717_kube_mcp_review.sql
+-	0106_p731_found_link_dismissals.sql	0106_p731_found_link_dismissals.sql:1	s	ac30ba515670	sql-file 0106_p731_found_link_dismissals.sql
+-	0107_p751_drop_host_view_windows.sql	0107_p751_drop_host_view_windows.sql:1	s	5ce777839562	sql-file 0107_p751_drop_host_view_windows.sql
+-	0108_p751_drop_issue_tracker.sql	0108_p751_drop_issue_tracker.sql:1	s	1b6d7a4f7623	sql-file 0108_p751_drop_issue_tracker.sql
+-	0109_p757_merged_tip.sql	0109_p757_merged_tip.sql:1	s	1c59accedbb9	sql-file 0109_p757_merged_tip.sql
+-	0110_p759_drop_proof_seen.sql	0110_p759_drop_proof_seen.sql:1	s	f34a0ede61b8	sql-file 0110_p759_drop_proof_seen.sql
+-	0111_p760_drop_kibana.sql	0111_p760_drop_kibana.sql:1	s	917a729421e4	sql-file 0111_p760_drop_kibana.sql
+-	0112_p764_color_slots_10.sql	0112_p764_color_slots_10.sql:1	s	ca434072dc11	sql-file 0112_p764_color_slots_10.sql
+-	0113_p766_status_colours.sql	0113_p766_status_colours.sql:1	s	7d329b5405bc	sql-file 0113_p766_status_colours.sql
+-	0114_p767_legacy_colours.sql	0114_p767_legacy_colours.sql:1	s	fc83cbbfb06c	sql-file 0114_p767_legacy_colours.sql
+-	0115_p769_kube_exec_levels.sql	0115_p769_kube_exec_levels.sql:1	s	b0169822ea19	sql-file 0115_p769_kube_exec_levels.sql
+-	0116_p771_exec_rules.sql	0116_p771_exec_rules.sql:1	s	8383c095a239	sql-file 0116_p771_exec_rules.sql
+-	0117_p773_drop_kube_api.sql	0117_p773_drop_kube_api.sql:1	s	b4f59c228d2f	sql-file 0117_p773_drop_kube_api.sql
+-	0118_p777_drop_lease_queues.sql	0118_p777_drop_lease_queues.sql:1	s	0ac0809ed7ba	sql-file 0118_p777_drop_lease_queues.sql
+-	0119_p781_drop_timeline_pane.sql	0119_p781_drop_timeline_pane.sql:1	s	46deddf06115	sql-file 0119_p781_drop_timeline_pane.sql
+-	0120_p782_drop_cookies_pane.sql	0120_p782_drop_cookies_pane.sql:1	s	96a26b08ff64	sql-file 0120_p782_drop_cookies_pane.sql
+-	0121_p794_proof_markdown_view.sql	0121_p794_proof_markdown_view.sql:1	s	8988576e4496	sql-file 0121_p794_proof_markdown_view.sql
+-	0122_p803_drop_js_scripts.sql	0122_p803_drop_js_scripts.sql:1	s	716e655552db	sql-file 0122_p803_drop_js_scripts.sql
+-	All	embed.go:52	d	205d866b529f	All() ([]sqlitex.Migration, error); All returns every migration in ascending version order.

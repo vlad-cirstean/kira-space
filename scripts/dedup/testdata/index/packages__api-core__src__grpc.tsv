@@ -1,0 +1,11 @@
+# dir packages/api-core/src/grpc
+#f metadata.ts 0f6c635b4cbd
+#f saved.ts fe555e6bc586
+-	metadataKey	metadata.ts:3	s	2ecad77eceb7	metadataKey(label: string, detail: string): HeaderCompletion
+-	value	metadata.ts:32	s	8309451f0d43	value(label: string): HeaderCompletion
+-	prefix	metadata.ts:36	s	6e800956b412	prefix(label: string): HeaderCompletion
+-	metadataValueCompletions	metadata.ts:44	d	443b6c73ac5e	metadataValueCompletions(name: string): readonly HeaderCompletion[]; Value vocabulary for the two metadata keys that hav
+-	toSavedGrpcRequest	saved.ts:8	d	c72a04d70777	toSavedGrpcRequest(state: GrpcRequestTabState): GrpcSavedRequest; The request half of the tab's state; dropping the UI-o
+-	fromSavedGrpcRequest	saved.ts:28	d	0aeeddd04894	fromSavedGrpcRequest(saved: GrpcSavedRequest): Partial<GrpcRequestTabState>; The fields as a patch over tab state; rows
+-	isGrpcDirty	saved.ts:48	d	a81e38c68bef	isGrpcDirty(state: GrpcRequestTabState, saved: GrpcSavedRequest | null): boolean; Structural comparison of the two docum
+-	sameGrpcRequest	saved.ts:53	s	1126693049ad	sameGrpcRequest(a: GrpcSavedRequest, b: GrpcSavedRequest): boolean

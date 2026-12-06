@@ -1,0 +1,36 @@
+# dir internal/pairing
+#f pairing.go b44e63700821
+#f pairing_test.go 92217c8cd888
+-	NewBroker	pairing.go:94	s	8ecda3911431	NewBroker(cfg Config) *Broker[M]
+-	Timeout	pairing.go:104	s	d960eaac562c	Timeout() time.Duration
+-	Subscribe	pairing.go:106	s	446c5910558d	Subscribe(fn func(Snapshot[M])) (unsubscribe func())
+-	Pending	pairing.go:110	s	71c66f3b2a49	Pending() Snapshot[M]
+-	snapshotLocked	pairing.go:116	s	b355af5ce6f3	snapshotLocked() Snapshot[M]
+-	InCooldown	pairing.go:125	s	4ee239ad0e93	InCooldown(clientID string) bool
+-	Request	pairing.go:134	d	6bae610d331e	Request(clientID string, meta M, onEnqueued func(Request[M])) Outcome; Request enqueues (clientID, meta) and blocks unti
+-	Approve	pairing.go:173	d	97c35bc73ea5	Approve(requestID string) ActionResult; Approve resolves requestID as approved and mints one token for it alone.
+-	Deny	pairing.go:177	s	cbcc5d661db3	Deny(requestID string) ActionResult
+-	answer	pairing.go:181	s	aa6cbc0fe159	answer(requestID string, outcome Outcome, isDeny bool) ActionResult
+-	Cancel	pairing.go:238	d	34438f1fd57c	Cancel(requestID string); Without it an Approve could mint a trust grant for a connection nobody holds.
+-	TakeApprovedToken	pairing.go:256	d	e9d4b5da761a	TakeApprovedToken(requestID string) (ApprovedToken, bool); TakeApprovedToken returns and forgets the token minted for re
+-	ExpireOverdue	pairing.go:268	d	3393cd7392df	ExpireOverdue(); ExpireOverdue resolves queued requests past their deadline as TimedOut with no cooldown: a timeout is n
+-	RunExpiry	pairing.go:295	d	2bad1877c2a7	RunExpiry(stop <-chan struct{}, every time.Duration); A deadline from enqueue is otherwise noticed only by the next Appr
+-	Shutdown	pairing.go:310	d	009d4e0db1a8	Shutdown(); A parked Request blocks on a channel that closing its connection does not release, so the owner calls this b
+-	removeAllForClientLocked	pairing.go:331	d	dfcd53b4771f	removeAllForClientLocked(clientID string) []*pendingEntry[M]; removeAllForClientLocked drops clientID's remaining entrie
+-	openPromptLocked	pairing.go:343	s	262f86fc4896	openPromptLocked(req Request[M])
+-	closePromptLocked	pairing.go:357	s	a0f4bb5f0ada	closePromptLocked(requestID string)
+-	newTestBroker	pairing_test.go:15	s	245eb6894b69	newTestBroker(now func() time.Time) *Broker[struct{}]
+-	newFakeClock	pairing_test.go:26	s	a1c4abdb6fbd	newFakeClock() *fakeClock
+-	Now	pairing_test.go:28	s	be465b19c165	Now() time.Time
+-	Advance	pairing_test.go:34	s	32a491c0cb36	Advance(d time.Duration)
+-	TestBroker_FIFOOrder_OnlyHeadPresented	pairing_test.go:40	s	75db0ca2f462	TestBroker_FIFOOrder_OnlyHeadPresented(t *testing.T)
+-	TestBroker_QueuedCountChangeIsEmittedEvenBehindAPresentedHead	pairing_test.go:114	d	09d54485a51c	TestBroker_QueuedCountChangeIsEmittedEvenBehindAPresentedHead(t *testing.T); The "1 of {{ queued }} waiting" line is fed
+-	TestBroker_DeadlineMeasuredFromEnqueue_NotPresentation	pairing_test.go:151	s	47e616f7b9fe	TestBroker_DeadlineMeasuredFromEnqueue_NotPresentation(t *testing.T)
+-	TestBroker_RequestAfterShutdownIsAbortedImmediately	pairing_test.go:190	s	108f494c1c4e	TestBroker_RequestAfterShutdownIsAbortedImmediately(t *testing.T)
+-	recvOrTimeout	pairing_test.go:215	s	2b59dd4e94c9	recvOrTimeout(t *testing.T, ch chan Outcome) Outcome
+-	TestBroker_DenyOnly_SetsCooldown	pairing_test.go:226	s	717e29eba5b6	TestBroker_DenyOnly_SetsCooldown(t *testing.T)
+-	TestBroker_DoubleAnswer_ReportsAlreadyResolved	pairing_test.go:258	s	a928acca8ff9	TestBroker_DoubleAnswer_ReportsAlreadyResolved(t *testing.T)
+-	TestBroker_QueueBoundedAgainstUnlimitedEnqueue	pairing_test.go:283	d	ec32a6b6fbb3	TestBroker_QueueBoundedAgainstUnlimitedEnqueue(t *testing.T); TestBroker_QueueBoundedAgainstUnlimitedEnqueue: clientID i
+-	TestBroker_DenyPurgesEveryOtherQueuedRequestFromTheSameClient	pairing_test.go:331	d	657829028f34	TestBroker_DenyPurgesEveryOtherQueuedRequestFromTheSameClient(t *testing.T); TestBroker_DenyPurgesEveryOtherQueuedReques
+-	TestBroker_ApproveAdmitsOnlyThePresentedRequest	pairing_test.go:382	d	b6a818c589a8	TestBroker_ApproveAdmitsOnlyThePresentedRequest(t *testing.T); TestBroker_ApproveAdmitsOnlyThePresentedRequest is the gu
+-	TestBroker_UnknownRequestID_ReportsAlreadyResolved	pairing_test.go:433	s	ff4db435539d	TestBroker_UnknownRequestID_ReportsAlreadyResolved(t *testing.T)

@@ -1,0 +1,34 @@
+# dir apps/kira-space/internal/gitstore
+#f encode.go ab574689d6f6
+#f encode_test.go 83b6e614756e
+#f intern.go 5f3d1466fdf2
+#f pack.go 61370b2291a5
+#f pack_test.go 2d79cd3b92f9
+#f sha.go ee0627097165
+#f store.go 580d6f3c592b
+-	EncodeChunkFrame	encode.go:15	d	429d37b9b9b7	EncodeChunkFrame(chunk PackedChunk) []byte; EncodeChunkFrame wraps chunk as a PackedCommitChunk gitwire.Frame ("KIG1");
+-	estimateChunkSize	encode.go:88	d	79fd7669506f	estimateChunkSize(chunk PackedChunk) int; estimateChunkSize sizes the builder near its final size from the raw byte colu
+-	encodeDecorationRef	encode.go:94	s	58e9dfaacd0e	encodeDecorationRef(b *flatbuffers.Builder, ref porcelain.DecorationRef) flatbuffers.UOffsetT
+-	createUint32VectorLE	encode.go:121	d	946cbe6ae592	createUint32VectorLE(b *flatbuffers.Builder, v []uint32) flatbuffers.UOffsetT; createUint32VectorLE writes v as a little
+-	readUint32ColumnLE	encode_test.go:16	d	ee42793156e1	readUint32ColumnLE(t *testing.T, raw []byte) []uint32; readUint32ColumnLE reads a `[ubyte]` wire column as []uint32, ass
+-	TestEncodeChunkFrame_RoundTrip	encode_test.go:28	s	5850504a5978	TestEncodeChunkFrame_RoundTrip(t *testing.T)
+-	NewInterner	intern.go:9	s	82ac2cf19610	NewInterner() *Interner
+-	Intern	intern.go:14	d	70c2313afde2	Intern(s string) uint32; Intern returns s's id, minting the next on first sight.
+-	Size	intern.go:25	d	a1b28ee214cb	Size() int; Size is the number of distinct strings interned.
+-	ValuesFrom	intern.go:28	d	754fb9293bd7	ValuesFrom(base int) []string; ValuesFrom returns the dictionary delta: strings interned since base, inclusive.
+-	PackSlice	pack.go:36	d	5a2eff7c7abd	PackSlice(from, to, dictionaryBase int) PackedChunk; PackSlice packs rows [from, to): CSR-rebased parents and subjects,
+-	rec	pack_test.go:10	s	d580c38fdf10	rec(sha string, parents []string, subject string) porcelain.CommitRecord
+-	TestPackSlice_MidStoreRebasesParentOffsetsToZero	pack_test.go:27	s	be5f82de997d	TestPackSlice_MidStoreRebasesParentOffsetsToZero(t *testing.T)
+-	TestPackSlice_RootCommitHasEmptyParentRange	pack_test.go:43	s	b4bbf546e198	TestPackSlice_RootCommitHasEmptyParentRange(t *testing.T)
+-	TestPackSlice_DictionaryDeltaAtCurrentSize	pack_test.go:57	s	1fea75781dec	TestPackSlice_DictionaryDeltaAtCurrentSize(t *testing.T)
+-	TestPackSlice_DictionaryDeltaSeveralChunksBack	pack_test.go:71	s	b08632e476f0	TestPackSlice_DictionaryDeltaSeveralChunksBack(t *testing.T)
+-	TestPackSlice_ShaWidthBytesOnEmptyStore	pack_test.go:90	s	cbd671c565d6	TestPackSlice_ShaWidthBytesOnEmptyStore(t *testing.T)
+-	TestPackSlice_SubjectOffsetsRebased	pack_test.go:102	s	05d20c0a0b6f	TestPackSlice_SubjectOffsetsRebased(t *testing.T)
+-	TestPackSlice_DecorationsChunkRelative	pack_test.go:118	s	5946c33ea76a	TestPackSlice_DecorationsChunkRelative(t *testing.T)
+-	TestStore_Clear	pack_test.go:132	s	95a9b4980ca2	TestStore_Clear(t *testing.T)
+-	hexToBytes	sha.go:7	d	2102dee38d0d	hexToBytes(s string) []byte; hexToBytes decodes a hex sha; a malformed one is a parser bug (git never emits it), so this
+-	New	store.go:34	d	8528b85d7571	New() *Store; New returns an empty Store.
+-	clampTimestamp	store.go:45	d	15842902a0ea	clampTimestamp(t int64) uint32; clampTimestamp folds a signed unix-seconds value into the wire's uint32 column; out-of-r
+-	Append	store.go:56	d	89f4090b772f	Append(rec porcelain.CommitRecord); Append adds one commit record as the next row, in walk order.
+-	RowCount	store.go:86	d	bcca3c499342	RowCount() int; RowCount is the appended record count.
+-	Clear	store.go:89	d	6c840bba8077	Clear(); Clear empties the store when its walk is invalidated; it restarts from row 0.

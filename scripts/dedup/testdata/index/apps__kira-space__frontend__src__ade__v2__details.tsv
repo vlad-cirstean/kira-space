@@ -1,0 +1,41 @@
+# dir apps/kira-space/frontend/src/ade/v2/details
+#f AdeAuditEntry.vue 2c9c965e022c
+#f AdeDetailsDiskBanner.vue ad59febb694c
+#f AdeDetailsTab.vue a0fd3b6cbfb4
+#f AdeLinkOpenExternal.vue de0b088c63da
+#f AdeOriginSession.vue 8f338e353b57
+#f AdeProofEntry.vue 8375833c53f7
+#f AdeProofMarkdownStep.vue 1fa4a95fe1f4
+#f AdeTaskChain.vue 57d5610d350a
+#f AdeTimelineEntry.vue f32988d9686e
+#f taskChain.ts 1ad84a805fc6
+#f taskTimeline.ts 675ec60da4cf
+#f useDetailsDisk.ts d8de824e45e1
+-	AdeAuditEntry	AdeAuditEntry.vue:1	s	6f75ed42f562	component AdeAuditEntry
+-	statusLabel	AdeAuditEntry.vue:35	s	f387ee3cf875	statusLabel(status: DbAuditEntry['status']): string
+-	outcomeLabel	AdeAuditEntry.vue:49	s	7dc5e757946f	outcomeLabel(outcome: DbAuditApproval['outcome']): string
+-	subjectLabel	AdeAuditEntry.vue:63	s	99ebd73dca61	subjectLabel(a: DbAuditApproval): string
+-	outcomeVariant	AdeAuditEntry.vue:87	s	37619b786529	outcomeVariant(a: DbAuditApproval)
+-	AdeDetailsDiskBanner	AdeDetailsDiskBanner.vue:1	s	84bb2bcaa142	component AdeDetailsDiskBanner
+-	resolve	AdeDetailsDiskBanner.vue:38	s	127bc5a7d7f5	resolve(kind: 'accept' | 'discard', paths: string[]): void
+-	locked	AdeDetailsDiskBanner.vue:43	d	ff8016c85cbc	locked(c: DiskChange, needsText = false): boolean; A file with an open approval is the approval's to settle; an unreadab
+-	stateLabel	AdeDetailsDiskBanner.vue:47	s	82c2d7d49cca	stateLabel(c: DiskChange): string
+-	AdeDetailsTab	AdeDetailsTab.vue:1	s	97c279e64c2a	component AdeDetailsTab
+-	AdeLinkOpenExternal	AdeLinkOpenExternal.vue:1	s	a4586ee10a0b	component AdeLinkOpenExternal
+-	AdeOriginSession	AdeOriginSession.vue:1	s	2a9625aea2bf	component AdeOriginSession
+-	open	AdeOriginSession.vue:21	s	5d4da81b11e3	open(): void
+-	AdeProofEntry	AdeProofEntry.vue:1	s	27099206021f	component AdeProofEntry
+-	askDelete	AdeProofEntry.vue:48	s	a9c15c8223c7	askDelete(): Promise<void>
+-	AdeProofMarkdownStep	AdeProofMarkdownStep.vue:1	s	f8511cc8158d	component AdeProofMarkdownStep
+-	AdeTaskChain	AdeTaskChain.vue:1	s	0e2a02c9a22b	component AdeTaskChain
+-	submit	AdeTaskChain.vue:76	s	43629dab6317	submit(): Promise<void>
+-	AdeTimelineEntry	AdeTimelineEntry.vue:1	s	73e25808c650	component AdeTimelineEntry
+-	openLink	AdeTimelineEntry.vue:16	s	7f83e94b8f39	openLink(e: MouseEvent): void
+-	rank	taskChain.ts:24	d	d8e9dcf66c78	rank(e: ChainEntry): number; Same millisecond: a proof with a markdown step, handover, other proof, Studio action, event
+-	taskChain	taskChain.ts:31	s	fb98185fc909	taskChain({ handovers, proofs, events, audit }: ChainSources): ChainEntry[]
+-	timelineEvents	taskTimeline.ts:20	d	b6842d6db883	timelineEvents( task: Task, branches: readonly TimelineBranch[], artifacts: readonly Artifact[], ): TimelineEvent[]; Det
+-	useDiskChanges	useDetailsDisk.ts:11	d	e4c6e9efb9dc	useDiskChanges( taskId: MaybeRefOrGetter<string>, enabled?: MaybeRefOrGetter<boolean>, ); Kira watches every task folder
+-	refreshDisk	useDetailsDisk.ts:24	s	ad755b3d886e	refreshDisk()
+-	settled	useDetailsDisk.ts:26	s	d82ff78c6195	settled()
+-	useAcceptDisk	useDetailsDisk.ts:34	s	241cc69edb2e	useAcceptDisk()
+-	useDiscardDisk	useDetailsDisk.ts:41	s	c10554cf14bb	useDiscardDisk()

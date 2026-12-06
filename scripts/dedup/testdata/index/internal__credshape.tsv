@@ -1,0 +1,4 @@
+# dir internal/credshape
+#f credshape.go fb4f8b3d50b5
+-	Name	credshape.go:21	d	7d38e82ad697	Name(name string) bool; Name reports whether a variable, header-less flag or query parameter name marks a credential.
+-	Value	credshape.go:38	d	23fbc4cadd2c	Value(v string) bool; Value reports whether v looks like a credential alone: a known prefix, a JWT, or a long hex or mix

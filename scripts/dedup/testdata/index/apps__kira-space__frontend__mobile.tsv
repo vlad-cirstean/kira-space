@@ -1,0 +1,12 @@
+# dir apps/kira-space/frontend/mobile
+#f App.vue dbc88ae751f9
+#f AppShell.vue a14b6336bb57
+#f TabBar.vue b06218694b7c
+#f main.ts 5f4eb7944d3b
+#f router.ts bdddeaa5cca1
+#f styles.css 011e1c3d2ba7
+-	App	App.vue:1	s	359ccc723b9d	component App
+-	AppShell	AppShell.vue:1	s	9fcccf3fdfa2	component AppShell
+-	TabBar	TabBar.vue:1	s	2152d45134a7	component TabBar
+-	agentInfo	main.ts:37	d	3eca7af97177	agentInfo(); No setting stores a conversation's provider: both reads name the active one.
+-	styles.css	styles.css:1	s	16035757f992	css-file styles.css

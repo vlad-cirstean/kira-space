@@ -1,0 +1,176 @@
+# dir packages/git-ui/src/state
+#f repoSettings.ts 4b463270f038
+#f repoStates.spec.ts 1f6a17fc1ed9
+#f repoStates.ts 76f2101dbdb9
+#f review.spec.ts e96d924ae227
+#f review.ts 6c57ebda78f2
+#f reviewComments.ts 545bc0ae076a
+#f reviewFiles.spec.ts 4465d6a6e6e7
+#f reviewFiles.ts 6008c5bf4d7f
+#f search.ts 1e414222ad50
+#f selection.ts a90a1187a483
+#f stash.ts 41e9669a42d7
+#f viewState.spec.ts 122ca1e57b3c
+#f viewState.ts 022c9f85a6a6
+#f working.spec.ts beb077e68aea
+#f working.ts 75bbd91d5652
+#f worktrees.ts 83bd67573eff
+-	constructor	repoSettings.ts:38	s	bc0fa781695a	constructor(bridge: BridgeClient)
+-	setRepoId	repoSettings.ts:50	d	a5eb06214a3b	setRepoId(repoId: string | undefined): void; Called once per repo open/close; loads now, as a fresh repo emits no event.
+-	reload	repoSettings.ts:59	s	738099ad0962	reload(): Promise<void>
+-	set	repoSettings.ts:72	d	388746eae3cd	set(patch: RepoSettingsPatch): Promise<void>; Always applies its result (the user is waiting), bumping `#generation` fir
+-	loadProviders	repoSettings.ts:82	d	434b7d8726b3	loadProviders(): Promise<void>; A failed load can be retried.
+-	dispose	repoSettings.ts:88	s	8d283904c327	dispose(): void
+-	settings	repoStates.spec.ts:44	s	b97d6f7a7719	settings(autoStash: boolean): RepoSettingsSnapshot
+-	setUp	repoStates.spec.ts:53	s	15c2fd98e6af	setUp(autoStash: boolean)
+-	createRepoStates	repoStates.ts:9	d	a04386919f60	createRepoStates(bridge: BridgeClient); One construction site, so a test exercises the wiring production uses (OpsState
+-	emptyResolution	review.spec.ts:10	s	280874657406	emptyResolution(base: string): BaseResolution
+-	ReviewRaceTransport	review.spec.ts:24	d	8684f600b869	`review.resolveBase` hangs until settled by call order: a background `#checkForChange()` stays in flight while `setBase`
+-	request	review.spec.ts:31	s	a52bbdac68c2	request(method: string, params: unknown): Promise<unknown>
+-	on	review.spec.ts:43	s	58a6b1a2c356	on(method: string, handler: (payload: unknown) => void): () => void
+-	emit	review.spec.ts:53	s	769f82826c60	emit(method: string, payload: unknown): void
+-	stream	review.spec.ts:57	s	bb718c2a66b6	stream(): Promise<void>
+-	dispose	review.spec.ts:61	s	bbd9ab5a9db0	dispose(): void
+-	resolutionsDiffer	review.ts:41	d	c45df8a7a02e	resolutionsDiffer(a: BaseResolution, b: BaseResolution): boolean; Whether outcome or count changed (mid-review `refsChan
+-	ReviewSessionState	review.ts:53	s	f498f006d0f4	class ReviewSessionState
+-	constructor	review.ts:93	d	9ac3b8a95730	constructor(bridge: BridgeClient, opts: { autoApply?: boolean } = {}); `autoApply`: apply a changed background resolutio
+-	store	review.ts:105	s	41d46d784be6	store(): PackedStreamState['store']
+-	loadedRows	review.ts:109	s	cd6b7af736f2	loadedRows(): ShallowRef<number>
+-	remaining	review.ts:113	s	c1df718949b4	remaining(): ShallowRef<number>
+-	exhausted	review.ts:117	s	b9a0f384a39e	exhausted(): ShallowRef<boolean>
+-	generation	review.ts:121	s	e09f4b5fa737	generation(): ShallowRef<number>
+-	setTarget	review.ts:127	d	f94b0c36865e	setTarget( repoId: string, branch: string, open?: { readonly base?: string; readonly pane?: ReviewPane }, ): Promise<voi
+-	swapBaseAndBranch	review.ts:150	d	f59663d6edd4	swapBaseAndBranch(): Promise<void>; Header swap: re-targets through the two existing RPCs; no-op without a `ready` compa
+-	clearTarget	review.ts:163	d	da9b47dfc5bd	clearTarget(): void; Back to branch selection: as `setTarget`'s resets but `phase` goes `'idle'` and `branch` clears.
+-	setBase	review.ts:180	d	8bd75fa4b78e	setBase(base: string): Promise<void>; The header picker's override: re-resolves with an explicit base through the same r
+-	setPane	review.ts:200	d	323dc5cb3b02	setPane(pane: ReviewPane): void; The Files/Commits segmented control's setter.
+-	loadMore	review.ts:206	d	bbb67baba738	loadMore(pages = 1): Promise<void>; "Load more": pages the review walk, then re-opens the stream as `GraphViewState.load
+-	acknowledgeStaleReview	review.ts:233	d	d281b5dfdece	acknowledgeStaleReview(): Promise<void>; The "comparison has changed" banner's click handler: applies the background res
+-	#applyFresh	review.ts:243	s	eddf6a478cec	#applyFresh(repoId: string, branch: string, fresh: BaseResolution): Promise<void>
+-	checkNow	review.ts:253	d	8f3d30abb89b	checkNow(): void; Re-checks the resolution now (window focus); a change follows `autoApply`.
+-	expand	review.ts:260	d	b51467eff6b4	expand(sha: string): void; Expands a row: first expansion fetches `commit.detail`; later ones reuse the live `DetailStat
+-	collapse	review.ts:275	d	571b7115c456	collapse(sha: string): void; Collapses a row without discarding its `DetailState` — re-expanding does not re-fetch.
+-	toggle	review.ts:282	s	f03f654fc203	toggle(sha: string): void
+-	expansionFor	review.ts:287	s	0967fe9edda4	expansionFor(sha: string): ReviewExpansion | undefined
+-	#resolve	review.ts:291	s	7cfdd9f02b27	#resolve(repoId: string, branch: string, base: string | undefined): Promise<void>
+-	stillCurrent	review.ts:295	s	294fae9b8fed	stillCurrent(): boolean
+-	#applyResolution	review.ts:317	s	75af5a17290f	#applyResolution(repoId: string, branch: string, result: BaseResolution): Promise<void>
+-	#open	review.ts:339	d	03e40b69aacf	#open( repoId: string, branch: string, base: string, resumeThroughRow: number = this.#packed.loadedRows.value, ): Promis
+-	#applyChunk	review.ts:365	s	e02d4d2c32c6	#applyChunk( repoId: string, branch: string, base: string, chunk: Parameters<PackedStreamState['applyChunk']>[0], ): Pro
+-	#failStream	review.ts:386	s	675c043eaea1	#failStream(repoId: string, branch: string, base: string, error: unknown): void
+-	#checkForChange	review.ts:392	s	73e1f4f8cbfc	#checkForChange(): Promise<void>
+-	#createRowActions	review.ts:430	d	81ac6b5cef1d	#createRowActions(repoId: string): DetailActions; Not a duplicate of `createDetailActions`: every method closed over the
+-	#clearExpansions	review.ts:440	s	3807eede2a08	#clearExpansions(): void
+-	#abortAll	review.ts:446	s	ec3cfa7c0fd4	#abortAll(): void
+-	dispose	review.ts:453	s	ad60a15a8397	dispose(): void
+-	selectFile	review.ts:463	s	2754400a4b18	selectFile(path: string): void
+-	revealFile	review.ts:466	d	3fceb629f862	revealFile(section: 'committed' | 'working', path: string): void; Moves the list cursor to a file the host already shows
+-	adjacentFile	review.ts:469	d	b4b32b90e8fa	adjacentFile(path: string, dir: 'next' | 'previous'): string | null; The path after/before `path` in the list as shown (
+-	committedPaths	review.ts:471	d	e99ac74701fe	committedPaths(): readonly string[]; Every committed list path, unfiltered; reactive.
+-	refresh	review.ts:473	d	5488f7ca62f4	refresh(): void; Re-reads the file list and re-checks the base, for a host that may have missed a ref event.
+-	onOpen	review.ts:481	s	100228c61952	onOpen(path: string, pinned: boolean): void
+-	onToggleReviewed	review.ts:482	s	7f52bbcffe1c	onToggleReviewed(path: string, reviewed: boolean): void
+-	onToggleReviewedFolder	review.ts:483	s	f186f811aa65	onToggleReviewedFolder(paths: readonly string[], reviewed: boolean): void
+-	ReviewCommentsState	reviewComments.ts:18	d	268f361a00c2	Supersede-and-verify as `DetailState`: each request checks its target is still current before committing.
+-	constructor	reviewComments.ts:36	s	353570c53f18	constructor(bridge: BridgeClient)
+-	setTarget	reviewComments.ts:46	s	1387f9da7108	setTarget(target: ReviewCommentsTarget | undefined): void
+-	reload	reviewComments.ts:58	d	cf8ef00320ba	reload(): Promise<void>; A plain re-fetch against the current target, on becoming the active pane and after editor-side
+-	#load	reviewComments.ts:62	s	e1d9318453e5	#load(): Promise<void>
+-	remove	reviewComments.ts:87	d	fbf41b9bc63a	remove(id: string): Promise<void>; Applies the server's scoped, idempotent delete and drops it locally, with no second `
+-	confirmClear	reviewComments.ts:108	s	9ab827a09f5e	confirmClear(): void
+-	cancelClear	reviewComments.ts:112	s	e162d214ddf5	cancelClear(): void
+-	clear	reviewComments.ts:118	d	55181c80dfa1	clear(): Promise<void>; Scoped to this session's comments: never `review_file`/`review_range`, never the session row.
+-	exportText	reviewComments.ts:143	d	dd35cc5df05e	exportText(): Promise<string>; The prompt text is produced server-side, never a client-side render.
+-	copyForAi	reviewComments.ts:153	s	08f797dc71db	copyForAi(): Promise<void>
+-	dispose	reviewComments.ts:167	s	3f30e351fac5	dispose(): void
+-	fileChange	reviewFiles.spec.ts:8	s	97bdf5ecbc62	fileChange(path: string): FileChange
+-	rangeDiffStatus	reviewFiles.ts:21	s	93526dba6eef	rangeDiffStatus(kind: FileChangeKind): 'added' | 'deleted' | 'modified' | 'renamed'
+-	sameChanges	reviewFiles.ts:39	s	157f120f78f1	sameChanges(current: readonly FileChange[], next: readonly ReviewFileEntry[]): boolean
+-	ReviewFilesState	reviewFiles.ts:55	d	9db179af10f2	`DetailState`'s supersede-and-verify over `review.files`/`review.fileDiff`/`review.mark`.
+-	#reloadTimer	reviewFiles.ts:87	s	3357656ab2a2	method #reloadTimer
+-	constructor	reviewFiles.ts:89	s	4827c3be4afa	constructor(bridge: BridgeClient)
+-	setTarget	reviewFiles.ts:100	d	f1e2b0391960	setTarget(target: ReviewFilesTarget | undefined): void; Resets everything and, with a target, loads the file list.
+-	#loadFiles	reviewFiles.ts:121	s	9020f65c6298	#loadFiles(): Promise<void>
+-	selectFile	reviewFiles.ts:159	d	08417a5f9262	selectFile(path: string, opts: { pinned?: boolean } = {}): void; Re-selecting re-opens (its tab may have closed); `#load
+-	followFile	reviewFiles.ts:166	s	c2c74e65550a	followFile(path: string): void
+-	showList	reviewFiles.ts:172	s	a0766d506da6	showList(): void
+-	setDiffMode	reviewFiles.ts:176	s	aa215fad2547	setDiffMode(mode: ReviewDiffMode): void
+-	#openInEditor	reviewFiles.ts:187	d	8e77a7d44f6a	#openInEditor(pinned: boolean): Promise<void>; `sinceReview` uses `reviewedAtSha` only if changed since, else `#mergeBas
+-	#loadDiff	reviewFiles.ts:217	s	db3f2a9563ee	#loadDiff(): Promise<void>
+-	#clearDiff	reviewFiles.ts:244	s	ea6fce7e8c65	#clearDiff(): void
+-	mark	reviewFiles.ts:252	s	7f555e50c598	mark(path: string, reviewed: boolean, ranges?: readonly LineRange[]): Promise<void>
+-	markMany	reviewFiles.ts:268	s	7fa99f1220c9	markMany(paths: readonly string[], reviewed: boolean): Promise<void>
+-	#runMarkMany	reviewFiles.ts:280	s	b7b8e33c4800	#runMarkMany( target: ReviewFilesTarget, state: { count: number }, paths: readonly string[], reviewed: boolean, ): Promi
+-	#runMark	reviewFiles.ts:318	s	433f3931b1b8	#runMark( target: ReviewFilesTarget, state: { count: number }, path: string, reviewed: boolean, ranges: readonly LineRan
+-	reload	reviewFiles.ts:354	d	3f16aa9f4b9d	reload(): void; An editor-side range mark emits no `repo.changed` (it touches `review.db`, not refs), so the list would
+-	dispose	reviewFiles.ts:358	s	8450e7c2c925	dispose(): void
+-	#abortAll	reviewFiles.ts:364	s	4334dcd5cf51	#abortAll(): void
+-	toRefHit	search.ts:52	s	8d15d720d5b2	toRefHit(ref: RefRow, fields: readonly SearchField[]): RefHit
+-	buildCommitHits	search.ts:58	d	fcdb2d8b4e1c	buildCommitHits( rowOfSha: (sha: string) => number, shaAt: (row: number) => string, subjectAt: (row: number) => string,;
+-	SearchState	search.ts:121	d	54a54eb7b2e3	Search box state: toggles and scope compile into one query matched by `refHits`/`loaded` (synchronous) and `tail` (debou
+-	#tailTimer	search.ts:172	s	9cea58e65ba1	method #tailTimer
+-	#loadedScanTimer	search.ts:173	s	d394f439927d	method #loadedScanTimer
+-	constructor	search.ts:180	s	130db8b5f2f5	constructor( bridge: BridgeClient, refs: RefsState, graph: GraphViewState, changeRequests?: ChangeRequestState, )
+-	collect	search.ts:210	s	a758d782c57b	collect(rows: readonly RefRow[]): void
+-	setRepoId	search.ts:291	s	0076e8233a9c	setRepoId(repoId: string | undefined): void
+-	next	search.ts:304	d	ee56d8ee1915	next(): void; `Enter`/`Shift+Enter`: commit matches only, never refs (a mode otherwise); wraps, no-op with no hits.
+-	previous	search.ts:310	s	ad24da4a2f29	previous(): void
+-	runBodySearch	search.ts:318	d	2ef3c3e2dd94	runBodySearch(): void; "Search message bodies" override: forces one tail request though the history is fully loaded, the
+-	clear	search.ts:325	d	eedbe64d6bfe	clear(): void; `Esc` clears the query and results; toggles and scope stay, since only the text is a question about now.
+-	#shouldRunTail	search.ts:329	s	7aa86ad9ab17	#shouldRunTail(compiled: Extract<CompiledQuery, { kind: 'ok' }>): boolean
+-	#runLoadedScanNow	search.ts:339	d	2351f27e103b	#runLoadedScanNow(): void; Cancels any pending coalesced scan and runs one immediately; the query/scope watcher's handle
+-	#scheduleLoadedScan	search.ts:354	d	983ab0c8ecb9	#scheduleLoadedScan(): void; Coalesces a burst of `loadedRows` changes into one scan; no-op with no compiled query.
+-	#scheduleTail	search.ts:362	s	ab3409bf052c	#scheduleTail(): void
+-	#runTail	search.ts:375	s	8928f7d413ad	#runTail(): void
+-	stillCurrent	search.ts:390	d	744b92e9c7bd	stillCurrent(): boolean; This settle is for the query still in the box: check identity against the live ref after an awa
+-	dispose	search.ts:419	s	907dde52a370	dispose(): void
+-	SelectionState	selection.ts:6	d	ee1824b43244	Selects by sha as well as row: a re-walk renumbers rows.
+-	constructor	selection.ts:12	s	525ed4cb4486	constructor(store: CommitStore)
+-	select	selection.ts:18	d	9dfa47b9eb77	select(row: number): void; Out of range (empty store too) clears instead of throwing: a stale row index after a reset is
+-	selectBySha	selection.ts:28	d	c3580b5b5b96	selectBySha(sha: string): boolean; A miss clears rather than leaving `row` on a stale sha.
+-	clear	selection.ts:39	s	894a1cb8ddda	clear(): void
+-	StashState	stash.ts:13	d	b3f682debd7f	Stash stack shaped like `RefsState`.
+-	constructor	stash.ts:36	s	eb07c8ff3811	constructor(bridge: BridgeClient)
+-	setRepoId	stash.ts:51	d	dd100e1282bc	setRepoId(repoId: string | undefined): void; Called once per repo open/close; loads at once, since a freshly opened repo
+-	reload	stash.ts:63	s	ced9e8515c7e	reload(): Promise<void>
+-	select	stash.ts:78	d	69eea3ed9ec6	select(sha: string | null): void; Re-selecting the selected sha is a no-op; `null` clears without a round trip.
+-	selectFile	stash.ts:90	d	db0527152001	selectFile(index: number): void; Mirrors `DetailState.selectFile`: cursor/selection only; the tree's `openFile` emit ope
+-	setListMode	stash.ts:94	s	a3756c171303	setListMode(mode: FileListMode): void
+-	setFilter	stash.ts:98	s	9f067efe33b6	setFilter(text: string): void
+-	#requestShow	stash.ts:102	s	36a9abc1f060	#requestShow(sha: string): Promise<void>
+-	#clear	stash.ts:120	s	bc4f2cc0cd38	#clear(): void
+-	dispose	stash.ts:129	s	e5f312f623ca	dispose(): void
+-	v8Blob	viewState.spec.ts:12	d	b9510b79a71c	v8Blob(overrides: Partial<PersistedViewState> = {}): PersistedViewState; A v8-shaped blob, matching `PersistedViewState`
+-	v7Blob	viewState.spec.ts:35	d	bdb70dbfe7f9	v7Blob(): Record<string, unknown>; A v7 blob, as older profiles still hold it.
+-	v6Blob	viewState.spec.ts:56	d	35448b4eaa8c	v6Blob(): Record<string, unknown>; A v6 blob (no `columnWidths.graph`), as older profiles still hold it.
+-	v5Blob	viewState.spec.ts:77	d	9a3081b42a3d	v5Blob(): Record<string, unknown>; A v5 blob, as older profiles still hold it.
+-	v4Blob	viewState.spec.ts:97	d	2c7c07bca4bd	v4Blob(): Record<string, unknown>; A v4 blob (`columnWidths.sha` present), as older profiles still hold it.
+-	read	viewState.ts:50	s	2658dc784466	read(): PersistedViewState | null
+-	write	viewState.ts:51	s	2a79da869447	write(state: PersistedViewState): void
+-	isColumnWidthsShape	viewState.ts:54	s	8f66343deca4	isColumnWidthsShape(value: unknown): value is ColumnWidths
+-	isPersistedViewStateShape	viewState.ts:64	s	801326670d04	isPersistedViewStateShape(value: unknown): value is PersistedViewState
+-	parsePersistedViewState	viewState.ts:91	d	d313aa9f9e23	parsePersistedViewState(raw: unknown): PersistedViewState | null; A non-current `version` is discarded whole: half-appli
+-	InMemoryViewStateStore	viewState.ts:96	d	2529c7922f3b	The in-memory `ViewStateStore`; also a fake for `state/` unit tests.
+-	read	viewState.ts:99	s	461d2bb3da0f	read(): PersistedViewState | null
+-	write	viewState.ts:103	s	29e4814262d7	write(state: PersistedViewState): void
+-	setRaw	viewState.ts:108	d	93ebd229e8d2	setRaw(raw: unknown): void; Test-only: injects a raw (possibly invalid) value as if read from platform storage.
+-	NullViewStateStore	viewState.ts:114	d	144dbae1bcb9	`read()` answers `null`, `write()` discards: the review view persists nothing.
+-	read	viewState.ts:115	s	e15bbfde1bae	read(): PersistedViewState | null
+-	write	viewState.ts:119	s	e18608c5e00c	write(_state: PersistedViewState): void
+-	WorkingDetailState	working.ts:12	d	c0b997170855	Click-through selection of the uncommitted-changes strip, independent of `SelectionState` (no row, no sha).
+-	constructor	working.ts:27	s	8c61252ebb1d	constructor(bridge: BridgeClient)
+-	setRepoId	working.ts:31	s	2db3c614cb8f	setRepoId(repoId: string | undefined): void
+-	select	working.ts:37	d	aa3db25a931f	select(selected: boolean): void; `selected(true)` requests `working.detail` at once; `selected(false)` aborts any in-fli
+-	selectFile	working.ts:46	s	db0527152001	selectFile(index: number): void
+-	setListMode	working.ts:50	s	a3756c171303	setListMode(mode: FileListMode): void
+-	setFilter	working.ts:54	s	9f067efe33b6	setFilter(text: string): void
+-	refresh	working.ts:60	d	7367316e41a0	refresh(): void; Re-fetches without changing `selected`, so `App.vue` can refresh the open file list on `OpsState.status
+-	#requestDetail	working.ts:64	s	6499a26dfe1f	#requestDetail(): Promise<void>
+-	dispose	working.ts:75	s	5d6117046711	dispose(): void
+-	WorktreeState	worktrees.ts:21	d	8c60a5788285	Worktree list state, reloaded on the same `repo.changed` signal as `RefsState`.
+-	constructor	worktrees.ts:30	s	cbe679ea5383	constructor(bridge: BridgeClient)
+-	setRepoId	worktrees.ts:39	d	d7603753e8fc	setRepoId(repoId: string | undefined): void; Loads at once; a freshly opened repo emits no `repo.changed`.
+-	reload	worktrees.ts:48	s	6c0774f03215	reload(): Promise<void>
+-	previewAdd	worktrees.ts:62	d	7623a0507e41	previewAdd(params: { readonly path: string; readonly mode: 'existingBranch' | 'newBranch' | 'detach'; readonly branch?:;
+-	previewRemove	worktrees.ts:75	d	28fe0ff541c7	previewRemove(path: string): Promise<WorktreeRemovePreflight | undefined>; Remove's confirm-step read: blocker/dirty ver
+-	dispose	worktrees.ts:81	s	24690e118bc0	dispose(): void

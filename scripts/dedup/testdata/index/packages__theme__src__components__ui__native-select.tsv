@@ -1,0 +1,4 @@
+# dir packages/theme/src/components/ui/native-select
+#f NativeSelect.vue a94fb230579b
+#f index.ts 50dff88924fb
+-	NativeSelect	NativeSelect.vue:1	s	99162218bc1f	component NativeSelect

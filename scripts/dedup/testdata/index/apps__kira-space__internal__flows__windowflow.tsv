@@ -1,0 +1,55 @@
+# dir apps/kira-space/internal/flows/windowflow
+#f doc.go 6fdf12f24a1e
+#f main_test.go cf8a5b624f6d
+#f openedfiles_test.go 36d7e35eb758
+#f studiowindows_test.go 443073e4ce14
+#f tabmove_test.go a5de0a9fec52
+#f tabmovemany_test.go ad35dffba589
+#f tabs_scope_test.go d413e348a676
+#f terminallinks_test.go 84c3a765d311
+#f termmove_test.go 5b49335ec814
+#f windows_test.go ed663f15898c
+-	TestMain	main_test.go:10	s	ed7fe1b23c60	TestMain(m *testing.M)
+-	pendingFor	openedfiles_test.go:16	s	0d679b962ab0	pendingFor(t *testing.T, app *flowharness.App, key string) []openedfiles.Target
+-	TestOpenedFilesWindow	openedfiles_test.go:25	s	66a2783855ec	TestOpenedFilesWindow(t *testing.T)
+-	tab	studiowindows_test.go:25	s	d83f5cdab739	tab(id, kind string, order int, active bool) spacemodel.TabRecord
+-	openTerm	studiowindows_test.go:29	s	0ec1736291d4	openTerm(t *testing.T, app *flowharness.App, window, id string)
+-	termOut	studiowindows_test.go:37	d	52557472bbba	termOut(app *flowharness.App, mark int, window, id string) (string, bool); termOut is the decoded output and exit state
+-	TestStudioWindows	studiowindows_test.go:52	s	ca168612ecf2	TestStudioWindows(t *testing.T)
+-	TestQuitHandshake	studiowindows_test.go:172	d	2d3f15530afb	TestQuitHandshake(t *testing.T); The acks are fire-and-forget: with nothing owed they change nothing, and a quit with no
+-	TestDockerStatsEndWithTheirWindow	studiowindows_test.go:186	s	61101548b615	TestDockerStatsEndWithTheirWindow(t *testing.T)
+-	TestLayoutWidthUserSetSurvivesRestart	studiowindows_test.go:215	d	bf249fb405cf	TestLayoutWidthUserSetSurvivesRestart(t *testing.T); widthUserSet must survive the bridge and a relaunch (the Git review
+-	ensureWindows	tabmove_test.go:20	s	d156023e179a	ensureWindows(t *testing.T, app *flowharness.App, keys ...string)
+-	saveTabs	tabmove_test.go:29	s	fb184e2176c6	saveTabs(t *testing.T, app *flowharness.App, key string, tabs ...spacemodel.TabRecord)
+-	listTabs	tabmove_test.go:36	s	66c5e153a10f	listTabs(t *testing.T, app *flowharness.App, key string) []spacemodel.TabRecord
+-	tabIDsOf	tabmove_test.go:45	s	7dd106bdb5a8	tabIDsOf(list []spacemodel.TabRecord) []string
+-	inbound	tabmove_test.go:53	s	06b74ac3d27e	inbound(t *testing.T, app *flowharness.App, key string) []bridge.TabInbound
+-	wantContract	tabmove_test.go:62	s	21131dacec06	wantContract(t *testing.T, err error)
+-	geom	tabmove_test.go:69	s	732b0b29a8eb	geom(key string, order int, x, y, w, h float64, seq uint64) shell.WindowGeom
+-	TestTabMove	tabmove_test.go:73	s	88df395d557e	TestTabMove(t *testing.T)
+-	TestTabMoveWayland	tabmove_test.go:322	s	63ca581291c9	TestTabMoveWayland(t *testing.T)
+-	entries	tabmovemany_test.go:17	s	a21b05465777	entries(recs ...spacemodel.TabRecord) []bridge.TabInbound
+-	windowRows	tabmovemany_test.go:25	s	a7bd780ecfdd	windowRows(t *testing.T, app *flowharness.App) int
+-	runningPayload	tabmovemany_test.go:34	s	95c53539962b	runningPayload() *bridge.TabTerminal
+-	TestTabMoveMany	tabmovemany_test.go:38	s	8f53856e9138	TestTabMoveMany(t *testing.T)
+-	sTab	tabs_scope_test.go:18	s	bc9bd5e6bd68	sTab(id string, order int, active bool) model.TabRecord
+-	TestTabsScope	tabs_scope_test.go:25	d	262afdf3756b	TestTabsScope(t *testing.T); Backend half of tests/ui/tabs-scope-db.spec.ts: one tab store holds repository and database
+-	TestTerminalFileLinks	terminallinks_test.go:21	s	58cb6af6a69b	TestTerminalFileLinks(t *testing.T)
+-	openScript	termmove_test.go:23	s	79694ef05c4a	openScript(t *testing.T, app *flowharness.App, window, id string)
+-	typeLine	termmove_test.go:30	s	5225353376dc	typeLine(t *testing.T, app *flowharness.App, id, line string)
+-	termEvent	termmove_test.go:37	s	a11801a69aa9	termEvent(ev flowtest.Event) terminal.Event
+-	waitOut	termmove_test.go:43	d	d9bc91cba4a9	waitOut(t *testing.T, app *flowharness.App, mark int, window, id, text string); waitOut waits for output containing text
+-	lastEnd	termmove_test.go:56	s	3b60c3a6eda6	lastEnd(app *flowharness.App, mark int, window, id string) int64
+-	eventsTo	termmove_test.go:66	s	aa74ac64ea02	eventsTo(app *flowharness.App, mark int, id string) []flowtest.Event
+-	runsTab	termmove_test.go:76	s	6ced97e611bc	runsTab(id string) spacemodel.TabRecord
+-	moveTerm	termmove_test.go:83	s	a0a1e6b5615b	moveTerm(app *flowharness.App, id string, to bridge.TabsMoveArgs) (bridge.TabsMoveResult, error)
+-	decodeData	termmove_test.go:89	s	2331beb2a64c	decodeData(t *testing.T, s string) string
+-	TestTerminalMove	termmove_test.go:98	s	da4c8c5ba69b	TestTerminalMove(t *testing.T)
+-	TestTerminalMoveCases	termmove_test.go:180	s	846c51838332	TestTerminalMoveCases(t *testing.T)
+-	ensure	windows_test.go:27	s	2f588dd9fe00	ensure(t *testing.T, app *flowharness.App, key string)
+-	openShell	windows_test.go:34	s	3b51d7c61779	openShell(t *testing.T, app *flowharness.App, id, key string)
+-	tabIDs	windows_test.go:41	s	7d72c263e6c7	tabIDs(t *testing.T, app *flowharness.App, key string) []string
+-	TestTwoWindowsIsolation	windows_test.go:55	s	9ab727e5142a	TestTwoWindowsIsolation(t *testing.T)
+-	TestFocusSessionAcrossWindows	windows_test.go:117	s	5a47831b9bec	TestFocusSessionAcrossWindows(t *testing.T)
+-	TestOpenNewWindow	windows_test.go:210	s	403688904a94	TestOpenNewWindow(t *testing.T)
+-	quitPrompts	windows_test.go:228	s	13ad8e2a41bc	quitPrompts(app *flowharness.App) []prompts.Routed

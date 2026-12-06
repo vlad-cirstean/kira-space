@@ -1,0 +1,46 @@
+# dir apps/kira-space/frontend/src/studio/workbench/settings
+#f ApiPane.vue b54331fda228
+#f CachePane.vue 24bef75e6319
+#f DataPane.vue 6f50c2294159
+#f ExecReviewSwitches.vue 00eeb3ba10a5
+#f McpExposureRow.vue a8ab626c4054
+#f ScriptsMcpSection.vue 37de42ab82c2
+#f StudioMcpConnectionsPane.vue 0a8828fddfc8
+#f StudioMcpExecPane.vue 79319b49dba0
+#f StudioMcpKeptPane.vue c2fa2dc7ee4a
+#f StudioMcpServerPane.vue 0d23ea66fcb5
+-	ApiPane	ApiPane.vue:1	s	f252e2c3b6dc	component ApiPane
+-	onHttpVersionChange	ApiPane.vue:29	s	42059deb0b35	onHttpVersionChange(value: unknown): void
+-	onRequestTimeoutMsInput	ApiPane.vue:32	s	76675b4681ec	onRequestTimeoutMsInput(e: Event): void
+-	onMaxResponseMbInput	ApiPane.vue:35	s	8720549d6164	onMaxResponseMbInput(e: Event): void
+-	onSslVerifyChange	ApiPane.vue:38	s	1bbdd995ff47	onSslVerifyChange(checked: boolean): void
+-	onFollowRedirectsChange	ApiPane.vue:41	s	01ec226afb6e	onFollowRedirectsChange(checked: boolean): void
+-	onMaxRedirectsInput	ApiPane.vue:44	s	47925d504a14	onMaxRedirectsInput(e: Event): void
+-	onDisableCookieJarChange	ApiPane.vue:47	s	7ba0967e737b	onDisableCookieJarChange(checked: boolean): void
+-	CachePane	CachePane.vue:1	s	ba63c80d569a	component CachePane
+-	onCacheBudgetInput	CachePane.vue:19	s	8291dc82b004	onCacheBudgetInput(e: Event): void
+-	onClearCaches	CachePane.vue:50	s	4d2b49d357c8	onClearCaches(): Promise<void>
+-	DataPane	DataPane.vue:1	s	d90790db96e2	component DataPane
+-	onDefaultPageSizeChange	DataPane.vue:21	s	aacab9ca0b73	onDefaultPageSizeChange(rawValue: unknown): void
+-	ExecReviewSwitches	ExecReviewSwitches.vue:1	s	fa269166e10c	component ExecReviewSwitches
+-	id	ExecReviewSwitches.vue:28	s	8d0d1beb77d7	id(effect: string): string
+-	set	ExecReviewSwitches.vue:29	s	f4d14f03b0dc	set(effect: keyof ExecReview, on: boolean): void
+-	McpExposureRow	McpExposureRow.vue:1	s	5f6eeb0fc3cc	component McpExposureRow
+-	ScriptsMcpSection	ScriptsMcpSection.vue:1	s	380f82001306	component ScriptsMcpSection
+-	StudioMcpConnectionsPane	StudioMcpConnectionsPane.vue:1	s	11e8e3563b76	component StudioMcpConnectionsPane
+-	reviewStatus	StudioMcpConnectionsPane.vue:29	d	acfe82c19caf	reviewStatus(conn: ConnectionSummary): string; Status line of a connection's result review; empty while every mode follo
+-	mcpDescriptionFirstLine	StudioMcpConnectionsPane.vue:40	d	c4595fc4e460	mcpDescriptionFirstLine(conn: ConnectionSummary): string; The row's own description glance: first line only, "" when uns
+-	StudioMcpExecPane	StudioMcpExecPane.vue:1	s	d604a4186fdc	component StudioMcpExecPane
+-	onExecUnknown	StudioMcpExecPane.vue:43	s	3ae4df3a6343	onExecUnknown(value: unknown): Promise<void>
+-	StudioMcpKeptPane	StudioMcpKeptPane.vue:1	s	419974a0b78f	component StudioMcpKeptPane
+-	onRetention	StudioMcpKeptPane.vue:68	s	19450a413165	onRetention(e: Event): Promise<void>
+-	clearAll	StudioMcpKeptPane.vue:76	s	ed5c21c492ad	clearAll(): void
+-	StudioMcpServerPane	StudioMcpServerPane.vue:1	s	2187459b7223	component StudioMcpServerPane
+-	tokenExpired	StudioMcpServerPane.vue:23	d	a724dfcc9403	tokenExpired(expiresAt: string): boolean; Token expiry line: "expired, regenerate" rather than a stale-looking date.
+-	clearActionErrors	StudioMcpServerPane.vue:53	s	b0a9a3b74f4d	clearActionErrors(): void
+-	onToggleDbMcpEnabled	StudioMcpServerPane.vue:61	s	6d744f6e7a63	onToggleDbMcpEnabled(enabled: boolean): Promise<void>
+-	onTogglePreviewResponses	StudioMcpServerPane.vue:65	s	e204441d761c	onTogglePreviewResponses(enabled: boolean): Promise<void>
+-	onToggleExecTool	StudioMcpServerPane.vue:69	s	822490f97c2a	onToggleExecTool(enabled: boolean): Promise<void>
+-	onToggleFocusOnApproval	StudioMcpServerPane.vue:73	s	f11eaa4bd343	onToggleFocusOnApproval(enabled: boolean): Promise<void>
+-	onRegenerateDbMcpToken	StudioMcpServerPane.vue:77	s	a9ef3375bb84	onRegenerateDbMcpToken(): Promise<void>
+-	onInstallDbMcpAgent	StudioMcpServerPane.vue:81	s	2bdb7a6024a9	onInstallDbMcpAgent(): Promise<void>

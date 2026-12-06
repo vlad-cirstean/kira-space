@@ -1,0 +1,10 @@
+# dir internal/workerproc
+#f workerproc.go efb8ad27f475
+-	Start	workerproc.go:37	s	6bb347212ad8	Start(cmd *exec.Cmd) (*Proc, error)
+-	Hello	workerproc.go:61	d	32dbe6cca051	Hello(ctx context.Context, timeout time.Duration, v any) error; Hello decodes the worker's first line into v, killing it
+-	Done	workerproc.go:77	d	d0dd20b4de2b	Done() <-chan struct{}; Done closes when the process has exited.
+-	Kill	workerproc.go:79	s	ce1ad9bfd36e	Kill()
+-	Stop	workerproc.go:82	d	747585eddcc1	Stop(); Stop closes stdin so the worker exits on its own, killing it after StopGrace.
+-	Diagnostics	workerproc.go:94	d	9d6682223ff5	Diagnostics() string; Diagnostics is " (exit error: stderr tail)" once the process has exited or after StopGrace, else t
+-	Write	workerproc.go:121	s	ce8b35e6d023	Write(p []byte) (int, error)
+-	String	workerproc.go:131	s	d2def5b14253	String() string
