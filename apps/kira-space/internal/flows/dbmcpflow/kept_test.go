@@ -115,7 +115,7 @@ func TestKeptVarsRetentionSetting(t *testing.T) {
 	if err := set(10); err != nil {
 		t.Fatal(err)
 	}
-	f.app.Contract(t, "kept-vars", "args:SettingsService.Set#retention", bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{KeptRetentionMinutes: ptr(10)}}})
+	f.app.Contract(t, "kept-vars", "args:SettingsService.Set#retention", bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{KeptRetentionMinutes: new(10)}}})
 	m := f.keep(t, externalScope, "short", "1")
 	if got := m.ExpiresAt.Sub(m.CreatedAt); got != 10*time.Minute {
 		t.Fatalf("ttl = %v, want 10m", got)

@@ -253,9 +253,9 @@ func TestConnectionSecrets(t *testing.T) {
 	const sc = "connection-secrets"
 	cfg := app.W.ConnectionConfig
 	in := sqliteInput("Pg", "")
-	in.Kind, in.Database = "postgres", ptr("app")
-	in.Host, in.Port, in.Username = ptr("127.0.0.1"), ptr(5432), ptr("kira")
-	in.Password = ptr(fileSecret)
+	in.Kind, in.Database = "postgres", new("app")
+	in.Host, in.Port, in.Username = new("127.0.0.1"), new(5432), new("kira")
+	in.Password = new(fileSecret)
 	conn := createConn(t, app, in)
 
 	file := filepath.Join(app.W.ConnectionFiles.Dir(), conn.File)
@@ -327,9 +327,9 @@ func TestConnectionSecrets(t *testing.T) {
 func TestConnectionDuplicateKeepsRenamedFileSecret(t *testing.T) {
 	app := flowharness.New(t)
 	in := sqliteInput("Pg", "")
-	in.Kind, in.Database = "postgres", ptr("app")
-	in.Host, in.Port, in.Username = ptr("127.0.0.1"), ptr(5432), ptr("kira")
-	in.Password = ptr(fileSecret)
+	in.Kind, in.Database = "postgres", new("app")
+	in.Host, in.Port, in.Username = new("127.0.0.1"), new(5432), new("kira")
+	in.Password = new(fileSecret)
 	conn := createConn(t, app, in)
 	dup, err := app.W.Connections.Duplicate(bridge.ConnectionsIDArgs{ID: conn.ID})
 	if err != nil {
@@ -345,7 +345,7 @@ func TestConnectionDuplicateKeepsRenamedFileSecret(t *testing.T) {
 	if got := password(dup.ID); got != fileSecret {
 		t.Fatalf("duplicate password = %q, want the original's", got)
 	}
-	if err := app.W.Connections.UpdateCredentials(bridge.ConnectionsCredentialsArgs{ID: dup.ID, Password: ptr("staging")}); err != nil {
+	if err := app.W.Connections.UpdateCredentials(bridge.ConnectionsCredentialsArgs{ID: dup.ID, Password: new("staging")}); err != nil {
 		t.Fatal(err)
 	}
 	if got := password(conn.ID); got != fileSecret {

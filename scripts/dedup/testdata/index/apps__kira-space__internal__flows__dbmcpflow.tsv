@@ -2,13 +2,13 @@
 #f approvals_helpers_test.go 27d780e47e73
 #f approvals_test.go a651154e4946
 #f browse_paging_test.go f2500bfa16bb
-#f browse_test.go ee02bcfe735e
+#f browse_test.go 990b1ca7b578
 #f confirm_test.go c69b95dddc96
 #f doc.go ec6679f32351
 #f e2e_approvals_sessions_test.go cfdc31492589
 #f e2e_concurrency_test.go bc18a9c2d8ea
 #f e2e_cross_mcp_test.go 6a7409c147f9
-#f e2e_db_params_test.go bad8c14d6e81
+#f e2e_db_params_test.go 20d483a6505f
 #f e2e_db_select_chain_test.go a59be99c2c81
 #f e2e_deny_timeout_test.go 6df14f74274e
 #f e2e_exec_kept_test.go 502fcc5e6ee2
@@ -23,13 +23,13 @@
 #f e2e_held_writes_exec_test.go 347582080603
 #f e2e_helpers_test.go 5a34b9c5ff28
 #f e2e_kept_delete_test.go c1d9bff2cea9
-#f e2e_kept_expiry_test.go a759947c7e93
+#f e2e_kept_expiry_test.go 443b236ba3d5
 #f e2e_mask_echo_test.go 9e8be175ffb5
 #f e2e_review_request_test.go 9da14ac7195d
 #f e2e_seams_test.go 6f159e5fece0
 #f e2e_select_failures_db_test.go 0bbc016432af
 #f e2e_settings_db_test.go 2ebeb0456cd5
-#f e2e_user_value_test.go bd579cfa2f2e
+#f e2e_user_value_test.go 5db153bc2c08
 #f engine_browse_test.go 962499446ad9
 #f engine_expensive_test.go 77b754c28f57
 #f engine_kept_test.go c3c3928d0ccb
@@ -38,7 +38,7 @@
 #f engine_select_test.go c211c9b02c92
 #f engine_throttle_test.go 1ddb4ee615ab
 #f engine_timeout_test.go f66617ed4685
-#f engines_test.go 053c2be7d951
+#f engines_test.go d1ecd5ae7eb6
 #f exec_cli_test.go 56a7149b6898
 #f exec_curl_test.go f42b4a73a653
 #f exec_fixture_test.go 727be28cca12
@@ -80,12 +80,12 @@ assert.query.mcp-browse-tables	TestDbMcpBrowseTables	browse_test.go:284	F	cf1c4d
 assert.query.mcp-browse-view	TestDbMcpBrowseView	browse_test.go:300	F	99881da85889	Browsing a view over a masked column refuses or masks per settings
 assert.query.mcp-browse-prompt	TestDbMcpBrowsePrompt	browse_test.go:318	F	b29022b37831	Prompt mode raises an approval showing the browse preview; records contract
 assert.query.mcp-browse-review	TestDbMcpBrowseReview	browse_test.go:353	F	1a905af11230	Review settings hold a browse response for review, per masked and read setting
-assert.connection.mcp-browse-list	TestDbMcpBrowseList	browse_test.go:399	F	cb7c7f0f15fa	Connection list reports browse capability per kind; non-structured kinds refuse browse
+assert.connection.mcp-browse-list	TestDbMcpBrowseList	browse_test.go:399	F	47d47de5f4fb	Connection list reports browse capability per kind; non-structured kinds refuse browse
 validate.config.mcp-masked	TestDbMcpBrowseInvalidMasked	browse_test.go:429	F	36968cfdcf58	Patching mcp.masked to an unknown value is refused naming the field
 mock.query.browse-limit-name	Name	browse_test.go:440	F	99b2e5c082ac	Names the fake limit as the expensive-query limit
 mock.query.browse-limit-check	Check	browse_test.go:442	F	48c625bad6dc	Reports a limit hit for masked previews filtering on big, else none
 assert.query.mcp-browse-exemption	TestDbMcpBrowseExemption	browse_test.go:451	F	6e1ac4c53097	A browse over a limit refuses with an exemption; approve runs it, deny keeps the limit
-assert.query.mcp-browse-explain	TestDbMcpBrowseExpensiveQueryPostgres	browse_test.go:492	F	f4c36ab21db4	Real EXPLAIN refuses an unfiltered big-table browse; a selective one passes
+assert.query.mcp-browse-explain	TestDbMcpBrowseExpensiveQueryPostgres	browse_test.go:492	F	85ab2aa1af6f	Real EXPLAIN refuses an unfiltered big-table browse; a selective one passes
 assert.query.mcp-browse-count	TestDbMcpBrowseCount	browse_test.go:553	F	ac46f1a57668	Browse count returns exact counts across filters
 assert.query.mcp-count-prompt	TestDbMcpBrowseCountPrompt	browse_test.go:599	F	e273c28ac63b	A prompted count shows its SELECT count(*) statement in the approval
 assert.query.mcp-count-exemption	TestDbMcpBrowseCountExemption	browse_test.go:617	F	4eee1ffcc83e	A count over a limit takes an exemption bound to count
@@ -101,7 +101,7 @@ assert.queue.approvals-by-session	TestE2EApprovalsSessions	e2e_approvals_session
 build.fixture.five-approval-items	raiseFive	e2e_concurrency_test.go:33	F	ed49d7c069ec	Raises five mixed exec and query calls across sessions, checking enqueue order
 assert.queue.concurrency-pressure	TestE2EConcurrency	e2e_concurrency_test.go:62	F	05c6d561b130	Commit race and mixed Answer over five queued calls settle each exactly once
 assert.queue.cross-mcp-chain	TestE2ECrossMcp	e2e_cross_mcp_test.go:20	F	a8867ac1fb30	A value kept from run_query flows into exec and back, exact digits intact
-assert.query.kept-params	TestE2EDbParams	e2e_db_params_test.go:26	F	458b5f944296	Kept lists and text bind as SQLite parameters; other kinds take none
+assert.query.kept-params	TestE2EDbParams	e2e_db_params_test.go:26	F	edbb74111758	Kept lists and text bind as SQLite parameters; other kinds take none
 build.snapshot.select-chain-opts	selectChainOpts	e2e_db_select_chain_test.go:17	F	f0edfbb22870	Returns contract masks for timestamps and cwd plus a db path replace
 assert.query.select-chain	TestE2EDbSelectChain	e2e_db_select_chain_test.go:21	F	4b6d67be2d13	Select and keep on run_query hold for review; nothing is kept before Send
 assert.query.select-chain-exemption	TestE2EDbSelectChainExemption	e2e_db_select_chain_test.go:125	F	cc6e3ceb557f	An exemption binds statement, select and kept params together
@@ -151,7 +151,7 @@ save.fixture.kept-variable	e6Put	e2e_kept_expiry_test.go:27	F	08c1d5a4bd7f	Store
 delete.fixture.kept-variable	e6Clear	e2e_kept_expiry_test.go:37	F	5ba4f19acb99	Clears kept variables by id as the Settings pane does, failing unless every id cleared
 decode.json.kept-expiry	e6ExpiryOf	e2e_kept_expiry_test.go:45	F	0bf3e758926e	Reads the first kept row expiry from a card payload, top level or under request
 assert.result.kept-gone-message	e6WantGone	e2e_kept_expiry_test.go:66	F	7a1ca4392c46	Fails unless a result starts with the temporary-variable-gone-while-waiting message
-assert.record.kept-expiry-e2e	TestE2EKeptExpiry	e2e_kept_expiry_test.go:74	F	fd8eab4166d3	Expiring lists bind, cards outlive expiry, clears end waiting writes, retention hits later values only
+assert.record.kept-expiry-e2e	TestE2EKeptExpiry	e2e_kept_expiry_test.go:74	F	346be98d4fa8	Expiring lists bind, cards outlive expiry, clears end waiting writes, retention hits later values only
 assert.secret.mask-echo-e2e	TestE2EMaskEcho	e2e_mask_echo_test.go:25	F	2358c7b73b12	A server echoing kept, typed or API secret values in any wire form shows the agent only the reference
 decode.json.payload-fields	fields	e2e_review_request_test.go:21	F	ef13add82bb7	Decodes an approval item payload and keeps only the named top-level keys
 decode.json.payload-fields	nestedFields	e2e_review_request_test.go:35	F	2e012ca0a35e	Decodes an approval item payload and keeps the named keys of the object at a dotted path
@@ -165,7 +165,7 @@ assert.result.select-failures-db	TestE2ESelectFailuresDB	e2e_select_failures_db_
 save.snapshot.approval-card	recordCard	e2e_settings_db_test.go:20	F	9b9653240252	Records the waiting approval item and its approving answer as contract snapshots under a key
 decode.json.review-flag	reviewOnOf	e2e_settings_db_test.go:27	F	2bf030d1d4dd	Reads reviewResult from a card payload, failing unless the card offers review
 assert.setting.review-change-waiting	TestE2ESettingsDB	e2e_settings_db_test.go:39	F	847e469a22c1	Turning review on while a read card waits holds that call result for review
-assert.secret.user-value-e2e	TestE2EUserValue	e2e_user_value_test.go:23	F	11ee30a6c0c5	A card-typed value is kept, reused, masked in answers, origin-bound, cleared and never stored in plain
+assert.secret.user-value-e2e	TestE2EUserValue	e2e_user_value_test.go:23	F	030981c216de	A card-typed value is kept, reused, masked in answers, origin-bound, cleared and never stored in plain
 assert.page.engine-browse	TestDbMcpEngineBrowse	engine_browse_test.go:13	F	b023f73d245e	browse_table count, in filter and paging on each real engine
 decode.json.plan-rows	planRows	engine_expensive_test.go:19	F	16529e0db458	Reads estimatedRowsRead from an explain result, reporting false when absent
 assert.query.engine-expensive	TestDbMcpEngineExpensive	engine_expensive_test.go:35	F	bc6d263d0773	Expensive-read refusal, exemption, per-connection threshold and explain output on MySQL, MariaDB, ClickHouse
@@ -200,7 +200,7 @@ build.fixture.engine-table	mysqlEngine	engines_test.go:151	F	fa37490e63e8	Builds
 filter.fixture.engine-kinds	engines	engines_test.go:176	F	2b98ebc32a10	Returns all engines, or those whose kind is listed
 render.template.scratch-placeholder	sql	engines_test.go:192	G	9ad579cb047b	Replaces every {t} in a statement with the scratch name
 convert.config.connection-input	fieldsOf	engines_test.go:194	F	977e7532db2b	Turns a resolved connection config into connection input fields under a name
-build.fixture.engine-connection	engineConn	engines_test.go:207	F	178586c21f22	Creates an all-allow MCP connection for an engine, optionally tweaked, and points the fixture at it
+build.fixture.engine-connection	engineConn	engines_test.go:207	F	1fa890616bbb	Creates an all-allow MCP connection for an engine, optionally tweaked, and points the fixture at it
 build.map.run-query-args	args	engines_test.go:230	F	37501b52fcf1	Builds run_query arguments with the engine path
 fetch.result.run-query	run	engines_test.go:234	F	d279d9e737ba	Calls run_query with the engine path and mode
 fetch.result.run-query-async	runAsync	engines_test.go:239	F	3246486ee5ba	Starts run_query with extra arguments in a goroutine and returns its outcome channel

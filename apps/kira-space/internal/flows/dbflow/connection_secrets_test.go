@@ -54,7 +54,7 @@ func TestPasteCredentialsSurviveRestart(t *testing.T) {
 	app := flowharness.New(t)
 
 	stale := in
-	stale.Password = ptr(stalePassword)
+	stale.Password = new(stalePassword)
 	conn := createConn(t, app, stale)
 	if got := connectState(t, app, conn.ID); got != "error" {
 		t.Fatalf("connect with a stale password = %s, want error", got)
@@ -106,7 +106,7 @@ func TestDuplicateRotatesIndependently(t *testing.T) {
 	if got := connectState(t, app, dup.ID); got != "connected" {
 		t.Fatalf("copy with the inherited password = %s, want connected", got)
 	}
-	if err := app.W.Connections.UpdateCredentials(bridge.ConnectionsCredentialsArgs{ID: dup.ID, Password: ptr(stalePassword)}); err != nil {
+	if err := app.W.Connections.UpdateCredentials(bridge.ConnectionsCredentialsArgs{ID: dup.ID, Password: new(stalePassword)}); err != nil {
 		t.Fatal(err)
 	}
 	if got := connectState(t, app, conn.ID); got != "connected" {

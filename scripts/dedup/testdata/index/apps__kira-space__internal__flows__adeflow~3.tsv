@@ -7,7 +7,7 @@
 #f stagesettings_test.go 10d76fce78ba
 #f statefile_test.go 67ccb89f95c1
 #f stateyaml_test.go efc5d7918fd7
-#f statuses_test.go 0cb2fe2ddb60
+#f statuses_test.go fb9c5c52f09b
 #f stepagent_test.go 74a595df8830
 #f steplibrary_test.go c94c746eef24
 #f taskbranches_test.go f3622b4480b5
@@ -15,7 +15,7 @@
 #f taskfiles_window_test.go 743bbc49aa3c
 #f taskpanel_test.go 7b81fb7ed1c0
 #f toolnames_test.go 87328ff4fdc4
-#f trackedupdates_test.go d7e08c8b3be4
+#f trackedupdates_test.go f584fb939446
 #f twowindows_test.go 709cf1e928e9
 #f workflow_editor_test.go 63d8f0c63f9f
 #f workflow_switch_test.go 88c57464eee5
@@ -42,8 +42,7 @@ read.number.rev-field	revOf	statefile_test.go:10	G	e47a6ff19b7b	Returns the inte
 -	TestDetailsStateFile	statefile_test.go:17	d	253e9db0481d	TestDetailsStateFile(t *testing.T); state.yaml follows the board: a branch made via git exec reaches the file with its s
 wait.yaml.task-state-file	stateYAML	stateyaml_test.go:15	F	78f82f02d39d	Polls until a task's state.yaml parses and a predicate accepts it, then returns it
 read.list.state-chain-children	stateChildren	stateyaml_test.go:35	F	5a483f307aca	Returns the chain.children maps of a parsed state document
--	TestTaskStatuses	statuses_test.go:17	s	e216a45611f6	TestTaskStatuses(t *testing.T)
--	ptr	statuses_test.go:230	s	6cffd4c6d5e6	ptr(v T) *T
+-	TestTaskStatuses	statuses_test.go:17	s	a0200b86ae11	TestTaskStatuses(t *testing.T)
 -	TestStepAgentKey	stepagent_test.go:13	d	a7b2786acfc6	TestStepAgentKey(t *testing.T); The per-step agent key: agent, review and manual-with-session steps take it, an unknown
 search.fixture.step-entry	stepEntryOf	steplibrary_test.go:20	F	fd98f31f8624	Lists workflows and returns the step library entry for a file, failing when absent
 -	TestStepLibrary	steplibrary_test.go:38	s	7c8630c07167	TestStepLibrary(t *testing.T)
@@ -71,7 +70,7 @@ search.fixture.draft-handover	draftOf	taskpanel_test.go:29	F	42a0a5e26187	Finds 
 load.fixture.tracked-updates	trackedUpdates	trackedupdates_test.go:28	F	7eeee7b2257e	Fetches tracked updates, failing on error
 search.fixture.tracked-update	updateOf	trackedupdates_test.go:37	F	50fe3bc3853c	Finds a tracked update by kind, failing when absent
 sync.fixture.refresh-all	refresh	trackedupdates_test.go:48	F	6e3bd1d1a2ce	Refreshes every repo and waits for refresh tails to finish
--	TestTrackedUpdates	trackedupdates_test.go:56	s	8a862dfc5fa2	TestTrackedUpdates(t *testing.T)
+-	TestTrackedUpdates	trackedupdates_test.go:56	s	a729c1d83858	TestTrackedUpdates(t *testing.T)
 -	TestTrackingSettings	trackedupdates_test.go:147	s	11546efce825	TestTrackingSettings(t *testing.T)
 -	TestTwoWindowsEditOneTask	twowindows_test.go:14	d	73c18cab39cd	TestTwoWindowsEditOneTask(t *testing.T); J-ADE-044: two windows edit one task at once, each field through its own call;
 search.fixture.workflow-entry	workflowEntry	workflow_editor_test.go:25	F	b3682139a648	Lists workflows and returns the entry for a file plus the full list, failing when absent

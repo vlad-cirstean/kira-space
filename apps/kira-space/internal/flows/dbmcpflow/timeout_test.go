@@ -37,7 +37,7 @@ const (
 func (f *fixture) timeoutConn(t *testing.T, seconds int, throttle float64) {
 	t.Helper()
 	conn, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
-		Name: "timeout db", Kind: "sqlite", Color: "teal", Mode: "fields", Database: ptr(f.dbPath), Options: map[string]any{},
+		Name: "timeout db", Kind: "sqlite", Color: "teal", Mode: "fields", Database: new(f.dbPath), Options: map[string]any{},
 		McpEnabled: true, McpReadMode: "allow", McpWriteMode: "allow", McpDdlMode: "deny",
 		McpStatementTimeoutSec: seconds, ThrottlePerSec: throttle,
 	}})
@@ -218,11 +218,11 @@ func TestDbMcpListConnectionsStatementTimeout(t *testing.T) {
 			seconds = 0
 		}
 		in := model.ConnectionFields{
-			Name: "t-" + kind, Kind: kind, Color: "teal", Mode: "fields", Host: ptr("localhost"), Port: ptr(1234), Options: map[string]any{},
+			Name: "t-" + kind, Kind: kind, Color: "teal", Mode: "fields", Host: new("localhost"), Port: new(1234), Options: map[string]any{},
 			McpEnabled: true, McpReadMode: "allow", McpWriteMode: "prompt", McpDdlMode: "deny", McpStatementTimeoutSec: seconds,
 		}
 		if kind == "sqlite" {
-			in.Host, in.Database = nil, ptr(f.dbPath)
+			in.Host, in.Database = nil, new(f.dbPath)
 		}
 		if _, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: in}); err != nil {
 			t.Fatalf("create %s: %v", kind, err)

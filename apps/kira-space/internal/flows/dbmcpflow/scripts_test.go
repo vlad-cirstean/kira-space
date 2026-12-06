@@ -271,7 +271,7 @@ func TestDbMcpScriptApproval(t *testing.T) {
 			{Name: "token", Type: "text", Secret: true},
 		},
 		MCP: &scripts.MCPAccess{Enabled: true, Run: scripts.MCPRunPrompt, Description: "Echoes the region and a token."},
-	}, map[string]*string{"token": ptr(secret)})
+	}, map[string]*string{"token": new(secret)})
 
 	args := map[string]any{"scriptId": "ask", "params": map[string]any{"region": "eu"}, "waitSeconds": 10}
 	if res := callTool(t, sess, "run_script", map[string]any{"scriptId": "ask", "params": map[string]any{"token": "x"}}); !res.IsError || !strings.Contains(text(res), "token") {

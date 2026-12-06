@@ -23,8 +23,6 @@ var (
 	ctx = context.Background()
 )
 
-func ptr[T any](v T) *T { return &v }
-
 func newOp() string { return ids.NewID() }
 
 // get builds a GET send on the scratch tab.

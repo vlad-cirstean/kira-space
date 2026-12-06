@@ -20,7 +20,7 @@
 #f matrix_test.go b9e4222edbb0
 #f misc_test.go a9a24399d08b
 #f open_test.go 690ace725bac
-#f ops_local_test.go 14607688def6
+#f ops_local_test.go 37f6b51fe28d
 #f perf_test.go 4e1058121630
 #f preflight_test.go 4f6e3a7b4fed
 #f remote_guard_test.go 42c647cb6210
@@ -121,10 +121,9 @@ assert.connection.two-windows-share	TestTwoConnectionsShareRepo	misc_test.go:416
 resolve.path.default-git-path	TestOpenDefaultGitPath	open_test.go:15	F	cab777c6fa60	Empty gitPath resolves to an absolute git; repo.open returns id, root and branch head
 resolve.directory.repo-open-shapes	TestOpenShapes	open_test.go:41	F	dcfd1f896b81	repo.open root and common dir match git for plain, subdir, linked, bare and NFD repos
 assert.git-ref.checkout-autostash	TestCheckoutDirtyAutostash	ops_local_test.go:19	F	ebea43b82816	Dirty checkout preflight offers autoStash; autostash checkout stashes the edit and logs an ok op
-assert.git-commit.stash-flows	TestStashFlows	ops_local_test.go:78	F	ff46d611f38e	Stash push, list, show, conflicting pop keeps stash, and stash branch restores untracked file
-build.pointer.generic	ptr	ops_local_test.go:136	G	6cffd4c6d5e6	Returns a pointer to a copy of its argument
-assert.directory.worktree-add-remove	TestWorktreeAddRemove	ops_local_test.go:138	F	2aef8af8ab3c	Worktree add lists it; duplicate add blocked; dirty remove refused; clean remove deletes it
-assert.git-commit.status-cherry-pick	TestStatusInProgressCherryPick	ops_local_test.go:199	F	d710a04b3f86	status.get reports an in-progress cherry-pick after a conflicting pick
+assert.git-commit.stash-flows	TestStashFlows	ops_local_test.go:78	F	213ac9bf8c26	Stash push, list, show, conflicting pop keeps stash, and stash branch restores untracked file
+assert.directory.worktree-add-remove	TestWorktreeAddRemove	ops_local_test.go:136	F	2aef8af8ab3c	Worktree add lists it; duplicate add blocked; dirty remove refused; clean remove deletes it
+assert.git-commit.status-cherry-pick	TestStatusInProgressCherryPick	ops_local_test.go:197	F	d710a04b3f86	status.get reports an in-progress cherry-pick after a conflicting pick
 guard.test-harness.perf-opt-in	skipUnlessPerf	perf_test.go:22	F	32ce6984a5cf	Skips unless KIRA_GIT_PERF=1 and not in short mode
 measure.stream-chunk.graph-stream-timing	streamOnce	perf_test.go:38	F	98f2ea6424f7	Drains one graph.stream recording first-chunk latency, total time, chunk count and blob sizes
 measure.duration.percentile	percentile	perf_test.go:62	G	e5f0c03f60c8	Picks the p-th percentile from a sorted duration slice by floor index

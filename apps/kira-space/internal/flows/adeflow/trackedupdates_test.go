@@ -69,7 +69,7 @@ func TestTrackedUpdates(t *testing.T) {
 	}
 	row := model.GitHostChangeRequest{
 		Number: 7, HeadRef: itBranch, HeadOwner: "acme", BaseRef: "main", State: "open", Title: "Fix login",
-		URL: itPR7, CommentCount: ptr(0), UpdatedAt: 1,
+		URL: itPR7, CommentCount: new(0), UpdatedAt: 1,
 	}
 	put := func(edit func(*model.GitHostChangeRequest)) {
 		t.Helper()
@@ -92,7 +92,7 @@ func TestTrackedUpdates(t *testing.T) {
 	// Comments, failing checks and an approval move: one update.
 	mark := app.Events.Mark()
 	put(func(r *model.GitHostChangeRequest) {
-		r.CommentCount, r.ChecksState, r.ReviewDecision = ptr(3), "FAILURE", "APPROVED"
+		r.CommentCount, r.ChecksState, r.ReviewDecision = new(3), "FAILURE", "APPROVED"
 	})
 	refresh(t, app)
 	app.Events.WaitAfter(t, mark, adewire.ChannelUpdates, nil, waitFor)

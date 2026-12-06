@@ -169,10 +169,9 @@ func TestGridPageTokenFingerprint(t *testing.T) {
 			ds := app.DataStream(t)
 			first := readPage(t, ds, connID, path, 10, model.PageCursor{Mode: "offset"})
 			token := model.PageCursor{Mode: "after", Token: first.NextToken}
-			ptr := func(s string) *string { return &s }
 			other := map[string]flowharness.ReadArgs{
 				"page size":  {PageSize: 100},
-				"filter":     {PageSize: 10, Filter: ptr("id > 3")},
+				"filter":     {PageSize: 10, Filter: new("id > 3")},
 				"sort":       {PageSize: 10, Sort: &model.SortSpec{Kind: "structured", Terms: []model.SortTerm{{Column: "id", Direction: "asc"}}}},
 				"projection": {PageSize: 10, Projection: []string{"id"}},
 			}

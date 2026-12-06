@@ -4,5 +4,5 @@
 -	TestPostmanImportSendExport	collections_test.go:227	c	eaa7f6288499	-	headerOf tree mustHeaders
 -	TestApiConfigFiles	configfiles_test.go:60	c	e4bc77423602	-	ordersFile eventually problemOf helpers_test.go#waitOp helpers_test.go#dbBytes
 -	TestHandEditedCollectionWithBadEntry	configfiles_test.go:262	c	3c291553a1e9	-	problemOf skippedOf
--	TestTabCloseSaveOrDiscard	tabclose_test.go:19	c	eb742ad892af	-	tabIDs twowindows_test.go#itemName
+-	TestTabCloseSaveOrDiscard	tabclose_test.go:19	c	71e7ac26cc00	-	tabIDs twowindows_test.go#itemName
 -	TestIncognitoLeavesNoTrace	traces_test.go:16	c	49645af173b8	-	helpers_test.go#waitOp helpers_test.go#waitOpUpdate helpers_test.go#dbBytes

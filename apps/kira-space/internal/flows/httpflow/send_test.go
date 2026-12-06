@@ -185,7 +185,7 @@ func TestRedirects(t *testing.T) {
 	t.Run("follow off returns the 302", func(t *testing.T) {
 		before := len(srv.Requests())
 		args := get(srv.URL + "/redirect?n=0&code=302")
-		args.Options.FollowRedirects = ptr(false)
+		args.Options.FollowRedirects = new(false)
 		res := send(t, app, args)
 		if res.Status != 302 || len(srv.Requests())-before != 1 {
 			t.Errorf("status = %d, requests = %d; want 302 and 1", res.Status, len(srv.Requests())-before)
@@ -194,7 +194,7 @@ func TestRedirects(t *testing.T) {
 
 	t.Run("max redirects", func(t *testing.T) {
 		args := get(srv.URL + "/redirect?n=3&code=302")
-		args.Options.MaxRedirects = ptr(2)
+		args.Options.MaxRedirects = new(2)
 		e := sendErr(t, app, args)
 		if e.Code != string(httpclient.CodeTransport) || !strings.Contains(e.Message, "redirect") {
 			t.Errorf("error = %s %q, want E_TRANSPORT naming redirects", e.Code, e.Message)
@@ -241,7 +241,7 @@ func TestCookieJar(t *testing.T) {
 		}
 	})
 
-	setApi(t, app, model.ApiPatch{DisableCookieJar: ptr(false)})
+	setApi(t, app, model.ApiPatch{DisableCookieJar: new(false)})
 
 	t.Run("jar on sets and replays", func(t *testing.T) {
 		send(t, app, get(srv.URL+"/cookie/set?name=a&value=1"))
@@ -297,7 +297,7 @@ func TestTLSAndHTTPVersion(t *testing.T) {
 	}
 
 	skip := get(srv.URL + "/echo")
-	skip.Options.SSLVerify = ptr(false)
+	skip.Options.SSLVerify = new(false)
 	res := send(t, app, skip)
 	if res.Status != 200 {
 		t.Fatalf("unverified status = %d, want 200", res.Status)
@@ -307,8 +307,8 @@ func TestTLSAndHTTPVersion(t *testing.T) {
 	}
 
 	h1 := get(srv.URL + "/echo")
-	h1.Options.SSLVerify = ptr(false)
-	h1.Options.HTTPVersion = ptr("1.1")
+	h1.Options.SSLVerify = new(false)
+	h1.Options.HTTPVersion = new("1.1")
 	send(t, app, h1)
 
 	reqs := srv.Requests()
@@ -323,7 +323,7 @@ func TestTLSAndHTTPVersion(t *testing.T) {
 	}
 
 	// A global sslVerify=false applies without a per-request override.
-	setApi(t, app, model.ApiPatch{SSLVerify: ptr(false)})
+	setApi(t, app, model.ApiPatch{SSLVerify: new(false)})
 	if got := send(t, app, get(srv.URL+"/echo")); got.Status != 200 {
 		t.Errorf("global sslVerify=false status = %d, want 200", got.Status)
 	}
@@ -332,7 +332,7 @@ func TestTLSAndHTTPVersion(t *testing.T) {
 func TestConcurrentSendsSharedJar(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)
-	setApi(t, app, model.ApiPatch{DisableCookieJar: ptr(false)})
+	setApi(t, app, model.ApiPatch{DisableCookieJar: new(false)})
 
 	const n = 20
 	var wg sync.WaitGroup
@@ -370,7 +370,7 @@ func TestRestartDropsInFlightSend(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)
 	a := get(srv.URL + "/slow?ms=90000")
-	a.Options.RequestTimeoutMs = ptr(0)
+	a.Options.RequestTimeoutMs = new(0)
 	sendCtx, exit := context.WithCancel(ctx)
 	defer exit()
 	done := make(chan error, 1)

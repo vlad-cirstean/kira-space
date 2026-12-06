@@ -112,10 +112,10 @@ func TestDbMcpExpensiveQueryPostgres(t *testing.T) {
 	f.setExpensiveThreshold(t, expensiveThreshold)
 	pg, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
 		Name: "flow pg", Kind: "postgres", Color: "indigo", Mode: "fields",
-		Host: ptr(host), Port: ptr(port), Database: ptr(dbName), Username: ptr("postgres"),
+		Host: new(host), Port: new(port), Database: new(dbName), Username: new("postgres"),
 		Options: map[string]any{"sslmode": "disable"}, McpEnabled: true, McpAutoExplain: true,
 		McpReadMode: "allow", McpWriteMode: "allow", McpDdlMode: "allow",
-	}, Password: ptr(pass)})
+	}, Password: new(pass)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -271,7 +271,7 @@ func TestDbMcpExpensiveQueryNoEstimate(t *testing.T) {
 	}
 	db.Close()
 	conn, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
-		Name: "lite", Kind: "sqlite", Color: "teal", Mode: "fields", Database: ptr(f.dbPath), Options: map[string]any{},
+		Name: "lite", Kind: "sqlite", Color: "teal", Mode: "fields", Database: new(f.dbPath), Options: map[string]any{},
 		McpEnabled: true, McpAutoExplain: true, McpReadMode: "allow", McpWriteMode: "prompt", McpDdlMode: "deny",
 	}})
 	if err != nil {
@@ -318,11 +318,11 @@ func TestDbMcpListConnectionsExpensiveQuery(t *testing.T) {
 	}
 	for _, s := range specs {
 		in := model.ConnectionFields{
-			Name: s.name, Kind: s.kind, Color: "teal", Mode: "fields", Host: ptr("localhost"), Port: ptr(1234), Options: map[string]any{},
+			Name: s.name, Kind: s.kind, Color: "teal", Mode: "fields", Host: new("localhost"), Port: new(1234), Options: map[string]any{},
 			McpEnabled: true, McpAutoExplain: s.autoExplain, McpReadMode: "allow", McpWriteMode: "prompt", McpDdlMode: "deny",
 		}
 		if s.kind == "sqlite" {
-			in.Host, in.Port, in.Database = nil, nil, ptr(f.dbPath)
+			in.Host, in.Port, in.Database = nil, nil, new(f.dbPath)
 		}
 		if _, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: in}); err != nil {
 			t.Fatalf("create %s: %v", s.kind, err)

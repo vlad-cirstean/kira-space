@@ -31,8 +31,6 @@ import (
 
 var ctx = context.Background()
 
-func ptr[T any](v T) *T { return &v }
-
 var urlRe = regexp.MustCompile(`"url":"([^"]+)"`)
 
 type bearer struct{ token string }
@@ -72,7 +70,7 @@ func newFixture(t *testing.T, opts ...flowharness.Opt) *fixture {
 	}
 	db.Close()
 	conn, err := app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
-		Name: "notes db", Kind: "sqlite", Color: "teal", Mode: "fields", Database: ptr(dbPath), Options: map[string]any{},
+		Name: "notes db", Kind: "sqlite", Color: "teal", Mode: "fields", Database: new(dbPath), Options: map[string]any{},
 		McpEnabled: true, McpDescription: "scratch notes", McpReadMode: "allow", McpWriteMode: "prompt", McpDdlMode: "deny",
 	}})
 	if err != nil {

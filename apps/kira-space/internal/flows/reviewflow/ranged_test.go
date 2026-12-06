@@ -46,8 +46,6 @@ func resolveBase(t *testing.T, gs *flowharness.GitStream, id, branch string, bas
 	return flowharness.GitCall[gitreview.BaseResolution](t, gs, "review.resolveBase", gitrpc.ReviewResolveBaseParams{RepoID: id, Branch: branch, Base: base})
 }
 
-func ptr[T any](v T) *T { return &v }
-
 func rangeStatus(t *testing.T, gs *flowharness.GitStream, id string, rng m) gitrpc.GraphStatusResult {
 	t.Helper()
 	return flowharness.GitCall[gitrpc.GraphStatusResult](t, gs, "graph.status", m{"repoId": id, "range": rng})
@@ -80,10 +78,10 @@ func TestResolveBaseFourOutcomes(t *testing.T) {
 	if r := resolveBase(t, gs, id, "topic", nil); r.Range.Kind != "ready" || r.Range.CommitCount == nil || *r.Range.CommitCount != 2 {
 		t.Fatalf("topic range = %+v, want ready with 2 commits", r.Range)
 	}
-	if r := resolveBase(t, gs, id, "merged", ptr("main")); r.Range.Kind != "empty" {
+	if r := resolveBase(t, gs, id, "merged", new("main")); r.Range.Kind != "empty" {
 		t.Fatalf("merged range = %+v, want empty", r.Range)
 	}
-	if r := resolveBase(t, gs, id, "unrelated", ptr("main")); r.Range.Kind != "unrelated" || r.Range.CommitCount != nil {
+	if r := resolveBase(t, gs, id, "unrelated", new("main")); r.Range.Kind != "unrelated" || r.Range.CommitCount != nil {
 		t.Fatalf("unrelated range = %+v, want unrelated with no count", r.Range)
 	}
 
@@ -113,7 +111,7 @@ func TestResolveBaseReasonsAndCandidates(t *testing.T) {
 	if feature.Reason != gitreview.ReasonDefaultBranch || feature.Base == nil || *feature.Base != "main" {
 		t.Fatalf("feature = %+v, want reason defaultBranch, base main (a same-name upstream falls through)", feature)
 	}
-	override := resolveBase(t, gs, id, "feature", ptr("master"))
+	override := resolveBase(t, gs, id, "feature", new("master"))
 	if override.Reason != gitreview.ReasonOverride || override.Base == nil || *override.Base != "master" {
 		t.Fatalf("override = %+v, want reason override, base master", override)
 	}
@@ -133,7 +131,7 @@ func TestResolveBaseUsesStoredCandidates(t *testing.T) {
 		t.Fatalf("master with default candidates = %+v, want base main", r)
 	}
 	flowharness.GitCall[gitrpc.RepoSettingsSnapshot](t, gs, "repoSettings.set", gitrpc.RepoSettingsSetParams{
-		RepoID: id, Patch: gitrpc.RepoSettingsPatchWire{ReviewBaseCandidates: ptr([]string{"release"})},
+		RepoID: id, Patch: gitrpc.RepoSettingsPatchWire{ReviewBaseCandidates: new([]string{"release"})},
 	})
 	if r := resolveBase(t, gs, id, "master", nil); r.Base == nil || *r.Base != "release" {
 		t.Fatalf("master with stored candidates [release] = %+v, want base release", r)
@@ -198,7 +196,7 @@ func TestRangedLoadMoreAndStatus(t *testing.T) {
 	}
 	id := openRepo(t, gs, repo.Dir)
 	flowharness.GitCall[gitrpc.RepoSettingsSnapshot](t, gs, "repoSettings.set", gitrpc.RepoSettingsSetParams{
-		RepoID: id, Patch: gitrpc.RepoSettingsPatchWire{GraphPageSize: ptr(100)},
+		RepoID: id, Patch: gitrpc.RepoSettingsPatchWire{GraphPageSize: new(100)},
 	})
 	rng := m{"base": base, "branch": "topic"}
 

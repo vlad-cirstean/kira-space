@@ -306,7 +306,7 @@ func TestGridGuardTypesPostgres(t *testing.T) {
 	wantRows(t, "rows after delete", pgRows(t, fx.URI, `select id from app.guard_types`), [][]any{{"1"}})
 
 	// An expect naming no column is a contract error, not raw SQL.
-	bad := model.RowValues{{Name: "nope", Value: ptr("1")}}
+	bad := model.RowValues{{Name: "nope", Value: new("1")}}
 	var derr *flowharness.DataError
 	if err := update(bad, "x"); !errors.As(err, &derr) || !strings.Contains(derr.Message, "unknown column") {
 		t.Fatalf("expect naming an unknown column = %v, want unknown column", err)

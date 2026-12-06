@@ -5,8 +5,8 @@
 #f main_test.go 1267055efc6e
 #f metrics_test.go a6463da89ca9
 #f restore_test.go 2e1c05e764f7
-#f runs_file_test.go e73283d87978
-#f runs_form_test.go 3e2657fda392
+#f runs_file_test.go 6228d21206d7
+#f runs_form_test.go b78e25b865ab
 #f runs_lifecycle_test.go e1107f495ec6
 #f schedule_test.go 284d5702c3cc
 #f script_gaps_test.go 9453f1f486ef
@@ -15,7 +15,7 @@
 #f smart_resume_test.go d6e43f7d9722
 #f smart_rules_test.go 71c32a136c99
 #f smart_test.go 013f405b76b7
-#f terminal_test.go f5aa316cfd07
+#f terminal_test.go 13b0abbec8ae
 build.fixture.custom-script	newScript	automation_test.go:20	F	943191721906	Creates a custom script with default name and color filled in
 open.terminal.script-launch	openScript	automation_test.go:35	F	18eb0ae9dc5a	Opens an 80x24 terminal that launches the given script in a window
 search.record.run-by-terminal	runOf	automation_test.go:44	F	3f2d97bfd0a1	Finds the script run bound to a terminal id, failing when absent
@@ -50,8 +50,8 @@ search.record.restore-item	restoreItem	restore_test.go:53	F	ec8e179509d4	Finds t
 wait.snapshot.custom-scripts-changed	waitSnapshot	runs_file_test.go:33	F	e1385adcc3b8	Waits for a custom-scripts changed event after mark whose snapshot satisfies a predicate
 search.record.script-by-id	scriptOf	runs_file_test.go:52	F	f283b839c6be	Finds a custom script by id in a snapshot, reporting whether found
 write.file.runs-config	writeRun	runs_file_test.go:61	F	fd0a6c0f88fa	Writes text to a file in the app's runs config dir
--	TestRunsConfigFile	runs_file_test.go:68	s	52ef9c1a6676	TestRunsConfigFile(t *testing.T)
--	TestRunsForm	runs_form_test.go:28	d	61c50137131e	TestRunsForm(t *testing.T); TestRunsForm: the form edits a run file as node edits keeping comments and key order; a secr
+-	TestRunsConfigFile	runs_file_test.go:68	s	d628f39c7414	TestRunsConfigFile(t *testing.T)
+-	TestRunsForm	runs_form_test.go:28	d	0bae2703706a	TestRunsForm(t *testing.T); TestRunsForm: the form edits a run file as node edits keeping comments and key order; a secr
 -	lifecycleRun	runs_lifecycle_test.go:14	s	55bb1acd40c2	lifecycleRun(name, collection, extra string) string
 -	collectionOrder	runs_lifecycle_test.go:22	s	5fa6f89f37cd	collectionOrder(snap scripts.Snapshot, collection string) []string
 -	collectionNames	runs_lifecycle_test.go:32	s	44cb3e23a46c	collectionNames(snap scripts.Snapshot) []string
@@ -119,10 +119,9 @@ search.line.ansi-stripped	hasLine	terminal_test.go:50	G	131979839182	Reports whe
 search.ipc-event.terminal-exit	exitEvent	terminal_test.go:59	F	b775567c7cb4	Finds the exit event of a terminal among emitted terminal events
 -	TestShellTabRunsGit	terminal_test.go:68	s	fae18391f097	TestShellTabRunsGit(t *testing.T)
 -	TestCollectionsMoveAndDelete	terminal_test.go:127	s	9954032fbd92	TestCollectionsMoveAndDelete(t *testing.T)
--	ptr	terminal_test.go:180	s	6cffd4c6d5e6	ptr(v T) *T
--	TestAgentTabCountsForKeepAwake	terminal_test.go:182	s	0ece6e3ef18f	TestAgentTabCountsForKeepAwake(t *testing.T)
--	TestOpenRefusals	terminal_test.go:221	s	6577dd949382	TestOpenRefusals(t *testing.T)
--	TestWindowCloseKillsOnlyItsShells	terminal_test.go:258	s	c65307fbe1f7	TestWindowCloseKillsOnlyItsShells(t *testing.T)
--	TestQuitTearsDownTerminals	terminal_test.go:283	s	6021320d0ef3	TestQuitTearsDownTerminals(t *testing.T)
--	TestLargeOutput	terminal_test.go:306	s	e20b1e19fd85	TestLargeOutput(t *testing.T)
--	TestClaudeCodeLaunchWithoutClaude	terminal_test.go:333	d	3def54edbff8	TestClaudeCodeLaunchWithoutClaude(t *testing.T); A Claude Code launch without the CLI fails with the Kira error and open
+-	TestAgentTabCountsForKeepAwake	terminal_test.go:180	s	0ece6e3ef18f	TestAgentTabCountsForKeepAwake(t *testing.T)
+-	TestOpenRefusals	terminal_test.go:219	s	6577dd949382	TestOpenRefusals(t *testing.T)
+-	TestWindowCloseKillsOnlyItsShells	terminal_test.go:256	s	c65307fbe1f7	TestWindowCloseKillsOnlyItsShells(t *testing.T)
+-	TestQuitTearsDownTerminals	terminal_test.go:281	s	6021320d0ef3	TestQuitTearsDownTerminals(t *testing.T)
+-	TestLargeOutput	terminal_test.go:304	s	e20b1e19fd85	TestLargeOutput(t *testing.T)
+-	TestClaudeCodeLaunchWithoutClaude	terminal_test.go:331	d	3def54edbff8	TestClaudeCodeLaunchWithoutClaude(t *testing.T); A Claude Code launch without the CLI fails with the Kira error and open

@@ -1,8 +1,8 @@
 # dir apps/kira-space/internal/flows/dbflow
-#f connection_form_test.go 371f4cdad544
-#f connection_lifecycle_test.go 723b7d3b1bf1
-#f connection_secrets_test.go 04bd90cb671d
-#f connfiles_test.go 041f0aa3e3ce
+#f connection_form_test.go 15f72a5e6d27
+#f connection_lifecycle_test.go a0eb426135a5
+#f connection_secrets_test.go aa063461a38c
+#f connfiles_test.go 76771cc3b7eb
 #f console_delimiter_test.go becd6bab09dc
 #f console_explain_test.go 3ab0bab04f99
 #f console_large_test.go 6591848ef884
@@ -11,46 +11,46 @@
 #f console_redis_test.go 5a11113070a5
 #f console_script_test.go 58fb287db3f0
 #f console_txstate_test.go d5d3c16c53d0
-#f definition_ddl_test.go 3561cf2761dc
+#f definition_ddl_test.go 91d7f194ce2b
 #f doc.go 879434054280
 #f document_test.go b78aec1083f8
-#f grid_clipboard_test.go 5e111fa76dd8
-#f grid_faults_test.go 10bbd350febd
+#f grid_clipboard_test.go 74942d3f5946
+#f grid_faults_test.go 80d6d64477ae
 #f grid_filter_value_test.go 0b4b8dbc0274
 #f grid_mutate_pg_test.go 9a33260159a1
 #f grid_mutate_test.go b7691d771563
-#f grid_paging_test.go 4c4495a7c6d8
+#f grid_paging_test.go b1d2e23132ed
 #f grid_paste_test.go 3beb285bdca5
 #f grid_types_test.go 0e77c4da2093
-#f helpers_test.go 83c7e736b4f5
+#f helpers_test.go 2fac009af64b
 #f kafka_browse_test.go 63a969ee60fe
 #f kafka_produce_test.go 8cd14160408e
 #f main_test.go c8f3cf417937
 #f mkfifo_test.go f79dfb1a4891
 #f order_test.go 6031e100649c
-#f postgres_test.go 240870ea8295
-#f preconnect_test.go de8ccba4ef87
+#f postgres_test.go 8eb18c31e414
+#f preconnect_test.go 823c66546d3b
 #f readonly_test.go 5344828945b2
 #f redis_edit_test.go 9ea0d30800e6
 #f s3_object_test.go 787c92de00d8
 #f s3_transfer_test.go c9a54c802357
-#f saved_query_conflict_test.go 36ca9b068815
+#f saved_query_conflict_test.go 3a5311476c9d
 #f second_client_test.go c57e91c15d07
-#f sqlite_test.go 1cd3a42b66e6
+#f sqlite_test.go bdc3fddb636b
 #f sqs_test.go 92fa201f81ba
-assert.config.connection-form	TestConnectionForm	connection_form_test.go:17	F	1a7dc825c24d	Form edits rewrite the connection file as node edits, keeping comments and key order; records contract
-assert.connection.lifecycle	TestConnectionLifecycle	connection_lifecycle_test.go:17	F	b370f9493112	Duplicate copies the file with its own password ref; Delete removes file and row; records contract
+assert.config.connection-form	TestConnectionForm	connection_form_test.go:17	F	09f70cec1b08	Form edits rewrite the connection file as node edits, keeping comments and key order; records contract
+assert.connection.lifecycle	TestConnectionLifecycle	connection_lifecycle_test.go:17	F	3d75f1278380	Duplicate copies the file with its own password ref; Delete removes file and row; records contract
 connect.connection.state	connectState	connection_secrets_test.go:19	F	f1eb24d3a409	Connects by id and returns the status, reading a refused connect as "error"
 search.file.byte-content	leaks	connection_secrets_test.go:29	G	3d8d76a2df41	Walks a directory tree and lists every regular file whose bytes contain the given string
-assert.credential.paste-survives-restart	TestPasteCredentialsSurviveRestart	connection_secrets_test.go:50	F	0fbed08c96ee	Pasted .env block becomes one credentials update, file never holds the password, relaunch reconnects
-assert.secret.duplicate-rotation	TestDuplicateRotatesIndependently	connection_secrets_test.go:95	F	e115befa5db5	Rotating a duplicate's password leaves the original connection connecting
+assert.credential.paste-survives-restart	TestPasteCredentialsSurviveRestart	connection_secrets_test.go:50	F	86aa7355761a	Pasted .env block becomes one credentials update, file never holds the password, relaunch reconnects
+assert.secret.duplicate-rotation	TestDuplicateRotatesIndependently	connection_secrets_test.go:95	F	417e7f4544bf	Rotating a duplicate's password leaves the original connection connecting
 search.connection.by-id	connectionNamed	connfiles_test.go:28	F	08589a852683	Lists connections and returns the summary with the given id, plus whether it was found
 search.config.file-problem	fileProblem	connfiles_test.go:42	F	1c2edd723094	Reads the connection config view and returns the problem recorded for a named file, or nil
 assert.config.connection-file	TestConnectionConfigFile	connfiles_test.go:57	F	0e59e2c6eb5f	Creating, editing and deleting a connection reads and writes its config file; records contract
 assert.config.sky-color	TestConnectionFileSkyColor	connfiles_test.go:193	F	3d7cae513adf	Hand-editing a connection file to color sky loads with the new color
 assert.config.removed-kind	TestConnectionRemovedKindFile	connfiles_test.go:219	F	5844b26489b1	A file naming a dropped connection kind loads as a file problem; records contract
-assert.secret.reveal-only	TestConnectionSecrets	connfiles_test.go:251	F	eeb4c96e5e28	Only Reveal returns a connection secret; file and other calls never carry it; records contract
-assert.secret.renamed-file	TestConnectionDuplicateKeepsRenamedFileSecret	connfiles_test.go:327	F	729c7c77eefa	A secret name outlives a file rename; duplicating never overwrites its password
+assert.secret.reveal-only	TestConnectionSecrets	connfiles_test.go:251	F	6bc576944403	Only Reveal returns a connection secret; file and other calls never carry it; records contract
+assert.secret.renamed-file	TestConnectionDuplicateKeepsRenamedFileSecret	connfiles_test.go:327	F	7432d06efe03	A secret name outlives a file rename; duplicating never overwrites its password
 connect.connection.mysql-root	rootDB	console_delimiter_test.go:73	G	2d98607c78f0	Opens a MySQL client as root against the fixture address and database, closed on test cleanup
 read.row.sql-second-client	rootRows	console_delimiter_test.go:89	G	f2d63aa50000	Runs a query on a given *sql.DB and returns rows as text values, NULL as nil
 assert.sql-statement.mysql-delimiter	TestConsoleMySQLDelimiter	console_delimiter_test.go:96	F	4a42c5529c3a	Runs the DELIMITER script scenario against MySQL, writing the contract
@@ -86,7 +86,7 @@ format.json.indented	dump	definition_ddl_test.go:46	G	9ca10521d3e7	Marshals any 
 diff.line.json-dump	diffLines	definition_ddl_test.go:49	G	3cc390e9bd36	Dumps two values as indented JSON and lists differing lines by index for a failure message
 assert.schema.ddl-recreates-sqlite	TestDefinitionDDLRecreatesTableSQLite	definition_ddl_test.go:84	F	5b722189fcec	SQLite Definition DDL replayed into a fresh file recreates identical metadata; records contract
 format.sql-statement.definition-copy	definitionCopy	definition_ddl_test.go:120	F	b0997688f078	Joins definition statements with semicolons and blank lines like the tab's Copy
-assert.schema.ddl-recreates-postgres	TestDefinitionDDLRecreatesTablePostgres	definition_ddl_test.go:150	F	ceae992af1ad	Postgres Definition DDL replayed under new names recreates identical metadata; records contract
+assert.schema.ddl-recreates-postgres	TestDefinitionDDLRecreatesTablePostgres	definition_ddl_test.go:150	F	f76a49615cc9	Postgres Definition DDL replayed under new names recreates identical metadata; records contract
 connect.connection.mongo-second-client	mongoSecondClient	document_test.go:22	G	be45fbed21dd	Opens an independent Mongo client on the fixture root URI and returns the test database
 build.record.document-update-op	docOp	document_test.go:36	F	c6d02659b23e	Builds a grid update op replacing a document by _id with a new body
 assert.record.document-edit-types	TestDocumentEditKeepsTypesAndGuards	document_test.go:42	F	3cda8446c17f	Editing rich BSON keeps types and field order; edited _id or concurrent change is refused until confirmed
@@ -94,16 +94,15 @@ build.fixture.mongo-shell-doc	shellBody	document_test.go:175	F	7cb041010b78	Retu
 assert.record.bson-bytes	assertBSONEqual	document_test.go:197	G	1f5e2b85a994	Fails unless two BSON documents marshal to identical bytes (types, values, field order)
 search.record.bson-field	field	document_test.go:206	G	30c17d90da85	Returns the value of the first BSON element with a key, or nil
 assert.record.document-projection	TestDocumentProjectionAndLargeDocument	document_test.go:217	F	ae8f786d1c9a	Projected reads carry only projected fields; a 4 MiB document reads in full and saves
-build.pointer.string	sp	grid_clipboard_test.go:21	G	2f3d1f18000c	Returns a pointer to a copy of a string
-encode.csv.tsv-cell	tsvCell	grid_clipboard_test.go:26	G	4cbf3300eaaa	Encodes a nullable cell for TSV: nil empty, quotes/tabs/newlines wrap in quotes with doubled quotes
-encode.csv.formula-safe-cell	csvCell	grid_clipboard_test.go:36	G	4cb554fd2d3c	Encodes a nullable CSV cell, prefixing formula starters with an apostrophe, quoting when needed
-format.json.no-html-escape	jsonString	grid_clipboard_test.go:50	G	aa3d4bb207c9	Encodes a value as compact JSON without HTML escaping and trailing newline
-assert.clipboard.hostile-cells	TestGridClipboardBytesContract	grid_clipboard_test.go:63	F	1c1959c89850	Engine returns hostile cell values byte-for-byte; contract holds TSV, CSV and JSON clipboard text
-assert.grid.clipped-cell-flag	TestGridReadFlagsClippedCell	grid_clipboard_test.go:110	F	32e05a631f7d	A cell over the 64 KiB display cap reads clipped and flagged
+encode.csv.tsv-cell	tsvCell	grid_clipboard_test.go:24	G	4cbf3300eaaa	Encodes a nullable cell for TSV: nil empty, quotes/tabs/newlines wrap in quotes with doubled quotes
+encode.csv.formula-safe-cell	csvCell	grid_clipboard_test.go:34	G	4cb554fd2d3c	Encodes a nullable CSV cell, prefixing formula starters with an apostrophe, quoting when needed
+format.json.no-html-escape	jsonString	grid_clipboard_test.go:48	G	aa3d4bb207c9	Encodes a value as compact JSON without HTML escaping and trailing newline
+assert.clipboard.hostile-cells	TestGridClipboardBytesContract	grid_clipboard_test.go:61	F	1c1959c89850	Engine returns hostile cell values byte-for-byte; contract holds TSV, CSV and JSON clipboard text
+assert.grid.clipped-cell-flag	TestGridReadFlagsClippedCell	grid_clipboard_test.go:108	F	32e05a631f7d	A cell over the 64 KiB display cap reads clipped and flagged
 assert.grid.lost-ack	TestGridLostAck	grid_faults_test.go:20	F	637e7927a6a1	Mutate with lost ack fails outcome-unknown; reread shows row once; only explicit key refuses resend
 assert.transaction.cancel-commit	TestGridCancelCommit	grid_faults_test.go:109	F	c4873af1aeb7	Cancelling a commit through a paused proxy leaves nothing applied for a second client
 assert.row.stale-update	TestGridStaleRow	grid_faults_test.go:152	F	7d60423d8e5f	An update or delete matching no row fails naming the count; records contract
-assert.column.guard-types-postgres	TestGridGuardTypesPostgres	grid_faults_test.go:219	F	95ad5ff6b480	Per Postgres type, a fresh-read guard passes then fails E_CONFLICT after a server change
+assert.column.guard-types-postgres	TestGridGuardTypesPostgres	grid_faults_test.go:219	F	1c901decb1e7	Per Postgres type, a fresh-read guard passes then fails E_CONFLICT after a server change
 build.fixture.filter-values	fvCases	grid_filter_value_test.go:26	F	8be3a57c5132	Returns labelled hostile filter values: quotes, backslashes, LIKE wildcards, unicode, empty, null
 build.sql-statement.filter-by-value	filterFor	grid_filter_value_test.go:45	F	de845fca4e2b	Builds the equality or IS NULL predicate on column v, doubling quotes and backslashes per dialect
 assert.query.filter-by-value	TestGridFilterByValue	grid_filter_value_test.go:60	F	c5963354ea5d	Filter-by-value predicates match exactly the intended row on each engine; records contract
@@ -122,21 +121,20 @@ parse.number.page-ids	pageIDs	grid_paging_test.go:55	F	74483267cbc0	Parses the f
 read.page.data-stream	readPage	grid_paging_test.go:68	F	98332ae6775a	Reads one page of a table with size and cursor through the data stream
 assert.page.stable-under-writes	TestGridPagingStableUnderSecondClientWrites	grid_paging_test.go:78	F	cb68390d823e	Key paging stays stable while a second client writes; text-sort offset paging repeats a row
 format.sql-identifier.schema-prefix	qual	grid_paging_test.go:157	F	314327ab7d46	Returns the app. schema prefix for postgres, empty otherwise
-assert.page.token-fingerprint	TestGridPageTokenFingerprint	grid_paging_test.go:165	F	7b7bdf41133f	A page token is refused when reused with a different request shape
-assert.page.cancel-superseded	TestGridRapidPageClicksCancelSupersededReads	grid_paging_test.go:217	F	f4f51d08908f	Rapid page clicks cancel superseded reads with no leftover engine query
+assert.page.token-fingerprint	TestGridPageTokenFingerprint	grid_paging_test.go:165	F	c8cc1f5ab573	A page token is refused when reused with a different request shape
+assert.page.cancel-superseded	TestGridRapidPageClicksCancelSupersededReads	grid_paging_test.go:216	F	f4f51d08908f	Rapid page clicks cancel superseded reads with no leftover engine query
 assert.row.paste-null-empty	TestGridPasteNullAndEmpty	grid_paste_test.go:12	F	a7e64b5c2cba	Pasted TSV block stages ops distinguishing NULL, empty and whitespace; records contract
 quote.sql-literal.single	sqlQuote	grid_types_test.go:22	G	5e12ed9b6836	Wraps a string in single quotes, doubling embedded single quotes
 build.sql-statement.copy-insert	insertText	grid_types_test.go:25	F	604cd5a48464	Mirrors the grid Copy-as-INSERT text for postgres and sqlite, with dialect hex literals for binary
 convert.column.insert-columns	insertColumns	grid_types_test.go:56	F	647dce40bb4f	Maps data columns to the contract column shape
 assert.row.copy-insert-postgres	TestGridCopyInsertReplayPostgres	grid_types_test.go:64	F	2dc5b451748c	Copy-as-INSERT text replayed into a clone Postgres table rebuilds every cell
 assert.row.copy-insert-sqlite	TestGridCopyInsertReplaySQLite	grid_types_test.go:109	F	69d68f3d78cc	Copy-as-INSERT text replayed into a clone SQLite table rebuilds every cell
-build.pointer	ptr	helpers_test.go:23	G	6cffd4c6d5e6	Returns a pointer to a copy of any value
-build.fixture.sqlite-file	newSQLiteFile	helpers_test.go:26	G	acf774a805ad	Creates a temp SQLite file with a 3-row users table and a view
-build.fixture.sqlite-app	sqliteApp	helpers_test.go:48	G	5757f56cc1f5	Start app on a seeded SQLite file and connect
-build.connection.sqlite-input	sqliteInput	helpers_test.go:58	F	2d2cb1278c24	Builds a SQLite connection input with MCP modes denied
-build.connection.create	createConn	helpers_test.go:65	F	b3f1d434f299	Creates a connection through the app service, failing the test on error
-connect.connection.by-id	connect	helpers_test.go:74	F	68a12edde551	Connects a connection by id through the app service and returns its state
-dispatch.sql-statement.router-execute	execute	helpers_test.go:83	F	466ee11e1463	Runs statements on a connection through the adapter router with a fresh op id; returns pages
+build.fixture.sqlite-file	newSQLiteFile	helpers_test.go:24	G	acf774a805ad	Creates a temp SQLite file with a 3-row users table and a view
+build.fixture.sqlite-app	sqliteApp	helpers_test.go:46	G	5757f56cc1f5	Start app on a seeded SQLite file and connect
+build.connection.sqlite-input	sqliteInput	helpers_test.go:56	F	3b2db9b09b6c	Builds a SQLite connection input with MCP modes denied
+build.connection.create	createConn	helpers_test.go:63	F	b3f1d434f299	Creates a connection through the app service, failing the test on error
+connect.connection.by-id	connect	helpers_test.go:72	F	68a12edde551	Connects a connection by id through the app service and returns its state
+dispatch.sql-statement.router-execute	execute	helpers_test.go:81	F	466ee11e1463	Runs statements on a connection through the adapter router with a fresh op id; returns pages
 encode.path.kafka-topic	kafkaTopicPath	kafka_browse_test.go:20	F	7c833a237974	Encodes a topic node path
 build.fixture.kafka-topic	kafkaTopic	kafka_browse_test.go:24	F	2e6a05d648e5	Creates a topic with n partitions via the admin client and returns its node path
 write.message.kafka-second-client	kafkaProduce	kafka_browse_test.go:39	G	1cc7a4dbf729	Produces n keyed records with prefixed keys and values through a second client, synchronously
@@ -155,16 +153,16 @@ build.test-harness.test-main	TestMain	main_test.go:10	F	ed7fe1b23c60	Runs the pa
 build.file.fifo	syscallMkfifo	mkfifo_test.go:5	G	4023b63ebf1e	Creates a named pipe with mode 0600
 assert.list.connection-order	connOrder	order_test.go:13	F	e5f55fc340b0	Fails unless the connection list ids equal the wanted order
 assert.list.connection-reorder	TestConnectionOrder	order_test.go:25	F	3710e83c714a	Reorder persists, emits an event and new connections append at the end
-spawn.container.postgres	startPostgres	postgres_test.go:15	F	276b13af369b	Starts a throwaway Postgres container and returns a connection input for it
-assert.connection.postgres-journey	TestPostgresJourney	postgres_test.go:27	F	6406c55cf668	Drives a Postgres connection through the full journey: create to restart
-assert.credential.update-reconnects	TestPostgresUpdateCredentials	postgres_test.go:50	F	fcd85fdc7adc	Updating a stale password reconnects a live connection; records contract
+spawn.container.postgres	startPostgres	postgres_test.go:15	F	d42976e9cfad	Starts a throwaway Postgres container and returns a connection input for it
+assert.connection.postgres-journey	TestPostgresJourney	postgres_test.go:27	F	748e312021a8	Drives a Postgres connection through the full journey: create to restart
+assert.credential.update-reconnects	TestPostgresUpdateCredentials	postgres_test.go:50	F	04705d76e606	Updating a stale password reconnects a live connection; records contract
 list.ipc-event.op-updates	opUpdates	preconnect_test.go:20	F	4526d9ea46dd	Collects op-log records from op-update events since a mark
 wait.ipc-event.op-update	waitOp	preconnect_test.go:32	F	64d16b504431	Waits up to 5 s for an op update of kind and status after a mark
 search.log.op-record-index	indexOf	preconnect_test.go:40	F	57f5bafc80c1	Returns the index of the first op record with kind and status, or -1
-assert.process.preconnect-op	TestSQLitePreconnectOp	preconnect_test.go:49	F	3b30072f9070	A pre-connect script shows as an op ending before connect; failures surface
-assert.process.preconnect-delay	TestSQLitePreconnectDelay	preconnect_test.go:113	F	4f3ad96f1893	Pre-connect delay holds connect and is counted in the op; cancel and errors handled
-assert.process.preconnect-quit-kill	TestSQLiteTestPreconnectKilledOnQuit	preconnect_test.go:203	F	8a9814ac7a4c	Quitting mid-delay of a dialog Test kills its pre-connect script
-assert.metric.preconnect-script	TestSQLitePreconnectCountsAsScript	preconnect_test.go:250	F	21428ee35932	A pre-connect sidecar counts under Scripts metrics, not Agents, and clears on disconnect
+assert.process.preconnect-op	TestSQLitePreconnectOp	preconnect_test.go:49	F	3fe62b9f7874	A pre-connect script shows as an op ending before connect; failures surface
+assert.process.preconnect-delay	TestSQLitePreconnectDelay	preconnect_test.go:113	F	45c3ea7b1177	Pre-connect delay holds connect and is counted in the op; cancel and errors handled
+assert.process.preconnect-quit-kill	TestSQLiteTestPreconnectKilledOnQuit	preconnect_test.go:203	F	73e7690fb760	Quitting mid-delay of a dialog Test kills its pre-connect script
+assert.metric.preconnect-script	TestSQLitePreconnectCountsAsScript	preconnect_test.go:250	F	3376f6a591ba	A pre-connect sidecar counts under Scripts metrics, not Agents, and clears on disconnect
 assert.error.data-error	refusal	readonly_test.go:18	F	dd9d4aad73dd	Asserts a data error and returns its code and message for a contract
 assert.connection.readonly-sqlite	TestReadOnlySQLiteRefusesWrites	readonly_test.go:29	F	7a9697369bae	A read-only connection refuses grid mutations and console writes; records contract
 assert.connection.readonly-mongo	TestReadOnlyMongoRefusesEdit	readonly_test.go:63	F	ca96f46a1ed5	A read-only Mongo connection refuses a document edit
@@ -184,7 +182,7 @@ connect.connection.s3-endpoint	s3FlowConn	s3_transfer_test.go:23	F	f9cc2791bc6e	
 assert.file.no-temp-left	noPartials	s3_transfer_test.go:34	G	511d1924cd9a	Fails when the directory holds any dotfile left by a partial write
 assert.file.s3-download-safety	TestS3DownloadSafety	s3_transfer_test.go:44	F	4d0a42e4db2d	Download bytes equal the object, replace at final rename, a hostile key stays inside
 assert.file.s3-upload-keys	TestS3UploadKeysAndRefusals	s3_transfer_test.go:143	F	f6a2bb0bfa8c	Odd keys upload verbatim, existing key is refused, bad sources fail before any request
-assert.query.saved-two-windows	TestSavedQueryTwoWindows	saved_query_conflict_test.go:18	F	2485999f9ffc	Two windows editing one saved query resolve the conflict; records contract
+assert.query.saved-two-windows	TestSavedQueryTwoWindows	saved_query_conflict_test.go:18	F	a3893432faf6	Two windows editing one saved query resolve the conflict; records contract
 read.row.sqlite-second-client	sqliteRows	second_client_test.go:22	G	5ca588b35028	Opens its own SQLite handle, runs a query with args and returns rows as text values
 read.row.sql-scan-text	scanRows	second_client_test.go:32	G	2ff9df9fcef5	Scans database/sql rows into [][]any: NULL nil, bytes as string, others fmt.Sprint
 write.sql-statement.sqlite-second-client	sqliteExec	second_client_test.go:68	G	9485e49dbde7	Opens its own SQLite handle and runs each statement in order
@@ -204,13 +202,13 @@ assert.connection.journey	run	sqlite_test.go:34	F	12f434c6ec9a	Creates, tests, c
 assert.tree-view.journey-browse	browse	sqlite_test.go:81	F	20eba8866da6	Finds the table in the tree, checks cache and invalidate, describe, definition, columns, key types
 list.ipc-event.saved-queries	savedEvents	sqlite_test.go:148	F	d28cdf203be4	Decodes saved-queries change events since a mark
 assert.ipc-event.saved-query	wantSavedEvent	sqlite_test.go:158	F	5f80b5ab5ae3	Fails unless exactly one saved-queries event for connection and kind followed a mark
-assert.query.journey-saved	savedQueries	sqlite_test.go:166	F	7e89744690b5	Saves, lists, renames, touches and deletes saved queries and history, checking events
+assert.query.journey-saved	savedQueries	sqlite_test.go:166	F	f0279c9392fd	Saves, lists, renames, touches and deletes saved queries and history, checking events
 assert.setting.journey-masks	filtersAndMasks	sqlite_test.go:265	F	b08c1f61052c	Replaces tree visibility and upserts, regenerates and deletes a correlating mask rule
 assert.connection.journey-manage	manage	sqlite_test.go:306	F	b0f63b9289b3	Duplicates, file-edits and deletes, then proves persisted rows survive a relaunch
 build.snapshot.journey-persisted	snapshot	sqlite_test.go:348	F	a443dc87e106	Collects connections, saved queries, history and visibility for a restart compare
 assert.connection.sqlite-journey	TestSQLiteJourney	sqlite_test.go:370	F	ce147343d13d	Drives a SQLite connection through the full journey with a failing draft
-assert.secret.status-reveal	TestSecretsStatusAndReveal	sqlite_test.go:378	F	16711cb3e2f8	Secrets status reports basic_text fallback; reveal returns, updates and removes a password
-assert.schema.ddl-set-get	TestSchemaDDLSetGet	sqlite_test.go:440	F	fc9baf502249	Schema DDL set on a connection reads back
+assert.secret.status-reveal	TestSecretsStatusAndReveal	sqlite_test.go:378	F	95d8b2a8fe8d	Secrets status reports basic_text fallback; reveal returns, updates and removes a password
+assert.schema.ddl-set-get	TestSchemaDDLSetGet	sqlite_test.go:440	F	f426b364bed6	Schema DDL set on a connection reads back
 build.test-harness.sqs-rig	newSqsRig	sqs_test.go:30	F	b0d4f0a4d3bf	Starts the SQS fixture and an app connected to it via endpoint-in-URI; returns the rig
 build.fixture.sqs-queue	queue	sqs_test.go:45	F	cb3ca5a364ff	Creates a queue with attributes and returns its URL and node path
 write.message.sqs-second-client	send	sqs_test.go:54	G	584d1a9dca98	Sends a message body to a queue URL through the fixture client and returns its id

@@ -163,7 +163,7 @@ func TestBodies(t *testing.T) {
 
 	t.Run("response size cap", func(t *testing.T) {
 		args := get(srv.URL + "/bytes?n=2097152")
-		args.Options.MaxResponseMb = ptr(1)
+		args.Options.MaxResponseMb = new(1)
 		res := send(t, app, args)
 		if !res.BodyTruncated || res.BodyBytes != 1<<20 {
 			t.Errorf("truncated = %v, bytes = %d; want true and %d", res.BodyTruncated, res.BodyBytes, 1<<20)
@@ -177,7 +177,7 @@ func TestBodies(t *testing.T) {
 	t.Run("200 MB body under a raised cap", func(t *testing.T) {
 		flowharness.Complete(t)
 		args := get(srv.URL + "/bytes?n=209715200")
-		args.Options.MaxResponseMb = ptr(300)
+		args.Options.MaxResponseMb = new(300)
 		res := send(t, app, args)
 		if res.BodyBytes != 200<<20 || res.BodyTruncated {
 			t.Errorf("bytes = %d truncated = %v, want %d", res.BodyBytes, res.BodyTruncated, 200<<20)
@@ -190,7 +190,7 @@ func TestTimeoutAndCancel(t *testing.T) {
 	srv := flowharness.HTTP(t)
 
 	to := get(srv.URL + "/slow?ms=10000")
-	to.Options.RequestTimeoutMs = ptr(200)
+	to.Options.RequestTimeoutMs = new(200)
 	e := sendErr(t, app, to)
 	if e.Code != string(httpclient.CodeTimeout) {
 		t.Errorf("timeout error code = %s, want E_TIMEOUT", e.Code)
@@ -339,7 +339,7 @@ func TestTimeoutAndSizeSettings(t *testing.T) {
 
 	t.Run("timeout 0 stays alive until cancel", func(t *testing.T) {
 		a := get(srv.URL + "/slow?ms=90000")
-		a.Options.RequestTimeoutMs = ptr(0)
+		a.Options.RequestTimeoutMs = new(0)
 		done := make(chan *errBox, 1)
 		go func() { _, err := app.W.Http.Send(ctx, a); done <- &errBox{err} }()
 		waitUntil(t, "the slow request to arrive", func() bool { return len(srv.Requests()) >= 1 })
@@ -366,19 +366,19 @@ func TestTimeoutAndSizeSettings(t *testing.T) {
 	})
 
 	t.Run("per-request timeout beats the global and removing it restores the global", func(t *testing.T) {
-		setApi(t, app, model.ApiPatch{RequestTimeoutMs: ptr(200)})
+		setApi(t, app, model.ApiPatch{RequestTimeoutMs: new(200)})
 		if e := sendErr(t, app, get(srv.URL+"/slow?ms=1000")); e.Code != string(httpclient.CodeTimeout) {
 			t.Errorf("global 200 ms: code = %s, want E_TIMEOUT", e.Code)
 		}
 		over := get(srv.URL + "/slow?ms=1000")
-		over.Options.RequestTimeoutMs = ptr(5000)
+		over.Options.RequestTimeoutMs = new(5000)
 		if res := send(t, app, over); res.Status != 200 {
 			t.Errorf("override 5000 ms: status = %d, want 200", res.Status)
 		}
 		if e := sendErr(t, app, get(srv.URL+"/slow?ms=1000")); e.Code != string(httpclient.CodeTimeout) {
 			t.Errorf("after the override: code = %s, want E_TIMEOUT from the global", e.Code)
 		}
-		setApi(t, app, model.ApiPatch{RequestTimeoutMs: ptr(0)})
+		setApi(t, app, model.ApiPatch{RequestTimeoutMs: new(0)})
 	})
 
 	t.Run("response cap edges", func(t *testing.T) {
@@ -389,11 +389,11 @@ func TestTimeoutAndSizeSettings(t *testing.T) {
 			wantBytes int
 			wantTrunc bool
 		}{
-			{"1 MB cap, exactly 1 MB", 1 << 20, ptr(1), 1 << 20, false},
-			{"1 MB cap, 1 MB + 1 byte", 1<<20 + 1, ptr(1), 1 << 20, true},
+			{"1 MB cap, exactly 1 MB", 1 << 20, new(1), 1 << 20, false},
+			{"1 MB cap, 1 MB + 1 byte", 1<<20 + 1, new(1), 1 << 20, true},
 			{"default 5 MiB cap, exactly 5 MiB", 5 << 20, nil, 5 << 20, false},
 			{"default 5 MiB cap, 5 MiB + 1", 5<<20 + 1, nil, 5 << 20, true},
-			{"cap 0 is no cap", 6 << 20, ptr(0), 6 << 20, false},
+			{"cap 0 is no cap", 6 << 20, new(0), 6 << 20, false},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
 				a := get(srv.URL + "/bytes?n=" + strconv.Itoa(tc.n))

@@ -20,8 +20,6 @@ var (
 	ctx = context.Background()
 )
 
-func ptr[T any](v T) *T { return &v }
-
 // newSQLiteFile creates a database with a users table (3 rows) and a view.
 func newSQLiteFile(t *testing.T) string {
 	t.Helper()
@@ -57,7 +55,7 @@ func sqliteApp(t *testing.T, name string, stmts ...string) (*flowharness.App, mo
 
 func sqliteInput(name, path string) connections.Input {
 	return connections.Input{ConnectionFields: model.ConnectionFields{
-		Name: name, Kind: "sqlite", Color: "blue", Mode: "fields", Database: ptr(path),
+		Name: name, Kind: "sqlite", Color: "blue", Mode: "fields", Database: new(path),
 		Options: map[string]any{}, McpReadMode: "deny", McpWriteMode: "deny", McpDdlMode: "deny",
 	}}
 }

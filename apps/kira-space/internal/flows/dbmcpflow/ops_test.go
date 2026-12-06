@@ -131,7 +131,7 @@ func TestDbMcpCancelOperation(t *testing.T) {
 	}
 
 	hidden, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
-		Name: "hidden db", Kind: "sqlite", Color: "teal", Mode: "fields", Database: ptr(f.dbPath), Options: map[string]any{},
+		Name: "hidden db", Kind: "sqlite", Color: "teal", Mode: "fields", Database: new(f.dbPath), Options: map[string]any{},
 		McpEnabled: false,
 	}})
 	if err != nil {

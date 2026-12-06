@@ -20,7 +20,7 @@ func TestDbMcpConnectionExplainThreshold(t *testing.T) {
 	create := func(name string) model.ConnectionSummary {
 		t.Helper()
 		c, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
-			Name: name, Kind: "postgres", Color: "teal", Mode: "fields", Host: ptr("localhost"), Port: ptr(1234), Options: map[string]any{},
+			Name: name, Kind: "postgres", Color: "teal", Mode: "fields", Host: new("localhost"), Port: new(1234), Options: map[string]any{},
 			McpEnabled: true, McpAutoExplain: true, McpReadMode: "allow", McpWriteMode: "prompt", McpDdlMode: "deny",
 		}})
 		if err != nil {

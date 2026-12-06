@@ -209,7 +209,7 @@ func (f *fixture) engineConn(t *testing.T, e engine, tweak func(*model.Connectio
 	var in connections.Input
 	if e.config == nil {
 		in = connections.Input{ConnectionFields: model.ConnectionFields{
-			Name: "p602 " + e.kind, Kind: e.kind, Color: "teal", Mode: "fields", Database: ptr(f.dbPath), Options: map[string]any{},
+			Name: "p602 " + e.kind, Kind: e.kind, Color: "teal", Mode: "fields", Database: new(f.dbPath), Options: map[string]any{},
 		}}
 	} else {
 		in = fieldsOf(e.config(t), "p602 "+e.kind)

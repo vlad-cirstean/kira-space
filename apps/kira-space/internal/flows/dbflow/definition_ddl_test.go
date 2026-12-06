@@ -164,7 +164,7 @@ func TestDefinitionDDLRecreatesTablePostgres(t *testing.T) {
 	pgExec(t, cloneURI, `create schema app`)
 	pgExec(t, cloneURI, append(append([]string{}, parentDef.Statements...), childDef.Statements...)...)
 	cfg := fx.Config
-	cfg.Database = ptr("def_clone")
+	cfg.Database = new("def_clone")
 	cloneConn := createConn(t, app, inputFromConfig(cfg))
 	connect(t, app, cloneConn.ID)
 	cParentMeta, cParentDef := describeOf(t, app, cloneConn.ID, "def_parent")

@@ -50,7 +50,7 @@ func TestSQLitePreconnectOp(t *testing.T) {
 	t.Run("script shows as an op that ends before connect starts", func(t *testing.T) {
 		app := flowharness.New(t)
 		in := sqliteInput("tunnel", newSQLiteFile(t))
-		in.Preconnect = ptr("sleep 0.3")
+		in.Preconnect = new("sleep 0.3")
 		conn := createConn(t, app, in)
 
 		mark := app.Events.Mark()
@@ -87,7 +87,7 @@ func TestSQLitePreconnectOp(t *testing.T) {
 	t.Run("failing script errors the connection with no connect op", func(t *testing.T) {
 		app := flowharness.New(t)
 		in := sqliteInput("broken", newSQLiteFile(t))
-		in.Preconnect = ptr("echo boom >&2; exit 3")
+		in.Preconnect = new("echo boom >&2; exit 3")
 		conn := createConn(t, app, in)
 
 		mark := app.Events.Mark()
@@ -114,7 +114,7 @@ func TestSQLitePreconnectDelay(t *testing.T) {
 	t.Run("delay holds connect and is counted in the op", func(t *testing.T) {
 		app := flowharness.New(t)
 		in := sqliteInput("slow-tunnel", newSQLiteFile(t))
-		in.Preconnect = ptr("true")
+		in.Preconnect = new("true")
 		in.PreconnectDelaySec = 1
 		conn := createConn(t, app, in)
 
@@ -151,7 +151,7 @@ func TestSQLitePreconnectDelay(t *testing.T) {
 	t.Run("cancel during the delay", func(t *testing.T) {
 		app := flowharness.New(t)
 		in := sqliteInput("cancelled-tunnel", newSQLiteFile(t))
-		in.Preconnect = ptr("exec sleep 30")
+		in.Preconnect = new("exec sleep 30")
 		in.PreconnectDelaySec = 30
 		conn := createConn(t, app, in)
 
@@ -204,7 +204,7 @@ func TestSQLiteTestPreconnectKilledOnQuit(t *testing.T) {
 	app := flowharness.New(t)
 	pidFile := filepath.Join(t.TempDir(), "pid")
 	in := sqliteInput("dialog-test", newSQLiteFile(t))
-	in.Preconnect = ptr("echo $$ > " + pidFile + "; exec sleep 30")
+	in.Preconnect = new("echo $$ > " + pidFile + "; exec sleep 30")
 	in.PreconnectDelaySec = 30
 
 	conn := createConn(t, app, in)
@@ -251,7 +251,7 @@ func TestSQLitePreconnectCountsAsScript(t *testing.T) {
 	const timeout = 15 * time.Second // >= 3 metric intervals
 	app := flowharness.New(t)
 	in := sqliteInput("tunnel", newSQLiteFile(t))
-	in.Preconnect = ptr("exec sleep 30")
+	in.Preconnect = new("exec sleep 30")
 	conn := createConn(t, app, in)
 
 	mark := app.Events.Mark()

@@ -5,7 +5,7 @@
 #f helpers_test.go df5755b924af
 #f incremental_test.go 65c4ea04239e
 #f main_test.go 2c203a729b41
-#f ranged_test.go 004736d256c8
+#f ranged_test.go 2f663237f59d
 #f removed_test.go f6c0e8996385
 #f review_test.go 980303ca13ee
 #f since_test.go 3936764618bf
@@ -43,19 +43,18 @@ build.fixture.main-feature-repo	mainFeature	incremental_test.go:14	F	b796d95e04b
 -	TestMain	main_test.go:10	s	ed7fe1b23c60	TestMain(m *testing.M)
 -	reviewTopology	ranged_test.go:14	s	c12d4ac3bbd7	reviewTopology(app *flowharness.App) (repo *flowharness.Repo, baseSha string)
 -	resolveBase	ranged_test.go:44	s	a6a3cd21790a	resolveBase(t *testing.T, gs *flowharness.GitStream, id, branch string, base *string) gitreview.BaseResolution
--	ptr	ranged_test.go:49	s	6cffd4c6d5e6	ptr(v T) *T
--	rangeStatus	ranged_test.go:51	s	2cb5ab1053d5	rangeStatus(t *testing.T, gs *flowharness.GitStream, id string, rng m) gitrpc.GraphStatusResult
--	graphStatus	ranged_test.go:56	s	49ce32f70692	graphStatus(t *testing.T, gs *flowharness.GitStream, id string) gitrpc.GraphStatusResult
-list.git-commit.ranged-graph	rangedShas	ranged_test.go:61	F	f538468ee494	Drains a ranged graph stream and collects every row's commit sha
--	TestResolveBaseFourOutcomes	ranged_test.go:74	d	b86fb224ac86	TestResolveBaseFourOutcomes(t *testing.T); Guards the base resolver's four outcomes over the wire.
--	TestResolveBaseReasonsAndCandidates	ranged_test.go:103	d	8c53ed7eeb75	TestResolveBaseReasonsAndCandidates(t *testing.T); Guards the reason attached to each resolution and the candidate list
--	TestResolveBaseUsesStoredCandidates	ranged_test.go:126	d	d23c6f954df7	TestResolveBaseUsesStoredCandidates(t *testing.T); Guards the repo's stored base candidates feeding the resolver when th
--	TestRangedWalkMatchesGitLog	ranged_test.go:144	d	90c43f8772da	TestRangedWalkMatchesGitLog(t *testing.T); Guards the ranged walk against git log: same commits, same order.
--	TestRangedWalkLeavesTheGraphAlone	ranged_test.go:160	d	c5ce2a817d81	TestRangedWalkLeavesTheGraphAlone(t *testing.T); Guards isolation: a full review round trip leaves the graph walk and it
--	TestRangedLoadMoreAndStatus	ranged_test.go:190	d	4f7b06da194a	TestRangedLoadMoreAndStatus(t *testing.T); Guards ranged paging: page size is fixed at walk creation, exhaustion shows o
--	TestReviewWalkResetsAfterRefsChange	ranged_test.go:220	d	b945e3490fb2	TestReviewWalkResetsAfterRefsChange(t *testing.T); Guards the reset: a branch move under a live review walk re-walks ins
--	TestTwoConnectionsReviewIndependently	ranged_test.go:241	d	2d66b3329240	TestTwoConnectionsReviewIndependently(t *testing.T); Guards walk independence: two windows reviewing different ranges ne
--	TestRangedRefusals	ranged_test.go:268	d	72039ff4b2ef	TestRangedRefusals(t *testing.T); Guards the range validation on graph.status.
+-	rangeStatus	ranged_test.go:49	s	2cb5ab1053d5	rangeStatus(t *testing.T, gs *flowharness.GitStream, id string, rng m) gitrpc.GraphStatusResult
+-	graphStatus	ranged_test.go:54	s	49ce32f70692	graphStatus(t *testing.T, gs *flowharness.GitStream, id string) gitrpc.GraphStatusResult
+list.git-commit.ranged-graph	rangedShas	ranged_test.go:59	F	f538468ee494	Drains a ranged graph stream and collects every row's commit sha
+-	TestResolveBaseFourOutcomes	ranged_test.go:72	d	5aa6415a1844	TestResolveBaseFourOutcomes(t *testing.T); Guards the base resolver's four outcomes over the wire.
+-	TestResolveBaseReasonsAndCandidates	ranged_test.go:101	d	8745e9ab82fc	TestResolveBaseReasonsAndCandidates(t *testing.T); Guards the reason attached to each resolution and the candidate list
+-	TestResolveBaseUsesStoredCandidates	ranged_test.go:124	d	b60fc6e3f20f	TestResolveBaseUsesStoredCandidates(t *testing.T); Guards the repo's stored base candidates feeding the resolver when th
+-	TestRangedWalkMatchesGitLog	ranged_test.go:142	d	90c43f8772da	TestRangedWalkMatchesGitLog(t *testing.T); Guards the ranged walk against git log: same commits, same order.
+-	TestRangedWalkLeavesTheGraphAlone	ranged_test.go:158	d	c5ce2a817d81	TestRangedWalkLeavesTheGraphAlone(t *testing.T); Guards isolation: a full review round trip leaves the graph walk and it
+-	TestRangedLoadMoreAndStatus	ranged_test.go:188	d	2d2b8b315097	TestRangedLoadMoreAndStatus(t *testing.T); Guards ranged paging: page size is fixed at walk creation, exhaustion shows o
+-	TestReviewWalkResetsAfterRefsChange	ranged_test.go:218	d	b945e3490fb2	TestReviewWalkResetsAfterRefsChange(t *testing.T); Guards the reset: a branch move under a live review walk re-walks ins
+-	TestTwoConnectionsReviewIndependently	ranged_test.go:239	d	2d66b3329240	TestTwoConnectionsReviewIndependently(t *testing.T); Guards walk independence: two windows reviewing different ranges ne
+-	TestRangedRefusals	ranged_test.go:266	d	72039ff4b2ef	TestRangedRefusals(t *testing.T); Guards the range validation on graph.status.
 -	TestReviewRemovedSinceReview	removed_test.go:18	d	513b1b3dd432	TestReviewRemovedSinceReview(t *testing.T); Backend half of the review window's "Removed since review" section: reviewed
 -	TestReviewRemovedUnparsedDelta	removed_test.go:105	d	9a21e106194e	TestReviewRemovedUnparsedDelta(t *testing.T); A reviewed file rewritten past the patch cap has no hunks, yet every revie
 wait.git-ref.branch-tip	waitTip	removed_test.go:148	F	e0e3caf25c7b	Polls review.files until the session's cached feat tip equals want, failing after 10s

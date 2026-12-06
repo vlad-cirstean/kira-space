@@ -400,7 +400,7 @@ func TestDbMcpBrowseList(t *testing.T) {
 	f := newFixture(t)
 	f.mcpSet(t, map[string]string{"masked": "allow", "read": "deny"})
 	redis, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
-		Name: "kv", Kind: "redis", Color: "teal", Mode: "fields", Host: ptr("localhost"), Port: ptr(1234), Options: map[string]any{},
+		Name: "kv", Kind: "redis", Color: "teal", Mode: "fields", Host: new("localhost"), Port: new(1234), Options: map[string]any{},
 		McpEnabled: true, McpReadMode: "allow", McpWriteMode: "deny", McpDdlMode: "deny",
 	}})
 	if err != nil {
@@ -498,10 +498,10 @@ func TestDbMcpBrowseExpensiveQueryPostgres(t *testing.T) {
 	f.setExpensiveThreshold(t, expensiveThreshold)
 	pg, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
 		Name: "flow pg", Kind: "postgres", Color: "indigo", Mode: "fields",
-		Host: ptr(host), Port: ptr(port), Database: ptr(dbName), Username: ptr("postgres"),
+		Host: new(host), Port: new(port), Database: new(dbName), Username: new("postgres"),
 		Options: map[string]any{"sslmode": "disable"}, McpEnabled: true, McpAutoExplain: true,
 		McpReadMode: "deny", McpMaskedMode: "allow", McpWriteMode: "allow", McpDdlMode: "allow",
-	}, Password: ptr(pass)})
+	}, Password: new(pass)})
 	if err != nil {
 		t.Fatal(err)
 	}

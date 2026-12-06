@@ -49,7 +49,7 @@ func indexOf(marks []opMark, topic, who string) int {
 func (f *fixture) connectThrottled(t *testing.T, perSec float64) {
 	t.Helper()
 	conn, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
-		Name: "throttled db", Kind: "sqlite", Color: "teal", Mode: "fields", Database: ptr(f.dbPath), Options: map[string]any{},
+		Name: "throttled db", Kind: "sqlite", Color: "teal", Mode: "fields", Database: new(f.dbPath), Options: map[string]any{},
 		McpEnabled: true, McpReadMode: "allow", McpWriteMode: "prompt", McpDdlMode: "deny", ThrottlePerSec: perSec,
 	}})
 	if err != nil {

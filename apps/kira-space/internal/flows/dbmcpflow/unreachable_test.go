@@ -77,7 +77,7 @@ func TestDbMcpUnreachableRaisesNoApproval(t *testing.T) {
 	promptConn := f.addConn(t, "prompt all", "sqlite", "prompt", "prompt", "deny", false)
 	maskedConn := func() string {
 		c, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
-			Name: "masked prompt", Kind: "sqlite", Color: "teal", Mode: "fields", Database: ptr(f.dbPath), Options: map[string]any{},
+			Name: "masked prompt", Kind: "sqlite", Color: "teal", Mode: "fields", Database: new(f.dbPath), Options: map[string]any{},
 			McpEnabled: true, McpReadMode: "deny", McpMaskedMode: "prompt", McpWriteMode: "deny", McpDdlMode: "deny",
 		}})
 		if err != nil {

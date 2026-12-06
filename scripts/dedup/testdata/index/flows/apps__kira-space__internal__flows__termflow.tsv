@@ -2,7 +2,7 @@
 -	TestRunsRestoreRestartedSmartFreshTimeout	restore_test.go:249	c	e2f9c6ea47bc	-	restoreItem restoreState choice
 -	TestRunsRestoreTerminalTokenOutlivesLaunchTTL	restore_test.go:294	c	f610ca3baeb0	-	restoreItem restoreState choice openWithToken
 -	TestRunsRestore	restore_test.go:68	c	ff6c45f8f9f2	-	startTerminalRun restoreState restoreItem choice openWithToken smart_resume_test.go#argAfter smart_resume_test.go#resumeCall
--	TestRunsConfigFile	runs_file_test.go:68	c	fd74d985ad97	-	terminal_test.go#ptr restore_test.go#startTerminalRun restore_test.go#openWithToken
+-	TestRunsConfigFile	runs_file_test.go:68	c	6321597c7d98	-	restore_test.go#startTerminalRun restore_test.go#openWithToken
 -	TestRunsLifecycle	runs_lifecycle_test.go:51	c	aa000d9f0b9d	-	lifecycleRun collectionOrder fileText collectionNames
 -	TestScriptCollections	script_test.go:66	c	0f9757eacec6	-	lastSnapshot sameJSON
 -	TestSecretParamSchedule	secret_test.go:180	c	4ce3365b03f6	-	noSecret secretRows
@@ -10,5 +10,5 @@
 -	TestSecretParamTerminalRun	secret_test.go:200	c	4498282aba8f	-	restore_test.go#startTerminalRun noSecret dbText restore_test.go#openWithToken
 -	TestSmartScriptResume	smart_resume_test.go:45	c	60e5ea18426f	-	resumeCall argAfter
 -	TestSmartScriptRules	smart_rules_test.go:61	c	061c552485d8	-	previewOf startArgs waitCall callFile helpers_test.go#write
--	TestQuitTearsDownTerminals	terminal_test.go:283	c	5cc6a72659fc	-	helpers_test.go#open helpers_test.go#write
--	TestWindowCloseKillsOnlyItsShells	terminal_test.go:258	c	4f73cb93c019	-	helpers_test.go#open helpers_test.go#write
+-	TestQuitTearsDownTerminals	terminal_test.go:281	c	5cc6a72659fc	-	helpers_test.go#open helpers_test.go#write
+-	TestWindowCloseKillsOnlyItsShells	terminal_test.go:256	c	4f73cb93c019	-	helpers_test.go#open helpers_test.go#write

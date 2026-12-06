@@ -55,6 +55,6 @@
 -	TestTaskFilesSearch	taskfiles_test.go:305	c	d19cfac6f163	-	waitSearchDone taskSearchHits
 -	TestTaskFiles	taskfiles_test.go:27	c	3a6808ea777b	-	waitSearchDone taskSearchHits errMessage helpers_test.go#archiveConfirmed
 -	TestTaskPanelOrigins	taskpanel_test.go:38	c	7725c09a96e8	-	artifacts_test.go#artItem draftOf
--	TestTrackedUpdates	trackedupdates_test.go:56	c	60fff7924582	-	statuses_test.go#ptr refresh trackedUpdates updateOf
+-	TestTrackedUpdates	trackedupdates_test.go:56	c	8b6d2c53e2a1	-	refresh trackedUpdates updateOf
 -	TestWorkflowFilesSync	workflowfiles_test.go:52	c	6d1a1c82c188	-	waitWorkflowsEvent lastValidRow fileEntry
 -	TestAgentWorktreeRemove	worktreeremove_test.go:65	c	e8d53ab5f2ac	-	agentRemove brfixture_test.go#noApproval brfixture_test.go#headOf refusedRemove brfixture_test.go#branchNamed brfixture_test.go#headRef brfixture_test.go#resultOf

@@ -144,7 +144,7 @@ func TestE2EUserValue(t *testing.T) {
 	})
 
 	t.Run("retention sets the kept time, a stale input mode is a contract error", func(t *testing.T) {
-		f.setDbMcp(t, userValueKey, "retention", &model.DbMcpPatch{KeptRetentionMinutes: ptr(5)})
+		f.setDbMcp(t, userValueKey, "retention", &model.DbMcpPatch{KeptRetentionMinutes: new(5)})
 		pending := callToolAsync(sess, "exec", withInput("/echo/retention"))
 		req := f.pending(t)
 		var card struct {

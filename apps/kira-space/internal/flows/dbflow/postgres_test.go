@@ -19,9 +19,9 @@ func startPostgres(t *testing.T) connections.Input {
 	host, port := testsupport.RunPostgres(t, pass, dbName)
 	return connections.Input{ConnectionFields: model.ConnectionFields{
 		Name: "flow pg", Kind: "postgres", Color: "indigo", Mode: "fields",
-		Host: ptr(host), Port: ptr(port), Database: ptr(dbName), Username: ptr("postgres"),
+		Host: new(host), Port: new(port), Database: new(dbName), Username: new("postgres"),
 		Options: map[string]any{"sslmode": "disable"}, McpReadMode: "deny", McpWriteMode: "deny", McpDdlMode: "deny",
-	}, Password: ptr(pass)}
+	}, Password: new(pass)}
 }
 
 func TestPostgresJourney(t *testing.T) {
@@ -40,7 +40,7 @@ func TestPostgresJourney(t *testing.T) {
 		t.Fatal(err)
 	}
 	bad := in
-	bad.Port = ptr(1)
+	bad.Port = new(1)
 	j := &journey{t: t, app: app, input: in, table: "users", readSQL: "select id, name, email from users order by id", rows: 3, bad: &bad}
 	j.run()
 }
@@ -52,7 +52,7 @@ func TestPostgresUpdateCredentials(t *testing.T) {
 	in := startPostgres(t)
 	app := flowharness.New(t)
 	stale := in
-	stale.Password = ptr("stale-password")
+	stale.Password = new("stale-password")
 	conn := createConn(t, app, stale)
 	st, err := app.W.Connections.Connect(bridge.ConnectionsIDArgs{ID: conn.ID})
 	if err == nil && st.Status != "error" {

@@ -14,11 +14,9 @@ import (
 // hostileCells is the clipboard table's `name` column: formula starters, control characters,
 // quoting, multi-byte text, NULL, empty and blank values.
 var hostileCells = []*string{
-	sp("=1+2"), sp("+x"), sp("-y"), sp("@z"), sp("\tlead"), sp("a\rb"), sp("x\ty"), sp("l1\nl2"),
-	sp(`say "hi"`), sp("😀 ok"), sp("שלום עולם"), sp(strings.Repeat("ü", 4000)), nil, sp(""), sp("   "),
+	new("=1+2"), new("+x"), new("-y"), new("@z"), new("\tlead"), new("a\rb"), new("x\ty"), new("l1\nl2"),
+	new(`say "hi"`), new("😀 ok"), new("שלום עולם"), new(strings.Repeat("ü", 4000)), nil, new(""), new("   "),
 }
-
-func sp(s string) *string { return &s }
 
 var tsvNeedsQuote = regexp.MustCompile(`["\t\n\r]`)
 var csvFormula = regexp.MustCompile(`^[=+\-@\t\r]`)

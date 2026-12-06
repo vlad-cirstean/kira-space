@@ -20,7 +20,7 @@ import (
 func (f *fixture) addConn(t *testing.T, name, kind, read, write, ddl string, readOnly bool) string {
 	t.Helper()
 	fields := model.ConnectionFields{
-		Name: name, Kind: kind, Color: "teal", Mode: "fields", Database: ptr(f.dbPath), Options: map[string]any{},
+		Name: name, Kind: kind, Color: "teal", Mode: "fields", Database: new(f.dbPath), Options: map[string]any{},
 		McpEnabled: true, McpReadMode: read, McpWriteMode: write, McpDdlMode: ddl, ReadOnly: readOnly,
 	}
 	c, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: fields})
@@ -260,9 +260,9 @@ func TestDbMcpReadLanePostgres(t *testing.T) {
 	f := newFixture(t)
 	pg, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
 		Name: "flow pg", Kind: "postgres", Color: "indigo", Mode: "fields",
-		Host: ptr(host), Port: ptr(port), Database: ptr(dbName), Username: ptr("postgres"),
+		Host: new(host), Port: new(port), Database: new(dbName), Username: new("postgres"),
 		Options: map[string]any{"sslmode": "disable"}, McpEnabled: true, McpReadMode: "allow", McpWriteMode: "allow", McpDdlMode: "allow",
-	}, Password: ptr(pass)})
+	}, Password: new(pass)})
 	if err != nil {
 		t.Fatal(err)
 	}

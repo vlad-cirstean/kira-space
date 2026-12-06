@@ -3,16 +3,16 @@
 #f collections_test.go 0b4db905e32e
 #f configfiles_test.go c94507cd79d0
 #f doc.go 878f6c363692
-#f helpers_test.go 69a874d9eb17
+#f helpers_test.go 5c476e6d6c5b
 #f history_test.go 6a6072722f25
 #f lifecycle_test.go 0092a1aa130f
 #f main_test.go 570e929434af
 #f order_test.go 9ffb162bfbb0
-#f tabclose_test.go 28cf7549f575
+#f tabclose_test.go 01b1e92bcfa2
 #f traces_test.go 3c47a4014c34
-#f twowindows_test.go 4f93e3727765
+#f twowindows_test.go e30fa4065443
 #f variables_form_test.go 74bf730635d8
-#f variables_matrix_test.go e54f0cd408c3
+#f variables_matrix_test.go ad7340deda83
 #f variables_test.go bda40a692d39
 -	TestApiAgentAccess	agentaccess_test.go:14	d	7c11b8ae993d	TestApiAgentAccess(t *testing.T); Contract api-agent-access (tests/ui/api-agent-access.spec.ts): an environment file sha
 -	TestSavedRequestHistory	collections_test.go:23	s	fa9eeae65b43	TestSavedRequestHistory(t *testing.T)
@@ -40,31 +40,30 @@ build.http-request.get-args	get	helpers_test.go:28	F	b149cf24dc81	Builds HTTP se
 write.http-request.send	send	helpers_test.go:32	F	ee438d17ce02	Sends an HTTP request through the app service, failing on error
 assert.error.ipc-error	ipcErr	helpers_test.go:41	G	83e5ec9da3a3	Fails unless the error is an ipcerr error and returns it
 build.fixture.collection	newCollection	helpers_test.go:50	F	f4dc5dc7b967	Creates a collection by name, failing on error
--	ptr	helpers_test.go:59	s	6cffd4c6d5e6	ptr(v T) *T
-build.fixture.saved-get	savedGet	helpers_test.go:61	F	71b1dc49c176	Returns a saved GET request with no body and JSON code language
-wait.log.op-record	waitOp	helpers_test.go:65	F	f0222909e60b	Polls recent operation log records up to 10s for one with an op id
-wait.ipc-event.op-update	waitOpUpdate	helpers_test.go:86	F	e3bf931d96ee	Waits for the op update event closing an op id
-read.bytes.db-files	dbBytes	helpers_test.go:95	F	8b3d4aedf578	Concatenates the bytes of every kira.db file under the space home
--	contains	helpers_test.go:120	s	707efc0cc552	contains(haystack []byte, needle string) bool
-decode.ipc-event.api-data-changed	apiChanges	helpers_test.go:123	F	8930488b35f4	Decodes every API data-changed event after a mark into change lists
-search.fixture.api-change	hasChange	helpers_test.go:134	F	387e0852442a	Reports whether a change list holds a given API data change
-load.http-request.last-recorded	lastRequest	helpers_test.go:143	G	9ed00b7a83af	Returns the most recent request recorded by the test HTTP server
+build.fixture.saved-get	savedGet	helpers_test.go:59	F	71b1dc49c176	Returns a saved GET request with no body and JSON code language
+wait.log.op-record	waitOp	helpers_test.go:63	F	f0222909e60b	Polls recent operation log records up to 10s for one with an op id
+wait.ipc-event.op-update	waitOpUpdate	helpers_test.go:84	F	e3bf931d96ee	Waits for the op update event closing an op id
+read.bytes.db-files	dbBytes	helpers_test.go:93	F	8b3d4aedf578	Concatenates the bytes of every kira.db file under the space home
+-	contains	helpers_test.go:118	s	707efc0cc552	contains(haystack []byte, needle string) bool
+decode.ipc-event.api-data-changed	apiChanges	helpers_test.go:121	F	8930488b35f4	Decodes every API data-changed event after a mark into change lists
+search.fixture.api-change	hasChange	helpers_test.go:132	F	387e0852442a	Reports whether a change list holds a given API data change
+load.http-request.last-recorded	lastRequest	helpers_test.go:141	G	9ed00b7a83af	Returns the most recent request recorded by the test HTTP server
 -	TestHistoryClear	history_test.go:14	s	786ed79375cf	TestHistoryClear(t *testing.T)
 -	TestApiLifecycle	lifecycle_test.go:16	d	ed07610f21af	TestApiLifecycle(t *testing.T); Contract api-lifecycle, read by tests/ui/api-lifecycle.spec.ts: tree menu renames, moves
 -	TestMain	main_test.go:10	s	ed7fe1b23c60	TestMain(m *testing.M)
 -	TestApiOrder	order_test.go:16	d	94b6df9cc3be	TestApiOrder(t *testing.T); Contract api-order, read by tests/ui/api-order.spec.ts: collections and environments keep a
--	TestTabCloseSaveOrDiscard	tabclose_test.go:19	d	2b5c6a3e7a2b	TestTabCloseSaveOrDiscard(t *testing.T); Backend half of tests/ui/studio/api-tab-close.spec.ts.
+-	TestTabCloseSaveOrDiscard	tabclose_test.go:19	d	4fceee064194	TestTabCloseSaveOrDiscard(t *testing.T); Backend half of tests/ui/studio/api-tab-close.spec.ts.
 -	tabIDs	tabclose_test.go:134	s	f2cab07768c9	tabIDs(t *testing.T, app *flowharness.App) []string
 -	TestIncognitoLeavesNoTrace	traces_test.go:16	s	7fcdb25d19d9	TestIncognitoLeavesNoTrace(t *testing.T)
 -	TestDynamicValues	traces_test.go:92	d	7f78d4be05fe	TestDynamicValues(t *testing.T); The renderer generates dynamic values ({{$uuid}}, {{$timestamp}}) before a send, so IPC
 -	TestRestartKeepsApiState	traces_test.go:120	s	f475559f149b	TestRestartKeepsApiState(t *testing.T)
--	TestSavedRequestTwoWindows	twowindows_test.go:23	d	33a3aa481439	TestSavedRequestTwoWindows(t *testing.T); A second window saving from a stale read gets a conflict, and only a guard-fre
+-	TestSavedRequestTwoWindows	twowindows_test.go:23	d	8fac4acfdc4b	TestSavedRequestTwoWindows(t *testing.T); A second window saving from a stale read gets a conflict, and only a guard-fre
 -	TestVariablesTwoWindows	twowindows_test.go:127	d	2de70bac0c80	TestVariablesTwoWindows(t *testing.T); Two windows edit a collection's and an environment's variables at once; scopes ar
 -	variablesOf	twowindows_test.go:231	s	e42cd99f7a3f	variablesOf(t *testing.T, text string) []any
 search.fixture.collection-item-name	itemName	twowindows_test.go:246	F	a7ec96d1d8f2	Lists the collections tree and returns an item's name by id, failing when absent
--	TestSavedGrpcRequestTwoWindows	twowindows_test.go:263	d	7310c608db4f	TestSavedGrpcRequestTwoWindows(t *testing.T); A save from a stale read is refused after another window saved or renamed;
+-	TestSavedGrpcRequestTwoWindows	twowindows_test.go:263	d	69398d690bd8	TestSavedGrpcRequestTwoWindows(t *testing.T); A save from a stale read is refused after another window saved or renamed;
 -	TestApiVariablesForm	variables_form_test.go:17	d	ae5bb6acba2e	TestApiVariablesForm(t *testing.T); Contract api-variables-form, read by tests/ui/api-variables-form.spec.ts: the variab
--	TestApiVariablesMatrix	variables_matrix_test.go:21	d	1a21e8ccb64e	TestApiVariablesMatrix(t *testing.T); Contract api-variables-matrix, read by tests/ui/studio/api-variables-matrix.spec.t
+-	TestApiVariablesMatrix	variables_matrix_test.go:21	d	194881685333	TestApiVariablesMatrix(t *testing.T); Contract api-variables-matrix, read by tests/ui/studio/api-variables-matrix.spec.t
 -	TestEnvironmentFiles	variables_test.go:15	s	0642063cff02	TestEnvironmentFiles(t *testing.T)
 -	TestActiveEnvironmentResolvesBase	variables_test.go:87	d	a46ca7cb55d0	TestActiveEnvironmentResolvesBase(t *testing.T); The renderer substitutes plain variables before sending; the backend on
 -	TestVariableHistoryAndRevert	variables_test.go:119	d	1390508a6829	TestVariableHistoryAndRevert(t *testing.T); J-ENV-010: a plain variable's earlier values are kept as history; reverting

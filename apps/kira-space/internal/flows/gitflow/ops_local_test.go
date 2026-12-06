@@ -82,10 +82,10 @@ func TestStashFlows(t *testing.T) {
 	id := r.open(repo.Dir).RepoID
 
 	repo.Write("a.txt", "a edited\n")
-	r.mustOp(id, gitsession.OpRequest{Kind: "stashPush", Message: ptr("first")})
+	r.mustOp(id, gitsession.OpRequest{Kind: "stashPush", Message: new("first")})
 	repo.Write("b.txt", "b edited\n")
 	repo.Write("u.txt", "untracked\n")
-	r.mustOp(id, gitsession.OpRequest{Kind: "stashPush", Message: ptr("second"), IncludeUntracked: true})
+	r.mustOp(id, gitsession.OpRequest{Kind: "stashPush", Message: new("second"), IncludeUntracked: true})
 
 	list := flowharness.GitCall[gitrpc.StashListResult](t, r.gs, "stash.list", gitrpc.StashListParams{RepoID: id})
 	if len(list.Entries) != 2 || !strings.Contains(list.Entries[0].Message, "second") || !list.Entries[0].IncludedUntracked {
@@ -132,8 +132,6 @@ func TestStashFlows(t *testing.T) {
 		t.Fatalf("u.txt after stash branch = %q", got)
 	}
 }
-
-func ptr[T any](v T) *T { return &v }
 
 func TestWorktreeAddRemove(t *testing.T) {
 	r := newRig(t)

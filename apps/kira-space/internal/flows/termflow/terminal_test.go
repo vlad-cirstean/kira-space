@@ -177,8 +177,6 @@ func TestCollectionsMoveAndDelete(t *testing.T) {
 	}
 }
 
-func ptr[T any](v T) *T { return &v }
-
 func TestAgentTabCountsForKeepAwake(t *testing.T) {
 	app := flowharness.New(t)
 	hold := filepath.Join(t.TempDir(), "hold")
