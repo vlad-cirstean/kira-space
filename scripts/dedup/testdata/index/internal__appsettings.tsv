@@ -7,15 +7,15 @@
 -	ValidateAgent	agent.go:30	s	8a784e3b9f1a	ValidateAgent(a *AgentPatch) error
 -	ReadAgent	agent.go:37	s	bda0b896b3d6	ReadAgent(stored map[string]json.RawMessage) Agent
 -	UpsertAgent	agent.go:44	s	35cb523887c3	UpsertAgent(tx *sql.Tx, a *AgentPatch) error
--	DefaultAppearance	appsettings.go:27	s	fc832f1ed839	DefaultAppearance() Appearance
--	ValidRowDensity	appsettings.go:37	s	fc613f89be3d	ValidRowDensity(v string) bool
--	ValidLogLevel	appsettings.go:43	d	ea7ad935f3f5	ValidLogLevel(v string) bool; ValidLogLevel mirrors settings.ts's logLevelSchema enum; every log-level leaf of either ap
--	InRange	appsettings.go:52	s	93ef74c51255	InRange(lo, hi int) func(int) bool
--	ValidateAppearance	appsettings.go:58	d	51b33377234d	ValidateAppearance(a *AppearancePatch) error; ValidateAppearance mirrors upsertAppearanceSection's own leaf list (repo.g
--	UpsertLeaf	repo.go:14	d	72448442fc22	UpsertLeaf(tx *sql.Tx, key string, value any) error; UpsertLeaf is the per-leaf-row upsert (`${section}.${key}`, never a
--	UpsertOptional	repo.go:30	d	3e01c9f67c08	UpsertOptional(tx *sql.Tx, key string, v *T) error; UpsertOptional upserts key from *v when v is non-nil, else does noth
--	UpsertAppearance	repo.go:37	s	c2b4aa02973d	UpsertAppearance(tx *sql.Tx, a *AppearancePatch) error
--	Leaf	repo.go:58	d	c02e46b8cd3e	Leaf(stored map[string]json.RawMessage, key string, dst *T); An unparseable stored value is a hand-edited or stale-shape
--	LeafValid	repo.go:72	d	c8a91e7df561	LeafValid(stored map[string]json.RawMessage, key string, dst *T, valid func(T) bool); LeafValid is Leaf plus semantic va
+build.setting.default-appearance	DefaultAppearance	appsettings.go:27	F	fc832f1ed839	Default appearance: Menlo 12, comfortable rows, word wrap and row coloring on
+match.enum.row-density	ValidRowDensity	appsettings.go:37	F	fc613f89be3d	True for compact or comfortable
+match.enum.log-level	ValidLogLevel	appsettings.go:43	G	ea7ad935f3f5	True for off, error, warn, info or debug
+build.number.range-check	InRange	appsettings.go:52	G	93ef74c51255	Returns a predicate true for ints within inclusive bounds
+validate.setting.appearance-patch	ValidateAppearance	appsettings.go:58	F	51b33377234d	Rejects an appearance patch with an invalid row density
+write.setting.leaf-upsert	UpsertLeaf	repo.go:14	F	72448442fc22	JSON-encodes a value and upserts it as one settings key row in a transaction
+write.setting.optional-leaf	UpsertOptional	repo.go:30	F	3e01c9f67c08	Upserts a settings key only when the pointer is non-nil
+write.setting.appearance	UpsertAppearance	repo.go:37	F	c2b4aa02973d	Upserts each set appearance leaf of a patch
+decode.json.map-leaf	Leaf	repo.go:58	G	c02e46b8cd3e	Decodes a stored key into dst; missing or unparsable leaves the default
+decode.json.valid-map-leaf	LeafValid	repo.go:72	G	c8a91e7df561	Decodes a stored key into dst only when it parses and passes the validator
 -	AlwaysValid	repo.go:89	d	135746b0afbb	AlwaysValid(T) bool; AlwaysValid mirrors both apps' own former alwaysValid[T] — appearance.fontSize's own "no bound in t
--	ReadAppearance	repo.go:93	d	8e83c8445d9a	ReadAppearance(stored map[string]json.RawMessage) Appearance; ReadAppearance reads every appearance.* leaf from stored o
+load.setting.appearance	ReadAppearance	repo.go:93	F	8e83c8445d9a	Reads appearance leaves over the defaults, validating size and row density

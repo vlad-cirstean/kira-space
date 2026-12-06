@@ -16,72 +16,72 @@
 #f state.go ae981d3f8800
 #f suffix.go fa7c7f05327f
 #f tools.go b5af2e99529b
--	ReportableArtifactKind	artifacts.go:39	s	5a0e5eef4ea2	ReportableArtifactKind(kind string) bool
--	CleanArtifact	artifacts.go:78	d	94ca4c24e93c	CleanArtifact(in ArtifactInput) (ArtifactInput, string); CleanArtifact trims an input and returns it, or the refusal tex
--	CleanArtifactAs	artifacts.go:82	s	ad93a56233b4	CleanArtifactAs(in ArtifactInput, kindOK func(string) bool) (ArtifactInput, string)
--	normalizeArtifactURL	artifacts.go:111	d	ee2438879591	normalizeArtifactURL(u *url.URL) string; normalizeArtifactURL is the dedupe form: lower-case scheme and host, no fragmen
--	artifactsReply	artifacts.go:122	d	95944bfd177c	artifactsReply(ctx context.Context, req *mcp.CallToolRequest, taskID string) mcp.Content; artifactsReply is the compact-
--	artifactBlocks	artifacts.go:155	d	8fc0cebe16d2	artifactBlocks(ctx context.Context, req *mcp.CallToolRequest, g Grant) []mcp.Content; artifactBlocks is the task's artif
--	finishContent	artifacts.go:162	s	8a4a307ce3f0	finishContent(ctx context.Context, req *mcp.CallToolRequest, ack string, g Grant) []mcp.Content
--	CheckGitArgs	gittool.go:95	d	91f93e5b9e45	CheckGitArgs(args []string, push bool) error; CheckGitArgs reports why the git tool refuses args (words after git); nil
--	allows	gittool.go:125	s	939c6fe27231	allows(opt string) bool
--	check	gittool.go:137	s	400fa29300d8	check(sub string, rest []string) error
--	checkRebase	gittool.go:174	s	934b326b985b	checkRebase(rest []string) error
--	checkCheckout	gittool.go:207	s	8449b9eb2859	checkCheckout(rest []string) error
--	checkFetch	gittool.go:226	s	26e8ce0966dc	checkFetch(rest []string) error
--	checkPush	gittool.go:248	s	fcb9b223406d	checkPush(rest []string) error
+match.enum.reportable-artifact-kind	ReportableArtifactKind	artifacts.go:39	F	5a0e5eef4ea2	True when kind is one of the artifact kinds an agent may report
+validate.record.artifact-input	CleanArtifact	artifacts.go:78	F	94ca4c24e93c	Trims an artifact input and returns refusal text using the default reportable-kind rule
+validate.record.artifact-input-kind	CleanArtifactAs	artifacts.go:82	F	ad93a56233b4	Trims artifact fields, checks kind via callback, title, URL or ref; returns refusal text on a broken rule
+normalize.url.dedupe-form	normalizeArtifactURL	artifacts.go:111	G	ee2438879591	Lower-cases scheme and host, drops fragment and trailing slash, keeps query
+build.result.task-artifacts	artifactsReply	artifacts.go:122	F	95944bfd177c	Lists a task's artifacts under a timeout into a compact JSON content block; failure becomes a one-line note
+build.result.task-artifacts-grant	artifactBlocks	artifacts.go:155	F	8fc0cebe16d2	Returns the artifacts block only for a Space task grant with Space tools wired
+build.result.finish-ack	finishContent	artifacts.go:162	F	8a4a307ce3f0	Prepends the ack text to the grant's artifact blocks
+validate.command-line.git-args	CheckGitArgs	gittool.go:95	F	91f93e5b9e45	Rejects empty or NUL args, routes rebase/checkout/fetch/push to their checks, else checks against allowed shapes
+match.string.allowed-flag	allows	gittool.go:125	G	939c6fe27231	True when an option is in the flag list or matches one of the regex patterns
+validate.command-line.git-subcommand	check	gittool.go:137	F	400fa29300d8	Walks args for an allowed git command: flags, revisions before --, non-empty paths after
+validate.command-line.git-rebase	checkRebase	gittool.go:174	F	934b326b985b	Allows a rebase mode alone or a bounded set of flags and revisions; errors otherwise
+validate.command-line.git-checkout	checkCheckout	gittool.go:207	F	8449b9eb2859	Allows only checkout --ours|--theirs followed by paths
+validate.command-line.git-fetch	checkFetch	gittool.go:226	F	26e8ce0966dc	Allows quiet/prune/no-tags flags and a remote plus optional refspec words
+validate.command-line.git-push	checkPush	gittool.go:248	F	fcb9b223406d	Requires --force-with-lease, allows quiet/upstream flags and remote plus branch words
 -	RunGit	gittool.go:284	s	a7aacd81ae92	RunGit(ctx context.Context, dir string, argv []string) (output string, exitCode int, err error)
--	gitArgv	gittool.go:287	s	353d85983ca2	gitArgv(args []string) []string
+build.command-line.git-plain-flags	gitArgv	gittool.go:287	F	353d85983ca2	Inserts --no-ext-diff and --no-textconv after a subcommand marked plain
 -	addGitTool	gittool.go:295	s	f35a7a33dda1	addGitTool(srv *mcp.Server)
 -	TestCheckGitArgs	gittool_test.go:8	s	2fa9f5c18421	TestCheckGitArgs(t *testing.T)
 -	TestGitArgvPlain	gittool_test.go:95	s	e1b6df1fe2f7	TestGitArgvPlain(t *testing.T)
--	IsImplicit	mcp.go:84	s	b56f998c13bb	IsImplicit(results []ResultSpec) bool
--	resultsOrImplicit	mcp.go:88	s	102961fae413	resultsOrImplicit(r []ResultSpec) []ResultSpec
--	NewServer	mcp.go:149	d	5926697e98cc	NewServer(o Options) *Server; NewServer returns a stopped Server; config files go in o.Dir (created 0700).
--	checkFinish	mcp.go:165	d	6f1daf580389	checkFinish(a finishArgs) string; checkFinish bounds the call's text fields; the error names the field.
--	statusIDs	mcp.go:187	d	ead7c2a50d66	statusIDs(results []ResultSpec) []string; statusIDs are the values finish_step's status takes for results: their ids, th
--	needsReason	mcp.go:197	d	fda0c5fa21fe	needsReason(results []ResultSpec, status string) bool; needsReason reports whether status is needs_input or a not-ok res
--	finishSchema	mcp.go:209	s	89ddd36055ca	finishSchema(results []ResultSpec) (*jsonschema.Schema, error)
+match.result.implicit-results	IsImplicit	mcp.go:84	F	b56f998c13bb	True when step results are empty or equal the implicit default set
+resolve.result.default-implicit	resultsOrImplicit	mcp.go:88	F	102961fae413	Returns the implicit result set when the given one is empty
+build.config.agent-mcp-server	NewServer	mcp.go:149	F	5926697e98cc	Constructs a stopped server from options, defaulting prompts
+validate.field.finish-text-bounds	checkFinish	mcp.go:165	F	6f1daf580389	Bounds reason, tried and last-git-error lengths; message names the offending field
+list.enum.finish-status	statusIDs	mcp.go:187	F	ead7c2a50d66	Result ids followed by needs_input as the allowed status values
+match.result.needs-reason	needsReason	mcp.go:197	F	fda0c5fa21fe	True when status is needs_input or a not-ok result that must explain why
+build.schema.finish-step	finishSchema	mcp.go:209	F	89ddd36055ca	Builds the finish_step input JSON schema with status enum from the step results
 -	state	mcp.go:229	s	b53090c2dd69	state() bool
 -	any	mcp.go:231	s	1316d7437ddc	any() bool
--	toolSetOf	mcp.go:233	s	779ded2c4339	toolSetOf(g Grant) toolSet
+build.set.tool-flags	toolSetOf	mcp.go:233	F	779ded2c4339	Derives which tool groups a grant enables as a comparable key
 -	buildMCPServer	mcp.go:242	d	598d806a6145	buildMCPServer(ts toolSet, results []ResultSpec) *mcp.Server; buildMCPServer returns a grant's tool set, so an agent nev
--	markFinished	mcp.go:277	d	c5f123375818	markFinished(info *auth.TokenInfo) bool; markFinished flags the registration behind info; false when it was already flag
--	refuseAfterFinish	mcp.go:297	d	306f596455a2	refuseAfterFinish(srv *mcp.Server); refuseAfterFinish answers every tools/call of a finished OneShot grant, so a late ca
--	registered	mcp.go:311	d	ecd3038f78ba	registered(info *auth.TokenInfo) (registration, bool); registered resolves the registration behind a request; a released
--	grant	mcp.go:329	s	096d5e44b607	grant(info *auth.TokenInfo) (Grant, bool)
--	toolError	mcp.go:334	s	31b24c1229b7	toolError(text string) *mcp.CallToolResult
--	finishStep	mcp.go:338	s	3aa42dfe123d	finishStep(ctx context.Context, req *mcp.CallToolRequest, args finishArgs) (*mcp.CallToolResult, any, error)
--	finishRun	mcp.go:358	d	2df8ae52ab9d	finishRun(ctx context.Context, req *mcp.CallToolRequest, g Grant, args finishArgs) (ack, refuse string, err error); fini
--	isOKStatus	mcp.go:403	s	1e168fdd4d06	isOKStatus(results []ResultSpec, status string) bool
--	verify	mcp.go:412	s	13a151d6cee7	verify(_ context.Context, token string, _ *http.Request) (*auth.TokenInfo, error)
--	startLocked	mcp.go:424	d	964b07398594	startLocked() error; startLocked binds the listener and begins serving; s.mu is held.
--	sharedServer	mcp.go:456	d	981e7e12ef8c	sharedServer(key toolSet) *mcp.Server; sharedServer returns the tool set for a grant's flags, rebuilt when a prompt edit
--	checkGrant	mcp.go:472	d	62aa064f1a3a	checkGrant(g Grant) (Grant, error); checkGrant validates a grant against the server's tools and normalizes its parts.
--	Register	mcp.go:512	d	d641468bd577	Register(g Grant) (configPath string, release func(), err error); Register mints a token, writes the grant's MCP config
--	extraServers	mcp.go:565	d	5fcb3a48c10d	extraServers(in []harness.MCPServer) ([]harness.MCPServer, error); extraServers checks a grant's extra servers: each nee
--	forget	mcp.go:576	s	36af332d85ea	forget(id uint64)
--	callCtx	mcp.go:592	d	25509437d705	callCtx(ctx context.Context, req *mcp.CallToolRequest) (context.Context, func()); callCtx also ends ctx when the registr
--	Port	mcp.go:607	d	80920f628910	Port() int; Port is the loopback port the server listens on, 0 before the first Register.
--	Close	mcp.go:619	s	f77ffba5462a	Close() error
--	RoundTrip	mcp_test.go:24	s	a8c129a6bd80	RoundTrip(r *http.Request) (*http.Response, error)
--	connect	mcp_test.go:30	s	2a6632246de6	connect(t *testing.T, cfgPath, tokenOverride string) (*mcp.ClientSession, error)
--	connectWith	mcp_test.go:35	s	469866d7cc3a	connectWith(t *testing.T, cfgPath, tokenOverride string, opts *mcp.ClientOptions) (*mcp.ClientSession, error)
+patch.record.registration-finished	markFinished	mcp.go:277	F	c5f123375818	Flags the token's registration finished under lock; false when it already was
+wrap.ipc-call.refuse-after-finish	refuseAfterFinish	mcp.go:297	F	306f596455a2	Adds middleware answering tools/call with an error once a one-shot grant finished
+resolve.credential.token-registration	registered	mcp.go:311	F	ecd3038f78ba	Parses the grant id from token user id and finds its live registration
+resolve.credential.token-grant	grant	mcp.go:329	F	096d5e44b607	Returns the grant behind a token's registration
+build.result.tool-error	toolError	mcp.go:334	G	31b24c1229b7	MCP tool result with one text block flagged as error
+save.result.finish-step	finishStep	mcp.go:338	F	3aa42dfe123d	Handles finish_step: resolves run grant, records the finish, returns ack plus artifact blocks or refusal
+save.result.finish-run	finishRun	mcp.go:358	F	2df8ae52ab9d	Checks status, reason and text bounds, then records the run's finish; refusal vs engine error split
+match.result.ok-status	isOKStatus	mcp.go:403	F	1e168fdd4d06	True when status names a result marked ok
+authenticate.credential.bearer-token	verify	mcp.go:412	F	13a151d6cee7	Checks a bearer token against stored salted hashes and returns token info with 24h expiry
+spawn.connection.mcp-listener	startLocked	mcp.go:424	F	964b07398594	Binds a loopback listener and serves streamable MCP with per-grant tool sets; s.mu held
+cache.config.shared-tool-server	sharedServer	mcp.go:456	F	981e7e12ef8c	Returns a cached MCP server per tool-set key, rebuilding all when prompt revision moves
+validate.config.grant	checkGrant	mcp.go:472	F	62aa064f1a3a	Rejects a grant the server cannot serve and normalizes its parts
+register.credential.mcp-grant	Register	mcp.go:512	F	d641468bd577	Mints a token, writes the grant's MCP config file, returns path and a release func
+validate.config.extra-servers	extraServers	mcp.go:565	F	5fcb3a48c10d	Rejects extra MCP servers with empty or duplicate names, including the built-in name
+delete.credential.token-registration	forget	mcp.go:576	F	36af332d85ea	Drops a token registration by id and cancels its context
+wrap.context.registration-release	callCtx	mcp.go:592	F	25509437d705	Derives a context that also ends when the call's registration is released
+load.connection.listener-port	Port	mcp.go:607	G	80920f628910	Returns the TCP port of the listener under lock, 0 before it binds
+close.connection.agent-mcp-server	Close	mcp.go:619	F	f77ffba5462a	Marks closed, cancels every token context and shuts the HTTP server down
+wrap.http-request.bearer-auth	RoundTrip	mcp_test.go:24	G	a8c129a6bd80	Round-tripper that clones the request and sets an Authorization Bearer header
+connect.connection.mcp-config	connect	mcp_test.go:30	G	2a6632246de6	Test helper: connects an MCP client from a config file with default options
+connect.connection.mcp-config-file	connectWith	mcp_test.go:35	G	469866d7cc3a	Test helper: reads MCP config JSON, takes URL and token (optionally overridden) and opens a client session
 -	TestFinishStepServer	mcp_test.go:63	s	0722fa45cb05	TestFinishStepServer(t *testing.T)
--	rec	mcp_test.go:136	s	2f11bc41b3c7	rec(s string)
--	DeclareRepos	mcp_test.go:142	s	b87a47af11bc	DeclareRepos(_ context.Context, task string, repos []string) (TaskInfo, error)
--	RemoveWorktree	mcp_test.go:147	s	f6a05a8a9d24	RemoveWorktree(ctx context.Context, call SpaceCall, args RemoveWorktreeArgs) (RemoveWorktreeResult, error)
--	CancelOperation	mcp_test.go:162	s	c4ef25c77fe2	CancelOperation(_ context.Context, task, opID string) (CancelOperationResult, error)
--	SubmitForFinish	mcp_test.go:167	s	32adcfc757b4	SubmitForFinish(context.Context, SpaceCall, string, bool) (SubmitFinish, error)
+write.list.call-log	rec	mcp_test.go:136	G	2f11bc41b3c7	Appends a call string to the fake's log under lock
+mock.remote.space-declare-repos	DeclareRepos	mcp_test.go:142	F	b87a47af11bc	Fake Space: records declare call and returns a task info stub
+mock.remote.space-remove-worktree	RemoveWorktree	mcp_test.go:147	F	f6a05a8a9d24	Fake Space: records remove call; emits progress or tool error per repo name
+mock.remote.space-cancel-op	CancelOperation	mcp_test.go:162	F	c4ef25c77fe2	Fake Space: records cancel and reports the operation cancelled
+mock.remote.space-submit-finish	SubmitForFinish	mcp_test.go:167	F	32adcfc757b4	Fake Space: returns the preset finish answer
 -	FinishSession	mcp_test.go:171	s	3d43f9284aeb	FinishSession(_ context.Context, call SpaceCall) (string, error)
--	ListArtifacts	mcp_test.go:176	s	0a6b448eb5df	ListArtifacts(_ context.Context, task string) (TaskArtifacts, error)
+mock.remote.space-list-artifacts	ListArtifacts	mcp_test.go:176	F	0a6b448eb5df	Fake Space: records the call and returns one doc artifact
 -	SpawnTask	mcp_test.go:183	s	18f25d21d2e4	SpawnTask(context.Context, SpaceCall, CreateTaskArgs) (CreateTaskResult, error)
 -	Reply	mcp_test.go:189	s	d9020363e3bd	Reply(string, string, string, bool) error
--	FetchRemote	mcp_test.go:193	s	af6f44841d43	FetchRemote(context.Context, string, string) (RemoteResult, error)
+mock.remote.sandbox-fetch	FetchRemote	mcp_test.go:193	F	af6f44841d43	Fake sandbox: fetch returns an empty result
 -	PushBranch	mcp_test.go:197	s	d5cceae63b10	PushBranch(context.Context, string, bool) (RemoteResult, error)
 -	toolNames	mcp_test.go:201	s	382251373283	toolNames(t *testing.T, s *mcp.ClientSession) map[string]bool
--	stateCall	mcp_test.go:214	s	0475a7d7c887	stateCall(t *testing.T, s *mcp.ClientSession, action string, args map[string]any, token ...string) (*mcp.CallToolResult,
--	firstItem	mcp_test.go:228	s	1f81e1ef3331	firstItem(t *testing.T, reply map[string]any) map[string]any
+read.result.state-tool-call	stateCall	mcp_test.go:214	F	0475a7d7c887	Test helper: calls the state tool with action/args and optional progress token, decodes structured reply
+assert.result.first-item	firstItem	mcp_test.go:228	G	1f81e1ef3331	Fails the test unless reply has items; returns the first as a map
 -	TestGrantScopes	mcp_test.go:238	d	c7ef143e0264	TestGrantScopes(t *testing.T); A grant exposes only its own tools and acts on its own task; a released token is dead.
 -	TestStateInvalidCalls	mcp_test.go:328	s	01b234ad8e49	TestStateInvalidCalls(t *testing.T)
 -	TestToolSchemaBudget	mcp_test.go:363	d	aa02428b9175	TestToolSchemaBudget(t *testing.T); Every grant's tools/list stays inside its token budget (bytes/4 of the tools/list JS
@@ -93,27 +93,27 @@
 -	TestStepFinishImplicitSubmit	mcp_test.go:579	d	5011045f8d2f	TestStepFinishImplicitSubmit(t *testing.T); An ok step.finish the board refuses (no draft) records nothing and is an inv
 -	TestNoProofTool	mcp_test.go:614	s	5276dba36cd9	TestNoProofTool(t *testing.T)
 -	TestReviewRoundStateIsSubsetOfSpaceState	mcp_test.go:641	d	af7fba08f368	TestReviewRoundStateIsSubsetOfSpaceState(t *testing.T); On --resume the CLI replays the first-loaded state schema, so a
--	recordCalls	optools.go:17	s	767ffb6b6114	recordCalls(srv *mcp.Server)
+register.ipc-call.call-recorder	recordCalls	optools.go:17	F	767ffb6b6114	Hooks MCP call recording that tags each call with its grant when a recorder is set
 -	SpawnTask	orchestrator.go:57	s	8f35dd15b995	SpawnTask(ctx context.Context, call SpaceCall, args CreateTaskArgs) (CreateTaskResult, error)
--	orchestratorCall	orchestrator.go:60	s	645b7f492834	orchestratorCall(req *mcp.CallToolRequest) (SpaceCall, *mcp.CallToolResult)
--	addOrchestratorTools	orchestrator.go:72	s	f0776bbf79cd	addOrchestratorTools(srv *mcp.Server)
+guard.ipc-call.orchestrator-only	orchestratorCall	orchestrator.go:60	F	645b7f492834	Returns the Space call for an orchestrator task grant, else a tool error result
+register.ipc-call.orchestrator-tools	addOrchestratorTools	orchestrator.go:72	F	f0776bbf79cd	Adds orchestrator-only tools to the MCP server
 -	cleanCreateTask	orchestrator.go:77	d	a5c75a74a35f	cleanCreateTask(a CreateTaskArgs) (CreateTaskArgs, string); cleanCreateTask trims args and returns the refusal text when
 -	addCreateTaskTool	orchestrator.go:102	s	39032acac6c6	addCreateTaskTool(srv *mcp.Server)
--	withProgress	progress.go:22	d	9493629ccdfa	withProgress(ctx context.Context, req *mcp.CallToolRequest) context.Context; withProgress returns ctx carrying a reporte
--	ReportProgress	progress.go:35	d	db01a513face	ReportProgress(ctx context.Context, msg string); ReportProgress tells the tool call's caller how it is going; a no-op wh
--	newReply	reply.go:40	d	5830729b26b6	newReply(items []Item, next string) Reply; newReply counts items by status into the summary line.
--	text	reply.go:54	s	67e29681249e	text() string
--	result	reply.go:70	d	09427a16ea94	result(extra ...mcp.Content) *mcp.CallToolResult; result is the reply as a tool result: text for the agent, the JSON as
--	oneItem	reply.go:77	s	03ff545c3d91	oneItem(it Item, next string) Reply
--	ResultOutcome	result.go:16	d	7b1a3e3d26e1	ResultOutcome(agent runoutcome.Agent, res *harness.Result, exit int, budgetUSD float64) (runoutcome.Outcome, bool); Resu
--	ApplyResult	result.go:36	d	e296a045a4c9	ApplyResult(out runoutcome.Outcome, res *harness.Result) runoutcome.Outcome; ApplyResult adds the cost and the permissio
--	FirstNonEmpty	result.go:55	s	0db19f8e1dc2	FirstNonEmpty(vals ...string) string
+wrap.context.progress-reporter	withProgress	progress.go:22	G	9493629ccdfa	Puts a progress reporter in ctx when the MCP call carried a progress token
+write.message.progress-notification	ReportProgress	progress.go:35	G	db01a513face	Sends an MCP progress notification with incrementing count; no-op without reporter, failure logged
+build.result.status-summary	newReply	reply.go:40	F	5830729b26b6	Counts reply items per status in fixed order into a summary line
+format.result.reply-text	text	reply.go:54	F	67e29681249e	Renders summary, one line per item with fix hint, and next step as plain text
+wrap.result.tool-result	result	reply.go:70	F	09427a16ea94	Encloses the reply as MCP tool result: text content plus JSON structured content
+build.result.single-item	oneItem	reply.go:77	F	03ff545c3d91	Reply holding exactly one item
+convert.result.failed-run-outcome	ResultOutcome	result.go:16	F	7b1a3e3d26e1	Maps a run-ending failure result event (budget, error, max turns) to a failed outcome; ok false otherwise
+merge.result.cost-denials	ApplyResult	result.go:36	F	e296a045a4c9	Adds cost and capped permission denials from a result event to an outcome
+select.string.first-non-empty	FirstNonEmpty	result.go:55	G	0db19f8e1dc2	Returns the first value not blank after trimming, else empty
 -	Reply	review.go:12	s	ba0cece2c520	Reply(runID string, id string, reply string, resolved bool) error
 -	FetchRemote	sandboxgit.go:25	s	f7a5c05ac36d	FetchRemote(ctx context.Context, runID, remote string) (RemoteResult, error)
 -	PushBranch	sandboxgit.go:26	s	5b45567a18d3	PushBranch(ctx context.Context, runID string, force bool) (RemoteResult, error)
--	remoteName	sandboxgit.go:32	d	b4137bdab60d	remoteName(s string) string; remoteName bounds the remote argument before it reaches git.
--	runGrant	sandboxgit.go:40	s	3db12579a382	runGrant(req *mcp.CallToolRequest) (Grant, bool)
--	trimRemoteOutput	sandboxgit.go:48	s	f98df7b9d15d	trimRemoteOutput(out string) string
+normalize.remote.default-origin	remoteName	sandboxgit.go:32	F	b4137bdab60d	Trims the remote argument, defaulting to origin
+resolve.credential.sandbox-run-grant	runGrant	sandboxgit.go:40	F	3db12579a382	Returns the call's grant only when it is a run with sandbox git
+truncate.string.remote-output	trimRemoteOutput	sandboxgit.go:48	F	f98df7b9d15d	Trims and caps git remote output at the max length
 -	Error	space.go:19	s	79ea342d1b17	Error() string
 -	DeclareRepos	space.go:105	s	c5a330366bdf	DeclareRepos(ctx context.Context, taskID string, repos []string) (TaskInfo, error)
 -	SubmitForFinish	space.go:108	s	2a0765edc229	SubmitForFinish(ctx context.Context, call SpaceCall, status string, ok bool) (SubmitFinish, error)
@@ -121,42 +121,42 @@
 -	ListArtifacts	space.go:113	s	6bd09bbe6187	ListArtifacts(ctx context.Context, taskID string) (TaskArtifacts, error)
 -	CancelOperation	space.go:115	s	f6221773b309	CancelOperation(ctx context.Context, taskID, opID string) (CancelOperationResult, error)
 -	RemoveWorktree	space.go:118	s	65a696d78bd4	RemoveWorktree(ctx context.Context, call SpaceCall, args RemoveWorktreeArgs) (RemoveWorktreeResult, error)
--	fail	space.go:122	d	2f3365123646	fail(tool string, err error) *mcp.CallToolResult; fail turns an engine error into a tool result: ToolError verbatim, els
+map-error.result.tool-error	fail	space.go:122	F	2f3365123646	Turns an engine error into a tool result: ToolError text verbatim, else logged generic text
 -	spaceOnly	state.go:47	s	00f0310de925	spaceOnly(ts toolSet) bool
 -	reviewOrSpace	state.go:51	d	f8e3db428d2c	reviewOrSpace(ts toolSet) bool; The CLI keeps the first schema a conversation loads, and a review round resumes the impl
--	stateActionsOf	state.go:66	s	b2602dd21410	stateActionsOf(ts toolSet) []stateAction
--	stateActionByName	state.go:76	s	87bef93076b2	stateActionByName(actions []stateAction, name string) *stateAction
--	fieldNamed	state.go:85	s	bccec875831e	fieldNamed(name string) (stateField, bool)
--	exampleCall	state.go:94	s	aba797d309f7	exampleCall(action string) string
--	actionNames	state.go:103	s	5c9178d3682a	actionNames(actions []stateAction) []string
+filter.list.enabled-state-actions	stateActionsOf	state.go:66	F	b2602dd21410	Keeps state actions enabled for the tool set
+search.list.state-action-name	stateActionByName	state.go:76	F	87bef93076b2	Finds a state action by name, nil when absent
+search.field.state-field-name	fieldNamed	state.go:85	F	bccec875831e	Finds an action's field by name
+build.json.state-example-call	exampleCall	state.go:94	F	aba797d309f7	Example JSON call for an action, falling back to repo.declare
+convert.list.action-names	actionNames	state.go:103	F	5c9178d3682a	Projects state actions to their names
 -	stateTool	state.go:111	s	9a9c87c49421	stateTool(ts toolSet) *mcp.Tool
--	fixOf	state.go:131	s	d6910511495c	fixOf(action, why string) string
--	str	state.go:140	s	f87b28714de2	str(k string) string
--	raw	state.go:146	s	b61613ca729f	raw(k string) string
--	boolean	state.go:152	s	f55406961f86	boolean(k string) bool
--	list	state.go:158	s	c8b538411f1c	list(k string) []string
--	decodeState	state.go:166	d	9ffb9f3819cb	decodeState(raw json.RawMessage, actions []stateAction) (stateCallArgs, *stateInvalid); decodeState runs the shape step
--	strayKeys	state.go:203	s	8dcdb57a3a52	strayKeys(m map[string]json.RawMessage, known func(string) bool) []string
--	argsNotObject	state.go:214	s	5cf40af6c28b	argsNotObject(a json.RawMessage, example string) *stateInvalid
--	checkFields	state.go:223	d	b08d8aa5f097	checkFields(act *stateAction, fields map[string]json.RawMessage) *stateInvalid; checkFields is the field step: no stray
--	kindOK	state.go:243	s	0a325317c578	kindOK(kind byte, raw json.RawMessage) bool
--	invalidItem	state.go:264	s	b432a4ed714e	invalidItem(action, msg string) Item
--	stateFail	state.go:270	d	19acbd88cd1e	stateFail(action, id string, err error) Item; stateFail turns an action error into an item: a ToolError is the agent's t
--	stateCall	state.go:279	s	81a617902fff	stateCall(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error)
--	oneOut	state.go:304	s	f0c32a82b21c	oneOut(it Item, next string) stateOutcome
--	runState	state.go:308	s	69d766866052	runState(ctx context.Context, req *mcp.CallToolRequest, g Grant, d stateCallArgs) stateOutcome
+format.string.fix-hint	fixOf	state.go:131	F	d6910511495c	Joins a reason with a call-again example into one sentence
+decode.json.trimmed-string-field	str	state.go:140	G	f87b28714de2	Unmarshals a raw field as string and trims it; bad JSON yields empty
+decode.json.raw-string-field	raw	state.go:146	G	b61613ca729f	Unmarshals a raw field as untrimmed string; bad JSON yields empty
+decode.json.bool-field	boolean	state.go:152	G	f55406961f86	Unmarshals a raw field as bool; bad JSON yields false
+decode.json.string-list-field	list	state.go:158	G	c8b538411f1c	Unmarshals a raw field as string slice; bad JSON yields nil
+decode.json.state-call-args	decodeState	state.go:166	F	9ffb9f3819cb	Shape step (action plus args object of the action's fields) then field step; returns args or invalid detail
+filter.map.unknown-keys	strayKeys	state.go:203	G	8dcdb57a3a52	Sorted keys of a map not accepted by the known predicate
+classify.error.args-not-object	argsNotObject	state.go:214	F	5cf40af6c28b	Distinguishes args sent as a JSON string holding an object from other non-object args
+validate.field.state-action-fields	checkFields	state.go:223	F	b08d8aa5f097	Rejects stray fields, missing required ones and wrong kinds, with fix hints
+match.json.value-kind	kindOK	state.go:243	G	0a325317c578	True when raw JSON decodes as the expected kind (string, bool, string list)
+build.result.invalid-item	invalidItem	state.go:264	F	b432a4ed714e	Invalid call item with message and an example-call fix
+map-error.result.state-item	stateFail	state.go:270	F	19acbd88cd1e	Turns an action error into an item: ToolError invalid with fix, else logged generic failure
+dispatch.ipc-call.state-tool	stateCall	state.go:279	F	81a617902fff	Handles the state tool: checks grant, decodes args against enabled actions, runs with progress
+build.result.state-outcome	oneOut	state.go:304	F	f0c32a82b21c	State outcome wrapping a one-item reply
+dispatch.ipc-call.state-action	runState	state.go:308	F	69d766866052	Routes a decoded state action to its handler (repo, worktree, operation, sandbox, step)
 -	stateRepoDeclare	state.go:344	s	0416936005c0	stateRepoDeclare(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome
--	stateWorktreeRemove	state.go:356	s	49995a4f161b	stateWorktreeRemove(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome
--	cmpNonEmpty	state.go:369	s	481f37ead32e	cmpNonEmpty(a, b string) string
--	declaredText	state.go:376	s	a5de813df3a5	declaredText(info TaskInfo) string
--	removedItem	state.go:388	s	646c9ed7ddd5	removedItem(id, outcome, next string) Item
--	sandboxState	state.go:398	s	7f4748f8fb93	sandboxState(ctx context.Context, req *mcp.CallToolRequest, d stateCallArgs, run func(context.Context, Grant) (RemoteRes
+delete.directory.task-worktree	stateWorktreeRemove	state.go:356	F	49995a4f161b	State action: requires repo+branch or worktree, removes it via Space, maps outcome to item
+select.string.non-empty-pair	cmpNonEmpty	state.go:369	G	481f37ead32e	Returns a when non-empty, else b
+format.string.declared-repos	declaredText	state.go:376	F	a5de813df3a5	Lists a task's declared repos with branch or no-branch note
+convert.result.removed-branch-item	removedItem	state.go:388	F	646c9ed7ddd5	Maps a branch removal outcome to a done, denied or failed item
+dispatch.ipc-call.sandbox-remote	sandboxState	state.go:398	F	7f4748f8fb93	Runs a sandbox remote operation for a run grant and turns result or error into an item
 -	reviewState	state.go:417	s	dd1f826beda1	reviewState(g Grant, d stateCallArgs) Item
--	finishState	state.go:440	d	6a58364d7de4	finishState(ctx context.Context, req *mcp.CallToolRequest, g Grant, d stateCallArgs) stateOutcome; finishState is step.f
+save.result.step-finish	finishState	state.go:440	F	6a58364d7de4	step.finish: records a run finish or ends a session stage, appending artifact blocks
 -	addStateTool	state.go:468	s	c92bf29aaab9	addStateTool(srv *mcp.Server, ts toolSet)
--	FinishVars	suffix.go:5	s	55797f3794a5	FinishVars(results []ResultSpec) llmprompts.FinishVars
--	FinishInstruction	suffix.go:15	d	96f3b9b686ef	FinishInstruction(src llmprompts.Source, results []ResultSpec) string; FinishInstruction ends every agent step prompt; i
--	PlainFinishInstruction	suffix.go:21	d	523e4f7f9578	PlainFinishInstruction(src llmprompts.Source, results []ResultSpec) string; PlainFinishInstruction is FinishInstruction
--	SpaceNote	suffix.go:28	d	48ac14b26854	SpaceNote(src llmprompts.Source) string; SpaceNote tells an agent to use git through exec for branches and worktrees.
--	RebaseReport	suffix.go:32	s	938b3decea96	RebaseReport(src llmprompts.Source) string
--	ScriptReport	suffix.go:36	s	2fb8df57e742	ScriptReport(src llmprompts.Source) string
+convert.result.finish-prompt-vars	FinishVars	suffix.go:5	F	55797f3794a5	Maps step results to prompt template vars with implicit flag
+render.template.finish-step-suffix	FinishInstruction	suffix.go:15	F	96f3b9b686ef	Renders the mandatory finish-step prompt suffix for step results
+render.template.plain-finish-suffix	PlainFinishInstruction	suffix.go:21	F	523e4f7f9578	Renders the finish suffix variant for runs without a Space grant
+render.template.space-suffix	SpaceNote	suffix.go:28	F	48ac14b26854	Renders the prompt note telling agents to use git through exec
+render.template.rebase-report-suffix	RebaseReport	suffix.go:32	F	938b3decea96	Renders the rebase report prompt suffix
+render.template.script-report-suffix	ScriptReport	suffix.go:36	F	2fb8df57e742	Renders the script report prompt suffix

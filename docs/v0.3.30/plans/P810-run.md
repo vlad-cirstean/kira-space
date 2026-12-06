@@ -16,3 +16,4 @@ Note (Implementer A): prefilter keep share on S056 0.829, T010 0.833 (gate 0.85,
 - M025 agent ac4cc8984bf1a3c70, 207,679 fresh / 371 cards = 560 per card, ingest clean, codegraph 14. Deviation: prompts from M025 on carry one extra rule line (no files other than out.jsonl) after the R-T010 discard.
 - R-S058 agent aa55f9ad1e4d15db2 DISCARDED (line 117 label cache.number.row-count-if-current not in vocabulary), 108,366 fresh counted; rerun once naming the problem
 - R-S058 rerun agent a9fd38e74085d8ec5, 118,098 fresh / 166 cards = 711 per card, ingest clean, codegraph 13
+- M041 agent a2cd373f5fbc54cd5, 184,057 fresh / 354 cards = 520 per card, ingest clean, codegraph 13

@@ -9,3 +9,10 @@
 {"key":"apps/kira-space/internal/adapterhost/router.go#CancelRunning~1","label":"close.context.listed-op-forward","proposed":"+cancel.context.listed-op-forward"}
 {"key":"apps/kira-space/notify_darwin.go#notifyServices~1","label":"register.message.native-notifications","proposed":"register.+notification.native"}
 {"key":"apps/kira-space/notify_other.go#notifyServices~1","label":"register.message.notifications-stub","proposed":"register.+notification.stub"}
+{"key":"internal/agentmcp/mcp.go#NewServer~1","label":"build.config.agent-mcp-server","proposed":"build.+server.agent-mcp"}
+{"key":"internal/agentmcp/mcp.go#startLocked~1","label":"spawn.connection.mcp-listener","proposed":"spawn.+server.mcp-listener"}
+{"key":"internal/agentport/agentport.go#New~1","label":"build.config.agent-port-service","proposed":"build.+service.agent-port"}
+{"key":"internal/agentsandbox/policy.go#probeAll~1","label":"read.git-ref.worktree-layouts","proposed":"read.+git-layout.worktrees"}
+{"key":"internal/agentsandbox/policy.go#ProbeGit~1","label":"read.file.git-layout","proposed":"read.+git-layout.dot-git"}
+{"key":"internal/agentsandbox/proxy.go#StartProxy~1","label":"spawn.connection.sandbox-proxy","proposed":"spawn.+server.sandbox-proxy"}
+{"key":"internal/agentsandbox/watcher.go#newWatcher~1","label":"build.config.denial-watcher","proposed":"build.+watcher.denial"}

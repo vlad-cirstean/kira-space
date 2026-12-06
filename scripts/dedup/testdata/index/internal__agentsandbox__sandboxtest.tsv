@@ -1,9 +1,9 @@
 # dir internal/agentsandbox/sandboxtest
 #f fake.go 830ad24f2d44
--	Support	fake.go:29	s	c7f660dd4241	Support() agentsandbox.Support
--	Prepare	fake.go:36	s	879a28c61bfa	Prepare(p agentsandbox.Policy, rt agentsandbox.Runtime) (agentsandbox.Prepared, error)
+mock.process.sandbox-support	Support	fake.go:29	F	c7f660dd4241	Fake sandbox: reports enforced unless set not enforced
+mock.process.sandbox-prepare	Prepare	fake.go:36	F	879a28c61bfa	Fake sandbox: records the policy and renders profile, env and flags, or returns preset error
 -	Release	fake.go:65	d	0eb050b9bf96	Release(string); Release is a no-op: the fake registers nothing per run.
--	Watch	fake.go:67	s	7bea0c21bf98	Watch(pid int, runID string, on func(agentsandbox.Denial)) func()
--	Inject	fake.go:82	d	ef0a19839a13	Inject(runID string, d agentsandbox.Denial) bool; Inject reports a denial on a watched run; it reports false when the ru
--	WatchedRun	fake.go:97	s	812efd85ec29	WatchedRun() string
--	Policies	fake.go:106	s	43129046de32	Policies() []agentsandbox.Policy
+mock.process.sandbox-watch	Watch	fake.go:67	F	7bea0c21bf98	Fake sandbox: registers a run's denial callback and pid; returns unwatch
+mock.event-bus.inject-denial	Inject	fake.go:82	F	ef0a19839a13	Fake sandbox: counts and delivers a denial to a watched run; false when unwatched
+mock.process.watched-run	WatchedRun	fake.go:97	F	812efd85ec29	Fake sandbox: returns any watched run id
+copy.list.recorded-policies	Policies	fake.go:106	F	43129046de32	Fake sandbox: copy of recorded policies under lock

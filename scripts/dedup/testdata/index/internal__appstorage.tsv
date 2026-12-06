@@ -2,27 +2,27 @@
 #f appstorage.go 903f3e68cff3
 #f tabs.go 78cfe01f4cc6
 #f window.go 954c5b31c710
--	CloseStmts	appstorage.go:12	d	b4a46672f2ed	CloseStmts(stmts []*sql.Stmt) error; CloseStmts closes every prepared statement a Repos aggregate holds, stopping at (an
--	IsJSONObject	tabs.go:18	d	208d3a978546	IsJSONObject(raw []byte) bool; IsJSONObject reports whether raw is a JSON object (not a bare array or scalar): both apps
+close.sql-statement.prepared-all	CloseStmts	appstorage.go:12	G	b4a46672f2ed	Closes each prepared statement, returning the first error
+match.json.object	IsJSONObject	tabs.go:18	G	208d3a978546	True when bytes decode to a JSON object, not array or scalar
 -	ValidateTab	tabs.go:39	d	a2cf92ab58de	ValidateTab(t TabFields, isRenderable, requireWorkspace func(kind string) bool) error; ValidateTab asserts List's envelo
 -	validateTab	tabs.go:46	s	e69a7be41107	validateTab(t TabFields, isRenderable, requireWorkspace func(kind string) bool) error
 -	Exists	tabs.go:69	s	e4bb4814883e	Exists(key string) (bool, error)
--	CheckWindow	tabs.go:74	d	d09bc5d7b710	CheckWindow(windows WindowExistsChecker, windowKey string) error; CheckWindow is List and Save's shared guard: an unknow
+validate.window.known-key	CheckWindow	tabs.go:74	F	d09bc5d7b710	Returns contract error for an unknown window key, internal error on lookup failure
 -	Save	tabs.go:88	s	169c205058d2	Save(windowKey string, records []T) error
 -	List	tabs.go:92	s	8da5545801bd	List(windowKey string) ([]T, error)
--	SaveWindowTabs	tabs.go:97	d	a92edffabe87	SaveWindowTabs(windows WindowExistsChecker, tabs TabsSaver[T], windowKey string, records []T) error; SaveWindowTabs is b
+save.tab-strip.window-tabs	SaveWindowTabs	tabs.go:97	F	a92edffabe87	Checks the window exists, then saves its tab records with mapped errors
 -	mapTabErr	tabs.go:106	d	589be83f9bbb	mapTabErr(err error) error; mapTabErr turns a tab repo error into its IPC error: ownership and validation faults are E_C
 -	Move	tabs.go:125	s	0497b5f0d105	Move(src, dst string, moves []TabMove[T]) error
--	MoveWindowTabs	tabs.go:129	d	9cc0fab9d014	MoveWindowTabs(windows WindowExistsChecker, tabs TabsMover[T], src, dst string, moves []TabMove[T]) error; MoveWindowTab
--	ListWindowTabs	tabs.go:141	d	c4e5c90fd92e	ListWindowTabs(windows WindowExistsChecker, tabs TabsLister[T], windowKey string) ([]T, error); ListWindowTabs is both a
--	ValidateWindowBounds	window.go:24	d	457514bcf50d	ValidateWindowBounds(key string, order int) error; ValidateWindowBounds checks the identity envelope every app's WindowR
--	Validate	window.go:42	s	b1de8f8d507f	Validate() error
--	Normalize	window.go:61	d	29a832c6a7d9	Normalize(mode string) string; Normalize returns mode if in m.Valid, else m.Default: a hand-edited database or removed m
--	GetMode	window.go:72	d	81a05c6104f7	GetMode(key string, modes WindowModes) (string, error); GetMode reads one window's mode normalised against modes; window
--	SetMode	window.go:88	d	af5e0d6035e7	SetMode(key, mode string, modes WindowModes) error; SetMode persists the window's app mode, written on shutdown or mode-
--	Exists	window.go:103	d	d8cb8d51a70b	Exists(key string) (bool, error); Exists reports whether key names a live `windows` row.
--	Create	window.go:120	d	2e6d53220c31	Create(rec WindowRecord) error; Create inserts rec without `mode`: the column falls back to the migration DEFAULT and Se
--	List	window.go:142	d	01bbf984af4e	List() ([]WindowRecord, error); List returns window records in `order` minus `mode`; Kira Space's WindowsRepo.List deleg
--	Delete	window.go:178	d	c100fd011b8d	Delete(key string) error; Delete removes one window's row; the DB's ON DELETE CASCADE (tabs.window_key) fires whichever
--	EnsureExists	window.go:190	d	efd6592cdd18	EnsureExists(key string) error; One transaction, so two concurrent Ensure calls for a new key cannot both see "absent" a
--	SetBounds	window.go:226	s	d623115b67be	SetBounds(key string, b WindowBounds) error
+patch.tab-strip.move-window-tabs	MoveWindowTabs	tabs.go:129	F	9cc0fab9d014	Checks both windows, then re-keys tabs from src to dst in one transaction
+list.tab-strip.window-tabs	ListWindowTabs	tabs.go:141	F	c4e5c90fd92e	Checks the window exists, then lists its tabs
+validate.window.record-bounds	ValidateWindowBounds	window.go:24	F	457514bcf50d	Requires non-empty window key and non-negative order
+validate.window.record	Validate	window.go:42	F	b1de8f8d507f	Validates the window record's key and order
+normalize.enum.default-fallback	Normalize	window.go:61	G	29a832c6a7d9	Returns the value when in the valid set, else the default
+read.window.mode	GetMode	window.go:72	F	81a05c6104f7	Queries one window's mode normalized to the valid set; error when no such window
+write.window.mode	SetMode	window.go:88	F	af5e0d6035e7	Updates a window's normalized mode, erroring when no row matched
+read.window.exists	Exists	window.go:103	F	d8cb8d51a70b	True when a windows row has the key
+write.window.create-record	Create	window.go:120	F	2e6d53220c31	Validates and inserts a window row with JSON bounds, leaving mode to its default
+read.window.records	List	window.go:142	F	01bbf984af4e	Queries window rows by sort order decoding bounds JSON
+delete.window.record	Delete	window.go:178	F	c100fd011b8d	Deletes a window row; tabs cascade
+write.window.ensure-exists	EnsureExists	window.go:190	F	efd6592cdd18	In one transaction inserts a window row at next order when absent
+write.window.bounds	SetBounds	window.go:226	F	d623115b67be	Updates a window's bounds JSON, erroring when no row matched

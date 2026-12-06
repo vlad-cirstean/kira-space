@@ -2,16 +2,16 @@
 #f queue.go 66b74803b5c5
 #f service.go d4ec2b1fe225
 -	Answer	queue.go:80	s	0f977db8661f	Answer(ref string, a Answer) error
--	New	queue.go:99	s	949a506a209a	New(sink prompts.Sink) *Queue
--	Register	queue.go:103	s	21f217574e01	Register(kind string, o Owner)
+build.queue.approvals	New	queue.go:99	F	949a506a209a	Creates the approval queue with prompt sink and empty items and owners
+register.queue.approval-owner	Register	queue.go:103	F	21f217574e01	Registers the owner answering approvals of a kind
 -	OnChange	queue.go:109	s	5db19ea01838	OnChange(fn func([]Item)) (unsubscribe func())
--	listLocked	queue.go:111	s	e208163a77a8	listLocked() []Item
--	List	queue.go:125	s	a88d6dc16f15	List() []Item
--	Put	queue.go:132	d	644bf434270e	Put(it Item); Put inserts the item or replaces the one with the same id; a new id opens its router prompt.
--	Remove	queue.go:146	d	c4d47a4ef861	Remove(id string); Remove drops the item and closes its router prompt; an absent id is a no-op.
--	publishLocked	queue.go:160	d	504287d29c79	publishLocked(); publishLocked emits the list; it releases mu.
+sort.list.approvals-by-created	listLocked	queue.go:111	F	e208163a77a8	Lists approval items sorted by creation time then id; caller holds lock
+list.queue.approvals	List	queue.go:125	F	a88d6dc16f15	Sorted approval items under lock
+save.queue.approval	Put	queue.go:132	F	644bf434270e	Inserts or replaces an approval; a new id opens its router prompt, then publishes the list
+delete.queue.approval	Remove	queue.go:146	F	c4d47a4ef861	Drops an approval and closes its prompt, then publishes; absent id is no-op
+publish.ipc-event.approvals-list	publishLocked	queue.go:160	F	504287d29c79	Emits the sequenced approval list, releasing the lock first
 -	promptID	queue.go:166	s	c64c25587483	promptID(id string) string
--	Answer	queue.go:169	d	f7737737894d	Answer(ids []string, approve bool, options map[string]json.RawMessage) []Result; Answer answers each id through its owne
--	answerOne	queue.go:177	s	fd48fa2aed0b	answerOne(id string, a Answer) Result
+dispatch.queue.approval-answers	Answer	queue.go:169	F	f7737737894d	Answers each approval id through its owner, collecting per-id results
+dispatch.queue.approval-answer	answerOne	queue.go:177	F	fd48fa2aed0b	Answers one approval via its kind owner; missing item or owner yields not-found result
 -	List	service.go:19	s	99ee95069995	List() ([]Item, error)
--	Answer	service.go:22	d	b447ab79633f	Answer(args AnswerArgs) ([]Result, error); Answer answers each id through its owner and reports per-id results.
+validate.ipc-call.approval-answer	Answer	service.go:22	F	b447ab79633f	Requires ids then answers them through the queue
