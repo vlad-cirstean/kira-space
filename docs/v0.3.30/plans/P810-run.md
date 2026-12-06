@@ -9,3 +9,4 @@ Note (Implementer A): prefilter keep share on S056 0.829, T010 0.833 (gate 0.85,
 ## Units
 - R-S056 agent ae2e190b556591a02, 179,321 fresh / 218 cards = 822 per card, ingest clean, codegraph calls 10
 - M012 agent a90aef1b764a7da2b, 178,445 fresh / 343 cards = 520 per card, ingest clean, codegraph 11
+- R-S013 agent a0461519362f33f23, 133,743 fresh / 263 cards = 509 per card, ingest clean, codegraph 13
