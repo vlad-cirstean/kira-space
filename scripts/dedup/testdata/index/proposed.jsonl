@@ -48,3 +48,15 @@
 {"key":"apps/kira-space/internal/execcmd/selectq.go#RunSelect~1","label":"convert.query.output-shape","proposed":"+run.query.output-shape"}
 {"key":"apps/kira-space/internal/execcmd/selectq.go#RunKeep~1","label":"validate.query.single-value","proposed":"+run.query.single-value"}
 {"key":"apps/kira-space/internal/flows/repoflow/helpers_test.go#waitFor~1","label":"wait.timer.poll-condition","proposed":"wait.+condition"}
+{"key":"apps/kira-space/internal/githost/azure/client.go#prList~1","label":"list.record.azure-pull-requests","proposed":"list.+pull-request.azure"}
+{"key":"apps/kira-space/internal/githost/azure/client.go#openPRs~1","label":"paginate.record.active-pull-requests","proposed":"paginate.+pull-request.active"}
+{"key":"apps/kira-space/internal/githost/azure/client.go#forCommit~1","label":"search.record.prs-for-commit","proposed":"search.+pull-request.for-commit"}
+{"key":"apps/kira-space/internal/githost/azure/client.go#prShow~1","label":"read.record.pull-request-id","proposed":"read.+pull-request.by-id"}
+{"key":"apps/kira-space/internal/githost/azure/client.go#checks~1","label":"fetch.record.pr-checks-refresh","proposed":"fetch.+pull-request.checks"}
+{"key":"apps/kira-space/internal/githost/azure/sync.go#Page~1","label":"paginate.page.pull-requests-skip","proposed":"paginate.+pull-request.skip-cursor"}
+{"key":"apps/kira-space/internal/githost/azure/sync.go#Checks~1","label":"fetch.record.pr-checks-node","proposed":"fetch.+pull-request.checks"}
+{"key":"apps/kira-space/internal/githost/github/links.go#PullHead~1","label":"fetch.record.pull-head","proposed":"fetch.+pull-request.head"}
+{"key":"apps/kira-space/internal/githost/github/pr.go#PullsForCommit~1","label":"search.record.pulls-for-commit","proposed":"search.+pull-request.for-commit"}
+{"key":"apps/kira-space/internal/githost/github/pr.go#PullsForBranch~1","label":"search.record.pulls-for-branch","proposed":"search.+pull-request.for-branch"}
+{"key":"apps/kira-space/internal/githost/github/pr.go#OpenPulls~1","label":"paginate.record.open-pulls","proposed":"paginate.+pull-request.open"}
+{"key":"apps/kira-space/internal/githost/github/sync.go#PullsPage~1","label":"paginate.page.github-pulls-graphql","proposed":"paginate.+pull-request.graphql"}

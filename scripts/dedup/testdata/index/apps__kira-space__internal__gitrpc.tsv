@@ -26,12 +26,12 @@
 #f wire.go f8590d67c5f6
 #f worktree.go add484652a54
 #f worktree_test.go 31084a1a1b5a
--	handleCommitResolveChangeRequests	changerequests.go:15	d	edb7f0aa9062	handleCommitResolveChangeRequests(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error); handleC
+route.ipc-call.commit-change-requests	handleCommitResolveChangeRequests	changerequests.go:15	F	edb7f0aa9062	Validates repo and sha, resolves change requests holding the commit into a lookup result
 -	handleBranchResolveChangeRequest	changerequests.go:29	s	1b79c8d8cd72	handleBranchResolveChangeRequest(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
 -	handleBranchChangeRequestIndex	changerequests.go:44	d	6343e68f18c5	handleBranchChangeRequestIndex(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error); handleBran
 -	handleBranchSyncChangeRequests	changerequests.go:65	d	ff6c1090e82a	handleBranchSyncChangeRequests(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error); handleBran
 -	handleChangeRequestBrowserUrl	changerequests.go:80	s	3f2ad68429fe	handleChangeRequestBrowserUrl(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
--	handleGitHostInfo	changerequests.go:98	s	21da46ac9045	handleGitHostInfo(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
+route.ipc-call.git-host-info	handleGitHostInfo	changerequests.go:98	F	21da46ac9045	Validates repo id and returns host provider info for the repo
 -	handleGitHostProviders	changerequests.go:116	s	ba5c5486b950	handleGitHostProviders(_ context.Context, _ *gitsession.Conn, _ json.RawMessage) (any, error)
 -	handleChangeRequestReviewState	changerequests.go:121	d	50f8334fa293	handleChangeRequestReviewState(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error); handleChan
 -	handleChangeRequestSubmitReview	changerequests.go:157	d	faa8c92a4324	handleChangeRequestSubmitReview(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error); handleCha
@@ -40,14 +40,14 @@
 -	Run	changerequests_test.go:22	s	0f90c2ba4c98	Run(_ context.Context, _ string, spec github.Spec) (github.Result, error)
 -	count	changerequests_test.go:30	s	535577ef9133	count() int
 -	Locate	changerequests_test.go:34	s	0fb2bb6a7d07	Locate(string) (string, []string, bool)
--	activationGit	changerequests_test.go:38	s	27b5b003595d	activationGit(t *testing.T, dir string, args ...string)
+spawn.process.git-test-command	activationGit	changerequests_test.go:38	G	27b5b003595d	Runs git in a dir with fixed identity and isolated config, failing the test on error
 -	TestActivation_ZeroHostSpawnsUntilResolveChangeRequest	changerequests_test.go:52	s	5e637901018b	TestActivation_ZeroHostSpawnsUntilResolveChangeRequest(t *testing.T)
--	gitRevParseHEAD	changerequests_test.go:147	s	d69b1e5d3caf	gitRevParseHEAD(t *testing.T, dir string) string
+read.git-commit.head-sha	gitRevParseHEAD	changerequests_test.go:147	G	d69b1e5d3caf	Runs git rev-parse HEAD in a dir and returns the trimmed sha
 -	trimTrailingNLGh	changerequests_test.go:158	s	1e4ba981f02b	trimTrailingNLGh(s string) string
 -	TestBranchResolveChangeRequest_DisabledWhenProviderOff	changerequests_test.go:167	d	d48b329c23d0	TestBranchResolveChangeRequest_DisabledWhenProviderOff(t *testing.T); TestBranchResolveChangeRequest_DisabledWhenProvide
--	validObjectID	comments.go:19	s	2e3be4925a14	validObjectID(field, value string) error
+validate.id.git-object-id	validObjectID	comments.go:19	G	2e3be4925a14	Rejects values that are not 40 or 64 lowercase hex characters with a contract error
 -	validReviewScope	comments.go:28	d	c3b37310d7c4	validReviewScope(branch, at string) error; validReviewScope validates review.comment.list/.export's branch+at: branch re
--	normalizeCommentBody	comments.go:41	d	53be9d31fab5	normalizeCommentBody(raw string) string; normalizeCommentBody normalises \r\n and \r to \n, then trims; an empty result
+normalize.line.newlines-trim	normalizeCommentBody	comments.go:41	G	53be9d31fab5	Converts CRLF and CR to LF, then trims surrounding whitespace
 -	handleReviewCommentAdd	comments.go:47	s	a4e077698b7b	handleReviewCommentAdd(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
 -	handleReviewCommentList	comments.go:85	s	046391a64d69	handleReviewCommentList(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
 -	handleReviewCommentRemove	comments.go:116	s	d54f1f6996fb	handleReviewCommentRemove(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
@@ -55,19 +55,19 @@
 -	handleReviewCommentEdit	comments.go:167	s	212b54108f29	handleReviewCommentEdit(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
 -	handleReviewCommentClear	comments.go:202	s	cbe04849abcf	handleReviewCommentClear(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
 -	handleReviewCommentExport	comments.go:223	s	8e42e262961a	handleReviewCommentExport(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
--	mapDetailError	detail.go:16	d	aa4bfacaad69	mapDetailError(err error) error; mapDetailError maps gitsession's four-query errors to ipcerr E_BAD_REQUEST (caller mist
--	entryFor	detail.go:41	d	9a6c02d7e865	entryFor(c *gitsession.Conn, repoID string) (*gitsession.RepoEntry, error); entryFor resolves c's held RepoEntry for rep
+map-error.error.commit-detail	mapDetailError	detail.go:16	F	aa4bfacaad69	Maps parent-index, missing-file and path-escape session errors to bad-request IPC errors
+resolve.record.held-repo-entry	entryFor	detail.go:41	F	9a6c02d7e865	Looks up the connection's held repo entry by NFC repo id, else repo-not-held error
 -	parentIndexOrDefault	detail.go:49	s	d3b40201f765	parentIndexOrDefault(p *int) int
 -	stringOrEmpty	detail.go:56	s	cda5d406cc99	stringOrEmpty(p *string) string
--	handleCommitDetail	detail.go:63	s	c1eef4487cbe	handleCommitDetail(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
--	handleCommitFileDiff	detail.go:86	d	a74c72ee5780	handleCommitFileDiff(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error); handleCommitFileDiff
+route.ipc-call.commit-detail	handleCommitDetail	detail.go:63	F	c1eef4487cbe	Validates repo and sha, returns commit detail for a parent index
+route.ipc-call.commit-file-diff	handleCommitFileDiff	detail.go:86	F	a74c72ee5780	Returns one file's diff in a commit, swapping an oversized body for a too-large arm
 -	Write	detail.go:118	s	a67837fb5951	Write(p []byte) (int, error)
 -	encodedSize	detail.go:120	s	4ad9712ee56a	encodedSize(v any) (int, error)
--	handleFileRead	detail.go:129	d	2378998e045f	handleFileRead(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error); handleFileRead is the othe
--	handleFileGoToTarget	detail.go:160	s	2785c9f2d44b	handleFileGoToTarget(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
--	handleBlameLine	detail.go:184	d	41a7cbfcab11	handleBlameLine(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error); handleBlameLine needs no
--	handleWorkingDetail	detail.go:210	d	d717b1dc8d58	handleWorkingDetail(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error); handleWorkingDetail n
--	detailSecurityConn	detail_test.go:17	s	2bef2b5955c7	detailSecurityConn(t *testing.T, dir string) (Handlers, string)
+route.ipc-call.file-read	handleFileRead	detail.go:129	F	2378998e045f	Reads a file at a revision, swapping an oversized body for a too-large arm
+route.ipc-call.file-goto-target	handleFileGoToTarget	detail.go:160	F	2785c9f2d44b	Validates params and resolves the go-to target for a path at a revision
+route.ipc-call.blame-line	handleBlameLine	detail.go:184	F	41a7cbfcab11	Validates repo, path and 1-based line, returns blame for that line
+route.ipc-call.working-detail	handleWorkingDetail	detail.go:210	F	d717b1dc8d58	Validates repo id and returns working tree change detail
+build.test-harness.git-session-conn	detailSecurityConn	detail_test.go:17	F	2bef2b5955c7	Builds a real git registry and connection with handlers, opening a repo dir
 -	TestFileGoToTarget_RejectsOptionInjectingRev	detail_test.go:37	s	9497a5f577a7	TestFileGoToTarget_RejectsOptionInjectingRev(t *testing.T)
 -	TestFileRead_RejectsOptionInjectingRev	detail_test.go:76	s	fb39af64589d	TestFileRead_RejectsOptionInjectingRev(t *testing.T)
 -	TestCommitDetailAndFileDiff_RejectOptionInjectingSHA	detail_test.go:93	s	9b3704799630	TestCommitDetailAndFileDiff_RejectOptionInjectingSHA(t *testing.T)
@@ -75,36 +75,36 @@
 -	TestBlameLine_RejectsMissingParams	detail_test.go:144	d	b6cf0a984ab7	TestBlameLine_RejectsMissingParams(t *testing.T); TestBlameLine_RejectsMissingParams proves an empty repoId/path or non-
 -	TestWorkingDetail_DispatchReachesTheHandler	detail_test.go:163	s	7248189ff697	TestWorkingDetail_DispatchReachesTheHandler(t *testing.T)
 -	TestWorkingDetail_RejectsMissingParams	detail_test.go:194	d	5b18f458c467	TestWorkingDetail_RejectsMissingParams(t *testing.T); TestWorkingDetail_RejectsMissingParams proves an empty repoId is E
--	walkSpecFrom	graph.go:19	d	a6672ba8457e	walkSpecFrom(entry *gitsession.RepoEntry) (porcelain.WalkSpec, int); walkSpecFrom resolves entry's stored kiraSpace.grap
--	excludeStashFor	graph.go:25	d	b03ffa7c1898	excludeStashFor(entry *gitsession.RepoEntry) bool; excludeStashFor reads the stored "off" half of kiraSpace.stash.showIn
--	pageSizeFrom	graph.go:32	s	8781095a2b4f	pageSizeFrom(entry *gitsession.RepoEntry) int
+build.config.graph-walk-spec	walkSpecFrom	graph.go:19	F	a6672ba8457e	Builds a walk spec from stored graph scope and stash setting plus page size
+load.setting.stash-in-graph	excludeStashFor	graph.go:25	F	b03ffa7c1898	Reads whether stashes are hidden from graph for a repo entry, false when nil
+load.setting.graph-page-size	pageSizeFrom	graph.go:32	F	8781095a2b4f	Returns the stored graph page size or the default
 -	repoGraphScope	graph.go:43	d	c3312a283cc4	repoGraphScope(entry *gitsession.RepoEntry) string; repoGraphScope is walkSpecFrom's scope default: "all" for a nil entr
--	rangedWalkSpecFrom	graph.go:54	d	053d97a956fe	rangedWalkSpecFrom(rng *CommitRangeParams) (porcelain.WalkSpec, error); rangedWalkSpecFrom validates rng's base and bran
--	handleGraphStatus	graph.go:66	d	70471adcb9eb	handleGraphStatus(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error); graph.status, loadMore,
--	handleGraphLoadMore	graph.go:104	s	ea05991d2ca3	handleGraphLoadMore(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
--	handleGraphRefresh	graph.go:139	s	59680616fb7a	handleGraphRefresh(_ context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
--	resolveWalkRequest	graph.go:159	d	2ee21abd1777	resolveWalkRequest(c *gitsession.Conn, repoID string, rng *CommitRangeParams) (porcelain.WalkSpec, int, *int, error); re
--	handleGraphReportFailure	graph.go:179	d	dd17426b8a4c	handleGraphReportFailure(_ context.Context, c *gitsession.Conn, params json.RawMessage) (any, error); handleGraphReportF
--	handleGraphStream	graph.go:196	d	9eee706cac57	handleGraphStream(ctx context.Context, c *gitsession.Conn, params json.RawMessage, emit func(payload any, blob []byte) e
+build.config.ranged-walk-spec	rangedWalkSpecFrom	graph.go:54	F	053d97a956fe	Validates range base and branch refs and returns a ranged walk spec
+route.ipc-call.graph-status	handleGraphStatus	graph.go:66	F	70471adcb9eb	Returns graph walk status for a repo, tolerating an unheld repo
+route.ipc-call.graph-load-more	handleGraphLoadMore	graph.go:104	F	ea05991d2ca3	Loads the next graph page for a repo by range or stored scope
+route.ipc-call.graph-refresh	handleGraphRefresh	graph.go:139	F	59680616fb7a	Marks the repo's graph walk for refresh
+resolve.config.walk-request	resolveWalkRequest	graph.go:159	F	2ee21abd1777	Resolves range versus stored scope into walk spec, page size and optional count
+route.ipc-call.graph-report-failure	handleGraphReportFailure	graph.go:179	F	dd17426b8a4c	Records a client-detected graph failure with a server-composed message
+stream.ipc-event.graph-stream	handleGraphStream	graph.go:196	F	9eee706cac57	Streams graph rows as encoded chunk frames, honouring a resume row and recording failures
 -	recordGraphFailure	graph.go:237	s	6d6ed2ecc438	recordGraphFailure(ctx context.Context, c *gitsession.Conn, repoID string, err error)
--	graphSpecGit	graph_test.go:15	s	0cce759ef502	graphSpecGit(t *testing.T, dir string, args ...string)
--	openGraphSpecEntry	graph_test.go:30	d	9fbfcfe15c96	openGraphSpecEntry(t *testing.T, showInGraph bool) *gitsession.RepoEntry; openGraphSpecEntry opens a fresh one-commit re
+spawn.process.git-test-command	graphSpecGit	graph_test.go:15	G	0cce759ef502	Runs git in a dir with fixed author and committer identity, failing the test on error
+build.test-harness.graph-repo-entry	openGraphSpecEntry	graph_test.go:30	F	9fbfcfe15c96	Creates a one-commit repo and opens it on a connection with the stash-in-graph setting
 -	TestExcludeStashFor_NilEntry	graph_test.go:65	s	bff5fa6b461c	TestExcludeStashFor_NilEntry(t *testing.T)
 -	TestWalkSpecFrom_ExcludeStash_TracksTheStoredSetting	graph_test.go:71	s	87380757d196	TestWalkSpecFrom_ExcludeStash_TracksTheStoredSetting(t *testing.T)
 -	TestWalkSpecFrom_ExcludeStash_NeverAffectsScope	graph_test.go:87	d	4948690b2a95	TestWalkSpecFrom_ExcludeStash_NeverAffectsScope(t *testing.T); TestWalkSpecFrom_ExcludeStash_NeverAffectsScope: "off" ch
--	handleRepoCall	handle.go:14	d	3d32629a9c45	handleRepoCall( ctx context.Context, c *gitsession.Conn, op string, params json.RawMessage, resolve func(p P) (repoID st
--	handleCall	handle.go:38	d	811fda2590c1	handleCall( op string, params json.RawMessage, validate func(p P) error, call func(p P) (R, error), ) (any, error); hand
--	requireNonEmpty	handle.go:58	d	b5e5fb5882f6	requireNonEmpty(op string, namesAndValues ...string) error; requireNonEmpty is the shared "field is required" check; nam
+route.ipc-call.repo-decode-dispatch	handleRepoCall	handle.go:14	F	3d32629a9c45	Decodes params, resolves the held repo entry and calls one read method
+route.ipc-call.decode-validate-call	handleCall	handle.go:38	G	811fda2590c1	Decodes params, runs optional validation, then calls the handler
+validate.field.required-pairs	requireNonEmpty	handle.go:58	G	b5e5fb5882f6	Checks alternating name/value pairs and returns a contract error naming every empty field
 -	joinRequired	handle.go:75	s	50948a442789	joinRequired(names []string) string
 -	New	handlers.go:50	s	4bc1fe38492d	New(deps Deps) *Router
--	ForConn	handlers.go:54	d	45aada8dcff7	ForConn(c *gitsession.Conn) Handlers; ForConn returns one connection's Handlers; a bounded mailbox and one forwarder sta
--	handleAppInit	handlers.go:274	s	cd6c47a78d50	handleAppInit(ctx context.Context) AppInitResult
+register.ipc-call.conn-handlers	ForConn	handlers.go:54	F	45aada8dcff7	Builds per-connection handlers with a bounded settings mailbox and forwarder dropping oldest on overflow
+route.ipc-call.app-init	handleAppInit	handlers.go:274	F	cd6c47a78d50	Returns server version, git discovery status and date format
 -	dateFormat	handlers.go:282	s	04edcc95319d	dateFormat() string
--	gitPathFrom	handlers.go:290	d	da61d68e390e	gitPathFrom(reg *gitsession.Registry) string; gitPathFrom names Registry.Settings' three-value destructure; only the git
--	handleRepoOpen	handlers.go:295	s	8f8c1a5073ee	handleRepoOpen(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
+load.setting.git-path	gitPathFrom	handlers.go:290	F	da61d68e390e	Returns the git path from registry settings
+route.ipc-call.repo-open	handleRepoOpen	handlers.go:295	F	8f8c1a5073ee	Validates path, opens repo on the connection and maps git errors
 -	handleRepoClose	handlers.go:326	s	7fbdeb9db67b	handleRepoClose(c *gitsession.Conn, params json.RawMessage) (any, error)
--	mapGitError	handlers.go:342	d	91581a7f2bd9	mapGitError(err error) error; mapGitError turns gitclient's error kinds into ipcerr codes: the bridge folds any other er
--	gitErrorCode	handlers.go:360	s	0dab61fabf27	gitErrorCode(kind gitclient.ErrorKind) ipcerr.Code
+map-error.error.git-to-ipc	mapGitError	handlers.go:342	F	91581a7f2bd9	Maps session and git client errors to IPC conflict, bad-request or git-specific codes
+map-error.error-code.git-kind	gitErrorCode	handlers.go:360	F	0dab61fabf27	Maps a git client error kind to its IPC error code
 -	Locate	handlers_test.go:24	s	3a18cd44e37e	Locate(configuredPath string) (string, []string, bool)
 -	TestHandleAppInit_UsesConfiguredGitPath	handlers_test.go:29	s	14e0b2efd830	TestHandleAppInit_UsesConfiguredGitPath(t *testing.T)
 -	TestHandleRepoOpen_UsesConfiguredGitPath	handlers_test.go:48	d	598c85a1b37e	TestHandleRepoOpen_UsesConfiguredGitPath(t *testing.T); TestHandleRepoOpen_UsesConfiguredGitPath: the same guard for rep
@@ -112,12 +112,12 @@
 -	Stdin	handlers_test.go:81	s	87e4b17a49d4	Stdin() io.WriteCloser
 -	Wait	handlers_test.go:82	s	9d754a20482c	Wait() (gitclient.Result, error)
 -	Close	handlers_test.go:85	s	c0db2944d5e1	Close() error
--	Start	handlers_test.go:91	s	0eba6409b3ef	Start(_ context.Context, _ string, spec gitclient.Spec) (gitclient.Process, error)
+mock.process.scripted-git-runner	Start	handlers_test.go:91	F	0eba6409b3ef	Returns a fake process with the scripted result for joined args, erroring when unscripted
 -	newHandlersFakeWatcher	handlers_test.go:104	s	bf57c0bc9f5c	newHandlersFakeWatcher() *handlersFakeWatcher
 -	Signals	handlers_test.go:107	s	ff2b735c0534	Signals() <-chan gitclient.Signal
 -	Close	handlers_test.go:108	s	5f41b1a0c425	Close() error
--	scriptedIdentify	handlers_test.go:110	s	e51fb34e55de	scriptedIdentify(root string) map[string]gitclient.Result
--	newHandlersScriptedRouter	handlers_test.go:123	s	d20e0d9f8df7	newHandlersScriptedRouter(byArgs map[string]gitclient.Result) (*Router, *gitsession.Conn, Handlers)
+mock.process.git-identify-results	scriptedIdentify	handlers_test.go:110	F	e51fb34e55de	Returns scripted git results for version, rev-parse and symbolic-ref repo identification
+build.test-harness.scripted-router	newHandlersScriptedRouter	handlers_test.go:123	F	d20e0d9f8df7	Builds router, registry with fake watcher and connection over a scripted runner
 -	TestRepoOpen_DecomposedIdentifyOutputThenComposedRepoIDResolves	handlers_test.go:135	s	cac91b5c7397	TestRepoOpen_DecomposedIdentifyOutputThenComposedRepoIDResolves(t *testing.T)
 -	TestRepoOpen_ComposedIdentifyOutputThenDecomposedRepoIDStillResolves	handlers_test.go:169	s	a1dfe4b7ee8c	TestRepoOpen_ComposedIdentifyOutputThenDecomposedRepoIDStillResolves(t *testing.T)
 -	TestRepoClose_DecomposedRepoIDStillClosesTheComposedlyHeldEntry	handlers_test.go:205	s	58a1c55de6bc	TestRepoClose_DecomposedRepoIDStillClosesTheComposedlyHeldEntry(t *testing.T)
@@ -128,39 +128,39 @@
 -	handleReviewFileDiff	incremental.go:108	d	99ee3d01037b	handleReviewFileDiff(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error); handleReviewFileDiff
 -	handleReviewMark	incremental.go:147	s	6cd7d5b92898	handleReviewMark(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
 -	handleReviewMarkMany	incremental.go:175	s	063b79346c1a	handleReviewMarkMany(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
--	dedupePaths	incremental.go:210	s	03a3c6f98757	dedupePaths(paths []string) []string
+filter.path.dedupe-ordered	dedupePaths	incremental.go:210	G	03a3c6f98757	Removes duplicate strings keeping first-seen order
 -	handleReviewSnapshot	incremental.go:223	s	014eea7fe3c4	handleReviewSnapshot(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
 -	TestMain	main_test.go:14	d	fcb70c8e6bb4	TestMain(m *testing.M); Real-git tests must not read the developer's ~/.gitconfig or /etc/gitconfig (gpgsign, hooksPath,
--	handleOpRun	ops.go:15	s	b7b4cc0f7f8c	handleOpRun(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
--	handleRefsList	refs.go:15	s	f610ec2d707b	handleRefsList(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
--	handleStatusGet	refs.go:33	s	2aa6e29dc92d	handleStatusGet(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
--	handlePreflightCheckout	refs.go:51	s	e8ebd40fc394	handlePreflightCheckout(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
--	validPullStrategy	remote.go:13	d	da67c3b52d35	validPullStrategy(s string) bool; validPullStrategy is remote.run's strategy vocabulary: PullStrategy plus "" for non-pu
--	handleRemotePullPreflight	remote.go:25	s	78ea859601d6	handleRemotePullPreflight(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
--	handleRemotePushPreflight	remote.go:47	s	277997443c27	handleRemotePushPreflight(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
--	handleRemoteRun	remote.go:71	s	66464ebfa6a5	handleRemoteRun(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
--	handleRemoteCancel	remote.go:105	s	0a00daf43063	handleRemoteCancel(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
+route.ipc-call.op-run	handleOpRun	ops.go:15	F	b7b4cc0f7f8c	Validates repo and op kind, runs the git operation and maps errors
+route.ipc-call.refs-list	handleRefsList	refs.go:15	F	f610ec2d707b	Validates repo id and returns the repo's refs
+route.ipc-call.status-get	handleStatusGet	refs.go:33	F	2aa6e29dc92d	Validates repo id and returns the repo's status
+route.ipc-call.preflight-checkout	handlePreflightCheckout	refs.go:51	F	e8ebd40fc394	Validates repo, target and mode, returns the checkout preflight
+validate.enum.pull-strategy	validPullStrategy	remote.go:13	F	da67c3b52d35	Accepts empty or a known pull strategy value
+route.ipc-call.pull-preflight	handleRemotePullPreflight	remote.go:25	F	78ea859601d6	Validates repo and branch, returns the pull preflight using repo settings
+route.ipc-call.push-preflight	handleRemotePushPreflight	remote.go:47	F	277997443c27	Validates repo, branch and remote, returns the push preflight
+route.ipc-call.remote-run	handleRemoteRun	remote.go:71	F	66464ebfa6a5	Validates kind, remote and strategy, then starts a fetch, pull or push
+route.ipc-call.remote-cancel	handleRemoteCancel	remote.go:105	F	0a00daf43063	Validates repo id and cancels its running remote operation
 -	TestRemoteRun_RejectsOptionInjectingRemoteName	remote_test.go:16	s	cad86de01a97	TestRemoteRun_RejectsOptionInjectingRemoteName(t *testing.T)
 -	TestRemotePreflight_RejectsOptionInjectingBranchOrRemote	remote_test.go:68	s	40c431bc9d83	TestRemotePreflight_RejectsOptionInjectingBranchOrRemote(t *testing.T)
--	validRefArg	review.go:15	d	baa3392b70d9	validRefArg(field, value string) error; validRefArg guards a client-supplied ref entering an argv: non-empty, no leading
+validate.shell-arg.no-leading-dash	validRefArg	review.go:15	G	baa3392b70d9	Rejects an empty argv value or one starting with a dash
 -	handleReviewResolveBase	review.go:25	s	76353abc3ed9	handleReviewResolveBase(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
--	handleSearchRun	search.go:22	d	424c8fb9b625	handleSearchRun(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error); handleSearchRun serves se
+route.ipc-call.search-run	handleSearchRun	search.go:22	F	424c8fb9b625	Validates the query and runs a git tail scan for matching commits
 -	Locate	search_test.go:18	s	b06f13168b05	Locate(_ string) (string, []string, bool)
--	searchSmokeConn	search_test.go:23	d	af1b07c374cd	searchSmokeConn(t *testing.T, dir string) (Handlers, string); searchSmokeConn is smokeConn plus a working Discovery for
+build.test-harness.search-smoke-conn	searchSmokeConn	search_test.go:23	F	af1b07c374cd	Builds a smoke connection with a working discovery for search
 -	searchSmokeGit	search_test.go:32	s	7f9cac150b3b	searchSmokeGit(t *testing.T, dir string, args ...string)
 -	TestSearchRun_ParamValidation	search_test.go:39	d	d6ce1d9a8654	TestSearchRun_ParamValidation(t *testing.T); TestSearchRun_ParamValidation exercises handleSearchRun's param checks thro
 -	TestSearchRun_EmptyQueryShortCircuits	search_test.go:56	s	6e2b1977b0e6	TestSearchRun_EmptyQueryShortCircuits(t *testing.T)
 -	TestSearchRun_EndToEnd	search_test.go:82	s	e3a1e808cb08	TestSearchRun_EndToEnd(t *testing.T)
 -	repoSettingsSnapshotFrom	settings.go:16	d	f136bd024986	repoSettingsSnapshotFrom(s model.GitRepoSettings) RepoSettingsSnapshot; repoSettingsSnapshotFrom projects GitRepoSetting
--	toModel	settings.go:37	d	e48adf08ab06	toModel() model.GitRepoSettingsPatch; toModel renames the wire's dotted-key patch; WorktreeBasePath gets NFC only when n
--	handleRepoSettingsGet	settings.go:56	s	2e1e029a634b	handleRepoSettingsGet(_ context.Context, _ *gitsession.Conn, params json.RawMessage) (any, error)
--	handleRepoSettingsSet	settings.go:75	d	1dba1097d507	handleRepoSettingsSet(_ context.Context, _ *gitsession.Conn, params json.RawMessage) (any, error); handleRepoSettingsSet
+convert.setting.repo-settings-patch	toModel	settings.go:37	F	e48adf08ab06	Renames the wire settings patch to the model, NFC-cleaning a non-empty worktree base path
+route.ipc-call.repo-settings-get	handleRepoSettingsGet	settings.go:56	F	2e1e029a634b	Validates repo id and returns its settings snapshot
+route.ipc-call.repo-settings-set	handleRepoSettingsSet	settings.go:75	F	1dba1097d507	Rejects prepare-script edits, writes the patch and emits a settings-changed event
 -	setRepoSettings	settings.go:100	s	438d0a2de045	setRepoSettings(repoID string, patch model.GitRepoSettingsPatch) (RepoSettingsSnapshot, error)
 -	EmitRepoSettingsChanged	settings.go:112	d	0f2c5f1fde8e	EmitRepoSettingsChanged(repoID string, s model.GitRepoSettings); EmitRepoSettingsChanged fans a non-repoSettings.set cha
 -	newFakeRepoSettingsStore	settings_test.go:21	s	3ad600899bc1	newFakeRepoSettingsStore() *fakeRepoSettingsStore
 -	get	settings_test.go:25	s	55ec5b6fe79b	get(repoID string) (model.GitRepoSettings, error)
--	set	settings_test.go:32	s	b5bad05328b8	set(repoID string, patch model.GitRepoSettingsPatch) (model.GitRepoSettings, error)
--	newTestRouter	settings_test.go:62	s	9fa678a54002	newTestRouter() (*Router, *gitsession.Registry)
+mock.setting.repo-settings-store	set	settings_test.go:32	F	b5bad05328b8	Applies non-nil patch fields onto the stored repo settings in memory
+build.test-harness.settings-router	newTestRouter	settings_test.go:62	F	9fa678a54002	Builds a router whose registry reads and writes a fake settings store
 -	TestRepoSettings_GetSetRoundTrip	settings_test.go:74	d	2ab5b37e064d	TestRepoSettings_GetSetRoundTrip(t *testing.T); TestRepoSettings_GetSetRoundTrip proves a real patch reaches storage and
 -	TestRepoSettings_DecomposedRepoIDReadsBackTheComposedlyWrittenRow	settings_test.go:107	s	7527c158c428	TestRepoSettings_DecomposedRepoIDReadsBackTheComposedlyWrittenRow(t *testing.T)
 -	TestRepoSettings_GraphScopeIsScopedAcrossRepos	settings_test.go:172	d	1fbf10b7c65a	TestRepoSettings_GraphScopeIsScopedAcrossRepos(t *testing.T); TestRepoSettings_GraphScopeIsScopedAcrossRepos guards that
@@ -171,25 +171,25 @@
 -	TestRepoSettings_WedgedConnectionDoesNotBlockOthers	settings_test.go:285	s	1832388ee88c	TestRepoSettings_WedgedConnectionDoesNotBlockOthers(t *testing.T)
 -	TestSettingsSetGitPath_IsNotAMethod	settings_test.go:340	d	98d197ea436d	TestSettingsSetGitPath_IsNotAMethod(t *testing.T); TestSettingsSetGitPath_IsNotAMethod: no connection sets the git path
 -	TestRepoSettings_PrepareScriptIsRefusedFromTheWire	settings_test.go:353	d	31dd7a74240b	TestRepoSettings_PrepareScriptIsRefusedFromTheWire(t *testing.T); TestRepoSettings_PrepareScriptIsRefusedFromTheWire: th
--	smokeGit	smoketest_test.go:13	s	68130f862b39	smokeGit(t *testing.T, dir string, extraEnv []string, args ...string)
--	smokeConn	smoketest_test.go:31	s	cf4652a96336	smokeConn(t *testing.T, connID gitsession.ConnID, dir string, opts smokeConnOpts) (Handlers, string)
--	smokeGitQ	smoketest_test.go:56	s	e7f91f80b99b	smokeGitQ(t *testing.T, dir string, args ...string)
--	handleStashList	stash.go:15	s	97a9ade258f2	handleStashList(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
+spawn.process.git-test-command	smokeGit	smoketest_test.go:13	G	68130f862b39	Runs git in a dir with fixed identity plus extra env, failing the test on error
+build.test-harness.git-smoke-conn	smokeConn	smoketest_test.go:31	F	cf4652a96336	Builds a real git registry, connection and handlers with options and opens a repo dir
+spawn.process.git-test-quiet	smokeGitQ	smoketest_test.go:56	G	e7f91f80b99b	Runs a test git command with no extra environment
+route.ipc-call.stash-list	handleStashList	stash.go:15	F	97a9ade258f2	Validates repo id and returns its stash list
 -	mapStashError	stash.go:35	d	05c575060e1f	mapStashError(err error) error; mapStashError maps gitsession.ErrStashNotFound (caller mistake or a stack changed since
--	handleStashShow	stash.go:42	s	e98343e13b9a	handleStashShow(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
+route.ipc-call.stash-show	handleStashShow	stash.go:42	F	e98343e13b9a	Validates repo and sha, returns the stash content
 -	handlePreflightStashBranch	stash.go:60	s	3fc51c19bbb9	handlePreflightStashBranch(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
 -	MarshalJSON	wire.go:129	s	dbe023bfc197	MarshalJSON() ([]byte, error)
--	hostStatusFrom	wire.go:511	s	ec889e05ed1d	hostStatusFrom(s githost.Status) HostStatus
--	changeRequestRecordFrom	wire.go:535	s	defba975dfd0	changeRequestRecordFrom(p githost.ChangeRequest) ChangeRequestRecord
+convert.result.host-status-wire	hostStatusFrom	wire.go:511	F	ec889e05ed1d	Copies a host status into its wire shape
+convert.record.change-request-wire	changeRequestRecordFrom	wire.go:535	F	defba975dfd0	Copies a change request into its wire record
 -	changeRequestLookupFrom	wire.go:552	s	cd95a4e24f93	changeRequestLookupFrom(r gitsession.ChangeRequestLookup) ChangeRequestLookup
 -	changeRequestPostResultFrom	wire.go:697	s	faa589126253	changeRequestPostResultFrom(r gitsession.ChangeRequestPost) ChangeRequestPostResult
--	handleWorktreeList	worktree.go:15	s	2ba51df42921	handleWorktreeList(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
--	handlePreflightWorktreeAdd	worktree.go:33	s	6499dfd305cd	handlePreflightWorktreeAdd(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
--	handlePreflightWorktreeRemove	worktree.go:54	s	2e56dcbdb05a	handlePreflightWorktreeRemove(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error)
+route.ipc-call.worktree-list	handleWorktreeList	worktree.go:15	F	2ba51df42921	Validates repo id and returns its worktrees
+route.ipc-call.preflight-worktree-add	handlePreflightWorktreeAdd	worktree.go:33	F	6499dfd305cd	Validates repo, path and mode, returns the worktree add preflight
+route.ipc-call.preflight-worktree-remove	handlePreflightWorktreeRemove	worktree.go:54	F	2e56dcbdb05a	Validates repo and path, returns the worktree remove preflight
 -	worktreeSmokeGit	worktree_test.go:14	s	e7f91f80b99b	worktreeSmokeGit(t *testing.T, dir string, args ...string)
 -	worktreeSmokeConn	worktree_test.go:20	d	61a49d7575ad	worktreeSmokeConn(t *testing.T, dir string) (Handlers, string); worktreeSmokeConn opens dir through a fresh Router.ForCo
 -	initWorktreeSmokeRepo	worktree_test.go:25	s	52f37d20a4d8	initWorktreeSmokeRepo(t *testing.T) string
--	mustJSON	worktree_test.go:37	s	3f33c5ce6d9e	mustJSON(t *testing.T, v any) json.RawMessage
+encode.json.test-must	mustJSON	worktree_test.go:37	G	3f33c5ce6d9e	Marshals a value to raw JSON, failing the test on error
 -	TestWorktreeList_OverDispatch	worktree_test.go:46	s	11faf9d0d406	TestWorktreeList_OverDispatch(t *testing.T)
 -	TestPreflightWorktreeAdd_OverDispatch	worktree_test.go:65	s	93549481fd73	TestPreflightWorktreeAdd_OverDispatch(t *testing.T)
 -	TestPreflightWorktreeRemove_MainBlocked_OverDispatch	worktree_test.go:84	s	bc7d70d4ac6e	TestPreflightWorktreeRemove_MainBlocked_OverDispatch(t *testing.T)

@@ -7,9 +7,9 @@
 #f scan.go 072862181394
 #f scan_fake_test.go 9c19f14fcd2f
 #f scan_test.go 40207ad17423
--	MatchFields	matcher.go:31	d	341c4418618d	MatchFields(f CommitFields) ([]Field, error); MatchFields is an OR over seven tests, in SearchField order; the empty-bod
--	mustCompile	matcher_test.go:8	s	22ee5ec2a92a	mustCompile(t *testing.T, q Query) *Matcher
--	mustFields	matcher_test.go:17	s	438b36b3389c	mustFields(t *testing.T, m *Matcher, f CommitFields) []Field
+search.git-commit.matching-fields	MatchFields	matcher.go:31	F	341c4418618d	Returns which of seven commit fields match, skipping an empty body
+build.fixture.search-matcher	mustCompile	matcher_test.go:8	F	22ee5ec2a92a	Compiles a search query into a matcher, failing the test on error
+assert.result.match-fields-ok	mustFields	matcher_test.go:17	F	438b36b3389c	Returns matching fields for a commit, failing the test on match error
 -	fieldStrings	matcher_test.go:26	s	80f45decb692	fieldStrings(fields []Field) []string
 -	TestMatchFields_FieldOrder	matcher_test.go:35	d	2b973af652cd	TestMatchFields_FieldOrder(t *testing.T); TestMatchFields_FieldOrder pins the returned field order.
 -	TestMatchFields_EmptyBodyGuard	matcher_test.go:51	s	7665b461acd7	TestMatchFields_EmptyBodyGuard(t *testing.T)
@@ -17,14 +17,14 @@
 -	TestMatchFields_ShaPrefix	matcher_test.go:74	s	da91065b15a8	TestMatchFields_ShaPrefix(t *testing.T)
 -	TestMatchFields_BelowMinShaPrefixMatchesNothing	matcher_test.go:84	s	4ace90e426a9	TestMatchFields_BelowMinShaPrefixMatchesNothing(t *testing.T)
 -	TestMatchFields_NoMatchReturnsEmpty	matcher_test.go:93	s	94a0591d929f	TestMatchFields_NoMatchReturnsEmpty(t *testing.T)
--	Compile	query.go:36	d	851a84ad9db1	Compile(q Query) (*Matcher, error); Compile builds the matcher from a wire SearchQueryParams.
--	escapeRegExp	query.go:59	s	d74161e214d4	escapeRegExp(text string) string
+build.regex.commit-search-query	Compile	query.go:36	F	851a84ad9db1	Compiles query text to a regex matcher, recording a hex sha prefix; empty text matches nothing
+escape.regex.metacharacters	escapeRegExp	query.go:59	G	d74161e214d4	Backslash-escapes regex metacharacters byte by byte
 -	isASCIIWordByte	query.go:70	s	012fdab7ea03	isASCIIWordByte(c byte) bool
--	patternSource	query.go:76	d	334262019341	patternSource(q Query) string; patternSource ports compileQuery literally; the first/last byte stands for the UTF-16 uni
--	isHexPrefixText	query.go:96	d	32b7292d45f2	isHexPrefixText(text string) bool; isHexPrefixText mirrors the frontend's HEX_PREFIX test (`^[0-9a-fA-F]{4,40}$`) as a p
--	matchText	query.go:111	d	650916c3c1ad	matchText(s string) (bool, error); matchText is MatchFields' per-field predicate; its error is a regexp2 timeout or back
+build.regex.whole-word-pattern	patternSource	query.go:76	F	334262019341	Escapes non-regex text and wraps whole-word queries in boundaries based on first and last byte
+match.string.hex-sha-prefix	isHexPrefixText	query.go:96	G	32b7292d45f2	Reports whether text is 4 to 40 hex characters
+match.regex.matcher-text	matchText	query.go:111	F	650916c3c1ad	Tests a string against the compiled matcher, false when the query is empty
 -	setTimeout	query.go:119	d	36b37501b0d4	setTimeout(d time.Duration); setTimeout bounds each match; call before sharing the matcher.
--	mustMatch	query_test.go:5	s	be6f5acf9d21	mustMatch(t *testing.T, m *Matcher, s string) bool
+assert.regex.match-no-error	mustMatch	query_test.go:5	F	be6f5acf9d21	Returns whether text matches, failing the test on a matcher error
 -	TestCompile_EmptyTextMatchesNothing	query_test.go:14	s	85dc214c91ae	TestCompile_EmptyTextMatchesNothing(t *testing.T)
 -	TestCompile_LiteralMode	query_test.go:26	s	6901d1b3af9c	TestCompile_LiteralMode(t *testing.T)
 -	TestCompile_RegexMode	query_test.go:48	s	be9c4ca4018e	TestCompile_RegexMode(t *testing.T)
@@ -32,9 +32,9 @@
 -	TestCompile_ShaPrefix	query_test.go:93	s	8de91910a83e	TestCompile_ShaPrefix(t *testing.T)
 -	TestCompile_RegexCaseSensitivity	query_test.go:121	s	1b3441767fd5	TestCompile_RegexCaseSensitivity(t *testing.T)
 -	TestIsHexPrefixText	query_test.go:140	s	02839608057f	TestIsHexPrefixText(t *testing.T)
--	Scan	scan.go:60	d	02802338e7b8	Scan(ctx context.Context, deps Deps, opts Options) (Result, error); Scan runs one streaming, cancellable, time-boxed tai
--	scanRound	scan.go:120	s	20aa55efabe5	scanRound(ctx context.Context, proc gitclient.Process, splitter *porcelain.RecordSplitter, grouper *porcelain.FieldGroup
--	readScanChunk	scan.go:188	d	2cb6378a054f	readScanChunk(ctx context.Context, proc gitclient.Process, expired <-chan time.Time) ([]byte, error); readScanChunk read
+search.git-commit.streaming-tail-scan	Scan	scan.go:60	F	02802338e7b8	Runs a cancellable, time-boxed streaming git log scan collecting matching commits up to a limit
+parse.stream-chunk.scan-round	scanRound	scan.go:120	F	20aa55efabe5	Reads a chunk, splits records, matches commits and reports whether scanning should stop
+read.stream-chunk.cancellable	readScanChunk	scan.go:188	G	2cb6378a054f	Reads one stdout chunk in a goroutine, killing the child on cancel or deadline
 -	Start	scan_fake_test.go:17	s	a9aacf4b7500	Start(context.Context, string, gitclient.Spec) (gitclient.Process, error)
 -	newFakeScanProc	scan_fake_test.go:31	s	13912e9eae18	newFakeScanProc(head string, block bool, res gitclient.Result) *fakeScanProc
 -	Read	scan_fake_test.go:35	s	b3b2aa74d941	Read(b []byte) (int, error)
