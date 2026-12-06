@@ -127,7 +127,7 @@ export function refreshIndex(
   const vanished: Row[] = [];
   const fresh: { file: string; u: UnitInfo; at: number }[] = [];
   const work: string[] = [];
-  for (const [file, n] of now) {
+  for (const file of now.keys()) {
     const from = [...moves].find(([, to]) => to === file)?.[0];
     const prev = oldRows.get(from ?? file) ?? [];
     if (from !== undefined || oldBlobs.get(file) === nowBlobs.get(file)) {

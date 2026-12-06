@@ -28,6 +28,7 @@ import {
 } from './schema';
 import { fileUnits, openIndex, type SkeletonUnit } from './skeleton';
 import { bodyHash, gitBlob, keyUnits, SOURCE } from './stale';
+import { splitWords } from './words';
 
 export const SRC = ['G', 'F', 'g', 'f', 'd', 's'] as const;
 export type Src = (typeof SRC)[number];
@@ -59,6 +60,12 @@ export const defaultDir = (tree: string = ROOT): string => dataPath(tree, 'index
 export const isAi = (src: Src): boolean => src !== 'd' && src !== 's';
 export const upper = (src: Src): Src => src.toUpperCase() as Src;
 export const lower = (src: Src): Src => src.toLowerCase() as Src;
+
+/** Text of a row for embedding: label (or symbol) words, description, directory words. */
+export function embedText(r: Row): string {
+  const name = splitWords(r.label === '-' ? r.symbol : r.label).join(' ');
+  return [name, r.desc, splitWords(dirOf(r.file)).join(' ')].filter(Boolean).join('. ');
+}
 
 /** One-line text of at most `MAX_DESC` chars. */
 export function oneLine(text: string): string {
@@ -347,7 +354,7 @@ export function unitInfos(
     const n = nodes.get(`${u.name}@${u.line}`);
     const doc = n?.docstring ? firstSentence(n.docstring) : '';
     const sig = n?.signature ? oneLine(`${u.name}${n.signature}`) : '';
-    const desc = doc || sig || oneLine(`${u.kind} ${u.name}`);
+    const desc = oneLine([sig, doc].filter(Boolean).join('; ')) || oneLine(`${u.kind} ${u.name}`);
     out.push({
       name: u.name.replace(/\s+/g, ' '),
       kind: u.kind,

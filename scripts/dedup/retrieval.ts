@@ -3,17 +3,20 @@
  * Retrieval arms and scorers (experiment d). Reads testdata/p808/d/queries.json.
  *   bun scripts/dedup/retrieval.ts --smoke     embedding smoke test (3 strings, bun then node 22)
  *   bun scripts/dedup/retrieval.ts --run       all arms, writes d/rankings.json and d/results.json
+ *   bun scripts/dedup/retrieval.ts --score-find <index dir>   dup:find routing on the same queries
  * Embedding arms run only when d/embed-smoke.json says ok; otherwise results say "not run: <why>".
  */
 import { Database } from 'bun:sqlite';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { readJson, TOOL_DIR, writeJson } from './config';
-import { buildIndex, collectRows, type Row, rowText, search } from './find';
-import { BASE_TREE, p808, RUNS, writeText } from './p808common';
+import { readIndex } from './capindex';
+import { readJson, writeJson } from './config';
+import { buildIndex, collectRows, createFinder, fuse, type Row, rowText, search } from './find';
+import { BASE_TREE, p808, RUNS } from './p808common';
 import { loadRecords } from './reduce';
+import { embedTexts } from './vectors';
 import { queryWords } from './words';
 
 export const ARMS = [
@@ -116,14 +119,6 @@ function ftsRank(db: Database, text: string, limit: number): Ranked {
   };
 }
 
-/** Reciprocal rank fusion, k = 60. */
-export function fuse(lists: readonly (readonly string[])[]): string[] {
-  const score = new Map<string, number>();
-  for (const l of lists)
-    for (const [i, k] of l.entries()) score.set(k, (score.get(k) ?? 0) + 1 / (60 + i + 1));
-  return [...score].sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1)).map(([k]) => k);
-}
-
 export interface Metrics {
   n: number;
   hit1: number;
@@ -201,29 +196,14 @@ export function mapHelps(table: Table): {
   return { delta, pass: delta.mrr >= 0.1 && delta.hit10 >= 0.1 };
 }
 
-const VECTOR = join(TOOL_DIR, 'vector');
 const SMOKE = p808('d', 'embed-smoke.json');
-
-function embedWith(runtime: string, texts: string[]): number[][] {
-  const input = join(RUNS, 'd-embed-in.json');
-  const output = join(RUNS, 'd-embed-out.json');
-  writeText(input, JSON.stringify(texts));
-  const r = spawnSync(runtime, ['embed.mjs', input, output], {
-    cwd: VECTOR,
-    encoding: 'utf8',
-    maxBuffer: 1 << 28,
-  });
-  if (r.status !== 0)
-    throw new Error(`${runtime} embed.mjs exited ${r.status}: ${r.stderr.slice(-300)}`);
-  return JSON.parse(readFileSync(output, 'utf8')).vectors;
-}
 
 function smoke(): number {
   const texts = ['read rows from a table', 'close an idle connection', 'parse a JSON payload'];
   const errors: string[] = [];
   for (const runtime of ['bun', '/opt/node22/bin/node']) {
     try {
-      const v = embedWith(runtime, texts);
+      const v = embedTexts(texts, runtime);
       if (v.length === 3 && v[0].length === 384) {
         writeJson(SMOKE, { ok: true, runtime, dim: v[0].length });
         console.log(`retrieval: embedding smoke ok under ${runtime}`);
@@ -296,7 +276,7 @@ function runArms(queries: readonly Query[]): {
     ...sets.map.map(rowText),
     ...queries.flatMap((q) => [q.plain, q.ident]),
   ]);
-  const vec = embedWith(sm.runtime ?? 'bun', allText);
+  const vec = embedTexts(allText, sm.runtime ?? 'bun');
   const at = new Map(allText.map((t, i) => [t, i]));
   const embOf = (t: string) => vec[at.get(t) as number];
   const rowVecs = {
@@ -340,16 +320,56 @@ export function scoreAll(queries: readonly Query[], rankings: Rankings): Table {
   return table;
 }
 
+const FIND_PASS = { plainMrr: 0.807, plainHit10: 0.885, identMrr: 0.609 };
+
+/** Scores `dup:find` routing (identifier: FTS, plain: hybrid) on the (d) queries. */
+function scoreFind(dir: string): number {
+  const queries = readJson<{ queries: Query[] }>(p808('d', 'queries.json')).queries;
+  const { index, problems } = readIndex(dir);
+  if (problems.length > 0) {
+    console.error(`retrieval: index problems: ${problems.slice(0, 3).join('; ')}`);
+    return 1;
+  }
+  const finder = createFinder(dir, index, Number.POSITIVE_INFINITY);
+  finder.prepare(queries.flatMap((q) => [q.plain, q.ident]));
+  const rankings: Rankings = { find: { plain: {}, ident: {} } };
+  let note = '';
+  for (const q of queries)
+    for (const s of STYLES) {
+      const r = finder.rank(s === 'plain' ? q.plain : q.ident);
+      note ||= r.note;
+      const rows = r.ids.map((i) => index.rows[i]);
+      rankings.find[s][q.target] = {
+        files: unique(rows.map((x) => x.file)).slice(0, TOP),
+        symbols: unique(rows.map((x) => key(x.file, x.symbol))).slice(0, TOP),
+      };
+    }
+  const m = scoreAll(queries, rankings).find;
+  const pass =
+    m.plain.file.mrr >= FIND_PASS.plainMrr &&
+    m.plain.file.hit10 >= FIND_PASS.plainHit10 &&
+    m.ident.file.mrr >= FIND_PASS.identMrr;
+  console.log(
+    `retrieval: find plain file MRR ${m.plain.file.mrr} hit@10 ${m.plain.file.hit10}, ident file MRR ${m.ident.file.mrr} hit@10 ${m.ident.file.hit10}, symbol plain MRR ${m.plain.symbol?.mrr}`,
+  );
+  console.log(
+    `retrieval: thresholds plain MRR ${FIND_PASS.plainMrr} hit@10 ${FIND_PASS.plainHit10}, ident MRR ${FIND_PASS.identMrr}: ${pass ? 'PASS' : 'FAIL'}${note ? ` (${note})` : ''}`,
+  );
+  return pass ? 0 : 1;
+}
+
 function main(): number {
   const { values: o } = parseArgs({
     options: {
       smoke: { type: 'boolean', default: false },
       run: { type: 'boolean', default: false },
+      'score-find': { type: 'string' },
     },
   });
   if (o.smoke) return smoke();
+  if (o['score-find']) return scoreFind(resolve(o['score-find']));
   if (!o.run) {
-    console.error('usage: retrieval.ts --smoke | --run');
+    console.error('usage: retrieval.ts --smoke | --run | --score-find <index dir>');
     return 2;
   }
   const queries = readJson<{ queries: Query[] }>(p808('d', 'queries.json')).queries;
