@@ -1,0 +1,1072 @@
+[
+ {
+  "entry": "J1-01",
+  "fit": "fit",
+  "why": "text (dbmcpflow/mcp_test.go:105) joins the TextContent of a tool result, usable to read the refusal text after exposure is off."
+ },
+ {
+  "entry": "J1-02",
+  "fit": "fit",
+  "why": "StartPostgres (testsupport/postgres.go:82) is a memoized real Postgres container; PgFixture.Config (postgres.go:50-54, 140-142) carries kind, host, port, database and password for Connections.Create."
+ },
+ {
+  "entry": "J1-03",
+  "fit": "fit",
+  "why": "fieldsOf (ipcfixture/mariadb_test.go:30) maps ResolvedConnectionConfig to ConnectionFields field for field; testsupport already imports model, so moving it to testsupport.FieldsOf works. MCP fields (McpEnabled, McpStatementTimeoutSec) must still be set by the caller."
+ },
+ {
+  "entry": "J1-04",
+  "fit": "fit",
+  "why": "flowharness re-exports Mask/Omit/Replace (flowharness/contract.go:17-21); Mask replaces values under named keys at any depth with a placeholder (flowtest/contract.go:55), fit for volatile message fields."
+ },
+ {
+  "entry": "J1-05",
+  "fit": "fit",
+  "why": "execrules.Compile (execrules/rules.go:64) validates rules whose kubectl targets are context names (execcmd/kubectl.go:77-78, registry.go:77); rules reach it via Settings.Set ExecRules."
+ },
+ {
+  "entry": "J1-06",
+  "fit": "fit",
+  "why": "fixture.opsRecent (dbmcpflow/e2e_helpers_test.go:131) returns the last 500 oplog.Record rows, where exec runs and declined runs are recorded."
+ },
+ {
+  "entry": "J1-07",
+  "fit": "fit",
+  "why": "newFixture (dbmcpflow/mcp_test.go:57) boots flowharness.New, enables the DB MCP server and parses its URL into fixture.url (mcp_test.go:103-114); extra connections can be created on f.app.W.Connections."
+ },
+ {
+  "entry": "J1-08",
+  "fit": "fit",
+  "why": "fixture.session (dbmcpflow/mode_test.go:50) connects with the helper token, fails the test on error and registers sess.Close cleanup."
+ },
+ {
+  "entry": "J1-09",
+  "fit": "fit",
+  "why": "RequireDocker (flowharness/docker.go:88) sets DOCKER_HOST from Main's resolved host (useDockerHost, docker.go:73-77) and skips (or fails under KIRA_FLOW_DOCKER=require) when no engine answers; it also pulls the alpine image once, harmless overhead."
+ },
+ {
+  "entry": "J1-10",
+  "fit": "fit",
+  "why": "newKubeFixture (dbmcpflow/kube_test.go:33) starts KubeFake, writes kubeconfig, sets KUBECONFIG, maps context to cluster id and opens an MCP session; kubeFixture holds fake, cfg, ids, sess (kube_test.go:25-31)."
+ },
+ {
+  "entry": "J1-11",
+  "fit": "fit",
+  "why": "recordGraphFailure (gitrpc/graph.go:268) records a graph.load failure unless ctx was cancelled, so a server-side failure yields an op row."
+ },
+ {
+  "entry": "J1-12",
+  "fit": "fit",
+  "why": "RepoSettingsPatchWire.GraphPageSize (gitrpc/wire.go:613) is the kiraSpace.graph.pageSize patch field the stream reads back through pageSizeFrom."
+ },
+ {
+  "entry": "J1-13",
+  "fit": "fit",
+  "why": "ConnectionKinds (model/connection.go:113) returns every kind sorted from connectionKinds (connection.go:96-99), a sound source for a guard that each kind has an engine row."
+ },
+ {
+  "entry": "J1-14",
+  "fit": "fit",
+  "why": "text (dbmcpflow/mcp_test.go:221 of snippet) joins TextContent of a tool result."
+ },
+ {
+  "entry": "J1-15",
+  "fit": "fit",
+  "why": "graphAll (gitflow/helpers_test.go:64) pages stream, loadMore and resumed stream to exhaustion, checking from == rows held; extracting its body into graphPageAll keeps behavior."
+ },
+ {
+  "entry": "J1-16",
+  "fit": "fit",
+  "why": "ConnectionConfigService.File(ConnectionFileArgs{File}) (bridge/connectionconfig.go:64) returns connfiles.FileDetail with Text and Hash (loader.go:370-376), the read half of the edit."
+ },
+ {
+  "entry": "J1-17",
+  "fit": "fit",
+  "why": "handleGraphReportFailure (gitrpc/graph.go:206) accepts only reason corrupted, records a graph.load failure via RecordFailure, and returns a contract error for other reasons."
+ },
+ {
+  "entry": "J1-18",
+  "fit": "fit",
+  "why": "Chunk.Graph (flowharness/stream.go:99) decodes chunk JSON into GraphMeta and the FlatBuffer blob into GraphRow (sha, parents, time, subject, refs)."
+ },
+ {
+  "entry": "J1-19",
+  "fit": "fit",
+  "why": "fixture.queueLen (dbmcpflow/approvals_helpers_test.go:102) counts queued approvals; zero proves no prompt, as cliFixture.refused does (exec_cli_test.go:672)."
+ },
+ {
+  "entry": "J1-20",
+  "fit": "unfit",
+  "why": "Scenario.Encode (internal/flowtest/fakeagent/fakeagent.go:70) only marshals the scenario to JSON; it installs nothing. The fake kubectl is the test binary, linked by the harness for every app (flowharness/harness.go:380, main.go:22), and App.Scenario (harness.go:605) delivers the rules."
+ },
+ {
+  "entry": "J1-21",
+  "fit": "fit",
+  "why": "SaveFile(ConnectionSaveFileArgs{File,Text,BaseHash}) (bridge/connectionconfig.go:77) requires BaseHash and passes it to Loader.SaveFile, which rejects a stale hash (loader.go:447-456) and reports Problem in the returned FileDetail."
+ },
+ {
+  "entry": "J1-22",
+  "fit": "fit",
+  "why": "handleGraphLoadMore (gitrpc/graph.go:125) reads `pages` pages (default 1) on the walk and returns Started."
+ },
+ {
+  "entry": "J1-23",
+  "fit": "fit",
+  "why": "decodeResult[T] (dbmcpflow/scripts_test.go:73) fails on IsError and unmarshals the text into T; TestExecTool decodes {exitCode, stdout} this way (exec_test.go:582-585)."
+ },
+ {
+  "entry": "J1-24",
+  "fit": "fit",
+  "why": "on (dbmcpflow/kube_test.go:79) returns McpSettings{Enabled true, Approval, Review inherit}."
+ },
+ {
+  "entry": "J1-25",
+  "fit": "fit",
+  "why": "execCall (dbmcpflow/exec_test.go:26) builds {command, intent, effect, outsideSubset?} for the exec tool."
+ },
+ {
+  "entry": "J1-26",
+  "fit": "fit",
+  "why": "ChunkRows = 500 (gitrpc/graph.go:17) is the rows per graph.stream chunk passed to Walk.Stream (graph.go:253), the right basis for chunk-boundary expectations."
+ },
+ {
+  "entry": "J1-27",
+  "fit": "fit",
+  "why": "call[T] (gitflow/helpers_test.go:34) sends a request via MustRequest and decodes the typed result."
+ },
+ {
+  "entry": "J1-28",
+  "fit": "unfit",
+  "why": "WriteKubeconfig (flowharness/kubefake.go:593) writes four fixed contexts (kind-dev, plugin-ctx, bad-token, down; kubefake.go:616-624) and KubeconfigOpts has only BinDir (kubefake.go:586-589); it cannot produce a production context without being changed."
+ },
+ {
+  "entry": "J1-29",
+  "fit": "fit",
+  "why": "newFixture (dbmcpflow/mcp_test.go:57) creates the sqlite connection with McpEnabled true (mcp_test.go:74-77) and stores app and connID in fixture, the inputs the helpers need."
+ },
+ {
+  "entry": "J1-30",
+  "fit": "fit",
+  "why": "listConnections (dbmcp/tools.go:33) lists only McpEnabled connections and sets Status and StatementTimeout: timeoutViewOf(c) per connection (tools.go:282-290); the test must create connections with McpEnabled true."
+ },
+ {
+  "entry": "J1-31",
+  "fit": "fit",
+  "why": "OpsService.Recent (bridge/ops.go:20) returns oplog records; graph failures land there as graph.load rows with error status, as appflow/ops_test.go:671-685 shows."
+ },
+ {
+  "entry": "J1-32",
+  "fit": "fit",
+  "why": "kubectlArgs (dbmcpflow/exec_test.go:34) reads FakeDir/kubectl-<n>.args written by runRuled (fakeagent.go:297). It uses rune('0'+n), correct only for n < 10; with the planned fmt.Sprintf it matches runRuled's %d for any n."
+ },
+ {
+  "entry": "J1-33",
+  "fit": "fit",
+  "why": "setRules (tests/ui/studio/approvals-exec.spec.ts:120) builds the settingsSet control mock with execRules, and rulesOf reads args:SettingsService.Set#key from dbmcp-exec."
+ },
+ {
+  "entry": "J1-34",
+  "fit": "fit",
+  "why": "Chunk.Graph (flowharness/stream.go:99) returns GraphMeta {from, to, source, remaining, exhausted} per chunk, the metadata a digest needs."
+ },
+ {
+  "entry": "J1-35",
+  "fit": "fit",
+  "why": "TestDbMcpExposureOffClosesLane (dbmcpflow/mode_test.go:337) holds the exact read-flip-save body: List to file, File, check 'enabled: true', strings.Replace, SaveFile with BaseHash, fail on err or Problem (mode_test.go:347-364); extracting it into setMcpEnabled is direct."
+ },
+ {
+  "entry": "J1-36",
+  "fit": "fit",
+  "why": "GitStream.Stream (flowharness/stream.go:390) sends open and grants the initial credit when credit > 0 (stream.go:395-397)."
+ },
+ {
+  "entry": "J1-37",
+  "fit": "fit",
+  "why": "cliFixture.ran (dbmcpflow/exec_cli_test.go:86) reads only c.app.FakeDir; moving it to *fixture, which kubeFixture embeds (kube_test.go:26), is direct."
+ },
+ {
+  "entry": "J1-38",
+  "fit": "fit",
+  "why": "StartMysql (testsupport/mysql.go:32) runs real MySQL through startMysqlFamily (configKind mysql, password, sslmode require) and returns Config; memoized, Docker-gated."
+ },
+ {
+  "entry": "J1-39",
+  "fit": "fit",
+  "why": "fixture.session (dbmcpflow/mode_test.go:50) connects with the helper token, fails the test on error and registers sess.Close cleanup."
+ },
+ {
+  "entry": "J1-40",
+  "fit": "fit",
+  "why": "text (dbmcpflow/mcp_test.go:221 of snippet) joins TextContent of a tool result."
+ },
+ {
+  "entry": "J1-41",
+  "fit": "fit",
+  "why": "answerItems/answer (dbmcpflow/approvals_helpers_test.go:104,118) call ApprovalsSvc.Answer with approve true or false and fail on per-item errors."
+ },
+ {
+  "entry": "J1-42",
+  "fit": "fit",
+  "why": "kubeFixture.contractExec (dbmcpflow/exec_test.go:628) stores into execScenario \"dbmcp-exec\" (exec_test.go:24) with <kube>/<kubeconfig> placeholders and id/time masks, matching the planned snapshots."
+ },
+ {
+  "entry": "J1-43",
+  "fit": "fit",
+  "why": "timeoutEnforcementOf (dbmcp/timeout.go:54) is the per-kind/per-mode truth table (session/app/none, kafka/sqs/s3 all none) that list_connections reports, the right source for expected maps."
+ },
+ {
+  "entry": "J1-44",
+  "fit": "fit",
+  "why": "recordGraphFailure (gitrpc/graph.go:268) records a graph.load failure unless ctx was cancelled, so a server-side failure yields an op row."
+ },
+ {
+  "entry": "J1-45",
+  "fit": "fit",
+  "why": "gitrpc/wire.go holds the request/result types (GraphReportFailureParams, GraphLoadMoreResult, GraphStatusResult, GraphRefreshResult) already used by tests (appflow/ops_test.go:671, gitflow/graphstream_test.go:1344-1345 of snippet)."
+ },
+ {
+  "entry": "J1-46",
+  "fit": "fit",
+  "why": "TestOpsLogAndCancel (appflow/ops_test.go:50) shows the pattern: graph.reportFailure then Ops.Recent yields a graph.load row with error status and message (ops_test.go:671-685)."
+ },
+ {
+  "entry": "J1-47",
+  "fit": "fit",
+  "why": "listViews/expensiveListView (dbmcpflow/expensive_test.go:355-375) decode list_connections rows by id; renaming the type and adding Status plus StatementTimeout{Seconds,Enforcement} keeps the existing caller (expensive_test.go:467) working."
+ },
+ {
+  "entry": "J1-48",
+  "fit": "fit",
+  "why": "App.Contract (flowharness/contract.go:26) compares or writes tests/contract/<scenario>.json with temp dirs replaced; UI specs read the same file via tests/ui/support/contract.ts:5."
+ },
+ {
+  "entry": "J1-49",
+  "fit": "fit",
+  "why": "dbmcpflow TestMain (main_test.go:10) is os.Exit(flowharness.Main(m)); Main returns the code (flowharness/main.go:17-31), so inserting Stop<X>/StopConcurrently between Main and os.Exit is straightforward."
+ },
+ {
+  "entry": "J1-50",
+  "fit": "fit",
+  "why": "flowharness.Mask (flowharness/contract.go:18) masks named keys such as id, requestId, startedAt, durationMs, as contractExec already does (exec_test.go:632)."
+ },
+ {
+  "entry": "J1-51",
+  "fit": "fit",
+  "why": "StartS3 (testsupport/s3.go:70) starts LocalStack s3 and returns Config in uri mode with endpoint option (s3.go:511-516), valid input for Create in uri mode."
+ },
+ {
+  "entry": "J1-52",
+  "fit": "fit",
+  "why": "WireError{Code, Message} (flowharness/stream.go:60) is the decoded wire error; with Chunk/GraphMeta (stream.go:66-82) it gives the failure contract shape."
+ },
+ {
+  "entry": "J1-53",
+  "fit": "fit",
+  "why": "newRig (gitflow/helpers_test.go:27) boots flowharness.New and opens a git stream."
+ },
+ {
+  "entry": "J1-54",
+  "fit": "fit",
+  "why": "flowharness.Complete (flowharness/shared.go:19) skips unless the complete suite env is on, the standard gate for the complete real-container suite."
+ },
+ {
+  "entry": "J1-55",
+  "fit": "fit",
+  "why": "ResolvedConnectionConfig (model/resolvedconnection.go:9) has Name/Kind/Color/Mode/ReadOnly/Host/Port/Database/Username/URI/Options plus Password, exactly the fields FieldsOf maps."
+ },
+ {
+  "entry": "J1-56",
+  "fit": "fit",
+  "why": "fixture.noLeak (dbmcpflow/e2e_helpers_test.go:225) fails on any leakForms shape (raw, JSON, URL, base64) in agent texts, ops, slog, events, queue and files."
+ },
+ {
+  "entry": "J1-57",
+  "fit": "fit",
+  "why": "runRuled (internal/flowtest/fakeagent/fakeagent.go:295) records argv to <tool>-<n>.args and answers with the first rule whose Match is a substring of the joined args (stdout, stderr, exit)."
+ },
+ {
+  "entry": "J1-58",
+  "fit": "fit",
+  "why": "App.Scenario (flowharness/harness.go:605) sets KIRA_FAKE_SCEN and writes FakeDir/scenario.json, which the fake kubectl reads when Kira runs it without the harness env."
+ },
+ {
+  "entry": "J1-59",
+  "fit": "fit",
+  "why": "StartKafka (testsupport/kafka.go:56) starts a memoized real broker, polls readiness (waitKafkaBrokerReady) and returns KafkaFixture with Config; StopKafka is the TestMain teardown."
+ },
+ {
+  "entry": "J1-60",
+  "fit": "fit",
+  "why": "Chunk.Graph (flowharness/stream.go:99) decodes chunk JSON into GraphMeta and the FlatBuffer blob into GraphRow (sha, parents, time, subject, refs)."
+ },
+ {
+  "entry": "J1-61",
+  "fit": "fit",
+  "why": "settingsWith (tests/ui/studio/support/execPane.ts:10) mocks settingsGetAll with a dbMcp override."
+ },
+ {
+  "entry": "J1-62",
+  "fit": "fit",
+  "why": "connections.Input carries Password (connections/input.go:15) beside ConnectionFields; Input.file stores it as a stem.password secret ref in fields mode (input.go:44-46), so Create with the fixture password works."
+ },
+ {
+  "entry": "J1-63",
+  "fit": "fit",
+  "why": "ServeGitStream (bridge/gitstream.go:19) runs rpcstream.NewSession with the git handlers; OpenGitStreamFor drives it over a pipe (flowharness/stream.go:212), and handleOpen gates each emit on gate.acquire (internal/rpcstream/session.go:222)."
+ },
+ {
+  "entry": "J1-64",
+  "fit": "fit",
+  "why": "fixture.externalSession (dbmcpflow/e2e_helpers_test.go:105) opens a new session with cleanup; TestExecTool opens it after the exec switch so exec is listed (exec_test.go:571-575)."
+ },
+ {
+  "entry": "J1-65",
+  "fit": "fit",
+  "why": "SaveFile(ConnectionSaveFileArgs{File,Text,BaseHash}) (bridge/connectionconfig.go:77) requires BaseHash and passes it to Loader.SaveFile, which rejects a stale hash (loader.go:447-456) and reports Problem in the returned FileDetail."
+ },
+ {
+  "entry": "J1-66",
+  "fit": "fit",
+  "why": "withMode (dbmcpflow/mode_test.go:46) builds run_query args {connectionId, sql, path, mode}."
+ },
+ {
+  "entry": "J1-67",
+  "fit": "fit",
+  "why": "StartMariadb (testsupport/mariadb.go:32) runs a real MariaDB via startMysqlFamily with configKind mariadb and returns Config plus password; memoized and Docker-gated by fixture.start."
+ },
+ {
+  "entry": "J1-68",
+  "fit": "fit",
+  "why": "handleGraphReportFailure (gitrpc/graph.go:206) accepts only reason corrupted, records a graph.load failure via RecordFailure, and returns a contract error for other reasons."
+ },
+ {
+  "entry": "J1-69",
+  "fit": "fit",
+  "why": "Router.ReadLaneOpen (adapterhost/readlane.go:244) reports whether a read lane exists for the id; the existing exposure test polls it after the off save (mode_test.go:366). After on, a lane opens only once a read runs, so the on leg must issue a read first."
+ },
+ {
+  "entry": "J1-70",
+  "fit": "fit",
+  "why": "App.contract (flowharness/contract.go:38-46) prepends Replace for Work, BinDir, FakeDir, SpaceHome, Home and Root before caller options."
+ },
+ {
+  "entry": "J1-71",
+  "fit": "fit",
+  "why": "GitStream.Stream (flowharness/stream.go:390) sends open and grants the initial credit when credit > 0 (stream.go:395-397)."
+ },
+ {
+  "entry": "J1-72",
+  "fit": "fit",
+  "why": "buildPackedChunk (packages/git-core/src/testing/packedChunk.ts:53) packs any row list into a PackedCommitChunk with a from offset; UI specs synthesize rows by count this way (tests/ui/repo-graph-paging.spec.ts:46)."
+ },
+ {
+  "entry": "J1-73",
+  "fit": "fit",
+  "why": "StopConcurrently (testsupport/prewarm.go:48) runs the given Stop funcs in parallel and waits; made for a TestMain owning several fixtures."
+ },
+ {
+  "entry": "J1-74",
+  "fit": "fit",
+  "why": "The cited span is Duplicate, but ConnectionsService.Connect(ConnectionsIDArgs) exists at bridge/connections.go:103 and returns ConnectionState, so the planned Connect call works as assumed."
+ },
+ {
+  "entry": "J1-75",
+  "fit": "fit",
+  "why": "flowharness.Complete (flowharness/shared.go:19) skips unless the complete suite env is on, the standard gate for the complete real-container suite."
+ },
+ {
+  "entry": "J1-76",
+  "fit": "fit",
+  "why": "ChunkRows = 500 (gitrpc/graph.go:17) is the rows per graph.stream chunk passed to Walk.Stream (graph.go:253), the right basis for chunk-boundary expectations."
+ },
+ {
+  "entry": "J1-77",
+  "fit": "fit",
+  "why": "ErrorCode (flowharness/stream.go:374) returns the WireError code of a stream or request error, empty otherwise; StreamCall.Next surfaces the end-frame error (stream.go:411-419)."
+ },
+ {
+  "entry": "J1-78",
+  "fit": "fit",
+  "why": "Repo.Commit (flowharness/gitrepo.go:92) writes files, commits and returns the new HEAD sha, usable as an external commit before graph.refresh."
+ },
+ {
+  "entry": "J1-79",
+  "fit": "fit",
+  "why": "listViews (dbmcpflow/expensive_test.go:365) calls list_connections and JSON-decodes text(res) into expensiveListView (expensive_test.go:355); widening that struct with status/statementTimeout fields is a plain additive change."
+ },
+ {
+  "entry": "J1-80",
+  "fit": "fit",
+  "why": "flowharness.Complete (flowharness/shared.go:19) skips unless the complete suite is on, fit to gate a 100000-commit subtest."
+ },
+ {
+  "entry": "J1-81",
+  "fit": "fit",
+  "why": "gitrpc/wire.go holds the request/result types (GraphReportFailureParams, GraphLoadMoreResult, GraphStatusResult, GraphRefreshResult) already used by tests (appflow/ops_test.go:671, gitflow/graphstream_test.go:1344-1345 of snippet)."
+ },
+ {
+  "entry": "J1-82",
+  "fit": "fit",
+  "why": "addRule (tests/ui/studio/approvals-exec.spec.ts:128) drives the rule dialog: action, target, verbs, effects, save."
+ },
+ {
+  "entry": "J1-83",
+  "fit": "fit",
+  "why": "mapGitError (gitrpc/handlers.go:415) is the one map from git errors to E_GIT_* wire codes, the source of expected codes."
+ },
+ {
+  "entry": "J1-84",
+  "fit": "fit",
+  "why": "contract (tests/ui/support/contract.ts:5) reads tests/contract, so the UI spec can replay the snapshots the Go half writes."
+ },
+ {
+  "entry": "J1-85",
+  "fit": "fit",
+  "why": "handleGraphLoadMore (gitrpc/graph.go:125) reads `pages` pages (default 1) on the walk and returns Started."
+ },
+ {
+  "entry": "J1-86",
+  "fit": "fit",
+  "why": "StreamCall has Credit (stream.go:402), Cancel (stream.go:405), Next (stream.go:411) and Drain (stream.go:450), all with the semantics the plan names."
+ },
+ {
+  "entry": "J1-87",
+  "fit": "fit",
+  "why": "StartMongo (testsupport/mongo.go:55) starts a real mongo container with the double-boot wait strategy and returns MongoFixture.Config for kind mongodb; StopMongo tears it down."
+ },
+ {
+  "entry": "J1-88",
+  "fit": "fit",
+  "why": "Walk.Stream (gitsession/walk.go:295) clamps resumeThroughRow to cached rows and falls back to 0 without a dictionary mark, per handleGraphStream's doc (gitrpc/graph.go:205-208); readPageLocked (walk.go:243) keeps rows on transient errors."
+ },
+ {
+  "entry": "J1-89",
+  "fit": "fit",
+  "why": "gitrpc/wire.go holds the request/result types (GraphReportFailureParams, GraphLoadMoreResult, GraphStatusResult, GraphRefreshResult) already used by tests (appflow/ops_test.go:671, gitflow/graphstream_test.go:1344-1345 of snippet)."
+ },
+ {
+  "entry": "J1-90",
+  "fit": "unfit",
+  "why": "stream.go:205 is the private mark field set inside OpenGitStreamFor; it is an event cursor, not a wait, and unexported so gitflow tests cannot use it. Waiting for repo.changed is GitStream.WaitEvent (stream.go:495) or rig.external (gitflow/helpers_test.go:1702-1707 of snippet)."
+ },
+ {
+  "entry": "J1-91",
+  "fit": "fit",
+  "why": "StopConcurrently (testsupport/prewarm.go:48) runs the given Stop funcs in parallel and waits; made for a TestMain owning several fixtures."
+ },
+ {
+  "entry": "J1-92",
+  "fit": "fit",
+  "why": "fixture.queueLen (dbmcpflow/approvals_helpers_test.go:102) counts queued approvals; zero proves no prompt, as cliFixture.refused does (exec_cli_test.go:672)."
+ },
+ {
+  "entry": "J1-93",
+  "fit": "fit",
+  "why": "App.NewHistory (flowharness/harness.go:457) wraps History under a.Work, giving a large synthetic repo as used by graphstream_test.go:1321."
+ },
+ {
+  "entry": "J1-94",
+  "fit": "fit",
+  "why": "on (dbmcpflow/kube_test.go:79) returns McpSettings{Enabled true, Approval, Review inherit}."
+ },
+ {
+  "entry": "J1-95",
+  "fit": "fit",
+  "why": "Walk.Stream (gitsession/walk.go:295) clamps resumeThroughRow to cached rows and falls back to 0 without a dictionary mark, per handleGraphStream's doc (gitrpc/graph.go:205-208); readPageLocked (walk.go:243) keeps rows on transient errors."
+ },
+ {
+  "entry": "J1-96",
+  "fit": "fit",
+  "why": "fixture.setExecTool (dbmcpflow/e2e_exec_util_test.go:55) sets DbMcp.ExecTool; kubeFixture embeds *fixture (kube_test.go:26), so it is callable there."
+ },
+ {
+  "entry": "J1-97",
+  "fit": "fit",
+  "why": "The row type is oplog.Record (oplog/record.go:47), returned by Ops.Recent; the cited clone (record.go:91) is internal, but the snapshot is a Record value as assumed."
+ },
+ {
+  "entry": "J1-98",
+  "fit": "fit",
+  "why": "Loader.File/SaveFile (connfiles/loader.go:406,449) return FileDetail{Text, Hash, Problem} built by detail (loader.go:417-424); SaveFile enforces baseHash and saves invalid text with its Problem."
+ },
+ {
+  "entry": "J1-99",
+  "fit": "fit",
+  "why": "kubectlArgs (dbmcpflow/exec_test.go:34) reads FakeDir/kubectl-<n>.args written by runRuled (fakeagent.go:297); as is it builds the name with rune('0'+n), so it holds only while the test makes fewer than 10 kubectl calls."
+ },
+ {
+  "entry": "J1-100",
+  "fit": "fit",
+  "why": "fixture.session (dbmcpflow/mode_test.go:50) opens an MCP client session with cleanup."
+ },
+ {
+  "entry": "J1-101",
+  "fit": "fit",
+  "why": "App.Contract (flowharness/contract.go:26) compares or writes tests/contract/<scenario>.json with temp-dir placeholders."
+ },
+ {
+  "entry": "J1-102",
+  "fit": "fit",
+  "why": "StartS3 (testsupport/s3.go:70) starts LocalStack s3 and returns Config in uri mode with endpoint option (s3.go:511-516), valid input for Create in uri mode."
+ },
+ {
+  "entry": "J1-103",
+  "fit": "fit",
+  "why": "chunkMetas (gitflow/graphstream_test.go:11) maps chunks to GraphMeta via Chunk.Graph; moving it to helpers_test.go in the same package is a plain relocation."
+ },
+ {
+  "entry": "J1-104",
+  "fit": "fit",
+  "why": "runRuled (internal/flowtest/fakeagent/fakeagent.go:295) records argv to <tool>-<n>.args and answers with the first rule whose Match is a substring of the joined args (stdout, stderr, exit)."
+ },
+ {
+  "entry": "J1-105",
+  "fit": "fit",
+  "why": "StreamCall.Next (flowharness/stream.go:411) returns one chunk, or ok=false with the end frame's error; it fails the test after requestTimeout with no frame (stream.go:431-447), usable to assert a chunk waits for credit only with care about that timeout."
+ },
+ {
+  "entry": "J1-106",
+  "fit": "fit",
+  "why": "Prewarm (testsupport/prewarm.go:27) starts named fixtures concurrently, no-op without Docker; keys come from prewarmers (prewarm.go:9-21: note 'mongo' not 'mongodb', and no kibana entry yet)."
+ },
+ {
+  "entry": "J1-107",
+  "fit": "unfit",
+  "why": "buildMultiBranchChunk (tests/ui/support/graphStreamFixture.ts:79) builds a fixed chunk from hardcoded MULTI_BRANCH_SUBJECTS and takes no input; it cannot rebuild chunks from a recorded snapshot. buildGraphStreamChunk (graphStreamFixture.ts:169) plus buildPackedChunk is the path that takes data."
+ },
+ {
+  "entry": "J1-108",
+  "fit": "fit",
+  "why": "OpenGitStream (flowharness/stream.go:193) opens a fresh window connection with its own key, so a second connection sees no walk (graph.status zero value, graph.refresh restarted=false)."
+ },
+ {
+  "entry": "J1-109",
+  "fit": "fit",
+  "why": "decodeResult[T] (dbmcpflow/scripts_test.go:73) fails on IsError and unmarshals the text into T; TestExecTool decodes {exitCode, stdout} this way (exec_test.go:582-585)."
+ },
+ {
+  "entry": "J1-110",
+  "fit": "fit",
+  "why": "newFixture (dbmcpflow/mcp_test.go:57) creates the sqlite connection with McpEnabled true (mcp_test.go:74-77) and stores app and connID in fixture, the inputs the helpers need."
+ },
+ {
+  "entry": "J1-111",
+  "fit": "fit",
+  "why": "StartPostgres (testsupport/postgres.go:82) is a memoized real Postgres container; PgFixture.Config (postgres.go:50-54, 140-142) carries kind, host, port, database and password for Connections.Create."
+ },
+ {
+  "entry": "J1-112",
+  "fit": "fit",
+  "why": "rig.setSettings (gitflow/helpers_test.go:57) sends repoSettings.set with a RepoSettingsPatchWire; GraphPageSize there feeds pageSizeFrom (gitrpc/graph.go:355-362)."
+ },
+ {
+  "entry": "J1-113",
+  "fit": "fit",
+  "why": "handleGraphRefresh (gitrpc/graph.go:161) marks the walk for refresh and returns Restarted true, or false when the connection has no walk."
+ },
+ {
+  "entry": "J1-114",
+  "fit": "fit",
+  "why": "WriteKubeconfig builds its context list from a fixed template (kubefake.go:616-624); adding a Contexts field to KubeconfigOpts (kubefake.go:586) and rendering extra contexts is a contained extension, and its existing callers keep the four defaults."
+ },
+ {
+  "entry": "J1-115",
+  "fit": "fit",
+  "why": "StartMariadb (testsupport/mariadb.go:32) runs a real MariaDB via startMysqlFamily with configKind mariadb and returns Config plus password; memoized and Docker-gated by fixture.start."
+ },
+ {
+  "entry": "J1-116",
+  "fit": "fit",
+  "why": "shas (gitflow/helpers_test.go:96) projects GraphRow slices to sha lists for comparison with an oracle."
+ },
+ {
+  "entry": "J1-117",
+  "fit": "fit",
+  "why": "timeoutViewOf (dbmcp/timeout.go:85) builds statementTimeout{seconds: McpStatementTimeoutSec, enforcement:{read,write,ddl}} from timeoutEnforcementOf; that is exactly the field under test."
+ },
+ {
+  "entry": "J1-118",
+  "fit": "fit",
+  "why": "StartClickHouse (testsupport/clickhouse.go:43) memoizes a real ClickHouse container, skips without Docker via fixture.start (fixture.go:68-72) and returns ClickHouseFixture.Config, a ResolvedConnectionConfig usable as the connection's fields."
+ },
+ {
+  "entry": "J1-119",
+  "fit": "fit",
+  "why": "wantToolError (dbmcpflow/kube_test.go:129) asserts IsError and a substring of the tool text."
+ },
+ {
+  "entry": "J1-120",
+  "fit": "fit",
+  "why": "listViews (dbmcpflow/expensive_test.go:365) calls list_connections and JSON-decodes text(res) into expensiveListView (expensive_test.go:355); widening that struct with status/statementTimeout fields is a plain additive change."
+ },
+ {
+  "entry": "J1-121",
+  "fit": "fit",
+  "why": "prewarmers (testsupport/prewarm.go:9-21) has no kibana key, so Prewarm('kibana') panics (prewarm.go:34); adding `\"kibana\": kibanaMemo.get(startKibana)` follows the existing one-line pattern and kibanaMemo/startKibana exist (kibana.go:55,79)."
+ },
+ {
+  "entry": "J1-122",
+  "fit": "fit",
+  "why": "wait (dbmcpflow/mcp_test.go:378) receives a callOutcome, the same channel type callToolAsync returns (scripts_test.go:64), so it collects async exec results; only its failure text says run_query."
+ },
+ {
+  "entry": "J1-123",
+  "fit": "fit",
+  "why": "flowharness.Main (flowharness/main.go:17) returns the exit code from testx.RunWithTempHomes(m) without exiting, so a TestMain can call it, then stop fixtures, then os.Exit."
+ },
+ {
+  "entry": "J1-124",
+  "fit": "fit",
+  "why": "SaveFile(ConnectionSaveFileArgs{File,Text,BaseHash}) (bridge/connectionconfig.go:77) requires BaseHash and passes it to Loader.SaveFile, which rejects a stale hash (loader.go:447-456) and reports Problem in the returned FileDetail."
+ },
+ {
+  "entry": "J1-125",
+  "fit": "fit",
+  "why": "StopPostgres (testsupport/postgres.go:88) terminates the memoized container and is documented for TestMain after m.Run; each fixture has a matching Stop<X>."
+ },
+ {
+  "entry": "J1-126",
+  "fit": "fit",
+  "why": "testx.WaitUntil (internal/testx/testx.go:18) polls a condition, as rig.external does for repo.changed (gitflow/helpers_test.go:1706 of snippet)."
+ },
+ {
+  "entry": "J1-127",
+  "fit": "fit",
+  "why": "handleGraphStatus (gitrpc/graph.go:80) returns loaded/remaining/exhausted, and the zero GraphStatusResult when no walk exists."
+ },
+ {
+  "entry": "J1-128",
+  "fit": "fit",
+  "why": "McpEnabled is on ConnectionFields (model/connection.go:40) and File on ConnectionSummary (connection.go:77), which embeds ConnectionFields, so both are readable from List results."
+ },
+ {
+  "entry": "J1-129",
+  "fit": "fit",
+  "why": "StartKibana (testsupport/kibana.go:65) starts ES plus Kibana once per binary; buildConfigs (kibana.go:171-179) fills Config (kind kibana, fields mode, Password set), which is what the per-kind listing needs."
+ },
+ {
+  "entry": "J1-130",
+  "fit": "fit",
+  "why": "text (dbmcpflow/mcp_test.go:105) concatenates every TextContent of a CallToolResult, which is what listViews unmarshals."
+ },
+ {
+  "entry": "J1-131",
+  "fit": "fit",
+  "why": "Repo.Commit (flowharness/gitrepo.go:92) writes files, commits and returns the new HEAD sha, usable as an external commit before graph.refresh."
+ },
+ {
+  "entry": "J1-132",
+  "fit": "fit",
+  "why": "StartMysql (testsupport/mysql.go:32) runs real MySQL through startMysqlFamily (configKind mysql, password, sslmode require) and returns Config; memoized, Docker-gated."
+ },
+ {
+  "entry": "J1-133",
+  "fit": "fit",
+  "why": "wireErr (gitflow/helpers_test.go:114) sends a request expected to fail and returns *WireError; fit for graph.reportFailure with an unknown reason, which returns ipcerr.Contract (gitrpc/graph.go:206-187 of snippet)."
+ },
+ {
+  "entry": "J1-134",
+  "fit": "fit",
+  "why": "Scenario.Kubectl []KubectlRule (internal/flowtest/fakeagent/fakeagent.go:64) is the fake kubectl rule list, delivered by App.Scenario (harness.go:605)."
+ },
+ {
+  "entry": "J1-135",
+  "fit": "fit",
+  "why": "History (flowharness/gitrepo.go:258) builds a templated fast-import history from HistorySpec{Commits, Branches, MergeEvery} with merges on main (gitrepo.go:1920-1928 of snippet), cached per spec."
+ },
+ {
+  "entry": "J1-136",
+  "fit": "fit",
+  "why": "StartRedis (testsupport/redis.go:70) runs redis with --requirepass and returns RedisFixture.Config (kind redis, fields mode, password)."
+ },
+ {
+  "entry": "J1-137",
+  "fit": "fit",
+  "why": "Prewarm (testsupport/prewarm.go:27) starts named fixtures concurrently, no-op without Docker; keys come from prewarmers (prewarm.go:9-21: note 'mongo' not 'mongodb', and no kibana entry yet)."
+ },
+ {
+  "entry": "J1-138",
+  "fit": "fit",
+  "why": "ConnectionConfigService.File(ConnectionFileArgs{File}) (bridge/connectionconfig.go:64) returns connfiles.FileDetail with Text and Hash (loader.go:370-376), the read half of the edit."
+ },
+ {
+  "entry": "J1-139",
+  "fit": "fit",
+  "why": "Repo.RevList (flowharness/gitrepo.go:174) runs git rev-list with caller args and splits lines, so git's own order can serve as oracle when the plan passes the walk's ordering flags."
+ },
+ {
+  "entry": "J1-140",
+  "fit": "fit",
+  "why": "ConnectionConfigService.File(ConnectionFileArgs{File}) (bridge/connectionconfig.go:64) returns connfiles.FileDetail with Text and Hash (loader.go:370-376), the read half of the edit."
+ },
+ {
+  "entry": "J1-141",
+  "fit": "fit",
+  "why": "StartSqs (testsupport/sqs.go:44) starts LocalStack sqs behind a counting proxy and returns Config in uri mode (sqs.go:1287-1291 of snippet); StopSqs closes proxy and container."
+ },
+ {
+  "entry": "J1-142",
+  "fit": "fit",
+  "why": "kubeFixture.setMcp (dbmcpflow/kube_test.go:72) calls Kubernetes.SetMcp with k.ids[ctxName]; it works for any context present in the kubeconfig (production only after the kubeconfig gains it)."
+ },
+ {
+  "entry": "J1-143",
+  "fit": "fit",
+  "why": "StartMongo (testsupport/mongo.go:55) starts a real mongo container with the double-boot wait strategy and returns MongoFixture.Config for kind mongodb; StopMongo tears it down."
+ },
+ {
+  "entry": "J1-144",
+  "fit": "fit",
+  "why": "StartKibana (testsupport/kibana.go:65) starts ES plus Kibana once per binary; buildConfigs (kibana.go:171-179) fills Config (kind kibana, fields mode, Password set), which is what the per-kind listing needs."
+ },
+ {
+  "entry": "J1-145",
+  "fit": "fit",
+  "why": "StartSqs (testsupport/sqs.go:44) starts LocalStack sqs behind a counting proxy and returns Config in uri mode (sqs.go:1287-1291 of snippet); StopSqs closes proxy and container."
+ },
+ {
+  "entry": "J1-146",
+  "fit": "fit",
+  "why": "StreamCall.Drain (flowharness/stream.go:450) reads to end, grants one credit per chunk and fails the test on a stream error."
+ },
+ {
+  "entry": "J1-147",
+  "fit": "fit",
+  "why": "execcmd.Redacted = \"<redacted>\" (execcmd/redact.go:10) is what RedactSecrets writes over Secret data/stringData values (redact.go:1424-1430 of snippet)."
+ },
+ {
+  "entry": "J1-148",
+  "fit": "fit",
+  "why": "testx.WaitUntil (internal/testx/testx.go:18) polls cond every 5ms and fails at timeout; already used for the lane check (mode_test.go:366)."
+ },
+ {
+  "entry": "J1-149",
+  "fit": "fit",
+  "why": "OpenGitStream (flowharness/stream.go:193) opens a fresh window connection with its own key, so a second connection sees no walk (graph.status zero value, graph.refresh restarted=false)."
+ },
+ {
+  "entry": "J1-150",
+  "fit": "fit",
+  "why": "flowtest.Mask (internal/flowtest/contract.go:55) replaces values under named keys at any depth with typed placeholders; flowharness re-exports it (flowharness/contract.go:18)."
+ },
+ {
+  "entry": "J1-151",
+  "fit": "fit",
+  "why": "execrules.Compile (execrules/rules.go:64) validates rules whose kubectl targets are context names (execcmd/kubectl.go:77-78, registry.go:77); rules reach it via Settings.Set ExecRules."
+ },
+ {
+  "entry": "J1-152",
+  "fit": "fit",
+  "why": "wait (dbmcpflow/mcp_test.go:378) receives a callOutcome, the same channel type callToolAsync returns (scripts_test.go:64), so it collects async exec results; only its failure text says run_query."
+ },
+ {
+  "entry": "J1-153",
+  "fit": "fit",
+  "why": "newFixture (dbmcpflow/mcp_test.go:57) boots flowharness.New, enables the DB MCP server and parses its URL into fixture.url (mcp_test.go:103-114); extra connections can be created on f.app.W.Connections."
+ },
+ {
+  "entry": "J1-154",
+  "fit": "fit",
+  "why": "newKubeFixture (dbmcpflow/kube_test.go:33) starts KubeFake, writes kubeconfig, sets KUBECONFIG, maps context to cluster id and opens an MCP session; kubeFixture holds fake, cfg, ids, sess (kube_test.go:25-31)."
+ },
+ {
+  "entry": "J1-155",
+  "fit": "fit",
+  "why": "kubeFixture.contractExec (dbmcpflow/exec_test.go:628) stores into execScenario \"dbmcp-exec\" (exec_test.go:24) with <kube>/<kubeconfig> placeholders and id/time masks, matching the planned snapshots."
+ },
+ {
+  "entry": "J1-156",
+  "fit": "fit",
+  "why": "listConnections (dbmcp/tools.go:33) lists only McpEnabled connections and sets Status and StatementTimeout: timeoutViewOf(c) per connection (tools.go:282-290); the test must create connections with McpEnabled true."
+ },
+ {
+  "entry": "J1-157",
+  "fit": "fit",
+  "why": "answerItems/answer (dbmcpflow/approvals_helpers_test.go:104,118) call ApprovalsSvc.Answer with approve true or false and fail on per-item errors."
+ },
+ {
+  "entry": "J1-158",
+  "fit": "fit",
+  "why": "StartClickHouse (testsupport/clickhouse.go:43) memoizes a real ClickHouse container, skips without Docker via fixture.start (fixture.go:68-72) and returns ClickHouseFixture.Config, a ResolvedConnectionConfig usable as the connection's fields."
+ },
+ {
+  "entry": "J1-159",
+  "fit": "fit",
+  "why": "ServeGitStream (bridge/gitstream.go:19) runs rpcstream.NewSession with the git handlers; OpenGitStreamFor drives it over a pipe (flowharness/stream.go:212), and handleOpen gates each emit on gate.acquire (internal/rpcstream/session.go:222)."
+ },
+ {
+  "entry": "J1-160",
+  "fit": "fit",
+  "why": "flowharness.B64 (flowharness/kubefake.go:643) is std base64, the encoding of Secret data in kubectl JSON and one of leakForms' shapes (e2e_helpers_test.go:98)."
+ },
+ {
+  "entry": "J1-161",
+  "fit": "fit",
+  "why": "callToolAsync (dbmcpflow/scripts_test.go:64) runs the call in a goroutine and returns chan callOutcome, so the test can answer a parked approval."
+ },
+ {
+  "entry": "J1-162",
+  "fit": "fit",
+  "why": "History (flowharness/gitrepo.go:258) builds a templated fast-import history from HistorySpec{Commits, Branches, MergeEvery} with merges on main (gitrepo.go:1920-1928 of snippet), cached per spec."
+ },
+ {
+  "entry": "J1-163",
+  "fit": "fit",
+  "why": "App.Contract (flowharness/contract.go:26) compares or writes tests/contract/<scenario>.json with temp dirs replaced; UI specs read the same file via tests/ui/support/contract.ts:5."
+ },
+ {
+  "entry": "J1-164",
+  "fit": "fit",
+  "why": "graphAll (gitflow/helpers_test.go:64) pages stream, loadMore and resumed stream to exhaustion, checking from == rows held; extracting its body into graphPageAll keeps behavior."
+ },
+ {
+  "entry": "J1-165",
+  "fit": "fit",
+  "why": "WireError{Code, Message} (flowharness/stream.go:60) is the decoded wire error; with Chunk/GraphMeta (stream.go:66-82) it gives the failure contract shape."
+ },
+ {
+  "entry": "J1-166",
+  "fit": "fit",
+  "why": "RequireDocker (flowharness/docker.go:88) sets DOCKER_HOST from Main's resolved host (useDockerHost, docker.go:73-77) and skips (or fails under KIRA_FLOW_DOCKER=require) when no engine answers; it also pulls the alpine image once, harmless overhead."
+ },
+ {
+  "entry": "J1-167",
+  "fit": "fit",
+  "why": "connections.Input carries Password (connections/input.go:15) beside ConnectionFields; Input.file stores it as a stem.password secret ref in fields mode (input.go:44-46), so Create with the fixture password works."
+ },
+ {
+  "entry": "J1-168",
+  "fit": "fit",
+  "why": "Loader.File/SaveFile (connfiles/loader.go:406,449) return FileDetail{Text, Hash, Problem} built by detail (loader.go:417-424); SaveFile enforces baseHash and saves invalid text with its Problem."
+ },
+ {
+  "entry": "J1-169",
+  "fit": "fit",
+  "why": "newFixture (dbmcpflow/mcp_test.go:57) creates the sqlite connection with McpEnabled true (mcp_test.go:74-77) and stores app and connID in fixture, the inputs the helpers need."
+ },
+ {
+  "entry": "J1-170",
+  "fit": "fit",
+  "why": "execcmd.Redacted = \"<redacted>\" (execcmd/redact.go:10) is what RedactSecrets writes over Secret data/stringData values (redact.go:1424-1430 of snippet)."
+ },
+ {
+  "entry": "J1-171",
+  "fit": "fit",
+  "why": "fixture.pending (dbmcpflow/approvals_helpers_test.go:78) waits for the oldest queue item and decodes it; TestExecTool reads exec.run cards this way (exec_test.go:722-723)."
+ },
+ {
+  "entry": "J1-172",
+  "fit": "fit",
+  "why": "handleGraphRefresh (gitrpc/graph.go:161) marks the walk for refresh and returns Restarted true, or false when the connection has no walk."
+ },
+ {
+  "entry": "J1-173",
+  "fit": "fit",
+  "why": "ConnectionsService.List (bridge/connections.go:14) returns ConnectionSummary with ID, File and embedded McpEnabled (model/connection.go:40,73-77); mode_test.go:348-355 already maps connID to file this way."
+ },
+ {
+  "entry": "J1-174",
+  "fit": "fit",
+  "why": "fixture.externalSession (dbmcpflow/e2e_helpers_test.go:105) opens a new session with cleanup; TestExecTool opens it after the exec switch so exec is listed (exec_test.go:571-575)."
+ },
+ {
+  "entry": "J1-175",
+  "fit": "fit",
+  "why": "StreamCall.Credit (flowharness/stream.go:402) sends one credit frame for n chunks; the server's emit blocks on gate.acquire until it arrives (rpcstream/session.go:222), so one-credit steps test backpressure."
+ },
+ {
+  "entry": "J1-176",
+  "fit": "fit",
+  "why": "OpenGitStream (flowharness/stream.go:193) opens a fresh window connection with its own key, so a second connection sees no walk (graph.status zero value, graph.refresh restarted=false)."
+ },
+ {
+  "entry": "J1-177",
+  "fit": "fit",
+  "why": "StartSqlite (testsupport/sqlite.go:34) seeds a temp-file DB and returns SqliteFixture; it needs no Docker, and StopSqlite removes the dir."
+ },
+ {
+  "entry": "J1-178",
+  "fit": "fit",
+  "why": "contract (tests/ui/support/contract.ts:5) reads tests/contract, the same dir App.Contract writes (flowharness/contract.go:42-45)."
+ },
+ {
+  "entry": "J1-179",
+  "fit": "fit",
+  "why": "cliArgs (dbmcpflow/exec_cli_test.go:76) builds the name with rune('0'+n), wrong for n >= 10, while runRuled writes %d (fakeagent.go:297); switching to fmt.Sprintf fixes it."
+ },
+ {
+  "entry": "J1-180",
+  "fit": "fit",
+  "why": "gitrpc/wire.go holds the request/result types (GraphReportFailureParams, GraphLoadMoreResult, GraphStatusResult, GraphRefreshResult) already used by tests (appflow/ops_test.go:671, gitflow/graphstream_test.go:1344-1345 of snippet)."
+ },
+ {
+  "entry": "J1-181",
+  "fit": "fit",
+  "why": "ConnectionSummary embeds ConnectionFields (model/connection.go:73-75), whose McpStatementTimeoutSec (connection.go:60) is what timeoutViewOf reads; ValidMcpStatementTimeout accepts 1 (connection.go:167)."
+ },
+ {
+  "entry": "J1-182",
+  "fit": "fit",
+  "why": "callToolAsync (dbmcpflow/scripts_test.go:64) runs the call in a goroutine and returns chan callOutcome, so the test can answer a parked approval."
+ },
+ {
+  "entry": "J1-183",
+  "fit": "fit",
+  "why": "callTool (dbmcpflow/scripts_test.go:55) calls any named tool synchronously and fails on transport error."
+ },
+ {
+  "entry": "J1-184",
+  "fit": "fit",
+  "why": "Repo.RevList (flowharness/gitrepo.go:174) runs git rev-list with caller args and splits lines, so git's own order can serve as oracle when the plan passes the walk's ordering flags."
+ },
+ {
+  "entry": "J1-185",
+  "fit": "fit",
+  "why": "StartRedis (testsupport/redis.go:70) runs redis with --requirepass and returns RedisFixture.Config (kind redis, fields mode, password)."
+ },
+ {
+  "entry": "J1-186",
+  "fit": "fit",
+  "why": "newFixture (dbmcpflow/mcp_test.go:57) boots flowharness.New, enables the DB MCP server and parses its URL into fixture.url (mcp_test.go:103-114); extra connections can be created on f.app.W.Connections."
+ },
+ {
+  "entry": "J1-187",
+  "fit": "fit",
+  "why": "callTool (dbmcpflow/scripts_test.go:55) calls any named tool synchronously and fails on transport error."
+ },
+ {
+  "entry": "J1-188",
+  "fit": "fit",
+  "why": "newRig (gitflow/helpers_test.go:27) boots flowharness.New and opens a git stream."
+ },
+ {
+  "entry": "J1-189",
+  "fit": "fit",
+  "why": "SettingsService.Set (bridge/settings.go:27) merges a SettingsPatch; DbMcpPatch{ExecTool, ExecRules} is how exec is switched on and rules set (exec_cli_test.go:646-650)."
+ },
+ {
+  "entry": "J1-190",
+  "fit": "fit",
+  "why": "TestDbMcpExposureOffClosesLane (dbmcpflow/mode_test.go:337) holds the exact read-flip-save body: List to file, File, check 'enabled: true', strings.Replace, SaveFile with BaseHash, fail on err or Problem (mode_test.go:347-364); extracting it into setMcpEnabled is direct."
+ },
+ {
+  "entry": "J1-191",
+  "fit": "fit",
+  "why": "App.NewHistory (flowharness/harness.go:457) wraps History under a.Work, giving a large synthetic repo as used by graphstream_test.go:1321."
+ },
+ {
+  "entry": "J1-192",
+  "fit": "fit",
+  "why": "execCall (dbmcpflow/exec_test.go:26) builds {command, intent, effect, outsideSubset?} for the exec tool."
+ },
+ {
+  "entry": "J1-193",
+  "fit": "fit",
+  "why": "timeoutViewOf (dbmcp/timeout.go:85) builds statementTimeout{seconds: McpStatementTimeoutSec, enforcement:{read,write,ddl}} from timeoutEnforcementOf; that is exactly the field under test."
+ },
+ {
+  "entry": "J1-194",
+  "fit": "fit",
+  "why": "call (dbmcpflow/mode_test.go:37) runs run_query with the given args and fails on transport error, returning the result for IsError checks."
+ },
+ {
+  "entry": "J1-195",
+  "fit": "fit",
+  "why": "rig.setSettings (gitflow/helpers_test.go:57) sends repoSettings.set with a RepoSettingsPatchWire; GraphPageSize there feeds pageSizeFrom (gitrpc/graph.go:355-362)."
+ },
+ {
+  "entry": "J1-196",
+  "fit": "fit",
+  "why": "openOn (gitflow/helpers_test.go:43) runs repo.open on any GitStream and fails unless kind ok, so it opens the repo on a second connection."
+ },
+ {
+  "entry": "J1-197",
+  "fit": "fit",
+  "why": "newKubeFixture (dbmcpflow/kube_test.go:33) starts KubeFake, writes kubeconfig, sets KUBECONFIG, maps context to cluster id and opens an MCP session; kubeFixture holds fake, cfg, ids, sess (kube_test.go:25-31)."
+ },
+ {
+  "entry": "J1-198",
+  "fit": "fit",
+  "why": "fixture.pending (dbmcpflow/approvals_helpers_test.go:78) waits for the oldest queue item and decodes it; TestExecTool reads exec.run cards this way (exec_test.go:722-723)."
+ },
+ {
+  "entry": "J1-199",
+  "fit": "fit",
+  "why": "kubeFixture.setMcp (dbmcpflow/kube_test.go:72) exposes any context whose id is in k.ids; production works once the kubeconfig carries it (WriteKubeconfig has no production today, kubefake.go:616-624)."
+ },
+ {
+  "entry": "J1-200",
+  "fit": "fit",
+  "why": "creditGate (internal/rpcstream/credit.go:13) is a counting semaphore; despite its stale comment, handleOpen's emit calls gate.acquire before each chunk (rpcstream/session.go:221-224) and credit frames call grant (session.go:255-261), so the next chunk waits for credit."
+ },
+ {
+  "entry": "J1-201",
+  "fit": "fit",
+  "why": "flowtest.Contract (internal/flowtest/contract.go:83) normalizes, writes under KIRA_CONTRACT=write, else diffs against the stored key."
+ },
+ {
+  "entry": "J1-202",
+  "fit": "fit",
+  "why": "handleGraphStatus (gitrpc/graph.go:80) returns loaded/remaining/exhausted, and the zero GraphStatusResult when no walk exists."
+ },
+ {
+  "entry": "J1-203",
+  "fit": "fit",
+  "why": "StartKafka (testsupport/kafka.go:56) starts a memoized real broker, polls readiness (waitKafkaBrokerReady) and returns KafkaFixture with Config; StopKafka is the TestMain teardown."
+ },
+ {
+  "entry": "J1-204",
+  "fit": "fit",
+  "why": "handleGraphStream (gitrpc/graph.go:238) streams the walk with ResumeThroughRow and ChunkRows, emits graphChunk meta plus FlatBuffer blob, and maps failures via recordGraphFailure/mapGitError."
+ },
+ {
+  "entry": "J1-205",
+  "fit": "fit",
+  "why": "StartSqlite (testsupport/sqlite.go:34) seeds a temp-file DB and returns SqliteFixture; it needs no Docker, and StopSqlite removes the dir."
+ },
+ {
+  "entry": "J1-206",
+  "fit": "fit",
+  "why": "execRule (dbmcpflow/exec_cli_test.go:116) builds execrules.Rule{Action, Tool, Verbs, Targets, Effects}; for kubectl the targets are context names."
+ },
+ {
+  "entry": "J1-207",
+  "fit": "fit",
+  "why": "fieldsOf (ipcfixture/mariadb_test.go:30) maps ResolvedConnectionConfig to ConnectionFields field for field; testsupport already imports model, so moving it to testsupport.FieldsOf works. MCP fields (McpEnabled, McpStatementTimeoutSec) must still be set by the caller."
+ },
+ {
+  "entry": "J1-208",
+  "fit": "fit",
+  "why": "newKubeFixture (dbmcpflow/kube_test.go:33) starts KubeFake, writes kubeconfig, sets KUBECONFIG, maps context to cluster id and opens an MCP session; kubeFixture holds fake, cfg, ids, sess (kube_test.go:25-31)."
+ },
+ {
+  "entry": "J1-209",
+  "fit": "fit",
+  "why": "flowharness.B64 (flowharness/kubefake.go:643) is std base64, the encoding of Secret data in kubectl JSON and one of leakForms' shapes (e2e_helpers_test.go:98)."
+ },
+ {
+  "entry": "J1-210",
+  "fit": "fit",
+  "why": "call[T] (gitflow/helpers_test.go:34) sends a request via MustRequest and decodes the typed result."
+ },
+ {
+  "entry": "J1-211",
+  "fit": "fit",
+  "why": "flowtest.Replace (internal/flowtest/contract.go:44) swaps a literal string for a placeholder everywhere in the stored value, fit for a path-shaped repoId."
+ },
+ {
+  "entry": "J1-212",
+  "fit": "fit",
+  "why": "fixture.opsRecent (dbmcpflow/e2e_helpers_test.go:131) returns the last 500 oplog.Record rows, where exec runs and declined runs are recorded."
+ },
+ {
+  "entry": "J1-213",
+  "fit": "fit",
+  "why": "openExecPane (tests/ui/studio/support/execPane.ts:15) opens Settings and the Studio MCP exec section where rules live."
+ },
+ {
+  "entry": "J1-214",
+  "fit": "fit",
+  "why": "handleGraphStream (gitrpc/graph.go:238) streams the walk with ResumeThroughRow and ChunkRows, emits graphChunk meta plus FlatBuffer blob, and maps failures via recordGraphFailure/mapGitError."
+ }
+]
