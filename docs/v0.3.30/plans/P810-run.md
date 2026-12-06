@@ -71,3 +71,4 @@ Owner accepted G1 figures. Scope: prefiltered, max 11,645 cards (35 units, 5,969
 - capabilities.tsv: 2254 auto rows. `--check` fresh; `--stats` 4,064,939 bytes, largest 32,768, labelled 15,148, unlabelled 15,130.
 - Retrieval re-score FAIL: plain MRR 0.679 hit@10 0.867 (45 all-labelled), ident MRR 0.457; thresholds 0.807 / 0.885 / 0.609. Owner question 6 default taken: rows stay, owner decides.
 - dup:find queries: quote identifier, debounce, parse duration, retry backoff plausible top-10. copy clipboard: top hits are UI test helpers, production copy helpers weaker.
+- Spot check agent a5704eb1dc873b1f4 (8 codegraph calls): 35 of 40 ok, below the 36 bar. Failures, one per kind: wrong-verb useDocumentSearchMatches, agentcfg rules; inaccurate-behavior ops.spec setUp~2; wrong-object review_working promote; restates-name configsync statusLocked. No kind reaches 3, so no follow-up phase; owner decides. Detail: `testdata/spend/spotcheck.json`.
