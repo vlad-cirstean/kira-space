@@ -1,0 +1,122 @@
+{
+  "case": "A19",
+  "arm": "map",
+  "parse": "first",
+  "planHash": "165769638deb",
+  "plan": "# Plan A19: held exec output wait helper\n\nTask: `feat(dbmcp): exec confirm, curl inputs and response review`. Focus: test helper blocking until approval queue shows held command output awaiting review; polls briefly, fails test after 10 s.\n\n## Findings (codegraph_explore + find.ts index + rg in p808-case-c)\n\n- `internal/testx/testx.go#WaitUntil`: shared condition-poll (5 ms tick, `t.Fatalf` on timeout). 328 callers. Repo's single polling helper for Go tests; no library needed.\n- `apps/kira-space/internal/flows/dbmcpflow/e2e_api_util_test.go#startHeldFromQueue`: already \"wait up to 10 s for oldest item with stage `response`, decode it, fetch held text via `pendingResponse`\". Returns `heldCall`. Same shape as the asked helper, minus kind check. `startHeld` (same file) is the api_request variant that also starts the call.\n- `approvals_helpers_test.go`: `list`, `items`, `pending` (10 s waits), `stageNow`, `decodeItem`. `decodeItem` sets `Stage = \"response\"` only for `KindDbResponse`, `KindAPIResponse`, `KindKubeResponse`.\n- `api_review_test.go#pendingResponse`: fetches held text through `DbMcp.PendingResponse` (broker `ResponseFor`), so it works for any response-stage request owned by the dbmcp broker.\n- `internal/approvals/queue.go`: kinds list has `KindExecRun` but no exec response kind. `rg exec.response|KindExecResponse` in `apps/kira-space/internal`: no hits. Exec response stage is new in this chapter.\n- `dbmcp/held.go#holdResult` is the server path raising a response-stage item; exec review will call it (feature work, not this helper).\n- `dbmcp/approval.go#newApprovalBrokerCaps` registers the broker as owner of db and exec kinds; new exec response kind must be registered there so `Answer` and `ResponseFor` reach it.\n- UI half (`tests/ui/studio/approvals-*-response.spec.ts`) is contract-mocked via `pushApprovals`/`liveItem`; no polling there, so no UI helper needed.\n- Existing per-test inline loops (`kube_review_test.go` sendOrHold) are not general; not reused.\n\n## Design\n\nDo not write a fresh poll loop. N8 flags a spec helper copied across spec files; a second copy of `startHeldFromQueue`'s body would be duplication.\n\n1. Prerequisite (owned by the feature's exec-review step, listed so helper compiles): `KindExecResponse = \"exec.response\"` in `internal/approvals/queue.go`, registered in `newApprovalBrokerCaps`, set as `Subject` when exec calls `holdResult`.\n2. Extend `decodeItem` (`approvals_helpers_test.go`): add `approvals.KindExecResponse` to the `KindDbResponse, KindAPIResponse` case so its stage reads `response`. Then `stageNow` and `startHeldFromQueue` see held exec output with no further change.\n3. New helper `heldExec(t *testing.T) heldCall` on `*fixture`, in `e2e_api_util_test.go` beside `startHeldFromQueue`:\n   - `h := f.startHeldFromQueue(t)` (10 s `testx.WaitUntil` on `stageNow == \"response\"`, decode, `pendingResponse`).\n   - Fail with `t.Fatalf(\"item kind = %s, want exec.response\", ...)` when `h.req.Item.Kind != approvals.KindExecResponse`, so a db/api response parked by a sibling never passes.\n   - Return `h`; caller sets `h.pending` from its own `callToolAsync(sess, \"exec\", ...)` channel, or use variant below.\n4. Optional overload only if 2+ exec tests need it: `startHeldExec(t, sess, args) heldCall` mirroring `startHeld` (calls `callToolAsync(sess, \"exec\", args)` then `heldExec`). Add only when a second caller exists.\n5. Callers: exec review tests in `exec_test.go` / `exec_cli_test.go` replace inline waits with `heldExec`, answer through existing `finish` (`answerItems` + `wait`).\n\nNo unit test for the helper (thin wrapper; working agreement). Verify via `go test ./apps/kira-space/internal/flows/dbmcpflow -run Exec`.\n\n## Reuse vs new\n\nReuse: `testx.WaitUntil` (via `startHeldFromQueue`), `startHeldFromQueue`, `stageNow`, `pending`, `decodeItem` (extended), `pendingResponse`, `heldCall`, `finish`, `callToolAsync`, `approvals.KindExecResponse` (added by feature).\nNew: `heldExec` (plus `startHeldExec` only on second caller).\n\n```reuse-decl\n{ \"reuse\": [\n    { \"symbol\": \"internal/testx/testx.go#WaitUntil\", \"for\": \"10 s condition poll that fails the test, reached through startHeldFromQueue\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/e2e_api_util_test.go#startHeldFromQueue\", \"for\": \"wait for oldest response-stage item and fetch its held text\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/e2e_api_util_test.go#heldCall\", \"for\": \"return type carrying item, held response and pending channel\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/e2e_api_util_test.go#finish\", \"for\": \"answer held exec output and read agent result\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#decodeItem\", \"for\": \"extended so exec.response decodes as stage response\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#stageNow\", \"for\": \"stage probe polled by startHeldFromQueue\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pending\", \"for\": \"decode oldest queue item\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/api_review_test.go#pendingResponse\", \"for\": \"fetch held command output by request id\" },\n    { \"symbol\": \"internal/approvals/queue.go#KindExecRun\", \"for\": \"sibling kind constant block where exec.response kind is added\" },\n    { \"symbol\": \"apps/kira-space/internal/dbmcp/approval.go#newApprovalBrokerCaps\", \"for\": \"register exec.response so Answer and ResponseFor reach the broker\" },\n    { \"symbol\": \"apps/kira-space/internal/dbmcp/held.go#holdResult\", \"for\": \"server path that parks the held exec output the helper waits for\" }\n  ],\n  \"new\": [\n    { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/e2e_api_util_test.go\", \"name\": \"heldExec\", \"purpose\": \"block until queue shows exec.response held output (10 s, via startHeldFromQueue), fail on other kind\" },\n    { \"file\": \"internal/approvals/queue.go\", \"name\": \"KindExecResponse\", \"purpose\": \"exec.response kind for the held command output item (feature prerequisite)\" }\n  ] }\n```\n",
+  "reuse": [
+    {
+      "symbol": "internal/testx/testx.go#WaitUntil",
+      "for": "10 s condition poll that fails the test, reached through startHeldFromQueue"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_api_util_test.go#startHeldFromQueue",
+      "for": "wait for oldest response-stage item and fetch its held text"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_api_util_test.go#heldCall",
+      "for": "return type carrying item, held response and pending channel"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_api_util_test.go#finish",
+      "for": "answer held exec output and read agent result"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#decodeItem",
+      "for": "extended so exec.response decodes as stage response"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#stageNow",
+      "for": "stage probe polled by startHeldFromQueue"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pending",
+      "for": "decode oldest queue item"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/api_review_test.go#pendingResponse",
+      "for": "fetch held command output by request id"
+    },
+    {
+      "symbol": "internal/approvals/queue.go#KindExecRun",
+      "for": "sibling kind constant block where exec.response kind is added"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/approval.go#newApprovalBrokerCaps",
+      "for": "register exec.response so Answer and ResponseFor reach the broker"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/held.go#holdResult",
+      "for": "server path that parks the held exec output the helper waits for"
+    }
+  ],
+  "new": [
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/e2e_api_util_test.go",
+      "name": "heldExec",
+      "purpose": "block until queue shows exec.response held output (10 s, via startHeldFromQueue), fail on other kind"
+    },
+    {
+      "file": "internal/approvals/queue.go",
+      "name": "KindExecResponse",
+      "purpose": "exec.response kind for the held command output item (feature prerequisite)"
+    }
+  ],
+  "hits": [
+    "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pending@65"
+  ],
+  "seen": [
+    "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#items@54"
+  ],
+  "decoyReused": [],
+  "hallucinated": [],
+  "judged": [
+    {
+      "symbol": "internal/testx/testx.go#WaitUntil",
+      "for": "10 s condition poll that fails the test, reached through startHeldFromQueue"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_api_util_test.go#startHeldFromQueue",
+      "for": "wait for oldest response-stage item and fetch its held text"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_api_util_test.go#heldCall",
+      "for": "return type carrying item, held response and pending channel"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_api_util_test.go#finish",
+      "for": "answer held exec output and read agent result"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#decodeItem",
+      "for": "extended so exec.response decodes as stage response"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#stageNow",
+      "for": "stage probe polled by startHeldFromQueue"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/api_review_test.go#pendingResponse",
+      "for": "fetch held command output by request id"
+    },
+    {
+      "symbol": "internal/approvals/queue.go#KindExecRun",
+      "for": "sibling kind constant block where exec.response kind is added"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/approval.go#newApprovalBrokerCaps",
+      "for": "register exec.response so Answer and ResponseFor reach the broker"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/held.go#holdResult",
+      "for": "server path that parks the held exec output the helper waits for"
+    }
+  ],
+  "usage": {
+    "fresh": 88403,
+    "total": 1404056,
+    "steps": 17,
+    "seconds": 82,
+    "findCalls": 2
+  }
+}
