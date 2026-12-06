@@ -4,8 +4,8 @@
 #f audit-sample.ts 24b8a69cc655
 #f calibrate.ts b98c1efd07db
 #f candidates.ts 2f7c811a4446
-#f capindex.ts 570dec8c9428
-#f cards.ts 829a6633aeba
+#f capindex.ts 4d7c865bc9f9
+#f cards.ts 975a664d1d1f
 #f catalog.ts 7b4c2270ca0b
 #f config.ts 47c1cc01934b
 #f dquery.ts 96ac5c0836bb
@@ -14,13 +14,12 @@
 #f files.ts 20462e62bce4
 #f find.ts e2fa46eebb3d
 #f flows.spec.ts 1b8d33af2df5
-#f flows.ts 2ee68facb6bc
+#f flows.ts 1d488c68c4ba
 #f followups.spec.ts 26d0be06dc62
 #f followups.ts 332f795cc91f
 #f fscore.ts 1d20207f5d99
 #f gate.spec.ts 004f83aa9a9e
 #f gate.ts bebcb917eb70
-#f ledger.ts 85c0a93f595b
 -	rank	adjsample.ts:21	s	faab8845fa3c	rank(id: string)
 select.record.adjudication-sample	main	adjsample.ts:23	F	59a8286487b9	Picks ranked ledger candidates per stratum, skipping gate clusters, and writes the sample JSON
 -	entry	audit-sample.spec.ts:18	s	709caedcacdd	entry(path: string, lang: string, klass: string)
@@ -111,16 +110,18 @@ truncate.record.index-byte-cap	trimToCap	capindex.ts:447	F	424710077b04	Drops sh
 -	size	capindex.ts:448	s	9a3df64fb6cf	size()
 patch.record.carry-label	carryLabel	capindex.ts:464	F	868db84613cb	Copies a record's final label onto a stub row when valid and the body hash still matches
 build.record.capability-index	buildIndex	capindex.ts:502	f	47301f35eb9a	Scans a tree into stub rows per unit, carries inventory labels, trims to cap and reports counts
--	flowStale	capindex.ts:565	d	09a2fd91b405	flowStale(index: Index, tree: string): string[]; Flow problems of a fresh-by-blob index: rows, hashes and the flows the
+-	flowStale	capindex.ts:565	d	c377b36923fe	flowStale(index: Index, tree: string): string[]; Flow problems of a fresh-by-blob index: rows, hashes and the flows the
 validate.file.index-freshness	check	capindex.ts:583	f	1541adf33994	Checks index syntax, labels and blob freshness against the tree; warn mode exits clean
 measure.file.index-stats	stats	capindex.ts:626	f	35b2687e09c0	Prints row, file and dir-file counts, rows per source kind and largest file size
 patch.record.apply-proposals	applyProposals	capindex.ts:665	F	aef6a393608e	Relabels index rows from proposed.jsonl via vocabulary rules, keeping unaccepted proposals
 write.file.capabilities-tsv	capabilities	capindex.ts:699	F	20266c13f914	Keeps manual rows and regenerates one auto row per verb.object in capabilities.tsv
 hash.directory.index-files	indexSha	capindex.ts:727	f	1fcdd1d512fb	SHA-1 over index file names and contents, for content-keyed caches
 dispatch.command-line.capindex-cli	main	capindex.ts:738	f	2d7caf33a775	Parses flags and runs index check, init, stats, proposal apply or capabilities regeneration
-format.record.card-text	cardText	cards.ts:35	F	cbf1775d86ba	Renders a unit card: location, signature, doc, body head, callees and body hash
--	renderCards	cards.ts:69	s	fe93b8309df2	renderCards(units: readonly CardUnit[], src: CardSource): string
-resolve.record.row-key-units	resolveKeys	cards.ts:73	F	bc3933e4e4d4	Maps index row keys to the n-th same-named unit of each file as on disk now
+-	headOf	cards.ts:41	s	facdb9a6ee07	headOf(u: CardUnit, src: CardSource, bodyLines: number): Head
+format.record.card-text	cardText	cards.ts:57	f	cbf1775d86ba	Renders a unit card: location, signature, doc, body head, callees and body hash
+-	flowCardText	cards.ts:98	d	127540bda9bd	flowCardText(n: number, u: FlowCardUnit, src: CardSource): string; `#n flow path:line-end kind entry`, signature, doc, e
+-	renderCards	cards.ts:115	s	d9b9a3b10260	renderCards(units: readonly (CardUnit | FlowCardUnit)[], src: CardSource): string
+resolve.record.row-key-units	resolveKeys	cards.ts:121	F	bc3933e4e4d4	Maps index row keys to the n-th same-named unit of each file as on disk now
 -	normalizeRepoUrl	catalog.ts:31	d	72cae657e4f6	normalizeRepoUrl(remote: string): string; `git@host:o/r.git`, `ssh://git@host/o/r` and credentialed https URLs, as a pla
 -	fileLink	catalog.ts:39	s	28ceed5666d9	fileLink(repoUrl: string, base: string, file: string, line: number, end: number)
 -	readSignalFile	catalog.ts:43	s	467dc1c00c2c	readSignalFile(name: string): SignalRecord[]
@@ -225,7 +226,7 @@ dispatch.command-line.find-cli	main	find.ts:623	f	85c9d99277bb	Parses flags and 
 -	parseFlowLine	flows.ts:240	s	027d644db7ce	parseFlowLine(raw: string, at: string, dirPath: string, problems: string[]): Flow | null
 -	readFlows	flows.ts:268	d	3d89bd7db01b	readFlows(dir: string): { flows: Flow[]; problems: string[]; bytes: number }; Reads `flows/`; syntax, sort and size prob
 -	flowProblems	flows.ts:299	d	fe862859051a	flowProblems(index: Index): string[]; Flows whose entry or members are no row of the same directory, or whose hash is st
--	diffFlows	flows.ts:328	d	977db0589e26	diffFlows(stored: readonly Flow[], built: readonly Flow[]): FlowDiff; Stored flows against the flows of the current rows
+-	compareFlows	flows.ts:328	d	e830db5a6670	compareFlows(stored: readonly Flow[], built: readonly Flow[]): FlowChanges; Stored flows against the flows of the curren
 -	carryFlows	flows.ts:352	d	abca1d93e088	carryFlows( old: readonly Flow[], built: readonly Flow[], keyMap: ReadonlyMap<string, string>, ): { flows: Flow[]; repor
 -	composeFlowText	flows.ts:390	d	1598cd278610	composeFlowText(f: Flow, rowOf: (key: string) => Row | undefined): FlowText | null; Search text of a flow; null when the
 -	indexTexts	flows.ts:410	d	77cbb3ea9f29	indexTexts(index: Index): string[]; Texts embedded for `dup:find`: symbol rows; a flow's vector is the mean of its rows'
@@ -280,5 +281,3 @@ read.record.clone-signals	signalInstances	gate.ts:198	F	b8f7ee38518f	Reads jscpd
 format.markdown.gate-report	render	gate.ts:239	F	a818f7620da3	Renders the gate decision report with numbers and a confirmed-cluster table
 build.record.gate-report	reportMode	gate.ts:287	F	2406ebf1d851	Computes gate numbers from candidates, ledger and signals, decides, writes gate.json and report
 -	density	gate.ts:323	s	2d3ddf35f5bc	density(keep: (file: string) => boolean): PassNumbers
-dispatch.command-line.gate-cli	main	gate.ts:383	F	740f6b91a44d	Parses flags and runs gate scope or report mode; usage error otherwise
-measure.number.ledger-priority	priorityOf	ledger.ts:48	F	2a2202b05f43	Priority from net LOC, confidence and risk factor for ranked decisions; 0 otherwise

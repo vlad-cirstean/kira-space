@@ -15,14 +15,15 @@
 -	signalDrafts	candidates.ts:206	c	50b349079203	-	membersOf attachShare resolveMember
 -	uiauditDrafts	candidates.ts:316	c	a4bb950f058e	-	membersOf resolveMember
 -	buildIndex	capindex.ts:502	c	9785c2da35fc	-	fileLines readLines pairRecords stubRow carryLabel trimToCap flows.ts#buildFlows flows.ts#loadGraph
--	check	capindex.ts:583	c	95f078678c00	-	dirFileNames labelProblems flows.ts#flowProblems compareBlobs flowStale flows.ts#hashed flows.ts#buildFlows flows.ts#diffFlows
--	flowStale	capindex.ts:565	c	be7508232ef4	-	flows.ts#buildFlows flows.ts#diffFlows flows.ts#loadGraph flows.ts#grow flows.ts#wrapped flows.ts#hashOf flows.ts#hashed flows.ts#nameOfKey
+-	check	capindex.ts:583	c	e148920332c5	-	dirFileNames labelProblems flows.ts#flowProblems compareBlobs flowStale flows.ts#hashed flows.ts#buildFlows flows.ts#compareFlows
+-	flowStale	capindex.ts:565	c	36490854d385	-	flows.ts#buildFlows flows.ts#compareFlows flows.ts#loadGraph flows.ts#grow flows.ts#wrapped flows.ts#hashOf flows.ts#hashed flows.ts#nameOfKey
 -	indexSha	capindex.ts:727	c	a8d83c022895	-	dirFileNames flows.ts#flowFileNames
 -	main	capindex.ts:738	c	2ea2f80b887c	-	check stats applyProposals capabilities reduce.ts#readRecordsDir buildIndex dirFileNames labelProblems
 -	parsePart	capindex.ts:237	c	01e597fa018d	-	parseFileLine parseRowLine
 -	readIndex	capindex.ts:262	c	c1b27f7ec5c9	-	dirFileNames parsePart flows.ts#readFlows parseFileLine parseRowLine flows.ts#flowFileNames flows.ts#parseFlowLine flows.ts#refKey
 -	serialize	capindex.ts:106	c	b73d7fc0f4c2	-	baseOf flush size slugOf flows.ts#serializeFlows flows.ts#flowLine flows.ts#nameRef
 -	unitInfos	capindex.ts:358	c	b18f2b5853ab	-	stale.ts#keyUnits firstSentence stripDoc
+-	renderCards	cards.ts:115	c	aa186190eb1f	-	cardText flowCardText headOf capindex.ts#baseOf
 -	deadSection	catalog.ts:102	c	6b5a2bb7e9c5	-	readSignalFile owner
 -	main	catalog.ts:131	c	3d757ee71282	-	optional normalizeRepoUrl capabilitySection labelOf loadCanons familySection deadSection readSignalFile
 -	derive	dquery.ts:49	c	765f0651420d	-	parseId single
@@ -58,16 +59,18 @@
 -	atomicUnits	manifest.ts:52	c	773f4aada9dc	-	config.ts#areaOf config.ts#areaOfDir
 -	buildManifest	manifest.ts:143	c	670a3e65bb33	-	buildSlices atomicUnits cutSlices assignStreams config.ts#areaOf config.ts#areaOfDir close
 -	main	manifest.ts:230	c	753ba7fb34d1	-	config.ts#treeFiles coverageProblems summary inventoryExists buildManifest note buildSlices atomicUnits
--	auditTranscript	mapper.ts:746	c	a9005bc4e09f	-	usage.ts#toolCalls usage.ts#touchedText usage.ts#toolUsesById
--	ingestTune	mapper.ts:892	c	6b1560cf9410	-	applyTune capindex.ts#applyProposals
--	ingest	mapper.ts:911	c	bd3b390d20bc	-	usage.ts#sumUsage checkCompact tuneProblems auditTranscript discard ingestRef ingestRows ingestTune
--	main	mapper.ts:994	c	871c05bfbe56	-	plan planClose addExtra next list sample status check
--	next	mapper.ts:574	c	4fe39cb579fe	-	readBudget sumFresh pendingUnits projectedCost renderTune renderCardUnit lines~2 cards.ts#renderCards
--	planClose	mapper.ts:408	c	3d41c1bf4cd6	-	baseRows stale.ts#changedRanges changedIn byDesc readBudget stale.ts#collapse
--	plan	mapper.ts:307	c	b23ef5b3f24c	-	unfinished prefilter groupByDir mergePlan fanInOf dropReason dirOfKey mapNumber
--	prefilter	mapper.ts:230	c	11937bc8314b	-	fanInOf dropReason
--	sourceOf	mapper.ts:179	c	384e6074769a	-	lines capindex.ts#readLines capindex.ts#fileLines
--	status	mapper.ts:969	c	9be58281f19a	-	readBudget sumFresh pendingUnits
+-	auditTranscript	mapper.ts:917	c	a9005bc4e09f	-	usage.ts#toolCalls usage.ts#touchedText usage.ts#toolUsesById
+-	ingestTune	mapper.ts:1073	c	6b1560cf9410	-	applyTune capindex.ts#applyProposals
+-	ingest	mapper.ts:1092	c	bd3b390d20bc	-	usage.ts#sumUsage checkCompact tuneProblems auditTranscript discard ingestRef ingestRows ingestTune
+-	main	mapper.ts:1181	c	5bb6faa878cf	-	plan planFlows planClose addExtra next list sample status
+-	next	mapper.ts:743	c	44a05c9552a6	-	readBudget sumFresh pendingUnits projectedCost renderTune renderCardUnit lines~2 cards.ts#renderCards
+-	planClose	mapper.ts:512	c	a52361aafa8d	-	baseRows stale.ts#changedRanges changedIn byDesc readBudget closeFlows stale.ts#collapse
+-	planFlows	mapper.ts:344	c	c0e7167aa93a	-	rendered unfinished rankFlows groupByDir mergePlan dirOfKey unitNumber
+-	plan	mapper.ts:373	c	95f4159c8a2a	-	unfinished prefilter groupByDir mergePlan fanInOf dropReason dirOfKey unitNumber
+-	prefilter	mapper.ts:244	c	11937bc8314b	-	fanInOf dropReason
+-	renderCardUnit	mapper.ts:663	c	3d9f8b469658	-	lines~2 cards.ts#renderCards resolveUnitCards cards.ts#cardText cards.ts#flowCardText bareKey isFlowCard cards.ts#headOf
+-	sourceOf	mapper.ts:193	c	384e6074769a	-	lines capindex.ts#readLines capindex.ts#fileLines
+-	status	mapper.ts:1150	c	9be58281f19a	-	readBudget sumFresh pendingUnits
 -	main	maprefresh.ts:391	c	4d1b74309178	-	setFlow setLabel refresh setProblem syncedDb unitsOf capindex.ts#compareBlobs stale.ts#pairMoves
 -	refreshIndex	maprefresh.ts:119	c	1880059e0ae9	-	stale.ts#pairMoves capindex.ts#isAi matchInFile carried capindex.ts#lower capindex.ts#stubRow bySymbol free
 -	refresh	maprefresh.ts:259	c	27fd9336111b	-	capindex.ts#compareBlobs syncedDb stale.ts#pairMoves unitsOf refreshIndex flows.ts#carryFlows flows.ts#buildFlows flows.ts#loadGraph

@@ -1,4 +1,5 @@
 # dir scripts/dedup
+#f retrieval.ts 1ef5747935d2
 #f schema.ts aa416cce7ab5
 #f shards.spec.ts eb540ad34c39
 #f shards.ts b1224ba6935e
@@ -15,6 +16,16 @@
 #f vectors.ts db61835719fc
 #f words.spec.ts 36ff74c6af43
 #f words.ts 2679c49653db
+-	stubCondition	retrieval.ts:423	d	9f7bf04060d7	stubCondition(index: Index, pairs: readonly Pair[]): Index; The index with the entry row of each pair's B reset to a stu
+-	hit	retrieval.ts:428	s	49c4f9bbf4f0	hit(k: string)
+-	fresh	retrieval.ts:430	s	abac5a37c51f	fresh(r: IndexRow): string
+-	pairQueries	retrieval.ts:460	d	44fe815c2c77	pairQueries(index: Index, p: Pair): Record<Metric, string>; Texts of each pair's four metrics: the plain query twice, A'
+-	words	retrieval.ts:463	s	3f1a614a021c	words(r: IndexRow | undefined)
+-	rowOf	retrieval.ts:467	s	cc7fa54918b9	rowOf(k: string)
+-	rankOf	retrieval.ts:483	d	19797b6db1e8	rankOf(finder: ReturnType<typeof createFinder>, text: string, target: string): number; 1-based rank of the first row tha
+-	scoreFlows	retrieval.ts:490	d	3fc7de163114	scoreFlows(dir: string): number; Scores the split-implementation pairs on flows, labelled and stub, against the fixed ba
+dispatch.command-line.retrieval-cli	main	retrieval.ts:530	f	6ce192818d90	Parses flags and runs embed smoke, arm scoring with layer pick, or find scoring
+load.config.vocabulary	loadVocabulary	schema.ts:109	F	b9d92922f8eb	Reads the label vocabulary JSON
 build.set.vocabulary-terms	termSets	schema.ts:114	F	dceb6423dd92	Builds verb and object sets from base lists plus accepted terms up to a version
 parse.string.label	parseLabel	schema.ts:130	F	e09ff1a848fa	Splits verb.object.variant into parts, checking kebab case and optional plus marks; null if bad
 format.string.record-contract	schemaSummary	schema.ts:143	F	5fd38c62b7e8	Returns the record contract text with field caps and kinds for prompts
