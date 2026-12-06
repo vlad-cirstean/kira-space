@@ -1,0 +1,497 @@
+[
+ {
+  "entry": "J2-01",
+  "fit": "fit",
+  "why": "IPC holds every channel the scenario mocks or logs: connectionsList, connectionsUpdateCredentials, connectionsDuplicate, connectionsConnect/Disconnect, connectionsStates (tests/ui/support/ipcChannels.ts:419-430) and connectionState push 'kira:connection:state' (ipcChannels.ts:570)."
+ },
+ {
+  "entry": "J2-02",
+  "fit": "fit",
+  "why": "callToolAsync runs sess.CallTool(name,args) on a goroutine and returns a buffered chan (dbmcpflow/scripts_test.go:64-71), so a run_query that blocks on approval can stay pending while the test reads the queue; generic over tool name, not tied to JS scripts."
+ },
+ {
+  "entry": "J2-03",
+  "fit": "fit",
+  "why": "startPostgres calls flowharness.RequireDocker first (dbflow/postgres_test.go:21); RequireDocker pings the engine and skips/fails cleanly (flowharness/docker.go:88-117). Used indirectly as the plan says."
+ },
+ {
+  "entry": "J2-04",
+  "fit": "fit",
+  "why": "flowharness.Complete skips unless the complete suite is on (flowharness/shared.go:19); the existing real-Postgres credential test gates the same way (dbflow/postgres_test.go:70)."
+ },
+ {
+  "entry": "J2-05",
+  "fit": "fit",
+  "why": "ptr[T] returns &v (dbflow/helpers_test.go:23); ConnectionsCredentialsArgs takes *string Username/Password (bridge/connections.go:27-31)."
+ },
+ {
+  "entry": "J2-06",
+  "fit": "fit",
+  "why": "setReviewed patches mask_review.columns into the connection file and waits for the review service (dbmcpflow/maskreview_test.go:49-55); the test treats a present mask_review key as review on (maskreview_test.go:111-113 'without a mask_review key')."
+ },
+ {
+  "entry": "J2-07",
+  "fit": "fit",
+  "why": "maskRuleFor is the TS rule match; it still requires table '*' or equal table (packages/shared/domain/maskReview.ts:43-53), mirroring Go Covered (maskreview/diff.go:35-36). Dropping the table clause gives the name-only match the fix needs."
+ },
+ {
+  "entry": "J2-08",
+  "fit": "fit",
+  "why": "mask.Set keys Rules by lowercased column name alone, ignoring table_name (internal/mask/mask.go:478-483), and RuleFor looks up by name only (mask.go:510-516): the name-only reference review should mirror."
+ },
+ {
+  "entry": "J2-09",
+  "fit": "fit",
+  "why": "bridge UpdateCredentials takes id plus *Username/*Password and delegates to the service (bridge/connections.go:27-40); service seals a non-empty password under the secret the file names and reconnects a live connection (connections/service.go:443-464). Rotating then restoring the copy's password works through it."
+ },
+ {
+  "entry": "J2-10",
+  "fit": "fit",
+  "why": "consoleLog collects every console message and pageerror text into an array (tests/ui/studio/connection-paste-credentials.spec.ts:70-75); asserting no entry contains the password is its existing use. Module-local, so reuse means adding the UI half to that spec."
+ },
+ {
+  "entry": "J2-11",
+  "fit": "fit",
+  "why": "reviewStateOf returns 'masked' when maskRuleFor matches, else reviewed/pending (packages/shared/domain/maskReview.ts:56-63); left unchanged it follows the name-only maskRuleFor, so the UI row state flips with the fix."
+ },
+ {
+  "entry": "J2-12",
+  "fit": "fit",
+  "why": "contract = createContract(tests/contract) (tests/ui/support/contract.ts:5); createContract returns contract(scenario,key) reading <scenario>.json written by the Go flow test (packages/workbench/src/testing/ui/contract.ts:58-73)."
+ },
+ {
+  "entry": "J2-13",
+  "fit": "fit",
+  "why": "flowharness.New(t) boots a full wired app (doc example flowharness/harness.go:13; App struct with W, Events at harness.go:229-241); TestPostgresUpdateCredentials boots it the same way (dbflow/postgres_test.go:72)."
+ },
+ {
+  "entry": "J2-14",
+  "fit": "fit",
+  "why": "refreshColumns invalidates the tree for the connection, a background check that bypasses the metadata cache, then waits for MaskReview (dbmcpflow/maskreview_test.go:57-64)."
+ },
+ {
+  "entry": "J2-15",
+  "fit": "fit",
+  "why": "PendingCount returns len(entry.eval.Pending) for the connection, 0 when none cached (maskreview/service.go:311-318); reachable as f.app.W.Deps.MaskReview (maskreview_test.go:54)."
+ },
+ {
+  "entry": "J2-16",
+  "fit": "fit",
+  "why": "createConn calls app.W.Connections.Create(in) and fatals on error, returning the ConnectionSummary (dbflow/helpers_test.go:53-60); takes the connections.Input startPostgres returns (postgres_test.go:19)."
+ },
+ {
+  "entry": "J2-17",
+  "fit": "fit",
+  "why": "conn(id,name,kind,mode,sortOrder) spreads BASE into a ConnectionSummary (connection-paste-credentials.spec.ts:49-57); building original and copy summaries is that shape. Module-local to the spec."
+ },
+ {
+  "entry": "J2-18",
+  "fit": "fit",
+  "why": "UpdateCredentials seals the password under SecretName(rec.File.Password) via PutSecret (connections/service.go:445,453); Duplicate rewrites the copy's password ref to <copyStem>.password (connfiles/loader.go:630,639), so the copy's own name is used. Password-only change on a live connection calls reconnect (service.go:462-463), which runs on a goroutine (service.go:415-423)."
+ },
+ {
+  "entry": "J2-19",
+  "fit": "fit",
+  "why": "bridge Disconnect(id) drops the live connection and returns its state (bridge/connections.go:110-115); a following Connect re-reads the stored secret, proving the original's secret is untouched."
+ },
+ {
+  "entry": "J2-20",
+  "fit": "fit",
+  "why": "TestEvaluate holds the table-scoped case 'rule table must match the column's table' expecting app.audit.log.note pending (maskreview/diff_test.go:38); flipping it to name-only coverage is the test change the fix needs."
+ },
+ {
+  "entry": "J2-21",
+  "fit": "fit",
+  "why": "Same method: seals the copy's password under the ref in the copy's own file (connections/service.go:445-455) and reconnects a live copy asynchronously (service.go:462-464, 415-423)."
+ },
+ {
+  "entry": "J2-22",
+  "fit": "fit",
+  "why": "keptPayload carries statement/params/placeholders/kept with JSON tags (dbmcpflow/kept_params_test.go:24-35) matching queryPayload's (dbmcp/approval_item.go:63,76-78); embedding it in a select payload struct flattens those keys. decodeKept is unmarshal-or-fatal on it.Payload (kept_params_test.go:39-46)."
+ },
+ {
+  "entry": "J2-23",
+  "fit": "fit",
+  "why": "startPostgres runs a testcontainers postgres, registers cleanup, and returns a fields-mode connections.Input with host, mapped port, db, user and Password 'flowpass' (dbflow/postgres_test.go:19-45)."
+ },
+ {
+  "entry": "J2-24",
+  "fit": "fit",
+  "why": "waitFor is a package-level const 5*time.Second in package dbflow (dbflow/connfiles_test.go:24-27), visible to a new dbflow test; already used as the async wait bound (connfiles_test.go:111)."
+ },
+ {
+  "entry": "J2-25",
+  "fit": "fit",
+  "why": "Event.Decode marshals e.Data and unmarshals into out, fataling on error (internal/flowtest/events.go:23-32); usable on a ConnectionState event inside a predicate."
+ },
+ {
+  "entry": "J2-26",
+  "fit": "fit",
+  "why": "flowharness.New(t) returns *App with W (wired bridge services) and Events (flowharness/harness.go:13, 229-241)."
+ },
+ {
+  "entry": "J2-27",
+  "fit": "fit",
+  "why": "CREDENTIAL_CALLS lists UpdateCredentials, Disconnect and Connect channels (connection-paste-credentials.spec.ts:64-68), the filter the existing spec uses to show the renderer sends only UpdateCredentials and leaves the reconnect to the backend (spec.ts:105). Module-local."
+ },
+ {
+  "entry": "J2-28",
+  "fit": "fit",
+  "why": "execSQL opens the fixture SQLite file and execs each statement, fataling on error (dbmcpflow/maskreview_test.go:35-47): creates and fills a table out of band."
+ },
+ {
+  "entry": "J2-29",
+  "fit": "fit",
+  "why": "emitWailsEvent(page, name, data) dispatches a Wails event into the page (packages/workbench/src/testing/ui/mockRuntime.ts:376; re-exported tests/ui/support/mockRuntime.ts:1033); with IPC.connectionState it pushes state changes."
+ },
+ {
+  "entry": "J2-30",
+  "fit": "fit",
+  "why": "maskColumn upserts a redact rule with TableName 'notes' for the given column (dbmcpflow/mcp_test.go:369-375): a table-scoped rule."
+ },
+ {
+  "entry": "J2-31",
+  "fit": "fit",
+  "why": "connectionRow returns tree rows of kind connection, filtered by name (tests/ui/studio/support/tree.ts:177-180); the row carries data-status for connections and holds a .status-dot with data-status (frontend/src/studio/project/TreeRow.vue:152,192-195)."
+ },
+ {
+  "entry": "J2-32",
+  "fit": "fit",
+  "why": "keptColumns withholds a result column only when mk.withheld[lower] (dbmcp/render.go:971-986); withheld comes from Evaluation.Names (maskreview/service.go:96-97, diff.go:72), so once Covered matches by name, masked names leave Names and stop being withheld without changing this function."
+ },
+ {
+  "entry": "J2-33",
+  "fit": "fit",
+  "why": "Set.RuleFor looks up the lowercased column alone (internal/mask/mask.go:510-516); Rules map documented as name-only across tables (mask.go:478-483)."
+ },
+ {
+  "entry": "J2-34",
+  "fit": "fit",
+  "why": "paste fills [data-testid=paste-credentials-input] with text (connection-paste-credentials.spec.ts:77-79). Module-local."
+ },
+ {
+  "entry": "J2-35",
+  "fit": "fit",
+  "why": "App.ContractEvent stores ev.Data under 'event:<channel>' and App.Contract stores any value under a key in tests/contract/<scenario>.json, with temp dirs replaced (flowharness/contract.go:24-33, 36-45)."
+ },
+ {
+  "entry": "J2-36",
+  "fit": "fit",
+  "why": "startPostgres returns the fields-mode Input with Password ptr('flowpass') for a live container (dbflow/postgres_test.go:19-45)."
+ },
+ {
+  "entry": "J2-37",
+  "fit": "fit",
+  "why": "flowharness.Omit re-exports flowtest.Omit (flowharness/contract.go:17), which drops the named key at any depth (internal/flowtest/contract.go:66-75); existing test omits caps the same way (postgres_test.go:89)."
+ },
+ {
+  "entry": "J2-38",
+  "fit": "fit",
+  "why": "Duplicate and Disconnect both take ConnectionsIDArgs{ID} (bridge/connections.go:43-52, 110-115)."
+ },
+ {
+  "entry": "J2-39",
+  "fit": "fit",
+  "why": "approvals.Item carries Kind (internal/approvals/queue.go:34) and Payload json.RawMessage (queue.go:45), the raw payload a decoder unmarshals; items come from List oldest first (queue.go:136-140)."
+ },
+ {
+  "entry": "J2-40",
+  "fit": "fit",
+  "why": "Covered is the Go rule match and still requires TableName '*' or the column's table (maskreview/diff.go:33-41); removing the table clause yields the name-only match in every table the fix names."
+ },
+ {
+  "entry": "J2-41",
+  "fit": "fit",
+  "why": "listing() reads contract 'dbmcp-mask-review' key 'MaskRulesService.ReviewColumns' (tests/ui/studio/connection-mask-review.spec.ts:20-21), so a regenerated Go contract flows into the UI half."
+ },
+ {
+  "entry": "J2-42",
+  "fit": "fit",
+  "why": "Events.Mark returns len(list) as a cursor (internal/flowtest/events.go:65-69); WaitAfter/Since read from it (events.go:72-82, 92)."
+ },
+ {
+  "entry": "J2-43",
+  "fit": "fit",
+  "why": "App.Contract writes got under key into tests/contract/<scenario>.json under KIRA_CONTRACT=write (flowharness/contract.go:21-27; flowtest/contract.go:113-121); existing test already records into 'paste-credentials' (postgres_test.go:88)."
+ },
+ {
+  "entry": "J2-44",
+  "fit": "fit",
+  "why": "WaitAfter blocks until an event on channel at or after mark satisfies pred, fataling on timeout (internal/flowtest/events.go:91-111)."
+ },
+ {
+  "entry": "J2-45",
+  "fit": "fit",
+  "why": "ptr[T] (dbflow/helpers_test.go:23) gives the *string Password ConnectionsCredentialsArgs takes (bridge/connections.go:30)."
+ },
+ {
+  "entry": "J2-46",
+  "fit": "fit",
+  "why": "queryPayload's tags are statement, mode, detected, select, keeps (dbmcp/approval_item.go:63,66-67,80-81), filled for db.query items at approval_item.go:239-245."
+ },
+ {
+  "entry": "J2-47",
+  "fit": "fit",
+  "why": "withMode returns connectionId, sql, path '' and mode (dbmcpflow/mode_test.go:46-48), the run_query base a select arg is added to."
+ },
+ {
+  "entry": "J2-48",
+  "fit": "fit",
+  "why": "bridge Duplicate(ConnectionsIDArgs) returns the copy's ConnectionSummary (bridge/connections.go:47-52), via service.Duplicate (connections/service.go:357-367) and loader.Duplicate which gives the copy its own secrets (connfiles/loader.go:594-616)."
+ },
+ {
+  "entry": "J2-49",
+  "fit": "fit",
+  "why": "testx.WaitUntil polls cond every 5ms until timeout, then fatals (internal/testx/testx.go:18-30); with Connections.States (bridge/connections.go:119-121) it polls for the copy's error status."
+ },
+ {
+  "entry": "J2-50",
+  "fit": "fit",
+  "why": "States returns every in-memory ConnectionState sorted by id (bridge/connections.go:117-121), so the original's status is readable."
+ },
+ {
+  "entry": "J2-51",
+  "fit": "fit",
+  "why": "maskRuleFor still requires table '*' or match (packages/shared/domain/maskReview.ts:49-51); same name-only edit as Covered (maskreview/diff.go:35-36)."
+ },
+ {
+  "entry": "J2-52",
+  "fit": "fit",
+  "why": "decodeScriptPayload is the unmarshal-or-fatal decoder of it.Payload into a JS-script struct (dbmcpflow/query_script_test.go:64-71); the same shape over a select struct replaces it once JS scripts go."
+ },
+ {
+  "entry": "J2-53",
+  "fit": "fit",
+  "why": "pending waits up to 10s for the oldest queue item and returns decodeItem, with Item and RequestID trimmed from '<kind>:<ref>' (dbmcpflow/approvals_helpers_test.go:65-77, 14-41)."
+ },
+ {
+  "entry": "J2-54",
+  "fit": "fit",
+  "why": "TestDbMcpColumnReview drives review on/off and select * over notes via resultColumns/columnReview (dbmcpflow/maskreview_test.go:106-128); adding a second table with the masked column name extends that journey."
+ },
+ {
+  "entry": "J2-55",
+  "fit": "fit",
+  "why": "decodeResult[T] is a generic unmarshal-or-fatal helper (dbmcpflow/scripts_test.go:73-83); as a model for a generic payload decoder it fits, though it reads CallToolResult text, not item Payload, so it is copied, not called."
+ },
+ {
+  "entry": "J2-56",
+  "fit": "fit",
+  "why": "execute runs statements on connID through app.W.Router.Execute and fatals on error (dbflow/helpers_test.go:71-80), proving the original's live session answers."
+ },
+ {
+  "entry": "J2-57",
+  "fit": "fit",
+  "why": "ReviewColumns returns maskreview.Listing from MaskReview.Check (bridge/maskreview.go:18-27); the UI reads that key from the contract (connection-mask-review.spec.ts:20-21)."
+ },
+ {
+  "entry": "J2-58",
+  "fit": "fit",
+  "why": "Item.Kind (internal/approvals/queue.go:34) and Item.Payload json.RawMessage (queue.go:45) are what the decoder reads."
+ },
+ {
+  "entry": "J2-59",
+  "fit": "unfit",
+  "why": "dbmcpflow/mcp_test.go:66 is inside newFixture: it creates the notes table, the connection and enables the DB MCP server (mcp_test.go:66-87). It asserts nothing about masked values; no leak check lives there."
+ },
+ {
+  "entry": "J2-60",
+  "fit": "fit",
+  "why": "ChannelConnectionState = 'kira:connection:state' (bridge/studio_events.go:19) is emitted on every state change (studio_events.go:60), and App.Events records emits (flowharness/harness.go:240; flowtest/events.go:35)."
+ },
+ {
+  "entry": "J2-61",
+  "fit": "fit",
+  "why": "approvals.KindDbQuery = 'db.query' (internal/approvals/queue.go:18) is the kind whose payload is queryPayload with select/keeps (dbmcp/approval_item.go:237-245)."
+ },
+ {
+  "entry": "J2-62",
+  "fit": "fit",
+  "why": "conn() builds a ConnectionSummary from BASE with id, name, kind, mode, sortOrder (connection-paste-credentials.spec.ts:49-57)."
+ },
+ {
+  "entry": "J2-63",
+  "fit": "fit",
+  "why": "execSQL execs arbitrary statements on the fixture file (dbmcpflow/maskreview_test.go:35-47): alter notes and create table other out of band."
+ },
+ {
+  "entry": "J2-64",
+  "fit": "fit",
+  "why": "execute runs a statement on the connection via Router.Execute (dbflow/helpers_test.go:71-80)."
+ },
+ {
+  "entry": "J2-65",
+  "fit": "fit",
+  "why": "queryPayload Select 'select' and Keeps 'keeps' tags (dbmcp/approval_item.go:80-81), set at approval_item.go:244."
+ },
+ {
+  "entry": "J2-66",
+  "fit": "fit",
+  "why": "States returns every connection's in-memory state (bridge/connections.go:117-121); the async reconnect lands in it (connections/service.go:413-423)."
+ },
+ {
+  "entry": "J2-67",
+  "fit": "fit",
+  "why": "consoleLog collects console and pageerror text (connection-paste-credentials.spec.ts:70-75)."
+ },
+ {
+  "entry": "J2-68",
+  "fit": "fit",
+  "why": "control(d: Draft) builds the mock answers including IPC.maskReviewColumns from listing() (connection-mask-review.spec.ts:32-53); an optional listing field is an additive extension."
+ },
+ {
+  "entry": "J2-69",
+  "fit": "fit",
+  "why": "answer(t, approve, requestID) finds the queue item whose id ends ':'+requestID and answers it, fataling when absent (dbmcpflow/approvals_helpers_test.go:104-113)."
+ },
+ {
+  "entry": "J2-70",
+  "fit": "fit",
+  "why": "TestPostgresUpdateCredentials gates Complete, starts Postgres, records into 'paste-credentials' with Mask('since','serverVersion') and Omit('caps') (dbflow/postgres_test.go:69-90)."
+ },
+ {
+  "entry": "J2-71",
+  "fit": "fit",
+  "why": "connect calls app.W.Connections.Connect and returns the ConnectionState, fataling on error (dbflow/helpers_test.go:62-69)."
+ },
+ {
+  "entry": "J2-72",
+  "fit": "fit",
+  "why": "ConnectionsCredentialsArgs{ID, Username *string, Password *string} (bridge/connections.go:27-31)."
+ },
+ {
+  "entry": "J2-73",
+  "fit": "fit",
+  "why": "refreshColumns forces a column check bypassing the metadata cache (dbmcpflow/maskreview_test.go:57-64), picking up a new table."
+ },
+ {
+  "entry": "J2-74",
+  "fit": "fit",
+  "why": "Covered's table clause (maskreview/diff.go:36) is the one to drop so a rule covers its column name in every table."
+ },
+ {
+  "entry": "J2-75",
+  "fit": "fit",
+  "why": "flowharness.Mask (flowharness/contract.go:16) replaces named keys with typed placeholders (internal/flowtest/contract.go:55-64); used for since/serverVersion at dbflow/postgres_test.go:89."
+ },
+ {
+  "entry": "J2-76",
+  "fit": "fit",
+  "why": "queryScriptArgs builds withMode args plus script/params (dbmcpflow/query_script_test.go:33-40); same shape for a select arg."
+ },
+ {
+  "entry": "J2-77",
+  "fit": "fit",
+  "why": "loader.Duplicate copies to a free <stem>-copy (connfiles/loader.go:597-616); duplicateAt copies the password secret to <stem>.password and rewrites the copy's ref (loader.go:619-640)."
+ },
+ {
+  "entry": "J2-78",
+  "fit": "fit",
+  "why": "bridge Duplicate(ConnectionsIDArgs) (bridge/connections.go:47-52), the IPC-bound method behind connectionsDuplicate."
+ },
+ {
+  "entry": "J2-79",
+  "fit": "fit",
+  "why": "connectionRow locates connection tree rows by name (tests/ui/studio/support/tree.ts:177-180); rows expose data-status and a .status-dot (TreeRow.vue:152,192-195)."
+ },
+ {
+  "entry": "J2-80",
+  "fit": "fit",
+  "why": "Replace(from,to) rewrites every occurrence inside string values (internal/flowtest/contract.go:45-53, 204-207), re-exported as flowharness.Replace (flowharness/contract.go:18) and appended after the defaults (contract.go:43); works for a host:port in error text."
+ },
+ {
+  "entry": "J2-81",
+  "fit": "fit",
+  "why": "setReviewed writes the reviewed column list into mask_review and waits (dbmcpflow/maskreview_test.go:49-55)."
+ },
+ {
+  "entry": "J2-82",
+  "fit": "fit",
+  "why": "resultColumns decodes run_query JSON into column names and withheldColumns (dbmcpflow/maskreview_test.go:66-79); the names list is what the membership check scans."
+ },
+ {
+  "entry": "J2-83",
+  "fit": "fit",
+  "why": "Evaluate adds a column to Names only when Covered is false (maskreview/diff.go:65-75), so it stays unchanged and Names drops masked names once Covered is name-only."
+ },
+ {
+  "entry": "J2-84",
+  "fit": "fit",
+  "why": "columnReview returns list_connections columnReview.on and withheld for the connection (dbmcpflow/maskreview_test.go:81-104)."
+ },
+ {
+  "entry": "J2-85",
+  "fit": "fit",
+  "why": "resultColumns returns cols and withheld from a run_query result (dbmcpflow/maskreview_test.go:66-79)."
+ },
+ {
+  "entry": "J2-86",
+  "fit": "fit",
+  "why": "maskingPrompt reports whether a KindMasking prompt for the connection is open (dbmcpflow/maskreview_test.go:21-33)."
+ },
+ {
+  "entry": "J2-87",
+  "fit": "fit",
+  "why": "Duplicate takes ConnectionsIDArgs{ID} (bridge/connections.go:43-52)."
+ },
+ {
+  "entry": "J2-88",
+  "fit": "fit",
+  "why": "paste fills the paste-credentials input (connection-paste-credentials.spec.ts:77-79)."
+ },
+ {
+  "entry": "J2-89",
+  "fit": "fit",
+  "why": "connect returns ConnectionState for status asserts (dbflow/helpers_test.go:62-69)."
+ },
+ {
+  "entry": "J2-90",
+  "fit": "fit",
+  "why": "bridge UpdateCredentials with *Password (bridge/connections.go:27-40); service seals and reconnects live (connections/service.go:443-464)."
+ },
+ {
+  "entry": "J2-91",
+  "fit": "fit",
+  "why": "createConn uses app.W.Connections.Create, the bridge ConnectionsService.Create (dbflow/helpers_test.go:53-60; bridge/connections.go:21-23)."
+ },
+ {
+  "entry": "J2-92",
+  "fit": "fit",
+  "why": "emitWailsEvent(page, name, data) (packages/workbench/src/testing/ui/mockRuntime.ts:376; tests/ui/support/mockRuntime.ts:1033) with IPC.connectionState (ipcChannels.ts:570) pushes state as the backend's ChannelConnectionState (bridge/studio_events.go:19)."
+ },
+ {
+  "entry": "J2-93",
+  "fit": "fit",
+  "why": "contract(scenario,key) reads tests/contract/<scenario>.json (tests/ui/support/contract.ts:5; packages/workbench/src/testing/ui/contract.ts:58-73)."
+ },
+ {
+  "entry": "J2-94",
+  "fit": "fit",
+  "why": "pending waits for the oldest item and decodes it (dbmcpflow/approvals_helpers_test.go:65-77)."
+ },
+ {
+  "entry": "J2-95",
+  "fit": "fit",
+  "why": "runQuery calls run_query with connectionId, sql, path and modeOf(sql), fataling on transport error (dbmcpflow/mcp_test.go:126-133)."
+ },
+ {
+  "entry": "J2-96",
+  "fit": "fit",
+  "why": "ConnectionsCredentialsArgs fields ID, Username, Password pointers (bridge/connections.go:27-31)."
+ },
+ {
+  "entry": "J2-97",
+  "fit": "fit",
+  "why": "maskColumn upserts a rule with TableName 'notes' (dbmcpflow/mcp_test.go:369-375)."
+ },
+ {
+  "entry": "J2-98",
+  "fit": "fit",
+  "why": "TestEvaluate's case 'rule table must match the column's table' (maskreview/diff_test.go:38) is the one to rework to name-only coverage."
+ },
+ {
+  "entry": "J2-99",
+  "fit": "fit",
+  "why": "duplicateAt copies each secret to stem+'.'+kind and points the copy's field at it (connfiles/loader.go:626-639), so the copy owns its secret under its stem."
+ }
+]
