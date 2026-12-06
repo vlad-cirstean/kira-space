@@ -2,3 +2,4 @@
 - Setup: owner question 1 default taken (sweep cap 6.0M, total 16.0M, judge 4.8M, refute 1.2M). `--plan`: 64 judge units (3 calibration), 3002 clusters, 8,615,169 card bytes; projected all 18.59M at k 1.3, cap cuts the tail at G1/G2.
 - J001 agent afd2050badaa7b89d DISCARDED: keep key exec_git.go#RunGit~1 is no member (S-93b32ee7); 327,612 fresh counted. Rerun once with problem appended.
 - J001 agent afd2050badaa7b89d, 392681 fresh, ingest clean, codegraph 35
+- X001 agent acaf215d3f97b316e, 140627 fresh, ingest clean, codegraph 17
