@@ -31,3 +31,7 @@
 {"key":"apps/kira-space/frontend/src/studio/views/console/state.ts#stop~1","label":"close.flight.console-run","proposed":"+cancel.flight.console-run"}
 {"key":"apps/kira-space/frontend/src/views/repo/ReviewThread.vue#submit~1","label":"write.message.review-comment","proposed":"write.+comment.review"}
 {"key":"apps/kira-space/frontend/src/views/repo/reviewDecorations.ts#loadComments~1","label":"fetch.message.review-comments","proposed":"fetch.+comment.review"}
+{"key":"apps/kira-space/internal/adapters/mongo/adapter.go#Execute~1","label":"read.result-set.console-batch","proposed":"+execute.query"}
+{"key":"apps/kira-space/internal/adapters/mysqlfamily/adapter.go#Execute~1","label":"read.result-set.console-batch","proposed":"+execute.query"}
+{"key":"apps/kira-space/internal/adapters/postgres/adapter.go#Execute~1","label":"read.result-set.console-batch","proposed":"+execute.query"}
+{"key":"apps/kira-space/internal/adapters/redis/adapter.go#Execute~1","label":"read.result-set.console-batch","proposed":"+execute.query"}

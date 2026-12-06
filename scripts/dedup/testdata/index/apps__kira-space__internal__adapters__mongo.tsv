@@ -21,106 +21,106 @@
 -	init	adapter.go:16	s	72e9ad9631b4	init()
 -	setConnected	adapter.go:45	d	5793421231f2	setConnected(client *mongodriver.Client, defaultDatabase *string, readOnly bool); setConnected writes, under lock, every
 -	clearConnected	adapter.go:54	d	dfe22a67f341	clearConnected(); clearConnected writes under lock after client.Disconnect, a network call run unlocked.
--	trackerFor	adapter.go:70	s	463a1b57d517	trackerFor(opID string) TrackQuery
--	runTracked	adapter.go:84	d	34cec7cb0f94	runTracked(ctx context.Context, track TrackQuery, issue func(context.Context) (T, error)) (T, error); runTracked gives R
+register.query.cancellable-handle	trackerFor	adapter.go:70	F	463a1b57d517	Returns a closure that registers a cancellable query handle under the op id; its release also cancels it
+wrap.query.tracked-abort-race	runTracked	adapter.go:84	F	34cec7cb0f94	Runs a driver call under the abort race with a ctx the tracked handle's cancel also stops
 -	Kind	adapter.go:94	s	ac85b350b99f	Kind() string
 -	Caps	adapter.go:95	s	4efff7c23981	Caps() adapters.Caps
--	Connect	adapter.go:102	d	9e79763d2fcb	Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *adapters.OpCtx) (adapters.ConnectInfo, error); Conn
--	Disconnect	adapter.go:138	d	538ec9ff3f01	Disconnect(ctx context.Context) error; Disconnect closes the connection.
--	Ping	adapter.go:155	d	2aa13f0362ac	Ping(ctx context.Context) error; Ping is adapters.Pinger: a primary-preference ping.
+connect.connection.mongo-build-info	Connect	adapter.go:102	F	9e79763d2fcb	Opens the Mongo client, reads server version via buildInfo, stores connected state
+close.connection.mongo-kill-tracked	Disconnect	adapter.go:138	F	538ec9ff3f01	Cancels every tracked query server-side, drains, disconnects the client with a timeout, clears state
+validate.connection.mongo-ping	Ping	adapter.go:155	F	2aa13f0362ac	Pings the primary and wraps a failure as a ping error
 -	requireClient	adapter.go:166	s	1d89cd5d6cad	requireClient() (*mongodriver.Client, error)
 -	dbFor	adapter.go:170	s	f251689b6952	dbFor(name string) (*mongodriver.Database, error)
--	Children	adapter.go:179	d	37ada089ab9c	Children(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (adapters.TreeChildren, error); Children lists on
--	requireTwoSegmentObjectPath	adapter.go:223	d	eeae9eb4388b	requireTwoSegmentObjectPath(path model.NodePath, opName string) (databaseSegment, objectSegment model.PathSegment, err e
--	Describe	adapter.go:232	d	d2e941006847	Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error); Describe is a stub: Mo
+list.tree.mongo-databases-collections	Children	adapter.go:179	F	37ada089ab9c	Lists databases at the root or collections under a database as tree nodes
+validate.path.database-collection	requireTwoSegmentObjectPath	adapter.go:223	F	eeae9eb4388b	Requires a database/collection node path and returns both segments
+read.schema.collection-indexes	Describe	adapter.go:232	F	d2e941006847	Stub object meta for a collection, carrying only its index list
 -	SchemaColumns	adapter.go:261	s	08aad1fd678c	SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error)
--	Definition	adapter.go:266	d	7ebb13d66947	Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error); Definition ret
+read.schema.collection-definition	Definition	adapter.go:266	F	7ebb13d66947	Resolves database/collection path and builds the collection definition view
 -	resolveCollectionTarget	adapter.go:278	s	47401c313106	resolveCollectionTarget(path model.NodePath) (db *mongodriver.Database, collection string, err error)
--	Read	adapter.go:291	d	85b51b8ff5b6	Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error); Read returns one page of row
--	Count	adapter.go:310	d	6f2fd7e2fb65	Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error); Count returns a
+read.page.collection-documents	Read	adapter.go:291	F	85b51b8ff5b6	Rejects conditions, resolves the collection and reads one page of documents
+measure.row.collection-count	Count	adapter.go:310	F	6f2fd7e2fb65	Rejects conditions, resolves the collection and counts its documents
 -	Preview	adapter.go:322	d	a2e22a81e0c5	Preview(plan model.MutationPlan) ([]string, error); Preview renders the mutation without executing.
--	Mutate	adapter.go:327	d	c163230f72c3	Mutate(ctx context.Context, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error); Mutate commits t
--	Execute	adapter.go:339	d	e98247655136	Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error); Execute runs the consol
+write.row.mutation-plan	Mutate	adapter.go:327	F	c163230f72c3	Checks the root segment is a database, then applies the mutation plan to it
+read.result-set.console-batch	Execute	adapter.go:339	F	e98247655136	Picks the database from the path or default and runs the console statement batch
 -	DownloadObject	adapter.go:359	d	df4840a343a5	DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *adapters.OpCtx) (model.ObjectTransferResult, er
 -	KeyTypes	adapter.go:364	d	02442df32157	KeyTypes(ctx context.Context, paths []model.NodePath, op *adapters.OpCtx) ([]string, error); KeyTypes is unreachable: ca
--	Cancel	adapter.go:375	d	f17695f101da	Cancel(ctx context.Context, opID string) (bool, error); Cancel is the fallback after RunWithAbortRace: $currentOp plus k
--	killOp	adapter.go:390	s	98e2fbd8c9ea	killOp(ctx context.Context, client *mongodriver.Client, opID string) bool
+close.query.kill-op-fallback	Cancel	adapter.go:375	F	f17695f101da	Pops the tracked op, kills it server-side, cancels the local handle only when killOp found nothing
+close.query.mongo-kill-op	killOp	adapter.go:390	G	98e2fbd8c9ea	Finds running ops tagged by comment via $currentOp and issues killOp for each
 -	TestMongo_AuthMatrix	authmatrix_test.go:18	s	642a5bfed700	TestMongo_AuthMatrix(t *testing.T)
--	listDatabases	catalog.go:17	d	e32e5d85b7f1	listDatabases(ctx context.Context, client *mongodriver.Client) ([]model.TreeNode, error); listDatabases lists the user-v
--	listCollections	catalog.go:38	d	e4f596a39fb9	listCollections(ctx context.Context, db *mongodriver.Database) ([]model.TreeNode, error); listCollections lists a databa
+list.tree.mongo-databases	listDatabases	catalog.go:17	F	e32e5d85b7f1	Lists non-system databases by name as tree nodes
+list.tree.mongo-collections	listCollections	catalog.go:38	F	e4f596a39fb9	Lists a database's collections and views as name-sorted tree nodes
 -	sortTreeNodesByName	catalog.go:65	s	e7c5bc47d381	sortTreeNodesByName(nodes []model.TreeNode)
 -	collectionOptions	catalog.go:75	d	2b96a4e9e67e	collectionOptions(ctx context.Context, db *mongodriver.Database, collection string) (bson.D, error); collectionOptions s
--	describeIndexes	catalog.go:98	d	edd00b15acbf	describeIndexes(ctx context.Context, db *mongodriver.Database, collection string) ([]IndexInfo, error); describeIndexes
--	Connect	client.go:29	d	b46f8a455b1d	Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(level, message string)) (*ClientHandle, error)
--	tlsConfigForSslmode	client.go:79	d	332460acaa56	tlsConfigForSslmode(sslmode string) (*tls.Config, error); tlsConfigForSslmode: require, prefer and verify-full all verif
--	buildURIFromFields	client.go:91	s	549992899148	buildURIFromFields(cfg model.ResolvedConnectionConfig) string
--	databaseFromURI	client.go:126	d	41db6977e4f9	databaseFromURI(uri string) *string; databaseFromURI returns the database named in the URI path.
+list.schema.mongo-indexes	describeIndexes	catalog.go:98	G	edd00b15acbf	Reads a collection's index specs into name, keys and uniqueness records
+connect.connection.mongo-client	Connect	client.go:29	F	b46f8a455b1d	Builds the URI from config, applies TLS from sslmode and opens one pooled Mongo client
+convert.config.sslmode-tls	tlsConfigForSslmode	client.go:79	G	332460acaa56	Maps an sslmode word to a TLS config; verify-none skips verification, unknown modes error
+build.url.mongo-from-fields	buildURIFromFields	client.go:91	F	549992899148	Assembles a mongodb URI from host, port, credentials and options with defaults
+parse.url.database-path	databaseFromURI	client.go:126	G	41db6977e4f9	Returns the database named in a URI path, or nil when absent or unparsable
 -	TestTLSConfigForSslmode	client_test.go:7	d	2b21a61ce1ce	TestTLSConfigForSslmode(t *testing.T); require, prefer and verify-full verify the certificate (MongoDB has no skip conve
--	isAggregateWrite	console.go:48	d	3ab731c4fc5d	isAggregateWrite(stmt parsedStatement) bool; isAggregateWrite reports a $out or $merge stage; an unparseable pipeline is
+match.query.aggregate-write-stage	isAggregateWrite	console.go:48	G	3ab731c4fc5d	Reports whether an aggregate pipeline holds a $out or $merge stage
 -	isWriteStatement	console.go:71	d	dfaee6ef5bf7	isWriteStatement(stmt parsedStatement) bool; isWriteStatement is the read-only guard's per-statement verdict, checked be
--	ClassifyStatement	console.go:79	d	23cfe486edbb	ClassifyStatement(_ context.Context, statement string) (adapters.OpClass, error); ClassifyStatement satisfies adapters.S
--	parseTarget	console.go:92	d	651954b25548	parseTarget(parser *LiteralParser) (collection, method string, err error); parseTarget reads `db.<coll>.<method>`, `db["
+classify.query.mongo-statement	ClassifyStatement	console.go:79	F	23cfe486edbb	Parses a console statement and classes it as write or read
+parse.query.mongo-collection-method	parseTarget	console.go:92	G	651954b25548	Reads db.<coll>.<method>, db["coll"] and getCollection forms into collection and method
 -	parseCollectionString	console.go:136	s	5449a79e6392	parseCollectionString(parser *LiteralParser, open, closer string) (string, error)
--	parseStatement	console.go:154	s	ad36d2d5fce7	parseStatement(text string) (parsedStatement, error)
+parse.query.mongo-statement	parseStatement	console.go:154	G	ad36d2d5fce7	Tokenizes shell text into collection, method and EJSON-resolved argument list
 -	asDoc	console.go:197	s	6695d2ef4cab	asDoc(value any, label string) (bson.D, error)
--	asDocArray	console.go:205	s	772147c5d21f	asDocArray(value any, label string) ([]bson.D, error)
--	pushDoc	console.go:221	s	26d551da2f17	pushDoc(builder *page.DocumentPageBuilder, doc bson.D) error
--	docsToPage	console.go:238	s	78cce72c5d9e	docsToPage(docs []bson.D) (page.DocumentPage, error)
--	statusPage	console.go:250	d	482f2a841066	statusPage(status bson.D) (page.DocumentPage, error); statusPage renders acknowledgement results (insert/update/delete/c
+convert.list.bson-doc-array	asDocArray	console.go:205	G	772147c5d21f	Converts a BSON array value into documents, erroring when not an array of objects
+write.page.document-row	pushDoc	console.go:221	F	26d551da2f17	Pushes one document into the page builder with its canonical _id text and EJSON body
+build.page.documents	docsToPage	console.go:238	F	78cce72c5d9e	Builds an unpaged document page from a document slice
+build.page.status-document	statusPage	console.go:250	F	482f2a841066	Renders an acknowledgement result as a one-document status page
 -	argOrEmptyDoc	console.go:260	s	64dec73f9151	argOrEmptyDoc(args []any, i int, label string) (bson.D, error)
--	runCursorOp	console.go:284	d	e9034dcf4dba	runCursorOp(ctx context.Context, track TrackQuery, limit page.ResultCap, open func(qctx context.Context) (*mongodriver.C
+stream.cursor.capped-documents	runCursorOp	console.go:284	F	e9034dcf4dba	Opens a cursor under the tracked abort race and pushes documents until the result cap
 -	runFind	console.go:315	s	4fe8651d5b18	runFind(ctx context.Context, collection *mongodriver.Collection, stmt parsedStatement, op *adapters.OpCtx, track TrackQu
 -	runFindOne	console.go:333	s	78da12b1aa3f	runFindOne(ctx context.Context, collection *mongodriver.Collection, stmt parsedStatement, op *adapters.OpCtx, track Trac
 -	runInsertOne	console.go:358	s	31b85c7a9584	runInsertOne(ctx context.Context, collection *mongodriver.Collection, stmt parsedStatement, op *adapters.OpCtx, track Tr
 -	runInsertMany	console.go:379	s	6fa89b42b4ad	runInsertMany(ctx context.Context, collection *mongodriver.Collection, stmt parsedStatement, op *adapters.OpCtx, track T
--	runFilterUpdateOp	console.go:405	d	cdfa209d32b2	runFilterUpdateOp(ctx context.Context, stmt parsedStatement, methodName string, track TrackQuery, call func(ctx context.
+write.row.mongo-update-filter	runFilterUpdateOp	console.go:405	F	cdfa209d32b2	Validates filter and update documents, runs the update call and returns its status page
 -	runUpdateOne	console.go:429	s	8ce755f4e212	runUpdateOne(ctx context.Context, collection *mongodriver.Collection, stmt parsedStatement, op *adapters.OpCtx, track Tr
 -	runUpdateMany	console.go:447	s	ce05c2748647	runUpdateMany(ctx context.Context, collection *mongodriver.Collection, stmt parsedStatement, op *adapters.OpCtx, track T
--	runFilterOnlyOp	console.go:466	d	ef7342c0cd54	runFilterOnlyOp(ctx context.Context, stmt parsedStatement, argLabel string, explicitFilter bool, track TrackQuery, call;
+write.row.mongo-filter-only	runFilterOnlyOp	console.go:466	F	ef7342c0cd54	Runs delete or count with an optional filter, refusing a bare delete, and returns a status page
 -	runDeleteOne	console.go:493	s	d02651053705	runDeleteOne(ctx context.Context, collection *mongodriver.Collection, stmt parsedStatement, op *adapters.OpCtx, track Tr
 -	runDeleteMany	console.go:505	s	045b020c1fe2	runDeleteMany(ctx context.Context, collection *mongodriver.Collection, stmt parsedStatement, op *adapters.OpCtx, track T
 -	runCountDocuments	console.go:517	s	75ed1d56d9a9	runCountDocuments(ctx context.Context, collection *mongodriver.Collection, stmt parsedStatement, op *adapters.OpCtx, tra
 -	runAggregate	console.go:529	s	987d4dfab182	runAggregate(ctx context.Context, collection *mongodriver.Collection, stmt parsedStatement, op *adapters.OpCtx, track Tr
--	runStatement	console.go:543	s	b9f42e037d4b	runStatement(ctx context.Context, db *mongodriver.Database, stmt parsedStatement, op *adapters.OpCtx, track TrackQuery)
--	execute	console.go:554	d	a62e99d1ddf0	execute(ctx context.Context, db *mongodriver.Database, readOnly bool, op *adapters.OpCtx, statements []string, track Tra
--	RedactStatement	console.go:589	d	aaf906312864	RedactStatement(statement string) (string, bool); RedactStatement keeps only the `db.<collection>.<method>(…)` shape, as
+route.query.mongo-statement-runner	runStatement	console.go:543	F	b9f42e037d4b	Looks up the runner for the statement method, erroring on unsupported methods
+read.result-set.mongo-batch-precheck	execute	console.go:554	F	a62e99d1ddf0	Parses and read-only-checks every statement first, then runs each under the shared cap
+filter.query.keep-call-shape	RedactStatement	console.go:589	G	aaf906312864	Reduces a shell statement to db.<coll>.<method>(…) so argument data never leaks
 -	TestParseStatement_CollectionForms	console_internal_test.go:5	s	f36bcba661a2	TestParseStatement_CollectionForms(t *testing.T)
--	stringifyRelaxed	definition.go:19	d	ea90a1f65342	stringifyRelaxed(value any) (string, error); stringifyRelaxed uses relaxed EJSON (strict renders `minimum: 5` as {"$numb
--	buildDocumentSchema	definition.go:33	d	72f5a2d357fa	buildDocumentSchema(validator any, validationLevel, validationAction any) (model.DocumentSchemaMeta, error); $jsonSchema
--	buildDefinition	definition.go:61	d	ff8b64b680ab	buildDefinition(ctx context.Context, db *mongodriver.Database, segments []model.PathSegment, databaseName, collection st
--	mapError	errors.go:14	d	15396f3235a8	mapError(err error) *adapters.Error; mapError order: cancellation (only Connect's real ctx; data-plane calls run detache
+encode.json.relaxed-ejson-indent	stringifyRelaxed	definition.go:19	G	ea90a1f65342	Marshals a value as relaxed extended JSON and indents it
+build.schema.json-schema-validation	buildDocumentSchema	definition.go:33	F	72f5a2d357fa	Builds document schema meta from a validator, level and action; non-$jsonSchema stays raw JSON
+build.schema.collection-definition	buildDefinition	definition.go:61	F	ff8b64b680ab	Reads collection options and composes the createCollection definition and validation schema
+map-error.error.mongo	mapError	errors.go:14	G	15396f3235a8	Maps Mongo driver errors to adapter error codes: cancel, network, auth, else query
 -	isDigit	literal.go:51	s	28b99d06f40b	isDigit(r rune) bool
 -	isNumberRune	literal.go:53	s	02c535302079	isNumberRune(r rune) bool
 -	isIdentStart	literal.go:58	d	62bfdf9d419f	isIdentStart(r rune) bool; ASCII-only identifier classes; no unicode.IsLetter.
 -	isIdentPart	literal.go:62	s	af21b0ac4a3f	isIdentPart(r rune) bool
 -	jsonQuoteString	literal.go:65	d	14da43cc68ce	jsonQuoteString(s string) string; jsonQuoteString is JSON.stringify; encoding/json would HTML-escape '<', '>' and '&'.
--	skipInsignificant	literal.go:74	d	b23b82ea4578	skipInsignificant(runes []rune, i int) (next int, matched bool); skipInsignificant consumes whitespace or a comment at r
--	scanStringToken	literal.go:97	d	e591d7eb0697	scanStringToken(runes []rune, i int) (token, int, error); scanStringToken consumes a quoted literal; an unknown escape y
--	scanNumberToken	literal.go:131	s	39aa26bc0984	scanNumberToken(runes []rune, i int) (token, int)
--	scanIdentToken	literal.go:140	s	c0b9b96c9521	scanIdentToken(runes []rune, i int) (token, int)
--	tokenize	literal.go:149	s	a796ce232e0b	tokenize(text string) ([]token, error)
--	jsToString	literal.go:193	d	555333bbe09e	jsToString(arg any, hasArg bool) string; jsToString is JS String(x) over string, float64, bool and nil; hasArg=false is
+parse.string.skip-whitespace-comment	skipInsignificant	literal.go:74	G	b23b82ea4578	Consumes whitespace or a line or block comment at the index, reporting a match
+parse.string.quoted-literal	scanStringToken	literal.go:97	G	e591d7eb0697	Consumes a quoted string token handling escapes; unknown escapes yield the character
+parse.number.numeric-token	scanNumberToken	literal.go:131	G	39aa26bc0984	Consumes a run of number characters into a number token
+parse.word.identifier-token	scanIdentToken	literal.go:140	G	c0b9b96c9521	Consumes a run of identifier characters into an ident token
+parse.string.js-literal-tokens	tokenize	literal.go:149	G	a796ce232e0b	Splits JS literal text into string, number, ident and punctuation tokens
+convert.string.js-string	jsToString	literal.go:193	G	555333bbe09e	Mimics JS String(x) for string, number, bool and nil; missing arg is undefined
 -	formatJSNumber	literal.go:214	s	7e8b62b09b01	formatJSNumber(f float64) string
--	parseISODate	literal.go:229	s	4e5f195bab4e	parseISODate(s string) (time.Time, bool)
--	NewLiteralParser	literal.go:315	d	c32e7ee203f6	NewLiteralParser(text string) (*LiteralParser, error); NewLiteralParser tokenizes up front, so a tokenize error surfaces
+parse.timestamp.iso-date	parseISODate	literal.go:229	G	4e5f195bab4e	Tries each ISO date layout and returns the first UTC match
+parse.string.tokenize-upfront	NewLiteralParser	literal.go:315	G	c32e7ee203f6	Tokenizes the text up front and wraps the tokens in a literal parser
 -	peekTok	literal.go:323	s	0c048ce520d3	peekTok() token
 -	nextTok	literal.go:325	s	ca2407c35a80	nextTok() token
 -	AtEnd	literal.go:332	d	e30da3ce54b3	AtEnd() bool; AtEnd reports whether the parser has consumed every token but the trailing EOF marker.
--	PeekPunct	literal.go:335	d	689420682590	PeekPunct(value string) bool; PeekPunct reports whether the next token is the punctuation value, without consuming it.
--	ExpectPunct	literal.go:341	d	2abf5a1b9ac2	ExpectPunct(value string) error; ExpectPunct consumes the next token, requiring it to be the punctuation character value
+match.string.next-punct	PeekPunct	literal.go:335	G	689420682590	Tests whether the next token is the given punctuation without consuming it
+validate.string.expect-punct	ExpectPunct	literal.go:341	G	2abf5a1b9ac2	Consumes the next token and errors with position unless it is the given punctuation
 -	ExpectIdent	literal.go:350	d	1e8fedde179a	ExpectIdent(expected string) (string, error); ExpectIdent requires an identifier; empty expected means any, non-empty an
--	ParseValue	literal.go:359	d	ca255f72a1b0	ParseValue() (any, error); ParseValue maps objects to bson.D, never bson.M, since key order shows in op.SetCommand text.
+parse.json.js-literal-value	ParseValue	literal.go:359	G	ca255f72a1b0	Parses one JS literal value with depth cap; objects keep key order as ordered documents
 -	parseKey	literal.go:420	d	3b023f138c77	parseKey() (string, error); parseKey accepts a string or bare identifier, never a number: `{ 1: "x" }` fails.
--	parseObject	literal.go:429	d	539b298042b9	parseObject() (bson.D, error); parseObject and parseArray both allow one trailing comma.
--	parseArray	literal.go:467	s	32337f29fd00	parseArray() (bson.A, error)
--	ParseJSON5Literal	literal.go:499	d	b2a482c718d8	ParseJSON5Literal(text string) (any, error); ParseJSON5Literal parses text as exactly one value, rejecting trailing cont
--	looksLikeEJSONWrapper	literal.go:534	s	9d9970814315	looksLikeEJSONWrapper(d bson.D) bool
--	tryResolveEJSONWrapper	literal.go:548	d	b128a4f6fe4a	tryResolveEJSONWrapper(d bson.D) (any, bool); Wraps as {"v": <wrapper>} for bson.UnmarshalExtJSON, which resolves $oid/$
--	ResolveEJSONWrappers	literal.go:564	d	8adf2f5a131b	ResolveEJSONWrappers(value any) any; ResolveEJSONWrappers replaces extended-JSON wrapper objects with their BSON values.
--	parseLiteralObject	literal.go:589	s	f86fc881c67a	parseLiteralObject(text, errMessage string) (bson.D, error)
--	ParseDocumentLiteral	literal.go:603	d	cf7bfaeef452	ParseDocumentLiteral(text string) (bson.D, error); ParseDocumentLiteral is the one grammar for Mongo text: shell constru
--	ParseFilterObject	literal.go:608	d	2beee3423c54	ParseFilterObject(text *string) (bson.D, error); ParseFilterObject parses filter text; nil or blank text is an empty fil
--	mustParseValue	literal_test.go:15	s	29393b3883d9	mustParseValue(t *testing.T, text string) any
+parse.map.js-object-literal	parseObject	literal.go:429	G	539b298042b9	Parses a brace-delimited object into ordered key-value pairs, allowing one trailing comma
+parse.list.js-array-literal	parseArray	literal.go:467	G	32337f29fd00	Parses a bracket-delimited array of values, allowing one trailing comma
+parse.json.json5-single-value	ParseJSON5Literal	literal.go:499	G	b2a482c718d8	Parses text as exactly one literal value, rejecting trailing content
+match.json.ejson-wrapper-keys	looksLikeEJSONWrapper	literal.go:534	G	9d9970814315	Reports whether a document has any extended-JSON wrapper key
+decode.json.ejson-wrapper	tryResolveEJSONWrapper	literal.go:548	G	b128a4f6fe4a	Round-trips a wrapper document through extended-JSON unmarshal to its BSON value
+convert.json.ejson-wrappers-recursive	ResolveEJSONWrappers	literal.go:564	G	8adf2f5a131b	Recursively replaces extended-JSON wrapper objects in arrays and documents with BSON values
+parse.json.literal-object	parseLiteralObject	literal.go:589	G	f86fc881c67a	Parses literal text, resolves EJSON wrappers and requires an object result
+parse.json.mongo-document	ParseDocumentLiteral	literal.go:603	G	cf7bfaeef452	Parses document text as shell constructors plus extended JSON, requiring an object
+parse.json.mongo-filter	ParseFilterObject	literal.go:608	G	2beee3423c54	Parses filter text into a document; nil or blank text is an empty filter
+assert.json.json5-parses	mustParseValue	literal_test.go:15	G	29393b3883d9	Parses literal text and fails the test on error, returning the value
 -	wantQueryError	literal_test.go:24	s	12f068aacb05	wantQueryError(t *testing.T, err error, wantMessage string)
 -	TestLiteral_StringQuoteStyles	literal_test.go:38	s	f5194bd73abd	TestLiteral_StringQuoteStyles(t *testing.T)
 -	TestLiteral_StringEscapes	literal_test.go:47	s	532672be7b3b	TestLiteral_StringEscapes(t *testing.T)
@@ -143,7 +143,7 @@
 -	TestLiteral_NumberIntConstructor	literal_test.go:245	s	5fc7908842c0	TestLiteral_NumberIntConstructor(t *testing.T)
 -	TestLiteral_NumberDecimalConstructor	literal_test.go:256	s	86937f40841c	TestLiteral_NumberDecimalConstructor(t *testing.T)
 -	TestLiteral_EJSONWrapperKeys	literal_test.go:267	s	6584d5b1c7da	TestLiteral_EJSONWrapperKeys(t *testing.T)
--	looksStillWrapped	literal_test.go:301	s	db9d03d64ac4	looksStillWrapped(d bson.D, key string) bool
+search.map.key-present	looksStillWrapped	literal_test.go:301	G	db9d03d64ac4	Reports whether an ordered document still holds the given key
 -	TestLiteral_EJSONRefWrapper	literal_test.go:310	s	33d3c4e78266	TestLiteral_EJSONRefWrapper(t *testing.T)
 -	TestLiteral_EJSONWrapperWrongTypeFallsThroughAsPlainObject	literal_test.go:322	s	f21f3ff03f48	TestLiteral_EJSONWrapperWrongTypeFallsThroughAsPlainObject(t *testing.T)
 -	TestLiteral_ResolvedBsonInstanceNestedPassesThroughUntouched	literal_test.go:334	s	a069801513e4	TestLiteral_ResolvedBsonInstanceNestedPassesThroughUntouched(t *testing.T)
@@ -157,9 +157,9 @@
 -	TestMain	mongo_test.go:24	d	f7464426ee20	TestMain(m *testing.M); TestMain tears the shared container down once, after every test, never from a test's t.Cleanup.
 -	slowFilter	mongo_test.go:45	d	ded1e384ac5c	slowFilter() string; slowFilter is a $where busy loop, giving Cancel a window to find the op in $currentOp.
 -	derefStr	mongo_test.go:49	s	9059c1d51a2d	derefStr(s *string) any
--	newAdapter	mongo_test.go:56	s	245ec3c0b68f	newAdapter(t *testing.T) adapters.Adapter
--	connectedAdapter	mongo_test.go:65	s	18bd86161492	connectedAdapter(t *testing.T, fixture *testsupport.MongoFixture) adapters.Adapter
--	rootClient	mongo_test.go:79	d	f3fe3c017699	rootClient(t *testing.T, fixture *testsupport.MongoFixture) *mongodriver.Client; rootClient is a side connection for ass
+build.fixture.adapter-by-kind	newAdapter	mongo_test.go:56	F	245ec3c0b68f	Creates a mongodb adapter from the registry, failing the test on error
+build.fixture.connected-adapter	connectedAdapter	mongo_test.go:65	F	18bd86161492	Creates and connects an adapter to the fixture config, disconnecting on cleanup
+connect.connection.mongo-root-client	rootClient	mongo_test.go:79	G	f3fe3c017699	Opens a root Mongo client for test assertions, disconnecting on cleanup
 -	TestMongo_ConnectDisconnect	mongo_test.go:89	s	7fe4e3d51491	TestMongo_ConnectDisconnect(t *testing.T)
 -	TestMongo_Connect_AuthFailure	mongo_test.go:110	d	cb0b72167faf	TestMongo_Connect_AuthFailure(t *testing.T); Wrong password is E_AUTH.
 -	TestMongo_Connect_AuthSourceOption	mongo_test.go:128	d	e531200b46db	TestMongo_Connect_AuthSourceOption(t *testing.T); A user created in `admin` needs options.authSource to authenticate in
@@ -176,7 +176,7 @@
 -	TestMongo_Read_KeysetWithScalarIDFilter	mongo_test.go:424	d	63a3ff285d55	TestMongo_Read_KeysetWithScalarIDFilter(t *testing.T); A scalar _id filter plus a keyset token must keep the scalar: oth
 -	TestMongo_Count	mongo_test.go:465	d	ae4ae6c3fb45	TestMongo_Count(t *testing.T); count: estimate (no filter) vs exact (filtered)
 -	TestMongo_IDText_RoundTrips	mongo_test.go:496	d	5f0058070944	TestMongo_IDText_RoundTrips(t *testing.T); ParseFilterObject(IDText(doc)) as a filter must match exactly that document,
--	mustLookup	mongo_test.go:559	s	7c388471bfdb	mustLookup(t *testing.T, d bson.D, key string) any
+assert.map.key-lookup	mustLookup	mongo_test.go:559	G	7c388471bfdb	Returns a document field value, failing the test when the key is missing
 -	TestMongo_Read_EJSONByteStable	mongo_test.go:572	d	8ff2f81a252a	TestMongo_Read_EJSONByteStable(t *testing.T); A widget body must contain exact wrappers for its ObjectId, Date, double p
 -	TestMongo_Read_FieldOrderSurvives	mongo_test.go:610	d	87e4cb34e53e	TestMongo_Read_FieldOrderSurvives(t *testing.T); Field order survives a read: a bson.M decode would pass every other tes
 -	TestMongo_Mutate_InsertUpdateDelete	mongo_test.go:641	d	2ab39d346e9f	TestMongo_Mutate_InsertUpdateDelete(t *testing.T); mutate: insert / update / delete, against a fresh probe collection
@@ -195,46 +195,46 @@
 -	TestMongo_Cancel_StopsDetachedOpBetweenCommands	mongo_test.go:1102	d	4c47d86f2419	TestMongo_Cancel_StopsDetachedOpBetweenCommands(t *testing.T); A Stop between server-side commands must end the detached
 -	TestMongo_Connect_CancelledCtxReturns	mongo_test.go:1139	s	0bfbf6028f26	TestMongo_Connect_CancelledCtxReturns(t *testing.T)
 -	TestMongo_ReadLane	mongo_test.go:1146	d	9410d8df8660	TestMongo_ReadLane(t *testing.T); DB MCP read lane: mongo has no read-only session, so the lane relies on Kira's own met
--	mongoLaneRefusesWrite	mongo_test.go:1153	d	aed8e2cde1b8	mongoLaneRefusesWrite(connID string) testsupport.Scenario; mongoLaneRefusesWrite is the lane write refusal, shared with
+build.fixture.lane-refuses-write	mongoLaneRefusesWrite	mongo_test.go:1153	F	aed8e2cde1b8	Scenario where the read lane refuses an insertOne and the probe collection stays unchanged
 -	TestMongo_Ping	mongo_test.go:1173	s	f8699ba9b048	TestMongo_Ping(t *testing.T)
--	parseIdKey	mutate.go:20	d	8a34d7b8822f	parseIdKey(key model.RowValues) (any, error); parseIdKey parses the row key's _id text into a BSON value.
--	renderOpText	mutate.go:37	s	5a6eeead5199	renderOpText(op model.MutationRowOp, collectionName string) (string, error)
--	preview	mutate.go:57	d	cc253bf59752	preview(plan model.MutationPlan) ([]string, error); preview is synchronous: no network, no catalog lookup.
--	applyUpdate	mutate.go:75	d	80d123cecf80	applyUpdate(ctx context.Context, collection *mongodriver.Collection, op *adapters.OpCtx, rowOp model.MutationRowOp, trac
+parse.id.mongo-row-key	parseIdKey	mutate.go:20	F	8a34d7b8822f	Requires the row key to be exactly _id and parses its text into a BSON value
+format.query.mutation-op-text	renderOpText	mutate.go:37	F	5a6eeead5199	Renders a mutation row op as replaceOne, deleteOne or insertOne shell text
+format.query.mutation-preview	preview	mutate.go:57	F	cc253bf59752	Renders each plan op as shell text without network access
+write.row.mongo-replace-one	applyUpdate	mutate.go:75	F	80d123cecf80	Replaces a whole document by _id from the $document sentinel, reporting changed rows
 -	bsonValueEqual	mutate.go:136	d	0fecf0e1069a	bsonValueEqual(a, b any) bool; bsonValueEqual compares two decoded values by their BSON encoding.
 -	keyText	mutate.go:142	s	f71de448b5eb	keyText(key model.RowValues) string
--	applyDelete	mutate.go:150	d	a4fe373818e4	applyDelete(ctx context.Context, collection *mongodriver.Collection, op *adapters.OpCtx, rowOp model.MutationRowOp, trac
--	applyInsert	mutate.go:174	d	c94f50d63562	applyInsert(ctx context.Context, collection *mongodriver.Collection, op *adapters.OpCtx, rowOp model.MutationRowOp, trac
--	mutateDB	mutate.go:200	d	5e8abe35e08e	mutateDB(ctx context.Context, db *mongodriver.Database, op *adapters.OpCtx, readOnly bool, plan model.MutationPlan, trac
--	IDText	read.go:18	d	11418fc8b512	IDText(id any) (string, error); IDText is EJSON.stringify(doc._id, {relaxed:false}); literal.go must accept the output.
--	ejsonStringify	read.go:29	d	c414c936caf7	ejsonStringify(v any, canonical bool) (string, error); canonical=true is byte-exact for id/body text; relaxed is human-r
+delete.row.mongo-by-id	applyDelete	mutate.go:150	F	a4fe373818e4	Deletes the document keyed by _id under the tracked abort race
+write.row.mongo-insert-one	applyInsert	mutate.go:174	F	c94f50d63562	Parses the $document body and inserts it; the driver assigns a missing _id
+write.row.mongo-mutation-plan	mutateDB	mutate.go:200	F	5e8abe35e08e	Enforces writability then dispatches each plan row op to insert, update or delete
+encode.json.canonical-ejson-id	IDText	read.go:18	G	11418fc8b512	Encodes an _id as canonical extended JSON text, stripping the wrapper object
+encode.json.ejson	ejsonStringify	read.go:29	G	c414c936caf7	Marshals a value as canonical or relaxed extended JSON text
 -	resolveReadSortPlan	read.go:50	s	e909c54c789f	resolveReadSortPlan(req readReq) (readSortPlan, error)
--	buildKeysetFilter	read.go:80	d	2d315613c773	buildKeysetFilter(req readReq, plan readSortPlan, baseFilter bson.D, fingerprint string) (bson.D, error); buildKeysetFil
--	buildFindOptions	read.go:104	d	490cfb779834	buildFindOptions(req readReq, plan readSortPlan, op *adapters.OpCtx) (*options.FindOptionsBuilder, error); buildFindOpti
--	buildKeysetTokens	read.go:143	d	ec8f0f2c2ea6	buildKeysetTokens(req readReq, plan readSortPlan, displayDocs []bson.Raw, probedExtra bool, fingerprint string) (nextTok
--	buildReadPage	read.go:181	d	cb061155a757	buildReadPage(req readReq, plan readSortPlan, docs []bson.Raw, fingerprint string) (page.DocumentPage, error); buildRead
--	readPage	read.go:253	d	1fced0aa0047	readPage(ctx context.Context, db *mongodriver.Database, collectionName string, req readReq, op *adapters.OpCtx, track Tr
--	lookupField	read.go:308	d	3a04d21e4d14	lookupField(d bson.D, key string) (any, bool); lookupField returns d's value for key, and whether the key was present.
--	bsonTierIndex	read.go:334	s	7913c06b200c	bsonTierIndex(alias string) int
--	typeAliasesAfter	read.go:346	d	0973e2316b41	typeAliasesAfter(tierAlias string) []string; typeAliasesAfter/Before return $type aliases sorting after/before tierAlias
--	typeAliasesBefore	read.go:358	s	5b473c6ab809	typeAliasesBefore(tierAlias string) []string
--	bsonTypeAliasFor	read.go:371	d	6b0cb584afeb	bsonTypeAliasFor(v any) (string, bool); bsonTypeAliasFor names the $type alias of a page-token boundary value; false if
--	keysetIDCondition	read.go:402	d	564552f2af6d	keysetIDCondition(cmpOp string, boundaryID any) bson.D; keysetIDCondition: bare $gt/$lt match only the boundary's BSON t
--	mergeKeysetIDCondition	read.go:424	d	f19b7786ebc5	mergeKeysetIDCondition(baseFilter bson.D, cmpOp string, boundaryID any) bson.D; mergeKeysetIDCondition uses $and so setF
--	setField	read.go:435	d	a66970fe8c37	setField(d bson.D, key string, value any) bson.D; setField returns a copy of d with key set to value, appended if absent
--	countRows	read.go:453	d	de0d7dfd26c5	countRows(ctx context.Context, db *mongodriver.Database, collectionName string, filter *string, op *adapters.OpCtx, trac
+build.query.keyset-id-filter	buildKeysetFilter	read.go:80	F	2d315613c773	Adds the _id boundary from the decoded page token to the base filter when keyset applies
+build.query.find-options	buildFindOptions	read.go:104	F	490cfb779834	Assembles find limit with probe row, projection, sort and skip, tagged by op id
+build.cursor.keyset-page-tokens	buildKeysetTokens	read.go:143	F	ec8f0f2c2ea6	Computes next and prev page tokens from boundary document ids when _id keyset applies
+build.page.document-read	buildReadPage	read.go:181	F	cb061155a757	Trims the probe row, reverses when needed and builds the document page with tokens
+read.page.mongo-keyset-skip	readPage	read.go:253	F	1fced0aa0047	Reads a page via _id keyset for unsorted or _id-sorted requests, else skip and limit
+search.map.bson-key	lookupField	read.go:308	G	3a04d21e4d14	Scans an ordered document for a key, returning its value and presence
+search.list.bson-type-tier	bsonTierIndex	read.go:334	G	7913c06b200c	Finds the sort tier index holding a BSON type alias, or -1
+list.enum.bson-tiers-after	typeAliasesAfter	read.go:346	G	0973e2316b41	Returns type aliases from tiers sorting after the given alias's tier
+list.enum.bson-tiers-before	typeAliasesBefore	read.go:358	G	5b473c6ab809	Returns type aliases from tiers sorting before the given alias's tier
+classify.enum.bson-type-alias	bsonTypeAliasFor	read.go:371	G	6b0cb584afeb	Names the $type alias for a Go BSON value; false when unrecognized
+build.query.keyset-id-types	keysetIDCondition	read.go:402	G	564552f2af6d	Builds an _id comparison widened with $or over type aliases sorting beyond the boundary
+merge.query.keyset-id-condition	mergeKeysetIDCondition	read.go:424	G	f19b7786ebc5	Merges the _id keyset condition into a filter, using $and when _id already present
+patch.map.ordered-field-copy	setField	read.go:435	G	a66970fe8c37	Returns a copy of an ordered document with the key replaced or appended
+measure.row.estimate-or-exact	countRows	read.go:453	F	de0d7dfd26c5	Counts documents exactly when a filter is given, otherwise uses the fast estimate
 -	TestMergeKeysetIDCondition_NoExistingID	read_internal_test.go:15	s	bfcd770719f9	TestMergeKeysetIDCondition_NoExistingID(t *testing.T)
 -	TestMergeKeysetIDCondition_ScalarExistingID_NotDropped	read_internal_test.go:30	s	ce50cae32266	TestMergeKeysetIDCondition_ScalarExistingID_NotDropped(t *testing.T)
 -	TestMergeKeysetIDCondition_OperatorDocumentExistingID_BothPreserved	read_internal_test.go:56	s	5dc2cb055365	TestMergeKeysetIDCondition_OperatorDocumentExistingID_BothPreserved(t *testing.T)
 -	TestKeysetIDCondition_TypeWidening	read_internal_test.go:77	d	d0c8705bcd2f	TestKeysetIDCondition_TypeWidening(t *testing.T); Regression: a bare {_id:{$gt/$lt: boundary}} matches only the boundary
 -	TestBuildReadPage_MissingID	read_missingid_internal_test.go:13	d	1ccefc8753f0	TestBuildReadPage_MissingID(t *testing.T); Regression: a document with no _id (a $project: {_id: 0} view) failed the pag
 -	TestBuildReadPage_AllPresentID	read_missingid_internal_test.go:45	d	c3bee82eb380	TestBuildReadPage_AllPresentID(t *testing.T); TestBuildReadPage_AllPresentID is the control: every document has an _id,
--	ParseTables	tablerefs.go:17	d	a48e91deeeee	ParseTables(statement string, path model.NodePath) adapters.TableParse; ParseTables is adapters.TableReferencer; a state
+parse.sql-identifier.mongo-collection-refs	ParseTables	tablerefs.go:17	F	a48e91deeeee	Picks the database from path or default and extracts collections the statement touches
 -	ResolveTables	tablerefs.go:28	d	0d025a749f81	ResolveTables(context.Context, adapters.TableParse, model.NodePath, *adapters.OpCtx) ([]tableref.Ref, string, error); Re
--	parseTablesMongo	tablerefs.go:32	s	5c520df32143	parseTablesMongo(text, db string) adapters.TableParse
+parse.sql-identifier.mongo-statement-refs	parseTablesMongo	tablerefs.go:32	G	5c520df32143	Parses a shell statement and walks its arguments for referenced collections, refusing on errors
 -	refuse	tablerefs.go:56	s	cf72b900fc4e	refuse(msg string)
--	add	tablerefs.go:62	s	42f402baa92c	add(db, coll string)
--	target	tablerefs.go:74	d	8e1cd4ea5f8c	target(v any, stage string); target reads a collection given as a string or as {db, coll}.
--	walk	tablerefs.go:93	s	191558dde951	walk(v any)
--	stage	tablerefs.go:107	s	71bf4adf2ad9	stage(key string, val any)
+register.sql-identifier.collection-ref	add	tablerefs.go:62	G	42f402baa92c	Records a database.collection reference, defaulting the database and refusing an empty name
+parse.sql-identifier.stage-target	target	tablerefs.go:74	G	8e1cd4ea5f8c	Reads a stage target given as a string or as a {db, coll} document
+search.tree.bson-stages	walk	tablerefs.go:93	G	191558dde951	Recursively walks arrays and documents, handing each key to the stage handler
+classify.query.aggregate-stage-refs	stage	tablerefs.go:107	G	71bf4adf2ad9	Collects collection refs from $lookup, $graphLookup, $unionWith, $out and $merge stages
 -	TestParseTablesMongo	tablerefs_parse_test.go:5	s	7cf9a2d5c6da	TestParseTablesMongo(t *testing.T)

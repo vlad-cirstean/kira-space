@@ -34,3 +34,4 @@ Owner accepted G1 figures. Scope: prefiltered, max 11,645 cards (35 units, 5,969
 - M044 agent aa142065300949ade, 194291 fresh, ingest clean, codegraph 11
 - M045 agent af8ba1ad401787e06, 225601 fresh, ingest clean, codegraph 13
 - M046 agent ad4bade5eb208ad77, 210568 fresh, ingest clean, codegraph 11
+- M047 agent ad075efb82fcbb8c4, 227939 fresh, ingest clean, codegraph 10
