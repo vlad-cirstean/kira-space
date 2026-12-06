@@ -7,29 +7,29 @@
 -	Definition	service.go:28	s	3e4f6a39bb81	Definition(ctx context.Context, connectionID string, path model.NodePath, tabID *string) (model.ObjectDefinition, error)
 -	SchemaColumns	service.go:30	s	b79ae8c238fe	SchemaColumns(ctx context.Context, connectionID string, path model.NodePath) ([]model.RelationColumns, error)
 -	KeyTypes	service.go:32	s	8690a951e1c6	KeyTypes(ctx context.Context, connectionID string, paths []model.NodePath) ([]string, error)
--	New	service.go:64	s	86d713a44f7d	New(conns *repos.ConnectionsRepo, meta *repos.MetadataCacheRepo, backend Backend, states Connected) *Service
+build.record.tree-service	New	service.go:64	F	86d713a44f7d	Constructs the tree service from connections repo, metadata cache, backend and states
 -	wrapErr	service.go:69	d	9233a46b7a98	wrapErr(err error) error; wrapErr ensures every error crossing out of this package is an *ipcerr.Error.
--	requireConnected	service.go:79	d	64b6b6398ae8	requireConnected(connectionID string) error; requireConnected returns the connection's Name, or the id itself if the row
+validate.connection.connected	requireConnected	service.go:79	F	64b6b6398ae8	Errors with the connection name unless its state is connected
 -	freshnessFloor	service.go:91	d	b63fa3464d11	freshnessFloor(connectionID string) (string, bool); freshnessFloor is the connection's latest establish time; a cached p
--	getCached	service.go:101	d	490b9963a42b	getCached(connectionID, path, kind string) (json.RawMessage, bool); getCached bypasses, never drops, a payload older tha
--	tryCache	service.go:113	d	ee90b7e49aaf	tryCache(s *Service, connectionID, path, kind string, unmarshal func(raw json.RawMessage) (T, bool)) (T, bool); tryCache
--	resolvePath	service.go:127	d	ec90ffe7c013	resolvePath(connectionID, path string) (model.NodePath, error); resolvePath is the connected-check and path-decode step,
+read.cache.tree-metadata-fresh	getCached	service.go:101	F	490b9963a42b	Reads cached metadata payload, bypassing rows older than the connection's freshness floor
+read.cache.tree-metadata-decode	tryCache	service.go:113	F	ee90b7e49aaf	Returns a cached row decoded by callback, dropping it when decode or validation fails
+resolve.path.node-path-connected	resolvePath	service.go:127	F	ec90ffe7c013	Checks the connection is connected and decodes the path into a node path
 -	sinceEpoch	service.go:140	d	c8445d7f5e5d	sinceEpoch(connectionID string) int64; sinceEpoch is the connection's reconnect epoch; valid only after requireConnected
 -	putIfSinceUnchanged	service.go:146	d	a47e98d6472e	putIfSinceUnchanged(connectionID, path, kind string, since int64, encoded []byte); putIfSinceUnchanged stores only if Si
--	cacheAside	service.go:155	d	53ee0e578538	cacheAside(s *Service, connectionID, path, kind string, load func(nodePath model.NodePath) (T, error)) (T, error); cache
--	Children	service.go:173	d	be9065cc8ade	Children(ctx context.Context, connectionID, path string, refresh bool) (ChildrenResult, error); Children never caches a
--	Describe	service.go:202	d	f422ea1df31c	Describe(ctx context.Context, connectionID, path string, refresh bool, tabID *string) (DescribeResult, error); Describe
--	Definition	service.go:221	d	9e4e0d0cfe38	Definition(ctx context.Context, connectionID, path string, refresh bool, tabID *string) (DefinitionResult, error); Defin
--	SchemaColumns	service.go:241	d	7115826c521b	SchemaColumns(ctx context.Context, connectionID, path string, refresh bool) (SchemaColumnsResult, error); SchemaColumns
--	KeyTypes	service.go:267	d	eeccebce9c1d	KeyTypes(ctx context.Context, connectionID string, paths []string) ([]string, error); KeyTypes batches up to 200 sibling
--	Invalidate	service.go:290	d	71e1e5a7ab11	Invalidate(connectionID string, path *string) error; Invalidate drops L1 for one node (path non-nil) or the whole connec
+cache.result.tree-cache-aside	cacheAside	service.go:155	F	53ee0e578538	Resolves path, captures epoch, loads, then stores the result only if epoch unchanged
+list.tree.node-children	Children	service.go:173	F	be9065cc8ade	Lists a node's children from cache or backend, never caching truncated listings
+read.schema.object-describe	Describe	service.go:202	F	f422ea1df31c	Returns object metadata from cache or backend, tagging op-log with tab id
+read.schema.object-definition	Definition	service.go:221	F	9e4e0d0cfe38	Returns an object's definition from cache or backend
+read.column.schema-columns	SchemaColumns	service.go:241	F	7115826c521b	Returns relation columns of a path, cached as one row per path
+read.tree.key-types-batch	KeyTypes	service.go:267	F	eeccebce9c1d	Decodes sibling paths and fetches their key types uncached in one batch
+invalidate.cache.tree-metadata	Invalidate	service.go:290	F	71e1e5a7ab11	Drops cached metadata for one node or the whole connection
 -	StateOf	service_test.go:25	s	ef9428d67b11	StateOf(connectionID string) model.ConnectionState
--	Children	service_test.go:42	s	b2842a1e6572	Children(ctx context.Context, connectionID string, path model.NodePath) (adapters.TreeChildren, error)
+mock.tree.backend-children	Children	service_test.go:42	F	b2842a1e6572	Fake backend: counts calls, optional error or mid-flight hook, returns one table node
 -	Describe	service_test.go:59	s	321a51eeeab2	Describe(ctx context.Context, connectionID string, path model.NodePath, tabID *string) (model.ObjectMeta, error)
 -	Definition	service_test.go:63	s	37a1d854f6ec	Definition(ctx context.Context, connectionID string, path model.NodePath, tabID *string) (model.ObjectDefinition, error)
 -	SchemaColumns	service_test.go:67	s	9812ef191be2	SchemaColumns(ctx context.Context, connectionID string, path model.NodePath) ([]model.RelationColumns, error)
--	KeyTypes	service_test.go:75	d	f1ff3ec6063b	KeyTypes(ctx context.Context, connectionID string, paths []model.NodePath) ([]string, error); KeyTypes echoes each path'
--	newHarness	service_test.go:91	s	07328ce4a45e	newHarness(t *testing.T) *harness
+mock.tree.backend-key-types	KeyTypes	service_test.go:75	F	f1ff3ec6063b	Fake backend: counts calls and echoes each path's last segment name as its type
+build.test-harness.tree-service	newHarness	service_test.go:91	F	07328ce4a45e	Opens a temp storage DB and wires a tree service with fake backend and states
 -	seedConnection	service_test.go:112	s	4fc3563ba17c	seedConnection(t *testing.T, id, name string)
 -	advanceSince	service_test.go:125	s	22cebdb1f3f2	advanceSince(t *testing.T, id string)
 -	requestCount	service_test.go:131	s	98d37bba2d03	requestCount(t *testing.T, h *harness, op string) int

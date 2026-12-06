@@ -9,16 +9,16 @@
 #f sqlite-real.spec.ts 454b0cf4aecd
 #f terminal-real.spec.ts 566394d2770f
 -	docker	docker-real.spec.ts:11	s	7d9111cebd54	docker(...args: string[]): string
--	engineError	docker-real.spec.ts:18	s	a9df26c0f983	engineError(): string | null
--	dockerHost	docker-real.spec.ts:27	s	9e6d2b9b8576	dockerHost(): string | undefined
+read.error.docker-engine	engineError	docker-real.spec.ts:18	G	a9df26c0f983	Probes docker server version, returning first error line or null
+resolve.url.docker-host	dockerHost	docker-real.spec.ts:27	G	9e6d2b9b8576	Returns DOCKER_HOST or the current docker context endpoint host
 -	call	fixtures.ts:21	s	ffe2c9a01d74	call(service: string, method: string, args?: unknown): Promise<T>
 -	reload	fixtures.ts:22	s	61e3403fb125	reload(): Promise<void>
 -	relaunch	fixtures.ts:23	s	61e3403fb125	relaunch(): Promise<void>
--	start	fixtures.ts:113	s	1d7135ccaa11	start(): Promise<Server>
+spawn.process.e2e-server	start	fixtures.ts:113	F	1d7135ccaa11	Spawns the server binary, collects stderr and waits for health
 -	boot	fixtures.ts:153	s	4a45742bd300	boot(): Promise<void>
 -	firstGutterNumber	mariadb-real.spec.ts:37	s	1264b538f506	firstGutterNumber(page: Page): Promise<string>
 -	selectStudio	multiwindow-real.spec.ts:49	s	596ccb9e0462	selectStudio(page: import('@playwright/test').Page): Promise<void>
--	openTable	multiwindow-real.spec.ts:53	s	c178cd375575	openTable( page: import('@playwright/test').Page, tableName: string, opts: { connect: boolean }, ): Promise<void>
+open.table.real-sqlite	openTable	multiwindow-real.spec.ts:53	F	c178cd375575	Expands the real SQLite connection in the tree, optionally connecting, and opens a table
 -	expectOnlyOwnTab	multiwindow-real.spec.ts:85	s	727fc8095cd9	expectOnlyOwnTab( page: import('@playwright/test').Page, wantTitle: string, ): Promise<void>
 -	firstGutterNumber	postgres-real.spec.ts:92	s	1264b538f506	firstGutterNumber(page: Page): Promise<string>
--	addRecurring	prompts-two-windows-real.spec.ts:7	d	9fcc2b5eb44c	addRecurring(page: Page, name: string): Promise<void>; A due confirm popup shows in the app's main window only.
+build.fixture.recurring-script-ui	addRecurring	prompts-two-windows-real.spec.ts:7	F	9fcc2b5eb44c	Adds a recurring script through the automations UI with a schedule

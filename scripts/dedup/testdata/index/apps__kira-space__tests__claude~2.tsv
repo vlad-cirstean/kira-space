@@ -1,0 +1,5 @@
+# dir apps/kira-space/tests/claude
+#f studio_tasks_test.go 26b8be9e9eee
+mock.ipc-call.auto-answer-approvals	answerApprovals	studio_tasks_test.go:78	F	40d94b31af13	Background loop answering pending approvals of given kinds; stop returns count
+write.sql-statement.seed-sqlite	seedNotes	studio_tasks_test.go:115	G	c1ca62aeaf7e	Opens a SQLite file and executes seed statements
+-	TestStudioMcpTasksThroughClaude	studio_tasks_test.go:128	d	5787c44222b8	TestStudioMcpTasksThroughClaude(t *testing.T); The prompts name no tool: the descriptions and the instructions must carr

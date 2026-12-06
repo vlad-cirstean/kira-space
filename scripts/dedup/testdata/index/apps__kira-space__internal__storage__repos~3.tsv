@@ -14,35 +14,36 @@
 #f trackeditems.go fe5a7498e489
 #f variables.go d27de72310c4
 #f windows.go e205fecbfa94
--	insertSteps	proofcache.go:203	s	8c4eba5c4fff	insertSteps(q sqlb.Querier, id string, rev int, steps []ProofStepRow, origin map[int]int) error
+delete.row.proof-session	Delete	proofcache.go:195	F	33c87da5150f	Deletes a proof session row, cascading everything under it
+write.row.proof-steps	insertSteps	proofcache.go:203	F	8c4eba5c4fff	Inserts each step of a revision, defaulting diff to added and resolving origin ordinal
 -	originOf	proofcache.go:220	s	7c41a39ef5d7	originOf(m map[int]int, i int) any
--	LinkOf	proofcache.go:228	d	36140580b088	LinkOf(sessionID string) (taskID, slug string, ok bool, err error); LinkOf returns the task and proof folder of a sessio
+read.row.proof-task-link	LinkOf	proofcache.go:228	F	36140580b088	Reads task id and folder slug linked to a proof session; ok false when unlinked
 -	SlugOf	proofcache.go:240	d	0cca443e3cd1	SlugOf(q sqlb.Querier, sessionID string) (string, error); SlugOf returns the folder slug of a proof session, "" when unk
 -	ByTaskSlug	proofcache.go:253	d	3501d329a168	ByTaskSlug(taskID, slug string) (*ProofUnit, error); ByTaskSlug reads the proof of a task folder outside any transaction
--	LegacyProofs	proofcache.go:267	d	3889e9e66111	LegacyProofs(taskID string) ([]LegacyProof, error); LegacyProofs lists a task's sessions whose link has no folder yet, o
+list.row.legacy-proofs	LegacyProofs	proofcache.go:267	F	3889e9e66111	Lists a task's closed sessions whose link has no folder yet, oldest first, with steps
 -	TasklessSessions	proofcache.go:311	d	6c0eda93ef81	TasklessSessions() ([]ProofSessionRow, error); TasklessSessions lists the sessions no task holds.
 -	DeleteSession	proofcache.go:320	d	a91525d81e78	DeleteSession(id string) error; DeleteSession removes a session with everything under it.
 -	SetSlug	proofcache.go:323	d	7f8d163a9ea1	SetSlug(q sqlb.Querier, sessionID, slug string) error; SetSlug gives a legacy link its proof folder.
--	SetStep	proofcache.go:332	d	9ecbcd791fbf	SetStep(q sqlb.Querier, sessionID string, rev, ordinal int, key string, payload []byte) error; SetStep sets the id and p
+patch.row.proof-step-payload	SetStep	proofcache.go:332	F	9ecbcd791fbf	Sets one step's key, payload and payload size
 -	SetRevisionText	proofcache.go:342	d	cc05383e78bf	SetRevisionText(q sqlb.Querier, sessionID string, rev int, name, summary string) error; SetRevisionText sets the name an
 -	ProofShotLocation	proofshotlocation.go:14	d	b1aa0a519198	ProofShotLocation() (string, error); ProofShotLocation returns the custom proof screenshot folder; "" means the Desktop
 -	SetProofShotLocation	proofshotlocation.go:26	d	486a810231ff	SetProofShotLocation(path string) error; SetProofShotLocation stores the custom folder, "" resetting it; outside Setting
--	New	repos.go:56	d	a09e78a56647	New(db *sql.DB) (*Repos, error); New prepares the settings and layout reads once (the hot boot path) and constructs ever
--	Close	repos.go:112	d	ffa024ea374a	Close() error; Close releases every prepared statement.
--	Record	response_history.go:37	d	94309eeb1b47	Record(rec model.ResponseHistoryRecord) error; The caps live here, not in bridge/http.go, since Record is the only write
--	capBody	response_history.go:106	s	72c6ac6ca3de	capBody(b httpclient.Body) (httpclient.Body, bool)
+build.sql-statement.prepared-repos	New	repos.go:56	F	a09e78a56647	Prepares hot-path settings and layout selects once and constructs every repo
+close.sql-statement.prepared	Close	repos.go:112	F	ffa024ea374a	Releases every prepared statement held by the repos
+save.row.response-history	Record	response_history.go:37	F	94309eeb1b47	Validates and stores one response history entry with capped bodies, then trims the scope
+truncate.http-request.history-body-cap	capBody	response_history.go:106	F	72c6ac6ca3de	Caps raw or code body text to history byte limit on UTF-8 boundary; reports whether cut
 -	scanResponseHistoryEntry	response_history.go:137	s	cbb9568457c1	scanResponseHistoryEntry(row rowScanner) (model.ResponseHistoryEntry, error)
--	List	response_history.go:160	d	0d1ad4417d3b	List(scopeKey string) ([]model.ResponseHistoryEntry, error); List is the summary projection without snapshot_json, newes
--	Get	response_history.go:166	d	f8aba34a78f8	Get(id string) (model.ResponseHistorySnapshot, error); Get decodes one row's snapshot_json and rebuilds Entry; a corrupt
+list.row.response-history	List	response_history.go:160	F	0d1ad4417d3b	Lists summary entries of one scope newest first, without snapshot JSON
+read.row.response-history-snapshot	Get	response_history.go:166	F	f8aba34a78f8	Reads one history row and decodes its snapshot JSON, reporting corrupt snapshots
 -	Delete	response_history.go:201	d	8c253ac5b297	Delete(id string) error; Delete removes one entry.
--	Clear	response_history.go:206	d	cb01e59e45b1	Clear(scopeKey string) error; Clear removes every entry in one scope.
--	Adopt	response_history.go:218	d	9c13c43de5e0	Adopt(tabID, itemID string) (int, error); Adopt moves a scratch tab's history to a newly-saved request in one UPDATE; sc
+delete.row.response-history-scope	Clear	response_history.go:206	F	cb01e59e45b1	Deletes every history entry in one scope
+patch.row.response-history-adopt	Adopt	response_history.go:218	F	9c13c43de5e0	Moves a scratch tab's history onto a newly saved request in one UPDATE
 -	SweepOrphans	response_history.go:223	d	7173d47e27ab	SweepOrphans() error; SweepOrphans deletes a gone scratch tab's history at launch; tabs is the liveness oracle.
 -	SetHistoryByteBudgetForTest	response_history_internal_test.go:7	d	2a42e2f368af	SetHistoryByteBudgetForTest(t *testing.T, n int); historyByteBudget is read only by Record's sweep; this lets repos_test
--	newResponseHistoryRepo	response_history_test.go:16	s	5fd58c8f30ee	newResponseHistoryRepo(t *testing.T) (*repos.ResponseHistoryRepo, *sql.DB)
+build.fixture.response-history-repo	newResponseHistoryRepo	response_history_test.go:16	F	5fd58c8f30ee	Builds a response history repo on a fresh test DB
 -	newItemFor	response_history_test.go:22	s	833949f259de	newItemFor(t *testing.T, db *sql.DB) string
--	seedLiveTab	response_history_test.go:27	s	297769bcdf0a	seedLiveTab(t *testing.T, db *sql.DB, tabID string)
--	rec	response_history_test.go:40	s	3e5bca6a3540	rec(itemID, tabID string, status int, body string) model.ResponseHistoryRecord
+build.fixture.live-tab	seedLiveTab	response_history_test.go:27	F	297769bcdf0a	Seeds a window and one http-request tab so history rows have a live tab
+build.fixture.response-history-record	rec	response_history_test.go:40	F	3e5bca6a3540	Builds a GET response history record with given ids, status and body
 -	TestResponseHistoryPerScopeCountCap	response_history_test.go:56	s	bea736bfab3f	TestResponseHistoryPerScopeCountCap(t *testing.T)
 -	TestResponseHistoryScopeSeparation	response_history_test.go:75	s	0727294dd29c	TestResponseHistoryScopeSeparation(t *testing.T)
 -	TestResponseHistoryPerEntryStorageCap	response_history_test.go:110	s	0a7ff3af2103	TestResponseHistoryPerEntryStorageCap(t *testing.T)
@@ -56,49 +57,49 @@
 -	scanSavedQueryRow	saved_queries.go:45	s	584d28671c7b	scanSavedQueryRow(row rowScanner) (*model.SavedQuery, error)
 -	decodeStrict	saved_queries.go:88	d	4c6b8b6feb93	decodeStrict(body string) (T, error); decodeStrict decodes body into T rejecting unknown fields, telling a filter body f
 -	listByKind	saved_queries.go:96	s	8999c23283f9	listByKind(connectionID, path, kind string) ([]model.SavedQuery, error)
--	listByKindQuery	saved_queries.go:100	s	f2ad3668d01a	listByKindQuery(connectionID, path, kind string) *sqlbuilder.SelectBuilder
+build.sql-statement.saved-query-kind	listByKindQuery	saved_queries.go:100	F	f2ad3668d01a	Builds the saved-query list select filtered by path and kind
 -	queryRows	saved_queries.go:107	s	39b56d761969	queryRows(sb *sqlbuilder.SelectBuilder) ([]model.SavedQuery, error)
 -	ListFilters	saved_queries.go:130	s	98f913ed76ad	ListFilters(connectionID, path string) ([]model.SavedQuery, error)
 -	ListConsole	saved_queries.go:134	s	2a86510591af	ListConsole(connectionID, path string) ([]model.SavedQuery, error)
--	insert	saved_queries.go:138	s	f07d2f1ea658	insert(connectionID, path, name, kind string, body []byte) (model.SavedQuery, error)
+write.row.saved-query	insert	saved_queries.go:138	F	f07d2f1ea658	Validates name and inserts a saved query with fresh id and timestamps, returning it
 -	Get	saved_queries.go:155	d	6637323f51ca	Get(queryID string) (model.SavedQuery, error); Get returns one saved query, ErrSavedQueryNotFound when it does not exist
--	mustGet	saved_queries.go:157	s	21e81d974ddb	mustGet(queryID string) (model.SavedQuery, error)
--	save	saved_queries.go:176	d	540047db9496	save(connectionID, path, name, kind string, body any, pinned bool) (model.SavedQuery, error); save encodes body, inserts
+read.row.saved-query	mustGet	saved_queries.go:157	F	21e81d974ddb	Reads one saved query by id; not-found error when absent
+save.row.saved-query-encoded	save	saved_queries.go:176	F	540047db9496	JSON-encodes body, inserts it under kind and applies the pinned flag
 -	SaveFilter	saved_queries.go:194	s	f2efbda78d12	SaveFilter(connectionID, path, name string, body model.FilterBody, pinned bool) (model.SavedQuery, error)
 -	SaveConsole	saved_queries.go:198	s	967718c17ae2	SaveConsole(connectionID, path, name string, body model.ConsoleBody, pinned bool) (model.SavedQuery, error)
--	missOrChanged	saved_queries.go:203	d	b6b0dedea424	missOrChanged(queryID string, guarded bool) (model.SavedQuery, error); missOrChanged says why a guarded update touched n
--	setPinned	saved_queries.go:213	s	3e0650fde7b9	setPinned(queryID string, pinned bool) error
--	Update	saved_queries.go:225	d	c3ffa1fa1137	Update(queryID string, patch model.SavedQueryPatch, expect *model.SavedQueryPatch) (model.SavedQuery, error); Update pat
--	Delete	saved_queries.go:263	s	7f513e698f37	Delete(queryID string) error
--	Touch	saved_queries.go:273	s	2a9186b804bf	Touch(queryID string) error
+classify.error.saved-query-miss	missOrChanged	saved_queries.go:203	F	b6b0dedea424	Explains a guarded update touching no row: not found or changed
+patch.row.saved-query-pinned	setPinned	saved_queries.go:213	F	3e0650fde7b9	Sets a saved query's pinned flag
+patch.row.saved-query-guarded	Update	saved_queries.go:225	F	c3ffa1fa1137	Patches a saved query, optionally only while expected fields still hold
+delete.row.saved-query	Delete	saved_queries.go:263	F	7f513e698f37	Deletes a saved query by id
+patch.row.saved-query-touch	Touch	saved_queries.go:273	F	2a9186b804bf	Stamps a saved query's last-used time with now
 -	TestAHistorySecretOpensOnlyUnderItsOwnScope	secret_scope_test.go:14	d	7cde168cbe00	TestAHistorySecretOpensOnlyUnderItsOwnScope(t *testing.T); A history entry opens only under its own cipher scope: cipher
--	GetAll	settings.go:36	s	8972671ab9b0	GetAll() (model.Settings, error)
--	readExecRules	settings.go:77	d	8fd97fdc93e0	readExecRules(stored map[string]json.RawMessage, dm *model.DbMcpSettings); readExecRules fails closed: undecodable rules
--	readExecUnknown	settings.go:106	d	0cae29ccb0de	readExecUnknown(stored map[string]json.RawMessage, dm *model.DbMcpSettings); readExecUnknown fails closed: unreadable re
+load.setting.all	GetAll	settings.go:36	F	8972671ab9b0	Reads stored setting leaves and overlays each section on app defaults
+load.setting.exec-rules	readExecRules	settings.go:77	F	8fd97fdc93e0	Decodes exec rules and defaults, failing closed to deny-all when undecodable
+load.setting.exec-unknown	readExecUnknown	settings.go:106	F	0cae29ccb0de	Reads unknown-command policy: absent is ask, unreadable or invalid is deny
 -	readAppearance	settings.go:121	s	f28161e31deb	readAppearance(stored map[string]json.RawMessage) model.Appearance
--	readGit	settings.go:129	s	7129e704e026	readGit(stored map[string]json.RawMessage) model.GitSettings
--	readAde	settings.go:139	d	135be54997fb	readAde(stored map[string]json.RawMessage) model.AdeSettings; readAde reads every ade.* leaf from stored on top of model
+load.setting.git	readGit	settings.go:129	F	7129e704e026	Overlays stored git leaves on git setting defaults
+load.setting.ade	readAde	settings.go:139	F	135be54997fb	Overlays stored ade leaves on ade setting defaults with validation
 -	readMobile	settings.go:151	d	fc146f725dac	readMobile(stored map[string]json.RawMessage) model.MobileSettings; readMobile reads every mobile.* leaf on top of model
--	readTracking	settings.go:160	d	2ee66b542dba	readTracking(stored map[string]json.RawMessage, t *model.TrackingSettings); readTracking overlays the stored known conce
--	upsertTracking	settings.go:175	s	d5643c0f8fb8	upsertTracking(tx *sql.Tx, t *model.TrackingPatch) error
+load.setting.tracking	readTracking	settings.go:160	F	2ee66b542dba	Overlays stored known-concept maps per tracking kind on catalog defaults
+save.setting.tracking	upsertTracking	settings.go:175	F	d5643c0f8fb8	Upserts patched tracking leaves inside the settings transaction; nil patch is a no-op
 -	readCapture	settings.go:186	d	a78bfc72469e	readCapture(stored map[string]json.RawMessage) model.CaptureSettings; readCapture reads the capture.* leaves on top of m
--	upsertCapture	settings.go:193	s	eb56e8033879	upsertCapture(tx *sql.Tx, c *model.CapturePatch) error
--	upsertMobile	settings.go:203	s	aa95706e2eeb	upsertMobile(tx *sql.Tx, m *model.MobilePatch) error
--	upsertAde	settings.go:216	s	f4b84a9099c1	upsertAde(tx *sql.Tx, a *model.AdePatch) error
--	upsertGit	settings.go:239	d	fc685ab40632	upsertGit(tx *sql.Tx, g *model.GitPatch) error; upsertGit stores GitPath under "git.path" (not "git.gitPath"), the pre-e
--	upsertAppearance	settings.go:257	d	bfd26af081f7	upsertAppearance(tx *sql.Tx, a *model.AppearancePatch) error; upsertAppearance upserts the shared appearance.* leaves pl
--	upsertAdvancedSection	settings.go:270	s	a48ead0d4ed7	upsertAdvancedSection(tx *sql.Tx, a *model.AdvancedPatch) error
+save.setting.capture	upsertCapture	settings.go:193	F	eb56e8033879	Upserts patched capture enabled and hotkey leaves; nil patch is a no-op
+save.setting.mobile	upsertMobile	settings.go:203	F	aa95706e2eeb	Upserts patched mobile leaves such as enabled and port; nil patch is a no-op
+save.setting.ade	upsertAde	settings.go:216	F	f4b84a9099c1	Upserts each patched ade leaf; nil patch is a no-op
+save.setting.git	upsertGit	settings.go:239	F	fc685ab40632	Upserts patched git leaves, storing git path under its legacy key
+save.setting.appearance	upsertAppearance	settings.go:257	F	bfd26af081f7	Upserts shared appearance leaves plus inline blame and date format
+save.setting.advanced	upsertAdvancedSection	settings.go:270	F	a48ead0d4ed7	Upserts patched advanced leaves such as git log level and op-log retention
 -	upsertDataSection	settings.go:286	s	cc8edfd64c62	upsertDataSection(tx *sql.Tx, d *model.DataPatch) error
 -	upsertCacheSection	settings.go:293	s	dcaa5bca08ec	upsertCacheSection(tx *sql.Tx, c *model.CachePatch) error
--	upsertApiSection	settings.go:300	s	5c11b289768b	upsertApiSection(tx *sql.Tx, a *model.ApiPatch) error
+save.setting.api	upsertApiSection	settings.go:300	F	5c11b289768b	Upserts patched api leaves such as HTTP version and request timeout
 -	upsertDbMcpSection	settings.go:325	s	9ea00c0418d5	upsertDbMcpSection(tx *sql.Tx, dm *model.DbMcpPatch) error
--	Set	settings.go:357	d	9a61a7e76adf	Set(patch model.SettingsPatch) (model.Settings, error); Set validates the patch, writes only patched leaves in one trans
+save.setting.patch	Set	settings.go:357	F	9a61a7e76adf	Validates a settings patch, writes only patched leaves in one transaction, returns full settings
 -	agentLeaves	settings.go:411	s	8fbddb1377ce	agentLeaves(c *model.AgentSettings, p model.AgentPatch) []agentLeaf
 -	readAgent	settings.go:424	d	4bfd973a8bce	readAgent(stored map[string]json.RawMessage, dst *model.AgentSettings); readAgent reads the shared agent.provider leaf a
 -	upsertAgent	settings.go:431	s	ff6bd3f6d087	upsertAgent(tx *sql.Tx, p *model.AgentPatch) error
--	List	tabs.go:40	s	e4d4cb4bedc3	List(windowKey string) ([]model.TabRecord, error)
--	Save	tabs.go:84	d	e064439edc0d	Save(windowKey string, records []model.TabRecord) error; Save replaces windowKey's tab set in one transaction: validate,
--	Move	tabs.go:121	d	afbc090f3600	Move(src, dst string, moves []appstorage.TabMove[model.TabRecord]) error; Move transfers tabs between windows; with Pers
+list.row.window-tabs	List	tabs.go:40	F	e4d4cb4bedc3	Lists a window's renderable tabs, using the prepared statement when available
+save.row.window-tabs	Save	tabs.go:84	F	e064439edc0d	Replaces a window's tab set in one transaction: validate, upsert, prune by id
+patch.row.tabs-between-windows	Move	tabs.go:121	F	afbc090f3600	Transfers tabs from one window to another, deleting source rows and optionally writing target rows
 -	newTabsRepo	tabs_test.go:11	s	d0090181e3cf	newTabsRepo(t *testing.T) *repos.TabsRepo
 -	validTabRecord	tabs_test.go:19	s	c56220080fcd	validTabRecord(id string) model.TabRecord
 -	TestTabsRepoSaveRejectsInvalidRecords	tabs_test.go:25	d	a85e5e4691f8	TestTabsRepoSaveRejectsInvalidRecords(t *testing.T); Save must reject the shapes List refuses to return, and the whole b
@@ -110,43 +111,43 @@
 -	TestTabsRepoSaveWithNoRecordsClearsTheWindow	tabs_test.go:199	d	e20076f7391f	TestTabsRepoSaveWithNoRecordsClearsTheWindow(t *testing.T); An empty tab set (every tab closed) must still clear the win
 -	scanTaskFile	taskfiles.go:29	s	40661a233b02	scanTaskFile(row rowScanner) (model.TaskFile, error)
 -	selectFiles	taskfiles.go:36	s	4a303a62d074	selectFiles() *sqlbuilder.SelectBuilder
--	Files	taskfiles.go:41	d	77a4d3cc5f2a	Files(taskID string) ([]model.TaskFile, error); Files lists the task's index rows in path order.
+list.row.task-files	Files	taskfiles.go:41	F	77a4d3cc5f2a	Lists a task's file index rows in path order
 -	File	taskfiles.go:53	d	c4877460c482	File(taskID, relPath string) (*model.TaskFile, error); File returns the row, (nil, nil) when the path has none.
 -	taskFileOne	taskfiles.go:57	s	6f3be33990dd	taskFileOne(q sqlb.Querier, sb *sqlbuilder.SelectBuilder, taskID, relPath string) (*model.TaskFile, error)
 -	Pending	taskfiles.go:68	d	9dbe144470da	Pending(taskID string) ([]model.TaskFile, error); Pending lists the task's rows waiting on the user or invalid, in path
--	LiveBlobKeys	taskfiles.go:81	d	5aac4647391d	LiveBlobKeys() (map[string]struct{}, error); LiveBlobKeys is every blob key an index row still points at, including arch
--	Intents	taskfiles.go:120	d	03adb152475a	Intents() ([]model.TaskFileIntent, error); Intents lists every unfinished write intent, oldest first.
--	Migration	taskfiles.go:132	d	698de37bb48d	Migration(taskID, part string) (*model.TaskFilesMigration, error); Migration returns the marker of one task part, (nil,
--	SetMigration	taskfiles.go:144	d	93da182597c5	SetMigration(m model.TaskFilesMigration) error; SetMigration stores the marker, replacing the task part's previous one.
+list.id.live-blob-keys	LiveBlobKeys	taskfiles.go:81	F	5aac4647391d	Collects every blob hash still referenced by file rows, archived tasks and proof image steps
+list.row.task-file-intents	Intents	taskfiles.go:120	F	03adb152475a	Lists every unfinished write intent, oldest first
+read.row.task-migration-marker	Migration	taskfiles.go:132	F	698de37bb48d	Reads one task part's migration marker; nil when none
+save.row.task-migration-marker	SetMigration	taskfiles.go:144	F	93da182597c5	Upserts a task part's migration marker, replacing the previous one
 -	Querier	taskfiles.go:164	d	81c7e942dce6	Querier() sqlb.Querier; Querier is the transaction itself, for cache writes that commit or roll back with the index.
 -	File	taskfiles.go:167	d	6d6cdb4d0ce1	File(taskID, relPath string) (*model.TaskFile, error); File returns the row, (nil, nil) when the path has none.
--	FilesUnder	taskfiles.go:173	d	7088eead1ae6	FilesUnder(taskID, prefix string) ([]model.TaskFile, error); FilesUnder lists rows whose path starts with prefix, in pat
--	PutFile	taskfiles.go:185	d	8dedfb008fec	PutFile(f model.TaskFile) error; PutFile inserts or replaces the row.
--	DeleteFile	taskfiles.go:201	d	b7fa50891543	DeleteFile(taskID, relPath string) error; DeleteFile removes the row; a missing one is not an error.
--	PutIntent	taskfiles.go:212	d	d0dc01be3bb2	PutIntent(in model.TaskFileIntent) error; PutIntent records a write about to happen; a second intent for the path replac
--	DeleteIntent	taskfiles.go:226	d	94506ad8fa35	DeleteIntent(taskID, relPath string) error; DeleteIntent removes the intent of a path; a missing one is not an error.
--	InTx	taskfiles.go:237	d	6932b2df57de	InTx(fn func(*TaskFilesTx) error) error; InTx runs fn in one transaction and commits when it returns nil.
+list.row.task-files-prefix	FilesUnder	taskfiles.go:173	F	7088eead1ae6	Lists a task's file rows whose path starts with prefix, in path order, inside the transaction
+write.row.task-file-upsert	PutFile	taskfiles.go:185	F	8dedfb008fec	Inserts or replaces one task file index row
+delete.row.task-file	DeleteFile	taskfiles.go:201	F	b7fa50891543	Deletes one task file row; missing row is no error
+write.row.task-file-intent	PutIntent	taskfiles.go:212	F	d0dc01be3bb2	Records a pending write intent for a path, replacing any earlier one
+delete.row.task-file-intent	DeleteIntent	taskfiles.go:226	F	94506ad8fa35	Deletes the write intent of a path; missing row is no error
+wrap.transaction.task-files	InTx	taskfiles.go:237	F	6932b2df57de	Runs a callback with a task-files transaction handle, committing on nil and rolling back otherwise
 -	scanTrackedItem	trackeditems.go:20	s	664599c730c0	scanTrackedItem(rows *sql.Rows) (model.AdeTrackedItem, bool, error)
--	List	trackeditems.go:27	d	06c3ecdcd367	List() ([]model.AdeTrackedItem, error); List returns every tracked item.
+list.row.tracked-items	List	trackeditems.go:27	F	06c3ecdcd367	Lists every tracked item ordered by task and item key
 -	Apply	trackeditems.go:40	d	a709e08d029a	Apply(upserts []model.AdeTrackedItem, deletes []model.AdeTrackedKey) error; Apply upserts and deletes in one transaction
--	MarkSeen	trackeditems.go:73	d	bcaea3e3d646	MarkSeen(taskID string, itemKeys []string, now int64) (bool, error); MarkSeen copies current to seen on the task's items
--	NewVariables	variables.go:28	d	a24ac16444da	NewVariables(db *sql.DB, cipher Cipher) *VariablesRepo; NewVariables takes the cipher that opens a history entry's seale
+patch.row.tracked-items-seen	MarkSeen	trackeditems.go:73	F	bcaea3e3d646	Copies current to seen on a task's changed items or chosen keys; reports whether any changed
+build.record.variables-repo	NewVariables	variables.go:28	F	a24ac16444da	Constructs the variables repo with the cipher that opens sealed history values
 -	coerceEnvironmentColor	variables.go:32	s	4e76f69e40c9	coerceEnvironmentColor(id, color string) string
--	ListEnvironments	variables.go:40	s	9093cae7ef3e	ListEnvironments() ([]model.Environment, error)
--	SetActiveEnvironment	variables.go:71	d	7d04a6d29f5d	SetActiveEnvironment(id string) error; SetActiveEnvironment keeps at most one active row in one transaction; id "" selec
+list.row.api-environments	ListEnvironments	variables.go:40	F	9093cae7ef3e	Lists API environments by sort order and name with file name and coerced color
+patch.row.active-environment	SetActiveEnvironment	variables.go:71	F	7d04a6d29f5d	Marks one environment active and clears others in one transaction; empty id means none
 -	scopeColumn	variables.go:104	s	b125940b47fb	scopeColumn(scope model.VariableScope) (string, error)
--	List	variables.go:115	d	81e689f69f98	List(scope model.VariableScope, ownerID string) ([]model.Variable, error); List returns one scope's variables, ordered d
--	History	variables.go:156	d	19bc8b23c15d	History(variableID string) ([]model.VariableHistoryEntry, error); History returns a variable's prior values, newest firs
+list.row.scope-variables	List	variables.go:115	F	81e689f69f98	Lists one scope's variables for an owner, ordered by sort order
+list.row.variable-history	History	variables.go:156	F	19bc8b23c15d	Lists a variable's prior values newest first, hiding secret plaintext and ciphertext
 -	SecretRefOf	variables.go:187	d	f5f718296d22	SecretRefOf(variableID string) (string, error); SecretRefOf names the secret a variable row points at; a non-secret row
--	RevealHistoryValue	variables.go:207	d	9024cdfcae68	RevealHistoryValue(historyID string) (string, error); RevealHistoryValue decrypts one history entry's sealed value; apiv
+decrypt.secret.variable-history	RevealHistoryValue	variables.go:207	F	9024cdfcae68	Reads one history entry's sealed value and decrypts it with the repo cipher
 -	SecretRefsFor	variables.go:232	d	a58c954fc818	SecretRefsFor(collectionID, environmentID string) (map[string]string, error); SecretRefsFor maps reachable secret variab
 -	mergeSecretRefs	variables.go:245	s	043d0808c100	mergeSecretRefs(out map[string]string, column, ownerID string) error
 -	shared	windows.go:20	s	79bbaed3e14f	shared() *appstorage.WindowRepo
 -	GetMode	windows.go:26	d	c4a8c3233d5e	GetMode(key string) (string, error); Used by windowsvc.Service's bound Ensure, the one call the renderer already makes b
 -	SetMode	windows.go:32	d	aea6140232ee	SetMode(key string, mode string) error; SetMode persists one window's module mode, delegating to appstorage.WindowRepo.S
--	List	windows.go:38	d	034135226524	List() ([]model.WindowRecord, error); List returns every restorable window record in `order` (review windows excluded);
+list.row.restorable-windows	List	windows.go:38	F	034135226524	Lists window records in order, excluding review windows
 -	Exists	windows.go:69	d	c8bfdbcb6a91	Exists(key string) (bool, error); Exists reports whether key names a live `windows` row.
--	Create	windows.go:74	d	05c3ec8f18c1	Create(rec model.WindowRecord) error; Create inserts a new window record; the caller mints the key (a UUID the shell own
--	EnsureExists	windows.go:82	d	6ffcffa940ee	EnsureExists(key string) error; Runs in one transaction so concurrent Ensure calls for a new key cannot both race the IN
+write.row.window-record	Create	windows.go:74	F	05c3ec8f18c1	Validates and inserts a new window record
+write.row.window-ensure	EnsureExists	windows.go:82	F	6ffcffa940ee	Inserts a window row by key if absent, delegating to the shared repo
 -	SetBounds	windows.go:87	d	b2ed9d61043d	SetBounds(key string, b model.WindowBounds) error; SetBounds persists one window's rectangle.
--	Delete	windows.go:93	d	8613af785721	Delete(key string) error; Delete removes one window's row; ON DELETE CASCADE removes its tabs too, whoever issues the DE
+delete.row.window	Delete	windows.go:93	F	8613af785721	Deletes one window row; cascade removes its tabs

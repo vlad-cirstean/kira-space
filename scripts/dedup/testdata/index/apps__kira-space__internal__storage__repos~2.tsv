@@ -224,34 +224,33 @@ patch.log.interrupted-ops	ReconcileInterrupted	oplog.go:165	F	b5b842e2ed79	Turns
 -	TestOpLogRepo_Prune	oplog_prune_test.go:16	d	9316715d452a	TestOpLogRepo_Prune(t *testing.T); Guards the count-prune boundary: go-sqlbuilder drops a bare OFFSET on SQLite, which w
 -	Error	proof.go:38	s	1d0d5aded9ba	Error() string
 -	proofErr	proof.go:40	s	7426b5d8d1d6	proofErr(code ProofCode, format string, args ...any) error
--	proofAlias	proof.go:101	d	32d6606396b7	proofAlias(alias string, cols ...string) []string; proofAlias qualifies cols with a table alias.
--	scanProofSession	proof.go:109	s	c373356f0aad	scanProofSession(row rowScanner) (ProofSessionRow, error)
--	nullInt	proof.go:121	s	498d2ff9d051	nullInt(n sql.NullInt64) *int
--	nullInt64	proof.go:129	s	cd289a115804	nullInt64(n sql.NullInt64) *int64
--	tx	proof.go:136	s	71aecf856f51	tx(fn func(tx *sql.Tx) error) error
+build.sql-identifier.alias-qualified	proofAlias	proof.go:101	G	32d6606396b7	Prefixes each column name with a table alias and dot
+read.row.proof-session	scanProofSession	proof.go:109	F	c373356f0aad	Scans one proof session row, mapping nullable revision numbers to pointers
+build.pointer.from-null-int	nullInt	proof.go:121	G	498d2ff9d051	Returns nil for an invalid NullInt64, else pointer to its value as int
+build.pointer.from-null-int64	nullInt64	proof.go:129	G	cd289a115804	Returns nil for an invalid NullInt64, else pointer to its int64 value
+wrap.transaction.begin-commit-rollback	tx	proof.go:136	G	71aecf856f51	Runs a callback inside a DB transaction, rolling back on error and committing otherwise
 -	Session	proof.go:155	d	3f14ec1f7300	Session(id string) (ProofSessionRow, bool, error); Session returns one session; ok is false when absent or still open.
--	Revision	proof.go:167	d	20aa1e30a18c	Revision(id string, rev int) (ProofRevisionRow, bool, error); Revision returns the revision row; ok is false when absent
--	Steps	proof.go:187	d	8d2559cdfc1d	Steps(id string, rev int) ([]ProofStepRow, error); Steps lists one revision's steps in ordinal order, without payload.
--	Step	proof.go:202	d	96d5e5225ded	Step(id string, rev, ordinal int) (ProofStepRow, bool, error); Step returns one step with its payload; ok is false when
--	ViewStates	proof.go:219	d	0311806ca024	ViewStates(id string, rev int) ([]ProofViewStateRow, error); ViewStates lists the saved view state of every step of one
--	SetViewState	proof.go:231	d	7a0667a7a518	SetViewState(id string, rev, ordinal int, state string, now time.Time) error; SetViewState upserts one step's view state
+read.row.proof-revision	Revision	proof.go:167	F	20aa1e30a18c	Reads one non-draft revision of a proof session; ok false when absent
+list.row.proof-steps	Steps	proof.go:187	F	8d2559cdfc1d	Lists one revision's steps in ordinal order without payload
+read.row.proof-step	Step	proof.go:202	F	96d5e5225ded	Reads one step with payload from a finished revision; ok false when absent or draft
+list.row.proof-view-states	ViewStates	proof.go:219	F	0311806ca024	Lists saved view state per step of one revision, ordinal order
+write.row.proof-view-state	SetViewState	proof.go:231	F	7a0667a7a518	Upserts a step's view state in a transaction after checking the step's revision is finished
 -	AcceptEdit	proof.go:252	d	558d227d7c80	AcceptEdit(id string, now time.Time) error; AcceptEdit makes the pending revision current, carrying unchanged steps' vie
--	Accept	proof.go:257	d	15bcd8f3c96d	Accept(tx sqlb.Querier, id string, now time.Time) error; Accept is AcceptEdit inside the caller's transaction.
+patch.row.promote-pending-revision	Accept	proof.go:257	F	15bcd8f3c96d	Makes pending revision current: copies unchanged steps' view state, drops old revision, applies name/summary
 -	ProofNameKey	proof.go:307	d	2c74170d11cf	ProofNameKey(taskID, name string) string; ProofNameKey is a proof name's uniqueness key: names are unique per task, case
--	RejectEdit	proof.go:310	d	8d2578c68721	RejectEdit(id string, now time.Time) error; RejectEdit drops the pending revision.
--	revs	proof.go:329	s	5c37a2a4d212	revs(tx sqlb.Querier, d sqlb.Dialect, id string) (cur, pend int, err error)
--	Delete	proof.go:348	d	28adbbd9908c	Delete(id string) (bool, error); Delete removes a closed session with everything under it.
--	PendingReviews	proof.go:362	d	c76715108b7e	PendingReviews() ([]ProofSummary, error); PendingReviews lists closed sessions with a pending edit, oldest first, for a
--	queryAll	proof.go:373	s	843eaeb85f63	queryAll(rows *sql.Rows, err error, scan func(*sql.Rows) (T, error)) ([]T, error)
+delete.row.pending-revision	RejectEdit	proof.go:310	F	8d2578c68721	Deletes the pending revision and clears the session's pending pointer in a transaction
+read.row.proof-revision-numbers	revs	proof.go:329	F	5c37a2a4d212	Reads current and pending revision of a closed session; errors when absent or no pending edit
+delete.row.closed-proof-session	Delete	proof.go:348	F	28adbbd9908c	Removes a closed session and everything under it; reports whether a row went
+list.row.pending-proof-reviews	PendingReviews	proof.go:362	F	c76715108b7e	Lists closed sessions holding a pending edit, oldest first, for restart re-raise
+read.row.scan-all	queryAll	proof.go:373	G	843eaeb85f63	Generic: closes rows and scans every one through a callback into a slice, wrapping query errors
 -	TaskSessions	proof.go:410	d	0f193da0a473	TaskSessions(taskID string) ([]ProofTaskSession, error); TaskSessions lists a task's sessions, newest closed first, with
--	stepOfFinishedRevision	proof.go:459	d	74bb0a931ad4	stepOfFinishedRevision(id string, rev, ordinal int, cols ...string) *sqlbuilder.SelectBuilder; stepOfFinishedRevision se
--	ByTaskSlug	proofcache.go:25	d	d37f4c98b266	ByTaskSlug(q sqlb.Querier, taskID, slug string) (*ProofUnit, error); ByTaskSlug returns the proof of a task folder; nil
+build.sql-statement.finished-step-select	stepOfFinishedRevision	proof.go:459	F	74bb0a931ad4	Builds a select of given columns of one step joined to its revision, excluding drafts
+read.row.proof-by-slug	ByTaskSlug	proofcache.go:25	F	d37f4c98b266	Reads the proof session linked to a task folder slug; nil when none
 -	Scan	proofcache.go:49	s	6b5f31cfb003	Scan(dest ...any) error
 -	SlugsOfTask	proofcache.go:52	d	feea3928a1c6	SlugsOfTask(q sqlb.Querier, taskID string) ([]string, error); SlugsOfTask lists the slugs of a task's proofs.
--	LatestSlug	proofcache.go:64	d	ad36be01e2f0	LatestSlug(q sqlb.Querier, taskID string) (string, error); LatestSlug is the folder slug of the task's newest proof, ""
--	Steps	proofcache.go:78	d	c1e59ab33f02	Steps(q sqlb.Querier, sessionID string, rev int) ([]ProofStepRow, error); Steps lists a revision's steps with payload, i
+read.row.latest-proof-slug	LatestSlug	proofcache.go:64	F	ad36be01e2f0	Reads folder slug of a task's newest proof, empty when none
+list.row.proof-steps-payload	Steps	proofcache.go:78	F	c1e59ab33f02	Lists a revision's steps including payload, in ordinal order
 -	NameTakenBy	proofcache.go:92	d	4b4d32c92e6a	NameTakenBy(q sqlb.Querier, taskID, name string) (string, error); NameTakenBy returns the id of the proof in a task hold
--	Create	proofcache.go:114	d	f53bcef431aa	Create(q sqlb.Querier, p ProofNew) error; Create writes a new closed proof with revision 1 as its current one.
--	Propose	proofcache.go:145	d	87e1a7b71316	Propose(q sqlb.Querier, e ProofEdit) error; Propose stores a pending revision, replacing any earlier one; AcceptEdit cop
--	DropPending	proofcache.go:172	d	95a4034f7816	DropPending(q sqlb.Querier, sessionID string, now int64) error; DropPending deletes the pending revision, if any.
--	Delete	proofcache.go:195	d	33c87da5150f	Delete(q sqlb.Querier, sessionID string) error; Delete removes a proof with everything under it.
+write.row.new-proof	Create	proofcache.go:114	F	f53bcef431aa	Inserts a closed proof session with revision 1 current, its task link and steps
+write.row.pending-revision	Propose	proofcache.go:145	F	87e1a7b71316	Stores a pending revision with its steps, replacing any earlier pending one
+delete.row.pending-revision	DropPending	proofcache.go:172	F	95a4034f7816	Deletes the session's pending revision if one exists and clears the pointer

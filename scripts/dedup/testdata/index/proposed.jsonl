@@ -69,3 +69,10 @@
 {"key":"apps/kira-space/internal/httpclient/cookies.go#mustJar~1","label":"build.cache.cookie-jar","proposed":"build.+cookie-jar.public-suffix"}
 {"key":"apps/kira-space/internal/lannet/lannet.go#Detect~1","label":"resolve.url.default-network","proposed":"resolve.+network.default-route"}
 {"key":"apps/kira-space/internal/lannet/lannet.go#Find~1","label":"search.url.lan-network","proposed":"search.+network.by-identity"}
+{"key":"apps/kira-space/internal/storage/repos/repos.go#New~1","label":"build.sql-statement.prepared-repos","proposed":"build.+repository.prepared"}
+{"key":"apps/kira-space/internal/storage/repos/variables.go#NewVariables~1","label":"build.record.variables-repo","proposed":"build.+repository.variables"}
+{"key":"apps/kira-space/internal/taskfiles/submit.go#New~1","label":"build.record.taskfiles-service","proposed":"build.+service.taskfiles"}
+{"key":"apps/kira-space/internal/taskfiles/store/blobs.go#NewBlobs~1","label":"build.file.blob-store","proposed":"build.+blob-store"}
+{"key":"apps/kira-space/internal/taskfiles/store/local.go#Rename~1","label":"patch.file.rename-relative","proposed":"+rename.file"}
+{"key":"apps/kira-space/internal/tree/service.go#New~1","label":"build.record.tree-service","proposed":"build.+service.tree"}
+{"key":"apps/kira-space/tests/claude/details_spike1b_test.go#listTools~1","label":"list.ipc-call.mcp-tools","proposed":"list.+tool.mcp"}
