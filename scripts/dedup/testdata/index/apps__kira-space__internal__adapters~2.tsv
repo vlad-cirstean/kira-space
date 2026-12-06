@@ -5,8 +5,6 @@
 #f tablerefs.go 0f32afc7c46b
 #f tracker.go 61a9a9fb363c
 #f tree.go 86ef83ac32ae
--	WhereClause	sqltext.go:255	d	d102e16fb71f	WhereClause(filter *string) string; WhereClause returns parenthesised WHERE (<filter>) or "", closed on its own line so
--	ParseCountValue	sqltext.go:263	d	c37432972c87	ParseCountValue(raw any) (int64, error); ParseCountValue parses a count into int64: count(*) is a 64-bit integer.
 -	PrimaryKeyFromIndexes	sqltext.go:279	d	fd9db5999d1f	PrimaryKeyFromIndexes(indexes []model.IndexMeta) []string; PrimaryKeyFromIndexes returns the primary-key columns of inde
 -	MarkPrimaryKey	sqltext.go:289	d	6e9b987e84ae	MarkPrimaryKey(cols []model.ColumnMeta, pk []string) []model.ColumnMeta; MarkPrimaryKey stamps IsPrimaryKey on each of c
 -	ResolveKeyShape	sqltext.go:311	d	f2a27082c793	ResolveKeyShape(raw []model.ColumnMeta, indexes []model.IndexMeta) KeyShape; ResolveKeyShape derives the KeyShape from r

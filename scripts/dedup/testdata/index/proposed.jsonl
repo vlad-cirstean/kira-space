@@ -1,0 +1,9 @@
+{"key":"apps/kira-space/internal/adapterhost/data.go#Execute~1","label":"write.sql-statement.execute","proposed":"+execute.sql-statement"}
+{"key":"apps/kira-space/internal/adapterhost/data.go#executeOn~1","label":"write.sql-statement.on-lane","proposed":"+execute.sql-statement.on-lane"}
+{"key":"apps/kira-space/internal/adapterhost/host.go#CancelOp~1","label":"close.context.cancel-op","proposed":"+cancel.context.op"}
+{"key":"apps/kira-space/internal/adapterhost/host.go#stopOp~1","label":"close.context.cancel-op-tail","proposed":"+cancel.context.op-tail"}
+{"key":"apps/kira-space/internal/adapterhost/host.go#CancelRunning~1","label":"close.context.listed-op","proposed":"+cancel.context.listed-op"}
+{"key":"apps/kira-space/internal/adapterhost/host.go#CancelOpsOnAdapter~1","label":"close.context.adapter-ops","proposed":"+cancel.context.adapter-ops"}
+{"key":"apps/kira-space/internal/adapterhost/router.go#Execute~1","label":"write.sql-statement.execute-forward","proposed":"+execute.sql-statement.forward"}
+{"key":"apps/kira-space/internal/adapterhost/router.go#Cancel~1","label":"close.context.cancel-forward","proposed":"+cancel.context.forward"}
+{"key":"apps/kira-space/internal/adapterhost/router.go#CancelRunning~1","label":"close.context.listed-op-forward","proposed":"+cancel.context.listed-op-forward"}
