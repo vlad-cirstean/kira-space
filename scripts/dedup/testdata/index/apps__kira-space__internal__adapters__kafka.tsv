@@ -14,48 +14,48 @@
 #f read.go 7c5f09d940b9
 #f read_test.go fb3d24f79a82
 -	init	adapter.go:15	s	7d347f0e97a7	init()
--	setConnected	adapter.go:38	d	3b66c066d02a	setConnected(client *kgo.Client, admin *kadm.Client, opts []kgo.Opt, readOnly bool); setConnected writes, under lock, ev
+patch.connection.state	setConnected	adapter.go:38	F	3b66c066d02a	Stores client, admin, options and read-only flag under the state lock.
 -	clearConnected	adapter.go:48	d	1bf1a0c186ed	clearConnected(); clearConnected writes under lock after client.Close, a network call run unlocked.
 -	Kind	adapter.go:56	s	3c1f6d54dd6e	Kind() string
 -	Caps	adapter.go:57	s	4efff7c23981	Caps() adapters.Caps
--	Connect	adapter.go:60	d	113fd793274a	Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *adapters.OpCtx) (adapters.ConnectInfo, error); Conn
+connect.connection.kafka	Connect	adapter.go:60	F	113fd793274a	Creates the client, reads metadata for cluster id and broker count, closing on failure.
 -	Disconnect	adapter.go:83	s	b59b500e559f	Disconnect(ctx context.Context) error
 -	requireAdmin	adapter.go:91	s	0f907bc63df3	requireAdmin() (*kadm.Client, error)
--	Children	adapter.go:96	d	0ab606b1a8fe	Children(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (adapters.TreeChildren, error); Children lists to
+list.tree.kafka-children	Children	adapter.go:96	F	0ab606b1a8fe	Lists topics and groups at root and a topic's partitions, nothing deeper.
 -	Describe	adapter.go:128	d	b4e7fac75628	Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error); Describe is unreachabl
 -	SchemaColumns	adapter.go:133	d	c93d0224d90d	SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error); SchemaColu
--	Definition	adapter.go:138	d	a69198c539f6	Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error); Definition ret
+read.schema.kafka-definition	Definition	adapter.go:138	F	a69198c539f6	Returns a topic's or consumer group's definition by path segment kind.
 -	resolveTopicTarget	adapter.go:159	d	fca8a804f3c1	resolveTopicTarget(path model.NodePath, what string) (string, error); resolveTopicTarget is the single-topic path check;
--	Read	adapter.go:168	d	2f66fd10ef89	Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error); Read returns one page of row
--	Count	adapter.go:185	d	bb0ccfdda64e	Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error); Count returns a
+read.page.kafka-topic	Read	adapter.go:168	F	2f66fd10ef89	Rejects conditions and reads one stream page of a topic with the stored client options.
+measure.message.kafka-topic	Count	adapter.go:185	F	bb0ccfdda64e	Rejects conditions and counts a topic's messages under the filter.
 -	Preview	adapter.go:201	d	967e8863062d	Preview(plan model.MutationPlan) ([]string, error); Preview renders the mutation without executing.
--	Mutate	adapter.go:210	d	63cc6c6258c4	Mutate(ctx context.Context, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error); Mutate commits t
+write.message.kafka-produce-plan	Mutate	adapter.go:210	F	63cc6c6258c4	Resolves the topic and produces the plan's messages with the connected client.
 -	Execute	adapter.go:223	d	215aff7e074e	Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error); Execute is never reache
 -	DownloadObject	adapter.go:228	d	4c1ec197b2d0	DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *adapters.OpCtx) (model.ObjectTransferResult, er
 -	KeyTypes	adapter.go:234	d	b05aa73891ee	KeyTypes(ctx context.Context, paths []model.NodePath, op *adapters.OpCtx) ([]string, error); KeyTypes is unreachable: ca
--	Cancel	adapter.go:240	d	97aeb4944fba	Cancel(ctx context.Context, opID string) (bool, error); Cancel is a permanent no-op: the op's ctx aborts an in-flight Po
+close.query.kafka-noop	Cancel	adapter.go:240	F	97aeb4944fba	Reports nothing cancelled; context cancellation aborts in-flight polls instead.
 -	TestKafka_AuthMatrix	authmatrix_test.go:15	s	a12f1a5589eb	TestKafka_AuthMatrix(t *testing.T)
 -	intp	authmatrix_test.go:212	s	a97f83f81c0f	intp(n int) *int
 -	isInternalGroup	catalog.go:17	d	5f27113b2c43	isInternalGroup(name string) bool; isInternalGroup marks internal groups by name: kadm.ListedGroup has no internal flag,
--	listRoot	catalog.go:23	d	33492845e115	listRoot(ctx context.Context, adm *kadm.Client) ([]model.TreeNode, error); listRoot lists topics and consumer groups as
--	listTopics	catalog.go:36	d	921927afd5ff	listTopics(ctx context.Context, adm *kadm.Client) ([]model.TreeNode, error); listTopics uses kadm.TopicDetail.IsInternal
--	listGroups	catalog.go:61	s	6d5f64231ceb	listGroups(ctx context.Context, adm *kadm.Client) ([]model.TreeNode, error)
--	listPartitions	catalog.go:82	d	2ef7faf16f9b	listPartitions(ctx context.Context, adm *kadm.Client, topic string) ([]model.TreeNode, error); listPartitions is re-fetc
--	resolveTLSOpt	client.go:24	d	83017f202742	resolveTLSOpt(cfg model.ResolvedConnectionConfig) (ssl bool, skipVerify bool, err error); resolveTLSOpt verifies TLS by
--	closeOnError	client.go:33	d	bd7679544056	closeOnError(ctx context.Context, cl *kgo.Client, call func() error) error; closeOnError closes cl on ctx end, since fra
--	brokerEndpoint	client.go:49	d	c33a8bfc151c	brokerEndpoint(cfg model.ResolvedConnectionConfig) (host string, port int, username, password string, err error); broker
--	connect	client.go:89	d	b48f31111629	connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(level, message string)) (*kgo.Client, *kadm.Cl
+list.tree.kafka-root	listRoot	catalog.go:23	F	33492845e115	Lists topics and consumer groups as sibling root nodes.
+list.tree.kafka-topics	listTopics	catalog.go:36	F	921927afd5ff	Lists non-internal topics as tree nodes with partition counts.
+list.tree.kafka-groups	listGroups	catalog.go:61	F	6d5f64231ceb	Lists non-internal consumer groups as tree nodes.
+list.tree.kafka-partitions	listPartitions	catalog.go:82	F	2ef7faf16f9b	Lists a topic's partitions as tree nodes, empty when the topic is missing.
+resolve.config.kafka-tls	resolveTLSOpt	client.go:24	F	83017f202742	Derives TLS on/off and skip-verify from sslmode, verifying by default.
+wrap.context.close-on-cancel	closeOnError	client.go:33	G	bd7679544056	Runs a call in a goroutine, closing the client on error or when the context ends first.
+parse.url.broker-endpoint	brokerEndpoint	client.go:49	F	c33a8bfc151c	Resolves seed broker host, port and optional SASL pair from URI or fields.
+connect.connection.kafka-client	connect	client.go:89	F	b48f31111629	Builds client options with TLS and SASL, pings within a bound and creates the admin client.
 -	TestResolveTLSOpt	client_test.go:12	d	610c521513b9	TestResolveTLSOpt(t *testing.T); ARCHITECTURE.md lists verify-none/insecure as Kafka's escape hatch, as redis and mongo;
 -	joinInts	definition.go:20	s	92080a476aa4	joinInts(vals []int32) string
--	buildTopicDefinition	definition.go:41	s	e8c9e9f408a9	buildTopicDefinition(ctx context.Context, adm *kadm.Client, topic string) (model.ObjectDefinition, error)
--	buildGroupDefinition	definition.go:125	d	0fef99a227d8	buildGroupDefinition(ctx context.Context, adm *kadm.Client, groupID string) (model.ObjectDefinition, error); kadm.Descri
--	mapError	errors.go:15	d	a94362c5f5e8	mapError(err error) *adapters.Error; mapError maps *kerr.Error codes in order: cancellation, connect, timeout, auth, unk
--	newAdapter	kafka_test.go:28	s	43ed937dd7c1	newAdapter(t *testing.T) adapters.Adapter
--	connectedAdapter	kafka_test.go:37	s	7353e6c450ab	connectedAdapter(t *testing.T, f *testsupport.KafkaFixture) adapters.Adapter
+build.schema.kafka-topic	buildTopicDefinition	definition.go:41	F	e8c9e9f408a9	Builds a topic definition from metadata, partitions, offsets and configs.
+build.schema.kafka-group	buildGroupDefinition	definition.go:125	F	0fef99a227d8	Builds a consumer group definition with state, protocol, members and lag.
+map-error.error.kafka	mapError	errors.go:15	G	a94362c5f5e8	Maps client errors in order: cancellation, connect, timeout, auth, unknown topic, else query.
+build.test-harness.kafka-adapter	newAdapter	kafka_test.go:28	F	43ed937dd7c1	Creates a Kafka adapter from registry deps, failing the test on error.
+build.test-harness.connected-kafka	connectedAdapter	kafka_test.go:37	F	7353e6c450ab	Creates and connects a Kafka adapter to the fixture, disconnecting on cleanup.
 -	topicPath	kafka_test.go:50	s	7c4c00a21168	topicPath(f *testsupport.KafkaFixture, topic string) model.NodePath
 -	groupPath	kafka_test.go:54	s	fe7774c62bc3	groupPath(f *testsupport.KafkaFixture, group string) model.NodePath
--	rowSeq	kafka_test.go:62	d	92c6b5a497d8	rowSeq(t *testing.T, sp page.StreamPage, row int) int; rowSeq reads a seeded/produced message's {"seq": N} body back int
--	sameStrings	kafka_test.go:78	d	16db38743802	sameStrings(a, b []string) bool; sameStrings compares two string slices as sets, without mutating either argument.
+decode.json.message-seq	rowSeq	kafka_test.go:62	F	92c6b5a497d8	Test helper decoding a stream row body's seq field into an int, failing on nil or bad JSON.
+compare.set.string-slices	sameStrings	kafka_test.go:78	G	16db38743802	Compares two string slices as sorted copies without mutating either.
 -	TestKafka_ConnectDisconnect	kafka_test.go:95	d	d7ea5a69f86e	TestKafka_ConnectDisconnect(t *testing.T); 1.
 -	TestKafka_Connect_AuthFailure	kafka_test.go:125	d	1229c0c474e3	TestKafka_Connect_AuthFailure(t *testing.T); the missing auth-failure case — a wrong password against a real SASL_PLAINT
 -	TestKafka_Connect_UsernameWithoutPasswordIsAuthError	kafka_test.go:143	d	d1393319e605	TestKafka_Connect_UsernameWithoutPasswordIsAuthError(t *testing.T); A username without a password must fail as E_AUTH on
@@ -76,7 +76,7 @@
 -	TestKafka_Cancel_PermanentNoOp	kafka_test.go:666	d	ea2fc23c7ab0	TestKafka_Cancel_PermanentNoOp(t *testing.T); 14.
 -	TestKafka_Read_AlreadyCancelledContext	kafka_test.go:677	d	462bc0ec2983	TestKafka_Read_AlreadyCancelledContext(t *testing.T); 15.
 -	TestKafka_Read_BinaryPayloadsAreMarkedBase64	kafka_test.go:694	d	1fc81e447768	TestKafka_Read_BinaryPayloadsAreMarkedBase64(t *testing.T); Non-UTF-8 key, value and header arrive as base64 with the bi
--	throttleAdapterFetches	kafka_test.go:730	s	90a6d8853b8f	throttleAdapterFetches(t *testing.T, f *testsupport.KafkaFixture, bytesPerSec float64)
+patch.config.fetch-throttle	throttleAdapterFetches	kafka_test.go:730	F	90a6d8853b8f	Test helper setting a broker client quota to throttle adapter fetches, removed on cleanup.
 -	TestKafka_Read_MidBrowseCancellation	kafka_test.go:764	s	a57b35e77bef	TestKafka_Read_MidBrowseCancellation(t *testing.T)
 -	TestKafka_Mutate_ProduceThenBrowse	kafka_test.go:815	d	9648d00e5c5c	TestKafka_Mutate_ProduceThenBrowse(t *testing.T); A produced message appears in a fresh browse on its own topic; orders
 -	TestKafka_Read_BrowseJoinsNoConsumerGroup	kafka_test.go:862	d	b0c1c9b6ed1d	TestKafka_Read_BrowseJoinsNoConsumerGroup(t *testing.T); A browse joins no consumer group and creates no group state: Li
@@ -89,24 +89,24 @@
 -	TestKafka_Connect_CancelledCtxReturns	kafka_test.go:1160	s	324a434d5d49	TestKafka_Connect_CancelledCtxReturns(t *testing.T)
 -	TestMain	main_test.go:11	d	a58b125fd305	TestMain(m *testing.M); TestMain tears down the shared container once after all tests, not in a test's t.Cleanup.
 -	renderOpText	produce.go:24	d	58e9bdc36638	renderOpText(op model.MutationRowOp, topic string) (string, error); renderOpText renders the preview against the real kg
--	preview	produce.go:37	d	6d2948bba6b4	preview(plan model.MutationPlan, topic string) ([]string, error); preview is synchronous: no network, no catalog lookup.
--	toRecordHeaders	produce.go:41	s	f1e8f3df6fa3	toRecordHeaders(headers []adapters.HeaderPair) []kgo.RecordHeader
--	produce	produce.go:54	d	53a8fa27a56b	produce(ctx context.Context, client *kgo.Client, topic string, readOnly bool, plan model.MutationPlan, op *adapters.OpCt
--	parseStreamFilter	read.go:38	s	220bf0d10ab4	parseStreamFilter(raw *string) (kafkaStreamFilter, error)
--	headersToPlain	read.go:59	d	d75af5db47c7	headersToPlain(headers []kgo.RecordHeader) map[string]any; headersToPlain folds franz-go's ordered []RecordHeader into a
--	buildStreamRow	read.go:84	d	8dfbd3149c62	buildStreamRow(rec *kgo.Record) (page.StreamRow, error); buildStreamRow builds one stream row from a record.
--	position	read.go:123	s	f7122f20a3cf	position(windows []partitionWindow, hasMore bool, fingerprint string, pageSize int) page.PagePosition
--	filterPartitions	read.go:137	d	b324f1420743	filterPartitions(partitions []int32, filter kafkaStreamFilter, topic string) ([]int32, error); filterPartitions applies
--	resolveStartOffsets	read.go:163	d	ecd94c59d878	resolveStartOffsets(ctx context.Context, adm *kadm.Client, topic string, partitions []int32, startsByPartition, endsByPa
--	freshWindows	read.go:209	d	7c9203fc0102	freshWindows(ctx context.Context, adm *kadm.Client, topic string, rawFilter *string) ([]partitionWindow, error); freshWi
--	advanceWindows	read.go:262	d	09c96ed765a0	advanceWindows(windows []partitionWindow, touched map[int32]int64, recordsThisRound map[int32]int); advanceWindows clamp
--	prepareWindows	read.go:279	d	fbddf61a5f35	prepareWindows(ctx context.Context, adm *kadm.Client, topic string, req adapters.ReadRequest, fingerprint string) (windo
--	assertPositionKept	read.go:314	d	188c5df3a147	assertPositionKept(ctx context.Context, adm *kadm.Client, topic string, remaining []partitionWindow) error; assertPositi
+build.message.produce-preview	preview	produce.go:37	F	6d2948bba6b4	Renders the produce plan's preview text synchronously for a topic.
+convert.record.kafka-headers	toRecordHeaders	produce.go:41	G	f1e8f3df6fa3	Converts header pairs to client record headers, preserving nil.
+write.message.kafka-produce-sync	produce	produce.go:54	F	53a8fa27a56b	Checks writability, then produces each planned record synchronously and reports the result.
+decode.json.stream-filter	parseStreamFilter	read.go:38	F	220bf0d10ab4	Unmarshals the optional raw filter into the Kafka filter struct.
+convert.map.kafka-headers	headersToPlain	read.go:59	G	d75af5db47c7	Folds ordered record headers into a map; repeats become arrays, binary values flagged.
+build.message.stream-row	buildStreamRow	read.go:84	G	8dfbd3149c62	Builds a stream row from a record: key, headers JSON, timestamp, partition, offset, body.
+build.page.token-position	position	read.go:123	F	f7122f20a3cf	Builds the page position, encoding remaining windows into a next token when more exist.
+filter.list.partitions	filterPartitions	read.go:137	F	b324f1420743	Keeps partitions in the filter's set, erroring when a requested partition does not exist.
+resolve.cursor.start-offsets	resolveStartOffsets	read.go:163	F	ecd94c59d878	Sets each partition's start offset, adjusted by filter timestamp lookup or offset clamp.
+build.cursor.partition-windows	freshWindows	read.go:209	F	7c9203fc0102	Lists start and end offsets, applies partition and start filters, and builds per-partition windows.
+patch.cursor.advance-windows	advanceWindows	read.go:262	G	09c96ed765a0	Clamps windows that drained this round to their end, leaving those that yielded records.
+resolve.cursor.page-windows	prepareWindows	read.go:279	F	fbddf61a5f35	Resolves windows from an after token or fresh browse and keeps those with data left.
+validate.cursor.offset-retained	assertPositionKept	read.go:314	F	188c5df3a147	Refuses a continued page whose next offset the broker already trimmed.
 -	openBrowseClient	read.go:332	d	825724297601	openBrowseClient(baseOpts []kgo.Opt, topic string, remaining []partitionWindow) (*kgo.Client, error); openBrowseClient u
--	pollRound	read.go:359	d	11412ca61326	pollRound(ctx context.Context, browse *kgo.Client, windows []partitionWindow, cursor map[int32]*partitionWindow, builder
+poll.message.bounded-round	pollRound	read.go:359	F	11412ca61326	Runs one time-bounded poll round, pushes rows into the page builder and advances windows.
 -	buildPartitionCursor	read.go:430	d	37be7ee337eb	buildPartitionCursor(windows []partitionWindow) map[int32]*partitionWindow; buildPartitionCursor indexes windows by part
--	windowsHaveMore	read.go:439	d	651716803b18	windowsHaveMore(windows []partitionWindow) bool; windowsHaveMore reports whether any window still has data left ([Next,
+search.cursor.has-more	windowsHaveMore	read.go:439	G	651716803b18	Reports whether any window still has offsets between next and end.
 -	clampExhaustedWindows	read.go:449	d	afd191894832	clampExhaustedWindows(windows []partitionWindow); clampExhaustedWindows sets every unfinished window's Next to its froze
--	readTopic	read.go:459	d	d6c50b654cf0	readTopic(ctx context.Context, adm *kadm.Client, baseOpts []kgo.Opt, topic string, req adapters.ReadRequest, op *adapter
--	countTopic	read.go:533	d	5a5439b310fb	countTopic(ctx context.Context, adm *kadm.Client, topic string, rawFilter *string) (adapters.CountResult, error); countT
+read.page.kafka-stream	readTopic	read.go:459	F	d6c50b654cf0	Reads a forward-only topic page with an ephemeral client, polling rounds until full or drained.
+measure.message.watermark-gap	countTopic	read.go:533	F	5a5439b310fb	Sums watermark gaps over filtered windows as an upper-bound message count.
 -	TestAdvanceWindows	read_test.go:7	d	83a8de1e97fe	TestAdvanceWindows(t *testing.T); TestAdvanceWindows pins the end-of-log clamp: whether a partition's [Next, End) gap is

@@ -257,5 +257,5 @@ decode.cursor.page-token	DecodePageToken	sqltext.go:187	G	93efee64679f	Decodes a
 hash.json.request-fingerprint	RequestFingerprint	sqltext.go:204	G	e326031c583b	Hashes JSON-marshaled parts with sha1 to a 16-char hex fingerprint
 select.column.projection	ResolveProjection	sqltext.go:215	F	d2f8387f08ab	Returns requested columns in ordinal order deduped, erroring on unknown names
 validate.number.non-negative	SafeInt	sqltext.go:246	G	3ce8d3e9ae2a	Rejects a negative integer before it is inlined into SQL
--	WhereClause	sqltext.go:255	d	d102e16fb71f	WhereClause(filter *string) string; WhereClause returns parenthesised WHERE (<filter>) or "", closed on its own line so
--	ParseCountValue	sqltext.go:263	d	c37432972c87	ParseCountValue(raw any) (int64, error); ParseCountValue parses a count into int64: count(*) is a 64-bit integer.
+build.sql-statement.where-clause	WhereClause	sqltext.go:255	G	d102e16fb71f	Wraps a non-blank filter as WHERE (...) closed on its own line so a trailing comment cannot swallow it.
+parse.number.count-value	ParseCountValue	sqltext.go:263	G	c37432972c87	Converts an int, int64, numeric string or float count value to int64, erroring on other types.

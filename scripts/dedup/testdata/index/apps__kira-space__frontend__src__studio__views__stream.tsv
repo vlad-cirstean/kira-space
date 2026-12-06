@@ -13,86 +13,86 @@
 #f state.ts 0e920ddfea61
 #f streamFilterHistory.ts 302065beff74
 #f useStreamGate.ts 2a3e9cb07d1f
--	StreamComposeMessage	StreamComposeMessage.vue:1	s	6d5c58ffa1de	component StreamComposeMessage
+render.form.stream-message	StreamComposeMessage	StreamComposeMessage.vue:1	F	6d5c58ffa1de	Popover form composing a key, headers and body for a new Kafka or SQS message.
 -	submit	StreamComposeMessage.vue:48	s	26b6222b9230	submit(): Promise<void>
 -	StreamFilterHistoryMenu	StreamFilterHistoryMenu.vue:1	s	a35aefc52ab2	component StreamFilterHistoryMenu
 -	target	StreamFilterHistoryMenu.vue:20	s	021a01150390	target(): { connectionId: string; path: string } | null
--	summarize	StreamFilterHistoryMenu.vue:30	s	a380132f1540	summarize(entry: StreamFilterHistoryEntry): string
+format.i18n-text.stream-filter-entry	summarize	StreamFilterHistoryMenu.vue:30	F	a380132f1540	Summarises a history entry's offset, partitions and timestamp as catalog text parts.
 -	apply	StreamFilterHistoryMenu.vue:43	s	417b65b487d9	apply(entry: StreamFilterHistoryEntry): void
 -	togglePin	StreamFilterHistoryMenu.vue:48	s	03b2f94e08ec	togglePin(entry: StreamFilterHistoryEntry): void
 -	remove	StreamFilterHistoryMenu.vue:54	s	6252eff6e80f	remove(entry: StreamFilterHistoryEntry): void
--	StreamFilterRow	StreamFilterRow.vue:1	s	a122bf1ebe6f	component StreamFilterRow
+render.form.stream-filter	StreamFilterRow	StreamFilterRow.vue:1	F	a122bf1ebe6f	Filter row with offset, partition and timestamp inputs, history menu and apply/clear actions for a stream tab.
 -	currentFilterInput	StreamFilterRow.vue:77	s	0b747e6f6d55	currentFilterInput()
--	validateTimestamp	StreamFilterRow.vue:88	s	12496e4b67d2	validateTimestamp(): boolean
+validate.timestamp.stream-filter	validateTimestamp	StreamFilterRow.vue:88	F	12496e4b67d2	Accepts empty or Date-parseable timestamp text, otherwise sets an inline error.
 -	onApplyFilter	StreamFilterRow.vue:98	s	aab45eb72988	onApplyFilter(): Promise<void>
--	onClearFilter	StreamFilterRow.vue:103	s	7ca543761e72	onClearFilter(): Promise<void>
--	onApplyFromHistory	StreamFilterRow.vue:115	s	9b3b6216a71e	onApplyFromHistory( offset: string | null, partitions: number[], timestamp: string | null, ): void
+patch.form.clear-stream-filter	onClearFilter	StreamFilterRow.vue:103	F	7ca543761e72	Empties offset, partition and timestamp drafts and applies an empty filter.
+load.form.stream-filter-history	onApplyFromHistory	StreamFilterRow.vue:115	F	9b3b6216a71e	Fills filter drafts from a history entry and applies that filter.
 -	onPickTimestamp	StreamFilterRow.vue:135	s	a9f328055d5c	onPickTimestamp(date: Date): void
 -	onTogglePartition	StreamFilterRow.vue:163	s	5d92aeba06dd	onTogglePartition(p: number): void
--	StreamRowsTable	StreamRowsTable.vue:1	s	dc672b72f6ec	component StreamRowsTable
+render.table.stream-rows	StreamRowsTable	StreamRowsTable.vue:1	F	dc672b72f6ec	Virtualised stream message table with resizable columns, search highlights, selection and empty states.
 -	columnLabel	StreamRowsTable.vue:49	s	7c81952db0ee	columnLabel(id: CellColumn): string
 -	resizeLabel	StreamRowsTable.vue:52	s	23a1a883dd69	resizeLabel(id: CellColumn): string
 -	onRowClick	StreamRowsTable.vue:72	s	46795e75b03f	onRowClick(i: number): void
 -	rowMenuFor	StreamRowsTable.vue:76	s	8763a339ef8c	rowMenuFor(row: number)
--	onCellClick	StreamRowsTable.vue:108	d	82e2a8eee1ce	onCellClick(i: number, column: CellColumn): void; A cell click selects the row and publishes the column's value read-onl
+select.row.publish-cell	onCellClick	StreamRowsTable.vue:108	F	82e2a8eee1ce	Selects the clicked row and publishes the column value read-only to the cell editor dock.
 -	cellOf	StreamRowsTable.vue:137	d	e50e63731916	cellOf(e: Event): { i: number; column: CellColumn } | null; Stable handlers recover row and column from data attributes;
 -	onGutterClick	StreamRowsTable.vue:142	s	233983e06df0	onGutterClick(e: MouseEvent): void
 -	onGutterKeydown	StreamRowsTable.vue:148	d	32ae3ab97411	onGutterKeydown(e: KeyboardEvent): void; Each column is its own role="option" (Biome rejects grid markup); the gutter is
 -	onCellClickFromEvent	StreamRowsTable.vue:154	s	6cabdcbbff5e	onCellClickFromEvent(e: MouseEvent): void
 -	onCellKeydown	StreamRowsTable.vue:158	s	a186c2829f75	onCellKeydown(e: KeyboardEvent): void
--	streamRowClass	StreamRowsTable.vue:177	d	a86986c701e4	streamRowClass(i: number): string; Priority: current match, match, selected, hover.
+build.row.css-class	streamRowClass	StreamRowsTable.vue:177	F	a86986c701e4	Composes a stream row's classes by priority: current match, match, selected, hover.
 -	onGoToMatch	StreamRowsTable.vue:188	s	229ad23d1b41	onGoToMatch(row: number): void
 -	widthFor	StreamRowsTable.vue:209	s	13fbc6a7f44a	widthFor(column: string): number
 -	onResizeCommit	StreamRowsTable.vue:213	s	a09bbc4c1e28	onResizeCommit(column: string, width: number): void
 -	onResizeCancel	StreamRowsTable.vue:219	s	785e03d90366	onResizeCancel(column: string): void
--	StreamSearchToolbar	StreamSearchToolbar.vue:1	s	e13dcd16b435	component StreamSearchToolbar
+render.panel.stream-search-toolbar	StreamSearchToolbar	StreamSearchToolbar.vue:1	F	e13dcd16b435	Find bar for stream rows with match counter, next/previous and filter-to-matches toggle.
 -	toggleFilter	StreamSearchToolbar.vue:34	s	0ddf11914b6c	toggleFilter(): void
 -	searchNow	StreamSearchToolbar.vue:45	s	7ca0c320f4c2	searchNow(q: string): void
 -	next	StreamSearchToolbar.vue:58	s	02c2b2d830b4	next(): void
 -	prev	StreamSearchToolbar.vue:62	s	49ebc5732476	prev(): void
 -	close	StreamSearchToolbar.vue:67	s	4f06afdb9286	close(): void
--	StreamToolbar	StreamToolbar.vue:1	s	42e8263befd3	component StreamToolbar
--	validVisibility	StreamToolbar.vue:50	s	3ec896e65e58	validVisibility(text: string): boolean
--	onPoll	StreamToolbar.vue:70	d	7f1a0f44acb8	onPoll(): Promise<void>; A read-only SQS poll hides messages for the chosen time and raises their receive count: ask onc
--	onDeleteMessage	StreamToolbar.vue:140	d	1033df0ce64c	onDeleteMessage(): Promise<void>; SQS-only Delete targets the selected row; the context menu stays copy-only for every e
+render.panel.stream-toolbar	StreamToolbar	StreamToolbar.vue:1	F	42e8263befd3	Stream tab toolbar: page size, poll, visibility timeout, produce/send and delete message actions.
+validate.duration.sqs-visibility	validVisibility	StreamToolbar.vue:50	F	3ec896e65e58	Accepts an integer seconds value inside SQS visibility-timeout bounds.
+poll.message.confirm-receive	onPoll	StreamToolbar.vue:70	F	7f1a0f44acb8	Polls the stream; a read-only SQS batch first confirms once per tab, citing the redrive limit.
+delete.message.sqs-selected	onDeleteMessage	StreamToolbar.vue:140	F	1033df0ce64c	Confirms then deletes the selected row's SQS message, reporting failure as an action error.
 -	StreamView	StreamView.vue:1	s	e9f5908a9bf3	component StreamView
 -	onRefresh	StreamView.vue:46	d	c712c03fad3d	onRefresh(): void; Inert for SQS: view.refresh reaches this directly, and a refresh must never call ReceiveMessage.
 -	rowMenu	menu.ts:9	d	1d2569d13e47	rowMenu(row: StreamRow | null, onError: (message: string) => void): MenuItem[]; Read-only view: copy-only row menu, key
 -	cellJson	menu.ts:50	d	eff409625e4c	cellJson(value: string | null, binary: boolean): string | { base64: string } | null; A text cell is its string; a binary
 -	parseCell	menu.ts:54	s	efb72a867010	parseCell(text: string): unknown
--	rowAsJson	menu.ts:64	d	6c8c92fcfa78	rowAsJson(row: StreamRow): string; Headers and attributes cells hold JSON text; parsing keeps order and repeated names (
--	produceKafkaMessage	mutations.ts:15	s	52892bfc71f6	produceKafkaMessage( tabId: string, fields: { key: string | null; body: string; headers: string | null }, ): Promise<voi
--	sendSqsMessage	mutations.ts:24	s	a3e188a3e681	sendSqsMessage( tabId: string, body: string, headers: string | null, ): Promise<void>
+encode.json.stream-row	rowAsJson	menu.ts:64	F	6c8c92fcfa78	Encodes key, parsed headers and attributes, timestamp and body of a stream row as JSON.
+write.message.kafka-produce	produceKafkaMessage	mutations.ts:15	F	52892bfc71f6	Submits an insert mutation carrying key, body and optional headers to the tab's topic.
+write.message.sqs-send	sendSqsMessage	mutations.ts:24	F	a3e188a3e681	Submits an insert mutation carrying body and optional attributes to the tab's queue.
 -	deleteSqsMessage	mutations.ts:35	d	169df61d9755	deleteSqsMessage(tabId: string, messageId: string): Promise<void>; `messageId` mirrors adapters/sqs/mutate.go ID_FIELD:
--	streamRow	page.ts:29	s	1abcfe76d32c	streamRow(tabId: string, row: number): StreamRow | null
+read.row.stream-cached	streamRow	page.ts:29	F	1abcfe76d32c	Returns a decoded stream row from the tab page, memoised per row and cell, or null out of range.
 -	cached	page.ts:35	s	df9ed367ac72	cached(subKey: string, chunk: Parameters<typeof cellText>[0]): string
--	useStreamSearchStore	search.ts:18	s	8597440c8439	useStreamSearchStore= defineStore('streamSearch', () => { const searchState = reactive({} as Record<string, StreamSearch
--	clearSearchState	search.ts:21	s	518fc6a53aef	clearSearchState(tabId: string): void
--	rowMatches	search.ts:30	d	c3622f9ea3f8	rowMatches( page: StreamPage, row: number, needle: string, decoder: TextDecoder, ): boolean; Not `streamRow`: its cached
--	runSearch	search.ts:50	s	8152ab36bf35	runSearch(tabId: string, query: string): void
--	matchedRows	search.ts:73	d	06d9d1363686	matchedRows(tabId: string): number[] | null; Matches are already ascending distinct row indices; the toggle only gates t
+search.message.stream-store	useStreamSearchStore	search.ts:18	F	8597440c8439	Pinia store of per-tab stream search state: runs searches over page rows and exposes matches.
+delete.map.tab-search-state	clearSearchState	search.ts:21	G	518fc6a53aef	Drops one key from the reactive search-state map.
+match.row.stream-needle	rowMatches	search.ts:30	F	c3622f9ea3f8	Tests a page row's key, headers, attributes or body text against the query without caching decodes.
+search.row.stream-page	runSearch	search.ts:50	F	8152ab36bf35	Scans every page row for the query and stores ascending match indices; blank query clears state.
+filter.row.search-matches	matchedRows	search.ts:73	F	06d9d1363686	Returns stored match rows only while search filtering is on for the tab.
 -	goToNextMatch	search.ts:78	s	7e1f992326c3	goToNextMatch(tabId: string): number | null
 -	goToPrevMatch	search.ts:85	s	0c440057f0e4	goToPrevMatch(tabId: string): number | null
 -	isBatchPagination	state.ts:29	d	f019ac7b9a4c	isBatchPagination(connectionId: string): boolean; SQS 'batch' pagination is re-read only on an explicit Poll: every read
 -	defaultRuntime	state.ts:52	s	2e6b8885852d	defaultRuntime(): StreamViewRuntime
--	currentStreamFilter	state.ts:68	d	07763c523280	currentStreamFilter(tab: StreamTabRecord): string | null; load()'s filter encoding, shared so runCount sends the same fi
--	readFilter	state.ts:82	d	36e9566c0c73	readFilter(tab: StreamTabRecord): string | null; A read-only batch (SQS) poll carries its hide time in the filter; other
--	useStreamViewStore	state.ts:102	s	8f8a2461104d	useStreamViewStore= defineStore('streamView', () => { const { runtime, ensureRuntime, setActionError, toggleSearchOpen..
--	load	state.ts:106	s	4942ac32fe9d	load(tabId: string, cursor?: PageCursor): Promise<void>
--	reload	state.ts:144	s	4486beee7d36	reload(tabId: string): Promise<void>
--	runCount	state.ts:163	s	6be6787b065e	runCount(tabId: string): Promise<void>
+encode.query.kafka-stream-filter	currentStreamFilter	state.ts:68	F	07763c523280	Encodes the tab's offset, partitions and parsed timestamp as the Kafka stream filter string.
+encode.query.stream-read-filter	readFilter	state.ts:82	F	36e9566c0c73	Encodes the SQS filter with visibility time for read-only batch connections, else the Kafka filter.
+load.page.stream-view-store	useStreamViewStore	state.ts:102	F	8f8a2461104d	Pinia store of stream tab runtime: load, reload, count, page size, filters, staleness and SQS actions.
+fetch.page.stream	load	state.ts:106	F	4942ac32fe9d	Fetches a stream page for the tab's filter and cursor, applying page position and staleness tracking.
+invalidate.page.stream-reload	reload	state.ts:144	F	4486beee7d36	Invalidates cached tab data; batch tabs drop the page awaiting a poll, others reload.
+measure.message.stream-count	runCount	state.ts:163	F	6be6787b065e	Requests the total message count with the same encoded filter the page load used.
 -	stop	state.ts:178	s	8212ce3bb54b	stop(tabId: string): void
 -	acknowledgeReceive	state.ts:184	d	16b1f7832d10	acknowledgeReceive(tabId: string): void; SQS polls share one enginecache.PageCacheKey: invalidate first, or a second Pol
 -	setPollVisibilityTimeout	state.ts:189	d	dc26bc6d11a0	setPollVisibilityTimeout(tabId: string, seconds: number): void; A new hide time changes what the confirm names, so the n
--	fetchRedriveLimit	state.ts:196	d	f180b764b1ca	fetchRedriveLimit(tabId: string): Promise<number | 'none' | null>; The first confirm precedes any page: read the redrive
+fetch.config.sqs-redrive-limit	fetchRedriveLimit	state.ts:196	F	f180b764b1ca	Reads the queue definition's RedrivePolicy row to get maxReceiveCount, none, or unknown.
 -	poll	state.ts:212	s	0b45f9c4e79d	poll(tabId: string): Promise<void>
 -	goNext	state.ts:220	d	e7704e4843d8	goNext(tabId: string): Promise<void>; Kafka's offsetWindow is token-driven: forward-only, no position to go back to.
--	setPageSize	state.ts:228	d	8348e42b353e	setPageSize(tabId: string, pageSize: PageSize): Promise<void>; Mirrors setPageSize in grid/state.ts: reset the continuat
--	applyStreamFilter	state.ts:243	d	de8a961f6fc9	applyStreamFilter(tabId: string, filter: StreamFilterInput): Promise<void>; Kafka-only (StreamView.vue hides the filter
+patch.setting.stream-page-size	setPageSize	state.ts:228	F	8348e42b353e	Resets the continuation token, persists the new page size and reloads from the first page.
+patch.query.stream-filter	applyStreamFilter	state.ts:243	F	de8a961f6fc9	Persists filter fields, records history, clears count and reloads from the first page.
 -	selectRow	state.ts:263	d	b97e2d395545	selectRow(tabId: string, row: number | null): void; The row last clicked, paired with publishSelectedCell().
--	isStale	state.ts:268	d	ac3c0865e26b	isStale(tabId: string): boolean; Shown page is stale: connection gone, or read under another session.
--	setFilterDraft	state.ts:272	s	76797325fa65	setFilterDraft( tabId: string, draft: { offset?: string | null; timestamp?: string | null; partitions?: number[] | null;
--	useStreamFilterHistoryStore	streamFilterHistory.ts:27	s	6dd9273821ac	useStreamFilterHistoryStore= defineStore('streamFilterHistory', () => { // Keyed by connectionId+path, not tabId: tabs o
+match.page.stale	isStale	state.ts:268	F	ac3c0865e26b	Reports whether the shown page is stale: connection gone or read under another session.
+patch.form.stream-filter-draft	setFilterDraft	state.ts:272	F	76797325fa65	Merges provided offset, timestamp and partition draft values into the tab runtime.
+cache.query.stream-filter-history	useStreamFilterHistoryStore	streamFilterHistory.ts:27	F	6dd9273821ac	Pinia store of filter history per connection and path, with record, dedupe, cap and delete.
 -	storeKey	streamFilterHistory.ts:31	s	f34084d63e6c	storeKey(connectionId: string, path: string): string
 -	isEmpty	streamFilterHistory.ts:35	s	bc8d88dcffdd	isEmpty(filter: StreamFilterInput): boolean
 -	samePartitions	streamFilterHistory.ts:39	s	b1f8b8d59edb	samePartitions(a: number[], b: number[]): boolean
@@ -100,8 +100,8 @@
 -	recordStreamFilterUse	streamFilterHistory.ts:55	d	9b31e4e1e64c	recordStreamFilterUse( connectionId: string, path: string, filter: StreamFilterInput, ): void; A cleared filter is not h
 -	listStreamFilterHistory	streamFilterHistory.ts:81	s	10ca471c7d1c	listStreamFilterHistory(connectionId: string, path: string): StreamFilterHistoryEntry[]
 -	toggleStreamFilterHistoryPin	streamFilterHistory.ts:85	s	1b0681359c3e	toggleStreamFilterHistoryPin(connectionId: string, path: string, id: string): void
--	deleteStreamFilterHistoryEntry	streamFilterHistory.ts:90	s	67b06ee1c7ae	deleteStreamFilterHistoryEntry(connectionId: string, path: string, id: string): void
+delete.query.filter-history-entry	deleteStreamFilterHistoryEntry	streamFilterHistory.ts:90	F	67b06ee1c7ae	Removes one entry by id from a connection-path filter history list.
 -	visibilityLabel	useStreamGate.ts:8	s	1cd4a7249eb9	visibilityLabel(seconds: number): string
--	redriveSentence	useStreamGate.ts:14	s	e7249036c174	redriveSentence(limit: number | 'none' | null): string
--	useStreamGate	useStreamGate.ts:21	d	60db43132ceb	useStreamGate(tab: () => StreamTabRecord); Capability and read-only gates plus the loaded page for one stream tab.
+format.i18n-text.redrive-limit	redriveSentence	useStreamGate.ts:14	F	e7249036c174	Picks the catalog sentence for unknown, absent or numeric SQS redrive limit.
+guard.page.stream-capability	useStreamGate	useStreamGate.ts:21	F	60db43132ceb	Composable exposing caps, read-only and SQS gates, staleness and row access for one stream tab.
 -	rowAt	useStreamGate.ts:63	s	00df561cbb1a	rowAt(i: number)

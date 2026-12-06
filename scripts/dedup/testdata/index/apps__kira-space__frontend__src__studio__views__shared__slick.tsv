@@ -10,34 +10,34 @@
 #f selectionCopy.ts d86b001a6b6a
 #f selectionModel.ts f711c56f4745
 #f slickTheme.css 70431ba4a543
--	searchCellLayers	cssLayers.ts:9	d	d42be1652764	searchCellLayers( matches: readonly { row: number; col: number }[], currentIndex: number, columnNameAt: (col: number) =>
+build.grid.search-highlight	searchCellLayers	cssLayers.ts:9	G	d42be1652764	Builds two cell CSS style hashes, all matches and the current one, skipping hidden columns and mapping display rows.
 -	displayRowCount	dataSource.ts:24	s	984f4661b562	displayRowCount(idx: DisplayRowIndex): number
--	dataLength	dataSource.ts:28	s	7b7337205090	dataLength(idx: DisplayRowIndex, insertCount: number): number
+measure.row.display-length	dataLength	dataSource.ts:28	F	7b7337205090	Returns visible display row count plus pending insert rows.
 -	pageRowAt	dataSource.ts:36	d	0b310e285bbd	pageRowAt(idx: DisplayRowIndex, pos: number): number; Row-identity arithmetic without a `RowHandle` allocation; `rowHand
--	rowAtDisplayPosition	dataSource.ts:45	d	b68a30b55410	rowAtDisplayPosition(idx: DisplayRowIndex, pos: number): number; Display position to page row, as `getItem` does.
--	displayPositionOf	dataSource.ts:52	d	f7f17accd515	displayPositionOf(idx: DisplayRowIndex, row: number): number; Page row to display position by binary search; a miss land
--	isRowVisible	dataSource.ts:71	d	3e89e5166a45	isRowVisible(idx: DisplayRowIndex, row: number): boolean; Exact-match visibility: `displayPositionOf` falls back to the
--	rowHandleAt	dataSource.ts:93	s	978b53ccf50a	rowHandleAt( idx: DisplayRowIndex, inserts: readonly InsertHandle[], pos: number, ): RowHandle
+convert.row.display-to-page	rowAtDisplayPosition	dataSource.ts:45	F	b68a30b55410	Maps a display position to its page row index, as the grid item getter does.
+convert.row.page-to-display	displayPositionOf	dataSource.ts:52	F	f7f17accd515	Binary-searches display rows for a page row's position; a miss lands on the nearest visible row, inserts trail the page.
+search.row.visible-exact	isRowVisible	dataSource.ts:71	F	3e89e5166a45	Binary-searches display rows for an exact page row; rows past the page or an unfiltered index count as visible.
+resolve.row.handle-at	rowHandleAt	dataSource.ts:93	F	978b53ccf50a	Returns a handle for a display position: a page row inside the count, else the matching pending insert.
 -	getLength	dataSource.ts:124	s	8bb4a3c0998e	getLength(): number
 -	getItem	dataSource.ts:125	s	ea2b4f06c909	getItem(pos: number): RowHandle
 -	getItemMetadata	dataSource.ts:126	s	236e50f2579e	getItemMetadata(pos: number): { cssClasses?: string; columns?: ItemMetadata['columns'] } | null
 -	extractValue	dataSource.ts:130	d	31d3cae90212	extractValue(item: RowHandle, field: string): unknown; `extractValue` keyed by `RowHandle`; reads live `state`, so it st
 -	getCellValue	dataSource.ts:134	d	0662b300c63b	getCellValue(index: number, field: string): unknown; Fallback for a `getCellValue` caller (e.g.
--	createGridDataSource	dataSource.ts:137	s	c32f78338a5b	createGridDataSource( initialState: GridDataSourceState, ): KiraGridDataSource & { setState(next: GridDataSourceState):
--	gutterColumn	gridHostShared.ts:14	d	3a7a8165a4c4	gutterColumn( field: string, // biome-ignore lint/suspicious/noExplicitAny: see doc comment above. formatter: Column<any
--	computeCellFillHash	gridHostShared.ts:47	d	1e6060310064	computeCellFillHash( sel: Selection | null, renderedBounds: { start: number; end: number }, pageRowAt: (pos: number) =>;
--	renderedPageRowBand	gridHostShared.ts:81	d	bddd8b2efa3e	renderedPageRowBand( grid: { lastRenderedRowBounds: { start: number; end: number } }, ds: { getLength: () => number; get
--	subscribeRangeSelecting	gridHostShared.ts:94	d	30f4e54e148d	subscribeRangeSelecting( eventHandler: SlickEventHandler, selectionModel: SlickHybridSelectionModel, handler: (e: unknow
--	subscribeRowHeight	gridHostShared.ts:106	d	13f00744e41e	subscribeRowHeight( rowHeight: Ref<number>, getGrid: () => { setOptions: (opts: { rowHeight: number }) => void; updateRo
--	countNewRows	kiraSlickGrid.ts:54	d	cd48b8cbc7aa	countNewRows( start: number, end: number, prevStart: number, prevEnd: number, ): number; Rows in `[start, end]` outside
--	clampColumnOverscan	kiraSlickGrid.ts:69	d	91e989783b67	clampColumnOverscan( leftPx: number, rightPx: number, overscanPx: number, canvasWidth: number, ): { leftPx: number; righ
+build.grid.data-source	createGridDataSource	dataSource.ts:137	F	c32f78338a5b	Creates a SlickGrid data source over swappable state that serves length, items and cell values incl. inserts.
+build.column.gutter	gutterColumn	gridHostShared.ts:14	G	3a7a8165a4c4	Builds the fixed, unsortable, non-resizable gutter column definition with formatter, test id and header attrs.
+build.selection.fill-preview	computeCellFillHash	gridHostShared.ts:47	F	1e6060310064	Builds a cell CSS hash marking selection edges within the rendered band, skipping columns that map to no field.
+measure.row.rendered-band	renderedPageRowBand	gridHostShared.ts:81	G	bddd8b2efa3e	Computes rendered display bounds and their first and last page rows; null when the grid is empty or bounds inverted.
+subscribe.selection.range-selecting	subscribeRangeSelecting	gridHostShared.ts:94	G	30f4e54e148d	Subscribes a handler to the cell range selector's selecting event when range selection exists.
+watch.grid.row-height	subscribeRowHeight	gridHostShared.ts:106	G	13f00744e41e	Watches a row height ref and reapplies it to the live grid: sets option, recounts and rerenders.
+measure.row.new-in-span	countNewRows	kiraSlickGrid.ts:54	G	cd48b8cbc7aa	Counts rows of a span that fall outside the previous span.
+normalize.number.column-overscan	clampColumnOverscan	kiraSlickGrid.ts:69	G	91e989783b67	Widens a pixel range by overscan on each side, clamped to zero and canvas width.
 -	ensureColumnRules	kiraSlickGrid.ts:86	s	83551ff5710b	ensureColumnRules(columnCount: number): void
 -	KiraSlickGrid	kiraSlickGrid.ts:121	d	f9475411f6ff	`SlickGrid` subclass overriding `getRenderedRange`, the one coupling point to SlickGrid internals: its 3-row runway is s
 -	velocity	kiraSlickGrid.ts:123	d	6e6b08835e5f	Host-supplied per scroll sample, read fresh per call during render.
 -	lastScrollEventAt	kiraSlickGrid.ts:141	d	3196cbcbb9b0	Host-supplied performance.now() of the last native `scroll`; a catch-up render never fires while it is recent.
 -	scrollEventSeq	kiraSlickGrid.ts:144	d	b1c14a26c498	Host-supplied native `scroll` counter, read by the chase's per-frame gate.
 -	constructor	kiraSlickGrid.ts:169	d	8d823d8d1306	constructor(...args: ConstructorParameters<typeof SlickGrid<RowHandle, Column<any>>>); `??=`-defaults the `declare`d fie
--	scheduleChase	kiraSlickGrid.ts:187	d	7bb14832707d	scheduleChase(): void; A catch-up render gates on scroll quiescence, not a frame token (intra-frame order differs per en
+schedule.grid.catch-up-render	scheduleChase	kiraSlickGrid.ts:187	F	7bb14832707d	Queues an animation-frame catch-up render that waits for scroll quiescence before rendering, rescheduling otherwise.
 -	createCssRules	kiraSlickGrid.ts:221	d	b62cb1615055	createCssRules(): void; Upstream mutates one <style> per grid; see `ensureColumnRules`.
 -	removeCssRules	kiraSlickGrid.ts:247	s	6014f3ee8ae8	removeCssRules(): void
 -	setScroller	kiraSlickGrid.ts:253	s	145353147378	setScroller(): void
@@ -45,52 +45,52 @@
 -	internalScrollColumnIntoView	kiraSlickGrid.ts:295	d	421e29f0bc2b	internalScrollColumnIntoView(left: number, right: number): void; The sticky gutter hides the leftmost gutter-width px, s
 -	setActiveCellInternal	kiraSlickGrid.ts:321	d	83067453ef7d	setActiveCellInternal( newCell: HTMLDivElement | null, opt_editMode?: boolean | null, preClickModeOn?: boolean | null, s
 -	_handleScroll	kiraSlickGrid.ts:350	d	60de8eb040b4	_handleScroll(eventType?: 'mousewheel' | 'scroll' | 'system'): boolean; `slickgrid` renders horizontally only after 0.8
--	destroy	kiraSlickGrid.ts:359	d	b9f61cf5303b	destroy(shouldDestroyAllElements?: boolean): void; A catch-up render pending at unmount would re-enter `render()` agains
+close.grid.cancel-chase	destroy	kiraSlickGrid.ts:359	F	b9f61cf5303b	Removes the viewport rect shim and cancels any pending catch-up render before base teardown.
 -	getRenderedRange	kiraSlickGrid.ts:369	s	fbb9c4a120d0	getRenderedRange( viewportTop?: number, viewportLeft?: number, ): { top: number; bottom: number; leftPx: number; rightPx
--	growEnd	kiraSlickGrid.ts:435	s	93c984dd3e45	growEnd(limit: number)
--	growStart	kiraSlickGrid.ts:445	s	4f438df9f8c9	growStart(limit: number)
+patch.row.grow-range-end	growEnd	kiraSlickGrid.ts:435	G	93c984dd3e45	Extends the range end toward a limit, spending budget only on rows outside the previous range.
+patch.row.grow-range-start	growStart	kiraSlickGrid.ts:445	G	4f438df9f8c9	Extends the range start toward a limit, spending budget only on rows outside the previous range.
 -	syncToViewportScroll	kiraSlickGrid.ts:495	d	111a3e920ab2	syncToViewportScroll(): void; Renders for the viewport's current scroll offsets after a direct `scrollTop`/`scrollLeft`
--	render	kiraSlickGrid.ts:504	d	c1c1119c0782	render(): void; `render()` is synchronous, so report its duration to `scrollTrace.noteRenderMs` rather than via `nextTic
--	rowsForColumnOps	rowVisibility.ts:8	d	83950ea990b4	rowsForColumnOps( displayRows: readonly number[] | null, rowCount: number, ): number[]; Split from grid/slick/rowValues.
--	visibleRowsInSpan	rowVisibility.ts:19	d	22d98b2f0255	visibleRowsInSpan( displayRows: readonly number[] | null, r0: number, r1: number, ): number[]; Same rule for a `range` s
+measure.metric.render-duration	render	kiraSlickGrid.ts:504	F	c1c1119c0782	Times the synchronous base render and reports the duration to the scroll trace.
+list.row.column-ops	rowsForColumnOps	rowVisibility.ts:8	G	83950ea990b4	Returns a copy of display rows, or every index up to row count when unfiltered.
+filter.row.visible-in-span	visibleRowsInSpan	rowVisibility.ts:19	G	22d98b2f0255	Lists display rows within an inclusive span of two corners, or the whole span when unfiltered.
 -	registerGrid	scrollTrace.ts:111	s	1af0f34098b0	registerGrid(el: HTMLElement, rowSelector = '[data-testid="grid-row"]'): void
 -	unregisterGrid	scrollTrace.ts:116	s	06ad08ed2745	unregisterGrid(el: HTMLElement): void
 -	noteScrollEvent	scrollTrace.ts:120	s	00cea592364b	noteScrollEvent(offset: number, t: number): void
 -	noteRenderMs	scrollTrace.ts:129	d	6f742bfa9625	noteRenderMs(ms: number): void; Direct report from KiraSlickGrid's synchronous `render()`, chase catch-ups included: two
 -	noteRunwayVelocity	scrollTrace.ts:140	d	d32eb351635c	noteRunwayVelocity(pxPerFrame: number): void; Keep the largest velocity this frame: a quiescent catch-up render reads 0
 -	rowTop	scrollTrace.ts:146	s	cd82efb1b3a4	rowTop(row: HTMLElement): number
--	measureMountedBand	scrollTrace.ts:150	s	b2c95416db5b	measureMountedBand(el: HTMLElement): { top: number; bottom: number; rows: number }
+measure.row.mounted-band	measureMountedBand	scrollTrace.ts:150	G	b2c95416db5b	Measures top, bottom and count of mounted row elements under an element.
 -	tick	scrollTrace.ts:164	s	695ef977a749	tick(rafT: number): void
 -	percentile	scrollTrace.ts:213	s	d7aed8ba17f8	percentile(values: number[], p: number): number
--	stats	scrollTrace.ts:220	s	48fb4080b7b6	stats(values: number[]): ScrollTraceStats
--	summarize	scrollTrace.ts:234	s	7674dd6749ac	summarize(fr: ScrollTraceFrame[]): ScrollTraceSummary
+measure.metric.percentile-stats	stats	scrollTrace.ts:220	G	48fb4080b7b6	Computes p50, p95, max, mean and standard deviation of a number list.
+build.metric.scroll-summary	summarize	scrollTrace.ts:234	F	7674dd6749ac	Aggregates scroll trace frames into histograms, stale-velocity counts and per-metric stats.
 -	start	scrollTrace.ts:255	s	684cd1e03694	start(): void
 -	stop	scrollTrace.ts:269	s	bef4e1248e65	stop(): ScrollTraceResult | null
 -	recordOffsetSample	scrollVelocity.ts:6	s	c974876a97a7	recordOffsetSample(offset: number, now: number): void
 -	velocity	scrollVelocity.ts:7	s	dc66f6c2cf11	velocity(): { pxPerFrame: number; direction: 1 | -1 | 0 }
 -	lastScrollEventAt	scrollVelocity.ts:8	s	8bb4a3c0998e	lastScrollEventAt(): number
 -	seed	scrollVelocity.ts:13	d	c974876a97a7	seed(offset: number, now: number): void; Seeds the baseline at mount so a first gesture has a `prev` sample; a raw set,
--	createScrollVelocityTracker	scrollVelocity.ts:17	d	6716a3f02cc5	createScrollVelocityTracker( getViewportEl: () => HTMLElement | null, ): ScrollVelocityTracker; `getViewportEl` mirrors
+measure.scroll-position.velocity	createScrollVelocityTracker	scrollVelocity.ts:17	G	6716a3f02cc5	Tracks viewport scroll offsets over time to report velocity and last scroll event time.
 -	freshVelocitySample	scrollVelocity.ts:25	s	2297af2f9174	freshVelocitySample(): boolean
 -	recordOffsetSample	scrollVelocity.ts:31	d	eb5c7b814c77	recordOffsetSample(offset: number, now: number): void; The dedupe makes pulling safe: without it a pull of the same posi
 -	velocity	scrollVelocity.ts:41	d	05e04fbfea6d	velocity(): { pxPerFrame: number; direction: 1 | -1 | 0 }; Sample at the point of consumption: one `scrollTop` read per
 -	lastScrollEventAt	scrollVelocity.ts:57	s	330ec4661338	lastScrollEventAt(): number
 -	seed	scrollVelocity.ts:61	s	ba4d2c426dd9	seed(offset: number, now: number): void
--	selectionCovers	selection.ts:15	d	73023342a381	selectionCovers( sel: Selection | null | undefined, row: number, displayCol: number, ): boolean; Whether the selection a
--	selectionFromRanges	selection.ts:42	d	039d446a6194	selectionFromRanges( ranges: readonly SlickRange[], rowMode: boolean, pendingKind: 'column' | null, ): Selection | null;
--	rangesFromSelection	selection.ts:84	d	d07ab6ce5ea0	rangesFromSelection( sel: Selection, rowCount: number, colCount: number, ): SlickRange[]; The reverse, for app code sett
+match.selection.covers-cell	selectionCovers	selection.ts:15	F	73023342a381	Tests whether a row, cell, column or range selection includes a given cell.
+convert.selection.from-ranges	selectionFromRanges	selection.ts:42	F	039d446a6194	Maps SlickGrid ranges to a selection kind: column, row, single cell or range.
+convert.selection.to-ranges	rangesFromSelection	selection.ts:84	F	d07ab6ce5ea0	Maps an app selection back to SlickGrid ranges, offsetting for the gutter column.
 -	cellAt	selectionCopy.ts:23	d	8e69cfbb9156	cellAt(row: number, col: number): { text: string; isNull: boolean; truncated?: boolean }; Displayed cell (masking-aware
 -	rowSnapshot	selectionCopy.ts:25	d	6cf31cb5a88b	rowSnapshot(row: number): RowSnapshot; Whole row in display column order (masked in the data grid).
 -	columnName	selectionCopy.ts:27	d	e60e6270251c	columnName(col: number): string; Display name of a display column, before disambiguation.
 -	rowsInSpan	selectionCopy.ts:29	d	d2758a8a66b6	rowsInSpan(r0: number, r1: number): number[]; Visible page rows in [r0, r1] under the active filter.
 -	allRows	selectionCopy.ts:31	d	dd664a420a1b	allRows(): number[]; Every visible page row (column-scoped ops).
--	rowsText	selectionCopy.ts:38	d	436af89856ee	rowsText(rows: RowSnapshot[], format: CopyFormat, target?: InsertTarget): string; Both functions stay synchronous: WebKi
--	cellSnapshots	selectionCopy.ts:52	s	aa690e15b183	cellSnapshots( rows: readonly number[], cols: readonly number[], src: CopySource, ): RowSnapshot[]
--	cellsText	selectionCopy.ts:69	s	21efb5e05213	cellsText( rows: readonly number[], cols: readonly number[], format: CopyFormat, src: CopySource, ): string
--	selectionText	selectionCopy.ts:85	s	0dd8f42808f5	selectionText(sel: Selection, format: CopyFormat, src: CopySource): string
--	truncatedCellCount	selectionCopy.ts:116	d	e5af9a8cf40b	truncatedCellCount(sel: Selection, src: CopySource): number; Cells `sel` copies that the engine cut at its display cap:
+encode.row.copy-format	rowsText	selectionCopy.ts:38	F	436af89856ee	Encodes row snapshots as TSV, CSV, JSON or INSERT statements per chosen format.
+build.row.cell-snapshots	cellSnapshots	selectionCopy.ts:52	F	aa690e15b183	Snapshots chosen cells per row under disambiguated column names, tracking null and truncated cells.
+encode.row.cells-text	cellsText	selectionCopy.ts:69	F	21efb5e05213	Encodes a block of cells as TSV directly or via row snapshots for other formats.
+encode.selection.copy-text	selectionText	selectionCopy.ts:85	F	0dd8f42808f5	Produces clipboard text for a cell, range, row or column selection in the chosen format.
+measure.selection.truncated-cells	truncatedCellCount	selectionCopy.ts:116	F	e5af9a8cf40b	Counts selected cells the engine cut at its display cap.
 -	count	selectionCopy.ts:117	s	1a357d3a9d0f	count(rows: readonly number[], cols: readonly number[]): number
--	rowsCopiedMessage	selectionCopy.ts:137	s	0a6e9570eacc	rowsCopiedMessage( rows: readonly RowSnapshot[], plain: string, truncatedMessage: (count: number) => string, ): string
--	createHybridSelectionModel	selectionModel.ts:12	d	05bbabdaf1e1	createHybridSelectionModel(gutterField: string): SlickHybridSelectionModel; Shared SlickHybridSelectionModel constructio
--	attachScrollProbes	selectionModel.ts:29	d	c28c980f40ea	attachScrollProbes( grid: KiraSlickGrid, tracker: ScrollVelocityTracker, scrollEventSeq: () => number, ): void; Wires th
+format.toast.rows-copied	rowsCopiedMessage	selectionCopy.ts:137	F	0a6e9570eacc	Returns the truncation message when any copied row holds truncated cells, else the plain message.
+build.selection.hybrid-model	createHybridSelectionModel	selectionModel.ts:12	G	05bbabdaf1e1	Constructs a mixed row/cell selection model with gutter row select, drag select and autoscroll.
+patch.grid.scroll-probes	attachScrollProbes	selectionModel.ts:29	F	c28c980f40ea	Wires a scroll velocity tracker and event sequence into the grid's velocity and scroll fields.
 -	slickTheme.css	slickTheme.css:1	s	8fcc1342e6c0	css-file slickTheme.css

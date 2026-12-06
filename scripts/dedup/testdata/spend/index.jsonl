@@ -12,3 +12,4 @@
 {"unit":"M043","kind":"map","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"aa80a8fc83753c4dc","fresh":218821,"total":2357580,"steps":23,"seconds":319,"cards":365}
 {"unit":"M044","kind":"map","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"aa142065300949ade","fresh":194291,"total":2286286,"steps":19,"seconds":272,"cards":312}
 {"unit":"M045","kind":"map","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"af8ba1ad401787e06","fresh":225601,"total":2548139,"steps":24,"seconds":328,"cards":378}
+{"unit":"M046","kind":"map","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"ad4bade5eb208ad77","fresh":210568,"total":1861351,"steps":15,"seconds":310,"cards":353}

@@ -10,18 +10,18 @@
 -	addEventListener	client.ts:10	s	d76eccdf947d	addEventListener(type: 'message', cb: (e: MessageEvent<WorkerResponse>) => void): void
 -	addEventListener	client.ts:11	s	55bbb747188d	addEventListener(type: 'error', cb: (e: unknown) => void): void
 -	abortError	client.ts:28	s	b77875484333	abortError(): DOMException
--	parseInline	client.ts:31	d	48385d58e6f1	parseInline(kind: K, input: JobInput<K>): JobOutput<K>; Same handler, same tick.
+dispatch.worker.inline-job	parseInline	client.ts:31	F	48385d58e6f1	Runs a sync job kind's handler directly on the calling tick.
 -	run	client.ts:36	s	f7f2c018021a	run(kind: K, input: JobInput<K>, opts?: RunOptions): Promise<JobOutput<K>>
--	createParseClient	client.ts:43	d	1a892028a05c	createParseClient(makeWorker: () => WorkerLike): ParseClient; One lazy worker, one job in flight, FIFO queue.
--	settle	client.ts:49	s	d03bd4806735	settle(job: Job, run: () => unknown): void
+queue.worker.parse-client	createParseClient	client.ts:43	G	1a892028a05c	Creates a client over one lazy worker running one job at a time from a FIFO queue, with abort and fallback.
+resolve.flight.settle-job	settle	client.ts:49	G	d03bd4806735	Runs a job on a microtask and resolves or rejects its promise unless the job was aborted.
 -	runInline	client.ts:62	s	004f7ff06fbc	runInline(job: Job): void
 -	killWorker	client.ts:66	s	61e4262981b6	killWorker(): void
 -	onWorkerFailure	client.ts:71	s	0db76bc3da09	onWorkerFailure(): void
--	spawn	client.ts:79	s	4a45b73ee022	spawn(): WorkerLike
--	pump	client.ts:99	s	31be19e6f613	pump(): void
--	abort	client.ts:120	s	ed169acfed0e	abort(job: Job): void
+spawn.worker.parse	spawn	client.ts:79	G	4a45b73ee022	Creates a worker whose replies settle the running job by id and pump the queue; errors fail it.
+queue.worker.pump	pump	client.ts:99	G	31be19e6f613	Kills a worker stuck on an aborted job, then starts the next queued job inline or on the worker.
+close.flight.abort-job	abort	client.ts:120	G	ed169acfed0e	Marks a job aborted, drops it from the queue, rejects it and pumps if it was running.
 -	onAbort	client.ts:144	s	2aa7a4cf07ac	onAbort()
--	formatBody	handlers.ts:11	d	cbf08f2cd4d4	formatBody(body: string, wantText: boolean): PrettyResult; One parse per body: detects the format and, when asked, retur
--	useParseWorker	useParseWorker.ts:10	d	1597cc8b7371	useParseWorker(); Component-scoped shared parse worker access: jobs abort on scope dispose; `runLatest` also aborts the
--	run	useParseWorker.ts:15	s	413a8fe02f88	run( kind: K, input: JobInput<K>, opts?: RunOptions, ): Promise<JobOutput<K>>
+format.json.detect-pretty	formatBody	handlers.ts:11	G	cbf08f2cd4d4	Detects JSON or bracketed XML in one parse and optionally returns its indented text.
+dispatch.worker.scoped	useParseWorker	useParseWorker.ts:10	G	1597cc8b7371	Composable running worker jobs that abort on scope dispose, plus a latest-only runner per key.
+dispatch.worker.scoped-run	run	useParseWorker.ts:15	G	413a8fe02f88	Submits a job with the scope signal combined with an optional caller signal.
 -	runLatest	useParseWorker.ts:24	s	0df11208cd2e	runLatest( key: string, kind: K, input: JobInput<K>, ): Promise<JobOutput<K>>

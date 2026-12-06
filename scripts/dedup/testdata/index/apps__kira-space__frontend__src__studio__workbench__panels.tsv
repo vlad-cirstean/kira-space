@@ -5,6 +5,6 @@
 -	StudioStart	StudioStart.vue:1	s	464ae55a915e	component StudioStart
 -	connectionFor	StudioStart.vue:35	s	fca700bd9679	connectionFor(entry: RecentTableEntry)
 -	hueFor	StudioStart.vue:39	s	a342e05fd4a1	hueFor(entry: RecentTableEntry)
--	iconFor	StudioStart.vue:46	s	edbb175bca69	iconFor(entry: RecentTableEntry): string
+classify.icon.recent-entry	iconFor	StudioStart.vue:46	F	edbb175bca69	Picks a codicon per recent entry kind: document, object or key, stream, else table.
 -	iconColorClass	StudioStart.vue:56	s	289c239f7ccb	iconColorClass(entry: RecentTableEntry): string
 -	openRecent	StudioStart.vue:60	s	9cdf1207e10d	openRecent(entry: RecentTableEntry): void
