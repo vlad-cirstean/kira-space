@@ -125,22 +125,22 @@ render.template.judge-batch-prompt	renderF	p808prompt.ts:56	F	dbac1e4dc589	Build
 -	snapshotTree	stale.ts:291	c	c0e71365dbeb	-	readUnits toSnap withDb gitBlob keyUnits
 -	main	status.ts:185	c	c3e530e63d16	-	gate.ts#loadGate listUnits unitStatus n fileState verdictProblems committed
 -	unitStatus	status.ts:177	c	ec1bee920342	-	fileState verdictProblems committed config.ts#gitOk
--	buildClusters	sweep.ts:989	c	74f4a87c8c30	-	buildEdges symbolClusters flowClusters sourceReader rankClusters cardSize renderCluster historyOf
+-	buildClusters	sweep.ts:1001	c	8468df111ed0	-	buildEdges symbolClusters flowClusters sourceReader rankClusters cardSize renderCluster historyOf
 -	buildCtx	sweep.ts:436	c	189305a3d811	-	vectors.ts#installReady vectors.ts#loadVectors capindex.ts#embedText norm loadGraphFacts classOfFile voOf capindex.ts#indexSha
--	buildEdges	sweep.ts:561	c	90a76790351d	-	variantOf sourceBits keep signalGroups cosOf voOf edgeDrop add
--	clustersCommand	sweep.ts:1041	c	6dfefb7ed5e8	-	indexFresh buildCtx scanPairs buildClusters vectors.ts#installReady vectors.ts#loadVectors capindex.ts#embedText norm
--	flowClusters	sweep.ts:700	c	35f4457948ef	-	flowVector allPairs components lines splitMembers meanCos norm scanBlocks
--	keep	sweep.ts:577	c	9767f65bb780	-	edgeDrop add
--	main	sweep.ts:1084	c	e91988697745	-	clustersCommand recallCommand indexFresh buildCtx scanPairs buildClusters loadedClusters p807Entries
--	memberCard	sweep.ts:828	c	ea40842329ed	-	headerOf sigOf callersText fenceOf bodyText
--	p807Entries	sweep.ts:903	c	e3e93368e060	-	resolveSpan isConfirmed overlap
--	rankClusters	sweep.ts:753	c	41b99399a3a6	-	rankValue clusterId estimateOf classOfRows sha8
--	recallCommand	sweep.ts:1061	c	4bbb1cae118e	-	indexFresh buildCtx loadedClusters p807Entries recallOf scanPairs buildClusters printRecall
--	renderCluster	sweep.ts:849	c	24dc3ee43528	-	memberCard stepLine headerOf sigOf callersText fenceOf bodyText
--	scanPairs	sweep.ts:977	c	495f9ed3bb5f	-	allPairs scanBlocks
--	signalGroups	sweep.ts:504	c	e78ffc2ba906	-	candidates.ts#readSignals resolveSpan overlap
--	splitMembers	sweep.ts:137	c	31905204135e	-	components find
--	symbolClusters	sweep.ts:648	c	528e0ac58a48	-	components splitMembers meanCos find
+-	buildEdges	sweep.ts:566	c	f739c79a7818	-	variantOf sourceBits keep signalGroups cosOf voOf edgeDrop add
+-	clustersCommand	sweep.ts:1053	c	6dfefb7ed5e8	-	indexFresh buildCtx scanPairs buildClusters vectors.ts#installReady vectors.ts#loadVectors capindex.ts#embedText norm
+-	flowClusters	sweep.ts:719	c	0563afb373e7	-	flowVector allPairs components lines splitMembers meanCos norm scanBlocks
+-	keep	sweep.ts:582	c	9767f65bb780	-	edgeDrop add
+-	main	sweep.ts:1096	c	9143f15d06db	-	clustersCommand recallCommand indexFresh buildCtx scanPairs buildClusters loadedClusters p807Entries
+-	memberCard	sweep.ts:846	c	ea40842329ed	-	headerOf sigOf callersText fenceOf bodyText
+-	p807Entries	sweep.ts:921	c	0dbb4f89d8c4	-	rowsByFile resolveSpan isActionable overlap
+-	partition	sweep.ts:655	c	54b946ba8fd2	-	components splitMembers find
+-	rankClusters	sweep.ts:771	c	41b99399a3a6	-	rankValue clusterId estimateOf classOfRows sha8
+-	recallCommand	sweep.ts:1073	c	782acfedf61b	-	indexFresh buildCtx loadedClusters p807Entries recallOf scanPairs buildClusters printRecall
+-	renderCluster	sweep.ts:867	c	24dc3ee43528	-	memberCard stepLine headerOf sigOf callersText fenceOf bodyText
+-	scanPairs	sweep.ts:989	c	9de16be9145b	-	allPairs scanBlocks
+-	signalGroups	sweep.ts:515	c	1cbd75adf174	-	rowsByFile candidates.ts#readSignals resolveSpan overlap
+-	symbolClusters	sweep.ts:674	c	056f8099a88a	-	partition meanCos components splitMembers find
 -	auditExp	usage.ts:256	c	154728b443cd	-	auditProblems touchedText toolCalls toolUsesById
 -	auditId	usage.ts:267	c	e81d55db8bf5	-	findAgentFile walk
 -	logSpend	usage.ts:224	c	8ddab2197792	-	findAgentFile sumUsage walk toolUsesById

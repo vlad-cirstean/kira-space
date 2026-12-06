@@ -8,7 +8,8 @@
 #f stale.spec.ts 60548d52a707
 #f stale.ts abc46294c4df
 #f status.ts 6fe86efe34aa
-#f sweep.ts db37a28e68ea
+#f sweep.spec.ts ae827d1f226d
+#f sweep.ts a4e3cef949d2
 #f ui.ts 3250924f266d
 #f usage.spec.ts 90db6ebc227a
 #f usage.ts ce82538748de
@@ -111,6 +112,13 @@ classify.file.unit-state	fileState	status.ts:148	F	1f657279729b	Classes a unit o
 -	unitStatus	status.ts:177	s	e60465f0abbe	unitStatus(t: Tree, u: Unit): UnitStatus
 format.status-line.pipeline-status	main	status.ts:185	F	d9a77f519fc9	Prints unit states per stage and stream, or the next pending unit
 -	n	status.ts:233	s	07d4a3087805	n(state: UnitState)
+-	facts	sweep.spec.ts:12	s	6a2de1a2c8d2	facts(o: Partial<Facts> = {}): Facts
+-	edge	sweep.spec.ts:35	s	d0c478c9a126	edge(a: number, b: number, cos: number, hold = false): SplitEdge
+-	lines	sweep.spec.ts:43	s	3f6bff4f1342	lines(m: number)
+-	block	sweep.spec.ts:47	d	23f84a1668ab	block(from: number); Two blocks of 6 joined by one 0.86 edge: level 0.85 holds it, 0.88 cuts it.
+-	block	sweep.spec.ts:56	s	c6dde4bf398c	block(from: number)
+-	lines	sweep.spec.ts:79	s	af1834d3640e	lines()
+-	shared	sweep.spec.ts:83	s	e1b7661e3310	shared(m: number)
 -	classOfFile	sweep.ts:64	s	506e10bb0db5	classOfFile(file: string): Cls
 -	edgeDrop	sweep.ts:85	d	4ce3820520fd	edgeDrop(a: Facts, b: Facts, cos: number, related: boolean): Drop | null; Why an edge between rows a and b drops; null w
 -	components	sweep.ts:105	d	167e457c71db	components(members: readonly number[], edges: readonly SplitEdge[]): number[][]; Connected components of `members` over
@@ -125,47 +133,49 @@ format.status-line.pipeline-status	main	status.ts:185	F	d9a77f519fc9	Prints unit
 -	holds	sweep.ts:228	d	1a04f2d62919	holds(cluster: ReadonlySet<string>, keys: readonly string[]): boolean; A cluster holds a candidate when it has at least
 -	matchCandidate	sweep.ts:232	d	0a93457fa302	matchCandidate( merge: readonly string[], candidates: readonly { id: string; keys: readonly string[]; priority: number }
 -	scanBlocks	sweep.ts:255	d	cf041214e268	scanBlocks(m: Float32Array, n: number, d: number, blocks: readonly number[], min: number); Pairs (i < j) of rows in bloc
--	allPairs	sweep.ts:303	d	83100bdd2b19	allPairs( m: Float32Array, n: number, d: number, min: number, threads: number = Math.max(1, Math.min(4, cpus().length)),
+-	allPairs	sweep.ts:303	d	4dbe3fec820d	allPairs( m: Float32Array, n: number, d: number, min: number, threads: number = Math.max(1, Math.min(4, cpus().length)),
 -	voOf	sweep.ts:385	s	531ce197fa0a	voOf(label: string): string
 -	variantOf	sweep.ts:386	s	7835162c2299	variantOf(label: string): string
 -	loadGraphFacts	sweep.ts:397	d	584090225df0	loadGraphFacts(rows: readonly Row[], db: Database); Rows' CodeGraph facts: body span and the `calls` and `references` ed
 -	norm	sweep.ts:429	s	3b625f29668c	norm(v: Float32Array): Float32Array
 -	buildCtx	sweep.ts:436	s	f4212b1ad2b5	buildCtx(dir: string, tree: string = ROOT): Ctx
 -	cosOf	sweep.ts:484	d	8280ec0e5679	cosOf(ctx: Ctx, a: number, b: number): number; Cosine of two rows (unit vectors).
--	signalGroups	sweep.ts:504	d	607de9dbbded	signalGroups(ctx: Ctx): { groups: number[][]; gone: number; mapped: number }; Rows each committed clone group maps to; m
--	sourceBits	sweep.ts:536	d	246364a35236	sourceBits( a: Pick<Row, 'file' | 'label'>, b: Pick<Row, 'file' | 'label'>, cos: number, variantSize: (variant: string);
--	buildEdges	sweep.ts:561	d	0120f2ff414b	buildEdges(ctx: Ctx, ids: Int32Array, pairs: Pairs, withSignals: boolean): EdgeSet; Edges of the five sources over the m
--	add	sweep.ts:570	s	e9ce098b1d46	add(a: number, b: number, cos: number, bits: number)
--	keep	sweep.ts:577	s	9c4e3779507c	keep(a: number, b: number, cos: number, bits: number)
--	meanCos	sweep.ts:634	s	6b9edc213d9c	meanCos(vecs: readonly Float32Array[]): number
--	symbolClusters	sweep.ts:648	d	d09b0b5e6e69	symbolClusters( ctx: Ctx, es: EdgeSet, ): { raw: RawCluster[]; sharedDropped: number }; Symbol clusters: components of t
--	flowVector	sweep.ts:690	d	a521a9466e16	flowVector(ctx: Ctx, f: { entry: number; members: number[] }): Float32Array; Flow vector: normalised sum of the entry an
--	flowClusters	sweep.ts:700	d	bf4e44622fc6	flowClusters( ctx: Ctx, symbolOf: ReadonlyMap<number, string>, ): Promise<RawCluster[]>; Flow clusters: near-identical f
--	lines	sweep.ts:725	s	f97819aa9eaa	lines(i: number)
--	classOfRows	sweep.ts:747	s	cae788cf2b3e	classOfRows(ctx: Ctx, rows: readonly number[]): Cluster['class']
--	rankClusters	sweep.ts:753	d	2b720a6ea61f	rankClusters(ctx: Ctx, raw: readonly RawCluster[]): Cluster[]; Clusters ranked by value, then more members, then id.
--	fenceOf	sweep.ts:789	s	fcfeec1be5ef	fenceOf(file: string): string
--	bodyText	sweep.ts:793	d	e89515ed7343	bodyText(lines: readonly string[], from: number, to: number): string; Body of a row; over 40 lines: the first 30, the co
--	callersText	sweep.ts:806	s	4b32f5b3d63b	callersText(ctx: Ctx, i: number): string
--	sigOf	sweep.ts:818	s	67c154c48eff	sigOf(ctx: Ctx, i: number, lines: SourceLines): string
--	headerOf	sweep.ts:821	s	9a445cd3bfd4	headerOf(ctx: Ctx, n: number, i: number, tag: string): string
--	memberCard	sweep.ts:828	d	828c90b7adbd	memberCard(ctx: Ctx, n: number, i: number, lines: SourceLines, tag = 'm'): string; One member block: header, behaviour l
--	stepLine	sweep.ts:843	d	b6a4b72ab5ee	stepLine(ctx: Ctx, k: number, lines: SourceLines): string; One line per flow member: key, label, behaviour, signature; n
--	renderCluster	sweep.ts:849	d	e20f0e7d74ad	renderCluster(ctx: Ctx, c: Cluster, lines: SourceLines): string; Card of a cluster, rendered from the index and the sour
--	cardSize	sweep.ts:866	d	1331c2b037ef	cardSize(card: string): number; Bytes a cluster adds to a cards file (card plus the blank line between cards).
--	sourceReader	sweep.ts:869	d	a28be9d72c12	sourceReader(tree: string = ROOT): SourceLines; Source reader with a per-file cache.
--	isConfirmed	sweep.ts:896	s	d20cbef51d51	isConfirmed(e: Pick<LedgerRow, 'decision' | 'netLoc' | 'refute'>): boolean
--	p807Entries	sweep.ts:903	d	ca944151698e	p807Entries(ctx: Ctx): P807Entry[]; Ledger candidates with their members resolved to current row keys.
--	recallOf	sweep.ts:941	s	bf39234d5ed8	recallOf( entries: readonly P807Entry[], clusters: readonly Cluster[], ): RecallFigures
--	historyOf	sweep.ts:969	s	cf8adb114c0a	historyOf(clusters: readonly Cluster[]): Record<string, number>
--	scanPairs	sweep.ts:977	d	793c6246af6e	scanPairs( ctx: Ctx, ): Promise<{ ids: Int32Array; pairs: Pairs; seconds: number }>; Pair scan over the mapped rows, sha
--	buildClusters	sweep.ts:989	s	b1a44806feff	buildClusters( ctx: Ctx, scan: { ids: Int32Array; pairs: Pairs }, withSignals: boolean, ): Promise<Built>
--	loadedClusters	sweep.ts:1021	s	43db9caa9819	loadedClusters(sha: string): { clusters: Cluster[] } & Record<string, unknown>
--	indexFresh	sweep.ts:1028	s	c71383c5416f	indexFresh(): boolean
--	printRecall	sweep.ts:1034	s	4c563aacb517	printRecall(label: string, r: RecallFigures): void
--	clustersCommand	sweep.ts:1041	s	eca64e64e3d1	clustersCommand(dir: string): Promise<number>
--	recallCommand	sweep.ts:1061	s	1c8e12ed611c	recallCommand(dir: string): Promise<number>
--	main	sweep.ts:1084	s	04e85eee1e6f	main(): Promise<number>
+-	rowsByFile	sweep.ts:502	d	caef72ea1639	rowsByFile(ctx: Ctx): Map<string, RowSpan[]>; Rows of each file with their spans, for `resolveSpan`.
+-	signalGroups	sweep.ts:515	d	5166a8df2695	signalGroups(ctx: Ctx): { groups: number[][]; gone: number; mapped: number }; Rows each committed clone group maps to; m
+-	sourceBits	sweep.ts:541	d	246364a35236	sourceBits( a: Pick<Row, 'file' | 'label'>, b: Pick<Row, 'file' | 'label'>, cos: number, variantSize: (variant: string);
+-	buildEdges	sweep.ts:566	d	0120f2ff414b	buildEdges(ctx: Ctx, ids: Int32Array, pairs: Pairs, withSignals: boolean): EdgeSet; Edges of the five sources over the m
+-	add	sweep.ts:575	s	e9ce098b1d46	add(a: number, b: number, cos: number, bits: number)
+-	keep	sweep.ts:582	s	9c4e3779507c	keep(a: number, b: number, cos: number, bits: number)
+-	meanCos	sweep.ts:638	s	6b9edc213d9c	meanCos(vecs: readonly Float32Array[]): number
+-	partition	sweep.ts:655	d	b9b88d5cc792	partition( edges: readonly SplitEdge[], lines: (m: number) => number, shared: (m: number) => boolean, ): { groups: numbe
+-	symbolClusters	sweep.ts:674	d	a5a7d99b52b5	symbolClusters( ctx: Ctx, es: EdgeSet, ): { raw: RawCluster[]; sharedDropped: number }; Symbol clusters of the kept edge
+-	flowVector	sweep.ts:709	d	a521a9466e16	flowVector(ctx: Ctx, f: { entry: number; members: number[] }): Float32Array; Flow vector: normalised sum of the entry an
+-	flowClusters	sweep.ts:719	d	47c26c55bb89	flowClusters( ctx: Ctx, symbolOf: ReadonlyMap<number, string>, ): Promise<RawCluster[]>; Flow clusters: near-identical f
+-	lines	sweep.ts:744	s	f97819aa9eaa	lines(i: number)
+-	classOfRows	sweep.ts:765	s	cae788cf2b3e	classOfRows(ctx: Ctx, rows: readonly number[]): Cluster['class']
+-	rankClusters	sweep.ts:771	d	2b720a6ea61f	rankClusters(ctx: Ctx, raw: readonly RawCluster[]): Cluster[]; Clusters ranked by value, then more members, then id.
+-	fenceOf	sweep.ts:807	s	fcfeec1be5ef	fenceOf(file: string): string
+-	bodyText	sweep.ts:811	d	e89515ed7343	bodyText(lines: readonly string[], from: number, to: number): string; Body of a row; over 40 lines: the first 30, the co
+-	callersText	sweep.ts:824	s	4b32f5b3d63b	callersText(ctx: Ctx, i: number): string
+-	sigOf	sweep.ts:836	s	67c154c48eff	sigOf(ctx: Ctx, i: number, lines: SourceLines): string
+-	headerOf	sweep.ts:839	s	9a445cd3bfd4	headerOf(ctx: Ctx, n: number, i: number, tag: string): string
+-	memberCard	sweep.ts:846	d	828c90b7adbd	memberCard(ctx: Ctx, n: number, i: number, lines: SourceLines, tag = 'm'): string; One member block: header, behaviour l
+-	stepLine	sweep.ts:861	d	b6a4b72ab5ee	stepLine(ctx: Ctx, k: number, lines: SourceLines): string; One line per flow member: key, label, behaviour, signature; n
+-	renderCluster	sweep.ts:867	d	e20f0e7d74ad	renderCluster(ctx: Ctx, c: Cluster, lines: SourceLines): string; Card of a cluster, rendered from the index and the sour
+-	cardSize	sweep.ts:884	d	1331c2b037ef	cardSize(card: string): number; Bytes a cluster adds to a cards file (card plus the blank line between cards).
+-	sourceReader	sweep.ts:887	d	a28be9d72c12	sourceReader(tree: string = ROOT): SourceLines; Source reader with a per-file cache.
+-	isActionable	sweep.ts:914	s	d20cbef51d51	isActionable(e: Pick<LedgerRow, 'decision' | 'netLoc' | 'refute'>): boolean
+-	p807Entries	sweep.ts:921	d	b9c5c667ab2e	p807Entries(ctx: Ctx): P807Entry[]; Ledger candidates with their members resolved to current row keys.
+-	recallOf	sweep.ts:953	s	bf39234d5ed8	recallOf( entries: readonly P807Entry[], clusters: readonly Cluster[], ): RecallFigures
+-	historyOf	sweep.ts:981	s	cf8adb114c0a	historyOf(clusters: readonly Cluster[]): Record<string, number>
+-	scanPairs	sweep.ts:989	d	793c6246af6e	scanPairs( ctx: Ctx, ): Promise<{ ids: Int32Array; pairs: Pairs; seconds: number }>; Pair scan over the mapped rows, sha
+-	buildClusters	sweep.ts:1001	s	b1a44806feff	buildClusters( ctx: Ctx, scan: { ids: Int32Array; pairs: Pairs }, withSignals: boolean, ): Promise<Built>
+-	loadedClusters	sweep.ts:1033	s	43db9caa9819	loadedClusters(sha: string): { clusters: Cluster[] } & Record<string, unknown>
+-	indexFresh	sweep.ts:1040	s	c71383c5416f	indexFresh(): boolean
+-	printRecall	sweep.ts:1046	s	4c563aacb517	printRecall(label: string, r: RecallFigures): void
+-	clustersCommand	sweep.ts:1053	s	eca64e64e3d1	clustersCommand(dir: string): Promise<number>
+-	recallCommand	sweep.ts:1073	s	1c8e12ed611c	recallCommand(dir: string): Promise<number>
+-	main	sweep.ts:1096	s	04e85eee1e6f	main(): Promise<number>
 -	bySort	ui.ts:25	s	1f5548e688bc	bySort(a: string, b: string)
 group.record.ui-signatures	groupRecords	ui.ts:27	F	ae724906b3bd	Groups UI inventory records by role, slot and tag with hashed ids, components and specs
 write.file.ui-groups	main	ui.ts:61	F	2be23593fbe8	Reads a UI inventory run directory, groups records and writes the groups

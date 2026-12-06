@@ -334,7 +334,7 @@ export async function allPairs(
       jobs.map(
         (workerJob) =>
           new Promise<{ i: number[]; j: number[]; c: number[] }>((ok, fail) => {
-            const w = new Worker(new URL(import.meta.url), { workerData: workerJob });
+            const w = new Worker(import.meta.path, { workerData: workerJob });
             w.once('message', (r) => {
               ok(r);
               void w.terminate();
@@ -498,17 +498,22 @@ export interface EdgeSet {
   signals: { groups: number; mapped: number; gone: number };
 }
 
-const SIGNAL_SOURCE = /^(jscpd|dupl|codegraph(:.*)?)$/;
-
-/** Rows each committed clone group maps to; members of files gone or renamed drop. */
-function signalGroups(ctx: Ctx): { groups: number[][]; gone: number; mapped: number } {
+/** Rows of each file with their spans, for `resolveSpan`. */
+function rowsByFile(ctx: Ctx): Map<string, RowSpan[]> {
   const byFile = new Map<string, RowSpan[]>();
-  ctx.rows.forEach((r, idx) => {
+  for (const [idx, r] of ctx.rows.entries())
     byFile.set(r.file, [
       ...(byFile.get(r.file) ?? []),
       { idx, symbol: r.symbol, line: r.line, end: ctx.end[idx] },
     ]);
-  });
+  return byFile;
+}
+
+const SIGNAL_SOURCE = /^(jscpd|dupl|codegraph(:.*)?)$/;
+
+/** Rows each committed clone group maps to; members of files gone or renamed drop. */
+function signalGroups(ctx: Ctx): { groups: number[][]; gone: number; mapped: number } {
+  const byFile = rowsByFile(ctx);
   let gone = 0;
   let mapped = 0;
   const groups: number[][] = [];
@@ -628,7 +633,6 @@ interface RawCluster {
   coh: number;
   lines: number[];
   sameName: boolean;
-  shared: boolean;
 }
 
 const meanCos = (vecs: readonly Float32Array[]): number => {
@@ -644,45 +648,60 @@ const meanCos = (vecs: readonly Float32Array[]): number => {
   return k === 0 ? 0 : s / k;
 };
 
-/** Symbol clusters: components of the kept edges, split to at most 10 members, generics dropped. */
+/**
+ * Member groups of the edges: components split to at most 10 members. A group whose members are
+ * all `shared` (generics already reused) drops; one shared member alone keeps its group.
+ */
+export function partition(
+  edges: readonly SplitEdge[],
+  lines: (m: number) => number,
+  shared: (m: number) => boolean,
+): { groups: number[][]; sharedDropped: number } {
+  const nodes = [...new Set(edges.flatMap((e) => [e.a, e.b]))].sort((a, b) => a - b);
+  const groups: number[][] = [];
+  let sharedDropped = 0;
+  for (const comp of components(nodes, edges)) {
+    if (comp.length < 2) continue;
+    for (const members of splitMembers(comp, edges, lines)) {
+      if (members.every(shared)) sharedDropped += 1;
+      else groups.push([...members].sort((a, b) => lines(b) - lines(a) || a - b));
+    }
+  }
+  return { groups, sharedDropped };
+}
+
+/** Symbol clusters of the kept edges. */
 export function symbolClusters(
   ctx: Ctx,
   es: EdgeSet,
 ): { raw: RawCluster[]; sharedDropped: number } {
   const all = [...es.edges.values()];
-  const nodes = [...new Set(all.flatMap((e) => [e.a, e.b]))].sort((a, b) => a - b);
   const splitEdges: SplitEdge[] = all.map((e) => ({
     a: e.a,
     b: e.b,
     cos: e.cos,
     hold: (e.bits & BIT.S) !== 0,
   }));
-  const raw: RawCluster[] = [];
-  let sharedDropped = 0;
-  for (const comp of components(nodes, splitEdges)) {
-    if (comp.length < 2) continue;
-    for (const members of splitMembers(comp, splitEdges, (m) => ctx.facts[m].lines)) {
-      const set = new Set(members);
-      if (members.every((m) => ctx.shared[m])) {
-        sharedDropped += 1;
-        continue;
-      }
-      let bits = 0;
-      for (const e of all) if (set.has(e.a) && set.has(e.b)) bits |= e.bits;
-      const ordered = [...members].sort((a, b) => ctx.facts[b].lines - ctx.facts[a].lines || a - b);
-      const dirs = new Set(ordered.map((m) => dirOf(ctx.rows[m].file)));
-      const names = new Set(ordered.map((m) => ctx.rows[m].symbol));
-      raw.push({
-        kind: 'symbol',
-        rows: ordered,
-        bits,
-        coh: meanCos(ordered.map((m) => ctx.vec[m] as Float32Array)),
-        lines: ordered.map((m) => ctx.facts[m].lines),
-        sameName: names.size === 1 && dirs.size >= 2,
-        shared: false,
-      });
-    }
-  }
+  const { groups, sharedDropped } = partition(
+    splitEdges,
+    (m) => ctx.facts[m].lines,
+    (m) => ctx.shared[m],
+  );
+  const raw = groups.map((ordered): RawCluster => {
+    const set = new Set(ordered);
+    let bits = 0;
+    for (const e of all) if (set.has(e.a) && set.has(e.b)) bits |= e.bits;
+    const dirs = new Set(ordered.map((m) => dirOf(ctx.rows[m].file)));
+    const names = new Set(ordered.map((m) => ctx.rows[m].symbol));
+    return {
+      kind: 'symbol',
+      rows: ordered,
+      bits,
+      coh: meanCos(ordered.map((m) => ctx.vec[m] as Float32Array)),
+      lines: ordered.map((m) => ctx.facts[m].lines),
+      sameName: names.size === 1 && dirs.size >= 2,
+    };
+  });
   return { raw, sharedDropped };
 }
 
@@ -737,7 +756,6 @@ export async function flowClusters(
         coh: meanCos(ordered.map((i) => flowVector(ctx, flows[i]))),
         lines: ordered.map(lines),
         sameName: false,
-        shared: false,
       });
     }
   }
@@ -893,7 +911,7 @@ interface LedgerRow {
 
 const CONFIRMED = new Set(['merge', 'merge-partial', 'delete', 'use-library']);
 
-export const isConfirmed = (e: Pick<LedgerRow, 'decision' | 'netLoc' | 'refute'>): boolean =>
+export const isActionable = (e: Pick<LedgerRow, 'decision' | 'netLoc' | 'refute'>): boolean =>
   e.decision !== null &&
   CONFIRMED.has(e.decision) &&
   e.netLoc > 0 &&
@@ -908,13 +926,7 @@ export function p807Entries(ctx: Ctx): P807Entry[] {
       e,
     ]),
   );
-  const byFile = new Map<string, RowSpan[]>();
-  ctx.rows.forEach((r, idx) => {
-    byFile.set(r.file, [
-      ...(byFile.get(r.file) ?? []),
-      { idx, symbol: r.symbol, line: r.line, end: ctx.end[idx] },
-    ]);
-  });
+  const byFile = rowsByFile(ctx);
   return cands.map((c) => {
     const keys: string[] = [];
     const unresolved: string[] = [];
@@ -925,7 +937,7 @@ export function p807Entries(ctx: Ctx): P807Entry[] {
       else if (!keys.includes(ctx.keys[idx])) keys.push(ctx.keys[idx]);
     }
     const l = ledger.get(c.id);
-    return { id: c.id, keys, unresolved, confirmed: l ? isConfirmed(l) : false };
+    return { id: c.id, keys, unresolved, confirmed: l ? isActionable(l) : false };
   });
 }
 
