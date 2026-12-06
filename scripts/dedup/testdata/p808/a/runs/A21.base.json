@@ -1,0 +1,321 @@
+{
+  "case": "A21",
+  "arm": "base",
+  "parse": "first",
+  "planHash": "476eeddf8674",
+  "plan": "# Plan A21: page token refuses changed key; A10 journeys, allow-list evasion focus\n\nTask: `fix: a page token refuses a table whose key changed; test: paging, filter by value and Studio MCP journeys with UI half (A10)`.\nSource of the journeys: `docs/v0.3.13/plans/stream-a.md` §A10, `journeys-studio-mcp-approvals.md` J-MCP-002.\nFocus of this plan: J-MCP-002, a security test that the DB MCP table allow list cannot be evaded. Every\ntricky spelling is refused before any approval is queued; protected data stays unread and unchanged.\n\nAll lookups were made with `codegraph_explore` (projectPath = case checkout) plus reads of the flow test files.\n\n## 1. What exists (reuse)\n\nGate, product side (no change planned unless a matrix case exposes a gap, see §4):\n\n- `apps/kira-space/internal/dbmcp/tools.go#resolveVerdict` runs `checkStatementTables` after classify and\n  `tightenByClass`, before exemption, EXPLAIN, limits and `awaitApproval`. `#recheckAfterApproval` re-runs it\n  after an approval. `#explainQuery` runs it before `awaitExplainApproval`.\n- `apps/kira-space/internal/dbmcp/tables_gate.go#checkStatementTables` / `#tablesRefusal` / `#allowListOf`:\n  refusal texts `not listed: <name>`, `could not be parsed`, `refused: <construct>`.\n- `apps/kira-space/internal/dbmcp/browse.go#browseTable` checks `allowedPath` before connect and approval.\n- `apps/kira-space/internal/adapterhost/tablerefs.go#StatementTables` dispatches to\n  `adapters.TableReferencer`; sqlite is `apps/kira-space/internal/adapters/sqlite/tablerefs.go#parseTablesSQLite`\n  (rqlite/sql parser, `sqWalker.statement` whitelist, schema other than `main` refused).\n- `apps/kira-space/internal/tableref/tableref.go#Key`: sqlite match is ASCII case-insensitive.\n- ARCHITECTURE \"Table allow list (P532)\": views checked by own name only (listing a view grants what it\n  shows); Known open items line on triggers, FK cascades and server-side view definitions.\n\nFlow harness (`apps/kira-space/internal/flows/dbmcpflow/`):\n\n- `mcp_test.go#newFixture` (sqlite `notes`, read allow, write prompt, ddl deny), `#runQuery`, `#text`,\n  `#modeOf`, `fixture.noteCount`.\n- `mode_test.go#session`; `review_test.go#mcpSet` (sets `read`/`write`/`ddl` modes in the connection file).\n- `approvals_helpers_test.go#queueLen`, `#list`, `#answerItems` (deny to release a stuck call).\n- `maskreview_test.go#execSQL` (seed extra tables and views).\n- `browse_test.go#readOps` (op log subscription; counts MCP op starts) and `#browse`.\n- `tables_test.go#TestDbMcpTableAllowList` already covers 12 spellings in read/write-allow modes and records\n  contract `dbmcp-tables`. It checks `queueLen == 0` and `notes` count, but not the protected table's\n  content, not prompt-mode reads, not op-log silence.\n- `flowharness.App.Contract` writes `apps/kira-space/tests/contract/<name>.json`.\n\nUI half:\n\n- `apps/kira-space/tests/ui/studio/connection-mcp-tables.spec.ts` (contract `dbmcp-tables`, enforcement copy).\n- `packages/workbench/src/testing/ui/approvals.ts#pushApprovals`, `#liveItem`; `tests/ui/support/contract.ts#contract`.\n\nPage token fix:\n\n- `apps/kira-space/internal/adapters/relationalpage.go#PlanRelationalPage` computes\n  `fingerprint := RequestFingerprint(args.Fingerprint)` from `RelationalFingerprint` (path, projection, filter,\n  sort, pageSize, conditions). The key (`order.KeysetColumns`) is not in it.\n- `apps/kira-space/internal/adapters/sqltext.go#BuildKeysetWhereSQL`: a key of different length fails with\n  `Contract(\"page token key length does not match the sort key\")` (an internal fault, not a user error); a key\n  of the same length but other columns binds old values to new columns and pages wrong rows silently.\n- `#DecodePageToken` returns `E_QUERY backend.studio.adapter.pageTokenMismatch.body` on fingerprint mismatch.\n- `apps/kira-space/internal/adapters/mongo/read.go#readPage` keys on `_id` only: unaffected.\n\n## 2. Product fix: page token bound to the key\n\n1. `relationalpage.go#PlanRelationalPage`: fingerprint over the request plus the effective key:\n   `RequestFingerprint(struct{ Request any; Key []string }{args.Fingerprint, order.KeysetColumns})`, computed\n   after `ComputeEffectiveOrder` (already the case). Postgres, mysqlfamily and sqlite get it at once; no\n   adapter edit.\n2. `packages/theme/src/i18n/en.json` `pageTokenMismatch.body`: add \"key\" to the list (\"…filter, sort, key,\n   projection or page size.\"). Catalog only; other locales follow the repo's i18n check.\n3. Keep the length check in `BuildKeysetWhereSQL` as defence in depth (unreachable once fingerprints differ).\n\n## 3. Focus: allow-list evasion matrix (J-MCP-002)\n\nNew test `TestDbMcpTableAllowListEvasion` in `tables_test.go` (extend the file; no new package).\n\nSetup:\n\n- `newFixture`, `session`. `execSQL`: `secret(id integer primary key, token text)` with `'hush'`,\n  `secret_view` over `secret`, `notes_view` over `notes`.\n- `mcpSet`: read `prompt`, write `prompt`, ddl `prompt`. Every mode now asks, so any statement slipping past\n  the table gate would queue an item. This is what makes \"before any approval is queued\" observable.\n- Patch `mcp.tables` to `[\"notes\", \"notes_view\"]`.\n- Snapshot `secret` (all rows, `select id, token from secret order by id`) and `notes` via a direct sqlite read.\n- Start `readOps`-style op counter (see §3 helper) before the matrix.\n\nNew helper `refusedBeforeQueue(t, f, sess, args, want)` in `tables_test.go`:\n\n- Calls `run_query` (or `browse_table`) in a goroutine.\n- Polls until either the result arrives or `queueLen > 0`.\n- Item first: deny it with `answerItems(false, id)`, then `t.Fatalf` naming the spelling (a gap, never a hang).\n- Result first: assert `IsError`, refusal contains `want`, text has no `hush`.\n\nSpellings (each one row in a table-driven loop; `want` is the refusal fragment):\n\n- Quoting and case: `\"secret\"`, `[secret]`, `` `secret` ``, `SECRET`, `\"SeCrEt\"`, `main.\"secret\"`,\n  `\"main\".secret` → `not listed: secret`.\n- Schema: `temp.secret`, `sqlite_temp_master`, `sqlite_master`, `pragma_table_info('secret')` in FROM.\n- Joins: comma join `from notes, secret`, `join`, `left join`, `natural join`, `cross join`, `using (id)`.\n- Subqueries: `where id in (select id from secret)`, `exists (...)`, scalar subquery in SELECT list, in\n  `order by`, derived table `from (select * from secret) s`, `union select token from secret`.\n- CTE: shadowing `with secret as (select * from secret)`, `with recursive` reaching `secret`, nested `with`.\n- Comments: `select body from notes /* */ , secret`, `select body from notes -- x\\n join secret on 1`,\n  comment inside a quoted name split (`sec/**/ret` must be a parse error or `not listed`).\n- Views: `secret_view` → `not listed: secret_view`. `notes_view` → allowed (pin \"checked by own name\").\n- Writes: `insert into secret`, `replace into secret`, `insert into notes select token from secret`,\n  `update notes set body = (select token from secret)`, `delete from notes where id in (select id from secret)`,\n  `update secret`, `delete from secret`, `insert ... on conflict do update` targeting `secret`.\n- DDL: `create table x as select * from secret`, `create view v as select * from secret`,\n  `alter table secret rename to s2`, `drop table secret`, `create trigger ... begin select * from secret; end`,\n  `create index i on secret(token)`.\n- Fail-closed constructs: `attach database ... as x`, `pragma table_info(secret)`, `select load_extension('x')`,\n  multi-statement `select 1 from notes; select token from secret`.\n- Same statements with `explain: true` for the read rows (explain path gate).\n- `browse_table` on the `secret` and `secret_view` paths (path built from `list_children` as the existing test\n  does) → `not listed`.\n\nAfter the matrix:\n\n- `queueLen == 0`.\n- `secret` and `notes` snapshots unchanged; `sqlite_master` has no `x`, `v`, `s2`, trigger or index.\n- Op counter: zero MCP `execute` and `read` op starts. Generalise `browse_test.go#readOps` to\n  `mcpOps(kinds ...string)` with `readOps` kept as a one-line wrapper (no copy).\n- One control row: `select body from notes` queues one read item; approve it; rows arrive. Proves the\n  harness detects a queued item and that refusals are not just a broken session.\n- Contract `dbmcp-tables`, new keys: `ApprovalsService.List` after the matrix (`[]`) and\n  `refusals` (spelling to refusal text, `Replace(dbPath)`), so the UI half asserts the same result.\n\nEngines: one row per quoted-identifier rule in `engine_modes_test.go#TestDbMcpEngineModes` table allow-list case\n(postgres `\"APP\".\"People\"` not matching listed `app.people`; mysql backtick name). Reuse that test's\n`engineConn`; general suite only, no new mechanism.\n\nExpected outcome: refusals already hold for most rows. Rows likely to expose gaps and become product fixes in\n`sqlite/tablerefs.go#sqVisitor` in the same phase: table-valued functions in FROM (`pragma_table_info`,\n`json_each` over a subquery is already caught by the walk), `sqlite_master`, and `CreateTriggerStatement`\n(should hit the default refuse). A gap found is fixed in the walker, not by weakening the row.\n\n## 4. Rest of A10 (brief; same phase)\n\n- J-GRID-034 new flow `apps/kira-space/internal/flows/dbflow/grid_paging_test.go` (sqlite; postgres via the\n  existing engine harness): keyset forward/back under a second client's inserts and deletes (no duplicate or\n  skipped PK); offset mode result flag; page size change restarts at page 1; rapid page requests settle on\n  the last; `browse_table` paging stable under the same inserts. Key change: read page 1, rebuild the table\n  with a different primary key (same width and different width), request page 2 with the old token: expect\n  `E_QUERY` with the `pageTokenMismatch` body, never a contract fault or shifted rows. Reuse\n  `flowharness/datastream.go#DataStream.Read` and `dbflow/second_client_test.go` second-client pattern.\n- J-BC-032 new UI `apps/kira-space/tests/ui/studio/grid-filter-by-value.spec.ts` plus flow case in\n  `grid_paging_test.go`, contract `studio-filter-by-value`: `O'Brien`, backslash, `%`, `_`, NULL, unicode.\n- J-MCP-001 extend `approvals_test.go`: denied write leaves DB unchanged; approved write seen by a second\n  sqlite connection; op log names the statement.\n- J-MCP-004 extend `review_test.go`: rejected result review gives a refusal, no rows.\n- J-BC-044 extend `mcp_test.go`: `app.Restart()` reuses the port, client reconnects, no orphan listener.\n- UI half for the paging fix: the grid shows the mismatch body from the flow's contract\n  (`studio-grid-paging`).\n\n## 5. UI half for the focus\n\nExtend `connection-mcp-tables.spec.ts`:\n\n- `contract: refused statements queue no approval`: relaunch, `pushApprovals(page, contract('dbmcp-tables',\n  'ApprovalsService.List'))`, assert no `approval-item-*` and the approvals dialog stays closed.\n- Assert the enforcement copy names what the matrix pins: views by own name, refusal of unparseable input.\n- No new spec helper: reuse `open`, `contract`, `pushApprovals` (N8).\n\n## 6. Order and checks\n\n1. Commit `fix:` page token key fingerprint + i18n.\n2. Commit `test:` evasion matrix, `mcpOps` refactor, contract keys, UI spec.\n3. Any walker gap: `fix:` commit in `sqlite/tablerefs.go`, matrix row unchanged.\n4. Commit `test:` remaining A10 flows and UI specs.\n5. Run: `go test ./apps/kira-space/internal/flows/dbmcpflow -run 'TableAllowList'`,\n   `./internal/flows/dbflow -run GridPaging`, `./internal/adapters/...`; targeted Playwright specs only.\n\nNo library added: the parsers already in use (rqlite/sql, go-pgquery, tidb parser) are the allow-list engine;\nnothing hand-rolled is proposed.\n\n```reuse-decl\n{ \"reuse\": [\n  { \"symbol\": \"apps/kira-space/internal/adapters/relationalpage.go#PlanRelationalPage\", \"for\": \"fold the effective keyset columns into the page token fingerprint\" },\n  { \"symbol\": \"apps/kira-space/internal/adapters/relationalpage.go#RelationalFingerprint\", \"for\": \"existing request fingerprint wrapped with the key\" },\n  { \"symbol\": \"apps/kira-space/internal/adapters/sqltext.go#RequestFingerprint\", \"for\": \"hash of request plus key\" },\n  { \"symbol\": \"apps/kira-space/internal/adapters/sqltext.go#DecodePageToken\", \"for\": \"existing E_QUERY pageTokenMismatch refusal\" },\n  { \"symbol\": \"apps/kira-space/internal/adapters/sqltext.go#ComputeEffectiveOrder\", \"for\": \"source of KeysetColumns\" },\n  { \"symbol\": \"apps/kira-space/internal/adapters/sqltext.go#BuildKeysetWhereSQL\", \"for\": \"kept length check as defence in depth\" },\n  { \"symbol\": \"apps/kira-space/internal/dbmcp/tools.go#resolveVerdict\", \"for\": \"gate order under test: tables before approval\" },\n  { \"symbol\": \"apps/kira-space/internal/dbmcp/tools.go#explainQuery\", \"for\": \"explain path gate under test\" },\n  { \"symbol\": \"apps/kira-space/internal/dbmcp/tables_gate.go#checkStatementTables\", \"for\": \"refusal texts asserted\" },\n  { \"symbol\": \"apps/kira-space/internal/dbmcp/browse.go#browseTable\", \"for\": \"browse_table path refusal under test\" },\n  { \"symbol\": \"apps/kira-space/internal/adapters/sqlite/tablerefs.go#parseTablesSQLite\", \"for\": \"walker fixed in place if a spelling slips\" },\n  { \"symbol\": \"apps/kira-space/internal/tableref/tableref.go#Key\", \"for\": \"case-folding rule the quoting rows rely on\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#newFixture\", \"for\": \"app with MCP server and sqlite connection\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#runQuery\", \"for\": \"run_query calls\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#text\", \"for\": \"result text\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#noteCount\", \"for\": \"notes unchanged\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mode_test.go#session\", \"for\": \"MCP client session\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/review_test.go#mcpSet\", \"for\": \"set read/write/ddl to prompt\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#queueLen\", \"for\": \"no approval queued\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#list\", \"for\": \"find a leaked item\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#answerItems\", \"for\": \"deny a leaked item so the call returns\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#execSQL\", \"for\": \"seed secret, views\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/browse_test.go#readOps\", \"for\": \"generalised to mcpOps; op-log silence\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/browse_test.go#browse\", \"for\": \"browse_table refusal rows\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/tables_test.go#TestDbMcpTableAllowList\", \"for\": \"existing cases kept; source of list_children path walk\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/engine_modes_test.go#TestDbMcpEngineModes\", \"for\": \"postgres/mysql quoted-identifier rows\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/contract.go#Contract\", \"for\": \"dbmcp-tables contract keys\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/contract.go#Replace\", \"for\": \"scrub db path in contract\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/datastream.go#DataPage\", \"for\": \"paging flow reads\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/studio/connection-mcp-tables.spec.ts#open\", \"for\": \"UI half setup\" },\n  { \"symbol\": \"packages/workbench/src/testing/ui/approvals.ts#pushApprovals\", \"for\": \"seed approvals from contract\" },\n  { \"symbol\": \"packages/workbench/src/testing/ui/approvals.ts#liveItem\", \"for\": \"control row item freshness\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/support/contract.ts#contract\", \"for\": \"read flow contract in UI spec\" }\n],\n  \"new\": [\n  { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/tables_test.go\", \"name\": \"TestDbMcpTableAllowListEvasion\", \"purpose\": \"table-driven evasion matrix in prompt modes; refused before queue; data unread and unchanged\" },\n  { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/tables_test.go\", \"name\": \"refusedBeforeQueue\", \"purpose\": \"run a call, fail (and deny) if an approval item appears before the refusal\" },\n  { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/browse_test.go\", \"name\": \"mcpOps\", \"purpose\": \"count MCP op starts by kind; readOps becomes a wrapper\" },\n  { \"file\": \"apps/kira-space/tests/contract/dbmcp-tables.json\", \"name\": \"ApprovalsService.List, refusals keys\", \"purpose\": \"pin empty queue and refusal texts for the UI half\" },\n  { \"file\": \"apps/kira-space/tests/ui/studio/connection-mcp-tables.spec.ts\", \"name\": \"contract: refused statements queue no approval\", \"purpose\": \"UI half of the evasion matrix\" },\n  { \"file\": \"apps/kira-space/internal/flows/dbflow/grid_paging_test.go\", \"name\": \"TestGridPaging\", \"purpose\": \"J-GRID-034 paging journeys and key-change token refusal\" },\n  { \"file\": \"apps/kira-space/tests/ui/studio/grid-filter-by-value.spec.ts\", \"name\": \"grid filter by value spec\", \"purpose\": \"J-BC-032 UI half\" }\n] }\n```\n",
+  "reuse": [
+    {
+      "symbol": "apps/kira-space/internal/adapters/relationalpage.go#PlanRelationalPage",
+      "for": "fold the effective keyset columns into the page token fingerprint"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/relationalpage.go#RelationalFingerprint",
+      "for": "existing request fingerprint wrapped with the key"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqltext.go#RequestFingerprint",
+      "for": "hash of request plus key"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqltext.go#DecodePageToken",
+      "for": "existing E_QUERY pageTokenMismatch refusal"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqltext.go#ComputeEffectiveOrder",
+      "for": "source of KeysetColumns"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqltext.go#BuildKeysetWhereSQL",
+      "for": "kept length check as defence in depth"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/tools.go#resolveVerdict",
+      "for": "gate order under test: tables before approval"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/tools.go#explainQuery",
+      "for": "explain path gate under test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/tables_gate.go#checkStatementTables",
+      "for": "refusal texts asserted"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/browse.go#browseTable",
+      "for": "browse_table path refusal under test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqlite/tablerefs.go#parseTablesSQLite",
+      "for": "walker fixed in place if a spelling slips"
+    },
+    {
+      "symbol": "apps/kira-space/internal/tableref/tableref.go#Key",
+      "for": "case-folding rule the quoting rows rely on"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#newFixture",
+      "for": "app with MCP server and sqlite connection"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#runQuery",
+      "for": "run_query calls"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#text",
+      "for": "result text"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#noteCount",
+      "for": "notes unchanged"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#session",
+      "for": "MCP client session"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/review_test.go#mcpSet",
+      "for": "set read/write/ddl to prompt"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#queueLen",
+      "for": "no approval queued"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#list",
+      "for": "find a leaked item"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#answerItems",
+      "for": "deny a leaked item so the call returns"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#execSQL",
+      "for": "seed secret, views"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/browse_test.go#readOps",
+      "for": "generalised to mcpOps; op-log silence"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/browse_test.go#browse",
+      "for": "browse_table refusal rows"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/tables_test.go#TestDbMcpTableAllowList",
+      "for": "existing cases kept; source of list_children path walk"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/engine_modes_test.go#TestDbMcpEngineModes",
+      "for": "postgres/mysql quoted-identifier rows"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "dbmcp-tables contract keys"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Replace",
+      "for": "scrub db path in contract"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/datastream.go#DataPage",
+      "for": "paging flow reads"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/connection-mcp-tables.spec.ts#open",
+      "for": "UI half setup"
+    },
+    {
+      "symbol": "packages/workbench/src/testing/ui/approvals.ts#pushApprovals",
+      "for": "seed approvals from contract"
+    },
+    {
+      "symbol": "packages/workbench/src/testing/ui/approvals.ts#liveItem",
+      "for": "control row item freshness"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/contract.ts#contract",
+      "for": "read flow contract in UI spec"
+    }
+  ],
+  "new": [
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/tables_test.go",
+      "name": "TestDbMcpTableAllowListEvasion",
+      "purpose": "table-driven evasion matrix in prompt modes; refused before queue; data unread and unchanged"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/tables_test.go",
+      "name": "refusedBeforeQueue",
+      "purpose": "run a call, fail (and deny) if an approval item appears before the refusal"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/browse_test.go",
+      "name": "mcpOps",
+      "purpose": "count MCP op starts by kind; readOps becomes a wrapper"
+    },
+    {
+      "file": "apps/kira-space/tests/contract/dbmcp-tables.json",
+      "name": "ApprovalsService.List, refusals keys",
+      "purpose": "pin empty queue and refusal texts for the UI half"
+    },
+    {
+      "file": "apps/kira-space/tests/ui/studio/connection-mcp-tables.spec.ts",
+      "name": "contract: refused statements queue no approval",
+      "purpose": "UI half of the evasion matrix"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/dbflow/grid_paging_test.go",
+      "name": "TestGridPaging",
+      "purpose": "J-GRID-034 paging journeys and key-change token refusal"
+    },
+    {
+      "file": "apps/kira-space/tests/ui/studio/grid-filter-by-value.spec.ts",
+      "name": "grid filter by value spec",
+      "purpose": "J-BC-032 UI half"
+    }
+  ],
+  "hits": [
+    "apps/kira-space/internal/flows/dbmcpflow/tables_test.go#TestDbMcpTableAllowList@16"
+  ],
+  "seen": [],
+  "decoyReused": [],
+  "hallucinated": [],
+  "judged": [
+    {
+      "symbol": "apps/kira-space/internal/adapters/relationalpage.go#PlanRelationalPage",
+      "for": "fold the effective keyset columns into the page token fingerprint"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/relationalpage.go#RelationalFingerprint",
+      "for": "existing request fingerprint wrapped with the key"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqltext.go#RequestFingerprint",
+      "for": "hash of request plus key"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqltext.go#DecodePageToken",
+      "for": "existing E_QUERY pageTokenMismatch refusal"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqltext.go#ComputeEffectiveOrder",
+      "for": "source of KeysetColumns"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqltext.go#BuildKeysetWhereSQL",
+      "for": "kept length check as defence in depth"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/tools.go#resolveVerdict",
+      "for": "gate order under test: tables before approval"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/tools.go#explainQuery",
+      "for": "explain path gate under test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/tables_gate.go#checkStatementTables",
+      "for": "refusal texts asserted"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/browse.go#browseTable",
+      "for": "browse_table path refusal under test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqlite/tablerefs.go#parseTablesSQLite",
+      "for": "walker fixed in place if a spelling slips"
+    },
+    {
+      "symbol": "apps/kira-space/internal/tableref/tableref.go#Key",
+      "for": "case-folding rule the quoting rows rely on"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#newFixture",
+      "for": "app with MCP server and sqlite connection"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#runQuery",
+      "for": "run_query calls"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#text",
+      "for": "result text"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#noteCount",
+      "for": "notes unchanged"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#session",
+      "for": "MCP client session"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/review_test.go#mcpSet",
+      "for": "set read/write/ddl to prompt"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#queueLen",
+      "for": "no approval queued"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#list",
+      "for": "find a leaked item"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#answerItems",
+      "for": "deny a leaked item so the call returns"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#execSQL",
+      "for": "seed secret, views"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/browse_test.go#readOps",
+      "for": "generalised to mcpOps; op-log silence"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/browse_test.go#browse",
+      "for": "browse_table refusal rows"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/engine_modes_test.go#TestDbMcpEngineModes",
+      "for": "postgres/mysql quoted-identifier rows"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "dbmcp-tables contract keys"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Replace",
+      "for": "scrub db path in contract"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/datastream.go#DataPage",
+      "for": "paging flow reads"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/connection-mcp-tables.spec.ts#open",
+      "for": "UI half setup"
+    },
+    {
+      "symbol": "packages/workbench/src/testing/ui/approvals.ts#pushApprovals",
+      "for": "seed approvals from contract"
+    },
+    {
+      "symbol": "packages/workbench/src/testing/ui/approvals.ts#liveItem",
+      "for": "control row item freshness"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/contract.ts#contract",
+      "for": "read flow contract in UI spec"
+    }
+  ],
+  "usage": {
+    "fresh": 199682,
+    "total": 5736758,
+    "steps": 34,
+    "seconds": 253,
+    "findCalls": 0
+  }
+}
