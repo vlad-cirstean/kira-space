@@ -16,3 +16,8 @@
 - F006 agent a2fd60c0512523547, 49719 fresh, ingest clean, codegraph 10
 - F006 done. 333 eligible left, flow cap left 203,665 at 1051/card: N=184 (0.95 rule); re-plan --max-cards 184.
 - F008 agent a92929a10e48f54e7, 171689 fresh, ingest clean, codegraph 12
+- F003..F008 ingested (F003 180 cards 161,219; F004 189 cards 181,000; F005 186 cards 163,463; F006 13 cards 49,719; F008 184 cards 171,689; F001 190 cards 240,934). Flow cards done 942, flow fresh 968,024 of 1,000,000, 1,028/card. 149 eligible flows left deterministic (cap). Total fresh 9,533,879 of 10,000,000. Every F agent log has >= 10 codegraph_explore calls and >= 1 worktree projectPath.
+- Final: `dup:map:refresh`, `--check` fresh (30,337 rows, 4,487 flows), `--stats` 4,767,134 bytes, 318 flow files all <= 32,768.
+- Final --score-flows labelled: qA 9, qB 10, a2b 10, b2a 9 (all bars met). Stub: qB 9 ok, a2b 4/10 (bar 5) FAIL, b2a 9 ok. Overall FAIL on stub a2b, cause as in P811-fix.md; owner decides.
+- Final --score-find (45-query subset): plain MRR 0.694 hit@10 0.889 ident MRR 0.456: PASS.
+- Checks: `bun test scripts/dedup` 64 pass; PLANS_DIR absent in flows.ts; flow rules in CLAUDE.md.
