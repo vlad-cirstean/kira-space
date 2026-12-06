@@ -5,28 +5,28 @@
 #f palette.ts 6c1c9bb7ab85
 #f shortcutsConflicts.spec.ts d29ea6ff655d
 #f useShortcut.ts be5d79c23404
--	CommandPalette	CommandPalette.vue:1	s	56014f7aad95	component CommandPalette
+render.dialog.command-palette	CommandPalette	CommandPalette.vue:1	G	56014f7aad95	Command palette dialog listing registered commands with search
 -	runCommand	CommandPalette.vue:18	s	be58a2bb7121	runCommand(id: string): void
 -	onCloseAutoFocus	CommandPalette.vue:28	s	be606cdb3155	onCloseAutoFocus(event: Event): void
 -	onOpenChange	CommandPalette.vue:36	s	1f67f632a72d	onOpenChange(open: boolean): void
--	registerCommand	commands.ts:5	s	a3c17811c34d	registerCommand(id: string, handler: () => void): () => void
--	runCommand	commands.ts:14	d	49463b9910da	runCommand(id: string): void; No-op when nothing is registered for `id` (e.g.
+register.shortcut.command	registerCommand	commands.ts:5	G	a3c17811c34d	Registers a command handler by id, returning an unregister that only removes it if unchanged
+dispatch.shortcut.command	runCommand	commands.ts:14	G	49463b9910da	Runs the handler registered for an id; no-op when none
 -	primaryModifierName	keys.ts:5	d	5761c2467085	primaryModifierName(): 'Cmd' | 'Ctrl'; 'Cmd' on mac, 'Ctrl' elsewhere: copy like "Cmd-click".
--	isPrimaryModifier	keys.ts:10	d	eaa26b0cb0b8	isPrimaryModifier(e: Pick<KeyboardEvent, 'metaKey' | 'ctrlKey'>): boolean; The platform's primary modifier: Cmd on mac,
+match.shortcut.primary-modifier	isPrimaryModifier	keys.ts:10	G	eaa26b0cb0b8	True when the platform's primary modifier is held: Cmd on mac, Ctrl elsewhere
 -	domCodeForKey	keys.ts:18	d	eb33132856d7	domCodeForKey(key: string): string | null; `e.key` first, so Dvorak/Colemak follow the label; `e.code` only when not ASC
--	matchesShortcut	keys.ts:25	d	59bf06d1ddba	matchesShortcut(id: ShortcutId, e: KeyboardEvent): boolean; `chord.ctrl` is a literal Control on every platform, distinc
--	shortcutFor	keys.ts:43	d	a721047c0c83	shortcutFor(e: KeyboardEvent, ids: readonly ShortcutId[]): ShortcutId | null; The first id in `ids` whose binding matche
--	usePaletteStore	palette.ts:12	s	9dbf4d146c57	usePaletteStore= defineStore('palette', () => { const commands = shallowRef<readonly PaletteCommand[]>([]); const...
+match.shortcut.chord	matchesShortcut	keys.ts:25	G	59bf06d1ddba	Tests a keyboard event against a shortcut's resolved chord modifiers and key
+search.shortcut.first-match	shortcutFor	keys.ts:43	G	a721047c0c83	First shortcut id whose binding matches the event, else null
+open.dialog.palette-store	usePaletteStore	palette.ts:12	G	9dbf4d146c57	Pinia store for palette commands and open state
 -	openPalette	palette.ts:16	s	7f293d29cc70	openPalette(): void
 -	closePalette	palette.ts:19	s	72ee5490be5f	closePalette(): void
 -	togglePalette	palette.ts:22	s	1eed296c4d7c	togglePalette(): void
 -	setCommands	palette.ts:25	s	6861c4d1d4e9	setCommands(next: readonly PaletteCommand[]): void
 -	providePaletteCommands	palette.ts:33	d	2afb4128fdcf	providePaletteCommands(source: MaybeRefOrGetter<readonly PaletteCommand[]>): void; Each app supplies its own command lis
 -	chordId	shortcutsConflicts.spec.ts:6	s	840ac847941d	chordId(c: Chord): string
--	conflicts	shortcutsConflicts.spec.ts:11	s	ca598eb07055	conflicts(platform: 'mac' | 'other'): string[]
--	accelRows	shortcutsConflicts.spec.ts:33	s	4c306a9aa621	accelRows(): Map<string, string>
--	goChord	shortcutsConflicts.spec.ts:43	s	df3335035d8b	goChord(fields: string): string
+validate.shortcut.conflicts	conflicts	shortcutsConflicts.spec.ts:11	G	ca598eb07055	Lists chords bound to more than one shortcut in overlapping scopes per platform
+read.shortcut.go-accel-rows	accelRows	shortcutsConflicts.spec.ts:33	G	4c306a9aa621	Reads the Go accelerator table source and maps ids to field text
+parse.shortcut.go-chord	goChord	shortcutsConflicts.spec.ts:43	G	df3335035d8b	Parses Go accelerator struct fields into a chord id
 -	flag	shortcutsConflicts.spec.ts:44	s	771565bd98c9	flag(name: string)
 -	mod	shortcutsConflicts.spec.ts:79	s	7f6f39930e9a	mod(key: string, extra: Partial<Chord> = {}): Chord
--	useShortcut	useShortcut.ts:15	d	e57bb102ef84	useShortcut( target: Parameters<typeof useEventListener>[0], ids: readonly ShortcutId[], handler: (id: ShortcutId, event
--	shortcutKeydown	useShortcut.ts:28	d	f98281c2651f	shortcutKeydown( ids: readonly ShortcutId[], handler: (id: ShortcutId, event: KeyboardEvent) => void, opts: ShortcutOpti
+register.shortcut.keydown	useShortcut	useShortcut.ts:15	G	e57bb102ef84	Binds a keydown listener firing the handler for matching shortcut chords
+route.shortcut.keydown	shortcutKeydown	useShortcut.ts:28	G	f98281c2651f	Keydown handler skipping IME, gated and text-field events, dispatching matched chords

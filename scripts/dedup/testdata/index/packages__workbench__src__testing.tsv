@@ -1,10 +1,10 @@
 # dir packages/workbench/src/testing
 #f e2eReal.ts 33b4b67159ef
 -	processIsDead	e2eReal.ts:22	d	d98136bff4c6	processIsDead(pid: number): boolean; 15 minutes ESRCH means dead; EPERM alive but not ours; anything else assumes alive,
--	isLockStale	e2eReal.ts:33	d	d21a1ff9280e	isLockStale(lockPath: string = LOCK_PATH): Promise<boolean>; A lock older than staleLockAgeMs or with a dead PID is stal
--	acquireBuildLock	e2eReal.ts:46	s	4d5e448d16a0	acquireBuildLock(lockPath: string = LOCK_PATH): Promise<() => Promise<void>>
--	getFreePort	e2eReal.ts:73	d	abc78d2b4d15	getFreePort(): Promise<number>; Bind a listener to port 0 for a port the OS guarantees free.
--	waitForHealth	e2eReal.ts:85	s	0c57c4b10423	waitForHealth(url: string, timeoutMs: number): Promise<void>
+validate.lock.stale	isLockStale	e2eReal.ts:33	G	d21a1ff9280e	True when a lock file is older than the limit or its PID is dead
+lock.lock.build-lock	acquireBuildLock	e2eReal.ts:46	G	4d5e448d16a0	Acquires an exclusive lock file, removing stale locks and timing out; returns release
+resolve.number.free-port	getFreePort	e2eReal.ts:73	G	abc78d2b4d15	Binds port 0 on localhost to get a free port from the OS
+wait.http-response.health	waitForHealth	e2eReal.ts:85	G	0c57c4b10423	Polls a URL until it returns OK or the deadline passes
 -	BoundError	e2eReal.ts:101	s	01906ca63372	class BoundError
 -	constructor	e2eReal.ts:102	s	472c57e8ff41	constructor( readonly service: string, readonly method: string, readonly status: number, readonly body: string, )
 -	bound	e2eReal.ts:113	d	c29edaaa055e	bound( baseURL: string, bridgePkg: string, service: string, method: string, args?: unknown, ): Promise<T>; `object: 0` i

@@ -5,13 +5,13 @@
 #f openExternal.ts 4642a64f0f3b
 #f rpc.ts 07012babfae6
 #f wireTypes.ts a4be89f993bd
--	toCodedError	codedError.ts:10	d	91306a9eb020	toCodedError(err: unknown): CodedError; Wails sets .message to ipcerr.Error's JSON and .cause to the same {code, message
--	errorText	codedError.ts:48	d	21fe10bdae2f	errorText(err: unknown): string; Display text of anything a bridge call threw: `toCodedError`'s unwrapped `message`; a c
--	isConflict	codedError.ts:56	d	46dcc4192fd8	isConflict(err: unknown): boolean; A refused precondition: stale base hash, unconfirmed switch, changed row.
--	fireAndForget	fireAndForget.ts:5	d	6d0dd4c0369a	fireAndForget(promise: Promise<unknown>, scope: string): void; Runs a call nobody waits on; a rejection logs and shows n
--	logWarn	log.ts:3	d	27ca7aa9186d	logWarn(scope: string, message: string, err?: unknown): void; The one place frontend code writes to the console (Biome n
--	logError	log.ts:8	s	33d77af80402	logError(scope: string, message: string, err?: unknown): void
--	createOpenExternal	openExternal.ts:7	d	d6b298cacfb8	createOpenExternal( call: (url: string) => Promise<void>, ): (url: string) => Promise<void>; Wraps an OS open-link call:
--	unwrap	rpc.ts:14	d	8c2034561b00	unwrap(p: Promise<T>): Promise<T>; Wails error JSON is unwrapped once here so consumers read `err.message` and `err.code
--	on	rpc.ts:22	d	651ce3319184	on(name: string, cb: (payload: T) => void): () => void; Exported so apiControl.ts shares it: every bound call goes throu
--	trust	rpc.ts:28	d	ba58166c9c26	trust(v: unknown): T; Bindings type arrays `T[] | null` and enum fields as `string`; services send valid values, so `tru
+decode.error.coded-error	toCodedError	codedError.ts:10	G	91306a9eb020	Unwraps a bridge error's JSON message and cause into a coded error with parsed details
+format.error.display-text	errorText	codedError.ts:48	G	21fe10bdae2f	Display text for a thrown bridge error, localizing contract violations
+match.error-code.conflict	isConflict	codedError.ts:56	G	46dcc4192fd8	True when an error carries the conflict code
+log.error.fire-and-forget	fireAndForget	fireAndForget.ts:5	G	6d0dd4c0369a	Attaches a catch that logs a rejection as a warning so it is never unhandled
+log.log.warn	logWarn	log.ts:3	G	27ca7aa9186d	Writes a scoped warning to the console, with optional error
+log.log.error	logError	log.ts:8	G	33d77af80402	Writes a scoped error to the console, with optional error
+wrap.url.open-external	createOpenExternal	openExternal.ts:7	G	d6b298cacfb8	Wraps an OS open-link call so failures are logged and announced, never thrown
+wrap.error.unwrap-rpc	unwrap	rpc.ts:14	G	8c2034561b00	Rethrows a bridge promise rejection as a coded error
+subscribe.ipc-event.on	on	rpc.ts:22	G	651ce3319184	Subscribes to a named bridge event, passing its data payload; returns unsubscribe
+convert.record.trust-cast	trust	rpc.ts:28	G	ba58166c9c26	Narrows an unknown binding value to the expected type without checks

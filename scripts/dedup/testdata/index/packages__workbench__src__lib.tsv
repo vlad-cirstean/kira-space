@@ -13,28 +13,28 @@
 #f window.ts 6dfcdcce3c0f
 -	rgb	ansi.ts:11	s	e91b98f8d9bf	rgb(v: string | null | undefined): string | undefined
 -	logPlainText	ansi.ts:14	d	96c91cd712a2	logPlainText(chunks: readonly { text: string }[]): string; A log's chunks as plain text, one line each: ANSI escapes and
--	parseAnsi	ansi.ts:19	d	7e460ae21bb9	parseAnsi(line: string): AnsiSegment[]; One log line's ANSI escapes as styled text segments.
--	moveToCollectionMenu	collectionMenu.ts:10	d	338712f3ada2	moveToCollectionMenu(opts: { collections: readonly CollectionChoice[]; current: string | null; allowNone: boolean; /** D
+parse.string.ansi	parseAnsi	ansi.ts:19	G	7e460ae21bb9	Splits a line's ANSI escapes into styled segments with colours, bold and faint
+build.menu.move-to-collection	moveToCollectionMenu	collectionMenu.ts:10	F	338712f3ada2	Builds the move-to-collection submenu with none, existing and new-collection entries
 -	logLevelOf	logLevel.ts:10	d	2348f00dce25	logLevelOf(text: string): LogLevel | null; The severity a log line states, or null; error wins when it names both.
 -	tailLabel	logTail.ts:12	s	b0d4968dba3c	tailLabel(n: number): string
 -	tailItems	logTail.ts:17	d	c073aea95fd0	tailItems(testidPrefix: string); Segmented-control items for the tail picker; each testid is `<testidPrefix>-<n>`.
 -	appendCapped	logTail.ts:26	d	a326b3f9e132	appendCapped( lines: readonly T[], next: readonly T[], max: number = LOG_MAX_LINES, ): T[]; `lines` plus `next`, trimmed
 -	plainText	logTail.ts:36	d	ced4eb916c97	plainText(line: string | readonly AnsiSegment[]): string; A line's text without its ANSI styling.
--	statusLabel	opLog.ts:59	s	63d9b8886842	statusLabel(status: OpStatus): string
+format.i18n-text.op-status	statusLabel	opLog.ts:59	G	63d9b8886842	Localized label for an operation status
 -	trackPx	opLog.ts:63	s	56f20ef8fdd2	trackPx(width: string): number
--	fitColumns	opLog.ts:69	d	36064957510f	fitColumns( columns: readonly OpLogColumn[], widthPx: number, gapPx = COLUMN_GAP_PX, paddingPx = PANEL_PAD_PX, ): OpLogC
+resize.table.fit-columns	fitColumns	opLog.ts:69	G	36064957510f	Drops highest-priority columns until fixed tracks leave minimum width for the command column
 -	needed	opLog.ts:77	s	53d749f76a4a	needed(): number
 -	gridTemplateFor	opLog.ts:93	s	c120cfb9c6dc	gridTemplateFor(columns: readonly OpLogColumn[]): string
 -	pad2	opLog.ts:99	s	c5197cfe0d11	pad2(n: number): string
 -	formatOpTime	opLog.ts:101	s	7af8afae9dd1	formatOpTime(startedAt: string, now: number): string
--	opLogMenuItems	opLog.ts:111	d	0c34e7ad3504	opLogMenuItems( record: R, cancel: () => void, canCancel = true, copy: (text: string, opts: { message: string }) => Prom
+build.menu.op-log-row	opLogMenuItems	opLog.ts:111	G	0c34e7ad3504	Context-menu items for an op-log row: copy command, error, details, and cancel
 -	rec	opLogTree.spec.ts:10	d	b997513ee798	rec(id: string, at: number, parent: string | null = null): Rec; Newest first, like the panel's list: `at` is a minute of
 -	parentOf	opLogTree.spec.ts:15	s	71a3a759ab7d	parentOf(r: Rec): string | null
 -	shape	opLogTree.spec.ts:16	s	e4cd5db07fcd	shape(rows: ReturnType<typeof orderOpTree<Rec>>)
--	orderOpTree	opLogTree.ts:12	d	a898d2b5a3f5	orderOpTree( records: readonly R[], parentOf: ((r: R) => string | null) | undefined, ): OpTreeRow<R>[]; Orders a newest-
+build.tree.op-tree	orderOpTree	opLogTree.ts:12	G	a898d2b5a3f5	Orders newest-first records as a tree, children oldest first under parents with capped depth
 -	parentIdOf	opLogTree.ts:19	s	af47c38d8ba6	parentIdOf(r: R): string | null
 -	visit	opLogTree.ts:60	s	3a90f2a1e26a	visit(r: R, depth: number): void
--	foldOptions	pickerOptions.ts:39	d	219d62119f21	foldOptions( options: readonly PickerOption[], groups: readonly PickerGroup[], query: string, ): FoldedOptions; Filters
--	sectionize	pickerOptions.ts:59	d	b6053aff743e	sectionize( ordered: readonly PickerOption[], groups: readonly PickerGroup[], ): PickerSection[]; Splits an ordered slic
--	useRowHeight	rowHeight.ts:11	d	1e0b61a8dbeb	useRowHeight(); Row heights in px from `--kira-row-height` (Appearance density); `double` is a two-line row.
--	wheelToHorizontal	wheelScroll.ts:6	d	88110400caca	wheelToHorizontal(el: HTMLElement | null, e: WheelEvent): boolean; A plain mouse gives only deltaY, so overflowing strip
+group.list.picker-options	foldOptions	pickerOptions.ts:39	G	219d62119f21	Filters options by query and orders them by group
+group.list.sectionize	sectionize	pickerOptions.ts:59	G	b6053aff743e	Splits an ordered option list into headed sections by group
+read.theme-token.row-height	useRowHeight	rowHeight.ts:11	G	1e0b61a8dbeb	Reactive single and double row heights from a CSS variable, with fallback
+scroll.scroll-position.wheel-horizontal	wheelToHorizontal	wheelScroll.ts:6	G	88110400caca	Translates vertical wheel delta into horizontal scroll on overflowing strips

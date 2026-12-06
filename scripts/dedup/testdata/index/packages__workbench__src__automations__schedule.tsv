@@ -7,20 +7,20 @@
 #f confirmDialog.ts f47b9149fe14
 #f scheduleQueries.ts 76f7c314a2c1
 #f scheduleText.ts 63551c6e531b
--	ScheduleConfirmDialog	ScheduleConfirmDialog.vue:1	s	6b3ac494dbc8	component ScheduleConfirmDialog
+render.dialog.schedule-confirm	ScheduleConfirmDialog	ScheduleConfirmDialog.vue:1	F	6b3ac494dbc8	Dialog confirming a scheduled or run-now script run with params form and command preview
 -	run	ScheduleConfirmDialog.vue:120	s	15ee533c32f1	run(): Promise<void>
 -	declineOrClose	ScheduleConfirmDialog.vue:126	s	e58686cd15fc	declineOrClose(): void
 -	onChord	ScheduleConfirmDialog.vue:135	s	9d35c09fed07	onChord(event: KeyboardEvent): void
--	ScheduleConfirmHost	ScheduleConfirmHost.vue:1	s	c11591f17443	component ScheduleConfirmHost
+render.dialog.schedule-confirm-host	ScheduleConfirmHost	ScheduleConfirmHost.vue:1	F	c11591f17443	Hosts the Run now confirm dialog opened from the store in this window
 -	ScheduleConfirmPrompt	ScheduleConfirmPrompt.vue:1	s	2a5b711c5b4f	component ScheduleConfirmPrompt
 -	ScheduleTargetDialog	ScheduleTargetDialog.vue:1	s	8fac541b9f28	component ScheduleTargetDialog
 -	save	ScheduleTargetDialog.vue:48	s	38137c369d6f	save(): Promise<void>
 -	ScriptScheduleLine	ScriptScheduleLine.vue:1	s	ef102086549a	component ScriptScheduleLine
--	useScheduleConfirmStore	confirmDialog.ts:10	d	d7d87bf8fcbd	useScheduleConfirmStore= defineStore('scheduleConfirm', () => { const request = ref<ScheduleConfirmRequest | null>(null)
+open.dialog.schedule-confirm	useScheduleConfirmStore	confirmDialog.ts:10	F	d7d87bf8fcbd	Pinia store holding the pending Run now confirm request with open and close actions
 -	openNow	confirmDialog.ts:13	s	b65499f93738	openNow(scriptId: string): void
 -	close	confirmDialog.ts:17	s	f9830eaca546	close(): void
--	useNextFires	scheduleQueries.ts:9	d	41f8eb3dc6bb	useNextFires( cron: MaybeRefOrGetter<string>, timezone: MaybeRefOrGetter<string>, count: number, enabled: MaybeRefOrGett
--	schedulePresets	scheduleText.ts:5	s	fd855539d562	schedulePresets(): readonly { label: string; cron: string }[]
--	timezones	scheduleText.ts:17	d	db9d1a3d8c64	timezones(): string[]; Every IANA zone the runtime knows, with UTC first.
--	newSchedule	scheduleText.ts:27	s	d58449954497	newSchedule(): ScriptSchedule
--	clockText	scheduleText.ts:41	d	1f8e14f7f52a	clockText(ms: number, timezone: string): string; "09:00" in the zone, for a row's `next` text.
+fetch.timestamp.next-fires	useNextFires	scheduleQueries.ts:9	F	41f8eb3dc6bb	Query for upcoming fire times of a cron expression in a timezone
+build.list.schedule-presets	schedulePresets	scheduleText.ts:5	F	fd855539d562	Returns localized cron presets: every 15 minutes, hourly, daily, weekdays, Mondays
+list.enum.timezones	timezones	scheduleText.ts:17	G	db9d1a3d8c64	Every IANA zone the runtime knows, UTC and local zone first, deduplicated
+build.record.default-schedule	newSchedule	scheduleText.ts:27	F	d58449954497	Returns a new schedule with daily 09:00 cron in local zone, enabled and confirming
+format.timestamp.zoned-clock	clockText	scheduleText.ts:41	G	1f8e14f7f52a	Formats a time as clock text in a zone, dropping the weekday prefix

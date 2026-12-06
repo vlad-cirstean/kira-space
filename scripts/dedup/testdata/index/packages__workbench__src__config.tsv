@@ -7,29 +7,29 @@
 #f configForm.ts d62066cb38cf
 #f configName.ts 8a1a4a204640
 #f useConfigFormDraft.ts 99bdcfc7b727
--	ConfigFileDialog	ConfigFileDialog.vue:1	s	a780ce448363	component ConfigFileDialog
+render.dialog.config-file	ConfigFileDialog	ConfigFileDialog.vue:1	G	a780ce448363	Config file dialog with form and YAML tabs, problem alerts and guarded save
 -	errorCount	ConfigFileDialog.vue:89	s	63d6606a4b80	errorCount(s: S): number
 -	showYaml	ConfigFileDialog.vue:101	s	a9329cd8e8c6	showYaml(): void
--	ConfigFileProblem	ConfigFileProblem.vue:1	s	84d6c6e94acb	component ConfigFileProblem
--	ConfigFormProblemAlert	ConfigFormProblemAlert.vue:1	s	004a4999432e	component ConfigFormProblemAlert
--	ConfigSecretsSection	ConfigSecretsSection.vue:1	s	9e2dff89f525	component ConfigSecretsSection
+render.error.config-problem	ConfigFileProblem	ConfigFileProblem.vue:1	G	84d6c6e94acb	Alert saying a config cannot be read, with an action to open it
+render.error.config-form-problem	ConfigFormProblemAlert	ConfigFormProblemAlert.vue:1	G	004a4999432e	Alert for a form that cannot represent the file, with line and Show YAML action
+render.secret.config-secrets	ConfigSecretsSection	ConfigSecretsSection.vue:1	F	9e2dff89f525	Section listing config secrets with add, replace and delete dialogs
 -	tid	ConfigSecretsSection.vue:51	s	8eb12aabfc7d	tid(suffix: string): string
 -	open	ConfigSecretsSection.vue:53	s	952ef0aebf01	open(row: ConfigSecretRow): void
 -	close	ConfigSecretsSection.vue:60	s	842f881fa259	close(): void
 -	submit	ConfigSecretsSection.vue:67	s	36ad1f40b952	submit(): Promise<void>
--	remove	ConfigSecretsSection.vue:73	s	bb4bdeb0ccc5	remove(row: ConfigSecretRow): Promise<void>
--	SaveConflictAlert	SaveConflictAlert.vue:1	s	bcfb97664b53	component SaveConflictAlert
+delete.secret.confirm	remove	ConfigSecretsSection.vue:73	F	bb4bdeb0ccc5	Confirms then deletes a config secret row
+render.error.save-conflict	SaveConflictAlert	SaveConflictAlert.vue:1	G	bcfb97664b53	Failed save alert; a conflict offers Refresh and Overwrite
 -	getLeaf	configForm.ts:37	s	98f661a81f1c	getLeaf(root: unknown, path: readonly string[]): unknown
 -	isEmptyValue	configForm.ts:46	s	2b88c0ac2571	isEmptyValue(v: unknown): boolean
--	sameValue	configForm.ts:50	s	290eaec2471f	sameValue(a: unknown, b: unknown): boolean
--	diffLeaves	configForm.ts:64	d	14e1d77fadd3	diffLeaves( fields: readonly FieldSpec[], base: unknown, model: unknown, ): FormEdit[]; Edits taking `base` to `model` o
+compare.record.deep-equal	sameValue	configForm.ts:50	G	290eaec2471f	Recursive structural equality over arrays and plain objects
+diff.form.field-leaves	diffLeaves	configForm.ts:64	G	14e1d77fadd3	Lists edits taking base to model over a field table, only touching named paths
 -	pointerCovers	configForm.ts:99	d	1563988dc547	pointerCovers(problemPath: string | undefined, pointer: string): boolean; True when a problem pointer is `pointer` or si
--	configName	configName.ts:1	s	0898f0fa6e24	configName(file: string): string
--	useConfigFormDraft	useConfigFormDraft.ts:34	s	fa89a7cb5006	useConfigFormDraft(opts: ConfigFormDraftOptions<V>)
+format.path.config-name	configName	configName.ts:1	G	0898f0fa6e24	Strips a yaml, yml or md extension from a file name
+save.config.form-draft	useConfigFormDraft	useConfigFormDraft.ts:34	G	fa89a7cb5006	YAML config draft with form model, problem tracking and serialized decode and apply
 -	queue	useConfigFormDraft.ts:45	s	f4776b5d88d5	queue(work: () => Promise<void>): Promise<void>
 -	adopt	useConfigFormDraft.ts:50	s	b9d3380d8582	adopt(result: FormResult<V>): void
--	decode	useConfigFormDraft.ts:59	d	4c347711e20d	decode(): Promise<void>; Re-reads the model from the draft text (YAML edits, load, tab switch).
--	applyModel	useConfigFormDraft.ts:76	s	e561f7015d78	applyModel(): Promise<void>
+decode.yaml.form-model	decode	useConfigFormDraft.ts:59	G	4c347711e20d	Queued re-decode of the draft text into the form model, dropping stale results
+patch.yaml.apply-model	applyModel	useConfigFormDraft.ts:76	G	e561f7015d78	Queued apply of form edits to the YAML draft text, marking dirty
 -	onYamlInput	useConfigFormDraft.ts:121	s	03ad39b55967	onYamlInput(text: string): void
 -	showTab	useConfigFormDraft.ts:126	s	be34ace0c106	showTab(next: 'form' | 'yaml'): Promise<void>
 -	saveNow	useConfigFormDraft.ts:131	s	c0900bf634b3	saveNow(): Promise<void>

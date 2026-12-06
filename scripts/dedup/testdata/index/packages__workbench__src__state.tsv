@@ -22,45 +22,45 @@
 #f tabRuntime.ts 3beddeeabd15
 #f tabSelection.ts 3f4bf8ce3dfb
 #f viewState.ts 78c1201fbbc4
--	emptyActivity	agentActivity.ts:9	s	3f3581debebf	emptyActivity(sessionId: string | null, now: number): AgentActivity
+build.record.agent-activity	emptyActivity	agentActivity.ts:9	F	3f3581debebf	Returns idle agent activity for a session
 -	reduceNotification	agentActivity.ts:22	s	8daa4f716962	reduceNotification(base: AgentActivity, event: AgentEvent, now: number): AgentActivity
--	reduceAgentActivity	agentActivity.ts:33	d	7da086da720d	reduceAgentActivity( prev: AgentActivity | undefined, event: AgentEvent, now: number, ): AgentActivity; Each hook is its
--	event	agentActivityReducer.spec.ts:9	s	a3d3ca1c85dd	event(partial: Partial<AgentEvent> & { event: string }): AgentEvent
--	useApprovalsStore	approvals.ts:6	d	14dc41969d7e	useApprovalsStore= defineStore('approvals', () => { const minimised = ref(false); const focusId = ref<string | null...;
+merge.record.agent-activity	reduceAgentActivity	agentActivity.ts:33	F	7da086da720d	Reduces an agent hook event into activity phase and running tools, tolerating out-of-order hooks
+build.fixture.agent-event	event	agentActivityReducer.spec.ts:9	F	a3d3ca1c85dd	Builds an agent hook event with defaults overridden by partial fields
+persist.panel.approvals-view	useApprovalsStore	approvals.ts:6	F	14dc41969d7e	Pinia store for approvals view state: minimised, focus, answering, errors, options, broken
 -	minimise	approvals.ts:19	s	8c8486088343	minimise(): void
--	open	approvals.ts:23	s	a0c5fffa43ef	open(id?: string): void
--	setOption	approvals.ts:28	s	c1a82ff4068f	setOption(id: string, value: unknown): void
+open.panel.approvals	open	approvals.ts:23	F	a0c5fffa43ef	Restores the approvals panel, focusing a given item
+patch.map.approval-option	setOption	approvals.ts:28	F	c1a82ff4068f	Sets an approval item's collected choice
 -	setInput	approvals.ts:33	d	df4ac5e07be1	setInput(id: string, name: string, value: string): void; A blank value is no value: a stored input keeps what Kira holds
 -	clearInputs	approvals.ts:41	s	f7c366dc8901	clearInputs(id: string): void
--	markBroken	approvals.ts:46	s	a3e4d8f1ce04	markBroken(id: string): void
--	isBroken	approvals.ts:50	s	9a4ffc6a58fa	isBroken(id: string): boolean
+patch.set.approval-broken	markBroken	approvals.ts:46	F	a3e4d8f1ce04	Marks an approval item as broken once
+match.set.approval-broken	isBroken	approvals.ts:50	F	9a4ffc6a58fa	True when an approval item is marked broken
 -	begin	approvals.ts:54	s	95b361eff37b	begin(ids: string[]): void
 -	done	approvals.ts:62	d	5b5eaff2bf76	done(id: string): void; An answered item that stays listed (a partially answered details.edit) is answerable again.
 -	fail	approvals.ts:67	s	19eaf79135a5	fail(id: string, message: string): void
--	prune	approvals.ts:74	d	6f45fbe25703	prune(live: string[]): void; The queue's push is the source of truth: forget state for items it no longer lists; an empt
--	useConfirmDialogStore	confirmDialog.ts:31	d	bb2f704b71b1	useConfirmDialogStore= defineStore('confirmDialog', () => { const state = reactive({ open: false, title: '', ...; Replac
--	open	confirmDialog.ts:54	s	b6f7c71b0001	open( options: ConfirmOptions & { secondaryLabel?: string }, resolve: (choice: ConfirmChoice) => void, ): void
--	confirm	confirmDialog.ts:72	s	f2691b69f7ab	confirm(options: ConfirmOptions): Promise<boolean>
+delete.map.approvals-prune	prune	approvals.ts:74	F	6f45fbe25703	Forgets view state for approval items no longer live; empty queue resets minimised
+confirm.dialog.store	useConfirmDialogStore	confirmDialog.ts:31	G	bb2f704b71b1	Pinia store replacing window.confirm with an awaited in-app dialog and secondary choice
+open.dialog.confirm	open	confirmDialog.ts:54	G	b6f7c71b0001	Opens the confirm dialog with options, settling any pending request as cancel
+confirm.dialog.boolean	confirm	confirmDialog.ts:72	G	f2691b69f7ab	Opens the confirm dialog and resolves true only on confirm
 -	choose	confirmDialog.ts:76	s	fa88690b4a09	choose(options: ChooseOptions): Promise<ConfirmChoice>
 -	finish	confirmDialog.ts:80	s	242dbfdb6668	finish(choice: ConfirmChoice): void
 -	acceptConfirm	confirmDialog.ts:87	s	cec6e3df8980	acceptConfirm(): Promise<void>
 -	cancelConfirm	confirmDialog.ts:96	s	06822f227e60	cancelConfirm(): void
 -	acceptSecondary	confirmDialog.ts:101	s	849dc2bdf148	acceptSecondary(): void
 -	run	contextMenu.ts:26	s	1d8a3b25e41f	run(): void | Promise<void>
--	useContextMenuStore	contextMenu.ts:90	s	86d5cfa3962b	useContextMenuStore= defineStore('contextMenu', () => { const state = reactive({ open: false, x: 0, y: 0, ...
--	openContextMenuAt	contextMenu.ts:102	d	b1702bf0afca	openContextMenuAt( x: number, y: number, items: MenuItem[], options?: ContextMenuOptions, ): void; A dropdown under a bu
--	openContextMenu	contextMenu.ts:116	s	b42acf74f1d4	openContextMenu(ev: MouseEvent, items: MenuItem[], options?: ContextMenuOptions): void
--	openContextMenuFor	contextMenu.ts:120	s	e97d39cf60da	openContextMenuFor(el: Element, items: MenuItem[], options?: ContextMenuOptions): void
+open.menu.context-store	useContextMenuStore	contextMenu.ts:90	G	86d5cfa3962b	Pinia store for the shared context menu: position, items, focus return and after-close hooks
+open.menu.at-point	openContextMenuAt	contextMenu.ts:102	G	b1702bf0afca	Opens the context menu at a point, capturing focus when newly opened
+open.menu.at-event	openContextMenu	contextMenu.ts:116	G	b42acf74f1d4	Opens the context menu at a mouse event's position
+open.menu.under-element	openContextMenuFor	contextMenu.ts:120	G	e97d39cf60da	Opens the context menu under an element's bottom-left corner
 -	closeContextMenu	contextMenu.ts:125	s	a0b52e9fe82d	closeContextMenu(): void
 -	restoreFocus	contextMenu.ts:129	s	b8d14ce75564	restoreFocus(): void
--	afterClose	contextMenu.ts:137	d	f2a9aac9b857	afterClose(fn: () => void): void; For an item that moves focus itself (inline rename): the open menu traps focus, and cl
+schedule.menu.after-close	afterClose	contextMenu.ts:137	G	f2a9aac9b857	Runs a callback after the menu closes, or now when closed
 -	runAfterClose	contextMenu.ts:143	d	30e91aa137e6	runAfterClose(): void; Called by the menu once its close has finished.
--	findShortcutItem	contextMenu.ts:162	d	3865fe299740	findShortcutItem(items: MenuItem[], id: ShortcutId): MenuItem | undefined; Dispatches through the right-click's menu-bui
--	runMenuShortcut	contextMenu.ts:173	s	1132b398679d	runMenuShortcut(items: MenuItem[], id: ShortcutId): boolean
+search.menu.shortcut-item	findShortcutItem	contextMenu.ts:162	G	3865fe299740	Finds the enabled menu item or submenu item bound to a shortcut
+dispatch.menu.shortcut-item	runMenuShortcut	contextMenu.ts:173	G	1132b398679d	Runs the menu item bound to a shortcut; true when found
 -	terminalAgentSessions	createAgentSessionsStore.ts:15	s	fbe5e0526b7e	terminalAgentSessions(): Promise<AgentSessionsEvent>
 -	onAgentSessions	createAgentSessionsStore.ts:16	s	ee31bbae3660	onAgentSessions(cb: (event: AgentSessionsEvent) => void): () => void
 -	onAgentEvent	createAgentSessionsStore.ts:17	s	3f8811dd4969	onAgentEvent(cb: (event: AgentEvent) => void): () => void
--	createAgentSessionsStore	createAgentSessionsStore.ts:22	d	a45bef1ec185	createAgentSessionsStore(control: AgentSessionsControl); Running-agent-sessions store pushed from Go like state/cacheSta
+sync.list.agent-sessions	createAgentSessionsStore	createAgentSessionsStore.ts:22	F	a45bef1ec185	Store of running agent sessions and per-terminal activity pushed from the backend
 -	applySessions	createAgentSessionsStore.ts:32	d	9514cb94933f	applySessions(event: AgentSessionsEvent): void; Replaces the list wholesale and prunes activity of unlisted terminal ids
 -	agentActivityFor	createAgentSessionsStore.ts:40	s	212bd423db1e	agentActivityFor(terminalId: string): AgentActivity | undefined
 -	applyEvent	createAgentSessionsStore.ts:45	d	d5dc6d173f13	applyEvent(event: AgentEvent): void; SessionEnd drops the entry here: AgentActivity's shape cannot express "no entry".
@@ -71,7 +71,7 @@
 -	updateCancelInstall	createAppUpdateStore.ts:19	s	61e3403fb125	updateCancelInstall(): Promise<void>
 -	promptsRaiseUpdate	createAppUpdateStore.ts:20	s	a60053a94b9e	promptsRaiseUpdate(ref: string): Promise<void>
 -	promptsDismiss	createAppUpdateStore.ts:21	s	4cd2a5928762	promptsDismiss(id: string): Promise<void>
--	createAppUpdateStore	createAppUpdateStore.ts:27	d	fb725a7fc7a0	createAppUpdateStore(control: AppUpdateControl, appName: string); Pull, not push: Go decides cadence; the hourly poll is
+poll.version.app-update	createAppUpdateStore	createAppUpdateStore.ts:27	G	fb725a7fc7a0	Store polling app update status, with download, install and dismiss actions
 -	initAppUpdate	createAppUpdateStore.ts:99	s	4e0f36421ab6	initAppUpdate(): void
 -	openUpdateDialog	createAppUpdateStore.ts:103	s	ca79ce37f4e5	openUpdateDialog(): void
 -	checkForUpdates	createAppUpdateStore.ts:108	s	1c5f570b266a	checkForUpdates(): Promise<void>
@@ -82,10 +82,10 @@
 -	onUpdate	createOpLogStore.ts:15	s	d137b2ecc157	onUpdate(cb: (record: R) => void): () => void
 -	onBatch	createOpLogStore.ts:16	s	7a6cbd0476d8	onBatch(cb: (records: R[]) => void): () => void
 -	cancel	createOpLogStore.ts:17	s	4cd2a5928762	cancel(id: string): Promise<void>
--	opLogMatches	createOpLogStore.ts:20	s	a9b3e5d01ab7	opLogMatches( record: OpLogRecord, filterText: string, statusFilter: 'all' | 'running' | 'error', extra = '', ): boolean
--	createOpLogStore	createOpLogStore.ts:44	s	715a7befcb85	createOpLogStore(options: OpLogStoreOptions<R>)
--	applyUpdate	createOpLogStore.ts:72	s	228bb4c72d86	applyUpdate(records: R[], raw: R): void
--	trimLane	createOpLogStore.ts:82	s	f937cdffe68b	trimLane(records: R[], isBackground: boolean): void
+match.record.op-log-filter	opLogMatches	createOpLogStore.ts:20	G	a9b3e5d01ab7	True when an op record passes the status filter and text query
+sync.list.op-log-store	createOpLogStore	createOpLogStore.ts:44	G	715a7befcb85	Store of newest-first op records with hydrate, push updates, lane caps, filters and facets
+patch.list.op-record-upsert	applyUpdate	createOpLogStore.ts:72	G	228bb4c72d86	Replaces a record by id or prepends it and trims its lane
+truncate.list.op-lane	trimLane	createOpLogStore.ts:82	G	f937cdffe68b	Drops the oldest record past the foreground or background lane cap
 -	hydrateOps	createOpLogStore.ts:94	s	164222b7bd2c	hydrateOps(): Promise<void>
 -	receive	createOpLogStore.ts:102	s	05791ff10fe8	receive(record: R): void
 -	clearOps	createOpLogStore.ts:132	s	7f7d173ffd02	clearOps(): void
@@ -107,7 +107,7 @@
 -	hydrateTabs	createTabsStore.ts:71	s	61e3403fb125	hydrateTabs(): Promise<void>
 -	removeFromPreviewCohort	createTabsStore.ts:72	s	1d1dce7bd4ce	removeFromPreviewCohort(key: K, id: string): void
 -	evictPreviewCohort	createTabsStore.ts:73	s	9be54e5ad269	evictPreviewCohort(key: K, keepId?: string): void
--	openTab	createTabsStore.ts:74	s	e771158ce84d	openTab( kind: R['kind'], connectionId: string | null, path: string, makeState: () => S, opts: OpenTabOpts, ): OpenTabRe
+open.tab-strip.open-tab	openTab	createTabsStore.ts:74	F	e771158ce84d	Tabs store method opening or focusing a tab for a kind, connection and path
 -	duplicateTab	createTabsStore.ts:81	s	204934082c7c	duplicateTab(id: string): string
 -	dropPageStoresForTab	createTabsStore.ts:82	s	8f4e91969736	dropPageStoresForTab(id: string): void
 -	dropAllPagesForTab	createTabsStore.ts:83	s	8f4e91969736	dropAllPagesForTab(id: string): void
@@ -123,7 +123,7 @@
 -	stepTab	createTabsStore.ts:98	s	94b2b807c77d	stepTab(key: K, delta: 1 | -1): void
 -	isPreview	createTabsStore.ts:99	s	f021fd33e0a1	isPreview(id: string): boolean
 -	promoteTab	createTabsStore.ts:100	s	8f4e91969736	promoteTab(id: string): void
--	patchTabState	createTabsStore.ts:101	s	bb95b1b01b17	patchTabState( id: string, kind: R['kind'], patch: Partial<S>, opts: { skipUnchanged: boolean }, ): void
+patch.tab-strip.tab-state	patchTabState	createTabsStore.ts:101	G	bb95b1b01b17	Tabs store method merging a partial state into a tab, optionally skipping unchanged
 -	saveNow	createTabsStore.ts:107	s	5488f7ca62f4	saveNow(): void
 -	settleSaves	createTabsStore.ts:110	d	61e3403fb125	settleSaves(): Promise<void>; Cancels the debounce and resolves once every queued save settled; a tab move awaits it so
 -	confirmRelease	createTabsStore.ts:113	d	718e245337c1	confirmRelease(ids: readonly string[]): Promise<boolean>; Asks the question closing these tabs asks, when any holds unsa
@@ -138,11 +138,11 @@
 -	onDuplicated	createTabsStore.ts:145	s	70a7f6762881	onDuplicated(source: R, duplicate: R): void
 -	onReceived	createTabsStore.ts:148	d	effe705fe2f9	onReceived(record: R, meta: { incognito: boolean }): void; Runs in `receiveTab` after a moved-in record joins the list,
 -	extend	createTabsStore.ts:151	d	b1a2a3417008	extend(actions: TabsStoreActions<K, R>): E; Adds extra actions and state; required even when empty (`extend: () => ({})`
--	createTabsStore	createTabsStore.ts:154	s	bacf8aa7fd17	createTabsStore(host: TabsHost<K, R, E>)
+sync.tab-strip.tabs-store	createTabsStore	createTabsStore.ts:154	G	bacf8aa7fd17	Generic tabs store: open, close, reorder, pin, per-kind state and serialized persistence
 -	dropPageStoresForTab	createTabsStore.ts:160	s	f09761037574	dropPageStoresForTab(id: string): void
 -	dropAllPagesForTab	createTabsStore.ts:166	s	86c976456189	dropAllPagesForTab(id: string): void
 -	persistableTabs	createTabsStore.ts:191	s	c77ede5ee1df	persistableTabs(): R[]
--	enqueueSave	createTabsStore.ts:199	d	cbb7c39f71c0	enqueueSave(snapshot: string): Promise<void>; No early return on `snapshot === lastSavedSnapshot`: a superseded save mus
+save.tab-strip.serialized-save	enqueueSave	createTabsStore.ts:199	G	cbb7c39f71c0	Chains tab snapshot saves so only the newest pending snapshot is written
 -	saveIfChanged	createTabsStore.ts:219	s	732c5b43db96	saveIfChanged(): void
 -	saveNow	createTabsStore.ts:225	s	0dfd8d765501	saveNow(): void
 -	flushPendingTabState	createTabsStore.ts:230	s	72de18930030	flushPendingTabState(ack: () => void): void
@@ -157,9 +157,9 @@
 -	closeTabInternal	createTabsStore.ts:405	s	14678902dfd2	closeTabInternal(id: string): void
 -	dirtyCount	createTabsStore.ts:433	s	f3a8ad4ed907	dirtyCount(ids: Iterable<string>): number
 -	askDiscard	createTabsStore.ts:442	s	c96e5046b747	askDiscard(count: number): Promise<boolean>
--	confirmCloses	createTabsStore.ts:453	d	926de5b8fa7d	confirmCloses(ids: ReadonlySet<string>): Promise<boolean>; Dirty tabs with their own question are asked one by one in st
--	othersToClose	createTabsStore.ts:469	s	27e83eabc235	othersToClose(id: string): Set<string>
--	rightToClose	createTabsStore.ts:482	s	93e0a06148fc	rightToClose(id: string): Set<string>
+confirm.tab-strip.dirty-close	confirmCloses	createTabsStore.ts:453	G	926de5b8fa7d	Asks dirty tabs with their own question one by one, others in one confirm; any decline aborts
+select.tab-strip.close-others	othersToClose	createTabsStore.ts:469	G	27e83eabc235	Ids of unpinned tabs in the same workspace other than the given one
+select.tab-strip.close-right	rightToClose	createTabsStore.ts:482	G	93e0a06148fc	Ids of unpinned tabs to the right of the given one in its workspace
 -	allToClose	createTabsStore.ts:495	s	e3b489a344ba	allToClose(key: K): Set<string>
 -	closeTab	createTabsStore.ts:503	s	ab7e44f01608	closeTab(id: string): Promise<void>
 -	dropTabs	createTabsStore.ts:510	s	99c937200037	dropTabs(ids: readonly string[]): void
@@ -183,7 +183,7 @@
 -	bytesToBase64	createTerminalsStore.ts:40	s	a98f9285dd93	bytesToBase64(bytes: Uint8Array): string
 -	terminalDefaultCwd	createTerminalsStore.ts:48	s	4c7e21d1b627	terminalDefaultCwd(): Promise<{ path: string }>
 -	onTerminal	createTerminalsStore.ts:49	s	3669099c9c96	onTerminal(cb: (event: TerminalEvent) => void): () => void
--	terminalOpen	createTerminalsStore.ts:50	s	3c9ee837f79c	terminalOpen( terminalId: string, cwd: string, cols: number, rows: number, command?: string, launchKind?: TerminalLaunch
+spawn.pty.terminal-open	terminalOpen	createTerminalsStore.ts:50	G	3c9ee837f79c	Terminals control method opening a pty with cwd, size, command and launch kind
 -	terminalWrite	createTerminalsStore.ts:60	s	a68562d3c2c0	terminalWrite(terminalId: string, data: string): Promise<void>
 -	terminalResize	createTerminalsStore.ts:61	s	999401f18285	terminalResize(terminalId: string, cols: number, rows: number): Promise<void>
 -	terminalClose	createTerminalsStore.ts:62	s	f7200a68a048	terminalClose(terminalId: string): Promise<void>
@@ -192,50 +192,50 @@
 -	terminalRelease	createTerminalsStore.ts:66	s	14e88f3aadeb	terminalRelease(terminalId: string): Promise<void>
 -	appearance	createTerminalsStore.ts:82	d	f71e23e56bb6	appearance(): { fontFamily: string; fontSize: number }; The live "Data font" setting, read when a headless session's xte
 -	openExternal	createTerminalsStore.ts:84	d	cc8a8f852c0b	openExternal(url: string): Promise<void>; Opens a terminal link in the OS browser, read when a headless session's xterm
--	createTerminalsStore	createTerminalsStore.ts:91	s	1f98730d840b	createTerminalsStore(control: TerminalsControl, options: TerminalsStoreOptions)
+sync.terminal.terminals-store	createTerminalsStore	createTerminalsStore.ts:91	G	1f98730d840b	Terminal sessions store: pty lifecycle, output routing and drain, ordered input writes, adoption
 -	hydrateTerminalDefaults	createTerminalsStore.ts:97	s	7a2d03692ed4	hydrateTerminalDefaults(): Promise<void>
--	noteRouted	createTerminalsStore.ts:126	s	eb5d7bab8ee3	noteRouted(tabId: string, end: number): void
--	waitRouted	createTerminalsStore.ts:139	s	50630e06f7ca	waitRouted(tabId: string, end: number, ms: number): Promise<void>
--	waitExited	createTerminalsStore.ts:156	s	27d2f4ae4b18	waitExited(tabId: string, ms: number): Promise<void>
--	appendToDrain	createTerminalsStore.ts:171	s	f36ae3761b60	appendToDrain(tabId: string, bytes: Uint8Array, bounded = true): void
--	routeTerminalData	createTerminalsStore.ts:187	d	39d34dbe238c	routeTerminalData(terminalId: string, bytes: Uint8Array, end = 0): void; Routes decoded output to an attached sink or th
--	applyTerminalStatus	createTerminalsStore.ts:201	s	08acc1f3757f	applyTerminalStatus(event: TerminalEvent): void
--	ensureSubscribed	createTerminalsStore.ts:217	s	cf2bf665465a	ensureSubscribed(): void
--	attachHeadlessTerminal	createTerminalsStore.ts:233	s	520bf7886c38	attachHeadlessTerminal( tabId: string, launchKind: TerminalLaunchKind, ): Promise<void>
+patch.terminal.routed-end	noteRouted	createTerminalsStore.ts:126	G	eb5d7bab8ee3	Records a tab's routed output offset and resolves waiters it satisfies
+wait.terminal.routed-offset	waitRouted	createTerminalsStore.ts:139	G	50630e06f7ca	Waits until a tab's output is routed past an offset or a timeout
+wait.process.terminal-exit	waitExited	createTerminalsStore.ts:156	G	27d2f4ae4b18	Waits until a running terminal exits or a timeout
+queue.bytes.terminal-drain	appendToDrain	createTerminalsStore.ts:171	G	f36ae3761b60	Appends output bytes to a tab's drain queue, bounding its size
+route.stream-chunk.terminal-output	routeTerminalData	createTerminalsStore.ts:187	G	39d34dbe238c	Routes output to an adopting queue, attached sink or drain queue
+patch.terminal.status	applyTerminalStatus	createTerminalsStore.ts:201	G	08acc1f3757f	Applies an exit or status event to a session and resolves exit waiters
+subscribe.ipc-event.terminal	ensureSubscribed	createTerminalsStore.ts:217	G	cf2bf665465a	Subscribes once to terminal events, decoding output and applying status
+open.terminal.headless	attachHeadlessTerminal	createTerminalsStore.ts:233	G	520bf7886c38	Creates a renderer terminal for a tab without a visible host
 -	openTerminalSession	createTerminalsStore.ts:260	d	747e671bbaab	openTerminalSession( tabId: string, codeRepoId: string, cwd: string, cols: number, rows: number, command = '', launchKin
 -	writeTerminal	createTerminalsStore.ts:316	d	12f99743ef3f	writeTerminal(tabId: string, bytes: Uint8Array): void; Pass-through: bytes is already the exact sequence to send (`termi
 -	resizeTerminal	createTerminalsStore.ts:320	s	0fea9b4efbd8	resizeTerminal(tabId: string, cols: number, rows: number): void
--	forget	createTerminalsStore.ts:327	d	31f7385b832a	forget(tabId: string): void; `dropResources` target: kills the pty, drops the session and drain queue.
+delete.terminal.forget	forget	createTerminalsStore.ts:327	G	31f7385b832a	Drops a tab's session, sink, drain and waiters
 -	closeTerminalSession	createTerminalsStore.ts:340	s	76afc55fbf6f	closeTerminalSession(tabId: string): void
 -	detachTerminalSession	createTerminalsStore.ts:347	d	b0d997b689a9	detachTerminalSession(tabId: string): void; The session moved to another window: drop every local trace without killing
 -	prepareTerminalMove	createTerminalsStore.ts:353	d	7b25f6644648	prepareTerminalMove( tabId: string, opts?: { maxBytes?: number }, ): Promise<{ payload: TabTerminalPayload; live: boolea
 -	releaseTerminalMove	createTerminalsStore.ts:389	d	42e2ebc0d1ca	releaseTerminalMove(tabId: string): Promise<void>; Ends a hold after a failed move: Go replays the held bytes here and o
--	replayAdopted	createTerminalsStore.ts:394	d	1027175ba633	replayAdopted(tabId: string, result: TerminalAdopt): void; Writes what the Adopt answer held, then the newer live chunks
+write.terminal.replay-adopted	replayAdopted	createTerminalsStore.ts:394	G	1027175ba633	Writes an adopted terminal's snapshot then newer queued live chunks, noting truncation
 -	deliver	createTerminalsStore.ts:395	s	dc81887d771e	deliver(bytes: Uint8Array): void
 -	adoptTerminalSession	createTerminalsStore.ts:424	d	aa962c52e973	adoptTerminalSession( tab: AdoptedTerminalTab, payload: TabTerminalPayload, ): Promise<void>; Target side of a tab move:
 -	terminalSession	createTerminalsStore.ts:462	s	55e2e2650009	terminalSession(tabId: string): TerminalSession | undefined
 -	terminalCountAtPath	createTerminalsStore.ts:468	d	98440b29cd51	terminalCountAtPath(path: string): number; Count of live (not exited/failed) sessions whose cwd matches `path`, canonica
 -	onTerminalOutput	createTerminalsStore.ts:479	d	ab3cd4d1c822	onTerminalOutput(tabId: string, sink: (bytes: Uint8Array) => void): () => void; Attaches the sink as tabId's output hand
--	hydrateThenSubscribe	hydrateThenSubscribe.ts:3	d	b5ef352ef0b2	hydrateThenSubscribe(opts: { snapshot(): Promise<T>; subscribe(cb: (value: T) => void): () => void; apply(value: T): voi
--	useLlmPromptDraftsStore	llmPromptDrafts.ts:14	d	08bcea3478d3	useLlmPromptDraftsStore= defineStore('llmPromptDrafts', () => { const drafts = ref<Record<string, Draft>>({}); const pro
--	draftFor	llmPromptDrafts.ts:21	s	a7489b0c5676	draftFor(id: string): string | undefined
--	textOf	llmPromptDrafts.ts:26	d	fe5b1549d410	textOf(view: LlmPromptView): string; The text the editor shows: the draft, else the saved text.
--	setText	llmPromptDrafts.ts:31	d	25f221640f2d	setText(view: LlmPromptView, text: string): void; Text equal to the saved text drops the draft.
--	setProblems	llmPromptDrafts.ts:39	s	44b8c23659c1	setProblems(id: string, list: readonly LlmPromptProblem[]): void
+subscribe.subscription.hydrate-then	hydrateThenSubscribe	hydrateThenSubscribe.ts:3	G	b5ef352ef0b2	Subscribes before awaiting a snapshot so mid-await pushes win over it
+save.editor.prompt-drafts	useLlmPromptDraftsStore	llmPromptDrafts.ts:14	F	08bcea3478d3	Pinia store of unsaved LLM prompt drafts, base hashes and problems
+load.editor.prompt-draft	draftFor	llmPromptDrafts.ts:21	F	a7489b0c5676	Returns a prompt's draft text if any
+resolve.string.prompt-text	textOf	llmPromptDrafts.ts:26	F	fe5b1549d410	Returns the draft text, else the saved prompt text
+patch.editor.prompt-draft	setText	llmPromptDrafts.ts:31	F	25f221640f2d	Sets a prompt draft, dropping it when equal to saved text
+patch.map.prompt-problems	setProblems	llmPromptDrafts.ts:39	F	44b8c23659c1	Stores a prompt's problems, skipping empty for unknown ids
 -	discardOne	llmPromptDrafts.ts:44	s	433b7f6c5ae2	discardOne(id: string): void
 -	discard	llmPromptDrafts.ts:49	s	0d8747176203	discard(): void
--	save	llmPromptDrafts.ts:55	d	17092f23a2d2	save(send: (changes: LlmPromptChange[]) => Promise<unknown>): Promise<void>; Sends every draft as one batch; the drafts
--	useLlmPromptsShellExtra	llmPromptDrafts.ts:70	d	22c80895b559	useLlmPromptsShellExtra(); The `extra` prop SettingsShell takes: the dialog's single Save also saves prompt drafts.
--	record	oplogHydrateRace.spec.ts:9	s	6b3238fe1dc5	record(partial: Partial<OpLogRecord> & Pick<OpLogRecord, 'id' | 'status'>): OpLogRecord
+save.list.prompt-drafts	save	llmPromptDrafts.ts:55	F	17092f23a2d2	Sends all drafts as one batch and clears them once saved
+wrap.form.prompts-shell-extra	useLlmPromptsShellExtra	llmPromptDrafts.ts:70	F	22c80895b559	Settings shell extra binding dirty, valid, save and discard to prompt drafts
+build.fixture.op-record	record	oplogHydrateRace.spec.ts:9	G	6b3238fe1dc5	Builds an op log record with defaults overridden by partial fields
 -	useTestStore	oplogHydrateRace.spec.ts:20	s	eda62847cba4	useTestStore(control: OpLogControl<OpLogRecord>)
 -	deliver	oplogHydrateRace.spec.ts:28	s	3c50484a1513	deliver()
 -	deliver	oplogHydrateRace.spec.ts:58	s	3c50484a1513	deliver()
 -	deliver	oplogHydrateRace.spec.ts:82	s	3c50484a1513	deliver()
--	rec	oplogLanes.spec.ts:10	s	fce568bb88fd	rec(id: string, background: boolean, status: R['status'] = 'ok'): R
--	setup	oplogLanes.spec.ts:23	s	90723872c481	setup()
+build.fixture.lane-record	rec	oplogLanes.spec.ts:10	G	fce568bb88fd	Builds an op record with id, background flag and status
+build.test-harness.op-log-store	setup	oplogLanes.spec.ts:23	G	90723872c481	Creates an op log store with captured update and batch push callbacks
 -	update	oplogLanes.spec.ts:24	s	da0eedf6a739	update()
 -	batch	oplogLanes.spec.ts:25	s	bdd4eac80ae5	batch()
--	record	oplogMarkRaw.spec.ts:9	s	6b3238fe1dc5	record(partial: Partial<OpLogRecord> & Pick<OpLogRecord, 'id' | 'status'>): OpLogRecord
+build.fixture.op-record	record	oplogMarkRaw.spec.ts:9	G	6b3238fe1dc5	Builds an op log record with defaults overridden by partial fields
 -	useTestStore	oplogMarkRaw.spec.ts:20	s	eda62847cba4	useTestStore(control: OpLogControl<OpLogRecord>)
 -	deliver	oplogMarkRaw.spec.ts:40	s	3c50484a1513	deliver()
 -	deliver	oplogMarkRaw.spec.ts:60	s	3c50484a1513	deliver()
@@ -244,34 +244,34 @@
 -	manualSend	orderedWrites.spec.ts:9	d	3977d2f152d9	manualSend(); A send whose completions the test releases by hand, out of band.
 -	send	orderedWrites.spec.ts:11	s	e15f04722b85	send(id: string, bytes: Uint8Array)
 -	tick	orderedWrites.spec.ts:18	s	fbd6012c339e	tick()
--	createOrderedWriter	orderedWrites.ts:3	d	7ef23f3a05f7	createOrderedWriter( send: (id: string, bytes: Uint8Array) => Promise<unknown>, onError: (id: string, err: unknown) => v
--	flush	orderedWrites.ts:12	s	34eab584c58c	flush(id: string, lane: Lane, first: Uint8Array): Promise<void>
--	concat	orderedWrites.ts:44	s	1247faa1dd70	concat(chunks: Uint8Array[]): Uint8Array
+write.bytes.ordered-writer	createOrderedWriter	orderedWrites.ts:3	G	7ef23f3a05f7	Per-id ordered writes: one in flight, chunks arriving meanwhile coalesce into the next
+write.bytes.flush-lane	flush	orderedWrites.ts:12	G	34eab584c58c	Sends chunks one at a time, reporting errors, coalescing pending chunks between sends
+merge.bytes.concat	concat	orderedWrites.ts:44	G	1247faa1dd70	Concatenates byte chunks into one array
 -	isTypingTarget	promptGate.ts:12	d	b90b1c60e241	isTypingTarget(el: EventTarget | null): boolean; Monaco 0.57 types via EditContext, not an input; xterm's helper textare
--	usePromptGateStore	promptGate.ts:19	d	2d45fad92954	usePromptGateStore= defineStore('promptGate', () => { const activeElement = useActiveElement(); const recent = refAu...;
--	useGatedOpen	promptGate.ts:36	d	8931a4ca33bf	useGatedOpen(want: MaybeRefOrGetter<unknown>); `ready` turns true once `want` holds and the user is not typing, then sta
+guard.focus-ring.typing-gate	usePromptGateStore	promptGate.ts:19	G	2d45fad92954	Store flag true while the user recently typed into a text surface and still sits in it
+guard.dialog.gated-open	useGatedOpen	promptGate.ts:36	G	8931a4ca33bf	Ready flag turning true once wanted and not typing, reset when the want changes
 -	force	promptGate.ts:47	s	f006dc83c793	force(): void
--	createQueryClient	queryClient.ts:14	s	4a8875a47d78	createQueryClient({ remote }: { remote: boolean }): QueryClient
+build.cache.query-client	createQueryClient	queryClient.ts:14	G	4a8875a47d78	Creates a QueryClient with network mode and retry defaults for remote or local use
 -	stop	runningOps.ts:18	s	5488f7ca62f4	stop(): void
--	useRunningAutomationItems	runningOps.ts:22	d	1d2cde178e3b	useRunningAutomationItems(): ComputedRef<RunningOpItem[]>; Live Automations runs as widget rows, the same set the Operat
--	registerTabRuntimeCleanup	tabRuntime.ts:5	s	05c9b4d4f79c	registerTabRuntimeCleanup(fn: (tabId: string) => void): void
--	cleanupTabRuntime	tabRuntime.ts:9	s	700371d190db	cleanupTabRuntime(tabId: string): void
--	useTabSelectionStore	tabSelection.ts:13	d	361eebcfcd78	useTabSelectionStore= defineStore('tabSelection', () => { const byScope = ref<Record<string, Selection>>({}); functio...
--	selected	tabSelection.ts:16	s	ffa4e781b684	selected(scope: string): readonly string[]
+build.list.running-automations	useRunningAutomationItems	runningOps.ts:22	F	1d2cde178e3b	Live automation runs as running-ops widget rows with stop actions
+register.tab-strip.runtime-cleanup	registerTabRuntimeCleanup	tabRuntime.ts:5	G	05c9b4d4f79c	Registers a per-tab runtime cleanup callback
+delete.tab-strip.runtime-cleanup	cleanupTabRuntime	tabRuntime.ts:9	G	700371d190db	Runs every registered cleanup for a tab
+select.tab-strip.selection-store	useTabSelectionStore	tabSelection.ts:13	G	361eebcfcd78	Pinia store of multi-selected tabs per strip scope with toggle, range and prune
+select.tab-strip.selected	selected	tabSelection.ts:16	G	ffa4e781b684	Selected tab ids for a scope
 -	isSelected	tabSelection.ts:20	s	808f2e44d8a9	isSelected(scope: string, id: string): boolean
--	isMulti	tabSelection.ts:25	d	77bfb3f6cdab	isMulti(scope: string, id: string): boolean; The tab is in the set and the set holds two or more tabs.
--	toggle	tabSelection.ts:31	d	ee5f414ff734	toggle(scope: string, id: string, activeId: string | null): void; Toggles id.
--	range	tabSelection.ts:43	d	d1cc594875e7	range( scope: string, orderedIds: readonly string[], id: string, activeId: string | null, ): void; Replaces the set with
+match.tab-strip.multi-selected	isMulti	tabSelection.ts:25	G	77bfb3f6cdab	True when the tab is in a selection of two or more
+toggle.selection.tab	toggle	tabSelection.ts:31	G	ee5f414ff734	Toggles a tab in the selection, seeding it with the active tab when empty
+select.selection.tab-range	range	tabSelection.ts:43	G	d1cc594875e7	Replaces the selection with the strip-order range from anchor to the tab
 -	clear	tabSelection.ts:59	d	ed55d61632ae	clear(scope: string, anchor: string | null = null): void; Empties the set; `anchor` is where the next Shift-click range
--	prune	tabSelection.ts:65	d	7256361a11af	prune(scope: string, liveIds: readonly string[]): void; Drops ids no longer in the strip.
+filter.selection.prune	prune	tabSelection.ts:65	G	7256361a11af	Drops selected ids no longer present in the strip
 -	read	viewState.ts:15	s	a257a49b1491	read(key: string, fallback: T): T
 -	write	viewState.ts:16	s	d46f90c14f3f	write(key: string, value: unknown): void
 -	scroll	viewState.ts:17	s	b52d12ccb404	scroll(key: string): KeptScroll | undefined
 -	setScroll	viewState.ts:18	s	2efd3a310aab	setScroll(key: string, pos: KeptScroll): void
 -	drop	viewState.ts:19	s	7bb3d21729e8	drop(prefix: string): void
--	tabViewKey	viewState.ts:23	s	a4e3bbaaea88	tabViewKey(tabId: string, surface: string): string
--	useViewStateStore	viewState.ts:28	d	9f3d10099bcc	useViewStateStore= defineStore('viewState', () => { const values = reactive<Record<string, unknown>>({}); // Non-re...;
--	touch	viewState.ts:34	s	53189dcb5c49	touch(key: string): void
+build.id.tab-view-key	tabViewKey	viewState.ts:23	G	a4e3bbaaea88	Builds a view-state key from tab id and surface
+cache.map.view-state	useViewStateStore	viewState.ts:28	G	9f3d10099bcc	LRU-capped store of unmounted surfaces' view values and scroll positions
+cache.map.lru-touch	touch	viewState.ts:34	G	53189dcb5c49	Moves a key to most recent and evicts the oldest past the cap
 -	read	viewState.ts:45	s	14278f898b24	read(key: string, fallback: T): T
 -	write	viewState.ts:49	s	bfea45444a7a	write(key: string, value: unknown): void
 -	scroll	viewState.ts:54	s	eeb44969a208	scroll(key: string): KeptScroll | undefined

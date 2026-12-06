@@ -3,13 +3,13 @@
 #f PickerCombobox.vue 486d97199504
 #f PickerPopover.vue 8fc154d11c34
 #f ProjectPicker.vue 558e8a516bb2
--	BranchPicker	BranchPicker.vue:1	s	286b49b043f9	component BranchPicker
+select.git-ref.branch-picker	BranchPicker	BranchPicker.vue:1	F	286b49b043f9	Branch picker popover offering caller options plus create-branch and use-any-ref entries
 -	onCustom	BranchPicker.vue:53	s	39a5b9f91ade	onCustom(text: string): void
--	PickerCombobox	PickerCombobox.vue:1	s	4b3f47024745	component PickerCombobox
+render.popover.picker-combobox	PickerCombobox	PickerCombobox.vue:1	G	4b3f47024745	Searchable command list of grouped options with loading and empty states
 -	pick	PickerCombobox.vue:72	s	821a630a3c82	pick(option: PickerOption): void
 -	pickCustom	PickerCombobox.vue:75	s	af2792ac5a3a	pickCustom(): void
 -	idOf	PickerCombobox.vue:78	s	4c36be5409d7	idOf(o: PickerOption): string
--	PickerPopover	PickerPopover.vue:1	s	925c79d3e762	component PickerPopover
+render.popover.picker	PickerPopover	PickerPopover.vue:1	G	925c79d3e762	Picker trigger opening a popover with a searchable grouped combobox
 -	onSelect	PickerPopover.vue:69	s	1d523c75c4b4	onSelect(option: PickerOption): void
 -	onCustom	PickerPopover.vue:74	s	d753e027fac6	onCustom(text: string): void
--	ProjectPicker	ProjectPicker.vue:1	s	c6bda738abc9	component ProjectPicker
+select.directory.project-picker	ProjectPicker	ProjectPicker.vue:1	F	c6bda738abc9	Project picker popover over git repositories from the caller's source

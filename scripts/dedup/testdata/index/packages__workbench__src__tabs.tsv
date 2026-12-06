@@ -16,4 +16,4 @@
 -	dropResources	types.ts:26	s	f03d8d090e8a	dropResources(tabId: string): void
 -	menuExtras	types.ts:27	s	a87c449ae863	menuExtras(tab: R): Menu[]
 -	badge	types.ts:28	s	a72c5e209b06	badge(tab: R): { icon: string; tooltip: string } | null
--	parseStateWith	types.ts:48	d	4296bc58f183	parseStateWith(schema: { safeParse(raw: unknown): { success: true; data: S } | { success: false }; }): (raw: unknown) =>
+decode.record.schema-parser	parseStateWith	types.ts:48	G	4296bc58f183	Returns a parser yielding schema-validated data or null

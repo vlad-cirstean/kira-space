@@ -7,4 +7,4 @@
 -	toggleOption	RestoreDialog.vue:72	s	62ce0788f3e6	toggleOption(id: string, on: boolean): void
 -	isChecked	RestoreDialog.vue:81	s	2aa37c2b544f	isChecked(r: RestoreRow)
 -	toggle	RestoreDialog.vue:83	s	a9dfd12a626d	toggle(id: string, on: boolean): void
--	RestoreRowItem	RestoreRowItem.vue:1	s	c34952e7f783	component RestoreRowItem
+render.list.restore-row	RestoreRowItem	RestoreRowItem.vue:1	F	c34952e7f783	Restore row with checkbox, status spinner or badge, and error

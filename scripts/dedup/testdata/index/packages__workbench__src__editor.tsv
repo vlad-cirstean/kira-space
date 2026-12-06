@@ -9,37 +9,37 @@
 #f monacoTheme.ts 7e97213c52a5
 #f paintSpans.ts daa015e83fb5
 #f ranges.ts e5f3a69cb970
--	CodeTextEditor	CodeTextEditor.vue:1	s	c688f455ac85	component CodeTextEditor
+render.editor.code-text	CodeTextEditor	CodeTextEditor.vue:1	G	c688f455ac85	Monaco code editor with language, problem markers, shortcuts and two-way text binding
 -	syncDebugText	CodeTextEditor.vue:37	s	84825ef8eea9	syncDebugText(): void
--	paintProblem	CodeTextEditor.vue:42	s	e27f6f1d5922	paintProblem(): void
--	keybindingFor	CodeTextEditor.vue:65	s	9a62f94679cd	keybindingFor(loaded: MonacoModule, id: ShortcutId): number
--	MonacoDiff	MonacoDiff.vue:1	s	7169d6ee3853	component MonacoDiff
+render.editor.problem-marker	paintProblem	CodeTextEditor.vue:42	G	e27f6f1d5922	Sets a Monaco error marker at the problem line, clamped to the model
+convert.shortcut.monaco-keybinding	keybindingFor	CodeTextEditor.vue:65	G	9a62f94679cd	Converts a shortcut chord to a Monaco keybinding bitmask
+render.editor.monaco-diff	MonacoDiff	MonacoDiff.vue:1	G	7169d6ee3853	Monaco side-by-side diff editor for original and modified text
 -	syncDebugText	MonacoDiff.vue:25	s	1be4b8d97631	syncDebugText(): void
 -	edDecorations.css	edDecorations.css:1	s	52a3d1d218e8	css-file edDecorations.css
 -	tokenAt	fieldCompletion.ts:18	s	74823f41c849	tokenAt(text: string, caret: number): { from: number; to: number; word: string }
--	wholeFieldToken	fieldCompletion.ts:26	d	4ad9f5a9ebf7	wholeFieldToken( text: string, _caret: number, ): { from: number; to: number; word: string }; Whole field as the token:
--	templateToken	fieldCompletion.ts:35	d	5bf5ca184f30	templateToken( text: string, caret: number, ): { from: number; to: number; word: string } | null; The run after the near
+parse.string.whole-field-token	wholeFieldToken	fieldCompletion.ts:26	G	4ad9f5a9ebf7	Returns the whole trimmed field as the completion token
+parse.template.open-token	templateToken	fieldCompletion.ts:35	G	5bf5ca184f30	Finds the token after the nearest unclosed double brace, past any pipe
 -	identStart	fieldCompletion.ts:55	s	370bf656b5aa	identStart(text: string, caret: number): number
 -	braceToken	fieldCompletion.ts:63	d	d13ed3ee24e3	braceToken( text: string, caret: number, ): { from: number; to: number; word: string } | null; An identifier run right a
--	envToken	fieldCompletion.ts:72	s	28d12f8e1690	envToken( text: string, caret: number, ): { from: number; to: number; word: string } | null
--	rankCandidates	fieldCompletion.ts:87	d	59fdbb1a0fac	rankCandidates(candidates: readonly Completion[], word: string): Completion[]; Exact-prefix matches first (stable), then
+parse.env.var-token	envToken	fieldCompletion.ts:72	G	28d12f8e1690	Finds an env-var identifier token after a dollar or dollar-brace before the caret
+sort.list.rank-completions	rankCandidates	fieldCompletion.ts:87	G	59fdbb1a0fac	Ranks completions: exact prefix matches first, then substring; skips full matches
 -	wireWorker	monaco.ts:13	d	f9e876562c3d	wireWorker(mod: MonacoModule): void; 'editorWorkerService' gets the real worker (diff computation); any other label thro
 -	getWorker	monaco.ts:15	s	f806deb17779	getWorker(_moduleId: string, label: string): Worker
--	overflowWidgetsContainer	monaco.ts:27	s	9856e95584b7	overflowWidgetsContainer(): HTMLElement
--	loadMonaco	monaco.ts:38	s	af77d56d7880	loadMonaco(): Promise<MonacoModule>
--	monacoLanguageIdFor	monacoLanguages.ts:5	d	7a4ac1c34f9f	monacoLanguageIdFor(id: EditorLanguageId): string; EditorLanguageId to Monaco language id.
--	normalizeColor	monacoTheme.ts:14	d	bff820e9dccb	normalizeColor(color: string): string; A translucent token (`color-mix(...
+build.editor.overflow-container	overflowWidgetsContainer	monaco.ts:27	G	9856e95584b7	Creates once a body-level container for Monaco overflow widgets
+load.editor.monaco	loadMonaco	monaco.ts:38	G	af77d56d7880	Lazily imports Monaco once, wiring workers and defining the theme
+convert.enum.monaco-language	monacoLanguageIdFor	monacoLanguages.ts:5	G	7a4ac1c34f9f	Maps an editor language id to a Monaco language id
+normalize.color.canvas-readback	normalizeColor	monacoTheme.ts:14	G	bff820e9dccb	Resolves any CSS colour, including translucent mixes, to hex via a 1px canvas readback
 -	byte	monacoTheme.ts:29	s	20d862276eb1	byte(n: number): string
 -	cssVar	monacoTheme.ts:33	s	27136147c903	cssVar(name: string, fallback: string): string
--	tokenRules	monacoTheme.ts:43	d	6e8f0a4aaba3	tokenRules(): { token: string; foreground?: string; fontStyle?: string }[]; Editor chrome and token colours as one Monac
+build.theme-token.syntax-rules	tokenRules	monacoTheme.ts:43	G	6e8f0a4aaba3	Builds Monaco token colour rules from syntax CSS variables with fallbacks
 -	bare	monacoTheme.ts:60	d	20f958abdb31	bare(hex: string): string; `foreground` strips a leading '#': Monaco's `rules` want bare hex, unlike `colors` below.
--	defineKiraTheme	monacoTheme.ts:108	d	f4ba465dd9f9	defineKiraTheme(mod: MonacoModule): void; Defines `KIRA_EDITOR_THEME` for every editor surface; idempotent, since `defin
--	mergeHighlightRanges	paintSpans.ts:27	d	fd8cabdb8923	mergeHighlightRanges( textLength: number, base: readonly BaseRun[], ranges: readonly HighlightRange[], ): ClassRun[]; Bo
+register.theme-token.editor-theme	defineKiraTheme	monacoTheme.ts:108	G	f4ba465dd9f9	Defines the app's Monaco editor theme from CSS variables; idempotent
+merge.list.highlight-ranges	mergeHighlightRanges	paintSpans.ts:27	G	fd8cabdb8923	Boundary-merges syntax runs with clamped highlight ranges into class runs, dropping classless runs
 -	sameClasses	paintSpans.ts:77	s	3cf522ca3343	sameClasses(a: readonly string[], b: readonly string[]): boolean
 -	decodeEntities	paintSpans.ts:85	s	b3cb671290f6	decodeEntities(s: string): string
 -	escapeHtml	paintSpans.ts:93	s	47665e35c3cc	escapeHtml(s: string): string
--	parseColorizedLine	paintSpans.ts:98	d	f9f96515134d	parseColorizedLine(html: string): { text: string; runs: BaseRun[] }; Exported for the unit test.
--	paintOverlayHtml	paintSpans.ts:113	d	ce147942ba64	paintOverlayHtml( mod: MonacoModule, text: string, languageId: string, ranges: readonly HighlightRange[], ): Promise<str
--	runsToHtml	paintSpans.ts:129	s	cae5df8f2b9f	runsToHtml(text: string, merged: readonly ClassRun[]): string
--	paintRangesHtml	paintSpans.ts:141	s	7fec3dfc5d96	paintRangesHtml(text: string, ranges: readonly HighlightRange[]): string
--	overlayOffsetAtPoint	paintSpans.ts:151	d	e16c00f9bbf9	overlayOffsetAtPoint(overlayEl: HTMLElement, x: number, y: number): number | null; WebKit has only `caretRangeFromPoint`
+parse.html.colorized-line	parseColorizedLine	paintSpans.ts:98	G	f9f96515134d	Extracts plain text and class runs from Monaco's colorized span HTML
+render.html.syntax-overlay	paintOverlayHtml	paintSpans.ts:113	G	ce147942ba64	Colorizes text with Monaco, merges highlight ranges and returns escaped span HTML
+render.html.class-runs	runsToHtml	paintSpans.ts:129	G	cae5df8f2b9f	Emits escaped HTML with a span per class run and plain text between
+render.html.highlight-ranges	paintRangesHtml	paintSpans.ts:141	G	7fec3dfc5d96	Renders plain text with only highlight range spans
+resolve.number.caret-offset	overlayOffsetAtPoint	paintSpans.ts:151	G	e16c00f9bbf9	Text offset under a viewport point in an overlay, using caret position APIs per engine

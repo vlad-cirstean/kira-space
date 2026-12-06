@@ -8,22 +8,22 @@
 #f terminalRenderer.ts 039abe36b52f
 #f terminalRendererLoader.ts 502907af4eec
 #f useTerminalMount.ts 479cd7e54099
--	TerminalHostView	TerminalHostView.vue:1	s	0436e153eaf4	component TerminalHostView
+render.terminal.host-view	TerminalHostView	TerminalHostView.vue:1	G	0436e153eaf4	Terminal host view mounting the renderer with loading and error state
 -	TerminalTabView	TerminalTabView.vue:1	s	e3fed05971e5	component TerminalTabView
 -	tail	TerminalTabView.vue:26	s	136efa8cdc9a	tail(): Promise<string>
 -	open	fileLinkProvider.ts:10	s	e7632fac1091	open(event: MouseEvent, target: FileLinkTarget): void
 -	hover	fileLinkProvider.ts:11	s	a8eb3681bc54	hover(event: MouseEvent, text: string, link: HoveredLink): void
 -	leave	fileLinkProvider.ts:12	s	5488f7ca62f4	leave(): void
--	cellRow	fileLinkProvider.ts:15	s	c6d8b574fc88	cellRow(line: IBufferLine): CellRow
--	createFileLinkProvider	fileLinkProvider.ts:29	s	317f38c8c207	createFileLinkProvider( term: Terminal, tabId: string, fileLinks: TerminalFileLinks, handlers: FileLinkHandlers, ): ILin
+read.terminal.cell-row	cellRow	fileLinkProvider.ts:15	G	c6d8b574fc88	Reads a terminal buffer line's chars and cell widths
+build.terminal.file-link-provider	createFileLinkProvider	fileLinkProvider.ts:29	G	317f38c8c207	xterm link provider detecting file paths in lines, with hover hint and open handlers
 -	position	filePaths.ts:30	s	c8641bbc363d	position(digits: string): number | null
 -	qualifies	filePaths.ts:36	s	c1fcc8e348af	qualifies(path: string): boolean
--	fileUrlPath	filePaths.ts:43	s	9315689e43cb	fileUrlPath(url: string): string | null
--	parse	filePaths.ts:53	s	8b9aeefa0eb2	parse(raw: string, start: number): FilePathMatch | null
--	withTrailingPosition	filePaths.ts:82	d	0cd34f238043	withTrailingPosition(m: FilePathMatch, text: string): FilePathMatch; Position written after the path: tsc `(12,5)`, Pyth
--	quotedSpan	filePaths.ts:101	d	c4c631362800	quotedSpan(text: string, i: number): { match: FilePathMatch; next: number } | null; A quote opens a span only after a no
--	findFilePaths	filePaths.ts:113	s	fa2d02419af9	findFilePaths(text: string): FilePathMatch[]
--	toCellRange	filePaths.ts:166	d	58f19dca2d2d	toCellRange(rows: CellRow[], start: number, end: number): CellRange | null; Maps `[start, end)` of the rows' text onto 0
+decode.url.file-url-path	fileUrlPath	filePaths.ts:43	G	9315689e43cb	Decodes a file URL to an absolute path, null when relative or malformed
+parse.path.with-position	parse	filePaths.ts:53	G	8b9aeefa0eb2	Parses a token into a file path with optional line and column, trimming punctuation
+parse.path.trailing-position	withTrailingPosition	filePaths.ts:82	G	0cd34f238043	Adds a line and column written after a path in tsc or Python style
+parse.path.quoted-span	quotedSpan	filePaths.ts:101	G	c4c631362800	Parses a quoted span with spaces as a file path when bounded by non-word chars
+search.path.file-paths	findFilePaths	filePaths.ts:113	G	fa2d02419af9	Finds file path matches in a line of text, capped per line
+convert.terminal.cell-range	toCellRange	filePaths.ts:166	G	58f19dca2d2d	Maps a text range onto wide-char-aware terminal cell coordinates; null out of range
 -	openLink	linkMenu.ts:10	s	81bb17c23048	openLink(uri: string): void
 -	openFile	linkMenu.ts:11	s	4e6351daf9f7	openFile(target: FileLinkTarget): void
 -	copy	linkMenu.ts:12	s	2fbc4c60b471	copy(text: string): void
@@ -37,9 +37,9 @@
 -	isWebUrl	terminalRenderer.ts:61	d	5309b31793f3	isWebUrl(uri: string): boolean; Mirrors the Go OpenExternalURL rule; Go stays the authority.
 -	show	terminalRenderer.ts:68	s	5e21f61a5192	show(event: MouseEvent, uri: string): void
 -	hide	terminalRenderer.ts:69	s	5488f7ca62f4	hide(): void
--	createLinkHint	terminalRenderer.ts:72	s	e0d10fab1412	createLinkHint(term: Terminal): LinkHint | null
+build.tooltip.link-hint	createLinkHint	terminalRenderer.ts:72	G	e0d10fab1412	Creates a hidden hint element inside the terminal telling which modifier opens links
 -	cssVar	terminalRenderer.ts:136	s	54f17b078df0	cssVar(name: string): string
--	terminalTheme	terminalRenderer.ts:142	d	54c1e52dc073	terminalTheme(): import('@xterm/xterm').ITheme; Only the four colours with a token are themed; the sixteen ANSI colours
+build.theme-token.terminal-theme	terminalTheme	terminalRenderer.ts:142	G	54c1e52dc073	xterm theme from app colour tokens, leaving ANSI colours at defaults
 -	getOrCreateTerminal	terminalRenderer.ts:164	d	3477cd115412	getOrCreateTerminal( tabId: string, deps: TerminalRendererDeps, size?: { cols: number; rows: number }, launchKind?: stri
 -	activate	terminalRenderer.ts:180	s	44c37552ea40	activate(event: MouseEvent, uri: string): void
 -	hover	terminalRenderer.ts:189	s	de8a21221b43	hover(e: MouseEvent, uri: string)
@@ -55,8 +55,8 @@
 -	focusTerminal	terminalRenderer.ts:322	d	aef024a4e976	focusTerminal(tabId: string): boolean; Gives tabId's terminal the keyboard; false when no terminal is attached for it.
 -	tailTerminal	terminalRenderer.ts:330	d	00781334d68c	tailTerminal(tabId: string, lines: number): string; The last `lines` non-empty-trailing rows of tabId's terminal, '' whe
 -	applyTerminalAppearance	terminalRenderer.ts:341	d	81cb13ae5948	applyTerminalAppearance( tabId: string, deps: TerminalRendererDeps, ): { cols: number; rows: number } | null; Re-applies
--	loadTerminalRenderer	terminalRendererLoader.ts:5	s	ea1241a039fb	loadTerminalRenderer(): Promise<typeof import('./terminalRenderer')>
--	useTerminalMount	useTerminalMount.ts:44	d	dc86cf382032	useTerminalMount(options: UseTerminalMountOptions); Mount, resize, appearance-watch and unmount lifecycle around termina
+load.terminal.renderer	loadTerminalRenderer	terminalRendererLoader.ts:5	G	ea1241a039fb	Lazily imports the terminal renderer once, resetting on failure
+render.terminal.mount	useTerminalMount	useTerminalMount.ts:44	G	dc86cf382032	Terminal mount, resize, appearance-watch and unmount lifecycle
 -	reportSize	useTerminalMount.ts:70	s	629e30afb679	reportSize(size: { cols: number; rows: number }): void
--	mount	useTerminalMount.ts:89	s	8544c71518b4	mount(): Promise<void>
+open.terminal.mount	mount	useTerminalMount.ts:89	G	8544c71518b4	Loads the renderer, attaches the tab's terminal host and reports its size
 -	focusTerminal	useTerminalMount.ts:157	d	c1c2284907ad	focusTerminal(): void; Focuses the terminal; before the renderer is ready, applies once it is.
