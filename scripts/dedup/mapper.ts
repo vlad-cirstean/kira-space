@@ -432,7 +432,7 @@ function renderCardUnit(u: PlanUnit): Rendered {
       end: s.end,
       kind: s.kind,
       name: s.name,
-      hash: bodyHash(lines(s.file), s.line, s.end),
+      hash: bodyHash(lines(s.file), s.line, s.end, s.name),
     }));
     cards = withHash.map((c, i) => ({ ...c, n: i + 1 }));
     text = renderCards(withHash, { lines, db });

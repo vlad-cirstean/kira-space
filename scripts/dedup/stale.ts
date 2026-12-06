@@ -39,13 +39,23 @@ export function gitBlob(buf: Buffer): string {
 
 const collapse = (line: string) => line.replace(/\s+/g, ' ').trim();
 
-/** Whitespace-collapsed body, blank lines dropped; line shifts and reindents do not count. */
-export function bodyHash(lines: readonly string[], from: number, to: number): string {
-  const text = lines
+/**
+ * Whitespace-collapsed body, blank lines dropped; line shifts and reindents do not count. With
+ * `name`, its first word on the first line is masked, so a rename alone keeps the hash.
+ */
+export function bodyHash(
+  lines: readonly string[],
+  from: number,
+  to: number,
+  name?: string,
+): string {
+  const parts = lines
     .slice(from - 1, to)
     .map(collapse)
-    .filter((l) => l !== '')
-    .join('\n');
+    .filter((l) => l !== '');
+  if (name && parts.length > 0)
+    parts[0] = parts[0].replace(new RegExp(`\\b${name.replace(/\W/g, '\\$&')}\\b`), '\0');
+  const text = parts.join('\n');
   return createHash('sha1').update(text).digest('hex').slice(0, 12);
 }
 
@@ -59,7 +69,12 @@ export function keyUnits(
     const base = `${u.file}#${u.name}`;
     const n = (seen.get(base) ?? 0) + 1;
     seen.set(base, n);
-    return { key: `${base}~${n}`, hash: bodyHash(lines, u.line, u.end), line: u.line, end: u.end };
+    return {
+      key: `${base}~${n}`,
+      hash: bodyHash(lines, u.line, u.end, u.name),
+      line: u.line,
+      end: u.end,
+    };
   });
 }
 

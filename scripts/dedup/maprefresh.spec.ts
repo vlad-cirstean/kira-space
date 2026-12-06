@@ -59,6 +59,8 @@ describe('refreshIndex', () => {
     const old = index({ 'a.ts': h('1') }, [row('a.ts', 'foo', 1, 'F', before)]);
     const r = refreshIndex(old, now({ 'a.ts': { blob: h('2'), units: [unit('foo', 1, after)] } }));
     expect(r.index.rows[0].src).toBe('F');
+    const renamed = bodyHash(['function bar() {', '  return 1;', '}'], 1, 3, 'bar');
+    expect(renamed).toBe(bodyHash(['function foo() {', '  return 1;', '}'], 1, 3, 'foo'));
   });
 
   test('two same-named units, first removed: the second keeps its own label', () => {

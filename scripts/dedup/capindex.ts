@@ -451,7 +451,7 @@ function carryLabel(
   const label = finalLabel(rec, vocab);
   const p = parseLabel(label, false);
   if (!p || !sets.verbs.has(p.verb) || !sets.objects.has(p.object) || !rec.behavior) return false;
-  const baseHash = baseLines ? bodyHash(baseLines, rec.line, rec.end) : u.hash;
+  const baseHash = baseLines ? bodyHash(baseLines, rec.line, rec.end, rec.name) : u.hash;
   const fresh = baseHash === u.hash;
   row.label = label;
   row.src = rec.generic ? (fresh ? 'G' : 'g') : fresh ? 'F' : 'f';
