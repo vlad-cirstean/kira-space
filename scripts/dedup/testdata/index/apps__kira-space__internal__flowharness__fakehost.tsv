@@ -1,56 +1,56 @@
 # dir apps/kira-space/internal/flowharness/fakehost
 #f fakehost.go f59e8f1f6b17
--	New	fakehost.go:54	d	2e5847fb2ba6	New() *Forge; New returns an empty fake host.
--	AddChangeRequest	fakehost.go:62	s	af4f02deae5b	AddChangeRequest(cr githost.ChangeRequest)
+mock.remote.fake-host-new	New	fakehost.go:54	F	2e5847fb2ba6	Returns an empty in-memory fake git host with its per-number maps initialised
+patch.fixture.add-change-request	AddChangeRequest	fakehost.go:62	F	af4f02deae5b	Appends a change request to the fake host under lock and bumps its revision
 -	SetChangeRequest	fakehost.go:69	s	7640f4b16574	SetChangeRequest(cr githost.ChangeRequest)
 -	RemoveChangeRequest	fakehost.go:82	s	dfec9e27bf90	RemoveChangeRequest(number int)
--	SetChecksState	fakehost.go:90	d	95bed462da7e	SetChecksState(number int, state string); SetChecksState sets a merge request's CI state without changing the host's lis
--	AddComments	fakehost.go:100	s	717b90d38695	AddComments(number, n int)
--	SetAssignees	fakehost.go:106	s	972bc10e5c1d	SetAssignees(number int, logins ...string)
--	bumpComments	fakehost.go:113	s	3c7a91d262bf	bumpComments(number, n int)
--	touch	fakehost.go:118	s	820df02eb39a	touch(number int)
--	SetAccount	fakehost.go:128	d	ea780b7cb98d	SetAccount(name string); SetAccount changes the signed-in account name.
--	SetRateLimited	fakehost.go:134	s	13013f6e2de7	SetRateLimited(until time.Time)
--	SetHead	fakehost.go:140	s	7665c21d57d2	SetHead(number int, sha string)
--	Calls	fakehost.go:151	s	46e132786322	Calls() []string
--	ResetCalls	fakehost.go:158	d	bfc1cbda68cb	ResetCalls(); ResetCalls forgets every recorded call.
--	Count	fakehost.go:164	s	09384b40a43d	Count(prefix string) int
--	record	fakehost.go:174	s	aa99c566c053	record(call string)
+patch.fixture.checks-state	SetChecksState	fakehost.go:90	F	95bed462da7e	Sets CI state on a numbered change request without bumping the listing revision
+patch.fixture.add-comments	AddComments	fakehost.go:100	F	717b90d38695	Adds n comments to a change request count under lock
+patch.fixture.assignees	SetAssignees	fakehost.go:106	F	972bc10e5c1d	Replaces a change request's assignee logins and marks it updated
+patch.fixture.comment-count	bumpComments	fakehost.go:113	F	3c7a91d262bf	Raises a change request's extra comment count and marks it updated
+patch.timestamp.bump-updated-at	touch	fakehost.go:118	F	820df02eb39a	Bumps revision and moves a change request's UpdatedAt strictly forward
+patch.fixture.account	SetAccount	fakehost.go:128	F	ea780b7cb98d	Changes the fake host's signed-in account name
+patch.fixture.rate-limit	SetRateLimited	fakehost.go:134	F	13013f6e2de7	Makes the fake host report rate limited until the given time
+patch.fixture.head-sha	SetHead	fakehost.go:140	F	7665c21d57d2	Sets head commit sha on a numbered change request and bumps revision
+list.log.recorded-calls	Calls	fakehost.go:151	G	46e132786322	Returns a copy of every recorded call name under lock
+delete.log.recorded-calls	ResetCalls	fakehost.go:158	G	bfc1cbda68cb	Clears the recorded call list
+measure.log.calls-with-prefix	Count	fakehost.go:164	G	09384b40a43d	Counts recorded calls whose name starts with a prefix
+write.log.recorded-call	record	fakehost.go:174	G	aa99c566c053	Appends one call name to the recorder under lock
 -	ID	fakehost.go:180	s	dc004855cb34	ID() string
--	Terms	fakehost.go:182	s	85b4f3d853e0	Terms() githost.Terms
--	ParseRemote	fakehost.go:191	s	522ed9a5c9e5	ParseRemote(remoteURL string) (githost.Repo, bool)
+build.i18n-text.host-terms	Terms	fakehost.go:182	F	85b4f3d853e0	Returns the fake forge's display terms for merge requests and its CLI
+parse.url.remote-repo	ParseRemote	fakehost.go:191	F	522ed9a5c9e5	Matches a remote URL against the fake host pattern and returns owner and name as a repo
 -	Claims	fakehost.go:199	s	c441b9da0438	Claims(_ context.Context, host string) bool
--	Status	fakehost.go:201	s	3d9ec42c2b2e	Status(context.Context, githost.Repo) githost.Status
+mock.remote.status	Status	fakehost.go:201	F	3d9ec42c2b2e	Reports an OK host status carrying the current account name
 -	Account	fakehost.go:205	s	aa5d522561e8	Account(context.Context, githost.Repo) string
--	accountName	fakehost.go:207	s	10e2ba801697	accountName() string
--	Hold	fakehost.go:214	d	76ee2aec2d04	Hold() (release func()); Hold makes ForCommit, ForBranch and Open wait until release runs or the context ends.
--	held	fakehost.go:232	s	ca7190c3b5a9	held(ctx context.Context) bool
--	ForCommit	fakehost.go:249	s	9836ac55cc36	ForCommit(ctx context.Context, _ githost.Repo, sha string) ([]githost.ChangeRequest, githost.Status)
+load.fixture.account-name	accountName	fakehost.go:207	F	10e2ba801697	Reads the account name under lock
+lock.channel.hold-gate	Hold	fakehost.go:214	G	76ee2aec2d04	Installs a gate channel and returns an idempotent release that clears and closes it
+wait.channel.gate-or-cancel	held	fakehost.go:232	G	ca7190c3b5a9	Blocks on the current gate until it closes or the context ends; false on cancel
+mock.remote.commit-change-requests	ForCommit	fakehost.go:249	F	9836ac55cc36	Records the call, honours the hold gate, returns change requests whose head is the sha
 -	ForBranch	fakehost.go:257	s	6f31fa23e580	ForBranch(ctx context.Context, _ githost.Repo, branch string) ([]githost.ChangeRequest, githost.Status)
--	Open	fakehost.go:265	s	91d872cebf3a	Open(ctx context.Context, _ githost.Repo) ([]githost.ChangeRequest, githost.Status)
--	SetOffline	fakehost.go:273	s	7f30dcf10d27	SetOffline(v bool)
--	match	fakehost.go:279	s	095e5e37bcb1	match(keep func(githost.ChangeRequest) bool) ([]githost.ChangeRequest, githost.Status)
+mock.remote.open-change-requests	Open	fakehost.go:265	F	91d872cebf3a	Records the call, honours the hold gate, returns open and draft change requests
+patch.fixture.offline	SetOffline	fakehost.go:273	F	7f30dcf10d27	Toggles whether the fake host answers as offline
+filter.fixture.change-requests	match	fakehost.go:279	F	095e5e37bcb1	Returns change requests passing a predicate, or unauthenticated status when offline
 -	ChangeRequestURL	fakehost.go:294	s	e81b80316d1e	ChangeRequestURL(r githost.Repo, number int) string
--	RepoURL	fakehost.go:298	s	5de51db901d9	RepoURL(r githost.Repo) string
+build.url.repo	RepoURL	fakehost.go:298	F	5de51db901d9	Formats an https URL from a repo's host, owner and name
 -	BranchURL	fakehost.go:302	s	ef2096072e0d	BranchURL(r githost.Repo, branch string) string
 -	IsChangeRequestURL	fakehost.go:308	s	c2c55f96a95b	IsChangeRequestURL(_ context.Context, u *url.URL) bool
--	ParseLink	fakehost.go:314	s	2f69eee29ae8	ParseLink(raw string) (githost.Link, bool)
--	rateLimit	fakehost.go:325	s	8b8f4c8fe146	rateLimit() (githost.Status, bool)
+parse.url.change-request-link	ParseLink	fakehost.go:314	F	2f69eee29ae8	Matches a fake forge link and returns a change request or other link kind with its ref
+mock.remote.rate-limit-status	rateLimit	fakehost.go:325	F	8b8f4c8fe146	Returns a forbidden rate-limited status with reset time while the limit window is active
 -	nodeID	fakehost.go:334	s	9671d7f034fd	nodeID(number int) string
--	withSyncFields	fakehost.go:336	s	533e395b5899	withSyncFields(cr githost.ChangeRequest) githost.ChangeRequest
--	Page	fakehost.go:348	s	2993b0a83f8d	Page(_ context.Context, _ githost.Repo, cursor string, first int) (githost.ChangeRequestPage, githost.Status)
--	Probe	fakehost.go:372	s	e579d39f689f	Probe(_ context.Context, _ githost.Repo, etag string) (bool, string, githost.Status)
--	Checks	fakehost.go:388	s	d3c658455712	Checks(_ context.Context, _ githost.Repo, nodeIDs []string) ([]githost.ChangeRequest, githost.Status)
--	SetAuthor	fakehost.go:404	s	99a0e8590f79	SetAuthor(number int, login string)
--	Reviews	fakehost.go:410	s	840fe38c3b37	Reviews(number int) []githost.Review
--	Comments	fakehost.go:416	s	ccef23fad976	Comments(number int) []string
--	LineComments	fakehost.go:422	s	932f95aa7af9	LineComments(number int) []githost.LineComment
--	CommentOnLines	fakehost.go:429	d	fb7b4bec3c8c	CommentOnLines(_ context.Context, _ githost.Repo, number int, c githost.LineComment) githost.Status; CommentOnLines reco
--	goneStatus	fakehost.go:443	s	055cb2df799f	goneStatus() githost.Status
--	find	fakehost.go:448	d	e0d3d2b6c3fc	find(number int) (githost.ChangeRequest, bool); find returns merge request number, under f.mu.
+build.fixture.sync-fields	withSyncFields	fakehost.go:336	F	533e395b5899	Fills node id, draft flag, comment count and assignees on a change request copy
+mock.remote.change-request-page	Page	fakehost.go:348	F	2993b0a83f8d	Returns an offset-cursor page of change requests sorted newest updated first
+mock.remote.etag-probe	Probe	fakehost.go:372	F	e579d39f689f	Compares an etag with the revision tag and reports changed, recording 304 or 200
+mock.remote.checks-by-node	Checks	fakehost.go:388	F	d3c658455712	Returns change requests whose node ids are listed, with sync fields filled
+patch.fixture.author	SetAuthor	fakehost.go:404	F	99a0e8590f79	Sets the author login for a numbered change request
+list.fixture.reviews	Reviews	fakehost.go:410	F	840fe38c3b37	Returns a copy of reviews posted on a change request
+list.fixture.comments	Comments	fakehost.go:416	F	ccef23fad976	Returns a copy of comment bodies posted on a change request
+list.fixture.line-comments	LineComments	fakehost.go:422	F	932f95aa7af9	Returns a copy of line comments posted on a change request
+mock.remote.line-comment	CommentOnLines	fakehost.go:429	F	fb7b4bec3c8c	Records a line comment on an existing change request, honouring rate limit and gone status
+build.result.gone-status	goneStatus	fakehost.go:443	F	055cb2df799f	Returns a forbidden not-found status flagged gone
+search.fixture.change-request	find	fakehost.go:448	F	e0d3d2b6c3fc	Scans stored change requests for one with the given number
 -	ReviewTarget	fakehost.go:457	s	f997c8c231dc	ReviewTarget(_ context.Context, _ githost.Repo, number int) (githost.ReviewTarget, githost.Status)
 -	SubmitReview	fakehost.go:472	s	0483c33d4f1d	SubmitReview(_ context.Context, _ githost.Repo, number int, rv githost.Review) githost.Status
--	Comment	fakehost.go:489	s	b44e1c6d9d89	Comment(_ context.Context, _ githost.Repo, number int, body string) githost.Status
+mock.remote.comment	Comment	fakehost.go:489	F	b44e1c6d9d89	Records a comment body on an existing change request and bumps its comment count
 -	ParseChangeRequestLink	fakehost.go:507	d	269156f787cd	ParseChangeRequestLink(_ context.Context, raw string) (githost.Repo, int, bool); ParseChangeRequestLink reads a merge re
--	Setup	fakehost.go:519	s	cc6b53a2e50b	Setup() clisetup.Setup
--	CLIStatus	fakehost.go:530	s	b5efdcd7eca6	CLIStatus(ctx context.Context, _ bool) githost.Status
+build.config.cli-setup	Setup	fakehost.go:519	F	cc6b53a2e50b	Returns install, login and check steps plus docs URL for the fake forge CLI
+mock.remote.cli-status	CLIStatus	fakehost.go:530	F	b5efdcd7eca6	Reports CLI status by delegating to host status on the fake host

@@ -43,17 +43,14 @@
 #f hostlink_test.go ab0f1384416b
 #f ids_test.go 09b337ae5c1f
 #f lifecycle_test.go 8f6fe555333e
-#f llmprompts_test.go b14fb15623eb
-#f main_test.go 8b0e59e10768
-#f merged_test.go 066a06c9ae4d
 -	TestAdHocSession	adhoc_test.go:17	d	3e4e96882667	TestAdHocSession(t *testing.T); ad hoc session; contract ade-adhoc: tests/ui/ade-v2-task-launch.spec.ts reads these.
 -	toolCall	agent_tools_test.go:17	s	ed9c1edd236b	toolCall(tool string, args map[string]any) fakeagent.MCPCall
--	stateCall	agent_tools_test.go:22	d	f2d550f915c1	stateCall(action string, args map[string]any) fakeagent.MCPCall; stateCall is one state tool call of the fake agent; its
--	stateReply	agent_tools_test.go:27	d	456a870bc00a	stateReply(t *testing.T, app *flowharness.App, name string) (reply map[string]any, errText string); stateReply reads a r
--	replyItem	agent_tools_test.go:46	s	2879fb76949c	replyItem(t *testing.T, reply map[string]any) map[string]any
+build.fixture.state-tool-call	stateCall	agent_tools_test.go:22	F	f2d550f915c1	Builds a fake agent call to the state tool with an action and args
+wait.fixture.state-reply	stateReply	agent_tools_test.go:27	F	456a870bc00a	Polls for a recorded state reply file and returns its structured reply or MCP error text
+assert.record.first-item	replyItem	agent_tools_test.go:46	G	2879fb76949c	Returns the first entry of a reply's items array, failing the test when empty
 -	TestStateToolInvalidInputAndAfterFinish	agent_tools_test.go:56	d	337a0d62a61e	TestStateToolInvalidInputAndAfterFinish(t *testing.T); J-RUN-032, J-ADE-056, OQ-ADE-6: one run calls state with valid an
--	sortedRows	agentmultiworktree_test.go:21	d	0322fa316579	sortedRows(t *testing.T) []adewire.Branch; sortedRows are the task's rows by name, the order the contract stores.
--	removeBy	agentmultiworktree_test.go:28	s	8ecda0c17f01	removeBy(args agentmcp.RemoveWorktreeArgs) (agentmcp.RemoveWorktreeResult, error)
+sort.fixture.task-branches	sortedRows	agentmultiworktree_test.go:21	F	0322fa316579	Returns a task's branch rows sorted by name
+delete.directory.task-worktree	removeBy	agentmultiworktree_test.go:28	F	8ecda0c17f01	Calls the board's remove-worktree action scoped to the fixture task
 -	TestAgentMultiWorktree	agentmultiworktree_test.go:32	s	e3bbcdf95710	TestAgentMultiWorktree(t *testing.T)
 -	TestWorkflowsAgentsDoc	agentsdoc_test.go:22	d	bb9980ae1ed7	TestWorkflowsAgentsDoc(t *testing.T); TestWorkflowsAgentsDoc: Space start writes the workflows AGENTS.md naming every op
 -	TestAgentCommitReachesBoard	agentwork_test.go:13	s	dc51df2b98ea	TestAgentCommitReachesBoard(t *testing.T)
@@ -63,99 +60,99 @@
 -	TestArchivedHistoryAtScale	archive_safety_test.go:217	d	8461209c457d	TestArchivedHistoryAtScale(t *testing.T); J-BC-027: 2,000 archived tasks list once, newest first, with title and Jira ke
 -	TestArchivedTaskKeepsData	archived_test.go:22	s	cc851d8c4799	TestArchivedTaskKeepsData(t *testing.T)
 -	TestResumeArchivedSession	archived_test.go:161	d	78ce1873b9f6	TestResumeArchivedSession(t *testing.T); Resume of an archived task's session: Restore brings the task back, Take over c
--	reportFiles	artifacts_test.go:34	s	89b66fe6762b	reportFiles(items ...map[string]any) map[string]string
--	reportCall	artifacts_test.go:39	d	ba3c095fab4c	reportCall(items ...map[string]any) fakeagent.MCPCall; reportCall saves reportFiles with no tool call; the watcher or fi
--	linksYAML	artifacts_test.go:46	s	af6b882183e6	linksYAML(slots string, items ...map[string]any) string
--	artItem	artifacts_test.go:62	s	2c11d4b9f795	artItem(kind, title, url, ref string) map[string]any
--	mcpReply	artifacts_test.go:66	s	5b11fa24db12	mcpReply(t *testing.T, app *flowharness.App, name string) (text string, list agentmcp.TaskArtifacts)
--	artifactsOf	artifacts_test.go:100	s	9a29765348f6	artifactsOf(t *testing.T, app *flowharness.App, taskID string) adewire.ArtifactsResult
--	findArtifact	artifacts_test.go:109	s	5d158fd5ec1b	findArtifact(res adewire.ArtifactsResult, kind, title string) (adewire.Artifact, bool)
+build.fixture.report-files	reportFiles	artifacts_test.go:34	F	89b66fe6762b	Builds a links.yaml file map from artifact slots and items
+build.fixture.report-call	reportCall	artifacts_test.go:39	F	ba3c095fab4c	Builds a fake agent call that only writes the report files, with no tool call
+build.yaml.artifact-links	linksYAML	artifacts_test.go:46	F	af6b882183e6	Writes slot header and a links list of kind, title, url and ref entries as YAML text
+build.fixture.artifact-item	artItem	artifacts_test.go:62	F	2c11d4b9f795	Builds an artifact item map from kind, title, url and ref
+wait.fixture.artifacts-reply	mcpReply	artifacts_test.go:66	F	5b11fa24db12	Polls for a recorded MCP reply file and returns error text or decoded task artifacts
+load.fixture.task-artifacts	artifactsOf	artifacts_test.go:100	F	9a29765348f6	Fetches a task's artifacts through the service, failing the test on error
+search.fixture.artifact	findArtifact	artifacts_test.go:109	F	5d158fd5ec1b	Scans artifacts for one matching kind and title
 -	TestTaskArtifacts	artifacts_test.go:118	s	f30336e6c266	TestTaskArtifacts(t *testing.T)
 -	TestTaskArtifactsCapAtTwoHundred	artifacts_test.go:346	d	17e2f93a843a	TestTaskArtifactsCapAtTwoHundred(t *testing.T); An agent writes 201 links: the task keeps the cap, the refused pass says
 -	aoRefsTask	artifactsopen_test.go:28	s	bb759c44fe23	aoRefsTask(t *testing.T, taskID string) func(flowtest.Event) bool
--	aoScoped	artifactsopen_test.go:37	d	ae109674b835	aoScoped(t *testing.T, ev flowtest.Event, taskID string) adewire.BoardChangedEvent; aoScoped is the push as the confirm
--	aoCall	artifactsopen_test.go:47	d	59e3a28d3d26	aoCall(t *testing.T, app *flowharness.App, taskID string) adewire.ArtifactsResult; aoCall runs Artifacts and fails if it
+decode.ipc-event.board-changed	aoScoped	artifactsopen_test.go:37	F	ae109674b835	Decodes a board-changed push, defaulting its task ids to the given task
+assert.fixture.artifacts-deadline	aoCall	artifactsopen_test.go:47	F	59e3a28d3d26	Runs the artifacts call in a goroutine and fails if it errors or takes over 3s
 -	TestArtifactsOpen	artifactsopen_test.go:70	s	c873b8086f21	TestArtifactsOpen(t *testing.T)
--	refresh	automation_test.go:40	s	d566cfdffc3e	refresh(t *testing.T)
--	newAutoFixture	automation_test.go:53	d	e49e6895f75e	newAutoFixture(t *testing.T, extraStep string, draft bool, opts ...flowharness.Opt) *autoFixture; newAutoFixture builds
--	script	automation_test.go:104	s	ca64f144cd10	script(t *testing.T, fields scripts.CustomScriptFields) scripts.CustomScript
--	preview	automation_test.go:116	s	110b742a6353	preview(t *testing.T, args scriptruns.RunArgs) scriptruns.Preview
--	start	automation_test.go:125	s	286cd69e2c7f	start(t *testing.T, args scriptruns.RunArgs) scriptruns.Started
--	run	automation_test.go:134	s	b7a3ff54f938	run(t *testing.T, id, state string) scriptruns.Run
--	waitCall	automation_test.go:145	s	af79a0af11b5	waitCall(t *testing.T, app *flowharness.App, prefix string, n int)
--	stepRunOn	automation_test.go:153	s	fbf1d4d5c34e	stepRunOn(t *testing.T, app *flowharness.App, taskID, stepID, branchID string) (adewire.Run, bool)
--	release	automation_test.go:165	s	e7b13499b6e8	release(t *testing.T, gate string)
--	smartFields	automation_test.go:172	s	022618b9c6be	smartFields(name, prompt string) scripts.CustomScriptFields
--	partVars	automation_test.go:176	s	ced0c3f0bee5	partVars(pv scriptruns.Preview) map[string]string
+load.fixture.board-branches	refresh	automation_test.go:40	F	d566cfdffc3e	Reloads the board and stores the fixture task's api, web and docs branches
+build.fixture.automation-app	newAutoFixture	automation_test.go:53	F	e49e6895f75e	Builds an app with gated fake agent attempts, repos, workflow and a task for automation tests
+build.fixture.custom-script	script	automation_test.go:104	F	ca64f144cd10	Creates a custom script with a default color, failing the test on error
+load.fixture.script-preview	preview	automation_test.go:116	F	110b742a6353	Previews a script run, failing the test on error
+spawn.fixture.script-run	start	automation_test.go:125	F	286cd69e2c7f	Starts a script run with the hash of a fresh preview, failing on error
+wait.fixture.script-run-state	run	automation_test.go:134	F	b7a3ff54f938	Polls a script run until it reaches the wanted state and returns it
+wait.file.fake-call-args	waitCall	automation_test.go:145	F	af79a0af11b5	Polls until the n-th recorded fake CLI args file with a prefix exists
+search.fixture.latest-step-run	stepRunOn	automation_test.go:153	F	fbf1d4d5c34e	Finds the highest-attempt run of a step on a branch in the board
+write.file.gate	release	automation_test.go:165	G	e7b13499b6e8	Creates an empty file to release a waiter, failing the test on error
+build.fixture.smart-script-fields	smartFields	automation_test.go:172	F	022618b9c6be	Builds smart script fields from a name and prompt using the ADE dir
+build.map.prompt-vars	partVars	automation_test.go:176	F	ced0c3f0bee5	Collects variable names and values from a preview's prompt parts
 -	TestAutomationRun	automation_test.go:186	s	f1c4166cb907	TestAutomationRun(t *testing.T)
--	terminalOutput	automation_test.go:454	s	b70e38a630a8	terminalOutput(app *flowharness.App, window, terminalID string) string
--	errCode	automation_test.go:467	s	e5c5bb18f456	errCode(err error) string
--	smartStepYAML	automation_test.go:475	s	07cc791f8997	smartStepYAML(script, extra string) string
--	runOnly	automation_test.go:480	d	53eed885ca6d	runOnly(t *testing.T, f *runFixture, branch string) adewire.Run; runOnly starts the run; a launch error is the run's own
+read.terminal.event-output	terminalOutput	automation_test.go:454	F	b70e38a630a8	Concatenates base64-decoded output of one terminal's events in one window
+decode.error-code.ipc-error	errCode	automation_test.go:467	G	e5c5bb18f456	Returns the code of an ipcerr error in the chain, or empty
+build.yaml.smart-step	smartStepYAML	automation_test.go:475	F	07cc791f8997	Returns YAML for an each-repo agent step using a smart script plus extra lines
+spawn.fixture.step-run	runOnly	automation_test.go:480	F	53eed885ca6d	Starts a run on a named branch and waits for its step to finish, fail or stick
 -	TestAutomationStep	automation_test.go:487	s	3fd6c8415939	TestAutomationStep(t *testing.T)
--	newBaseFx	base_test.go:23	d	90654daea844	newBaseFx(t *testing.T) *baseFx; newBaseFx is an app with one imported clone "api" and an agent workflow "flow".
--	pushBranch	base_test.go:34	d	63c31a35c637	pushBranch(t *testing.T, name string) string; pushBranch creates name from main with one commit and pushes it, keeping t
--	task	base_test.go:43	s	d500d3eb5178	task(t *testing.T, title string, base adewire.BaseChoice) (adewire.Task, adewire.Branch)
--	startRun	base_test.go:59	s	8f6b22fd8084	startRun(t *testing.T, task adewire.Task, br adewire.Branch, name string) error
--	refresh	base_test.go:65	s	580fc142c8e7	refresh(t *testing.T)
+build.fixture.base-app	newBaseFx	base_test.go:23	F	90654daea844	Builds an app with one imported clone and an agent workflow
+write.git-ref.push-branch	pushBranch	base_test.go:34	G	63c31a35c637	Creates a branch off main with one commit, pushes it and checks main back out
+build.fixture.task	task	base_test.go:43	F	d500d3eb5178	Creates a task on the fixture repo with an optional base choice and returns its branch
+spawn.fixture.task-run	startRun	base_test.go:59	F	8f6b22fd8084	Starts a task run with a branch name override and returns the error
+sync.fixture.refresh-repo	refresh	base_test.go:65	F	580fc142c8e7	Refreshes the fixture repo through the task service, failing on error
 -	TestTaskBase	base_test.go:72	s	31048f8b7abd	TestTaskBase(t *testing.T)
 -	TestBoardThreeHundredTasks	board_scale_test.go:14	d	67d95aaf8757	TestBoardThreeHundredTasks(t *testing.T); J-ADE-070: 300 tasks: a reordered plan persists across restart, a second read
 -	TestFolderImportAndFacts	boardfacts_test.go:16	s	fc44198130e0	TestFolderImportAndFacts(t *testing.T)
 -	TestRefreshDefaultSettings	boardfacts_test.go:88	d	22b6efe0fb5c	TestRefreshDefaultSettings(t *testing.T); Default settings: git.gitPath is empty, so every call must resolve git through
 -	TestTaskBranches	boardfacts_test.go:176	s	e8bca6d85f91	TestTaskBranches(t *testing.T)
 -	reviewResults	branching_test.go:18	d	9b4c84c5560f	reviewResults(maxReturns int) string; reviewResults are a review step's results: approved moves on, changes loops back t
--	backTo	branching_test.go:29	d	8c4e77b76d2d	backTo(target string) string; backTo routes the failed result to an earlier step.
--	selfReturn	branching_test.go:34	d	294623bf8ad3	selfReturn(id string, limit int) string; selfReturn retries the step on failure, up to limit returns.
--	acts	branching_test.go:38	s	04fc76b5794b	acts(names ...string) []fakeagent.Action
--	stepRuns	branching_test.go:46	s	1c8d5ea600bf	stepRuns(t *testing.T, f *runFixture, stepID string) []adewire.Run
--	resultOf	branching_test.go:59	s	6c0fe38808cf	resultOf(r adewire.Run) (result, route string)
+build.yaml.failed-route	backTo	branching_test.go:29	F	8c4e77b76d2d	Returns step results YAML routing the failed result to a target step
+build.yaml.self-return	selfReturn	branching_test.go:34	F	294623bf8ad3	Returns results YAML retrying the step on failure up to a return limit
+build.fixture.agent-actions	acts	branching_test.go:38	F	04fc76b5794b	Turns names into fake agent actions
+filter.fixture.step-runs	stepRuns	branching_test.go:46	F	1c8d5ea600bf	Returns the fixture task's runs of one step
+read.result.run-outcome	resultOf	branching_test.go:59	F	6c0fe38808cf	Returns a run's outcome result and route, empty when no outcome
 -	TestBranching	branching_test.go:66	s	e56a4f56692a	TestBranching(t *testing.T)
--	newBRFixture	brfixture_test.go:38	d	47bdf9057e80	newBRFixture(t *testing.T, actions []fakeagent.Action, steps string, both bool, opts ...flowharness.Opt) *brFixture; new
--	startRun	brfixture_test.go:53	s	c0c2a34b15ba	startRun(t *testing.T)
--	resultOf	brfixture_test.go:61	d	c2bbd0347ea0	resultOf(t *testing.T, action string, n int) string; resultOf waits for the n-th reply of a state action and returns its
+build.fixture.branch-app	newBRFixture	brfixture_test.go:38	F	47bdf9057e80	Builds an app with api and web repos, a workflow and a task on one or both
+spawn.fixture.task-run	startRun	brfixture_test.go:53	F	c0c2a34b15ba	Starts the fixture task's run, failing the test on error
+wait.fixture.state-action-reply	resultOf	brfixture_test.go:61	F	c2bbd0347ea0	Polls for the n-th recorded state action reply file and returns its JSON
 -	branchNamed	brfixture_test.go:73	d	1bea72d1fd3c	branchNamed(t *testing.T, name string) adewire.Branch; branchNamed is the task's branch row with that name.
--	headOf	brfixture_test.go:84	s	e8ecbb6ef1e9	headOf(t *testing.T, dir string) string
--	headRef	brfixture_test.go:93	s	2ede6fd4c0b4	headRef(t *testing.T, dir string) string
+read.git-commit.head-sha	headOf	brfixture_test.go:84	G	e8ecbb6ef1e9	Runs git rev-parse HEAD in a directory and returns the trimmed sha
+read.git-ref.head-branch	headRef	brfixture_test.go:93	G	2ede6fd4c0b4	Returns the abbreviated HEAD ref name of a repo directory
 -	noApproval	brfixture_test.go:99	d	5a221d8870c9	noApproval(t *testing.T); noApproval checks that the task never raised an approval: no item, no approval op.
 -	TestCaptureChangeRequestForReview	capturereview_test.go:15	d	de799560203a	TestCaptureChangeRequestForReview(t *testing.T); Backend half of tests/ui/capture.spec.ts: a pasted PR captured to Today
 -	TestLaunchWithoutClaude	claude_missing_test.go:16	d	907a57b7fa3c	TestLaunchWithoutClaude(t *testing.T); A launch without the claude CLI fails with the Kira error before any terminal ope
 -	TestTaskColorSlotsTen	colorslots_test.go:13	d	5fefcc7a2342	TestTaskColorSlotsTen(t *testing.T); task colours have 10 slots: the first 10 live tasks take 0-9 without repeat, the 11
 -	Name	dbaudit_test.go:38	s	ef123049d481	Name() string
--	Check	dbaudit_test.go:40	s	76301470ff8e	Check(_ context.Context, c dbmcp.LimitCall) (*dbmcp.LimitHit, error)
--	callTool	dbaudit_test.go:47	s	0f59109a557d	callTool(sess *mcp.ClientSession, tool string, args map[string]any) chan *mcp.CallToolResult
--	resultText	dbaudit_test.go:56	s	459f653990ef	resultText(res *mcp.CallToolResult) string
--	await	dbaudit_test.go:66	s	caf2fc96b515	await(t *testing.T, ch chan *mcp.CallToolResult) *mcp.CallToolResult
--	pendingItem	dbaudit_test.go:81	d	9d73de77ec41	pendingItem(t *testing.T, app *flowharness.App) approvals.Item; pendingItem waits for one open db.* approval and returns
--	answerItem	dbaudit_test.go:97	s	c6778e462534	answerItem(t *testing.T, app *flowharness.App, it approvals.Item, approve bool)
--	dbAudit	dbaudit_test.go:105	s	99fdd87f97ef	dbAudit(t *testing.T, app *flowharness.App, taskID string) adewire.DbAuditResult
+mock.query.limit-hit	Check	dbaudit_test.go:40	F	76301470ff8e	Fake limit checker reporting an expensive-query hit for non-exempt SQL marked big
+write.ipc-call.async-mcp-tool	callTool	dbaudit_test.go:47	G	0f59109a557d	Calls an MCP tool in a goroutine and returns a channel for its result
+read.result.mcp-text	resultText	dbaudit_test.go:56	G	459f653990ef	Concatenates the text content parts of an MCP tool result
+wait.result.mcp-tool-call	await	dbaudit_test.go:66	G	caf2fc96b515	Waits for an async tool result, failing on nil transport result or timeout
+wait.fixture.db-approval	pendingItem	dbaudit_test.go:81	F	9d73de77ec41	Polls the approvals list until one open db approval appears and returns it
+confirm.fixture.approval-answer	answerItem	dbaudit_test.go:97	F	c6778e462534	Approves or rejects one approval item, failing on any error
+load.fixture.db-audit	dbAudit	dbaudit_test.go:105	F	99fdd87f97ef	Fetches a task's DB audit through the service, failing on error
 -	TestDbAuditTrail	dbaudit_test.go:116	s	f27f2716ec81	TestDbAuditTrail(t *testing.T)
--	mcpEntry	dbmcpstep_test.go:45	s	55ddbd9997da	mcpEntry(t *testing.T, raw, name string) (sessionEntry, bool)
+decode.json.mcp-server-entry	mcpEntry	dbmcpstep_test.go:45	G	55ddbd9997da	Parses an MCP config document and returns the named server entry
 -	mcpServerNames	dbmcpstep_test.go:57	s	480060668e09	mcpServerNames(t *testing.T, raw string) []string
--	postStatus	dbmcpstep_test.go:73	d	e20dfb53c9c0	postStatus(t *testing.T, url, token string) int; postStatus POSTs an MCP initialize with the bearer token and returns th
--	tryPost	dbmcpstep_test.go:82	s	3a22bd2b0b3b	tryPost(url, token string) (int, error)
--	RoundTrip	dbmcpstep_test.go:101	s	e10c62a741fa	RoundTrip(r *http.Request) (*http.Response, error)
--	sessionClient	dbmcpstep_test.go:107	s	9b07a68fa3e4	sessionClient(t *testing.T, e sessionEntry) *mcp.ClientSession
+write.http-request.mcp-initialize-fatal	postStatus	dbmcpstep_test.go:73	G	e20dfb53c9c0	Posts an MCP initialize with a bearer token and returns status, failing on transport error
+write.http-request.mcp-initialize	tryPost	dbmcpstep_test.go:82	G	3a22bd2b0b3b	Posts an MCP initialize JSON-RPC body with a bearer token and returns the HTTP status
+wrap.http-request.bearer-token	RoundTrip	dbmcpstep_test.go:101	G	e10c62a741fa	Transport that clones each request and sets a bearer Authorization header
+connect.connection.mcp-session	sessionClient	dbmcpstep_test.go:107	G	9b07a68fa3e4	Opens a streamable MCP client session to an entry URL with its bearer token
 -	TestDbMcpStep	dbmcpstep_test.go:120	s	a03c0c020d50	TestDbMcpStep(t *testing.T)
--	mcpConfigPath	dbmcpstep_test.go:298	s	76e63ae433bd	mcpConfigPath(t *testing.T, command string) string
--	latestRunID	dbmcpstep_test.go:307	s	af7d0521756c	latestRunID(t *testing.T, app *flowharness.App, taskID, stepID string) string
--	duMask	detailsautoupdate_test.go:26	s	283888113007	duMask(taskID string) []flowharness.ContractOption
+parse.command-line.mcp-config-flag	mcpConfigPath	dbmcpstep_test.go:298	G	76e63ae433bd	Extracts the --mcp-config path from a command, failing when absent
+search.fixture.latest-run-id	latestRunID	dbmcpstep_test.go:307	F	af7d0521756c	Returns the id of a step's latest run, failing when none
+build.fixture.contract-mask	duMask	detailsautoupdate_test.go:26	F	283888113007	Returns contract options masking volatile fields and renaming the task id
 -	duNamesTask	detailsautoupdate_test.go:31	d	211f0023c0d7	duNamesTask(t *testing.T, taskID string) func(flowtest.Event) bool; duNamesTask matches a board push that names the task
 -	duNamesTaskSince	detailsautoupdate_test.go:39	s	c5e794425399	duNamesTaskSince(t *testing.T, app *flowharness.App, mark int, taskID string) bool
 -	TestDetailsAutoUpdateIdleSave	detailsautoupdate_test.go:50	d	cf88376678e5	TestDetailsAutoUpdateIdleSave(t *testing.T); A save with no agent run: the idle watcher pushes the board, applies nothin
 -	TestDetailsAutoUpdateAgentProofEdit	detailsautoupdate_test.go:110	d	0a3476249b6f	TestDetailsAutoUpdateAgentProofEdit(t *testing.T); An accepted edit of the newest proof raises one proof event and a boa
 -	TestDetailsScopedPushes	detailsautoupdate_test.go:153	d	8d6466d4f185	TestDetailsScopedPushes(t *testing.T); a link, note or handover write pushes only its own task, no refs; Contract ade-de
--	dfFolder	detailsfiles_test.go:25	s	e3b40ac1dc92	dfFolder(t *testing.T, app *flowharness.App, taskID string) string
--	dfRead	detailsfiles_test.go:34	s	c7002297df9a	dfRead(t *testing.T, folder, rel string) string
--	dfWrite	detailsfiles_test.go:43	s	31af8011bde6	dfWrite(t *testing.T, folder, rel, body string)
--	dfNotes	detailsfiles_test.go:54	s	7cbaaea8c8d2	dfNotes(t *testing.T, folder string) []string
--	dfDetailsItem	detailsfiles_test.go:66	s	e0a498c5c873	dfDetailsItem(t *testing.T, app *flowharness.App, taskID string) approvals.Item
--	dfNoItem	detailsfiles_test.go:81	s	2e1cc8023149	dfNoItem(t *testing.T, app *flowharness.App, taskID string) bool
--	dfAnswer	detailsfiles_test.go:95	s	79bc88f653ba	dfAnswer(t *testing.T, app *flowharness.App, taskID string, approve bool, approved ...string)
--	dfNote	detailsfiles_test.go:112	s	be84e4d0f629	dfNote(t *testing.T, app *flowharness.App, taskID string) string
--	dfHandoverBodies	detailsfiles_test.go:127	s	30724961b75b	dfHandoverBodies(t *testing.T, app *flowharness.App, taskID string) []string
--	dfSync	detailsfiles_test.go:137	d	c29aa557b949	dfSync(t *testing.T, app *flowharness.App, taskID string, rels ...string) string; dfSync is the watcher's pass as sessio
--	dfSyncAs	detailsfiles_test.go:143	d	2e5608b14f8d	dfSyncAs(t *testing.T, app *flowharness.App, taskID, session string, rels ...string) string; dfSyncAs is dfSync as the n
--	dfDisk	detailsfiles_test.go:167	s	5b7c5ed98051	dfDisk(t *testing.T, app *flowharness.App, taskID string) []adewire.DiskChange
+load.fixture.details-folder	dfFolder	detailsfiles_test.go:25	F	e3b40ac1dc92	Fetches a task's details folder path, failing on error
+read.file.relative	dfRead	detailsfiles_test.go:34	G	c7002297df9a	Reads a file under a folder as a string, failing the test on error
+write.file.mkdir-write	dfWrite	detailsfiles_test.go:43	G	31af8011bde6	Creates parent directories and writes a file under a folder, failing on error
+list.file.notes-markdown	dfNotes	detailsfiles_test.go:54	F	7cbaaea8c8d2	Globs markdown files in a folder's notes dir as relative paths
+search.fixture.details-approval	dfDetailsItem	detailsfiles_test.go:66	F	e0a498c5c873	Finds the pending details-edit approval of a task, failing when absent
+search.fixture.no-details-approval	dfNoItem	detailsfiles_test.go:81	F	2e1cc8023149	Reports whether a task has no pending details-edit approval
+confirm.fixture.details-approval	dfAnswer	detailsfiles_test.go:95	F	79bc88f653ba	Answers a task's details-edit approval, passing approved paths when approving
+search.fixture.first-note	dfNote	detailsfiles_test.go:112	F	be84e4d0f629	Returns the oldest note-state handover body of a task
+format.fixture.handover-bodies	dfHandoverBodies	detailsfiles_test.go:127	F	30724961b75b	Lists a task's handovers as state-prefixed body strings
+sync.fixture.task-files	dfSync	detailsfiles_test.go:137	F	c29aa557b949	Runs the details watcher pass as the first agent session over named or all task files
+sync.fixture.session-task-files	dfSyncAs	detailsfiles_test.go:143	F	2e5608b14f8d	Syncs named task files, or every non-hidden file in the folder, as a given session
+load.fixture.details-disk-changes	dfDisk	detailsfiles_test.go:167	F	5b7c5ed98051	Fetches a task's details disk changes, failing on error
 -	TestDetailsFiles	detailsfiles_test.go:176	s	ff07350738cd	TestDetailsFiles(t *testing.T)
 -	TestDetailsLinks	detailslinks_test.go:19	s	31eca125dea1	TestDetailsLinks(t *testing.T)
 -	TestLinkDedupeNormalisesURLs	detailslinks_test.go:152	d	90aa08b167c5	TestLinkDedupeNormalisesURLs(t *testing.T); J-LINK-010 (OQ-ADE-1): links differing only by scheme/host case, fragment or
@@ -163,14 +160,14 @@
 -	TestDetailsList	detailslist_test.go:23	s	8b0b8a5b2230	TestDetailsList(t *testing.T)
 -	TestDetailsOpenExternal	detailsopen_test.go:19	s	1b6c5375876b	TestDetailsOpenExternal(t *testing.T)
 -	TestDetailsEditRules	detailsrules_test.go:18	s	1f845ec36d7b	TestDetailsEditRules(t *testing.T)
--	dwErrors	detailswatch_test.go:31	d	e3c4152efed2	dwErrors(t *testing.T, f *brFixture) []fileErr; dwErrors is the fileErrors section of the state file.
--	dwErrorOf	detailswatch_test.go:45	s	485234f235a2	dwErrorOf(t *testing.T, f *brFixture, path string) (fileErr, bool)
--	dwWaitError	detailswatch_test.go:55	s	f4d4140d0652	dwWaitError(t *testing.T, f *brFixture, path string) fileErr
--	dwWaitNoError	detailswatch_test.go:66	s	2bfe08d73a91	dwWaitNoError(t *testing.T, f *brFixture, path string)
--	dwWaitDisk	detailswatch_test.go:74	s	bd0cc10354e9	dwWaitDisk(t *testing.T, f *brFixture, paths ...string)
--	dwNoDetailsItem	detailswatch_test.go:86	s	64cbd5b9bd1c	dwNoDetailsItem(t *testing.T, f *brFixture) bool
--	dwNotes	detailswatch_test.go:101	d	35bac455a44e	dwNotes(t *testing.T, app *flowharness.App, taskID, folder, agentBody string) (older, newer string); dwNotes writes anot
--	dwHold	detailswatch_test.go:123	s	0ffddff69178	dwHold(t *testing.T) string
+read.error.state-file-errors	dwErrors	detailswatch_test.go:31	F	e3c4152efed2	Reads path and message pairs from the fileErrors section of the task state YAML
+search.error.state-file-error	dwErrorOf	detailswatch_test.go:45	F	485234f235a2	Finds the state-file error recorded for one path
+wait.error.state-file-error	dwWaitError	detailswatch_test.go:55	F	f4d4140d0652	Polls until a state-file error for a path appears and returns it
+wait.error.state-error-gone	dwWaitNoError	detailswatch_test.go:66	F	2bfe08d73a91	Polls until no state-file error is recorded for a path
+wait.fixture.disk-changes	dwWaitDisk	detailswatch_test.go:74	F	bd0cc10354e9	Polls until the task's sorted disk-change paths equal the wanted list
+search.fixture.no-details-approval	dwNoDetailsItem	detailswatch_test.go:86	F	64cbd5b9bd1c	Reports whether the fixture task has no pending details-edit approval
+build.fixture.ordered-notes	dwNotes	detailswatch_test.go:101	F	35bac455a44e	Writes and syncs an older agent note, then adds a newer user note; returns both rels
+build.path.gate-file	dwHold	detailswatch_test.go:123	G	0ffddff69178	Returns a temp gate file path that test cleanup creates to release waiters
 -	TestDetailsWatch	detailswatch_test.go:130	s	06198479c15e	TestDetailsWatch(t *testing.T)
 -	TestDetailsWatchLatestProof	detailswatch_test.go:224	d	6f4709bf1f8b	TestDetailsWatchLatestProof(t *testing.T); The newest proof is free to edit; another agent's older one waits.
 -	TestDetailsWatchGonePathClears	detailswatch_test.go:286	d	d7b4adf34d67	TestDetailsWatchGonePathClears(t *testing.T); A fileErrors entry for a removed path clears on the next pass.
@@ -182,34 +179,34 @@
 -	TestRunClaudeExitsNonZero	errors_test.go:40	s	dc80f8f2047c	TestRunClaudeExitsNonZero(t *testing.T)
 -	TestWorkflowYamlInvalidThenFixed	errors_test.go:53	s	55e431120ef0	TestWorkflowYamlInvalidThenFixed(t *testing.T)
 -	TestStaleWorkflowSaveReportsCatalogText	errors_test.go:76	s	661567eb116e	TestStaleWorkflowSaveReportsCatalogText(t *testing.T)
--	flatFlow	flatsteps_test.go:18	d	f9751dcba220	flatFlow() string; flatFlow has one step of each kind: manual spec, agent, review, script.
--	entryOf	flatsteps_test.go:22	s	0e79c8baf0d9	entryOf(t *testing.T, f *runFixture) adewire.Task
--	pastSpec	flatsteps_test.go:28	d	c62ef4867a34	pastSpec(t *testing.T, f *runFixture); pastSpec ends the manual first step so the task waits on Run.
+build.yaml.flat-flow	flatFlow	flatsteps_test.go:18	F	f9751dcba220	Returns workflow steps YAML with one manual, agent, review and script step
+load.fixture.task-entry	entryOf	flatsteps_test.go:22	F	0e79c8baf0d9	Returns the fixture task's entry from a fresh board
+patch.fixture.step-done	pastSpec	flatsteps_test.go:28	F	c62ef4867a34	Marks the task's manual first step done, failing on error
 -	TestFlatSteps	flatsteps_test.go:35	s	4fa80f39e607	TestFlatSteps(t *testing.T)
 -	TestHideFolder	folders_hidden_test.go:13	s	9265b3001af2	TestHideFolder(t *testing.T)
 -	TestForcePushLease	forcepush_test.go:12	d	cf9cff1ebaca	TestForcePushLease(t *testing.T); J-ADE-057: contract ade-force-push: tests/ui/ade-v2-force-push.spec.ts reads the refus
--	found	foundlinks_test.go:28	s	a144f97a72d1	found(res adewire.ArtifactsResult) map[string]adewire.Artifact
--	foundURLs	foundlinks_test.go:38	s	dba0a7eceec6	foundURLs(res adewire.ArtifactsResult) []string
--	countURL	foundlinks_test.go:47	s	b9dde4ac50c4	countURL(res adewire.ArtifactsResult, url string) int
--	mainOf	foundlinks_test.go:58	d	3c73e559c61d	mainOf(res adewire.ArtifactsResult, url string) (adewire.Artifact, bool); mainOf returns the non-found artifact of url,
+filter.fixture.notes-artifacts	found	foundlinks_test.go:28	F	a144f97a72d1	Maps URL to artifact for artifacts sourced from notes
+list.url.found-artifacts	foundURLs	foundlinks_test.go:38	F	dba0a7eceec6	Returns sorted URLs of notes-sourced artifacts
+measure.fixture.artifact-url	countURL	foundlinks_test.go:47	F	b9dde4ac50c4	Counts artifacts carrying a given URL
+search.fixture.main-artifact	mainOf	foundlinks_test.go:58	F	3c73e559c61d	Finds the artifact with a URL whose source is not notes
 -	TestFoundLinks	foundlinks_test.go:67	s	9ae29418b632	TestFoundLinks(t *testing.T)
--	gitIn	gitexec_test.go:29	s	d3af4045e395	gitIn(t *testing.T, dir string, args ...string) string
--	newGitFixture	gitexec_test.go:46	s	73f1ae0c141e	newGitFixture(t *testing.T) *gitFixture
--	grantGit	gitexec_test.go:57	d	b3e2bc007bb6	grantGit(t *testing.T, app *flowharness.App, id, taskID, cwd string) *mcp.ClientSession; grantGit opens a git-scope sess
--	git	gitexec_test.go:70	d	30e3099a9de3	git(t *testing.T, command string) (string, bool); git runs one command through exec and returns its result text and refu
--	mustGit	gitexec_test.go:80	s	f274f72f35fc	mustGit(t *testing.T, command string) string
--	ask	gitexec_test.go:90	d	25df3857e935	ask(t *testing.T, command, key string, approve bool) (string, bool); ask answers a rule-gated command's exec.run item, o
--	checkRemoveView	gitexec_test.go:120	d	fb4a15150a31	checkRemoveView(t *testing.T, payload []byte, command string); checkRemoveView: action and path first, then force flag;
--	newWorktree	gitexec_test.go:165	s	4273c1f5c74d	newWorktree(t *testing.T) string
--	wtOf	gitexec_test.go:171	d	3197dbf12cfc	wtOf(repo string) string; wtOf is a fresh worktree folder for the repo, as state.yaml offers it.
--	row	gitexec_test.go:175	s	b9cdda07f488	row(t *testing.T) adewire.Branch
+spawn.process.git-command	gitIn	gitexec_test.go:29	G	d3af4045e395	Runs git -C dir with args and returns trimmed combined output, failing the test on error
+build.fixture.git-app	newGitFixture	gitexec_test.go:46	F	73f1ae0c141e	Builds an app with an imported repo, workflow, task and a git-scope session client
+connect.connection.git-scope-session	grantGit	gitexec_test.go:57	F	b3e2bc007bb6	Grants a git-scope MCP session for a task and opens a client on it, releasing on cleanup
+write.ipc-call.exec-git	git	gitexec_test.go:70	F	30e3099a9de3	Runs a git command through the exec tool with its parsed effect and returns text and error flag
+assert.result.exec-git-ok	mustGit	gitexec_test.go:80	F	f274f72f35fc	Runs a git command via exec and fails on refusal or non-zero exit code
+confirm.fixture.exec-approval	ask	gitexec_test.go:90	F	25df3857e935	Sends a rule-gated exec command, answers its approval item, optionally checks contract
+assert.fixture.remove-view	checkRemoveView	gitexec_test.go:120	F	fb4a15150a31	Checks a remove command's staged view lines and field order in an approval payload
+build.path.worktree	newWorktree	gitexec_test.go:165	F	4273c1f5c74d	Returns a fresh worktree folder path for the api repo
+build.path.worktree-folder	wtOf	gitexec_test.go:171	F	3197dbf12cfc	Joins worktrees base, repo name and a new worktree id into a path
+load.fixture.task-branch	row	gitexec_test.go:175	F	b9cdda07f488	Returns the fixture task's api branch row from a fresh board
 -	TestGitExec	gitexec_test.go:180	s	dc3299b1e6dd	TestGitExec(t *testing.T)
 -	TestGitExecExternalChange	gitexec_test.go:254	d	c2dcc29a8e52	TestGitExecExternalChange(t *testing.T); Plain git outside exec is followed by the watcher; outside removal of a branch
 -	TestGitExecBase	gitexec_test.go:287	d	431ba1b596c0	TestGitExecBase(t *testing.T); git worktree add's start point sets the row's base; starting from a branch stacks the row
--	rawLines	gitexec_test.go:336	d	a2a2d1f59aeb	rawLines(v *execcmd.View) []string; rawLines is the raw view's lines: tokens joined, a break before each wrapped token.
--	fieldOrder	gitexec_test.go:351	s	3896474940f8	fieldOrder(v *execcmd.View) string
--	newGateFixture	gitexecgate_test.go:29	s	baf5c6c20507	newGateFixture(t *testing.T) *gateFixture
--	rows	gitexecgate_test.go:42	s	35a82281706a	rows(t *testing.T) map[string]adewire.Branch
+format.line.view-tokens	rawLines	gitexec_test.go:336	F	a2a2d1f59aeb	Joins a command view's tokens into lines, breaking before each wrapped token
+format.string.view-field-ids	fieldOrder	gitexec_test.go:351	F	3896474940f8	Joins a command view's field ids with spaces
+build.fixture.gate-app	newGateFixture	gitexecgate_test.go:29	F	baf5c6c20507	Builds an app with api and web repos, a task and a git-scope session
+build.map.task-branches	rows	gitexecgate_test.go:42	F	35a82281706a	Maps branch name to row for the fixture task's named branches
 -	noApprovalItems	gitexecgate_test.go:53	s	2e7d3ceb15b2	noApprovalItems(t *testing.T)
 -	TestGitExecGate	gitexecgate_test.go:64	s	75d49869b6db	TestGitExecGate(t *testing.T)
 -	TestGitExecTwenty	gitexecgate_test.go:236	s	d6c71fe53ec1	TestGitExecTwenty(t *testing.T)
@@ -222,66 +219,52 @@
 -	TestGitExecConfirmAsks	gitexecgate_test.go:384	d	047479522e17	TestGitExecConfirmAsks(t *testing.T); A non-empty confirm raises the card on an allowed git write, as on every exec path
 -	TestGitExecRedirect	gitexecgate_test.go:409	d	cc234efa185f	TestGitExecRedirect(t *testing.T); `> FILE` writes git's stdout as every exec path does; a failed write is an error.
 -	TestGitExecReadSkipsReconcile	gitexecgate_test.go:439	d	6dea3f1e18dd	TestGitExecReadSkipsReconcile(t *testing.T); A read verb runs no reconcile; a branch switched behind Kira's back is foll
--	deref	gitexecgate_test.go:454	s	ddb561fb734c	deref(s *string) string
+convert.string.nil-pointer	deref	gitexecgate_test.go:454	G	ddb561fb734c	Dereferences a string pointer, empty for nil
 -	TestGitExecSandboxedTask	gitexecsandbox_test.go:17	d	7c8e4dd35c03	TestGitExecSandboxedTask(t *testing.T); A sandboxed run holds one branch of the task: no remote command or repo hook run
 -	TestGitExecPushScope	gitexecsandbox_test.go:83	d	0550f315f756	TestGitExecPushScope(t *testing.T); A push from any folder names a branch on this task, never a name the repo reserves o
 -	TestGitExecStop	gitexecstop_test.go:17	d	ec90d618cb42	TestGitExecStop(t *testing.T); Backend only: TestExecStop's UI half covers the panel.
 -	assertBoardBeforePrompt	handover_test.go:28	d	b4b38427f10d	assertBoardBeforePrompt(t *testing.T, app *flowharness.App, taskID string); assertBoardBeforePrompt: the dialog's draft
--	handoverPrompts	handover_test.go:48	s	ec6d23629d5a	handoverPrompts(t *testing.T, app *flowharness.App) []prompts.Routed
--	sessionCall	handover_test.go:63	s	d8ff70cbfe1a	sessionCall(finished bool) fakeagent.MCPCall
--	writeTaskFile	handover_test.go:71	d	d540dbdf03ef	writeTaskFile(t *testing.T, app *flowharness.App, taskID, rel, body string); writeTaskFile writes under the task's folde
--	handovers	handover_test.go:86	s	0cda996afc1e	handovers(t *testing.T, app *flowharness.App, taskID string) []adewire.Handover
+filter.fixture.handover-prompts	handoverPrompts	handover_test.go:48	F	ec6d23629d5a	Lists routed prompts and keeps the handover ones
+build.fixture.session-call	sessionCall	handover_test.go:63	F	d8ff70cbfe1a	Returns a step-finish state call when finished, else an empty call
+write.file.task-folder	writeTaskFile	handover_test.go:71	F	d540dbdf03ef	Writes a file under a task's details folder, creating parents
+load.fixture.handovers	handovers	handover_test.go:86	F	0cda996afc1e	Fetches a task's handovers, failing on error
 -	TestStageHandover	handover_test.go:95	s	072ca7caa5c4	TestStageHandover(t *testing.T)
 -	TestHandoverChainFourStagesSurvivesRestart	handover_test.go:252	d	d8bab1f43cf8	TestHandoverChainFourStagesSurvivesRestart(t *testing.T); J-RUN-025: a four-stage chain stores each move's text, edits r
--	claude	helpers_test.go:26	s	f297390f1673	claude(app *flowharness.App, byRepo map[string][]fakeagent.Action)
--	importRepo	helpers_test.go:30	s	a621b868106e	importRepo(t *testing.T, app *flowharness.App, dir string) model.CodeRepo
--	cloneWithMain	helpers_test.go:40	d	51d5cf8b84cc	cloneWithMain(app *flowharness.App, dir string) (*flowharness.Repo, *flowharness.Bare); cloneWithMain returns a clone of
--	board	helpers_test.go:49	s	91605c49ced6	board(t *testing.T, app *flowharness.App) adewire.Board
--	freshBranch	helpers_test.go:59	d	7bc86019699b	freshBranch(t *testing.T, app *flowharness.App, taskID, repoID string) adewire.Branch; freshBranch is repoID's board row
--	settledBranch	helpers_test.go:69	d	2e082d67a686	settledBranch(t *testing.T, app *flowharness.App, taskID, repoID string) adewire.Branch; settledBranch is the board row
--	archiveConfirmed	helpers_test.go:81	d	afa9a7ffcbe1	archiveConfirmed(t *testing.T, app *flowharness.App, taskID string) error; archiveConfirmed archives as the dialog's Del
--	repoState	helpers_test.go:96	s	8b670e5fb42f	repoState(b adewire.Board, repoID string) (adewire.RepoState, bool)
--	branchOf	helpers_test.go:105	s	e5382d231939	branchOf(t *testing.T, b adewire.Board, taskID, repoID string) adewire.Branch
--	taskOf	helpers_test.go:116	s	52b40266315f	taskOf(t *testing.T, b adewire.Board, taskID string) adewire.Task
--	createTask	helpers_test.go:127	s	2bda3fa62ba3	createTask(t *testing.T, app *flowharness.App, title, workflow string, repoIDs ...string) adewire.Task
--	saveWorkflow	helpers_test.go:136	s	988505490e76	saveWorkflow(t *testing.T, app *flowharness.App, id, yaml string)
+patch.fixture.agent-scenario	claude	helpers_test.go:26	F	f297390f1673	Sets the fake claude per-repo action scenario
+register.fixture.import-repo	importRepo	helpers_test.go:30	F	a621b868106e	Imports a repo dir into the code workspace, failing on error
+build.remote.clone-with-main	cloneWithMain	helpers_test.go:40	G	51d5cf8b84cc	Seeds a fresh bare remote with one commit on main and returns a clone of it
+load.fixture.board	board	helpers_test.go:49	F	91605c49ced6	Fetches the task board, failing on error
+load.fixture.refreshed-branch	freshBranch	helpers_test.go:59	F	7bc86019699b	Refreshes a repo synchronously and returns the task's branch row
+wait.fixture.settled-branch	settledBranch	helpers_test.go:69	F	2e082d67a686	Polls the board until a branch's conflict check is done and returns the row
+delete.fixture.archive-confirmed	archiveConfirmed	helpers_test.go:81	F	afa9a7ffcbe1	Archives a task sending every dirty worktree token from its archive risk
+search.fixture.repo-state	repoState	helpers_test.go:96	F	8b670e5fb42f	Finds a repo's state on the board
+search.fixture.task-branch	branchOf	helpers_test.go:105	F	e5382d231939	Finds the branch row of a task in a repo, failing when absent
+search.fixture.task	taskOf	helpers_test.go:116	F	52b40266315f	Finds a task on the board, failing when absent
+build.fixture.task	createTask	helpers_test.go:127	F	2bda3fa62ba3	Creates a task with title, workflow and repos, failing on error
+save.fixture.workflow-yaml	saveWorkflow	helpers_test.go:136	F	988505490e76	Saves workflow YAML under an id, failing on save error or validation error
 -	flowYAML	helpers_test.go:147	s	b1d73f2bfb7b	flowYAML(id, steps string) string
--	agentStep	helpers_test.go:149	s	e078542937d9	agentStep(id, extra string) string
--	latestRun	helpers_test.go:154	d	be52f2e4625d	latestRun(t *testing.T, app *flowharness.App, taskID, stepID string) (adewire.Run, bool); latestRun returns the newest r
--	waitRun	helpers_test.go:167	s	d88da7b36866	waitRun(t *testing.T, app *flowharness.App, taskID, stepID string, states ...string) adewire.Run
--	gitOut	helpers_test.go:187	d	407e135bdb6b	gitOut(t *testing.T, dir string, args ...string) string; gitOut runs git in dir with the harness environment and returns
--	commitIn	helpers_test.go:199	d	a5bd818828e6	commitIn(t *testing.T, dir, name string); commitIn writes name and commits it in dir with the real git.
--	mustAbs	helpers_test.go:208	s	43b36a43e2ff	mustAbs(t *testing.T, p string) string
--	logText	helpers_test.go:219	s	322554552a74	logText(t *testing.T, app *flowharness.App, kind, id string) string
--	fakeFile	helpers_test.go:239	s	e092926e88d8	fakeFile(t *testing.T, app *flowharness.App, name string) string
--	setRepoFile	helpers_test.go:249	d	4b3147c8710a	setRepoFile(t *testing.T, app *flowharness.App, codeRepoID string, edit func(*repocfg.File)); setRepoFile edits the repo
--	setPrepare	helpers_test.go:258	s	8df593a09cb4	setPrepare(t *testing.T, app *flowharness.App, repoID, script string)
--	pullJSON	hostlink_test.go:27	d	0b8cb1e65ba3	pullJSON(number int, title, headRef, headOwner, login, mergedAt, sha string) string; pullJSON is a GitHub pull response.
--	newHostLinkFixture	hostlink_test.go:39	d	21f39c72c1b5	newHostLinkFixture(t *testing.T, authFail bool) *hostLinkFixture; newHostLinkFixture builds a base repo served at github
--	resolve	hostlink_test.go:109	s	e9d3af2e34bc	resolve(t *testing.T, url string) (adewire.HostLinkTarget, error)
+build.yaml.agent-step	agentStep	helpers_test.go:149	F	e078542937d9	Returns YAML for an each-repo agent step with a branch and repo prompt plus extra lines
+search.fixture.latest-step-run	latestRun	helpers_test.go:154	F	be52f2e4625d	Finds the highest-attempt run of a task step on the board
+wait.fixture.step-run-state	waitRun	helpers_test.go:167	F	d88da7b36866	Polls until the latest run of a step reaches one of the given states
+spawn.process.git-command	gitOut	helpers_test.go:187	G	407e135bdb6b	Runs git with args in dir and returns trimmed output, failing the test on error
+write.git-commit.file	commitIn	helpers_test.go:199	G	a5bd818828e6	Writes a file named after itself and commits everything in a repo dir
+resolve.path.absolute	mustAbs	helpers_test.go:208	G	43b36a43e2ff	Returns the absolute form of a path, failing the test on error
+read.log.paged-text	logText	helpers_test.go:219	F	322554552a74	Reads an ADE log page by page by sequence and concatenates chunk text
+read.file.fake-dir	fakeFile	helpers_test.go:239	F	e092926e88d8	Reads a file the fake claude wrote, failing when missing
+patch.config.repo-file	setRepoFile	helpers_test.go:249	F	4b3147c8710a	Edits the repo config file of a code repo through the test helper, creating it
+patch.config.prepare-script	setPrepare	helpers_test.go:258	F	8df593a09cb4	Sets a repo's worktree prepare script in its repo config
+build.json.github-pull	pullJSON	hostlink_test.go:27	G	0b8cb1e65ba3	Formats a GitHub pull response JSON with number, title, head, author and merge time
+build.fixture.host-link-app	newHostLinkFixture	hostlink_test.go:39	F	21f39c72c1b5	Builds an app with a base repo served as a GitHub host over a local ssh stand-in
+resolve.url.host-link	resolve	hostlink_test.go:109	F	e9d3af2e34bc	Resolves a host link URL through the task service
 -	TestHostLink	hostlink_test.go:114	s	7df1897842d6	TestHostLink(t *testing.T)
 -	TestReviewAgentLinksPR	hostlink_test.go:230	d	06226f7da0ac	TestReviewAgentLinksPR(t *testing.T); TestReviewAgentLinksPR: the review agent's first message names the task link's PR
 -	TestHostLinkUnauthenticated	hostlink_test.go:263	s	a4f454e06b9c	TestHostLinkUnauthenticated(t *testing.T)
--	isV7	ids_test.go:15	s	da861f6a871d	isV7(id string) bool
+match.uuid.v7	isV7	ids_test.go:15	G	da861f6a871d	Reports whether a string parses as a version 7 UUID
 -	TestAdeIDs	ids_test.go:21	d	3be5bb5c9e43	TestAdeIDs(t *testing.T); Backend half of tests/ui/ade-ids.spec.ts.
--	doneFixture	lifecycle_test.go:16	d	a9bf20ff8ca3	doneFixture(t *testing.T, branch string) (*runFixture, adewire.Branch); doneFixture runs the task's single step to done,
+build.fixture.done-run	doneFixture	lifecycle_test.go:16	F	a9bf20ff8ca3	Builds a run fixture and runs its single step to done so the worktree exists
 -	TestArchiveRisk	lifecycle_test.go:24	s	af50fd050439	TestArchiveRisk(t *testing.T)
 -	TestReviewWindowAndAgent	lifecycle_test.go:83	s	14cc94e6aa25	TestReviewWindowAndAgent(t *testing.T)
 -	TestRestartRecovery	lifecycle_test.go:142	s	91eccadce02d	TestRestartRecovery(t *testing.T)
--	githubClone	lifecycle_test.go:190	d	3897d89f0dda	githubClone(t *testing.T, app *flowharness.App) (adewire.Branch, string); githubClone is a clone with a github.com origi
+build.fixture.github-clone	githubClone	lifecycle_test.go:190	F	3897d89f0dda	Builds a clone with a github.com origin, imports it and creates a task on it
 -	TestGitHubWithoutGh	lifecycle_test.go:205	s	d7a385816ba2	TestGitHubWithoutGh(t *testing.T)
 -	TestGitHubChangeRequestsWithFakeGh	lifecycle_test.go:221	s	3f2f65747774	TestGitHubChangeRequestsWithFakeGh(t *testing.T)
--	listPrompt	llmprompts_test.go:14	s	81a06f69c662	listPrompt(t *testing.T, f *runFixture, id llmprompts.ID) llmprompts.PromptView
--	TestRunUsesEditedFinishInstruction	llmprompts_test.go:30	d	e4cfff24bede	TestRunUsesEditedFinishInstruction(t *testing.T); An edited finish instruction reaches the next run's prompt with no res
--	TestRunPromptAsksForProofAndNamesDetails	llmprompts_test.go:51	d	76039df220cc	TestRunPromptAsksForProofAndNamesDetails(t *testing.T); A Space step prompt names the Details folder and ends with the p
--	TestRunDialogPreview	llmprompts_test.go:72	d	582745eb530b	TestRunDialogPreview(t *testing.T); The Run dialog renders its message, Kira Space note and finish suffix through Previe
--	TestMain	main_test.go:10	s	ed7fe1b23c60	TestMain(m *testing.M)
--	ParseRemote	merged_test.go:24	s	5411a6bc8827	ParseRemote(string) (githost.Repo, bool)
--	newMergedFx	merged_test.go:36	s	517eee4d0b6b	newMergedFx(t *testing.T) *mergedFx
--	adopt	merged_test.go:49	d	cb9fce85d67c	adopt(t *testing.T, name string) adewire.Branch; adopt attaches the pushed branch as a new task's branch, returning its
--	named	merged_test.go:57	s	ddcfa1a9d2ae	named(t *testing.T, name string) adewire.Branch
--	started	merged_test.go:69	d	e2d191b66e7a	started(t *testing.T, title, name string, base adewire.BaseChoice) adewire.Branch; started creates a task on base and st
--	mergeOnRemote	merged_test.go:88	d	818bcb23b8ec	mergeOnRemote(t *testing.T, branch, mode string); mergeOnRemote merges origin/branch into main on the remote with mode (
--	followUp	merged_test.go:100	d	49b7e30d360c	followUp(t *testing.T, br adewire.Branch, file string) string; followUp commits on the branch in its worktree and return
--	settle	merged_test.go:111	d	743b5011adc7	settle(t *testing.T, name string) adewire.Branch; settle refreshes, waits for the PR merge tail, returns the fresh board
--	prMerged	merged_test.go:119	s	5b147adb8b96	prMerged(number int, branch, headSha string)

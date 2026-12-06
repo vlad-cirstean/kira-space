@@ -18,9 +18,9 @@
 -	TestSavedRequestHistory	collections_test.go:23	s	fa9eeae65b43	TestSavedRequestHistory(t *testing.T)
 -	TestVariablePrecedence	collections_test.go:92	s	27b36e945d2d	TestVariablePrecedence(t *testing.T)
 -	tree	collections_test.go:183	s	199464265571	tree(t *testing.T, app *flowharness.App, collectionID string) []string
--	mustHeaders	collections_test.go:219	s	73bc8bf5ad2f	mustHeaders(r model.SavedRequest) string
+format.string.saved-headers	mustHeaders	collections_test.go:219	F	73bc8bf5ad2f	Joins a saved request's headers as name=value pairs separated by semicolons
 -	TestPostmanImportSendExport	collections_test.go:227	s	77ec5aab0ee9	TestPostmanImportSendExport(t *testing.T)
--	headerOf	collections_test.go:375	s	73bb1702f18b	headerOf(h model.SavedHeader) httpclient.Header
+convert.record.saved-header	headerOf	collections_test.go:375	F	73bb1702f18b	Converts a saved header into an HTTP client header
 -	TestGrpcItemSaveAndRestart	collections_test.go:379	s	eba7b463ae1f	TestGrpcItemSaveAndRestart(t *testing.T)
 -	TestPostmanImportCollectionAndEnvironment	collections_test.go:445	s	3653a7d2b712	TestPostmanImportCollectionAndEnvironment(t *testing.T)
 -	collectionFileItems	collections_test.go:583	d	fa5f0132fcac	collectionFileItems(t *testing.T, app *flowharness.App) map[string][]string; collectionFileItems reads collection files
@@ -28,27 +28,27 @@
 -	TestExportCollectionDialogAndReveal	collections_test.go:710	d	5229d83141ef	TestExportCollectionDialogAndReveal(t *testing.T); Export asks for a path, writes a file that parses back to the same it
 -	TestReimportKeepsLocalEdits	collections_test.go:752	d	d9c6aa7d68f7	TestReimportKeepsLocalEdits(t *testing.T); The same Postman file twice makes a second, suffixed collection and never tou
 -	TestTreeRowURLStaysATemplate	collections_test.go:829	s	bfe84b9269e8	TestTreeRowURLStaysATemplate(t *testing.T)
--	eventually	configfiles_test.go:27	d	2687ea00a05a	eventually(t *testing.T, what string, cond func() bool); eventually polls cond until it holds; the folder watcher applie
--	ordersFile	configfiles_test.go:40	d	dc522235c979	ordersFile(base, itemID string) []byte; ordersFile is the collection file as an editor would leave it.
+wait.result.condition-deadline	eventually	configfiles_test.go:27	G	2687ea00a05a	Polls a condition every 20 ms, failing the test after 5s
+build.yaml.collection-file	ordersFile	configfiles_test.go:40	F	dc522235c979	Returns a collection YAML file with variables, a secret ref and one request
 -	TestApiConfigFiles	configfiles_test.go:60	s	1d32d2e77459	TestApiConfigFiles(t *testing.T)
--	problemOf	configfiles_test.go:217	s	fc6b8df86bc3	problemOf(v apifiles.View, file string) *apifiles.ProblemView
+search.fixture.file-problem	problemOf	configfiles_test.go:217	F	fc6b8df86bc3	Returns the problem recorded for a file in an API files view
 -	TestApiAgentsDocCoversSchemas	configfiles_test.go:227	d	28e7ba92ad3b	TestApiAgentsDocCoversSchemas(t *testing.T); AGENTS.md documents every top-level option of both file kinds.
--	skippedOf	configfiles_test.go:252	s	e246455bd9cf	skippedOf(v apifiles.View, file string) []apifiles.SkippedView
+search.fixture.file-skipped	skippedOf	configfiles_test.go:252	F	e246455bd9cf	Returns the skipped entries recorded for a file in an API files view
 -	TestHandEditedCollectionWithBadEntry	configfiles_test.go:262	d	0eb8f3798612	TestHandEditedCollectionWithBadEntry(t *testing.T); Good items load, the bad one reports its line, app edits are refused
 -	newOp	helpers_test.go:26	s	008fe91d2384	newOp() string
--	get	helpers_test.go:28	s	b149cf24dc81	get(url string) bridge.HttpSendArgs
--	send	helpers_test.go:32	s	ee438d17ce02	send(t *testing.T, app *flowharness.App, args bridge.HttpSendArgs) httpclient.Response
--	ipcErr	helpers_test.go:41	s	83e5ec9da3a3	ipcErr(t *testing.T, err error) *ipcerr.Error
--	newCollection	helpers_test.go:50	s	f4dc5dc7b967	newCollection(t *testing.T, app *flowharness.App, name string) model.Collection
+build.http-request.get-args	get	helpers_test.go:28	F	b149cf24dc81	Builds HTTP send args for a GET with a fresh op id on a fixed tab
+write.http-request.send	send	helpers_test.go:32	F	ee438d17ce02	Sends an HTTP request through the app service, failing on error
+assert.error.ipc-error	ipcErr	helpers_test.go:41	G	83e5ec9da3a3	Fails unless the error is an ipcerr error and returns it
+build.fixture.collection	newCollection	helpers_test.go:50	F	f4dc5dc7b967	Creates a collection by name, failing on error
 -	ptr	helpers_test.go:59	s	6cffd4c6d5e6	ptr(v T) *T
--	savedGet	helpers_test.go:61	s	71b1dc49c176	savedGet() model.SavedRequest
--	waitOp	helpers_test.go:65	s	f0222909e60b	waitOp(t *testing.T, app *flowharness.App, opID string) oplog.Record
--	waitOpUpdate	helpers_test.go:86	d	e3bf931d96ee	waitOpUpdate(t *testing.T, app *flowharness.App, opID string); waitOpUpdate waits for the op-log update event closing op
--	dbBytes	helpers_test.go:95	s	8b3d4aedf578	dbBytes(t *testing.T, app *flowharness.App) []byte
+build.fixture.saved-get	savedGet	helpers_test.go:61	F	71b1dc49c176	Returns a saved GET request with no body and JSON code language
+wait.log.op-record	waitOp	helpers_test.go:65	F	f0222909e60b	Polls recent operation log records up to 10s for one with an op id
+wait.ipc-event.op-update	waitOpUpdate	helpers_test.go:86	F	e3bf931d96ee	Waits for the op update event closing an op id
+read.bytes.db-files	dbBytes	helpers_test.go:95	F	8b3d4aedf578	Concatenates the bytes of every kira.db file under the space home
 -	contains	helpers_test.go:120	s	707efc0cc552	contains(haystack []byte, needle string) bool
--	apiChanges	helpers_test.go:123	d	8930488b35f4	apiChanges(t *testing.T, app *flowharness.App, mark int) [][]bridge.ApiDataChange; apiChanges decodes every kira:api:dat
--	hasChange	helpers_test.go:134	s	387e0852442a	hasChange(changes []bridge.ApiDataChange, c bridge.ApiDataChange) bool
--	lastRequest	helpers_test.go:143	s	9ed00b7a83af	lastRequest(srv *flowharness.HTTPServer) flowharness.Request
+decode.ipc-event.api-data-changed	apiChanges	helpers_test.go:123	F	8930488b35f4	Decodes every API data-changed event after a mark into change lists
+search.fixture.api-change	hasChange	helpers_test.go:134	F	387e0852442a	Reports whether a change list holds a given API data change
+load.http-request.last-recorded	lastRequest	helpers_test.go:143	G	9ed00b7a83af	Returns the most recent request recorded by the test HTTP server
 -	TestHistoryClear	history_test.go:14	s	786ed79375cf	TestHistoryClear(t *testing.T)
 -	TestApiLifecycle	lifecycle_test.go:16	d	ed07610f21af	TestApiLifecycle(t *testing.T); Contract api-lifecycle, read by tests/ui/api-lifecycle.spec.ts: tree menu renames, moves
 -	TestMain	main_test.go:10	s	ed7fe1b23c60	TestMain(m *testing.M)
@@ -61,7 +61,7 @@
 -	TestSavedRequestTwoWindows	twowindows_test.go:23	d	33a3aa481439	TestSavedRequestTwoWindows(t *testing.T); A second window saving from a stale read gets a conflict, and only a guard-fre
 -	TestVariablesTwoWindows	twowindows_test.go:127	d	2de70bac0c80	TestVariablesTwoWindows(t *testing.T); Two windows edit a collection's and an environment's variables at once; scopes ar
 -	variablesOf	twowindows_test.go:231	s	e42cd99f7a3f	variablesOf(t *testing.T, text string) []any
--	itemName	twowindows_test.go:246	s	a7ec96d1d8f2	itemName(t *testing.T, cs *bridge.CollectionsService, id string) string
+search.fixture.collection-item-name	itemName	twowindows_test.go:246	F	a7ec96d1d8f2	Lists the collections tree and returns an item's name by id, failing when absent
 -	TestSavedGrpcRequestTwoWindows	twowindows_test.go:263	d	7310c608db4f	TestSavedGrpcRequestTwoWindows(t *testing.T); A save from a stale read is refused after another window saved or renamed;
 -	TestApiVariablesForm	variables_form_test.go:17	d	ae5bb6acba2e	TestApiVariablesForm(t *testing.T); Contract api-variables-form, read by tests/ui/api-variables-form.spec.ts: the variab
 -	TestApiVariablesMatrix	variables_matrix_test.go:21	d	1a21e8ccb64e	TestApiVariablesMatrix(t *testing.T); Contract api-variables-matrix, read by tests/ui/studio/api-variables-matrix.spec.t

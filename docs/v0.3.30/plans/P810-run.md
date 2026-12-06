@@ -13,3 +13,4 @@ Note (Implementer A): prefilter keep share on S056 0.829, T010 0.833 (gate 0.85,
 - M001 agent a4851744b3521849d, 116,925 fresh / 215 cards = 544 per card, ingest clean, codegraph 13
 - R-T010 agent af490735855d27edc DISCARDED (wrote chunk files to scratchpad; audit: Write outside out.jsonl), 160,367 fresh counted; rerun once with explicit line
 - R-T010 rerun agent adeec2c1d57f2717a, 180,660 fresh / 272 cards = 664 per card, ingest clean, codegraph 11
+- M025 agent ac4cc8984bf1a3c70, 207,679 fresh / 371 cards = 560 per card, ingest clean, codegraph 14. Deviation: prompts from M025 on carry one extra rule line (no files other than out.jsonl) after the R-T010 discard.
