@@ -59,10 +59,10 @@ truncate.list.flows-byte-cap	trimFlows	flows.ts:425	F	206a23bca30d	Drops compose
 -	atomicUnits	manifest.ts:52	c	773f4aada9dc	-	config.ts#areaOf config.ts#areaOfDir
 -	buildManifest	manifest.ts:143	c	670a3e65bb33	-	buildSlices atomicUnits cutSlices assignStreams config.ts#areaOf config.ts#areaOfDir close
 -	main	manifest.ts:230	c	753ba7fb34d1	-	config.ts#treeFiles coverageProblems summary inventoryExists buildManifest note buildSlices atomicUnits
--	auditTranscript	mapper.ts:978	c	a9005bc4e09f	-	usage.ts#toolCalls usage.ts#touchedText usage.ts#toolUsesById
--	ingestTune	mapper.ts:1135	c	6b1560cf9410	-	applyTune capindex.ts#applyProposals
--	ingest	mapper.ts:1154	c	b50b4cabec37	-	openIngest checkCompact tuneProblems auditTranscript discard ingestRef ingestRows ingestTune
--	main	mapper.ts:1225	c	5bb6faa878cf	-	plan planFlows planClose addExtra next list sample status
+-	auditTranscript	mapper.ts:980	c	a9005bc4e09f	-	usage.ts#toolCalls usage.ts#touchedText usage.ts#toolUsesById
+-	ingestTune	mapper.ts:1144	c	6b1560cf9410	-	applyTune capindex.ts#applyProposals
+-	ingest	mapper.ts:1163	c	b50b4cabec37	-	openIngest checkCompact tuneProblems auditTranscript discard ingestRef ingestRows ingestTune
+-	main	mapper.ts:1234	c	5bb6faa878cf	-	plan planFlows planClose addExtra next list sample status
 -	next	mapper.ts:806	c	19a0ec28b8b9	-	sumFresh pickUnit projectedCost renderTune renderCardUnit lines~2 cards.ts#renderCards resolveUnitCards
 -	openIngest	mapper.ts:779	c	9e62d3b149b0	-	usage.ts#sumUsage spendLineOf usage.ts#toolUsesById
 -	planClose	mapper.ts:512	c	fe1a392f8a38	-	baseRows stale.ts#changedRanges changedIn byDesc closeFlows stale.ts#collapse

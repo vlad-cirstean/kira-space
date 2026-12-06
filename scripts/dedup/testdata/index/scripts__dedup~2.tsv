@@ -5,7 +5,7 @@
 #f manifest.spec.ts 27d087d24ac3
 #f manifest.ts ac19a5c78ca5
 #f mapper.spec.ts b804cb0079d6
-#f mapper.ts 3cb0fd490d67
+#f mapper.ts 2023dd20862e
 #f maprefresh.spec.ts bfaac9399aba
 #f maprefresh.ts 89602cd18940
 #f marginal.ts 2204ab339071
@@ -100,17 +100,17 @@ select.row.mapped-sample	sample	mapper.ts:874	F	a1261a4a183e	Prints a seeded shu
 validate.json.compact-output	checkCompact	mapper.ts:898	f	1a95d38fd815	Checks compact output lines for order, count, label vocabulary and behavior length
 -	readCards	mapper.ts:940	s	6726306a5193	readCards(unit: string): CardMeta[]
 validate.file.unit-output	check	mapper.ts:944	F	1ae55d8480a9	Validates a unit's out.jsonl against its cards and vocabulary, printing problems
-validate.log.agent-transcript	auditTranscript	mapper.ts:978	f	46b1d7bf9b25	Flags missing code-graph discovery, writes outside the output, VCS writes and answer-key reads
-convert.record.compact-to-inventory	toRecord	mapper.ts:998	F	1d429f2b0f59	Builds an inventory record from a card, compact entry and skeleton unit
-write.file.reference-records	ingestRef	mapper.ts:1015	F	accf937ff726	Turns a reference unit's compact entries into inventory records and writes its JSONL
-patch.row.ingest-labels	ingestRows	mapper.ts:1031	f	06498404fd77	Applies a unit's compact labels to current index rows, rechecking keys and hashes
-validate.json.tune-output	tuneProblems	mapper.ts:1092	F	b819e9f027ee	Checks tune output shape, duplicate or existing terms and alias targets against the vocabulary
-merge.record.vocabulary-tune	applyTune	mapper.ts:1123	F	bcbf01bbdfab	Returns the next vocabulary version with accepted terms and aliases merged
-save.config.tuned-vocabulary	ingestTune	mapper.ts:1135	F	6f5406792c80	Writes the tuned vocabulary and re-applies proposed labels at the new version
-load.record.unit-ingest	ingest	mapper.ts:1154	f	1b91b28fefc9	Audits the transcript, validates and ingests a unit's output, logging spend or discarding
-log.record.discard-unit	discard	mapper.ts:1173	F	bfad179ab666	Logs a discarded spend line, removes the output and prints the reasons
-format.status-line.mapper-progress	status	mapper.ts:1194	f	495bdea8d34d	Prints done and pending units, cards and fresh-token spend against budget
-dispatch.command-line.mapper-cli	main	mapper.ts:1225	f	6fdac7611fcf	Parses mapper flags and runs plan, next, list, check, ingest, sample, status or add
+validate.log.agent-transcript	auditTranscript	mapper.ts:980	f	46b1d7bf9b25	Flags missing code-graph discovery, writes outside the output, VCS writes and answer-key reads
+convert.record.compact-to-inventory	toRecord	mapper.ts:1007	F	1d429f2b0f59	Builds an inventory record from a card, compact entry and skeleton unit
+write.file.reference-records	ingestRef	mapper.ts:1024	F	accf937ff726	Turns a reference unit's compact entries into inventory records and writes its JSONL
+patch.row.ingest-labels	ingestRows	mapper.ts:1040	f	06498404fd77	Applies a unit's compact labels to current index rows, rechecking keys and hashes
+validate.json.tune-output	tuneProblems	mapper.ts:1101	F	b819e9f027ee	Checks tune output shape, duplicate or existing terms and alias targets against the vocabulary
+merge.record.vocabulary-tune	applyTune	mapper.ts:1132	F	bcbf01bbdfab	Returns the next vocabulary version with accepted terms and aliases merged
+save.config.tuned-vocabulary	ingestTune	mapper.ts:1144	F	6f5406792c80	Writes the tuned vocabulary and re-applies proposed labels at the new version
+load.record.unit-ingest	ingest	mapper.ts:1163	f	1b91b28fefc9	Audits the transcript, validates and ingests a unit's output, logging spend or discarding
+log.record.discard-unit	discard	mapper.ts:1182	F	bfad179ab666	Logs a discarded spend line, removes the output and prints the reasons
+format.status-line.mapper-progress	status	mapper.ts:1203	f	495bdea8d34d	Prints done and pending units, cards and fresh-token spend against budget
+dispatch.command-line.mapper-cli	main	mapper.ts:1234	f	6fdac7611fcf	Parses mapper flags and runs plan, next, list, check, ingest, sample, status or add
 -	h	maprefresh.spec.ts:6	s	11a50f40b0ad	h(c: string)
 build.fixture.unit-info	unit	maprefresh.spec.ts:7	F	0b917d087410	Builds a function unit info with a stub description and given hash
 build.fixture.index-row	row	maprefresh.spec.ts:16	F	ec4f31c66c39	Builds an index row, unlabeled for stub sources and labeled otherwise

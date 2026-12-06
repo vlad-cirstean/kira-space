@@ -971,6 +971,8 @@ const SWEEP_LEAKS = [
   'testdata/(verdicts|p808|calibration|inventory)',
   'plans/P80[78]',
   'testdata/sweep/(clusters|recall)',
+  // Matched on tool inputs only: a bare file name catches `grep --include=clusters.json`.
+  '\\b(clusters|recall)\\.json',
 ];
 
 /** Audit of an agent transcript: discovery done, nothing written outside `out`, no VCS write, no
@@ -985,13 +987,20 @@ export function auditTranscript(text: string, out: string, project: string, kind
   if (toolCalls(text, /git\s+(commit|push)/, /^Bash$/).length > 0)
     problems.push('git commit or push');
   const body = touchedText(text);
-  for (const p of [
-    ...LEAKS,
-    ...(kind === 'ref' ? REF_LEAKS : []),
-    ...(kind === 'flow' ? FLOW_LEAKS : []),
-    ...(kind === 'judge' || kind === 'refute' ? SWEEP_LEAKS : []),
-  ])
-    if (new RegExp(p).test(body)) problems.push(`leak: touched ${p}`);
+  // Sweep cards.md may quote answer-key paths in member source; only what the agent did counts.
+  const did = toolCalls(text, /./)
+    .map((c) => c.input)
+    .join('\n');
+  const leaks: [string, string][] = [
+    ...[...LEAKS, ...(kind === 'ref' ? REF_LEAKS : []), ...(kind === 'flow' ? FLOW_LEAKS : [])].map(
+      (p): [string, string] => [p, body],
+    ),
+    ...(kind === 'judge' || kind === 'refute' ? SWEEP_LEAKS : []).map((p): [string, string] => [
+      p,
+      did,
+    ]),
+  ];
+  for (const [p, hay] of leaks) if (new RegExp(p).test(hay)) problems.push(`leak: touched ${p}`);
   return problems;
 }
 
