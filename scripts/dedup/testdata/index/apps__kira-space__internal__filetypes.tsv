@@ -5,8 +5,8 @@
 -	own	filetypes.go:40	s	9c61bff41acd	own(ext, desc string) Entry
 -	ownData	filetypes.go:44	s	fdd46ddbf2b4	ownData(ext, desc string) Entry
 -	All	filetypes.go:117	s	a511283c72da	All() []Entry
--	ByGroup	filetypes.go:119	s	2db73ee735ce	ByGroup(group string) []Entry
--	Lookup	filetypes.go:130	d	5b951e15e165	Lookup(ext string) (Entry, bool); Lookup finds an entry by extension, with or without the dot, any case.
+filter.list.file-types-group	ByGroup	filetypes.go:119	F	2db73ee735ce	Returns the file-type entries belonging to one group.
+search.list.file-type-ext	Lookup	filetypes.go:130	F	5b951e15e165	Finds a file-type entry by extension, ignoring a leading dot and case.
 -	Supports	filetypes.go:140	s	000610d78f2b	Supports(path string) bool
--	UTIs	filetypes.go:146	d	929b40e9de15	UTIs(group string) []string; UTIs returns a group's distinct UTIs in first-seen order.
--	Imported	filetypes.go:164	s	66f8ff416d87	Imported() []ImportedTypes
+list.id.group-utis	UTIs	filetypes.go:146	F	929b40e9de15	Returns a group's distinct content types in first-seen order.
+group.list.imported-utis	Imported	filetypes.go:164	F	66f8ff416d87	Groups imported file-type entries by content type, collecting their extensions.

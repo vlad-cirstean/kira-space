@@ -5,22 +5,22 @@
 -	HTTP	http.go:30	d	700b23d6100b	HTTP() HTTPPolicy; HTTP returns the curl view of s.
 -	decide	http.go:32	s	2dc2f9be761f	decide(method string, u *url.URL) Decision
 -	hostTarget	http.go:36	s	3d0a1690fae8	hostTarget(method string, u *url.URL) string
--	AllowsAll	http.go:39	d	2b0af38448c6	AllowsAll() bool; AllowsAll reports whether curl has no rules and asks by default: every request and hop passes.
--	Decide	http.go:45	d	53f12e8c5983	Decide(method string, u *url.URL) (Verdict, error); Decide judges one request and returns a verdict; errors name only me
--	CheckHop	http.go:67	d	be5783f7a30a	CheckHop(method string, u, origin *url.URL, approved bool) error; CheckHop judges a redirect hop: deny refuses, allow fo
--	allowedText	http.go:93	s	00f850b8b1fa	allowedText() string
+match.config.curl-allows-all	AllowsAll	http.go:39	F	2b0af38448c6	Reports whether curl has no rules and asks on every effect, so every request and hop passes.
+guard.http-request.curl-policy	Decide	http.go:45	F	53f12e8c5983	Judges one curl request against rules, returning a verdict or an error naming only method and host.
+guard.http-request.redirect-hop	CheckHop	http.go:67	F	be5783f7a30a	Judges a redirect hop: deny refuses, allow follows, ask follows only approved same-host hops.
+format.string.curl-allow-rules	allowedText	http.go:93	F	00f850b8b1fa	Lists curl allow rules as method and host text for denial messages.
 -	ValidUnknown	rules.go:24	d	4b8e1148a891	ValidUnknown(v string) bool; ValidUnknown reports whether v is a dbMcp.execUnknown value: ask or deny.
--	Compile	rules.go:63	d	329af6ec89dc	Compile(rules []Rule, defaults map[string]execcmd.Levels) (Set, error); Compile validates rules and defaults; errors nam
--	compileRule	rules.go:86	s	ac83e084c297	compileRule(r Rule) (compiled, error)
--	checkList	rules.go:131	d	8208f687cc23	checkList(what string, got, vocab []string) (any bool, err error); checkList accepts "*" alone or 1..len(vocab) distinct
--	matches	rules.go:151	s	19a09e19d775	matches(r Request) bool
--	matchesTarget	rules.go:164	s	2ca659bdbf13	matchesTarget(r Request) bool
+validate.config.exec-rules	Compile	rules.go:63	F	329af6ec89dc	Checks rule count and per-tool defaults, compiling each rule; errors name the 1-based rule.
+validate.config.exec-rule	compileRule	rules.go:86	F	ac83e084c297	Checks one rule's action, tool, verbs, effects and targets, compiling host patterns.
+validate.list.star-vocab-subset	checkList	rules.go:131	G	8208f687cc23	Accepts a lone star or 1..n distinct members of a vocabulary, reporting whether star was given.
+match.config.rule-request	matches	rules.go:151	F	19a09e19d775	Reports whether a compiled rule matches a request's tool, verb, effect and target.
+match.url.rule-target	matchesTarget	rules.go:164	F	2ca659bdbf13	Matches a request target against a rule's host patterns or target globs.
 -	String	rules.go:188	d	213d43955c19	String() string; String renders the rule for the agent and owner, like "deny kubectl delete on kind-dev (write)".
--	globMatch	rules.go:201	d	30c3f9912ec8	globMatch(p, s string) bool; globMatch matches s against pattern p where * is any run of characters, "/" included.
--	Levels	rules.go:222	d	d413fdc2f35a	Levels(tool string) execcmd.Levels; Levels returns the default actions for tool: stored, else the entry's built-in.
--	Decide	rules.go:234	d	8aa3c045da35	Decide(r Request) Decision; Decide judges a request: a matching deny, then allow, then ask, else the default; order neve
+match.glob.star-any	globMatch	rules.go:201	G	30c3f9912ec8	Matches a string against a pattern where star is any run of characters, slash included.
+resolve.config.tool-default-levels	Levels	rules.go:222	F	d413fdc2f35a	Returns stored default actions for a tool, else the entry's built-in, else deny on all effects.
+classify.config.rule-decision	Decide	rules.go:234	F	8aa3c045da35	Decides a request: any matching deny, then allow, then ask, else the tool default; order-independent.
 -	HasRules	rules.go:264	d	1474b952290e	HasRules(tool string) bool; HasRules reports whether any rule names tool.
--	DeniesOutside	rules.go:270	d	2191786dbd2d	DeniesOutside(tool, verb, target string, targetKnown bool) (Decision, bool); DeniesOutside judges a lexically read raw c
+guard.command-line.outside-deny-rules	DeniesOutside	rules.go:270	F	2191786dbd2d	Judges a lexically read raw command as destructive, counting only matching deny rules.
 -	curlRule	rules_test.go:11	s	475c15dcfa90	curlRule(action string, hosts, methods []string) Rule
 -	kubeRule	rules_test.go:15	s	3156e6913552	kubeRule(action string, verbs, targets, effects []string) Rule
 -	curlDefaults	rules_test.go:19	s	3959ff4f8662	curlDefaults(a execcmd.Action) map[string]execcmd.Levels

@@ -26,24 +26,22 @@
 #f registry_test.go 247a39e86e17
 #f run.go 50a9feed4bef
 #f selectq.go 48254e1bf50f
-#f selectq_test.go f778ddc9c8c0
-#f table.go 34d6bf32a4f7
--	applyCap	caps.go:41	s	e42f53da3ae3	applyCap(e *Entry)
+patch.config.time-cap	applyCap	caps.go:41	F	e42f53da3ae3	Fills an entry's unset timeout and follow timeout from the per-binary time-cap table.
 -	hasTok	caps.go:52	s	6473ca1a5493	hasTok(argv []string, toks ...string) bool
 -	kubectlFollow	caps.go:56	s	78604d2d7155	kubectlFollow(argv []string) bool
 -	dockerFollow	caps.go:68	s	c353e63a6bd1	dockerFollow(argv []string) bool
 -	ghFollow	caps.go:78	s	9090c4563a05	ghFollow(argv []string) bool
 -	String	caps.go:93	d	824849aa6169	String() string; String is the cap as the agent's stop text names it: "10m0s (time cap for kubectl)".
--	CapFor	caps.go:97	d	e9452e00d388	CapFor(argv []string) Cap; CapFor returns a run's time cap: follow cap, else timeout, else DefaultTimeout, even for outs
--	CapsText	caps.go:115	d	eb5198dc3e48	CapsText() string; CapsText lists every CLI's time cap, as "curl 5m, docker 10m; follow forms 30m; other 30m".
+resolve.duration.run-time-cap	CapFor	caps.go:97	F	e9452e00d388	Picks a run's cap from the binary's follow cap or timeout, falling back to the default for unknown commands.
+format.duration.time-cap-summary	CapsText	caps.go:115	F	eb5198dc3e48	Lists every CLI's timeout in minutes plus follow-form and other caps as one summary line.
 -	capMinutes	caps.go:133	s	0e62a1973f53	capMinutes(d time.Duration) string
--	Title	classify.go:29	d	d4ae9920ff41	Title() string; Title names the plan for the owner's router line: the command's own title, or outsideTitle.
--	Classify	classify.go:37	d	0737b3356954	Classify(s Script, rc RenderCtx) (Plan, error); Classify renders each command and combines them: the plan's effect is th
--	binaryNames	classify.go:56	d	e1c8cf65db5f	binaryNames() string; binaryNames lists the binaries exec runs.
--	renderCmd	classify.go:65	s	54f12523d1fe	renderCmd(c Cmd, rc RenderCtx) (Result, error)
--	Outside	classify.go:86	d	0f56986e9e66	Outside(s Script, raw string) (Plan, error); Outside plans a command no table covers: always prompts, destructive hue, r
--	CheckDeclared	classify.go:111	d	836f3accf086	CheckDeclared(p Plan, declared Effect) error; CheckDeclared refuses a declared effect below the classified one; a higher
--	classify	classify_test.go:11	s	39e324a24215	classify(t *testing.T, src, worktree string) (Plan, error)
+format.string.plan-title	Title	classify.go:29	F	d4ae9920ff41	Returns the first command's title, or the outside title for outside or empty plans.
+classify.command-line.plan-effect	Classify	classify.go:37	F	0737b3356954	Renders every staged command and combines results into a plan whose effect is the max over stages.
+format.string.binary-names	binaryNames	classify.go:56	F	e1c8cf65db5f	Joins every registered binary name with commas.
+render.command-line.one-command	renderCmd	classify.go:65	F	54f12523d1fe	Looks up a command's binary table and renders it; unknown binaries get an escapable refusal naming supported ones.
+build.command-line.outside-plan	Outside	classify.go:86	F	0f56986e9e66	Plans an untabled command: always prompts, destructive effect, raw text, outside view and notes.
+validate.enum.declared-effect	CheckDeclared	classify.go:111	F	836f3accf086	Refuses an invalid declared effect or one ranked below the classified plan's effect.
+classify.command-line.test-parse-classify	classify	classify_test.go:11	F	39e324a24215	Test helper: parses a command line, failing the test on error, then classifies it in a worktree.
 -	TestClassifyKubectl	classify_test.go:20	s	5b862cb90e21	TestClassifyKubectl(t *testing.T)
 -	TestClassifyRefusals	classify_test.go:59	s	db0aea13e279	TestClassifyRefusals(t *testing.T)
 -	TestClassifyCurl	classify_test.go:104	s	f94c27b4a03e	TestClassifyCurl(t *testing.T)
@@ -53,61 +51,61 @@
 -	TestCheckDeclared	classify_test.go:216	s	ef4c27a1f7f7	TestCheckDeclared(t *testing.T)
 -	TestOutsideRefusesTemplates	classify_test.go:235	s	6c7e37e22f61	TestOutsideRefusesTemplates(t *testing.T)
 -	init	curl.go:36	s	ea22e868ceb2	init()
--	MethodEffect	curl.go:50	d	96827b70d8e5	MethodEffect(method string) Effect; MethodEffect is the effect of one HTTP method.
+classify.http-request.method-effect	MethodEffect	curl.go:50	F	96827b70d8e5	Maps an HTTP method to read, destructive or write effect.
 -	renderCurl	curl.go:60	s	048a7c648f50	renderCurl(argv []string, _ RenderCtx) (Result, error)
--	curlPayload	curl.go:102	d	5c51c1da5f55	curlPayload(r Renderer, p Parsed) (body string, form []Header, bodies int, err error); curlPayload reads the body flags
--	jsonBodyRequired	curl.go:136	d	c09415fe0185	jsonBodyRequired(headers []string) bool; jsonBodyRequired: a body must be JSON unless a Content-Type header names anothe
--	checkURL	curl.go:146	d	cb2b92b4fbbf	checkURL(r Renderer, raw string) (string, error); checkURL accepts an absolute http(s) URL, or one that starts with a {{
--	Detect	detect.go:32	d	4bf9d12970da	Detect(ctx context.Context, e Entry, path string) Status; Detect finds e's binary on path and reads its version under a
+parse.command-line.curl-body-flags	curlPayload	curl.go:102	F	5c51c1da5f55	Collects curl body text and form fields, refusing malformed name=value and file reads; counts body flags.
+match.http-request.json-content-type	jsonBodyRequired	curl.go:136	F	c09415fe0185	Reports a body must be JSON unless some Content-Type header names a non-JSON type.
+validate.url.curl-target	checkURL	curl.go:146	F	cb2b92b4fbbf	Accepts an absolute http(s) URL or one starting with a double-brace variable; refuses others.
+read.version.binary-detect	Detect	detect.go:32	F	4bf9d12970da	Finds a CLI's binary on the given PATH and reads its version under a minimal env, reporting status.
 -	itoa	detect.go:59	s	b18d9fe38ae1	itoa(n int) string
 -	init	docker.go:92	s	0e706dfe5056	init()
--	renderDocker	docker.go:115	s	8e407a45766a	renderDocker(argv []string, rc RenderCtx) (Result, error)
--	renderDockerCall	docker.go:137	d	7df0bb54ae78	renderDockerCall(r Renderer, sp verbSplit, argv []string, rc RenderCtx) (Result, error); renderDockerCall renders after
--	renderDockerVerb	docker.go:185	s	0f8a6a94b625	renderDockerVerb(r Renderer, key string, p Parsed, args, cmd []string, rc RenderCtx, res *Result) error
--	checkDockerResource	docker.go:220	d	ca54e0c0b500	checkDockerResource(r Renderer, key string, args []string) error; checkDockerResource checks `<volume|network|image> <ls
--	renderDockerExec	docker.go:235	s	ce0e38017ae8	renderDockerExec(r Renderer, args, cmd []string, res *Result) error
--	checkDockerNames	docker.go:246	s	ec0dd55c03d0	checkDockerNames(r Renderer, re *regexp.Regexp, names []string) error
--	checkDockerBuild	docker.go:255	s	90877344845a	checkDockerBuild(r Renderer, p Parsed, dir string, rc RenderCtx) error
--	renderDockerRun	docker.go:271	s	5c5c3e5f4a82	renderDockerRun(r Renderer, p Parsed, image string, rc RenderCtx, res *Result) error
--	checkDockerMount	docker.go:288	d	bcc5736b370a	checkDockerMount(r Renderer, spec string, rc RenderCtx) error; checkDockerMount checks one -v SRC:DST[:ro]: SRC a named
--	dockerRender	docker_test.go:11	s	a28a8e7c3629	dockerRender(t *testing.T, wt, line string) (Result, error)
+render.command-line.docker	renderDocker	docker.go:115	F	8e407a45766a	Refuses templates and docker login/logout, splits out the verb and renders the docker call.
+render.command-line.docker-verb-call	renderDockerCall	docker.go:137	F	7df0bb54ae78	Parses verb flags, splits any inner command and checks verb args once the docker verb matched.
+validate.command-line.docker-verb-args	renderDockerVerb	docker.go:185	F	0f8a6a94b625	Checks docker verb arguments by verb key: names, resources, exec, run or build context.
+validate.command-line.docker-resource	checkDockerResource	docker.go:220	F	ca54e0c0b500	Checks volume, network or image ls/inspect/history arg counts and names.
+validate.command-line.docker-exec	renderDockerExec	docker.go:235	F	ce0e38017ae8	Checks container name and that a command follows, then marks the run as prompting.
+validate.container.docker-names	checkDockerNames	docker.go:246	F	ec0dd55c03d0	Refuses the first name not matching the given pattern.
+validate.path.docker-build-context	checkDockerBuild	docker.go:255	F	90877344845a	Requires the build context to be an existing directory inside the worktree.
+validate.image.docker-run	renderDockerRun	docker.go:271	F	5c5c3e5f4a82	Checks run image reference and every volume mount, marking the run as prompting.
+validate.path.docker-volume-mount	checkDockerMount	docker.go:288	F	bcc5736b370a	Checks a -v SRC:DST[:mode] spec: mode ro or rw, source a named volume or worktree path.
+render.command-line.docker-test-line	dockerRender	docker_test.go:11	F	a28a8e7c3629	Test helper: parses one line in a worktree and renders its first command through docker.
 -	TestDockerRunKeepsCommandFlags	docker_test.go:20	s	6ffc18ccd198	TestDockerRunKeepsCommandFlags(t *testing.T)
 -	TestDockerRefusals	docker_test.go:38	s	01e6ab5e9d22	TestDockerRefusals(t *testing.T)
 -	TestDockerCredentialVerbs	docker_test.go:62	s	74f283606ee6	TestDockerCredentialVerbs(t *testing.T)
 -	TestDockerEffects	docker_test.go:72	s	cbcb677d2ff5	TestDockerEffects(t *testing.T)
--	Env	env.go:14	d	a87b2b9dfbbe	Env(path string) []string; Env is a spawned command's environment: minimal basics, PassEnv variables that are set, then
--	ProbeEnv	env.go:31	d	92a9e4e76dce	ProbeEnv() func() Env; ProbeEnv reads PATH and KUBECONFIG from the user's login shell, once per app run.
--	probeEnv	env.go:42	s	f3c511da0798	probeEnv(ctx context.Context) Env
--	camel	fields.go:34	d	22762bc61768	camel(s string) string; camel turns `dry-run` into `dryRun`.
--	fieldID	fields.go:52	d	fae2708fbc4f	fieldID(f Flag) string; fieldID is a table flag's Field override, else its camelCased long name.
--	gitFieldID	fields.go:66	s	b72f052e04de	gitFieldID(key, canon string) string
--	fieldLabel	fields.go:126	s	8c1f65f47295	fieldLabel(id string) string
--	FieldIDs	fields.go:134	d	7bf5d4b5a2a0	FieldIDs() []string; FieldIDs lists every field id any table can emit.
--	numberize	fields.go:171	s	64dc4f3a7003	numberize(parts []Token) []Token
--	newFieldBuilder	fields.go:187	s	8b3f384d73eb	newFieldBuilder(pos []string) *fieldBuilder
--	get	fields.go:192	d	1be4b46a9e1b	get(id string, rank Rank, order int, head bool) *Field; get returns the field id, creating it; the first occurrence keep
--	add	fields.go:202	s	49d857b85d9e	add(id string, rank Rank, order int, head bool, shape Shape, v FieldValue)
--	action	fields.go:217	s	21ad2c7e43e0	action(word string)
--	positional	fields.go:228	d	b9b3fd3d2453	positional(text string, kind TokenKind, head bool); positional adds the next positional to the verb's Pos field; the las
--	flag	fields.go:245	d	50fe1186dc84	flag(r Renderer, f Flag, val, key string); flag adds one table flag occurrence; val is the masked value.
--	gitFlag	fields.go:258	d	f52ebcf7a9e9	gitFlag(r Renderer, key, canon, val string, valued bool); gitFlag adds one git flag occurrence by canonical name.
--	cmd	fields.go:268	d	5356d10a89ab	cmd(word string); cmd adds one word of the command that runs inside (kubectl exec, docker run).
+build.env.command-env	Env	env.go:14	F	a87b2b9dfbbe	Builds a spawned command's env: minimal basics, set pass-through variables, then fixed assignments.
+load.env.login-shell-once	ProbeEnv	env.go:31	F	92a9e4e76dce	Returns a getter that probes PATH and KUBECONFIG from the login shell once per app run.
+read.env.login-shell	probeEnv	env.go:42	F	f3c511da0798	Reads PATH and KUBECONFIG from the login shell, falling back to process env and logging on failure.
+convert.identifier-case.kebab-to-camel	camel	fields.go:34	G	22762bc61768	Turns dash- or underscore-separated words into camelCase.
+resolve.id.flag-field	fieldID	fields.go:52	F	fae2708fbc4f	Returns a table flag's field override, else its camelCased long name.
+resolve.id.git-flag-field	gitFieldID	fields.go:66	F	b72f052e04de	Looks up a git flag's field id by verb:canon, then canon, else camelCases the canon name.
+resolve.string.field-label	fieldLabel	fields.go:126	F	8c1f65f47295	Returns a field id's display label from the label table, else the id itself.
+list.id.field-ids	FieldIDs	fields.go:134	F	7bf5d4b5a2a0	Collects every field id any CLI table, git table or fixed field can emit.
+classify.number.digit-tokens	numberize	fields.go:171	F	64dc4f3a7003	Re-kinds value and arg tokens made only of digits as number tokens.
+build.record.field-builder	newFieldBuilder	fields.go:187	F	8b3f384d73eb	Creates a field builder over the verb's positional field ids.
+build.record.field-get-create	get	fields.go:192	F	1be4b46a9e1b	Returns a field by id, creating it with rank and order on first use and keeping insertion order.
+patch.record.field-value	add	fields.go:202	F	49d857b85d9e	Appends a value to a field, setting its shape once; ignores none or empty ids.
+patch.record.action-field	action	fields.go:217	F	21ad2c7e43e0	Adds a verb word to the single action field value.
+patch.record.positional-field	positional	fields.go:228	F	b9b3fd3d2453	Adds the next positional to the verb's positional field, the last id repeating.
+patch.record.flag-field	flag	fields.go:245	F	50fe1186dc84	Adds one table flag occurrence with its masked value, note and tone to its field.
+patch.record.git-flag-field	gitFlag	fields.go:258	F	f52ebcf7a9e9	Adds one git flag occurrence by canonical name with note, rank and order.
+patch.record.inner-command-field	cmd	fields.go:268	F	5356d10a89ab	Adds one shell-quoted word of an inner command (kubectl exec, docker run) to the command field.
 -	path	fields.go:281	s	2b5b42a2be03	path(word string)
 -	redirectField	fields.go:286	d	f0bfb9db0beb	redirectField(rd Redirect) (id string, v FieldValue); redirectField is the field of one `>` or `>>`.
 -	band	fields.go:302	d	97dcec353cd4	band() Rank; band lifts error-tone scope and option fields into effect; subjects and inputs stay.
 -	cmpFields	fields.go:310	d	2f9a720e5f2f	cmpFields(x, y Field) int; cmpFields orders by band, valued before valueless, then table order.
 -	valued	fields.go:324	d	32294ca57e32	valued() bool; valued reports whether the field has a value to show; an on flag shows none.
--	fields	fields.go:329	d	b69118c385ac	fields() []Field; fields returns the fields in card order, labelled.
+sort.record.card-order-fields	fields	fields.go:329	F	b69118c385ac	Labels and bands every field, then stable-sorts them into card order.
 -	init	gh.go:112	s	701ce9794c60	init()
--	renderGh	gh.go:137	s	abd43c680570	renderGh(argv []string, rc RenderCtx) (Result, error)
--	renderGhCall	gh.go:156	d	6ccad8e460cf	renderGhCall(r Renderer, sp verbSplit, argv []string, rc RenderCtx) (Result, error); renderGhCall renders after the verb
--	ghTarget	gh.go:184	d	9de708aee11c	ghTarget(repo, host string) string; ghTarget is HOST/OWNER/REPO for a -R value; host defaults to github.com.
--	renderGhVerb	gh.go:197	s	69557aa7ce4f	renderGhVerb(r Renderer, key string, p Parsed, args []string, rc RenderCtx) error
--	ghCheckArg	gh.go:216	d	af60a0680073	ghCheckArg(r Renderer, key, word, sub, n string) error; ghCheckArg validates the single positional arg of a verb.
--	renderGhAPI	gh.go:244	d	1080bdd215dd	renderGhAPI(r Renderer, p Parsed, endpoint string, res *Result) error; renderGhAPI classifies one `gh api` call: method
--	ghAPIFields	gh.go:296	d	b39bd82f069f	ghAPIFields(r Renderer, p Parsed) ([]string, error); ghAPIFields returns the -f and -F field values after refusing file
--	ghAPIWriteGuard	gh.go:312	d	8e39f56c01f6	ghAPIWriteGuard(r Renderer, method string, inRepo bool, segs []string) error; ghAPIWriteGuard limits a non-GET api call
--	ghRender	gh_test.go:9	s	8970005e1601	ghRender(t *testing.T, line string) (Result, error)
+render.command-line.gh	renderGh	gh.go:137	F	abd43c680570	Refuses templates and gh auth/config, splits out the verb and renders the gh call.
+render.command-line.gh-verb-call	renderGhCall	gh.go:156	F	6ccad8e460cf	Parses verb flags, checks positionals, resolves repo target and renders api or verb args.
+build.url.gh-repo-target	ghTarget	gh.go:184	G	9de708aee11c	Returns HOST/OWNER/REPO for a repo value, defaulting the host when only OWNER/REPO is given.
+validate.command-line.gh-verb-args	renderGhVerb	gh.go:197	F	69557aa7ce4f	Checks a gh verb's single positional and that any body file lies in the worktree.
+validate.shell-arg.gh-positional	ghCheckArg	gh.go:216	F	af60a0680073	Checks a gh verb's positional against PR number/branch, tag or other per-verb patterns.
+classify.http-request.gh-api-call	renderGhAPI	gh.go:244	F	1080bdd215dd	Classifies a gh api call: method from -X or fields, target repo from the endpoint path, write guard.
+validate.shell-arg.gh-api-fields	ghAPIFields	gh.go:296	F	b39bd82f069f	Returns -f and -F values after refusing @file reads and endpoint placeholders.
+guard.http-request.gh-api-write	ghAPIWriteGuard	gh.go:312	F	8e39f56c01f6	Limits non-GET api calls to repository sub-resources that grant no access.
+render.command-line.gh-test-line	ghRender	gh_test.go:9	F	8970005e1601	Test helper: parses one line and renders its first command through gh.
 -	TestGhTargets	gh_test.go:18	s	2a9e2145a304	TestGhTargets(t *testing.T)
 -	TestGhAPIMethodAndRefusals	gh_test.go:35	s	ca9ebadb08f2	TestGhAPIMethodAndRefusals(t *testing.T)
 -	TestGhCredentialVerbs	gh_test.go:74	s	de9efd9631fd	TestGhCredentialVerbs(t *testing.T)
@@ -116,141 +114,141 @@
 -	record	git.go:72	s	7ce4ad50fb82	record(elem, canon string, next, attached bool)
 -	gitRefuse	git.go:79	s	4b1bda73d7a6	gitRefuse(format string, a ...any) *Refusal
 -	gitHistory	git.go:83	s	496b92e81ee7	gitHistory(what string) *Refusal
--	gf	git.go:103	d	bd1064221612	gf(bools, vals string) gitFlags; gf builds a table from "--long/-s" groups; a trailing + marks a repeatable flag.
+parse.map.git-flag-spec	gf	git.go:103	F	bd1064221612	Builds bool and valued git flag tables from --long/-s groups, a trailing plus marking repeatable.
 -	has	git.go:125	s	8a3a02a5064d	has(n string) bool
 -	hasAny	git.go:127	s	8e1873f258e5	hasAny(names ...string) bool
 -	val	git.go:129	s	0154d845f76b	val(n string) string
--	splitHint	git.go:138	d	ece9709a2692	splitHint(s string) string; splitHint spells a short cluster or attached value (`-fdx`, `-mfix`) as separate words; empt
--	parse	git.go:157	s	5956c69e26e2	parse(g *GitCmd, verb string, args []string) (gitArgs, error)
+format.shell-arg.short-cluster-hint	splitHint	git.go:138	F	ece9709a2692	Spells a git short-flag cluster or attached value as separate words; empty when not applicable.
+parse.command-line.git-verb-flags	parse	git.go:157	F	5956c69e26e2	Parses one git verb's args into flags, positionals and after-dash args, refusing unknown or repeated flags.
 -	gitReadEntries	git.go:274	d	0e44f0c0fac2	gitReadEntries() []Verb; gitReadEntries is one Verb per plain read verb, so each lists its own flags.
 -	init	git.go:322	s	191845b72203	init()
 -	GitReadVerb	git.go:336	d	b224cc2d12d0	GitReadVerb(verb string) bool; GitReadVerb reports whether verb is a plain read verb of the git table.
 -	renderGit	git.go:345	s	96de2a578f1d	renderGit(argv []string, _ RenderCtx) (Result, error)
--	ParseGit	git.go:354	d	2dc76cbc083e	ParseGit(argv []string) (GitCmd, error); ParseGit classifies one git argv (argv[0] is git).
--	gitDispatch	git.go:388	s	12c51aec6d4d	gitDispatch(g *GitCmd, rest []string) error
+parse.command-line.git-argv	ParseGit	git.go:354	F	2dc76cbc083e	Refuses templates, reads global git options, then routes the verb to its checker.
+dispatch.command-line.git-verb	gitDispatch	git.go:388	F	12c51aec6d4d	Routes a git verb to its checker, refusing credential and history-rewriting verbs.
 -	set	git.go:435	s	3c44ecd61ef9	set(op string, e Effect)
 -	gitName	git.go:439	s	242f5268a8c5	gitName(what, s string) error
 -	gitRev	git.go:446	s	55c40b2f4dc1	gitRev(s string) error
--	gitReadGeneric	git.go:453	s	d16cc802d0e5	gitReadGeneric(g *GitCmd, rest []string) error
--	gitAdd	git.go:465	s	663c3b91b6c3	gitAdd(g *GitCmd, rest []string) error
--	gitRm	git.go:478	s	1bd71b660523	gitRm(g *GitCmd, rest []string) error
--	gitMv	git.go:491	s	bad8fba427fb	gitMv(g *GitCmd, rest []string) error
--	gitRestore	git.go:504	s	1cf5baf1d4ce	gitRestore(g *GitCmd, rest []string) error
--	gitCommit	git.go:522	s	9e00da0734e1	gitCommit(g *GitCmd, rest []string) error
--	gitSwitch	git.go:542	s	91fd6272a95b	gitSwitch(g *GitCmd, rest []string) error
--	containsStr	git.go:597	s	12b9a9c32bec	containsStr(s []string, x string) bool
--	gitMerge	git.go:606	s	7bafce18794e	gitMerge(g *GitCmd, rest []string) error
--	gitPick	git.go:631	s	812d40bfab11	gitPick(g *GitCmd, rest []string) error
+validate.command-line.git-read-verb	gitReadGeneric	git.go:453	F	d16cc802d0e5	Parses a read-only git verb's flags, checking blame -L ranges, and sets read effect.
+validate.command-line.git-add	gitAdd	git.go:465	F	663c3b91b6c3	Parses git add flags, requires a path, -A or -u, and sets its effect.
+validate.command-line.git-rm	gitRm	git.go:478	F	1bd71b660523	Parses git rm flags, requires a path, and sets its effect.
+validate.command-line.git-mv	gitMv	git.go:491	F	bad8fba427fb	Parses git mv flags, requires source and destination, and sets its effect.
+validate.command-line.git-restore	gitRestore	git.go:504	F	1cf5baf1d4ce	Parses git restore flags, checks any source revision and paths, and sets its effect.
+validate.command-line.git-commit	gitCommit	git.go:522	F	9e00da0734e1	Refuses amend, fixup and squash as history rewrites, then parses commit flags and sets effect.
+validate.command-line.git-switch	gitSwitch	git.go:542	F	91fd6272a95b	Checks switch/checkout forms: branch creation names, start revisions, refusing forced history changes.
+search.list.string-member	containsStr	git.go:597	G	12b9a9c32bec	Reports whether a string slice holds a value.
+validate.command-line.git-merge	gitMerge	git.go:606	F	7bafce18794e	Parses git merge flags, handling abort/continue forms and checking revisions, and sets effect.
+validate.command-line.git-cherry-pick	gitPick	git.go:631	F	812d40bfab11	Parses cherry-pick or revert flags, handling continue/abort and checking revisions.
 -	gitBranch	git.go:657	s	e0e2f063e955	gitBranch(g *GitCmd, rest []string) error
--	gitNames	git.go:687	s	b045a7baecb5	gitNames(kind string, names []string) error
+validate.git-ref.name-list	gitNames	git.go:687	F	b045a7baecb5	Checks each name against the git name rule for its kind, stopping at the first failure.
 -	gitBranchDelete	git.go:696	s	67ffd72f32c9	gitBranchDelete(g *GitCmd, a gitArgs) error
 -	gitBranchMove	git.go:709	s	fc746fc7a929	gitBranchMove(g *GitCmd, a gitArgs) error
 -	gitBranchUpstream	git.go:725	s	009feac54232	gitBranchUpstream(g *GitCmd, a gitArgs) error
 -	gitBranchList	git.go:741	s	53d4a913b306	gitBranchList(g *GitCmd, a gitArgs) error
 -	gitBranchNew	git.go:749	s	e5d30907264e	gitBranchNew(g *GitCmd, a gitArgs) error
 -	cmpStr	git.go:768	s	481f37ead32e	cmpStr(a, b string) string
--	gitTag	git.go:775	s	6669a52bcebb	gitTag(g *GitCmd, rest []string) error
--	gitWorktree	git.go:823	s	b9183e1d077f	gitWorktree(g *GitCmd, rest []string) error
--	gitWorktreeAdd	git.go:852	s	198c570148dd	gitWorktreeAdd(g *GitCmd, rest []string) error
--	gitWorktreeRemove	git.go:884	s	212fd4de1b41	gitWorktreeRemove(g *GitCmd, rest []string) error
--	gitRemote	git.go:897	s	b01a2d8f223c	gitRemote(g *GitCmd, rest []string) error
--	gitStash	git.go:910	s	03a32ec9aa54	gitStash(g *GitCmd, rest []string) error
--	gitClean	git.go:965	s	71cd1c9d28a2	gitClean(g *GitCmd, rest []string) error
--	gitRemoteOp	git.go:981	s	91c1b7735a43	gitRemoteOp(g *GitCmd, rest []string) error
--	gitRemoteGuard	git.go:1002	d	a4ab9423ccdf	gitRemoteGuard(v string, rest []string) error; gitRemoteGuard refuses history-rewriting flags and refspecs before any pa
--	gitFetch	git.go:1021	s	1dcc400ec152	gitFetch(g *GitCmd, rest []string) error
--	gitPull	git.go:1043	s	b6208d3e43af	gitPull(g *GitCmd, rest []string) error
+validate.command-line.git-tag	gitTag	git.go:775	F	6669a52bcebb	Refuses forced tags, parses tag flags, checks names and revisions, and sets effect.
+dispatch.command-line.git-worktree-sub	gitWorktree	git.go:823	F	b9183e1d077f	Routes git worktree list, add, prune or remove to its checker.
+validate.command-line.git-worktree-add	gitWorktreeAdd	git.go:852	F	198c570148dd	Refuses forced, detached or orphan forms, then checks worktree add path, branch and revision.
+validate.command-line.git-worktree-remove	gitWorktreeRemove	git.go:884	F	212fd4de1b41	Requires exactly one path for git worktree remove and sets its effect.
+validate.command-line.git-remote	gitRemote	git.go:897	F	b01a2d8f223c	Accepts only listing or showing remotes as reads, refusing other git remote forms.
+validate.command-line.git-stash	gitStash	git.go:910	F	03a32ec9aa54	Checks git stash subcommands and their flags and stash names, setting each one's effect.
+validate.command-line.git-clean	gitClean	git.go:965	F	71cd1c9d28a2	Treats dry-run clean as read; otherwise requires force and sets destructive effect.
+dispatch.command-line.git-remote-op	gitRemoteOp	git.go:981	F	91c1b7735a43	Guards force flags, then routes fetch, pull or push to its checker.
+guard.command-line.git-force-flags	gitRemoteGuard	git.go:1002	F	a4ab9423ccdf	Refuses force flags and forced refspecs on fetch, pull and push before parsing.
+validate.command-line.git-fetch	gitFetch	git.go:1021	F	1dcc400ec152	Parses git fetch flags, allowing at most remote and refspec, checking names.
+validate.command-line.git-pull	gitPull	git.go:1043	F	b6208d3e43af	Requires --ff-only for git pull, checks remote and branch names, and sets effect.
 -	branchShort	git.go:1072	d	ab9f5f2006e5	branchShort(name string) string; branchShort drops one refs/heads/ or heads/ qualifier: git reads both as the same branc
--	gitPush	git.go:1079	s	72f018e18de0	gitPush(g *GitCmd, rest []string) error
--	grammar	git.go:1118	d	bad58165c56f	grammar() []string; grammar renders the table as optional flags: the short spelling when there is one.
--	gitVerbKeys	git.go:1144	d	ddf2193e41b7	gitVerbKeys(v Verb) []string; gitVerbKeys lists the gitVerbFlags keys one verb entry covers.
+validate.command-line.git-push	gitPush	git.go:1079	F	72f018e18de0	Requires REMOTE BRANCH[:BRANCH] or delete form for git push, checking names and target branch.
+format.command-line.git-flag-grammar	grammar	git.go:1118	F	bad58165c56f	Renders a git flag table as bracketed optional flags, preferring the short spelling.
+list.id.git-verb-keys	gitVerbKeys	git.go:1144	F	ddf2193e41b7	Lists the git flag-table keys one verb entry covers, with sub-verbs appended.
 -	TestParseGit	git_test.go:10	d	e87563929cc0	TestParseGit(t *testing.T); One table over verb, flag and refspec interplay: what is read, write, destructive or refused
--	Grammar	grammar.go:9	d	a9957f5041bc	Grammar() string; Grammar renders every renderer table as compact text, one line per binary, sorted by name.
--	GrammarLine	grammar.go:20	d	1a80bf8da53c	GrammarLine(binary string) string; GrammarLine renders one binary's table compactly, empty for an unknown binary; every
--	grammarHead	grammar.go:46	d	81cbb4ba3636	grammarHead(r Renderer) string; grammarHead is the binary name and its global flags.
+format.command-line.all-binaries-grammar	Grammar	grammar.go:9	F	a9957f5041bc	Joins every binary's compact grammar line, sorted by binary.
+format.command-line.binary-grammar	GrammarLine	grammar.go:20	F	1a80bf8da53c	Renders one binary's table as compact grammar text by effect; empty for an unknown binary.
+format.command-line.grammar-head	grammarHead	grammar.go:46	F	81cbb4ba3636	Renders binary name plus its global flags for a grammar line.
 -	verbForm	grammar.go:61	d	23336745eb80	verbForm(r Renderer, v Verb) string; verbForm is one verb's grammar with its binary's global flags: what a refusal quote
--	verbNames	grammar.go:67	d	a2376cdf2a85	verbNames(r Renderer) string; verbNames lists a binary's verbs for a refusal before a verb matched; verbless curl quotes
+format.command-line.verb-names	verbNames	grammar.go:67	F	a2376cdf2a85	Lists a binary's verbs and sub-verbs for a refusal; verbless binaries quote their grammar line.
 -	optional	grammar.go:94	d	4faf315ad566	optional(f Flag) string; optional renders an optional flag: `[-l K=V]...` when it repeats.
--	grammarVerbs	grammar.go:103	d	9ce30b479208	grammarVerbs(r Renderer, eff Effect, gitSeen map[string]bool) []string; grammarVerbs renders each verb of effect eff: re
--	grammarVerb	grammar.go:113	s	dbeeb3fbbf9f	grammarVerb(r Renderer, v Verb, gitSeen map[string]bool) string
--	grammarNeed	grammar.go:135	d	e3c17ec5dfda	grammarNeed(r Renderer, v Verb) (string, map[string]bool); grammarNeed renders a verb's required flag groups and names t
--	gitFlagText	grammar.go:155	d	0197d4451fd5	gitFlagText(v Verb, have string, seen map[string]bool) string; gitFlagText lists the flags of a verb's git tables, each
+format.command-line.verbs-by-effect	grammarVerbs	grammar.go:103	F	9ce30b479208	Renders the grammar of each verb whose effect equals the given one.
+format.command-line.verb-grammar	grammarVerb	grammar.go:113	F	dbeeb3fbbf9f	Renders one verb: names, sub-verbs, args, required groups bare and optional flags bracketed.
+format.command-line.required-flag-groups	grammarNeed	grammar.go:135	F	e3c17ec5dfda	Renders a verb's required flag groups and returns the set of flags they cover.
+format.command-line.git-verb-flags	gitFlagText	grammar.go:155	F	0197d4451fd5	Lists flags of a verb's git tables, each table once via a seen set.
 -	Error	grammar.go:174	d	52d764348f38	Error() string; Error is the agents' refusal text: grammar refusals name cause, form and next step, reductions only the
 -	init	kubectl.go:75	s	8649881aeb28	init()
--	splitRemote	kubectl.go:97	d	530d4f937772	splitRemote(args []string) (local, remote []string); splitRemote cuts the remote command after `--` (kubectl exec) off t
--	kubectlGuards	kubectl.go:107	d	e0f6a6399481	kubectlGuards(r Renderer, p Parsed, v Verb, remote []string) (ctxName string, err error); kubectlGuards checks --context
--	guessVerb	kubectl.go:124	d	c1fb26c4fc62	guessVerb(r Renderer, args []string) (Verb, bool); guessVerb finds the verb in args that failed flag parsing, to quote i
+parse.command-line.split-double-dash	splitRemote	kubectl.go:97	G	530d4f937772	Splits args at the first -- into local args and the remote command after it.
+validate.command-line.kubectl-context	kubectlGuards	kubectl.go:107	F	e0f6a6399481	Requires --context except on config verbs and checks the -- remote command against the verb.
+search.command-line.kubectl-verb-guess	guessVerb	kubectl.go:124	F	c1fb26c4fc62	Finds the verb among non-flag words of args that failed flag parsing, to quote its form.
 -	kubectlKey	kubectl.go:144	d	13110170c4b0	kubectlKey(pos []string, v Verb) string; kubectlKey is the verb as written: `rollout undo`, `get`.
 -	renderKubectl	kubectl.go:151	s	93dd304e47fc	renderKubectl(argv []string, rc RenderCtx) (Result, error)
--	renderKubectlCall	kubectl.go:170	d	fc569b762e7d	renderKubectlCall(r Renderer, p Parsed, v Verb, rest, remote, argv []string, rc RenderCtx) (Result, error); renderKubect
--	renderKubectlVerb	kubectl.go:191	d	e1ceb76d7467	renderKubectlVerb(r Renderer, p Parsed, rc RenderCtx, verb string, rest []string, res *Result) error; renderKubectlVerb
--	renderKubeGet	kubectl.go:214	s	cb8ddc12a9ed	renderKubeGet(r Renderer, p Parsed, rest []string, res *Result) error
+render.command-line.kubectl-call	renderKubectlCall	kubectl.go:170	F	fc569b762e7d	Checks verb flags and context guards, then renders verb args, target and prompt facts.
+dispatch.command-line.kubectl-verb	renderKubectlVerb	kubectl.go:191	F	e1ceb76d7467	Routes a kubectl verb to its argument checker and sets its facts and prompt.
+validate.command-line.kubectl-get	renderKubeGet	kubectl.go:214	F	cb8ddc12a9ed	Checks kind and names for get/describe, with extra handling for secret kinds.
 -	renderKubeTop	kubectl.go:230	s	03d33a8e79f6	renderKubeTop(r Renderer, rest []string) error
--	renderDelete	kubectl.go:237	s	cfb47b2d010f	renderDelete(r Renderer, p Parsed, rc RenderCtx, rest []string, res *Result) error
--	renderApply	kubectl.go:260	s	df3cf5d54e80	renderApply(r Renderer, p Parsed, rc RenderCtx, res *Result) error
--	fileArg	kubectl.go:279	d	4ef7b5331fe1	fileArg(r Renderer, path string, rc RenderCtx) (string, error); fileArg checks a -f/-k path is plain and in the worktree
--	manifestKinds	kubectl.go:294	d	97a66f04fcc8	manifestKinds(abs string) []string; manifestKinds lists a small manifest's distinct kinds in order; nil on any problem.
+validate.command-line.kubectl-delete	renderDelete	kubectl.go:237	F	cfb47b2d010f	Checks delete by manifest file or kind and names, recording manifest kinds.
+validate.command-line.kubectl-apply	renderApply	kubectl.go:260	F	df3cf5d54e80	Checks apply -f or -k path in the worktree and records the manifest's kinds.
+validate.path.kubectl-file-arg	fileArg	kubectl.go:279	F	4ef7b5331fe1	Refuses stdin, URLs or missing worktree for -f/-k and returns the path resolved inside the worktree.
+read.yaml.manifest-kinds	manifestKinds	kubectl.go:294	F	97a66f04fcc8	Reads a size-capped manifest file and lists its distinct kinds in order; nil on any problem.
 -	checkKind	kubectl.go:316	s	a3b0c2e0b0c8	checkKind(r Renderer, s string) error
 -	checkRef	kubectl.go:323	s	a261bedc91fc	checkRef(r Renderer, s string) error
--	checkNames	kubectl.go:330	s	5bc1ee6a496a	checkNames(r Renderer, names []string) error
--	checkTarget	kubectl.go:340	d	5dbdb00803cd	checkTarget(r Renderer, rest []string) error; checkTarget accepts KIND/NAME or KIND NAME.
--	contains	kubectl.go:353	s	73674300e3ed	contains(l []string, s string) bool
--	WithJSONOutput	kubectl.go:364	d	d139558953dd	WithJSONOutput(argv []string) ([]string, bool); WithJSONOutput appends -o json to a kubectl get with no output format, s
--	kubectlOutput	kubectl.go:375	d	9deb62800bab	kubectlOutput(argv []string) (format string, ok bool); kubectlOutput reads the -o format, any spelling; ok is false when
--	withOutputJSON	kubectl.go:386	d	2f76279c0544	withOutputJSON(argv []string) []string; withOutputJSON adds a final -o json (last value wins), before any `--`.
+validate.shell-arg.kubectl-names	checkNames	kubectl.go:330	F	5bc1ee6a496a	Refuses the first resource name not matching the name pattern.
+validate.shell-arg.kubectl-kind-name	checkTarget	kubectl.go:340	F	5dbdb00803cd	Accepts KIND/NAME as one arg or KIND followed by names.
+search.list.string-member	contains	kubectl.go:353	G	73674300e3ed	Reports whether a string slice holds a value.
+patch.command-line.kubectl-json-output	WithJSONOutput	kubectl.go:364	F	d139558953dd	Adds -o json to a kubectl get with no output format so select receives parsed JSON.
+parse.command-line.kubectl-output-flag	kubectlOutput	kubectl.go:375	F	9deb62800bab	Reads the -o format from kubectl argv in any spelling; ok false when flags fail to parse.
+patch.command-line.append-output-json	withOutputJSON	kubectl.go:386	G	2f76279c0544	Inserts a final -o json before any -- so the last value wins.
 -	secretKinds	kubectl.go:400	d	75e68a2f7ac9	secretKinds(arg string) bool; secretKinds reports whether a get/describe kind argument names Secrets in any spelling.
--	SecretOutput	kubectl.go:413	d	c93b8e79cc2d	SecretOutput(argv []string, force bool) ([]string, bool); SecretOutput rewrites a Secrets get to -o json for redaction;
--	replaceOutput	kubectl.go:427	d	3f63517fac6d	replaceOutput(argv []string, format string) []string; replaceOutput sets the -o flag's value in place, in whichever spel
+patch.command-line.secret-json-output	SecretOutput	kubectl.go:413	F	c93b8e79cc2d	Rewrites a Secrets get to JSON output for redaction; unparsable argv fails closed as JSON.
+patch.command-line.output-flag-value	replaceOutput	kubectl.go:427	G	3f63517fac6d	Copies argv and replaces the -o/--output value in whichever spelling it holds, stopping at --.
 -	rx	notes.go:10	s	b97d92d2e423	rx(s string) *regexp.Regexp
--	gitRank	notes.go:105	d	f31d1a78bb41	gitRank(key, canon string) Rank; gitRank is the band of a git flag: the `verb:canon` entry, else the canon's.
+resolve.enum.git-flag-rank	gitRank	notes.go:105	F	f31d1a78bb41	Returns a git flag's band from its verb:canon entry, else the canon entry.
 -	gitOrder	notes.go:113	d	224ac43f69d6	gitOrder(key, canon string) int; gitOrder is the flag's position in its verb's table: the order inside a band.
--	OutsideView	outside.go:11	d	ce33938a407e	OutsideView(c Cmd) View; OutsideView formats an outside-subset command from argv alone; Raw is the shell-quoted argv.
+render.command-line.outside-view	OutsideView	outside.go:11	F	ce33938a407e	Builds tokens and raw text for an untabled command from argv alone, with redirects.
 -	outsideBool	outside.go:58	d	5911a914fa6a	outsideBool(r Renderer, registered bool, name string) bool; outsideBool reports whether the binary's table knows the fla
 -	outsideVerb	outside.go:66	s	248a088b1d37	outsideVerb(r Renderer, word string) bool
 -	outsideSub	outside.go:70	s	54e9b55886be	outsideSub(r Renderer, verb, next string) bool
 -	outsideShortOverride	outside.go:89	d	075ea39bcf78	outsideShortOverride(bin, e string) bool; outsideShortOverride reports an attached-value short override: kubectl -sURL,
 -	outsideKnownFlag	outside.go:94	d	ba22e9c11bb9	outsideKnownFlag(r Renderer, registered bool, name string) bool; outsideKnownFlag reports whether the binary's table spe
--	OutsideProbe	outside.go:100	d	ab507ef6e715	OutsideProbe(argv []string) (verb, target string, known bool); OutsideProbe reads the verb and target lexically; known i
+parse.command-line.outside-verb-target	OutsideProbe	outside.go:100	F	ab507ef6e715	Lexically reads verb and target of a raw command; known false when unsure so callers fail closed.
 -	norm	outside.go:148	d	cc524e227ee8	norm(t string) string; norm is a target in the form the rules name: gh targets are HOST/OWNER/REPO.
--	flag	outside.go:156	d	3a284ef0d77e	flag(e string); flag reads one dash word.
--	OutsideNotes	outside.go:184	d	8eaafd386983	OutsideNotes(argv []string) []Note; OutsideNotes finds consequence notes on an unclassified command by lexical flag matc
--	noteHits	outside.go:210	d	3149fe163f54	noteHits(r Renderer, n FlagNote, argv []string) (arg string, ok bool); noteHits reports whether argv spells the note's f
--	verbPresent	outside.go:242	d	ca8226c454d7	verbPresent(keys []string, argv []string) bool; verbPresent reports whether argv has every word of some verb key (no key
+parse.shell-arg.outside-dash-word	flag	outside.go:156	F	3a284ef0d77e	Reads one dash word of a raw command, tracking whether it expects a value or names the target.
+search.command-line.outside-flag-notes	OutsideNotes	outside.go:184	F	8eaafd386983	Finds consequence notes on an unclassified command by lexical flag match, deduped by flag.
+match.command-line.note-flag	noteHits	outside.go:210	F	3149fe163f54	Reports whether argv spells a note's flag in short or long form, with a matching value when required.
+match.command-line.verb-key-words	verbPresent	outside.go:242	G	ca8226c454d7	Reports whether argv contains every word of some key; true when no keys are given.
 -	TestOutsideProbe	outside_test.go:7	d	93fa264ef4e9	TestOutsideProbe(t *testing.T); OutsideProbe feeds a raw command's deny rules: a wrong read must fail closed, never name
 -	reduce	parse.go:25	s	74683216b533	reduce(code, format string, a ...any) *Refusal
--	Parse	parse.go:55	d	497ae893f1b4	Parse(src, worktree string) (Script, error); Parse reduces src to a Script.
--	stmt	parse.go:80	s	8e325f676ecf	stmt(s *syntax.Stmt) (Cmd, error)
--	call	parse.go:108	s	7a93a377c184	call(c *syntax.CallExpr, redirs []*syntax.Redirect) (Cmd, error)
--	redirect	parse.go:139	s	fb852c7f9295	redirect(r *syntax.Redirect) (Redirect, error)
--	inGitDir	parse.go:171	d	bac59799b119	inGitDir(worktree, abs string) bool; inGitDir says abs has a .git component, where writes escape the sandbox.
--	InsideWorktree	parse.go:185	d	14a46a34d81a	InsideWorktree(worktree, p string) (string, error); InsideWorktree resolves p inside worktree to a symlink-resolved abso
--	resolveExisting	parse.go:207	d	7c1592be6ae7	resolveExisting(p string) string; resolveExisting resolves symlinks of the longest existing prefix of p and re-appends t
--	word	parse.go:227	d	bd6bd64b50de	word(w *syntax.Word) (string, error); word reduces one shell word to its literal text; any expansion is refused.
--	expansionRefusal	parse.go:260	s	fdf3b6e7acae	expansionRefusal(p syntax.WordPart) *Refusal
--	unquotedLit	parse.go:278	d	a7de31370305	unquotedLit(v string, first bool) (string, error); unquotedLit unescapes a bare literal; globs, tilde and brace lists ar
--	dblLit	parse.go:310	d	ff3cf3bf8289	dblLit(v string) string; dblLit unescapes a double-quoted literal: backslash only escapes $ ` " \ and newline.
+parse.command-line.posix-script	Parse	parse.go:55	F	497ae893f1b4	Parses POSIX shell source and reduces its statements to a staged script, refusing syntax errors and empties.
+parse.command-line.shell-statement	stmt	parse.go:80	F	8e325f676ecf	Reduces one shell statement to a command, refusing background, coproc, negation and compounds.
+parse.command-line.shell-call	call	parse.go:108	F	7a93a377c184	Reduces a call expression and its redirects to argv, refusing assignments and empty calls.
+parse.command-line.shell-redirect	redirect	parse.go:139	F	fb852c7f9295	Reduces a redirect to op and worktree path, refusing unsupported ops and .git targets.
+match.path.git-dir-component	inGitDir	parse.go:171	G	bac59799b119	Reports whether a path below the resolved root has a .git component; true on resolve errors.
+resolve.path.inside-root	InsideWorktree	parse.go:185	G	14a46a34d81a	Resolves a path to a symlink-resolved absolute path inside a root, erroring when it escapes or root is empty.
+resolve.path.existing-prefix-symlinks	resolveExisting	parse.go:207	G	7c1592be6ae7	Resolves symlinks of the longest existing prefix of a path and re-appends the missing tail.
+parse.shell-arg.literal-word	word	parse.go:227	F	bd6bd64b50de	Reduces one shell word to literal text from plain and quoted parts, refusing any expansion.
+map-error.shell-arg.expansion-refusal	expansionRefusal	parse.go:260	F	fdf3b6e7acae	Maps a shell expansion part (command, process, arithmetic, parameter) to its refusal.
+parse.shell-arg.unquoted-literal	unquotedLit	parse.go:278	F	a7de31370305	Unescapes a bare literal, refusing tilde, glob and brace characters.
+decode.shell-arg.double-quoted	dblLit	parse.go:310	G	ff3cf3bf8289	Unescapes a double-quoted literal where backslash escapes only dollar, backtick, quote, backslash, newline.
 -	TestParseRefusals	parse_test.go:11	s	e911c5f4b5f2	TestParseRefusals(t *testing.T)
 -	TestParseAccepts	parse_test.go:68	s	6dc8a12acdc2	TestParseAccepts(t *testing.T)
 -	TestParseRedirects	parse_test.go:102	s	de03aac8678d	TestParseRedirects(t *testing.T)
 -	Record	record.go:24	s	a432e0f2277a	Record(ctx context.Context, note OpNote, fn func(context.Context) error) error
--	RedactSecrets	redact.go:16	d	aca0a74706bf	RedactSecrets(body string) (string, error); RedactSecrets blanks Secret values (data, stringData, last-applied annotatio
+filter.secret.kubectl-secret-json	RedactSecrets	redact.go:16	G	aca0a74706bf	Blanks Secret data, stringData and last-applied annotation in kubectl JSON; non-JSON or multi-doc errors.
 -	redactNode	redact.go:38	d	2a0f5ce8b4d8	redactNode(n any, top bool); redactNode walks every object; top marks the root and a root List's items, Secrets by comma
 -	redactSecretObject	redact.go:54	s	4e1c66352fd6	redactSecretObject(o map[string]any)
 -	TestRedactSecrets	redact_test.go:9	s	41baa37ea122	TestRedactSecrets(t *testing.T)
 -	TestSecretOutput	redact_test.go:47	s	4b8b1c3f879f	TestSecretOutput(t *testing.T)
 -	Valid	registry.go:23	d	c7f958f25632	Valid() bool; Valid reports whether a is allow, ask or deny.
--	For	registry.go:36	d	eced9d0315e2	For(e Effect) Action; For returns the action for effect e; an unknown effect denies.
--	For	registry.go:56	d	9dc7c2fccf9b	For(e Effect) bool; For returns the setting for effect e; an unknown effect reviews.
+resolve.enum.effect-action	For	registry.go:36	F	eced9d0315e2	Returns the configured action for an effect; unknown effects deny.
+resolve.enum.effect-review	For	registry.go:56	F	9dc7c2fccf9b	Returns the review setting for an effect; unknown effects review.
 -	Valid	registry.go:69	d	54e9e0febfcf	Valid() bool; Valid reports whether all three actions are set to a known value.
--	RuleVerbs	registry.go:105	d	0a1b01f63707	RuleVerbs() []string; RuleVerbs is the verb vocabulary rules for this CLI name.
--	Effects	registry.go:121	d	f0ad1e72584e	Effects() []Effect; Effects lists this CLI's possible effects in rank order: its verb table's, or all three for curl.
--	Register	registry.go:140	d	3a2841439637	Register(e Entry); Register adds a CLI from its binary file's init; a duplicate binary panics.
--	Lookup	registry.go:151	d	c7dfa3192002	Lookup(binary string) (Entry, bool); Lookup returns the entry for binary.
--	Entries	registry.go:159	d	7fbe4a9b518c	Entries() []Entry; Entries returns every entry sorted by binary.
+list.id.rule-verbs	RuleVerbs	registry.go:105	F	0a1b01f63707	Returns an entry's rule verb list, else the distinct verb names from its renderer table.
+list.enum.cli-effects	Effects	registry.go:121	F	f0ad1e72584e	Lists a CLI's possible effects in rank order from its verbs, or all three when verbless.
+register.record.cli-entry	Register	registry.go:140	F	3a2841439637	Adds a CLI entry under a lock, applying its time cap; a duplicate binary panics.
+resolve.record.cli-entry	Lookup	registry.go:151	F	c7dfa3192002	Returns the registered entry for a binary under a read lock.
+list.record.cli-entries-sorted	Entries	registry.go:159	F	7fbe4a9b518c	Returns every registered entry sorted by binary name under a read lock.
 -	TestRegistryComplete	registry_test.go:19	s	d36d4f06a2d2	TestRegistryComplete(t *testing.T)
 -	TestEveryRendererRegistered	registry_test.go:67	d	fb248904dd88	TestEveryRendererRegistered(t *testing.T); A renderer table without a registry entry must fail: every package-level Rend
--	rendererBinary	registry_test.go:111	s	91950caec779	rendererBinary(lit *ast.CompositeLit) string
--	verbKeys	registry_test.go:128	d	4a466aab2303	verbKeys(r Renderer) map[string]bool; verbKeys lists the verb keys ("run", "pr merge") of a renderer.
+search.string.ast-binary-field	rendererBinary	registry_test.go:111	F	91950caec779	Test helper: reads the Binary string field of a Go composite literal AST node.
+list.id.renderer-verb-keys	verbKeys	registry_test.go:128	F	4a466aab2303	Test helper: collects verb and verb-plus-sub keys of a renderer as a set.
 -	TestNotesNameFlags	registry_test.go:143	s	76ea81bf3aa9	TestNotesNameFlags(t *testing.T)
 -	TestNeedGroupsAllowed	registry_test.go:184	d	d4b9ca0651fc	TestNeedGroupsAllowed(t *testing.T); Need groups name flags the verb allows.
 -	TestFieldLabels	registry_test.go:199	d	8c2b73ff2577	TestFieldLabels(t *testing.T); Every emitted field id has a label and a rank, and every label names an emittable id.
@@ -258,45 +256,12 @@
 -	TestRefusalQuotesVerbForm	registry_test.go:260	d	9e1fc8b85172	TestRefusalQuotesVerbForm(t *testing.T); A refusal that knows its verb quotes that verb's grammar part, a piece of the b
 -	TestGrammarBudget	registry_test.go:279	s	cc37f18141c7	TestGrammarBudget(t *testing.T)
 -	TestNotesHaveField	registry_test.go:287	d	f81a4ad952ce	TestNotesHaveField(t *testing.T); A note rides the field its flag fills; a flag with no field would drop the note.
--	MinimalEnv	run.go:31	d	1daee28c5804	MinimalEnv(path, kubeconfig string) []string; MinimalEnv is a spawned command's environment: PATH, kubeconfig list if se
--	LookPath	run.go:45	d	7b455ab9811f	LookPath(name, path string) (string, error); LookPath finds name on path without consulting the process PATH.
--	Run	run.go:62	d	eb48c9809685	Run(ctx context.Context, c Cmd, bin, dir string, env []string) (Output, error); Run spawns one command with no shell; a
--	CheckRedirect	run.go:84	d	b0911bf9169e	CheckRedirect(c Cmd, res Output) error; CheckRedirect says whether res can fill the redirect target before writing; a tr
--	ApplyRedirect	run.go:92	d	1a1d02273753	ApplyRedirect(c Cmd, res Output) (Output, error); ApplyRedirect writes stdout to the command's `>` or `>>` target; Stdou
--	writeRedirect	run.go:108	d	181ed3262350	writeRedirect(r Redirect, data string) error; writeRedirect replaces (`>`) or extends (`>>`) the redirect target with da
--	CompileSelect	selectq.go:32	d	a482a7a6c604	CompileSelect(expr string) (*gojq.Code, error); CompileSelect compiles jq with no environment, module or input access, s
--	checkMul	selectq.go:55	d	0b1fec30b385	checkMul(v reflect.Value) error; checkMul refuses `*` and `*=` unless one operand is a small number literal; object merg
+build.env.minimal-spawn	MinimalEnv	run.go:31	F	1daee28c5804	Builds a spawn env of PATH, optional KUBECONFIG and non-credential basics only.
+search.file.executable-on-path	LookPath	run.go:45	G	7b455ab9811f	Finds a bare command name on a given PATH list without consulting the process PATH.
+spawn.process.no-shell-tail	Run	run.go:62	F	eb48c9809685	Runs one command without a shell, keeping output tail and truncation; non-zero exit or ctx end keep output.
+validate.file.redirect-truncated	CheckRedirect	run.go:84	F	b0911bf9169e	Refuses writing a redirect target when the captured output was truncated.
+write.file.redirect-stdout	ApplyRedirect	run.go:92	F	1a1d02273753	Writes stdout to the command's redirect target after the truncation check, emptying Stdout on success.
+write.file.redirect-append-replace	writeRedirect	run.go:108	F	181ed3262350	Replaces or appends to the redirect target file with data.
+parse.query.jq-sandboxed	CompileSelect	selectq.go:32	F	a482a7a6c604	Compiles a size-capped jq expression with no env, module or input access, refusing unsafe multiply.
+validate.query.jq-multiply	checkMul	selectq.go:55	F	0b1fec30b385	Walks a jq AST refusing * and *= unless one side is a small number literal.
 -	smallFactor	selectq.go:83	s	60ecb3545644	smallFactor(q *gojq.Query) bool
--	heapObjects	selectq.go:93	s	93ccb1948496	heapObjects() uint64
--	heapOver	selectq.go:102	s	eb7bd41f5c9c	heapOver(base, limit uint64) bool
--	watchHeap	selectq.go:109	d	5e0ca1a4a696	watchHeap(ctx context.Context, cancel context.CancelCauseFunc, base, limit uint64); watchHeap cancels a run growing the
--	spend	selectq.go:127	d	3f18a4c6c7aa	spend(v any, left *int) bool; spend subtracts a lower bound of v's JSON size from left, reporting whether budget remains
--	RunValues	selectq.go:153	d	0e34cb07bb15	RunValues(ctx context.Context, code *gojq.Code, input any) ([]any, error); RunValues returns every output of code on inp
--	runValues	selectq.go:161	s	b22fa467f456	runValues(ctx context.Context, code *gojq.Code, input any, heapMax uint64) ([]any, error)
--	RunSelect	selectq.go:212	d	434129afa903	RunSelect(ctx context.Context, code *gojq.Code, input any) (any, error); RunSelect runs code on input: one output as is,
--	RunKeep	selectq.go:226	d	a0b362a4dc74	RunKeep(ctx context.Context, code *gojq.Code, input any) (json.RawMessage, error); RunKeep returns code's single value a
--	SelectInput	selectq.go:245	d	51c192bf95d1	SelectInput(body string) (input any, mode string); SelectInput parses a JSON object or array body ("json"), else passes
--	Select	selectq.go:270	d	f6908780494c	Select(ctx context.Context, code *gojq.Code, body string, truncated bool) (SelectResult, error); Select runs a filter on
--	SelectParsed	selectq.go:276	d	02fe9afdd5fa	SelectParsed(ctx context.Context, code *gojq.Code, input any, mode string, bodyLen int, truncated bool) (SelectResult, e
--	parseJSONBody	selectq.go:293	s	eb432e817902	parseJSONBody(body string) (any, bool)
--	textShapeError	selectq.go:312	s	6822d6b5703e	textShapeError(err error) bool
--	sizeText	selectq.go:319	s	f39de22d4486	sizeText(n int) string
--	TestSelectRestrictions	selectq_test.go:10	s	3038cbee80b9	TestSelectRestrictions(t *testing.T)
--	TestSelectHeapLimit	selectq_test.go:62	d	6f1e6367a1fb	TestSelectHeapLimit(t *testing.T); A low limit is passed within milliseconds, so the 2 s timeout cannot win under load.
--	rank	table.go:20	s	89ebc521a5ba	rank() int
--	Valid	table.go:33	d	196adb053f56	Valid() bool; Valid reports whether e is one of the three effects.
--	MaxEffect	table.go:36	d	fa695216a1cd	MaxEffect(a, b Effect) Effect; MaxEffect returns the higher of a and b.
--	RuleTarget	table.go:80	d	67fba04f52b8	RuleTarget() string; RuleTarget is what exec rules match: the context, else the repository.
--	index	table.go:111	s	e8031d3733f9	index() int
--	isBool	table.go:161	s	711cf4bcedbf	isBool() bool
--	name	table.go:163	s	bb350dce5db8	name() string
--	display	table.go:170	s	7a1b65e446f8	display() string
--	flag	table.go:218	s	69edad9c1acc	flag(long string) (Flag, bool)
--	Get	table.go:239	d	c728b986081c	Get(long string) (string, bool); Get returns the last value of flag long.
--	Has	table.go:249	d	c114eb1a2fa9	Has(long string) bool; Has reports whether flag long appeared.
--	All	table.go:252	d	8b56a669e691	All(long string) []string; All returns every value of flag long in order.
--	parseFlags	table.go:262	s	8c30f6d8bb30	parseFlags(args []string) (Parsed, error)
--	saw	table.go:276	d	3c74911c3396	saw(args []string, at, valAt int, f Flag, val string); saw reports an accepted flag to onFlag: at is the flag arg, valAt
--	add	table.go:283	d	f56419b70d9a	add(f Flag, v string) error; add records one flag value after checking its enum, pattern and repeat rule.
--	long	table.go:300	d	41702e997810	long(args []string, i int) (int, error); long handles `--name` or `--name=value` at args[i], returning the last index us
--	short	table.go:328	d	fa53b3fae2ac	short(args []string, i int) (int, error); short handles one short flag `-n` at args[i] and returns the last index used.

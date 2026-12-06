@@ -44,3 +44,6 @@
 {"key":"apps/kira-space/internal/ade/dbmcp.go#joinRelease~1","label":"merge.list.release-funcs","proposed":"merge.+callback.release-funcs"}
 {"key":"apps/kira-space/internal/bridge/adetask.go#ArchiveTask~1","label":"close.record.task-archive","proposed":"+archive.record.task"}
 {"key":"apps/kira-space/internal/bridge/collections.go#Import~1","label":"load.file.collection-import","proposed":"+import.file.collection"}
+{"key":"apps/kira-space/internal/execcmd/selectq.go#runValues~1","label":"guard.query.jq-run-limits","proposed":"+run.query.jq-limits"}
+{"key":"apps/kira-space/internal/execcmd/selectq.go#RunSelect~1","label":"convert.query.output-shape","proposed":"+run.query.output-shape"}
+{"key":"apps/kira-space/internal/execcmd/selectq.go#RunKeep~1","label":"validate.query.single-value","proposed":"+run.query.single-value"}

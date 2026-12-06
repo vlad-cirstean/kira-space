@@ -1,58 +1,93 @@
 # dir apps/kira-space/internal/execcmd
+#f selectq.go 48254e1bf50f
+#f selectq_test.go f778ddc9c8c0
 #f table.go 34d6bf32a4f7
 #f view.go 0c3a021385b6
 #f view_test.go bac92106bcb0
--	splitHint	table.go:358	d	8c84583c2422	splitHint(cluster string) string; splitHint spells a cluster such as `Aoyaml` as separate words; empty when a letter is
--	parseUntil	table.go:379	d	627daad8b7da	parseUntil(args []string, n int) (Parsed, []string, error); parseUntil is parseFlags stopping after the n-th positional,
--	deny	table.go:410	s	6ed86bb4b096	deny(format string, a ...any) *Refusal
+measure.metric.heap-object-bytes	heapObjects	selectq.go:93	G	93ccb1948496	Reads current heap object bytes from runtime metrics; zero when unavailable.
+-	heapOver	selectq.go:102	s	eb7bd41f5c9c	heapOver(base, limit uint64) bool
+watch.metric.heap-growth-cancel	watchHeap	selectq.go:109	G	5e0ca1a4a696	Ticks every 10 ms and cancels the context with a cause once heap grows past the limit above base.
+measure.json.size-budget	spend	selectq.go:127	G	3f18a4c6c7aa	Subtracts a lower bound of a value's JSON size from a budget, reporting whether budget remains.
+-	RunValues	selectq.go:153	d	0e34cb07bb15	RunValues(ctx context.Context, code *gojq.Code, input any) ([]any, error); RunValues returns every output of code on inp
+guard.query.jq-run-limits	runValues	selectq.go:161	F	b22fa467f456	Runs a jq program one at a time under timeout, heap watchdog and output-size cap, collecting outputs.
+convert.query.output-shape	RunSelect	selectq.go:212	F	434129afa903	Runs a filter and returns one output as is, several as an array, none as null.
+validate.query.single-value	RunKeep	selectq.go:226	F	a0b362a4dc74	Runs a filter and returns its single value as JSON; none, several, null or empty string error.
+decode.json.body-or-text	SelectInput	selectq.go:245	G	51c192bf95d1	Parses a body as a JSON object or array, else passes it as one string, with the mode.
+filter.json.jq-body	Select	selectq.go:270	F	f6908780494c	Decodes body as JSON or text and runs a filter on it, recording truncation.
+filter.json.jq-parsed-body	SelectParsed	selectq.go:276	F	02fe9afdd5fa	Runs a filter on a decoded body, adding a text hint on shape errors and a size and truncation note.
+decode.json.object-or-array	parseJSONBody	selectq.go:293	G	eb432e817902	Decodes trimmed text as one JSON object or array with number preservation; false otherwise.
+-	textShapeError	selectq.go:312	s	6822d6b5703e	textShapeError(err error) bool
+-	sizeText	selectq.go:319	s	f39de22d4486	sizeText(n int) string
+-	TestSelectRestrictions	selectq_test.go:10	s	3038cbee80b9	TestSelectRestrictions(t *testing.T)
+-	TestSelectHeapLimit	selectq_test.go:62	d	6f1e6367a1fb	TestSelectHeapLimit(t *testing.T); A low limit is passed within milliseconds, so the 2 s timeout cannot win under load.
+convert.enum.effect-rank	rank	table.go:20	F	89ebc521a5ba	Maps an effect to its numeric rank for ordering.
+-	Valid	table.go:33	d	196adb053f56	Valid() bool; Valid reports whether e is one of the three effects.
+-	MaxEffect	table.go:36	d	fa695216a1cd	MaxEffect(a, b Effect) Effect; MaxEffect returns the higher of a and b.
+resolve.string.rule-target	RuleTarget	table.go:80	F	67fba04f52b8	Returns the kube context, else the repository, as what exec rules match.
+-	index	table.go:111	s	e8031d3733f9	index() int
+-	isBool	table.go:161	s	711cf4bcedbf	isBool() bool
+format.shell-arg.flag-name	name	table.go:163	F	bb350dce5db8	Spells a flag as -short when it has one, else --long.
+format.shell-arg.flag-display	display	table.go:170	F	7a1b65e446f8	Spells a flag for grammar text with its enum choices or value placeholder.
+search.list.flag-by-long	flag	table.go:218	F	69edad9c1acc	Finds a renderer flag by long name.
+search.list.flag-last-value	Get	table.go:239	F	c728b986081c	Returns the last parsed value given for a long flag.
+-	Has	table.go:249	d	c114eb1a2fa9	Has(long string) bool; Has reports whether flag long appeared.
+filter.list.flag-values	All	table.go:252	F	8b56a669e691	Returns every parsed value of a long flag in order.
+parse.command-line.all-flags	parseFlags	table.go:262	F	8c30f6d8bb30	Parses every arg against the renderer's flag table.
+-	saw	table.go:276	d	3c74911c3396	saw(args []string, at, valAt int, f Flag, val string); saw reports an accepted flag to onFlag: at is the flag arg, valAt
+validate.shell-arg.flag-value	add	table.go:283	F	f56419b70d9a	Checks a flag value against enum, pattern and repeat rules, then records it.
+parse.shell-arg.long-flag	long	table.go:300	F	41702e997810	Handles --name or --name=value at an index, taking a separate value when needed; returns last index.
+parse.shell-arg.short-flag	short	table.go:328	F	fa53b3fae2ac	Handles one short flag at an index, refusing clusters with a split hint; returns last index.
+format.shell-arg.short-cluster-hint	splitHint	table.go:358	F	8c84583c2422	Spells a short-flag cluster as separate words; empty when a letter is unknown.
+parse.command-line.flags-until-positional	parseUntil	table.go:379	F	627daad8b7da	Parses flags until the n-th positional and returns the rest verbatim, refusing unknown flags.
+build.error.grammar-refusal	deny	table.go:410	F	6ed86bb4b096	Builds an escapable grammar refusal for the renderer's binary with a formatted message.
 -	denyVerb	table.go:415	d	81398bf4e104	denyVerb(v Verb, format string, a ...any) *Refusal; denyVerb is deny quoting the verb's grammar.
--	withForm	table.go:422	d	f4439dd900c5	withForm(v Verb, err error) error; withForm adds v's grammar to an escapable refusal that quotes none yet.
--	withFlags	table.go:430	s	9af5df656241	withFlags(longs ...string) Renderer
--	forVerb	table.go:442	d	948139b40a79	forVerb(v Verb) Renderer; forVerb limits r to the flags v allows, since a short letter may differ per verb.
--	lookup	table.go:447	d	63a8d63ff152	lookup(word, sub string) (Verb, bool); lookup finds the verb for a first word and, for grouped verbs, a second; no argum
+patch.error.refusal-form	withForm	table.go:422	F	f4439dd900c5	Attaches a verb's grammar form to an escapable refusal that quotes none yet.
+filter.list.renderer-flags	withFlags	table.go:430	F	9af5df656241	Returns a renderer copy holding only flags whose long names are listed.
+filter.list.verb-flags	forVerb	table.go:442	F	948139b40a79	Limits a renderer to global flags plus those the verb allows.
+search.list.verb-by-word	lookup	table.go:447	F	63a8d63ff152	Finds the verb whose names include the first word and, for grouped verbs, whose subs include the second.
 -	hasSubs	table.go:456	s	c5d0c32dffdc	hasSubs(word string) bool
--	split	table.go:469	d	d6ff3be80ff3	split(args []string, pre func(word, sub string) error) (verbSplit, error); split finds the verb at the head of args; pre
--	finish	table.go:506	d	4f353a4b080d	finish(sp verbSplit, p Parsed) (Parsed, []string, error); finish merges global flags into p, checks positionals against
--	worktreePath	table.go:527	d	92726251a356	worktreePath(r Renderer, what, path string, rc RenderCtx) (string, error); worktreePath checks a path argument is plain
--	noTemplates	table.go:542	d	1b61eb934aee	noTemplates(r Renderer, argv []string) error; noTemplates refuses a token holding `{{`: variables resolve only in curl.
--	credential	table.go:552	d	4a2d6c4d70ac	credential(binary, what string) *Refusal; credential is the non-escapable refusal for a command that touches a CLI's own
--	checkFlags	table.go:558	d	229923b51828	checkFlags(p Parsed, v Verb, key string) error; checkFlags refuses flags the verb does not allow and enforces its Need g
--	match	table.go:587	d	e252dcea5cb4	match(pos []string) (Verb, []string, error); match finds the verb for the positionals and returns the positionals after
--	ShellQuote	view.go:69	d	b4a40f01d30d	ShellQuote(s string) string; ShellQuote quotes s for a POSIX shell: left as is when plain, else in single quotes.
--	ViewOf	view.go:77	d	58fec63bfb4d	ViewOf(res Result) (View, bool); ViewOf builds the command view from argv then redirects; ok is false when the walk refu
--	withRedirects	view.go:98	s	9620debe383e	withRedirects(v View, rds []Redirect) View
--	Title	view.go:116	d	20a77f38638e	Title() string; Title is the command's one-line name: curl `METHOD host`, else binary, action and head positionals.
--	partsText	view.go:137	d	8e42c01e07cc	partsText(parts []Token) string; partsText joins parts, spacing before each part that does not Join.
--	elem	view.go:170	d	e32ac68a75a1	elem(masked string, parts []Token, role elemRole); elem adds the tokens of one argv element; masked is its text, parts i
--	markWraps	view.go:195	d	eed41aeb5b05	markWraps() (flagLine bool); markWraps sets Token.Wrap by the raw view's rule and reports whether the last element is on
--	textParts	view.go:221	d	d3e4e509d719	textParts(text string, kind TokenKind) []Token; textParts splits text on {{variables}}; a mask stays a masked token.
+parse.command-line.verb-head	split	table.go:469	F	d6ff3be80ff3	Parses global flags, then finds the verb at the head of args, letting a callback refuse words first.
+validate.command-line.verb-positionals	finish	table.go:506	F	4f353a4b080d	Merges global flags, refuses repeated flags, checks flags and positionals, returning args after the verb.
+validate.path.worktree-arg	worktreePath	table.go:527	F	92726251a356	Refuses stdin, URLs or missing worktree and resolves a path argument inside the worktree.
+validate.template.curl-only	noTemplates	table.go:542	F	1b61eb934aee	Refuses any argv token holding a double-brace variable outside curl.
+build.error.credential-refusal	credential	table.go:552	F	4a2d6c4d70ac	Builds the non-escapable refusal for a command touching a CLI's own credentials.
+validate.shell-arg.verb-flags	checkFlags	table.go:558	F	229923b51828	Refuses flags a verb does not allow and enforces its required flag groups.
+search.list.verb-by-positionals	match	table.go:587	F	e252dcea5cb4	Finds the verb matching the leading positionals and returns the positionals after its words.
+quote.shell-arg.posix	ShellQuote	view.go:69	G	b4a40f01d30d	Leaves a shell-safe word as is, else wraps it in single quotes escaping embedded quotes.
+render.command-line.view	ViewOf	view.go:77	F	58fec63bfb4d	Builds the command view from argv via git or table walk, then adds redirects; false when refused.
+patch.command-line.view-redirects	withRedirects	view.go:98	F	9620debe383e	Appends redirect tokens, raw text and redirect field values to a view.
+format.string.command-title	Title	view.go:116	F	20a77f38638e	Returns a command's one-line name: curl method and host, else binary, action and head positionals.
+format.string.token-join	partsText	view.go:137	F	8e42c01e07cc	Joins token texts, adding a space before each token not marked as joined.
+build.command-line.view-element	elem	view.go:170	F	e32ac68a75a1	Adds one argv element's tokens to the view, shell-quoting them when needed.
+patch.command-line.token-wraps	markWraps	view.go:195	F	eed41aeb5b05	Sets token wrap marks by element role and reports whether the last element sits on a flag line.
+parse.template.variable-split	textParts	view.go:221	F	d3e4e509d719	Splits text into tokens around double-brace variables; the mask text stays one masked token.
 -	sepTok	view.go:244	s	ae1e9e14dea0	sepTok(s string) Token
--	concat	view.go:247	d	78c4dc602c18	concat(parts ...[]Token) []Token; concat appends each slice, joining its first token to the previous slice.
--	portParts	view.go:261	d	305cc356fc2f	portParts(v string) []Token; portParts splits `[IP:][HOST:]CONTAINER[/proto]`: numbers for the ports, `:` and `/` seps.
--	kindParts	view.go:285	d	8382d6646ad5	kindParts(v string) []Token; kindParts splits kubectl `kind[,kind...]` or `kind/name`: kind words are values, the name a
--	shapeParts	view.go:301	d	42561a45d2db	shapeParts(shape Shape, v string) []Token; shapeParts splits one flag value into tokens by the flag's shape.
--	maskWord	view.go:340	s	8142cd233376	maskWord(w string, nameCred bool) bool
--	maskHeader	view.go:351	d	a22e5f9b9376	maskHeader(h string) string; maskHeader replaces the literal credential words of one `Name: value` header.
--	maskField	view.go:367	d	565c372b73b4	maskField(f string) string; maskField replaces the value of a credential-shaped `name=value` form field.
--	capBody	view.go:378	s	0eaa0b561a00	capBody(s string) string
--	scanTable	view.go:405	s	31a54c9aa604	scanTable(r Renderer, argv []string) (scanResult, bool)
--	noteFor	view.go:466	d	d0e00a0076bd	noteFor(notes []FlagNote, long, val, key string) FlagNote; noteFor returns the first note matching flag f, val and verb
--	viewTable	view.go:479	s	4c2b42fb340e	viewTable(ent Entry, argv []string) (View, bool)
+merge.list.joined-token-slices	concat	view.go:247	F	78c4dc602c18	Concatenates token slices, marking each slice's first token as joined to the previous.
+parse.string.docker-port-spec	portParts	view.go:261	F	305cc356fc2f	Splits a [IP:][HOST:]CONTAINER[/proto] port spec into number tokens and separators.
+parse.string.kubectl-kind-name	kindParts	view.go:285	F	8382d6646ad5	Splits kind[,kind] or kind/name into value tokens for kinds and an arg for the name.
+parse.string.flag-value-shape	shapeParts	view.go:301	F	42561a45d2db	Splits one flag value into tokens by the flag's shape: path, body, key=value, port, kind.
+match.secret.credential-word	maskWord	view.go:340	G	8142cd233376	Reports whether a word looks like a credential, or follows a credential-named header and is no scheme word.
+filter.secret.http-header	maskHeader	view.go:351	G	a22e5f9b9376	Replaces credential-shaped words in the value of one Name: value header with a mask.
+filter.secret.form-field	maskField	view.go:367	G	565c372b73b4	Masks the value of a name=value field whose name or value looks like a credential.
+truncate.string.utf8-body-cap	capBody	view.go:378	F	0eaa0b561a00	Cuts a body to the view size cap on a UTF-8 rune boundary.
+parse.command-line.flag-events	scanTable	view.go:405	F	31a54c9aa604	Walks argv through the renderer's verb split and flag parsers, recording each flag event's positions.
+search.list.flag-note	noteFor	view.go:466	F	d0e00a0076bd	Returns the first note matching flag, verb key and value pattern; zero when none.
+render.command-line.table-view	viewTable	view.go:479	F	4c2b42fb340e	Builds a table CLI's view: scans and masks flags, emits tokens and fields per argv element.
 -	positionalKind	view.go:529	s	9a23beabf5cd	positionalKind(v Verb) TokenKind
--	maskScan	view.go:538	d	b8f06aaa5c71	maskScan(r Renderer, sc *scanResult, argv []string) (masked []string, flagAt map[int][]flagEv, isVal map[int]bool); mask
--	maskedValue	view.go:561	s	260e0aba826b	maskedValue(r Renderer, ev flagEv) string
--	emitTableFlags	view.go:574	d	80cf9ad024e0	emitTableFlags(b *builder, fb *fieldBuilder, r Renderer, sc scanResult, ev flagEv, e string, masked []string); emitTable
--	finishView	view.go:590	s	c339db8f8286	finishView(b *builder, fb *fieldBuilder, masked []string) (View, bool)
--	viewGit	view.go:599	s	81506d5e5ef2	viewGit(ent Entry, argv []string) (View, bool)
--	emitGitFlag	view.go:662	d	c48f63c0eca0	emitGitFlag(b *builder, fb *fieldBuilder, r Renderer, g *GitCmd, key string, argv []string, i int) int; emitGitFlag emit
--	emitGitOne	view.go:687	d	29d038132933	emitGitOne(b *builder, text, val string, valParts []Token); emitGitOne emits one flag element: the flag token and, given
--	viewOfLine	view_test.go:94	s	008d90c76795	viewOfLine(t *testing.T, wt, line string) (Result, View)
--	viewWorktree	view_test.go:116	s	b16c9749832f	viewWorktree(t *testing.T) string
--	joined	view_test.go:130	d	3f1fd66354b9	joined(v View) string; joined rebuilds one-line token text, with a space before each non-Join token.
--	sum	view_test.go:142	d	737246316ec6	sum(v View) string; sum is a compact token list: `kind:text`, `+` before joined, `⏎` before wrapped.
+filter.secret.argv-flag-values	maskScan	view.go:538	F	b8f06aaa5c71	Masks credential-shaped and oversized flag values in an argv copy and indexes flag events by element.
+filter.secret.flag-value-shape	maskedValue	view.go:561	F	260e0aba826b	Masks or caps a flag value by its shape: header, key=value field or body.
+render.command-line.table-flag-element	emitTableFlags	view.go:574	F	80cf9ad024e0	Emits a flag element with an attached or separate value as tokens and adds it to fields.
+build.command-line.view-finish	finishView	view.go:590	F	c339db8f8286	Assembles the final view: shell-quoted raw text, wrap marks and labelled fields.
+render.command-line.git-view	viewGit	view.go:599	F	81506d5e5ef2	Builds a git command's view from parsed git argv: verb, flags, positionals and fields.
+render.command-line.git-flag-element	emitGitFlag	view.go:662	F	c48f63c0eca0	Emits a git flag element and any separate value, adding it to fields; returns last index used.
+render.command-line.git-flag-one	emitGitOne	view.go:687	F	29d038132933	Emits one flag token with an optional attached =value as one view element.
+render.command-line.test-line-view	viewOfLine	view_test.go:94	F	008d90c76795	Test helper: parses one line in a worktree and builds its view, failing on refusal.
+build.fixture.view-worktree	viewWorktree	view_test.go:116	F	b16c9749832f	Test helper: makes a temp worktree with two files and a data directory.
+format.string.view-token-line	joined	view_test.go:130	F	3f1fd66354b9	Test helper: rebuilds one-line view text, spacing before each non-joined token.
+format.snapshot.view-token-summary	sum	view_test.go:142	F	737246316ec6	Test helper: renders view tokens as kind:text with join and wrap markers.
 -	TestViewEveryVerb	view_test.go:157	s	fea016a5701a	TestViewEveryVerb(t *testing.T)
 -	TestViewTokens	view_test.go:193	s	9767080d04c0	TestViewTokens(t *testing.T)
--	lines	view_test.go:226	d	e6a82aa49a42	lines(v View) []string; lines is the raw view's lines: tokens joined, a break before each wrapped token.
+format.line.view-wrapped-lines	lines	view_test.go:226	F	e6a82aa49a42	Test helper: splits view tokens into raw lines, breaking before each wrapped token.
 -	TestViewRawLines	view_test.go:241	s	67b4a08fe0ce	TestViewRawLines(t *testing.T)
 -	TestViewNotes	view_test.go:276	s	cb5f4dba5684	TestViewNotes(t *testing.T)
 -	TestViewNoteDedupe	view_test.go:308	d	efc2ec41d855	TestViewNoteDedupe(t *testing.T); A fact the value already draws carries tone only; a later value's repeated note is bla
@@ -61,7 +96,7 @@
 -	TestOutsideView	view_test.go:375	d	02bc4c28a4a8	TestOutsideView(t *testing.T); OutsideView walks a literal argv: verbs only for registered binaries, `=` splits, `--` st
 -	TestShellQuote	view_test.go:412	s	db1cbdfcda0a	TestShellQuote(t *testing.T)
 -	TestFlagsOneWord	view_test.go:420	s	8b31a013f190	TestFlagsOneWord(t *testing.T)
--	fieldSum	view_test.go:441	d	5ca4e5b9d9d9	fieldSum(v View) string; fieldSum is a compact field list: `id=v1|v2`, bare `id` for an on boolean, `!` after a note.
--	fieldParts	view_test.go:465	d	5b5b28e52dbe	fieldParts(v View, id string) string; fieldParts is the compact token list of the first value of field id.
+format.snapshot.view-field-summary	fieldSum	view_test.go:441	F	5ca4e5b9d9d9	Test helper: renders view fields as id=v1|v2, bare id for on booleans, bang after noted values.
+format.snapshot.field-token-summary	fieldParts	view_test.go:465	F	5b5b28e52dbe	Test helper: compact token list of the first value of a named field.
 -	TestViewFields	view_test.go:474	s	5ed339adbe76	TestViewFields(t *testing.T)
 -	TestViewOutAndTitle	view_test.go:522	s	e767b1b1d85b	TestViewOutAndTitle(t *testing.T)
