@@ -646,8 +646,34 @@ Data-only commits under `testdata/` skip the full hook run (`scripts/hook-scope.
 - `bun scripts/dedup/shards.ts --append` shards candidates no shard holds.
 - Primitives: `bun run dup:primitives` prints the guarded UI, convention and library primitives for
   a reuse search; generated, never committed.
-- Resume: everything derives from disk and git. Rerun the `--next` loop; a stream worktree that
-  is gone comes back with `git worktree add <path> p807-<letter>`.
+- Resume: everything derives from disk and git. Rerun the `--next` loop.
+- Capability index: `scripts/dedup/testdata/index/`, one `<dir-slug>.tsv` per source dir (slug is
+  the path with `/` as `__`, root `_root`, split `~2` at 32 KB) plus `meta.json` (`{v, vocab}`).
+  Line 1 `# dir <path>`, then `#f <basename> <blob12>` per in-scope file, then rows `label \t symbol
+  \t basename:line \t src \t hash \t desc`. `src`: `G`/`F` AI generic/feature, `g`/`f` AI whose
+  body changed since labelling, `d`/`s` stub from doc/signature. `hash` is the 12-hex whitespace-
+  collapsed body hash. `desc` is at most 120 chars.
+- `bun run dup:index --check [--warn]` prints `index fresh`, a stale line, or `index: none`; malformed
+  rows exit 1, stale exits 0 with `--warn`. `--init [--tree --out]` builds from CodeGraph, `--stats`
+  counts by `src`. No index yet is not an error.
+- `bun run dup:find <words>` (or an identifier): one token is an identifier and runs FTS5 only;
+  several words fuse FTS5 bm25 and bge-small embeddings by reciprocal rank (k 60, top 30 each),
+  verb aliases from the vocabulary added as OR terms. `--fts` or `--semantic` forces one arm,
+  `--limit N`, `--json`. Without the vector install it falls back to FTS and says so. Prints per
+  hit label, symbol, `file:line`, description, siblings, guards touching the words, stale note.
+- `bun run dup:map:refresh [--tree]`: no AI. Moved files keep rows, changed files match by name and
+  body hash (lowercase `src` when the body changed), new units get stub rows; prints the queue to
+  label. `--set '<file>#<name>[~n]' --label <l> --desc <text> --generic|--feature` labels one row.
+- `bun run dup:map:run`: Opus mapper loop, one unit in flight. `--plan [--scope all|prefiltered
+  --max-cards N --ref ...]` writes the unit plan, `--next` prints the prompt and cards (exit 3 at
+  the spend cap), `--check <unit>` validates the agent file, `--ingest <unit> --transcript <jsonl>`
+  audits it and writes rows plus a spend line, `--status`, `--plan-close` queues the chapter close.
+  Caps in `testdata/spend/budget.json`, log `testdata/spend/index.jsonl`, scratch in `$DEDUP_RUNS`
+  (default `.claude/worktrees/index-runs`), `$DEDUP_SPEND` overrides the log.
+- `bun run dup:vectors`: embeds index texts into the shared cache `~/.cache/kira-dedup`
+  (`$KIRA_DEDUP_CACHE`): `vector/` install (about 600 MB, `bun install --frozen-lockfile` on first
+  use), `hf/` model files (revision pinned in `vector/embed.mjs`), `vectors.sqlite`, and
+  `find-<sha12>.sqlite` FTS caches. CI never embeds.
 - Ratchet: `bun run lint:dup` measures in about 5s warm (jscpd and dupl run in parallel). It
   needs `go` on PATH. A dedupe phase that lowers a metric runs `bun run lint:dup --update` and
   commits `baseline.json`; `--update` refuses a raise. Exempt paths: `exemptions.json`, kind

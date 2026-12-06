@@ -162,7 +162,7 @@ export function renderPhases(phases: readonly Phase[]): string {
     `### ${phases.length + 1}. Remove audit data`,
     '',
     `- Delete \`${CLEANUP_DIRS}\` once every earlier follow-up landed.`,
-    '- Keep the toolkit, config, ledger and baseline.',
+    '- Keep the toolkit, config, ledger, baseline, `testdata/index/` and `testdata/spend/`.',
     '',
   );
   return out.join('\n');

@@ -48,11 +48,12 @@ saving real tokens, not performing a style.
   Spawn an Opus subagent (`Agent` tool, `model: "opus"`) whose only job is writing it. No plan means
   no implementing straight from spec. Sole exception: chapter close phase, done by one Sonnet
   implementer with no planner and no plan file.
-- Every plan has a reuse-search section. Before adding a helper, recipe, component or guard, it
-  lists existing symbols and guards doing similar work and why each does not fit. Plan without it
-  goes back.
-- Planner and reviewer prompts restate the reuse-search and duplication rules; files on disk do not
-  bind a subagent.
+- Every plan has a reuse-search section. Search starts at the committed capability index, then
+  call-graph search. Before adding a helper, recipe, component or guard, it lists existing symbols
+  and guards doing similar work, cites the index hits, and says why each does not fit. Plan without
+  it goes back.
+- Planner and reviewer prompts restate the reuse-search and duplication rules, the capability-index
+  lookup included; files on disk do not bind a subagent.
 - Once plan lands, spawn a Sonnet subagent (`model: "sonnet"`) to implement it. Default: one
   sequential subagent for whole phase. Fresh subagent starts cold: its prompt carries plan and any
   prior-phase context it needs; never assume it remembers anything.
@@ -188,7 +189,8 @@ resume from disk alone.
 - Code review (once a phase or batch is otherwise complete, on request) is one Opus subagent
   covering four dimensions: (1) architecture/structure/maintainability/security, (2) functional
   correctness and business logic, (3) performance and resource efficiency, (4) duplication: does the
-  diff repeat logic, a recipe or a primitive that already exists (found by search, not memory). It
+  diff repeat logic, a recipe or a primitive that already exists (found by capability-index and
+  call-graph search, not memory). It
   reports findings, never fixes.
 - No separate planner step. Reviewer scopes own area at start (owned files, one-hop callers, what
   earlier rounds parked) and goes straight to findings.
@@ -215,6 +217,9 @@ resume from disk alone.
   dependency.
 - A confirmed repeated pattern becomes a guard or lint rule where a pattern can express it, added by
   the phase that removes the repeats. Where none fits, that phase's plan says why.
+- Repo keeps a committed capability index of its symbols. A commit that adds, moves or removes a
+  symbol updates it in the same commit; the author labels the symbols it wrote. Chapter close
+  refreshes the rest.
 - Comments: very concise, only where code can't say it (non-obvious *why*, constraint, workaround).
   Never restate what code shows. Never cite phase, plan section, review round or finding ids; never
   narrate what code used to do.

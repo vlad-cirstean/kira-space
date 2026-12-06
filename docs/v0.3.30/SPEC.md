@@ -21,7 +21,7 @@ Owner request 2026-12-04. Phases run in table order unless the owner batches the
 | P817 | Dedupe apps/kira-space/internal/dbmcp: apps/kira-space/internal/dbmcp. Merge the 1 confirmed ledger candidate (C-4f60fc1b; `plans/P807-ledger.md`, `plans/P807.md` "Proposed follow-up phases" item 7) across 2 files. Estimate net 18 lines, risk med. No plan yet. | Not done |
 | P818 | Dedupe packages/workbench: packages/workbench/src/state, packages/workbench/src/behaviour. Merge the 2 confirmed ledger candidates (C-ade71bbe, C-276dff46; `plans/P807-ledger.md`, `plans/P807.md` "Proposed follow-up phases" item 8) across 9 files. Estimate net 6 lines, risk low. No plan yet. | Not done |
 | P819 | Dedupe apps/kira-space/internal/execcmd: apps/kira-space/internal/execcmd. Merge the 1 confirmed ledger candidate (C-cbdd9992; `plans/P807-ledger.md`, `plans/P807.md` "Proposed follow-up phases" item 9) across 6 files. Estimate net 12 lines, risk med. No plan yet. | Not done |
-| P820 | Remove audit data: delete `scripts/dedup/testdata/{inventory,skeleton,calibration,reduce,signals,verdicts}` once P811-P819 landed. Keep the toolkit, config, ledger and baseline (`plans/P807.md` "Proposed follow-up phases" item 10). No plan yet. | Not done |
+| P820 | Remove audit data: delete `scripts/dedup/testdata/{inventory,skeleton,calibration,reduce,signals,verdicts}` once P811-P819 landed. Keep the toolkit, config, ledger, baseline, `testdata/index/` and `testdata/spend/` (`plans/P807.md` "Proposed follow-up phases" item 10). No plan yet. | Not done |
 
 ### P806 Result
 

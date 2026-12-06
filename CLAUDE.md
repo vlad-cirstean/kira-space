@@ -41,9 +41,15 @@ drop every path from older minors. Never keep legacy code across a minor bump.
 Chapter's last phase closes it by hand. Its Sonnet implementer writes the close itself, never with
 a tool.
 
-1. In the commit before the fold, mark the row Done and write its Result in `SPEC.md`, so its entry
+1. Refresh the capability index, before the fold. Orchestrator runs `bun run dup:map:run
+   --plan-close`, then per unit `--next`, one Opus agent, `--ingest`, commit, until `none` or the
+   spend stop. Then the Sonnet implementer runs `bun run dup:map:refresh` and `bun run dup:index
+   --check` (must print `index fresh`), commits any change as
+   `chore(dedup): index refresh v<version>`, and puts relabelled and left-over counts
+   (`bun run dup:map:run --status`) in the close Result.
+2. In the commit before the fold, mark the row Done and write its Result in `SPEC.md`, so its entry
    folds closed.
-2. Append the `<!-- chapter <ch> -->` block to a history file, copying the previous chapter block's
+3. Append the `<!-- chapter <ch> -->` block to a history file, copying the previous chapter block's
    format: header `Source: docs/<ch>/ at <commit>. N phases.` with the true row count, then one
    `### <ch> <id> (Done)` heading per `SPEC.md` row in table order, distilled from each row's Result.
    Fix links to the chapter by hand. Placement rules (detail and example: `docs/HISTORY.md`), no user
@@ -139,12 +145,14 @@ not the `codegraph` CLI.
   from a committed plan or findings doc): nothing left to discover, and `Edit` needs its own prior
   `Read` anyway.
 - CLAUDE.md on disk does not make a subagent follow this. Every discovery subagent's prompt (Opus
-  planner, audit agent, reviewer) restates the requirement explicitly, including the reuse search:
-  `codegraph_explore` for each planned helper, plus `bun run dup:primitives` for UI and concern
-  primitives. Plan cites the hits.
+  planner, audit agent, reviewer) restates the requirement explicitly, including the reuse search
+  in order: `bun run dup:find <words>` per planned helper (see "Capability index"), then
+  `codegraph_explore` on each hit and each planned helper, then `bun run dup:primitives` for UI and
+  concern primitives. Plan cites the hits.
 - Before accepting a plan or audit's findings, orchestrating session greps that subagent's tool-call
-  log for real `codegraph_explore` calls; prose claims don't count. Loading via `ToolSearch` without
-  calling doesn't count. Discovery subagent that skipped it goes back to redo the lookup.
+  log for real `codegraph_explore` and `dup:find` calls; prose claims don't count. Loading via
+  `ToolSearch` without calling doesn't count. Discovery subagent that skipped it goes back to redo
+  the lookup.
 - Tools aren't in default tool list. Call `ToolSearch` for `"codegraph"` first; it loads
   `codegraph_explore` by name. Never fall back to CLI because it's not visible yet.
 - Automatic: `UserPromptSubmit` hook (`codegraph prompt-hook`) injects matching symbols as
@@ -154,6 +162,19 @@ not the `codegraph` CLI.
 - `scripts/codegraph-setup.sh` installs the `codegraph` binary and builds/syncs index once per
   worktree, before a Claude session is spawned into it (not a session hook; setup in
   `docs/DEV_ENVIRONMENT.md`). That is build tooling, not navigation.
+
+## Capability index
+
+Committed map of prod and test-helper symbols (label, one-line description, location) in
+`scripts/dedup/testdata/index/`. Format and commands: `docs/DEV_ENVIRONMENT.md`.
+
+- Search it first: `bun run dup:find <words>` (plain words, or the identifier you would write).
+  Hits are leads: open each with `codegraph_explore` before reusing or rejecting it.
+- A commit that adds, moves, renames or removes a symbol runs `bun run dup:map:refresh` and stages
+  the index in the same commit. Label symbols you wrote with `bun run dup:map:refresh --set …`.
+- Never edit index files by hand. Pre-push and PR CI warn on a stale index, never block.
+- Map and relabel agents: Opus, one at a time, through `bun run dup:map:run`. Orchestrator renders,
+  spawns, ingests and commits each unit (`chore(dedup): index <unit>`); stop at the spend cap.
 
 ## rtk
 
