@@ -1,5 +1,5 @@
 {
-  "indexSha": "bfd0cd096202356d56bbc6bf8a05f7654c19d949",
+  "indexSha": "bf23a1fb53abe2d16ab9e0408423b68d65c745e9",
   "config": {
     "cosL": 0.78,
     "cosV": 0.8,
@@ -51,7 +51,7 @@
       "9": 43,
       "10": 60
     },
-    "pairSeconds": 42.6
+    "pairSeconds": 43.5
   },
   "clusters": [
     {
@@ -11014,7 +11014,7 @@
       "value": 31.74,
       "rank": 525,
       "class": "prod",
-      "cardBytes": 5872
+      "cardBytes": 5896
     },
     {
       "id": "S-220c0f78",
