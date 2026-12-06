@@ -172,19 +172,14 @@ func TestInteractiveSessions(t *testing.T) {
 }
 
 func TestRestartSession(t *testing.T) {
-	dir := t.TempDir()
-	flag := func(n string) string { return filepath.Join(dir, n) }
+	flag := holdDir(t)
 	// A minute-long grace proves Stop bypasses Reconcile's wait.
 	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Minute))
 	// Call 1 is headless; calls 2 and 3 are the interactive session and its restart.
 	claude(app, map[string][]fakeagent.Action{"*": {
 		{Name: "done"}, {WaitFile: flag("first")}, {WaitFile: flag("second")}, {WaitFile: flag("bg")}, {WaitFile: flag("bg2")},
 	}})
-	t.Cleanup(func() {
-		for _, n := range []string{"first", "second", "bg", "bg2"} {
-			_ = os.WriteFile(flag(n), nil, 0o644)
-		}
-	})
+	releaseHolds(t, flag, "first", "second", "bg", "bg2")
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")))
@@ -272,19 +267,14 @@ func TestRestartSession(t *testing.T) {
 }
 
 func TestCloseSession(t *testing.T) {
-	dir := t.TempDir()
-	flag := func(n string) string { return filepath.Join(dir, n) }
+	flag := holdDir(t)
 	// A minute-long grace proves the close bypasses Reconcile's wait.
 	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Minute))
 	// Call 1 headless, call 2 interactive session, call 3 its resume; all held open.
 	claude(app, map[string][]fakeagent.Action{"*": {
 		{WaitFile: flag("run")}, {WaitFile: flag("tui")}, {WaitFile: flag("again")},
 	}})
-	t.Cleanup(func() {
-		for _, n := range []string{"run", "tui", "again"} {
-			_ = os.WriteFile(flag(n), nil, 0o644)
-		}
-	})
+	releaseHolds(t, flag, "run", "tui", "again")
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")))
@@ -344,34 +334,21 @@ func TestCloseSession(t *testing.T) {
 // status bar agents; Contract ade-sessions-running: tests/ui/status-agents.spec.ts reads this
 // list.
 func TestRunningSessionsList(t *testing.T) {
-	dir := t.TempDir()
-	flag := func(n string) string { return filepath.Join(dir, n) }
+	flag := holdDir(t)
 	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
 	// Call 1 finishes at once; calls 2 (headless) and 3 (interactive) are held open.
 	claude(app, map[string][]fakeagent.Action{"*": {
 		{Name: "done"}, {WaitFile: flag("run")}, {WaitFile: flag("tui")},
 	}})
-	t.Cleanup(func() {
-		for _, n := range []string{"run", "tui"} {
-			_ = os.WriteFile(flag(n), nil, 0o644)
-		}
-	})
+	releaseHolds(t, flag, "run", "tui")
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")))
 	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 
-	startRun := func(title, branch, state string) adewire.Run {
-		task := createTask(t, app, title, "flow", rec.ID)
-		row := branchOf(t, board(t, app), task.ID, rec.ID)
-		if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: map[string]string{row.ID: branch}}); err != nil {
-			t.Fatal(err)
-		}
-		return waitRun(t, app, task.ID, "one", state)
-	}
-	finished := startRun("Fix login", "feat/api-login", "done")
+	finished := startTaskRun(t, app, rec.ID, "Fix login", "feat/api-login", "done")
 	waitSession(t, app, finished.SessionID, "stopped")
-	held := startRun("Add search", "feat/api-search", "running")
+	held := startTaskRun(t, app, rec.ID, "Add search", "feat/api-search", "running")
 	waitSession(t, app, held.SessionID, "running")
 
 	task := createTask(t, app, "Tidy docs", "flow", rec.ID)
@@ -408,15 +385,10 @@ func TestRunningSessionsList(t *testing.T) {
 }
 
 func TestStageSessionResume(t *testing.T) {
-	dir := t.TempDir()
-	flag := func(n string) string { return filepath.Join(dir, n) }
+	flag := holdDir(t)
 	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: flag("first")}, {WaitFile: flag("again")}}})
-	t.Cleanup(func() {
-		for _, n := range []string{"first", "again"} {
-			_ = os.WriteFile(flag(n), nil, 0o644)
-		}
-	})
+	releaseHolds(t, flag, "first", "again")
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	saveWorkflow(t, app, "flow", flowYAML("flow",

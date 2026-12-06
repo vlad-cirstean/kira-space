@@ -34,14 +34,7 @@ func TestReviewUncommittedOnly(t *testing.T) {
 	app.Contract(t, contract, "AdeTaskService.Branch#uncommittedOnly", got, branchMask)
 
 	app.Contract(t, contract, "args:AdeTaskService.OpenReviewWindow", adewire.BranchArgs{BranchID: br.ID})
-	if _, err := app.W.AdeTask.OpenReviewWindow(ctx, adewire.BranchArgs{BranchID: br.ID}); err != nil {
-		t.Fatalf("OpenReviewWindow on uncommitted-only branch: %v", err)
-	}
-	rec := app.WindowMgr.Opened[len(app.WindowMgr.Opened)-1]
-	tgt, err := app.W.AdeTask.ReviewWindowTarget(ctx, adewire.WindowKeyArgs{WindowKey: rec.Key})
-	if err != nil || tgt == nil {
-		t.Fatalf("ReviewWindowTarget = %+v, %v", tgt, err)
-	}
+	tgt := openReviewTarget(t, app, br.ID)
 
 	working, err := app.W.AdeTask.ReviewWorking(ctx, adewire.BranchArgs{BranchID: br.ID})
 	if err != nil || len(working.Files) != 1 || working.Files[0].Path != "wip.txt" || working.Head == "" {

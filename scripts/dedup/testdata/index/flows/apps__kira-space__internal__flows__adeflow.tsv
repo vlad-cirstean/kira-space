@@ -7,15 +7,15 @@
 -	TestAutomationRun	automation_test.go:186	c	4dd28cac0adc	-	smartFields preview partVars toolnames_test.go#spaceToolNames run release waitCall stepRunOn
 -	TestAutomationStep	automation_test.go:487	c	79abff782618	-	smartStepYAML runOnly toolnames_test.go#toolName
 -	TestTaskBase	base_test.go:72	c	ab43f21afa46	-	newBaseFx pushBranch task refresh
--	TestBranching	branching_test.go:66	c	32b06f1239c3	-	reviewResults resultOf selfReturn backTo
+-	TestBranching	branching_test.go:66	c	ab5d2ea1a1b3	-	reviewResults resultOf selfReturn backTo
 -	TestDbAuditTrail	dbaudit_test.go:116	c	b9fa153c4059	-	dbmcpstep_test.go#mcpConfigPath dbmcpstep_test.go#mcpEntry dbmcpstep_test.go#sessionClient pendingItem dbAudit
--	TestDbMcpStep	dbmcpstep_test.go:120	c	70b1317ce43a	-	mcpServerNames latestRunID mcpConfigPath mcpEntry postStatus sessionClient tryPost
+-	TestDbMcpStep	dbmcpstep_test.go:120	c	d2046412ce78	-	mcpServerNames latestRunID mcpConfigPath mcpEntry postStatus sessionClient tryPost
 -	TestDetailsAutoUpdateIdleSave	detailsautoupdate_test.go:50	c	f251708c091e	-	duMask detailsfiles_test.go#dfNotes duNamesTaskSince
 -	TestDetailsFiles	detailsfiles_test.go:176	c	b3f88b085de6	-	dfNotes dfHandoverBodies dfNote dfNoItem dfDetailsItem dfAnswer
 -	TestDetailsEditRules	detailsrules_test.go:18	c	c7ca21e9f583	-	detailswatch_test.go#dwNotes detailsfiles_test.go#dfNoItem detailsfiles_test.go#dfDetailsItem detailsfiles_test.go#dfAnswer detailsfiles_test.go#dfNotes
 -	TestDetailsWatchGonePathClears	detailswatch_test.go:286	c	60ef262660e8	-	dwWaitError dwWaitNoError
 -	TestDetailsWatch	detailswatch_test.go:130	c	4096e90cc939	-	dwNotes detailsfiles_test.go#dfHandoverBodies dwWaitError dwNoDetailsItem dwWaitDisk detailsfiles_test.go#dfDetailsItem dwWaitNoError detailsfiles_test.go#dfNotes
--	TestFlatSteps	flatsteps_test.go:35	c	91361b6d7d87	-	flatFlow entryOf pastSpec reviewstep_test.go#rvStep
+-	TestFlatSteps	flatsteps_test.go:35	c	e3ed55636ca7	-	flatFlow entryOf pastSpec reviewstep_test.go#rvStep
 -	TestFoundLinks	foundlinks_test.go:67	c	dd6c04b0d4dc	-	foundURLs found mainOf countURL
 -	ask	gitexec_test.go:90	c	41f4df2a7770	-	checkRemoveView rawLines fieldOrder
 -	TestGitExecGate	gitexecgate_test.go:64	c	50314d45bc5a	-	noApprovalItems deref
@@ -37,9 +37,9 @@
 -	TestRepoScriptPrepareRunScriptDir	reposcript_test.go:128	c	16590cb3dd75	-	installDeps waitSetup normalScript
 -	TestRepoScriptPrepareRun	reposcript_test.go:62	c	7f077abd4e1d	-	installDeps waitSetup normalScript
 -	TestRepoUpdatingWhileGitBusy	repoupdating_test.go:15	c	57cc85826722	-	helpers_test.go#repoState taskIDOfBranch
--	TestReturnLimit	returnlimit_test.go:54	c	7995f1047804	-	testStep returnsOf branching_test.go#resultOf waitBacks
--	TestReviewSyncStackedBase	review_sync_test.go:154	c	1fb4e5155249	-	base_test.go#newBaseFx base_test.go#task
--	TestReviewRefusals	reviewstep_test.go:449	c	c75972f47ffa	-	agent_tools_test.go#stateReply agent_tools_test.go#replyItem
+-	TestReturnLimit	returnlimit_test.go:54	c	0f7911de8144	-	testStep returnsOf branching_test.go#resultOf waitBacks
+-	TestReviewSyncStackedBase	review_sync_test.go:147	c	1fb4e5155249	-	base_test.go#newBaseFx base_test.go#task
+-	TestReviewRefusals	reviewstep_test.go:442	c	c75972f47ffa	-	agent_tools_test.go#stateReply agent_tools_test.go#replyItem
 -	newReviewFx	reviewstep_test.go:60	c	8780b27f6848	-	seqCommentIDs rvStep
 -	TestSandboxManualSession	sandbox_test.go:403	c	7b4e835def6d	-	newManualSbFx sessionStep afterRun launch policyOf sessionDetail sessionsOnly
 -	TestSmartRunSandboxed	sandbox_test.go:278	c	6c9e2d8222c0	-	automation_test.go#smartFields automation_test.go#run automation_test.go#release
@@ -51,7 +51,7 @@
 -	newRestoreFix	sessionrestore_test.go:44	c	e339b57f60b0	-	adHoc newScript
 -	TestSessionStatusBackgroundAndUnseen	sessionstatus_test.go:51	c	e68ef2d55c57	-	hook unseenAt
 -	TestShelves	shelf_test.go:39	c	c0eca3491ad9	-	laterIDs shelfTitles
--	TestStepLibrary	steplibrary_test.go:38	c	247853e4996a	-	stepResultIndex stepEntryOf
+-	TestStepLibrary	steplibrary_test.go:38	c	624311f109b6	-	stepResultIndex stepEntryOf
 -	TestTaskFilesSearch	taskfiles_test.go:305	c	d19cfac6f163	-	waitSearchDone taskSearchHits
 -	TestTaskFiles	taskfiles_test.go:27	c	3a6808ea777b	-	waitSearchDone taskSearchHits errMessage helpers_test.go#archiveConfirmed
 -	TestTaskPanelOrigins	taskpanel_test.go:38	c	7725c09a96e8	-	artifacts_test.go#artItem draftOf

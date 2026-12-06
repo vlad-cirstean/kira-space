@@ -1,13 +1,15 @@
 # dir apps/kira-space/internal/flows/adeflow
+#f sessions_test.go 9e025732d58d
+#f sessionstatus_test.go 0465e08b6827
 #f shelf_test.go 07d39daa6222
 #f spaceops_test.go 0db605d8e29d
-#f stagemove_test.go 9a7d2a25310e
-#f stagesettings_test.go 02dce94c3c15
+#f stagemove_test.go fd6013931b89
+#f stagesettings_test.go 10d76fce78ba
 #f statefile_test.go 67ccb89f95c1
 #f stateyaml_test.go efc5d7918fd7
 #f statuses_test.go 0cb2fe2ddb60
-#f stepagent_test.go 1b510d9765d9
-#f steplibrary_test.go afca2edffe2c
+#f stepagent_test.go 74a595df8830
+#f steplibrary_test.go c94c746eef24
 #f taskbranches_test.go f3622b4480b5
 #f taskfiles_test.go 4b84b3fc4408
 #f taskfiles_window_test.go 743bbc49aa3c
@@ -15,34 +17,39 @@
 #f toolnames_test.go 87328ff4fdc4
 #f trackedupdates_test.go d7e08c8b3be4
 #f twowindows_test.go 709cf1e928e9
-#f workflow_editor_test.go 4113951b9464
+#f workflow_editor_test.go 63d8f0c63f9f
 #f workflow_switch_test.go 88c57464eee5
 #f workflowfiles_test.go 5f1629bca8ea
 #f workflows_test.go 2f62f456093f
 #f worktreeremove_test.go 7dc5d8aab5b7
+-	TestRunningSessionsList	sessions_test.go:336	d	4fbe0437db91	TestRunningSessionsList(t *testing.T); status bar agents; Contract ade-sessions-running: tests/ui/status-agents.spec.ts
+-	TestStageSessionResume	sessions_test.go:387	s	d55923e45ec2	TestStageSessionResume(t *testing.T)
+spawn.process.agent-hook	hook	sessionstatus_test.go:18	F	ab3fcea555da	Runs the agent hook binary with a payload for a terminal and flushes the hook server
+read.row.session-unseen-at	unseenAt	sessionstatus_test.go:38	F	e9f6d9867dcb	Queries an agent session's unseen_at value from the DB
+-	TestSessionStatusBackgroundAndUnseen	sessionstatus_test.go:51	d	981a80eab94e	TestSessionStatusBackgroundAndUnseen(t *testing.T); session status; Contract ade-session-status: tests/ui/ade-v2-session
 list.fixture.task-titles	shelfTitles	shelf_test.go:13	F	b0ebea9f1adb	Maps task ids to their board titles in order
 filter.fixture.later-shelf	laterIDs	shelf_test.go:23	F	ca9af8a653eb	Returns plan-ordered ids of undated tasks that are not backlog or review
 -	TestShelves	shelf_test.go:39	s	d08a4f1b4bd4	TestShelves(t *testing.T)
 -	TestAgentCancelsTaskOperation	spaceops_test.go:15	s	d65d465b6fa1	TestAgentCancelsTaskOperation(t *testing.T)
 build.yaml.manual-steps	smSteps	stagemove_test.go:24	F	2b323f2b577c	Returns YAML for spec, build and ship manual steps, the first two with sessions
 -	TestStageMoveSessions	stagemove_test.go:31	s	7ee495480e25	TestStageMoveSessions(t *testing.T)
--	TestStageMoveMixedSessions	stagemove_test.go:122	d	be849abfc3de	TestStageMoveMixedSessions(t *testing.T); J-RUN-031: a stage move with a TUI session, a session that already ended and a
--	TestStageMoveRefusedWhileRunLive	stagemove_test.go:211	d	3e0b52c35172	TestStageMoveRefusedWhileRunLive(t *testing.T); A stage move during a live headless run is refused, leaving run, entry s
+-	TestStageMoveMixedSessions	stagemove_test.go:122	d	9282215aa299	TestStageMoveMixedSessions(t *testing.T); J-RUN-031: a stage move with a TUI session, a session that already ended and a
+-	TestStageMoveRefusedWhileRunLive	stagemove_test.go:206	d	3e0b52c35172	TestStageMoveRefusedWhileRunLive(t *testing.T); A stage move during a live headless run is refused, leaving run, entry s
 -	TestStageSettingsHeadless	stagesettings_test.go:21	s	024b5bc119b2	TestStageSettingsHeadless(t *testing.T)
 -	TestStageSettingsManualSession	stagesettings_test.go:30	s	7af9223fddc5	TestStageSettingsManualSession(t *testing.T)
--	TestStageSettingsEditor	stagesettings_test.go:40	s	a297597d4163	TestStageSettingsEditor(t *testing.T)
--	TestStageSettingsOtherProvider	stagesettings_test.go:95	s	54f1e6a4a962	TestStageSettingsOtherProvider(t *testing.T)
+-	TestStageSettingsEditor	stagesettings_test.go:40	s	fa2f51a59ab5	TestStageSettingsEditor(t *testing.T)
+-	TestStageSettingsOtherProvider	stagesettings_test.go:89	s	54f1e6a4a962	TestStageSettingsOtherProvider(t *testing.T)
 read.number.rev-field	revOf	statefile_test.go:10	G	e47a6ff19b7b	Returns the integer rev key of a parsed document, zero when missing
 -	TestDetailsStateFile	statefile_test.go:17	d	253e9db0481d	TestDetailsStateFile(t *testing.T); state.yaml follows the board: a branch made via git exec reaches the file with its s
 wait.yaml.task-state-file	stateYAML	stateyaml_test.go:15	F	78f82f02d39d	Polls until a task's state.yaml parses and a predicate accepts it, then returns it
 read.list.state-chain-children	stateChildren	stateyaml_test.go:35	F	5a483f307aca	Returns the chain.children maps of a parsed state document
 -	TestTaskStatuses	statuses_test.go:17	s	e216a45611f6	TestTaskStatuses(t *testing.T)
 -	ptr	statuses_test.go:230	s	6cffd4c6d5e6	ptr(v T) *T
--	TestStepAgentKey	stepagent_test.go:13	d	0505d8b1a1bf	TestStepAgentKey(t *testing.T); The per-step agent key: agent, review and manual-with-session steps take it, an unknown
+-	TestStepAgentKey	stepagent_test.go:13	d	a7b2786acfc6	TestStepAgentKey(t *testing.T); The per-step agent key: agent, review and manual-with-session steps take it, an unknown
 search.fixture.step-entry	stepEntryOf	steplibrary_test.go:20	F	fd98f31f8624	Lists workflows and returns the step library entry for a file, failing when absent
--	TestStepLibrary	steplibrary_test.go:38	s	f119296348b4	TestStepLibrary(t *testing.T)
-search.fixture.step-result-index	stepResultIndex	steplibrary_test.go:146	F	7249d030dbd4	Returns the index of a result id in a workflow step, failing when absent
--	TestStepLibraryYaml	steplibrary_test.go:157	s	9633393b4dfa	TestStepLibraryYaml(t *testing.T)
+-	TestStepLibrary	steplibrary_test.go:38	s	7c8630c07167	TestStepLibrary(t *testing.T)
+search.fixture.step-result-index	stepResultIndex	steplibrary_test.go:143	F	7249d030dbd4	Returns the index of a result id in a workflow step, failing when absent
+-	TestStepLibraryYaml	steplibrary_test.go:154	s	9633393b4dfa	TestStepLibraryYaml(t *testing.T)
 filter.fixture.task-branches	branchesOf	taskbranches_test.go:16	F	db6055448e85	Returns board branches belonging to a task
 assert.file.absent	gone	taskbranches_test.go:27	G	58073ca27f67	Fails unless a path no longer exists
 -	TestTaskReposAndBranches	taskbranches_test.go:35	d	d245ba2b7ef8	TestTaskReposAndBranches(t *testing.T); Same scenario as tests/ui/ade-v2-task-branches.spec.ts, asserted on the board.
@@ -74,8 +81,8 @@ search.fixture.workflow-step-index	stepIndex	workflow_editor_test.go:52	F	da0ce3
 -	TestWorkflowReturnToStepThatNeverRuns	workflow_editor_test.go:63	s	b5cbd08104de	TestWorkflowReturnToStepThatNeverRuns(t *testing.T)
 convert.fixture.manual-step	manualOf	workflow_editor_test.go:114	F	538ca753fe27	Resets a workflow step to manual kind keeping id, name, status and skip
 -	TestWorkflowEditorClearsStaleImplementer	workflow_editor_test.go:122	s	463e5f005500	TestWorkflowEditorClearsStaleImplementer(t *testing.T)
--	TestWorkflowEditorOutsideRepo	workflow_editor_test.go:185	d	a24ef9ad3dd7	TestWorkflowEditorOutsideRepo(t *testing.T); script sandbox and outside-repo steps survive a save and reload; contract a
--	TestWorkflowEditorManualSandbox	workflow_editor_test.go:236	d	d8f0b71f4736	TestWorkflowEditorManualSandbox(t *testing.T); a manual session step keeps its sandbox through save and reload; off writ
+-	TestWorkflowEditorOutsideRepo	workflow_editor_test.go:185	d	60e12221bddd	TestWorkflowEditorOutsideRepo(t *testing.T); script sandbox and outside-repo steps survive a save and reload; contract a
+-	TestWorkflowEditorManualSandbox	workflow_editor_test.go:230	d	e0db703ca389	TestWorkflowEditorManualSandbox(t *testing.T); a manual session step keeps its sandbox through save and reload; off writ
 -	TestWorkflowAuthoredChoicesReachRuns	workflow_switch_test.go:22	d	094d82e1dee0	TestWorkflowAuthoredChoicesReachRuns(t *testing.T); J-WF-010, J-WF-001: what a workflow author chose is what runs, promp
 -	TestWorkflowSwitchKeepsOtherTasksRuns	workflow_switch_test.go:56	d	db3085b2ca07	TestWorkflowSwitchKeepsOtherTasksRuns(t *testing.T); J-WF-010: same id is a no-op, a live run refuses the switch, other
 read.file.workflow-config	workflowFile	workflow_switch_test.go:117	F	9b25ed5dac1d	Reads a workflow file from the config dir, failing on error

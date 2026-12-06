@@ -1,4 +1,5 @@
 # dir apps/kira-space/internal/flows/adeflow
+#f lifecycle_test.go 8f6fe555333e
 #f llmprompts_test.go b14fb15623eb
 #f main_test.go 8b0e59e10768
 #f merged_test.go 066a06c9ae4d
@@ -20,18 +21,18 @@
 #f reposcript_test.go a55040b809c7
 #f repoupdating_test.go 064ce760a0ba
 #f resume_test.go 9db8ca032ad2
-#f returnlimit_test.go d0625bfbbade
-#f review_removed_test.go c865ed107ec8
-#f review_rereview_test.go 832ff0b6b6c8
-#f review_sync_test.go a6cab251ec5e
-#f review_test.go cea7afc45e10
-#f review_uncommitted_test.go d0c85b025d4a
-#f review_working_review_test.go 7910553f6a7a
+#f returnlimit_test.go 52311d5e051f
+#f review_removed_test.go 6c8b0f4b3001
+#f review_rereview_test.go 3d639cde7544
+#f review_sync_test.go 528b0a9b78ed
+#f review_test.go a85bacdb129f
+#f review_uncommitted_test.go 6733333e6c73
+#f review_working_review_test.go 8477a9a084f5
 #f review_working_test.go 02e3f5fa9168
 #f reviewconvert_test.go b32a9a22cf14
 #f reviewforeign_test.go 12cbad2029cd
 #f reviewplan_test.go ee8dba657701
-#f reviewstep_test.go f8332e0b02bf
+#f reviewstep_test.go 0de0e7b8661f
 #f routing_test.go 1c2c1f399c96
 #f runs_test.go 927eea53e5e1
 #f sandbox_test.go 5cac912ce257
@@ -39,8 +40,13 @@
 #f script_reuse_test.go 9751e1111da2
 #f services_test.go a55ab2592f2f
 #f sessionrestore_test.go 4eb6baec216c
-#f sessions_test.go f49f7db8ec4f
-#f sessionstatus_test.go 0465e08b6827
+#f sessions_test.go 9e025732d58d
+-	TestArchiveRisk	lifecycle_test.go:24	s	af50fd050439	TestArchiveRisk(t *testing.T)
+-	TestReviewWindowAndAgent	lifecycle_test.go:83	s	14cc94e6aa25	TestReviewWindowAndAgent(t *testing.T)
+-	TestRestartRecovery	lifecycle_test.go:142	s	91eccadce02d	TestRestartRecovery(t *testing.T)
+build.fixture.github-clone	githubClone	lifecycle_test.go:190	F	3897d89f0dda	Builds a clone with a github.com origin, imports it and creates a task on it
+-	TestGitHubWithoutGh	lifecycle_test.go:205	s	d7a385816ba2	TestGitHubWithoutGh(t *testing.T)
+-	TestGitHubChangeRequestsWithFakeGh	lifecycle_test.go:221	s	3f2f65747774	TestGitHubChangeRequestsWithFakeGh(t *testing.T)
 search.fixture.llm-prompt	listPrompt	llmprompts_test.go:14	F	81a06f69c662	Lists LLM prompts and returns the one with an id, failing when absent
 -	TestRunUsesEditedFinishInstruction	llmprompts_test.go:30	d	e4cfff24bede	TestRunUsesEditedFinishInstruction(t *testing.T); An edited finish instruction reaches the next run's prompt with no res
 -	TestRunPromptAsksForProofAndNamesDetails	llmprompts_test.go:51	d	76039df220cc	TestRunPromptAsksForProofAndNamesDetails(t *testing.T); A Space step prompt names the Details folder and ends with the p
@@ -164,15 +170,15 @@ search.command-line.value-after-flag	argAfter	resume_test.go:27	G	9ad43a6dbce8	R
 build.yaml.test-step	testStep	returnlimit_test.go:20	F	0c6bd021eef6	Returns an agent step YAML failing back to impl with optional max returns
 list.number.run-returns	returnsOf	returnlimit_test.go:30	F	d1d8a5172967	Maps runs to their return counts
 wait.fixture.back-runs	waitBacks	returnlimit_test.go:38	F	1a6e09e30f36	Polls until a step has n runs in back state and returns its runs
--	TestReturnLimit	returnlimit_test.go:54	s	2f9d78debda0	TestReturnLimit(t *testing.T)
--	TestReviewWorkingRemoved	review_removed_test.go:17	d	c91684b0f977	TestReviewWorkingRemoved(t *testing.T); Backend half of the uncommitted entries in "Removed since review"; frontend half
--	TestReviewRereviewOnEdit	review_rereview_test.go:18	d	8e181eac6986	TestReviewRereviewOnEdit(t *testing.T); Backend half of re-review on edit: a reviewed file edited afterwards reports cha
+-	TestReturnLimit	returnlimit_test.go:54	s	049961e620f5	TestReturnLimit(t *testing.T)
+-	TestReviewWorkingRemoved	review_removed_test.go:17	d	f34990299b0b	TestReviewWorkingRemoved(t *testing.T); Backend half of the uncommitted entries in "Removed since review"; frontend half
+-	TestReviewRereviewOnEdit	review_rereview_test.go:18	d	19b620c55b97	TestReviewRereviewOnEdit(t *testing.T); Backend half of re-review on edit: a reviewed file edited afterwards reports cha
 -	reviewFilePaths	review_sync_test.go:17	s	c89a57066e9d	reviewFilePaths(res gitsession.RangeFilesResult) []string
--	TestReviewSync	review_sync_test.go:28	d	cd239cc8d4a3	TestReviewSync(t *testing.T); Backend half of ade-review-sync: trailing branch and base are reported, Fetch updates remo
--	TestReviewSyncStackedBase	review_sync_test.go:154	d	17049af3da73	TestReviewSyncStackedBase(t *testing.T); A stacked branch reviews against its local parent, which Update moves even when
--	TestReviewOpenFacts	review_test.go:15	d	59283ed30a6c	TestReviewOpenFacts(t *testing.T); The Review code controls read ahead and dirty from the board and preview the diff bas
--	TestReviewUncommittedOnly	review_uncommitted_test.go:16	d	25188823a72b	TestReviewUncommittedOnly(t *testing.T); Backend half of reviewing a branch with only uncommitted changes; frontend: tes
--	TestReviewWorkingReview	review_working_review_test.go:20	d	191636cd74d2	TestReviewWorkingReview(t *testing.T); Backend half of reviewing uncommitted work: marks and comments on worktree conten
+-	TestReviewSync	review_sync_test.go:28	d	8705764c0760	TestReviewSync(t *testing.T); Backend half of ade-review-sync: trailing branch and base are reported, Fetch updates remo
+-	TestReviewSyncStackedBase	review_sync_test.go:147	d	17049af3da73	TestReviewSyncStackedBase(t *testing.T); A stacked branch reviews against its local parent, which Update moves even when
+-	TestReviewOpenFacts	review_test.go:15	d	b0e47c7c53b5	TestReviewOpenFacts(t *testing.T); The Review code controls read ahead and dirty from the board and preview the diff bas
+-	TestReviewUncommittedOnly	review_uncommitted_test.go:16	d	55460fcfa62d	TestReviewUncommittedOnly(t *testing.T); Backend half of reviewing a branch with only uncommitted changes; frontend: tes
+-	TestReviewWorkingReview	review_working_review_test.go:20	d	f1e0bd000585	TestReviewWorkingReview(t *testing.T); Backend half of reviewing uncommitted work: marks and comments on worktree conten
 write.file.in-dir	writeIn	review_working_test.go:13	G	929dc162c4e4	Writes text to a named file in a directory, failing the test on error
 -	TestReviewWorking	review_working_test.go:22	d	b9723ba8588e	TestReviewWorking(t *testing.T); Backend half of the review window's uncommitted section: staged, unstaged, untracked an
 -	TestReviewWorkingRefusesUncreatedBranch	review_working_test.go:92	d	3cc59c2170cd	TestReviewWorkingRefusesUncreatedBranch(t *testing.T); A branch that is not created yet has nothing to review; it is ref
@@ -186,24 +192,24 @@ build.fixture.review-reply-call	rvReply	reviewstep_test.go:40	F	5728a5c71f9d	Bui
 mock.id.sequential-comment-ids	seqCommentIDs	reviewstep_test.go:53	F	cbe863d48c20	Swaps the review comment id generator for a counter, restoring it on cleanup
 -	newReviewFx	reviewstep_test.go:60	s	745cc2b3ee67	newReviewFx(t *testing.T, sendTo string, actions ...fakeagent.Action) *reviewFx
 wait.fixture.review-run	toReview	reviewstep_test.go:67	F	7c2792ff629e	Starts the branch run, waits for the review step and stores the branch row
-open.window.review-window	window	reviewstep_test.go:76	F	01549a71735d	Opens a branch's review window and connects the git stream for its comments
-write.ipc-call.review-comment-add	comment	reviewstep_test.go:97	F	f3368e49074a	Adds a review comment on a line at the worktree HEAD over the git stream
-list.fixture.review-comments	comments	reviewstep_test.go:107	F	ed372c9a97a5	Lists review comments of the target branch over the git stream
-patch.fixture.review-comment-state	setState	reviewstep_test.go:114	F	e67ba60d4ce7	Sets a review comment state over the git stream, failing when unchanged
-load.fixture.review-step	step	reviewstep_test.go:125	F	3186b1832853	Fetches the branch's review step state, failing on error
-wait.fixture.review-phase	waitPhase	reviewstep_test.go:134	F	65b14241812d	Polls the review step until its run reaches one of the wanted phases
-write.ipc-call.send-review	send	reviewstep_test.go:152	F	db70f52c5606	Sends the current review run on a route to a target run
-write.ipc-call.finish-review	finish	reviewstep_test.go:157	F	bcfff80c3aa2	Finishes the current review run with a result and note
-read.id.claude-session	claudeID	reviewstep_test.go:162	F	4d8aaef38182	Reads the session id or resume id from a recorded fake claude call's args
--	TestReviewStepWaits	reviewstep_test.go:171	s	d56b08137725	TestReviewStepWaits(t *testing.T)
--	TestReviewSendImplementer	reviewstep_test.go:205	s	9e9f9dca4939	TestReviewSendImplementer(t *testing.T)
--	TestReviewSendNew	reviewstep_test.go:266	s	55689d7d7d33	TestReviewSendNew(t *testing.T)
--	TestReviewFinish	reviewstep_test.go:312	s	3ca9c76a436b	TestReviewFinish(t *testing.T)
--	TestReviewLostFallback	reviewstep_test.go:372	s	efdd1760f0f8	TestReviewLostFallback(t *testing.T)
--	TestReviewQuitResume	reviewstep_test.go:408	s	a92826eb8bd1	TestReviewQuitResume(t *testing.T)
--	TestReviewRefusals	reviewstep_test.go:449	s	126634daca46	TestReviewRefusals(t *testing.T)
--	TestReviewForwardComments	reviewstep_test.go:504	d	f72d4921ab70	TestReviewForwardComments(t *testing.T); the interactive review agent takes the user's open comments through one button;
--	TestReviewLoopAnchorsDriftAcrossRework	reviewstep_test.go:569	d	9f2b8e72d6ca	TestReviewLoopAnchorsDriftAcrossRework(t *testing.T); J-REV-030: a rework round rewrites the file under open comments.
+open.window.review-window	window	reviewstep_test.go:76	F	4b6881ba9e9d	Opens a branch's review window and connects the git stream for its comments
+write.ipc-call.review-comment-add	comment	reviewstep_test.go:90	F	f3368e49074a	Adds a review comment on a line at the worktree HEAD over the git stream
+list.fixture.review-comments	comments	reviewstep_test.go:100	F	ed372c9a97a5	Lists review comments of the target branch over the git stream
+patch.fixture.review-comment-state	setState	reviewstep_test.go:107	F	e67ba60d4ce7	Sets a review comment state over the git stream, failing when unchanged
+load.fixture.review-step	step	reviewstep_test.go:118	F	3186b1832853	Fetches the branch's review step state, failing on error
+wait.fixture.review-phase	waitPhase	reviewstep_test.go:127	F	65b14241812d	Polls the review step until its run reaches one of the wanted phases
+write.ipc-call.send-review	send	reviewstep_test.go:145	F	db70f52c5606	Sends the current review run on a route to a target run
+write.ipc-call.finish-review	finish	reviewstep_test.go:150	F	bcfff80c3aa2	Finishes the current review run with a result and note
+read.id.claude-session	claudeID	reviewstep_test.go:155	F	4d8aaef38182	Reads the session id or resume id from a recorded fake claude call's args
+-	TestReviewStepWaits	reviewstep_test.go:164	s	d56b08137725	TestReviewStepWaits(t *testing.T)
+-	TestReviewSendImplementer	reviewstep_test.go:198	s	9e9f9dca4939	TestReviewSendImplementer(t *testing.T)
+-	TestReviewSendNew	reviewstep_test.go:259	s	55689d7d7d33	TestReviewSendNew(t *testing.T)
+-	TestReviewFinish	reviewstep_test.go:305	s	3ca9c76a436b	TestReviewFinish(t *testing.T)
+-	TestReviewLostFallback	reviewstep_test.go:365	s	efdd1760f0f8	TestReviewLostFallback(t *testing.T)
+-	TestReviewQuitResume	reviewstep_test.go:401	s	a92826eb8bd1	TestReviewQuitResume(t *testing.T)
+-	TestReviewRefusals	reviewstep_test.go:442	s	126634daca46	TestReviewRefusals(t *testing.T)
+-	TestReviewForwardComments	reviewstep_test.go:497	d	f72d4921ab70	TestReviewForwardComments(t *testing.T); the interactive review agent takes the user's open comments through one button;
+-	TestReviewLoopAnchorsDriftAcrossRework	reviewstep_test.go:562	d	9f2b8e72d6ca	TestReviewLoopAnchorsDriftAcrossRework(t *testing.T); J-REV-030: a rework round rewrites the file under open comments.
 -	TestRoutingMatrix	routing_test.go:10	d	9a434cd21cfc	TestRoutingMatrix(t *testing.T); J-RUN-030, J-RUN-020: routing matrix, every result id of s3 routes to its stated next s
 -	TestRoutingUnknownResultAndSpentLoop	routing_test.go:63	d	7ba53f1adb95	TestRoutingUnknownResultAndSpentLoop(t *testing.T); J-RUN-030 steps 6 and 8: an unknown result id falls back to the fail
 build.fixture.run-app	newRunFixture	runs_test.go:24	F	234e39073a96	Builds a run fixture with default options
@@ -266,10 +272,5 @@ open.terminal.agent-launch	openLaunch	sessions_test.go:23	F	5203e98f7614	Opens t
 search.fixture.session-by-id	sessionByID	sessions_test.go:34	F	21eabc5c99a3	Lists agent sessions and returns the one with an id, failing when absent
 wait.fixture.session-state	waitSession	sessions_test.go:50	F	d3febfc63eea	Polls sessions until one reaches a state, waiting longer for stopped
 -	TestInteractiveSessions	sessions_test.go:70	s	3f73266dd3bf	TestInteractiveSessions(t *testing.T)
--	TestRestartSession	sessions_test.go:174	s	25410236da55	TestRestartSession(t *testing.T)
--	TestCloseSession	sessions_test.go:274	s	3ceee871321b	TestCloseSession(t *testing.T)
--	TestRunningSessionsList	sessions_test.go:346	d	35088740488f	TestRunningSessionsList(t *testing.T); status bar agents; Contract ade-sessions-running: tests/ui/status-agents.spec.ts
--	TestStageSessionResume	sessions_test.go:410	s	37a9b6105081	TestStageSessionResume(t *testing.T)
-spawn.process.agent-hook	hook	sessionstatus_test.go:18	F	ab3fcea555da	Runs the agent hook binary with a payload for a terminal and flushes the hook server
-read.row.session-unseen-at	unseenAt	sessionstatus_test.go:38	F	e9f6d9867dcb	Queries an agent session's unseen_at value from the DB
--	TestSessionStatusBackgroundAndUnseen	sessionstatus_test.go:51	d	981a80eab94e	TestSessionStatusBackgroundAndUnseen(t *testing.T); session status; Contract ade-session-status: tests/ui/ade-v2-session
+-	TestRestartSession	sessions_test.go:174	s	17bdcea3206f	TestRestartSession(t *testing.T)
+-	TestCloseSession	sessions_test.go:269	s	b0a4cbc7f804	TestCloseSession(t *testing.T)

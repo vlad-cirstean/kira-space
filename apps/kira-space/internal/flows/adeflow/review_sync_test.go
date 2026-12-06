@@ -42,14 +42,7 @@ func TestReviewSync(t *testing.T) {
 	mate.Commit("main moved", map[string]string{"main-new.txt": "m\n"})
 	mate.Git("push", "-q", "origin", "main")
 
-	if _, err := app.W.AdeTask.OpenReviewWindow(ctx, adewire.BranchArgs{BranchID: br.ID}); err != nil {
-		t.Fatal(err)
-	}
-	rec := app.WindowMgr.Opened[len(app.WindowMgr.Opened)-1]
-	tgt, err := app.W.AdeTask.ReviewWindowTarget(ctx, adewire.WindowKeyArgs{WindowKey: rec.Key})
-	if err != nil || tgt == nil {
-		t.Fatalf("ReviewWindowTarget = %+v, %v", tgt, err)
-	}
+	tgt := openReviewTarget(t, app, br.ID)
 	gs := app.OpenGitStream()
 	var opened gitrpc.RepoOpenResult
 	gs.MustRequest("repo.open", gitrpc.RepoOpenParams{Path: filepath.Join(app.Work, "api")}, &opened)

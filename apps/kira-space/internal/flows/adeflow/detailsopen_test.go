@@ -6,8 +6,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 )
 
@@ -17,19 +15,7 @@ import (
 const doScenario = "ade-details-open"
 
 func TestDetailsOpenExternal(t *testing.T) {
-	app := flowharness.New(t, flowharness.WithGitHost(fakehost.New()), flowharness.WithoutGh())
-	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Open links"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	add := func(text string) adewire.LinkResult {
-		t.Helper()
-		res, err := app.W.AdeTask.AddLink(ctx, adewire.AddLinkArgs{TaskID: task.ID, Text: text})
-		if err != nil {
-			t.Fatalf("AddLink(%q) = %v", text, err)
-		}
-		return res
-	}
+	app, task, add := linkTask(t, "Open links")
 	const (
 		jiraURL = "https://jira.example.com/browse/PAY-9"
 		hostURL = "https://forge.test/acme/api/-/merge_requests/8"

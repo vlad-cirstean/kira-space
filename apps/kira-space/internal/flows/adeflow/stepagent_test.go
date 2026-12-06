@@ -30,17 +30,11 @@ func TestStepAgentKey(t *testing.T) {
 	wf.Steps = append([]adewire.WorkflowStep(nil), wf.Steps...)
 	wf.Steps[stepIndex(t, wf, "plain")].Agent = "claude"
 	wf.Steps[stepIndex(t, wf, "pinned")].Agent = ""
-	saved, err := app.W.AdeTask.SaveWorkflow(ctx, adewire.SaveWorkflowArgs{FileName: "flow.yaml", Workflow: wf, BaseHash: entry.Hash})
-	if err != nil || saved.Error != nil {
-		t.Fatalf("SaveWorkflow = %+v, %v", saved, err)
-	}
-	y, err := app.W.AdeTask.WorkflowYaml(ctx, adewire.FileNameArgs{FileName: "flow.yaml"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	mustContain(t, "saved yaml", y.Yaml, "agent: claude", "agent: opencode")
-	if n := strings.Count(y.Yaml, "agent: opencode"); n != 1 {
-		t.Fatalf("yaml holds %d opencode keys, want only the manual step's:\n%s", n, y.Yaml)
+	saveEntry(t, app, "flow.yaml", wf, entry.Hash)
+	y := workflowYaml(t, app, "flow.yaml")
+	mustContain(t, "saved yaml", y, "agent: claude", "agent: opencode")
+	if n := strings.Count(y, "agent: opencode"); n != 1 {
+		t.Fatalf("yaml holds %d opencode keys, want only the manual step's:\n%s", n, y)
 	}
 
 	bad := func(name, yaml, want string) {

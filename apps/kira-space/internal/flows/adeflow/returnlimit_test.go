@@ -167,16 +167,10 @@ func TestReturnLimit(t *testing.T) {
 		}
 		wf.Steps[0].MaxReturns = 5
 		args := adewire.SaveWorkflowArgs{FileName: "flow.yaml", Workflow: wf, BaseHash: entry.Hash}
-		saved, err := f.app.W.AdeTask.SaveWorkflow(ctx, args)
-		if err != nil || saved.Error != nil {
-			t.Fatalf("SaveWorkflow = %+v, %v", saved, err)
-		}
-		y, err := f.app.W.AdeTask.WorkflowYaml(ctx, adewire.FileNameArgs{FileName: "flow.yaml"})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if strings.Count(y.Yaml, "max_returns: 5") != 1 || strings.Contains(y.Yaml, "max_returns: 0") {
-			t.Fatalf("saved yaml:\n%s\nwant max_returns: 5 on the agent step and none on the review step", y.Yaml)
+		saved := saveEntry(t, f.app, args.FileName, args.Workflow, args.BaseHash)
+		y := workflowYaml(t, f.app, "flow.yaml")
+		if strings.Count(y, "max_returns: 5") != 1 || strings.Contains(y, "max_returns: 0") {
+			t.Fatalf("saved yaml:\n%s\nwant max_returns: 5 on the agent step and none on the review step", y)
 		}
 		f.app.Contract(t, rlScenario, "args:AdeTaskService.SaveWorkflow", args, flowharness.Mask("baseHash"))
 		f.app.Contract(t, rlScenario, "AdeTaskService.SaveWorkflow#workflow", saved, flowharness.Mask("hash"))

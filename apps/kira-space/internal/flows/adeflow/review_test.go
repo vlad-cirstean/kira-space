@@ -42,14 +42,7 @@ func TestReviewOpenFacts(t *testing.T) {
 	app.Contract(t, "ade-review-open", "AdeTaskService.Branch#committed", got, flowharness.Mask("startedAt", "finishedAt", "tip", "createdAt", "addedAt", "lastCommitAt", "sha", "dirtyToken"))
 
 	app.Contract(t, "ade-review-open", "args:AdeTaskService.OpenReviewWindow", adewire.BranchArgs{BranchID: br.ID})
-	if _, err := app.W.AdeTask.OpenReviewWindow(ctx, adewire.BranchArgs{BranchID: br.ID}); err != nil {
-		t.Fatal(err)
-	}
-	rec := app.WindowMgr.Opened[len(app.WindowMgr.Opened)-1]
-	tgt, err := app.W.AdeTask.ReviewWindowTarget(ctx, adewire.WindowKeyArgs{WindowKey: rec.Key})
-	if err != nil || tgt == nil {
-		t.Fatalf("ReviewWindowTarget = %+v, %v", tgt, err)
-	}
+	tgt := openReviewTarget(t, app, br.ID)
 	if tgt.Base != got.Base && strings.TrimPrefix(tgt.Base, "origin/") != got.Base {
 		t.Fatalf("window base %q, board base %q: the preview names another branch", tgt.Base, got.Base)
 	}

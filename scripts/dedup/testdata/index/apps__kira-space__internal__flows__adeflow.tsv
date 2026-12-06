@@ -5,32 +5,32 @@
 #f agentsdoc_test.go 38db62e1a0db
 #f agentwork_test.go 455dc5ab5a00
 #f archive_safety_test.go 5818ee2d4117
-#f archived_test.go 4a17d22b2872
+#f archived_test.go 1c81fe987217
 #f artifacts_test.go 2da4322e4b76
 #f artifactsopen_test.go 6ae4d2947288
 #f automation_test.go c6a0809fdff5
 #f base_test.go 5de2f62096b5
 #f board_scale_test.go 0ae50e8e2be5
 #f boardfacts_test.go 53672a07bc48
-#f branching_test.go 54bd64a41911
+#f branching_test.go 35f8231d58c5
 #f brfixture_test.go 5883dcc6d858
 #f capturereview_test.go 60a4ca531d87
 #f claude_missing_test.go 3c49f264e6f9
 #f colorslots_test.go 61e764320ad8
 #f dbaudit_test.go 06d7e2b4966d
-#f dbmcpstep_test.go d302eb101a73
+#f dbmcpstep_test.go 983ba1aa8ce8
 #f detailsautoupdate_test.go 6336277b5cc4
 #f detailsfiles_test.go 1468eb940e93
-#f detailslinks_test.go c40f3004a6f9
+#f detailslinks_test.go 7cd77f0e67f6
 #f detailslist_test.go 6a1528a27aaf
-#f detailsopen_test.go 69bdf162ff02
+#f detailsopen_test.go 986098000270
 #f detailsrules_test.go 5d8dd8479c87
 #f detailswatch_test.go ddfd8f64bb5a
 #f discardtoken_test.go 00d49ffd9dd7
 #f doc.go d30af10a9edf
 #f env_test.go d19af2560d41
 #f errors_test.go b920475b77f3
-#f flatsteps_test.go bccd34e1d316
+#f flatsteps_test.go 18f271b5ce64
 #f folders_hidden_test.go 0e831fd8c32e
 #f forcepush_test.go dd3cc0294765
 #f foundlinks_test.go 5b161d892139
@@ -39,7 +39,7 @@
 #f gitexecsandbox_test.go f771f439f890
 #f gitexecstop_test.go c9dea6d390d6
 #f handover_test.go eddfd24c1c65
-#f helpers_test.go 150cb07d6ba9
+#f helpers_test.go 332d4ceacd47
 #f hostlink_test.go ab0f1384416b
 #f ids_test.go 09b337ae5c1f
 #f lifecycle_test.go 8f6fe555333e
@@ -58,8 +58,8 @@ delete.directory.task-worktree	removeBy	agentmultiworktree_test.go:28	F	8ecda0c1
 -	TestArchiveWhileRunLive	archive_safety_test.go:143	d	2b54b9d34703	TestArchiveWhileRunLive(t *testing.T); J-ADE-042: archive with a live headless run ends it cancelled, leaving no session
 -	TestRestoreBranchCheckedOutElsewhere	archive_safety_test.go:186	d	131c876e25f4	TestRestoreBranchCheckedOutElsewhere(t *testing.T); J-ADE-043: restore never yields two worktrees on one branch checked
 -	TestArchivedHistoryAtScale	archive_safety_test.go:217	d	8461209c457d	TestArchivedHistoryAtScale(t *testing.T); J-BC-027: 2,000 archived tasks list once, newest first, with title and Jira ke
--	TestArchivedTaskKeepsData	archived_test.go:22	s	cc851d8c4799	TestArchivedTaskKeepsData(t *testing.T)
--	TestResumeArchivedSession	archived_test.go:161	d	78ce1873b9f6	TestResumeArchivedSession(t *testing.T); Resume of an archived task's session: Restore brings the task back, Take over c
+-	TestArchivedTaskKeepsData	archived_test.go:22	s	0e376f5dc749	TestArchivedTaskKeepsData(t *testing.T)
+-	TestResumeArchivedSession	archived_test.go:154	d	78ce1873b9f6	TestResumeArchivedSession(t *testing.T); Resume of an archived task's session: Restore brings the task back, Take over c
 build.fixture.report-files	reportFiles	artifacts_test.go:34	F	89b66fe6762b	Builds a links.yaml file map from artifact slots and items
 build.fixture.report-call	reportCall	artifacts_test.go:39	F	ba3c095fab4c	Builds a fake agent call that only writes the report files, with no tool call
 build.yaml.artifact-links	linksYAML	artifacts_test.go:46	F	af6b882183e6	Writes slot header and a links list of kind, title, url and ref entries as YAML text
@@ -106,7 +106,7 @@ build.yaml.self-return	selfReturn	branching_test.go:34	F	294623bf8ad3	Returns re
 build.fixture.agent-actions	acts	branching_test.go:38	F	04fc76b5794b	Turns names into fake agent actions
 filter.fixture.step-runs	stepRuns	branching_test.go:46	F	1c8d5ea600bf	Returns the fixture task's runs of one step
 read.result.run-outcome	resultOf	branching_test.go:59	F	6c0fe38808cf	Returns a run's outcome result and route, empty when no outcome
--	TestBranching	branching_test.go:66	s	e56a4f56692a	TestBranching(t *testing.T)
+-	TestBranching	branching_test.go:66	s	091a445525c2	TestBranching(t *testing.T)
 build.fixture.branch-app	newBRFixture	brfixture_test.go:38	F	47bdf9057e80	Builds an app with api and web repos, a workflow and a task on one or both
 spawn.fixture.task-run	startRun	brfixture_test.go:53	F	c0c2a34b15ba	Starts the fixture task's run, failing the test on error
 wait.fixture.state-action-reply	resultOf	brfixture_test.go:61	F	c2bbd0347ea0	Polls for the n-th recorded state action reply file and returns its JSON
@@ -132,9 +132,9 @@ write.http-request.mcp-initialize-fatal	postStatus	dbmcpstep_test.go:73	G	e20dfb
 write.http-request.mcp-initialize	tryPost	dbmcpstep_test.go:82	G	3a22bd2b0b3b	Posts an MCP initialize JSON-RPC body with a bearer token and returns the HTTP status
 wrap.http-request.bearer-token	RoundTrip	dbmcpstep_test.go:101	G	e10c62a741fa	Transport that clones each request and sets a bearer Authorization header
 connect.connection.mcp-session	sessionClient	dbmcpstep_test.go:107	G	9b07a68fa3e4	Opens a streamable MCP client session to an entry URL with its bearer token
--	TestDbMcpStep	dbmcpstep_test.go:120	s	a03c0c020d50	TestDbMcpStep(t *testing.T)
-parse.command-line.mcp-config-flag	mcpConfigPath	dbmcpstep_test.go:298	G	76e63ae433bd	Extracts the --mcp-config path from a command, failing when absent
-search.fixture.latest-run-id	latestRunID	dbmcpstep_test.go:307	F	af7d0521756c	Returns the id of a step's latest run, failing when none
+-	TestDbMcpStep	dbmcpstep_test.go:120	s	87afe90f44af	TestDbMcpStep(t *testing.T)
+parse.command-line.mcp-config-flag	mcpConfigPath	dbmcpstep_test.go:295	G	76e63ae433bd	Extracts the --mcp-config path from a command, failing when absent
+search.fixture.latest-run-id	latestRunID	dbmcpstep_test.go:304	F	af7d0521756c	Returns the id of a step's latest run, failing when none
 build.fixture.contract-mask	duMask	detailsautoupdate_test.go:26	F	283888113007	Returns contract options masking volatile fields and renaming the task id
 -	duNamesTask	detailsautoupdate_test.go:31	d	211f0023c0d7	duNamesTask(t *testing.T, taskID string) func(flowtest.Event) bool; duNamesTask matches a board push that names the task
 -	duNamesTaskSince	detailsautoupdate_test.go:39	s	c5e794425399	duNamesTaskSince(t *testing.T, app *flowharness.App, mark int, taskID string) bool
@@ -154,11 +154,11 @@ sync.fixture.task-files	dfSync	detailsfiles_test.go:137	F	c29aa557b949	Runs the 
 sync.fixture.session-task-files	dfSyncAs	detailsfiles_test.go:143	F	2e5608b14f8d	Syncs named task files, or every non-hidden file in the folder, as a given session
 load.fixture.details-disk-changes	dfDisk	detailsfiles_test.go:167	F	5b7c5ed98051	Fetches a task's details disk changes, failing on error
 -	TestDetailsFiles	detailsfiles_test.go:176	s	ff07350738cd	TestDetailsFiles(t *testing.T)
--	TestDetailsLinks	detailslinks_test.go:19	s	31eca125dea1	TestDetailsLinks(t *testing.T)
--	TestLinkDedupeNormalisesURLs	detailslinks_test.go:152	d	90aa08b167c5	TestLinkDedupeNormalisesURLs(t *testing.T); J-LINK-010 (OQ-ADE-1): links differing only by scheme/host case, fragment or
--	TestLinkCategories	detailslinks_test.go:192	s	d119dafb8018	TestLinkCategories(t *testing.T)
+-	TestDetailsLinks	detailslinks_test.go:19	s	4b7aa6562711	TestDetailsLinks(t *testing.T)
+-	TestLinkDedupeNormalisesURLs	detailslinks_test.go:140	d	90aa08b167c5	TestLinkDedupeNormalisesURLs(t *testing.T); J-LINK-010 (OQ-ADE-1): links differing only by scheme/host case, fragment or
+-	TestLinkCategories	detailslinks_test.go:180	s	d119dafb8018	TestLinkCategories(t *testing.T)
 -	TestDetailsList	detailslist_test.go:23	s	8b0b8a5b2230	TestDetailsList(t *testing.T)
--	TestDetailsOpenExternal	detailsopen_test.go:19	s	1b6c5375876b	TestDetailsOpenExternal(t *testing.T)
+-	TestDetailsOpenExternal	detailsopen_test.go:17	s	de99dd6d5ea8	TestDetailsOpenExternal(t *testing.T)
 -	TestDetailsEditRules	detailsrules_test.go:18	s	1f845ec36d7b	TestDetailsEditRules(t *testing.T)
 read.error.state-file-errors	dwErrors	detailswatch_test.go:31	F	e3c4152efed2	Reads path and message pairs from the fileErrors section of the task state YAML
 search.error.state-file-error	dwErrorOf	detailswatch_test.go:45	F	485234f235a2	Finds the state-file error recorded for one path
@@ -182,7 +182,7 @@ build.path.gate-file	dwHold	detailswatch_test.go:123	G	0ffddff69178	Returns a te
 build.yaml.flat-flow	flatFlow	flatsteps_test.go:18	F	f9751dcba220	Returns workflow steps YAML with one manual, agent, review and script step
 load.fixture.task-entry	entryOf	flatsteps_test.go:22	F	0e79c8baf0d9	Returns the fixture task's entry from a fresh board
 patch.fixture.step-done	pastSpec	flatsteps_test.go:28	F	c62ef4867a34	Marks the task's manual first step done, failing on error
--	TestFlatSteps	flatsteps_test.go:35	s	4fa80f39e607	TestFlatSteps(t *testing.T)
+-	TestFlatSteps	flatsteps_test.go:35	s	45ff91b01f18	TestFlatSteps(t *testing.T)
 -	TestHideFolder	folders_hidden_test.go:13	s	9265b3001af2	TestHideFolder(t *testing.T)
 -	TestForcePushLease	forcepush_test.go:12	d	cf9cff1ebaca	TestForcePushLease(t *testing.T); J-ADE-057: contract ade-force-push: tests/ui/ade-v2-force-push.spec.ts reads the refus
 filter.fixture.notes-artifacts	found	foundlinks_test.go:28	F	a144f97a72d1	Maps URL to artifact for artifacts sourced from notes
@@ -230,29 +230,36 @@ write.file.task-folder	writeTaskFile	handover_test.go:71	F	d540dbdf03ef	Writes a
 load.fixture.handovers	handovers	handover_test.go:86	F	0cda996afc1e	Fetches a task's handovers, failing on error
 -	TestStageHandover	handover_test.go:95	s	072ca7caa5c4	TestStageHandover(t *testing.T)
 -	TestHandoverChainFourStagesSurvivesRestart	handover_test.go:252	d	d8bab1f43cf8	TestHandoverChainFourStagesSurvivesRestart(t *testing.T); J-RUN-025: a four-stage chain stores each move's text, edits r
-patch.fixture.agent-scenario	claude	helpers_test.go:26	F	f297390f1673	Sets the fake claude per-repo action scenario
-register.fixture.import-repo	importRepo	helpers_test.go:30	F	a621b868106e	Imports a repo dir into the code workspace, failing on error
-build.remote.clone-with-main	cloneWithMain	helpers_test.go:40	G	51d5cf8b84cc	Seeds a fresh bare remote with one commit on main and returns a clone of it
-load.fixture.board	board	helpers_test.go:49	F	91605c49ced6	Fetches the task board, failing on error
-load.fixture.refreshed-branch	freshBranch	helpers_test.go:59	F	7bc86019699b	Refreshes a repo synchronously and returns the task's branch row
-wait.fixture.settled-branch	settledBranch	helpers_test.go:69	F	2e082d67a686	Polls the board until a branch's conflict check is done and returns the row
-delete.fixture.archive-confirmed	archiveConfirmed	helpers_test.go:81	F	afa9a7ffcbe1	Archives a task sending every dirty worktree token from its archive risk
-search.fixture.repo-state	repoState	helpers_test.go:96	F	8b670e5fb42f	Finds a repo's state on the board
-search.fixture.task-branch	branchOf	helpers_test.go:105	F	e5382d231939	Finds the branch row of a task in a repo, failing when absent
-search.fixture.task	taskOf	helpers_test.go:116	F	52b40266315f	Finds a task on the board, failing when absent
-build.fixture.task	createTask	helpers_test.go:127	F	2bda3fa62ba3	Creates a task with title, workflow and repos, failing on error
-save.fixture.workflow-yaml	saveWorkflow	helpers_test.go:136	F	988505490e76	Saves workflow YAML under an id, failing on save error or validation error
--	flowYAML	helpers_test.go:147	s	b1d73f2bfb7b	flowYAML(id, steps string) string
-build.yaml.agent-step	agentStep	helpers_test.go:149	F	e078542937d9	Returns YAML for an each-repo agent step with a branch and repo prompt plus extra lines
-search.fixture.latest-step-run	latestRun	helpers_test.go:154	F	be52f2e4625d	Finds the highest-attempt run of a task step on the board
-wait.fixture.step-run-state	waitRun	helpers_test.go:167	F	d88da7b36866	Polls until the latest run of a step reaches one of the given states
-spawn.process.git-command	gitOut	helpers_test.go:187	G	407e135bdb6b	Runs git with args in dir and returns trimmed output, failing the test on error
-write.git-commit.file	commitIn	helpers_test.go:199	G	a5bd818828e6	Writes a file named after itself and commits everything in a repo dir
-resolve.path.absolute	mustAbs	helpers_test.go:208	G	43b36a43e2ff	Returns the absolute form of a path, failing the test on error
-read.log.paged-text	logText	helpers_test.go:219	F	322554552a74	Reads an ADE log page by page by sequence and concatenates chunk text
-read.file.fake-dir	fakeFile	helpers_test.go:239	F	e092926e88d8	Reads a file the fake claude wrote, failing when missing
-patch.config.repo-file	setRepoFile	helpers_test.go:249	F	4b3147c8710a	Edits the repo config file of a code repo through the test helper, creating it
-patch.config.prepare-script	setPrepare	helpers_test.go:258	F	8df593a09cb4	Sets a repo's worktree prepare script in its repo config
+patch.fixture.agent-scenario	claude	helpers_test.go:27	F	f297390f1673	Sets the fake claude per-repo action scenario
+register.fixture.import-repo	importRepo	helpers_test.go:31	F	a621b868106e	Imports a repo dir into the code workspace, failing on error
+build.remote.clone-with-main	cloneWithMain	helpers_test.go:41	G	51d5cf8b84cc	Seeds a fresh bare remote with one commit on main and returns a clone of it
+open.window.review	openReviewTarget	helpers_test.go:51	G	e185dd8a042a	Open review window, return target
+load.yaml.workflow	workflowYaml	helpers_test.go:65	G	cd5c3ea3aa7f	Read workflow YAML text
+save.yaml.workflow	saveEntry	helpers_test.go:75	G	882a973c5365	Save workflow entry, fail on refusal
+save.record.task-link	linkTask	helpers_test.go:85	G	f8a86eb15761	Task plus AddLink caller
+build.fixture.hold-dir	holdDir	helpers_test.go:105	G	3a06214d6cf1	Hold file path maker
+-	releaseHolds	helpers_test.go:113	d	bdb28280378c	releaseHolds(t *testing.T, flag func(string) string, names ...string); releaseHolds creates the named hold files at clea
+spawn.process.task-run	startTaskRun	helpers_test.go:123	G	be4848464dbf	Start a task run and wait for state
+load.fixture.board	board	helpers_test.go:133	F	91605c49ced6	Fetches the task board, failing on error
+load.fixture.refreshed-branch	freshBranch	helpers_test.go:143	F	7bc86019699b	Refreshes a repo synchronously and returns the task's branch row
+wait.fixture.settled-branch	settledBranch	helpers_test.go:153	F	2e082d67a686	Polls the board until a branch's conflict check is done and returns the row
+delete.fixture.archive-confirmed	archiveConfirmed	helpers_test.go:165	F	afa9a7ffcbe1	Archives a task sending every dirty worktree token from its archive risk
+search.fixture.repo-state	repoState	helpers_test.go:180	F	8b670e5fb42f	Finds a repo's state on the board
+search.fixture.task-branch	branchOf	helpers_test.go:189	F	e5382d231939	Finds the branch row of a task in a repo, failing when absent
+search.fixture.task	taskOf	helpers_test.go:200	F	52b40266315f	Finds a task on the board, failing when absent
+build.fixture.task	createTask	helpers_test.go:211	F	2bda3fa62ba3	Creates a task with title, workflow and repos, failing on error
+save.fixture.workflow-yaml	saveWorkflow	helpers_test.go:220	F	988505490e76	Saves workflow YAML under an id, failing on save error or validation error
+-	flowYAML	helpers_test.go:231	s	b1d73f2bfb7b	flowYAML(id, steps string) string
+build.yaml.agent-step	agentStep	helpers_test.go:233	F	e078542937d9	Returns YAML for an each-repo agent step with a branch and repo prompt plus extra lines
+search.fixture.latest-step-run	latestRun	helpers_test.go:238	F	be52f2e4625d	Finds the highest-attempt run of a task step on the board
+wait.fixture.step-run-state	waitRun	helpers_test.go:251	F	d88da7b36866	Polls until the latest run of a step reaches one of the given states
+spawn.process.git-command	gitOut	helpers_test.go:271	G	407e135bdb6b	Runs git with args in dir and returns trimmed output, failing the test on error
+write.git-commit.file	commitIn	helpers_test.go:283	G	a5bd818828e6	Writes a file named after itself and commits everything in a repo dir
+resolve.path.absolute	mustAbs	helpers_test.go:292	G	43b36a43e2ff	Returns the absolute form of a path, failing the test on error
+read.log.paged-text	logText	helpers_test.go:303	F	322554552a74	Reads an ADE log page by page by sequence and concatenates chunk text
+read.file.fake-dir	fakeFile	helpers_test.go:323	F	e092926e88d8	Reads a file the fake claude wrote, failing when missing
+patch.config.repo-file	setRepoFile	helpers_test.go:333	F	4b3147c8710a	Edits the repo config file of a code repo through the test helper, creating it
+patch.config.prepare-script	setPrepare	helpers_test.go:342	F	8df593a09cb4	Sets a repo's worktree prepare script in its repo config
 build.json.github-pull	pullJSON	hostlink_test.go:27	G	0b8cb1e65ba3	Formats a GitHub pull response JSON with number, title, head, author and merge time
 build.fixture.host-link-app	newHostLinkFixture	hostlink_test.go:39	F	21f39c72c1b5	Builds an app with a base repo served as a GitHub host over a local ssh stand-in
 resolve.url.host-link	resolve	hostlink_test.go:109	F	e9d3af2e34bc	Resolves a host link URL through the task service
@@ -262,9 +269,3 @@ resolve.url.host-link	resolve	hostlink_test.go:109	F	e9d3af2e34bc	Resolves a hos
 match.uuid.v7	isV7	ids_test.go:15	G	da861f6a871d	Reports whether a string parses as a version 7 UUID
 -	TestAdeIDs	ids_test.go:21	d	3be5bb5c9e43	TestAdeIDs(t *testing.T); Backend half of tests/ui/ade-ids.spec.ts.
 build.fixture.done-run	doneFixture	lifecycle_test.go:16	F	a9bf20ff8ca3	Builds a run fixture and runs its single step to done so the worktree exists
--	TestArchiveRisk	lifecycle_test.go:24	s	af50fd050439	TestArchiveRisk(t *testing.T)
--	TestReviewWindowAndAgent	lifecycle_test.go:83	s	14cc94e6aa25	TestReviewWindowAndAgent(t *testing.T)
--	TestRestartRecovery	lifecycle_test.go:142	s	91eccadce02d	TestRestartRecovery(t *testing.T)
-build.fixture.github-clone	githubClone	lifecycle_test.go:190	F	3897d89f0dda	Builds a clone with a github.com origin, imports it and creates a task on it
--	TestGitHubWithoutGh	lifecycle_test.go:205	s	d7a385816ba2	TestGitHubWithoutGh(t *testing.T)
--	TestGitHubChangeRequestsWithFakeGh	lifecycle_test.go:221	s	3f2f65747774	TestGitHubChangeRequestsWithFakeGh(t *testing.T)

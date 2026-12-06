@@ -17,19 +17,7 @@ const dlScenario = "ade-details-links"
 var dlMask = flowharness.Mask("id", "createdAt", "updatedAt", "taskId")
 
 func TestDetailsLinks(t *testing.T) {
-	app := flowharness.New(t, flowharness.WithGitHost(fakehost.New()), flowharness.WithoutGh())
-	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Links"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	add := func(text string) adewire.LinkResult {
-		t.Helper()
-		res, err := app.W.AdeTask.AddLink(ctx, adewire.AddLinkArgs{TaskID: task.ID, Text: text})
-		if err != nil {
-			t.Fatalf("AddLink(%q) = %v", text, err)
-		}
-		return res
-	}
+	app, task, add := linkTask(t, "Links")
 	stored := func(text, kind, ref, title string) adewire.Artifact {
 		t.Helper()
 		res := add(text)
