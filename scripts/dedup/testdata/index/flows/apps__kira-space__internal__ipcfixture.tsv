@@ -1,0 +1,19 @@
+# dir apps/kira-space/internal/ipcfixture
+-	TestFixture_ClickHouse	clickhouse_test.go:17	c	cd4516a82166	-	frozen.go#FreezeInnerIDNode frozen.go#FreezeNodeDetail harness.go#OverrideLastControlResponse fixture_assert_test.go#readFirstIDThenFilterToOne harness.go#TreeDefinition frozen.go#FreezeDefinition harness.go#DataExecute types.go#rawJSON
+-	assertMatchesCommittedJSONFixture	fixture_assert_test.go:82	c	0265ae664ac6	-	loadCommittedJSONFixture canonicalize frozen.go#MaskContinuationTokens frozen.go#applyStructuralMasks frozen.go#dropGroupTypeFields frozen.go#maskGroupRowByName
+-	maybeWriteFixture	fixture_assert_test.go:112	c	118beacdbc35	-	write.go#IsWriteMode repoRootForWrite write.go#FixturePathFor write.go#WriteFixtureModule write.go#marshalIndentNoEscape write.go#writeJSONCopy
+-	canonicalizeJSONTextEntries	frozen.go:202	c	6b40054e1865	-	MaskContinuationTokens applyStructuralMasks dropGroupTypeFields maskGroupRowByName
+-	init	frozen.go:309	c	c9c23a33e8d3	-	maskWithPlaceholder MaskContinuationTokens maskJSONTextEntries sortByNameField applyStructuralMasks canonicalizeJSONTextEntries dropGroupTypeFields maskGroupRowByName
+-	maskJSONTextEntries	frozen.go:377	c	5630ad0b1bdc	-	canonicalizeJSONTextEntries MaskContinuationTokens applyStructuralMasks
+-	ConnectionsConnect	harness.go:237	c	3aa6c667a0fe	-	trackConnected frozen.go#FreezeConnectionState
+-	NewApp	harness.go:77	c	ee849a618df4	-	mintID disconnectTracked
+-	OverrideLastControlResponse	harness.go:206	c	e2eadf526ba3	-	types.go#rawJSON write.go#mustMarshalNoEscape
+-	recordControl	harness.go:196	c	99b1fa9bf0c7	-	types.go#rawJSON write.go#mustMarshalNoEscape
+-	recordPort	harness.go:200	c	d9b5f37d02f9	-	types.go#rawJSON write.go#mustMarshalNoEscape
+-	TestApp_DisconnectTracked_DisconnectsEveryTrackedConnection	harness_test.go:22	c	42dc1324baf8	-	harness.go#trackConnected harness.go#disconnectTracked
+-	TestFixture_Kafka	kafka_test.go:57	c	1c68025ece3f	-	sortStreamByKey redis_test.go#recordDataRead sectionByTitle frozen.go#FreezeDefinition frozen.go#FreezeCoordinator
+-	TestFixture_MariaDB	mariadb_test.go:50	c	12795e73f1db	-	nodeNamed harness.go#DataCount wireid.go#WireCount strp intp harness.go#OpsCancel
+-	TestFixture_MySQL	mysql_test.go:25	c	2ad647231d6d	-	harness.go#OverrideLastControlResponse frozen.go#FreezeNodeDetail fixture_assert_test.go#readFirstIDThenFilterToOne harness.go#DataExecute types.go#rawJSON mariadb_test.go#strp wireid.go#WireExecute write.go#mustMarshalNoEscape
+-	TestFixture_Redis	redis_test.go:104	c	b642d62f1c12	-	sortedPtrStrings sortedMapKeys stringSlicesEqual recordDataRead sortKeyValueFields harness.go#DataInvalidate syntheticHashPage int64p
+-	TestFixture_SQS	sqs_test.go:18	c	ed7f26c82c91	-	redis_test.go#recordDataRead harness.go#DataInvalidate harness.go#DataCount frozen.go#FreezeDefinition frozen.go#FreezeQueueTimestamps wireid.go#WireCount
+-	WriteFixtureModule	write.go:50	c	64bf89192a4a	-	marshalIndentNoEscape writeJSONCopy

@@ -1,4 +1,8 @@
 # dir scripts/dedup
+#f schema.ts aa416cce7ab5
+#f shards.spec.ts eb540ad34c39
+#f shards.ts b1224ba6935e
+#f signals.ts 455912e8ad67
 #f skeleton.ts f0502edddde3
 #f stale.spec.ts 60548d52a707
 #f stale.ts abc46294c4df
@@ -8,9 +12,54 @@
 #f usage.ts ce82538748de
 #f validate.spec.ts d52c9fc243d5
 #f validate.ts 160337d30dd0
-#f vectors.ts 83a8bbdd406b
+#f vectors.ts db61835719fc
 #f words.spec.ts 36ff74c6af43
 #f words.ts 2679c49653db
+build.set.vocabulary-terms	termSets	schema.ts:114	F	dceb6423dd92	Builds verb and object sets from base lists plus accepted terms up to a version
+parse.string.label	parseLabel	schema.ts:130	F	e09ff1a848fa	Splits verb.object.variant into parts, checking kebab case and optional plus marks; null if bad
+format.string.record-contract	schemaSummary	schema.ts:143	F	5fd38c62b7e8	Returns the record contract text with field caps and kinds for prompts
+build.fixture.candidate	candidate	shards.spec.ts:5	F	09c30263a421	Builds a candidate with members of given line counts and optional exemption
+-	lines	shards.spec.ts:35	s	63a0fb9c7b3d	lines(ids: string[])
+-	memberLines	shards.ts:16	s	94bd55d73813	memberLines(c: Candidate)
+group.record.next-fit-shards	pack	shards.ts:19	F	02121da3e9d6	Next-fit packs items under count and line caps; an oversized item stands alone
+build.record.append-shards	appendShards	shards.ts:49	F	616af2808e5b	Packs unsharded live candidates into new shards continuing ids and stream round-robin
+build.record.shards	buildShards	shards.ts:79	F	dd87ee627acf	Packs live candidates by size desc into shards, dead and library ones apart
+-	light	shards.ts:83	s	ce3022986d7b	light(c: Candidate)
+save.record.append-shards	append	shards.ts:100	F	d544b336b464	Appends shards for new candidates, refusing when existing shard candidates are gone
+write.file.shards	main	shards.ts:115	F	08812763a443	Builds and writes shards, refusing a rewrite once verdict files exist
+-	loadScope	signals.ts:25	s	72c26ea78742	loadScope(): Scope
+-	byLines	signals.ts:32	s	c076b41a123b	byLines(a: SignalRecord, b: SignalRecord)
+filter.record.in-scope-members	scoped	signals.ts:35	F	8a482cff3a9f	Keeps in-scope signal members tagged with their class; null when fewer than the minimum remain
+build.record.pair-signal	pairRecord	signals.ts:48	F	6d4f42288bde	Builds a two-member signal record with score when both sides stay in scope
+convert.json.jscpd-signals	jscpdRecords	signals.ts:68	F	00280e8cf2af	Turns jscpd report duplicates into scoped pair signal records with token scores
+-	side	signals.ts:76	s	b650d9d72060	side(s: JscpdSide)
+parse.line.dupl-signals	duplRecords	signals.ts:92	F	49807aab2768	Parses dupl output lines into scoped pair signal records scored by span length
+-	toolBin	signals.ts:105	s	133ddbc5fd92	toolBin(tree: string, name: string): string
+spawn.process.jscpd-signals	jscpdSignals	signals.ts:110	F	2a3105402b9c	Runs jscpd per prod and test class in temp dirs and collects scoped signal records
+spawn.process.dupl-signals	duplSignals	signals.ts:149	F	2b7b2cc56e74	Runs dupl via go tool per class over Go files and parses its output into signals
+-	modfileFlag	signals.ts:173	d	736285b1ae09	modfileFlag(tree: string): string[]; A base worktree predates the `tool` lines of go.mod; borrow this checkout's.
+convert.record.codegraph-signals	codegraphRecords	signals.ts:184	F	2599a25faada	Turns code-graph duplicate groups into scoped signal records numbered per kind
+spawn.process.codegraph-duplicates	codegraphSignals	signals.ts:215	F	6074d74b6864	Runs the code-graph duplicates script and converts its groups into signals
+build.record.family-signals	familySignals	signals.ts:236	F	09917cbbf932	Matches library families across scoped source files and emits one signal per family
+parse.json.knip-issues	knipMembers	signals.ts:274	G	1c813e405f23	Flattens a knip report's unused files, exports and types into members keyed by file or symbol
+-	knipRun	signals.ts:285	s	6935a23efe9a	knipRun(tree: string, args: string[]): Promise<{ issues: KnipIssue[] }>
+spawn.process.knip-signals	knipSignals	signals.ts:292	F	82d75020d0d5	Runs knip in production and full modes and turns unused items into scoped dead signals
+parse.json.deadcode-funcs	deadcodeFuncs	signals.ts:316	G	84ea5e7714b3	Maps non-generated deadcode functions by file and line to name and position
+-	deadcodeRun	signals.ts:333	s	ff10ba3025f6	deadcodeRun(tree: string, test: boolean)
+build.record.deadcode-signals	deadcodeSignals	signals.ts:341	F	1b2f15efc718	Builds dead signals for funcs dead in prod and with tests, skipping darwin-only dirs
+convert.record.uiaudit-signals	uiauditRecords	signals.ts:379	F	3bfe1c37347b	Turns UI audit channel clusters into scoped signal records
+-	uiauditSignals	signals.ts:401	s	0fdc9dd53639	uiauditSignals(tree: string, scope: Scope): Promise<SignalRecord[]>
+write.file.signal-jsonl	write	signals.ts:408	F	3c1860f62229	Writes a source's signal records as JSONL and logs the count
+dispatch.command-line.signals-cli	main	signals.ts:418	F	136b3dc32fa4	Parses flags, builds file scope and runs each wanted signal source, writing results
+-	want	signals.ts:434	s	87396696451e	want(s: Source)
+-	mainCheckoutDb	skeleton.ts:43	s	e7ba6ff22372	mainCheckoutDb(): string | undefined
+open.connection.code-index-db	openIndex	skeleton.ts:51	F	ccd9e1949863	Opens the code-graph SQLite read-only, strict path or falling back to the main checkout
+validate.file.index-coverage	indexProblems	skeleton.ts:67	F	cd2e31f53c9a	Lists slice files in indexed languages missing from the index and indexed files in no slice
+-	lastNonBlank	skeleton.ts:90	s	f913539dccfb	lastNonBlank(lines: readonly string[], from: number, to: number): number
+parse.file.shell-functions	shellUnits	skeleton.ts:96	G	9c55bc48326f	Finds shell function definitions and their closing brace lines as units
+parse.yaml.ci-jobs	ciJobUnits	skeleton.ts:113	G	2168573890ae	Splits a workflow file's jobs block into one unit per job key
+-	fileUnit	skeleton.ts:136	s	cca6e712cbee	fileUnit(file: string, lines: readonly string[], kind: SkeletonKind): SkeletonUnit
+parse.file.regex-units	regexUnits	skeleton.ts:141	F	1a4c15389c5e	Returns CI job, shell or whole-file units for files the code index does not cover
 build.id.unit-ids	assignIds	skeleton.ts:161	G	01fa224cf326	Assigns file#name@line ids, suffixing repeats with ~n in order
 list.record.file-units	fileUnits	skeleton.ts:180	F	725f1e4e64fe	Lists a file's units from index nodes plus regex or whole-file units, with ids
 -	sliceSkeleton	skeleton.ts:214	s	e1985b1b2296	sliceSkeleton( slice: Slice, db: Database, indexed: ReadonlySet<string>, text: (file: string) => string[], ): SkeletonUn
@@ -91,19 +140,19 @@ load.config.dedup-tree	loadTree	validate.ts:248	F	78583d27da61	Loads a tree's ma
 validate.file.slice-inventory	validateSliceFile	validate.ts:267	F	835586666f32	Validates a slice inventory file against its skeleton and base file line counts
 validate.file.unit-inventory	validateUnit	validate.ts:291	F	2b5f9c33527f	Validates one slice's committed or given inventory file with the expected model
 dispatch.command-line.validate-cli	main	validate.ts:302	F	a04e308a3e57	Parses flags and validates one unit, all units, or manifest coverage
--	storeRoot	vectors.ts:37	s	9d2c60e57fae	storeRoot(): string
--	installDir	vectors.ts:39	s	a376fd7a5d16	installDir()
--	textHash	vectors.ts:41	s	544787e1f267	textHash(text: string): string
--	installReady	vectors.ts:44	d	232a9e89273a	installReady(): boolean; True when the shared install can embed (no network, no install attempt).
-sync.file.embed-install	syncInstall	vectors.ts:48	F	4d7dd1e871e7	Copies changed embedding install files to the cache and reinstalls with frozen lockfile
-spawn.process.embed-texts	embedTexts	vectors.ts:66	F	ba4484d1f408	Embeds texts in one child process via temp in and out JSON files
--	openStore	vectors.ts:87	s	12f8244c6de2	openStore(): Database
--	toBlob	vectors.ts:96	s	9439902df7f2	toBlob(v: readonly number[]): Uint8Array
--	fromBlob	vectors.ts:97	s	83f6174d01e2	fromBlob(b: Uint8Array): Float32Array
-load.cache.stored-vectors	loadVectors	vectors.ts:100	F	e5d60e939515	Loads stored vectors for the pinned model and revision keyed by text hash
--	storeVectors	vectors.ts:112	s	b9b49ab44674	storeVectors(entries: readonly [string, number[]][]): void
-cache.record.missing-vectors	embedMissing	vectors.ts:122	F	0233f947a5e7	Embeds texts not yet stored in chunks and stores them, resumable
-delete.cache.stale-vectors	prune	vectors.ts:136	F	68211c83a476	Deletes stored vectors of the pinned model whose hash is not kept, in one transaction
-sync.cache.index-vectors	main	vectors.ts:154	F	b2ff94cebe84	Embeds missing vectors for index rows and prunes stale ones
+-	storeRoot	vectors.ts:38	s	9d2c60e57fae	storeRoot(): string
+-	installDir	vectors.ts:40	s	a376fd7a5d16	installDir()
+-	textHash	vectors.ts:42	s	544787e1f267	textHash(text: string): string
+-	installReady	vectors.ts:45	d	232a9e89273a	installReady(): boolean; True when the shared install can embed (no network, no install attempt).
+sync.file.embed-install	syncInstall	vectors.ts:49	F	4d7dd1e871e7	Copies changed embedding install files to the cache and reinstalls with frozen lockfile
+spawn.process.embed-texts	embedTexts	vectors.ts:67	F	ba4484d1f408	Embeds texts in one child process via temp in and out JSON files
+-	openStore	vectors.ts:88	s	12f8244c6de2	openStore(): Database
+-	toBlob	vectors.ts:97	s	9439902df7f2	toBlob(v: readonly number[]): Uint8Array
+-	fromBlob	vectors.ts:98	s	83f6174d01e2	fromBlob(b: Uint8Array): Float32Array
+load.cache.stored-vectors	loadVectors	vectors.ts:101	F	e5d60e939515	Loads stored vectors for the pinned model and revision keyed by text hash
+-	storeVectors	vectors.ts:113	s	b9b49ab44674	storeVectors(entries: readonly [string, number[]][]): void
+cache.record.missing-vectors	embedMissing	vectors.ts:123	F	0233f947a5e7	Embeds texts not yet stored in chunks and stores them, resumable
+delete.cache.stale-vectors	prune	vectors.ts:137	F	68211c83a476	Deletes stored vectors of the pinned model whose hash is not kept, in one transaction
+sync.cache.index-vectors	main	vectors.ts:155	f	b2ff94cebe84	Embeds missing vectors for index rows and prunes stale ones
 parse.word.identifier-split	splitWords	words.ts:11	G	077de9ccf9b1	Splits identifiers or sentences into lowercase words across camel, acronym, digit and separator boundaries
 filter.word.query-words	queryWords	words.ts:23	G	7562448b47fc	Splits text into unique words, dropping stopwords and single characters

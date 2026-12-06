@@ -1,0 +1,2 @@
+# dir apps/kira-space/internal/gitpreflight
+-	MatchProtectedBranch	push.go:15	c	11bcb6295c7f	-	matchProtectedGlob matchSegmentGlob

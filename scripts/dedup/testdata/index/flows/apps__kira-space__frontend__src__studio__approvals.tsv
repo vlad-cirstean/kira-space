@@ -1,0 +1,22 @@
+# dir apps/kira-space/frontend/src/studio/approvals
+-	ApiRequestView	ApiRequestView.vue:1	c	26ef1ddb3d7c	-	RequestLine.vue#RequestLine requestLine.ts#tokenizeRequestUrl RequestLine.vue#classOf RequestLine.vue#partsOf requestLine.ts#portAt requestLine.ts#withVars
+-	ApprovalStatement	ApprovalStatement.vue:1	c	7fa92c808961	-	TabbedContent.vue#TabbedContent codeLine.ts#useCodeLineHeight
+-	DbExemptionBody	DbExemptionBody.vue:1	c	37602150df4a	-	DbRequestView.vue#DbRequestView KeptVariablesPanel.vue#KeptVariablesPanel ApprovalStatement.vue#ApprovalStatement DbParamsList.vue#DbParamsList KeptVariablesPanel.vue#usedIn TabbedContent.vue#TabbedContent
+-	DbQueryBody	DbQueryBody.vue:1	c	2f3e9dd51e5f	-	DbRequestView.vue#DbRequestView KeptVariablesPanel.vue#KeptVariablesPanel ApprovalStatement.vue#ApprovalStatement DbParamsList.vue#DbParamsList KeptVariablesPanel.vue#usedIn TabbedContent.vue#TabbedContent
+-	DbRequestView	DbRequestView.vue:1	c	e398e9360e65	-	ApprovalStatement.vue#ApprovalStatement DbParamsList.vue#DbParamsList TabbedContent.vue#TabbedContent codeLine.ts#useCodeLineHeight
+-	DbResponseBody	DbResponseBody.vue:1	c	4595ea27da01	-	DbRequestView.vue#DbRequestView PendingResponse.vue#PendingResponse ResultReview.vue#ResultReview ReviewRequest.vue#ReviewRequest StagedKeepList.vue#StagedKeepList pendingResponse.ts#usePendingResponse ApprovalStatement.vue#ApprovalStatement DbParamsList.vue#DbParamsList
+-	ExecBody	ExecBody.vue:1	c	c97a5865a1bd	-	ApiRequestView.vue#ApiRequestView ExecFields.vue#ExecFields ExecRawCommand.vue#ExecRawCommand ExecRawLines.vue#ExecRawLines KeptVariablesPanel.vue#KeptVariablesPanel UserInputsPanel.vue#UserInputsPanel execTokens.ts#attachNotes execTokens.ts#rawLines
+-	ExecFields	ExecFields.vue:1	c	d6b2f5375fc0	-	ExecNote.vue#ExecNote ExecValue.vue#ExecValue hasParts execGlyphs.ts#actionIcon execGlyphs.ts#fieldIcon toneOf shown toggleable
+-	ExecRawCommand	ExecRawCommand.vue:1	c	b0abe0fbf59e	-	ExecRawLines.vue#ExecRawLines ExecNote.vue#ExecNote ExecTokenText.vue#ExecTokenText execTokens.ts#rawLines ExecNote.vue#glyphTone execTokens.ts#tokenClass
+-	ExecResponseBody	ExecResponseBody.vue:1	c	3431cddf5772	-	ApiRequestView.vue#ApiRequestView ExecFields.vue#ExecFields ExecRawCommand.vue#ExecRawCommand ResultReview.vue#ResultReview StagedKeepList.vue#StagedKeepList pendingResponse.ts#usePendingResponse RequestLine.vue#RequestLine ExecNote.vue#ExecNote
+-	ExecValue	ExecValue.vue:1	c	020500e2d17d	-	ExecTokenText.vue#ExecTokenText text execGlyphs.ts#kindIcon execTokens.ts#tokenClass
+-	PendingResponse	PendingResponse.vue:1	c	a6704e074704	-	ReviewTable.vue#ReviewTable TabbedContent.vue#TabbedContent pendingResponse.ts#usePendingResponse plain ReviewTable.vue#focusPopover ReviewTable.vue#measure ReviewTable.vue#widthFor ReviewTable.vue#heightOf
+-	ProofReviewBody	ProofReviewBody.vue:1	c	2b5444f161d5	-	diffLines lineClass
+-	ResultReview	ResultReview.vue:1	c	b61985ba4ba3	-	ReviewRequest.vue#ReviewRequest TabbedContent.vue#TabbedContent codeLine.ts#useCodeLineHeight
+-	ReviewTable	ReviewTable.vue:1	c	a29428c9db3c	-	focusPopover measure widthFor heightOf rowEl commitWidth resetWidth isOpenRow
+-	trackCell	ReviewTable.vue:156	c	56b20f3f4f1f	-	cellAt firstFilledCol
+-	exemptionRisks	kinds.ts:254	c	65fc7874af51	-	planRisks keptRisks
+-	exemptionVerdict	kinds.ts:129	c	c906112fcea7	-	dbVerdict keptFacts readOnlyWording
+-	queryRisks	kinds.ts:240	c	33fabecf2c11	-	keptRisks planRisks
+-	studioApprovalKinds	kinds.ts:411	c	50c473799bae	-	dbVerdict DbTargetIcon dbOperation connectionWhere queryRisks exemptionVerdict exemptionRisks resultVerdict
+-	tokenizeRequestUrl	requestLine.ts:55	c	611205282bc8	-	portAt withVars

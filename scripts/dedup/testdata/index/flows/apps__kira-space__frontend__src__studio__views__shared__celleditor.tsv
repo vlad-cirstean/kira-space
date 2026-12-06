@@ -1,0 +1,18 @@
+# dir apps/kira-space/frontend/src/studio/views/shared/celleditor
+-	CellEditorDock	CellEditorDock.vue:1	c	e5dc41fe8e80	-	CellEditorView.vue#CellEditorView CellEditorView.vue#applyGenerator CellEditorView.vue#closeFind CellEditorView.vue#closePanel CellEditorView.vue#onToggleDiff CellEditorView.vue#openFormatMenu CellEditorView.vue#toggleFind CellGenerateMenu.vue#CellGenerateMenu
+-	CellEditorView	CellEditorView.vue:1	c	cf7288a86768	-	applyGenerator closeFind closePanel onToggleDiff openFormatMenu toggleFind CellGenerateMenu.vue#CellGenerateMenu TimestampPane.vue#TimestampPane
+-	openFormatMenu	CellEditorView.vue:307	c	6bcb9d4cf529	-	formats.ts#formatAutoLabel setFormat formats.ts#formatHelp state.ts#setOverride state.ts#overrideKey
+-	setFormat	CellEditorView.vue:303	c	48d2b1e790ad	-	state.ts#setOverride state.ts#overrideKey
+-	syncDecodedFromDoc	CellEditorView.vue:186	c	1963f6ec0ee7	-	binary.ts#decodeToText binary.ts#base64ToBytes binary.ts#hexToBytes
+-	TimestampPane	TimestampPane.vue:1	c	ef8b838c4729	-	TimestampReading.vue#TimestampReading timestamp.ts#parseTimestamp timestamp.ts#describeTimestamp syncFieldFromDoc setZone onFieldInput timestamp.ts#defaultShapeFor timestamp.ts#parseIso8601Shaped
+-	onFieldInput	TimestampPane.vue:67	c	257d215a0e55	-	timestamp.ts#fromEditableText shapeOrDefault timestamp.ts#encodeTimestamp timestamp.ts#defaultShapeFor timestamp.ts#pad
+-	onPick	TimestampPane.vue:74	c	ba273c67051d	-	shapeOrDefault timestamp.ts#encodeTimestamp timestamp.ts#defaultShapeFor timestamp.ts#pad
+-	syncFieldFromDoc	TimestampPane.vue:59	c	ddbd33041231	-	timestamp.ts#toEditableText timestamp.ts#pad
+-	describeValue	detect.ts:354	c	471344798a3c	-	nonEmptyLines pickCsvShape splitCsvLine
+-	detectCsv	detect.ts:299	c	f99889e98229	-	nonEmptyLines pickCsvShape splitCsvLine
+-	describeTimestamp	timestamp.ts:243	c	120725e390b2	-	parseTimestamp formatUtcAndLocal defaultShapeFor parseIso8601Shaped pad parseOffsetPart
+-	useCellDiff	useCellDiff.ts:6	c	bf1d1d6efe42	-	valueDiff.ts#valueDiffSides close toggle detect.ts#detectFormat formats.ts#canBeautify
+-	validateCsv	validate.ts:31	c	fb71b10c9499	-	detect.ts#pickCsvShape detect.ts#splitCsvLine
+-	validateFormat	validate.ts:72	c	87be63e6fc2c	-	validateJson validateXml validateCsv validateSql validateTimestamp validateBase64 validateHex detect.ts#pickCsvShape
+-	validateTimestamp	validate.ts:42	c	7471c76bc982	-	timestamp.ts#parseTimestamp timestamp.ts#defaultShapeFor timestamp.ts#parseIso8601Shaped timestamp.ts#parseOffsetPart
+-	valueDiffSides	valueDiff.ts:16	c	fdaf6017c37e	-	detect.ts#detectFormat formats.ts#canBeautify

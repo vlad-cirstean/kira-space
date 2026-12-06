@@ -1,0 +1,18 @@
+# dir apps/kira-space/frontend/src/ade/v2/dialog
+-	AdeAgentDialog	AdeAgentDialog.vue:1	c	7f746daf9dba	-	discard send compose.ts#composeDialog compose.ts#templateFor compose.ts#busyFor compose.ts#headlessFor compose.ts#resolvedChoice compose.ts#riskText
+-	archiveMessage	compose.ts:263	c	35e61d00f484	-	wtOf baseDir lastSegment repoSegment
+-	composeDialog	compose.ts:447	c	2f73fa03e15d	-	templateFor busyFor headlessFor resolvedChoice riskText sendLabel mergeMessage archiveMessage
+-	mergeMessage	compose.ts:248	c	cc651e0c97fd	-	mergeWorktree baseDir repoSegment
+-	repoLine	compose.ts:289	c	fbd8002687bc	-	wtOf baseDir lastSegment repoSegment
+-	sessionMessage	compose.ts:305	c	5f5fc0be9b5a	-	taskOf jiraLine repoLine substitute wtOf handoverLines baseDir lastSegment
+-	startMessage	compose.ts:335	c	46d02677eca6	-	taskOf jiraLine repoLine handoverLines wtOf baseDir lastSegment repoSegment
+-	templateFor	compose.ts:348	c	f31fe3cc6e9e	-	mergeMessage archiveMessage sessionMessage startMessage mergeWorktree wtOf taskOf jiraLine
+-	deliverToBranch	flow.ts:90	c	4fc14e8c56d7	-	compose.ts#resolvedChoice deliver.ts#deliver targetFor deliver.ts#openLaunch
+-	messageOf	flow.ts:66	c	ded6624468fc	-	compose.ts#templateFor compose.ts#mergeMessage compose.ts#archiveMessage compose.ts#sessionMessage compose.ts#startMessage compose.ts#mergeWorktree compose.ts#wtOf compose.ts#taskOf
+-	onArchiveTurns	flow.ts:196	c	924d9620a486	-	archiveIfClear blockedText compose.ts#atRisk compose.ts#archiveSpec blockedReason compose.ts#targetsFor
+-	requestArchive	flow.ts:285	c	1144924ba0c1	-	archiveIfClear blockedText compose.ts#atRisk compose.ts#archiveSpec blockedReason compose.ts#targetsFor
+-	sendArchive	flow.ts:215	c	0c53ef733600	-	messageOf compose.ts#resolvedChoice deliver.ts#deliver targetFor announce failInDialog onArchiveTurns compose.ts#templateFor
+-	sendDialog	flow.ts:312	c	dcc9c3c35827	-	sendRebase sendMerge sendArchive sendLaunch taskOfBranch deliverToBranch messageOf announce
+-	sendLaunch	flow.ts:172	c	2a0c539fa4d6	-	deliver.ts#deliver announce taskOfBranch failInDialog deliver.ts#openLaunch
+-	sendMerge	flow.ts:143	c	3963b71a2c2a	-	taskOfBranch deliverToBranch messageOf announce failInDialog compose.ts#resolvedChoice deliver.ts#deliver targetFor
+-	createTurnWatcher	turnWatch.ts:25	c	4881a73bbb1c	-	onEvent onLive watch resolveFn

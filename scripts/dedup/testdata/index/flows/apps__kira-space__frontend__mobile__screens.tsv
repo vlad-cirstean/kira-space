@@ -1,0 +1,6 @@
+# dir apps/kira-space/frontend/mobile/screens
+-	LaterScreen	LaterScreen.vue:1	c	cf818d825da0	-	add LaterShelf.vue#LaterShelf tasksOf LaterShelf.vue#put LaterShelf.vue#facts
+-	LaterShelf	LaterShelf.vue:1	c	20816bbd8260	-	put facts
+-	NeedsScreen	NeedsScreen.vue:1	c	f3310753ed18	-	confirmTakeOver askTakeOver
+-	PlanScreen	PlanScreen.vue:1	c	1cd813149ee6	-	PlanTaskCard.vue#PlanTaskCard PlanTaskPrs.vue#PlanTaskPrs
+-	TerminalScreen	TerminalScreen.vue:1	c	7551bb08a4b9	-	leave sendCompose fromTerminal step

@@ -1,0 +1,8 @@
+# dir apps/kira-space/frontend/src/ade/v2
+-	AdeAbortRebaseDialog	AdeAbortRebaseDialog.vue:1	c	8f089c10cbf5	-	useConfirmRun.ts#useConfirmRun useConfirmRun.ts#confirm
+-	AdeAddPopover	AdeAddPopover.vue:1	c	591d7baea3b3	-	addNew pickLink AdeLinkTarget.vue#AdeLinkTarget queries.ts#useCreateTask queries.ts#useCandidates queries.ts#useAddExistingBranch repoLabel branchOptions.ts#candidateOptions
+-	AdeForcePushDialog	AdeForcePushDialog.vue:1	c	0c8fbf1f1355	-	confirm queries.ts#useForcePush
+-	useHostLabels	hostLabels.ts:7	c	1a14ff9f1da2	-	readQueries.ts#useGitHostProviders joined chipOf factOf infoOf shortOf reader.ts#hostProviders
+-	useSaveStatuses	queries.ts:247	c	2a2e7af31db9	-	withSavedStatuses withSavedIds
+-	useUpdateTask	queries.ts:228	c	7a7e5c9a4f61	-	withTaskPatch withFace
+-	installAdeReadSignals	readSignals.ts:31	c	6958d1b88a83	-	refetchGate.ts#createRefetchGate onBoard boardEvent.ts#invalidateTaskFamily onWorkflows onSessions onRuns pushMerge.ts#mergeRuns onLog

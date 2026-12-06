@@ -1,0 +1,10 @@
+# P811 run log
+
+- Fix `3a2009509`: flow vector = normalised mean of entry and member row vectors; stub desc = refresh desc; find bars on 45-query subset.
+- `dup:index --check`: index fresh (30327 rows, 4484 flows): 5148 files.
+- `dup:index --stats`: 4658356 bytes (cap 5000000), largest file 32768 (cap 32768).
+- `dup:vectors`: 29669 texts, 2 embedded, 11825 pruned (flows add none).
+- `--score-flows` labelled: qA 9/10 (bar 9) ok, qB 10/10 (bar 9) ok, a2b 10/10 (bar 10) ok, b2a 9/10 (bar 9) ok.
+- `--score-flows` stub: qB 8/10 (bar 6) ok, a2b 4/10 (bar 5) FAIL, b2a 9/10 (bar 7) ok. Overall FAIL.
+- Stub a2b miss cause: B's behaviour sits in its unlabelled entry body, not in member labels (P811-fix.md). Bar not lowered.
+- `--score-find`: all-47 plain MRR 0.676 hit@10 0.872, ident MRR 0.479; 45-query subset plain MRR 0.695 hit@10 0.889, ident MRR 0.478: PASS.

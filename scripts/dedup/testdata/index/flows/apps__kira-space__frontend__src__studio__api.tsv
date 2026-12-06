@@ -1,0 +1,37 @@
+# dir apps/kira-space/frontend/src/studio/api
+-	ApiAgentAccessForm	ApiAgentAccessForm.vue:1	c	a138c59e71bd	-	reviewOf setReview toggle hostsError setHosts setVariable variablesForm.ts#defaultAgentHosts variablesForm.ts#cleanVariable
+-	setHosts	ApiAgentAccessForm.vue:75	c	9bf36b23619b	-	setVariable variablesForm.ts#cleanVariable
+-	toggle	ApiAgentAccessForm.vue:61	c	7319476cf094	-	setVariable variablesForm.ts#defaultAgentHosts variablesForm.ts#cleanVariable
+-	ApiDialogs	ApiDialogs.vue:1	c	bca15e2a342e	-	ApiVariablesDialog.vue#ApiVariablesDialog CopyAsCurlDialog.vue#CopyAsCurlDialog DynamicValuesDialog.vue#DynamicValuesDialog EditRawRequestDialog.vue#EditRawRequestDialog ImportCurlDialog.vue#ImportCurlDialog SaveRequestDialog.vue#SaveRequestDialog ApiAgentAccessForm.vue#ApiAgentAccessForm ApiVariablesDialog.vue#close
+-	ApiNewTab	ApiNewTab.vue:1	c	de1db6d4daf0	-	onClick menuItems tabs.ts#openGrpcRequestTab
+-	ApiStart	ApiStart.vue:1	c	f7da96746947	-	onImportCurl onImport tabs.ts#openGrpcRequestTab
+-	ApiVariablesDialog	ApiVariablesDialog.vue:1	c	4cb174be19e2	-	ApiAgentAccessForm.vue#ApiAgentAccessForm close EnvironmentFields.vue#EnvironmentFields UnusedSecrets.vue#UnusedSecrets ApiAgentAccessForm.vue#reviewOf ApiAgentAccessForm.vue#setReview ApiAgentAccessForm.vue#toggle ApiAgentAccessForm.vue#hostsError
+-	CollectionRow	CollectionRow.vue:1	c	bd00f2ab9e4b	-	onClick onFocus onKeydown onMouseDown onMouseUp onTwistyClick
+-	CollectionsPanel	CollectionsPanel.vue:1	c	4b16bdd56f6b	-	ApiConfigProblems.vue#ApiConfigProblems onEnvironments onNewCollection CollectionsTree.vue#CollectionsTree ImportReportStrip.vue#ImportReportStrip onSearch onDynamicValues onImportCurl
+-	CollectionsTree	CollectionsTree.vue:1	c	1f6f710e01c5	-	CollectionRow.vue#CollectionRow onContextMenu onOpen onRename onSelect onToggle reveal menuItemsFor
+-	menuItemsFor	CollectionsTree.vue:201	c	1f197a2a3cb3	-	menu.ts#menuForSelection menu.ts#menuForRow menu.ts#moveMenu menu.ts#remove menu.ts#open menu.ts#rename menu.ts#duplicate menu.ts#copyUrl
+-	onContextMenu	CollectionsTree.vue:211	c	67ecea594228	-	menuItemsFor menu.ts#menuForRow menu.ts#menuForSelection menu.ts#open menu.ts#rename menu.ts#duplicate menu.ts#copyUrl menu.ts#moveMenu
+-	remove	CollectionsTree.vue:115	c	3443998466f8	-	confirmAndDeleteRows tabs.ts#hasOpenRequestTab
+-	resolveCollectionDrop	CollectionsTree.vue:352	c	360f7319a65d	-	collectionDrop.ts#collectionOrderFor lastRowKeyOf
+-	viaMenu	CollectionsTree.vue:265	c	c3b88351196c	-	menuItemsFor menu.ts#menuForSelection menu.ts#menuForRow menu.ts#moveMenu menu.ts#remove menu.ts#open menu.ts#rename menu.ts#duplicate
+-	CopyAsCurlDialog	CopyAsCurlDialog.vue:1	c	004c16f964d3	-	onCopy close
+-	DynamicValuesDialog	DynamicValuesDialog.vue:1	c	186aa459cd80	-	close onCopy reference
+-	EditRawRequestDialog	EditRawRequestDialog.vue:1	c	732d79c3ca63	-	onApply close
+-	items	EnvironmentColumnMenu.vue:44	c	3297b849f2b1	-	menu.ts#variableColumnMenu move remove
+-	ImportCurlDialog	ImportCurlDialog.vue:1	c	66f742649995	-	onImport close
+-	RequestVariablesPanel	RequestVariablesPanel.vue:1	c	c2bed4116c71	-	openAll add commit begin sourceTooltip
+-	SaveRequestDialog	SaveRequestDialog.vue:1	c	8a8f4a7ae1d3	-	onSave splitTarget
+-	SecretCellInput	SecretCellInput.vue:1	c	af9364158d2c	-	cancel commit onFocusOut
+-	VariableCell	VariableCell.vue:1	c	9755981ffaa8	-	SecretCellInput.vue#SecretCellInput begin cancel commit onEye SecretCellInput.vue#cancel SecretCellInput.vue#commit SecretCellInput.vue#onFocusOut
+-	VariableHistoryMenu	VariableHistoryMenu.vue:1	c	41f5fc3f72f3	-	isMasked displayValue canToggle onEye
+-	VariablesMatrix	VariablesMatrix.vue:1	c	0311fa55e4f9	-	EnvironmentColumnMenu.vue#EnvironmentColumnMenu VariableCell.vue#VariableCell VariableHistoryMenu.vue#VariableHistoryMenu addRow clearNewRow onCellKeydown commitRowEdit toggleLock
+-	cellMenu	VariablesMatrix.vue:123	c	adf2e6dc9304	-	menu.ts#variableCellMenu pasteInto onClear openHistory onSaveSecret onSave
+-	onCellKeydown	VariablesMatrix.vue:284	c	b061b95aba8c	-	runShortcut ownerById rowMenu cellMenu menu.ts#variableRowMenu share openHistory removeRow
+-	rowMenu	VariablesMatrix.vue:198	c	a405e81ee7e6	-	menu.ts#variableRowMenu share openHistory removeRow menu.ts#share ownerById variablesForm.ts#defaultAgentHosts
+-	runShortcut	VariablesMatrix.vue:254	c	694de774bbcf	-	ownerById rowMenu cellMenu menu.ts#variableRowMenu share openHistory removeRow menu.ts#variableCellMenu
+-	share	VariablesMatrix.vue:181	c	671144a77c22	-	ownerById variablesForm.ts#defaultAgentHosts
+-	VariablesView	VariablesView.vue:1	c	c0462008d097	-	ApiConfigProblems.vue#ApiConfigProblems VariablesMatrix.vue#VariablesMatrix createEnvironment dismissError findUsages focusNewRow EnvironmentColumnMenu.vue#EnvironmentColumnMenu VariableCell.vue#VariableCell
+-	isNoop	collectionDrop.ts:79	c	7e8bd7d1079b	-	siblingsOf drop
+-	placementFor	collectionDrop.ts:111	c	3c77f45f65ce	-	byIdMap hasAncestorIn siblingsOf isNoop drop
+-	topmost	collectionDrop.ts:54	c	2843fc56282c	-	byIdMap hasAncestorIn
+-	menuForRow	menu.ts:96	c	859f8821276c	-	open rename duplicate copyUrl moveMenu deleteItem newRequest newGrpcRequest

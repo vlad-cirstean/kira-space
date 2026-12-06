@@ -1,0 +1,4 @@
+# dir internal/harness/claude/mcpinstall
+-	InstallJSON	install.go:158	c	7da0222e8fa1	-	register locateClaude isNotRegisteredError detailFor
+-	Install	install.go:146	c	80b168a3503c	-	httpServer register locateClaude isNotRegisteredError detailFor
+-	Registered	install.go:124	c	90eb630eaf12	-	locateClaude detailFor

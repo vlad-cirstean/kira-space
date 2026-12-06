@@ -1,0 +1,49 @@
+# dir apps/kira-space/frontend/src/ade/v2/board
+-	behindMain	actions.ts:658	c	47a455a6da54	-	rootIsMain baseLabel
+-	manualAction	actions.ts:88	c	9470196bbd4d	-	resumableSession advanceAction
+-	rebaseConflicts	actions.ts:628	c	fbb1038976d3	-	rebaseConflict baseLabel
+-	rebasePending	actions.ts:547	c	180e0e89b955	-	lastRebase plain seeLog takeOverOf
+-	rebaseRunFailed	actions.ts:575	c	8ba4be882e3c	-	lastRebase seeLog takeOverOf
+-	rebasing	actions.ts:534	c	ec0b5e004869	-	lastRebase seeLog
+-	sharesFiles	actions.ts:675	c	7ce1b6648b3a	-	nameOf branchGraph.ts#shortBranchName
+-	stepAction	actions.ts:187	c	065a74bf1d32	-	automaticAction manualAction resumableSession advanceAction
+-	taskCell	actions.ts:193	c	451f8cb33d60	-	archiveTip stepAction automaticAction manualAction resumableSession advanceAction
+-	baseMarker	baseMarker.ts:28	c	27959d115c5d	-	base branchGraph.ts#shortBranchName withVariant
+-	buildBranchGraph	branchGraph.ts:71	c	ca8f1fcca223	-	pairKey buildConflicts ancestors~2 rootOf~2 shared~2 push
+-	firstWork	calendar.ts:125	c	8572a385ec4b	-	isOff isDayOff isWeekend
+-	nextWork	calendar.ts:119	c	a0ee95cf96a2	-	isOff isDayOff isWeekend
+-	dropVerdict	dropPlan.ts:51	c	02700af24c8e	-	movePlanArgs isoOf calendar.ts#offsetToIso
+-	movePlanArgs	dropPlan.ts:18	c	7dc15c3709b1	-	isoOf calendar.ts#offsetToIso calendar.ts#civilFromDays
+-	shiftPlanArgs	dropPlan.ts:33	c	6e832459ed1a	-	isoOf calendar.ts#offsetToIso calendar.ts#civilFromDays
+-	branchLine2	labels.ts:86	c	ee3fd5f9dfe1	-	integrationChips deploymentChips baseMarker.ts#baseContext chipsApply integrationLabel
+-	integrationChips	labels.ts:25	c	642f98f1040d	-	chipsApply integrationLabel
+-	dayMenuFor	menu.ts:509	c	cc8dca0f9881	-	calendar.ts#offsetToIso calendar.ts#isWeekend calendar.ts#civilFromDays
+-	taskMenuModel	menu.ts:294	c	c845ec6da5c1	-	reviewEntry statusEntry stepEntries planEntry kind.ts#orchestratorToggle changeBaseEntry copyItems item
+-	branchItems	needsYou.ts:305	c	a51448d2ae47	-	latestRebases rebaseItem
+-	buildNeedsYou	needsYou.ts:349	c	f9f054d7b6c0	-	branchItems questionItems stepItems rank latestRebases rebaseItem currentStepItems workflowForm.ts#runsOnLabel
+-	stepItems	needsYou.ts:190	c	031a5f6dfa04	-	currentStepItems workflowForm.ts#runsOnLabel failedWhat reviewItems
+-	buildSteps	progress.ts:286	c	a7e2cd8ff0ff	-	stepDef stepTargets latestRun emptyRun aggregate runFraction stepNeedsRepo entryIndex
+-	buildTaskProgress	progress.ts:332	c	e109035405ac	-	buildSteps walkPath entryIndex nick stepKindLabel stepDef stepTargets latestRun
+-	baseActs	rebaseActions.ts:198	c	014bf7bb40ce	-	workingOn stackIds down
+-	blocker	rebaseActions.ts:66	c	fc57d5824d56	-	workingOn stackIds down
+-	rebaseActs	rebaseActions.ts:231	c	af88f974da7c	-	baseActs followAct queueAct rebaseBaseActs workingOn rebaseTargets baseLabel stackIds
+-	rebaseBaseActs	rebaseActions.ts:104	c	c352ca916f02	-	rebaseTargets baseLabel lastRebaseRun
+-	reviewChoices	reviewCode.ts:69	c	c254044e10b2	-	reviewChoice baseNameOf choice enabledTip
+-	runMessageVars	runMessage.ts:65	c	376e9c3c8144	-	finishVars isImplicit
+-	buildStepBlocks	stepBlocks.ts:182	c	2e9e0833f028	-	stepStatusText workflowForm.ts#runsOnLabel routeText showRuns backLimit runLine modeText nameOf
+-	runLine	stepBlocks.ts:142	c	2738d04b1e15	-	runStatus fixRound returnsChip
+-	pathsValid	stepSandbox.ts:66	c	57ef5b720d50	-	isProtectedPath cleanPath isProtectedAbsoluteHome
+-	buildMineEntries	taskOrder.ts:46	c	f307148fe82b	-	calendar.ts#isoToOffset calendar.ts#parseEst calendar.ts#spanDays isDoneTask
+-	placeReviews	taskOrder.ts:89	c	22634d63cf67	-	buildsOnOrConflicts reviewEntry branchGraph.ts#ancestors
+-	planSequence	taskOrder.ts:122	c	658509d7f3e0	-	branchGraph.ts#buildBranchGraph calendar.ts#buildCalendar buildMineEntries onPlan placeReviews branchGraph.ts#pairKey branchGraph.ts#buildConflicts branchGraph.ts#ancestors~2
+-	buildBand	timeline.ts:227	c	1f0e742a1ce8	-	calendar.ts#isWeekend calendar.ts#isDayOff bandKey spansOn
+-	buildHours	timeline.ts:166	c	df22b9793757	-	add overflowOf~2
+-	buildTimeline	timeline.ts:303	c	a1f487876969	-	taskOrder.ts#planSequence makeBranchRows computeAfter collectDayKeys historyItems buildHours bandLabels buildBand
+-	newStep	workflowForm.ts:101	c	cbe1b3e4484e	-	kindDefaults stepIdFor stepResults.ts#reviewDefaultResults slugOf
+-	withKind	workflowForm.ts:108	c	ff1291d01f36	-	kindDefaults stepResults.ts#reviewDefaultResults
+-	addStep	workflowGraph.ts:262	c	2c2cb40025a4	-	workflowForm.ts#newStep insertStep workflowForm.ts#kindDefaults workflowForm.ts#stepIdFor stepResults.ts#reviewDefaultResults workflowForm.ts#slugOf
+-	moveStep	workflowGraph.ts:350	c	53c2c00dfaea	-	canMove reclassify
+-	normalizeOrder	workflowGraph.ts:158	c	f63c1ed305ed	-	clone expand reclassify collapse
+-	setRoute	workflowGraph.ts:189	c	f9c19f4fec21	-	reaches walk resultsOf
+-	layoutWorkflow	workflowLayout.ts:125	c	8c2f00ccbfa5	-	workflowGraph.ts#stepNodeId spineIds workflowGraph.ts#aggregateEdges route snapSpine centre loopLanes rowOf
+-	snapSpine	workflowLayout.ts:70	c	17d8e91ddfcb	-	layer gap

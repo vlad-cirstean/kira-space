@@ -1,0 +1,4 @@
+# dir apps/kira-space/internal/agentnotify
+-	HandleEvent	agentnotify.go:136	c	1a6c6cbe467f	-	notifyTerminal body admitLocked watchedLocked oneLine
+-	HandleRuns	agentnotify.go:209	c	f4531925d93e	-	runEnded body runEndedTitle admitLocked watchedRunLocked oneLine stepResult
+-	HandleScriptRun	agentnotify.go:256	c	8a099089a5fe	-	body admitLocked watchedScriptRunLocked oneLine

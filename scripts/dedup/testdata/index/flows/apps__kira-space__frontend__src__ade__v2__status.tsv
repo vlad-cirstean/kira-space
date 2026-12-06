@@ -1,0 +1,3 @@
+# dir apps/kira-space/frontend/src/ade/v2/status
+-	AdeAgentsStatusItem	AdeAgentsStatusItem.vue:1	c	0fab59e2b265	-	AdeAgentsStatusList.vue#AdeAgentsStatusList agentsSummary.ts#agentsSummary AdeAgentsStatusList.vue#showAll AdeAgentsStatusRow.vue#AdeAgentsStatusRow AdeAgentsStatusList.vue#titleOf AdeAgentsStatusList.vue#open
+-	AdeAgentsStatusList	AdeAgentsStatusList.vue:1	c	f8b96de1c931	-	showAll AdeAgentsStatusRow.vue#AdeAgentsStatusRow titleOf open

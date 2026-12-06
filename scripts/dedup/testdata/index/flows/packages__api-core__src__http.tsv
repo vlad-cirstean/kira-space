@@ -1,0 +1,7 @@
+# dir packages/api-core/src/http
+-	headerValueCompletions	headers.ts:137	c	6ff4c0c088e9	-	value prefix
+-	isDirty	saved.ts:60	c	13c8d1419a9d	-	sameRequest toBuilderMethod sameNameValue sameRows sameFormField sameBinaryFile sameStringMap
+-	sameRequest	saved.ts:67	c	9fb036f84d12	-	sameNameValue sameRows sameFormField sameBinaryFile sameStringMap
+-	splitTemplateSpans	substitute.ts:206	c	622119f7fbb8	-	parseReference transforms.ts#isTransformName
+-	applySecretValues	substituteRequest.ts:49	c	db47bece6502	-	sub substituteBody substitute.ts#resolve substitute.ts#parseReference substitute.ts#classifyReference substitute.ts#pushRef substitute.ts#resolveOne
+-	sub	substituteRequest.ts:53	c	6f433332a28f	-	substitute.ts#resolve substitute.ts#parseReference substitute.ts#classifyReference substitute.ts#pushRef substitute.ts#resolveOne transforms.ts#isTransformName substitute.ts#isDynamicReference transforms.ts#applyPipeline

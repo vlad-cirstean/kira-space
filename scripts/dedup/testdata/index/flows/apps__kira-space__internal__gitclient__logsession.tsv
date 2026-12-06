@@ -1,0 +1,3 @@
+# dir apps/kira-space/internal/gitclient/logsession
+-	ReadPage	session.go:102	c	747cb329d5aa	-	disarmReclaimLocked exhaustedLocked spawnOrResumeLocked drainPendingLocked fillLocked armReclaimLocked snapshot readChunkLocked
+-	fillLocked	session.go:158	c	4110d08a2cdf	-	readChunkLocked consumeChunkLocked finishEOFLocked failLocked

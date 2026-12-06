@@ -1,0 +1,13 @@
+# dir apps/kira-space/frontend/src/ade/v2/sessions
+-	AdeSessionStrip	AdeSessionStrip.vue:1	c	0410d5f07945	-	AdeSessionBadge.vue#AdeSessionBadge AdeSessionTabTip.vue#AdeSessionTabTip useSessionMenu.ts#useSessionMenu revealSelected useSessionMenu.ts#openFor useSessionMenu.ts#open useSessionMenu.ts#items
+-	AdeSessionsList	AdeSessionsList.vue:1	c	d0ad2eabc575	-	onKeydown AdeSessionsRow.vue#AdeSessionsRow matches primary AdeSessionBadge.vue#AdeSessionBadge AdeSessionsRow.vue#onContext AdeSessionsRow.vue#onSelect AdeSessionsRow.vue#toggleLog
+-	AdeSessionsMenu	AdeSessionsMenu.vue:1	c	43cdad53d29f	-	AdeSessionsList.vue#AdeSessionsList AdeSessionsList.vue#onKeydown AdeSessionsRow.vue#AdeSessionsRow AdeSessionsList.vue#matches AdeSessionsList.vue#primary AdeSessionBadge.vue#AdeSessionBadge AdeSessionsRow.vue#onContext AdeSessionsRow.vue#onSelect
+-	AdeSessionsRow	AdeSessionsRow.vue:1	c	7b6ec1306f2b	-	AdeSessionBadge.vue#AdeSessionBadge onContext onSelect toggleLog useSessionMenu.ts#useSessionMenu useMarkSessionSeen.ts#useMarkSeenOnView openMenu marks
+-	AdeSessionsTab	AdeSessionsTab.vue:1	c	ee5e63aaef70	-	AdeHeadlessPane.vue#AdeHeadlessPane AdeSessionActions.vue#AdeSessionActions AdeSessionStrip.vue#AdeSessionStrip AdeSessionsList.vue#AdeSessionsList AdeSessionsMenu.vue#AdeSessionsMenu pick AdeTaskLaunchMenu.vue#AdeTaskLaunchMenu AdeTuiPane.vue#AdeTuiPane
+-	AdeTaskLaunchMenu	AdeTaskLaunchMenu.vue:1	c	374eff9cdc84	-	useTaskLaunch.ts#useTaskLaunch useTaskLaunch.ts#items useTaskLaunch.ts#terminalItem useTaskLaunch.ts#where useTaskLaunch.ts#agentLabelOf useTaskLaunch.ts#agentItem
+-	AdeTuiPane	AdeTuiPane.vue:1	c	d2de65bda0dc	-	show useMarkSessionSeen.ts#useMarkSeenOnView focusTerminal useMarkSessionSeen.ts#send
+-	openFor	useSessionMenu.ts:122	c	ca541fa54446	-	items restart close opOf
+-	open	useSessionMenu.ts:117	c	4064afb959fc	-	items restart close opOf
+-	useSessionMenu	useSessionMenu.ts:21	c	c8aa103d9605	-	openFor open items restart close
+-	view	useSessionViews.ts:27	c	6a1dd312838b	-	sessionView.ts#reuseView sessionView.ts#sessionView sessionView.ts#stepNameOf sessionView.ts#named sessionView.ts#resumed
+-	useTaskLaunch	useTaskLaunch.ts:16	c	3e69de3f11e0	-	items terminalItem where agentLabelOf agentItem hint openTerminal startAgent

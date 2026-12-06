@@ -1,0 +1,6 @@
+# dir packages/workbench/src/testing/screenshots
+-	captureShot	capture.ts:217	c	8a3131116d60	-	prepareCapture frame saveShot settleMonacoTokens encodeWebp trimTransparent
+-	installCaptureFonts	capture.ts:37	c	6219ccaff5d5	-	fontFile apply
+-	saveShot	capture.ts:176	c	04e477f9acde	-	encodeWebp trimTransparent
+-	captureCrop	crop.ts:85	c	b8017b7a1f24	-	capture.ts#prepareCapture floating region capture.ts#saveShot capture.ts#settleMonacoTokens capture.ts#encodeWebp capture.ts#trimTransparent
+-	capturePhone	phone.ts:42	c	fb35b5e163d4	-	capture.ts#prepareCapture capture.ts#saveShot compose capture.ts#settleMonacoTokens capture.ts#encodeWebp capture.ts#trimTransparent

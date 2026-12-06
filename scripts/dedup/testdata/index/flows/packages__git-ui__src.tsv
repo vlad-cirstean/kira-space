@@ -1,0 +1,12 @@
+# dir packages/git-ui/src
+-	App	App.vue:1	c	0198c8963352	-	graphVisibility.ts#useGraphVisible bootstrap resolvePendingSelection clearFailure showFailure buildGraphTips isStashSha applyRepoIdToStates
+-	bootstrap	App.vue:890	c	93b1c170c5b6	-	collapseIfNarrowWithNoSelection handleRepoOpened clearFailure
+-	handleSwitchWorktree	App.vue:591	c	4b73ebb41b2c	-	handleRepoOpened clearFailure
+-	onBootstrapSuccess	App.vue:794	c	61bd7831ed4f	-	runUiAction revealCommitInGraph handleRepoOpened revealAndSelectSha
+-	onDocumentKeydown	App.vue:1090	c	a0355e0088ec	-	onSearchShortcut closeDetail isEditableTarget closeSearch openSearch
+-	onSearchShortcut	App.vue:1059	c	f606890157fe	-	isEditableTarget closeSearch openSearch
+-	retryBootstrap	App.vue:804	c	4db977b35363	-	startBootstrap onBootstrapSuccess runUiAction
+-	runUiAction	App.vue:767	c	9f0a3aa66a27	-	revealCommitInGraph handleRepoOpened revealAndSelectSha clearFailure
+-	scheduleBreakpointUpdate	App.vue:1117	c	ace01043ac3f	-	syncBreakpoint breakpointFor
+-	startBootstrap	App.vue:800	c	fc5be1780c38	-	onBootstrapSuccess runUiAction revealCommitInGraph
+-	toggleSearchRow	App.vue:468	c	b692d3d95992	-	closeSearch openSearch

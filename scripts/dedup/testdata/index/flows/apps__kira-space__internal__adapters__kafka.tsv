@@ -1,0 +1,13 @@
+# dir apps/kira-space/internal/adapters/kafka
+-	Children	adapter.go:96	c	6585da6f3121	-	catalog.go#listRoot catalog.go#listPartitions catalog.go#listTopics catalog.go#listGroups catalog.go#isInternalGroup
+-	Connect	adapter.go:60	c	908dd6e92425	-	client.go#connect client.go#closeOnError setConnected client.go#brokerEndpoint client.go#resolveTLSOpt
+-	Count	adapter.go:185	c	25aed2d8c484	-	read.go#countTopic read.go#freshWindows read.go#parseStreamFilter read.go#filterPartitions read.go#resolveStartOffsets
+-	Definition	adapter.go:138	c	a9550fe91cf8	-	definition.go#buildTopicDefinition definition.go#buildGroupDefinition definition.go#joinInts
+-	Mutate	adapter.go:210	c	0e1b10a5166c	-	produce.go#produce produce.go#preview produce.go#toRecordHeaders produce.go#renderOpText
+-	Preview	adapter.go:201	c	384389d0fab8	-	produce.go#preview produce.go#renderOpText
+-	Read	adapter.go:168	c	65dd41759a5f	-	read.go#readTopic read.go#prepareWindows read.go#position read.go#openBrowseClient read.go#buildPartitionCursor read.go#windowsHaveMore read.go#pollRound read.go#clampExhaustedWindows
+-	listRoot	catalog.go:23	c	fc3450b4138f	-	listTopics listGroups isInternalGroup
+-	connect	client.go:89	c	c9eb3dc3e88e	-	brokerEndpoint resolveTLSOpt closeOnError
+-	pollRound	read.go:359	c	ba5d5973cc9d	-	buildStreamRow advanceWindows headersToPlain
+-	prepareWindows	read.go:279	c	9c0ea97b36eb	-	freshWindows assertPositionKept parseStreamFilter filterPartitions resolveStartOffsets
+-	readTopic	read.go:459	c	64a534c4c030	-	prepareWindows position openBrowseClient buildPartitionCursor windowsHaveMore pollRound clampExhaustedWindows freshWindows

@@ -1,0 +1,9 @@
+# dir apps/kira-space/internal/preconnect
+-	Start	supervisor.go:149	c	1b98ba4da3e7	-	spawn stop probeLoop armTimeout awaitExit finishExit timeoutC drainStderr
+-	awaitExit	supervisor.go:378	c	514343a437ef	-	drainStderr lastStderr
+-	finishExit	supervisor.go:337	c	beabe49babe6	-	groupDead drainStderr exitDetail lastStderr
+-	spawn	supervisor.go:282	c	01a8081b7752	-	withAugmentedPath classifyExit watchGroup signal.go#signalName
+-	TestBackgroundedSetsidChildDoesNotDelayStart	supervisor_test.go:234	c	aaf1631bfbd7	-	handle count
+-	TestDiedBetweenStartAndArm	supervisor_test.go:111	c	e7d6ea2dffef	-	handle entryDead count last
+-	TestSelfInflictedKillDoesNotFireOnExit	supervisor_test.go:145	c	196fcc0019ba	-	handle count
+-	push	tail.go:17	c	70647dfe916b	-	capCarry splitLines

@@ -1,0 +1,14 @@
+# dir apps/kira-space/internal/adapters/s3
+-	Children	adapter.go:96	c	bc59b1874816	-	catalog.go#listBuckets enforceScope
+-	Connect	adapter.go:58	c	bdef3b48b0d4	-	client.go#connect catalog.go#listBuckets setConnected
+-	Count	adapter.go:187	c	3b4b98bca13a	-	resolveObjectTarget read.go#countObject enforceScope
+-	DownloadObject	adapter.go:224	c	b0e752338933	-	resolveObjectTarget transfer.go#downloadObject enforceScope transfer.go#errNoBody
+-	Mutate	adapter.go:209	c	832736ae83e6	-	mutate.go#mutate mutate.go#resolveBucketSegment enforceScope mutate.go#preview mutate.go#applyUpdate mutate.go#applyDelete mutate.go#applyInsert mutate.go#renderOpText
+-	Preview	adapter.go:203	c	1d57c68d3af4	-	mutate.go#preview mutate.go#resolveBucketSegment mutate.go#renderOpText read.go#formatBytes mutate.go#fileFrom
+-	Read	adapter.go:171	c	9ed846ff4439	-	resolveObjectTarget read.go#readObject enforceScope read.go#headFromHead read.go#pushMetadataFields mutate.go#isPreconditionFailed read.go#headFromGet read.go#isoOrNil
+-	applyInsert	mutate.go:289	c	ed9600148f0f	-	fileFrom transfer.go#openUploadBody contentTypeFrom isPreconditionFailed isConditionalPutUnsupported read.go#formatBytes
+-	applyUpdate	mutate.go:232	c	95388f05c94e	-	aclGrantHeaders applyPreservedAttributes isPreconditionFailed isConditionalPutUnsupported
+-	mutate	mutate.go:356	c	197822ecce1a	-	resolveBucketSegment adapter.go#enforceScope preview applyUpdate applyDelete applyInsert renderOpText aclGrantHeaders
+-	renderOpText	mutate.go:80	c	85841a9e5bcd	-	read.go#formatBytes fileFrom
+-	pushMetadataFields	read.go:53	c	27e09dc3dca4	-	formatBytes sortedMetadata sortEntries
+-	readObject	read.go:107	c	6937773c36b9	-	headFromHead pushMetadataFields mutate.go#isPreconditionFailed headFromGet isoOrNil formatBytes sortedMetadata sortEntries

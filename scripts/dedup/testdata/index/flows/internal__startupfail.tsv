@@ -1,0 +1,7 @@
+# dir internal/startupfail
+-	Classify	classify.go:63	c	0a9ad8bb9b88	-	collapse info.go#home info.go#logsDir SchemaTooNew SchemaTooOld info.go#dbPath bugMessage
+-	RenderClipboard	render.go:26	c	072370b512ff	-	info.go#logsDir info.go#dbPath
+-	Report	report.go:76	c	6be38222bbd0	-	render.go#RenderAlert present info.go#logsDir exec.go#realGetenv envDisablesAlert showAlert locateBinary exec.go#realRun
+-	copyDetails	report.go:138	c	8025ed625161	-	locateBinary render.go#RenderClipboard exec.go#realRun exec.go#realLookPath exec.go#realStat info.go#logsDir info.go#dbPath
+-	present	report.go:88	c	35067a1dea7c	-	exec.go#realGetenv envDisablesAlert showAlert locateBinary render.go#RenderAlert exec.go#realRun copyDetails exec.go#realLookPath
+-	showAlert	report.go:120	c	1a015eaea8b5	-	locateBinary render.go#RenderAlert exec.go#realRun copyDetails exec.go#realLookPath exec.go#realStat info.go#logsDir render.go#RenderClipboard

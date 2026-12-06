@@ -1,0 +1,8 @@
+# dir site/scripts
+-	asProse	docsRules.ts:250	c	85fce05a52ad	-	proseHits lineOf longSentences fillerHits abbreviationHits arrowHits emojiHits termHits
+-	checkDocument	docsRules.ts:273	c	da728b29f33d	-	collect frontmatterHits walk v asProse splitSentences sourceExists inline
+-	collect	docsRules.ts:190	c	45fdf0c270f6	-	walk inline tableHit emit proseHits longSentences fillerHits abbreviationHits
+-	frontmatterHits	docsRules.ts:239	c	ae8add246473	-	v asProse splitSentences sourceExists lineOf proseHits longSentences fillerHits
+-	longSentences	docsRules.ts:37	c	97c16a8a5ee2	-	splitSentences wordCount
+-	proseHits	docsRules.ts:148	c	35bf44c9feb6	-	longSentences fillerHits abbreviationHits arrowHits emojiHits termHits markerHits splitSentences
+-	walk	docsRules.ts:208	c	4c3a82beda20	-	inline tableHit emit proseHits longSentences fillerHits abbreviationHits arrowHits

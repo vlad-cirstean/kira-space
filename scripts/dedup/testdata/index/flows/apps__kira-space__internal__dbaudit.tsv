@@ -1,0 +1,5 @@
+# dir apps/kira-space/internal/dbaudit
+-	ApprovalRaised	recorder.go:194	c	d9cab4653e3e	-	metaFor settleStatement approvalRow RaiseApproval redactStatement SetStatement truncateRunes RedactStatement
+-	ApprovalResolved	recorder.go:213	c	2a0e38c4c114	-	ResolveApproval metaFor approvalRow RaiseApproval truncateRunes
+-	CallFinished	recorder.go:168	c	9a85c8d309e9	-	settleStatement refusalText FinishCall redactStatement SetStatement RedactStatement truncateRunes
+-	CallStarted	recorder.go:108	c	5686ecd0fa36	-	target redactStatement runQuerySummary summarise StartCall RedactStatement stripURL

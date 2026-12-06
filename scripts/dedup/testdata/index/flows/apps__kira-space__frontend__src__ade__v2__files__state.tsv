@@ -1,0 +1,3 @@
+# dir apps/kira-space/frontend/src/ade/v2/files/state
+-	ensureSubscribed	fileSearch.ts:123	c	4587cf8b13ff	-	handleCodeSearchEvent insertByPath
+-	startSearch	fileSearch.ts:156	c	d6521e696b74	-	ensureSubscribed cancelSearch handleCodeSearchEvent insertByPath

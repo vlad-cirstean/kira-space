@@ -1,0 +1,4 @@
+# dir apps/kira-space/frontend/src/ade/v2/automation
+-	AdeAutomationChip	AdeAutomationChip.vue:1	c	5df4f8b38526	-	open automationRuns.ts#runReason
+-	AdeAutomationsBlock	AdeAutomationsBlock.vue:1	c	77125a343089	-	toggle openRun
+-	useRunAutomation	useRunAutomation.ts:8	c	ecd3ceadc870	-	automationItems.ts#automationItems menuItems start submenu

@@ -1,0 +1,2 @@
+# dir apps/kira-space/internal/gitprepare
+-	Run	runner.go:50	c	0996291e6d6b	-	Run~2 output.go#stdoutWriter output.go#stderrWriter output.go#tick

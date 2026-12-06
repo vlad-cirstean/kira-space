@@ -1,0 +1,9 @@
+# dir apps/kira-space/tests/screenshots/support
+-	proofRev	buildStory.ts:574	c	d189cba759bb	-	proofSteps proofSummary proofStepFx exportsPerDay
+-	proofSteps	buildStory.ts:513	c	bae012528f03	-	proofStepFx exportsPerDay
+-	storyBoardWithDraft	buildStory.ts:227	c	a116f18f7d09	-	storyBoardFx storyHandoverDraft
+-	storyBoard	buildStory.ts:68	c	79005c82a3bc	-	storyBoardFx storyWorkflows
+-	storyProofChain	buildStory.ts:616	c	e4c62393d047	-	proofSteps storyHandovers proofStepFx exportsPerDay storyHandoverDraft
+-	storyProof	buildStory.ts:585	c	127b9359dc52	-	proofRev proofSteps step proofSummary proofStepFx exportsPerDay
+-	storyReview	buildStory.ts:424	c	abd259256382	-	storyBoard blob storyDiff storyBoardFx storyWorkflows codeLine text
+-	phoneReplies	phoneStory.ts:111	c	a00cb4010cb8	-	phoneBoard phoneSessions buildStory.ts#storyBoardFx

@@ -1,0 +1,75 @@
+# dir packages/git-ui/src/state
+-	buildChain	changeRequests.spec.ts:29	c	b3ce1474d205	-	sha record
+-	#loadIndex	changeRequests.ts:161	c	880f8ce36b98	-	#applyIndex sameRecords
+-	#revalidateBranches	changeRequests.ts:259	c	2c9ed45dd29f	-	worker #fetchBranch #markDisabled
+-	#revalidate	changeRequests.ts:248	c	c66af9fb64e7	-	#cancelInFlight #loadHost #requestCommit #loadIndex #revalidateBranches stillCurrent #applyCommitResult #applyIndex
+-	#selectTimer	changeRequests.ts:70	c	8ee881d56659	-	#requestCommit stillCurrent #applyCommitResult #markDisabled
+-	constructor	changeRequests.ts:96	c	9cf5cc7ca39f	-	#loadIndex #revalidate #clear #applyIndex #cancelInFlight #loadHost #requestCommit #revalidateBranches
+-	ensureSnapshot	changeRequests.ts:340	c	99e97fdbb295	-	worker~2 resolveBranch #fetchBranch
+-	setRepoId	changeRequests.ts:126	c	771636349ab1	-	#stashFacts #clear #loadHost #loadIndex #revalidateBranches #cancelInFlight #applyIndex worker
+-	worker~2	changeRequests.ts:353	c	2e2799605ded	-	resolveBranch #fetchBranch #markDisabled
+-	loaded	graphOrder.spec.ts:46	c	07b0622dc65f	-	commit sha
+-	#applyChunk	graphView.ts:437	c	1f0950b33483	-	packedStream.ts#applyChunk #resetLayout openStream #failCorrupted #queueLayoutRebuild packedStream.ts##clear #publish packedStream.ts#finishStaging
+-	#autoRefreshTimer	graphView.ts:71	c	8416f0805b36	-	#runAutoRefresh refresh
+-	#drainLayoutRebuilds	graphView.ts:475	c	225a9038b070	-	#rebuildLayout graphOrder.ts#rebuild #publish packedStream.ts#commitStaged graphOrder.ts##effectiveTips
+-	#queueLayoutRebuild	graphView.ts:467	c	b7ac9745dde5	-	#drainLayoutRebuilds #rebuildLayout graphOrder.ts#rebuild #publish packedStream.ts#commitStaged
+-	#rebuildLayout	graphView.ts:393	c	600d7afd9dbd	-	graphOrder.ts#rebuild #publish packedStream.ts#commitStaged graphOrder.ts##effectiveTips graphOrder.ts#holds
+-	#runLoadSteps	graphView.ts:244	c	6b98e50deff0	-	openStream packedStream.ts#applyStatus #applyChunk #queueLayoutRebuild packedStream.ts#finishStaging packedStream.ts#applyChunk #resetLayout #failCorrupted
+-	#runLoad	graphView.ts:228	c	4a83a65ea8eb	-	#runLoadSteps failureNotice.ts#composeGraphFailureNotice openStream packedStream.ts#applyStatus #applyChunk #queueLayoutRebuild packedStream.ts#finishStaging
+-	constructor	graphView.ts:80	c	e8fec10fce2a	-	graphOrder.ts#GraphOrderState #scheduleAutoRefresh
+-	openStream	graphView.ts:114	c	f008364d3d6d	-	#applyChunk #queueLayoutRebuild packedStream.ts#finishStaging packedStream.ts#applyChunk #resetLayout #failCorrupted #drainLayoutRebuilds packedStream.ts##clear
+-	rebuildOrder	graphView.ts:433	c	b0448f030e56	-	#rebuildLayout graphOrder.ts#rebuild #publish packedStream.ts#commitStaged graphOrder.ts##effectiveTips
+-	reset	graphView.ts:291	c	5a12efeb9440	-	#resetLayout #cancelAutoRefresh #publish
+-	composeStashAnnouncement	liveAnnouncements.ts:199	c	938a912ff33a	-	composeOpFailureAnnouncement composeOpFailureParts opFailedTitle firstLine
+-	#fail	ops.ts:962	c	c42e2bf90c2f	-	liveAnnouncements.ts#composeOpFailureAnnouncement #noteFailure liveAnnouncements.ts#composeOpFailureParts failureNotice.ts#composeFailureNotice liveAnnouncements.ts#opFailedTitle liveAnnouncements.ts#firstLine
+-	#maybePromptPostCheckoutPull	ops.ts:356	c	ddf30a5ceb64	-	remoteFromUpstreamRef #confirmPostCheckoutPull runPull #runPull #confirmPull #stashAndCarry
+-	#noteFailure	ops.ts:975	c	2d3a0da428df	-	failureNotice.ts#composeFailureNotice liveAnnouncements.ts#composeOpFailureParts liveAnnouncements.ts#opFailedTitle liveAnnouncements.ts#firstLine
+-	#runRemote	ops.ts:904	c	c1407ac997e5	-	#applyRemoteResult refs.ts#applyHead
+-	#runSimple	ops.ts:989	c	f6a16aa8e0ce	-	#failedResult liveAnnouncements.ts#opFailedTitle
+-	#runStashPopLike	ops.ts:443	c	8ec08860504e	-	liveAnnouncements.ts#composeStashAnnouncement #noteFailure liveAnnouncements.ts#composeOpFailureAnnouncement failureNotice.ts#composeFailureNotice liveAnnouncements.ts#composeOpFailureParts
+-	#stashAndCarry	ops.ts:539	c	5b0dc43f11ac	-	refs.ts#applyHead popWith
+-	constructor	ops.ts:149	c	1ab6fbb046c6	-	refs.ts#RefsState repoSettings.ts#RepoSettingsState refreshStatus #setAutoFetch liveAnnouncements.ts#composeAutoFetchStoppedAnnouncement
+-	dispose	ops.ts:1036	c	0f9195440e83	-	#abandonPending resolvePullDialog resolvePostCheckoutPullDialog
+-	refreshStatus	ops.ts:199	c	3993289a38f7	-	#setAutoFetch liveAnnouncements.ts#composeAutoFetchStoppedAnnouncement
+-	runCheckout	ops.ts:254	c	928b5d135353	-	#resolveAutoCheckoutRoute liveAnnouncements.ts#composeAutoStashAnnouncement #blockedPathCount liveAnnouncements.ts#composeAutoDetachAnnouncement liveAnnouncements.ts#composeCheckoutAnnouncement #stashAndCarry #maybePromptPostCheckoutPull liveAnnouncements.ts#shortTarget
+-	runPull	ops.ts:718	c	eb692729adc7	-	#runPull #confirmPull #stashAndCarry refs.ts#applyHead popWith
+-	runStashApply	ops.ts:433	c	f24b25cc8749	-	#runStashPopLike liveAnnouncements.ts#composeStashAnnouncement #noteFailure liveAnnouncements.ts#composeOpFailureAnnouncement failureNotice.ts#composeFailureNotice
+-	runStashPop	ops.ts:439	c	2c4786575ed9	-	#runStashPopLike liveAnnouncements.ts#composeStashAnnouncement #noteFailure liveAnnouncements.ts#composeOpFailureAnnouncement failureNotice.ts#composeFailureNotice
+-	runStashPush	ops.ts:395	c	aab2e22cfdb8	-	#failedResult liveAnnouncements.ts#opFailedTitle liveAnnouncements.ts#composeStashPushAnnouncement
+-	setRepoId	ops.ts:170	c	7129a539a074	-	#abandonPending refreshStatus resolvePullDialog resolvePostCheckoutPullDialog #setAutoFetch liveAnnouncements.ts#composeAutoFetchStoppedAnnouncement
+-	constructor	refs.ts:29	c	726a71334615	-	add reload repoScopedReload.ts#isCurrent
+-	setRepoId	refs.ts:62	c	a3f6799ea5e8	-	#clear reload repoScopedReload.ts#isCurrent
+-	setRepoId	repoSettings.ts:50	c	2c6617bb9d03	-	defaultRepoSettingsSnapshot reload
+-	#applyChunk	review.ts:365	c	c91770741c5d	-	packedStream.ts#PackedStreamState packedStream.ts#applyChunk #open #failStream packedStream.ts##clear
+-	#applyFresh	review.ts:243	c	881a00dbafb7	-	#applyResolution #open #applyChunk
+-	#applyResolution	review.ts:317	c	9ec497da21ad	-	#open #applyChunk packedStream.ts#PackedStreamState packedStream.ts#applyChunk #failStream
+-	#checkForChange	review.ts:392	c	8cc3bd52c838	-	resolutionsDiffer #applyFresh #applyResolution #open
+-	#createRowActions	review.ts:430	c	07141efe48fe	-	detailActions.ts#createDetailActions clipboardActions.ts#copyToClipboard
+-	#open	review.ts:339	c	c91770741c5d	-	#applyChunk packedStream.ts#PackedStreamState packedStream.ts#applyChunk #failStream packedStream.ts##clear
+-	#resolve	review.ts:291	c	6742ad3480bd	-	stillCurrent #applyResolution #open #applyChunk
+-	acknowledgeStaleReview	review.ts:233	c	6637a8645d77	-	#applyFresh #applyResolution #open
+-	checkNow	review.ts:253	c	3bce7d5c45c4	-	#checkForChange resolutionsDiffer #applyFresh #applyResolution
+-	constructor	review.ts:93	c	8e7d5d856897	-	#checkForChange resolutionsDiffer #applyFresh #applyResolution
+-	expand	review.ts:260	c	277607c425dd	-	detail.ts#setRepoId detail.ts#select detail.ts##requestDetail
+-	loadMore	review.ts:206	c	6365ddf393c6	-	#open #applyChunk packedStream.ts#PackedStreamState packedStream.ts#applyChunk #failStream
+-	setBase	review.ts:180	c	19ef48dbc4c4	-	#resolve stillCurrent #applyResolution #open
+-	setTarget	review.ts:127	c	330dc78c1551	-	#createRowActions #resolve detailActions.ts#createDetailActions stillCurrent #applyResolution clipboardActions.ts#copyToClipboard #open
+-	swapBaseAndBranch	review.ts:150	c	62bcbf4ed350	-	setTarget setBase #createRowActions #resolve detailActions.ts#createDetailActions stillCurrent #applyResolution
+-	toggle	review.ts:282	c	49a4a7b5a3d0	-	collapse expand detail.ts#setRepoId detail.ts#select detail.ts##requestDetail
+-	copyForAi	reviewComments.ts:153	c	7dcc0579dbb1	-	clipboardActions.ts#copyToClipboard exportText
+-	#reloadTimer	reviewFiles.ts:87	c	364cc4482f6e	-	reload #loadFiles sameChanges #clearDiff
+-	#runMarkMany	reviewFiles.ts:280	c	b9e618597d44	-	reload #loadFiles sameChanges #clearDiff
+-	markMany	reviewFiles.ts:268	c	64e342e2cefd	-	#runMarkMany reload #loadFiles
+-	selectFile	reviewFiles.ts:159	c	0c6fa7c88864	-	#openInEditor rangeDiffStatus
+-	setDiffMode	reviewFiles.ts:176	c	b28ef4c37a39	-	#openInEditor rangeDiffStatus
+-	setTarget	reviewFiles.ts:100	c	b8f69752e711	-	#abortAll #clearDiff #loadFiles sameChanges
+-	#tailTimer	search.ts:172	c	22f6ec5d9cfe	-	#runTail stillCurrent
+-	constructor	search.ts:180	c	f044ad6223bf	-	refs.ts#RefsState graphView.ts#GraphViewState changeRequests.ts#ChangeRequestState collect buildCommitHits changeRequests.ts#ensureSnapshot #runLoadedScanNow #scheduleLoadedScan
+-	runBodySearch	search.ts:318	c	0ae071c0a336	-	#runTail stillCurrent
+-	constructor	stash.ts:36	c	3fb2a3b0fe20	-	reload repoScopedReload.ts#isCurrent
+-	setRepoId	stash.ts:51	c	aad24cfd083b	-	#clear reload repoScopedReload.ts#isCurrent
+-	read	viewState.ts:50	c	e658ffcbf9b8	-	read~2 read~3 parsePersistedViewState isPersistedViewStateShape
+-	read~2	viewState.ts:99	c	b2862ae92375	-	parsePersistedViewState isPersistedViewStateShape isColumnWidthsShape
+-	write	viewState.ts:51	c	f40621889ed7	-	write~2 write~3
+-	constructor	worktrees.ts:30	c	f45c0161059a	-	reload repoScopedReload.ts#isCurrent
+-	setRepoId	worktrees.ts:39	c	60f9ba944b94	-	reload repoScopedReload.ts#isCurrent

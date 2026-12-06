@@ -1,0 +1,23 @@
+# dir apps/kira-space/internal/agentapi
+-	admit	kept.go:119	c	55caacf9c7bc	-	lookupStore kindErr inputs.go#judgeInput inputs.go#pendingEntry checkUndeclared inputs.go#otherOriginError
+-	apply	kept.go:401	c	f01e033fb5c6	-	keptTexts kept_use.go#NewKeptUse appendPairs
+-	checkBody	kept.go:287	c	9e65be5b0451	-	insideJSONString refKind
+-	checkField	kept.go:230	c	f946dc42c4e2	-	checkBody authorityEnd scalarOK expand insideJSONString refKind expandWith insertion
+-	checkKept	kept.go:168	c	1aeafcab5f21	-	inputs.go#checkDecls inputs.go#originOfText inputKeptTexts refKind kindErr admit admitUnreferenced inputs.go#checkRoom
+-	checkUndeclared	kept.go:501	c	dbf1db02534d	-	kindErr inputs.go#otherOriginError
+-	expand	kept.go:333	c	ce34e53910da	-	expandWith insertion scalarText
+-	inputKeptTexts	kept.go:96	c	cd24adc0f53c	-	keptTexts appendPairs
+-	text	kept.go:469	c	91d2020ac1be	-	expandWith insertion scalarText
+-	Environments	policy.go:66	c	84f1cada270a	-	types.go#EnvironmentList availableOf reviewOf hostStrings
+-	buildPlanned	resolve.go:260	c	87d369dc66fc	-	withQuery checkTarget referencedCredentials inputs.go#OriginOf queryOf variablesUsed followOf escapeKeepingRefs
+-	checkCredentials	resolve.go:402	c	d6be870ef3bb	-	allowsAny hostList
+-	checkNames	resolve.go:208	c	d6e7cb672569	-	texts unavailable
+-	environmentOf	resolve.go:91	c	c57144b851fc	-	types.go#EnvironmentByID policy.go#availableOf policy.go#envInfoOf policy.go#reviewOf
+-	normalize	resolve.go:121	c	ef026b2cb498	-	clone checkSizes checkBodyArgs clampOr checkHeaders hasHeader
+-	plan	resolve.go:44	c	3cc28b0dd08e	-	environmentOf normalize checkNames resolvePlain kept.go#checkKept buildPlanned kept.go#apply checkAccess
+-	redirectGuard	resolve.go:438	c	daedf34b1d92	-	inputs.go#OriginOf allowsAny
+-	Send	send.go:32	c	988610631d84	-	inputs.go#MissingInputs types.go#sameRequest kept.go#checkKeptCurrent types.go#OpenAll buildRequest kept.go#secretKeptTexts keptSecrets newMask
+-	buildRequest	send.go:71	c	9b4bf309e944	-	kept.go#keptResolver kept.go#text resolve.go#withQuery kept.go#isJSONType kept.go#requestContentType kept.go#checkFinal sameTarget kept.go#expandWith
+-	newMask	send.go:205	c	ca00cf6af832	-	mergedReplacer secretSpellings
+-	optionsFor	send.go:135	c	9694a77b18dc	-	inputs.go#UsesUserValue resolve.go#redirectGuard inputs.go#OriginOf resolve.go#allowsAny
+-	run	send.go:159	c	c8a4b268361d	-	types.go#RunOp maskResult capText

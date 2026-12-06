@@ -1,0 +1,11 @@
+# dir apps/kira-space/internal/adapters/sqs
+-	Children	adapter.go:108	c	7dd4de6ee820	-	catalog.go#listQueues cacheQueueURL
+-	Connect	adapter.go:42	c	f51ae2d60adf	-	client.go#connect catalog.go#listQueues
+-	Definition	adapter.go:147	c	469cb3026fc8	-	definition.go#buildQueueDefinition definition.go#formatAttributeValue
+-	Mutate	adapter.go:217	c	702318b38fda	-	mutate.go#mutateQueue mutate.go#preview mutate.go#toMessageAttributes read.go#delete mutate.go#renderOpText
+-	Preview	adapter.go:208	c	f7cb84f0b7a2	-	mutate.go#preview mutate.go#renderOpText
+-	Read	adapter.go:164	c	dc3fdc909c8b	-	read.go#parseStreamFilter read.go#pollQueue read.go#fetchQueueAttributes read.go#receiveInput read.go#pushBatch read.go#position read.go#pushMessage
+-	resolveQueueURLCached	adapter.go:95	c	2b0a39a04c7f	-	cachedQueueURL catalog.go#resolveQueueURL cacheQueueURL
+-	resolveFIFOInsertFields	mutate.go:47	c	71535ace68f7	-	isFIFOQueueName queueContentBasedDedupEnabled
+-	pollQueue	read.go:258	c	08a736fd354a	-	fetchQueueAttributes receiveInput pushBatch position pushMessage encodeHeaders set
+-	pushBatch	read.go:327	c	13b6c6ecd17d	-	pushMessage encodeHeaders set

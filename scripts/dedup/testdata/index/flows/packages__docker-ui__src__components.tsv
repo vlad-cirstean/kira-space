@@ -1,0 +1,24 @@
+# dir packages/docker-ui/src/components
+-	ContainerDetail	ContainerDetail.vue:1	c	732f88432daf	-	ContainerEditView.vue#ContainerEditView ContainerOverview.vue#ContainerOverview ExecView.vue#ExecView InspectView.vue#InspectView LogsView.vue#LogsView StatsView.vue#StatsView UsageBar.vue#UsageBar lockedBy
+-	ContainerEditView	ContainerEditView.vue:1	c	8abf652a806c	-	applyNow confirmRecreate reload EditInPlaceSection.vue#EditInPlaceSection EditPendingSummary.vue#EditPendingSummary EditRecreateSection.vue#EditRecreateSection OriginIcon.vue#OriginIcon RecreateConfirmDialog.vue#RecreateConfirmDialog
+-	applyNow	ContainerEditView.vue:116	c	a4d2c77be97a	-	fail toFailure
+-	confirmRecreate	ContainerEditView.vue:137	c	eb50ec887df2	-	fail toFailure
+-	ContainerGroupRow	ContainerGroupRow.vue:1	c	ec5d6220bb6b	-	OriginIcon.vue#OriginIcon OriginGlyph.vue#OriginGlyph
+-	ContainerList	ContainerList.vue:1	c	ad0084a4f013	-	ContainerGroupRow.vue#ContainerGroupRow act groupAction openContainer selectContainer ContainerRow.vue#ContainerRow byName isSelected
+-	menuFor	ContainerList.vue:180	c	eeba6056821e	-	menuItems act
+-	onKeyMenu	ContainerList.vue:196	c	463209503bd1	-	menuItems act
+-	ContainerOverview	ContainerOverview.vue:1	c	64e22d654545	-	rows splitEnv toggle join dateOrDash
+-	ContainerRow	ContainerRow.vue:1	c	442dd827db04	-	OriginIcon.vue#OriginIcon OriginGlyph.vue#OriginGlyph
+-	ContainerSizeSection	ContainerSizeSection.vue:1	c	4f6350c52e52	-	MeasuredSection.vue#MeasuredSection MeasuredSection.vue#measure
+-	ContainerTable	ContainerTable.vue:1	c	1d9db9d3b63f	-	UsageBar.vue#UsageBar updateMargin open act
+-	DockerPanel	DockerPanel.vue:1	c	f1bb13311699	-	ConnectionState.vue#ConnectionState ContainerList.vue#ContainerList EndpointChip.vue#EndpointChip ImageList.vue#ImageList NetworkList.vue#NetworkList RestoreBanner.vue#RestoreBanner VolumeList.vue#VolumeList ContainerGroupRow.vue#ContainerGroupRow
+-	DockerView	DockerView.vue:1	c	adf574c04fea	-	ContainerDetail.vue#ContainerDetail EngineOverview.vue#EngineOverview ResourceDetail.vue#ResourceDetail UnavailableState.vue#UnavailableState ContainerEditView.vue#ContainerEditView ContainerOverview.vue#ContainerOverview ExecView.vue#ExecView InspectView.vue#InspectView
+-	EditInPlaceSection	EditInPlaceSection.vue:1	c	bc16e63cfe23	-	EditField.vue#EditField addNetwork EditSize.vue#EditSize changed mode err netChanged noAliases
+-	EditRecreateSection	EditRecreateSection.vue:1	c	354cdbfdef37	-	EditField.vue#EditField addLabel addMount addPort removeLabel EditRows.vue#EditRows toItems lines
+-	EngineDiskSection	EngineDiskSection.vue:1	c	6928bfdd3eb8	-	MeasuredSection.vue#MeasuredSection sizeText MeasuredSection.vue#measure
+-	EngineOverview	EngineOverview.vue:1	c	1ab59a9b232f	-	ContainerTable.vue#ContainerTable EndpointChip.vue#EndpointChip EngineDiskSection.vue#EngineDiskSection refresh StatsSparkline.vue#StatsSparkline UsageBar.vue#UsageBar series runAll
+-	ExecView	ExecView.vue:1	c	ceb92973a5f1	-	openSession closeSession hostTab
+-	LogsView	LogsView.vue:1	c	03c230c8aaac	-	clear jumpFollow open close append
+-	open	LogsView.vue:79	c	a244090e4d89	-	close append
+-	RestoreBanner	RestoreBanner.vue:1	c	b4a4fa545c35	-	RestoreDialog.vue#RestoreDialog RestoreDialog.vue#dismissAll RestoreDialog.vue#submit
+-	StatsView	StatsView.vue:1	c	9e0de6ae496f	-	ContainerSizeSection.vue#ContainerSizeSection StatsSparkline.vue#StatsSparkline MeasuredSection.vue#MeasuredSection StatsSparkline.vue#round1 MeasuredSection.vue#measure

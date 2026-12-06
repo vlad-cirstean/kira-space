@@ -1,0 +1,9 @@
+# dir apps/kira-space/internal/flowharness/servers
+-	StartGRPC	grpc.go:123	c	38aeddaec418	-	compile register stream unary ca.go#Issue serviceDesc authorize note
+-	serviceDesc	grpc.go:260	c	7f92fc2dccba	-	unary~2 serverStream clientStream bidi echoMetadata
+-	stream	grpc.go:230	c	36efa8131421	-	authorize note
+-	unary	grpc.go:218	c	766ba41b6e07	-	authorize note
+-	StartHTTPS	http.go:54	c	d1dde1172833	-	ca.go#Issue start ca.go#serial handler echo formsHandler reshape redirect
+-	StartHTTP	http.go:52	c	4aa816c7fb7a	-	start handler echo formsHandler reshape redirect cookieSet cookieEcho
+-	handler	http.go:125	c	6ba3f6713a36	-	echo formsHandler reshape redirect cookieSet cookieEcho basicAuth bearerAuth
+-	start	http.go:65	c	c4000d55ce57	-	handler echo formsHandler reshape redirect cookieSet cookieEcho basicAuth

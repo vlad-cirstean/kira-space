@@ -1,0 +1,2 @@
+# dir apps/kira-space/frontend/src/ade/v2/repos
+-	AdeReposPage	AdeReposPage.vue:1	c	24488845f859	-	onAddFolder onImport repoRowClass nickOf hasProblem parentDir baseName onHideRepo

@@ -1,0 +1,13 @@
+# dir internal/fswatch
+-	run	backend_fsevents_darwin.go:51	c	3a0bfbf45d50	-	fromFSEvents fswatch.go#handle scope.go#rescan sink.go#offer scope.go#walkAll
+-	run	backend_fsnotify.go:28	c	54561557e00a	-	fromFSNotify fswatch.go#handle scope.go#rescan sink.go#offer scope.go#walkAll
+-	TestFSEventsManyStreamsNoFDPerFile	darwin_test.go:50	c	37d1d29aa99d	-	openFDs startStreams
+-	Close	fswatch.go:131	c	e428641d0778	-	stop backend_fsevents_darwin.go#stop backend_fsnotify.go#stop
+-	handle	fswatch.go:139	c	047d80d1a32e	-	scope.go#rescan sink.go#offer scope.go#walkAll scope.go#watchTree
+-	run	fswatch.go:92	c	58a931ed302c	-	backend_fsevents_darwin.go#run backend_fsnotify.go#run backend_fsevents_darwin.go#fromFSEvents handle backend_fsnotify.go#fromFSNotify scope.go#rescan sink.go#offer
+-	watch	fswatch.go:100	c	dd140bf00c82	-	scope.go#newScope scope.go#topRoots sink.go#newSink scope.go#walkAll scope.go#clean scope.go#under scope.go#watchTree scope.go#watched
+-	admit	scope.go:212	c	e320262b6680	-	clean locate forget watched watchTree under isRoot
+-	rescan	scope.go:187	c	91fd2091e1d4	-	walkAll watchTree watched isRoot
+-	walkAll	scope.go:177	c	26d1dd562149	-	watchTree watched isRoot locate
+-	watchTree	scope.go:158	c	bc00e8e045da	-	watched isRoot locate under
+-	watched	scope.go:131	c	6bd468c766f9	-	locate under

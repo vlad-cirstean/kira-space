@@ -1,0 +1,6 @@
+# dir apps/kira-space/internal/appwire
+-	Build	appwire.go:328	c	2a92b97f15b7	-	agentsettings.go#agentSelector SetAppFocused wire.go#wireRepoConfig wire.go#wireGit wire.go#promptsPath reopenWindow dbmodule.go#wireAdapters wire.go#describeAgent
+-	teardown	appwire.go:730	c	f164ffebd941	-	wire.go#shutdownTracker closeAgentSettings
+-	wireDbServices	dbmodule.go:240	c	95811661d8dc	-	wireEmbedded dockerOptions
+-	describeAgent	wire.go:408	c	4b0571752b98	-	taskTitle repoNameFor
+-	wireAdeTask	wire.go:153	c	0aeeaedffcef	-	adeGitPathSetting repoFile adeRunsDir adeAutofetchMinutes

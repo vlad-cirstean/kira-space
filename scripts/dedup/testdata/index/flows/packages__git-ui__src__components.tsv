@@ -1,0 +1,28 @@
+# dir packages/git-ui/src/components
+-	AppToolbar	AppToolbar.vue:1	c	36e083b80ec3	-	doCancel doFetch doPush onAutoFetchMarkerClick PullStrategyPicker.vue#PullStrategyPicker RefreshButton.vue#RefreshButton RefsPopover.vue#RefsPopover doForcePush
+-	CommitGrid	CommitGrid.vue:1	c	9c51900ffea6	-	moveSelection pageSize toggleGroup openMenuFromKeyboard handleContextMenu handleFocusIn scheduleResize remeasureDateWidth
+-	currentColumns	CommitGrid.vue:207	c	b9f5afb6316e	-	fitInput searchPattern groupLabelFor availableWidth
+-	handlePlanPublished	CommitGrid.vue:423	c	3204893ca8c2	-	raiseLaneFloor applyInitialScrollRow
+-	rebuildColumns	CommitGrid.vue:254	c	3f97598916b0	-	currentColumns updateHandlePositions availableWidth emitGraphWidth fitInput searchPattern groupLabelFor
+-	setColumnWidth	CommitGrid.vue:265	c	287cfdda9ed5	-	fitInput availableWidth
+-	updateHandlePositions	CommitGrid.vue:225	c	f47452e2471b	-	fitInput availableWidth
+-	CommitMeta	CommitMeta.vue:1	c	756e38301a62	-	copySha openAllChanges renderBody renderDecoration openChangeRequest
+-	DetailPane	DetailPane.vue:1	c	49934c8919a2	-	CommitMeta.vue#CommitMeta onOpenFile CommitMeta.vue#copySha CommitMeta.vue#openAllChanges CommitMeta.vue#renderBody CommitMeta.vue#renderDecoration CommitMeta.vue#openChangeRequest
+-	FileTree	FileTree.vue:1	c	4e996212af5e	-	FileTreeToolbar.vue#FileTreeToolbar isExpanded onFilterInput indexOfKey onRowClick selectRow toggleDir openFileMenu
+-	onRowClick	FileTree.vue:232	c	cf651baa7bb2	-	toggleDir selectRow
+-	onRowContextMenu	FileTree.vue:331	c	57558e6d1c40	-	selectRow openFileMenu onFileMenuSelect copyPath goToFile
+-	openFileMenu	FileTree.vue:321	c	b1fb82f584bc	-	onFileMenuSelect copyPath goToFile
+-	LoadMoreButton	LoadMoreButton.vue:1	c	f318dad08fdb	-	handleCancel handlePress
+-	PullStrategyPicker	PullStrategyPicker.vue:1	c	af7847ac13a5	-	runDefault onMenuSelect close runWith
+-	RefsPopover	RefsPopover.vue:1	c	73aea01845d3	-	closeForCheckout close onCloseAutoFocus onFilterDown onOpenAutoFocus RefsPopoverBranches.vue#RefsPopoverBranches StashList.vue#StashList TagList.vue#TagList
+-	closeForCheckout	RefsPopover.vue:303	c	4a4387e573cc	-	focusTrigger close resetCaps
+-	onOpenChange	RefsPopover.vue:281	c	405bc4c3f4c4	-	close resetCaps
+-	RefsPopoverBranches	RefsPopoverBranches.vue:1	c	82f6a4360715	-	confirmForceDelete RowActionsButton.vue#RowActionsButton submitRename checkoutBranch changeRequestFor changeRequestTooltip menuFor onRefMenuSelect
+-	onRefMenuSelect	RefsPopoverBranches.vue:99	c	eae30fc5381f	-	checkoutBranch checkoutRemote
+-	onRowContextMenu	RefsPopoverBranches.vue:91	c	fc10f26f334a	-	menuFor onRefMenuSelect checkoutBranch checkoutRemote
+-	SearchBox	SearchBox.vue:1	c	c1ff17bdb22c	-	ignoreOwnRow onHover onKeydown selectOption SearchResults.vue#SearchResults SearchResults.vue#optionClass
+-	StashList	StashList.vue:1	c	b363b684c700	-	onMenuSelect StashRows.vue#StashRows RowActionsButton.vue#RowActionsButton StashRows.vue#select StashRows.vue#onMenuSelect StashRows.vue#onContextMenu
+-	StashRows	StashRows.vue:1	c	12cfb3194d26	-	RowActionsButton.vue#RowActionsButton select onMenuSelect onContextMenu
+-	TagList	TagList.vue:1	c	e221bec4f766	-	RowActionsButton.vue#RowActionsButton checkout targetCommit menuFor onRefMenuSelect onContextMenu
+-	onContextMenu	TagList.vue:43	c	87875eedd6e9	-	menuFor onRefMenuSelect checkout
+-	WorktreeList	WorktreeList.vue:1	c	633e5fbbf9a7	-	discardRemove clearRefusal switchTo requestRemove blockerText

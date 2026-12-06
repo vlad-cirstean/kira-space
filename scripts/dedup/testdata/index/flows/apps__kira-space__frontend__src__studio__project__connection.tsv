@@ -1,0 +1,12 @@
+# dir apps/kira-space/frontend/src/studio/project/connection
+-	ConnectionAdvancedTab	ConnectionAdvancedTab.vue:1	c	e0a22af69eb8	-	setExplainThreshold setThrottle
+-	ConnectionGeneralTab	ConnectionGeneralTab.vue:1	c	bd38bdafdc32	-	ConnectionEnginePicker.vue#ConnectionEnginePicker onBrowseDatabaseFile pickKind setMode setPort revealSaved typeSecret ConnectionEnginePicker.vue#pick
+-	ConnectionMaskReview	ConnectionMaskReview.vue:1	c	0fd2fb95c457	-	allowAllWaiting MaskKindMenu.vue#MaskKindMenu setOn toggle setColumns
+-	ConnectionMcpReview	ConnectionMcpReview.vue:1	c	cda624136a76	-	isDisabled reviewOf setValue
+-	ConnectionMcpTab	ConnectionMcpTab.vue:1	c	f4af07f1c21e	-	ConnectionMcpMasked.vue#ConnectionMcpMasked ConnectionMcpReview.vue#ConnectionMcpReview setMcp ConnectionMcpTables.vue#ConnectionMcpTables modeOptions classNote setTimeoutSec ConnectionMcpMasked.vue#setValue
+-	ConnectionMcpTables	ConnectionMcpTables.vue:1	c	477ec0fe1b76	-	setAllTables toggleShown toggleTable
+-	ConnectionPreconnectTab	ConnectionPreconnectTab.vue:1	c	c5c982296c80	-	patch setDelay
+-	ConnectionPrivacyTab	ConnectionPrivacyTab.vue:1	c	f901c66977a9	-	ConnectionMaskReview.vue#ConnectionMaskReview addRule maskFromReview MaskKeySection.vue#MaskKeySection MaskRuleList.vue#MaskRuleList PrivacyLimits.vue#PrivacyLimits PrivacyOverview.vue#PrivacyOverview ConnectionMaskReview.vue#allowAllWaiting
+-	maskFromReview	ConnectionPrivacyTab.vue:40	c	0cf678351e3b	-	addRule hasRule maskKinds.ts#defaultCorrelateFor
+-	MaskRuleList	MaskRuleList.vue:1	c	cd9e7f333890	-	onAdd MaskRuleRow.vue#MaskRuleRow maskKinds.ts#defaultCorrelateFor maskKinds.ts#maskExample MaskRuleRow.vue#onChangeKind MaskRuleRow.vue#onToggle maskKinds.ts#isMaskKind
+-	MaskRuleRow	MaskRuleRow.vue:1	c	25bf96505132	-	maskKinds.ts#maskExample onChangeKind onToggle maskKinds.ts#isMaskKind

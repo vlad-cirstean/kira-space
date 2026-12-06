@@ -1,0 +1,3 @@
+# dir apps/kira-space/frontend/src/restore
+-	SessionRestoreDialog	SessionRestoreDialog.vue:1	c	a79b2879ef2f	-	dismiss submit queries.ts#useRestoreSession queries.ts#useCloseSessionRestore agentRow queries.ts#settle
+-	SessionRestoreHost	SessionRestoreHost.vue:1	c	87bb02f27eb6	-	SessionRestoreDialog.vue#SessionRestoreDialog queries.ts#useSessionRestoreState queries.ts#useClaimSessionRestore queries.ts#hasReadyItem SessionRestoreDialog.vue#dismiss SessionRestoreDialog.vue#submit queries.ts#useRestoreSession queries.ts#useCloseSessionRestore

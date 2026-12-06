@@ -1,0 +1,4 @@
+# dir apps/kira-space/frontend/src/ade/v2/workflows/inspector
+-	AdeStepAdvanced	AdeStepAdvanced.vue:1	c	a26c80b804f4	-	AdeStepAgentPick.vue#AdeStepAgentPick AdeStepSettings.vue#AdeStepSettings AdeStepStatus.vue#AdeStepStatus id AdeStepAgentPick.vue#id AdeStepSettings.vue#id AdeStepSettings.vue#value AdeStepSettings.vue#key
+-	AdeStepEndFields	AdeStepEndFields.vue:1	c	3cb3674a47aa	-	AdeStepResults.vue#AdeStepResults AdeStepResults.vue#id AdeStepResults.vue#targets
+-	AdeStepRunFields	AdeStepRunFields.vue:1	c	b06ef7425a7b	-	AdeStepAgentPick.vue#AdeStepAgentPick AdeStepStatus.vue#AdeStepStatus id onRepoAware AdeStepAgentPick.vue#id AdeStepStatus.vue#id

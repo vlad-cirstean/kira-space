@@ -1,0 +1,6 @@
+# dir packages/workbench/src/editor
+-	CodeTextEditor	CodeTextEditor.vue:1	c	e19c899e6a0c	-	keybindingFor syncDebugText paintProblem
+-	loadMonaco	monaco.ts:38	c	191cc4434c98	-	wireWorker monacoTheme.ts#defineKiraTheme monacoTheme.ts#tokenRules monacoTheme.ts#cssVar monacoTheme.ts#bare monacoTheme.ts#normalizeColor
+-	defineKiraTheme	monacoTheme.ts:108	c	31922f8bd9e2	-	tokenRules cssVar bare normalizeColor byte
+-	paintOverlayHtml	paintSpans.ts:113	c	ebe9e29c1f97	-	parseColorizedLine paintRangesHtml escapeHtml mergeHighlightRanges runsToHtml decodeEntities sameClasses
+-	paintRangesHtml	paintSpans.ts:141	c	64bfe1c7dfb7	-	runsToHtml mergeHighlightRanges escapeHtml sameClasses

@@ -1,0 +1,4 @@
+# dir apps/kira-space/internal/apiaccess
+-	Allows	hostrule.go:132	c	d8cf003dae2e	-	MatchesHost normalizeHost isLoopback hostMatches effectivePort
+-	MatchesHost	hostrule.go:123	c	2ed9fc43ba7e	-	normalizeHost hostMatches effectivePort
+-	ParseHostRule	hostrule.go:27	c	6ea95f1590d2	-	splitHostPort normalizeHost

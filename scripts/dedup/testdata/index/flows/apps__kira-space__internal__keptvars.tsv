@@ -1,0 +1,8 @@
+# dir apps/kira-space/internal/keptvars
+-	Describe	describe.go:13	c	728cffedaee3	-	entry.go#analyze entry.go#depthOf
+-	SecretReplacer	forms.go:122	c	6d6e1da0216b	-	SecretPairs forms
+-	SecretTexts	forms.go:27	c	59baef8b792a	-	SecretText leaves
+-	New	store.go:83	c	78930125680d	-	sweep.go#sweeper sweep.go#nextDue sweep.go#sweep
+-	Put	store.go:186	c	71601f7df299	-	entry.go#analyze ttlFor checkCapsLocked removeLocked newID sweep.go#poke entry.go#depthOf remember
+-	clearWhere	store.go:330	c	7a6df8b4408f	-	removeLocked remember
+-	dueLocked	store.go:145	c	bdd96840f27b	-	removeLocked remember

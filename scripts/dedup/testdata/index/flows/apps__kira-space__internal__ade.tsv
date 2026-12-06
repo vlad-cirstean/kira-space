@@ -1,0 +1,225 @@
+# dir apps/kira-space/internal/ade
+-	DeclareRepos	agenttools.go:206	c	b763f0363c3c	-	spaceWritable spaceInfo spaceInfoWith checkedOutName setupInfoFrom
+-	spaceInfo	agenttools.go:147	c	dc622e2d0fb6	-	spaceInfoWith checkedOutName setupInfoFrom
+-	taskRow	agenttools.go:331	c	b42da86cdc5b	-	taskCandidates holders.go#taskRepoRows findWorktreeRow joinOrNone nonEmpty checkWorktreeAgrees
+-	ArchiveRisk	archive.go:72	c	e8d892fe6535	-	linkedBranches linkedBranchIn
+-	ArchiveTask	archive.go:149	c	444dc5f5f4ce	-	live.go#beginArchive linkedBranches taskcreate.go#abandonTaskRequests stopTaskWork closeTaskTerminals checkDiscard removeWorktree review.go#closeTaskWindows
+-	branchRisk	archive.go:92	c	26e6b622be26	-	gitfacts.go#toDirtyEntries archiveTips gitfacts.go#dirtyCode
+-	checkDiscard	archive.go:224	c	c287aff982b7	-	gitfacts.go#toDirtyEntries taskbranches.go#refuseDiscard gitfacts.go#dirtyCode taskbranches.go#discardRefusal
+-	removeWorktree	archive.go:311	c	5b16fd6a72ba	-	removeWorktreeLocked taskbranches.go#refuseDiscard taskbranches.go#discardRefusal
+-	snapshotChangeRequests	archive.go:241	c	34eaaacb0d64	-	board.go#resolveRepoHost board.go#wireChangeRequest
+-	RestoreTask	archived.go:54	c	fcda3f753a4a	-	idlewatch.go#rewatchRestored reviewcomments.go#restoreReviewComments idlewatch.go#startIdleWatch reviewcomments.go#storedComments reviewcomments.go#restoreRowComments idlewatch.go#archivedFolders idlewatch.go#skipDir idlewatch.go#fire
+-	confirmArtifacts	artifacthost.go:89	c	3adff4d916e6	-	begin end confirmOnce artifacts.go#factsOfBoard artifacts.go#repoShares sameShare artifacts.go#repoArtifacts
+-	confirmOnce	artifacthost.go:101	c	b0521b50cba8	-	artifacts.go#factsOfBoard artifacts.go#repoShares sameShare artifacts.go#repoArtifacts artifacts.go#namedBranches board.go#resolveRepoHost setKind artifacts.go#cachedRepoHost
+-	Artifacts	artifacts.go:45	c	83b16798876e	-	Artifacts~2 Artifacts~3 Artifacts~4 foundlinks.go#Artifacts wireStoredArtifact repoNicks quickRepoArtifacts artifactFacts
+-	Artifacts~4	artifacts.go:242	c	08721e2eb212	-	repoNicks quickRepoArtifacts artifactFacts repoShares artifacthost.go#confirmArtifacts namedBranches artifactBranchVisible boardcache.go#boardLatest
+-	ListArtifacts	artifacts.go:596	c	7e8938d7eb7d	-	taskArtifacts agentArtifacts builtinArtifactSources mergeArtifacts linkface.go#withFace artifactPass artifactKey artifactLess
+-	RemoveArtifact	artifacts.go:638	c	56933b4ea570	-	panelforward.go#artifactText panelforward.go#recordArtifact panelforward.go#linkText
+-	TaskArtifacts	artifacts.go:69	c	67531cb8a6f5	-	taskArtifacts builtinArtifactSources mergeArtifacts linkface.go#withFace artifactPass artifactKey artifactLess linkclassify.go#linkCategory
+-	artifactFacts	artifacts.go:306	c	4e2260fcd3e6	-	boardcache.go#boardLatest factsOfBoard
+-	mergeArtifacts	artifacts.go:130	c	cd45b514af5d	-	artifactPass artifactKey artifactLess
+-	quickRepoArtifacts	artifacts.go:345	c	16bff8e4250b	-	namedBranches artifactBranchVisible
+-	repoArtifacts	artifacts.go:408	c	ba8a6f67b30f	-	namedBranches board.go#resolveRepoHost artifacthost.go#setKind cachedRepoHost artifacthost.go#lastKind repoShare board.go#wireChangeRequest artifactBranchVisible
+-	repoShares	artifacts.go:267	c	142c326e68a0	-	repoArtifacts namedBranches board.go#resolveRepoHost artifacthost.go#setKind cachedRepoHost artifacthost.go#lastKind repoShare board.go#wireChangeRequest
+-	repoShare	artifacts.go:460	c	7d06c37b7dd9	-	artifactBranchVisible branch deploymentArtifacts
+-	taskArtifacts	artifacts.go:73	c	7a1faa62071f	-	builtinArtifactSources mergeArtifacts linkface.go#withFace artifactPass artifactKey artifactLess linkclassify.go#linkCategory linkface.go#linkFace
+-	ClaimWorktree	automation.go:190	c	0f7cf24dc968	-	busyLocked releaseClaim
+-	Context	automation.go:62	c	695c0f598634	-	archived branchContext worktreedir.go#rowWorktree adeVars launches.go#setupGateError
+-	branchContext	automation.go:105	c	cb965e0b47f2	-	worktreedir.go#rowWorktree adeVars launches.go#setupGateError
+-	RepoBranches	base.go:197	c	1edd28ddc593	-	descendants refPresence
+-	SetBranchBase	base.go:144	c	f6104ffa7ecc	-	resolveChoice plannerChoice gitfacts.go#resolveBaseRow board_facts.go#plannerRef gitfacts.go#findRemoteRow
+-	plannerChoice	base.go:90	c	ef22f2ed5b86	-	board_facts.go#plannerRef board_facts.go#ownerOf
+-	resolveChoice	base.go:66	c	90414b464182	-	plannerChoice gitfacts.go#resolveBaseRow board_facts.go#plannerRef gitfacts.go#findRemoteRow board_facts.go#ownerOf
+-	storedBase	base.go:110	c	01db72972b84	-	resolveChoice plannerChoice gitfacts.go#resolveBaseRow board_facts.go#plannerRef gitfacts.go#findRemoteRow
+-	ChangeRequests	board.go:793	c	2ac35175dfc0	-	artifacthost.go#setKind resolveRepoHost wireChangeRequest
+-	Close	board.go:309	c	8f8138bd6de9	-	taskcreate.go#abandonAllTaskRequests reconcile.go#stop boardcache.go#stopBoardPush workflows.go#stopWatchers taskwatch.go#stopTaskWatches updates.go#close rebasecheck.go#close idlewatch.go#stop
+-	ForcePush	board.go:1188	c	2d8c409fa8e1	-	forcePush gitfacts.go#forcePushRemote remoteOpError
+-	NewTaskBoard	board.go:247	c	4ad42868eb88	-	taskwf.go#newWorkflowMemo opsrecord.go#mcpRecorder runs.go#recordFinish handleEmit checkDone updates.go#newUpdateWatcher details.go#initDetails opsrecord.go#mcpOpKind
+-	Refresh	board.go:894	c	bfe710b2e63f	-	refreshRepo reconcile.go#reconcileSoon markTails runRefreshTails deploy.go#RunEnvScripts refreshFetch refreshFailure countBranchRefsChanged
+-	applyChecks	board.go:593	c	249125c8b346	-	cachesFor gitfacts.go#newRepoCaches
+-	assemble	board.go:607	c	ec1cc961e704	-	handover.go#applyHandovers sandbox.go#badgeTasks applyParents tailRunningFor status.go#toWireDefaults status.go#toWireStatuses handover.go#toWireHandover handover.go#toWireHandovers
+-	buildBoard	board.go:512	c	061dca3bdc80	-	load board_facts.go#loadBoardShared board_deadline.go#repoFactsDeadlined applyChecks assemble writeBoardMarks history_memo.go#historyEntries board_deadline.go#rowsSig
+-	checkDone	board.go:356	c	f8983277a784	-	gitfacts.go#pairRepoID scheduleBoard scheduleBoardWith boardcache.go#merge boardcache.go#event
+-	handleEmit	board.go:338	c	207e2f773a2c	-	scheduleBoard reconcile.go#reconcileSoon scheduleBoardWith reconcile.go#schedule reconcile.go#reconcileRepoID boardcache.go#merge boardcache.go#event reconcile.go#reconcileRepo
+-	load	board.go:463	c	ede0c5924642	-	history_memo.go#historyEntries toWireHistory
+-	refreshFetch	board.go:1041	c	5db5a1b0e040	-	refreshFailure integration.go#marksOfRepo remoteOpError
+-	refreshRepo	board.go:996	c	36652fb07784	-	deploy.go#RunEnvScripts refreshFetch refreshFailure countBranchRefsChanged board_facts.go#repoFacts integration.go#newlyMerged refreshTail repoconfig.go#repoConfig
+-	refreshTail	board.go:1090	c	b1eca560e667	-	checkPrMerges rebasecheck.go#forgetFailures gitfacts.go#pairRepoID
+-	scheduleBoard	board.go:362	c	c0c3820477b0	-	scheduleBoardWith boardcache.go#merge boardcache.go#event
+-	toWireTask	board.go:677	c	f183051f1209	-	linkface.go#jiraFace wireTaskRuns linkface.go#webHost indexRuns toWireRun reviewstep.go#reviewWire
+-	wireTaskRuns	board.go:723	c	b88b8a81960c	-	indexRuns toWireRun reviewstep.go#reviewWire
+-	BenchmarkBoardHit	board_bench_test.go:30	c	86bdffc1ac8b	-	benchBoard board_test.go#newBoardHarnessWith board_test.go#onBoard
+-	BenchmarkBoardWarm	board_bench_test.go:27	c	bcb7aa4287b0	-	benchBoard board_test.go#newBoardHarnessWith board_test.go#onBoard
+-	repoFactsDeadlined	board_deadline.go:110	c	88d170860d52	-	rowsSig movedOf cloneRepoResult startFacts board_facts.go#repoFactsWith earlier overlayFacts rowHash
+-	startFacts	board_deadline.go:182	c	4605a632e47a	-	board_facts.go#repoFactsWith movedOf cloneRepoResult board.go#scheduleBoard board_facts.go#toWireSetup board.go#lastFetchAt board_facts.go#collectRepo board.go#scheduleBoardWith
+-	TestBoardFacts_deadlineShowsLastGoodThenLands	board_deadline_test.go:61	c	6124547b046b	-	settleBoard boardQuiet
+-	TestBoardFacts_staleFlightResultIsNotReused	board_deadline_test.go:118	c	d37493101520	-	settleBoard boardQuiet
+-	TestBoardFacts_twoStalledReposSettle	board_deadline_test.go:167	c	b388afde00d8	-	settleBoard boardQuiet
+-	collectRepo	board_facts.go:218	c	bc590d1665ce	-	board.go#cachesFor loadFacts loadOwners putByName computeBranch gitfacts.go#computeAncestry gitfacts.go#computePairFacts nonNil
+-	computeBranch	board_facts.go:324	c	fe1b6ff36776	-	branchMissing ownerOf fillAttach fillUpstream gitfacts.go#rangeFacts mainDepth gitfacts.go#toDirtyEntries integration.go#integrationFacts
+-	fillUpstream	board_facts.go:439	c	0328d9b5c31b	-	gitfacts.go#remoteTwin gitfacts.go#findRemoteRow gitfacts.go#aheadBehind
+-	repoFactsWith	board_facts.go:185	c	bc01463d02a4	-	toWireSetup board.go#lastFetchAt collectRepo board.go#cachesFor loadFacts loadOwners putByName computeBranch
+-	repoFacts	board_facts.go:181	c	ab4c95ec6217	-	repoFactsWith toWireSetup board.go#lastFetchAt collectRepo board.go#cachesFor loadFacts loadOwners putByName
+-	resolveBase	board_facts.go:106	c	29390fd4c936	-	plannerRef gitfacts.go#resolveBaseRow ownerOf gitfacts.go#findRemoteRow
+-	TestTaskBoard_LinkedWorktreeRootShowsFetch	board_refresh_test.go:151	c	154f5b54d43d	-	gitrepo_test.go#addQueueWorktree repoState
+-	newBoardHarness	board_test.go:38	c	f7e1421b2134	-	newBoardHarnessWith onBoard
+-	AddExistingBranch	board_writes.go:368	c	eeaa87b4d74b	-	addExistingBranch attachExistingBranch resolveExisting draftOf board_facts.go#repoFacts board.go#applyChecks
+-	AddTaskRepo	board_writes.go:263	c	bb959cf3fa38	-	base.go#repoNickOf base.go#storedBase base.go#resolveChoice base.go#plannerChoice gitfacts.go#resolveBaseRow
+-	CandidateBranches	board_writes.go:287	c	2866638c128c	-	repoCandidates gitfacts.go#resolveKind
+-	CreateTask	board_writes.go:176	c	e6d12c93a0e1	-	buildNewTask jiraFields firstStepID base.go#repoNickOf base.go#storedBase base.go#resolveChoice
+-	Repos	board_writes.go:664	c	e73333e9f0c4	-	board_facts.go#nonNil repoconfig.go#wireFolder
+-	UpdateTask	board_writes.go:206	c	4f3c8afcc63c	-	panelforward.go#userTrigger panelforward.go#recordTaskEdit panelforward.go#recordJira panelforward.go#recordHost panelforward.go#jiraText panelforward.go#hostText
+-	Workflows	board_writes.go:649	c	5c1dd410f1e8	-	workflows.go#workflowUsage steplib.go#stepList sandbox.go#sandboxSupport stagesettings.go#stageCatalog steplib.go#stepUsers
+-	addExistingBranch	board_writes.go:374	c	9ae39b84a9ab	-	attachExistingBranch resolveExisting draftOf board_facts.go#repoFacts board.go#applyChecks gitfacts.go#resolveKind board_facts.go#repoFactsWith board.go#cachesFor
+-	attachExistingBranch	board_writes.go:474	c	018600904e3a	-	resolveExisting draftOf board_facts.go#repoFacts board.go#applyChecks gitfacts.go#resolveKind board_facts.go#repoFactsWith board.go#cachesFor board_facts.go#toWireSetup
+-	buildNewTask	board_writes.go:127	c	16f56411824e	-	jiraFields firstStepID base.go#repoNickOf base.go#storedBase base.go#resolveChoice base.go#plannerChoice gitfacts.go#resolveBaseRow
+-	wireTask	board_writes.go:44	c	c10592094ce0	-	handover.go#applyHandovers sandbox.go#badgeTasks board.go#applyParents handover.go#toWireHandover handover.go#toWireHandovers handover.go#joinNotes sandbox.go#badgeOf sandbox.go#badgeFrom
+-	Board	boardcache.go:96	c	b500ad3cab77	-	finishBoardFlight board.go#buildBoard board.go#load board_facts.go#loadBoardShared board_deadline.go#repoFactsDeadlined board.go#applyChecks board.go#assemble board.go#writeBoardMarks
+-	flushBoardPush	boardcache.go:193	c	8e2c216432c7	-	takeBoardPush emitBoard updates.go#boardChanged
+-	notifyBoardNow	boardcache.go:179	c	be4c03aaf0ba	-	statefile.go#markStateFor takeBoardPush emitBoard statefile.go#markAllStateDirty updates.go#boardChanged
+-	notifyBoardWith	boardcache.go:165	c	e256242e5608	-	statefile.go#markStateFor flushBoardPush statefile.go#markAllStateDirty takeBoardPush emitBoard updates.go#boardChanged
+-	DbAudit	dbaudit.go:17	c	7a7286a86f21	-	ListForTask taskwf.go#taskWorkflow taskwf.go#decodedSnapshot taskwf.go#workflow taskwf.go#workflowHash
+-	RunAllEnvScripts	deploy.go:135	c	360ed15e0916	-	RunEnvScripts repoconfig.go#repoConfig runEnvScript scriptref.go#resolveScriptRef scriptRunner
+-	RunEnvScripts	deploy.go:81	c	44d41f9da0c2	-	repoconfig.go#repoConfig runEnvScript scriptref.go#resolveScriptRef scriptRunner scriptref.go#refFail scriptref.go#findRefScript smartstep.go#secretParams
+-	deploymentFacts	deploy.go:181	c	a75ea37522ba	-	deploymentRow resolveCommit integration.go#markFor integration.go#contains integration.go#saveMark movedBack missingNote integration.go#containsOwn
+-	deploymentRow	deploy.go:198	c	2beada30e258	-	resolveCommit integration.go#markFor integration.go#contains integration.go#saveMark movedBack missingNote integration.go#containsOwn integration.go#plural
+-	movedBack	deploy.go:272	c	3a7882b78401	-	resolveCommit integration.go#contains integration.go#containsOwn integration.go#squashMerged
+-	refreshEnvScripts	deploy.go:158	c	fa07bead3aab	-	RunEnvScripts repoconfig.go#repoConfig runEnvScript scriptref.go#resolveScriptRef scriptRunner
+-	runEnvScript	deploy.go:39	c	0f5d451ac813	-	scriptref.go#resolveScriptRef scriptRunner scriptref.go#refFail scriptref.go#findRefScript smartstep.go#secretParams
+-	ctxWithTask	details.go:159	c	6681065da4b6	-	taskCallOf withTaskCall
+-	initDetails	details.go:70	c	0f3977ef3176	-	proof.go#proofEditResolved proof.go#proofDelete proof.go#proofIndex sweepBlobs proof.go#LinkOf proof.go#TaskProofs sweepBlobs~2
+-	mirrorTask	details.go:249	c	fd60dea2ddbd	-	mirror taskCallOf withTaskCall wanted writeWanted mirroredKind dropStale planHandoverFiles
+-	mirror	details.go:259	c	a7f03c78e9ef	-	taskCallOf withTaskCall wanted writeWanted mirroredKind dropStale planHandoverFiles currentLinks
+-	wanted	details.go:314	c	aeb5ae76e5ed	-	planHandoverFiles currentLinks empty renderLinks detailshandlers.go#readmeText statefile.go#taskYAML noteRel handedRel
+-	writeWanted	details.go:342	c	3e1d726fdde4	-	sha recordRel sameLinks parseLinks normLinkURL
+-	Adopt	detailshandlers.go:161	c	b4868bb48e00	-	applyLinks adoptText details.go#entryOfArtifact slot entry row details.go#detailsSessionOf stepOfSlug
+-	Apply	detailshandlers.go:148	c	ef8c5d98dc18	-	applyLinks adoptText details.go#entryOfArtifact slot entry row details.go#detailsSessionOf stepOfSlug
+-	Diff	detailshandlers.go:44	c	6260b5744ae1	-	details.go#detailsSessionOf details.go#entryOfArtifact kiraText row authorOfRow isLatest details.go#normLinkURL statefile.go#kiraBytes
+-	Parse	detailshandlers.go:31	c	eb3406ab102c	-	artifacts.go#normalizeArtifact details.go#parseLinks details.go#normLinkURL
+-	Remove	detailshandlers.go:225	c	c17624451cce	-	applyLinks row details.go#entryOfArtifact slot entry stepOfSlug details.go#normLinkURL details.go#detailsSessionOf
+-	Render	detailshandlers.go:244	c	c9f6591f2284	-	details.go#empty details.go#renderLinks kiraText proofAccepted statefile.go#kiraBytes details.go#scalar details.go#marshalNode statefile.go#taskYAML
+-	adoptText	detailshandlers.go:176	c	c5be509ff842	-	row details.go#detailsSessionOf stepOfSlug handedEnds
+-	applyLinks	detailshandlers.go:316	c	a1864d8bfbef	-	details.go#entryOfArtifact slot entry details.go#normLinkURL details.go#detailsSessionOf
+-	kiraText	detailshandlers.go:270	c	02fa1966ae24	-	statefile.go#kiraBytes statefile.go#taskYAML readme readmeText proof.go#proofIndex
+-	readme	detailshandlers.go:284	c	2dfb4604accb	-	readmeText proof.go#proofIndex proof.go#TaskProofs
+-	FinishSession	detailsmcp.go:26	c	7c3185bd712b	-	submitSession detailssubmit.go#SubmitFiles finishDraft submitReply details.go#taskCallOf details.go#withTaskCall detailssubmit.go#recordFileErrors detailssubmit.go#pruneGoneFileErrors
+-	SubmitForFinish	detailsmcp.go:78	c	81ae782d614e	-	submitSession detailssubmit.go#SubmitFiles submitReply draftBody noStageRun route.go#routeContinues smartstep.go#smartStepOf details.go#taskCallOf
+-	submitReply	detailsmcp.go:130	c	5a3f812ab316	-	proofLine proofPlural changeText
+-	Export	detailsmigrate.go:49	c	76879a65018e	-	plan details.go#planHandoverFiles details.go#noteRel details.go#handedRel
+-	Export~2	detailsmigrate.go:121	c	603f6648a281	-	current details.go#empty details.go#renderLinks details.go#currentLinks details.go#scalar details.go#marshalNode
+-	Verify	detailsmigrate.go:76	c	28e7f1ebfeb0	-	plan details.go#sha details.go#planHandoverFiles details.go#noteRel details.go#handedRel
+-	Verify~2	detailsmigrate.go:132	c	d0c2d7ba396f	-	details.go#parseLinks current details.go#normLinkURL details.go#currentLinks
+-	plan	detailsmigrate.go:35	c	0c2bde4aae61	-	details.go#planHandoverFiles details.go#noteRel details.go#handedRel details.go#fileSlugOrEmpty
+-	startDetails	detailsmigrate.go:161	c	04325805d453	-	idlewatch.go#startIdleWatch proof.go#PurgeTaskless idlewatch.go#archivedFolders idlewatch.go#skipDir idlewatch.go#fire idlewatch.go#loop idlewatch.go#slashRel idlewatch.go#rescanEvent
+-	filesVarsFor	detailsprompt.go:12	c	c30646fc018b	-	filesVars proof.go#proofIndex route.go#routeContinues sessionTools proof.go#TaskProofs steps.go#resultOf route.go#continues
+-	filesVars	detailsprompt.go:20	c	1d4c6bc081a0	-	proof.go#proofIndex route.go#routeContinues sessionTools proof.go#TaskProofs steps.go#resultOf route.go#continues steps.go#routeIndex
+-	AcceptDisk	detailssubmit.go:511	c	99efad96ef49	-	resolveDisk putItem detailsItemID titleOf
+-	Answer	detailssubmit.go:123	c	244e6a2fbb1f	-	putItem detailsItemID titleOf
+-	DiscardDisk	detailssubmit.go:515	c	08217b01afa3	-	resolveDisk putItem detailsItemID titleOf
+-	DiskChanges	detailssubmit.go:407	c	cc1aeefaa8f6	-	lastDisk diskGeneration hasFileError detailshandlers.go#Render storeDisk details.go#empty details.go#renderLinks detailshandlers.go#kiraText
+-	Pending	detailssubmit.go:29	c	0cacf5d918e0	-	addPending putItem detailsItemID titleOf
+-	SubmitFiles	detailssubmit.go:183	c	75d0294d0d37	-	details.go#taskCallOf details.go#withTaskCall recordFileErrors pruneGoneFileErrors
+-	SyncTaskFiles	detailssubmit.go:354	c	024f4704bf41	-	pruneGoneFileErrors detailsmcp.go#submitSession SubmitFiles detailsmcp.go#submitReply details.go#taskCallOf details.go#withTaskCall recordFileErrors detailsmcp.go#proofLine
+-	TestDiskChangesDuringTaskOp	diskchanges_lock_test.go:27	c	69745c210785	-	statewriter_test.go#stateBoard askDisk
+-	pairFacts	facts.go:27	c	604029254764	-	orderPair sharedFiles intersectSorted
+-	OpenFilesWindow	fileswindow.go:73	c	2722247ea2c5	-	keyOf add
+-	rescan	folderwatch.go:121	c	291546eef0cf	-	repoconfig.go#importFolder scanFolder stopsFolderWalk skipFolderName
+-	skipFolderDir	folderwatch.go:69	c	09aca33c6a9a	-	stopsFolderWalk skipFolderName isBareRepo
+-	startFolderWatch	folderwatch.go:93	c	42946b4f2805	-	skipFolderDir rescan loop stopsFolderWalk skipFolderName repoconfig.go#importFolder isBareRepo scanFolder
+-	Artifacts	foundlinks.go:27	c	fe5d88af1423	-	normalizeLinkURL linkextract.go#extractLinks foundArtifact clipTitle linkextract.go#trimLinkURL linkextract.go#acceptFoundURL linkextract.go#proseOutsideFences linkextract.go#blankRange
+-	foundArtifact	foundlinks.go:86	c	a401ff85dbf4	-	linkclassify.go#localLinkKind linkclassify.go#isDocURL links.go#autoLinkTitle linkclassify.go#hostCategory artifacts.go#pastedArtifactTitle
+-	computeAncestry	gitfacts.go:200	c	71ce4a9f3149	-	ancestrySignature cloneAncestry queryAncestry
+-	PlanGit	gitintercept.go:50	c	6d9a161d6a9b	-	gitOrigin planGit gitFolder gitSite gitGate within repoNick agenttools.go#spaceWritable
+-	RunGit	gitintercept.go:71	c	9b53f3768075	-	gitOrigin planGit runPlanned reconcile.go#reconcileAfterGit gitFolder gitSite gitGate taskSandboxed
+-	gateRemote	gitintercept.go:573	c	109a584e10a3	-	sandboxRemoteRefusal taskSandboxed holders.go#branchSandboxed
+-	gateRename	gitintercept.go:397	c	9ef82e523d3e	-	takenText countNamed holders.go#otherWorkOn openCRRefusal capFirst
+-	gateSwitch	gitintercept.go:339	c	a664d169416e	-	takenText holders.go#otherWorkOn openCRRefusal capFirst
+-	gateWorktreeAdd	gitintercept.go:497	c	ce0ed339cb0e	-	NextWorktreePath freshWorktreePath
+-	gateWorktreeRm	gitintercept.go:542	c	f596500e4e58	-	ownFolderRow holders.go#otherWorkOn
+-	gitGate	gitintercept.go:258	c	e4cfe8f1bc65	-	agenttools.go#spaceWritable gateSwitch gateRename sandboxRemoteRefusal gateDelete gateWorktreeAdd gateWorktreeRm gateRemote
+-	gitSite	gitintercept.go:199	c	243e30881762	-	within repoNick
+-	planGit	gitintercept.go:143	c	43c123e0cf38	-	gitFolder gitSite gitGate within repoNick agenttools.go#spaceWritable gateSwitch gateRename
+-	runPlanned	gitintercept.go:104	c	6cd21cbeadca	-	taskSandboxed holders.go#branchSandboxed agenttools.go#worktreePath
+-	sandboxRemoteRefusal	gitintercept.go:564	c	0782e859a141	-	taskSandboxed holders.go#branchSandboxed agenttools.go#worktreePath
+-	AddNote	handover.go:220	c	1b57094e0b21	-	noteTooLong panelforward.go#recordHandover toWireHandover panelforward.go#handoverLabel panelforward.go#noteLabel panelforward.go#withPath panelforward.go#panelTime
+-	Handovers	handover.go:306	c	7a1f0a758e0d	-	toWireHandovers toWireHandover
+-	UpdateHandover	handover.go:267	c	69732700027b	-	noteTooLong handoverTooLong panelforward.go#recordHandover panelforward.go#handoverLabel panelforward.go#noteLabel panelforward.go#withPath panelforward.go#panelTime
+-	applyHandovers	handover.go:355	c	fb5e2873b707	-	toWireHandover toWireHandovers joinNotes
+-	recordRunHandoverLocked	handover.go:83	c	19b4d2fdc16a	-	containsInt runSummaries finishChanged
+-	donorBusy	holders.go:69	c	11243d7ceed4	-	branchSandboxed agenttools.go#worktreePath
+-	rowBusyRefusal	holders.go:126	c	434b274c6d52	-	branchSandboxed agenttools.go#worktreePath
+-	AddHostLink	hostlink.go:39	c	68d71e7b9657	-	addHostLink resolveHostLink fetchHostLink board_writes.go#attachExistingBranch matchHostRepo changeRequestHead planChangeRequest planTree
+-	AddReviewLink	hostlink.go:44	c	9e817a7a0b40	-	addHostLink resolveHostLink fetchHostLink board_writes.go#attachExistingBranch matchHostRepo changeRequestHead planChangeRequest planTree
+-	ResolveHostLink	hostlink.go:30	c	4bfad324abac	-	resolveHostLink matchHostRepo changeRequestHead planChangeRequest planTree checkLinkBranch board.go#wireChangeRequest hasLocal
+-	addHostLink	hostlink.go:51	c	c713fac70d3a	-	resolveHostLink fetchHostLink board_writes.go#attachExistingBranch matchHostRepo changeRequestHead planChangeRequest planTree checkLinkBranch
+-	fetchHostLink	hostlink.go:80	c	3feb83c4253c	-	resolveHostLink matchHostRepo changeRequestHead planChangeRequest planTree checkLinkBranch board.go#wireChangeRequest hasLocal
+-	planChangeRequest	hostlink.go:208	c	69214ee3fe15	-	board.go#wireChangeRequest hasLocal
+-	planTree	hostlink.go:237	c	8cb2313a5241	-	pickTreeBranch hasLocal
+-	resolveHostLink	hostlink.go:127	c	c68a95a0da90	-	matchHostRepo changeRequestHead planChangeRequest planTree checkLinkBranch board.go#wireChangeRequest hasLocal pickTreeBranch
+-	fire	idlewatch.go:184	c	86c0dc22d9a5	-	rescanEvent unwatched external
+-	loop	idlewatch.go:125	c	89890253c130	-	handle slashRel isNewDir taskwatch.go#keepTaskFile queue
+-	rewatchRestored	idlewatch.go:92	c	a795d1456867	-	startIdleWatch archivedFolders skipDir fire loop slashRel rescanEvent unwatched
+-	startIdleWatch	idlewatch.go:41	c	ad30b9b5bdd8	-	archivedFolders skipDir fire loop slashRel rescanEvent unwatched external
+-	RecordMerge	integration.go:252	c	981a970fb80f	-	repoconfig.go#repoConfig repoconfig.go#withoutMain tipInTarget
+-	contains	integration.go:36	c	f5329b6bcb78	-	containsOwn squashMerged
+-	integrationFacts	integration.go:169	c	0333d40fea7e	-	integrationRow markFor refTip isAncestorCached contains saveMark countRangeCached plural
+-	integrationRow	integration.go:182	c	aa89edff757b	-	markFor refTip isAncestorCached contains saveMark countRangeCached plural gitfacts.go#findRemoteRow
+-	TestDeployment_scriptStates	integration_test.go:259	c	dcdd2387bd3e	-	setEnv deployment board_test.go#setRepoFile
+-	TestIntegration_cacheAndRefreshMergedInto	integration_test.go:200	c	574f02476d4c	-	expect integration
+-	TestIntegration_mergeShapes	integration_test.go:132	c	5b6d3e311aca	-	onDevelop expect integration
+-	TestIntegration_recordMerge	integration_test.go:175	c	8f934cb58666	-	onDevelop integration
+-	TestIntegration_staleAfterMarks	integration_test.go:149	c	04d10dff0d3f	-	onDevelop expect integration
+-	CloseSession	launches.go:226	c	e2c0b62acde3	-	closeTUILocked tracker.go#TerminalOf tracker.go#Stop tracker.go#forgetLocked tracker.go#learnAsync opsrecord.go#recordSessionEnd
+-	LaunchStep	launches.go:587	c	374de582d3e8	-	review_agent.go#launchReviewAgent launchDirs vars.go#composeManualMessage sandbox_tui.go#manualSandboxPlan stagesettings.go#stepAgentOf review.go#changeRequestURL vars.go#composeReviewMessage vars.go#repoVars
+-	RestartSession	launches.go:261	c	d0cc9468b10e	-	runs.go#restartHeadless closeTUILocked runs.go#queueResumeLocked tracker.go#TerminalOf tracker.go#Stop tracker.go#forgetLocked tracker.go#learnAsync opsrecord.go#recordSessionEnd
+-	StartAdHoc	launches.go:721	c	a2c12ca01d4f	-	startBranch reconcile.go#reconcileTask checkNoBackgroundRun reconcile.go#reconcileRepoID
+-	StartBranch	launches.go:709	c	e5a879a146ec	-	startBranch stagesettings.go#stepAgentOf vars.go#composeStartMessage firstOpenStep rebase.go#rebaseContext reconcile.go#reconcileTask checkNoBackgroundRun reconcile.go#reconcileRepoID
+-	TakeOver	launches.go:129	c	4a225ed42494	-	takeOverSession ensureNotOpen stopForTakeOver live.go#awaitEnd
+-	applyTUIFinish	launches.go:549	c	4a84b49549e9	-	rebase.go#applyRebaseFinish isLatestInPass stepResultsOf runs.go#fromFinish runs.go#recordOutcomeLocked rebase.go#settleRebase rebaseverify.go#decideRebaseOutcome runs.go#finishState
+-	closeTUILocked	launches.go:203	c	5f3f5130a7e9	-	tracker.go#TerminalOf tracker.go#Stop tracker.go#forgetLocked tracker.go#learnAsync opsrecord.go#recordSessionEnd tracker.go#clearTurnLocked tracker.go#learnOne
+-	prepareWithGrant	launches.go:405	c	a3b81afbac9f	-	taskfolder.go#withTaskFolderArgs stepResultsOf dbmcp.go#tuiStepDef dbmcp.go#grantDbMcp taskwatch.go#registerSpaceGrant dbmcp.go#joinRelease dbmcp.go#withDbMcpTool taskfolder.go#appendMissing
+-	startBranch	launches.go:727	c	701ae5efa5ec	-	reconcile.go#reconcileTask checkNoBackgroundRun reconcile.go#reconcileRepoID reconcile.go#reconcileRepo
+-	takeOverLocked	launches.go:147	c	e0c5e0698a95	-	ensureNotOpen review_agent.go#launchReviewAgent takeOverCwd tracker.go#errSessionIDUnknown stagesettings.go#stepSettingsOf finishableRun sandbox_tui.go#resumeSandboxPlan stagesettings.go#stepAgentOf
+-	classifyLink	linkclassify.go:197	c	71ea7dd76259	-	localLinkKind board_writes.go#hostRegistry isDocURL hostCategory
+-	extractLinks	linkextract.go:31	c	3dab73bb4823	-	trimLinkURL acceptFoundURL proseOutsideFences blankRange
+-	linkFace	linkface.go:58	c	d617ddb76ec0	-	webHost board_writes.go#hostRegistry titledArtifact urlRest artifacts.go#pastedArtifactTitle
+-	withFace	linkface.go:111	c	026ecaaedac0	-	linkclassify.go#linkCategory linkFace linkclassify.go#hostCategory webHost board_writes.go#hostRegistry titledArtifact urlRest artifacts.go#pastedArtifactTitle
+-	AddLink	links.go:72	c	152fbea08886	-	parseAndClassify fileLinkLocked linkclassify.go#parseLinkText linkRefusal linkclassify.go#classifyLink setSlotLocked sameLinkURL autoLinkTitle
+-	EditLink	links.go:177	c	f46df6915d32	-	parseAndClassifyEdit editStoredLocked setSlotLocked fileLinkLocked clearSlotLocked panelforward.go#recordJira panelforward.go#recordHost linkclassify.go#parseLinkText
+-	editStoredLocked	links.go:240	c	4075d370bc13	-	refuseTakenLink linkface.go#titledArtifact autoLinkTitle artifacts.go#wireStoredArtifact linkface.go#withFace panelforward.go#artifactText panelforward.go#recordArtifact linkRefusal
+-	fileLinkLocked	links.go:88	c	ff43ec2a0eb8	-	setSlotLocked sameLinkURL autoLinkTitle artifacts.go#storeCleanLocked artifacts.go#wireStoredArtifact linkface.go#withFace panelforward.go#artifactText panelforward.go#recordArtifact
+-	parseAndClassifyEdit	links.go:226	c	ae4ceba6bfc2	-	linkclassify.go#parseLinkText linkRefusal parseAndClassify linkclassify.go#classifyLink linkclassify.go#localLinkKind board_writes.go#hostRegistry linkclassify.go#isDocURL
+-	parseAndClassify	links.go:55	c	a101c021c0be	-	linkclassify.go#parseLinkText linkRefusal linkclassify.go#classifyLink linkclassify.go#localLinkKind board_writes.go#hostRegistry linkclassify.go#isDocURL linkclassify.go#hostCategory
+-	refuseTakenLink	links.go:289	c	c78c4aacd23e	-	linkRefusal sameLinkURL
+-	setSlotLocked	links.go:134	c	9f0c0b7c0b15	-	panelforward.go#recordJira panelforward.go#recordHost panelforward.go#jiraText panelforward.go#hostText
+-	NextPass	orchestrator.go:27	c	0672121c9691	-	handover.go#checkNotes movePass handover.go#handoverTooLong stagesessions.go#closeStageSessionsLocked runs.go#passSince capBytes taskworkflow.go#clearStepMessages stagesessions.go#stageSessions
+-	movePass	orchestrator.go:48	c	c4c155b6d74a	-	stagesessions.go#closeStageSessionsLocked runs.go#passSince capBytes taskworkflow.go#clearStepMessages stagesessions.go#stageSessions launches.go#closeTUILocked runs.go#sinceKey tracker.go#TerminalOf
+-	ForwardPanelEdits	panelforward.go:298	c	692eabd8300d	-	forwardTargets pendingFor composePanelMessage panelBadge clearPending tracker.go#TerminalOf cutDiff diff
+-	PanelForward	panelforward.go:263	c	9476482ce7ac	-	forwardTargets pendingFor toWireTargets composePanelMessage tracker.go#TerminalOf panelBadge cutDiff diff
+-	composePanelMessage	panelforward.go:240	c	b2e916273bb7	-	cutDiff diff textDiff lineDiff
+-	diff	panelforward.go:219	c	f827a334b5a5	-	textDiff lineDiff
+-	recordHandover	panelforward.go:382	c	b3891342442b	-	handoverLabel noteLabel withPath panelTime
+-	recordPanelEdit	panelforward.go:117	c	bc79f9f8e7d1	-	forwardTargets removeString tracker.go#TerminalOf
+-	recordTaskEdit	panelforward.go:422	c	3e6dc4f602c7	-	recordJira recordHost jiraText hostText
+-	AbortRebase	rebase.go:658	c	e4d45a5cb455	-	recordAbort stackRebaseRun
+-	RebasePreview	rebase.go:393	c	97c38f459d68	-	planRebase rebaseprompt.go#rebasePromptText board_facts.go#recordedMerge rebaseStack launchGateOf resolveRebaseTarget fillRebaseSpec rebaseBlockers
+-	Rebase	rebase.go:422	c	075c4faa6875	-	planRebase refusal storeRebaseBase rebaseprompt.go#rebasePromptText startRebase rebaseprompt.go#rebaseRunPrompt runs.go#failLaunch board_facts.go#recordedMerge
+-	applyRebaseFinish	rebase.go:637	c	7e4f8df5bd35	-	settleRebase rebaseverify.go#decideRebaseOutcome runs.go#stopHeadlessSession runs.go#storedOutcome releaseRebaseGate runs.go#finishState runs.go#reportOf
+-	completeRebase	rebase.go:569	c	c4e3690fdf9a	-	rebaseverify.go#decideRebaseOutcome settleRebase runs.go#finishState runs.go#reportOf runs.go#stopHeadlessSession runs.go#storedOutcome releaseRebaseGate
+-	planRebase	rebase.go:177	c	b6e39077578a	-	board_facts.go#recordedMerge rebaseStack launchGateOf resolveRebaseTarget fillRebaseSpec rebaseBlockers blockersClear rebaseIsNoOp
+-	rebaseBlockers	rebase.go:336	c	b1c941af6d00	-	block rebaseverify.go#opName hasTrackedChanges
+-	rebaseDef	rebase.go:63	c	f5fa7d82495a	-	formatTimeout rebaseTimeout rebaseTools
+-	rebaseStack	rebase.go:106	c	bf803164f116	-	board_facts.go#recordedMerge stackParent
+-	resolveRebaseTarget	rebase.go:275	c	5cd84263d763	-	base.go#plannerChoice base.go#resolveChoice block board_facts.go#plannerRef gitfacts.go#resolveBaseRow board_facts.go#ownerOf gitfacts.go#findRemoteRow
+-	settleRebase	rebase.go:587	c	1cc9098a4c18	-	runs.go#stopHeadlessSession runs.go#storedOutcome releaseRebaseGate
+-	startRebase	rebase.go:517	c	f3a53e4869e7	-	opsrecord.go#put opsrecord.go#cancelRunOp opsrecord.go#peek live.go#beginLive runs.go#superviseAgent rebaseDef rebaseTimeout rebaseWorktrees
+-	execute	rebasecheck.go:229	c	8bd5d69d3092	-	gitUnusableReason firstLine
+-	request	rebasecheck.go:129	c	d34f625de875	-	logRebase execute recordFailure gitUnusableReason firstLine
+-	decideRebaseOutcome	rebaseverify.go:102	c	b93c5f4fca8e	-	runs.go#finishState runs.go#reportOf
+-	verifyRebase	rebaseverify.go:23	c	834fa2e517dc	-	opName unmergedOnly
+-	adoptWorktree	reconcile.go:269	c	aaea948a69c8	-	startBase adoptRow awaitRowSetup baseRowID callwait.go#callWait agenttools.go#setupDone
+-	awaitRowSetup	reconcile.go:365	c	a8662ca9cb1f	-	callwait.go#callWait agenttools.go#setupDone
+-	reconcileAfterGit	reconcile.go:104	c	769e0970ee77	-	reconcileRepo lockedInventory adoptWorktree reconcileRow startBase adoptRow awaitRowSetup reconcileBusy
+-	reconcileAllSoon	reconcile.go:71	c	7ff96cdcb6f3	-	reconcileSoon schedule reconcileRepoID reconcileRepo
+-	reconcileGone	reconcile.go:230	c	b1b27cbb5701	-	hasOtherRow taskbranches.go#ownKind
+-	reconcileRepoID	reconcile.go:82	c	d6904268ab74	-	reconcileRepo lockedInventory adoptWorktree reconcileRow startBase adoptRow awaitRowSetup reconcileBusy

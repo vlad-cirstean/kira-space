@@ -1,0 +1,78 @@
+# dir internal/docker
+-	CloseWindowBound	bound.go:39	c	cdbf005ef2f4	-	manager.go#closeWindow events.go#unwatch stats.go#unsubscribe logs.go#closeWindow exec.go#closeWindow stats.go#dropWindowLocked stats.go#reconcileLocked
+-	ContainerEditSpec	bound.go:213	c	3e6bd9e5ce50	-	edit.go#editSpec edit.go#dependentsOf
+-	ContainerSize	bound.go:207	c	2489f635e983	-	disk.go#containerSize disk.go#measureContainer
+-	Containers	bound.go:134	c	887e8683f26e	-	resources.go#containers resources.go#containerFromSummary
+-	Contexts	bound.go:116	c	80a447905643	-	endpoint.go#listContexts manager.go#selectedContext endpoint.go#currentContextName endpoint.go#name
+-	DiskUsage	bound.go:205	c	f57c7c0d807d	-	disk.go#diskUsage disk.go#measureDisk
+-	ExecClose	bound.go:201	c	d79f7a4f64bc	-	exec.go#execClose exec.go#take exec.go#close
+-	ExecOpen	bound.go:191	c	4887069c45c9	-	exec.go#execOpen exec.go#reserve exec.go#release exec.go#register exec.go#close exec.go#pumpExec exec.go#take
+-	InspectContainer	bound.go:144	c	983c9f3bf414	-	resources.go#inspectContainer resources.go#detailFromInspect resources.go#indentJSON resources.go#nonNil
+-	Inspect	bound.go:148	c	b2459d79fb33	-	resources.go#inspect resources.go#indentJSON
+-	LogsOpen	bound.go:184	c	dae8aa447413	-	logs.go#logsOpen logs.go#add logs.go#openLogs logs.go#remove logs.go#pumpLogs logs.go#flush
+-	NewBoundService	bound.go:26	c	cec90416dc8b	-	manager.go#NewManager restore_tracker.go#newRestoreTracker endpoint.go#osResolveEnv manager.go#newManager restore_tracker.go#BridgeBootProbe events.go#newEventsWatcher logs.go#newLogRegistry exec.go#newExecRegistry
+-	RecreateContainer	bound.go:225	c	2f681363466d	-	edit_apply.go#recreateContainer edit_apply.go#lockEdit edit_apply.go#prepareRecreate edit_apply.go#stepErr edit_apply.go#swap edit_apply.go#rollback edit_apply.go#loadForEdit edit.go#validateRecreate
+-	RestoreContainers	bound.go:235	c	fd7e8e2c08b5	-	restore_actions.go#restoreContainers restore_actions.go#pendingFor restore.go#buildState restore_actions.go#orderRestore restore_actions.go#waitDependencies resources.go#start restore_actions.go#orderProject restore_actions.go#dependsOn
+-	RestoreDismiss	bound.go:240	c	c172cc26615b	-	restore_actions.go#dismiss restore_actions.go#pendingFor restore.go#rebuildTracking restore_tracker.go#save restore_tracker.go#publish restore.go#entryOf restore.go#SaveRestore restore.go#buildState
+-	ServiceShutdown	bound.go:56	c	72b402d45fd3	-	manager.go#shutdown restore_tracker.go#stop events.go#shutdown manager.go#stopStreams stats.go#reset logs.go#closeAll exec.go#closeAll
+-	StartRestoreBound	bound.go:45	c	e20402a76b0a	-	restore_tracker.go#start restore_tracker.go#run restore.go#PruneRestore restore_tracker.go#tickGated restore.go#down events.go#sleepCtx
+-	StatsUnsubscribe	bound.go:179	c	9bf5730eb1ce	-	stats.go#unsubscribe stats.go#dropWindowLocked stats.go#reconcileLocked stats.go#run
+-	UpdateContainer	bound.go:219	c	3df7b7efa6ee	-	edit_apply.go#updateContainer edit_apply.go#lockEdit edit_apply.go#loadForEdit edit.go#validateInPlace edit_apply.go#limits edit_apply.go#networks edit_apply.go#rename edit.go#readOnlyErr
+-	UseContext	bound.go:125	c	eeaa6b1cfcdf	-	manager.go#useContext manager.go#stopStreams events.go#restart restore_tracker.go#contextChanged stats.go#reset logs.go#closeAll exec.go#closeAll
+-	Watch	bound.go:158	c	e78c7418b0d2	-	events.go#watch events.go#run events.go#sleepCtx events.go#stream
+-	editRows	edit.go:205	c	dab43feb5566	-	parseBind bindType
+-	specFromInspect	edit.go:240	c	25c923e4d0e2	-	specConfig specHost specNetworks specAnonymous hashSpec resources.go#nonNil networkMode editRows
+-	specHost	edit.go:283	c	fea4bd79f99d	-	networkMode resources.go#nonNil editRows preservedOf parseBind bindType
+-	validateInPlace	edit.go:446	c	65c8f6e93a0a	-	validateResources validateClears invalidRaw validateNetworks swapSet withField isNetworkless sameNetworks
+-	validateRecreate	edit.go:559	c	c6cef30870ec	-	validateNetworks isNetworkless sameNetworks
+-	buildRecreate	edit_apply.go:307	c	84f2cd94298f	-	subtractDefaults portOf normalizeLinks mountsFor edit.go#isNetworkless edit.go#networkMode netIndex edit.go#editRows
+-	limits	edit_apply.go:123	c	97e1947f879a	-	resourceDelta fail stepErr edit.go#mustJSON
+-	mountsFor	edit_apply.go:395	c	9add792a2dea	-	edit.go#editRows sameRow edit.go#parseBind edit.go#bindType
+-	networks	edit_apply.go:151	c	5e5d662b8b88	-	netIndex unionKeys network fail reattach stepErr edit.go#mustJSON
+-	network	edit_apply.go:169	c	76d52ce2508f	-	reattach netIndex
+-	prepareRecreate	edit_apply.go:539	c	f0ea4424e889	-	loadForEdit edit.go#validateRecreate buildRecreate edit.go#readOnlyErr edit.go#validateNetworks subtractDefaults portOf normalizeLinks
+-	recreateContainer	edit_apply.go:567	c	284acd23287f	-	lockEdit prepareRecreate stepErr swap rollback loadForEdit edit.go#validateRecreate buildRecreate
+-	rename	edit_apply.go:112	c	a462dd168dee	-	fail stepErr edit.go#mustJSON
+-	rollback	edit_apply.go:477	c	bb4437c1a1be	-	stepErr edit.go#mustJSON
+-	updateContainer	edit_apply.go:84	c	81669bb12d0b	-	lockEdit loadForEdit edit.go#validateInPlace limits networks rename edit.go#readOnlyErr edit.go#validateResources
+-	currentContextName	endpoint.go:119	c	5ae277dddba2	-	name clicontext.go#name clicontext.go#query
+-	fromContext	endpoint.go:204	c	b1ae405f6457	-	readContext contextTLS hostOpts exists any buildTLS
+-	fromEnvHost	endpoint.go:218	c	c77a71753c1b	-	any envTLS hostOpts buildTLS
+-	listContexts	endpoint.go:269	c	8b5687cfbb91	-	currentContextName name clicontext.go#name
+-	name	endpoint.go:63	c	4d8f5732b9a9	-	clicontext.go#name clicontext.go#query clicontext.go#candidates
+-	resolveEndpoint	endpoint.go:231	c	3410b68feb07	-	fromContext fromEnvHost currentContextName exists hostOpts readContext contextTLS any
+-	TestListContexts	endpoint_test.go:180	c	b7473c8189ee	-	context current
+-	TestResolveEndpointPrecedence	endpoint_test.go:54	c	f481370950e6	-	context current
+-	watch	events.go:46	c	540e8a3c0ed7	-	run sleepCtx stream noisyAction
+-	pumpExec	exec.go:206	c	7bf570789ab7	-	take close
+-	logsOpen	logs.go:202	c	11b3dfaa73c1	-	add openLogs remove pumpLogs flush line
+-	pumpLogs	logs.go:261	c	e5bad3977573	-	remove flush line
+-	write	logs.go:65	c	e776ebc33e29	-	state line
+-	NewManager	manager.go:84	c	66022ba28280	-	endpoint.go#osResolveEnv newManager events.go#newEventsWatcher logs.go#newLogRegistry exec.go#newExecRegistry stats.go#newStatsHub
+-	closeWindow	manager.go:119	c	a1d4f69168d3	-	events.go#unwatch stats.go#unsubscribe logs.go#closeWindow exec.go#closeWindow stats.go#dropWindowLocked stats.go#reconcileLocked stats.go#run
+-	newManager	manager.go:88	c	29542c722a4b	-	events.go#newEventsWatcher logs.go#newLogRegistry exec.go#newExecRegistry stats.go#newStatsHub
+-	shutdown	manager.go:126	c	25dbe544244e	-	restore_tracker.go#stop events.go#shutdown stopStreams stats.go#reset logs.go#closeAll exec.go#closeAll stats.go#dropWindowLocked stats.go#reconcileLocked
+-	status	manager.go:196	c	37c77705efbf	-	unavailable classify notInstalled
+-	stopStreams	manager.go:113	c	f6244efafe92	-	stats.go#reset logs.go#closeAll exec.go#closeAll stats.go#dropWindowLocked stats.go#reconcileLocked stats.go#run
+-	unavailable	manager.go:225	c	c7ad50c27305	-	classify notInstalled endpoint.go#exists
+-	useContext	manager.go:99	c	e3cf0e23a7cf	-	stopStreams events.go#restart restore_tracker.go#contextChanged stats.go#reset logs.go#closeAll exec.go#closeAll stats.go#dropWindowLocked stats.go#reconcileLocked
+-	mapErr	resources.go:212	c	b555303530bd	-	isConnErr manager.go#classify manager.go#notInstalled endpoint.go#exists
+-	detectRestart	restore.go:234	c	b7e5ad3d1d4a	-	outageEntries hasOpen index
+-	reconcilePending	restore.go:218	c	7287d214dcf8	-	hasOpen rebuildTracking entryOf
+-	reconcile	restore.go:190	c	4a6577c30528	-	rebuildTracking reconcilePending detectRestart updateEntries entryOf hasOpen outageEntries index
+-	updateEntries	restore.go:255	c	7873ecf0e1c7	-	index entryOf
+-	dismiss	restore_actions.go:137	c	7e6f98bc76e9	-	pendingFor restore.go#rebuildTracking restore_tracker.go#save restore_tracker.go#publish restore.go#entryOf restore.go#SaveRestore restore.go#buildState restore_tracker.go#annotateLocked
+-	orderRestore	restore_actions.go:182	c	9ea456946645	-	orderProject dependsOn
+-	restoreContainers	restore_actions.go:77	c	8b14564b2de9	-	pendingFor restore.go#buildState orderRestore waitDependencies resources.go#start orderProject dependsOn waitHealthy
+-	waitDependencies	restore_actions.go:248	c	19e8c11391b8	-	dependsOn waitHealthy events.go#sleepCtx
+-	publish	restore_tracker.go:260	c	6cb67177f051	-	restore.go#buildState annotateLocked stateKey
+-	start	restore_tracker.go:87	c	d58105e5be98	-	run restore.go#PruneRestore tickGated restore.go#down events.go#sleepCtx events.go#watching manager.go#endpointRemote
+-	tickGated	restore_tracker.go:171	c	dbdb23e99a74	-	events.go#watching manager.go#endpointRemote
+-	tick	restore_tracker.go:199	c	d09c4b3c2859	-	markDown snapshot observe restore.go#reconcile save publish manager.go#dropFallbackClient restore.go#LoadRestore
+-	reconcileLocked	stats.go:183	c	c14c516ce8d6	-	run open sampleFrom open~2 memUsage cpuPercent
+-	reset	stats.go:166	c	03814c0a73a4	-	dropWindowLocked reconcileLocked run open sampleFrom
+-	sampleFrom	stats.go:70	c	795dbd4ca7e7	-	memUsage cpuPercent
+-	subscribe	stats.go:136	c	f63d4bb33d2b	-	dropWindowLocked reconcileLocked tick run open sampleFrom
+-	unsubscribe	stats.go:159	c	c329dd503764	-	dropWindowLocked reconcileLocked run open sampleFrom
+-	TestStatsHubReplacesSet	stats_test.go:152	c	f2360d92ce2b	-	newFakeStats openCount waitFor cancelled
+-	TestStatsHubSharesAndCancels	stats_test.go:115	c	55bb7888ecf4	-	newFakeStats waitFor openCount cancelled

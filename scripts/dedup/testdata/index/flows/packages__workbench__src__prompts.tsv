@@ -1,0 +1,2 @@
+# dir packages/workbench/src/prompts
+-	PromptHost	PromptHost.vue:1	c	b0274a7cfabf	-	promptsQueries.ts#usePrompts promptsQueries.ts#reveal promptsQueries.ts#prune promptsQueries.ts#onRelease promptsQueries.ts#hide promptsQueries.ts#promptsList promptsQueries.ts#onPromptsChanged

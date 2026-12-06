@@ -1,0 +1,21 @@
+# dir packages/git-core/src/store
+-	#appendOne	commitStore.ts:173	c	e03b7c9677fd	-	shaTable.ts#append intern.ts#intern #pushClamped intern.ts#append shaTable.ts#rowOfHex shaTable.ts#appendBytes shaTable.ts#hexToBytes intern.ts#estimateStringBytes
+-	#resolvePendingParents	commitStore.ts:209	c	afa6d4065558	-	shaTable.ts#rowOfHex set shaTable.ts#hexToBytes shaTable.ts#rowOfBytes shaTable.ts##findSlot
+-	appendPacked	commitStore.ts:451	c	fa6e014ba252	-	intern.ts#intern shaTable.ts#appendBytes intern.ts#append shaTable.ts#rowOfBytes shaTable.ts#bytesToHex #resolvePendingParents intern.ts#estimateStringBytes shaTable.ts##growRows
+-	appendPage	commitStore.ts:165	c	6cacf8237cb3	-	#appendOne #resolvePendingParents shaTable.ts#append intern.ts#intern #pushClamped intern.ts#append shaTable.ts#rowOfHex set
+-	append	commitStore.ts:161	c	f4c5ea8d4c35	-	appendPage #appendOne #resolvePendingParents shaTable.ts#append intern.ts#intern #pushClamped intern.ts#append shaTable.ts#rowOfHex
+-	authorAt	commitStore.ts:239	c	78e5037e15a0	-	get intern.ts#get
+-	commitAt	commitStore.ts:332	c	44e27ffb47d7	-	authorAt committerAt subjectAt decorationAt get intern.ts#get intern.ts#at
+-	committerAt	commitStore.ts:247	c	d60fe357d984	-	get intern.ts#get
+-	packSlice	commitStore.ts:372	c	facf9498fc53	-	shaTable.ts#rangeView get shaTable.ts#hexToBytes shaTable.ts#bytesAt intern.ts#rangeBytes intern.ts#valuesFrom shaTable.ts##rowBytes
+-	replaceWith	commitStore.ts:553	c	c77cc99ec621	-	clear~2 shaTable.ts#clear clear intern.ts#clear intern.ts#clear~2 shaTable.ts##allocateSlots shaTable.ts#nextPowerOfTwo
+-	rowOfSha	commitStore.ts:223	c	89b632fb48b2	-	shaTable.ts#rowOfHex shaTable.ts#hexToBytes shaTable.ts#rowOfBytes shaTable.ts##findSlot
+-	shaAt	commitStore.ts:227	c	6c53291d77f5	-	shaTable.ts#hexAt shaTable.ts##rowBytes shaTable.ts#bytesToHex
+-	shortShaAt	commitStore.ts:231	c	8fd88df85d2a	-	shaTable.ts#shortHexAt shaTable.ts#hexAt shaTable.ts##rowBytes shaTable.ts#bytesToHex
+-	#insertIntoIndex	shaTable.ts:233	c	bdd8cd7c1561	-	#rehash #findSlot #allocateSlots hashFirstFourBytes shaEqualsRow
+-	appendBytes	shaTable.ts:134	c	9348681dfd97	-	#growRows #insertIntoIndex #rehash #findSlot #allocateSlots hashFirstFourBytes shaEqualsRow
+-	append	shaTable.ts:118	c	6e5c997d97c8	-	appendBytes hexToBytes #growRows #insertIntoIndex #rehash #findSlot
+-	clear	shaTable.ts:111	c	54356f76d565	-	#allocateSlots nextPowerOfTwo
+-	constructor	shaTable.ts:91	c	1f3104fa0cfd	-	#allocateSlots nextPowerOfTwo
+-	rowOfBytes	shaTable.ts:187	c	4023a7512b3f	-	#findSlot hashFirstFourBytes shaEqualsRow
+-	rowOfHex	shaTable.ts:181	c	78ab643b3c30	-	hexToBytes rowOfBytes #findSlot hashFirstFourBytes shaEqualsRow

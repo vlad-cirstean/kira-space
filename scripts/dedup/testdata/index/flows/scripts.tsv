@@ -1,0 +1,26 @@
+# dir scripts
+-	checkFile	check-class-conflicts.ts:239	c	5e4b69bd011e	-	walk checkElement findClassAttrs isCnRootCall tokensOf checkStaticSelfConflict checkStaticVsConditional
+-	checkRegistration	check-class-conflicts.ts:332	c	72aafd105a25	-	themeTokenNames checkDistinctFamily checkSameFamily
+-	checkStaticVsConditional	check-class-conflicts.ts:179	c	3ea0cab287e2	-	collectLiterals tokensOf
+-	main	check-class-conflicts.ts:343	c	d6caa5fb5401	-	listVueFiles checkFile checkRegistration walk themeTokenNames checkDistinctFamily checkSameFamily checkElement
+-	walk	check-class-conflicts.ts:221	c	a04e0c2aad11	-	checkElement findClassAttrs isCnRootCall tokensOf checkStaticSelfConflict checkStaticVsConditional sameSet collectLiterals
+-	brokenCommentHits	check-conventions.ts:1350	c	feaffe6178aa	-	classifyComment flush opensBlock stripComment trailingCommentAt bracketsBroken
+-	buttonVariantHits	check-conventions.ts:758	c	802285e9079c	-	tagEnd labelName meansWord
+-	classifyComment	check-conventions.ts:1328	c	2529cd87f0f4	-	opensBlock stripComment trailingCommentAt
+-	collectHits	check-conventions.ts:1451	c	178cedf403ef	-	fileHits stateAndMenuNameHits specHits rawSqlFileHits selectionHits styleHits historyHits menuHits
+-	fileHits	check-conventions.ts:670	c	8a67f2bb8b58	-	componentsTsHit oversizeVueHit read buttonVariantHits fileNameHit testSuffixHit folderHits piniaHits
+-	historyHits	check-conventions.ts:1434	c	447b03b27f68	-	historyCommentHits brokenCommentHits wideCommentHits commentText classifyComment flush tabbedWidth opensBlock
+-	main	check-conventions.ts:1502	c	02fd7082b8e2	-	collectHits fileHits stateAndMenuNameHits specHits rawSqlFileHits selectionHits styleHits historyHits
+-	rawSqlFileHits	check-conventions.ts:872	c	03ce0ef32912	-	rawSqlHits stripGoComments goArg add
+-	selectionHits	check-conventions.ts:1150	c	b48d1a2a240b	-	neutralTokenHits read~2 engineThemeHits cssSelectionHits selectionClassHits hexSpread isBlueLiteral
+-	shortcutDisplayHits	check-conventions.ts:534	c	f29d274beb7e	-	displayedShortcutIds unmappedBindingHits boundShortcutIds
+-	shortcutHits	check-conventions.ts:648	c	2f2b07536011	-	readAll shortcutDisplayHits displayedShortcutIds unmappedBindingHits boundShortcutIds
+-	specHits	check-conventions.ts:609	c	b95c43b76f42	-	readAll specHelperHits declaredBodies
+-	styleHits	check-conventions.ts:1201	c	e0166d4ec29f	-	styleBlockHits cssFileHits
+-	wideCommentHits	check-conventions.ts:1400	c	b07918edf7ba	-	classifyComment tabbedWidth opensBlock stripComment trailingCommentAt
+-	callsSweep	codegraph-duplicates.ts:329	c	1d253f3e0af8	-	loadCallees push1 candidatePeers lcs
+-	hashSweep	codegraph-duplicates.ts:230	c	607a2454f8a5	-	blindLine hash pushTo exactGroupKeys
+-	jaccardSweep	codegraph-duplicates.ts:373	c	cb9f269153b5	-	calleeSets push1 peersOf weightedJaccard weight
+-	compareDumps	style-probe.ts:77	c	ee924903f06c	-	props normalise
+-	diff	style-probe.ts:106	c	b42c4ab51ed9	-	jsonFiles load compareDumps noiseMask props normalise
+-	noiseMask	style-probe.ts:64	c	359f9d22ca74	-	props normalise

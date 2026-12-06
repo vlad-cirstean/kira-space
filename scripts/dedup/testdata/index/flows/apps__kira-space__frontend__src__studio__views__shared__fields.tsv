@@ -1,0 +1,3 @@
+# dir apps/kira-space/frontend/src/studio/views/shared/fields
+-	FieldRowsTable	FieldRowsTable.vue:1	c	1d91652fb65e	-	onContainerKeydown toggleEnabled updateField rowValueCandidates removeRow textInputsIn isSingleLine
+-	onContainerKeydown	FieldRowsTable.vue:158	c	290f22f40802	-	textInputsIn isSingleLine

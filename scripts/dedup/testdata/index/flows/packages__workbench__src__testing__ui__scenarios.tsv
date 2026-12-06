@@ -1,0 +1,16 @@
+# dir packages/workbench/src/testing/ui/scenarios
+-	registerFileScenarios	automationsFile.ts:17	c	0caedd177089	-	base snapshot openPanel file dialog yamlTab decoded
+-	registerFormScenarios	automationsForm.ts:25	c	b8962121e29a	-	base formArgs form openDialog dialog editor file list
+-	registerLifecycleScenarios	automationsLifecycle.ts:60	c	97e32dae91e8	-	openPanel header menuItem calls args row collection run
+-	registerOpsScenarios	automationsOps.ts:25	c	b85a111581c3	-	openOps opRow ops menu run smart
+-	registerOrderScenarios	automationsOrder.ts:65	c	ee9c67fc2826	-	openPanel row menuItem header calls groupIds
+-	registerRecurringScenarios	automationsRecurring.ts:33	c	356c3823d6b8	-	openPanel~2 run modeTab
+-	base	automationsRestore.ts:64	c	bf9a7f94bbdb	-	named script state
+-	registerRestoreScenarios	automationsRestore.ts:28	c	4896fe27189e	-	base state dialog banner named row calls started
+-	registerResumeScenarios	automationsResume.ts:19	c	e3fc64550747	-	run base openInterrupted
+-	registerRunsScenarios	automationsRuns.ts:22	c	306de3b3b526	-	startRun run installClipboardSpy
+-	registerSecretScenarios	automationsSecrets.ts:20	c	10440a5b054e	-	base script openEditor row setDialog dialog preview
+-	registerSmartScenarios	automationsSmart.ts:24	c	d49e42ab1e21	-	openPanel~2 smartRun modeTab
+-	registerTabScenarios	automationsTabs.ts:26	c	eef9be9e1c4f	-	openPanel row tabs opens starts play plainRun exit
+-	registerScrollbarScenarios	scrollbars.ts:71	c	39415f7ae9e3	-	addProbe hidden size centre shown thumbPixels
+-	registerTerminalLinkScenarios	terminalLinks.ts:15	c	f06e7941d9f2	-	printLine hint opened stubClipboard

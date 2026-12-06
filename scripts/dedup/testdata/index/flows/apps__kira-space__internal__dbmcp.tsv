@@ -1,0 +1,119 @@
+# dir apps/kira-space/internal/dbmcp
+-	keepInputsFrom	api_inputs.go:98	c	449363e8dd20	-	approval.go#Take jsonString kept_tools.go#Put secondsLeft
+-	apiBody	api_tools.go:180	c	f664d53f8b2b	-	bodyContentType pairsOf
+-	apiPayloadOf	api_tools.go:114	c	31934bb37f95	-	nonNilPairs pairsOf apiHeaders nonNilCreds nonNilVars apiBody displayedKept bodyContentType
+-	Answer	approval.go:378	c	aec1cd7a3f6c	-	answer checkAnswer resolveWith cleanInput
+-	RequestChoice	approval.go:486	c	f0bb92c23c96	-	RequestInputs requestChoice approval_item.go#itemOf
+-	RequestInputs	approval.go:494	c	3b49321da274	-	requestChoice approval_item.go#itemOf itemID subject approval_item.go#promptTitle approval_item.go#mustJSON approval_item.go#valuePayloads exec_approval.go#execItemParts
+-	requestChoice	approval.go:504	c	bae6037f2eeb	-	approval_item.go#itemOf itemID subject approval_item.go#promptTitle approval_item.go#mustJSON approval_item.go#valuePayloads exec_approval.go#execItemParts exec_approval.go#execResponseParts
+-	dbTarget	approval_item.go:246	c	6f1e5b4da014	-	dbLocationOf operationClass toneOf
+-	exemptionPayloadOf	approval_item.go:108	c	4ff1bb522ee2	-	dbLocationOf planPayloadOf keepNames selectText
+-	itemOf	approval_item.go:188	c	6b7b8ad017c6	-	approval.go#itemID approval.go#subject promptTitle mustJSON valuePayloads exec_approval.go#execItemParts exec_approval.go#execResponseParts dbTarget
+-	promptTitle	approval_item.go:290	c	5b8eb38088fc	-	exec_approval.go#title exec_approval.go#first
+-	TestApprovalBroker_HeldCaps	approval_test.go:219	c	fc74399bd11e	-	requestHeldAsync heldBytesOf
+-	auditHook	audit.go:54	c	d1a4997cf901	-	sessions.go#SessionFrom CallStarted exec_stop.go#withCallStop CallFinished sessions.go#sessionOf
+-	browseFailure	browse.go:691	c	c8b77557d081	-	limits_gate.go#execHits limits_gate.go#refuseByLimits limits.go#Hit limits.go#mergeHits exemptions.go#mint query_select.go#filterHashOf limits.go#Error timeout.go#Hit
+-	browseTable	browse.go:478	c	d6150c68ac0f	-	resolveBrowse tables_gate.go#badListResult tables_gate.go#allowedPath describeRelation preview browseCall limits_gate.go#claimExemption planBrowseCall
+-	checkBrowseShape	browse.go:96	c	991fcf799727	-	checkFilterShape browseDepth relationOf tables_gate.go#containerDepth quoteIdent
+-	executeBrowse	browse.go:627	c	6c8529e979ea	-	describeRelation preview limits.go#Apply server.go#BrowseCount browseFailure explain.go#summaryOf server.go#Browse render.go#renderBrowsePage
+-	filter	browse.go:280	c	aa4fca5aacf8	-	unknownColumnMessage render.go#newColumnUnreviewedRefusedError masked
+-	order	browse.go:304	c	506fad955467	-	unknownColumnMessage render.go#newColumnUnreviewedRefusedError masked
+-	planBrowseCall	browse.go:613	c	ca4502637040	-	explain.go#planStatements explain.go#assertComposedStatementsAreReads timeout.go#applyStatementTimeout server.go#ExecuteRead server.go#ClassifyStatement timeout.go#TimeoutEnforcementOf
+-	planBrowse	browse.go:214	c	c557282cf22c	-	filter project order stabilize unknownColumnMessage render.go#newColumnUnreviewedRefusedError masked keyColumns
+-	preview	browse.go:394	c	327098d8ae43	-	quoteIdent conditionPreview literalPreview
+-	resolveBrowse	browse.go:556	c	fd3d7e02f5de	-	permissions.go#HasBrowse permissions.go#modeVerdict checkBrowseShape permissions.go#of checkFilterShape browseDepth relationOf tables_gate.go#containerDepth
+-	execItemParts	exec_approval.go:133	c	3e14a508be98	-	first commandView api_tools.go#apiTargetOp api_tools.go#apiPayloadOf api_inputs.go#apiInputsPayload approval_item.go#mustJSON execTone api_tools.go#methodTone
+-	execResponseParts	exec_approval.go:104	c	8d2e4162f35d	-	first exec_http.go#apiResponsePayloadOf commandView execItemParts approval_item.go#mustJSON api_tools.go#maskedNames api_tools.go#apiPayloadOf api_tools.go#apiTargetOp
+-	cli	exec_cli.go:59	c	5af6040c4fe8	-	dockerContext exec_tools.go#execDenyText execPath cardServer exec_tools.go#spawn exec_tools.go#note exec_tools.go#dir exec_stop.go#stoppedResult
+-	PlanGit	exec_git.go:32	c	2a396b526fb8	-	PlanGit~2 get
+-	ProtectedFiles	exec_git.go:37	c	3aa916081463	-	ProtectedFiles~2 get
+-	RunGit	exec_git.go:34	c	45f0575859f0	-	RunGit~2 get
+-	git	exec_git.go:93	c	64ebdb161d60	-	exec_tools.go#execDenyText exec_tools.go#execCap exec_stop.go#stoppedResult exec_stop.go#execStopText exec_stop.go#markCallStopped exec_stop.go#roundElapsed
+-	apiResponsePayloadOf	exec_http.go:248	c	54e75e34ca42	-	api_tools.go#maskedNames api_tools.go#apiPayloadOf api_tools.go#nonNilPairs api_tools.go#pairsOf api_tools.go#apiHeaders api_tools.go#nonNilCreds api_tools.go#nonNilVars api_tools.go#apiBody
+-	curlApprove	exec_http.go:81	c	f87007e14d32	-	curlNeedsApproval api_inputs.go#approvalInputsOf api_inputs.go#keepMinutes api_inputs.go#withNoValueKept api_tools.go#Plan curlInput api_tools.go#isReadMethod kept_tools.go#Retention
+-	curlDelivery	exec_http.go:186	c	85e2b4b74bb2	-	exec_keep.go#keep exec_keep.go#noMask exec_result.go#maskText kept_run.go#mask exec_tools.go#selectResult exec_keep.go#remask exec_result.go#apiAgentResult exec_keep.go#stageKeeps
+-	curl	exec_http.go:114	c	7f9ccb00d268	-	curlInput api_tools.go#Plan curlApprove settleExecInputs exec_tools.go#execCap api_tools.go#Send exec_stop.go#stoppedResult exec_result.go#maskText
+-	settleExecInputs	exec_http.go:38	c	de44a67bdd0d	-	api_inputs.go#keepInputsFrom execKeptSource api_tools.go#Plan api_inputs.go#fillReused approval.go#Take api_inputs.go#jsonString kept_tools.go#Put api_inputs.go#secondsLeft
+-	keep	exec_keep.go:60	c	f79251d48fe2	-	noMask stageKeeps kept_run.go#mask kept_run.go#newKeptRun kept_run.go#stage
+-	stageKeeps	exec_keep.go:86	c	331c9c48d19b	-	kept_run.go#newKeptRun kept_run.go#stage
+-	deliver	exec_review.go:107	c	179d657842e5	-	kept_run.go#drop hold kept_run.go#commit kept_run.go#stagedViews held.go#holdResult kept_tools.go#Put held.go#heldRefusalText
+-	hold	exec_review.go:130	c	371d2975c71b	-	kept_run.go#stagedViews held.go#holdResult held.go#heldRefusalText held.go#suffix
+-	stoppedResult	exec_stop.go:54	c	36ceea386b9f	-	execStopText markCallStopped roundElapsed
+-	addExecTools	exec_tools.go:104	c	0682acaacfab	-	exec prepareExec exec_git.go#git outside exec_http.go#curl exec_cli.go#cli kubectl sessions.go#SessionFrom
+-	ask	exec_tools.go:364	c	cf9109caddd2	-	kept_tools.go#watchKept approval.go#RequestInputs kept_tools.go#Error kept_tools.go#OnRemove approval.go#requestChoice kept_tools.go#why approval_item.go#itemOf
+-	exec	exec_tools.go:123	c	a88ba48128e0	-	prepareExec exec_git.go#git outside exec_http.go#curl exec_cli.go#cli kubectl sessions.go#SessionFrom execCheckArgs
+-	kubectl	exec_tools.go:391	c	0466e0afe656	-	execDenyText spawn note dir exec_stop.go#stoppedResult stoppedOutput exec_keep.go#keep exec_keep.go#noMask
+-	outsideGate	exec_tools.go:476	c	06915a4b0d24	-	ruleSet exec_cli.go#dockerContext
+-	outside	exec_tools.go:507	c	6d1df2b9b784	-	execList outsideGate spawn ruleSet exec_cli.go#dockerContext note dir exec_stop.go#stoppedResult
+-	prepareExec	exec_tools.go:242	c	66808f5ca74b	-	sessions.go#SessionFrom execCheckArgs exec_redirect.go#redirectRefusal compileFilters execClassify execArgFit sessions.go#sessionOf exec_keep.go#compileKeep
+-	spawn	exec_tools.go:538	c	e5c6c816340a	-	note dir exec_stop.go#stoppedResult stoppedOutput exec_keep.go#keep exec_keep.go#noMask kept_run.go#mask selectResult
+-	maskPlanForMaskedConnection	explain.go:72	c	8d0a3aa53f9b	-	maskPlanNode planMetricCarriesNoRowData
+-	planFor	explain.go:140	c	cffa13d16b1c	-	planStatements assertComposedStatementsAreReads timeout.go#applyStatementTimeout server.go#ExecuteRead server.go#ClassifyStatement timeout.go#TimeoutEnforcementOf
+-	holdResult	held.go:50	c	9d78693693ad	-	heldRefusalText suffix
+-	bindHTTP	http.go:111	c	0da81debc545	-	sessions.go#sessionOf server.go#serverFor tokenVerifier limitBody withRequestContext server.go#server server.go#buildGitServer sessions.go#verifier
+-	tokenVerifier	http.go:156	c	f742cfc9513f	-	sessions.go#verifier sessions.go#lookup
+-	withRequestContext	http.go:34	c	e5f57bbc8a00	-	clientFromUserAgent sessions.go#sessionOf
+-	matchPlaceholders	kept_params.go:186	c	184c7ab7f5de	-	matchDollar matchQuestion matchBraces siteText
+-	queryKeptGone	kept_params.go:296	c	8fb22659e049	-	kept_tools.go#queryText kept_tools.go#why
+-	resolveParams	kept_params.go:80	c	2d763f8734a2	-	noParamsText distinctNames matchPlaceholders unknownKeptText braceName matchDollar matchQuestion matchBraces
+-	Apply	limits.go:64	c	05ca6bf2d09d	-	timeout.go#Apply timeout.go#applyStatementTimeout timeout.go#TimeoutEnforcementOf
+-	Error	limits.go:85	c	0ee54cf94ba3	-	describe hasLimit fmtLimitNumber
+-	awaitExemption	limits_gate.go:136	c	21b16238ba6d	-	reach.go#ensureReachable kept_tools.go#watchKept tools.go#keptUses tools.go#enforcementFor approval.go#targetOf explain.go#approvalPlanFrom permissions.go#reviewFor kept_params.go#namesOf
+-	checkLimits	limits_gate.go:72	c	4ba9c03c2907	-	limits.go#Check limitFailure refuseByLimits expensive.go#Check expensive.go#Error review_gate.go#maskedConnection limits.go#mergeHits exemptions.go#mint
+-	claimExemption	limits_gate.go:35	c	697035f78000	-	exemptions.go#claim query_select.go#filterHashOf
+-	refuseByLimits	limits_gate.go:124	c	1de8836d8100	-	limits.go#mergeHits exemptions.go#mint query_select.go#filterHashOf limits.go#Error limits.go#hasLimit limits.go#describe limits.go#fmtLimitNumber
+-	addListTool	list_tool.go:281	c	67987ebdaf84	-	listSchema listSections list connectionsListing environmentsListing scriptsListing tempListing server.go#List
+-	connectionsListing	list_tool.go:134	c	0960a98a20c5	-	server.go#List listedConnectionOf server.go#StateOf permissions.go#enforcementOf permissions.go#reviewViewOf expensive.go#ExpensiveCheckOf tables_gate.go#tablesView server.go#List~2
+-	listedConnectionOf	list_tool.go:88	c	d54cda7d1ab4	-	server.go#StateOf permissions.go#enforcementOf permissions.go#reviewViewOf expensive.go#ExpensiveCheckOf tables_gate.go#tablesView server.go#List~2 render.go#maskedColumnsFor tables_gate.go#filterMaskRules
+-	list	list_tool.go:235	c	c51de67ebb2e	-	listSections connectionsListing environmentsListing scriptsListing tempListing server.go#List listedConnectionOf api_tools.go#Environments
+-	addOpsTools	ops_tools.go:206	c	61b9df763d71	-	operations listOperations cancelOperation newExposure runningExec RunningOps check liveRuns
+-	cancelOperation	ops_tools.go:158	c	7673c77c455c	-	runningExec StopExec cancelScriptRun newExposure RunningOps check CancelRunning notFoundResult
+-	cancelScriptRun	ops_tools.go:189	c	4bc0b9d4354a	-	liveRuns Stop notFoundResult Live
+-	listOperations	ops_tools.go:91	c	8b865253126c	-	newExposure runningExec RunningOps check liveRuns sessions.go#SessionFrom RunningExec Live
+-	operations	ops_tools.go:143	c	6d7c60c8c5cd	-	listOperations cancelOperation newExposure runningExec RunningOps check liveRuns StopExec
+-	runningExec	ops_tools.go:150	c	92a9b01ddcf2	-	sessions.go#SessionFrom RunningExec sessions.go#sessionOf
+-	reviewFor	permissions.go:36	c	c6b95eaec6c3	-	reviewForMode dbReviewResolver classMode reviewResolver
+-	deliverQuery	query_select.go:188	c	d1d2d6a211da	-	kept_run.go#drop permissions.go#reviewFor tools.go#reviewResponse heldOf tools.go#holdResponse kept_run.go#commit keptSourceOfQuery agentResult
+-	openQueryFilters	query_select.go:35	c	2b049d9012df	-	exec_tools.go#compileFilters exec_keep.go#compileKeep
+-	selectQuery	query_select.go:85	c	5b2a89843db5	-	queryInputOf exec_keep.go#stageKeeps kept_run.go#drop kept_run.go#newKeptRun kept_run.go#stage
+-	bareProjectionOrdinals	render.go:409	c	a5982b5beee2	-	tokIsWord splitTopLevel
+-	maskColumnRenamedViaAlias	render.go:316	c	976e07cb4de2	-	tokenizeSQL advanceProjStack isBareProjection skipQuoted tokIsWord
+-	maskedColumnRenamedOrHidden	render.go:289	c	c013c4929499	-	statementIdentifierWords names maskColumnRenamedViaAlias setOpMovesColumn tokenizeSQL advanceProjStack isBareProjection splitTopLevel
+-	renderPage	render.go:684	c	5489a64b0827	-	refuseRiskyStatementSyntax newMaskRiskySyntaxRefusedError riskyResultTypeClasses newMaskRiskyColumnRefusedError maskedColumnRenamedOrHidden newColumnUnreviewedRefusedError newMaskRenameRefusedError newMaskMentionedButAbsentRefusedError
+-	renderTabularPage	render.go:829	c	cec156f18571	-	keptColumns columnRules withheldNoteFor
+-	setOpMovesColumn	render.go:339	c	db8645353f5b	-	splitTopLevel unwrapParens bareProjectionOrdinals parenGroups tokIsWord
+-	settleResult	review_gate.go:65	c	4d136b959760	-	statementRefs server.go#Recheck ranReviewRefusal tables_gate.go#StatementTables
+-	addScriptTools	script_tools.go:435	c	01fe06299539	-	boundWait runScript readScriptRun exposedScript noScriptResult parseScriptParams Plan planProblem
+-	readScriptRun	script_tools.go:362	c	ccf5b95409fd	-	exposedRun noRunResult mode waitFor waitedRun Run exposedScript Wait
+-	runScript	script_tools.go:249	c	0a18a498d8c6	-	readScriptRun exposedScript noScriptResult parseScriptParams Plan planProblem confirm.go#confirmReason approveScript
+-	scriptRunResult	script_tools.go:310	c	fdb432fe0dbd	-	Log capLogBytes logCutNote
+-	waitedRun	script_tools.go:300	c	1538b5c13cf2	-	Wait scriptRunResult Log capLogBytes logCutNote
+-	New	server.go:200	c	5ee68cbe9cbe	-	validateLimits exemptions.go#newExemptionStore buildMCPServer toolSetKey http.go#bindHTTP watchExposure builtinLimits list_tool.go#addListTool
+-	buildGitServer	server.go:342	c	074fcfc03d32	-	exec_tools.go#addExecTools audit.go#auditHook exec_tools.go#exec sessions.go#SessionFrom audit.go#CallStarted exec_stop.go#withCallStop audit.go#CallFinished exec_tools.go#prepareExec
+-	buildMCPServer	server.go:360	c	bb7216555ff4	-	list_tool.go#addListTool tools.go#describe browseTableSchema browse.go#browseTable runQuerySchema tools.go#runQuery ops_tools.go#addOpsTools script_tools.go#addScriptTools
+-	serverFor	server.go:329	c	f5a69fb10489	-	server buildGitServer toolSetKey buildMCPServer exec_tools.go#addExecTools audit.go#auditHook list_tool.go#addListTool tools.go#describe
+-	server	server.go:319	c	fa1e03170539	-	toolSetKey buildMCPServer list_tool.go#addListTool tools.go#describe browseTableSchema browse.go#browseTable runQuerySchema tools.go#runQuery
+-	Close	sessions.go:225	c	c401ac21f875	-	clear approval.go#AbandonSessions server.go#Close approval.go#abandonWhere http.go#closeHTTP server.go#CloseReadLanes
+-	Grant	sessions.go:168	c	7aa40590f458	-	server.go#New http.go#Serve add http.go#URL release server.go#validateLimits exemptions.go#newExemptionStore server.go#buildMCPServer
+-	URL	sessions.go:246	c	008f2528c6ce	-	http.go#URL http.go#Port
+-	release	sessions.go:207	c	0c966cea2bf2	-	remove approval.go#AbandonSession server.go#Close approval.go#abandonWhere http.go#closeHTTP server.go#CloseReadLanes
+-	TestSessionPoolLifecycle	sessions_test.go:43	c	8502f7d21032	-	newTestPool status
+-	TestRecheckHeld	settle_result_test.go:131	c	e1af047b47bc	-	liveOf sqliteKnown cols
+-	TestSettleResult	settle_result_test.go:68	c	edd804032a74	-	liveOf sqliteKnown cols
+-	checkStatementTables	tables_gate.go:45	c	8d0a6d4d99c2	-	badListResult limitedPrefix StatementTables review_gate.go#maskedConnection tablesRefusal server.go#MaskSetFor server.go#Cached
+-	awaitApproval	tools.go:560	c	eee35b124d5b	-	reach.go#ensureReachable kept_tools.go#watchKept keptUses enforcementFor confirm.go#confirmReason approval.go#targetOf explain.go#approvalPlanFrom permissions.go#reviewFor
+-	awaitExplainApproval	tools.go:685	c	54addbce79ca	-	reach.go#ensureReachable enforcementFor reach.go#Probe reach.go#probeMessage reach.go#MarkLost permissions.go#enforcementOf
+-	describe	tools.go:64	c	72c6a6083308	-	resolveReadGated tables_gate.go#badListResult isContainerPath server.go#SchemaColumns tables_gate.go#filterRelations tables_gate.go#allowedPath server.go#Children tables_gate.go#filterNodes
+-	executeAndRender	tools.go:216	c	d41780aa3a88	-	kept_params.go#bind kept_params.go#bindResult limits.go#Apply server.go#ExecuteRead server.go#Execute limits_gate.go#execHits limits_gate.go#refuseByLimits isReadOnlyRefusal
+-	explainQuery	tools.go:714	c	0fcf4168fde2	-	explainPreflight explain.go#assertComposedStatementsAreReads permissions.go#verdictFor awaitExplainApproval timeout.go#applyStatementTimeout server.go#ExecuteRead explain.go#maskPlanForMaskedConnection needsDatabasePath
+-	gateMode	tools.go:501	c	1b320f13151e	-	permissions.go#modeVerdict permissions.go#of
+-	holdResponse	tools.go:341	c	ca5e0b503c64	-	held.go#holdResult approval.go#targetOf held.go#dbHeldCall recheckHeld held.go#heldRefusalText review_gate.go#settleResult render.go#Equal held.go#suffix
+-	planForCall	tools.go:541	c	0944a39be0ae	-	kept_params.go#bind explain.go#planFor explain.go#planStatements explain.go#assertComposedStatementsAreReads timeout.go#applyStatementTimeout server.go#ExecuteRead
+-	ranSuffix	tools.go:376	c	5d7b7f55306f	-	held.go#dbHeldCall held.go#suffix
+-	recheckAfterApproval	tools.go:599	c	bf3e323d2d5c	-	permissions.go#modeVerdict permissions.go#of
+-	recheckHeld	tools.go:351	c	34c91d5afcec	-	review_gate.go#settleResult render.go#Equal review_gate.go#statementRefs server.go#Recheck review_gate.go#ranReviewRefusal tables_gate.go#StatementTables
+-	resolveVerdict	tools.go:421	c	fc0a8924ba1b	-	needsDatabasePath checkMode gateMode kept_params.go#noParamsText server.go#ClassifyStatement tightenByClass review_gate.go#checkColumnReview permissions.go#modeVerdict
+-	reviewResponse	tools.go:323	c	c26473e1719e	-	holdResponse held.go#holdResult approval.go#targetOf held.go#dbHeldCall recheckHeld held.go#heldRefusalText review_gate.go#settleResult render.go#Equal
+-	runQuery	tools.go:150	c	0f2f7e4c8205	-	explainQuery query_select.go#openQueryFilters resolveVerdict kept_params.go#resolveParams limits_gate.go#claimExemption planForCall limits_gate.go#checkLimits limits_gate.go#awaitExemption
+-	tightenByClass	tools.go:514	c	e4878c35f937	-	permissions.go#classRank permissions.go#classMode
+-	TestSchemaBrowsingToolsRefuseWhenReadModeDeny	tools_test.go:69	c	e5da64d08b7a	-	mcpEnabledSummary isErrorResult

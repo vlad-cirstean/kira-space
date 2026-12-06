@@ -1,0 +1,12 @@
+# dir apps/kira-space/internal/mobileterm
+-	Attach	broker.go:256	c	f82085a3cfeb	-	armIdle signal expire
+-	Input	broker.go:323	c	6cf98d7c2c1b	-	armIdle Write expire
+-	Resize~2	broker.go:344	c	ea4b29139608	-	armIdle expire
+-	toDesktop	broker.go:463	c	c3a342b00c58	-	finish dropRing ring.go#End
+-	TestBroker_ReclaimReplaceAndIdle	broker_test.go:137	c	2e65831c919d	-	lastResize advance
+-	TestBroker_TakeoverStateMachine	broker_test.go:91	c	c9a42b80f117	-	lastResize advance
+-	Serve	serve.go:38	c	c603c3d2f2ae	-	writeErr statusOf broker.go#Release pump readLoop broker.go#End broker.go#ReadFrom sendCtrl
+-	pump	serve.go:137	c	4ac2599f4245	-	broker.go#End broker.go#ReadFrom sendCtrl sendData broker.go#Done broker.go#Code broker.go#Reason ring.go#End
+-	readLoop	serve.go:87	c	4a42012f5746	-	sendCtrl broker.go#Done broker.go#Disconnected broker.go#Resize~2 broker.go#Release broker.go#expire broker.go#armIdle
+-	TestServe_ReplayInputAndReclaim	serve_test.go:46	c	107535ce6b93	-	dial readCtrl
+-	TestServe_ResumeAndBadRequest	serve_test.go:96	c	3ee7a00ba7cd	-	dial readCtrl

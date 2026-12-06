@@ -1,0 +1,21 @@
+# dir apps/kira-space/internal/connections
+-	Validate	input.go:19	c	c1daa36c085e	-	service.go#errURIRequired uri.go#uriHasAmbiguousPassword file uri.go#isAllDigits
+-	resolve	resolve.go:36	c	9b0fa9aa0e0c	-	resolveSecret service.go#errURIRequired mergeOptions uri.go#uriQueryOptions readyAddr openSecret uri.go#queryRange isLoopback
+-	ConfigChanged	service.go:349	c	766685fe8162	-	connecting destinationUnchanged reconnect SetThrottle emitListChanged zeroExemptFields
+-	ConnectContext	service.go:583	c	ac40289370ab	-	doConnect attemptConnect errorMessage resolve.go#resolve RunPreconnect resolve.go#readyCheck finalizeAbortedAttempt SetThrottle
+-	Connect~2	service.go:577	c	31f26b926995	-	ConnectContext doConnect attemptConnect errorMessage
+-	Create	service.go:244	c	eb24b5b4cebd	-	input.go#normalized input.go#Validate createAt get errURIRequired uri.go#uriHasAmbiguousPassword input.go#file uri.go#foldPassword
+-	Disconnect~2	service.go:774	c	d3131439f627	-	beginTeardown abortInFlight beginTeardownLocked
+-	Duplicate	service.go:311	c	b267e9924e8a	-	get input.go#duplicateName
+-	Removed	service.go:334	c	f3658e1f6e01	-	beginTeardown abortInFlight beginTeardownLocked
+-	Reveal	service.go:453	c	f8053fdd144a	-	errorMessage resolve.go#openSecret
+-	Test~2	service.go:527	c	cbd1bf4b647b	-	resolve.go#resolve errorMessage RunPreconnect resolve.go#readyCheck Test resolve.go#resolveSecret errURIRequired resolve.go#mergeOptions
+-	UpdateCredentials	service.go:379	c	6275f053d0ea	-	putFreshPassword connecting reconnect
+-	attemptConnect	service.go:698	c	43b3c0ab205c	-	resolve.go#resolve RunPreconnect resolve.go#readyCheck finalizeAbortedAttempt SetThrottle Connect resolve.go#resolveSecret errURIRequired
+-	createAt	service.go:264	c	a4d85f41d299	-	uri.go#foldPassword input.go#file uri.go#userinfoPassword uri.go#injectURIPassword uri.go#findAuthority
+-	doConnect	service.go:674	c	a98ff1f97b0e	-	attemptConnect errorMessage resolve.go#resolve RunPreconnect resolve.go#readyCheck finalizeAbortedAttempt SetThrottle Connect
+-	TestFileEditReconnectsALiveConnectionOnDestinationOrReadOnlyChange	service_test.go:566	c	d05811561dae	-	disconnectCount set reconnected edit
+-	TestUpdateAppliesThrottleLiveOnlyWhenConnected	service_test.go:528	c	123d73be650d	-	edit set throttleCallsSnapshot
+-	TestUpdateWhileConnectingReconnectsOnTheNewConfig	service_test.go:455	c	08f9923fa09f	-	edit set lastConnectConfig
+-	foldPassword	uri.go:32	c	637d3dfc04f1	-	userinfoPassword injectURIPassword findAuthority
+-	uriQueryOptions	uri.go:59	c	25d446ae6a0e	-	queryRange findAuthority

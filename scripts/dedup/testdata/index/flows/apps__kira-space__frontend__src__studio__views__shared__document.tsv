@@ -1,0 +1,22 @@
+# dir apps/kira-space/frontend/src/studio/views/shared/document
+-	DocumentTree	DocumentTree.vue:1	c	f03227b8aa84	-	onWheel rows.ts#visibleLines rows.ts#walk rows.ts#isPathExpanded
+-	beautifyShellText	ejson.ts:635	c	5a1c1998b629	-	shellKeyText tryParseShellText rawTree.ts#beautifyWith parseShellValue rawTree.ts#tryParse rawTree.ts#renderCompact rawTree.ts#renderIndented parseShellObject
+-	documentFromValue	ejson.ts:330	c	ab9b63796c34	-	buildNode summaryFor detectWrapper renderScalar render
+-	parseDocument	ejson.ts:316	c	b0b1311c71e0	-	documentFromValue buildNode summaryFor detectWrapper renderScalar
+-	parseIdLabel	ejson.ts:341	c	3437ff5bcf9b	-	detectWrapper renderScalar render
+-	parseShellArray	ejson.ts:612	c	dd69928097d9	-	rawTree.ts#parseContainer parseShellValue rawTree.ts#parseObjectContainer rawTree.ts#parseArrayContainer parseShellObject parseShellString parseShellNumber parseShellIdentWord
+-	parseShellKey	ejson.ts:595	c	0048ccf936fd	-	parseShellString parseShellIdentWord
+-	parseShellObject	ejson.ts:603	c	a9e0ed797962	-	rawTree.ts#parseContainer parseShellKey parseShellValue rawTree.ts#parseObjectContainer rawTree.ts#parseArrayContainer parseShellString parseShellIdentWord parseShellArray
+-	parseShellValue	ejson.ts:575	c	04c217e7b0e4	-	parseShellObject parseShellArray parseShellString parseShellNumber parseShellIdentWord parseShellCall rawTree.ts#parseContainer parseShellKey
+-	toPlainJson	ejson.ts:494	c	50257f88bade	-	ejsonToPlain dateMillis inDateRange
+-	toRelaxedText	ejson.ts:420	c	fa4d882635b8	-	canonicalToRelaxed dateMillis inDateRange
+-	toShellText	ejson.ts:380	c	d56754684f8f	-	parseDocument shellNodeText documentFromValue buildNode
+-	tryParseShellText	ejson.ts:623	c	a9c6a1bb0ecd	-	parseShellValue rawTree.ts#tryParse parseShellObject parseShellArray parseShellString parseShellNumber parseShellIdentWord parseShellCall
+-	documentPageStats	pageStats.ts:17	c	308ff3f005a4	-	ejson.ts#documentFromValue ejson.ts#buildNode ejson.ts#summaryFor ejson.ts#detectWrapper ejson.ts#renderScalar
+-	request	pageStatsStore.ts:49	c	0308750c0d34	-	compute rows.ts#generationOf rows.ts#primeLineCounts rows.ts#recordLineCount
+-	beautifyWith	rawTree.ts:206	c	426e65eb08a4	-	renderCompact renderIndented build~2 build
+-	parseContainer	rawTree.ts:98	c	30f76547bd1d	-	parseObjectContainer parseArrayContainer consumeSeparator
+-	fillLineCounts	rows.ts:335	c	c74f0024a065	-	recordLineCount visibleLines walk isPathExpanded
+-	parseRow	rows.ts:151	c	d755769b31bc	-	documentRow ejson.ts#parseIdLabel ejson.ts#parseDocument ejson.ts#detectWrapper ejson.ts#renderScalar ejson.ts#documentFromValue ejson.ts#render ejson.ts#buildNode
+-	rowHeight	rows.ts:293	c	8454155ebd25	-	visibleLines recordLineCount walk isPathExpanded
+-	visibleLines	rows.ts:221	c	3ef2f6ceef29	-	walk isPathExpanded expandedPathsFor

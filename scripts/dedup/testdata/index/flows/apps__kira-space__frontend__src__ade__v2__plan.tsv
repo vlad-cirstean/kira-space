@@ -1,0 +1,21 @@
+# dir apps/kira-space/frontend/src/ade/v2/plan
+-	AdeBranchRow	AdeBranchRow.vue:1	c	ec6d5a1c7ebd	-	AdeAttention.vue#AdeAttention AdeBranchChips.vue#AdeBranchChips AdeBranchPr.vue#AdeBranchPr AdeBranchProg.vue#AdeBranchProg onMenu pick AdeBranchTip.vue#AdeBranchTip AdeTagIcon.vue#AdeTagIcon
+-	onMenuKey	AdeBranchRow.vue:242	c	de80147da324	-	menuItems act failAction
+-	onMenu	AdeBranchRow.vue:232	c	17e634dbf1b3	-	menuItems act failAction
+-	AdeDayBand	AdeDayBand.vue:1	c	f847953c6d4e	-	AdeTaskCard.vue#AdeTaskCard AdeAttention.vue#AdeAttention AdeBranchRow.vue#AdeBranchRow AdeEstimateChip.vue#AdeEstimateChip AdeStepMenu.vue#AdeStepMenu AdeTagIcon.vue#AdeTagIcon AdeTaskAddMenu.vue#AdeTaskAddMenu AdeTaskCard.vue#onRowMenu
+-	AdeHistoryControl	AdeHistoryControl.vue:1	c	04d5bd2eb082	-	AdeArchivedFinder.vue#AdeArchivedFinder AdeArchivedFinder.vue#pick
+-	AdePlanView	AdePlanView.vue:1	c	0f4ae5c27fbf	-	AdeDayBand.vue#AdeDayBand AdeHistoryBar.vue#AdeHistoryBar AdeHistoryControl.vue#AdeHistoryControl hideHistory onFindArchived onForcePush onGoToDate openHistory
+-	onFindArchived	AdePlanView.vue:360	c	e474546bc83f	-	revealDay scrollToDay syncTodayBelowLine
+-	onGoToDate	AdePlanView.vue:356	c	ef6f4689bdb3	-	revealDay scrollToDay syncTodayBelowLine
+-	AdeTaskAddMenu	AdeTaskAddMenu.vue:1	c	4b0a75e8ce23	-	addBranch pickRepo
+-	AdeTaskCard	AdeTaskCard.vue:1	c	8fdfe2bceca8	-	AdeAttention.vue#AdeAttention AdeBranchRow.vue#AdeBranchRow AdeEstimateChip.vue#AdeEstimateChip AdeStepMenu.vue#AdeStepMenu AdeTagIcon.vue#AdeTagIcon AdeTaskAddMenu.vue#AdeTaskAddMenu onRowMenu AdeTaskChildren.vue#AdeTaskChildren
+-	AdeTaskTitle	AdeTaskTitle.vue:1	c	66b02034a670	-	cancel commit
+-	usePlanDrag	usePlanDrag.ts:55	c	c9b5e7e3ba96	-	resolveSlot keyOf begin end bandOf
+-	buildPlanModel	usePlanModel.ts:296	c	b1d4c8db1bf8	-	repoLabel planModelMemo.ts#cachedProgress planModelMemo.ts#reuseModels buildCard cardFor cardMeta repoNamesOf buildRow
+-	buildRow	usePlanModel.ts:155	c	0680c8d547b1	-	attach.ts#attachOf titleOfTask
+-	cardFor	usePlanModel.ts:470	c	87f66d9bf2b8	-	buildCard cardMeta repoNamesOf buildRow parentOf childrenOf attach.ts#attachOf titleOfTask
+-	items	useTaskMenu.ts:202	c	acec8eaf6a69	-	toMenu toItem toSub run
+-	openAt	useTaskMenu.ts:240	c	ac19a45fbd33	-	items focusable toMenu toItem toSub
+-	open	useTaskMenu.ts:230	c	c4400ddffc44	-	items focusable toMenu toItem toSub
+-	toMenu	useTaskMenu.ts:195	c	d10b526c0dc9	-	toItem toSub run fail
+-	useTaskMenu	useTaskMenu.ts:39	c	835398c65d7a	-	openAt open items focusable toMenu

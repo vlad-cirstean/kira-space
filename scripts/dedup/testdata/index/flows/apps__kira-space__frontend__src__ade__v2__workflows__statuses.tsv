@@ -1,0 +1,2 @@
+# dir apps/kira-space/frontend/src/ade/v2/workflows/statuses
+-	AdeTaskStatuses	AdeTaskStatuses.vue:1	c	cdfbe8e7d0f0	-	AdeStatusName.vue#AdeStatusName add confirmRemove move edit rename remove setDefault

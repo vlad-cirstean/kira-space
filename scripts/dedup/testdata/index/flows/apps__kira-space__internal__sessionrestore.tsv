@@ -1,0 +1,3 @@
+# dir apps/kira-space/internal/sessionrestore
+-	Restore~3	sessionrestore.go:163	c	9d43db55b081	-	restoreScripts restoreDocker restoreAgents RestoreState codeOf Restore Restore~2 AgentRestoreState
+-	restoreDocker	sessionrestore.go:220	c	61b09b8c53c3	-	Restore~2 codeOf Restore~4

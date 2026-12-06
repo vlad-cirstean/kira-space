@@ -1,0 +1,23 @@
+# dir apps/kira-space/frontend/src/studio/project
+-	ConnectionFileDialog	ConnectionFileDialog.vue:1	c	c28370011dea	-	close onDelete onDuplicate onTest flushSecrets savedSecret
+-	DataGripImportDialog	DataGripImportDialog.vue:1	c	9a75b94ec864	-	skipLabel warningLabel reportOutcome reportErrorLabel
+-	FiltersDialog	FiltersDialog.vue:1	c	f530b3030da0	-	allKinds allObjects noneKinds noneObjects onSave sig ancestorsOf filterTree.ts#kindRows
+-	NewConnectionDialog	NewConnectionDialog.vue:1	c	4afe9698f0f1	-	browse pickKind inputFor
+-	ProjectTree	ProjectTree.vue:1	c	a78dab04783f	-	onContextMenu onOpen onSelect onToggle TreeRow.vue#TreeRow connectionReorder.ts#useConnectionReorder rowMenuItems viaMenu
+-	onContextMenu	ProjectTree.vue:171	c	bc4c97a7abc7	-	rowMenuItems menu.ts#menuForRow menu.ts#rawMenuForRow menu.ts#reportingErrors
+-	rowMenuItems	ProjectTree.vue:157	c	5ec60a8f0105	-	menu.ts#menuForRow menu.ts#rawMenuForRow menu.ts#reportingErrors menu.ts#groupMenu menu.ts#connectionMenu menu.ts#containerMenu menu.ts#relationMenu menu.ts#collectionMenu
+-	viaMenu	ProjectTree.vue:214	c	996da432ef17	-	menu.ts#menuForRow menu.ts#rawMenuForRow menu.ts#reportingErrors menu.ts#groupMenu menu.ts#connectionMenu menu.ts#containerMenu menu.ts#relationMenu menu.ts#collectionMenu
+-	TreeRow	TreeRow.vue:1	c	5d6b6a85635f	-	ErrorPopover.vue#ErrorPopover onClick onContextMenu onDblClick onFocus onKeydown onTwistyClick ErrorPopover.vue#onCopy
+-	emit	filterTree.ts:121	c	5e238897947e	-	matches stateOf childrenOf grouping.ts#isLeafNode reasonFor grouping.ts#isLeafKind grouping.ts#labelForKind grouping.ts#isRoutineKind
+-	kindRows	filterTree.ts:50	c	03115068818f	-	connectionKindFor grouping.ts#labelForKind grouping.ts#isRoutineKind
+-	matches	filterTree.ts:92	c	df3903738bfd	-	childrenOf grouping.ts#isLeafNode grouping.ts#isLeafKind
+-	nodeRows	filterTree.ts:71	c	05e57efc068c	-	connectionKindFor emit matches stateOf childrenOf grouping.ts#isLeafNode reasonFor grouping.ts#isLeafKind
+-	previewCounts	filterTree.ts:164	c	236b07837f06	-	filter.ts#toSets filter.ts#isVisible
+-	reasonFor	filterTree.ts:107	c	9daec62f0ee8	-	grouping.ts#labelForKind grouping.ts#isRoutineKind
+-	stateOf	filterTree.ts:99	c	1d95847c4f9a	-	childrenOf grouping.ts#isLeafNode grouping.ts#isLeafKind
+-	labelForGroup	grouping.ts:66	c	161e30365972	-	labelForKind isRoutineKind
+-	bucketMenu	menu.ts:446	c	754ae96e95b2	-	containerMenu browseMenuItem setAsDefaultMenuItem
+-	collectionMenu	menu.ts:484	c	c4813684bd48	-	refreshItem countItem
+-	menuForRow	menu.ts:193	c	ed8ed7e36514	-	rawMenuForRow reportingErrors groupMenu connectionMenu containerMenu relationMenu collectionMenu bucketMenu
+-	rawMenuForRow	menu.ts:197	c	766af7eca721	-	groupMenu connectionMenu containerMenu relationMenu collectionMenu bucketMenu streamNodeMenu consumerGroupMenu
+-	relationMenu	menu.ts:454	c	23f8c2868e89	-	refreshItem countItem savedFiltersSubmenu

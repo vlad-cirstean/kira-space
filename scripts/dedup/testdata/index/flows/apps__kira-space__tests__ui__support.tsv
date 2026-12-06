@@ -1,0 +1,14 @@
+# dir apps/kira-space/tests/ui/support
+-	openWindow	adeReviewStep.ts:90	c	e98868deff93	-	reviewStep GIT t run
+-	adeV2Control	adeV2.ts:178	c	ae4886202f5c	-	firstWorkflow libraryStep archivedTaskFx
+-	hueBand	adeV2.ts:37	c	439873791471	-	pick rgbOf
+-	installMocks	capture.ts:15	c	93618baafa1f	-	bootSnapshots.ts#mergeBootSnapshots mockRuntime.ts#installControlMocks mockRuntime.ts#inferredBootMode mockRuntime.ts#emulateAdeTaskPush
+-	installGitStreamMockOnInit	gitStreamMock.ts:436	c	2d6b7cca64f4	-	installArgs installInBrowser answerRequest createGitMockSocket
+-	installGitStreamMock	gitStreamMock.ts:414	c	59dbf524416a	-	installInBrowser installArgs answerRequest createGitMockSocket
+-	installInBrowser	gitStreamMock.ts:102	c	b58669d67791	-	answerRequest createGitMockSocket
+-	send~2	gitStreamMock.ts:348	c	b1c4afc3c06f	-	deliverGraphStreamChunk end finish deliver
+-	rewalkRows	graphBranchHistoryFixture.ts:41	c	da38c6744e9f	-	historyRows parentsOf
+-	buildForkInterleaveRefsList	graphStreamFixture.ts:236	c	55a71678b916	-	branch multiBranchSha
+-	wrapped	layoutWorkerProbe.ts:54	c	6be4bdf9ab72	-	step act
+-	installControlMocks	mockRuntime.ts:764	c	79df0d5fc4ea	-	inferredBootMode emulateAdeTaskPush
+-	openDiffWindow	reviewHunkDiff.ts:154	c	01d4de4f7cf6	-	change status

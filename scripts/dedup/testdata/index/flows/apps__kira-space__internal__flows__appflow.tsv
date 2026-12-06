@@ -1,0 +1,14 @@
+# dir apps/kira-space/internal/flows/appflow
+-	TestCliTools	clitools_test.go:39	c	0ce9015752b1	-	toolOf purposes
+-	TestFileHandlersSetAndRestore	filehandlers_test.go:31	c	f9c71b6dab82	-	handlerStatus stateOf
+-	TestFileHandlersSharedTypeRestoresFromSibling	filehandlers_test.go:114	c	0e8f66c7c5f4	-	handlerStatus stateOf
+-	TestKeepAwakeManualAndAgents	keepawake_test.go:27	c	57c2e2a09301	-	helpers_test.go#claude helpers_test.go#setAgentKeepAwake helpers_test.go#setSettings
+-	TestDateFormatReachesGit	misc_test.go:12	c	50cef141a554	-	settings_test.go#gitStatusOf helpers_test.go#setSettings
+-	TestOpsEveryGitSpawn	ops_test.go:153	c	8b9108ef0d6b	-	openRepo recent persisted foreground kinds
+-	TestOpsLogAndCancel	ops_test.go:50	c	fdf023a89c39	-	openRepo recent foreground kinds helpers_test.go#writeExecutable
+-	TestQuitConfirm	quit_test.go:31	c	aadc02679c00	-	window_test.go#addWindows helpers_test.go#claude quitPrompts
+-	TestQuitWithoutLiveWorkAsksNothing	quit_test.go:153	c	d54f7ec91297	-	window_test.go#addWindows quitPrompts
+-	TestGitPathSettingEverywhere	settings_test.go:40	c	1c4fcfecb74f	-	helpers_test.go#createTask gitStatusOf helpers_test.go#writeExecutable helpers_test.go#setGitPath importErr refreshErrors helpers_test.go#realGit helpers_test.go#setSettings
+-	TestUpdateCheckFailsClosed	update_test.go:85	c	99143893154f	-	updateRelease indexServer updateChecker
+-	TestUpdateStepsOneMinorAtATime	update_test.go:53	c	fb4ec4e0eeb9	-	indexServer updateRelease updateChecker
+-	TestWindowScopedState	window_test.go:45	c	76e9e481b417	-	ensureWindow tab tabIDs

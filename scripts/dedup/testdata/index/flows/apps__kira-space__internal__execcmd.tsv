@@ -1,0 +1,83 @@
+# dir apps/kira-space/internal/execcmd
+-	Classify	classify.go:37	c	ef01a1804103	-	renderCmd table.go#MaxEffect binaryNames grammar.go#verbNames table.go#rank
+-	Outside	classify.go:86	c	9562a81e6990	-	outside.go#OutsideView outside.go#OutsideNotes outside.go#outsideBool outside.go#outsideVerb outside.go#outsideSub fields.go#newFieldBuilder view.go#finishView view.go#withRedirects
+-	Title	classify.go:29	c	b78b40ad1581	-	view.go#Title view.go#partsText
+-	init	curl.go:36	c	67614243645c	-	renderCurl checkURL curlPayload table.go#name jsonBodyRequired
+-	checkDockerBuild	docker.go:255	c	042c82155da2	-	table.go#worktreePath parse.go#InsideWorktree parse.go#resolveExisting
+-	checkDockerMount	docker.go:288	c	3b8fb512f233	-	table.go#worktreePath parse.go#InsideWorktree parse.go#resolveExisting
+-	init	docker.go:92	c	b8dc24dff727	-	renderDocker table.go#noTemplates table.go#split table.go#credential renderDockerCall table.go#withForm table.go#withFlags table.go#hasSubs
+-	renderDockerCall	docker.go:137	c	40e4316f45bd	-	table.go#forVerb table.go#finish renderDockerVerb table.go#withFlags table.go#denyVerb table.go#match table.go#checkFlags checkDockerNames
+-	renderDockerRun	docker.go:271	c	15e6b8e22c1e	-	checkDockerMount table.go#worktreePath parse.go#InsideWorktree
+-	renderDockerVerb	docker.go:185	c	d6fb234109f5	-	checkDockerNames checkDockerResource checkDockerBuild renderDockerRun renderDockerExec table.go#worktreePath checkDockerMount parse.go#InsideWorktree
+-	renderDocker	docker.go:115	c	96e3cfaf93bf	-	table.go#noTemplates table.go#split table.go#credential renderDockerCall table.go#withForm table.go#withFlags table.go#hasSubs table.go#lookup
+-	cmpFields	fields.go:310	c	4e8175c65b9b	-	band table.go#index valued
+-	fields	fields.go:329	c	63cb3c936920	-	fieldLabel band cmpFields table.go#index valued
+-	gitFlag	fields.go:258	c	a07a9ad6069f	-	view.go#noteFor notes.go#gitOrder notes.go#gitRank
+-	positional	fields.go:228	c	8d21a81600fc	-	view.go#shapeParts view.go#portParts view.go#kindParts
+-	init	gh.go:112	c	7eb1f2c58d48	-	renderGh table.go#noTemplates table.go#split table.go#credential renderGhCall table.go#withForm table.go#withFlags table.go#hasSubs
+-	renderGhAPI	gh.go:244	c	b35a9973166c	-	ghAPIFields ghAPIWriteGuard
+-	renderGhCall	gh.go:156	c	63a847e8900d	-	table.go#forVerb table.go#finish renderGhAPI ghTarget renderGhVerb table.go#withFlags table.go#denyVerb table.go#match
+-	renderGhVerb	gh.go:197	c	2c3ce71cd43e	-	ghCheckArg table.go#worktreePath parse.go#InsideWorktree parse.go#resolveExisting
+-	renderGh	gh.go:137	c	8163890ca617	-	table.go#noTemplates table.go#split table.go#credential renderGhCall table.go#withForm table.go#withFlags table.go#hasSubs table.go#lookup
+-	ParseGit	git.go:354	c	1a3e0d750b93	-	table.go#noTemplates gitDispatch table.go#credential gitReadGeneric gitAdd gitRm gitMv gitRestore
+-	gitBranch	git.go:657	c	0e87d1dc98f1	-	gitBranchDelete gitBranchMove gitBranchUpstream hasAny gitBranchList gitBranchNew gitNames
+-	gitDispatch	git.go:388	c	e75cd699bcab	-	table.go#credential gitReadGeneric gitAdd gitRm gitMv gitRestore gitCommit gitSwitch
+-	gitPush	git.go:1079	c	14b896de3d34	-	branchShort cmpStr
+-	gitRemoteOp	git.go:981	c	9659b9a6a6e9	-	gitRemoteGuard gitFetch gitPull gitPush branchShort cmpStr
+-	gitWorktree	git.go:823	c	2499ee8d361e	-	gitWorktreeAdd gitWorktreeRemove
+-	parse	git.go:157	c	596015623458	-	record splitHint
+-	GrammarLine	grammar.go:20	c	2c1ade775637	-	grammarHead optional grammarVerbs table.go#display grammarVerb table.go#name grammarNeed gitFlagText
+-	gitFlagText	grammar.go:155	c	7034383124fe	-	git.go#gitVerbKeys git.go#grammar
+-	grammarHead	grammar.go:46	c	7c62cfaa4b5d	-	table.go#display table.go#name
+-	grammarNeed	grammar.go:135	c	e2f7afac5c3b	-	table.go#display table.go#name
+-	grammarVerbs	grammar.go:103	c	1ffdbead4206	-	grammarVerb grammarNeed gitFlagText optional table.go#display git.go#gitVerbKeys git.go#grammar
+-	grammarVerb	grammar.go:113	c	f85f03f8c974	-	grammarNeed gitFlagText optional table.go#display git.go#gitVerbKeys git.go#grammar table.go#name
+-	optional	grammar.go:94	c	47d9fb7bfce8	-	table.go#display table.go#name
+-	verbForm	grammar.go:61	c	adc2cf24edd0	-	grammarHead grammarVerb table.go#display grammarNeed gitFlagText optional table.go#name git.go#gitVerbKeys
+-	SecretOutput	kubectl.go:413	c	71aaf2fe5670	-	kubectlOutput withOutputJSON replaceOutput splitRemote
+-	WithJSONOutput	kubectl.go:364	c	0ed78e55f19a	-	kubectlOutput withOutputJSON splitRemote
+-	fileArg	kubectl.go:279	c	da90062cd626	-	parse.go#InsideWorktree parse.go#resolveExisting
+-	init	kubectl.go:75	c	1ae6db75bcee	-	renderKubectl splitRemote guessVerb table.go#withForm renderKubectlCall table.go#lookup grammar.go#verbForm kubectlKey
+-	renderApply	kubectl.go:260	c	93d89879b363	-	fileArg manifestKinds parse.go#InsideWorktree contains parse.go#resolveExisting
+-	renderDelete	kubectl.go:237	c	04b4adb17608	-	fileArg manifestKinds checkKind parse.go#InsideWorktree contains parse.go#resolveExisting
+-	renderKubeGet	kubectl.go:214	c	ed0513438dc1	-	checkKind secretKinds
+-	renderKubectlCall	kubectl.go:170	c	118df481f9dc	-	kubectlKey table.go#checkFlags kubectlGuards renderKubectlVerb table.go#denyVerb table.go#name renderKubeGet checkRef
+-	renderKubectlVerb	kubectl.go:191	c	52a6b253bf22	-	renderKubeGet checkRef renderKubeTop checkTarget renderDelete renderApply checkKind secretKinds
+-	renderKubectl	kubectl.go:151	c	3ab370fc7d30	-	splitRemote guessVerb table.go#withForm renderKubectlCall table.go#lookup grammar.go#verbForm kubectlKey table.go#checkFlags
+-	OutsideNotes	outside.go:184	c	e723c8540bb4	-	verbPresent noteHits
+-	OutsideProbe	outside.go:100	c	7cde64edc7d7	-	flag norm outsideVerb outsideShortOverride outsideKnownFlag outsideBool gh.go#ghTarget
+-	OutsideView	outside.go:11	c	3fd39ebab3a5	-	outsideBool outsideVerb outsideSub fields.go#newFieldBuilder view.go#finishView view.go#withRedirects view.go#markWraps fields.go#fields
+-	flag	outside.go:156	c	5974ece7f59b	-	norm outsideShortOverride outsideKnownFlag outsideBool gh.go#ghTarget
+-	Parse	parse.go:55	c	70e1e48c1bfc	-	stmt call word redirect
+-	call	parse.go:108	c	14f4b8530af7	-	word redirect unquotedLit expansionRefusal dblLit InsideWorktree inGitDir resolveExisting
+-	stmt	parse.go:80	c	b0c5f0d616df	-	call word redirect unquotedLit expansionRefusal dblLit InsideWorktree inGitDir
+-	word	parse.go:227	c	8bb068198487	-	unquotedLit expansionRefusal dblLit
+-	RedactSecrets	redact.go:16	c	c4ad1b288483	-	redactNode redactSecretObject
+-	ApplyRedirect	run.go:92	c	8b4578d22406	-	CheckRedirect writeRedirect
+-	CompileSelect	selectq.go:32	c	8b6288793677	-	checkMul smallFactor
+-	RunKeep	selectq.go:226	c	0422f31d3618	-	RunValues runValues heapObjects watchHeap heapOver spend
+-	RunSelect	selectq.go:212	c	529ed742fd9f	-	RunValues runValues heapObjects watchHeap heapOver spend
+-	SelectParsed	selectq.go:276	c	fb0ee46bf16a	-	RunSelect textShapeError sizeText RunValues runValues
+-	Select	selectq.go:270	c	f2211bfd2f56	-	SelectInput SelectParsed parseJSONBody RunSelect textShapeError sizeText RunValues
+-	watchHeap	selectq.go:109	c	5ea3aa0d3d45	-	heapOver heapObjects
+-	checkFlags	table.go:558	c	9793df6a573c	-	denyVerb name grammar.go#verbForm grammar.go#grammarHead grammar.go#grammarVerb
+-	denyVerb	table.go:415	c	b08a22a86aa6	-	grammar.go#verbForm grammar.go#grammarHead grammar.go#grammarVerb display grammar.go#grammarNeed grammar.go#gitFlagText grammar.go#optional
+-	finish	table.go:506	c	a24877bd46cf	-	denyVerb match checkFlags grammar.go#verbForm name grammar.go#grammarHead grammar.go#grammarVerb
+-	long	table.go:300	c	5650fb81a07d	-	add saw
+-	match	table.go:587	c	9fa9d570683e	-	denyVerb grammar.go#verbForm grammar.go#grammarHead grammar.go#grammarVerb
+-	parseUntil	table.go:379	c	76d0bcf2ac90	-	long short add saw splitHint
+-	short	table.go:328	c	1301331a5e5d	-	splitHint add saw
+-	split	table.go:469	c	6c7937209178	-	withFlags hasSubs lookup
+-	withForm	table.go:422	c	cdc51ebd761c	-	grammar.go#verbForm grammar.go#grammarHead grammar.go#grammarVerb display grammar.go#grammarNeed grammar.go#gitFlagText grammar.go#optional
+-	ViewOf	view.go:77	c	fbe9a596aaad	-	viewGit viewTable withRedirects fields.go#newFieldBuilder fields.go#action fields.go#path emitGitFlag fields.go#positional
+-	emitGitFlag	view.go:662	c	5df080665725	-	emitGitOne fields.go#gitFlag noteFor notes.go#gitOrder notes.go#gitRank
+-	emitTableFlags	view.go:574	c	220476262a1a	-	shapeParts fields.go#flag portParts kindParts noteFor
+-	finishView	view.go:590	c	17c9188217ec	-	markWraps fields.go#fields fields.go#fieldLabel fields.go#band fields.go#cmpFields table.go#index fields.go#valued
+-	maskScan	view.go:538	c	29afe43838c5	-	maskedValue maskHeader maskField capBody maskWord
+-	scanTable	view.go:405	c	98aa6d76b364	-	table.go#split table.go#forVerb kubectl.go#splitRemote table.go#match table.go#withFlags table.go#hasSubs table.go#lookup table.go#denyVerb
+-	viewGit	view.go:599	c	eb3366c6de89	-	fields.go#newFieldBuilder fields.go#action fields.go#path emitGitFlag fields.go#positional finishView fields.go#get emitGitOne
+-	viewTable	view.go:479	c	cf5bbdf67165	-	scanTable maskScan fields.go#newFieldBuilder emitTableFlags fields.go#cmd fields.go#action fields.go#positional positionalKind
+-	withRedirects	view.go:98	c	3c156acf6d87	-	fields.go#redirectField fields.go#fieldLabel
+-	TestViewCurlMasks	view_test.go:327	c	339ed2651253	-	fieldSum joined
+-	TestViewEveryVerb	view_test.go:157	c	e5116450d32f	-	joined registry_test.go#verbKeys
+-	TestViewFields	view_test.go:474	c	a353a079ab47	-	fieldSum fieldParts

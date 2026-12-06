@@ -1,0 +1,2 @@
+# dir packages/git-core/src/settings
+-	coerceSettings	schema.ts:190	c	99f97c0db855	-	defaultSettings isSettingKey coerceOne

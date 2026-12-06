@@ -1,0 +1,11 @@
+# dir internal/fileservice
+-	Copy	copy.go:29	c	27cbef9bb605	-	path.go#RemoveAll ensureDir copyTree verifyTree path.go#Rename write.go#syncDir path.go#RemoveAll~2 path.go#MkdirAll
+-	verifyTree	copy.go:132	c	bee58609a16b	-	sameEntry path.go#Readlink fileHash path.go#Readlink~2
+-	Walk	list.go:67	c	3f0b36309307	-	requireDir dir
+-	contain	path.go:194	c	f51d6c07c364	-	resolveExisting under
+-	resolve	path.go:128	c	a72bdb8b4882	-	cleanName walk contain resolveExisting under
+-	Read	read.go:115	c	910ea9dc6a0d	-	fileservice.go#maxRead opener
+-	Rename	remove.go:43	c	1b7c88221ae1	-	path.go#Rename uniqueDirs write.go#syncDir path.go#Rename~2
+-	Commit	write.go:33	c	4bf54b389f7b	-	release linkExclusive syncDir
+-	Create	write.go:117	c	3f23cdf5cff2	-	existingTarget fileservice.go#versionOf fileservice.go#filePerm openPending permOptions
+-	Write~2	write.go:224	c	27e6732af3ed	-	Create Write Discard Commit existingTarget fileservice.go#versionOf fileservice.go#filePerm openPending

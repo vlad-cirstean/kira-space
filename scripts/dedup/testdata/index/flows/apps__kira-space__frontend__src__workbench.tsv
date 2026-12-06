@@ -1,0 +1,12 @@
+# dir apps/kira-space/frontend/src/workbench
+-	GitCredentialDialog	GitCredentialDialog.vue:1	c	d61c837f9f6c	-	onCancel onSubmit
+-	MobilePairingDialog	MobilePairingDialog.vue:1	c	ca8835b079ed	-	onApprove onDeny PairingRequestDialog.vue#PairingRequestDialog
+-	OperationsPanel	OperationsPanel.vue:1	c	0c9f03376483	-	onCancel moduleName connectionNameFor connectionFor sourceText parentTool
+-	detailsText	OperationsPanel.vue:279	c	cbbb374ef830	-	connectionNameFor tabTitleFor stepText tabFor
+-	fieldsFor	OperationsPanel.vue:226	c	396ac6814be8	-	connectionNameFor tabTitleFor sourceText isExec moduleName tabFor
+-	menuFor	OperationsPanel.vue:297	c	2f431bb3ce8e	-	canCancel detailsText cancelLabel tabFor revealTab onRerun connectionNameFor tabTitleFor
+-	StatusBar	StatusBar.vue:1	c	42dc251a5acb	-	AgentUsageItem.vue#AgentUsageItem onRevealBlameCommit AgentUsageItem.vue#toneOf
+-	WorkbenchShell	WorkbenchShell.vue:1	c	075ab95ce4c5	-	OperationsPanel.vue#OperationsPanel StatusBar.vue#StatusBar OperationsPanel.vue#onCancel OperationsPanel.vue#moduleName OperationsPanel.vue#connectionNameFor OperationsPanel.vue#connectionFor OperationsPanel.vue#sourceText OperationsPanel.vue#parentTool
+-	createWorkbenchHost	host.ts:15	c	26e763f26c9f	-	tabWindowMove.ts#createTabWindowMove tabWindowMove.ts#movable tabWindowMove.ts#move tabWindowMove.ts#moveList
+-	createTabWindowMove	tabWindowMove.ts:32	c	9e02702688a9	-	movable move moveList snapshotBudget releaseHeld
+-	installTabInbox	tabWindowMove.ts:128	c	5629123eac28	-	pull pullOnce

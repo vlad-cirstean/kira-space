@@ -1,0 +1,37 @@
+# dir apps/kira-space/internal/adapters/mysqlfamily
+-	Children	adapter.go:146	c	1cf8893ca7d1	-	catalog.go#listDatabases catalog.go#listTablesAndRoutines
+-	Connect	adapter.go:65	c	7836cde8b834	-	client.go#NewConnSet setConnSet client.go#Primary Disconnect setConnected client.go#dial Cancel clearConnected
+-	Count	adapter.go:328	c	820c48210281	-	catalog.go#getReadTarget console.go#setSessionTimeout read.go#countRows console.go#timeoutError catalog.go#listColumns catalog.go#listIndexes read.go#questionPlaceholder read.go#typeClassFor
+-	Definition	adapter.go:272	c	271866fdaf8a	-	definition.go#buildDefinition definition.go#showCreate definition.go#listConstraints definition.go#fetchConstraintRows definition.go#fetchKeyColumnRows definition.go#constraintMetaFor
+-	Describe	adapter.go:193	c	2784d06e35a8	-	catalog.go#listColumns catalog.go#listIndexes catalog.go#listForeignKeys catalog.go#listReferencedBy catalog.go#queryForeignKeys catalog.go#groupForeignKeys
+-	Disconnect	adapter.go:117	c	3ead94d5057e	-	Cancel clearConnected client.go#CloseAll
+-	Execute	adapter.go:381	c	00f0f3e67538	-	console.go#reportTransaction console.go#execute console.go#timeoutError console.go#boundArgs console.go#checkConsoleBatch console.go#setSessionTimeout console.go#beginReadOnlyWrap console.go#runStatements
+-	Mutate	adapter.go:368	c	5b68fe6732b3	-	mutate.go#mutate catalog.go#getReadTarget query.go#runCommand mutate.go#expectColumn mutate.go#literalRenderer catalog.go#listColumns catalog.go#listIndexes
+-	Preview	adapter.go:365	c	61cfffb82142	-	mutate.go#preview mutate.go#literalRenderer
+-	Read	adapter.go:293	c	c565b2e412bf	-	catalog.go#getReadTarget console.go#setSessionTimeout read.go#readPage console.go#timeoutError catalog.go#listColumns catalog.go#listIndexes read.go#typeClassFor read.go#questionPlaceholder
+-	TestMariaDB_AuthMatrix	authmatrix_test.go:15	c	44b92a41077e	-	runFamilyAuthMatrix mustExecSQL mysqlfamily_test.go#connectedAdapter mysqlfamily_test.go#familyBoundParams typeroundtrip_test.go#familyTypeRoundTrip mysqlfamily_test.go#familyLaneRefusesWrite mysqlfamily_test.go#familyLaneStatementTimeout mysqlfamily_test.go#familyReadTimeoutCase
+-	TestMySQL_AuthMatrix	authmatrix_test.go:21	c	3302e3904519	-	runFamilyAuthMatrix mustExecSQL mysqlfamily_test.go#connectedAdapter mysqlfamily_test.go#familyBoundParams typeroundtrip_test.go#familyTypeRoundTrip mysqlfamily_test.go#familyLaneRefusesWrite mysqlfamily_test.go#familyLaneStatementTimeout mysqlfamily_test.go#familyReadTimeoutCase
+-	runFamilyAuthMatrix	authmatrix_test.go:27	c	a5639fc1acda	-	mustExecSQL mysqlfamily_test.go#connectedAdapter mysqlfamily_test.go#familyBoundParams typeroundtrip_test.go#familyTypeRoundTrip mysqlfamily_test.go#familyLaneRefusesWrite mysqlfamily_test.go#familyLaneStatementTimeout mysqlfamily_test.go#familyReadTimeoutCase mysqlfamily_test.go#familyExplainPlan
+-	getReadTarget	catalog.go:405	c	8d5aa2fa187f	-	listColumns listIndexes
+-	listForeignKeys	catalog.go:290	c	2f917c6892aa	-	queryForeignKeys groupForeignKeys
+-	listReferencedBy	catalog.go:306	c	9306d8041326	-	queryForeignKeys groupForeignKeys
+-	BuildConfig	client.go:162	c	1094daff8296	-	applyFixedDefaults resolveOptions applyTLS applyURIOptions applyFieldsOptions parseHost
+-	resolveOptions	client.go:110	c	aade0b8e0a47	-	applyURIOptions applyFieldsOptions
+-	checkConsoleBatch	console.go:262	c	761a1901e451	-	refuseOpenTransaction runRaw runRawArgs
+-	execute	console.go:228	c	3e79e9e2108f	-	timeoutError boundArgs checkConsoleBatch setSessionTimeout beginReadOnlyWrap runStatements refuseOpenTransaction runRawArgs
+-	refuseOpenTransaction	console.go:197	c	b41e41f64d54	-	runRaw runRawArgs consoleColumns appendConsoleRows
+-	runRaw	console.go:56	c	0b3eb3e11e81	-	runRawArgs consoleColumns appendConsoleRows typeClassForField read.go#cellText
+-	runStatements	console.go:295	c	65510c2d7bce	-	runRawArgs verifyReadOnlyWrap consoleColumns appendConsoleRows runRaw sessionReadOnly typeClassForField read.go#cellText
+-	verifyReadOnlyWrap	console.go:159	c	117bdfa67c82	-	runRaw sessionReadOnly runRawArgs consoleColumns appendConsoleRows
+-	listConstraints	definition.go:107	c	38980e7c7191	-	fetchConstraintRows fetchKeyColumnRows constraintMetaFor
+-	TestMariaDB	mysqlfamily_test.go:108	c	5a5f5933cb80	-	runFamilySuite newAdapter connectedAdapter familyReadTimeoutCase familyExplainPlan familyBoundParams sideDSN waitForProcesslistClean
+-	TestMySQL	mysqlfamily_test.go:113	c	0f725a85ad22	-	runFamilySuite newAdapter connectedAdapter familyReadTimeoutCase familyExplainPlan familyBoundParams sideDSN waitForProcesslistClean
+-	runFamilySuite	mysqlfamily_test.go:121	c	83fe4de83e6b	-	newAdapter connectedAdapter familyReadTimeoutCase familyExplainPlan familyBoundParams sideDSN waitForProcesslistClean familyCode
+-	countRows	read.go:144	c	f56fd4ab085f	-	questionPlaceholder typeClassFor query.go#runArrayQuery cellText
+-	readPage	read.go:67	c	bd09e2abd82b	-	typeClassFor questionPlaceholder query.go#streamArrayQuery cellText
+-	Enter	tablerefs.go:136	c	1484c7af1759	-	withOf enterWith enterNode extend addRef refuse
+-	ParseTables	tablerefs.go:22	c	8ca47746d7de	-	parseTablesMySQL statement refuse
+-	enterNode	tablerefs.go:171	c	60bc64b8a511	-	addRef refuse
+-	TestParseTablesMySQL	tablerefs_parse_test.go:11	c	ef2827eab10e	-	sameFuncs sameRefs
+-	TestMariaDB_TableProbe	tablerefs_test.go:14	c	a23411ff2d10	-	probeRoutines mysqlfamily_test.go#connectedAdapter mysqlfamily_test.go#newAdapter
+-	TestMySQL_TableProbe	tablerefs_test.go:18	c	9ae6d26642ed	-	probeRoutines mysqlfamily_test.go#connectedAdapter mysqlfamily_test.go#newAdapter

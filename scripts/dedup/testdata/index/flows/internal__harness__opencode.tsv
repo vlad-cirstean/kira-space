@@ -1,0 +1,23 @@
+# dir internal/harness/opencode
+-	RunHeadless	headless.go:251	c	c275ab80c260	-	refuse runEnv removeAll script stdout finishRun usermcp.go#UserMCPServers tools.go#permissionDoc
+-	Script	headless.go:47	c	e3fb74f35005	-	script hermetic.go#empty hermetic.go#quoted scopeOf
+-	finishRun	headless.go:346	c	7c5e18790b92	-	session.go#FindSession session.go#parseSessionList session.go#sameDir session.go#createdMillis
+-	runEnv	headless.go:123	c	5cab054d09ae	-	usermcp.go#UserMCPServers tools.go#permissionDoc settings.go#withAppConfig removeAll scopeOf settings.go#appMCPFile env.go#dropEnv hermetic.go#redirectConfigHome
+-	stdout	headless.go:219	c	1f4d7c8f8b45	-	stream.go#parseEvent stream.go#errorText
+-	Isolate	hermetic.go:17	c	580c18b55e88	-	redirectConfigHome profileConfigHome
+-	Install	install.go:22	c	3cb5801468c8	-	manual locate.go#find locate.go#Candidates
+-	Status	install.go:17	c	4407bafbf4b2	-	locate.go#find locate.go#Candidates
+-	InteractiveCommand	interactive.go:17	c	bf6ac485cde6	-	opencode.go#Command interactiveConfig interactivePermission settings.go#interactiveContent hermetic.go#hermeticWords hermetic.go#isolatedConfigHome hermetic.go#ownLayers hermetic.go#quoted
+-	interactiveConfig	interactive.go:69	c	22f34185d961	-	settings.go#appMCPFile headless.go#mergeMCP
+-	Available	locate.go:44	c	4f7d22b7bd2d	-	find spec Candidates
+-	Locate	locate.go:39	c	7ce5f71be1f8	-	spec Candidates
+-	MCPConfig	mcp.go:17	c	6a00d06efc04	-	mcpEntries settings.go#checkMarks
+-	MergePermission	port.go:95	c	7752e35f0ee2	-	denyCovers tools.go#add
+-	RenderSettings	settings.go:42	c	1159fb1b86ed	-	mergeRules checkMarks mcp.go#MCPConfig mcp.go#mcpEntries
+-	disabledBuiltins	tools.go:209	c	8d187b168b1a	-	toolIDs unsupported facts.go#mcpToolKey
+-	isolate	tools.go:233	c	5a6a0e0777aa	-	hasOff hasAction hasStar
+-	permissionDoc	tools.go:151	c	bd35e0677fa8	-	baseRules disabledBuiltins isolate add disabledUserMCP toolIDs unsupported hasOff
+-	translateRules	tools.go:96	c	34270a23e90a	-	toolIDs unsupported bashPattern editPattern facts.go#mcpToolKey
+-	UserMCPPresence	usermcp.go:121	c	2ad1d34e94f3	-	hasAll userServers runMCPList parseMCPList
+-	UserMCPServers	usermcp.go:109	c	f4b392540c10	-	userServers runMCPList parseMCPList
+-	userServers	usermcp.go:158	c	c71f903bfd75	-	runMCPList parseMCPList statusOf targetOf

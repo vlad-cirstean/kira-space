@@ -1,0 +1,36 @@
+# dir internal/agentport
+-	targets	agentport.go:147	c	03f0e84d0e7d	-	claudeTargets openCodeTargets home
+-	Backups	backups.go:98	c	38da39b5281e	-	listTarget backupPattern
+-	Restore	backups.go:122	c	24ed3369eff4	-	backupPattern unknownBackup backup.go#backup backup.go#writeFile
+-	classify	classify.go:33	c	9f42b30f09ff	-	split urlValue urlParts argParts mergeLiterals
+-	urlValue	classify.go:88	c	bea8db0eda51	-	urlParts mergeLiterals
+-	claudeServers	claude_export.go:187	c	a7dc2c3708cc	-	claudeServerDoc export.go#safe classify.go#hasSecret export.go#skip export.go#secretEnv import.go#secretEnvName
+-	claudeSettingsPatch	claude_export.go:106	c	806e00ce5c57	-	jsonpatch.go#newPatcher jsonpatch.go#appendTo hasHook classify.go#hasSecret export.go#skip jsonpatch.go#apply jsonpatch.go#mark jsonpatch.go#ensure
+-	exportClaude	claude_export.go:57	c	3d77caa3c7fb	-	export.go#readFor claudeSettingsPatch claudeServers export.go#hashOf jsonpatch.go#newPatcher jsonpatch.go#appendTo hasHook classify.go#hasSecret
+-	claudeEnv	claude_import.go:124	c	fb546d21f548	-	import.go#value classify.go#hasSecret import.go#assign import.go#sanitizeName
+-	claudeHooks	claude_import.go:245	c	5b1780cef8ea	-	claudeHook neutralOf import.go#hookName import.go#sameHook item.go#resolveState agentport.go#neutralEvent import.go#sanitizeName import.go#curHasHook
+-	claudeHook	claude_import.go:262	c	0480978aa1d4	-	neutralOf import.go#hookName import.go#sameHook item.go#resolveState agentport.go#neutralEvent import.go#sanitizeName import.go#curHasHook import.go#sectionHooks
+-	claudeServers	claude_import.go:306	c	41b6683afa67	-	claudeServer servers.go#addServer import.go#value
+-	claudeServer	claude_import.go:341	c	14c5d3099721	-	servers.go#addServer import.go#value classify.go#hasSecret import.go#assign
+-	claudeSettings	claude_import.go:96	c	b5c6cf12b3ac	-	claudeEnv claudePermissions claudeModel claudeStatusLine claudeHooks import.go#value permission claudeHook
+-	importClaude	claude_import.go:52	c	bb4e1d22d255	-	claudeHookEvents claudeSettings import.go#importContext claudeServers claudeEnv claudePermissions claudeModel claudeStatusLine
+-	ExportApply	export.go:312	c	2982f0ccd153	-	session.go#take import.go#expired hashOf backup.go#backup backup.go#writeFile claude_export.go#applyServers
+-	ExportPreview	export.go:207	c	111ba6764f19	-	claude_export.go#exportClaude opencode_export.go#exportOpenCode exportContext displayText session.go#put readFor claude_export.go#claudeSettingsPatch claude_export.go#claudeServers
+-	displayText	export.go:282	c	4a231af0c35d	-	maskText collectSecrets quoteInner
+-	exportContext	export.go:291	c	0770d26064cc	-	readFor hashOf
+-	ImportApply	import.go:452	c	aaf961dc5fe9	-	session.go#take expired contextText editSettings putSecrets saveError yamledit.go#newEditor yamledit.go#apply
+-	ImportPreview	import.go:364	c	077acf1fb71e	-	newImporter claude_import.go#importClaude opencode_import.go#importOpenCode noteUnsetEnv finishImport mapSecretRefs claude_import.go#claudeHookEvents claude_import.go#claudeSettings
+-	add	import.go:216	c	bc06bff31bac	-	item.go#snippet item.go#resolveState item.go#toNode yamledit.go#marshalNode item.go#lookup item.go#equalValue item.go#worse item.go#plain
+-	editSettings	import.go:526	c	19313f4803c2	-	yamledit.go#newEditor yamledit.go#apply yamledit.go#bytes yamledit.go#child yamledit.go#mapping item.go#equalValue item.go#toNode yamledit.go#reorder
+-	hookName	import.go:237	c	7f6c47ac4bd7	-	sanitizeName curHasHook sectionHooks
+-	newImporter	import.go:68	c	8de4c22c9563	-	mapSecretRefs secretEnvName
+-	snippet	item.go:154	c	4511faaf7646	-	toNode yamledit.go#marshalNode
+-	exportOpenCode	opencode_export.go:30	c	ee35faa6653f	-	export.go#readFor stripSchema openCodePatch export.go#hashOf jsonpatch.go#newPatcher openCodeMCP openCodePermission jsonpatch.go#appendTo
+-	openCodeMCP	opencode_export.go:94	c	d5786da477ff	-	export.go#safe classify.go#hasSecret export.go#skip export.go#secretEnv import.go#secretEnvName
+-	openCodePatch	opencode_export.go:59	c	7ffa576c7a47	-	jsonpatch.go#newPatcher openCodeMCP openCodePermission jsonpatch.go#appendTo jsonpatch.go#apply jsonpatch.go#mark export.go#safe export.go#skip
+-	importOpenCode	opencode_import.go:19	c	294174f1d03c	-	openCodeConfig import.go#importContext openCodeServers openCodePermission openCodePlugins servers.go#addServer claude_import.go#permission
+-	openCodeConfig	opencode_import.go:33	c	a5b5776183da	-	openCodeServers openCodePermission openCodePlugins servers.go#addServer claude_import.go#permission import.go#value
+-	openCodeServers	opencode_import.go:77	c	27b7d681478a	-	servers.go#addServer import.go#value classify.go#hasSecret import.go#assign
+-	addServer	servers.go:19	c	11db770d8a56	-	import.go#value classify.go#hasSecret import.go#assign import.go#sanitizeName
+-	apply	yamledit.go:57	c	6dbed520f30a	-	child mapping item.go#equalValue item.go#toNode item.go#plain
+-	bytes	yamledit.go:96	c	65d93df2a5f2	-	reorder marshalNode

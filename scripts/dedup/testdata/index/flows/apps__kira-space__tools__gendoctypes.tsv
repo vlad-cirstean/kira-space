@@ -1,0 +1,3 @@
+# dir apps/kira-space/tools/gendoctypes
+-	main	main.go:27	c	971d9083691d	-	render fatal splice esc
+-	render	main.go:92	c	1191b47f8166	-	esc fatal

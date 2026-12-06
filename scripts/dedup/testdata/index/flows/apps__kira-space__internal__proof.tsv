@@ -1,0 +1,18 @@
+# dir apps/kira-space/internal/proof
+-	TestCheckImage	image_test.go:85	c	a0559b0f546d	-	pngOf jpegOf b64 apng animatedWebP pngChunk
+-	apng	image_test.go:54	c	0d1077effe74	-	pngOf pngChunk
+-	InlineToJSON	inline.go:13	c	2d72f870518b	-	writeJSON inlineErr writeMapping writeScalar
+-	writeMapping	inline.go:56	c	67dc8dbf0963	-	inlineErr writeJSON writeScalar
+-	checkMarkdown	markdown.go:34	c	566fe8b3a2bf	-	lineAt isMermaid isHTML fenceBody mermaid.go#checkMermaid mermaid.go#contains
+-	Answer	service.go:68	c	e7e69da62f7a	-	AcceptEdit RejectEdit
+-	RaisePendingReviews	service.go:143	c	0ee4de6ff3ab	-	putReview Session reviewID notFound revision version
+-	RaiseReview	service.go:443	c	2abc4f756818	-	putReview Session reviewID notFound revision version
+-	Session	service.go:235	c	a3b705ab4651	-	notFound revision version
+-	SetViewState	service.go:356	c	70f819b041c9	-	viewstate.go#Check viewstate.go#okIdx viewstate.go#check viewstate.go#okIdxPtr
+-	CheckSVG	svg.go:51	c	e6021e41b7ce	-	token size start checkCSS svgSize xmlnsOf checkSVGAttrs checkHref
+-	checkCSS	svg.go:200	c	24bed0343d79	-	checkHref truncate image.go#CheckImage image.go#FormatOfName image.go#MaxImageBytes image.go#sniffRaster image.go#checkNotAnimated image.go#decodeConfig
+-	checkHref	svg.go:180	c	59a66eed595b	-	image.go#CheckImage image.go#FormatOfName image.go#MaxImageBytes image.go#sniffRaster image.go#checkNotAnimated image.go#decodeConfig image.go#decodeFull
+-	checkSVGAttrs	svg.go:155	c	68a92383fd70	-	checkHref checkCSS image.go#CheckImage truncate image.go#FormatOfName image.go#MaxImageBytes image.go#sniffRaster image.go#checkNotAnimated
+-	size	svg.go:129	c	f623f4156c0e	-	svgSize svgLen
+-	token	svg.go:77	c	86f96dce7b1a	-	start checkCSS xmlnsOf checkSVGAttrs checkHref truncate image.go#CheckImage
+-	ValidateStep	validate.go:101	c	0e1f176c3c85	-	checkTable checkDocuments checkEntries markdown.go#checkMarkdown withShape inferType markdown.go#lineAt markdown.go#isMermaid

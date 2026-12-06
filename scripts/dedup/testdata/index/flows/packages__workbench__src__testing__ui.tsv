@@ -1,0 +1,23 @@
+# dir packages/workbench/src/testing/ui
+-	contract	contract.ts:57	c	b098119abef4	-	hydrate hydrateString
+-	expectCatalogText	copyCoverage.ts:37	c	88fd69e0d851	-	visit hasBareLetter describe scanAttributes
+-	closeCurrent	fixtures.ts:76	c	65bedd1aa308	-	styleProbe.ts#dumpComputedStyles uiInventory.ts#dumpUiInventory styleProbe.ts#keyOf styleProbe.ts#intern uiInventory.ts#crop uiInventory.ts#toWebp
+-	createUiFixtures	fixtures.ts:50	c	397cd79d0a1f	-	server.ts#startServer server.ts#close launch closeCurrent server.ts#serveStatic uiInventory.ts#installUiInventory styleProbe.ts#dumpComputedStyles uiInventory.ts#dumpUiInventory
+-	launch	fixtures.ts:92	c	6413eeb34911	-	closeCurrent uiInventory.ts#installUiInventory styleProbe.ts#dumpComputedStyles uiInventory.ts#dumpUiInventory uiInventory.ts#visit styleProbe.ts#keyOf styleProbe.ts#intern uiInventory.ts#crop
+-	round	heapProbe.ts:104	c	82fae5ceacc1	-	reads activate added tally
+-	runHeapScenario	heapProbe.ts:128	c	a40f07f22edd	-	attach open round reads added tally closeAll activate
+-	analyse	heapSnapshot.ts:103	c	ab0b42839fca	-	constructorRows namedRootSizes kb
+-	captureSnapshot	heapSnapshot.ts:121	c	9ab9b3804f96	-	takeSnapshotToFile analyse parseSnapshot onChunk constructorRows namedRootSizes kb
+-	diffSnapshotFiles	heapSnapshot.ts:169	c	af3da119d037	-	parseSnapshot kb retainerPath
+-	BYTES_FN	memProbe.ts:224	c	bedeec07e22b	-	size bump
+-	rss	memProbe.ts:302	c	efb29cffd1f9	-	rssOnce perfProbe.ts#webkitRssMb psMatchRss psRss
+-	runMemSteps	memProbe.ts:560	c	ab8715d0d393	-	waitForQuietHost attach sample snapshot cpuTimes heapProbe.ts#attach SUSPECTS_FN INTROSPECT_FN
+-	runMemWorld	memProbe.ts:485	c	3b0e29481f32	-	waitForQuietHost attach sample snapshot activateTabs mb cpuTimes heapProbe.ts#attach
+-	sample	memProbe.ts:338	c	609183076cc7	-	SUSPECTS_FN INTROSPECT_FN BYTES_FN rss emit count size bump
+-	snapshot	memProbe.ts:403	c	d823bfc8cfe5	-	namedRoots heapSnapshot.ts#captureSnapshot PINIA_ROOT heapSnapshot.ts#takeSnapshotToFile heapSnapshot.ts#analyse heapSnapshot.ts#parseSnapshot heapSnapshot.ts#onChunk heapSnapshot.ts#constructorRows
+-	findSnap	mockRuntime.ts:293	c	934d9ecf1fa1	-	canonical sortNested
+-	installControlMocks	mockRuntime.ts:158	c	e9aa7cb1aee3	-	canonical serveWailsRuntimeJs runtimeErrorBody findSnap fulfillMissingSnapshot waitForRelease release~2 sortNested
+-	measureFlick	perfProbe.ts:146	c	fdbad1757468	-	RssSampler phase startFrames flick stopFrames stats formatResult tick
+-	dumpComputedStyles	styleProbe.ts:13	c	b2f35d125914	-	keyOf intern
+-	dumpUiInventory	uiInventory.ts:145	c	11901de2a91c	-	crop toWebp
+-	installUiInventory	uiInventory.ts:35	c	8da9f91ddfc8	-	visit record componentOf

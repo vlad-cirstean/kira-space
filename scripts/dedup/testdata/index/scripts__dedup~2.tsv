@@ -1,7 +1,12 @@
 # dir scripts/dedup
+#f ledger.ts 85c0a93f595b
+#f loc.ts ee7d9b640aba
+#f manifest.spec.ts 27d087d24ac3
+#f manifest.ts ac19a5c78ca5
+#f mapper.spec.ts 6ff3aaf2904e
 #f mapper.ts f262ef02c6ef
-#f maprefresh.spec.ts 0ded3a15f55b
-#f maprefresh.ts 81e9f484688b
+#f maprefresh.spec.ts bfaac9399aba
+#f maprefresh.ts 89602cd18940
 #f marginal.ts 2204ab339071
 #f p808.ts 016fe8416293
 #f p808common.ts 471d0f71abb7
@@ -16,12 +21,44 @@
 #f refresh.ts 2ceae6f97947
 #f replay.ts 7bfdef557d58
 #f replayscore.ts f6d13237b80e
-#f retrieval.ts af66dfa1d9bb
+#f retrieval.ts 1ef5747935d2
 #f schema.ts aa416cce7ab5
-#f shards.spec.ts eb540ad34c39
-#f shards.ts b1224ba6935e
-#f signals.ts 455912e8ad67
-#f skeleton.ts f0502edddde3
+merge.record.final-verdict	finalVerdict	ledger.ts:59	F	9d6a872759d0	Combines a candidate with adjudication and refute results into a ledger entry
+load.record.shard-verdicts	loadVerdicts	ledger.ts:112	F	92f5523a4e35	Reads adjudicate and refute shard outputs into maps by candidate
+build.record.by-design-exemptions	byDesignExemptions	ledger.ts:136	F	5a13f18eff70	Creates new exemption entries for by-design keeps the refuter left standing, once per id
+-	cell	ledger.ts:155	s	acea29d06b0c	cell(s: string)
+format.markdown.ledger	renderLedger	ledger.ts:157	F	114f8d6310e0	Renders ledger summary counts, risk totals and per-entry table as markdown
+-	count	ledger.ts:159	s	14acb938c91c	count(key: (e: LedgerEntry) => string)
+write.file.ledger	main	ledger.ts:199	F	b737bb19f2b6	Builds ledger entries from candidates and verdicts, writes ledger JSON, markdown and new exemptions
+-	commentOnly	loc.ts:26	d	e0b37720ae89	commentOnly(path: string, line: string): boolean; Lines holding only a comment; a trailing comment after code stays code
+measure.line.blank-comment	countKinds	loc.ts:32	G	a648b632183a	Counts blank and comment-only lines of a source text
+build.record.loc-rows	buildRows	loc.ts:44	F	2000e809ab5b	Aggregates total, blank, comment and code lines per area, language and class
+measure.number.loc-totals	sum	loc.ts:78	F	20ef6084af4c	Sums file, total, blank, comment and code counts over rows a predicate picks
+-	n	loc.ts:91	s	97ff4fb246cb	n(v: number)
+format.markdown.loc-report	renderReport	loc.ts:93	F	346708ab1348	Renders the LOC baseline report with totals by class, language and area
+write.file.loc-baseline	main	loc.ts:162	F	faf7f9b9f318	Reads non-binary blobs at base, builds LOC rows, writes loc.json and the markdown report
+-	cls	manifest.spec.ts:9	s	8c33bdc003c3	cls(p: string, head: string[] | null = null)
+-	entry	manifest.spec.ts:28	s	ee2dedfc7d8d	entry(path: string, lines: number): FileEntry
+group.file.atomic-units	atomicUnits	manifest.ts:52	F	b3dbc583ddc9	Groups files under the shortest ancestor directory whose line total fits the max, else per file
+group.file.pass-slices	cutSlices	manifest.ts:87	F	7e14a796b95d	Packs atomic units into numbered slices within the pass's line bounds
+build.record.close-slice	close	manifest.ts:92	F	d0f870a9ed66	Emits the current units as a padded-id slice with line total and file list
+group.list.balanced-streams	assignStreams	manifest.ts:122	G	a3fe066756f3	Assigns contiguous items to buckets by the cumulative midpoint of their sizes
+build.record.slices	buildSlices	manifest.ts:132	F	a787749d9cd5	Sorts a pass's files, cuts slices, assigns streams and flags calibration slices
+build.record.manifest	buildManifest	manifest.ts:143	F	ea15a4bf9fdb	Builds the versioned manifest with pass parameters and prod and test slices
+validate.file.manifest-coverage	coverageProblems	manifest.ts:159	F	5e47bc32f587	Reports tracked files missing, duplicated or extra across slices and named exclusions
+-	note	manifest.ts:162	s	b0993df42641	note(path: string, where: string)
+classify.record.slice-class	sliceClass	manifest.ts:182	F	2e07cdfb04f9	Classes a slice as test, go or frontend by its pass and dominant language lines
+-	inventoryExists	manifest.ts:197	s	12994d7ccc3c	inventoryExists(): boolean
+format.string.manifest-summary	summary	manifest.ts:202	F	84e20ee00ce1	Summarizes slice counts and line min, max and mean per pass and stream
+write.file.manifest	main	manifest.ts:230	F	f287e556c0c9	Builds and writes manifest.json, or checks coverage of an existing one
+-	unit	mapper.spec.ts:4	s	5ec78e928d11	unit(u: string, kind: PlanUnit['kind'] = 'map'): PlanUnit
+build.fixture.spend-line	spend	mapper.spec.ts:10	F	e87a23bd0eff	Builds a map spend line for a unit with unit token counts and optional discard flag
+-	unitDir	mapper.ts:116	s	1e340a350142	unitDir(unit: string)
+-	chapterName	mapper.ts:117	s	061e04244a0b	chapterName()
+-	readPlan	mapper.ts:119	s	e11279474694	readPlan(): PlanUnit[]
+-	readBudget	mapper.ts:120	s	3842afb82095	readBudget(): Budget
+-	readSpend	mapper.ts:122	s	4b5bfe56998d	readSpend(): SpendLine[]
+measure.number.fresh-tokens	sumFresh	mapper.ts:131	F	69dd99acb12a	Totals fresh tokens per kind, overall and for close runs of the chapter
 -	pendingUnits	mapper.ts:144	d	1aa17add7410	pendingUnits(plan: readonly PlanUnit[], spend: readonly SpendLine[]): PlanUnit[]; First unit without a kept spend line.
 -	dirOfKey	mapper.ts:149	s	5edaae33fe5d	dirOfKey(k: string)
 group.list.dir-units	groupByDir	mapper.ts:153	F	2593fefb10e5	Packs keys in path order into units of about 380 cards, moving a directory whole when it overflows
@@ -63,19 +100,22 @@ dispatch.command-line.mapper-cli	main	mapper.ts:994	F	6fdac7611fcf	Parses mapper
 -	h	maprefresh.spec.ts:6	s	11a50f40b0ad	h(c: string)
 build.fixture.unit-info	unit	maprefresh.spec.ts:7	F	0b917d087410	Builds a function unit info with a stub description and given hash
 build.fixture.index-row	row	maprefresh.spec.ts:16	F	ec4f31c66c39	Builds an index row, unlabeled for stub sources and labeled otherwise
--	index	maprefresh.spec.ts:25	s	ae8754cd39a7	index(blobs: Record<string, string>, rows: Row[]): Index
--	now	maprefresh.spec.ts:30	s	994199e785b7	now(files: Record<string, FileNow>)
--	find	maprefresh.spec.ts:31	s	8e4e01bcbb33	find(i: Index, file: string, symbol: string)
--	bySymbol	maprefresh.ts:60	s	69458e925b4b	bySymbol(items: readonly T[], name: (t: T) => string): Map<string, number[]>
-match.record.rows-to-units	matchInFile	maprefresh.ts:69	F	0b2da1679b6f	Pairs old rows with current units by name and hash, then occurrence order, then rename
--	free	maprefresh.ts:75	s	260c8d21a05a	free(i: number)
--	carried	maprefresh.ts:109	d	d1fc9ee2c0cf	carried(old: Row, file: string, u: UnitInfo): Row; Row of a matched unit: AI rows keep label and description, stub rows
-patch.record.refresh-index	refreshIndex	maprefresh.ts:115	F	0606125ed4e7	Updates index for moved, changed and new files, keeping or lowering labels and queueing relabels
--	setCommand	maprefresh.ts:209	s	d5d6be3ce05d	setCommand(q: QueueItem): string
-load.record.current-units	unitsOf	maprefresh.ts:215	F	c400fa49f8d6	Syncs the code index and returns current units of files, failing on unindexed sources
-sync.record.index-refresh	refresh	maprefresh.ts:232	F	62600a3af16a	Refreshes the index against the tree, writes it and the relabel queue, prints a report
-patch.record.set-label	setLabel	maprefresh.ts:279	F	75b3cbe16824	Sets a validated label and description on one index row matching the current unit
-dispatch.command-line.maprefresh-cli	main	maprefresh.ts:318	F	f62dacfe9d56	Parses flags and runs a label set or an index refresh
+-	index	maprefresh.spec.ts:25	s	c547d43af0bc	index(blobs: Record<string, string>, rows: Row[]): Index
+-	now	maprefresh.spec.ts:31	s	994199e785b7	now(files: Record<string, FileNow>)
+-	find	maprefresh.spec.ts:32	s	8e4e01bcbb33	find(i: Index, file: string, symbol: string)
+-	bySymbol	maprefresh.ts:64	s	69458e925b4b	bySymbol(items: readonly T[], name: (t: T) => string): Map<string, number[]>
+match.record.rows-to-units	matchInFile	maprefresh.ts:73	F	0b2da1679b6f	Pairs old rows with current units by name and hash, then occurrence order, then rename
+-	free	maprefresh.ts:79	s	260c8d21a05a	free(i: number)
+-	carried	maprefresh.ts:113	d	d1fc9ee2c0cf	carried(old: Row, file: string, u: UnitInfo): Row; Row of a matched unit: AI rows keep label and description, stub rows
+patch.record.refresh-index	refreshIndex	maprefresh.ts:119	f	0606125ed4e7	Updates index for moved, changed and new files, keeping or lowering labels and queueing relabels
+-	setCommand	maprefresh.ts:233	s	d5d6be3ce05d	setCommand(q: QueueItem): string
+load.record.current-units	unitsOf	maprefresh.ts:239	f	c400fa49f8d6	Syncs the code index and returns current units of files, failing on unindexed sources
+-	syncedDb	maprefresh.ts:254	d	d141f71a5d17	syncedDb(tree: string): Database; CodeGraph db of the tree after a sync.
+sync.record.index-refresh	refresh	maprefresh.ts:259	f	62600a3af16a	Refreshes the index against the tree, writes it and the relabel queue, prints a report
+-	setProblem	maprefresh.ts:322	d	5322b4cf3615	setProblem(o: SetOptions): number; Exit code of an invalid label or description, else 0.
+-	setFlow	maprefresh.ts:337	s	2cd93224bad2	setFlow(dir: string, o: SetOptions): number
+patch.record.set-label	setLabel	maprefresh.ts:359	f	75b3cbe16824	Sets a validated label and description on one index row matching the current unit
+dispatch.command-line.maprefresh-cli	main	maprefresh.ts:391	f	f62dacfe9d56	Parses flags and runs a label set or an index refresh
 classify.record.marginal-class	classify	marginal.ts:25	F	8604ccea316e	Classes a candidate det-found when one signal group resolves to 2+ distinct members
 -	add	marginal.ts:45	s	4e4c1490a0be	add(t: Tally, e: LedgerEntry)
 measure.record.marginal-value	main	marginal.ts:50	F	cd8bcdaccc02	Counts confirmed clusters and net LOC per marginal class and writes the verdict
@@ -226,75 +266,40 @@ measure.result.replay-score	score	replayscore.ts:402	F	21cd49034cd3	Scores base,
 -	pick	replayscore.ts:416	s	d0b04793a3bb	pick(m: Map<string, RunRow>, ids: readonly string[])
 measure.number.median-cost-ratio	ratio	replayscore.ts:418	F	c4f25cf6793d	Median map-over-base usage ratio for fresh tokens or steps
 dispatch.command-line.replayscore-cli	main	replayscore.ts:526	F	5361b7243f8b	Parses flags and runs ingest, pilot, judge planning or ingest, or scoring
--	unique	retrieval.ts:52	s	0e80d675248a	unique(xs: readonly string[])
--	key	retrieval.ts:53	s	7967094ab596	key(file: string, name: string)
--	run	retrieval.ts:55	s	577c824302da	run(cmd: string[], cwd: string): string
--	rgArm	retrieval.ts:60	s	b558a3bbbaf4	rgArm(text: string): Ranked
--	cgQueryArm	retrieval.ts:83	s	0fd36467084f	cgQueryArm(text: string): Ranked
-parse.markdown.explore-output	parseExplore	retrieval.ts:100	F	a2e9fec9d911	Extracts files and defined symbols from code-graph explore output in first-seen order
--	cgExploreArm	retrieval.ts:111	s	84604c1d4753	cgExploreArm(text: string): Ranked
--	ftsRank	retrieval.ts:114	s	7db7f7a9d514	ftsRank(db: Database, text: string, limit: number): Ranked
--	firstHit	retrieval.ts:131	d	ed2621e0c372	firstHit(ranked: readonly string[], targets: ReadonlySet<string>): number; 1-based rank of the first target key within t
-measure.number.rank-metrics	aggregate	retrieval.ts:136	G	b0ee84644c37	Computes hit@k shares and mean reciprocal rank over first-hit ranks
--	share	retrieval.ts:138	s	15715819a566	share(pred: (r: number) => boolean)
-select.record.search-layer	pickLayer	retrieval.ts:164	F	efdd194e568b	Picks the search arm by hit@10 floor, embedding margin, then cheapest near the best
--	plain	retrieval.ts:165	s	e23ed49c049e	plain(a: string)
-compare.metric.map-vs-stub	mapHelps	retrieval.ts:180	F	615ec420cca0	Passes when the best map arm beats the best stub arm by 0.10 on MRR and hit@10
--	best	retrieval.ts:184	s	3c2c8af989d1	best(names: string[])
-validate.process.embedding-smoke	smoke	retrieval.ts:201	F	9e31aa2d0cb2	Tries embedding sample texts per runtime and records the first that yields 384 dims
--	dot	retrieval.ts:222	s	910da695a132	dot(a: readonly number[], b: readonly number[])
-sort.record.embedding-rank	embedRank	retrieval.ts:224	G	2ccc87efeb25	Ranks rows by dot product with a query vector and returns unique files and symbols
-search.record.retrieval-arms	runArms	retrieval.ts:238	F	e1ab446c41c4	Runs every search arm over plain and identifier queries, noting arms that could not run
--	texts	retrieval.ts:244	s	b9a96596e1a1	texts(q: Query): Record<Style, string>
--	each	retrieval.ts:245	s	1a78cc1291d5	each(arm: string, fn: (text: string) => Ranked)
--	embOf	retrieval.ts:281	s	44d394cf9fce	embOf(t: string)
-measure.result.arm-table	scoreAll	retrieval.ts:302	F	c3ebfaf7d43d	Scores each arm and query style by first file and symbol hit ranks
-measure.result.find-routing	scoreFind	retrieval.ts:326	F	c65b9a15d36d	Scores find routing, FTS for identifiers and hybrid for plain text, over the queries
--	share	retrieval.ts:358	s	62c6e8b88490	share(q: Query)
-dispatch.command-line.retrieval-cli	main	retrieval.ts:376	F	6ce192818d90	Parses flags and runs embed smoke, arm scoring with layer pick, or find scoring
+-	unique	retrieval.ts:73	s	0e80d675248a	unique(xs: readonly string[])
+-	key	retrieval.ts:74	s	7967094ab596	key(file: string, name: string)
+-	run	retrieval.ts:76	s	577c824302da	run(cmd: string[], cwd: string): string
+-	rgArm	retrieval.ts:81	s	b558a3bbbaf4	rgArm(text: string): Ranked
+-	cgQueryArm	retrieval.ts:104	s	0fd36467084f	cgQueryArm(text: string): Ranked
+parse.markdown.explore-output	parseExplore	retrieval.ts:121	F	a2e9fec9d911	Extracts files and defined symbols from code-graph explore output in first-seen order
+-	cgExploreArm	retrieval.ts:132	s	84604c1d4753	cgExploreArm(text: string): Ranked
+-	ftsRank	retrieval.ts:135	s	7db7f7a9d514	ftsRank(db: Database, text: string, limit: number): Ranked
+-	firstHit	retrieval.ts:152	d	ed2621e0c372	firstHit(ranked: readonly string[], targets: ReadonlySet<string>): number; 1-based rank of the first target key within t
+measure.number.rank-metrics	aggregate	retrieval.ts:157	G	b0ee84644c37	Computes hit@k shares and mean reciprocal rank over first-hit ranks
+-	share	retrieval.ts:159	s	15715819a566	share(pred: (r: number) => boolean)
+select.record.search-layer	pickLayer	retrieval.ts:185	F	efdd194e568b	Picks the search arm by hit@10 floor, embedding margin, then cheapest near the best
+-	plain	retrieval.ts:186	s	e23ed49c049e	plain(a: string)
+compare.metric.map-vs-stub	mapHelps	retrieval.ts:201	F	615ec420cca0	Passes when the best map arm beats the best stub arm by 0.10 on MRR and hit@10
+-	best	retrieval.ts:205	s	3c2c8af989d1	best(names: string[])
+validate.process.embedding-smoke	smoke	retrieval.ts:222	F	9e31aa2d0cb2	Tries embedding sample texts per runtime and records the first that yields 384 dims
+-	dot	retrieval.ts:243	s	910da695a132	dot(a: readonly number[], b: readonly number[])
+sort.record.embedding-rank	embedRank	retrieval.ts:245	G	2ccc87efeb25	Ranks rows by dot product with a query vector and returns unique files and symbols
+search.record.retrieval-arms	runArms	retrieval.ts:259	F	e1ab446c41c4	Runs every search arm over plain and identifier queries, noting arms that could not run
+-	texts	retrieval.ts:265	s	b9a96596e1a1	texts(q: Query): Record<Style, string>
+-	each	retrieval.ts:266	s	1a78cc1291d5	each(arm: string, fn: (text: string) => Ranked)
+-	embOf	retrieval.ts:302	s	44d394cf9fce	embOf(t: string)
+measure.result.arm-table	scoreAll	retrieval.ts:323	F	c3ebfaf7d43d	Scores each arm and query style by first file and symbol hit ranks
+measure.result.find-routing	scoreFind	retrieval.ts:348	f	c65b9a15d36d	Scores find routing, FTS for identifiers and hybrid for plain text, over the queries
+-	share	retrieval.ts:373	s	62c6e8b88490	share(q: Query)
+-	baseKey	retrieval.ts:416	s	e5bc14e31998	baseKey(key: string): string
+-	holds	retrieval.ts:419	d	147820d47bc6	holds(r: PoolRow, target: string): boolean; A pool row holds the target when it is the symbol or a flow whose entry or m
+-	stubCondition	retrieval.ts:423	d	9f7bf04060d7	stubCondition(index: Index, pairs: readonly Pair[]): Index; The index with the entry row of each pair's B reset to a stu
+-	hit	retrieval.ts:428	s	49c4f9bbf4f0	hit(k: string)
+-	fresh	retrieval.ts:430	s	abac5a37c51f	fresh(r: IndexRow): string
+-	pairQueries	retrieval.ts:460	d	44fe815c2c77	pairQueries(index: Index, p: Pair): Record<Metric, string>; Texts of each pair's four metrics: the plain query twice, A'
+-	words	retrieval.ts:463	s	3f1a614a021c	words(r: IndexRow | undefined)
+-	rowOf	retrieval.ts:467	s	cc7fa54918b9	rowOf(k: string)
+-	rankOf	retrieval.ts:483	d	19797b6db1e8	rankOf(finder: ReturnType<typeof createFinder>, text: string, target: string): number; 1-based rank of the first row tha
+-	scoreFlows	retrieval.ts:490	d	3fc7de163114	scoreFlows(dir: string): number; Scores the split-implementation pairs on flows, labelled and stub, against the fixed ba
+dispatch.command-line.retrieval-cli	main	retrieval.ts:530	f	6ce192818d90	Parses flags and runs embed smoke, arm scoring with layer pick, or find scoring
 load.config.vocabulary	loadVocabulary	schema.ts:109	F	b9d92922f8eb	Reads the label vocabulary JSON
-build.set.vocabulary-terms	termSets	schema.ts:114	F	dceb6423dd92	Builds verb and object sets from base lists plus accepted terms up to a version
-parse.string.label	parseLabel	schema.ts:130	F	e09ff1a848fa	Splits verb.object.variant into parts, checking kebab case and optional plus marks; null if bad
-format.string.record-contract	schemaSummary	schema.ts:143	F	5fd38c62b7e8	Returns the record contract text with field caps and kinds for prompts
-build.fixture.candidate	candidate	shards.spec.ts:5	F	09c30263a421	Builds a candidate with members of given line counts and optional exemption
--	lines	shards.spec.ts:35	s	63a0fb9c7b3d	lines(ids: string[])
--	memberLines	shards.ts:16	s	94bd55d73813	memberLines(c: Candidate)
-group.record.next-fit-shards	pack	shards.ts:19	F	02121da3e9d6	Next-fit packs items under count and line caps; an oversized item stands alone
-build.record.append-shards	appendShards	shards.ts:49	F	616af2808e5b	Packs unsharded live candidates into new shards continuing ids and stream round-robin
-build.record.shards	buildShards	shards.ts:79	F	dd87ee627acf	Packs live candidates by size desc into shards, dead and library ones apart
--	light	shards.ts:83	s	ce3022986d7b	light(c: Candidate)
-save.record.append-shards	append	shards.ts:100	F	d544b336b464	Appends shards for new candidates, refusing when existing shard candidates are gone
-write.file.shards	main	shards.ts:115	F	08812763a443	Builds and writes shards, refusing a rewrite once verdict files exist
--	loadScope	signals.ts:25	s	72c26ea78742	loadScope(): Scope
--	byLines	signals.ts:32	s	c076b41a123b	byLines(a: SignalRecord, b: SignalRecord)
-filter.record.in-scope-members	scoped	signals.ts:35	F	8a482cff3a9f	Keeps in-scope signal members tagged with their class; null when fewer than the minimum remain
-build.record.pair-signal	pairRecord	signals.ts:48	F	6d4f42288bde	Builds a two-member signal record with score when both sides stay in scope
-convert.json.jscpd-signals	jscpdRecords	signals.ts:68	F	00280e8cf2af	Turns jscpd report duplicates into scoped pair signal records with token scores
--	side	signals.ts:76	s	b650d9d72060	side(s: JscpdSide)
-parse.line.dupl-signals	duplRecords	signals.ts:92	F	49807aab2768	Parses dupl output lines into scoped pair signal records scored by span length
--	toolBin	signals.ts:105	s	133ddbc5fd92	toolBin(tree: string, name: string): string
-spawn.process.jscpd-signals	jscpdSignals	signals.ts:110	F	2a3105402b9c	Runs jscpd per prod and test class in temp dirs and collects scoped signal records
-spawn.process.dupl-signals	duplSignals	signals.ts:149	F	2b7b2cc56e74	Runs dupl via go tool per class over Go files and parses its output into signals
--	modfileFlag	signals.ts:173	d	736285b1ae09	modfileFlag(tree: string): string[]; A base worktree predates the `tool` lines of go.mod; borrow this checkout's.
-convert.record.codegraph-signals	codegraphRecords	signals.ts:184	F	2599a25faada	Turns code-graph duplicate groups into scoped signal records numbered per kind
-spawn.process.codegraph-duplicates	codegraphSignals	signals.ts:215	F	6074d74b6864	Runs the code-graph duplicates script and converts its groups into signals
-build.record.family-signals	familySignals	signals.ts:236	F	09917cbbf932	Matches library families across scoped source files and emits one signal per family
-parse.json.knip-issues	knipMembers	signals.ts:274	G	1c813e405f23	Flattens a knip report's unused files, exports and types into members keyed by file or symbol
--	knipRun	signals.ts:285	s	6935a23efe9a	knipRun(tree: string, args: string[]): Promise<{ issues: KnipIssue[] }>
-spawn.process.knip-signals	knipSignals	signals.ts:292	F	82d75020d0d5	Runs knip in production and full modes and turns unused items into scoped dead signals
-parse.json.deadcode-funcs	deadcodeFuncs	signals.ts:316	G	84ea5e7714b3	Maps non-generated deadcode functions by file and line to name and position
--	deadcodeRun	signals.ts:333	s	ff10ba3025f6	deadcodeRun(tree: string, test: boolean)
-build.record.deadcode-signals	deadcodeSignals	signals.ts:341	F	1b2f15efc718	Builds dead signals for funcs dead in prod and with tests, skipping darwin-only dirs
-convert.record.uiaudit-signals	uiauditRecords	signals.ts:379	F	3bfe1c37347b	Turns UI audit channel clusters into scoped signal records
--	uiauditSignals	signals.ts:401	s	0fdc9dd53639	uiauditSignals(tree: string, scope: Scope): Promise<SignalRecord[]>
-write.file.signal-jsonl	write	signals.ts:408	F	3c1860f62229	Writes a source's signal records as JSONL and logs the count
-dispatch.command-line.signals-cli	main	signals.ts:418	F	136b3dc32fa4	Parses flags, builds file scope and runs each wanted signal source, writing results
--	want	signals.ts:434	s	87396696451e	want(s: Source)
--	mainCheckoutDb	skeleton.ts:43	s	e7ba6ff22372	mainCheckoutDb(): string | undefined
-open.connection.code-index-db	openIndex	skeleton.ts:51	F	ccd9e1949863	Opens the code-graph SQLite read-only, strict path or falling back to the main checkout
-validate.file.index-coverage	indexProblems	skeleton.ts:67	F	cd2e31f53c9a	Lists slice files in indexed languages missing from the index and indexed files in no slice
--	lastNonBlank	skeleton.ts:90	s	f913539dccfb	lastNonBlank(lines: readonly string[], from: number, to: number): number
-parse.file.shell-functions	shellUnits	skeleton.ts:96	G	9c55bc48326f	Finds shell function definitions and their closing brace lines as units
-parse.yaml.ci-jobs	ciJobUnits	skeleton.ts:113	G	2168573890ae	Splits a workflow file's jobs block into one unit per job key
--	fileUnit	skeleton.ts:136	s	cca6e712cbee	fileUnit(file: string, lines: readonly string[], kind: SkeletonKind): SkeletonUnit
-parse.file.regex-units	regexUnits	skeleton.ts:141	F	1a4c15389c5e	Returns CI job, shell or whole-file units for files the code index does not cover

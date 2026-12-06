@@ -1,0 +1,18 @@
+# dir packages/workbench/src/automations
+-	AutomationsNewTab	AutomationsNewTab.vue:1	c	9ca89eb42acc	-	module.ts#useNewTerminal module.ts#defaultCwd module.ts#open module.ts#openTerminalTab
+-	AutomationsPanel	AutomationsPanel.vue:1	c	10a1ea481e24	-	reorderGroups RunFileDialog.vue#RunFileDialog ScriptBrokenRow.vue#ScriptBrokenRow ScriptGroupHeader.vue#ScriptGroupHeader ScriptRow.vue#ScriptRow scriptActions.ts#useRemoveScript matches newScriptRequest.ts#take
+-	createScript	AutomationsPanel.vue:190	c	87e950050a1b	-	openGroup scriptActions.ts#runFileName
+-	moveToNewCollection	AutomationsPanel.vue:143	c	65d9c1324f45	-	freeCollectionName openGroup
+-	onContextMenu	AutomationsPanel.vue:380	c	6cead9d807ce	-	navItemOf openMenu panelMenus.ts#scriptMenu panelMenus.ts#runNow panelMenus.ts#editTarget panelMenus.ts#editFile panelMenus.ts#collections panelMenus.ts#moveTo
+-	onGroupMenu	AutomationsPanel.vue:365	c	75b3b97dec21	-	openMenu panelMenus.ts#groupMenu createScript confirmDeleteCollection panelMenus.ts#newScriptItems panelMenus.ts#rename panelMenus.ts#remove~2 openGroup
+-	openItem	AutomationsPanel.vue:260	c	200cc91637c9	-	toggleGroup scriptById editFile scriptActions.ts#runFileName
+-	AutomationsStart	AutomationsStart.vue:1	c	2341c4b76a06	-	module.ts#useNewTerminal module.ts#defaultCwd module.ts#open module.ts#openTerminalTab
+-	RunFileDialog	RunFileDialog.vue:1	c	3e28f09af530	-	RunSecretsSection.vue#RunSecretsSection runFileQueries.ts#useRunFile runFileQueries.ts#useSaveRunFile runFileQueries.ts#useRunForm flushSecrets runFileQueries.ts#runFileKey module.ts#readFile module.ts#saveFile
+-	ScriptRow	ScriptRow.vue:1	c	b15c0714651d	-	problemText firstLine
+-	useRerun	runScript.ts:63	c	84df8128538c	-	useRunScript scriptTabs.ts#focusLive scriptTabs.ts#sameKey module.ts#openTerminalTab scriptTabs.ts#replaceTarget
+-	isLive~2	scriptTabs.ts:101	c	816ae6355949	-	live pickKeyTab isLiveTab tabKey sameKey
+-	placeRunTab	scriptTabs.ts:75	c	2f0b0026d0f7	-	pickKeyTab tabKey sameKey
+-	useScriptTabs	scriptTabs.ts:96	c	af85234fa9ec	-	isLive~2 live pickKeyTab module.ts#showAutomations placeRunTab module.ts#openRunTab isLiveTab tabKey
+-	refsIn	scriptVars.ts:88	c	94ab7a3e54b3	-	paramBy isBuiltin paramEnvName builtinEnvName
+-	scriptCandidates	scriptVars.ts:34	c	88d9ec7f0ceb	-	paramDetail paramEnvName builtinEnvName
+-	usesParts	scriptVars.ts:181	c	01337dfff712	-	envVarsUsed promptVarsUsed usesValue

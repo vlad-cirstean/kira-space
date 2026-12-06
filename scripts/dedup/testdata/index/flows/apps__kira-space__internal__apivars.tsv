@@ -1,0 +1,14 @@
+# dir apps/kira-space/internal/apivars
+-	Names	resolve.go:245	c	10976cdb0905	-	ParseReference transforms.go#IsTransformName
+-	ResolveRequest	resolve.go:415	c	696fb8de40cf	-	referencedFields NewResolver unresolvedNames Any URLText vars.go#Snapshot text load
+-	Resolve	resolve.go:87	c	c44feb59225d	-	resolveWithSanitizer ParseReference resolveOneSpan transforms.go#IsTransformName IsDynamicReference resolvePlainOrUnknown
+-	Text	resolve.go:353	c	3b152bdc3f73	-	text load resolveWithSanitizer ParseReference resolveOneSpan
+-	URLText	resolve.go:359	c	3c5eabb94c2f	-	text load resolveWithSanitizer ParseReference resolveOneSpan
+-	nestedDeferredSecretRefs	resolve.go:214	c	fbf94e8a0789	-	resolveWithSanitizer ParseReference resolveOneSpan transforms.go#IsTransformName IsDynamicReference resolvePlainOrUnknown
+-	resolveOneSpan	resolve.go:148	c	6d23a97e1fde	-	IsDynamicReference resolvePlainOrUnknown transforms.go#ApplyPipeline nestedDeferredSecretRefs transforms.go#applyTransform resolveWithSanitizer
+-	resolvePlainOrUnknown	resolve.go:178	c	87df09000392	-	transforms.go#ApplyPipeline nestedDeferredSecretRefs transforms.go#applyTransform resolveWithSanitizer transforms.go#forgivingBase64Decode ParseReference resolveOneSpan
+-	resolveWithSanitizer	resolve.go:102	c	0c31fc0accba	-	ParseReference resolveOneSpan transforms.go#IsTransformName IsDynamicReference resolvePlainOrUnknown transforms.go#ApplyPipeline nestedDeferredSecretRefs
+-	text	resolve.go:387	c	78068c81736e	-	load resolveWithSanitizer ParseReference resolveOneSpan transforms.go#IsTransformName IsDynamicReference resolvePlainOrUnknown
+-	TestResolveRequestReturnsExactlyTheSecretsItSubstituted	resolve_test.go:114	c	29cf20c92606	-	newResolveService findUsed
+-	Reveal	reveal.go:31	c	c15fcf3206fa	-	revealVariable reveal vars.go#Reveal
+-	ApplyPipeline	transforms.go:96	c	dc1ed74fe738	-	applyTransform forgivingBase64Decode

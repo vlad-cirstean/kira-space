@@ -1,0 +1,9 @@
+# dir packages/workbench/src/automations/runs
+-	RunLog	RunLog.vue:1	c	7f7339f10678	-	runsQueries.ts#useRunLog runsQueries.ts#key~2 runsQueries.ts#appendChunks
+-	RunOutcomeBlock	RunOutcomeBlock.vue:1	c	4e0d78e440fd	-	copyForAgent runsQueries.ts#useResumeScriptRun runText.ts#runReportText
+-	ScriptRunView	ScriptRunView.vue:1	c	d8743b20f14d	-	RunLog.vue#RunLog RunOutcomeBlock.vue#RunOutcomeBlock continueInTerminal runsQueries.ts#useScriptRun runsQueries.ts#useSeenRuns runsQueries.ts#useRunLog RunOutcomeBlock.vue#copyForAgent runsQueries.ts#useResumeScriptRun
+-	automationOp	runOps.ts:37	c	ae421c2d97fe	-	runStartedAt runText.ts#runElapsedMs
+-	useScriptRuns	runsQueries.ts:43	c	850e047f1e26	-	useRunsFeed runStates.ts#mirrorRuns upsert
+-	menuFor~2	useAutomationOps.ts:139	c	230190144b98	-	canCancel~2 cancel~2 runText.ts#runReportText canOpen openRun canStopRun terminalTabOpen
+-	openRun	useAutomationOps.ts:125	c	c89f7ef3da77	-	canOpen terminalTabOpen
+-	useAutomationOps	useAutomationOps.ts:98	c	7e462c770b53	-	useStopAutomationRun runsQueries.ts#useResumeScriptRun runOps.ts#automationOp extraText mergeNewestFirst runningNote~2 statusNote~2 detailLines~2

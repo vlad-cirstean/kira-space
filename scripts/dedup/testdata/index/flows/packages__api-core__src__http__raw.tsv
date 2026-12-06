@@ -1,0 +1,3 @@
+# dir packages/api-core/src/http/raw
+-	generateRawRequest	generate.ts:52	c	570a05c45eda	-	isRawEmittedHeader hasUserContentType bodyTextFor
+-	parseRawRequest	parse.ts:75	c	be72689108fa	-	splitLines resolveTarget codeLanguageForContentType

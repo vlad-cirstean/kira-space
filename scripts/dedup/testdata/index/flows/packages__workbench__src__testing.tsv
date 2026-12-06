@@ -1,0 +1,2 @@
+# dir packages/workbench/src/testing
+-	acquireBuildLock	e2eReal.ts:46	c	48f3bf354638	-	isLockStale processIsDead

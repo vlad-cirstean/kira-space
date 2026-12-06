@@ -1,0 +1,12 @@
+# dir apps/kira-space/frontend/src/repo
+-	GitPanel	GitPanel.vue:1	c	dffa4ad9243b	-	RepoList.vue#RepoList RepoReviewView.vue#RepoReviewView RepoWorktreeRow.vue#RepoWorktreeRow RepoList.vue#wtKey RepoList.vue#isActive RepoList.vue#activateRow RepoList.vue#menuFor RepoList.vue#startRepoRename
+-	RepoConfigForm	RepoConfigForm.vue:1	c	d7592b53a31b	-	addEnv chooseBasePath RepoEnvRow.vue#RepoEnvRow RepoScriptField.vue#RepoScriptField RepoServiceRow.vue#RepoServiceRow worktree parseTargets onTargets
+-	RepoEnvRow	RepoEnvRow.vue:1	c	eaaf1ceafa34	-	RepoScriptField.vue#RepoScriptField RunScriptRefPicker.vue#RunScriptRefPicker RunScriptRefPicker.vue#removeBad RunScriptRefPicker.vue#pick
+-	RepoFilePane	RepoFilePane.vue:1	c	f27b37c72870	-	RepoConfigForm.vue#RepoConfigForm onCopyShared RepoConfigForm.vue#addEnv RepoConfigForm.vue#chooseBasePath RepoEnvRow.vue#RepoEnvRow RepoScriptField.vue#RepoScriptField RepoServiceRow.vue#RepoServiceRow RepoConfigForm.vue#worktree
+-	RepoList	RepoList.vue:1	c	e13bdaa3c373	-	RepoWorktreeRow.vue#RepoWorktreeRow wtKey isActive activateRow menuFor startRepoRename rowRecord onRenameWorktreeRecord
+-	menuFor	RepoList.vue:317	c	5785239aa74f	-	repoMenuItems worktreeMenuItems onRowClick onHideRepo recordMenuItems startRepoRename closeRepo onRemoveRepo
+-	onRowContextMenu	RepoList.vue:324	c	f22295b8c7cc	-	menuFor repoMenuItems worktreeMenuItems onRowClick onHideRepo recordMenuItems startRepoRename closeRepo
+-	repoMenuItems	RepoList.vue:172	c	8c45e1b397c5	-	onRowClick onHideRepo recordMenuItems startRepoRename closeRepo onRemoveRepo
+-	worktreeMenuItems	RepoList.vue:256	c	4f5b61928d63	-	recordMenuItems onRenameWorktreeRecord closeRepo onRemoveRepo
+-	RepoScriptField	RepoScriptField.vue:1	c	04954d200b23	-	RunScriptRefPicker.vue#RunScriptRefPicker RunScriptRefPicker.vue#removeBad RunScriptRefPicker.vue#pick RunScriptRefPicker.vue#setParams
+-	RepoServiceRow	RepoServiceRow.vue:1	c	17c4d88cfb7c	-	RunScriptRefPicker.vue#RunScriptRefPicker RunScriptRefPicker.vue#removeBad RunScriptRefPicker.vue#pick RunScriptRefPicker.vue#setParams

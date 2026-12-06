@@ -1,0 +1,15 @@
+# dir apps/kira-space/frontend/src/studio/views/shared
+-	DateTimePicker	DateTimePicker.vue:1	c	ebfb19a73380	-	cycleMode pageNext pagePrev pickNow partsOf buildDate clamp pickDay
+-	FilterHistoryMenu	FilterHistoryMenu.vue:1	c	f2e023ed5e0e	-	applyEntry remove saveCurrent togglePin SavedListMenu.vue#SavedListMenu invalidate summarize rename
+-	ResponseFindBar	ResponseFindBar.vue:1	c	3a348b0fe345	-	close goNext goPrev scrollToCurrent
+-	SavedListMenu	SavedListMenu.vue:1	c	286d78bbdefb	-	onRowKeydown isPinned
+-	parseDelimited	clipboardFormats.ts:133	c	cf352a12f8a5	-	parseDelimitedText parseCsv
+-	rowsToCsv	clipboardFormats.ts:83	c	1cec4eefb3ed	-	csvField neutralizeFormulaPrefix
+-	rowsToInsert	clipboardFormats.ts:103	c	a40ec336d224	-	binaryLiteral sqlIdent.ts#quoteLiteral sqlIdent.ts#backslashEscapesFor
+-	mongoFilterCandidates	mongoFieldSample.ts:31	c	a967202e6c75	-	fieldCompletions fieldInsertion
+-	mongoSortCandidates	mongoFieldSample.ts:49	c	4fdf167d164d	-	fieldCompletions fieldInsertion
+-	lexOptionsFor	sqlIdent.ts:75	c	553266ffb9b8	-	backslashEscapesFor dollarQuotingFor hashCommentsFor nestedBlockCommentsFor bracketIdentifiersFor postgresEscapeStringsFor
+-	typeDescription	typeGlossary.ts:250	c	e207939d358d	-	unwrapClickHouseWrappers normalize
+-	useConnectionGate	useConnectionGate.ts:22	c	e4aa3a5d52e1	-	tabNeedsReconnect onReconnectAndLoad
+-	useEditBuffer	useEditBuffer.ts:36	c	c6a2fab7bf03	-	applyBeautify~2 reset~2 reseed~2 writeDoc~2
+-	createRuntimeStore	viewOp.ts:37	c	b81ce1c0284f	-	setActionError setSearchOpen toggleSearchOpen

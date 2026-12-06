@@ -1,0 +1,19 @@
+# dir apps/kira-space/frontend/src/repo/git
+-	callBound	boundGit.ts:123	c	552d15547702	-	closeOut onAbort gitWindowReady finish fail stop cancel
+-	closeOut	boundGit.ts:156	c	4a9de2007798	-	stop finish cancel onAbort
+-	fail	boundGit.ts:150	c	149ce785aead	-	finish closeOut onAbort stop
+-	onAbort	boundGit.ts:157	c	4a9de2007798	-	stop finish cancel closeOut
+-	gitCall	gitCall.ts:15	c	c3b34623e520	-	boundGit.ts#callBound reviewRepaint.ts#afterReviewWrite boundGit.ts#closeOut boundGit.ts#onAbort boundGit.ts#gitWindowReady boundGit.ts#finish boundGit.ts#fail boundGit.ts#stop
+-	streamGraph	graphStream.ts:36	c	d076b4ae3d2d	-	boundGit.ts#gitWindowReady dial
+-	createHostHandlers	hostHandlers.ts:147	c	a7c926ab34ff	-	codeRepoIdFor findChangeInDetail reviewSession.ts#pinnedGraphTabId stashPendingBlameReveal reviewSession.ts#saveReviewSession reviewSession.ts#loadReviewSession
+-	holdGitRepo	repoHolds.ts:80	c	cc5765efa629	-	enqueue boundGit.ts#callBound boundGit.ts#closeOut boundGit.ts#onAbort boundGit.ts#gitWindowReady boundGit.ts#finish boundGit.ts#fail boundGit.ts#stop
+-	createNativeGitTransport	transport.ts:73	c	f97c19eaff48	-	createLocalEmitter reviewRepaint.ts#registerCommentsRefresh hostHandlers.ts#createHostHandlers hostHandlers.ts#codeRepoIdFor hostHandlers.ts#findChangeInDetail reviewSession.ts#pinnedGraphTabId hostHandlers.ts#stashPendingBlameReveal reviewSession.ts#saveReviewSession
+-	disposeGitTransport	transport.ts:315	c	c67a45c4b617	-	hostHandlers.ts#clearPendingTargets evictSharedClient
+-	dispose~2	transport.ts:219	c	7f5a710d3aeb	-	dispose releaseHolds unregisterRefresh
+-	gitTransportFor	transport.ts:302	c	c9bcfae3980f	-	createNativeGitTransport leaseOf createLocalEmitter reviewRepaint.ts#registerCommentsRefresh hostHandlers.ts#createHostHandlers hostHandlers.ts#codeRepoIdFor hostHandlers.ts#findChangeInDetail reviewSession.ts#pinnedGraphTabId
+-	on~2	transport.ts:208	c	2ee994809dd9	-	on boundGit.ts#onGitEvent
+-	request	transport.ts:133	c	c720e0b31d1f	-	openHold ensureOpen send boundGit.ts#callBound boundGit.ts#closeOut boundGit.ts#onAbort boundGit.ts#gitWindowReady boundGit.ts#finish
+-	request~2	transport.ts:191	c	c3fb13c279f8	-	request reviewRepaint.ts#afterReviewWrite openHold ensureOpen send boundGit.ts#callBound
+-	send	transport.ts:84	c	fe784f977761	-	boundGit.ts#callBound boundGit.ts#closeOut boundGit.ts#onAbort boundGit.ts#gitWindowReady boundGit.ts#finish boundGit.ts#fail boundGit.ts#stop
+-	stream~2	transport.ts:211	c	952e1910f793	-	stream ensureOpen graphStream.ts#streamGraph openHold boundGit.ts#gitWindowReady graphStream.ts#dial
+-	stream~3	transport.ts:275	c	1b1963e61ac0	-	linkAbort onAbort

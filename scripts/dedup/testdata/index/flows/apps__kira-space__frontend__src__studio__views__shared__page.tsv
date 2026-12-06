@@ -1,0 +1,11 @@
+# dir apps/kira-space/frontend/src/studio/views/shared/page
+-	SearchToolbar	SearchToolbar.vue:1	c	03ff0b991564	-	close goNext goPrev onQuery toggleFilter searchFilter.ts#isSearchFiltering findField startSearch
+-	findField	SearchToolbar.vue:57	c	c43d71c42e41	-	searchFilter.ts#findInput searchFilter.ts#setFindInput
+-	initialWidthsByIndex	columns.ts:168	c	c2609fd6b1b2	-	measuredWidths getMeasureCtx
+-	initialWidths	columns.ts:155	c	06b508b305d5	-	measuredWidths getMeasureCtx
+-	createPageNavigation	navigation.ts:45	c	3ab5c791b64b	-	goFirst~2 goLast~2 goNext~2 goPrev~2 goToPage~2 resetTokens~2 stop~2 runtime
+-	runChunkedScan	scan.ts:91	c	42ef8d8af830	-	compilePattern appendCapped runMainPass step
+-	runMainPass	scan.ts:115	c	35586856d796	-	step appendCapped
+-	runPageScan	scan.ts:174	c	c5dde0b74ff8	-	emptyScan runChunkedScan visibleRows.ts#visibleRowsOf compilePattern appendCapped runMainPass step
+-	createPageSearch	search.ts:76	c	c01b05d1a383	-	createSearchState clearSearchState~2 matchedRows~2
+-	createSinglePageSearch	search.ts:105	c	d05dc071f58a	-	createPageSearch store.ts#getPage createSearchState clearSearchState~2 matchedRows~2

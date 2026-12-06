@@ -1,0 +1,2 @@
+# dir apps/kira-space/frontend/src/ade/v2/services
+-	AdeServicesGateDialog	AdeServicesGateDialog.vue:1	c	f22ac45c6d40	-	requiredServices.ts#useRequiredServices requiredServices.ts#needsStart repoLabel branchLabel requiredServices.ts#refresh requiredServices.ts#options requiredServices.ts#requiredServicesKey

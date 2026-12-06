@@ -1,0 +1,22 @@
+# dir apps/kira-space/internal/queryplan
+-	chBuildNode	clickhouse.go:85	c	bf57ba9f0bb8	-	chIndexMetrics chMergeTreeIssues intOrPlaceholder
+-	parseClickhousePlan	clickhouse.go:158	c	ca8c53610a1b	-	chBuildNode issues.go#pushWideScanIssueTo finalizeChNode mustMarshalEstimateRows chIndexMetrics chMergeTreeIssues issues.go#commaFormat issues.go#rowNoun
+-	pushWideScanIssue	issues.go:45	c	f1c20c684804	-	pushWideScanIssueTo commaFormat rowNoun
+-	mariadbEntriesToNodes	mariadb.go:130	c	d28806e7ea79	-	mariadbEntryNode mariadbTableNode mysql.go#mysqlWrap issues.go#tableLabel mariadbTableMetrics issues.go#pushIndexIssues
+-	mariadbEntryNode	mariadb.go:92	c	4ca2bb55d38e	-	mariadbTableNode mariadbEntriesToNodes mysql.go#mysqlWrap issues.go#tableLabel mariadbTableMetrics issues.go#pushIndexIssues metrics.go#collectMetrics
+-	mariadbTableMetrics	mariadb.go:49	c	48ea4f54fa12	-	metrics.go#collectMetrics metrics.go#formatMetricValue issues.go#sortMetricsByLabel metrics.go#formatMetricScalar
+-	mariadbTableNode	mariadb.go:53	c	ef08858a3f52	-	issues.go#tableLabel mariadbTableMetrics issues.go#pushIndexIssues metrics.go#collectMetrics metrics.go#formatMetricValue issues.go#sortMetricsByLabel
+-	parseMariadbPlan	mariadb.go:140	c	441c6153f3e8	-	mariadbEntriesToNodes mariadbEntryNode mariadbTableNode mysql.go#mysqlWrap
+-	collectMetrics	metrics.go:89	c	63b2e59e3f4d	-	formatMetricValue issues.go#sortMetricsByLabel formatMetricScalar formatJSNumber
+-	formatMetricValue	metrics.go:20	c	80090469fbd3	-	formatMetricScalar formatJSNumber
+-	mysqlBlockNodes	mysql.go:147	c	c7cdc4fa35ce	-	mysqlWrap mysqlTableNode parse.go#parseFloatCell issues.go#tableLabel mysqlTableMetrics issues.go#pushIndexIssues metrics.go#formatMetricValue issues.go#sortMetricsByLabel
+-	mysqlTableMetrics	mysql.go:55	c	ec4f762a151c	-	metrics.go#formatMetricValue issues.go#sortMetricsByLabel metrics.go#formatMetricScalar metrics.go#formatJSNumber
+-	mysqlTableNode	mysql.go:72	c	c7cdc4fa35ce	-	parse.go#parseFloatCell issues.go#tableLabel mysqlTableMetrics issues.go#pushIndexIssues mysqlBlockNodes metrics.go#formatMetricValue issues.go#sortMetricsByLabel mysqlWrap
+-	mysqlV2Node	mysql.go:204	c	1e7e54329e81	-	metrics.go#formatMetricValue issues.go#sortMetricsByLabel metrics.go#formatMetricScalar metrics.go#formatJSNumber
+-	parseMysqlPlan	mysql.go:307	c	fa4c023c3cfa	-	parseMysqlV2 mysqlBlockNodes parse.go#parseFloatCell mysqlV2Node mysqlV2TopCost mysqlWrap mysqlTableNode metrics.go#formatMetricValue
+-	parseMysqlV2	mysql.go:285	c	61e9a8a96cd2	-	mysqlV2Node mysqlV2TopCost metrics.go#formatMetricValue issues.go#sortMetricsByLabel metrics.go#formatMetricScalar
+-	FromPages	parse.go:53	c	66a502676ffc	-	firstCellTruncated cellText postgres.go#parsePostgresPlan mysql.go#parseMysqlPlan mariadb.go#parseMariadbPlan columnIndex parseIntCell sqlite.go#parseSqlitePlan
+-	TestFixtures	parse_test.go:132	c	293feae55e75	-	fixtureCases loadInput buildTruncatedPage loadExpectedRaw buildPages normalizePlan normalizeNode
+-	parsePostgresPlan	postgres.go:136	c	4618c4ed83ee	-	pgBuildNode metrics.go#collectMetrics issues.go#commaFormat issues.go#rowNoun metrics.go#formatMetricValue issues.go#sortMetricsByLabel
+-	pgBuildNode	postgres.go:37	c	3c1c7c1bff73	-	metrics.go#collectMetrics issues.go#commaFormat issues.go#rowNoun metrics.go#formatMetricValue issues.go#sortMetricsByLabel metrics.go#formatMetricScalar
+-	parseSqlitePlan	sqlite.go:61	c	ec9dff8783a3	-	sqliteNodeForRow finalizeSqliteNode

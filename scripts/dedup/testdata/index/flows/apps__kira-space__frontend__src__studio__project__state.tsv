@@ -1,0 +1,9 @@
+# dir apps/kira-space/frontend/src/studio/project/state
+-	buildGroupRow	tree.ts:478	c	61168f159ab6	-	groupPath buildNodeRow buildRows
+-	buildNodeRow	tree.ts:417	c	61168f159ab6	-	buildRows buildGroupRow groupPath
+-	connectionRow	tree.ts:557	c	fb616b81a8e8	-	buildRows buildNodeRow buildGroupRow groupPath
+-	initTreeSync	tree.ts:384	c	3e56e29f4712	-	refreshExpanded visibilityGenerationFor knownConnectionIds dropConnectionState loadChildren addFromKey nextLoadToken isLatestLoadToken
+-	refreshAllConnections	tree.ts:331	c	967a523228fd	-	refreshConnection refreshExpanded loadChildren
+-	refreshConnection	tree.ts:267	c	4c914f8cb61a	-	refreshExpanded loadChildren nextLoadToken isLatestLoadToken
+-	refresh	tree.ts:256	c	0ceef5ae7b1c	-	loadChildren nextLoadToken isLatestLoadToken
+-	revealPath	tree.ts:303	c	e733a227abe6	-	expand collapseSignalFor loadVisibility reportError loadChildren visibilityGenerationFor nextLoadToken isLatestLoadToken

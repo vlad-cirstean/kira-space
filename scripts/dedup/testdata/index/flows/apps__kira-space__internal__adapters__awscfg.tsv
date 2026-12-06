@@ -1,0 +1,2 @@
+# dir apps/kira-space/internal/adapters/awscfg
+-	Resolve	config.go:24	c	1cd6643237b3	-	mapConfigError errors.go#MapError

@@ -1,0 +1,2 @@
+# dir apps/kira-space/internal/mcpauth
+-	EnsureHeaderHelperScript	helperscript.go:24	c	61ec89818f2f	-	HeaderHelperScriptPath token.go#writeFile

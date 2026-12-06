@@ -1,0 +1,22 @@
+# dir apps/kira-space/internal/githost/azure
+-	callJSON	client.go:75	c	cb6d84608fe4	-	call discovery.go#runWithin
+-	Defaults	discovery.go:196	c	5084f215e339	-	az loadDefaults probeAz parseDefaults parseVersion remote.go#normalizeOrgURL
+-	Status	discovery.go:61	c	8630f18c6d0f	-	probe az loadDefaults account probeAz parseDefaults
+-	az	discovery.go:105	c	71809c3fe24c	-	probeAz parseVersion
+-	loadDefaults	discovery.go:156	c	e580116b0393	-	parseDefaults remote.go#normalizeOrgURL
+-	probe	discovery.go:78	c	8215411b82ae	-	az loadDefaults account probeAz parseDefaults parseVersion remote.go#normalizeOrgURL
+-	classify	errors.go:69	c	e687f7cc891e	-	Error containsAny signInReason gone
+-	ChangeRequestHead	links.go:147	c	ee787077cfda	-	client.go#head client.go#prShow
+-	ParseBranchLink	links.go:128	c	d147d0655cc9	-	parseWeb pullRequestNumber workItemNumber positive
+-	ParseLink	links.go:112	c	273bfb6963f7	-	parseWeb pullRequestNumber workItemNumber positive
+-	mapPR	map.go:119	c	d67a6c81c7f1	-	trimRef parseTime reviewDecision
+-	ForBranch	provider.go:79	c	56180e26fa98	-	client.go#forBranch client.go#prList
+-	ForCommit	provider.go:75	c	142ea1c5dd69	-	client.go#forCommit client.go#invoke
+-	Open	provider.go:83	c	c197b62ce287	-	client.go#open client.go#openPRs client.go#prList
+-	ParseRemote	provider.go:58	c	d739e94b3758	-	remote.go#ParseRemote remote.go#hasControl remote.go#parseHTTPS remote.go#parseSSHURL remote.go#parseSCP remote.go#repoOf remote.go#sshHost remote.go#sshV3Path
+-	parseSCP	remote.go:121	c	9158afe5baeb	-	sshHost sshV3Path repoOf
+-	parseSSHURL	remote.go:148	c	f6624d2958cd	-	sshHost sshV3Path repoOf
+-	CommentOnLines	review.go:47	c	65b504d4aa25	-	newThread postThread client.go#invoke
+-	Comment	review.go:25	c	74feae51144c	-	newThread postThread client.go#invoke
+-	SubmitReview	review.go:62	c	969d513b7a1c	-	Comment client.go#call newThread postThread discovery.go#runWithin client.go#invoke
+-	Checks	sync.go:63	c	b48a3e178fbc	-	client.go#checks client.go#openPRs client.go#policies map.go#checksState client.go#prShow client.go#prList

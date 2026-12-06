@@ -1,0 +1,3 @@
+# dir internal/sqlb
+-	ReindexSortOrder	sortorder.go:63	c	502af21d9e29	-	readKeys write
+-	ReorderSortOrder	sortorder.go:76	c	e23a0c39e566	-	readKeys write

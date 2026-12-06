@@ -1,0 +1,20 @@
+# dir apps/kira-space/internal/grpcclient
+-	ServerStream	call.go:194	c	7abb97343e74	-	descriptors.go#resolveMethod openStream recvLoop descriptors.go#splitFullMethod target.go#withMetadata unmarshalRequestJSON grpcPath terminalOutcome
+-	Unary	call.go:115	c	4780e5b45409	-	descriptors.go#resolveMethod callDeadlineExpired errors.go#Timeout target.go#withMetadata unmarshalRequestJSON grpcPath terminalOutcome target.go#mdToPairs
+-	openStream	call.go:216	c	5103a6660e97	-	target.go#withMetadata unmarshalRequestJSON grpcPath terminalOutcome target.go#printableASCII sanitizeUnmarshalError errors.go#Cancelled
+-	recvLoop	call.go:260	c	c0be69cdc783	-	target.go#mdToPairs terminalOutcome marshalResponseJSON errors.go#Cancelled compactJSON
+-	TestUnmarshalRequestJSON_SyntaxErrorDropsTheOffendingToken	call_test.go:262	c	7771608292ca	-	testserver_test.go#compileService dynamicMsg
+-	Describe	descriptors.go:276	c	479611806c66	-	projectSchema projectService requestTemplate
+-	resolveSource	descriptors.go:214	c	91f77afbb7f3	-	reflect.go#resolveReflection errors.go#Cancelled target.go#withMetadata reflect.go#negotiateAndListServices reflect.go#isTransportGlitch reflect.go#reflectionFailure reflect.go#fetch reflect.go#absorb
+-	TestResolveSource_ConcurrentCallsCollapseIntoOneReflectionResolution	descriptors_invalidation_test.go:47	c	ecf68ad59d66	-	testserver_test.go#compileService testserver_test.go#registerEcho testserver_test.go#registerGlobalForReflection testserver_test.go#waitEchoServerReady testserver_test.go#probeReflection testserver_test.go#probeReady
+-	TestDescribe_Reflection_RecursiveFallback	descriptors_test.go:107	c	9940d66c6c14	-	compiledRangeFiles startStubReflectionServer testserver_test.go#waitEchoServerReady testserver_test.go#probeReflection testserver_test.go#probeReady
+-	startStubReflectionServer	descriptors_test.go:249	c	db2b6bb59c3e	-	testserver_test.go#waitEchoServerReady testserver_test.go#probeReflection testserver_test.go#probeReady
+-	fetch	reflect.go:77	c	193f17b7b6df	-	fetch~2 fetch~3 fetchWith
+-	link	reflect.go:297	c	748244f9704b	-	fetch absorb fetch~2 fetch~3 fetchWith
+-	listServices	reflect.go:76	c	dfded89704f8	-	listServices~2 listServices~3 listServicesWith filterServiceNames
+-	listServices~2	reflect.go:94	c	c62ce8765a28	-	listServicesWith filterServiceNames
+-	listServices~3	reflect.go:154	c	4771d8295888	-	listServicesWith filterServiceNames
+-	negotiateAndListServices	reflect.go:347	c	269778a4bb5d	-	retryOnTransportGlitch newV1Transport listServices~2 newV1AlphaTransport listServices~3 isTransportGlitch listServicesWith filterServiceNames
+-	resolveReflection	reflect.go:221	c	c30e7534593b	-	target.go#withMetadata negotiateAndListServices isTransportGlitch reflectionFailure fetch absorb link target.go#printableASCII
+-	dialConn	target.go:89	c	ab2c5da5470b	-	NormalizeTarget awaitReady errors.go#Cancelled errors.go#Timeout
+-	startEchoServer	testserver_test.go:152	c	391b171bc2dc	-	compileService registerEcho registerGlobalForReflection waitEchoServerReady probeReflection probeReady

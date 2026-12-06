@@ -1,0 +1,3 @@
+# dir internal/llmprompts/cmd/promptsizes
+-	compareTo	main.go:79	c	b259c419ac56	-	fatal readAllowed fieldsByEntry pct
+-	main	main.go:29	c	8f5991ecd2fc	-	tokens fatal compareTo readAllowed fieldsByEntry pct

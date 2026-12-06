@@ -1,0 +1,34 @@
+# dir scripts/uiaudit
+-	collectFromCode	classes.ts:47	c	7a38e5205a6d	-	literalsUnder push walk literalValue calleeName
+-	collect	classes.ts:90	c	e24661eedc37	-	collectFromCode sfc.ts#walkElements sfc.ts#staticAttr sfc.ts#templateExpressions sfc.ts#parseExpression literalsUnder push walk
+-	nearClusterList	classes.ts:183	c	62d1af232cab	-	cluster.ts#nearClusters cluster.ts#nearPairs cluster.ts#components cluster.ts#jaccard cluster.ts#find
+-	runClasses	classes.ts:239	c	33eaad95a2a4	-	collect exactClusters nearClusterList sharedConstantClusters sharedConstants collectFromCode sfc.ts#walkElements sfc.ts#staticAttr
+-	fileHits	display.ts:195	c	e902fc88e239	-	hitsIn sfc.ts#parseExpression sfc.ts#templateExpressions intlHit methodHit byteMathHit unitHits literalHits
+-	hitsIn	display.ts:168	c	fefe1751c8db	-	intlHit methodHit byteMathHit unitHits literalHits classify numberValue stringValue
+-	literalHits	display.ts:157	c	5f8ce4c49358	-	stringValue isFallbackBranch
+-	methodHit	display.ts:95	c	ea183d964762	-	classify numberValue stringValue
+-	runDisplay	display.ts:204	c	26457a644caf	-	fileHits hitsIn sfc.ts#parseExpression sfc.ts#templateExpressions intlHit methodHit byteMathHit unitHits
+-	loadFiles	files.ts:54	c	9160636be7a0	-	scanDirs walk isScanned modules.ts#moduleOf modules.ts#appSrcModule modules.ts#segment modules.ts#studioModule modules.ts#adeModule
+-	codeHits	libraries.ts:78	c	56d6dc7b8bc4	-	sfc.ts#scriptText callPattern globalPattern moduleStateHits
+-	runLibraries	libraries.ts:166	c	a464c7d7cc97	-	codeHits sfc.ts#parseExpression sfc.ts#templateExpressions templateHits queryStateHits commentFor sfc.ts#scriptText callPattern
+-	templateHits	libraries.ts:117	c	833d88dffbe6	-	sfc.ts#walkElements sfc.ts#staticAttr sfc.ts#go
+-	moduleOf	modules.ts:39	c	6bcb384568ab	-	appSrcModule segment studioModule adeModule
+-	componentApi	nearmiss.ts:78	c	b6fe581421d4	-	declaredShapes literalMembers runtimeNames emitNames memberNames
+-	literalMembers	nearmiss.ts:47	c	d4bc1ca559cd	-	emitNames memberNames
+-	nearMissClusters	nearmiss.ts:125	c	637db1f0275e	-	templates.ts#templateNodes isSharedHome componentApi baseName treeMatch propsOverlap templates.ts#build declaredShapes
+-	runNearMiss	nearmiss.ts:194	c	8f8812ffa038	-	collisionClusters nearMissClusters baseName templates.ts#templateNodes isSharedHome componentApi treeMatch propsOverlap
+-	renderReport	report.ts:63	c	07d8166b4c9c	-	renderChannel moduleSet
+-	cloneClusters	scripts.ts:27	c	555cb239c4eb	-	resolveName files.ts#isScanned modules.ts#moduleOf modules.ts#appSrcModule modules.ts#segment modules.ts#studioModule modules.ts#adeModule
+-	runScripts	scripts.ts:157	c	863f2dc79f6e	-	cloneClusters shapeClusters resolveName files.ts#isScanned modules.ts#moduleOf shapeOf modules.ts#appSrcModule
+-	templateExpressions	sfc.ts:72	c	dd086ae5ac7b	-	visit~2 directives directiveName
+-	elementSignature	templates.ts:32	c	ffa7c1de6d30	-	sfc.ts#staticAttr sfc.ts#directiveName
+-	exactClusters	templates.ts:106	c	7dab6a04c310	-	repeated toSite
+-	nearClustersOf	templates.ts:137	c	369108235201	-	cluster.ts#nearPairs cluster.ts#components toSite cluster.ts#jaccard cluster.ts#find
+-	runTemplates	templates.ts:192	c	6a99b9001d6b	-	cluster.ts#qualifiesSubtree templateNodes exactClusters nearClustersOf build repeated toSite cluster.ts#nearPairs
+-	templateNodes	templates.ts:84	c	731eadd1d5d3	-	build elementSignature cluster.ts#qualifiesSubtree sfc.ts#staticAttr sfc.ts#directiveName
+-	catalogClusters	vocabulary.ts:249	c	a8b94c86392e	-	flatten site
+-	go	vocabulary.ts:119	c	ea70d7a637a6	-	iconAttrs resolveGlyph nearbyKey conceptFromKey wanted keyIn sfc.ts#directives
+-	nearbyKey	vocabulary.ts:107	c	55635f108c4b	-	keyIn sfc.ts#directives
+-	runVocabulary	vocabulary.ts:301	c	a8dddda6724c	-	scriptIconUses templateIconUses catalogClusters iconClusters resolveGlyph conceptFromKey go flatten
+-	scriptIconUses	vocabulary.ts:137	c	d2423f0a92f6	-	resolveGlyph conceptFromKey
+-	templateIconUses	vocabulary.ts:115	c	3ac8fcfdf289	-	go iconAttrs resolveGlyph nearbyKey conceptFromKey wanted keyIn

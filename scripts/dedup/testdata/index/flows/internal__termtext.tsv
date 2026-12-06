@@ -1,0 +1,2 @@
+# dir internal/termtext
+-	SanitizeLine	termtext.go:13	c	f108d0a8762f	-	stripANSI consumeCSI consumeOSC

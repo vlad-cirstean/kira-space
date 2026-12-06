@@ -1,0 +1,57 @@
+# dir apps/kira-space/frontend/src/views/repo
+-	LocalFileView	LocalFileView.vue:1	c	9cd0bc8e45f2	-	useReadonlyFileViewer.ts#useReadonlyFileViewer mountEditor editors.ts#unmountEditor language.ts#monacoLanguageFor useReadonlyFileViewer.ts#onReadingClick useReadonlyFileViewer.ts#setText useReadonlyFileViewer.ts#createEditor useReadonlyFileViewer.ts#onViewChange
+-	mountEditor	LocalFileView.vue:52	c	4fb1f114018b	-	monaco.ts#localFileUri reveal.ts#applyMountReveal reveal.ts#consumeReveal
+-	RepoDiffView	RepoDiffView.vue:1	c	cc31c2f44427	-	onGoToFile onNextChange onPreviousChange diffLayout.ts#useDiffLayout hasAdjacentFile useDiffEditor.ts#isDeletion teardown mount
+-	mount	RepoDiffView.vue:137	c	e012fe5eff66	-	useDiffEditor.ts#useDiffEditor useDiffEditor.ts#goToFile reviewDecorations.ts#attachReviewDecorations reviewSource.ts#committedReviewSource reviewSource.ts#workingReviewSource onMarkRefused diffNavigation.ts#attachDiffNavigation useInlineBlame.ts#useInlineBlame
+-	RepoFileView	RepoFileView.vue:1	c	1315bf3535e7	-	RepoFileEditBar.vue#RepoFileEditBar useReadonlyFileViewer.ts#useReadonlyFileViewer useFileEdit.ts#useFileEdit teardownEditor useInlineBlame.ts#useInlineBlame mount language.ts#monacoLanguageFor useReadonlyFileViewer.ts#onReadingClick
+-	mount	RepoFileView.vue:113	c	9b8e0ca58e48	-	monaco.ts#repoFileUri monaco.ts#repoRevisionFileUri monaco.ts#peekModel resolveText editors.ts#rememberRead reveal.ts#applyMountReveal reveal.ts#consumeReveal monaco.ts#repoFileUriObject
+-	resolveText	RepoFileView.vue:86	c	2d71e79e4f1d	-	editors.ts#knownRead fileContent.ts#loadFileContent
+-	teardownEditor	RepoFileView.vue:51	c	05c556211f5c	-	editors.ts#unmountEditor editors.ts#releaseWidget
+-	RepoMultiDiffView	RepoMultiDiffView.vue:1	c	75085a9c72ac	-	disposeSection toggle basename goToFile setContainer containerRef mountSection useDiffEditor.ts#useDiffEditor
+-	mountSection	RepoMultiDiffView.vue:56	c	777db5e7213b	-	containerRef useDiffEditor.ts#useDiffEditor useInlineBlame.ts#useInlineBlame useDiffEditor.ts#mount~2 useDiffEditor.ts#dispose~2 useDiffEditor.ts#goToFile~2 useInlineBlame.ts#attach~2 useInlineBlame.ts#dispose~2
+-	setContainer	RepoMultiDiffView.vue:49	c	083f95fe53a6	-	containerRef mountSection useDiffEditor.ts#useDiffEditor useInlineBlame.ts#useInlineBlame useDiffEditor.ts#mount~2 useDiffEditor.ts#dispose~2 useDiffEditor.ts#goToFile~2
+-	toggle	RepoMultiDiffView.vue:85	c	e805b60ef70d	-	containerRef mountSection disposeSection useDiffEditor.ts#useDiffEditor useInlineBlame.ts#useInlineBlame useDiffEditor.ts#mount~2 useDiffEditor.ts#dispose~2 useDiffEditor.ts#goToFile~2
+-	ReviewThread	ReviewThread.vue:1	c	4295589baca8	-	startEdit submit reviewAnchor.ts#anchorParts cancelEdit act wireKind
+-	annotationText	blameAnnotation.ts:24	c	e08ab0a31272	-	blameLine.ts#blameLineText blameLine.ts#clampSubject
+-	attachBlameAnnotation	blameAnnotation.ts:42	c	51c175549001	-	paint annotationText hoverMessage blameLine.ts#blameLineText blameLine.ts#blameLineTooltip
+-	hoverMessage	blameAnnotation.ts:30	c	f1bfc3a71ac6	-	blameLine.ts#blameLineTooltip blameLine.ts#clampSubject
+-	paint	blameAnnotation.ts:50	c	4a49c04fa5af	-	annotationText hoverMessage blameLine.ts#blameLineText blameLine.ts#blameLineTooltip blameLine.ts#clampSubject
+-	createBlameLineController	blameLine.ts:94	c	1db81681ae91	-	resolveLine refresh invalidate~2 blameSource.ts#onStale cancelPending blameSource.ts#dispose paint blameSource.ts#line
+-	invalidate~2	blameLine.ts:176	c	5c66c875ed2b	-	refresh cancelPending touchCache paint toState
+-	resolveLine	blameLine.ts:128	c	750398955c47	-	paint blameSource.ts#line touchCache toState
+-	attachDiffNavigation	diffNavigation.ts:26	c	c9276e6e37a8	-	refresh applyPending reveal
+-	dropRepoFileTab	editors.ts:140	c	4df7d39edc2b	-	releaseWidget releaseRefs monaco.ts#disposeModel
+-	registerDiffEditor	editors.ts:80	c	11fbd7395dff	-	releaseUnusedPriorRefs addRefs releaseRefs monaco.ts#disposeModel
+-	registerEditor	editors.ts:68	c	588757177b99	-	releaseUnusedPriorRefs addRefs releaseRefs monaco.ts#disposeModel
+-	releaseUnusedPriorRefs	editors.ts:95	c	7178d91f235d	-	releaseRefs monaco.ts#disposeModel
+-	requestReveal	reveal.ts:17	c	ca3b58dd2260	-	editors.ts#editorForTab applyReveal
+-	attachReviewDecorations	reviewDecorations.ts:67	c	f7645f098a37	-	keepGlyphMarginOff toggleThread openCompose paintAddGlyph currentSelectionRange mark reviewSource.ts#subscribe loadDiff
+-	loadComments	reviewDecorations.ts:400	c	8587593ab3e0	-	reviewSource.ts#loadComments showLoadError paint revealCommentLines showBannerZone paintHunkRows commentHoverMessage paintAddGlyph
+-	loadDiff	reviewDecorations.ts:350	c	c1840af8f135	-	reviewSource.ts#loadDiff showLoadError showNoBaseConfigured paint showBannerZone paintHunkRows commentHoverMessage paintAddGlyph
+-	load	reviewDecorations.ts:427	c	c63fed6f4ab6	-	loadComments loadDiff reviewSource.ts#loadComments showLoadError paint revealCommentLines reviewSource.ts#loadDiff showNoBaseConfigured
+-	openCompose	reviewDecorations.ts:477	c	05c53f141c71	-	openZone handleSubmit handlePostToHost layout reviewSource.ts#addComment reviewSource.ts#postToChangeRequest
+-	paintHunkRows	reviewDecorations.ts:254	c	a2e6162231d1	-	clearHunkRows mark reviewSource.ts#mark
+-	paint	reviewDecorations.ts:285	c	b5b174b57c84	-	paintHunkRows commentHoverMessage paintAddGlyph clearHunkRows mark reviewSource.ts#mark
+-	showBannerZone	reviewDecorations.ts:199	c	7e451c1c83b2	-	load loadComments loadDiff reviewSource.ts#loadComments showLoadError paint revealCommentLines reviewSource.ts#loadDiff
+-	showLoadError	reviewDecorations.ts:213	c	a767a11f6ec0	-	showBannerZone load loadComments loadDiff
+-	showNoBaseConfigured	reviewDecorations.ts:217	c	0e32bb204a16	-	showBannerZone load loadComments loadDiff
+-	toggleThread	reviewDecorations.ts:452	c	d900b2f7b07c	-	openZone handleEdit handleDelete handleSetState layout reviewSource.ts#editComment reviewSource.ts#removeComment reviewSource.ts#setCommentState
+-	committedReviewSource	reviewSource.ts:148	c	cb06dff96722	-	resolveBase fetchDiff toLoad idMutations subscribeRepaint
+-	workingReviewSource	reviewSource.ts:234	c	9dde12296235	-	toLoad reloadOnConflict idMutations lease subscribeRepaint
+-	dispose~2	useDiffEditor.ts:468	c	eb6c4254224b	-	editors.ts#unmountEditor editors.ts#releaseWidget
+-	loadDiffSides	useDiffEditor.ts:97	c	3cac2fb9f14c	-	editors.ts#knownRead settleSide sideFromModel toDiffSide
+-	mount~2	useDiffEditor.ts:335	c	b563ca32f8d3	-	monaco.ts#repoDiffUris monaco.ts#repoRevisionDiffUris monaco.ts#peekModel loadDiffSides diffLayout.ts#useDiffLayout language.ts#monacoLanguageFor isDeletion mountDeleted
+-	useDiffEditor	useDiffEditor.ts:280	c	edfb163394b0	-	useInlineBlame.ts#useInlineBlame mount~2 dispose~2 goToFile~2 useInlineBlame.ts#attach~2 useInlineBlame.ts#dispose~2 monaco.ts#repoDiffUris monaco.ts#repoRevisionDiffUris
+-	attach	useFileEdit.ts:122	c	57e7f321bfe7	-	enterOptions checkDisk trackDirty syncBuffer
+-	done	useFileEdit.ts:240	c	134063f22d98	-	leave syncBuffer
+-	enter	useFileEdit.ts:151	c	16bc648b6d30	-	enterOptions trackDirty
+-	reload	useFileEdit.ts:224	c	6d3af4205ed2	-	leave syncBuffer
+-	useFileEdit	useFileEdit.ts:42	c	ca89ab7277f7	-	checkDisk save attach detach enter done reload overwrite
+-	attach~2	useInlineBlame.ts:51	c	53cc41b06c78	-	blameLine.ts#createBlameLineController blameSource.ts#blameSourceFor claim blameLine.ts#invalidate syncBlameAnnotation blameLine.ts#resolveLine blameLine.ts#refresh blameLine.ts#invalidate~2
+-	syncBlameAnnotation	useInlineBlame.ts:84	c	bf8663613ca6	-	blameAnnotation.ts#attachBlameAnnotation blameAnnotation.ts#dispose blameAnnotation.ts#paint blameAnnotation.ts#annotationText blameAnnotation.ts#hoverMessage
+-	useInlineBlame	useInlineBlame.ts:39	c	57edc115fccf	-	attach~2 dispose~2 blameLine.ts#createBlameLineController blameSource.ts#blameSourceFor claim blameLine.ts#invalidate syncBlameAnnotation blameAnnotation.ts#dispose
+-	createEditor	useReadonlyFileViewer.ts:152	c	68d2013efd8e	-	language.ts#monacoLanguageFor monaco.ts#getOrCreateModel
+-	ensureMarkdownRendered	useReadonlyFileViewer.ts:102	c	839796f568f1	-	markdownReading.ts#renderMarkdownReading markdownReading.ts#loadRenderer markdownReading.ts#slugify
+-	onViewChange	useReadonlyFileViewer.ts:114	c	889fa0f4349a	-	ensureMarkdownRendered markdownReading.ts#renderMarkdownReading markdownReading.ts#loadRenderer
+-	setText	useReadonlyFileViewer.ts:142	c	8fcfb7e30045	-	ensureMarkdownRendered markdownReading.ts#renderMarkdownReading markdownReading.ts#loadRenderer
+-	useReadonlyFileViewer	useReadonlyFileViewer.ts:77	c	e603276375c8	-	language.ts#monacoLanguageFor onReadingClick setText createEditor onViewChange dispose ensureMarkdownRendered monaco.ts#getOrCreateModel

@@ -1,0 +1,4 @@
+# dir scripts/releaseretention
+-	main	main.go:16	c	0e43bef88d1c	-	run plan.go#plan
+-	TestPlanIsIdempotent	plan_test.go:118	c	d3cb20db13b3	-	rels outcome
+-	TestPlan	plan_test.go:54	c	00c98ab3fe3f	-	rels edit outcome

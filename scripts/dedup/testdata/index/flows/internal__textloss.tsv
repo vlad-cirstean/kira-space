@@ -1,0 +1,3 @@
+# dir internal/textloss
+-	LostText	textloss.go:30	c	d9a1dd8e7b02	-	lost counts lostSet paths names lowerAll
+-	Lost	textloss.go:26	c	41062481dd7c	-	lost counts lostSet paths names lowerAll

@@ -1,0 +1,9 @@
+# dir packages/git-ui/src/components/review
+-	ReviewCommentsPane	ReviewCommentsPane.vue:1	c	e81801bbc7fd	-	lineLabel anchorTitle kindLabel stateLabel
+-	ReviewCommitList	ReviewCommitList.vue:1	c	27e96a76c33c	-	loadMore ReviewCommitRow.vue#ReviewCommitRow toggleRow loadMoreLabel ReviewCommitRow.vue#onContextMenu ReviewCommitRow.vue#onOpenFile ReviewCommitRow.vue#openAllChanges ReviewCommitRow.vue#revealInGraph
+-	ReviewCommitRow	ReviewCommitRow.vue:1	c	05b567fd4053	-	onContextMenu onOpenFile openAllChanges revealInGraph onRowClick onMenuSelect
+-	ReviewFilesPane	ReviewFilesPane.vue:1	c	a5d7cadc498e	-	onOpenFileIndex onOpenWorkingIndex onToggleReviewedFolder onToggleReviewed onToggleWorkingReviewed
+-	ReviewView	ReviewView.vue:1	c	16fca81c8eeb	-	ReviewCommentsPane.vue#ReviewCommentsPane ReviewCommitList.vue#ReviewCommitList ReviewFailure.vue#ReviewFailure ReviewFilesPane.vue#ReviewFilesPane ReviewNoBranch.vue#ReviewNoBranch ReviewToolbars.vue#ReviewToolbars goBackToSelection onSelectComment
+-	bootstrap	ReviewView.vue:121	c	b6d617d73b21	-	reportAsyncError onUiAction resumeSession
+-	retryCompare	ReviewView.vue:117	c	824b289c98c3	-	recompare reportAsyncError
+-	scheduleSessionSave	ReviewView.vue:190	c	47796ce71a34	-	persistSession reportAsyncError

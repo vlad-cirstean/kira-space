@@ -1,0 +1,3 @@
+# dir apps/kira-space/frontend/src/ade/v2/stage
+-	AdeHandoverPrompt	AdeHandoverPrompt.vue:1	c	dd1c0a52af16	-	notNow AdeStageDialog.vue#AdeStageDialog AdeStageDialog.vue#move AdeStageDialog.vue#close
+-	AdeStageDialog	AdeStageDialog.vue:1	c	c6d5faf41c54	-	move close

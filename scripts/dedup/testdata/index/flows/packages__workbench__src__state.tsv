@@ -1,0 +1,23 @@
+# dir packages/workbench/src/state
+-	applyEvent	createAgentSessionsStore.ts:45	c	97c1f0e2faeb	-	agentActivity.ts#reduceAgentActivity agentActivity.ts#emptyActivity agentActivity.ts#reduceNotification
+-	createAgentSessionsStore	createAgentSessionsStore.ts:22	c	868744d864f5	-	agentActivityFor initAgentSessions terminalAgentSessions onAgentSessions applySessions applyEvent onAgentEvent agentActivity.ts#reduceAgentActivity
+-	initAgentSessions	createAgentSessionsStore.ts:61	c	1dcfc81dc02e	-	terminalAgentSessions onAgentSessions applySessions applyEvent onAgentEvent agentActivity.ts#reduceAgentActivity agentActivity.ts#emptyActivity agentActivity.ts#reduceNotification
+-	createAppUpdateStore	createAppUpdateStore.ts:27	c	fa86d6e452c7	-	promptsRaiseUpdate initAppUpdate checkForUpdates openUpdateDialog later install cancelInstall promptsDismiss
+-	createOpLogStore	createOpLogStore.ts:44	c	9e103a7faa85	-	facetAllows opLogMatches hydrateOps clearOps resetFilters cancelOp onUpdate receive
+-	hydrateOps	createOpLogStore.ts:94	c	c0cd7b23b80b	-	onUpdate receive onBatch recent applyUpdate trimLane
+-	receive	createOpLogStore.ts:102	c	512f7702274b	-	applyUpdate trimLane
+-	closeToTheRight~2	createTabsStore.ts:546	c	424664466ae7	-	rightToClose tabsForWorkspace
+-	createTabsStore	createTabsStore.ts:154	c	ebcda7d7ccb4	-	saveIfChanged flushPendingTabState hydrateTabs~2 evictPreviewCohort~2 openTab~2 duplicateTab~2 dropPageStoresForTab~2 closeTab~2
+-	flushPendingTabState	createTabsStore.ts:230	c	1c0f5a8c4c67	-	enqueueSave persistableTabs
+-	openTab~2	createTabsStore.ts:336	c	5d47f502ee09	-	fallbackWorkspaceKey reuseExistingTab insertNewTabRecord evictPreviewCohort~2
+-	saveNow~2	createTabsStore.ts:225	c	dd7762bfbe0e	-	saveIfChanged enqueueSave persistableTabs
+-	settleSaves~2	createTabsStore.ts:587	c	8e2169b8f335	-	enqueueSave persistableTabs
+-	adoptTerminalSession	createTerminalsStore.ts:424	c	519d6bbb0b3d	-	ensureSubscribed attachHeadlessTerminal replayAdopted terminalAdopt onTerminal routeTerminalData noteRouted applyTerminalStatus
+-	attachHeadlessTerminal	createTerminalsStore.ts:233	c	30d6849a6dc9	-	onTerminalOutput writeTerminal openExternal ensureSubscribed onTerminal routeTerminalData noteRouted applyTerminalStatus
+-	createTerminalsStore	createTerminalsStore.ts:91	c	c852c3573000	-	orderedWrites.ts#createOrderedWriter bytesToBase64 terminalWrite hydrateTerminalDefaults openTerminalSession writeTerminal resizeTerminal closeTerminalSession
+-	onTerminalOutput	createTerminalsStore.ts:479	c	8df8326f44f1	-	ensureSubscribed onTerminal routeTerminalData noteRouted applyTerminalStatus appendToDrain
+-	openTerminalSession	createTerminalsStore.ts:260	c	b43712e85b2e	-	ensureSubscribed attachHeadlessTerminal terminalOpen onTerminal routeTerminalData noteRouted applyTerminalStatus onTerminalOutput
+-	prepareTerminalMove	createTerminalsStore.ts:353	c	3c81e1de01ee	-	terminalHold waitRouted waitExited
+-	replayAdopted	createTerminalsStore.ts:394	c	f04898cc88bf	-	deliver noteRouted applyTerminalStatus appendToDrain
+-	useLlmPromptsShellExtra	llmPromptDrafts.ts:70	c	0758cc97d4ed	-	save discard
+-	createOrderedWriter	orderedWrites.ts:3	c	f210b96508d2	-	flush concat

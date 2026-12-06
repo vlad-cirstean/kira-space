@@ -1,0 +1,35 @@
+# dir internal/scripts
+-	FileOf	file.go:153	c	46eec460fe3a	-	nilIfEmpty mcpaccess.go#isZero
+-	DeleteCollection	lifecycle.go:200	c	d769761a7688	-	members loader.go#Delete repo.go#Forget repo.go#Projection workdir.go#RemoveDir secrets.go#pruneSecrets
+-	Move	lifecycle.go:79	c	6784fb31835c	-	checkCollectionName setCollection members repo.go#Reorder repo.go#reorderTx
+-	RenameCollection	lifecycle.go:135	c	b6acf2a860f3	-	checkCollectionName members renameLocked setCollection
+-	Broadcast	loader.go:114	c	555374a3c25f	-	publishLocked snapshotLocked repo.go#ListCollections secrets.go#secretStatus
+-	Create	loader.go:173	c	1551dd28afaf	-	repo.go#models scripts.go#Validate secrets.go#planSecrets file.go#FileOf file.go#Render file.go#slug freeID secrets.go#SetSecrets
+-	NewLoader	loader.go:50	c	2c5e9a38ec9e	-	repo.go#models schema.go#newDecoder repo.go#Projection schema.go#assembleSchema schema.go#fileRules schema.go#ruleOwners schema.go#checkFile schema.go#problemOf
+-	Reload	loader.go:92	c	c6d874613317	-	repo.go#pruneCollections publishLocked snapshotLocked repo.go#ListCollections secrets.go#secretStatus
+-	Get	repo.go:144	c	aba864d50064	-	scanRow secrets.go#savedNames secrets.go#of Scan file.go#DecodeJSON file.go#Fields
+-	List	repo.go:123	c	e5d971c2ecff	-	scanRow secrets.go#savedNames secrets.go#of Scan file.go#DecodeJSON file.go#Fields
+-	Record	repo.go:275	c	7c6896829c18	-	file.go#DecodeJSON file.go#Fields models scripts.go#Validate encodeExtras secrets.go#pruneUnsecret smart.go#validSmart smart.go#validParams
+-	scanRow	repo.go:49	c	eeab4e812c4f	-	Scan file.go#DecodeJSON file.go#Fields
+-	NextFires	schedule.go:55	c	fa02f954d56a	-	ValidCron repeatedWall
+-	validScheduleParams	schedule.go:130	c	252f75aa9072	-	smart.go#ParamValues smart.go#resolveParam smart.go#checkText
+-	validSchedule	schedule.go:91	c	60dec76218e0	-	ValidCron validScheduleTimeout validScheduleParams mcpaccess.go#checkTimeoutText smart.go#ParamValues smart.go#resolveParam
+-	checkFile	schema.go:141	c	97c01bdcdf88	-	file.go#Fields scripts.go#Validate smart.go#validSmart smart.go#validParams schedule.go#validSchedule mcpaccess.go#validMCPAccess smart.go#orList smart.go#validPatterns
+-	fileRules	schema.go:109	c	569ba24c7e01	-	ruleOwners checkFile problemOf keyIn keyPrefix file.go#Fields scripts.go#Validate scripts.go#Error
+-	newDecoder	schema.go:160	c	d62d1f18a275	-	assembleSchema fileRules ruleOwners checkFile problemOf keyIn keyPrefix file.go#Fields
+-	ruleOwners	schema.go:85	c	f4e5ea7ef502	-	keyIn keyPrefix
+-	Validate	scripts.go:131	c	74eda12dfc60	-	smart.go#validSmart smart.go#validParams schedule.go#validSchedule mcpaccess.go#validMCPAccess smart.go#orList smart.go#validPatterns smart.go#validMCP smart.go#validParamShape
+-	SetSecrets	secrets.go:122	c	670f9e1e2b9b	-	planSecrets smart.go#textProblem secretStatus
+-	Create	service.go:42	c	1ec3dbbff5d3	-	loader.go#Create repo.go#models scripts.go#Validate secrets.go#planSecrets file.go#FileOf file.go#Render file.go#slug loader.go#freeID
+-	Delete	service.go:54	c	e668800d5fd2	-	loader.go#Delete repo.go#Forget repo.go#Projection workdir.go#RemoveDir secrets.go#pruneSecrets
+-	File	service.go:68	c	b41ba77339f6	-	loader.go#View scripts.go#IsCallerError
+-	List	service.go:32	c	2926f014099d	-	loader.go#Snapshot loader.go#snapshotLocked repo.go#ListCollections secrets.go#secretStatus
+-	ReorderCollections	service.go:161	c	b1448b4335b7	-	checkOrderIDs repo.go#ReorderCollections repo.go#reorderTx
+-	Reorder	service.go:146	c	ae708811a0f8	-	checkOrderIDs repo.go#Reorder repo.go#reorderTx
+-	SaveFile	service.go:89	c	4ead45066c45	-	loader.go#SaveFile scripts.go#IsCallerError loader.go#View
+-	SetScheduleTarget	service.go:128	c	fbad15e184fa	-	repo.go#SetScheduleTarget loader.go#get repo.go#requireRow
+-	SetSecrets	service.go:110	c	fe660561c976	-	secrets.go#SetSecrets loader.go#get secrets.go#planSecrets smart.go#textProblem secrets.go#secretStatus
+-	ParamValues	smart.go:477	c	44d7d2d2c510	-	resolveParam checkText textProblem
+-	validParamShape	smart.go:149	c	af9dedb66bc1	-	nonNil validTextParam validChoiceParam textProblem
+-	validParams	smart.go:119	c	be248bfc2291	-	validParamShape containsVar nonNil validTextParam validChoiceParam textProblem
+-	validSmart	smart.go:248	c	67ab1b9cfe4e	-	orList validPatterns validMCP staleStudioTool

@@ -1,0 +1,9 @@
+# dir internal/harness/claude/hooks
+-	ComposeInto	agenthooks.go:129	c	ba67ab658e4a	-	withAdditionalDirectories Env statusline.go#userStatusLine statusline.go#wrapStatusLine
+-	Compose	agenthooks.go:116	c	46b5c9ad715d	-	Env statusline.go#composeTerminalSettings statusline.go#wrapStatusLine config.go#buildHooksDocument config.go#shellSingleQuote
+-	New	agenthooks.go:42	c	4116cf4db12f	-	shim.go#buildShim config.go#shellSingleQuote config.go#buildHooksDocument http.go#mux http.go#handleHook statusline.go#handleStatusLine http.go#bearerToken http.go#truncateMessage
+-	handleHook	http.go:96	c	9e77fbb01a50	-	bearerToken truncateMessage liveBackground needsInput
+-	mux	http.go:89	c	408d0657901d	-	handleHook statusline.go#handleStatusLine bearerToken truncateMessage liveBackground needsInput statusline.go#window
+-	TestMessageTruncatedOnRuneBoundary	server_test.go:240	c	7113fd2888f6	-	jsonString wait isValidUTF8
+-	composeTerminalSettings	statusline.go:100	c	4de5bfdb37e8	-	wrapStatusLine config.go#buildHooksDocument config.go#shellSingleQuote
+-	handleStatusLine	statusline.go:56	c	38962fb0d6c7	-	http.go#bearerToken window

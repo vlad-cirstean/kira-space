@@ -1,0 +1,8 @@
+# dir apps/kira-space/internal/tree
+-	Children~2	service.go:173	c	6f443176a7f8	-	resolvePath sinceEpoch Children wrapErr putIfSinceUnchanged requireConnected StateOf
+-	Definition~2	service.go:221	c	ba61ccb90792	-	cacheAside Definition resolvePath sinceEpoch wrapErr putIfSinceUnchanged requireConnected StateOf
+-	Describe~2	service.go:202	c	9667ea618c4a	-	cacheAside Describe resolvePath sinceEpoch wrapErr putIfSinceUnchanged requireConnected StateOf
+-	KeyTypes~2	service.go:267	c	eb4fe7295177	-	requireConnected KeyTypes wrapErr StateOf
+-	SchemaColumns~2	service.go:241	c	59faa95798fd	-	cacheAside SchemaColumns resolvePath sinceEpoch wrapErr putIfSinceUnchanged requireConnected StateOf
+-	cacheAside	service.go:155	c	e2d1750f3d62	-	resolvePath sinceEpoch wrapErr putIfSinceUnchanged requireConnected StateOf
+-	tryCache	service.go:113	c	c236f40d1cd1	-	getCached freshnessFloor StateOf

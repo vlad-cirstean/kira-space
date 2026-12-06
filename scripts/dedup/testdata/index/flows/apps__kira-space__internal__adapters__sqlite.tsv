@@ -1,0 +1,32 @@
+# dir apps/kira-space/internal/adapters/sqlite
+-	Children	adapter.go:264	c	fdcc077fad96	-	catalog.go#listDatabases catalog.go#listTablesAndViews catalog.go#relevantTables catalog.go#loadRowEstimates catalog.go#statsQueryFailed
+-	Connect	adapter.go:95	c	4ad9a688a06f	-	client.go#resolveFilePath client.go#assertFileExists client.go#buildDSN setConnected Disconnect connectError client.go#rejectDSNMetacharacters clearConnected
+-	Count	adapter.go:398	c	48f67015d7a2	-	read.go#countRows read.go#questionPlaceholder query.go#runArrayQuery
+-	Definition	adapter.go:361	c	90399b64d03c	-	definition.go#buildDefinition definition.go#buildConstraints catalog.go#listIndexes catalog.go#listForeignKeys
+-	Describe	adapter.go:302	c	87cc39e59e2f	-	catalog.go#listIndexes catalog.go#listForeignKeys catalog.go#getRowEstimateFor catalog.go#fetchForeignKeyList catalog.go#groupByID catalog.go#synthesizeFkName catalog.go#statsQueryFailed
+-	Execute	adapter.go:432	c	0311e517e3d6	-	console.go#reportTransaction console.go#execute console.go#boundArgs console.go#runOneStatement query.go#assertSingleStatement console.go#columnsFor read.go#toCellText
+-	Mutate	adapter.go:425	c	6458a52a658a	-	mutate.go#mutate query.go#runCommand mutate.go#literalRenderer query.go#assertSingleStatement
+-	Preview	adapter.go:420	c	b77a99ab08fb	-	mutate.go#preview mutate.go#literalRenderer
+-	Read	adapter.go:374	c	6ba6bcccf098	-	read.go#readPage read.go#resolveKeysetColumnMeta read.go#selectExpr read.go#questionPlaceholder query.go#streamArrayQuery read.go#toCellText
+-	SchemaColumns	adapter.go:348	c	ea9ea7d125ed	-	catalog.go#listSchemaColumns catalog.go#relevantTables
+-	TestSqlite_AuthMatrix	authmatrix_test.go:15	c	9cbf6e8990d1	-	sqlite_test.go#sqliteBoundParams sqlite_test.go#sqliteExplainPlan
+-	getReadTarget	catalog.go:632	c	3f365306dfb3	-	listColumns primaryKeyFromColumns listIndexes pickRowidColumn pkIsKeysetEligible scanXInfoRow
+-	listForeignKeys	catalog.go:470	c	57f2a6ab37d0	-	fetchForeignKeyList groupByID synthesizeFkName
+-	listReferencedBy	catalog.go:525	c	88b9140ee23c	-	fetchReferencingForeignKeys synthesizeFkName
+-	listTablesAndViews	catalog.go:152	c	1ac0bbca91f6	-	relevantTables loadRowEstimates statsQueryFailed
+-	execute	console.go:92	c	ad49d46af6ca	-	boundArgs runOneStatement query.go#assertSingleStatement columnsFor read.go#toCellText query.go#firstTopLevelSemicolon
+-	runOneStatement	console.go:34	c	11afce2e3da0	-	query.go#assertSingleStatement columnsFor read.go#toCellText query.go#firstTopLevelSemicolon query.go#wordAt query.go#triggerDepth query.go#scanNormalArm query.go#scanLineCommentArm
+-	buildDefinition	definition.go:73	c	9149b62f2990	-	buildConstraints catalog.go#listIndexes catalog.go#listForeignKeys catalog.go#fetchForeignKeyList catalog.go#groupByID catalog.go#synthesizeFkName
+-	mutate	mutate.go:32	c	8c82d0d67098	-	query.go#runCommand literalRenderer query.go#assertSingleStatement query.go#firstTopLevelSemicolon
+-	TestMutateCancelledMidTransactionDoesNotLeakOpenTransaction	mutate_internal_test.go:61	c	601999be395b	-	newFlippingCtx orderItemsQuantityPlan
+-	assertSingleStatement	query.go:157	c	fe7e22d7cc8c	-	firstTopLevelSemicolon wordAt triggerDepth scanNormalArm scanLineCommentArm scanBlockCommentArm scanSingleArm scanDoubleArm
+-	firstTopLevelSemicolon	query.go:117	c	82e0000e601b	-	wordAt triggerDepth scanNormalArm scanLineCommentArm scanBlockCommentArm scanSingleArm scanDoubleArm scanBacktickArm
+-	runCommand	query.go:256	c	2a58c5195ec1	-	assertSingleStatement firstTopLevelSemicolon wordAt triggerDepth scanNormalArm scanLineCommentArm scanBlockCommentArm scanSingleArm
+-	runRows	query.go:174	c	f5a67912f212	-	assertSingleStatement firstTopLevelSemicolon wordAt triggerDepth scanNormalArm scanLineCommentArm scanBlockCommentArm scanSingleArm
+-	TestListReferencedBy_OneQueryFindsEveryReferencingTable	referenced_by_internal_test.go:71	c	c197b4cbaad3	-	setupReferencedBySchema countingExecutor mustExec
+-	TestListReferencedBy_SelfReferencingTableAppearsInItsOwnReferencedBy	referenced_by_internal_test.go:111	c	d188aa0f0fd3	-	setupReferencedBySchema countingExecutor mustExec
+-	TestListReferencedBy_TableWithNoReferencersIsEmpty	referenced_by_internal_test.go:129	c	4ef86fc34548	-	setupReferencedBySchema countingExecutor mustExec
+-	ParseTables	tablerefs.go:18	c	d2c8bbcab34a	-	parseTablesSQLite statement walk add target refuse
+-	Visit	tablerefs.go:163	c	f7969da5b357	-	withScope add refuse extend walk
+-	target	tablerefs.go:118	c	4f6092a9b1d1	-	add refuse
+-	withScope	tablerefs.go:147	c	7a406f4df083	-	extend walk

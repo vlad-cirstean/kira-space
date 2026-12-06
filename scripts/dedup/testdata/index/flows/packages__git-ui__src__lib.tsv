@@ -1,0 +1,25 @@
+# dir packages/git-ui/src/lib
+-	buildColumns	columns.ts:208	c	5a0d020e40ae	-	messageFormatter authorFormatter dateFormatter collapsedMessageText refBadges.ts#buildRefBadges refBadges.ts#buildChangeRequestBadge isStashDecoration searchHighlight.ts#splitHighlights
+-	createCommitDataView	columns.ts:348	c	2a9ac10002bc	-	lazyCommit rowMetadata load isStashDecoration rowHasBadges
+-	messageFormatter	columns.ts:94	c	76a7309485b4	-	collapsedMessageText refBadges.ts#buildRefBadges refBadges.ts#buildChangeRequestBadge isStashDecoration searchHighlight.ts#splitHighlights refBadges.ts#planBadges refBadges.ts#buildBadgeElement refBadges.ts#buildOverflowBadge
+-	rowMetadata	columns.ts:295	c	a861b23e5182	-	isStashDecoration rowHasBadges
+-	buildFileTree	fileTreeModel.ts:151	c	98cfbd6d00a6	-	newDir insertFile baseName finalize finalizeOne joinPath
+-	finalizeOne	fileTreeModel.ts:125	c	e74da0310f0b	-	finalize joinPath
+-	finalize	fileTreeModel.ts:113	c	e74da0310f0b	-	finalizeOne joinPath
+-	orderedFilePaths	fileTreeModel.ts:195	c	9fc725cc0596	-	filterFiles buildFlatList buildFileTree flattenTreeRows baseName newDir insertFile finalize
+-	handleGridKeyDown	gridKeyboard.ts:108	c	6987378a1f60	-	handleNavKey handleActionKey
+-	appendLinkifiedText	linkify.ts:51	c	907f3f791d1d	-	linkifySegments trimTrailingPunctuation
+-	filterPickerInput	pickerModel.ts:81	c	3d6a55a37002	-	refListModel.ts#filterRefs filterStashes filterWorktrees matchesText
+-	orderTab	pickerModel.ts:111	c	11a4c3524923	-	orderLocalBranches orderRemoteBranches refListModel.ts#sortTags orderStashStack isPinned byRecencyThenName refListModel.ts#sortByName
+-	buildChangeRequestBadge	refBadges.ts:183	c	859e6a7b4cc2	-	pickBestChangeRequest badgeClass.ts#changeRequestBadgeClass changeRequestStateLabel.ts#changeRequestStateLabel badgeClass.ts#refBadgeClass
+-	buildRefBadges	refBadges.ts:215	c	48ed7805f9d6	-	planBadges buildBadgeElement buildOverflowBadge badgeSpecFor badgeClass.ts#refBadgeClass
+-	composeRowLabel	rowAccessibility.ts:27	c	b5a6037f6ffb	-	describeDecoration refBadges.ts#badgeSpecFor
+-	buildStashMenu	rowMenuModel.ts:207	c	0f3e397f03e9	-	gatedItem stashListModel.ts#applyMenuLabel
+-	buildCommitSection	searchResultsModel.ts:79	c	543667d3efe6	-	refListModel.ts#capItems commitOptionId
+-	buildRefSection	searchResultsModel.ts:69	c	9a64795c406d	-	refListModel.ts#capItems refOptionId
+-	buildSearchResultsModel	searchResultsModel.ts:100	c	c4053eb53a43	-	buildRefSection buildCommitSection refListModel.ts#capItems refOptionId commitOptionId
+-	useFileTreeRowList	useFileTreeRows.ts:32	c	544f4cc471a6	-	fileTreeModel.ts#buildFlatList fileTreeModel.ts#flattenTreeRows fileTreeModel.ts#baseName
+-	useFileTreeWindow	useFileTreeRows.ts:60	c	720bb8f1c617	-	reviewKeep.ts#keptScrollIf revealRow
+-	useReviewStepping	useReviewStepping.ts:21	c	2b34d7f4e5d6	-	fileTreeModel.ts#orderedFilePaths step reveal fileTreeModel.ts#filterFiles fileTreeModel.ts#buildFlatList fileTreeModel.ts#buildFileTree fileTreeModel.ts#flattenTreeRows reviewAttention.ts#stepUnreviewed
+-	openAt	useSectionMenu.ts:34	c	1c09d1cfac97	-	openAtPoint itemsFor
+-	useSectionMenu	useSectionMenu.ts:12	c	abae619b01aa	-	itemsFor openAtPoint openAt openFromButton

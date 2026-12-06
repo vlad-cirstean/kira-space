@@ -1,0 +1,6 @@
+# dir packages/workbench/src/approvals
+-	ApprovalItemActions	ApprovalItemActions.vue:1	c	faeec5fee77f	-	approvalsQueries.ts#useApprovalActions registry.ts#useApprovalKind approvalFooter.ts#approvalLabels blankInput.ts#blankInput approvalsQueries.ts#useAnswerApprovals safeKind.ts#safeKind approvalsQueries.ts#useApprovalsControl approvalsQueries.ts#approvalsAnswer
+-	ApprovalItemCard	ApprovalItemCard.vue:1	c	d81014cb7ffa	-	registry.ts#useApprovalKind useCountdown.ts#useCountdown safeKind.ts#safeKind
+-	ApprovalsDialog	ApprovalsDialog.vue:1	c	b6ea93bc6b08	-	ApprovalItemActions.vue#ApprovalItemActions ApprovalItemCard.vue#ApprovalItemCard denyAll onChord approvalsQueries.ts#useApprovalActions approvalGroups.ts#groupApprovals blankInput.ts#blankInput registry.ts#useApprovalKind
+-	ApprovalsSurface	ApprovalsSurface.vue:1	c	06db8b7fef4c	-	ApprovalsDialog.vue#ApprovalsDialog show ApprovalsToast.vue#ApprovalsToast ApprovalItemActions.vue#ApprovalItemActions ApprovalItemCard.vue#ApprovalItemCard ApprovalsDialog.vue#denyAll ApprovalsDialog.vue#onChord approvalsQueries.ts#useApprovalActions
+-	useApprovalActions	approvalsQueries.ts:76	c	7848d2744da8	-	useAnswerApprovals useApprovalsControl approvalsAnswer

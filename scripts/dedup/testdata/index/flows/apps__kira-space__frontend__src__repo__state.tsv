@@ -1,0 +1,3 @@
+# dir apps/kira-space/frontend/src/repo/state
+-	switchToWorktree	worktrees.ts:98	c	60830afaad16	-	repoLinks.ts#noteWorktreeLink repoLinks.ts#worktreeParentId
+-	toggleRepoWorktrees	worktrees.ts:65	c	37a31fdd428b	-	collapseRepoWorktrees acquire release worktreeQueries.ts#worktreesQueryKey

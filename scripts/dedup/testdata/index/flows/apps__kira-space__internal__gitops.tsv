@@ -1,0 +1,4 @@
+# dir apps/kira-space/internal/gitops
+-	ReadInProgressStateFiles	conflict.go:30	c	4d16ef9fbcfa	-	readTrimmed pathExists readSequencerTodoKind
+-	Write	progress.go:42	c	6b3565be4703	-	processLine atoiPtr
+-	ParsePushPorcelain	push.go:58	c	3659c250e5b4	-	parsePushPorcelainLine extractParenthesised

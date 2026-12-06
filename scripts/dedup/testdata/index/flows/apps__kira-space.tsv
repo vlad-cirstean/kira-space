@@ -1,0 +1,2 @@
+# dir apps/kira-space
+-	main	main.go:72	c	e20f5ad22957	-	acquireSingleInstance launch_native.go#newEditorLauncher launch_native.go#newTaskRevealer locator_native.go#platformLocator notify_other.go#notifyServices ephemeralWindowKey openProofWindow purgeReviewWindows

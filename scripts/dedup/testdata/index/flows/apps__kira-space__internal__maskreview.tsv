@@ -1,0 +1,21 @@
+# dir apps/kira-space/internal/maskreview
+-	Unsettled	known.go:82	c	86f9e4c9bfae	-	scopeKey columnKey settled
+-	carry	known.go:95	c	5fbc7fd72698	-	scopeKey columnKey
+-	Check	service.go:337	c	d62754eecf12	-	summary check listingOf checkWith newScope run evaluateInto store
+-	Connected	service.go:376	c	4577e396ee3e	-	schedule background summary active lockFor check MarkStale
+-	FileChanged	service.go:437	c	d83913ecaf0f	-	summary Forget active schedule evaluateInto MarkStale closePrompt background
+-	For	service.go:177	c	192b2f43890b	-	fresh lockFor check failureReason withheld checkWith newScope run
+-	Recheck	service.go:199	c	a4bbdfd0feff	-	lockFor rescan failureReason withheld usable checkWith containerKeyOf newScope
+-	Refresh	service.go:380	c	23725e3b0d7a	-	schedule background summary active lockFor check MarkStale
+-	background	service.go:416	c	3483e97e268a	-	summary active lockFor check MarkStale checkWith newScope run
+-	checkWith	service.go:489	c	65992d49cb2b	-	newScope run evaluateInto store findContainers fetchColumns diff.go#Evaluate diff.go#ReviewedKeys
+-	check	service.go:484	c	09944eb37a44	-	checkWith newScope run evaluateInto store findContainers fetchColumns diff.go#Evaluate
+-	containerKeyOfSegs	service.go:705	c	17f30a2aa123	-	containerKeyOf nameKey
+-	evaluateInto	service.go:466	c	bb29963e5c81	-	diff.go#Evaluate diff.go#ReviewedKeys diff.go#Covered
+-	fetchColumns	service.go:650	c	aa66c3625743	-	containerKeyOfSegs addRelation containerKeyOf nameKey
+-	findContainers	service.go:608	c	e5034ce72479	-	visit wantsDatabase wantsContainer add
+-	rescan	service.go:225	c	d35ebe590db3	-	usable checkWith containerKeyOf newScope run withAliases evaluateInto store
+-	run	service.go:599	c	1d7f7486842a	-	findContainers fetchColumns visit containerKeyOfSegs addRelation wantsDatabase wantsContainer add
+-	schedule	service.go:385	c	50d081842a04	-	background summary active lockFor check MarkStale checkWith
+-	syncPrompt	service.go:522	c	91fb3228f7c0	-	active closePrompt promptID
+-	visit	service.go:628	c	e5034ce72479	-	wantsDatabase findContainers wantsContainer add

@@ -1,0 +1,56 @@
+# dir apps/kira-space/internal/configsync
+-	Apply	apply.go:104	c	ddcc6d890c4a	-	takeSession collect freshBackupDir commit pruneBackups repos.go#Reload files.go#loadState repos.go#repoTargets
+-	Preview	apply.go:36	c	9294b1e40cce	-	mirror.go#readTree plan.go#buildPlan service.go#randomToken addSession plan.go#rows plan.go#diffs mirror.go#run mirror.go#manifestError
+-	Recover	apply.go:399	c	a53208be5ca2	-	rollbackFiles finishState service.go#modeOf files.go#loadState
+-	collect	apply.go:209	c	3e2edefe92ff	-	plan.go#resultFor plan.go#merged plan.go#bytesEqual entries.go#applyPromptEntries repos.go#applyRepoEntries entries.go#applyAgentEntries plan.go#mergedProblem
+-	commit	apply.go:236	c	de3a5f164c00	-	backup writeJournal stageBase rollback writeOne finish journalPath repos.go#stageRepoBase
+-	finish	apply.go:328	c	3bf65440cf8f	-	finishState files.go#loadState
+-	rollback	apply.go:360	c	951daabb0b1e	-	rollbackFiles service.go#modeOf
+-	stageBase	apply.go:296	c	e4b992cba116	-	repos.go#stageRepoBase repos.go#pruneRepoBaseDir
+-	takeSession	apply.go:173	c	8863fba60580	-	repos.go#repoTargets repos.go#Targets repos.go#originsOf repos.go#boolStr repos.go#repoFingerprint mirror.go#run
+-	agentSettingsEntries	entries.go:43	c	c668009423f9	-	newEntrySet splitTop splitPermissions
+-	applyAgentEntries	entries.go:150	c	8f87e7731d17	-	permissionItems renderNew
+-	planEntries	entries.go:125	c	4b999af074df	-	sideOf merge.go#effective merge.go#decide merge.go#equal
+-	FetchNow	fetch.go:12	c	55931537240a	-	fetch mirror.go#fetch mirror.go#readTree mirror.go#problem service.go#setProblem rearm mirror.go#run mirror.go#manifestError
+-	arm	fetch.go:82	c	8e7f8a053d56	-	tick files.go#minutes fetch mirror.go#fetch mirror.go#readTree mirror.go#problem service.go#setProblem rearm
+-	fetch	fetch.go:21	c	40b8c63c9bf7	-	mirror.go#fetch mirror.go#readTree mirror.go#problem service.go#setProblem rearm mirror.go#run mirror.go#manifestError mirror.go#parseManifest
+-	tick	fetch.go:119	c	c88f08eb34dc	-	files.go#minutes fetch mirror.go#fetch mirror.go#readTree mirror.go#problem service.go#setProblem rearm mirror.go#run
+-	mode	files.go:69	c	ee9771e9a229	-	modules.go#defaultMode modules.go#isEntryModule
+-	credentialProblem	gate.go:16	c	f4e8642d4408	-	markdownCredential scanNode isHex holdsSecretName isLiteralString
+-	sharedCredentialAt	gate.go:77	c	93d14a7eede7	-	scanNode credentialAt repos.go#scanWords holdsSecretName isLiteralString repos.go#wordsHoldCredential isHex
+-	fetch	mirror.go:103	c	f6ee8c9cabe5	-	run classifyFetch
+-	readTree	mirror.go:160	c	3e322af54955	-	run manifestError parseManifest classifyFetch
+-	buildPlan	plan.go:188	c	4691ae912677	-	files.go#mode repos.go#planRepos baseFiles planFile modules.go#defaultMode repos.go#repoTargets repos.go#sharedRepoNames repos.go#collectSharedRepoFiles
+-	changes	plan.go:139	c	d4f8556dcf08	-	rows actionable
+-	diffs	plan.go:574	c	1d3f8936e4f0	-	resultFor merged bytesEqual entries.go#applyPromptEntries repos.go#applyRepoEntries entries.go#applyAgentEntries mergedProblem
+-	entryRows	plan.go:450	c	e86fdd4ddb87	-	newRow entryRunsCommands unsetSecrets targetName rowTargetID
+-	gateEntries	plan.go:435	c	b1b698f65db3	-	gate.go#entryCredentialProblem gate.go#isLiteralString gate.go#scanNode gate.go#holdsSecretName
+-	merged	plan.go:491	c	997afa4176bc	-	entries.go#applyPromptEntries repos.go#applyRepoEntries entries.go#applyAgentEntries mergedProblem repos.go#ordered repos.go#mergeEnvironments entries.go#permissionItems entries.go#renderNew
+-	newRow	plan.go:592	c	817c5a945f94	-	targetName rowTargetID
+-	planEntryFile	plan.go:358	c	b99541a489ce	-	newRow entries.go#decodeBaseEntries gateEntries entries.go#planEntries entryRows entries.go#encodeBaseEntries merged targetName
+-	planFileUnit	plan.go:241	c	2efe0171da8c	-	merge.go#effective merge.go#decide modules.go#runsCommands settingsRunCommands sharedProblem unsetSecrets merge.go#equal entries.go#agentSettingsEntries
+-	planFile	plan.go:225	c	958ac3f68999	-	files.go#mode files.go#deactivated modules.go#isEntryFile baseName planEntryFile planFileUnit modules.go#defaultMode newRow
+-	resultFor	plan.go:550	c	ae59e2baedb4	-	merged bytesEqual entries.go#applyPromptEntries repos.go#applyRepoEntries entries.go#applyAgentEntries mergedProblem repos.go#ordered repos.go#mergeEnvironments
+-	settingsRunCommands	plan.go:327	c	f72e28cea2a8	-	entries.go#agentSettingsEntries entryRunsCommands entries.go#newEntrySet entries.go#splitTop entries.go#splitPermissions
+-	sharedProblem	plan.go:286	c	71da6cddb113	-	repos.go#CheckShared gate.go#credentialProblem repos.go#scriptCredentialProblem gate.go#markdownCredential gate.go#scanNode repos.go#scanWords gate.go#isHex gate.go#holdsSecretName
+-	applyRepoEntries	repos.go:139	c	ffc4ed6e2093	-	ordered mergeEnvironments
+-	collectSharedRepoFiles	repos.go:407	c	ad4260c05a74	-	readRepoOrigin plan.go#sharedProblem sharedOriginKey CheckShared gate.go#credentialProblem scriptCredentialProblem gate.go#markdownCredential gate.go#scanNode
+-	originConflictRows	repos.go:444	c	d2e55bdddec0	-	repoRowFile plan.go#rowTargetID
+-	originsOf	repos.go:210	c	4d4f10c26272	-	mirror.go#run mirror.go#classifyFetch
+-	planRepoTarget	repos.go:465	c	8320377d318e	-	repoBaseName NewFile plan.go#newRow plan.go#planEntryFile plan.go#targetName plan.go#rowTargetID entries.go#decodeBaseEntries plan.go#gateEntries
+-	planRepos	repos.go:341	c	d3cd281f9836	-	repoTargets sharedRepoNames collectSharedRepoFiles files.go#deactivated sharedFileBlock originConflictRows repoRowFile planRepoTarget
+-	putTopEntries	repos.go:75	c	09abfeb2f604	-	putWorktreeEntries putEnvironmentEntries
+-	repoEntries	repos.go:53	c	67e48b162af7	-	entries.go#newEntrySet putTopEntries putWorktreeEntries putEnvironmentEntries
+-	repoTargets	repos.go:295	c	41da327ba4ac	-	Targets originsOf boolStr repoFingerprint mirror.go#run mirror.go#classifyFetch
+-	scriptCredentialProblem	repos.go:552	c	a180f2de579c	-	scanWords wordsHoldCredential gate.go#isHex
+-	sharedFileBlock	repos.go:432	c	70c298775d8a	-	repoRowFile plan.go#rowTargetID
+-	RefreshAsync	service.go:497	c	ccac711f4c27	-	refreshLoop refreshOnce
+-	RemoveRepo	service.go:338	c	6d6c256a6401	-	statusLocked files.go#branch files.go#minutes files.go#mode modules.go#modesOf modules.go#defaultMode modules.go#isEntryModule
+-	RepoSharedText	service.go:548	c	162cc7525e97	-	repos.go#Targets repos.go#originsOf repos.go#SharedText gate.go#sharedCredentialAt mirror.go#run gate.go#scanNode gate.go#credentialAt repos.go#scanWords
+-	SetDeactivated	service.go:432	c	73be1042eeb9	-	mutate cloneMap cloneLists files.go#saveSettings
+-	SetFetchMinutes	service.go:409	c	a095d3a22df5	-	mutate fetch.go#disarm cloneMap cloneLists files.go#saveSettings
+-	SetMode	service.go:424	c	660d73fc9df1	-	modules.go#validMode mutate modules.go#isEntryModule cloneMap cloneLists files.go#saveSettings
+-	SetRepo	service.go:299	c	e88118cec3b7	-	repourl.go#validRepoURL repourl.go#validBranch files.go#branch files.go#saveSettings
+-	Status	service.go:243	c	1c20eab4cb08	-	statusLocked files.go#branch files.go#minutes files.go#mode modules.go#modesOf modules.go#defaultMode modules.go#isEntryModule
+-	load	service.go:179	c	003c051d7aaa	-	files.go#loadSettings files.go#loadState
+-	refreshLocked	service.go:256	c	057641d3c404	-	mirror.go#readTree mirror.go#problem setProblem plan.go#buildPlan plan.go#rows plan.go#changes mirror.go#run mirror.go#manifestError

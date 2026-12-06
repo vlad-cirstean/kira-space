@@ -1,0 +1,12 @@
+# dir packages/git-core/src/graph
+-	localTopoOrder	displayOrder.ts:78	c	b0f5122322e9	-	buildChains forkKeys firstParentRowOf
+-	assignColor	lanes.ts:104	c	eda6ed9d4a0f	-	colors.ts#allocateColor neighbourColorsOf colors.ts#advanceColorState
+-	assignLanes	lanes.ts:112	c	d35bef0d3f31	-	toMutable edges.ts#patchTarget findExpectingLane allocateLane assignColor edges.ts#patchConvergence edges.ts#append freshFrontier
+-	toMutable	lanes.ts:57	c	7132aa08d475	-	freshFrontier colors.ts#initialColorState
+-	layoutAppend	layout.ts:13	c	c77d94a8500d	-	lanes.ts#assignLanes edges.ts#build lanes.ts#toMutable edges.ts#patchTarget lanes.ts#findExpectingLane lanes.ts#allocateLane lanes.ts#assignColor edges.ts#patchConvergence
+-	buildRowPlan	rowPlan.ts:317	c	4473f435f47a	-	rankTips assignRowRanks displayOrder.ts#localTopoOrder collapseRuns displayOrder.ts#buildChains displayOrder.ts#forkKeys pushCommit displayOrder.ts#firstParentRowOf
+-	displayRowOf	rowPlan.ts:63	c	e65d70f46e39	-	displayRowOf~2 displayRowOf~3
+-	entryAt	rowPlan.ts:57	c	b948f593fbd9	-	entryAt~2 entryAt~3
+-	groupKeyAt	rowPlan.ts:69	c	c1f4c5d74032	-	groupKeyAt~2 groupKeyAt~3 entryAt~2
+-	projectLayoutInput	rowPlan.ts:359	c	54924559ac2a	-	containingDisplayRow containingDisplayRow~2 containingDisplayRow~3
+-	storeRowAt	rowPlan.ts:58	c	2ab40f8c46fa	-	storeRowAt~2 storeRowAt~3 entryAt~2

@@ -1,0 +1,14 @@
+# dir apps/kira-space/internal/repocfg
+-	FileOf	file.go:158	c	37933dfa457b	-	diff equalStrings
+-	Patch	patch.go:66	c	b03394007450	-	patchLocked store.go#finish leafSets freeName slug
+-	patchLocked	patch.go:83	c	73a02f79702e	-	leafSets freeName slug
+-	rules	rules.go:54	c	06ed27206b5b	-	pathRule nicknameRule integrationBranchesRule environmentsRule prepareExclusiveRule scriptRefsRule servicesRule prepareTimeoutRule
+-	File	service.go:124	c	26823a565662	-	view viewProblem store.go#Files
+-	List	service.go:107	c	eb58eb8da25f	-	store.go#Dir store.go#Files viewProblem
+-	SaveFile	service.go:133	c	aae6a5abbf7f	-	saveText view write store.go#finish viewProblem store.go#Files patch.go#freeName patch.go#slug
+-	saveText	service.go:186	c	592486630fa2	-	write store.go#finish patch.go#freeName patch.go#slug
+-	write	service.go:200	c	d123552c36a5	-	patch.go#freeName patch.go#slug
+-	NewFile	shared.go:137	c	a570825982d7	-	patch.go#freeName patch.go#slug
+-	SharedText	shared.go:151	c	af4f2f6772fe	-	store.go#Value sharedOf
+-	sharedRules	shared.go:106	c	031e71611422	-	rules.go#environmentsRule rules.go#integrationBranchesRule rules.go#prepareExclusiveRule rules.go#prepareTimeoutRule rules.go#scriptRefsRule rules.go#servicesRule originRule file
+-	New	store.go:65	c	2c88cac2ff23	-	schema.go#assembleSchema rules.go#rules shared.go#assembleSharedSchema shared.go#sharedRules rules.go#pathRule rules.go#nicknameRule rules.go#integrationBranchesRule rules.go#environmentsRule

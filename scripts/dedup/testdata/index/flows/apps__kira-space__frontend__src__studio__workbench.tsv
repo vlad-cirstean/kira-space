@@ -1,0 +1,2 @@
+# dir apps/kira-space/frontend/src/studio/workbench
+-	UploadObjectDialog	UploadObjectDialog.vue:1	c	9cffa07dd0b3	-	chooseFile onUpload onClose

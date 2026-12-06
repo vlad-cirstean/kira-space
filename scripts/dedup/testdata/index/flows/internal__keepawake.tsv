@@ -1,0 +1,10 @@
+# dir internal/keepawake
+-	Acquire	caffeinate.go:48	c	dee309a004a8	-	caffeinateArgv reap
+-	Close	keepawake.go:86	c	c124e1eafee4	-	releaseLocked driver.go#Release caffeinate.go#Release driver.go#Release~2
+-	New	keepawake.go:33	c	e7eb3c1abe17	-	OnLost reportLost caffeinate.go#OnLost
+-	Rearm	keepawake.go:56	c	175a7efd8885	-	releaseLocked acquireLocked driver.go#Release driver.go#Acquire caffeinate.go#Release driver.go#Release~2 caffeinate.go#Acquire driver.go#Acquire~2
+-	Set	keepawake.go:43	c	0efeb97eadc0	-	syncLocked acquireLocked releaseLocked driver.go#Acquire driver.go#Release
+-	acquireLocked	keepawake.go:116	c	bd3fddf0057e	-	driver.go#Acquire caffeinate.go#Acquire driver.go#Acquire~2 caffeinate.go#caffeinateArgv caffeinate.go#reap
+-	syncLocked	keepawake.go:96	c	9aa8781a1ec9	-	acquireLocked releaseLocked driver.go#Acquire driver.go#Release caffeinate.go#Acquire driver.go#Acquire~2 caffeinate.go#Release driver.go#Release~2
+-	SetManual	toggle.go:36	c	c3eac0d622e0	-	State keepawake.go#Supported keepawake.go#Err driver.go#Supported
+-	State	toggle.go:23	c	ada792b89e2d	-	keepawake.go#Supported keepawake.go#Err driver.go#Supported caffeinate.go#Supported driver.go#Supported~2

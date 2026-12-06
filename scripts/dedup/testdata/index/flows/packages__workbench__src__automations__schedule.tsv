@@ -1,0 +1,4 @@
+# dir packages/workbench/src/automations/schedule
+-	ScheduleConfirmHost	ScheduleConfirmHost.vue:1	c	aaaf223f1899	-	ScheduleConfirmDialog.vue#ScheduleConfirmDialog confirmDialog.ts#close ScheduleConfirmDialog.vue#declineOrClose ScheduleConfirmDialog.vue#onChord ScheduleConfirmDialog.vue#run scheduleText.ts#clockText
+-	ScheduleConfirmPrompt	ScheduleConfirmPrompt.vue:1	c	e3a7085294e6	-	ScheduleConfirmDialog.vue#ScheduleConfirmDialog ScheduleConfirmDialog.vue#declineOrClose ScheduleConfirmDialog.vue#onChord ScheduleConfirmDialog.vue#run scheduleText.ts#clockText
+-	ScriptScheduleLine	ScriptScheduleLine.vue:1	c	8b06f3fbff35	-	scheduleQueries.ts#useNextFires scheduleText.ts#clockText

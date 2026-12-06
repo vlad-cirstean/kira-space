@@ -1,0 +1,2 @@
+# dir apps/kira-space/frontend/src/ade/v2/context
+-	AdeContextPane	AdeContextPane.vue:1	c	8cc901c48901	-	queries.ts#useAgentContext queries.ts#useSaveAgentContext

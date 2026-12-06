@@ -1,0 +1,6 @@
+# dir internal/appstorage
+-	ListWindowTabs	tabs.go:141	c	329bc958bf36	-	CheckWindow List Exists window.go#Exists
+-	MoveWindowTabs	tabs.go:129	c	5a368228f062	-	CheckWindow Move mapTabErr Exists window.go#Exists
+-	SaveWindowTabs	tabs.go:97	c	c5a9b3265b79	-	CheckWindow Save mapTabErr Exists window.go#Exists
+-	ValidateTab	tabs.go:39	c	28507de1e880	-	validateTab IsJSONObject
+-	Create	window.go:120	c	2b1853ad60cd	-	Validate ValidateWindowBounds

@@ -1,0 +1,6 @@
+# dir internal/conventiontest
+-	TestGoConventions	conventions_test.go:591	c	10f00c642448	-	repoRoot goFiles scan fileCallAllowed isErrorCodeLiteral openCodeCredential agentPortCredential credentialLiteral
+-	TestWatchLibsOnlyInFswatch	conventions_test.go:561	c	d05409db4baf	-	repoRoot scan isErrorCodeLiteral openCodeCredential agentPortCredential credentialLiteral hasAdjacent startsWith
+-	checkCall	conventions_test.go:495	c	49e2da09fe23	-	literalMessage hasScopeKey isFormatted isString
+-	literalMessage	conventions_test.go:142	c	18576462d1a7	-	isFormatted isString
+-	scan	conventions_test.go:155	c	4a5704a282d5	-	isErrorCodeLiteral openCodeCredential agentPortCredential credentialLiteral hasAdjacent startsWith checkCall dockerCredential

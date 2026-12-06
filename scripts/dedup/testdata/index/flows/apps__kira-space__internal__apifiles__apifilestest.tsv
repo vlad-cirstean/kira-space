@@ -1,0 +1,3 @@
+# dir apps/kira-space/internal/apifiles/apifilestest
+-	Collection	apifilestest.go:67	c	8cd881db415d	-	vars WriteFile
+-	Environment	apifilestest.go:80	c	a15f3c186d9d	-	vars WriteFile

@@ -1,0 +1,31 @@
+# dir apps/kira-space/frontend/src/studio/api/state
+-	initApiDataSync	apiQueries.ts:263	c	3f51f43abe00	-	handleApiDataChange reconcileTree apiVariablesKey reconcileEnvironments
+-	loadSavedGrpcRequest	apiQueries.ts:153	c	7f7a5e25d8d0	-	apiSavedGrpcRequestQueryOptions nullOnNotFound
+-	loadSavedRequest	apiQueries.ts:149	c	d67001ba4b28	-	apiSavedRequestQueryOptions nullOnNotFound
+-	useSavedGrpcRequest	apiQueries.ts:294	c	eb2e003eb654	-	apiSavedGrpcRequestQueryOptions nullOnNotFound
+-	useSavedRequest	apiQueries.ts:283	c	8daaf66c6a15	-	apiSavedRequestQueryOptions nullOnNotFound
+-	useVariableMatrix	apiQueries.ts:308	c	28fd1bbf4ecb	-	apiVariablesQueryOptions apiVariablesKey
+-	useVariableRows	apiQueries.ts:273	c	aa5325e3a74f	-	apiVariablesQueryOptions apiVariablesKey
+-	deleteRows	collections.ts:480	c	ffceec6e272b	-	planDelete subtreeItemIds
+-	duplicateRow	collections.ts:497	c	7d9f9abef9fe	-	apiQueries.ts#loadSavedGrpcRequest apiQueries.ts#loadSavedRequest apiQueries.ts#apiSavedGrpcRequestQueryOptions apiQueries.ts#apiSavedRequestQueryOptions apiQueries.ts#nullOnNotFound
+-	folderPaths	collections.ts:774	c	deb4f0997b7b	-	walk childrenOf
+-	moveRowsToNewCollection	collections.ts:424	c	8bab6fe1dec1	-	moveRowsToCollection moveRows collectionSelection.ts#selectMany
+-	openRequestRow	collections.ts:535	c	15fdbf0016bf	-	apiQueries.ts#loadSavedGrpcRequest apiQueries.ts#loadSavedRequest apiQueries.ts#apiSavedGrpcRequestQueryOptions apiQueries.ts#apiSavedRequestQueryOptions apiQueries.ts#nullOnNotFound
+-	subtreeMatches	collections.ts:180	c	c97659691865	-	rowMatches childrenOf
+-	findSecretVariableId	curl.ts:241	c	4010a72148c6	-	apiQueries.ts#loadVariableRows apiQueries.ts#apiVariablesQueryOptions apiQueries.ts#apiVariablesKey
+-	previewCurl	curl.ts:93	c	6f6b196fa901	-	summarizeParsed urlSummary bodySummary
+-	revealSecretValues	curl.ts:258	c	e72bf21c9218	-	findSecretVariableId apiQueries.ts#loadVariableRows apiQueries.ts#apiVariablesQueryOptions
+-	createHistoryQueries	history.ts:37	c	a40a692fe73f	-	listKey useHistoryList useHistoryViewing view backToLatest noteRecorded del clearAll
+-	useHistoryList	history.ts:93	c	24280ce999a1	-	listOptions listKey
+-	useMatrixModel	matrixModel.ts:26	c	cc8bd1576a1d	-	apiConfig.ts#useApiConfig apiConfig.ts#useApiAgentAccess apiQueries.ts#useVariableMatrix index lockOf holders descriptionOf isShared
+-	createRevealExpiry	revealExpiry.ts:11	c	e219c1e69b25	-	clearAll clear schedule
+-	closeState	tabClose.ts:86	c	02755d0ca840	-	find grpcCloseState httpCloseState
+-	confirmClose	tabClose.ts:93	c	f4e99b8677e9	-	find closeState apiQueries.ts#loadSavedRequest apiQueries.ts#loadSavedGrpcRequest collections.ts#saveRequest saveRequestDialog.ts#openSaveDialog saveRequestDialog.ts#waitForClose collections.ts#saveGrpcRequest
+-	usePublishSeenSaved	tabClose.ts:162	c	e1b2d2f08255	-	publishSeen forgetSeen
+-	hoverAt	variableCompletion.ts:171	c	710f667ff3f6	-	hoverInfo scopeOf badTransformMessage
+-	variableSupport	variableCompletion.ts:95	c	6a0ebfc55781	-	rangeHighlights hoverAt hoverInfo candidates classFor scopeOf badTransformMessage isAfterPipe
+-	apiIdsForTab	variables.ts:273	c	917fd7178195	-	apiQueries.ts#loadCollectionsTree apiQueries.ts#loadEnvironments apiQueries.ts#apiCollectionsTreeQueryOptions apiQueries.ts#apiEnvironmentsQueryOptions
+-	openHistoryMenu	variables.ts:393	c	2b67ac870111	-	clearRevealedHistory setVariableSetError
+-	variablesForSend	variables.ts:290	c	c79668373b12	-	apiIdsForTab apiQueries.ts#loadVariableRows apiQueries.ts#loadCollectionsTree apiQueries.ts#loadEnvironments apiQueries.ts#apiVariablesQueryOptions apiQueries.ts#apiCollectionsTreeQueryOptions apiQueries.ts#apiEnvironmentsQueryOptions apiQueries.ts#apiVariablesKey
+-	edit	variablesMatrix.ts:27	c	be05893de243	-	apiQueries.ts#editVariables apiQueries.ts#applyEditedView apiQueries.ts#apiVariablesKey
+-	unlock	variablesMatrix.ts:42	c	6ef7817effb4	-	apiQueries.ts#unlockVariables apiQueries.ts#applyEditedView apiQueries.ts#apiVariablesKey

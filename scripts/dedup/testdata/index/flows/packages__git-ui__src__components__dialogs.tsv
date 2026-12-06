@@ -1,0 +1,12 @@
+# dir packages/git-ui/src/components/dialogs
+-	BranchDialog	BranchDialog.vue:1	c	8b8495fa60e6	-	submit cancel
+-	CheckoutDialog	CheckoutDialog.vue:1	c	19ba8c018016	-	discard stashAndCarry cancel
+-	ForcePushDialog	ForcePushDialog.vue:1	c	46951a7b20f8	-	confirmLease confirmPlain cancel
+-	PostCheckoutPullDialog	PostCheckoutPullDialog.vue:1	c	5fd319b7b990	-	pullNow notNow
+-	PullDialog	PullDialog.vue:1	c	76f6a5f6e18b	-	stashAndCarry cancel
+-	RenameRefDialog	RenameRefDialog.vue:1	c	0ccfd276dced	-	submit cancel
+-	RepoSettingsDialog	RepoSettingsDialog.vue:1	c	9d8ae7a8984b	-	save close
+-	StashDialog	StashDialog.vue:1	c	418191b37d39	-	submitBranch submitCreate onClose stashRef cancelCreate cancelBranch
+-	onClose	StashDialog.vue:165	c	42aa06c30976	-	cancelCreate cancelBranch
+-	TagDialog	TagDialog.vue:1	c	01251b6e525a	-	submit cancel
+-	WorktreeDialog	WorktreeDialog.vue:1	c	4c01a788393c	-	submitCreateDetached submitCreate onClose detachHereBranch cancelCreate

@@ -1,0 +1,16 @@
+# dir apps/kira-space/internal/gitclient/porcelain
+-	ParseFileDiffBody	diff.go:129	c	a2a86ef0358d	-	parseHunks lfsOrText parseOneHunk parseHunkCount
+-	parseHunks	diff.go:209	c	fb356d294bc1	-	parseOneHunk parseHunkCount
+-	TestFixtures_Regenerate	fixtures_test.go:306	c	6a04c69299ad	-	captureLog writeFixture tag branch checkout merge commitVerbatim updateRef
+-	ParseInventory	inventory.go:88	c	b3540700558c	-	refs.go#splitNULRecords parseInventoryRow splitInventoryRef refs.go#parseTrack
+-	parseInventoryRow	inventory.go:58	c	9e899fb20a8e	-	splitInventoryRef refs.go#parseTrack
+-	TestParseInventory	inventory_test.go:27	c	a98c98de77af	-	inventoryLine byShort
+-	ParseLogRecord	log.go:94	c	d379cfbdf124	-	parseIdentities parseDecoration parseParents parseUnixSeconds parseDecorationToken
+-	ParseScanRecord	log.go:138	c	7ea7c8a211ef	-	parseIdentities parseUnixSeconds
+-	ParseRefRows	refs.go:162	c	9020aad4251b	-	splitNULRecords parseRefRow classifyRef nonEmptyPtr parseTrack
+-	parseRefRow	refs.go:114	c	806c2622683f	-	classifyRef nonEmptyPtr parseTrack
+-	TestParseScanRecord	scan_test.go:58	c	a340cc46ba27	-	scanRecordBytes fieldsOf
+-	ParseShowBodyAndSignature	show.go:121	c	fc3fbebf9342	-	records.go#splitOneNULRecord ParseTrailerBlock
+-	ParseStashList	stash.go:181	c	774e138bfdc0	-	parseStashRecords isStackStashHeader parseStashIndex log.go#parseParents log.go#parseUnixSeconds collectNumstatRecs parseBranchFromMessage isRenameNumstatRecord
+-	collectNumstatRecs	stash.go:98	c	ff87bf8d0170	-	isRenameNumstatRecord isStackStashHeader
+-	ParseStatus	status.go:134	c	07f290d1c8fc	-	parseOrdinaryEntry parseRenamedEntry parseUnmergedEntry parseBranchHeader codeAt hasField

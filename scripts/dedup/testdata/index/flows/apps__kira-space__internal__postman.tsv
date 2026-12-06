@@ -1,0 +1,23 @@
+# dir apps/kira-space/internal/postman
+-	importBody	body.go:62	c	e92370afdb08	-	defaultBody rawLanguage importURLEncoded importFormData importFileBody graphqlEnvelope importKeyValueRows fileSources
+-	importFormData	body.go:149	c	4789b2605da3	-	fileSources baseName
+-	ParseFile	environment.go:30	c	514741315a92	-	parse.go#readDocument unwrapAPIDocument parse.go#parseCollection parseEnvironment parse.go#checkSchemaVersion parse.go#countScriptsAndAuth parse.go#decodeVariables parse.go#decodeItems
+-	parseEnvironment	environment.go:73	c	23f615507121	-	parse.go#newUnnamedKeys parse.go#decodeVariableEntry parse.go#next parse.go#VariableValue
+-	DecodeVariables	parse.go:173	c	9e1d7947dbfe	-	decodeVariables newUnnamedKeys decodeVariableEntry next VariableValue
+-	Parse	parse.go:28	c	933ccadb2275	-	readDocument environment.go#unwrapAPIDocument parseCollection checkSchemaVersion countScriptsAndAuth decodeVariables decodeItems walkItems
+-	decodeItemMember	parse.go:298	c	892474dcd9c2	-	decodeItems skipNested decodeItemObject
+-	decodeItemObject	parse.go:270	c	892474dcd9c2	-	decodeItemMember decodeItems skipNested
+-	decodeItems	parse.go:238	c	892474dcd9c2	-	decodeItemObject skipNested decodeItemMember
+-	decodeVariableEntry	parse.go:122	c	60a3ddeff297	-	next VariableValue
+-	importRequest	parse.go:495	c	01c7ef8b1f6b	-	body.go#applyTo body.go#defaultBody aliases.go#rewriteRequestAliases url.go#ImportURL url.go#ImportParamDescriptions importHeaders body.go#importBody aliases.go#rewriteAliases
+-	parseCollection	parse.go:52	c	4fc3947783e1	-	checkSchemaVersion countScriptsAndAuth decodeVariables decodeItems walkItems newUnnamedKeys decodeVariableEntry decodeItemObject
+-	walkItems	parse.go:330	c	257f8b46ac29	-	stripSensitiveOrigin stripRequestAuthOrigin stripResponseAuthOrigin countInertMembers defaultRequestName blankSecretVariableValues countScriptsAndAuth url.go#Split
+-	BuildWithDescriptions	url.go:140	c	020b09fda176	-	Build Split containsVariable isAllDigits hostSegments parseQuery
+-	ImportURL	url.go:168	c	e0b26077aaf5	-	reconstructURL joinStringOrArray reconstructQuery
+-	ShedOrigin	write.go:177	c	8a41c6ff3104	-	requestEqual importedOriginForCompare headersEqual body.go#bodyOf bodyEqual fieldsEqual formFieldsEqual filePathOf
+-	Write	write.go:20	c	7c9f401a1ccc	-	buildItems buildVariables buildItem buildRequest
+-	bodyEqual	write.go:232	c	638e56629e23	-	fieldsEqual formFieldsEqual filePathOf
+-	buildItems	write.go:50	c	c9aaca8434e3	-	buildItem buildRequest requestEqual importedOriginForCompare url.go#BuildWithDescriptions headersEqual buildHeaders body.go#bodyOf
+-	buildItem	write.go:67	c	c9aaca8434e3	-	buildItems buildRequest requestEqual importedOriginForCompare url.go#BuildWithDescriptions headersEqual buildHeaders body.go#bodyOf
+-	buildRequest	write.go:86	c	8cd074b223d1	-	requestEqual importedOriginForCompare url.go#BuildWithDescriptions headersEqual buildHeaders body.go#bodyOf bodyEqual body.go#buildBody
+-	requestEqual	write.go:214	c	9950ab5118cc	-	body.go#bodyOf bodyEqual headersEqual fieldsEqual formFieldsEqual filePathOf

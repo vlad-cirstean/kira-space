@@ -1,0 +1,5 @@
+# dir apps/kira-space/frontend/src/ade/v2/needs
+-	AdeAllSessionRow	AdeAllSessionRow.vue:1	c	f9766c097249	-	open useNeedsAction.ts#useNeedsAction useNeedsAction.ts#run useNeedsAction.ts#op
+-	AdeAllSessions	AdeAllSessions.vue:1	c	24f4b22516f6	-	AdeAllSessionRow.vue#AdeAllSessionRow describe rank AdeAllSessionRow.vue#open useNeedsAction.ts#useNeedsAction useNeedsAction.ts#run
+-	AdeNeedsPage	AdeNeedsPage.vue:1	c	e9f1db252af3	-	AdeAllSessions.vue#AdeAllSessions AdeNeedsRow.vue#AdeNeedsRow taskOf AdeAllSessionRow.vue#AdeAllSessionRow AdeAllSessions.vue#describe AdeAllSessions.vue#rank useNeedsAction.ts#useNeedsAction AdeAllSessionRow.vue#open
+-	AdeNeedsRow	AdeNeedsRow.vue:1	c	428fa442f41a	-	useNeedsAction.ts#useNeedsAction useNeedsAction.ts#run useNeedsAction.ts#op

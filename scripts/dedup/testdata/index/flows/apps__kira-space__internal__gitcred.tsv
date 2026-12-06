@@ -1,0 +1,4 @@
+# dir apps/kira-space/internal/gitcred
+-	Ask	relay.go:70	c	ce1ae524df39	-	AskFrom openPromptLocked withdraw closePromptLocked
+-	TestConcurrentAsksAllResolve	relay_test.go:74	c	2d44bb9528bd	-	ask waitPending result
+-	TestCtxCancelWithdrawsAndEmits	relay_test.go:50	c	beef948a3650	-	ask waitPending result

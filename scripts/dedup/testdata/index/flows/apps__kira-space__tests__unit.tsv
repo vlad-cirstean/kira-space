@@ -1,0 +1,8 @@
+# dir apps/kira-space/tests/unit
+-	windowedBands	ade-v2-board-parity.spec.ts:162	c	04b0a04c9706	-	isFolded hoursOf estHours dayOf
+-	many	ade-v2-timeline.spec.ts:215	c	682f37d0845d	-	board iso
+-	base	ade-v2-workflow-graph.spec.ts:245	c	fdd1e7dbbbc6	-	wfOf res step
+-	chromaOf	colour-palette.spec.ts:57	c	12264fc1ae99	-	oklab lin rgbOf
+-	contrast	colour-palette.spec.ts:37	c	b69a2c1a5be8	-	luminance rgbOf lin
+-	num	colour-palette.spec.ts:22	c	3fc87a3587a6	-	token rawToken
+-	pairs	colour-palette.spec.ts:92	c	a16db378d83f	-	dist oklab lin rgbOf

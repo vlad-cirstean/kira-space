@@ -1,0 +1,6 @@
+# dir apps/kira-space/frontend/src/studio/workbench/settings
+-	ApiPane	ApiPane.vue:1	c	8888aea76ce2	-	onMaxRedirectsInput onMaxResponseMbInput onRequestTimeoutMsInput onSslVerifyChange onFollowRedirectsChange onDisableCookieJarChange
+-	CachePane	CachePane.vue:1	c	173b46761c37	-	onCacheBudgetInput onClearCaches
+-	StudioMcpConnectionsPane	StudioMcpConnectionsPane.vue:1	c	4582f21063c3	-	reviewStatus mcpDescriptionFirstLine
+-	StudioMcpKeptPane	StudioMcpKeptPane.vue:1	c	c334ed2c86d6	-	clearAll onRetention
+-	StudioMcpServerPane	StudioMcpServerPane.vue:1	c	11cd11a71178	-	onInstallDbMcpAgent onRegenerateDbMcpToken tokenExpired onToggleDbMcpEnabled onTogglePreviewResponses onToggleExecTool onToggleFocusOnApproval

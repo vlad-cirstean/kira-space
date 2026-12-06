@@ -1,0 +1,24 @@
+# dir apps/kira-space/frontend/src/studio/proof
+-	ProofChangePanel	ProofChangePanel.vue:1	c	9b569866f382	-	queries.ts#useReviewEdit tabHost.ts#proofTabId select queries.ts#settle queries.ts#refreshProof
+-	ProofCompare	ProofCompare.vue:1	c	4f7fda51bb7b	-	ProofStepView.vue#ProofStepView ProofImage.vue#ProofImage ProofMarkdown.vue#ProofMarkdown pages.ts#proofPageKey queries.ts#useProofStep useStepViewState.ts#useStepViewState pages.ts#buildProofPage pages.ts#mountProofPage
+-	ProofDiagram	ProofDiagram.vue:1	c	b6c9a71cdaaf	-	diagramTheme.ts#useDiagramTheme diagramRender.ts#renderDiagram announce diagramTheme.ts#diagramTheme diagramRender.ts#run diagramTheme.ts#token diagramRender.ts#privatePurifier diagramRender.ts#themeVariables
+-	ProofHeader	ProofHeader.vue:1	c	3fcf9678cfeb	-	queries.ts#useDeleteProof askDelete queries.ts#session
+-	ProofImage	ProofImage.vue:1	c	31ea778e1288	-	announce onError
+-	ProofMarkdown	ProofMarkdown.vue:1	c	1c999f0be0cf	-	ProofDiagram.vue#ProofDiagram markdownRender.ts#markdownSegments diagramTheme.ts#useDiagramTheme diagramRender.ts#renderDiagram ProofDiagram.vue#announce markdownRender.ts#loadRenderer markdownRender.ts#flush diagramTheme.ts#diagramTheme
+-	ProofScreenshotMenu	ProofScreenshotMenu.vue:1	c	aeece8fad586	-	useProofScreenshot.ts#useProofScreenshot queries.ts#useShotLocation queries.ts#useChooseShotLocation queries.ts#useResetShotLocation queries.ts#useShotClipboard fail useProofScreenshot.ts#copy useProofScreenshot.ts#copyAll
+-	ProofShotStatus	ProofShotStatus.vue:1	c	d8130bf72131	-	state.ts#clearShotResult reveal
+-	ProofStepView	ProofStepView.vue:1	c	b779d6996136	-	ProofImage.vue#ProofImage ProofMarkdown.vue#ProofMarkdown pages.ts#proofPageKey queries.ts#useProofStep useStepViewState.ts#useStepViewState pages.ts#buildProofPage pages.ts#mountProofPage state.ts#markReady
+-	ProofWindow	ProofWindow.vue:1	c	6fbc3010f4cb	-	ProofChangePanel.vue#ProofChangePanel ProofCompare.vue#ProofCompare ProofHeader.vue#ProofHeader ProofScreenshotMenu.vue#ProofScreenshotMenu ProofShotStatus.vue#ProofShotStatus ProofStaleStrip.vue#ProofStaleStrip ProofStepView.vue#ProofStepView queries.ts#useProofSession
+-	renderDiagram	diagramRender.ts:116	c	f5dc201bab1a	-	run privatePurifier themeVariables isDark
+-	useDiagramTheme	diagramTheme.ts:44	c	4ba464144d68	-	diagramTheme token
+-	markdownSegments	markdownRender.ts:24	c	d05e80e817b9	-	loadRenderer flush
+-	useReviewEdit	queries.ts:121	c	01a8bf945e69	-	settle refreshProof
+-	captureElement	screenshot.ts:40	c	38834e2465ac	-	opaqueBackground paintedProperties hasAlpha
+-	copyAll	useProofScreenshot.ts:137	c	389b32275b5e	-	walkTabs screenshot.ts#canvasToPng shoot screenshot.ts#shotFileName screenshot.ts#blobToBase64 whenSettled screenshot.ts#captureElement screenshot.ts#fileSlug
+-	copy	useProofScreenshot.ts:62	c	8d0d58de7393	-	screenshot.ts#canvasToPng shoot whenSettled screenshot.ts#captureElement frames screenshot.ts#opaqueBackground screenshot.ts#paintedProperties
+-	saveAll	useProofScreenshot.ts:100	c	9fa5ac938964	-	walkTabs screenshot.ts#canvasToJpeg shoot screenshot.ts#shotFileName screenshot.ts#blobToBase64 whenSettled screenshot.ts#captureElement screenshot.ts#fileSlug
+-	shoot	useProofScreenshot.ts:55	c	41ea80f73577	-	whenSettled screenshot.ts#captureElement frames screenshot.ts#opaqueBackground screenshot.ts#paintedProperties step screenshot.ts#hasAlpha
+-	useProofScreenshot	useProofScreenshot.ts:52	c	6241367ca455	-	copy copyAll saveAll run screenshot.ts#canvasToPng shoot walkTabs screenshot.ts#shotFileName
+-	whenSettled	useProofScreenshot.ts:30	c	b62c4e120f00	-	frames step
+-	update	useStepViewState.ts:77	c	4b6328990764	-	sameState sameRecord
+-	useStepViewState	useStepViewState.ts:40	c	0c0a0d182944	-	queries.ts#useProofViewStates flush queries.ts#cacheViewState update queries.ts#viewState sameState sameRecord

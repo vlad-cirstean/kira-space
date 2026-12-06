@@ -1,0 +1,4 @@
+# dir apps/kira-space/internal/filehandlers
+-	Set	filehandlers.go:125	c	a63adbc47e21	-	Supported Self utiIndex turnOn turnOff Supported~2 registry_darwin.go#Supported Self~2
+-	turnOff	filehandlers.go:219	c	54416961280e	-	Default sharing Get isSelf deleteRows SetDefault Default~2 registry_darwin.go#Default
+-	turnOn	filehandlers.go:176	c	9fa8d691c029	-	Default isSelf deleteRows sharing Put SetDefault Default~2 registry_darwin.go#Default

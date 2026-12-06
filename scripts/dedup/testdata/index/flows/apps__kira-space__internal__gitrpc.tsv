@@ -1,0 +1,26 @@
+# dir apps/kira-space/internal/gitrpc
+-	handleBranchResolveChangeRequest	changerequests.go:29	c	004605cc88ef	-	wire.go#changeRequestLookupFrom wire.go#changeRequestRecordFrom
+-	handleCommitResolveChangeRequests	changerequests.go:15	c	675b0e52677d	-	wire.go#changeRequestLookupFrom wire.go#changeRequestRecordFrom
+-	TestActivation_ZeroHostSpawnsUntilResolveChangeRequest	changerequests_test.go:52	c	c29a430291b6	-	activationGit gitRevParseHEAD count trimTrailingNLGh
+-	handleCommitFileDiff	detail.go:86	c	392e79d855b3	-	parentIndexOrDefault stringOrEmpty encodedSize
+-	handleGraphLoadMore	graph.go:104	c	9dbfc174f9f0	-	resolveWalkRequest walkSpecFrom rangedWalkSpecFrom pageSizeFrom excludeStashFor repoGraphScope
+-	handleGraphStream	graph.go:196	c	ded2ba92178b	-	resolveWalkRequest recordGraphFailure walkSpecFrom rangedWalkSpecFrom pageSizeFrom excludeStashFor repoGraphScope
+-	walkSpecFrom	graph.go:19	c	e7b1de05a8fe	-	excludeStashFor pageSizeFrom repoGraphScope
+-	TestWalkSpecFrom_ExcludeStash_NeverAffectsScope	graph_test.go:87	c	f889126785cc	-	openGraphSpecEntry graphSpecGit
+-	TestWalkSpecFrom_ExcludeStash_TracksTheStoredSetting	graph_test.go:71	c	f541ccdf3b2b	-	openGraphSpecEntry graphSpecGit
+-	ForConn	handlers.go:54	c	cc94dcdef517	-	graph.go#handleGraphStream graph.go#resolveWalkRequest graph.go#recordGraphFailure graph.go#walkSpecFrom graph.go#rangedWalkSpecFrom graph.go#pageSizeFrom
+-	TestRepoClose_DecomposedRepoIDStillClosesTheComposedlyHeldEntry	handlers_test.go:205	c	0b683aba7f42	-	newHandlersScriptedRouter scriptedIdentify newHandlersFakeWatcher
+-	TestRepoOpen_ComposedIdentifyOutputThenDecomposedRepoIDStillResolves	handlers_test.go:169	c	6f6f8a621bae	-	newHandlersScriptedRouter scriptedIdentify newHandlersFakeWatcher
+-	TestRepoOpen_DecomposedIdentifyOutputThenComposedRepoIDResolves	handlers_test.go:135	c	4bee72f58a21	-	newHandlersScriptedRouter scriptedIdentify newHandlersFakeWatcher
+-	handleSearchRun	search.go:22	c	de2c72b4aacc	-	graph.go#resolveWalkRequest graph.go#walkSpecFrom graph.go#rangedWalkSpecFrom graph.go#pageSizeFrom graph.go#excludeStashFor graph.go#repoGraphScope
+-	TestSearchRun_EmptyQueryShortCircuits	search_test.go:56	c	c7d29c8778e5	-	searchSmokeGit searchSmokeConn smoketest_test.go#smokeGit smoketest_test.go#smokeConn
+-	TestSearchRun_EndToEnd	search_test.go:82	c	df81859d4865	-	searchSmokeGit searchSmokeConn smoketest_test.go#smokeGit smoketest_test.go#smokeConn
+-	TestSearchRun_ParamValidation	search_test.go:39	c	8eb89d1e2b59	-	searchSmokeGit searchSmokeConn smoketest_test.go#smokeGit smoketest_test.go#smokeConn
+-	handleRepoSettingsGet	settings.go:56	c	a9cd8746f6da	-	handle.go#handleCall repoSettingsSnapshotFrom
+-	handleRepoSettingsSet	settings.go:75	c	7113fb4ac141	-	handle.go#handleCall setRepoSettings toModel repoSettingsSnapshotFrom
+-	TestRepoSettings_ChangedEventReachesEveryConnection	settings_test.go:217	c	3b8bac809b78	-	record snapshot reset
+-	TestRepoSettings_PrepareScriptIsRefusedFromTheWire	settings_test.go:353	c	482fac0b1724	-	record snapshot
+-	TestRepoSettings_WedgedConnectionDoesNotBlockOthers	settings_test.go:285	c	d2fbef9fdb8e	-	record snapshot
+-	newTestRouter	settings_test.go:62	c	9aa874bc6808	-	newFakeRepoSettingsStore get set
+-	TestWorktreeList_OverDispatch	worktree_test.go:46	c	371531c8ea25	-	worktreeSmokeGit smoketest_test.go#smokeGit
+-	initWorktreeSmokeRepo	worktree_test.go:25	c	8dc9a476d89c	-	worktreeSmokeGit smoketest_test.go#smokeGit

@@ -1,0 +1,124 @@
+# dir apps/kira-space/internal/gitsession
+-	EnsureAutoFetch	autofetch.go:89	c	df69be4d801f	-	hasNonQuietAcquirer startAutoFetch
+-	autoFetchTick	autofetch.go:149	c	c916e57b5570	-	autoFetchDisabled pauseAutoFetch rescheduleAutoFetch pickAutoFetchRemote settleAutoFetch disableAutoFetch stopAutoFetchFor autoFetchOutcome
+-	settleAutoFetch	autofetch.go:180	c	6ed5b2f3d6ca	-	disableAutoFetch stopAutoFetchFor rescheduleAutoFetch autoFetchOutcome nextAutoFetchDelay oplog.go#recordFailure
+-	CachedBranchChangeRequest	changerequests.go:546	c	5361481e9fe9	-	crsync.go#indexedBranch snapshotGet branchCacheGet crsync.go#SyncState crsync.go#ChangeRequestsForBranch crsync.go#crFromRow classify classifyAge
+-	ResolveBranchChangeRequest	changerequests.go:489	c	77589ce7d7dc	-	resolveBranchChangeRequest disabledResult crsync.go#indexedBranch maybePurgeClosed ensureSnapshot fetchSnapshot branchCacheGet branchResult
+-	ResolveCommitChangeRequests	changerequests.go:451	c	4a2a9f753f96	-	disabledResult commitCacheGet refreshInBackground fetchCommitChangeRequests classify claimRefresh releaseRefresh unavailableResult
+-	branchCacheGet	changerequests.go:277	c	61ed720ee12f	-	classifyAge classify
+-	commitCacheGet	changerequests.go:250	c	66bc69c6d23d	-	classify classifyAge
+-	eagerResolveClosedBranches	changerequests.go:646	c	98f1e286c09a	-	eagerPurgeAllowed resolveBranchChangeRequest disabledResult crsync.go#indexedBranch maybePurgeClosed ensureSnapshot fetchSnapshot branchCacheGet
+-	ensureSnapshot	changerequests.go:385	c	65f0dd272bab	-	crsync.go#indexedOpen snapshotGet refreshInBackground fetchSnapshot crsync.go#SyncState crsync.go#OpenChangeRequests crsync.go#crFromRow classify
+-	fetchBranchChangeRequest	changerequests.go:574	c	58b902cd2c86	-	unavailableResult branchCachePut crsync.go#reconcileBranch maybePurgeClosed branchResult crsync.go#ChangeRequestsForBranch crsync.go#DeleteChangeRequest crsync.go#noteChangeRequests
+-	fetchCommitChangeRequests	changerequests.go:471	c	c26887558d10	-	unavailableResult commitCachePut
+-	fetchSnapshot	changerequests.go:421	c	c131d653e3a5	-	claimSnapshotFetch snapshotPut finishSnapshotFetch
+-	hostRepoGen	changerequests.go:340	c	a7b1b2479a36	-	hostSetting resetCaches
+-	refreshInBackground	changerequests.go:408	c	e56c9d90e02e	-	claimRefresh releaseRefresh
+-	resolveBranchChangeRequest	changerequests.go:495	c	391e4081111c	-	disabledResult crsync.go#indexedBranch maybePurgeClosed ensureSnapshot fetchSnapshot branchCacheGet branchResult refreshInBackground
+-	snapshotGet	changerequests.go:300	c	a2e4bbf8f359	-	classify classifyAge
+-	TestEnsureSnapshot_SingleFlightOnColdCache	changerequests_test.go:472	c	4135b1e64192	-	newSingleFlightGhRunner threePullsJSON snapshotCallCount
+-	TestResolveBranchPr_NeverPurgesOnOpen	changerequests_test.go:320	c	b6e363ee3b12	-	seedReviewSession hasSession
+-	TestResolveBranchPr_PurgesOnClosed	changerequests_test.go:288	c	61e9cdb5d056	-	seedReviewSession hasSession
+-	TestResolveBranchPr_PurgesOnMerged	changerequests_test.go:304	c	8fdae7969686	-	seedReviewSession hasSession
+-	AddComment	comments.go:73	c	883701fc86de	-	toCommentEntry millisPtr
+-	ExportComments	comments.go:132	c	88283f9262d0	-	anchoredComments anchorAll anchorOne
+-	ListComments	comments.go:124	c	fc32e2545230	-	anchoredComments toCommentEntries anchorAll toCommentEntry anchorOne millisPtr
+-	anchoredComments	comments.go:98	c	727456f9db2b	-	anchorAll anchorOne lineCountAt unionRange
+-	toCommentEntries	comments.go:63	c	477f5dafe469	-	toCommentEntry millisPtr
+-	CloseRepo	conn.go:226	c	4be9b64f5811	-	disposePair walk.go#dispose
+-	Close	conn.go:250	c	e13773ef4ec6	-	disposePair walk.go#dispose
+-	Open	conn.go:138	c	c7fa79440969	-	registry.go#AcquireQuiet alreadyHeld markWalksStale registry.go#acquire walk.go#MarkStale registry.go#pruneChangeRequests registry.go#releaseFunc entry.go#newRepoEntry
+-	RecordFailure	conn.go:212	c	e53f519e3984	-	alreadyHeld Origin oplog.go#recordFailure
+-	Walk	conn.go:281	c	0fa3ea68198f	-	walk.go#matchesSpec walk.go#newWalk walk.go#dispose walk.go#resetLocked walk.go#walkDir
+-	ChangeRequestReviewState	crreview.go:74	c	f6c84a6bc102	-	reviewHost hostHeadName reviewUnavailable
+-	CommentOnChangeRequestLines	crreview.go:174	c	30b668e73731	-	reviewHost postResult endColumn crsync.go#SyncChangeRequests crsync.go#sync
+-	CommentOnChangeRequest	crreview.go:135	c	413250bc71c2	-	post reviewHost postResult crsync.go#SyncChangeRequests
+-	SubmitChangeRequestReview	crreview.go:128	c	6e5daf0d4f7c	-	post reviewHost postResult crsync.go#SyncChangeRequests
+-	postResult	crreview.go:153	c	c288f9bbc761	-	crsync.go#SyncChangeRequests crsync.go#sync crsync.go#trigger
+-	post	crreview.go:141	c	a0c500eb28fa	-	reviewHost postResult crsync.go#SyncChangeRequests crsync.go#sync
+-	SyncChangeRequests	crsync.go:766	c	5fc91fbfd148	-	sync trigger loop
+-	armLocked	crsync.go:152	c	d30546198b0d	-	tick trigger waitLocked loop interval
+-	backfill	crsync.go:495	c	ea7043ac2a33	-	fail deltaStop store PutSyncState noteBudget lowBudgetStop dropRepo failed
+-	delta	crsync.go:546	c	0dadf68ad205	-	fail walkDelta store noteBudget dropRepo failed deltaStop crRow
+-	dropForgotten	crsync.go:337	c	40922edef7eb	-	changerequests.go#hostSetting DropRepo noteKey crshare.go#peers noteChangeRequests
+-	fail	crsync.go:393	c	615871f15b1f	-	dropRepo failed DropRepo later
+-	loop	crsync.go:210	c	f61637b0de0b	-	runOnce waitLocked continueWaitLocked armLocked dropForgotten holdUntil failed crshare.go#attach
+-	noteKey	crsync.go:325	c	d790f86ac331	-	crshare.go#peers noteChangeRequests
+-	onRefsChanged	crsync.go:233	c	cf7a72b8e744	-	trigger loop runOnce waitLocked continueWaitLocked armLocked
+-	refreshChecks	crsync.go:623	c	fd34a5f3e800	-	fail store dropRepo failed crRow UpsertChangeRequests DropRepo later
+-	runOnce	crsync.go:273	c	9c8a8c4c372d	-	dropForgotten holdUntil failed crshare.go#attach prepare sync~2 succeeded noteKey
+-	start	crsync.go:123	c	c449fa9912ea	-	armLocked tick trigger waitLocked
+-	sync	crsync.go:241	c	55fd7008ed9f	-	trigger loop runOnce waitLocked continueWaitLocked armLocked
+-	sync~2	crsync.go:437	c	b0be12aec688	-	delta backfill isStopped lowBudgetStop refreshChecks PutSyncState fail walkDelta
+-	tick	crsync.go:162	c	498ed71d9fc4	-	trigger armLocked waitLocked loop interval runOnce continueWaitLocked
+-	trigger	crsync.go:191	c	d8124ae62577	-	loop runOnce waitLocked continueWaitLocked armLocked dropForgotten holdUntil failed
+-	invalidateAfterWrite	entry.go:286	c	be8a1bf002f9	-	cache.go#dropAll cache.go#drop cache.go#dropAll~2 review.go#drop meta.go#drop
+-	newRepoEntry	entry.go:115	c	c60a9aff8797	-	cache.go#newDetailCache cache.go#newRefsCache cache.go#newMergeBaseCache meta.go#newEntryMeta changerequests.go#newHostState autofetch.go#startAutoFetch crsync.go#newCRSyncer crsync.go#start
+-	note	entry.go:180	c	2abc572184ff	-	cache.go#dropAll cache.go#drop cache.go#dropAll~2 review.go#drop changerequests.go#markStale changerequests.go#eagerResolveClosedBranches crsync.go#onRefsChanged changerequests.go#eagerPurgeAllowed
+-	pump	entry.go:173	c	7b98562413e3	-	Signals note cache.go#dropAll cache.go#drop cache.go#dropAll~2 review.go#drop changerequests.go#markStale changerequests.go#eagerResolveClosedBranches
+-	teardown	entry.go:350	c	9c89a960d0a6	-	autofetch.go#stopAutoFetch crsync.go#stop opslot.go#forceCancel Close closeCatFile cache.go#dropAll cache.go#clear cache.go#drop
+-	FileDelta	incremental.go:313	c	f130622bc98f	-	sumHunkDelta measureCurrentLineCount countLines
+-	MarkFiles	incremental.go:656	c	1f24976c2b1d	-	markChunk prepareMark removed.go#captureCommitted normalizeState
+-	MarkFile	incremental.go:637	c	6058425190bc	-	markFileAt prepareMark removed.go#captureCommitted normalizeState
+-	RangeFiles	incremental.go:453	c	b704054905d2	-	rangeFilesRecords renameSource blobOIDs reviewFileStatus
+-	markChunk	incremental.go:685	c	3af31991eba8	-	prepareMark removed.go#captureCommitted normalizeState removed.go#commitSource
+-	markFileAt	incremental.go:712	c	5576cabab362	-	prepareMark removed.go#captureCommitted normalizeState removed.go#commitSource
+-	mergeBase	incremental.go:102	c	467afe14d9ce	-	cache.go#get~3 cache.go#set~3 trimTrailingNewline
+-	parseAndResolve	incremental.go:293	c	b8a4ef8d1714	-	queries.go#resolveParsedBody queries.go#blobSizeOrNil
+-	RunOp	ops.go:382	c	b92e0e0772bf	-	oplog.go#startOp oplog.go#finishOpResult runWriteArgvList autoStashFailureNote readBackAfterWrite oplog.go#finishOp lastKnownHead
+-	prepareCheckout	ops.go:131	c	e4d3eafcd822	-	refs.go#resolveCheckoutTarget refs.go#localNameForRemoteBranch
+-	TestPrepareCheckout_AutoStash_InProgressRefusesWithNoArgv	ops_test.go:251	c	86ab89624ea9	-	initMidMergeRepo gitOutputAllowingFailure
+-	PreflightCheckout	preflight.go:32	c	0a45abb746d2	-	refs.go#resolveCheckoutTarget rewrittenPaths
+-	PreflightStashBranch	preflight.go:108	c	ea3c582b00f9	-	stash.go#resolveStashEntry rewrittenPaths
+-	TestPreflightCheckoutRejectsFlagLikeTarget	preflight_test.go:30	c	e6dec7d26b80	-	initPreflightTestRepo assertNoCanary
+-	CommitDetail	queries.go:147	c	20a78152423f	-	cache.go#get resolveFrom cache.go#set
+-	FileDiff	queries.go:223	c	ef2e6eed98ef	-	CommitDetail resolveParsedBody cache.go#get resolveFrom cache.go#set blobSizeOrNil
+-	GoToTarget	queries.go:397	c	1338a49570f2	-	historicalOrUnavailable worktreeDiff Blob commitOID
+-	historicalOrUnavailable	queries.go:440	c	23ffb33e921e	-	Blob commitOID
+-	initGoToTargetRepo	queries_test.go:40	c	e0ab0d7bd9d7	-	lineRange runOutput
+-	BranchInventory	queuefacts.go:23	c	45d8eb5fc575	-	fillRebasingWorktrees rebaseHeadName worktree_state.go#worktreeGitDir
+-	MainRef	queuefacts.go:73	c	47b06f5dfbb4	-	review.go#originHead review.go#findBranchRef autofetch.go#pickAutoFetchRemote review.go#readOriginHead
+-	RemoteFor	queuefacts.go:296	c	872130fe789f	-	changerequests.go#hostSetting remoteURLList Remotes
+-	Refs	refs.go:22	c	1d8863087d9e	-	cache.go#get~2 cache.go#set~2
+-	refsSnapshot	refs.go:41	c	2f8812cc6989	-	subtractOwnWorktree entry.go#setHead
+-	AcquireQuiet	registry.go:95	c	4a565eccfb50	-	acquire pruneChangeRequests releaseFunc entry.go#newRepoEntry IsOpen crShared crsync.go#withDefaults crsync.go#PruneIdle
+-	Acquire	registry.go:90	c	1925c67dc119	-	acquire pruneChangeRequests releaseFunc entry.go#newRepoEntry IsOpen crShared crsync.go#withDefaults crsync.go#PruneIdle
+-	acquire	registry.go:99	c	42ccc05b431e	-	pruneChangeRequests releaseFunc entry.go#newRepoEntry IsOpen crShared crsync.go#withDefaults crsync.go#PruneIdle release
+-	releaseFunc	registry.go:160	c	eeb3979e4112	-	release expire
+-	PushPreflight	remote.go:586	c	e880a38456f9	-	PushPreflightTo parseAheadBehind
+-	RunRemote	remote.go:255	c	0b5448e56870	-	oplog.go#startOp oplog.go#finishRemoteResult autofetch.go#rearmAutoFetch remoteResultNoSpawn opslot.go#release entry.go#errIfTornDown readRemoteTip remoteTipsEqual
+-	runFetch	remote.go:374	c	a27e8fb6536d	-	refSnapshot withAskpass runRemoteSpawn diffRefSnapshots coreAskPass repoLabel sPtr wasForced
+-	runPullOp	remote.go:475	c	57728e4831ad	-	CancelRemote refSnapshot withAskpass runRemoteSpawn diffRefSnapshots coreAskPass repoLabel sPtr
+-	runPushFamily	remote.go:415	c	5c1e53b2b0a2	-	withAskpass runRemoteSpawn coreAskPass repoLabel
+-	withAskpass	remote.go:121	c	467d0d97fed3	-	coreAskPass repoLabel
+-	CaptureWorkingRemoved	removed.go:248	c	f74a69b6b36b	-	hasWorkingReview captureWorkingRecord captureWorking workingSource
+-	RemovedSinceReview	removed.go:145	c	4ab19849d234	-	captureCommittedRemoved toRemovedEntries incremental.go#rangeFilesRecords incremental.go#renameSource hasCommittedReview incremental.go#blobOIDs oidKey captureCommittedRecord
+-	captureCommittedRecord	removed.go:206	c	9e95b923c540	-	captureCommitted oidKey commitSource
+-	captureCommittedRemoved	removed.go:159	c	7ffc050c8f32	-	incremental.go#rangeFilesRecords incremental.go#renameSource hasCommittedReview incremental.go#blobOIDs oidKey captureCommittedRecord incremental.go#reviewFileStatus captureCommitted
+-	captureWorkingRecord	removed.go:280	c	3b39cd388fbd	-	captureWorking workingSource
+-	ResolveReviewBase	review.go:127	c	6aa74ef7a9c0	-	findBranchRef naturalResolution sharesHistory countRange RememberRangeCount originHead remember readOriginHead
+-	naturalResolution	review.go:108	c	38d058712ec2	-	originHead readOriginHead
+-	StashList	stash.go:44	c	fa24d9db2fd8	-	resolveBaseSubjects distinctBaseShas
+-	StashShow	stash.go:92	c	53c8cdca9500	-	resolveStashEntry queries.go#stashUntrackedPaths
+-	statusAndInProgress	status.go:21	c	4fc448332ab7	-	entry.go#setHead headStateFromStatusBranch
+-	ReadPage	walk.go:186	c	4c0d58c89bf4	-	readPageLocked resetLocked walkDir
+-	Stream	walk.go:243	c	7772a311737d	-	readFirstPagesLocked readPageLocked resetLocked
+-	ensureFreshLocked	walk.go:134	c	1f0e40a95eed	-	resetLocked walkDir
+-	newWalk	walk.go:61	c	29fc7a406873	-	resetLocked walkDir
+-	readFirstPagesLocked	walk.go:232	c	c1f88eac5909	-	readPageLocked resetLocked walkDir
+-	Start~2	walk_test.go:168	c	172ba39b1db5	-	argvEqual newBytesProcess
+-	WorktreeChanges	working.go:38	c	dc05d3ceb5bf	-	queries.go#allRecords appendUntracked
+-	AddWorkingComment	working_review.go:228	c	1104ecbd038d	-	comments.go#toCommentEntry comments.go#millisPtr
+-	ListWorkingComments	working_review.go:247	c	9d2f24cb15be	-	anchorWorking comments.go#toCommentEntries comments.go#unionRange comments.go#toCommentEntry comments.go#millisPtr
+-	MarkWorkingFile	working_review.go:150	c	4d5e48699596	-	markWorkingLocked projectWorkingRanges removed.go#captureWorking incremental.go#normalizeState workingStatus removed.go#workingSource
+-	PromoteWorkingReview	working_review.go:336	c	0c6c6bfca857	-	promoteWorkingPath tipWorkingContent promoteWorkingMarks promoteWorkingComments NewWorkingContent committedSince promoteNonTextMark landedWorkingRanges
+-	WorkingFileReview	working_review.go:123	c	3d7b018907f1	-	workingBody projectWorkingRanges
+-	landedWorkingRanges	working_review.go:457	c	f11755c98956	-	tipWorkingContent addedLines NewWorkingContent
+-	promoteNonTextMark	working_review.go:445	c	3d806312d966	-	rebaseWorkingRecord incremental.go#markFileAt incremental.go#prepareMark removed.go#captureCommitted incremental.go#normalizeState
+-	promoteWorkingComments	working_review.go:511	c	28bc9b0ff6c6	-	committedSince comments.go#unionRange
+-	promoteWorkingMarks	working_review.go:408	c	fa1991a7aca5	-	committedSince promoteNonTextMark landedWorkingRanges incremental.go#markFileAt keepUnlandedWorking rebaseWorkingRecord tipWorkingContent addedLines
+-	promoteWorkingPath	working_review.go:375	c	9abeecdf30f5	-	tipWorkingContent promoteWorkingMarks promoteWorkingComments NewWorkingContent committedSince promoteNonTextMark landedWorkingRanges incremental.go#markFileAt
+-	TestPromoteExactCommitMovesRangesAndDeletesRecord	working_review_test.go:75	c	512112a34994	-	headOf commitWorktree
+-	TestPromotePartialCommitKeepsUncommittedRanges	working_review_test.go:116	c	ef0de00d4698	-	commitWorktree headOf
+-	TestPromoteWorkingComments	working_review_test.go:140	c	5ae3ccc14309	-	commitWorktree headOf
+-	WorktreeAddPreflight	worktree.go:128	c	ac7479fc901b	-	preflight.go#resolveCommit isPathInsideRepo

@@ -1,0 +1,4 @@
+# dir apps/kira-space/frontend/src/studio/workbench/exec
+-	ExecRuleDialog	ExecRuleDialog.vue:1	c	fd6ba87d9b6a	-	onSave execRules.ts#isTargetPattern targetText toggle execRules.ts#isHostPattern execRules.ts#isNamePattern
+-	ExecToolSection	ExecToolSection.vue:1	c	a0920239cb16	-	ExecRuleDialog.vue#ExecRuleDialog onSave openDocs execRules.ts#effectiveLevels execRules.ts#runningOS defaultItems setDefault execRules.ts#actionLabelKey
+-	isTargetPattern	execRules.ts:29	c	d0e6fd999966	-	isHostPattern isNamePattern

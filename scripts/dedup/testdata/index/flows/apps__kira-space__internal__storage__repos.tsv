@@ -1,0 +1,61 @@
+# dir apps/kira-space/internal/storage/repos
+-	Artifacts	adeartifact.go:35	c	8edd96afba05	-	selectArtifacts scanArtifact
+-	UpdateArtifact	adeartifact.go:104	c	6f45dcff150b	-	readArtifact GetArtifact selectArtifacts scanArtifact
+-	UpsertArtifact	adeartifact.go:68	c	6bab1d16262f	-	readArtifact GetArtifact selectArtifacts scanArtifact
+-	AddNote	adehandover.go:143	c	b39e6377de87	-	insertNote GetHandover
+-	HandoverPage	adehandover.go:94	c	dbdfea5770b0	-	selectHandoversTitled handoverKey queryHandoversTitled ade_sqlb.go#adeQual scanHandoverInto
+-	Handovers	adehandover.go:82	c	12fd2801dbf8	-	selectHandoversTitled handoverKey queryHandoversTitled ade_sqlb.go#adeQual scanHandoverInto
+-	MirrorFinish	adehandover.go:524	c	6be24e838c38	-	mirrorFinish capMirrorBody
+-	RecordRunHandover	adehandover.go:362	c	7fcfb9272b77	-	applyHandoff mirrorFinish deleteHandoverByID capMirrorBody
+-	Append	adelogs.go:78	c	33942ec9e8bc	-	clipChunk trimLogTail scanPrefix
+-	ByBranch	adereview.go:52	c	1b8ab2f974a2	-	selectWindow scanReviewWindow
+-	IsReviewKey	adereview.go:85	c	fc41d67097de	-	ByKey selectWindow scanReviewWindow
+-	Save	adestatus.go:133	c	325ea3d5e57b	-	setErr listStatuses normalizeSet moveRemovedDefaults reassignRemoved writeDefaults statusSlug
+-	normalizeSet	adestatus.go:213	c	a593071711fc	-	setErr statusSlug
+-	BranchesArchived	adetask.go:793	c	b586c14fad08	-	queryBranches ade_sqlb.go#adeQual scanAdeTaskBranch
+-	BranchesLive	adetask.go:786	c	226fd69d12e1	-	queryBranches ade_sqlb.go#adeQual scanAdeTaskBranch
+-	BranchesOfTask	adetask.go:800	c	8e26c025e06c	-	queryBranches ade_sqlb.go#adeQual scanAdeTaskBranch
+-	CaptureTask	adetask.go:474	c	270b59495824	-	insertTask pickColorSlot adestatus.go#statusForNew insertTaskBranch adehandover.go#insertNote adehandover.go#insertBrief adestatus.go#defaultsOf adehandover.go#nilIfEmpty
+-	ChildTasks	adetask.go:245	c	6161cd6890bd	-	queryTasks scanTasks
+-	CreateChildTask	adetask.go:439	c	23f005d256bc	-	insertTask pickColorSlot adestatus.go#statusForNew insertTaskBranch adehandover.go#insertNote adehandover.go#insertBrief adestatus.go#defaultsOf adehandover.go#nilIfEmpty
+-	CreateTask	adetask.go:422	c	9d2d7f8666af	-	insertTask pickColorSlot adestatus.go#statusForNew insertTaskBranch adehandover.go#insertNote adehandover.go#insertBrief adestatus.go#defaultsOf adehandover.go#nilIfEmpty
+-	DetachBranch	adetask.go:688	c	6a83134ebd30	-	ade_sqlb.go#adeLiveTaskIDs scanAdeTaskBranch insertTaskBranch
+-	GetSetup	adetask.go:1749	c	08167f745b48	-	selectSetup nullIntPtr
+-	ListArchived	adetask.go:222	c	69c8b6587bc2	-	queryTasks scanTasks
+-	ListLive	adetask.go:207	c	e19dc2f43aac	-	ade_sqlb.go#adeQual scanTasks
+-	Reviews	adetask.go:1832	c	5de287e9bd42	-	ade_sqlb.go#adeLiveTaskIDs selectReviews
+-	RunsByLiveTask	adetask.go:1093	c	9608cf51492a	-	queryRunsByTask ade_sqlb.go#adeLiveTaskIDs
+-	SetEntryStep	adetask.go:1395	c	fb4c2bf31e33	-	adehandover.go#applyHandoff adehandover.go#finishMirrored adehandover.go#mirrorFinish adehandover.go#deleteHandoverByID adehandover.go#capMirrorBody
+-	SetupByBranch	adetask.go:1156	c	2dcb556dd007	-	selectSetup nullIntPtr
+-	UpdateTask	adetask.go:492	c	d40b9bdeb15a	-	checkStatusExists moveTaskKind adestatus.go#statusForNew patchLeaves moveBranchKinds adestatus.go#defaultsOf
+-	GetGrpcRequest	collections.go:126	c	8def57d86ed0	-	decodeSavedGrpcRequest getRequestBody
+-	GetRequest	collections.go:121	c	35be71b75910	-	decodeSavedRequest getRequestBody
+-	List	collections.go:40	c	5cea284d5c62	-	listCollections listItems scanItem
+-	LoadTree	collections.go:187	c	ea49deb55f2f	-	decodeOrigin decodeSavedRequest
+-	Record	filter_history.go:74	c	be569a9fab40	-	capFilterText capOrderByJSON capNewest truncateUTF8ToBoundary
+-	ChangeRequestsForBranch	githostchangerequests.go:150	c	b306b47c5542	-	byHeadQuery scanGitHostCR
+-	OpenChangeRequests	githostchangerequests.go:167	c	726fc820e0df	-	openQuery scanGitHostCR
+-	Record	grpc_history.go:43	c	511958aab3e8	-	history.go#Record filter_history.go#capUTF8 filter_history.go#truncateUTF8ToBoundary
+-	GetAll	layout.go:72	c	923ba0a096c5	-	decodeLayout modeWidthKey modeWidthUserSetKey modeHeightKey
+-	Set	layout.go:82	c	b234e17691ec	-	decodeLayout applyModesPatch modeWidthKey modeWidthUserSetKey modeHeightKey
+-	Get	metadata_cache.go:57	c	535785719509	-	readPayload fetchedAtFor
+-	PruneCategory	oplog.go:129	c	1178b23b22eb	-	pruneAge pruneCount pruneCountQuery
+-	Prune	oplog.go:117	c	44851cca2390	-	pruneAge pruneCount pruneCountQuery
+-	Recent	oplog.go:53	c	154d1b5fcd2b	-	recentQuery scanOp
+-	AcceptEdit	proof.go:252	c	c0081999ef3a	-	Accept tx revs ProofNameKey proofErr
+-	Accept	proof.go:257	c	a265170f8a4e	-	revs ProofNameKey proofErr
+-	RejectEdit	proof.go:310	c	9a0e04484a40	-	tx revs proofErr
+-	SetViewState	proof.go:231	c	e8d0982e06bd	-	tx stepOfFinishedRevision proofErr
+-	ByTaskSlug~2	proofcache.go:253	c	798d929e02f6	-	ByTaskSlug proof.go#scanProofSession
+-	Create	proofcache.go:114	c	fbc25d80a941	-	proof.go#ProofNameKey insertSteps originOf
+-	Propose	proofcache.go:145	c	af73a96b2dca	-	DropPending insertSteps originOf
+-	Record	response_history.go:37	c	b4756ff90b32	-	history.go#Record capBody filter_history.go#capUTF8 filter_history.go#truncateUTF8ToBoundary
+-	capBody	response_history.go:106	c	e5d5fce78af1	-	filter_history.go#capUTF8 filter_history.go#truncateUTF8ToBoundary
+-	ListConsole	saved_queries.go:134	c	e919aa6b3ad7	-	listByKind listByKindQuery queryRows savedQueryList scanSavedQueryRow
+-	ListFilters	saved_queries.go:130	c	efb1360ed171	-	listByKind listByKindQuery queryRows savedQueryList scanSavedQueryRow
+-	SaveConsole	saved_queries.go:198	c	5c0f81460ebb	-	save insert setPinned connections.go#boolToInt
+-	SaveFilter	saved_queries.go:194	c	7e433591fb88	-	save insert setPinned connections.go#boolToInt
+-	Update	saved_queries.go:225	c	105b2be0e1ac	-	connections.go#boolToInt missOrChanged
+-	GetAll	settings.go:36	c	72bb02af7194	-	readAppearance readGit readAde readMobile readCapture readAgent readTracking readExecRules
+-	Set	settings.go:357	c	eeec29cae53f	-	upsertAppearance upsertAdvancedSection upsertGit upsertAde upsertMobile upsertCapture upsertTracking upsertDataSection
+-	File	taskfiles.go:53	c	28cd92858980	-	selectFiles taskFileOne

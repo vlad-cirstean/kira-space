@@ -1,0 +1,4 @@
+# dir apps/kira-space/internal/lannet
+-	Detect	lannet.go:42	c	4e9f1f844bd1	-	lannet_linux.go#defaultRoute ifaceV4 lannet_linux.go#arpTable lannet_linux.go#parseDefaultRoute lannet_linux.go#parseARP
+-	Find	lannet.go:81	c	c9547e61934e	-	ifaceV4 indexOf lannet_linux.go#arpTable lannet_linux.go#parseARP
+-	arpTable	lannet_darwin.go:34	c	cddd3097ddd9	-	arpFromMessages formatMAC

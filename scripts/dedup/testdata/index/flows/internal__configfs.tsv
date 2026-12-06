@@ -1,0 +1,26 @@
+# dir internal/configfs
+-	DocFromSchema	docs.go:47	c	3db8957d77e0	-	walk refcheck.go#resolve optionOf requiredSet walkProps join rangeOf str
+-	RenderAgentsMD	docs.go:249	c	22cd9a933eab	-	writeFileDoc sizeText writeOptions writeRules writeRefsSection
+-	optionOf	docs.go:116	c	0ad8e72fe7ac	-	rangeOf str typeOf
+-	walkProps	docs.go:93	c	9e03366d855d	-	join walk refcheck.go#resolve optionOf requiredSet rangeOf str typeOf
+-	walk	docs.go:63	c	9e03366d855d	-	refcheck.go#resolve optionOf requiredSet walkProps join rangeOf str typeOf
+-	EditYAML	edit.go:24	c	5caf7e6d8fce	-	unsetNode valueNode setNode hasComment
+-	Get	folder.go:97	c	f4cfbe8add6e	-	visible entryFor record warnOnce get Record now Snapshot
+-	List	folder.go:66	c	14aea22f03e1	-	visible entryFor get Forget record warnOnce Snapshot table.go#Forget
+-	Read	folder.go:107	c	ed3cfea31693	-	path visible
+-	Save	folder.go:124	c	0c976574c607	-	path visible
+-	entryFor	folder.go:179	c	ae5ffad61d46	-	record warnOnce get Record now Snapshot table.go#Record table.go#Snapshot
+-	record	folder.go:219	c	acabccaefa4a	-	get Record now Snapshot table.go#Record table.go#Snapshot
+-	check	refcheck.go:39	c	b118929aae21	-	resolve checkString refs.go#wholeSecret
+-	YAMLSchemaSkip	schema.go:37	c	c82df083878b	-	compileSchema refcheck.go#newRefChecker docs.go#DocFromSchema checkValue yamlnode.go#parseNode yamlnode.go#value yamlnode.go#locator dropElement
+-	YAMLSchema	schema.go:24	c	5c2491827b77	-	YAMLSchemaSkip compileSchema refcheck.go#newRefChecker docs.go#DocFromSchema checkValue yamlnode.go#parseNode yamlnode.go#value yamlnode.go#locator
+-	checkValue	schema.go:89	c	3c186b29f828	-	validate refcheck.go#check problemFor refcheck.go#resolve refcheck.go#checkString pointerOf ratString refs.go#wholeSecret
+-	dropElement	schema.go:118	c	cb1431aaeb68	-	skip.go#under skip.go#valueAt skip.go#setAt skip.go#splitPointer skip.go#child pointerOf
+-	validate	schema.go:158	c	5edd1ad027f3	-	problemFor pointerOf ratString
+-	setAt	skip.go:69	c	0526f2606ece	-	splitPointer schema.go#pointerOf valueAt child
+-	valueAt	skip.go:57	c	30fe7c4452d1	-	splitPointer child
+-	TestYAMLSchemaSkip	skip_test.go:82	c	c18c1d12bba8	-	skipDecoder dupRule
+-	TestWatch_atomicWriteFiresOnce	watch_test.go:85	c	f2292153aa05	-	startWatch waitFire expectQuiet
+-	TestWatch_burstsAndFiltering	watch_test.go:41	c	47144d93a367	-	startWatch waitFire expectQuiet
+-	TestWatch_dirCreatedLater	watch_test.go:71	c	3593f79daf05	-	startWatch waitFire expectQuiet
+-	value	yamlnode.go:77	c	d3644d44a74b	-	fail setNode scalar

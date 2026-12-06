@@ -1,0 +1,2 @@
+# dir internal/harness/opencode/hooks
+-	New	server.go:65	c	19b375f2d943	-	handleHook truncate

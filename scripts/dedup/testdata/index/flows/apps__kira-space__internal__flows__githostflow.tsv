@@ -1,0 +1,8 @@
+# dir apps/kira-space/internal/flows/githostflow
+-	TestAzureReposFailures	azure_test.go:307	c	a713fde0bbee	-	newAzRig Advance lookup day
+-	TestAzureRepos	azure_test.go:147	c	a9699bf67e24	-	newAzRig lookup sync index row day indexed reviewState
+-	TestSecondGitHostRegistered	host_test.go:170	c	3f20913084cc	-	newRig hostInfo branchLookup taskID taskOf setProvider branchIn
+-	TestChangeRequestReviewActions	review_test.go:20	c	0355fea8ed50	-	host_test.go#newRig host_test.go#branchIn
+-	TestReviewAgentLinksChangeRequest	review_test.go:155	c	367dadf4fb87	-	host_test.go#newRig reviewAgentPrompt host_test.go#setProvider host_test.go#branchIn host_test.go#taskID
+-	TestChangeRequestIndexChecksAndDeletion	sync_test.go:188	c	95287ab5b8b9	-	waitChanged changedEvents
+-	TestChangeRequestIndexDelta	sync_test.go:157	c	07735ee9ab47	-	waitChanged changedEvents

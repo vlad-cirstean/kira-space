@@ -1,0 +1,64 @@
+# dir apps/kira-space/frontend/src/studio/views/grid
+-	ColumnsMenu	ColumnsMenu.vue:1	c	3bc34332906e	-	selectAll selectNone currentProjection initialOrder menu.ts#filterColumnNames focusSearch menu.ts#nextProjectionFromSelectedColumns sameProjection
+-	DataToolbar	DataToolbar.vue:1	c	b7a824f3038b	-	ColumnsMenu.vue#ColumnsMenu onAddRow onCount onDeleteRow onFirst onJump onLast onNext
+-	onAddRow	DataToolbar.vue:181	c	3c578e73d2bd	-	pendingChanges.ts#addInsertRow pendingChanges.ts#ensure
+-	onDeleteRow	DataToolbar.vue:194	c	ff3c9bd26c3a	-	pendingChanges.ts#stageDelete pendingChanges.ts#discardInsertRow pendingChanges.ts#ensure pendingChanges.ts#guardedRow
+-	DataView	DataView.vue:1	c	298c34b1aeff	-	DataToolbar.vue#DataToolbar onCloseSearch onCommit onDiscard onGoToMatch onRefresh onRevealColumn onStop
+-	onCommit	DataView.vue:124	c	56d58e45a984	-	openEdit.ts#flushOpenEdit pendingChanges.ts#commitPending state.ts#reloadAfterMutation confirmKeepUnmatched pendingChanges.ts#reconcileAfterUnknownCommit pendingChanges.ts#buildPlan pendingChanges.ts#send pendingChanges.ts#clearPending
+-	onDiscard	DataView.vue:148	c	032b5a983f49	-	pendingChanges.ts#discardPending pendingChanges.ts#clearPending
+-	onRefresh	DataView.vue:155	c	bf04d7f1e490	-	state.ts#reload state.ts#load state.ts#loadPage
+-	FilterToolbar	FilterToolbar.vue:1	c	669b3075214d	-	applyFromHistory applyOrderBy applyWhere onClear onOrderByEscape onWhereEscape filterCompletion.ts#whereCandidates filterCompletion.ts#orderByCandidates
+-	applyFromHistory	FilterToolbar.vue:131	c	b1095c25d236	-	sortToText state.ts#setFilter
+-	applyWhere	FilterToolbar.vue:87	c	e09f5e4c0e49	-	state.ts#setFilter recordHistory
+-	onClear	FilterToolbar.vue:109	c	e24e5d0634a2	-	state.ts#setFilter recordHistory
+-	FkPreviewPopover	FkPreviewPopover.vue:1	c	13ec901e103a	-	onOpenClick menu.ts#qualifiedNameForPath load fkPreview.ts#fetchReferencedRow
+-	PreviewCommandPanel	PreviewCommandPanel.vue:1	c	f614d3d7bf6f	-	close pendingChanges.ts#editedCells pendingChanges.ts#previewPending pendingChanges.ts#buildPlan pendingChanges.ts#withExpect
+-	SlickGridHost	SlickGridHost.vue:1	c	00e5e662b432	-	FkPreviewPopover.vue#FkPreviewPopover closeFkPreview maskPreview.ts#createMaskPreviewTransform refreshMaskFolding pendingChanges.ts#stageEdit buildColumns currentWidths settledWidthsFor
+-	applyPageAndOrder	SlickGridHost.vue:1671	c	fe83e614b770	-	buildColumns currentWidths settledWidthsFor syncSortIndicators refreshSearchLayer gutterFormatter foreignKeyNamesFor keyLabelFor
+-	buildColumns	SlickGridHost.vue:372	c	6432dc52bf85	-	gutterFormatter foreignKeyNamesFor keyLabelFor dataTypeFor cellFormatter isGeneratedColumn
+-	canDeleteRows	SlickGridHost.vue:244	c	9d08be367ca8	-	caps hasPrimaryKey isWritable pendingChanges.ts#pageHasFullPrimaryKey
+-	canEditTable	SlickGridHost.vue:240	c	ef716f6b2a27	-	caps hasPrimaryKey isWritable pendingChanges.ts#pageHasFullPrimaryKey
+-	clearSelectedCells	SlickGridHost.vue:1365	c	670d4d645070	-	pendingChanges.ts#stageNull pendingChanges.ts#stageChange pendingChanges.ts#ensure pendingChanges.ts#discardCellEdit
+-	computeStagedHash	SlickGridHost.vue:640	c	a50826ab287b	-	pendingChanges.ts#pendingOnPage pendingChanges.ts#rowsByKey pendingChanges.ts#keysFor
+-	onBeforeEditCell	SlickGridHost.vue:1121	c	c380617cafed	-	isDeleted pendingChanges.ts#isPendingDelete
+-	onCellContextMenu	SlickGridHost.vue:1204	c	20b2c77e3a8c	-	menu.ts#rowMenu canDeleteRows menu.ts#cellMenu copySource isDeleted startEditCell onPaste menu.ts#snapshotsThunk
+-	onCellRangeSelecting	SlickGridHost.vue:622	c	0509b81306a2	-	toPageRowSelection fieldAtDisplayCol toPageRow
+-	onCopy	SlickGridHost.vue:1316	c	919891b6a3e5	-	copySource rowsForColumnOps
+-	onGridClick	SlickGridHost.vue:772	c	753f711a7d06	-	navEntryAt fkEdgesFor fkEdgeForItem openPreview
+-	onGridContextMenu	SlickGridHost.vue:1284	c	29cfb37316e0	-	onGutterContextMenu onCellContextMenu menu.ts#rowMenu canDeleteRows menu.ts#cellMenu copySource isDeleted startEditCell
+-	onGridHeaderContextMenu	SlickGridHost.vue:1295	c	6f321b9ba7d4	-	onHeaderContextMenuHandler menu.ts#headerMenu columnValuesFor menu.ts#existingMaskRule menu.ts#nextProjectionAfterHidingColumn menu.ts#markColumnMaskKind menu.ts#clearColumnMask
+-	onGridRendered	SlickGridHost.vue:696	c	4d70d4f92730	-	refreshStagedLayer placeNavButtonsForRenderedCells computeStagedHash pendingChanges.ts#pendingOnPage
+-	onGutterContextMenu	SlickGridHost.vue:1176	c	86d58e4ae882	-	menu.ts#rowMenu canDeleteRows menu.ts#snapshotsThunk menu.ts#copiedMessage pendingChanges.ts#duplicateAsInsert menu.ts#hasPendingChange pendingChanges.ts#discardRowChange caps
+-	onHeaderCellRendered	SlickGridHost.vue:845	c	1cb6b50d1bb6	-	foreignKeyNamesFor keyLabelFor onHeaderSelectClick cycleSortFor
+-	onHeaderClick	SlickGridHost.vue:955	c	b71168232490	-	onSelectAll toPageRowSelection toPageRow
+-	onInsertGridInput	SlickGridHost.vue:1163	c	ec9032a6ff7e	-	insertInputTarget isGeneratedColumn pendingChanges.ts#stageInsertValue
+-	onKeydown	SlickGridHost.vue:1397	c	045057db93f9	-	onCopy onPaste menu.ts#rowMenu canDeleteRows clearSelectedCells copySource paste.ts#resolvePasteTarget paste.ts#applyPastedCells
+-	onPaste	SlickGridHost.vue:1331	c	528cf93a0034	-	paste.ts#resolvePasteTarget paste.ts#applyPastedCells paste.ts#columnIsGenerated pendingChanges.ts#addInsertRow paste.ts#stagePastedRow pendingChanges.ts#ensure pendingChanges.ts#stageInsertValue paste.ts#pastedValue
+-	rebuildAndSetColumns	SlickGridHost.vue:835	c	221b254f20e5	-	buildColumns currentWidths settledWidthsFor syncSortIndicators gutterFormatter foreignKeyNamesFor keyLabelFor dataTypeFor
+-	refreshMaskFolding	SlickGridHost.vue:465	c	e1004e3b6dc9	-	foldMaskRulesOnly maskPreview.ts#createMaskPreviewTransform
+-	refreshMaskTagCache	SlickGridHost.vue:471	c	8ddf8f6aa732	-	maskPreview.ts#createMaskPreviewTransform maskPreview.ts#buildMaskTagCache
+-	refreshMaskTagsAndRerender	SlickGridHost.vue:490	c	1161a3523e35	-	refreshMaskTagCache state.ts#setMaskPreview maskPreview.ts#createMaskPreviewTransform maskPreview.ts#buildMaskTagCache
+-	refreshStagedLayer	SlickGridHost.vue:659	c	cbc19bd3cbe4	-	computeStagedHash pendingChanges.ts#pendingOnPage pendingChanges.ts#rowsByKey
+-	settledWidthsFor	SlickGridHost.vue:825	c	0c5622e648cf	-	state.ts#settledWidthsFor state.ts#setSettledWidths
+-	orderByCandidates	filterCompletion.ts:60	c	9b1d8c0809a2	-	columnCompletions quotedIfNeeded keywordCompletions
+-	whereCandidates	filterCompletion.ts:51	c	13e813b5e72c	-	columnCompletions quotedIfNeeded keywordCompletions
+-	cellMenu	menu.ts:264	c	5053dd5c19c1	-	foreignKeyNavItems foreignKeyEditItems referencedByMenuItems fkNavItem fkEditItem referencedByItems qualifiedNameForPath navigateForeignKey
+-	foreignKeyEditItems	menu.ts:189	c	905c45e9c75d	-	fkEditItem qualifiedNameForPath editReferencedRow focusRequest.ts#requestCellFocus
+-	foreignKeyNavItems	menu.ts:158	c	3a172e45904f	-	fkNavItem qualifiedNameForPath navigateForeignKey
+-	headerMenu	menu.ts:542	c	38fbe5e8c2d3	-	existingMaskRule nextProjectionAfterHidingColumn markColumnMaskKind clearColumnMask
+-	referencedByMenuItems	menu.ts:212	c	a5778c8377f8	-	referencedByItems fkNavItem qualifiedNameForPath navigateForeignKey
+-	rowMenu	menu.ts:408	c	2de488e12eab	-	snapshotsThunk copiedMessage pendingChanges.ts#duplicateAsInsert hasPendingChange pendingChanges.ts#discardRowChange pendingChanges.ts#addInsertRow pendingChanges.ts#stagedValue pendingChanges.ts#stageInsertValue
+-	applyPastedCells	paste.ts:96	c	3febd2a89747	-	columnIsGenerated pendingChanges.ts#addInsertRow stagePastedRow pendingChanges.ts#ensure pendingChanges.ts#stageInsertValue pastedValue pendingChanges.ts#stageNull pendingChanges.ts#stageEdit
+-	stagePastedRow	paste.ts:60	c	0225c570f9af	-	columnIsGenerated pendingChanges.ts#stageInsertValue pastedValue pendingChanges.ts#stageNull pendingChanges.ts#stageEdit pendingChanges.ts#stageChange pendingChanges.ts#ensure pendingChanges.ts#discardCellEdit
+-	commitPending	pendingChanges.ts:545	c	abb6551df659	-	reconcileAfterUnknownCommit buildPlan send clearPending rowsByKey reconcile.ts#settleOnPage reconcile.ts#settleUnresolved reconcile.ts#dropUnresolved
+-	duplicateAsInsert	pendingChanges.ts:386	c	127eed3580b0	-	addInsertRow stagedValue stageInsertValue ensure
+-	failAfterUnknownOutcome	pendingChanges.ts:526	c	0cdf839b0903	-	reconcileAfterUnknownCommit rowsByKey reconcile.ts#settleOnPage reconcile.ts#settleUnresolved reconcile.ts#dropUnresolved clearPending hasPending keysFor
+-	offPageCount	pendingChanges.ts:274	c	dd1a13941cfb	-	pendingOnPage rowsByKey keysFor
+-	reconcileAfterUnknownCommit	pendingChanges.ts:496	c	3a7b47d4808e	-	rowsByKey reconcile.ts#settleOnPage reconcile.ts#settleUnresolved reconcile.ts#dropUnresolved clearPending hasPending keysFor reconcile.ts#serverText
+-	rowKeyOf	pendingChanges.ts:172	c	46a904c07f6d	-	keysFor computeRowKey reconcile.ts#rowKeyId
+-	send	pendingChanges.ts:571	c	38a5d49c9f38	-	isOutcomeUnknown failAfterUnknownOutcome reconcileAfterUnknownCommit rowsByKey reconcile.ts#settleOnPage reconcile.ts#settleUnresolved reconcile.ts#dropUnresolved clearPending
+-	stageDelete	pendingChanges.ts:420	c	b1d40e2900b3	-	ensure guardedRow
+-	stageEdit	pendingChanges.ts:342	c	6061356db6a6	-	stageChange ensure discardCellEdit
+-	settleOnPage	reconcile.ts:38	c	7123d6bd0a8b	-	serverText insertStored rowKeyId
+-	reloadAfterMutation	state.ts:174	c	b8d599dd68e3	-	loadPage requireLoaded runCount loadMeta focusRequest.ts#clearCellFocus
+-	reload	state.ts:165	c	0faa0c1694ab	-	load loadPage loadMeta focusRequest.ts#clearCellFocus

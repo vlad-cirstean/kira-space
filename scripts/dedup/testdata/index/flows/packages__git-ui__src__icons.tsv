@@ -1,0 +1,2 @@
+# dir packages/git-ui/src/icons
+-	setiIconFor	setiFileIcon.ts:72	c	ec6a0a153994	-	maskUrlFor testFileColorOverride

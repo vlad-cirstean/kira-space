@@ -1,0 +1,19 @@
+# dir apps/kira-space/frontend/src/ade/v2/review
+-	AdeReviewActions	AdeReviewActions.vue:1	c	80e08068f442	-	done AdeReviewSubmitDialog.vue#AdeReviewSubmitDialog useChangeRequestReview.ts#openChangeRequest useChangeRequestReview.ts#reviewGate AdeReviewSubmitDialog.vue#submit useChangeRequestReview.ts#headStale
+-	AdeReviewAgentPanel	AdeReviewAgentPanel.vue:1	c	94de0c85ad05	-	begin copyComments focus forward useReviewComments.ts#useReviewComments start useReviewComments.ts#commentsKey
+-	AdeReviewFiles	AdeReviewFiles.vue:1	c	993418622eed	-	useReviewWorking.ts#useReviewWorking useReviewWorking.ts#useReviewWorkingMark useReviewWorking.ts#useReviewWorkingStamp pushWorking repaintWorking mountReview toggleWorking
+-	mountReview	AdeReviewFiles.vue:174	c	d142e9c523a4	-	pushWorking toggleWorking repaintWorking
+-	AdeReviewHeader	AdeReviewHeader.vue:1	c	96a3a69c8704	-	AdeReviewActions.vue#AdeReviewActions AdeReviewSync.vue#AdeReviewSync useReviewContext.ts#useReviewContext useReviewWorking.ts#useReviewWorking useReviewHead.ts#useReviewHead useReviewSync.ts#reviewSyncOptions AdeReviewActions.vue#done AdeReviewSubmitDialog.vue#AdeReviewSubmitDialog
+-	AdeReviewRemoved	AdeReviewRemoved.vue:1	c	f5996d24473e	-	useReviewRemoved.ts#useReviewRemoved numbered isDismissing rangeLabel useReviewRemoved.ts#reviewRemovedKey useReviewRemoved.ts#invalidate useReviewWorking.ts#useReviewWorking
+-	AdeReviewSubmitDialog	AdeReviewSubmitDialog.vue:1	c	d861939e33c2	-	submit useChangeRequestReview.ts#openChangeRequest useChangeRequestReview.ts#reviewGate useChangeRequestReview.ts#headStale
+-	AdeReviewSync	AdeReviewSync.vue:1	c	f4874a48e4c6	-	useReviewSync.ts#fetchNow useReviewSync.ts#updateNow useReviewSync.ts#useReviewSync updateTip divergedHint useReviewSync.ts#reviewSyncOptions useReviewSync.ts#settled
+-	AdeReviewWindow	AdeReviewWindow.vue:1	c	eeb75fac84a6	-	AdeReviewAgentPanel.vue#AdeReviewAgentPanel AdeReviewFiles.vue#AdeReviewFiles AdeReviewHeader.vue#AdeReviewHeader AdeReviewRemoved.vue#AdeReviewRemoved AdeWorkflowReviewPanel.vue#AdeWorkflowReviewPanel useReviewContext.ts#useReviewContext useReviewWorking.ts#useReviewWorkingSync AdeReviewAgentPanel.vue#begin
+-	AdeWorkflowReviewPanel	AdeWorkflowReviewPanel.vue:1	c	fc8636bd3f1c	-	confirmFinish onSend useReviewComments.ts#useReviewComments lineLabel kindLabel stateLabel act onFinish
+-	confirmFinish	AdeWorkflowReviewPanel.vue:139	c	5f7f8b35d1a0	-	doFinish act call capture
+-	onFinish	AdeWorkflowReviewPanel.vue:134	c	293abb4b18d0	-	doFinish act call capture
+-	onSend	AdeWorkflowReviewPanel.vue:111	c	7be904d7c008	-	act capture
+-	openTask	useReviewCode.ts:46	c	081c8e746b57	-	open refocus onError
+-	useReviewCode	useReviewCode.ts:19	c	650a39c2ed67	-	choiceOf choicesOf openTask open pendingFor refocus onError
+-	useReviewRemoved	useReviewRemoved.ts:18	c	f984c9efcfc7	-	reviewRemovedKey invalidate useReviewWorking.ts#useReviewWorking
+-	useReviewSync	useReviewSync.ts:24	c	93c0e4f8f014	-	reviewSyncOptions settled fetchNow updateNow
+-	useReviewWorkingSync	useReviewWorking.ts:99	c	472bcf804dc9	-	invalidate branchSignature isInside

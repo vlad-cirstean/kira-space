@@ -1,0 +1,5 @@
+# dir apps/kira-space/frontend/src/ade/v2/notes
+-	AdeNoteBody	AdeNoteBody.vue:1	c	882b362e0de8	-	notesExtensions.ts#notesExtensions notesDoc.ts#parseMarkdown notesDoc.ts#parseWithLineBreaks onClick prose.ts#noteProse notesDoc.ts#keepBreaks notesDoc.ts#splitLines
+-	AdeNoteEntry	AdeNoteEntry.vue:1	c	81f6597fcc83	-	AdeNoteBody.vue#AdeNoteBody save noteChain.ts#childOf noteChain.ts#noteAuthor noteChain.ts#authorAria noteChain.ts#authorLabel noteChain.ts#entryTitle noteChain.ts#noteStage
+-	AdeNotesEditor	AdeNotesEditor.vue:1	c	e7df0ab98ba2	-	applyLink onLinkKey emitPending prose.ts#noteProse notesDoc.ts#parseWithLineBreaks notesExtensions.ts#notesExtensions chain openLink
+-	parseWithLineBreaks	notesDoc.ts:28	c	a34da65ffe0f	-	keepBreaks splitLines

@@ -1,0 +1,12 @@
+# dir apps/kira-space/frontend/src/workbench/settings
+-	AboutPane	AboutPane.vue:1	c	2c7a25db0d30	-	useAppInfo.ts#useAppInfo open
+-	AdvancedPane	AdvancedPane.vue:1	c	594a814183e2	-	onExpensiveQueryRowsInput onOpLogRetentionInput setSources
+-	AgentPane	AgentPane.vue:1	c	972979762c19	-	sendTest setProvider setHermetic setKeepAwake setNotify setUsage
+-	AppearancePane	AppearancePane.vue:1	c	873c9a74a5fa	-	DateFormatField.vue#DateFormatField RowDensityPreview.vue#RowDensityPreview onRowColoringChange onInlineBlameChange
+-	CliToolsPane	CliToolsPane.vue:1	c	70f43db421dc	-	state details openDocs
+-	ConfigSyncPane	ConfigSyncPane.vue:1	c	5b43a205cb39	-	onInterval onRemove onReview onSave startChange
+-	FileTypesPane	FileTypesPane.vue:1	c	856e933c0359	-	groupOn groupMixed available toggleGroup groupLabel selfCount toggleExt handlerText
+-	groupMixed	FileTypesPane.vue:65	c	9c9fcf5cc869	-	groupOn selfCount available
+-	GitPane	GitPane.vue:1	c	e257729f61a4	-	onFetchAutoIntervalInput onGraphFontSizeInput resetProtectedBranches
+-	MobileAccessPane	MobileAccessPane.vue:1	c	6b1028643941	-	onForget onTrust MobileQr.vue#MobileQr parseIntField lastSeenText onRevoke
+-	UpdatesPane	UpdatesPane.vue:1	c	a8541ca91bee	-	toggle conceptText
