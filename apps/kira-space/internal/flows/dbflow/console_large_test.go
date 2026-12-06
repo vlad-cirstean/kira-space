@@ -19,11 +19,7 @@ import (
 // 12,000 rows of one 80,000-char cell: past the row cap and MaxCellBytes, so the byte budget stops
 // the page.
 func TestConsoleLargeResultCapped(t *testing.T) {
-	app := flowharness.New(t)
-	path := filepath.Join(t.TempDir(), "large.db")
-	sqliteExec(t, path, "create table seed (id integer)")
-	conn := createConn(t, app, sqliteInput("large", path))
-	connect(t, app, conn.ID)
+	app, conn, _ := sqliteApp(t, "large", "create table seed (id integer)")
 	ds := app.DataStream(t)
 
 	pages, err := ds.Execute(conn.ID, "", `with recursive n(i) as (select 1 union all select i + 1 from n where i < 12000)

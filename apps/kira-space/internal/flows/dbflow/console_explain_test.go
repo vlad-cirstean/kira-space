@@ -1,7 +1,6 @@
 package dbflow
 
 import (
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -32,14 +31,10 @@ func issueCodes(p queryplan.Plan) []string {
 }
 
 func TestConsoleExplainSQLite(t *testing.T) {
-	app := flowharness.New(t)
-	path := filepath.Join(t.TempDir(), "explain.db")
-	sqliteExec(t, path,
+	app, conn, _ := sqliteApp(t, "explain",
 		"create table order_items (id integer primary key, sku text not null, qty integer)",
 		"create index idx_order_items_sku on order_items (sku)",
 		"insert into order_items (sku, qty) values ('a', 1), ('b', 2)")
-	conn := createConn(t, app, sqliteInput("explain", path))
-	connect(t, app, conn.ID)
 
 	scan := "SELECT * FROM order_items"
 	search := "SELECT * FROM order_items WHERE sku = 'a'"
@@ -87,11 +82,7 @@ func TestConsoleExplainSQLite(t *testing.T) {
 }
 
 func TestConsoleExplainRefusals(t *testing.T) {
-	app := flowharness.New(t)
-	path := filepath.Join(t.TempDir(), "refuse.db")
-	sqliteExec(t, path, "create table t (id integer primary key)")
-	conn := createConn(t, app, sqliteInput("refuse", path))
-	connect(t, app, conn.ID)
+	app, conn, _ := sqliteApp(t, "refuse", "create table t (id integer primary key)")
 
 	_, err := app.W.Console.Explain(explainArgs(conn.ID, 100000, "UPDATE t SET id = 1"))
 	if ie := testx.AsIpcErr(t, err); ie.Code != "E_CONTRACT" {

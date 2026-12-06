@@ -1,7 +1,6 @@
 package dbflow
 
 import (
-	"path/filepath"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
@@ -11,15 +10,11 @@ import (
 // J-GRID-013, J-GRID-035 (OQ-GRID-1): the ops a pasted TSV block stages; contract
 // studio-grid-paste.
 func TestGridPasteNullAndEmpty(t *testing.T) {
-	app := flowharness.New(t)
-	path := filepath.Join(t.TempDir(), "paste.db")
-	sqliteExec(t, path,
+	app, conn, path := sqliteApp(t, "paste",
 		`create table composite_pk (tenant_id integer not null, entity_id integer not null, name text, primary key (tenant_id, entity_id))`,
 		`insert into composite_pk values (1,1,'tenant 1 / entity 1'),(1,2,'tenant 1 / entity 2'),(2,1,'tenant 2 / entity 1')`,
 		`create table pasted (id integer primary key, n integer, ts timestamp, t text, ws text not null)`,
 		`insert into pasted values (1, 5, '2024-01-01 00:00:00', 'keep', 'x')`)
-	conn := createConn(t, app, sqliteInput("paste", path))
-	connect(t, app, conn.ID)
 	ds := app.DataStream(t)
 
 	// The block the UI half pastes: an empty last field on an existing row and a new row.

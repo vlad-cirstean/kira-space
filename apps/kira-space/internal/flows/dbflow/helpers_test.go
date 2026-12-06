@@ -43,6 +43,18 @@ func newSQLiteFile(t *testing.T) string {
 	return path
 }
 
+// sqliteApp starts an app on a SQLite file seeded with stmts and connects it. New runs before
+// TempDir, so the file is removed before the app stops.
+func sqliteApp(t *testing.T, name string, stmts ...string) (*flowharness.App, model.ConnectionSummary, string) {
+	t.Helper()
+	app := flowharness.New(t)
+	path := filepath.Join(t.TempDir(), name+".db")
+	sqliteExec(t, path, stmts...)
+	conn := createConn(t, app, sqliteInput(name, path))
+	connect(t, app, conn.ID)
+	return app, conn, path
+}
+
 func sqliteInput(name, path string) connections.Input {
 	return connections.Input{ConnectionFields: model.ConnectionFields{
 		Name: name, Kind: "sqlite", Color: "blue", Mode: "fields", Database: ptr(path),

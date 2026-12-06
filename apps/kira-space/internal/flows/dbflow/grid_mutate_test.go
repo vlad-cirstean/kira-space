@@ -2,7 +2,6 @@ package dbflow
 
 import (
 	"errors"
-	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -50,15 +49,11 @@ var contractMask = flowharness.Mask("opId", "tabId", "connectionId", "path")
 // J-GRID-020 (+ J-GRID-022, J-GRID-025, J-BC-051): a change set on a quoted table, proved by
 // another client.
 func TestGridMutateChangeSet(t *testing.T) {
-	app := flowharness.New(t)
-	path := filepath.Join(t.TempDir(), "weird.db")
-	sqliteExec(t, path,
+	app, conn, path := sqliteApp(t, "weird",
 		`create table "we""ird t" (id integer primary key, "select" text, "ünï" integer null, note text)`,
 		`insert into "we""ird t" values (1,'one',10,'n1'),(2,'two',20,'n2'),(3,'three',null,'n3')`,
 		`create table comp (a integer, b text, v text, primary key (a, b))`,
 		`insert into comp values (1,'x','v1'),(1,'y','v2'),(2,'x','v3')`)
-	conn := createConn(t, app, sqliteInput("weird", path))
-	connect(t, app, conn.ID)
 	tp := tableNodePath(t, app, conn.ID, `we"ird t`)
 	ds := app.DataStream(t)
 
@@ -142,17 +137,13 @@ func TestGridMutateChangeSet(t *testing.T) {
 
 // J-GRID-032: SQLite shapes the grid can meet.
 func TestGridMutateSQLiteRowid(t *testing.T) {
-	app := flowharness.New(t)
-	path := filepath.Join(t.TempDir(), "shapes.db")
-	sqliteExec(t, path,
+	app, conn, path := sqliteApp(t, "shapes",
 		`create table logs (msg text, n integer)`,
 		`insert into logs values ('a',1),('b',2)`,
 		`create table kv (k1 text, k2 text, v text, primary key (k1, k2)) without rowid`,
 		`insert into kv values ('a','b','v1')`,
 		`create table calc (id integer primary key, base integer, dbl integer generated always as (base * 2) stored)`,
 		`insert into calc (id, base) values (1, 5)`)
-	conn := createConn(t, app, sqliteInput("shapes", path))
-	connect(t, app, conn.ID)
 	ds := app.DataStream(t)
 	logs, kv, calc := tableNodePath(t, app, conn.ID, "logs"), tableNodePath(t, app, conn.ID, "kv"), tableNodePath(t, app, conn.ID, "calc")
 

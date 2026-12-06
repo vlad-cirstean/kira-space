@@ -51,11 +51,7 @@ func summaries(pages []flowharness.DataPage) []map[string]any {
 // Contract studio-console-script: a script with splitter traps runs as the console's statement
 // list; a second client proves the effects.
 func TestConsoleScriptSQLite(t *testing.T) {
-	app := flowharness.New(t)
-	path := filepath.Join(t.TempDir(), "script.db")
-	sqliteExec(t, path, "create table seed (id integer)")
-	conn := createConn(t, app, sqliteInput("script", path))
-	connect(t, app, conn.ID)
+	app, conn, path := sqliteApp(t, "script", "create table seed (id integer)")
 	ds := app.DataStream(t)
 
 	app.Contract(t, consoleScriptScenario, "sqlite#script", sqliteScript)
@@ -194,11 +190,7 @@ func TestConsolePostgresTransactionAndCap(t *testing.T) {
 
 // Repeated result column names reach the page as sent; the UI renames the copies x, x_2.
 func TestConsoleDuplicateColumns(t *testing.T) {
-	app := flowharness.New(t)
-	path := filepath.Join(t.TempDir(), "dup.db")
-	sqliteExec(t, path, "create table seed (id integer)")
-	conn := createConn(t, app, sqliteInput("dup", path))
-	connect(t, app, conn.ID)
+	app, conn, _ := sqliteApp(t, "dup", "create table seed (id integer)")
 	const statement = "SELECT 1 AS x, 2 AS x"
 	pages, err := app.DataStream(t).Execute(conn.ID, "", statement)
 	if err != nil || len(pages) != 1 {
