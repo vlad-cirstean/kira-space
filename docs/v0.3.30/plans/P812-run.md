@@ -25,3 +25,4 @@
 - X008 agent ab286e94de7c5cd1c, 123620 fresh, ingest clean, codegraph 22
 - J009 agent a8d8ee7a8c2952571, 273383 fresh, ingest clean, codegraph 29
 - X009 agent a31f6c12412a24d10, 121061 fresh, ingest clean, codegraph 22
+- J010 agent a15eed4ac6bc0374a DISCARDED: leak, agent touched plans/P807-P808; 340,454 fresh counted. Rerun, fresh agent.
