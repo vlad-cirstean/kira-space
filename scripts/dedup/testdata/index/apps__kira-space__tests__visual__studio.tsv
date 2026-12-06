@@ -16,7 +16,7 @@
 -	mask	approvals-prompt.spec.ts:8	s	2311b41a7756	mask(page: import('@playwright/test').Page)
 -	kubeItem	approvals.spec.ts:70	s	5131ae932784	kubeItem(key: string)
 -	countdown	approvals.spec.ts:72	s	2311b41a7756	countdown(page: import('@playwright/test').Page)
--	connectAndExpand	console.spec.ts:29	s	835c886b5bc1	connectAndExpand(page: Page): Promise<void>
+connect.connection.mariadb-expand	connectAndExpand	console.spec.ts:29	F	835c886b5bc1	Creates a MariaDB connection, connects from the row menu and expands it
 -	connectAndOpenGrid	data-view.spec.ts:30	s	8ae13900ad00	connectAndOpenGrid(page: Page): Promise<void>
 -	execItem	exec-review.spec.ts:12	s	60f87279e3ce	execItem(key: string)
 -	execHeld	exec-review.spec.ts:14	s	136326d19ff5	execHeld(key: string)
@@ -25,7 +25,7 @@
 -	mask	exec-review.spec.ts:24	s	0f0fc4d22b87	mask(page: Page)
 -	pending	exec-review.spec.ts:25	s	9593b751712e	pending(key: string)
 -	ready	proof-window.spec.ts:21	s	f4a1c075e002	ready(page: import('@playwright/test').Page)
--	markdownShot	proof-window.spec.ts:106	s	24c7324cc0b5	markdownShot( relaunch: (o: Record<string, unknown>) => Promise<{ window: import('@playwright/test').Page }>, url: strin
--	connectAndExpandPostgres	schema-dialog.spec.ts:29	s	7b45b85fc410	connectAndExpandPostgres(page: Page): Promise<void>
--	row	variables.spec.ts:14	s	41621aac2c7c	row(scope: string, ownerId: string, name: string, over: Record<string, unknown> = {})
--	env	variables.spec.ts:26	s	393cd80899d0	env(id: string, name: string, order: number, isActive: boolean, color: string)
+assert.snapshot.proof-markdown	markdownShot	proof-window.spec.ts:106	F	24c7324cc0b5	Opens a proof window on a markdown URL tab and compares a screenshot
+connect.connection.postgres-expand	connectAndExpandPostgres	schema-dialog.spec.ts:29	F	7b45b85fc410	Creates a Postgres connection, connects from the row menu and expands it
+build.fixture.variable-row	row	variables.spec.ts:14	F	41621aac2c7c	Variable row with scope, owner and overrides
+build.fixture.api-environment	env	variables.spec.ts:26	F	393cd80899d0	API environment record with order, active flag and colour

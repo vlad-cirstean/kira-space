@@ -2,6 +2,6 @@
 #f main.go fdd1b21a07ea
 -	main	main.go:27	s	50a4e6c30427	main()
 -	fatal	main.go:58	s	2d48b1bb2464	fatal(err error)
--	splice	main.go:64	d	f5456eb7a63a	splice(src, block string) (string, error); splice replaces the marked block, or inserts it after the root dict's opening
+patch.string.marked-block	splice	main.go:64	F	f5456eb7a63a	Replaces the marker-delimited block or inserts it after the root dict opening tag
 -	esc	main.go:83	s	05446f24803f	esc(s string) string
--	render	main.go:92	d	d58e73951f4d	render() string; render returns the block at two-tab indent, without a trailing newline.
+render.config.document-types-plist	render	main.go:92	F	d58e73951f4d	Renders the plist document types block at two-tab indent between markers

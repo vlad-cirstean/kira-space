@@ -1,4 +1,15 @@
 # dir apps/kira-space/tests/ui
+#f review-module-state.spec.ts 1f970bbee82f
+#f running-ops-db.spec.ts f198d120a8e5
+#f running-ops-status.spec.ts 38a7a69434fe
+#f scrollbars.spec.ts 5e027db5abdc
+#f selection-colour.spec.ts e110c30b9862
+#f session-restore.spec.ts 1451250a0e75
+#f settings-about.spec.ts cd6cd6287798
+#f settings-agent-notify.spec.ts 951fca222489
+#f settings-agent.spec.ts c6dd6035b2b3
+#f settings-capture.spec.ts 13e6515a2de1
+#f settings-cli-tools.spec.ts b32b5eaf058e
 #f settings-file-types.spec.ts 79995c09ceca
 #f settings-legacy-keys.spec.ts d40238d0a8c2
 #f settings-llm-prompts.spec.ts 16f43b3062bb
@@ -15,59 +26,102 @@
 #f ui-leftovers.spec.ts e14b9b305182
 #f update-dialog.spec.ts 94a7f958ff76
 #f window-chrome.spec.ts 6a7c3542567e
+-	t	review-module-state.spec.ts:21	d	012dd56c9cba	t(id: string); The Git Review segment keeps filter, selection, expanded rows and scroll across a module round trip.
+-	host	review-module-state.spec.ts:22	s	f4950079dc64	host(p: Page)
+-	commitRows	review-module-state.spec.ts:23	s	f8eb2b84ea6c	commitRows(p: Page)
+-	filesTree	review-module-state.spec.ts:24	s	13b3b8952dae	filesTree(p: Page)
+-	firstRow	review-module-state.spec.ts:25	s	14909d9ab381	firstRow(p: Page)
+-	fileRow	review-module-state.spec.ts:26	s	7070bd099ade	fileRow(p: Page)
+-	toolbar	review-module-state.spec.ts:27	s	75b5045d4859	toolbar(p: Page)
+open.panel.review-listing	open	review-module-state.spec.ts:29	F	6a5383491fd3	Opens the review listing with many rows, branches and review files
+build.fixture.script-run-state	run	running-ops-db.spec.ts:20	F	5dad23a25335	Script run record in a given state with live timing when running
+build.fixture.operation-record	opRecord	running-ops-status.spec.ts:8	F	addf7ea889f1	Running git push operation record with overrides
+-	head	selection-colour.spec.ts:32	s	8710a9858b73	head(id: string)
+-	openGrid	selection-colour.spec.ts:76	s	5e1ab9c99104	openGrid(page: Page): Promise<void>
+build.fixture.api-environment	env	selection-colour.spec.ts:143	F	da77707da64b	API environment record with name, order and active flag
+-	quit	session-restore.spec.ts:15	d	35f80d3e0cb6	quit(); The one dialog a restart opens for scripts, Docker containers and agents.
+-	dockerState	session-restore.spec.ts:19	s	00e0d8d6443d	dockerState()
+-	mixedArgs	session-restore.spec.ts:23	s	55192574f06b	mixedArgs()
+-	mixedResult	session-restore.spec.ts:28	s	3643887b3a26	mixedResult()
+-	partialResult	session-restore.spec.ts:32	s	00eec2a0f6c6	partialResult()
+-	full	session-restore.spec.ts:38	d	253878c9af09	full(): SessionRestoreState; Scripts and agents from the quit offer, Docker from the engine offer.
+patch.fixture.restore-terminal-token	withTerminalIds	session-restore.spec.ts:41	F	deac68fdce03	Sets a fixed terminal token on every started script of a restore result
+-	plainScript	session-restore.spec.ts:57	s	2333da628341	plainScript(s: SessionRestoreState)
+mock.ipc-call.session-restore	base	session-restore.spec.ts:78	F	67578c73cac2	Control snapshots for terminal, script runs and one script in a restore state
+-	dialog	session-restore.spec.ts:91	s	8f1872245f93	dialog(page: Page)
+-	row	session-restore.spec.ts:92	s	c0aae8f7e266	row(page: Page, id: string)
+-	check	session-restore.spec.ts:94	s	bdea55aefea1	check(page: Page, id: string)
+-	option	session-restore.spec.ts:96	s	1b7cdf19ac97	option(page: Page, id: string)
+-	about	settings-about.spec.ts:10	d	a2d9695a0840	about(); UI half of appflow's TestAboutGitHubLink: the About pane in Settings.
+-	opened	settings-about.spec.ts:12	s	aaa1d8ce8c5c	opened()
+-	id	settings-about.spec.ts:14	s	68a267365947	id(s: string)
+-	snapshot	settings-about.spec.ts:16	s	28c59b184ed3	snapshot()
+-	openPane	settings-about.spec.ts:24	s	25d2d27fd894	openPane(page: Page): Promise<void>
+-	openClaudeCodePane	settings-agent-notify.spec.ts:11	s	ebcd54f1edd9	openClaudeCodePane(page: Page): Promise<void>
+-	sw	settings-agent-notify.spec.ts:16	s	2035af3b9bc5	sw(page: Page, suffix = '')
+-	mode	settings-agent-notify.spec.ts:83	s	bb260e73f461	mode(m: string)
+-	openedId	settings-agent-notify.spec.ts:88	s	398583b8dd5b	openedId()
+-	openPane	settings-capture.spec.ts:9	d	4f8fdfb6ea0c	openPane(page: Page): Promise<void>; UI half of captureflow's settings scenario: the Capture pane in Settings.
+-	id	settings-capture.spec.ts:14	s	68a267365947	id(s: string)
+-	t	settings-cli-tools.spec.ts:11	d	012dd56c9cba	t(id: string); The CLI tools settings pane.
+-	tools	settings-cli-tools.spec.ts:12	s	98f34823e94c	tools(key: string)
+open.panel.settings-pane	openPane	settings-cli-tools.spec.ts:14	F	d0e24470c420	Relaunches with control, emits a settings-open event and returns page and log handle
+-	azure	settings-cli-tools.spec.ts:59	s	7651d246dd48	azure(key: string)
+-	t	settings-file-types.spec.ts:12	d	012dd56c9cba	t(id: string); The File types settings pane.
+-	status	settings-file-types.spec.ts:23	s	e6fa5c49bf0f	status(key: string)
 -	groupOf	settings-file-types.spec.ts:26	s	a4eb8cf19cbd	groupOf(s: Status, ext: string)
--	openPane	settings-file-types.spec.ts:32	s	5b24262af979	openPane( relaunch: (o: { control: ControlSnapshot[] }) => Promise<{ window: Page; control: { log(): { channel: string;
+open.panel.settings-pane	openPane	settings-file-types.spec.ts:32	F	5b24262af979	Relaunches with control, emits a settings-open event and returns page and log handle
 -	promptList	settings-llm-prompts.spec.ts:82	s	718550a92746	promptList(...prompts: ContractJson[])
 -	openPrompts	settings-llm-prompts.spec.ts:89	s	ca4d018cfe8e	openPrompts(page: Page): Promise<void>
 -	previewOf	settings-llm-prompts.spec.ts:94	s	25c921e119af	previewOf(id: string, text: string | undefined, response: unknown)
--	dbRecord	settings-ops-merged.spec.ts:37	s	03df4ab38f50	dbRecord(id: string, connectionId: string, command: string)
+build.fixture.db-operation-record	dbRecord	settings-ops-merged.spec.ts:37	F	03df4ab38f50	DB read operation record for a connection and command
 -	tracking	settings-updates.spec.ts:11	s	793dcb91bd62	tracking()
 -	id	settings-updates.spec.ts:13	s	68a267365947	id(s: string)
 -	openPane	settings-updates.spec.ts:15	s	7b627d324195	openPane(page: Page): Promise<void>
 -	chip	shortcut-hints.spec.ts:76	s	aa6f72bec493	chip(id: string)
 -	itemChip	shortcut-hints.spec.ts:77	s	e19f5841e6e9	itemChip(itemId: string)
 -	expected	shortcut-hints.spec.ts:103	s	060fa2c94826	expected(id: string): string
--	sweep	shortcut-hints.spec.ts:110	s	79080eb2b8df	sweep(page: Page): Promise<void>
--	hint	shortcut-hints.spec.ts:119	s	583e4852bddf	hint(page: Page, trigger: Locator, id: string): Promise<void>
+assert.shortcut.hint-text	sweep	shortcut-hints.spec.ts:110	F	79080eb2b8df	Checks every data-shortcut element's text matches its expected chord
+assert.tooltip.shortcut-hint	hint	shortcut-hints.spec.ts:119	F	583e4852bddf	Hovers a trigger and checks its tooltip shows the expected shortcut chip
 -	menuHint	shortcut-hints.spec.ts:147	s	1dddd19b41fb	menuHint(page: Page, itemId: string, id: string): Promise<void>
--	expectRightAligned	shortcut-hints.spec.ts:365	s	c42077e7f2c1	expectRightAligned(page: Page): Promise<void>
+assert.menu.shortcut-right-aligned	expectRightAligned	shortcut-hints.spec.ts:365	F	c42077e7f2c1	Checks context menu shortcut labels share one right edge inside items
 -	tid	single-select-toggles.spec.ts:23	d	2574b2cfd7b3	tid(page: Page, id: string); UI half only: each group keeps a value selected and sends the same IPC args.
 -	form	single-select-toggles.spec.ts:25	s	765599e3d88c	form(key: string)
 -	dirEdits	single-select-toggles.spec.ts:64	s	16a8a0b29da7	dirEdits()
 -	t	status-agents.spec.ts:12	d	012dd56c9cba	t(id: string); Contract ade-sessions-running, backend half: adeflow TestRunningSessionsList.
--	sessions	status-agents.spec.ts:21	s	f5cff2b4f32a	sessions(running = true, idle = false, unseen = false): unknown
--	control	status-agents.spec.ts:41	s	e3904fc5221a	control(extra: readonly ControlSnapshot[] = []): ControlSnapshot[]
+build.fixture.agent-sessions	sessions	status-agents.spec.ts:21	F	f5cff2b4f32a	Contract sessions toggled running, idle or unseen
+mock.ipc-call.agent-sessions	control	status-agents.spec.ts:41	F	e3904fc5221a	ADE control with sessions and focus answers, extras replacing same channels
 -	item	status-agents.spec.ts:51	s	6465090df30e	item(page: Page)
 -	dot	status-agents.spec.ts:52	s	3048baf1ed66	dot(page: Page)
 -	animation	status-agents.spec.ts:128	s	9c0d68931381	animation()
 -	newTerminal	tabs-scope-db.spec.ts:15	s	37b0610dcc33	newTerminal(page: import('@playwright/test').Page): Promise<void>
 -	saves	tabs-scope-db.spec.ts:27	s	eb5c8e5a0e6b	saves()
--	printLine	terminal-file-links.spec.ts:54	s	2fd986b1b07b	printLine(page: Page, line: string): Promise<string>
--	over	terminal-file-links.spec.ts:71	d	cfec39f89d3b	over(row: Locator, needle: string): Promise<{ x: number; y: number }>; Pointer position, inside `row`, over the middle o
+write.terminal.line-event	printLine	terminal-file-links.spec.ts:54	F	2fd986b1b07b	Opens a repo terminal tab and emits output for it, returning the terminal id
+measure.html.text-midpoint	over	terminal-file-links.spec.ts:71	G	cfec39f89d3b	Screen point over the middle of a text needle's first occurrence inside an element
 -	calls	terminal-file-links.spec.ts:96	s	7950a501b9c8	calls(control: { log(): { channel: string; args?: unknown }[] }, channel: string)
 -	hint	terminal-file-links.spec.ts:98	s	ff68fa341b4e	hint(page: Page)
 -	menu	terminal-file-links.spec.ts:128	s	91358df60785	menu(page: Page)
--	cursorAt	terminal-file-links.spec.ts:372	d	c3036f1c1953	cursorAt(page: Page, editor: string): Promise<{ line: number; col: number } | null>; The cursor's 1-based line and colum
+read.editor.cursor-position	cursorAt	terminal-file-links.spec.ts:372	G	c3036f1c1953	Reads 1-based cursor line and column from where Monaco draws the cursor
 -	frame	terminal-links.spec.ts:50	s	38c14563e5b7	frame()
 -	t	toast-placement.spec.ts:14	d	012dd56c9cba	t(id: string); UI only: toasts and corner chips share one top-right column: chips first, Sonner toasts below.
 -	item	toast-placement.spec.ts:33	s	15dffc8b69e3	item(): ApprovalItem
 -	box	toast-placement.spec.ts:39	s	cc12f000c144	box(page: Page, selector: string): Promise<Box>
--	settledToast	toast-placement.spec.ts:46	d	7c39d6adf6d4	settledToast(page: Page): Promise<Box>; Sonner's enter animation moves the toast; wait until its box stops changing.
+wait.toast.box-settled	settledToast	toast-placement.spec.ts:46	G	7c39d6adf6d4	Polls the toast box until it stops changing between reads
 -	titlebarBottom	toast-placement.spec.ts:59	s	fe54df2546a0	titlebarBottom(page: Page)
 -	holdToast	toast-placement.spec.ts:65	s	da0597d49b4e	holdToast(page: Page)
 -	overlap	toast-placement.spec.ts:80	s	0041dc83cbdb	overlap(a: Box, b: Box)
 -	gridRow	ui-leftovers-git.spec.ts:21	d	7e3a5cccbda0	gridRow(p: Page); Behaviour the UI leftovers pass unified on the git surfaces: search keys, picker trigger and menus, fi
 -	refreshes	ui-leftovers-git.spec.ts:125	s	c3190da6e26f	refreshes()
--	openBlockedCheckout	ui-leftovers-git.spec.ts:149	s	3cdb3e6d257a	openBlockedCheckout(relaunch: Relaunch): Promise<Page>
+open.menu.blocked-checkout	openBlockedCheckout	ui-leftovers-git.spec.ts:149	F	3cdb3e6d257a	Opens git graph and triggers detached checkout from the row menu, which is blocked
 -	t	ui-leftovers.spec.ts:50	d	012dd56c9cba	t(id: string); Unified primitives and behaviours in the ADE, the Repos panel and the status bar.
 -	openGridWithStagedEdit	ui-leftovers.spec.ts:322	s	35cf1fdd1616	openGridWithStagedEdit(page: Page): Promise<void>
 -	openNewPostgresDialog	ui-leftovers.spec.ts:374	s	77c32926f511	openNewPostgresDialog(page: Page): Promise<void>
 -	httpRequestTab	ui-leftovers.spec.ts:597	s	470bb68fdbd8	httpRequestTab(state: Record<string, unknown>): Record<string, unknown>
--	httpResponseOf	ui-leftovers.spec.ts:627	s	2f11a3e791b3	httpResponseOf(body: string): Record<string, unknown>
+build.fixture.http-response	httpResponseOf	ui-leftovers.spec.ts:627	F	2f11a3e791b3	200 JSON HTTP response record with a given body
 -	cursor	ui-leftovers.spec.ts:759	s	1ed4744832b4	cursor(loc: Locator)
--	status	update-dialog.spec.ts:89	s	579de62e498a	status(currentVersion: string, targetVersion: string)
+mock.ipc-call.update-status	status	update-dialog.spec.ts:89	F	579de62e498a	Control answering an available update between two versions
 -	openNewCalls	window-chrome.spec.ts:70	s	e0edf786582c	openNewCalls()
--	box	window-chrome.spec.ts:98	s	db236fa74456	box(sel: string, parent: boolean)
+measure.html.element-edges	box	window-chrome.spec.ts:98	G	db236fa74456	Left and right edges of an element or its parent
 -	setManualCalls	window-chrome.spec.ts:136	s	bfcebb7cab57	setManualCalls()
 -	family	window-chrome.spec.ts:175	s	2e269148b076	family(selector: string)
 -	row	window-chrome.spec.ts:187	s	032b94d4de1e	row(label: string)

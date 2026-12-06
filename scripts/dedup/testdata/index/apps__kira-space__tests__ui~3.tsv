@@ -1,4 +1,14 @@
 # dir apps/kira-space/tests/ui
+#f automations-scripts.spec.ts f1863c65b0b2
+#f automations-secrets.spec.ts 1ba7bd81dbcc
+#f automations-smart.spec.ts 8fbc926805cb
+#f automations-tabs.spec.ts f72ad9602b83
+#f capture.spec.ts 1768a58967b3
+#f color-rails.spec.ts c394660fc833
+#f config-sync-repos.spec.ts 54f1208eabdd
+#f config-sync.spec.ts b9f1024ffc6e
+#f consistency-git.spec.ts 650e8262bea2
+#f consistency.spec.ts 025d59d99715
 #f copy-coverage-git.spec.ts 121604791e54
 #f copy-coverage.spec.ts 011da4a4e55d
 #f copy-icon-button.spec.ts 91ab5d0bb795
@@ -67,56 +77,65 @@
 #f repo-services.spec.ts ccbfe07d3f7b
 #f repo-workspace.spec.ts 08328149f83a
 #f resize-handle-color.spec.ts fc6a7f6a4bf5
-#f review-module-state.spec.ts 1f970bbee82f
-#f running-ops-db.spec.ts f198d120a8e5
-#f running-ops-status.spec.ts 38a7a69434fe
-#f scrollbars.spec.ts 5e027db5abdc
-#f selection-colour.spec.ts e110c30b9862
-#f session-restore.spec.ts 1451250a0e75
-#f settings-about.spec.ts cd6cd6287798
-#f settings-agent-notify.spec.ts 951fca222489
-#f settings-agent.spec.ts c6dd6035b2b3
-#f settings-capture.spec.ts 13e6515a2de1
-#f settings-cli-tools.spec.ts b32b5eaf058e
-#f settings-file-types.spec.ts 79995c09ceca
--	openGraph	copy-coverage-git.spec.ts:134	s	ad4acfa3e75e	openGraph(relaunch: Relaunch): Promise<Page>
+-	modeTab	automations-scripts.spec.ts:55	s	3024e81cb641	modeTab(page: Page)
+-	t	automations-tabs.spec.ts:21	d	012dd56c9cba	t(id: string); The key includes the task, so two tasks run one script side by side; a repeat focuses the live tab.
+build.fixture.smart-script-run	adeRun	automations-tabs.spec.ts:24	F	4d74b836cfff	Smart script run record tied to a task
+-	startFor	automations-tabs.spec.ts:94	s	f133814a1297	startFor(taskId: string): Promise<void>
+-	today	capture.spec.ts:23	s	8204d656a473	today()
+-	paintOf	color-rails.spec.ts:63	s	152bd51bd088	paintOf(el: Locator)
+-	script	color-rails.spec.ts:196	s	197aad1b61ef	script(id: string, color: string, sortOrder: number)
+-	t	config-sync-repos.spec.ts:12	d	012dd56c9cba	t(id: string); UI half of configsyncflow TestConfigSyncRepos: the repos module in pane and review window, and Copy for s
+-	row	config-sync-repos.spec.ts:42	s	622d5fc59e80	row(id: string)
+-	byKind	config-sync-repos.spec.ts:47	s	aabcf21a8ca3	byKind(kind: string)
+-	t	config-sync.spec.ts:12	d	012dd56c9cba	t(id: string); UI half of configsyncflow TestConfigSync: the Shared config pane, toast and review window.
+-	withStatus	config-sync.spec.ts:32	s	363eafda7a36	withStatus(over: Partial<Status> = {}): ControlSnapshot[]
+open.panel.settings-pane	openPane	config-sync.spec.ts:36	F	df4e049bfa5a	Relaunches with control, emits a settings-open event and returns page and log handle
+-	tid	consistency-git.spec.ts:21	d	2574b2cfd7b3	tid(page: Page, id: string); Shared git behaviours (short SHA, capped lists, icons, menus, ages, catalog text); Go suite
+-	firstRow	consistency-git.spec.ts:22	s	04cb9858bc40	firstRow(page: Page)
+-	t	consistency.spec.ts:31	s	012dd56c9cba	t(id: string)
+open.panel.docker-mocks	openDockerWith	consistency.spec.ts:251	F	ebf658aac9a4	Relaunches, installs docker mocks with handlers and opens the docker mode tab
+-	dockerError	consistency.spec.ts:266	s	3a31b2cf3b4c	dockerError(code: string, message: string)
+-	icon	consistency.spec.ts:411	s	892217214ce2	icon(el: Locator, name: string)
+-	tid	copy-coverage-git.spec.ts:36	s	2574b2cfd7b3	tid(page: Page, id: string)
+-	gridRow	copy-coverage-git.spec.ts:37	s	04cb9858bc40	gridRow(page: Page)
+open.panel.graph-pseudo-locale	openGraph	copy-coverage-git.spec.ts:134	F	ad4acfa3e75e	Opens git graph with one decorated row and switches to pseudo locale
 -	openCommitMenu	copy-coverage-git.spec.ts:144	s	735fdb0eebf6	openCommitMenu(page: Page): Promise<void>
 -	expectDialogCatalog	copy-coverage-git.spec.ts:149	s	01fe8dc9d683	expectDialogCatalog(page: Page): Promise<void>
 -	t	copy-coverage.spec.ts:55	s	012dd56c9cba	t(id: string)
--	fixtureData	copy-coverage.spec.ts:57	s	6d8d08e44fe0	fixtureData(): RegExp[]
+build.regex.fixture-copy	fixtureData	copy-coverage.spec.ts:57	F	6d8d08e44fe0	Collects short strings and template pieces from fixtures into escaped regexes
 -	walk	copy-coverage.spec.ts:59	s	1a86d24d3077	walk(value: unknown): void
 -	change	copy-coverage.spec.ts:173	s	9674be5b2494	change(path: string)
 -	loc	copy-coverage.spec.ts:290	s	7ab811f2cd47	loc(page: Page, testid: string)
--	openRow	copy-icon-button.spec.ts:33	s	4fadbc67b127	openRow( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], writeText: string, )
+open.panel.operations-clipboard	openRow	copy-icon-button.spec.ts:33	F	4fadbc67b127	Opens operations panel with one record and stubs clipboard writeText
 -	tid	copy-wording-git.spec.ts:12	s	2574b2cfd7b3	tid(page: Page, id: string)
 -	featureRow	copy-wording-git.spec.ts:13	s	e216002e0ace	featureRow(page: Page)
 -	t	copy-wording.spec.ts:33	d	012dd56c9cba	t(id: string); The wording of confirm dialogs, empty states, plurals and the reset action; each assertion pins the catal
 -	openReposPage	copy-wording.spec.ts:37	s	934ad7e473a9	openReposPage(relaunch: Relaunch, extra: ControlSnapshot[] = [])
 -	withCount	copy-wording.spec.ts:111	s	68efabdd1369	withCount(n: number): ControlSnapshot
 -	installMocks	fixtures.ts:42	s	432beb7530ba	installMocks(page: Page, options?: RelaunchOptions): Promise<KiraAppExtra>
--	resolveFocusColor	focus-ring.spec.ts:3	s	27afcf4e9a61	resolveFocusColor(window: import('@playwright/test').Page): Promise<string>
+read.theme-token.focus-color	resolveFocusColor	focus-ring.spec.ts:3	G	27afcf4e9a61	Resolves the focus CSS variable to a computed color via a temporary probe element
 -	tabUntilTestId	focus-ring.spec.ts:15	d	f43c769ca331	tabUntilTestId( window: import('@playwright/test').Page, testid: string, ): Promise<void>; Capped and asserted so a tab-
 -	pageKey	git-bound-review.spec.ts:34	s	008c0ab05996	pageKey(page: Page)
 -	count	git-bound-review.spec.ts:36	s	a929632f8e27	count(page: Page, method: string)
 -	openReview	git-bound-review.spec.ts:39	s	c9b097e6f5c0	openReview(relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'])
--	openBound	git-bound-writes.spec.ts:36	s	ca78a9500e96	openBound(relaunch: Parameters<typeof openPortGraph>[0])
+open.panel.git-graph-bound	openBound	git-bound-writes.spec.ts:36	F	ca78a9500e96	Opens git graph with one root row whose remote run stays unanswered
 -	progress	git-bound-writes.spec.ts:46	s	af3de76e155b	progress(p: Page)
--	progressEvent	git-bound-writes.spec.ts:64	s	319120ff83d2	progressEvent(repoId: string, phase: string)
+build.fixture.git-progress-event	progressEvent	git-bound-writes.spec.ts:64	F	319120ff83d2	Remote progress event payload at a fixed percent for a repo and phase
 -	row	git-bound.spec.ts:21	s	be9e76028d9b	row(p: Page, n: number)
 -	refsRequests	git-bound.spec.ts:22	s	466024b33650	refsRequests(p: Page)
--	openBound	git-bound.spec.ts:25	s	8587749b7150	openBound(relaunch: Parameters<typeof openPortGraph>[0])
+open.panel.git-graph-bound	openBound	git-bound.spec.ts:25	F	8587749b7150	Opens git graph with one root row and waits for it to render
 -	loadButton	git-graph-plane.spec.ts:35	s	3c50decf4005	loadButton(p: Page)
 -	pageKey	git-graph-plane.spec.ts:37	s	dc5ff85f1fa1	pageKey(p: Page)
 -	framesOf	git-graph-plane.spec.ts:39	s	ec1cf0f6515e	framesOf(p: Page, t: string)
--	openGraph	git-graph-plane.spec.ts:41	s	8c1358568754	openGraph(relaunch: Relaunch, options: { holdAfter?: number } = {}): Promise<Page>
+open.panel.git-graph-paged	openGraph	git-graph-plane.spec.ts:41	F	8c1358568754	Relaunches and installs git stream mock with two history pages
 -	resets	git-graph-plane.spec.ts:116	s	faadfa523ecc	resets()
 -	az	git-host-azure.spec.ts:16	d	4176f656fcda	az(key: string); Azure Repos as the code host.
 -	t	git-host-azure.spec.ts:18	s	012dd56c9cba	t(id: string)
 -	t	git-host-provider.spec.ts:29	s	012dd56c9cba	t(id: string)
--	openForgeCommit	git-host-provider.spec.ts:33	s	b953bcf672b5	openForgeCommit(relaunch: Parameters<typeof openPortGraph>[0]): Promise<Page>
--	forgeChangeRequests	git-host-provider.spec.ts:104	d	c76ea97f89c4	forgeChangeRequests(); The ADE board: the branch panel and task link read the host from the board's answers.
+open.panel.git-forge-commit	openForgeCommit	git-host-provider.spec.ts:33	F	b953bcf672b5	Opens git graph on a commit whose change requests resolve on a forge host
+build.fixture.forge-change-requests	forgeChangeRequests	git-host-provider.spec.ts:104	F	c76ea97f89c4	Change-request board fixture with repos pointed at the forge host and a branch MR
 -	t	git-panel-hidden.spec.ts:12	d	012dd56c9cba	t(id: string); Hidden repos leave the Repos list; Show hidden brings them back dimmed.
--	record	git-panel-hidden.spec.ts:14	s	3df139329bab	record(id: string, name: string, order: number, hidden: boolean)
+build.fixture.repo-record	record	git-panel-hidden.spec.ts:14	F	3df139329bab	Git repo record with root, order and hidden flag
 -	listRepos	git-panel-hidden.spec.ts:30	s	671bc88eca1d	listRepos(...records: ReturnType<typeof record>[]): ControlSnapshot
 -	repoRow	git-panel-hidden.spec.ts:34	s	f998589b7e51	repoRow(page: Page, id: string)
 -	asked	git-panel-hidden.spec.ts:121	s	12421a610e97	asked()
@@ -124,36 +143,36 @@
 -	modeTab	git-panel-tab.spec.ts:23	s	b5a6e2839995	modeTab(page: Page, mode: 'git' | 'automations')
 -	tid	git-worktree-remove.spec.ts:16	d	2574b2cfd7b3	tid(page: Page, id: string); Contract git-worktree-remove; backend half: flows/gitflow TestWorktreeRemoveInline (worktre
 -	preflight	git-worktree-remove.spec.ts:21	s	a1cbe28c35e6	preflight(key: 'clean' | 'dirty'): Preflight
--	openWorktrees	git-worktree-remove.spec.ts:31	s	5263d8ab9623	openWorktrees(relaunch: Parameters<typeof openPortGraph>[0], verdict: Preflight)
+open.panel.git-worktrees	openWorktrees	git-worktree-remove.spec.ts:31	F	5263d8ab9623	Opens git graph with an extra worktree and a removal preflight verdict
 -	t	github-links-browser.spec.ts:10	d	012dd56c9cba	t(id: string); Contract github-links-browser; backend half: flows/githostflow TestGitHubLinksOpenInBrowser.
 -	openArgs	github-links-browser.spec.ts:32	s	4804a3a42b49	openArgs(name: string)
 -	snapshots	github-links-browser.spec.ts:35	s	8f65d353735d	snapshots()
 -	loadButton	graph-blank-rows.spec.ts:39	s	3c50decf4005	loadButton(p: Page)
 -	refreshButton	graph-blank-rows.spec.ts:41	s	a960829a026e	refreshButton(p: Page)
 -	subjectOf	graph-blank-rows.spec.ts:43	s	20e6a5f9d11b	subjectOf(p: Page, row: number)
--	openGraph	graph-blank-rows.spec.ts:53	s	553445048ee4	openGraph(relaunch: Relaunch, options: OpenOptions): Promise<Page>
+open.panel.graph-layout-probe	openGraph	graph-blank-rows.spec.ts:53	F	553445048ee4	Relaunches with layout worker probe and git stream mock built from options
 -	frames	graph-blank-rows.spec.ts:75	s	7551ae052460	frames(p: Page)
 -	gridProblems	graph-blank-rows.spec.ts:81	s	ccc8a7da6fa0	gridProblems(p: Page, rowCount?: number): Promise<string[]>
--	snapshot	graph-blank-rows.spec.ts:131	s	1f9ca7c06ae6	snapshot(p: Page): Promise<Snapshot>
+read.grid.visible-rows	snapshot	graph-blank-rows.spec.ts:131	F	1f9ca7c06ae6	Snapshots grid rows inside the viewport with their geometry
 -	setScrollTop	graph-blank-rows.spec.ts:156	s	a4c99c9d94ee	setScrollTop(p: Page, top: number | 'end'): Promise<void>
--	scrollToCollapsedRow	graph-blank-rows.spec.ts:163	s	30bc831a8373	scrollToCollapsedRow(p: Page): Promise<void>
+scroll.grid.collapsed-row	scrollToCollapsedRow	graph-blank-rows.spec.ts:163	F	30bc831a8373	Scrolls the graph by viewport steps until a collapsed row renders, else throws
 -	wheel	graph-blank-rows.spec.ts:173	s	d27db2518e02	wheel(p: Page, steps: number, deltaY: number): Promise<void>
--	selectedSubject	graph-blank-rows.spec.ts:181	d	f76ae1edff6b	selectedSubject(p: Page): Promise<string | null>; The subject of the selected row, scrolling the list until that row is
+read.grid.selected-subject	selectedSubject	graph-blank-rows.spec.ts:181	F	f76ae1edff6b	Scrolls the grid until the selected row renders and returns its subject
 -	frame	graph-blank-rows.spec.ts:187	s	6fb772271ced	frame()
 -	find	graph-blank-rows.spec.ts:188	s	cf1664c678a2	find()
 -	refsRequests	graph-blank-rows.spec.ts:205	s	466024b33650	refsRequests(p: Page)
--	race	graph-blank-rows.spec.ts:332	s	e0f0723ebd45	race(depth: number, trigger: () => Promise<void>): Promise<void>
+assert.grid.layout-race	race	graph-blank-rows.spec.ts:332	F	e0f0723ebd45	Arms a scroll after layout, triggers, waits for a reply and checks grid stays consistent
 -	menu	list-keyboard-git.spec.ts:15	d	29599a479653	menu(p: Page); Git lists bound through useListNavigation: commit file tree, branch picker, review commit list; the menu
 -	row	list-keyboard-git.spec.ts:92	s	c6cf25aae736	row(i: number)
 -	opRecord	list-keyboard.spec.ts:42	s	8b9412f77c08	opRecord(id: string): Record<string, unknown>
 -	row	list-keyboard.spec.ts:81	s	9d5a6bf5f62c	row(i: number)
 -	row	list-keyboard.spec.ts:174	s	792e542b1dc1	row(path: string)
 -	row	list-keyboard.spec.ts:230	s	de94b327498b	row(id: string)
--	match	list-keyboard.spec.ts:278	s	a0d998bc945b	match(line: number)
+build.fixture.search-match	match	list-keyboard.spec.ts:278	F	a0d998bc945b	File search match on a given line with fixed preview
 -	row	list-keyboard.spec.ts:330	s	71317e58000d	row(i: number)
 -	row	list-keyboard.spec.ts:438	s	74a239c5c3c4	row(id: string)
--	httpEntry	list-keyboard.spec.ts:478	s	27010e7e9a35	httpEntry(id: string, status: number, sentAt: string)
--	entry	list-keyboard.spec.ts:535	s	933194874fa0	entry(id: string)
+build.fixture.http-history-entry	httpEntry	list-keyboard.spec.ts:478	F	27010e7e9a35	HTTP history entry with status and sent time
+build.fixture.grpc-history-entry	entry	list-keyboard.spec.ts:535	F	933194874fa0	gRPC call history entry for a unary demo call
 -	openPane	mobile-access.spec.ts:64	s	f864db02dab0	openPane(window: import('@playwright/test').Page): Promise<void>
 -	modeTab	module-actions.spec.ts:10	d	7fe1a565b3a6	modeTab(page: Page, mode: string); Playwright cannot press a native accelerator, so each case emits the channel.
 -	panel	module-actions.spec.ts:12	s	012dd56c9cba	panel(id: string)
@@ -169,11 +188,11 @@
 -	t	network-offline.spec.ts:16	d	012dd56c9cba	t(id: string); The webview `offline` event flips TanStack's onlineManager.
 -	goOffline	network-offline.spec.ts:17	s	2870a057b1ef	goOffline(page: Page)
 -	withRepo	opened-files.spec.ts:22	s	2bc1001845ee	withRepo(t: Target): Target
--	boot	opened-files.spec.ts:36	s	9c758a82d35e	boot(targets: Target[]): ControlSnapshot[]
+mock.ipc-call.opened-files	boot	opened-files.spec.ts:36	F	9c758a82d35e	Control snapshots booting the files window with pending targets and file reads
 -	tabs	opened-files.spec.ts:57	s	03105462c498	tabs(page: import('@playwright/test').Page)
--	opRecord	operations-db.spec.ts:15	s	467dc3c1413f	opRecord(overrides: Record<string, unknown>): Record<string, unknown>
--	opRecord	operations.spec.ts:12	s	4da854b0dc5c	opRecord(overrides: Record<string, unknown>): Record<string, unknown>
--	openDock	operations.spec.ts:176	s	b0047a384e7e	openDock( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], records: Record<string, unknown>[], )
+build.fixture.db-operation-record	opRecord	operations-db.spec.ts:15	F	467dc3c1413f	DB operation record with overrides
+build.fixture.operation-record	opRecord	operations.spec.ts:12	F	4da854b0dc5c	Git operation record with overrides
+open.panel.operations-dock	openDock	operations.spec.ts:176	F	b0047a384e7e	Relaunches with recent operations and toggles the operations panel
 -	clip	operations.spec.ts:320	s	5547897b9169	clip()
 -	ids	operations.spec.ts:389	s	cd08c478ac2c	ids()
 -	t	panel-find.spec.ts:12	d	012dd56c9cba	t(id: string); Cmd/Ctrl+F in a left panel reveals its search; the menu Find event and palette entry route there too.
@@ -181,12 +200,12 @@
 -	modeTab	panel-resize.spec.ts:129	s	87ad6b18a038	modeTab(mode: string)
 -	t	prompts-typing.spec.ts:14	d	012dd56c9cba	t(id: string); Prompt dialogs never take the screen while the user types and answer only to two-key chords after PROMPT_
 -	approval	prompts-typing.spec.ts:17	s	fbc5547128ea	approval(): ApprovalItem
--	startTyping	prompts-typing.spec.ts:23	s	fce12a095b91	startTyping(page: Page): Promise<void>
+focus.field.typing-probe	startTyping	prompts-typing.spec.ts:23	G	fce12a095b91	Adds and focuses a temporary input then types into it
 -	credential	prompts.spec.ts:12	d	27a075bbd60f	credential(requestId: string); One popup at a time, as the Go router targets it (flows/promptflow); router pushes are mo
 -	credentialEntry	prompts.spec.ts:21	d	275bc93b3f49	credentialEntry(over: Partial<RoutedPrompt> = {}): RoutedPrompt; The router's credential entry (flows/gitflow TestCreden
 -	approvalItem	prompts.spec.ts:101	s	dc4953882760	approvalItem(): ApprovalItem
 -	approvalEntry	prompts.spec.ts:108	d	171061bbfe73	approvalEntry(over: Partial<RoutedPrompt> = {}): RoutedPrompt; The router's approval entry (flows/dbmcpflow TestDbMcpApp
--	openDetail	repo-commit-detail.spec.ts:27	s	351dc8e099d8	openDetail( relaunch: Parameters<typeof openPortGraph>[0], detail: Detail, parents: string[], )
+open.panel.commit-detail	openDetail	repo-commit-detail.spec.ts:27	F	351dc8e099d8	Opens git graph on a commit detail with given parents
 -	height	repo-commit-meta.spec.ts:32	s	38b21013c6e5	height(sel: string)
 -	t	repo-config-file.spec.ts:34	s	012dd56c9cba	t(id: string)
 -	saved	repo-config-file.spec.ts:36	s	6c406750c6a9	saved()
@@ -199,11 +218,11 @@
 -	form	repo-config-form.spec.ts:31	s	fb1d7d39ea93	form(name: string)
 -	args	repo-config-form.spec.ts:32	s	705aab15ab7a	args(name: string)
 -	formCall	repo-config-form.spec.ts:34	s	b86be0f349f5	formCall(name: string): ControlSnapshot
--	open	repo-config-form.spec.ts:40	s	e2a89384386b	open(relaunch: Parameters<typeof openPlan>[0], extra: ControlSnapshot[] = [])
--	readSnap	repo-file-edit.spec.ts:36	s	7bd78c27a688	readSnap(text: string): ControlSnapshot
+open.form.repo-config	open	repo-config-form.spec.ts:40	F	e2a89384386b	Opens ADE repos with repo config file and form and waits for loaded values
+mock.ipc-call.repo-file-read	readSnap	repo-file-edit.spec.ts:36	F	7bd78c27a688	Control snapshot answering a workspace file read with found text
 -	editSnap	repo-file-edit.spec.ts:47	s	eca095ae935d	editSnap(...responses: EditContent[]): ControlSnapshot[]
 -	writeSnap	repo-file-edit.spec.ts:53	s	02bafff84a4b	writeSnap(text: string, baseHash: string, result: { hash: string }): ControlSnapshot
--	openFile	repo-file-edit.spec.ts:75	s	df146ac7be63	openFile( relaunch: (o?: RelaunchOptions) => Promise<KiraApp>, control: ControlSnapshot[], )
+open.editor.repo-file	openFile	repo-file-edit.spec.ts:75	F	df146ac7be63	Relaunches the files window on one repo file and waits for its text
 -	log	repo-file-edit.spec.ts:84	s	2354ab2a5095	loglog(): { channel: string; args: unknown }[]
 -	lines	repo-file-edit.spec.ts:85	s	22c0f74ef6bf	lines(page: Page)
 -	writes	repo-file-edit.spec.ts:86	s	f71a29ec5dc5	writes(control: ControlLog)
@@ -217,20 +236,20 @@
 -	row	repo-graph-badges.spec.ts:17	s	be9e76028d9b	row(p: Page, n: number)
 -	message	repo-graph-badges.spec.ts:18	s	51fccb349e2f	message(p: Page, n: number)
 -	detail	repo-graph-badges.spec.ts:19	s	e4f24454b626	detail(p: Page)
--	bootRealistic	repo-graph-badges.spec.ts:25	s	0f7f0d643e14	bootRealistic(relaunch: Relaunch): Promise<Page>
--	setDetailOpen	repo-graph-badges.spec.ts:36	s	28d0ef90e8ea	setDetailOpen(page: Page, open: boolean): Promise<void>
+open.panel.git-graph-realistic	bootRealistic	repo-graph-badges.spec.ts:25	F	0f7f0d643e14	Opens git graph with realistic rows and refs at a fixed viewport
+toggle.panel.commit-detail	setDetailOpen	repo-graph-badges.spec.ts:36	F	28d0ef90e8ea	Opens or closes the commit detail pane until it matches the wanted state
 -	rect	repo-graph-badges.spec.ts:47	s	7fd45a2d59a1	rect(l: Locator)
--	expectBadgeLineGeometry	repo-graph-badges.spec.ts:49	s	b920d6bec3a3	expectBadgeLineGeometry(page: Page): Promise<void>
--	expectBadgesWhole	repo-graph-badges.spec.ts:79	s	545df1171330	expectBadgesWhole(page: Page): Promise<void>
--	expectPlusChip	repo-graph-badges.spec.ts:107	s	dbfae404404f	expectPlusChip(page: Page): Promise<void>
+assert.badge.ref-line-geometry	expectBadgeLineGeometry	repo-graph-badges.spec.ts:49	F	b920d6bec3a3	Checks ref badge strip sits above the subject in decorated graph rows
+assert.badge.ref-not-clipped	expectBadgesWhole	repo-graph-badges.spec.ts:79	F	545df1171330	Checks every ref badge in decorated rows renders whole inside its cell
+assert.badge.overflow-chip	expectPlusChip	repo-graph-badges.spec.ts:107	F	dbfae404404f	Checks the last ref badge is a +3 chip whose tooltip names the hidden refs
 -	bootBranchOrder	repo-graph-branch-order.spec.ts:18	s	508ce0ad5433	bootBranchOrder(relaunch: Relaunch): Promise<Page>
 -	messageCell	repo-graph-branch-order.spec.ts:27	s	e3a674c0a4d1	messageCell(p: Page, row: number)
 -	rowPaths	repo-graph-branch-order.spec.ts:30	s	1f88b0cb5a44	rowPaths(p: Page, row: number)
 -	pathCount	repo-graph-branch-order.spec.ts:33	s	fe061f45615d	pathCount(p: Page, row: number)
 -	message	repo-graph-change-request-badge.spec.ts:28	s	3ddab94d2fca	message(page: import('@playwright/test').Page, row: number)
--	record	repo-graph-change-request-index.spec.ts:34	s	d11594b2703c	record(number: number, headRef: string, headSha: string, state: string)
+build.fixture.change-request-record	record	repo-graph-change-request-index.spec.ts:34	F	d11594b2703c	GitHub pull request record with head ref, sha and state
 -	badge	repo-graph-change-request-index.spec.ts:74	s	4de574a6ec9d	badge(page: import('@playwright/test').Page, row: number)
--	open	repo-graph-change-request-index.spec.ts:82	s	9e897499e9c6	open(page: import('@playwright/test').Page)
+open.panel.graph-change-requests	open	repo-graph-change-request-index.spec.ts:82	F	9e897499e9c6	Installs git stream mock with multi-branch refs and change requests
 -	row	repo-graph-columns.spec.ts:23	s	be9e76028d9b	row(p: Page, n: number)
 -	detail	repo-graph-columns.spec.ts:24	s	e4f24454b626	detail(p: Page)
 -	closeDetail	repo-graph-columns.spec.ts:26	s	546aff6228b5	closeDetail(p: Page): Promise<void>
@@ -239,12 +258,12 @@
 -	height	repo-graph-columns.spec.ts:135	s	7ee1ffe7e0a0	height(n: number)
 -	width	repo-graph-columns.spec.ts:200	s	b86c9f56f4af	width(sel: string)
 -	overflow	repo-graph-columns.spec.ts:225	s	87453b42a473	overflow()
--	status	repo-graph-failures.spec.ts:62	s	7f0ae57bc330	status(autoFetch: unknown): unknown
+build.fixture.git-status	status	repo-graph-failures.spec.ts:62	F	7f0ae57bc330	Clean branch status record with given auto-fetch state
 -	openGraph	repo-graph-failures.spec.ts:74	s	2e1064f83f3c	openGraph(page: import('@playwright/test').Page)
 -	row	repo-graph-keep-state.spec.ts:24	s	be9e76028d9b	row(p: Page, n: number)
 -	viewport	repo-graph-keep-state.spec.ts:25	s	d43b98d0d1ed	viewport(p: Page)
 -	count	repo-graph-keep-state.spec.ts:26	s	74159c0f9684	count(p: Page, method: string)
--	boot	repo-graph-keep-state.spec.ts:44	s	5ee148f76854	boot( relaunch: Relaunch, extra: Record<string, unknown> = {}, control: ControlSnapshot[] = CONTROL, ): Promise<Page>
+open.panel.graph-keep-state	boot	repo-graph-keep-state.spec.ts:44	F	5ee148f76854	Opens git graph with a file and many rows, then waits for the viewport
 -	openFileTab	repo-graph-keep-state.spec.ts:65	s	0c3a7ce34b69	openFileTab(page: Page): Promise<void>
 -	tag	repo-graph-keep-state.spec.ts:71	s	a0a329092c4e	tag(p: Page)
 -	connectionStateIn	repo-graph-lifecycle.spec.ts:46	d	d40ca455a194	connectionStateIn(page: import('@playwright/test').Page, hostTestId: string); `tab-strip-pinned` is a sibling of `tab-st
@@ -252,50 +271,50 @@
 -	commitRows	repo-graph-lines.spec.ts:27	s	57ca9d331877	commitRows()
 -	svgs	repo-graph-lines.spec.ts:76	s	1ee4f744b64f	svgs(p: Page)
 -	graphWidth	repo-graph-lines.spec.ts:78	s	ac5140f21b55	graphWidth(p: Page): Promise<number>
--	laneLineCoverage	repo-graph-lines.spec.ts:84	s	e1825534ff53	laneLineCoverage(p: Page): Promise<number>
+measure.snapshot.lane-line-coverage	laneLineCoverage	repo-graph-lines.spec.ts:84	F	e1825534ff53	Screenshots the graph column and measures how much lane line is drawn
 -	expectLines	repo-graph-lines.spec.ts:125	s	d0b71e214f87	expectLines(p: Page, minWidth: number): Promise<void>
--	chunk	repo-graph-paging.spec.ts:35	s	f584f8eda436	chunk(from: number, to: number, seq: number, last: boolean)
--	pageChunks	repo-graph-paging.spec.ts:47	s	db432c12d822	pageChunks(from: number, to: number, last: boolean)
+build.fixture.graph-stream-chunk	chunk	repo-graph-paging.spec.ts:35	F	f584f8eda436	Graph stream chunk for a row range with dictionary base after the first
+build.fixture.graph-page-chunks	pageChunks	repo-graph-paging.spec.ts:47	F	db432c12d822	Splits a row range into fixed-size graph stream chunks, marking the last
 -	rowAt	repo-graph-paging.spec.ts:98	s	4a73c023ddba	rowAt(p: Page, row: number)
 -	openRepo	repo-graph-paging.spec.ts:107	s	e1694d7c0f3f	openRepo(p: Page, errors: string[]): Promise<void>
--	scrollToRow	repo-graph-paging.spec.ts:121	d	c008935f007b	scrollToRow(p: Page, row: number, loadedRows: number): Promise<void>; Scrolls inside the page, steering by the rendered
+scroll.grid.row-centred	scrollToRow	repo-graph-paging.spec.ts:121	F	c008935f007b	Steers grid scroll by rendered data-row values until the target row is centred
 -	frame	repo-graph-paging.spec.ts:124	s	9bfa9dc5e84a	frame()
--	visibleReports	repo-graph-paging.spec.ts:153	d	3a3aadb3ec84	visibleReports(p: Page): Promise<RowReport[]>; Per visible row: node x's the row SVG clips, full-height runs' x's, node
+measure.grid.graph-row-svg	visibleReports	repo-graph-paging.spec.ts:153	F	3a3aadb3ec84	Per visible row, reports node and full-height run x positions of the row SVG
 -	clippedNodes	repo-graph-paging.spec.ts:189	s	017028be1209	clippedNodes(p: Page): Promise<string[]>
 -	stackedRuns	repo-graph-paging.spec.ts:201	d	d9caa0c20945	stackedRuns(p: Page): Promise<string[]>; A lane holds one open edge or one node per row; two runs on one x mean a line i
--	sweep	repo-graph-paging.spec.ts:207	s	8124960a02b9	sweep( p: Page, rows: readonly number[], loadedRows: number, check: (p: Page) => Promise<string[]>, ): Promise<string[]>
+assert.grid.rows-sweep	sweep	repo-graph-paging.spec.ts:207	F	8124960a02b9	Scrolls to each row in turn and collects problems from a check
 -	range	repo-graph-paging.spec.ts:221	s	8154ca8c97e3	range(from: number, to: number, step: number)
--	loadMore	repo-graph-paging.spec.ts:224	s	37fe5c648e18	loadMore(p: Page): Promise<void>
+paginate.grid.load-more	loadMore	repo-graph-paging.spec.ts:224	F	37fe5c648e18	Clicks load, waits for the button to go and checks the last row renders
 -	handle	repo-graph-paging.spec.ts:277	s	464e2d7c9b5d	handle(p: Page, name: string)
 -	closeDetail	repo-graph-paging.spec.ts:280	s	469dfdb1011d	closeDetail(p: Page): Promise<void>
--	drag	repo-graph-paging.spec.ts:286	s	a7b7314306ab	drag(p: Page, name: string, dx: number): Promise<void>
--	overflow	repo-graph-paging.spec.ts:296	s	9cb484389bdd	overflow(p: Page): Promise<string[]>
--	diagonalWheel	repo-graph-paging.spec.ts:316	s	285723412a10	diagonalWheel(p: Page): Promise<void>
+drag.splitter.by-offset	drag	repo-graph-paging.spec.ts:286	F	a7b7314306ab	Mouse-drags a named column handle horizontally in ten steps
+validate.grid.viewport-overflow	overflow	repo-graph-paging.spec.ts:296	F	9cb484389bdd	Lists horizontal overflow problems of the grid viewport and its rows
+scroll.grid.diagonal-wheel	diagonalWheel	repo-graph-paging.spec.ts:316	F	285723412a10	Wheels the grid viewport diagonally ten times and waits two frames
 -	row	repo-graph-refresh.spec.ts:25	s	be9e76028d9b	row(p: Page, n: number)
 -	viewport	repo-graph-refresh.spec.ts:26	s	d43b98d0d1ed	viewport(p: Page)
 -	refreshes	repo-graph-refresh.spec.ts:27	s	06906ad880d5	refreshes(p: Page)
 -	bootOne	repo-graph-refresh.spec.ts:30	s	f9470b95d0d1	bootOne(relaunch: Relaunch)
 -	sha	repo-graph-rewalk.spec.ts:21	s	7aab5443a812	sha(n: number)
 -	rows	repo-graph-rewalk.spec.ts:26	d	6f7f5a7bcad6	rows(from: number, to: number, label: string); Linear history, row i's parent is row i + 1.
--	page	repo-graph-rewalk.spec.ts:33	s	548a291bfb6c	page(from: number, to: number, label: string, seq: number)
+build.fixture.graph-stream-chunk	page	repo-graph-rewalk.spec.ts:33	F	548a291bfb6c	Graph stream chunk for labelled rows with dictionary base after the first
 -	message	repo-graph-rewalk.spec.ts:65	s	e7795d2d6717	message(p: Page, row: number)
--	check	repo-graph-stream-lanes.spec.ts:36	s	8cc3b6669961	check(node: Node): void
--	expectAllRenderedRowsHaveLanes	repo-graph-stream-lanes.spec.ts:78	s	c8662b6b9d86	expectAllRenderedRowsHaveLanes(page: Page): Promise<void>
--	boot	repo-graph-widths.spec.ts:18	s	86ec049812ac	boot(relaunch: Parameters<typeof restorePortGraph>[0]): Promise<Page>
--	cells	repo-graph-widths.spec.ts:31	d	692657e3a39c	cells(page: Page); Left edges and widths of the four cells of row 0, in column order.
+measure.grid.laneless-rows	check	repo-graph-stream-lanes.spec.ts:36	F	8cc3b6669961	Counts added graph SVG rows and those lacking a lane circle
+wait.grid.rows-have-lanes	expectAllRenderedRowsHaveLanes	repo-graph-stream-lanes.spec.ts:78	F	c8662b6b9d86	Polls until every rendered graph row SVG draws a lane node
+open.panel.graph-saved-widths	boot	repo-graph-widths.spec.ts:18	F	86ec049812ac	Restores git graph with persisted column widths at a fixed viewport
+measure.grid.row-cell-boxes	cells	repo-graph-widths.spec.ts:31	F	692657e3a39c	Left edges and widths of row 0's cells in column order
 -	handleCenter	repo-graph-widths.spec.ts:41	s	d6ebab426ff4	handleCenter(page: Page, name: string): Promise<number>
 -	expectLayoutConsistent	repo-graph-widths.spec.ts:48	d	8947ae23f367	expectLayoutConsistent(page: Page): Promise<void>; The grid re-lays out on an rAF, then handles follow in a Vue flush; p
--	assertLayoutConsistent	repo-graph-widths.spec.ts:54	s	f9d2e49b7786	assertLayoutConsistent(page: Page): Promise<void>
--	drag	repo-graph-widths.spec.ts:72	s	61dcf5e1395b	drag(page: Page, name: string, dx: number): Promise<void>
+assert.grid.column-layout	assertLayoutConsistent	repo-graph-widths.spec.ts:54	F	f9d2e49b7786	Checks graph columns abut and resize handles sit on the column edges
+drag.splitter.by-offset	drag	repo-graph-widths.spec.ts:72	G	61dcf5e1395b	Mouse-drags a named separator horizontally from its centre
 -	repo	repo-last-active.spec.ts:8	d	24ed6e43878b	repo(n: number); Relaunch activates the repo that was active last, not the first restored one.
 -	graphTab	repo-last-active.spec.ts:20	s	38f509d0cae3	graphTab(r: { id: string }, order: number)
 -	row	repo-last-active.spec.ts:36	s	7cdfe992d45c	row(page: Page, r: { id: string })
 -	t	repo-order.spec.ts:13	d	012dd56c9cba	t(id: string); Top-level repos in the Git panel reorder by drag only; worktree rows stay in git order.
--	record	repo-order.spec.ts:15	s	c087b2fdc6c8	record(id: string, name: string, order: number)
+build.fixture.repo-record	record	repo-order.spec.ts:15	F	c087b2fdc6c8	Git repo record with root and sort order
 -	orderOf	repo-order.spec.ts:47	s	e4f09a467909	orderOf(page: Page)
--	dragAbove	repo-order.spec.ts:52	s	cf71b2432e37	dragAbove(page: Page, from: string, to: string): Promise<void>
+drag.list.repo-row-above	dragAbove	repo-order.spec.ts:52	F	cf71b2432e37	Drags one repo row onto the upper quarter of another via sortable hover
 -	now	repo-resize.spec.ts:8	d	0083ce3fcb18	now(handle: Locator): Promise<number>; The git detail pane and commit grid columns resize through one ResizeHandle: drag
--	dragBy	repo-resize.spec.ts:11	s	5f976b2fb6c2	dragBy(page: Page, handle: Locator, dx: number): Promise<void>
+drag.splitter.by-offset	dragBy	repo-resize.spec.ts:11	G	5f976b2fb6c2	Mouse-drags a handle locator horizontally from its centre in ten steps
 -	reviewRow	repo-review-interaction.spec.ts:23	d	f0701b56addb	reviewRow(p: Page, sha = SHA_A); The review sidebar inside Space: row gestures, host-answered actions, the Files pane ch
 -	tabOfKind	repo-review-interaction.spec.ts:24	s	12bea00d887d	tabOfKind(p: Page, kind: string)
 -	base	repo-review-interaction.spec.ts:26	s	d061b6ee2672	base(name: string)
@@ -306,22 +325,22 @@
 -	list	repo-script-picker.spec.ts:30	s	9c84a4235a84	list()
 -	form	repo-script-picker.spec.ts:31	s	fb1d7d39ea93	form(name: string)
 -	formCall	repo-script-picker.spec.ts:33	s	808cc68e9acf	formCall(name: string): ControlSnapshot
--	open	repo-script-picker.spec.ts:39	s	8bd8f55a6245	open( relaunch: Parameters<typeof openPlan>[0], forms: string[], scripts: unknown = list(), extra: ControlSnapshot[] = [
+open.form.repo-script-picker	open	repo-script-picker.spec.ts:39	F	8bd8f55a6245	Opens ADE repos with config file, forms and scripts for the script picker
 -	expectDraft	repo-script-picker.spec.ts:58	d	b41610720fd5	expectDraft(page: Page, text: string): Promise<void>; Waits until the draft holds `text`, so the next edit diffs against
 -	toForm	repo-script-picker.spec.ts:63	s	8c1fed93b354	toForm(page: Page)
 -	pickPrepare	repo-script-picker.spec.ts:65	s	c0074c6f8e9a	pickPrepare(page: Page): Promise<void>
 -	load	repo-script-picker.spec.ts:146	s	602db61db2ac	load(name: string)
 -	t	repo-services.spec.ts:21	s	012dd56c9cba	t(id: string)
 -	form	repo-services.spec.ts:24	s	2e86b3d249f5	form(name: string)
--	scripts	repo-services.spec.ts:27	d	0dd591c05535	scripts(): ScriptsFx; The picker contract's scripts, renamed to the ones the services name.
--	open	repo-services.spec.ts:73	s	0d8bc7f2651c	open( relaunch: Parameters<typeof openPlan>[0], extra: ControlSnapshot[] = [], first = one, )
+build.fixture.service-scripts	scripts	repo-services.spec.ts:27	F	0dd591c05535	Picker contract scripts cloned and renamed to the service script names
+open.form.repo-services	open	repo-services.spec.ts:73	F	0d8bc7f2651c	Opens ADE repos with a services config and waits for the services form
 -	expectDraft	repo-services.spec.ts:106	s	6ce8eaa8b154	expectDraft(page: Page, text: string): Promise<void>
 -	cursorToLine2	repo-workspace.spec.ts:35	d	d66493b4a964	cursorToLine2(page: Page): Promise<void>; Cursor to line 2 whatever line the click landed on (files have at most 3 lines
--	readFileSnap	repo-workspace.spec.ts:56	s	22891212b138	readFileSnap(path: string, text: string): ControlSnapshot
--	blameDiffStream	repo-workspace.spec.ts:318	d	50d3c0712679	blameDiffStream(sides: readonly unknown[]); file.read answers the left side first.
+mock.ipc-call.repo-file-read	readFileSnap	repo-workspace.spec.ts:56	F	22891212b138	Control snapshot answering a workspace file read at a path with found text
+mock.ipc-call.git-blame-diff	blameDiffStream	repo-workspace.spec.ts:318	F	50d3c0712679	Git stream results answering blame and a sequence of file reads
 -	found	repo-workspace.spec.ts:329	s	e7a185a943fb	found(content: string)
 -	writes	repo-workspace.spec.ts:634	s	8dd3067b7a2c	writes()
--	assertCentred	repo-workspace.spec.ts:854	s	94c891424177	assertCentred(tabLocator: import('@playwright/test').Locator)
+assert.tab-strip.tab-centred	assertCentred	repo-workspace.spec.ts:854	F	94c891424177	Checks a tab's top and bottom gaps inside the bar match
 -	multiBranchResults	repo-workspace.spec.ts:883	s	794e3911f060	multiBranchResults(extraResults?: Record<string, unknown>): Record<string, unknown>
 -	bootMultiBranchGraph	repo-workspace.spec.ts:902	s	8ffa206ae9a2	bootMultiBranchGraph( page: import('@playwright/test').Page, extraResults?: Record<string, unknown>, preinstalled = fals
 -	messageCell	repo-workspace.spec.ts:920	s	f45eabfb4a0d	messageCell(page: import('@playwright/test').Page, row: number)
@@ -329,48 +348,5 @@
 -	expectNeutral	resize-handle-color.spec.ts:25	s	4d2b3b49c0d9	expectNeutral(color: string): void
 -	bg	resize-handle-color.spec.ts:31	s	152bd51bd088	bg(el: Locator)
 -	shadow	resize-handle-color.spec.ts:32	s	6472bc92a4a2	shadow(el: Locator)
--	expectHoverAndDrag	resize-handle-color.spec.ts:34	s	932342f994b9	expectHoverAndDrag( page: Page, handle: Locator, read: (el: Locator) => Promise<string>, axis: 'x' | 'y', ): Promise<voi
+assert.splitter.hover-drag-color	expectHoverAndDrag	resize-handle-color.spec.ts:34	F	932342f994b9	Checks a resize handle colour on hover and while dragging, neutral after
 -	after	resize-handle-color.spec.ts:144	s	fbffe950d228	after(el: Locator)
--	t	review-module-state.spec.ts:21	d	012dd56c9cba	t(id: string); The Git Review segment keeps filter, selection, expanded rows and scroll across a module round trip.
--	host	review-module-state.spec.ts:22	s	f4950079dc64	host(p: Page)
--	commitRows	review-module-state.spec.ts:23	s	f8eb2b84ea6c	commitRows(p: Page)
--	filesTree	review-module-state.spec.ts:24	s	13b3b8952dae	filesTree(p: Page)
--	firstRow	review-module-state.spec.ts:25	s	14909d9ab381	firstRow(p: Page)
--	fileRow	review-module-state.spec.ts:26	s	7070bd099ade	fileRow(p: Page)
--	toolbar	review-module-state.spec.ts:27	s	75b5045d4859	toolbar(p: Page)
--	open	review-module-state.spec.ts:29	s	6a5383491fd3	open(relaunch: Parameters<typeof openReviewListing>[0]): Promise<Page>
--	run	running-ops-db.spec.ts:20	s	5dad23a25335	run(state: string)
--	opRecord	running-ops-status.spec.ts:8	d	addf7ea889f1	opRecord(overrides: Record<string, unknown>): Record<string, unknown>; Status bar running-ops widget.
--	head	selection-colour.spec.ts:32	s	8710a9858b73	head(id: string)
--	openGrid	selection-colour.spec.ts:76	s	5e1ab9c99104	openGrid(page: Page): Promise<void>
--	env	selection-colour.spec.ts:143	s	da77707da64b	env(id: string, name: string, sortOrder: number, isActive: boolean)
--	quit	session-restore.spec.ts:15	d	35f80d3e0cb6	quit(); The one dialog a restart opens for scripts, Docker containers and agents.
--	dockerState	session-restore.spec.ts:19	s	00e0d8d6443d	dockerState()
--	mixedArgs	session-restore.spec.ts:23	s	55192574f06b	mixedArgs()
--	mixedResult	session-restore.spec.ts:28	s	3643887b3a26	mixedResult()
--	partialResult	session-restore.spec.ts:32	s	00eec2a0f6c6	partialResult()
--	full	session-restore.spec.ts:38	d	253878c9af09	full(): SessionRestoreState; Scripts and agents from the quit offer, Docker from the engine offer.
--	withTerminalIds	session-restore.spec.ts:41	s	deac68fdce03	withTerminalIds(r: SessionRestoreResult): SessionRestoreResult
--	plainScript	session-restore.spec.ts:57	s	2333da628341	plainScript(s: SessionRestoreState)
--	base	session-restore.spec.ts:78	s	67578c73cac2	base(state: SessionRestoreState, claim = true)
--	dialog	session-restore.spec.ts:91	s	8f1872245f93	dialog(page: Page)
--	row	session-restore.spec.ts:92	s	c0aae8f7e266	row(page: Page, id: string)
--	check	session-restore.spec.ts:94	s	bdea55aefea1	check(page: Page, id: string)
--	option	session-restore.spec.ts:96	s	1b7cdf19ac97	option(page: Page, id: string)
--	about	settings-about.spec.ts:10	d	a2d9695a0840	about(); UI half of appflow's TestAboutGitHubLink: the About pane in Settings.
--	opened	settings-about.spec.ts:12	s	aaa1d8ce8c5c	opened()
--	id	settings-about.spec.ts:14	s	68a267365947	id(s: string)
--	snapshot	settings-about.spec.ts:16	s	28c59b184ed3	snapshot()
--	openPane	settings-about.spec.ts:24	s	25d2d27fd894	openPane(page: Page): Promise<void>
--	openClaudeCodePane	settings-agent-notify.spec.ts:11	s	ebcd54f1edd9	openClaudeCodePane(page: Page): Promise<void>
--	sw	settings-agent-notify.spec.ts:16	s	2035af3b9bc5	sw(page: Page, suffix = '')
--	mode	settings-agent-notify.spec.ts:83	s	bb260e73f461	mode(m: string)
--	openedId	settings-agent-notify.spec.ts:88	s	398583b8dd5b	openedId()
--	openPane	settings-capture.spec.ts:9	d	4f8fdfb6ea0c	openPane(page: Page): Promise<void>; UI half of captureflow's settings scenario: the Capture pane in Settings.
--	id	settings-capture.spec.ts:14	s	68a267365947	id(s: string)
--	t	settings-cli-tools.spec.ts:11	d	012dd56c9cba	t(id: string); The CLI tools settings pane.
--	tools	settings-cli-tools.spec.ts:12	s	98f34823e94c	tools(key: string)
--	openPane	settings-cli-tools.spec.ts:14	s	d0e24470c420	openPane( relaunch: (o: { control: ControlSnapshot[] }) => Promise<{ window: Page; control: { log(): { channel: string;
--	azure	settings-cli-tools.spec.ts:59	s	7651d246dd48	azure(key: string)
--	t	settings-file-types.spec.ts:12	d	012dd56c9cba	t(id: string); The File types settings pane.
--	status	settings-file-types.spec.ts:23	s	e6fa5c49bf0f	status(key: string)

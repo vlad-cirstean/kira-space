@@ -7,43 +7,43 @@
 #f version.go 7a5733d24a60
 #f version_test.go 949d80ad20e4
 -	NewChecker	checker.go:76	d	535873b8f30c	NewChecker(appName, runningVersion string) *Checker; NewChecker builds a Checker over the real fetch; runningVersion is
--	NewCheckerFrom	checker.go:80	s	f8236771eb51	NewCheckerFrom(o CheckerOptions) *Checker
--	Status	checker.go:100	d	13a5c568ca00	Status(ctx context.Context) Result; Status returns the cached answer, refreshing when due; it never errors, a failed che
--	Check	checker.go:120	d	40ad1a72286b	Check(ctx context.Context) (Result, error); Check fetches now, whatever the cache holds, returning the error Status hide
--	FailureCause	checker.go:133	d	61ce53debe57	FailureCause(err error) string; FailureCause maps a failed check to a short, URL-free reason for the user.
+build.config.update-checker	NewCheckerFrom	checker.go:80	F	f8236771eb51	Update checker with default index URL and platform asset
+cache.result.update-status	Status	checker.go:100	F	13a5c568ca00	Returns cached update answer, refreshing when due; failures only logged
+fetch.version.update-check	Check	checker.go:120	F	40ad1a72286b	Fetches latest release now on release builds, returning the error
+classify.error.network-cause	FailureCause	checker.go:133	G	61ce53debe57	Maps a failed request error to a short URL-free cause: rate limit, timeout, network
 -	fetchLatest	checker.go:154	s	d6e0032f741d	fetchLatest(ctx context.Context) (Result, error)
--	dueForCheck	checker.go:164	d	68547d8ebe5e	dueForCheck() bool; dueForCheck: okInterval after a success, failureInterval after a failure.
--	refresh	checker.go:178	d	ca8890240c5e	refresh(ctx context.Context) (Result, error); refresh performs the real fetch and updates the cache.
--	buildResult	checker.go:195	d	e04761e8e61f	buildResult(running, asset string, rels []releaseline.Release) Result; buildResult turns the release index into this pac
--	fetchIndex	checker.go:214	d	a56d431d52c0	fetchIndex(ctx context.Context, url, userAgent string) ([]releaseline.Release, error); fetchIndex is one GET of the rele
+schedule.clock.check-interval	dueForCheck	checker.go:164	F	68547d8ebe5e	Reports whether the success or failure interval has passed since the last check
+fetch.version.release-index-cache	refresh	checker.go:178	F	ca8890240c5e	Fetches the release index and updates cached result and check time
+build.result.update-step	buildResult	checker.go:195	F	e04761e8e61f	Turns the release index into update availability via the stepping rule
+fetch.http-response.release-index	fetchIndex	checker.go:214	F	a56d431d52c0	One timed GET of the release index, decoding only the needed release subset
 -	testReleases	checker_test.go:19	s	9aba3a270da5	testReleases() []releaseline.Release
 -	TestChecker_Status_SingleFlight	checker_test.go:28	d	6c4bdfa1bffc	TestChecker_Status_SingleFlight(t *testing.T); TestChecker_Status_SingleFlight: concurrent Status calls on a cold cache
 -	TestChecker_Status_CacheIntervals	checker_test.go:59	d	7e2533f395f3	TestChecker_Status_CacheIntervals(t *testing.T); TestChecker_Status_CacheIntervals: a call inside okInterval makes no fe
 -	TestChecker_Check_BypassesCache	checker_test.go:112	d	d8bda555b188	TestChecker_Check_BypassesCache(t *testing.T); TestChecker_Check_BypassesCache: Check fetches inside okInterval, surface
--	NewInstaller	install.go:65	d	14f164257674	NewInstaller(app App, runningVersion string) *Installer; NewInstaller builds an Installer over the real network fetch an
+build.config.installer	NewInstaller	install.go:65	F	14f164257674	Installer over real script fetch and /bin/sh with default log path
 -	DisplayLogPath	install.go:78	d	9bd84dd5ec51	DisplayLogPath() string; DisplayLogPath is for the dialog only, never a filesystem call (literal "~"); it must match scr
 -	defaultLogPath	install.go:82	s	33ad8a9f59dd	defaultLogPath(appName string) string
--	Stage	install.go:92	d	9757efbb78f6	Stage(ctx context.Context, tag string) error; Stage runs the installer detached in self-update mode (--tag), returning w
--	begin	install.go:128	s	e1478846c2b0	begin(ctx context.Context) (sctx context.Context, ok bool, err error)
--	finish	install.go:143	s	1c539388177e	finish(handedOff bool)
--	Cancel	install.go:158	d	b5da21f8dadc	Cancel(); Cancel acts only while staging: idle and handedOff (the swap must not stop) are no-ops.
+spawn.process.update-stage	Stage	install.go:92	F	9757efbb78f6	Validates tag, writes the install script and runs it detached until staged
+guard.lock.install-state	begin	install.go:128	F	e1478846c2b0	Refuses non-release builds and concurrent installs, then enters staging
+close.context.install-finish	finish	install.go:143	F	1c539388177e	Cancels the staging context and sets idle or handed-off state
+close.context.staging-cancel	Cancel	install.go:158	F	b5da21f8dadc	Cancels only while staging; idle and handed-off are no-ops
 -	fetchScript	install.go:167	d	1e1d777fbcde	fetchScript(ctx context.Context) ([]byte, error); fetchScript is Installer.fetch's implementation over checker.go's prox
 -	validateScript	install.go:199	s	60dd99ea2933	validateScript(body []byte) error
 -	writeScriptFile	install.go:210	s	7c39c959e475	writeScriptFile(body []byte) (string, error)
--	openLogFile	install.go:234	d	f9af56d5eb77	openLogFile(logPath, appName, running string) (*os.File, error); The returned file becomes the child's stdout and stderr
--	spawnAndAwait	install.go:256	s	28869ca4959d	spawnAndAwait(ctx context.Context, scriptPath, tag string, logFile *os.File) (staged bool, err error)
--	handleLine	install.go:309	s	b4f679c0bc3d	handleLine(scriptPath, tag, text string, exited <-chan error) (bool, error)
--	handleCancel	install.go:327	s	3695ff89ae23	handleCancel(scriptPath string, pid int, ctx context.Context, exited <-chan error) error
--	tailError	install.go:344	d	74070184960c	tailError(logPath string) string; tailError returns the last ERROR: line (else last non-empty) of logPath's final 4 KiB,
--	readTail	install.go:363	s	dd0267c9476d	readTail(path string, n int64) ([]byte, error)
--	newTestInstaller	install_test.go:21	s	36d9502afd8a	newTestInstaller(t *testing.T, script string) (*Installer, string)
+open.file.capped-log	openLogFile	install.go:234	F	f9af56d5eb77	Opens the install log for append, truncating past 1 MiB and writing a header
+spawn.process.installer-handoff	spawnAndAwait	install.go:256	F	28869ca4959d	Runs the install script with a hand-off pipe, awaiting staged line, exit or cancel
+parse.line.installer-handoff	handleLine	install.go:309	F	b4f679c0bc3d	Treats the staged line as success, else reports an early exit with log tail
+close.process.term-then-kill	handleCancel	install.go:327	F	3695ff89ae23	SIGTERMs the installer group, SIGKILLs after grace, removes script, returns cancel error
+search.line.last-error	tailError	install.go:344	G	74070184960c	Last ERROR: line, else last non-empty line, of a log's final 4 KiB
+read.file.tail-bytes	readTail	install.go:363	G	dd0267c9476d	Reads at most the last n bytes of a file
+build.test-harness.installer	newTestInstaller	install_test.go:21	F	36d9502afd8a	Installer over a temp dir whose fetch returns a given script
 -	killIfAlive	install_test.go:37	s	94f05ed27bc4	killIfAlive(t *testing.T, pid int)
--	readPidFile	install_test.go:43	s	eed8032b3cb2	readPidFile(t *testing.T, path string) int
+wait.file.pid-written	readPidFile	install_test.go:43	G	eed8032b3cb2	Polls a file until it holds a pid and returns it
 -	TestInstaller_Stage_HandsOffOnStaged	install_test.go:61	s	13a58a31be66	TestInstaller_Stage_HandsOffOnStaged(t *testing.T)
 -	TestInstaller_Stage_PassesTagAndRefusesOtherStaged	install_test.go:99	s	39fa00ddc589	TestInstaller_Stage_PassesTagAndRefusesOtherStaged(t *testing.T)
 -	TestInstaller_Stage_ReportsScriptFailure	install_test.go:115	s	62f603ef6f9c	TestInstaller_Stage_ReportsScriptFailure(t *testing.T)
 -	TestInstaller_Cancel_KillsWholeGroup	install_test.go:135	s	cde30e697b27	TestInstaller_Cancel_KillsWholeGroup(t *testing.T)
--	isReleaseBuild	version.go:18	s	ef9d6fc4fa33	isReleaseBuild(v string) bool
+match.version.release-build	isReleaseBuild	version.go:18	G	ef9d6fc4fa33	True for a valid semver that is not a dev version
 -	normalize	version.go:27	d	b17a42bd30f2	normalize(v string) string; normalize turns both "1.3.0" (buildinfo's shape) and "v1.3.0" (a tag's shape) into "v1.3.0",
 -	platformAsset	version.go:35	d	e153bbce3975	platformAsset() string; platformAsset is the release asset this build installs; other platforms have none, so no update
 -	TestIsReleaseBuild	version_test.go:5	s	3db0758c77c7	TestIsReleaseBuild(t *testing.T)

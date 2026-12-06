@@ -3,12 +3,12 @@
 #f snapshot.go d888b566de60
 #f store.go 73ff24b0ebdd
 -	Get	service.go:22	s	4e44ae53f8d6	Get() (View, error)
--	Save	service.go:25	d	7b69d3a19bdb	Save(args SaveArgs) (View, error); Save writes the file; a file changed since BaseHash is a conflict error.
--	ContextFile	snapshot.go:19	d	ebff084c841a	ContextFile() (string, error); A write error is returned, so a launch fails rather than start without its context.
--	prune	snapshot.go:47	d	e9e02b587c0e	prune(keep string, now time.Time); prune drops snapshot dirs unused for 30 days, except keep.
--	New	store.go:67	d	3b2131e6fe3b	New(o Options) *Store; New builds a Store; it creates nothing on disk.
--	View	store.go:78	d	ddf94479d35b	View() View; View returns the file's text, hash and state, also recording a valid file as last good.
+save.config.agent-context	Save	service.go:25	F	7b69d3a19bdb	Saves context text, mapping conflict and invalid errors to IPC errors
+write.file.context-snapshot	ContextFile	snapshot.go:19	F	ebff084c841a	Writes the context text to a hash-named snapshot dir, touching and pruning old ones
+delete.directory.stale-snapshots	prune	snapshot.go:47	F	e9e02b587c0e	Removes snapshot dirs unused for 30 days except the kept one
+build.config.agent-context-store	New	store.go:67	F	3b2131e6fe3b	Builds the context.md folder store with a size-capped text decoder
+read.file.agent-context-view	View	store.go:78	F	ddf94479d35b	Returns context file text, hash, state and resume-kept items
 -	path	store.go:104	s	5d8c764b6092	path() string
--	Save	store.go:108	d	ed64a93389a4	Save(text, baseHash string) (View, error); Save writes text as the file; a file changed since baseHash (TextHash(nil), "
+save.file.agent-context-conflict	Save	store.go:108	F	ed64a93389a4	Writes context text under lock, failing with conflict when the file hash moved
 -	Watch	store.go:125	d	e73105367b83	Watch(onChange func()) (stop func(), err error); Watch calls onChange (debounced) when the folder's Markdown files chang
 -	DocModel	store.go:129	d	2c368a5c0c86	DocModel() configfs.DocModel; DocModel is the AGENTS.md section of the context file, rendered by the folder's owner with

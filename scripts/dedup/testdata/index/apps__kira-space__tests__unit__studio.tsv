@@ -95,50 +95,50 @@
 #f tree-state.spec.ts ae999450d2fe
 #f view-op-disconnected-status.spec.ts d728db2bc8c6
 #f view-state.spec.ts 23044f77bb7f
--	item	api-collection-drop.spec.ts:13	s	646c2e259e88	item( id: string, kind: 'folder' | 'request', parentId: string | null, sortOrder: number, collectionId = 'c1', ): Collec
--	row	api-collection-drop.spec.ts:35	s	8150050570be	row( kind: CollectionRowVm['kind'], id: string, extra: Partial<CollectionRowVm> = {}, ): CollectionRowVm
+build.fixture.collection-item	item	api-collection-drop.spec.ts:13	F	646c2e259e88	Collection folder or request item summary
+build.fixture.collection-row	row	api-collection-drop.spec.ts:35	F	8150050570be	Collection tree row view model with overrides
 -	into	api-collection-drop.spec.ts:113	s	d2dd6619d5ad	into(key: string)
 -	seedTree	api-collections-delete-orphans-cache.spec.ts:35	s	7b77d49cf2a6	seedTree(collections: CollectionSummary[], items: CollectionItemSummary[]): void
 -	savedRequestCache	api-collections-delete-orphans-cache.spec.ts:39	s	1bbac1555c40	savedRequestCache(itemId: string): unknown
 -	collection	api-collections-delete-orphans-cache.spec.ts:43	s	00f2ed763547	collection(id: string, name: string): CollectionSummary
--	folder	api-collections-delete-orphans-cache.spec.ts:47	s	1484679ac642	folder( id: string, collectionId: string, parentId: string | null, name: string, ): CollectionItemSummary
+build.fixture.collection-folder	folder	api-collections-delete-orphans-cache.spec.ts:47	F	1484679ac642	Folder item summary in a collection
 -	request	api-collections-delete-orphans-cache.spec.ts:68	s	83486974ec57	request( id: string, collectionId: string, parentId: string | null, name: string, ): CollectionItemSummary
 -	savedRequest	api-collections-delete-orphans-cache.spec.ts:89	s	7b5bed5d1646	savedRequest(name: string): Awaited<ReturnType<typeof control.collectionsGetRequest>>
 -	seedTree	api-collections-search-debounce.spec.ts:17	s	7b77d49cf2a6	seedTree(collections: CollectionSummary[], items: CollectionItemSummary[]): void
 -	collection	api-collections-search-debounce.spec.ts:21	s	96a6f113521a	collection(id: string, name: string, sortOrder = 0): CollectionSummary
--	folder	api-collections-search-debounce.spec.ts:25	s	7e846edd3d9e	folder( id: string, collectionId: string, parentId: string | null, name: string, sortOrder = 0, ): CollectionItemSummary
+build.fixture.collection-folder	folder	api-collections-search-debounce.spec.ts:25	F	7e846edd3d9e	Folder item summary in a collection with sort order
 -	request	api-collections-search-debounce.spec.ts:47	s	091a63092ec1	request( id: string, collectionId: string, parentId: string | null, name: string, sortOrder = 0, ): CollectionItemSummar
 -	secret	api-copy-curl-reveal-cancel.spec.ts:35	s	3acb459df711	secret(name: string)
--	withCapturedTimeout	api-secret-reveal-expiry-round2.spec.ts:21	s	09e45262a8bf	withCapturedTimeout(run: (fire: () => void) => Promise<T>): Promise<T>
+mock.timer.captured-timeout	withCapturedTimeout	api-secret-reveal-expiry-round2.spec.ts:21	G	09e45262a8bf	Swaps setTimeout to capture the callback, runs with a manual fire, then restores
 -	fire	api-secret-reveal-expiry-round2.spec.ts:28	s	fd8ece6682d2	fire()
 -	observe	api-server-state-refresh.spec.ts:31	s	aa514b81e08d	observe(fn: () => unknown): void
 -	entry	api-server-state-refresh.spec.ts:44	s	09eeb26a8a2c	entry(id: string): ResponseHistoryEntry
 -	settle	api-server-state-refresh.spec.ts:49	d	fec38b6b8b49	settle(): Promise<void>; Lets invalidate-then-refetch chains (several macrotasks deep) run to completion.
 -	mountHistoryList	api-server-state-refresh.spec.ts:53	s	a2b08918887f	mountHistoryList(tabId: string): void
--	environment	api-variables-delete-eviction.spec.ts:53	s	c0022707b772	environment(id: string): ApiEnvironment
+build.fixture.api-environment	environment	api-variables-delete-eviction.spec.ts:53	F	c0022707b772	API environment record with defaults
 -	collection	api-variables-delete-eviction.spec.ts:65	s	00f2ed763547	collection(id: string, name: string): CollectionSummary
--	folder	api-variables-delete-eviction.spec.ts:69	s	6076dbff10d1	folder(id: string, collectionId: string): CollectionItemSummary
+build.fixture.collection-folder	folder	api-variables-delete-eviction.spec.ts:69	F	6076dbff10d1	Root folder item summary in a collection
 -	variable	api-variables-delete-eviction.spec.ts:85	s	52a6e68b00e1	variable(id: string, ownerId: string): ApiVariable
 -	flush	api-variables-delete-eviction.spec.ts:103	d	9e694eac22fd	flush(): Promise<void>; notifyManager batches with setTimeout(0), so readers lag a refetch by one macrotask; wait that t
 -	variable	api-variables-duplicate-names.spec.ts:6	s	725f205179fe	variable(overrides: Partial<ApiVariable>): ApiVariable
 -	variable	api-variables-ensure-load-race.spec.ts:15	s	725f205179fe	variable(overrides: Partial<ApiVariable>): ApiVariable
--	withCapturedTimeout	api-variables-reveal-grace-expiry.spec.ts:16	s	09e45262a8bf	withCapturedTimeout(run: (fire: () => void) => Promise<T>): Promise<T>
+mock.timer.captured-timeout	withCapturedTimeout	api-variables-reveal-grace-expiry.spec.ts:16	G	09e45262a8bf	Swaps setTimeout to capture the callback, runs with a manual fire, then restores
 -	fire	api-variables-reveal-grace-expiry.spec.ts:23	s	fd8ece6682d2	fire()
 -	lcg	beautify-lossless.spec.ts:60	s	a434580619a3	lcg(start: number): (n: number) => number
--	mutate	beautify-lossless.spec.ts:68	s	b686a1e806a3	mutate(seed: string, alphabet: string, rnd: (n: number) => number): string
+generate.string.random-mutation	mutate	beautify-lossless.spec.ts:68	G	b686a1e806a3	Applies one to three random insert, delete or replace edits to a seed
 -	jsonAccepts	beautify-lossless.spec.ts:82	s	12a6d1206985	jsonAccepts(t: string): boolean
 -	flush	bridge-port.spec.ts:13	s	453badc09f41	flush(): Promise<void>
 -	lastSent	bridge-port.spec.ts:26	d	4709d84d37bc	lastSent(): SentRequest; port.ts always JSON.stringifies before send, so socket.sent holds that string.
 -	frameBuffer	bridge-port.spec.ts:30	s	efc0c886774f	frameBuffer(spec: FrameSpec): ArrayBuffer
 -	corruptIdentifier	bridge-port.spec.ts:37	d	b7a19aa1dc2c	corruptIdentifier(bytes: Uint8Array): ArrayBuffer; Flips the "KIF1" file identifier so wire.Frame.bufferHasIdentifier fa
--	resFrameWithUndecodablePayload	bridge-port.spec.ts:43	s	ea5eecdedef0	resFrameWithUndecodablePayload(id: number): ArrayBuffer
+build.bytes.undecodable-frame	resFrameWithUndecodablePayload	bridge-port.spec.ts:43	F	ea5eecdedef0	Wire response frame whose payload cannot decode
 -	callErrorLike	bridge-unwrap.spec.ts:11	s	9d05d72fedec	callErrorLike(message: string, cause?: unknown): Promise<never>
 -	flush	browse-key-types.spec.ts:21	s	254e98c919d3	flush(ticks = 10): Promise<void>
 -	openLoadedTab	browse-key-types.spec.ts:25	s	a98f5bf5c2a6	openLoadedTab(connectionId: string, path: string): Promise<string>
 -	chunks	chunked-text.spec.ts:4	s	c4d5856549a5	chunks(t: string, chunkChars: number, lineAligned: boolean): string[]
 -	measureText	column-widths-cache.spec.ts:18	s	90b747a893dc	measureText(text: string)
 -	getContext	column-widths-cache.spec.ts:23	s	8948387a8263	getContext(kind: string)
--	buildPage	column-widths-cache.spec.ts:43	s	cc062ef56340	buildPage(rows: (string | null)[][])
+build.fixture.tabular-page	buildPage	column-widths-cache.spec.ts:43	F	cc062ef56340	Tabular page with fixed columns from given rows
 -	fakeResultPage	console-auto-explain-race.spec.ts:17	s	0d0b84dea503	fakeResultPage(): Page
 -	fakeResultPage	console-auto-explain-worst.spec.ts:29	s	0d0b84dea503	fakeResultPage(): Page
 -	shape	console-format.spec.ts:289	s	9f77f49b3b4f	shape(text: string)
@@ -148,53 +148,53 @@
 -	schemaNode	console-root-completion.spec.ts:40	s	2a73598edba7	schemaNode(name: string): TreeNode
 -	tableNode	console-root-completion.spec.ts:44	s	364ab9256251	tableNode(name: string): TreeNode
 -	fakePage	console-run-after-tab-close.spec.ts:19	s	9c349c60ed4f	fakePage(): Page
--	runClosedMidRun	console-run-after-tab-close.spec.ts:98	s	510fe736de92	runClosedMidRun( connectionId: string, settle: (call: ReturnType<typeof deferred<ExecuteResponse>>) => void, ): Promise<
+close.tab-strip.console-mid-run	runClosedMidRun	console-run-after-tab-close.spec.ts:98	F	510fe736de92	Starts a console run, closes its tab before it settles and returns resulting rows
 -	target	console-transaction.spec.ts:20	s	d72df80a45ea	target(connectionId: string, path = 'database:app')
 -	values	credential-paste.spec.ts:13	s	bdb9e0192901	values(input: string, kind: ConnectionKind): Expected
--	col	ddl-schema.spec.ts:173	s	1b50414ca63f	col(overrides: Partial<RelationColumns['columns'][number]> = {})
--	findRun	document-console-row-menu-lazy-snapshot.spec.ts:20	s	b01839c2d14e	findRun(items: MenuItem[], ...path: string[]): () => void
+build.fixture.ddl-column	col	ddl-schema.spec.ts:173	F	1b50414ca63f	Relation column record with overrides
+search.menu.item-run-path	findRun	document-console-row-menu-lazy-snapshot.spec.ts:20	G	b01839c2d14e	Walks menu items by id path through submenus and returns the leaf's run action
 -	menuWithCountedAllIds	document-console-row-menu-lazy-snapshot.spec.ts:34	s	ffe99669c67e	menuWithCountedAllIds()
 -	allIds	document-console-row-menu-lazy-snapshot.spec.ts:36	s	7a7d133fece9	allIds()
 -	menuWithCountedAllJson	document-console-row-menu-lazy-snapshot.spec.ts:114	s	4a9110c49eea	menuWithCountedAllJson()
 -	allJson	document-console-row-menu-lazy-snapshot.spec.ts:116	s	8579c3b56139	allJson()
--	withParseCounting	document-row-height-cache.spec.ts:28	s	915748574faf	withParseCounting(fn: () => T): T
+measure.json.parse-calls	withParseCounting	document-row-height-cache.spec.ts:28	G	915748574faf	Instruments JSON.parse to count calls while running a function
 -	scope	document-row-height-cache.spec.ts:54	s	9a3d009e7494	scope(name: string, body = TWO_FIELD_BODY): string
--	oldFieldNames	document-row-height-cache.spec.ts:184	s	d58f9bde5bc6	oldFieldNames(bodies: readonly string[]): string[]
+read.json.field-names	oldFieldNames	document-row-height-cache.spec.ts:184	G	d58f9bde5bc6	Collects field names from JSON bodies, skipping unparsable ones
 -	height	document-row-height-cache.spec.ts:233	s	0db5f99145b4	height(lines: number)
 -	withTempLockDir	e2e-real-build-lock.spec.ts:7	s	9726054708cc	withTempLockDir(fn: (lockPath: string) => Promise<void>): Promise<void>
 -	uniqueDoc	find-ranges-memo.spec.ts:6	s	d1f72e3dee1b	uniqueDoc(seed: string): string
--	golden	frame-golden.spec.ts:11	s	037890fa9071	golden(name: string): Page
--	source	frame-golden.spec.ts:23	s	7a00868f9171	source(name: string): string
+decode.page.golden-frame	golden	frame-golden.spec.ts:11	F	037890fa9071	Reads a golden frame file and returns its decoded page, throwing on a non-ok response
+decode.string.golden-frame-source	source	frame-golden.spec.ts:23	F	7a00868f9171	Reads a golden frame file and returns its read response source text
 -	column	frame-golden.spec.ts:33	s	132cf2af1857	column(chunk: TextColumnChunk, rows: number): (string | null)[]
 -	release	grid-commit-double-submit.spec.ts:39	s	d2678fe9228c	release()
 -	pageWithRowCount	grid-paste-row-cell-kind-target.spec.ts:8	s	66e675635603	pageWithRowCount(rowCount: number)
--	col	grid-pending-by-primary-key.spec.ts:28	s	1f11071a154d	col(name: string, isPrimaryKey: boolean): ColumnDescriptor
--	useMeta	grid-pending-by-primary-key.spec.ts:39	s	929463fbd604	useMeta(tabId: string, primaryKey: string[]): void
+build.fixture.column-descriptor	col	grid-pending-by-primary-key.spec.ts:28	F	1f11071a154d	Text column descriptor, nullable unless primary key
+patch.fixture.grid-runtime-meta	useMeta	grid-pending-by-primary-key.spec.ts:39	F	929463fbd604	Seeds a grid tab's runtime state with given primary key metadata
 -	page	grid-pending-by-primary-key.spec.ts:62	s	168f164111ab	page(columns: ColumnDescriptor[], rows: string[][])
--	captureMutate	grid-pending-by-primary-key.spec.ts:70	s	26447b41ea2e	captureMutate(): { ops: () => unknown[] }
--	findRun	grid-row-menu-lazy-snapshot.spec.ts:15	s	fc21b025ab4d	findRun(items: ReturnType<typeof rowMenu>, ...path: string[]): () => void
+mock.ipc-call.data-mutate	captureMutate	grid-pending-by-primary-key.spec.ts:70	F	26447b41ea2e	Replaces the data bridge mutate with a fake that captures sent ops
+search.menu.item-run-path	findRun	grid-row-menu-lazy-snapshot.spec.ts:15	G	fc21b025ab4d	Walks row menu items by id path through submenus and returns the leaf's run action
 -	snapshot	grid-row-menu-lazy-snapshot.spec.ts:34	s	6254af2dc8a8	snapshot(_row: number): RowSnapshot
 -	snapshot	grid-row-menu-lazy-snapshot.spec.ts:52	s	6254af2dc8a8	snapshot(_row: number): RowSnapshot
 -	snapshot	grid-row-menu-lazy-snapshot.spec.ts:71	s	5d7614d4e29b	snapshot(row: number): RowSnapshot
 -	snapshot	grid-row-menu-lazy-snapshot.spec.ts:90	s	5d7614d4e29b	snapshot(row: number): RowSnapshot
--	loadPage	grid-stage-delete-idempotent.spec.ts:20	d	c2e1fc8c3ce1	loadPage(tabId: string): void; Staging is keyed by primary key: each tab needs a loaded page where row n has id n.
--	streamingSchema	grpc-stream-terminal-race.spec.ts:58	s	4fa2cc6d155e	streamingSchema(): GrpcSchemaWire
--	terminalResult	grpc-stream-terminal-race.spec.ts:82	s	19d00869377f	terminalResult(): GrpcCallResultWire
+build.fixture.tabular-page-ids	loadPage	grid-stage-delete-idempotent.spec.ts:20	F	c2e1fc8c3ce1	Loads a tab page where row n has primary key id n
+build.fixture.grpc-streaming-schema	streamingSchema	grpc-stream-terminal-race.spec.ts:58	F	4fa2cc6d155e	gRPC schema with one service exposing a streaming method
+build.fixture.grpc-ok-result	terminalResult	grpc-stream-terminal-race.spec.ts:82	F	19d00869377f	Terminal OK gRPC call result with no headers or trailers
 -	setUpStreamingTab	grpc-stream-terminal-race.spec.ts:95	s	96a058ed5a94	setUpStreamingTab(): string
--	pushBatch	grpc-stream-terminal-race.spec.ts:214	s	e4817799961a	pushBatch(n: number): void
+stream.message.grpc-batch	pushBatch	grpc-stream-terminal-race.spec.ts:214	F	e4817799961a	Pushes n sequenced empty messages through the captured stream callback
 -	resetSharedQueries	grpc-stream-terminal-race.spec.ts:237	s	2d50c6479d41	resetSharedQueries(): Promise<void>
--	response	http-send-tab-close-leak.spec.ts:35	s	4f084ebe9570	response(): HttpResponseWire
+build.fixture.http-response	response	http-send-tab-close-leak.spec.ts:35	F	4f084ebe9570	Empty 200 HTTP response wire record
 -	stubSend	http-send-tab-close-leak.spec.ts:83	s	e4f36e1c89e0	stubSend()
 -	push	hydrate-then-subscribe.spec.ts:5	s	e3697f5d7924	push()
 -	fixtureCases	mask-parity.spec.ts:28	s	20f2dbd6fe0c	fixtureCases(): string[]
 -	loadInput	mask-parity.spec.ts:35	s	05eba096a93d	loadInput(caseName: string): FixtureInput
 -	loadExpected	mask-parity.spec.ts:39	s	536c72dd38ee	loadExpected(caseName: string): FixtureExpected
 -	hexToBytes	mask-parity.spec.ts:44	d	23edae330584	hexToBytes(hex: string): Uint8Array; hexToBytes is browser-safe (no node:buffer), as crypto.subtle.importKey needs.
--	countingMatches	match-index.spec.ts:8	s	e40f9c496fc8	countingMatches(items: T[]): { array: T[]; iterations: () => number }
+measure.list.iteration-count	countingMatches	match-index.spec.ts:8	G	e40f9c496fc8	Proxies an array to count how often it is iterated
 -	structured	mongo-sort-document-roundtrip.spec.ts:8	s	d004a0e0edcd	structured(column: string, direction: 'asc' | 'desc' = 'desc'): SortSpec
 -	mustParse	mongo-srv-uri.spec.ts:10	s	52515cb89041	mustParse(uri: string): ParsedUri
--	fmt	mongo-srv-uri.spec.ts:33	d	908849f687c1	fmt(over: Partial<FormatInput>): string; Only the fields formatConnectionUri reads; the rest of ConnectionInput is irrel
--	fakeHost	page-navigation-in-flight-guard.spec.ts:17	s	6c69184e2786	fakeHost(pageSize = 10)
+format.url.connection-uri	fmt	mongo-srv-uri.spec.ts:33	F	908849f687c1	Formats a connection URI from default postgres fields plus overrides
+mock.page.navigation-host	fakeHost	page-navigation-in-flight-guard.spec.ts:17	F	6c69184e2786	Fake page navigation host recording load calls with a manually resolved load
 -	tab	page-navigation-in-flight-guard.spec.ts:24	s	151d46b5acb4	tab()
 -	patch	page-navigation-in-flight-guard.spec.ts:25	s	872077078193	patch(_id: string, patch: { pageIndex: number })
 -	runtime	page-navigation-in-flight-guard.spec.ts:28	s	66b6e61434cb	runtime()
@@ -212,24 +212,24 @@
 -	fail	parse-worker-client.spec.ts:36	s	a8c0c5571c5f	fail(): void
 -	tick	parse-worker-client.spec.ts:41	s	f1e1cc9d4c77	tick()
 -	setup	parse-worker-client.spec.ts:44	s	162e4e4c98f0	setup()
--	pageWithColumns	resolve-column-order.spec.ts:9	s	c6b9e54c2eca	pageWithColumns(names: string[])
--	cfg	row-range-bounds.spec.ts:12	s	00fdb30b2ddf	cfg(overrides: Partial<RowRangeExtractorConfig> = {}): RowRangeExtractorConfig
--	record	run-state.spec.ts:15	s	b306ab353ec8	record( partial: Partial<SpaceOpRecord> & Pick<SpaceOpRecord, 'id' | 'tabId' | 'status'>, ): SpaceOpRecord
+build.fixture.tabular-page-columns	pageWithColumns	resolve-column-order.spec.ts:9	F	c6b9e54c2eca	Tabular page with nullable text columns of given names
+build.config.row-range-extractor	cfg	row-range-bounds.spec.ts:12	F	00fdb30b2ddf	Row range extractor config with default lead, trail and budget plus overrides
+build.fixture.space-op-record	record	run-state.spec.ts:15	F	b306ab353ec8	Space operation record with defaults and required id, tab and status
 -	runFrame	scan.spec.ts:27	s	0a1fd2236ac3	runFrame(): boolean
 -	drain	scan.spec.ts:34	s	871801f9ef61	drain(maxFrames = 20): Promise<void>
 -	scanRow	scan.spec.ts:41	s	f1fe735363b2	scanRow(row: number, _pattern: RegExp, out: RowMatch[]): void
 -	deliver	schema-ddl-cache.spec.ts:76	s	7965bbe1634d	deliver()
 -	deliver	schema-ddl-cache.spec.ts:108	s	7965bbe1634d	deliver()
 -	texts	sql-split-delimiter.spec.ts:10	s	01ab114f483a	texts(source: string)
--	opts	sql-tokens.spec.ts:6	s	97fe677a44b4	opts(overrides: Partial<SqlTokenOptions> = {}): SqlTokenOptions
--	names	sql-tokens.spec.ts:16	s	71ae9ebd2180	names(node: ReturnType<typeof tokenizeSql>): string[]
--	statementsOf	sql-tokens.spec.ts:26	s	9acde0ddef8f	statementsOf(root: ReturnType<typeof tokenizeSql>)
--	markConnected	sqs-mutation-never-polls.spec.ts:58	s	5700786980b0	markConnected(connectionId: string, caps: Caps): void
--	markConnected	stream-count-honors-filter.spec.ts:54	s	e14372ce5b35	markConnected(connectionId: string, caps: Caps): void
--	buildPage	stream-search-no-permanent-cache.spec.ts:16	s	74ba0c4f1446	buildPage( rows: { key: string; headers: string; attrs: string; timestamp: string; body: string }[], )
+build.config.sql-token-options	opts	sql-tokens.spec.ts:6	F	97fe677a44b4	Postgres SQL tokenizer options with overrides
+list.tree.child-names	names	sql-tokens.spec.ts:16	G	71ae9ebd2180	Names of a syntax node's direct children in order
+filter.sql-statement.statement-nodes	statementsOf	sql-tokens.spec.ts:26	G	9acde0ddef8f	Direct children of a SQL syntax root named Statement
+patch.fixture.connection-connected	markConnected	sqs-mutation-never-polls.spec.ts:58	F	5700786980b0	Marks an SQS connection connected with given capabilities in the store
+patch.fixture.connection-connected	markConnected	stream-count-honors-filter.spec.ts:54	F	e14372ce5b35	Marks a Kafka connection connected with given capabilities in the store
+build.fixture.stream-page	buildPage	stream-search-no-permanent-cache.spec.ts:16	F	74ba0c4f1446	Stream page built from message rows at offset zero
 -	flush	tabs-save-retries-after-failure.spec.ts:19	s	9e694eac22fd	flush(): Promise<void>
 -	fakeRuntime	view-op-disconnected-status.spec.ts:11	s	14a5b6d4f813	fakeRuntime()
 -	FakeIpcError	view-op-disconnected-status.spec.ts:15	s	c8e606ddcd2c	class FakeIpcError
 -	constructor	view-op-disconnected-status.spec.ts:16	s	8246c2742849	constructor(readonly code: string)
 -	emptyChunk	view-state.spec.ts:36	s	d8759fd9dbbc	emptyChunk(): TextColumnChunk
--	makeKeyValuePage	view-state.spec.ts:163	s	52b395285ac1	makeKeyValuePage(strategy: 'offset' | 'cursor'): KeyValuePage
+build.fixture.key-value-page	makeKeyValuePage	view-state.spec.ts:163	F	52b395285ac1	Key-value page positioned by offset or cursor token

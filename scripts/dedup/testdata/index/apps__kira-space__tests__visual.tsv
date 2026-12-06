@@ -28,24 +28,24 @@
 -	open	ade-task-files.spec.ts:14	s	ce2288080a3b	open(relaunch: Parameters<typeof openFilesWindow>[0], extra = taskFilesControl())
 -	t	ade-task-tint.spec.ts:8	d	012dd56c9cba	t(id: string); The task colour band: Plan board with every slot, one card hovered, one selected, the details header and
 -	head	ade-task-tint.spec.ts:9	s	8710a9858b73	head(id: string)
--	route	ade-workflow-graph.spec.ts:34	s	09e0a25f9e8e	route(id: string, results: [string, boolean, string, boolean][]): void
+patch.fixture.workflow-step-results	route	ade-workflow-graph.spec.ts:34	F	09e0a25f9e8e	Replaces a step's results with given ok, next and loop routes
 -	t	colour-band.spec.ts:30	s	012dd56c9cba	t(id: string)
 -	shot	colour-band.spec.ts:33	s	f33df2e6aab9	shot(page: Page, target: Locator, name: string): Promise<void>
--	bandRow	colour-band.spec.ts:87	s	07594defdd19	bandRow( scope: string, ownerId: string, name: string, over: Record<string, unknown> = {}, )
--	bandEnv	colour-band.spec.ts:104	s	393cd80899d0	bandEnv(id: string, name: string, order: number, isActive: boolean, color: string)
+build.fixture.variable-row	bandRow	colour-band.spec.ts:87	F	07594defdd19	Variable row with scope, owner and overrides
+build.fixture.api-environment	bandEnv	colour-band.spec.ts:104	F	393cd80899d0	API environment record with order, active flag and colour
 -	card	colour-band.spec.ts:252	s	8fac3cfd5259	card(id: string)
 -	cardHead	colour-band.spec.ts:253	s	6f6f46465649	cardHead(id: string)
--	record	colour-band.spec.ts:319	s	e5f95e6b11e4	record(id: string, name: string, order: number, color: string, hidden = false)
--	op	colour-band.spec.ts:379	s	44348674c011	op(id: string, connectionId: string, command: string)
+build.fixture.repo-record	record	colour-band.spec.ts:319	F	e5f95e6b11e4	Git repo record with colour and hidden flag
+build.fixture.db-operation-record	op	colour-band.spec.ts:379	F	44348674c011	DB read operation record for a connection and command
 -	REPO	colour-band.spec.ts:412	s	bc9626548d92	REPO(id: string, name: string, order: number, color: string)
 -	script	colour-band.spec.ts:469	s	2323f46243ad	script(id: string, name: string, color: string, order: number)
 -	sha	git-module.spec.ts:20	s	281a9fde75f7	sha(n: number)
--	ref	git-module.spec.ts:87	s	52d2f978ad5c	ref( shortName: string, refname: string, kind: string, objectId: string, isHead = false, )
--	openGraph	git-module.spec.ts:179	s	0f75f33a39f8	openGraph(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'])
+build.fixture.git-ref	ref	git-module.spec.ts:87	F	52d2f978ad5c	Git ref record with name, kind, object id and head flag
+open.panel.git-graph-visual	openGraph	git-module.spec.ts:179	F	0f75f33a39f8	Relaunches with a git tab and packed graph chunk for visual capture
 -	open	links-redesign.spec.ts:12	d	61152b4a72df	open( relaunch: Parameters<typeof openPlan>[0], extra: Parameters<typeof openPlan>[1], viewport: { width: number; height
 -	face	links-redesign.spec.ts:25	s	dff68c57db64	face(host: string, primary: string, mono = false): Face
--	artifacts	links-redesign.spec.ts:197	s	56b7b4c6f5c2	artifacts(rows: Row[] = ROWS)
--	control	links-redesign.spec.ts:207	s	5e47bea1fa1c	control(taskId: string, rows: Row[] = ROWS)
+build.fixture.task-artifacts	artifacts	links-redesign.spec.ts:197	F	56b7b4c6f5c2	Artifact rows with ids for non-git sources
+mock.ipc-call.task-links	control	links-redesign.spec.ts:207	F	5e47bea1fa1c	Control answering a board with Jira links and the task's artifacts
 -	shot	links-redesign.spec.ts:218	s	3b7b66a241c6	shot(page: Page, target: Locator, name: string): Promise<void>
--	op	operations.spec.ts:8	s	71a4d7158a71	op(overrides: Record<string, unknown>): Record<string, unknown>
--	boot	status-bar.spec.ts:51	s	f26914a1c849	boot(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'])
+build.fixture.operation-record	op	operations.spec.ts:8	F	71a4d7158a71	Git branch-create operation record with overrides
+open.status-line.agents-runs-update	boot	status-bar.spec.ts:51	F	f26914a1c849	Relaunches with sessions, a run and an update, emitting events for the status bar

@@ -63,17 +63,6 @@
 #f automations-resume.spec.ts 4a18e97850d8
 #f automations-runs-layout.spec.ts 5df4015ff4e4
 #f automations-runs.spec.ts 92bd7dd31758
-#f automations-scripts.spec.ts f1863c65b0b2
-#f automations-secrets.spec.ts 1ba7bd81dbcc
-#f automations-smart.spec.ts 8fbc926805cb
-#f automations-tabs.spec.ts f72ad9602b83
-#f capture.spec.ts 1768a58967b3
-#f color-rails.spec.ts c394660fc833
-#f config-sync-repos.spec.ts 54f1208eabdd
-#f config-sync.spec.ts b9f1024ffc6e
-#f consistency-git.spec.ts 650e8262bea2
-#f consistency.spec.ts 025d59d99715
-#f copy-coverage-git.spec.ts 121604791e54
 build.fixture.setup-log-chunks	setupLog	ade-v2-repo-script.spec.ts:23	F	4a48e19bb67a	Builds a setup log record of sequenced text chunks on a stream
 -	openSetup	ade-v2-repo-script.spec.ts:37	s	b1178d7953ca	openSetup(page: Page): Promise<void>
 -	row	ade-v2-repo-script.spec.ts:107	s	ff0502cbdcf4	row(env: string)
@@ -92,14 +81,14 @@ build.fixture.setup-log-chunks	setupLog	ade-v2-repo-script.spec.ts:23	F	4a48e19b
 -	collect	ade-v2-retention.spec.ts:34	s	8baf3d6bc343	collect(): Promise<void>
 -	nodes	ade-v2-retention.spec.ts:38	s	dc23149e4c51	nodes(): Promise<number>
 -	t	ade-v2-return-limit.spec.ts:13	d	012dd56c9cba	t(id: string); Step return limit: run counter, stop message, limitless review step, editor field.
--	workflows	ade-v2-return-limit.spec.ts:39	s	54daa360ea9b	workflows(maxReturns: number, review = false): ControlSnapshot
+build.fixture.workflow-max-returns	workflows	ade-v2-return-limit.spec.ts:39	F	54daa360ea9b	Workflow fixture whose tests step gets a return cap and optional review kind
 -	board	ade-v2-return-limit.spec.ts:56	s	a90e9be09c75	board(from: ContractRun): ControlSnapshot[]
 -	edit	ade-v2-return-limit.spec.ts:57	s	616486d3e1dc	edit(b: AdeBoardFx): void
 -	open	ade-v2-return-limit.spec.ts:75	s	883303de65e0	open(page: Page): Promise<void>
 -	testsLine	ade-v2-return-limit.spec.ts:82	s	88d4be070fd4	testsLine(page: Page)
--	openWorking	ade-v2-review-deleted.spec.ts:48	s	d37ab198bebc	openWorking(relaunch: Relaunch, diff: object = goneDiff)
--	openCommitted	ade-v2-review-deleted.spec.ts:61	s	8a91587eb1a2	openCommitted(relaunch: Relaunch)
--	expectOldTextAlone	ade-v2-review-deleted.spec.ts:85	s	ba0fda0dccb2	expectOldTextAlone(page: Page, oldText: string): Promise<Locator>
+open.panel.review-working-diff	openWorking	ade-v2-review-deleted.spec.ts:48	F	d37ab198bebc	Relaunches the app with review control answering the working-tree list with a given diff
+open.panel.review-committed-diff	openCommitted	ade-v2-review-deleted.spec.ts:61	F	8a91587eb1a2	Relaunches the app with git stream answering committed review files and their diff
+assert.editor.deleted-file-plain	expectOldTextAlone	ade-v2-review-deleted.spec.ts:85	F	ba0fda0dccb2	Checks a deleted file shows old text alone in a plain editor with no diff decorations
 -	read	ade-v2-review-follow.spec.ts:12	s	c92a5bc0740d	read(file: 'a' | 'b', side: 'left' | 'right')
 -	reads	ade-v2-review-follow.spec.ts:14	s	da40d79a2004	reads(order: ('a' | 'b')[])
 -	open	ade-v2-review-follow.spec.ts:18	s	c0ca03bd1f86	open(relaunch: Relaunch, order: ('a' | 'b')[])
@@ -116,25 +105,25 @@ build.fixture.setup-log-chunks	setupLog	ade-v2-repo-script.spec.ts:23	F	4a48e19b
 -	calls	ade-v2-review-open.spec.ts:16	s	d98ab6d336ac	calls(control: { log(): { channel: string; args?: unknown }[] })
 -	pressReview	ade-v2-review-open.spec.ts:21	d	2a22d323e2b8	pressReview(page: Page): Promise<void>; The Go menu accelerator pushes this event; no window keydown remains.
 -	pickerIds	ade-v2-review-open.spec.ts:25	s	8ec44a5a0a47	pickerIds(page: Page): Promise<string[]>
--	git	ade-v2-review-removed.spec.ts:21	s	588b8ee22f02	git(list: object)
+mock.ipc-call.git-review-removed	git	ade-v2-review-removed.spec.ts:21	F	588b8ee22f02	Git stream results answering removed-file listing and dismiss
 -	withWorktree	ade-v2-review-rereview.spec.ts:25	s	41cde5cb7607	withWorktree(list: WorkingList)
--	filesFor	ade-v2-review-rereview.spec.ts:27	s	7231b168a302	filesFor(moved: boolean)
--	control	ade-v2-review-rereview.spec.ts:69	s	c8455085b9ff	control(list: WorkingList)
--	git	ade-v2-review-rereview.spec.ts:79	s	426213aa514d	git(files: object)
+build.fixture.review-files-moved	filesFor	ade-v2-review-rereview.spec.ts:27	F	7231b168a302	Review file list with three files, the committed one optionally moved since review
+mock.ipc-call.review-working-rereview	control	ade-v2-review-rereview.spec.ts:69	F	c8455085b9ff	Review control snapshots for working list, stamp, diff, file and mark calls
+mock.ipc-call.git-review-mark	git	ade-v2-review-rereview.spec.ts:79	F	426213aa514d	Git stream results answering review files and a full-review mark
 -	committedRow	ade-v2-review-rereview.spec.ts:88	s	1ad58131784b	committedRow(page: Page, name: string)
 -	workingRow	ade-v2-review-rereview.spec.ts:90	s	42c0798f0e6c	workingRow(page: Page)
 -	workingFile	ade-v2-review-since.spec.ts:31	s	2fc939fa1a49	workingFile(variant: 'reviewed' | 'unreviewed')
--	overlays	ade-v2-review-since.spec.ts:65	d	d685ed718230	overlays(pane: Locator): Promise<Overlays>; Per rendered line: classes, computed background and box-shadow of every over
--	row	ade-v2-review-since.spec.ts:67	s	98517a24719e	row(line: Element | undefined): Row
+read.editor.diff-line-overlays	overlays	ade-v2-review-since.spec.ts:65	G	d685ed718230	Per rendered editor line, collects overlay classes, background and box-shadow paired by top offset
+read.editor.overlay-row-style	row	ade-v2-review-since.spec.ts:67	G	98517a24719e	Collects classes and computed background and shadow of a line's decoration divs
 -	at	ade-v2-review-since.spec.ts:78	s	2d7ebd10f948	at(sel: string, top: string)
--	okColor	ade-v2-review-since.spec.ts:95	s	90f43dd250e3	okColor(page: import('@playwright/test').Page)
+read.theme-token.ok-color	okColor	ade-v2-review-since.spec.ts:95	G	90f43dd250e3	Resolves the ok CSS variable to a computed color via a temporary probe element
 -	hasRail	ade-v2-review-since.spec.ts:106	s	b423f07e6008	hasRail(r: Row, ok: string)
--	openSince	ade-v2-review-since.spec.ts:108	s	6926538397b3	openSince(relaunch: Relaunch, ranges = sinceDiff.reviewedRanges, lineCount = 5)
--	check	ade-v2-review-since.spec.ts:160	s	955804a27cc2	check(pane: Locator)
--	workingControl	ade-v2-review-since.spec.ts:208	s	b004a711c308	workingControl(file: object, diff: object)
+open.panel.review-since-diff	openSince	ade-v2-review-since.spec.ts:108	F	6926538397b3	Relaunches with since-review diff contract answers for left, right and reviewed ranges
+assert.editor.review-line-tint	check	ade-v2-review-since.spec.ts:160	F	955804a27cc2	Checks only expected lines carry insert class and review rail, never the tint class
+mock.ipc-call.review-working	workingControl	ade-v2-review-since.spec.ts:208	F	b004a711c308	Review control snapshots for working list, diff, file and empty comments
 -	textOf	ade-v2-review-since.spec.ts:217	s	1f83478562fa	textOf(variant: 'reviewed' | 'unreviewed', kinds: string[])
 -	workingDiff	ade-v2-review-since.spec.ts:223	s	8af54e59f22a	workingDiff(head: string, worktree: string)
--	addedBackground	ade-v2-review-since.spec.ts:231	d	3c13b9f24c1b	addedBackground(relaunch: Relaunch, variant: 'reviewed' | 'unreviewed'); Monaco's own added-line colour: the same for an
+read.color.added-line-background	addedBackground	ade-v2-review-since.spec.ts:231	F	3c13b9f24c1b	Opens a working diff variant and returns the editor's added-line background colour
 -	boardWithReview	ade-v2-review-step.spec.ts:22	d	b312e1c7e420	boardWithReview(key: string): ControlSnapshot[]; Contract ade-review-step; backend half: adeflow TestReviewStep* (review
 -	openTask	ade-v2-review-step.spec.ts:38	s	d1a3e6570344	openTask(page: Page): Promise<void>
 -	withSync	ade-v2-review-sync.spec.ts:57	s	ecba89633bda	withSync(sync: Sync, extra: Parameters<typeof reviewControl>[0] = [])
@@ -142,15 +131,15 @@ build.fixture.setup-log-chunks	setupLog	ade-v2-repo-script.spec.ts:23	F	4a48e19b
 -	boardWith	ade-v2-review-uncommitted.spec.ts:20	d	60ba32cb9d1b	boardWith(facts: Pick<Facts, 'ahead' | 'dirty'> & Partial<Facts>): ControlSnapshot; Only the backend's own facts: the re
 -	openCalls	ade-v2-review-uncommitted.spec.ts:30	s	590cb17e5584	openCalls(control: { log(): { channel: string; args?: unknown }[] })
 -	git	ade-v2-review-uncommitted.spec.ts:93	s	355bcac33be9	git(range: object)
--	control	ade-v2-review-uncommitted.spec.ts:122	s	b786ba35d93a	control(files: object[])
+mock.ipc-call.review-uncommitted	control	ade-v2-review-uncommitted.spec.ts:122	F	b786ba35d93a	Review control snapshots for a working list with given files and no comments
 -	file	ade-v2-review-working.spec.ts:14	s	d3e66063bfe1	file(variant: 'reviewed' | 'unreviewed')
 -	texts	ade-v2-review-working.spec.ts:34	s	f3fccdca616f	texts(kinds: string[])
--	control	ade-v2-review-working.spec.ts:66	s	cff0d2dafc1c	control(comments: object[] = [])
+mock.ipc-call.review-working-comments	control	ade-v2-review-working.spec.ts:66	F	cff0d2dafc1c	Review control snapshots for working diff, file, mark and given comments
 -	diffReads	ade-v2-review-working.spec.ts:267	s	23caff8f6ea6	diffReads()
 -	listReads	ade-v2-review-working.spec.ts:286	s	0989e94a9a60	listReads()
 -	selected	ade-v2-review-working.spec.ts:303	s	d5fea2bb2103	selected(tree: string)
 -	openReview	ade-v2-review.spec.ts:27	s	fd4f3e74ce22	openReview( relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'], extra: readonly ControlSnapshot[] = [
--	openPendingDiff	ade-v2-review.spec.ts:89	s	a6932a7f6780	openPendingDiff( relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'], extraResults: Record<string, unk
+open.panel.review-pending-diff	openPendingDiff	ade-v2-review.spec.ts:89	F	a6932a7f6780	Relaunches in git mode with agent panel and opens the pending review diff
 -	rendered	ade-v2-review.spec.ts:179	s	46dbd7a5c94e	rendered(text: string)
 -	result	ade-v2-review.spec.ts:286	s	1e122cdd671e	result(reviewed: boolean, paths: string[])
 -	read	ade-v2-review.spec.ts:330	s	c92a5bc0740d	read(file: 'a' | 'b', side: 'left' | 'right')
@@ -158,17 +147,17 @@ build.fixture.setup-log-chunks	setupLog	ade-v2-repo-script.spec.ts:23	F	4a48e19b
 -	loads	ade-v2-review.spec.ts:419	s	4d99ae986127	loads()
 -	reads	ade-v2-review.spec.ts:494	s	77a520f5db35	reads()
 -	reads	ade-v2-review.spec.ts:516	s	77a520f5db35	reads()
--	openComment	ade-v2-review.spec.ts:592	s	af2925cb00c0	openComment(id: number, state: 'open' | 'addressed' = 'open')
--	openForward	ade-v2-review.spec.ts:607	s	3d69389b647a	openForward( relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'], comments: readonly unknown[] | { rea
+build.fixture.review-comment	openComment	ade-v2-review.spec.ts:592	F	af2925cb00c0	Review comment record on billing.ts with id-derived range and open or addressed state
+open.panel.review-forward-comments	openForward	ade-v2-review.spec.ts:607	F	3d69389b647a	Relaunches with review agent and comment sequence, emitting agent sessions, returns page and control log
 -	forwarded	ade-v2-review.spec.ts:679	s	c09bc966cf48	forwarded()
 -	calls	ade-v2-review.spec.ts:714	s	087dd68fb6ed	calls(channel: string)
 -	stored	ade-v2-review.spec.ts:753	s	a4cc0895e9d9	stored()
--	actionsGit	ade-v2-review.spec.ts:814	s	c5ac587a4ecc	actionsGit(own = false, state = '')
+mock.ipc-call.change-request-actions	actionsGit	ade-v2-review.spec.ts:814	F	c5ac587a4ecc	Git results for change-request review state and submit picked from contract variants
 -	checks	ade-v2-review.spec.ts:878	s	e8d8c159d0de	checks()
--	openHostCompose	ade-v2-review.spec.ts:907	s	537524b0cddd	openHostCompose( relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'], extraResults: Record<string, unk
+open.form.host-review-compose	openHostCompose	ade-v2-review.spec.ts:907	F	537524b0cddd	Opens hunk diff and the gutter compose form for a host review comment
 -	foreignTarget	ade-v2-review.spec.ts:1019	s	5dfc6a3b1ed0	foreignTarget(key: string)
 -	openCommentDialog	ade-v2-review.spec.ts:1111	s	92126d4830f5	openCommentDialog( relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'], viewport?: { width: number; he
--	drag	ade-v2-review.spec.ts:1141	s	81e33580c0ad	drag(id: string, dx: number, dy: number)
+drag.splitter.by-offset	drag	ade-v2-review.spec.ts:1141	G	81e33580c0ad	Mouse-drags an element found by test id from its centre by dx and dy in steps
 -	longComment	ade-v2-review.spec.ts:1193	s	41fc4ad0c4d3	longComment(extra: object = {})
 -	openComposeFromGutter	ade-v2-review.spec.ts:1204	s	818d782d98cf	openComposeFromGutter(page: Page, modified: Locator)
 -	onLine	ade-v2-review.spec.ts:1320	s	3333e32bd939	onLine(c: object)
@@ -181,16 +170,16 @@ build.fixture.setup-log-chunks	setupLog	ade-v2-repo-script.spec.ts:23	F	4a48e19b
 -	boardWith	ade-v2-run.spec.ts:25	s	9d5fa5cfe160	boardWith(edit: (b: AdeBoardFx) => void): ControlSnapshot[]
 -	open	ade-v2-run.spec.ts:29	s	be1be4ffb36f	open(page: Page, id: string): Promise<void>
 -	step	ade-v2-run.spec.ts:36	s	7cd9aad2002a	step(page: Page, stepId: string)
--	branchingWorkflows	ade-v2-run.spec.ts:276	d	5f4eea4bffc1	branchingWorkflows(maxReturns = 3): ControlSnapshot; Same scenario as the adeflow branching test: a review step whose `c
--	placeRun	ade-v2-run.spec.ts:332	s	d541766a6c76	placeRun(b: AdeBoardFx, stepId: string, from: ContractRun): void
+build.fixture.workflow-branching	branchingWorkflows	ade-v2-run.spec.ts:276	F	5f4eea4bffc1	Workflow fixture whose review step loops changes back to implement with a return cap
+patch.fixture.board-run-state	placeRun	ade-v2-run.spec.ts:332	F	d541766a6c76	Copies state and loops from a contract run onto a board fixture run, throwing when missing
 -	t	ade-v2-sandbox.spec.ts:18	d	012dd56c9cba	t(id: string); Contract ade-sandbox; backend half: adeflow TestSandbox* (sandbox_test.go).
--	sandboxControl	ade-v2-sandbox.spec.ts:23	s	04d090667306	sandboxControl(key: string, run: Wire = {}): ControlSnapshot[]
+mock.ipc-call.run-sandbox	sandboxControl	ade-v2-sandbox.spec.ts:23	F	04d090667306	Control snapshots answering board, run and sandbox detail from a sandbox contract key
 -	line	ade-v2-sandbox.spec.ts:63	s	6fe363e639ec	line(page: Page)
 -	openStep	ade-v2-sandbox.spec.ts:140	s	f846e30f4df8	openStep(page: Page, step: string): Promise<void>
 -	saved	ade-v2-sandbox.spec.ts:151	s	5d14acdba44c	saved(page: Page, control: Parameters<typeof calls>[0]): Promise<Saved>
 -	sessionOf	ade-v2-sandbox.spec.ts:229	s	0d3fde786922	sessionOf(id: string)
 -	t	ade-v2-session-status.spec.ts:20	d	012dd56c9cba	t(id: string); A session with background tasks still works; a finished, unviewed one is unseen until its pane shows in a
--	sessionsAt	ade-v2-session-status.spec.ts:27	s	28135a820a96	sessionsAt(key: 'background' | 'unseen' | 'seen'): unknown
+build.fixture.session-status	sessionsAt	ade-v2-session-status.spec.ts:27	F	28135a820a96	Merges a contract session status onto the base fixture session
 -	sessionsControl	ade-v2-session-status.spec.ts:48	s	10bdc74bc4d2	sessionsControl(key: 'background' | 'unseen' | 'seen')
 -	tabIcon	ade-v2-session-status.spec.ts:53	s	bf32ae572c24	tabIcon(page: Page)
 -	item	ade-v2-session-status.spec.ts:54	s	6465090df30e	item(page: Page)
@@ -202,7 +191,7 @@ build.fixture.setup-log-chunks	setupLog	ade-v2-repo-script.spec.ts:23	F	4a48e19b
 -	toast	ade-v2-sessions-menu.spec.ts:168	s	788491638259	toast(page: Page)
 -	t	ade-v2-sessions.spec.ts:16	s	012dd56c9cba	t(id: string)
 -	row	ade-v2-sessions.spec.ts:17	s	93c636dbdbdf	row(id: string)
--	openHeadlessLog	ade-v2-sessions.spec.ts:190	s	059abc762256	openHeadlessLog(relaunch: Parameters<typeof openPlan>[0])
+open.panel.headless-run-log	openHeadlessLog	ade-v2-sessions.spec.ts:190	F	059abc762256	Opens plan with a long run log answer and switches to the sessions tab
 -	head	ade-v2-sessions.spec.ts:381	s	0242304afec1	head(id: string)
 -	box	ade-v2-shell.spec.ts:21	s	1a6ab00682bb	box(id: string)
 -	t	ade-v2-stage-move.spec.ts:10	d	012dd56c9cba	t(id: string); Stage move: Next stage / Finish and the close-sessions choice.
@@ -211,11 +200,11 @@ build.fixture.setup-log-chunks	setupLog	ade-v2-repo-script.spec.ts:23	F	4a48e19b
 -	t	ade-v2-stage-resume.spec.ts:9	d	012dd56c9cba	t(id: string); A stopped stage session is the step's default action: Resume.
 -	taskEl	ade-v2-stage-resume.spec.ts:10	s	0e6c45e97bbb	taskEl(id: string)
 -	head	ade-v2-stage-resume.spec.ts:11	s	8710a9858b73	head(id: string)
--	sessions	ade-v2-stage-resume.spec.ts:19	d	60bf75bfccf4	sessions(withRunning: boolean); The fixture snapshot, optionally without the running T_auth session, plus stopped stage
--	row	ade-v2-stage-resume.spec.ts:25	s	031c046ffad6	row(id: string, at: number, agentSessionId: string)
+build.fixture.stage-sessions	sessions	ade-v2-stage-resume.spec.ts:19	F	60bf75bfccf4	Session fixture optionally without the running session, plus stopped stage rows
+build.fixture.stopped-stage-row	row	ade-v2-stage-resume.spec.ts:25	F	031c046ffad6	Stopped review stage session row for a fixed task and branch
 -	open	ade-v2-stage-resume.spec.ts:46	s	a41f9265ff06	open(relaunch: Parameters<typeof openPlan>[0], withRunning = false)
 -	t	ade-v2-stage-settings.spec.ts:10	d	012dd56c9cba	t(id: string); Stage settings in the step inspector.
--	catalog	ade-v2-stage-settings.spec.ts:24	s	1efbb66e6d61	catalog(): Spec
+load.fixture.stage-setting	catalog	ade-v2-stage-settings.spec.ts:24	F	1efbb66e6d61	Returns the first stage setting from the contract, throwing when none
 -	workflows	ade-v2-stage-settings.spec.ts:33	s	f7556f59fd67	workflows()
 -	node	ade-v2-stage-settings.spec.ts:37	s	781566c7b321	node(page: Page, step: string)
 -	input	ade-v2-stage-settings.spec.ts:39	s	c1838e9a3659	input(page: Page)
@@ -227,7 +216,7 @@ build.fixture.setup-log-chunks	setupLog	ade-v2-repo-script.spec.ts:23	F	4a48e19b
 -	t	ade-v2-task-files.spec.ts:16	s	012dd56c9cba	t(id: string)
 -	rowPaths	ade-v2-task-files.spec.ts:17	s	1e8f2cd0727b	rowPaths(page: Page)
 -	editorText	ade-v2-task-files.spec.ts:21	s	20ba81133413	editorText(page: Page)
--	group	ade-v2-task-files.spec.ts:147	s	87eb64ada87f	group(path: string)
+build.fixture.search-match-group	group	ade-v2-task-files.spec.ts:147	F	87eb64ada87f	File search result group with one fixed match for a path
 -	row	ade-v2-task-files.spec.ts:195	s	27d2525bd011	row(path: string)
 -	t	ade-v2-task-flow.spec.ts:9	d	012dd56c9cba	t(id: string); Task flow: archive confirmation, estimate set/change/clear, inline panel title, branch tabs.
 -	openTask	ade-v2-task-flow.spec.ts:15	s	be1be4ffb36f	openTask(page: Page, id: string): Promise<void>
@@ -245,25 +234,25 @@ build.fixture.setup-log-chunks	setupLog	ade-v2-repo-script.spec.ts:23	F	4a48e19b
 -	open	ade-v2-task-menu.spec.ts:44	s	5abe208fb358	open()
 -	t	ade-v2-task-panel.spec.ts:18	d	012dd56c9cba	t(id: string); Contract ade-task-panel; backend half: flows/adeflow TestTaskPanelOrigins.
 -	sessionOf	ade-v2-task-panel.spec.ts:41	s	8549064bffd5	sessionOf(id: string): string
--	handovers	ade-v2-task-panel.spec.ts:43	s	9ba4c40d3711	handovers(): HandoverFx[]
--	artifacts	ade-v2-task-panel.spec.ts:55	s	af333451609a	artifacts(): { artifacts: ArtifactFx[]; gaps: never[] }
+build.fixture.task-handovers	handovers	ade-v2-task-panel.spec.ts:43	F	9ba4c40d3711	Contract handovers given ids, task, session and staggered timestamps
+build.fixture.task-artifacts	artifacts	ade-v2-task-panel.spec.ts:55	F	af333451609a	Contract artifacts given ids for agent or user sources, mapped sessions and no gaps
 -	sessions	ade-v2-task-panel.spec.ts:68	s	aab647ffd409	sessions(): { sessions: Record<string, unknown>[] }
 -	panel	ade-v2-task-panel.spec.ts:75	s	16b23487b8c5	panel(): ControlSnapshot[]
 -	openDetails	ade-v2-task-panel.spec.ts:81	s	9234b0225d03	openDetails(page: import('@playwright/test').Page): Promise<void>
--	expectBandUnderTitle	ade-v2-task-panel.spec.ts:87	s	571df89587b4	expectBandUnderTitle(page: import('@playwright/test').Page): Promise<string>
+assert.panel.band-under-title	expectBandUnderTitle	ade-v2-task-panel.spec.ts:87	F	571df89587b4	Checks task band, title and tab boxes stack without overlap in the panel head
 -	uniq	ade-v2-task-panel.spec.ts:232	s	437f09d49d8f	uniq(xs: (number | null)[])
 -	leadAt	ade-v2-task-panel.spec.ts:248	s	17058aa6242d	leadAt(d: number)
 -	t	ade-v2-task-row.spec.ts:12	d	012dd56c9cba	t(id: string); Task row: agent indicator leads, manual status is small text with a dropdown.
 -	card	ade-v2-task-row.spec.ts:13	s	8fac3cfd5259	card(id: string)
 -	head	ade-v2-task-row.spec.ts:14	s	6f6f46465649	head(id: string)
 -	sent	ade-v2-task-row.spec.ts:16	s	5c3a4cf8952a	sent(control: Parameters<typeof calls>[0])
--	firstChildTestId	ade-v2-task-row.spec.ts:19	s	e41212731ad4	firstChildTestId(page: Page, selector: string): Promise<string | null>
+read.html.first-child-testid	firstChildTestId	ade-v2-task-row.spec.ts:19	G	e41212731ad4	Returns the data-testid of the first child of the first matching element
 -	heads	ade-v2-task-row.spec.ts:153	s	644e7d0f0bc4	heads(page: Page)
--	read	ade-v2-task-row.spec.ts:171	s	e8638811e12e	read()
+read.html.card-row-styles	read	ade-v2-task-row.spec.ts:171	F	e8638811e12e	Collects per-card id and computed styles of card head and branch row
 -	r	ade-v2-task-row.spec.ts:358	s	5e3f7464c4cb	r(el: Element | null | undefined)
 -	cell	ade-v2-task-row.spec.ts:371	s	a035fd7d93d0	cell(el: Element, i: number)
 -	same	ade-v2-task-row.spec.ts:434	s	a54006ba443e	same(xs: (number | null | undefined)[])
--	boxes	ade-v2-task-row.spec.ts:471	s	fe324b5299fc	boxes()
+measure.panel.card-row-boxes	boxes	ade-v2-task-row.spec.ts:471	F	fe324b5299fc	Rounds x, width and height of a task card and its branch row
 -	q	ade-v2-task-row.spec.ts:473	s	14ee472e346a	q(sel: string)
 -	t	ade-v2-task-status.spec.ts:12	d	012dd56c9cba	t(id: string); Task statuses editor on the Workflows page, and manual moves.
 -	card	ade-v2-task-status.spec.ts:13	s	8fac3cfd5259	card(id: string)
@@ -272,14 +261,14 @@ build.fixture.setup-log-chunks	setupLog	ade-v2-repo-script.spec.ts:23	F	4a48e19b
 -	sentSaves	ade-v2-task-status.spec.ts:42	s	37ce7f5db952	sentSaves(control: Parameters<typeof calls>[0])
 -	sent	ade-v2-task-status.spec.ts:85	s	56dd523da4b9	sent()
 -	t	ade-v2-task-title-line.spec.ts:8	d	012dd56c9cba	t(id: string); Panel header title stays inside the task colour band at any title length, width or font size.
--	expectClear	ade-v2-task-title-line.spec.ts:11	s	ff662c97d669	expectClear(page: Page): Promise<void>
+assert.panel.band-under-title	expectClear	ade-v2-task-title-line.spec.ts:11	F	ff662c97d669	Checks panel title sits under the task band and clear of the tabs
 -	setFont	ade-v2-task-title-line.spec.ts:28	s	2556ce431bb3	setFont(page: Page, px: number)
 -	t	ade-v2-workflow-db-mcp.spec.ts:12	d	012dd56c9cba	t(id: string); The Kira database tools option of a workflow step.
 -	stepOf	ade-v2-workflow-db-mcp.spec.ts:23	s	20326c91823d	stepOf(out: SavedWorkflow, id: string): SavedStep | undefined
 -	node	ade-v2-workflow-db-mcp.spec.ts:25	s	781566c7b321	node(page: Page, step: string)
 -	dbMcp	ade-v2-workflow-db-mcp.spec.ts:27	s	92e67e6b0cc6	dbMcp(page: Page)
 -	t	ade-v2-workflow-layout.spec.ts:9	d	012dd56c9cba	t(id: string); The workflow graph is locked: one direction, one node size, vertical scroll, no zoom.
--	open	ade-v2-workflow-layout.spec.ts:11	s	8dc03a7c871d	open( relaunch: Parameters<typeof openPlan>[0], extra: Parameters<typeof openPlan>[1] = [], ): Promise<Page>
+open.form.workflow-editor	open	ade-v2-workflow-layout.spec.ts:11	F	8dc03a7c871d	Opens plan at a fixed viewport and switches to the workflows tab form
 -	box	ade-v2-workflow-layout.spec.ts:23	s	dd7a1a279bfd	box(l: Locator): Promise<{ x: number; y: number; width: number; height: number }>
 -	node	ade-v2-workflow-layout.spec.ts:28	s	781566c7b321	node(page: Page, step: string)
 -	scale	ade-v2-workflow-layout.spec.ts:30	s	3bb783f2cecc	scale(page: Page)
@@ -289,7 +278,7 @@ build.fixture.setup-log-chunks	setupLog	ade-v2-repo-script.spec.ts:23	F	4a48e19b
 -	openSteps	ade-v2-workflow-steps.spec.ts:42	s	73fba993cf66	openSteps(page: Page): Promise<void>
 -	t	ade-v2-workflow-switch.spec.ts:9	d	012dd56c9cba	t(id: string); A workflow switch that would delete runs and logs asks first, naming the counts.
 -	refusal	ade-v2-workflow-switch.spec.ts:11	s	b2e12140fdab	refusal()
--	pickBugfix	ade-v2-workflow-switch.spec.ts:16	s	7c98c8d52488	pickBugfix(relaunch: Parameters<typeof openPlan>[0])
+open.dialog.workflow-switch-confirm	pickBugfix	ade-v2-workflow-switch.spec.ts:16	F	7c98c8d52488	Opens plan with a refusal then confirmed set-workflow answer and picks bugfix
 -	t	ade-v2-workflows.spec.ts:21	s	012dd56c9cba	t(id: string)
 -	node	ade-v2-workflows.spec.ts:38	s	781566c7b321	node(page: Page, step: string)
 -	stepOf	ade-v2-workflows.spec.ts:40	s	20326c91823d	stepOf(out: SavedWorkflow, id: string): SavedStep | undefined
@@ -299,12 +288,12 @@ build.fixture.setup-log-chunks	setupLog	ade-v2-repo-script.spec.ts:23	F	4a48e19b
 -	skip	ade-v2-workflows.spec.ts:584	s	131ca38e321a	skip(id: string): Promise<void>
 -	option	ade-v2-workflows.spec.ts:668	s	9b29224980f5	option(value: string)
 -	t	ade-v2-worktree-remove.spec.ts:11	d	012dd56c9cba	t(id: string); A stale-token refusal reloads the board; backend half: TestDiscardTokenFollowsShownSet (adeflow/discardto
--	runPreviewSnapshots	adePromptPreview.ts:15	s	d87787c6db4a	runPreviewSnapshots(): ControlSnapshot[]
--	previewText	adePromptPreview.ts:24	d	1a97d1ee3dcc	previewText(key: (typeof KEYS)[number]): string; A preview as one string: literal text and variable values.
+mock.ipc-call.prompt-preview	runPreviewSnapshots	adePromptPreview.ts:15	F	d87787c6db4a	Control snapshots answering prompt preview args per contract key
+render.template.prompt-preview	previewText	adePromptPreview.ts:24	F	1a97d1ee3dcc	Joins a contract preview's literal parts and variable values into one string
 -	openSettings	agent-provider.spec.ts:25	s	2870a8096599	openSettings(page: Page, section: string): Promise<void>
 -	t	agent-provider.spec.ts:58	s	012dd56c9cba	t(id: string)
--	snapshot	agent-usage.spec.ts:13	s	d6714fedd0e1	snapshot(five: number | null, seven: number | null, extra: Record<string, unknown> = {})
--	fromContract	agent-usage.spec.ts:31	d	d9b86ab2918f	fromContract(key: string); Backend snapshot (flows/usageflow, contract claude-usage); times are wall-clock, so dates com
+build.fixture.usage-snapshot	snapshot	agent-usage.spec.ts:13	F	d6714fedd0e1	Agent usage snapshot with optional five-hour and seven-day windows and overrides
+build.fixture.usage-from-contract	fromContract	agent-usage.spec.ts:31	F	d9b86ab2918f	Usage snapshot from a contract key with reset times rebased on the fixed clock
 -	pct	agent-usage.spec.ts:46	s	9c20fbf6ef2b	pct(w: UsageWindow | null)
 -	usageControl	agent-usage.spec.ts:48	s	abe866f0aee7	usageControl(snap: unknown)
 -	item	agent-usage.spec.ts:49	s	7e8a31d5e75a	item(page: Page)
@@ -313,18 +302,18 @@ build.fixture.setup-log-chunks	setupLog	ade-v2-repo-script.spec.ts:23	F	4a48e19b
 -	family	agent-usage.spec.ts:79	s	3245bd28b077	family(selector: string)
 -	t	approvals-alignment.spec.ts:14	d	012dd56c9cba	t(id: string); Every approval-dialog kind lines up on one grid: left edge, content indent, line-1 baseline, details colu
 -	midY	approvals-alignment.spec.ts:16	s	67d76a057116	midY(l: Locator)
--	baseline	approvals-alignment.spec.ts:22	d	6cca8cc30d38	baseline(l: Locator): Promise<number>; The alphabetic baseline of an element's first text line, measured with a zero-siz
--	mk	approvals-alignment.spec.ts:61	s	061e7ef86ccc	mk( id: string, kind: string, target: Partial<ApprovalItem['target']>, operation: ApprovalItem['operation'], payload: un
--	studioItems	approvals-alignment.spec.ts:117	s	739a4d42a0f4	studioItems(): ApprovalItem[]
--	curlResponse	approvals-alignment.spec.ts:345	s	95075c073838	curlResponse(id: string): ApprovalItem
--	kubectlResponse	approvals-alignment.spec.ts:373	s	c298aa3f3351	kubectlResponse(id: string): ApprovalItem
--	show	approvals-alignment.spec.ts:389	s	2c796c2ad7d3	show(page: Page, item: ApprovalItem)
+measure.html.text-baseline	baseline	approvals-alignment.spec.ts:22	G	6cca8cc30d38	Finds first text node and measures its alphabetic baseline with a zero-size inline probe
+build.fixture.approval-item	mk	approvals-alignment.spec.ts:61	F	061e7ef86ccc	Approval item with target, operation, payload and expiry seconds
+build.fixture.approval-items-studio	studioItems	approvals-alignment.spec.ts:117	F	739a4d42a0f4	Full set of studio approval items across db, exec and response kinds
+build.fixture.approval-curl-response	curlResponse	approvals-alignment.spec.ts:345	F	95075c073838	Exec response approval item for an HTTP target
+build.fixture.approval-kubectl-response	kubectlResponse	approvals-alignment.spec.ts:373	F	c298aa3f3351	Exec response approval item for a kubernetes target
+open.dialog.approval-item	show	approvals-alignment.spec.ts:389	F	2c796c2ad7d3	Pushes one approval and waits until its section and kind preview are visible
 -	checkItems	approvals-alignment.spec.ts:401	s	01593cd0b2a1	checkItems(page: Page, items: ApprovalItem[])
--	checkItem	approvals-alignment.spec.ts:412	s	af939400cade	checkItem(page: Page)
+assert.dialog.approval-alignment	checkItem	approvals-alignment.spec.ts:412	F	af939400cade	Checks every approval section's edges and baselines line up with the dialog title
 -	byId	approvals-alignment.spec.ts:519	s	be8eb6ae3e56	byId(id: string)
 -	item	approvals-alignment.spec.ts:532	s	a9a5a5f3cf1a	item(id: string)
--	checkTabs	approvals-alignment.spec.ts:535	d	8665c7410217	checkTabs(it: Locator); A8: tabs right column
--	checkFlush	approvals-alignment.spec.ts:547	d	1166a8e500ff	checkFlush(it: Locator); A11: flush editor
+assert.tab-strip.approval-alignment	checkTabs	approvals-alignment.spec.ts:535	F	8665c7410217	Checks secondary tabs sit at the box's inner right and centre on the first line
+assert.editor.transparent-background	checkFlush	approvals-alignment.spec.ts:547	F	1166a8e500ff	Checks editor backgrounds inside an approval are transparent so it reads flush
 -	t	approvals-one-at-a-time.spec.ts:11	d	012dd56c9cba	t(id: string); One approval at a time with a fixed footer; only a long body scrolls.
 -	bodyOf	approvals-one-at-a-time.spec.ts:31	s	a1b739219a0b	bodyOf()
 -	t	approvals-payload.spec.ts:11	d	012dd56c9cba	t(id: string); Frontend half of adeflow TestOrchestratorSpawn and dbmcpflow TestDbMcpExplainApproval: Go payloads never
@@ -337,7 +326,7 @@ build.fixture.setup-log-chunks	setupLog	ade-v2-repo-script.spec.ts:23	F	4a48e19b
 -	file	automations-mcp.spec.ts:18	s	3824a07e9deb	file(key: string)
 -	form	automations-mcp.spec.ts:20	s	765599e3d88c	form(key: string)
 -	list	automations-mcp.spec.ts:22	s	26ded9491384	list()
--	base	automations-mcp.spec.ts:30	s	1e9d3a9f9972	base( formResponse: unknown = form('read'), extra: readonly { channel: string; response?: unknown }[] = [], )
+mock.ipc-call.custom-scripts	base	automations-mcp.spec.ts:30	F	1e9d3a9f9972	Control snapshots for custom script list, file and form plus extras
 -	dialog	automations-mcp.spec.ts:42	s	af484c1a3820	dialog(page: import('@playwright/test').Page)
 -	openDialog	automations-mcp.spec.ts:45	s	f3aae9d90327	openDialog(page: import('@playwright/test').Page): Promise<void>
 -	mcpEdits	automations-mcp.spec.ts:164	s	052f9cc37461	mcpEdits(path: string)
@@ -346,28 +335,7 @@ build.fixture.setup-log-chunks	setupLog	ade-v2-repo-script.spec.ts:23	F	4a48e19b
 -	dialog	automations-module.spec.ts:58	s	ed51761c6df9	dialog(page: import('@playwright/test').Page)
 -	openTerminalModule	automations-module.spec.ts:62	s	3e2cf65506c8	openTerminalModule(page: import('@playwright/test').Page): Promise<void>
 -	group	automations-module.spec.ts:197	s	3c8fb8e2d6b9	group(name: string)
--	run	automations-runs-layout.spec.ts:26	s	d1b6282b21f9	run(i: number)
--	control	automations-runs-layout.spec.ts:54	s	9c35ece61623	control(runCount: number): ControlSnapshot[]
--	heights	automations-runs-layout.spec.ts:64	s	7745aceb405c	heights(page: Page): Promise<{ panel: number; runs: number; list: number }>
+build.fixture.script-run	run	automations-runs-layout.spec.ts:26	F	d1b6282b21f9	Script run record indexed by number
+mock.ipc-call.script-runs	control	automations-runs-layout.spec.ts:54	F	9c35ece61623	Control snapshots for one script and a given count of runs
+measure.panel.automations-heights	heights	automations-runs-layout.spec.ts:64	F	7745aceb405c	Heights of automations panel, runs section and body
 -	box	automations-runs-layout.spec.ts:65	s	3e7e79e9eb2f	box(id: string)
--	modeTab	automations-scripts.spec.ts:55	s	3024e81cb641	modeTab(page: Page)
--	t	automations-tabs.spec.ts:21	d	012dd56c9cba	t(id: string); The key includes the task, so two tasks run one script side by side; a repeat focuses the live tab.
--	adeRun	automations-tabs.spec.ts:24	s	4d74b836cfff	adeRun(id: string, taskId: string)
--	startFor	automations-tabs.spec.ts:94	s	f133814a1297	startFor(taskId: string): Promise<void>
--	today	capture.spec.ts:23	s	8204d656a473	today()
--	paintOf	color-rails.spec.ts:63	s	152bd51bd088	paintOf(el: Locator)
--	script	color-rails.spec.ts:196	s	197aad1b61ef	script(id: string, color: string, sortOrder: number)
--	t	config-sync-repos.spec.ts:12	d	012dd56c9cba	t(id: string); UI half of configsyncflow TestConfigSyncRepos: the repos module in pane and review window, and Copy for s
--	row	config-sync-repos.spec.ts:42	s	622d5fc59e80	row(id: string)
--	byKind	config-sync-repos.spec.ts:47	s	aabcf21a8ca3	byKind(kind: string)
--	t	config-sync.spec.ts:12	d	012dd56c9cba	t(id: string); UI half of configsyncflow TestConfigSync: the Shared config pane, toast and review window.
--	withStatus	config-sync.spec.ts:32	s	363eafda7a36	withStatus(over: Partial<Status> = {}): ControlSnapshot[]
--	openPane	config-sync.spec.ts:36	s	df4e049bfa5a	openPane( relaunch: (o: { control: ControlSnapshot[] }) => Promise<{ window: Page; control: { log(): { channel: string;
--	tid	consistency-git.spec.ts:21	d	2574b2cfd7b3	tid(page: Page, id: string); Shared git behaviours (short SHA, capped lists, icons, menus, ages, catalog text); Go suite
--	firstRow	consistency-git.spec.ts:22	s	04cb9858bc40	firstRow(page: Page)
--	t	consistency.spec.ts:31	s	012dd56c9cba	t(id: string)
--	openDockerWith	consistency.spec.ts:251	s	ebf658aac9a4	openDockerWith( relaunch: Relaunch, handlers: Record<string, (args: unknown) => unknown>, control: readonly ControlSnaps
--	dockerError	consistency.spec.ts:266	s	3a31b2cf3b4c	dockerError(code: string, message: string)
--	icon	consistency.spec.ts:411	s	892217214ce2	icon(el: Locator, name: string)
--	tid	copy-coverage-git.spec.ts:36	s	2574b2cfd7b3	tid(page: Page, id: string)
--	gridRow	copy-coverage-git.spec.ts:37	s	04cb9858bc40	gridRow(page: Page)
