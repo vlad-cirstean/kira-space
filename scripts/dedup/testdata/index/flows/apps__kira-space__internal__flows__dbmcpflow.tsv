@@ -36,8 +36,7 @@
 -	TestInstallAgentWithoutCli	mcp_test.go:303	c	283e3f429ad7	-	noClaude helperToken
 -	TestDbMcpReviewPerMode	review_test.go:100	c	852c69ed5058	-	summary listReviewResults
 -	TestDbMcpReviewWithhold	review_test.go:156	c	5b90eae4a90d	-	seedMarker prompts_test.go#dbmcpEntries
--	TestDbMcpScriptLongRunning	scripts_test.go:355	c	f970efbfd179	-	equalStrings lineTexts
--	TestDbMcpScriptRunAndLogs	scripts_test.go:122	c	8a9e6a31c357	-	equalStrings lineTexts ops_test.go#listOps
+-	TestDbMcpScriptRunAndLogs	scripts_test.go:119	c	7d5b37b15832	-	lineTexts ops_test.go#listOps
 -	TestThrottleSerialAcrossUserAndMcp	throttle_test.go:70	c	dc5bc2a8c8b8	-	connectThrottled recordOps userSlow indexOf
 -	TestDbMcpStatementTimeoutQueueNotCounted	timeout_test.go:180	c	8407d83d4587	-	throttle_test.go#recordOps throttle_test.go#indexOf
 -	TestDbMcpUnreachableRaisesNoApproval	unreachable_test.go:73	c	917d3c4bdeca	-	connectConn vanish wantUnreachable exemption_test.go#runQueryWithExemption stateOf

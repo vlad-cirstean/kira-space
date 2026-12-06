@@ -26,7 +26,7 @@
 #f query_select_test.go af3fb276c23c
 #f race_test.go cc7ae018a547
 #f review_test.go a363064e7bc7
-#f scripts_test.go 56b6750296ff
+#f scripts_test.go 191cb6467716
 #f tables_test.go 2452da6ec236
 #f throttle_test.go 0dd6a400676c
 #f timeout_test.go dd12fee86b68
@@ -194,19 +194,18 @@ assert.result.review-already-on	TestDbMcpReviewOnRequestAlreadyOn	review_test.go
 assert.result.review-caps	TestDbMcpReviewCaps	review_test.go:302	F	229e33e31e69	Over the per-result cap is withheld unseen; past the held total a third result is refused
 assert.result.review-abandon	TestDbMcpReviewAbandon	review_test.go:334	F	37ee8db0b44d	Client cancel while a result is held drops the queue item and its held bytes
 assert.result.review-outside-timeout	TestDbMcpReviewTimeoutAndThrottle	review_test.go:356	F	5cb1f079352b	Review wait sits outside statement timeout and throttle; held result frees the connection
-build.fixture.custom-script	createScript	scripts_test.go:42	F	0c5e05ee4beb	Creates a custom script with secret values through the app service; fails on error
-build.config.mcp-access-allow	allowMCP	scripts_test.go:51	F	0ebd490c3468	Returns script MCP access enabled with run allow and the given description
-fetch.ipc-call.mcp-tool	callTool	scripts_test.go:55	G	56889ccef95d	Calls a named MCP tool with args on a client session and returns the result
-fetch.ipc-call.mcp-tool-async	callToolAsync	scripts_test.go:64	G	8aa3d51057e5	Calls a named MCP tool in a goroutine and delivers result and error on a one-slot channel
-decode.json.mcp-tool-result	decodeResult	scripts_test.go:73	G	55ba38022e7f	Generic decode of an MCP tool result's text content into T
-decode.json.mcp-tool-result	decodeTool	scripts_test.go:87	G	0012ce83e75a	Decodes an MCP tool result as the given type, failing with the given text on an error result
-list.connection.mcp-list-tool	listedConnections	scripts_test.go:100	G	cc0e74a680fa	Calls the list tool for connections and decodes them as the given view type
-convert.line.script-run-texts	lineTexts	scripts_test.go:108	F	e37f45ecc9a3	Returns the text of each output line of a script run result
-compare.list.string-slices	equalStrings	scripts_test.go:116	G	0caab30d4846	Reports whether two string slices hold the same elements in order
-assert.process.script-run-logs	TestDbMcpScriptRunAndLogs	scripts_test.go:122	F	ed3334791914	Agent lists exposed scripts, runs one, pages tail/head/contains logs, cancels; hidden runs stay hidden
-assert.process.script-run-approval	TestDbMcpScriptApproval	scripts_test.go:261	F	2eca904ff826	Prompt-mode script waits for approval, masks secret param, refuses after an edit since preview
-assert.process.script-run-long	TestDbMcpScriptLongRunning	scripts_test.go:355	F	ac8e61df037c	Long-mode script returns a run id at once; output polls while running; records contracts
-assert.log.script-run-paging	TestDbMcpScriptLogPaging	scripts_test.go:443	F	209a0c2a11ec	Head and tail reads of 500 lines drop and repeat no line at the page edge
+build.fixture.custom-script	createScript	scripts_test.go:43	F	0c5e05ee4beb	Creates a custom script with secret values through the app service; fails on error
+build.config.mcp-access-allow	allowMCP	scripts_test.go:52	F	0ebd490c3468	Returns script MCP access enabled with run allow and the given description
+fetch.ipc-call.mcp-tool	callTool	scripts_test.go:56	G	56889ccef95d	Calls a named MCP tool with args on a client session and returns the result
+fetch.ipc-call.mcp-tool-async	callToolAsync	scripts_test.go:65	G	8aa3d51057e5	Calls a named MCP tool in a goroutine and delivers result and error on a one-slot channel
+decode.json.mcp-tool-result	decodeResult	scripts_test.go:74	G	55ba38022e7f	Generic decode of an MCP tool result's text content into T
+decode.json.mcp-tool-result	decodeTool	scripts_test.go:88	G	0012ce83e75a	Decodes an MCP tool result as the given type, failing with the given text on an error result
+list.connection.mcp-list-tool	listedConnections	scripts_test.go:101	G	cc0e74a680fa	Calls the list tool for connections and decodes them as the given view type
+convert.line.script-run-texts	lineTexts	scripts_test.go:109	F	e37f45ecc9a3	Returns the text of each output line of a script run result
+assert.process.script-run-logs	TestDbMcpScriptRunAndLogs	scripts_test.go:119	F	0dbd0a0707f1	Agent lists exposed scripts, runs one, pages tail/head/contains logs, cancels; hidden runs stay hidden
+assert.process.script-run-approval	TestDbMcpScriptApproval	scripts_test.go:258	F	2eca904ff826	Prompt-mode script waits for approval, masks secret param, refuses after an edit since preview
+assert.process.script-run-long	TestDbMcpScriptLongRunning	scripts_test.go:352	F	0b94f18ac60a	Long-mode script returns a run id at once; output polls while running; records contracts
+assert.log.script-run-paging	TestDbMcpScriptLogPaging	scripts_test.go:440	F	209a0c2a11ec	Head and tail reads of 500 lines drop and repeat no line at the page edge
 assert.sql-statement.table-allow-list	TestDbMcpTableAllowList	tables_test.go:16	F	c7570c54b776	mcp.tables gates queries and describe/list to listed tables; [] means none; removed key means all
 assert.sql-statement.allow-list-bypass	TestDbMcpTableAllowListBypassAttempts	tables_test.go:161	F	8564b121e168	Quoted, joined, nested, unioned and DML spellings of an unlisted table are refused without data
 subscribe.event-bus.op-marks	recordOps	throttle_test.go:29	F	d4278abe3818	Subscribes to host events and records each DB op start/end mark; returns snapshot getter and stop

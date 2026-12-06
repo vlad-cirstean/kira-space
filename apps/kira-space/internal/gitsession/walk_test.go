@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -146,18 +147,6 @@ func (p *pipeProcess) Close() error {
 	return p.pr.Close()
 }
 
-func argvEqual(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
-}
-
 type scriptedWalkRunner struct {
 	real                       gitclient.Runner
 	refArgs, logArgs, skipArgs []string
@@ -167,14 +156,14 @@ type scriptedWalkRunner struct {
 
 func (r *scriptedWalkRunner) Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error) {
 	switch {
-	case argvEqual(spec.Args, r.refArgs):
+	case slices.Equal(spec.Args, r.refArgs):
 		return newBytesProcess(r.refBytes), nil
-	case argvEqual(spec.Args, r.logArgs):
+	case slices.Equal(spec.Args, r.logArgs):
 		atomic.AddInt32(&r.logSpawns, 1)
 		pr, pw := io.Pipe()
 		go func() { _, _ = pw.Write(r.chunk1) }() // never closed, nothing more written: the next
 		return &pipeProcess{pr: pr, pw: pw}, nil
-	case argvEqual(spec.Args, r.skipArgs):
+	case slices.Equal(spec.Args, r.skipArgs):
 		atomic.AddInt32(&r.logSpawns, 1)
 		return newBytesProcess(r.chunk2), nil
 	default:

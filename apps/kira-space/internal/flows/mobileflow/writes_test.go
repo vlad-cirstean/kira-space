@@ -39,18 +39,6 @@ func shelfTitles(t *testing.T, app *flowharness.App, shelf string, names ...stri
 	return out
 }
 
-func equal(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
-}
-
 func TestPhoneWrites(t *testing.T) {
 	f := newFixture(t)
 	app := f.app
@@ -87,13 +75,13 @@ func TestPhoneWrites(t *testing.T) {
 		t.Fatalf("replay = %d %q (replay header %q), want the first response again", replay.Status, replay.Body, replay.Header.Get("Idempotent-Replay"))
 	}
 	names := []string{"first", "second"}
-	if got := shelfTitles(t, app, adewire.ShelfLater, names...); !equal(got, []string{"first"}) {
+	if got := shelfTitles(t, app, adewire.ShelfLater, names...); !slices.Equal(got, []string{"first"}) {
 		t.Fatalf("Later after a replayed add = %v, want one task", got)
 	}
 	var second adewire.Task
 	r = p.post("/api/ade/later/items", map[string]string{"title": "second"})
 	r.json(t, &second)
-	if got := shelfTitles(t, app, adewire.ShelfLater, names...); !equal(got, []string{"second", "first"}) {
+	if got := shelfTitles(t, app, adewire.ShelfLater, names...); !slices.Equal(got, []string{"second", "first"}) {
 		t.Fatalf("Later = %v, want the newest first", got)
 	}
 	move := map[string]string{"taskId": second.ID, "shelf": adewire.ShelfBacklog, "beforeId": ""}
@@ -101,10 +89,10 @@ func TestPhoneWrites(t *testing.T) {
 		t.Fatalf("shelf move = %d %s", r.Status, r.Body)
 	}
 	app.Contract(t, "mobile-board", "args:POST /api/ade/shelf/move", move)
-	if got := shelfTitles(t, app, adewire.ShelfLater, names...); !equal(got, []string{"first"}) {
+	if got := shelfTitles(t, app, adewire.ShelfLater, names...); !slices.Equal(got, []string{"first"}) {
 		t.Fatalf("Later after the move = %v, want first", got)
 	}
-	if got := shelfTitles(t, app, adewire.ShelfBacklog, names...); !equal(got, []string{"second"}) {
+	if got := shelfTitles(t, app, adewire.ShelfBacklog, names...); !slices.Equal(got, []string{"second"}) {
 		t.Fatalf("Backlog after the move = %v, want second", got)
 	}
 

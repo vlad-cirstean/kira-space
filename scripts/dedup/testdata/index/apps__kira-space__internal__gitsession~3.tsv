@@ -18,10 +18,11 @@
 #f testentry_test.go e2c24c1707ff
 #f testhelpers_test.go 855f266a3fa4
 #f walk.go c714a5f1419a
-#f walk_test.go af5f8662a550
+#f walk_test.go 814061da9b96
 #f working.go 285d46d80388
 #f working_review.go ecc590de37b9
 #f working_review_test.go 98c02b1169e7
+#f working_test.go c2b9cfdcad80
 read.config.git-value	ConfigValue	queuefacts.go:185	G	2bb48b735eae	Reads git config --get for a key, cached briefly; empty when unset
 match.git-commit.is-ancestor	IsAncestor	queuefacts.go:199	G	c6b92e07bd1e	Reports whether a is reachable from b; unresolvable refs read as false
 measure.git-commit.range-count	CountRange	queuefacts.go:203	G	2f7f1d72f52a	Public pass-through counting commits in base..tip
@@ -180,32 +181,31 @@ paginate.cursor.walk-load-more	ReadPage	walk.go:186	F	60e1fd2a982d	Reads up to n
 read.page.walk-retry	readPageLocked	walk.go:209	F	c3541442cdfc	Reads one log page into the store, retrying once after a resume found refs moved
 read.page.walk-refill	readFirstPagesLocked	walk.go:232	F	7f30a97a60cc	Reads pages until the store holds the kept row count again or the log is exhausted
 stream.stream-chunk.walk-rows	Stream	walk.go:243	F	8cd2d09dfb66	Replays cached rows in chunks from a resume point, reading git pages only when none remain
-build.fixture.git-repo-commits	initWalkRepo	walk_test.go:24	G	f126fad09367	Creates a temp git repo with n sequential commits
-build.test-harness.walk-conn	newWalkTestConn	walk_test.go:50	F	2be6b824b4ff	Opens a walk test connection over the real exec runner
--	Start	walk_test.go:60	s	b13206a2f62a	Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error)
-build.test-harness.walk-conn-runner	newWalkTestConnWithRunner	walk_test.go:67	F	87cb29392438	Builds a registry and connection, opens the repo, registers cleanup; returns repo id
--	TestWalk_StreamAndLoadMoreRaceProduceConsistentStore	walk_test.go:79	s	902cb53cddcb	TestWalk_StreamAndLoadMoreRaceProduceConsistentStore(t *testing.T)
--	newBytesProcess	walk_test.go:128	s	48386310d9ee	newBytesProcess(b []byte) *scriptedProcess
--	Stdout	walk_test.go:131	s	15aed5e49b2b	Stdout() io.ReadCloser
--	Stdin	walk_test.go:132	s	343b29763c54	Stdin() io.WriteCloser
--	Wait	walk_test.go:133	s	afda6ef3303e	Wait() (gitclient.Result, error)
--	Close	walk_test.go:134	s	38816d22d394	Close() error
--	Stdout	walk_test.go:141	s	d415f9e3b612	Stdout() io.ReadCloser
--	Stdin	walk_test.go:142	s	965679df5d8e	Stdin() io.WriteCloser
--	Wait	walk_test.go:143	s	f2cfb051d289	Wait() (gitclient.Result, error)
--	Close	walk_test.go:144	s	c7de5095bace	Close() error
-compare.list.string-slices	argvEqual	walk_test.go:149	G	73b872018810	Reports whether two string slices are equal element by element
-mock.process.scripted-walk	Start	walk_test.go:168	G	4077ebd14f43	Fake runner answering ref and log argv with canned bytes, leaving the log pipe open
-spawn.process.git-test-nullconfig	captureGitOutput	walk_test.go:185	G	af3fa9ee233d	Runs git with null global and system config and returns stdout, failing the test on error
--	TestWalk_ReadPageCancelDoesNotDiscardLoadedStore	walk_test.go:197	s	368e596fd8ac	TestWalk_ReadPageCancelDoesNotDiscardLoadedStore(t *testing.T)
--	TestWalk_RefsChangedResetsToRowZero	walk_test.go:289	s	028a3afbd50a	TestWalk_RefsChangedResetsToRowZero(t *testing.T)
--	TestWalk_MarklessRowReplaysFromZeroWithBaseZero	walk_test.go:326	s	5f3630cfef49	TestWalk_MarklessRowReplaysFromZeroWithBaseZero(t *testing.T)
--	TestWalk_ResumeThroughRowPastStoreClamps	walk_test.go:364	s	441b9af59101	TestWalk_ResumeThroughRowPastStoreClamps(t *testing.T)
--	TestWalk_ReopenDoesNotReadAnUnrequestedPage	walk_test.go:396	s	28490366c7f0	TestWalk_ReopenDoesNotReadAnUnrequestedPage(t *testing.T)
--	TestWalk_StreamReplayReportsExhausted	walk_test.go:455	s	55b931873b09	TestWalk_StreamReplayReportsExhausted(t *testing.T)
--	TestWalk_DisposingConnDoesNotBlockAFreshOpenOfTheSameRepo	walk_test.go:505	s	2de982e15d98	TestWalk_DisposingConnDoesNotBlockAFreshOpenOfTheSameRepo(t *testing.T)
--	TestConn_WalkReplaceDoesNotBlockOtherConnOps	walk_test.go:529	s	2ed813e5bedf	TestConn_WalkReplaceDoesNotBlockOtherConnOps(t *testing.T)
--	TestWalk_DisposedRefusesEveryOperation	walk_test.go:598	d	08c9d2d7af20	TestWalk_DisposedRefusesEveryOperation(t *testing.T); A disposed walk must refuse ReadPage, Stream, Status and Search: n
+build.fixture.git-repo-commits	initWalkRepo	walk_test.go:25	G	f126fad09367	Creates a temp git repo with n sequential commits
+build.test-harness.walk-conn	newWalkTestConn	walk_test.go:51	F	2be6b824b4ff	Opens a walk test connection over the real exec runner
+-	Start	walk_test.go:61	s	b13206a2f62a	Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error)
+build.test-harness.walk-conn-runner	newWalkTestConnWithRunner	walk_test.go:68	F	87cb29392438	Builds a registry and connection, opens the repo, registers cleanup; returns repo id
+-	TestWalk_StreamAndLoadMoreRaceProduceConsistentStore	walk_test.go:80	s	902cb53cddcb	TestWalk_StreamAndLoadMoreRaceProduceConsistentStore(t *testing.T)
+-	newBytesProcess	walk_test.go:129	s	48386310d9ee	newBytesProcess(b []byte) *scriptedProcess
+-	Stdout	walk_test.go:132	s	15aed5e49b2b	Stdout() io.ReadCloser
+-	Stdin	walk_test.go:133	s	343b29763c54	Stdin() io.WriteCloser
+-	Wait	walk_test.go:134	s	afda6ef3303e	Wait() (gitclient.Result, error)
+-	Close	walk_test.go:135	s	38816d22d394	Close() error
+-	Stdout	walk_test.go:142	s	d415f9e3b612	Stdout() io.ReadCloser
+-	Stdin	walk_test.go:143	s	965679df5d8e	Stdin() io.WriteCloser
+-	Wait	walk_test.go:144	s	f2cfb051d289	Wait() (gitclient.Result, error)
+-	Close	walk_test.go:145	s	c7de5095bace	Close() error
+mock.process.scripted-walk	Start	walk_test.go:157	G	f6c7c3c7e39c	Fake runner answering ref and log argv with canned bytes, leaving the log pipe open
+spawn.process.git-test-nullconfig	captureGitOutput	walk_test.go:174	G	af3fa9ee233d	Runs git with null global and system config and returns stdout, failing the test on error
+-	TestWalk_ReadPageCancelDoesNotDiscardLoadedStore	walk_test.go:186	s	368e596fd8ac	TestWalk_ReadPageCancelDoesNotDiscardLoadedStore(t *testing.T)
+-	TestWalk_RefsChangedResetsToRowZero	walk_test.go:278	s	028a3afbd50a	TestWalk_RefsChangedResetsToRowZero(t *testing.T)
+-	TestWalk_MarklessRowReplaysFromZeroWithBaseZero	walk_test.go:315	s	5f3630cfef49	TestWalk_MarklessRowReplaysFromZeroWithBaseZero(t *testing.T)
+-	TestWalk_ResumeThroughRowPastStoreClamps	walk_test.go:353	s	441b9af59101	TestWalk_ResumeThroughRowPastStoreClamps(t *testing.T)
+-	TestWalk_ReopenDoesNotReadAnUnrequestedPage	walk_test.go:385	s	28490366c7f0	TestWalk_ReopenDoesNotReadAnUnrequestedPage(t *testing.T)
+-	TestWalk_StreamReplayReportsExhausted	walk_test.go:444	s	55b931873b09	TestWalk_StreamReplayReportsExhausted(t *testing.T)
+-	TestWalk_DisposingConnDoesNotBlockAFreshOpenOfTheSameRepo	walk_test.go:494	s	2de982e15d98	TestWalk_DisposingConnDoesNotBlockAFreshOpenOfTheSameRepo(t *testing.T)
+-	TestConn_WalkReplaceDoesNotBlockOtherConnOps	walk_test.go:518	s	2ed813e5bedf	TestConn_WalkReplaceDoesNotBlockOtherConnOps(t *testing.T)
+-	TestWalk_DisposedRefusesEveryOperation	walk_test.go:587	d	08c9d2d7af20	TestWalk_DisposedRefusesEveryOperation(t *testing.T); A disposed walk must refuse ReadPage, Stream, Status and Search: n
 diff.git-diff.working-detail	WorkingDetail	working.go:11	G	825b0350acec	Lists uncommitted changes from status, staged and unstaged diffs, plus untracked files
 diff.git-diff.worktree-changes	WorktreeChanges	working.go:38	G	9405c6d66cb2	Lists a linked worktree's changes against its head, or the empty tree when detached or unborn
 merge.list.untracked-changes	appendUntracked	working.go:72	G	2cfbab158f31	Appends a bare file change per untracked status entry, erroring on empty paths
@@ -243,3 +243,4 @@ write.git-commit.worktree-content	commitWorktree	working_review_test.go:66	F	ff3
 -	TestPromoteExactCommitMovesRangesAndDeletesRecord	working_review_test.go:75	s	1d8d8d3652d6	TestPromoteExactCommitMovesRangesAndDeletesRecord(t *testing.T)
 -	TestPromotePartialCommitKeepsUncommittedRanges	working_review_test.go:116	s	c74345ae24a0	TestPromotePartialCommitKeepsUncommittedRanges(t *testing.T)
 -	TestPromoteWorkingComments	working_review_test.go:140	s	02bfe3a5cf1d	TestPromoteWorkingComments(t *testing.T)
+-	byPath	working_test.go:12	s	37755dd88255	byPath(changes []porcelain.FileChange) map[string]porcelain.FileChange

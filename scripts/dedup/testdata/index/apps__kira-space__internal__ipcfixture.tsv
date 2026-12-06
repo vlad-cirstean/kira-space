@@ -9,7 +9,7 @@
 #f kafka_test.go 57cc71dc316d
 #f mariadb_test.go c57d57174bf6
 #f mysql_test.go 199726e1aa42
-#f redis_test.go 32bf93a33ee3
+#f redis_test.go b90cc5746f9e
 #f sqs_test.go b0867a82c300
 #f types.go bc9607f0d462
 #f wireid.go 899b074c294c
@@ -77,14 +77,13 @@ convert.config.connection-fields	fieldsOf	mariadb_test.go:30	F	df4881a0ed39	Copi
 -	TestFixture_MariaDB	mariadb_test.go:50	s	e4829d77b0d1	TestFixture_MariaDB(t *testing.T)
 search.tree.node-by-name	nodeByName	mysql_test.go:16	F	aeb20cb8d1d7	Finds a tree node by name in a slice
 -	TestFixture_MySQL	mysql_test.go:25	s	1fdb1353f88d	TestFixture_MySQL(t *testing.T)
--	int64p	redis_test.go:20	s	7bdc36db89f1	int64p(i int64) *int64
-sort.list.deref-strings	sortedPtrStrings	redis_test.go:22	G	53cec9094a8b	Dereferences string pointers (nil as empty) and sorts them
-sort.map.keys	sortedMapKeys	redis_test.go:33	G	059a7323a037	Returns a string map's keys sorted
-compare.list.string-slices	stringSlicesEqual	redis_test.go:42	G	73b872018810	Reports element-wise equality of two string slices
-sort.page.key-value-fields	sortKeyValueFields	redis_test.go:54	F	3129351c4d53	Reorders a logical key-value page's parallel columns by field name
-build.fixture.synthetic-hash-page	syntheticHashPage	redis_test.go:76	F	5d1597fe6b00	Builds a key-value page of generated fields and values with paging tokens
-save.snapshot.data-read	recordDataRead	redis_test.go:95	F	277a20056323	Records a synthetic data read port op with logical page and source
--	TestFixture_Redis	redis_test.go:104	s	34af421f4219	TestFixture_Redis(t *testing.T)
+-	int64p	redis_test.go:21	s	7bdc36db89f1	int64p(i int64) *int64
+sort.list.deref-strings	sortedPtrStrings	redis_test.go:23	G	53cec9094a8b	Dereferences string pointers (nil as empty) and sorts them
+sort.map.keys	sortedMapKeys	redis_test.go:34	G	059a7323a037	Returns a string map's keys sorted
+sort.page.key-value-fields	sortKeyValueFields	redis_test.go:43	F	3129351c4d53	Reorders a logical key-value page's parallel columns by field name
+build.fixture.synthetic-hash-page	syntheticHashPage	redis_test.go:65	F	5d1597fe6b00	Builds a key-value page of generated fields and values with paging tokens
+save.snapshot.data-read	recordDataRead	redis_test.go:84	F	277a20056323	Records a synthetic data read port op with logical page and source
+-	TestFixture_Redis	redis_test.go:93	s	15a049be641e	TestFixture_Redis(t *testing.T)
 -	TestFixture_SQS	sqs_test.go:18	s	ceec98d4f8d7	TestFixture_SQS(t *testing.T)
 encode.json.raw-no-escape	rawJSON	types.go:23	G	1cc26ad236c4	Marshals a value to raw JSON without HTML escaping, nil for nil
 hash.uuid.label-op-id	WireOpID	wireid.go:13	G	201d7174ed45	Maps a readable label to a stable UUID-shaped id via SHA-1, passing UUIDs through

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"testing"
 
@@ -37,18 +38,6 @@ func sortedMapKeys(m map[string]string) []string {
 	}
 	sort.Strings(out)
 	return out
-}
-
-func stringSlicesEqual(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
 }
 
 func sortKeyValueFields(p LogicalKeyValuePage) LogicalKeyValuePage {
@@ -186,7 +175,7 @@ func TestFixture_Redis(t *testing.T) {
 	}
 	gotFields := sortedPtrStrings(hashKV.Fields)
 	wantFields := sortedMapKeys(testsupport.RedisHashFields)
-	if !stringSlicesEqual(gotFields, wantFields) {
+	if !slices.Equal(gotFields, wantFields) {
 		t.Fatalf("hash fields = %v, want %v", gotFields, wantFields)
 	}
 	recordDataRead(rec, hashReq, sortKeyValueFields(hashKV), hashResp.Source)

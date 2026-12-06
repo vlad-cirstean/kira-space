@@ -19,7 +19,7 @@
 #f grid_filter_value_test.go 0b4b8dbc0274
 #f grid_mutate_pg_test.go 9a33260159a1
 #f grid_mutate_test.go b7691d771563
-#f grid_paging_test.go 7f94f7a469a2
+#f grid_paging_test.go 4c4495a7c6d8
 #f grid_paste_test.go 3beb285bdca5
 #f grid_types_test.go 0e77c4da2093
 #f helpers_test.go 83c7e736b4f5
@@ -117,14 +117,13 @@ read.row.data-stream	readRows	grid_mutate_test.go:31	F	ef0de9a32e57	Reads the fi
 assert.row.deep-equal	wantRows	grid_mutate_test.go:40	G	879253f6ce78	Fails with a labelled got/want dump unless two row matrices are deeply equal
 assert.row.change-set	TestGridMutateChangeSet	grid_mutate_test.go:51	F	10e0cf47c751	A change set on quoted and composite-key tables lands as proved by another client; records contract
 assert.row.sqlite-shapes	TestGridMutateSQLiteRowid	grid_mutate_test.go:139	F	60bb63cf9a6b	Grid mutates rowid-only, WITHOUT ROWID and generated-column SQLite tables correctly
-build.fixture.paging-engines	pagingEngines	grid_paging_test.go:27	F	0894ea920a21	Returns SQLite and Postgres setups with a 35-row items table and a second-client exec
-parse.number.page-ids	pageIDs	grid_paging_test.go:54	F	74483267cbc0	Parses the first column of each page row as an int
-read.page.data-stream	readPage	grid_paging_test.go:67	F	98332ae6775a	Reads one page of a table with size and cursor through the data stream
-assert.page.stable-under-writes	TestGridPagingStableUnderSecondClientWrites	grid_paging_test.go:77	F	e56c6a46019e	Key paging stays stable while a second client writes; text-sort offset paging repeats a row
-compare.list.int-equal	equalInts	grid_paging_test.go:156	G	81c6f3768c82	Reports whether two int slices have equal length and elements
-format.sql-identifier.schema-prefix	qual	grid_paging_test.go:168	F	314327ab7d46	Returns the app. schema prefix for postgres, empty otherwise
-assert.page.token-fingerprint	TestGridPageTokenFingerprint	grid_paging_test.go:176	F	7b7bdf41133f	A page token is refused when reused with a different request shape
-assert.page.cancel-superseded	TestGridRapidPageClicksCancelSupersededReads	grid_paging_test.go:228	F	f4f51d08908f	Rapid page clicks cancel superseded reads with no leftover engine query
+build.fixture.paging-engines	pagingEngines	grid_paging_test.go:28	F	0894ea920a21	Returns SQLite and Postgres setups with a 35-row items table and a second-client exec
+parse.number.page-ids	pageIDs	grid_paging_test.go:55	F	74483267cbc0	Parses the first column of each page row as an int
+read.page.data-stream	readPage	grid_paging_test.go:68	F	98332ae6775a	Reads one page of a table with size and cursor through the data stream
+assert.page.stable-under-writes	TestGridPagingStableUnderSecondClientWrites	grid_paging_test.go:78	F	cb68390d823e	Key paging stays stable while a second client writes; text-sort offset paging repeats a row
+format.sql-identifier.schema-prefix	qual	grid_paging_test.go:157	F	314327ab7d46	Returns the app. schema prefix for postgres, empty otherwise
+assert.page.token-fingerprint	TestGridPageTokenFingerprint	grid_paging_test.go:165	F	7b7bdf41133f	A page token is refused when reused with a different request shape
+assert.page.cancel-superseded	TestGridRapidPageClicksCancelSupersededReads	grid_paging_test.go:217	F	f4f51d08908f	Rapid page clicks cancel superseded reads with no leftover engine query
 assert.row.paste-null-empty	TestGridPasteNullAndEmpty	grid_paste_test.go:12	F	a7e64b5c2cba	Pasted TSV block stages ops distinguishing NULL, empty and whitespace; records contract
 quote.sql-literal.single	sqlQuote	grid_types_test.go:22	G	5e12ed9b6836	Wraps a string in single quotes, doubling embedded single quotes
 build.sql-statement.copy-insert	insertText	grid_types_test.go:25	F	604cd5a48464	Mirrors the grid Copy-as-INSERT text for postgres and sqlite, with dialect hex literals for binary

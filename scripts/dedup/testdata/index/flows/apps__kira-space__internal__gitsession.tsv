@@ -106,7 +106,6 @@ resolve.git-ref.review-base	ResolveReviewBase	review.go:127	F	6aa74ef7a9c0	Picks
 -	ensureFreshLocked	walk.go:134	c	1f0e40a95eed	-	resetLocked walkDir
 build.cursor.git-log-walk	newWalk	walk.go:61	F	29fc7a406873	Builds a paged git log walk over a repo dir, opening its log session and row store	resetLocked walkDir
 -	readFirstPagesLocked	walk.go:232	c	c1f88eac5909	-	readPageLocked resetLocked walkDir
--	Start~2	walk_test.go:168	c	172ba39b1db5	-	argvEqual newBytesProcess
 -	WorktreeChanges	working.go:38	c	dc05d3ceb5bf	-	queries.go#allRecords appendUntracked
 -	AddWorkingComment	working_review.go:228	c	1104ecbd038d	-	comments.go#toCommentEntry comments.go#millisPtr
 -	ListWorkingComments	working_review.go:247	c	9d2f24cb15be	-	anchorWorking comments.go#toCommentEntries comments.go#unionRange comments.go#toCommentEntry comments.go#millisPtr

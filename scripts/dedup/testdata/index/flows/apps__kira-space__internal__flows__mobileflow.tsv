@@ -8,4 +8,4 @@
 -	TestPhoneReadsRealAde	reads_test.go:68	c	ec95ef797a8c	-	normalize dropKey mustJSON hasKey
 -	TestPhoneTerminalAttach	terminal_test.go:73	c	48cdfa39e631	-	attach waitOutput phone_test.go#host
 -	TestPhoneTerminalReplayStartsAtAccess	terminal_test.go:181	c	4bb1c66535fb	-	desktopSaw attach phone_test.go#host
--	TestPhoneWrites	writes_test.go:54	c	5838d47403c9	-	equal ade_test.go#taskNow ade_test.go#openLaunch ade_test.go#board
+-	TestPhoneWrites	writes_test.go:42	c	290f525e0722	-	ade_test.go#taskNow ade_test.go#openLaunch ade_test.go#board

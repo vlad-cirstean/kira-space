@@ -14,6 +14,6 @@
 -	TestFixture_Kafka	kafka_test.go:57	c	1c68025ece3f	-	sortStreamByKey redis_test.go#recordDataRead sectionByTitle frozen.go#FreezeDefinition frozen.go#FreezeCoordinator
 -	TestFixture_MariaDB	mariadb_test.go:50	c	12795e73f1db	-	nodeNamed harness.go#DataCount wireid.go#WireCount strp intp harness.go#OpsCancel
 -	TestFixture_MySQL	mysql_test.go:25	c	2ad647231d6d	-	harness.go#OverrideLastControlResponse frozen.go#FreezeNodeDetail fixture_assert_test.go#readFirstIDThenFilterToOne harness.go#DataExecute types.go#rawJSON mariadb_test.go#strp wireid.go#WireExecute write.go#mustMarshalNoEscape
--	TestFixture_Redis	redis_test.go:104	c	b642d62f1c12	-	sortedPtrStrings sortedMapKeys stringSlicesEqual recordDataRead sortKeyValueFields harness.go#DataInvalidate syntheticHashPage int64p
+-	TestFixture_Redis	redis_test.go:93	c	f21ebb35b3a7	-	sortedPtrStrings sortedMapKeys recordDataRead sortKeyValueFields harness.go#DataInvalidate syntheticHashPage int64p harness.go#DataMutate
 -	TestFixture_SQS	sqs_test.go:18	c	ed7f26c82c91	-	redis_test.go#recordDataRead harness.go#DataInvalidate harness.go#DataCount frozen.go#FreezeDefinition frozen.go#FreezeQueueTimestamps wireid.go#WireCount
 -	WriteFixtureModule	write.go:50	c	64bf89192a4a	-	marshalIndentNoEscape writeJSONCopy

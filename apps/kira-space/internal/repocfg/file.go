@@ -3,6 +3,7 @@
 package repocfg
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpath"
@@ -184,7 +185,7 @@ func FileOf(c Config) File {
 		diff(&st.IncludeUntracked, s.StashIncludeUntracked, d.StashIncludeUntracked)
 		f.Stash = st
 	}
-	if !equalStrings(s.ReviewBaseCandidates, d.ReviewBaseCandidates) {
+	if !slices.Equal(s.ReviewBaseCandidates, d.ReviewBaseCandidates) {
 		f.Review = &Review{BaseCandidates: &s.ReviewBaseCandidates}
 	}
 	if s.PullStrategy != d.PullStrategy {
@@ -203,16 +204,4 @@ func diff[T comparable](dst **T, v, def T) {
 	if v != def {
 		*dst = &v
 	}
-}
-
-func equalStrings(a, b []string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
 }

@@ -17,9 +17,9 @@
 -	TestGridClipboardBytesContract	grid_clipboard_test.go:63	c	566c14521425	-	second_client_test.go#itoa second_client_test.go#sqliteExecArgs tsvCell csvCell jsonString
 -	TestGridFilterByValue	grid_filter_value_test.go:60	c	78352c7056c0	-	fvCases filterFor labelsOf
 -	TestGridMutateSQLiteRowid	grid_mutate_test.go:139	c	1f2692728a10	-	second_client_test.go#openLocker second_client_test.go#release
--	TestGridPageTokenFingerprint	grid_paging_test.go:176	c	c9537a59fb01	-	pagingEngines readPage qual
--	TestGridPagingStableUnderSecondClientWrites	grid_paging_test.go:77	c	7e362f186d53	-	pagingEngines qual pageIDs readPage equalInts
--	TestGridRapidPageClicksCancelSupersededReads	grid_paging_test.go:228	c	611940c6572c	-	readPage pageIDs
+-	TestGridPageTokenFingerprint	grid_paging_test.go:165	c	c9537a59fb01	-	pagingEngines readPage qual
+-	TestGridPagingStableUnderSecondClientWrites	grid_paging_test.go:78	c	c18f796cee23	-	pagingEngines qual pageIDs readPage
+-	TestGridRapidPageClicksCancelSupersededReads	grid_paging_test.go:217	c	611940c6572c	-	readPage pageIDs
 -	TestGridCopyInsertReplayPostgres	grid_types_test.go:64	c	ba0715d82ae0	-	insertText insertColumns sqlQuote
 -	TestKafkaBrowsePagesAFrozenWindowWithoutAGroup	kafka_browse_test.go:96	c	a51e83e20bdc	-	kafkaProduce kafkaGroupNames readAll partitionOffset
 -	TestKafkaProduceKeepsHeadersKeysAndBodies	kafka_produce_test.go:72	c	b5f39c76d43d	-	produceOp kafkaConsume kafkaEnd

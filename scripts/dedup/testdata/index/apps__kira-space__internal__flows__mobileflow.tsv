@@ -12,7 +12,7 @@
 #f secrets_test.go 198bcdc63bc9
 #f status_test.go e5b14ebf58e4
 #f terminal_test.go 003f35a33e40
-#f writes_test.go 78a375098a11
+#f writes_test.go 68f5bf82df8e
 parse.url.port	portOf	access_test.go:19	G	de89a3b97eeb	Extracts the numeric port from an http URL
 wait.url.tcp-unreachable	unreachable	access_test.go:29	G	42981318fb84	Waits until a TCP dial to the URL host fails
 -	TestEnableTrustPort	access_test.go:41	s	220c43112c5f	TestEnableTrustPort(t *testing.T)
@@ -76,7 +76,6 @@ wait.websocket.output-contains	waitOutput	terminal_test.go:59	G	0b9b9c260583	Acc
 search.ipc-event.terminal-output	desktopSaw	terminal_test.go:166	F	828796e881d2	Reports whether decoded terminal events for an id carried a string
 -	TestPhoneTerminalReplayStartsAtAccess	terminal_test.go:181	d	08f3cb6046ea	TestPhoneTerminalReplayStartsAtAccess(t *testing.T); Replay covers only output since phone access was turned on; a banne
 list.record.shelf-titles	shelfTitles	writes_test.go:19	F	a51766c7a8fb	Lists titles of named tasks on one shelf in shelf order
-compare.list.string-equal	equal	writes_test.go:42	G	73b872018810	Reports whether two string slices are equal element by element
--	TestPhoneWrites	writes_test.go:54	s	42a510d8e60d	TestPhoneWrites(t *testing.T)
--	TestPhoneIdempotencyKeys	writes_test.go:172	d	445e8f57de31	TestPhoneIdempotencyKeys(t *testing.T); v7 and v4 keys each run once and replay; a short non-UUID key is refused.
--	TestPhonePermissionMatrix	writes_test.go:197	d	e3cffa7d6474	TestPhonePermissionMatrix(t *testing.T); Write rows need the device's write flag; agent rows need the global switch firs
+-	TestPhoneWrites	writes_test.go:42	s	d0e1d098b6ff	TestPhoneWrites(t *testing.T)
+-	TestPhoneIdempotencyKeys	writes_test.go:160	d	445e8f57de31	TestPhoneIdempotencyKeys(t *testing.T); v7 and v4 keys each run once and replay; a short non-UUID key is refused.
+-	TestPhonePermissionMatrix	writes_test.go:185	d	e3cffa7d6474	TestPhonePermissionMatrix(t *testing.T); Write rows need the device's write flag; agent rows need the global switch firs

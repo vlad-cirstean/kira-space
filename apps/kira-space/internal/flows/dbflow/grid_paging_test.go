@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -121,7 +122,7 @@ func TestGridPagingStableUnderSecondClientWrites(t *testing.T) {
 				}
 			}
 			want = append(want, 100)
-			if !equalInts(forward, want) {
+			if !slices.Equal(forward, want) {
 				t.Fatalf("forward ids = %v, want %v (no repeat, no skip, the row behind absent, the row ahead present)", forward, want)
 			}
 
@@ -146,23 +147,11 @@ func TestGridPagingStableUnderSecondClientWrites(t *testing.T) {
 					wantBack = append(wantBack, id)
 				}
 			}
-			if !equalInts(back, wantBack) {
+			if !slices.Equal(back, wantBack) {
 				t.Fatalf("back ids = %v, want %v", back, wantBack)
 			}
 		})
 	}
-}
-
-func equalInts(a, b []int) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
 }
 
 func qual(engine string) string {

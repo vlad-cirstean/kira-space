@@ -1,5 +1,5 @@
 # dir apps/kira-space/internal/repocfg
-#f file.go feae23d86a1e
+#f file.go b33b55c2e5e0
 #f form.go 179c136932b8
 #f patch.go a7b9a95d9b85
 #f rules.go 02b38d5f7cdc
@@ -7,13 +7,12 @@
 #f service.go 9d24d0b09aa9
 #f shared.go 1c77d357da36
 #f store.go d70ebf173c80
--	Key	file.go:99	d	f9777898c627	Key(path string) string; Key is the index key.
-build.config.repo-defaults	Defaults	file.go:102	F	fc7fd0cd7a4b	Returns a file-less repo config: path plus default git settings and empty lists.
--	Config	file.go:107	d	a872635fc4f8	Config() Config; Config fills defaults under the file.
--	set	file.go:151	s	454539e6a73e	set(dst *T, v *T)
--	FileOf	file.go:158	d	1c84071dfb68	FileOf(c Config) File; FileOf is c's file of non-default leaves.
--	diff	file.go:202	s	7b99f086981d	diff(dst **T, v, def T)
-compare.list.string-slices	equalStrings	file.go:208	G	73b872018810	Reports whether two string slices have equal length and equal elements in order.
+-	Key	file.go:100	d	f9777898c627	Key(path string) string; Key is the index key.
+build.config.repo-defaults	Defaults	file.go:103	F	fc7fd0cd7a4b	Returns a file-less repo config: path plus default git settings and empty lists.
+-	Config	file.go:108	d	a872635fc4f8	Config() Config; Config fills defaults under the file.
+-	set	file.go:152	s	454539e6a73e	set(dst *T, v *T)
+-	FileOf	file.go:159	d	8fb775649f37	FileOf(c Config) File; FileOf is c's file of non-default leaves.
+-	diff	file.go:203	s	7b99f086981d	diff(dst **T, v, def T)
 -	Form	form.go:18	d	5633886aa551	Form(args FormArgs) (configfs.FormResult, error); Form applies the form's edits to the draft as YAML node edits and deco
 build.yaml.settings-patch-leaves	leafSets	patch.go:21	F	08d682bb3aa9	Maps each set leaf of a git repo settings patch to a YAML key path and value.
 -	Patch	patch.go:66	d	2bbe8529cdd3	Patch(repoID string, p model.GitRepoSettingsPatch) (model.GitRepoSettings, error); Patch writes the patched leaves into

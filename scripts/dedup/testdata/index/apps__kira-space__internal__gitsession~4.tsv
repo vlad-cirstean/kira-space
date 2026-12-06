@@ -3,7 +3,6 @@
 #f worktree.go 1060fe66c8d5
 #f worktree_state.go 282816cdbe9a
 #f worktree_test.go 903c3aeac565
--	byPath	working_test.go:12	s	37755dd88255	byPath(changes []porcelain.FileChange) map[string]porcelain.FileChange
 -	TestWorkingDetail_StagedUnstagedAndUntracked	working_test.go:20	s	9ffa0965bd27	TestWorkingDetail_StagedUnstagedAndUntracked(t *testing.T)
 -	TestWorkingDetail_CleanTree	working_test.go:64	d	b8e424e88a4f	TestWorkingDetail_CleanTree(t *testing.T); TestWorkingDetail_CleanTree: a clean checkout returns an empty result, no err
 -	TestWorkingDetail_UnbornHead	working_test.go:85	s	5e39af6d8c3e	TestWorkingDetail_UnbornHead(t *testing.T)
