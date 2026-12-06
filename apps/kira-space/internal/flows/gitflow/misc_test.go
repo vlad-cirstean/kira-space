@@ -46,7 +46,7 @@ func TestSearchHistory(t *testing.T) {
 	id := r.open(repo.Dir).RepoID
 
 	searchQuery := func(q gitrpc.SearchQueryParams) gitrpc.SearchRunResult {
-		res := call[gitrpc.SearchRunResult](t, r.gs, "search.run", gitrpc.SearchRunParams{RepoID: id, Query: q})
+		res := flowharness.GitCall[gitrpc.SearchRunResult](t, r.gs, "search.run", gitrpc.SearchRunParams{RepoID: id, Query: q})
 		if res.Kind != "ok" || !res.Complete || res.Truncated {
 			t.Fatalf("search %+v = kind %q complete %v truncated %v", q, res.Kind, res.Complete, res.Truncated)
 		}
@@ -144,7 +144,7 @@ func TestRepoSettingsAffectStream(t *testing.T) {
 	if we := wireErr(t, r.gs, "repoSettings.set", gitrpc.RepoSettingsSetParams{RepoID: id, Patch: gitrpc.RepoSettingsPatchWire{GraphPageSize: &tiny}}); we.Code == "" {
 		t.Fatal("out-of-range page size accepted")
 	}
-	if got := call[gitrpc.RepoSettingsSnapshot](t, r.gs, "repoSettings.get", gitrpc.RepoSettingsGetParams{RepoID: id}); got.GraphPageSize != 150 || got.WorktreePrepareScript != "" {
+	if got := flowharness.GitCall[gitrpc.RepoSettingsSnapshot](t, r.gs, "repoSettings.get", gitrpc.RepoSettingsGetParams{RepoID: id}); got.GraphPageSize != 150 || got.WorktreePrepareScript != "" {
 		t.Fatalf("settings after refused patches = %+v", got)
 	}
 }
@@ -196,7 +196,7 @@ func TestRepoSettingsLiveInFile(t *testing.T) {
 	if we := wireErr(t, r.gs, "repoSettings.set", gitrpc.RepoSettingsSetParams{RepoID: id, Patch: gitrpc.RepoSettingsPatchWire{GraphPageSize: &next}}); we.Code == "" {
 		t.Fatal("repoSettings.set wrote into a broken file")
 	}
-	if got := call[gitrpc.RepoSettingsSnapshot](t, r.gs, "repoSettings.get", gitrpc.RepoSettingsGetParams{RepoID: id}); got.GraphPageSize != 300 {
+	if got := flowharness.GitCall[gitrpc.RepoSettingsSnapshot](t, r.gs, "repoSettings.get", gitrpc.RepoSettingsGetParams{RepoID: id}); got.GraphPageSize != 300 {
 		t.Fatalf("settings with a broken file = %+v, want the last good page size 300", got)
 	}
 }
@@ -212,11 +212,11 @@ func TestReviewSession(t *testing.T) {
 	repo.Checkout("main")
 	id := r.open(repo.Dir).RepoID
 
-	base := call[gitreview.BaseResolution](t, r.gs, "review.resolveBase", gitrpc.ReviewResolveBaseParams{RepoID: id, Branch: "feat"})
+	base := flowharness.GitCall[gitreview.BaseResolution](t, r.gs, "review.resolveBase", gitrpc.ReviewResolveBaseParams{RepoID: id, Branch: "feat"})
 	if base.Base == nil || *base.Base != "main" || base.Range.Kind != "ready" || base.Range.CommitCount == nil || *base.Range.CommitCount != 3 {
 		t.Fatalf("review.resolveBase = %+v, want main with 3 commits ready", base)
 	}
-	files := call[gitsession.RangeFilesResult](t, r.gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feat", Base: "main"})
+	files := flowharness.GitCall[gitsession.RangeFilesResult](t, r.gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feat", Base: "main"})
 	var got []string
 	for _, f := range files.Files {
 		got = append(got, f.Change.Path)
@@ -229,24 +229,24 @@ func TestReviewSession(t *testing.T) {
 		t.Fatalf("review.files tip/mergeBase = %s/%s", files.BranchTip, files.MergeBase)
 	}
 
-	mark := call[gitrpc.ReviewMarkResult](t, r.gs, "review.mark", gitrpc.ReviewMarkParams{RepoID: id, Branch: "feat", Path: "a.txt", Reviewed: true})
+	mark := flowharness.GitCall[gitrpc.ReviewMarkResult](t, r.gs, "review.mark", gitrpc.ReviewMarkParams{RepoID: id, Branch: "feat", Path: "a.txt", Reviewed: true})
 	if mark.Review.Kind != "full" {
 		t.Fatalf("review.mark = %+v, want full", mark.Review)
 	}
-	files = call[gitsession.RangeFilesResult](t, r.gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feat", Base: "main"})
+	files = flowharness.GitCall[gitsession.RangeFilesResult](t, r.gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feat", Base: "main"})
 	for _, f := range files.Files {
 		if want := f.Change.Path == "a.txt"; (f.Review.Kind == "full") != want {
 			t.Fatalf("%s review kind = %q", f.Change.Path, f.Review.Kind)
 		}
 	}
 
-	add := call[gitrpc.ReviewCommentAddResult](t, r.gs, "review.comment.add", gitrpc.ReviewCommentAddParams{
+	add := flowharness.GitCall[gitrpc.ReviewCommentAddResult](t, r.gs, "review.comment.add", gitrpc.ReviewCommentAddParams{
 		RepoID: id, Branch: "feat", Path: "a.txt", At: tip, Range: gitreview.LineRange{Start: 2, End: 3}, Body: "why a2?",
 	})
 	if add.Comment.ID == "" || add.Comment.Anchor != gitreview.AnchorExact {
 		t.Fatalf("comment add = %+v", add.Comment)
 	}
-	export := call[gitrpc.ReviewCommentExportResult](t, r.gs, "review.comment.export", gitrpc.ReviewCommentExportParams{RepoID: id, Branch: "feat"})
+	export := flowharness.GitCall[gitrpc.ReviewCommentExportResult](t, r.gs, "review.comment.export", gitrpc.ReviewCommentExportParams{RepoID: id, Branch: "feat"})
 	if !strings.Contains(export.Text, "why a2?") || !strings.Contains(export.Text, "a.txt") {
 		t.Fatalf("export = %q", export.Text)
 	}
@@ -255,11 +255,11 @@ func TestReviewSession(t *testing.T) {
 	r.gs.Close()
 	again := r.app.OpenGitStream()
 	id = openOn(t, again, repo.Dir).RepoID
-	list := call[gitsession.CommentListResult](t, again, "review.comment.list", gitrpc.ReviewCommentListParams{RepoID: id, Branch: "feat"})
+	list := flowharness.GitCall[gitsession.CommentListResult](t, again, "review.comment.list", gitrpc.ReviewCommentListParams{RepoID: id, Branch: "feat"})
 	if len(list.Comments) != 1 || list.Comments[0].Body != "why a2?" || list.Comments[0].ID != add.Comment.ID {
 		t.Fatalf("comments after reopen = %+v", list.Comments)
 	}
-	files = call[gitsession.RangeFilesResult](t, again, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feat", Base: "main"})
+	files = flowharness.GitCall[gitsession.RangeFilesResult](t, again, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feat", Base: "main"})
 	reviewed := 0
 	for _, f := range files.Files {
 		if f.Review.Kind == "full" {
@@ -269,11 +269,11 @@ func TestReviewSession(t *testing.T) {
 	if reviewed != 1 {
 		t.Fatalf("reviewed files after reopen = %d, want 1", reviewed)
 	}
-	rm := call[gitrpc.ReviewCommentRemoveResult](t, again, "review.comment.remove", gitrpc.ReviewCommentRemoveParams{RepoID: id, Branch: "feat", ID: add.Comment.ID})
+	rm := flowharness.GitCall[gitrpc.ReviewCommentRemoveResult](t, again, "review.comment.remove", gitrpc.ReviewCommentRemoveParams{RepoID: id, Branch: "feat", ID: add.Comment.ID})
 	if !rm.Removed {
 		t.Fatal("comment remove reported nothing removed")
 	}
-	if list = call[gitsession.CommentListResult](t, again, "review.comment.list", gitrpc.ReviewCommentListParams{RepoID: id, Branch: "feat"}); len(list.Comments) != 0 {
+	if list = flowharness.GitCall[gitsession.CommentListResult](t, again, "review.comment.list", gitrpc.ReviewCommentListParams{RepoID: id, Branch: "feat"}); len(list.Comments) != 0 {
 		t.Fatalf("comments after remove = %+v", list.Comments)
 	}
 }
@@ -294,7 +294,7 @@ func TestReviewFilesCopyIsAdded(t *testing.T) {
 	repo.Checkout("main")
 	id := r.open(repo.Dir).RepoID
 
-	files := call[gitsession.RangeFilesResult](t, r.gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feat", Base: "main"})
+	files := flowharness.GitCall[gitsession.RangeFilesResult](t, r.gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feat", Base: "main"})
 	byPath := map[string]gitsession.ReviewFileEntry{}
 	for _, f := range files.Files {
 		byPath[f.Change.Path] = f
@@ -354,7 +354,7 @@ func TestReviewMarkManyChunksAndConcurrentMark(t *testing.T) {
 		t.Fatalf("markMany returned %d results, want %d", len(many.Results), n)
 	}
 
-	files := call[gitsession.RangeFilesResult](t, r.gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feat", Base: "main"})
+	files := flowharness.GitCall[gitsession.RangeFilesResult](t, r.gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feat", Base: "main"})
 	if len(files.Files) != n {
 		t.Fatalf("review.files lists %d files, want %d", len(files.Files), n)
 	}
@@ -376,11 +376,11 @@ func TestNoRemoteAndPr(t *testing.T) {
 	sha := repo.Commit("first", map[string]string{"a.txt": "a\n"})
 	id := r.open(repo.Dir).RepoID
 
-	pull := call[m](t, r.gs, "remote.pullPreflight", gitrpc.RemotePullPreflightParams{RepoID: id, Branch: "main"})
+	pull := flowharness.GitCall[m](t, r.gs, "remote.pullPreflight", gitrpc.RemotePullPreflightParams{RepoID: id, Branch: "main"})
 	if pull["upstream"] != nil {
 		t.Fatalf("pull preflight upstream = %v, want none", pull["upstream"])
 	}
-	push := call[m](t, r.gs, "remote.pushPreflight", gitrpc.RemotePushPreflightParams{RepoID: id, Branch: "main", Remote: "origin"})
+	push := flowharness.GitCall[m](t, r.gs, "remote.pushPreflight", gitrpc.RemotePushPreflightParams{RepoID: id, Branch: "main", Remote: "origin"})
 	if push["upstream"] != nil || push["wouldSetUpstream"] != true {
 		t.Fatalf("push preflight = %v, want no upstream", push)
 	}
@@ -389,23 +389,23 @@ func TestNoRemoteAndPr(t *testing.T) {
 	}
 
 	for name, res := range map[string]gitrpc.ChangeRequestLookup{
-		"commit": call[gitrpc.ChangeRequestLookup](t, r.gs, "commit.resolveChangeRequests", gitrpc.CommitResolveChangeRequestsParams{RepoID: id, SHA: sha}),
-		"branch": call[gitrpc.ChangeRequestLookup](t, r.gs, "branch.resolveChangeRequest", gitrpc.BranchResolveChangeRequestParams{RepoID: id, Branch: "main"}),
+		"commit": flowharness.GitCall[gitrpc.ChangeRequestLookup](t, r.gs, "commit.resolveChangeRequests", gitrpc.CommitResolveChangeRequestsParams{RepoID: id, SHA: sha}),
+		"branch": flowharness.GitCall[gitrpc.ChangeRequestLookup](t, r.gs, "branch.resolveChangeRequest", gitrpc.BranchResolveChangeRequestParams{RepoID: id, Branch: "main"}),
 	} {
 		if len(res.ChangeRequests) != 0 {
 			t.Fatalf("%s.resolveChangeRequests = %+v, want no PRs", name, res)
 		}
 	}
 
-	if info := call[gitrpc.GitHostInfoResult](t, r.gs, "gitHost.info", gitrpc.GitHostInfoParams{RepoID: id}); info.Host != nil {
+	if info := flowharness.GitCall[gitrpc.GitHostInfoResult](t, r.gs, "gitHost.info", gitrpc.GitHostInfoParams{RepoID: id}); info.Host != nil {
 		t.Fatalf("gitHost.info without a remote = %+v, want null", info.Host)
 	}
-	if p := call[githost.Providers](t, r.gs, "gitHost.providers", struct{}{}); len(p.Providers) != 2 || p.Providers[0].ID != "github" || p.Providers[1].ID != "azure" {
+	if p := flowharness.GitCall[githost.Providers](t, r.gs, "gitHost.providers", struct{}{}); len(p.Providers) != 2 || p.Providers[0].ID != "github" || p.Providers[1].ID != "azure" {
 		t.Fatalf("gitHost.providers = %+v, want github, azure", p)
 	}
 
 	repo.AddRemote("https://gitlab.example.com/team/proj.git")
-	url := call[gitrpc.ChangeRequestBrowserUrlResult](t, r.gs, "changeRequest.browserUrl", gitrpc.ChangeRequestBrowserUrlParams{RepoID: id, Number: 7})
+	url := flowharness.GitCall[gitrpc.ChangeRequestBrowserUrlResult](t, r.gs, "changeRequest.browserUrl", gitrpc.ChangeRequestBrowserUrlParams{RepoID: id, Number: 7})
 	if url.URL != nil {
 		t.Fatalf("changeRequest.browserUrl for a non-GitHub remote = %q, want null", *url.URL)
 	}
@@ -436,7 +436,7 @@ func TestTwoConnectionsShareRepo(t *testing.T) {
 	if rows != 41 {
 		t.Fatalf("second connection streams %d rows after the first closed, want 41", rows)
 	}
-	if st := call[gitpreflight.StatusSummary](t, second, "status.get", gitrpc.StatusGetParams{RepoID: idB}); st.Head.Name != "main" {
+	if st := flowharness.GitCall[gitpreflight.StatusSummary](t, second, "status.get", gitrpc.StatusGetParams{RepoID: idB}); st.Head.Name != "main" {
 		t.Fatalf("status on the surviving connection = %+v", st.Head)
 	}
 }

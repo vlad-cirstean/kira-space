@@ -1,14 +1,15 @@
 # dir apps/kira-space/internal/flowharness
-#f stream.go e3aea0d281c4
--	Credit	stream.go:378	d	0398f2f94a44	Credit(n int); Credit grants n more chunks.
-close.channel.stream-cancel	Cancel	stream.go:381	F	db7559a2efb1	Sends a cancel frame for the stream and unregisters its waiter
-read.stream-chunk.next	Next	stream.go:387	F	d9d60b85a9df	Returns the next chunk JSON and blob, or ok false with the end error
-read.stream-chunk.next-raw	NextRaw	stream.go:397	F	5366ba0ba792	Returns the next frame bytes as sent, blob header included
-read.stream-chunk.frame-timeout	nextFrame	stream.go:406	F	e2e298d74fdb	Waits for the next frame, unregistering at end and failing the test on timeout
-wait.stream-chunk.quiet-window	Quiet	stream.go:425	G	b3192aa62c14	Reports whether no frame arrives within a duration, pushing back any frame that does
-assert.stream-chunk.duplicate-open-error	OpenAgain	stream.go:437	F	03fc20608329	Sends a second open with the same id and fails unless an end error answers
-read.stream-chunk.drain-with-credit	Drain	stream.go:452	F	d8fbccdc139e	Reads chunks until stream end, granting credit, failing on stream error
-filter.ipc-event.git-window-since	Events	stream.go:470	F	600abcce12a1	Collects git events for this window since open, optionally only one method
--	eventName	stream.go:481	s	a4b087667b21	eventName(e Event) (string, bool)
--	rawData	stream.go:488	s	6e48f4f1b2af	rawData(e Event) json.RawMessage
-wait.ipc-event.git-window	WaitEvent	stream.go:496	F	e3b07f8ba53b	Waits for a git event of a method on this window matching a predicate, returning its data
+#f stream.go 7fea5e2d6b3f
+stream.stream-chunk.graph-open	Stream	stream.go:375	F	6e84fe240edf	Opens a graph.stream on the data plane with credit and returns the call handle
+-	Credit	stream.go:386	d	0398f2f94a44	Credit(n int); Credit grants n more chunks.
+close.channel.stream-cancel	Cancel	stream.go:389	F	db7559a2efb1	Sends a cancel frame for the stream and unregisters its waiter
+read.stream-chunk.next	Next	stream.go:395	F	d9d60b85a9df	Returns the next chunk JSON and blob, or ok false with the end error
+read.stream-chunk.next-raw	NextRaw	stream.go:405	F	5366ba0ba792	Returns the next frame bytes as sent, blob header included
+read.stream-chunk.frame-timeout	nextFrame	stream.go:414	F	e2e298d74fdb	Waits for the next frame, unregistering at end and failing the test on timeout
+wait.stream-chunk.quiet-window	Quiet	stream.go:433	G	b3192aa62c14	Reports whether no frame arrives within a duration, pushing back any frame that does
+assert.stream-chunk.duplicate-open-error	OpenAgain	stream.go:445	F	03fc20608329	Sends a second open with the same id and fails unless an end error answers
+read.stream-chunk.drain-with-credit	Drain	stream.go:460	F	d8fbccdc139e	Reads chunks until stream end, granting credit, failing on stream error
+filter.ipc-event.git-window-since	Events	stream.go:478	F	600abcce12a1	Collects git events for this window since open, optionally only one method
+-	eventName	stream.go:489	s	a4b087667b21	eventName(e Event) (string, bool)
+-	rawData	stream.go:496	s	6e48f4f1b2af	rawData(e Event) json.RawMessage
+wait.ipc-event.git-window	WaitEvent	stream.go:504	F	e3b07f8ba53b	Waits for a git event of a method on this window matching a predicate, returning its data

@@ -17,12 +17,12 @@ func TestDeletedFileReads(t *testing.T) {
 	repo.Commit("delete a.txt", nil)
 	id := openRepo(t, gs, repo.Dir)
 
-	files := call[gitsession.RangeFilesResult](t, gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feature", Base: "main"})
+	files := flowharness.GitCall[gitsession.RangeFilesResult](t, gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feature", Base: "main"})
 	if e := fileEntry(t, files.Files, "a.txt"); e.Change.Kind != "deleted" {
 		t.Fatalf("a.txt change = %+v, want deleted", e.Change)
 	}
-	left := call[gitsession.BlobResult](t, gs, "file.read", gitrpc.FileReadParams{RepoID: id, Rev: files.MergeBase, Path: "a.txt"})
-	right := call[gitsession.BlobResult](t, gs, "file.read", gitrpc.FileReadParams{RepoID: id, Rev: files.BranchTip, Path: "a.txt"})
+	left := flowharness.GitCall[gitsession.BlobResult](t, gs, "file.read", gitrpc.FileReadParams{RepoID: id, Rev: files.MergeBase, Path: "a.txt"})
+	right := flowharness.GitCall[gitsession.BlobResult](t, gs, "file.read", gitrpc.FileReadParams{RepoID: id, Rev: files.BranchTip, Path: "a.txt"})
 	if left.Kind != "found" || left.Content != "line1\nline2\nline3\n" || right.Kind != "missing" {
 		t.Fatalf("file.read left = %+v, right = %+v; want the old text found, then missing", left, right)
 	}

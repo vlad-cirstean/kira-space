@@ -349,6 +349,14 @@ func (s *GitStream) MustRequest(method string, params, out any) {
 	}
 }
 
+// GitCall sends a request and decodes the result into T, failing t on a wire error.
+func GitCall[T any](t testing.TB, gs *GitStream, method string, params any) T {
+	t.Helper()
+	var out T
+	gs.MustRequest(method, params, &out)
+	return out
+}
+
 func ErrorCode(err error) string {
 	var we *WireError
 	if errors.As(err, &we) {

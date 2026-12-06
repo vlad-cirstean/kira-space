@@ -43,7 +43,7 @@ func TestRemoteCancel(t *testing.T) {
 	}()
 	testx.WaitUntil(t, wait, func() bool { _, err := os.Stat(filepath.Join(marks, "sleep.pid")); return err == nil })
 
-	cancel := call[gitrpc.RemoteCancelResult](t, r.gs, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id})
+	cancel := flowharness.GitCall[gitrpc.RemoteCancelResult](t, r.gs, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id})
 	if !cancel.Cancelled {
 		t.Fatal("remote.cancel reported nothing cancelled while a fetch was running")
 	}

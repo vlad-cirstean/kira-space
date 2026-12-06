@@ -24,11 +24,11 @@ func TestChangeRequestReviewActions(t *testing.T) {
 	const scenario = "ade-review-actions"
 
 	state := func() gitrpc.ChangeRequestReviewStateResult {
-		return call[gitrpc.ChangeRequestReviewStateResult](t, r.gs, "changeRequest.reviewState",
+		return flowharness.GitCall[gitrpc.ChangeRequestReviewStateResult](t, r.gs, "changeRequest.reviewState",
 			gitrpc.ChangeRequestReviewStateParams{RepoID: r.gitID, Branch: branch})
 	}
 	approve := func() gitrpc.ChangeRequestPostResult {
-		return call[gitrpc.ChangeRequestPostResult](t, r.gs, "changeRequest.submitReview",
+		return flowharness.GitCall[gitrpc.ChangeRequestPostResult](t, r.gs, "changeRequest.submitReview",
 			gitrpc.ChangeRequestSubmitReviewParams{RepoID: r.gitID, Number: 7, Event: githost.ReviewApprove, Body: "LGTM\r\n", HeadSha: r.tip})
 	}
 
@@ -54,7 +54,7 @@ func TestChangeRequestReviewActions(t *testing.T) {
 	}
 	r.app.Contract(t, scenario, "git:changeRequest.submitReview", posted)
 
-	commented := call[gitrpc.ChangeRequestPostResult](t, r.gs, "changeRequest.comment",
+	commented := flowharness.GitCall[gitrpc.ChangeRequestPostResult](t, r.gs, "changeRequest.comment",
 		gitrpc.ChangeRequestCommentParams{RepoID: r.gitID, Number: 7, Body: "@alice thanks"})
 	if commented.Kind != "ok" {
 		t.Fatalf("comment = %+v", commented)
@@ -68,7 +68,7 @@ func TestChangeRequestReviewActions(t *testing.T) {
 		RepoID: r.gitID, Number: 7, Path: "a.txt", Range: gitreview.LineRange{Start: 1, End: 2}, HeadSha: r.tip, Body: "tighten this",
 	}
 	r.app.Contract(t, scenario, "args:changeRequest.lineComment", lineParams, sha)
-	lined := call[gitrpc.ChangeRequestLineCommentResult](t, r.gs, "changeRequest.lineComment", lineParams)
+	lined := flowharness.GitCall[gitrpc.ChangeRequestLineCommentResult](t, r.gs, "changeRequest.lineComment", lineParams)
 	if lined.Kind != "ok" {
 		t.Fatalf("lineComment = %+v", lined)
 	}
@@ -114,7 +114,7 @@ func TestChangeRequestReviewActions(t *testing.T) {
 	}
 	r.app.Contract(t, scenario, "git:changeRequest.reviewState#stale", stale, sha)
 
-	moved := call[gitrpc.ChangeRequestLineCommentResult](t, r.gs, "changeRequest.lineComment", lineParams)
+	moved := flowharness.GitCall[gitrpc.ChangeRequestLineCommentResult](t, r.gs, "changeRequest.lineComment", lineParams)
 	if moved.Kind != "headMoved" || moved.HeadSha != hostHead {
 		t.Fatalf("lineComment on a moved head = %+v, want headMoved at %s", moved, hostHead)
 	}

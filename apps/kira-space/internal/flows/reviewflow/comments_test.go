@@ -46,7 +46,7 @@ func TestCommentExportText(t *testing.T) {
 	repo, tip := twoFileFeature(app)
 	id := openRepo(t, gs, repo.Dir)
 	export := func() string {
-		return call[gitrpc.ReviewCommentExportResult](t, gs, "review.comment.export", gitrpc.ReviewCommentExportParams{RepoID: id, Branch: "feature"}).Text
+		return flowharness.GitCall[gitrpc.ReviewCommentExportResult](t, gs, "review.comment.export", gitrpc.ReviewCommentExportParams{RepoID: id, Branch: "feature"}).Text
 	}
 
 	if got := export(); got != "" {
@@ -108,7 +108,7 @@ func TestCommentClearKeepsMarks(t *testing.T) {
 	addComment(t, gs, id, "feature", "a.txt", tip, lr(2, 2), "note one")
 	addComment(t, gs, id, "feature", "b.txt", tip, lr(1, 1), "note two")
 
-	if cleared := call[gitrpc.ReviewCommentClearResult](t, gs, "review.comment.clear", gitrpc.ReviewCommentClearParams{RepoID: id, Branch: "feature"}); cleared.Removed != 2 {
+	if cleared := flowharness.GitCall[gitrpc.ReviewCommentClearResult](t, gs, "review.comment.clear", gitrpc.ReviewCommentClearParams{RepoID: id, Branch: "feature"}); cleared.Removed != 2 {
 		t.Fatalf("clear removed %d, want 2", cleared.Removed)
 	}
 	if left := listComments(t, gs, id, "feature"); len(left) != 0 {
@@ -200,7 +200,7 @@ func TestCommentKindStateExport(t *testing.T) {
 	id := openRepo(t, gs, repo.Dir)
 
 	change := addComment(t, gs, id, "feature", "a.txt", tip, lr(1, 1), "rename this")
-	question := call[gitrpc.ReviewCommentAddResult](t, gs, "review.comment.add", gitrpc.ReviewCommentAddParams{
+	question := flowharness.GitCall[gitrpc.ReviewCommentAddResult](t, gs, "review.comment.add", gitrpc.ReviewCommentAddParams{
 		RepoID: id, Branch: "feature", Path: "a.txt", At: tip, Range: lr(3, 3), Body: "why?", Kind: "question",
 	}).Comment
 	if change.Kind != "change" || change.State != "open" || question.Kind != "question" || question.State != "open" {
@@ -211,7 +211,7 @@ func TestCommentKindStateExport(t *testing.T) {
 	}, "kind")
 
 	set := func(cid string, state string) bool {
-		return call[gitrpc.ReviewCommentSetStateResult](t, gs, "review.comment.setState",
+		return flowharness.GitCall[gitrpc.ReviewCommentSetStateResult](t, gs, "review.comment.setState",
 			gitrpc.ReviewCommentSetStateParams{RepoID: id, Branch: "feature", ID: cid, State: state}).Changed
 	}
 	if !set(question.ID, "addressed") {
@@ -228,7 +228,7 @@ func TestCommentKindStateExport(t *testing.T) {
 	if len(got) != 2 || got[0].ID != change.ID || got[0].State != "open" || got[1].State != "addressed" {
 		t.Fatalf("list = %+v", got)
 	}
-	text := call[gitrpc.ReviewCommentExportResult](t, gs, "review.comment.export", gitrpc.ReviewCommentExportParams{RepoID: id, Branch: "feature"}).Text
+	text := flowharness.GitCall[gitrpc.ReviewCommentExportResult](t, gs, "review.comment.export", gitrpc.ReviewCommentExportParams{RepoID: id, Branch: "feature"}).Text
 	want := "Review comments — feature (2 comments)\n\n" +
 		"a.txt:1\n  rename this\n\n" +
 		"a.txt:3  [question]  [addressed]\n  why?\n"
@@ -249,11 +249,11 @@ func TestCommentEdit(t *testing.T) {
 
 	c := addComment(t, gs, id, "feature", "a.txt", tip, lr(1, 1), "rename this")
 	maskOpts := []flowharness.ContractOption{flowharness.Mask("at", "createdAt", "anchorSha")}
-	before := call[gitsession.CommentListResult](t, gs, "review.comment.list", gitrpc.ReviewCommentListParams{RepoID: id, Branch: "feature"})
+	before := flowharness.GitCall[gitsession.CommentListResult](t, gs, "review.comment.list", gitrpc.ReviewCommentListParams{RepoID: id, Branch: "feature"})
 	app.Contract(t, "git-review-edit", "git:review.comment.list#before", before, maskOpts...)
 
 	edit := func(cid string, body, kind string) gitrpc.ReviewCommentEditResult {
-		return call[gitrpc.ReviewCommentEditResult](t, gs, "review.comment.edit",
+		return flowharness.GitCall[gitrpc.ReviewCommentEditResult](t, gs, "review.comment.edit",
 			gitrpc.ReviewCommentEditParams{RepoID: id, Branch: "feature", ID: cid, Body: body, Kind: kind})
 	}
 	ok := edit(c.ID, "why?\r\nsecond", "question")
@@ -262,7 +262,7 @@ func TestCommentEdit(t *testing.T) {
 	}
 	app.Contract(t, "git-review-edit", "git:review.comment.edit#ok", ok)
 
-	edited := call[gitsession.CommentListResult](t, gs, "review.comment.list", gitrpc.ReviewCommentListParams{RepoID: id, Branch: "feature"})
+	edited := flowharness.GitCall[gitsession.CommentListResult](t, gs, "review.comment.list", gitrpc.ReviewCommentListParams{RepoID: id, Branch: "feature"})
 	app.Contract(t, "git-review-edit", "git:review.comment.list#edited", edited, maskOpts...)
 	if len(edited.Comments) != 1 {
 		t.Fatalf("list = %+v, want one comment", edited.Comments)

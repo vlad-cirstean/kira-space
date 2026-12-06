@@ -35,7 +35,7 @@ func TestCheckoutDirtyAutostash(t *testing.T) {
 	repo.Write("f.txt", "local\n")
 	id := r.open(repo.Dir).RepoID
 
-	pf := call[gitpreflight.CheckoutPreflight](t, r.gs, "preflight.checkout", gitrpc.PreflightCheckoutParams{RepoID: id, Target: "feature", Mode: "switch"})
+	pf := flowharness.GitCall[gitpreflight.CheckoutPreflight](t, r.gs, "preflight.checkout", gitrpc.PreflightCheckoutParams{RepoID: id, Target: "feature", Mode: "switch"})
 	r.app.Contract(t, "git-stash", "git:preflight.checkout#dirty", pf)
 	if pf.Verdict != "blocked" || !contains(pf.Routes, "autoStash") {
 		t.Fatalf("preflight = verdict %q routes %v, want blocked with the autoStash route", pf.Verdict, pf.Routes)
@@ -58,7 +58,7 @@ func TestCheckoutDirtyAutostash(t *testing.T) {
 	if got, _ := os.ReadFile(filepath.Join(repo.Dir, "f.txt")); string(got) != "feature\n" {
 		t.Fatalf("f.txt = %q, want the feature version", got)
 	}
-	stashes := call[gitrpc.StashListResult](t, r.gs, "stash.list", gitrpc.StashListParams{RepoID: id})
+	stashes := flowharness.GitCall[gitrpc.StashListResult](t, r.gs, "stash.list", gitrpc.StashListParams{RepoID: id})
 	r.app.Contract(t, "git-stash", "git:stash.list#autostash", stashes, flowharness.Mask("sha", "baseSha", "indexSha", "timestamp"))
 	if len(stashes.Entries) != 1 || stashes.Entries[0].Branch == nil || *stashes.Entries[0].Branch != "main" {
 		t.Fatalf("stash.list = %+v, want one entry tagged with main", stashes.Entries)
@@ -95,14 +95,14 @@ func TestStashFlows(t *testing.T) {
 	repo.Write("u.txt", "untracked\n")
 	r.mustOp(id, gitsession.OpRequest{Kind: "stashPush", Message: ptr("second"), IncludeUntracked: true})
 
-	list := call[gitrpc.StashListResult](t, r.gs, "stash.list", gitrpc.StashListParams{RepoID: id})
+	list := flowharness.GitCall[gitrpc.StashListResult](t, r.gs, "stash.list", gitrpc.StashListParams{RepoID: id})
 	if len(list.Entries) != 2 || !strings.Contains(list.Entries[0].Message, "second") || !list.Entries[0].IncludedUntracked {
 		t.Fatalf("stash.list = %+v, want second (with untracked) over first", list.Entries)
 	}
 	if list.Entries[0].Sha != repo.Git("rev-parse", "stash@{0}") {
 		t.Fatalf("top stash sha %s is not stash@{0}", list.Entries[0].Sha)
 	}
-	show := call[gitsession.StashShowResult](t, r.gs, "stash.show", gitrpc.StashShowParams{RepoID: id, SHA: list.Entries[0].Sha})
+	show := flowharness.GitCall[gitsession.StashShowResult](t, r.gs, "stash.show", gitrpc.StashShowParams{RepoID: id, SHA: list.Entries[0].Sha})
 	kinds := map[string]porcelain.FileChangeKind{}
 	for _, c := range show.Changes {
 		kinds[c.Path] = c.Kind
@@ -121,14 +121,14 @@ func TestStashFlows(t *testing.T) {
 	if st := r.status(id); st.Counts.Unmerged == 0 {
 		t.Fatalf("no unmerged paths after the conflicting pop: %+v", st.Counts)
 	}
-	after := call[gitrpc.StashListResult](t, r.gs, "stash.list", gitrpc.StashListParams{RepoID: id})
+	after := flowharness.GitCall[gitrpc.StashListResult](t, r.gs, "stash.list", gitrpc.StashListParams{RepoID: id})
 	if len(after.Entries) != 2 {
 		t.Fatalf("stash list after conflicting pop = %d entries, want 2 (stash kept)", len(after.Entries))
 	}
 	repo.Git("reset", "--hard", "-q")
 	repo.Git("clean", "-fdq")
 
-	bpf := call[gitpreflight.StashBranchPreflight](t, r.gs, "preflight.stashBranch", gitrpc.PreflightStashBranchParams{RepoID: id, SHA: top.Sha, Branch: "from-stash"})
+	bpf := flowharness.GitCall[gitpreflight.StashBranchPreflight](t, r.gs, "preflight.stashBranch", gitrpc.PreflightStashBranchParams{RepoID: id, SHA: top.Sha, Branch: "from-stash"})
 	if bpf.Verdict != "clean" {
 		t.Fatalf("preflight.stashBranch = %+v, want clean", bpf)
 	}
@@ -152,7 +152,7 @@ func TestWorktreeAddRemove(t *testing.T) {
 	path := filepath.Join(r.app.Work, "wt1")
 
 	add := gitrpc.PreflightWorktreeAddParams{RepoID: id, Path: path, Mode: "existingBranch", Branch: "wt-branch"}
-	pf := call[gitpreflight.WorktreeAddPreflight](t, r.gs, "preflight.worktreeAdd", add)
+	pf := flowharness.GitCall[gitpreflight.WorktreeAddPreflight](t, r.gs, "preflight.worktreeAdd", add)
 	if pf.Verdict != "clean" {
 		t.Fatalf("preflight.worktreeAdd = %+v, want clean", pf)
 	}
@@ -160,7 +160,7 @@ func TestWorktreeAddRemove(t *testing.T) {
 	if !strings.Contains(repo.Git("worktree", "list", "--porcelain"), "worktree "+path) {
 		t.Fatalf("git worktree list lacks %s", path)
 	}
-	list := call[gitrpc.WorktreeListResult](t, r.gs, "worktree.list", gitrpc.WorktreeListParams{RepoID: id})
+	list := flowharness.GitCall[gitrpc.WorktreeListResult](t, r.gs, "worktree.list", gitrpc.WorktreeListParams{RepoID: id})
 	r.app.Contract(t, "git-worktree", "git:worktree.list#after-add", list, flowharness.Mask("head"), flowharness.Replace(r.app.Work, "<work>"))
 	var listed *gitsession.WorktreeEntry
 	for i, w := range list.Worktrees {
@@ -171,7 +171,7 @@ func TestWorktreeAddRemove(t *testing.T) {
 	if listed == nil || listed.Branch == nil || !strings.HasSuffix(*listed.Branch, "wt-branch") || len(list.Worktrees) != 2 {
 		t.Fatalf("worktree.list = %+v, want main plus wt1 on wt-branch", list.Worktrees)
 	}
-	if again := call[gitpreflight.WorktreeAddPreflight](t, r.gs, "preflight.worktreeAdd", add); again.Verdict != "blocked" {
+	if again := flowharness.GitCall[gitpreflight.WorktreeAddPreflight](t, r.gs, "preflight.worktreeAdd", add); again.Verdict != "blocked" {
 		t.Fatalf("second add to the same path = %q, want blocked", again.Verdict)
 	}
 
@@ -179,7 +179,7 @@ func TestWorktreeAddRemove(t *testing.T) {
 		t.Fatal(err)
 	}
 	rm := gitrpc.PreflightWorktreeRemoveParams{RepoID: id, Path: path}
-	if dirty := call[gitpreflight.WorktreeRemovePreflight](t, r.gs, "preflight.worktreeRemove", rm); dirty.Verdict != "dirty" {
+	if dirty := flowharness.GitCall[gitpreflight.WorktreeRemovePreflight](t, r.gs, "preflight.worktreeRemove", rm); dirty.Verdict != "dirty" {
 		t.Fatalf("remove preflight on a dirty worktree = %+v, want dirty", dirty)
 	}
 	if res := r.op(id, gitsession.OpRequest{Kind: "worktreeRemove", Path: path}); res.OK {
@@ -191,7 +191,7 @@ func TestWorktreeAddRemove(t *testing.T) {
 	if err := os.Remove(filepath.Join(path, "dirty.txt")); err != nil {
 		t.Fatal(err)
 	}
-	if clean := call[gitpreflight.WorktreeRemovePreflight](t, r.gs, "preflight.worktreeRemove", rm); clean.Verdict != "clean" {
+	if clean := flowharness.GitCall[gitpreflight.WorktreeRemovePreflight](t, r.gs, "preflight.worktreeRemove", rm); clean.Verdict != "clean" {
 		t.Fatalf("remove preflight on a clean worktree = %+v, want clean", clean)
 	}
 	r.mustOp(id, gitsession.OpRequest{Kind: "worktreeRemove", Path: path})

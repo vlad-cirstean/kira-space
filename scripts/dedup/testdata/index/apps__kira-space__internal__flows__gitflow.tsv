@@ -1,45 +1,45 @@
 # dir apps/kira-space/internal/flows/gitflow
-#f blame_test.go 426d931d7c28
+#f blame_test.go 722738bad27e
 #f bound_review_test.go 66df789f5ece
-#f bound_test.go 81aaf4197eaa
+#f bound_test.go 748a84bf37a8
 #f bound_writes_test.go deebd91db22f
-#f complete_test.go 8dab3f382ea2
-#f concurrency_test.go 73e86bb71cb0
-#f copy_values_test.go 8ba0c5a42e17
+#f complete_test.go 668a6c178cd6
+#f concurrency_test.go 20ad5dfa0617
+#f copy_values_test.go 355b0717007f
 #f credential_routes_test.go e07d11995ba6
 #f credential_test.go be7755a6f42f
-#f detail_test.go fd97a9a74b0b
+#f detail_test.go b16782a6e0f0
 #f doc.go e50f7ab50d6d
-#f errors_test.go b717e95f796c
+#f errors_test.go a6040ba137e8
 #f fixture_test.go fb06ec1758a3
-#f graph_plane_test.go 20eac61d0a0d
-#f graph_test.go 833cc2054f88
-#f graphstream_test.go ff9ea219bf9e
-#f helpers_test.go 1db0f0fb3686
+#f graph_plane_test.go 375bf03e3741
+#f graph_test.go 6a07e34b6cc5
+#f graphstream_test.go f1b77dcfb23a
+#f helpers_test.go afbd578e0949
 #f main_test.go becb487e9ff4
-#f matrix_test.go 571bf44224cc
-#f misc_test.go ae307d946629
-#f open_test.go 59112214ee99
-#f ops_local_test.go 2a879e641121
+#f matrix_test.go b9e4222edbb0
+#f misc_test.go e0ded8c69a6f
+#f open_test.go 690ace725bac
+#f ops_local_test.go 1c12072a37b9
 #f perf_test.go 4e1058121630
-#f preflight_test.go 25e4a3550bdf
-#f remote_guard_test.go b0e6f44e646d
-#f remote_test.go dd53184689d8
-#f review_perf_test.go fca9ca538484
+#f preflight_test.go 4783b89fc1a1
+#f remote_guard_test.go 42c647cb6210
+#f remote_test.go 2e34e7aa81c4
+#f review_perf_test.go 0745ee0c4339
 #f worktree_remove_test.go 0773eab1c600
-#f worktree_state_test.go 423f64cce20e
-assert.blame.line-vs-porcelain	TestBlameLine	blame_test.go:14	F	1fc202e8c291	blame.line matches git blame --line-porcelain sha, author and summary across three authors
-assert.blame.line-at-rev	TestBlameLineAtRevision	blame_test.go:60	F	18d802b47f72	blame.line at a rev reads that commit's blob after deletion; past end errors; -x rev E_CONTRACT
+#f worktree_state_test.go fdabb36026e0
+assert.blame.line-vs-porcelain	TestBlameLine	blame_test.go:14	F	e97536b70dbe	blame.line matches git blame --line-porcelain sha, author and summary across three authors
+assert.blame.line-at-rev	TestBlameLineAtRevision	blame_test.go:60	F	04a651f25f61	blame.line at a rev reads that commit's blob after deletion; past end errors; -x rev E_CONTRACT
 assert.ipc-call.git-bound-review	TestGitServiceBoundReview	bound_review_test.go:18	F	3836b32ae20b	Window-bound Git service serves review, comment and change-request methods; empty comment and unheld repo refused
 assert.error.ipc-error	boundCode	bound_test.go:18	G	96dbf40c6c90	Unwraps an error to *ipcerr.Error and returns its code and message; fails otherwise
 assert.ipc-call.git-bound-reads	TestGitServiceBound	bound_test.go:29	F	fe815156a484	Window-bound Git service reads match the stream, events go to the owner, close releases holds
-assert.ipc-call.git-window-reopen	TestGitWindowCloseAndReopen	bound_test.go:165	F	965b2f92714a	Reopened window key releases the old hold, keeps the repo id; no hold after the last close
+assert.ipc-call.git-window-reopen	TestGitWindowCloseAndReopen	bound_test.go:165	F	5e5ce102756e	Reopened window key releases the old hold, keeps the repo id; no hold after the last close
 read.git-ref.bound-head	boundHead	bound_writes_test.go:24	F	fd9dcebaae7d	Reads the checked-out branch name through the window-bound Git service
 assert.ipc-call.git-bound-writes	TestGitServiceBoundWrites	bound_writes_test.go:35	F	6afb60323dc6	Bound write methods match the stream; cancel, window close mid-write and mid-prompt behave as a stream
-assert.remote.fetch-cancel	TestRemoteCancel	complete_test.go:19	F	77dd117806df	remote.cancel ends a slow fetch as Cancelled, kills its processes, leaves no lock files, logs it
+assert.remote.fetch-cancel	TestRemoteCancel	complete_test.go:19	F	53ec0ba9b3b3	remote.cancel ends a slow fetch as Cancelled, kills its processes, leaves no lock files, logs it
 assert.credential.http-prompt-relay	TestCredentialPrompt	complete_test.go:88	F	dc8020aa29c8	Fetch through http-backend behind basic auth relays a masked password prompt; wrong secret AuthFailed
-assert.git-ref.parallel-ops	TestParallelOpsOneRepo	concurrency_test.go:17	F	e0d161b12799	Branch creates on one stream and fetches on another during pushes agree on refs and graph
-assert.git-commit.copy-values	TestCopyValues	copy_values_test.go:14	F	b42ba08dc3f3	commit.detail returns full sha, subject, body and trailers rebuilding %B; NFC/NFD paths stay distinct
+assert.git-ref.parallel-ops	TestParallelOpsOneRepo	concurrency_test.go:17	F	7136c700ce94	Branch creates on one stream and fetches on another during pushes agree on refs and graph
+assert.git-commit.copy-values	TestCopyValues	copy_values_test.go:14	F	0b6f94c76b7b	commit.detail returns full sha, subject, body and trailers rebuilding %B; NFC/NFD paths stay distinct
 wait.credential.prompt-entry	credentialEntry	credential_routes_test.go:21	F	2ab12089f278	Polls the prompts service until a git-credential popup exists and returns it
 wait.credential.prompt-gone	noCredentialEntry	credential_routes_test.go:40	F	a63c32eb639a	Polls the prompts service until no git-credential popup remains
 build.fixture.credential-remote	credentialRemote	credential_routes_test.go:58	G	848d5dfb48d4	Clone a bare remote behind basic auth
@@ -52,80 +52,79 @@ fetch.ipc-call.ade-refresh-async	refreshOnce	credential_test.go:100	F	d1670d1e06
 assert.credential.http-remote-prompt	TestHTTPRemoteCredentialPrompt	credential_test.go:109	F	ff5746833f62	Board refresh asks user then masked password; wrong password fails once without a loop; dismiss ends the op
 parse.git-diff.name-status	gitNameStatus	detail_test.go:30	G	eb8da6d234e5	Parses git diff --name-status -M -z between two commits into kind, path and rename source
 parse.number.default-one	atoiOr1	detail_test.go:53	G	0fbe9fcce3bc	Parses an optional hunk count, returning 1 for an empty string
-assert.git-commit.detail-and-diff	TestCommitDetailAndDiff	detail_test.go:62	F	26c5075ca6cb	commit.detail, fileDiff, file.read and goToTarget match git for rename, binary, NFD, mode and merge
-match.string.raw-process-text	rawProcessText	errors_test.go:13	G	412ed01bbb7d	Reports whether text carries a Go exec error, a bare exit status or a git binary path
-assert.error.repo-deleted	TestRepoDeletedWhileOpen	errors_test.go:17	F	399b9c42dc99	Reads and ops on a deleted repo return classified errors without process text; reopen refused
-assert.remote.push-non-ff	TestPushRejectedNonFastForward	errors_test.go:48	F	116bd045c5d4	Push behind the remote is a classified rejection, leaves the remote, and repeats identically
+assert.git-commit.detail-and-diff	TestCommitDetailAndDiff	detail_test.go:62	F	05e1f92af6e5	commit.detail, fileDiff, file.read and goToTarget match git for rename, binary, NFD, mode and merge
+match.string.raw-process-text	rawProcessText	errors_test.go:14	G	412ed01bbb7d	Reports whether text carries a Go exec error, a bare exit status or a git binary path
+assert.error.repo-deleted	TestRepoDeletedWhileOpen	errors_test.go:18	F	77f208ef7cab	Reads and ops on a deleted repo return classified errors without process text; reopen refused
+assert.remote.push-non-ff	TestPushRejectedNonFastForward	errors_test.go:49	F	116bd045c5d4	Push behind the remote is a classified rejection, leaves the remote, and repeats identically
 decode.bytes.u32-little-endian	u32Column	fixture_test.go:59	G	489933fbbe7c	Decodes a byte column into little-endian uint32 values
 encode.bytes.hex-column	hexColumn	fixture_test.go:67	G	315b1c94803f	Splits a byte column into fixed-width chunks and hex-encodes each
 decode.bytes.packed-commit-chunk	packedChunkToFixture	fixture_test.go:78	F	2029047dcb90	Decodes a FlatBuffers graph frame's packed commit chunk into the JSON fixture shape
 assert.snapshot.graph-chunk-frame	TestFixtures_CaptureGraphChunkFrame	fixture_test.go:130	F	ab88db3184dd	First graph chunk frame matches the golden blob the TS decoder reads; write mode recaptures it
 parse.bytes.blob-frame	splitBlobFrame	fixture_test.go:191	G	4dc6d5737389	Splits a 0x00-tagged frame into its big-endian length-prefixed JSON header and trailing blob
-assert.stream-chunk.graph-plane	TestGitGraphPlane	graph_plane_test.go:15	F	453845575f3e	Graph rows ride the data plane with credit, resume, cancel and redial; bound graph calls share the walk
+assert.stream-chunk.graph-plane	TestGitGraphPlane	graph_plane_test.go:15	F	c3786c94023f	Graph rows ride the data plane with credit, resume, cancel and redial; bound graph calls share the walk
 assert.git-commit.graph-first-page	TestGraphFirstPage	graph_test.go:14	F	b694fb304f6b	First graph page and full paging match git rev-list order, parents and ref decorations
-paginate.git-commit.graph-to-end	TestGraphPagesToEnd	graph_test.go:94	F	d33cb52eb5a3	Show-more paging to the end yields git's order with no gaps or duplicates; status exhausted
-assert.git-commit.graph-refresh-pages	TestGraphRefreshAfterExternalCommit	graph_test.go:139	F	f571c4cbe780	Refresh after Show more and an external commit puts it on top and keeps every loaded row
+paginate.git-commit.graph-to-end	TestGraphPagesToEnd	graph_test.go:94	F	d1bb063cd8b5	Show-more paging to the end yields git's order with no gaps or duplicates; status exhausted
+assert.git-commit.graph-refresh-pages	TestGraphRefreshAfterExternalCommit	graph_test.go:139	F	ab99193e8f6f	Refresh after Show more and an external commit puts it on top and keeps every loaded row
 assert.git-commit.graph-fork-order	TestGraphForkInterleaveDateOrder	graph_test.go:193	F	debd0238136c	Sibling branches from one fork interleave in git date order, each listing the fork as parent
 format.git-commit.first-sha	firstSha	graph_test.go:242	G	b3ca072b0153	Returns the first graph row's sha for messages, or <none> when empty
 decode.stream-chunk.graph-meta	chunkMetas	graphstream_test.go:10	G	56d811eecbdf	Decodes each graph stream chunk and returns its metadata in order
 assert.cache.graph-resume	TestGraphStreamResumesFromCache	graphstream_test.go:20	F	3ab4242a519c	Reopened graph stream resuming at row 500 replays one cached chunk, never row 0
-assert.cache.ranged-graph-resume	TestRangedGraphStreamResumesFromCache	graphstream_test.go:37	F	9aa93a1b580c	Ranged review walk resumes through its own row cache from the held row
-assert.stream-chunk.graph-walk-private	TestGraphWalksArePrivatePerConnection	graphstream_test.go:65	F	fd028a7076ff	One connection's graph load, refresh and status never touch another connection's walk
-paginate.git-commit.stored-page-size	TestGraphLoadMoreHonorsStoredPageSize	graphstream_test.go:96	F	2df37fcdf3a5	graph.loadMore without pageSize loads the repo's stored page size
+assert.cache.ranged-graph-resume	TestRangedGraphStreamResumesFromCache	graphstream_test.go:37	F	941ca1c381c3	Ranged review walk resumes through its own row cache from the held row
+assert.stream-chunk.graph-walk-private	TestGraphWalksArePrivatePerConnection	graphstream_test.go:65	F	ab5af469a1ce	One connection's graph load, refresh and status never touch another connection's walk
+paginate.git-commit.stored-page-size	TestGraphLoadMoreHonorsStoredPageSize	graphstream_test.go:96	F	4406233508b5	graph.loadMore without pageSize loads the repo's stored page size
 build.test-harness.git-rig	newRig	helpers_test.go:26	G	41834495e7dc	Boots a harness app with options and opens one Git stream, bundled with the test
-fetch.ipc-call.git-stream-request	call	helpers_test.go:33	G	603cf3880bbc	Generic request on a Git stream decoding the result into T
-open.directory.rig-repo	open	helpers_test.go:40	F	ec65c217af93	Opens a repo directory on the rig's stream and returns its summary
-open.directory.repo-on-stream	openOn	helpers_test.go:45	F	cc800a3b8bb3	Calls repo.open on a stream and fails unless the result is ok with a repo summary
-patch.setting.repo-settings	setSettings	helpers_test.go:56	F	fc0b3e1a2d63	Applies a repo settings patch on the rig's stream and returns the snapshot
-paginate.git-commit.graph-all	graphAll	helpers_test.go:62	F	b193db89ffc6	Pages the graph like the UI: drain stream, loadMore until exhausted; returns every row in order
-convert.list.graph-row-shas	shas	helpers_test.go:94	G	cbee258fe94f	Returns the sha of each graph row in order
-parse.line.split-newline	lines	helpers_test.go:102	G	5e1af16a8cf8	Splits text on newlines, returning nil for empty text
-assert.error.wire-error	wireErr	helpers_test.go:111	G	7cbcdf4d7496	Sends a stream request expecting failure and returns it as a wire error
-fetch.ipc-call.op-run	op	helpers_test.go:124	F	4cd194141dca	Runs a git op request through op.run on the rig's stream and returns the result
-fetch.ipc-call.op-run-must	mustOp	helpers_test.go:129	F	04cf53f68adc	Runs a git op through op.run and fails the test unless it reports OK
-load.record.status-summary	status	helpers_test.go:138	F	20e0c312eb48	Reads status.get for a repo on the rig's stream
-wait.event-bus.repo-changed	external	helpers_test.go:144	F	d3ab32a7ab49	Runs an outside change and waits until the watcher announces another repo.changed event
-fetch.ipc-call.remote-run	remote	helpers_test.go:150	F	cad4e29ca9e8	Runs a remote op through remote.run on the rig's stream
-list.git-ref.refs-list	refs	helpers_test.go:155	F	09a2fe37546a	Reads refs.list for a repo on the rig's stream
-spawn.process.git-real-dates	gitNow	helpers_test.go:162	G	8a3941365584	Runs git in a directory with a fixed identity and real commit dates
-build.record.ops-recent-args	bridgeOpsArgs	helpers_test.go:174	F	1562dad1011c	Builds recent op log args with the limit
-measure.event-bus.refs-changed	refsChangedCount	helpers_test.go:176	F	b9e0d75d8615	Counts repo.changed events of kind refsChanged a stream has received
-wait.event-bus.refs-changed	externalOn	helpers_test.go:190	F	f6f96f525382	Runs an outside change and waits until every stream heard one more refsChanged
+open.directory.rig-repo	open	helpers_test.go:32	F	ec65c217af93	Opens a repo directory on the rig's stream and returns its summary
+open.directory.repo-on-stream	openOn	helpers_test.go:37	F	eb384c7f27eb	Calls repo.open on a stream and fails unless the result is ok with a repo summary
+patch.setting.repo-settings	setSettings	helpers_test.go:48	F	bc7f211311be	Applies a repo settings patch on the rig's stream and returns the snapshot
+paginate.git-commit.graph-all	graphAll	helpers_test.go:54	F	43fa251f7e62	Pages the graph like the UI: drain stream, loadMore until exhausted; returns every row in order
+convert.list.graph-row-shas	shas	helpers_test.go:86	G	cbee258fe94f	Returns the sha of each graph row in order
+parse.line.split-newline	lines	helpers_test.go:94	G	5e1af16a8cf8	Splits text on newlines, returning nil for empty text
+assert.error.wire-error	wireErr	helpers_test.go:103	G	7cbcdf4d7496	Sends a stream request expecting failure and returns it as a wire error
+fetch.ipc-call.op-run	op	helpers_test.go:116	F	b2ad559d81db	Runs a git op request through op.run on the rig's stream and returns the result
+fetch.ipc-call.op-run-must	mustOp	helpers_test.go:121	F	04cf53f68adc	Runs a git op through op.run and fails the test unless it reports OK
+load.record.status-summary	status	helpers_test.go:130	F	36c1d08bc4b7	Reads status.get for a repo on the rig's stream
+wait.event-bus.repo-changed	external	helpers_test.go:136	F	d3ab32a7ab49	Runs an outside change and waits until the watcher announces another repo.changed event
+fetch.ipc-call.remote-run	remote	helpers_test.go:142	F	4886b559b67d	Runs a remote op through remote.run on the rig's stream
+list.git-ref.refs-list	refs	helpers_test.go:147	F	af31390360d4	Reads refs.list for a repo on the rig's stream
+spawn.process.git-real-dates	gitNow	helpers_test.go:154	G	8a3941365584	Runs git in a directory with a fixed identity and real commit dates
+build.record.ops-recent-args	bridgeOpsArgs	helpers_test.go:166	F	1562dad1011c	Builds recent op log args with the limit
+measure.event-bus.refs-changed	refsChangedCount	helpers_test.go:168	F	b9e0d75d8615	Counts repo.changed events of kind refsChanged a stream has received
+wait.event-bus.refs-changed	externalOn	helpers_test.go:182	F	f6f96f525382	Runs an outside change and waits until every stream heard one more refsChanged
 build.test-harness.test-main	TestMain	main_test.go:10	F	ed7fe1b23c60	Runs the package through the flow harness main
-invalidate.cache.commit-detail-refs	TestDetailCacheDropsForEveryWindowOnRefsChanged	matrix_test.go:22	F	2019714e23ec	refsChanged drops the cached commit detail on every window, so a new tag decoration shows
-assert.git-commit.merge-parent-selector	TestCommitDetailMergeParentSelector	matrix_test.go:48	F	6c69d0edba21	parentIndex 0 and 1 list different merge files; out-of-range index E_BAD_REQUEST
+invalidate.cache.commit-detail-refs	TestDetailCacheDropsForEveryWindowOnRefsChanged	matrix_test.go:22	F	9919bc2a3975	refsChanged drops the cached commit detail on every window, so a new tag decoration shows
+assert.git-commit.merge-parent-selector	TestCommitDetailMergeParentSelector	matrix_test.go:48	F	1b6fb4718c62	parentIndex 0 and 1 list different merge files; out-of-range index E_BAD_REQUEST
 assert.error.unserved-op-kind	TestUnservedOpKindIsRefused	matrix_test.go:78	F	4b3c4d25ce13	op.run with an unserved kind returns E_UNKNOWN_METHOD naming it
-assert.stream-chunk.stalled-own-connection	TestStalledStreamBlocksOnlyItsOwnConnection	matrix_test.go:90	F	ed1d77426a2d	Zero-credit stream blocks its own loadMore only; another connection streams; cancel releases
+assert.stream-chunk.stalled-own-connection	TestStalledStreamBlocksOnlyItsOwnConnection	matrix_test.go:90	F	2d2c81b1b379	Zero-credit stream blocks its own loadMore only; another connection streams; cancel releases
 mock.remote.slow-upload-pack	slowFetch	matrix_test.go:127	G	06bcc4f66468	Installs an upload-pack wrapper that touches a marker then sleeps secs before serving fetches
 match.file.exists	fileExists	matrix_test.go:139	G	344772196266	Returns a predicate reporting whether a path exists, for polling
 fetch.ipc-call.remote-fetch-async	asyncFetch	matrix_test.go:145	F	7c524f03bb69	Runs a fetch from origin through remote.run in a goroutine; result on a one-slot channel
-lock.remote.single-remote-run	TestSimultaneousRemoteRunsAdmitExactlyOne	matrix_test.go:155	F	4400dc66ad8b	Four concurrent fetches admit one; others get OperationInProgress; cancel from another window ends it
-lock.remote.write-during-fetch	TestLocalWriteAndRemoteOpAreNotMutuallyExclusive	matrix_test.go:211	F	028fc858d18e	Checkout runs during a fetch while a second fetch is refused in progress
-assert.event-bus.repos-isolated	TestTwoRepositoriesShareNothing	matrix_test.go:243	F	ec4ba3f046cd	Two repos get distinct ids; events, ops, cancel and commit lookups never cross
+lock.remote.single-remote-run	TestSimultaneousRemoteRunsAdmitExactlyOne	matrix_test.go:155	F	37ae5a52b358	Four concurrent fetches admit one; others get OperationInProgress; cancel from another window ends it
+lock.remote.write-during-fetch	TestLocalWriteAndRemoteOpAreNotMutuallyExclusive	matrix_test.go:211	F	647bb5ab5f87	Checkout runs during a fetch while a second fetch is refused in progress
+assert.event-bus.repos-isolated	TestTwoRepositoriesShareNothing	matrix_test.go:243	F	48f70b76c2bd	Two repos get distinct ids; events, ops, cancel and commit lookups never cross
 wait.worker.goroutines-settled	goroutinesSettled	matrix_test.go:273	G	432502324423	Polls with GC until the goroutine count falls within 5 of a baseline or 5 s pass
 measure.process.git-under-dir	gitProcessesUnder	matrix_test.go:287	G	91d2dbb9ea05	Counts /proc processes named git whose cwd is the directory or below it
 assert.worker.connection-cycle-leaks	TestConnectionCyclesLeakNothing	matrix_test.go:314	F	45043e28927a	20 open/stream/close cycles leak no goroutines and leave no git processes
 build.fixture.checkout-gate-hook	blockCheckouts	matrix_test.go:346	G	6d90b7adad54	Installs a post-checkout hook that marks start and blocks until a release file exists
-assert.git-ref.write-survives-cancel	TestWriteSurvivesCancelAndDisconnect	matrix_test.go:361	F	ab9b98396551	A held checkout still lands after client cancel, disconnect or window close
+assert.git-ref.write-survives-cancel	TestWriteSurvivesCancelAndDisconnect	matrix_test.go:361	F	2f9b887ec064	A held checkout still lands after client cancel, disconnect or window close
 lock.remote.slot-outlives-disconnect	TestDisconnectDuringRemoteOpKeepsTheSlotUntilItEnds	matrix_test.go:397	F	b19479344bbf	Disconnecting mid-fetch keeps the remote slot busy until the fetch ends; no git process left
 lock.remote.prompt-disconnect-frees	TestDisconnectDuringCredentialPromptFreesTheSlot	matrix_test.go:426	F	ad1b19083a35	Disconnecting during a credential prompt frees the slot; the other connection prompts and fails auth
 list.git-commit.search-hit-shas	hitShas	misc_test.go:23	F	f747bc554cd7	Collects search hit SHAs from a search.run result, sorted
 sort.line.split-sorted	sortedLines	misc_test.go:32	G	3733e590db20	Splits text into lines and returns them sorted
-search.git-commit.history-oracle	TestSearchHistory	misc_test.go:39	F	6d86fb773f82	search.run message, author, sha-prefix and regex hits match git log on a 2500-commit history
-assert.setting.graph-page-size	TestRepoSettingsAffectStream	misc_test.go:109	F	45edcbf66a34	graphPageSize setting sizes the first stream page; restricted or out-of-range patches refused
-persist.setting.repo-settings-file	TestRepoSettingsLiveInFile	misc_test.go:152	F	fdab244b2848	Repo settings write a YAML file keeping comments; external edits apply; broken file blocks writes
-assert.git-diff.review-session	TestReviewSession	misc_test.go:204	F	660c8c019703	Review base, files, mark and comments match git and survive reopening the connection
-classify.git-diff.review-copy-added	TestReviewFilesCopyIsAdded	misc_test.go:282	F	e525360d230a	review.files lists a copy as added and a rename as renamed with its original path
-assert.git-diff.review-mark-concurrent	TestReviewMarkManyChunksAndConcurrentMark	misc_test.go:315	F	92ee2d5f683b	600-path markMany and a concurrent ranged mark both finish with consistent review states
-assert.remote.no-remote-preflight	TestNoRemoteAndPr	misc_test.go:373	F	6018db6fa972	Without a remote, preflights return data, fetch classifies an error and PR lookups stay empty
-assert.connection.two-windows-share	TestTwoConnectionsShareRepo	misc_test.go:415	F	8892640ad05b	Two connections share a repo id, both hear changes, and one stays streaming after the other closes
-resolve.path.default-git-path	TestOpenDefaultGitPath	open_test.go:15	F	f191065b957f	Empty gitPath resolves to an absolute git; repo.open returns id, root and branch head
-resolve.directory.repo-open-shapes	TestOpenShapes	open_test.go:41	F	92a2949bee57	repo.open root and common dir match git for plain, subdir, linked, bare and NFD repos
+search.git-commit.history-oracle	TestSearchHistory	misc_test.go:39	F	b6d890b4d0b2	search.run message, author, sha-prefix and regex hits match git log on a 2500-commit history
+assert.setting.graph-page-size	TestRepoSettingsAffectStream	misc_test.go:109	F	6b5e6be883ed	graphPageSize setting sizes the first stream page; restricted or out-of-range patches refused
+persist.setting.repo-settings-file	TestRepoSettingsLiveInFile	misc_test.go:152	F	a89ff43d7e12	Repo settings write a YAML file keeping comments; external edits apply; broken file blocks writes
+assert.git-diff.review-session	TestReviewSession	misc_test.go:204	F	d1a515ba57e3	Review base, files, mark and comments match git and survive reopening the connection
+classify.git-diff.review-copy-added	TestReviewFilesCopyIsAdded	misc_test.go:282	F	61a13856ce3c	review.files lists a copy as added and a rename as renamed with its original path
+assert.git-diff.review-mark-concurrent	TestReviewMarkManyChunksAndConcurrentMark	misc_test.go:315	F	60a66021e52e	600-path markMany and a concurrent ranged mark both finish with consistent review states
+assert.remote.no-remote-preflight	TestNoRemoteAndPr	misc_test.go:373	F	6a9b67f526df	Without a remote, preflights return data, fetch classifies an error and PR lookups stay empty
+assert.connection.two-windows-share	TestTwoConnectionsShareRepo	misc_test.go:415	F	cff08c35fcaf	Two connections share a repo id, both hear changes, and one stays streaming after the other closes
+resolve.path.default-git-path	TestOpenDefaultGitPath	open_test.go:15	F	cab777c6fa60	Empty gitPath resolves to an absolute git; repo.open returns id, root and branch head
+resolve.directory.repo-open-shapes	TestOpenShapes	open_test.go:41	F	dcfd1f896b81	repo.open root and common dir match git for plain, subdir, linked, bare and NFD repos
 search.list.string-contains	contains	ops_local_test.go:18	G	b784e710e1b6	Reports whether a string slice holds a value
-assert.git-ref.checkout-autostash	TestCheckoutDirtyAutostash	ops_local_test.go:27	F	54c7c0670bbc	Dirty checkout preflight offers autoStash; autostash checkout stashes the edit and logs an ok op
-assert.git-commit.stash-flows	TestStashFlows	ops_local_test.go:86	F	a2f67ee03fb5	Stash push, list, show, conflicting pop keeps stash, and stash branch restores untracked file
+assert.git-ref.checkout-autostash	TestCheckoutDirtyAutostash	ops_local_test.go:27	F	97a7cd4749d7	Dirty checkout preflight offers autoStash; autostash checkout stashes the edit and logs an ok op
+assert.git-commit.stash-flows	TestStashFlows	ops_local_test.go:86	F	ff46d611f38e	Stash push, list, show, conflicting pop keeps stash, and stash branch restores untracked file
 build.pointer.generic	ptr	ops_local_test.go:144	G	6cffd4c6d5e6	Returns a pointer to a copy of its argument
-assert.directory.worktree-add-remove	TestWorktreeAddRemove	ops_local_test.go:146	F	59b158987e32	Worktree add lists it; duplicate add blocked; dirty remove refused; clean remove deletes it
+assert.directory.worktree-add-remove	TestWorktreeAddRemove	ops_local_test.go:146	F	2aef8af8ab3c	Worktree add lists it; duplicate add blocked; dirty remove refused; clean remove deletes it
 assert.git-commit.status-cherry-pick	TestStatusInProgressCherryPick	ops_local_test.go:207	F	d710a04b3f86	status.get reports an in-progress cherry-pick after a conflicting pick
 guard.test-harness.perf-opt-in	skipUnlessPerf	perf_test.go:22	F	32ce6984a5cf	Skips unless KIRA_GIT_PERF=1 and not in short mode
 measure.stream-chunk.graph-stream-timing	streamOnce	perf_test.go:38	F	98f2ea6424f7	Drains one graph.stream recording first-chunk latency, total time, chunk count and blob sizes
@@ -135,29 +134,29 @@ measure.stream-chunk.concurrent-graph-streams	concurrently	perf_test.go:79	F	c6d
 measure.stream-chunk.graph-stream-perf	TestGraphStreamPerf	perf_test.go:95	F	7434438359eb	Opt-in probe logs graph stream timing and chunk sizes on a 20000-commit history
 measure.stream-chunk.g8-perf-baseline	TestG8PerfBaseline	perf_test.go:110	F	43632c3d7203	Opt-in probes log multi-connection streams, detail latency, large patch, fanout and inotify counts
 measure.process.inotify-watches	inotifyWatchCount	perf_test.go:259	G	4e665bdeaf5f	Counts this process's inotify watches by reading /proc/self/fd links and fdinfo wd lines
-assert.git-ref.checkout-preflight-stale	TestCheckoutPreflightGoesStale	preflight_test.go:17	F	f89053c8554f	Stale switch preflight: clean tree makes no empty stash; outside merge refuses with OperationInProgress
+assert.git-ref.checkout-preflight-stale	TestCheckoutPreflightGoesStale	preflight_test.go:17	F	29c4a3bbe5cc	Stale switch preflight: clean tree makes no empty stash; outside merge refuses with OperationInProgress
 assert.git-ref.checkout-targets	TestCheckoutTargets	preflight_test.go:88	F	86b5b87f8238	Tag or sha detaches, remote branch tracks, diverged local not reset, option-shaped target refused
-build.fixture.git-remote-feat	featPair	remote_guard_test.go:14	G	481344ad112a	Builds a remote pair with feat pushed and tracked from x and checked out from origin in y
-assert.error.remote-op-kind	remoteFailure	remote_guard_test.go:25	F	d57f28bd1f96	Fails unless a remote.run result failed with the given error kind; returns that error
-assert.remote.force-push-lease	TestForcePushLeaseGuards	remote_guard_test.go:33	F	bd632243a808	Force push refused as LeaseViolation or RemoteRefUpdated when never fetched, unintegrated or stale tip
-assert.remote.push-refusals	TestPushRefusals	remote_guard_test.go:66	F	7507acd1eee8	Pre-receive hook rejection carries its message; protected branch force push with wrong token refused
-assert.remote.pull-branch-changed	TestPullRefusedWhenAnotherBranchIsCheckedOut	remote_guard_test.go:99	F	68b5984bb885	Pull for main while other is checked out fails BranchChanged and leaves HEAD alone
-resolve.setting.pull-strategy-stored	TestPullPreflightHonorsStoredStrategy	remote_guard_test.go:119	F	f9e1cbc6e192	Pull preflight takes rebase from the stored setting over git config pull.rebase merges
-assert.temp-dir.stale-askpass-ignored	TestFetchIgnoresStaleAskpassDirectory	remote_guard_test.go:133	F	b2c4d87f5174	Fetch succeeds with a stale kira-askpass directory in TMPDIR
+build.fixture.git-remote-feat	featPair	remote_guard_test.go:15	G	481344ad112a	Builds a remote pair with feat pushed and tracked from x and checked out from origin in y
+assert.error.remote-op-kind	remoteFailure	remote_guard_test.go:26	F	d57f28bd1f96	Fails unless a remote.run result failed with the given error kind; returns that error
+assert.remote.force-push-lease	TestForcePushLeaseGuards	remote_guard_test.go:34	F	bd632243a808	Force push refused as LeaseViolation or RemoteRefUpdated when never fetched, unintegrated or stale tip
+assert.remote.push-refusals	TestPushRefusals	remote_guard_test.go:67	F	7507acd1eee8	Pre-receive hook rejection carries its message; protected branch force push with wrong token refused
+assert.remote.pull-branch-changed	TestPullRefusedWhenAnotherBranchIsCheckedOut	remote_guard_test.go:100	F	68b5984bb885	Pull for main while other is checked out fails BranchChanged and leaves HEAD alone
+resolve.setting.pull-strategy-stored	TestPullPreflightHonorsStoredStrategy	remote_guard_test.go:120	F	306ad60b3961	Pull preflight takes rebase from the stored setting over git config pull.rebase merges
+assert.temp-dir.stale-askpass-ignored	TestFetchIgnoresStaleAskpassDirectory	remote_guard_test.go:134	F	b2c4d87f5174	Fetch succeeds with a stale kira-askpass directory in TMPDIR
 build.fixture.git-remote-pair	newRemotePair	remote_test.go:23	G	6ef8129630e7	Seeds a repo, pushes it to a bare remote and clones it twice as x and y
 read.git-ref.branch-ahead-behind	trackOf	remote_test.go:36	F	6e1f1ba3dfd5	Reads ahead and behind counts of a branch from a refs.list result
-assert.remote.fetch-pull-push	TestRemoteFetchPullPush	remote_test.go:54	F	64648102cfa9	Fetch, ff pull, push, protected force push, upstream push, remote delete; diverged merge/rebase pulls
+assert.remote.fetch-pull-push	TestRemoteFetchPullPush	remote_test.go:54	F	b4503132b226	Fetch, ff pull, push, protected force push, upstream push, remote delete; diverged merge/rebase pulls
 assert.remote.force-lease-seen	TestForcePushLeaseTipSeen	remote_test.go:190	F	453598277647	Lease is the tip the user saw; fetched-not-integrated refused until plain force; release/* needs token
-assert.remote.push-upstream-renamed	TestPushUpstreamWithOtherName	remote_test.go:258	F	4af440d5000d	Branch tracking a different remote name pushes there, never a same-name branch; protected gate applies
+assert.remote.push-upstream-renamed	TestPushUpstreamWithOtherName	remote_test.go:258	F	b9a3198d7d3b	Branch tracking a different remote name pushes there, never a same-name branch; protected gate applies
 assert.remote.pull-strategies-dirty	TestPullStrategiesDirtyTree	remote_test.go:296	F	554d662c6525	ff-only refuses, merge keeps dirty file, rebase reports DirtyWorktree; conflict abort restores HEAD
 assert.credential.delete-branch-cancel	TestDeleteRemoteBranchCredentialCancel	remote_test.go:382	F	5a90b12db2c6	Cancelling the credential prompt leaves refs; right password deletes the remote branch
-measure.git-diff.review-perf	TestReviewPerf	review_perf_test.go:19	F	01c42c12a46d	Opt-in probe logs review base, files, marks, comments and file-open timings on a PR-sized branch
+measure.git-diff.review-perf	TestReviewPerf	review_perf_test.go:20	F	7bec15171393	Opt-in probe logs review base, files, marks, comments and file-open timings on a PR-sized branch
 assert.directory.worktree-remove-inline	TestWorktreeRemoveInline	worktree_remove_test.go:14	F	d7253fd445b2	Clean worktree removes; dirty needs token and keeps files until confirmed; locked refused naming reason
-parse.record.git-status-v2	parsePorcelainV2	worktree_state_test.go:23	G	6e29760a32b2	Parses NUL-separated git status porcelain v2 into staged, unstaged, untracked, unmerged counts and sorted paths
-classify.record.git-status-xy	countXY	worktree_state_test.go:54	G	a18c723cd649	Counts a porcelain XY code toward staged and unstaged when each column is not a dot
-assert.git-diff.working-tree-states	TestWorkingTreeStates	worktree_state_test.go:64	F	44cebc3f5a6f	status.get counts and dirty paths and working.detail kinds match git status for every dirty state
-fetch.ipc-call.worktree-list	worktrees	worktree_state_test.go:133	F	ef786bd0eeb2	Returns worktree.list entries for a repo
-fetch.ipc-call.worktree-remove-preflight	wtRemovePreflight	worktree_state_test.go:138	F	c3eebed06cdf	Returns preflight.worktreeRemove for a repo and path
-list.enum.worktree-blocker-kinds	blockerKinds	worktree_state_test.go:143	F	bfbfb1c8babc	Collects worktree remove blocker kinds, never nil
-guard.directory.worktree-remove-blockers	TestWorktreeRemoveBlockersAndRecheck	worktree_state_test.go:153	F	2af088da2488	Main, current, open-elsewhere and locked worktrees refuse removal; dirtied-after-preflight needs fresh token
-assert.directory.worktree-add-modes	TestWorktreeAddModesBlockersAndPrunable	worktree_state_test.go:234	F	7c39435b6b70	Worktree add in every mode; blockers refuse creating nothing; outside-deleted dir lists prunable
+parse.record.git-status-v2	parsePorcelainV2	worktree_state_test.go:24	G	6e29760a32b2	Parses NUL-separated git status porcelain v2 into staged, unstaged, untracked, unmerged counts and sorted paths
+classify.record.git-status-xy	countXY	worktree_state_test.go:55	G	a18c723cd649	Counts a porcelain XY code toward staged and unstaged when each column is not a dot
+assert.git-diff.working-tree-states	TestWorkingTreeStates	worktree_state_test.go:65	F	a42309003e44	status.get counts and dirty paths and working.detail kinds match git status for every dirty state
+fetch.ipc-call.worktree-list	worktrees	worktree_state_test.go:134	F	47968ddc0a5f	Returns worktree.list entries for a repo
+fetch.ipc-call.worktree-remove-preflight	wtRemovePreflight	worktree_state_test.go:139	F	de949192ed80	Returns preflight.worktreeRemove for a repo and path
+list.enum.worktree-blocker-kinds	blockerKinds	worktree_state_test.go:144	F	bfbfb1c8babc	Collects worktree remove blocker kinds, never nil
+guard.directory.worktree-remove-blockers	TestWorktreeRemoveBlockersAndRecheck	worktree_state_test.go:154	F	2af088da2488	Main, current, open-elsewhere and locked worktrees refuse removal; dirtied-after-preflight needs fresh token
+assert.directory.worktree-add-modes	TestWorktreeAddModesBlockersAndPrunable	worktree_state_test.go:235	F	bdf0d60cc31a	Worktree add in every mode; blockers refuse creating nothing; outside-deleted dir lists prunable

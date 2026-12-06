@@ -183,7 +183,7 @@ func TestGitWindowCloseAndReopen(t *testing.T) {
 	if id2 != id {
 		t.Fatalf("repo id changed across the reopen: %s vs %s", id2, id)
 	}
-	st := call[gitpreflight.StatusSummary](t, second, "status.get", gitrpc.StatusGetParams{RepoID: id2})
+	st := flowharness.GitCall[gitpreflight.StatusSummary](t, second, "status.get", gitrpc.StatusGetParams{RepoID: id2})
 	if !st.IsClean {
 		t.Fatalf("status after the reopen = %+v, want a served clean tree", st)
 	}

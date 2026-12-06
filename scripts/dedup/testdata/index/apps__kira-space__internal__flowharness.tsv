@@ -16,7 +16,7 @@
 #f servers.go 82549cb725df
 #f shared.go ee3bc626cecc
 #f shellfakes.go 84954e409e3c
-#f stream.go e3aea0d281c4
+#f stream.go 7fea5e2d6b3f
 -	seeder	apiseed.go:15	s	8987c2921e1b	seeder() apifilestest.Seeder
 write.file.api-config	WriteAPIFile	apiseed.go:18	F	02041c146ed2	Writes bytes into the api config folder through the seeder, which reloads it like an external edit
 delete.file.api-config	RemoveAPIFile	apiseed.go:24	F	1965c08c085d	Removes one file from the api config folder and resyncs the folder watcher
@@ -274,5 +274,5 @@ encode.json.params-or-empty	rawParams	stream.go:315	G	fe24722f62d8	Marshals para
 resolve.ipc-call.bound-or-fail	mustBound	stream.go:329	F	30809e4c2ea3	Looks up the bound git call for a method, failing the test when unknown
 write.ipc-call.git-request	Request	stream.go:340	F	03b5fcecf25b	Sends one git service request and decodes into out; refusals return a wire error
 write.ipc-call.git-request-must	MustRequest	stream.go:345	F	8aa65028afc8	Sends a git request, failing the test on any error
-convert.error-code.wire-error	ErrorCode	stream.go:352	G	6b5ad5a2956f	Extracts the code of a wrapped wire error, empty otherwise
-stream.stream-chunk.graph-open	Stream	stream.go:367	F	6e84fe240edf	Opens a graph.stream on the data plane with credit and returns the call handle
+fetch.ipc-call.git-stream-request	GitCall	stream.go:353	G	15b1beec7993	Send one git stream request, decode the result
+convert.error-code.wire-error	ErrorCode	stream.go:360	G	6b5ad5a2956f	Extracts the code of a wrapped wire error, empty otherwise

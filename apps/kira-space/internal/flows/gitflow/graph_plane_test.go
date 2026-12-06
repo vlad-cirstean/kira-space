@@ -27,7 +27,7 @@ func TestGitGraphPlane(t *testing.T) {
 
 	// Bound graph methods and the plane share one walk.
 	page := 600
-	call[gitrpc.RepoSettingsSnapshot](t, gs, "repoSettings.set", gitrpc.RepoSettingsSetParams{RepoID: id, Patch: gitrpc.RepoSettingsPatchWire{GraphPageSize: &page}})
+	flowharness.GitCall[gitrpc.RepoSettingsSnapshot](t, gs, "repoSettings.set", gitrpc.RepoSettingsSetParams{RepoID: id, Patch: gitrpc.RepoSettingsPatchWire{GraphPageSize: &page}})
 	if got := len(gs.Stream("graph.stream", m{"repoId": id}, 10).Drain()); got != 2 {
 		t.Fatalf("first page = %d chunks, want 2", got)
 	}

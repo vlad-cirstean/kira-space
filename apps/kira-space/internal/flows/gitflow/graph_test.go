@@ -127,7 +127,7 @@ func TestGraphPagesToEnd(t *testing.T) {
 					t.Fatalf("row %d = %s, want %s", i, rows[i].Sha, want[i])
 				}
 			}
-			st := call[gitrpc.GraphStatusResult](t, r.gs, "graph.status", gitrpc.GraphStatusParams{RepoID: id})
+			st := flowharness.GitCall[gitrpc.GraphStatusResult](t, r.gs, "graph.status", gitrpc.GraphStatusParams{RepoID: id})
 			if !st.Exhausted || st.Remaining != 0 || st.Loaded != len(want) {
 				t.Fatalf("graph.status = %+v, want exhausted with %d loaded", st, len(want))
 			}
@@ -148,9 +148,9 @@ func TestGraphRefreshAfterExternalCommit(t *testing.T) {
 		t.Fatalf("first page = %d rows, want %d", len(held), page)
 	}
 	for i := 0; i < 2; i++ {
-		call[gitrpc.GraphLoadMoreResult](t, r.gs, "graph.loadMore", gitrpc.GraphLoadMoreParams{RepoID: id})
+		flowharness.GitCall[gitrpc.GraphLoadMoreResult](t, r.gs, "graph.loadMore", gitrpc.GraphLoadMoreParams{RepoID: id})
 	}
-	st := call[gitrpc.GraphStatusResult](t, r.gs, "graph.status", gitrpc.GraphStatusParams{RepoID: id})
+	st := flowharness.GitCall[gitrpc.GraphStatusResult](t, r.gs, "graph.status", gitrpc.GraphStatusParams{RepoID: id})
 	if st.Loaded < 3*page {
 		t.Fatalf("loaded = %d after two Show more, want >= %d", st.Loaded, 3*page)
 	}
@@ -162,7 +162,7 @@ func TestGraphRefreshAfterExternalCommit(t *testing.T) {
 	}
 	testx.WaitUntil(t, wait, func() bool { return len(r.gs.Events("repo.changed")) > before })
 
-	res := call[gitrpc.GraphRefreshResult](t, r.gs, "graph.refresh", gitrpc.GraphRefreshParams{RepoID: id})
+	res := flowharness.GitCall[gitrpc.GraphRefreshResult](t, r.gs, "graph.refresh", gitrpc.GraphRefreshParams{RepoID: id})
 	if !res.Restarted {
 		t.Fatal("graph.refresh did not restart the walk")
 	}

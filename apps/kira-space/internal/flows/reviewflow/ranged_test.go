@@ -43,19 +43,19 @@ func reviewTopology(app *flowharness.App) (repo *flowharness.Repo, baseSha strin
 
 func resolveBase(t *testing.T, gs *flowharness.GitStream, id, branch string, base *string) gitreview.BaseResolution {
 	t.Helper()
-	return call[gitreview.BaseResolution](t, gs, "review.resolveBase", gitrpc.ReviewResolveBaseParams{RepoID: id, Branch: branch, Base: base})
+	return flowharness.GitCall[gitreview.BaseResolution](t, gs, "review.resolveBase", gitrpc.ReviewResolveBaseParams{RepoID: id, Branch: branch, Base: base})
 }
 
 func ptr[T any](v T) *T { return &v }
 
 func rangeStatus(t *testing.T, gs *flowharness.GitStream, id string, rng m) gitrpc.GraphStatusResult {
 	t.Helper()
-	return call[gitrpc.GraphStatusResult](t, gs, "graph.status", m{"repoId": id, "range": rng})
+	return flowharness.GitCall[gitrpc.GraphStatusResult](t, gs, "graph.status", m{"repoId": id, "range": rng})
 }
 
 func graphStatus(t *testing.T, gs *flowharness.GitStream, id string) gitrpc.GraphStatusResult {
 	t.Helper()
-	return call[gitrpc.GraphStatusResult](t, gs, "graph.status", m{"repoId": id})
+	return flowharness.GitCall[gitrpc.GraphStatusResult](t, gs, "graph.status", m{"repoId": id})
 }
 
 func rangedShas(t *testing.T, gs *flowharness.GitStream, id string, rng m) []string {
@@ -132,7 +132,7 @@ func TestResolveBaseUsesStoredCandidates(t *testing.T) {
 	if r := resolveBase(t, gs, id, "master", nil); r.Base == nil || *r.Base != "main" {
 		t.Fatalf("master with default candidates = %+v, want base main", r)
 	}
-	call[gitrpc.RepoSettingsSnapshot](t, gs, "repoSettings.set", gitrpc.RepoSettingsSetParams{
+	flowharness.GitCall[gitrpc.RepoSettingsSnapshot](t, gs, "repoSettings.set", gitrpc.RepoSettingsSetParams{
 		RepoID: id, Patch: gitrpc.RepoSettingsPatchWire{ReviewBaseCandidates: ptr([]string{"release"})},
 	})
 	if r := resolveBase(t, gs, id, "master", nil); r.Base == nil || *r.Base != "release" {
@@ -172,7 +172,7 @@ func TestRangedWalkLeavesTheGraphAlone(t *testing.T) {
 	topic := m{"base": base, "branch": "topic"}
 	resolveBase(t, gs, id, "topic", nil)
 	gs.Stream("graph.stream", m{"repoId": id, "range": topic}, 10).Drain()
-	call[gitrpc.GraphLoadMoreResult](t, gs, "graph.loadMore", m{"repoId": id, "range": topic})
+	flowharness.GitCall[gitrpc.GraphLoadMoreResult](t, gs, "graph.loadMore", m{"repoId": id, "range": topic})
 	gs.Stream("graph.stream", m{"repoId": id, "range": m{"base": base, "branch": "feature"}}, 10).Drain()
 
 	if after := graphStatus(t, gs, id); after != before {
@@ -197,16 +197,16 @@ func TestRangedLoadMoreAndStatus(t *testing.T) {
 		repo.Commit(fmt.Sprintf("topic work %d", i), nil)
 	}
 	id := openRepo(t, gs, repo.Dir)
-	call[gitrpc.RepoSettingsSnapshot](t, gs, "repoSettings.set", gitrpc.RepoSettingsSetParams{
+	flowharness.GitCall[gitrpc.RepoSettingsSnapshot](t, gs, "repoSettings.set", gitrpc.RepoSettingsSetParams{
 		RepoID: id, Patch: gitrpc.RepoSettingsPatchWire{GraphPageSize: ptr(100)},
 	})
 	rng := m{"base": base, "branch": "topic"}
 
-	call[gitrpc.GraphLoadMoreResult](t, gs, "graph.loadMore", m{"repoId": id, "range": rng})
+	flowharness.GitCall[gitrpc.GraphLoadMoreResult](t, gs, "graph.loadMore", m{"repoId": id, "range": rng})
 	if st := rangeStatus(t, gs, id, rng); st.Loaded != 100 || st.Exhausted {
 		t.Fatalf("after the first page = %+v, want 100 loaded, not exhausted", st)
 	}
-	call[gitrpc.GraphLoadMoreResult](t, gs, "graph.loadMore", m{"repoId": id, "range": rng, "pages": 2})
+	flowharness.GitCall[gitrpc.GraphLoadMoreResult](t, gs, "graph.loadMore", m{"repoId": id, "range": rng, "pages": 2})
 	if st := rangeStatus(t, gs, id, rng); st.Loaded != 150 || !st.Exhausted {
 		t.Fatalf("after the second call = %+v, want 150 loaded, exhausted", st)
 	}

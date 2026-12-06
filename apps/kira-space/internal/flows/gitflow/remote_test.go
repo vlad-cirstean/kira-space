@@ -68,7 +68,7 @@ func TestRemoteFetchPullPush(t *testing.T) {
 		t.Fatalf("main ahead/behind = %d/%d after fetch, want 0/1", ahead, behind)
 	}
 
-	pf := call[gitpreflight.PullPreflight](t, r.gs, "remote.pullPreflight", gitrpc.RemotePullPreflightParams{RepoID: id, Branch: "main"})
+	pf := flowharness.GitCall[gitpreflight.PullPreflight](t, r.gs, "remote.pullPreflight", gitrpc.RemotePullPreflightParams{RepoID: id, Branch: "main"})
 	r.app.Contract(t, "git-remote", "git:remote.pullPreflight#behind", pf)
 	if pf.Behind != 1 || pf.Ahead != 0 || pf.Strategy != gitpreflight.PullStrategy("ff-only") {
 		t.Fatalf("pull preflight = %+v, want behind 1 with ff-only", pf)
@@ -79,7 +79,7 @@ func TestRemoteFetchPullPush(t *testing.T) {
 	}
 
 	xTip := p.x.Commit("from x", map[string]string{"x.txt": "x\n"})
-	push := call[gitpreflight.PushPreflight](t, r.gs, "remote.pushPreflight", gitrpc.RemotePushPreflightParams{RepoID: id, Branch: "main", Remote: "origin"})
+	push := flowharness.GitCall[gitpreflight.PushPreflight](t, r.gs, "remote.pushPreflight", gitrpc.RemotePushPreflightParams{RepoID: id, Branch: "main", Remote: "origin"})
 	r.app.Contract(t, "git-remote", "git:remote.pushPreflight#ahead", push, flowharness.Mask("remoteTip", "localTip"))
 	if push.Ahead != 1 || push.Behind != 0 || !push.FastForward {
 		t.Fatalf("push preflight = %+v, want ahead 1, fast-forward", push)
@@ -94,7 +94,7 @@ func TestRemoteFetchPullPush(t *testing.T) {
 	// A rewritten pushed commit refuses plain push; force needs the typed token and a fresh lease.
 	r.external(func() { gitNow(t, p.x.Dir, "commit", "-q", "--amend", "-m", "from x, amended") })
 	amended := p.x.Git("rev-parse", "HEAD")
-	push = call[gitpreflight.PushPreflight](t, r.gs, "remote.pushPreflight", gitrpc.RemotePushPreflightParams{RepoID: id, Branch: "main", Remote: "origin"})
+	push = flowharness.GitCall[gitpreflight.PushPreflight](t, r.gs, "remote.pushPreflight", gitrpc.RemotePushPreflightParams{RepoID: id, Branch: "main", Remote: "origin"})
 	if push.FastForward || push.ProtectedBy == nil || push.RemoteTip == nil || *push.RemoteTip != xTip {
 		t.Fatalf("push preflight after amend = %+v, want not fast-forward, protected, remote tip %s", push, xTip)
 	}
@@ -264,7 +264,7 @@ func TestPushUpstreamWithOtherName(t *testing.T) {
 	p.x.Commit("fix work", map[string]string{"fix.txt": "fix\n"})
 	id := r.open(p.x.Dir).RepoID
 
-	pf := call[gitpreflight.PushPreflight](t, r.gs, "remote.pushPreflight", gitrpc.RemotePushPreflightParams{RepoID: id, Branch: "fix", Remote: "origin"})
+	pf := flowharness.GitCall[gitpreflight.PushPreflight](t, r.gs, "remote.pushPreflight", gitrpc.RemotePushPreflightParams{RepoID: id, Branch: "fix", Remote: "origin"})
 	if pf.WouldSetUpstream || pf.Ahead != 1 || pf.Behind != 0 || pf.ResolvedBranch != "release/123" {
 		t.Fatalf("push preflight = %+v, want ahead 1 against release/123, no upstream to set", pf)
 	}
@@ -279,7 +279,7 @@ func TestPushUpstreamWithOtherName(t *testing.T) {
 	}
 
 	r.external(func() { gitNow(t, p.x.Dir, "commit", "-q", "--amend", "-m", "fix work, amended") })
-	pf = call[gitpreflight.PushPreflight](t, r.gs, "remote.pushPreflight", gitrpc.RemotePushPreflightParams{RepoID: id, Branch: "fix", Remote: "origin"})
+	pf = flowharness.GitCall[gitpreflight.PushPreflight](t, r.gs, "remote.pushPreflight", gitrpc.RemotePushPreflightParams{RepoID: id, Branch: "fix", Remote: "origin"})
 	if pf.ProtectedBy == nil {
 		t.Fatalf("push preflight = %+v, want the protected gate: the remote name matches release/*", pf)
 	}

@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
@@ -124,7 +125,7 @@ func TestPullPreflightHonorsStoredStrategy(t *testing.T) {
 	r.setSettings(id, gitrpc.RepoSettingsPatchWire{PullStrategy: &rebase})
 	p.x.Git("config", "pull.rebase", "merges")
 
-	pf := call[gitpreflight.PullPreflight](t, r.gs, "remote.pullPreflight", gitrpc.RemotePullPreflightParams{RepoID: id, Branch: "main"})
+	pf := flowharness.GitCall[gitpreflight.PullPreflight](t, r.gs, "remote.pullPreflight", gitrpc.RemotePullPreflightParams{RepoID: id, Branch: "main"})
 	if pf.Strategy != gitpreflight.PullRebase || pf.Source != gitpreflight.SourceSetting || pf.RebaseMerges {
 		t.Fatalf("preflight = %+v, want rebase from the stored setting without rebaseMerges", pf)
 	}

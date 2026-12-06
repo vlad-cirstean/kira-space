@@ -71,7 +71,7 @@ func TestParallelOpsOneRepo(t *testing.T) {
 	want := lines(pair.x.Git("for-each-ref", "--format=%(refname:short)", "refs/heads"))
 	slices.Sort(want)
 	for name, gs := range map[string]*flowharness.GitStream{"A": r.gs, "B": gsB} {
-		refs := call[gitsession.RefsResult](t, gs, "refs.list", gitrpc.RefsListParams{RepoID: id})
+		refs := flowharness.GitCall[gitsession.RefsResult](t, gs, "refs.list", gitrpc.RefsListParams{RepoID: id})
 		var got []string
 		for _, b := range refs.Branches {
 			got = append(got, b.ShortName)

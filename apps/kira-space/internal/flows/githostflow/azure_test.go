@@ -97,17 +97,17 @@ func newAzRig(t *testing.T) *azRig {
 
 func (r *azRig) lookup(branch string) gitrpc.ChangeRequestLookup {
 	r.t.Helper()
-	return call[gitrpc.ChangeRequestLookup](r.t, r.gs, "branch.resolveChangeRequest", gitrpc.BranchResolveChangeRequestParams{RepoID: r.gitID, Branch: branch})
+	return flowharness.GitCall[gitrpc.ChangeRequestLookup](r.t, r.gs, "branch.resolveChangeRequest", gitrpc.BranchResolveChangeRequestParams{RepoID: r.gitID, Branch: branch})
 }
 
 func (r *azRig) index() gitrpc.BranchChangeRequestIndexResult {
 	r.t.Helper()
-	return call[gitrpc.BranchChangeRequestIndexResult](r.t, r.gs, "branch.changeRequestIndex", gitrpc.BranchChangeRequestIndexParams{RepoID: r.gitID})
+	return flowharness.GitCall[gitrpc.BranchChangeRequestIndexResult](r.t, r.gs, "branch.changeRequestIndex", gitrpc.BranchChangeRequestIndexParams{RepoID: r.gitID})
 }
 
 func (r *azRig) sync() {
 	r.t.Helper()
-	call[struct{}](r.t, r.gs, "branch.syncChangeRequests", gitrpc.BranchSyncChangeRequestsParams{RepoID: r.gitID, Wait: true})
+	flowharness.GitCall[struct{}](r.t, r.gs, "branch.syncChangeRequests", gitrpc.BranchSyncChangeRequestsParams{RepoID: r.gitID, Wait: true})
 }
 
 func (r *azRig) row(number int) gitrpc.ChangeRequestRecord {
@@ -132,13 +132,13 @@ func (r *azRig) indexed(number int) bool {
 
 func (r *azRig) reviewState() gitrpc.ChangeRequestReviewStateResult {
 	r.t.Helper()
-	return call[gitrpc.ChangeRequestReviewStateResult](r.t, r.gs, "changeRequest.reviewState",
+	return flowharness.GitCall[gitrpc.ChangeRequestReviewStateResult](r.t, r.gs, "changeRequest.reviewState",
 		gitrpc.ChangeRequestReviewStateParams{RepoID: r.gitID, Branch: "feature/login", Number: 12})
 }
 
 func (r *azRig) review(event, body string) gitrpc.ChangeRequestPostResult {
 	r.t.Helper()
-	return call[gitrpc.ChangeRequestPostResult](r.t, r.gs, "changeRequest.submitReview",
+	return flowharness.GitCall[gitrpc.ChangeRequestPostResult](r.t, r.gs, "changeRequest.submitReview",
 		gitrpc.ChangeRequestSubmitReviewParams{RepoID: r.gitID, Number: 12, Event: event, Body: body, HeadSha: r.tip})
 }
 
@@ -148,12 +148,12 @@ func TestAzureRepos(t *testing.T) {
 	r := newAzRig(t)
 
 	// 1) The origin resolves to Azure Repos.
-	list := call[githost.Providers](t, r.gs, "gitHost.providers", struct{}{})
+	list := flowharness.GitCall[githost.Providers](t, r.gs, "gitHost.providers", struct{}{})
 	if len(list.Providers) != 2 || list.Providers[0].ID != "github" || list.Providers[1].ID != "azure" {
 		t.Fatalf("gitHost.providers = %+v, want github, azure", list)
 	}
 	r.app.Contract(t, azScenario, "git:gitHost.providers", list)
-	info := call[gitrpc.GitHostInfoResult](t, r.gs, "gitHost.info", gitrpc.GitHostInfoParams{RepoID: r.gitID})
+	info := flowharness.GitCall[gitrpc.GitHostInfoResult](t, r.gs, "gitHost.info", gitrpc.GitHostInfoParams{RepoID: r.gitID})
 	if info.Host == nil || info.Host.ID != "azure" || info.Host.Label != "Azure Repos" || info.Host.ChangeRequestShort != "PR" {
 		t.Fatalf("gitHost.info = %+v, want azure", info)
 	}
@@ -244,7 +244,7 @@ func TestAzureRepos(t *testing.T) {
 		!slices.Equal(r.az.Threads(12), []string{"LGTM", "fix the tests", "just a note"}) {
 		t.Fatalf("comment review = %+v, threads %v", res, r.az.Threads(12))
 	}
-	commented := call[gitrpc.ChangeRequestPostResult](t, r.gs, "changeRequest.comment",
+	commented := flowharness.GitCall[gitrpc.ChangeRequestPostResult](t, r.gs, "changeRequest.comment",
 		gitrpc.ChangeRequestCommentParams{RepoID: r.gitID, Number: 12, Body: "@ann thanks"})
 	if commented.Kind != "ok" || !slices.Equal(r.az.Threads(12)[3:], []string{"@ann thanks"}) {
 		t.Fatalf("comment = %+v, threads %v", commented, r.az.Threads(12))
@@ -253,7 +253,7 @@ func TestAzureRepos(t *testing.T) {
 
 	// A line comment is a thread on the file's right side; its named head must be the host's.
 	r.az.SetPR(azKey, 12, func(p *fakeaz.PR) { p.Head = r.tip })
-	lined := call[gitrpc.ChangeRequestLineCommentResult](t, r.gs, "changeRequest.lineComment", gitrpc.ChangeRequestLineCommentParams{
+	lined := flowharness.GitCall[gitrpc.ChangeRequestLineCommentResult](t, r.gs, "changeRequest.lineComment", gitrpc.ChangeRequestLineCommentParams{
 		RepoID: r.gitID, Number: 12, Path: "base.txt", Range: gitreview.LineRange{Start: 1, End: 1}, HeadSha: r.tip, Body: "rename?",
 	})
 	wantCtx := []fakeaz.ThreadContext{{FilePath: "/base.txt", StartLine: 1, End: 1, EndOffset: len("base") + 1}}

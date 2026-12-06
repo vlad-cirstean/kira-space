@@ -153,13 +153,13 @@ func TestReviewFilesAfterCommit(t *testing.T) {
 	repo := mainFeature(app)
 	id := openRepo(t, gs, repo.Dir)
 
-	call[gitsession.RangeFilesResult](t, gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feature", Base: "main"})
+	flowharness.GitCall[gitsession.RangeFilesResult](t, gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feature", Base: "main"})
 	var tip string
 	external(t, gs, func() {
 		tip = repo.Commit("second feature commit", map[string]string{"b.txt": "new\n"})
 	})
 
-	got := call[gitsession.RangeFilesResult](t, gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feature", Base: "main"})
+	got := flowharness.GitCall[gitsession.RangeFilesResult](t, gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feature", Base: "main"})
 	if got.BranchTip != tip {
 		t.Fatalf("branchTip = %s, want the new tip %s", got.BranchTip, tip)
 	}

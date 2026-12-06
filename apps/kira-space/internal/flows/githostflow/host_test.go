@@ -109,7 +109,7 @@ func newRig(t *testing.T, forge *fakehost.Forge, opts ...flowharness.Opt) *rig {
 	}
 	// The agent committed in a worktree; cached refs follow via the async watcher.
 	testx.WaitUntil(t, waitFor, func() bool {
-		refs := call[gitsession.RefsResult](t, gs, "refs.list", gitrpc.RefsListParams{RepoID: opened.Repo.RepoID})
+		refs := flowharness.GitCall[gitsession.RefsResult](t, gs, "refs.list", gitrpc.RefsListParams{RepoID: opened.Repo.RepoID})
 		return slices.ContainsFunc(refs.Branches, func(b porcelain.RefRow) bool { return b.ShortName == branch && b.ObjectID == tip })
 	})
 	return &rig{t: t, app: app, forge: forge, branch: br, repoID: rec.ID, dir: dir, tip: tip, gs: gs, gitID: opened.Repo.RepoID}
@@ -141,28 +141,21 @@ func git(t *testing.T, dir string, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
-func call[T any](t *testing.T, gs *flowharness.GitStream, method string, params any) T {
-	t.Helper()
-	var out T
-	gs.MustRequest(method, params, &out)
-	return out
-}
-
 func (r *rig) setProvider(value string) {
 	r.t.Helper()
-	call[gitrpc.RepoSettingsSnapshot](r.t, r.gs, "repoSettings.set", gitrpc.RepoSettingsSetParams{
+	flowharness.GitCall[gitrpc.RepoSettingsSnapshot](r.t, r.gs, "repoSettings.set", gitrpc.RepoSettingsSetParams{
 		RepoID: r.gitID, Patch: gitrpc.RepoSettingsPatchWire{GitHostProvider: &value},
 	})
 }
 
 func (r *rig) hostInfo() *githost.Info {
 	r.t.Helper()
-	return call[gitrpc.GitHostInfoResult](r.t, r.gs, "gitHost.info", gitrpc.GitHostInfoParams{RepoID: r.gitID}).Host
+	return flowharness.GitCall[gitrpc.GitHostInfoResult](r.t, r.gs, "gitHost.info", gitrpc.GitHostInfoParams{RepoID: r.gitID}).Host
 }
 
 func (r *rig) branchLookup() gitrpc.ChangeRequestLookup {
 	r.t.Helper()
-	return call[gitrpc.ChangeRequestLookup](r.t, r.gs, "branch.resolveChangeRequest",
+	return flowharness.GitCall[gitrpc.ChangeRequestLookup](r.t, r.gs, "branch.resolveChangeRequest",
 		gitrpc.BranchResolveChangeRequestParams{RepoID: r.gitID, Branch: branch})
 }
 
@@ -171,7 +164,7 @@ func TestSecondGitHostRegistered(t *testing.T) {
 	forge := fakehost.New()
 	r := newRig(t, forge)
 
-	list := call[githost.Providers](t, r.gs, "gitHost.providers", struct{}{})
+	list := flowharness.GitCall[githost.Providers](t, r.gs, "gitHost.providers", struct{}{})
 	if len(list.Providers) != 3 || list.Providers[0].ID != "github" || list.Providers[1].ID != "azure" ||
 		list.Providers[2].ID != "forge" || list.Providers[2].ChangeRequestShort != "MR" {
 		t.Fatalf("gitHost.providers = %+v, want github, azure, forge", list)
@@ -189,7 +182,7 @@ func TestSecondGitHostRegistered(t *testing.T) {
 		if lk := r.branchLookup(); lk.Kind != "ok" || len(lk.ChangeRequests) != 1 || lk.ChangeRequests[0].Number != 7 {
 			t.Fatalf("branch.resolveChangeRequest = %+v, want MR 7", lk)
 		}
-		lk := call[gitrpc.ChangeRequestLookup](t, r.gs, "commit.resolveChangeRequests", gitrpc.CommitResolveChangeRequestsParams{RepoID: r.gitID, SHA: r.tip})
+		lk := flowharness.GitCall[gitrpc.ChangeRequestLookup](t, r.gs, "commit.resolveChangeRequests", gitrpc.CommitResolveChangeRequestsParams{RepoID: r.gitID, SHA: r.tip})
 		if lk.Kind != "ok" || len(lk.ChangeRequests) != 1 || lk.ChangeRequests[0].Number != 7 {
 			t.Fatalf("commit.resolveChangeRequests = %+v, want MR 7", lk)
 		}
@@ -203,7 +196,7 @@ func TestSecondGitHostRegistered(t *testing.T) {
 
 	// Browser links come from the provider; only its own merge request URLs open.
 	want := "https://forge.test/acme/r/-/merge_requests/7"
-	if u := call[gitrpc.ChangeRequestBrowserUrlResult](t, r.gs, "changeRequest.browserUrl", gitrpc.ChangeRequestBrowserUrlParams{RepoID: r.gitID, Number: 7}); u.URL == nil || *u.URL != want {
+	if u := flowharness.GitCall[gitrpc.ChangeRequestBrowserUrlResult](t, r.gs, "changeRequest.browserUrl", gitrpc.ChangeRequestBrowserUrlParams{RepoID: r.gitID, Number: 7}); u.URL == nil || *u.URL != want {
 		t.Fatalf("changeRequest.browserUrl = %v, want %s", u.URL, want)
 	}
 	if err := r.app.W.GitHost.OpenChangeRequestURL(bridge.OpenChangeRequestURLArgs{URL: want}); err != nil {
@@ -288,7 +281,7 @@ func TestOriginPicksTheProvider(t *testing.T) {
 	if opened.Kind != "ok" || opened.Repo == nil {
 		t.Fatalf("repo.open = %+v", opened)
 	}
-	info := call[gitrpc.GitHostInfoResult](t, gs, "gitHost.info", gitrpc.GitHostInfoParams{RepoID: opened.Repo.RepoID}).Host
+	info := flowharness.GitCall[gitrpc.GitHostInfoResult](t, gs, "gitHost.info", gitrpc.GitHostInfoParams{RepoID: opened.Repo.RepoID}).Host
 	if info == nil || info.ID != "github" || info.ChangeRequestShort != "PR" {
 		t.Fatalf("gitHost.info = %+v, want github", info)
 	}

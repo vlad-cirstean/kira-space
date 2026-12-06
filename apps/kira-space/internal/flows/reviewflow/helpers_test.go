@@ -54,31 +54,31 @@ func badRequest(t *testing.T, gs *flowharness.GitStream, method string, params a
 
 func addComment(t *testing.T, gs *flowharness.GitStream, id, branch, path, at string, r gitreview.LineRange, body string) gitsession.CommentEntry {
 	t.Helper()
-	return call[gitrpc.ReviewCommentAddResult](t, gs, "review.comment.add", gitrpc.ReviewCommentAddParams{
+	return flowharness.GitCall[gitrpc.ReviewCommentAddResult](t, gs, "review.comment.add", gitrpc.ReviewCommentAddParams{
 		RepoID: id, Branch: branch, Path: path, At: at, Range: r, Body: body,
 	}).Comment
 }
 
 func listComments(t *testing.T, gs *flowharness.GitStream, id, branch string) []gitsession.CommentEntry {
 	t.Helper()
-	return call[gitsession.CommentListResult](t, gs, "review.comment.list", gitrpc.ReviewCommentListParams{RepoID: id, Branch: branch}).Comments
+	return flowharness.GitCall[gitsession.CommentListResult](t, gs, "review.comment.list", gitrpc.ReviewCommentListParams{RepoID: id, Branch: branch}).Comments
 }
 
 func removeComment(t *testing.T, gs *flowharness.GitStream, id, branch string, commentID string) bool {
 	t.Helper()
-	return call[gitrpc.ReviewCommentRemoveResult](t, gs, "review.comment.remove", gitrpc.ReviewCommentRemoveParams{RepoID: id, Branch: branch, ID: commentID}).Removed
+	return flowharness.GitCall[gitrpc.ReviewCommentRemoveResult](t, gs, "review.comment.remove", gitrpc.ReviewCommentRemoveParams{RepoID: id, Branch: branch, ID: commentID}).Removed
 }
 
 func markFile(t *testing.T, gs *flowharness.GitStream, id, branch, path string, reviewed bool, ranges []gitreview.LineRange) gitsession.ReviewFileStatus {
 	t.Helper()
-	return call[gitrpc.ReviewMarkResult](t, gs, "review.mark", gitrpc.ReviewMarkParams{
+	return flowharness.GitCall[gitrpc.ReviewMarkResult](t, gs, "review.mark", gitrpc.ReviewMarkParams{
 		RepoID: id, Branch: branch, Path: path, Reviewed: reviewed, Ranges: ranges,
 	}).Review
 }
 
 func reviewFiles(t *testing.T, gs *flowharness.GitStream, id, branch, base string) []gitsession.ReviewFileEntry {
 	t.Helper()
-	return call[gitsession.RangeFilesResult](t, gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: branch, Base: base}).Files
+	return flowharness.GitCall[gitsession.RangeFilesResult](t, gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: branch, Base: base}).Files
 }
 
 func fileEntry(t *testing.T, files []gitsession.ReviewFileEntry, path string) gitsession.ReviewFileEntry {
@@ -94,7 +94,7 @@ func fileEntry(t *testing.T, files []gitsession.ReviewFileEntry, path string) gi
 
 func sinceReview(t *testing.T, gs *flowharness.GitStream, id, branch, path string) gitsession.ReviewFileDiffResult {
 	t.Helper()
-	return call[gitsession.ReviewFileDiffResult](t, gs, "review.fileDiff", gitrpc.ReviewFileDiffParams{
+	return flowharness.GitCall[gitsession.ReviewFileDiffResult](t, gs, "review.fileDiff", gitrpc.ReviewFileDiffParams{
 		RepoID: id, Branch: branch, Base: "main", Path: path, Mode: "sinceReview",
 	})
 }

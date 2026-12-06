@@ -29,14 +29,6 @@ func newRig(t *testing.T, opts ...flowharness.Opt) *rig {
 	return &rig{t: t, app: app, gs: app.OpenGitStream()}
 }
 
-// call sends a request and decodes the result, failing on a wire error.
-func call[T any](t *testing.T, gs *flowharness.GitStream, method string, params any) T {
-	t.Helper()
-	var out T
-	gs.MustRequest(method, params, &out)
-	return out
-}
-
 func (r *rig) open(dir string) gitclient.RepoSummary {
 	r.t.Helper()
 	return openOn(r.t, r.gs, dir)
@@ -44,7 +36,7 @@ func (r *rig) open(dir string) gitclient.RepoSummary {
 
 func openOn(t *testing.T, gs *flowharness.GitStream, dir string) gitclient.RepoSummary {
 	t.Helper()
-	res := call[gitrpc.RepoOpenResult](t, gs, "repo.open", gitrpc.RepoOpenParams{Path: dir})
+	res := flowharness.GitCall[gitrpc.RepoOpenResult](t, gs, "repo.open", gitrpc.RepoOpenParams{Path: dir})
 	if res.Kind != "ok" || res.Repo == nil {
 		t.Fatalf("repo.open %s = %+v, want ok", dir, res)
 	}
@@ -55,7 +47,7 @@ type m = map[string]any
 
 func (r *rig) setSettings(id string, patch gitrpc.RepoSettingsPatchWire) gitrpc.RepoSettingsSnapshot {
 	r.t.Helper()
-	return call[gitrpc.RepoSettingsSnapshot](r.t, r.gs, "repoSettings.set", gitrpc.RepoSettingsSetParams{RepoID: id, Patch: patch})
+	return flowharness.GitCall[gitrpc.RepoSettingsSnapshot](r.t, r.gs, "repoSettings.set", gitrpc.RepoSettingsSetParams{RepoID: id, Patch: patch})
 }
 
 // graphAll pages the graph to the end as the UI does and returns every row in order.
@@ -82,7 +74,7 @@ func graphAll(t *testing.T, gs *flowharness.GitStream, repoID string, credit int
 		if guard > 10000 {
 			t.Fatal("graph paging did not terminate")
 		}
-		res := call[gitrpc.GraphLoadMoreResult](t, gs, "graph.loadMore", gitrpc.GraphLoadMoreParams{RepoID: repoID})
+		res := flowharness.GitCall[gitrpc.GraphLoadMoreResult](t, gs, "graph.loadMore", gitrpc.GraphLoadMoreParams{RepoID: repoID})
 		if !res.Started {
 			t.Fatalf("graph.loadMore not started at %d rows, exhausted=false", len(rows))
 		}
@@ -123,7 +115,7 @@ func wireErr(t *testing.T, gs *flowharness.GitStream, method string, params any)
 
 func (r *rig) op(id string, op gitsession.OpRequest) gitsession.OpResult {
 	r.t.Helper()
-	return call[gitsession.OpResult](r.t, r.gs, "op.run", gitrpc.OpRunParams{RepoID: id, Op: op})
+	return flowharness.GitCall[gitsession.OpResult](r.t, r.gs, "op.run", gitrpc.OpRunParams{RepoID: id, Op: op})
 }
 
 func (r *rig) mustOp(id string, op gitsession.OpRequest) gitsession.OpResult {
@@ -137,7 +129,7 @@ func (r *rig) mustOp(id string, op gitsession.OpRequest) gitsession.OpResult {
 
 func (r *rig) status(id string) gitpreflight.StatusSummary {
 	r.t.Helper()
-	return call[gitpreflight.StatusSummary](r.t, r.gs, "status.get", gitrpc.StatusGetParams{RepoID: id})
+	return flowharness.GitCall[gitpreflight.StatusSummary](r.t, r.gs, "status.get", gitrpc.StatusGetParams{RepoID: id})
 }
 
 // external runs a change made outside the app and waits for the real watcher to announce it.
@@ -149,12 +141,12 @@ func (r *rig) external(fn func()) {
 }
 func (r *rig) remote(id string, p gitsession.RemoteOpParams) gitsession.RemoteOpResult {
 	r.t.Helper()
-	return call[gitsession.RemoteOpResult](r.t, r.gs, "remote.run", gitrpc.RemoteRunParams{RepoID: id, RemoteOpParams: p})
+	return flowharness.GitCall[gitsession.RemoteOpResult](r.t, r.gs, "remote.run", gitrpc.RemoteRunParams{RepoID: id, RemoteOpParams: p})
 }
 
 func (r *rig) refs(id string) gitsession.RefsResult {
 	r.t.Helper()
-	return call[gitsession.RefsResult](r.t, r.gs, "refs.list", gitrpc.RefsListParams{RepoID: id})
+	return flowharness.GitCall[gitsession.RefsResult](r.t, r.gs, "refs.list", gitrpc.RefsListParams{RepoID: id})
 }
 
 // gitNow runs git with real commit dates: the harness pins old dates, and --force-if-includes

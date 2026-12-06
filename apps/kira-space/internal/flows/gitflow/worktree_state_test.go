@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
@@ -79,7 +80,7 @@ func TestWorkingTreeStates(t *testing.T) {
 	id := r.open(repo.Dir).RepoID
 
 	want := parsePorcelainV2(repo.Git("status", "--porcelain=v2", "-z", "--untracked-files=all"))
-	st := call[gitpreflight.StatusSummary](t, r.gs, "status.get", gitrpc.StatusGetParams{RepoID: id})
+	st := flowharness.GitCall[gitpreflight.StatusSummary](t, r.gs, "status.get", gitrpc.StatusGetParams{RepoID: id})
 	if st.IsClean {
 		t.Fatal("status.get isClean on a dirty tree")
 	}
@@ -92,7 +93,7 @@ func TestWorkingTreeStates(t *testing.T) {
 		t.Fatalf("dirtyPaths = %v, git: %v", got, want.paths)
 	}
 
-	detail := call[struct {
+	detail := flowharness.GitCall[struct {
 		Files []porcelain.FileChange `json:"files"`
 	}](t, r.gs, "working.detail", gitrpc.WorkingDetailParams{RepoID: id})
 	kinds := map[string]porcelain.FileChangeKind{}
@@ -117,7 +118,7 @@ func TestWorkingTreeStates(t *testing.T) {
 		c.Conflict("left", "right", "c.txt")
 		cid := r.open(c.Dir).RepoID
 		wantC := parsePorcelainV2(c.Git("status", "--porcelain=v2", "-z"))
-		stC := call[gitpreflight.StatusSummary](t, r.gs, "status.get", gitrpc.StatusGetParams{RepoID: cid})
+		stC := flowharness.GitCall[gitpreflight.StatusSummary](t, r.gs, "status.get", gitrpc.StatusGetParams{RepoID: cid})
 		if wantC.unmerged != 1 || stC.Counts.Unmerged != wantC.unmerged {
 			t.Fatalf("unmerged = %d, git: %d", stC.Counts.Unmerged, wantC.unmerged)
 		}
@@ -132,12 +133,12 @@ func TestWorkingTreeStates(t *testing.T) {
 
 func (r *rig) worktrees(id string) []gitsession.WorktreeEntry {
 	r.t.Helper()
-	return call[gitrpc.WorktreeListResult](r.t, r.gs, "worktree.list", gitrpc.WorktreeListParams{RepoID: id}).Worktrees
+	return flowharness.GitCall[gitrpc.WorktreeListResult](r.t, r.gs, "worktree.list", gitrpc.WorktreeListParams{RepoID: id}).Worktrees
 }
 
 func (r *rig) wtRemovePreflight(id, path string) gitpreflight.WorktreeRemovePreflight {
 	r.t.Helper()
-	return call[gitpreflight.WorktreeRemovePreflight](r.t, r.gs, "preflight.worktreeRemove", gitrpc.PreflightWorktreeRemoveParams{RepoID: id, Path: path})
+	return flowharness.GitCall[gitpreflight.WorktreeRemovePreflight](r.t, r.gs, "preflight.worktreeRemove", gitrpc.PreflightWorktreeRemoveParams{RepoID: id, Path: path})
 }
 
 func blockerKinds(bs []gitpreflight.WorktreeRemoveBlocker) []string {
@@ -289,14 +290,14 @@ func TestWorktreeAddModesBlockersAndPrunable(t *testing.T) {
 	if b, _ := os.ReadFile(filePath); string(b) != "f" {
 		t.Fatalf("the file at the path was touched: %q", b)
 	}
-	pfFile := call[gitpreflight.WorktreeAddPreflight](t, r.gs, "preflight.worktreeAdd", gitrpc.PreflightWorktreeAddParams{RepoID: id, Path: filePath, Mode: "newBranch", Branch: "x1", StartPoint: "main"})
+	pfFile := flowharness.GitCall[gitpreflight.WorktreeAddPreflight](t, r.gs, "preflight.worktreeAdd", gitrpc.PreflightWorktreeAddParams{RepoID: id, Path: filePath, Mode: "newBranch", Branch: "x1", StartPoint: "main"})
 	if pfFile.Verdict != "blocked" {
 		t.Fatalf("preflight over an existing path = %+v, want blocked", pfFile)
 	}
 	p5 := filepath.Join(base, "dup-branch")
 	refuse("branch name exists", gitsession.OpRequest{Path: p5, Mode: "newBranch", Branch: "topic", StartPoint: "main"}, "AlreadyExists", p5)
 	p6 := filepath.Join(base, "main-again")
-	if pf := call[gitpreflight.WorktreeAddPreflight](t, r.gs, "preflight.worktreeAdd", gitrpc.PreflightWorktreeAddParams{RepoID: id, Path: p6, Mode: "existingBranch", Branch: "main"}); pf.Verdict != "blocked" {
+	if pf := flowharness.GitCall[gitpreflight.WorktreeAddPreflight](t, r.gs, "preflight.worktreeAdd", gitrpc.PreflightWorktreeAddParams{RepoID: id, Path: p6, Mode: "existingBranch", Branch: "main"}); pf.Verdict != "blocked" {
 		t.Fatalf("preflight for main, checked out in the main worktree = %+v, want blocked", pf)
 	}
 	if res := refuse("branch checked out in main", gitsession.OpRequest{Path: p6, Mode: "existingBranch", Branch: "main"}, "WorktreeConflict", p6); rawProcessText(res.Error.Message) {

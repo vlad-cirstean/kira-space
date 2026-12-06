@@ -12,9 +12,9 @@ spawn.test-harness.app-restart	Restart	harness.go:532	F	a9bc72619c95	Tears the t
 -	Main	main.go:14	c	0db0e2450b55	-	docker.go#resolveDockerHost gitrepo.go#removeTemplates
 -	GRPC	servers.go:98	c	14326143a7cd	-	CAFile sharedCA
 -	HTTPS	servers.go:61	c	52460ecc5c64	-	sharedCA CAFile
--	Events	stream.go:470	c	2b3f9f89e960	-	eventName rawData
+-	Events	stream.go:478	c	2b3f9f89e960	-	eventName rawData
 -	Fire	stream.go:203	c	b65d13ceea72	-	mustBound boundgit.go#boundCall boundgit.go#bind
--	NextRaw	stream.go:397	c	942d188e2d59	-	nextFrame unregister
--	Next	stream.go:387	c	f6131763025c	-	nextFrame unregister
+-	NextRaw	stream.go:405	c	942d188e2d59	-	nextFrame unregister
+-	Next	stream.go:395	c	f6131763025c	-	nextFrame unregister
 -	Request	stream.go:340	c	0b2f4b3ea30b	-	boundgit.go#requestBound mustBound boundgit.go#boundCall boundgit.go#bind
 -	send	stream.go:291	c	4d2869b06629	-	openPlane readLoop

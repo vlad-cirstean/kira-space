@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
@@ -40,7 +41,7 @@ func TestRepoDeletedWhileOpen(t *testing.T) {
 	if we.Code == "" || rawProcessText(we.Message) {
 		t.Fatalf("op on a deleted repo = %+v, want a classified failure", we)
 	}
-	if res := call[gitrpc.RepoOpenResult](t, r.gs, "repo.open", gitrpc.RepoOpenParams{Path: repo.Dir}); res.Kind == "ok" {
+	if res := flowharness.GitCall[gitrpc.RepoOpenResult](t, r.gs, "repo.open", gitrpc.RepoOpenParams{Path: repo.Dir}); res.Kind == "ok" {
 		t.Fatalf("repo.open of the deleted path = %+v, want a refusal", res)
 	}
 }

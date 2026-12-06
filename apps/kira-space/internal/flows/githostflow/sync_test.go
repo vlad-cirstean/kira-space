@@ -55,14 +55,14 @@ func (r *syncRig) open() {
 
 func (r *syncRig) index() gitrpc.BranchChangeRequestIndexResult {
 	r.t.Helper()
-	return call[gitrpc.BranchChangeRequestIndexResult](r.t, r.gs, "branch.changeRequestIndex",
+	return flowharness.GitCall[gitrpc.BranchChangeRequestIndexResult](r.t, r.gs, "branch.changeRequestIndex",
 		gitrpc.BranchChangeRequestIndexParams{RepoID: r.gitID})
 }
 
 // sync runs one sync and waits for it to end.
 func (r *syncRig) sync() {
 	r.t.Helper()
-	call[struct{}](r.t, r.gs, "branch.syncChangeRequests", gitrpc.BranchSyncChangeRequestsParams{RepoID: r.gitID, Wait: true})
+	flowharness.GitCall[struct{}](r.t, r.gs, "branch.syncChangeRequests", gitrpc.BranchSyncChangeRequestsParams{RepoID: r.gitID, Wait: true})
 }
 
 // changedEvents counts changeRequestsChanged events pushed since the last open.

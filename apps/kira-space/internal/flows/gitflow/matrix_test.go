@@ -27,7 +27,7 @@ func TestDetailCacheDropsForEveryWindowOnRefsChanged(t *testing.T) {
 	other := r.app.OpenGitStream()
 	idB := openOn(t, other, repo.Dir).RepoID
 	hasTag := func(gs *flowharness.GitStream, id string) bool {
-		d := call[porcelain.CommitDetail](t, gs, "commit.detail", gitrpc.CommitDetailParams{RepoID: id, SHA: root})
+		d := flowharness.GitCall[porcelain.CommitDetail](t, gs, "commit.detail", gitrpc.CommitDetailParams{RepoID: id, SHA: root})
 		for _, dec := range d.Decoration {
 			if dec.Kind == porcelain.DecorationTag && dec.Name == "v-shared" {
 				return true
@@ -58,7 +58,7 @@ func TestCommitDetailMergeParentSelector(t *testing.T) {
 	id := r.open(repo.Dir).RepoID
 
 	paths := func(parent int) []string {
-		d := call[porcelain.CommitDetail](t, r.gs, "commit.detail", gitrpc.CommitDetailParams{RepoID: id, SHA: merge, ParentIndex: &parent})
+		d := flowharness.GitCall[porcelain.CommitDetail](t, r.gs, "commit.detail", gitrpc.CommitDetailParams{RepoID: id, SHA: merge, ParentIndex: &parent})
 		r.app.Contract(t, "git-commit-detail", "git:commit.detail#merge-parent-"+strconv.Itoa(parent), d, flowharness.Mask("sha", "parents", "timestamp"))
 		var out []string
 		for _, f := range d.Files {
@@ -112,7 +112,7 @@ func TestStalledStreamBlocksOnlyItsOwnConnection(t *testing.T) {
 	if got := graphAll(t, other, idB, 10); len(got) != 3 {
 		t.Fatalf("B streamed %d rows, want 3", len(got))
 	}
-	call[gitsession.RefsResult](t, other, "refs.list", gitrpc.RefsListParams{RepoID: idB})
+	flowharness.GitCall[gitsession.RefsResult](t, other, "refs.list", gitrpc.RefsListParams{RepoID: idB})
 
 	stalled.Cancel()
 	select {
@@ -193,7 +193,7 @@ func TestSimultaneousRemoteRunsAdmitExactlyOne(t *testing.T) {
 
 	controller := r.app.OpenGitStream()
 	openOn(t, controller, p.x.Dir)
-	if !call[gitrpc.RemoteCancelResult](t, controller, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id}).Cancelled {
+	if !flowharness.GitCall[gitrpc.RemoteCancelResult](t, controller, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id}).Cancelled {
 		t.Fatal("remote.cancel from another window reported nothing running")
 	}
 	select {
@@ -203,7 +203,7 @@ func TestSimultaneousRemoteRunsAdmitExactlyOne(t *testing.T) {
 		t.Fatal("the winner never answered after remote.cancel")
 	}
 	wg.Wait()
-	if call[gitrpc.RemoteCancelResult](t, controller, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id}).Cancelled {
+	if flowharness.GitCall[gitrpc.RemoteCancelResult](t, controller, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id}).Cancelled {
 		t.Fatal("remote.cancel with the slot free reported true")
 	}
 }
@@ -229,7 +229,7 @@ func TestLocalWriteAndRemoteOpAreNotMutuallyExclusive(t *testing.T) {
 	b.MustRequest("remote.run", gitrpc.RemoteRunParams{RepoID: id, RemoteOpParams: fetchOp}, &busy)
 	remoteFailure(t, busy, "OperationInProgress")
 
-	if !call[gitrpc.RemoteCancelResult](t, b, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id}).Cancelled {
+	if !flowharness.GitCall[gitrpc.RemoteCancelResult](t, b, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id}).Cancelled {
 		t.Fatal("cancelling the running fetch reported false")
 	}
 	select {
@@ -263,7 +263,7 @@ func TestTwoRepositoriesShareNothing(t *testing.T) {
 	r.mustOp(idA, gitsession.OpRequest{Kind: "branchCreate", Name: "tmp", StartPoint: "main"})
 	r.mustOp(idA, gitsession.OpRequest{Kind: "branchDelete", Name: "tmp"})
 	for gs, id := range map[*flowharness.GitStream]string{r.gs: idA, other: idB} {
-		if call[gitrpc.RemoteCancelResult](t, gs, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id}).Cancelled {
+		if flowharness.GitCall[gitrpc.RemoteCancelResult](t, gs, "remote.cancel", gitrpc.RemoteCancelParams{RepoID: id}).Cancelled {
 			t.Fatal("remote.cancel reported true with nothing running")
 		}
 	}
@@ -388,7 +388,7 @@ func TestWriteSurvivesCancelAndDisconnect(t *testing.T) {
 			<-closed
 
 			testx.WaitUntil(t, wait, func() bool {
-				return call[gitsession.RefsResult](t, observer, "refs.list", gitrpc.RefsListParams{RepoID: idB}).Head.Name == "sibling"
+				return flowharness.GitCall[gitsession.RefsResult](t, observer, "refs.list", gitrpc.RefsListParams{RepoID: idB}).Head.Name == "sibling"
 			})
 		})
 	}
