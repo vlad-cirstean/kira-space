@@ -4,9 +4,9 @@
 #f installShots.ts d6fed6a13338
 #f shots.ts b073cbf0f44a
 -	isBuildId	build.ts:9	s	1dbe7d6818fb	isBuildId(id: string)
--	resolveBuild	build.ts:12	d	c59ecf8a5685	resolveBuild(): Promise<ResolvedBuildSection[]>; Resolves the Build page sections; throws at build time on a shot-list r
--	button	buttons.ts:14	s	30b68f1c9d20	button(variant: keyof typeof variants, size: keyof typeof sizes = 'md'): string
--	installShot	installShots.ts:15	d	331f5ecf6f26	installShot(file: string): InstallShot; Throws on a missing file, so the build never ships without the committed image.
--	find	shots.ts:42	s	94cc6c39bd06	find(file: string): ImageMetadata | undefined
--	resolveShot	shots.ts:57	d	49bcf9a39119	resolveShot(id: string): Promise<ResolvedShot>; Resolves one listed shot; throws at build time when a file is missing, u
--	resolveAllShots	shots.ts:94	d	69bd6920c45f	resolveAllShots(): Promise<ResolvedShot[]>; Fails the build when a listed shot has no file or the manifest and the site
+validate.config.build-sections	resolveBuild	build.ts:12	F	c59ecf8a5685	Checks each Build section holds 4 to 6 unique shots and resolves them; throws on a rule break.
+build.theme-token.button-classes	button	buttons.ts:14	F	30b68f1c9d20	Joins base, size and variant class strings.
+load.image.install-shot	installShot	installShots.ts:15	F	331f5ecf6f26	Looks up the committed install image's src and size; throws when missing.
+load.image.screenshot	find	shots.ts:42	F	94cc6c39bd06	Returns screenshot metadata, or warns once and yields nothing in placeholder mode; throws otherwise.
+resolve.image.screenshot	resolveShot	shots.ts:57	F	49bcf9a39119	Looks up a listed shot definition and its capture, falling back to a placeholder image.
+validate.config.shot-manifest	resolveAllShots	shots.ts:94	F	69bd6920c45f	Throws when the shot list and capture manifest disagree, then resolves every shot.

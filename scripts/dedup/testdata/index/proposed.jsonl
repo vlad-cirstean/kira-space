@@ -98,3 +98,5 @@
 {"key":"packages/workbench/src/testing/ui/scenarios/scrollbars.ts#thumbPixels~1","label":"measure.number.scrollbar-thumb","proposed":"measure.+scrollbar.thumb-pixels"}
 {"key":"packages/workbench/src/testing/unit/async.ts#deferred~1","label":"build.record.deferred-promise","proposed":"build.+promise.deferred"}
 {"key":"scripts/dedup/audit-sample.ts#allocate~1","label":"build.list.proportional-allocation","proposed":"+allocate.number.largest-remainder"}
+{"key":"scripts/uiaudit/sfc.ts#walkElements~1","label":"list.tree.element-preorder","proposed":"+walk.tree.element-preorder"}
+{"key":"scripts/uiaudit/sfc.ts#visit~3","label":"list.tree.ast-preorder","proposed":"+walk.tree.ast-preorder"}

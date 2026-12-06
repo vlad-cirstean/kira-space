@@ -5,5 +5,5 @@
 #f nav.ts 4f98d0763d90
 #f shotCapture.ts efbd23b376d6
 #f shots.ts 39416e52e374
--	href	nav.ts:4	d	4e30518208ad	href(path = ''): string; Joins a site-relative path to the Pages base path.
--	shotFiles	shotCapture.ts:115	d	9807b8c36cf5	shotFiles(id: ShotId): { main: string }; Files under screenshots/ that one shot writes: the single source for site, fill
+build.url.base-path	href	nav.ts:4	G	4e30518208ad	Prefixes a site-relative path with the deploy base, trimming its trailing slash.
+resolve.path.screenshot-files	shotFiles	shotCapture.ts:115	F	9807b8c36cf5	Maps a shot id to its framed, phone or crop WebP file by capture kind.
