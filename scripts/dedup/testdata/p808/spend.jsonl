@@ -71,3 +71,4 @@
 {"exp":"a","unit":"a:A12:map","agent":"ac7f97acd83cdbe17.output","model":"claude-opus-5-5","fresh":77407,"total":901427,"steps":11,"seconds":68}
 {"exp":"a","unit":"a:A12:base","agent":"ad3aad1e9a057097f.output","model":"claude-opus-5-5","fresh":90874,"total":1260603,"steps":14,"seconds":73}
 {"exp":"a","unit":"a:A19:base","agent":"a73534d04eb389714.output","model":"claude-opus-5-5","fresh":90631,"total":1058707,"steps":11,"seconds":72}
+{"exp":"a","unit":"a:A14:map","agent":"a0bc8dd2e572665d1.output","model":"claude-opus-5-5","fresh":91499,"total":1182781,"steps":14,"seconds":102}
