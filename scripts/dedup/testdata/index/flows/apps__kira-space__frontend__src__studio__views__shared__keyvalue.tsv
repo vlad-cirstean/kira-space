@@ -2,11 +2,11 @@
 -	KeyValueAddPopover	KeyValueAddPopover.vue:1	c	4340be36ef67	-	onOpen onSave mutations.ts#addKey
 -	KeyValueEditPopover	KeyValueEditPopover.vue:1	c	f7e2400f6644	-	onOpen onSave mutations.ts#saveValueEdit openWith mutations.ts#confirmAclReset
 -	KeyValuePane	KeyValuePane.vue:1	c	80744e0b33cf	-	onRefresh KeyValueRowsTable.vue#KeyValueRowsTable KeyValueToolbar.vue#KeyValueToolbar useKeyValueGate.ts#useKeyValueGate useKeyValueActions.ts#useKeyValueActions state.ts#load state.ts#hasPageFor onToggleSearch
--	onRefresh	KeyValuePane.vue:110	c	5a83774cccad	-	state.ts#reload state.ts#load host.ts#patch
+invalidate.page.key-value-refresh	onRefresh	KeyValuePane.vue:110	F	5a83774cccad	Reconnects if dropped, invalidates backend cache and reloads the key-value page	state.ts#reload state.ts#load host.ts#patch
 -	KeyValueRowsTable	KeyValueRowsTable.vue:1	c	f6c0c6562aea	-	onGoToMatch onRowClickFromEvent onRowContextMenuFromEvent onRowKeydownFromEvent useKeyValueGate.ts#useKeyValueGate useKeyValueGate.ts#rowAt cellClass state.ts#isStale
 -	cellClass	KeyValueRowsTable.vue:127	c	9e32ef8faa84	-	isSearchMatch isCurrentSearchMatch
--	onRowContextMenuFromEvent	KeyValueRowsTable.vue:95	c	0e703c8afdef	-	useKeyValueGate.ts#rowAt page.ts#keyValueRow
+open.menu.key-value-row	onRowContextMenuFromEvent	KeyValueRowsTable.vue:95	F	0e703c8afdef	Opens a key-value row context menu from its data attribute	useKeyValueGate.ts#rowAt page.ts#keyValueRow
 -	KeyValueToolbar	KeyValueToolbar.vue:1	c	536fe7b47390	-	KeyValueAddPopover.vue#KeyValueAddPopover KeyValueEditPopover.vue#KeyValueEditPopover useKeyValueGate.ts#useKeyValueGate state.ts#setPageSize state.ts#runCount KeyValueAddPopover.vue#onOpen KeyValueAddPopover.vue#onSave mutations.ts#addKey
--	onDeleteKey	useKeyValueActions.ts:113	c	d73264caeb9d	-	state.ts#reload mutations.ts#deleteKey state.ts#load host.ts#patch
+delete.record.key-confirmed	onDeleteKey	useKeyValueActions.ts:113	F	d73264caeb9d	Confirms then deletes a key or object and reloads the key-value view	state.ts#reload mutations.ts#deleteKey state.ts#load host.ts#patch
 -	useKeyValueActions	useKeyValueActions.ts:15	c	20633ad0e53d	-	mutations.ts#saveValueEdit openedETag selectRow saveObjectEdit editObjectBody onDeleteKey onDownload onUpload
 -	useKeyValueGate	useKeyValueGate.ts:17	c	121f627a93ab	-	state.ts#isStale rowAt page.ts#keyValueRow

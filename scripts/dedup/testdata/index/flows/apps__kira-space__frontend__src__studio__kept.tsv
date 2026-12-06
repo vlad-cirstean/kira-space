@@ -2,5 +2,5 @@
 -	KeptValueView	KeptValueView.vue:1	c	04dbcac81c3d	-	parsed useKeptReveal.ts#useKeptReveal useKeptReveal.ts#hide useKeptReveal.ts#reveal
 load.json.kept-value	valueText	KeptValueView.vue:63	F	0a601e3ccac2	Returns a kept value as plain text, fetching the full JSON when the preview was truncated	plainText parsed
 -	TempVarRow	TempVarRow.vue:1	c	c7d32b69b61d	-	KeptFullValue.vue#KeptFullValue KeptNameMark.vue#KeptNameMark KeptValueView.vue#KeptValueView keptExpiry.ts#useKeptExpiry keptQueries.ts#useKeptValue KeptValueView.vue#parsed useKeptReveal.ts#useKeptReveal useKeptReveal.ts#hide
--	keptHover	keptFormat.ts:99	c	6857c93c38b1	-	keptHighlight.ts#keptRefs hoverOf
+build.tooltip.kept-reference	keptHover	keptFormat.ts:99	F	6857c93c38b1	Hover lookup giving name, type and expiry of the kept variable reference under an offset	keptHighlight.ts#keptRefs hoverOf
 -	useKeptReveal	useKeptReveal.ts:14	c	f4bbef0011fb	-	hide reveal

@@ -5,7 +5,7 @@
 -	parseDocument	ejson.ts:316	c	b0b1311c71e0	-	documentFromValue buildNode summaryFor detectWrapper renderScalar
 -	parseIdLabel	ejson.ts:341	c	3437ff5bcf9b	-	detectWrapper renderScalar render
 parse.json.mongo-shell-array	parseShellArray	ejson.ts:612	G	dd69928097d9	Parses a Mongo shell array literal through the shared container grammar	rawTree.ts#parseContainer parseShellValue rawTree.ts#parseObjectContainer rawTree.ts#parseArrayContainer parseShellObject parseShellString parseShellNumber parseShellIdentWord
--	parseShellKey	ejson.ts:595	c	0048ccf936fd	-	parseShellString parseShellIdentWord
+parse.string.mongo-shell-key	parseShellKey	ejson.ts:595	G	0048ccf936fd	Parses a shell object key as quoted string or identifier, throwing at bad offset	parseShellString parseShellIdentWord
 -	parseShellObject	ejson.ts:603	c	a9e0ed797962	-	rawTree.ts#parseContainer parseShellKey parseShellValue rawTree.ts#parseObjectContainer rawTree.ts#parseArrayContainer parseShellString parseShellIdentWord parseShellArray
 parse.json.mongo-shell-value	parseShellValue	ejson.ts:575	G	04c217e7b0e4	Parses one Mongo shell value: object, array, quoted string, number, identifier or constructor call	parseShellObject parseShellArray parseShellString parseShellNumber parseShellIdentWord parseShellCall rawTree.ts#parseContainer parseShellKey
 -	toPlainJson	ejson.ts:494	c	50257f88bade	-	ejsonToPlain dateMillis inDateRange
@@ -13,7 +13,7 @@ parse.json.mongo-shell-value	parseShellValue	ejson.ts:575	G	04c217e7b0e4	Parses 
 -	toShellText	ejson.ts:380	c	d56754684f8f	-	parseDocument shellNodeText documentFromValue buildNode
 -	tryParseShellText	ejson.ts:623	c	a9c6a1bb0ecd	-	parseShellValue rawTree.ts#tryParse parseShellObject parseShellArray parseShellString parseShellNumber parseShellIdentWord parseShellCall
 -	documentPageStats	pageStats.ts:17	c	308ff3f005a4	-	ejson.ts#documentFromValue ejson.ts#buildNode ejson.ts#summaryFor ejson.ts#detectWrapper ejson.ts#renderScalar
--	request	pageStatsStore.ts:49	c	0308750c0d34	-	compute rows.ts#generationOf rows.ts#primeLineCounts rows.ts#recordLineCount
+measure.field.page-stats-job	request	pageStatsStore.ts:49	F	0308750c0d34	Starts a cancellable worker stats job per page, priming line counts while current	compute rows.ts#generationOf rows.ts#primeLineCounts rows.ts#recordLineCount
 -	beautifyWith	rawTree.ts:206	c	426e65eb08a4	-	renderCompact renderIndented build~2 build
 parse.json.raw-container	parseContainer	rawTree.ts:98	G	30f76547bd1d	Parses an object or array container from a cursor at its opening bracket into a raw node	parseObjectContainer parseArrayContainer consumeSeparator
 -	fillLineCounts	rows.ts:335	c	c74f0024a065	-	recordLineCount visibleLines walk isPathExpanded

@@ -2,6 +2,6 @@
 -	AdeAuditEntry	AdeAuditEntry.vue:1	c	25d037b03801	-	statusLabel subjectLabel outcomeLabel outcomeVariant
 -	AdeDetailsDiskBanner	AdeDetailsDiskBanner.vue:1	c	5e42dbfd952e	-	useDetailsDisk.ts#useDiskChanges useDetailsDisk.ts#useAcceptDisk useDetailsDisk.ts#useDiscardDisk useDetailsDisk.ts#refreshDisk stateLabel locked resolve useDetailsDisk.ts#settled
 -	AdeDetailsTab	AdeDetailsTab.vue:1	c	326359c64135	-	AdeDetailsDiskBanner.vue#AdeDetailsDiskBanner AdeTaskChain.vue#AdeTaskChain useDetailsDisk.ts#useDiskChanges useDetailsDisk.ts#useAcceptDisk useDetailsDisk.ts#useDiscardDisk useDetailsDisk.ts#refreshDisk AdeDetailsDiskBanner.vue#stateLabel AdeDetailsDiskBanner.vue#locked
--	AdeProofEntry	AdeProofEntry.vue:1	c	21ec7cc086d2	-	AdeProofMarkdownStep.vue#AdeProofMarkdownStep askDelete
+render.panel.proof-entry	AdeProofEntry	AdeProofEntry.vue:1	F	21ec7cc086d2	Proof entry with markdown step view and confirmed delete through a mutation	AdeProofMarkdownStep.vue#AdeProofMarkdownStep askDelete
 -	AdeTaskChain	AdeTaskChain.vue:1	c	1591d8ccef8c	-	AdeAuditEntry.vue#AdeAuditEntry AdeProofEntry.vue#AdeProofEntry submit AdeTimelineEntry.vue#AdeTimelineEntry taskChain.ts#taskChain taskTimeline.ts#timelineEvents AdeAuditEntry.vue#statusLabel AdeAuditEntry.vue#subjectLabel
 -	AdeTimelineEntry	AdeTimelineEntry.vue:1	c	495208f6741b	-	AdeLinkOpenExternal.vue#AdeLinkOpenExternal openLink

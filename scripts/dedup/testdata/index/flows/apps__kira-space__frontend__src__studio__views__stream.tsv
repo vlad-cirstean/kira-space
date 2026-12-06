@@ -1,11 +1,11 @@
 # dir apps/kira-space/frontend/src/studio/views/stream
 -	StreamComposeMessage	StreamComposeMessage.vue:1	c	fd8ed8a0bb23	-	submit state.ts#isStale mutations.ts#produceKafkaMessage mutations.ts#sendSqsMessage
 render.menu.stream-filter-history	StreamFilterHistoryMenu	StreamFilterHistoryMenu.vue:1	F	c9c1d5acd1b3	Stream filter history menu: summarised entries to apply, pin or remove per connection path	apply remove togglePin target streamFilterHistory.ts#listStreamFilterHistory summarize streamFilterHistory.ts#deleteStreamFilterHistoryEntry streamFilterHistory.ts#toggleStreamFilterHistoryPin
--	remove	StreamFilterHistoryMenu.vue:54	c	ce5de1184961	-	target streamFilterHistory.ts#deleteStreamFilterHistoryEntry
+delete.query.filter-history-entry	remove	StreamFilterHistoryMenu.vue:54	F	ce5de1184961	Removes one stream filter history entry for the tab's connection path	target streamFilterHistory.ts#deleteStreamFilterHistoryEntry
 toggle.query.filter-history-pin	togglePin	StreamFilterHistoryMenu.vue:48	F	8b2bbbfd9709	Toggles the pin of a stream filter history entry for the current connection path	target streamFilterHistory.ts#toggleStreamFilterHistoryPin
 -	StreamFilterRow	StreamFilterRow.vue:1	c	674ad381b908	-	StreamFilterHistoryMenu.vue#StreamFilterHistoryMenu onApplyFromHistory onClearFilter onApplyFilter state.ts#setFilterDraft onTogglePartition StreamFilterHistoryMenu.vue#apply StreamFilterHistoryMenu.vue#remove
--	onPickTimestamp	StreamFilterRow.vue:135	c	8801ad296335	-	onApplyFilter validateTimestamp currentFilterInput state.ts#applyStreamFilter
--	onTogglePartition	StreamFilterRow.vue:163	c	c5658b5a13ca	-	onApplyFilter validateTimestamp currentFilterInput state.ts#applyStreamFilter
+patch.query.stream-filter-timestamp	onPickTimestamp	StreamFilterRow.vue:135	F	8801ad296335	Sets picked timestamp and applies the validated stream filter	onApplyFilter validateTimestamp currentFilterInput state.ts#applyStreamFilter
+patch.query.stream-partition	onTogglePartition	StreamFilterRow.vue:163	F	c5658b5a13ca	Toggles a partition and applies the validated stream filter	onApplyFilter validateTimestamp currentFilterInput state.ts#applyStreamFilter
 -	StreamRowsTable	StreamRowsTable.vue:1	c	f322dc83d4d8	-	onCellClickFromEvent onCellKeydown onGoToMatch onGutterClick onGutterKeydown StreamSearchToolbar.vue#StreamSearchToolbar useStreamGate.ts#useStreamGate onRowClick
 select.row.publish-cell	onCellClickFromEvent	StreamRowsTable.vue:154	F	3bb32a1344d8	Resolves the clicked stream cell, selects its row and publishes the value to the cell editor	cellOf onCellClick state.ts#selectRow
 select.row.publish-cell	onCellKeydown	StreamRowsTable.vue:158	F	92297fcc7126	On Enter or Space selects the focused stream cell's row and publishes its value to the cell editor	cellOf onCellClick state.ts#selectRow
@@ -13,11 +13,11 @@ select.row.stream-gutter	onGutterClick	StreamRowsTable.vue:142	F	e81f589fd4f3	Se
 select.row.stream-gutter	onGutterKeydown	StreamRowsTable.vue:148	F	746c4e8ad8c2	On Space selects the stream row of the focused gutter	onRowClick state.ts#selectRow
 build.menu.stream-row	rowMenuFor	StreamRowsTable.vue:76	F	b8d9f02b173c	Builds a stream row menu copying the row as JSON, reporting errors on the tab	menu.ts#rowMenu menu.ts#rowAsJson menu.ts#cellJson menu.ts#parseCell
 -	StreamSearchToolbar	StreamSearchToolbar.vue:1	c	2253774de631	-	close next prev searchNow toggleFilter search.ts#runSearch search.ts#clearSearchState search.ts#goToNextMatch
--	searchNow	StreamSearchToolbar.vue:45	c	5cb73e0769c9	-	search.ts#runSearch search.ts#clearSearchState search.ts#rowMatches
+search.row.stream-search-now	searchNow	StreamSearchToolbar.vue:45	F	5cb73e0769c9	Scans stream page rows for the query and jumps to the first match	search.ts#runSearch search.ts#clearSearchState search.ts#rowMatches
 -	StreamToolbar	StreamToolbar.vue:1	c	9f20872f5aad	-	StreamComposeMessage.vue#StreamComposeMessage onDeleteMessage onPoll useStreamGate.ts#useStreamGate validVisibility state.ts#setPollVisibilityTimeout state.ts#stop state.ts#runCount
 -	onPoll	StreamToolbar.vue:70	c	6d8dad411fd2	-	state.ts#fetchRedriveLimit useStreamGate.ts#redriveSentence state.ts#acknowledgeReceive state.ts#poll
--	StreamView	StreamView.vue:1	c	05b008c61b08	-	StreamFilterRow.vue#StreamFilterRow StreamRowsTable.vue#StreamRowsTable StreamToolbar.vue#StreamToolbar onRefresh useStreamGate.ts#useStreamGate useStreamGate.ts#redriveSentence StreamFilterHistoryMenu.vue#StreamFilterHistoryMenu StreamFilterRow.vue#onApplyFromHistory
--	onRefresh	StreamView.vue:46	c	30e7f79feea3	-	state.ts#reload state.ts#isBatchPagination
+render.panel.stream-view	StreamView	StreamView.vue:1	F	05b008c61b08	Stream view: filter row, history, toolbar and virtualised message table with gates	StreamFilterRow.vue#StreamFilterRow StreamRowsTable.vue#StreamRowsTable StreamToolbar.vue#StreamToolbar onRefresh useStreamGate.ts#useStreamGate useStreamGate.ts#redriveSentence StreamFilterHistoryMenu.vue#StreamFilterHistoryMenu StreamFilterRow.vue#onApplyFromHistory
+invalidate.page.stream-refresh	onRefresh	StreamView.vue:46	F	30e7f79feea3	Reconnects if dropped and reloads the stream page; inert for batch SQS tabs	state.ts#reload state.ts#isBatchPagination
 -	load	state.ts:106	c	617ea66c0359	-	readFilter isBatchPagination currentStreamFilter
 save.query.stream-filter-history	recordStreamFilterUse	streamFilterHistory.ts:55	F	a554a832d63c	Records a non-empty stream filter in a connection path's history, deduplicating an identical filter	isEmpty sameFilter samePartitions
 -	useStreamGate	useStreamGate.ts:21	c	cb75144af41d	-	state.ts#isStale visibilityLabel

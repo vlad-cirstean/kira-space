@@ -3,7 +3,7 @@
 -	AdeLinkCard	AdeLinkCard.vue:1	c	1c23c4d0d551	-	openTitle AdeLinkEdit.vue#AdeLinkEdit sourceLabel.ts#sourceLabel foundSource.ts#foundSourceLabel canEdit
 -	AdeLinkStrip	AdeLinkStrip.vue:1	c	711545317651	-	AdeLinkAdd.vue#AdeLinkAdd AdeLinkCard.vue#AdeLinkCard AdeLinkRow.vue#AdeLinkRow onKeydown useTaskLinks.ts#useTaskLinks boxesOf allItems rows
 -	onKeydown	AdeLinkStrip.vue:137	c	6eb2f332bb26	-	itemOf openItem openCard canEdit removeFocused canAdd allItems setOpen
--	openItem	AdeLinkStrip.vue:58	c	887506d7389b	-	openCard setOpen
+open.popover.link-item	openItem	AdeLinkStrip.vue:58	F	887506d7389b	Opens a link item externally, else opens its card popover	openCard setOpen
 -	hostSlot	linkGroups.ts:131	c	3576b8241797	-	fromArtifact artifactLabel storedEditText
 -	linkGroups	linkGroups.ts:166	c	a2b6c7ee14f7	-	norm hostSlot fromArtifact tierOf artifactLabel storedEditText
 save.record.task-links	useTaskLinks	useTaskLinks.ts:19	F	c8965bad0f05	Groups task links into sections and saves add, edit, remove, recategorise, promote and dismiss actions	linkGroups.ts#linkGroups add commit remove recategorise promote dismiss openLink

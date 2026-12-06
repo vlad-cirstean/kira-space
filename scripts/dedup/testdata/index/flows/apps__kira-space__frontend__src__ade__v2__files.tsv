@@ -3,7 +3,7 @@
 open.file.search-row	onRowOpen	AdeFileSearch.vue:108	F	acbd9599e66a	Selects a search row, then collapses a file header or opens a match in the viewer at its position	onSelect onToggleCollapse onOpen
 open.file.search-row	onRowSelect	AdeFileSearch.vue:123	F	5d429f1d532a	Selects a search row, then collapses a file header or opens a match in the viewer at its position	onSelect onToggleCollapse onOpen
 -	AdeFileSearchRow	AdeFileSearchRow.vue:1	c	156ed32254dc	-	onClick onDblClick
--	AdeFileTree	AdeFileTree.vue:1	c	d590f631c75d	-	onContextMenu onOpen onSelect onToggle AdeFileTreeRow.vue#AdeFileTreeRow useTaskFiles.ts#useTaskFilesListing useTaskFiles.ts#useTaskFileLaunch fileTreeModel.ts#buildTree
+render.tree-view.task-files	AdeFileTree	AdeFileTree.vue:1	F	d590f631c75d	Virtualised worktree file tree with selection, open, context menu and external launchers	onContextMenu onOpen onSelect onToggle AdeFileTreeRow.vue#AdeFileTreeRow useTaskFiles.ts#useTaskFilesListing useTaskFiles.ts#useTaskFileLaunch fileTreeModel.ts#buildTree
 open.menu.file-tree-row	onContextMenu	AdeFileTree.vue:103	F	3b746b813c2d	Selects a file tree row, then opens its read-only file context menu, restoring focus on close	menuFor menu.ts#menuForFilePath onToggle
 -	AdeFileTreeRow	AdeFileTreeRow.vue:1	c	5f58d71888c1	-	onClick onContextMenu onDblClick
 -	AdeFileViewer	AdeFileViewer.vue:1	c	6b21e92f2bfe	-	useTaskFiles.ts#taskFileTabId useTaskFiles.ts#useTaskFileRead mountEditor useTaskFiles.ts#filesKey liveEditor

@@ -11,9 +11,9 @@ cancel.ipc-call.abort-signal	onAbort	boundGit.ts:157	G	4a9de2007798	On abort sig
 -	disposeGitTransport	transport.ts:315	c	c67a45c4b617	-	hostHandlers.ts#clearPendingTargets evictSharedClient
 close.channel.git-transport	dispose~2	transport.ts:219	F	7f5a710d3aeb	Disposes the git transport: unsubscribes events, cancels in-flight calls, releases holds	dispose releaseHolds unregisterRefresh
 -	gitTransportFor	transport.ts:302	c	c9bcfae3980f	-	createNativeGitTransport leaseOf createLocalEmitter reviewRepaint.ts#registerCommentsRefresh hostHandlers.ts#createHostHandlers hostHandlers.ts#codeRepoIdFor hostHandlers.ts#findChangeInDetail reviewSession.ts#pinnedGraphTabId
--	on~2	transport.ts:208	c	2ee994809dd9	-	on boundGit.ts#onGitEvent
--	request	transport.ts:133	c	c720e0b31d1f	-	openHold ensureOpen send boundGit.ts#callBound boundGit.ts#closeOut boundGit.ts#onAbort boundGit.ts#gitWindowReady boundGit.ts#finish
--	request~2	transport.ts:191	c	c3fb13c279f8	-	request reviewRepaint.ts#afterReviewWrite openHold ensureOpen send boundGit.ts#callBound
+subscribe.ipc-event.git-local-remote	on~2	transport.ts:208	F	2ee994809dd9	Subscribes local UI events locally, others to remote git events scoped to held repos	on boundGit.ts#onGitEvent
+route.ipc-call.git-request	request	transport.ts:133	F	c720e0b31d1f	Opens repo holds per request, releases on repo.close, sends bound git call with abort	openHold ensureOpen send boundGit.ts#callBound boundGit.ts#closeOut boundGit.ts#onAbort boundGit.ts#gitWindowReady boundGit.ts#finish
+route.ipc-call.local-host	request~2	transport.ts:191	F	c3fb13c279f8	Runs a local host handler or the remote request, notifying review repaint after writes	request reviewRepaint.ts#afterReviewWrite openHold ensureOpen send boundGit.ts#callBound
 dispatch.ipc-call.bound-git	send	transport.ts:84	F	fe784f977761	Sends a git method through the bound table after window reset, tracking abort and in-flight cancel	boundGit.ts#callBound boundGit.ts#closeOut boundGit.ts#onAbort boundGit.ts#gitWindowReady boundGit.ts#finish boundGit.ts#fail boundGit.ts#stop
--	stream~2	transport.ts:211	c	952e1910f793	-	stream ensureOpen graphStream.ts#streamGraph openHold boundGit.ts#gitWindowReady graphStream.ts#dial
--	stream~3	transport.ts:275	c	1b1963e61ac0	-	linkAbort onAbort
+stream.row.git-graph	stream~2	transport.ts:211	F	952e1910f793	Ensures repo open, resets window connection and streams git graph rows over a dialed channel	stream ensureOpen graphStream.ts#streamGraph openHold boundGit.ts#gitWindowReady graphStream.ts#dial
+stream.stream-chunk.linked-abort	stream~3	transport.ts:275	G	1b1963e61ac0	Forwards a stream with a signal aborting when either the shared or caller signal aborts	linkAbort onAbort

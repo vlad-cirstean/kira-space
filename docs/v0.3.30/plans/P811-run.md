@@ -11,3 +11,4 @@
 - F001 agent a45a35d4ca90b6a99, 240934 fresh, ingest clean, codegraph 17
 - F001 G1: c_flow 1268 fresh/card (cap 1500 ok). Remaining flow cap 759,066; N=568 of 895 pending; re-plan --max-cards 568 (rank order keeps stub-entry prod flows first).
 - F003 agent a0d78c734b78a7293, 161219 fresh, ingest clean, codegraph 11
+- F004 agent a99f0f875f64d3ca3, 181000 fresh, ingest clean, codegraph 11

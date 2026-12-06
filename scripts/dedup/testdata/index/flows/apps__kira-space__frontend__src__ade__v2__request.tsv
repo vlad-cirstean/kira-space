@@ -1,2 +1,2 @@
 # dir apps/kira-space/frontend/src/ade/v2/request
--	spaceApprovalKinds	kinds.ts:7	c	d52583c6043e	-	kindDefs.ts#detailsEditKind kindDefs.ts#taskCreateKind
+build.map.approval-kinds	spaceApprovalKinds	kinds.ts:7	F	d52583c6043e	Maps space approval kinds to details-edit and task-create kind definitions	kindDefs.ts#detailsEditKind kindDefs.ts#taskCreateKind

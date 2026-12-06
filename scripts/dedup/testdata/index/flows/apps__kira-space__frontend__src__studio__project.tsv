@@ -1,7 +1,7 @@
 # dir apps/kira-space/frontend/src/studio/project
--	ConnectionFileDialog	ConnectionFileDialog.vue:1	c	c28370011dea	-	close onDelete onDuplicate onTest flushSecrets savedSecret
--	DataGripImportDialog	DataGripImportDialog.vue:1	c	9a75b94ec864	-	skipLabel warningLabel reportOutcome reportErrorLabel
--	FiltersDialog	FiltersDialog.vue:1	c	f530b3030da0	-	allKinds allObjects noneKinds noneObjects onSave sig ancestorsOf filterTree.ts#kindRows
+render.dialog.connection-file	ConnectionFileDialog	ConnectionFileDialog.vue:1	F	c28370011dea	Connection file dialog: edit, duplicate, test, confirmed delete and secret flush	close onDelete onDuplicate onTest flushSecrets savedSecret
+render.dialog.datagrip-import	DataGripImportDialog	DataGripImportDialog.vue:1	F	9a75b94ec864	DataGrip import dialog with preview skip reasons, warnings and report outcomes	skipLabel warningLabel reportOutcome reportErrorLabel
+render.dialog.tree-filters	FiltersDialog	FiltersDialog.vue:1	F	f530b3030da0	Tree filter dialog toggling object rows and kinds with ancestor paths, saving visibility	allKinds allObjects noneKinds noneObjects onSave sig ancestorsOf filterTree.ts#kindRows
 render.dialog.new-connection	NewConnectionDialog	NewConnectionDialog.vue:1	F	4afe9698f0f1	New connection dialog: engine kind picker, fields, file browse and connection input build	browse pickKind inputFor
 render.tree-view.project	ProjectTree	ProjectTree.vue:1	F	a78dab04783f	Project tree: rows with status and errors, open, toggle, context menus, shortcuts and connection reorder	onContextMenu onOpen onSelect onToggle TreeRow.vue#TreeRow connectionReorder.ts#useConnectionReorder rowMenuItems viaMenu
 open.menu.project-row	onContextMenu	ProjectTree.vue:171	F	bc4c97a7abc7	Loads saved filters, then opens the row context menu with run errors reported on the row	rowMenuItems menu.ts#menuForRow menu.ts#rawMenuForRow menu.ts#reportingErrors
@@ -15,9 +15,9 @@ build.list.filter-tree-rows	nodeRows	filterTree.ts:71	F	05e57efc068c	Builds filt
 -	previewCounts	filterTree.ts:164	c	236b07837f06	-	filter.ts#toSets filter.ts#isVisible
 -	reasonFor	filterTree.ts:107	c	9daec62f0ee8	-	grouping.ts#labelForKind grouping.ts#isRoutineKind
 classify.tree.visibility-state	stateOf	filterTree.ts:99	F	1d95847c4f9a	Classifies node visibility as on, off or partial from hidden kinds, paths and cached subtree	childrenOf grouping.ts#isLeafNode grouping.ts#isLeafKind
--	labelForGroup	grouping.ts:66	c	161e30365972	-	labelForKind isRoutineKind
+format.i18n-text.node-group-label	labelForGroup	grouping.ts:66	F	161e30365972	Plural label for a node kind group, routine wording per connection kind	labelForKind isRoutineKind
 build.menu.s3-bucket	bucketMenu	menu.ts:446	F	754ae96e95b2	Bucket row menu: container items plus object upload	containerMenu browseMenuItem setAsDefaultMenuItem
--	collectionMenu	menu.ts:484	c	c4813684bd48	-	refreshItem countItem
+build.menu.collection-row	collectionMenu	menu.ts:484	F	c4813684bd48	Collection row menu: open document tabs, definition, refresh and count items	refreshItem countItem
 build.menu.project-row	menuForRow	menu.ts:193	F	ed8ed7e36514	Builds the per-kind project tree row menu, wrapping runs so errors land on the row	rawMenuForRow reportingErrors groupMenu connectionMenu containerMenu relationMenu collectionMenu bucketMenu
 build.menu.row-by-kind	rawMenuForRow	menu.ts:197	F	766af7eca721	Picks the project tree row menu by kind: group, connection, container, relation, bucket, stream, consumer	groupMenu connectionMenu containerMenu relationMenu collectionMenu bucketMenu streamNodeMenu consumerGroupMenu
--	relationMenu	menu.ts:454	c	23f8c2868e89	-	refreshItem countItem savedFiltersSubmenu
+build.menu.relation-row	relationMenu	menu.ts:454	F	23f8c2868e89	Relation row menu: open data, refresh, count and saved filters submenu	refreshItem countItem savedFiltersSubmenu

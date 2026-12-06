@@ -5,5 +5,5 @@ read.config.datagrip-import	pickAndScan	datagripImport.ts:67	F	811b81eb3d88	Pick
 -	effectiveSchema	schemaColumns.ts:147	c	21c121d46626	-	cachedRelationsFor ddlSchemaFromCached toDdlColumn
 -	ensureDdl	schemas.ts:52	c	41fbc6cc67b8	-	schemaQueryOptions schemaQueryKey
 -	initSchemaSync	schemas.ts:158	c	6a172f5cd944	-	applyRemote commitDdl schemaQueryKey
--	useSaveDdlMutation	schemas.ts:66	c	731721cd8369	-	saveDdl commitDdl schemaQueryKey
+save.schema.ddl-mutation	useSaveDdlMutation	schemas.ts:66	F	731721cd8369	Mutation saving DDL for a connection and committing returned text into the query cache	saveDdl commitDdl schemaQueryKey
 -	studioTabsExtension	studioTabs.ts:137	c	5e89753e855f	-	pruneRecent unmarkHydrated tabIncognito.ts#registerIncognitoSetListener markHydrated isHydrated openDataTab openDefinitionTab openConsoleTab

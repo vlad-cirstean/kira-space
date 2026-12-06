@@ -2,5 +2,5 @@
 -	ApiPane	ApiPane.vue:1	c	8888aea76ce2	-	onMaxRedirectsInput onMaxResponseMbInput onRequestTimeoutMsInput onSslVerifyChange onFollowRedirectsChange onDisableCookieJarChange
 -	CachePane	CachePane.vue:1	c	173b46761c37	-	onCacheBudgetInput onClearCaches
 render.list.mcp-connections	StudioMcpConnectionsPane	StudioMcpConnectionsPane.vue:1	F	4582f21063c3	Lists connections exposed over MCP with review status and description first line	reviewStatus mcpDescriptionFirstLine
--	StudioMcpKeptPane	StudioMcpKeptPane.vue:1	c	c334ed2c86d6	-	clearAll onRetention
+render.panel.kept-settings	StudioMcpKeptPane	StudioMcpKeptPane.vue:1	F	c334ed2c86d6	Kept MCP results settings pane with retention input and confirmed clear-all	clearAll onRetention
 render.form.mcp-server-settings	StudioMcpServerPane	StudioMcpServerPane.vue:1	F	11cd11a71178	DB MCP server settings: enable, preview, exec tool, focus on approval, token regenerate, agent install	onInstallDbMcpAgent onRegenerateDbMcpToken tokenExpired onToggleDbMcpEnabled onTogglePreviewResponses onToggleExecTool onToggleFocusOnApproval

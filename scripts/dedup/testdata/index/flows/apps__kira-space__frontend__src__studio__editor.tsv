@@ -7,5 +7,5 @@
 -	fillModel	MonacoHost.vue:446	c	1ca400e1bc7a	-	cancelFill finishFill chunkedText.ts#pumpChunks chunkedText.ts#textChunks repaintRanges scheduleLint updateDebugHook chunkedText.ts#isHighSurrogate
 -	finishFill	MonacoHost.vue:435	c	86c2544f69a9	-	repaintRanges scheduleLint updateDebugHook
 -	registerProviders	MonacoHost.vue:308	c	5dd9bf4a6d91	-	hasCompletion buildCompletionProvider buildHoverProvider toSuggestions hoverInfo.ts#fenceMarkdownValue hoverInfo.ts#escapeMarkdownSyntaxTokens kindFor
--	findQueryIsInvalid	findRanges.ts:66	c	25afe8eb8410	-	searchPattern.ts#compileSearchPattern searchPattern.ts#escapeRegExp
+validate.regex.find-query	findQueryIsInvalid	findRanges.ts:66	G	25afe8eb8410	True when a regex find query fails to compile under case and whole-word options	searchPattern.ts#compileSearchPattern searchPattern.ts#escapeRegExp
 -	findRanges	findRanges.ts:83	c	739b5bd2a854	-	matchPositions optionsKey searchPattern.ts#compileSearchPattern searchPattern.ts#escapeRegExp
