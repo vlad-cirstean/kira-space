@@ -6,7 +6,7 @@ write.file.postman-import	ImportCollection	import.go:103	F	57904265f510	Writes a
 -	ImportEnvironment	import.go:161	c	074436b291da	-	importEnvironmentLocked freeStem importVariables secrets.go#Status store.go#fileExists
 convert.file.postman-collection	importCollectionLocked	import.go:113	F	bb367a928bbc	Converts a Postman tree into a collection file under a free stem with variables, items and origins	freeStem freeCollectionName importVariables itemsOf store.go#setOrigin dropOrigins store.go#fileExists format.go#HTTPOf
 -	itemsOf	import.go:49	c	05d03407829b	-	format.go#HTTPOf store.go#setOrigin format.go#enabledPtr store.go#originKey
--	DeleteEnvironment	lifecycle.go:544	c	0194dd8aec74	-	environmentFile deleteFiles store.go#syncLocked store.go#noteProblems store.go#pruneOrphans
+delete.file.api-environment	DeleteEnvironment	lifecycle.go:544	F	0194dd8aec74	Deletes an environment's api file, then resyncs folders and prunes orphan rows	environmentFile deleteFiles store.go#syncLocked store.go#noteProblems store.go#pruneOrphans
 -	DeleteItems	lifecycle.go:210	c	60682a5bca0a	-	deleteFiles store.go#syncLocked store.go#noteProblems store.go#pruneOrphans
 -	DuplicateEnvironment	lifecycle.go:554	c	b4101f5bbb9a	-	environmentFile store.go#createFile duplicateSecrets store.go#environmentIDByStem import.go#freeStem variables_edit.go#variablesSeq copySecret store.go#rowID
 -	MoveItems	lifecycle.go:279	c	b44383ae9cd1	-	placement moveWithin moveAcross targetSeq insertAt collectKeys cloneNode rekey
@@ -17,12 +17,12 @@ convert.file.postman-collection	importCollectionLocked	import.go:113	F	bb367a928
 -	Forget	project.go:59	c	68c1191e572b	-	forgetCollection forgetEnvironment reindex
 -	Record	project.go:43	c	e64956c8857b	-	recordCollection recordEnvironment store.go#takeOrigin syncItems syncVariables store.go#originKey flatten loadItemRows
 -	insertItem	project.go:374	c	d6ea50fd234e	-	itemKind nullable store.go#takeOrigin changes.go#request store.go#originKey
--	recordCollection	project.go:104	c	95866d2ed1c9	-	store.go#takeOrigin syncItems syncVariables store.go#originKey flatten loadItemRows upsertItems keepSkippedItems
+sync.row.api-collection	recordCollection	project.go:104	F	95866d2ed1c9	Projects a collection file into rows: flattens items, upserts them and syncs its variables	store.go#takeOrigin syncItems syncVariables store.go#originKey flatten loadItemRows upsertItems keepSkippedItems
 -	recordEnvironment	project.go:442	c	246c91126081	-	syncVariables loadVariableRows secretRef boolInt updateVariable recordHistory
 -	syncItems	project.go:230	c	f186a9599aaa	-	flatten loadItemRows upsertItems keepSkippedItems deleteStaleItems insertItem updateItem itemKind
 -	tx	project.go:75	c	5acf21a41008	-	changes.go#merge changes.go#request
 -	updateItem	project.go:392	c	43b564502cb2	-	itemKind shedOrigin nullable changes.go#request
--	updateVariable	project.go:625	c	28afd29cf3ee	-	recordHistory boolInt
+patch.row.api-variable	updateVariable	project.go:625	F	28afd29cf3ee	Updates a variable's value, recording the old value in pruned history	recordHistory boolInt
 -	upsertItems	project.go:254	c	6b39d6173756	-	insertItem updateItem itemKind nullable store.go#takeOrigin changes.go#request shedOrigin store.go#originKey
 -	newDecoders	rules.go:203	c	5245c2cf9880	-	collectionElement collectionStandIn collectionVars itemKindRule itemUniqueRule varKindRule varUniqueRule pruneSkipped
 -	pruneSkipped	rules.go:262	c	7aa2e247d03d	-	itemAt subtreeIDs pointerAfter removeAt
@@ -31,8 +31,8 @@ write.file.new-collection	CreateCollection	store.go:574	F	309556ec6c64	Writes a 
 -	CreateEnvironment	store.go:584	c	c9a286881108	-	createFile environmentIDByStem import.go#freeStem rowID fileExists
 -	CreateItem	store.go:670	c	ab3ae092e1c6	-	edit.go#appendItem itemIDByKey rowID
 -	New	store.go:48	c	faac91c1e067	-	rules.go#newDecoders project.go#forgetCollection project.go#recordCollection project.go#forgetEnvironment project.go#recordEnvironment rules.go#collectionElement rules.go#collectionStandIn rules.go#collectionVars
--	SaveGrpcRequest	store.go:635	c	46498827395a	-	saveItem edit.go#itemDiffers edit.go#nodeDiffers
--	SaveRequest	store.go:628	c	d4579968508a	-	saveItem edit.go#itemDiffers edit.go#nodeDiffers
+save.file.grpc-request	SaveGrpcRequest	store.go:635	F	46498827395a	Rewrites a gRPC collection item's request in its file, refusing when it changed since last read	saveItem edit.go#itemDiffers edit.go#nodeDiffers
+save.file.http-request	SaveRequest	store.go:628	F	d4579968508a	Rewrites an HTTP collection item's request and name in its file, refusing when it changed since last read	saveItem edit.go#itemDiffers edit.go#nodeDiffers
 -	Start	store.go:73	c	31d73a3b8649	-	docs.go#DocModel rules.go#newDecoders rules.go#collectionElement rules.go#collectionStandIn rules.go#collectionVars rules.go#itemKindRule rules.go#itemUniqueRule rules.go#varKindRule
 -	Sync	store.go:103	c	3a7126b0e2a7	-	syncLocked noteProblems pruneOrphans warnSkipped collectionPrune environmentPrune pruneTable
 -	View	store.go:324	c	75996773a6aa	-	syncLocked problemView secrets.go#Status noteProblems pruneOrphans warnSkipped collectionPrune environmentPrune
@@ -41,10 +41,10 @@ write.file.new-collection	CreateCollection	store.go:574	F	309556ec6c64	Writes a 
 -	pruneOrphans	store.go:129	c	89ea11eac534	-	collectionPrune environmentPrune pruneTable collectionFiles environmentFiles orphanIDs project.go#reindex
 -	pruneTable	store.go:165	c	740bb3e36157	-	orphanIDs project.go#reindex
 -	syncLocked	store.go:118	c	fb17b65234fd	-	noteProblems pruneOrphans warnSkipped collectionPrune environmentPrune pruneTable collectionFiles environmentFiles
--	EditVariables	variables_edit.go:70	c	e20d91a5db4c	-	lifecycle.go#environmentFile editVariablesLocked applyFile readLocked secrets.go#Status seal form.go#saveLocked undo
+patch.yaml.api-variables	EditVariables	variables_edit.go:70	F	e20d91a5db4c	Applies variable edits as YAML node edits per file, sealing secrets with undo on failure	lifecycle.go#environmentFile editVariablesLocked applyFile readLocked secrets.go#Status seal form.go#saveLocked undo
 -	applyFile	variables_edit.go:266	c	935baf384541	-	store.go#noteProblems1 readLocked applyOne variablesSeq findVariable opSet opLock opUnlock
 -	applyOne	variables_edit.go:406	c	d457df19ef76	-	variablesSeq findVariable opSet opLock opUnlock opDescribe opShare opSetExisting
--	editVariablesLocked	variables_edit.go:123	c	a2af0a44e96e	-	readLocked secrets.go#Status seal form.go#saveLocked undo releaseUnused store.go#noteProblems1 form.go#detailLocked
+patch.yaml.api-variables-locked	editVariablesLocked	variables_edit.go:123	F	a2af0a44e96e	Edits variable files in order under lock, sealing secrets, undoing on error and releasing unused ones	readLocked secrets.go#Status seal form.go#saveLocked undo releaseUnused store.go#noteProblems1 form.go#detailLocked
 -	opLock	variables_edit.go:452	c	e6d643034aae	-	newSecretName put
 -	opSet	variables_edit.go:555	c	a50b62b5be84	-	opSetExisting newSecretName put
 -	seal	variables_edit.go:194	c	e4bfb5646046	-	undo form.go#saveLocked store.go#noteProblems1 form.go#detailLocked

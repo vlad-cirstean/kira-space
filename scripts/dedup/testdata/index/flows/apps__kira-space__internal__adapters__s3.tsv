@@ -4,7 +4,7 @@
 -	Count	adapter.go:187	c	3b4b98bca13a	-	resolveObjectTarget read.go#countObject enforceScope
 -	DownloadObject	adapter.go:224	c	b0e752338933	-	resolveObjectTarget transfer.go#downloadObject enforceScope transfer.go#errNoBody
 -	Mutate	adapter.go:209	c	832736ae83e6	-	mutate.go#mutate mutate.go#resolveBucketSegment enforceScope mutate.go#preview mutate.go#applyUpdate mutate.go#applyDelete mutate.go#applyInsert mutate.go#renderOpText
--	Preview	adapter.go:203	c	1d57c68d3af4	-	mutate.go#preview mutate.go#resolveBucketSegment mutate.go#renderOpText read.go#formatBytes mutate.go#fileFrom
+format.string.s3-mutation-preview	Preview	adapter.go:203	F	1d57c68d3af4	Renders one human-readable line per S3 object op, with byte sizes, without network calls	mutate.go#preview mutate.go#resolveBucketSegment mutate.go#renderOpText read.go#formatBytes mutate.go#fileFrom
 -	Read	adapter.go:171	c	9ed846ff4439	-	resolveObjectTarget read.go#readObject enforceScope read.go#headFromHead read.go#pushMetadataFields mutate.go#isPreconditionFailed read.go#headFromGet read.go#isoOrNil
 -	applyInsert	mutate.go:289	c	ed9600148f0f	-	fileFrom transfer.go#openUploadBody contentTypeFrom isPreconditionFailed isConditionalPutUnsupported read.go#formatBytes
 -	applyUpdate	mutate.go:232	c	95388f05c94e	-	aclGrantHeaders applyPreservedAttributes isPreconditionFailed isConditionalPutUnsupported

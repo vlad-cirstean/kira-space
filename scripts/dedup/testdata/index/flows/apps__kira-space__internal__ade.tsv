@@ -1,33 +1,33 @@
 # dir apps/kira-space/internal/ade
 -	DeclareRepos	agenttools.go:206	c	b763f0363c3c	-	spaceWritable spaceInfo spaceInfoWith checkedOutName setupInfoFrom
--	spaceInfo	agenttools.go:147	c	dc622e2d0fb6	-	spaceInfoWith checkedOutName setupInfoFrom
--	taskRow	agenttools.go:331	c	b42da86cdc5b	-	taskCandidates holders.go#taskRepoRows findWorktreeRow joinOrNone nonEmpty checkWorktreeAgrees
+build.record.task-space-info	spaceInfo	agenttools.go:147	F	dc622e2d0fb6	Builds agent-facing task info as state yaml: repos, branches, setup states and checked-out names	spaceInfoWith checkedOutName setupInfoFrom
+resolve.record.agent-task-row	taskRow	agenttools.go:331	F	b42da86cdc5b	Resolves an agent's row selector to a task branch row by worktree, else repo and branch, checking agreement	taskCandidates holders.go#taskRepoRows findWorktreeRow joinOrNone nonEmpty checkWorktreeAgrees
 -	ArchiveRisk	archive.go:72	c	e8d892fe6535	-	linkedBranches linkedBranchIn
 -	ArchiveTask	archive.go:149	c	444dc5f5f4ce	-	live.go#beginArchive linkedBranches taskcreate.go#abandonTaskRequests stopTaskWork closeTaskTerminals checkDiscard removeWorktree review.go#closeTaskWindows
 -	branchRisk	archive.go:92	c	26e6b622be26	-	gitfacts.go#toDirtyEntries archiveTips gitfacts.go#dirtyCode
 -	checkDiscard	archive.go:224	c	c287aff982b7	-	gitfacts.go#toDirtyEntries taskbranches.go#refuseDiscard gitfacts.go#dirtyCode taskbranches.go#discardRefusal
--	removeWorktree	archive.go:311	c	5b16fd6a72ba	-	removeWorktreeLocked taskbranches.go#refuseDiscard taskbranches.go#discardRefusal
+delete.directory.task-worktree	removeWorktree	archive.go:311	F	5b16fd6a72ba	Removes a task branch's linked worktree under lock, refusing a stale discard token	removeWorktreeLocked taskbranches.go#refuseDiscard taskbranches.go#discardRefusal
 -	snapshotChangeRequests	archive.go:241	c	34eaaacb0d64	-	board.go#resolveRepoHost board.go#wireChangeRequest
--	RestoreTask	archived.go:54	c	fcda3f753a4a	-	idlewatch.go#rewatchRestored reviewcomments.go#restoreReviewComments idlewatch.go#startIdleWatch reviewcomments.go#storedComments reviewcomments.go#restoreRowComments idlewatch.go#archivedFolders idlewatch.go#skipDir idlewatch.go#fire
+patch.record.unarchive-task	RestoreTask	archived.go:54	F	fcda3f753a4a	Unarchives a task into Later, restoring review comments and rewatching its folder for idle changes	idlewatch.go#rewatchRestored reviewcomments.go#restoreReviewComments idlewatch.go#startIdleWatch reviewcomments.go#storedComments reviewcomments.go#restoreRowComments idlewatch.go#archivedFolders idlewatch.go#skipDir idlewatch.go#fire
 -	confirmArtifacts	artifacthost.go:89	c	3adff4d916e6	-	begin end confirmOnce artifacts.go#factsOfBoard artifacts.go#repoShares sameShare artifacts.go#repoArtifacts
 -	confirmOnce	artifacthost.go:101	c	b0521b50cba8	-	artifacts.go#factsOfBoard artifacts.go#repoShares sameShare artifacts.go#repoArtifacts artifacts.go#namedBranches board.go#resolveRepoHost setKind artifacts.go#cachedRepoHost
--	Artifacts	artifacts.go:45	c	83b16798876e	-	Artifacts~2 Artifacts~3 Artifacts~4 foundlinks.go#Artifacts wireStoredArtifact repoNicks quickRepoArtifacts artifactFacts
+list.record.task-artifact-source	Artifacts	artifacts.go:45	F	83b16798876e	Supplies one source's artifacts for a task scope: task link, stored rows, repo shares or note links	Artifacts~2 Artifacts~3 Artifacts~4 foundlinks.go#Artifacts wireStoredArtifact repoNicks quickRepoArtifacts artifactFacts
 -	Artifacts~4	artifacts.go:242	c	08721e2eb212	-	repoNicks quickRepoArtifacts artifactFacts repoShares artifacthost.go#confirmArtifacts namedBranches artifactBranchVisible boardcache.go#boardLatest
--	ListArtifacts	artifacts.go:596	c	7e8938d7eb7d	-	taskArtifacts agentArtifacts builtinArtifactSources mergeArtifacts linkface.go#withFace artifactPass artifactKey artifactLess
+list.record.agent-task-artifacts	ListArtifacts	artifacts.go:596	F	7e8938d7eb7d	Lists a task's merged, deduped artifacts from local data only, in agent tool shape	taskArtifacts agentArtifacts builtinArtifactSources mergeArtifacts linkface.go#withFace artifactPass artifactKey artifactLess
 -	RemoveArtifact	artifacts.go:638	c	56933b4ea570	-	panelforward.go#artifactText panelforward.go#recordArtifact panelforward.go#linkText
--	TaskArtifacts	artifacts.go:69	c	67531cb8a6f5	-	taskArtifacts builtinArtifactSources mergeArtifacts linkface.go#withFace artifactPass artifactKey artifactLess linkclassify.go#linkCategory
+list.record.task-artifacts	TaskArtifacts	artifacts.go:69	F	67531cb8a6f5	Lists a task's artifacts from every source, merged by key, faced and sorted; failing sources add gaps	taskArtifacts builtinArtifactSources mergeArtifacts linkface.go#withFace artifactPass artifactKey artifactLess linkclassify.go#linkCategory
 -	artifactFacts	artifacts.go:306	c	4e2260fcd3e6	-	boardcache.go#boardLatest factsOfBoard
 -	mergeArtifacts	artifacts.go:130	c	cd45b514af5d	-	artifactPass artifactKey artifactLess
--	quickRepoArtifacts	artifacts.go:345	c	16bff8e4250b	-	namedBranches artifactBranchVisible
--	repoArtifacts	artifacts.go:408	c	ba8a6f67b30f	-	namedBranches board.go#resolveRepoHost artifacthost.go#setKind cachedRepoHost artifacthost.go#lastKind repoShare board.go#wireChangeRequest artifactBranchVisible
+list.record.quick-repo-artifacts	quickRepoArtifacts	artifacts.go:345	F	16bff8e4250b	Lists one repo's visible named-branch artifacts from local data only, without host calls	namedBranches artifactBranchVisible
+list.record.repo-artifacts	repoArtifacts	artifacts.go:408	F	ba8a6f67b30f	Lists one repo's change requests and branches, resolving the host or using the cached snapshot	namedBranches board.go#resolveRepoHost artifacthost.go#setKind cachedRepoHost artifacthost.go#lastKind repoShare board.go#wireChangeRequest artifactBranchVisible
 -	repoShares	artifacts.go:267	c	142c326e68a0	-	repoArtifacts namedBranches board.go#resolveRepoHost artifacthost.go#setKind cachedRepoHost artifacthost.go#lastKind repoShare board.go#wireChangeRequest
 build.list.repo-artifacts	repoShare	artifacts.go:460	F	7d06c37b7dd9	Builds one repo's task artifacts and gaps from visible branches and deployments	artifactBranchVisible branch deploymentArtifacts
--	taskArtifacts	artifacts.go:73	c	7a1faa62071f	-	builtinArtifactSources mergeArtifacts linkface.go#withFace artifactPass artifactKey artifactLess linkclassify.go#linkCategory linkface.go#linkFace
+merge.list.task-artifact-sources	taskArtifacts	artifacts.go:73	F	7a1faa62071f	Gathers artifacts from all sources in parallel, dedups by key in priority passes, adds faces and sorts	builtinArtifactSources mergeArtifacts linkface.go#withFace artifactPass artifactKey artifactLess linkclassify.go#linkCategory linkface.go#linkFace
 -	ClaimWorktree	automation.go:190	c	0f7cf24dc968	-	busyLocked releaseClaim
 -	Context	automation.go:62	c	695c0f598634	-	archived branchContext worktreedir.go#rowWorktree adeVars launches.go#setupGateError
--	branchContext	automation.go:105	c	cb965e0b47f2	-	worktreedir.go#rowWorktree adeVars launches.go#setupGateError
--	RepoBranches	base.go:197	c	1edd28ddc593	-	descendants refPresence
--	SetBranchBase	base.go:144	c	f6104ffa7ecc	-	resolveChoice plannerChoice gitfacts.go#resolveBaseRow board_facts.go#plannerRef gitfacts.go#findRemoteRow
+build.template.branch-context	branchContext	automation.go:105	F	cb965e0b47f2	Builds script variables for a task branch after resolving its worktree, failing on pending or failed setup	worktreedir.go#rowWorktree adeVars launches.go#setupGateError
+list.git-ref.base-picker-offers	RepoBranches	base.go:197	F	1edd28ddc593	Lists base picker branch offers, excluding descendants and missing refs with a reason	descendants refPresence
+patch.git-ref.branch-base	SetBranchBase	base.go:144	F	f6104ffa7ecc	Changes an unborn branch's stored base after validating and resolving the planner, main or ref choice	resolveChoice plannerChoice gitfacts.go#resolveBaseRow board_facts.go#plannerRef gitfacts.go#findRemoteRow
 -	plannerChoice	base.go:90	c	ef22f2ed5b86	-	board_facts.go#plannerRef board_facts.go#ownerOf
 -	resolveChoice	base.go:66	c	90414b464182	-	plannerChoice gitfacts.go#resolveBaseRow board_facts.go#plannerRef gitfacts.go#findRemoteRow board_facts.go#ownerOf
 -	storedBase	base.go:110	c	01db72972b84	-	resolveChoice plannerChoice gitfacts.go#resolveBaseRow board_facts.go#plannerRef gitfacts.go#findRemoteRow
@@ -39,24 +39,24 @@ build.list.repo-artifacts	repoShare	artifacts.go:460	F	7d06c37b7dd9	Builds one r
 -	applyChecks	board.go:593	c	249125c8b346	-	cachesFor gitfacts.go#newRepoCaches
 -	assemble	board.go:607	c	ec1cc961e704	-	handover.go#applyHandovers sandbox.go#badgeTasks applyParents tailRunningFor status.go#toWireDefaults status.go#toWireStatuses handover.go#toWireHandover handover.go#toWireHandovers
 -	buildBoard	board.go:512	c	061dca3bdc80	-	load board_facts.go#loadBoardShared board_deadline.go#repoFactsDeadlined applyChecks assemble writeBoardMarks history_memo.go#historyEntries board_deadline.go#rowsSig
--	checkDone	board.go:356	c	f8983277a784	-	gitfacts.go#pairRepoID scheduleBoard scheduleBoardWith boardcache.go#merge boardcache.go#event
--	handleEmit	board.go:338	c	207e2f773a2c	-	scheduleBoard reconcile.go#reconcileSoon scheduleBoardWith reconcile.go#schedule reconcile.go#reconcileRepoID boardcache.go#merge boardcache.go#event reconcile.go#reconcileRepo
+debounce.ipc-event.conflict-check-done	checkDone	board.go:356	F	f8983277a784	Schedules a debounced board change when the conflict checker finishes a repo or repo pair	gitfacts.go#pairRepoID scheduleBoard scheduleBoardWith boardcache.go#merge boardcache.go#event
+dispatch.ipc-event.board-emit	handleEmit	board.go:338	F	207e2f773a2c	Routes a git emit to a debounced board refresh and a delayed repo reconcile	scheduleBoard reconcile.go#reconcileSoon scheduleBoardWith reconcile.go#schedule reconcile.go#reconcileRepoID boardcache.go#merge boardcache.go#event reconcile.go#reconcileRepo
 -	load	board.go:463	c	ede0c5924642	-	history_memo.go#historyEntries toWireHistory
 -	refreshFetch	board.go:1041	c	5db5a1b0e040	-	refreshFailure integration.go#marksOfRepo remoteOpError
--	refreshRepo	board.go:996	c	36652fb07784	-	deploy.go#RunEnvScripts refreshFetch refreshFailure countBranchRefsChanged board_facts.go#repoFacts integration.go#newlyMerged refreshTail repoconfig.go#repoConfig
+fetch.remote.repo-refresh	refreshRepo	board.go:996	F	36652fb07784	Fetches a repo's remote under locks, then in background marks merged PRs, queues checks and runs env scripts	deploy.go#RunEnvScripts refreshFetch refreshFailure countBranchRefsChanged board_facts.go#repoFacts integration.go#newlyMerged refreshTail repoconfig.go#repoConfig
 -	refreshTail	board.go:1090	c	b1eca560e667	-	checkPrMerges rebasecheck.go#forgetFailures gitfacts.go#pairRepoID
--	scheduleBoard	board.go:362	c	c0c3820477b0	-	scheduleBoardWith boardcache.go#merge boardcache.go#event
+debounce.ipc-event.board-changed	scheduleBoard	board.go:362	F	c0c3820477b0	Invalidates the board and debounces one merged board-changed event	scheduleBoardWith boardcache.go#merge boardcache.go#event
 -	toWireTask	board.go:677	c	f183051f1209	-	linkface.go#jiraFace wireTaskRuns linkface.go#webHost indexRuns toWireRun reviewstep.go#reviewWire
--	wireTaskRuns	board.go:723	c	b88b8a81960c	-	indexRuns toWireRun reviewstep.go#reviewWire
+convert.record.wire-task-runs	wireTaskRuns	board.go:723	F	b88b8a81960c	Indexes a task's runs by step, branch and review round and converts them to wire shape	indexRuns toWireRun reviewstep.go#reviewWire
 -	BenchmarkBoardHit	board_bench_test.go:30	c	86bdffc1ac8b	-	benchBoard board_test.go#newBoardHarnessWith board_test.go#onBoard
 -	BenchmarkBoardWarm	board_bench_test.go:27	c	bcb7aa4287b0	-	benchBoard board_test.go#newBoardHarnessWith board_test.go#onBoard
--	repoFactsDeadlined	board_deadline.go:110	c	88d170860d52	-	rowsSig movedOf cloneRepoResult startFacts board_facts.go#repoFactsWith earlier overlayFacts rowHash
+build.record.deadlined-repo-facts	repoFactsDeadlined	board_deadline.go:110	F	88d170860d52	Computes repo facts for a board build, waiting at most a deadline, then overlaying last good facts	rowsSig movedOf cloneRepoResult startFacts board_facts.go#repoFactsWith earlier overlayFacts rowHash
 -	startFacts	board_deadline.go:182	c	4605a632e47a	-	board_facts.go#repoFactsWith movedOf cloneRepoResult board.go#scheduleBoard board_facts.go#toWireSetup board.go#lastFetchAt board_facts.go#collectRepo board.go#scheduleBoardWith
 -	TestBoardFacts_deadlineShowsLastGoodThenLands	board_deadline_test.go:61	c	6124547b046b	-	settleBoard boardQuiet
 -	TestBoardFacts_staleFlightResultIsNotReused	board_deadline_test.go:118	c	d37493101520	-	settleBoard boardQuiet
 -	TestBoardFacts_twoStalledReposSettle	board_deadline_test.go:167	c	b388afde00d8	-	settleBoard boardQuiet
--	collectRepo	board_facts.go:218	c	bc590d1665ce	-	board.go#cachesFor loadFacts loadOwners putByName computeBranch gitfacts.go#computeAncestry gitfacts.go#computePairFacts nonNil
--	computeBranch	board_facts.go:324	c	fe1b6ff36776	-	branchMissing ownerOf fillAttach fillUpstream gitfacts.go#rangeFacts mainDepth gitfacts.go#toDirtyEntries integration.go#integrationFacts
+build.record.repo-branch-facts	collectRepo	board_facts.go:218	F	bc590d1665ce	Collects one repo's branch facts from caches, owners, ancestry and pair facts per live branch	board.go#cachesFor loadFacts loadOwners putByName computeBranch gitfacts.go#computeAncestry gitfacts.go#computePairFacts nonNil
+build.record.branch-facts	computeBranch	board_facts.go:324	F	fe1b6ff36776	Computes one branch's facts: attach, upstream, range, main depth, dirty files and integration rows	branchMissing ownerOf fillAttach fillUpstream gitfacts.go#rangeFacts mainDepth gitfacts.go#toDirtyEntries integration.go#integrationFacts
 -	fillUpstream	board_facts.go:439	c	0328d9b5c31b	-	gitfacts.go#remoteTwin gitfacts.go#findRemoteRow gitfacts.go#aheadBehind
 -	repoFactsWith	board_facts.go:185	c	bc01463d02a4	-	toWireSetup board.go#lastFetchAt collectRepo board.go#cachesFor loadFacts loadOwners putByName computeBranch
 -	repoFacts	board_facts.go:181	c	ab4c95ec6217	-	repoFactsWith toWireSetup board.go#lastFetchAt collectRepo board.go#cachesFor loadFacts loadOwners putByName
@@ -64,13 +64,13 @@ build.list.repo-artifacts	repoShare	artifacts.go:460	F	7d06c37b7dd9	Builds one r
 -	TestTaskBoard_LinkedWorktreeRootShowsFetch	board_refresh_test.go:151	c	154f5b54d43d	-	gitrepo_test.go#addQueueWorktree repoState
 -	newBoardHarness	board_test.go:38	c	f7e1421b2134	-	newBoardHarnessWith onBoard
 -	AddExistingBranch	board_writes.go:368	c	eeaa87b4d74b	-	addExistingBranch attachExistingBranch resolveExisting draftOf board_facts.go#repoFacts board.go#applyChecks
--	AddTaskRepo	board_writes.go:263	c	bb959cf3fa38	-	base.go#repoNickOf base.go#storedBase base.go#resolveChoice base.go#plannerChoice gitfacts.go#resolveBaseRow
+save.record.task-repo	AddTaskRepo	board_writes.go:263	F	bb959cf3fa38	Adds a repo to a task with a resolved base choice and nickname	base.go#repoNickOf base.go#storedBase base.go#resolveChoice base.go#plannerChoice gitfacts.go#resolveBaseRow
 -	CandidateBranches	board_writes.go:287	c	2866638c128c	-	repoCandidates gitfacts.go#resolveKind
 -	CreateTask	board_writes.go:176	c	e6d12c93a0e1	-	buildNewTask jiraFields firstStepID base.go#repoNickOf base.go#storedBase base.go#resolveChoice
 -	Repos	board_writes.go:664	c	e73333e9f0c4	-	board_facts.go#nonNil repoconfig.go#wireFolder
 patch.record.task	UpdateTask	board_writes.go:206	F	4f3c8afcc63c	Applies a task patch, checking Jira fields, recording panel edits and preparing worktrees for promoted tasks	panelforward.go#userTrigger panelforward.go#recordTaskEdit panelforward.go#recordJira panelforward.go#recordHost panelforward.go#jiraText panelforward.go#hostText
 -	Workflows	board_writes.go:649	c	5c1dd410f1e8	-	workflows.go#workflowUsage steplib.go#stepList sandbox.go#sandboxSupport stagesettings.go#stageCatalog steplib.go#stepUsers
--	addExistingBranch	board_writes.go:374	c	9ae39b84a9ab	-	attachExistingBranch resolveExisting draftOf board_facts.go#repoFacts board.go#applyChecks gitfacts.go#resolveKind board_facts.go#repoFactsWith board.go#cachesFor
+save.git-ref.existing-branch	addExistingBranch	board_writes.go:374	F	9ae39b84a9ab	Attaches an existing inventory branch to a task, refreshing facts, kind and conflict state	attachExistingBranch resolveExisting draftOf board_facts.go#repoFacts board.go#applyChecks gitfacts.go#resolveKind board_facts.go#repoFactsWith board.go#cachesFor
 -	attachExistingBranch	board_writes.go:474	c	018600904e3a	-	resolveExisting draftOf board_facts.go#repoFacts board.go#applyChecks gitfacts.go#resolveKind board_facts.go#repoFactsWith board.go#cachesFor board_facts.go#toWireSetup
 -	buildNewTask	board_writes.go:127	c	16f56411824e	-	jiraFields firstStepID base.go#repoNickOf base.go#storedBase base.go#resolveChoice base.go#plannerChoice gitfacts.go#resolveBaseRow
 -	wireTask	board_writes.go:44	c	c10592094ce0	-	handover.go#applyHandovers sandbox.go#badgeTasks board.go#applyParents handover.go#toWireHandover handover.go#toWireHandovers handover.go#joinNotes sandbox.go#badgeOf sandbox.go#badgeFrom
@@ -85,7 +85,7 @@ publish.ipc-event.board-push	flushBoardPush	boardcache.go:193	F	8e2c216432c7	Tak
 -	deploymentRow	deploy.go:198	c	2beada30e258	-	resolveCommit integration.go#markFor integration.go#contains integration.go#saveMark movedBack missingNote integration.go#containsOwn integration.go#plural
 -	movedBack	deploy.go:272	c	3a7882b78401	-	resolveCommit integration.go#contains integration.go#containsOwn integration.go#squashMerged
 -	refreshEnvScripts	deploy.go:158	c	fa07bead3aab	-	RunEnvScripts repoconfig.go#repoConfig runEnvScript scriptref.go#resolveScriptRef scriptRunner
--	runEnvScript	deploy.go:39	c	0f5d451ac813	-	scriptref.go#resolveScriptRef scriptRunner scriptref.go#refFail scriptref.go#findRefScript smartstep.go#secretParams
+spawn.process.env-script	runEnvScript	deploy.go:39	F	0f5d451ac813	Runs an environment's inline or referenced script and returns the first sha-like output line	scriptref.go#resolveScriptRef scriptRunner scriptref.go#refFail scriptref.go#findRefScript smartstep.go#secretParams
 -	ctxWithTask	details.go:159	c	6681065da4b6	-	taskCallOf withTaskCall
 -	initDetails	details.go:70	c	0f3977ef3176	-	proof.go#proofEditResolved proof.go#proofDelete proof.go#proofIndex sweepBlobs proof.go#LinkOf proof.go#TaskProofs sweepBlobs~2
 -	mirrorTask	details.go:249	c	fd60dea2ddbd	-	mirror taskCallOf withTaskCall wanted writeWanted mirroredKind dropStale planHandoverFiles
@@ -101,7 +101,7 @@ publish.ipc-event.board-push	flushBoardPush	boardcache.go:193	F	8e2c216432c7	Tak
 -	adoptText	detailshandlers.go:176	c	c5be509ff842	-	row details.go#detailsSessionOf stepOfSlug handedEnds
 -	applyLinks	detailshandlers.go:316	c	a1864d8bfbef	-	details.go#entryOfArtifact slot entry details.go#normLinkURL details.go#detailsSessionOf
 -	kiraText	detailshandlers.go:270	c	02fa1966ae24	-	statefile.go#kiraBytes statefile.go#taskYAML readme readmeText proof.go#proofIndex
--	readme	detailshandlers.go:284	c	2dfb4604accb	-	readmeText proof.go#proofIndex proof.go#TaskProofs
+render.markdown.task-readme	readme	detailshandlers.go:284	F	2dfb4604accb	Renders the task folder readme with title, step slug and proof links	readmeText proof.go#proofIndex proof.go#TaskProofs
 -	FinishSession	detailsmcp.go:26	c	7c3185bd712b	-	submitSession detailssubmit.go#SubmitFiles finishDraft submitReply details.go#taskCallOf details.go#withTaskCall detailssubmit.go#recordFileErrors detailssubmit.go#pruneGoneFileErrors
 -	SubmitForFinish	detailsmcp.go:78	c	81ae782d614e	-	submitSession detailssubmit.go#SubmitFiles submitReply draftBody noStageRun route.go#routeContinues smartstep.go#smartStepOf details.go#taskCallOf
 -	submitReply	detailsmcp.go:130	c	5a3f812ab316	-	proofLine proofPlural changeText
@@ -113,23 +113,23 @@ build.path.handover-files	plan	detailsmigrate.go:35	F	0c2bde4aae61	Lists a task'
 sync.file.task-details	startDetails	detailsmigrate.go:161	F	04325805d453	At start finishes interrupted writes, exports old rows once, mirrors live tasks and starts the idle watch	idlewatch.go#startIdleWatch proof.go#PurgeTaskless idlewatch.go#archivedFolders idlewatch.go#skipDir idlewatch.go#fire idlewatch.go#loop idlewatch.go#slashRel idlewatch.go#rescanEvent
 -	filesVarsFor	detailsprompt.go:12	c	c30646fc018b	-	filesVars proof.go#proofIndex route.go#routeContinues sessionTools proof.go#TaskProofs steps.go#resultOf route.go#continues
 -	filesVars	detailsprompt.go:20	c	1d4c6bc081a0	-	proof.go#proofIndex route.go#routeContinues sessionTools proof.go#TaskProofs steps.go#resultOf route.go#continues steps.go#routeIndex
--	AcceptDisk	detailssubmit.go:511	c	99efad96ef49	-	resolveDisk putItem detailsItemID titleOf
+confirm.file.accept-disk-changes	AcceptDisk	detailssubmit.go:511	F	99efad96ef49	Accepts named task file disk edits, restoring Kira-written ones, and refreshes the pending approval item	resolveDisk putItem detailsItemID titleOf
 -	Answer	detailssubmit.go:123	c	244e6a2fbb1f	-	putItem detailsItemID titleOf
--	DiscardDisk	detailssubmit.go:515	c	08217b01afa3	-	resolveDisk putItem detailsItemID titleOf
+confirm.file.discard-disk-changes	DiscardDisk	detailssubmit.go:515	F	08217b01afa3	Reverts named task file disk edits and refreshes the pending approval item	resolveDisk putItem detailsItemID titleOf
 -	DiskChanges	detailssubmit.go:407	c	cc1aeefaa8f6	-	lastDisk diskGeneration hasFileError detailshandlers.go#Render storeDisk details.go#empty details.go#renderLinks detailshandlers.go#kiraText
--	Pending	detailssubmit.go:29	c	0cacf5d918e0	-	addPending putItem detailsItemID titleOf
+queue.record.pending-submit	Pending	detailssubmit.go:29	F	0cacf5d918e0	Records a submit's pending items for the task and refreshes its pending-files approval item	addPending putItem detailsItemID titleOf
 -	SubmitFiles	detailssubmit.go:183	c	75d0294d0d37	-	details.go#taskCallOf details.go#withTaskCall recordFileErrors pruneGoneFileErrors
 -	SyncTaskFiles	detailssubmit.go:354	c	024f4704bf41	-	pruneGoneFileErrors detailsmcp.go#submitSession SubmitFiles detailsmcp.go#submitReply details.go#taskCallOf details.go#withTaskCall recordFileErrors detailsmcp.go#proofLine
 -	TestDiskChangesDuringTaskOp	diskchanges_lock_test.go:27	c	69745c210785	-	statewriter_test.go#stateBoard askDisk
 -	pairFacts	facts.go:27	c	604029254764	-	orderPair sharedFiles intersectSorted
 -	OpenFilesWindow	fileswindow.go:73	c	2722247ea2c5	-	keyOf add
--	rescan	folderwatch.go:121	c	291546eef0cf	-	repoconfig.go#importFolder scanFolder stopsFolderWalk skipFolderName
+register.directory.rescan-git-repos	rescan	folderwatch.go:121	F	291546eef0cf	Rescans a watched folder to depth 3 for git repos and imports unknown ones as repo configs	repoconfig.go#importFolder scanFolder stopsFolderWalk skipFolderName
 match.directory.skip-walk	skipFolderDir	folderwatch.go:69	G	09aca33c6a9a	True when a directory below the watched root is a repo, bare repo or skipped name	stopsFolderWalk skipFolderName isBareRepo
 -	startFolderWatch	folderwatch.go:93	c	42946b4f2805	-	skipFolderDir rescan loop stopsFolderWalk skipFolderName repoconfig.go#importFolder isBareRepo scanFolder
 -	Artifacts	foundlinks.go:27	c	fe5d88af1423	-	normalizeLinkURL linkextract.go#extractLinks foundArtifact clipTitle linkextract.go#trimLinkURL linkextract.go#acceptFoundURL linkextract.go#proseOutsideFences linkextract.go#blankRange
 -	foundArtifact	foundlinks.go:86	c	a401ff85dbf4	-	linkclassify.go#localLinkKind linkclassify.go#isDocURL links.go#autoLinkTitle linkclassify.go#hostCategory artifacts.go#pastedArtifactTitle
 -	computeAncestry	gitfacts.go:200	c	71ce4a9f3149	-	ancestrySignature cloneAncestry queryAncestry
--	PlanGit	gitintercept.go:50	c	6d9a161d6a9b	-	gitOrigin planGit gitFolder gitSite gitGate within repoNick agenttools.go#spaceWritable
+guard.command-line.agent-git-plan	PlanGit	gitintercept.go:50	F	6d9a161d6a9b	Plans an agent's intercepted git command, resolving folder and site, refusing writes task rules forbid	gitOrigin planGit gitFolder gitSite gitGate within repoNick agenttools.go#spaceWritable
 -	RunGit	gitintercept.go:71	c	9b53f3768075	-	gitOrigin planGit runPlanned reconcile.go#reconcileAfterGit gitFolder gitSite gitGate taskSandboxed
 -	gateRemote	gitintercept.go:573	c	109a584e10a3	-	sandboxRemoteRefusal taskSandboxed holders.go#branchSandboxed
 -	gateRename	gitintercept.go:397	c	9ef82e523d3e	-	takenText countNamed holders.go#otherWorkOn openCRRefusal capFirst
@@ -138,9 +138,9 @@ match.directory.skip-walk	skipFolderDir	folderwatch.go:69	G	09aca33c6a9a	True wh
 -	gateWorktreeRm	gitintercept.go:542	c	f596500e4e58	-	ownFolderRow holders.go#otherWorkOn
 -	gitGate	gitintercept.go:258	c	e4cfe8f1bc65	-	agenttools.go#spaceWritable gateSwitch gateRename sandboxRemoteRefusal gateDelete gateWorktreeAdd gateWorktreeRm gateRemote
 -	gitSite	gitintercept.go:199	c	243e30881762	-	within repoNick
--	planGit	gitintercept.go:143	c	43c123e0cf38	-	gitFolder gitSite gitGate within repoNick agenttools.go#spaceWritable gateSwitch gateRename
+guard.command-line.git-write-plan	planGit	gitintercept.go:143	F	43c123e0cf38	Resolves a git command's folder and site, gating switch, rename and other writes by task rules	gitFolder gitSite gitGate within repoNick agenttools.go#spaceWritable gateSwitch gateRename
 -	runPlanned	gitintercept.go:104	c	6cd21cbeadca	-	taskSandboxed holders.go#branchSandboxed agenttools.go#worktreePath
--	sandboxRemoteRefusal	gitintercept.go:564	c	0782e859a141	-	taskSandboxed holders.go#branchSandboxed agenttools.go#worktreePath
+guard.remote.sandboxed-task	sandboxRemoteRefusal	gitintercept.go:564	F	0782e859a141	Refuses a remote git command while a sandboxed run holds any branch of the task	taskSandboxed holders.go#branchSandboxed agenttools.go#worktreePath
 -	AddNote	handover.go:220	c	1b57094e0b21	-	noteTooLong panelforward.go#recordHandover toWireHandover panelforward.go#handoverLabel panelforward.go#noteLabel panelforward.go#withPath panelforward.go#panelTime
 -	Handovers	handover.go:306	c	7a1f0a758e0d	-	toWireHandovers toWireHandover
 -	UpdateHandover	handover.go:267	c	69732700027b	-	noteTooLong handoverTooLong panelforward.go#recordHandover panelforward.go#handoverLabel panelforward.go#noteLabel panelforward.go#withPath panelforward.go#panelTime
@@ -148,16 +148,16 @@ match.directory.skip-walk	skipFolderDir	folderwatch.go:69	G	09aca33c6a9a	True wh
 -	recordRunHandoverLocked	handover.go:83	c	19b4d2fdc16a	-	containsInt runSummaries finishChanged
 -	donorBusy	holders.go:69	c	11243d7ceed4	-	branchSandboxed agenttools.go#worktreePath
 -	rowBusyRefusal	holders.go:126	c	434b274c6d52	-	branchSandboxed agenttools.go#worktreePath
--	AddHostLink	hostlink.go:39	c	68d71e7b9657	-	addHostLink resolveHostLink fetchHostLink board_writes.go#attachExistingBranch matchHostRepo changeRequestHead planChangeRequest planTree
--	AddReviewLink	hostlink.go:44	c	9e817a7a0b40	-	addHostLink resolveHostLink fetchHostLink board_writes.go#attachExistingBranch matchHostRepo changeRequestHead planChangeRequest planTree
+save.git-ref.host-link	AddHostLink	hostlink.go:39	F	68d71e7b9657	Resolves a pasted host branch link, fetches its branch and attaches it to the task	addHostLink resolveHostLink fetchHostLink board_writes.go#attachExistingBranch matchHostRepo changeRequestHead planChangeRequest planTree
+save.git-ref.review-link	AddReviewLink	hostlink.go:44	F	9e817a7a0b40	Attaches a pasted change request's head branch to the task as a review branch	addHostLink resolveHostLink fetchHostLink board_writes.go#attachExistingBranch matchHostRepo changeRequestHead planChangeRequest planTree
 resolve.url.host-link	ResolveHostLink	hostlink.go:30	F	4bfad324abac	Resolves a pasted host link to its repo, branch and change request target without fetching	resolveHostLink matchHostRepo changeRequestHead planChangeRequest planTree checkLinkBranch board.go#wireChangeRequest hasLocal
 -	addHostLink	hostlink.go:51	c	c713fac70d3a	-	resolveHostLink fetchHostLink board_writes.go#attachExistingBranch matchHostRepo changeRequestHead planChangeRequest planTree checkLinkBranch
 -	fetchHostLink	hostlink.go:80	c	3feb83c4253c	-	resolveHostLink matchHostRepo changeRequestHead planChangeRequest planTree checkLinkBranch board.go#wireChangeRequest hasLocal
--	planChangeRequest	hostlink.go:208	c	69214ee3fe15	-	board.go#wireChangeRequest hasLocal
--	planTree	hostlink.go:237	c	8cb2313a5241	-	pickTreeBranch hasLocal
+build.record.change-request-plan	planChangeRequest	hostlink.go:208	F	69214ee3fe15	Names a change request's local branch and fetch: forks land as owner/head, or pr-n when the repo is gone	board.go#wireChangeRequest hasLocal
+build.record.tree-link-plan	planTree	hostlink.go:237	F	8cb2313a5241	Picks the branch a host tree link names and records whether it exists locally	pickTreeBranch hasLocal
 -	resolveHostLink	hostlink.go:127	c	c68a95a0da90	-	matchHostRepo changeRequestHead planChangeRequest planTree checkLinkBranch board.go#wireChangeRequest hasLocal pickTreeBranch
--	fire	idlewatch.go:184	c	86c0dc22d9a5	-	rescanEvent unwatched external
--	loop	idlewatch.go:125	c	89890253c130	-	handle slashRel isNewDir taskwatch.go#keepTaskFile queue
+dispatch.ipc-event.idle-board-push	fire	idlewatch.go:184	F	86c0dc22d9a5	Pushes a board rescan for unwatched tasks whose saved files differ from the git index	rescanEvent unwatched external
+watch.directory.idle-task-files	loop	idlewatch.go:125	F	89890253c130	Consumes watcher events, rescanning on new dirs and queuing kept task file paths for a debounced push	handle slashRel isNewDir taskwatch.go#keepTaskFile queue
 -	rewatchRestored	idlewatch.go:92	c	a795d1456867	-	startIdleWatch archivedFolders skipDir fire loop slashRel rescanEvent unwatched
 -	startIdleWatch	idlewatch.go:41	c	ad30b9b5bdd8	-	archivedFolders skipDir fire loop slashRel rescanEvent unwatched external
 -	RecordMerge	integration.go:252	c	981a970fb80f	-	repoconfig.go#repoConfig repoconfig.go#withoutMain tipInTarget
@@ -169,49 +169,18 @@ resolve.url.host-link	ResolveHostLink	hostlink.go:30	F	4bfad324abac	Resolves a p
 -	TestIntegration_mergeShapes	integration_test.go:132	c	5b6d3e311aca	-	onDevelop expect integration
 -	TestIntegration_recordMerge	integration_test.go:175	c	8f934cb58666	-	onDevelop integration
 -	TestIntegration_staleAfterMarks	integration_test.go:149	c	04d10dff0d3f	-	onDevelop expect integration
--	CloseSession	launches.go:226	c	e2c0b62acde3	-	closeTUILocked tracker.go#TerminalOf tracker.go#Stop tracker.go#forgetLocked tracker.go#learnAsync opsrecord.go#recordSessionEnd
+close.terminal.agent-session	CloseSession	launches.go:226	F	e2c0b62acde3	Ends a running agent session, stopping its terminal and recording the session end while keeping history	closeTUILocked tracker.go#TerminalOf tracker.go#Stop tracker.go#forgetLocked tracker.go#learnAsync opsrecord.go#recordSessionEnd
 -	LaunchStep	launches.go:587	c	374de582d3e8	-	review_agent.go#launchReviewAgent launchDirs vars.go#composeManualMessage sandbox_tui.go#manualSandboxPlan stagesettings.go#stepAgentOf review.go#changeRequestURL vars.go#composeReviewMessage vars.go#repoVars
--	RestartSession	launches.go:261	c	d0cc9468b10e	-	runs.go#restartHeadless closeTUILocked runs.go#queueResumeLocked tracker.go#TerminalOf tracker.go#Stop tracker.go#forgetLocked tracker.go#learnAsync opsrecord.go#recordSessionEnd
--	StartAdHoc	launches.go:721	c	a2c12ca01d4f	-	startBranch reconcile.go#reconcileTask checkNoBackgroundRun reconcile.go#reconcileRepoID
+retry.process.agent-session	RestartSession	launches.go:261	F	d0cc9468b10e	Closes a running session and continues its conversation, requeuing headless runs or reopening the TUI	runs.go#restartHeadless closeTUILocked runs.go#queueResumeLocked tracker.go#TerminalOf tracker.go#Stop tracker.go#forgetLocked tracker.go#learnAsync opsrecord.go#recordSessionEnd
+spawn.process.ad-hoc-agent	StartAdHoc	launches.go:721	F	a2c12ca01d4f	Opens an agent session on a branch worktree with no first message after reconciling its repos	startBranch reconcile.go#reconcileTask checkNoBackgroundRun reconcile.go#reconcileRepoID
 -	StartBranch	launches.go:709	c	e5a879a146ec	-	startBranch stagesettings.go#stepAgentOf vars.go#composeStartMessage firstOpenStep rebase.go#rebaseContext reconcile.go#reconcileTask checkNoBackgroundRun reconcile.go#reconcileRepoID
 -	TakeOver	launches.go:129	c	4a225ed42494	-	takeOverSession ensureNotOpen stopForTakeOver live.go#awaitEnd
 -	applyTUIFinish	launches.go:549	c	4a84b49549e9	-	rebase.go#applyRebaseFinish isLatestInPass stepResultsOf runs.go#fromFinish runs.go#recordOutcomeLocked rebase.go#settleRebase rebaseverify.go#decideRebaseOutcome runs.go#finishState
 -	closeTUILocked	launches.go:203	c	5f3f5130a7e9	-	tracker.go#TerminalOf tracker.go#Stop tracker.go#forgetLocked tracker.go#learnAsync opsrecord.go#recordSessionEnd tracker.go#clearTurnLocked tracker.go#learnOne
 -	prepareWithGrant	launches.go:405	c	a3b81afbac9f	-	taskfolder.go#withTaskFolderArgs stepResultsOf dbmcp.go#tuiStepDef dbmcp.go#grantDbMcp taskwatch.go#registerSpaceGrant dbmcp.go#joinRelease dbmcp.go#withDbMcpTool taskfolder.go#appendMissing
--	startBranch	launches.go:727	c	701ae5efa5ec	-	reconcile.go#reconcileTask checkNoBackgroundRun reconcile.go#reconcileRepoID reconcile.go#reconcileRepo
+spawn.process.branch-agent	startBranch	launches.go:727	F	701ae5efa5ec	Starts an agent session on a branch worktree after repo reconcile and background-run checks	reconcile.go#reconcileTask checkNoBackgroundRun reconcile.go#reconcileRepoID reconcile.go#reconcileRepo
 -	takeOverLocked	launches.go:147	c	e0c5e0698a95	-	ensureNotOpen review_agent.go#launchReviewAgent takeOverCwd tracker.go#errSessionIDUnknown stagesettings.go#stepSettingsOf finishableRun sandbox_tui.go#resumeSandboxPlan stagesettings.go#stepAgentOf
 -	classifyLink	linkclassify.go:197	c	71ea7dd76259	-	localLinkKind board_writes.go#hostRegistry isDocURL hostCategory
 -	extractLinks	linkextract.go:31	c	3dab73bb4823	-	trimLinkURL acceptFoundURL proseOutsideFences blankRange
 -	linkFace	linkface.go:58	c	d617ddb76ec0	-	webHost board_writes.go#hostRegistry titledArtifact urlRest artifacts.go#pastedArtifactTitle
 -	withFace	linkface.go:111	c	026ecaaedac0	-	linkclassify.go#linkCategory linkFace linkclassify.go#hostCategory webHost board_writes.go#hostRegistry titledArtifact urlRest artifacts.go#pastedArtifactTitle
--	AddLink	links.go:72	c	152fbea08886	-	parseAndClassify fileLinkLocked linkclassify.go#parseLinkText linkRefusal linkclassify.go#classifyLink setSlotLocked sameLinkURL autoLinkTitle
--	EditLink	links.go:177	c	f46df6915d32	-	parseAndClassifyEdit editStoredLocked setSlotLocked fileLinkLocked clearSlotLocked panelforward.go#recordJira panelforward.go#recordHost linkclassify.go#parseLinkText
--	editStoredLocked	links.go:240	c	4075d370bc13	-	refuseTakenLink linkface.go#titledArtifact autoLinkTitle artifacts.go#wireStoredArtifact linkface.go#withFace panelforward.go#artifactText panelforward.go#recordArtifact linkRefusal
--	fileLinkLocked	links.go:88	c	ff43ec2a0eb8	-	setSlotLocked sameLinkURL autoLinkTitle artifacts.go#storeCleanLocked artifacts.go#wireStoredArtifact linkface.go#withFace panelforward.go#artifactText panelforward.go#recordArtifact
--	parseAndClassifyEdit	links.go:226	c	ae4ceba6bfc2	-	linkclassify.go#parseLinkText linkRefusal parseAndClassify linkclassify.go#classifyLink linkclassify.go#localLinkKind board_writes.go#hostRegistry linkclassify.go#isDocURL
--	parseAndClassify	links.go:55	c	a101c021c0be	-	linkclassify.go#parseLinkText linkRefusal linkclassify.go#classifyLink linkclassify.go#localLinkKind board_writes.go#hostRegistry linkclassify.go#isDocURL linkclassify.go#hostCategory
--	refuseTakenLink	links.go:289	c	c78c4aacd23e	-	linkRefusal sameLinkURL
--	setSlotLocked	links.go:134	c	9f0c0b7c0b15	-	panelforward.go#recordJira panelforward.go#recordHost panelforward.go#jiraText panelforward.go#hostText
--	NextPass	orchestrator.go:27	c	0672121c9691	-	handover.go#checkNotes movePass handover.go#handoverTooLong stagesessions.go#closeStageSessionsLocked runs.go#passSince capBytes taskworkflow.go#clearStepMessages stagesessions.go#stageSessions
--	movePass	orchestrator.go:48	c	c4c155b6d74a	-	stagesessions.go#closeStageSessionsLocked runs.go#passSince capBytes taskworkflow.go#clearStepMessages stagesessions.go#stageSessions launches.go#closeTUILocked runs.go#sinceKey tracker.go#TerminalOf
--	ForwardPanelEdits	panelforward.go:298	c	692eabd8300d	-	forwardTargets pendingFor composePanelMessage panelBadge clearPending tracker.go#TerminalOf cutDiff diff
--	PanelForward	panelforward.go:263	c	9476482ce7ac	-	forwardTargets pendingFor toWireTargets composePanelMessage tracker.go#TerminalOf panelBadge cutDiff diff
--	composePanelMessage	panelforward.go:240	c	b2e916273bb7	-	cutDiff diff textDiff lineDiff
--	diff	panelforward.go:219	c	f827a334b5a5	-	textDiff lineDiff
-queue.record.panel-edit-handover	recordHandover	panelforward.go:382	F	b3891342442b	Records a handover or note edit as a pending panel edit with label and before and after text	handoverLabel noteLabel withPath panelTime
--	recordPanelEdit	panelforward.go:117	c	bc79f9f8e7d1	-	forwardTargets removeString tracker.go#TerminalOf
--	recordTaskEdit	panelforward.go:422	c	3e6dc4f602c7	-	recordJira recordHost jiraText hostText
--	AbortRebase	rebase.go:658	c	e4d45a5cb455	-	recordAbort stackRebaseRun
--	RebasePreview	rebase.go:393	c	97c38f459d68	-	planRebase rebaseprompt.go#rebasePromptText board_facts.go#recordedMerge rebaseStack launchGateOf resolveRebaseTarget fillRebaseSpec rebaseBlockers
--	Rebase	rebase.go:422	c	075c4faa6875	-	planRebase refusal storeRebaseBase rebaseprompt.go#rebasePromptText startRebase rebaseprompt.go#rebaseRunPrompt runs.go#failLaunch board_facts.go#recordedMerge
--	applyRebaseFinish	rebase.go:637	c	7e4f8df5bd35	-	settleRebase rebaseverify.go#decideRebaseOutcome runs.go#stopHeadlessSession runs.go#storedOutcome releaseRebaseGate runs.go#finishState runs.go#reportOf
--	completeRebase	rebase.go:569	c	c4e3690fdf9a	-	rebaseverify.go#decideRebaseOutcome settleRebase runs.go#finishState runs.go#reportOf runs.go#stopHeadlessSession runs.go#storedOutcome releaseRebaseGate
--	planRebase	rebase.go:177	c	b6e39077578a	-	board_facts.go#recordedMerge rebaseStack launchGateOf resolveRebaseTarget fillRebaseSpec rebaseBlockers blockersClear rebaseIsNoOp
--	rebaseBlockers	rebase.go:336	c	b1c941af6d00	-	block rebaseverify.go#opName hasTrackedChanges
-build.config.rebase-step	rebaseDef	rebase.go:63	F	f5fa7d82495a	Builds the rebase step definition: allowed agent tools, Bash denied, compact timeout	formatTimeout rebaseTimeout rebaseTools
--	rebaseStack	rebase.go:106	c	bf803164f116	-	board_facts.go#recordedMerge stackParent
--	resolveRebaseTarget	rebase.go:275	c	5cd84263d763	-	base.go#plannerChoice base.go#resolveChoice block board_facts.go#plannerRef gitfacts.go#resolveBaseRow board_facts.go#ownerOf gitfacts.go#findRemoteRow
--	settleRebase	rebase.go:587	c	1cc9098a4c18	-	runs.go#stopHeadlessSession runs.go#storedOutcome releaseRebaseGate
--	startRebase	rebase.go:517	c	f3a53e4869e7	-	opsrecord.go#put opsrecord.go#cancelRunOp opsrecord.go#peek live.go#beginLive runs.go#superviseAgent rebaseDef rebaseTimeout rebaseWorktrees
--	execute	rebasecheck.go:229	c	8bd5d69d3092	-	gitUnusableReason firstLine
--	request	rebasecheck.go:129	c	d34f625de875	-	logRebase execute recordFailure gitUnusableReason firstLine

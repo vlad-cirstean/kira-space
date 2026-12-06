@@ -1,57 +1,88 @@
 # dir apps/kira-space/internal/ade
+-	AddLink	links.go:72	c	152fbea08886	-	parseAndClassify fileLinkLocked linkclassify.go#parseLinkText linkRefusal linkclassify.go#classifyLink setSlotLocked sameLinkURL autoLinkTitle
+-	EditLink	links.go:177	c	f46df6915d32	-	parseAndClassifyEdit editStoredLocked setSlotLocked fileLinkLocked clearSlotLocked panelforward.go#recordJira panelforward.go#recordHost linkclassify.go#parseLinkText
+-	editStoredLocked	links.go:240	c	4075d370bc13	-	refuseTakenLink linkface.go#titledArtifact autoLinkTitle artifacts.go#wireStoredArtifact linkface.go#withFace panelforward.go#artifactText panelforward.go#recordArtifact linkRefusal
+-	fileLinkLocked	links.go:88	c	ff43ec2a0eb8	-	setSlotLocked sameLinkURL autoLinkTitle artifacts.go#storeCleanLocked artifacts.go#wireStoredArtifact linkface.go#withFace panelforward.go#artifactText panelforward.go#recordArtifact
+-	parseAndClassifyEdit	links.go:226	c	ae4ceba6bfc2	-	linkclassify.go#parseLinkText linkRefusal parseAndClassify linkclassify.go#classifyLink linkclassify.go#localLinkKind board_writes.go#hostRegistry linkclassify.go#isDocURL
+-	parseAndClassify	links.go:55	c	a101c021c0be	-	linkclassify.go#parseLinkText linkRefusal linkclassify.go#classifyLink linkclassify.go#localLinkKind board_writes.go#hostRegistry linkclassify.go#isDocURL linkclassify.go#hostCategory
+-	refuseTakenLink	links.go:289	c	c78c4aacd23e	-	linkRefusal sameLinkURL
+-	setSlotLocked	links.go:134	c	9f0c0b7c0b15	-	panelforward.go#recordJira panelforward.go#recordHost panelforward.go#jiraText panelforward.go#hostText
+-	NextPass	orchestrator.go:27	c	0672121c9691	-	handover.go#checkNotes movePass handover.go#handoverTooLong stagesessions.go#closeStageSessionsLocked runs.go#passSince capBytes taskworkflow.go#clearStepMessages stagesessions.go#stageSessions
+-	movePass	orchestrator.go:48	c	c4c155b6d74a	-	stagesessions.go#closeStageSessionsLocked runs.go#passSince capBytes taskworkflow.go#clearStepMessages stagesessions.go#stageSessions launches.go#closeTUILocked runs.go#sinceKey tracker.go#TerminalOf
+-	ForwardPanelEdits	panelforward.go:298	c	692eabd8300d	-	forwardTargets pendingFor composePanelMessage panelBadge clearPending tracker.go#TerminalOf cutDiff diff
+-	PanelForward	panelforward.go:263	c	9476482ce7ac	-	forwardTargets pendingFor toWireTargets composePanelMessage tracker.go#TerminalOf panelBadge cutDiff diff
+-	composePanelMessage	panelforward.go:240	c	b2e916273bb7	-	cutDiff diff textDiff lineDiff
+diff.string.line-or-unified	diff	panelforward.go:219	G	f827a334b5a5	Diffs two texts as minus and plus lines when single-line, else as a unified diff	textDiff lineDiff
+queue.record.panel-edit-handover	recordHandover	panelforward.go:382	F	b3891342442b	Records a handover or note edit as a pending panel edit with label and before and after text	handoverLabel noteLabel withPath panelTime
+-	recordPanelEdit	panelforward.go:117	c	bc79f9f8e7d1	-	forwardTargets removeString tracker.go#TerminalOf
+queue.record.panel-task-edit	recordTaskEdit	panelforward.go:422	F	3e6dc4f602c7	Records a Jira or host link slot edit as a pending panel edit text	recordJira recordHost jiraText hostText
+-	AbortRebase	rebase.go:658	c	e4d45a5cb455	-	recordAbort stackRebaseRun
+-	RebasePreview	rebase.go:393	c	97c38f459d68	-	planRebase rebaseprompt.go#rebasePromptText board_facts.go#recordedMerge rebaseStack launchGateOf resolveRebaseTarget fillRebaseSpec rebaseBlockers
+-	Rebase	rebase.go:422	c	075c4faa6875	-	planRebase refusal storeRebaseBase rebaseprompt.go#rebasePromptText startRebase rebaseprompt.go#rebaseRunPrompt runs.go#failLaunch board_facts.go#recordedMerge
+-	applyRebaseFinish	rebase.go:637	c	7e4f8df5bd35	-	settleRebase rebaseverify.go#decideRebaseOutcome runs.go#stopHeadlessSession runs.go#storedOutcome releaseRebaseGate runs.go#finishState runs.go#reportOf
+-	completeRebase	rebase.go:569	c	c4e3690fdf9a	-	rebaseverify.go#decideRebaseOutcome settleRebase runs.go#finishState runs.go#reportOf runs.go#stopHeadlessSession runs.go#storedOutcome releaseRebaseGate
+build.record.rebase-plan	planRebase	rebase.go:177	F	b6e39077578a	Plans a rebase: target ref, branch stack, spec and blockers, optionally creating stack worktrees	board_facts.go#recordedMerge rebaseStack launchGateOf resolveRebaseTarget fillRebaseSpec rebaseBlockers blockersClear rebaseIsNoOp
+-	rebaseBlockers	rebase.go:336	c	b1c941af6d00	-	block rebaseverify.go#opName hasTrackedChanges
+build.config.rebase-step	rebaseDef	rebase.go:63	F	f5fa7d82495a	Builds the rebase step definition: allowed agent tools, Bash denied, compact timeout	formatTimeout rebaseTimeout rebaseTools
+-	rebaseStack	rebase.go:106	c	bf803164f116	-	board_facts.go#recordedMerge stackParent
+-	resolveRebaseTarget	rebase.go:275	c	5cd84263d763	-	base.go#plannerChoice base.go#resolveChoice block board_facts.go#plannerRef gitfacts.go#resolveBaseRow board_facts.go#ownerOf gitfacts.go#findRemoteRow
+-	settleRebase	rebase.go:587	c	1cc9098a4c18	-	runs.go#stopHeadlessSession runs.go#storedOutcome releaseRebaseGate
+-	startRebase	rebase.go:517	c	f3a53e4869e7	-	opsrecord.go#put opsrecord.go#cancelRunOp opsrecord.go#peek live.go#beginLive runs.go#superviseAgent rebaseDef rebaseTimeout rebaseWorktrees
+-	execute	rebasecheck.go:229	c	8bd5d69d3092	-	gitUnusableReason firstLine
+-	request	rebasecheck.go:129	c	d34f625de875	-	logRebase execute recordFailure gitUnusableReason firstLine
 -	decideRebaseOutcome	rebaseverify.go:102	c	b93c5f4fca8e	-	runs.go#finishState runs.go#reportOf
 -	verifyRebase	rebaseverify.go:23	c	834fa2e517dc	-	opName unmergedOnly
 -	adoptWorktree	reconcile.go:269	c	aaea948a69c8	-	startBase adoptRow awaitRowSetup baseRowID callwait.go#callWait agenttools.go#setupDone
 -	awaitRowSetup	reconcile.go:365	c	a8662ca9cb1f	-	callwait.go#callWait agenttools.go#setupDone
--	reconcileAfterGit	reconcile.go:104	c	769e0970ee77	-	reconcileRepo lockedInventory adoptWorktree reconcileRow startBase adoptRow awaitRowSetup reconcileBusy
+sync.git-ref.after-agent-git	reconcileAfterGit	reconcile.go:104	F	769e0970ee77	Reconciles a repo's task branch rows after an agent git command, adopting new worktrees	reconcileRepo lockedInventory adoptWorktree reconcileRow startBase adoptRow awaitRowSetup reconcileBusy
 -	reconcileAllSoon	reconcile.go:71	c	7ff96cdcb6f3	-	reconcileSoon schedule reconcileRepoID reconcileRepo
 -	reconcileGone	reconcile.go:230	c	b1b27cbb5701	-	hasOtherRow taskbranches.go#ownKind
--	reconcileRepoID	reconcile.go:82	c	d6904268ab74	-	reconcileRepo lockedInventory adoptWorktree reconcileRow startBase adoptRow awaitRowSetup reconcileBusy
--	reconcileRepo	reconcile.go:110	c	c7968515caf9	-	lockedInventory adoptWorktree reconcileRow startBase adoptRow awaitRowSetup reconcileBusy reconcileGone
+sync.git-ref.repo-by-id	reconcileRepoID	reconcile.go:82	F	d6904268ab74	Reconciles one repo's task branch rows with git by repo id, adopting hinted worktrees	reconcileRepo lockedInventory adoptWorktree reconcileRow startBase adoptRow awaitRowSetup reconcileBusy
+sync.git-ref.repo-rows	reconcileRepo	reconcile.go:110	F	c7968515caf9	Adopts a hinted new worktree, then moves or drops rows whose folder git left on another branch	lockedInventory adoptWorktree reconcileRow startBase adoptRow awaitRowSetup reconcileBusy reconcileGone
 -	reconcileRow	reconcile.go:159	c	fcaf82aa03e9	-	reconcileBusy lockedInventory reconcileGone holders.go#followTaskLink setupRunning hasOtherRow taskbranches.go#ownKind
 -	reconcileSoon	reconcile.go:65	c	a1b51b90302b	-	schedule reconcileRepoID reconcileRepo lockedInventory adoptWorktree reconcileRow
 -	reconcileTask	reconcile.go:90	c	367748d1fa52	-	reconcileRepoID reconcileRepo lockedInventory adoptWorktree reconcileRow
 -	Recover	recover.go:21	c	ec2fed34e6ea	-	restore.go#fillRestoreOffer syncLiveStatuses restore.go#set status.go#loadStatusConfig status.go#syncStatusWith status.go#statusKey status.go#resolveStepStatus
 -	syncLiveStatuses	recover.go:64	c	c96bff356c95	-	status.go#loadStatusConfig status.go#syncStatusWith status.go#statusKey status.go#resolveStepStatus status.go#notStarted
 -	AddFolder	repoconfig.go:173	c	17141e0b0b19	-	importFolder folderwatch.go#startFolderWatch folderwatch.go#stopFolderWatch folderByPath folderwatch.go#scanFolder folderwatch.go#skipFolderDir folderwatch.go#rescan folderwatch.go#loop
--	RepoConfigChanged	repoconfig.go:88	c	49d92903b5d0	-	dropRepoConfigs pruneRemoved deploy.go#refreshEnvScripts board_deadline.go#allReposMoved deploy.go#RunEnvScripts repoConfig deploy.go#runEnvScript
+patch.config.repo-config-changed	RepoConfigChanged	repoconfig.go:88	F	49d92903b5d0	Drops removed targets' marks and env state, reruns changed environments' scripts and refreshes once	dropRepoConfigs pruneRemoved deploy.go#refreshEnvScripts board_deadline.go#allReposMoved deploy.go#RunEnvScripts repoConfig deploy.go#runEnvScript
 invalidate.cache.repo-configs	ReposChanged	repoconfig.go:61	F	1eaf2c004283	Drops kept repo configs and invalidates the board after an outside repo change	dropRepoConfigs board_deadline.go#allReposMoved
 -	SetFolderHidden	repoconfig.go:226	c	3b5c02f6935c	-	folderByPath wireFolder
 -	SetFolderWatch	repoconfig.go:202	c	626e0b2ef88a	-	folderwatch.go#startFolderWatch folderwatch.go#stopFolderWatch folderByPath folderwatch.go#skipFolderDir folderwatch.go#rescan folderwatch.go#loop wireFolder folderwatch.go#stopsFolderWalk
 -	importFolder	repoconfig.go:259	c	903ec18c0f95	-	folderwatch.go#scanFolder folderwatch.go#stopsFolderWalk folderwatch.go#skipFolderName folderwatch.go#isBareRepo
 -	notifyRepos	repoconfig.go:66	c	10bef083ff0a	-	dropRepoConfigs board_deadline.go#allReposMoved
--	AgentRestoreState	restore.go:136	c	36eb6a1be192	-	list restoreItem drop isLatestAttempt
--	RestoreAgent	restore.go:234	c	ab8d6c5b58cb	-	find runs.go#ResumeRun resumeRunInTUI reopenSession drop runs.go#resumeRun reviewstep.go#resumeReviewRound runs.go#queueResumeLocked
--	OpenReviewWindow	review.go:151	c	74116442d1b5	-	review_working.go#promoteBranchReview review_working.go#warnPromote
+list.record.agent-restore-offers	AgentRestoreState	restore.go:136	F	36eb6a1be192	Plans every offered agent against the current board, dropping items already taken over or resumed	list restoreItem drop isLatestAttempt
+spawn.process.restore-agent	RestoreAgent	restore.go:234	F	ab8d6c5b58cb	Restores one offered agent: resumes its step run or reopens its session in a terminal	find runs.go#ResumeRun resumeRunInTUI reopenSession drop runs.go#resumeRun reviewstep.go#resumeReviewRound runs.go#queueResumeLocked
+open.window.branch-review	OpenReviewWindow	review.go:151	F	74116442d1b5	Opens the review window for a branch, promoting its review state from the worktree	review_working.go#promoteBranchReview review_working.go#warnPromote
 close.window.task	closeTaskWindows	review.go:333	F	bf24076b5478	Closes a task's review and Files windows and drops their records and file sessions	fileswindow.go#filesWindowKey fileswindow.go#ForgetFilesWindow fileswindow.go#keyOf fileswindow.go#remove taskfiles.go#TaskFilesClose
--	ForwardReviewComments	review_agent.go:159	c	5ea14ceabc6b	-	forwardMessage review_working.go#promoteBranchReview reviewstep.go#commentVars
--	LaunchReviewAgent	review_agent.go:78	c	187adf407ee3	-	launchReviewAgent stagesettings.go#stepAgentOf launches.go#launchDirs review.go#changeRequestURL vars.go#composeReviewMessage vars.go#repoVars review.go#linkedChangeRequest vars.go#repoLineVars
--	ReviewForwardText	review_agent.go:141	c	bde76747a5cd	-	forwardMessage review_working.go#promoteBranchReview reviewstep.go#commentVars
--	ReviewFetch	review_sync.go:120	c	340d8aaa4458	-	reviewFetchRemotes board.go#remoteOpError syncSideOf syncSideFor
--	ReviewSync	review_sync.go:110	c	63338a415781	-	reviewSyncFacts board.go#lastFetchAt syncSideOf wire syncSideFor
--	ReviewUpdateLocal	review_sync.go:181	c	bfd18e3911d5	-	syncSideOf checkFastForward checkWorktreeIdle reviewSyncFacts syncSideFor holders.go#classifyHolder holders.go#donorBusy board.go#lastFetchAt
+write.message.review-comments-forward	ForwardReviewComments	review_agent.go:159	F	5ea14ceabc6b	Pastes a branch's open review comments into the running review agent, then clears them	forwardMessage review_working.go#promoteBranchReview reviewstep.go#commentVars
+spawn.process.review-agent	LaunchReviewAgent	review_agent.go:78	F	187adf407ee3	Starts or resumes the task's review agent with repo vars, change request link and composed prompt	launchReviewAgent stagesettings.go#stepAgentOf launches.go#launchDirs review.go#changeRequestURL vars.go#composeReviewMessage vars.go#repoVars review.go#linkedChangeRequest vars.go#repoLineVars
+build.message.review-forward-preview	ReviewForwardText	review_agent.go:141	F	bde76747a5cd	Composes the review comment forward message without sending or stamping it	forwardMessage review_working.go#promoteBranchReview reviewstep.go#commentVars
+fetch.remote.review-remotes	ReviewFetch	review_sync.go:120	F	340d8aaa4458	Fetches a review's default and twin remotes whole with prune, returning errors in wire form	reviewFetchRemotes board.go#remoteOpError syncSideOf syncSideFor
+compare.git-ref.review-freshness	ReviewSync	review_sync.go:110	F	63338a415781	Reports a review branch's and base's ahead and behind against remote twins with last fetch time	reviewSyncFacts board.go#lastFetchAt syncSideOf wire syncSideFor
+sync.git-ref.review-fast-forward	ReviewUpdateLocal	review_sync.go:181	F	bfd18e3911d5	Fast-forwards a review's local branch or base to its remote twin when idle, refusing other cases	syncSideOf checkFastForward checkWorktreeIdle reviewSyncFacts syncSideFor holders.go#classifyHolder holders.go#donorBusy board.go#lastFetchAt
 -	checkWorktreeIdle	review_sync.go:257	c	9c4a8747d977	-	holders.go#classifyHolder holders.go#donorBusy worktreedir.go#worktreeOwners holders.go#branchSandboxed agenttools.go#worktreePath
--	reviewFetchRemotes	review_sync.go:146	c	e3671551feff	-	syncSideOf syncSideFor gitfacts.go#remoteTwin
--	reviewSyncFacts	review_sync.go:89	c	92dc45c038d9	-	board.go#lastFetchAt syncSideOf wire syncSideFor gitfacts.go#remoteTwin
+list.remote.review-fetch-remotes	reviewFetchRemotes	review_sync.go:146	F	e3671551feff	Lists remotes a review fetch covers, resolving each side's remote twin under the repo mutex	syncSideOf syncSideFor gitfacts.go#remoteTwin
+build.record.review-sync-facts	reviewSyncFacts	review_sync.go:89	F	92dc45c038d9	Collects both review sides' twin ahead and behind plus last fetch time in wire form	board.go#lastFetchAt syncSideOf wire syncSideFor gitfacts.go#remoteTwin
 -	syncSideOf	review_sync.go:34	c	993661ea54be	-	syncSideFor gitfacts.go#remoteTwin gitfacts.go#findRemoteRow gitfacts.go#aheadBehind
--	ReviewWorkingFile	review_working.go:124	c	2b0b5289fb67	-	read workingSide
+diff.file.review-working-file	ReviewWorkingFile	review_working.go:124	F	2b0b5289fb67	Reads one uncommitted file's head and working sides and returns its diff with reviewed ranges	read workingSide
 -	current	review_working.go:89	c	ba62ea5bc10e	-	read workingSide
--	restoreReviewComments	reviewcomments.go:118	c	158c6e1c078b	-	storedComments restoreRowComments reviewSession
+load.record.review-comments-restore	restoreReviewComments	reviewcomments.go:118	F	158c6e1c078b	Moves stored review comment snapshots back into their sessions, keeping a failing row's snapshot	storedComments restoreRowComments reviewSession
 -	snapshotReviewComments	reviewcomments.go:49	c	65d94f3bdb9c	-	snapshotRowComments reviewSession
--	FinishReview	reviewstep.go:947	c	74dfe3b29930	-	finishReview reviewRun liveRound steps.go#resultOf runs.go#recordOutcomeLocked runs.go#stopHeadlessSession route.go#decideRoute runs.go#storedOutcome
--	ReviewStep	reviewstep.go:308	c	6a8d097b35f9	-	board.go#toWireRun reviewWire reviewCandidates defaultCandidate roundCommits route.go#agentIDOfSession
--	SendReview	reviewstep.go:422	c	59513a690229	-	sendReview gatherReviewSend applyReviewSend reviewRun review.go#changeRequestURL liveRound reviewMoved reviewCandidates
+save.result.finish-review	FinishReview	reviewstep.go:947	F	74dfe3b29930	Ends a waiting review run on the user's result, records the outcome and routes the step	finishReview reviewRun liveRound steps.go#resultOf runs.go#recordOutcomeLocked runs.go#stopHeadlessSession route.go#decideRoute runs.go#storedOutcome
+build.record.review-step	ReviewStep	reviewstep.go:308	F	6a8d097b35f9	Describes a branch's review step for the review window: run, candidates, round commits and agent	board.go#toWireRun reviewWire reviewCandidates defaultCandidate roundCommits route.go#agentIDOfSession
+write.message.send-review	SendReview	reviewstep.go:422	F	59513a690229	Gathers the review target outside the task lock, rechecks under it and sends review comments	sendReview gatherReviewSend applyReviewSend reviewRun review.go#changeRequestURL liveRound reviewMoved reviewCandidates
 -	applyReviewSend	reviewstep.go:490	c	fbaa4b938600	-	reviewRun liveRound reviewMoved reviewCandidates defaultCandidate route.go#agentIDOfSession agentBusy roundVars
--	completeReviewRound	reviewstep.go:740	c	7283c1bdfa9f	-	runs.go#stopHeadlessSession runs.go#storedOutcome worktreeTip queueFallback review.go#changeRequestURL roundMessage queueRound review.go#linkedChangeRequest
--	finishReview	reviewstep.go:952	c	852376c6adc5	-	reviewRun liveRound steps.go#resultOf runs.go#recordOutcomeLocked runs.go#stopHeadlessSession route.go#decideRoute runs.go#storedOutcome handover.go#recordRunHandoverLocked
+queue.record.complete-review-round	completeReviewRound	reviewstep.go:740	F	7283c1bdfa9f	Completes a review round run, stopping its session and queuing a fallback or the next round	runs.go#stopHeadlessSession runs.go#storedOutcome worktreeTip queueFallback review.go#changeRequestURL roundMessage queueRound review.go#linkedChangeRequest
+save.result.finish-review-run	finishReview	reviewstep.go:952	F	852376c6adc5	Records a review run's user result as its outcome, stores the handover and routes the step	reviewRun liveRound steps.go#resultOf runs.go#recordOutcomeLocked runs.go#stopHeadlessSession route.go#decideRoute runs.go#storedOutcome handover.go#recordRunHandoverLocked
 -	gatherReviewSend	reviewstep.go:455	c	93e70821006a	-	reviewRun review.go#changeRequestURL review.go#linkedChangeRequest
 -	launchRound	reviewstep.go:626	c	6d8368884c3d	-	startRound runs.go#failLaunch runs.go#agentForStep stagesettings.go#stepAgentOf runs.go#proposeAgentID opsrecord.go#put opsrecord.go#cancelRunOp opsrecord.go#peek
 -	queueFallback	reviewstep.go:793	c	88bc6d3482b4	-	review.go#changeRequestURL roundMessage queueRound review.go#linkedChangeRequest roundVars launchRound commentVars startRound
 -	queueRound	reviewstep.go:596	c	8ad5bed5179b	-	launchRound startRound runs.go#failLaunch runs.go#agentForStep stagesettings.go#stepAgentOf runs.go#proposeAgentID opsrecord.go#put opsrecord.go#cancelRunOp
 -	releaseHeldRounds	reviewstep.go:987	c	97dc0b8a1247	-	launchRound startRound runs.go#failLaunch runs.go#agentForStep stagesettings.go#stepAgentOf runs.go#proposeAgentID opsrecord.go#put opsrecord.go#cancelRunOp
--	resumeReviewRound	reviewstep.go:850	c	37414f67cb52	-	roundVars queueRound commentVars launchRound startRound runs.go#failLaunch
--	roundMessage	reviewstep.go:408	c	69a2550a24be	-	roundVars commentVars
--	sendReview	reviewstep.go:436	c	cfd4be75833d	-	gatherReviewSend applyReviewSend reviewRun review.go#changeRequestURL liveRound reviewMoved reviewCandidates defaultCandidate
+spawn.process.resume-review-round	resumeReviewRound	reviewstep.go:850	F	37414f67cb52	Continues a restart-stopped review round as a new attempt and launches its agent	roundVars queueRound commentVars launchRound startRound runs.go#failLaunch
+build.message.review-round	roundMessage	reviewstep.go:408	F	69a2550a24be	Builds a review round's first message with change request link and review comment vars	roundVars commentVars
+write.message.review-send-locked	sendReview	reviewstep.go:436	F	cfd4be75833d	Gathers review run, target and change request outside the lock, then rechecks and sends under it	gatherReviewSend applyReviewSend reviewRun review.go#changeRequestURL liveRound reviewMoved reviewCandidates defaultCandidate
 -	startRound	reviewstep.go:656	c	d94e117ec076	-	runs.go#agentForStep stagesettings.go#stepAgentOf runs.go#proposeAgentID opsrecord.go#put opsrecord.go#cancelRunOp opsrecord.go#peek vars.go#composeResumePrompt live.go#beginLive
 -	wireRun	reviewstep.go:143	c	1cff00312eb7	-	board.go#toWireRun sandbox.go#badgeOf review taskRounds reviewWire sandbox.go#badgeFrom
 -	decideLoop	route.go:103	c	f4384263c9e6	-	returnsSpent stopped lastRunOf nextLoops agentIDOfSession
@@ -74,45 +105,45 @@ close.window.task	closeTaskWindows	review.go:333	F	bf24076b5478	Closes a task's 
 -	StepDone	runs.go:1655	c	af6f96f23664	-	handover.go#checkNotes steps.go#nextStep stagesessions.go#closeStageSessionsLocked handover.go#handoverTooLong stagesessions.go#stageSessions launches.go#closeTUILocked tracker.go#TerminalOf tracker.go#Stop
 -	StopRun	runs.go:1857	c	212649fe5e30	-	live.go#awaitEnd markStopped reviewstep.go#errReviewWaits
 -	advanceLocked	runs.go:1379	c	437a0aca1c3f	-	steps.go#chainRerun prepareStepWorktrees startStep steps.go#targetBranches steps.go#chainRerunBranch prepareWorktrees targetErr route.go#nextLoops
--	agentOutcome	runs.go:1208	c	1e306f4308f2	-	takeFinish lostOutcome agentEnd fromFinish finishState reportOf
--	completeRun	runs.go:1343	c	a580708cfefd	-	recordOutcomeLocked stopHeadlessSession route.go#decideRoute storedOutcome handover.go#recordRunHandoverLocked route.go#queue advanceLocked route.go#resultFor
+resolve.result.agent-outcome	agentOutcome	runs.go:1208	F	1e306f4308f2	Derives a run outcome from the finish_step call, a lost resume or how the agent process ended	takeFinish lostOutcome agentEnd fromFinish finishState reportOf
+save.result.complete-run	completeRun	runs.go:1343	F	a580708cfefd	Stores a run outcome and handover, routes the finished step and advances the task	recordOutcomeLocked stopHeadlessSession route.go#decideRoute storedOutcome handover.go#recordRunHandoverLocked route.go#queue advanceLocked route.go#resultFor
 -	doStartRun	runs.go:327	c	7ee11817fc7c	-	steps.go#started checkBranchNames targetErr prepareStepWorktrees setStepMessage startStep prepareWorktrees stepMessageKey
 -	emitRuns	runs.go:286	c	7ce73da45470	-	reviewstep.go#newWireBatch reviewstep.go#wireRun board.go#scheduleBoardWith board.go#toWireRun sandbox.go#badgeOf reviewstep.go#review reviewstep.go#taskRounds reviewstep.go#reviewWire
--	endAgentRun	runs.go:1130	c	47776762f16a	-	live.go#stopOutcome takeFinish rebase.go#completeRebase logsink.go#lastStderr agentEnd sandbox.go#sandboxOutcome completeRun smartstep.go#smartOutcome
+save.result.end-agent-run	endAgentRun	runs.go:1130	F	47776762f16a	Turns an agent process end into the run outcome, checking rebase and sandbox blocks, then completes it	live.go#stopOutcome takeFinish rebase.go#completeRebase logsink.go#lastStderr agentEnd sandbox.go#sandboxOutcome completeRun smartstep.go#smartOutcome
 -	fromFinish	runs.go:1221	c	4cb62eacb5e2	-	finishState reportOf
 -	launchHeldLocked	runs.go:1437	c	b47a6d21ca42	-	launch reviewstep.go#releaseHeldRounds startRun failLaunch reviewstep.go#launchRound reviewstep.go#enterReview stepRepo runVarsFor
 -	launch	runs.go:619	c	d2c03da73c8f	-	startRun failLaunch reviewstep.go#enterReview stepRepo runVarsFor smartstep.go#planSmartStep stepNumber agentForStep
 -	loadTaskCtx	runs.go:111	c	dd8c8f885e64	-	artifacts.go#repoNicks buildTaskCtx taskwf.go#taskWorkflow taskwf.go#decodedSnapshot taskwf.go#workflow
--	preflightAgent	runs.go:1063	c	748d8703181a	-	smartstep.go#checkMCP smartstep.go#mcpNames
--	prepareStepWorktrees	runs.go:401	c	7a2c470e5284	-	prepareWorktrees prepareWorktree
+validate.config.smart-step-mcp	preflightAgent	runs.go:1063	F	748d8703181a	Checks a smart step's declared MCP servers and writes the agent context file	smartstep.go#checkMCP smartstep.go#mcpNames
+build.directory.step-worktrees	prepareStepWorktrees	runs.go:401	F	7a2c470e5284	Prepares a step's mine-branch worktrees per repo in parallel, or only the Run dialog's branches	prepareWorktrees prepareWorktree
 -	queueRun	runs.go:542	c	d8424cc4deba	-	runTarget route.go#lastRunOf setup.go#setupReadyOf gateNote launch folderAllowed startRun failLaunch
 -	recordFinish	runs.go:48	c	d32e9267dd03	-	launches.go#tuiBound launches.go#applyTUIFinish rebase.go#applyRebaseFinish launches.go#isLatestInPass launches.go#stepResultsOf fromFinish recordOutcomeLocked rebase.go#settleRebase
 -	recordOutcomeLocked	runs.go:1352	c	09a7f411943e	-	stopHeadlessSession route.go#decideRoute storedOutcome handover.go#recordRunHandoverLocked route.go#queue advanceLocked route.go#resultFor route.go#forward
 -	resumeRun	runs.go:1562	c	b305a347bc02	-	reviewstep.go#resumeReviewRound queueResumeLocked reviewstep.go#roundVars reviewstep.go#queueRound reviewstep.go#commentVars reviewstep.go#launchRound
 -	startRun	runs.go:664	c	33b25bbf865f	-	reviewstep.go#enterReview stepRepo runVarsFor smartstep.go#planSmartStep stepNumber agentForStep proposeAgentID detailsprompt.go#filesVars
 -	superviseAgent	runs.go:929	c	9b9b81fca1a0	-	reviewstep.go#completeReviewRound completeRun rebase.go#completeRebase preflightAgent sandbox.go#prepareSandbox sandbox.go#endSandbox detailssubmit.go#markSynced grantResults
--	superviseScript	runs.go:1265	c	ca722acdadf6	-	sandbox.go#prepareScriptSandbox completeRun sandbox.go#endSandbox sandbox.go#noticeSandbox sandbox.go#watchSandbox deploy.go#scriptRunner live.go#stopOutcome logsink.go#lastStderr
+spawn.process.supervised-script	superviseScript	runs.go:1265	F	ca722acdadf6	Runs a script step in an optional sandbox, watching denials, and completes the run with its outcome	sandbox.go#prepareScriptSandbox completeRun sandbox.go#endSandbox sandbox.go#noticeSandbox sandbox.go#watchSandbox deploy.go#scriptRunner live.go#stopOutcome logsink.go#lastStderr
 -	FetchRemote	sandbox.go:384	c	e534a8b41f65	-	sandboxTargetOf fetchTarget remoteResult short
--	PushBranch	sandbox.go:419	c	7f2989e67d8c	-	sandboxTargetOf pushTarget remoteResult gitfacts.go#forcePushRemote short
+write.remote.sandbox-push	PushBranch	sandbox.go:419	F	7f2989e67d8c	Pushes a sandboxed run's branch after checking the worktree head, returning ref updates as lines	sandboxTargetOf pushTarget remoteResult gitfacts.go#forcePushRemote short
 -	RunSandbox	sandbox.go:585	c	5d5950479fc6	-	notEnforcedText sandboxDetail runProvider board_facts.go#nonNil
 -	badgeTasks	sandbox.go:542	c	48114c1a8595	-	badgeOf badgeFrom
 -	prepareSandbox	sandbox.go:145	c	27f3aab8d7f0	-	storeSandbox sandboxInput sandboxGrantFor rebase.go#rebaseWorktrees requestedWorktreeDirs
 -	sandboxInput	sandbox.go:54	c	91f70a140234	-	rebase.go#rebaseWorktrees requestedWorktreeDirs
 -	watchSandbox	sandbox.go:293	c	d4fc7037b420	-	watchDenials countDenials
 watch.process.sandbox-denials	OnTUIAgentStarted	sandbox_tui.go:221	F	762db91a792f	Marks a TUI agent sandbox started, stores the session sandbox row and watches its pid for denials	storeSessionSandbox sandbox.go#watchDenials countSessionDenials
--	SessionSandbox	sandbox_tui.go:296	c	3d6329e3e239	-	sandbox.go#sandboxDetail board_facts.go#nonNil
--	resumeSandboxPlan	sandbox_tui.go:87	c	1dc71f9a6e77	-	launches.go#launchDirs manualSandboxPlan
+decode.json.session-sandbox	SessionSandbox	sandbox_tui.go:296	F	3d6329e3e239	Returns a session's stored sandbox policy and denials decoded into detail	sandbox.go#sandboxDetail board_facts.go#nonNil
+build.config.resume-sandbox-plan	resumeSandboxPlan	sandbox_tui.go:87	F	1dc71f9a6e77	Builds a Take over session's sandbox plan with freshly resolved folders, keeping its cwd	launches.go#launchDirs manualSandboxPlan
 -	sandboxTUI	sandbox_tui.go:326	c	acf3eb754bfd	-	prepareTUISandbox applyTUISandbox
 -	resolveScriptRef	scriptref.go:38	c	fe21349de834	-	refFail findRefScript smartstep.go#secretParams
 -	RequiredServices	services.go:14	c	7da8b02ee5bd	-	repoServiceRefs scriptref.go#findRefScript runningScript serviceState branchServices scriptref.go#refFail
--	claimBranchName	setup.go:210	c	6c6ed0f43ae7	-	branchNameErr slug
+save.git-ref.claim-branch-name	claimBranchName	setup.go:210	F	6c6ed0f43ae7	Stores a branch name before git runs, refusing a taken explicit name and suffixing derived ones	branchNameErr slug
 -	ensureWorktree	setup.go:112	c	076c8c178d15	-	worktreedir.go#seed namedWorktree newBranchWorktree registeredWorktree remoteBranch addWorktree startPoint claimBranchName
 -	namedWorktree	setup.go:135	c	bd1567e75807	-	registeredWorktree remoteBranch addWorktree
--	newBranchWorktree	setup.go:170	c	68b58037f9d2	-	startPoint claimBranchName addWorktree newBranchBase branchNameErr slug
--	refSetupScript	setup.go:391	c	891621944021	-	automation.go#adeVars scriptref.go#resolveScriptRef scriptref.go#refFail scriptref.go#findRefScript smartstep.go#secretParams
+build.directory.new-branch-worktree	newBranchWorktree	setup.go:170	F	68b58037f9d2	Claims a slugged branch name and adds a worktree for it from the resolved start point	startPoint claimBranchName addWorktree newBranchBase branchNameErr slug
+resolve.config.setup-script-ref	refSetupScript	setup.go:391	F	891621944021	Resolves the Run script a repo file names as the prepare hook, with task vars and secret params	automation.go#adeVars scriptref.go#resolveScriptRef scriptref.go#refFail scriptref.go#findRefScript smartstep.go#secretParams
 -	runSetup	setup.go:410	c	a1d153d89621	-	logsink.go#setMask deploy.go#scriptRunner
 -	startSetup	setup.go:313	c	aa5796b3b9a2	-	claimSetup refSetupScript recordSetupFailure runSetup live.go#beginLiveLocked automation.go#adeVars scriptref.go#resolveScriptRef logsink.go#setMask
--	planSmartStep	smartstep.go:34	c	78b9b4dc1ba1	-	automation.go#adeVars scriptref.go#resolveScriptRef runs.go#parseStepTimeout scriptref.go#refFail scriptref.go#findRefScript secretParams
+resolve.config.smart-step	planSmartStep	smartstep.go:34	F	78b9b4dc1ba1	Resolves a step's smart script, vars, params and timeout for a run, creating the script's folder	automation.go#adeVars scriptref.go#resolveScriptRef runs.go#parseStepTimeout scriptref.go#refFail scriptref.go#findRefScript secretParams
 -	smartOutcome	smartstep.go:161	c	a1d586a92dc0	-	runs.go#takeFinish runs.go#fromFinish runs.go#lostOutcome rebase.go#formatTimeout runs.go#agentEnd runs.go#finishState runs.go#reportOf
 -	closeStageSessionsLocked	stagesessions.go:32	c	6e2318419c7a	-	stageSessions launches.go#closeTUILocked tracker.go#TerminalOf tracker.go#Stop tracker.go#forgetLocked tracker.go#learnAsync opsrecord.go#recordSessionEnd
 -	childStep	statefile.go:635	c	4fa9efacc30a	-	taskwf.go#taskWorkflow runs.go#buildTaskCtx taskwf.go#decodedSnapshot taskwf.go#workflow taskwf.go#workflowHash
@@ -130,53 +161,22 @@ watch.process.sandbox-denials	OnTUIAgentStarted	sandbox_tui.go:221	F	762db91a792
 -	TestStateWriterIdleKeepsLiveAgent	statewriter_test.go:41	c	e26dd7f5c811	-	stateBoard hasWriter eventually
 -	SaveStatuses	status.go:140	c	44bf7bc79f1b	-	toWireDefaults toWireStatuses
 -	syncStatusWith	status.go:89	c	747d27651a10	-	statusKey loadStatusConfig resolveStepStatus notStarted steps.go#started
--	syncStatus	status.go:70	c	4be08aee788a	-	syncStatusWith statusKey loadStatusConfig resolveStepStatus notStarted
+sync.record.task-status	syncStatus	status.go:70	F	4be08aee788a	Applies the task status matching its workflow position when it changed since the last sync	syncStatusWith statusKey loadStatusConfig resolveStepStatus notStarted
 -	NewStep	steplib.go:125	c	58d7c2b64b96	-	stepSecretParam withStepUsage smartstep.go#workflowSecretParam workflows.go#secretParamMsg stepUsers
 -	SaveStepYaml	steplib.go:111	c	f509a65cc7fe	-	withStepUsage stepUsers
 -	SaveStep	steplib.go:95	c	065f2dcfdda7	-	stepSecretParam workflows.go#keepStem withStepUsage smartstep.go#workflowSecretParam workflows.go#secretParamMsg stepUsers
 -	ValidateStepYaml	steplib.go:83	c	5cd56c23c925	-	stepSecretParam smartstep.go#workflowSecretParam workflows.go#secretParamMsg
 -	startStepLibrary	steplib.go:22	c	d85325c54853	-	workflows.go#stepsFileChanged workflows.go#workflowsFileChanged
--	chainRerunBranch	steps.go:297	c	e2f1e66c451f	-	forwardTarget routeIndex runRoute
+search.record.stale-chain-rerun	chainRerunBranch	steps.go:297	F	e2f1e66c451f	Walks a branch's step chain from entry along forward routes to find the run a loop left stale	forwardTarget routeIndex runRoute
 -	chainRerun	steps.go:273	c	b7fb1a9a5b41	-	targetBranches chainRerunBranch forwardTarget routeIndex runRoute
 -	walkPath	steps.go:230	c	87266ff925ff	-	forwardTarget routeIndex runRoute
--	RemoveTaskBranch	taskbranches.go:288	c	14b1dd996328	-	removeRowBranch ownKind
--	SetTaskBranch	taskbranches.go:209	c	112bde0391b4	-	setTaskBranch ownKind board_writes.go#resolveExisting checkFreshName createNamed wireRow gitfacts.go#resolveKind board_facts.go#repoFacts
+delete.record.task-branch	RemoveTaskBranch	taskbranches.go:288	F	14b1dd996328	Takes a branch off the task, leaving a draft row, and maps a review branch kind to mine	removeRowBranch ownKind
+patch.git-ref.task-branch	SetTaskBranch	taskbranches.go:209	F	112bde0391b4	Gives a task row its branch: fills a branchless repo or swaps in an existing or new branch	setTaskBranch ownKind board_writes.go#resolveExisting checkFreshName createNamed wireRow gitfacts.go#resolveKind board_facts.go#repoFacts
 -	detachLinked	taskbranches.go:92	c	b5a298dcaabf	-	blockedText refuseDiscard archive.go#removeWorktreeLocked discardRefusal
 -	detachRow	taskbranches.go:70	c	0641d4098f95	-	archive.go#linkedBranchOf detachLinked archive.go#snapshotChangeRequests reviewcomments.go#snapshotReviewComments archive.go#linkedBranchIn blockedText refuseDiscard archive.go#removeWorktreeLocked
 -	editableRow	taskbranches.go:21	c	8c0d50d0dae4	-	agenttools.go#worktreePath launches.go#checkNoBackgroundRun
--	setTaskBranch	taskbranches.go:213	c	24ebf36e86fb	-	ownKind board_writes.go#resolveExisting checkFreshName createNamed wireRow gitfacts.go#resolveKind board_facts.go#repoFacts board.go#applyChecks
+patch.git-ref.task-branch-row	setTaskBranch	taskbranches.go:213	F	24ebf36e86fb	Sets a row's branch from inventory or a fresh name, ensures its worktree and refreshes facts and checks	ownKind board_writes.go#resolveExisting checkFreshName createNamed wireRow gitfacts.go#resolveKind board_facts.go#repoFacts board.go#applyChecks
 -	wireRow	taskbranches.go:278	c	3c216557bf59	-	board_facts.go#repoFacts board.go#applyChecks board_facts.go#repoFactsWith board.go#cachesFor board_facts.go#toWireSetup board.go#lastFetchAt board_facts.go#collectRepo gitfacts.go#newRepoCaches
 build.record.child-task	SpawnTask	taskcreate.go:190	F	443b1de7950f	Validates and awaits approval for a child task, holding the run note while waiting, then creates it	planChildTask taskRequestWait openTaskRequest runnote.go#holdRunNote finishWait agentops.go#finishApprovalOp runnote.go#releaseRunNote createChild
 -	createChild	taskcreate.go:311	c	e56fd3aa97ff	-	board_writes.go#buildNewTask board_writes.go#jiraFields board_writes.go#firstStepID base.go#repoNickOf base.go#storedBase base.go#resolveChoice
--	planChildTask	taskcreate.go:235	c	81e07827b09c	-	resolveWorkflowRef holders.go#callSource base.go#repoNickOf base.go#storedBase board_writes.go#firstStepID base.go#resolveChoice base.go#plannerChoice gitfacts.go#resolveBaseRow
--	TaskFileBlame	taskfiles.go:138	c	07a945d88bc9	-	taskWorktree mainWorktree badPath
--	taskSession	taskfiles.go:79	c	dd298271d0fa	-	taskWorktree mainWorktree
--	withTaskFolderArgs	taskfolder.go:94	c	72621ba013b3	-	statefile.go#writeStateNow childFolders appendMissing taskFolderDenies statefile.go#stateWriterOf statefile.go#writeState statefile.go#writeStateLocked
--	withTaskFolder	taskfolder.go:78	c	6f34f8c36c0a	-	statefile.go#writeStateNow childFolders appendMissing taskFolderAllows taskFolderDenies statefile.go#stateWriterOf statefile.go#writeState statefile.go#writeStateLocked
--	fire	taskwatch.go:299	c	19b6640c1af2	-	take run
--	loop	taskwatch.go:255	c	37cd2eb2fedb	-	handle slashRel walkFiles keepTaskFile queue relOf skipRel
--	newTaskWatch	taskwatch.go:103	c	45d90969c3f2	-	skipDir fire loop slashRel take run handle walkFiles
--	registerSpaceGrant	taskwatch.go:61	c	b87a0a061133	-	spaceCallOf watchTask unwatchTask newTaskWatch callerKey detailssubmit.go#clearFileErrors skipDir fire
--	relOf	taskwatch.go:239	c	bc8615ba6e41	-	keepTaskFile slashRel
-watch.directory.task-folder	watchTask	taskwatch.go:74	F	5b502f7a332b	Starts or joins a debounced watch of a task folder per caller, applying changes as caller edits	newTaskWatch callerKey skipDir fire loop slashRel take run
--	decorateTask	taskwf.go:117	c	6cfb1a64f0fd	-	decodedSnapshot workflow workflowHash
--	SetTaskWorkflow	taskworkflow.go:20	c	12181a913460	-	board_writes.go#firstStepID clearStepMessages
--	Abort	tracker.go:650	c	7f51cf7ef261	-	clearTurnLocked opsrecord.go#recordSessionEnd
--	Compose	tracker.go:541	c	4eba9c55319e	-	hooksFn paste.go#normalizeMessage armGraceLocked
--	HandleEvent	tracker.go:839	c	08c3540f03b4	-	trackStatusLocked start end clearTurnLocked setBackgroundLocked
--	Prepare	tracker.go:298	c	8582836d98f7	-	resumeTarget stagesettings.go#stageValues pruneExpiredPendingLocked releaseExpired expirePending errSessionIDUnknown
--	Reconcile	tracker.go:784	c	a726a05d5700	-	forgetLocked learnAsync opsrecord.go#recordSessionEnd clearTurnLocked learnOne
--	Send	tracker.go:951	c	47245ff9bbab	-	paste.go#pasteBytes paste.go#normalizeMessage
--	Stop	tracker.go:751	c	b6fb63902048	-	forgetLocked learnAsync opsrecord.go#recordSessionEnd clearTurnLocked learnOne
--	hasPending	tracker.go:523	c	f2f40352c77f	-	pruneExpiredPendingLocked releaseExpired
--	newTestTracker	tracker_test.go:77	c	304ef2f50525	-	newFakeLive newFakeClock AgentSessions Write
--	crObservations	updates.go:276	c	070006cc8ce5	-	crObservation keepCRCounts
--	observe	updates.go:123	c	dbfbac6b1db9	-	pass branchObservations crObservations notifyUpdates crObservation
--	pass	updates.go:145	c	bbbda5b5b205	-	branchObservations crObservations notifyUpdates crObservation keepCRCounts
--	run	updates.go:117	c	66bf70905d7e	-	observe pass branchObservations crObservations notifyUpdates
--	composeManualMessage	vars.go:102	c	fd6dcef6ef3e	-	repoLineVars repoVars
--	SaveWorkflow	workflows.go:105	c	93b24807ef7c	-	smartstep.go#workflowSecretParam secretParamMsg keepStem
--	Start	workflows.go:148	c	d193b9524762	-	reconcile.go#reconcileAllSoon settleNames workflowsFileChanged steplib.go#startStepLibrary rebase.go#reverifyRecovered detailsmigrate.go#startDetails updates.go#start automation.go#launchAutomationHeld
--	ValidateWorkflowYaml	workflows.go:91	c	c282daa8723e	-	smartstep.go#workflowSecretParam secretParamMsg
--	worktree	worktreedir.go:180	c	c783cda2f27b	-	load resolveAttachment worktreeOwners
--	RemoveWorktree	worktreeremove.go:21	c	5211bfa8b22f	-	agenttools.go#spaceWritable agenttools.go#taskRow archive.go#linkedBranchOf callerCwd inside taskbranches.go#blockedText dirtyPaths taskbranches.go#removeRowBranch
+build.record.child-task-plan	planChildTask	taskcreate.go:235	F	81e07827b09c	Plans a child task: resolves workflow, first step, caller source and each repo's base choice	resolveWorkflowRef holders.go#callSource base.go#repoNickOf base.go#storedBase board_writes.go#firstStepID base.go#resolveChoice base.go#plannerChoice gitfacts.go#resolveBaseRow

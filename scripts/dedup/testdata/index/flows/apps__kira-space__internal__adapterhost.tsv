@@ -1,6 +1,6 @@
 # dir apps/kira-space/internal/adapterhost
--	BrowseCount	browse.go:94	c	e029f90d7453	-	readlane.go#acquireLane readlane.go#checkout readlane.go#openLane opsource.go#WithOpSource readlane.go#discard
--	Browse	browse.go:31	c	b04a66f4bb51	-	readlane.go#acquireLane readlane.go#checkout readlane.go#openLane opsource.go#WithOpSource readlane.go#discard
+measure.row.browse-count	BrowseCount	browse.go:94	F	e029f90d7453	Counts rows a relation's conditions match on the connection read lane, opening or reusing the lane	readlane.go#acquireLane readlane.go#checkout readlane.go#openLane opsource.go#WithOpSource readlane.go#discard
+read.page.browse-relation	Browse	browse.go:31	F	b04a66f4bb51	Reads one filtered, sorted relation page on the connection read lane, bypassing the page cache	readlane.go#acquireLane readlane.go#checkout readlane.go#openLane opsource.go#WithOpSource readlane.go#discard
 -	Read	data.go:44	c	b9a83fe652cb	-	dataframe.go#pageTooLarge frame.go#pageSizeEstimate
 -	AttachStream	dataframe.go:20	c	1b060a667304	-	pushCacheStats frame.go#encodeEvent session.go#enqueueLocal frame.go#estimateFrameSize frame.go#encodePayload
 -	HandleDataFrameAsync	dataframe.go:81	c	87fcbb9092e0	-	session.go#acquireSlot session.go#releaseSlot

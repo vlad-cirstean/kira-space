@@ -4,9 +4,9 @@
 -	Count	adapter.go:398	c	48f67015d7a2	-	read.go#countRows read.go#questionPlaceholder query.go#runArrayQuery
 -	Definition	adapter.go:361	c	90399b64d03c	-	definition.go#buildDefinition definition.go#buildConstraints catalog.go#listIndexes catalog.go#listForeignKeys
 -	Describe	adapter.go:302	c	87cc39e59e2f	-	catalog.go#listIndexes catalog.go#listForeignKeys catalog.go#getRowEstimateFor catalog.go#fetchForeignKeyList catalog.go#groupByID catalog.go#synthesizeFkName catalog.go#statsQueryFailed
--	Execute	adapter.go:432	c	0311e517e3d6	-	console.go#reportTransaction console.go#execute console.go#boundArgs console.go#runOneStatement query.go#assertSingleStatement console.go#columnsFor read.go#toCellText
--	Mutate	adapter.go:425	c	6458a52a658a	-	mutate.go#mutate query.go#runCommand mutate.go#literalRenderer query.go#assertSingleStatement
--	Preview	adapter.go:420	c	b77a99ab08fb	-	mutate.go#preview mutate.go#literalRenderer
+execute.sql-statement.sqlite-console-batch	Execute	adapter.go:432	F	0311e517e3d6	Runs a SQLite console batch on one conn with bound args, capping rows and reporting open transactions	console.go#reportTransaction console.go#execute console.go#boundArgs console.go#runOneStatement query.go#assertSingleStatement console.go#columnsFor read.go#toCellText
+write.row.sqlite-mutation-plan	Mutate	adapter.go:425	F	6458a52a658a	Commits a mutation plan in a BEGIN IMMEDIATE transaction, running each single INSERT, UPDATE or DELETE	mutate.go#mutate query.go#runCommand mutate.go#literalRenderer query.go#assertSingleStatement
+format.sql-statement.sqlite-mutation-preview	Preview	adapter.go:420	F	b77a99ab08fb	Renders mutation plan ops as SQLite SQL text against the quoted table without executing	mutate.go#preview mutate.go#literalRenderer
 -	Read	adapter.go:374	c	6ba6bcccf098	-	read.go#readPage read.go#resolveKeysetColumnMeta read.go#selectExpr read.go#questionPlaceholder query.go#streamArrayQuery read.go#toCellText
 -	SchemaColumns	adapter.go:348	c	ea9ea7d125ed	-	catalog.go#listSchemaColumns catalog.go#relevantTables
 -	TestSqlite_AuthMatrix	authmatrix_test.go:15	c	9cbf6e8990d1	-	sqlite_test.go#sqliteBoundParams sqlite_test.go#sqliteExplainPlan
@@ -26,7 +26,7 @@
 -	TestListReferencedBy_OneQueryFindsEveryReferencingTable	referenced_by_internal_test.go:71	c	c197b4cbaad3	-	setupReferencedBySchema countingExecutor mustExec
 -	TestListReferencedBy_SelfReferencingTableAppearsInItsOwnReferencedBy	referenced_by_internal_test.go:111	c	d188aa0f0fd3	-	setupReferencedBySchema countingExecutor mustExec
 -	TestListReferencedBy_TableWithNoReferencersIsEmpty	referenced_by_internal_test.go:129	c	4ef86fc34548	-	setupReferencedBySchema countingExecutor mustExec
--	ParseTables	tablerefs.go:18	c	d2c8bbcab34a	-	parseTablesSQLite statement walk add target refuse
--	Visit	tablerefs.go:163	c	f7969da5b357	-	withScope add refuse extend walk
--	target	tablerefs.go:118	c	4f6092a9b1d1	-	add refuse
+parse.sql-statement.sqlite-table-refs	ParseTables	tablerefs.go:18	F	d2c8bbcab34a	Parses SQLite statements and walks them by kind to collect referenced tables, refusing other schemas	parseTablesSQLite statement walk add target refuse
+search.sql-statement.sqlite-node-refs	Visit	tablerefs.go:163	F	f7969da5b357	Visits a SQLite AST node, scoping CTE names and recording table refs, refusing unsupported forms	withScope add refuse extend walk
+register.sql-identifier.sqlite-target-table	target	tablerefs.go:118	F	4f6092a9b1d1	Records a statement's target table reference, refusing a schema other than main	add refuse
 -	withScope	tablerefs.go:147	c	7a406f4df083	-	extend walk

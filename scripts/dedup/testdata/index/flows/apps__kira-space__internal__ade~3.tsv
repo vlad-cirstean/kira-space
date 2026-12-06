@@ -1,0 +1,32 @@
+# dir apps/kira-space/internal/ade
+read.blame.task-file-line	TaskFileBlame	taskfiles.go:138	F	07a945d88bc9	Blames one 1-based worktree file line in the branch worktree, else the main one, gating path escape	taskWorktree mainWorktree badPath
+open.directory.task-file-session	taskSession	taskfiles.go:79	F	dd298271d0fa	Opens or reuses a branch worktree's file session, falling back to the repo's main worktree	taskWorktree mainWorktree
+-	withTaskFolderArgs	taskfolder.go:94	c	72621ba013b3	-	statefile.go#writeStateNow childFolders appendMissing taskFolderDenies statefile.go#stateWriterOf statefile.go#writeState statefile.go#writeStateLocked
+-	withTaskFolder	taskfolder.go:78	c	6f34f8c36c0a	-	statefile.go#writeStateNow childFolders appendMissing taskFolderAllows taskFolderDenies statefile.go#stateWriterOf statefile.go#writeState statefile.go#writeStateLocked
+sync.file.task-watch-fire	fire	taskwatch.go:299	F	19b6640c1af2	Drains queued task folder paths and applies them as the live caller's edits or a rescan	take run
+watch.directory.task-folder-loop	loop	taskwatch.go:255	F	37cd2eb2fedb	Consumes task folder fs events, walking new dirs and queuing kept task files for debounced sync	handle slashRel walkFiles keepTaskFile queue relOf skipRel
+watch.directory.task-folder	newTaskWatch	taskwatch.go:103	F	45d90969c3f2	Creates a task folder watcher with its event loop and debounced fire that applies changed files	skipDir fire loop slashRel take run handle walkFiles
+-	registerSpaceGrant	taskwatch.go:61	c	b87a0a061133	-	spaceCallOf watchTask unwatchTask newTaskWatch callerKey detailssubmit.go#clearFileErrors skipDir fire
+filter.path.task-relative	relOf	taskwatch.go:239	F	bc8615ba6e41	Converts a watcher path to a task-relative slash path, empty unless it is a kept task file	keepTaskFile slashRel
+watch.directory.task-folder	watchTask	taskwatch.go:74	F	5b502f7a332b	Starts or joins a debounced watch of a task folder per caller, applying changes as caller edits	newTaskWatch callerKey skipDir fire loop slashRel take run
+-	decorateTask	taskwf.go:117	c	6cfb1a64f0fd	-	decodedSnapshot workflow workflowHash
+-	SetTaskWorkflow	taskworkflow.go:20	c	12181a913460	-	board_writes.go#firstStepID clearStepMessages
+-	Abort	tracker.go:650	c	7f51cf7ef261	-	clearTurnLocked opsrecord.go#recordSessionEnd
+-	Compose	tracker.go:541	c	4eba9c55319e	-	hooksFn paste.go#normalizeMessage armGraceLocked
+-	HandleEvent	tracker.go:839	c	08c3540f03b4	-	trackStatusLocked start end clearTurnLocked setBackgroundLocked
+-	Prepare	tracker.go:298	c	8582836d98f7	-	resumeTarget stagesettings.go#stageValues pruneExpiredPendingLocked releaseExpired expirePending errSessionIDUnknown
+-	Reconcile	tracker.go:784	c	a726a05d5700	-	forgetLocked learnAsync opsrecord.go#recordSessionEnd clearTurnLocked learnOne
+-	Send	tracker.go:951	c	47245ff9bbab	-	paste.go#pasteBytes paste.go#normalizeMessage
+-	Stop	tracker.go:751	c	b6fb63902048	-	forgetLocked learnAsync opsrecord.go#recordSessionEnd clearTurnLocked learnOne
+-	hasPending	tracker.go:523	c	f2f40352c77f	-	pruneExpiredPendingLocked releaseExpired
+-	newTestTracker	tracker_test.go:77	c	304ef2f50525	-	newFakeLive newFakeClock AgentSessions Write
+-	crObservations	updates.go:276	c	070006cc8ce5	-	crObservation keepCRCounts
+-	observe	updates.go:123	c	dbfbac6b1db9	-	pass branchObservations crObservations notifyUpdates crObservation
+-	pass	updates.go:145	c	bbbda5b5b205	-	branchObservations crObservations notifyUpdates crObservation keepCRCounts
+-	run	updates.go:117	c	66bf70905d7e	-	observe pass branchObservations crObservations notifyUpdates
+-	composeManualMessage	vars.go:102	c	fd6dcef6ef3e	-	repoLineVars repoVars
+-	SaveWorkflow	workflows.go:105	c	93b24807ef7c	-	smartstep.go#workflowSecretParam secretParamMsg keepStem
+-	Start	workflows.go:148	c	d193b9524762	-	reconcile.go#reconcileAllSoon settleNames workflowsFileChanged steplib.go#startStepLibrary rebase.go#reverifyRecovered detailsmigrate.go#startDetails updates.go#start automation.go#launchAutomationHeld
+validate.yaml.workflow	ValidateWorkflowYaml	workflows.go:91	F	c282daa8723e	Parses workflow YAML text without touching disk, refusing secret params in smart steps	smartstep.go#workflowSecretParam secretParamMsg
+-	worktree	worktreedir.go:180	c	c783cda2f27b	-	load resolveAttachment worktreeOwners
+-	RemoveWorktree	worktreeremove.go:21	c	5211bfa8b22f	-	agenttools.go#spaceWritable agenttools.go#taskRow archive.go#linkedBranchOf callerCwd inside taskbranches.go#blockedText dirtyPaths taskbranches.go#removeRowBranch

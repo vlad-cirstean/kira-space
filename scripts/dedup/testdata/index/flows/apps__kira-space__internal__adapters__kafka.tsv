@@ -4,7 +4,7 @@
 -	Count	adapter.go:185	c	25aed2d8c484	-	read.go#countTopic read.go#freshWindows read.go#parseStreamFilter read.go#filterPartitions read.go#resolveStartOffsets
 -	Definition	adapter.go:138	c	a9550fe91cf8	-	definition.go#buildTopicDefinition definition.go#buildGroupDefinition definition.go#joinInts
 -	Mutate	adapter.go:210	c	0e1b10a5166c	-	produce.go#produce produce.go#preview produce.go#toRecordHeaders produce.go#renderOpText
--	Preview	adapter.go:201	c	384389d0fab8	-	produce.go#preview produce.go#renderOpText
+format.message.kafka-produce-preview	Preview	adapter.go:201	F	384389d0fab8	Renders the produce plan's per-op preview text for a topic without executing	produce.go#preview produce.go#renderOpText
 -	Read	adapter.go:168	c	65dd41759a5f	-	read.go#readTopic read.go#prepareWindows read.go#position read.go#openBrowseClient read.go#buildPartitionCursor read.go#windowsHaveMore read.go#pollRound read.go#clampExhaustedWindows
 -	listRoot	catalog.go:23	c	fc3450b4138f	-	listTopics listGroups isInternalGroup
 -	connect	client.go:89	c	c9eb3dc3e88e	-	brokerEndpoint resolveTLSOpt closeOnError

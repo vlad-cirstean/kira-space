@@ -3,8 +3,8 @@
 -	ResolveRequest	resolve.go:415	c	696fb8de40cf	-	referencedFields NewResolver unresolvedNames Any URLText vars.go#Snapshot text load
 -	Resolve	resolve.go:87	c	c44feb59225d	-	resolveWithSanitizer ParseReference resolveOneSpan transforms.go#IsTransformName IsDynamicReference resolvePlainOrUnknown
 -	Text	resolve.go:353	c	3b152bdc3f73	-	text load resolveWithSanitizer ParseReference resolveOneSpan
--	URLText	resolve.go:359	c	3c5eabb94c2f	-	text load resolveWithSanitizer ParseReference resolveOneSpan
--	nestedDeferredSecretRefs	resolve.go:214	c	fbf94e8a0789	-	resolveWithSanitizer ParseReference resolveOneSpan transforms.go#IsTransformName IsDynamicReference resolvePlainOrUnknown
+resolve.template.url-field	URLText	resolve.go:359	F	3c5eabb94c2f	Resolves double-brace spans in URL text with secrets, keeping unknown spans verbatim without raw separators	text load resolveWithSanitizer ParseReference resolveOneSpan
+search.template.nested-secret-refs	nestedDeferredSecretRefs	resolve.go:214	F	fbf94e8a0789	Finds secret refs a resolved plain value would expose when its double-brace spans are rescanned	resolveWithSanitizer ParseReference resolveOneSpan transforms.go#IsTransformName IsDynamicReference resolvePlainOrUnknown
 -	resolveOneSpan	resolve.go:148	c	6d23a97e1fde	-	IsDynamicReference resolvePlainOrUnknown transforms.go#ApplyPipeline nestedDeferredSecretRefs transforms.go#applyTransform resolveWithSanitizer
 -	resolvePlainOrUnknown	resolve.go:178	c	87df09000392	-	transforms.go#ApplyPipeline nestedDeferredSecretRefs transforms.go#applyTransform resolveWithSanitizer transforms.go#forgivingBase64Decode ParseReference resolveOneSpan
 -	resolveWithSanitizer	resolve.go:102	c	0c31fc0accba	-	ParseReference resolveOneSpan transforms.go#IsTransformName IsDynamicReference resolvePlainOrUnknown transforms.go#ApplyPipeline nestedDeferredSecretRefs

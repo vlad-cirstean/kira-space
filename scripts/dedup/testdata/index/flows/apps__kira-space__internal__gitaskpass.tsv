@@ -1,4 +1,4 @@
 # dir apps/kira-space/internal/gitaskpass
 -	New	broker.go:54	c	c894638a3cd8	-	buildShim handleConn shellQuoteSingle writeResponse prompt.go#DeriveMasked
--	handleConn	broker.go:162	c	8bad5eabf5e9	-	writeResponse prompt.go#DeriveMasked
+write.message.askpass-response	handleConn	broker.go:162	F	8bad5eabf5e9	Answers one askpass socket request within the timeout plus grace, masking non-username prompts	writeResponse prompt.go#DeriveMasked
 -	RunHelper	helper.go:19	c	7c0c21a1e103	-	lookupEnvOr exchange lookupEnv

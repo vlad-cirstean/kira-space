@@ -1,9 +1,9 @@
 # dir apps/kira-space/internal/bridge
 -	CreateTask	adetask.go:446	c	db5b22e2fbb9	-	validateCreateTask validateHostLink validateAdeTaskJira adetask_validate.go#validateAdeURL adetask_validate.go#validateAdeNotes validateAdeTaskRepoIDs adetask_validate.go#validateAdeJira
 -	UpdateTask	adetask.go:458	c	b9fa16a450a2	-	validateUpdateTask validateHostLink validateAdeTaskJira adetask_validate.go#validateAdeURL adetask_validate.go#validateAdeEst adetask_validate.go#validateAdeJira
--	validateAdeTaskJira	adetask.go:182	c	2f55d353e5e2	-	adetask_validate.go#validateAdeJira adetask_validate.go#validateAdeURL
+validate.url.task-jira	validateAdeTaskJira	adetask.go:182	F	2f55d353e5e2	Validates a task's Jira key and URL, accepting blank values and refusing non-http schemes	adetask_validate.go#validateAdeJira adetask_validate.go#validateAdeURL
 validate.record.create-task	validateCreateTask	adetask.go:201	F	27c7f6975036	Rejects bad kind, title, notes, URL, Jira key and repo ids before a task is created	validateAdeTaskJira adetask_validate.go#validateAdeURL adetask_validate.go#validateAdeNotes validateAdeTaskRepoIDs adetask_validate.go#validateAdeJira
--	validateUpdateTask	adetask.go:270	c	9d7295094a54	-	validateAdeTaskJira adetask_validate.go#validateAdeURL adetask_validate.go#validateAdeEst adetask_validate.go#validateAdeJira
+validate.record.update-task	validateUpdateTask	adetask.go:270	F	9d7295094a54	Validates task update fields: Jira, host URL and estimate	validateAdeTaskJira adetask_validate.go#validateAdeURL adetask_validate.go#validateAdeEst adetask_validate.go#validateAdeJira
 search.file.task-workspace	TaskFilesSearch	adetask_files.go:106	F	81d9df971bec	Validates branch and window, then starts a background workspace search streaming coalesced file matches as events	codeworkspace.go#runSearch codeworkspace.go#newSearchCoalescer codeworkspace.go#push codeworkspace.go#finish codeworkspace.go#flush
 patch.file.api-variables	EditVariables	apiconfig.go:86	F	4d865d108995	Caps and checks edits, then edits collection and environment files in place and seals secret values	checkVariableEdits tooBig
 write.secret.plaintext-unlock	UnlockVariables	apiconfig.go:149	F	4440d51e080f	Caps and checks edits, then behind the reveal prompt writes secret values back to files as plain text	checkVariableEdits tooBig
@@ -15,7 +15,7 @@ write.secret.plaintext-unlock	UnlockVariables	apiconfig.go:149	F	4440d51e080f	Ca
 -	classify	capture.go:309	c	4ab233df39ab	-	cutUTF8 firstLine singleLink
 -	Import	collections.go:448	c	a46332db8b41	-	importFile importErrorMessage apidata.go#treeChange apidata.go#environmentsChange importEnvironment importCollection importWarningDetail
 -	importFile	collections.go:499	c	71246923ab95	-	importEnvironment importCollection importWarningDetail
--	SetSecret	connectionconfig.go:130	c	c1359f7fd981	-	validSecret View
+save.secret.connection-config	SetSecret	connectionconfig.go:130	F	c1359f7fd981	Seals one connection secret under a validated name, keeping the store's error code	validSecret View
 -	Explain	console.go:39	c	d417ed4605bf	-	kindOf wrapAdapterErr unreadablePlan
 -	InstallAgent	dbmcp.go:400	c	91f5d00be11d	-	helperTokenValid toWireDbMcpInstallResult
 build.service.db-mcp	NewDbMcpService	dbmcp.go:63	F	0f7fee1a22f3	Wires the database MCP service with a start function building server config from live settings and exec tooling	serverConfig helperTokenValid explainThreshold previewResponses execConfig execDockerContexts execReview execTool
@@ -45,7 +45,7 @@ build.message.grpc-coalescer	newGrpcCoalescer	grpc.go:362	F	bc4b4d58b028	Creates
 -	TestMobileLaunches_WindowFailureAndNoWindow	mobilelaunch_test.go:66	c	a9364004b640	-	newLaunches openAsync errCodeOf
 -	reconcile	mobilenet.go:120	c	03575573c62c	-	toMobileNetwork evaluate emitIfChanged identityOf
 -	TestMobileSupervisor	mobilenet_test.go:82	c	3bd9f0f5198c	-	fakeNet portStr statuses
--	LaunchStep	mobilewrite.go:45	c	2817c477a986	-	open mobilelaunch.go#Open
+open.terminal.mobile-step-launch	LaunchStep	mobilewrite.go:45	F	2817c477a986	Opens a task's interactive step session and waits for a desktop window to ack its terminal	open mobilelaunch.go#Open
 -	TakeOver	mobilewrite.go:54	c	21b415374402	-	open mobilelaunch.go#Open
 -	TerminalOpen	openedfiles.go:113	c	92e1862b0745	-	checkTermPath termCwds userHome
 -	TerminalResolve	openedfiles.go:93	c	3332b70bff57	-	checkTermPath termCwds userHome

@@ -4,25 +4,25 @@
 -	ReadConditions	conditions.go:39	c	9e15b513e235	-	cond readIDs countRows
 -	start	fixture.go:57	c	d5798f256b7c	-	postgres.go#IsDockerAvailable get rerun
 -	StartKafka	kafka.go:52	c	72d70def8572	-	startKafka waitKafkaBrokerReady seedKafka createSeedTopic
--	resetKafka	kafka.go:143	c	dc7ff05dcc46	-	deleteKafkaGroups deleteKafkaTopics seedKafka userKafkaTopics createSeedTopic
+build.fixture.kafka-reset	resetKafka	kafka.go:143	F	dc7ff05dcc46	Deletes all consumer groups and user topics, waits until gone, then reseeds topics and records	deleteKafkaGroups deleteKafkaTopics seedKafka userKafkaTopics createSeedTopic
 -	StartKafkaSasl	kafka_sasl.go:50	c	f5dd1c7cce3e	-	startKafkaSasl pickFreeHostPort kafka.go#waitKafkaBrokerReady
 -	StartMariadb	mariadb.go:30	c	7d9e9ded79d1	-	startMariadb mysqlfamily.go#startMysqlFamily seedMariadbExtras mysqlfamily_seed.go#seedMysqlFamilyDatabase mysql.go#seedMysqlExtras mysql.go#analyzeMysqlTables
--	startMariadb	mariadb.go:39	c	30b7f2897b8f	-	mysqlfamily.go#startMysqlFamily seedMariadbExtras mysqlfamily_seed.go#seedMysqlFamilyDatabase mysql.go#seedMysqlExtras mysql.go#analyzeMysqlTables mysql.go#quoteMysqlIdent
+spawn.container.mariadb	startMariadb	mariadb.go:39	F	30b7f2897b8f	Starts a MariaDB container, seeds it from the repo fixture and adds databases, grants and analyzed rows	mysqlfamily.go#startMysqlFamily seedMariadbExtras mysqlfamily_seed.go#seedMysqlFamilyDatabase mysql.go#seedMysqlExtras mysql.go#analyzeMysqlTables mysql.go#quoteMysqlIdent
 -	RunMatrix	matrix.go:146	c	e7f92853193a	-	runMatrixCase secretsFromURI
 -	StartMongo	mongo.go:51	c	8bfcae0f2f8f	-	startMongo seedMongoDatabases seedMongo
--	resetMongo	mongo.go:138	c	2e69b6d984f6	-	seedMongoDatabases seedMongo hexID bigHexID
--	startMongo	mongo.go:60	c	706a5a212f8c	-	seedMongoDatabases seedMongo hexID bigHexID
+build.fixture.mongo-reset	resetMongo	mongo.go:138	F	2e69b6d984f6	Drops every Mongo collection, keeping databases and user grants, then reseeds	seedMongoDatabases seedMongo hexID bigHexID
+spawn.container.mongo	startMongo	mongo.go:60	F	706a5a212f8c	Starts a Mongo container and seeds the main and analytics databases with widget and event documents	seedMongoDatabases seedMongo hexID bigHexID
 -	StartMysql	mysql.go:30	c	83db32bfbbc5	-	startMysql mysqlfamily.go#startMysqlFamily seedMysqlExtras mysqlfamily_seed.go#seedMysqlFamilyDatabase mariadb.go#seedMariadbExtras analyzeMysqlTables
--	startMysql	mysql.go:39	c	658199a5f02e	-	mysqlfamily.go#startMysqlFamily seedMysqlExtras mysqlfamily_seed.go#seedMysqlFamilyDatabase mariadb.go#seedMariadbExtras analyzeMysqlTables quoteMysqlIdent
+spawn.container.mysql	startMysql	mysql.go:39	F	658199a5f02e	Starts a MySQL container, seeds it from the repo fixture and adds a second database and analyzed rows	mysqlfamily.go#startMysqlFamily seedMysqlExtras mysqlfamily_seed.go#seedMysqlFamilyDatabase mariadb.go#seedMariadbExtras analyzeMysqlTables quoteMysqlIdent
 -	BoundParams	params.go:61	c	eac7a96e4558	-	runProbe probeOp rowsOf runPlain
 -	StartPostgres	postgres.go:69	c	5067cb475523	-	startPostgres seed.go#seedDatabase seed.go#seedBigRows
 -	StartPausableProxyTo	proxy.go:36	c	7dee579370f4	-	accept close forward pump
 -	accept	proxy.go:49	c	0584bbe9ce04	-	forward pump
 -	StartRedis	redis.go:66	c	5f8a0d7124a6	-	startRedis seedRedisDatabases seedRedis
--	resetRedis	redis.go:134	c	78c1b9ff36f1	-	seedRedisDatabases seedRedis
+build.fixture.redis-reset	resetRedis	redis.go:134	F	78c1b9ff36f1	Flushes every Redis database and reseeds primary and secondary seed keys	seedRedisDatabases seedRedis
 -	StartS3	s3.go:67	c	3219865f13e3	-	startS3 localstack.go#startLocalStack seedS3
 -	StartSqlite	sqlite.go:30	c	e420ff586926	-	fixture.go#get startSqlite
 -	StartSqs	sqs.go:42	c	9dc30de8af57	-	startSqs localstack.go#startLocalStack localstack.go#NewOperationCountingProxy localstack.go#Close seedSqsQueues seedSqsQueue
--	resetSqs	sqs.go:107	c	886742df0336	-	seedSqsQueues seedSqsQueue
+build.fixture.sqs-reset	resetSqs	sqs.go:107	F	886742df0336	Deletes every SQS queue, then recreates and refills the seed queues	seedSqsQueues seedSqsQueue
 -	TypeRoundTrip	typeround.go:37	c	1655d36b9a83	-	readTypedTable showRows columnIndex guardValues typeRoundTripEdit assertStaleConflict assertEveryGuard otherRowText
 -	assertEveryGuard	typeround.go:79	c	22f56956b073	-	columnIndex otherRowText typeRoundTripEdit assertStaleConflict

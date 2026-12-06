@@ -5,8 +5,8 @@
 -	checkField	kept.go:230	c	f946dc42c4e2	-	checkBody authorityEnd scalarOK expand insideJSONString refKind expandWith insertion
 -	checkKept	kept.go:168	c	1aeafcab5f21	-	inputs.go#checkDecls inputs.go#originOfText inputKeptTexts refKind kindErr admit admitUnreferenced inputs.go#checkRoom
 -	checkUndeclared	kept.go:501	c	dbf1db02534d	-	kindErr inputs.go#otherOriginError
--	expand	kept.go:333	c	ce34e53910da	-	expandWith insertion scalarText
--	inputKeptTexts	kept.go:96	c	cd24adc0f53c	-	keptTexts appendPairs
+render.template.kept-spans	expand	kept.go:333	F	ce34e53910da	Replaces each kept ref span with its value per mode, never rescanning inserted values	expandWith insertion scalarText
+list.string.kept-input-texts	inputKeptTexts	kept.go:96	F	cd24adc0f53c	Collects request url, header, query, body and form texts that may hold kept refs	keptTexts appendPairs
 -	text	kept.go:469	c	91d2020ac1be	-	expandWith insertion scalarText
 -	Environments	policy.go:66	c	84f1cada270a	-	types.go#EnvironmentList availableOf reviewOf hostStrings
 -	buildPlanned	resolve.go:260	c	87d369dc66fc	-	withQuery checkTarget referencedCredentials inputs.go#OriginOf queryOf variablesUsed followOf escapeKeepingRefs

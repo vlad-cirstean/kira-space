@@ -7,7 +7,7 @@
 -	Disconnect	adapter.go:117	c	3ead94d5057e	-	Cancel clearConnected client.go#CloseAll
 -	Execute	adapter.go:381	c	00f0f3e67538	-	console.go#reportTransaction console.go#execute console.go#timeoutError console.go#boundArgs console.go#checkConsoleBatch console.go#setSessionTimeout console.go#beginReadOnlyWrap console.go#runStatements
 -	Mutate	adapter.go:368	c	5b68fe6732b3	-	mutate.go#mutate catalog.go#getReadTarget query.go#runCommand mutate.go#expectColumn mutate.go#literalRenderer catalog.go#listColumns catalog.go#listIndexes
--	Preview	adapter.go:365	c	61cfffb82142	-	mutate.go#preview mutate.go#literalRenderer
+format.sql-statement.mysql-mutation-preview	Preview	adapter.go:365	F	61cfffb82142	Renders mutation plan ops as MySQL SQL text against the quoted database.table without executing	mutate.go#preview mutate.go#literalRenderer
 -	Read	adapter.go:293	c	c565b2e412bf	-	catalog.go#getReadTarget console.go#setSessionTimeout read.go#readPage console.go#timeoutError catalog.go#listColumns catalog.go#listIndexes read.go#typeClassFor read.go#questionPlaceholder
 -	TestMariaDB_AuthMatrix	authmatrix_test.go:15	c	44b92a41077e	-	runFamilyAuthMatrix mustExecSQL mysqlfamily_test.go#connectedAdapter mysqlfamily_test.go#familyBoundParams typeroundtrip_test.go#familyTypeRoundTrip mysqlfamily_test.go#familyLaneRefusesWrite mysqlfamily_test.go#familyLaneStatementTimeout mysqlfamily_test.go#familyReadTimeoutCase
 -	TestMySQL_AuthMatrix	authmatrix_test.go:21	c	3302e3904519	-	runFamilyAuthMatrix mustExecSQL mysqlfamily_test.go#connectedAdapter mysqlfamily_test.go#familyBoundParams typeroundtrip_test.go#familyTypeRoundTrip mysqlfamily_test.go#familyLaneRefusesWrite mysqlfamily_test.go#familyLaneStatementTimeout mysqlfamily_test.go#familyReadTimeoutCase
@@ -17,10 +17,10 @@
 -	listReferencedBy	catalog.go:306	c	9306d8041326	-	queryForeignKeys groupForeignKeys
 -	BuildConfig	client.go:162	c	1094daff8296	-	applyFixedDefaults resolveOptions applyTLS applyURIOptions applyFieldsOptions parseHost
 -	resolveOptions	client.go:110	c	aade0b8e0a47	-	applyURIOptions applyFieldsOptions
--	checkConsoleBatch	console.go:262	c	761a1901e451	-	refuseOpenTransaction runRaw runRawArgs
+validate.sql-statement.console-batch	checkConsoleBatch	console.go:262	F	761a1901e451	Refuses an empty batch and, on the read lane, statements that could escalate or commit an open transaction	refuseOpenTransaction runRaw runRawArgs
 -	execute	console.go:228	c	3e79e9e2108f	-	timeoutError boundArgs checkConsoleBatch setSessionTimeout beginReadOnlyWrap runStatements refuseOpenTransaction runRawArgs
 -	refuseOpenTransaction	console.go:197	c	b41e41f64d54	-	runRaw runRawArgs consoleColumns appendConsoleRows
--	runRaw	console.go:56	c	0b3eb3e11e81	-	runRawArgs consoleColumns appendConsoleRows typeClassForField read.go#cellText
+read.result-set.mysql-console-raw	runRaw	console.go:56	F	0b3eb3e11e81	Queries one console statement, streaming rows to limit with typed columns and hex binary cells	runRawArgs consoleColumns appendConsoleRows typeClassForField read.go#cellText
 -	runStatements	console.go:295	c	65510c2d7bce	-	runRawArgs verifyReadOnlyWrap consoleColumns appendConsoleRows runRaw sessionReadOnly typeClassForField read.go#cellText
 -	verifyReadOnlyWrap	console.go:159	c	117bdfa67c82	-	runRaw sessionReadOnly runRawArgs consoleColumns appendConsoleRows
 -	listConstraints	definition.go:107	c	38980e7c7191	-	fetchConstraintRows fetchKeyColumnRows constraintMetaFor
@@ -29,9 +29,9 @@
 -	runFamilySuite	mysqlfamily_test.go:121	c	83fe4de83e6b	-	newAdapter connectedAdapter familyReadTimeoutCase familyExplainPlan familyBoundParams sideDSN waitForProcesslistClean familyCode
 -	countRows	read.go:144	c	f56fd4ab085f	-	questionPlaceholder typeClassFor query.go#runArrayQuery cellText
 -	readPage	read.go:67	c	bd09e2abd82b	-	typeClassFor questionPlaceholder query.go#streamArrayQuery cellText
--	Enter	tablerefs.go:136	c	1484c7af1759	-	withOf enterWith enterNode extend addRef refuse
+search.sql-statement.mysql-table-refs	Enter	tablerefs.go:136	F	1484c7af1759	Visits a MySQL AST node, scoping CTE names and recording schema.table refs, refusing unvetted nodes	withOf enterWith enterNode extend addRef refuse
 -	ParseTables	tablerefs.go:22	c	8ca47746d7de	-	parseTablesMySQL statement refuse
--	enterNode	tablerefs.go:171	c	60bc64b8a511	-	addRef refuse
+register.sql-identifier.mysql-node-refs	enterNode	tablerefs.go:171	F	60bc64b8a511	Records table refs from one MySQL AST node, refusing node kinds the reference walk cannot vet	addRef refuse
 -	TestParseTablesMySQL	tablerefs_parse_test.go:11	c	ef2827eab10e	-	sameFuncs sameRefs
 -	TestMariaDB_TableProbe	tablerefs_test.go:14	c	a23411ff2d10	-	probeRoutines mysqlfamily_test.go#connectedAdapter mysqlfamily_test.go#newAdapter
 -	TestMySQL_TableProbe	tablerefs_test.go:18	c	9ae6d26642ed	-	probeRoutines mysqlfamily_test.go#connectedAdapter mysqlfamily_test.go#newAdapter

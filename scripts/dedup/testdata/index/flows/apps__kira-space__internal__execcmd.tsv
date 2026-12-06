@@ -2,10 +2,10 @@
 -	Classify	classify.go:37	c	ef01a1804103	-	renderCmd table.go#MaxEffect binaryNames grammar.go#verbNames table.go#rank
 -	Outside	classify.go:86	c	9562a81e6990	-	outside.go#OutsideView outside.go#OutsideNotes outside.go#outsideBool outside.go#outsideVerb outside.go#outsideSub fields.go#newFieldBuilder view.go#finishView view.go#withRedirects
 -	Title	classify.go:29	c	b78b40ad1581	-	view.go#Title view.go#partsText
--	init	curl.go:36	c	67614243645c	-	renderCurl checkURL curlPayload table.go#name jsonBodyRequired
+register.command-line.curl-renderer	init	curl.go:36	F	67614243645c	Registers curl as a builtin host command whose renderer checks URL, method and JSON body flags	renderCurl checkURL curlPayload table.go#name jsonBodyRequired
 -	checkDockerBuild	docker.go:255	c	042c82155da2	-	table.go#worktreePath parse.go#InsideWorktree parse.go#resolveExisting
 -	checkDockerMount	docker.go:288	c	3b8fb512f233	-	table.go#worktreePath parse.go#InsideWorktree parse.go#resolveExisting
--	init	docker.go:92	c	b8dc24dff727	-	renderDocker table.go#noTemplates table.go#split table.go#credential renderDockerCall table.go#withForm table.go#withFlags table.go#hasSubs
+register.command-line.docker-renderer	init	docker.go:92	F	b8dc24dff727	Registers docker whose renderer refuses templates and login, parses the verb and its flags	renderDocker table.go#noTemplates table.go#split table.go#credential renderDockerCall table.go#withForm table.go#withFlags table.go#hasSubs
 -	renderDockerCall	docker.go:137	c	40e4316f45bd	-	table.go#forVerb table.go#finish renderDockerVerb table.go#withFlags table.go#denyVerb table.go#match table.go#checkFlags checkDockerNames
 -	renderDockerRun	docker.go:271	c	15e6b8e22c1e	-	checkDockerMount table.go#worktreePath parse.go#InsideWorktree
 -	renderDockerVerb	docker.go:185	c	d6fb234109f5	-	checkDockerNames checkDockerResource checkDockerBuild renderDockerRun renderDockerExec table.go#worktreePath checkDockerMount parse.go#InsideWorktree
@@ -14,7 +14,7 @@ compare.record.field-rank	cmpFields	fields.go:310	F	4e8175c65b9b	Orders exec rev
 -	fields	fields.go:329	c	63cb3c936920	-	fieldLabel band cmpFields table.go#index valued
 -	gitFlag	fields.go:258	c	a07a9ad6069f	-	view.go#noteFor notes.go#gitOrder notes.go#gitRank
 -	positional	fields.go:228	c	8d21a81600fc	-	view.go#shapeParts view.go#portParts view.go#kindParts
--	init	gh.go:112	c	7eb1f2c58d48	-	renderGh table.go#noTemplates table.go#split table.go#credential renderGhCall table.go#withForm table.go#withFlags table.go#hasSubs
+register.command-line.gh-renderer	init	gh.go:112	F	7eb1f2c58d48	Registers gh whose renderer refuses templates and auth or config, parses the verb and its flags	renderGh table.go#noTemplates table.go#split table.go#credential renderGhCall table.go#withForm table.go#withFlags table.go#hasSubs
 -	renderGhAPI	gh.go:244	c	b35a9973166c	-	ghAPIFields ghAPIWriteGuard
 -	renderGhCall	gh.go:156	c	63a847e8900d	-	table.go#forVerb table.go#finish renderGhAPI ghTarget renderGhVerb table.go#withFlags table.go#denyVerb table.go#match
 -	renderGhVerb	gh.go:197	c	2c3ce71cd43e	-	ghCheckArg table.go#worktreePath parse.go#InsideWorktree parse.go#resolveExisting
@@ -32,18 +32,18 @@ validate.command-line.git-branch	gitBranch	git.go:657	F	0e87d1dc98f1	Refuses his
 -	grammarNeed	grammar.go:135	c	e2f7afac5c3b	-	table.go#display table.go#name
 -	grammarVerbs	grammar.go:103	c	1ffdbead4206	-	grammarVerb grammarNeed gitFlagText optional table.go#display git.go#gitVerbKeys git.go#grammar
 -	grammarVerb	grammar.go:113	c	f85f03f8c974	-	grammarNeed gitFlagText optional table.go#display git.go#gitVerbKeys git.go#grammar table.go#name
--	optional	grammar.go:94	c	47d9fb7bfce8	-	table.go#display table.go#name
--	verbForm	grammar.go:61	c	adc2cf24edd0	-	grammarHead grammarVerb table.go#display grammarNeed gitFlagText optional table.go#name git.go#gitVerbKeys
+format.shell-arg.optional-flag	optional	grammar.go:94	G	47d9fb7bfce8	Spells an optional flag for grammar text in brackets, with a repeat marker when it repeats	table.go#display table.go#name
+format.command-line.verb-grammar	verbForm	grammar.go:61	G	adc2cf24edd0	Renders one verb's grammar with the binary's global flags, required groups and git flag tables	grammarHead grammarVerb table.go#display grammarNeed gitFlagText optional table.go#name git.go#gitVerbKeys
 -	SecretOutput	kubectl.go:413	c	71aaf2fe5670	-	kubectlOutput withOutputJSON replaceOutput splitRemote
 -	WithJSONOutput	kubectl.go:364	c	0ed78e55f19a	-	kubectlOutput withOutputJSON splitRemote
 -	fileArg	kubectl.go:279	c	da90062cd626	-	parse.go#InsideWorktree parse.go#resolveExisting
--	init	kubectl.go:75	c	1ae6db75bcee	-	renderKubectl splitRemote guessVerb table.go#withForm renderKubectlCall table.go#lookup grammar.go#verbForm kubectlKey
+register.command-line.kubectl-renderer	init	kubectl.go:75	F	1ae6db75bcee	Registers kubectl whose renderer splits remote args, guesses the verb and checks flags and context	renderKubectl splitRemote guessVerb table.go#withForm renderKubectlCall table.go#lookup grammar.go#verbForm kubectlKey
 -	renderApply	kubectl.go:260	c	93d89879b363	-	fileArg manifestKinds parse.go#InsideWorktree contains parse.go#resolveExisting
 -	renderDelete	kubectl.go:237	c	04b4adb17608	-	fileArg manifestKinds checkKind parse.go#InsideWorktree contains parse.go#resolveExisting
 -	renderKubeGet	kubectl.go:214	c	ed0513438dc1	-	checkKind secretKinds
 -	renderKubectlCall	kubectl.go:170	c	118df481f9dc	-	kubectlKey table.go#checkFlags kubectlGuards renderKubectlVerb table.go#denyVerb table.go#name renderKubeGet checkRef
 -	renderKubectlVerb	kubectl.go:191	c	52a6b253bf22	-	renderKubeGet checkRef renderKubeTop checkTarget renderDelete renderApply checkKind secretKinds
--	renderKubectl	kubectl.go:151	c	3ab370fc7d30	-	splitRemote guessVerb table.go#withForm renderKubectlCall table.go#lookup grammar.go#verbForm kubectlKey table.go#checkFlags
+render.command-line.kubectl	renderKubectl	kubectl.go:151	F	3ab370fc7d30	Splits args at --, finds the verb and checks its flags and guards, quoting grammar on refusal	splitRemote guessVerb table.go#withForm renderKubectlCall table.go#lookup grammar.go#verbForm kubectlKey table.go#checkFlags
 -	OutsideNotes	outside.go:184	c	e723c8540bb4	-	verbPresent noteHits
 -	OutsideProbe	outside.go:100	c	7cde64edc7d7	-	flag norm outsideVerb outsideShortOverride outsideKnownFlag outsideBool gh.go#ghTarget
 -	OutsideView	outside.go:11	c	3fd39ebab3a5	-	outsideBool outsideVerb outsideSub fields.go#newFieldBuilder view.go#finishView view.go#withRedirects view.go#markWraps fields.go#fields
@@ -61,7 +61,7 @@ validate.command-line.git-branch	gitBranch	git.go:657	F	0e87d1dc98f1	Refuses his
 -	Select	selectq.go:270	c	f2211bfd2f56	-	SelectInput SelectParsed parseJSONBody RunSelect textShapeError sizeText RunValues
 -	watchHeap	selectq.go:109	c	5ea3aa0d3d45	-	heapOver heapObjects
 -	checkFlags	table.go:558	c	9793df6a573c	-	denyVerb name grammar.go#verbForm grammar.go#grammarHead grammar.go#grammarVerb
--	denyVerb	table.go:415	c	b08a22a86aa6	-	grammar.go#verbForm grammar.go#grammarHead grammar.go#grammarVerb display grammar.go#grammarNeed grammar.go#gitFlagText grammar.go#optional
+build.error.verb-refusal	denyVerb	table.go:415	F	b08a22a86aa6	Builds a refusal error quoting the verb's full grammar	grammar.go#verbForm grammar.go#grammarHead grammar.go#grammarVerb display grammar.go#grammarNeed grammar.go#gitFlagText grammar.go#optional
 -	finish	table.go:506	c	a24877bd46cf	-	denyVerb match checkFlags grammar.go#verbForm name grammar.go#grammarHead grammar.go#grammarVerb
 -	long	table.go:300	c	5650fb81a07d	-	add saw
 -	match	table.go:587	c	9fa9d570683e	-	denyVerb grammar.go#verbForm grammar.go#grammarHead grammar.go#grammarVerb

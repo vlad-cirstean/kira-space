@@ -7,7 +7,7 @@
 -	Disconnect	adapter.go:98	c	4fb193c43087	-	Cancel clearConnected
 -	Execute	adapter.go:345	c	f4fd21103937	-	console.go#execute params.go#boundParams console.go#isRowReturning console.go#outputFormatClause console.go#withStatementTimeout console.go#runRowReturning query.go#RunCommand params.go#paramText
 -	Mutate	adapter.go:335	c	b2dd514d502c	-	mutate.go#mutate mutate.go#assertInsertOnly mutate.go#literalFor mutate.go#renderInsert query.go#RunCommand query.go#writtenRowsFromSummary
--	Preview	adapter.go:330	c	5ed1c3667958	-	mutate.go#preview mutate.go#assertInsertOnly mutate.go#literalFor mutate.go#renderInsert
+format.sql-statement.clickhouse-mutation-preview	Preview	adapter.go:330	F	5ed1c3667958	Renders an insert-only mutation plan as one multi-row ClickHouse INSERT text without executing	mutate.go#preview mutate.go#assertInsertOnly mutate.go#literalFor mutate.go#renderInsert
 -	Read	adapter.go:275	c	b3efec642d9b	-	console.go#withStatementTimeout read.go#readPage console.go#engineTimeoutSettings console.go#settingsRefused errors.go#codeOf console.go#killQueryBestEffort read.go#typeClassFor read.go#conditionsWhere
 -	SchemaColumns	adapter.go:245	c	9e640eff2621	-	catalog.go#listSchemaColumns catalog.go#relevantTables catalog.go#kindForEngine catalog.go#toColumnMeta
 -	TestClickHouse_AuthMatrix	authmatrix_test.go:19	c	68357341064c	-	typefidelity_test.go#chAnalyticTypes typefidelity_test.go#chConsoleFormat clickhouse_test.go#chBoundParams clickhouse_test.go#chAdmin clickhouse_test.go#chExplainPlan clickhouse_test.go#waitForProcessesClean clickhouse_test.go#chCapKill typefidelity_test.go#chExec
@@ -20,7 +20,7 @@
 -	execute	console.go:229	c	b8a12e4a5a8a	-	params.go#boundParams isRowReturning outputFormatClause withStatementTimeout runRowReturning query.go#RunCommand params.go#paramText engineTimeoutSettings
 -	runRowReturning	console.go:101	c	6103c54a0d7b	-	mergeSettings query.go#StreamQuery read.go#typeClassFor killQueryBestEffort query.go#streamRows read.go#baseTypeName errors.go#mapExceptionTrailer query.go#nullableColumns
 -	withStatementTimeout	console.go:198	c	f74dc5524128	-	engineTimeoutSettings settingsRefused errors.go#codeOf killQueryBestEffort
--	mapExceptionTrailer	errors.go:127	c	973f5c08c4ba	-	extractCodeFromBody mapCode
+map-error.error-code.clickhouse-exception-trailer	mapExceptionTrailer	errors.go:127	G	973f5c08c4ba	Maps a ClickHouse exception trailer inside a 200 body to an adapter error code and message	extractCodeFromBody mapCode
 -	mapHTTPError	errors.go:114	c	495d4fb2615a	-	extractCodeFromBody mapCode
 -	StreamQuery	query.go:161	c	5303342d25ef	-	streamRows errors.go#mapExceptionTrailer nullableColumns decodeRow errors.go#extractCodeFromBody errors.go#mapCode
 -	doRequest	query.go:91	c	d6155aadca01	-	buildURL errors.go#mapTransportError client.go#settingsAllowed client.go#sendReadonly escapeParamValue

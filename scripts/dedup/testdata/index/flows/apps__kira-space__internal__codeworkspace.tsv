@@ -1,6 +1,6 @@
 # dir apps/kira-space/internal/codeworkspace
 -	ReadDiffAt	diff.go:59	c	55fd0a23a19b	-	readDiffAt readHeadSide files.go#languageFor
--	ReadDiff	diff.go:45	c	7301770c4cb7	-	ReadDiffGated session.go#catfileSession readDiffAt readHeadSide files.go#languageFor
+read.git-diff.head-vs-worktree	ReadDiff	diff.go:45	F	7301770c4cb7	Reads a path's HEAD and worktree sides for a diff tab with language, gated by size and session root	ReadDiffGated session.go#catfileSession readDiffAt readHeadSide files.go#languageFor
 -	ListFiles	files.go:34	c	41c43dbe3f58	-	enumerate.go#EnumerateAll statusOverlay collapseXY
 -	Search	search.go:170	c	24258acea6da	-	enumerate.go#EnumerateAll searchWorkers scanFile matchesOnLine buildPreview find prevRuneBoundary nextRuneBoundary
 -	buildPreview	search.go:327	c	bc1335981c55	-	prevRuneBoundary nextRuneBoundary
