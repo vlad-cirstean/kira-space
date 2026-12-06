@@ -1,4 +1,4 @@
-- Order: P806 ran before P807; P808 inserted ahead of the dedupe phases, which renumbered to P811-P813, so the experiments read audit data before P814 deletes it.
+- Order: P806 ran before P807; P808 inserted ahead of the dedupe phases, which renumbered to P811-P814, so the experiments read audit data before P815 deletes it.
 - W0 sweep toolkit built, then removed.
 - Calibration (go/no-go gate) ran before P807; P807 closed at the gate result.
 - Audit patterns narrowed after false positives: `catalog`; `testdata/` for case authors (authored cards allowed); `testdata/` for planners narrowed to the audit-data directories; backtick-quoted absolute paths ignored for planners (plan docs inside a case checkout quote repo paths); judge audit allows listing the worktrees directory, `cd` into the judge input directory, and the judge's own output path.
