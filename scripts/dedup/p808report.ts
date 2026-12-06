@@ -289,12 +289,18 @@ export function renderReport(runbook: boolean): string {
   const spot = existsSync(spotPath) ? (readJson<Json[]>(spotPath) as Json[]) : null;
   const setup = existsSync(p808('setup.md')) ? readFileSync(p808('setup.md'), 'utf8').trim() : '';
   const casesJson = opt('a', 'cases.json');
+  const a3Skipped = !!r.a && status.a !== 'PASS' && status.a3 === 'not run';
+  const open = missing.filter((k) => !(k === 'a3' && a3Skipped));
+  const complete = !!r.a && !!r.eRefresh && open.length === 0;
+  const statusLine = complete
+    ? `Status: complete${a3Skipped ? '; (a3) not run because (a) did not pass' : ''}.`
+    : `Status: not complete. Not run: ${open.join(', ')}.`;
+  const section = (title: string, file: string): string[] =>
+    existsSync(p808(file)) ? [`## ${title}`, '', readFileSync(p808(file), 'utf8').trim(), ''] : [];
   const out = [
-    `# P808 results${missing.length > 0 ? ' (partial)' : ''}`,
+    '# P808 results',
     '',
-    missing.length > 0
-      ? `Status: not complete. Not run: ${missing.join(', ')}.`
-      : 'Status: complete. Every experiment ran.',
+    statusLine,
     '',
     setup,
     '',
@@ -323,6 +329,8 @@ export function renderReport(runbook: boolean): string {
     '',
     ...spendLines(),
     '',
+    ...section('Deviations', 'deviations.md'),
+    ...section('Defaults taken (owner not asked)', 'defaults.md'),
     '## Open questions for the owner',
     '',
     spot
