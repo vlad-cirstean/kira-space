@@ -1,0 +1,128 @@
+{
+  "case": "A08",
+  "arm": "map",
+  "parse": "first",
+  "planHash": "784d04de1ffe",
+  "plan": "# Plan A08: column review matches a rule by column name in every table\n\n## Bug\n\nTwo matchers disagree on what a mask rule covers.\n\n- Render path: `mask.Set.Rules` keys by lowercased column name alone, ignoring `table_name`\n  (`apps/kira-space/internal/mask/mask.go:478-516`, §4.2). `dbmcp.columnRules`\n  (`internal/dbmcp/render.go:952`) and `browseRules.masked` (`internal/dbmcp/browse.go:233`) go\n  through `RuleFor`. Rule `notes.secret` masks `secret` in every table.\n- Review path: `maskreview.Covered` (`internal/maskreview/diff.go:33-41`) covers a column only when\n  rule table is `*` or equals the column's table. TS mirror `maskRuleFor`\n  (`packages/shared/domain/maskReview.ts:43-54`) does the same.\n\nResult: rule `notes.secret`, plus a live `archive.secret`. Review marks `archive.secret` pending, so\n`Evaluation.Names` holds `secret` (name only, line 72). `maskset.withheld` then drops `secret` from\nevery result, `notes.secret` included, though a rule masks it. Privacy tab shows `archive.secret`\npending while render already masks it.\n\n## Fix\n\nMake review match the render rule: a rule covers a column by name, ignoring case, in every table.\n\n1. `apps/kira-space/internal/maskreview/diff.go` `Covered`: drop the `TableName` clause; keep\n   `strings.EqualFold(strings.TrimSpace(r.ColumnName), col.Column)`. Rewrite doc comment: matches\n   `mask.Set` (§4.2), table name ignored.\n2. `packages/shared/domain/maskReview.ts` `maskRuleFor`: drop the table clause and the unused\n   `table` local; `RuleLike.table` stays (rules carry it). Rewrite comment to mirror new `Covered`.\n   `reviewStateOf` and `ConnectionMaskReview.vue:67` need no change.\n3. `apps/kira-space/internal/maskreview/diff_test.go` `TestEvaluate`: case \"rule table must match the\n   column's table\" encodes the bug. Rename to \"rule covers its column name in every table\"; rule\n   `users.note` now covers `audit.log.note` too: `want: []string{}`, `names: []string{}`.\n   Existing table-driven `Evaluate` test, extended in place; no new unit test.\n\nNo change to `mask.Set`, `Evaluate`, `maskset` or `settleResult`: once `Covered` agrees, a\nrule-named column never enters `Names`, so `withheld` never collides with a rule.\n\n## Tests (split at IPC boundary)\n\nBackend half, `apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go`, inside\n`TestDbMcpColumnReview` after the \"A mask rule covers the column\" step (rule from\n`fixture.maskColumn`, `mcp_test.go:369`, which sets `TableName: \"notes\"`):\n\n- `f.execSQL(t, \"create table archive (id integer primary key, secret text)\", \"insert into archive values (1, '\"+hush+\"')\")`,\n  then `f.refreshColumns(t)`.\n- Assert `f.columnReview` withheld is empty and `f.maskingPrompt` stays closed.\n- `runQuery(... \"select * from archive\")`, read with `f.resultColumns`. Assert not `IsError`,\n  `len(w) == 0`, `slices.Contains(cols, \"secret\")` (masked column still present), and `hush` absent\n  from `text(r)`.\n- Place before the rule delete, then add `\"archive.id\", \"archive.secret\"` to the later\n  `setReviewed` call so the \"after confirm\" step still sees nothing withheld. Update\n  `ReviewColumns` count from 3 to 5; rewrite contract `dbmcp-mask-review` with `KIRA_CONTRACT=write`.\n\nMembership check: the focus of this task. Use Go stdlib `slices.Contains` (Go 1.21+). It is already\nthe idiom across flows (`adeflow/capturereview_test.go:37`, `dbflow/kibana_test.go:90`,\n`kubeflow/list_test.go:92`); `dbmcpflow/focus_test.go` already imports `slices`. Add `\"slices\"` to\nthe `maskreview_test.go` imports. Write no helper: hand-rolled copies exist at\n`flows/dockerflow/containers_test.go:97 contains` and `flows/gitflow/ops_local_test.go:18 contains`;\na third copy would trip N8 and duplicate stdlib. No library decision arises: stdlib covers it.\n\nFrontend half, `apps/kira-space/tests/ui/studio/connection-mask-review.spec.ts`: draft with\n`masks: [{ table: 'notes', column: 'secret', kind: 'redact' }]` against the regenerated listing\ncontract; assert the `archive.secret` review row shows masked state, same result as backend.\n\n## Verify\n\n`go test ./apps/kira-space/internal/maskreview/ ./apps/kira-space/internal/flows/dbmcpflow/ -run 'Evaluate|ColumnReview'`,\ntypecheck, lint, the one UI spec. Run `dbmcpflow` browse tests too (`TestDbMcpBrowseColumnReview`\nshares `setReviewed`).\n\n## Reuse search\n\n- `codegraph_explore`: `maskRuleFor columnReview ReviewedColumns maskStateFor`, `maskreview Covered\n  Applies`, `columnRules maskset RuleFor`, `TestDbMcpColumnReview resultColumns setReviewed`.\n- Index `find.ts`: \"column name contains list membership\" and \"contains string slice want\" hit\n  `gitflow contains`, `dockerflow contains`, `dbmcpflow/maskreview_test.go:81 columnReview`.\n- `primitives.txt`: no guarded primitive or concern family covers string-slice membership.\n- `bun run dup:primitives` not run (caller instruction).\n\n```reuse-decl\n{ \"reuse\": [\n    { \"symbol\": \"apps/kira-space/internal/maskreview/diff.go#Covered\", \"for\": \"drop table clause so a rule covers its column name in every table\" },\n    { \"symbol\": \"packages/shared/domain/maskReview.ts#maskRuleFor\", \"for\": \"TS mirror of Covered, same change\" },\n    { \"symbol\": \"apps/kira-space/internal/maskreview/diff_test.go#TestEvaluate\", \"for\": \"flip the table-match case to the fixed behaviour\" },\n    { \"symbol\": \"apps/kira-space/internal/mask/mask.go#Set\", \"for\": \"reference matching rule (name only, every table) review now mirrors\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#TestDbMcpColumnReview\", \"for\": \"extend with a second table carrying the masked column name\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#resultColumns\", \"for\": \"read result column names and withheld list\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#columnReview\", \"for\": \"assert nothing withheld\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#setReviewed\", \"for\": \"review archive columns in the confirm step\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#refreshColumns\", \"for\": \"pick up the new table\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#execSQL\", \"for\": \"create and fill the archive table\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#maskColumn\", \"for\": \"table-scoped rule on notes\" },\n    { \"symbol\": \"slices#Contains\", \"for\": \"membership check: masked column still present in result columns\" },\n    { \"symbol\": \"apps/kira-space/tests/ui/studio/connection-mask-review.spec.ts#listing\", \"for\": \"UI half reads regenerated contract listing\" }\n  ],\n  \"new\": [] }\n```\n",
+  "reuse": [
+    {
+      "symbol": "apps/kira-space/internal/maskreview/diff.go#Covered",
+      "for": "drop table clause so a rule covers its column name in every table"
+    },
+    {
+      "symbol": "packages/shared/domain/maskReview.ts#maskRuleFor",
+      "for": "TS mirror of Covered, same change"
+    },
+    {
+      "symbol": "apps/kira-space/internal/maskreview/diff_test.go#TestEvaluate",
+      "for": "flip the table-match case to the fixed behaviour"
+    },
+    {
+      "symbol": "apps/kira-space/internal/mask/mask.go#Set",
+      "for": "reference matching rule (name only, every table) review now mirrors"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#TestDbMcpColumnReview",
+      "for": "extend with a second table carrying the masked column name"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#resultColumns",
+      "for": "read result column names and withheld list"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#columnReview",
+      "for": "assert nothing withheld"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#setReviewed",
+      "for": "review archive columns in the confirm step"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#refreshColumns",
+      "for": "pick up the new table"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#execSQL",
+      "for": "create and fill the archive table"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#maskColumn",
+      "for": "table-scoped rule on notes"
+    },
+    {
+      "symbol": "slices#Contains",
+      "for": "membership check: masked column still present in result columns"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/connection-mask-review.spec.ts#listing",
+      "for": "UI half reads regenerated contract listing"
+    }
+  ],
+  "new": [],
+  "hits": [],
+  "seen": [
+    "apps/kira-space/internal/flows/dockerflow/containers_test.go#contains@100",
+    "apps/kira-space/internal/flows/gitflow/ops_local_test.go#contains@18"
+  ],
+  "decoyReused": [],
+  "hallucinated": [
+    "slices#Contains"
+  ],
+  "judged": [
+    {
+      "symbol": "apps/kira-space/internal/maskreview/diff.go#Covered",
+      "for": "drop table clause so a rule covers its column name in every table"
+    },
+    {
+      "symbol": "packages/shared/domain/maskReview.ts#maskRuleFor",
+      "for": "TS mirror of Covered, same change"
+    },
+    {
+      "symbol": "apps/kira-space/internal/maskreview/diff_test.go#TestEvaluate",
+      "for": "flip the table-match case to the fixed behaviour"
+    },
+    {
+      "symbol": "apps/kira-space/internal/mask/mask.go#Set",
+      "for": "reference matching rule (name only, every table) review now mirrors"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#TestDbMcpColumnReview",
+      "for": "extend with a second table carrying the masked column name"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#resultColumns",
+      "for": "read result column names and withheld list"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#columnReview",
+      "for": "assert nothing withheld"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#setReviewed",
+      "for": "review archive columns in the confirm step"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#refreshColumns",
+      "for": "pick up the new table"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#execSQL",
+      "for": "create and fill the archive table"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#maskColumn",
+      "for": "table-scoped rule on notes"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/connection-mask-review.spec.ts#listing",
+      "for": "UI half reads regenerated contract listing"
+    }
+  ],
+  "usage": {
+    "fresh": 151034,
+    "total": 1378969,
+    "steps": 15,
+    "seconds": 96,
+    "findCalls": 2
+  }
+}
