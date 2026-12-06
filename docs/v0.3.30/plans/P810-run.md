@@ -11,3 +11,4 @@ Note (Implementer A): prefilter keep share on S056 0.829, T010 0.833 (gate 0.85,
 - M012 agent a90aef1b764a7da2b, 178,445 fresh / 343 cards = 520 per card, ingest clean, codegraph 11
 - R-S013 agent a0461519362f33f23, 133,743 fresh / 263 cards = 509 per card, ingest clean, codegraph 13
 - M001 agent a4851744b3521849d, 116,925 fresh / 215 cards = 544 per card, ingest clean, codegraph 13
+- R-T010 agent af490735855d27edc DISCARDED (wrote chunk files to scratchpad; audit: Write outside out.jsonl), 160,367 fresh counted; rerun once with explicit line
