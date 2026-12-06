@@ -1,0 +1,297 @@
+{
+  "case": "A18",
+  "arm": "map",
+  "parse": "first",
+  "planHash": "4829d414c4fd",
+  "plan": "# Plan A18: run_query select/keep error flows (P804 commit 6/7 slice)\n\nCheckout: `/home/user/kira-space/.claude/worktrees/p808-case-b` at `556479a34 feat!: run_query select and keep on jq`.\nScope: the error half of P804's \"flow tests and contracts for select/keep\". Invalid or failing `select`/`keep` on\n`run_query` must give clear errors: no secret leaks, nothing queued, nothing kept, data unchanged, and write failures\nsay the changes stay. Code is already on jq; tests still drive the removed `script` argument.\n\n## Discovery (codegraph_explore, projectPath = checkout)\n\n- `runQuery` (`apps/kira-space/internal/dbmcp/tools.go:172`) order: `confirmText`, `includeRaw` check, explain\n  branch (refuses select/keep: `\"select and keep filter query results; they do not apply to explain. Nothing ran.\"`,\n  line 188-189), then `openQueryFilters` (`query_select.go:35`) before `resolveVerdict` (`tools.go:458`). So a bad\n  filter is refused before the connection, the mode gate or `tightenByClass` (write-as-read). Ordering matters for\n  the \"write as read with a bad select\" case.\n- `openQueryFilters` calls `compileFilters` (`exec_tools.go:170`, shared with exec), which calls\n  `execcmd.CompileSelect` (`execcmd/selectq.go:32`) and `compileKeep` (`exec_keep.go:23`). Error texts, each followed\n  by `. Nothing ran.`:\n  - `select is empty`; `select is N bytes; the limit is 1000` (`SelectExprMax`); `select is not valid jq: ...`;\n    `select uses * on values: ...` (`checkMul`).\n  - `keep takes at most 8 names; got N` (`execKeepMax`); `keep name \"<n>\": ` + `keptvars.ErrName`; `keep <n>: select is\n    not valid jq: ...`; `keep needs the kept variable store, ...` when `cfg.Kept` is nil.\n  - jq gets no variables, so `$token` fails compile (`variable not defined`): agent cannot read a kept value.\n- After execute: `selectQuery` (`query_select.go:72`) stages keeps (`stageKeeps`, `exec_keep.go:87`) then runs\n  `execcmd.Select`. On select error: `select failed: <err>. The query ran; its result is not returned.` through\n  `ranSuffix` (`tools.go:410`, `dbHeldCall(rv).suffix`, `held.go:38`), which appends `Its changes stay. Do not rerun\n  it.` for any non-read class; staged keeps are dropped (`keptRun.drop`, `kept_run.go:52`).\n- `RunValues` runtime errors (`selectq.go:157`): `select ran halt, which is not allowed`, `select used too much\n  memory`, `select ran over 2s`, `select output over 64 KiB; narrow the filter`. `RunKeep` (`selectq.go:216`): `the\n  filter gave no value`, `keep needs one value; the filter gave N`, `the filter gave null or an empty string`. A keep\n  filter failure does not fail the call: it lands in `tempNotSet` (`agentResult`, `query_select.go:104`).\n- `deliverQuery` (`query_select.go:177`) commits only when `o.Failure == \"\"`; a store refusal comes back in\n  `tempNotSet` (`keptRun.commit`, `kept_run.go:142`). `Store.Put` (`keptvars/store.go:210`) refuses a name whose\n  existing entry has another `Source.Kind` with `ErrNameTaken`.\n- Engine errors (`res.IsError`) skip `selectQuery` entirely (`tools.go:229`): the engine's own message reaches the\n  agent and nothing is staged.\n- Stale tests: `flows/dbmcpflow/query_script_test.go` (`TestDbMcpQueryScriptErrors:292`, helper\n  `queryScriptArgs:33`), `e2e_script_failures_db_test.go` (`TestE2EScriptFailuresDB:54`, `failedOp`,\n  `transformOps` rely on the gone `jsTransform` op row), `e2e_kept_secret_test.go`\n  (`TestDbMcpQueryScriptKeepSecret`: secret writes from SQL are gone per P804 Q1). UI half\n  `tests/ui/studio/e2e-script-failures-db.spec.ts` reads contract `tests/contract/e2e-script-failures-db.json`,\n  including the `OpsService.Recent#failures` rows that no longer exist.\n- Index (`find.ts`) confirms no other filter-compile or failure helper to reuse; `primitives.txt` lists nothing for\n  Go flow tests. UI side reuses `contract`, `liveItem`, `pushApprovals`, `answeredOk` (already used by the spec).\n\n## Design\n\nNo new production code. Tests only. If a case below fails, fix production in the same pass (working agreement),\nnot the assertion.\n\n### 1. Backend: `query_select_test.go` (rename of `query_script_test.go`, owned by P804 commit 6)\n\nAdd helper `(*fixture).querySelectArgs(sqlText, mode, sel string, keep map[string]string, params ...string)`\nbuilt on `withMode` (`mode_test.go:46`); `sel == \"\"` and nil `keep` omit the keys.\nReplace `TestDbMcpQueryScriptErrors` with `TestDbMcpQuerySelectErrors`:\n\nSetup: `newFixture`, `session`, `mcpSet({\"write\":\"allow\"})`. Seed a **user** secret `token = \"s3cret\"` with\n`Kept.Put{Secret: true, Source: keptvars.Source{Kind: keptvars.SourceUser, ...}}` so the name-taken case is real.\n\nTable A, refused before connecting. Each row asserts: `IsError`; text contains `want`; text ends `Nothing ran.`;\ntext lacks `s3cret`; then once after the table: `queueLen == 0`, `notesBodies` still the 2 seeded rows,\n`Kept.List(externalScope)` unchanged (count and IDs).\n\n| case | args | want |\n| --- | --- | --- |\n| select syntax | select `.rows[` | `select is not valid jq` |\n| select blank | select `\"  \"` | `select is empty` |\n| select too long | select of `SelectExprMax+1` bytes | `the limit is 1000` (format from `SelectExprMax`) |\n| select mul | `.rows * .rows` | `select uses * on values` |\n| select reads kept | `$token` | `select is not valid jq` (proves no kept access) |\n| keep bad name | keep `{\"1bad\": \".\"}` | `keep name \"1bad\": ` + `keptvars.ErrName.Error()` |\n| keep too many | keep with 9 names | `keep takes at most 8 names; got 9` |\n| keep bad filter | keep `{\"x\": \".rows[\"}` | `keep x: select is not valid jq` |\n| explain + select | `explain: true`, select `.` | `they do not apply to explain` |\n| explain + keep | `explain: true`, keep `{\"x\": \".\"}` | `they do not apply to explain` |\n| write as read, bad select | insert, mode read, select `.rows[` | `select is not valid jq` (filter refusal wins) |\n\nTable B, mode gates still refuse with a valid filter (no `Nothing ran.` suffix check, wording owned by\n`tightenByClass`/`gateMode`): `write as read` (insert, mode read, select `.`) contains `mode`; after\n`mcpSet({\"write\":\"deny\"})`, insert in mode write with select `.` contains `does not allow write`. Notes unchanged.\n\nTable C, failures after the statement ran:\n\n- read select error: select `error(\"boom\")`, keep `{\"x\": \".rowCount\"}`. Text contains `select failed: boom` and\n  `The query ran; its result is not returned.`, lacks `Its changes stay`. `keptValue(\"x\")` absent.\n- select output cap: select `[range(100000)]` contains `select output over 64 KiB` (one representative runtime\n  limit; `execcmd/selectq_test.go` owns the full matrix).\n- masked cell in an error: `maskColumn(\"body\")`, select `error(.rows[0][1])`. Text contains `[redacted]`, lacks\n  `one`. Proves jq error text only sees the masked render.\n- engine error: `select * from no_such_table` with select `.` and keep `{\"x\": \".\"}`: text has `no_such_table`, lacks\n  `select failed`; nothing kept.\n- keep filter fails, query succeeds: keep `{\"x\": \"empty\", \"y\": \".rowCount\"}`. Not `IsError`; `tempNotSet` has\n  `{\"name\":\"x\",\"error\":\"the filter gave no value\"}`; `tempSet` names `y`; `keptValue(\"x\")` absent.\n- keep name taken: keep `{\"token\": \".rowCount\"}`. Not `IsError`; `tempNotSet` carries `keptvars.ErrNameTaken`;\n  stored `token` still secret `\"s3cret\"` and user-sourced; result text lacks `s3cret`.\n- write select error: insert in mode write, select `error(\"boom\")`, keep `{\"w\": \".rowCount\"}`. Text contains `Its\n  changes stay. Do not rerun it.`; notes +1 exactly; `keptValue(\"w\")` absent; `queueLen == 0`.\n\n### 2. Backend: `e2e_select_failures_db_test.go` (rename of `e2e_script_failures_db_test.go`)\n\n`TestE2ESelectFailuresDB`, contract `e2e-select-failures-db`. Keep `tableExists`; delete `failedOp`, `transformOps`\nuse and the ops-row contract (no `jsTransform` row; P804 decision \"op row unchanged\"). Reuse the `fails` closure\nshape minus the op-row check: asserts `IsError`, contains `The query ran; its result is not returned.`, kept count\nunchanged, `queueLen == 0`, records `failureText:<key>`.\n\n- `readHalt` (`halt`), `readTimeout` (`last(range(1e12))`, `select ran over 2s`), `readOutput` (output cap).\n  Drop JS-only `readMemory`/`readStack`/`readInput` (no jq equivalent stage; heap watchdog covered in `execcmd`).\n- `writeThrow`: insert with `params: [\"word\"]`, select `error(\"boom\")`; `Its changes stay. Do not rerun it.`; notes\n  +1 and not repeated.\n- `ddlThrow`: `create table scratch`, mode ddl, select `error(\"boom ddl\")`, keep `{\"t\": \".\"}`; `Its changes stay.`;\n  `tableExists(\"scratch\")`; `t` not kept.\n- held failure under review (`review.read: review`): select `error(\"boom held\")`, keep `{\"k\": \".rowCount\"}`. Pending\n  response `IsError`, `Text` has `boom held`, `Raw` has the rows, `Keep` empty, `Select` is the filter text, `Keeps`\n  is `[\"k\"]`. Contracts `ApprovalsService.List#failed`, `DbMcpService.PendingResponse#failed`,\n  `args:ApprovalsService.Answer#failed` (opts: `scriptChainOpts`, renamed `selectChainOpts` by the chain-test rename\n  in P804). Send returns the held text; `k` not kept.\n- concurrent reads after failures: keep the 6-goroutine check with select `[.rows[][1]]`, expected output\n  `[\"one\",\"two\"]` inside the select envelope (assert on `output` key, not the whole JSON: `note` has sizes).\n\nRegenerate: `KIRA_CONTRACT=write go test -p 2 ./internal/flows/dbmcpflow -run 'TestE2ESelectFailuresDB'`.\nDelete `tests/contract/e2e-script-failures-db.json`.\n\n### 3. UI half: `tests/ui/studio/e2e-select-failures-db.spec.ts` (rename)\n\nSame scenario as the held case, reads contract `e2e-select-failures-db`:\n\n- held failure shows `boom held` in `db-review-result`, `db-review-keep` count 0, raw view rows (3: write case added\n  one), filter box shows select text and keep name (testids from P804 commit 5 `FilterBox`:\n  `db-review-box-select`/`db-approval-select`/`db-approval-keeps`; confirm against the landed component).\n- Send answers the item id (unchanged).\n- Drop the ops-row test and `ROWS` (no op rows to render). Refusal texts have no UI surface; their contract keys\n  stay for the backend record only.\n\nRun only these specs once near the end; full UI runs in PR CI.\n\n### 4. Deletions in the same commit\n\n`TestDbMcpQueryScriptErrors`, `e2e_kept_secret_test.go` (secret keep from SQL is gone, Q1; the \"keep name taken\"\ncase covers the no-leak half), `failedOp`, `transformOps`, contract `e2e-script-failures-db.json`, spec\n`e2e-script-failures-db.spec.ts`.\n\n## Libraries\n\nNone new. jq is `github.com/itchyny/gojq` via `execcmd`, already adopted. No hand-rolled infrastructure.\n\n## Open point for the owner (do not assert in tests)\n\n`Store.Put` only compares `Source.Kind`. run_query keep and exec keep both use `keptvars.SourceScript`, so a\nrun_query `keep` named like an exec-kept **secret** replaces it with a plain value. Not a leak (agent never sees\nthe old value) but it silently downgrades a secret. Decide: refuse plain-over-secret in `Put`, or accept. If\nrefusing, it is its own follow-up row, not this test slice.\n\n## Verify\n\n- `go test ./internal/flows/dbmcpflow -run 'TestDbMcpQuerySelectErrors|TestE2ESelectFailuresDB'` green.\n- `rg -n 'queryScriptArgs|jsTransform|e2e-script-failures-db' apps/kira-space` returns nothing.\n- Spec runs green against the regenerated contract.\n\n```reuse-decl\n{ \"reuse\": [\n  { \"symbol\": \"apps/kira-space/internal/dbmcp/tools.go#runQuery\", \"for\": \"system under test; refusal order explain > filters > verdict\" },\n  { \"symbol\": \"apps/kira-space/internal/dbmcp/query_select.go#openQueryFilters\", \"for\": \"pre-connect filter refusals under test\" },\n  { \"symbol\": \"apps/kira-space/internal/dbmcp/query_select.go#selectQuery\", \"for\": \"post-run select failure and keep drop under test\" },\n  { \"symbol\": \"apps/kira-space/internal/dbmcp/query_select.go#deliverQuery\", \"for\": \"commit only on success; tempNotSet path under test\" },\n  { \"symbol\": \"apps/kira-space/internal/dbmcp/exec_tools.go#compileFilters\", \"for\": \"shared compile error texts asserted\" },\n  { \"symbol\": \"apps/kira-space/internal/dbmcp/exec_keep.go#compileKeep\", \"for\": \"keep name and count refusal texts asserted\" },\n  { \"symbol\": \"apps/kira-space/internal/dbmcp/held.go#suffix\", \"for\": \"Its changes stay wording asserted on write and ddl\" },\n  { \"symbol\": \"apps/kira-space/internal/execcmd/selectq.go#SelectExprMax\", \"for\": \"build the too-long select and its expected text\" },\n  { \"symbol\": \"apps/kira-space/internal/execcmd/selectq.go#SelectOutputMax\", \"for\": \"output cap case\" },\n  { \"symbol\": \"apps/kira-space/internal/keptvars/entry.go#ErrName\", \"for\": \"bad keep name expected text\" },\n  { \"symbol\": \"apps/kira-space/internal/keptvars/entry.go#ErrNameTaken\", \"for\": \"keep over user entry expected tempNotSet\" },\n  { \"symbol\": \"apps/kira-space/internal/keptvars/entry.go#SourceUser\", \"for\": \"seed a user secret so the name-taken case is real\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mode_test.go#withMode\", \"for\": \"base of querySelectArgs\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mode_test.go#session\", \"for\": \"MCP client session\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/review_test.go#mcpSet\", \"for\": \"write allow/deny and review.read settings\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callTool\", \"for\": \"sync tool calls\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callToolAsync\", \"for\": \"held review case\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#queueLen\", \"for\": \"nothing queued\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pending\", \"for\": \"held review case\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#answer\", \"for\": \"send held failure\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/kept_params_test.go#notesBodies\", \"for\": \"data unchanged / exactly one insert\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#keptValue\", \"for\": \"nothing kept\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#pendingResponse\", \"for\": \"held failure payload\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/kept_test.go#keep\", \"for\": \"seed word for write params\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#maskColumn\", \"for\": \"masked cell in jq error text\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/e2e_script_failures_db_test.go#tableExists\", \"for\": \"ddl ran despite select failure\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/e2e_script_failures_db_test.go#TestE2EScriptFailuresDB\", \"for\": \"renamed and reworked to TestE2ESelectFailuresDB\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/query_script_test.go#TestDbMcpQueryScriptErrors\", \"for\": \"replaced by TestDbMcpQuerySelectErrors\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/e2e_db_script_chain_test.go#scriptChainOpts\", \"for\": \"contract options for held failure\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/contract.go#Contract\", \"for\": \"record contracts for the UI half\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/studio/e2e-script-failures-db.spec.ts#item\", \"for\": \"renamed UI spec keeps held-failure and Send tests\" }\n],\n  \"new\": [\n  { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/query_select_test.go\", \"name\": \"querySelectArgs\", \"purpose\": \"run_query args with select and keep\" },\n  { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/query_select_test.go\", \"name\": \"TestDbMcpQuerySelectErrors\", \"purpose\": \"pre-connect refusals, mode gates, post-run failures, keep failures, no leak, nothing queued or kept, data unchanged\" },\n  { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/e2e_select_failures_db_test.go\", \"name\": \"TestE2ESelectFailuresDB\", \"purpose\": \"select failures at each stage incl. write/ddl changes-stay and held review; contract e2e-select-failures-db\" },\n  { \"file\": \"apps/kira-space/tests/contract/e2e-select-failures-db.json\", \"name\": \"e2e-select-failures-db\", \"purpose\": \"regenerated contract for the UI half\" },\n  { \"file\": \"apps/kira-space/tests/ui/studio/e2e-select-failures-db.spec.ts\", \"name\": \"e2e-select-failures-db spec\", \"purpose\": \"UI half: held select failure card, filter box, Send answers id\" }\n] }\n```\n",
+  "reuse": [
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/tools.go#runQuery",
+      "for": "system under test; refusal order explain > filters > verdict"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/query_select.go#openQueryFilters",
+      "for": "pre-connect filter refusals under test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/query_select.go#selectQuery",
+      "for": "post-run select failure and keep drop under test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/query_select.go#deliverQuery",
+      "for": "commit only on success; tempNotSet path under test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/exec_tools.go#compileFilters",
+      "for": "shared compile error texts asserted"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/exec_keep.go#compileKeep",
+      "for": "keep name and count refusal texts asserted"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/held.go#suffix",
+      "for": "Its changes stay wording asserted on write and ddl"
+    },
+    {
+      "symbol": "apps/kira-space/internal/execcmd/selectq.go#SelectExprMax",
+      "for": "build the too-long select and its expected text"
+    },
+    {
+      "symbol": "apps/kira-space/internal/execcmd/selectq.go#SelectOutputMax",
+      "for": "output cap case"
+    },
+    {
+      "symbol": "apps/kira-space/internal/keptvars/entry.go#ErrName",
+      "for": "bad keep name expected text"
+    },
+    {
+      "symbol": "apps/kira-space/internal/keptvars/entry.go#ErrNameTaken",
+      "for": "keep over user entry expected tempNotSet"
+    },
+    {
+      "symbol": "apps/kira-space/internal/keptvars/entry.go#SourceUser",
+      "for": "seed a user secret so the name-taken case is real"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#withMode",
+      "for": "base of querySelectArgs"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#session",
+      "for": "MCP client session"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/review_test.go#mcpSet",
+      "for": "write allow/deny and review.read settings"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callTool",
+      "for": "sync tool calls"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callToolAsync",
+      "for": "held review case"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#queueLen",
+      "for": "nothing queued"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pending",
+      "for": "held review case"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#answer",
+      "for": "send held failure"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_params_test.go#notesBodies",
+      "for": "data unchanged / exactly one insert"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#keptValue",
+      "for": "nothing kept"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#pendingResponse",
+      "for": "held failure payload"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_test.go#keep",
+      "for": "seed word for write params"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#maskColumn",
+      "for": "masked cell in jq error text"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_script_failures_db_test.go#tableExists",
+      "for": "ddl ran despite select failure"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_script_failures_db_test.go#TestE2EScriptFailuresDB",
+      "for": "renamed and reworked to TestE2ESelectFailuresDB"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/query_script_test.go#TestDbMcpQueryScriptErrors",
+      "for": "replaced by TestDbMcpQuerySelectErrors"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_db_script_chain_test.go#scriptChainOpts",
+      "for": "contract options for held failure"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "record contracts for the UI half"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/e2e-script-failures-db.spec.ts#item",
+      "for": "renamed UI spec keeps held-failure and Send tests"
+    }
+  ],
+  "new": [
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go",
+      "name": "querySelectArgs",
+      "purpose": "run_query args with select and keep"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go",
+      "name": "TestDbMcpQuerySelectErrors",
+      "purpose": "pre-connect refusals, mode gates, post-run failures, keep failures, no leak, nothing queued or kept, data unchanged"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/e2e_select_failures_db_test.go",
+      "name": "TestE2ESelectFailuresDB",
+      "purpose": "select failures at each stage incl. write/ddl changes-stay and held review; contract e2e-select-failures-db"
+    },
+    {
+      "file": "apps/kira-space/tests/contract/e2e-select-failures-db.json",
+      "name": "e2e-select-failures-db",
+      "purpose": "regenerated contract for the UI half"
+    },
+    {
+      "file": "apps/kira-space/tests/ui/studio/e2e-select-failures-db.spec.ts",
+      "name": "e2e-select-failures-db spec",
+      "purpose": "UI half: held select failure card, filter box, Send answers id"
+    }
+  ],
+  "hits": [],
+  "seen": [],
+  "decoyReused": [],
+  "hallucinated": [],
+  "judged": [
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/tools.go#runQuery",
+      "for": "system under test; refusal order explain > filters > verdict"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/query_select.go#openQueryFilters",
+      "for": "pre-connect filter refusals under test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/query_select.go#selectQuery",
+      "for": "post-run select failure and keep drop under test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/query_select.go#deliverQuery",
+      "for": "commit only on success; tempNotSet path under test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/exec_tools.go#compileFilters",
+      "for": "shared compile error texts asserted"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/exec_keep.go#compileKeep",
+      "for": "keep name and count refusal texts asserted"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/held.go#suffix",
+      "for": "Its changes stay wording asserted on write and ddl"
+    },
+    {
+      "symbol": "apps/kira-space/internal/execcmd/selectq.go#SelectExprMax",
+      "for": "build the too-long select and its expected text"
+    },
+    {
+      "symbol": "apps/kira-space/internal/execcmd/selectq.go#SelectOutputMax",
+      "for": "output cap case"
+    },
+    {
+      "symbol": "apps/kira-space/internal/keptvars/entry.go#ErrName",
+      "for": "bad keep name expected text"
+    },
+    {
+      "symbol": "apps/kira-space/internal/keptvars/entry.go#ErrNameTaken",
+      "for": "keep over user entry expected tempNotSet"
+    },
+    {
+      "symbol": "apps/kira-space/internal/keptvars/entry.go#SourceUser",
+      "for": "seed a user secret so the name-taken case is real"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#withMode",
+      "for": "base of querySelectArgs"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#session",
+      "for": "MCP client session"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/review_test.go#mcpSet",
+      "for": "write allow/deny and review.read settings"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callTool",
+      "for": "sync tool calls"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callToolAsync",
+      "for": "held review case"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#queueLen",
+      "for": "nothing queued"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pending",
+      "for": "held review case"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#answer",
+      "for": "send held failure"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_params_test.go#notesBodies",
+      "for": "data unchanged / exactly one insert"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#keptValue",
+      "for": "nothing kept"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#pendingResponse",
+      "for": "held failure payload"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_test.go#keep",
+      "for": "seed word for write params"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#maskColumn",
+      "for": "masked cell in jq error text"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_script_failures_db_test.go#tableExists",
+      "for": "ddl ran despite select failure"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_script_failures_db_test.go#TestE2EScriptFailuresDB",
+      "for": "renamed and reworked to TestE2ESelectFailuresDB"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/query_script_test.go#TestDbMcpQueryScriptErrors",
+      "for": "replaced by TestDbMcpQuerySelectErrors"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_db_script_chain_test.go#scriptChainOpts",
+      "for": "contract options for held failure"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "record contracts for the UI half"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/e2e-script-failures-db.spec.ts#item",
+      "for": "renamed UI spec keeps held-failure and Send tests"
+    }
+  ],
+  "usage": {
+    "fresh": 159913,
+    "total": 3292179,
+    "steps": 25,
+    "seconds": 270,
+    "findCalls": 1
+  }
+}
