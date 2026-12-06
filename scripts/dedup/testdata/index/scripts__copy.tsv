@@ -8,47 +8,47 @@
 #f ownership.ts 958cf48a8869
 #f sourceRules.spec.ts 915acce61758
 #f sourceRules.ts a79b6114dda2
--	applyExemptions	allowlist.ts:16	d	ac03039d553e	applyExemptions( hits: readonly Hit[], exemptions: readonly Exemption[], ): ApplyResult; Drops hits an exemption covers;
+filter.list.exempted-hits	applyExemptions	allowlist.ts:16	G	ac03039d553e	Drops hits an exemption covers and reports exemptions that cover nothing
 -	msgs	catalogRules.spec.ts:19	s	6693ea9af160	msgs(v: { rule: string; message: string }[])
 -	cat	catalogRules.spec.ts:57	s	f7c58d574a61	cat(o: Record<string, string>)
--	flattenCatalog	catalogRules.ts:224	s	7a489e7b064c	flattenCatalog(root: unknown): FlattenResult
--	visit	catalogRules.ts:227	s	6ee38e42929f	visit(node: unknown, path: string): void
--	roleOf	catalogRules.ts:244	s	356dcde78987	roleOf(key: string): Role | undefined
+convert.i18n-text.flatten-catalog	flattenCatalog	catalogRules.ts:224	G	7a489e7b064c	Flattens a nested message catalog into dotted keys, collecting non-string leaves as violations
+convert.i18n-text.flatten-visit	visit	catalogRules.ts:227	G	6ee38e42929f	Records string leaves under dotted paths, recursing objects and flagging other values
+classify.i18n-text.key-role	roleOf	catalogRules.ts:244	F	356dcde78987	Returns a message key's role from override patterns or its last segment
 -	isConfirmTitle	catalogRules.ts:250	s	774587042fb2	isConfirmTitle(key: string): boolean
 -	branches	catalogRules.ts:256	d	41cecca0b986	branches(value: string): string[]; Plural branches of a message (vue-i18n `a | b | c`).
 -	maskPlaceholders	catalogRules.ts:265	d	b84fe3a8612f	maskPlaceholders(value: string, withText = ''): string; Value with literal interpolations (`{'@'}`) removed and placehol
--	placeholdersOf	catalogRules.ts:270	d	7e702bcfae39	placeholdersOf(value: string): Set<string>; Named placeholders of a message, `{name}` form only.
+parse.template.message-placeholders	placeholdersOf	catalogRules.ts:270	G	7e702bcfae39	Collects named brace placeholders after stripping literal interpolations
 -	isPlural	catalogRules.ts:277	s	63afb86c9634	isPlural(value: string): boolean
--	ruleC1	catalogRules.ts:282	d	449ead2a2a07	ruleC1(key: string, value: string): Violation[]; C1
--	ruleC2	catalogRules.ts:303	d	008d1c3513ac	ruleC2(key: string): Violation[]; C2
+validate.i18n-text.message-syntax	ruleC1	catalogRules.ts:282	F	449ead2a2a07	Flags messages the i18n compiler rejects or with unsafe raw characters
+validate.i18n-text.key-shape	ruleC2	catalogRules.ts:303	F	008d1c3513ac	Flags keys outside 3-6 segments, bad segment form or missing role
 -	normaliseWhitespace	catalogRules.ts:319	s	4b62053e100e	normaliseWhitespace(v: string): string
--	nearForm	catalogRules.ts:327	d	215b231187b6	nearForm(value: string): string; C4 normal form: case, trailing punctuation (a trailing `…` is kept), quotes, placeholde
+normalize.i18n-text.near-duplicate	nearForm	catalogRules.ts:327	G	215b231187b6	Lowercases and erases quotes style, placeholders, trailing punctuation and spacing
 -	globToRegExp	catalogRules.ts:339	s	11501e36af38	globToRegExp(glob: string): RegExp
--	isCovered	catalogRules.ts:347	s	400841a8d15c	isCovered( keys: readonly string[], exemptions: readonly DuplicateExemption[], ): boolean
--	groupBy	catalogRules.ts:357	s	b4bd6a233f51	groupBy(entries: Iterable<[string, string]>, norm: (v: string) => string): string[][]
+match.glob.keys-covered	isCovered	catalogRules.ts:347	G	400841a8d15c	True when some exemption's glob patterns match every given key
+group.map.by-normalized-value	groupBy	catalogRules.ts:357	G	b4bd6a233f51	Groups keys by normalised value, skipping empty forms
 -	partition	catalogRules.ts:370	d	868cb49aff9a	partition(keys: string[]): string[][]; `backend.*` is read by Go as its own consumer; it never duplicates against the fr
--	ruleC3C4	catalogRules.ts:377	d	bc838f58ee3b	ruleC3C4( catalog: Catalog, exemptions: readonly DuplicateExemption[] = ALLOWED_DUPLICATES, ): Violation[]; C3 and C4
--	ruleC5	catalogRules.ts:432	d	0df90d6970e8	ruleC5(key: string, value: string): Violation[]; C5
+validate.i18n-text.duplicate-messages	ruleC3C4	catalogRules.ts:377	F	bc838f58ee3b	Flags exact and near-duplicate messages across keys unless an exemption covers them
+validate.i18n-text.term-usage	ruleC5	catalogRules.ts:432	F	0df90d6970e8	Flags banned terms in message branches, ignoring examples and allowed phrases
 -	stripPossessive	catalogRules.ts:449	s	92da8819e7ec	stripPossessive(word: string): string
 -	listWord	catalogRules.ts:453	s	bce5940352f1	listWord(word: string, lowerList: ReadonlySet<string>): boolean
--	wordProblems	catalogRules.ts:460	s	39e0f206b539	wordProblems(text: string, titleCase: boolean): string[]
--	ruleC6	catalogRules.ts:493	d	5d45938ede7e	ruleC6(key: string, value: string): Violation[]; C6
--	punctuationProblem	catalogRules.ts:504	s	c199ffdbe832	punctuationProblem(key: string, role: Role, text: string): string | undefined
--	ruleC7	catalogRules.ts:518	d	38a1d4ebac51	ruleC7(key: string, value: string): Violation[]; C7
--	ruleC8	catalogRules.ts:531	d	cd46c38af129	ruleC8(key: string, value: string): Violation[]; C8
+validate.i18n-text.word-casing	wordProblems	catalogRules.ts:460	F	39e0f206b539	Reports words breaking sentence or title case after masking placeholders and phrases
+validate.i18n-text.casing	ruleC6	catalogRules.ts:493	F	5d45938ede7e	Flags casing problems per message branch, title case for backend menu keys
+validate.i18n-text.end-punctuation	punctuationProblem	catalogRules.ts:504	F	c199ffdbe832	Returns the end-punctuation problem for a message by role or confirm title
+validate.i18n-text.punctuation	ruleC7	catalogRules.ts:518	F	38a1d4ebac51	Flags end-punctuation problems per non-empty branch for keys with a role
+validate.i18n-text.backend-message-shape	ruleC8	catalogRules.ts:531	F	cd46c38af129	Flags backend messages with plurals, linked or literal interpolation, or bad placeholders
 -	push	catalogRules.ts:533	s	9c1c49abed0b	push(message: string)
--	ruleC9	catalogRules.ts:554	d	d5f7f1b04d56	ruleC9(key: string, value: string): Violation[]; C9
+validate.i18n-text.placeholder-name	ruleC9	catalogRules.ts:554	F	d5f7f1b04d56	Flags non-camelCase placeholders and HTML tags outside example messages
 -	ruleC11	catalogRules.ts:568	d	460110bfd65b	ruleC11(key: string, value: string): Violation[]; C11
--	ruleC10	catalogRules.ts:579	d	7162f4207a49	ruleC10(catalog: Catalog, used: UsedKeys): Violation[]; C10
--	checkCatalog	catalogRules.ts:594	s	3f934442d4d8	checkCatalog(root: unknown, options: CheckOptions = {}): Violation[]
--	collectUsed	check-catalog.ts:14	s	ca7c13138bd9	collectUsed(): UsedKeys
--	main	check-catalog.ts:29	s	e5744be97f27	main(): number
--	listSources	check-copy.ts:32	s	ec9ff075e355	listSources(): string[]
--	loadMessages	check-copy.ts:45	s	274d5f747fbd	loadMessages(): Map<string, MessageShape>
--	main	check-copy.ts:55	s	f391e57c6ddc	main(): number
+validate.i18n-text.unused-key	ruleC10	catalogRules.ts:579	F	7162f4207a49	Flags catalog keys not used as a literal or under a used prefix
+validate.i18n-text.catalog-rules	checkCatalog	catalogRules.ts:594	F	3f934442d4d8	Flattens the catalog and runs every per-key and cross-key copy rule
+search.i18n-text.used-keys	collectUsed	check-catalog.ts:14	F	ca7c13138bd9	Scans source files for catalog key literals and dynamic key prefixes
+validate.i18n-text.catalog-main	main	check-catalog.ts:29	F	e5744be97f27	Checks the catalog, optionally for unused keys, prints sorted violations and sets exit code
+list.file.copy-sources	listSources	check-copy.ts:32	F	ec9ff075e355	Lists .vue and .ts files under scan dirs, skipping excluded paths
+load.i18n-text.message-shapes	loadMessages	check-copy.ts:45	F	274d5f747fbd	Reads the catalog and maps each key to its placeholders and plural flag
+validate.i18n-text.copy-main	main	check-copy.ts:55	F	f391e57c6ddc	Scans sources for copy and ownership hits, applies exemptions and pairs, prints results
 -	moduleOf	ownership.ts:57	s	bf50a3b9572a	moduleOf(file: string): string | null
--	scanOwnership	ownership.ts:64	d	8bbe7b4805c7	scanOwnership( file: string, source: string, catalogKeys: ReadonlySet<string>, ): OwnershipHit[]; Catalog-key literals i
--	applyPairs	ownership.ts:88	d	1d2e8e11b153	applyPairs( hits: readonly OwnershipHit[], pairs: readonly OwnershipPair[], ): OwnershipResult; Drops hits a named pair
+validate.i18n-text.key-ownership	scanOwnership	ownership.ts:64	F	8bbe7b4805c7	Flags catalog key literals a file's module neither owns nor shares
+filter.list.ownership-pairs	applyPairs	ownership.ts:88	F	1d2e8e11b153	Drops hits a named module-prefix pair covers and reports stale pairs
 -	rules	sourceRules.spec.ts:11	s	bd61cbd022f9	rules(file: string, source: string): SourceRule[]
 -	vue	sourceRules.spec.ts:18	s	c369e8612e18	vue(template: string, script = '')
 -	hit	sourceRules.spec.ts:150	s	18240aa1bf70	hit(code: string)
@@ -56,22 +56,22 @@
 -	hit	sourceRules.spec.ts:176	s	2c4384224630	hit(code: string)
 -	ok	sourceRules.spec.ts:187	s	b0a96231f7c3	ok(code: string)
 -	isNode	sourceRules.ts:133	s	8d2eacd4c85a	isNode(v: unknown): v is Node
--	skipChild	sourceRules.ts:139	s	2006f969a5db	skipChild(node: Node, key: string, isRoot: boolean): boolean
--	walk	sourceRules.ts:151	s	681569d9e178	walk(root: unknown, visit: Visit): void
--	go	sourceRules.ts:153	s	533802b521a4	go(node: unknown, parent: Node | null): void
+match.tree.ast-skip-child	skipChild	sourceRules.ts:139	G	2006f969a5db	True for AST children to skip: comments, non-computed keys, import and export specifiers
+search.tree.ast-walk	walk	sourceRules.ts:151	G	681569d9e178	Walks a Babel AST depth-first with ancestors, letting the visitor prune subtrees
+search.tree.ast-walk-step	go	sourceRules.ts:153	G	533802b521a4	Visits one node, skips TS type nodes, then recurses its children tracking ancestors
 -	str	sourceRules.ts:170	s	a5b392f01f6b	str(n: unknown): string | undefined
 -	calleeName	sourceRules.ts:174	s	a8da6aced212	calleeName(call: Node): string | undefined
 -	isIdentCall	sourceRules.ts:183	s	f4cf1030e8a8	isIdentCall(n: unknown, name: string): n is Node
 -	pieces	sourceRules.ts:189	s	239feafeae76	pieces(n: Node): string[]
--	terminalLiterals	sourceRules.ts:197	s	ab8770b462b8	terminalLiterals(n: unknown): Node[]
--	unwrap	sourceRules.ts:220	s	80eefcdab9e3	unwrap(n: unknown): unknown
+search.tree.terminal-literals	terminalLiterals	sourceRules.ts:197	G	ab8770b462b8	Collects string and template literals an expression can yield through branches
+parse.tree.unwrap-expression	unwrap	sourceRules.ts:220	G	80eefcdab9e3	Strips parentheses and TS expression wrappers from an AST node
 -	tResult	sourceRules.ts:232	d	921aae610d43	tResult(n: unknown): boolean; A `t(` call, or an expression that can evaluate to one (conditional branch, logical side).
 -	isPadding	sourceRules.ts:240	s	77f2adf961b2	isPadding(tpl: Node): boolean
 -	composesT	sourceRules.ts:249	s	090ae4974afc	composesT(n: unknown): boolean
 -	isComposedTemplate	sourceRules.ts:256	s	4b9861c4a60a	isComposedTemplate(tpl: Node): boolean
--	arrayHasT	sourceRules.ts:260	s	f13236252263	arrayHasT(n: unknown): boolean
--	collectTArrays	sourceRules.ts:274	d	9165b0883416	collectTArrays(ast: unknown): Set<string>; Identifiers a script block fills with t() results: `const p = [t(..)]` or `p.
--	joinSeparator	sourceRules.ts:294	s	b567136f7d7c	joinSeparator(call: Node): string | undefined
+match.tree.array-has-translation	arrayHasT	sourceRules.ts:260	G	f13236252263	True when an array expression, spreads included, holds a translation call result
+search.tree.translation-arrays	collectTArrays	sourceRules.ts:274	G	9165b0883416	Collects identifiers declared with or pushed translation call results
+parse.tree.join-separator	joinSeparator	sourceRules.ts:294	G	b567136f7d7c	Returns a join call's literal separator string, or undefined when dynamic
 -	looksLikeText	sourceRules.ts:307	d	8bb174c77013	looksLikeText(n: Node): boolean; User-facing wording: a letter, plus a space or a leading capital.
 -	startsUpper	sourceRules.ts:313	s	b0b8b4883fe4	startsUpper(n: Node): boolean
 -	startsUpperWithSpace	sourceRules.ts:317	s	b9924fd2baff	startsUpperWithSpace(n: Node): boolean
@@ -80,24 +80,24 @@
 -	Collector	sourceRules.ts:333	s	279a0bbb8a25	class Collector
 -	constructor	sourceRules.ts:336	s	436914dc49da	constructor( readonly file: string, readonly ctx: ScanContext, )
 -	add	sourceRules.ts:340	s	ebb65e3adc3f	add(rule: SourceRule, line: number, message: string): void
--	checkCatalogCall	sourceRules.ts:351	s	1f0240251471	checkCatalogCall(c: Collector, call: Node, offset: number): void
--	checkJoin	sourceRules.ts:394	s	9a4d07107e28	checkJoin(c: Collector, call: Node, line: number, tArrays: ReadonlySet<string>): void
--	checkCompositionAndImports	sourceRules.ts:410	s	0337113308b3	checkCompositionAndImports( c: Collector, node: Node, offset: number, tArrays: ReadonlySet<string>, ): void
--	checkTextProperty	sourceRules.ts:479	s	b6d6471aa205	checkTextProperty( c: Collector, node: Node, ancestors: readonly Node[], offset: number, ): void
--	checkTextSink	sourceRules.ts:501	s	ab8e94563cff	checkTextSink(c: Collector, node: Node, offset: number): void
--	checkNewError	sourceRules.ts:514	s	a5dc2aec99e4	checkNewError(c: Collector, node: Node, offset: number): void
--	checkStateAssignment	sourceRules.ts:529	s	f41f82e2b913	checkStateAssignment(c: Collector, node: Node, offset: number): void
--	inProseSlot	sourceRules.ts:552	d	5d74410f04a8	inProseSlot(n: Node, parent: Node | null): boolean; Prose position: property value, return, arrow body, `??`/`||` right
+validate.i18n-text.catalog-call-args	checkCatalogCall	sourceRules.ts:351	F	1f0240251471	Flags translation calls whose args mismatch the message's placeholders or plural form
+validate.i18n-text.joined-translations	checkJoin	sourceRules.ts:394	F	9a4d07107e28	Flags joining translated strings with a literal word separator
+validate.i18n-text.composition-imports	checkCompositionAndImports	sourceRules.ts:410	F	0337113308b3	Flags composed message templates, concatenations and banned imports at a node
+validate.i18n-text.text-property	checkTextProperty	sourceRules.ts:479	F	b6d6471aa205	Flags literal text in text-named object properties
+validate.i18n-text.text-sink	checkTextSink	sourceRules.ts:501	F	ab8e94563cff	Flags capitalised literals passed to text sink calls
+validate.i18n-text.error-literal	checkNewError	sourceRules.ts:514	F	a5dc2aec99e4	Flags capitalised literals passed to new Error
+validate.i18n-text.state-assignment	checkStateAssignment	sourceRules.ts:529	F	f41f82e2b913	Flags literal prose assigned to state text fields
+match.tree.prose-slot	inProseSlot	sourceRules.ts:552	G	5d74410f04a8	True when a node sits where prose lands: property value, return, arrow body, fallback, branch
 -	looksLikeProse	sourceRules.ts:572	s	d58654ae29e5	looksLikeProse(n: Node): boolean
 -	checkProse	sourceRules.ts:579	s	c2f55c49a80c	checkProse(c: Collector, node: Node, parent: Node | null, offset: number): void
 -	scanScript	sourceRules.ts:588	s	54dbef3ff407	scanScript(c: Collector, ast: unknown, offset: number, moduleScope: boolean): void
 -	assignsStateText	sourceRules.ts:614	s	3bc85782b558	assignsStateText(left: Node): boolean
--	scanTemplateExpression	sourceRules.ts:623	s	cf384773076b	scanTemplateExpression( c: Collector, ast: unknown, offset: number, textMode: boolean, ): void
--	parseExpr	sourceRules.ts:649	s	bcab152c88f9	parseExpr(code: string): Node | null
+validate.i18n-text.template-expression	scanTemplateExpression	sourceRules.ts:623	F	cf384773076b	Walks a template expression AST flagging composition and literal prose in text mode
+parse.tree.ts-expression	parseExpr	sourceRules.ts:649	G	bcab152c88f9	Parses code as a TS expression, falling back to a module program, else null
 -	isTextAttr	sourceRules.ts:662	s	53282619f150	isTextAttr(rawName: string): boolean
 -	scanExp	sourceRules.ts:668	s	bc5aac09c467	scanExp(c: Collector, exp: ExpressionNode | undefined, textMode: boolean): void
--	scanProps	sourceRules.ts:674	s	8152941789e5	scanProps(c: Collector, el: ElementNode): void
+validate.i18n-text.element-props	scanProps	sourceRules.ts:674	F	8152941789e5	Flags static text attributes and scans bound prop expressions on an element
 -	hasSlotDirective	sourceRules.ts:690	s	31b89b6e1b39	hasSlotDirective(el: ElementNode): boolean
 -	scanTemplateNode	sourceRules.ts:694	s	47019b3cb8f1	scanTemplateNode( c: Collector, node: RootNode | TemplateChildNode, parentTag: string | undefined, inCatalogSlot: boolea
 -	parseTs	sourceRules.ts:732	s	764b6b689e78	parseTs(code: string): Node
--	scanSource	sourceRules.ts:740	s	515aed50c2ce	scanSource(file: string, source: string, ctx: ScanContext): Hit[]
+validate.i18n-text.source-file	scanSource	sourceRules.ts:740	F	515aed50c2ce	Parses a Vue or TS source and collects copy hits from template and script

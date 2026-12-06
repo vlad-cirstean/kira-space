@@ -36,23 +36,23 @@
 #f ui-timings.ts f32d6725a0e2
 #f verify-packaging.sh 8cfb14e069c9
 -	check-ade-colours.sh	check-ade-colours.sh:1	s	9a10f14ebd16	file check-ade-colours.sh
--	listVueFiles	check-class-conflicts.ts:56	s	9bff1fc3f8d2	listVueFiles(dir: string, out: string[]): void
+list.file.vue-recursive	listVueFiles	check-class-conflicts.ts:56	G	9bff1fc3f8d2	Recursively collects .vue file paths under a directory, ignoring unreadable ones
 -	tokensOf	check-class-conflicts.ts:75	s	8cd50912553a	tokensOf(s: string): string[]
 -	mergeTokens	check-class-conflicts.ts:79	s	db0f5e915fa0	mergeTokens(tokens: string[]): string[]
 -	sameSet	check-class-conflicts.ts:84	s	532ccc989eb7	sameSet(a: string[], b: string[]): boolean
--	collectLiterals	check-class-conflicts.ts:95	d	236fbf7377b3	collectLiterals(node: unknown, out: string[]): void; Walks a Babel-shaped AST (compiler-sfc's `:class` parse) with a gen
+search.string.ast-literals	collectLiterals	check-class-conflicts.ts:95	G	236fbf7377b3	Recursively gathers string literal values from a Babel-shaped AST
 -	isCnRootCall	check-class-conflicts.ts:129	s	5021f77aefe0	isCnRootCall(ast: unknown): boolean
--	findClassAttrs	check-class-conflicts.ts:136	s	1af90564a553	findClassAttrs(node: ElementNode): { staticClass: string; classExpAst: unknown; line: number; }
--	checkStaticSelfConflict	check-class-conflicts.ts:162	s	2b28c1e81f91	checkStaticSelfConflict( staticTokens: string[], relPath: string, line: number, hits: Hit[], ): void
--	checkStaticVsConditional	check-class-conflicts.ts:179	s	2098543721ad	checkStaticVsConditional( classExpAst: unknown, staticTokens: string[], relPath: string, line: number, hits: Hit[], ): v
--	checkElement	check-class-conflicts.ts:207	s	a3449c0fe885	checkElement(node: ElementNode, relPath: string, hits: Hit[]): void
--	walk	check-class-conflicts.ts:221	d	160b0803809b	walk(node: WalkNode, relPath: string, hits: Hit[]): void; `v-if` chains hold their content under `branches[].children`;
--	checkFile	check-class-conflicts.ts:239	s	1ef87fb2c6fc	checkFile(absPath: string, hits: Hit[]): void
--	themeTokenNames	check-class-conflicts.ts:255	s	006467b368ef	themeTokenNames(cssPath: string, prefix: string): string[]
--	checkDistinctFamily	check-class-conflicts.ts:295	s	7297bee28b12	checkDistinctFamily( own: string, distinctBaseline: string, cssPath: string, hits: Hit[], ): void
--	checkSameFamily	check-class-conflicts.ts:313	s	7fe8fbd2bfda	checkSameFamily( own: string, group: string, ambiguous: string, cssPath: string, hits: Hit[], ): void
--	checkRegistration	check-class-conflicts.ts:332	s	69bef1d9ec3c	checkRegistration(cssPath: string, hits: Hit[]): void
--	main	check-class-conflicts.ts:343	s	c5442190f7b7	main(): void
+search.html.class-attrs	findClassAttrs	check-class-conflicts.ts:136	G	1af90564a553	Finds an element's static class and bound class expression AST with its line
+validate.html.class-self-conflict	checkStaticSelfConflict	check-class-conflicts.ts:162	G	2b28c1e81f91	Flags static class tokens that tailwind-merge would collapse
+validate.html.class-conditional-conflict	checkStaticVsConditional	check-class-conflicts.ts:179	G	2098543721ad	Flags static class tokens that merging with conditional class literals would drop
+validate.html.class-conflicts	checkElement	check-class-conflicts.ts:207	G	a3449c0fe885	Runs static and conditional class conflict checks on one element unless cn() merges it
+search.tree.vue-template-walk	walk	check-class-conflicts.ts:221	G	160b0803809b	Recurses template elements, if-branches and for nodes, checking each element
+validate.file.vue-class-conflicts	checkFile	check-class-conflicts.ts:239	G	1ef87fb2c6fc	Reads a .vue file, parses its SFC template and walks it, recording parse errors
+parse.theme-token.css-names	themeTokenNames	check-class-conflicts.ts:255	G	006467b368ef	Reads a CSS file and extracts custom-property names under a prefix
+validate.theme-token.distinct-family	checkDistinctFamily	check-class-conflicts.ts:295	G	7297bee28b12	Flags a token utility tailwind-merge drops against a distinct baseline class
+validate.theme-token.same-family	checkSameFamily	check-class-conflicts.ts:313	G	7fe8fbd2bfda	Flags a token utility tailwind-merge fails to group with its ambiguous family class
+validate.theme-token.merge-registration	checkRegistration	check-class-conflicts.ts:332	F	69bef1d9ec3c	Checks every theme token per registered group against distinct and same-family merges
+validate.file.class-conflicts	main	check-class-conflicts.ts:343	F	c5442190f7b7	Scans Vue dirs and theme CSS for class conflicts, prints hits and sets failing exit
 -	go	check-conventions.spec.ts:59	s	d9c54e65159f	go(codes: string[], extra = '')
 -	ts	check-conventions.spec.ts:61	s	0b7e5f1de829	ts(codes: string[], extra = '')
 -	store	check-conventions.spec.ts:83	s	a2c94ca9f806	store(exportName: string, id: string)
@@ -60,74 +60,74 @@
 -	fn	check-conventions.spec.ts:157	s	cc22adc61599	fn(extra: string)
 -	btn	check-conventions.spec.ts:277	s	e636266bda57	btn(variant: string, label: string, extra = '')
 -	hits	check-conventions.spec.ts:279	s	fa4af04a3f55	hits(src: string)
--	tokens	check-conventions.spec.ts:341	s	97a39ba1e8c5	tokens(select: string, on = '#33333a')
+build.fixture.theme-css-tokens	tokens	check-conventions.spec.ts:341	F	97a39ba1e8c5	Returns theme custom-property lines with given select and toggle colours
 -	monaco	check-conventions.spec.ts:387	s	08d99cdbb446	monaco(skip = '', literal = '')
 -	hits	check-conventions.spec.ts:407	s	2046c0613558	hits(path: string, src: string)
 -	shows	check-conventions.spec.ts:450	s	16360450deb9	shows(...ids: string[]): string
 -	sfc	check-conventions.spec.ts:495	s	c55939d26f15	sfc(style: string, template = '<div class="a" />')
 -	pad	check-conventions.spec.ts:581	s	77655d7f9c20	pad(n: number): string
--	fileNameHit	check-conventions.ts:161	s	254ff7a29c64	fileNameHit(path: string): Hit | undefined
--	testSuffixHit	check-conventions.ts:177	s	6da73892dc08	testSuffixHit(path: string): Hit | undefined
--	folderHits	check-conventions.ts:183	s	a3f66ff93042	folderHits(path: string): Hit[]
--	piniaHits	check-conventions.ts:190	s	4f4027ec9c51	piniaHits(path: string, source: string): Hit[]
--	eventHits	check-conventions.ts:209	s	2468e593e56a	eventHits(path: string, source: string, literal: RegExp): Hit[]
+validate.path.component-file-name	fileNameHit	check-conventions.ts:161	F	254ff7a29c64	Flags file names breaking naming rules, PascalCase for .vue, skipping .d.ts and config
+validate.path.spec-suffix	testSuffixHit	check-conventions.ts:177	F	6da73892dc08	Flags .test.ts files in favour of the .spec.ts suffix
+validate.path.helper-folder	folderHits	check-conventions.ts:183	F	a3f66ff93042	Flags a file whose parent folder name is on the banned helper-folder list
+validate.identifier-case.pinia-store-id	piniaHits	check-conventions.ts:190	F	4f4027ec9c51	Flags defineStore ids not matching the camel-cased name of the preceding use/create export
+validate.identifier-case.event-name	eventHits	check-conventions.ts:209	F	2468e593e56a	Flags event name literals not matching the event naming pattern
 -	codesOf	check-conventions.ts:223	s	280e25fbe11d	codesOf(text: string): Set<string>
--	codeParityHits	check-conventions.ts:227	s	e8fc435b93b2	codeParityHits(goSource: string, tsSource: string): Hit[]
--	idRegistryHits	check-conventions.ts:258	s	35e3db592fe1	idRegistryHits(goSource: string, tsSource: string): Hit[]
--	rawIdHits	check-conventions.ts:280	s	2216f9eb86e9	rawIdHits(path: string, source: string): Hit[]
--	migrationHits	check-conventions.ts:295	s	878bb1544d05	migrationHits( dir: string, baseline: number, files: ReadonlyMap<string, string>, strictFrom = Number.POSITIVE_INFINITY,
--	declaredBodies	check-conventions.ts:343	d	ba1a67f5f98b	declaredBodies(source: string): Map<string, string>; Whitespace-normalised text of each top-level helper, keyed by name
--	specHelperHits	check-conventions.ts:372	s	3c538506a258	specHelperHits( specs: ReadonlyMap<string, string>, supports: ReadonlyMap<string, string>, ): Hit[]
--	componentsTsHit	check-conventions.ts:407	s	8838c6026a33	componentsTsHit(path: string): Hit | undefined
--	oversizeVueHit	check-conventions.ts:417	s	e9383c9214e5	oversizeVueHit(path: string, source: string): Hit | undefined
--	menuShortcutHits	check-conventions.ts:426	s	cb6bf929ebb0	menuShortcutHits( menuPath: string, menuSource: string, featureSources: readonly string[], scopes: ReadonlyMap<string, s
--	displayedShortcutIds	check-conventions.ts:483	d	54bd9f2c6451	displayedShortcutIds(source: string): Set<string>; Registry ids a source shows: `shortcut` prop or item field, `moduleSh
--	boundShortcutIds	check-conventions.ts:496	d	1a09e5536b90	boundShortcutIds(source: string): Set<string>; Registry ids a source binds through a literal id list or `registerCommand
--	unmappedBindingHits	check-conventions.ts:507	s	9f4c7fee4284	unmappedBindingHits( path: string, src: string, scopes: ReadonlyMap<string, string>, shown: ReadonlyMap<string, Readonly
--	shortcutDisplayHits	check-conventions.ts:534	s	cf89be05e0e4	shortcutDisplayHits( scopes: ReadonlyMap<string, string>, sources: ReadonlyMap<string, string>, noControl: Readonly<Reco
--	stateAndMenuNameHits	check-conventions.ts:572	s	66f34c6db9bd	stateAndMenuNameHits(paths: readonly string[]): Hit[]
--	walk	check-conventions.ts:594	s	6056b57b5f08	walk(root: string, skip: ReadonlySet<string> = SKIP_DIR): string[]
+compare.error-code.go-ts-parity	codeParityHits	check-conventions.ts:227	F	e8fc435b93b2	Reports error codes active only in Go or only in the TS ERROR_CODES list
+compare.id.prefix-registry-parity	idRegistryHits	check-conventions.ts:258	F	35e3db592fe1	Reports ID prefixes and sizes that differ between Go and TS registries
+validate.id.raw-uuid-use	rawIdHits	check-conventions.ts:280	F	2216f9eb86e9	Flags randomUUID calls and nanoid or uuid imports outside the shared ids module
+validate.migration.file-rules	migrationHits	check-conventions.ts:295	F	878bb1544d05	Flags migration files breaking naming, numbering or SQL rules past a baseline
+parse.string.top-level-bodies	declaredBodies	check-conventions.ts:343	G	ba1a67f5f98b	Maps each top-level declaration name to its whitespace-normalised body text
+search.string.copied-spec-helper	specHelperHits	check-conventions.ts:372	F	3c538506a258	Flags spec helpers whose body duplicates or shadows a support helper
+validate.path.components-ts	componentsTsHit	check-conventions.ts:407	F	8838c6026a33	Flags .ts files under a package components dir outside components/ui
+validate.file.oversize-vue	oversizeVueHit	check-conventions.ts:417	F	e9383c9214e5	Flags .vue files over the line limit unless allow-listed
+validate.shortcut.menu-binding	menuShortcutHits	check-conventions.ts:426	F	cb6bf929ebb0	Flags menu shortcut ids lacking a feature binder or scope registration
+parse.shortcut.displayed-ids	displayedShortcutIds	check-conventions.ts:483	F	54bd9f2c6451	Collects shortcut registry ids a source shows via props, moduleShortcut, kbd tags or Go map
+parse.shortcut.bound-ids	boundShortcutIds	check-conventions.ts:496	F	1a09e5536b90	Collects shortcut registry ids a source binds via id lists after binder calls or registerCommand
+validate.shortcut.unmapped-binding	unmappedBindingHits	check-conventions.ts:507	F	9f4c7fee4284	Flags shortcut ids a file binds that no control shows, unless exempted or shown elsewhere
+validate.shortcut.display-coverage	shortcutDisplayHits	check-conventions.ts:534	F	cf89be05e0e4	Maps shown shortcut ids per file, then flags bound ids lacking a visible display
+validate.path.state-menu-names	stateAndMenuNameHits	check-conventions.ts:572	F	66f34c6db9bd	Flags state/ and menu file names breaking naming rules or colliding
+list.file.recursive-skip	walk	check-conventions.ts:594	G	6056b57b5f08	Lists root-relative paths recursively, skipping paths with a named segment; empty when missing
 -	readAll	check-conventions.ts:605	s	6bff65f1ff1a	readAll(paths: readonly string[]): Map<string, string>
--	specHits	check-conventions.ts:609	s	5df4e1ee7b87	specHits(): Hit[]
+validate.file.spec-helper-copies	specHits	check-conventions.ts:609	F	5df4e1ee7b87	Gathers spec and support sources and flags spec helpers copying support helpers
 -	menuHits	check-conventions.ts:621	s	73c2235f2602	menuHits(allPaths: readonly string[]): Hit[]
--	shortcutHits	check-conventions.ts:648	s	188e33ccbb5c	shortcutHits(allPaths: readonly string[]): Hit[]
--	fileHits	check-conventions.ts:670	s	5a41ae326cab	fileHits(path: string, dirs: Set<string>): Hit[]
+validate.shortcut.registry-scan	shortcutHits	check-conventions.ts:648	F	188e33ccbb5c	Reads shortcut scopes from the registry and checks display coverage across sources
+validate.file.per-file-rules	fileHits	check-conventions.ts:670	F	5a41ae326cab	Runs per-file naming, size, button, id and suffix checks on one path
 -	read	check-conventions.ts:672	s	359910187ff5	read(): string
--	imageHits	check-conventions.ts:689	s	ee3f7167ed0e	imageHits(tracked: readonly string[]): Hit[]
--	tagEnd	check-conventions.ts:735	d	1e1cec32e1ff	tagEnd(source: string, from: number): number; End index (exclusive) of the tag that opens at `from`; quotes may hold `>`
+validate.path.image-format	imageHits	check-conventions.ts:689	F	ee3f7167ed0e	Flags tracked screenshot and site images not in WebP, skipping test snapshot dirs
+parse.html.tag-end	tagEnd	check-conventions.ts:735	G	1e1cec32e1ff	Returns the exclusive end index of a tag, skipping quoted runs that hold >
 -	labelName	check-conventions.ts:748	d	242cf0f4a8e2	labelName(body: string): string; The label's name: the key segment before its role (`a.b.approve.label` gives `approve`)
 -	meansWord	check-conventions.ts:754	s	236f5df3cf46	meansWord(name: string, word: string): boolean
--	buttonVariantHits	check-conventions.ts:758	s	0e503ecae0ac	buttonVariantHits(path: string, source: string): Hit[]
--	stripGoComments	check-conventions.ts:803	d	7674a1594e5b	stripGoComments(src: string): string; Blanks Go comments, keeping string and rune literals, so a commented call never ma
--	goArg	check-conventions.ts:828	d	87f0f50b76d3	goArg(src: string, from: number): { text: string; end: number }; The text of one call argument starting at `from`, up to
--	rawSqlHits	check-conventions.ts:849	s	bedc6623fa34	rawSqlHits(path: string, source: string): Hit[]
+validate.button.variant-label	buttonVariantHits	check-conventions.ts:758	F	0e503ecae0ac	Flags Button tags whose variant does not suit the meaning of their label
+parse.string.strip-go-comments	stripGoComments	check-conventions.ts:803	G	7674a1594e5b	Blanks Go line and block comments while keeping string and rune literals
+parse.string.go-call-arg	goArg	check-conventions.ts:828	G	87f0f50b76d3	Returns one call argument's text up to its top-level comma or closing paren, skipping literals
+validate.sql-statement.raw-sql-use	rawSqlHits	check-conventions.ts:849	F	bedc6623fa34	Flags raw SQL string arguments in Go calls outside the allow list
 -	add	check-conventions.ts:854	s	97ec8a289ac6	add(what: string): void
--	rawSqlFileHits	check-conventions.ts:872	s	7ef1d1f764f6	rawSqlFileHits(): Hit[]
+validate.file.raw-sql-scan	rawSqlFileHits	check-conventions.ts:872	F	7ef1d1f764f6	Lists non-test Go files under SQL roots plus named files and checks each for raw SQL
 -	hexSpread	check-conventions.ts:967	s	e966fbe49c9d	hexSpread(hex: string): number | undefined
--	neutralTokenHits	check-conventions.ts:974	s	1ec5ab59305d	neutralTokenHits(tokensCss: string): Hit[]
--	engineThemeHits	check-conventions.ts:1005	s	c3f56da789e8	engineThemeHits(monacoTs: string, terminalTs: string, baseCss: string): Hit[]
--	selectionClassHits	check-conventions.ts:1051	s	8b245121d7fb	selectionClassHits(path: string, source: string): Hit[]
--	isBlueLiteral	check-conventions.ts:1092	s	058a51003075	isBlueLiteral(literal: string): boolean
--	cssSelectionHits	check-conventions.ts:1126	s	844776168cab	cssSelectionHits(path: string, source: string): Hit[]
--	selectionHits	check-conventions.ts:1150	s	831f4425f2ed	selectionHits(): Hit[]
+validate.theme-token.neutral-spread	neutralTokenHits	check-conventions.ts:974	F	1ec5ab59305d	Flags neutral tokens missing or whose hex channel spread exceeds the limit
+compare.theme-token.engine-theme-parity	engineThemeHits	check-conventions.ts:1005	F	c3f56da789e8	Flags editor and terminal theme keys not mapped to the expected CSS tokens
+validate.theme-token.selection-class	selectionClassHits	check-conventions.ts:1051	F	8b245121d7fb	Flags selection or on-state class names using banned colours outside allowed files
+match.color.blue-literal	isBlueLiteral	check-conventions.ts:1092	G	058a51003075	True when a hex or rgb literal is blue-dominant
+validate.theme-token.css-selection	cssSelectionHits	check-conventions.ts:1126	F	844776168cab	Flags CSS rules with selection selectors that reference blue colours
+validate.theme-token.selection-scan	selectionHits	check-conventions.ts:1150	F	831f4425f2ed	Runs neutral-token, engine-theme and selection colour checks across style roots
 -	read	check-conventions.ts:1151	s	59b846cd08e9	read(p: string)
--	styleBlockHits	check-conventions.ts:1167	d	6e60f4082d29	styleBlockHits(path: string, source: string): Hit[]; N20: a `<style>` block needs a `Kept CSS:` reason.
--	cssFileHits	check-conventions.ts:1191	s	554043d319f2	cssFileHits(tracked: readonly string[]): Hit[]
--	styleHits	check-conventions.ts:1201	s	d2841dbaef6c	styleHits(): Hit[]
--	commentText	check-conventions.ts:1244	d	749c6b7c19c6	commentText(path: string, line: string): string | null; N21: comment text of a line, or null when the line holds no comm
--	historyCommentHits	check-conventions.ts:1261	s	0f4a89a572c3	historyCommentHits(path: string, source: string): Hit[]
--	trailingCommentAt	check-conventions.ts:1285	d	80bbf329c8ea	trailingCommentAt(path: string, line: string): number; N22: index of a trailing comment marker outside quotes, or -1.
+validate.file.style-block-reason	styleBlockHits	check-conventions.ts:1167	F	6e60f4082d29	Flags style blocks in .vue and .astro files lacking a Kept CSS reason comment
+validate.file.new-css-file	cssFileHits	check-conventions.ts:1191	F	554043d319f2	Flags tracked CSS files outside docs not on the allow list
+validate.file.style-scan	styleHits	check-conventions.ts:1201	F	d2841dbaef6c	Checks style blocks in Vue and Astro sources under style roots plus new CSS files
+parse.line.comment-text	commentText	check-conventions.ts:1244	G	749c6b7c19c6	Returns a line's comment text by file type syntax, or null when it holds none
+validate.line.history-comment	historyCommentHits	check-conventions.ts:1261	F	0f4a89a572c3	Flags comments narrating change history unless allowed on the line or the one before
+parse.line.trailing-comment	trailingCommentAt	check-conventions.ts:1285	G	80bbf329c8ea	Returns the index of a trailing comment marker outside quotes, or -1
 -	stripComment	check-conventions.ts:1295	s	d49c1bf2e43e	stripComment(text: string): string
--	bracketsBroken	check-conventions.ts:1302	s	141fd24d48dc	bracketsBroken(body: string): string | null
--	classifyComment	check-conventions.ts:1328	d	59e5877507dd	classifyComment( path: string, line: string, inBlock: boolean, flushPrev: (() => void) | null, ): { text: string | null;
+validate.string.bracket-balance	bracketsBroken	check-conventions.ts:1302	G	141fd24d48dc	Strips quotes, URLs and templates, then reports unbalanced brackets in comment text
+classify.line.comment-kind	classifyComment	check-conventions.ts:1328	G	59e5877507dd	Sorts a line into comment-only, trailing comment or none, tracking block state
 -	opensBlock	check-conventions.ts:1335	s	aba3a69da3de	opensBlock(t: string): boolean
--	brokenCommentHits	check-conventions.ts:1350	s	1003c503e180	brokenCommentHits(path: string, source: string): Hit[]
--	flush	check-conventions.ts:1357	s	082025f06e6e	flush(): void
+validate.line.broken-comment	brokenCommentHits	check-conventions.ts:1350	F	1003c503e180	Joins comment runs per block and flags broken brackets or dangling endings
+validate.line.broken-comment-flush	flush	check-conventions.ts:1357	F	082025f06e6e	Checks a gathered comment block for broken brackets and endings unless skipped
 -	tabbedWidth	check-conventions.ts:1393	s	65b0cf4e4d0b	tabbedWidth(line: string): number
--	wideCommentHits	check-conventions.ts:1400	d	3c74d8c504cf	wideCommentHits(path: string, source: string): Hit[]; N23: comment-only lines over 100 columns; a trailing comment's wid
--	historyHits	check-conventions.ts:1434	s	42defae72605	historyHits(): Hit[]
--	collectHits	check-conventions.ts:1451	s	dcf44540a6d2	collectHits(): Hit[]
--	main	check-conventions.ts:1502	s	93bdf46203ff	main(): number
+validate.line.wide-comment	wideCommentHits	check-conventions.ts:1400	F	3c74d8c504cf	Flags comment-only lines over 100 tab-expanded columns, by file type
+validate.file.comment-rules-scan	historyHits	check-conventions.ts:1434	F	42defae72605	Runs history, broken and wide comment checks over git-tracked files
+validate.file.conventions-collect	collectHits	check-conventions.ts:1451	F	dcf44540a6d2	Walks source roots and gathers hits from every convention check
+log.error.convention-hits	main	check-conventions.ts:1502	F	93bdf46203ff	Prints each hit with rule and path and returns 1 when any exist
 -	sha	check-install-resolve.ts:12	s	d9c2dd7f549c	sha(b: Uint8Array)
 -	body	check-install-resolve.ts:13	s	d93baf44b3a3	body(tag: string)
 -	row	check-install-resolve.ts:14	s	b4209a0d49b2	row(tag: string, edit?: { size?: number; digest?: string })
@@ -158,7 +158,7 @@
 -	check_layer	check-tokens.sh:12	s	a02e3a2b2d42	shell-fn check_layer
 -	check-ui-primitives.sh	check-ui-primitives.sh:1	s	8f3b35038fc0	file check-ui-primitives.sh
 -	ci-apt-install.sh	ci-apt-install.sh:1	s	05803494ff64	file ci-apt-install.sh
--	mainCheckoutDb	codegraph-duplicates.ts:67	d	f80f0355163e	mainCheckoutDb(): string | undefined; Linked worktrees often lack their own index; fall back to the main checkout's.
+resolve.path.main-checkout-index	mainCheckoutDb	codegraph-duplicates.ts:67	G	f80f0355163e	Finds the main worktree via git porcelain and returns its index DB path if present
 -	fileLines	codegraph-duplicates.ts:132	s	1d2c0c741d99	fileLines(rel: string): string[] | null
 -	stripComments	codegraph-duplicates.ts:140	s	1e1ef8dde0e1	stripComments(src: string): string[]
 -	blindLine	codegraph-duplicates.ts:197	s	bc2ef37b49ca	blindLine(l: string)
@@ -168,17 +168,17 @@
 -	push	codegraph-duplicates.ts:215	s	cb0b9505fa2b	push(sweep: string, score: number, g: Fn[])
 -	rank	codegraph-duplicates.ts:222	s	6b10a879fcee	rank(a: Group, b: Group)
 -	pushTo	codegraph-duplicates.ts:224	s	88568bc1495e	pushTo(by: Map<string, Fn[]>, key: string, f: Fn)
--	hashSweep	codegraph-duplicates.ts:230	s	4fd6a0ff7e2b	hashSweep(sweep: 'exact' | 'blind')
--	exactGroupKeys	codegraph-duplicates.ts:255	s	569860dcab3a	exactGroupKeys(): Set<string>
--	lcs	codegraph-duplicates.ts:270	s	de3feb7ad7c2	lcs(a: T[], b: T[]): number
--	nameSweep	codegraph-duplicates.ts:281	s	91145d7152fc	nameSweep()
+group.record.hash-duplicates	hashSweep	codegraph-duplicates.ts:230	F	4fd6a0ff7e2b	Groups functions by hash of exact or blinded normalised lines across files
+group.record.exact-hash-keys	exactGroupKeys	codegraph-duplicates.ts:255	F	569860dcab3a	Returns member keys of groups sharing an exact normalised-body hash
+compare.list.lcs-length	lcs	codegraph-duplicates.ts:270	G	de3feb7ad7c2	Computes longest common subsequence length with a rolling row
+group.record.name-duplicates	nameSweep	codegraph-duplicates.ts:281	F	91145d7152fc	Groups functions by language and name, skipping singletons and groups over 30
 -	push1	codegraph-duplicates.ts:301	s	a25389c9d793	push1(m: Map<K, V[]>, k: K, v: V)
--	loadCallees	codegraph-duplicates.ts:307	s	d92fd0c22b73	loadCallees(): Map<string, string[]>
--	candidatePeers	codegraph-duplicates.ts:319	s	a7f129b8463b	candidatePeers(id: string, cs: string[], inv: Map<string, string[]>): [string, number][]
--	callsSweep	codegraph-duplicates.ts:329	s	c89414e2e3d6	callsSweep()
--	calleeSets	codegraph-duplicates.ts:347	s	85f66867343c	calleeSets(): Map<string, Set<string>>
--	weightedJaccard	codegraph-duplicates.ts:361	d	2d199fee2f3e	weightedJaccard(a: Set<string>, b: Set<string>, weight: (c: string) => number): number; Weighted Jaccard of two callee s
--	jaccardSweep	codegraph-duplicates.ts:373	d	e4a2e2bd36ca	jaccardSweep(); Unordered callee sets weighted by ln(N / df); peers come from the rarest callees' callers.
+read.row.call-edges	loadCallees	codegraph-duplicates.ts:307	F	d92fd0c22b73	Queries call edges in source order and groups targets per indexed function
+search.record.candidate-peers	candidatePeers	codegraph-duplicates.ts:319	F	a7f129b8463b	Counts shared callees with later functions, skipping ubiquitous callees, and keeps high counts
+compare.record.call-sequence	callsSweep	codegraph-duplicates.ts:329	F	c89414e2e3d6	Pairs functions whose ordered callee lists share a long common subsequence
+read.row.callee-sets	calleeSets	codegraph-duplicates.ts:347	F	85f66867343c	Queries call edges into a set of targets per indexed function
+compare.set.weighted-jaccard	weightedJaccard	codegraph-duplicates.ts:361	G	2d199fee2f3e	Returns weighted shared over union size of two sets
+compare.record.callee-jaccard	jaccardSweep	codegraph-duplicates.ts:373	F	e4a2e2bd36ca	Pairs functions by IDF-weighted Jaccard of callee sets, peers drawn from rarest callees
 -	weight	codegraph-duplicates.ts:377	s	3b4821477c3d	weight(c: string)
 -	peersOf	codegraph-duplicates.ts:380	s	cced209c4842	peersOf(set: Set<string>): string[]
 -	codegraph-setup.sh	codegraph-setup.sh:1	s	9828a90a573f	file codegraph-setup.sh
@@ -247,14 +247,14 @@
 -	load	style-probe.ts:21	s	eee1e1d889c3	load(dir: string, name: string): StyleDump | undefined
 -	jsonFiles	style-probe.ts:29	s	393ef96ab949	jsonFiles(dir: string): string[]
 -	normalise	style-probe.ts:35	d	7d251b8db38e	normalise(value: string): string; The minifier rewrites a literal `90ms` custom-property value to `.09s`; same time, so
--	props	style-probe.ts:46	s	1fe4c5e7b275	props(dump: StyleDump, key: string): Map<string, string>
--	noiseMask	style-probe.ts:64	s	a847c61a17df	noiseMask(a: StyleDump, b: StyleDump): Set<string>
--	compareDumps	style-probe.ts:77	s	1f126ecc1b15	compareDumps(f: string, a: StyleDump, b: StyleDump, mask: ReadonlySet<string>): number
--	diff	style-probe.ts:106	d	326f73d23f14	diff(beforeDir: string, afterDir: string, noiseDir?: string): number; With `noiseDir` (a second before-build run), noisy
--	site	style-probe.ts:131	s	920385776d70	site(outDir: string): Promise<void>
+decode.map.element-style-props	props	style-probe.ts:46	G	1fe4c5e7b275	Parses an element's interned style text into a property map, cached per dump
+diff.map.style-noise-mask	noiseMask	style-probe.ts:64	G	a847c61a17df	Marks element and property keys that differ between two runs of the same build
+diff.map.style-dumps	compareDumps	style-probe.ts:77	G	1f126ecc1b15	Logs elements and properties that differ between two dumps outside the noise mask
+diff.file.style-dump-dirs	diff	style-probe.ts:106	G	326f73d23f14	Compares style dumps across before and after dirs, optionally masking noise, counting problems
+write.file.site-style-dumps	site	style-probe.ts:131	F	920385776d70	Launches WebKit and dumps computed styles for site pages per desktop and phone viewport
 -	usage	test-matrix.sh:18	s	57789125a8b2	shell-fn usage
 -	test-ui-changed.sh	test-ui-changed.sh:1	s	469c2e8176f9	file test-ui-changed.sh
--	collect	ui-timings.ts:39	s	7cb9a910bb02	collect(suite: Suite, rows: Row[]): void
+convert.record.test-timings	collect	ui-timings.ts:39	G	7cb9a910bb02	Recursively flattens Playwright suite results into timing rows
 -	sum	ui-timings.ts:60	s	7b4cd24d58d6	sum(xs: number[]): number
 -	sec	ui-timings.ts:61	s	9bc27d77a8b2	sec(ms: number): string
 -	median	ui-timings.ts:62	s	d99a46d6fabe	median(xs: number[]): number
