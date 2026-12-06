@@ -5,21 +5,21 @@
 #f tablerefs.go 0f32afc7c46b
 #f tracker.go 61a9a9fb363c
 #f tree.go 86ef83ac32ae
--	PrimaryKeyFromIndexes	sqltext.go:279	d	fd9db5999d1f	PrimaryKeyFromIndexes(indexes []model.IndexMeta) []string; PrimaryKeyFromIndexes returns the primary-key columns of inde
--	MarkPrimaryKey	sqltext.go:289	d	6e9b987e84ae	MarkPrimaryKey(cols []model.ColumnMeta, pk []string) []model.ColumnMeta; MarkPrimaryKey stamps IsPrimaryKey on each of c
--	ResolveKeyShape	sqltext.go:311	d	f2a27082c793	ResolveKeyShape(raw []model.ColumnMeta, indexes []model.IndexMeta) KeyShape; ResolveKeyShape derives the KeyShape from r
--	StripOneTrailingSemicolon	sqltext.go:347	d	4ff2000e6c12	StripOneTrailingSemicolon(text string) string; StripOneTrailingSemicolon removes one trailing semicolon and the whitespa
--	JoinConsoleStatements	sqltext.go:357	d	3e8358fd8da5	JoinConsoleStatements(statements []string, lineCommentPrefixes ...string) string; JoinConsoleStatements joins with ";\n"
--	BeginReadOnlyConsole	sqltext.go:380	d	6b68a3314a7e	BeginReadOnlyConsole(ctx context.Context, beginSQL string, exec func(context.Context, string) error, waitInFlight func()
--	SingleStatusPage	sqltext.go:393	d	2b4c12bb815c	SingleStatusPage(text, dataType string) page.TabularPage; SingleStatusPage is the one-column, one-row "status" page for
+search.column.primary-key-index	PrimaryKeyFromIndexes	sqltext.go:279	F	fd9db5999d1f	Returns the column list of the primary index, nil when none
+patch.column.primary-key-flag	MarkPrimaryKey	sqltext.go:289	F	6e9b987e84ae	Copies column metadata, setting the primary-key flag for columns in the key
+resolve.column.key-shape	ResolveKeyShape	sqltext.go:311	F	f2a27082c793	Derives primary key, marked columns, nullability and unique non-null index candidates
+truncate.sql-statement.trailing-semicolon	StripOneTrailingSemicolon	sqltext.go:347	G	4ff2000e6c12	Removes one trailing semicolon and surrounding whitespace via a regexp
+build.sql-statement.console-join	JoinConsoleStatements	sqltext.go:357	G	3e8358fd8da5	Joins statements with semicolon-newline, adding a newline after a trailing line comment
+wrap.transaction.read-only-begin	BeginReadOnlyConsole	sqltext.go:380	G	6b68a3314a7e	Runs BEGIN READ ONLY and returns cleanup that waits in-flight work and rolls back on a detached ctx
+build.page.single-status	SingleStatusPage	sqltext.go:393	F	2b4c12bb815c	Builds a one-column, one-row status page for a statement without a result set
 -	AssertKeysetSupported	sqltext.go:404	d	741ae25ea5ec	AssertKeysetSupported(wantsKeyset, isTextSort, eligible bool) error; AssertKeysetSupported errors when keyset paging was
--	ValidateRequestedTerms	sqltext.go:421	d	212d6712f56a	ValidateRequestedTerms(terms []OrderTerm, columnByName map[string]model.ColumnMeta) error; ValidateRequestedTerms checks
--	ComputeEffectiveOrder	sqltext.go:434	d	734539b46f1f	ComputeEffectiveOrder(sort_ *model.SortSpec, columns []model.ColumnMeta, tiebreaker []string) (EffectiveOrder, error); C
--	ResolveFetchColumns	sqltext.go:511	d	0e253eec131b	ResolveFetchColumns(projected, all []model.ColumnMeta, order EffectiveOrder, resolveHidden func(string) (model.ColumnMet
--	BuildScanOrderBy	sqltext.go:559	d	2b6b35af8849	BuildScanOrderBy(sort_ *model.SortSpec, order EffectiveOrder, reverseRows bool, quote func(string) string) string; Build
--	keysetValueAt	sqltext.go:595	d	5f872b106d5a	keysetValueAt(args KeysetPositionArgs, row int) ([]string, error); keysetValueAt reads one displayed row's tiebreaker va
--	nextPrevTokens	sqltext.go:612	d	5d456fccf16d	nextPrevTokens(args KeysetPositionArgs, rowCount int) (nextToken, prevToken *string, err error); nextPrevTokens builds n
--	BuildKeysetPosition	sqltext.go:646	d	6810348f2669	BuildKeysetPosition(args KeysetPositionArgs) (page.PagePosition, error); BuildKeysetPosition builds the whole forward-an
+validate.column.sort-terms	ValidateRequestedTerms	sqltext.go:421	F	212d6712f56a	Fails on an unknown sort column or a direction other than lowercase asc or desc
+resolve.column.keyset-effective-order	ComputeEffectiveOrder	sqltext.go:434	F	734539b46f1f	Applies keyset eligibility to the requested sort, appending tiebreaker columns
+resolve.column.fetch-columns	ResolveFetchColumns	sqltext.go:511	F	0e253eec131b	Picks columns to fetch: projected plus hidden keyset columns, with their display indexes
+build.sql-statement.scan-order-by	BuildScanOrderBy	sqltext.go:559	F	2b6b35af8849	Returns a text sort verbatim, else effective terms, flipped for backward cursor reads
+read.cursor.keyset-row-values	keysetValueAt	sqltext.go:595	F	5f872b106d5a	Reads a row's keyset column values, erroring on a NULL component
+build.cursor.next-prev-tokens	nextPrevTokens	sqltext.go:612	F	5d456fccf16d	Builds next and previous keyset tokens from the page's edge rows by cursor mode
+build.cursor.keyset-position	BuildKeysetPosition	sqltext.go:646	F	6810348f2669	Builds the page position with offset or keyset strategy and forward-backward tokens
 -	col	sqltext_test.go:13	s	c7d8e8b574f8	col(name string, position int, isPrimaryKey bool) model.ColumnMeta
 -	nullableCol	sqltext_test.go:17	s	2d6daf2b68e8	nullableCol(name string, position int) model.ColumnMeta
 -	testColumns	sqltext_test.go:21	s	e7ffd61ef837	testColumns() []model.ColumnMeta
@@ -41,25 +41,25 @@
 -	TestResolveProjection_OrdinalOrderAndDedup	sqltext_test.go:312	d	22678b5896a1	TestResolveProjection_OrdinalOrderAndDedup(t *testing.T); ResolveProjection returns ordinal order, not request order, an
 -	TestResolveProjection_EmptyNonNilRequestedIsRejected	sqltext_test.go:331	s	8ebd7aca636a	TestResolveProjection_EmptyNonNilRequestedIsRejected(t *testing.T)
 -	TestResolveProjection_NilRequestedMeansEveryColumn	sqltext_test.go:337	s	aaa73bb1fc84	TestResolveProjection_NilRequestedMeansEveryColumn(t *testing.T)
--	assertTokenDecodesTo	sqltext_test.go:347	s	6c5b50c65787	assertTokenDecodesTo(t *testing.T, token *string, fp string, want []string)
+assert.cursor.token-decodes	assertTokenDecodesTo	sqltext_test.go:347	F	6c5b50c65787	Fails unless a page token is non-nil and decodes to the wanted values under a fingerprint
 -	TestStripOneTrailingSemicolon	sqltext_test.go:361	s	72c2cdeb7edf	TestStripOneTrailingSemicolon(t *testing.T)
 -	TestWhereClause_TrailingLineCommentDoesNotEatClosingParen	sqltext_test.go:375	s	bb9b3580cfd9	TestWhereClause_TrailingLineCommentDoesNotEatClosingParen(t *testing.T)
 -	TestJoinConsoleStatements	sqltext_test.go:388	s	aeea66ce409e	TestJoinConsoleStatements(t *testing.T)
--	ParseSSLMode	sslmode.go:8	d	c1fb3bc5d3a5	ParseSSLMode(options map[string]any, engine string, accepted ...string) (mode string, enabled bool, err error); ParseSSL
--	SkipsVerification	sslmode.go:23	d	0d96f093b91a	SkipsVerification(mode string) bool; SkipsVerification reports the verify-none/insecure escape hatch that redis, mongo a
--	NeedsProbe	tablerefs.go:23	d	54cbcc6b6e46	NeedsProbe() bool; NeedsProbe reports whether ResolveTables must run.
+parse.config.sslmode	ParseSSLMode	sslmode.go:8	G	c1fb3bc5d3a5	Reads sslmode from options: empty or disable means no TLS, unknown values fail per engine
+match.config.sslmode-no-verify	SkipsVerification	sslmode.go:23	G	0d96f093b91a	Reports whether the TLS mode is a verify-none or insecure escape hatch
+match.sql-identifier.needs-probe	NeedsProbe	tablerefs.go:23	F	54cbcc6b6e46	Reports whether unqualified names, functions or operators require a resolve probe
 -	ParseTables	tablerefs.go:30	s	8268cc9c9aa8	ParseTables(statement string, path model.NodePath) TableParse
 -	ResolveTables	tablerefs.go:33	s	1b583eba30e7	ResolveTables(ctx context.Context, p TableParse, path model.NodePath, op *OpCtx) (refs []tableref.Ref, refusal string, e
--	TrackerFor	tracker.go:22	d	8bad13854ee2	TrackerFor(opID string) func(q Q) (release func()); TrackerFor registers q as opID's running query and returns its relea
--	PopRunning	tracker.go:47	d	4c8b841c4392	PopRunning(opID string) (q Q, ok bool); PopRunning removes and returns opID's running query in one locked step, beating
--	PopRunningWith	tracker.go:52	d	dce5f747e350	PopRunningWith(opID string, onPop func(Q)) (q Q, ok bool); PopRunningWith also runs onPop under the lock, making its pen
--	Snapshot	tracker.go:64	d	b3c7d6ab1a99	Snapshot() []string; Snapshot copies all running opIDs without removing them; Disconnect cancels each before Drain.
--	Drain	tracker.go:75	d	859060f20fd6	Drain(ctx context.Context); Drain refuses registrations, waits for releases, clears the map, and reopens; ctx bounds it.
--	UnexpectedPathKind	tree.go:15	d	f6068be154f8	UnexpectedPathKind(depth int, kind string) error; UnexpectedPathKind is the shared segment-kind mismatch error, naming t
--	LeafChildren	tree.go:24	d	927c273d8e98	LeafChildren(kind string, leafKinds map[string]bool) (TreeChildren, error); LeafChildren is the relational adapters' sha
--	Seg	tree.go:39	d	96bb051b4283	Seg(label string, kinds ...string) PathPart; Seg is the common PathPart: Kinds defaults to {label}, one position accepti
--	AnySeg	tree.go:47	d	0c1feb66ec0b	AnySeg(label string) PathPart; AnySeg is a PathPart that accepts any Kind at that position.
--	RequirePath	tree.go:53	d	eebbda65ff6d	RequirePath(path model.NodePath, op string, parts ...PathPart) ([]model.PathSegment, error); RequirePath checks path has
--	RequirePathPrefix	tree.go:62	d	dbc60efb117c	RequirePathPrefix(path model.NodePath, op string, parts ...PathPart) ([]model.PathSegment, error); RequirePathPrefix is
--	kindsMatch	tree.go:69	s	a22ae9892d6b	kindsMatch(segs []model.PathSegment, parts []PathPart) bool
+register.query.running-op	TrackerFor	tracker.go:22	G	8bad13854ee2	Returns a register func keyed by op id whose release is identity-checked; no-op while draining
+delete.query.pop-running	PopRunning	tracker.go:47	G	4c8b841c4392	Removes and returns an op's running query in one locked step
+delete.query.pop-running-hook	PopRunningWith	tracker.go:52	G	dce5f747e350	Removes an op's running query and runs a hook under the lock before release can race
+list.query.running-op-ids	Snapshot	tracker.go:64	G	b3c7d6ab1a99	Copies all running op ids without removing them
+wait.query.drain-in-flight	Drain	tracker.go:75	G	859060f20fd6	Refuses new registrations, waits for releases bounded by ctx, clears the map and reopens
+build.error.path-kind-mismatch	UnexpectedPathKind	tree.go:15	F	f6068be154f8	Returns not-found at root or a contract error naming the depth for an unexpected segment kind
+list.tree.leaf-children	LeafChildren	tree.go:24	F	927c273d8e98	Returns empty children for leaf kinds, else a not-found error for the kind
+build.path.segment-part	Seg	tree.go:39	F	96bb051b4283	Builds a path part accepting given kinds, defaulting to the label as the only kind
+build.path.any-kind-part	AnySeg	tree.go:47	F	0c1feb66ec0b	Builds a path part that accepts any segment kind
+validate.path.exact-kinds	RequirePath	tree.go:53	F	eebbda65ff6d	Checks a path has exactly the given parts with accepted kinds and returns its segments
+validate.path.prefix-kinds	RequirePathPrefix	tree.go:62	F	dbc60efb117c	Checks a path's leading segments match the given parts, allowing deeper paths
+match.path.segment-kinds	kindsMatch	tree.go:69	F	a22ae9892d6b	Reports whether each segment's kind is among its part's accepted kinds, empty meaning any
 -	pathErr	tree.go:81	s	4928222355bb	pathErr(path model.NodePath, op string, parts []PathPart) error

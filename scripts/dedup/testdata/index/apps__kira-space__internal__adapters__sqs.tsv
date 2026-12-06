@@ -14,65 +14,65 @@
 -	init	adapter.go:13	s	d34b806a4134	init()
 -	Kind	adapter.go:37	s	3ec38928aa83	Kind() string
 -	Caps	adapter.go:38	s	4efff7c23981	Caps() adapters.Caps
--	Connect	adapter.go:42	d	ec5e897e968c	Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *adapters.OpCtx) (adapters.ConnectInfo, error); Conn
--	Disconnect	adapter.go:60	d	de1deb048b5d	Disconnect(ctx context.Context) error; Disconnect clears both adapter-local caches under the lock.
+connect.connection.sqs	Connect	adapter.go:42	F	ec5e897e968c	Builds the SQS client, probes by listing queues and stores client, URL cache and receipt handles
+close.connection.sqs-clear-caches	Disconnect	adapter.go:60	F	de1deb048b5d	Drops client, queue URL cache and receipt handles under the state lock
 -	requireClient	adapter.go:74	s	f6deec653a11	requireClient() (*awssqs.Client, error)
 -	cacheQueueURL	adapter.go:79	d	801dd8b363a7	cacheQueueURL(name, url string); cacheQueueURL is a no-op after Disconnect nilled queueURLs: a nil-map write would panic
 -	cachedQueueURL	adapter.go:87	s	d2ec0ede6632	cachedQueueURL(name string) (string, bool)
--	resolveQueueURLCached	adapter.go:95	s	5d866a3e42e7	resolveQueueURLCached(ctx context.Context, client *awssqs.Client, name string) (string, error)
--	Children	adapter.go:108	d	f75e3a08c966	Children(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (adapters.TreeChildren, error); Children returns
+resolve.url.queue-cached	resolveQueueURLCached	adapter.go:95	F	5d866a3e42e7	Returns a cached queue URL or resolves it via the API and caches the result
+list.queue.sqs-root	Children	adapter.go:108	F	f75e3a08c966	Lists queues at root and caches their URLs; any deeper path has no children
 -	Describe	adapter.go:127	d	68e050a1d753	Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error); Describe is unreachabl
 -	SchemaColumns	adapter.go:133	d	60774f185153	SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error); SchemaColu
 -	resolveQueueTarget	adapter.go:138	d	5eb09a00c32d	resolveQueueTarget(path model.NodePath) (string, error); resolveQueueTarget is the shared single-queue path check; its m
--	Definition	adapter.go:147	d	c918b684d788	Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error); Definition ret
--	Read	adapter.go:164	d	c1fc52b91cf6	Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error); Read returns one page of row
--	Count	adapter.go:188	d	b507a28fe7ca	Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error); Count returns a
+read.queue.sqs-definition	Definition	adapter.go:147	F	c918b684d788	Resolves the queue URL and returns its attribute-based definition
+read.message.sqs-poll	Read	adapter.go:164	F	c1fc52b91cf6	Rejects conditions, parses browse seconds from the filter and polls the queue into a stream page
+measure.queue.sqs-approx	Count	adapter.go:188	F	b507a28fe7ca	Rejects conditions, resolves the queue and returns its approximate message count
 -	Preview	adapter.go:208	d	eb469157600c	Preview(plan model.MutationPlan) ([]string, error); Preview renders the mutation without executing.
--	Mutate	adapter.go:217	d	be190a5f7105	Mutate(ctx context.Context, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error); Mutate commits t
+write.message.sqs-plan	Mutate	adapter.go:217	F	be190a5f7105	Resolves the queue URL and applies a mutation plan with receipt handles and read-only flag
 -	Execute	adapter.go:234	d	a533758bde40	Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error); Execute is never reache
 -	DownloadObject	adapter.go:239	d	3da5a2390be9	DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *adapters.OpCtx) (model.ObjectTransferResult, er
 -	KeyTypes	adapter.go:245	d	34bcb4bed371	KeyTypes(ctx context.Context, paths []model.NodePath, op *adapters.OpCtx) ([]string, error); KeyTypes is unreachable: ca
--	Cancel	adapter.go:250	d	97aeb4944fba	Cancel(ctx context.Context, opID string) (bool, error); Cancel is a permanent no-op: SQS has no server-side kill, so the
+close.query.noop-cancel	Cancel	adapter.go:250	F	97aeb4944fba	Always reports nothing cancelled: SQS has no server-side kill, the op context is the mechanism
 -	TestSqs_AuthMatrix	authmatrix_test.go:23	s	0fdfe04416f8	TestSqs_AuthMatrix(t *testing.T)
--	listQueues	catalog.go:24	d	659b305e3e9c	listQueues(ctx context.Context, client *sqs.Client) (queueListing, error); listQueues returns the name-to-URL map it bui
--	resolveQueueURL	catalog.go:54	d	ec7dffe51447	resolveQueueURL(ctx context.Context, client *sqs.Client, name string) (string, error); resolveQueueURL resolves a queue'
--	connect	client.go:14	d	688088c270ad	connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(level, message string)) (*sqs.Client, error);
--	formatAttributeValue	definition.go:22	s	d2732ed002c4	formatAttributeValue(name, value string) string
--	buildQueueDefinition	definition.go:35	d	f594184dcef3	buildQueueDefinition(ctx context.Context, client *sqs.Client, queueURL, name string) (model.ObjectDefinition, error); bu
--	mapError	errors.go:9	d	816184ac92e4	mapError(err error) *adapters.Error; mapError wraps awscfg.MapError so a future divergence has a place to live.
--	isFIFOQueueName	mutate.go:28	d	6e43631dfd16	isFIFOQueueName(name string) bool; isFIFOQueueName reports whether name ends in the case-sensitive ".fifo" suffix.
--	queueContentBasedDedupEnabled	mutate.go:34	d	8615e01a8454	queueContentBasedDedupEnabled(ctx context.Context, client *sqs.Client, queueURL string) (bool, error); queueContentBased
--	resolveFIFOInsertFields	mutate.go:47	d	6a739ae7034a	resolveFIFOInsertFields(ctx context.Context, client *sqs.Client, queueURL, queueName string, values model.RowValues) (gr
--	toMessageAttributes	mutate.go:71	s	db6ed0dc9236	toMessageAttributes(headers map[string]string) map[string]types.MessageAttributeValue
+list.queue.sqs-paged	listQueues	catalog.go:24	F	659b305e3e9c	Pages ListQueues into queue tree nodes plus a name-to-URL map for caching
+resolve.url.sqs-queue	resolveQueueURL	catalog.go:54	G	ec7dffe51447	Resolves a queue name to its URL with one GetQueueUrl call, mapping a nil URL to not found
+build.connection.sqs-client	connect	client.go:14	F	688088c270ad	Resolves shared AWS config for the connection and creates an SQS client with optional base endpoint
+format.json.sqs-attribute-indent	formatAttributeValue	definition.go:22	G	d2732ed002c4	Pretty-indents JSON-valued queue attributes, returning the raw value on parse failure
+build.queue.sqs-definition	buildQueueDefinition	definition.go:35	F	f594184dcef3	Fetches all queue attributes in one call and renders them as an object definition
+map-error.error.sqs	mapError	errors.go:9	G	816184ac92e4	Delegates to the shared AWS error mapper to produce an adapter error
+match.queue.fifo-name	isFIFOQueueName	mutate.go:28	G	6e43631dfd16	Reports whether a queue name ends with the case-sensitive .fifo suffix
+read.queue.content-dedup-flag	queueContentBasedDedupEnabled	mutate.go:34	G	8615e01a8454	Reads the ContentBasedDeduplication attribute and reports whether it is on
+validate.message.fifo-insert-fields	resolveFIFOInsertFields	mutate.go:47	F	6a739ae7034a	Requires group id on FIFO inserts and a dedup id unless content-based dedup is on
+convert.map.sqs-message-attributes	toMessageAttributes	mutate.go:71	G	db6ed0dc9236	Turns a string header map into String-typed SQS message attribute values
 -	renderOpText	mutate.go:82	s	408b51a6a059	renderOpText(op model.MutationRowOp, queueName string) (string, error)
--	preview	mutate.go:94	d	55668e4aedc8	preview(plan model.MutationPlan, queueName string) ([]string, error); preview is synchronous: no network, no queue-URL r
--	mutateQueue	mutate.go:99	d	e3ac90fcd381	mutateQueue(ctx context.Context, client *sqs.Client, queueURL, queueName string, readOnly bool, plan model.MutationPlan,
+format.message.sqs-mutation-preview	preview	mutate.go:94	F	55668e4aedc8	Renders produce-style preview lines for the plan without network or URL resolution
+write.message.sqs-plan-apply	mutateQueue	mutate.go:99	F	e3ac90fcd381	Sends inserted messages and deletes polled ones via cached receipt handles after a writable check
 -	strPtr	mutate_internal_test.go:11	s	2f3d1f18000c	strPtr(s string) *string
 -	TestResolveFIFOInsertFields_NonFIFOQueueIsUntouched	mutate_internal_test.go:13	s	fbd098d9c9bb	TestResolveFIFOInsertFields_NonFIFOQueueIsUntouched(t *testing.T)
 -	TestResolveFIFOInsertFields_FIFOMissingGroupIDIsQueryError	mutate_internal_test.go:23	s	e6d056f11da0	TestResolveFIFOInsertFields_FIFOMissingGroupIDIsQueryError(t *testing.T)
 -	TestResolveFIFOInsertFields_FIFOWithGroupAndDedupIDs	mutate_internal_test.go:35	d	ac194825f440	TestResolveFIFOInsertFields_FIFOWithGroupAndDedupIDs(t *testing.T); Happy path: both sentinels present, no GetQueueAttri
 -	TestIsFIFOQueueName	mutate_internal_test.go:53	d	d26d4c1976db	TestIsFIFOQueueName(t *testing.T); Pins the case-sensitive AWS FIFO naming convention the adapter keys its behavior off.
--	encodeHeaders	read.go:41	d	c8728703bce5	encodeHeaders(attrs map[string]types.MessageAttributeValue) (string, error); encodeHeaders marshals a plain map, so keys
--	newReceiptHandles	read.go:87	s	4dd08529ba6f	newReceiptHandles() *receiptHandles
--	set	read.go:93	d	2d6abfc1daf6	set(messageID, handle string, visibilityTimeout time.Duration); set records handle as messageID's current handle with re
--	forDelete	read.go:109	d	f6ab50fa02e9	forDelete(messageID string) (string, error); forDelete refuses a stale handle with a clear message, as AWS would report
--	delete	read.go:122	s	e3e0cc34a92a	delete(messageID string)
+encode.json.sqs-message-attributes	encodeHeaders	read.go:41	G	c8728703bce5	Marshals message attributes to sorted JSON, base64-encoding binary values
+build.cache.receipt-handles	newReceiptHandles	read.go:87	G	4dd08529ba6f	Creates an empty receipt handle cache
+cache.message.receipt-handle	set	read.go:93	G	2d6abfc1daf6	Stores a message handle with receive time and timeout, evicting oldest entries past the cap
+validate.cache.stale-receipt-handle	forDelete	read.go:109	G	f6ab50fa02e9	Returns a cached handle for delete, refusing a missing one or one past its visibility timeout
+delete.cache.receipt-handle	delete	read.go:122	G	e3e0cc34a92a	Removes a message's handle and its position in the insertion order
 -	clear	read.go:134	s	128389644866	clear()
--	pushMessage	read.go:141	s	3be6e502bfad	pushMessage(builder *page.StreamPageBuilder, m types.Message, handles *receiptHandles, visibilityTimeout time.Duration)
+build.page.sqs-stream-row	pushMessage	read.go:141	F	3be6e502bfad	Pushes one message as a stream page row with timestamp, headers, attrs, and records its handle
 -	position	read.go:182	d	467b05872c03	position(pageSize int) page.PagePosition; position: SQS has no addressable position, so every poll is an independent, no
--	fetchQueueAttributes	read.go:193	s	12ea6f16c390	fetchQueueAttributes(ctx context.Context, client *sqs.Client, queueURL string) queueAttributes
--	parseStreamFilter	read.go:234	d	598e155405e6	parseStreamFilter(raw *string) (int, error); parseStreamFilter returns the hide seconds a read-only poll asks for.
--	pollQueue	read.go:258	d	74f9a9774235	pollQueue(ctx context.Context, client *sqs.Client, queueURL string, req adapters.ReadRequest, op *adapters.OpCtx, handle
--	receiveInput	read.go:311	d	3485e6ddc437	receiveInput(queueURL string, batchLimit int, readOnly bool, browseSeconds int) *sqs.ReceiveMessageInput; receiveInput b
--	pushBatch	read.go:327	d	7e0959dc741f	pushBatch(builder *page.StreamPageBuilder, messages []types.Message, handles *receiptHandles, visibilityTimeout time.Dur
--	countQueue	read.go:349	d	17da276fef8b	countQueue(ctx context.Context, client *sqs.Client, queueURL string) (adapters.CountResult, error); countQueue is approx
+read.queue.visibility-redrive	fetchQueueAttributes	read.go:193	G	12ea6f16c390	Reads visibility timeout and max receive count from queue attributes, defaulting on failure
+parse.json.sqs-stream-filter	parseStreamFilter	read.go:234	F	598e155405e6	Strictly decodes the stream filter JSON into browse hide seconds, defaulting when absent
+poll.queue.sqs-receive	pollQueue	read.go:258	F	74f9a9774235	Receives message batches into a stream page until the limit, an empty batch or a repeat in read-only mode
+build.message.sqs-receive-input	receiveInput	read.go:311	G	3485e6ddc437	Builds a ReceiveMessage request with long wait, all attributes and short visibility for read-only polls
+build.page.sqs-batch-dedup	pushBatch	read.go:327	F	7e0959dc741f	Pushes a batch into the page, skipping seen ids on read-only polls and reporting count and repeats
+measure.queue.sqs-approx-messages	countQueue	read.go:349	F	17da276fef8b	Reads ApproximateNumberOfMessages and returns it as an inexact count
 -	TestReceiptHandles_ForDelete_ExpiredHandleRefused	read_internal_test.go:10	s	dfd7b21bd7aa	TestReceiptHandles_ForDelete_ExpiredHandleRefused(t *testing.T)
 -	TestReceiptHandles_ForDelete_StillValid	read_internal_test.go:32	d	d40ac93a1f15	TestReceiptHandles_ForDelete_StillValid(t *testing.T); Control case: a handle well inside its visibility timeout is retu
 -	TestReceiptHandles_ForDelete_UnknownMessageIsQueryError	read_internal_test.go:46	d	3e7eaa719328	TestReceiptHandles_ForDelete_UnknownMessageIsQueryError(t *testing.T); A message never received is still a query error,
 -	TestReceiptHandles_ForDelete_ExactlyAtBoundary	read_internal_test.go:58	s	b67381dcba5a	TestReceiptHandles_ForDelete_ExactlyAtBoundary(t *testing.T)
 -	TestMain	sqs_test.go:21	s	1b9ca6d72581	TestMain(m *testing.M)
--	newAdapter	sqs_test.go:29	s	57220a46ca8c	newAdapter(t *testing.T) adapters.Adapter
--	connectedAdapter	sqs_test.go:38	s	3d4be24b6820	connectedAdapter(t *testing.T, fixture *testsupport.SqsFixture) adapters.Adapter
+build.fixture.sqs-adapter	newAdapter	sqs_test.go:29	F	57220a46ca8c	Creates an sqs adapter from test deps, failing the test on error
+build.fixture.sqs-connected-adapter	connectedAdapter	sqs_test.go:38	F	3d4be24b6820	Creates and connects an sqs adapter to the fixture, disconnecting on test cleanup
 -	queuePath	sqs_test.go:51	s	13eae2d982b7	queuePath(fixture *testsupport.SqsFixture, name string) model.NodePath
 -	TestSqs_ConnectDisconnect	sqs_test.go:59	d	80d363aa67f9	TestSqs_ConnectDisconnect(t *testing.T); 1.
 -	TestSqs_Connect_UnparseableURI	sqs_test.go:77	d	7d18fd583255	TestSqs_Connect_UnparseableURI(t *testing.T); 2: an unparseable URI fails at connect time as E_CONNECT, a configuration

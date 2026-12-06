@@ -35,3 +35,7 @@
 {"key":"apps/kira-space/internal/adapters/mysqlfamily/adapter.go#Execute~1","label":"read.result-set.console-batch","proposed":"+execute.query"}
 {"key":"apps/kira-space/internal/adapters/postgres/adapter.go#Execute~1","label":"read.result-set.console-batch","proposed":"+execute.query"}
 {"key":"apps/kira-space/internal/adapters/redis/adapter.go#Execute~1","label":"read.result-set.console-batch","proposed":"+execute.query"}
+{"key":"apps/kira-space/internal/adapters/s3/adapter.go#Cancel~1","label":"close.query.noop-cancel","proposed":"+cancel.query.noop"}
+{"key":"apps/kira-space/internal/adapters/sqlite/adapter.go#Cancel~1","label":"close.query.sqlite-interrupt","proposed":"+cancel.query.sqlite-interrupt"}
+{"key":"apps/kira-space/internal/adapters/sqs/adapter.go#Cancel~1","label":"close.query.noop-cancel","proposed":"+cancel.query.noop"}
+{"key":"apps/kira-space/internal/adapters/testsupport/kafka_sasl.go#pickFreeHostPort~1","label":"resolve.url.free-loopback-port","proposed":"resolve.+port.free-loopback"}

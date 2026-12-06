@@ -32,29 +32,29 @@
 #f sqs.go a6ef096b3872
 #f timeout.go 9ba067fac845
 #f typeround.go 567002c1e70f
--	StartClickHouse	clickhouse.go:42	d	bf240084f8bd	StartClickHouse(t *testing.T) *ClickHouseFixture; StartClickHouse starts or reuses the fixture; never terminated by t.Cl
+spawn.container.clickhouse-fixture	StartClickHouse	clickhouse.go:42	F	bf240084f8bd	Starts or reuses the memoized ClickHouse container fixture
 -	StopClickHouse	clickhouse.go:47	d	930d1ee282df	StopClickHouse(); StopClickHouse terminates the memoized container; call once from TestMain after m.Run().
 -	startClickHouse	clickhouse.go:51	s	4064e10d84ce	startClickHouse() (*ClickHouseFixture, error)
--	grantClickHouseUsers	clickhouse.go:108	d	c6a9118b9646	grantClickHouseUsers(ctx context.Context, baseURL string) error; grantClickHouseUsers is idempotent: two unprivileged us
--	ClickHouseRun	clickhouse.go:124	d	65e110f3804b	ClickHouseRun(t *testing.T, f *ClickHouseFixture); ClickHouseRun resets the container to its seed so `-count` reruns sta
+write.sql-statement.clickhouse-grants	grantClickHouseUsers	clickhouse.go:108	F	c6a9118b9646	Idempotently creates two unprivileged ClickHouse users with their grants
+build.fixture.clickhouse-reset	ClickHouseRun	clickhouse.go:124	F	65e110f3804b	Drops and recreates the test database, replays the seed file and regrants users
 -	clickhouseSeedPath	clickhouse.go:143	s	a411453501e1	clickhouseSeedPath() string
--	AdminStatements	clickhouse.go:148	d	937957a08d81	AdminStatements(t *testing.T, f *ClickHouseFixture, sql string); AdminStatements runs sql as kira_admin through the fixt
--	splitClickHouseStatements	clickhouse.go:157	d	fab8f6977b7c	splitClickHouseStatements(sql string) []string; splitClickHouseStatements splits seed files for separate POSTs: the HTTP
--	runClickHouseStatements	clickhouse.go:220	s	4c2a31373053	runClickHouseStatements(ctx context.Context, baseURL, user, password, database, sql string) error
+write.sql-statement.clickhouse-admin	AdminStatements	clickhouse.go:148	F	937957a08d81	Runs SQL as the admin user over the fixture HTTP path, failing the test on error
+parse.sql-statement.clickhouse-split	splitClickHouseStatements	clickhouse.go:157	G	fab8f6977b7c	Splits a SQL script at semicolons outside comments and quoted literals
+write.sql-statement.clickhouse-http	runClickHouseStatements	clickhouse.go:220	G	4c2a31373053	POSTs each split statement to the ClickHouse HTTP interface with basic auth, failing on non-200
 -	cond	conditions.go:33	s	716c763282c3	cond(column, op string, values ...any) model.Condition
--	ReadConditions	conditions.go:39	d	051c6aa219dd	ReadConditions(c ConditionsCase) Scenario; ReadConditions asserts structured conditions bind values as data on a real en
--	countRows	conditions.go:94	s	15696d434102	countRows(t *testing.T, a adapters.Adapter, req adapters.CountRequest, want int64, name string)
--	readIDs	conditions.go:105	s	1af53994ddbc	readIDs(t *testing.T, a adapters.Adapter, req adapters.ReadRequest, name string) []string
--	ConsoleResultCap	consolecap.go:15	d	11b860e22102	ConsoleResultCap(path model.NodePath, rowsSQL func(n int) string) Scenario; ConsoleResultCap asserts a result one row ov
--	ExplainPlan	explain.go:24	d	60ab159d9b99	ExplainPlan(c ExplainPlanCase) Scenario; ExplainPlan asserts StatementsFor's EXPLAIN runs read-only and parses into an e
--	rerun	fixture.go:22	d	ef9f7423f71d	rerun(t *testing.T) bool; rerun reports whether t is a top-level test already run under another *testing.T, i.e.
--	get	fixture.go:37	d	51d5b7f74bd7	get(start func() (*T, error)) (*T, error); get returns the memoized value, calling start() once; a failure is remembered
--	start	fixture.go:57	d	e58405d29e1d	start(t *testing.T, label string, startFn func() (*T, error)) *T; start is every Start<X>'s body: skip without Docker, m
--	stop	fixture.go:75	d	e94e10940b8c	stop(terminate func(*T)); stop terminates the memoized value, if any, and clears the fixture so a later get() restarts.
--	ImageFor	images.go:10	d	d2f010ed4d1b	ImageFor(kind, pinned string) string; ImageFor returns the container image for kind.
--	ServerMajor	images.go:20	d	d99e90669a2c	ServerMajor(kind, pinned string) string; ServerMajor returns kind's resolved image tag major ("17" for postgres:17-alpin
+assert.query.read-conditions	ReadConditions	conditions.go:39	F	051c6aa219dd	Scenario: structured conditions bind as data on a real engine, injection-shaped values included
+assert.row.count-exact	countRows	conditions.go:94	F	15696d434102	Runs Count and fails unless it is exact and equals the wanted value
+read.row.ids-tabular	readIDs	conditions.go:105	F	1af53994ddbc	Reads a tabular page and returns the first column text of every row
+assert.result-set.console-row-cap	ConsoleResultCap	consolecap.go:15	F	11b860e22102	Scenario: a console result one row over the cap reports truncated with exactly cap rows
+assert.query.explain-plan	ExplainPlan	explain.go:24	F	60ab159d9b99	Scenario: composed EXPLAIN runs on the read lane and parses into scan versus point estimates
+match.fixture.rerun-test	rerun	fixture.go:22	G	ef9f7423f71d	Reports whether a top-level test name was already run under another testing.T
+cache.fixture.memoized-start	get	fixture.go:37	G	51d5b7f74bd7	Returns the memoized value, calling start once and remembering a failure without retry
+spawn.fixture.memoized-docker	start	fixture.go:57	G	e58405d29e1d	Skips without Docker, memoizes the started value, resets on rerun and fails the test on error
+close.fixture.memoized	stop	fixture.go:75	G	e94e10940b8c	Terminates the memoized value if any and clears state so a later get restarts
+resolve.image.env-override	ImageFor	images.go:10	G	d2f010ed4d1b	Returns a per-kind image from an environment override, else the pinned image
+parse.version.image-tag-major	ServerMajor	images.go:20	G	d99e90669a2c	Extracts the leading major number from a resolved image tag, ignoring digests
 -	lastSegment	images.go:40	d	b0217b8d7d3e	lastSegment(image string) string; lastSegment isolates "name:tag" from registry and path segments, so a registry host:po
--	VersionPattern	images.go:49	d	a2e905cb0aa7	VersionPattern(prefix, major string) *regexp.Regexp; VersionPattern builds the ServerVersion regexp: "^PostgreSQL 17\."
+build.regex.server-version	VersionPattern	images.go:49	G	a2e905cb0aa7	Builds an anchored version regexp from a prefix and exact major, or any digits
 -	PostgresServerMajor	images.go:58	d	156aca88c16f	PostgresServerMajor() string; PostgresServerMajor and siblings bind ServerMajor to each kind's pinned image.
 -	MysqlServerMajor	images.go:59	s	8d8570781490	MysqlServerMajor() string
 -	MariaServerMajor	images.go:60	s	d53b42c34e8b	MariaServerMajor() string
@@ -62,173 +62,173 @@
 -	MongoServerMajor	images.go:62	s	1091751cf501	MongoServerMajor() string
 -	RedisServerMajor	images.go:63	s	a591ea72bbc3	RedisServerMajor() string
 -	Images	images.go:78	d	0f9b7421c151	Images() []string; Images lists every fixture image via ImageFor, the source for scripts/pull-test-images.sh.
--	ImageOf	images.go:87	d	a4c11c68e51b	ImageOf(kind string) (string, bool); ImageOf returns kind's image via ImageFor; false for an unknown kind.
+search.image.pinned-kind	ImageOf	images.go:87	G	a4c11c68e51b	Looks up a kind in the pinned image table and returns its resolved image
 -	TestServerMajor	images_test.go:8	s	99f0fd7b9300	TestServerMajor(t *testing.T)
 -	TestServerMajorFollowsOverride	images_test.go:30	s	b56d050f31f3	TestServerMajorFollowsOverride(t *testing.T)
 -	TestImageForDefaultsWhenUnset	images_test.go:37	s	1aefa390f3e5	TestImageForDefaultsWhenUnset(t *testing.T)
 -	TestImageForOverride	images_test.go:44	s	b622f753bf0f	TestImageForOverride(t *testing.T)
 -	ConnectionID	kafka.go:47	d	2a1956fa9317	ConnectionID() string; ConnectionID satisfies hasConnectionID.
--	StartKafka	kafka.go:52	d	4ca8be247cc1	StartKafka(t *testing.T) *KafkaFixture; StartKafka starts or reuses the Kafka fixture; it skips the test when Docker is
+spawn.container.kafka-fixture	StartKafka	kafka.go:52	F	4ca8be247cc1	Starts or reuses the memoized Kafka container fixture
 -	StopKafka	kafka.go:58	d	c72986abaebe	StopKafka(); StopKafka terminates the memoized container and side client; call once from TestMain after m.Run(), not t.C
--	waitKafkaBrokerReady	kafka.go:71	d	900fa3842ad6	waitKafkaBrokerReady(ctx context.Context, client *kgo.Client) error; waitKafkaBrokerReady polls a real request; log read
+wait.connection.kafka-broker-ready	waitKafkaBrokerReady	kafka.go:71	G	900fa3842ad6	Pings the broker on an interval until it answers or a deadline passes, returning the last error
 -	startKafka	kafka.go:88	s	f8335866bbb6	startKafka() (*KafkaFixture, error)
 -	resetKafka	kafka.go:143	d	471153af50b5	resetKafka(f *KafkaFixture) error; resetKafka deletes all topics and groups, then reseeds on a fresh client (5 s metadat
--	deleteKafkaGroups	kafka.go:160	s	f2ae1ac17044	deleteKafkaGroups(ctx context.Context, admin *kadm.Client) error
--	userKafkaTopics	kafka.go:181	s	daa094cf55f5	userKafkaTopics(ctx context.Context, admin *kadm.Client) ([]string, error)
--	deleteKafkaTopics	kafka.go:196	d	ad9f66ca469a	deleteKafkaTopics(ctx context.Context, admin *kadm.Client) error; deleteKafkaTopics returns once none are listed: early
--	createSeedTopic	kafka.go:229	d	f56906842707	createSeedTopic(ctx context.Context, admin *kadm.Client, partitions int32, name string) error; createSeedTopic reports t
--	seedKafka	kafka.go:243	d	e7719f0c2993	seedKafka(ctx context.Context, admin *kadm.Client, client *kgo.Client) error; seedKafka seeds from the host with kadm an
+delete.subscription.kafka-groups	deleteKafkaGroups	kafka.go:160	G	f2ae1ac17044	Lists and deletes every consumer group, surfacing per-group errors
+list.channel.kafka-user-topics	userKafkaTopics	kafka.go:181	G	daa094cf55f5	Lists topic names, dropping internal ones prefixed with double underscore
+delete.channel.kafka-topics	deleteKafkaTopics	kafka.go:196	G	ad9f66ca469a	Deletes all user topics and polls until none remain listed
+build.channel.kafka-topic	createSeedTopic	kafka.go:229	G	f56906842707	Creates a topic with given partitions and surfaces the broker's per-topic error
+build.fixture.kafka-seed	seedKafka	kafka.go:243	F	e7719f0c2993	Creates the seed topics and produces the seed records from the host
 -	CreateTopic	kafka.go:281	d	2a71872cd606	CreateTopic(t *testing.T, f *KafkaFixture, name string); CreateTopic makes a dedicated topic for one producing test, kee
--	StartKafkaSasl	kafka_sasl.go:50	d	4080b4528b25	StartKafkaSasl(t *testing.T) *KafkaSaslFixture; StartKafkaSasl skips the test when Docker is unreachable.
+spawn.container.kafka-sasl-fixture	StartKafkaSasl	kafka_sasl.go:50	F	4080b4528b25	Starts or reuses the memoized SASL Kafka container fixture
 -	StopKafkaSasl	kafka_sasl.go:55	d	194fdf3f7354	StopKafkaSasl(); StopKafkaSasl terminates the memoized container; call once from TestMain after m.Run().
--	pickFreeHostPort	kafka_sasl.go:60	d	b70ca5e85885	pickFreeHostPort() (int, error); pickFreeHostPort finds an unused loopback port; the small close-to-bind race is accepte
+resolve.url.free-loopback-port	pickFreeHostPort	kafka_sasl.go:60	G	b70ca5e85885	Binds loopback port 0, reads the assigned port and closes the listener
 -	startKafkaSasl	kafka_sasl.go:69	s	6efe77b1061a	startKafkaSasl() (*KafkaSaslFixture, error)
--	CreateTopicSasl	kafka_sasl.go:175	d	ce58e3cb7336	CreateTopicSasl(t *testing.T, f *KafkaSaslFixture, name string); CreateTopicSasl dials a short-lived authenticated kadm
+build.channel.kafka-sasl-topic	CreateTopicSasl	kafka_sasl.go:175	F	ce58e3cb7336	Dials a short-lived SASL admin client and creates a topic, failing the test on error
 -	TestMain	kafka_test.go:11	s	b6d92ad6d0f4	TestMain(m *testing.M)
 -	TestKafkaFixtureSeed	kafka_test.go:17	s	dae1b8842a6a	TestKafkaFixtureSeed(t *testing.T)
--	ConnectionLifecycleScenarios	lifecycle.go:15	d	cbaa01582afc	ConnectionLifecycleScenarios(t *testing.T, cfg model.ResolvedConnectionConfig, newAdapter func(t *testing.T) adapters.Ad
--	ConnectCancelScenario	lifecycle.go:107	d	9e53223b7512	ConnectCancelScenario(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig, proxy *PausableProxy); Conne
--	startLocalStack	localstack.go:29	d	e061e8429c4c	startLocalStack(ctx context.Context, services string) (testcontainers.Container, string, error); startLocalStack is a ba
--	NewOperationCountingProxy	localstack.go:67	d	502f2e684bb9	NewOperationCountingProxy(backendEndpoint, target string) (*OperationCountingProxy, error); NewOperationCountingProxy fr
--	Count	localstack.go:89	d	705651eb1fd5	Count() int; Count returns the number of matching requests seen so far.
--	Reset	localstack.go:96	d	52a11afc1e84	Reset(); Reset zeroes the counter.
+assert.connection.lifecycle-scenarios	ConnectionLifecycleScenarios	lifecycle.go:15	F	cbaa01582afc	Runs pinned-connection subtests through a pausable proxy: cancel then reuse, cancel behind long op, teardown
+assert.connection.connect-cancel	ConnectCancelScenario	lifecycle.go:107	F	9e53223b7512	Pauses the proxy and checks a cancelled ctx ends Connect promptly with a cancellation error
+spawn.container.localstack	startLocalStack	localstack.go:29	G	e061e8429c4c	Starts a bare LocalStack container for given services and returns its endpoint
+mock.http-response.op-counting-proxy	NewOperationCountingProxy	localstack.go:67	G	502f2e684bb9	Starts a reverse proxy to a backend that counts requests whose X-Amz-Target matches
+measure.http-request.proxy-count	Count	localstack.go:89	G	705651eb1fd5	Returns the matched request count under the mutex
+patch.metric.counter-reset	Reset	localstack.go:96	G	52a11afc1e84	Zeroes the request counter under the mutex
 -	Close	localstack.go:103	d	de40ff1826f7	Close(); Close shuts the proxy down; call it from the owning fixture's stop function.
 -	TestLocalStackProxyCounts	localstack_test.go:15	d	63c9acf722d8	TestLocalStackProxyCounts(t *testing.T); Starts a container, proxies one GetQueueUrl through the counting proxy, and che
--	StartMariadb	mariadb.go:30	d	112b99be36e6	StartMariadb(t *testing.T) *MariaFixture; StartMariadb starts or reuses the fixture; never terminated by t.Cleanup (see
+spawn.container.mariadb-fixture	StartMariadb	mariadb.go:30	F	112b99be36e6	Starts or reuses the memoized MariaDB container fixture
 -	StopMariadb	mariadb.go:35	d	dcc9d510fe82	StopMariadb(); StopMariadb terminates the memoized container; call once from TestMain after m.Run().
 -	startMariadb	mariadb.go:39	s	896a35a96880	startMariadb() (*MariaFixture, error)
--	rootMariaDSN	mariadb.go:67	s	377e8e648af6	rootMariaDSN(host string, port int, database string) string
+build.url.mariadb-root-dsn	rootMariaDSN	mariadb.go:67	G	377e8e648af6	Builds a root TCP DSN with multi-statements for a MariaDB host, port and database
 -	RootMariaDSN	mariadb.go:80	d	80f54fca1a40	RootMariaDSN(host string, port int, database string) string; RootMariaDSN exports rootMariaDSN for tests needing DDL rig
--	seedMariadbExtras	mariadb.go:86	d	8dc7ee6b0e08	seedMariadbExtras(ctx context.Context, host string, port int) error; seedMariadbExtras is the root block: second databas
--	RequireMatrix	matrix.go:22	d	5ef8c1d88d6b	RequireMatrix(t *testing.T); RequireMatrix skips unless the complete suite was asked for; call it before any StartX fixt
--	runMatrixCase	matrix.go:89	d	7d9e8193c6a2	runMatrixCase(t *testing.T, kind string, fixture any, deps adapters.Deps, base model.ResolvedConnectionConfig, c Case);
--	RunMatrix	matrix.go:146	d	8284e3372eb2	RunMatrix(t *testing.T, kind string, fixture any, base model.ResolvedConnectionConfig, cases []Case); RunMatrix runs eve
--	secretsFromURI	matrix.go:162	d	05bebc1ba574	secretsFromURI(uri *string) []string; secretsFromURI extracts a uri-mode case's userinfo password and secret query value
--	RunScenarios	matrix.go:203	d	1aa124f2f295	RunScenarios(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig, scenarios ...Scenario); RunScenarios
+build.fixture.mariadb-extras	seedMariadbExtras	mariadb.go:86	F	8dc7ee6b0e08	As root, creates the second database, grants, bulk-inserts big_rows and analyzes tables
+guard.test-harness.matrix-env	RequireMatrix	matrix.go:22	F	5ef8c1d88d6b	Skips the test unless the complete-suite environment flag is set
+assert.connection.matrix-case	runMatrixCase	matrix.go:89	F	7d9e8193c6a2	Runs one matrix case: principal setup, connect, outcome check incl. secret leaks, scenarios, disconnect
+build.test-harness.matrix-subtests	RunMatrix	matrix.go:146	F	8284e3372eb2	Gates on the matrix flag and runs every case as a subtest with a silent logger
+parse.secret.uri-userinfo-query	secretsFromURI	matrix.go:162	G	05bebc1ba574	Extracts the userinfo password and secret query values from a connection URI
+build.test-harness.scenario-subtests	RunScenarios	matrix.go:203	F	1aa124f2f295	Runs scenarios as subtests, skipping those whose Requires rejects the adapter caps
 -	ConnectionID	mongo.go:46	d	ff0e87257649	ConnectionID() string; ConnectionID satisfies hasConnectionID (FixtureNodePath's own constraint).
--	StartMongo	mongo.go:51	d	8c155e0c1168	StartMongo(t *testing.T) *MongoFixture; StartMongo starts or reuses the Mongo fixture; it skips the test when Docker is
+spawn.container.mongo-fixture	StartMongo	mongo.go:51	F	8c155e0c1168	Starts or reuses the memoized Mongo container fixture
 -	StopMongo	mongo.go:56	d	70ef0d67db21	StopMongo(); StopMongo terminates the memoized container; call once from TestMain after m.Run().
 -	startMongo	mongo.go:60	s	19af924116e5	startMongo() (*MongoFixture, error)
--	seedMongoDatabases	mongo.go:126	s	d7b9ac5a2054	seedMongoDatabases(ctx context.Context, root *mongodriver.Client) error
+build.fixture.mongo-databases	seedMongoDatabases	mongo.go:126	F	d7b9ac5a2054	Seeds the main Mongo database and inserts events into the analytics database
 -	resetMongo	mongo.go:138	d	95326399fbf0	resetMongo(f *MongoFixture) error; resetMongo drops every collection (not the databases: the kira user's grants stay) an
 -	intp	mongo.go:160	s	a97f83f81c0f	intp(n int) *int
 -	hexID	mongo.go:162	s	4e8c2e66b97b	hexID(i int) string
 -	bigHexID	mongo.go:166	s	b0559ccb9c0d	bigHexID(i int) string
--	seedMongo	mongo.go:170	s	a3eeeece9910	seedMongo(ctx context.Context, db *mongodriver.Database) error
--	StartMysql	mysql.go:30	d	57ba8a6dba48	StartMysql(t *testing.T) *MysqlFixture; StartMysql starts or reuses the fixture; never terminated by t.Cleanup (see fixt
+build.fixture.mongo-widgets	seedMongo	mongo.go:170	F	a3eeeece9910	Inserts widget documents and other seed collections into a Mongo database
+spawn.container.mysql-fixture	StartMysql	mysql.go:30	F	57ba8a6dba48	Starts or reuses the memoized MySQL container fixture
 -	StopMysql	mysql.go:35	d	ad126bc3819e	StopMysql(); StopMysql terminates the memoized container; call once from TestMain after m.Run().
 -	startMysql	mysql.go:39	s	a985c600e5af	startMysql() (*MysqlFixture, error)
--	rootMysqlDSN	mysql.go:66	s	c0068192da14	rootMysqlDSN(host string, port int, database string) string
+build.url.mysql-root-dsn	rootMysqlDSN	mysql.go:66	G	c0068192da14	Builds a root TCP DSN with multi-statements for a MySQL host, port and database
 -	RootMysqlDSN	mysql.go:80	d	a29d47c86b8a	RootMysqlDSN(host string, port int, database string) string; RootMysqlDSN exports rootMysqlDSN for tests needing DDL rig
--	seedMysqlExtras	mysql.go:86	d	29b58a49ef29	seedMysqlExtras(ctx context.Context, host string, port int) error; seedMysqlExtras is the root block: the second databas
+build.fixture.mysql-extras	seedMysqlExtras	mysql.go:86	F	29b58a49ef29	As root, creates the second database, bulk-inserts big_rows and analyzes tables
 -	quoteMysqlIdent	mysql.go:138	s	2d28b826022a	quoteMysqlIdent(name string) string
--	analyzeMysqlTables	mysql.go:141	d	de0ca394953d	analyzeMysqlTables(ctx context.Context, db *sql.DB, schemas ...string) error; analyzeMysqlTables (MySQL and MariaDB) com
--	startMysqlFamily	mysqlfamily.go:37	s	f9ceadc46354	startMysqlFamily(spec mysqlFamilySpec) (*mysqlFamilyFixture, error)
--	seedMysqlFamilyDatabase	mysqlfamily_seed.go:12	d	117813bb1bda	seedMysqlFamilyDatabase(ctx context.Context, dsn, seedSQL string) error; seedMysqlFamilyDatabase runs seedSQL (an unmodi
--	IDList	params.go:41	d	6909097b33dc	IDList(n int) string; IDList is the compact JSON list [1,2,...,n].
+write.sql-statement.mysql-analyze	analyzeMysqlTables	mysql.go:141	G	de0ca394953d	Lists base tables in two schemas and runs ANALYZE TABLE on each
+spawn.container.mysql-family	startMysqlFamily	mysqlfamily.go:37	F	f9ceadc46354	Runs a MySQL-family container, seeds it from the repo fixture SQL and builds the fixture
+write.sql-statement.mysql-seed	seedMysqlFamilyDatabase	mysqlfamily_seed.go:12	G	117813bb1bda	Opens a MySQL connection and executes a multi-statement seed script
+build.json.id-list	IDList	params.go:41	G	6909097b33dc	Builds the compact JSON array of integers 1 through n
 -	Bind	params.go:55	d	2c365189f4f0	Bind(label, name, value string) model.BindParam; Bind builds a BindParam from a label and compact JSON.
--	BoundParams	params.go:61	d	ccdc3b9ee9a7	BoundParams(c BoundParamsCase) Scenario; BoundParams asserts values bind as server-side parameters on the main and read-
+assert.query.bound-params	BoundParams	params.go:61	F	ccdc3b9ee9a7	Scenario: values bind server-side on main and read-lane connections, misuse errors
 -	probeOp	params.go:101	d	6c6950da7065	probeOp() string; probeOp names each op uniquely: ClickHouse refuses a still-registered query id.
--	runProbe	params.go:103	s	8fdbedc6bdb5	runProbe(t *testing.T, a adapters.Adapter, path model.NodePath, p BoundProbe)
--	runPlain	params.go:132	s	98c1703d644a	runPlain(t *testing.T, a adapters.Adapter, path model.NodePath, sql string, lane bool) []string
--	rowsOf	params.go:142	s	e66204847c38	rowsOf(pages []page.Page) []string
--	IsDockerAvailable	postgres.go:34	d	b4e6958d3973	IsDockerAvailable() bool; IsDockerAvailable reports whether the Docker daemon answers.
+assert.query.bound-probe	runProbe	params.go:103	F	8fdbedc6bdb5	Runs one bound-parameter probe and checks its rows or expected error, then a plain follow-up
+read.row.console-plain	runPlain	params.go:132	F	98c1703d644a	Executes one console statement without params and returns its first-column rows
+convert.row.page-to-text	rowsOf	params.go:142	F	e66204847c38	Returns the first column text of each row in the first tabular page, NULL marked
+validate.container.docker-available	IsDockerAvailable	postgres.go:34	G	b4e6958d3973	Runs docker info once with a timeout and caches whether the daemon answers
 -	ConnectionID	postgres.go:51	d	abb168d87326	ConnectionID() string; ConnectionID satisfies hasConnectionID.
--	repoRoot	postgres.go:57	d	2c689a3ebb9c	repoRoot() string; repoRoot resolves the repo root from this source file, independent of the test's working directory.
--	StartPostgres	postgres.go:69	d	9867cbb56ce4	StartPostgres(t *testing.T) *PgFixture; StartPostgres starts or reuses the fixture, skipping the test when the daemon is
+resolve.path.repo-root	repoRoot	postgres.go:57	G	2c689a3ebb9c	Derives the repo root from this source file location, independent of working directory
+spawn.container.postgres-fixture	StartPostgres	postgres.go:69	F	9867cbb56ce4	Starts or reuses the memoized Postgres container fixture
 -	StopPostgres	postgres.go:74	d	ce60ab93130a	StopPostgres(); StopPostgres terminates the memoized container; call once from TestMain after m.Run().
 -	startPostgres	postgres.go:78	s	92aa0103f9d8	startPostgres() (*PgFixture, error)
--	Prewarm	prewarm.go:21	d	f7a913029afe	Prewarm(kinds ...string); Prewarm starts the named fixtures concurrently, paying the slowest startup, not the sum.
--	StopConcurrently	prewarm.go:42	d	2ed4d9a1bfb7	StopConcurrently(stops ...func()); StopConcurrently tears down several memoized fixtures at once, for a TestMain that ow
--	StartPausableProxy	proxy.go:29	d	8b817ed31943	StartPausableProxy(t *testing.T, cfg model.ResolvedConnectionConfig) *PausableProxy; StartPausableProxy forwards a fresh
--	StartPausableProxyTo	proxy.go:36	d	1b27d33b438e	StartPausableProxyTo(t *testing.T, target string, cfg model.ResolvedConnectionConfig) *PausableProxy; StartPausableProxy
--	accept	proxy.go:49	s	b42b0272faaa	accept()
--	forward	proxy.go:70	d	192934a28826	forward(upstream, client net.Conn); forward copies client bytes upstream and pauses after PauseWhenSent, so the statemen
--	PauseWhenSent	proxy.go:93	d	aa735010fbfe	PauseWhenSent(marker string); PauseWhenSent pauses the proxy right after the client sends a packet containing marker.
--	pump	proxy.go:99	s	a53c63c57cf1	pump(client, upstream net.Conn)
--	Pause	proxy.go:121	d	621ebc248313	Pause(); Pause withholds every server-to-client byte, on existing and new connections, until Resume.
--	Resume	proxy.go:128	d	33111a923da7	Resume(); Resume releases the withheld bytes.
--	Kill	proxy.go:137	d	b28ad1224d3f	Kill(); Kill drops every open connection and withheld bytes, as a dying network does; new connections still work.
+spawn.container.prewarm-concurrent	Prewarm	prewarm.go:21	F	f7a913029afe	Starts named registered fixtures concurrently when Docker is available
+close.fixture.concurrent-stops	StopConcurrently	prewarm.go:42	G	2ed4d9a1bfb7	Runs several stop functions in parallel goroutines and waits for all
+mock.connection.pausable-proxy	StartPausableProxy	proxy.go:29	F	8b817ed31943	Starts a pausable TCP proxy to the config host and port for the test
+mock.connection.pausable-proxy-to	StartPausableProxyTo	proxy.go:36	F	1b27d33b438e	Listens on a fresh loopback port and forwards to a target until the test ends
+mock.connection.proxy-accept	accept	proxy.go:49	G	b42b0272faaa	Accepts clients, dials the upstream and starts both copy directions per connection
+stream.bytes.proxy-upstream-pause	forward	proxy.go:70	G	192934a28826	Copies client bytes upstream, pausing before forwarding a packet that holds the marker
+patch.bytes.pause-marker	PauseWhenSent	proxy.go:93	G	aa735010fbfe	Sets the byte marker that pauses the proxy once a client sends it
+stream.bytes.proxy-downstream-pausable	pump	proxy.go:99	G	a53c63c57cf1	Copies upstream bytes to the client, blocking while paused
+toggle.connection.proxy-pause	Pause	proxy.go:121	G	621ebc248313	Marks the proxy paused so server-to-client bytes are withheld
+toggle.connection.proxy-resume	Resume	proxy.go:128	G	33111a923da7	Clears the paused flag and wakes blocked pumps to release withheld bytes
+close.connection.proxy-drop-all	Kill	proxy.go:137	G	b28ad1224d3f	Closes every open proxied connection; new connections still work
 -	close	proxy.go:146	s	6be851455630	close()
--	Config	proxy.go:157	d	d6ee793dc8c5	Config() model.ResolvedConnectionConfig; Config is the fixture's config re-pointed at the proxy.
+build.config.proxy-repointed	Config	proxy.go:157	F	d6ee793dc8c5	Returns the fixture connection config with host and port set to the proxy listener
 -	Addr	proxy.go:167	d	930fa3537c79	Addr() string; Addr is the proxy's listen address, "127.0.0.1:port".
--	laneAdapter	readlane.go:28	s	ac0e773f02d2	laneAdapter(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) adapters.Adapter
--	execAll	readlane.go:41	s	68048e1a5710	execAll(t *testing.T, a adapters.Adapter, path model.NodePath, statements []string)
--	FirstCell	readlane.go:52	d	89c7c5b3b657	FirstCell(t *testing.T, a adapters.Adapter, path model.NodePath, sql string) string; FirstCell runs sql on a and returns
--	ReadLaneRefusesWrite	readlane.go:68	d	aa35b650314f	ReadLaneRefusesWrite(c ReadLaneCase) Scenario; ReadLaneRefusesWrite asserts the DB MCP read lane makes the engine itself
--	LaneCancel	readlane.go:99	d	0942f3554cce	LaneCancel(path model.NodePath, longSQL string) Scenario; LaneCancel asserts a lane adapter's Cancel stops longSQL serve
--	ReadLaneReads	readlane.go:128	d	192262f5df25	ReadLaneReads(path model.NodePath, sql, want string) Scenario; ReadLaneReads asserts the lane adapter runs a plain read:
+build.fixture.read-lane-adapter	laneAdapter	readlane.go:28	F	ac0e773f02d2	Creates and connects a second adapter on the read-lane config, disconnecting on cleanup
+write.sql-statement.console-setup	execAll	readlane.go:41	F	68048e1a5710	Executes each statement through the adapter console, failing the test on error
+read.row.first-cell	FirstCell	readlane.go:52	F	89c7c5b3b657	Executes SQL on the adapter and returns the first tabular cell text
+assert.query.lane-refuses-write	ReadLaneRefusesWrite	readlane.go:68	F	aa35b650314f	Scenario: the read lane makes the engine refuse a write, leaving data unchanged
+assert.query.lane-cancel	LaneCancel	readlane.go:99	F	0942f3554cce	Scenario: lane Cancel stops a long query server-side while Execute's context stays live
+assert.query.read-lane-reads	ReadLaneReads	readlane.go:128	F	192262f5df25	Scenario: the lane adapter runs a plain read returning the wanted first cell
 -	ConnectionID	redis.go:61	d	77b6de0fc9d0	ConnectionID() string; ConnectionID satisfies hasConnectionID.
--	StartRedis	redis.go:66	d	80d8681508da	StartRedis(t *testing.T) *RedisFixture; StartRedis starts or reuses the Redis fixture; it skips the test when Docker is
+spawn.container.redis-fixture	StartRedis	redis.go:66	F	80d8681508da	Starts or reuses the memoized Redis container fixture
 -	StopRedis	redis.go:71	d	01a32cc6a0d7	StopRedis(); StopRedis terminates the memoized container; call once from TestMain after m.Run().
 -	startRedis	redis.go:75	s	b3fcd5e401a5	startRedis() (*RedisFixture, error)
--	seedRedisDatabases	redis.go:117	s	d6c461284f9b	seedRedisDatabases(ctx context.Context, host string, port int) error
+build.fixture.redis-databases	seedRedisDatabases	redis.go:117	F	d6c461284f9b	Seeds the primary and secondary Redis logical databases
 -	resetRedis	redis.go:134	d	4525bf931ca1	resetRedis(f *RedisFixture) error; resetRedis flushes every database and reseeds.
--	RedisAclUser	redis.go:148	d	eec38dd29089	RedisAclUser(name, password string, rules ...string) *Principal; RedisAclUser is a Principal creating a Redis ACL user f
+build.fixture.redis-acl-principal	RedisAclUser	redis.go:148	F	eec38dd29089	Returns a matrix principal that creates a Redis ACL user from SETUSER rules via an admin conn
 -	rulesToAny	redis.go:176	s	e1fea139c38a	rulesToAny(rules []string) []any
--	seedRedis	redis.go:184	s	a043156ffead	seedRedis(ctx context.Context, conn *goredis.Client) error
+build.fixture.redis-keys	seedRedis	redis.go:184	F	a043156ffead	Writes seed strings, hashes, lists, sets, streams and TTL keys into a Redis database
 -	ConnectionID	s3.go:62	d	56ad18abf711	ConnectionID() string; ConnectionID satisfies hasConnectionID.
--	StartS3	s3.go:67	d	33a2e65b5ffc	StartS3(t *testing.T) *S3Fixture; StartS3 starts or reuses the S3 fixture; it skips the test when Docker is unreachable.
+spawn.container.s3-fixture	StartS3	s3.go:67	F	33a2e65b5ffc	Starts or reuses the memoized S3 container fixture
 -	StopS3	s3.go:72	d	21668b8bd5a2	StopS3(); StopS3 terminates the memoized container; call once from TestMain after m.Run().
 -	startS3	s3.go:76	s	af9381f2cc54	startS3() (*S3Fixture, error)
 -	resetS3	s3.go:112	d	ce3968f6382f	resetS3(f *S3Fixture) error; resetS3 empties and deletes every bucket, then reseeds.
--	seedS3	s3.go:138	s	bde8f16773a9	seedS3(ctx context.Context, client *s3.Client) error
+build.fixture.s3-buckets	seedS3	s3.go:138	F	bde8f16773a9	Creates the seed buckets and uploads text, binary and nested seed objects
 -	firstPageCursor	scenarios.go:17	d	bd1f4677ee62	firstPageCursor() model.PageCursor; firstPageCursor is the "offset 0" convention for the first page, regardless of Caps(
--	ReadFirstPage	scenarios.go:23	d	65b7ce9ce45d	ReadFirstPage(path model.NodePath) Scenario; ReadFirstPage asserts Read returns a page with at least one row, across all
+assert.page.first-page-rows	ReadFirstPage	scenarios.go:23	F	65b7ce9ce45d	Scenario: Read returns a page with at least one row for any page kind
 -	ReadIsRefused	scenarios.go:42	d	f1c2a8d1688c	ReadIsRefused(path model.NodePath, wantCode adapters.ErrorCode) Scenario; ReadIsRefused asserts Read fails with exactly
--	CountMatchesRead	scenarios.go:62	d	fdc6a6e2616e	CountMatchesRead(path model.NodePath) Scenario; CountMatchesRead asserts Count agrees with a single-page Read's row tota
--	FilterNarrowsResult	scenarios.go:90	d	32b783414d9e	FilterNarrowsResult(path model.NodePath, filter string, wantRows int) Scenario; FilterNarrowsResult asserts a server-sid
--	ProjectionLimitsColumns	scenarios.go:111	d	2fa3f8eeeb6f	ProjectionLimitsColumns(path model.NodePath, cols []string) Scenario; ProjectionLimitsColumns asserts a column projectio
--	MutateSucceeds	scenarios.go:140	d	a839a11a96fd	MutateSucceeds(plan model.MutationPlan, wantAffected int) Scenario; MutateSucceeds asserts Mutate commits plan and repor
--	MutateIsRefused	scenarios.go:158	d	a3d76ee58fbc	MutateIsRefused(plan model.MutationPlan, wantCode adapters.ErrorCode) Scenario; MutateIsRefused asserts Mutate fails wit
--	ExecuteIsRefused	scenarios.go:177	d	fd9811e084bd	ExecuteIsRefused(path model.NodePath, statements []string, wantCode adapters.ErrorCode) Scenario; ExecuteIsRefused asser
--	DownloadRoundTrips	scenarios.go:198	d	9955e18d424c	DownloadRoundTrips(path model.NodePath) Scenario; DownloadRoundTrips asserts DownloadObject streams a real byte to a tem
--	ReadOnlyRequestRefusesWrite	scenarios.go:227	d	3cd8c71c49cf	ReadOnlyRequestRefusesWrite(path model.NodePath, writeSQL, readSQL string) Scenario; ReadOnlyRequestRefusesWrite asserts
--	ReadOnlyRequestKeepsOpenTransaction	scenarios.go:249	d	294636aa1f09	ReadOnlyRequestKeepsOpenTransaction(path model.NodePath, setupSQL, beginSQL, writeSQL, countSQL string) Scenario; ReadOn
--	ReadOnlyRequestAllowsBackslashRead	scenarios.go:293	d	774fd1cd61b3	ReadOnlyRequestAllowsBackslashRead(path model.NodePath, readSQLs ...string) Scenario; ReadOnlyRequestAllowsBackslashRead
--	PingAnswers	scenarios.go:312	d	84417b67b693	PingAnswers() Scenario; PingAnswers asserts a connected adapter's Ping succeeds and a never-connected one errors; kinds
--	seedDatabase	seed.go:11	d	da1e7b9c7e12	seedDatabase(ctx context.Context, uri, sql string) error; seedDatabase runs 0001_seed.sql against uri; Postgres's simple
--	seedBigRows	seed.go:27	d	f43056642e58	seedBigRows(ctx context.Context, uri string) error; seedBigRows fills app.big_rows with a million rows and ANALYZEs it,
+assert.row.count-matches-read	CountMatchesRead	scenarios.go:62	F	fdc6a6e2616e	Scenario: exact Count equals a single-page Read row total
+assert.row.filter-narrows	FilterNarrowsResult	scenarios.go:90	F	32b783414d9e	Scenario: a server-side filter narrows the read to the wanted row count
+assert.column.projection-limits	ProjectionLimitsColumns	scenarios.go:111	F	2fa3f8eeeb6f	Scenario: a column projection returns only the requested columns on a tabular page
+assert.result.mutate-succeeds	MutateSucceeds	scenarios.go:140	F	a839a11a96fd	Scenario: Mutate commits the plan and reports the wanted affected count
+assert.error-code.mutate-refused	MutateIsRefused	scenarios.go:158	F	a3d76ee58fbc	Scenario: Mutate fails with exactly the wanted error code
+assert.error-code.execute-refused	ExecuteIsRefused	scenarios.go:177	F	fd9811e084bd	Scenario: console Execute fails with exactly the wanted error code
+assert.file.download-round-trip	DownloadRoundTrips	scenarios.go:198	F	9955e18d424c	Scenario: DownloadObject streams real bytes to a temp file and reports the size
+assert.query.read-only-write	ReadOnlyRequestRefusesWrite	scenarios.go:227	F	3cd8c71c49cf	Scenario: a read-only request rejects a write on a writable connection yet still reads
+assert.transaction.read-only-open	ReadOnlyRequestKeepsOpenTransaction	scenarios.go:249	F	294636aa1f09	Scenario: a read-only request refuses while the connection holds a user transaction
+assert.query.read-only-backslash	ReadOnlyRequestAllowsBackslashRead	scenarios.go:293	F	774fd1cd61b3	Scenario: reads holding backslash or READ WRITE literals pass under a read-only request
+assert.connection.ping-answers	PingAnswers	scenarios.go:312	F	84417b67b693	Scenario: a connected adapter pings fine and a never-connected one errors
+write.sql-statement.postgres-seed	seedDatabase	seed.go:11	G	da1e7b9c7e12	Connects with pgx and runs a multi-statement seed script as one simple-protocol message
+build.fixture.postgres-big-rows	seedBigRows	seed.go:27	F	f43056642e58	Inserts a million rows into big_rows and analyzes it for estimates and paging
 -	Seg	spec.go:13	d	f06be1ce7a48	Seg(kind, name string) model.PathSegment; Seg builds one model.PathSegment, shared by the acceptance specs.
--	NodePath	spec.go:16	d	fdd92243b743	NodePath(connectionID string, segments ...model.PathSegment) model.NodePath; NodePath builds a model.NodePath for connec
+build.path.node-path	NodePath	spec.go:16	F	fdd92243b743	Builds a node path from a connection id and segments
 -	ConnectionID	spec.go:23	s	d493da8cb322	ConnectionID() string
 -	FixtureNodePath	spec.go:28	d	46316ca8c562	FixtureNodePath(fixture F, segments ...model.PathSegment) model.NodePath; FixtureNodePath is NodePath for a fixture; eac
--	OffsetRead	spec.go:33	d	ca7293434f76	OffsetRead(path model.NodePath, pageSize int) adapters.ReadRequest; OffsetRead builds an offset-mode adapters.ReadReques
--	InsertDeleteRoundTrip	spec.go:39	d	9cf7ea7f62c0	InsertDeleteRoundTrip(t *testing.T, a adapters.Adapter, path model.NodePath); InsertDeleteRoundTrip inserts two rows, de
--	ChildNames	spec.go:94	d	b7bedbf14ed5	ChildNames(t *testing.T, children adapters.TreeChildren) []string; ChildNames extracts every node's Name from a Children
--	ContainsName	spec.go:104	d	3727211f519f	ContainsName(names []string, want string) bool; ContainsName reports whether want is present in names.
--	CellAt	spec.go:114	d	4a9ea23ef37f	CellAt(t *testing.T, p page.TabularPage, col, row int) *string; CellAt reads one cell of a TabularPage as *string (nil f
--	chunkCellAt	spec.go:125	d	85d8f912fa4f	chunkCellAt(t *testing.T, chunk page.Chunk, row int) *string; chunkCellAt is CellAt for one page.Chunk, keeping null dis
+build.query.offset-read	OffsetRead	spec.go:33	F	ca7293434f76	Builds an offset-mode read request starting at zero for a path and page size
+assert.row.insert-delete-roundtrip	InsertDeleteRoundTrip	spec.go:39	F	9cf7ea7f62c0	Inserts two rows, deletes one by key and checks only the survivor reads back
+list.tree.child-names	ChildNames	spec.go:94	F	b7bedbf14ed5	Extracts node names from a children result in order
+search.list.contains-string	ContainsName	spec.go:104	G	3727211f519f	Reports whether a string slice holds the wanted value
+read.row.tabular-cell	CellAt	spec.go:114	F	4a9ea23ef37f	Reads one tabular page cell as a string pointer, nil for NULL
+read.row.chunk-cell	chunkCellAt	spec.go:125	F	85d8f912fa4f	Reads one page chunk cell as a string pointer, keeping NULL distinct from empty
 -	DocIDAt	spec.go:135	d	d75e02124f86	DocIDAt(t *testing.T, p page.DocumentPage, row int) *string; DocIDAt reads row's pre-serialized EJSON _id text from a Do
 -	DocBodyAt	spec.go:141	d	9227ef312584	DocBodyAt(t *testing.T, p page.DocumentPage, row int) *string; DocBodyAt reads row's pre-serialized EJSON document body
--	KVPairs	spec.go:148	d	a42ac794877e	KVPairs(t *testing.T, p page.KeyValuePage) map[string]string; KVPairs reads KeyValuePage pairs into a map, since callers
+convert.map.key-value-page	KVPairs	spec.go:148	F	a42ac794877e	Reads key-value page pairs into a map, failing on a null field name
 -	KVValueAt	spec.go:167	d	0ca396c679d8	KVValueAt(t *testing.T, p page.KeyValuePage, row int) *string; KVValueAt reads row's value text from a KeyValuePage, kee
 -	KVFieldAt	spec.go:173	d	5e9d2224386d	KVFieldAt(t *testing.T, p page.KeyValuePage, row int) *string; KVFieldAt is KVValueAt for the field column, such as a re
 -	Strp	spec.go:179	d	2f3d1f18000c	Strp(s string) *string; Strp returns a pointer to s.
--	StreamKeyAt	spec.go:182	d	0aee9a8827e5	StreamKeyAt(t *testing.T, p page.StreamPage, row int) *string; StreamKeyAt reads a row's key text from a StreamPage, nil
--	StreamHeadersAt	spec.go:188	d	541d976c1ea8	StreamHeadersAt(t *testing.T, p page.StreamPage, row int) *string; StreamHeadersAt reads row's headers cell text from a
--	StreamAttrsAt	spec.go:194	d	1f3c8324517b	StreamAttrsAt(t *testing.T, p page.StreamPage, row int) *string; StreamAttrsAt reads row's pre-serialized system-attribu
--	StreamTimestampAt	spec.go:200	d	77483d3707c2	StreamTimestampAt(t *testing.T, p page.StreamPage, row int) *string; StreamTimestampAt reads row's ISO-8601 timestamp ce
--	StreamBodyAt	spec.go:206	d	5e80c0fc9609	StreamBodyAt(t *testing.T, p page.StreamPage, row int) *string; StreamBodyAt reads row's body cell text from a StreamPag
--	KeysetForwardIDs	spec.go:213	d	002f689fa6fd	KeysetForwardIDs(t *testing.T, a adapters.Adapter, path model.NodePath, sort *model.SortSpec, pageSize, wantRows int) []
--	StartSqlite	sqlite.go:30	d	a5accbe766d0	StartSqlite(t *testing.T) *SqliteFixture; StartSqlite needs no Docker gate; memoized, terminated once from TestMain, nev
+read.row.stream-key	StreamKeyAt	spec.go:182	F	0aee9a8827e5	Reads a stream page row's key cell text, nil for NULL
+read.row.stream-headers	StreamHeadersAt	spec.go:188	F	541d976c1ea8	Reads a stream page row's headers cell text, nil for NULL
+read.row.stream-attrs	StreamAttrsAt	spec.go:194	F	1f3c8324517b	Reads a stream page row's serialized system-attributes cell text
+read.row.stream-timestamp	StreamTimestampAt	spec.go:200	F	77483d3707c2	Reads a stream page row's ISO-8601 timestamp cell text
+read.row.stream-body	StreamBodyAt	spec.go:206	F	5e80c0fc9609	Reads a stream page row's body cell text
+paginate.page.keyset-forward-ids	KeysetForwardIDs	spec.go:213	F	002f689fa6fd	Follows next tokens from page one collecting first-column ids, failing on a runaway loop
+build.fixture.sqlite-start	StartSqlite	sqlite.go:30	F	a5accbe766d0	Returns the memoized SQLite fixture without a Docker gate, failing the test on error
 -	StopSqlite	sqlite.go:40	d	7f1536cbea8e	StopSqlite(); StopSqlite removes the memoized temp directory; call once from TestMain after m.Run().
 -	startSqlite	sqlite.go:44	s	62ced3a5c450	startSqlite() (*SqliteFixture, error)
 -	ConnectionID	sqs.go:37	d	8a34604b003f	ConnectionID() string; ConnectionID satisfies hasConnectionID.
--	StartSqs	sqs.go:42	d	7269aecd6a95	StartSqs(t *testing.T) *SqsFixture; StartSqs starts or reuses the SQS fixture; it skips the test when Docker is unreacha
+spawn.container.sqs-fixture	StartSqs	sqs.go:42	F	7269aecd6a95	Starts or reuses the memoized SQS container fixture
 -	StopSqs	sqs.go:47	d	bac76726f7e8	StopSqs(); StopSqs terminates the memoized container and proxy; call once from TestMain after m.Run().
 -	startSqs	sqs.go:54	s	f09d246e5054	startSqs() (*SqsFixture, error)
--	seedSqsQueues	sqs.go:95	s	308cb421df69	seedSqsQueues(ctx context.Context, client *sqs.Client) error
+build.fixture.sqs-queues	seedSqsQueues	sqs.go:95	F	308cb421df69	Creates and fills the orders and drain queues and creates the empty queue
 -	resetSqs	sqs.go:107	d	e78f913e47fd	resetSqs(f *SqsFixture) error; resetSqs deletes every queue, then reseeds.
--	seedSqsQueue	sqs.go:128	s	ded386cb48c6	seedSqsQueue(ctx context.Context, client *sqs.Client, name string, count int) error
--	StatementTimeout	timeout.go:33	d	c5fac09728cf	StatementTimeout(c StatementTimeoutCase) Scenario; StatementTimeout asserts the engine timeout stops Slow, resets for th
--	ReadStatementTimeout	timeout.go:95	d	192cb2b923f0	ReadStatementTimeout(c ReadStatementTimeoutCase) Scenario; ReadStatementTimeout asserts a 1 s Read timeout stops a sleep
--	TypeRoundTrip	typeround.go:37	d	bb31f4000ce7	TypeRoundTrip(c TypeRoundTripCase) Scenario; TypeRoundTrip asserts a typed table reads back exactly and survives a one-c
--	assertEveryGuard	typeround.go:79	d	c468ba9232b9	assertEveryGuard(t *testing.T, a adapters.Adapter, c TypeRoundTripCase, val *string, before [][]*string); assertEveryGua
+write.message.sqs-seed-queue	seedSqsQueue	sqs.go:128	G	ded386cb48c6	Creates a queue and sends a numbered run of messages into it
+assert.query.statement-timeout	StatementTimeout	timeout.go:33	F	c5fac09728cf	Scenario: the engine timeout stops a slow statement, resets for the next, and is off at zero
+assert.query.read-statement-timeout	ReadStatementTimeout	timeout.go:95	F	192cb2b923f0	Scenario: a 1 s Read timeout stops a sleeping view with the wanted code and leaves the session clean
+assert.row.type-round-trip	TypeRoundTrip	typeround.go:37	F	bb31f4000ce7	Scenario: a typed table reads back exactly and survives a one-column edit, other cells unchanged
+assert.row.every-guard-column	assertEveryGuard	typeround.go:79	F	c468ba9232b9	Checks each guarded column other than the edited one detects a change as a stale conflict
 -	assertStaleConflict	typeround.go:104	d	2ea5a90d0b7e	assertStaleConflict(t *testing.T, a adapters.Adapter, c TypeRoundTripCase, val *string, stale model.RowValues, column st
--	otherRowText	typeround.go:113	d	24a1020a740a	otherRowText(rows [][]*string, editID string, col int) (*string, bool); otherRowText is col's text from another row that
--	typeRoundTripEdit	typeround.go:131	s	800b190727f6	typeRoundTripEdit(c TypeRoundTripCase, val *string, expect model.RowValues) model.MutationPlan
+search.row.other-row-text	otherRowText	typeround.go:113	G	24a1020a740a	Finds a column value from another row that differs from the edited row's, NULL counting
+build.fixture.type-roundtrip-edit	typeRoundTripEdit	typeround.go:131	F	800b190727f6	Builds a one-row update plan setting the edit column with expected guard values
 -	columnIndex	typeround.go:140	s	31c42aaacc12	columnIndex(columns []string, name string) int
--	guardValues	typeround.go:151	d	602caec3a9a0	guardValues(c TypeRoundTripCase, rows [][]*string) model.RowValues; guardValues is the loaded text of every Guard column
--	readTypedTable	typeround.go:167	s	6c3f38d220d7	readTypedTable(t *testing.T, a adapters.Adapter, c TypeRoundTripCase, label string) [][]*string
--	showRows	typeround.go:200	s	0a8451be4e56	showRows(rows [][]*string) [][]string
+build.row.guard-values	guardValues	typeround.go:151	F	602caec3a9a0	Collects the loaded text of every guard column on the edited row as row values
+read.row.typed-table	readTypedTable	typeround.go:167	F	6c3f38d220d7	Reads the typed table sorted by id into a grid of nullable cell strings
+format.row.null-marker	showRows	typeround.go:200	G	0a8451be4e56	Converts nullable cell grids to strings with NULL shown as a marker for messages
