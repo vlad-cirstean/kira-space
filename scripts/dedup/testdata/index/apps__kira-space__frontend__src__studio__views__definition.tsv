@@ -8,33 +8,33 @@
 #f menu.ts aaebac1dc11d
 #f state.ts e5abea35bd14
 #f structure.ts d4f854a00458
--	ColumnsSection	ColumnsSection.vue:1	s	097d5973b695	component ColumnsSection
+render.table.columns-section	ColumnsSection	ColumnsSection.vue:1	F	097d5973b695	Definition view table of columns with types, nullability, defaults and key icons
 -	keyLabel	ColumnsSection.vue:31	s	d01aa1fc87d7	keyLabel(col: ColumnMeta): 'PK' | 'FK' | null
 -	onContextMenu	ColumnsSection.vue:40	s	f43a0a797f61	onContextMenu(ev: MouseEvent, col: ColumnMeta): void
--	ConstraintsSection	ConstraintsSection.vue:1	s	8b510f3bebea	component ConstraintsSection
+render.table.constraints-section	ConstraintsSection	ConstraintsSection.vue:1	F	8b510f3bebea	Definition view table of constraints with type badges and foreign key navigation
 -	referencedTableName	ConstraintsSection.vue:40	s	9e4b1a73bfb3	referencedTableName(c: ConstraintRow): string | null
 -	onNavigate	ConstraintsSection.vue:47	d	cebba203186b	onNavigate(c: ConstraintRow): void; Every foreignKey/referencedBy row carries the other table path (structure.ts merge);
 -	DefinitionView	DefinitionView.vue:1	s	35928f09f672	component DefinitionView
 -	onRefresh	DefinitionView.vue:62	s	709f9541a95d	onRefresh(): void
 -	onOpenConsole	DefinitionView.vue:70	d	41f6936d6a38	onOpenConsole(): void; "Open query console" mirrors menu.ts's consoleMenuItem: connection and path go straight to openCo
--	onCopy	DefinitionView.vue:75	s	76421f540aef	onCopy(): void
+write.clipboard.definition-text	onCopy	DefinitionView.vue:75	F	76421f540aef	Copies object definition text, reporting clipboard error
 -	setPane	DefinitionView.vue:128	s	af0cefb8fb5a	setPane(value: 'structure' | 'source'): void
--	toggleSearch	DefinitionView.vue:151	s	5c2ed66b8a3d	toggleSearch(): void
+toggle.panel.definition-search	toggleSearch	DefinitionView.vue:151	F	5c2ed66b8a3d	Toggles find bar; closing clears the structure filter
 -	closeSearch	DefinitionView.vue:156	s	4f69f26775e4	closeSearch(): void
--	IndexesSection	IndexesSection.vue:1	s	0516355b24da	component IndexesSection
--	PropertiesSection	PropertiesSection.vue:1	s	a49e7647ee3e	component PropertiesSection
--	ValidationSection	ValidationSection.vue:1	s	7bebb95fe571	component ValidationSection
+render.table.indexes-section	IndexesSection	IndexesSection.vue:1	F	0516355b24da	Definition view table of indexes with columns and unique badges
+render.table.properties-section	PropertiesSection	PropertiesSection.vue:1	F	a49e7647ee3e	Definition view key-value table of object properties
+render.table.validation-section	ValidationSection	ValidationSection.vue:1	F	7bebb95fe571	Definition view of document schema validator fields and raw JSON
 -	targetTabForTable	menu.ts:10	d	af325c4f6eec	targetTabForTable(connectionId: string, tablePath: string): string | null; The Columns section has the table path direct
--	nextProjectionAfterAddingColumn	menu.ts:29	d	4015fab87673	nextProjectionAfterAddingColumn( currentProjection: string[] | null, columnName: string, ): string[] | null; Pure half o
+patch.list.projection-add-column	nextProjectionAfterAddingColumn	menu.ts:29	F	4015fab87673	Appends a column to an explicit projection; null when no projection or already present
 -	columnsSectionMenu	menu.ts:37	s	753098e06bee	columnsSectionMenu( connectionId: string, tablePath: string, columnName: string, onCopyError: (message: string) => void,
 -	defaultRuntime	state.ts:24	s	f8876b40f1bf	defaultRuntime(): DefinitionViewRuntime
--	useDefinitionViewStore	state.ts:36	s	9dc2e1280035	useDefinitionViewStore= defineStore('definitionView', () => { const { runtime, ensureRuntime } = createRuntimeStore<Defi
+load.schema.definition-view-store	useDefinitionViewStore	state.ts:36	F	9dc2e1280035	Pinia store of definition tab runtimes with load action
 -	findTab	state.ts:39	s	f775b6ef0cdd	findTab(tabId: string)
--	load	state.ts:45	d	a661bdc5d7a2	load(tabId: string, opts?: { refresh?: boolean }): Promise<void>; Simpler than the grid's load(): no op-id bookkeeping o
+fetch.schema.object-definition	load	state.ts:45	F	a661bdc5d7a2	Loads object definition and, when capable, metadata for a definition tab, stamping freshness
 -	isStale	state.ts:81	d	da95df874d3c	isStale(tabId: string): boolean; Stale: connection gone, or read under another connection session.
 -	setSearchOpen	state.ts:86	s	8a4a71899bdf	setSearchOpen(tabId: string, open: boolean): void
 -	setStructureFilter	state.ts:90	s	70b6453e4356	setStructureFilter(tabId: string, query: string): void
 -	foreignKeyDetail	structure.ts:16	s	5132571bc9a7	foreignKeyDetail(fk: ForeignKeyMeta): string
 -	referencedByDetail	structure.ts:20	s	58d50a364549	referencedByDetail(fk: ForeignKeyMeta): string
--	buildConstraintRows	structure.ts:25	s	b6ae9eede922	buildConstraintRows( definition: ObjectDefinition, meta: ObjectMeta, ): ConstraintRow[]
--	jsonSchemaFields	structure.ts:76	d	91fa70ecc89e	jsonSchemaFields(validator: string): JsonSchemaFieldRow[] | null; Parses a Mongo `$jsonSchema` `properties`/`required` i
+build.table-data.constraint-rows	buildConstraintRows	structure.ts:25	F	b6ae9eede922	Builds constraint rows with foreign key and referenced-by details
+parse.json.schema-field-rows	jsonSchemaFields	structure.ts:76	G	91fa70ecc89e	Parses $jsonSchema properties and required into field rows; null without a properties map

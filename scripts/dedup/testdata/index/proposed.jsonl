@@ -24,3 +24,8 @@
 {"key":"apps/kira-space/frontend/src/studio/beautify.ts#scanXml~1","label":"validate.html.xml-balanced","proposed":"validate.+xml.balanced"}
 {"key":"apps/kira-space/frontend/src/studio/beautify.ts#renderXml~1","label":"format.html.xml-nodes","proposed":"format.+xml.nodes"}
 {"key":"apps/kira-space/frontend/src/studio/beautify.ts#beautifyXml~1","label":"format.html.xml-beautify","proposed":"format.+xml.beautify"}
+{"key":"apps/kira-space/frontend/src/studio/proof/diagramRender.ts#run~1","label":"render.html.mermaid-svg","proposed":"render.+svg.mermaid"}
+{"key":"apps/kira-space/frontend/src/studio/proof/diagramRender.ts#renderDiagram~1","label":"render.html.mermaid-serialized","proposed":"render.+svg.mermaid-serialized"}
+{"key":"apps/kira-space/frontend/src/studio/proof/screenshot.ts#captureElement~1","label":"render.image.dom-capture","proposed":"render.+canvas.dom-capture"}
+{"key":"apps/kira-space/frontend/src/studio/views/console/sqlNodes.ts#unquoteIdent~1","label":"decode.sql-identifier.unquote","proposed":"+unquote.sql-identifier"}
+{"key":"apps/kira-space/frontend/src/studio/views/console/state.ts#stop~1","label":"close.flight.console-run","proposed":"+cancel.flight.console-run"}

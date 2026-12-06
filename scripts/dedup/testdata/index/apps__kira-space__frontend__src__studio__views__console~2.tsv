@@ -7,41 +7,44 @@
 #f useDocumentResultHeights.ts b2184508befa
 #f useResultScrollState.ts 66c3c12d9880
 #f viewState.ts 55bb4d303da1
--	recordRun	state.ts:420	d	800ee57e408d	recordRun( tabId: string, connectionId: string, path: string, statements: string[], outcome: RunOutcome, ): void; One ex
--	run	state.ts:433	s	1f36aa939498	run(tabId: string, statements: string[]): Promise<void>
--	stop	state.ts:505	s	9cbcaf4b2fdc	stop(tabId: string): void
+-	setActiveResult	state.ts:386	d	5e4c5ee741ae	setActiveResult(tabId: string, key: string): void; Selects the result the single mounted grid shows.
+-	activePage	state.ts:394	d	935b1f4d93d5	activePage(tabId: string): Page | null; The tab's active result page; the one place "which of N pages" is resolved.
+-	pushPlanResult	state.ts:401	d	15d1401fa2df	pushPlanResult( tabId: string, statement: string, plan: QueryPlan, thresholdRows: number, ): void; Pushes a plan result
+log.transaction.console-run	recordRun	state.ts:420	F	800ee57e408d	Applies a run's statements and outcome to the tab's transaction tracking
+fetch.result-set.console-run	run	state.ts:433	F	1f36aa939498	Runs console statements as one op with auto-explain gate, storing results and handling failures
+close.flight.console-run	stop	state.ts:505	F	9cbcaf4b2fdc	Marks running op cancelled synchronously and cancels explain and run ops
 -	clearAutoExplain	state.ts:518	d	a7e5d480bd58	clearAutoExplain(tabId: string): void; The strip clears on the next run and document edit; ConsoleView.vue's `onDocChang
 -	showAutoExplainPlan	state.ts:524	d	ea9153bb2ee4	showAutoExplainPlan(tabId: string): void; "Show plan": `pushPlanResult` over the already-parsed plan, no second round tr
--	explain	state.ts:538	d	547d4ef9ed61	explain( tabId: string, kind: ConnectionKind, statement: string, ): Promise<{ ok: true } | { ok: false; reason: string }
+fetch.result.explain-plan	explain	state.ts:538	F	547d4ef9ed61	Runs backend EXPLAIN for a statement as cancellable op and stores the plan result
 -	restamp	state.ts:586	s	91dc12b8ba26	restamp(tabId: string): void
 -	isStale	state.ts:592	d	8cd8088b86d4	isStale(tabId: string): boolean; Shown results are stale: connection gone, or produced under another session.
 -	sessionKey	transaction.ts:45	s	ca5879276c41	sessionKey(target: OpenTransaction): string
--	failureOutcome	transaction.ts:53	s	ed0856e519f1	failureOutcome(err: unknown): RunOutcome
--	stripLeadingComments	transaction.ts:74	d	0fde479bf32b	stripLeadingComments(sql: string, kind: ConnectionKind = 'postgres'): string; Drops comments and blanks before a stateme
--	blockCommentEnd	transaction.ts:88	s	4795ac5c9733	blockCommentEnd(s: string, nested: boolean): number
+convert.error.run-outcome	failureOutcome	transaction.ts:53	F	ed0856e519f1	Extracts statement index, SQL errno and in-transaction flag from coded error details
+parse.sql-statement.strip-leading-comments	stripLeadingComments	transaction.ts:74	G	0fde479bf32b	Drops leading blanks and --, MySQL # and block comments, nested on Postgres only
+parse.string.block-comment-end	blockCommentEnd	transaction.ts:88	G	4795ac5c9733	Index past the end of a block comment, optionally counting nesting
 -	commitsImplicitly	transaction.ts:111	s	7232d50202ad	commitsImplicitly(s: string): boolean
--	applyStatement	transaction.ts:122	s	8f0e4510af34	applyStatement(st: SessionState, statement: string, kind: ConnectionKind): void
+classify.transaction.statement-effect	applyStatement	transaction.ts:122	G	8f0e4510af34	Updates open/XA transaction state from one statement: begin, commit, rollback, chain, implicit commit
 -	liveSession	transaction.ts:171	s	0e1d623144b3	liveSession(target: OpenTransaction, kind: ConnectionKind): SessionState
--	trackTransaction	transaction.ts:181	d	72736385acf9	trackTransaction( tabId: string, kind: ConnectionKind, target: OpenTransaction, statements: readonly string[], outcome:;
+patch.transaction.tab-session	trackTransaction	transaction.ts:181	F	72736385acf9	Applies run statements and failure outcome to the tab session's transaction state
 -	sharedWithAnotherTab	transaction.ts:216	d	8031b8988748	sharedWithAnotherTab(tabId: string, key: string): boolean; Another console tab still runs on the session, so closing thi
--	hasOpenTransaction	transaction.ts:221	s	76058fb93cb2	hasOpenTransaction(tabId: string): boolean
--	endStatements	transaction.ts:228	s	86a171663d9c	endStatements(st: SessionState): string[]
--	takeOpenTransaction	transaction.ts:243	d	7c3b6000aae7	takeOpenTransaction(tabId: string): SessionEnd | null; Forgets the tab; returns what ends the session's transaction when
--	forgetConnectionTransactions	transaction.ts:254	s	7ef802dfefe7	forgetConnectionTransactions(connectionId: string): void
+match.transaction.open-for-tab	hasOpenTransaction	transaction.ts:221	F	76058fb93cb2	True when tab's session holds an open or XA transaction not shared with another tab
+build.sql-statement.rollback-end	endStatements	transaction.ts:228	G	86a171663d9c	Statements ending an open transaction: XA END/ROLLBACK or ROLLBACK
+close.transaction.tab-session	takeOpenTransaction	transaction.ts:243	F	7c3b6000aae7	Forgets the tab and returns rollback statements when closing it ends the session's transaction
+delete.transaction.for-connection	forgetConnectionTransactions	transaction.ts:254	F	7ef802dfefe7	Drops every tracked transaction session of a connection
 -	useConsoleFormat	useConsoleFormat.ts:23	s	3a708f4787cf	useConsoleFormat(opts: { tab: Ref<ConsoleTabRecord>; connectionKind: ComputedRef<ConnectionKind | undefined>; canFormat:
 -	clear	useConsoleFormat.ts:39	s	dd9a83c89c10	clear(): void
--	restoreCursor	useConsoleFormat.ts:47	s	c7701396a98e	restoreCursor(text: string, splitOptions: SplitSqlOptions, beforeIndex: number): void
--	reportOutcome	useConsoleFormat.ts:56	s	3f4fc3886acf	reportOutcome( result: FormatOutcome, count: number, originalText: string, kind: ConnectionKind, ): void
--	onFormat	useConsoleFormat.ts:78	s	721f6b300ff4	onFormat(): void
+focus.editor.restore-cursor	restoreCursor	useConsoleFormat.ts:47	F	c7701396a98e	After formatting, moves editor cursor to start of the statement at the original index
+format.status-line.format-outcome	reportOutcome	useConsoleFormat.ts:56	F	3f4fc3886acf	Reports first format failure reason or success count to the user
+format.sql-statement.console-format-action	onFormat	useConsoleFormat.ts:78	F	721f6b300ff4	Formats console text, writes it back, restores cursor statement and reports outcome
 -	useConsoleLanguage	useConsoleLanguage.ts:16	d	3120c241c776	useConsoleLanguage(tab: Ref<ConsoleTabRecord>); Connection-derived console editor setup: dialect, language, completion,
 -	splitOptionsFor	useConsoleLanguage.ts:27	s	f49cb947ebb8	splitOptionsFor(d: SqlDialect | undefined)
 -	useConsoleRun	useConsoleRun.ts:18	d	b024aecb91d2	useConsoleRun(opts: { tab: Ref<ConsoleTabRecord>; running: ComputedRef<boolean>; needsReconnect: Ref<boolean>; onReconne
--	runStatement	useConsoleRun.ts:69	s	98e744c29396	runStatement(): void
--	runAll	useConsoleRun.ts:82	s	95545b740b13	runAll(): void
--	onExplain	useConsoleRun.ts:94	s	a3833164242d	onExplain(): void
--	useDocumentResultHeights	useDocumentResultHeights.ts:22	d	0091974d8d34	useDocumentResultHeights({ tabId, pageKey, page, rowIndices, scrollEl }: Options); Console document row heights: collaps
+fetch.result-set.run-at-cursor	runStatement	useConsoleRun.ts:69	F	98e744c29396	Runs the statement under the cursor unless run is blocked
+fetch.result-set.run-all	runAll	useConsoleRun.ts:82	F	95545b740b13	Splits console text and runs every statement unless run is blocked
+fetch.result.explain-at-cursor	onExplain	useConsoleRun.ts:94	F	a3833164242d	Connects then explains the statement under the cursor, storing any error reason
+measure.row.document-heights	useDocumentResultHeights	useDocumentResultHeights.ts:22	F	0091974d8d34	Computes console document row heights: collapsed head, exact for rendered window, estimated otherwise
 -	fillWindow	useDocumentResultHeights.ts:52	s	4fb6c730b61c	fillWindow(items: readonly { index: number }[]): void
--	useResultScrollState	useResultScrollState.ts:20	d	a2df744a52a0	useResultScrollState(o: Options): { report: () => void }; View-state persistence for ConsoleResultGrid document and key-
--	report	useResultScrollState.ts:23	s	287322bb4247	report(): void
+persist.scroll-position.result-list	useResultScrollState	useResultScrollState.ts:20	F	a2df744a52a0	Reports and restores scroll offsets, highlighted row and expansion for document and key-value lists
+publish.scroll-position.result-view-state	report	useResultScrollState.ts:23	F	287322bb4247	Emits list scroll offsets and selected row as view state unless restoring or tabular
 -	useConsoleUiStore	viewState.ts:11	s	8b5f42a5b0a5	useConsoleUiStore= defineStore('consoleUi', () => { const byTab = reactive({} as Record<string, ConsoleUiState>); ...
 -	ui	viewState.ts:18	s	8595505f0d20	ui(tabId: string): ConsoleUiState

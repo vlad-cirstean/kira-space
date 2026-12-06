@@ -22,19 +22,19 @@
 #f tabIncognito.ts 5c3309643a0d
 #f tabKinds.ts 4ec479121b2a
 #f viewCommands.ts 786dbd82b9dc
--	useCacheStatsStore	cacheStats.ts:6	s	e648f98ae3a2	useCacheStatsStore= defineStore('cacheStats', () => { const state = reactive({ // Null until the first event: the ...
+subscribe.metric.cache-stats	useCacheStatsStore	cacheStats.ts:6	F	e648f98ae3a2	Pinia store holding latest cache stats from backend events, null until first event
 -	initCacheStats	cacheStats.ts:15	s	c1bfd04fdfe8	initCacheStats(): void
--	useCellSelectionStore	cellSelection.ts:62	s	0177402f6b3f	useCellSelectionStore= defineStore('cellSelection', () => { // One record per tab: the owning view mounts its dock, so t
--	selectedCellFor	cellSelection.ts:66	s	0882e704b9e5	selectedCellFor(tabId: string): SelectedCell | null
--	publishSelectedCell	cellSelection.ts:72	d	70e114fd6c7c	publishSelectedCell(cell: SelectedCell): void; Replaces the record wholesale, never mutates: CellEditorView compares on
--	clearSelectedCellFor	cellSelection.ts:80	d	09bc47e4266b	clearSelectedCellFor(tabId: string): void; No cell selected: cleared, a row/column selection, a page that no longer reac
+select.selection.cell-per-tab	useCellSelectionStore	cellSelection.ts:62	F	0177402f6b3f	Pinia store of the selected grid cell keyed by tab id
+load.selection.cell-for-tab	selectedCellFor	cellSelection.ts:66	F	0882e704b9e5	Returns the tab's selected cell or null
+patch.selection.cell	publishSelectedCell	cellSelection.ts:72	F	70e114fd6c7c	Replaces the tab's selected cell record wholesale
+delete.selection.cell-for-tab	clearSelectedCellFor	cellSelection.ts:80	F	09bc47e4266b	Removes the tab's selected cell entry
 -	clearSelectedCellsWhere	cellSelection.ts:85	d	408434385d86	clearSelectedCellsWhere(match: (tabId: string) => boolean): void; Drops every selection whose tab id matches.
--	cellKey	cellSelection.ts:101	d	18bacc4379fb	cellKey(cell: SelectedCell): string; Stable identity of a selection, for `data-cell-key` and for change detection.
--	confirmOverwrite	confirmOverwrite.ts:7	d	026f8dfaca80	confirmOverwrite(detail: string): Promise<boolean>; Asked when the server reports the row or document changed since load
--	isConflictWith	confirmOverwrite.ts:20	d	d954da042166	isConflictWith(err: unknown, flag: string): boolean; An `E_CONFLICT` whose `details` carry `flag` true.
--	isChangedConflict	confirmOverwrite.ts:27	d	f0b7e799c364	isChangedConflict(err: unknown): boolean; The server reports the row, document or saved item changed since it was loaded
+build.id.cell-key	cellKey	cellSelection.ts:101	F	18bacc4379fb	Formats tab:row:column identity of a selected cell
+confirm.dialog.overwrite	confirmOverwrite	confirmOverwrite.ts:7	F	026f8dfaca80	Asks danger confirmation to overwrite a row or document changed since load
+match.error.conflict-flag	isConflictWith	confirmOverwrite.ts:20	G	d954da042166	True when error is E_CONFLICT whose details carry the given flag set true
+match.error.changed-conflict	isChangedConflict	confirmOverwrite.ts:27	F	f0b7e799c364	True when a conflict error reports the item changed since load
 -	connectionFileKey	connectionConfig.ts:15	s	852bc60dd828	connectionFileKey(file: string)
--	useConnectionConfig	connectionConfig.ts:18	d	2c225000d871	useConnectionConfig(); Connection file validity and referenced secret names.
+fetch.config.connection-file	useConnectionConfig	connectionConfig.ts:18	F	2c225000d871	TanStack query for connection file validity and referenced secret names, kept while open
 -	useConnectionFile	connectionConfig.ts:29	s	427d5c25b629	useConnectionFile(file: MaybeRefOrGetter<string | null>)
 -	useSaveConnectionFile	connectionConfig.ts:40	s	cb6ac2ca0abf	useSaveConnectionFile()
 -	useConnectionForm	connectionConfig.ts:55	d	f63508f76d27	useConnectionForm(file: MaybeRefOrGetter<string>); Applies form edits to draft text and decodes it; stateless, writes no
@@ -43,26 +43,26 @@
 -	useSetConnectionSecret	connectionConfig.ts:82	s	7b8769de9913	useSetConnectionSecret()
 -	useTestConnection	connectionConfig.ts:95	s	7ccaa7d9b222	useTestConnection()
 -	initConnectionConfigSync	connectionConfig.ts:102	d	b7615df3344b	initConnectionConfigSync(): void; Called once in main.ts bootstrap(): a file edit anywhere refreshes view and open files
--	useConnectionDialogStore	connectionDialogs.ts:7	d	05b46792c53a	useConnectionDialogStore= defineStore('connectionDialog', () => { const newOpen = ref(false); /** The connection file op
+open.dialog.connection	useConnectionDialogStore	connectionDialogs.ts:7	F	05b46792c53a	Pinia store for which connection dialog is open: new, or file dialog with section
 -	openNew	connectionDialogs.ts:14	s	d4c80473db97	openNew(): void
 -	closeNew	connectionDialogs.ts:18	s	059e1210d41b	closeNew(): void
--	openFile	connectionDialogs.ts:22	s	66fdad46d6b8	openFile(name: string, on: ConnectionSection | null = null): void
+open.dialog.connection-file	openFile	connectionDialogs.ts:22	F	66fdad46d6b8	Opens the connection file dialog on a file and optional section
 -	closeFile	connectionDialogs.ts:27	s	33d07a0c799f	closeFile(): void
--	useConnectionsStore	connections.ts:15	s	f5ad8a44edf0	useConnectionsStore= defineStore('connections', () => { const state = reactive<ConnectionsState>({ records: [], ...
--	connectionRecord	connections.ts:24	d	c87871693a16	connectionRecord(id: string | null | undefined): ConnectionSummary | undefined; Find-by-id predicate for `records`, a pl
+load.connection.records-store	useConnectionsStore	connections.ts:15	F	f5ad8a44edf0	Pinia store of connection records, live states and secret storage, with CRUD and reorder actions
+search.connection.by-id	connectionRecord	connections.ts:24	F	c87871693a16	Finds a connection record by id, tolerating null or undefined
 -	hydrateConnections	connections.ts:32	s	f4269ff76538	hydrateConnections(): Promise<void>
--	upsertRecord	connections.ts:57	d	34044a095123	upsertRecord(record: ConnectionSummary): void; `onConnectionsChanged` and this optimistic append race in server mode; up
+patch.connection.upsert-record	upsertRecord	connections.ts:57	F	34044a095123	Replaces a connection record by id or appends it
 -	duplicateConnection	connections.ts:63	s	93677b93e39e	duplicateConnection(id: string): Promise<ConnectionSummary>
--	reorderConnections	connections.ts:71	d	9a83ee4e043a	reorderConnections(ids: string[]): Promise<void>; Optimistic like the tab strip; a rejection (id deleted in another wind
+sort.connection.optimistic-reorder	reorderConnections	connections.ts:71	F	9a83ee4e043a	Reorders connections locally, persists order, restores server list and rethrows on failure
 -	deleteConnection	connections.ts:83	s	65e6296a75f5	deleteConnection(id: string): Promise<void>
 -	connectConnection	connections.ts:89	s	5be06e76c0c5	connectConnection(id: string): Promise<void>
 -	disconnectConnection	connections.ts:94	s	9ae57c4a5e29	disconnectConnection(id: string): Promise<void>
 -	updateConnectionCredentials	connections.ts:101	d	dbe99182696e	updateConnectionCredentials( id: string, credentials: { username?: string; password?: string }, ): Promise<void>; Writes
--	useConsoleDefaultsStore	consoleDefaults.ts:6	d	637f886d824c	useConsoleDefaultsStore= defineStore('consoleDefaults', () => { const defaults = reactive({} as Record<string, string>);
+patch.setting.console-defaults	useConsoleDefaultsStore	consoleDefaults.ts:6	F	637f886d824c	Pinia store of per-connection default console path, session-only
 -	setConsoleDefault	consoleDefaults.ts:9	s	335701d71424	setConsoleDefault(connectionId: string, path: string): void
 -	consoleDefaultFor	consoleDefaults.ts:13	s	6c3262742843	consoleDefaultFor(connectionId: string): string | null
--	looksAlreadyImported	datagripImport.ts:14	d	d0d825fad19e	looksAlreadyImported(row: DataGripPreviewRow): boolean; "Looks like it's already imported": live comparison against conn
--	useDatagripImportStore	datagripImport.ts:24	s	e83b10f65f59	useDatagripImportStore= defineStore('datagripImport', () => { const state = reactive({ open: false, projectPath: '...
+search.connection.already-imported	looksAlreadyImported	datagripImport.ts:14	F	d0d825fad19e	True when a connection matches import row on name, host, port and database
+load.connection.datagrip-import-store	useDatagripImportStore	datagripImport.ts:24	F	e83b10f65f59	Pinia store driving DataGrip import: project path, preview, selection and report
 -	initialSelection	datagripImport.ts:35	d	5b3d9a358bad	initialSelection(preview: DataGripPreview): Set<string>; Everything that maps starts checked except a probable re-import
 -	resetDialogState	datagripImport.ts:43	s	1e11a251fc5b	resetDialogState(): void
 -	openOnFailure	datagripImport.ts:55	d	195f3d8dda86	openOnFailure(): void; A failure opens the dialog on its error alert, else it would look like a cancelled picker.
@@ -72,68 +72,68 @@
 -	closeDataGripImportDialog	datagripImport.ts:99	s	e61175d91146	closeDataGripImportDialog(): void
 -	confirmImport	datagripImport.ts:104	s	adc167374b61	confirmImport(): Promise<void>
 -	confirmDataGripImport	datagripImport.ts:117	d	6b3322c7fc1b	confirmDataGripImport(): Promise<DataGripReport | null>; Confirm action; nothing is written before it.
--	useDbMcpStore	dbmcp.ts:17	s	bdbeaf72a0bd	useDbMcpStore= defineStore('dbMcp', () => { const state = reactive({ status: DEFAULT_STATUS as DbMcpStatus, ...
+load.config.db-mcp-status	useDbMcpStore	dbmcp.ts:17	F	bdbeaf72a0bd	Pinia store holding DB MCP server status and install result, with hydrate and install actions
 -	hydrateDbMcp	dbmcp.ts:23	s	78debbb99033	hydrateDbMcp(): Promise<void>
 -	setDbMcpEnabled	dbmcp.ts:29	d	ffb6619d2a99	setDbMcpEnabled(enabled: boolean): Promise<void>; Applies at once, bypassing draft/Save: SetEnabled persists and starts
 -	regenerateDbMcpToken	dbmcp.ts:38	d	d37c0fde3f45	regenerateDbMcpToken(): Promise<void>; Covers an app restart with no plaintext held: shown instead of the command when s
 -	installDbMcpAgent	dbmcp.ts:42	s	58c0b7378430	installDbMcpAgent(): Promise<void>
--	useExecTools	execTools.ts:8	d	d0edaa02d231	useExecTools(enabled: MaybeRefOrGetter<boolean>); Install status is live: a terminal install must show on next open.
--	guardedSavedWrite	guardedSavedWrite.ts:6	d	a70cf6617237	guardedSavedWrite( write: (guarded: boolean) => Promise<T>, ): Promise<T | undefined>; A saved query another window chan
--	maskRulesQueryKey	maskRules.ts:9	s	b26c3706177f	maskRulesQueryKey(connectionId: string): readonly ['maskRules', string]
--	maskRulesFor	maskRules.ts:15	s	24388e26f019	maskRulesFor(connectionId: string): MaskRule[]
--	loadMaskRules	maskRules.ts:19	s	6f3af47e0e6e	loadMaskRules(connectionId: string): Promise<MaskRule[]>
--	upsertMaskRule	maskRules.ts:33	d	ce872d2edac3	upsertMaskRule( connectionId: string, fields: MaskRuleFields, ): Promise<MaskRule>; upsert/remove re-call loadMaskRules
+fetch.config.exec-tools-status	useExecTools	execTools.ts:8	F	d0edaa02d231	TanStack query for exec tool install status, always stale, gated by enabled
+retry.result.overwrite-on-conflict	guardedSavedWrite	guardedSavedWrite.ts:6	F	a70cf6617237	Runs a guarded write; on changed-conflict asks to overwrite and retries unguarded
+build.id.mask-rules-key	maskRulesQueryKey	maskRules.ts:9	F	b26c3706177f	Returns the mask rules query key for a connection
+load.cache.mask-rules	maskRulesFor	maskRules.ts:15	F	24388e26f019	Reads cached mask rules for a connection, empty on miss
+fetch.config.mask-rules	loadMaskRules	maskRules.ts:19	F	6f3af47e0e6e	Fetches mask rules into the query cache and updates per-connection rule counts
+save.config.mask-rule	upsertMaskRule	maskRules.ts:33	F	ce872d2edac3	Upserts a mask rule on backend then reloads the connection's rules
 -	removeMaskRule	maskRules.ts:44	s	35311abd831b	removeMaskRule(connectionId: string, id: string): Promise<void>
--	regenerateMaskKey	maskRules.ts:49	s	ebe81e6a95a2	regenerateMaskKey(connectionId: string): Promise<void>
+invalidate.cache.mask-correlation-key	regenerateMaskKey	maskRules.ts:49	F	ebe81e6a95a2	Regenerates the correlation key, drops cached key and re-sets rules so previews recompute
 -	invalidateCorrelationKey	maskRules.ts:64	s	b21dce1ed78a	invalidateCorrelationKey(connectionId: string): void
 -	hexToBytes	maskRules.ts:69	s	23edae330584	hexToBytes(hex: string): Uint8Array
--	correlationKeyFor	maskRules.ts:81	d	c99faaedc179	correlationKeyFor(connectionId: string): Promise<Uint8Array | null>; Resolves connectionId's correlation key, caching on
+cache.secret.correlation-key	correlationKeyFor	maskRules.ts:81	F	c99faaedc179	Fetches and caches a connection's correlation key hex, skipping stale generations; returns bytes
 -	loadMaskRuleCounts	maskRules.ts:95	d	f466404174e7	loadMaskRuleCounts(): Promise<Record<string, number>>; Settings glance backend: every connection id with a rule mapped t
 -	applyRemote	maskRules.ts:103	d	c879c70a78ff	applyRemote(event: MaskRulesChangedEvent): void; The push already carries the fresh rule list, so write it straight into
--	initMaskRulesSync	maskRules.ts:121	d	36039629f152	initMaskRulesSync(): void; Live before any Privacy tab, header menu or grid preview mounts, or another window's rule cha
--	nodeKindLabel	nodeKindLabel.ts:26	s	21ca9ca05222	nodeKindLabel(kind: NodeKind): string
--	useObjectStoreStore	objectStore.ts:16	d	0f1bcb0d5461	useObjectStoreStore= defineStore('objectStore', () => { const state = reactive({ open: false, connectionId: nul...; In s
--	openUploadDialog	objectStore.ts:26	s	07b2b3b9abf9	openUploadDialog(connectionId: string, containerPath: string, tabId?: string): void
+sync.cache.mask-rules	initMaskRulesSync	maskRules.ts:121	F	36039629f152	Sets cache defaults and subscribes to remote rule and connection changes to keep cache fresh
+format.i18n-text.node-kind	nodeKindLabel	nodeKindLabel.ts:26	F	21ca9ca05222	Translated label for a tree node kind
+open.dialog.object-upload-store	useObjectStoreStore	objectStore.ts:16	F	0f1bcb0d5461	Pinia store for object upload dialog plus download, delete and upload actions on object store
+open.dialog.object-upload	openUploadDialog	objectStore.ts:26	F	07b2b3b9abf9	Opens upload dialog for a connection, container path and optional tab
 -	uploadMenuItem	objectStore.ts:35	d	63dd63b30016	uploadMenuItem(connectionId: string, containerPath: string, tabId?: string): MenuItem[]; Offered only when caps say so (
 -	closeUploadDialog	objectStore.ts:51	s	a0b52e9fe82d	closeUploadDialog(): void
--	downloadObject	objectStore.ts:56	d	fdd6ec57f14c	downloadObject( connectionId: string, path: string, tabId: string | null, ): Promise<string | null>; Save dialog, then d
--	deleteObject	objectStore.ts:75	d	b5afbca0595b	deleteObject( connectionId: string, path: string, tabId: string | null, ): Promise<boolean>; Confirm, then data.mutate d
--	uploadObject	objectStore.ts:92	d	402ecae18ab2	uploadObject(args: { connectionId: string; containerPath: string; key: string; sourcePath: string; contentType: string;;
--	useRunStateStore	runState.ts:17	d	3b59f0bbbe34	useRunStateStore= defineStore('runState', () => { const now = ref(Date.now()); const ticker = useIntervalFn( (...; One s
+copy.file.object-download	downloadObject	objectStore.ts:56	F	fdd6ec57f14c	Shows save dialog, downloads object to chosen path; null when cancelled or not an object
+delete.file.object	deleteObject	objectStore.ts:75	F	b5afbca0595b	Confirms then deletes an object-store object via data mutate
+write.file.object-upload	uploadObject	objectStore.ts:92	F	402ecae18ab2	Inserts a local file as an object via data mutate file sentinel; returns new object path
+schedule.timer.run-state-ticker	useRunStateStore	runState.ts:17	F	3b59f0bbbe34	Pinia store of per-tab run states with one shared ticker running only while an op runs
 -	runStateFor	runState.ts:41	d	0a1d749b101e	runStateFor(tabId: string): RunStateVm; Ring plus elapsed time in the starting toolbar; idle keeps the last duration so
--	useRunState	runState.ts:62	s	ae433defdc62	useRunState(tabId: () => string | null | undefined): ComputedRef<RunStateVm>
--	initSavedQueriesSync	savedQueriesSync.ts:10	s	bff2a20536cd	initSavedQueriesSync(): void
+load.progress.run-state	useRunState	runState.ts:62	F	ae433defdc62	Computed run state view model for a tab id, idle without one
+sync.cache.saved-queries	initSavedQueriesSync	savedQueriesSync.ts:10	F	bff2a20536cd	Subscribes to saved query and filter history changes, invalidating matching query caches
 -	rootContainerPathFor	schemaColumns.ts:28	d	566a22e1344e	rootContainerPathFor(connectionId: string): string | null; Resolves a root console's container from loaded tree children
--	containerPathFor	schemaColumns.ts:59	d	3f25db18e698	containerPathFor(connectionId: string, path: string): string | null; Walks back to the last database:/schema: segment, t
+resolve.path.schema-container	containerPathFor	schemaColumns.ts:59	F	3f25db18e698	Walks a tree path back to last database or schema segment; root fallback, null when undecodable
 -	toDdlColumn	schemaColumns.ts:74	s	523b8ff5014d	toDdlColumn(col: ColumnMeta): DdlColumn
--	ddlSchemaFromCached	schemaColumns.ts:84	s	9a393d74791f	ddlSchemaFromCached(relations: readonly RelationColumns[]): DdlSchema
--	useSchemaColumnsStore	schemaColumns.ts:93	s	cbb652d130e4	useSchemaColumnsStore= defineStore('schemaColumns', () => { // Keyed by rowKey(connectionId, containerPath), like tree.t
--	generationFor	schemaColumns.ts:107	d	b5ef98170452	generationFor(connectionId: string): number; Read by ConsoleView.vue's warm-on-container watch.
--	ensureSchemaColumns	schemaColumns.ts:114	d	6ab0314379cc	ensureSchemaColumns(connectionId: string, containerPath: string): Promise<void>; Idempotent, single-flight, fire-and-for
--	cachedRelationsFor	schemaColumns.ts:136	d	6a1ee8f6d39d	cachedRelationsFor( connectionId: string, containerPath: string, ): readonly RelationColumns[]; Raw cached relations for
--	effectiveSchema	schemaColumns.ts:147	d	1d6b0b4b070a	effectiveSchema( connectionId: string, containerPath: string, document: DdlSchema, ): DdlSchema; Cached columns in the D
--	dropSchemaColumns	schemaColumns.ts:162	d	23f1c90fd5b1	dropSchemaColumns(connectionId: string, containerPath?: string): void; Drops cached columns for every container or one;
+convert.schema.cached-columns	ddlSchemaFromCached	schemaColumns.ts:84	F	9a393d74791f	Maps cached relation columns into DDL schema table shape
+cache.column.schema-columns-store	useSchemaColumnsStore	schemaColumns.ts:93	F	cbb652d130e4	Pinia store caching relation columns per container with single-flight loads and generations
+load.cache.generation	generationFor	schemaColumns.ts:107	F	b5ef98170452	Returns a connection's column cache generation counter
+fetch.column.single-flight	ensureSchemaColumns	schemaColumns.ts:114	F	6ab0314379cc	Loads container columns once, skipping cached or in-flight keys and discarding stale-generation results
+load.cache.relation-columns	cachedRelationsFor	schemaColumns.ts:136	F	6a1ee8f6d39d	Returns cached relation columns for a container, empty on miss without fetching
+resolve.schema.cached-fallback	effectiveSchema	schemaColumns.ts:147	F	1d6b0b4b070a	Uses DDL document when it has tables, else cached columns as schema, else empty
+delete.cache.schema-columns	dropSchemaColumns	schemaColumns.ts:162	F	23f1c90fd5b1	Bumps generation and drops cached columns for one container or every container of a connection
 -	initSchemaColumnsSync	schemaColumns.ts:177	d	aefb4541c5f6	initSchemaColumnsSync(): void; Rides the broadcast tree.ts listens to for metadata invalidation.
--	schemaQueryKey	schemas.ts:16	d	d4366403abf2	schemaQueryKey(connectionId: string): readonly ['schema', string]; Each connection's pasted DDL, app-wide by connectionI
+build.id.schema-query-key	schemaQueryKey	schemas.ts:16	F	d4366403abf2	Returns the DDL schema query key for a connection
 -	commitDdl	schemas.ts:25	d	1935fe7be786	commitDdl(connectionId: string, ddl: string): void; Writes `ddl` into the cache and bumps the generation so an in-flight
--	schemaQueryOptions	schemas.ts:30	s	9a5ab6b9babb	schemaQueryOptions(connectionId: string): { queryKey: readonly ['schema', string]; queryFn: () => Promise<string>; }
--	ensureDdl	schemas.ts:52	d	5b35ba692a06	ensureDdl(connectionId: string): Promise<string>; Memoised per connectionId; in-flight dedupe means one fetch per connec
--	saveDdl	schemas.ts:60	d	cb538c936ce0	saveDdl(connectionId: string, ddl: string): Promise<string>; SchemaDialog.vue's Save: writes via commitDdl so an in-flig
+build.config.schema-query-options	schemaQueryOptions	schemas.ts:30	F	9a5ab6b9babb	Query options fetching connection DDL, discarding results written over by a newer generation
+fetch.schema.ddl-ensure	ensureDdl	schemas.ts:52	F	5b35ba692a06	Ensures connection DDL in query cache, one shared fetch per connection
+save.schema.ddl	saveDdl	schemas.ts:60	F	cb538c936ce0	Saves DDL on backend and commits returned text into cache
 -	useSaveDdlMutation	schemas.ts:66	s	7dc08fb9e727	useSaveDdlMutation()
--	useSchemaDialogStore	schemas.ts:73	s	a47beed82d4c	useSchemaDialogStore= defineStore('schemaDialog', () => { const dialog = reactive({ open: false, connectionId: n...
+open.dialog.schema	useSchemaDialogStore	schemas.ts:73	F	a47beed82d4c	Pinia store for schema dialog open state and connection
 -	openSchemaDialog	schemas.ts:79	s	533a53f9602b	openSchemaDialog(connectionId: string): void
 -	closeSchemaDialog	schemas.ts:84	s	1692c2758dc6	closeSchemaDialog(): void
--	ddlSchemaFor	schemas.ts:96	d	b2a530e9418d	ddlSchemaFor( connectionId: string, text: string | undefined, dialect: SqlDialect | undefined, ): DdlSchema; Parsed DdlS
--	schemaDialectFor	schemas.ts:116	d	aec94d08d461	schemaDialectFor(kind: ConnectionKind | undefined): SqlDialect | undefined; project/ must not import views/: these four
+parse.schema.ddl-cached	ddlSchemaFor	schemas.ts:96	F	b2a530e9418d	Parses connection DDL text for a dialect, memoized per connection on unchanged text
+resolve.enum.sql-dialect	schemaDialectFor	schemas.ts:116	F	aec94d08d461	Maps a connection kind to its SQL dialect, undefined for non-SQL
 -	sqlKeywordCompletionSourceFor	schemas.ts:124	d	8a545ba96689	sqlKeywordCompletionSourceFor( kind: ConnectionKind | undefined, ): EditorCompletionSource | undefined; MonacoHost.vue's
--	ddlParseSummary	schemas.ts:134	d	597434c4756f	ddlParseSummary(kind: ConnectionKind | undefined, text: string): string | null; Live parse summary ("N tables, M columns
+format.status-line.ddl-summary	ddlParseSummary	schemas.ts:134	F	597434c4756f	Live parse summary of DDL text as tables and columns count, or a no-tables note
 -	applyRemote	schemas.ts:147	s	01fb76531bc9	applyRemote(ddl: ConnectionDdl): void
--	initSchemaSync	schemas.ts:158	d	fa6d1dde8b3f	initSchemaSync(): void; A document lives as long as its connection; the only cleanup is dropping a deleted connection's
--	useStaleDataStore	staleData.ts:7	s	0e54ccc215de	useStaleDataStore= defineStore('staleData', () => { // The connection session (`ConnectionState.since`) each dataKey'...
+sync.cache.schema-ddl	initSchemaSync	schemas.ts:158	F	fa6d1dde8b3f	Subscribes to remote schema changes and drops cached DDL of deleted connections
+match.cache.stale-session-store	useStaleDataStore	staleData.ts:7	F	0e54ccc215de	Pinia store stamping shown data with connection session to detect staleness
 -	stamp	staleData.ts:11	s	43717270e777	stamp(dataKey: string, connectionId: string): void
--	isStale	staleData.ts:16	d	d1fd1fe195af	isStale(dataKey: string, gateTabId: string, connectionId: string): boolean; Stale: the gate needs a reconnect, or data c
+match.cache.stale-data	isStale	staleData.ts:16	F	d1fd1fe195af	True when tab needs reconnect or data was read under another connection session
 -	isTabStale	staleData.ts:24	d	c8307bce5360	isTabStale(tabId: string, connectionId: string | null | undefined): boolean; `isStale` for a view whose gate tab is the
--	useRecentTablesStore	studioTabs.ts:61	d	633bcc06c8ca	useRecentTablesStore= defineStore('recentTables', () => { // In-memory only, like the hydrated-gate set below: resets on
+patch.list.recent-tables	useRecentTablesStore	studioTabs.ts:61	F	633bcc06c8ca	In-memory Pinia store of recently opened tables, deduped and newest first
 -	recordRecent	studioTabs.ts:66	s	1534016ba3bd	recordRecent(connectionId: string, path: string, kind: RecentTableEntry['kind']): void
 -	pruneRecent	studioTabs.ts:75	d	7bee89daa31d	pruneRecent(liveConnectionIds: ReadonlySet<string>): void; A deleted connection's entry would reopen a tab whose row can
 -	markHydrated	studioTabs.ts:86	s	07b63c3f72e0	markHydrated(id: string): void
@@ -144,7 +144,7 @@
 -	onClosed	studioTabs.ts:119	s	245ef347a9fc	onClosed(tabId: string)
 -	onReceived	studioTabs.ts:126	d	611d01089562	onReceived(record: TabRecord, meta: { incognito: boolean }); A tab moved in from another window stays unpersisted here.
 -	onDuplicated	studioTabs.ts:130	d	e7449f5acd17	onDuplicated(source: TabRecord, duplicate: TabRecord); Duplicating an incognito tab must not silently start persisting i
--	studioTabsExtension	studioTabs.ts:137	s	e15f24960101	studioTabsExtension(actions: TabsStoreActions<string, TabRecord>)
+register.tab-strip.studio-tabs-extension	studioTabsExtension	studioTabs.ts:137	F	e15f24960101	Extends tab store with studio hooks: close deleted connection tabs, recent tables, incognito, transactions
 -	openTrackedTab	studioTabs.ts:181	d	66916fee2a12	openTrackedTab( kind: RecentTableEntry['kind'], connectionId: string, path: string, defaultState: () => S, opts: { newTa
 -	openDataTab	studioTabs.ts:200	d	b20277fb7c72	openDataTab( connectionId: string, path: string, opts?: { newTab?: boolean }, ): OpenTabResult | null; Without `newTab`,
 -	openDefinitionTab	studioTabs.ts:216	d	751910111937	openDefinitionTab(connectionId: string, path: string): string; Reuses an existing 'definition' tab for the same (connect
@@ -166,24 +166,24 @@
 -	findKeyValueTab	studioTabs.ts:332	s	5e316bd5077a	findKeyValueTab(id: string): KeyValueTabRecord | null
 -	findStreamTab	studioTabs.ts:336	s	98d6c60b115e	findStreamTab(id: string): StreamTabRecord | null
 -	findBrowseTab	studioTabs.ts:340	s	755d60856439	findBrowseTab(id: string): BrowseTabRecord | null
--	useTabIncognitoStore	tabIncognito.ts:7	d	18ac61dc89fc	useTabIncognitoStore= defineStore('tabIncognito', () => { const state = reactive({ ids: new Set<string>() }); functio...
--	isIncognito	tabIncognito.ts:10	s	bb23e296cd98	isIncognito(tabId: string): boolean
+toggle.setting.tab-incognito-store	useTabIncognitoStore	tabIncognito.ts:7	F	18ac61dc89fc	Pinia store of incognito tab ids suppressing persistence, notifying set listeners
+match.setting.tab-incognito	isIncognito	tabIncognito.ts:10	F	bb23e296cd98	True when tab is incognito
 -	registerIncognitoSetListener	tabIncognito.ts:18	s	b6bd9537e748	registerIncognitoSetListener(fn: (tabId: string, on: boolean) => void): void
--	setIncognito	tabIncognito.ts:22	s	72760e34fb92	setIncognito(tabId: string, on: boolean): void
+toggle.setting.tab-incognito	setIncognito	tabIncognito.ts:22	F	72760e34fb92	Adds or removes tab from incognito set and notifies listeners
 -	railColor	tabKinds.ts:82	s	9c50af483b4d	railColor(tab: TabRecord): PaletteColor | undefined
 -	incognitoMenuExtras	tabKinds.ts:88	d	3854cd288606	incognitoMenuExtras(tab: TabRecord): MenuItem[]; Both request kinds' context-menu entry; `setIncognito`'s listener flush
 -	revealInProjectPanel	tabKinds.ts:104	d	de389ad1602b	revealInProjectPanel(tab: TabRecord): MenuItem[]; Every Studio kind addresses a tree node, so "Reveal in project panel"
 -	noDrop	tabKinds.ts:122	s	832387b4e09c	noDrop(): void
 -	restoreLegacyVariableTabs	tabKinds.ts:300	d	b19c5e23577e	restoreLegacyVariableTabs( rows: readonly T[], ): T[]; Restore only: a saved `variable-set` row comes back as the Variab
--	registerTabReload	viewCommands.ts:10	s	df75563fe30f	registerTabReload( kind: CommandTabKind, fn: (tabId: string) => Promise<void>, ): void
--	reloadTab	viewCommands.ts:18	d	62d02a1e4b92	reloadTab(kind: CommandTabKind, tabId: string): void; Fire-and-forget, matching today's `void reload*Tab(id)` call sites
--	registerTabCount	viewCommands.ts:29	d	c7a99b73a422	registerTabCount(kind: CountableKind, fn: (tabId: string) => Promise<void>): void; Only data and document views have a c
+register.map.tab-reload	registerTabReload	viewCommands.ts:10	F	df75563fe30f	Registers a reload handler for a tab kind
+dispatch.tab-strip.reload	reloadTab	viewCommands.ts:18	F	62d02a1e4b92	Calls registered reload handler for tab kind fire-and-forget; throws when none registered
+register.map.tab-count	registerTabCount	viewCommands.ts:29	F	c7a99b73a422	Registers a row count handler for a countable tab kind
 -	countTab	viewCommands.ts:33	s	82bdabdb598b	countTab(kind: CountableKind, tabId: string): void
 -	setFilter	viewCommands.ts:42	s	62c6380ae7e5	setFilter(tabId: string, filter: string | null): Promise<void>
 -	setSort	viewCommands.ts:43	s	7a5b930f2214	setSort(tabId: string, sort: SortSpec | null): Promise<void>
 -	setProjection	viewCommands.ts:44	s	e8d7d18b1be5	setProjection(tabId: string, projection: string[] | null): Promise<void>
 -	registerDataQueryCommands	viewCommands.ts:49	s	fafa9b1e7c6b	registerDataQueryCommands(cmds: DataQueryCommands): void
--	dataQueryCommands	viewCommands.ts:53	s	d30963dc89ed	dataQueryCommands(): DataQueryCommands
+resolve.record.data-query-commands	dataQueryCommands	viewCommands.ts:53	F	d30963dc89ed	Returns registered data query commands, throwing when never registered
 -	registerBrowseInvalidate	viewCommands.ts:62	s	b710aebcdf5b	registerBrowseInvalidate( fn: (connectionId: string, path: string) => Promise<void>, ): void
--	browseInvalidate	viewCommands.ts:72	d	c15ea62e1a00	browseInvalidate(connectionId: string, path: string): void; Fire-and-forget; a no-op, not a throw, when no Browse tab mo
--	reloadTabsForTarget	viewCommands.ts:78	d	8099dbb1adf2	reloadTabsForTarget(connectionId: string, path: string, exceptTabId: string): void; Renderer page stores outlive engine
+invalidate.cache.browse-tab	browseInvalidate	viewCommands.ts:72	F	c15ea62e1a00	Calls registered browse invalidator fire-and-forget; no-op when no browse tab mounted
+dispatch.tab-strip.reload-same-target	reloadTabsForTarget	viewCommands.ts:78	F	8099dbb1adf2	Reloads every other hydrated tab on same connection and path by its kind

@@ -28,9 +28,9 @@
 #f sqlRefs.ts 0d48a7e6aef8
 #f sqlSchemaCompletion.ts 1a738a61ac84
 #f state.ts 41b7a6751c8e
--	ConsoleResultGrid	ConsoleResultGrid.vue:1	s	4263607a847c	component ConsoleResultGrid
+render.grid.console-result	ConsoleResultGrid	ConsoleResultGrid.vue:1	F	4263607a847c	Renders a console result as tabular grid, document list or key-value list with selection and search
 -	onToggleDocExpanded	ConsoleResultGrid.vue:103	s	25e00703e94e	onToggleDocExpanded(id: string): void
--	openAllDocs	ConsoleResultGrid.vue:195	d	bd4c59a35e1f	openAllDocs(): void; Expand-all/collapse-all, exposed like goToMatch; ConsoleView.vue's toolbar decides if the result is
+toggle.tree-view.expand-all-docs	openAllDocs	ConsoleResultGrid.vue:195	F	bd4c59a35e1f	Expands every document of the current result
 -	expandAll	ConsoleResultGrid.vue:203	s	3a08744bb7d0	expandAll(): void
 -	collapseAll	ConsoleResultGrid.vue:207	s	3c093d292e44	collapseAll(): void
 -	measureKvRow	ConsoleResultGrid.vue:213	d	128182b3cdb7	measureKvRow(el: unknown): void; Dynamic-height key-value rows (autoExpand): the virtualizer measures each rendered row.
@@ -41,9 +41,9 @@
 -	isSearchMatch	ConsoleResultGrid.vue:268	s	5a6db5f48e72	isSearchMatch(row: number, col: number): boolean
 -	isCurrentSearchMatch	ConsoleResultGrid.vue:271	s	6770c5e625f3	isCurrentSearchMatch(row: number, col: number): boolean
 -	goToMatch	ConsoleResultGrid.vue:277	d	3cd428aeebd1	goToMatch(match: Match): void; Go-to-match: `rowIndices` is the filtered array under the filter toggle, so look up the p
--	publish	ConsoleResultGrid.vue:289	s	603ce5e3055c	publish(selectedCell: Omit<SelectedCell, 'tabId' | 'connectionId' | 'path'>): void
+patch.selection.console-cell	publish	ConsoleResultGrid.vue:289	F	603ce5e3055c	Publishes a selected cell enriched with tab, connection and path
 -	selectDocumentRow	ConsoleResultGrid.vue:298	s	c48c5a79a036	selectDocumentRow(row: number): void
--	selectKeyValueRow	ConsoleResultGrid.vue:303	s	b44a5b11c925	selectKeyValueRow(row: number): void
+select.row.key-value	selectKeyValueRow	ConsoleResultGrid.vue:303	F	b44a5b11c925	Selects a key-value row, reports view state and publishes it as a text cell
 -	selectKeyValueRowFromEvent	ConsoleResultGrid.vue:327	d	fed5a3d71498	selectKeyValueRowFromEvent(e: MouseEvent): void; Reads the row index from a data-* attribute so the template binds a sta
 -	selectKeyValueRowFromKeydown	ConsoleResultGrid.vue:333	d	ae3c44d8b757	selectKeyValueRowFromKeydown(e: KeyboardEvent): void; List navigation claims Enter and arrows; Space mirrors a click.
 -	onCopyError	ConsoleResultGrid.vue:343	s	2f060abbbce9	onCopyError(message: string): void
@@ -66,28 +66,28 @@
 -	togglePin	ConsoleSavedMenu.vue:94	s	7d2f718afd86	togglePin(entry: SavedConsoleQuery): Promise<boolean>
 -	rename	ConsoleSavedMenu.vue:96	s	0ef9497e1ffa	rename(entry: SavedConsoleQuery): Promise<boolean>
 -	remove	ConsoleSavedMenu.vue:102	s	0719633931c9	remove(entry: SavedConsoleQuery): Promise<boolean>
--	saveCurrent	ConsoleSavedMenu.vue:105	s	33772a27e4d0	saveCurrent(): Promise<boolean>
+save.query.console-saved	saveCurrent	ConsoleSavedMenu.vue:105	F	33772a27e4d0	Prompts for a name and saves the console text as a saved query
 -	ConsoleSlickGrid	ConsoleSlickGrid.vue:1	s	7c58128be9e4	component ConsoleSlickGrid
 -	onCopyError	ConsoleSlickGrid.vue:103	s	dafa65589788	onCopyError(message: string): void
 -	colField	ConsoleSlickGrid.vue:113	d	cebdfbd06b10	colField(index: number): string; Ad-hoc SQL (JOIN with two `id` columns) makes `page.columns[i].name` non-unique, yet Sl
 -	colIndexFromField	ConsoleSlickGrid.vue:117	s	70060031ea3d	colIndexFromField(field: string): number
 -	gutterFormatter	ConsoleSlickGrid.vue:123	s	7e99432aa642	gutterFormatter( _row: number, _cell: number, _value: unknown, _columnDef: KiraColumn, dataContext: RowHandle, ): string
 -	cellFormatter	ConsoleSlickGrid.vue:135	d	88e0efedc7d7	cellFormatter( _row: number, _cell: number, value: unknown, _columnDef: KiraColumn, _dataContext: RowHandle, ): string |
--	buildColumns	ConsoleSlickGrid.vue:159	d	f6f4e99df66c	buildColumns(page: TabularPage): KiraColumn[]; `Column` carries no child markup: write header tooltip attributes by hand
+build.column.console-grid	buildColumns	ConsoleSlickGrid.vue:159	F	f6f4e99df66c	Builds SlickGrid columns with gutter, measured or stored widths, alignment and header tooltips
 -	onViewportScroll	ConsoleSlickGrid.vue:223	s	ee3c039361a3	onViewportScroll(): void
--	emitViewState	ConsoleSlickGrid.vue:234	s	c2b01b07f488	emitViewState(): void
+publish.scroll-position.view-state	emitViewState	ConsoleSlickGrid.vue:234	F	c2b01b07f488	Emits grid scroll offsets, selection and column widths as view state unless restoring
 -	tagRenderedRows	ConsoleSlickGrid.vue:248	d	4578b5bbd01b	tagRenderedRows(): void; Per-render: correct display-position `data-row` to the page row.
 -	onGridRendered	ConsoleSlickGrid.vue:264	d	bf50629d7ae3	onGridRendered(): void; Report from the rendered (overscanned) band, not the visible one, so a runway row keeps its deco
 -	fieldAtCol	ConsoleSlickGrid.vue:271	s	0d5e73ad0f3a	fieldAtCol(colIdx: number): string | undefined
 -	onCellRangeSelecting	ConsoleSlickGrid.vue:279	d	d08e83036b3e	onCellRangeSelecting(_e: unknown, args: { range: SlickRange }): void; Drag feedback on the 'kira-cell-selected' layer: C
--	toPageRowSelection	ConsoleSlickGrid.vue:304	d	d3d90dc72a53	toPageRowSelection(sel: Selection): Selection; A `SlickRange`'s rows are DISPLAY positions, `Selection`'s are PAGE rows;
+convert.selection.display-to-page	toPageRowSelection	ConsoleSlickGrid.vue:304	F	d3d90dc72a53	Translates selection rows from display positions to page row indices
 -	toPageRow	ConsoleSlickGrid.vue:306	s	1c55df5c6d98	toPageRow(pos: number)
 -	onSelectedRangesChanged	ConsoleSlickGrid.vue:321	d	a5a771037d72	onSelectedRangesChanged(_e: unknown, ranges: SlickRange[]): void; Fires on every setSelectedRanges call: click, drag end
 -	onColumnsResized	ConsoleSlickGrid.vue:332	d	22f08cfa86c0	onColumnsResized(): void; SlickGrid persists nothing on a handle drag: read a manual resize off `getColumns()` into the
 -	onGridHeaderClick	ConsoleSlickGrid.vue:344	d	a95596abf1f4	onGridHeaderClick(_e: unknown, args: OnHeaderClickEventArgs): void; No sort, so a plain header body click selects the co
 -	onGridClick	ConsoleSlickGrid.vue:358	d	dec240755d71	onGridClick(_e: SlickEventData, args: OnClickEventArgs): void; Also publishes into the read-only cell-editor dock.
 -	cellAt	ConsoleSlickGrid.vue:384	s	d98addc7341e	cellAt(row: number, col: number): { text: string; isNull: boolean }
--	copySource	ConsoleSlickGrid.vue:390	d	5e8bebc17d04	copySource(): CopySource; Keyboard copy and every Copy menu item read through this one source; row snapshots memoize per
+build.clipboard.copy-source	copySource	ConsoleSlickGrid.vue:390	F	5e8bebc17d04	Copy source over the result page with disambiguated column names and memoized row snapshots
 -	rowsForColumnOps	ConsoleSlickGrid.vue:418	d	88614b1526b5	rowsForColumnOps(): number[]; Column-scoped rule via `views/shared/slick/rowVisibility.ts`, bound to this file's display
 -	visibleRowsInSpan	ConsoleSlickGrid.vue:422	s	f175a74e4f57	visibleRowsInSpan(r0: number, r1: number): number[]
 -	onCopy	ConsoleSlickGrid.vue:426	s	bd97d723b39f	onCopy(): void
@@ -97,10 +97,10 @@
 -	onGridHeaderContextMenu	ConsoleSlickGrid.vue:489	d	6d45bf519cb4	onGridHeaderContextMenu(e: SlickEventData, args: { column: KiraColumn }): void; A header right-click never changes the s
 -	onKeydown	ConsoleSlickGrid.vue:511	d	f19e6bc338de	onKeydown(e: SlickEventData): void; Local, focus-scoped copy, never a native Electron accelerator.
 -	dataSourceState	ConsoleSlickGrid.vue:521	d	a253e0c306ec	dataSourceState(): GridDataSourceState; Same "hide non-matching rows" toggle as grid/documents/keyvalue.
--	refreshSearchLayer	ConsoleSlickGrid.vue:531	d	f723dfee6ba9	refreshSearchLayer(): void; Search highlight is two keyed `setCellCssStyles` layers (every match, current), not band-cli
+render.grid.search-highlight	refreshSearchLayer	ConsoleSlickGrid.vue:531	F	f723dfee6ba9	Recomputes match and current-match cell CSS layers for the grid search
 -	goToMatch	ConsoleSlickGrid.vue:553	d	df1cf3607a29	goToMatch(match: Match): void; Find-toolbar go-to-match, delegated from ConsoleResultGrid.vue; SlickGrid addresses rows
--	selectionFits	ConsoleSlickGrid.vue:644	d	74345e37339b	selectionFits(sel: Selection, rowCount: number, colCount: number): boolean; A stale index would paint nothing or throw i
--	restoreViewState	ConsoleSlickGrid.vue:661	d	67363f8ea4d0	restoreViewState(saved: ResultViewState | null | undefined): void; Applies saved selection then scroll, reports `ready`
+validate.selection.bounds	selectionFits	ConsoleSlickGrid.vue:644	F	74345e37339b	True when a cell, range, row or column selection fits row and column counts
+load.selection.restore-view-state	restoreViewState	ConsoleSlickGrid.vue:661	F	67363f8ea4d0	Applies saved selection then scroll to the grid, reporting ready after two frames
 -	ConsoleTabView	ConsoleTabView.vue:1	s	171c7ca2f65d	component ConsoleTabView
 -	ConsoleView	ConsoleView.vue:1	s	fd95d930ea03	component ConsoleView
 -	onStaleReconnect	ConsoleView.vue:60	d	22169a07a804	onStaleReconnect(): Promise<void>; Results are read-only output: reconnecting restores the session, never reruns a state
@@ -114,156 +114,153 @@
 -	onExpandAllResults	ConsoleView.vue:214	s	7c1403c416bc	onExpandAllResults(): void
 -	onCollapseAllResults	ConsoleView.vue:217	s	a1c577e6e202	onCollapseAllResults(): void
 -	onGoToMatch	ConsoleView.vue:220	s	778cf9fe4a09	onGoToMatch(match: Match): void
--	ExplainResultView	ExplainResultView.vue:1	s	bbe751ce9d22	component ExplainResultView
+render.tree-view.explain-plan	ExplainResultView	ExplainResultView.vue:1	F	bbe751ce9d22	Renders a query plan tree with node costs, flags and raw plan text
 -	toggleNode	ExplainResultView.vue:65	s	3e48270bea7a	toggleNode(id: string): void
 -	walk	ExplainResultView.vue:74	s	63963d697355	walk(node: PlanNode, depth: number, id: string): void
 -	metricsLine	ExplainResultView.vue:85	s	68c69fbbd158	metricsLine(node: PlanNode): string
 -	toSnippetTemplate	completion.ts:22	d	70f4c4a54d95	toSnippetTemplate(c: MongoValueConstructor): string; Same {insert, caretOffsetFromEnd} shape as the filter bar; Monaco's
 -	databaseSegment	completion.ts:29	d	5f07413c6873	databaseSegment(path: string): string | null; First path segment is the database node's key; a console opened from the c
 -	mongoCollectionNames	completion.ts:36	d	d6bd2df94952	mongoCollectionNames(connectionId: string, path: string): string[]; Reads the tree's cache, no round trip; empty (never
--	consoleRelationNames	completion.ts:49	d	38a8852c4950	consoleRelationNames(connectionId: string, path: string): string[]; Same for SQL: walks the console path back to the las
--	rootRelationNames	completion.ts:73	d	4cdf81bc8e6d	rootRelationNames(connectionId: string): string[]; Root has no single container: the zero-I/O fallback is the deduped un
+list.sql-identifier.relation-names	consoleRelationNames	completion.ts:49	F	38a8852c4950	Relation names from the tree cache under the console path's last database or schema segment
+list.sql-identifier.root-relations	rootRelationNames	completion.ts:73	F	4cdf81bc8e6d	Deduped relation names across every loaded container of a connection
 -	enclosingCollectionPath	completion.ts:90	s	d529009a1657	enclosingCollectionPath(path: string, before: string): string | null
--	mongoCompletionSource	completion.ts:102	d	7f4ff1596217	mongoCompletionSource(connectionId: string, path: string): EditorCompletionSource; Four contextual positions; offering a
--	redisCompletionSource	completion.ts:189	s	51d4bac2f620	redisCompletionSource(): EditorCompletionSource
+build.editor.mongo-completion	mongoCompletionSource	completion.ts:102	F	7f4ff1596217	Mongo console completion source for collections, methods, operators and sampled fields by position
+build.editor.redis-completion	redisCompletionSource	completion.ts:189	F	51d4bac2f620	Redis console completion source offering commands at first token position
 -	consoleCompletionSources	completion.ts:212	d	6557478779ab	consoleCompletionSources( kind: ConnectionKind, connectionId: string | null, path: string, schema?: DdlSchema, cached?:;
 -	indented	copyAll.ts:11	s	7c6c818f8c8c	indented(text: string): string
--	jsonArrayOf	copyAll.ts:20	d	fb7057d00c82	jsonArrayOf(items: readonly string[]): string; Copy-all shape: `[`, each row pretty text comma-joined, `]`; plain textua
+format.json.array-join	jsonArrayOf	copyAll.ts:20	G	fb7057d00c82	Joins pretty item texts into an indented JSON array text
 -	compactShellText	copyAll.ts:26	d	64a63fcf71d9	compactShellText(body: string): string; `toShellText` always pretty-prints; one document per line composes `beautifyShel
--	copyAllDocuments	copyAll.ts:33	d	abc46374735a	copyAllDocuments(format: CopyAllFormat, bodies: readonly string[]): string; Every displayed document in one copy format;
+format.json.copy-all-docs	copyAllDocuments	copyAll.ts:33	F	abc46374735a	Formats every displayed document as plain JSON array, shell text lines or canonical array
 -	isTypeStop	ddl.ts:89	s	f04f65080a02	isTypeStop(node: LNode, source: string): boolean
 -	tableKey	ddl.ts:97	s	e32873c47e67	tableKey(schema: string | undefined, name: string): string
 -	TableIndex	ddl.ts:103	d	70b07cd318be	Tables tracked by qualified key and bare name; ALTER/CREATE INDEX/COMMENT ON COLUMN fall back to the first bare-name mat
--	register	ddl.ts:107	s	67b41bd031b8	register(table: DdlTable, tables: DdlTable[]): void
+register.schema.table-index	register	ddl.ts:107	F	67b41bd031b8	Indexes a table by bare name, replacing an earlier table with same schema
 -	lookup	ddl.ts:124	s	431adcc2ea23	lookup(schema: string | undefined, name: string): DdlTable | undefined
--	readQualifiedName	ddl.ts:138	s	e21c235cf930	readQualifiedName(c: TokenCursor, source: string): QualifiedName | undefined
--	applyConstraintWord	ddl.ts:156	d	fe6d77d7c8d9	applyConstraintWord( column: DdlColumn, tail: readonly LNode[], i: number, source: string, ): number; Applies one constr
+parse.sql-identifier.qualified-name	readQualifiedName	ddl.ts:138	G	e21c235cf930	Reads optional schema and name from composite or single identifier tokens at cursor
+parse.sql-statement.column-constraint	applyConstraintWord	ddl.ts:156	G	fe6d77d7c8d9	Applies one column constraint keyword to a column; returns tokens consumed
 -	parseColumnDef	ddl.ts:200	s	dce302260be3	parseColumnDef(segment: LNode[], source: string): DdlColumn | undefined
 -	parseColumnDefs	ddl.ts:222	s	441eddd0e0f7	parseColumnDefs(parens: LNode, source: string, table: DdlTable): void
--	handleCreateTable	ddl.ts:249	s	4fed405f0966	handleCreateTable( c: TokenCursor, source: string, tables: DdlTable[], index: TableIndex, ): void
--	handleCreateView	ddl.ts:265	s	a891a1101077	handleCreateView( c: TokenCursor, source: string, tables: DdlTable[], index: TableIndex, ): void
--	handleCreateIndex	ddl.ts:277	s	7d37d29eae9c	handleCreateIndex(c: TokenCursor, source: string, index: TableIndex): void
--	handleAlterTable	ddl.ts:295	s	011074ec9c4f	handleAlterTable(c: TokenCursor, source: string, index: TableIndex): void
+parse.sql-statement.create-table	handleCreateTable	ddl.ts:249	G	4fed405f0966	Parses CREATE TABLE name and column definitions into the table index
+parse.sql-statement.create-view	handleCreateView	ddl.ts:265	G	a891a1101077	Parses CREATE VIEW name into a view table entry
+parse.sql-statement.create-index	handleCreateIndex	ddl.ts:277	G	7d37d29eae9c	Parses CREATE INDEX ON table columns, marking indexed columns
+parse.sql-statement.alter-add-column	handleAlterTable	ddl.ts:295	G	011074ec9c4f	Parses ALTER TABLE ADD COLUMN and appends the column to a known table
 -	handleCommentOnColumn	ddl.ts:313	s	fff5ea76f067	handleCommentOnColumn(c: TokenCursor, source: string, index: TableIndex): void
--	handleStatement	ddl.ts:336	s	f4c1a6b9b2d2	handleStatement(stmt: LNode, source: string, tables: DdlTable[], index: TableIndex): void
--	parseDdl	ddl.ts:362	d	af9c34fdbad1	parseDdl(dialect: SqlDialect, source: string): DdlSchema; Parses DDL with `dialect`'s tokenizer into the table/column mo
+parse.sql-statement.ddl-dispatch	handleStatement	ddl.ts:336	G	f4c1a6b9b2d2	Routes one DDL statement to its create, alter or comment handler
+parse.schema.ddl	parseDdl	ddl.ts:362	G	af9c34fdbad1	Tokenizes DDL for a dialect and builds the table/column model
 -	columnCompletions	ddl.ts:375	s	bdf71f0fc6b4	columnCompletions(table: DdlTable): readonly EditorCompletion[]
--	toSqlNamespace	ddl.ts:388	d	be1b4e8543a9	toSqlNamespace(schema: DdlSchema): SchemaNamespace; Qualified tables are emitted nested and flat, so a bare name complet
--	namespaceFromCached	ddl.ts:408	d	b932329d094e	namespaceFromCached( relations: readonly RelationColumns[], dialect: SqlDialect, ): SchemaNamespace; Metadata-cache `Rel
--	findTable	ddl.ts:433	d	05a0ae54ed4f	findTable( schema: DdlSchema, qualifier: string | undefined, name: string, ): DdlTable | undefined; Case-insensitive loo
--	defaultSchemaFor	ddl.ts:454	d	12ba41cd50b2	defaultSchemaFor( schema: DdlSchema, dialect: SqlDialect, database: string | null | undefined, ): string | undefined; `'
--	isExplainable	explain.ts:9	d	35581319163d	isExplainable(sql: string): boolean; Synchronous gate for the Explain button and auto-explain filter; Go re-checks with
+convert.schema.completion-namespace	toSqlNamespace	ddl.ts:388	G	be1b4e8543a9	Converts DDL schema to completion namespace, emitting qualified tables nested and flat
+convert.schema.cached-namespace	namespaceFromCached	ddl.ts:408	F	b932329d094e	Converts cached relation columns to an unqualified completion namespace with quoted labels
+search.schema.table-by-name	findTable	ddl.ts:433	G	05a0ae54ed4f	Case-insensitive table lookup by optional qualifier and name, bare-name fallback
+resolve.schema.default	defaultSchemaFor	ddl.ts:454	G	12ba41cd50b2	Default schema: public for Postgres else database, only when DDL qualifies a table with it
+match.sql-statement.explainable	isExplainable	explain.ts:9	G	35581319163d	True for a single SELECT/WITH statement after leading comments
 -	setPlan	explainResults.ts:14	s	b5c1c54a3745	setPlan(key: string, result: ExplainResult): void
 -	getPlan	explainResults.ts:18	s	07ed95545b34	getPlan(key: string): ExplainResult | undefined
 -	dropPlan	explainResults.ts:23	d	0e23ea4a3163	dropPlan(key: string): void; Mirrors resultPages.ts `drop`; state.ts `releaseResult` calls it per closed result.
 -	planCount	explainResults.ts:31	d	86a89af47013	planCount(): number; Playwright-only (`window.__kiraRetention`): no size limit or per-tab drop, so leak detection needs
--	canFormatConsole	format.ts:12	d	d5d8e180477b	canFormatConsole(kind: ConnectionKind | undefined): boolean; True for the five SQL kinds and MongoDB, the only consoles
--	consoleLanguageFor	format.ts:16	s	7a5d05f206d2	consoleLanguageFor(kind: ConnectionKind | undefined): EditorLanguageId
+match.enum.console-formattable	canFormatConsole	format.ts:12	F	d5d8e180477b	True for SQL kinds and MongoDB, which have a console formatter
+classify.enum.console-language	consoleLanguageFor	format.ts:16	F	7a5d05f206d2	Maps connection kind to console editor language id
 -	loadSqlFormatter	format.ts:27	s	6a8234dc0dd9	loadSqlFormatter(): Promise<SqlFormatterModule>
--	formatterDialectFor	format.ts:37	d	a5dff0506d6d	formatterDialectFor(mod: SqlFormatterModule, kind: ConnectionKind); Keyed on ConnectionKind: SqlDialect collapses MariaD
+resolve.enum.formatter-dialect	formatterDialectFor	format.ts:37	F	a5dff0506d6d	Picks sql-formatter dialect module for a connection kind
 -	firstLine	format.ts:65	d	2f26824493a5	firstLine(message: string): string; A parse failure message is a multi-thousand-character nearley dump: show the first l
 -	formatMongoStatement	format.ts:72	d	0f4a4d4e3f67	formatMongoStatement( stmt: string, ): { text: string; reason?: undefined } | { reason: CatalogReason }; One statement m
--	joinFormattedStatements	format.ts:129	d	1618ac76f5c5	joinFormattedStatements( statements: readonly string[], hashComments: boolean, ): string; `stmt.text` has no ';': after
+format.sql-statement.join-statements	joinFormattedStatements	format.ts:129	G	1618ac76f5c5	Joins formatted statements, adding a newline after one ending in a line comment
 -	endsInLineComment	format.ts:140	s	b7f9095aeee7	endsInLineComment(stmt: string, hashComments: boolean): boolean
--	rebuildWithDirectives	format.ts:147	d	07eae33fbf47	rebuildWithDirectives( text: string, statements: readonly SqlStatement[], formatted: readonly string[], directives: read
--	formatConsoleText	format.ts:200	d	0be9d890dc7f	formatConsoleText(kind: ConnectionKind, text: string): Promise<FormatResult>; A rejected statement is emitted verbatim s
+format.sql-statement.delimiter-directives	rebuildWithDirectives	format.ts:147	G	07eae33fbf47	Rebuilds a DELIMITER script keeping directives verbatim and each statement's terminator
+format.sql-statement.console-text	formatConsoleText	format.ts:200	F	0be9d890dc7f	Formats console text per statement for the connection kind, emitting rejected statements verbatim
 -	lintSqlConsole	lint.ts:14	d	b0ee42d8f5de	lintSqlConsole( dialect: SqlDialect | undefined, schema: DdlSchema | undefined, ): (text: string) => ConsoleDiagnostic[]
 -	skipLineComment	lint.ts:30	d	2632eb549057	skipLineComment(text: string, i: number): number; `//` line comment at `text[i]`; returns the index past it.
 -	skipBlockComment	lint.ts:37	d	3ce2a33e22d1	skipBlockComment(text: string, i: number): number; `/* ` block comment at `text[i]`; returns the index past it (EOF if u
--	skipLeadingTrivia	lint.ts:43	d	5b03cbd75dd7	skipLeadingTrivia(text: string): number; Index of the first character past whitespace and comments.
--	scanStringLiteral	lint.ts:56	d	79e135a6cd4e	scanStringLiteral(text: string, i: number): { next: number; closed: boolean }; Quoted run at `text[i]`, `\` escapes; `ne
--	lintMongoBrackets	lint.ts:72	d	f87ca3e8be26	lintMongoBrackets(text: string): ConsoleDiagnostic[]; Exported for its table-driven test.
+parse.string.skip-trivia	skipLeadingTrivia	lint.ts:43	G	5b03cbd75dd7	Index of first character past whitespace and line or block comments
+parse.string.quoted-run	scanStringLiteral	lint.ts:56	G	79e135a6cd4e	Scans a quoted run with backslash escapes; returns next index and whether it closed
+validate.string.bracket-balance	lintMongoBrackets	lint.ts:72	G	f87ca3e8be26	Reports unbalanced brackets and unterminated strings, skipping comments
 -	lintMongoConsole	lint.ts:135	d	d47756bb3bcd	lintMongoConsole(text: string): ConsoleDiagnostic[]; Regex, MONGO_CONSOLE_METHODS and wording match mongo/console.ts.
--	lintMongoStatement	lint.ts:150	s	5e1f9042c35b	lintMongoStatement(raw: string): ConsoleDiagnostic[]
+validate.query.mongo-statement	lintMongoStatement	lint.ts:150	G	5e1f9042c35b	Lints a Mongo shell statement: brackets first, then shape, offsets shifted past trivia
 -	shift	lint.ts:157	s	f83f35c3e6aa	shift(d: ConsoleDiagnostic): ConsoleDiagnostic
--	lintMongoShape	lint.ts:165	s	43344ed38c5b	lintMongoShape(text: string): ConsoleDiagnostic[]
+validate.query.mongo-shape	lintMongoShape	lint.ts:165	G	43344ed38c5b	Checks statement matches db.collection.method(args) with a known method and parseable args
 -	lintRedisConsole	lint.ts:218	d	2865444f1e30	lintRedisConsole(text: string): ConsoleDiagnostic[]; Unterminated quote reuses redis/console.ts's wording; the multi-lin
--	consoleLintSource	lint.ts:273	d	1a1b09e9fe35	consoleLintSource( kind: ConnectionKind | undefined, schema?: DdlSchema, ): ((doc: string) => ConsoleDiagnostic[]) | und
+resolve.editor.lint-source	consoleLintSource	lint.ts:273	F	1a1b09e9fe35	Picks console linter for connection kind: mongo, redis or SQL with schema
 -	tabularCellMenu	menu.ts:26	d	0d312f5b43ff	tabularCellMenu(ctx: TabularCellMenuContext): MenuItem[]; 'cell' row: Copy / Copy with header / Copy as JSON.
 -	tabularRangeMenu	menu.ts:62	d	5816c74e9a7c	tabularRangeMenu(ctx: TabularMenuContext): MenuItem[]; 'range' row: Copy (TSV, as the keyboard copy) / Copy as CSV / Cop
 -	tabularRowMenu	menu.ts:98	d	e3f8996e96a0	tabularRowMenu(ctx: TabularMenuContext): MenuItem[]; 'row' row: Copy rows submenu of TSV/CSV/JSON; no INSERT.
 -	tabularColumnMenu	menu.ts:143	d	c0f7ceddac76	tabularColumnMenu(ctx: TabularColumnMenuContext): MenuItem[]; 'column' row: Copy column (TSV as the keyboard copy) and C
--	rowAsJsonMenu	menu.ts:180	d	e748a42221b2	rowAsJsonMenu(ctx: RowJsonMenuContext): MenuItem[]; Key-value row menu: copyOrReportError because a clipboard write can
+build.menu.row-as-json	rowAsJsonMenu	menu.ts:180	F	e748a42221b2	Key-value row context menu copying the row as JSON, reporting clipboard errors
 -	mongoDocumentRowMenu	menu.ts:220	d	b16eaaf87ce6	mongoDocumentRowMenu(ctx: MongoDocumentRowMenuContext): MenuItem[]; Mongo row menu: two format submenus; leaf ids `copy-
--	findMatchingParen	mongoStatement.ts:7	d	2d98f038f33c	findMatchingParen(text: string, openPos: number): number; Finds the matching ")" for "(" at `openPos`; trusts nesting, a
--	splitTopLevelArgs	mongoStatement.ts:31	d	223f2ba53ce6	splitTopLevelArgs( text: string, start: number, end: number, ): Array<{ text: string; from: number }>; Splits `text[star
+search.string.matching-paren	findMatchingParen	mongoStatement.ts:7	G	2d98f038f33c	Finds matching close paren index, skipping quoted strings
+parse.string.top-level-args	splitTopLevelArgs	mongoStatement.ts:31	G	223f2ba53ce6	Splits a range on commas outside bracket and quote nesting, with offsets
 -	cell	resultPages.ts:35	d	1ba1d6e73dd5	cell(key: string, row: number, col: number): CellView; Tabular-only, same contract as `views/grid/page.ts` `cell()`.
 -	documentId	resultPages.ts:41	d	11fd97d12de0	documentId(key: string, row: number): string | null; Document-only: one document's id, decoded without its body.
--	documentRow	resultPages.ts:47	d	b86e5c077fe3	documentRow(key: string, row: number): DocumentRow | null; Document-only: one document's id and body text.
+load.record.document-row	documentRow	resultPages.ts:47	F	b86e5c077fe3	Returns one document's id and body from a result page, null when not document-shaped
 -	keyValueRow	resultPages.ts:53	d	a7e2e3b8d9a5	keyValueRow(key: string, row: number): KeyValueRow | null; Key/value-only: one field/value pair.
--	virtualRowClass	rowLines.ts:9	d	7507606c10ff	virtualRowClass(lined: boolean | undefined, ...extra: string[]): string; Virtual row classes; `lined` adds the proof win
+build.theme-token.virtual-row-class	virtualRowClass	rowLines.ts:9	F	7507606c10ff	Composes virtual row classes, adding bottom line when lined
 -	kvRowClass	rowLines.ts:14	d	ffb11013c603	kvRowClass(lined: boolean | undefined): string; Key-value row: the row line plus a divider right of the field cell.
 -	runSearch	search.ts:27	d	dffd8cff487f	runSearch(tabId, q, onProgress); Active result set's loaded page only, never the server.
--	resolveAliasMap	sqlDiagnostics.ts:12	d	5565e277852f	resolveAliasMap( refs: readonly TableRef[], cteNames: ReadonlySet<string>, schema: DdlSchema, ): Map<string, DdlTable |;
--	unknownRelationDiagnostics	sqlDiagnostics.ts:32	d	caf35a97e311	unknownRelationDiagnostics( refs: readonly TableRef[], cteNames: ReadonlySet<string>, schema: DdlSchema, ): ConsoleDiagn
+resolve.sql-identifier.alias-map	resolveAliasMap	sqlDiagnostics.ts:12	G	5565e277852f	Maps table refs and aliases to DDL tables, CTE names to null
+validate.sql-identifier.unknown-relation	unknownRelationDiagnostics	sqlDiagnostics.ts:32	G	caf35a97e311	Warns on FROM/JOIN identifiers that are no known table, CTE or function call
 -	unknownColumnDiagnostics	sqlDiagnostics.ts:56	d	3906d10d4a65	unknownColumnDiagnostics( aliasMap: ReadonlyMap<string, DdlTable | null>, statementNode: LNode, consumedFroms: ReadonlyS
--	ddlDiagnostics	sqlDiagnostics.ts:100	d	2a910c945931	ddlDiagnostics( dialect: SqlDialect, text: string, schema: DdlSchema, root?: LNode, ): ConsoleDiagnostic[]; DDL-driven d
--	findLeafAt	sqlHover.ts:12	d	6e8cc4e3f815	findLeafAt(root: LNode, pos: number): { node: LNode; parent: LNode | null }; Unresolvable paths return null (no tooltip)
+validate.sql-statement.ddl-diagnostics	ddlDiagnostics	sqlDiagnostics.ts:100	G	2a910c945931	Runs unknown relation and column checks per statement; empty without DDL tables
+search.tree.leaf-at-offset	findLeafAt	sqlHover.ts:12	G	6e8cc4e3f815	Descends syntax tree to deepest node covering a position, returning it and its parent
 -	columnFlags	sqlHover.ts:23	s	8ca4ba0c20e3	columnFlags(col: DdlColumn): string
--	tableHoverInfo	sqlHover.ts:33	s	6a50ccb40f21	tableHoverInfo(table: DdlTable, from: number, to: number): ConsoleHoverInfo
+format.schema.table-hover	tableHoverInfo	sqlHover.ts:33	G	6a50ccb40f21	Hover text for a table: qualified name, view marker and capped column list
 -	columnHoverInfo	sqlHover.ts:46	s	28107838ba92	columnHoverInfo( table: DdlTable, col: DdlColumn, from: number, to: number, ): ConsoleHoverInfo
--	resolveHover	sqlHover.ts:59	s	6202ae9df09b	resolveHover( dialect: SqlDialect, schema: DdlSchema, doc: string, pos: number, ): ConsoleHoverInfo | null
--	sqlHoverSource	sqlHover.ts:130	d	5078199ee337	sqlHoverSource( dialect: SqlDialect, schema: DdlSchema, ): ((doc: string, offset: number) => ConsoleHoverInfo | null) |;
--	buildOptions	sqlKeywordCompletion.ts:9	s	2427f6ec36d9	buildOptions(dialect: SqlDialect): readonly EditorCompletion[]
--	optionsFor	sqlKeywordCompletion.ts:24	s	1be772117964	optionsFor(dialect: SqlDialect): readonly EditorCompletion[]
--	sqlKeywordCompletionSource	sqlKeywordCompletion.ts:36	d	1bec9cd4753d	sqlKeywordCompletionSource(dialect: SqlDialect): EditorCompletionSource; Fires at a bare-word position; a bare cursor mu
--	relationCompletionSource	sqlLanguageService.ts:13	d	52c7e954f62e	relationCompletionSource( relations: readonly string[], dialect: SqlDialect, ): EditorCompletionSource; A language servi
--	sqlCompletionSources	sqlLanguageService.ts:39	d	893f62b8d920	sqlCompletionSources( dialect: SqlDialect, schema: DdlSchema, relations: readonly string[] = [], cached: readonly Relati
--	childrenOf	sqlNodes.ts:8	s	856f0bc9ee6e	childrenOf(node: LNode): LNode[]
--	text	sqlNodes.ts:18	s	a0a720a3225c	text(node: LNode, source: string): string
--	isNameNode	sqlNodes.ts:26	d	bfe721257873	isNameNode(node: LNode): boolean; A column named `id`/`name` tokenises as a Keyword under Postgres's 763-word list; name
--	unquoteIdent	sqlNodes.ts:34	d	1cd1bd917022	unquoteIdent(raw: string): string; Strips one level of identifier quoting: `"x"`, `` `x` `` (doubled quote escapes) or S
--	unquotedName	sqlNodes.ts:44	s	dce51eda6e6c	unquotedName(node: LNode, source: string): string
--	splitComposite	sqlNodes.ts:51	d	e67058ed4495	splitComposite(node: LNode, source: string): string[]; A CompositeIdentifier's children alternate name, '.', name; each
--	isKeyword	sqlNodes.ts:57	s	2daf84a39d08	isKeyword(node: LNode | undefined, word: string, source: string): boolean
+resolve.sql-identifier.hover-info	resolveHover	sqlHover.ts:59	G	6202ae9df09b	Resolves identifier under cursor to table or column hover info via refs and aliases
+build.editor.sql-hover-source	sqlHoverSource	sqlHover.ts:130	G	5078199ee337	Hover source over DDL schema, undefined when schema has no tables
+build.list.sql-keyword-options	buildOptions	sqlKeywordCompletion.ts:9	G	2427f6ec36d9	Uppercase keyword and type completions for a dialect, deduped by label
+cache.list.sql-keyword-options	optionsFor	sqlKeywordCompletion.ts:24	G	1be772117964	Memoizes keyword completion options per dialect
+build.editor.sql-keyword-completion	sqlKeywordCompletionSource	sqlKeywordCompletion.ts:36	G	1bec9cd4753d	Completion source offering SQL keywords at a word position or on explicit request
+build.editor.sql-relation-completion	relationCompletionSource	sqlLanguageService.ts:13	G	52c7e954f62e	Completion source offering relation names at FROM/JOIN positions, quoting when needed
+build.editor.sql-completion-layers	sqlCompletionSources	sqlLanguageService.ts:39	F	893f62b8d920	Layers SQL completion: DDL schema, else cached columns, else relations, plus keywords
+list.tree.node-children	childrenOf	sqlNodes.ts:8	G	856f0bc9ee6e	Collects a syntax node's children via sibling links
+parse.string.node-text	text	sqlNodes.ts:18	G	a0a720a3225c	Slices source text spanned by a syntax node
+match.sql-identifier.name-node	isNameNode	sqlNodes.ts:26	G	bfe721257873	True when node kind may hold a name, incl. keyword-tokenized names
+decode.sql-identifier.unquote	unquoteIdent	sqlNodes.ts:34	G	1cd1bd917022	Strips one level of double, back or bracket quoting, collapsing doubled escapes
+decode.sql-identifier.node-name	unquotedName	sqlNodes.ts:44	G	dce51eda6e6c	Node text, unquoted when node is a quoted identifier
+parse.sql-identifier.composite-split	splitComposite	sqlNodes.ts:51	G	e67058ed4495	Splits composite identifier node into unquoted name segments
+match.sql-statement.keyword	isKeyword	sqlNodes.ts:57	G	2daf84a39d08	True when node is a Keyword whose text equals the word case-insensitively
 -	keywordText	sqlNodes.ts:61	s	1de74f533178	keywordText(node: LNode | undefined, source: string): string | undefined
 -	TokenCursor	sqlNodes.ts:67	d	96ff16e10284	Lookahead cursor over one statement's tokens: DDL shapes and FROM/JOIN are linear scans, not a grammar.
 -	constructor	sqlNodes.ts:69	s	612ab00cc37a	constructor( private readonly toks: readonly LNode[], private readonly source: string, )
--	peek	sqlNodes.ts:74	s	046b3810aa70	peek(offset = 0): LNode | undefined
--	atKeyword	sqlNodes.ts:78	s	5c61254b942b	atKeyword(word: string, offset = 0): boolean
+read.cursor.peek-token	peek	sqlNodes.ts:74	G	046b3810aa70	Returns token at cursor plus offset without advancing
+match.sql-statement.keyword-at-cursor	atKeyword	sqlNodes.ts:78	G	5c61254b942b	True when token at cursor offset is the given keyword
 -	eatKeyword	sqlNodes.ts:82	s	62d0c774e3de	eatKeyword(word: string): boolean
 -	next	sqlNodes.ts:90	s	2987aac56ccb	next(): LNode | undefined
--	done	sqlNodes.ts:94	s	e0cf6590eb5e	done(): boolean
+match.cursor.at-end	done	sqlNodes.ts:94	G	e0cf6590eb5e	True when token cursor is past last token
 -	buildTokenOptions	sqlNodes.ts:112	s	82032010aa78	buildTokenOptions(dialect: SqlDialect)
--	tokenOptionsFor	sqlNodes.ts:120	s	ea026ac797a7	tokenOptionsFor(dialect: SqlDialect): ReturnType<typeof buildTokenOptions>
--	parseSql	sqlNodes.ts:130	d	66a23798db33	parseSql(dialect: SqlDialect, source: string): LNode; `tokenizeSql(source, tokenOptionsFor(dialect))`.
--	classifyKeyword	sqlRefs.ts:46	s	ec968f1f0108	classifyKeyword(t: LNode, source: string): 'end' | 'join' | 'on' | 'using' | undefined
--	skipJoinCondition	sqlRefs.ts:58	d	b7f10135f3d5	skipJoinCondition(toks: readonly LNode[], i: number, source: string): number; A join's ON condition up to the next join
--	collectCteNames	sqlRefs.ts:68	s	22853e4d3c5d	collectCteNames(toks: readonly LNode[], source: string): Set<string>
--	readOneRef	sqlRefs.ts:94	d	7e80f9531b9c	readOneRef( toks: readonly LNode[], i: number, source: string, ): { ref?: TableRef; consumed: number }; One table refere
--	refsInStatement	sqlRefs.ts:130	s	ff5fa80c7dfa	refsInStatement(toks: readonly LNode[], source: string): TableRef[]
--	statementsWithRefs	sqlRefs.ts:166	d	9d520ced0e7d	statementsWithRefs( dialect: SqlDialect, source: string, root?: LNode, ): StatementRefs[]; Every top-level Statement wit
--	deepCompositeIdentifiers	sqlRefs.ts:185	s	241975b7c483	deepCompositeIdentifiers(node: LNode): LNode[]
+cache.config.sql-token-options	tokenOptionsFor	sqlNodes.ts:120	G	ea026ac797a7	Memoizes tokenizer options per SQL dialect
+parse.sql-statement.tokenize-dialect	parseSql	sqlNodes.ts:130	G	66a23798db33	Tokenizes SQL source with the dialect's cached tokenizer options
+classify.sql-statement.from-clause-keyword	classifyKeyword	sqlRefs.ts:46	G	ec968f1f0108	Classifies keyword token as FROM end, join start, ON or USING
+parse.sql-statement.skip-join-condition	skipJoinCondition	sqlRefs.ts:58	G	b7f10135f3d5	Advances past a join condition to next join keyword or FROM end
+parse.sql-identifier.cte-names	collectCteNames	sqlRefs.ts:68	G	22853e4d3c5d	Collects CTE names from a leading WITH [RECURSIVE] clause
+parse.sql-identifier.table-ref	readOneRef	sqlRefs.ts:94	G	7e80f9531b9c	Reads one [schema.]name [AS alias] table ref or skips a table function; returns tokens consumed
+parse.sql-identifier.from-refs	refsInStatement	sqlRefs.ts:130	G	ff5fa80c7dfa	Collects table refs from a statement's FROM and JOIN clauses
+parse.sql-statement.refs-per-statement	statementsWithRefs	sqlRefs.ts:166	G	9d520ced0e7d	Per top-level statement, its range, table refs and CTE names; subqueries not walked
+search.tree.composite-identifiers	deepCompositeIdentifiers	sqlRefs.ts:185	G	241975b7c483	Recursively collects every composite identifier node under a node
 -	walk	sqlRefs.ts:187	s	9515a7f0249c	walk(n: LNode): void
 -	toOption	sqlSchemaCompletion.ts:17	s	4cc14a6d9dae	toOption(dialect: SqlDialect, entry: EditorCompletion): EditorCompletion
 -	columnsAt	sqlSchemaCompletion.ts:24	s	6f292a176f3b	columnsAt( namespace: SchemaNamespace, name: string, ): readonly EditorCompletion[] | undefined
 -	schemaAt	sqlSchemaCompletion.ts:32	s	02b81cfef9d2	schemaAt(namespace: SchemaNamespace, name: string): SchemaNamespace | undefined
--	aliasColumns	sqlSchemaCompletion.ts:39	d	ce161acaed2d	aliasColumns( dialect: SqlDialect, namespace: SchemaNamespace, doc: string, offset: number, qualifier: string, ): readon
--	sqlSchemaCompletionSource	sqlSchemaCompletion.ts:66	d	48dbf3a65a3a	sqlSchemaCompletionSource( dialect: SqlDialect, namespace: SchemaNamespace, relations: readonly string[] = [], ): Editor
+resolve.column.alias-qualifier	aliasColumns	sqlSchemaCompletion.ts:39	G	ce161acaed2d	Columns for qualifier. resolved to a table or alias in the cursor statement
+build.editor.sql-schema-completion	sqlSchemaCompletionSource	sqlSchemaCompletion.ts:66	G	48dbf3a65a3a	Merged schema and keyword completion for qualifier., schema. and bare-word positions
 -	defaultRuntime	state.ts:74	s	4cea0bc4710c	defaultRuntime(): ConsoleViewRuntime
 -	pruneExpandedDocIds	state.ts:92	d	955ea510e37f	pruneExpandedDocIds(rt: ConsoleViewRuntime, key: string): void; Keys share one `${resultKey}:` prefix (`seq` never repea
--	resultPageKey	state.ts:103	d	1c91b6f529fc	resultPageKey(tabId: string, seq: number): string; Key for one result set.
--	releaseResult	state.ts:111	d	40c0fa6f7f2f	releaseResult(rt: ConsoleViewRuntime, result: ConsoleResult): void; Releases all a result retains beyond its `{key, rowC
+build.id.result-page-key	resultPageKey	state.ts:103	F	1c91b6f529fc	Formats tab:result:seq page key for one result set
+delete.cache.console-result	releaseResult	state.ts:111	F	40c0fa6f7f2f	Frees a result's page, plan, document rows, stats and expanded ids
 -	evictOldestResults	state.ts:125	s	cfeb11c05af8	evictOldestResults(rt: ConsoleViewRuntime, protectedCount: number): void
--	setText	state.ts:132	s	cb493aad1f1c	setText(tabId: string, text: string): void
+patch.editor.console-text	setText	state.ts:132	F	cb493aad1f1c	Writes console text into the tab state
 -	setNewResultSet	state.ts:136	s	4af7a62ae3ea	setNewResultSet(tabId: string, on: boolean): void
 -	isFlaggedPlan	state.ts:143	s	b2a227507e19	isFlaggedPlan(plan: QueryPlan): boolean
--	worstFlaggedIndex	state.ts:149	d	3fcc7275bb17	worstFlaggedIndex(plans: AutoExplainPlans): number; On a multi-statement Run-all, "Show plan" points at the flagged plan
+search.result.worst-flagged-plan	worstFlaggedIndex	state.ts:149	F	3fcc7275bb17	Index of flagged plan with most estimated rows read, else first flagged, else -1
 -	thresholdRowsFor	state.ts:167	d	dedb88a1e78a	thresholdRowsFor(connectionId: string | null | undefined): number; The connection's threshold, else `advanced.expensiveQ
--	autoExplainCheck	state.ts:177	d	02bae64d3f99	autoExplainCheck( tab: ConsoleTabRecord, kind: ConnectionKind, statements: string[], opId: string, ): Promise<AutoExplai
--	runAutoExplainGate	state.ts:215	d	676c9fd61a19	runAutoExplainGate( tab: ConsoleTabRecord, kind: ConnectionKind, rt: ConsoleViewRuntime, opId: string, statements: strin
+fetch.result.auto-explain	autoExplainCheck	state.ts:177	F	02bae64d3f99	Explains explainable statements before run for supported kinds and picks the worst flagged plan
+guard.query.auto-explain-gate	runAutoExplainGate	state.ts:215	F	676c9fd61a19	Pre-run auto-explain gate returning stop when cancelled, closed or superseded, else proceed
 -	endTabTransaction	state.ts:250	d	ef4b31486784	endTabTransaction(tabId: string): void; Ends what closing the tab leaves open on its session.
--	useConsoleViewStore	state.ts:265	s	5178c038ce01	useConsoleViewStore= defineStore('consoleView', () => { // `dropAllPagesForTab` frees `pages`; `dropRows(result.key)` f.
+load.result-set.console-view-store	useConsoleViewStore	state.ts:265	F	5178c038ce01	Pinia store of console tab runtimes: run, explain, stop, result strip and doc expansion
 -	isResultDocExpanded	state.ts:286	s	9a355ef17445	isResultDocExpanded(tabId: string, resultKey: string, id: string): boolean
--	resultDocExpandedIds	state.ts:290	s	9a48b5588e1e	resultDocExpandedIds(tabId: string, resultKey: string): string[]
+list.id.expanded-docs	resultDocExpandedIds	state.ts:290	F	9a48b5588e1e	Expanded document ids of one result, prefix stripped
 -	consoleColumnWidths	state.ts:300	d	eb687d6c8f58	consoleColumnWidths(tabId: string): Record<string, number>; `ConsoleSlickGrid.vue` reads and writes widths through these
 -	setConsoleColumnWidths	state.ts:304	s	21cae3288a5d	setConsoleColumnWidths(tabId: string, widths: Record<string, number>): void
 -	toggleResultDocExpanded	state.ts:308	s	83db884fb629	toggleResultDocExpanded(tabId: string, resultKey: string, id: string): void
--	setAllResultDocsExpanded	state.ts:317	d	fa59fc75e178	setAllResultDocsExpanded( tabId: string, resultKey: string, ids: string[], expand: boolean, ): void; Like DocumentView.v
+toggle.tree-view.expand-all-results	setAllResultDocsExpanded	state.ts:317	F	fa59fc75e178	Expands given document ids or prunes all of a result's ids to collapse
 -	dropResults	state.ts:331	s	b05e46b9b688	dropResults(tabId: string): void
--	closeResult	state.ts:343	d	b8d5b97b1a41	closeResult(tabId: string, key: string): void; Strip x: drops the result's page (the retained-byte guard sees it freed),
--	closeOtherResults	state.ts:359	d	0de639f661bb	closeOtherResults(tabId: string, key: string): void; Result-strip menu, like TabStrip.vue's closeOthers/closeToTheRight.
--	closeResultsToTheRight	state.ts:371	s	7f18a1416b79	closeResultsToTheRight(tabId: string, key: string): void
--	setActiveResult	state.ts:386	d	5e4c5ee741ae	setActiveResult(tabId: string, key: string): void; Selects the result the single mounted grid shows.
--	activePage	state.ts:394	d	935b1f4d93d5	activePage(tabId: string): Page | null; The tab's active result page; the one place "which of N pages" is resolved.
--	pushPlanResult	state.ts:401	d	15d1401fa2df	pushPlanResult( tabId: string, statement: string, plan: QueryPlan, thresholdRows: number, ): void; Pushes a plan result
+close.tab-strip.console-result	closeResult	state.ts:343	F	b8d5b97b1a41	Releases and removes one result, selecting a neighbour when it was active
+close.tab-strip.other-results	closeOtherResults	state.ts:359	F	0de639f661bb	Releases every result but the kept one
+close.tab-strip.results-right	closeResultsToTheRight	state.ts:371	F	7f18a1416b79	Releases results after the given one and truncates the strip

@@ -2,34 +2,34 @@
 #f connectionReveal.ts 89eed275cc98
 #f credentialsDialog.ts eb7ed95af373
 #f tree.ts 13c8b70bf5b2
--	revealConnectionSecret	connectionReveal.ts:11	d	560632d000f7	revealConnectionSecret( id: string, name: string, mode: 'fields' | 'uri', isCurrent: () => boolean, confirmed = false, )
--	useCredentialsDialogStore	credentialsDialog.ts:6	d	2414c1187cf9	useCredentialsDialogStore= defineStore('credentialsDialog', () => { const open = ref(false); const connectionId = ref<st
+load.secret.connection-reveal	revealConnectionSecret	connectionReveal.ts:11	F	560632d000f7	Asks backend to reveal a connection secret, confirming first when required, and renders result
+open.dialog.credentials-target	useCredentialsDialogStore	credentialsDialog.ts:6	F	2414c1187cf9	Pinia store holding open flag and target connection id of the update-credentials dialog
 -	openFor	credentialsDialog.ts:10	s	391e20ef6ae1	openFor(id: string): void
 -	close	credentialsDialog.ts:15	s	b16785f63ab7	close(): void
 -	groupPath	tree.ts:45	d	babee0aa8ee7	groupPath(parentPath: string, kind: NodeKind): string; `database:kira_test/schema:app#function`: a real encoded path nev
 -	groupParentPath	tree.ts:50	d	c0d9323b7dfa	groupParentPath(path: string): string; The parent path a group's own Refresh/menu actions target; inverse of groupPath()
--	rowKey	tree.ts:56	d	81f80aeb0765	rowKey(connectionId: string, path: string): string; Pure and at module scope so non-store callers (schemaColumns.ts, fil
--	useFiltersDialogStore	tree.ts:73	d	506f3df35c8b	useFiltersDialogStore= defineStore('filtersDialog', () => { const filtersDialogState = reactive({ open: false, co...; Se
+build.id.tree-row-key	rowKey	tree.ts:56	F	81f80aeb0765	Joins connection id and encoded path into a tree cache key
+open.dialog.saved-filters	useFiltersDialogStore	tree.ts:73	F	506f3df35c8b	Pinia store for saved-filters dialog open state, connection and focus path
 -	openFiltersDialog	tree.ts:81	s	65d27c144744	openFiltersDialog(connectionId: string, focusPath?: string): void
 -	closeFiltersDialog	tree.ts:87	s	299a8de5fa13	closeFiltersDialog(): void
--	useTreeStore	tree.ts:96	s	d34f71f11245	useTreeStore= defineStore('tree', () => { // key: `${connectionId}|${encodedPath}`; '' is the connection root. `...
+load.tree.connection-browse-store	useTreeStore	tree.ts:96	F	d34f71f11245	Pinia store caching connection tree children, expansion, loading, errors, visibility and view rows
 -	selectRow	tree.ts:112	s	6346e3a457d5	selectRow(key: string): void
 -	loadSavedQueries	tree.ts:118	d	0d412f3ff796	loadSavedQueries(connectionId: string, path: string): Promise<void>; Fetched right before opening a relation's context m
 -	connectionEpochFor	tree.ts:128	s	6673b45fd62b	connectionEpochFor(connectionId: string): number
 -	nextLoadToken	tree.ts:135	s	6310585b13c0	nextLoadToken(k: string): number
 -	isLatestLoadToken	tree.ts:140	s	fe415f2ad874	isLatestLoadToken(k: string, token: number): boolean
--	loadChildren	tree.ts:144	s	91f4cf2154cc	loadChildren(connectionId: string, path: string, refresh: boolean): Promise<void>
+fetch.tree.node-children	loadChildren	tree.ts:144	F	91f4cf2154cc	Fetches a node's children, guarding stale results by connection epoch and per-key load token
 -	visibilityGenerationFor	tree.ts:169	s	037a806940d5	visibilityGenerationFor(connectionId: string): number
--	loadVisibility	tree.ts:175	d	3a6a6f302c95	loadVisibility(connectionId: string): Promise<void>; Concurrent callers share one flight and all await its result (the F
+fetch.setting.tree-visibility	loadVisibility	tree.ts:175	F	3a6a6f302c95	Loads a connection's filter visibility once, sharing one in-flight promise, guarded by generation
 -	saveVisibility	tree.ts:193	s	e6a04deac4ed	saveVisibility(connectionId: string, visibility: TreeVisibility): Promise<void>
 -	collapseSignalFor	tree.ts:202	s	c95355f38de9	collapseSignalFor(k: string): number
--	expand	tree.ts:206	s	9a52ed344c27	expand(connectionId: string, path: string): Promise<void>
+toggle.tree-view.expand-node	expand	tree.ts:206	F	9a52ed344c27	Expands a tree node, connecting a disconnected connection first, then loads children and visibility
 -	reportError	tree.ts:235	d	396ebd72e51e	reportError(connectionId: string, path: string, err: unknown): void; A failed tree action shows on its row through the s
 -	collapse	tree.ts:239	s	61270791a3f3	collapse(connectionId: string, path: string): void
 -	toggleGroup	tree.ts:247	d	c85d6c5672d0	toggleGroup(connectionId: string, path: string): void; A group row views its parent's fetched children with no adapter p
 -	refresh	tree.ts:256	d	0e06c0893b67	refresh(connectionId: string, path: string): Promise<void>; Refresh drops the row's whole cached entry, then re-reads: `
 -	refreshConnection	tree.ts:267	d	f00332b73ae5	refreshConnection(connectionId: string): Promise<void>; A connection row's Refresh and *Refresh all*: drops every row fo
--	refreshExpanded	tree.ts:278	d	e4a495fbf1d1	refreshExpanded(connectionId: string): Promise<void>; Re-fetches every expanded path breadth-first and sequentially, nev
+fetch.tree.refresh-expanded	refreshExpanded	tree.ts:278	F	e4a495fbf1d1	Re-fetches every expanded path of a connection sequentially, shallowest first
 -	refreshObject	tree.ts:292	d	b9a707e943e3	refreshObject(connectionId: string, path: string): Promise<void>; A leaf's Refresh drops the object's row and reloads an
 -	collapseAll	tree.ts:297	s	7c6d99eb3a16	collapseAll(): void
 -	revealPath	tree.ts:303	d	c4aab6cc230d	revealPath(connectionId: string, path: string): Promise<void>; "Reveal in project panel": expands every ancestor sequent
@@ -39,6 +39,6 @@
 -	addFromKey	tree.ts:366	s	577027ad44bd	addFromKey(k: string): void
 -	initTreeSync	tree.ts:384	s	a7e7bdfb5e97	initTreeSync(): void
 -	buildNodeRow	tree.ts:417	d	834dc6fab3b5	buildNodeRow( connectionId: string, node: TreeNode, depth: number, view: ConnectionView, query: string, out: TreeRowVm[]
--	buildGroupRow	tree.ts:478	d	0375bf4e7ce9	buildGroupRow( connectionId: string, parentPath: string, group: { kind: NodeKind; nodes: TreeNode[] }, depth: number, vi
--	buildRows	tree.ts:518	s	b26e3837806d	buildRows( connectionId: string, parentPath: string, nodes: TreeNode[], depth: number, view: ConnectionView, query: stri
+build.tree-view.group-row	buildGroupRow	tree.ts:478	F	0375bf4e7ce9	Appends a group folder row and, when expanded, its member rows to the view model
+build.tree-view.rows	buildRows	tree.ts:518	F	b26e3837806d	Recursively builds visible tree row view models, partitioning children into groups
 -	connectionRow	tree.ts:557	d	3865868e7f1a	connectionRow( conn: ConnectionSummary, query: string, stats: SearchStats, ): { row: TreeRowVm; children: readonly TreeR

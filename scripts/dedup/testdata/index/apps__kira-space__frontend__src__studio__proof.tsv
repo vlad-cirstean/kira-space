@@ -32,31 +32,31 @@
 -	ProofDiagram	ProofDiagram.vue:1	s	22f84c03e5ac	component ProofDiagram
 -	announce	ProofDiagram.vue:40	s	b5781aa63577	announce(): void
 -	ProofHeader	ProofHeader.vue:1	s	d52a7a0362cf	component ProofHeader
--	askDelete	ProofHeader.vue:20	s	cc715dbdca43	askDelete(): Promise<void>
+confirm.dialog.proof-delete	askDelete	ProofHeader.vue:20	F	cc715dbdca43	Asks danger confirmation, then deletes the proof session
 -	ProofImage	ProofImage.vue:1	s	e700e55cc101	component ProofImage
 -	announce	ProofImage.vue:22	s	b5781aa63577	announce(): void
 -	onError	ProofImage.vue:28	s	c991d11b45ec	onError(): void
--	ProofMarkdown	ProofMarkdown.vue:1	s	45350848d230	component ProofMarkdown
+render.markdown.proof	ProofMarkdown	ProofMarkdown.vue:1	F	45350848d230	Renders proof markdown as HTML segments and mermaid diagrams, tracking scroll position
 -	ProofScreenshotMenu	ProofScreenshotMenu.vue:1	s	422f566cb277	component ProofScreenshotMenu
 -	fail	ProofScreenshotMenu.vue:95	s	6d7037150f05	fail(e: unknown): void
 -	ProofShotStatus	ProofShotStatus.vue:1	s	ef429df59d5c	component ProofShotStatus
--	reveal	ProofShotStatus.vue:28	s	17011a163b48	reveal(): Promise<void>
+open.directory.shot-folder	reveal	ProofShotStatus.vue:28	F	17011a163b48	Reveals the saved screenshot folder in the OS, storing an error result on failure
 -	ProofStaleStrip	ProofStaleStrip.vue:1	s	f17076b46c29	component ProofStaleStrip
--	ProofStepView	ProofStepView.vue:1	s	505e88ca902b	component ProofStepView
+render.panel.proof-step	ProofStepView	ProofStepView.vue:1	F	505e88ca902b	Renders one proof step by payload type: image, markdown, query view, or empty state
 -	ProofWindow	ProofWindow.vue:1	s	ed751752c301	component ProofWindow
 -	make	ProofWindow.vue:46	s	c62efc4c865f	make(r: number, meta: ProofStepMeta): ProofTab
 -	hydrateProofWindow	boot.ts:11	d	ab2add9b3ac4	hydrateProofWindow(): Promise<void>; A proof window boots only what it shows: settings, theme, layout, session selection
 -	DiagramTooLargeError	diagramRender.ts:21	s	efe90243dcb0	class DiagramTooLargeError
 -	isDark	diagramRender.ts:28	s	72a86b47d20d	isDark(hex: string): boolean
--	privatePurifier	diagramRender.ts:38	d	75d95587253d	privatePurifier(): Promise<import('dompurify').DOMPurify>; A private instance: mermaid uses the default one internally,
+build.html.purifier-instance	privatePurifier	diagramRender.ts:38	G	75d95587253d	Lazily creates a private DOMPurify instance that strips non-fragment href attributes
 -	themeVariables	diagramRender.ts:54	s	8487e5ddb782	themeVariables(theme: DiagramTheme): Record<string, unknown>
--	run	diagramRender.ts:89	s	3d0375d407d5	run(source: string, theme: DiagramTheme, id: string): Promise<string>
--	renderDiagram	diagramRender.ts:116	d	9c9d5d00aa0f	renderDiagram(source: string, theme: DiagramTheme): Promise<string>; Mermaid text to sanitized SVG.
+render.html.mermaid-svg	run	diagramRender.ts:89	G	3d0375d407d5	Initializes mermaid strictly with theme variables and limits, renders source, sanitizes resulting SVG
+render.html.mermaid-serialized	renderDiagram	diagramRender.ts:116	G	9c9d5d00aa0f	Serializes diagram renders on a promise chain so one failure never blocks later renders
 -	token	diagramTheme.ts:13	s	c1a39866e8cb	token(name: string): string
--	diagramTheme	diagramTheme.ts:19	d	401d5f57ff03	diagramTheme(): DiagramTheme; Diagram colours from the app's CSS tokens, read now; recompute after a theme change.
--	useDiagramTheme	diagramTheme.ts:44	d	36d53fe7afc7	useDiagramTheme(); Reactive theme: refreshes when `<html>` changes its class or style (a theme switch).
--	loadRenderer	markdownRender.ts:9	d	c08887aa002e	loadRenderer(): Promise<MarkdownIt>; html:false escapes raw HTML, so no sanitizer.
--	markdownSegments	markdownRender.ts:24	d	d8f0617595d8	markdownSegments(text: string): Promise<MarkdownSegment[]>; Markdown text to HTML runs with each top-level mermaid fence
+load.theme-token.diagram-colors	diagramTheme	diagramTheme.ts:19	F	401d5f57ff03	Reads app CSS color tokens and body font into a diagram theme object
+watch.theme-token.diagram	useDiagramTheme	diagramTheme.ts:44	F	36d53fe7afc7	Reactive diagram theme recomputed when html class, style or data-theme mutates
+load.markdown.renderer-lazy	loadRenderer	markdownRender.ts:9	G	c08887aa002e	Lazily imports markdown-it with raw HTML off and links, images, references disabled
+render.markdown.mermaid-segments	markdownSegments	markdownRender.ts:24	G	d8f0617595d8	Renders markdown to HTML runs, cutting each top-level mermaid fence out as its own segment
 -	flush	markdownRender.ts:29	s	841c9a1c6898	flush(): void
 -	proofPageKey	pages.ts:21	d	603bdc9fd422	proofPageKey(sessionId: string, rev: number, ordinal: number): string; One result page per (session, revision, step); al
 -	cellText	pages.ts:25	s	59cf03032c47	cellText(value: unknown): string | null
@@ -68,12 +68,12 @@
 -	step	queries.ts:24	s	855e9b99c2ee	step(id: string, rev: number, ordinal: number)
 -	viewState	queries.ts:27	s	55551a7855f2	viewState(id: string, rev: number)
 -	useProofSession	queries.ts:30	s	758be9ee29b8	useProofSession(id: MaybeRefOrGetter<string | null>)
--	useProofStep	queries.ts:38	s	909165441e9d	useProofStep( id: MaybeRefOrGetter<string>, rev: MaybeRefOrGetter<number>, ordinal: MaybeRefOrGetter<number>, )
+fetch.record.proof-step	useProofStep	queries.ts:38	F	909165441e9d	TanStack query for one proof step detail by session, revision and ordinal
 -	useProofViewStates	queries.ts:49	s	a9773ef95b2b	useProofViewStates(id: MaybeRefOrGetter<string>, rev: MaybeRefOrGetter<number>)
--	cacheViewState	queries.ts:60	d	af23792faf57	cacheViewState( sessionId: string, rev: number, ordinal: number, state: ProofViewState, ): void; Writes one step's view
+patch.cache.proof-view-state	cacheViewState	queries.ts:60	F	af23792faf57	Replaces one step's view state entry in the query cache so a remount restores it
 -	useShotLocation	queries.ts:72	s	f0a227caf505	useShotLocation()
 -	useShotClipboard	queries.ts:80	d	dea2f7ebddb3	useShotClipboard(); Whether the clipboard takes several images; fixed for the app's life (staleTime is Infinity).
--	useChooseShotLocation	queries.ts:88	d	61b2031d7401	useChooseShotLocation(); Opens the folder picker; a cancel keeps the cached location.
+select.directory.shot-location	useChooseShotLocation	queries.ts:88	F	61b2031d7401	Mutation opening a folder picker; caches the chosen screenshot location unless cancelled
 -	useResetShotLocation	queries.ts:97	s	c491e4a3ffa5	useResetShotLocation()
 -	refreshProof	queries.ts:104	s	ee1698551201	refreshProof(): Promise<void>
 -	useDeleteProof	queries.ts:111	s	9c188247c808	useDeleteProof()
@@ -82,34 +82,34 @@
 -	useProofStale	queries.ts:147	d	9211022949a2	useProofStale( id: MaybeRefOrGetter<string | null>, shown: UseQueryReturnType<ProofDetail, Error>, ); Whether the proof
 -	paintedProperties	screenshot.ts:7	d	e6601f5b9355	paintedProperties(): string[]; Every real CSS property, none of the custom ones: thousands of inherited `--kira-*` and `
 -	hasAlpha	screenshot.ts:16	s	ae3a83922440	hasAlpha(color: string): boolean
--	opaqueBackground	screenshot.ts:26	d	c113498cd395	opaqueBackground(el: HTMLElement): string; JPEG has no alpha, so a transparent area would turn black: use the first pain
--	captureElement	screenshot.ts:40	d	21cc758b6c15	captureElement(el: HTMLElement): Promise<HTMLCanvasElement>; Renders the element as on screen, scrolled lists included:
--	canvasToJpeg	screenshot.ts:51	s	6ba43bade91a	canvasToJpeg(canvas: HTMLCanvasElement): Promise<Blob>
--	canvasToPng	screenshot.ts:62	d	7d9506fc443c	canvasToPng(canvas: HTMLCanvasElement): Promise<Blob>; PNG for the clipboard only: the Async Clipboard API accepts image
--	blobToBase64	screenshot.ts:71	s	5109a099b5ab	blobToBase64(blob: Blob): Promise<string>
--	fileSlug	screenshot.ts:81	d	b335e204158b	fileSlug(name: string): string; A file-name-safe slug of a session or step name.
--	shotFileName	screenshot.ts:92	d	a11ef1f1a3f9	shotFileName( pos: number, total: number, description: string, ext: 'jpg' | 'png' = 'jpg', ): string; `NN-step-name.jpg`
--	useProofWindowStore	state.ts:13	d	a62bc1553520	useProofWindowStore= defineStore('proofWindow', () => { /** True in a proof window: App.vue shows the proof surface ins.
--	setShotResult	state.ts:29	s	cfc6657855a6	setShotResult(result: ShotResult): void
+resolve.color.opaque-background	opaqueBackground	screenshot.ts:26	G	c113498cd395	Finds first ancestor with painted background color, else page background token or Canvas
+render.image.dom-capture	captureElement	screenshot.ts:40	G	21cc758b6c15	Renders an element to canvas at device pixel ratio with opaque background, skipping marked nodes
+encode.bytes.canvas-jpeg	canvasToJpeg	screenshot.ts:51	G	6ba43bade91a	Promisified canvas toBlob as JPEG at fixed quality; rejects when encoding fails
+encode.bytes.canvas-png	canvasToPng	screenshot.ts:62	G	7d9506fc443c	Promisified canvas toBlob as PNG; rejects when encoding fails
+encode.bytes.base64-blob	blobToBase64	screenshot.ts:71	G	5109a099b5ab	Converts a Blob to base64 via chunked String.fromCharCode and btoa
+normalize.path.file-slug	fileSlug	screenshot.ts:81	F	b335e204158b	Makes a file-name-safe slug: NFKD, non-word runs to dash, trimmed, capped at 80, default name
+format.path.shot-file-name	shotFileName	screenshot.ts:92	F	a11ef1f1a3f9	Builds zero-padded NN-slug.ext screenshot file name from tab position and count
+select.record.proof-window-store	useProofWindowStore	state.ts:13	F	a62bc1553520	Pinia store of proof window selection: session, revision side, compare mode, active tab, shot result
+patch.result.shot	setShotResult	state.ts:29	F	cfc6657855a6	Sets the store's screenshot result
 -	clearShotResult	state.ts:33	s	25c92a57672b	clearShotResult(): void
 -	selectSession	state.ts:38	d	3cc28c5decc4	selectSession(id: string | null): void; A window shows one proof for its whole life: set once at boot.
 -	markReady	state.ts:42	s	7162c4d5b5ee	markReady(key: string): void
 -	unmarkReady	state.ts:46	s	b70716d594a7	unmarkReady(key: string): void
--	proofTabId	tabHost.ts:13	s	d87a3a54e6cc	proofTabId(rev: number, ordinal: number): string
+build.id.proof-tab	proofTabId	tabHost.ts:13	F	d87a3a54e6cc	Formats rev:ordinal proof tab id
 -	createProofTabHost	tabHost.ts:18	d	27ab026e5b23	createProofTabHost( tabs: ComputedRef<ProofTab[]>, activeId: ComputedRef<string | null>, store: ReturnType<typeof usePro
--	frames	useProofScreenshot.ts:20	s	3c4e96f916ee	frames(n: number): Promise<void>
+wait.timer.animation-frames	frames	useProofScreenshot.ts:20	G	3c4e96f916ee	Resolves after n requestAnimationFrame callbacks
 -	step	useProofScreenshot.ts:22	s	222b086c6fb6	step(left: number): void
--	whenSettled	useProofScreenshot.ts:30	d	58246f0dbe57	whenSettled(root: HTMLElement): Promise<void>; Resolves once every step view under `root` has restored scroll and highli
+wait.panel.step-views-ready	whenSettled	useProofScreenshot.ts:30	F	58246f0dbe57	Polls each frame until every step view under root reports ready; throws after timeout
 -	useProofScreenshot	useProofScreenshot.ts:52	d	0ad2300b23ad	useProofScreenshot(source: Source); Active tab to clipboard as PNG, every tab as clipboard images, or every tab as JPEG
 -	shoot	useProofScreenshot.ts:55	s	3eb290da1dce	shoot(): Promise<HTMLCanvasElement>
--	copy	useProofScreenshot.ts:62	s	8b70eda73dee	copy(): Promise<void>
--	walkTabs	useProofScreenshot.ts:75	d	736a015050ce	walkTabs( each: (tab: ProofTab, i: number, total: number) => Promise<void>, partial?: (done: number, total: number, e: u
--	saveAll	useProofScreenshot.ts:100	d	4a206808db99	saveAll(): Promise<void>; A failure keeps the files already written.
--	copyAll	useProofScreenshot.ts:137	d	02781097170a	copyAll(): Promise<void>; Every tab as PNG into one backend batch, then one clipboard write; nothing reaches the clipboa
--	run	useProofScreenshot.ts:166	s	5602215a0847	run(mode: Mode): Promise<void>
+write.clipboard.proof-shot	copy	useProofScreenshot.ts:62	F	8b70eda73dee	Captures the current proof view as PNG into the clipboard, throwing on failure, then announces
+select.tab-strip.walk-each	walkTabs	useProofScreenshot.ts:75	F	736a015050ce	Activates each proof tab in turn running a callback, then restores the original tab; returns count
+save.file.proof-shots	saveAll	useProofScreenshot.ts:100	F	4a206808db99	Captures every proof tab as JPEG and writes each into a chosen folder, keeping partial results
+write.clipboard.proof-shots-all	copyAll	useProofScreenshot.ts:137	F	02781097170a	Captures every tab as PNG into one backend clip batch, then commits a single clipboard write
+guard.flight.capture-run	run	useProofScreenshot.ts:166	F	5602215a0847	Runs a capture mode once at a time with capturing flag set, announcing success
 -	sameRecord	useStepViewState.ts:12	s	ad44f96612a2	sameRecord(a: Record<string, unknown>, b: Record<string, unknown>): boolean
--	sameState	useStepViewState.ts:17	s	e1e10f7e3971	sameState(a: ProofViewState, b: ProofViewState): boolean
--	useStepViewState	useStepViewState.ts:40	d	e79fbc6b12f7	useStepViewState(ids: StepIds); Step saved view: loaded once as restore seed, cached on change, written to backend after
--	flush	useStepViewState.ts:68	s	2f9f163b6918	flush(): void
--	update	useStepViewState.ts:77	s	eadba52de4ea	update(patch: Partial<ProofViewState>): void
--	proofViewIcon	viewIcon.ts:11	s	2a4f47e6062f	proofViewIcon(view: ProofView): string
+compare.record.proof-view-state	sameState	useStepViewState.ts:17	F	e1e10f7e3971	Field-wise equality of two saved step view states incl. selection and expanded lists
+persist.scroll-position.proof-step-view	useStepViewState	useStepViewState.ts:40	F	e79fbc6b12f7	Seeds step view state from query, caches each change, debounces backend write and flushes on unmount
+save.scroll-position.proof-view-state	flush	useStepViewState.ts:68	F	2f9f163b6918	Caches latest view state and fires backend write when its JSON changed since last save
+patch.record.proof-view-state	update	useStepViewState.ts:77	F	eadba52de4ea	Merges a partial view state, skipping no-op changes, then schedules cache and backend writes
+resolve.icon.proof-view	proofViewIcon	viewIcon.ts:11	F	2a4f47e6062f	Looks up the icon name for a proof view kind

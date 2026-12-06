@@ -31,3 +31,4 @@ Decision: stop; owner decides. Thresholds R 0.85 and K 0.70 exceed what Opus rea
 Owner accepted G1 figures. Scope: prefiltered, max 11,645 cards (35 units, 5,969 lowest-ranked cut). budget map 7,919,445; close.batch 338 (200,000/590). Defaults: no prompt tuning round before widening.
 - M042 agent a71b210e366fdbabd, 249154 fresh, ingest clean, codegraph 12
 - M043 agent aa80a8fc83753c4dc, 218821 fresh, ingest clean, codegraph 11
+- M044 agent aa142065300949ade, 194291 fresh, ingest clean, codegraph 11

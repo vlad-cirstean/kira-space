@@ -20,18 +20,18 @@
 -	objectRowMenu	menu.ts:66	d	6d05badb5541	objectRowMenu( tabId: string, connectionId: string, node: TreeNode, stale: boolean, ): MenuItem[]; Object leaf: open, op
 -	menuForNode	menu.ts:141	s	73932032c5f6	menuForNode( tabId: string, connectionId: string, node: TreeNode, stale: boolean, ): MenuItem[]
 -	defaultRuntime	state.ts:50	s	8ae751c60ccc	defaultRuntime(): BrowseViewRuntime
--	useBrowseViewStore	state.ts:68	s	9e8704b86e23	useBrowseViewStore= defineStore('browseView', () => { const { runtime, ensureRuntime, setActionError } = createRuntime..
+load.list.browse-view-store	useBrowseViewStore	state.ts:68	F	9e8704b86e23	Pinia store of browse tab runtimes: level loads, navigation and redis key type batches
 -	currentLevel	state.ts:81	d	1754fa2563fc	currentLevel(tabId: string): string | null; The level a tab shows: `''` means the tab's container path, so fresh and res
--	load	state.ts:87	s	8e0430179cc5	load(tabId: string, opts?: { refresh?: boolean }): Promise<void>
+fetch.list.browse-level	load	state.ts:87	F	8e0430179cc5	Loads children of the browse tab's current level, discarding superseded loads and stamping freshness
 -	reload	state.ts:123	s	abb2cd9df17d	reload(tabId: string): Promise<void>
--	setLevel	state.ts:129	d	894871bd94b9	setLevel(tabId: string, level: string): Promise<void>; Normalizes `level` to `''` at the tab's own container path, so de
+patch.path.browse-level	setLevel	state.ts:129	F	894871bd94b9	Sets browse level, clearing filter and selection, normalizing to empty at container, then loads
 -	descend	state.ts:145	s	017c1ac4130c	descend(tabId: string, path: string): Promise<void>
--	ascend	state.ts:150	d	382718e59788	ascend(tabId: string): Promise<void>; One level shallower; a no-op at the tab's container.
+patch.path.browse-ascend	ascend	state.ts:150	F	382718e59788	Moves browse level to its parent; no-op at the tab's container
 -	goToLevel	state.ts:159	s	017c1ac4130c	goToLevel(tabId: string, path: string): Promise<void>
 -	setFilter	state.ts:163	s	de4345ba2ac6	setFilter(tabId: string, filter: string): void
 -	setFilterOpen	state.ts:168	s	d7287bb7d4a7	setFilterOpen(tabId: string, open: boolean): void
 -	selectRow	state.ts:172	s	1033821f8fe1	selectRow(tabId: string, path: string | null): void
--	ensureKeyTypes	state.ts:189	d	dd3edd412a47	ensureKeyTypes(tabId: string, paths: readonly string[]): void; Fetches redis TYPE for `paths` not known or in flight; th
--	loadKeyTypes	state.ts:206	s	3cfa76b4ade4	loadKeyTypes( tabId: string, batch: string[], seq: number, pending: Set<string>, ): Promise<void>
+fetch.enum.redis-type-batch	ensureKeyTypes	state.ts:189	F	dd3edd412a47	Queues redis TYPE lookups for paths neither known nor in flight
+fetch.enum.redis-key-types	loadKeyTypes	state.ts:206	F	3cfa76b4ade4	Fetches redis key types for a batch, dropping results from superseded loads, clearing in-flight set
 -	invalidateLevel	state.ts:240	d	8cd6f8be5a05	invalidateLevel(connectionId: string, path: string): Promise<void>; Tells a live Browse tab its level may be stale after
 -	isStale	state.ts:250	d	3346fe3922ae	isStale(tabId: string): boolean; Shown level is stale: connection gone or relisted under another session.
