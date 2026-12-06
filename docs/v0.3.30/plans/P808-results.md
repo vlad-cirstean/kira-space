@@ -127,7 +127,7 @@ hit@1 / hit@3 / hit@10 / MRR:
 
 ## Deviations
 
-- Order: P806 ran before P807; P808 inserted ahead of the dedupe phases, which renumbered to P809-P818, so the experiments read audit data before P818 deletes it.
+- Order: P806 ran before P807; P808 inserted ahead of the dedupe phases, which renumbered to P811-P820, so the experiments read audit data before P820 deletes it.
 - W0 sweep toolkit built, then removed.
 - Calibration (go/no-go gate) ran before P807; P807 closed at the gate result.
 - Audit patterns narrowed after false positives: `catalog`; `testdata/` for case authors (authored cards allowed); `testdata/` for planners narrowed to the audit-data directories; backtick-quoted absolute paths ignored for planners (plan docs inside a case checkout quote repo paths); judge audit allows listing the worktrees directory, `cd` into the judge input directory, and the judge's own output path.
@@ -144,8 +144,8 @@ hit@1 / hit@3 / hit@10 / MRR:
 ## Defaults taken (owner not asked)
 
 - P806 before P807; calibration as go/no-go gate; agent survival recorded as limitation; P807 closed at gate result.
-- P808 inserted before the dedupe phases (renumber P809-P818).
-- Fold the old P810-P816 small clusters into one phase: proposed, owner did not object, not yet done.
+- P808 inserted before the dedupe phases (renumber P811-P820).
+- Fold the old P812-P818 small clusters into one phase: proposed, owner did not object, not yet done.
 - Audit-pattern narrowings above recorded as deviations.
 - Case cards A07, A11, N02 dropped after one rewrite.
 - (a3) not run: (a) did not pass.
