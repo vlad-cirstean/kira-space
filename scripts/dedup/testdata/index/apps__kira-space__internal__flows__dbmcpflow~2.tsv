@@ -21,7 +21,7 @@
 #f norace_test.go 061166fb1797
 #f opguard_test.go f2ea6a80e638
 #f ops_helpers_test.go 59dc5491e8dc
-#f ops_test.go 00b85772c976
+#f ops_test.go c514cdd17dd8
 #f prompts_test.go db1dff99ec0c
 #f query_select_test.go af3fb276c23c
 #f race_test.go cc7ae018a547
@@ -158,12 +158,12 @@ write.sql-statement.router-execute	exec	opguard_test.go:16	F	a7fe3a208e73	Execut
 assert.id.op-id-guard	TestOpIDGuard	opguard_test.go:22	F	db72d3126b9f	A reused op id fails its history write and leaves the first row intact; early cancel works
 subscribe.event-bus.op-marks	watchOps	ops_helpers_test.go:25	G	b478b03d72ce	Collects picked values from op:start and op:end events in arrival order; get snapshots, stop ends
 list.record.mcp-operations	listOps	ops_test.go:39	F	2a2582dbe21c	Calls the operations tool and decodes the listed ops
-write.message.operation-cancel	cancelOp	ops_test.go:54	F	b2fcff7d7465	Calls the operations tool to cancel an op id
-wait.record.listed-operation	waitListed	ops_test.go:63	F	daeb698ea7e7	Polls the operations tool until an op matches
-search.log.op-row	opRow	ops_test.go:78	F	eb263202f8c5	Finds an op row by id among the last 50
-wait.log.op-status	waitStatus	ops_test.go:92	F	e66bb04dbd03	Polls until an op row reaches a status
-assert.query.cancel-operation	TestDbMcpCancelOperation	ops_test.go:103	F	c888e0463bba	An agent cancels a running query through operations; another session sees it
-assert.process.cancel-script-run	TestDbMcpCancelScriptRun	ops_test.go:172	F	0b8b87bb95bd	operations lists and cancels a running custom script run
+write.message.operation-cancel	cancelOp	ops_test.go:54	F	51675a26519e	Calls the operations tool to cancel an op id
+wait.record.listed-operation	waitListed	ops_test.go:59	F	daeb698ea7e7	Polls the operations tool until an op matches
+search.log.op-row	opRow	ops_test.go:74	F	eb263202f8c5	Finds an op row by id among the last 50
+wait.log.op-status	waitStatus	ops_test.go:88	F	e66bb04dbd03	Polls until an op row reaches a status
+assert.query.cancel-operation	TestDbMcpCancelOperation	ops_test.go:99	F	c888e0463bba	An agent cancels a running query through operations; another session sees it
+assert.process.cancel-script-run	TestDbMcpCancelScriptRun	ops_test.go:168	F	0b8b87bb95bd	operations lists and cancels a running custom script run
 wait.record.approval-prompts	dbmcpEntries	prompts_test.go:17	F	f9697fc1f8c9	Polls the prompt list until n approval prompts are routed
 assert.record.approval-routes	TestDbMcpApprovalRoutes	prompts_test.go:36	F	a7be417fe401	Approval requests route as prompts; an abandoned request withdraws its popup
 build.map.run-query-args	querySelectArgs	query_select_test.go:26	F	bbce817235ba	Builds run_query arguments with optional select, keep and params

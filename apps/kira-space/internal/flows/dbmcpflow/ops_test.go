@@ -53,11 +53,7 @@ func listOps(t *testing.T, sess *mcp.ClientSession) []listedOp {
 
 func cancelOp(t *testing.T, sess *mcp.ClientSession, id string) *mcp.CallToolResult {
 	t.Helper()
-	res, err := sess.CallTool(ctx, &mcp.CallToolParams{Name: "operations", Arguments: map[string]any{"cancel": id}})
-	if err != nil {
-		t.Fatalf("operations cancel %q: %v", id, err)
-	}
-	return res
+	return callTool(t, sess, "operations", map[string]any{"cancel": id})
 }
 
 func waitListed(t *testing.T, sess *mcp.ClientSession, match func(listedOp) bool) listedOp {
