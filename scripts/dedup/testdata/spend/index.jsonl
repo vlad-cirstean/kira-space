@@ -6,3 +6,4 @@
 {"unit":"R-T010","kind":"ref","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"adeec2c1d57f2717a","fresh":180660,"total":2311446,"steps":26,"seconds":265,"cards":272}
 {"unit":"M025","kind":"map","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"ac4cc8984bf1a3c70","fresh":207679,"total":2303148,"steps":26,"seconds":305,"cards":371}
 {"unit":"R-S058","kind":"ref","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"aa55f9ad1e4d15db2","fresh":108366,"total":848388,"steps":10,"seconds":150,"cards":166,"discarded":true}
+{"unit":"R-S058","kind":"ref","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"a9fd38e74085d8ec5","fresh":118098,"total":1175623,"steps":14,"seconds":180,"cards":166}
