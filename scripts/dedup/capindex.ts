@@ -34,7 +34,7 @@ export const SRC = ['G', 'F', 'g', 'f', 'd', 's'] as const;
 export type Src = (typeof SRC)[number];
 export const MAX_DESC = 120;
 export const MAX_FILE_BYTES = 32 * 1024;
-export const CAP_BYTES = 4_000_000;
+export const CAP_BYTES = 5_000_000;
 export const SKIP_PATH = /(^|\/)(node_modules|dist|build|testdata|\.codegraph|vendor)\//;
 const HEX12 = /^[0-9a-f]{12}$/;
 
@@ -535,8 +535,9 @@ function check(dir: string, tree: string, warn: boolean): number {
     console.log('index: none');
     return 0;
   }
-  const { index, problems } = readIndex(dir);
+  const { index, problems, bytes } = readIndex(dir);
   problems.push(...labelProblems(index.rows, loadVocabulary()));
+  if (bytes > CAP_BYTES) problems.push(`over cap ${bytes}`);
   if (problems.length > 0) {
     for (const p of problems.slice(0, 20)) console.error(`index: ${p}`);
     console.error(`index: malformed, ${problems.length} problems`);
@@ -592,7 +593,7 @@ interface Proposal {
 }
 
 /** Applies `proposed.jsonl` through the record label rules; proposals still unaccepted stay. */
-function applyProposals(dir: string): number {
+export function applyProposals(dir: string): number {
   const path = join(dir, 'proposed.jsonl');
   if (!existsSync(path)) {
     console.log('index: no proposed.jsonl');

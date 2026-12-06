@@ -1,27 +1,33 @@
 #!/usr/bin/env bun
 /**
- * Map-building runner: Opus agents label index rows, one unit in flight, resumable from disk and
+ * Map-building runner: Opus agents label index rows, one unit unfinished, resumable from disk and
  * git. Orchestrator loop: `--next`, spawn the agent on the printed prompt, `--check`, `--ingest`,
  * commit the printed line. See docs/DEV_ENVIRONMENT.md "Capability index".
  *   bun run dup:map:run --plan [--scope all|prefiltered] [--max-cards N] [--ref S013,T010]
  *     [--force]
  *   bun run dup:map:run --plan-close
- *   bun run dup:map:run --add tune|cluster [--family <f>]
- *   bun run dup:map:run --next | --status
+ *   bun run dup:map:run --add tune
+ *   bun run dup:map:run --next [--unit <id>] | --list | --status
  *   bun run dup:map:run --check <unit>
- *   bun run dup:map:run --ingest <unit> --transcript <agent jsonl>
+ *   bun run dup:map:run --ingest <unit> (--agent <id> | --transcript <agent jsonl>)
+ *   bun run dup:map:run --sample <n> [--unit <id>]
  * `--dir <index dir>` points every step at another index (scratch runs).
  */
+import type { Database } from 'bun:sqlite';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
+  applyProposals,
+  CAP_BYTES,
   defaultDir,
   type Index,
   oneLine,
   readIndex,
   readLines,
   rowKeys,
+  serialize,
+  totalBytes,
   writeIndex,
 } from './capindex';
 import { type CardUnit, renderCards, resolveKeys } from './cards';
@@ -33,10 +39,13 @@ import {
   ROOT,
   readBlobs,
   readJson,
+  seededRandom,
+  shuffled,
   TOOL_DIR,
   tryJson,
   writeJson,
 } from './config';
+import { classify } from './files';
 import type { Manifest } from './manifest';
 import { promptTemplate, render, WORKTREES, writeText } from './p808common';
 import {
@@ -49,10 +58,10 @@ import {
 } from './schema';
 import { openIndex, type SkeletonUnit } from './skeleton';
 import { bodyHash, changedRanges, runCg } from './stale';
-import { sumUsage, toolCalls } from './usage';
+import { findAgentFile, sumUsage, toolCalls, touchedText } from './usage';
 import { splitWords } from './words';
 
-export type Kind = 'ref' | 'map' | 'tune' | 'cluster' | 'close';
+export type Kind = 'ref' | 'map' | 'tune' | 'close';
 
 export interface PlanUnit {
   unit: string;
@@ -103,8 +112,6 @@ const SPEND = join(SPEND_DIR, 'index.jsonl');
 const BUDGET = join(SPEND_DIR, 'budget.json');
 const RUNS = process.env.DEDUP_RUNS ?? join(WORKTREES, 'index-runs');
 const BASE_TREE = join(WORKTREES, 'base');
-const TRAILERS =
-  'Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\\nClaude-Session: https://claude.ai/code/session_01SXaFcuzhJ7pNLoUugEooMH';
 
 const unitDir = (unit: string) => join(RUNS, unit);
 const chapterName = () => git(['branch', '--show-current']).trim() || 'detached';
@@ -179,20 +186,75 @@ function sourceOf(tree: string) {
   return { db, lines };
 }
 
-/** Labelled-needed rows of the prefiltered scope, ranked by shared use then size. */
-function prefilter(keys: readonly string[], maxCards: number): string[] {
-  const { db, lines } = sourceOf(ROOT);
-  const units = resolveKeys(keys, db, lines);
-  const fanIn = db.query(
+export type DropReason = 'short' | 'fileKind' | 'testFunc' | 'domain';
+
+export interface UnitFacts {
+  file: string;
+  name: string;
+  kind: string;
+  lines: number;
+  /** Distinct files calling the unit. */
+  fanIn: number;
+}
+
+const GO_TEST_FUNC = /^(Test|Benchmark|Fuzz|Example)/;
+
+/** Why the prefilter drops a unit; null when it stays. Go test funcs stay stubs (names are
+ * descriptive sentences, FTS reaches them). */
+export function dropReason(f: UnitFacts): DropReason | null {
+  if (f.lines < 3) return 'short';
+  if (['file', 'sql-file', 'css-file', 'ci-job'].includes(f.kind)) return 'fileKind';
+  if (f.file.endsWith('_test.go') && GO_TEST_FUNC.test(f.name)) return 'testFunc';
+  if (f.fanIn < 2 && splitWords(f.name).some((w) => DOMAIN_NOUNS.has(w))) return 'domain';
+  return null;
+}
+
+/** Number of distinct files with a `calls` edge to the unit at (file, name, line). */
+export function fanInOf(db: Database) {
+  const q = db.query(
     "select count(distinct s.file_path) c from edges e join nodes t on t.id = e.target join nodes s on s.id = e.source where e.kind = 'calls' and t.file_path = ? and t.name = ? and t.start_line = ?",
   );
+  return (file: string, name: string, line: number): number =>
+    (q.get(file, name, line) as { c: number } | null)?.c ?? 0;
+}
+
+export interface Scope {
+  scope: string;
+  maxCards: number | null;
+  eligible: number;
+  chosen: number;
+  dropped: Record<string, number>;
+}
+
+/** Rows of the prefiltered scope, ranked by shared use then size, cut to `maxCards`. */
+function prefilter(
+  keys: readonly string[],
+  maxCards: number,
+): { keys: string[]; eligible: number; dropped: Record<string, number> } {
+  const { db, lines } = sourceOf(ROOT);
+  const units = resolveKeys(keys, db, lines);
+  const fanIn = fanInOf(db);
+  const dropped: Record<string, number> = {
+    short: 0,
+    fileKind: 0,
+    testFunc: 0,
+    domain: 0,
+    unresolved: 0,
+  };
   const ranked = units.flatMap((u) => {
-    if (!u || u.end - u.line + 1 < 3) return [];
-    if (['file', 'sql-file', 'css-file', 'ci-job'].includes(u.kind)) return [];
-    const files = (fanIn.get(u.file, u.name, u.line) as { c: number } | null)?.c ?? 0;
+    if (!u) {
+      dropped.unresolved += 1;
+      return [];
+    }
+    const size = u.end - u.line + 1;
+    const files = fanIn(u.file, u.name, u.line);
+    const why = dropReason({ file: u.file, name: u.name, kind: u.kind, lines: size, fanIn: files });
+    if (why) {
+      dropped[why] += 1;
+      return [];
+    }
     const domain = splitWords(u.name).some((w) => DOMAIN_NOUNS.has(w));
-    if (files < 2 && domain) return [];
-    return [{ key: u.key, files, domain, lines: u.end - u.line + 1 }];
+    return [{ key: u.key, files, domain, lines: size }];
   });
   ranked.sort(
     (a, b) =>
@@ -202,7 +264,44 @@ function prefilter(keys: readonly string[], maxCards: number): string[] {
       (a.key < b.key ? -1 : 1),
   );
   db.close();
-  return ranked.slice(0, maxCards).map((r) => r.key);
+  const kept = ranked.slice(0, maxCards).map((r) => r.key);
+  dropped.cut = ranked.length - kept.length;
+  return { keys: kept, eligible: ranked.length, dropped };
+}
+
+const mapNumber = (unit: string): number => (unit.startsWith('M') ? Number(unit.slice(1)) || 0 : 0);
+
+/** Map units with a kept spend line stay; fresh units number from the highest `M<n>` among those,
+ * the spend log (discarded runs too) and rendered old units, so neither a spend line nor a stale
+ * `$DEDUP_RUNS` dir ever meets a different unit. */
+export function mergePlan(
+  old: readonly PlanUnit[],
+  spend: readonly SpendLine[],
+  fresh: readonly PlanUnit[],
+  rendered: (unit: string) => boolean = () => false,
+): PlanUnit[] {
+  const kept = new Set(spend.filter((s) => !s.discarded).map((s) => s.unit));
+  const stay = old.filter((u) => u.kind !== 'map' || kept.has(u.unit));
+  const top = Math.max(
+    0,
+    ...stay.map((u) => mapNumber(u.unit)),
+    ...old.filter((u) => rendered(u.unit)).map((u) => mapNumber(u.unit)),
+    ...spend.map((s) => mapNumber(s.unit)),
+  );
+  return [
+    ...stay,
+    ...fresh.map((u, i) => ({ ...u, unit: `M${String(top + i + 1).padStart(3, '0')}` })),
+  ];
+}
+
+/** Map units rendered (`prompt.md` present) with no spend line yet: an agent may be running. */
+export function unfinished(
+  plan0: readonly PlanUnit[],
+  spend: readonly SpendLine[],
+  rendered: (unit: string) => boolean,
+): PlanUnit[] {
+  const seen = new Set(spend.map((s) => s.unit));
+  return plan0.filter((u) => u.kind === 'map' && !seen.has(u.unit) && rendered(u.unit));
 }
 
 function plan(o: {
@@ -212,11 +311,13 @@ function plan(o: {
   force: boolean;
   dir: string;
 }): number {
-  if (readSpend().length > 0 && !o.force) {
+  const spend = readSpend();
+  if (spend.length > 0 && !o.force) {
     console.error('plan: spend lines exist; pass --force to replace the plan');
     return 2;
   }
   const units: PlanUnit[] = [];
+  let scope: Scope | undefined;
   if (o.ref) {
     const m = readJson<Manifest>(dataPath(ROOT, 'manifest.json'));
     for (const id of o.ref.split(',')) {
@@ -226,10 +327,22 @@ function plan(o: {
       units.push({ unit: `R-${id}`, kind: 'ref', cards: sk.map((u) => u.id), files: slice.files });
     }
   } else {
+    const stuck = unfinished(readPlan(), spend, (u) => existsSync(join(unitDir(u), 'prompt.md')));
+    if (stuck.length > 0 && !o.force) {
+      console.error(`plan: unit unfinished (${stuck.map((u) => u.unit).join(', ')}); finish it`);
+      return 2;
+    }
     const rows = readIndex(o.dir).index.rows;
     const keys = rowKeys(rows).filter((_, i) => rows[i].label === '-');
-    const chosen =
-      o.scope === 'prefiltered' ? prefilter(keys, o.max ?? keys.length) : keys.slice(0, o.max);
+    const pre = o.scope === 'prefiltered' ? prefilter(keys, o.max ?? keys.length) : null;
+    const chosen = pre ? pre.keys : keys.slice(0, o.max);
+    scope = {
+      scope: o.scope,
+      maxCards: o.max ?? null,
+      eligible: pre?.eligible ?? keys.length,
+      chosen: chosen.length,
+      dropped: pre?.dropped ?? { cut: keys.length - chosen.length },
+    };
     const order = new Map(keys.map((k, i) => [k, i]));
     chosen.sort((a, b) => (order.get(a) as number) - (order.get(b) as number));
     groupByDir(chosen).forEach((cards, i) => {
@@ -241,11 +354,16 @@ function plan(o: {
       });
     });
   }
-  const replaced = (u: PlanUnit) =>
-    o.ref ? units.some((n) => n.unit === u.unit) : u.kind === 'map';
-  writeJson(PLAN, [...readPlan().filter((u) => !replaced(u)), ...units]);
+  const old = readPlan();
+  const merged = o.ref
+    ? [...old.filter((u) => !units.some((n) => n.unit === u.unit)), ...units]
+    : mergePlan(old, spend, units, (u) => existsSync(join(unitDir(u), 'prompt.md')));
+  writeJson(PLAN, merged);
+  if (scope) writeJson(join(SPEND_DIR, 'scope.json'), scope);
   const cards = units.reduce((n, u) => n + u.cards.length, 0);
   console.log(`plan: ${units.length} units, ${cards} cards (${o.ref ? 'ref' : o.scope})`);
+  if (scope)
+    console.log(`plan: eligible ${scope.eligible}, dropped ${JSON.stringify(scope.dropped)}`);
   return 0;
 }
 
@@ -350,18 +468,13 @@ function planClose(dir: string): number {
   return 0;
 }
 
-function addExtra(kind: string, family: string | undefined): number {
-  if (kind !== 'tune' && kind !== 'cluster') {
-    console.error('add: tune or cluster');
-    return 2;
-  }
-  if (kind === 'cluster' && !family) {
-    console.error('add: cluster needs --family');
+function addExtra(kind: string): number {
+  if (kind !== 'tune') {
+    console.error('add: tune');
     return 2;
   }
   const plan0 = readPlan();
-  const unit =
-    kind === 'tune' ? `TUNE-${plan0.filter((u) => u.kind === 'tune').length + 1}` : `CL-${family}`;
+  const unit = `TUNE-${plan0.filter((u) => u.kind === 'tune').length + 1}`;
   writeJson(PLAN, [...plan0.filter((u) => u.unit !== unit), { unit, kind, cards: [], files: [] }]);
   console.log(`add: ${unit}`);
   return 0;
@@ -375,36 +488,20 @@ interface Rendered {
   out: string;
 }
 
-function renderSimple(u: PlanUnit, dir: string): Rendered {
+function renderTune(u: PlanUnit, dir: string): Rendered {
   const d = unitDir(u.unit);
   const out = join(d, 'out.json');
-  const common = { treePath: ROOT, baseTree: ROOT, trailers: TRAILERS };
-  let template: string;
-  let vars: Record<string, string>;
-  if (u.kind === 'tune') {
-    template = 'vocab-tune.md';
-    vars = {
-      ...common,
+  const prompt = join(d, 'prompt.md');
+  writeText(
+    prompt,
+    render(promptTemplate('map-tune.md'), {
       round: u.unit.replace('TUNE-', ''),
-      inputKind: 'Intake',
+      projectPath: ROOT,
       inputPath: join(dir, 'proposed.jsonl'),
       vocabularyPath: join(TOOL_DIR, 'vocabulary.json'),
-      tuneNotesPath: join(d, 'tune-notes.md'),
-    };
-  } else {
-    const family = u.unit.replace('CL-', '');
-    const input = join(d, 'reduce');
-    Bun.spawnSync(
-      ['bun', join(TOOL_DIR, 'reduce.ts'), '--from-index', dir, '--out', input, '--samples', '1'],
-      {
-        cwd: ROOT,
-      },
-    );
-    template = 'cluster.md';
-    vars = { ...common, family, outPath: out, inputPath: join(input, `labels-${family}.json`) };
-  }
-  const prompt = join(d, 'prompt.md');
-  writeText(prompt, render(promptTemplate(template), vars));
+      outPath: out,
+    }),
+  );
   return { unit: u.unit, kind: u.kind, model: 'opus', prompt, out };
 }
 
@@ -465,14 +562,29 @@ function renderCardUnit(u: PlanUnit): Rendered {
   return { unit: u.unit, kind: u.kind, model: 'opus', prompt, out };
 }
 
-function next(dir: string): number {
+/** Fresh tokens a unit of `cards` cards is expected to cost: kept fresh per card of its kind, 600
+ * per card before any kept line of that kind. */
+export function projectedCost(spend: readonly SpendLine[], kind: Kind, cards: number): number {
+  const kept = spend.filter((s) => !s.discarded && s.kind === kind && s.cards > 0);
+  const n = kept.reduce((a, s) => a + s.cards, 0);
+  const perCard = n > 0 ? kept.reduce((a, s) => a + s.fresh, 0) / n : 600;
+  return Math.round(perCard * cards);
+}
+
+function next(dir: string, only?: string): number {
   const plan0 = readPlan();
   const spend = readSpend();
   const budget = readBudget();
   const chapter = chapterName();
   const sums = sumFresh(spend, chapter);
   const pending = pendingUnits(plan0, spend);
-  const unit = pending.find((u) => existsSync(join(unitDir(u.unit), 'prompt.md'))) ?? pending[0];
+  const unit = only
+    ? pending.find((u) => u.unit === only)
+    : (pending.find((u) => existsSync(join(unitDir(u.unit), 'prompt.md'))) ?? pending[0]);
+  if (only && !unit) {
+    console.error(`next: no pending unit ${only}`);
+    return 2;
+  }
   if (!unit) {
     console.log('none');
     return 0;
@@ -489,21 +601,73 @@ function next(dir: string): number {
     return 3;
   }
   const d = unitDir(unit.unit);
-  const simple = unit.kind === 'tune' || unit.kind === 'cluster';
+  const tune = unit.kind === 'tune';
   // An in-flight unit (rendered, not ingested) is printed again, never re-rendered.
-  const r: Rendered =
-    existsSync(join(d, 'prompt.md')) && !simple
-      ? {
-          unit: unit.unit,
-          kind: unit.kind,
-          model: 'opus',
-          prompt: join(d, 'prompt.md'),
-          out: join(d, 'out.jsonl'),
-        }
-      : simple
-        ? renderSimple(unit, dir)
-        : renderCardUnit(unit);
+  const flying = existsSync(join(d, 'prompt.md')) && !tune;
+  if (!flying) {
+    const projected = projectedCost(spend, unit.kind, unit.cards.length);
+    const after = sums.total + projected;
+    console.error(`next: projected ${projected} fresh, after it ${after}/${budget.total}`);
+    const kindAfter = (sums.kinds.get(unit.kind) ?? 0) + projected;
+    if (after > budget.total || (kindCap !== undefined && kindAfter > kindCap)) {
+      console.error(
+        `next: ${unit.unit} would pass a cap: total ${after}/${budget.total}, ${unit.kind} ${kindAfter}${kindCap === undefined ? '' : `/${kindCap}`}`,
+      );
+      return 3;
+    }
+  }
+  const r: Rendered = flying
+    ? {
+        unit: unit.unit,
+        kind: unit.kind,
+        model: 'opus',
+        prompt: join(d, 'prompt.md'),
+        out: join(d, 'out.jsonl'),
+      }
+    : tune
+      ? renderTune(unit, dir)
+      : renderCardUnit(unit);
   console.log(JSON.stringify(r));
+  return 0;
+}
+
+/** One line per pending unit: unit, kind, cards, most common directory, test-file share. */
+function list(): number {
+  const pending = pendingUnits(readPlan(), readSpend());
+  for (const u of pending) {
+    const files = u.cards.map((k) => k.slice(0, k.indexOf('#')));
+    const dirs = new Map<string, number>();
+    for (const k of u.cards) dirs.set(dirOfKey(k), (dirs.get(dirOfKey(k)) ?? 0) + 1);
+    const top = [...dirs].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? '-';
+    const tests = files.filter((f) => classify(f, null, new Set()).class === 'test').length;
+    const share = files.length > 0 ? Math.round((100 * tests) / files.length) : 0;
+    console.log(`${u.unit}  ${u.kind}  ${u.cards.length} cards  ${top}  tests ${share}%`);
+  }
+  console.log(`list: ${pending.length} pending`);
+  return 0;
+}
+
+/** Rows written by kept map units, shuffled with a fixed seed. */
+function sample(n: number, only: string | undefined, dir: string): number {
+  const done = new Set(
+    readSpend()
+      .filter((s) => !s.discarded && s.kind === 'map' && (!only || s.unit === only))
+      .map((s) => s.unit),
+  );
+  const { rows } = readIndex(dir).index;
+  const at = new Map(rowKeys(rows).map((k, i) => [k, rows[i]]));
+  const hits = readPlan()
+    .filter((u) => done.has(u.unit))
+    .flatMap((u) => u.cards)
+    .flatMap((k) => {
+      const r = at.get(k);
+      return r && r.label !== '-' ? [{ key: k, r }] : [];
+    });
+  for (const { key, r } of shuffled(hits, seededRandom('P810')).slice(0, n))
+    console.log(
+      `${key}  ${r.label}  ${r.src === 'G' || r.src === 'g' ? 1 : 0}  ${r.file}:${r.line}  ${r.desc}`,
+    );
+  console.log(`sample: ${Math.min(n, hits.length)} of ${hits.length} rows`);
   return 0;
 }
 
@@ -572,8 +736,14 @@ function check(unit: string): number {
   return 0;
 }
 
-/** Audit of an agent transcript: discovery done, nothing written outside `out`, no VCS write. */
-export function auditTranscript(text: string, out: string, project: string): string[] {
+/** Answer-key paths a unit must never touch: calibration sets for all, the index and earlier phase
+ * plans for reference units. The last lookahead lets CLAUDE.md prose about the index pass. */
+const LEAKS = ['testdata/(inventory|calibration)'];
+const REF_LEAKS = ['testdata/index(?!/?`)', 'plans/P80[789]'];
+
+/** Audit of an agent transcript: discovery done, nothing written outside `out`, no VCS write, no
+ * read of an answer key. */
+export function auditTranscript(text: string, out: string, project: string, kind: Kind): string[] {
   const problems: string[] = [];
   const explore = toolCalls(text, /./, /codegraph_explore/);
   if (!explore.some((c) => c.input.includes(project)))
@@ -582,6 +752,9 @@ export function auditTranscript(text: string, out: string, project: string): str
     if (!c.input.includes(out)) problems.push(`${c.name} outside ${out}`);
   if (toolCalls(text, /git\s+(commit|push)/, /^Bash$/).length > 0)
     problems.push('git commit or push');
+  const body = touchedText(text);
+  for (const p of [...LEAKS, ...(kind === 'ref' ? REF_LEAKS : [])])
+    if (new RegExp(p).test(body)) problems.push(`leak: touched ${p}`);
   return problems;
 }
 
@@ -649,6 +822,13 @@ function ingestRows(unit: string, entries: Compact[], dir: string): number {
     written += 1;
     if (e.p) proposals.push(JSON.stringify({ key: c.key, label: e.l, proposed: e.p }));
   }
+  const bytes = totalBytes(serialize(parsed.index as Index));
+  if (bytes > CAP_BYTES) {
+    console.error(
+      `ingest: index would be ${bytes} bytes, over the ${CAP_BYTES} cap; nothing written`,
+    );
+    return -1;
+  }
   writeIndex(dir, parsed.index as Index);
   if (proposals.length > 0)
     appendFileSync(join(dir, 'proposed.jsonl'), `${proposals.join('\n')}\n`);
@@ -658,6 +838,76 @@ function ingestRows(unit: string, entries: Compact[], dir: string): number {
   return written;
 }
 
+const KEBAB = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+
+interface TuneOut {
+  accepted: { term: string; kind: 'verb' | 'object'; family: string; reason: string }[];
+  aliases: Record<string, string>;
+}
+
+/** Problems of a tune output against the vocabulary it extends. */
+export function tuneProblems(out: unknown, v: Vocabulary): string[] {
+  const o = out as Partial<TuneOut> | null;
+  if (typeof o !== 'object' || o === null || !Array.isArray(o.accepted) || !o.aliases)
+    return ['out.json needs accepted[] and aliases{}'];
+  const problems: string[] = [];
+  const have = termSets(v, Number.MAX_SAFE_INTEGER);
+  const verbs = new Set(have.verbs);
+  const seen = new Set<string>();
+  for (const a of o.accepted) {
+    const where = `term ${a?.term}`;
+    if (typeof a?.term !== 'string' || !KEBAB.test(a.term))
+      problems.push(`${where}: not kebab-case`);
+    else if (have.verbs.has(a.term) || have.objects.has(a.term) || seen.has(a.term))
+      problems.push(`${where}: already present`);
+    else seen.add(a.term);
+    if (a?.kind !== 'verb' && a?.kind !== 'object') problems.push(`${where}: kind verb or object`);
+    else if (a.kind === 'verb') verbs.add(a.term);
+    else if (!(a.family in v.objects))
+      problems.push(`${where}: family ${a.family} is no object family`);
+    if (typeof a?.reason !== 'string' || a.reason === '') problems.push(`${where}: no reason`);
+  }
+  for (const [syn, verb] of Object.entries(o.aliases)) {
+    if (!KEBAB.test(syn)) problems.push(`alias ${syn}: not kebab-case`);
+    else if (verbs.has(syn) || v.aliases[syn] !== undefined)
+      problems.push(`alias ${syn}: already a verb or alias`);
+    if (!verbs.has(verb)) problems.push(`alias ${syn}: ${verb} is not a verb`);
+  }
+  return problems;
+}
+
+/** Next vocabulary version: accepted terms and aliases merged, version plus 1. */
+export function applyTune(out: TuneOut, v: Vocabulary): Vocabulary {
+  const version = v.version + 1;
+  return {
+    ...v,
+    version,
+    aliases: { ...v.aliases, ...out.aliases },
+    accepted: [...v.accepted, ...out.accepted.map((a) => ({ ...a, version }))],
+  };
+}
+
+/** Writes the tuned vocabulary (biome-formatted), then re-applies `proposed.jsonl` at the new
+ * version; `meta.json` records it. */
+function ingestTune(out: string, dir: string): void {
+  const tune = readJson<TuneOut>(out);
+  if (tune.accepted.length === 0 && Object.keys(tune.aliases).length === 0) {
+    console.log('ingest: tune accepted nothing');
+    return;
+  }
+  const path = join(TOOL_DIR, 'vocabulary.json');
+  const next = applyTune(tune, loadVocabulary());
+  writeJson(path, next);
+  Bun.spawnSync([join(ROOT, 'node_modules', '.bin', 'biome'), 'format', '--write', path], {
+    cwd: ROOT,
+  });
+  const parsed = readIndex(dir);
+  parsed.index.vocab = next.version;
+  writeIndex(dir, parsed.index);
+  applyProposals(dir);
+  console.log(`ingest: vocabulary v${next.version}, ${tune.accepted.length} terms accepted`);
+}
+
 function ingest(unit: string, transcript: string, dir: string): number {
   const u = readPlan().find((x) => x.unit === unit);
   if (!u || !existsSync(transcript)) {
@@ -665,7 +915,8 @@ function ingest(unit: string, transcript: string, dir: string): number {
     return 2;
   }
   const d = unitDir(unit);
-  const out = join(d, u.kind === 'tune' || u.kind === 'cluster' ? 'out.json' : 'out.jsonl');
+  const tune = u.kind === 'tune';
+  const out = join(d, tune ? 'out.json' : 'out.jsonl');
   const text = readFileSync(transcript, 'utf8');
   const usage = sumUsage(text);
   const line: SpendLine = {
@@ -680,36 +931,38 @@ function ingest(unit: string, transcript: string, dir: string): number {
     seconds: usage.seconds,
     cards: u.cards.length,
   };
+  writeText(join(d, 'agent.txt'), `${line.agent}\n`);
   const project = u.kind === 'ref' ? BASE_TREE : ROOT;
+  const v = loadVocabulary();
   const compact =
-    u.kind === 'tune' || u.kind === 'cluster'
+    tune || !existsSync(out)
       ? null
-      : existsSync(out)
-        ? checkCompact(readFileSync(out, 'utf8'), readCards(unit).length, u.kind, loadVocabulary())
-        : null;
-  const problems = [
-    ...auditTranscript(text, out, project),
-    ...(compact?.problems ?? (u.kind === 'tune' || u.kind === 'cluster' ? [] : ['no output file'])),
-  ];
+      : checkCompact(readFileSync(out, 'utf8'), readCards(unit).length, u.kind, v);
+  const outProblems = tune
+    ? existsSync(out)
+      ? tuneProblems(tryJson(readFileSync(out, 'utf8')), v)
+      : ['no output file']
+    : (compact?.problems ?? ['no output file']);
+  const problems = [...auditTranscript(text, out, project, u.kind), ...outProblems];
   mkdirSync(SPEND_DIR, { recursive: true });
-  if (problems.length > 0) {
+  const discard = (why: string[]) => {
     appendFileSync(SPEND, `${JSON.stringify({ ...line, discarded: true })}\n`);
     rmSync(out, { force: true });
-    for (const p of problems.slice(0, 20)) console.error(`ingest: ${p}`);
+    for (const p of why.slice(0, 20)) console.error(`ingest: ${p}`);
     console.error(
       `ingest: ${unit} discarded; it stays pending, spend ${usage.fresh} fresh counted`,
     );
     return 1;
-  }
-  if (compact) {
-    if (u.kind === 'ref') ingestRef(unit, compact.entries);
-    else ingestRows(unit, compact.entries, dir);
-  }
+  };
+  if (problems.length > 0) return discard(problems);
+  if (compact && u.kind === 'ref') ingestRef(unit, compact.entries);
+  else if (compact && ingestRows(unit, compact.entries, dir) < 0)
+    return discard(['index over the byte cap']);
+  if (tune) ingestTune(out, dir);
   appendFileSync(SPEND, `${JSON.stringify(line)}\n`);
   console.log(`ingest: ${unit} ${usage.fresh} fresh, ${usage.total} total, ${usage.steps} steps`);
-  console.log(
-    `git add scripts/dedup/testdata/{index,spend,calibration} && git commit -m "chore(dedup): index ${unit}"`,
-  );
+  console.log('git add scripts/dedup/testdata/{index,spend,calibration}');
+  console.log(`subject: chore(dedup): index ${unit}`);
   return 0;
 }
 
@@ -748,7 +1001,10 @@ function main(): number {
       ref: { type: 'string' },
       force: { type: 'boolean', default: false },
       add: { type: 'string' },
-      family: { type: 'string' },
+      unit: { type: 'string' },
+      list: { type: 'boolean', default: false },
+      sample: { type: 'string' },
+      agent: { type: 'string' },
       next: { type: 'boolean', default: false },
       status: { type: 'boolean', default: false },
       check: { type: 'string' },
@@ -768,23 +1024,28 @@ function main(): number {
         dir,
       });
     if (o['plan-close']) return planClose(dir);
-    if (o.add) return addExtra(o.add, o.family);
-    if (o.next) return next(dir);
+    if (o.add) return addExtra(o.add);
+    if (o.next) return next(dir, o.unit);
+    if (o.list) return list();
+    if (o.sample) return sample(Number(o.sample), o.unit, dir);
     if (o.status) return status();
     if (o.check) return check(o.check);
     if (o.ingest) {
-      if (!o.transcript) {
-        console.error('ingest: needs --transcript');
+      const file = o.agent ? findAgentFile(o.agent) : o.transcript && resolve(o.transcript);
+      if (!file) {
+        console.error(
+          o.agent ? `ingest: no agent-${o.agent}.jsonl` : 'ingest: needs --agent or --transcript',
+        );
         return 2;
       }
-      return ingest(o.ingest, resolve(o.transcript), dir);
+      return ingest(o.ingest, file, dir);
     }
   } catch (e) {
     console.error(`mapper: ${(e as Error).message}`);
     return 2;
   }
   console.error(
-    'usage: dup:map:run --plan | --plan-close | --add | --next | --check <unit> | --ingest <unit> | --status',
+    'usage: dup:map:run --plan | --plan-close | --add | --next [--unit] | --list | --check <unit> | --ingest <unit> | --sample <n> | --status',
   );
   return 2;
 }

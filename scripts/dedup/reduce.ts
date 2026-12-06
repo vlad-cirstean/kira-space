@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
- * Reduce the inventory (or, with `--from-index <dir>`, the capability index) to clustering input.
- * Usage: bun scripts/dedup/reduce.ts [--db <codegraph.db>] [--from-index <dir>] [--out <dir>]
+ * Reduce the inventory to clustering input.
+ * Usage: bun scripts/dedup/reduce.ts [--db <codegraph.db>] [--out <dir>]
  * [--samples <n>] [--auto-canon <family|all>]
  * Applies accepted proposals and aliases, groups records by exact label per object family
  * (testdata/reduce/labels-<family>.json) and, with a CodeGraph index, marks wrapper links
@@ -11,7 +11,6 @@ import { Database } from 'bun:sqlite';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { readIndex } from './capindex';
 import { dataPath, ROOT, writeJson } from './config';
 import {
   type InventoryRecord,
@@ -22,21 +21,6 @@ import {
 } from './schema';
 
 const SAMPLES = 3;
-
-/** Labelled index rows as inventory-shaped records, so grouping works on the index too. */
-export function recordsFromIndex(dir: string): InventoryRecord[] {
-  return readIndex(dir)
-    .index.rows.filter((r) => r.label !== '-')
-    .map(
-      (r) =>
-        ({
-          id: `${r.file}#${r.symbol}@${r.line}`,
-          label: r.label,
-          behavior: r.desc,
-          generic: r.src === 'G' || r.src === 'g',
-        }) as InventoryRecord,
-    );
-}
 
 export function loadRecords(tree: string = ROOT): InventoryRecord[] {
   return readRecordsDir(dataPath(tree, 'inventory'));
@@ -178,14 +162,13 @@ function main(): number {
   const { values: o } = parseArgs({
     options: {
       db: { type: 'string' },
-      'from-index': { type: 'string' },
       out: { type: 'string' },
       samples: { type: 'string' },
       'auto-canon': { type: 'string' },
     },
   });
   const out = resolve(o.out ?? dataPath(ROOT, 'reduce'));
-  const records = o['from-index'] ? recordsFromIndex(resolve(o['from-index'])) : loadRecords();
+  const records = loadRecords();
   if (records.length === 0) {
     console.error('reduce: no records');
     return 1;

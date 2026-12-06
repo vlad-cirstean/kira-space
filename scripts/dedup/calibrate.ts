@@ -6,14 +6,18 @@
  * K: Cohen's kappa on `generic`. R: generic recall. L: verb.object agreement among symbols both
  * mark generic. V: share of the class's Sonnet files the validator passes.
  *   bun scripts/dedup/calibrate.ts --run <dir>   b: records of <dir> against Opus round 2
+ *   bun scripts/dedup/calibrate.ts --lean <dir> [--out <file>]   lean map records
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { dataPath, ROOT, readJson, seededRandom, shuffled, writeJson } from './config';
 import { sliceClass } from './manifest';
+import { dropReason, fanInOf } from './mapper';
+import { BASE_TREE } from './p808common';
 import { canonLabels, recovered, sureClusters } from './recovery';
 import type { Decision, InventoryRecord, Model } from './schema';
+import { openIndex, type SkeletonUnit } from './skeleton';
 import { calibrationPath } from './status';
 import { readSpend } from './usage';
 import { loadTree, type Tree, validateUnit } from './validate';
@@ -246,6 +250,111 @@ function runMetrics(t: Tree, dir: string): number {
   return 0;
 }
 
+const LEAN_PASS = { K: 0.7, R: 0.85, L: 0.75, prefilterKeep: 0.85 };
+
+/** Metrics of one record set against Opus round 2 over the same pairs. */
+function againstRound2(mine: Map<string, Rec>, round2: Map<string, Rec>, core: Set<string>) {
+  const pairs: [Rec, Rec][] = [];
+  const opusGeneric = new Set<string>();
+  for (const [id, ref] of round2) {
+    if (ref.generic) opusGeneric.add(id);
+    const m = mine.get(id);
+    if (m) pairs.push([m, ref]);
+  }
+  const { both, ...base } = pairMetrics(pairs, opusGeneric);
+  const at = new Map(pairs.map(([a, b]) => [b.id, a]));
+  return {
+    ...base,
+    R_core: round3(ratio([...core].filter((id) => at.get(id)?.generic).length, core.size)),
+    overmark: round3(ratio([...mine.values()].filter((r) => r.generic).length, opusGeneric.size)),
+    labelEqual: round3(ratio(both.filter(([a, b]) => a.label === b.label).length, both.length)),
+  };
+}
+
+interface LeanSet {
+  lean: Map<string, Rec>;
+  round1: Map<string, Rec>;
+  round2: Map<string, Rec>;
+  core: Set<string>;
+  generic: number;
+  kept: number;
+}
+
+/** Records of a class's slices: lean, Opus round 1 and 2, and how many Opus-generic units the
+ * prefilter rule keeps. */
+function collectLean(
+  t: Tree,
+  dir: string,
+  slices: readonly { id: string }[],
+  fan: ReturnType<typeof fanInOf>,
+): LeanSet {
+  const set: LeanSet = {
+    lean: new Map(),
+    round1: new Map(),
+    round2: new Map(),
+    core: new Set(),
+    generic: 0,
+    kept: 0,
+  };
+  for (const s of slices) {
+    const first = readRecords(resolve(t.tree, calibrationPath(s.id, 'opus', 1)));
+    const sk = new Map(
+      readJson<SkeletonUnit[]>(dataPath(t.tree, 'skeleton', `${s.id}.json`)).map((u) => [u.id, u]),
+    );
+    for (const [id, r] of readRecords(resolve(dir, `${s.id}.jsonl`))) set.lean.set(id, r);
+    for (const [id, r] of first) set.round1.set(id, r);
+    for (const [id, r] of readRecords(dataPath(t.tree, 'inventory', `${s.id}.jsonl`))) {
+      set.round2.set(id, r);
+      if (r.generic && first.get(id)?.generic) set.core.add(id);
+      const u = sk.get(id);
+      if (!r.generic || !u) continue;
+      set.generic += 1;
+      const facts = { ...u, lines: u.end - u.line + 1, fanIn: fan(u.file, u.name, u.line) };
+      if (dropReason(facts) === null) set.kept += 1;
+    }
+  }
+  return set;
+}
+
+/** Lean records per class against Opus round 2, with Opus round 1 as the self-agreement ceiling
+ * and the share of Opus-generic units the prefilter keeps. */
+function leanMetrics(t: Tree, dir: string, out: string): number {
+  const fan = fanInOf(
+    openIndex(resolve(BASE_TREE, '.codegraph', 'codegraph.db'), { strict: true }),
+  );
+  const classes: Record<string, unknown> = {};
+  let failed = false;
+  for (const cls of CLASSES) {
+    const slices = t.manifest.slices.filter(
+      (s) => sliceClass(s, t.entries) === cls && existsSync(resolve(dir, `${s.id}.jsonl`)),
+    );
+    if (slices.length === 0) {
+      console.log(`calibrate: ${cls}: no lean records`);
+      continue;
+    }
+    const x = collectLean(t, dir, slices, fan);
+    const m = { slices: slices.map((s) => s.id), ...againstRound2(x.lean, x.round2, x.core) };
+    const ceiling = againstRound2(x.round1, x.round2, x.core);
+    const prefilterKeep = round3(ratio(x.kept, x.generic));
+    const passes = { K: m.K >= LEAN_PASS.K, R: m.R >= LEAN_PASS.R, L: m.L >= LEAN_PASS.L };
+    const pass = Object.values(passes).every(Boolean);
+    failed ||= !pass;
+    console.log(
+      `calibrate: ${cls}: pairs ${m.pairs} K ${m.K} R ${m.R} L ${m.L} R_core ${m.R_core} overmark ${m.overmark} label-equal ${m.labelEqual} ${pass ? 'PASS' : 'FAIL'}`,
+    );
+    console.log(
+      `calibrate: ${cls}: ceiling (Opus round 1) K ${ceiling.K} R ${ceiling.R} L ${ceiling.L} R_core ${ceiling.R_core} overmark ${ceiling.overmark} label-equal ${ceiling.labelEqual}`,
+    );
+    console.log(
+      `calibrate: ${cls}: prefilter keeps ${x.kept} of ${x.generic} Opus-generic units (${prefilterKeep}, need ${LEAN_PASS.prefilterKeep}) ${prefilterKeep >= LEAN_PASS.prefilterKeep ? 'PASS' : 'FAIL'}`,
+    );
+    classes[cls] = { ...m, ceiling, prefilterKeep, passes, pass };
+  }
+  writeJson(out, { thresholds: LEAN_PASS, classes });
+  console.log(`calibrate: wrote ${out}`);
+  return failed || Object.keys(classes).length === 0 ? 1 : 0;
+}
+
 function decide(tree: string, reportPath: string): number {
   const report = readJson<{ classes: Record<SliceClass, { pass: boolean } | null> }>(reportPath);
   const decision = Object.fromEntries(
@@ -263,6 +372,8 @@ function main(): number {
       tree: { type: 'string' },
       decide: { type: 'boolean', default: false },
       run: { type: 'string' },
+      lean: { type: 'string' },
+      out: { type: 'string' },
     },
   });
   const tree = resolve(o.tree ?? ROOT);
@@ -271,6 +382,12 @@ function main(): number {
   if (o.decide) return decide(tree, reportPath);
   const t = loadTree(tree);
   if (o.run) return runMetrics(t, resolve(o.run));
+  if (o.lean)
+    return leanMetrics(
+      t,
+      resolve(o.lean),
+      resolve(o.out ?? dataPath(tree, 'spend', 'lean-calibration.json')),
+    );
   const classes: Record<string, unknown> = {};
   const sample: Disagreement[] = [];
   for (const cls of CLASSES) {
