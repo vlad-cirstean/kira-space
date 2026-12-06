@@ -9,20 +9,20 @@
 #f options.go b6d1b5cfb5a6
 #f wire.go 7716cd1fb301
 #f wire_test.go a5666850f6f4
--	buildBody	body.go:76	d	7722faec8427	buildBody(b Body, formBoundary string) ( body io.ReadCloser, getBody func() (io.ReadCloser, error), length int64, conten
+build.http-request.body	buildBody	body.go:76	F	7722faec8427	Dispatches on body mode to build reader, rewind func, exact length and default content type
 -	buildRaw	body.go:105	d	8eb7969b1d06	buildRaw(raw string) (io.ReadCloser, func() (io.ReadCloser, error), int64, string, error); buildRaw is plain text only,
 -	buildCode	body.go:112	d	d0198d468b13	buildCode(code, codeLanguage string) (io.ReadCloser, func() (io.ReadCloser, error), int64, string, error); buildCode is
--	encodeURLEncodedFields	body.go:120	d	ff2f8d21f17d	encodeURLEncodedFields(fields []Field) (string, error); encodeURLEncodedFields is shared so wire.go renders the exact st
--	buildURLEncoded	body.go:131	s	5b8166c316a1	buildURLEncoded(fields []Field) (io.ReadCloser, func() (io.ReadCloser, error), int64, string, error)
--	buildFile	body.go:142	d	575a8f4dd9d8	buildFile(path string) (io.ReadCloser, func() (io.ReadCloser, error), int64, string, error); buildFile is the binary bod
--	prepareFormParts	body.go:175	s	15ed8cf8c987	prepareFormParts(fields []FormField) ([]formPart, error)
--	formPartHeader	body.go:206	s	31fe9797ed8b	formPartHeader(f FormField) textproto.MIMEHeader
+encode.query-string.urlencoded-fields	encodeURLEncodedFields	body.go:120	G	ff2f8d21f17d	URL-escapes name=value fields in input order joined by &, rejecting empty names
+build.http-request.urlencoded-body	buildURLEncoded	body.go:131	G	5b8166c316a1	Builds a rewindable form-urlencoded body with its length and content type
+build.http-request.file-body	buildFile	body.go:142	G	575a8f4dd9d8	Stats a local file and returns a rewindable streaming body with its size
+build.http-request.form-parts	prepareFormParts	body.go:175	G	15ed8cf8c987	Validates form field names and stats file fields into multipart parts
+build.http-request.part-header	formPartHeader	body.go:206	G	31fe9797ed8b	Builds Content-Disposition and Content-Type MIME headers for one multipart field or file
 -	Write	body.go:229	s	891356b1b355	Write(p []byte) (int, error)
--	multipartLength	body.go:236	d	eb85abe1b874	multipartLength(parts []formPart, boundary string) (int64, error); multipartLength is the dry run: the real boundary and
--	streamFormData	body.go:263	d	f86a8ce154f1	streamFormData(parts []formPart, boundary string) *io.PipeReader; streamFormData streams files via an io.Pipe goroutine;
--	mintBoundary	body.go:310	d	f62df855adaa	mintBoundary() string; mintBoundary returns a fresh boundary with no part written; multipart.NewWriter generates one imm
--	buildFormData	body.go:314	s	14b4c62e4a97	buildFormData(fields []FormField, boundary string) ( io.ReadCloser, func() (io.ReadCloser, error), int64, string, error,
--	sendViaBuildBody	body_test.go:16	s	cd6dc8d2ced5	sendViaBuildBody(t *testing.T, url, method string, headers []Header, b Body) *http.Response
+measure.http-request.multipart-length	multipartLength	body.go:236	G	eb85abe1b874	Dry-runs multipart encoding into a counting writer plus file sizes to get exact length
+stream.http-request.multipart-body	streamFormData	body.go:263	G	f86a8ce154f1	Streams multipart parts and files through a pipe goroutine, failing on file size change
+generate.id.multipart-boundary	mintBoundary	body.go:310	G	f62df855adaa	Returns a fresh random multipart boundary without writing a part
+build.http-request.form-data-body	buildFormData	body.go:314	G	14b4c62e4a97	Prepares parts, picks a boundary, computes length and returns a streaming multipart body
+write.http-request.test-send	sendViaBuildBody	body_test.go:16	G	cd6dc8d2ced5	Test helper building a request via buildBody with content-type defaulting and sending it
 -	buildBodyErr	body_test.go:77	d	dd9848cbc233	buildBodyErr(t *testing.T, b Body) error; buildBodyErr calls buildBody directly (no server, no request) for the refusal
 -	TestBuildBody_FormDataRealFile	body_test.go:83	s	a3769c0a3038	TestBuildBody_FormDataRealFile(t *testing.T)
 -	TestBuildBody_MultipartContentLengthExact	body_test.go:145	d	ae10d7efeacf	TestBuildBody_MultipartContentLengthExact(t *testing.T); The multipart Content-Length is exact and the request not chunk
@@ -31,21 +31,21 @@
 -	TestBuildBody_BinaryBodyLengthAndNoContentType	body_test.go:242	d	4cb0e15b35d1	TestBuildBody_BinaryBodyLengthAndNoContentType(t *testing.T); A binary body sets an exact Content-Length and no Content-
 -	TestBuildBody_ContentTypePrecedence	body_test.go:285	s	cdb836d489af	TestBuildBody_ContentTypePrecedence(t *testing.T)
 -	sameRedirectHost	client.go:74	d	9a347bcf7bb3	sameRedirectHost(from, dest *url.URL) bool; sameRedirectHost mirrors net/http (dest may be a subdomain), stricter than r
--	effectivePort	client.go:83	d	27540013d20d	effectivePort(u *url.URL) string; effectivePort is u's explicit port, else the scheme default.
+resolve.url.effective-port	effectivePort	client.go:83	G	27540013d20d	Returns the URL's explicit port, else the scheme default
 -	isPortChange	client.go:98	d	fffac60b6618	isPortChange(from, dest *url.URL) bool; isPortChange reports a hop to another port on the same host, which net/http trea
--	transportErrText	client.go:108	d	6e41800d99e1	transportErrText(err error) string; transportErrText renders err without the URL: url.Error quotes it with %q, escaping
+filter.error.transport-url	transportErrText	client.go:108	G	6e41800d99e1	Renders a transport error without the url.Error wrapper so an inlined secret is not escaped
 -	isSchemeDowngrade	client.go:126	d	3f764f258220	isSchemeDowngrade(from, dest *url.URL) bool; isSchemeDowngrade reports an https to http same-host hop; net/http strips s
--	HasScheme	client.go:132	d	212fa58fa3b5	HasScheme(s string) bool; HasScheme reports whether s begins with "<scheme>://"; stricter than url.Parse, so resolveURL
--	resolveURL	client.go:150	d	3c2d2242d066	resolveURL(raw string) (*url.URL, error); resolveURL defaults a missing scheme to https:// (fail safe, never plaintext)
--	classifySendErr	client.go:173	d	da5566464fd4	classifySendErr(sendCtx context.Context, err error) *Error; classifySendErr tells a timeout from a user cancel via sendC
--	headerValue	client.go:186	s	708b4f3f5da6	headerValue(headers []Header, name string) (string, bool)
--	flattenHeaders	client.go:196	s	d32b10c67ea4	flattenHeaders(h http.Header) []Header
+match.url.has-scheme	HasScheme	client.go:132	G	212fa58fa3b5	Reports whether text starts with a valid letters-digits scheme followed by ://
+resolve.url.default-https	resolveURL	client.go:150	G	3c2d2242d066	Trims and parses a URL, defaulting missing scheme to https and rejecting bad input
+classify.error.http-send	classifySendErr	client.go:173	G	da5566464fd4	Tells timeout from user cancel from transport failure via the send context
+search.http-request.header-value	headerValue	client.go:186	G	708b4f3f5da6	Finds the last header value matching a name case-insensitively
+convert.http-response.flatten-headers	flattenHeaders	client.go:196	G	d32b10c67ea4	Flattens an http.Header into name/value pairs sorted by name
 -	statusText	client.go:211	s	bd05d592c9a5	statusText(status string) string
--	Send	client.go:220	d	2eff0ee61777	Send(ctx context.Context, req Request, opts Options) (Response, error); Send issues one request, no retry or rewriting;
+fetch.http-response.send	Send	client.go:220	F	2eff0ee61777	Validates method and URL, builds and issues one request with options, returns response and wire log
 -	prepareRequest	client.go:318	d	d5a76e69a434	prepareRequest(sendCtx context.Context, req Request, u *url.URL) (httpReq *http.Request, formBoundary, defaultContentTyp
--	applyHeaders	client.go:355	d	58c6725df317	applyHeaders(httpReq *http.Request, req Request, formBoundary, defaultContentType string); applyHeaders special-cases Ho
--	readResponseBody	client.go:393	d	e854ee4921d0	readResponseBody(resp *http.Response, maxResponseBytes int64) (data []byte, truncated bool, err error); readResponseBody
--	buildWireExchange	client.go:411	d	bbdd76e0f219	buildWireExchange( reqHead []byte, dumpErr error, httpReq *http.Request, resp *http.Response, body Body, formBoundary st
+patch.http-request.headers	applyHeaders	client.go:355	G	58c6725df317	Copies user headers, mapping Host and User-Agent specially, defaulting Content-Type when unset
+read.http-response.capped-body	readResponseBody	client.go:393	G	e854ee4921d0	Reads a response body up to a byte cap and reports truncation
+build.http-response.wire-exchange	buildWireExchange	client.go:411	F	bbdd76e0f219	Assembles masked request and response wire rendering; logs and returns nil on dump failure
 -	TestSend_RedirectChain	client_test.go:18	d	8c5a1896804f	TestSend_RedirectChain(t *testing.T); A 301, 302, 200 chain: Redirects has both hops with real statuses and URLs, FinalU
 -	TestSend_CrossHostRedirectStripsUserHeaders	client_test.go:55	s	5a87dfb8cb51	TestSend_CrossHostRedirectStripsUserHeaders(t *testing.T)
 -	TestSend_RedirectHeaderStrippingComparesAgainstOrigin	client_test.go:104	s	29eb0eca9239	TestSend_RedirectHeaderStrippingComparesAgainstOrigin(t *testing.T)
@@ -60,30 +60,30 @@
 -	TestSend_MaxRedirectsHonoured	client_test.go:337	d	98064575afff	TestSend_MaxRedirectsHonoured(t *testing.T); A 3-hop chain with MaxRedirects 1 fails with CodeTransport, naming the coun
 -	TestSend_CookieJarReplaysAcrossSends	client_test.go:366	s	d57ada8b186b	TestSend_CookieJarReplaysAcrossSends(t *testing.T)
 -	TestSend_ForcedHTTP1	client_test.go:450	d	0523e7b10724	TestSend_ForcedHTTP1(t *testing.T); TestSend_ForcedHTTP1 is the only check that HTTPVersion drives http.Transport.Protoc
--	doForcedVersionSend	client_test.go:474	s	a20d358adb35	doForcedVersionSend(t *testing.T, url string, version *string, _ *http.Client) Response
+fetch.http-response.forced-version	doForcedVersionSend	client_test.go:474	F	a20d358adb35	Test helper sending a GET with a forced HTTP version and SSL verify off
 -	TestSend_PortChangeRedirectStripsCredentials	client_test.go:486	d	ed6df017ce25	TestSend_PortChangeRedirectStripsCredentials(t *testing.T); net/http compares hostnames only, so a redirect to another s
 -	TestSend_TransportErrorOmitsQuotedURL	client_test.go:513	d	fe86b31dd2ee	TestSend_TransportErrorOmitsQuotedURL(t *testing.T); url.Error quotes the URL with %q, escaping an inlined secret so the
--	mustJar	cookies.go:21	d	f3e457ffc996	mustJar() *cookiejar.Jar; mustJar builds an empty publicsuffix-backed jar: cookiejar.New(nil) accepts Set-Cookie for Dom
+build.cache.cookie-jar	mustJar	cookies.go:21	G	f3e457ffc996	Builds an empty public-suffix-aware cookie jar, panicking on impossible error
 -	currentJar	cookies.go:31	d	a66446386247	currentJar() *cookiejar.Jar; currentJar reads sharedJar under jarMu, so ClearJar's replacement is never half-read.
--	jarFor	cookies.go:39	d	d6cc1c36aedf	jarFor(r resolved) http.CookieJar; jarFor picks one send's jar: sharedJar, an app-wide in-memory jar keyed by host, so o
--	ClearJar	cookies.go:52	d	24c2ebdeb320	ClearJar(); ClearJar replaces the shared jar wholesale; the stdlib jar has no Clear.
+select.cache.cookie-jar	jarFor	cookies.go:39	F	d6cc1c36aedf	Picks no jar, an ephemeral jar for incognito, or the shared app-wide jar
+delete.cache.cookie-jar	ClearJar	cookies.go:52	G	24c2ebdeb320	Replaces the shared cookie jar with a fresh one under lock
 -	Error	errors.go:36	s	0774711bcc79	Error() string
 -	Unwrap	errors.go:37	s	ea86b87cc064	Unwrap() error
--	newError	errors.go:39	s	b5774c1c1c12	newError(code ErrorCode, message string, cause error) *Error
--	newErrorT	errors.go:44	d	8c6dad4c4c57	newErrorT(code ErrorCode, key string, params map[string]string, cause error) *Error; newErrorT builds an Error whose mes
--	CodeOf	errors.go:50	d	f228316fcac6	CodeOf(err error) (ErrorCode, bool); CodeOf reports err's ErrorCode via errors.As, so callers branch without importing t
+build.error.httpclient	newError	errors.go:39	G	b5774c1c1c12	Builds a coded error with message and cause
+build.error.i18n-catalog	newErrorT	errors.go:44	G	8c6dad4c4c57	Builds a coded error whose message is translated catalog text for a key
+resolve.error-code.errors-as	CodeOf	errors.go:50	G	f228316fcac6	Extracts the error code from a wrapped error via errors.As
 -	newHopLog	hops.go:13	s	6df93591606a	newHopLog(url string) *hopLog
 -	closeHop	hops.go:16	d	c707a6544914	closeHop(resp *http.Response, nextURL string); closeHop: resp is the redirect that ended the open hop, nextURL the reque
 -	redirectHops	hops.go:22	d	1def7189e0b0	redirectHops() []RedirectHop; redirectHops is every closed hop; non-nil empty when no redirect happened.
--	normalize	options.go:47	d	0dae83a3956a	normalize() resolved; normalize clamps every field to settings.ts's ranges; defaults must equal model.DefaultSettings().
--	transportFor	options.go:108	s	69e432277173	transportFor(k transportKey) *http.Transport
--	checkRedirectFor	options.go:133	s	3733ba09d82f	checkRedirectFor(r resolved) func(*http.Request, []*http.Request) error
--	stripOnOriginChange	options.go:163	d	d55d4793b32a	stripOnOriginChange(req *http.Request, origin *url.URL); stripOnOriginChange drops what must not follow a redirect leavi
--	classifyFidelity	wire.go:34	d	f201d8443fbc	classifyFidelity(resp *http.Response, httpReq *http.Request) string; classifyFidelity runs after Do, when resp.ProtoMajo
--	capWireText	wire.go:46	d	33b1297c8c2f	capWireText(s string, mask *strings.Replacer) (string, bool); capWireText caps a free-form buffer with a visible cut mar
+normalize.config.http-options	normalize	options.go:47	F	0dae83a3956a	Clamps request options to settings ranges and fills defaults
+cache.connection.http-transport	transportFor	options.go:108	G	69e432277173	Returns or creates a cloned http.Transport per option key under lock
+build.http-request.redirect-policy	checkRedirectFor	options.go:133	G	3733ba09d82f	Builds a CheckRedirect func honoring follow flag and max hops, stripping headers on origin change
+filter.http-request.redirect-headers	stripOnOriginChange	options.go:163	G	d55d4793b32a	Deletes sensitive headers when a redirect changes host, port or downgrades scheme
+classify.http-response.wire-fidelity	classifyFidelity	wire.go:34	F	f201d8443fbc	Labels the wire view as http2, proxied or exact from protocol and proxy use
+truncate.string.masked-wire-text	capWireText	wire.go:46	F	33b1297c8c2f	Masks secrets then caps text at the wire limit on a rune boundary with a cut marker
 -	binaryMarker	wire.go:63	d	18232e85b8f8	binaryMarker(n int64, name string) string; binaryMarker elides `file` bodies and formdata file parts; the header's Conte
--	renderRequestBody	wire.go:72	d	37c038239be3	renderRequestBody(body Body, formBoundary string, fileContentLength int64, mask *strings.Replacer) (text string, elided;
--	renderFormDataBody	wire.go:105	d	b5a73f633d0e	renderFormDataBody(fields []FormField, boundary string, mask *strings.Replacer) (string, bool, error); renderFormDataBod
+render.http-request.wire-body	renderRequestBody	wire.go:72	F	37c038239be3	Renders the sent body per mode as masked capped text for the wire view
+render.http-request.form-data-wire	renderFormDataBody	wire.go:105	F	b5a73f633d0e	Renders multipart body text with real boundary, file parts replaced by markers
 -	renderRequest	wire.go:147	d	5fd8eda3e8bc	renderRequest(httpReq *http.Request, body Body, formBoundary string, mask *strings.Replacer) (text string, elided bool,;
 -	renderResponseHead	wire.go:161	d	9ba658f028ae	renderResponseHead(resp *http.Response) (string, error); renderResponseHead is status line and headers from DumpResponse
 -	buildTestRequest	wire_test.go:19	s	7ee19946ed10	buildTestRequest(t *testing.T, rawURL, method string, headers []Header, b Body) (*http.Request, string)

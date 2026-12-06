@@ -60,3 +60,12 @@
 {"key":"apps/kira-space/internal/githost/github/pr.go#PullsForBranch~1","label":"search.record.pulls-for-branch","proposed":"search.+pull-request.for-branch"}
 {"key":"apps/kira-space/internal/githost/github/pr.go#OpenPulls~1","label":"paginate.record.open-pulls","proposed":"paginate.+pull-request.open"}
 {"key":"apps/kira-space/internal/githost/github/sync.go#PullsPage~1","label":"paginate.page.github-pulls-graphql","proposed":"paginate.+pull-request.graphql"}
+{"key":"apps/kira-space/internal/grpcclient/call.go#unmarshalRequestJSON~1","label":"decode.json.proto-request","proposed":"decode.+protobuf.request-json"}
+{"key":"apps/kira-space/internal/grpcclient/call.go#marshalResponseJSON~1","label":"encode.json.proto-response","proposed":"encode.+protobuf.response-json"}
+{"key":"apps/kira-space/internal/grpcclient/descriptors.go#registerTransitive~1","label":"register.schema.transitive-imports","proposed":"register.+proto-descriptor.transitive"}
+{"key":"apps/kira-space/internal/grpcclient/descriptors_test.go#startStubReflectionServer~1","label":"mock.message.reflection-server","proposed":"mock.+grpc-server.reflection"}
+{"key":"apps/kira-space/internal/grpcclient/testserver_test.go#registerEcho~1","label":"mock.message.echo-service","proposed":"mock.+grpc-server.echo-handlers"}
+{"key":"apps/kira-space/internal/grpcclient/testserver_test.go#startEchoServer~1","label":"mock.message.echo-server","proposed":"mock.+grpc-server.echo"}
+{"key":"apps/kira-space/internal/httpclient/cookies.go#mustJar~1","label":"build.cache.cookie-jar","proposed":"build.+cookie-jar.public-suffix"}
+{"key":"apps/kira-space/internal/lannet/lannet.go#Detect~1","label":"resolve.url.default-network","proposed":"resolve.+network.default-route"}
+{"key":"apps/kira-space/internal/lannet/lannet.go#Find~1","label":"search.url.lan-network","proposed":"search.+network.by-identity"}

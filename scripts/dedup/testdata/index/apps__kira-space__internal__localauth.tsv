@@ -8,14 +8,14 @@
 -	Evaluate	evaluate_other.go:10	d	6de9819e9699	Evaluate(reason string) (Outcome, error); Evaluate is this platform's EvaluateFunc, never called: Authorize calls evalua
 -	Available	evaluate_other.go:15	d	e33ffec9e25a	Available() bool; Available is this platform's AvailableFunc.
 -	String	localauth.go:23	s	7b49d2b3cdbc	String() string
--	graceLive	localauth.go:64	d	56e393fbd2c1	graceLive() bool; graceLive requires monotonic and wall clocks to agree: the monotonic clock can stop while the machine
--	New	localauth.go:76	d	7d85261c78d4	New(now func() time.Time, evaluate EvaluateFunc, available AvailableFunc) *Authorizer; New logs availability once so a w
--	Authorize	localauth.go:88	d	be6c9f2185dd	Authorize(reason string, confirmed bool) (Outcome, error); Authorize counts confirmed only where available() is false, s
--	Gated	localauth.go:132	d	6383d0fce402	Gated( authorize func(reason string, confirmed bool) (Outcome, error), reason string, confirmed bool, fetch func() (*str
+match.clock.grace-window	graceLive	localauth.go:64	F	56e393fbd2c1	Reports whether the auth grace deadline holds on both monotonic and wall clocks
+build.credential.authorizer	New	localauth.go:76	F	7d85261c78d4	Builds the local authorizer and logs once whether OS authentication is available
+authenticate.credential.local-user	Authorize	localauth.go:88	F	be6c9f2185dd	Grants within grace, else uses in-app confirm when unavailable or prompts the OS, setting grace
+guard.secret.auth-gate	Gated	localauth.go:132	F	6383d0fce402	Authorizes, passes cancel or unavailable through, else runs the secret fetch
 -	now	localauth_test.go:16	s	f11878f0deae	now() time.Time
 -	advance	localauth_test.go:17	s	bded0c2f4849	advance(d time.Duration)
 -	TestAuthorizeDecisionTable	localauth_test.go:19	s	8f977d4c1bc2	TestAuthorizeDecisionTable(t *testing.T)
 -	alwaysAvailable	localauth_test.go:142	s	5d427b23230a	alwaysAvailable() bool
 -	neverAvailable	localauth_test.go:143	s	8565dfbd8bc9	neverAvailable() bool
--	mustAuthorize	localauth_test.go:145	s	9721152c2e82	mustAuthorize(t *testing.T, a *localauth.Authorizer, confirmed bool, want localauth.Outcome)
+assert.credential.authorize-outcome	mustAuthorize	localauth_test.go:145	F	9721152c2e82	Test helper failing unless Authorize returns the wanted outcome without error
 -	TestConcurrentAuthorizePromptsOnce	localauth_test.go:158	d	d248f25ca2b7	TestConcurrentAuthorizePromptsOnce(t *testing.T); TestConcurrentAuthorizePromptsOnce: reveals racing outside the grace w

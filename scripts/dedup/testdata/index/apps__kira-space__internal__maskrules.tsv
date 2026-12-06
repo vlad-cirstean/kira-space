@@ -3,15 +3,15 @@
 #f service_test.go 4d218f0effc6
 -	RecordOf	service.go:34	s	2409951f42e4	RecordOf(id string) (connfiles.Record, bool)
 -	Patch	service.go:35	s	f76f8778cf6d	Patch(id string, sets ...configfs.NodeSet) error
--	New	service.go:39	d	a30e30400cc4	New(rules *repos.MaskRulesRepo, keys *repos.MaskKeysRepo, files Files) *Service; New constructs a Service over the two r
--	List	service.go:44	d	5d9da3a224b4	List(connectionID string) ([]model.MaskRule, error); List returns every rule on connectionID, repo order (lower(table_na
--	Upsert	service.go:49	d	19baf0e98f10	Upsert(connectionID string, f model.MaskRuleFields) (model.MaskRule, error); Upsert validates a rule and writes it to th
+build.config.mask-rules-service	New	service.go:39	F	a30e30400cc4	Builds the rules service over its repos, files and an empty cache
+list.setting.mask-rules	List	service.go:44	F	5d9da3a224b4	Lists a connection's mask rules in repo order
+save.setting.mask-rule-upsert	Upsert	service.go:49	F	19baf0e98f10	Validates a mask rule and writes it into the connection's file
 -	sameColumn	service.go:97	s	29e617962786	sameColumn(a, b model.MaskRuleFields) bool
--	Remove	service.go:102	d	02cd6b67ab3d	Remove(id string) error; Remove deletes a rule by id from its connection's file; idempotent.
+delete.setting.mask-rule	Remove	service.go:102	F	02cd6b67ab3d	Removes a rule by id from its connection's file, idempotent
 -	RegenerateKey	service.go:130	d	d944d6e7f7e0	RegenerateKey(connectionID string) error; RegenerateKey mints a new correlation key, changing every masked correlation t
 -	Counts	service.go:139	d	602d2b2e48a8	Counts() (map[string]int, error); Counts maps each connection id with rules to its rule count.
--	MaskSetFor	service.go:144	d	331f7a748238	MaskSetFor(connectionID string) (mask.Set, error); MaskSetFor resolves connectionID's folded rule set and Masker for dbm
--	CorrelationKeyHex	service.go:202	d	d7a29cbe16f0	CorrelationKeyHex(connectionID string) (string, error); CorrelationKeyHex hands the renderer the raw key for its Web Cry
+resolve.setting.mask-set	MaskSetFor	service.go:144	F	331f7a748238	Returns cached or folds rules into a stricter-wins set with masker key, caching by generation
+load.secret.correlation-key	CorrelationKeyHex	service.go:202	F	d7a29cbe16f0	Returns the connection's correlation key hex, minting one when a rule correlates
 -	store	service.go:224	s	13ad5a3e68f4	store(connectionID string, startGen uint64, set mask.Set)
--	Invalidate	service.go:234	d	88f748366147	Invalidate(connectionID string); Invalidate drops connectionID's cached rule set; the connection files loader calls it w
+invalidate.cache.mask-set	Invalidate	service.go:234	F	88f748366147	Drops a connection's cached rule set and bumps its generation
 -	TestMaskSetForDoesNotCacheSetStaleAfterConcurrentWrite	service_test.go:14	d	fa57e3f33919	TestMaskSetForDoesNotCacheSetStaleAfterConcurrentWrite(t *testing.T); A rule written (cache invalidated) between MaskSet

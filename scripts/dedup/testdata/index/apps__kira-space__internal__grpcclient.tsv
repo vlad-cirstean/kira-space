@@ -13,16 +13,16 @@
 #f target_test.go 799f06cc990c
 #f testserver_test.go 1ee4f498f30f
 -	grpcPath	call.go:47	s	258abc66b724	grpcPath(m protoreflect.MethodDescriptor) string
--	unmarshalRequestJSON	call.go:52	s	f0a7f3290881	unmarshalRequestJSON(js string, msg *dynamicpb.Message) error
--	sanitizeUnmarshalError	call.go:68	d	53d8131e3b7a	sanitizeUnmarshalError(err error) string; sanitizeUnmarshalError keeps only line:col: a syntax error quotes the input to
--	marshalResponseJSON	call.go:79	s	a2ae39134059	marshalResponseJSON(msg *dynamicpb.Message) (string, error)
+decode.json.proto-request	unmarshalRequestJSON	call.go:52	G	f0a7f3290881	Unmarshals request JSON (empty as {}) into a dynamic proto message, rejecting unknown fields as bad request
+filter.error.syntax-token	sanitizeUnmarshalError	call.go:68	F	53d8131e3b7a	Drops the quoted input token from a protojson syntax error, keeping only line:col so a secret cannot leak
+encode.json.proto-response	marshalResponseJSON	call.go:79	G	a2ae39134059	Marshals a dynamic proto message to compact JSON emitting zero scalars
 -	compactJSON	call.go:90	d	10e7338f7a1c	compactJSON(b []byte) (string, error); compactJSON strips protojson's per-build random whitespace so a message renders t
--	terminalOutcome	call.go:100	d	4ef18c779d5a	terminalOutcome(ctx context.Context, err error) (code codes.Code, message string, asError *Error); terminalOutcome is ni
--	Unary	call.go:115	s	d0b6779cf5b6	Unary(ctx context.Context, req CallRequest) (CallResult, error)
+classify.error.grpc-status	terminalOutcome	call.go:100	G	4ef18c779d5a	Maps a call error to status code, message and a cancelled or transport error for calls never made
+fetch.message.grpc-unary	Unary	call.go:115	F	d0b6779cf5b6	Resolves the method, dials, sends metadata and request JSON, returns response JSON, headers and timing
 -	callDeadlineExpired	call.go:184	s	4a48aba2c1aa	callDeadlineExpired(ctx context.Context) bool
--	ServerStream	call.go:194	d	788ed7d5cf14	ServerStream(ctx context.Context, req CallRequest, onMessage func(Message)) (CallResult, error); ServerStream delivers e
--	openStream	call.go:216	d	11922e088a31	openStream(ctx context.Context, req CallRequest, method protoreflect.MethodDescriptor) (conn *grpc.ClientConn, stream gr
--	recvLoop	call.go:260	d	52404474eb8b	recvLoop(callCtx context.Context, stream grpc.ClientStream, method protoreflect.MethodDescriptor, onMessage func(Message
+stream.message.grpc-server-stream	ServerStream	call.go:194	F	788ed7d5cf14	Runs a server-streaming call delivering each message to a callback until done or cancelled
+open.channel.grpc-client-stream	openStream	call.go:216	F	11922e088a31	Dials, attaches metadata, sends the request and half-closes, returning conn, stream and call context
+stream.message.grpc-recv-loop	recvLoop	call.go:260	F	52404474eb8b	Receives stream messages, keeps a capped list, counts bytes and returns result or partial error
 -	echoSource	call_test.go:17	s	2255df99de16	echoSource(t *testing.T) (Source, string)
 -	TestUnary_RequestResponseAndMetadata	call_test.go:24	d	7b18cd68bc3c	TestUnary_RequestResponseAndMetadata(t *testing.T); TestUnary_RequestResponseAndMetadata: JSON in and out, header and tr
 -	TestUnary_NonOKStatusIsAResultNotAnError	call_test.go:50	d	9a00142f92f3	TestUnary_NonOKStatusIsAResultNotAnError(t *testing.T); TestUnary_NonOKStatusIsAResultNotAnError: a non-OK status is a r
@@ -39,20 +39,20 @@
 -	TestInvalidateCache_ProtoModeEvictsEntryCallWouldUse	descriptor_cache_test.go:53	s	4a11c7859ee5	TestInvalidateCache_ProtoModeEvictsEntryCallWouldUse(t *testing.T)
 -	TestDescriptorCache_EvictsLeastRecentlyUsedPastByteBudget	descriptor_cache_test.go:79	s	1ebf37f33858	TestDescriptorCache_EvictsLeastRecentlyUsedPastByteBudget(t *testing.T)
 -	TestDescriptorCache_SingleOversizedEntrySurvivesItsOwnPut	descriptor_cache_test.go:136	s	28b3e4a05514	TestDescriptorCache_SingleOversizedEntrySurvivesItsOwnPut(t *testing.T)
--	approxDescriptorBytes	descriptors.go:138	s	55339ecf8468	approxDescriptorBytes(files *protoregistry.Files) int64
--	cacheKey	descriptors.go:149	d	e0c73433887c	cacheKey(src Source) string; cacheKey omits metadata values (a per-call {{$guid}} would defeat Describe-then-Call sharin
--	descriptorCacheGet	descriptors.go:168	d	380e4bbef9fa	descriptorCacheGet(key string) (*resolved, bool); descriptorCacheGet, Put and evictLocked assume the caller holds descri
--	descriptorCacheGeneration	descriptors.go:179	s	cc4311c53c82	descriptorCacheGeneration(key string) int64
--	descriptorCachePut	descriptors.go:185	s	bc5371f986c7	descriptorCachePut(key string, gen int64, r *resolved)
--	resolveSource	descriptors.go:214	s	c1494e76ed6e	resolveSource(ctx context.Context, src Source) (*resolved, error)
--	InvalidateCache	descriptors.go:262	d	0ea1df328ab6	InvalidateCache(src Source); InvalidateCache drops one Source's descriptors (the UI's Reload); no timer, as a stale sche
--	Describe	descriptors.go:276	d	9d698607c647	Describe(ctx context.Context, src Source) (Schema, error); Describe resolves services and methods from reflection or a .
--	registerTransitive	descriptors.go:286	d	0dd47e51eb7e	registerTransitive(reg *protoregistry.Files, fd protoreflect.FileDescriptor) error; registerTransitive registers fd and
--	projectSchema	descriptors.go:304	s	9ae7978ed78b	projectSchema(r *resolved) Schema
--	projectService	descriptors.go:316	s	77b3246001ce	projectService(sd protoreflect.ServiceDescriptor) Service
+measure.schema.descriptor-bytes	approxDescriptorBytes	descriptors.go:138	G	55339ecf8468	Sums the serialized size of every file descriptor in a proto registry
+hash.schema.descriptor-source-key	cacheKey	descriptors.go:149	F	e0c73433887c	SHA-256 key over source mode and its proto paths or target, ignoring metadata values
+load.cache.descriptor-lru	descriptorCacheGet	descriptors.go:168	F	380e4bbef9fa	Looks up resolved descriptors under lock and moves the hit to the LRU tail
+load.cache.descriptor-generation	descriptorCacheGeneration	descriptors.go:179	F	cc4311c53c82	Reads the per-key invalidation generation under lock
+save.cache.descriptor-lru	descriptorCachePut	descriptors.go:185	F	bc5371f986c7	Stores resolved descriptors unless generation moved, evicting oldest entries over the byte budget
+resolve.schema.grpc-source	resolveSource	descriptors.go:214	F	c1494e76ed6e	Returns cached descriptors or resolves via reflection or proto under singleflight, then caches them
+invalidate.cache.grpc-descriptors	InvalidateCache	descriptors.go:262	F	0ea1df328ab6	Bumps a source's generation and removes its cached descriptors
+load.schema.grpc-describe	Describe	descriptors.go:276	F	9d698607c647	Resolves a source and projects its services and methods into the schema view
+register.schema.transitive-imports	registerTransitive	descriptors.go:286	G	0dd47e51eb7e	Registers a file descriptor and its imports depth-first into a private registry, skipping known paths
+convert.schema.grpc-services	projectSchema	descriptors.go:304	F	9ae7978ed78b	Projects every service in a resolved registry into schema output with mode and warnings
+convert.schema.grpc-service	projectService	descriptors.go:316	F	77b3246001ce	Projects one service descriptor into names, methods, streaming flags and request template
 -	requestTemplate	descriptors.go:336	d	18088cdfcf7f	requestTemplate(input protoreflect.MessageDescriptor) string; requestTemplate marshals a fresh dynamicpb message once, n
--	splitFullMethod	descriptors.go:351	s	ac6567a19dd1	splitFullMethod(fullMethod string) (service protoreflect.FullName, method protoreflect.Name, err error)
--	resolveMethod	descriptors.go:361	d	7f0a5cdab6d9	resolveMethod(ctx context.Context, src Source, fullMethod string) (protoreflect.MethodDescriptor, error); Describe costs
+parse.path.grpc-full-method	splitFullMethod	descriptors.go:351	G	ac6567a19dd1	Splits pkg.Service/Method into service and method names, erroring on bad shape
+resolve.schema.grpc-method	resolveMethod	descriptors.go:361	F	7f0a5cdab6d9	Splits the full method name, resolves the source and finds the method descriptor
 -	TestDescriptorCachePut_SkipsStaleGenerationAfterInvalidate	descriptors_invalidation_test.go:15	s	b49f79d08e5b	TestDescriptorCachePut_SkipsStaleGenerationAfterInvalidate(t *testing.T)
 -	TestResolveSource_ConcurrentCallsCollapseIntoOneReflectionResolution	descriptors_invalidation_test.go:47	s	452ba032b16d	TestResolveSource_ConcurrentCallsCollapseIntoOneReflectionResolution(t *testing.T)
 -	TestDescribe_Proto_WellKnownImport	descriptors_test.go:20	d	94bc4d61c178	TestDescribe_Proto_WellKnownImport(t *testing.T); TestDescribe_Proto_WellKnownImport: a.proto with a well-known import c
@@ -62,8 +62,8 @@
 -	TestDescribe_TwoSourcesSamePackage_NeitherPanics	descriptors_test.go:143	s	2fb101f7d30e	TestDescribe_TwoSourcesSamePackage_NeitherPanics(t *testing.T)
 -	compiledRangeFiles	descriptors_test.go:181	s	a9ed378961f0	compiledRangeFiles(r *resolved, fn func(path string, raw *descriptorpb.FileDescriptorProto))
 -	ServerReflectionInfo	descriptors_test.go:195	s	5e1c98614097	ServerReflectionInfo(stream grpc_reflection_v1.ServerReflection_ServerReflectionInfoServer) error
--	setFileResponse	descriptors_test.go:230	d	ea7f41b203b7	setFileResponse(resp *grpc_reflection_v1.ServerReflectionResponse, fd *descriptorpb.FileDescriptorProto, ok bool); setFi
--	startStubReflectionServer	descriptors_test.go:249	s	a8f345d52740	startStubReflectionServer(t *testing.T, stub *stubReflectionServer) string
+build.message.reflection-file-response	setFileResponse	descriptors_test.go:230	G	ea7f41b203b7	Fills a reflection response with a marshalled file descriptor or a NotFound error response
+mock.message.reflection-server	startStubReflectionServer	descriptors_test.go:249	G	a8f345d52740	Starts a stub gRPC reflection server on a loopback port, waits until ready, returns its address
 -	Error	errors.go:25	s	0774711bcc79	Error() string
 -	newError	errors.go:27	s	6baa53508bf8	newError(code, message string) *Error
 -	BadRequest	errors.go:29	s	dd15e84857a2	BadRequest(message string) *Error
@@ -71,42 +71,42 @@
 -	Transport	errors.go:34	d	e08729d8ccd3	Transport(message string) *Error; Transport is a dial, TLS or codes.Unavailable failure.
 -	Timeout	errors.go:37	d	c94bc1b54810	Timeout(message string) *Error; Timeout is an expiry of this package's own deadline (dial, reflection, unary).
 -	Cancelled	errors.go:40	d	40d99f97e823	Cancelled(message string) *Error; Cancelled is the call's context ending (Stop, or a caller-supplied deadline).
--	resolveProto	proto.go:13	d	954d32dec349	resolveProto(ctx context.Context, src Source) (*resolved, error); resolveProto compiles a supplied .proto and its import
--	fetchWith	reflect.go:29	d	406005ee75c4	fetchWith( send func(Req) error, recv func() (Resp, error), req Req, getError func(Resp) (code int32, msg string, ok boo
--	listServicesWith	reflect.go:52	d	dc52eb909ab1	listServicesWith( send func(Req) error, recv func() (Resp, error), req Req, getError func(Resp) (code int32, msg string,
+load.schema.proto-compile	resolveProto	proto.go:13	F	954d32dec349	Compiles a .proto file and import paths with protocompile into a private registry with timeout
+fetch.schema.reflection-round-trip	fetchWith	reflect.go:29	G	406005ee75c4	Sends one reflection request, receives the reply, returns error response or descriptor bytes
+list.schema.reflection-services	listServicesWith	reflect.go:52	G	dc52eb909ab1	Sends one ListServices reflection request and returns the filtered service names
 -	listServices	reflect.go:76	s	af160f5b392f	listServices() ([]string, error)
 -	fetch	reflect.go:77	s	74fa393d4bb5	fetch(kind reflectKind, value string) ([][]byte, error)
 -	newV1Transport	reflect.go:86	s	02a75ddda62a	newV1Transport(ctx context.Context, conn *grpc.ClientConn) (*v1Transport, error)
--	listServices	reflect.go:94	s	7ffdabaa9a7b	listServices() ([]string, error)
--	fetch	reflect.go:115	s	8513b55745a9	fetch(kind reflectKind, value string) ([][]byte, error)
+list.schema.reflection-v1	listServices	reflect.go:94	G	7ffdabaa9a7b	Lists services over the v1 reflection stream with v1 error and service accessors
+fetch.schema.reflection-v1	fetch	reflect.go:115	G	8513b55745a9	Fetches descriptor bytes by symbol or filename over the v1 reflection stream
 -	newV1AlphaTransport	reflect.go:146	s	2e9e7dc350f5	newV1AlphaTransport(ctx context.Context, conn *grpc.ClientConn) (*v1AlphaTransport, error)
--	listServices	reflect.go:154	s	066e21557a19	listServices() ([]string, error)
--	fetch	reflect.go:179	s	bb83fc689ee0	fetch(kind reflectKind, value string) ([][]byte, error)
--	filterServiceNames	reflect.go:204	s	1ae0fe2c5a60	filterServiceNames(services []*grpc_reflection_v1.ServiceResponse) []string
--	resolveReflection	reflect.go:221	d	0270498dfc25	resolveReflection(ctx context.Context, src Source) (*resolved, error); resolveReflection fetches every service's file de
+list.schema.reflection-v1alpha	listServices	reflect.go:154	G	066e21557a19	Lists services over the v1alpha reflection stream with v1alpha accessors
+fetch.schema.reflection-v1alpha	fetch	reflect.go:179	G	bb83fc689ee0	Fetches descriptor bytes by symbol or filename over the v1alpha reflection stream
+filter.list.reflection-services	filterServiceNames	reflect.go:204	G	1ae0fe2c5a60	Drops grpc.reflection.* entries from a service response list, returning names
+resolve.schema.grpc-reflection	resolveReflection	reflect.go:221	F	0270498dfc25	Dials a target, negotiates reflection, fetches every service's descriptors and links them
 -	reflectionFailure	reflect.go:280	d	077270642578	reflectionFailure(ctx context.Context, target string, err error) *Error; reflectionFailure names a deadline expiry E_TIM
--	link	reflect.go:297	s	94b99533e456	link(path string) error
--	negotiateAndListServices	reflect.go:347	d	77ab36a2eac6	negotiateAndListServices(ctx context.Context, conn *grpc.ClientConn) (reflectionTransport, string, []string, error); neg
--	retryOnTransportGlitch	reflect.go:387	d	006f7e5c3f60	retryOnTransportGlitch(ctx context.Context, attempt func() (T, []string, error)) (T, []string, error); retryOnTransportG
+resolve.schema.proto-dependency-link	link	reflect.go:297	G	94b99533e456	Recursively fetches and links a descriptor and its deps, rejecting import cycles, registering privately
+connect.connection.reflection-negotiate	negotiateAndListServices	reflect.go:347	G	77ab36a2eac6	Opens a v1 reflection transport, falling back to v1alpha on Unimplemented, returning services
+retry.error.transport-glitch	retryOnTransportGlitch	reflect.go:387	G	006f7e5c3f60	Retries an attempt a bounded number of times only on a bare transport failure
 -	isTransportGlitch	reflect.go:407	d	49fafd87f586	isTransportGlitch(err error) bool; isTransportGlitch reports a failure with no gRPC status; status.Code maps plain io.EO
--	absorb	reflect.go:412	d	77226ffde9fa	absorb(known map[string]*descriptorpb.FileDescriptorProto, protos [][]byte) error; absorb stores each returned FileDescr
+decode.schema.file-descriptor-protos	absorb	reflect.go:412	G	77226ffde9fa	Unmarshals descriptor bytes and stores each FileDescriptorProto by its path
 -	TestLinkerLink_CyclicDependency_ReturnsError	reflect_test.go:18	s	65beb50eec33	TestLinkerLink_CyclicDependency_ReturnsError(t *testing.T)
 -	ServerReflectionInfo	reflect_test.go:70	s	3883d3a0c444	ServerReflectionInfo(stream grpc.BidiStreamingServer[grpc_reflection_v1.ServerReflectionRequest, grpc_reflection_v1.Serv
 -	TestResolveReflection_UnresponsiveServer_TimesOutBounded	reflect_test.go:84	s	6e6156495fb1	TestResolveReflection_UnresponsiveServer_TimesOutBounded(t *testing.T)
 -	TestResolveSource_CancelOnlyAffectsOwnCaller	reflect_test.go:120	s	6510bcd87962	TestResolveSource_CancelOnlyAffectsOwnCaller(t *testing.T)
--	NormalizeTarget	target.go:45	d	d9f8148308a0	NormalizeTarget(raw string, tlsRequested bool) (Target, error); NormalizeTarget turns raw into a dial target and TLS dec
--	dialConn	target.go:89	d	29894bd22fff	dialConn(ctx context.Context, target string, tlsCfg TLSConfig) (*grpc.ClientConn, error); dialConn builds one lazy *grpc
--	awaitReady	target.go:131	d	6a1541f8de8d	awaitReady(ctx context.Context, conn *grpc.ClientConn, target string) error; awaitReady blocks until READY; a refused co
--	withMetadata	target.go:156	d	e72585232f38	withMetadata(ctx context.Context, pairs []MetaPair) (context.Context, error); withMetadata attaches metadata to ctx, low
--	printableASCII	target.go:180	d	79394b10e52f	printableASCII(v string) bool; printableASCII is the alphabet gRPC allows in values of keys not ending in -bin.
--	mdToPairs	target.go:189	s	ac28799ae974	mdToPairs(md metadata.MD) []MetaPair
+normalize.url.grpc-target	NormalizeTarget	target.go:45	G	d9f8148308a0	Turns raw input into host:port dial target and TLS choice, passing resolver schemes through
+connect.connection.grpc-dial	dialConn	target.go:89	G	29894bd22fff	Builds TLS or plaintext credentials with optional CA file, creates a client and waits until ready
+wait.connection.grpc-ready	awaitReady	target.go:131	G	6a1541f8de8d	Blocks until the connection is READY, returning nil on failure state and timeout or cancel errors
+patch.context.grpc-metadata	withMetadata	target.go:156	G	e72585232f38	Attaches lowercased metadata pairs to an outgoing context, rejecting illegal keys and values
+match.string.printable-ascii	printableASCII	target.go:180	G	79394b10e52f	Reports whether every byte lies in 0x20-0x7e
+convert.map.metadata-pairs	mdToPairs	target.go:189	G	ac28799ae974	Flattens gRPC metadata into name/value pairs sorted by key
 -	TestNormalizeTarget	target_test.go:10	s	1a9558198ba1	TestNormalizeTarget(t *testing.T)
 -	TestDialConn_CAFile	target_test.go:61	d	cfd9bec7e9b8	TestDialConn_CAFile(t *testing.T); TestDialConn_CAFile: a missing or unreadable CA file is refused with a legible E_BAD_
--	writeProto	testserver_test.go:47	d	12bf689b68c4	writeProto(t *testing.T, name, src string) string; writeProto writes src to name inside a fresh t.TempDir(), returning i
--	compileService	testserver_test.go:56	s	f51920698bbf	compileService(t *testing.T, protoPath string) protoreflect.ServiceDescriptor
--	registerEcho	testserver_test.go:84	s	0cc7b97fcf5e	registerEcho(s *grpc.Server, svc protoreflect.ServiceDescriptor, impl *echoImpl)
--	startEchoServer	testserver_test.go:152	s	7e25b6522866	startEchoServer(t *testing.T, protoSource string, impl *echoImpl, withReflection bool) echoServer
--	waitEchoServerReady	testserver_test.go:174	s	600e871ceab5	waitEchoServerReady(t *testing.T, addr string)
--	probeReflection	testserver_test.go:199	d	dd6e2b5dcb2b	probeReflection(ctx context.Context, conn *grpc.ClientConn) error; probeReflection issues one ServerReflectionInfo round
--	probeReady	testserver_test.go:213	s	ac1878be9f29	probeReady(err error) bool
--	registerGlobalForReflection	testserver_test.go:225	s	bf14855bc830	registerGlobalForReflection(t *testing.T, fd protoreflect.FileDescriptor)
+write.file.test-temp	writeProto	testserver_test.go:47	G	12bf689b68c4	Writes source text to a named file in a fresh test temp dir and returns its path
+build.fixture.proto-service	compileService	testserver_test.go:56	G	f51920698bbf	Compiles a proto file in a test and returns its first service descriptor
+mock.message.echo-service	registerEcho	testserver_test.go:84	G	0cc7b97fcf5e	Registers dynamic unary and server-stream echo handlers for a compiled service on a gRPC server
+mock.message.echo-server	startEchoServer	testserver_test.go:152	G	7e25b6522866	Compiles echo proto, starts a gRPC server with optional reflection on loopback and waits ready
+wait.connection.echo-server-ready	waitEchoServerReady	testserver_test.go:174	G	600e871ceab5	Polls a test server with reflection probes until it answers
+fetch.schema.reflection-probe	probeReflection	testserver_test.go:199	G	dd6e2b5dcb2b	Issues one ListServices reflection round trip on a connection
+match.error.probe-ready	probeReady	testserver_test.go:213	G	ac1878be9f29	True unless the error code is Unavailable, Unknown or DeadlineExceeded
+register.schema.global-reflection	registerGlobalForReflection	testserver_test.go:225	G	bf14855bc830	Registers a descriptor and its imports into the global registry for reflection unless present

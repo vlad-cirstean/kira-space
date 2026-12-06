@@ -5,64 +5,64 @@
 #f known_test.go 5d443a32ce13
 #f service.go 15d613938ca8
 #f service_test.go 788da359c2d1
--	Applies	diff.go:14	d	cb1c411582cd	Applies(kind string) bool; Applies reports whether column review exists for kind; kinds without fixed columns are skippe
--	Covered	diff.go:31	d	8824426a3bd7	Covered(kind string, col tableref.ColumnRef, rules []model.MaskRule, reviewed map[string]bool) bool; Covered reports whe
--	ReviewedKeys	diff.go:42	d	121b528d7614	ReviewedKeys(kind string, entries []string) map[string]bool; ReviewedKeys parses reviewed entries into Covered's key set
--	Evaluate	diff.go:62	d	9e458b276d5e	Evaluate(kind string, live []LiveColumn, rules []model.MaskRule, reviewed map[string]bool, tables *tableref.Set) Evaluat
+match.enum.review-kinds	Applies	diff.go:14	F	cb1c411582cd	Reports whether column review applies to a connection kind
+match.column.mask-covered	Covered	diff.go:31	F	8824426a3bd7	Reports whether a column is masked by any rule or marked reviewed
+parse.column.reviewed-keys	ReviewedKeys	diff.go:42	F	121b528d7614	Parses reviewed column entries into a key set, dropping unparseable ones
+filter.column.pending-review	Evaluate	diff.go:62	F	9e458b276d5e	Collects live in-scope columns neither masked nor reviewed as pending
 -	pgCol	diff_test.go:11	s	6278e29322d9	pgCol(schema, table, column string) LiveColumn
 -	TestEvaluate	diff_test.go:15	s	974381bb01b6	TestEvaluate(t *testing.T)
 -	TestEvaluateSQLiteIgnoresCase	diff_test.go:60	s	7d4c26842009	TestEvaluateSQLiteIgnoresCase(t *testing.T)
 -	columnKey	known.go:31	d	93996b2d23fd	columnKey(kind, name string) string; columnKey folds case only where the engine does: Postgres and ClickHouse columns di
--	NewKnown	known.go:40	d	e73a8adc3db9	NewKnown(kind string, live []LiveColumn) *Known; NewKnown indexes live columns by relation.
--	scopeKey	known.go:53	s	cb32c5b56209	scopeKey(tables []tableref.Ref, parsed bool) string
--	settled	known.go:65	s	c6abcedb600f	settled(tables []tableref.Ref, parsed bool, col string) bool
--	Unsettled	known.go:82	d	528d3af2732c	Unsettled(tables []tableref.Ref, parsed bool, names []string) []string; Unsettled returns result columns matching no rel
--	carry	known.go:95	d	a5113e9896c9	carry(old *Known, req Rescan) *Known; carry keeps old's aliases and req's that still match no column.
+build.column.known-index	NewKnown	known.go:40	F	e73a8adc3db9	Indexes live columns by relation and by name
+build.id.table-scope-key	scopeKey	known.go:53	F	cb32c5b56209	Joins sorted relation keys into a scope key, ? when unparsed
+match.column.settled	settled	known.go:65	F	c6abcedb600f	Reports whether a result column matches a known column in the statement's relations
+filter.column.unsettled	Unsettled	known.go:82	F	528d3af2732c	Returns result columns matching no relation column or remembered alias
+merge.column.carried-aliases	carry	known.go:95	F	a5113e9896c9	Copies old aliases and adds request names still matching no column
 -	liveCol	known_test.go:10	s	60d81187a33e	liveCol(kind, table, col string) LiveColumn
 -	TestKnownUnsettled	known_test.go:14	s	10326643f608	TestKnownUnsettled(t *testing.T)
 -	TestKnownRemembersAliasPerScope	known_test.go:42	s	bafb0b1ca4d6	TestKnownRemembersAliasPerScope(t *testing.T)
 -	withheld	service.go:97	s	715974ce3634	withheld() Withheld
--	New	service.go:119	d	e2de81381e29	New(d Deps) *Service; New builds a Service.
+build.config.mask-review-service	New	service.go:119	F	e2de81381e29	Builds the review service filling clock and size-limit defaults
 -	merge	service.go:139	s	2049758dd211	merge(b opts) opts
--	scopeKeyOf	service.go:143	s	c37f5c78303d	scopeKeyOf(summary model.ConnectionSummary) string
--	fresh	service.go:154	s	db3b1c8e55de	fresh(summary model.ConnectionSummary) *entry
--	lockFor	service.go:164	s	a1798b5a238a	lockFor(id string) *sync.Mutex
--	For	service.go:177	d	2f50e2b873eb	For(ctx context.Context, summary model.ConnectionSummary) Withheld; For is the gate's read: fresh cached state, else one
--	Recheck	service.go:199	d	3685991f47be	Recheck(ctx context.Context, summary model.ConnectionSummary, req Rescan) Withheld; Recheck forces For for req.Names col
--	usable	service.go:215	d	7924bfa7aa7e	usable(summary model.ConnectionSummary) *entry; usable is the stored entry when a partial refresh may build on it.
--	rescan	service.go:225	s	41fbda588d54	rescan(ctx context.Context, summary model.ConnectionSummary, req Rescan) (*entry, error)
--	withAliases	service.go:269	d	424ccef92a4a	withAliases(summary model.ConnectionSummary, old *entry, req Rescan) *entry; withAliases stores old again with the names
+build.id.connection-scope-key	scopeKeyOf	service.go:143	F	c37f5c78303d	Derives a scope key from a connection's MCP table list, * for all and ! for invalid
+load.cache.fresh-entry	fresh	service.go:154	F	db3b1c8e55de	Returns the cached review entry when not stale, same scope and under max age
+load.lock.keyed-mutex	lockFor	service.go:164	G	a1798b5a238a	Returns or creates a per-id mutex under lock
+load.cache.withheld-columns	For	service.go:177	F	2f50e2b873eb	Returns withheld columns from fresh cache or one inline check, zero when review is off
+read.column.recheck	Recheck	service.go:199	F	3685991f47be	Forces a rescan for statement columns the last check cannot vouch for
+load.cache.usable-entry	usable	service.go:215	F	7924bfa7aa7e	Returns the stored entry when complete and in scope for a partial refresh
+read.column.partial-rescan	rescan	service.go:225	F	41fbda588d54	Rereads only targeted containers' columns on top of the old entry, or runs a full check
+save.cache.aliases-entry	withAliases	service.go:269	F	424ccef92a4a	Stores a copy of the old entry with unmatched request names as aliases
 -	store	service.go:280	s	93e6134c41e3	store(id string, startGen uint64, e *entry)
 -	failureReason	service.go:289	d	61fc075aca4f	failureReason(err error) string; failureReason names the failure class, never a driver message.
--	Cached	service.go:298	d	99c72c621827	Cached(id string) (Withheld, bool); Cached is the last state without any op; ok is false before a first check.
--	PendingCount	service.go:309	d	6df24e677893	PendingCount(id string) int; PendingCount is the cached number of columns needing review.
--	MarkStale	service.go:319	d	3fe9a6d04f53	MarkStale(id string); MarkStale makes the next gate read check again, after an MCP write or DDL statement.
--	Forget	service.go:328	d	1b541032979d	Forget(id string); Forget drops the state and the popup of a connection that disconnected or went away.
--	Check	service.go:337	d	6cebcc5b461b	Check(ctx context.Context, id string, refresh bool) (Listing, error); Check runs a check for the Privacy tab and returns
--	summary	service.go:353	s	5a0b74daa9b9	summary(id string) (*model.ConnectionSummary, error)
--	listingOf	service.go:364	s	906fac7b6456	listingOf(kind string, e *entry) Listing
+load.cache.last-withheld	Cached	service.go:298	F	99c72c621827	Returns the last cached withheld state, false before a first check
+measure.column.pending-count	PendingCount	service.go:309	F	6df24e677893	Returns the cached count of columns needing review
+invalidate.cache.mask-review	MarkStale	service.go:319	F	3fe9a6d04f53	Marks a connection's cached review entry stale
+delete.cache.connection-review	Forget	service.go:328	F	1b541032979d	Drops a connection's review state, bumps generation and closes its prompt
+read.column.privacy-check	Check	service.go:337	F	6cebcc5b461b	Runs a check for the privacy tab and returns live column listing
+load.connection.summary	summary	service.go:353	F	5a0b74daa9b9	Fetches a connection summary, not-found error when missing
+convert.column.listing	listingOf	service.go:364	F	906fac7b6456	Converts a cached entry's live columns into the listing view
 -	Connected	service.go:376	d	1781ba2a9c2a	Connected(id string); Connected starts a background check after a connect, bypassing the persisted column cache, which c
 -	Refresh	service.go:380	d	c19f86bd4a41	Refresh(id string); Refresh starts a background check bypassing the metadata cache, after the user refreshed the tree.
 -	Wait	service.go:383	d	40276b6e76e2	Wait(); Wait blocks until every background check has finished.
--	schedule	service.go:385	s	0314524d41ca	schedule(id string, o opts)
+schedule.worker.coalesced-check	schedule	service.go:385	F	0314524d41ca	Starts one background check per id, merging options into a rerun if one is running
 -	active	service.go:412	s	e4da1fa52943	active(summary *model.ConnectionSummary) bool
--	background	service.go:416	s	f531fd5ca0bf	background(id string, o opts)
--	FileChanged	service.go:437	d	01c8fe813e91	FileChanged(id string); FileChanged reacts to a connection file edit, running an op only when cached columns miss the fi
--	evaluateInto	service.go:466	s	cd1a8ba8f5ed	evaluateInto(summary model.ConnectionSummary, e *entry) error
+read.column.background-check	background	service.go:416	F	f531fd5ca0bf	Runs a timed check for a connected active connection and syncs the prompt
+dispatch.file.connection-changed	FileChanged	service.go:437	F	01c8fe813e91	Reacts to a connection file edit: forgets, re-evaluates cache or schedules a check
+patch.cache.review-evaluation	evaluateInto	service.go:466	F	cd1a8ba8f5ed	Recomputes an entry's pending columns from current rules and reviewed keys
 -	check	service.go:484	d	3db507e22737	check(ctx context.Context, summary model.ConnectionSummary, o opts) (*entry, error); check walks the live columns, evalu
--	checkWith	service.go:489	d	2ef98dadc17e	checkWith(ctx context.Context, summary model.ConnectionSummary, o opts, req *Rescan) (*entry, error); checkWith is check
+read.column.check-with-aliases	checkWith	service.go:489	F	2ef98dadc17e	Walks the tree for live columns, evaluates and stores the entry with unmatched aliases
 -	promptID	service.go:513	s	e1294f7a0e3c	promptID(id string) string
 -	closePrompt	service.go:515	s	de140d546a4a	closePrompt(id string)
--	syncPrompt	service.go:522	d	d1cfaff14db1	syncPrompt(summary model.ConnectionSummary, e *entry); syncPrompt opens the masking popup while columns need review, clo
--	newScope	service.go:543	s	e7d71248e195	newScope(kind string, set *tableref.Set) scope
+sync.dialog.mask-prompt	syncPrompt	service.go:522	F	d1cfaff14db1	Opens the masking popup while columns need review, closes it otherwise
+build.set.table-scope	newScope	service.go:543	F	e7d71248e195	Builds database and container sets from a table list, all when unset
 -	wantsDatabase	service.go:562	s	cf02878247eb	wantsDatabase(db string) bool
 -	wantsContainer	service.go:564	s	192329fe11eb	wantsContainer(segs []model.PathSegment) bool
 -	run	service.go:599	s	ba6aefc1d481	run() error
--	findContainers	service.go:608	d	33fff13eed29	findContainers(path string) error; findContainers walks database and schema nodes; a postgres schema or any other kind's
--	visit	service.go:628	s	4920eedb8e2c	visit(n model.TreeNode, segs []model.PathSegment) error
+search.tree.relation-containers	findContainers	service.go:608	F	33fff13eed29	Lists child nodes of a path and visits each to find relation containers
+search.tree.visit-node	visit	service.go:628	F	4920eedb8e2c	Recurses into wanted databases and records wanted schema or database containers
 -	add	service.go:642	s	660bf365515c	add(c container)
--	fetchColumns	service.go:650	s	a3cd0b25f81b	fetchColumns() error
--	addRelation	service.go:674	s	fde22250ed78	addRelation(c container, rel model.RelationColumns)
+read.column.container-relations	fetchColumns	service.go:650	F	a3cd0b25f81b	Fetches relation columns for each wanted container and adds them
+merge.column.add-relation	addRelation	service.go:674	F	fde22250ed78	Adds an allowed relation's columns to the walker up to the column cap
 -	containerKeyOf	service.go:694	d	c0109de26d06	containerKeyOf(kind string, r tableref.Ref) string; containerKeyOf names the container holding r: database and schema, f
 -	nameKey	service.go:698	s	13f16ce59364	nameKey(kind, s string) string
 -	containerKeyOfSegs	service.go:705	s	e013be72316d	containerKeyOfSegs(kind string, segs []model.PathSegment) string

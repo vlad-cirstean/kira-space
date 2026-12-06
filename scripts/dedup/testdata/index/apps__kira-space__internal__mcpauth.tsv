@@ -2,21 +2,21 @@
 #f helperscript.go 68e5fb79a9b3
 #f token.go cc44effed3b8
 #f token_test.go a17ddac3ded5
--	HeaderHelperScriptPath	helperscript.go:17	d	0f5c3e04a36c	HeaderHelperScriptPath(home string) string; HeaderHelperScriptPath is EnsureHeaderHelperScript's path with no file I/O,
+resolve.path.header-helper-script	HeaderHelperScriptPath	helperscript.go:17	F	0f5c3e04a36c	Joins home with the header helper script name
 -	EnsureHeaderHelperScript	helperscript.go:24	d	dd51349ee580	EnsureHeaderHelperScript(home, tokenPath string) (string, error); EnsureHeaderHelperScript writes the headersHelper scri
--	MintTTL	token.go:32	d	17a33d264f80	MintTTL(ttl time.Duration) (plain string, rec Record, err error); MintTTL returns a fresh plain token (shown once) and i
--	Verify	token.go:45	d	b6fe05c3e113	Verify(presented string, rec Record) bool; Verify compares sha256(salt‖presented) to rec.Hash in constant time; expiry i
--	Expired	token.go:50	d	4f922b6531b1	Expired(rec Record, now time.Time) bool; Expired reports whether rec has lapsed; a zero ExpiresAt (pre-M1 file) never ex
--	Check	token.go:65	d	2a3e693421e3	Check(presented string, rec Record, now time.Time) Outcome; Check compares hashes before expiry, so a wrong token never
--	TokenVerifier	token.go:77	d	7acd8728f8c4	TokenVerifier(label string, load func() Record) auth.TokenVerifier; TokenVerifier is the server's auth.TokenVerifier; lo
--	PathNamed	token.go:95	d	269180ff555e	PathNamed(home, name string) string; PathNamed returns name's token file under home.
--	HelperTokenPathNamed	token.go:103	d	0bad109f48df	HelperTokenPathNamed(home, name string) string; HelperTokenPathNamed returns name's plaintext headersHelper mirror: a sc
--	Load	token.go:108	d	6c66ed6c6783	Load(path string) (Record, bool, error); Load reads path's Record; a missing file is ok=false, not an error.
--	Save	token.go:125	d	2869b1cedcad	Save(path string, rec Record) error; Save writes rec at 0600 via parent dir and temp-file rename: in-place truncation co
--	SaveHelperToken	token.go:135	d	09bc8d90c695	SaveHelperToken(path, plain string) error; SaveHelperToken persists plain at 0600, atomically like Save; call it on a fr
--	LoadHelperToken	token.go:141	d	203b9c382279	LoadHelperToken(path string) (plain string, ok bool, err error); LoadHelperToken reads the plaintext back so the "show C
--	writeFile	token.go:153	d	60c0fb19b81b	writeFile(path string, data []byte, perm os.FileMode) error; writeFile writes atomically after creating the parent at 07
--	LoadOrMintTTL	token.go:167	d	96c4a316e244	LoadOrMintTTL(path string, ttl time.Duration) (plain string, rec Record, minted bool, err error); LoadOrMintTTL loads pa
+generate.credential.ttl-token	MintTTL	token.go:32	G	17a33d264f80	Mints a plain token with salted hash record expiring after ttl
+authenticate.credential.token-hash	Verify	token.go:45	G	b6fe05c3e113	Constant-time compares salted hash of presented token to the record
+match.timestamp.token-expired	Expired	token.go:50	G	4f922b6531b1	Reports whether a record's non-zero expiry has passed
+authenticate.credential.token-outcome	Check	token.go:65	G	2a3e693421e3	Classifies a token as invalid, expired or valid, checking hash before expiry
+build.credential.token-verifier	TokenVerifier	token.go:77	G	7acd8728f8c4	Builds a bearer token verifier that loads the current record and maps outcomes to auth errors
+resolve.path.token-file	PathNamed	token.go:95	F	269180ff555e	Joins home with the named token JSON file name
+resolve.path.helper-token	HelperTokenPathNamed	token.go:103	F	0bad109f48df	Joins home with the named plaintext header token file name
+load.credential.token-record	Load	token.go:108	G	6c66ed6c6783	Reads and decodes a token record file, missing file as not ok
+save.credential.token-record	Save	token.go:125	G	2869b1cedcad	Encodes a token record and writes it atomically at 0600
+save.credential.helper-token	SaveHelperToken	token.go:135	G	09bc8d90c695	Writes a plaintext token atomically at 0600
+load.credential.helper-token	LoadHelperToken	token.go:141	G	203b9c382279	Reads a plaintext token file, missing file as not ok
+write.file.atomic-private	writeFile	token.go:153	G	60c0fb19b81b	Creates the parent dir at 0700 and writes a file atomically with static permissions
+load.credential.token-or-mint	LoadOrMintTTL	token.go:167	G	96c4a316e244	Loads a token record, backfilling expiry, or mints and saves a new one when missing or lapsed
 -	TestMintVerifyRoundTrip	token_test.go:11	s	043d2c62ad5b	TestMintVerifyRoundTrip(t *testing.T)
 -	TestVerifyRejectsWrongToken	token_test.go:21	s	f8641370f224	TestVerifyRejectsWrongToken(t *testing.T)
 -	TestLoadOrMintTTLMintsOnceThenLoads	token_test.go:41	s	c618ae11b90b	TestLoadOrMintTTLMintsOnceThenLoads(t *testing.T)
