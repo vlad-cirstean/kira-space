@@ -1,4 +1,5 @@
 # dir apps/kira-space/internal/ade
+#f steplib.go 0bb8153c9b17
 #f steps.go f813115af8e2
 #f steps_test.go 65447209e778
 #f taskbranches.go b5dfd21d4ae1
@@ -19,6 +20,14 @@
 #f workflows_test.go 7e337e43b2e2
 #f worktreedir.go fd88a9f00ea1
 #f worktreeremove.go fc6973c051f5
+-	ValidateStepYaml	steplib.go:83	d	a5d7c4f5d4e3	ValidateStepYaml(_ context.Context, src string) adewire.StepValidation; ValidateStepYaml parses text without touching di
+-	SaveStep	steplib.go:95	d	5b90a046d504	SaveStep(_ context.Context, args adewire.SaveStepArgs) (adewire.StepEntry, error); SaveStep rewrites a library file from
+-	SaveStepYaml	steplib.go:111	d	76666f548865	SaveStepYaml(_ context.Context, args adewire.SaveStepYamlArgs) (adewire.StepEntry, error); SaveStepYaml writes text as g
+-	NewStep	steplib.go:125	d	4a492e9fe7e1	NewStep(_ context.Context, args adewire.NewStepArgs) (adewire.StepEntry, error); NewStep creates a library step, or save
+-	DeleteStep	steplib.go:144	d	05d7d3258dfc	DeleteStep(_ context.Context, args adewire.DeleteStepArgs) error; DeleteStep removes a library file no workflow referenc
+-	manual	steps.go:37	s	0cf278612924	manual() bool
+-	workflowSteps	steps.go:39	s	79bb05f55bd6	workflowSteps(wf adewire.Workflow) []stepDef
+-	firstStep	steps.go:70	s	3925254745ec	firstStep(wf adewire.Workflow) (int, bool)
 -	nextStep	steps.go:72	s	748b9f062331	nextStep(wf adewire.Workflow, from int) (int, bool)
 -	stepTargets	steps.go:89	d	9372484088da	stepTargets(runsOn string, review bool, mine []mineBranch, hasBranch, folderOK bool) ([]string, error); stepTargets reso
 -	state	steps.go:137	d	becf654c1b09	state() string; state is the worst-of aggregate: stuck > failed > running/back > pending; done when all targets are.

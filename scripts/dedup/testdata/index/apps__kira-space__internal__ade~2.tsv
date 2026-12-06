@@ -23,7 +23,13 @@
 #f gitfacts.go 376161426e11
 #f gitfacts_test.go 9d6567a36189
 #f gitintercept.go fa2643ab825a
-#f gitrepo_test.go 1491fbd99d3f
+-	AddTaskRepo	board_writes.go:263	s	fdf609e0c324	AddTaskRepo(ctx context.Context, args adewire.AddTaskRepoArgs) (adewire.Branch, error)
+list.git-ref.candidate-branches	CandidateBranches	board_writes.go:287	F	b755fe7a233a	Lists local and remote-only branches on no live task, newest commit first.
+-	repoCandidates	board_writes.go:332	s	007ed789e974	repoCandidates(ctx context.Context, codeRepoID string, taken map[string]bool) ([]adewire.CandidateBranch, error)
+save.record.attach-branch	AddExistingBranch	board_writes.go:368	F	8005bff7deeb	Joins concurrent attach calls; attaches an existing git branch to a live or new task.
+-	addExistingBranch	board_writes.go:374	s	a8133685287b	addExistingBranch(ctx context.Context, args adewire.AddExistingBranchArgs) (adewire.AddExistingBranchResult, error)
+build.directory.attached-worktree	prepareAttached	board_writes.go:388	F	1ae9d784ac9e	Gives an attached branch its worktree and starts setup; failures are recorded for retry.
+resolve.git-ref.existing-branch	resolveExisting	board_writes.go:424	F	b42ca02cfdf8	Finds a branch in the repo inventory, refusing one already on a live task.
 -	draftOf	board_writes.go:461	s	c313b216db05	draftOf(taskID, codeRepoID string) (*model.AdeTaskBranch, error)
 -	attachExistingBranch	board_writes.go:474	s	789246fa0668	attachExistingBranch(ctx context.Context, args adewire.AddExistingBranchArgs, attached *model.AdeTaskBranch, nf newTaskF
 -	SetPlan	board_writes.go:541	s	afb7dd3b9ad8	SetPlan(_ context.Context, args adewire.SetPlanArgs) error
@@ -276,11 +282,3 @@
 -	gateDelete	gitintercept.go:447	s	3a812fd9bfbd	gateDelete(p *gitPlanned, live []model.AdeTaskBranch) error
 -	NextWorktreePath	gitintercept.go:475	d	2ead93988d30	NextWorktreePath(repoName string) string; NextWorktreePath is a fresh folder an agent may give git worktree add; stable
 -	freshWorktreePath	gitintercept.go:487	s	e6d6319a7613	freshWorktreePath(parent string) string
--	gateWorktreeAdd	gitintercept.go:497	s	063bce7a5c94	gateWorktreeAdd(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error
--	ownFolderRow	gitintercept.go:533	s	287dfcd25d03	ownFolderRow(p *gitPlanned, path string) (model.AdeTaskBranch, bool)
--	gateWorktreeRm	gitintercept.go:542	s	4f9818a262a6	gateWorktreeRm(ctx context.Context, p *gitPlanned) error
--	sandboxRemoteRefusal	gitintercept.go:564	d	1451efbabd62	sandboxRemoteRefusal(ctx context.Context, p *gitPlanned) error; sandboxRemoteRefusal refuses a remote command while a sa
--	gateRemote	gitintercept.go:573	d	ffc9b19240b1	gateRemote(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error; gateRemote refuses fetch, pull and pus
--	runGitQueue	gitrepo_test.go:21	d	21a0c2436ca6	runGitQueue(t testing.TB, dir string, args ...string) string; runGitQueue runs git with the "mine" identity as author an
--	runGitQueueAs	gitrepo_test.go:26	s	2d9719531afb	runGitQueueAs(t testing.TB, dir, name, email string, args ...string) string
--	writeQueueFile	gitrepo_test.go:41	s	c28aca9d3939	writeQueueFile(t testing.TB, dir, name, content string)

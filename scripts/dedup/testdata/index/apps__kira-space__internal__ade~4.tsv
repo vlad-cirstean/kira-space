@@ -1,4 +1,5 @@
 # dir apps/kira-space/internal/ade
+#f queuecycle_test.go 7b09948f2291
 #f rebase.go ca4e9f4843ab
 #f rebasecheck.go 055aad3794e9
 #f rebasecheck_test.go b27b0647309a
@@ -21,6 +22,17 @@
 #f route.go 4f067b93088f
 #f runengine_test.go 9bfe2eb1049e
 #f runengine_wave4_test.go 79c31a00751f
+-	TestQueueCycle	queuecycle_test.go:9	s	1c33ae80df88	TestQueueCycle(t *testing.T)
+-	rebaseTools	rebase.go:41	s	ccb17bcae0ba	rebaseTools(p harness.MCPHost) []string
+-	rebaseWorktrees	rebase.go:46	s	8d8f8a3ff7f8	rebaseWorktrees(spec model.AdeRebaseSpec) []string
+-	rebaseTimeout	rebase.go:56	s	b2b40c0d7225	rebaseTimeout() time.Duration
+-	rebaseDef	rebase.go:63	s	c4dea5b75715	rebaseDef(agent harness.Provider) stepDef
+-	formatTimeout	rebase.go:67	s	2d54d4b78406	formatTimeout(d time.Duration) string
+-	specOf	rebase.go:77	s	4fb6061a35b6	specOf(run model.AdeRun) (model.AdeRebaseSpec, error)
+-	stackParent	rebase.go:93	d	2155be777e67	stackParent(sc *boardCtx, br model.AdeTaskBranch) string; stackParent is the live branch br is built on: planner base, e
+-	rebaseStack	rebase.go:106	s	451e1feef8aa	rebaseStack(sc *boardCtx, root model.AdeTaskBranch) []stackNode
+-	block	rebase.go:152	s	c7ef48b157e6	block(branchID, kind, format string, a ...any)
+-	refusal	rebase.go:156	s	0d69a6f48009	refusal(autostash bool) error
 -	hasTrackedChanges	rebase.go:166	s	c9f1a937a0df	hasTrackedChanges(entries []porcelain.StatusEntry) bool
 -	planRebase	rebase.go:177	d	6b2e1a9e4e1e	planRebase(ctx context.Context, tc *taskCtx, args adewire.OntoArgs, commit bool) (*rebasePlan, error); planRebase resolv
 -	blockersClear	rebase.go:260	s	a833e0a3bcf5	blockersClear() bool
@@ -255,11 +267,3 @@
 -	TestRunEngine_stopRun	runengine_wave4_test.go:144	s	2ee18fdf7561	TestRunEngine_stopRun(t *testing.T)
 -	TestRunEngine_recover	runengine_wave4_test.go:197	s	d809cba8dd72	TestRunEngine_recover(t *testing.T)
 -	TestRunEngine_recoverHeldFixRun	runengine_wave4_test.go:263	d	be32cde99b9d	TestRunEngine_recoverHeldFixRun(t *testing.T); A held fix run keeps its send-back spec across Recover and launches as a
--	quotedAfter	runengine_wave4_test.go:322	d	9a4f769af90f	quotedAfter(t *testing.T, command, flag string) string; quotedAfter reads the single-quoted word after a quoted flag in
--	spawn	runengine_wave4_test.go:338	d	874a7b14aeb2	spawn(l adewire.Launch) string; spawn composes a launch as the terminal host would and registers it live.
--	TestRunEngine_takeOver	runengine_wave4_test.go:348	s	d9158d01404f	TestRunEngine_takeOver(t *testing.T)
--	TestRunEngine_launchStep	runengine_wave4_test.go:418	s	773bdf38f96c	TestRunEngine_launchStep(t *testing.T)
--	TestRunEngine_startBranch	runengine_wave4_test.go:445	s	33b182874488	TestRunEngine_startBranch(t *testing.T)
--	TestRunEngine_archive	runengine_wave4_test.go:497	s	d3a66045a4ee	TestRunEngine_archive(t *testing.T)
--	TestRunEngine_addExistingBranchWorktree	runengine_wave4_test.go:568	s	e805a5364330	TestRunEngine_addExistingBranchWorktree(t *testing.T)
--	TestRunEngine_takeOverConcurrentOpensOnce	runengine_wave4_test.go:608	s	0b49f3133d94	TestRunEngine_takeOverConcurrentOpensOnce(t *testing.T)

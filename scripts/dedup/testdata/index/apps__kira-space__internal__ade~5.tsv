@@ -14,7 +14,14 @@
 #f statewriter_test.go 8d08c7568743
 #f status.go 8a19ae4d5bdc
 #f steplib.go 0bb8153c9b17
-#f steps.go f813115af8e2
+-	quotedAfter	runengine_wave4_test.go:322	d	9a4f769af90f	quotedAfter(t *testing.T, command, flag string) string; quotedAfter reads the single-quoted word after a quoted flag in
+-	spawn	runengine_wave4_test.go:338	d	874a7b14aeb2	spawn(l adewire.Launch) string; spawn composes a launch as the terminal host would and registers it live.
+-	TestRunEngine_takeOver	runengine_wave4_test.go:348	s	d9158d01404f	TestRunEngine_takeOver(t *testing.T)
+-	TestRunEngine_launchStep	runengine_wave4_test.go:418	s	773bdf38f96c	TestRunEngine_launchStep(t *testing.T)
+-	TestRunEngine_startBranch	runengine_wave4_test.go:445	s	33b182874488	TestRunEngine_startBranch(t *testing.T)
+-	TestRunEngine_archive	runengine_wave4_test.go:497	s	d3a66045a4ee	TestRunEngine_archive(t *testing.T)
+-	TestRunEngine_addExistingBranchWorktree	runengine_wave4_test.go:568	s	e805a5364330	TestRunEngine_addExistingBranchWorktree(t *testing.T)
+-	TestRunEngine_takeOverConcurrentOpensOnce	runengine_wave4_test.go:608	s	0b49f3133d94	TestRunEngine_takeOverConcurrentOpensOnce(t *testing.T)
 -	TestRunEngine_startBranchReleasesRunHeldForMissingWorktree	runengine_wave4_test.go:638	s	1dd34630156a	TestRunEngine_startBranchReleasesRunHeldForMissingWorktree(t *testing.T)
 -	holdRunNote	runnote.go:24	d	26438c6f38ef	holdRunNote(runID, note string) bool; holdRunNote shows note while any call waits; false for a non-ADE run.
 -	releaseRunNote	runnote.go:47	d	9626958129f8	releaseRunNote(taskID, runID string); releaseRunNote restores the note when the last waiting call ends.
@@ -251,11 +258,3 @@
 -	stepSecretParam	steplib.go:58	s	b455cbeb8018	stepSecretParam(step adewire.WorkflowStep) error
 -	withStepUsage	steplib.go:65	s	815d848af939	withStepUsage(e adewire.StepEntry) adewire.StepEntry
 -	StepYaml	steplib.go:73	d	ef6c8d182374	StepYaml(_ context.Context, file string) (adewire.StepYaml, error); StepYaml returns one library file's raw text.
--	ValidateStepYaml	steplib.go:83	d	a5d7c4f5d4e3	ValidateStepYaml(_ context.Context, src string) adewire.StepValidation; ValidateStepYaml parses text without touching di
--	SaveStep	steplib.go:95	d	5b90a046d504	SaveStep(_ context.Context, args adewire.SaveStepArgs) (adewire.StepEntry, error); SaveStep rewrites a library file from
--	SaveStepYaml	steplib.go:111	d	76666f548865	SaveStepYaml(_ context.Context, args adewire.SaveStepYamlArgs) (adewire.StepEntry, error); SaveStepYaml writes text as g
--	NewStep	steplib.go:125	d	4a492e9fe7e1	NewStep(_ context.Context, args adewire.NewStepArgs) (adewire.StepEntry, error); NewStep creates a library step, or save
--	DeleteStep	steplib.go:144	d	05d7d3258dfc	DeleteStep(_ context.Context, args adewire.DeleteStepArgs) error; DeleteStep removes a library file no workflow referenc
--	manual	steps.go:37	s	0cf278612924	manual() bool
--	workflowSteps	steps.go:39	s	79bb05f55bd6	workflowSteps(wf adewire.Workflow) []stepDef
--	firstStep	steps.go:70	s	3925254745ec	firstStep(wf adewire.Workflow) (int, bool)

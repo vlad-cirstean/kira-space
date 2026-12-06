@@ -1,4 +1,5 @@
 # dir apps/kira-space/internal/ade
+#f gitintercept.go fa2643ab825a
 #f gitrepo_test.go 1491fbd99d3f
 #f handover.go 77970166cbd4
 #f history_memo.go 54a02bef2cd7
@@ -26,8 +27,14 @@
 #f paste.go c42e109aceb6
 #f paste_test.go a1823c06192c
 #f proof.go 5fda96c0618f
-#f queuecycle_test.go 7b09948f2291
-#f rebase.go ca4e9f4843ab
+-	gateWorktreeAdd	gitintercept.go:497	s	063bce7a5c94	gateWorktreeAdd(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error
+-	ownFolderRow	gitintercept.go:533	s	287dfcd25d03	ownFolderRow(p *gitPlanned, path string) (model.AdeTaskBranch, bool)
+-	gateWorktreeRm	gitintercept.go:542	s	4f9818a262a6	gateWorktreeRm(ctx context.Context, p *gitPlanned) error
+-	sandboxRemoteRefusal	gitintercept.go:564	d	1451efbabd62	sandboxRemoteRefusal(ctx context.Context, p *gitPlanned) error; sandboxRemoteRefusal refuses a remote command while a sa
+-	gateRemote	gitintercept.go:573	d	ffc9b19240b1	gateRemote(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error; gateRemote refuses fetch, pull and pus
+-	runGitQueue	gitrepo_test.go:21	d	21a0c2436ca6	runGitQueue(t testing.TB, dir string, args ...string) string; runGitQueue runs git with the "mine" identity as author an
+-	runGitQueueAs	gitrepo_test.go:26	s	2d9719531afb	runGitQueueAs(t testing.TB, dir, name, email string, args ...string) string
+-	writeQueueFile	gitrepo_test.go:41	s	c28aca9d3939	writeQueueFile(t testing.TB, dir, name, content string)
 -	initQueueRepo	gitrepo_test.go:50	d	b53cc04103d9	initQueueRepo(t testing.TB) (origin, dir string); initQueueRepo builds a bare "origin" plus a clone on "main" with one c
 -	addQueueWorktree	gitrepo_test.go:67	d	32fe3b8286a7	addQueueWorktree(t *testing.T, mainDir, branch, base string) string; addQueueWorktree creates branch off base in a fresh
 -	noteTooLong	handover.go:26	s	edf8ebe52842	noteTooLong() error
@@ -275,14 +282,3 @@
 -	ProofReview	proof.go:108	d	c6da90c99a37	ProofReview(_ context.Context, taskID, slug string, pending bool) error; ProofReview raises or withdraws the review of a
 -	ProofChanged	proof.go:126	d	ac5f1dfc3382	ProofChanged(_ context.Context, sessionID string) error; ProofChanged tells proof windows a proof's content changed.
 -	proofDelete	proof.go:134	d	549d44fb62c5	proofDelete(taskID, slug string) error; proofDelete is the user's delete of a proof: folder and rows.
--	TestQueueCycle	queuecycle_test.go:9	s	1c33ae80df88	TestQueueCycle(t *testing.T)
--	rebaseTools	rebase.go:41	s	ccb17bcae0ba	rebaseTools(p harness.MCPHost) []string
--	rebaseWorktrees	rebase.go:46	s	8d8f8a3ff7f8	rebaseWorktrees(spec model.AdeRebaseSpec) []string
--	rebaseTimeout	rebase.go:56	s	b2b40c0d7225	rebaseTimeout() time.Duration
--	rebaseDef	rebase.go:63	s	c4dea5b75715	rebaseDef(agent harness.Provider) stepDef
--	formatTimeout	rebase.go:67	s	2d54d4b78406	formatTimeout(d time.Duration) string
--	specOf	rebase.go:77	s	4fb6061a35b6	specOf(run model.AdeRun) (model.AdeRebaseSpec, error)
--	stackParent	rebase.go:93	d	2155be777e67	stackParent(sc *boardCtx, br model.AdeTaskBranch) string; stackParent is the live branch br is built on: planner base, e
--	rebaseStack	rebase.go:106	s	451e1feef8aa	rebaseStack(sc *boardCtx, root model.AdeTaskBranch) []stackNode
--	block	rebase.go:152	s	c7ef48b157e6	block(branchID, kind, format string, a ...any)
--	refusal	rebase.go:156	s	0d69a6f48009	refusal(autostash bool) error
