@@ -13,3 +13,4 @@
 - Retune: judge.md edits (870e97651), scorer changed-key rule and recalibrate (2bccfb76d). Existing J001-J003 verdicts rescored: 21/39 original bar; 21/27 on genuine candidates (bar 19). Calibration rerun planned as J004-J006 (same 83 clusters); J001-J003 superseded, spend kept. Re-based bar (0.70 of 27 genuine) is a deviation, logged for owner.
 - J004 agent a5cdb6a9802d44a16, 441272 fresh, ingest clean, codegraph 36
 - X004 agent a9964d4be3e5032fb, 49978 fresh, ingest clean, codegraph 11
+- J005 agent a43c456dc00cadd1f DISCARDED: S-8d726fac merge has 1 key without outside target.existing; 373,031 fresh counted. Agent resumed to fix.
