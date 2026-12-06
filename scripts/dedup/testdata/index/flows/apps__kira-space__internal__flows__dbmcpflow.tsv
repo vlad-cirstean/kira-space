@@ -1,18 +1,18 @@
 # dir apps/kira-space/internal/flows/dbmcpflow
 -	TestDbMcpBrowseExpensiveQueryPostgres	browse_test.go:538	c	ccfa6e00e1cd	-	mode_test.go#startPostgres expensive_test.go#resultPlan expensive_test.go#setAutoExplain
--	TestE2EConcurrency	e2e_concurrency_test.go:62	c	3aa2ab534529	-	raiseFive userinput_test.go#inputAnswer e2e_exec_util_test.go#execInputGet
+-	TestE2EConcurrency	e2e_concurrency_test.go:62	c	4dd50b1495fc	-	raiseFive userinput_test.go#inputAnswer e2e_exec_util_test.go#execInputGet
 -	TestE2EDenyTimeout	e2e_deny_timeout_test.go:38	c	902769ac26c7	-	exec_input_test.go#execKeyArgs exec_restored_test.go#keptNames
--	TestE2EExecKept	e2e_exec_kept_test.go:18	c	c97f1038b323	-	exec_restored_test.go#studioGrant exec_kept_test.go#setExecAsk exec_restored_test.go#keepNames exec_restored_test.go#keptNames
--	TestE2ESettingsExec	e2e_exec_settings_test.go:36	c	decab9f28d76	-	offerOf reviewPatch exec_restored_test.go#setDbMcp
--	noLeak	e2e_helpers_test.go:216	c	1789069e7f74	-	leakHits leakForms String toolList
+-	TestE2EExecKept	e2e_exec_kept_test.go:18	c	9cdedb2eeaa5	-	exec_restored_test.go#studioGrant exec_kept_test.go#setExecAsk exec_restored_test.go#keepNames exec_restored_test.go#keptNames
+-	TestE2ESettingsExec	e2e_exec_settings_test.go:36	c	c643daaf4c42	-	offerOf reviewPatch exec_restored_test.go#setDbMcp mcp_test.go#setSettings
+-	noLeak	e2e_helpers_test.go:205	c	31a2634819ea	-	leakHits leakForms String toolList
 -	TestE2EKeptDelete	e2e_kept_delete_test.go:17	c	08178b2030d4	-	e2e_kept_expiry_test.go#e6Clear e2e_kept_expiry_test.go#e6WantGone exec_restored_test.go#keepNames
--	TestE2EKeptExpiry	e2e_kept_expiry_test.go:74	c	fbe03c989391	-	e6Put e6ExpiryOf e6WantGone e6Clear exec_restored_test.go#setDbMcp
--	TestE2EMaskEcho	e2e_mask_echo_test.go:25	c	53580efcb584	-	exec_restored_test.go#answerWith e2e_helpers_test.go#leakForms exec_restored_test.go#usersURL
--	TestE2EReviewRequestDB	e2e_review_request_test.go:88	c	d266ae4bc3e4	-	exec_restored_test.go#startHeldFromQueue sameFields fields
--	TestE2EReviewRequestExec	e2e_review_request_test.go:63	c	b159d90f58ce	-	e2e_exec_secret_test.go#loginURL nestedFields sameFields
--	TestE2ESeams	e2e_seams_test.go:15	c	a7e2e09a6a18	-	e2e_helpers_test.go#waitQueue e2e_helpers_test.go#leakForms e2e_helpers_test.go#leakHits e2e_helpers_test.go#String e2e_helpers_test.go#toolList
+-	TestE2EKeptExpiry	e2e_kept_expiry_test.go:74	c	ceb4c1fd22c1	-	e6Put e6ExpiryOf e6WantGone e6Clear exec_restored_test.go#setDbMcp mcp_test.go#setSettings
+-	TestE2EMaskEcho	e2e_mask_echo_test.go:25	c	295868259386	-	exec_restored_test.go#answerWith e2e_helpers_test.go#leakForms
+-	TestE2EReviewRequestDB	e2e_review_request_test.go:88	c	11a7e3c5aaa7	-	sameFields fields
+-	TestE2EReviewRequestExec	e2e_review_request_test.go:63	c	1b5c0e2437a3	-	e2e_exec_secret_test.go#loginURL nestedFields sameFields e2e_exec_util_test.go#rawJSONURL
+-	TestE2ESeams	e2e_seams_test.go:15	c	0e4caec5a180	-	e2e_helpers_test.go#waitQueue e2e_helpers_test.go#leakForms e2e_helpers_test.go#leakHits e2e_helpers_test.go#String e2e_helpers_test.go#toolList
 -	TestE2ESettingsDB	e2e_settings_db_test.go:39	c	f7ec03cd8949	-	reviewOnOf recordCard
--	TestE2EUserValue	e2e_user_value_test.go:23	c	d4f6e2dfbaab	-	userinput_test.go#inputAnswer exec_restored_test.go#setDbMcp exec_restored_test.go#answerWith
+-	TestE2EUserValue	e2e_user_value_test.go:23	c	43773254c5fc	-	userinput_test.go#inputAnswer exec_restored_test.go#setDbMcp exec_restored_test.go#answerWith mcp_test.go#setSettings
 -	TestDbMcpEngineBrowse	engine_browse_test.go:13	c	434345a3835d	-	engine_masking_test.go#customersPathOr engine_masking_test.go#firstCell
 -	TestDbMcpEngineExpensive	engine_expensive_test.go:35	c	6ea93ec96d72	-	expensive_test.go#mcpCommands expensive_test.go#resultPlan engines_test.go#runAsync engine_timeout_test.go#rowCountOf expensive_test.go#setExplainThreshold planRows expensive_test.go#setAutoExplain
 -	TestDbMcpEngineMasking	engine_masking_test.go:41	c	0aca0a33d782	-	maskTarget firstCell customersPathOr assertBlankDetail maskreview_test.go#columnReview
@@ -26,13 +26,12 @@
 -	TestExecCurl	exec_curl_test.go:21	c	3a9dd95351c0	-	exec_restored_test.go#noSecret exec_restored_test.go#curlRule exec_restored_test.go#setDefault exec_fixture_test.go#setDefaults
 -	TestExecInput	exec_input_test.go:21	c	a6e4a220b35a	-	execKeyArgs userinput_test.go#inputAnswer userinput_test.go#noValueAnywhere
 -	TestExecKept	exec_kept_test.go:29	c	095b130fd230	-	setExecAsk execKeptOpts execKept
--	TestExecKube	exec_kube_test.go:23	c	e44e77444c2b	-	exec_view_test.go#firstStage exec_view_test.go#fieldText exec_view_test.go#field exec_test.go#contractExec exec_view_test.go#bytesHasKey exec_view_test.go#textOf
+-	TestExecKube	exec_kube_test.go:23	c	5f441f2319ae	-	exec_view_test.go#firstStage exec_view_test.go#fieldText exec_view_test.go#field exec_test.go#contractExec exec_view_test.go#bytesHasKey exec_view_test.go#textOf
 -	TestExecReviewCLI	exec_review_cli_test.go:13	c	a060e0db8f59	-	exec_cli_test.go#newCLIFixture exec_cli_test.go#writeDockerContext
--	TestExecReviewKube	exec_review_test.go:271	c	c96269c3ff0d	-	fakeagentScenario recordExecReview
--	TestExecReview	exec_review_test.go:31	c	803237b2ead6	-	recordExecReview testxWaitResponse
+-	TestExecReviewKube	exec_review_test.go:261	c	c46daf4b783f	-	fakeagentScenario recordExecReview
 -	TestExecStop	exec_stop_test.go:23	c	d9c69fa40c96	-	execRow readPids execStopMasks rowByID assertGone ops_test.go#opRow
--	TestExecTool	exec_test.go:42	c	f1db51978bc9	-	kubectlArgs contractExec exec_view_test.go#firstStage exec_view_test.go#fieldText exec_view_test.go#field exec_view_test.go#hasField exec_view_test.go#fieldNote exec_view_test.go#fieldOrder
--	TestDbMcpExpensiveQueryPostgres	expensive_test.go:160	c	2dd324750904	-	mode_test.go#startPostgres mcpCommands resultPlan setExplainThreshold setAutoExplain
+-	TestExecTool	exec_test.go:42	c	3e29c9902470	-	kubectlArgs contractExec exec_view_test.go#firstStage exec_view_test.go#fieldText exec_view_test.go#field exec_view_test.go#hasField exec_view_test.go#fieldNote exec_view_test.go#fieldOrder
+-	TestDbMcpExpensiveQueryPostgres	expensive_test.go:157	c	2dd324750904	-	mode_test.go#startPostgres mcpCommands resultPlan setExplainThreshold setAutoExplain
 -	TestDbMcpColumnReview	maskreview_test.go:108	c	734cffea8347	-	columnReview maskingPrompt
 -	TestDbMcpMaskRuleMatchesEveryTable	maskreview_test.go:246	c	56e07c4f85c8	-	maskingPrompt contains
 -	TestInstallAgentWithoutCli	mcp_test.go:303	c	283e3f429ad7	-	noClaude helperToken

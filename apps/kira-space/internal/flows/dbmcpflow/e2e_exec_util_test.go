@@ -115,10 +115,13 @@ func (f *fixture) startExecHeld(t *testing.T, sess *mcp.ClientSession, args map[
 
 const execUsersJSON = `{"users":[{"id":9007199254740993,"email":"a@x.test","name":"Ann"},{"id":2,"email":"b@y.test","name":"Bob"}],"total":2}`
 
-// execUsersURL is a /raw route answering execUsersJSON as application/json.
-func execUsersURL(base string) string {
-	return base + "/raw?ct=" + url.QueryEscape("application/json") + "&hex=" + hex.EncodeToString([]byte(execUsersJSON))
+// rawJSONURL is a /raw route answering body as application/json.
+func rawJSONURL(base, body string) string {
+	return base + "/raw?ct=" + url.QueryEscape("application/json") + "&hex=" + hex.EncodeToString([]byte(body))
 }
+
+// execUsersURL is a /raw route answering execUsersJSON.
+func execUsersURL(base string) string { return rawJSONURL(base, execUsersJSON) }
 
 type execReviewItem struct {
 	Tool      string

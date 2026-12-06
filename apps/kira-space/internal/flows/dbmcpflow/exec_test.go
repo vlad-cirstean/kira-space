@@ -66,7 +66,7 @@ func TestExecTool(t *testing.T) {
 	if _, err := k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecTool: &on}}}); err != nil {
 		t.Fatal(err)
 	}
-	sess := k.externalSession(t)
+	sess := k.session(t)
 
 	t.Run("read", func(t *testing.T) {
 		res := callTool(t, sess, "exec", execCall("kubectl get pods -n default --context kind-dev", "read", false))

@@ -6,27 +6,27 @@
 #f confirm_test.go a048836b32fb
 #f doc.go ec6679f32351
 #f e2e_approvals_sessions_test.go cfdc31492589
-#f e2e_concurrency_test.go c57412cb8956
-#f e2e_cross_mcp_test.go f99626e463c1
+#f e2e_concurrency_test.go bc18a9c2d8ea
+#f e2e_cross_mcp_test.go 6a7409c147f9
 #f e2e_db_params_test.go d33c38f6e905
 #f e2e_db_select_chain_test.go 0c3a11f32e9a
 #f e2e_deny_timeout_test.go 6df14f74274e
-#f e2e_exec_kept_test.go b51426fc3788
+#f e2e_exec_kept_test.go 502fcc5e6ee2
 #f e2e_exec_kube_test.go e093fbc281b2
 #f e2e_exec_redirect_review_test.go 9e22b508ae6c
 #f e2e_exec_review_chain_test.go 027ee3f94854
-#f e2e_exec_secret_test.go 6265714fb0ad
+#f e2e_exec_secret_test.go 45720f01eb0b
 #f e2e_exec_settings_test.go a27fac4fd782
-#f e2e_exec_util_test.go 2c0ce9b8365b
+#f e2e_exec_util_test.go 9af1b06210e3
 #f e2e_exec_vars_test.go acf0d7b80ff7
 #f e2e_held_writes_db_test.go 5e860539266a
-#f e2e_held_writes_exec_test.go 2f23f1fb263a
-#f e2e_helpers_test.go 7cb837d03085
+#f e2e_held_writes_exec_test.go 347582080603
+#f e2e_helpers_test.go 5a34b9c5ff28
 #f e2e_kept_delete_test.go c1d9bff2cea9
 #f e2e_kept_expiry_test.go a759947c7e93
-#f e2e_mask_echo_test.go 4b0e494d0561
-#f e2e_review_request_test.go 4e49c9e3c0fd
-#f e2e_seams_test.go 4ebb4495c630
+#f e2e_mask_echo_test.go 9e8be175ffb5
+#f e2e_review_request_test.go 9da14ac7195d
+#f e2e_seams_test.go 6f159e5fece0
 #f e2e_select_failures_db_test.go 0bbc016432af
 #f e2e_settings_db_test.go 2ebeb0456cd5
 #f e2e_user_value_test.go bd579cfa2f2e
@@ -44,8 +44,8 @@
 #f exec_fixture_test.go 3c59a3a92bf2
 #f exec_input_test.go 88e4aadb61bc
 #f exec_kept_test.go 87b7c0609c64
-#f exec_kube_test.go a20e63421fdd
-#f exec_restored_test.go 959c083236ab
+#f exec_kube_test.go 396699170945
+#f exec_restored_test.go 978ea7ef01e7
 decode.record.approval-item	decodeItem	approvals_helpers_test.go:24	F	eff44fab915a	Decodes an approval item payload into request id, stage, class, statement and connection
 list.queue.approvals	list	approvals_helpers_test.go:44	F	7870018cd5a9	Lists the approvals queue
 wait.queue.approval-count	items	approvals_helpers_test.go:54	F	c4af54e77239	Waits up to 10 s for exactly n approval items, oldest first
@@ -99,19 +99,19 @@ assert.queue.confirm-held-result	TestDbMcpConfirmHeldResultClean	confirm_test.go
 assert.queue.confirm-script	TestDbMcpConfirmScript	confirm_test.go:149	F	d4a1f19939ce	Confirm on run_script raises a script.run confirm item
 assert.queue.approvals-by-session	TestE2EApprovalsSessions	e2e_approvals_sessions_test.go:19	F	0a470ea1e7f2	Queue items name their session; denying one session leaves the other pending
 build.fixture.five-approval-items	raiseFive	e2e_concurrency_test.go:33	F	ed49d7c069ec	Raises five mixed exec and query calls across sessions, checking enqueue order
-assert.queue.concurrency-pressure	TestE2EConcurrency	e2e_concurrency_test.go:62	F	4bbb99d585b8	Commit race and mixed Answer over five queued calls settle each exactly once
-assert.queue.cross-mcp-chain	TestE2ECrossMcp	e2e_cross_mcp_test.go:20	F	9c557eca2151	A value kept from run_query flows into exec and back, exact digits intact
+assert.queue.concurrency-pressure	TestE2EConcurrency	e2e_concurrency_test.go:62	F	05c6d561b130	Commit race and mixed Answer over five queued calls settle each exactly once
+assert.queue.cross-mcp-chain	TestE2ECrossMcp	e2e_cross_mcp_test.go:20	F	a8867ac1fb30	A value kept from run_query flows into exec and back, exact digits intact
 assert.query.kept-params	TestE2EDbParams	e2e_db_params_test.go:26	F	db40d58a0937	Kept lists and text bind as SQLite parameters; other kinds take none
 build.snapshot.select-chain-opts	selectChainOpts	e2e_db_select_chain_test.go:17	F	f0edfbb22870	Returns contract masks for timestamps and cwd plus a db path replace
 assert.query.select-chain	TestE2EDbSelectChain	e2e_db_select_chain_test.go:21	F	4bb0caa213e8	Select and keep on run_query hold for review; nothing is kept before Send
 assert.query.select-chain-exemption	TestE2EDbSelectChainExemption	e2e_db_select_chain_test.go:125	F	0ae8077d0fd7	An exemption binds statement, select and kept params together
 assert.queue.deny-timeout	TestE2EDenyTimeout	e2e_deny_timeout_test.go:38	F	fb59db50a3a1	Each card kind answers deny and expiry with its own agent text, storing nothing
-assert.process.exec-kept	TestE2EExecKept	e2e_exec_kept_test.go:18	F	2455ab6712aa	Exec keeps values per session scope and reads them in later calls
+assert.process.exec-kept	TestE2EExecKept	e2e_exec_kept_test.go:18	F	438f1a0845fe	Exec keeps values per session scope and reads them in later calls
 assert.process.exec-kube-select	TestE2EExecKubeSelect	e2e_exec_kube_test.go:20	F	dffb80372424	kubectl output narrowed by select, kept, then used by a later curl as a secret
 assert.file.exec-redirect-review	TestExecRedirectWaitsForReview	e2e_exec_redirect_review_test.go:14	F	066d2fe2be29	A > FILE redirect writes only after review; denied or abandoned holds leave no file
 assert.process.exec-review-chain	TestE2EExecReviewChain	e2e_exec_review_chain_test.go:19	F	2786e37ebfdd	User sees held exec result and pending keep; kept value lands only on Send
-build.url.raw-json-route	loginURL	e2e_exec_secret_test.go:25	F	a743f1ae4ea7	Builds the test server /raw URL answering the login JSON
-assert.secret.exec-session-token	TestE2EExecSecret	e2e_exec_secret_test.go:31	F	542b9d097246	A login call keeps a session token as a secret the agent never sees
+build.url.raw-json-route	loginURL	e2e_exec_secret_test.go:23	F	a375975fea4b	Builds the test server /raw URL answering the login JSON
+assert.secret.exec-session-token	TestE2EExecSecret	e2e_exec_secret_test.go:27	F	542b9d097246	A login call keeps a session token as a secret the agent never sees
 decode.record.review-offer	offerOf	e2e_exec_settings_test.go:22	F	b5f81e32e9a3	Decodes the review-offered flags from an approval item payload
 build.setting.exec-review	reviewPatch	e2e_exec_settings_test.go:31	F	09a762b608c8	Builds a settings patch with curl review classes
 assert.setting.exec-review-timing	TestE2ESettingsExec	e2e_exec_settings_test.go:36	F	4dba7932abfe	Review and exec switch settings read at answer time apply to pending cards
@@ -126,41 +126,41 @@ build.test-harness.exec-setup	execSetup	e2e_exec_util_test.go:70	F	d323d69965f9	
 patch.setting.allow-curl	allowCurl	e2e_exec_util_test.go:94	F	abc0b797b357	Patches exec rules to allow every curl request
 patch.setting.exec-review	setExecReview	e2e_exec_util_test.go:99	F	563dec8501d4	Sets review classes for one exec tool through settings
 wait.queue.exec-held	startExecHeld	e2e_exec_util_test.go:108	F	0e5575e20462	Calls exec async and waits until its response item is held; returns call, request, output
-build.url.raw-json-route	execUsersURL	e2e_exec_util_test.go:119	F	9036d05d542b	Builds the test server /raw URL answering the users JSON
-decode.record.exec-review-item	execReviewItem	e2e_exec_util_test.go:135	F	26bac24afca0	Asserts an exec.response item and decodes its payload
-wait.queue.exec-held-oldest	startExecHeldFromQueue	e2e_exec_util_test.go:148	F	c1445061c872	Waits for the oldest response item and returns it with its held output
-build.snapshot.url-masks	urlMasks	e2e_exec_util_test.go:156	G	12cc59d3b715	Builds contract replaces hiding the test server port in URL and host forms
+build.url.raw-json-route	rawJSONURL	e2e_exec_util_test.go:119	G	8bd9c289ef60	Builds the test server /raw URL answering a body as application/json
+build.url.raw-json-route	execUsersURL	e2e_exec_util_test.go:124	F	a493f2284dff	Builds the test server /raw URL answering the users JSON
+decode.record.exec-review-item	execReviewItem	e2e_exec_util_test.go:138	F	26bac24afca0	Asserts an exec.response item and decodes its payload
+wait.queue.exec-held-oldest	startExecHeldFromQueue	e2e_exec_util_test.go:151	F	c1445061c872	Waits for the oldest response item and returns it with its held output
+build.snapshot.url-masks	urlMasks	e2e_exec_util_test.go:159	G	12cc59d3b715	Builds contract replaces hiding the test server port in URL and host forms
 assert.process.exec-vars	TestE2EExecVars	e2e_exec_vars_test.go:19	F	025bdf3387dd	Saved plain and secret variables fill an exec curl
 assert.query.held-writes-db	TestE2EHeldWritesDB	e2e_held_writes_db_test.go:30	F	335c5ddc48ee	Kept values on run_query reach the store only when the held result is sent
-assert.process.held-writes-exec	TestE2EHeldWritesExec	e2e_held_writes_exec_test.go:28	F	90165d766399	A value an exec call keeps is staged while held and stored only on Send
+assert.process.held-writes-exec	TestE2EHeldWritesExec	e2e_held_writes_exec_test.go:28	F	641fafd28c0b	A value an exec call keeps is staged while held and stored only on Send
 write.bytes.locked-buffer	Write	e2e_helpers_test.go:31	G	30f4a3640a49	Appends bytes to the buffer under a mutex so a logger can write while the test reads
 read.bytes.locked-buffer	String	e2e_helpers_test.go:37	G	fd1e77298b3c	Returns the buffer contents as a string under the same mutex
 build.test-harness.log-capture	captureLog	e2e_helpers_test.go:47	G	dc34096eba29	Points the default slog logger at a debug JSON handler over a locked buffer, restoring it at cleanup
 connect.test-harness.studio-session	studioSession	e2e_helpers_test.go:59	F	8230ebb6f1da	Opens an MCP client as a Studio session id in the work dir; returns it with a release func
 connect.test-harness.studio-session	studioSessionAs	e2e_helpers_test.go:65	F	47274fdb2032	Grants a session for an identity, connects a streamable MCP client with its headers, releases once at cleanup
 patch.http-request.header-transport	RoundTrip	e2e_helpers_test.go:94	G	934a2d7813af	Clones each request, sets every configured header, then sends it on the default transport
-connect.test-harness.external-session	externalSession	e2e_helpers_test.go:103	F	8217b4c600ab	Connects one more helper-token MCP client to the external server, closed at cleanup
-search.record.kept-variable-id	keptID	e2e_helpers_test.go:113	F	0ec062ca268b	Finds a kept variable by name in a scope and returns its id, failing when absent
-wait.queue.approval-items	waitQueue	e2e_helpers_test.go:124	F	d8f7eb513d60	Returns the approval queue once it holds n items
-read.log.ops-recent	opsRecent	e2e_helpers_test.go:126	F	64631f945644	Reads the last 500 op-log records, failing on error
-encode.string.leak-forms	leakForms	e2e_helpers_test.go:136	G	46abaf218e5b	Returns a value in raw, JSON-escaped, unescaped-HTML JSON, query, path and two base64 spellings
-search.secret.leak-hits	leakHits	e2e_helpers_test.go:163	F	2b09a260ce04	Scans agent text, ops, slog, events, approvals, prompts, kept list, tool lists and space files for any value form
-assert.secret.no-leak	noLeak	e2e_helpers_test.go:216	F	3e0966ff0216	Reports one error per place a value form shows up in agent text or recorded state
-list.json.mcp-tools	toolList	e2e_helpers_test.go:223	G	a26227f34d6c	Lists an MCP session tools and returns them as JSON text
+search.record.kept-variable-id	keptID	e2e_helpers_test.go:102	F	0ec062ca268b	Finds a kept variable by name in a scope and returns its id, failing when absent
+wait.queue.approval-items	waitQueue	e2e_helpers_test.go:113	F	d8f7eb513d60	Returns the approval queue once it holds n items
+read.log.ops-recent	opsRecent	e2e_helpers_test.go:115	F	64631f945644	Reads the last 500 op-log records, failing on error
+encode.string.leak-forms	leakForms	e2e_helpers_test.go:125	G	46abaf218e5b	Returns a value in raw, JSON-escaped, unescaped-HTML JSON, query, path and two base64 spellings
+search.secret.leak-hits	leakHits	e2e_helpers_test.go:152	F	622e905a9111	Scans agent text, ops, slog, events, approvals, prompts, kept list, tool lists and space files for any value form
+assert.secret.no-leak	noLeak	e2e_helpers_test.go:205	F	3e0966ff0216	Reports one error per place a value form shows up in agent text or recorded state
+list.json.mcp-tools	toolList	e2e_helpers_test.go:212	G	a26227f34d6c	Lists an MCP session tools and returns them as JSON text
 assert.record.kept-delete-e2e	TestE2EKeptDelete	e2e_kept_delete_test.go:17	F	1d724a9a50ce	Clearing a kept row ends the card waiting on it; removing a Will set row drops that value
 save.fixture.kept-variable	e6Put	e2e_kept_expiry_test.go:27	F	08c1d5a4bd7f	Stores a JSON value in the external kept scope with a lifetime, as an exec script would
 delete.fixture.kept-variable	e6Clear	e2e_kept_expiry_test.go:37	F	5ba4f19acb99	Clears kept variables by id as the Settings pane does, failing unless every id cleared
 decode.json.kept-expiry	e6ExpiryOf	e2e_kept_expiry_test.go:45	F	0bf3e758926e	Reads the first kept row expiry from a card payload, top level or under request
 assert.result.kept-gone-message	e6WantGone	e2e_kept_expiry_test.go:66	F	7a1ca4392c46	Fails unless a result starts with the temporary-variable-gone-while-waiting message
 assert.record.kept-expiry-e2e	TestE2EKeptExpiry	e2e_kept_expiry_test.go:74	F	fd8eab4166d3	Expiring lists bind, cards outlive expiry, clears end waiting writes, retention hits later values only
-assert.secret.mask-echo-e2e	TestE2EMaskEcho	e2e_mask_echo_test.go:25	F	c574e36cb13b	A server echoing kept, typed or API secret values in any wire form shows the agent only the reference
+assert.secret.mask-echo-e2e	TestE2EMaskEcho	e2e_mask_echo_test.go:25	F	2358c7b73b12	A server echoing kept, typed or API secret values in any wire form shows the agent only the reference
 decode.json.payload-fields	fields	e2e_review_request_test.go:21	F	ef13add82bb7	Decodes an approval item payload and keeps only the named top-level keys
 decode.json.payload-fields	nestedFields	e2e_review_request_test.go:35	F	2e012ca0a35e	Decodes an approval item payload and keeps the named keys of the object at a dotted path
 assert.map.deep-equal	sameFields	e2e_review_request_test.go:56	G	4b3f2a5366dc	Fails with both maps printed unless they are deeply equal
 assert.http-request.review-request-exec	TestE2EReviewRequestExec	e2e_review_request_test.go:63	F	4234800067af	A held exec curl review shows the same method, url, headers and body as its approval card
-assert.sql-statement.review-request-db	TestE2EReviewRequestDB	e2e_review_request_test.go:88	F	9ab9ee716477	A held run_query review carries the same statement, params and kept rows as its query card
-assert.command-line.review-request-kubectl	TestE2EReviewRequestKubectl	e2e_review_request_test.go:113	F	cf0ad8aa1d77	A held kubectl review shows the same raw command as its approval card
-assert.test-harness.e2e-seams	TestE2ESeams	e2e_seams_test.go:15	F	e1c47733417a	Each e2e seam works once: Studio session, approval timeout, forms route, leak oracle
+assert.sql-statement.review-request-db	TestE2EReviewRequestDB	e2e_review_request_test.go:88	F	cce64deb391d	A held run_query review carries the same statement, params and kept rows as its query card
+assert.command-line.review-request-kubectl	TestE2EReviewRequestKubectl	e2e_review_request_test.go:113	F	8674e86965dc	A held kubectl review shows the same raw command as its approval card
+assert.test-harness.e2e-seams	TestE2ESeams	e2e_seams_test.go:15	F	841309abc63e	Each e2e seam works once: Studio session, approval timeout, forms route, leak oracle
 read.schema.sqlite-table-exists	tableExists	e2e_select_failures_db_test.go:20	G	d060e1a951b6	Opens the fixture SQLite file and reports whether sqlite_master holds an object of that name
 assert.result.select-failures-db	TestE2ESelectFailuresDB	e2e_select_failures_db_test.go:34	F	b8e14154b34b	Timeouts, oversize output, errors and engine failures under select keep writes and leave later calls working
 save.snapshot.approval-card	recordCard	e2e_settings_db_test.go:20	F	9b9653240252	Records the waiting approval item and its approving answer as contract snapshots under a key
@@ -227,21 +227,21 @@ save.fixture.kept-variable	execKept	exec_kept_test.go:18	F	cffdd7d3c01c	Stores a
 assert.record.exec-kept	TestExecKept	exec_kept_test.go:29	F	afa92aa62550	Temporary variables through exec curl: chains, waits, refusals, scope, list tool, rules, secrets
 patch.setting.exec-rules	setExecAsk	exec_kept_test.go:235	F	4e4252cf2f78	Clears exec rules so every curl request asks again
 build.snapshot.contract-options	execKeptOpts	exec_kept_test.go:240	F	831d1ca858de	Builds contract options for exec kept scenarios, replacing the kept id
-assert.command-line.exec-kube	TestExecKube	exec_kube_test.go:23	F	a00848915064	kubectl through exec: contexts, per-context rules, Secret redaction, redirects, one view, op rows
-write.file.api-environment	writeDev	exec_restored_test.go:27	F	0b5d69bb843d	Writes the Dev API environment YAML with base url, host-limited token and another secret
-list.string.kept-names	keepNames	exec_restored_test.go:38	F	a6803643941f	Returns the names of pending keep entries
-normalize.json.held-response	stableHeld	exec_restored_test.go:47	F	e13bc6a0ebf6	Pins volatile timing, date and url fields in a held response text and raw view
-wait.queue.response-stage	startHeldFromQueue	exec_restored_test.go:52	F	c1445061c872	Waits for the response stage and returns the pending item with its held response
-write.ipc-call.approval-answer	answerWith	exec_restored_test.go:59	F	ceb55948f37d	Answers one approval with JSON options, failing on any per-item error
-build.snapshot.contract-options	e2eOpts	exec_restored_test.go:87	F	0aa1e5ba682c	Masks volatile fields and replaces the test server address and DB path for API contracts
-build.record.exec-rule	curlRule	exec_restored_test.go:96	F	e0ff42371408	Builds a curl exec rule for hosts and verbs with every effect
-patch.setting.dbmcp	setDbMcp	exec_restored_test.go:101	F	c32334ec04ae	Applies a dbMcp settings patch and records it as a contract for the UI half
-normalize.json.volatile-fields	stable	exec_restored_test.go:112	G	1c66e126d075	Replaces elapsedMs, HTTP date values and finalUrl in JSON text with fixed placeholders
-build.url.raw-users	usersURL	exec_restored_test.go:125	F	b51c0f028673	Builds a /raw url serving the users JSON as application/json via hex
-load.result.pending-response	pendingResponse	exec_restored_test.go:129	F	373141a79ae0	Fetches the held response for a request id
-connect.test-harness.studio-session	studioGrant	exec_restored_test.go:138	F	0a44835a4d22	Grants a Studio session, connects an MCP client with its headers, releases at cleanup
-patch.setting.exec-rules	patchRules	exec_restored_test.go:166	F	23f48bf9f80d	Replaces the exec rule list in settings
-assert.secret.no-secret	noSecret	exec_restored_test.go:173	F	92036671bf74	Reports an error when any part holds the API secret value
-write.ipc-call.held-response-answer	finish	exec_restored_test.go:182	F	d656e3bb0386	Answers a held response item and waits for the call result
-patch.setting.exec-defaults	setDefault	exec_restored_test.go:188	F	554a928f2a2b	Sets one action for every curl effect level
-load.record.kept-variable	keptValue	exec_restored_test.go:208	F	a9e8ed5e3947	Reads a kept variable from the external scope
+assert.command-line.exec-kube	TestExecKube	exec_kube_test.go:23	F	2cd935d05560	kubectl through exec: contexts, per-context rules, Secret redaction, redirects, one view, op rows
+write.file.api-environment	writeDev	exec_restored_test.go:23	F	0b5d69bb843d	Writes the Dev API environment YAML with base url, host-limited token and another secret
+list.string.kept-names	keepNames	exec_restored_test.go:34	F	a6803643941f	Returns the names of pending keep entries
+normalize.json.held-response	stableHeld	exec_restored_test.go:43	F	e13bc6a0ebf6	Pins volatile timing, date and url fields in a held response text and raw view
+write.ipc-call.approval-answer	answerWith	exec_restored_test.go:48	F	ceb55948f37d	Answers one approval with JSON options, failing on any per-item error
+build.snapshot.contract-options	e2eOpts	exec_restored_test.go:76	F	1b90314fea92	Masks volatile fields and replaces the test server address and DB path for API contracts
+build.record.exec-rule	curlRule	exec_restored_test.go:85	F	e0ff42371408	Builds a curl exec rule for hosts and verbs with every effect
+patch.setting.dbmcp	setDbMcp	exec_restored_test.go:90	F	73a9ce42529c	Applies a dbMcp settings patch and records it as a contract for the UI half
+normalize.json.volatile-fields	stable	exec_restored_test.go:98	G	1c66e126d075	Replaces elapsedMs, HTTP date values and finalUrl in JSON text with fixed placeholders
+load.result.pending-response	pendingResponse	exec_restored_test.go:110	F	373141a79ae0	Fetches the held response for a request id
+connect.test-harness.studio-session	studioGrant	exec_restored_test.go:121	F	0a44835a4d22	Grants a Studio session, connects an MCP client with its headers, releases at cleanup
+patch.setting.exec-rules	patchRules	exec_restored_test.go:149	F	23f48bf9f80d	Replaces the exec rule list in settings
+assert.secret.no-secret	noSecret	exec_restored_test.go:156	F	92036671bf74	Reports an error when any part holds the API secret value
+write.ipc-call.held-response-answer	finish	exec_restored_test.go:165	F	d656e3bb0386	Answers a held response item and waits for the call result
+patch.setting.exec-defaults	setDefault	exec_restored_test.go:171	F	554a928f2a2b	Sets one action for every curl effect level
+load.record.kept-variable	keptValue	exec_restored_test.go:191	F	a9e8ed5e3947	Reads a kept variable from the external scope
+list.string.kept-names	keptNames	exec_restored_test.go:196	F	576d6f1a065e	Lists kept variable names in a scope
+build.fixture.api-environment	apiEnv	exec_restored_test.go:214	F	84865a7158c5	Writes the Dev environment, stores its secrets and returns its id

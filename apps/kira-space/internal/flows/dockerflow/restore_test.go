@@ -136,9 +136,8 @@ func (e restoreEnv) kill(t *testing.T, ids ...string) {
 func (e restoreEnv) opts(ids map[string]string, extra ...flowharness.ContractOption) []flowharness.ContractOption {
 	opts := []flowharness.ContractOption{
 		flowharness.Mask("engineId", "context", "detectedAt", "bootAt"),
-		flowharness.Replace(e.d.Prefix(), "kira-flow-"),
-		flowharness.Replace(runIDOf(e.d), "run"),
 	}
+	opts = append(opts, dockerNameMasks(e.d)...)
 	for name, id := range ids {
 		opts = append(opts, flowharness.Replace(id, "id-"+name))
 	}

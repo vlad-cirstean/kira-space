@@ -1,8 +1,10 @@
 # dir apps/kira-space/internal/flows/dockerflow
 -	TestContainerActions	containers_test.go:17	c	bb04cb92a6ef	-	helpers_test.go#findContainer contains
--	TestRecreateContainer	edit_test.go:360	c	9fccb4e693d8	-	recreateArgs registerRecreated helpers_test.go#write noTempContainers
--	TestRecreateRefusals	edit_test.go:493	c	6a04a2c3a60c	-	recreateArgs registerRecreated
--	TestRecreateStoppedContainer	edit_test.go:431	c	a9ec2f033e03	-	recreateArgs registerRecreated noTempContainers
--	TestRestoreAfterEngineRestart	restore_test.go:170	c	fa34373b3b10	-	edit_test.go#runIDOf hasOpenOurs onlyOurs opts startedAt sortedItems
--	TestRestoreRealDaemonRestart	restore_test.go:373	c	1d0df684566d	-	waitFor hasOpenOurs
--	TestSessionRestoreDocker	sessionrestore_test.go:14	c	882bc655a30b	-	restore_test.go#onlyOurs restore_test.go#opts restore_test.go#sortedItems edit_test.go#runIDOf
+-	TestRecreateContainer	edit_test.go:367	c	9fccb4e693d8	-	recreateArgs registerRecreated helpers_test.go#write noTempContainers
+-	TestRecreateRefusals	edit_test.go:500	c	6a04a2c3a60c	-	recreateArgs registerRecreated
+-	TestRecreateStoppedContainer	edit_test.go:438	c	a9ec2f033e03	-	recreateArgs registerRecreated noTempContainers
+-	editOpts	edit_test.go:46	c	181f4332905f	-	dockerNameMasks runIDOf
+-	TestRestoreAfterEngineRestart	restore_test.go:169	c	81096686b921	-	edit_test.go#runIDOf hasOpenOurs onlyOurs opts startedAt sortedItems edit_test.go#dockerNameMasks
+-	TestRestoreRealDaemonRestart	restore_test.go:372	c	1d0df684566d	-	waitFor hasOpenOurs
+-	opts	restore_test.go:136	c	3e24def1b104	-	edit_test.go#dockerNameMasks edit_test.go#runIDOf
+-	TestSessionRestoreDocker	sessionrestore_test.go:14	c	17bf945127bd	-	restore_test.go#onlyOurs restore_test.go#opts restore_test.go#sortedItems edit_test.go#dockerNameMasks edit_test.go#runIDOf

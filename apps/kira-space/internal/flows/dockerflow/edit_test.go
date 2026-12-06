@@ -35,12 +35,19 @@ func runIDOf(d *flowharness.Docker) string {
 	return strings.TrimSuffix(strings.TrimPrefix(d.Prefix(), "kira-flow-"), "-")
 }
 
-func editOpts(d *flowharness.Docker, box editBox, extra ...flowharness.ContractOption) []flowharness.ContractOption {
-	opts := []flowharness.ContractOption{
-		flowharness.Mask("id", "baseHash", "oldId"),
+// dockerNameMasks replace the run's resource prefix and id, so a contract holds neither.
+func dockerNameMasks(d *flowharness.Docker) []flowharness.ContractOption {
+	return []flowharness.ContractOption{
 		flowharness.Replace(d.Prefix(), "kira-flow-"),
 		flowharness.Replace(runIDOf(d), "run"),
 	}
+}
+
+func editOpts(d *flowharness.Docker, box editBox, extra ...flowharness.ContractOption) []flowharness.ContractOption {
+	opts := []flowharness.ContractOption{
+		flowharness.Mask("id", "baseHash", "oldId"),
+	}
+	opts = append(opts, dockerNameMasks(d)...)
 	if box.anon != "" {
 		opts = append(opts, flowharness.Replace(box.anon, "anon-volume"))
 	}

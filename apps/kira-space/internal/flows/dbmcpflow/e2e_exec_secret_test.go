@@ -1,9 +1,7 @@
 package dbmcpflow
 
 import (
-	"encoding/hex"
 	"encoding/json"
-	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -22,9 +20,7 @@ const (
 	execSecret   = "e2e-exec-secret"
 )
 
-func loginURL(base string) string {
-	return base + "/raw?ct=" + url.QueryEscape("application/json") + "&hex=" + hex.EncodeToString([]byte(loginJSON))
-}
+func loginURL(base string) string { return rawJSONURL(base, loginJSON) }
 
 // Backend half of tests/ui/studio/e2e-exec-secret.spec.ts (contract e2e-exec-secret): a login call
 // keeps a session token as a secret the agent never sees.

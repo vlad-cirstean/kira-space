@@ -131,7 +131,7 @@ func TestE2EMaskEcho(t *testing.T) {
 	})
 
 	t.Run("a secret kept by exec is masked in all forms", func(t *testing.T) {
-		args := execCurlArgs(envID, curlCmd("GET", usersURL(srv.URL)))
+		args := execCurlArgs(envID, curlCmd("GET", execUsersURL(srv.URL)))
 		args["keep"] = map[string]string{"derived": `.users[0].email`}
 		pending := callToolAsync(sess, "exec", args)
 		if res := wait(t, pending); res.IsError {

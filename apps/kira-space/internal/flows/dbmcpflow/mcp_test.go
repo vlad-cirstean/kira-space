@@ -355,13 +355,19 @@ func callAsync(sess *mcp.ClientSession, connID, sqlText string) chan callOutcome
 	return ch
 }
 
-func (f *fixture) setPreview(t *testing.T, on bool) bridge.SettingsSetArgs {
+// setSettings applies a settings patch and returns its args for a contract.
+func (f *fixture) setSettings(t *testing.T, patch model.SettingsPatch) bridge.SettingsSetArgs {
 	t.Helper()
-	args := bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{PreviewResponses: &on}}}
+	args := bridge.SettingsSetArgs{Patch: patch}
 	if _, err := f.app.W.Settings.Set(args); err != nil {
 		t.Fatal(err)
 	}
 	return args
+}
+
+func (f *fixture) setPreview(t *testing.T, on bool) bridge.SettingsSetArgs {
+	t.Helper()
+	return f.setSettings(t, model.SettingsPatch{DbMcp: &model.DbMcpPatch{PreviewResponses: &on}})
 }
 
 func (f *fixture) maskColumn(t *testing.T, column string) {

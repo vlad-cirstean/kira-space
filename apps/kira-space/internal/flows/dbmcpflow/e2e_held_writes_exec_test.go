@@ -115,7 +115,7 @@ func TestE2EHeldWritesExec(t *testing.T) {
 
 	t.Run("client closes the session during the review", func(t *testing.T) {
 		fresh(t)
-		client := f.externalSession(t)
+		client := f.session(t)
 		abandon, cancel := context.WithCancel(ctx)
 		defer cancel()
 		go func() {

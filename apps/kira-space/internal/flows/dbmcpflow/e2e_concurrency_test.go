@@ -64,7 +64,7 @@ func TestE2EConcurrency(t *testing.T) {
 	f := newFixture(t, flowharness.WithDbMcpLimits(fakeRowsLimit{}, fakeTimeLimit{}))
 	srv, a, envID := f.execSetup(t, "127.0.0.1", false)
 	s, _ := f.studioSession(t, "e13-s")
-	r := e13Rig{f: f, a: a, b: f.externalSession(t), s: s, envID: envID, echo: srv.URL + "/echo",
+	r := e13Rig{f: f, a: a, b: f.session(t), s: s, envID: envID, echo: srv.URL + "/echo",
 		promptConn: f.addConn(t, "prompt db", "sqlite", "prompt", "prompt", "deny", false)}
 	opts := append(f.e2eOpts(srv.URL), urlMasks(srv.URL)...)
 	f.mcpSet(t, map[string]string{"review.read": "review"})

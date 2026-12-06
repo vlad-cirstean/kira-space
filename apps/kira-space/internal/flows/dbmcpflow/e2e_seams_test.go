@@ -34,7 +34,7 @@ func TestE2ESeams(t *testing.T) {
 	})
 
 	t.Run("approval timeout", func(t *testing.T) {
-		sess := f.externalSession(t)
+		sess := f.session(t)
 		done := callAsync(sess, f.connID, "insert into notes (body) values ('late')")
 		f.waitQueue(t, 1)
 		res := wait(t, done)

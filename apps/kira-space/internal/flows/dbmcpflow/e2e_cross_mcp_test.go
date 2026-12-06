@@ -77,7 +77,7 @@ func TestE2ECrossMcp(t *testing.T) {
 
 	t.Run("a secret kept by exec stays out of SQL", func(t *testing.T) {
 		f.allowCurl(t)
-		keepArgs := execCurlArgs(envID, curlCmd("GET", usersURL(srv.URL)))
+		keepArgs := execCurlArgs(envID, curlCmd("GET", execUsersURL(srv.URL)))
 		keepArgs["keep"] = map[string]string{"tainted": `.users[0].email`}
 		keep := callTool(t, sess, "exec", keepArgs)
 		if keep.IsError {

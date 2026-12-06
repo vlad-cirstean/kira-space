@@ -2,12 +2,12 @@
 #f containers_test.go b6e5f52bb685
 #f disk_test.go bc138bb5009d
 #f doc.go b40bbddfd8b9
-#f edit_test.go 33449fbd6118
+#f edit_test.go c37d5989454c
 #f errors_test.go 9566d749227c
 #f helpers_test.go 461c1d01cd67
 #f main_test.go b25b8060dfa2
 #f origin_test.go 1c517d1a08a6
-#f restore_test.go d833b9015012
+#f restore_test.go 9d78f1406dbf
 #f sessionrestore_test.go 41eb31f5b7b6
 #f status_test.go 27a47cfbcfcd
 #f streams_test.go 4b79394b9517
@@ -19,25 +19,26 @@ spawn.container.disk-writer	writer	disk_test.go:22	G	71e74de48788	Runs a contain
 assert.container.disk-usage	TestDiskUsage	disk_test.go:31	F	f55ff6d419fb	Disk usage totals add up, volumes sort by size desc, written volume counted; records contract
 assert.container.size	TestContainerSize	disk_test.go:77	F	aa60a7f716a7	Container size reports rw and root fs bytes; empty id E_CONTRACT, unknown E_NOT_FOUND
 parse.id.harness-run-id	runIDOf	edit_test.go:34	G	b4ed98e4fd92	Strips the kira-flow- prefix and trailing dash from the harness name prefix to get the run id
-build.snapshot.edit-contract-options	editOpts	edit_test.go:38	F	9a361d1e8a87	Contract masks and replacements for an edit box: ids, hash, prefix, run id, anonymous volume
-build.fixture.edit-box	newEditBox	edit_test.go:50	F	e6655e42bf5b	Runs a container with volume, anon volume, ports, limits, restart, cap and network alias; optional stop
-close.container.engine-stop	stopForEdit	edit_test.go:100	G	8f0fbc401302	Stops a container through the engine client with default options
-search.list.edit-network	netByName	edit_test.go:105	F	6a6126cb11df	Finds an in-place spec network by name; nil when absent
-assert.error.ipc-error	ipcCode	edit_test.go:114	G	db60321cdddd	Unwraps an error to *ipcerr.Error, failing the test when it is not one
-assert.container.edit-spec	TestContainerEditSpec	edit_test.go:123	F	0fd22157ac12	Edit spec carries in-place and recreate settings with a stable hash; unknown id E_NOT_FOUND
-assert.container.update-in-place	TestUpdateContainerInPlace	edit_test.go:171	F	9341ac0cefaf	In-place update renames, sets limits and restart, adds network and aliases; steps in order
-assert.container.update-rejects	TestUpdateContainerRejects	edit_test.go:230	F	e2fe02838100	Stale hash, cleared memory, swap below memory, taken name and managed container are refused
-read.container.name	inspectName	edit_test.go:278	G	b42a63d85766	Inspects a container through the engine client and returns its name
-assert.container.update-stopped	TestUpdateStoppedContainer	edit_test.go:287	F	94cae0fda6f6	Stopped container update applies resources and restart only and stays stopped
-build.record.recreate-args	recreateArgs	edit_test.go:324	F	45d40d86d95e	Builds recreate args from an edit spec with new image, extra env, label, port and command
-register.container.cleanup-remove	registerRecreated	edit_test.go:338	G	8cf1f397d45f	Registers test cleanup that force-removes a container and its volumes
-assert.container.no-temp-left	noTempContainers	edit_test.go:345	F	6eeb6ac76fbf	Fails when any container name carries the recreate temp markers -kira-new- or -kira-old-
-assert.container.recreate	TestRecreateContainer	edit_test.go:360	F	346980122017	Recreate keeps name, volumes and aliases, applies edits, ends old exec, removes old id
-assert.container.recreate-stopped	TestRecreateStoppedContainer	edit_test.go:431	F	8afcb90df080	Recreating a stopped container yields a new stopped container under the same name
-assert.container.recreate-rollback	TestRecreateRollback	edit_test.go:456	F	7c8b844912ab	Failed start rolls back to the running original with volumes kept; error names the step
-assert.container.recreate-refusals	TestRecreateRefusals	edit_test.go:493	F	67d38f097f4f	Auto-remove container is refused; two concurrent recreates yield one success and one conflict
-assert.container.update-partial	TestUpdateContainerStopsMidway	edit_test.go:550	F	113fcf6c02a8	In-place steps stop at a failed network step, keep applied steps; new hash allows retry
-assert.container.update-external-change	TestUpdateContainerExternalChange	edit_test.go:592	F	98e2e7746378	Outside rename after load makes save a conflict; reload carries it and saves
+build.snapshot.docker-name-masks	dockerNameMasks	edit_test.go:39	G	ecd7cc864c2f	Contract replacements for the run resource prefix and run id
+build.snapshot.edit-contract-options	editOpts	edit_test.go:46	F	e04968a11ddd	Contract masks and replacements for an edit box: ids, hash, prefix, run id, anonymous volume
+build.fixture.edit-box	newEditBox	edit_test.go:57	F	e6655e42bf5b	Runs a container with volume, anon volume, ports, limits, restart, cap and network alias; optional stop
+close.container.engine-stop	stopForEdit	edit_test.go:107	G	8f0fbc401302	Stops a container through the engine client with default options
+search.list.edit-network	netByName	edit_test.go:112	F	6a6126cb11df	Finds an in-place spec network by name; nil when absent
+assert.error.ipc-error	ipcCode	edit_test.go:121	G	db60321cdddd	Unwraps an error to *ipcerr.Error, failing the test when it is not one
+assert.container.edit-spec	TestContainerEditSpec	edit_test.go:130	F	0fd22157ac12	Edit spec carries in-place and recreate settings with a stable hash; unknown id E_NOT_FOUND
+assert.container.update-in-place	TestUpdateContainerInPlace	edit_test.go:178	F	9341ac0cefaf	In-place update renames, sets limits and restart, adds network and aliases; steps in order
+assert.container.update-rejects	TestUpdateContainerRejects	edit_test.go:237	F	e2fe02838100	Stale hash, cleared memory, swap below memory, taken name and managed container are refused
+read.container.name	inspectName	edit_test.go:285	G	b42a63d85766	Inspects a container through the engine client and returns its name
+assert.container.update-stopped	TestUpdateStoppedContainer	edit_test.go:294	F	94cae0fda6f6	Stopped container update applies resources and restart only and stays stopped
+build.record.recreate-args	recreateArgs	edit_test.go:331	F	45d40d86d95e	Builds recreate args from an edit spec with new image, extra env, label, port and command
+register.container.cleanup-remove	registerRecreated	edit_test.go:345	G	8cf1f397d45f	Registers test cleanup that force-removes a container and its volumes
+assert.container.no-temp-left	noTempContainers	edit_test.go:352	F	6eeb6ac76fbf	Fails when any container name carries the recreate temp markers -kira-new- or -kira-old-
+assert.container.recreate	TestRecreateContainer	edit_test.go:367	F	346980122017	Recreate keeps name, volumes and aliases, applies edits, ends old exec, removes old id
+assert.container.recreate-stopped	TestRecreateStoppedContainer	edit_test.go:438	F	8afcb90df080	Recreating a stopped container yields a new stopped container under the same name
+assert.container.recreate-rollback	TestRecreateRollback	edit_test.go:463	F	7c8b844912ab	Failed start rolls back to the running original with volumes kept; error names the step
+assert.container.recreate-refusals	TestRecreateRefusals	edit_test.go:500	F	67d38f097f4f	Auto-remove container is refused; two concurrent recreates yield one success and one conflict
+assert.container.update-partial	TestUpdateContainerStopsMidway	edit_test.go:557	F	113fcf6c02a8	In-place steps stop at a failed network step, keep applied steps; new hash allows retry
+assert.container.update-external-change	TestUpdateContainerExternalChange	edit_test.go:599	F	98e2e7746378	Outside rename after load makes save a conflict; reload carries it and saves
 assert.error.missing-container-start	TestStartMissingContainer	errors_test.go:12	F	0c3271b48809	Starting an unknown container returns E_NOT_FOUND with the catalog text
 build.test-harness.docker-app	boot	helpers_test.go:23	G	8c63dddeed88	Boots a harness app plus a client to the real Docker engine
 spawn.container.sleeper	sleeper	helpers_test.go:30	G	a86c99f3519d	Runs a labelled container that prints ready and sleeps 300 s
@@ -64,20 +65,20 @@ wait.record.restore-state	waitState	restore_test.go:93	F	ca5438463f1e	Polls the 
 read.row.restore-snapshot	inSnapshot	restore_test.go:103	F	fc72d5a78fcf	Reports whether the restore snapshot table holds the container id
 wait.row.restore-snapshot	waitSnapshot	restore_test.go:109	F	52e52fc6925d	Polls until every container id is in the restore snapshot
 close.container.sigkill-and-wait	kill	restore_test.go:121	G	7b382b4dd162	SIGKILLs each container and waits until the engine reports it no longer running
-build.snapshot.restore-contract-options	opts	restore_test.go:136	F	6818f79f2956	Contract masks for restore state plus prefix, run id and per-name id replacements
-build.config.restart-policy	restartPolicy	restore_test.go:148	G	89d05a8e1e3a	Returns a Docker host config holding only the named restart policy
-spawn.container.restart-policy	keepAlive	restore_test.go:152	G	c61193c2230e	Runs a sleeping container with the given restart policy and a 1 s stop timeout
-read.timestamp.container-started	startedAt	restore_test.go:157	G	7323a6f9ae73	Inspects a container through the app service and parses its StartedAt time
-assert.container.restore-engine-restart	TestRestoreAfterEngineRestart	restore_test.go:170	F	4a9996fb472e	After engine restart items read restorable, back or gone; restore honours depends_on; events settle
-assert.container.restore-snapshot-frozen	TestRestoreSnapshotSurvivesIdleEngine	restore_test.go:256	F	b7eeed3efeb3	Pending snapshot stays frozen across idle ticks and survives an app relaunch
-assert.container.restore-at-launch	TestRestoreAtLaunch	restore_test.go:279	F	38305a8f6576	Container killed while the app was down is restorable at the next launch
-assert.container.restore-user-stop	TestRestoreIgnoresUserStop	restore_test.go:293	F	5a99bb288a34	Container stopped before the engine restart leaves the snapshot after grace; no item
-assert.container.restore-casualty	TestRestoreShutdownCasualty	restore_test.go:305	F	8ac3f7f50fe9	Container killed inside the grace is restorable after engine restart
-assert.container.restore-waiting-policy	TestRestoreWaitingPolicy	restore_test.go:316	F	8df6f65b16d9	Always-restart container shows waiting, then turns restorable
-assert.container.restore-dismiss	TestRestoreDismissAndConflict	restore_test.go:332	F	ea0cd2ac61fe	Wrong engine id conflicts; dismiss clears items and rebuilds snapshot; second dismiss conflicts
-assert.container.restore-daemon-restart	TestRestoreRealDaemonRestart	restore_test.go:373	F	84e45bccc64e	Opt-in real dockerd restart: log follow ends once, one restore prompt, restore settles
-wait.test-harness.poll-condition	waitFor	restore_test.go:436	G	6c28d0c67369	Polls a condition every 250 ms until the timeout, failing with the named wait
-assert.container.restore-dismiss-relaunch	TestRestoreDismissSurvivesRelaunch	restore_test.go:447	F	4e6e35d3c799	Dismissed pending restore stays dismissed after quit and relaunch
+build.snapshot.restore-contract-options	opts	restore_test.go:136	F	bd6cf1450180	Contract masks for restore state plus prefix, run id and per-name id replacements
+build.config.restart-policy	restartPolicy	restore_test.go:147	G	89d05a8e1e3a	Returns a Docker host config holding only the named restart policy
+spawn.container.restart-policy	keepAlive	restore_test.go:151	G	c61193c2230e	Runs a sleeping container with the given restart policy and a 1 s stop timeout
+read.timestamp.container-started	startedAt	restore_test.go:156	G	7323a6f9ae73	Inspects a container through the app service and parses its StartedAt time
+assert.container.restore-engine-restart	TestRestoreAfterEngineRestart	restore_test.go:169	F	4a9996fb472e	After engine restart items read restorable, back or gone; restore honours depends_on; events settle
+assert.container.restore-snapshot-frozen	TestRestoreSnapshotSurvivesIdleEngine	restore_test.go:255	F	b7eeed3efeb3	Pending snapshot stays frozen across idle ticks and survives an app relaunch
+assert.container.restore-at-launch	TestRestoreAtLaunch	restore_test.go:278	F	38305a8f6576	Container killed while the app was down is restorable at the next launch
+assert.container.restore-user-stop	TestRestoreIgnoresUserStop	restore_test.go:292	F	5a99bb288a34	Container stopped before the engine restart leaves the snapshot after grace; no item
+assert.container.restore-casualty	TestRestoreShutdownCasualty	restore_test.go:304	F	8ac3f7f50fe9	Container killed inside the grace is restorable after engine restart
+assert.container.restore-waiting-policy	TestRestoreWaitingPolicy	restore_test.go:315	F	8df6f65b16d9	Always-restart container shows waiting, then turns restorable
+assert.container.restore-dismiss	TestRestoreDismissAndConflict	restore_test.go:331	F	ea0cd2ac61fe	Wrong engine id conflicts; dismiss clears items and rebuilds snapshot; second dismiss conflicts
+assert.container.restore-daemon-restart	TestRestoreRealDaemonRestart	restore_test.go:372	F	84e45bccc64e	Opt-in real dockerd restart: log follow ends once, one restore prompt, restore settles
+wait.test-harness.poll-condition	waitFor	restore_test.go:435	G	6c28d0c67369	Polls a condition every 250 ms until the timeout, failing with the named wait
+assert.container.restore-dismiss-relaunch	TestRestoreDismissSurvivesRelaunch	restore_test.go:446	F	4e6e35d3c799	Dismissed pending restore stays dismissed after quit and relaunch
 assert.container.session-restore	TestSessionRestoreDocker	sessionrestore_test.go:14	F	ae29903f2453	Session restore aggregator reads Docker pending state and restores the picked container
 classify.error.docker-status	TestStatusClasses	status_test.go:20	F	64e39050d918	DOCKER_HOST variants classify as daemon-down, unreachable, tls, not-installed or ok with engine facts
 assert.event-bus.engine-changed	TestEngineEvents	streams_test.go:22	F	9f3164525896	Watch emits changed events naming containers; after Unwatch none arrive

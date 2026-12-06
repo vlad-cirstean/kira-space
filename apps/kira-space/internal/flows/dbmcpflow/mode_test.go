@@ -46,6 +46,7 @@ func withMode(connID, sql, mode string) map[string]any {
 	return map[string]any{"connectionId": connID, "sql": sql, "path": "", "mode": mode}
 }
 
+// session opens a token-bearing client on the external server, closed with the test.
 func (f *fixture) session(t *testing.T) *mcp.ClientSession {
 	t.Helper()
 	sess, err := f.connect(t, f.token(t))

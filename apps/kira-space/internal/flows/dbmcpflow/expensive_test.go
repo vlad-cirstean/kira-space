@@ -33,10 +33,7 @@ var rowsMeasuredRe = regexp.MustCompile(`measured (\d+) rows, limit (\d+) rows`)
 
 func (f *fixture) setExpensiveThreshold(t *testing.T, rows int) {
 	t.Helper()
-	patch := model.SettingsPatch{Advanced: &model.AdvancedPatch{ExpensiveQueryRows: &rows}}
-	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: patch}); err != nil {
-		t.Fatalf("Settings.Set: %v", err)
-	}
+	f.setSettings(t, model.SettingsPatch{Advanced: &model.AdvancedPatch{ExpensiveQueryRows: &rows}})
 }
 
 func (f *fixture) mcpCommands() (get func() []string, stop func()) {

@@ -1,12 +1,11 @@
 # dir apps/kira-space/internal/flows/dbmcpflow
-#f exec_restored_test.go 959c083236ab
 #f exec_review_cli_test.go cf9dd6782b89
-#f exec_review_test.go c8c95c470c29
+#f exec_review_test.go 06d770806715
 #f exec_stop_test.go f1ac172c3ac8
-#f exec_test.go 29677b604d86
+#f exec_test.go cf36f251b6fb
 #f exec_view_test.go b6463076c8db
 #f exemption_test.go e3eb266df7ee
-#f expensive_test.go 513660fce65c
+#f expensive_test.go 0eb1a15783c7
 #f explain_threshold_test.go 355dbf6e4331
 #f focus_test.go b08d73c33029
 #f ids_test.go 3f054083d09b
@@ -16,8 +15,8 @@
 #f main_test.go 10321a4cbbb1
 #f mask_journey_test.go da7d86fe57de
 #f maskreview_test.go cdbc52ebd824
-#f mcp_test.go 313e53a91c40
-#f mode_test.go 4235955fed62
+#f mcp_test.go 86ccf8cf2169
+#f mode_test.go a2f4d78005ce
 #f norace_test.go 061166fb1797
 #f opguard_test.go f2ea6a80e638
 #f ops_test.go 90cdb48a8ace
@@ -31,14 +30,11 @@
 #f timeout_test.go 4b696cea5eaa
 #f unreachable_test.go c05babb59ae1
 #f userinput_test.go cf1fbab8512c
-list.string.kept-names	keptNames	exec_restored_test.go:213	F	576d6f1a065e	Lists kept variable names in a scope
-build.fixture.api-environment	apiEnv	exec_restored_test.go:232	F	84865a7158c5	Writes the Dev environment, stores its secrets and returns its id
 assert.result.exec-review-cli	TestExecReviewCLI	exec_review_cli_test.go:13	F	c8dcb999477c	docker results are held by the docker review setting and withheld by a deny rule added meanwhile
-save.snapshot.exec-review	recordExecReview	exec_review_test.go:20	F	e7b9ee867f42	Records the held item, stabilized held response and approve answer as contract snapshots
-assert.result.exec-review	TestExecReview	exec_review_test.go:31	F	7053fc96b394	Held exec output raises a response item; send returns what the user saw; settings and requests decide
-wait.queue.response-stage	testxWaitResponse	exec_review_test.go:258	F	4b098e03bf29	Polls every 20 ms until the approval stage is response, failing after 10 s
-assert.result.exec-review-kube	TestExecReviewKube	exec_review_test.go:271	F	e07c3e891770	A kubectl result is held, withheld, or refused when its context is denied meanwhile
-mock.process.kubectl-get-pods	fakeagentScenario	exec_review_test.go:313	F	dde374efe9a2	Returns a fake-agent scenario answering kubectl get pods with one pod
+save.snapshot.exec-review	recordExecReview	exec_review_test.go:21	F	e7b9ee867f42	Records the held item, stabilized held response and approve answer as contract snapshots
+assert.result.exec-review	TestExecReview	exec_review_test.go:32	F	fbd719a2d9d7	Held exec output raises a response item; send returns what the user saw; settings and requests decide
+assert.result.exec-review-kube	TestExecReviewKube	exec_review_test.go:261	F	2d689033344d	A kubectl result is held, withheld, or refused when its context is denied meanwhile
+mock.process.kubectl-get-pods	fakeagentScenario	exec_review_test.go:303	F	dde374efe9a2	Returns a fake-agent scenario answering kubectl get pods with one pod
 assert.process.exec-stop	TestExecStop	exec_stop_test.go:23	F	17955d9d53aa	Stop ends an exec process group, even ignoring SIGTERM, time cap applies, agent gets partial output
 build.snapshot.contract-options	execStopMasks	exec_stop_test.go:115	F	eed2bbe7ed08	Masks id, start and duration for exec stop contracts
 wait.log.exec-op-row	execRow	exec_stop_test.go:120	F	0fedc6824164	Polls the op log for the newest exec row of a kind in a status
@@ -47,7 +43,7 @@ wait.process.pid-file	readPids	exec_stop_test.go:145	G	ef8e76f8fa8d	Polls a pid 
 wait.process.group-gone	assertGone	exec_stop_test.go:163	G	f62669d2e957	Polls until the process, its child and its group all report ESRCH
 build.map.exec-args	execCall	exec_test.go:25	F	6f4d819d1df5	Builds exec tool arguments with command, intent and effect, optionally outside the subset
 read.command-line.fake-cli-args	kubectlArgs	exec_test.go:33	G	7ac17a0baa2c	Reads the recorded argv file of the fake kubectl nth call
-assert.command-line.exec-tool	TestExecTool	exec_test.go:42	F	10873ae39117	kubectl and curl through exec: effects, cards, rules, select, keep, outside commands, CLI list
+assert.command-line.exec-tool	TestExecTool	exec_test.go:42	F	a253541f86ac	kubectl and curl through exec: effects, cards, rules, select, keep, outside commands, CLI list
 save.snapshot.contract-masked	contractExec	exec_test.go:757	F	051084a40e9d	Records an exec contract snapshot with kubeconfig replaced and ids and times masked
 decode.json.exec-stage	firstStage	exec_view_test.go:25	F	d0bf8e103440	Decodes the stage of an exec card payload, failing when missing or argv still present
 match.bytes.contains-key	bytesHasKey	exec_view_test.go:37	G	6da5d9067415	Reports whether bytes contain a key substring
@@ -81,15 +77,15 @@ assert.query.exemption-denied	TestDbMcpExemptionDenied	exemption_test.go:167	F	b
 assert.query.exemption-mismatch	TestDbMcpExemptionMismatch	exemption_test.go:186	F	0cc3aaa4eeda	An exemption for another call is spent; bad ids and reasons are refused without items
 assert.query.exemption-keeps-gates	TestDbMcpExemptionNeverSkipsGates	exemption_test.go:218	F	13ead7f3462d	An exemption lifts limits only; mode gates refuse first, prompt mode raises one item
 assert.query.exemption-union	TestDbMcpExemptionUnion	exemption_test.go:252	F	e5d5945e1b52	A second limit tripping after the first refuses with an id covering both
-patch.setting.expensive-threshold	setExpensiveThreshold	expensive_test.go:34	F	fe21764275d1	Sets the app-wide expensive query row threshold
-watch.event-bus.mcp-op-commands	mcpCommands	expensive_test.go:42	F	e056e0f3c16d	Collects commands of MCP execute ops from host events; returns a getter and a stop
-patch.config.auto-explain	setAutoExplain	expensive_test.go:82	F	72a66b93fcc5	Adds or removes auto_explain false in the connection YAML mcp block and saves it
-patch.config.explain-threshold	setExplainThreshold	expensive_test.go:113	F	75364282f4b4	Rewrites explain_threshold_rows in the connection YAML and returns any save problem
-decode.json.plan-rows	resultPlan	expensive_test.go:144	F	386d11b71d2a	Reads plan.estimatedRowsRead from a result, reporting false when absent
-assert.query.expensive-postgres	TestDbMcpExpensiveQueryPostgres	expensive_test.go:160	F	e8448695c56a	Postgres reads planned over the threshold are refused; exemption, explain and per-connection threshold
-assert.query.expensive-no-estimate	TestDbMcpExpensiveQueryNoEstimate	expensive_test.go:313	F	5a217e24c583	SQLite has no estimate, so nothing is refused as expensive
-list.connection.mcp-list-tool	listViews	expensive_test.go:353	F	d1d10a9fe74d	Calls list for connections and decodes their expensiveRows
-assert.connection.list-expensive-rows	TestDbMcpListConnectionsExpensiveQuery	expensive_test.go:368	F	6c22669ba961	list shows expensiveRows only while the expensive check plans
+patch.setting.expensive-threshold	setExpensiveThreshold	expensive_test.go:34	F	669f89831291	Sets the app-wide expensive query row threshold
+watch.event-bus.mcp-op-commands	mcpCommands	expensive_test.go:39	F	e056e0f3c16d	Collects commands of MCP execute ops from host events; returns a getter and a stop
+patch.config.auto-explain	setAutoExplain	expensive_test.go:79	F	72a66b93fcc5	Adds or removes auto_explain false in the connection YAML mcp block and saves it
+patch.config.explain-threshold	setExplainThreshold	expensive_test.go:110	F	75364282f4b4	Rewrites explain_threshold_rows in the connection YAML and returns any save problem
+decode.json.plan-rows	resultPlan	expensive_test.go:141	F	386d11b71d2a	Reads plan.estimatedRowsRead from a result, reporting false when absent
+assert.query.expensive-postgres	TestDbMcpExpensiveQueryPostgres	expensive_test.go:157	F	e8448695c56a	Postgres reads planned over the threshold are refused; exemption, explain and per-connection threshold
+assert.query.expensive-no-estimate	TestDbMcpExpensiveQueryNoEstimate	expensive_test.go:310	F	5a217e24c583	SQLite has no estimate, so nothing is refused as expensive
+list.connection.mcp-list-tool	listViews	expensive_test.go:350	F	d1d10a9fe74d	Calls list for connections and decodes their expensiveRows
+assert.connection.list-expensive-rows	TestDbMcpListConnectionsExpensiveQuery	expensive_test.go:365	F	6c22669ba961	list shows expensiveRows only while the expensive check plans
 assert.config.explain-threshold	TestDbMcpConnectionExplainThreshold	explain_threshold_test.go:17	F	2ac4149c6c50	A connection explain_threshold_rows replaces the default live; out of range is a problem
 assert.window.approval-focus	TestDbMcpApprovalFocus	focus_test.go:18	F	439b5204eda7	An approval raises the window once per burst for both stages until focus is off
 assert.id.op-ids	TestOpIDs	ids_test.go:15	F	90c825153027	Go mints an op id when the wire has none; the history key is a UUID
@@ -137,27 +133,28 @@ assert.log.ops-source	TestDbMcpOpsCarrySource	mcp_test.go:263	F	10dae417c9f2	Op 
 assert.process.install-without-cli	TestInstallAgentWithoutCli	mcp_test.go:303	F	a8dd6cf345ff	InstallAgent reports notFound and status shows probed paths and a copyable command
 load.credential.helper-token	helperToken	mcp_test.go:335	F	2d3c77a5b8b1	Loads the mcp-db helper token from the space home, failing when missing
 fetch.result.run-query-async	callAsync	mcp_test.go:349	F	3353313ea63c	Starts run_query in a goroutine and returns its outcome channel
-patch.setting.dbmcp-preview	setPreview	mcp_test.go:358	F	c92afe12c28f	Sets dbMcp previewResponses and returns the applied settings args
-save.config.mask-rule	maskColumn	mcp_test.go:367	F	5c5cc83da0f1	Upserts a redact mask rule on a notes column
-wait.result.channel-timeout	wait	mcp_test.go:375	G	6227b943c8a7	Receives a call outcome from a channel, failing on error, nil result or client timeout
-assert.result.response-preview	TestDbMcpResponsePreview	mcp_test.go:391	F	2c63b3eb24f3	With previewResponses on, a result is held for the user before reaching the agent
-assert.result.review-per-connection	TestDbMcpReviewPerConnection	mcp_test.go:469	F	ac705ee059c0	A connection review setting overrides previewResponses: review holds, send never, inherit follows
-assert.connection.survives-restart	TestDbMcpSurvivesRestart	mcp_test.go:556	F	2e548fccf59c	After restart the MCP server keeps its port and agents reconnect; stop leaves no listener
+patch.setting.app-settings	setSettings	mcp_test.go:359	G	b14a9e57de89	Applies a settings patch through Settings.Set, fails on error, returns the args
+patch.setting.dbmcp-preview	setPreview	mcp_test.go:368	F	869e6f5ebd7a	Sets dbMcp previewResponses and returns the applied settings args
+save.config.mask-rule	maskColumn	mcp_test.go:373	F	5c5cc83da0f1	Upserts a redact mask rule on a notes column
+wait.result.channel-timeout	wait	mcp_test.go:381	G	6227b943c8a7	Receives a call outcome from a channel, failing on error, nil result or client timeout
+assert.result.response-preview	TestDbMcpResponsePreview	mcp_test.go:397	F	2c63b3eb24f3	With previewResponses on, a result is held for the user before reaching the agent
+assert.result.review-per-connection	TestDbMcpReviewPerConnection	mcp_test.go:475	F	ac705ee059c0	A connection review setting overrides previewResponses: review holds, send never, inherit follows
+assert.connection.survives-restart	TestDbMcpSurvivesRestart	mcp_test.go:562	F	2e548fccf59c	After restart the MCP server keeps its port and agents reconnect; stop leaves no listener
 build.fixture.connection	addConn	mode_test.go:23	F	ce6cdd565e89	Creates an MCP SQLite connection on the fixture file with given modes and read-only flag
 fetch.result.run-query	call	mode_test.go:36	F	ace6194c0e0f	Calls run_query with given arguments, failing on transport error
 build.map.run-query-args	withMode	mode_test.go:45	F	2d463de37ef5	Builds run_query arguments with an empty path and a mode
-connect.test-harness.external-session	session	mode_test.go:49	F	8217b4c600ab	Connects a helper-token MCP client closed at cleanup
-assert.query.mode-required	TestDbMcpModeRequired	mode_test.go:59	F	fd30e992ab78	run_query without a mode is refused
-assert.query.mode-read-lane	TestDbMcpModeReadOnLane	mode_test.go:77	F	279b22d09fe1	mode=read runs on the read lane, refusing a misdeclared write
-assert.query.mode-tighten-only	TestDbMcpModeTightenOnly	mode_test.go:101	F	220e85fc6fd8	A higher declared mode is allowed and shown; a lower one is refused
-assert.query.mode-gate	TestDbMcpModeGate	mode_test.go:141	F	ffb24473a064	The declared mode permission gates; read-only connections deny write and ddl
-assert.connection.list-access	TestDbMcpListConnectionsAccess	mode_test.go:169	F	2cc7b8d488fb	list reports the access summary and engine enforcement per connection
-assert.connection.read-lane-lifecycle	TestDbMcpReadLaneLifecycle	mode_test.go:211	F	17c7f85071e7	A read lane opens on first read, rebuilds after reconnect, closes on disconnect
-assert.query.cancel-read-lane	TestDbMcpCancelReadLaneOp	mode_test.go:238	F	7171589b6748	Cancelling a read-lane op ends it
-spawn.container.postgres	startPostgres	mode_test.go:265	G	36682bc44bbc	Starts a Postgres testcontainer with a database and password; returns host and mapped port
-assert.query.read-lane-postgres	TestDbMcpReadLanePostgres	mode_test.go:287	F	f428ef9b5376	Postgres refuses a write hidden in a function under mode=read
-assert.connection.exposure-off-lane	TestDbMcpExposureOffClosesLane	mode_test.go:325	F	abf6f8445d07	Turning exposure off closes the read lane
-assert.query.explain-approval	TestDbMcpExplainApproval	mode_test.go:358	F	87dd0545fdd1	Prompt-mode explain raises a read approval carrying the SQL flagged explain
+connect.test-harness.external-session	session	mode_test.go:50	F	8217b4c600ab	Connects a helper-token MCP client closed at cleanup
+assert.query.mode-required	TestDbMcpModeRequired	mode_test.go:60	F	fd30e992ab78	run_query without a mode is refused
+assert.query.mode-read-lane	TestDbMcpModeReadOnLane	mode_test.go:78	F	279b22d09fe1	mode=read runs on the read lane, refusing a misdeclared write
+assert.query.mode-tighten-only	TestDbMcpModeTightenOnly	mode_test.go:102	F	220e85fc6fd8	A higher declared mode is allowed and shown; a lower one is refused
+assert.query.mode-gate	TestDbMcpModeGate	mode_test.go:142	F	ffb24473a064	The declared mode permission gates; read-only connections deny write and ddl
+assert.connection.list-access	TestDbMcpListConnectionsAccess	mode_test.go:170	F	2cc7b8d488fb	list reports the access summary and engine enforcement per connection
+assert.connection.read-lane-lifecycle	TestDbMcpReadLaneLifecycle	mode_test.go:212	F	17c7f85071e7	A read lane opens on first read, rebuilds after reconnect, closes on disconnect
+assert.query.cancel-read-lane	TestDbMcpCancelReadLaneOp	mode_test.go:239	F	7171589b6748	Cancelling a read-lane op ends it
+spawn.container.postgres	startPostgres	mode_test.go:266	G	36682bc44bbc	Starts a Postgres testcontainer with a database and password; returns host and mapped port
+assert.query.read-lane-postgres	TestDbMcpReadLanePostgres	mode_test.go:288	F	f428ef9b5376	Postgres refuses a write hidden in a function under mode=read
+assert.connection.exposure-off-lane	TestDbMcpExposureOffClosesLane	mode_test.go:326	F	abf6f8445d07	Turning exposure off closes the read lane
+assert.query.explain-approval	TestDbMcpExplainApproval	mode_test.go:359	F	87dd0545fdd1	Prompt-mode explain raises a read approval carrying the SQL flagged explain
 write.sql-statement.router-execute	exec	opguard_test.go:16	F	a7fe3a208e73	Executes one statement on the fixture connection through the router with an op id
 assert.id.op-id-guard	TestOpIDGuard	opguard_test.go:22	F	db72d3126b9f	A reused op id fails its history write and leaves the first row intact; early cancel works
 list.record.mcp-operations	listOps	ops_test.go:39	F	2a2582dbe21c	Calls the operations tool and decodes the listed ops
