@@ -318,14 +318,14 @@ export function flowProblems(index: Index): string[] {
   return problems;
 }
 
-export interface FlowDiff {
+export interface FlowChanges {
   missing: string[];
   extra: string[];
   changed: string[];
 }
 
 /** Stored flows against the flows of the current rows and graph. */
-export function diffFlows(stored: readonly Flow[], built: readonly Flow[]): FlowDiff {
+export function compareFlows(stored: readonly Flow[], built: readonly Flow[]): FlowChanges {
   const have = new Map(stored.map((f) => [f.entry, f]));
   const want = new Map(built.map((f) => [f.entry, f]));
   const changed = [...want].filter(([k, w]) => {

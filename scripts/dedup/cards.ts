@@ -4,7 +4,7 @@
  * 5 callees (CodeGraph `calls`), body hash. About 130 tokens per card.
  */
 import type { Database } from 'bun:sqlite';
-import { indexedFiles, oneLine, unitInfos } from './capindex';
+import { baseOf, indexedFiles, oneLine, unitInfos } from './capindex';
 
 export interface CardUnit {
   /** Row key `file#symbol~n` (index rows) or skeleton id (reference slices). */
@@ -32,12 +32,30 @@ interface NodeRow {
   docstring: string | null;
 }
 
-export function cardText(n: number, u: CardUnit, src: CardSource): string {
+interface Head {
+  node: NodeRow | null;
+  doc: string;
+  body: string[];
+}
+
+function headOf(u: CardUnit, src: CardSource, bodyLines: number): Head {
   const node = src.db
     .query(
       'select id, signature, docstring from nodes where file_path = ? and name = ? and start_line = ? limit 1',
     )
     .get(u.file, u.name, u.line) as NodeRow | null;
+  const body = src
+    .lines(u.file)
+    .slice(u.line - 1, Math.min(u.end, u.line - 1 + bodyLines))
+    .map((l) => l.trimEnd().slice(0, LINE_CHARS));
+  const doc = node?.docstring
+    ? oneLine(node.docstring.replace(/^\s*(\/\*\*?|\*|\/\/+)\s?/gm, ''))
+    : '';
+  return { node, doc, body };
+}
+
+export function cardText(n: number, u: CardUnit, src: CardSource): string {
+  const { node, doc, body } = headOf(u, src, BODY_LINES);
   const callees = node
     ? (
         src.db
@@ -47,13 +65,6 @@ export function cardText(n: number, u: CardUnit, src: CardSource): string {
           .all(node.id, CALLEES) as { name: string }[]
       ).map((r) => r.name)
     : [];
-  const body = src
-    .lines(u.file)
-    .slice(u.line - 1, Math.min(u.end, u.line - 1 + BODY_LINES))
-    .map((l) => l.trimEnd().slice(0, LINE_CHARS));
-  const doc = node?.docstring
-    ? oneLine(node.docstring.replace(/^\s*(\/\*\*?|\*|\/\/+)\s?/gm, ''))
-    : '';
   return [
     `#${n} ${u.file}:${u.line}-${u.end} ${u.kind} ${u.name}`,
     node?.signature ? `sig: ${oneLine(node.signature)}` : '',
@@ -66,8 +77,45 @@ export function cardText(n: number, u: CardUnit, src: CardSource): string {
     .join('\n');
 }
 
-export const renderCards = (units: readonly CardUnit[], src: CardSource): string =>
-  `${units.map((u, i) => cardText(i + 1, u, src)).join('\n\n')}\n`;
+export interface FlowMember {
+  name: string;
+  file: string;
+  line: number;
+  /** Index label, `-` when the row is a stub. */
+  label: string;
+  desc: string;
+}
+
+/** A flow card: the entry unit (hash = flow hash) and its members in flow order. */
+export interface FlowCardUnit extends CardUnit {
+  members: FlowMember[];
+}
+
+const FLOW_BODY_LINES = 6;
+const STEP_DESC = 80;
+
+/** `#n flow path:line-end kind entry`, signature, doc, entry head, one `steps:` line per member. */
+export function flowCardText(n: number, u: FlowCardUnit, src: CardSource): string {
+  const { node, doc, body } = headOf(u, src, FLOW_BODY_LINES);
+  return [
+    `#${n} flow ${u.file}:${u.line}-${u.end} ${u.kind} ${u.name}`,
+    node?.signature ? `sig: ${oneLine(node.signature)}` : '',
+    doc ? `doc: ${doc.split(/(?<=\.)\s/)[0]}` : '',
+    ...body,
+    ...u.members.map(
+      (m) =>
+        `steps: ${m.name} ${baseOf(m.file)}:${m.line} ${m.label}${m.desc && m.desc !== '-' ? ` \u2014 ${m.desc.slice(0, STEP_DESC)}` : ''}`,
+    ),
+    `hash: ${u.hash}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+export const renderCards = (units: readonly (CardUnit | FlowCardUnit)[], src: CardSource): string =>
+  `${units
+    .map((u, i) => ('members' in u ? flowCardText(i + 1, u, src) : cardText(i + 1, u, src)))
+    .join('\n\n')}\n`;
 
 /** Card units of index row keys: the n-th same-named unit of the file, as it is on disk now. */
 export function resolveKeys(

@@ -20,7 +20,7 @@ import { byCodepoint, dataPath, git, ROOT, readBlobs } from './config';
 import { classify } from './files';
 import {
   buildFlows,
-  diffFlows,
+  compareFlows,
   type Flow,
   flowFileNames,
   flowProblems,
@@ -567,7 +567,7 @@ function flowStale(index: Index, tree: string): string[] {
   if (!existsSync(dbPath)) return ['flows unchecked: run codegraph sync'];
   const db = openIndex(dbPath, { strict: true });
   try {
-    const d = diffFlows(index.flows, buildFlows(index.rows, loadGraph(index.rows, db)));
+    const d = compareFlows(index.flows, buildFlows(index.rows, loadGraph(index.rows, db)));
     const n = d.missing.length + d.extra.length + d.changed.length;
     return n === 0
       ? []

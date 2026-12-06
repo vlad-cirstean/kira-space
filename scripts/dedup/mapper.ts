@@ -5,6 +5,7 @@
  * commit the printed line. See docs/DEV_ENVIRONMENT.md "Capability index".
  *   bun run dup:map:run --plan [--scope all|prefiltered] [--max-cards N] [--ref S013,T010]
  *     [--force]
+ *   bun run dup:map:run --plan-flows [--max-cards N] [--force]
  *   bun run dup:map:run --plan-close
  *   bun run dup:map:run --add tune
  *   bun run dup:map:run --next [--unit <id>] | --list | --status
@@ -30,8 +31,9 @@ import {
   totalBytes,
   writeIndex,
 } from './capindex';
-import { type CardUnit, renderCards, resolveKeys } from './cards';
+import { type CardUnit, type FlowCardUnit, renderCards, resolveKeys } from './cards';
 import {
+  byCodepoint,
   CLOSE_QUEUE,
   DOMAIN_NOUNS,
   dataPath,
@@ -46,6 +48,7 @@ import {
   writeJson,
 } from './config';
 import { classify } from './files';
+import { flowHash } from './flows';
 import type { Manifest } from './manifest';
 import { promptTemplate, render, WORKTREES, writeText } from './p808common';
 import {
@@ -61,12 +64,13 @@ import { bodyHash, changedRanges, runCg } from './stale';
 import { findAgentFile, sumUsage, toolCalls, touchedText } from './usage';
 import { splitWords } from './words';
 
-export type Kind = 'ref' | 'map' | 'tune' | 'close';
+export type Kind = 'ref' | 'map' | 'flow' | 'tune' | 'close';
 
 export interface PlanUnit {
   unit: string;
   kind: Kind;
-  /** Index row keys (`file#symbol~n`), or skeleton ids for `ref`. */
+  /** Index row keys (`file#symbol~n`), or skeleton ids for `ref`. Flow cards are their entry key;
+   * inside a `close` unit they carry the `flow:` prefix. */
   cards: string[];
   files: string[];
   chapter?: string;
@@ -94,7 +98,14 @@ interface Budget {
 
 interface CardMeta extends CardUnit {
   n: number;
+  /** Flow card: `key` is the entry, `hash` the flow hash, `memberKeys` its members. */
+  memberKeys?: string[];
 }
+
+const FLOW_PREFIX = 'flow:';
+const isFlowCard = (u: PlanUnit, key: string) => u.kind === 'flow' || key.startsWith(FLOW_PREFIX);
+const bareKey = (k: string) => (k.startsWith(FLOW_PREFIX) ? k.slice(FLOW_PREFIX.length) : k);
+const fileOfCard = (k: string) => bareKey(k).slice(0, bareKey(k).indexOf('#'));
 
 export interface Compact {
   i: number;
@@ -105,6 +116,9 @@ export interface Compact {
 }
 
 const CARDS_PER_UNIT = 380;
+const FLOW_CARDS_PER_UNIT = 190;
+/** A flow card costs 1.5 symbol cards against `close.batch`. */
+const FLOW_WEIGHT = 1.5;
 /** `DEDUP_SPEND` redirects plan, spend log and budget (scratch runs). */
 const SPEND_DIR = process.env.DEDUP_SPEND ?? dataPath(ROOT, 'spend');
 const PLAN = join(SPEND_DIR, 'units.json');
@@ -146,11 +160,11 @@ export function pendingUnits(plan: readonly PlanUnit[], spend: readonly SpendLin
   return plan.filter((u) => !done.has(u.unit));
 }
 
-const dirOfKey = (k: string) => k.slice(0, k.indexOf('#')).split('/').slice(0, -1).join('/');
+const dirOfKey = (k: string) => fileOfCard(k).split('/').slice(0, -1).join('/');
 
-/** Units of about 380 cards in path order; a directory moves whole to the next unit once the
- * current one holds half its size and the directory would not fit. */
-export function groupByDir(keys: readonly string[]): string[][] {
+/** Units of about `size` (380) cards in path order; a directory moves whole to the next unit once
+ * the current one holds half its size and the directory would not fit. */
+export function groupByDir(keys: readonly string[], size = CARDS_PER_UNIT): string[][] {
   const groups: string[][] = [];
   for (const k of keys) {
     const last = groups[groups.length - 1];
@@ -160,12 +174,12 @@ export function groupByDir(keys: readonly string[]): string[][] {
   const out: string[][] = [];
   let cur: string[] = [];
   for (const g of groups) {
-    if (cur.length >= CARDS_PER_UNIT / 2 && cur.length + g.length > CARDS_PER_UNIT) {
+    if (cur.length >= size / 2 && cur.length + g.length > size) {
       out.push(cur);
       cur = [];
     }
     for (const k of g) {
-      if (cur.length >= CARDS_PER_UNIT) {
+      if (cur.length >= size) {
         out.push(cur);
         cur = [];
       }
@@ -197,7 +211,7 @@ export interface UnitFacts {
   fanIn: number;
 }
 
-const GO_TEST_FUNC = /^(Test|Benchmark|Fuzz|Example)/;
+export const GO_TEST_FUNC = /^(Test|Benchmark|Fuzz|Example)/;
 
 /** Why the prefilter drops a unit; null when it stays. Go test funcs stay stubs (names are
  * descriptive sentences, FTS reaches them). */
@@ -269,39 +283,91 @@ function prefilter(
   return { keys: kept, eligible: ranked.length, dropped };
 }
 
-const mapNumber = (unit: string): number => (unit.startsWith('M') ? Number(unit.slice(1)) || 0 : 0);
+type CardKind = 'map' | 'flow';
+const PREFIX: Record<CardKind, string> = { map: 'M', flow: 'F' };
+const unitNumber = (unit: string, prefix: string): number =>
+  unit.startsWith(prefix) ? Number(unit.slice(1)) || 0 : 0;
 
-/** Map units with a kept spend line stay; fresh units number from the highest `M<n>` among those,
- * the spend log (discarded runs too) and rendered old units, so neither a spend line nor a stale
- * `$DEDUP_RUNS` dir ever meets a different unit. */
+/** Units of `kind` with a kept spend line stay; fresh units number from the highest `M<n>` (`F<n>`
+ * for flows) among those, the spend log (discarded runs too) and rendered old units, so neither a
+ * spend line nor a stale `$DEDUP_RUNS` dir ever meets a different unit. */
 export function mergePlan(
   old: readonly PlanUnit[],
   spend: readonly SpendLine[],
   fresh: readonly PlanUnit[],
   rendered: (unit: string) => boolean = () => false,
+  kind: CardKind = 'map',
 ): PlanUnit[] {
+  const prefix = PREFIX[kind];
   const kept = new Set(spend.filter((s) => !s.discarded).map((s) => s.unit));
-  const stay = old.filter((u) => u.kind !== 'map' || kept.has(u.unit));
+  const stay = old.filter((u) => u.kind !== kind || kept.has(u.unit));
   const top = Math.max(
     0,
-    ...stay.map((u) => mapNumber(u.unit)),
-    ...old.filter((u) => rendered(u.unit)).map((u) => mapNumber(u.unit)),
-    ...spend.map((s) => mapNumber(s.unit)),
+    ...stay.map((u) => unitNumber(u.unit, prefix)),
+    ...old.filter((u) => rendered(u.unit)).map((u) => unitNumber(u.unit, prefix)),
+    ...spend.map((s) => unitNumber(s.unit, prefix)),
   );
   return [
     ...stay,
-    ...fresh.map((u, i) => ({ ...u, unit: `M${String(top + i + 1).padStart(3, '0')}` })),
+    ...fresh.map((u, i) => ({ ...u, unit: `${prefix}${String(top + i + 1).padStart(3, '0')}` })),
   ];
 }
 
-/** Map units rendered (`prompt.md` present) with no spend line yet: an agent may be running. */
+/** Units of `kind` rendered (`prompt.md` present), no spend line yet: an agent may be running. */
 export function unfinished(
   plan0: readonly PlanUnit[],
   spend: readonly SpendLine[],
   rendered: (unit: string) => boolean,
+  kind: CardKind = 'map',
 ): PlanUnit[] {
   const seen = new Set(spend.map((s) => s.unit));
-  return plan0.filter((u) => u.kind === 'map' && !seen.has(u.unit) && rendered(u.unit));
+  return plan0.filter((u) => u.kind === kind && !seen.has(u.unit) && rendered(u.unit));
+}
+
+/** Entry keys of the flows an agent should label: composed flows with a stub entry, prod before
+ * test helpers, mostly-stub members before labelled ones. Go test funcs stay composed. */
+export function rankFlows(index: Pick<Index, 'rows' | 'flows'>): string[] {
+  const keys = rowKeys(index.rows);
+  const row = new Map(keys.map((k, i) => [k, index.rows[i]]));
+  const tiers: string[][] = [[], [], [], []];
+  for (const f of index.flows) {
+    const e = row.get(f.entry);
+    if (f.src !== 'c' || !e || e.label !== '-') continue;
+    if (e.file.endsWith('_test.go') && GO_TEST_FUNC.test(e.symbol)) continue;
+    const test = classify(e.file, null, new Set()).class === 'test';
+    const stubs = f.members.filter((m) => row.get(m)?.label === '-').length;
+    tiers[(test ? 1 : 0) + (stubs * 2 > f.members.length ? 0 : 2)].push(f.entry);
+  }
+  return tiers.flatMap((t) => t.sort(byCodepoint));
+}
+
+function planFlows(o: { max?: number; force: boolean; dir: string }): number {
+  const spend = readSpend();
+  if (spend.some((s) => s.kind === 'flow') && !o.force) {
+    console.error('plan-flows: flow spend lines exist; pass --force to re-plan');
+    return 2;
+  }
+  const rendered = (u: string) => existsSync(join(unitDir(u), 'prompt.md'));
+  const stuck = unfinished(readPlan(), spend, rendered, 'flow');
+  if (stuck.length > 0 && !o.force) {
+    console.error(
+      `plan-flows: unit unfinished (${stuck.map((u) => u.unit).join(', ')}); finish it`,
+    );
+    return 2;
+  }
+  const ranked = rankFlows(readIndex(o.dir).index);
+  const chosen = ranked.slice(0, o.max);
+  const units: PlanUnit[] = groupByDir(chosen, FLOW_CARDS_PER_UNIT).map((cards) => ({
+    unit: 'F001',
+    kind: 'flow',
+    cards,
+    files: [...new Set(cards.map(fileOfCard))],
+  }));
+  writeJson(PLAN, mergePlan(readPlan(), spend, units, rendered, 'flow'));
+  console.log(
+    `plan-flows: ${units.length} units, ${chosen.length} cards of ${ranked.length} eligible flows`,
+  );
+  return 0;
 }
 
 function plan(o: {
@@ -372,8 +438,14 @@ interface Baseline {
   src: string;
 }
 
-/** Index rows at a commit, read from a throwaway `git archive` extract. */
-function baseRows(base: string): Map<string, Baseline> {
+interface Base {
+  rows: Map<string, Baseline>;
+  /** Entry key to member keys (space-joined) of the flows at the commit. */
+  flows: Map<string, string>;
+}
+
+/** Index rows and flows at a commit, read from a throwaway `git archive` extract. */
+function baseRows(base: string): Base {
   const tmp = join(RUNS, 'close-base');
   rmSync(tmp, { recursive: true, force: true });
   mkdirSync(tmp, { recursive: true });
@@ -381,12 +453,13 @@ function baseRows(base: string): Map<string, Baseline> {
   const r = Bun.spawnSync(['sh', '-c', `git archive ${base} ${rel} | tar -x -C ${tmp}`], {
     cwd: ROOT,
   });
-  const out = new Map<string, Baseline>();
+  const out: Base = { rows: new Map(), flows: new Map() };
   if (r.exitCode !== 0 || !existsSync(join(tmp, rel))) return out;
   const { index } = readIndex(join(tmp, rel));
   rowKeys(index.rows).forEach((k, i) => {
-    out.set(k, { hash: index.rows[i].hash, src: index.rows[i].src });
+    out.rows.set(k, { hash: index.rows[i].hash, src: index.rows[i].src });
   });
+  for (const f of index.flows) out.flows.set(f.entry, f.members.join(' '));
   return out;
 }
 
@@ -405,6 +478,37 @@ function changedIn(
   return n;
 }
 
+/** Flow cards of a close, member count desc: composed flows new since the base whose entry stays a
+ * stub, and lowered flows whose member set changed. Without flows at the base nothing is new. */
+function closeFlows(
+  index: Pick<Index, 'rows' | 'flows'>,
+  keys: readonly string[],
+  base: Base,
+  queued: ReadonlySet<string>,
+): string[] {
+  if (base.flows.size === 0) {
+    console.log('plan-close: no flows at the merge base; no flow cards');
+    return [];
+  }
+  const row = new Map(keys.map((k, i) => [k, index.rows[i]]));
+  return index.flows
+    .filter((f) => {
+      const was = base.flows.get(f.entry);
+      const entry = row.get(f.entry);
+      if (!entry) return false;
+      if (f.src === 'c')
+        return (
+          was === undefined &&
+          entry.label === '-' &&
+          !queued.has(f.entry) &&
+          !(entry.file.endsWith('_test.go') && GO_TEST_FUNC.test(entry.symbol))
+        );
+      return (f.src === 'g' || f.src === 'f') && was !== undefined && was !== f.members.join(' ');
+    })
+    .sort((a, b) => b.members.length - a.members.length || byCodepoint(a.entry, b.entry))
+    .map((f) => f.entry);
+}
+
 function planClose(dir: string): number {
   const refresh = Bun.spawnSync(['bun', join(TOOL_DIR, 'maprefresh.ts'), '--dir', dir], {
     stdout: 'inherit',
@@ -417,7 +521,7 @@ function planClose(dir: string): number {
   const { index } = readIndex(dir);
   const keys = rowKeys(index.rows);
   const differs = index.rows.flatMap((r, i) => {
-    const was = old.get(keys[i]);
+    const was = old.rows.get(keys[i]);
     return !was || was.hash !== r.hash || was.src !== r.src ? [i] : [];
   });
   const { db, lines } = sourceOf(ROOT);
@@ -447,7 +551,15 @@ function planClose(dir: string): number {
   const batch = readBudget().close.batch;
   const chapter = chapterName();
   const id = `C-${chapter.replace(/[^\w.]+/g, '-')}`;
-  const cards = queue.slice(0, batch);
+  const symbols = queue.slice(0, batch);
+  const flowQueue = closeFlows(index, keys, old, new Set(symbols));
+  const cards = [...symbols];
+  let used = symbols.length;
+  for (const f of flowQueue) {
+    if (used + FLOW_WEIGHT > batch) break;
+    cards.push(`${FLOW_PREFIX}${f}`);
+    used += FLOW_WEIGHT;
+  }
   const rest = readPlan().filter((u) => u.unit !== id);
   if (readSpend().some((s) => s.unit === id && !s.discarded)) {
     console.log(`plan-close: ${id} already ingested`);
@@ -459,11 +571,11 @@ function planClose(dir: string): number {
       kind: 'close',
       chapter,
       cards,
-      files: [...new Set(cards.map((k) => k.slice(0, k.indexOf('#'))))],
+      files: [...new Set(cards.map(fileOfCard))],
     });
   writeJson(PLAN, rest);
   console.log(
-    `plan-close: ${fresh.length} new, ${lowered.length} changed; unit ${id} holds ${cards.length} cards, ${queue.length - cards.length} left for later closes`,
+    `plan-close: ${fresh.length} new, ${lowered.length} changed, ${flowQueue.length} flows; unit ${id} holds ${symbols.length} symbol and ${cards.length - symbols.length} flow cards, ${queue.length - symbols.length} symbols and ${flowQueue.length - (cards.length - symbols.length)} flows left for later closes`,
   );
   return 0;
 }
@@ -505,7 +617,50 @@ function renderTune(u: PlanUnit, dir: string): Rendered {
   return { unit: u.unit, kind: u.kind, model: 'opus', prompt, out };
 }
 
-function renderCardUnit(u: PlanUnit): Rendered {
+/** Card units of a plan unit as they are on disk now: symbol cards and flow cards (entry unit with
+ * the flow hash, members with their index labels). A flow gone from the index drops its card. */
+function resolveUnitCards(
+  u: PlanUnit,
+  dir: string,
+  db: Database,
+  lines: (file: string) => string[],
+): { units: (CardUnit | FlowCardUnit)[]; members: Map<string, string[]> } {
+  const { index } = readIndex(dir);
+  const keys = rowKeys(index.rows);
+  const row = new Map(keys.map((k, i) => [k, index.rows[i]]));
+  const flows = new Map(index.flows.map((f) => [f.entry, f]));
+  const want = u.cards.map((c) => bareKey(c));
+  const need = new Set(want);
+  for (const [i, c] of u.cards.entries())
+    if (isFlowCard(u, c)) for (const m of flows.get(want[i])?.members ?? []) need.add(m);
+  const all = [...need];
+  const at = new Map(resolveKeys(all, db, lines).map((x, i) => [all[i], x]));
+  const members = new Map<string, string[]>();
+  const units = u.cards.flatMap((c, i) => {
+    const base = at.get(want[i]);
+    if (!base) return [];
+    if (!isFlowCard(u, c)) return [base];
+    const f = flows.get(want[i]);
+    if (!f) return [];
+    members.set(base.key, f.members);
+    return [
+      {
+        ...base,
+        hash: f.hash,
+        members: f.members.flatMap((m) => {
+          const x = at.get(m);
+          const r = row.get(m);
+          return x && r
+            ? [{ name: x.name, file: x.file, line: x.line, label: r.label, desc: r.desc }]
+            : [];
+        }),
+      },
+    ];
+  });
+  return { units, members };
+}
+
+function renderCardUnit(u: PlanUnit, dir: string): Rendered {
   const d = unitDir(u.unit);
   const ref = u.kind === 'ref';
   const tree = ref ? BASE_TREE : ROOT;
@@ -536,8 +691,15 @@ function renderCardUnit(u: PlanUnit): Rendered {
     db.close();
   } else {
     const { db, lines } = sourceOf(tree);
-    const resolved = resolveKeys(u.cards, db, lines).filter((c): c is CardUnit => c !== null);
-    cards = resolved.map((c, i) => ({ ...c, n: i + 1 }));
+    const { units: resolved, members } = resolveUnitCards(u, dir, db, lines);
+    cards = resolved.map((c, i) => {
+      const { members: _m, ...meta } = c as FlowCardUnit;
+      return {
+        ...meta,
+        n: i + 1,
+        ...(members.has(c.key) ? { memberKeys: members.get(c.key) } : {}),
+      };
+    });
     text = renderCards(resolved, { lines, db });
     db.close();
   }
@@ -546,9 +708,16 @@ function renderCardUnit(u: PlanUnit): Rendered {
   writeText(cardsPath, text);
   writeJson(join(d, 'cards.json'), cards);
   const prompt = join(d, 'prompt.md');
+  const flowCards = cards.some((c) => c.memberKeys !== undefined);
+  const closeNote = [
+    u.kind === 'close' ? '\n- Never propose new terms: `p` is always null.' : '',
+    u.kind !== 'flow' && flowCards
+      ? '\n- A card headed `#<n> flow` is a flow: label what the whole flow does end to end, from its `steps:` lines.'
+      : '',
+  ].join('');
   writeText(
     prompt,
-    render(promptTemplate('map-lean.md'), {
+    render(promptTemplate(u.kind === 'flow' ? 'map-flow.md' : 'map-lean.md'), {
       unit: u.unit,
       projectPath: tree,
       rulesProd: join(TOOL_DIR, 'prompts', 'map-prod.md'),
@@ -556,18 +725,18 @@ function renderCardUnit(u: PlanUnit): Rendered {
       vocabularyPath: join(TOOL_DIR, 'vocabulary.json'),
       cardsPath,
       outPath: out,
-      closeNote: u.kind === 'close' ? '\n- Never propose new terms: `p` is always null.' : '',
+      closeNote,
     }),
   );
   return { unit: u.unit, kind: u.kind, model: 'opus', prompt, out };
 }
 
 /** Fresh tokens a unit of `cards` cards is expected to cost: kept fresh per card of its kind, 600
- * per card before any kept line of that kind. */
+ * per card (900 for flows) before any kept line of that kind. */
 export function projectedCost(spend: readonly SpendLine[], kind: Kind, cards: number): number {
   const kept = spend.filter((s) => !s.discarded && s.kind === kind && s.cards > 0);
   const n = kept.reduce((a, s) => a + s.cards, 0);
-  const perCard = n > 0 ? kept.reduce((a, s) => a + s.fresh, 0) / n : 600;
+  const perCard = n > 0 ? kept.reduce((a, s) => a + s.fresh, 0) / n : kind === 'flow' ? 900 : 600;
   return Math.round(perCard * cards);
 }
 
@@ -626,7 +795,7 @@ function next(dir: string, only?: string): number {
       }
     : tune
       ? renderTune(unit, dir)
-      : renderCardUnit(unit);
+      : renderCardUnit(unit, dir);
   console.log(JSON.stringify(r));
   return 0;
 }
@@ -635,7 +804,7 @@ function next(dir: string, only?: string): number {
 function list(): number {
   const pending = pendingUnits(readPlan(), readSpend());
   for (const u of pending) {
-    const files = u.cards.map((k) => k.slice(0, k.indexOf('#')));
+    const files = u.cards.map(fileOfCard);
     const dirs = new Map<string, number>();
     for (const k of u.cards) dirs.set(dirOfKey(k), (dirs.get(dirOfKey(k)) ?? 0) + 1);
     const top = [...dirs].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? '-';
@@ -703,7 +872,8 @@ export function checkCompact(
       if (typeof e.b !== 'string' || e.b === '' || e.b.length > 120 || e.b !== oneLine(e.b))
         problems.push(`${where}: description must be one line of 1-120 chars`);
       if (e.p !== null && e.p !== undefined) {
-        if (kind === 'close') problems.push(`${where}: proposals are refused in close units`);
+        if (kind === 'close' || kind === 'flow')
+          problems.push(`${where}: proposals are refused in close and flow units`);
         else if (typeof e.p !== 'string' || !parseLabel(e.p, true))
           problems.push(`${where}: bad proposal ${e.p}`);
       }
@@ -740,6 +910,7 @@ function check(unit: string): number {
  * plans for reference units. The last lookahead lets CLAUDE.md prose about the index pass. */
 const LEAKS = ['testdata/(inventory|calibration)'];
 const REF_LEAKS = ['testdata/index(?!/?`)', 'plans/P80[789]'];
+const FLOW_LEAKS = ['testdata/index/flows', 'plans/P811'];
 
 /** Audit of an agent transcript: discovery done, nothing written outside `out`, no VCS write, no
  * read of an answer key. */
@@ -753,7 +924,11 @@ export function auditTranscript(text: string, out: string, project: string, kind
   if (toolCalls(text, /git\s+(commit|push)/, /^Bash$/).length > 0)
     problems.push('git commit or push');
   const body = touchedText(text);
-  for (const p of [...LEAKS, ...(kind === 'ref' ? REF_LEAKS : [])])
+  for (const p of [
+    ...LEAKS,
+    ...(kind === 'ref' ? REF_LEAKS : []),
+    ...(kind === 'flow' ? FLOW_LEAKS : []),
+  ])
     if (new RegExp(p).test(body)) problems.push(`leak: touched ${p}`);
   return problems;
 }
@@ -796,29 +971,35 @@ function ingestRows(unit: string, entries: Compact[], dir: string): number {
   const parsed = readIndex(dir);
   const keys = rowKeys(parsed.index.rows);
   const at = new Map(keys.map((k, i) => [k, i]));
+  const flowAt = new Map(parsed.index.flows.map((f) => [f.entry, f]));
   runCg(ROOT, ['sync']);
   const { db, lines } = sourceOf(ROOT);
-  const now = resolveKeys(
-    cards.map((c) => c.key),
-    db,
-    lines,
-  );
+  const all = [...new Set(cards.flatMap((c) => [c.key, ...(c.memberKeys ?? [])]))];
+  const now = new Map(resolveKeys(all, db, lines).map((x, i) => [all[i], x]));
   db.close();
   let written = 0;
   const proposals: string[] = [];
   for (const e of entries) {
     const c = cards[e.i - 1];
+    const cur = now.get(c.key);
+    const label = { label: e.l, desc: e.b, src: e.g === 1 ? 'G' : 'F', hash: c.hash } as const;
+    if (c.memberKeys) {
+      // Rows changed since render, or a refreshed index flow: leave it unlabelled.
+      const f = flowAt.get(c.key);
+      const same =
+        cur &&
+        f?.hash === c.hash &&
+        flowHash([c.key, ...c.memberKeys], (k) => now.get(k)?.hash ?? '') === c.hash &&
+        c.memberKeys.every((k) => now.has(k));
+      if (!f || !same) continue;
+      Object.assign(f, { ...label, line: cur.line });
+      written += 1;
+      continue;
+    }
     const i = at.get(c.key);
-    const cur = now[e.i - 1];
     // A unit that changed since the card was rendered stays unlabelled.
     if (i === undefined || !cur || cur.hash !== c.hash) continue;
-    Object.assign(parsed.index.rows[i], {
-      label: e.l,
-      src: e.g === 1 ? 'G' : 'F',
-      hash: c.hash,
-      desc: e.b,
-      line: cur.line,
-    });
+    Object.assign(parsed.index.rows[i], { ...label, line: cur.line });
     written += 1;
     if (e.p) proposals.push(JSON.stringify({ key: c.key, label: e.l, proposed: e.p }));
   }
@@ -987,6 +1168,12 @@ function status(): number {
     `status: fresh ${sums.total}/${budget.total}; ${[...sums.kinds].map(([k, n]) => `${k} ${n}${budget.kinds[k] ? `/${budget.kinds[k]}` : ''}`).join(', ')}`,
   );
   console.log(`status: close this chapter ${sums.closeHere}/${budget.close.cap}`);
+  const flowKept = spend.filter((s) => !s.discarded && s.kind === 'flow' && s.cards > 0);
+  const flowCards = flowKept.reduce((n, s) => n + s.cards, 0);
+  if (flowCards > 0)
+    console.log(
+      `status: flow fresh per card ${Math.round(flowKept.reduce((n, s) => n + s.fresh, 0) / flowCards)} over ${flowCards} cards`,
+    );
   console.log(`status: fresh per card ${perCard}, projected remaining ${perCard * pendCards}`);
   return 0;
 }
@@ -996,6 +1183,7 @@ function main(): number {
     options: {
       plan: { type: 'boolean', default: false },
       'plan-close': { type: 'boolean', default: false },
+      'plan-flows': { type: 'boolean', default: false },
       scope: { type: 'string', default: 'all' },
       'max-cards': { type: 'string' },
       ref: { type: 'string' },
@@ -1023,6 +1211,12 @@ function main(): number {
         force: o.force ?? false,
         dir,
       });
+    if (o['plan-flows'])
+      return planFlows({
+        max: o['max-cards'] ? Number(o['max-cards']) : undefined,
+        force: o.force ?? false,
+        dir,
+      });
     if (o['plan-close']) return planClose(dir);
     if (o.add) return addExtra(o.add);
     if (o.next) return next(dir, o.unit);
@@ -1045,7 +1239,7 @@ function main(): number {
     return 2;
   }
   console.error(
-    'usage: dup:map:run --plan | --plan-close | --add | --next [--unit] | --list | --check <unit> | --ingest <unit> | --sample <n> | --status',
+    'usage: dup:map:run --plan | --plan-flows | --plan-close | --add | --next [--unit] | --list | --check <unit> | --ingest <unit> | --sample <n> | --status',
   );
   return 2;
 }

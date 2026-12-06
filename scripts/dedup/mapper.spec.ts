@@ -7,9 +7,9 @@ const unit = (u: string, kind: PlanUnit['kind'] = 'map'): PlanUnit => ({
   cards: [`${u}.go#f`],
   files: [`${u}.go`],
 });
-const spend = (u: string, discarded = false): SpendLine => ({
+const spend = (u: string, discarded = false, kind: SpendLine['kind'] = 'map'): SpendLine => ({
   unit: u,
-  kind: 'map',
+  kind,
   chapter: 'c',
   model: 'opus',
   agent: 'a',
@@ -34,6 +34,19 @@ describe('mergePlan', () => {
     const old = [unit('M003'), unit('M004')];
     const got = mergePlan(old, [spend('M003'), spend('M004', true)], [unit('M001'), unit('M002')]);
     expect(got.map((u) => u.unit)).toEqual(['M003', 'M005', 'M006']);
+  });
+
+  test('--plan-flows numbers after a done F001 and a discarded F002, map units untouched', () => {
+    const old = [unit('M001'), unit('F001', 'flow'), unit('F002', 'flow')];
+    const sp = [spend('M001'), spend('F001', false, 'flow'), spend('F002', true, 'flow')];
+    const got = mergePlan(
+      old,
+      sp,
+      [unit('F001', 'flow'), unit('F002', 'flow')],
+      () => false,
+      'flow',
+    );
+    expect(got.map((u) => u.unit)).toEqual(['M001', 'F001', 'F003', 'F004']);
   });
 });
 
