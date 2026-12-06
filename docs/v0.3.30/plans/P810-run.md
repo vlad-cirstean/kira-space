@@ -17,3 +17,12 @@ Note (Implementer A): prefilter keep share on S056 0.829, T010 0.833 (gate 0.85,
 - R-S058 agent aa55f9ad1e4d15db2 DISCARDED (line 117 label cache.number.row-count-if-current not in vocabulary), 108,366 fresh counted; rerun once naming the problem
 - R-S058 rerun agent a9fd38e74085d8ec5, 118,098 fresh / 166 cards = 711 per card, ingest clean, codegraph 13
 - M041 agent a2cd373f5fbc54cd5, 184,057 fresh / 354 cards = 520 per card, ingest clean, codegraph 13
+
+## G1 (after 8 staged units): FAIL, map stopped per plan §12 Q4
+Spend 1,567,661 fresh of 9.0M (ref 880,555 over its 800k kind cap because of 2 discards; map 687,106). 2,202 cards labelled, 17,614 pending. Fresh per card (kept units): 520-711, map 520-560, projected remaining at 590/card 10.4M.
+- First-try ingest: 6 of 8 (need 7). Discards: R-T010 (scratch files), R-S058 (label outside vocabulary). Both clean on rerun.
+- Lean vs Opus round 2 (K/R/L, need 0.70/0.85/0.75): go 0.774/0.659/0.85 FAIL (R); frontend 0.217/0.111/1 FAIL (K,R; only 8 generic units); test 0.912/0.865/0.911 PASS. Opus round 1 vs round 2 ceiling: go 0.63/0.495/0.6; frontend 0.356/0.222/1; test 0.951/0.923/0.958. Lean beats the Opus ceiling on go, trails on frontend (n=8).
+- Prefilter keeps Opus-generic units: go 64/82 0.78 FAIL, frontend 8/8 PASS, test 40/48 0.833 FAIL (need 0.85).
+- Spot check, 5 rows from each of M012, M001, M025, M041: 20 of 20 plausible (g flags on mergeOnRemote and sessionClient arguable).
+- Scope N (G1 formula): floor(0.95 x (9.0M - 0.2M - 1.568M) / 590) approx 11.6k cards, above 5,000.
+Decision: stop; owner decides. Thresholds R 0.85 and K 0.70 exceed what Opus reaches against itself on go and frontend.
