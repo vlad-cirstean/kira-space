@@ -1,13 +1,13 @@
 # dir apps/kira-space/internal/adapters/mongo
--	Children	adapter.go:179	c	32922425eedd	-	requireClient catalog.go#listDatabases catalog.go#listCollections catalog.go#sortTreeNodesByName
--	Connect	adapter.go:102	c	5ac454858e23	-	client.go#Connect setConnected client.go#buildURIFromFields client.go#tlsConfigForSslmode client.go#databaseFromURI
--	Count	adapter.go:310	c	e1a4a40505d4	-	resolveCollectionTarget read.go#countRows
--	Definition	adapter.go:266	c	15bbdd892b4e	-	definition.go#buildDefinition catalog.go#collectionOptions definition.go#stringifyRelaxed definition.go#buildDocumentSchema
--	Disconnect	adapter.go:138	c	fca41726f025	-	Cancel clearConnected killOp
--	Execute	adapter.go:339	c	d5ab4db04721	-	console.go#execute console.go#isWriteStatement console.go#runStatement console.go#isAggregateWrite
--	Mutate	adapter.go:327	c	02be5fa1e0eb	-	mutate.go#mutateDB mutate.go#preview mutate.go#applyUpdate mutate.go#applyDelete mutate.go#applyInsert mutate.go#renderOpText mutate.go#parseIdKey mutate.go#bsonValueEqual
-format.query.mongo-mutation-preview	Preview	adapter.go:322	F	5611fdfbdbf9	Renders each mutation op as replaceOne, deleteOne or insertOne shell text without network access	mutate.go#preview mutate.go#renderOpText
--	Read	adapter.go:291	c	06af428c80cd	-	resolveCollectionTarget read.go#readPage read.go#resolveReadSortPlan read.go#buildKeysetFilter read.go#buildFindOptions read.go#buildReadPage read.go#buildKeysetTokens
+-	Children	adapter.go:181	c	3c4a743a9157	-	requireClient catalog.go#listDatabases catalog.go#listCollections catalog.go#sortTreeNodesByName
+-	Connect	adapter.go:104	c	5ac454858e23	-	client.go#Connect setConnected client.go#buildURIFromFields client.go#tlsConfigForSslmode client.go#databaseFromURI
+-	Count	adapter.go:309	c	e1a4a40505d4	-	resolveCollectionTarget read.go#countRows
+-	Definition	adapter.go:265	c	15bbdd892b4e	-	definition.go#buildDefinition catalog.go#collectionOptions definition.go#stringifyRelaxed definition.go#buildDocumentSchema
+-	Disconnect	adapter.go:140	c	fca41726f025	-	Cancel clearConnected killOp
+-	Execute	adapter.go:338	c	d5ab4db04721	-	console.go#execute console.go#isWriteStatement console.go#runStatement console.go#isAggregateWrite
+-	Mutate	adapter.go:326	c	02be5fa1e0eb	-	mutate.go#mutateDB mutate.go#preview mutate.go#applyUpdate mutate.go#applyDelete mutate.go#applyInsert mutate.go#renderOpText mutate.go#parseIdKey mutate.go#bsonValueEqual
+format.query.mongo-mutation-preview	Preview	adapter.go:321	F	5611fdfbdbf9	Renders each mutation op as replaceOne, deleteOne or insertOne shell text without network access	mutate.go#preview mutate.go#renderOpText
+-	Read	adapter.go:290	c	06af428c80cd	-	resolveCollectionTarget read.go#readPage read.go#resolveReadSortPlan read.go#buildKeysetFilter read.go#buildFindOptions read.go#buildReadPage read.go#buildKeysetTokens
 -	Connect	client.go:29	c	89f20528f9e7	-	buildURIFromFields tlsConfigForSslmode databaseFromURI
 -	ClassifyStatement	console.go:79	c	69dc35dd95c2	-	isWriteStatement isAggregateWrite
 -	RedactStatement	console.go:589	c	f85bec2f1805	-	literal.go#NewLiteralParser parseTarget literal.go#tokenize literal.go#ExpectIdent parseCollectionString literal.go#skipInsignificant literal.go#scanStringToken literal.go#isDigit

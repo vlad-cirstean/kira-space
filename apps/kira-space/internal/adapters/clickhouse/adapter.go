@@ -184,11 +184,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 
 	objectSegment := segments[1]
 	if len(segments) == 2 {
-		// Adapter rule 5: Children returns [] for a leaf, never an error.
-		if relationKinds[objectSegment.Kind] {
-			return adapters.TreeChildren{Nodes: []model.TreeNode{}}, nil
-		}
-		return adapters.TreeChildren{}, adapters.New(adapters.CodeNotFound, "unexpected object kind: "+objectSegment.Kind, nil)
+		return adapters.LeafChildren(objectSegment.Kind, relationKinds)
 	}
 
 	return adapters.TreeChildren{}, adapters.Contract("unrecognized path depth", nil)

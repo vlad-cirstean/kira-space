@@ -1,5 +1,5 @@
 # dir apps/kira-space/internal/adapters/clickhouse
-#f adapter.go d96af33acb6d
+#f adapter.go b77156e3b1e9
 #f authmatrix_test.go 958c2b3e60ab
 #f caps.go 3d304193caed
 #f catalog.go 61983dea75ac
@@ -34,20 +34,20 @@ validate.connection.clickhouse-ping	Ping	adapter.go:112	F	62247da328a1	Runs SELE
 register.query.running-query-id	trackerFor	adapter.go:135	F	a1653b4a38a4	Adapts the tracker so a running query registers its query id and returns a release.
 -	newOpSeq	adapter.go:148	s	66dbf37a6678	newOpSeq(opID string) *opSeq
 generate.id.query-id-seq	next	adapter.go:149	F	392b7a8df439	Returns the next per-op query id and advances the sequence counter.
-list.tree.clickhouse-children	Children	adapter.go:156	F	646c7f8ff242	Lists databases at root or a database's tables and views, refusing deeper paths.
--	requireRelationPath	adapter.go:198	d	dfcac0dddb18	requireRelationPath(path model.NodePath, opName string) (databaseSegment, objectSegment model.PathSegment, err error); r
-read.schema.clickhouse-describe	Describe	adapter.go:207	F	559108e8b53c	Returns columns, keys and indexes for one table or view from the system catalog.
-list.column.clickhouse-schema	SchemaColumns	adapter.go:245	F	acd7202a4b25	Lists every relation's columns in a database using two catalog queries.
-read.schema.clickhouse-definition	Definition	adapter.go:261	F	e1937dd53517	Returns DDL and table properties for one relation path.
-read.page.clickhouse-rows	Read	adapter.go:275	F	31cabf12e85a	Reads one offset page of a relation's rows under the statement timeout.
-measure.row.clickhouse-count	Count	adapter.go:303	F	a7264fbe1295	Counts a relation's rows under filter and conditions, skipping the full read-target lookup.
--	Preview	adapter.go:330	d	a2e22a81e0c5	Preview(plan model.MutationPlan) ([]string, error); Preview renders the mutation without executing.
-write.row.clickhouse-mutate	Mutate	adapter.go:335	F	3cacb867dfb8	Applies a mutation plan over the connected handle with a fresh query id and tracking.
-read.result-set.clickhouse-console	Execute	adapter.go:345	F	dacf8cc5dbf0	Runs a console statement batch with params, row cap and statement timeout, returning pages.
--	DownloadObject	adapter.go:355	d	2bddf7bf2808	DownloadObject(context.Context, model.ObjectDownloadRequest, *adapters.OpCtx) (model.ObjectTransferResult, error); Downl
--	KeyTypes	adapter.go:360	d	b2697be2325c	KeyTypes(context.Context, []model.NodePath, *adapters.OpCtx) ([]string, error); KeyTypes is unreachable: caps.KeyTypes i
-close.query.kill-query	Cancel	adapter.go:365	F	8024e75c7cd8	Pops the op's running query id and issues KILL QUERY SYNC on a separate request.
-guard.connection.require-handle	requireHandle	adapter.go:385	F	f9464db57d6c	Returns the connected handle or a not-connected error.
+list.tree.clickhouse-children	Children	adapter.go:156	F	ba5154c48bcc	Lists databases at root or a database's tables and views, refusing deeper paths.
+-	requireRelationPath	adapter.go:194	d	dfcac0dddb18	requireRelationPath(path model.NodePath, opName string) (databaseSegment, objectSegment model.PathSegment, err error); r
+read.schema.clickhouse-describe	Describe	adapter.go:203	F	559108e8b53c	Returns columns, keys and indexes for one table or view from the system catalog.
+list.column.clickhouse-schema	SchemaColumns	adapter.go:241	F	acd7202a4b25	Lists every relation's columns in a database using two catalog queries.
+read.schema.clickhouse-definition	Definition	adapter.go:257	F	e1937dd53517	Returns DDL and table properties for one relation path.
+read.page.clickhouse-rows	Read	adapter.go:271	F	31cabf12e85a	Reads one offset page of a relation's rows under the statement timeout.
+measure.row.clickhouse-count	Count	adapter.go:299	F	a7264fbe1295	Counts a relation's rows under filter and conditions, skipping the full read-target lookup.
+-	Preview	adapter.go:326	d	a2e22a81e0c5	Preview(plan model.MutationPlan) ([]string, error); Preview renders the mutation without executing.
+write.row.clickhouse-mutate	Mutate	adapter.go:331	F	3cacb867dfb8	Applies a mutation plan over the connected handle with a fresh query id and tracking.
+read.result-set.clickhouse-console	Execute	adapter.go:341	F	dacf8cc5dbf0	Runs a console statement batch with params, row cap and statement timeout, returning pages.
+-	DownloadObject	adapter.go:351	d	2bddf7bf2808	DownloadObject(context.Context, model.ObjectDownloadRequest, *adapters.OpCtx) (model.ObjectTransferResult, error); Downl
+-	KeyTypes	adapter.go:356	d	b2697be2325c	KeyTypes(context.Context, []model.NodePath, *adapters.OpCtx) ([]string, error); KeyTypes is unreachable: caps.KeyTypes i
+close.query.kill-query	Cancel	adapter.go:361	F	8024e75c7cd8	Pops the op's running query id and issues KILL QUERY SYNC on a separate request.
+guard.connection.require-handle	requireHandle	adapter.go:381	F	f9464db57d6c	Returns the connected handle or a not-connected error.
 -	TestClickHouse_AuthMatrix	authmatrix_test.go:20	s	913d8daf2ce4	TestClickHouse_AuthMatrix(t *testing.T)
 list.schema.clickhouse-databases	listDatabases	catalog.go:21	F	ba8fc303850d	Lists database tree nodes, keeping system and dropping information_schema.
 -	relevantTables	catalog.go:56	s	9d71e8af5705	relevantTables(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, schema string) ([]s

@@ -13,7 +13,7 @@
 #f mutate.go f955a9d50572
 #f mysqlfamily_test.go 3d42a33eab44
 #f profile.go a5027755b2a5
-#f query.go e7f746b21992
+#f query.go 162bbaa67734
 #f read.go e6e9eb9ff14f
 #f tablerefs.go eb4631c7ece3
 #f tablerefs_parse_test.go 77d87cc594f6
@@ -134,9 +134,9 @@ build.fixture.explain-plan-case	familyExplainPlan	mysqlfamily_test.go:1232	F	cdd
 build.fixture.lane-refuses-write	familyLaneRefusesWrite	mysqlfamily_test.go:1242	F	781d7b52d470	Lane scenario where an insert-granted table still refuses writes via read-only transaction
 build.fixture.lane-statement-timeout	familyLaneStatementTimeout	mysqlfamily_test.go:1262	F	3ef92ed82e7d	Lane statement timeout scenario with the engine's session timeout baseline
 build.fixture.bound-params-case	familyBoundParams	mysqlfamily_test.go:1275	F	cbc50105797a	Bound parameter probes over the console prepared-statement path
--	runArrayQuery	query.go:32	d	599829e6cb72	runArrayQuery(ctx context.Context, conn Entry, query string, params []any, op *adapters.OpCtx, track TrackQuery, opts Qu
--	streamArrayQuery	query.go:88	d	be340fc16c41	streamArrayQuery(ctx context.Context, conn Entry, query string, params []any, op *adapters.OpCtx, track TrackQuery, opts
-write.sql-statement.affected-rows	runCommand	query.go:152	F	d6a5d9c4101c	Runs a row-less statement under abort race and returns affected rows
+-	runArrayQuery	query.go:32	d	53fb212da1f8	runArrayQuery(ctx context.Context, conn Entry, query string, params []any, op *adapters.OpCtx, track TrackQuery, opts Qu
+-	streamArrayQuery	query.go:45	d	e05334f564b0	streamArrayQuery(ctx context.Context, conn Entry, query string, params []any, op *adapters.OpCtx, track TrackQuery, opts
+write.sql-statement.affected-rows	runCommand	query.go:109	F	d6a5d9c4101c	Runs a row-less statement under abort race and returns affected rows
 encode.bytes.hex-binary-cell	cellText	read.go:25	G	9cff51381185	Renders binary column bytes as 0x hex, other types as server text
 classify.column.mysql-data-type	typeClassFor	read.go:41	G	5b01bc07997a	Maps a MySQL type name to a type class, tinyint(1) as boolean first
 -	questionPlaceholder	read.go:64	s	15ea5da2826e	questionPlaceholder(int) string

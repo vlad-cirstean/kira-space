@@ -23,6 +23,8 @@ func init() {
 // ctx.
 const disconnectTimeout = 10 * time.Second
 
+var leafObjectKinds = map[string]bool{"collection": true}
+
 // connState holds fields Connect/Disconnect write while ops read; guarded via adapters.Guarded.
 type connState struct {
 	client          *mongodriver.Client
@@ -209,10 +211,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 
 	objectSegment := segments[1]
 	if len(segments) == 2 {
-		if objectSegment.Kind != "collection" {
-			return adapters.TreeChildren{}, adapters.New(adapters.CodeNotFound, "unexpected object kind: "+objectSegment.Kind, nil)
-		}
-		return adapters.TreeChildren{Nodes: []model.TreeNode{}}, nil
+		return adapters.LeafChildren(objectSegment.Kind, leafObjectKinds)
 	}
 
 	return adapters.TreeChildren{}, adapters.Contract("unrecognized path depth", nil)

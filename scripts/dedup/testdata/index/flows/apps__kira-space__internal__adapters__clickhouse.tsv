@@ -1,15 +1,15 @@
 # dir apps/kira-space/internal/adapters/clickhouse
--	Children	adapter.go:156	c	f6badf87f8df	-	catalog.go#listDatabases catalog.go#listTablesAndViews catalog.go#relevantTables catalog.go#lessTableIdx catalog.go#kindForEngine catalog.go#tableRank
+-	Children	adapter.go:156	c	9e9187277ae6	-	catalog.go#listDatabases catalog.go#listTablesAndViews catalog.go#relevantTables catalog.go#lessTableIdx catalog.go#kindForEngine catalog.go#tableRank
 -	Connect	adapter.go:55	c	71eb09ddf3e9	-	client.go#OpenClient setConnected nextQueryID Disconnect client.go#resolveTarget Cancel clearConnected client.go#targetFromURI
--	Count	adapter.go:303	c	fbdfcdb35b16	-	console.go#withStatementTimeout read.go#countRows console.go#engineTimeoutSettings console.go#settingsRefused errors.go#codeOf console.go#killQueryBestEffort read.go#conditionsWhere query.go#StreamQuery
--	Definition	adapter.go:261	c	ad7aa6a5ea6a	-	definition.go#buildDefinition catalog.go#listCheckConstraints definition.go#toConstraintMeta definition.go#buildTableSection catalog.go#splitTopLevelCommas definition.go#formatThousands
--	Describe	adapter.go:207	c	b4914a62ef5e	-	catalog.go#listIndexes catalog.go#splitTopLevelCommas
+-	Count	adapter.go:299	c	fbdfcdb35b16	-	console.go#withStatementTimeout read.go#countRows console.go#engineTimeoutSettings console.go#settingsRefused errors.go#codeOf console.go#killQueryBestEffort read.go#conditionsWhere query.go#StreamQuery
+-	Definition	adapter.go:257	c	ad7aa6a5ea6a	-	definition.go#buildDefinition catalog.go#listCheckConstraints definition.go#toConstraintMeta definition.go#buildTableSection catalog.go#splitTopLevelCommas definition.go#formatThousands
+-	Describe	adapter.go:203	c	b4914a62ef5e	-	catalog.go#listIndexes catalog.go#splitTopLevelCommas
 -	Disconnect	adapter.go:98	c	4fb193c43087	-	Cancel clearConnected
--	Execute	adapter.go:345	c	f4fd21103937	-	console.go#execute params.go#boundParams console.go#isRowReturning console.go#outputFormatClause console.go#withStatementTimeout console.go#runRowReturning query.go#RunCommand params.go#paramText
--	Mutate	adapter.go:335	c	b2dd514d502c	-	mutate.go#mutate mutate.go#assertInsertOnly mutate.go#literalFor mutate.go#renderInsert query.go#RunCommand query.go#writtenRowsFromSummary
-format.sql-statement.clickhouse-mutation-preview	Preview	adapter.go:330	F	5ed1c3667958	Renders an insert-only mutation plan as one multi-row ClickHouse INSERT text without executing	mutate.go#preview mutate.go#assertInsertOnly mutate.go#literalFor mutate.go#renderInsert
--	Read	adapter.go:275	c	b3efec642d9b	-	console.go#withStatementTimeout read.go#readPage console.go#engineTimeoutSettings console.go#settingsRefused errors.go#codeOf console.go#killQueryBestEffort read.go#typeClassFor read.go#conditionsWhere
--	SchemaColumns	adapter.go:245	c	9e640eff2621	-	catalog.go#listSchemaColumns catalog.go#relevantTables catalog.go#kindForEngine catalog.go#toColumnMeta
+-	Execute	adapter.go:341	c	f4fd21103937	-	console.go#execute params.go#boundParams console.go#isRowReturning console.go#outputFormatClause console.go#withStatementTimeout console.go#runRowReturning query.go#RunCommand params.go#paramText
+-	Mutate	adapter.go:331	c	b2dd514d502c	-	mutate.go#mutate mutate.go#assertInsertOnly mutate.go#literalFor mutate.go#renderInsert query.go#RunCommand query.go#writtenRowsFromSummary
+format.sql-statement.clickhouse-mutation-preview	Preview	adapter.go:326	F	5ed1c3667958	Renders an insert-only mutation plan as one multi-row ClickHouse INSERT text without executing	mutate.go#preview mutate.go#assertInsertOnly mutate.go#literalFor mutate.go#renderInsert
+-	Read	adapter.go:271	c	b3efec642d9b	-	console.go#withStatementTimeout read.go#readPage console.go#engineTimeoutSettings console.go#settingsRefused errors.go#codeOf console.go#killQueryBestEffort read.go#typeClassFor read.go#conditionsWhere
+-	SchemaColumns	adapter.go:241	c	9e640eff2621	-	catalog.go#listSchemaColumns catalog.go#relevantTables catalog.go#kindForEngine catalog.go#toColumnMeta
 -	TestClickHouse_AuthMatrix	authmatrix_test.go:20	c	e7c999eadba5	-	typefidelity_test.go#chAnalyticTypes typefidelity_test.go#chConsoleFormat clickhouse_test.go#chBoundParams clickhouse_test.go#chAdmin clickhouse_test.go#chExplainPlan clickhouse_test.go#waitForProcessesClean clickhouse_test.go#chCapKill typefidelity_test.go#chExec
 -	getReadTarget	catalog.go:344	c	5a5e504218ac	-	getTableRow listColumnsRaw toColumnMeta
 -	lessTableIdx	catalog.go:126	c	05d904d1ecf3	-	tableRank kindForEngine

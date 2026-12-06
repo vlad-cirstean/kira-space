@@ -27,8 +27,9 @@ read.result-set.mysql-console-raw	runRaw	console.go:56	F	0b3eb3e11e81	Queries on
 -	TestMariaDB	mysqlfamily_test.go:108	c	13b5edbfdbac	-	runFamilySuite newAdapter connectedAdapter familyReadTimeoutCase familyExplainPlan familyBoundParams sideDSN waitForProcesslistClean
 -	TestMySQL	mysqlfamily_test.go:113	c	b4bcd5333a74	-	runFamilySuite newAdapter connectedAdapter familyReadTimeoutCase familyExplainPlan familyBoundParams sideDSN waitForProcesslistClean
 -	runFamilySuite	mysqlfamily_test.go:121	c	9219d0ccf8a5	-	newAdapter connectedAdapter familyReadTimeoutCase familyExplainPlan familyBoundParams sideDSN waitForProcesslistClean familyCode
--	countRows	read.go:144	c	f56fd4ab085f	-	questionPlaceholder typeClassFor query.go#runArrayQuery cellText
--	readPage	read.go:67	c	bd09e2abd82b	-	typeClassFor questionPlaceholder query.go#streamArrayQuery cellText
+-	runArrayQuery	query.go:32	c	bf9cf4194c3c	-	streamArrayQuery read.go#cellText
+-	countRows	read.go:144	c	4f0aa8c86624	-	questionPlaceholder typeClassFor query.go#runArrayQuery query.go#streamArrayQuery cellText
+-	readPage	read.go:67	c	6431e14c5658	-	typeClassFor questionPlaceholder query.go#streamArrayQuery cellText
 search.sql-statement.mysql-table-refs	Enter	tablerefs.go:136	F	1484c7af1759	Visits a MySQL AST node, scoping CTE names and recording schema.table refs, refusing unvetted nodes	withOf enterWith enterNode extend addRef refuse
 -	ParseTables	tablerefs.go:22	c	8ca47746d7de	-	parseTablesMySQL statement refuse
 register.sql-identifier.mysql-node-refs	enterNode	tablerefs.go:171	F	60bc64b8a511	Records table refs from one MySQL AST node, refusing node kinds the reference walk cannot vet	addRef refuse

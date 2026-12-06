@@ -11,7 +11,7 @@
 #f errors.go 1b7468de7bf5
 #f mutate.go 8a2548fa9c87
 #f postgres_test.go db83f9f14ef8
-#f query.go 46035069e91b
+#f query.go 3f72abd13733
 #f read.go fb97c4a177e7
 #f tablerefs.go f02931592a03
 #f tablerefs_parse_test.go ca6274d3288d
@@ -168,9 +168,9 @@ build.fixture.lane-refuses-write	pgLaneRefusesWrite	postgres_test.go:1658	F	d815
 -	TestPostgres_BoundParams	postgres_test.go:1687	d	ca70ff95ed5e	TestPostgres_BoundParams(t *testing.T); Bound parameters on the console path; probes need only the seeded app.regions.
 build.fixture.bound-params-case	pgBoundParams	postgres_test.go:1693	F	a74500eb7834	Bound parameter probes over the console path with typed values
 build.list.pgx-simple-protocol	queryArgs	query.go:33	G	527f315d6a7f	Prepends the simple-protocol exec mode to query args in text mode
-read.row.postgres-string-array	runArrayQuery	query.go:41	F	816e5513fb82	Runs a query under abort race and scans rows as nullable string arrays
--	streamArrayQuery	query.go:78	d	b631b42f876e	streamArrayQuery(ctx context.Context, conn *trackedConn, sql string, params []any, op *adapters.OpCtx, track TrackQuery,
-write.sql-statement.affected-rows	runCommand	query.go:124	F	24170cbb3d6a	Runs a row-less statement under abort race and returns affected rows
+read.row.postgres-string-array	runArrayQuery	query.go:41	F	0e768ca62f41	Collects streamArrayQuery rows as nullable string arrays under the abort race
+-	streamArrayQuery	query.go:53	d	b631b42f876e	streamArrayQuery(ctx context.Context, conn *trackedConn, sql string, params []any, op *adapters.OpCtx, track TrackQuery,
+write.sql-statement.affected-rows	runCommand	query.go:99	F	24170cbb3d6a	Runs a row-less statement under abort race and returns affected rows
 classify.column.postgres-data-type	typeClassFor	read.go:23	G	0b4d968ac783	Maps a Postgres type name to a type class, arrays first as other
 normalize.bytes.bytea-hex-prefix	normalizeCellText	read.go:47	G	92d6d87a0089	Rewrites a \x-prefixed binary cell to the 0x prefix
 validate.sql-statement.readonly-filter-sort	assertReadOnlyFilterSortSafe	read.go:59	F	6418497aaf07	On read-only connections rejects filter or sort text hiding an extra statement

@@ -1,5 +1,5 @@
 # dir apps/kira-space/internal/adapters/mongo
-#f adapter.go 068365a5a130
+#f adapter.go 573f9e053ca7
 #f authmatrix_test.go 34959a1a27a4
 #f caps.go 79c8cd3d2f12
 #f catalog.go e3f8c99adc37
@@ -19,32 +19,32 @@
 #f tablerefs.go caf4e3f16b8c
 #f tablerefs_parse_test.go 40694e209202
 -	init	adapter.go:16	s	72e9ad9631b4	init()
--	setConnected	adapter.go:45	d	5793421231f2	setConnected(client *mongodriver.Client, defaultDatabase *string, readOnly bool); setConnected writes, under lock, every
--	clearConnected	adapter.go:54	d	dfe22a67f341	clearConnected(); clearConnected writes under lock after client.Disconnect, a network call run unlocked.
-register.query.cancellable-handle	trackerFor	adapter.go:70	F	463a1b57d517	Returns a closure that registers a cancellable query handle under the op id; its release also cancels it
-wrap.query.tracked-abort-race	runTracked	adapter.go:84	F	34cec7cb0f94	Runs a driver call under the abort race with a ctx the tracked handle's cancel also stops
--	Kind	adapter.go:94	s	ac85b350b99f	Kind() string
--	Caps	adapter.go:95	s	4efff7c23981	Caps() adapters.Caps
-connect.connection.mongo-build-info	Connect	adapter.go:102	F	9e79763d2fcb	Opens the Mongo client, reads server version via buildInfo, stores connected state
-close.connection.mongo-kill-tracked	Disconnect	adapter.go:138	F	538ec9ff3f01	Cancels every tracked query server-side, drains, disconnects the client with a timeout, clears state
-validate.connection.mongo-ping	Ping	adapter.go:155	F	2aa13f0362ac	Pings the primary and wraps a failure as a ping error
--	requireClient	adapter.go:166	s	1d89cd5d6cad	requireClient() (*mongodriver.Client, error)
--	dbFor	adapter.go:170	s	f251689b6952	dbFor(name string) (*mongodriver.Database, error)
-list.tree.mongo-databases-collections	Children	adapter.go:179	F	37ada089ab9c	Lists databases at the root or collections under a database as tree nodes
-validate.path.database-collection	requireTwoSegmentObjectPath	adapter.go:223	F	eeae9eb4388b	Requires a database/collection node path and returns both segments
-read.schema.collection-indexes	Describe	adapter.go:232	F	d2e941006847	Stub object meta for a collection, carrying only its index list
--	SchemaColumns	adapter.go:261	s	08aad1fd678c	SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error)
-read.schema.collection-definition	Definition	adapter.go:266	F	7ebb13d66947	Resolves database/collection path and builds the collection definition view
--	resolveCollectionTarget	adapter.go:278	s	47401c313106	resolveCollectionTarget(path model.NodePath) (db *mongodriver.Database, collection string, err error)
-read.page.collection-documents	Read	adapter.go:291	F	85b51b8ff5b6	Rejects conditions, resolves the collection and reads one page of documents
-measure.row.collection-count	Count	adapter.go:310	F	6f2fd7e2fb65	Rejects conditions, resolves the collection and counts its documents
--	Preview	adapter.go:322	d	a2e22a81e0c5	Preview(plan model.MutationPlan) ([]string, error); Preview renders the mutation without executing.
-write.row.mutation-plan	Mutate	adapter.go:327	F	c163230f72c3	Checks the root segment is a database, then applies the mutation plan to it
-execute.query	Execute	adapter.go:339	F	e98247655136	Picks the database from the path or default and runs the console statement batch
--	DownloadObject	adapter.go:359	d	df4840a343a5	DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *adapters.OpCtx) (model.ObjectTransferResult, er
--	KeyTypes	adapter.go:364	d	02442df32157	KeyTypes(ctx context.Context, paths []model.NodePath, op *adapters.OpCtx) ([]string, error); KeyTypes is unreachable: ca
-close.query.kill-op-fallback	Cancel	adapter.go:375	F	f17695f101da	Pops the tracked op, kills it server-side, cancels the local handle only when killOp found nothing
-close.query.mongo-kill-op	killOp	adapter.go:390	G	98e2fbd8c9ea	Finds running ops tagged by comment via $currentOp and issues killOp for each
+-	setConnected	adapter.go:47	d	5793421231f2	setConnected(client *mongodriver.Client, defaultDatabase *string, readOnly bool); setConnected writes, under lock, every
+-	clearConnected	adapter.go:56	d	dfe22a67f341	clearConnected(); clearConnected writes under lock after client.Disconnect, a network call run unlocked.
+register.query.cancellable-handle	trackerFor	adapter.go:72	F	463a1b57d517	Returns a closure that registers a cancellable query handle under the op id; its release also cancels it
+wrap.query.tracked-abort-race	runTracked	adapter.go:86	F	34cec7cb0f94	Runs a driver call under the abort race with a ctx the tracked handle's cancel also stops
+-	Kind	adapter.go:96	s	ac85b350b99f	Kind() string
+-	Caps	adapter.go:97	s	4efff7c23981	Caps() adapters.Caps
+connect.connection.mongo-build-info	Connect	adapter.go:104	F	9e79763d2fcb	Opens the Mongo client, reads server version via buildInfo, stores connected state
+close.connection.mongo-kill-tracked	Disconnect	adapter.go:140	F	538ec9ff3f01	Cancels every tracked query server-side, drains, disconnects the client with a timeout, clears state
+validate.connection.mongo-ping	Ping	adapter.go:157	F	2aa13f0362ac	Pings the primary and wraps a failure as a ping error
+-	requireClient	adapter.go:168	s	1d89cd5d6cad	requireClient() (*mongodriver.Client, error)
+-	dbFor	adapter.go:172	s	f251689b6952	dbFor(name string) (*mongodriver.Database, error)
+list.tree.mongo-databases-collections	Children	adapter.go:181	F	2b9854fb5ae0	Lists databases at the root or collections under a database as tree nodes
+validate.path.database-collection	requireTwoSegmentObjectPath	adapter.go:222	F	eeae9eb4388b	Requires a database/collection node path and returns both segments
+read.schema.collection-indexes	Describe	adapter.go:231	F	d2e941006847	Stub object meta for a collection, carrying only its index list
+-	SchemaColumns	adapter.go:260	s	08aad1fd678c	SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error)
+read.schema.collection-definition	Definition	adapter.go:265	F	7ebb13d66947	Resolves database/collection path and builds the collection definition view
+-	resolveCollectionTarget	adapter.go:277	s	47401c313106	resolveCollectionTarget(path model.NodePath) (db *mongodriver.Database, collection string, err error)
+read.page.collection-documents	Read	adapter.go:290	F	85b51b8ff5b6	Rejects conditions, resolves the collection and reads one page of documents
+measure.row.collection-count	Count	adapter.go:309	F	6f2fd7e2fb65	Rejects conditions, resolves the collection and counts its documents
+-	Preview	adapter.go:321	d	a2e22a81e0c5	Preview(plan model.MutationPlan) ([]string, error); Preview renders the mutation without executing.
+write.row.mutation-plan	Mutate	adapter.go:326	F	c163230f72c3	Checks the root segment is a database, then applies the mutation plan to it
+execute.query	Execute	adapter.go:338	F	e98247655136	Picks the database from the path or default and runs the console statement batch
+-	DownloadObject	adapter.go:358	d	df4840a343a5	DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *adapters.OpCtx) (model.ObjectTransferResult, er
+-	KeyTypes	adapter.go:363	d	02442df32157	KeyTypes(ctx context.Context, paths []model.NodePath, op *adapters.OpCtx) ([]string, error); KeyTypes is unreachable: ca
+close.query.kill-op-fallback	Cancel	adapter.go:374	F	f17695f101da	Pops the tracked op, kills it server-side, cancels the local handle only when killOp found nothing
+close.query.mongo-kill-op	killOp	adapter.go:389	G	98e2fbd8c9ea	Finds running ops tagged by comment via $currentOp and issues killOp for each
 -	TestMongo_AuthMatrix	authmatrix_test.go:18	s	642a5bfed700	TestMongo_AuthMatrix(t *testing.T)
 list.tree.mongo-databases	listDatabases	catalog.go:17	F	e32e5d85b7f1	Lists non-system databases by name as tree nodes
 list.tree.mongo-collections	listCollections	catalog.go:38	F	e4f596a39fb9	Lists a database's collections and views as name-sorted tree nodes

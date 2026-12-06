@@ -20,10 +20,11 @@ read.result-set.postgres-console-raw	runRaw	console.go:46	F	74c086b28c5a	Runs a 
 -	buildDefinition	definition.go:305	c	2090e23249cb	-	catalog.go#getRelationInfo fetchRelationMeta buildTableStatements buildViewStatements fetchComments fetchColumns fetchConstraints fetchIndexes
 -	buildTableStatements	definition.go:197	c	6f64082024ce	-	fetchColumns fetchConstraints fetchIndexes fetchSerialSequences columnLine constraintMetasOf derefOr
 -	mutate	mutate.go:53	c	95a4516726b2	-	resolveTablePath catalog.go#getReadTarget query.go#runCommand expectColumn literalRenderer catalog.go#getRelationInfo catalog.go#listColumns catalog.go#listIndexes
--	countRows	read.go:178	c	2bb5cdc4d1b8	-	dollarPlaceholder query.go#runArrayQuery query.go#queryArgs
+-	runArrayQuery	query.go:41	c	29c977e92bea	-	streamArrayQuery queryArgs
+-	countRows	read.go:178	c	45880703783e	-	dollarPlaceholder query.go#runArrayQuery query.go#streamArrayQuery query.go#queryArgs
 -	readPage	read.go:77	c	0965c636f275	-	dollarPlaceholder query.go#streamArrayQuery normalizeCellText query.go#queryArgs
 parse.sql-statement.postgres-table-refs	ParseTables	tablerefs.go:48	F	805d3f50f3c4	Parses Postgres SQL to an AST and walks whitelisted statements to collect referenced tables	parseTablesPostgres pathDatabase statement statementKind walkStruct
--	ResolveTables	tablerefs.go:381	c	f4cd751c4de2	-	pathDatabase query.go#runArrayQuery query.go#queryArgs
+-	ResolveTables	tablerefs.go:381	c	4e6ff7c1fe9f	-	pathDatabase query.go#runArrayQuery query.go#streamArrayQuery query.go#queryArgs
 -	parseTablesPostgres	tablerefs.go:87	c	e2a64704e2c3	-	statement statementKind walkStruct nameList addRef funcCall operator withScope
 -	statementKind	tablerefs.go:127	c	ed9d05c0263c	-	statement nameList addRef walkStruct funcCall operator withScope walk
 -	statement	tablerefs.go:112	c	ed9d05c0263c	-	statementKind walkStruct nameList addRef funcCall operator withScope walk

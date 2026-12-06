@@ -30,57 +30,14 @@ var setCommand = adapters.SetCommand
 
 // runArrayQuery scans rows as []*string via cellText; only Cancel's KILL QUERY aborts it.
 func runArrayQuery(ctx context.Context, conn Entry, query string, params []any, op *adapters.OpCtx, track TrackQuery, opts QueryOptions) ([][]*string, error) {
-	setCommand(op, query, params, opts.LogParams)
-	if err := adapters.CheckNotStarted(ctx); err != nil {
+	var out [][]*string
+	if err := streamArrayQuery(ctx, conn, query, params, op, track, opts, func(row []*string) error {
+		out = append(out, row)
+		return nil
+	}); err != nil {
 		return nil, err
 	}
-
-	release := track(conn.running())
-	done := conn.track()
-
-	return adapters.RunWithAbortRace(ctx, func() { release(); done() }, func(queryCtx context.Context) ([][]*string, error) {
-		rows, err := conn.QueryContext(queryCtx, query, params...)
-		if err != nil {
-			return nil, mapError(err)
-		}
-		defer rows.Close()
-
-		types, err := rows.ColumnTypes()
-		if err != nil {
-			return nil, mapError(err)
-		}
-		dbTypes := make([]string, len(types))
-		for i, t := range types {
-			dbTypes[i] = t.DatabaseTypeName()
-		}
-
-		// raw/dest are scan scratch reused per row; cellText copies each non-nil cell.
-		raw := make([]sql.RawBytes, len(types))
-		dest := make([]any, len(types))
-		for i := range raw {
-			dest[i] = &raw[i]
-		}
-
-		var out [][]*string
-		for rows.Next() {
-			if err := rows.Scan(dest...); err != nil {
-				return nil, mapError(err)
-			}
-			cells := make([]*string, len(types))
-			for i, r := range raw {
-				if r == nil {
-					continue
-				}
-				text := cellText(r, dbTypes[i])
-				cells[i] = &text
-			}
-			out = append(out, cells)
-		}
-		if err := rows.Err(); err != nil {
-			return nil, mapError(err)
-		}
-		return out, nil
-	})
+	return out, nil
 }
 
 // streamArrayQuery calls onRow per row with an owned []*string; runArrayQuery stays for counts and
@@ -110,7 +67,7 @@ func streamArrayQuery(ctx context.Context, conn Entry, query string, params []an
 			dbTypes[i] = t.DatabaseTypeName()
 		}
 
-		// raw/dest are pure scan scratch — see runArrayQuery's identical comment above.
+		// raw/dest are scan scratch reused per row; cellText copies each non-nil cell.
 		raw := make([]sql.RawBytes, len(types))
 		dest := make([]any, len(types))
 		for i := range raw {
