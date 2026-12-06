@@ -47,7 +47,14 @@ function mainCheckoutDb(): string | undefined {
   return first ? join(first.slice(9), '.codegraph', 'codegraph.db') : undefined;
 }
 
-export function openIndex(explicit: string | undefined): Database {
+/** `strict`: exactly the given path, no main-checkout fallback; a missing db names the fix. */
+export function openIndex(explicit: string | undefined, opts: { strict?: boolean } = {}): Database {
+  if (opts.strict) {
+    const p = resolve(explicit ?? join(ROOT, '.codegraph', 'codegraph.db'));
+    if (!existsSync(p))
+      throw new Error(`no CodeGraph index at ${p}; run sh scripts/codegraph-setup.sh`);
+    return new Database(p, { readonly: true });
+  }
   let path = resolve(
     explicit ?? process.env.CODEGRAPH_DB ?? join(ROOT, '.codegraph', 'codegraph.db'),
   );

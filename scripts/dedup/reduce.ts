@@ -22,7 +22,11 @@ import {
 const SAMPLES = 3;
 
 export function loadRecords(tree: string = ROOT): InventoryRecord[] {
-  const dir = dataPath(tree, 'inventory');
+  return readRecordsDir(dataPath(tree, 'inventory'));
+}
+
+/** Records of every `*.jsonl` of an inventory-shaped directory. */
+export function readRecordsDir(dir: string): InventoryRecord[] {
   if (!existsSync(dir)) return [];
   const out: InventoryRecord[] = [];
   for (const name of readdirSync(dir)

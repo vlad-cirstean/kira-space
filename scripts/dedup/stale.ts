@@ -5,7 +5,8 @@
  *   bun scripts/dedup/stale.ts --snapshot <tree> --out <meta.json>
  *   bun scripts/dedup/stale.ts --check <tree> --against <meta.json>
  * `--measure` walks the commits in the sha file (oldest first, one `sha` per line) in the tree,
- * which holds a CodeGraph index, and appends one row per commit to testdata/p808/e/units.json.
+ * which holds a CodeGraph index, and appends one row per commit to testdata/p808/e/units.json, or
+ * with `--out <file>` to that file together with a mean and p90 summary of net stale units.
  */
 import { Database } from 'bun:sqlite';
 import { createHash } from 'node:crypto';
@@ -32,7 +33,7 @@ export interface Diff {
 }
 
 /** Git blob id of file content, so snapshots agree with `git hash-object`. */
-function gitBlob(buf: Buffer): string {
+export function gitBlob(buf: Buffer): string {
   return createHash('sha1').update(`blob ${buf.length}\0`).update(buf).digest('hex');
 }
 
@@ -65,21 +66,33 @@ export function keyUnits(
 /** Rewrites the file part of a key. */
 const rekey = (key: string, to: string) => `${to}${key.slice(key.indexOf('#'))}`;
 
+/** Deleted file to added file of equal blob: a move. Input maps path to blob id. */
+export function pairMoves(
+  old: ReadonlyMap<string, string>,
+  next: ReadonlyMap<string, string>,
+): Map<string, string> {
+  const gone = [...old.keys()].filter((p) => !next.has(p));
+  const fresh = [...next.keys()].filter((p) => !old.has(p));
+  const moves = new Map<string, string>();
+  const taken = new Set<string>();
+  for (const from of gone) {
+    const to = fresh.find((p) => !taken.has(p) && next.get(p) === old.get(from));
+    if (to) {
+      moves.set(from, to);
+      taken.add(to);
+    }
+  }
+  return moves;
+}
+
 /** Diff of two snapshots; a deleted file whose blob equals an added file's is a move. */
 export function compareSnapshots(old: Snapshot, next: Snapshot): Diff {
   const out: Diff = { changed: [], added: [], removed: [], moved: [] };
-  const gone = Object.keys(old).filter((p) => !(p in next));
-  const fresh = Object.keys(next).filter((p) => !(p in old));
-  const movedFrom = new Map<string, string>();
-  const takenTo = new Set<string>();
-  for (const from of gone) {
-    const to = fresh.find((p) => !takenTo.has(p) && next[p].blob === old[from].blob);
-    if (to) {
-      movedFrom.set(from, to);
-      takenTo.add(to);
-      out.moved.push(...Object.keys(old[from].units).map((k) => rekey(k, to)));
-    }
-  }
+  const blobs = (s: Snapshot) => new Map(Object.entries(s).map(([f, v]) => [f, v.blob]));
+  const movedFrom = pairMoves(blobs(old), blobs(next));
+  const takenTo = new Set(movedFrom.values());
+  for (const [from, to] of movedFrom)
+    out.moved.push(...Object.keys(old[from].units).map((k) => rekey(k, to)));
   for (const [path, snap] of Object.entries(old)) {
     if (movedFrom.has(path)) continue;
     const now = next[path];
@@ -141,19 +154,22 @@ const nonBlank = (s: string) =>
     .filter((l) => l !== '')
     .join('\n');
 
-function runCg(tree: string, args: string[]): void {
+export function runCg(tree: string, args: string[]): void {
   const r = Bun.spawnSync(['codegraph', ...args], { cwd: tree, stdout: 'pipe', stderr: 'pipe' });
   if (r.exitCode !== 0) throw new Error(`codegraph ${args.join(' ')}: ${r.stderr.toString()}`);
 }
 
-interface KeyedFile {
+export interface KeyedFile {
   blob: string;
   units: { key: string; hash: string; line: number; end: number }[];
 }
 
 /** Units of the given files as they sit in `tree` (index must be synced to that state). */
-function readUnits(tree: string, files: readonly string[]): Map<string, KeyedFile> {
-  const db = new Database(join(tree, '.codegraph', 'codegraph.db'), { readonly: true });
+export function readUnits(
+  tree: string,
+  files: readonly string[],
+  db: Database,
+): Map<string, KeyedFile> {
   const indexed = new Set(
     (db.query('select path from files').all() as { path: string }[]).map((r) => r.path),
   );
@@ -167,7 +183,6 @@ function readUnits(tree: string, files: readonly string[]): Map<string, KeyedFil
     const blob = gitBlob(Buffer.from(text));
     out.set(f, { blob, units: keyUnits(fileUnits(f, lines, db, indexed), lines) });
   }
-  db.close();
   return out;
 }
 
@@ -204,10 +219,18 @@ function measureCommit(history: string, tree: string, sha: string): CommitRow {
     git(['checkout', '-q', '--detach', rev], tree);
     runCg(tree, ['sync']);
   };
+  const read = () => {
+    const db = new Database(join(tree, '.codegraph', 'codegraph.db'), { readonly: true });
+    try {
+      return readUnits(tree, files, db);
+    } finally {
+      db.close();
+    }
+  };
   if (git(['rev-parse', 'HEAD'], tree).trim() !== parent) checkout(parent);
-  const before = readUnits(tree, files);
+  const before = read();
   checkout(sha);
-  const after = readUnits(tree, files);
+  const after = read();
   const diff = compareSnapshots(toSnap(before), toSnap(after));
   const flagged = new Set([...diff.changed, ...diff.added, ...diff.removed]);
   const hunks = changedRanges(
@@ -241,11 +264,20 @@ function measureCommit(history: string, tree: string, sha: string): CommitRow {
   };
 }
 
+function withDb<T>(tree: string, fn: (db: Database) => T): T {
+  const db = new Database(join(tree, '.codegraph', 'codegraph.db'), { readonly: true });
+  try {
+    return fn(db);
+  } finally {
+    db.close();
+  }
+}
+
 function snapshotTree(tree: string): Snapshot {
   const files = git(['ls-files'], tree)
     .split('\n')
     .filter((f) => SOURCE.test(f));
-  return toSnap(readUnits(tree, files));
+  return toSnap(withDb(tree, (db) => readUnits(tree, files, db)));
 }
 
 /** File blob ids from the working tree, so unstaged edits count. */
@@ -256,7 +288,7 @@ function blobs(tree: string): Map<string, string> {
   return new Map(files.map((f) => [f, gitBlob(readFileSync(join(tree, f)))]));
 }
 
-const percentile = (xs: number[], p: number) => {
+export const percentile = (xs: number[], p: number) => {
   const s = [...xs].sort((a, b) => a - b);
   return s[Math.min(s.length - 1, Math.ceil(p * s.length) - 1)];
 };
@@ -318,14 +350,28 @@ function main(): number {
       console.error('stale: --measure needs --history --tree --shas');
       return 2;
     }
-    const path = dataPath(ROOT, 'p808', 'e', 'units.json');
-    const rows: CommitRow[] = existsSync(path) ? readJson<CommitRow[]>(path) : [];
+    const path = o.out ?? dataPath(ROOT, 'p808', 'e', 'units.json');
+    const saved = existsSync(path) ? readJson<CommitRow[] | { commits: CommitRow[] }>(path) : [];
+    const rows: CommitRow[] = Array.isArray(saved) ? saved : saved.commits;
     const done = new Set(rows.map((r) => r.sha));
+    const save = () => {
+      if (!o.out) return writeJson(path, rows);
+      const net = rows.map((r) => r.changed + r.added);
+      writeJson(path, {
+        commits: rows,
+        summary: {
+          commits: rows.length,
+          definition: 'net changed + added units per commit (one squash commit per chapter)',
+          mean: net.reduce((a, b) => a + b, 0) / Math.max(1, net.length),
+          p90: net.length > 0 ? percentile(net, 0.9) : 0,
+        },
+      });
+    };
     for (const sha of readFileSync(o.shas, 'utf8').split('\n').filter(Boolean)) {
       if (done.has(sha)) continue;
       const row = measureCommit(o.history, o.tree, sha);
       rows.push(row);
-      writeJson(path, rows);
+      save();
       console.log(JSON.stringify(row));
     }
     return 0;
@@ -345,7 +391,7 @@ function main(): number {
     const t1 = performance.now();
     if (dirty.length > 0) runCg(o.check, ['sync']);
     const t2 = performance.now();
-    const next = toSnap(readUnits(o.check, dirty));
+    const next = toSnap(withDb(o.check, (db) => readUnits(o.check as string, dirty, db)));
     const old = Object.fromEntries(
       Object.entries(meta).filter(([f]) => dirty.includes(f) || gone.includes(f)),
     );

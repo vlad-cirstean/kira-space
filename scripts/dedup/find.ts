@@ -11,6 +11,7 @@ import { Database } from 'bun:sqlite';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { pairRecords, SKIP_PATH } from './capindex';
 import { git } from './config';
 import { finalLabel, loadRecords } from './reduce';
 import { type InventoryRecord, loadVocabulary } from './schema';
@@ -45,7 +46,6 @@ const COLS = ['label', 'words', 'sig', 'doc', 'behavior', 'edge', 'path'] as con
 /** bm25 weights: label 3, words 2, sig 1, doc 1, behavior 1, edge 0.5, path 0.5; four unindexed 0.
  * */
 const WEIGHTS = [3, 2, 1, 1, 1, 0.5, 0.5, 0, 0, 0, 0];
-const SKIP_PATH = /(^|\/)(node_modules|dist|build|testdata|\.codegraph|vendor)\//;
 
 export function openRows(path: string, rows: readonly Row[]): void {
   mkdirSync(join(path, '..'), { recursive: true });
@@ -104,35 +104,6 @@ interface NodeInfo {
   start_line: number;
   signature: string | null;
   docstring: string | null;
-}
-
-/** AI record for a unit: exact id, else the same-order record of a same-named symbol in the file.
- * */
-export function pairRecords(
-  units: readonly { id: string; file: string; name: string }[],
-  records: readonly InventoryRecord[],
-): Map<string, InventoryRecord> {
-  const byId = new Map(records.map((r) => [r.id, r]));
-  const byName = new Map<string, InventoryRecord[]>();
-  for (const r of records)
-    byName.set(`${r.file}#${r.name}`, [...(byName.get(`${r.file}#${r.name}`) ?? []), r]);
-  const unitsByName = new Map<string, typeof units>();
-  for (const u of units)
-    unitsByName.set(`${u.file}#${u.name}`, [...(unitsByName.get(`${u.file}#${u.name}`) ?? []), u]);
-  const out = new Map<string, InventoryRecord>();
-  for (const u of units) {
-    const exact = byId.get(u.id);
-    if (exact) {
-      out.set(u.id, exact);
-      continue;
-    }
-    const key = `${u.file}#${u.name}`;
-    const rs = byName.get(key) ?? [];
-    const us = unitsByName.get(key) ?? [];
-    const at = us.indexOf(u);
-    if (rs.length === us.length && rs[at]) out.set(u.id, rs[at]);
-  }
-  return out;
 }
 
 export function collectRows(
