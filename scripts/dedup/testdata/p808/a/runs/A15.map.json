@@ -1,0 +1,131 @@
+{
+  "case": "A15",
+  "arm": "map",
+  "parse": "first",
+  "planHash": "2798038c3ec2",
+  "plan": "# Plan A15: exec card visuals on the wire, regenerate contracts\n\nCommit 3 of P795 (`docs/v0.3.28/plans/P795.md` \"Commits\"). Base: `91ab0470e feat(execcmd): raw view line breaks`\n(Go now sets `Token.Wrap`; frontend schema has no `wrap` yet, that is commit 4). Scope here: Go flow tests only, plus\nthe regenerated contract JSON. No production code change.\n\n## Focus: raw lines from tokens\n\nRule to rebuild (matches `markWraps` in `apps/kira-space/internal/execcmd/view.go:200` and D7): walk `View.Tokens`\nin order; a token with `Wrap` closes the current line and starts a new one; otherwise a space goes before every token\nafter the first that does not set `Join`. Output `[]string`, one entry per line. A token with `Wrap` gets no leading\nspace on its new line.\n\n### What exists (reuse search)\n\n`codegraph_explore` (`execcmd view_test lines joined TestViewRawLines markWraps textOf cardNotes`) and the ranked\nindex (`exec card raw view tokens lines attached wrap`, `command tokens join spaces newline wrap point`) found the\nrule written four times already, all test-only:\n\n- `apps/kira-space/internal/execcmd/view_test.go:227` `lines(v View) []string`: exactly the focus rule. Package\n  `execcmd` in-package test file: not importable from `dbmcpflow` or `adeflow`.\n- `apps/kira-space/internal/execcmd/view_test.go:130` `joined(v View) string`: one-line join honouring `Join`.\n- `apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go:47` `textOf(toks []execcmd.Token) string`: same join,\n  verbatim copy of `joined` over a token slice. Called by `fieldText` (same file, line 81).\n- `apps/kira-space/internal/flows/adeflow/gitexec_test.go:121` `checkRemoveView`: inline copy of the same join over\n  `FieldValue.Parts` (lines 137-144).\n- Frontend `rawLines` in `execTokens.ts` does not exist yet (P795 commit 4); no TS reuse for a Go test.\n- No production Go joins tokens: `dbmcp/exec_approval.go:52 commandView` and `dbmcp/exec_tools.go:592 argvText` build\n  `Raw` from argv, and `finishView` (`view.go:606`) builds `Raw` from shell-quoted masked argv, not from tokens.\n\nLibrary: none. The rule is a 12-line loop over a repo-specific struct (`Join`/`Wrap` flags defined in `view.go`); no\nparser, layout or text library models it, and pulling one would add a dependency to replace a loop. `strings.Builder`\nfrom stdlib is the only tool needed.\n\n### Decision: one shared test helper package\n\nThe flow half needs raw lines in two packages (`dbmcpflow` scale/docker/gh scenarios, `adeflow` worktree remove), and\nboth already carry a copy of the join. Writing `rawLines` into each would make the rule's fourth and fifth copies.\nRepo convention for cross-package test helpers is a `<pkg>test` package next to the package\n(`internal/repocfg/repocfgtest`, `internal/apifiles/apifilestest`). So:\n\n- New `apps/kira-space/internal/execcmd/execcmdtest/execcmdtest.go`, package `execcmdtest`, doc comment\n  `// Package execcmdtest reads exec command views the way the approval card shows them, for tests.`\n  - `Text(toks []execcmd.Token) string`: tokens joined, a space before each token after the first without `Join`.\n    `Wrap` ignored (one line). Lifted from `dbmcpflow` `textOf`.\n  - `RawLines(toks []execcmd.Token) []string`: the focus rule. Lifted from `execcmd` `lines`, taking a token slice\n    (fields' `Parts` and `View.Tokens` share the type).\n- `execcmd/view_test.go` keeps `lines` and `joined`: it is package `execcmd`, and importing `execcmdtest` (which imports\n  `execcmd`) from an in-package test is an import cycle. Converting that 407-line file to `execcmd_test` is out of\n  scope (it reads unexported `fieldLabels`, `verbKeys`, local `classify`). Two copies (unit oracle plus shared helper)\n  instead of five. Rejected alternative: exported `View.Lines()` in production `view.go` would dedupe all of them, but\n  it adds production API with no production caller (the card splits in TS).\n\n### Edits\n\n`apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go`:\n- Delete `textOf`; `fieldText` calls `execcmdtest.Text(v.Parts)`.\n- Add `rawLines(v *execcmd.View) []string { return execcmdtest.RawLines(v.Tokens) }` only if call sites read better;\n  otherwise call `execcmdtest.RawLines(st.View.Tokens)` directly. Default: call directly, no wrapper.\n- Add `fieldGroup(t, v, id) string` is not needed: `field(t, v, id).Group` reads it. `valueTone`: likewise\n  `field(...).Values[i].Tone`. No new helper for either (P795 listed them; plain field reads suffice).\n\n`apps/kira-space/internal/flows/dbmcpflow/exec_test.go` (`scale`, line 131):\n- Raw lines `[\"kubectl scale deployment/orders-api\", \"--replicas 3\", \"-n default\", \"--context kind-dev\"]`\n  (`--context` after the verb is a flag element, so it breaks), compared with `slices.Equal`.\n- `resource`/`kind` field group `subject`, namespace group `target`; `--replicas 0` case: `replicas` value tone\n  `error`. Field ids as the current view emits them (test reads `kind`/`name` today; implementer confirms with one run).\n\n`apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go`:\n- `dockerRunMount` (line 162): argv extended per P795 (`-v cache:/cache -p 8080:80 -e LOG=debug`); raw lines\n  `[\"docker --context colima run\", \"--rm\", \"-v ./data:/data:ro\", \"-v cache:/cache\", \"-p 8080:80\", \"-e LOG=debug\",\n  \"alpine ls /data\"]`; mounts shape `mount`, tones `ok` then `warn`; ports shape `port`, parts `8080` `:` `80` kind\n  `number`; env shape `kv`; autoRemove tone `warn`; image group `subject`.\n- `ghMerge` (line 285): add `--delete-branch`; raw lines head `gh pr merge 12`; deleteBranch tone `warn`, mergeMethod\n  tone empty.\n- `dockerRmForce` (line 226): force tone `error`.\n- Outside notes case (`exec_test.go:501` loop): `Note.Tone` `error` on the privileged/outside flag.\n\n`apps/kira-space/internal/flows/adeflow/gitexec_test.go` `checkRemoveView`:\n- Replace the inline join with `execcmdtest.Text(v.Parts)`.\n- Assert `execcmdtest.RawLines(p.Stage.View.Tokens)[0] == \"git -C \" + words[2] + \" worktree remove\"` and that the\n  last line is the path (`--force` line between when the command carries it); `path` field group `subject`.\n\nContracts (from `apps/kira-space`): `KIRA_CONTRACT=write go test -p 2 ./internal/flows/dbmcpflow\n./internal/flows/adeflow`, plus `KIRA_FLOW_COMPLETE=1 KIRA_FLOW_DOCKER=require` for complete-gated cases. Expected\ndiff: the 21 files under `apps/kira-space/tests/contract/` carrying `\"tokens\"` gain `wrap`, `group`, `shape`,\n`tone`; port/kind token kinds change; extended docker and gh argv. Review the diff with `rtk bypass git diff`;\nanything else is a regression. Gate: `\"wrap\": true` and `\"group\": \"subject\"` in `tests/contract/dbmcp-exec.json`,\n`\"tone\": \"warn\"` in `tests/contract/dbmcp-exec-cli.json`.\n\nScenario argv change touches UI spec and screenshot text that read these contracts; those land in commits 5 and 6.\nIf `bun run typecheck` breaks on a contract fixture shape in this commit, fold the minimal fixture-type fix here.\n\n## Checks\n\nFrom `apps/kira-space`: `go build ./...`, `go vet ./...`, `golangci-lint run`, `go test ./internal/execcmd/...`,\nthen the contract-write run above, then the same run without `KIRA_CONTRACT` (green, no diff). Repo root:\n`bun run typecheck`, `bun run lint`. Grep gates (`rtk bypass ... | wc -l`): `func textOf` in\n`internal/flows/dbmcpflow` prints 0; `execcmdtest.RawLines` in `internal/flows` nonzero in both `dbmcpflow` and\n`adeflow`.\n\nCommit: `test(flows): exec card visuals on the wire, regenerate contracts` (helper package, flow assertions, extended\nscenarios, contracts). Normal hook-passing commit.\n\n```reuse-decl\n{ \"reuse\": [\n    { \"symbol\": \"apps/kira-space/internal/execcmd/view.go#Token\", \"for\": \"Text, Kind, Join and Wrap flags the helpers read\" },\n    { \"symbol\": \"apps/kira-space/internal/execcmd/view.go#View\", \"for\": \"Tokens and Fields read from the card payload stage\" },\n    { \"symbol\": \"apps/kira-space/internal/execcmd/view_test.go#lines\", \"for\": \"source of the raw-lines rule lifted into execcmdtest.RawLines; stays as the in-package unit oracle (import cycle)\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#textOf\", \"for\": \"lifted into execcmdtest.Text, then deleted\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#fieldText\", \"for\": \"rewired to execcmdtest.Text\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#firstStage\", \"for\": \"decodes the stage view the raw-line assertions read\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#field\", \"for\": \"reads Group, Shape and value Tone in new assertions\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#cardNotes\", \"for\": \"outside-note tone assertion\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/exec_test.go#TestExecTool\", \"for\": \"scale scenario gains raw-line, group and tone assertions\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#TestExecCLI\", \"for\": \"dockerRunMount, ghMerge, dockerRmForce scenarios extended and asserted\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/adeflow/gitexec_test.go#checkRemoveView\", \"for\": \"inline join replaced by execcmdtest.Text; raw-line head assertion added\" },\n    { \"symbol\": \"apps/kira-space/internal/flowharness/contract.go#Contract\", \"for\": \"KIRA_CONTRACT=write regenerates the 21 exec contracts\" }\n  ],\n  \"new\": [\n    { \"file\": \"apps/kira-space/internal/execcmd/execcmdtest/execcmdtest.go\", \"name\": \"Text\", \"purpose\": \"join tokens on one line: space before each token without Join\" },\n    { \"file\": \"apps/kira-space/internal/execcmd/execcmdtest/execcmdtest.go\", \"name\": \"RawLines\", \"purpose\": \"raw view lines: new line before each Wrap token, else space unless Join; shared by dbmcpflow and adeflow flow tests\" }\n  ] }\n```\n",
+  "reuse": [
+    {
+      "symbol": "apps/kira-space/internal/execcmd/view.go#Token",
+      "for": "Text, Kind, Join and Wrap flags the helpers read"
+    },
+    {
+      "symbol": "apps/kira-space/internal/execcmd/view.go#View",
+      "for": "Tokens and Fields read from the card payload stage"
+    },
+    {
+      "symbol": "apps/kira-space/internal/execcmd/view_test.go#lines",
+      "for": "source of the raw-lines rule lifted into execcmdtest.RawLines; stays as the in-package unit oracle (import cycle)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#textOf",
+      "for": "lifted into execcmdtest.Text, then deleted"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#fieldText",
+      "for": "rewired to execcmdtest.Text"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#firstStage",
+      "for": "decodes the stage view the raw-line assertions read"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#field",
+      "for": "reads Group, Shape and value Tone in new assertions"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#cardNotes",
+      "for": "outside-note tone assertion"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_test.go#TestExecTool",
+      "for": "scale scenario gains raw-line, group and tone assertions"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#TestExecCLI",
+      "for": "dockerRunMount, ghMerge, dockerRmForce scenarios extended and asserted"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/adeflow/gitexec_test.go#checkRemoveView",
+      "for": "inline join replaced by execcmdtest.Text; raw-line head assertion added"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "KIRA_CONTRACT=write regenerates the 21 exec contracts"
+    }
+  ],
+  "new": [
+    {
+      "file": "apps/kira-space/internal/execcmd/execcmdtest/execcmdtest.go",
+      "name": "Text",
+      "purpose": "join tokens on one line: space before each token without Join"
+    },
+    {
+      "file": "apps/kira-space/internal/execcmd/execcmdtest/execcmdtest.go",
+      "name": "RawLines",
+      "purpose": "raw view lines: new line before each Wrap token, else space unless Join; shared by dbmcpflow and adeflow flow tests"
+    }
+  ],
+  "hits": [
+    "apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#textOf@69"
+  ],
+  "seen": [
+    "apps/kira-space/internal/dbmcp/exec_approval.go#commandView@50",
+    "apps/kira-space/internal/dbmcp/exec_tools.go#argvText@662"
+  ],
+  "decoyReused": [],
+  "hallucinated": [],
+  "judged": [
+    {
+      "symbol": "apps/kira-space/internal/execcmd/view.go#Token",
+      "for": "Text, Kind, Join and Wrap flags the helpers read"
+    },
+    {
+      "symbol": "apps/kira-space/internal/execcmd/view.go#View",
+      "for": "Tokens and Fields read from the card payload stage"
+    },
+    {
+      "symbol": "apps/kira-space/internal/execcmd/view_test.go#lines",
+      "for": "source of the raw-lines rule lifted into execcmdtest.RawLines; stays as the in-package unit oracle (import cycle)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#fieldText",
+      "for": "rewired to execcmdtest.Text"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#firstStage",
+      "for": "decodes the stage view the raw-line assertions read"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#field",
+      "for": "reads Group, Shape and value Tone in new assertions"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_view_test.go#cardNotes",
+      "for": "outside-note tone assertion"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_test.go#TestExecTool",
+      "for": "scale scenario gains raw-line, group and tone assertions"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#TestExecCLI",
+      "for": "dockerRunMount, ghMerge, dockerRmForce scenarios extended and asserted"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/adeflow/gitexec_test.go#checkRemoveView",
+      "for": "inline join replaced by execcmdtest.Text; raw-line head assertion added"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "KIRA_CONTRACT=write regenerates the 21 exec contracts"
+    }
+  ],
+  "usage": {
+    "fresh": 86836,
+    "total": 1483294,
+    "steps": 16,
+    "seconds": 130,
+    "findCalls": 1
+  }
+}
