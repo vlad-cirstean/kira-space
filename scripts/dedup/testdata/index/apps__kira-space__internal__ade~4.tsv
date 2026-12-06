@@ -1,4 +1,9 @@
 # dir apps/kira-space/internal/ade
+#f orchestrator.go 0546a32330f7
+#f panelforward.go 7baaf7a61f28
+#f paste.go c42e109aceb6
+#f paste_test.go a1823c06192c
+#f proof.go 5fda96c0618f
 #f queuecycle_test.go 7b09948f2291
 #f rebase.go ca4e9f4843ab
 #f rebasecheck.go 055aad3794e9
@@ -19,106 +24,154 @@
 #f reviewcomments.go fdc27bf1c83f
 #f reviewsend_test.go 572682b08ae7
 #f reviewstep.go 603a5150903d
-#f route.go 4f067b93088f
-#f runengine_test.go 9bfe2eb1049e
-#f runengine_wave4_test.go 79c31a00751f
+truncate.string.rune-boundary	capBytes	orchestrator.go:124	G	a8d517f9dbdf	Cuts a string to at most n bytes without splitting a rune
+list.terminal.forward-targets	forwardTargets	panelforward.go:57	F	36bc093bc535	Lists sessions running in the task's current step, split by whether a terminal is bound
+format.string.panel-badge	panelBadge	panelforward.go:99	F	245235b2c2d7	Formats a session badge: step or review agent name plus provider
+-	userTrigger	panelforward.go:110	s	ac9c2e3f6f52	userTrigger(ctx context.Context) bool
+queue.record.panel-edit	recordPanelEdit	panelforward.go:117	F	5c96ba2b98cd	Adds a user panel edit to the step's pending set, keeping first before and dropping self-undo
+filter.list.remove-string	removeString	panelforward.go:160	G	1c8a6ce51cd3	Removes every occurrence of a value from a string slice in place
+load.record.pending-panel-set	pendingFor	panelforward.go:172	F	ce7ca13505a3	Returns the pending edit set while it matches the step and a session runs, else drops it
+-	clearPending	panelforward.go:184	s	688f5e40c66e	clearPending(taskID string)
+diff.string.unified	textDiff	panelforward.go:190	G	283c6093305b	Builds a unified diff of two texts with newline-terminated inputs; falls back to line diff
+diff.line.minus-plus	lineDiff	panelforward.go:208	G	1438f4110fae	Formats a one-line before and after as minus and plus lines
+-	diff	panelforward.go:219	s	e8bfc5bf9246	diff() string
+truncate.string.diff-lines-bytes	cutDiff	panelforward.go:226	G	8c504b924155	Cuts a diff to a line and byte budget, noting how many lines were dropped
+build.template.panel-message	composePanelMessage	panelforward.go:240	F	a661bde2ece2	Builds the forward prompt from pending edits, cutting each diff to the remaining size budget
+-	toWireTargets	panelforward.go:253	s	ebafbe14bf0a	toWireTargets(tc *taskCtx, rows []model.AdeSession) []adewire.ForwardTarget
+list.record.panel-forward	PanelForward	panelforward.go:263	F	87473dc5c9bc	Lists unsent panel edits, target agents and the exact message; empty for archived tasks
+write.message.panel-edits	ForwardPanelEdits	panelforward.go:298	F	2232692ac642	Pastes pending panel edits into each reachable step agent; one delivery clears the set
+-	DismissPanelEdits	panelforward.go:356	s	c63df218d980	DismissPanelEdits(_ context.Context, taskID string) error
+-	panelTime	panelforward.go:362	s	1cd756849204	panelTime(ms int64) string
+-	withPath	panelforward.go:364	s	5395bebc9a15	withPath(label, rel string) string
+-	noteLabel	panelforward.go:371	s	aa2b2b351785	noteLabel(h model.AdeHandover) string
+-	handoverLabel	panelforward.go:375	s	0bbdd966231b	handoverLabel(h model.AdeHandover) string
+-	recordHandover	panelforward.go:382	s	6424fe6dd574	recordHandover(h model.AdeHandover, before, after string)
+-	linkText	panelforward.go:390	s	1abfa7392d05	linkText(kind, title, url, ref string) string
+-	artifactText	panelforward.go:394	s	50f2093ef7bb	artifactText(a model.AdeTaskArtifact) string
+queue.record.panel-edit-artifact	recordArtifact	panelforward.go:396	F	eaf1a22198fe	Records an artifact link edit as a pending panel edit
+-	jiraText	panelforward.go:400	s	f1d8e7a21402	jiraText(key, url string) string
+-	hostText	panelforward.go:407	s	0b1ecab1c047	hostText(url string) string
+queue.record.panel-edit-jira	recordJira	panelforward.go:414	F	b4c635590912	Records a Jira slot edit as a pending panel edit
+queue.record.panel-edit-host	recordHost	panelforward.go:418	F	18e504c1ae86	Records a host link slot edit as a pending panel edit
+-	recordTaskEdit	panelforward.go:422	s	9ade8679c1ae	recordTaskEdit(prev, next model.AdeTask)
+normalize.string.control-chars	normalizeMessage	paste.go:14	G	4567562c4758	Maps CRLF and CR to LF and drops C0/C1 control chars except newline and tab
+-	pasteBytes	paste.go:30	d	477025ef4a38	pasteBytes(message string) (paste []byte, enter []byte); pasteBytes renders message as a bracketed-paste write plus the
+-	TestNormalizeMessageStripsControls	paste_test.go:5	s	f424cc232d85	TestNormalizeMessageStripsControls(t *testing.T)
+-	TaskProofs	proof.go:18	s	5fb18bcc6e98	TaskProofs(taskID string) ([]proof.TaskProof, error)
+-	Blobs	proof.go:19	s	a7a6fc662595	Blobs() *store.Blobs
+-	LegacyProofs	proof.go:20	s	1e96707770f9	LegacyProofs(taskID string) ([]repos.LegacyProof, error)
+-	PurgeTaskless	proof.go:21	s	7c7de2b01bdc	PurgeTaskless()
+-	SessionOf	proof.go:22	s	7dafa0569ecc	SessionOf(taskID, slug string) (string, bool, error)
+-	LinkOf	proof.go:23	s	101cb8c0448f	LinkOf(sessionID string) (taskID, slug string, ok bool, err error)
+-	RaiseReview	proof.go:24	s	4fdb2ef64699	RaiseReview(id string)
+-	WithdrawReview	proof.go:25	s	4fdb2ef64699	WithdrawReview(id string)
+-	NotifyChanged	proof.go:26	s	4fdb2ef64699	NotifyChanged(id string)
+-	SetOnEditResolved	proof.go:27	s	d59d258c5cee	SetOnEditResolved(fn func(sessionID string, accepted bool) error)
+-	SetOnDelete	proof.go:28	s	c919f7bc913e	SetOnDelete(fn func(taskID, slug string) error)
+-	proofLinks	proof.go:31	s	8f2809a0ccf7	proofLinks() ProofLinks
+-	TaskProofs	proof.go:34	d	f4dbde682b61	TaskProofs(_ context.Context, taskID string) ([]adewire.TaskProof, error); TaskProofs lists a task's proofs, archived ta
+list.record.task-proofs	proofIndex	proof.go:59	F	3ce8519e725b	Lists a task's proofs as readme and prompt entries; nil and logged on error
+-	proofEditResolved	proof.go:85	d	7f29a4d9f253	proofEditResolved(sessionID string, accepted bool) error; proofEditResolved makes files follow the user's decision: appr
+-	ProofReview	proof.go:108	d	c6da90c99a37	ProofReview(_ context.Context, taskID, slug string, pending bool) error; ProofReview raises or withdraws the review of a
+-	ProofChanged	proof.go:126	d	ac5f1dfc3382	ProofChanged(_ context.Context, sessionID string) error; ProofChanged tells proof windows a proof's content changed.
+-	proofDelete	proof.go:134	d	549d44fb62c5	proofDelete(taskID, slug string) error; proofDelete is the user's delete of a proof: folder and rows.
 -	TestQueueCycle	queuecycle_test.go:9	s	1c33ae80df88	TestQueueCycle(t *testing.T)
 -	rebaseTools	rebase.go:41	s	ccb17bcae0ba	rebaseTools(p harness.MCPHost) []string
--	rebaseWorktrees	rebase.go:46	s	8d8f8a3ff7f8	rebaseWorktrees(spec model.AdeRebaseSpec) []string
+list.path.rebase-worktrees	rebaseWorktrees	rebase.go:46	F	8d8f8a3ff7f8	Collects non-empty worktree paths of a rebase spec's stack
 -	rebaseTimeout	rebase.go:56	s	b2b40c0d7225	rebaseTimeout() time.Duration
 -	rebaseDef	rebase.go:63	s	c4dea5b75715	rebaseDef(agent harness.Provider) stepDef
--	formatTimeout	rebase.go:67	s	2d54d4b78406	formatTimeout(d time.Duration) string
--	specOf	rebase.go:77	s	4fb6061a35b6	specOf(run model.AdeRun) (model.AdeRebaseSpec, error)
--	stackParent	rebase.go:93	d	2155be777e67	stackParent(sc *boardCtx, br model.AdeTaskBranch) string; stackParent is the live branch br is built on: planner base, e
--	rebaseStack	rebase.go:106	s	451e1feef8aa	rebaseStack(sc *boardCtx, root model.AdeTaskBranch) []stackNode
+format.duration.compact	formatTimeout	rebase.go:67	G	2d54d4b78406	Formats a duration as whole hours, whole minutes, or default string
+decode.json.rebase-spec	specOf	rebase.go:77	F	4fb6061a35b6	Decodes a rebase run's stored spec JSON, wrapping errors with the run id
+resolve.id.stack-parent	stackParent	rebase.go:93	F	2155be777e67	Returns the live branch a branch builds on: planner base, queued-after, else base name
+build.tree.rebase-stack	rebaseStack	rebase.go:106	F	451e1feef8aa	Builds the ordered stack of unmerged mine branches built on a root branch
 -	block	rebase.go:152	s	c7ef48b157e6	block(branchID, kind, format string, a ...any)
--	refusal	rebase.go:156	s	0d69a6f48009	refusal(autostash bool) error
--	hasTrackedChanges	rebase.go:166	s	c9f1a937a0df	hasTrackedChanges(entries []porcelain.StatusEntry) bool
+guard.record.rebase-blockers	refusal	rebase.go:156	F	0d69a6f48009	Returns the first rebase blocker as an error, skipping dirty ones under autostash
+search.file.tracked-changes	hasTrackedChanges	rebase.go:166	G	c9f1a937a0df	Reports whether git status entries include any tracked change
 -	planRebase	rebase.go:177	d	6b2e1a9e4e1e	planRebase(ctx context.Context, tc *taskCtx, args adewire.OntoArgs, commit bool) (*rebasePlan, error); planRebase resolv
 -	blockersClear	rebase.go:260	s	a833e0a3bcf5	blockersClear() bool
--	launchGateOf	rebase.go:262	s	efaa62f15b1a	launchGateOf(ctx context.Context, sb model.AdeTaskBranch) (string, error)
--	resolveRebaseTarget	rebase.go:275	d	5494e2e8debf	resolveRebaseTarget(p *rebasePlan, args adewire.OntoArgs) error; resolveRebaseTarget picks the ref the root goes onto; a
--	fillRebaseSpec	rebase.go:313	s	6bb4153d9c4b	fillRebaseSpec(p *rebasePlan, paths []string, args adewire.OntoArgs)
--	rebaseBlockers	rebase.go:336	s	55b4db3af3b4	rebaseBlockers(ctx context.Context, p *rebasePlan, entry *gitsession.RepoEntry, paths []string)
--	rebaseIsNoOp	rebase.go:373	s	5b048af05545	rebaseIsNoOp(ctx context.Context, entry *gitsession.RepoEntry, p *rebasePlan) bool
--	RebasePreview	rebase.go:393	s	f661ebb84be6	RebasePreview(ctx context.Context, args adewire.OntoArgs) (adewire.RebasePreview, error)
--	Rebase	rebase.go:422	s	04c11d927756	Rebase(ctx context.Context, args adewire.RebaseArgs) (adewire.RebaseStart, error)
--	storeRebaseBase	rebase.go:486	d	5a97820e39ad	storeRebaseBase(p *rebasePlan, noOp bool) error; storeRebaseBase writes the base change before the run starts, so a fail
--	startRebase	rebase.go:517	s	c236ca262237	startRebase(run model.AdeRun, spec model.AdeRebaseSpec, prompt string) (model.AdeRun, error)
--	completeRebase	rebase.go:569	d	a1348ab5d2f5	completeRebase(run model.AdeRun, sessionID string, f *agentmcp.Finish, end outcome); completeRebase verifies the result
--	settleRebase	rebase.go:587	d	571117ebbb42	settleRebase(runID, sessionID string, spec model.AdeRebaseSpec, out outcome, force bool); settleRebase stores a rebase r
--	releaseRebaseGate	rebase.go:617	s	82d4f94cda44	releaseRebaseGate(taskID string, spec model.AdeRebaseSpec)
--	applyRebaseFinish	rebase.go:637	d	3d67520f9ff5	applyRebaseFinish(run model.AdeRun, f agentmcp.Finish); applyRebaseFinish applies a finish_step call of a taken-over reb
--	AbortRebase	rebase.go:658	d	2c2d9dbcb142	AbortRebase(ctx context.Context, args adewire.BranchArgs) error; AbortRebase aborts the operation in a branch worktree;
--	stackRebaseRun	rebase.go:704	d	79c31e46455b	stackRebaseRun(sb model.AdeTaskBranch) (*model.AdeRun, error); stackRebaseRun is the latest rebase run covering sb: root
--	recordAbort	rebase.go:728	s	9725651e5f3d	recordAbort(ctx context.Context, sb model.AdeTaskBranch)
--	reverifyRecovered	rebase.go:758	d	a371384bfc87	reverifyRecovered(runs []model.AdeRun); reverifyRecovered reads git for rebase runs a restart interrupted and releases t
--	rebaseContext	rebase.go:785	s	8db4a786ae68	rebaseContext(tc *taskCtx) []string
--	newRebaseCache	rebasecheck.go:35	s	92abadd16f05	newRebaseCache() *rebaseCache
--	newRebaseChecker	rebasecheck.go:84	s	f0da5d5f04da	newRebaseChecker(ctx context.Context, gitStatus func(context.Context) gitclient.GitStatus, onDone func(repoID string)) *
--	peek	rebasecheck.go:95	d	22579de94a30	peek(repoID string, cache *rebaseCache, key rebaseKey) (rebaseState, bool); peek reports the current state without start
--	forgetFailures	rebasecheck.go:117	s	826a7cf0d1cb	forgetFailures(repoID string)
--	request	rebasecheck.go:129	d	fe2c71d746ce	request(j rebaseJob) <-chan struct{}; request starts the check unless cached or running; the returned channel closes whe
--	recordFailure	rebasecheck.go:181	d	f71e3247f80c	recordFailure(id jobID, j rebaseJob, err error, attempts int); recordFailure stores a failed job, schedules its retry if
+guard.directory.launch-gate-locked	launchGateOf	rebase.go:262	F	efaa62f15b1a	Runs the launch gate for a branch under its task lock
+resolve.git-ref.rebase-target	resolveRebaseTarget	rebase.go:275	F	5494e2e8debf	Picks the ref a rebase root goes onto from queue, planner or base choice; unresolved base blocks
+build.record.rebase-spec	fillRebaseSpec	rebase.go:313	F	6bb4153d9c4b	Fills the rebase spec: repo, remote, onto ref and tip, options and per-branch stack entries
+validate.record.rebase-blockers	rebaseBlockers	rebase.go:336	F	55b4db3af3b4	Records blockers per stack branch: active run, rebase, setup, in-progress op or dirty worktree
+match.git-commit.rebase-no-op	rebaseIsNoOp	rebase.go:373	F	5b048af05545	Reports whether every stack branch already sits on its parent's tip
+build.record.rebase-preview	RebasePreview	rebase.go:393	F	f661ebb84be6	Plans a rebase under task lock and returns blockers, report and prompt text
+spawn.process.rebase-run	Rebase	rebase.go:422	F	04c11d927756	Plans a rebase, refuses on blockers, stores the base change and starts the rebase agent run
+save.git-ref.rebase-base	storeRebaseBase	rebase.go:486	F	5a97820e39ad	Stores queue link and base change before the run starts so a failed rebase keeps it
+spawn.process.rebase-agent	startRebase	rebase.go:517	F	c236ca262237	Resets the run log, registers a live run with timeout and starts the headless rebase session
+validate.git-commit.rebase-complete	completeRebase	rebase.go:569	F	a1348ab5d2f5	Verifies a finished rebase in git with timeout, decides the outcome and settles the run
+save.result.rebase-outcome	settleRebase	rebase.go:587	F	571117ebbb42	Stores a rebase run's outcome, stops its session and releases held step runs
+schedule.process.release-held-runs	releaseRebaseGate	rebase.go:617	F	82d4f94cda44	Launches step runs held behind a rebase for each stack branch, under the right task lock
+patch.result.rebase-finish	applyRebaseFinish	rebase.go:637	F	3d67520f9ff5	Applies a taken-over rebase run's finish call after git re-verifies, latest run only
+close.process.abort-rebase	AbortRebase	rebase.go:658	F	2c2d9dbcb142	Aborts the in-progress git op in a branch worktree and records the abort; base stays changed
+search.record.stack-rebase-run	stackRebaseRun	rebase.go:704	F	79c31e46455b	Finds the latest rebase run rooted at a branch or the nearest branch below it
+log.record.rebase-abort	recordAbort	rebase.go:728	F	9725651e5f3d	Logs a user abort on the covering rebase run and re-verifies its outcome
+validate.git-commit.recovered-rebases	reverifyRecovered	rebase.go:758	F	a371384bfc87	Re-reads git for rebase runs a restart cut, settles them and releases held runs
+format.line.rebase-context	rebaseContext	rebase.go:785	F	8db4a786ae68	Builds prompt lines describing each branch's latest rebase outcome
+build.cache.rebase-lru	newRebaseCache	rebasecheck.go:35	F	92abadd16f05	Creates the bounded LRU of rebase conflict paths
+build.worker.rebase-checker	newRebaseChecker	rebasecheck.go:84	F	f0da5d5f04da	Builds a rebase checker with concurrency semaphore, in-flight and failure maps
+load.cache.rebase-state	peek	rebasecheck.go:95	F	22579de94a30	Reports cached, running or failed check state without starting work
+delete.map.repo-failures	forgetFailures	rebasecheck.go:117	G	826a7cf0d1cb	Drops every recorded failure whose job belongs to a repo
+schedule.worker.rebase-check	request	rebasecheck.go:129	F	fe2c71d746ce	Starts a conflict check unless cached or running; channel closes when result or failure lands
+retry.worker.rebase-failure	recordFailure	rebasecheck.go:181	F	f71e3247f80c	Stores a failed job, schedules exponential-backoff retry if allowed, evicts oldest past cap
 -	close	rebasecheck.go:212	s	8ff13ec24186	close()
--	mergeTreeRun	rebasecheck.go:219	s	916c39134982	mergeTreeRun(entry *gitsession.RepoEntry) func(ctx context.Context, baseTip, tip string) ([]string, error)
--	execute	rebasecheck.go:229	s	b375ecbffc2a	execute(j rebaseJob) ([]string, error)
--	gitUnusableReason	rebasecheck.go:249	s	71830c03b7b4	gitUnusableReason(st gitclient.GitStatus) string
+wrap.git-diff.merge-tree-conflicts	mergeTreeRun	rebasecheck.go:219	G	916c39134982	Returns a func listing merge-tree conflict paths between two tips in a repo
+spawn.process.merge-tree-check	execute	rebasecheck.go:229	F	b375ecbffc2a	Runs one conflict check under the semaphore after confirming git is usable
+format.error.git-unusable	gitUnusableReason	rebasecheck.go:249	G	71830c03b7b4	Describes why git cannot run merge-tree: too old, given reason, or not found
 -	firstLine	rebasecheck.go:259	s	c6a867d4341c	firstLine(s string) string
--	logRebase	rebasecheck.go:267	s	b5507ac6f49c	logRebase(j rebaseJob, outcome string, conflicts int, reason string, cached bool, start time.Time)
+log.log.rebase-check	logRebase	rebasecheck.go:267	F	b5507ac6f49c	Logs a rebase check result: clean, conflicts or failed, with tips, cache flag and duration
 -	okGit	rebasecheck_test.go:15	s	ba1dfa2e7a4b	okGit(context.Context) gitclient.GitStatus
--	waitFor	rebasecheck_test.go:17	s	ac4acd209085	waitFor(t *testing.T, ch <-chan struct{})
+wait.channel.closed-timeout	waitFor	rebasecheck_test.go:17	G	ac4acd209085	Waits up to 5s for a channel to close, failing the test otherwise
 -	TestRebaseChecker_cacheKeyFailureAndVersionGate	rebasecheck_test.go:26	s	43da68159950	TestRebaseChecker_cacheKeyFailureAndVersionGate(t *testing.T)
 -	TestRebaseChecker_realRepos	rebasecheck_test.go:84	s	370b2b351c51	TestRebaseChecker_realRepos(t *testing.T)
 -	TestRebaseChecker_pairRetryThenFailed	rebasecheck_test.go:125	d	4f769d9eeb35	TestRebaseChecker_pairRetryThenFailed(t *testing.T); A failed pair check reads as checking while a retry is pending, ret
--	rebasePromptText	rebaseprompt.go:13	d	0d13a0d8bf31	rebasePromptText(src llmprompts.Source, spec model.AdeRebaseSpec) string; rebasePromptText is the one rebase prompt: the
+render.template.rebase-prompt	rebasePromptText	rebaseprompt.go:13	F	0d13a0d8bf31	Renders the rebase prompt from the spec's stack, onto ref and options; empty for empty stack
 -	rebaseRunPrompt	rebaseprompt.go:30	d	cc2f7cb65856	rebaseRunPrompt(src llmprompts.Source, message string) string; rebaseRunPrompt is what the agent receives: the message p
--	verifyRebase	rebaseverify.go:23	d	29a1cd085bc3	verifyRebase(ctx context.Context, spec model.AdeRebaseSpec) rebaseCheck; verifyRebase reads each stack branch's worktree
+validate.git-ref.rebase-result	verifyRebase	rebaseverify.go:23	F	29a1cd085bc3	Checks each stack worktree: no op or unmerged paths, HEAD on branch, tip on base, upstream pushed
 -	unmergedOnly	rebaseverify.go:92	s	100278944444	unmergedOnly(entries []porcelain.StatusEntry) porcelain.StatusResult
--	opName	rebaseverify.go:96	s	77c7699093fd	opName(op *gitpreflight.InProgressOperation) string
--	decideRebaseOutcome	rebaseverify.go:102	d	ab34587f4421	decideRebaseOutcome(f *agentmcp.Finish, chk rebaseCheck, end outcome) outcome; decideRebaseOutcome turns the agent's rep
+format.string.git-op-name	opName	rebaseverify.go:96	G	77c7699093fd	Returns an in-progress git operation's kind as text
+classify.result.rebase-outcome	decideRebaseOutcome	rebaseverify.go:102	F	ab34587f4421	Combines agent report, git check and process end into an outcome; done only when git agrees
 -	TestDecideRebaseOutcome	rebaseverify_test.go:11	s	ac192258786c	TestDecideRebaseOutcome(t *testing.T)
--	schedule	reconcile.go:44	s	342b9cf41427	schedule(id string, fn func())
--	stop	reconcile.go:56	s	c0528a7ff321	stop()
--	reconcileSoon	reconcile.go:65	s	e64f3face25c	reconcileSoon(codeRepoID string)
--	reconcileAllSoon	reconcile.go:71	s	e1098526804b	reconcileAllSoon()
+debounce.timer.keyed	schedule	reconcile.go:44	G	342b9cf41427	Replaces a key's pending timer with a new one running fn after the delay
+close.timer.all	stop	reconcile.go:56	G	c0528a7ff321	Stops every pending timer and clears the map
+schedule.git-ref.reconcile-repo	reconcileSoon	reconcile.go:65	F	e64f3face25c	Schedules a tracked reconcile of one repo after a debounce delay
+schedule.git-ref.reconcile-all	reconcileAllSoon	reconcile.go:71	F	e1098526804b	Schedules reconcile for every repo with a live branch
 -	reconcileRepoID	reconcile.go:82	s	1397142e4672	reconcileRepoID(ctx context.Context, codeRepoID string, h *gitHint) []string
--	reconcileTask	reconcile.go:90	s	9eadec7c7b2a	reconcileTask(ctx context.Context, taskID string)
+sync.git-ref.task-repos	reconcileTask	reconcile.go:90	F	9eadec7c7b2a	Reconciles each repo a task's named branches use, once per repo
 -	reconcileAfterGit	reconcile.go:104	s	c2fadfb8a2d5	reconcileAfterGit(ctx context.Context, p *gitPlanned, stopped bool) []string
 -	reconcileRepo	reconcile.go:110	d	97aec4510da1	reconcileRepo(ctx context.Context, rec model.CodeRepo, h *gitHint) (notes []string); reconcileRepo adopts the worktree a
--	setupRunning	reconcile.go:136	s	5873e744ce03	setupRunning(rowID string) bool
+search.map.live-setup	setupRunning	reconcile.go:136	G	5873e744ce03	Reports under lock whether an id is in the live setup map
 -	reconcileBusy	reconcile.go:143	s	7d618beaaaf2	reconcileBusy(row model.AdeTaskBranch) bool
 -	lockedInventory	reconcile.go:152	d	37dccf23d3f7	lockedInventory(ctx context.Context, entry *gitsession.RepoEntry, repoID string) ([]porcelain.InventoryRef, error); lock
--	reconcileRow	reconcile.go:159	s	1bd48d8b0ad8	reconcileRow(ctx context.Context, rec model.CodeRepo, row model.AdeTaskBranch, h *gitHint) string
--	reconcileGone	reconcile.go:230	s	139e5899c731	reconcileGone(ctx context.Context, rec model.CodeRepo, row model.AdeTaskBranch, inv []porcelain.InventoryRef, h *gitHint
--	hasOtherRow	reconcile.go:258	s	1d50ac0da57f	hasOtherRow(tc *taskCtx, row model.AdeTaskBranch) bool
--	adoptWorktree	reconcile.go:269	d	ef23db9812fd	adoptWorktree(ctx context.Context, rec model.CodeRepo, h *gitHint, entry *gitsession.RepoEntry, inv []porcelain.Inventor
--	adoptRow	reconcile.go:302	s	18878e6d2d9b	adoptRow(rec model.CodeRepo, h *gitHint, seg, name, base string) (sb model.AdeTaskBranch, fresh bool, err error)
--	awaitRowSetup	reconcile.go:365	s	f71f182e83aa	awaitRowSetup(ctx context.Context, sb model.AdeTaskBranch, name, path string) string
--	startBase	reconcile.go:392	d	92bfbeb7ed7a	startBase(ctx context.Context, entry *gitsession.RepoEntry, inv []porcelain.InventoryRef, from, name string) string; sta
--	baseRowID	reconcile.go:411	s	2c9b3dcb6bf8	baseRowID(tc *taskCtx, codeRepoID, base, name string) string
--	Recover	recover.go:21	d	3c69935138e6	Recover() error; Recover settles the last process life's leftovers: running runs become stuck, setups failed, sessions s
--	syncLiveStatuses	recover.go:64	d	752f417b091f	syncLiveStatuses(); syncLiveStatuses applies each live task's position status once, correcting migration 0051's coarse b
--	remoteSlot	remoteop.go:11	d	5c312c27352d	remoteSlot(codeRepoID string) chan struct{}; remoteSlot queues ADE remote ops per repo without holding repoMutex over th
--	holdRemoteSlot	remoteop.go:27	d	6889ba7ffa5e	holdRemoteSlot(ctx context.Context, codeRepoID string) (context.Context, func(), error); holdRemoteSlot waits for the re
--	runRemote	remoteop.go:38	d	c4e34bc1e44d	runRemote(ctx context.Context, codeRepoID string, entry *gitsession.RepoEntry, params gitsession.RemoteOpParams) (gitses
+sync.git-ref.task-branch-row	reconcileRow	reconcile.go:159	F	1bd48d8b0ad8	Reconciles a branch row with git under task lock: renamed, moved worktree or gone
+sync.git-ref.gone-branch	reconcileGone	reconcile.go:230	F	139e5899c731	Drops or detaches a row whose branch an agent's worktree remove or branch delete erased
+search.record.other-repo-row	hasOtherRow	reconcile.go:258	F	1d50ac0da57f	Reports whether the task has another branch row in the same repo
+save.git-ref.adopt-worktree	adoptWorktree	reconcile.go:269	F	ef23db9812fd	Turns a worktree from an agent's git worktree add into the task's row, then awaits setup
+save.record.adopt-branch-row	adoptRow	reconcile.go:302	F	18878e6d2d9b	Names the draft row or inserts a new row for an adopted worktree with base row link
+wait.process.row-setup	awaitRowSetup	reconcile.go:365	F	f71f182e83aa	Polls until a branch row's worktree setup leaves running or the call wait elapses
+resolve.git-ref.start-base	startBase	reconcile.go:392	F	92bfbeb7ed7a	Derives a new worktree row's base from git's start point: row branch, named branch or main
+search.id.base-row	baseRowID	reconcile.go:411	F	2c9b3dcb6bf8	Finds the id of the task row in a repo named as the base
+patch.record.recover-after-restart	Recover	recover.go:21	F	3c69935138e6	Settles last-run leftovers: runs stuck, setups failed, sessions stopped, offers restore
+sync.record.live-statuses	syncLiveStatuses	recover.go:64	F	752f417b091f	Applies each live task's position status once under its lock
+lock.channel.per-key-slot	remoteSlot	remoteop.go:11	G	5c312c27352d	Returns the key's single-slot semaphore channel, creating it under lock
+lock.context.remote-slot	holdRemoteSlot	remoteop.go:27	G	6889ba7ffa5e	Waits for the key's slot or ctx cancel; returns ctx marked held and a release func
+lock.remote.run-remote-op	runRemote	remoteop.go:38	F	c4e34bc1e44d	Runs one git remote op, taking the repo's remote slot unless the ctx already holds it
 -	TestRunRemote_queuesBehindHolder	remoteop_test.go:14	d	bfe6e2aa02db	TestRunRemote_queuesBehindHolder(t *testing.T); A remote op waits for the repo's slot instead of failing with OperationI
 -	TestRefreshFetch_queuedBehindSlotLeavesRepoMutexFree	remoteop_test.go:60	d	a4f54517f678	TestRefreshFetch_queuedBehindSlotLeavesRepoMutexFree(t *testing.T); A Refresh queued behind a held remote slot waits wit
--	repoConfigs	repoconfig.go:28	d	030f867924b3	repoConfigs() ([]model.AdeRepoConfig, error); repoConfigs is RepoConfig.List until dropRepoConfigs; the shared result is
+cache.config.repo-configs	repoConfigs	repoconfig.go:28	F	030f867924b3	Returns repo configs from a memo until dropped; shared result never mutated
 -	dropRepoConfigs	repoconfig.go:51	d	5b0737995934	dropRepoConfigs(); dropRepoConfigs forgets the kept list on a repo file, row or import source change.
 -	ReposChanged	repoconfig.go:61	d	90c460c43d06	ReposChanged(); ReposChanged tells the board a code repo changed outside the engine.
--	notifyRepos	repoconfig.go:66	s	67b10957bbb0	notifyRepos()
--	repoConfig	repoconfig.go:73	s	82d65dde7dc3	repoConfig(codeRepoID string) (model.AdeRepoConfig, error)
+invalidate.config.repo-configs	notifyRepos	repoconfig.go:66	F	67b10957bbb0	Drops the repo config memo and fires the repos-changed hook
+search.config.repo-config	repoConfig	repoconfig.go:73	F	82d65dde7dc3	Finds one repo's config by id; invalid error when missing
 -	RepoConfigChanged	repoconfig.go:88	d	3316b630c919	RepoConfigChanged(changes []repocfg.Change); RepoConfigChanged drops removed targets' marks and env state, reruns change
--	pruneRemoved	repoconfig.go:123	d	5430ea3f17a2	pruneRemoved(id string, ch repocfg.Change) error; pruneRemoved drops marks and env state of removed targets and environm
--	withoutMain	repoconfig.go:147	d	7e8e6d56849c	withoutMain(targets []string, main string) []string; withoutMain drops main from a target list: it is never an integrati
--	wireFolder	repoconfig.go:154	s	d7fd916fe273	wireFolder(f model.AdeFolder) adewire.Folder
--	folderByPath	repoconfig.go:158	s	bf856479436f	folderByPath(path string) (adewire.Folder, bool, error)
--	AddFolder	repoconfig.go:173	d	1487d09de440	AddFolder(ctx context.Context, path string, watch bool) (adewire.FolderImportResult, error); AddFolder records path and
--	SetFolderWatch	repoconfig.go:202	d	84f4f29343cf	SetFolderWatch(_ context.Context, path string, watch bool) (adewire.Folder, error); SetFolderWatch toggles the backgroun
--	SetFolderHidden	repoconfig.go:226	d	3fba296791ff	SetFolderHidden(_ context.Context, path string, hidden bool) (adewire.Folder, error); SetFolderHidden hides or shows eve
--	RemoveFolder	repoconfig.go:244	d	8e154cca76c4	RemoveFolder(_ context.Context, path string) error; RemoveFolder forgets path; its repos become plain added repos so Git
--	importFolder	repoconfig.go:259	d	b0c24fdbd117	importFolder(ctx context.Context, path string) ([]string, error); importFolder imports every repo under path not yet kno
+delete.record.removed-targets	pruneRemoved	repoconfig.go:123	F	5430ea3f17a2	Drops marks and env state of integration targets and environments removed from config
+filter.list.without-value	withoutMain	repoconfig.go:147	G	7e8e6d56849c	Returns the list minus one value, cloning only when it is present
+convert.record.wire-folder	wireFolder	repoconfig.go:154	F	d7fd916fe273	Converts a folder model to its wire form
+search.record.folder-by-path	folderByPath	repoconfig.go:158	F	bf856479436f	Finds a stored folder by path as a wire folder
+register.directory.add-folder	AddFolder	repoconfig.go:173	F	1487d09de440	Validates an absolute folder, records it, imports its repos and optionally watches for more
+toggle.directory.folder-watch	SetFolderWatch	repoconfig.go:202	F	84f4f29343cf	Toggles background repo discovery on a listed folder and notifies repos
+toggle.directory.folder-hidden	SetFolderHidden	repoconfig.go:226	F	3fba296791ff	Hides or shows every repo imported from a folder and notifies repos
+delete.directory.forget-folder	RemoveFolder	repoconfig.go:244	F	8e154cca76c4	Stops watching and forgets a folder; its repos stay as plain added repos
+register.directory.import-repos	importFolder	repoconfig.go:259	F	b0c24fdbd117	Imports unknown repos found under a folder with hidden flag and source; returns new ids
 -	id	restore.go:66	s	60fc0e7e9052	id() string
 -	set	restore.go:78	s	08291bfec020	set(items []offerItem)
 -	list	restore.go:84	s	1037dc63cb0b	list() []offerItem
@@ -206,64 +259,3 @@
 -	reviewMoved	reviewstep.go:478	d	bfbd054f0816	reviewMoved(args adewire.SendReviewArgs, rc, was *reviewCtx) bool; reviewMoved reports whether run, round count, branch,
 -	applyReviewSend	reviewstep.go:490	d	49f862330b0d	applyReviewSend(ctx context.Context, args adewire.SendReviewArgs, g *reviewSendGather) error; applyReviewSend is SendRev
 -	agentBusy	reviewstep.go:584	s	656b80d0a898	agentBusy(agentSessionID string) (bool, error)
--	queueRound	reviewstep.go:596	d	5d81581667fa	queueRound(ctx context.Context, tc *taskCtx, sb model.AdeTaskBranch, path string, spec model.AdeReviewSpec, launch model
--	launchRound	reviewstep.go:626	s	ad3a9b47b545	launchRound(ctx context.Context, tc *taskCtx, run model.AdeRun, sb model.AdeTaskBranch, path string) (model.AdeRun, erro
--	startRound	reviewstep.go:656	s	6e9b6ef686f6	startRound(ctx context.Context, tc *taskCtx, run model.AdeRun, sb model.AdeTaskBranch, path string) (model.AdeRun, error
--	completeReviewRound	reviewstep.go:740	s	e2765689cc5b	completeReviewRound(run model.AdeRun, sessionID string, out outcome)
--	worktreeTip	reviewstep.go:775	s	d9ced655448e	worktreeTip(sb model.AdeTaskBranch) string
--	queueFallback	reviewstep.go:793	d	46c51bc2c907	queueFallback(lost model.AdeRun, spec model.AdeReviewSpec); queueFallback sends the same comments to a fresh review agen
--	resumeReviewRound	reviewstep.go:850	d	ec36214a81df	resumeReviewRound(ctx context.Context, run model.AdeRun) error; resumeReviewRound continues a restart-stopped round as a
--	Reply	reviewstep.go:916	s	3d78a7eceb71	Reply(runID string, id string, reply string, resolved bool) error
--	FinishReview	reviewstep.go:947	d	cebedaa59b23	FinishReview(ctx context.Context, args adewire.FinishReviewArgs) error; FinishReview ends a waiting review run on the us
--	finishReview	reviewstep.go:952	s	aef63b51c400	finishReview(args adewire.FinishReviewArgs) error
--	releaseHeldRounds	reviewstep.go:987	s	a81fe9ba5990	releaseHeldRounds(tc *taskCtx, sb model.AdeTaskBranch, path string)
--	errReviewWaits	reviewstep.go:1000	s	482bf81ac060	errReviewWaits() error
--	resultFor	route.go:38	d	c38b7749f2fb	resultFor(def stepDef, out outcome) adewire.StepResult; resultFor picks the result an outcome stands for: the reported i
--	decideRoute	route.go:58	s	cc5f607a642d	decideRoute(run model.AdeRun, out outcome) (*pendingLoop, outcome)
--	forward	route.go:93	s	32abe0c8f415	forward(out outcome, route string) outcome
--	stopped	route.go:98	s	37069b8da054	stopped(out outcome) outcome
--	decideLoop	route.go:103	s	f1ac5408677d	decideLoop(tc *taskCtx, plan []stepView, run model.AdeRun, out outcome, res adewire.StepResult, idx, target int) (*pendi
--	lastRunOf	route.go:160	s	6400613e3a8a	lastRunOf(taskID, stepID, branchID string) (model.AdeRun, bool)
--	nextLoops	route.go:177	d	16011d938440	nextLoops(plan []stepView, branch string) int; nextLoops is the round of a loop to an earlier step on a branch: one more
--	returnsSpent	route.go:188	d	6809d15247ad	returnsSpent(run model.AdeRun) (int, error); returnsSpent counts the earlier returns of the run's step and branch: its `
--	agentIDOfSession	route.go:192	s	87b1a84721b4	agentIDOfSession(sessionID string) string
--	queue	route.go:203	s	fb575611345e	queue(b *TaskBoard)
--	continues	route.go:219	d	ec8a5b186222	continues(plan []stepView, idx int, res adewire.StepResult) bool; continues reports whether a result of plan[idx] leaves
--	routeContinues	route.go:235	d	e8a4c9d8f986	routeContinues(tc *taskCtx, stepID, status string) bool; routeContinues reports whether finishing the step with status c
--	TestMain	runengine_test.go:46	s	621d4cd0bb9a	TestMain(m *testing.M)
--	runFakeClaude	runengine_test.go:53	s	b74bfc579766	runFakeClaude(args []string) int
--	readAll	runengine_test.go:111	s	d0ba24e7d006	readAll(f *os.File) ([]byte, error)
--	argAfter	runengine_test.go:123	s	efcbc2938d98	argAfter(args []string, flag string) string
--	RoundTrip	runengine_test.go:134	s	253e64233976	RoundTrip(r *http.Request) (*http.Response, error)
--	fakeFinish	runengine_test.go:147	d	8ed93066e99a	fakeFinish(cfgPath, prompt, status, summary string) error; fakeFinish ends the step as the agent does: a done finish ref
--	fakeFinishOnce	runengine_test.go:168	d	ebf133ff4511	fakeFinishOnce(cfgPath, status, summary string) (string, error); fakeFinishOnce returns the reply as JSON: a refused sta
--	newEngine	runengine_test.go:229	s	8b9ebd01bfde	newEngine(t *testing.T, scen map[string][]string) *engine
--	repo	runengine_test.go:292	d	9c184f524e75	repo(name string); repo imports a real checkout named name (the name decides its worktree directory).
--	prepare	runengine_test.go:306	s	3f24a9b337be	prepare(repo, script string)
--	workflow	runengine_test.go:313	s	7203f6e98841	workflow(yaml string)
--	task	runengine_test.go:320	s	eed3ebf5a89c	task(repoNames ...string) string
--	start	runengine_test.go:329	s	942c4c2e3607	start(taskID string) []string
--	runs	runengine_test.go:348	s	71b38325c2c4	runs(taskID string) map[string]model.AdeRun
--	waitRun	runengine_test.go:369	s	4b6baf72ea41	waitRun(taskID, key string, states ...string) model.AdeRun
--	logText	runengine_test.go:385	s	2d1f5298dbc7	logText(kind, id string) string
--	fakeFile	runengine_test.go:405	s	e4878b0b6ac1	fakeFile(name string) string
--	flowYAML	runengine_test.go:414	s	41f6f7d4283f	flowYAML(steps string) string
--	agentStep	runengine_test.go:416	s	e078542937d9	agentStep(id, extra string) string
--	backTo	runengine_test.go:420	s	8c4e77b76d2d	backTo(target string) string
--	selfReturn	runengine_test.go:424	s	294623bf8ad3	selfReturn(id string, limit int) string
--	TestRunEngine_eachRepoAutoAdvanceApprovalAndStepDone	runengine_test.go:430	s	ef8c0718ecfd	TestRunEngine_eachRepoAutoAdvanceApprovalAndStepDone(t *testing.T)
--	TestRunEngine_failureRules	runengine_test.go:508	s	adba3dd13cb7	TestRunEngine_failureRules(t *testing.T)
--	TestRunEngine_retryAndTimeout	runengine_test.go:540	s	7fa7739d110a	TestRunEngine_retryAndTimeout(t *testing.T)
--	TestRunEngine_setupGate	runengine_test.go:582	s	c8a1cfa74206	TestRunEngine_setupGate(t *testing.T)
--	TestRunEngine_onceOnlyAndUnresolved	runengine_test.go:618	s	c8fe109729ad	TestRunEngine_onceOnlyAndUnresolved(t *testing.T)
--	TestRunEngine_scriptStep	runengine_test.go:642	s	15b942d1049a	TestRunEngine_scriptStep(t *testing.T)
--	branchOf	runengine_test.go:706	s	94aef1c40603	branchOf(t *testing.T, e *engine, taskID, repo string) string
--	argAfterJoined	runengine_test.go:722	d	361d641ab809	argAfterJoined(args, flag string) string; argAfterJoined reads a flag value from the newline-joined argv the fake wrote.
--	TestRunEngine_setTaskWorkflow	runengine_test.go:726	s	08ea9517276a	TestRunEngine_setTaskWorkflow(t *testing.T)
--	allRuns	runengine_wave4_test.go:20	s	328336635d80	allRuns(taskID string) []model.AdeRun
--	attempt	runengine_wave4_test.go:30	d	54502fe929bf	attempt(taskID, step string, n int) model.AdeRun; attempt finds a step's attempt by number.
--	claudeID	runengine_wave4_test.go:41	s	df20474cc8f3	claudeID(r model.AdeRun) string
--	TestRunEngine_sendBack	runengine_wave4_test.go:50	s	9a3abc6384e1	TestRunEngine_sendBack(t *testing.T)
--	TestRunEngine_stopRun	runengine_wave4_test.go:144	s	2ee18fdf7561	TestRunEngine_stopRun(t *testing.T)
--	TestRunEngine_recover	runengine_wave4_test.go:197	s	d809cba8dd72	TestRunEngine_recover(t *testing.T)
--	TestRunEngine_recoverHeldFixRun	runengine_wave4_test.go:263	d	be32cde99b9d	TestRunEngine_recoverHeldFixRun(t *testing.T); A held fix run keeps its send-back spec across Recover and launches as a

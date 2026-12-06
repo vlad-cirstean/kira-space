@@ -1,0 +1,56 @@
+# dir apps/kira-space/internal/ade
+#f updates.go f2f587be2f4e
+#f vars.go 2ab75e121ba8
+#f workflows.go 40d3a2e3986f
+#f workflows_test.go 7e337e43b2e2
+#f worktreedir.go fd88a9f00ea1
+#f worktreeremove.go fc6973c051f5
+-	crObservations	updates.go:276	d	14b73d64b497	crObservations(ctx context.Context, created []model.AdeTaskBranch, prev map[model.AdeTrackedKey]model.AdeTrackedItem) []
+-	crObservation	updates.go:306	d	ba05806d4111	crObservation(ctx context.Context, entry *gitsession.RepoEntry, br model.AdeTaskBranch, prev map[model.AdeTrackedKey]mod
+-	keepCRCounts	updates.go:327	d	820e159758bb	keepCRCounts(snap *updates.CRSnap, old model.AdeTrackedItem); keepCRCounts fills counts the fallback omits from the same
+-	TrackedUpdates	updates.go:342	d	87bf7f1a940c	TrackedUpdates(_ context.Context) (adewire.TrackedUpdatesResult, error); TrackedUpdates returns items whose snapshot dif
+-	MarkTrackedSeen	updates.go:392	d	190977e297e5	MarkTrackedSeen(_ context.Context, args adewire.MarkTrackedSeenArgs) error; MarkTrackedSeen marks the given items of a t
+-	substitute	vars.go:19	d	3f2eb94b898a	substitute(text string, v runVars, quote bool) string; substitute fills {task} {jira} {repo} {branch} {worktree} in one
+-	stepVars	vars.go:51	d	2a5a672ae51b	stepVars(in promptInput) llmprompts.StepVars; stepVars maps a run to the step prompt's template variables; Message and t
+-	composePrompt	vars.go:67	s	920a871b9b9f	composePrompt(src llmprompts.Source, in promptInput) string
+-	composeResumePrompt	vars.go:73	d	a4c87f7bd2d0	composeResumePrompt(src llmprompts.Source, line string, files llmprompts.FilesVars, results []adewire.StepResult, space;
+-	repoLineVars	vars.go:92	s	646ac723e955	repoLineVars(repos []repoLine) []llmprompts.RepoLineVars
+-	composeManualMessage	vars.go:102	d	f68ea96601f8	composeManualMessage(src llmprompts.Source, step adewire.WorkflowStep, title, jiraKey, jiraURL, notes string, repos []re
+-	repoVars	vars.go:113	s	25eedeb71f74	repoVars(title, jiraKey string, repos []repoLine) runVars
+-	capNotes	vars.go:127	s	a4fc8b372d0b	capNotes(notes string) string
+-	composeReviewMessage	vars.go:134	s	d706808395ac	composeReviewMessage(src llmprompts.Source, title, jiraKey, jiraURL, notes string, repos []repoLine, in handoverText, fi
+-	composeStartMessage	vars.go:143	d	cd67e5017a0d	composeStartMessage(src llmprompts.Source, title, jiraKey, jiraURL string, repo repoLine, step string, context []string,
+-	wfErr	workflows.go:22	s	ce47f482486e	wfErr(err error) error
+-	workflowUsage	workflows.go:32	s	d209e507f9ad	workflowUsage() (func(id string) int, error)
+-	withUsage	workflows.go:46	s	d76a8fb9f2fa	withUsage(e adewire.WorkflowEntry) adewire.WorkflowEntry
+-	scheduleWorkflows	workflows.go:56	s	d438521217a9	scheduleWorkflows()
+-	workflowsFileChanged	workflows.go:73	d	b2a78fa1d949	workflowsFileChanged(); List records valid files as last-valid before the channel fires.
+-	stepsFileChanged	workflows.go:79	d	544e16e9ec1f	stepsFileChanged(); stepsFileChanged re-reads both folders, since a step edit changes referencing workflows.
+-	WorkflowYaml	workflows.go:85	d	54d38effd4b1	WorkflowYaml(_ context.Context, file string) (adewire.WorkflowYaml, error); WorkflowYaml returns one workflow file's raw
+-	ValidateWorkflowYaml	workflows.go:91	d	4279e41849ef	ValidateWorkflowYaml(_ context.Context, src string) adewire.WorkflowValidation; ValidateWorkflowYaml parses text without
+-	secretParamMsg	workflows.go:99	s	79270cfb39ce	secretParamMsg(step, param string) string
+-	SaveWorkflow	workflows.go:105	d	1d17c559fe09	SaveWorkflow(_ context.Context, args adewire.SaveWorkflowArgs) (adewire.WorkflowEntry, error); SaveWorkflow rewrites a f
+-	SaveWorkflowYaml	workflows.go:118	d	242006019b34	SaveWorkflowYaml(_ context.Context, args adewire.SaveWorkflowYamlArgs) (adewire.WorkflowEntry, error); SaveWorkflowYaml
+-	ImportWorkflow	workflows.go:128	d	524fda4baff5	ImportWorkflow(_ context.Context, args adewire.ImportWorkflowArgs) (adewire.WorkflowEntry, error); ImportWorkflow copies
+-	NewWorkflow	workflows.go:138	d	1160b7c33b3c	NewWorkflow(_ context.Context, args adewire.NewWorkflowArgs) (adewire.WorkflowEntry, error); NewWorkflow creates a minim
+-	Start	workflows.go:148	d	443c55eaffb8	Start(); Start begins the workflows folder watch and the watched repo folders; Close stops it.
+-	stopWatchers	workflows.go:188	s	c2eacee636e7	stopWatchers()
+-	keepStem	workflows.go:207	d	a38847ae1c7a	keepStem(module, file string) bool; keepStem: a shared-repo file keeps its stem on rename.
+-	settleNames	workflows.go:212	d	a4bd86ac7ff3	settleNames(); settleNames finishes a crash-interrupted rename, then runs the one-time names migration.
+-	waitUntil	workflows_test.go:22	s	f6be0cef8a80	waitUntil(t *testing.T, what string, ok func() bool)
+-	TestWorkflows_writesAndExternalEdits	workflows_test.go:35	d	4d234e333fb8	TestWorkflows_writesAndExternalEdits(t *testing.T); Workflow files: app writes and external edits reach Workflows and th
+-	WorktreesBase	worktreedir.go:20	s	41d691f3144d	WorktreesBase(home string) string
+-	worktreeDirFor	worktreedir.go:24	d	a3d673cadfeb	worktreeDirFor(sb model.AdeTaskBranch, repoName, owned string) (string, error); worktreeDirFor returns <home>/kira-space
+-	ownWorktreePath	worktreedir.go:56	s	6ebbdead2c26	ownWorktreePath(repoName string, sb model.AdeTaskBranch) string
+-	worktreeOwners	worktreedir.go:63	s	08a76ed483d8	worktreeOwners(repoName string, live []model.AdeTaskBranch, codeRepoID string) map[string]model.AdeTaskBranch
+-	headIn	worktreedir.go:87	s	b4917cf0af2b	headIn(inv []porcelain.InventoryRef, own string) string
+-	resolveAttachment	worktreedir.go:102	d	0f2faaa69c3f	resolveAttachment(sb model.AdeTaskBranch, own, holder string, owners map[string]model.AdeTaskBranch, ownExists bool) att
+-	newAttachCache	worktreedir.go:140	s	31bcc54d27e7	newAttachCache() *attachCache
+-	seed	worktreedir.go:144	s	5e7f93bd69ef	seed(codeRepoID string, inv []porcelain.InventoryRef)
+-	load	worktreedir.go:148	s	81abb37d5f01	load(ctx context.Context, codeRepoID string) (*attachFacts, error)
+-	worktree	worktreedir.go:180	s	2851049e5b91	worktree(ctx context.Context, sb model.AdeTaskBranch) (attachment, error)
+-	rowWorktree	worktreedir.go:206	s	9ef8ab2856a4	rowWorktree(ctx context.Context, sb model.AdeTaskBranch) (attachment, error)
+-	RemoveWorktree	worktreeremove.go:21	d	4f721836e494	RemoveWorktree(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.RemoveWorktreeArgs) (agentmcp.RemoveWorktreeR
+-	callerCwd	worktreeremove.go:108	d	016d49b804bb	callerCwd(call agentmcp.SpaceCall) string; callerCwd is the working directory behind call, "" if unknown.
+-	inside	worktreeremove.go:131	d	1cd7b5fc8d3b	inside(dir, path string) bool; inside reports whether dir is path or under it.
+-	dirtyPaths	worktreeremove.go:140	d	a4ecbc99c6c6	dirtyPaths(entries []adewire.DirtyEntry) string; dirtyPaths names the first three changed paths and counts the rest.

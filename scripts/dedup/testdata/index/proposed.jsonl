@@ -41,3 +41,4 @@
 {"key":"apps/kira-space/internal/adapters/testsupport/kafka_sasl.go#pickFreeHostPort~1","label":"resolve.url.free-loopback-port","proposed":"resolve.+port.free-loopback"}
 {"key":"apps/kira-space/internal/ade/agenttools.go#CancelOperation~1","label":"close.process.git-operation","proposed":"+cancel.process.git-operation"}
 {"key":"apps/kira-space/internal/adeflow/writer_ref.go#normalize~1","label":"normalize.record.trim-newlines","proposed":"normalize.+value.trim-newlines"}
+{"key":"apps/kira-space/internal/ade/dbmcp.go#joinRelease~1","label":"merge.list.release-funcs","proposed":"merge.+callback.release-funcs"}

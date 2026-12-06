@@ -1,4 +1,10 @@
 # dir apps/kira-space/internal/ade
+#f smartstep.go aea965348dc8
+#f stagesessions.go 07d60c4bd01e
+#f stagesettings.go 7c1ef1e63be9
+#f statefile.go 37cc73d2221a
+#f statewriter_test.go 8d08c7568743
+#f status.go 8a19ae4d5bdc
 #f steplib.go 0bb8153c9b17
 #f steps.go f813115af8e2
 #f steps_test.go 65447209e778
@@ -15,11 +21,61 @@
 #f tracker.go 715625bc2047
 #f tracker_test.go 07c381cc5a46
 #f updates.go f2f587be2f4e
-#f vars.go 2ab75e121ba8
-#f workflows.go 40d3a2e3986f
-#f workflows_test.go 7e337e43b2e2
-#f worktreedir.go fd88a9f00ea1
-#f worktreeremove.go fc6973c051f5
+-	workflowSecretParam	smartstep.go:181	d	3a52783f1755	workflowSecretParam(wf *adewire.Workflow) (step, param string); workflowSecretParam names the first secret param a smart
+-	stageSessions	stagesessions.go:12	d	14a73bb3a1e5	stageSessions(taskID, from, to string) ([]model.AdeSession, error); stageSessions lists the running interactive sessions
+-	closeStageSessionsLocked	stagesessions.go:32	d	7db5471898cc	closeStageSessionsLocked(taskID, from, to string) error; closeStageSessionsLocked closes a move's stage sessions, skippi
+-	stageValues	stagesettings.go:14	d	b8f28312b1a8	stageValues(settings map[string]map[string]string, agent harness.Provider) harness.StageValues; stageValues are the step
+-	stepSettingsOf	stagesettings.go:32	d	ae1204041269	stepSettingsOf(tc *taskCtx, stepID string) map[string]map[string]string; stepSettingsOf are a step's settings; nil if no
+-	stepAgentOf	stagesettings.go:45	d	1e1338799cf5	stepAgentOf(tc *taskCtx, stepID string) string; stepAgentOf is a step's agent id; "" means the Agent setting.
+-	stageCatalog	stagesettings.go:58	d	ac9fcd5e1205	stageCatalog() []adewire.StageSettingSpec; stageCatalog lists every stage setting the registered providers take, copy re
+-	markStateDirty	statefile.go:163	d	8fb920e61ca0	markStateDirty(taskID string, touch bool); markStateDirty schedules a rewrite; touch marks agent activity, which keeps t
+-	markStateFor	statefile.go:203	d	38c4042ae599	markStateFor(ch adewire.BoardChangedEvent); markStateFor is the board trigger: the named tasks' writers, or every live w
+-	markAllStateDirty	statefile.go:213	s	c858f27cd59c	markAllStateDirty()
+-	agentLive	statefile.go:227	d	c9fcb98b4769	agentLive(taskID string) bool; agentLive reports whether the task has a running session or run; true on lookup error.
+-	runStateWriter	statefile.go:235	s	fe65e1ca2035	runStateWriter(taskID string, w *stateWriter)
+-	writeStateNow	statefile.go:286	d	cd41637d2f8d	writeStateNow(taskID string); writeStateNow writes state.yaml before returning, so the file exists when an agent starts.
+-	stateWriterOf	statefile.go:298	s	33fe5268ae4f	stateWriterOf(taskID string) *stateWriter
+-	writeState	statefile.go:306	d	5be49bfc7fc1	writeState(taskID string, w *stateWriter); writeState renders and writes the file when its body changed; one task's call
+-	writeStateLocked	statefile.go:315	s	67ae2869a85e	writeStateLocked(df *detailsFiles, taskID string, w *stateWriter) error
+-	writeArchivedState	statefile.go:350	s	f35dc38f1a0d	writeArchivedState(taskID string)
+-	diskRev	statefile.go:393	s	349e625ef341	diskRev(ctx context.Context, taskID string) int
+-	writeKira	statefile.go:410	s	6a1b11da414e	writeKira(ctx context.Context, taskID, rel string, kind taskfiles.Kind, data []byte) error
+-	setKira	statefile.go:429	s	9176d549f319	setKira(taskID, rel string, data []byte)
+-	kiraBytes	statefile.go:442	s	2a82d62414da	kiraBytes(taskID, rel string) []byte
+-	sharedAttach	statefile.go:449	s	08dfda6fd633	sharedAttach() *attachCache
+-	renderState	statefile.go:459	s	725a3e89e8d3	renderState(ctx context.Context, taskID string) (stateDoc, error)
+-	stateStepOf	statefile.go:517	s	6a275cc96164	stateStepOf(tc *taskCtx) stateStep
+-	setupOfInfo	statefile.go:536	s	dc9fc4f64327	setupOfInfo(s agentmcp.SetupInfo) *stateSetup
+-	runStatus	statefile.go:548	s	df871d3ca581	runStatus(state string) string
+-	outcomeText	statefile.go:560	s	d53dba04a20a	outcomeText(o any) string
+-	stateChain	statefile.go:571	s	7b2218d6ea87	stateChain(tc *taskCtx) (*stateChain, error)
+-	stateChildren	statefile.go:595	s	1b8b214c2a47	stateChildren(children []model.AdeTask) ([]stateChild, error)
+-	childStep	statefile.go:635	s	7aeedc5b8d88	childStep(t model.AdeTask, facts spaceFacts, runs []model.AdeRun) (step string, finished bool)
+-	statePending	statefile.go:657	s	3a1687673750	statePending(taskID string) []statePending
+-	cmpString	statefile.go:683	s	4294788a6061	cmpString(a, b string) int
+-	taskYAML	statefile.go:693	s	a482cc0e5c1d	taskYAML(tc *taskCtx) []byte
+-	stateBoard	statewriter_test.go:16	d	4775dd09eca7	stateBoard(t *testing.T) (*boardHarness, string); stateBoard is a board harness with the task file layer on and one task
+-	hasWriter	statewriter_test.go:27	s	4ae377f34e24	hasWriter(b *TaskBoard, id string) bool
+-	eventually	statewriter_test.go:29	s	3593360ec26d	eventually(t *testing.T, what string, ok func() bool)
+-	TestStateWriterIdleKeepsLiveAgent	statewriter_test.go:41	d	a26d2f9c71b6	TestStateWriterIdleKeepsLiveAgent(t *testing.T); An idle writer stays while a session runs and leaves once the agent sto
+-	TestArchiveWaitsForInFlightRender	statewriter_test.go:65	d	1cabd574f10f	TestArchiveWaitsForInFlightRender(t *testing.T); An archive waits for a render in flight, so the final file is the archi
+-	resolveStepStatus	status.go:15	d	aff520252c04	resolveStepStatus(set []model.AdeTaskStatus, defaults model.AdeStatusDefaults, step adewire.WorkflowStep) string; resolv
+-	notStarted	status.go:26	d	fbb20fdc7630	notStarted(tc *taskCtx, plan []stepView) bool; notStarted: the task sits at its first non-skipped step, nothing run in t
+-	statusKey	status.go:37	d	8a17430225a4	statusKey(tc *taskCtx) (key string, ok bool); statusKey names the status-showing workflow position: "done" when finished
+-	syncStatus	status.go:70	d	45664c498cef	syncStatus(taskID string); syncStatus applies the status of the task's workflow position when it changed since the last
+-	loadStatusConfig	status.go:77	s	8236f7da44f0	loadStatusConfig() (statusConfig, error)
+-	syncStatusWith	status.go:89	s	1cc8c8c8afb0	syncStatusWith(taskID string, cfg *statusConfig)
+-	OnTUIStarted	status.go:131	d	7399808f8262	OnTUIStarted(taskID string); OnTUIStarted is Tracker.OnStarted's target: a first session of a task counts as started.
+-	SaveStatuses	status.go:140	d	da7b1fe17685	SaveStatuses(_ context.Context, args adewire.SaveStatusesArgs) (adewire.SaveStatusesResult, error); SaveStatuses rewrite
+-	toWireStatuses	status.go:154	s	1454abf680bc	toWireStatuses(set []model.AdeTaskStatus) []adewire.TaskStatusDef
+-	toWireDefaults	status.go:162	s	400a4b6deed9	toWireDefaults(d model.AdeStatusDefaults) adewire.StatusDefaults
+-	steps	steplib.go:14	d	8a1ae75f4b53	steps() (*adeflow.StepLibrary, error); steps is the library the workflows reader resolves against.
+-	startStepLibrary	steplib.go:22	d	54e9a1f8afdc	startStepLibrary(); startStepLibrary writes the library's AGENTS.md and watches its folder.
+-	stepUsers	steplib.go:41	d	39230e8241c2	stepUsers() map[string][]string; stepUsers returns sorted ids of workflows referencing each library step.
+-	stepList	steplib.go:50	d	c97c8a92f87c	stepList() []adewire.StepEntry; stepList lists the library with referencing workflows.
+-	stepSecretParam	steplib.go:58	s	b455cbeb8018	stepSecretParam(step adewire.WorkflowStep) error
+-	withStepUsage	steplib.go:65	s	815d848af939	withStepUsage(e adewire.StepEntry) adewire.StepEntry
+-	StepYaml	steplib.go:73	d	ef6c8d182374	StepYaml(_ context.Context, file string) (adewire.StepYaml, error); StepYaml returns one library file's raw text.
 -	ValidateStepYaml	steplib.go:83	d	a5d7c4f5d4e3	ValidateStepYaml(_ context.Context, src string) adewire.StepValidation; ValidateStepYaml parses text without touching di
 -	SaveStep	steplib.go:95	d	5b90a046d504	SaveStep(_ context.Context, args adewire.SaveStepArgs) (adewire.StepEntry, error); SaveStep rewrites a library file from
 -	SaveStepYaml	steplib.go:111	d	76666f548865	SaveStepYaml(_ context.Context, args adewire.SaveStepYamlArgs) (adewire.StepEntry, error); SaveStepYaml writes text as g
@@ -222,52 +278,3 @@
 -	pass	updates.go:145	s	1f6b3389a6d3	pass(ctx context.Context, fresh bool) error
 -	notifyUpdates	updates.go:229	s	588ab37c0327	notifyUpdates()
 -	branchObservations	updates.go:236	d	38621e2105c4	branchObservations(ctx context.Context, created []model.AdeTaskBranch, prev map[model.AdeTrackedKey]model.AdeTrackedItem
--	crObservations	updates.go:276	d	14b73d64b497	crObservations(ctx context.Context, created []model.AdeTaskBranch, prev map[model.AdeTrackedKey]model.AdeTrackedItem) []
--	crObservation	updates.go:306	d	ba05806d4111	crObservation(ctx context.Context, entry *gitsession.RepoEntry, br model.AdeTaskBranch, prev map[model.AdeTrackedKey]mod
--	keepCRCounts	updates.go:327	d	820e159758bb	keepCRCounts(snap *updates.CRSnap, old model.AdeTrackedItem); keepCRCounts fills counts the fallback omits from the same
--	TrackedUpdates	updates.go:342	d	87bf7f1a940c	TrackedUpdates(_ context.Context) (adewire.TrackedUpdatesResult, error); TrackedUpdates returns items whose snapshot dif
--	MarkTrackedSeen	updates.go:392	d	190977e297e5	MarkTrackedSeen(_ context.Context, args adewire.MarkTrackedSeenArgs) error; MarkTrackedSeen marks the given items of a t
--	substitute	vars.go:19	d	3f2eb94b898a	substitute(text string, v runVars, quote bool) string; substitute fills {task} {jira} {repo} {branch} {worktree} in one
--	stepVars	vars.go:51	d	2a5a672ae51b	stepVars(in promptInput) llmprompts.StepVars; stepVars maps a run to the step prompt's template variables; Message and t
--	composePrompt	vars.go:67	s	920a871b9b9f	composePrompt(src llmprompts.Source, in promptInput) string
--	composeResumePrompt	vars.go:73	d	a4c87f7bd2d0	composeResumePrompt(src llmprompts.Source, line string, files llmprompts.FilesVars, results []adewire.StepResult, space;
--	repoLineVars	vars.go:92	s	646ac723e955	repoLineVars(repos []repoLine) []llmprompts.RepoLineVars
--	composeManualMessage	vars.go:102	d	f68ea96601f8	composeManualMessage(src llmprompts.Source, step adewire.WorkflowStep, title, jiraKey, jiraURL, notes string, repos []re
--	repoVars	vars.go:113	s	25eedeb71f74	repoVars(title, jiraKey string, repos []repoLine) runVars
--	capNotes	vars.go:127	s	a4fc8b372d0b	capNotes(notes string) string
--	composeReviewMessage	vars.go:134	s	d706808395ac	composeReviewMessage(src llmprompts.Source, title, jiraKey, jiraURL, notes string, repos []repoLine, in handoverText, fi
--	composeStartMessage	vars.go:143	d	cd67e5017a0d	composeStartMessage(src llmprompts.Source, title, jiraKey, jiraURL string, repo repoLine, step string, context []string,
--	wfErr	workflows.go:22	s	ce47f482486e	wfErr(err error) error
--	workflowUsage	workflows.go:32	s	d209e507f9ad	workflowUsage() (func(id string) int, error)
--	withUsage	workflows.go:46	s	d76a8fb9f2fa	withUsage(e adewire.WorkflowEntry) adewire.WorkflowEntry
--	scheduleWorkflows	workflows.go:56	s	d438521217a9	scheduleWorkflows()
--	workflowsFileChanged	workflows.go:73	d	b2a78fa1d949	workflowsFileChanged(); List records valid files as last-valid before the channel fires.
--	stepsFileChanged	workflows.go:79	d	544e16e9ec1f	stepsFileChanged(); stepsFileChanged re-reads both folders, since a step edit changes referencing workflows.
--	WorkflowYaml	workflows.go:85	d	54d38effd4b1	WorkflowYaml(_ context.Context, file string) (adewire.WorkflowYaml, error); WorkflowYaml returns one workflow file's raw
--	ValidateWorkflowYaml	workflows.go:91	d	4279e41849ef	ValidateWorkflowYaml(_ context.Context, src string) adewire.WorkflowValidation; ValidateWorkflowYaml parses text without
--	secretParamMsg	workflows.go:99	s	79270cfb39ce	secretParamMsg(step, param string) string
--	SaveWorkflow	workflows.go:105	d	1d17c559fe09	SaveWorkflow(_ context.Context, args adewire.SaveWorkflowArgs) (adewire.WorkflowEntry, error); SaveWorkflow rewrites a f
--	SaveWorkflowYaml	workflows.go:118	d	242006019b34	SaveWorkflowYaml(_ context.Context, args adewire.SaveWorkflowYamlArgs) (adewire.WorkflowEntry, error); SaveWorkflowYaml
--	ImportWorkflow	workflows.go:128	d	524fda4baff5	ImportWorkflow(_ context.Context, args adewire.ImportWorkflowArgs) (adewire.WorkflowEntry, error); ImportWorkflow copies
--	NewWorkflow	workflows.go:138	d	1160b7c33b3c	NewWorkflow(_ context.Context, args adewire.NewWorkflowArgs) (adewire.WorkflowEntry, error); NewWorkflow creates a minim
--	Start	workflows.go:148	d	443c55eaffb8	Start(); Start begins the workflows folder watch and the watched repo folders; Close stops it.
--	stopWatchers	workflows.go:188	s	c2eacee636e7	stopWatchers()
--	keepStem	workflows.go:207	d	a38847ae1c7a	keepStem(module, file string) bool; keepStem: a shared-repo file keeps its stem on rename.
--	settleNames	workflows.go:212	d	a4bd86ac7ff3	settleNames(); settleNames finishes a crash-interrupted rename, then runs the one-time names migration.
--	waitUntil	workflows_test.go:22	s	f6be0cef8a80	waitUntil(t *testing.T, what string, ok func() bool)
--	TestWorkflows_writesAndExternalEdits	workflows_test.go:35	d	4d234e333fb8	TestWorkflows_writesAndExternalEdits(t *testing.T); Workflow files: app writes and external edits reach Workflows and th
--	WorktreesBase	worktreedir.go:20	s	41d691f3144d	WorktreesBase(home string) string
--	worktreeDirFor	worktreedir.go:24	d	a3d673cadfeb	worktreeDirFor(sb model.AdeTaskBranch, repoName, owned string) (string, error); worktreeDirFor returns <home>/kira-space
--	ownWorktreePath	worktreedir.go:56	s	6ebbdead2c26	ownWorktreePath(repoName string, sb model.AdeTaskBranch) string
--	worktreeOwners	worktreedir.go:63	s	08a76ed483d8	worktreeOwners(repoName string, live []model.AdeTaskBranch, codeRepoID string) map[string]model.AdeTaskBranch
--	headIn	worktreedir.go:87	s	b4917cf0af2b	headIn(inv []porcelain.InventoryRef, own string) string
--	resolveAttachment	worktreedir.go:102	d	0f2faaa69c3f	resolveAttachment(sb model.AdeTaskBranch, own, holder string, owners map[string]model.AdeTaskBranch, ownExists bool) att
--	newAttachCache	worktreedir.go:140	s	31bcc54d27e7	newAttachCache() *attachCache
--	seed	worktreedir.go:144	s	5e7f93bd69ef	seed(codeRepoID string, inv []porcelain.InventoryRef)
--	load	worktreedir.go:148	s	81abb37d5f01	load(ctx context.Context, codeRepoID string) (*attachFacts, error)
--	worktree	worktreedir.go:180	s	2851049e5b91	worktree(ctx context.Context, sb model.AdeTaskBranch) (attachment, error)
--	rowWorktree	worktreedir.go:206	s	9ef8ab2856a4	rowWorktree(ctx context.Context, sb model.AdeTaskBranch) (attachment, error)
--	RemoveWorktree	worktreeremove.go:21	d	4f721836e494	RemoveWorktree(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.RemoveWorktreeArgs) (agentmcp.RemoveWorktreeR
--	callerCwd	worktreeremove.go:108	d	016d49b804bb	callerCwd(call agentmcp.SpaceCall) string; callerCwd is the working directory behind call, "" if unknown.
--	inside	worktreeremove.go:131	d	1cd7b5fc8d3b	inside(dir, path string) bool; inside reports whether dir is path or under it.
--	dirtyPaths	worktreeremove.go:140	d	a4ecbc99c6c6	dirtyPaths(entries []adewire.DirtyEntry) string; dirtyPaths names the first three changed paths and counts the rest.

@@ -1,4 +1,7 @@
 # dir apps/kira-space/internal/ade
+#f reviewstep.go 603a5150903d
+#f route.go 4f067b93088f
+#f runengine_test.go 9bfe2eb1049e
 #f runengine_wave4_test.go 79c31a00751f
 #f runnote.go f3eab3987c67
 #f runs.go 2b37bbadc8e5
@@ -8,12 +11,67 @@
 #f services.go bc79bb70fb3e
 #f setup.go 483b0235cab2
 #f smartstep.go aea965348dc8
-#f stagesessions.go 07d60c4bd01e
-#f stagesettings.go 7c1ef1e63be9
-#f statefile.go 37cc73d2221a
-#f statewriter_test.go 8d08c7568743
-#f status.go 8a19ae4d5bdc
-#f steplib.go 0bb8153c9b17
+-	queueRound	reviewstep.go:596	d	5d81581667fa	queueRound(ctx context.Context, tc *taskCtx, sb model.AdeTaskBranch, path string, spec model.AdeReviewSpec, launch model
+-	launchRound	reviewstep.go:626	s	ad3a9b47b545	launchRound(ctx context.Context, tc *taskCtx, run model.AdeRun, sb model.AdeTaskBranch, path string) (model.AdeRun, erro
+-	startRound	reviewstep.go:656	s	6e9b6ef686f6	startRound(ctx context.Context, tc *taskCtx, run model.AdeRun, sb model.AdeTaskBranch, path string) (model.AdeRun, error
+-	completeReviewRound	reviewstep.go:740	s	e2765689cc5b	completeReviewRound(run model.AdeRun, sessionID string, out outcome)
+-	worktreeTip	reviewstep.go:775	s	d9ced655448e	worktreeTip(sb model.AdeTaskBranch) string
+-	queueFallback	reviewstep.go:793	d	46c51bc2c907	queueFallback(lost model.AdeRun, spec model.AdeReviewSpec); queueFallback sends the same comments to a fresh review agen
+-	resumeReviewRound	reviewstep.go:850	d	ec36214a81df	resumeReviewRound(ctx context.Context, run model.AdeRun) error; resumeReviewRound continues a restart-stopped round as a
+-	Reply	reviewstep.go:916	s	3d78a7eceb71	Reply(runID string, id string, reply string, resolved bool) error
+-	FinishReview	reviewstep.go:947	d	cebedaa59b23	FinishReview(ctx context.Context, args adewire.FinishReviewArgs) error; FinishReview ends a waiting review run on the us
+-	finishReview	reviewstep.go:952	s	aef63b51c400	finishReview(args adewire.FinishReviewArgs) error
+-	releaseHeldRounds	reviewstep.go:987	s	a81fe9ba5990	releaseHeldRounds(tc *taskCtx, sb model.AdeTaskBranch, path string)
+-	errReviewWaits	reviewstep.go:1000	s	482bf81ac060	errReviewWaits() error
+-	resultFor	route.go:38	d	c38b7749f2fb	resultFor(def stepDef, out outcome) adewire.StepResult; resultFor picks the result an outcome stands for: the reported i
+-	decideRoute	route.go:58	s	cc5f607a642d	decideRoute(run model.AdeRun, out outcome) (*pendingLoop, outcome)
+-	forward	route.go:93	s	32abe0c8f415	forward(out outcome, route string) outcome
+-	stopped	route.go:98	s	37069b8da054	stopped(out outcome) outcome
+-	decideLoop	route.go:103	s	f1ac5408677d	decideLoop(tc *taskCtx, plan []stepView, run model.AdeRun, out outcome, res adewire.StepResult, idx, target int) (*pendi
+-	lastRunOf	route.go:160	s	6400613e3a8a	lastRunOf(taskID, stepID, branchID string) (model.AdeRun, bool)
+-	nextLoops	route.go:177	d	16011d938440	nextLoops(plan []stepView, branch string) int; nextLoops is the round of a loop to an earlier step on a branch: one more
+-	returnsSpent	route.go:188	d	6809d15247ad	returnsSpent(run model.AdeRun) (int, error); returnsSpent counts the earlier returns of the run's step and branch: its `
+-	agentIDOfSession	route.go:192	s	87b1a84721b4	agentIDOfSession(sessionID string) string
+-	queue	route.go:203	s	fb575611345e	queue(b *TaskBoard)
+-	continues	route.go:219	d	ec8a5b186222	continues(plan []stepView, idx int, res adewire.StepResult) bool; continues reports whether a result of plan[idx] leaves
+-	routeContinues	route.go:235	d	e8a4c9d8f986	routeContinues(tc *taskCtx, stepID, status string) bool; routeContinues reports whether finishing the step with status c
+-	TestMain	runengine_test.go:46	s	621d4cd0bb9a	TestMain(m *testing.M)
+-	runFakeClaude	runengine_test.go:53	s	b74bfc579766	runFakeClaude(args []string) int
+-	readAll	runengine_test.go:111	s	d0ba24e7d006	readAll(f *os.File) ([]byte, error)
+-	argAfter	runengine_test.go:123	s	efcbc2938d98	argAfter(args []string, flag string) string
+-	RoundTrip	runengine_test.go:134	s	253e64233976	RoundTrip(r *http.Request) (*http.Response, error)
+-	fakeFinish	runengine_test.go:147	d	8ed93066e99a	fakeFinish(cfgPath, prompt, status, summary string) error; fakeFinish ends the step as the agent does: a done finish ref
+-	fakeFinishOnce	runengine_test.go:168	d	ebf133ff4511	fakeFinishOnce(cfgPath, status, summary string) (string, error); fakeFinishOnce returns the reply as JSON: a refused sta
+-	newEngine	runengine_test.go:229	s	8b9ebd01bfde	newEngine(t *testing.T, scen map[string][]string) *engine
+-	repo	runengine_test.go:292	d	9c184f524e75	repo(name string); repo imports a real checkout named name (the name decides its worktree directory).
+-	prepare	runengine_test.go:306	s	3f24a9b337be	prepare(repo, script string)
+-	workflow	runengine_test.go:313	s	7203f6e98841	workflow(yaml string)
+-	task	runengine_test.go:320	s	eed3ebf5a89c	task(repoNames ...string) string
+-	start	runengine_test.go:329	s	942c4c2e3607	start(taskID string) []string
+-	runs	runengine_test.go:348	s	71b38325c2c4	runs(taskID string) map[string]model.AdeRun
+-	waitRun	runengine_test.go:369	s	4b6baf72ea41	waitRun(taskID, key string, states ...string) model.AdeRun
+-	logText	runengine_test.go:385	s	2d1f5298dbc7	logText(kind, id string) string
+-	fakeFile	runengine_test.go:405	s	e4878b0b6ac1	fakeFile(name string) string
+-	flowYAML	runengine_test.go:414	s	41f6f7d4283f	flowYAML(steps string) string
+-	agentStep	runengine_test.go:416	s	e078542937d9	agentStep(id, extra string) string
+-	backTo	runengine_test.go:420	s	8c4e77b76d2d	backTo(target string) string
+-	selfReturn	runengine_test.go:424	s	294623bf8ad3	selfReturn(id string, limit int) string
+-	TestRunEngine_eachRepoAutoAdvanceApprovalAndStepDone	runengine_test.go:430	s	ef8c0718ecfd	TestRunEngine_eachRepoAutoAdvanceApprovalAndStepDone(t *testing.T)
+-	TestRunEngine_failureRules	runengine_test.go:508	s	adba3dd13cb7	TestRunEngine_failureRules(t *testing.T)
+-	TestRunEngine_retryAndTimeout	runengine_test.go:540	s	7fa7739d110a	TestRunEngine_retryAndTimeout(t *testing.T)
+-	TestRunEngine_setupGate	runengine_test.go:582	s	c8a1cfa74206	TestRunEngine_setupGate(t *testing.T)
+-	TestRunEngine_onceOnlyAndUnresolved	runengine_test.go:618	s	c8fe109729ad	TestRunEngine_onceOnlyAndUnresolved(t *testing.T)
+-	TestRunEngine_scriptStep	runengine_test.go:642	s	15b942d1049a	TestRunEngine_scriptStep(t *testing.T)
+-	branchOf	runengine_test.go:706	s	94aef1c40603	branchOf(t *testing.T, e *engine, taskID, repo string) string
+-	argAfterJoined	runengine_test.go:722	d	361d641ab809	argAfterJoined(args, flag string) string; argAfterJoined reads a flag value from the newline-joined argv the fake wrote.
+-	TestRunEngine_setTaskWorkflow	runengine_test.go:726	s	08ea9517276a	TestRunEngine_setTaskWorkflow(t *testing.T)
+-	allRuns	runengine_wave4_test.go:20	s	328336635d80	allRuns(taskID string) []model.AdeRun
+-	attempt	runengine_wave4_test.go:30	d	54502fe929bf	attempt(taskID, step string, n int) model.AdeRun; attempt finds a step's attempt by number.
+-	claudeID	runengine_wave4_test.go:41	s	df20474cc8f3	claudeID(r model.AdeRun) string
+-	TestRunEngine_sendBack	runengine_wave4_test.go:50	s	9a3abc6384e1	TestRunEngine_sendBack(t *testing.T)
+-	TestRunEngine_stopRun	runengine_wave4_test.go:144	s	2ee18fdf7561	TestRunEngine_stopRun(t *testing.T)
+-	TestRunEngine_recover	runengine_wave4_test.go:197	s	d809cba8dd72	TestRunEngine_recover(t *testing.T)
+-	TestRunEngine_recoverHeldFixRun	runengine_wave4_test.go:263	d	be32cde99b9d	TestRunEngine_recoverHeldFixRun(t *testing.T); A held fix run keeps its send-back spec across Recover and launches as a
 -	quotedAfter	runengine_wave4_test.go:322	d	9a4f769af90f	quotedAfter(t *testing.T, command, flag string) string; quotedAfter reads the single-quoted word after a quoted flag in
 -	spawn	runengine_wave4_test.go:338	d	874a7b14aeb2	spawn(l adewire.Launch) string; spawn composes a launch as the terminal host would and registers it live.
 -	TestRunEngine_takeOver	runengine_wave4_test.go:348	s	d9158d01404f	TestRunEngine_takeOver(t *testing.T)
@@ -203,58 +261,3 @@
 -	checkMCP	smartstep.go:129	d	74bfeff70e91	checkMCP(ctx context.Context, src agentcfg.ServerSource, agent harness.Provider, home string) error; checkMCP fails with
 -	spec	smartstep.go:144	s	e8e0df14fac5	spec(agent harness.Provider, base harness.HeadlessSpec, space bool) harness.HeadlessSpec
 -	smartOutcome	smartstep.go:161	d	9da9f9e80c4f	smartOutcome(an runoutcome.Agent, runID string, exit harness.Exit, runErr error, res *harness.Result, step *smartStep, r
--	workflowSecretParam	smartstep.go:181	d	3a52783f1755	workflowSecretParam(wf *adewire.Workflow) (step, param string); workflowSecretParam names the first secret param a smart
--	stageSessions	stagesessions.go:12	d	14a73bb3a1e5	stageSessions(taskID, from, to string) ([]model.AdeSession, error); stageSessions lists the running interactive sessions
--	closeStageSessionsLocked	stagesessions.go:32	d	7db5471898cc	closeStageSessionsLocked(taskID, from, to string) error; closeStageSessionsLocked closes a move's stage sessions, skippi
--	stageValues	stagesettings.go:14	d	b8f28312b1a8	stageValues(settings map[string]map[string]string, agent harness.Provider) harness.StageValues; stageValues are the step
--	stepSettingsOf	stagesettings.go:32	d	ae1204041269	stepSettingsOf(tc *taskCtx, stepID string) map[string]map[string]string; stepSettingsOf are a step's settings; nil if no
--	stepAgentOf	stagesettings.go:45	d	1e1338799cf5	stepAgentOf(tc *taskCtx, stepID string) string; stepAgentOf is a step's agent id; "" means the Agent setting.
--	stageCatalog	stagesettings.go:58	d	ac9fcd5e1205	stageCatalog() []adewire.StageSettingSpec; stageCatalog lists every stage setting the registered providers take, copy re
--	markStateDirty	statefile.go:163	d	8fb920e61ca0	markStateDirty(taskID string, touch bool); markStateDirty schedules a rewrite; touch marks agent activity, which keeps t
--	markStateFor	statefile.go:203	d	38c4042ae599	markStateFor(ch adewire.BoardChangedEvent); markStateFor is the board trigger: the named tasks' writers, or every live w
--	markAllStateDirty	statefile.go:213	s	c858f27cd59c	markAllStateDirty()
--	agentLive	statefile.go:227	d	c9fcb98b4769	agentLive(taskID string) bool; agentLive reports whether the task has a running session or run; true on lookup error.
--	runStateWriter	statefile.go:235	s	fe65e1ca2035	runStateWriter(taskID string, w *stateWriter)
--	writeStateNow	statefile.go:286	d	cd41637d2f8d	writeStateNow(taskID string); writeStateNow writes state.yaml before returning, so the file exists when an agent starts.
--	stateWriterOf	statefile.go:298	s	33fe5268ae4f	stateWriterOf(taskID string) *stateWriter
--	writeState	statefile.go:306	d	5be49bfc7fc1	writeState(taskID string, w *stateWriter); writeState renders and writes the file when its body changed; one task's call
--	writeStateLocked	statefile.go:315	s	67ae2869a85e	writeStateLocked(df *detailsFiles, taskID string, w *stateWriter) error
--	writeArchivedState	statefile.go:350	s	f35dc38f1a0d	writeArchivedState(taskID string)
--	diskRev	statefile.go:393	s	349e625ef341	diskRev(ctx context.Context, taskID string) int
--	writeKira	statefile.go:410	s	6a1b11da414e	writeKira(ctx context.Context, taskID, rel string, kind taskfiles.Kind, data []byte) error
--	setKira	statefile.go:429	s	9176d549f319	setKira(taskID, rel string, data []byte)
--	kiraBytes	statefile.go:442	s	2a82d62414da	kiraBytes(taskID, rel string) []byte
--	sharedAttach	statefile.go:449	s	08dfda6fd633	sharedAttach() *attachCache
--	renderState	statefile.go:459	s	725a3e89e8d3	renderState(ctx context.Context, taskID string) (stateDoc, error)
--	stateStepOf	statefile.go:517	s	6a275cc96164	stateStepOf(tc *taskCtx) stateStep
--	setupOfInfo	statefile.go:536	s	dc9fc4f64327	setupOfInfo(s agentmcp.SetupInfo) *stateSetup
--	runStatus	statefile.go:548	s	df871d3ca581	runStatus(state string) string
--	outcomeText	statefile.go:560	s	d53dba04a20a	outcomeText(o any) string
--	stateChain	statefile.go:571	s	7b2218d6ea87	stateChain(tc *taskCtx) (*stateChain, error)
--	stateChildren	statefile.go:595	s	1b8b214c2a47	stateChildren(children []model.AdeTask) ([]stateChild, error)
--	childStep	statefile.go:635	s	7aeedc5b8d88	childStep(t model.AdeTask, facts spaceFacts, runs []model.AdeRun) (step string, finished bool)
--	statePending	statefile.go:657	s	3a1687673750	statePending(taskID string) []statePending
--	cmpString	statefile.go:683	s	4294788a6061	cmpString(a, b string) int
--	taskYAML	statefile.go:693	s	a482cc0e5c1d	taskYAML(tc *taskCtx) []byte
--	stateBoard	statewriter_test.go:16	d	4775dd09eca7	stateBoard(t *testing.T) (*boardHarness, string); stateBoard is a board harness with the task file layer on and one task
--	hasWriter	statewriter_test.go:27	s	4ae377f34e24	hasWriter(b *TaskBoard, id string) bool
--	eventually	statewriter_test.go:29	s	3593360ec26d	eventually(t *testing.T, what string, ok func() bool)
--	TestStateWriterIdleKeepsLiveAgent	statewriter_test.go:41	d	a26d2f9c71b6	TestStateWriterIdleKeepsLiveAgent(t *testing.T); An idle writer stays while a session runs and leaves once the agent sto
--	TestArchiveWaitsForInFlightRender	statewriter_test.go:65	d	1cabd574f10f	TestArchiveWaitsForInFlightRender(t *testing.T); An archive waits for a render in flight, so the final file is the archi
--	resolveStepStatus	status.go:15	d	aff520252c04	resolveStepStatus(set []model.AdeTaskStatus, defaults model.AdeStatusDefaults, step adewire.WorkflowStep) string; resolv
--	notStarted	status.go:26	d	fbb20fdc7630	notStarted(tc *taskCtx, plan []stepView) bool; notStarted: the task sits at its first non-skipped step, nothing run in t
--	statusKey	status.go:37	d	8a17430225a4	statusKey(tc *taskCtx) (key string, ok bool); statusKey names the status-showing workflow position: "done" when finished
--	syncStatus	status.go:70	d	45664c498cef	syncStatus(taskID string); syncStatus applies the status of the task's workflow position when it changed since the last
--	loadStatusConfig	status.go:77	s	8236f7da44f0	loadStatusConfig() (statusConfig, error)
--	syncStatusWith	status.go:89	s	1cc8c8c8afb0	syncStatusWith(taskID string, cfg *statusConfig)
--	OnTUIStarted	status.go:131	d	7399808f8262	OnTUIStarted(taskID string); OnTUIStarted is Tracker.OnStarted's target: a first session of a task counts as started.
--	SaveStatuses	status.go:140	d	da7b1fe17685	SaveStatuses(_ context.Context, args adewire.SaveStatusesArgs) (adewire.SaveStatusesResult, error); SaveStatuses rewrite
--	toWireStatuses	status.go:154	s	1454abf680bc	toWireStatuses(set []model.AdeTaskStatus) []adewire.TaskStatusDef
--	toWireDefaults	status.go:162	s	400a4b6deed9	toWireDefaults(d model.AdeStatusDefaults) adewire.StatusDefaults
--	steps	steplib.go:14	d	8a1ae75f4b53	steps() (*adeflow.StepLibrary, error); steps is the library the workflows reader resolves against.
--	startStepLibrary	steplib.go:22	d	54e9a1f8afdc	startStepLibrary(); startStepLibrary writes the library's AGENTS.md and watches its folder.
--	stepUsers	steplib.go:41	d	39230e8241c2	stepUsers() map[string][]string; stepUsers returns sorted ids of workflows referencing each library step.
--	stepList	steplib.go:50	d	c97c8a92f87c	stepList() []adewire.StepEntry; stepList lists the library with referencing workflows.
--	stepSecretParam	steplib.go:58	s	b455cbeb8018	stepSecretParam(step adewire.WorkflowStep) error
--	withStepUsage	steplib.go:65	s	815d848af939	withStepUsage(e adewire.StepEntry) adewire.StepEntry
--	StepYaml	steplib.go:73	d	ef6c8d182374	StepYaml(_ context.Context, file string) (adewire.StepYaml, error); StepYaml returns one library file's raw text.
