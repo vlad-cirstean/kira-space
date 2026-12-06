@@ -537,6 +537,35 @@
     "bytes": 11175
   },
   {
+    "unit": "X003",
+    "kind": "refute",
+    "cards": [
+      "S-081a96d8"
+    ],
+    "files": [
+      "apps/kira-space/internal/flows/dbflow/preconnect_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/throttle_test.go",
+      "apps/kira-space/internal/gitclient/porcelain/scan_test.go",
+      "apps/kira-space/internal/enginecache/cache.go",
+      "apps/kira-space/internal/enginecache/lru.go",
+      "apps/kira-space/frontend/src/studio/api/state/apiVariablesDialog.ts",
+      "apps/kira-space/frontend/src/studio/api/state/raw.ts",
+      "apps/kira-space/internal/flows/dbflow/grid_clipboard_test.go",
+      "apps/kira-space/internal/flows/dbflow/helpers_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go",
+      "apps/kira-space/internal/flows/gitflow/ops_local_test.go",
+      "apps/kira-space/frontend/src/studio/api/state/collections.ts",
+      "apps/kira-space/frontend/src/studio/api/state/variables.ts",
+      "apps/kira-space/internal/flows/dbmcpflow/engine_modes_test.go",
+      "apps/kira-space/internal/flows/dbmcpflow/engines_test.go",
+      "apps/kira-space/internal/dbmcp/kept_params.go",
+      "apps/kira-space/frontend/src/studio/api/menu.ts",
+      "apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue",
+      "apps/kira-space/frontend/src/shortcuts/appCommands.ts"
+    ],
+    "bytes": 2958
+  },
+  {
     "unit": "J004",
     "kind": "judge",
     "cards": [
