@@ -16,7 +16,16 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { readJson, runCmd, seededRandom, shuffled, writeJson } from './config';
-import { BASE_SHA, HISTORY, p808, RUNS, rel, upsertUnits, writeText } from './p808common';
+import {
+  BASE_SHA,
+  HISTORY,
+  p808,
+  RUNS,
+  readUnits,
+  rel,
+  upsertUnits,
+  writeText,
+} from './p808common';
 import { checkUnitFile } from './p808validate';
 import { type Case, type Def, loadCases } from './replay';
 import { auditProblems, readSpend, sumUsage, toolCalls } from './usage';
@@ -284,8 +293,13 @@ async function planJudge(): Promise<number> {
       card: string;
       for: string;
       code: string;
-      worktree?: string;
+      worktree: string;
     }[] = [];
+    const letters = new Map(
+      readUnits()
+        .filter((u) => /^a:[AN]\d+:base$/.test(u.unit))
+        .map((u) => [u.unit.split(':')[1], u.stream.toLowerCase()]),
+    );
     const map: JudgeMap = { batch, entries: [] };
     for (const [n, p] of order.entries()) {
       const entry = `${batch}-${String(n + 1).padStart(2, '0')}`;
@@ -296,6 +310,7 @@ async function planJudge(): Promise<number> {
         card: existsSync(cardFile) ? readFileSync(cardFile, 'utf8') : p.c.subject,
         for: p.e.for,
         code: await symbolCode(p.c, p.e.symbol),
+        worktree: join(RUNS, '..', `p808-case-${letters.get(p.c.case)}`),
       });
       map.entries.push({ entry, case: p.c.case, arm: p.arm, symbol: p.e.symbol });
     }

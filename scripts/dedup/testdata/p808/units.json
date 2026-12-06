@@ -376,6 +376,30 @@
     ]
   },
   {
+    "unit": "e:refresh-sonnet",
+    "paths": [
+      "scripts/dedup/testdata/p808/e/refresh-sonnet.jsonl"
+    ],
+    "model": "sonnet",
+    "exp": "e",
+    "stream": "A",
+    "steps": [
+      "e"
+    ]
+  },
+  {
+    "unit": "e:refresh-opus",
+    "paths": [
+      "scripts/dedup/testdata/p808/e/refresh-opus.jsonl"
+    ],
+    "model": "opus",
+    "exp": "e",
+    "stream": "B",
+    "steps": [
+      "e"
+    ]
+  },
+  {
     "unit": "a:author1",
     "paths": [
       "scripts/dedup/testdata/p808/a/authored/author1.json"
@@ -1105,30 +1129,6 @@
     "stream": "A",
     "steps": [
       "judge"
-    ]
-  },
-  {
-    "unit": "e:refresh-sonnet",
-    "paths": [
-      "scripts/dedup/testdata/p808/e/refresh-sonnet.jsonl"
-    ],
-    "model": "sonnet",
-    "exp": "e",
-    "stream": "A",
-    "steps": [
-      "e"
-    ]
-  },
-  {
-    "unit": "e:refresh-opus",
-    "paths": [
-      "scripts/dedup/testdata/p808/e/refresh-opus.jsonl"
-    ],
-    "model": "opus",
-    "exp": "e",
-    "stream": "B",
-    "steps": [
-      "e"
     ]
   }
 ]
