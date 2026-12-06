@@ -115,7 +115,7 @@ FORBIDDEN.judge = FORBIDDEN.a
         ? '(?<!`)/home/user/kira-space/(?!\\.claude/worktrees/(p808-|v0330/scripts/dedup/(find\\.ts|testdata/p808/a/judge)|(?![\\w.])))'
         : p,
   )
-  .concat(['p808-runs/(?!judge/|prompts/a_judge)', 'a_[AN]\\d+_(base|map)']);
+  .concat(['p808-runs/(?!judge\\b|prompts/a_judge)', 'a_[AN]\\d+_(base|map)']);
 
 /** Substring every `codegraph_explore` projectPath must carry, per experiment. */
 export const REQUIRE_PROJECT: Record<string, string> = {
