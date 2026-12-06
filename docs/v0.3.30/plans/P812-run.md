@@ -26,3 +26,4 @@
 - J009 agent a8d8ee7a8c2952571, 273383 fresh, ingest clean, codegraph 29
 - X009 agent a31f6c12412a24d10, 121061 fresh, ingest clean, codegraph 22
 - J010 agent a15eed4ac6bc0374a DISCARDED: leak, agent touched plans/P807-P808; 340,454 fresh counted. Rerun, fresh agent.
+- J010 agent ac17b200491b564ed DISCARDED: leak false positive (cards.md quotes plans/P808 path in a scripts/dedup member); 283,319 fresh counted. Audit fix pending, then ingest same run.
