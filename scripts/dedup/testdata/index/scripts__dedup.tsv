@@ -16,7 +16,7 @@
 #f flows.spec.ts 1b8d33af2df5
 #f flows.ts 1d488c68c4ba
 #f followups.spec.ts 26d0be06dc62
-#f followups.ts 332f795cc91f
+#f followups.ts 5cd0275db48a
 #f fscore.ts 1d20207f5d99
 #f gate.spec.ts 004f83aa9a9e
 #f gate.ts bebcb917eb70
@@ -240,7 +240,7 @@ dispatch.command-line.find-cli	main	find.ts:623	f	85c9d99277bb	Parses flags and 
 group.record.phase-chunks	split	followups.ts:69	F	4f1fb99b950a	Greedily chunks ledger entries under phase LOC and file caps; an over-cap entry stands alone
 group.record.follow-up-phases	proposePhases	followups.ts:87	F	838b641df93c	Groups ranked entries by owner, merges small subsystem groups, splits, and orders proposed phases
 merge.record.small-group	flush	followups.ts:100	F	5c94f9c04f9e	Folds a below-minimum group into the previous group of its subsystem, else appends it
-format.markdown.follow-up-phases	renderPhases	followups.ts:145	F	1a3e4e91febb	Renders proposed phases as a markdown section with candidates, LOC, risk and guards
+format.markdown.follow-up-phases	renderPhases	followups.ts:145	F	3d09e9dcf5e5	Renders proposed phases as a markdown section with candidates, LOC, risk and guards
 patch.markdown.replace-section	withSection	followups.ts:172	G	2f7c7ddb0e8a	Replaces a markdown section up to the next level-2 heading, or appends it when absent
 write.file.follow-ups	main	followups.ts:181	F	970ab19fa8c1	Proposes phases from the ledger, writes followups.json and updates the plan section
 -	readIf	fscore.ts:38	s	11b01fd6ede5	readIf(path: string): T[]

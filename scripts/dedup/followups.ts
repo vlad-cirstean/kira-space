@@ -19,7 +19,7 @@ const HEADING = '## Proposed follow-up phases';
 const SECTION = new RegExp(`^${HEADING}$`, 'm');
 const NEXT_HEADING = /\n## /;
 const CLEANUP_DIRS =
-  'scripts/dedup/testdata/{inventory,skeleton,calibration,reduce,signals,verdicts}';
+  'scripts/dedup/testdata/{inventory,skeleton,calibration,reduce,signals,verdicts,sweep}';
 
 export interface Phase {
   order: number;
@@ -162,7 +162,7 @@ export function renderPhases(phases: readonly Phase[]): string {
     `### ${phases.length + 1}. Remove audit data`,
     '',
     `- Delete \`${CLEANUP_DIRS}\` once every earlier follow-up landed.`,
-    '- Keep the toolkit, config, ledger, baseline, `testdata/index/` and `testdata/spend/`.',
+    '- Keep the toolkit, config, ledger, baseline, `testdata/confirmed.json`, `testdata/index/` and `testdata/spend/`.',
     '',
   );
   return out.join('\n');
