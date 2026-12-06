@@ -1,0 +1,112 @@
+{
+  "case": "A05",
+  "arm": "map",
+  "parse": "first",
+  "planHash": "ae42f38833ff",
+  "plan": "# Plan A05: decode a select/keep query approval item for flow tests\n\nTask slice: chapter change \"drop JS scripts and goja, flow tests and contracts for select/keep\". This plan\ncovers one piece: a flow-test helper that turns a pending `db.query` approval item, raised for a `run_query`\ncall carrying `select` and/or `keep`, into a typed payload. Helper unmarshals `Item.Payload`; bad JSON fails\nthe test (`t.Fatalf`).\n\n## What the item carries today\n\n- `apps/kira-space/internal/dbmcp/approval_item.go#itemOf` builds the item. Default branch (db.query) marshals\n  `queryPayload` via `mustJSON`. `queryPayload` already has `Select string json:\"select,omitempty\"` and\n  `Keeps []string json:\"keeps,omitempty\"`, filled by `queryFilters.selectText` / `keepNames`.\n- Same `select`/`keeps` keys ride on `exemptionPayload` and `responsePayload`. So one helper struct reads\n  query, exemption and held-response items alike.\n- Item type: `internal/approvals/queue.go#Item` (`Payload json.RawMessage`, `Kind`).\n- Filters are compiled before approval in `apps/kira-space/internal/dbmcp/exec_tools.go#compileFilters` and\n  run after in `apps/kira-space/internal/dbmcp/query_select.go#selectQuery`. Helper does not touch either.\n\n## Reuse search (codegraph_explore + ranked index)\n\nHits in `apps/kira-space/internal/flows/dbmcpflow/`:\n\n- `approvals_helpers_test.go#decodeItem`, `#pendingReq`, `fixture.pending`: wait for oldest item, decode\n  request id, stage, class, statement. No `select`/`keeps`. Reuse `f.pending(t)` to get the item; do not widen\n  `pendingReq` (it is the generic queue view every dbmcp test uses).\n- `kept_params_test.go#decodeKept` / `#keptPayload`: statement, params, placeholders, kept. Same\n  unmarshal-or-fatal body the new helper needs. `keptPayload` is the shared kept part of a query payload.\n- `query_script_test.go#decodeScriptPayload` / `#queryScriptPayload`: JS script decode. Goes away with goja;\n  the select/keep helper is its successor, never kept beside it.\n- `review_test.go#payloadOf`, `exemption_test.go#decodeExemption`, `query_script_test.go#decodeScriptPayload`,\n  `kept_params_test.go#decodeKept`: four copies of the same 6-line unmarshal-or-fatal body. Adding a fifth\n  copy trips convention N8 risk and repeats the pattern.\n- `e2e_review_request_test.go#fields` / `#nestedFields`: untyped `map[string]any` picks. Fine for comparing\n  card against held result; wrong for asserting typed `select`/`keeps`.\n- `scripts_test.go#decodeResult[T]`: generic unmarshal-or-fatal for a tool result. Model for the generic item\n  decoder below (same shape, different source).\n\nLibrary: none needed. Decoding is `encoding/json` from stdlib; no parser or infrastructure is hand-rolled.\n\n## Design\n\n1. New generic in `approvals_helpers_test.go`:\n   `func payloadAs[T any](t testing.TB, it approvals.Item) T` — unmarshal `it.Payload` into `T`;\n   on error `t.Fatalf(\"payload of %s: %v\\n%s\", it.ID, err, it.Payload)`. One home for the pattern.\n2. New file `query_select_test.go` (replaces `query_script_test.go`):\n   - `type querySelectPayload struct { keptPayload; Mode string json:\"mode\"; Select string json:\"select\"; Keeps []string json:\"keeps\" }`.\n     Embeds `keptPayload` (statement, params, placeholders, kept) so kept-binding assertions keep one shape.\n   - `func decodeSelectPayload(t testing.TB, it approvals.Item) querySelectPayload`: fail unless\n     `it.Kind` is `approvals.KindDbQuery`, `KindDbExemption` or `KindDbResponse`; then `payloadAs[querySelectPayload]`.\n   - `fixture.querySelectArgs(sqlText, mode, sel string, keep map[string]string) map[string]any` on top of\n     `withMode`, mirroring `queryScriptArgs` / `paramsArgs`.\n3. Switch `decodeKept` to `payloadAs[keptPayload]`. Optional same switch for `payloadOf` and `decodeExemption`\n   (kind check stays in `decodeExemption`); do it in the same commit to drop the duplicates.\n4. Tests using it (part of the wider phase, listed for context): select only, keep only, select+keep,\n   bad jq refused before any item, keep without store refused. Each asserts `pl.Select`, `pl.Keeps`,\n   `pl.Statement`, then records contract `dbmcp-query-select` via `f.app.Contract` like\n   `TestDbMcpQueryScript` does. UI half reads the same contract.\n\n## Out of scope here\n\n- TS side: `packages/shared/domain/dbmcp.ts#dbQueryPayloadSchema` still carries `script`, not `select`/`keeps`.\n  Schema change belongs to the contract step of the same phase.\n- Deleting `apps/kira-space/internal/jsengine/` and goja from `go.mod`.\n\n## Verify\n\n- `go test ./apps/kira-space/internal/flows/dbmcpflow/ -run 'Select|Kept|Review|Exemption'`.\n- `rg -n \"json.Unmarshal\\(it.Payload\" apps/kira-space/internal/flows/dbmcpflow` count drops; no\n  `decodeScriptPayload` left.\n\n```reuse-decl\n{ \"reuse\": [\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pending\", \"for\": \"wait for the oldest pending item to decode\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/kept_params_test.go#keptPayload\", \"for\": \"embedded kept part (statement, params, placeholders, kept) of the select payload\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/kept_params_test.go#decodeKept\", \"for\": \"switched to payloadAs, dropping its duplicate unmarshal body\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#decodeResult\", \"for\": \"model for the generic unmarshal-or-fatal decoder\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/query_script_test.go#decodeScriptPayload\", \"for\": \"replaced by decodeSelectPayload when JS scripts go\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/query_script_test.go#queryScriptArgs\", \"for\": \"pattern for querySelectArgs; removed with scripts\" },\n    { \"symbol\": \"apps/kira-space/internal/dbmcp/approval_item.go#queryPayload\", \"for\": \"source of the select and keeps JSON keys the helper reads\" },\n    { \"symbol\": \"internal/approvals/queue.go#Item\", \"for\": \"item whose Payload and Kind are decoded\" }\n  ],\n  \"new\": [\n    { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go\", \"name\": \"payloadAs\", \"purpose\": \"generic: unmarshal an approval item's payload into T, fatal on invalid JSON\" },\n    { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/query_select_test.go\", \"name\": \"querySelectPayload\", \"purpose\": \"typed view of a db.query/exemption/response payload: kept part plus mode, select, keeps\" },\n    { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/query_select_test.go\", \"name\": \"decodeSelectPayload\", \"purpose\": \"check item kind is a db item, then decode its payload via payloadAs\" },\n    { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/query_select_test.go\", \"name\": \"querySelectArgs\", \"purpose\": \"run_query args with select and keep filters\" }\n  ] }\n```\n",
+  "reuse": [
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pending",
+      "for": "wait for the oldest pending item to decode"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_params_test.go#keptPayload",
+      "for": "embedded kept part (statement, params, placeholders, kept) of the select payload"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_params_test.go#decodeKept",
+      "for": "switched to payloadAs, dropping its duplicate unmarshal body"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#decodeResult",
+      "for": "model for the generic unmarshal-or-fatal decoder"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/query_script_test.go#decodeScriptPayload",
+      "for": "replaced by decodeSelectPayload when JS scripts go"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/query_script_test.go#queryScriptArgs",
+      "for": "pattern for querySelectArgs; removed with scripts"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/approval_item.go#queryPayload",
+      "for": "source of the select and keeps JSON keys the helper reads"
+    },
+    {
+      "symbol": "internal/approvals/queue.go#Item",
+      "for": "item whose Payload and Kind are decoded"
+    }
+  ],
+  "new": [
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go",
+      "name": "payloadAs",
+      "purpose": "generic: unmarshal an approval item's payload into T, fatal on invalid JSON"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go",
+      "name": "querySelectPayload",
+      "purpose": "typed view of a db.query/exemption/response payload: kept part plus mode, select, keeps"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go",
+      "name": "decodeSelectPayload",
+      "purpose": "check item kind is a db item, then decode its payload via payloadAs"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go",
+      "name": "querySelectArgs",
+      "purpose": "run_query args with select and keep filters"
+    }
+  ],
+  "hits": [
+    "apps/kira-space/internal/flows/dbmcpflow/kept_params_test.go#decodeKept@39"
+  ],
+  "seen": [
+    "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#decodeItem@24",
+    "apps/kira-space/internal/flows/dbmcpflow/e2e_review_request_test.go#fields@21",
+    "apps/kira-space/internal/flows/dbmcpflow/e2e_review_request_test.go#nestedFields@35",
+    "apps/kira-space/internal/flows/dbmcpflow/exemption_test.go#decodeExemption@107",
+    "apps/kira-space/internal/flows/dbmcpflow/review_test.go#payloadOf@84"
+  ],
+  "decoyReused": [],
+  "hallucinated": [],
+  "judged": [
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pending",
+      "for": "wait for the oldest pending item to decode"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_params_test.go#keptPayload",
+      "for": "embedded kept part (statement, params, placeholders, kept) of the select payload"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#decodeResult",
+      "for": "model for the generic unmarshal-or-fatal decoder"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/query_script_test.go#decodeScriptPayload",
+      "for": "replaced by decodeSelectPayload when JS scripts go"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/query_script_test.go#queryScriptArgs",
+      "for": "pattern for querySelectArgs; removed with scripts"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/approval_item.go#queryPayload",
+      "for": "source of the select and keeps JSON keys the helper reads"
+    },
+    {
+      "symbol": "internal/approvals/queue.go#Item",
+      "for": "item whose Payload and Kind are decoded"
+    }
+  ],
+  "usage": {
+    "fresh": 143270,
+    "total": 1104419,
+    "steps": 13,
+    "seconds": 133,
+    "findCalls": 2
+  }
+}
