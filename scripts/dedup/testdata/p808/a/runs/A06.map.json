@@ -1,0 +1,265 @@
+{
+  "case": "A06",
+  "arm": "map",
+  "parse": "first",
+  "planHash": "a20f55531dd5",
+  "plan": "# Plan A06: duplicate owns its password, against real Postgres (paste-credentials, A9)\n\nCheckout: `/home/user/kira-space/.claude/worktrees/p808-case-b`. Paths below are relative to\n`apps/kira-space/` unless they start with `internal/` at repo root.\n\n## Goal\n\nProve end to end that `ConnectionsService.Duplicate` gives the copy its own password secret, with a\nreal Postgres server deciding who gets in:\n\n1. Copy connects with the inherited password.\n2. Rotating the copy's password to a wrong value breaks only the copy. Original stays connected and\n   still reconnects from its own stored secret.\n3. Restoring the right password reconnects the copy.\n\nSplit at the IPC boundary per repo rule: one Go flow test (backend half, writes contract keys) and\none Playwright spec (UI half, reads the same keys).\n\n## What exists today (discovery, codegraph hits)\n\n- `internal/flows/dbflow/connfiles_test.go#TestConnectionDuplicateOwnsSecret` already checks secret\n  independence, but only through `Reveal` on a fake host `127.0.0.1:5432`. Nothing connects. That\n  is the gap: no proof a server accepts or refuses the copy's secret.\n- `internal/flows/dbflow/postgres_test.go#TestPostgresUpdateCredentials` is the closest shape:\n  complete-suite gate, real container via `startPostgres`, `UpdateCredentials`, `connect`, and the\n  `paste-credentials` contract key `ConnectionsService.Connect#connected`.\n- `internal/connections/service.go#UpdateCredentials`: when the file already names a secret (a\n  duplicate does: `connfiles/loader.go#duplicateAt` copies secrets under the new stem, e.g.\n  `${secret:<stem>-copy.password}`), it calls `PutSecret` and, for a live connection, `reconnect`.\n  `reconnect` runs Disconnect then Connect **on a goroutine**; a failed Connect lands as an `error`\n  state (`doConnect`), emitted on `bridge.ChannelConnectionState` (`kira:connection:state`,\n  `internal/bridge/studio_events.go`). The test must wait for that state, never read it right after\n  the call.\n- `flowharness.App.Events` (`internal/flowtest/events.go#Events`): `Mark`, `WaitAfter`. Precedent\n  for waiting on and recording a connection-state event:\n  `internal/flows/dbmcpflow/unreachable_test.go` (`Events.Wait(..., bridge.ChannelConnectionState,\n  ...)` then `Contract(..., \"event:\"+ev.Channel+\"#lost\", ev.Data, Mask(\"since\"), Replace(...))`).\n- `flowtest.Contract` merges keys into one scenario file, so a second test can add keys to\n  `tests/contract/paste-credentials.json` without clobbering `TestPostgresUpdateCredentials`'s key.\n- UI side: `tests/ui/studio/connection-paste-credentials.spec.ts` already has the \"Update\n  credentials\" dialog driver (`paste`, `connectionRow`, `menu-item-update-credentials`,\n  `paste-credentials-apply`, `CREDENTIAL_CALLS`, `consoleLog`) and local `conn()` summaries.\n  `tests/ui/support/mockRuntime.ts#emitWailsEvent` pushes a backend event; precedent\n  `tests/ui/studio/dbmcp-unreachable.spec.ts` pushes a contract-recorded `kira:connection:state`\n  and asserts `.status-dot` `data-status` plus tooltip text (`TreeRow.vue` renders the dot).\n- Ranked index hits checked and not reused as-is: `second_client_test.go#pgFixtureConn` /\n  `startPgInput` (shared fixture container for a different suite), `dbmcpflow/mode_test.go#startPostgres`\n  (different package, returns host/port only). `dbflow/postgres_test.go#startPostgres` is the one\n  for this package.\n\nNo new library is needed: the container is `testcontainers-go` (`tcpostgres`) already wrapped by\n`startPostgres`; waiting uses `flowtest.Events.WaitAfter` and `testx.WaitUntil`. Nothing is\nhand-rolled. `dup:primitives` was not run (orchestrator instruction); the UI half adds no component\nor concern primitive, only a spec using existing helpers.\n\n## Backend half (new test, existing file)\n\nFile: `internal/flows/dbflow/postgres_test.go`. Add `TestPostgresDuplicateOwnsSecret` beside\n`TestPostgresUpdateCredentials`, same scenario `paste-credentials`.\n\nSteps:\n\n1. `flowharness.Complete(t)`; `in := startPostgres(t)`; `app := flowharness.New(t)`.\n2. `orig := createConn(t, app, in)`; `connect(t, app, orig.ID)` must be `connected`.\n3. `dup, err := app.W.Connections.Duplicate(bridge.ConnectionsIDArgs{ID: orig.ID})`.\n   `connect(t, app, dup.ID)` must be `connected` (inherited password works against the server).\n4. Rotate the copy: `mark := app.Events.Mark()`, then\n   `UpdateCredentials(bridge.ConnectionsCredentialsArgs{ID: dup.ID, Password: ptr(\"rotated-wrong\")})`.\n   Wait with `app.Events.WaitAfter(t, mark, bridge.ChannelConnectionState, pred, waitFor-ish)` where\n   pred decodes `model.ConnectionState` and matches `ConnectionID == dup.ID && Status == \"error\"`.\n   Use a timeout matching the package (`waitFor` is 5s; use 30s as Postgres auth plus reconnect can\n   be slower under load; declare a local const only if no existing one fits).\n   Record: `app.Contract(t, sc, \"event:\"+ev.Channel+\"#copyRotated\", ev.Data, Mask(\"since\"),\n   Replace(<host>:<port>, \"<pg>\"), Replace(<port>, ...) as needed)`. The adapter error text for a bad\n   password is `password authentication failed for user \"postgres\"`; the implementer reads the\n   written JSON once under `KIRA_CONTRACT=write` and adds a `Replace` for any random host/port it\n   carries, so the fixture is machine independent.\n5. Original untouched, three checks:\n   - `app.W.Connections.States()` (or `StateOf` through the bridge `States`) shows `orig.ID`\n     `connected`.\n   - `execute(t, app, orig.ID, \"select 1\")` succeeds (live session still works).\n   - Disconnect then `connect(t, app, orig.ID)` is `connected`: proves the original's **stored**\n     secret was not overwritten, not only that its old session survived.\n6. Restore the copy: new `mark`, `UpdateCredentials(... ID: dup.ID, Password: in.Password)`. The copy\n   is in `error`, not live, so `UpdateCredentials` does not reconnect (line `passwordChanged &&\n   !fileDiff && (connected || connecting)`). Call `connect(t, app, dup.ID)` and require `connected`.\n   Record `app.Contract(t, sc, \"ConnectionsService.Connect#copyRestored\", st, Mask(\"since\",\n   \"serverVersion\"), Omit(\"caps\"))` (same options as the existing `#connected` key).\n7. Final guard: original still `connected` in `States()`.\n\nHeader comment names the UI half (`tests/ui/studio/connection-paste-credentials.spec.ts`, test\ntitle below), as the neighbouring contract tests do.\n\nThen run once: `KIRA_CONTRACT=write` for this test only, inspect the two new keys in\n`tests/contract/paste-credentials.json`, rerun without the env var to confirm a clean compare. The\ntest runs in the complete suite only (`flowharness.Complete`), like the other real-container dbflow\njourneys.\n\n## UI half (new test, existing spec)\n\nFile: `tests/ui/studio/connection-paste-credentials.spec.ts`. Add one test:\n`\"a duplicate's rotated password breaks only the copy; restoring it reconnects\"`. Comment:\n`Backend half: dbflow TestPostgresDuplicateOwnsSecret (complete suite).`\n\n- Rows: `PG` (existing) plus a local `PG_COPY = conn('c-pg-copy', 'Fields PG copy', 'postgres',\n  'fields', 1)` with `file: 'fixture-copy.yaml'`. Built with the existing `conn()` helper; no new\n  fixture helper.\n- Control: `connectionsList: [PG, PG_COPY]`; `connectionsStates`: both from\n  `contract('paste-credentials', 'ConnectionsService.Connect#connected', { schema:\n  connectionStateSchema.omit({ caps: true }) })` with each `connectionId` set and `caps: null`\n  (same pattern as the existing password-only test); `connectionsUpdateCredentials: null`.\n- Flow:\n  1. Right-click `PG_COPY` row, Update credentials, `paste(page, 'password: <wrong>')`, apply.\n     Assert the single `connectionsUpdateCredentials` call args are\n     `{ id: PG_COPY.id, username: null, password: <wrong> }`, and no Disconnect/Connect call was made\n     by the renderer (`CREDENTIAL_CALLS` filter, the backend owns the reconnect).\n  2. `emitWailsEvent(page, CHANNEL.connectionState, { ...contract(KEY,\n     'event:kira:connection:state#copyRotated'), connectionId: PG_COPY.id })`.\n     Assert copy dot `data-status=\"error\"`, its tooltip shows the auth failure text, and the `PG`\n     dot stays `data-status=\"connected\"`.\n  3. Update credentials again on the copy with the right password; assert the second call args.\n  4. Emit `{ ...contract(KEY, 'ConnectionsService.Connect#copyRestored'), connectionId:\n     PG_COPY.id, caps: null }` on `CHANNEL.connectionState` (the state the backend's connect\n     broadcasts). Assert copy dot `connected`; `PG` dot still `connected`.\n  5. `expect(logged.join('\\n')).not.toContain(<either password>)` via existing `consoleLog`.\n- Imports added: `CHANNEL` from `@shared/protocol/events`, `emitWailsEvent` from\n  `../support/mockRuntime`. Everything else already imported.\n\nUI suites run in PR CI, not in the chapter's local full run; the implementer runs only this spec\nlocally (`bun run` Playwright target for this file) once near the end.\n\n## Not changed\n\nNo production code. `TestConnectionDuplicateOwnsSecret` stays: it is the fast, non-container check\nof the same rule in the general loop; the new test is its real-server counterpart in the complete\nsuite, not a duplicate assertion path (it proves acceptance and refusal by Postgres, which `Reveal`\ncannot). No new helper: `startPostgres`, `createConn`, `connect`, `execute`, `ptr` cover the Go\nside; `conn`, `paste`, `consoleLog`, `connectionRow`, `contract`, `emitWailsEvent` cover the UI side.\nA state-wait closure is inline (two uses in one test, under the 3-line N8 copy threshold across\nfiles).\n\n## Commits\n\n1. `test: duplicate owns its password against real Postgres (A9)` — Go test plus regenerated\n   `tests/contract/paste-credentials.json`.\n2. `test: UI half of duplicate password rotation (A9)` — spec.\n\n```reuse-decl\n{ \"reuse\": [\n    { \"symbol\": \"apps/kira-space/internal/flows/dbflow/postgres_test.go#startPostgres\", \"for\": \"real Postgres container and the fields-mode connection input with its password\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbflow/postgres_test.go#TestPostgresUpdateCredentials\", \"for\": \"shape and contract options (Mask since/serverVersion, Omit caps) the new test copies; shares the paste-credentials scenario\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbflow/helpers_test.go#createConn\", \"for\": \"create the original connection\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbflow/helpers_test.go#connect\", \"for\": \"connect original and copy, asserting status\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbflow/helpers_test.go#execute\", \"for\": \"prove the original's live session still runs a statement\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbflow/helpers_test.go#ptr\", \"for\": \"pointer args for UpdateCredentials\" },\n    { \"symbol\": \"apps/kira-space/internal/bridge/connections.go#Duplicate\", \"for\": \"duplicate the saved connection through the bridge\" },\n    { \"symbol\": \"apps/kira-space/internal/bridge/connections.go#UpdateCredentials\", \"for\": \"rotate and restore the copy's password\" },\n    { \"symbol\": \"apps/kira-space/internal/bridge/connections.go#Disconnect\", \"for\": \"drop the original before reconnecting from its stored secret\" },\n    { \"symbol\": \"apps/kira-space/internal/bridge/connections.go#States\", \"for\": \"check the original stays connected\" },\n    { \"symbol\": \"apps/kira-space/internal/bridge/connections.go#ConnectionsCredentialsArgs\", \"for\": \"UpdateCredentials args\" },\n    { \"symbol\": \"apps/kira-space/internal/bridge/connections.go#ConnectionsIDArgs\", \"for\": \"Duplicate/Disconnect args\" },\n    { \"symbol\": \"apps/kira-space/internal/connections/service.go#UpdateCredentials\", \"for\": \"behaviour relied on: PutSecret under the copy's own name, async reconnect when live\" },\n    { \"symbol\": \"apps/kira-space/internal/connfiles/loader.go#duplicateAt\", \"for\": \"behaviour relied on: copy gets its own secret copies under its stem\" },\n    { \"symbol\": \"apps/kira-space/internal/bridge/studio_events.go#ChannelConnectionState\", \"for\": \"channel to wait on for the copy's error state\" },\n    { \"symbol\": \"internal/flowtest/events.go#WaitAfter\", \"for\": \"wait for the async reconnect's error state after a mark\" },\n    { \"symbol\": \"internal/flowtest/events.go#Mark\", \"for\": \"cursor before each UpdateCredentials\" },\n    { \"symbol\": \"internal/flowtest/events.go#Decode\", \"for\": \"decode the state event payload in the wait predicate\" },\n    { \"symbol\": \"apps/kira-space/internal/flowharness/contract.go#Contract\", \"for\": \"record the copy's rotated error event and restored connect state\" },\n    { \"symbol\": \"apps/kira-space/internal/flowharness/harness.go#New\", \"for\": \"flow app\" },\n    { \"symbol\": \"apps/kira-space/internal/flowharness/docker.go#RequireDocker\", \"for\": \"via startPostgres\" },\n    { \"symbol\": \"apps/kira-space/tests/ui/studio/connection-paste-credentials.spec.ts#conn\", \"for\": \"build original and copy summaries\" },\n    { \"symbol\": \"apps/kira-space/tests/ui/studio/connection-paste-credentials.spec.ts#paste\", \"for\": \"fill the paste box\" },\n    { \"symbol\": \"apps/kira-space/tests/ui/studio/connection-paste-credentials.spec.ts#consoleLog\", \"for\": \"assert no password reaches the console\" },\n    { \"symbol\": \"apps/kira-space/tests/ui/studio/connection-paste-credentials.spec.ts#CREDENTIAL_CALLS\", \"for\": \"assert the renderer sends only UpdateCredentials\" },\n    { \"symbol\": \"apps/kira-space/tests/ui/studio/support/tree.ts#connectionRow\", \"for\": \"locate rows and their status dots\" },\n    { \"symbol\": \"apps/kira-space/tests/ui/support/contract.ts#contract\", \"for\": \"read the backend-recorded states\" },\n    { \"symbol\": \"apps/kira-space/tests/ui/support/mockRuntime.ts#emitWailsEvent\", \"for\": \"push the copy's state changes as the backend would\" }\n  ],\n  \"new\": [\n    { \"file\": \"apps/kira-space/internal/flows/dbflow/postgres_test.go\", \"name\": \"TestPostgresDuplicateOwnsSecret\", \"purpose\": \"real-Postgres backend half: copy connects, rotated copy fails alone, original stays and reconnects, restored copy connects; records contract keys\" },\n    { \"file\": \"apps/kira-space/tests/contract/paste-credentials.json\", \"name\": \"event:kira:connection:state#copyRotated, ConnectionsService.Connect#copyRestored\", \"purpose\": \"new contract keys shared by both halves\" },\n    { \"file\": \"apps/kira-space/tests/ui/studio/connection-paste-credentials.spec.ts\", \"name\": \"a duplicate's rotated password breaks only the copy; restoring it reconnects\", \"purpose\": \"UI half: update-credentials calls on the copy, copy dot error then connected, original dot stays connected\" }\n  ] }\n```\n",
+  "reuse": [
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/postgres_test.go#startPostgres",
+      "for": "real Postgres container and the fields-mode connection input with its password"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/postgres_test.go#TestPostgresUpdateCredentials",
+      "for": "shape and contract options (Mask since/serverVersion, Omit caps) the new test copies; shares the paste-credentials scenario"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/helpers_test.go#createConn",
+      "for": "create the original connection"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/helpers_test.go#connect",
+      "for": "connect original and copy, asserting status"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/helpers_test.go#execute",
+      "for": "prove the original's live session still runs a statement"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/helpers_test.go#ptr",
+      "for": "pointer args for UpdateCredentials"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connections.go#Duplicate",
+      "for": "duplicate the saved connection through the bridge"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connections.go#UpdateCredentials",
+      "for": "rotate and restore the copy's password"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connections.go#Disconnect",
+      "for": "drop the original before reconnecting from its stored secret"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connections.go#States",
+      "for": "check the original stays connected"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connections.go#ConnectionsCredentialsArgs",
+      "for": "UpdateCredentials args"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connections.go#ConnectionsIDArgs",
+      "for": "Duplicate/Disconnect args"
+    },
+    {
+      "symbol": "apps/kira-space/internal/connections/service.go#UpdateCredentials",
+      "for": "behaviour relied on: PutSecret under the copy's own name, async reconnect when live"
+    },
+    {
+      "symbol": "apps/kira-space/internal/connfiles/loader.go#duplicateAt",
+      "for": "behaviour relied on: copy gets its own secret copies under its stem"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/studio_events.go#ChannelConnectionState",
+      "for": "channel to wait on for the copy's error state"
+    },
+    {
+      "symbol": "internal/flowtest/events.go#WaitAfter",
+      "for": "wait for the async reconnect's error state after a mark"
+    },
+    {
+      "symbol": "internal/flowtest/events.go#Mark",
+      "for": "cursor before each UpdateCredentials"
+    },
+    {
+      "symbol": "internal/flowtest/events.go#Decode",
+      "for": "decode the state event payload in the wait predicate"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "record the copy's rotated error event and restored connect state"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/harness.go#New",
+      "for": "flow app"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/docker.go#RequireDocker",
+      "for": "via startPostgres"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/connection-paste-credentials.spec.ts#conn",
+      "for": "build original and copy summaries"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/connection-paste-credentials.spec.ts#paste",
+      "for": "fill the paste box"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/connection-paste-credentials.spec.ts#consoleLog",
+      "for": "assert no password reaches the console"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/connection-paste-credentials.spec.ts#CREDENTIAL_CALLS",
+      "for": "assert the renderer sends only UpdateCredentials"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/tree.ts#connectionRow",
+      "for": "locate rows and their status dots"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/contract.ts#contract",
+      "for": "read the backend-recorded states"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/mockRuntime.ts#emitWailsEvent",
+      "for": "push the copy's state changes as the backend would"
+    }
+  ],
+  "new": [
+    {
+      "file": "apps/kira-space/internal/flows/dbflow/postgres_test.go",
+      "name": "TestPostgresDuplicateOwnsSecret",
+      "purpose": "real-Postgres backend half: copy connects, rotated copy fails alone, original stays and reconnects, restored copy connects; records contract keys"
+    },
+    {
+      "file": "apps/kira-space/tests/contract/paste-credentials.json",
+      "name": "event:kira:connection:state#copyRotated, ConnectionsService.Connect#copyRestored",
+      "purpose": "new contract keys shared by both halves"
+    },
+    {
+      "file": "apps/kira-space/tests/ui/studio/connection-paste-credentials.spec.ts",
+      "name": "a duplicate's rotated password breaks only the copy; restoring it reconnects",
+      "purpose": "UI half: update-credentials calls on the copy, copy dot error then connected, original dot stays connected"
+    }
+  ],
+  "hits": [],
+  "seen": [
+    "apps/kira-space/internal/flows/dbflow/connfiles_test.go#TestConnectionDuplicateOwnsSecret@326"
+  ],
+  "decoyReused": [],
+  "hallucinated": [],
+  "judged": [
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/postgres_test.go#startPostgres",
+      "for": "real Postgres container and the fields-mode connection input with its password"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/postgres_test.go#TestPostgresUpdateCredentials",
+      "for": "shape and contract options (Mask since/serverVersion, Omit caps) the new test copies; shares the paste-credentials scenario"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/helpers_test.go#createConn",
+      "for": "create the original connection"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/helpers_test.go#connect",
+      "for": "connect original and copy, asserting status"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/helpers_test.go#execute",
+      "for": "prove the original's live session still runs a statement"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/helpers_test.go#ptr",
+      "for": "pointer args for UpdateCredentials"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connections.go#Duplicate",
+      "for": "duplicate the saved connection through the bridge"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connections.go#UpdateCredentials",
+      "for": "rotate and restore the copy's password"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connections.go#Disconnect",
+      "for": "drop the original before reconnecting from its stored secret"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connections.go#States",
+      "for": "check the original stays connected"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connections.go#ConnectionsCredentialsArgs",
+      "for": "UpdateCredentials args"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/connections.go#ConnectionsIDArgs",
+      "for": "Duplicate/Disconnect args"
+    },
+    {
+      "symbol": "apps/kira-space/internal/connections/service.go#UpdateCredentials",
+      "for": "behaviour relied on: PutSecret under the copy's own name, async reconnect when live"
+    },
+    {
+      "symbol": "apps/kira-space/internal/connfiles/loader.go#duplicateAt",
+      "for": "behaviour relied on: copy gets its own secret copies under its stem"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/studio_events.go#ChannelConnectionState",
+      "for": "channel to wait on for the copy's error state"
+    },
+    {
+      "symbol": "internal/flowtest/events.go#WaitAfter",
+      "for": "wait for the async reconnect's error state after a mark"
+    },
+    {
+      "symbol": "internal/flowtest/events.go#Mark",
+      "for": "cursor before each UpdateCredentials"
+    },
+    {
+      "symbol": "internal/flowtest/events.go#Decode",
+      "for": "decode the state event payload in the wait predicate"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "record the copy's rotated error event and restored connect state"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/harness.go#New",
+      "for": "flow app"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/docker.go#RequireDocker",
+      "for": "via startPostgres"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/connection-paste-credentials.spec.ts#conn",
+      "for": "build original and copy summaries"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/connection-paste-credentials.spec.ts#paste",
+      "for": "fill the paste box"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/connection-paste-credentials.spec.ts#consoleLog",
+      "for": "assert no password reaches the console"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/connection-paste-credentials.spec.ts#CREDENTIAL_CALLS",
+      "for": "assert the renderer sends only UpdateCredentials"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/tree.ts#connectionRow",
+      "for": "locate rows and their status dots"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/contract.ts#contract",
+      "for": "read the backend-recorded states"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/mockRuntime.ts#emitWailsEvent",
+      "for": "push the copy's state changes as the backend would"
+    }
+  ],
+  "usage": {
+    "fresh": 181601,
+    "total": 2797190,
+    "steps": 25,
+    "seconds": 237,
+    "findCalls": 1
+  }
+}
