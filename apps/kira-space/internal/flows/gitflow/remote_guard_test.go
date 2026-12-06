@@ -50,23 +50,6 @@ func TestForcePushLeaseGuards(t *testing.T) {
 		}
 	})
 
-	t.Run("fetched but not integrated", func(t *testing.T) {
-		r := newRig(t)
-		p := featPair(r, "lease-b")
-		id := r.open(p.x.Dir).RepoID
-		p.y.Commit("diverge", map[string]string{"y.txt": "y\n"})
-		p.y.Git("push", "-q", "origin", "feat")
-		moved := p.bare.Git("rev-parse", "feat")
-		if res := r.remote(id, gitsession.RemoteOpParams{Kind: "fetch", Remote: "origin"}); !res.OK {
-			t.Fatalf("fetch = %+v", res.Error)
-		}
-
-		remoteFailure(t, r.remote(id, forcePush(moved)), "RemoteRefUpdated")
-		if got := p.bare.Git("rev-parse", "feat"); got != moved {
-			t.Fatalf("remote feat = %s, want unchanged %s", got, moved)
-		}
-	})
-
 	t.Run("stale expected tip", func(t *testing.T) {
 		r := newRig(t)
 		p := featPair(r, "lease-c")

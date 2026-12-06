@@ -1,12 +1,13 @@
 # dir apps/kira-space/internal/flows/gitflow
 -	TestGitServiceBoundWrites	bound_writes_test.go:35	c	ae4f6f133921	-	matrix_test.go#blockCheckouts boundHead credential_routes_test.go#credentialEntry credential_routes_test.go#noCredentialEntry
--	TestCredentialRoutes	credential_routes_test.go:56	c	6605cf72555a	-	credential_test.go#refreshOnce credentialEntry noCredentialEntry
+-	TestCredentialRoutes	credential_routes_test.go:87	c	07d4a6f32d85	-	credentialRemote credential_test.go#refreshOnce credentialEntry noCredentialEntry retryFetch
 -	TestHTTPRemoteCredentialPrompt	credential_test.go:109	c	d77455e60806	-	refreshOnce answer
 -	TestCommitDetailAndDiff	detail_test.go:62	c	a9d7dc05962d	-	gitNameStatus atoiOr1
 -	TestFixtures_CaptureGraphChunkFrame	fixture_test.go:130	c	20cc088ddedd	-	splitBlobFrame packedChunkToFixture hexColumn u32Column
 -	packedChunkToFixture	fixture_test.go:78	c	a9a2bbfc2c3c	-	hexColumn u32Column
 -	TestConnectionCyclesLeakNothing	matrix_test.go:314	c	a68a01a45d70	-	goroutinesSettled gitProcessesUnder
 -	TestDetailCacheDropsForEveryWindowOnRefsChanged	matrix_test.go:22	c	2c2ace8d8fc6	-	helpers_test.go#externalOn helpers_test.go#refsChangedCount
+-	TestDisconnectDuringCredentialPromptFreesTheSlot	matrix_test.go:426	c	fea7b3cc578e	-	credential_routes_test.go#credentialRemote credential_routes_test.go#retryFetch
 -	TestTwoRepositoriesShareNothing	matrix_test.go:243	c	950fe9954ecb	-	helpers_test.go#externalOn helpers_test.go#refsChangedCount
 -	TestSearchHistory	misc_test.go:39	c	a2082ca688e1	-	sortedLines hitShas ops_local_test.go#contains
 -	TestG8PerfBaseline	perf_test.go:110	c	a15a54c5022c	-	skipUnlessPerf concurrently meanOf percentile streamOnce inotifyWatchCount
@@ -14,4 +15,5 @@
 -	TestForcePushLeaseTipSeen	remote_test.go:190	c	6181698858df	-	remote_guard_test.go#featPair helpers_test.go#gitNow
 -	TestRemoteFetchPullPush	remote_test.go:54	c	471cd6513286	-	helpers_test.go#refs trackOf helpers_test.go#gitNow
 -	TestWorkingTreeStates	worktree_state_test.go:64	c	d542b1eedeec	-	parsePorcelainV2 countXY
--	TestWorktreeRemoveBlockersAndRecheck	worktree_state_test.go:153	c	3ca62d3f7739	-	wtRemovePreflight blockerKinds
+-	TestWorktreeAddModesBlockersAndPrunable	worktree_state_test.go:234	c	30ab49855b3e	-	errors_test.go#rawProcessText worktrees
+-	TestWorktreeRemoveBlockersAndRecheck	worktree_state_test.go:153	c	d950f49507e3	-	wtRemovePreflight blockerKinds

@@ -2,11 +2,7 @@ package gitflow_test
 
 import (
 	"fmt"
-	"net/http"
-	"net/http/cgi"
-	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -92,36 +88,14 @@ func TestRemoteCancel(t *testing.T) {
 func TestCredentialPrompt(t *testing.T) {
 	flowharness.Complete(t)
 	r := newRig(t)
-	root := filepath.Join(r.app.Root, "http")
-	if err := os.MkdirAll(root, 0o755); err != nil {
-		t.Fatal(err)
-	}
 	seed := r.app.NewRepo("seed")
 	seed.Commit("seed", map[string]string{"f.txt": "seed\n"})
-	if out, err := exec.Command("git", "clone", "-q", "--bare", seed.Dir, filepath.Join(root, "repo.git")).CombinedOutput(); err != nil {
-		t.Fatalf("bare clone: %v\n%s", err, out)
-	}
-	backend, err := exec.LookPath("git-http-backend")
-	if err != nil {
-		backend = "/usr/lib/git-core/git-http-backend"
-	}
-	if _, err := os.Stat(backend); err != nil {
-		t.Skipf("git-http-backend not installed: %v", err)
-	}
-	cgiHandler := &cgi.Handler{Path: backend, Env: []string{"GIT_PROJECT_ROOT=" + root, "GIT_HTTP_EXPORT_ALL=1"}}
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		if user, pass, ok := req.BasicAuth(); !ok || user != "alice" || pass != "s3cret" {
-			w.Header().Set("WWW-Authenticate", `Basic realm="git"`)
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
-			return
-		}
-		cgiHandler.ServeHTTP(w, req)
-	}))
-	t.Cleanup(srv.Close)
+	r.app.NewBare("repo").PushFrom(seed)
+	url, _ := smartHTTP(t, r.app.Work, "alice", "s3cret")
 
 	x := r.app.NewRepo("x")
 	x.Commit("local", map[string]string{"x.txt": "x\n"})
-	x.AddRemote(strings.Replace(srv.URL, "http://", "http://alice@", 1) + "/repo.git")
+	x.AddRemote(strings.Replace(url, "http://", "http://alice@", 1) + "/repo.git")
 	id := r.open(x.Dir).RepoID
 
 	run := func(secret string) gitsession.RemoteOpResult {

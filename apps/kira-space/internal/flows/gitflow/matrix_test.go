@@ -425,13 +425,7 @@ func TestDisconnectDuringRemoteOpKeepsTheSlotUntilItEnds(t *testing.T) {
 
 func TestDisconnectDuringCredentialPromptFreesTheSlot(t *testing.T) {
 	r := newRig(t)
-	seed := r.app.NewRepo("seed")
-	seed.Commit("base", map[string]string{"a.txt": "a\n"})
-	bare := r.app.NewBare("remote")
-	bare.PushFrom(seed)
-	url, _ := smartHTTP(t, r.app.Work, "ana", "s3cret")
-	local := bare.Clone(filepath.Join(r.app.Work, "local"))
-	local.Git("remote", "set-url", "origin", strings.Replace(url, "http://", "http://ana@", 1)+"/remote.git")
+	local := credentialRemote(t, r.app)
 	id := r.open(local.Dir).RepoID
 	b := r.app.OpenGitStream()
 	openOn(t, b, local.Dir)
@@ -449,18 +443,7 @@ func TestDisconnectDuringCredentialPromptFreesTheSlot(t *testing.T) {
 	go r.gs.Close()
 
 	// B retries until A's disconnect frees the slot, then raises its own prompt.
-	res := make(chan gitsession.RemoteOpResult, 1)
-	go func() {
-		for {
-			var got gitsession.RemoteOpResult
-			_ = b.Request("remote.run", gitrpc.RemoteRunParams{RepoID: id, RemoteOpParams: fetchOp}, &got)
-			if got.Error == nil || got.Error.Kind != "OperationInProgress" {
-				res <- got
-				return
-			}
-			time.Sleep(20 * time.Millisecond)
-		}
-	}()
+	res := retryFetch(b, id)
 	answerLogin(t, r.app, "ana", "wrong", first)
 	select {
 	case got := <-res:

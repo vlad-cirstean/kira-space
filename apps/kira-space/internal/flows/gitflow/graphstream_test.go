@@ -2,7 +2,6 @@ package gitflow_test
 
 import (
 	"testing"
-	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
@@ -90,39 +89,6 @@ func TestGraphWalksArePrivatePerConnection(t *testing.T) {
 		if meta.Source != "cache" {
 			t.Fatalf("other chunk source = %q after the first window's refresh, want cache", meta.Source)
 		}
-	}
-}
-
-// Guards credit flow control: the server sends no more chunks than credit granted.
-func TestGraphStreamCreditBackpressure(t *testing.T) {
-	r := newRig(t)
-	repo := r.app.NewHistory("hist", flowharness.HistorySpec{Commits: 1200, Branches: 1})
-	id := r.open(repo.Dir).RepoID
-
-	stream := r.gs.Stream("graph.stream", m{"repoId": id}, 2)
-	for i := 0; i < 2; i++ {
-		if _, ok, err := stream.Next(); !ok || err != nil {
-			t.Fatalf("chunk %d: ok=%v err=%v", i, ok, err)
-		}
-	}
-	third := make(chan bool, 1)
-	go func() {
-		_, ok, _ := stream.Next()
-		third <- ok
-	}()
-	select {
-	case <-third:
-		t.Fatal("received a third chunk without more credit")
-	case <-time.After(300 * time.Millisecond):
-	}
-	stream.Credit(1)
-	select {
-	case ok := <-third:
-		if !ok {
-			t.Fatal("stream ended after the extra credit, want a third chunk")
-		}
-	case <-time.After(wait):
-		t.Fatal("no chunk after granting one more credit")
 	}
 }
 

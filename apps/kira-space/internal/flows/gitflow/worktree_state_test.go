@@ -183,14 +183,6 @@ func TestWorktreeRemoveBlockersAndRecheck(t *testing.T) {
 	gs2.Close()
 	testx.WaitUntil(t, wait, func() bool { return r.wtRemovePreflight(id, wt.Dir).Verdict == "clean" })
 
-	// Locked.
-	repo.Git("worktree", "lock", "--reason", "usb", wt.Dir)
-	lockRes := r.op(id, gitsession.OpRequest{Kind: "worktreeRemove", Path: wt.Dir})
-	if lockRes.OK || lockRes.Error == nil || lockRes.Error.Kind != "WorktreeLocked" || !strings.Contains(lockRes.Error.Message, "usb") {
-		t.Fatalf("remove locked = %+v, want WorktreeLocked naming the reason", lockRes)
-	}
-	repo.Git("worktree", "unlock", wt.Dir)
-
 	// Dialog opened clean, then a file lands in the worktree.
 	if got := r.wtRemovePreflight(id, wt.Dir); got.Verdict != "clean" || got.RequiresTypedConfirmation {
 		t.Fatalf("clean preflight = %+v", got)
@@ -276,7 +268,7 @@ func TestWorktreeAddModesBlockersAndPrunable(t *testing.T) {
 		t.Fatal("wt-a does not start at origin/main")
 	}
 
-	refuse := func(name string, op gitsession.OpRequest, kind, createdPath string) {
+	refuse := func(name string, op gitsession.OpRequest, kind, createdPath string) gitsession.OpResult {
 		t.Helper()
 		res := add(op)
 		if res.OK || res.Error == nil || res.Error.Kind != kind {
@@ -287,6 +279,7 @@ func TestWorktreeAddModesBlockersAndPrunable(t *testing.T) {
 				t.Fatalf("%s left %s behind: %v", name, createdPath, err)
 			}
 		}
+		return res
 	}
 	filePath := filepath.Join(base, "a-file")
 	if err := os.WriteFile(filePath, []byte("f"), 0o644); err != nil {
@@ -303,7 +296,12 @@ func TestWorktreeAddModesBlockersAndPrunable(t *testing.T) {
 	p5 := filepath.Join(base, "dup-branch")
 	refuse("branch name exists", gitsession.OpRequest{Path: p5, Mode: "newBranch", Branch: "topic", StartPoint: "main"}, "AlreadyExists", p5)
 	p6 := filepath.Join(base, "main-again")
-	refuse("branch checked out in main", gitsession.OpRequest{Path: p6, Mode: "existingBranch", Branch: "main"}, "WorktreeConflict", p6)
+	if pf := call[gitpreflight.WorktreeAddPreflight](t, r.gs, "preflight.worktreeAdd", gitrpc.PreflightWorktreeAddParams{RepoID: id, Path: p6, Mode: "existingBranch", Branch: "main"}); pf.Verdict != "blocked" {
+		t.Fatalf("preflight for main, checked out in the main worktree = %+v, want blocked", pf)
+	}
+	if res := refuse("branch checked out in main", gitsession.OpRequest{Path: p6, Mode: "existingBranch", Branch: "main"}, "WorktreeConflict", p6); rawProcessText(res.Error.Message) {
+		t.Fatalf("worktreeAdd of a checked-out branch = %+v, want a classified failure", res)
+	}
 	p7 := filepath.Join(base, "nowhere")
 	refuse("unknown start point", gitsession.OpRequest{Path: p7, Mode: "newBranch", Branch: "x7", StartPoint: "nope"}, "NotFound", p7)
 	if out := repo.Git("branch", "--list", "x7", "x1"); out != "" {

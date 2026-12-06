@@ -2,11 +2,9 @@ package gitflow_test
 
 import (
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
@@ -65,25 +63,5 @@ func TestPushRejectedNonFastForward(t *testing.T) {
 	// The same rejection every time: no state left by the first one.
 	if again := r.remote(id, gitsession.RemoteOpParams{Kind: "push", Remote: "origin", Branch: "main"}); again.OK || again.Error == nil || again.Error.Kind != res.Error.Kind {
 		t.Fatalf("second push = %+v, want the same %q rejection", again, res.Error.Kind)
-	}
-}
-
-func TestWorktreeAddBranchCheckedOutElsewhere(t *testing.T) {
-	r := newRig(t)
-	repo := r.app.NewRepo("proj")
-	repo.Commit("base", map[string]string{"a.txt": "a\n"})
-	id := r.open(repo.Dir).RepoID
-	path := filepath.Join(r.app.Work, "wt-main")
-
-	pf := call[gitpreflight.WorktreeAddPreflight](t, r.gs, "preflight.worktreeAdd", gitrpc.PreflightWorktreeAddParams{RepoID: id, Path: path, Mode: "existingBranch", Branch: "main"})
-	if pf.Verdict != "blocked" {
-		t.Fatalf("preflight for main, checked out in the main worktree = %+v, want blocked", pf)
-	}
-	res := r.op(id, gitsession.OpRequest{Kind: "worktreeAdd", Path: path, Mode: "existingBranch", Branch: "main"})
-	if res.OK || res.Error == nil || rawProcessText(res.Error.Message) {
-		t.Fatalf("worktreeAdd of a checked-out branch = %+v, want a classified failure", res)
-	}
-	if _, err := os.Stat(path); !os.IsNotExist(err) {
-		t.Fatalf("failed add left %s behind: %v", path, err)
 	}
 }

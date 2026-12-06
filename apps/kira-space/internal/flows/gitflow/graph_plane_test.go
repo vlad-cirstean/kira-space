@@ -55,17 +55,19 @@ func TestGitGraphPlane(t *testing.T) {
 		t.Fatalf("GraphReportFailure: %v", err)
 	}
 
-	// Credit 1: one chunk, the next held until a credit arrives.
-	held := gs.Stream("graph.stream", m{"repoId": id}, 1)
-	if _, ok, err := held.Next(); err != nil || !ok {
-		t.Fatalf("first chunk: ok=%v err=%v", ok, err)
+	// Credit 2: two chunks, the third held until a credit arrives.
+	held := gs.Stream("graph.stream", m{"repoId": id}, 2)
+	for i := 0; i < 2; i++ {
+		if _, ok, err := held.Next(); err != nil || !ok {
+			t.Fatalf("chunk %d: ok=%v err=%v", i, ok, err)
+		}
 	}
 	if !held.Quiet(300 * time.Millisecond) {
-		t.Fatal("second chunk arrived without credit")
+		t.Fatal("third chunk arrived without credit")
 	}
 	held.Credit(1)
 	if _, ok, err := held.Next(); err != nil || !ok {
-		t.Fatalf("second chunk after credit: ok=%v err=%v", ok, err)
+		t.Fatalf("third chunk after credit: ok=%v err=%v", ok, err)
 	}
 
 	// Cancel mid-stream releases the walk lock: the next open and a bound status both answer.
