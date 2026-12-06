@@ -58,3 +58,4 @@
 {"unit":"X002","kind":"refute","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"ac0e5d41eb7b7a151","fresh":86788,"total":1143870,"steps":12,"seconds":77,"cards":16}
 {"unit":"J003","kind":"judge","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"aa59508038660ff90","fresh":61608,"total":1233514,"steps":15,"seconds":85,"cards":10,"discarded":true}
 {"unit":"J003","kind":"judge","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"aa59508038660ff90","fresh":81103,"total":2353986,"steps":25,"seconds":159,"cards":10}
+{"unit":"X003","kind":"refute","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"a656aa508905f5837","fresh":38357,"total":576164,"steps":8,"seconds":21,"cards":1}
