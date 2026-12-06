@@ -1,4 +1,10 @@
 # dir apps/kira-space/tests/ui/studio
+#f s3-object-edit.spec.ts 54b7432ad762
+#f saved-queries-conflict.spec.ts 54491a00689c
+#f saved-queries-sync.spec.ts 7dbb797d264c
+#f script-order.spec.ts b8365216d928
+#f scroll-trace.spec.ts 8994e7e4e549
+#f secret-reveal.spec.ts 98ab12fe037f
 #f secrets.spec.ts c6e883a0a8f5
 #f settings-apply-on-save.spec.ts 12d3808f4184
 #f settings-cache.spec.ts 262ee5f9532a
@@ -22,9 +28,35 @@
 #f view-connection-drop.spec.ts ef18075d633f
 #f view-head-band.spec.ts 8cd2add4539c
 #f workbench.spec.ts 1c5d8e698ed0
--	view	secrets.spec.ts:59	s	e0abc803e0d3	view(available: boolean, set: boolean): ConnectionConfigView
--	detail	secrets.spec.ts:76	s	de937a4de474	detail(set: boolean): ConnectionFileDetail
--	control	secrets.spec.ts:91	s	99dedb5e202d	control(available: boolean, set: boolean): ControlSnapshot[]
+-	opsOf	s3-object-edit.spec.ts:24	s	bfc770a62736	opsOf(key: string): unknown[]
+build.snapshot.s3-object-read	readOf	s3-object-edit.spec.ts:43	F	fef0bc4183d1	Port snapshot of an S3 object read returning a keyvalue page with the body.
+-	mutateOf	s3-object-edit.spec.ts:67	s	ba1dc8e87f1e	mutateOf(ops: unknown[], reply: Partial<PortSnapshot>): PortSnapshot
+patch.file.s3-object-edit	stageEdit	s3-object-edit.spec.ts:79	F	f6fc27165dea	Opens the S3 object view, enters edit mode and stages an edit.
+-	updates	saved-queries-conflict.spec.ts:88	s	e5a3f99ac33c	updates()
+-	rename	saved-queries-conflict.spec.ts:90	s	ac2fca951d00	rename()
+-	reads	saved-queries-sync.spec.ts:48	s	ab5eb34842ba	reads()
+-	script	script-order.spec.ts:11	s	dec6ebfb0399	script(id: string, collection: string, sortOrder: number)
+-	collection	script-order.spec.ts:31	s	f55caae4aea1	collection(name: string, sortOrder: number)
+-	scriptIds	script-order.spec.ts:45	s	fb6e183bcf39	scriptIds(page: Page, scope: string)
+-	groupIds	script-order.spec.ts:49	s	11f6617580e5	groupIds(page: Page)
+filter.ipc-call.by-channel	calls	script-order.spec.ts:53	G	6437cd1a582b	Returns args of every logged control call on one channel.
+-	open	script-order.spec.ts:62	s	37018923ae88	open(page: Page): Promise<void>
+drag.list.sortable-row	drag	script-order.spec.ts:69	G	39fb56b66a06	Pointer-drags one locator onto another, re-entering the target until landed passes.
+-	row	script-order.spec.ts:95	s	b97bb01ef47d	row(page: Page, id: string)
+-	header	script-order.spec.ts:96	s	ea92cd1ada55	header(page: Page, name: string)
+-	secretRow	secret-reveal.spec.ts:16	s	8c7def83a52f	secretRow(set: boolean)
+-	openSecretCell	secret-reveal.spec.ts:30	s	34ba7c381b55	openSecretCell( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], set: boolean, )
+-	list	secret-reveal.spec.ts:93	s	2263b28a8b40	list()
+-	view	secret-reveal.spec.ts:94	s	e9e65e4a391f	view()
+-	ID	secret-reveal.spec.ts:96	s	31824f4c2b4e	ID()
+-	detail	secret-reveal.spec.ts:97	s	65454e60e7dc	detail(over: Partial<ConnectionFileDetail> = {})
+build.snapshot.form-read	formRead	secret-reveal.spec.ts:103	F	446a2b46ae87	Connection config form snapshot from contract with value overrides.
+-	revealOk	secret-reveal.spec.ts:113	s	669a271c6077	revealOk(password: string | null, uri: string | null = null): ControlSnapshot
+-	revealCalls	secret-reveal.spec.ts:118	s	5cc30ab3215d	revealCalls(control: { log(): { channel: string }[] })
+open.window.secret-reveal	open	secret-reveal.spec.ts:121	F	f2cb3cc21d4b	Relaunches with connection list, config and form snapshots, opens the connection config.
+build.fixture.config-view	view	secrets.spec.ts:59	F	e0abc803e0d3	Connection config view with secret storage available or not and secret set or unset.
+build.fixture.config-file	detail	secrets.spec.ts:76	F	de937a4de474	Connection file detail whose text holds a secret reference.
+build.snapshot.secrets-control	control	secrets.spec.ts:91	F	99dedb5e202d	Control snapshots for connection list, config view, file and form.
 -	openFile	secrets.spec.ts:107	s	adff479b8848	openFile(page: import('@playwright/test').Page): Promise<void>
 -	dialog	settings-apply-on-save.spec.ts:13	d	601c5370d2eb	dialog(page: Page); A settings change is observable via the CSS custom property applyAppearance() writes: kira-row-heigh
 -	densityButton	settings-apply-on-save.spec.ts:17	s	e1250d69b91d	densityButton(page: Page, density: 'compact' | 'comfortable')
@@ -34,69 +66,69 @@
 -	spikeGridRow	slick-grid.spec.ts:79	s	ad281448bf24	spikeGridRow(i: number): (string | null)[]
 -	spikeGridRows	slick-grid.spec.ts:89	s	dc03337f5a6e	spikeGridRows(count: number): (string | null)[][]
 -	spikeGridMeta	slick-grid.spec.ts:93	s	4b2c7578a523	spikeGridMeta()
--	readSnapshot	slick-grid.spec.ts:162	s	81c8ae6f96ac	readSnapshot(pageSize: number): PortSnapshot
+build.snapshot.spike-grid-read	readSnapshot	slick-grid.spec.ts:162	F	81c8ae6f96ac	Read op snapshot of the spike grid table at a page size.
 -	connectAndOpenSpikeGrid	slick-grid.spec.ts:237	s	7b3257d8a3b9	connectAndOpenSpikeGrid( page: import('@playwright/test').Page, readySelector = '[data-testid="data-grid"] .slick-cell',
 -	reopenSpikeGridTab	slick-grid.spec.ts:262	s	ebc4348221d5	reopenSpikeGridTab(page: import('@playwright/test').Page): Promise<void>
 -	rightViewport	slick-grid.spec.ts:272	s	56ea62413966	rightViewport(page: import('@playwright/test').Page)
--	slickStyleTagCount	slick-grid.spec.ts:278	d	515ff41f833a	slickStyleTagCount(page: import('@playwright/test').Page): Promise<number>; Counts `<style>` elements with a `.slickgrid
--	doubledFramesDuringScroll	slick-grid.spec.ts:298	d	5c5f4aecbfb5	doubledFramesDuringScroll(frames: TraceFrames): number[]; A doubled frame after a scroll event still counts, so a chase
--	wheelFling	slick-grid.spec.ts:309	s	e3223723527f	wheelFling( page: import('@playwright/test').Page, viewport: ReturnType<typeof rightViewport>, steps = 60, deltaY = 900,
+measure.html.slick-style-tags	slickStyleTagCount	slick-grid.spec.ts:278	G	515ff41f833a	Counts style elements carrying a per-grid slickgrid selector rule.
+search.metric.doubled-frames	doubledFramesDuringScroll	slick-grid.spec.ts:298	G	5c5f4aecbfb5	Indexes trace frames rendered twice while scroll events were arriving.
+scroll.grid.wheel-fling	wheelFling	slick-grid.spec.ts:309	G	e3223723527f	Moves the mouse to viewport center and emits a series of wheel steps.
 -	dataRow	slick-grid.spec.ts:337	s	0641802316bb	dataRow(p: import('@playwright/test').Page, row: number)
--	decodeCacheRows	slick-grid.spec.ts:367	s	ca46a1f2ba8b	decodeCacheRows(): Promise<number>
--	slickBand	slick-grid.spec.ts:434	d	05ab69115462	slickBand(); The mounted row band must cover the viewport height, else users scroll into blank rows.
+read.cache.decode-rows	decodeCacheRows	slick-grid.spec.ts:367	F	ca46a1f2ba8b	Reads the grid decode-cache row count from the retention debug hook.
+measure.grid.row-band	slickBand	slick-grid.spec.ts:434	F	05ab69115462	Computes top and bottom of mounted grid rows to compare with the viewport.
 -	isCapture	slick-grid.spec.ts:635	s	377cbdcd7d8b	isCapture(options: boolean | AddEventListenerOptions | undefined)
 -	netListeners	slick-grid.spec.ts:651	s	3b356585b369	netListeners()
--	flingFromRest	slick-grid.spec.ts:666	s	2995112d8922	flingFromRest( page: import('@playwright/test').Page, viewport: ReturnType<typeof rightViewport>, ): Promise<void>
--	jumpFromRest	slick-grid.spec.ts:677	s	ef29d7bd1809	jumpFromRest( page: import('@playwright/test').Page, viewport: ReturnType<typeof rightViewport>, ): Promise<void>
+scroll.grid.fling-from-rest	flingFromRest	slick-grid.spec.ts:666	F	2995112d8922	Waits past the sampler rest threshold, then flings with small wheel deltas.
+scroll.grid.jump-from-rest	jumpFromRest	slick-grid.spec.ts:677	F	ef29d7bd1809	Waits idle, then sets scrollTop in one jump and awaits a frame.
 -	staleRunwayFrames	slick-grid.spec.ts:695	d	9ec9451f6187	staleRunwayFrames( frames: NonNullable<ReturnType<NonNullable<Window['__kiraScrollTrace']>['stop']>>['frames'], ): numbe
--	fling	slick-grid.spec.ts:1042	s	fa17035cd45f	fling(): Promise<{ doubled: number[]; p95: number }>
+measure.metric.fling-trace	fling	slick-grid.spec.ts:1042	F	fa17035cd45f	Resets scroll, traces a wheel fling, returns doubled frames and p95 frame time.
 -	gutterCell	slick-grid.spec.ts:1206	s	c567caace9ec	gutterCell(page: import('@playwright/test').Page, row: number)
 -	notEllipsised	slick-grid.spec.ts:1741	s	cd8278c60cec	notEllipsised()
 -	left	slick-grid.spec.ts:1821	s	b3631cd5fe1f	left(node: Element | null): number
--	connectPostgresOnly	sql-schema.spec.ts:19	s	9cfe87fc5431	connectPostgresOnly(page: Page, name: string, _color: string): Promise<void>
--	connectAndExpandPostgres	sql-schema.spec.ts:31	s	70f16949be1a	connectAndExpandPostgres(page: Page, name: string, _color: string): Promise<void>
+connect.connection.postgres	connectPostgresOnly	sql-schema.spec.ts:19	F	9cfe87fc5431	Creates a Postgres connection and connects it without expanding.
+connect.connection.postgres-expand	connectAndExpandPostgres	sql-schema.spec.ts:31	F	70f16949be1a	Creates a Postgres connection, connects it and expands the schema tree.
 -	clearAndType	sql-schema.spec.ts:45	s	238ba0e75b9b	clearAndType(view: Locator, page: Page, text: string): Promise<void>
 -	openSchemaDialog	sql-schema.spec.ts:89	s	ef13532f8c98	openSchemaDialog(): Promise<void>
 -	mutateOf	sqs-poll-visibility.spec.ts:82	s	b4652ac93710	mutateOf(ops: unknown[], reply: Partial<PortSnapshot>): PortSnapshot
--	openQueue	sqs-poll-visibility.spec.ts:89	s	9f38a24b81b0	openQueue(page: import('@playwright/test').Page)
+open.tree-view.sqs-queue	openQueue	sqs-poll-visibility.spec.ts:89	F	9f38a24b81b0	Connects, expands the tree and opens the queue row.
 -	reads	sqs-poll-visibility.spec.ts:117	s	1ea5be8821cb	reads()
 -	expectedCopy	stream-copy.spec.ts:46	s	b205deb5ade9	expectedCopy(r: (string | null)[])
 -	values	stream-produce.spec.ts:23	s	2a9fc96ebfe4	values(op: unknown)
 -	mutateOf	stream-produce.spec.ts:25	s	e1d7e25658dd	mutateOf(ops: unknown[], reply: Partial<PortSnapshot>): PortSnapshot
--	openTopic	stream-produce.spec.ts:41	s	a2973bcfd0b3	openTopic(page: import('@playwright/test').Page)
--	compose	stream-produce.spec.ts:58	s	23af89149469	compose( page: import('@playwright/test').Page, fields: { key?: string; body: string; headers?: string }, )
+open.tree-view.kafka-topic	openTopic	stream-produce.spec.ts:41	F	a2973bcfd0b3	Connects, expands the tree and opens the topic row.
+patch.form.compose-message	compose	stream-produce.spec.ts:58	F	23af89149469	Fills key, body and headers fields of the add-message form.
 -	nav	studio-mcp-settings.spec.ts:19	s	339cf688d1b8	nav(id: string)
--	definitionOf	tab-filter-state.spec.ts:38	s	be100fee4803	definitionOf(path: string, qualifiedName: string)
--	setup	tab-multi-select.spec.ts:36	s	f3d1c8d13f62	setup(tabs: unknown[], extra: ControlSnapshot[] = []): ControlSnapshot[]
+build.fixture.table-definition	definitionOf	tab-filter-state.spec.ts:38	F	be100fee4803	Composed SQL table definition with a CREATE TABLE statement.
+build.snapshot.tab-control	setup	tab-multi-select.spec.ts:36	F	f3d1c8d13f62	Tab list, capabilities, targets and move snapshots plus extras.
 -	ids	tab-multi-select.spec.ts:46	s	2abbf7624bac	ids(page: Page)
 -	selectedIds	tab-multi-select.spec.ts:50	s	3a3328729a9b	selectedIds(page: Page)
 -	addTo	tab-multi-select.spec.ts:54	s	146d120388d2	addTo(page: Page, id: string)
 -	b64	tab-multi-select.spec.ts:243	s	199f92283536	b64(s: string)
--	openTerminal	tab-multi-select.spec.ts:249	s	84a41ff40ff0	openTerminal(page: Page): Promise<string>
--	connect	tab-switch-retention.spec.ts:18	s	60083786b8c7	connect(page: Page): Promise<void>
+open.terminal.new-tab	openTerminal	tab-multi-select.spec.ts:249	F	84a41ff40ff0	Adds a terminal tab, finds its new id and emits terminal output to it.
+connect.connection.expand	connect	tab-switch-retention.spec.ts:18	F	60083786b8c7	Opens the row menu, connects, waits connected status, expands.
 -	reads	tab-switch-retention.spec.ts:92	s	857bf376eedb	reads()
 -	ids	tab-window-move.spec.ts:37	s	2abbf7624bac	ids(page: Page)
--	setup	tab-window-move.spec.ts:42	s	db44a032d4e2	setup(opts: { dragOut: boolean; tabs: unknown[] }): ControlSnapshot[]
+build.snapshot.tab-move	setup	tab-window-move.spec.ts:42	F	db44a032d4e2	Tab snapshots with drag-out capability on or off.
 -	openApi	tab-window-move.spec.ts:51	s	0409afee92aa	openApi(page: Page): Promise<void>
 -	b64	tab-window-move.spec.ts:222	s	199f92283536	b64(s: string)
--	openRunsTerminal	tab-window-move.spec.ts:228	s	a948e9cd913f	openRunsTerminal(page: Page): Promise<string>
+open.terminal.runs-tab	openRunsTerminal	tab-window-move.spec.ts:228	F	a948e9cd913f	Switches to automations, adds a terminal tab and returns its id once rendered.
 -	termMove	tab-window-move.spec.ts:239	s	619f1705f2d3	termMove(extra: ControlSnapshot[]): ControlSnapshot[]
 -	terminalTab	tab-window-move.spec.ts:329	s	f83165c471a8	terminalTab(id: string)
 -	runTab	tab-window-move.spec.ts:425	s	c71abcb04d24	runTab(id: string)
 -	menuItemIds	tabs.spec.ts:30	s	3dfc895d737c	menuItemIds(page: import('@playwright/test').Page): Promise<string[]>
--	createAndConnect	tabs.spec.ts:45	s	63cead28047f	createAndConnect(page: import('@playwright/test').Page): Promise<void>
+connect.connection.postgres-expand	createAndConnect	tabs.spec.ts:45	F	63cead28047f	Creates a Postgres connection, connects it and expands it.
 -	rowOrder	tabs.spec.ts:199	s	21aa4aec7075	rowOrder()
 -	openConnectionAndGrid	tooltips.spec.ts:65	d	989ec2bfe520	openConnectionAndGrid(page: Page): Promise<void>; Scenario 1's connect-and-open steps: a real grid must be open for Attr
--	injectHeaderTooltipTrigger	tooltips.spec.ts:190	s	a86001b08558	injectHeaderTooltipTrigger( page: Page, style: { top?: string; bottom?: string; left?: string; right?: string }, ): Prom
+build.tooltip.injected-trigger	injectHeaderTooltipTrigger	tooltips.spec.ts:190	F	a86001b08558	Injects a positioned tooltip trigger into the grid header and returns its locator.
 -	px	tooltips.spec.ts:198	s	7f75d7e23181	px(v: string | undefined): number | null
--	hoverInjectedTrigger	tooltips.spec.ts:224	s	0d4d2620bb08	hoverInjectedTrigger(trigger: Locator): Promise<void>
+dispatch.tooltip.pointer-hover	hoverInjectedTrigger	tooltips.spec.ts:224	G	0d4d2620bb08	Fires pointermove at the element center to trigger hover.
 -	part	tooltips.spec.ts:316	s	b4a480051d4f	part(id: string): Locator
 -	box	tooltips.spec.ts:330	s	d5e84d4c184f	box(id: string)
 -	opsCount	tree.spec.ts:95	s	928cbf060ba2	opsCount(log: { channel: string }[]): number
 -	menuItemIds	tree.spec.ts:99	s	e0c060810d41	menuItemIds(page: Page): Promise<string[]>
 -	expectConnectionTint	tree.spec.ts:114	s	85f5b7e467b8	expectConnectionTint(row: Locator): Promise<void>
--	expandNext	tree.spec.ts:389	s	46042633fe8d	expandNext(row: Locator): Promise<Locator>
--	findFollowingGroup	tree.spec.ts:399	s	c3bc3e19ff97	findFollowingGroup(start: Locator, label: string): Promise<Locator>
+open.tree-view.expand-next	expandNext	tree.spec.ts:389	F	46042633fe8d	Clicks the row twisty and waits for its spinner to clear.
+search.tree-view.following-group	findFollowingGroup	tree.spec.ts:399	F	c3bc3e19ff97	Walks following sibling rows for a group row containing the label.
 -	filterKindRow	tree.spec.ts:485	s	1c50bc6d2fb5	filterKindRow(kind: string)
 -	filterKindCheckbox	tree.spec.ts:489	d	fc49c3b64383	filterKindCheckbox(kind: string); Reka's CheckboxRoot renders `<button role="checkbox">`, not a native input.
 -	filterObjectRow	tree.spec.ts:492	s	080ac0e4b56e	filterObjectRow(path: string)
@@ -105,11 +137,11 @@
 -	saveFilters	tree.spec.ts:503	s	18eafc4f0215	saveFilters(): Promise<void>
 -	cancelFilters	tree.spec.ts:507	s	01c461cec44d	cancelFilters(dirty: boolean): Promise<void>
 -	container	ui-leftovers-docker-automations.spec.ts:42	s	f7a046f941ab	container(id: string, name: string)
--	setupDocker	ui-leftovers-docker-automations.spec.ts:62	s	a01ca239788c	setupDocker(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'])
+build.test-harness.docker-automations	setupDocker	ui-leftovers-docker-automations.spec.ts:62	F	a01ca239788c	Relaunches and installs Docker mocks with status and containers for automations.
 -	row	ui-leftovers-docker-automations.spec.ts:86	s	154180eb02c5	row(page: Page, name: string)
 -	openLogs	ui-leftovers-docker-automations.spec.ts:89	s	0241bcd9e023	openLogs(page: Page, docker: Awaited<ReturnType<typeof setupDocker>>['docker'])
 -	order	ui-leftovers-docker-automations.spec.ts:260	s	ce796b0ebdb5	order()
--	connectFixture	view-connection-drop.spec.ts:35	s	a9311dad8aee	connectFixture(page: import('@playwright/test').Page): Promise<void>
+connect.connection.expand	connectFixture	view-connection-drop.spec.ts:35	F	a9311dad8aee	Opens the row menu, connects the fixture, waits connected, expands.
 -	restoredTab	view-connection-drop.spec.ts:186	s	fea3a61e3cd3	restoredTab(kind: string, connectionId: string, path: string, state: object)
 -	runs	view-connection-drop.spec.ts:237	s	b787c166fc50	runs()
 -	openNewCalls	workbench.spec.ts:68	s	e0edf786582c	openNewCalls()
