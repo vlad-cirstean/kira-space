@@ -446,15 +446,20 @@ export function createFinder(index: Index, o: FinderOptions = {}): Finder {
   };
 }
 
-/** Hits in rank order without the symbols a flow printed before them already holds. */
+/**
+ * Hits in rank order, each flow once: a symbol that is the entry of a hit flow stands for that
+ * flow, and a symbol a flow printed before it already holds is dropped.
+ */
 export function foldHits(ids: readonly number[], pool: readonly PoolRow[]): number[] {
+  const flowOf = new Map(ids.filter((i) => pool[i].kind === 'flow').map((i) => [pool[i].key, i]));
   const covered = new Set<string>();
   const out: number[] = [];
   for (const id of ids) {
-    const r = pool[id];
-    if (r.kind === 'symbol' && covered.has(r.key)) continue;
+    const at = pool[id].kind === 'symbol' ? (flowOf.get(pool[id].key) ?? id) : id;
+    const r = pool[at];
+    if (out.includes(at) || (r.kind === 'symbol' && covered.has(r.key))) continue;
     for (const k of r.covers) covered.add(k);
-    out.push(id);
+    out.push(at);
   }
   return out;
 }
