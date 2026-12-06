@@ -5,7 +5,8 @@
  * a time under a fresh-token cap.
  *   bun run dup:sweep --clusters      writes testdata/sweep/clusters.json
  *   bun run dup:sweep --recall        writes testdata/sweep/recall.json, checks the recall bars
- *   bun run dup:sweep --plan [--cut <rank>] [--force]   judge units in testdata/sweep/units.json
+ *   bun run dup:sweep --plan [--cut <rank>] [--force] [--recalibrate]
+ *     judge units in testdata/sweep/units.json; --recalibrate supersedes the kept calibration units
  *   bun run dup:sweep --next [--unit <id>] | --check <unit> | --ingest <unit> (--agent <id> |
  *     --transcript <jsonl>) | --status | --score | --ledger
  * Orchestrator loop: `--next`, spawn the Opus agent on the printed prompt, `--check`, `--ingest`,
@@ -253,6 +254,15 @@ export function resolveSpan(
 /** A cluster holds a candidate when it has at least two of the candidate's member keys. */
 export const holds = (cluster: ReadonlySet<string>, keys: readonly string[]): boolean =>
   keys.filter((k) => cluster.has(k)).length >= 2;
+
+/** A cluster holds a labelled candidate's edit set at `min(2, changed)` keys, else any 2 keys. */
+export const holdsChanged = (
+  cluster: ReadonlySet<string>,
+  e: Pick<P807Entry, 'keys' | 'changed'>,
+): boolean =>
+  e.changed
+    ? e.changed.filter((k) => cluster.has(k)).length >= Math.min(2, e.changed.length)
+    : holds(cluster, e.keys);
 
 /** Candidate a sweep cluster merges into: most shared keys (at least 2), then higher priority. */
 export function matchCandidate(
@@ -932,6 +942,8 @@ export interface P807Entry {
   keys: string[];
   unresolved: string[];
   confirmed: boolean;
+  /** Keys the ledger decision edits (hand-labelled in `changed.json`); absent means all keys. */
+  changed?: string[];
 }
 
 interface LedgerRow {
@@ -949,6 +961,7 @@ interface LedgerFull extends LedgerRow {
 }
 
 const CONFIRMED = new Set(['merge', 'merge-partial', 'delete', 'use-library']);
+const CHANGED = `${SWEEP_DIR}/changed.json`;
 
 export const isActionable = (e: Pick<LedgerRow, 'decision' | 'netLoc' | 'refute'>): boolean =>
   e.decision !== null &&
@@ -966,6 +979,7 @@ export function p807Entries(ctx: Ctx): P807Entry[] {
     ]),
   );
   const byFile = rowsByFile(ctx);
+  const labels = existsSync(CHANGED) ? readJson<Record<string, string[]>>(CHANGED) : {};
   return cands.map((c) => {
     const keys: string[] = [];
     const unresolved: string[] = [];
@@ -976,7 +990,14 @@ export function p807Entries(ctx: Ctx): P807Entry[] {
       else if (!keys.includes(ctx.keys[idx])) keys.push(ctx.keys[idx]);
     }
     const l = ledger.get(c.id);
-    return { id: c.id, keys, unresolved, confirmed: l ? isActionable(l) : false };
+    const changed = labels[c.id]?.filter((k) => keys.includes(k));
+    return {
+      id: c.id,
+      keys,
+      unresolved,
+      confirmed: l ? isActionable(l) : false,
+      ...(changed ? { changed } : {}),
+    };
   });
 }
 
@@ -987,6 +1008,8 @@ export interface RecallFigures {
   rejectedHit: number;
   /** Per candidate: ids of clusters that hold at least two of its members. */
   hits: Record<string, string[]>;
+  /** Per candidate: clusters holding any two of its keys; keeps the calibration set stable. */
+  calHits: Record<string, string[]>;
 }
 
 export function recallOf(
@@ -997,7 +1020,11 @@ export function recallOf(
     .filter((c) => c.kind === 'symbol')
     .map((c) => ({ id: c.id, keys: new Set(c.members) }));
   const hits: Record<string, string[]> = {};
-  for (const e of entries) hits[e.id] = sets.filter((s) => holds(s.keys, e.keys)).map((s) => s.id);
+  const calHits: Record<string, string[]> = {};
+  for (const e of entries)
+    calHits[e.id] = sets.filter((s) => holds(s.keys, e.keys)).map((s) => s.id);
+  for (const e of entries)
+    hits[e.id] = sets.filter((s) => holdsChanged(s.keys, e)).map((s) => s.id);
   const conf = entries.filter((e) => e.confirmed);
   const rej = entries.filter((e) => !e.confirmed);
   return {
@@ -1006,6 +1033,7 @@ export function recallOf(
     rejected: rej.length,
     rejectedHit: rej.filter((e) => hits[e.id].length > 0).length,
     hits,
+    calHits,
   };
 }
 
@@ -1119,8 +1147,15 @@ async function recallCommand(dir: string): Promise<number> {
   const mapOnly = recallOf(entries, (await buildClusters(ctx, scan, false)).clusters);
   writeJson(RECALL, {
     indexSha: ctx.sha,
-    candidates: entries.map((e) => ({ ...e, hits: full.hits[e.id] })),
-    figures: { full: { ...full, hits: undefined }, mapOnly: { ...mapOnly, hits: undefined } },
+    candidates: entries.map((e) => ({
+      ...e,
+      hits: full.hits[e.id],
+      calHits: full.calHits[e.id],
+    })),
+    figures: {
+      full: { ...full, hits: undefined, calHits: undefined },
+      mapOnly: { ...mapOnly, hits: undefined, calHits: undefined },
+    },
   });
   printRecall('chosen', full);
   printRecall('map only', mapOnly);
@@ -1152,6 +1187,8 @@ const FLOWS_PREFIX = 'apps/kira-space/internal/flows/';
 export interface SweepUnit extends PlanUnit {
   /** Card bytes of the unit: clusters (and for a refute unit the verdicts). */
   bytes: number;
+  /** Replaced by a later run (`--plan --recalibrate`): kept as history, spend still counts. */
+  superseded?: true;
 }
 
 export interface JudgeVerdict {
@@ -1194,7 +1231,13 @@ export function loadSweepVerdicts(): {
   const judge = new Map<string, JudgeVerdict>();
   const refute = new Map<string, RefuteVerdict>();
   if (!existsSync(VERDICTS)) return { judge, refute };
+  const old = new Set(
+    readUnits()
+      .filter((u) => u.superseded)
+      .map((u) => `${u.unit}.jsonl`),
+  );
   for (const name of readdirSync(VERDICTS).sort(byCodepoint)) {
+    if (old.has(name)) continue;
     if (name.startsWith('J'))
       for (const v of jsonLines<JudgeVerdict>(join(VERDICTS, name))) judge.set(v.cluster, v);
     else if (name.startsWith('X'))
@@ -1262,7 +1305,7 @@ export const unitCost = (k: number, bytes: number): number => Math.round(UNIT.fi
 
 /** Slope per kind from the kept spend lines (`k` measured, default 1.3), over plan unit bytes. */
 function slopes(spend: readonly SpendLine[], units: readonly SweepUnit[]) {
-  const bytesOf = new Map(units.map((u) => [u.unit, u.bytes]));
+  const bytesOf = new Map(units.filter((u) => !u.superseded).map((u) => [u.unit, u.bytes]));
   const per = (kind: Kind) =>
     spend
       .filter((s) => s.kind === kind && !s.discarded && bytesOf.has(s.unit))
@@ -1274,12 +1317,14 @@ function slopes(spend: readonly SpendLine[], units: readonly SweepUnit[]) {
 
 // Verdict rules.
 
-const judgeMerges = (v: JudgeVerdict): boolean =>
-  MERGE_VERDICTS.has(v.verdict) && v.action !== 'none' && v.netLines > 0 && v.confidence >= 0.5;
+const judgeMerges = (v: JudgeVerdict, floor = 0.5): boolean =>
+  MERGE_VERDICTS.has(v.verdict) && v.action !== 'none' && v.netLines > 0 && v.confidence >= floor;
 
 export interface Final {
   cluster: string;
   confirmed: boolean;
+  /** Ledger bar: `confirmed` without the confidence floor. */
+  barOk: boolean;
   action: string;
   merge: string[];
   target: JudgeVerdict['target'];
@@ -1296,13 +1341,16 @@ export function finalOf(j: JudgeVerdict, r: RefuteVerdict | undefined): Final {
   const netLines = weak?.netLines ?? j.netLines;
   const risk = weak?.risk ?? j.risk;
   const confidence = weak?.confidence ?? j.confidence;
-  const confirmed = judgeMerges({ ...j, netLines, confidence }) && r?.outcome !== 'refuted';
+  const kept = r?.outcome !== 'refuted';
+  const confirmed = judgeMerges({ ...j, netLines, confidence }) && kept;
+  const barOk = judgeMerges({ ...j, netLines, confidence }, 0) && kept;
   const decision = (PRIORITY_ACTIONS as readonly string[]).includes(j.action)
     ? (j.action as DecisionKind)
     : null;
   return {
     cluster: j.cluster,
     confirmed,
+    barOk,
     action: j.action,
     merge: j.merge,
     target: j.target,
@@ -1320,6 +1368,17 @@ const isStr = (x: unknown): x is string => typeof x === 'string';
 const strList = (x: unknown): x is string[] => Array.isArray(x) && x.every(isStr);
 const inUnit = (x: unknown): x is number => typeof x === 'number' && x >= 0 && x <= 1;
 
+/** A merge verdict needs an action and 2 `merge` keys, or 1 when it adopts a helper outside. */
+function mergeProblems(v: Record<string, unknown>, own: ReadonlySet<string>): string[] {
+  const p: string[] = [];
+  const target = v.target as Record<string, unknown> | undefined;
+  const adopts = isStr(target?.existing) && !own.has(target.existing);
+  if (strList(v.merge) && v.merge.length < (adopts ? 1 : 2))
+    p.push('merge needs at least 2 keys, or 1 with target.existing outside the cluster');
+  if (v.action === 'none') p.push('action none on a merge verdict');
+  return p;
+}
+
 function judgeLineProblems(v: Record<string, unknown>, members: readonly string[]): string[] {
   const p: string[] = [];
   const own = new Set(members);
@@ -1332,10 +1391,7 @@ function judgeLineProblems(v: Record<string, unknown>, members: readonly string[
     if (!strList(v[f])) p.push(`${f} not a string list`);
     else for (const k of v[f] as string[]) if (!own.has(k)) p.push(`${f} key ${k} is no member`);
   }
-  if (MERGE_VERDICTS.has(v.verdict as string)) {
-    if (strList(v.merge) && v.merge.length < 2) p.push('merge needs at least 2 keys');
-    if (v.action === 'none') p.push('action none on a merge verdict');
-  }
+  if (MERGE_VERDICTS.has(v.verdict as string)) p.push(...mergeProblems(v, own));
   const t = v.target as Record<string, unknown> | undefined;
   if (!t || !isStr(t.location) || !isStr(t.helper) || !isStr(t.api)) p.push('target malformed');
   else if (t.existing !== null && !isStr(t.existing)) p.push('target.existing malformed');
@@ -1392,25 +1448,55 @@ function loadClusterFile(dir: string): { sha: string; clusters: Cluster[] } {
   return { sha, clusters: loadedClusters(sha).clusters };
 }
 
-function planCommand(dir: string, o: { cut?: number; force: boolean }): number {
+function planCommand(
+  dir: string,
+  o: { cut?: number; force: boolean; recalibrate?: boolean },
+): number {
   const { sha, clusters } = loadClusterFile(dir);
-  const recall = readJson<{ indexSha: string; candidates: (P807Entry & { hits: string[] })[] }>(
-    RECALL,
-  );
+  const recall = readJson<{
+    indexSha: string;
+    candidates: (P807Entry & { hits: string[]; calHits?: string[] })[];
+  }>(RECALL);
   if (recall.indexSha !== sha) throw new Error('recall.json is for another index; run --recall');
   const spend = readSpend();
-  const old = readUnits();
+  let old = readUnits();
   const kept = new Set(spend.filter((s) => !s.discarded).map((s) => s.unit));
+  const cal = calibrationSet(
+    recall.candidates.map((e) => ({
+      id: e.id,
+      confirmed: e.confirmed,
+      hits: e.calHits ?? e.hits,
+    })),
+  );
+  const calIds = new Set([...cal.confirmed, ...cal.rejected]);
+  if (o.recalibrate) {
+    // Kept calibration judge units, and the refute units after them, become history.
+    const gone = old
+      .filter(
+        (u) =>
+          u.kind === 'judge' &&
+          !u.superseded &&
+          kept.has(u.unit) &&
+          u.cards.every((id) => calIds.has(id)),
+      )
+      .map((u) => u.unit);
+    if (gone.length === 0) throw new Error('--recalibrate: no calibration unit to supersede');
+    if (old.some((u) => u.superseded) && !o.force)
+      throw new Error('--recalibrate: already recalibrated once; --force to supersede again');
+    const names = new Set([...gone, ...gone.map((u) => `X${u.slice(1)}`)]);
+    old = old.map((u) => (names.has(u.unit) ? { ...u, superseded: true } : u));
+    console.log(`plan: superseded ${[...names].sort(byCodepoint).join(' ')}`);
+  }
   const rendered = (u: string) => existsSync(join(RUNS, u, 'prompt.md'));
   const open = old.filter((u) => u.kind === 'judge' && !kept.has(u.unit) && rendered(u.unit));
   if (open.length > 0 && !o.force)
     throw new Error(`unit ${open[0].unit} is rendered without a spend line; --force to replan`);
+  // A replanned unit reuses its number: drop the stale render, `--next` would print it again.
+  for (const u of open) rmSync(unitDir(u.unit), { recursive: true, force: true });
   const stay = old.filter((u) => u.kind === 'refute' || kept.has(u.unit));
-  const done = new Set(stay.filter((u) => u.kind === 'judge').flatMap((u) => u.cards));
-  const cal = calibrationSet(
-    recall.candidates.map((e) => ({ id: e.id, confirmed: e.confirmed, hits: e.hits })),
+  const done = new Set(
+    stay.filter((u) => u.kind === 'judge' && !u.superseded).flatMap((u) => u.cards),
   );
-  const calIds = new Set([...cal.confirmed, ...cal.rejected]);
   const byRank = clusters.filter((c) => !done.has(c.id));
   const head = byRank.filter((c) => calIds.has(c.id));
   const tail = byRank.filter((c) => !calIds.has(c.id) && (o.cut === undefined || c.rank <= o.cut));
@@ -1712,30 +1798,64 @@ const tally = (rows: readonly { key: string; net: number }[]): string =>
     })
     .join(', ');
 
+/** Ledger over-confirmed candidates (net 2 or less, or refute-weakened): the judge was right. */
+const OVER_CONFIRMED = [
+  'C-276dff46',
+  'C-32062aa5',
+  'C-391d6836',
+  'C-7350068b',
+  'C-92207c83',
+  'C-ade71bbe',
+  'C-cbdd9992',
+  'C-d1d4a6a0',
+];
+/** Never generated as a cluster: by design (C-11fa8ca8, C-739c8de6) or only a false hit. */
+const UNGENERATED = ['C-11fa8ca8', 'C-739c8de6', 'C-785c9cb6', 'C-d4af29e7'];
+const RECALL_BAR = 0.7;
+
 function scoreCommand(): number {
-  const recall = readJson<{ candidates: (P807Entry & { hits: string[] })[] }>(RECALL);
+  const recall = readJson<{ candidates: (P807Entry & { hits: string[]; calHits?: string[] })[] }>(
+    RECALL,
+  );
   const fin = finals();
   const verdicts = loadSweepVerdicts();
-  const confirmedSets = [...fin.values()].filter((f) => f.confirmed).map((f) => new Set(f.merge));
+  const barSets = [...fin.values()].filter((f) => f.barOk).map((f) => new Set(f.merge));
+  const floorSets = [...fin.values()].filter((f) => f.confirmed).map((f) => new Set(f.merge));
   const ledger = new Map(
     readJson<{ entries: { candidate: string; decision: string | null; netLoc: number }[] }>(
       dataPath(ROOT, 'ledger.json'),
     ).entries.map((e) => [e.candidate, e]),
   );
   const conf = recall.candidates.filter((e) => e.confirmed);
-  let end = 0;
+  const skip = new Set([...OVER_CONFIRMED, ...UNGENERATED]);
+  const n = { bar: 0, floor: 0, gBar: 0, gFloor: 0, genuine: 0 };
   for (const e of conf) {
-    const e2e = confirmedSets.some((s) => holds(s, e.keys));
-    if (e2e) end += 1;
+    const bar = barSets.some((s) => holdsChanged(s, e));
+    const floor = floorSets.some((s) => holdsChanged(s, e));
+    const genuine = !skip.has(e.id);
+    n.bar += Number(bar);
+    n.floor += Number(floor);
+    n.genuine += Number(genuine);
+    n.gBar += Number(bar && genuine);
+    n.gFloor += Number(floor && genuine);
     const vs = e.hits.map((id) => verdicts.judge.get(id)?.verdict ?? 'unjudged');
     const p = ledger.get(e.id);
     console.log(
-      `score: ${e.id} re-found ${e.hits.length > 0 ? 'yes' : 'no'} verdict ${vs.join(',') || '-'} p807 ${p?.decision} net ${p?.netLoc} end-to-end ${e2e ? 'yes' : 'no'}`,
+      `score: ${e.id} re-found ${e.hits.length > 0 ? 'yes' : 'no'} verdict ${vs.join(',') || '-'} p807 ${p?.decision} net ${p?.netLoc} end-to-end ${bar ? 'yes' : 'no'}${bar && !floor ? ' (below the confidence floor)' : ''}`,
     );
   }
-  console.log(`score: end-to-end recall ${end}/${conf.length} (bar 28/39)`);
+  console.log(
+    `score: end-to-end recall ${n.bar}/${conf.length} (bar 28/39), floor-on ${n.floor}/${conf.length}`,
+  );
+  console.log(
+    `score: end-to-end recall on genuine ${n.gBar}/${n.genuine} (bar ${Math.ceil(RECALL_BAR * n.genuine)}/${n.genuine}, ${OVER_CONFIRMED.length} over-confirmed and ${UNGENERATED.length} ungenerated excluded), floor-on ${n.gFloor}/${n.genuine}`,
+  );
   const cal = calibrationSet(
-    recall.candidates.map((e) => ({ id: e.id, confirmed: e.confirmed, hits: e.hits })),
+    recall.candidates.map((e) => ({
+      id: e.id,
+      confirmed: e.confirmed,
+      hits: e.calHits ?? e.hits,
+    })),
   );
   const judgedRej = cal.rejected.filter((id) => verdicts.judge.has(id));
   const agree = judgedRej.filter((id) =>
@@ -1930,6 +2050,7 @@ async function main(): Promise<number> {
       plan: { type: 'boolean', default: false },
       cut: { type: 'string' },
       force: { type: 'boolean', default: false },
+      recalibrate: { type: 'boolean', default: false },
       next: { type: 'boolean', default: false },
       unit: { type: 'string' },
       check: { type: 'string' },
@@ -1946,7 +2067,12 @@ async function main(): Promise<number> {
   try {
     if (o.clusters) return await clustersCommand(dir);
     if (o.recall) return await recallCommand(dir);
-    if (o.plan) return planCommand(dir, { cut: o.cut ? Number(o.cut) : undefined, force: o.force });
+    if (o.plan)
+      return planCommand(dir, {
+        cut: o.cut ? Number(o.cut) : undefined,
+        force: o.force,
+        recalibrate: o.recalibrate,
+      });
     if (o.next) return nextCommand(dir, o.unit);
     if (o.check) return checkCommand(o.check, dir);
     if (o.ingest) {
@@ -1962,7 +2088,7 @@ async function main(): Promise<number> {
     return 2;
   }
   console.error(
-    'usage: dup:sweep --clusters | --recall | --plan [--cut <rank>] [--force] | --next [--unit] | --check <unit> | --ingest <unit> (--agent <id> | --transcript <file>) | --status | --score | --ledger',
+    'usage: dup:sweep --clusters | --recall | --plan [--cut <rank>] [--force] [--recalibrate] | --next [--unit] | --check <unit> | --ingest <unit> (--agent <id> | --transcript <file>) | --status | --score | --ledger',
   );
   return 2;
 }

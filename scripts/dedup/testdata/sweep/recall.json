@@ -1,5 +1,5 @@
 {
-  "indexSha": "8228ce42a42a3b6ecb1d3bc2f9875fbcd8b869b2",
+  "indexSha": "03abac8d0605a5f288818625942add8f4a099734",
   "candidates": [
     {
       "id": "C-02eba067",
@@ -10,6 +10,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-e5e7f3f9"
+      ],
+      "calHits": [
         "S-e5e7f3f9"
       ]
     },
@@ -23,6 +26,9 @@
       "confirmed": false,
       "hits": [
         "S-25399d1f"
+      ],
+      "calHits": [
+        "S-25399d1f"
       ]
     },
     {
@@ -33,7 +39,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-068905b0",
@@ -43,7 +50,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-08e89721",
@@ -55,6 +63,9 @@
       "unresolved": [],
       "confirmed": true,
       "hits": [
+        "S-fb3f68fc"
+      ],
+      "calHits": [
         "S-fb3f68fc"
       ]
     },
@@ -68,6 +79,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-2e691cdf"
+      ],
+      "calHits": [
         "S-2e691cdf"
       ]
     },
@@ -104,6 +118,10 @@
       "hits": [
         "S-e5321c09",
         "S-4a0124b5"
+      ],
+      "calHits": [
+        "S-e5321c09",
+        "S-4a0124b5"
       ]
     },
     {
@@ -116,6 +134,9 @@
       "confirmed": false,
       "hits": [
         "S-17b94a0c"
+      ],
+      "calHits": [
+        "S-17b94a0c"
       ]
     },
     {
@@ -127,6 +148,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-f8cdb218"
+      ],
+      "calHits": [
         "S-f8cdb218"
       ]
     },
@@ -143,6 +167,9 @@
       "confirmed": false,
       "hits": [
         "S-495d9f91"
+      ],
+      "calHits": [
+        "S-495d9f91"
       ]
     },
     {
@@ -155,6 +182,9 @@
       "confirmed": false,
       "hits": [
         "S-2d5c2392"
+      ],
+      "calHits": [
+        "S-2d5c2392"
       ]
     },
     {
@@ -166,7 +196,8 @@
       ],
       "unresolved": [],
       "confirmed": true,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-12698e76",
@@ -177,6 +208,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-17b94a0c"
+      ],
+      "calHits": [
         "S-17b94a0c"
       ]
     },
@@ -197,7 +231,17 @@
       ],
       "unresolved": [],
       "confirmed": true,
+      "changed": [
+        "apps/kira-space/internal/flows/dbmcpflow/exemption_test.go#decodeExemption~1",
+        "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#execReviewItem~1",
+        "apps/kira-space/internal/flows/dbmcpflow/kept_params_test.go#decodeKept~1",
+        "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go#decodeSelectPayload~1",
+        "apps/kira-space/internal/flows/dbmcpflow/review_test.go#payloadOf~1"
+      ],
       "hits": [
+        "S-d8d636ac"
+      ],
+      "calHits": [
         "S-d8d636ac",
         "S-78056b36",
         "S-ee593daf"
@@ -213,6 +257,9 @@
       "confirmed": false,
       "hits": [
         "S-f2f65713"
+      ],
+      "calHits": [
+        "S-f2f65713"
       ]
     },
     {
@@ -224,6 +271,9 @@
       "unresolved": [],
       "confirmed": true,
       "hits": [
+        "S-7ad59253"
+      ],
+      "calHits": [
         "S-7ad59253"
       ]
     },
@@ -237,6 +287,9 @@
       "confirmed": true,
       "hits": [
         "S-e1970685"
+      ],
+      "calHits": [
+        "S-e1970685"
       ]
     },
     {
@@ -249,6 +302,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-938885bc"
+      ],
+      "calHits": [
         "S-938885bc"
       ]
     },
@@ -264,6 +320,9 @@
       "confirmed": false,
       "hits": [
         "S-a5b579be"
+      ],
+      "calHits": [
+        "S-a5b579be"
       ]
     },
     {
@@ -277,6 +336,9 @@
       "confirmed": false,
       "hits": [
         "S-a7737954"
+      ],
+      "calHits": [
+        "S-a7737954"
       ]
     },
     {
@@ -288,7 +350,14 @@
       ],
       "unresolved": [],
       "confirmed": true,
+      "changed": [
+        "apps/kira-space/internal/flows/dbflow/connfiles_test.go#TestConnectionDuplicateOwnsSecret~1",
+        "apps/kira-space/internal/flows/dbflow/connfiles_test.go#TestConnectionDuplicateKeepsRenamedFileSecret~1"
+      ],
       "hits": [
+        "S-9ff6b059"
+      ],
+      "calHits": [
         "S-9ff6b059"
       ]
     },
@@ -309,6 +378,10 @@
       "hits": [
         "S-d15ded19",
         "S-4fe60625"
+      ],
+      "calHits": [
+        "S-d15ded19",
+        "S-4fe60625"
       ]
     },
     {
@@ -321,6 +394,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-92cc745c"
+      ],
+      "calHits": [
         "S-92cc745c"
       ]
     },
@@ -335,6 +411,9 @@
       "confirmed": false,
       "hits": [
         "S-b5b2a4c1"
+      ],
+      "calHits": [
+        "S-b5b2a4c1"
       ]
     },
     {
@@ -347,6 +426,9 @@
       "confirmed": false,
       "hits": [
         "S-17b94a0c"
+      ],
+      "calHits": [
+        "S-17b94a0c"
       ]
     },
     {
@@ -358,7 +440,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-2286a3f5",
@@ -371,6 +454,9 @@
       "confirmed": false,
       "hits": [
         "S-f459a7cb"
+      ],
+      "calHits": [
+        "S-f459a7cb"
       ]
     },
     {
@@ -381,7 +467,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-240c0e74",
@@ -406,6 +493,11 @@
         "S-6e36c1e6",
         "S-d6940de5",
         "S-f034d712"
+      ],
+      "calHits": [
+        "S-6e36c1e6",
+        "S-d6940de5",
+        "S-f034d712"
       ]
     },
     {
@@ -417,7 +509,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-25bfd7ee",
@@ -430,6 +523,9 @@
       "confirmed": false,
       "hits": [
         "S-ebe09e24"
+      ],
+      "calHits": [
+        "S-ebe09e24"
       ]
     },
     {
@@ -440,7 +536,13 @@
       ],
       "unresolved": [],
       "confirmed": true,
+      "changed": [
+        "apps/kira-space/frontend/src/studio/api/SecretCellInput.vue#SecretCellInput~1"
+      ],
       "hits": [
+        "S-d1388980"
+      ],
+      "calHits": [
         "S-d1388980"
       ]
     },
@@ -456,7 +558,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-2a036bee",
@@ -467,6 +570,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-d6c80190"
+      ],
+      "calHits": [
         "S-d6c80190"
       ]
     },
@@ -479,6 +585,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-a5689f46"
+      ],
+      "calHits": [
         "S-a5689f46"
       ]
     },
@@ -493,6 +602,9 @@
       "unresolved": [],
       "confirmed": true,
       "hits": [
+        "S-081a96d8"
+      ],
+      "calHits": [
         "S-081a96d8"
       ]
     },
@@ -511,6 +623,9 @@
       "confirmed": false,
       "hits": [
         "S-6a26a52b"
+      ],
+      "calHits": [
+        "S-6a26a52b"
       ]
     },
     {
@@ -526,6 +641,9 @@
       "confirmed": false,
       "hits": [
         "S-5703f09a"
+      ],
+      "calHits": [
+        "S-5703f09a"
       ]
     },
     {
@@ -540,7 +658,17 @@
       ],
       "unresolved": [],
       "confirmed": true,
+      "changed": [
+        "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#urlMasks~1",
+        "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#e2eOpts~1",
+        "apps/kira-space/internal/flows/dockerflow/edit_test.go#editOpts~1",
+        "apps/kira-space/internal/flows/dockerflow/restore_test.go#opts~1"
+      ],
       "hits": [
+        "S-db0f977c",
+        "S-fd990739"
+      ],
+      "calHits": [
         "S-db0f977c",
         "S-fd990739"
       ]
@@ -556,6 +684,9 @@
       "confirmed": false,
       "hits": [
         "S-c80ff73c"
+      ],
+      "calHits": [
+        "S-c80ff73c"
       ]
     },
     {
@@ -568,6 +699,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-99815756"
+      ],
+      "calHits": [
         "S-99815756"
       ]
     },
@@ -585,6 +719,10 @@
       "hits": [
         "S-340dfc41",
         "S-ed54a9cc"
+      ],
+      "calHits": [
+        "S-340dfc41",
+        "S-ed54a9cc"
       ]
     },
     {
@@ -596,7 +734,8 @@
         "apps/kira-space/internal/flows/dbflow/grid_clipboard_test.go#hostileCells@16"
       ],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-391d6836",
@@ -609,6 +748,9 @@
       "confirmed": true,
       "hits": [
         "S-e4d0df19"
+      ],
+      "calHits": [
+        "S-e4d0df19"
       ]
     },
     {
@@ -620,6 +762,9 @@
       "unresolved": [],
       "confirmed": true,
       "hits": [
+        "S-adf15f69"
+      ],
+      "calHits": [
         "S-adf15f69"
       ]
     },
@@ -634,7 +779,16 @@
       ],
       "unresolved": [],
       "confirmed": true,
+      "changed": [
+        "apps/kira-space/internal/flows/dbmcpflow/engine_modes_test.go#exposure~1",
+        "apps/kira-space/internal/flows/dbmcpflow/expensive_test.go#setAutoExplain~1",
+        "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#setReviewed~1",
+        "apps/kira-space/internal/flows/dbmcpflow/review_test.go#mcpSet~1"
+      ],
       "hits": [
+        "S-a4e08586"
+      ],
+      "calHits": [
         "S-a4e08586"
       ]
     },
@@ -647,7 +801,13 @@
       ],
       "unresolved": [],
       "confirmed": true,
+      "changed": [
+        "apps/kira-space/internal/flows/dbmcpflow/tables_test.go#TestDbMcpTableAllowList~1"
+      ],
       "hits": [
+        "S-3a80c4f0"
+      ],
+      "calHits": [
         "S-3a80c4f0"
       ]
     },
@@ -661,7 +821,8 @@
         "apps/kira-space/internal/dbmcp/audit.go#errCodePrefix@50"
       ],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-43247b58",
@@ -672,6 +833,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-b776a1c9"
+      ],
+      "calHits": [
         "S-b776a1c9"
       ]
     },
@@ -688,6 +852,9 @@
       "confirmed": false,
       "hits": [
         "S-01c7054d"
+      ],
+      "calHits": [
+        "S-01c7054d"
       ]
     },
     {
@@ -702,6 +869,9 @@
       "confirmed": false,
       "hits": [
         "S-8f10f32c"
+      ],
+      "calHits": [
+        "S-8f10f32c"
       ]
     },
     {
@@ -714,6 +884,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-2c03e3bf"
+      ],
+      "calHits": [
         "S-2c03e3bf"
       ]
     },
@@ -730,6 +903,9 @@
       "confirmed": true,
       "hits": [
         "S-42eeca6d"
+      ],
+      "calHits": [
+        "S-42eeca6d"
       ]
     },
     {
@@ -742,6 +918,9 @@
       "confirmed": true,
       "hits": [
         "S-a48a5fb2"
+      ],
+      "calHits": [
+        "S-a48a5fb2"
       ]
     },
     {
@@ -753,6 +932,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-08a60126"
+      ],
+      "calHits": [
         "S-08a60126"
       ]
     },
@@ -767,6 +949,9 @@
       "confirmed": false,
       "hits": [
         "S-70c2c6d1"
+      ],
+      "calHits": [
+        "S-70c2c6d1"
       ]
     },
     {
@@ -780,6 +965,9 @@
       "confirmed": false,
       "hits": [
         "S-7da1187b"
+      ],
+      "calHits": [
+        "S-7da1187b"
       ]
     },
     {
@@ -791,6 +979,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-9369124a"
+      ],
+      "calHits": [
         "S-9369124a"
       ]
     },
@@ -804,6 +995,9 @@
       "confirmed": true,
       "hits": [
         "S-93b32ee7"
+      ],
+      "calHits": [
+        "S-93b32ee7"
       ]
     },
     {
@@ -815,6 +1009,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-d6c80190"
+      ],
+      "calHits": [
         "S-d6c80190"
       ]
     },
@@ -828,6 +1025,9 @@
       "confirmed": false,
       "hits": [
         "S-c704b018"
+      ],
+      "calHits": [
+        "S-c704b018"
       ]
     },
     {
@@ -840,6 +1040,9 @@
       "confirmed": true,
       "hits": [
         "S-35697b2c"
+      ],
+      "calHits": [
+        "S-35697b2c"
       ]
     },
     {
@@ -850,7 +1053,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-51ac664c",
@@ -861,7 +1065,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-51e5d475",
@@ -873,7 +1078,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-526022fb",
@@ -885,7 +1091,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-54974e3b",
@@ -896,7 +1103,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-56034ad5",
@@ -908,6 +1116,9 @@
       "unresolved": [],
       "confirmed": true,
       "hits": [
+        "S-34590406"
+      ],
+      "calHits": [
         "S-34590406"
       ]
     },
@@ -922,6 +1133,9 @@
       "confirmed": false,
       "hits": [
         "S-b3bc1dfd"
+      ],
+      "calHits": [
+        "S-b3bc1dfd"
       ]
     },
     {
@@ -932,7 +1146,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-5afed03b",
@@ -942,7 +1157,14 @@
       ],
       "unresolved": [],
       "confirmed": true,
+      "changed": [
+        "apps/kira-space/internal/flows/dbmcpflow/kept_params_test.go#TestDbMcpKeptParamsRefusals~1",
+        "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go#TestDbMcpQuerySelectErrors~1"
+      ],
       "hits": [
+        "S-8f10f32c"
+      ],
+      "calHits": [
         "S-8f10f32c"
       ]
     },
@@ -955,6 +1177,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-d6c80190"
+      ],
+      "calHits": [
         "S-d6c80190"
       ]
     },
@@ -972,6 +1197,9 @@
       "confirmed": false,
       "hits": [
         "S-93897f61"
+      ],
+      "calHits": [
+        "S-93897f61"
       ]
     },
     {
@@ -984,6 +1212,9 @@
       "confirmed": false,
       "hits": [
         "S-caa42c69"
+      ],
+      "calHits": [
+        "S-caa42c69"
       ]
     },
     {
@@ -994,7 +1225,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-5f10805c",
@@ -1007,7 +1239,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-60c03156",
@@ -1020,6 +1253,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-af20b204"
+      ],
+      "calHits": [
         "S-af20b204"
       ]
     },
@@ -1035,6 +1271,9 @@
       "confirmed": true,
       "hits": [
         "S-d97262d9"
+      ],
+      "calHits": [
+        "S-d97262d9"
       ]
     },
     {
@@ -1047,6 +1286,9 @@
       "unresolved": [],
       "confirmed": true,
       "hits": [
+        "S-a0eb47fb"
+      ],
+      "calHits": [
         "S-a0eb47fb"
       ]
     },
@@ -1073,6 +1315,11 @@
         "S-7b95b72e",
         "S-1b8f6b09",
         "S-db426cd3"
+      ],
+      "calHits": [
+        "S-7b95b72e",
+        "S-1b8f6b09",
+        "S-db426cd3"
       ]
     },
     {
@@ -1083,7 +1330,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-66b06925",
@@ -1096,7 +1344,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-66cbe9c8",
@@ -1112,6 +1361,9 @@
       "confirmed": false,
       "hits": [
         "S-e3bd7a4a"
+      ],
+      "calHits": [
+        "S-e3bd7a4a"
       ]
     },
     {
@@ -1124,6 +1376,9 @@
       "confirmed": false,
       "hits": [
         "S-17b94a0c"
+      ],
+      "calHits": [
+        "S-17b94a0c"
       ]
     },
     {
@@ -1135,7 +1390,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-6d12afae",
@@ -1146,6 +1402,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-e5e7f3f9"
+      ],
+      "calHits": [
         "S-e5e7f3f9"
       ]
     },
@@ -1159,7 +1418,14 @@
       ],
       "unresolved": [],
       "confirmed": true,
+      "changed": [
+        "apps/kira-space/internal/flows/dbmcpflow/review_test.go#callModeAsync~1",
+        "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callToolAsync~1"
+      ],
       "hits": [
+        "S-8d726fac"
+      ],
+      "calHits": [
         "S-25649a41",
         "S-8d726fac"
       ]
@@ -1175,6 +1441,9 @@
       "confirmed": false,
       "hits": [
         "S-4b87bf45"
+      ],
+      "calHits": [
+        "S-4b87bf45"
       ]
     },
     {
@@ -1189,6 +1458,9 @@
       "confirmed": false,
       "hits": [
         "S-fa736322"
+      ],
+      "calHits": [
+        "S-fa736322"
       ]
     },
     {
@@ -1202,6 +1474,9 @@
       "confirmed": true,
       "hits": [
         "S-be2161e7"
+      ],
+      "calHits": [
+        "S-be2161e7"
       ]
     },
     {
@@ -1212,7 +1487,8 @@
       ],
       "unresolved": [],
       "confirmed": true,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-73f406a0",
@@ -1226,6 +1502,9 @@
       "confirmed": false,
       "hits": [
         "S-f1c80618"
+      ],
+      "calHits": [
+        "S-f1c80618"
       ]
     },
     {
@@ -1237,6 +1516,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-f8cdb218"
+      ],
+      "calHits": [
         "S-f8cdb218"
       ]
     },
@@ -1256,7 +1538,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-76e99888",
@@ -1267,6 +1550,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-9369124a"
+      ],
+      "calHits": [
         "S-9369124a"
       ]
     },
@@ -1279,7 +1565,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-785c9cb6",
@@ -1291,7 +1578,12 @@
       ],
       "unresolved": [],
       "confirmed": true,
-      "hits": [
+      "changed": [
+        "apps/kira-space/internal/flows/dbmcpflow/ops_test.go#cancelOp~1",
+        "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callTool~1"
+      ],
+      "hits": [],
+      "calHits": [
         "S-11c18960"
       ]
     },
@@ -1303,7 +1595,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-794cb47b",
@@ -1314,7 +1607,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-7a9b7a2d",
@@ -1326,6 +1620,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-706968c0"
+      ],
+      "calHits": [
         "S-706968c0"
       ]
     },
@@ -1340,7 +1637,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-7beeed58",
@@ -1350,7 +1648,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-7ca06739",
@@ -1361,7 +1660,13 @@
       ],
       "unresolved": [],
       "confirmed": true,
+      "changed": [
+        "apps/kira-space/internal/flows/gitflow/complete_test.go#TestCredentialPrompt~1"
+      ],
       "hits": [
+        "S-c4be323f"
+      ],
+      "calHits": [
         "S-c4be323f"
       ]
     },
@@ -1375,6 +1680,9 @@
       "confirmed": false,
       "hits": [
         "S-e5e7f3f9"
+      ],
+      "calHits": [
+        "S-e5e7f3f9"
       ]
     },
     {
@@ -1386,7 +1694,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-840b1d64",
@@ -1398,6 +1707,9 @@
       "confirmed": false,
       "hits": [
         "S-9369124a"
+      ],
+      "calHits": [
+        "S-9369124a"
       ]
     },
     {
@@ -1408,7 +1720,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-872bd00d",
@@ -1420,6 +1733,9 @@
       "confirmed": false,
       "hits": [
         "S-f2f65713"
+      ],
+      "calHits": [
+        "S-f2f65713"
       ]
     },
     {
@@ -1430,7 +1746,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-87aeb031",
@@ -1441,6 +1758,9 @@
       "unresolved": [],
       "confirmed": true,
       "hits": [
+        "S-ec87a275"
+      ],
+      "calHits": [
         "S-ec87a275"
       ]
     },
@@ -1454,6 +1774,9 @@
       "confirmed": false,
       "hits": [
         "S-aa61e46e"
+      ],
+      "calHits": [
+        "S-aa61e46e"
       ]
     },
     {
@@ -1465,7 +1788,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-8e96ba74",
@@ -1477,6 +1801,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-6afe95b5"
+      ],
+      "calHits": [
         "S-6afe95b5"
       ]
     },
@@ -1490,7 +1817,14 @@
       ],
       "unresolved": [],
       "confirmed": true,
+      "changed": [
+        "apps/kira-space/internal/flows/gitflow/graph_plane_test.go#TestGitGraphPlane~1",
+        "apps/kira-space/internal/flows/gitflow/graphstream_test.go#TestGraphStreamCreditBackpressure~1"
+      ],
       "hits": [
+        "S-0b9a6536"
+      ],
+      "calHits": [
         "S-0b9a6536"
       ]
     },
@@ -1503,7 +1837,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-8fe4e980",
@@ -1516,7 +1851,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-90751ac3",
@@ -1527,6 +1863,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-3739a389"
+      ],
+      "calHits": [
         "S-3739a389"
       ]
     },
@@ -1542,6 +1881,9 @@
       "confirmed": true,
       "hits": [
         "S-a51a6b0a"
+      ],
+      "calHits": [
+        "S-a51a6b0a"
       ]
     },
     {
@@ -1556,6 +1898,9 @@
       "confirmed": false,
       "hits": [
         "S-6cb2db21"
+      ],
+      "calHits": [
+        "S-6cb2db21"
       ]
     },
     {
@@ -1569,6 +1914,9 @@
       "confirmed": false,
       "hits": [
         "S-38b342ac"
+      ],
+      "calHits": [
+        "S-38b342ac"
       ]
     },
     {
@@ -1580,7 +1928,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-95a51f88",
@@ -1590,7 +1939,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-95d45afb",
@@ -1601,6 +1951,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-e5e7f3f9"
+      ],
+      "calHits": [
         "S-e5e7f3f9"
       ]
     },
@@ -1614,6 +1967,9 @@
       "confirmed": false,
       "hits": [
         "S-5e4f8c73"
+      ],
+      "calHits": [
+        "S-5e4f8c73"
       ]
     },
     {
@@ -1626,7 +1982,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-97dfad31",
@@ -1643,6 +2000,9 @@
       "confirmed": false,
       "hits": [
         "S-e9539ab1"
+      ],
+      "calHits": [
+        "S-e9539ab1"
       ]
     },
     {
@@ -1654,7 +2014,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-9e82b9b8",
@@ -1663,7 +2024,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-9ed5b7b4",
@@ -1674,7 +2036,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-9f777bae",
@@ -1685,7 +2048,13 @@
       ],
       "unresolved": [],
       "confirmed": true,
+      "changed": [
+        "apps/kira-space/internal/flows/dbmcpflow/exec_review_test.go#testxWaitResponse~1"
+      ],
       "hits": [
+        "S-adf15f69"
+      ],
+      "calHits": [
         "S-adf15f69"
       ]
     },
@@ -1698,6 +2067,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-ffee1824"
+      ],
+      "calHits": [
         "S-ffee1824"
       ]
     },
@@ -1713,6 +2085,9 @@
       "confirmed": false,
       "hits": [
         "S-c8f0f0b8"
+      ],
+      "calHits": [
+        "S-c8f0f0b8"
       ]
     },
     {
@@ -1726,6 +2101,9 @@
       "confirmed": false,
       "hits": [
         "S-49c81b23"
+      ],
+      "calHits": [
+        "S-49c81b23"
       ]
     },
     {
@@ -1737,6 +2115,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-e5e7f3f9"
+      ],
+      "calHits": [
         "S-e5e7f3f9"
       ]
     },
@@ -1751,6 +2132,9 @@
       "confirmed": false,
       "hits": [
         "S-ac94fae0"
+      ],
+      "calHits": [
+        "S-ac94fae0"
       ]
     },
     {
@@ -1761,7 +2145,14 @@
       ],
       "unresolved": [],
       "confirmed": true,
+      "changed": [
+        "apps/kira-space/internal/flows/gitflow/credential_routes_test.go#TestCredentialRoutes~1",
+        "apps/kira-space/internal/flows/gitflow/matrix_test.go#TestDisconnectDuringCredentialPromptFreesTheSlot~1"
+      ],
       "hits": [
+        "S-c8f755de"
+      ],
+      "calHits": [
         "S-c8f755de"
       ]
     },
@@ -1774,6 +2165,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-9369124a"
+      ],
+      "calHits": [
         "S-9369124a"
       ]
     },
@@ -1788,6 +2182,9 @@
       "confirmed": false,
       "hits": [
         "S-cd564d9a"
+      ],
+      "calHits": [
+        "S-cd564d9a"
       ]
     },
     {
@@ -1799,6 +2196,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-4a0124b5"
+      ],
+      "calHits": [
         "S-4a0124b5"
       ]
     },
@@ -1815,7 +2215,17 @@
       ],
       "unresolved": [],
       "confirmed": true,
+      "changed": [
+        "apps/kira-space/frontend/src/state/adeLayout.ts#hydrate~1",
+        "apps/kira-space/frontend/src/state/layout.ts#hydrateLayout~1",
+        "apps/kira-space/frontend/src/state/settings.ts#hydrateSettings~1",
+        "apps/kira-space/frontend/src/state/keepAwake.ts#initKeepAwake~1",
+        "apps/kira-space/frontend/src/state/gitCredential.ts#hydrateRelayPrompts~1"
+      ],
       "hits": [
+        "S-ad42eecd"
+      ],
+      "calHits": [
         "S-ad42eecd",
         "S-fd8f79b1"
       ]
@@ -1830,6 +2240,9 @@
       "confirmed": false,
       "hits": [
         "S-2cc9f0cf"
+      ],
+      "calHits": [
+        "S-2cc9f0cf"
       ]
     },
     {
@@ -1843,6 +2256,9 @@
       "confirmed": false,
       "hits": [
         "S-c1164371"
+      ],
+      "calHits": [
+        "S-c1164371"
       ]
     },
     {
@@ -1855,6 +2271,9 @@
       "confirmed": false,
       "hits": [
         "S-9369124a"
+      ],
+      "calHits": [
+        "S-9369124a"
       ]
     },
     {
@@ -1865,7 +2284,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-b3cbf42b",
@@ -1876,6 +2296,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-397cf717"
+      ],
+      "calHits": [
         "S-397cf717"
       ]
     },
@@ -1888,7 +2311,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-b3f19ded",
@@ -1902,6 +2326,9 @@
       "confirmed": false,
       "hits": [
         "S-874f1074"
+      ],
+      "calHits": [
+        "S-874f1074"
       ]
     },
     {
@@ -1912,7 +2339,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-b45cc9a3",
@@ -1922,7 +2350,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-b59e1b02",
@@ -1932,7 +2361,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-b5d8bae8",
@@ -1943,6 +2373,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-9369124a"
+      ],
+      "calHits": [
         "S-9369124a"
       ]
     },
@@ -1957,6 +2390,9 @@
       "confirmed": false,
       "hits": [
         "S-c129df8d"
+      ],
+      "calHits": [
+        "S-c129df8d"
       ]
     },
     {
@@ -1968,7 +2404,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-b9d23daa",
@@ -1978,7 +2415,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-baa8f998",
@@ -1989,6 +2427,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-d043f1da"
+      ],
+      "calHits": [
         "S-d043f1da"
       ]
     },
@@ -2001,7 +2442,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-bbd51df3",
@@ -2016,7 +2458,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-be05408e",
@@ -2030,6 +2473,9 @@
       "confirmed": false,
       "hits": [
         "S-81030533"
+      ],
+      "calHits": [
+        "S-81030533"
       ]
     },
     {
@@ -2040,7 +2486,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-c0f248af",
@@ -2051,6 +2498,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-8f10f32c"
+      ],
+      "calHits": [
         "S-8f10f32c"
       ]
     },
@@ -2068,6 +2518,10 @@
       "hits": [
         "S-ad42eecd",
         "S-fd8f79b1"
+      ],
+      "calHits": [
+        "S-ad42eecd",
+        "S-fd8f79b1"
       ]
     },
     {
@@ -2079,7 +2533,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-c2d3dfe9",
@@ -2090,7 +2545,8 @@
         "apps/kira-space/frontend/src/studio/api/variablesForm.ts#LOOPBACK@39"
       ],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-c39903a5",
@@ -2106,6 +2562,9 @@
       "confirmed": false,
       "hits": [
         "S-d6411451"
+      ],
+      "calHits": [
+        "S-d6411451"
       ]
     },
     {
@@ -2118,6 +2577,9 @@
       "confirmed": false,
       "hits": [
         "S-feccb644"
+      ],
+      "calHits": [
+        "S-feccb644"
       ]
     },
     {
@@ -2129,6 +2591,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-4b396593"
+      ],
+      "calHits": [
         "S-4b396593"
       ]
     },
@@ -2143,6 +2608,9 @@
       "confirmed": false,
       "hits": [
         "S-5d56ac67"
+      ],
+      "calHits": [
+        "S-5d56ac67"
       ]
     },
     {
@@ -2154,7 +2622,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-ca9d4cf1",
@@ -2165,6 +2634,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-df0b11d9"
+      ],
+      "calHits": [
         "S-df0b11d9"
       ]
     },
@@ -2178,7 +2650,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-cbdd9992",
@@ -2190,7 +2663,14 @@
       ],
       "unresolved": [],
       "confirmed": true,
+      "changed": [
+        "apps/kira-space/internal/dbmcp/exec_approval.go#commandView~1",
+        "apps/kira-space/internal/dbmcp/exec_tools.go#argvText~1"
+      ],
       "hits": [
+        "S-2c9b4e56"
+      ],
+      "calHits": [
         "S-2c9b4e56"
       ]
     },
@@ -2204,7 +2684,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-cd50dc9c",
@@ -2219,6 +2700,9 @@
       "confirmed": false,
       "hits": [
         "S-97340346"
+      ],
+      "calHits": [
+        "S-97340346"
       ]
     },
     {
@@ -2229,7 +2713,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-cf6c234e",
@@ -2240,6 +2725,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-38001996"
+      ],
+      "calHits": [
         "S-38001996"
       ]
     },
@@ -2252,7 +2740,14 @@
       ],
       "unresolved": [],
       "confirmed": true,
+      "changed": [
+        "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#TestDbMcpCancelReadLaneOp~1",
+        "apps/kira-space/internal/flows/dbmcpflow/ops_test.go#TestDbMcpCancelOperation~1"
+      ],
       "hits": [
+        "S-31753f0e"
+      ],
+      "calHits": [
         "S-31753f0e"
       ]
     },
@@ -2268,7 +2763,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-d4af29e7",
@@ -2279,7 +2775,12 @@
       ],
       "unresolved": [],
       "confirmed": true,
-      "hits": [
+      "changed": [
+        "apps/kira-space/frontend/src/state/adeLayout.ts#useAdeLayoutStore~1",
+        "apps/kira-space/frontend/src/state/layout.ts#useLayoutStore~1"
+      ],
+      "hits": [],
+      "calHits": [
         "S-ac94fae0"
       ]
     },
@@ -2292,6 +2793,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-d9859557"
+      ],
+      "calHits": [
         "S-d9859557"
       ]
     },
@@ -2310,6 +2814,9 @@
       "confirmed": false,
       "hits": [
         "S-b70a661b"
+      ],
+      "calHits": [
+        "S-b70a661b"
       ]
     },
     {
@@ -2321,6 +2828,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-7e1261d7"
+      ],
+      "calHits": [
         "S-7e1261d7"
       ]
     },
@@ -2334,6 +2844,9 @@
       "confirmed": false,
       "hits": [
         "S-e5e7f3f9"
+      ],
+      "calHits": [
+        "S-e5e7f3f9"
       ]
     },
     {
@@ -2345,7 +2858,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-dd0950bf",
@@ -2355,7 +2869,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-de043340",
@@ -2365,7 +2880,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-e105bb02",
@@ -2375,7 +2891,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-e158537e",
@@ -2388,6 +2905,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-38b342ac"
+      ],
+      "calHits": [
         "S-38b342ac"
       ]
     },
@@ -2402,6 +2922,9 @@
       "confirmed": false,
       "hits": [
         "S-eefb77dd"
+      ],
+      "calHits": [
+        "S-eefb77dd"
       ]
     },
     {
@@ -2413,7 +2936,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-e4613c06",
@@ -2424,7 +2948,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-e6ea9bc0",
@@ -2436,6 +2961,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-844aa705"
+      ],
+      "calHits": [
         "S-844aa705"
       ]
     },
@@ -2455,6 +2983,9 @@
       "confirmed": false,
       "hits": [
         "S-0180671c"
+      ],
+      "calHits": [
+        "S-0180671c"
       ]
     },
     {
@@ -2465,7 +2996,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-ebce184e",
@@ -2481,6 +3013,9 @@
       "confirmed": false,
       "hits": [
         "S-2d295767"
+      ],
+      "calHits": [
+        "S-2d295767"
       ]
     },
     {
@@ -2491,7 +3026,13 @@
       ],
       "unresolved": [],
       "confirmed": true,
+      "changed": [
+        "apps/kira-space/internal/flows/gitflow/remote_guard_test.go#TestForcePushLeaseGuards~1"
+      ],
       "hits": [
+        "S-e5e7f3f9"
+      ],
+      "calHits": [
         "S-e5e7f3f9"
       ]
     },
@@ -2504,7 +3045,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-f089d774",
@@ -2514,7 +3056,8 @@
         "apps/kira-space/internal/datagrip/jdbc.go#credentialQueryKeys@243"
       ],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-f50233ed",
@@ -2526,6 +3069,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-43fde19e"
+      ],
+      "calHits": [
         "S-43fde19e"
       ]
     },
@@ -2539,6 +3085,9 @@
       "confirmed": false,
       "hits": [
         "S-9369124a"
+      ],
+      "calHits": [
+        "S-9369124a"
       ]
     },
     {
@@ -2551,6 +3100,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-96154658"
+      ],
+      "calHits": [
         "S-96154658"
       ]
     },
@@ -2569,6 +3121,10 @@
       "hits": [
         "S-6e36c1e6",
         "S-8dbe0e68"
+      ],
+      "calHits": [
+        "S-6e36c1e6",
+        "S-8dbe0e68"
       ]
     },
     {
@@ -2580,6 +3136,9 @@
       "unresolved": [],
       "confirmed": false,
       "hits": [
+        "S-17b94a0c"
+      ],
+      "calHits": [
         "S-17b94a0c"
       ]
     },
@@ -2594,6 +3153,9 @@
       "confirmed": true,
       "hits": [
         "S-fcfe1d81"
+      ],
+      "calHits": [
+        "S-fcfe1d81"
       ]
     },
     {
@@ -2606,7 +3168,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-fa8053eb",
@@ -2616,7 +3179,13 @@
       ],
       "unresolved": [],
       "confirmed": true,
+      "changed": [
+        "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go#TestDbMcpQuerySelectMasked~1"
+      ],
       "hits": [
+        "S-f2f65713"
+      ],
+      "calHits": [
         "S-f2f65713"
       ]
     },
@@ -2629,7 +3198,8 @@
         "apps/kira-space/internal/dbmcp/audit.go#errCodePrefix@50"
       ],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-fd2f4220",
@@ -2639,7 +3209,8 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     },
     {
       "id": "C-fdd220c5",
@@ -2652,7 +3223,16 @@
       ],
       "unresolved": [],
       "confirmed": true,
+      "changed": [
+        "apps/kira-space/internal/flows/gitflow/errors_test.go#TestWorktreeAddBranchCheckedOutElsewhere~1",
+        "apps/kira-space/internal/flows/gitflow/worktree_state_test.go#TestWorktreeAddModesBlockersAndPrunable~1",
+        "apps/kira-space/internal/flows/gitflow/worktree_remove_test.go#TestWorktreeRemoveInline~1",
+        "apps/kira-space/internal/flows/gitflow/worktree_state_test.go#TestWorktreeRemoveBlockersAndRecheck~1"
+      ],
       "hits": [
+        "S-2938b6e8"
+      ],
+      "calHits": [
         "S-2938b6e8"
       ]
     },
@@ -2665,19 +3245,20 @@
       ],
       "unresolved": [],
       "confirmed": false,
-      "hits": []
+      "hits": [],
+      "calHits": []
     }
   ],
   "figures": {
     "full": {
       "confirmed": 39,
-      "confirmedHit": 37,
+      "confirmedHit": 35,
       "rejected": 170,
       "rejectedHit": 103
     },
     "mapOnly": {
       "confirmed": 39,
-      "confirmedHit": 34,
+      "confirmedHit": 32,
       "rejected": 170,
       "rejectedHit": 73
     }

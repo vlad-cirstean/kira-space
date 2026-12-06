@@ -1,0 +1,88 @@
+{
+  "C-15d50918": [
+    "apps/kira-space/internal/flows/dbmcpflow/exemption_test.go#decodeExemption~1",
+    "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#execReviewItem~1",
+    "apps/kira-space/internal/flows/dbmcpflow/kept_params_test.go#decodeKept~1",
+    "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go#decodeSelectPayload~1",
+    "apps/kira-space/internal/flows/dbmcpflow/review_test.go#payloadOf~1"
+  ],
+  "C-1bc114b2": [
+    "apps/kira-space/internal/flows/dbflow/connfiles_test.go#TestConnectionDuplicateOwnsSecret~1",
+    "apps/kira-space/internal/flows/dbflow/connfiles_test.go#TestConnectionDuplicateKeepsRenamedFileSecret~1"
+  ],
+  "C-276dff46": [
+    "apps/kira-space/frontend/src/studio/api/SecretCellInput.vue#SecretCellInput~1"
+  ],
+  "C-32062aa5": [
+    "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#urlMasks~1",
+    "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#e2eOpts~1",
+    "apps/kira-space/internal/flows/dockerflow/edit_test.go#editOpts~1",
+    "apps/kira-space/internal/flows/dockerflow/restore_test.go#opts~1"
+  ],
+  "C-3ffd2b1c": [
+    "apps/kira-space/internal/flows/dbmcpflow/engine_modes_test.go#exposure~1",
+    "apps/kira-space/internal/flows/dbmcpflow/expensive_test.go#setAutoExplain~1",
+    "apps/kira-space/internal/flows/dbmcpflow/maskreview_test.go#setReviewed~1",
+    "apps/kira-space/internal/flows/dbmcpflow/review_test.go#mcpSet~1"
+  ],
+  "C-413eaeca": [
+    "apps/kira-space/internal/flows/dbmcpflow/tables_test.go#TestDbMcpTableAllowList~1"
+  ],
+  "C-5afed03b": [
+    "apps/kira-space/internal/flows/dbmcpflow/kept_params_test.go#TestDbMcpKeptParamsRefusals~1",
+    "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go#TestDbMcpQuerySelectErrors~1"
+  ],
+  "C-6fbc691b": [
+    "apps/kira-space/internal/flows/dbmcpflow/review_test.go#callModeAsync~1",
+    "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callToolAsync~1"
+  ],
+  "C-785c9cb6": [
+    "apps/kira-space/internal/flows/dbmcpflow/ops_test.go#cancelOp~1",
+    "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callTool~1"
+  ],
+  "C-7ca06739": [
+    "apps/kira-space/internal/flows/gitflow/complete_test.go#TestCredentialPrompt~1"
+  ],
+  "C-8edc41d0": [
+    "apps/kira-space/internal/flows/gitflow/graph_plane_test.go#TestGitGraphPlane~1",
+    "apps/kira-space/internal/flows/gitflow/graphstream_test.go#TestGraphStreamCreditBackpressure~1"
+  ],
+  "C-9f777bae": [
+    "apps/kira-space/internal/flows/dbmcpflow/exec_review_test.go#testxWaitResponse~1"
+  ],
+  "C-aa80467e": [
+    "apps/kira-space/internal/flows/gitflow/credential_routes_test.go#TestCredentialRoutes~1",
+    "apps/kira-space/internal/flows/gitflow/matrix_test.go#TestDisconnectDuringCredentialPromptFreesTheSlot~1"
+  ],
+  "C-ade71bbe": [
+    "apps/kira-space/frontend/src/state/adeLayout.ts#hydrate~1",
+    "apps/kira-space/frontend/src/state/layout.ts#hydrateLayout~1",
+    "apps/kira-space/frontend/src/state/settings.ts#hydrateSettings~1",
+    "apps/kira-space/frontend/src/state/keepAwake.ts#initKeepAwake~1",
+    "apps/kira-space/frontend/src/state/gitCredential.ts#hydrateRelayPrompts~1"
+  ],
+  "C-cbdd9992": [
+    "apps/kira-space/internal/dbmcp/exec_approval.go#commandView~1",
+    "apps/kira-space/internal/dbmcp/exec_tools.go#argvText~1"
+  ],
+  "C-d1d4a6a0": [
+    "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#TestDbMcpCancelReadLaneOp~1",
+    "apps/kira-space/internal/flows/dbmcpflow/ops_test.go#TestDbMcpCancelOperation~1"
+  ],
+  "C-d4af29e7": [
+    "apps/kira-space/frontend/src/state/adeLayout.ts#useAdeLayoutStore~1",
+    "apps/kira-space/frontend/src/state/layout.ts#useLayoutStore~1"
+  ],
+  "C-ee0f634a": [
+    "apps/kira-space/internal/flows/gitflow/remote_guard_test.go#TestForcePushLeaseGuards~1"
+  ],
+  "C-fa8053eb": [
+    "apps/kira-space/internal/flows/dbmcpflow/query_select_test.go#TestDbMcpQuerySelectMasked~1"
+  ],
+  "C-fdd220c5": [
+    "apps/kira-space/internal/flows/gitflow/errors_test.go#TestWorktreeAddBranchCheckedOutElsewhere~1",
+    "apps/kira-space/internal/flows/gitflow/worktree_state_test.go#TestWorktreeAddModesBlockersAndPrunable~1",
+    "apps/kira-space/internal/flows/gitflow/worktree_remove_test.go#TestWorktreeRemoveInline~1",
+    "apps/kira-space/internal/flows/gitflow/worktree_state_test.go#TestWorktreeRemoveBlockersAndRecheck~1"
+  ]
+}
