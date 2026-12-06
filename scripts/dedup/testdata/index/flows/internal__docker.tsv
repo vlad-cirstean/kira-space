@@ -1,45 +1,45 @@
 # dir internal/docker
--	CloseWindowBound	bound.go:39	c	cdbf005ef2f4	-	manager.go#closeWindow events.go#unwatch stats.go#unsubscribe logs.go#closeWindow exec.go#closeWindow stats.go#dropWindowLocked stats.go#reconcileLocked
--	ContainerEditSpec	bound.go:213	c	3e6bd9e5ce50	-	edit.go#editSpec edit.go#dependentsOf
+close.subscription.docker-window	CloseWindowBound	bound.go:39	F	cdbf005ef2f4	Ends a window's docker event watch, stats subscription, log streams and exec sessions	manager.go#closeWindow events.go#unwatch stats.go#unsubscribe logs.go#closeWindow exec.go#closeWindow stats.go#dropWindowLocked stats.go#reconcileLocked
+load.record.container-edit-spec	ContainerEditSpec	bound.go:213	F	3e6bd9e5ce50	Inspects a container and returns its edit spec split into in-place and recreate fields with network dependents	edit.go#editSpec edit.go#dependentsOf
 measure.container.disk-size	ContainerSize	bound.go:207	F	2489f635e983	Measures one container's disk usage through the Docker engine for the bound IPC call	disk.go#containerSize disk.go#measureContainer
 -	Containers	bound.go:134	c	887e8683f26e	-	resources.go#containers resources.go#containerFromSummary
--	Contexts	bound.go:116	c	80a447905643	-	endpoint.go#listContexts manager.go#selectedContext endpoint.go#currentContextName endpoint.go#name
--	DiskUsage	bound.go:205	c	f57c7c0d807d	-	disk.go#diskUsage disk.go#measureDisk
+list.config.docker-contexts	Contexts	bound.go:116	G	80a447905643	Lists docker contexts from meta dirs, default first, marking the selected or current one	endpoint.go#listContexts manager.go#selectedContext endpoint.go#currentContextName endpoint.go#name
+measure.container.disk-usage	DiskUsage	bound.go:205	G	f57c7c0d807d	Measures engine disk usage via system df under timeout, deduplicating concurrent calls per endpoint	disk.go#diskUsage disk.go#measureDisk
 close.pty.container-exec	ExecClose	bound.go:201	F	d79f7a4f64bc	Requires a terminal id, then takes and closes its live container exec session	exec.go#execClose exec.go#take exec.go#close
--	ExecOpen	bound.go:191	c	4887069c45c9	-	exec.go#execOpen exec.go#reserve exec.go#release exec.go#register exec.go#close exec.go#pumpExec exec.go#take
+spawn.pty.container-exec	ExecOpen	bound.go:191	F	4887069c45c9	Reserves a session id and starts a TTY shell in a running container, pumping output as base64 IPC events	exec.go#execOpen exec.go#reserve exec.go#release exec.go#register exec.go#close exec.go#pumpExec exec.go#take
 -	InspectContainer	bound.go:144	c	983c9f3bf414	-	resources.go#inspectContainer resources.go#detailFromInspect resources.go#indentJSON resources.go#nonNil
--	Inspect	bound.go:148	c	b2459d79fb33	-	resources.go#inspect resources.go#indentJSON
--	LogsOpen	bound.go:184	c	dae8aa447413	-	logs.go#logsOpen logs.go#add logs.go#openLogs logs.go#remove logs.go#pumpLogs logs.go#flush
+read.container.inspect-raw	Inspect	bound.go:148	G	b2459d79fb33	Inspects an image, volume or network by kind and returns indented raw JSON	resources.go#inspect resources.go#indentJSON
+stream.log.container-logs	LogsOpen	bound.go:184	F	dae8aa447413	Opens a container's engine log stream with tail and follow, framing and coalescing lines into window batches	logs.go#logsOpen logs.go#add logs.go#openLogs logs.go#remove logs.go#pumpLogs logs.go#flush
 -	NewBoundService	bound.go:26	c	cec90416dc8b	-	manager.go#NewManager restore_tracker.go#newRestoreTracker endpoint.go#osResolveEnv manager.go#newManager restore_tracker.go#BridgeBootProbe events.go#newEventsWatcher logs.go#newLogRegistry exec.go#newExecRegistry
--	RecreateContainer	bound.go:225	c	2f681363466d	-	edit_apply.go#recreateContainer edit_apply.go#lockEdit edit_apply.go#prepareRecreate edit_apply.go#stepErr edit_apply.go#swap edit_apply.go#rollback edit_apply.go#loadForEdit edit.go#validateRecreate
+patch.container.recreate-with-rollback	RecreateContainer	bound.go:225	F	2f681363466d	Replaces a container with one built from the edited spec under lock, restoring the original if any step fails	edit_apply.go#recreateContainer edit_apply.go#lockEdit edit_apply.go#prepareRecreate edit_apply.go#stepErr edit_apply.go#swap edit_apply.go#rollback edit_apply.go#loadForEdit edit.go#validateRecreate
 -	RestoreContainers	bound.go:235	c	fd7e8e2c08b5	-	restore_actions.go#restoreContainers restore_actions.go#pendingFor restore.go#buildState restore_actions.go#orderRestore restore_actions.go#waitDependencies resources.go#start restore_actions.go#orderProject restore_actions.go#dependsOn
--	RestoreDismiss	bound.go:240	c	c172cc26615b	-	restore_actions.go#dismiss restore_actions.go#pendingFor restore.go#rebuildTracking restore_tracker.go#save restore_tracker.go#publish restore.go#entryOf restore.go#SaveRestore restore.go#buildState
--	ServiceShutdown	bound.go:56	c	72b402d45fd3	-	manager.go#shutdown restore_tracker.go#stop events.go#shutdown manager.go#stopStreams stats.go#reset logs.go#closeAll exec.go#closeAll
--	StartRestoreBound	bound.go:45	c	e20402a76b0a	-	restore_tracker.go#start restore_tracker.go#run restore.go#PruneRestore restore_tracker.go#tickGated restore.go#down events.go#sleepCtx
--	StatsUnsubscribe	bound.go:179	c	9bf5730eb1ce	-	stats.go#unsubscribe stats.go#dropWindowLocked stats.go#reconcileLocked stats.go#run
+delete.snapshot.restore-dismiss	RestoreDismiss	bound.go:240	F	c172cc26615b	Drops an engine's pending container restore and resumes tracking running containers, saving and publishing state	restore_actions.go#dismiss restore_actions.go#pendingFor restore.go#rebuildTracking restore_tracker.go#save restore_tracker.go#publish restore.go#entryOf restore.go#SaveRestore restore.go#buildState
+close.worker.docker-service-shutdown	ServiceShutdown	bound.go:56	F	72b402d45fd3	At app quit stops the restore tracker, event loop, stats, log streams and exec sessions	manager.go#shutdown restore_tracker.go#stop events.go#shutdown manager.go#stopStreams stats.go#reset logs.go#closeAll exec.go#closeAll
+spawn.worker.restore-tracker	StartRestoreBound	bound.go:45	F	e20402a76b0a	Starts the restore tracker loop once: prunes old snapshots, then ticks on interval or kick	restore_tracker.go#start restore_tracker.go#run restore.go#PruneRestore restore_tracker.go#tickGated restore.go#down events.go#sleepCtx
+subscribe.metric.unsubscribe-window	StatsUnsubscribe	bound.go:179	F	9bf5730eb1ce	Drops a window's stats subscription and reconciles stats streams to those still wanted	stats.go#unsubscribe stats.go#dropWindowLocked stats.go#reconcileLocked stats.go#run
 patch.container.in-place-edit	UpdateContainer	bound.go:219	F	3df7b7efa6ee	Locks the container, rejects stale or read-only edits, then renames, sets limits and restart policy, syncs networks	edit_apply.go#updateContainer edit_apply.go#lockEdit edit_apply.go#loadForEdit edit.go#validateInPlace edit_apply.go#limits edit_apply.go#networks edit_apply.go#rename edit.go#readOnlyErr
--	UseContext	bound.go:125	c	eeaa6b1cfcdf	-	manager.go#useContext manager.go#stopStreams events.go#restart restore_tracker.go#contextChanged stats.go#reset logs.go#closeAll exec.go#closeAll
--	Watch	bound.go:158	c	e78c7418b0d2	-	events.go#watch events.go#run events.go#sleepCtx events.go#stream
+patch.config.docker-context-switch	UseContext	bound.go:125	F	eeaa6b1cfcdf	Validates and selects a docker context for all windows, resetting client, streams and restore tracking	manager.go#useContext manager.go#stopStreams events.go#restart restore_tracker.go#contextChanged stats.go#reset logs.go#closeAll exec.go#closeAll
+subscribe.event-bus.engine-events	Watch	bound.go:158	F	e78c7418b0d2	Adds a window as engine event watcher and starts the shared retrying event stream loop	events.go#watch events.go#run events.go#sleepCtx events.go#stream
 -	editRows	edit.go:205	c	dab43feb5566	-	parseBind bindType
 -	specFromInspect	edit.go:240	c	25c923e4d0e2	-	specConfig specHost specNetworks specAnonymous hashSpec resources.go#nonNil networkMode editRows
 -	specHost	edit.go:283	c	fea4bd79f99d	-	networkMode resources.go#nonNil editRows preservedOf parseBind bindType
 -	validateInPlace	edit.go:446	c	65c8f6e93a0a	-	validateResources validateClears invalidRaw validateNetworks swapSet withField isNetworkless sameNetworks
 -	validateRecreate	edit.go:559	c	c6cef30870ec	-	validateNetworks isNetworkless sameNetworks
 -	buildRecreate	edit_apply.go:307	c	84f2cd94298f	-	subtractDefaults portOf normalizeLinks mountsFor edit.go#isNetworkless edit.go#networkMode netIndex edit.go#editRows
--	limits	edit_apply.go:123	c	97e1947f879a	-	resourceDelta fail stepErr edit.go#mustJSON
+patch.container.resource-limits	limits	edit_apply.go:123	F	97e1947f879a	Applies changed resource and restart policy fields to a container in place, mapping failures to step errors	resourceDelta fail stepErr edit.go#mustJSON
 -	mountsFor	edit_apply.go:395	c	9add792a2dea	-	edit.go#editRows sameRow edit.go#parseBind edit.go#bindType
 -	networks	edit_apply.go:151	c	5e5d662b8b88	-	netIndex unionKeys network fail reattach stepErr edit.go#mustJSON
 -	network	edit_apply.go:169	c	76d52ce2508f	-	reattach netIndex
 -	prepareRecreate	edit_apply.go:539	c	f0ea4424e889	-	loadForEdit edit.go#validateRecreate buildRecreate edit.go#readOnlyErr edit.go#validateNetworks subtractDefaults portOf normalizeLinks
--	recreateContainer	edit_apply.go:567	c	284acd23287f	-	lockEdit prepareRecreate stepErr swap rollback loadForEdit edit.go#validateRecreate buildRecreate
+patch.container.recreate-with-rollback	recreateContainer	edit_apply.go:567	F	284acd23287f	Under edit lock validates and builds a recreate payload, swaps containers, and rolls back on any failed step	lockEdit prepareRecreate stepErr swap rollback loadForEdit edit.go#validateRecreate buildRecreate
 patch.container.rename	rename	edit_apply.go:112	F	a462dd168dee	Renames the container when the wanted name differs, mapping engine failure to a step-tagged IPC error	fail stepErr edit.go#mustJSON
 -	rollback	edit_apply.go:477	c	bb4437c1a1be	-	stepErr edit.go#mustJSON
--	updateContainer	edit_apply.go:84	c	81669bb12d0b	-	lockEdit loadForEdit edit.go#validateInPlace limits networks rename edit.go#readOnlyErr edit.go#validateResources
+patch.container.in-place-edit	updateContainer	edit_apply.go:84	F	81669bb12d0b	Under edit lock validates an in-place edit, then applies limits, networks and rename to the container	lockEdit loadForEdit edit.go#validateInPlace limits networks rename edit.go#readOnlyErr edit.go#validateResources
 -	currentContextName	endpoint.go:119	c	5ae277dddba2	-	name clicontext.go#name clicontext.go#query
 -	fromContext	endpoint.go:204	c	b1ae405f6457	-	readContext contextTLS hostOpts exists any buildTLS
 -	fromEnvHost	endpoint.go:218	c	c77a71753c1b	-	any envTLS hostOpts buildTLS
 -	listContexts	endpoint.go:269	c	8b5687cfbb91	-	currentContextName name clicontext.go#name
--	name	endpoint.go:63	c	4d8f5732b9a9	-	clicontext.go#name clicontext.go#query clicontext.go#candidates
+load.config.docker-cli-context	name	endpoint.go:63	G	4d8f5732b9a9	Returns the docker CLI's current context name, querying the CLI and caching only definite answers	clicontext.go#name clicontext.go#query clicontext.go#candidates
 -	resolveEndpoint	endpoint.go:231	c	3410b68feb07	-	fromContext fromEnvHost currentContextName exists hostOpts readContext contextTLS any
 -	TestListContexts	endpoint_test.go:180	c	b7473c8189ee	-	context current
 -	TestResolveEndpointPrecedence	endpoint_test.go:54	c	f481370950e6	-	context current
@@ -51,10 +51,10 @@ patch.container.rename	rename	edit_apply.go:112	F	a462dd168dee	Renames the conta
 -	NewManager	manager.go:84	c	66022ba28280	-	endpoint.go#osResolveEnv newManager events.go#newEventsWatcher logs.go#newLogRegistry exec.go#newExecRegistry stats.go#newStatsHub
 -	closeWindow	manager.go:119	c	a1d4f69168d3	-	events.go#unwatch stats.go#unsubscribe logs.go#closeWindow exec.go#closeWindow stats.go#dropWindowLocked stats.go#reconcileLocked stats.go#run
 build.service.docker-manager	newManager	manager.go:88	F	29542c722a4b	Builds the Docker manager with events watcher, log and exec registries and a stats hub emitting per window	events.go#newEventsWatcher logs.go#newLogRegistry exec.go#newExecRegistry stats.go#newStatsHub
--	shutdown	manager.go:126	c	25dbe544244e	-	restore_tracker.go#stop events.go#shutdown stopStreams stats.go#reset logs.go#closeAll exec.go#closeAll stats.go#dropWindowLocked stats.go#reconcileLocked
+close.worker.docker-manager	shutdown	manager.go:126	F	25dbe544244e	Stops restore tracker, event loop and every stats, log and exec stream, then resets the engine client	restore_tracker.go#stop events.go#shutdown stopStreams stats.go#reset logs.go#closeAll exec.go#closeAll stats.go#dropWindowLocked stats.go#reconcileLocked
 -	status	manager.go:196	c	37c77705efbf	-	unavailable classify notInstalled
--	stopStreams	manager.go:113	c	f6244efafe92	-	stats.go#reset logs.go#closeAll exec.go#closeAll stats.go#dropWindowLocked stats.go#reconcileLocked stats.go#run
--	unavailable	manager.go:225	c	c7ad50c27305	-	classify notInstalled endpoint.go#exists
+close.stream-chunk.all-docker-streams	stopStreams	manager.go:113	F	f6244efafe92	Drops all stats subscriptions and closes every log stream and exec session	stats.go#reset logs.go#closeAll exec.go#closeAll stats.go#dropWindowLocked stats.go#reconcileLocked stats.go#run
+classify.error.docker-connection	unavailable	manager.go:225	G	c7ad50c27305	Builds an unavailable status, classifying the engine error as TLS, cert, network, permission or not installed	classify notInstalled endpoint.go#exists
 -	useContext	manager.go:99	c	e3cf0e23a7cf	-	stopStreams events.go#restart restore_tracker.go#contextChanged stats.go#reset logs.go#closeAll exec.go#closeAll stats.go#dropWindowLocked stats.go#reconcileLocked
 -	mapErr	resources.go:212	c	b555303530bd	-	isConnErr manager.go#classify manager.go#notInstalled endpoint.go#exists
 -	detectRestart	restore.go:234	c	b7e5ad3d1d4a	-	outageEntries hasOpen index
@@ -67,7 +67,7 @@ build.service.docker-manager	newManager	manager.go:88	F	29542c722a4b	Builds the 
 -	waitDependencies	restore_actions.go:248	c	19e8c11391b8	-	dependsOn waitHealthy events.go#sleepCtx
 -	publish	restore_tracker.go:260	c	6cb67177f051	-	restore.go#buildState annotateLocked stateKey
 -	start	restore_tracker.go:87	c	d58105e5be98	-	run restore.go#PruneRestore tickGated restore.go#down events.go#sleepCtx events.go#watching manager.go#endpointRemote
--	tickGated	restore_tracker.go:171	c	dbdb23e99a74	-	events.go#watching manager.go#endpointRemote
+guard.worker.remote-endpoint-tick	tickGated	restore_tracker.go:171	F	dbdb23e99a74	Skips a background restore tick on a remote endpoint no window watches, else runs it	events.go#watching manager.go#endpointRemote
 -	tick	restore_tracker.go:199	c	d09c4b3c2859	-	markDown snapshot observe restore.go#reconcile save publish manager.go#dropFallbackClient restore.go#LoadRestore
 -	reconcileLocked	stats.go:183	c	c14c516ce8d6	-	run open sampleFrom open~2 memUsage cpuPercent
 -	reset	stats.go:166	c	03814c0a73a4	-	dropWindowLocked reconcileLocked run open sampleFrom

@@ -1,9 +1,9 @@
 # dir internal/agentmcp
 -	finishContent	artifacts.go:162	c	d8a367e018ac	-	artifactBlocks artifactsReply space.go#ListArtifacts
 -	CheckGitArgs	gittool.go:95	c	57a9c97655fb	-	checkRebase checkCheckout checkFetch checkPush
--	addGitTool	gittool.go:295	c	fe443f1a0c6c	-	CheckGitArgs RunGit gitArgv checkRebase checkCheckout checkFetch checkPush
+register.ipc-call.git-tool	addGitTool	gittool.go:295	F	fe443f1a0c6c	Registers the MCP git tool: validates args per subcommand allowlist, then runs git with plain-diff flags	CheckGitArgs RunGit gitArgv checkRebase checkCheckout checkFetch checkPush
 -	Register	mcp.go:512	c	d382e7a79b51	-	checkGrant extraServers IsImplicit buildMCPServer toolSetOf startLocked forget finishSchema
--	buildMCPServer	mcp.go:242	c	c83413f85976	-	finishSchema finishStep state state.go#addStateTool gittool.go#addGitTool orchestrator.go#addOrchestratorTools refuseAfterFinish optools.go#recordCalls
+build.server.agent-mcp-grant	buildMCPServer	mcp.go:242	F	c83413f85976	Builds the MCP server for a grant's tool set with finish, state, git and orchestrator tools plus middlewares	finishSchema finishStep state state.go#addStateTool gittool.go#addGitTool orchestrator.go#addOrchestratorTools refuseAfterFinish optools.go#recordCalls
 -	finishRun	mcp.go:358	c	101adad8cbc4	-	statusIDs needsReason checkFinish isOKStatus space.go#SubmitForFinish markFinished
 -	finishStep	mcp.go:338	c	e9bffa0848a7	-	finishRun space.go#fail artifacts.go#finishContent statusIDs needsReason checkFinish isOKStatus space.go#SubmitForFinish
 -	sharedServer	mcp.go:456	c	4d1d080f37a5	-	any buildMCPServer state finishSchema finishStep state.go#addStateTool gittool.go#addGitTool orchestrator.go#addOrchestratorTools
@@ -12,13 +12,13 @@
 -	TestStateReportsProgress	mcp_test.go:542	c	3e113463809f	-	connectWith stateCall
 -	TestStepFinishImplicitSubmit	mcp_test.go:579	c	0fbf614f9351	-	stateCall firstItem
 -	addOrchestratorTools	orchestrator.go:72	c	35f71e348456	-	addCreateTaskTool orchestratorCall cleanCreateTask SpawnTask space.go#fail
--	addStateTool	state.go:468	c	2c8916399c9f	-	stateCall stateTool mcp.go#toolSetOf stateActionsOf decodeState reply.go#result progress.go#withProgress runState
+register.ipc-call.state-tool	addStateTool	state.go:468	F	2c8916399c9f	Registers the MCP state tool whose handler checks the grant, decodes action args and routes them to handlers	stateCall stateTool mcp.go#toolSetOf stateActionsOf decodeState reply.go#result progress.go#withProgress runState
 -	checkFields	state.go:223	c	d04a4512cc18	-	fieldNamed strayKeys kindOK
 -	decodeState	state.go:166	c	2087f961c601	-	stateActionByName strayKeys argsNotObject actionNames checkFields fieldNamed kindOK
 -	finishState	state.go:440	c	8af5b62c3676	-	list raw space.go#FinishSession mcp.go#finishRun artifacts.go#artifactBlocks mcp.go#statusIDs mcp.go#needsReason mcp.go#checkFinish
--	reviewState	state.go:417	c	5220f3d8fe2d	-	raw review.go#Reply boolean
+save.record.review-comment-reply	reviewState	state.go:417	F	5220f3d8fe2d	Records an agent's reply and resolved flag on a review comment, refusing outside a review round or foreign ids	raw review.go#Reply boolean
 -	runState	state.go:308	c	b6c34a3d69a7	-	stateRepoDeclare stateWorktreeRemove space.go#CancelOperation oneOut sandboxState sandboxgit.go#remoteName sandboxgit.go#FetchRemote sandboxgit.go#PushBranch
 -	sandboxState	state.go:398	c	adf81be7ad2a	-	sandboxgit.go#runGrant sandboxgit.go#trimRemoteOutput
 -	stateCall	state.go:279	c	0813636670e7	-	mcp.go#toolSetOf stateActionsOf decodeState reply.go#result progress.go#withProgress runState stateActionByName strayKeys
--	stateRepoDeclare	state.go:344	c	e8abcaac8d12	-	list invalidItem oneOut space.go#DeclareRepos declaredText
+save.record.task-repos-declare	stateRepoDeclare	state.go:344	F	e8abcaac8d12	Declares 1 to 20 repos for the calling task and replies with the declared repos and their branches	list invalidItem oneOut space.go#DeclareRepos declaredText
 -	stateWorktreeRemove	state.go:356	c	7214327e1c90	-	invalidItem oneOut space.go#RemoveWorktree cmpNonEmpty removedItem

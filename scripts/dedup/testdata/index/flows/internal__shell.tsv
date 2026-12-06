@@ -2,7 +2,7 @@
 -	Apply	hotkey.go:60	c	c03b06cfd7f0	-	release Register unregister Unregister
 -	BuildMenu	menu.go:25	c	afcd8d58c320	-	buildItem addItem quit.go#RequestQuit
 -	TestBuildMenuAcceleratorsAllParse	menu_test.go:54	c	3b3aea40f885	-	acceleratorTemplate allMenuItems
--	OpenNewWindow	openwindow.go:91	c	ee1645b9d170	-	OpenNewWindowKeyed List window.go#CascadeFrom Create window.go#cascadeRect window.go#workAreaOf
+open.window.new-cascaded	OpenNewWindow	openwindow.go:91	F	ee1645b9d170	Stores a new workbench window record ordered last and opens it cascaded from the current window	OpenNewWindowKeyed List window.go#CascadeFrom Create window.go#cascadeRect window.go#workAreaOf
 -	OpenWindow	openwindow.go:48	c	715c58075e5b	-	window.go#Attach window.go#EnsureOnScreen wireLifecycle debounce.go#newDebouncer window.go#boundsFromRect deps.go#SetBounds debounce.go#trigger debounce.go#cancel
 -	wireLifecycle	openwindow.go:69	c	93c8fed73b4d	-	closeflush.go#AttachCloseFlush registry.go#OthersReal registry.go#closeDecision registry.go#Touch registry.go#RowDecision Delete closeflush.go#wait deps.go#SignalTo
 -	OpenPopup	popup.go:42	c	46f38bb80770	-	PopupOptions openwindow.go#wireLifecycle closeflush.go#AttachCloseFlush registry.go#OthersReal registry.go#closeDecision registry.go#Touch registry.go#RowDecision openwindow.go#Delete
@@ -17,7 +17,7 @@
 -	RowDecision	registry.go:281	c	fccb3e501402	-	removeAndCount closeDecision realLocked changed
 -	TornBounds	tabdrop.go:67	c	989f5a969527	-	DropPoint clientOrigin
 -	Attach	window.go:99	c	34972a0ba70a	-	debounce.go#newDebouncer boundsFromRect deps.go#SetBounds debounce.go#trigger debounce.go#cancel
--	CascadeFromSized	window.go:168	c	c3de3607a2a7	-	cascadeSized workAreaOf FitSize cascadeRect
+build.window.cascade-sized	CascadeFromSized	window.go:168	G	c3de3607a2a7	Computes bounds offset diagonally from a window at a wanted size fitted to its work area; nil without window	cascadeSized workAreaOf FitSize cascadeRect
 -	CascadeFrom	window.go:159	c	88114c59c7f9	-	cascadeRect workAreaOf
 -	Options	window.go:31	c	2e6a196611f8	-	DefaultBounds FitSize
 -	cascadeSized	window.go:176	c	008856407653	-	FitSize cascadeRect

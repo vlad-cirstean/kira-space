@@ -1,4 +1,4 @@
 # dir packages/docker-ui/src/state
 -	ensure	dockerEdit.ts:47	c	16a4365f1e18	-	fresh pending rebase
--	closeForContainer	dockerExec.ts:44	c	b9af1dd2ec5d	-	close forContainer
+close.terminal.container-exec-sessions	closeForContainer	dockerExec.ts:44	F	b9af1dd2ec5d	Closes every exec session of one container, closing terminals and clearing tab state	close forContainer
 -	useStatsSubscription	useStatsSubscription.ts:10	c	83145de9211b	-	listen unlisten dockerStats.ts#forget dockerStats.ts#ingest

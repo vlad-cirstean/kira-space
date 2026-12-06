@@ -1,6 +1,6 @@
 # dir internal/agentcfg
 -	agentSettings	build.go:41	c	8d03844dacda	-	resolveMap skipSet
--	Prepare	prepare.go:54	c	46fc0fe27fc7	-	resolver writeFiles track remove envLookup secrets.go#Snapshot envRefNames cloneMap
+write.file.agent-launch-config	Prepare	prepare.go:54	F	46fc0fe27fc7	Resolves launch env and secret refs and writes private provider config files, tracking them for release	resolver writeFiles track remove envLookup secrets.go#Snapshot envRefNames cloneMap
 -	envLookup	prepare.go:191	c	d10cc72d081b	-	envRefNames cloneMap
 -	resolver	prepare.go:94	c	db7ce8287cd3	-	envLookup secrets.go#Snapshot envRefNames cloneMap
 -	rules	rules.go:26	c	03edb76b1475	-	checkTransport checkKiraNames checkMatchers checkSkips

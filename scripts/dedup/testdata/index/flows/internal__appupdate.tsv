@@ -1,6 +1,6 @@
 # dir internal/appupdate
 -	Check	checker.go:120	c	0ac981d64790	-	fetchLatest refresh buildResult
--	NewChecker	checker.go:76	c	1802a1b793cc	-	NewCheckerFrom version.go#platformAsset fetchIndex
+build.config.update-checker	NewChecker	checker.go:76	F	1802a1b793cc	Builds an app update checker over the real release-index fetch with default index URL and platform asset	NewCheckerFrom version.go#platformAsset fetchIndex
 -	Status	checker.go:100	c	799c5dedabff	-	dueForCheck fetchLatest refresh buildResult
 -	NewInstaller	install.go:65	c	ee809f9b95f3	-	defaultLogPath fetchScript
 -	Stage	install.go:92	c	3f4c32df50de	-	begin finish fetchScript validateScript writeScriptFile openLogFile spawnAndAwait handleLine

@@ -1,2 +1,2 @@
 # dir apps/kira-space/internal/gitprepare
--	Run	runner.go:50	c	0996291e6d6b	-	Run~2 output.go#stdoutWriter output.go#stderrWriter output.go#tick
+spawn.process.prepare-script	Run	runner.go:50	F	0996291e6d6b	Runs the prepare script in a login shell in its own session, streaming throttled stdout and stderr batches	Run~2 output.go#stdoutWriter output.go#stderrWriter output.go#tick

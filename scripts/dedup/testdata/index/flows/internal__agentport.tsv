@@ -26,7 +26,7 @@
 -	newImporter	import.go:68	c	8de4c22c9563	-	mapSecretRefs secretEnvName
 -	snippet	item.go:154	c	4511faaf7646	-	toNode yamledit.go#marshalNode
 -	exportOpenCode	opencode_export.go:30	c	ee35faa6653f	-	export.go#readFor stripSchema openCodePatch export.go#hashOf jsonpatch.go#newPatcher openCodeMCP openCodePermission jsonpatch.go#appendTo
--	openCodeMCP	opencode_export.go:94	c	d5786da477ff	-	export.go#safe classify.go#hasSecret export.go#skip export.go#secretEnv import.go#secretEnvName
+convert.config.opencode-mcp-servers	openCodeMCP	opencode_export.go:94	F	d5786da477ff	Exports MCP servers into OpenCode config, converting secret refs and skipping servers holding unsafe credentials	export.go#safe classify.go#hasSecret export.go#skip export.go#secretEnv import.go#secretEnvName
 -	openCodePatch	opencode_export.go:59	c	7ffa576c7a47	-	jsonpatch.go#newPatcher openCodeMCP openCodePermission jsonpatch.go#appendTo jsonpatch.go#apply jsonpatch.go#mark export.go#safe export.go#skip
 -	importOpenCode	opencode_import.go:19	c	294174f1d03c	-	openCodeConfig import.go#importContext openCodeServers openCodePermission openCodePlugins servers.go#addServer claude_import.go#permission
 -	openCodeConfig	opencode_import.go:33	c	a5b5776183da	-	openCodeServers openCodePermission openCodePlugins servers.go#addServer claude_import.go#permission import.go#value

@@ -3,7 +3,7 @@
 -	importFormData	body.go:149	c	4789b2605da3	-	fileSources baseName
 -	ParseFile	environment.go:30	c	514741315a92	-	parse.go#readDocument unwrapAPIDocument parse.go#parseCollection parseEnvironment parse.go#checkSchemaVersion parse.go#countScriptsAndAuth parse.go#decodeVariables parse.go#decodeItems
 -	parseEnvironment	environment.go:73	c	23f615507121	-	parse.go#newUnnamedKeys parse.go#decodeVariableEntry parse.go#next parse.go#VariableValue
--	DecodeVariables	parse.go:173	c	9e1d7947dbfe	-	decodeVariables newUnnamedKeys decodeVariableEntry next VariableValue
+decode.json.postman-variables	DecodeVariables	parse.go:173	F	9e1d7947dbfe	Decodes a Postman variable array, skipping disabled entries and naming unnamed ones with free keys	decodeVariables newUnnamedKeys decodeVariableEntry next VariableValue
 -	Parse	parse.go:28	c	933ccadb2275	-	readDocument environment.go#unwrapAPIDocument parseCollection checkSchemaVersion countScriptsAndAuth decodeVariables decodeItems walkItems
 -	decodeItemMember	parse.go:298	c	892474dcd9c2	-	decodeItems skipNested decodeItemObject
 -	decodeItemObject	parse.go:270	c	892474dcd9c2	-	decodeItemMember decodeItems skipNested
@@ -19,5 +19,5 @@
 -	bodyEqual	write.go:232	c	638e56629e23	-	fieldsEqual formFieldsEqual filePathOf
 -	buildItems	write.go:50	c	c9aaca8434e3	-	buildItem buildRequest requestEqual importedOriginForCompare url.go#BuildWithDescriptions headersEqual buildHeaders body.go#bodyOf
 -	buildItem	write.go:67	c	c9aaca8434e3	-	buildItems buildRequest requestEqual importedOriginForCompare url.go#BuildWithDescriptions headersEqual buildHeaders body.go#bodyOf
--	buildRequest	write.go:86	c	8cd074b223d1	-	requestEqual importedOriginForCompare url.go#BuildWithDescriptions headersEqual buildHeaders body.go#bodyOf bodyEqual body.go#buildBody
--	requestEqual	write.go:214	c	9950ab5118cc	-	body.go#bodyOf bodyEqual headersEqual fieldsEqual formFieldsEqual filePathOf
+encode.json.postman-request-export	buildRequest	write.go:86	F	8cd074b223d1	Builds a Postman request member from a saved request, reusing the origin when unchanged else encoding url, headers, body	requestEqual importedOriginForCompare url.go#BuildWithDescriptions headersEqual buildHeaders body.go#bodyOf bodyEqual body.go#buildBody
+compare.record.saved-request	requestEqual	write.go:214	F	9950ab5118cc	Compares method, url, headers, mode-relevant body fields and param descriptions of two saved requests	body.go#bodyOf bodyEqual headersEqual fieldsEqual formFieldsEqual filePathOf

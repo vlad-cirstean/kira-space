@@ -1,5 +1,5 @@
 # dir apps/kira-space/internal/gitrpc
--	handleBranchResolveChangeRequest	changerequests.go:29	c	004605cc88ef	-	wire.go#changeRequestLookupFrom wire.go#changeRequestRecordFrom
+resolve.pull-request.branch-rpc	handleBranchResolveChangeRequest	changerequests.go:29	F	004605cc88ef	RPC handler: validates repo and branch, looks up the branch's change request and returns it as a wire record	wire.go#changeRequestLookupFrom wire.go#changeRequestRecordFrom
 -	handleCommitResolveChangeRequests	changerequests.go:15	c	675b0e52677d	-	wire.go#changeRequestLookupFrom wire.go#changeRequestRecordFrom
 -	TestActivation_ZeroHostSpawnsUntilResolveChangeRequest	changerequests_test.go:52	c	c29a430291b6	-	activationGit gitRevParseHEAD count trimTrailingNLGh
 -	handleCommitFileDiff	detail.go:86	c	392e79d855b3	-	parentIndexOrDefault stringOrEmpty encodedSize

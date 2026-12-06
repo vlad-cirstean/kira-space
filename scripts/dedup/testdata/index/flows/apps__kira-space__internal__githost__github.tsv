@@ -9,19 +9,19 @@ parse.url.github-pr-link	ParseChangeRequestLink	links.go:136	F	fbdccecb13ee	Acce
 fetch.pull-request.checks-by-node	Checks	provider.go:176	F	2e1999329a04	Runs a gh graphql query for pull requests by node id, folds in rate-limit reset and maps to change requests	sync.go#PullsByNodeID graphql.go#graphql sync.go#withRateLimitReset graphql.go#graphqlWithin sync.go#parse
 write.message.pr-line-comment	CommentOnLines	provider.go:194	F	3cfb84aca869	Posts a right-side review comment over a file line range on a GitHub pull via gh api POST	review.go#CommentOnLines review.go#writeArgv api.go#methodArgv
 write.message.pr-comment	Comment	provider.go:190	F	c425f59f9cb2	Posts a conversation comment on a GitHub pull through the issues comments endpoint via gh api POST	review.go#CommentOnPull review.go#writeArgv api.go#methodArgv
--	ForBranch	provider.go:95	c	1a57f1edcc09	-	pr.go#PullsForBranch pr.go#toPRs
+search.pull-request.for-branch	ForBranch	provider.go:95	F	1a57f1edcc09	Lists a branch's pull requests in any state via gh, newest first, mapped to host change requests with status	pr.go#PullsForBranch pr.go#toPRs
 match.url.github-pull-request	IsChangeRequestURL	provider.go:121	F	6a5b542b0152	True for an https URL on a gh-authenticated host whose path matches the pull-request pattern	Claims api.go#Hosts discovery.go#Hosts
--	Page	provider.go:163	c	b5bab55f98b7	-	sync.go#PullsPage graphql.go#graphql sync.go#withRateLimitReset sync.go#gone sync.go#parse graphql.go#graphqlWithin
--	Probe	provider.go:171	c	c98b28aa4edc	-	sync.go#Probe sync.go#probeArgv sync.go#parseProbe api.go#commonArgv sync.go#parseHeaderBlock sync.go#rateLimitHeaders sync.go#headerResetAt
--	ReviewTarget	provider.go:181	c	0227d31b1f9e	-	review.go#PullForReview pr.go#deriveState
--	SubmitReview	provider.go:186	c	f5e45fce1dc7	-	review.go#SubmitReview review.go#writeArgv api.go#methodArgv
+paginate.pull-request.graphql	Page	provider.go:163	F	b5bab55f98b7	Reads one GraphQL page of pull requests with cursor, next flag and rate-limit reset, mapped to change requests	sync.go#PullsPage graphql.go#graphql sync.go#withRateLimitReset sync.go#gone sync.go#parse graphql.go#graphqlWithin
+fetch.http-response.etag-probe	Probe	provider.go:171	F	c98b28aa4edc	Conditional gh GET on the pull listing: reports changed or not with new etag, mapping rate limits to status	sync.go#Probe sync.go#probeArgv sync.go#parseProbe api.go#commonArgv sync.go#parseHeaderBlock sync.go#rateLimitHeaders sync.go#headerResetAt
+load.pull-request.review-target	ReviewTarget	provider.go:181	F	0227d31b1f9e	Reads a pull request's title, derived state, head sha and author for a review, with host status	review.go#PullForReview pr.go#deriveState
+write.http-request.pr-review-submit	SubmitReview	provider.go:186	F	f5e45fce1dc7	Posts a pull request review with mapped event, commit id and optional body through a gh api POST	review.go#SubmitReview review.go#writeArgv api.go#methodArgv
 -	ParseRemote	remote.go:25	c	3694bb9007bb	-	parseURLForm parseSSHURLForm parseSCPForm finishParse trimGitSuffix
 -	parseSCPForm	remote.go:80	c	2b57b76c5b91	-	finishParse trimGitSuffix
 -	parseSSHURLForm	remote.go:60	c	b96f08d8716a	-	finishParse trimGitSuffix
 -	parseURLForm	remote.go:42	c	993ad8b96fed	-	finishParse trimGitSuffix
--	Run	runner.go:84	c	39ec610f7a27	-	Run~2 buildEnv
+spawn.process.gh-with-timeout	Run	runner.go:84	G	39ec610f7a27	Runs gh with default or given timeout, graceful cancel, hygiene env vars and capped output	Run~2 buildEnv
 -	Probe	sync.go:213	c	036766905cda	-	probeArgv parseProbe api.go#commonArgv parseHeaderBlock rateLimitHeaders headerResetAt api.go#methodArgv
--	PullsByNodeID	sync.go:186	c	7b51e6d61e5f	-	graphql.go#graphql withRateLimitReset graphql.go#graphqlWithin parse graphql.go#graphqlArgv errors.go#reasonOrDefault
+read.pull-request.node-id-batch	PullsByNodeID	sync.go:186	F	7b51e6d61e5f	Reads current state of pull requests by node id in GraphQL batches; ones the host no longer shows are absent	graphql.go#graphql withRateLimitReset graphql.go#graphqlWithin parse graphql.go#graphqlArgv errors.go#reasonOrDefault
 -	PullsPage	sync.go:146	c	aa85a80100cb	-	graphql.go#graphql withRateLimitReset gone parse graphql.go#graphqlWithin graphql.go#graphqlArgv errors.go#reasonOrDefault
 -	parseProbe	sync.go:237	c	dafa81cce54d	-	parseHeaderBlock rateLimitHeaders headerResetAt
 -	probeArgv	sync.go:226	c	4d1f158690d1	-	api.go#commonArgv api.go#methodArgv

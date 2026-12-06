@@ -1,6 +1,6 @@
 # dir internal/sqlitex
 -	Migrate	sqlitex.go:116	c	74d98067b845	-	applyForeignKeysOff checkForeignKeys
--	OpenImmediate	sqlitex.go:50	c	1e0b23f77cbc	-	BuildDSN openDSN escapeDSNPath
+connect.connection.sqlite-immediate	OpenImmediate	sqlitex.go:50	G	1e0b23f77cbc	Opens a single-connection SQLite DB with pragmas and immediate tx lock so a second writer waits on busy timeout	BuildDSN openDSN escapeDSNPath
 -	Open	sqlitex.go:44	c	afbcd7e0d47c	-	BuildDSN openDSN escapeDSNPath
 -	TestForeignKeysOffStepRollsBackOnViolation	sqlitex_test.go:71	c	cf50ebbf4d07	-	openTemp scalar
 -	TestSchemaTooOld	sqlitex_test.go:31	c	c40b02611253	-	openTemp scalar

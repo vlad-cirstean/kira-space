@@ -9,9 +9,9 @@
 -	TestResolveSource_ConcurrentCallsCollapseIntoOneReflectionResolution	descriptors_invalidation_test.go:47	c	ecf68ad59d66	-	testserver_test.go#compileService testserver_test.go#registerEcho testserver_test.go#registerGlobalForReflection testserver_test.go#waitEchoServerReady testserver_test.go#probeReflection testserver_test.go#probeReady
 -	TestDescribe_Reflection_RecursiveFallback	descriptors_test.go:107	c	9940d66c6c14	-	compiledRangeFiles startStubReflectionServer testserver_test.go#waitEchoServerReady testserver_test.go#probeReflection testserver_test.go#probeReady
 -	startStubReflectionServer	descriptors_test.go:249	c	db2b6bb59c3e	-	testserver_test.go#waitEchoServerReady testserver_test.go#probeReflection testserver_test.go#probeReady
--	fetch	reflect.go:77	c	193f17b7b6df	-	fetch~2 fetch~3 fetchWith
+fetch.schema.grpc-reflection	fetch	reflect.go:77	G	193f17b7b6df	Fetches descriptor bytes by symbol or filename over the v1 or v1alpha gRPC reflection stream	fetch~2 fetch~3 fetchWith
 -	link	reflect.go:297	c	748244f9704b	-	fetch absorb fetch~2 fetch~3 fetchWith
--	listServices	reflect.go:76	c	dfded89704f8	-	listServices~2 listServices~3 listServicesWith filterServiceNames
+list.schema.grpc-reflection-services	listServices	reflect.go:76	G	dfded89704f8	Lists service names over the v1 or v1alpha reflection stream, dropping grpc.reflection entries	listServices~2 listServices~3 listServicesWith filterServiceNames
 -	listServices~2	reflect.go:94	c	c62ce8765a28	-	listServicesWith filterServiceNames
 -	listServices~3	reflect.go:154	c	4771d8295888	-	listServicesWith filterServiceNames
 -	negotiateAndListServices	reflect.go:347	c	269778a4bb5d	-	retryOnTransportGlitch newV1Transport listServices~2 newV1AlphaTransport listServices~3 isTransportGlitch listServicesWith filterServiceNames

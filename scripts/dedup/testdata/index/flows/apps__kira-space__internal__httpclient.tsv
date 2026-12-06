@@ -9,4 +9,4 @@
 -	checkRedirectFor	options.go:133	c	d7e89de9c222	-	hops.go#closeHop stripOnOriginChange client.go#sameRedirectHost client.go#isPortChange client.go#isSchemeDowngrade client.go#effectivePort
 -	stripOnOriginChange	options.go:163	c	6b99865991b4	-	client.go#sameRedirectHost client.go#isPortChange client.go#isSchemeDowngrade client.go#effectivePort
 -	renderFormDataBody	wire.go:105	c	4153ecb9d64a	-	body.go#prepareFormParts body.go#formPartHeader binaryMarker
--	renderRequest	wire.go:147	c	1bb0509886cf	-	renderRequestBody body.go#encodeURLEncodedFields binaryMarker renderFormDataBody body.go#prepareFormParts body.go#formPartHeader
+render.http-request.wire-view	renderRequest	wire.go:147	G	1bb0509886cf	Dumps the outgoing request head verbatim and appends masked, capped body text per mode, eliding file parts	renderRequestBody body.go#encodeURLEncodedFields binaryMarker renderFormDataBody body.go#prepareFormParts body.go#formPartHeader

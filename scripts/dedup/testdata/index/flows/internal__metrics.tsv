@@ -1,10 +1,10 @@
 # dir internal/metrics
 -	defaultProbe	probe_darwin.go:89	c	49a27bb69da0	-	machTicksToSeconds taskinfoFallback sampler.go#gopsutilCreateTime
 -	TestDefaultProbe_CPUTimeMatchesGetrusage	probe_darwin_calibration_test.go:14	c	f1e1cbccbda6	-	burnCPU timevalSeconds
--	AppProcessSet	sampler.go:169	c	caa88e8c6cb7	-	ProcessSets processlist_other.go#listProcesses groupProcesses containsAny
+group.process.app-set	AppProcessSet	sampler.go:169	F	caa88e8c6cb7	Lists processes and returns the app set walked from anchor and helper needles, excluding agent and script trees	ProcessSets processlist_other.go#listProcesses groupProcesses containsAny
 -	PIDs	sampler.go:288	c	8ef50888c674	-	rescan revalidate probe_other.go#defaultProbe processCreateTime gopsutilProbe
 -	rescan	sampler.go:315	c	0df9c767a679	-	probe_other.go#defaultProbe gopsutilProbe
 -	revalidate	sampler.go:341	c	09eb7379c490	-	processCreateTime probe_other.go#defaultProbe gopsutilProbe
 -	TestGroupProcesses	sampler_test.go:253	c	4c2f064f4bba	-	sameSet containsPID
 -	NewAppTicker	ticker.go:45	c	8ba0e823907a	-	sampler.go#NewCachedPIDs sampler.go#ProcessSets sampler.go#PIDs NewTicker processlist_other.go#listProcesses sampler.go#groupProcesses sampler.go#rescan sampler.go#revalidate
--	Start	ticker.go:60	c	be014e0f29d7	-	run sampler.go#Sample
+schedule.metric.sample-loop	Start	ticker.go:60	G	be014e0f29d7	Starts a goroutine that primes the sampler, then emits CPU and memory samples every tick until stopped	run sampler.go#Sample

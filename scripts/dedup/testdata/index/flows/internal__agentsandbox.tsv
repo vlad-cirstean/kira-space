@@ -5,8 +5,8 @@
 -	TestEnforceReadAccess	enforce_darwin_test.go:114	c	e9a342dee97f	-	mustDeny mustPass sh
 -	TestEnforceWriteAccess	enforce_darwin_test.go:88	c	e067ee375447	-	mustPass mustDeny sh
 -	newEnforceEnv	enforce_darwin_test.go:32	c	dcc6abd3157b	-	policy_test.go#mustMkdir gitIn profile_test.go#testRuntime
--	Prepare	enforcer.go:48	c	f4c61535271e	-	enforce.go#Prepare enforce.go#prepare Release~2 Support~2 proxyURL release
--	Watch	enforcer.go:50	c	472b92adda25	-	Watch~2 add watcher.go#watch release watcher.go#loop watcher.go#stopIfIdle
+build.config.sandbox-profile	Prepare	enforcer.go:48	F	f4c61535271e	Prepares a run's sandbox profile, proxy registration, flags and env, releasing run state on failure	enforce.go#Prepare enforce.go#prepare Release~2 Support~2 proxyURL release
+watch.process.sandbox-denials	Watch	enforcer.go:50	F	472b92adda25	Registers a run's denial callback and watches its process log stream, returning a stop func	Watch~2 add watcher.go#watch release watcher.go#loop watcher.go#stopIfIdle
 -	Watch~2	enforcer.go:85	c	bb9a4d363bca	-	add watcher.go#watch release watcher.go#loop watcher.go#stopIfIdle watcher.go#startLogStream watcher.go#dispatch watcher.go#giveUp
 -	proxyURL	enforcer.go:100	c	4a127150b6e3	-	proxy.go#StartProxy proxy.go#HostAllowlist enforce.go#osGetenv proxy.go#runFor emit
 -	ResolvePolicy	policy.go:111	c	53e71dff45ef	-	ExpandHome realAll newGuard extraPaths resolveDenyWrite ensureDirs probeAll covers

@@ -15,9 +15,9 @@ match.id.review-window-key	IsReviewKey	adereview.go:85	F	fc41d67097de	Reports wh
 list.row.archived-task-branches	BranchesArchived	adetask.go:793	F	b586c14fad08	Queries branches belonging to archived tasks	queryBranches ade_sqlb.go#adeQual scanAdeTaskBranch
 -	BranchesLive	adetask.go:786	c	226fd69d12e1	-	queryBranches ade_sqlb.go#adeQual scanAdeTaskBranch
 -	BranchesOfTask	adetask.go:800	c	8e26c025e06c	-	queryBranches ade_sqlb.go#adeQual scanAdeTaskBranch
--	CaptureTask	adetask.go:474	c	270b59495824	-	insertTask pickColorSlot adestatus.go#statusForNew insertTaskBranch adehandover.go#insertNote adehandover.go#insertBrief adestatus.go#defaultsOf adehandover.go#nilIfEmpty
+write.row.capture-task	CaptureTask	adetask.go:474	F	270b59495824	Inserts a branchless task at the top of Later or a day in one transaction with color slot, status and note	insertTask pickColorSlot adestatus.go#statusForNew insertTaskBranch adehandover.go#insertNote adehandover.go#insertBrief adestatus.go#defaultsOf adehandover.go#nilIfEmpty
 -	ChildTasks	adetask.go:245	c	6161cd6890bd	-	queryTasks scanTasks
--	CreateChildTask	adetask.go:439	c	23f005d256bc	-	insertTask pickColorSlot adestatus.go#statusForNew insertTaskBranch adehandover.go#insertNote adehandover.go#insertBrief adestatus.go#defaultsOf adehandover.go#nilIfEmpty
+write.row.child-task	CreateChildTask	adetask.go:439	F	23f005d256bc	Inserts a child task under a live orchestrator with branches and its first brief handover in one transaction	insertTask pickColorSlot adestatus.go#statusForNew insertTaskBranch adehandover.go#insertNote adehandover.go#insertBrief adestatus.go#defaultsOf adehandover.go#nilIfEmpty
 -	CreateTask	adetask.go:422	c	9d2d7f8666af	-	insertTask pickColorSlot adestatus.go#statusForNew insertTaskBranch adehandover.go#insertNote adehandover.go#insertBrief adestatus.go#defaultsOf adehandover.go#nilIfEmpty
 -	DetachBranch	adetask.go:688	c	6a83134ebd30	-	ade_sqlb.go#adeLiveTaskIDs scanAdeTaskBranch insertTaskBranch
 -	GetSetup	adetask.go:1749	c	08167f745b48	-	selectSetup nullIntPtr
@@ -31,9 +31,9 @@ list.row.archived-task-branches	BranchesArchived	adetask.go:793	F	b586c14fad08	Q
 read.record.saved-grpc-request	GetGrpcRequest	collections.go:126	F	8def57d86ed0	Loads one saved collection item's body, checks it is gRPC and decodes it	decodeSavedGrpcRequest getRequestBody
 read.record.saved-http-request	GetRequest	collections.go:121	F	35be71b75910	Loads one saved collection item's body on demand, checks it is HTTP and decodes it	decodeSavedRequest getRequestBody
 -	List	collections.go:40	c	5cea284d5c62	-	listCollections listItems scanItem
--	LoadTree	collections.go:187	c	ea49deb55f2f	-	decodeOrigin decodeSavedRequest
+load.tree.postman-collection	LoadTree	collections.go:187	F	ea49deb55f2f	Rebuilds a collection tree from rows with origin JSON and saved requests, restoring the id to index mapping	decodeOrigin decodeSavedRequest
 -	Record	filter_history.go:74	c	be569a9fab40	-	capFilterText capOrderByJSON capNewest truncateUTF8ToBoundary
--	ChangeRequestsForBranch	githostchangerequests.go:150	c	b306b47c5542	-	byHeadQuery scanGitHostCR
+read.row.branch-change-requests	ChangeRequestsForBranch	githostchangerequests.go:150	F	b306b47c5542	Selects stored change requests of one head owner and ref for a repo, newest first	byHeadQuery scanGitHostCR
 -	OpenChangeRequests	githostchangerequests.go:167	c	726fc820e0df	-	openQuery scanGitHostCR
 -	Record	grpc_history.go:43	c	511958aab3e8	-	history.go#Record filter_history.go#capUTF8 filter_history.go#truncateUTF8ToBoundary
 load.setting.layout	GetAll	layout.go:72	F	923ba0a096c5	Reads stored layout leaves and overlays valid per-mode values on defaults	decodeLayout modeWidthKey modeWidthUserSetKey modeHeightKey
@@ -42,19 +42,19 @@ load.setting.layout	GetAll	layout.go:72	F	923ba0a096c5	Reads stored layout leave
 -	PruneCategory	oplog.go:129	c	1178b23b22eb	-	pruneAge pruneCount pruneCountQuery
 -	Prune	oplog.go:117	c	44851cca2390	-	pruneAge pruneCount pruneCountQuery
 -	Recent	oplog.go:53	c	154d1b5fcd2b	-	recentQuery scanOp
--	AcceptEdit	proof.go:252	c	c0081999ef3a	-	Accept tx revs ProofNameKey proofErr
+patch.row.promote-pending-revision	AcceptEdit	proof.go:252	F	c0081999ef3a	In a transaction makes a proof's pending revision current, carrying unchanged steps' view state, dropping the old	Accept tx revs ProofNameKey proofErr
 -	Accept	proof.go:257	c	a265170f8a4e	-	revs ProofNameKey proofErr
 -	RejectEdit	proof.go:310	c	9a0e04484a40	-	tx revs proofErr
 -	SetViewState	proof.go:231	c	e8d0982e06bd	-	tx stepOfFinishedRevision proofErr
--	ByTaskSlug~2	proofcache.go:253	c	798d929e02f6	-	ByTaskSlug proof.go#scanProofSession
+read.row.proof-by-slug	ByTaskSlug~2	proofcache.go:253	F	798d929e02f6	Reads the proof session linked to a task folder slug outside a transaction; nil when none	ByTaskSlug proof.go#scanProofSession
 -	Create	proofcache.go:114	c	fbc25d80a941	-	proof.go#ProofNameKey insertSteps originOf
 -	Propose	proofcache.go:145	c	af73a96b2dca	-	DropPending insertSteps originOf
 -	Record	response_history.go:37	c	b4756ff90b32	-	history.go#Record capBody filter_history.go#capUTF8 filter_history.go#truncateUTF8ToBoundary
 -	capBody	response_history.go:106	c	e5d5fce78af1	-	filter_history.go#capUTF8 filter_history.go#truncateUTF8ToBoundary
 list.query.saved-console	ListConsole	saved_queries.go:134	F	e919aa6b3ad7	Lists saved console queries for a connection and path	listByKind listByKindQuery queryRows savedQueryList scanSavedQueryRow
 list.query.saved-filters	ListFilters	saved_queries.go:130	F	efb1360ed171	Lists saved filters for a connection and path	listByKind listByKindQuery queryRows savedQueryList scanSavedQueryRow
--	SaveConsole	saved_queries.go:198	c	5c0f81460ebb	-	save insert setPinned connections.go#boolToInt
--	SaveFilter	saved_queries.go:194	c	7e433591fb88	-	save insert setPinned connections.go#boolToInt
+save.row.saved-console-query	SaveConsole	saved_queries.go:198	F	5c0f81460ebb	JSON-encodes a console body and inserts it as a saved query with fresh id, then sets its pinned flag	save insert setPinned connections.go#boolToInt
+save.row.saved-filter-query	SaveFilter	saved_queries.go:194	F	7e433591fb88	JSON-encodes a filter body and inserts it as a saved query with fresh id, then sets its pinned flag	save insert setPinned connections.go#boolToInt
 -	Update	saved_queries.go:225	c	105b2be0e1ac	-	connections.go#boolToInt missOrChanged
 -	GetAll	settings.go:36	c	72bb02af7194	-	readAppearance readGit readAde readMobile readCapture readAgent readTracking readExecRules
 -	Set	settings.go:357	c	eeec29cae53f	-	upsertAppearance upsertAdvancedSection upsertGit upsertAde upsertMobile upsertCapture upsertTracking upsertDataSection

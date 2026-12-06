@@ -1,6 +1,6 @@
 # dir apps/kira-space/internal/repocfg
--	FileOf	file.go:158	c	37933dfa457b	-	diff equalStrings
--	Patch	patch.go:66	c	b03394007450	-	patchLocked store.go#finish leafSets freeName slug
+convert.config.repo-file-overrides	FileOf	file.go:158	F	37933dfa457b	Converts repo config to its file form, keeping environments, services and only leaves that differ from defaults	diff equalStrings
+patch.config.repo-settings	Patch	patch.go:66	F	b03394007450	Validates a settings patch, writes its leaves into the repo YAML file under lock, creating it, then fires callbacks	patchLocked store.go#finish leafSets freeName slug
 -	patchLocked	patch.go:83	c	73a02f79702e	-	leafSets freeName slug
 -	rules	rules.go:54	c	06ed27206b5b	-	pathRule nicknameRule integrationBranchesRule environmentsRule prepareExclusiveRule scriptRefsRule servicesRule prepareTimeoutRule
 load.file.repo-config-view	File	service.go:124	F	26823a565662	Resolves the repo config file for a path and returns its text, hash, problem and editability	view viewProblem store.go#Files

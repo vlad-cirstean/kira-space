@@ -1,10 +1,10 @@
 # dir apps/kira-space/internal/openedfiles
 -	TestCoalescer	coalesce_test.go:26	c	002a291a3659	-	after fire
--	Add	openedfiles.go:162	c	a8ebc681024f	-	coalesce.go#Add coalesce.go#fire
--	NewWithAfter	openedfiles.go:155	c	bea7b24afa6f	-	coalesce.go#NewCoalescer Open terminal.go#repos resolve deliver List within
--	New	openedfiles.go:152	c	ae3335621550	-	NewWithAfter coalesce.go#NewCoalescer Open terminal.go#repos resolve deliver
+debounce.path.opened-files	Add	openedfiles.go:162	F	a8ebc681024f	Buffers an externally opened path and restarts the flush timer so batched paths open in the files window	coalesce.go#Add coalesce.go#fire
+build.timer.opened-files-coalescer	NewWithAfter	openedfiles.go:155	F	bea7b24afa6f	Builds the opened-files service with an injected timer coalescer that resolves and delivers batched paths	coalesce.go#NewCoalescer Open terminal.go#repos resolve deliver List within
+build.service.opened-files	New	openedfiles.go:152	F	ae3335621550	Builds the opened-files service on the real timer, batching paths and delivering them to the files window	NewWithAfter coalesce.go#NewCoalescer Open terminal.go#repos resolve deliver
 -	Open	openedfiles.go:172	c	2180021dd669	-	terminal.go#repos resolve deliver List within
--	Resolve	openedfiles.go:52	c	59c62c4c6620	-	resolve within
+resolve.path.opened-file-target	Resolve	openedfiles.go:52	F	59c62c4c6620	Accepts an existing regular file with a known extension and maps it to its repo or a standalone target	resolve within
 -	OpenTerminalPath	terminal.go:84	c	dcde61229e4c	-	firstOpenable repos openedfiles.go#deliver terminalCandidates openedfiles.go#resolve openedfiles.go#List TerminalPath openedfiles.go#within
 -	Openable	terminal.go:71	c	91fe5adc6891	-	repos firstOpenable openedfiles.go#List terminalCandidates openedfiles.go#resolve TerminalPath openedfiles.go#within
 -	firstOpenable	terminal.go:61	c	edf96b85aeaa	-	terminalCandidates openedfiles.go#resolve TerminalPath openedfiles.go#within

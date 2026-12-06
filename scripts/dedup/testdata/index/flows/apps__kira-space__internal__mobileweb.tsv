@@ -1,6 +1,6 @@
 # dir apps/kira-space/internal/mobileweb
--	approvalsEvent	approvals.go:75	c	774ac4feb041	-	phoneApprovals events.go#dropCwd baseWorktrees
--	handleApprovals	approvals.go:83	c	8b69830202d8	-	List phoneApprovals events.go#dropCwd baseWorktrees
+filter.record.phone-approvals-event	approvalsEvent	approvals.go:75	F	774ac4feb041	Projects an approvals event payload to phone-allowed kinds, dropping cwd keys and basenaming worktree paths	phoneApprovals events.go#dropCwd baseWorktrees
+list.record.phone-approvals	handleApprovals	approvals.go:83	F	8b69830202d8	HTTP handler serving pending approvals filtered for the phone, unavailable error without an approvals source	List phoneApprovals events.go#dropCwd baseWorktrees
 -	csrfGuard	auth.go:195	c	a6c6c8bd60e0	-	isSafeMethod sameOriginRequest
 -	withDevice	auth.go:101	c	1d67087bc69f	-	remoteIP ratelimit.go#exhausted respond.go#writeRateLimited authenticate ratelimit.go#allow clearCookie touch parseCookie
 -	TestWrite_RefusedWithoutOriginPermissionOrKey	guard_test.go:67	c	f63ad90ad1a1	-	support_test.go#doBody errCode support_test.go#count~2
@@ -16,13 +16,13 @@
 -	appMux	routes.go:122	c	91fad4eefe97	-	routes auth.go#withDevice gated auth.go#csrfGuard deadline noStore static.go#staticHandler pairing.go#handlePair
 -	gated	routes.go:140	c	0857c3fd090b	-	writes.go#audited idempotency.go#idempotent writes.go#requirePerm writes.go#writeLimit idempotency.go#newRecorder writes.go#logWrite idempotency.go#begin idempotency.go#finish
 -	routes	routes.go:69	c	074b99f9eb38	-	pairing.go#handlePair read writes.go#handleMe events.go#handleEvents readJSON reader.go#Sessions events.go#withoutCwd repoNames
--	handleRuns	scriptruns.go:52	c	c63de8bdfe4d	-	phoneRun keep
+list.record.phone-script-runs	handleRuns	scriptruns.go:52	F	c63de8bdfe4d	HTTP handler serving newest script runs projected to allowlisted fields, empty list without a source	phoneRun keep
 -	New	server.go:91	c	cb27e05caebd	-	ratelimit.go#newLimiterSet idempotency.go#newIdemStore
 -	SetNetwork	server.go:230	c	e6561ddfb72b	-	listen serve listenError
 -	Start	server.go:116	c	660d42a3b6bb	-	headers.go#securityHeaders routes.go#appMux guard listen serve maintain headers.go#contentSecurityPolicy routes.go#routes
 -	guard	server.go:266	c	941ef77b3c83	-	lan.go#hostAllowed lan.go#peerAllowed
 -	maintain	server.go:176	c	6eab961f4641	-	ratelimit.go#sweep sweepTouched sweepExpired ratelimit.go#sweepLocked events.go#DisconnectDevice writer.go#ReleaseDevice
--	staticHandler	static.go:16	c	46a159cb458b	-	serveAsset isDirErr
+read.file.spa-static-asset	staticHandler	static.go:16	G	46a159cb458b	Serves embedded build files by cleaned path with SPA index fallback for navigations, 404 otherwise	serveAsset isDirErr
 -	newTestServer	support_test.go:200	c	49d087cf82bf	-	newFakeStore testAssets loopbackNet loopbackOK
 -	audited	writes.go:129	c	8354c3b5898a	-	idempotency.go#newRecorder logWrite
 route.http-request.mobile-terminal	handleTerminal	writes.go:275	F	7e6b255ac230	Mobile web endpoint that checks terminal availability and input permission, serves the session, marks it seen	logWrite writer.go#Serve reader.go#ByID agentInputGlobal markSeen writer.go#MarkSessionSeen

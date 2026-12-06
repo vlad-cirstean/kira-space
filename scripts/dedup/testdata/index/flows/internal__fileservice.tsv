@@ -1,6 +1,6 @@
 # dir internal/fileservice
 -	Copy	copy.go:29	c	27cbef9bb605	-	path.go#RemoveAll ensureDir copyTree verifyTree path.go#Rename write.go#syncDir path.go#RemoveAll~2 path.go#MkdirAll
--	verifyTree	copy.go:132	c	bee58609a16b	-	sameEntry path.go#Readlink fileHash path.go#Readlink~2
+compare.file-tree.copy-verify	verifyTree	copy.go:132	G	bee58609a16b	Recursively verifies every source entry exists in the copy with same type, mode, size, link target and hash	sameEntry path.go#Readlink fileHash path.go#Readlink~2
 -	Walk	list.go:67	c	3f0b36309307	-	requireDir dir
 -	contain	path.go:194	c	f51d6c07c364	-	resolveExisting under
 -	resolve	path.go:128	c	a72bdb8b4882	-	cleanName walk contain resolveExisting under

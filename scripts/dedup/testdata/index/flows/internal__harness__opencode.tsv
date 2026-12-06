@@ -3,13 +3,13 @@
 build.command-line.opencode-headless	Script	headless.go:47	F	e3fb74f35005	Renders the headless OpenCode launch script with scope and quoted env unset and assignment words	script hermetic.go#empty hermetic.go#quoted scopeOf
 -	finishRun	headless.go:346	c	7c5e18790b92	-	session.go#FindSession session.go#parseSessionList session.go#sameDir session.go#createdMillis
 -	runEnv	headless.go:123	c	5cab054d09ae	-	usermcp.go#UserMCPServers tools.go#permissionDoc settings.go#withAppConfig removeAll scopeOf settings.go#appMCPFile env.go#dropEnv hermetic.go#redirectConfigHome
--	stdout	headless.go:219	c	1f4d7c8f8b45	-	stream.go#parseEvent stream.go#errorText
+parse.line.opencode-event	stdout	headless.go:219	F	1f4d7c8f8b45	Parses one opencode stdout JSON event into run state, recording text, tools, errors or unparsed output	stream.go#parseEvent stream.go#errorText
 -	Isolate	hermetic.go:17	c	580c18b55e88	-	redirectConfigHome profileConfigHome
--	Install	install.go:22	c	3cb5801468c8	-	manual locate.go#find locate.go#Candidates
--	Status	install.go:17	c	4407bafbf4b2	-	locate.go#find locate.go#Candidates
+build.result.manual-install	Install	install.go:22	F	3cb5801468c8	Returns a not-found or install-failed result carrying manual opencode install instructions	manual locate.go#find locate.go#Candidates
+search.path.opencode-binary	Status	install.go:17	F	4407bafbf4b2	Reports the opencode binary path found on PATH or candidate locations, plus paths probed	locate.go#find locate.go#Candidates
 -	InteractiveCommand	interactive.go:17	c	bf6ac485cde6	-	opencode.go#Command interactiveConfig interactivePermission settings.go#interactiveContent hermetic.go#hermeticWords hermetic.go#isolatedConfigHome hermetic.go#ownLayers hermetic.go#quoted
 -	interactiveConfig	interactive.go:69	c	22f34185d961	-	settings.go#appMCPFile headless.go#mergeMCP
--	Available	locate.go:44	c	4f7d22b7bd2d	-	find spec Candidates
+validate.path.opencode-available	Available	locate.go:44	F	4f7d22b7bd2d	Quick probe for opencode on PATH or candidates, returning a CLI-missing error when absent	find spec Candidates
 -	Locate	locate.go:39	c	7ce5f71be1f8	-	spec Candidates
 -	MCPConfig	mcp.go:17	c	6a00d06efc04	-	mcpEntries settings.go#checkMarks
 -	MergePermission	port.go:95	c	7752e35f0ee2	-	denyCovers tools.go#add
@@ -18,6 +18,6 @@ build.command-line.opencode-headless	Script	headless.go:47	F	e3fb74f35005	Render
 -	isolate	tools.go:233	c	5a6a0e0777aa	-	hasOff hasAction hasStar
 -	permissionDoc	tools.go:151	c	bd35e0677fa8	-	baseRules disabledBuiltins isolate add disabledUserMCP toolIDs unsupported hasOff
 -	translateRules	tools.go:96	c	34270a23e90a	-	toolIDs unsupported bashPattern editPattern facts.go#mcpToolKey
--	UserMCPPresence	usermcp.go:121	c	2ad1d34e94f3	-	hasAll userServers runMCPList parseMCPList
+search.server.user-mcp-opencode	UserMCPPresence	usermcp.go:121	F	2ad1d34e94f3	Checks wanted user MCP servers from a TTL cache or shared opencode mcp list flight, optionally without blocking	hasAll userServers runMCPList parseMCPList
 -	UserMCPServers	usermcp.go:109	c	f4b392540c10	-	userServers runMCPList parseMCPList
 -	userServers	usermcp.go:158	c	c71f903bfd75	-	runMCPList parseMCPList statusOf targetOf

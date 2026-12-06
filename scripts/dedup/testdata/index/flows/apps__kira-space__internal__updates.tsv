@@ -1,4 +1,4 @@
 # dir apps/kira-space/internal/updates
 -	Diff	diff.go:19	c	c769cc2ce341	-	snapshot.go#DecodeCR diffCR snapshot.go#DecodeBranch diffBranch catalog.go#order snapshot.go#decode add grew
--	diffBranch	diff.go:103	c	d3cb024c35e5	-	add deploymentsDiffer
+diff.record.branch-snapshot	diffBranch	diff.go:103	F	d3cb024c35e5	Lists branch change ids between two snapshots: remote commits, merged, new conflicts, deployment changes	add deploymentsDiffer
 -	diffCR	diff.go:64	c	3d768296e2df	-	add grew isEnded isLive isFailed sameSet

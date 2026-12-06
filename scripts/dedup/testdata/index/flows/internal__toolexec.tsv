@@ -1,2 +1,2 @@
 # dir internal/toolexec
--	RunIOTail	exec.go:117	c	8d2461eca950	-	bytes cut
+spawn.process.output-tail	RunIOTail	exec.go:117	G	8d2461eca950	Runs a child with stdin, keeping only the last tail bytes of output, returned even on cancel or failure	bytes cut

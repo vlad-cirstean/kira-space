@@ -1,6 +1,6 @@
 # dir packages/git-core/src/graph
 -	localTopoOrder	displayOrder.ts:78	c	b0f5122322e9	-	buildChains forkKeys firstParentRowOf
--	assignColor	lanes.ts:104	c	eda6ed9d4a0f	-	colors.ts#allocateColor neighbourColorsOf colors.ts#advanceColorState
+select.color.graph-lane	assignColor	lanes.ts:104	G	eda6ed9d4a0f	Picks a lane color unused by neighbouring lanes, advances the palette state and stores it on the lane	colors.ts#allocateColor neighbourColorsOf colors.ts#advanceColorState
 -	assignLanes	lanes.ts:112	c	d35bef0d3f31	-	toMutable edges.ts#patchTarget findExpectingLane allocateLane assignColor edges.ts#patchConvergence edges.ts#append freshFrontier
 -	toMutable	lanes.ts:57	c	7132aa08d475	-	freshFrontier colors.ts#initialColorState
 -	layoutAppend	layout.ts:13	c	c77d94a8500d	-	lanes.ts#assignLanes edges.ts#build lanes.ts#toMutable edges.ts#patchTarget lanes.ts#findExpectingLane lanes.ts#allocateLane lanes.ts#assignColor edges.ts#patchConvergence

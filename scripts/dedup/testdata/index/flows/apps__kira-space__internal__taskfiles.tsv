@@ -1,31 +1,31 @@
 # dir apps/kira-space/internal/taskfiles
 -	Decide	decide.go:112	c	4ae3d87b6ccd	-	Agent approvalCause
--	Export	migrate.go:28	c	48c708e76d26	-	proofmigrate.go#Export proofmigrate.go#LegacyProofs proofmigrate.go#plan proofmigrate.go#disk proofmigrate.go#uniqueSlug proofmigrate.go#buildUnit proofmigrate.go#pendingIDs
--	Record	migrate.go:33	c	883ad96bc479	-	proofmigrate.go#Record proofmigrate.go#now proofmigrate.go#recordSteps proofmigrate.go#recordFiles proofmigrate.go#disk
+migrate.file.legacy-proofs	Export	migrate.go:28	F	48c708e76d26	Exports a task's legacy proofs as folders with unique slugs, rendered proof.md and side files, planned for verify	proofmigrate.go#Export proofmigrate.go#LegacyProofs proofmigrate.go#plan proofmigrate.go#disk proofmigrate.go#uniqueSlug proofmigrate.go#buildUnit proofmigrate.go#pendingIDs
+save.row.migrated-proofs	Record	migrate.go:33	F	883ad96bc479	Points the proof cache at migrated folders: slug, step ids, payloads, pending text and file rows	proofmigrate.go#Record proofmigrate.go#now proofmigrate.go#recordSteps proofmigrate.go#recordFiles proofmigrate.go#disk
 -	Run	migrate.go:54	c	393793aab7b6	-	migrate Part Migration SetMigration Export Verify mergeAbsent Record
--	Verify	migrate.go:30	c	df968ab431f6	-	proofmigrate.go#Verify proofmigrate.go#disk proofmd.go#text proofmd.go#head proofmd.go#hash
+validate.file.staged-proofs	Verify	migrate.go:30	F	df968ab431f6	Re-reads staged proof folders, parses them like a submit and compares heads and step hashes to the rows	proofmigrate.go#Verify proofmigrate.go#disk proofmd.go#text proofmd.go#head proofmd.go#hash
 -	parseProofMD	proofmd.go:136	c	09855398ceab	-	splitFrontmatter yamlHint run leadingSpace scalarOf step stepFields contains
 -	run	proofmd.go:180	c	ece1b5de3f3b	-	scalarOf step stepFields contains inline image dataFile setStepText
 -	stepFields	proofmd.go:319	c	47d2298462e0	-	scalarOf setStepText
 -	Export	proofmigrate.go:70	c	32ce224c8576	-	LegacyProofs plan disk uniqueSlug buildUnit pendingIDs classify.go#SuggestSlug renderStep
 -	buildUnit	proofmigrate.go:280	c	671f9c728b48	-	renderStep str proofmd.go#text sameStep unstyle
--	plan	proofmigrate.go:102	c	045c971c4b8b	-	uniqueSlug buildUnit pendingIDs classify.go#SuggestSlug renderStep str proofmd.go#text sameStep
+build.record.proof-migration-plan	plan	proofmigrate.go:102	F	045c971c4b8b	Plans one legacy proof's export: unique slug, step ids, rendered folder, rejecting a proof with no current revision	uniqueSlug buildUnit pendingIDs classify.go#SuggestSlug renderStep str proofmd.go#text sameStep
 -	renderStep	proofmigrate.go:329	c	d6566e15c9f4	-	str unstyle
--	adoptProof	proofunit.go:722	c	d49becec21da	-	unit submit.go#sizeProblems unitGone unitUnchanged hasProblemFor hasFileProblems unitInvalid unitApply
+confirm.file.proof-folder-adopt	adoptProof	proofunit.go:722	F	d49becec21da	Accepts a proof folder as on disk: reads, size-checks, parses and applies it, or records it gone or invalid	unit submit.go#sizeProblems unitGone unitUnchanged hasProblemFor hasFileProblems unitInvalid unitApply
 -	create	proofunit.go:394	c	c95d73539f49	-	stepRows putRows result putUnitRows
 -	diffRows	proofunit.go:471	c	535592b25b1d	-	stepRows proofmd.go#hash
 -	edit	proofunit.go:432	c	82452d55738c	-	proofAuthor changedOf propose putRows setReview result submit.go#pendingMessage decide.go#AuthorOf
 -	nameTaken	proofunit.go:379	c	b613f78b5601	-	proofmd.go#text invalid
--	propose	proofunit.go:427	c	23f575199082	-	diffRows originsOf stepRows proofmd.go#hash
--	run	proofunit.go:353	c	bce5337f691b	-	nameTaken create cacheHead diff.go#DiffProof proofmd.go#head unchanged edit proofmd.go#text
+save.row.proof-pending-revision	propose	proofunit.go:427	F	23f575199082	Stores a proposed proof revision with steps marked unchanged, edited or added and their origin ordinals	diffRows originsOf stepRows proofmd.go#hash
+write.row.proof-unit-decide	run	proofunit.go:353	F	bce5337f691b	In a transaction creates, accepts unchanged, or edits a proof from its folder, refusing a name another proof holds	nameTaken create cacheHead diff.go#DiffProof proofmd.go#head unchanged edit proofmd.go#text
 -	unchanged	proofunit.go:413	c	ffa8415c1d2a	-	setReview putRows result putUnitRows
 -	unitApply	proofunit.go:285	c	415be874a0cf	-	submit.go#writerName proofInfo run ProofReview proofChanged nameTaken create cacheHead
 -	unitGone	proofunit.go:550	c	72a36cbebb39	-	proofAuthor deleteProofTx proofChanged decide.go#AuthorOf index.go#FilesUnder ProofChanged
 -	unit	proofunit.go:87	c	6449f5c524b6	-	unitGone unitUnchanged hasProblemFor hasFileProblems unitInvalid unitApply proofAuthor deleteProofTx
--	PromptProofLines	readme.go:105	c	438574f2fe24	-	ProofSummary capBytes oneLine
+format.line.prompt-proof-lines	PromptProofLines	readme.go:105	F	438574f2fe24	Builds a prompt's proof lines from summaries, capped in count, collapsed to one line and cut to a byte cap	ProofSummary capBytes oneLine
 -	Readme	readme.go:60	c	5cd44fc5e669	-	oneLine proofLines childLines ProofSummary indexLine capBytes
 -	childLines	readme.go:117	c	37723cc5e323	-	oneLine indexLine capBytes
--	proofLines	readme.go:80	c	1dfc6cdc6265	-	ProofSummary indexLine oneLine capBytes
+format.line.readme-proof-index	proofLines	readme.go:80	F	1dfc6cdc6265	Builds the readme proof index lines from summaries, or a none-yet line when no proofs	ProofSummary indexLine oneLine capBytes
 -	Submit	submit.go:136	c	1f3625867fdb	-	index.go#Intents list targets sizeProblems units files finish index.go#Intents~2
 -	decide	submit.go:495	c	9c84fcb83aef	-	handler.go#Diff collisionOf judge proofAccepted putRow applyAccepted pendingMessage writerName
 -	files	submit.go:245	c	34d348dd6eee	-	one classify.go#ProofFolderHint add skipPath markInvalid settledFile gone write.go#restoreResult

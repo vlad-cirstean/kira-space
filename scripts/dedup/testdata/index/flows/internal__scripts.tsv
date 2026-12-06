@@ -1,8 +1,8 @@
 # dir internal/scripts
 -	FileOf	file.go:153	c	46eec460fe3a	-	nilIfEmpty mcpaccess.go#isZero
--	DeleteCollection	lifecycle.go:200	c	d769761a7688	-	members loader.go#Delete repo.go#Forget repo.go#Projection workdir.go#RemoveDir secrets.go#pruneSecrets
+delete.file.script-collection	DeleteCollection	lifecycle.go:200	F	d769761a7688	Deletes every script in a collection with its file, row, saved secrets and automations folder	members loader.go#Delete repo.go#Forget repo.go#Projection workdir.go#RemoveDir secrets.go#pruneSecrets
 -	Move	lifecycle.go:79	c	6784fb31835c	-	checkCollectionName setCollection members repo.go#Reorder repo.go#reorderTx
--	RenameCollection	lifecycle.go:135	c	b6acf2a860f3	-	checkCollectionName members renameLocked setCollection
+patch.file.script-collection-rename	RenameCollection	lifecycle.go:135	F	b6acf2a860f3	Renames a collection in its row and every member file, keeping position; writes nothing if a member is broken	checkCollectionName members renameLocked setCollection
 -	Broadcast	loader.go:114	c	555374a3c25f	-	publishLocked snapshotLocked repo.go#ListCollections secrets.go#secretStatus
 -	Create	loader.go:173	c	1551dd28afaf	-	repo.go#models scripts.go#Validate secrets.go#planSecrets file.go#FileOf file.go#Render file.go#slug freeID secrets.go#SetSecrets
 -	NewLoader	loader.go:50	c	2c5e9a38ec9e	-	repo.go#models schema.go#newDecoder repo.go#Projection schema.go#assembleSchema schema.go#fileRules schema.go#ruleOwners schema.go#checkFile schema.go#problemOf
@@ -20,7 +20,7 @@
 -	ruleOwners	schema.go:85	c	f4e5ea7ef502	-	keyIn keyPrefix
 -	Validate	scripts.go:131	c	74eda12dfc60	-	smart.go#validSmart smart.go#validParams schedule.go#validSchedule mcpaccess.go#validMCPAccess smart.go#orList smart.go#validPatterns smart.go#validMCP smart.go#validParamShape
 -	SetSecrets	secrets.go:122	c	670f9e1e2b9b	-	planSecrets smart.go#textProblem secretStatus
--	Create	service.go:42	c	1ec3dbbff5d3	-	loader.go#Create repo.go#models scripts.go#Validate secrets.go#planSecrets file.go#FileOf file.go#Render file.go#slug loader.go#freeID
+save.file.new-script	Create	service.go:42	F	1ec3dbbff5d3	Validates script fields and secrets, writes a new script file under a free slug id, loads it and seals secrets	loader.go#Create repo.go#models scripts.go#Validate secrets.go#planSecrets file.go#FileOf file.go#Render file.go#slug loader.go#freeID
 -	Delete	service.go:54	c	e668800d5fd2	-	loader.go#Delete repo.go#Forget repo.go#Projection workdir.go#RemoveDir secrets.go#pruneSecrets
 -	File	service.go:68	c	b41ba77339f6	-	loader.go#View scripts.go#IsCallerError
 -	List	service.go:32	c	2926f014099d	-	loader.go#Snapshot loader.go#snapshotLocked repo.go#ListCollections secrets.go#secretStatus
