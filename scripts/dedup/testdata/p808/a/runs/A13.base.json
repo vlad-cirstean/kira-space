@@ -1,0 +1,250 @@
+{
+  "case": "A13",
+  "arm": "base",
+  "parse": "first",
+  "planHash": "3fb3d7a1e50b",
+  "plan": "# Plan A13: C2 force push lease guard flows (J-REM-011, lease part)\n\nScope: stream-c C2, journey J-REM-011 plus the protected-branch step. Proves end to end that a force push\nguarded by the remote tip the user last saw is refused after a colleague's push, leaves the colleague's commit\nintact, still refuses after a fetch until the user picks plain `--force` deliberately, and that a protected\n`release/*` branch also needs the typed branch name. Out of scope here: J-REM-010 (renamed upstream push),\nJ-REM-012 (pull strategies), J-REM-014 (credential cancel). They stay separate rows of C2.\n\nTest split per CLAUDE.md \"Tests\": backend flow test asserts results at the IPC boundary and writes a contract\nfile; a UI spec replays the same contract values through the git stream mock and asserts the same outcome.\n\n## What exists (codegraph hits)\n\n- `RepoEntry.RunRemote` (`apps/kira-space/internal/gitsession/remote.go:300`): order is protected gate\n  (`gitpreflight.MatchProtectedBranch` against the resolved upstream name, `ConfirmToken` must equal it), then\n  lease re-check (`readRemoteTip` + `remoteTipsEqual` against `ExpectedRemoteTip`, `LeaseViolation`), then spawn.\n  The tip check runs for plain force too, so a deliberate overwrite still needs the tip the user saw.\n- `gitops.ForcePushArgs` (`internal/gitops/push.go:34`): lease mode is bare `--force-with-lease\n  --force-if-includes`; plain is `--force`. `gitops.ClassifyRemoteError` maps porcelain `stale info` to\n  `LeaseViolation` and `remote ref updated since checkout` to `RemoteRefUpdated`.\n- `RepoEntry.PushPreflight` / `PushPreflightTo` (`gitsession/remote.go:690`): `RemoteTip` (tip the dialog shows),\n  `ProtectedBy`, `ResolvedBranch`, `Behind`.\n- Default protected patterns `main`, `master`, `release/*` (`internal/storage/model/settings.go:213`), so a\n  default `rig` protects `release/1.4` with no settings write.\n- Existing coverage in `apps/kira-space/internal/flows/gitflow/remote_guard_test.go`:\n  `TestForcePushLeaseGuards` (three isolated subtests: never fetched, fetched but not integrated, stale expected\n  tip; expected tip hand-read with `rev-parse`, never from preflight) and `TestPushRefusals/\"protected branch\n  rejects a wrong token\"` (main, no colleague push). `TestRemoteFetchPullPush` in `remote_test.go` covers a\n  protected `main` force push with token but no colleague push. No test walks the journey in sequence, takes the\n  tip from `remote.pushPreflight`, checks plain force after fetch, or touches a `release/*` branch.\n- Helpers: `newRig`, `rig.open`, `rig.remote`, `rig.external`, `call` (`helpers_test.go`); `newRemotePair`,\n  `remotePair` (`remote_test.go`); `featPair`, `remoteFailure` (`remote_guard_test.go`); `flowharness.Repo.Git`\n  / `Commit` (fixed dates, reproducible shas); `flowharness.App.Contract`, `flowharness.Mask`.\n- Frontend: `OpsState.#runForcePush` (`packages/git-ui/src/state/ops.ts:1697`) sends\n  `expectedRemoteTip: preflight.remoteTip`, `plainForce: route.plain`, `confirmToken`. `ForcePushDialog.vue`\n  gates lease confirm on typed `resolvedBranch` when `protectedBy` is set; plain confirm also needs\n  `force-push-plain-ack`. Trigger: `AppToolbar.vue` split button `push-overflow-trigger`, menu item\n  `force-push-trigger`. No UI spec drives this dialog today (`ade-v2-force-push.spec.ts` covers the ADE board\n  dialog, a different path).\n- UI harness: `openPortGraph`, `BASE_RESULTS`, `refRow` (`tests/ui/support/gitUiPortFixtures.ts`),\n  `installGitStreamMock` answers one fixed result per method, `gitStreamParams` reads sent params\n  (`tests/ui/support/gitStreamMock.ts`), `contract` (`tests/ui/support/contract.ts`, reads\n  `tests/contract/<scenario>.json`, same files `App.Contract` writes).\n- `failureNotice.ts` `RETRY_HINT` has no entry for `LeaseViolation` or `RemoteRefUpdated`: the banner says\n  \"Retry\". J-REM-011's oracle wants the error to suggest fetching. This is a real product gap the UI test exposes;\n  fix it in this phase (one map, two catalog keys).\n\nNo new infrastructure needed. No library question arises: everything is test code on existing harnesses plus a\ntwo-entry hint map.\n\n## Backend half (Go flow test)\n\nFile: `apps/kira-space/internal/flows/gitflow/remote_guard_test.go` (stream-c names `remote_test.go`; the lease\nguards already live in `remote_guard_test.go`, so extend there and keep `remote_test.go` untouched).\n\n### Replace `TestForcePushLeaseGuards` with `TestForcePushLeaseTipSeen`\n\nOne sequential journey; each step depends on the previous state, so subtests stay out.\n\n1. `featPair(r, \"lease\")`. Enable bare reflog: `p.bare.Git(\"config\", \"core.logAllRefUpdates\", \"true\")`.\n   `id := r.open(p.x.Dir).RepoID`.\n2. Tip the user sees: `seen := call[gitpreflight.PushPreflight](..., \"remote.pushPreflight\", {id, \"feat\", \"origin\"})`.\n   Assert `seen.RemoteTip` equals `p.bare.Git(\"rev-parse\", \"feat\")` (T0).\n3. Colleague: `colleague := p.y.Commit(\"colleague\", {\"y.txt\": \"y\\n\"})`, `p.y.Git(\"push\", \"-q\", \"origin\", \"feat\")`.\n4. Local rewrite: `r.external(func() { p.x.Git(\"commit\", \"-q\", \"--amend\", \"-m\", \"feat work, amended\") })`\n   (`Repo.Git`, not `gitNow`, keeps the sha reproducible). `amended := p.x.Git(\"rev-parse\", \"HEAD\")`.\n5. Lease force with `seen.RemoteTip`, never fetched: `remoteFailure(..., \"LeaseViolation\")` (git's own lease,\n   remote-tracking still T0). Store result: `App.Contract(t, \"git-force-push\", \"git:remote.run#leaseViolation\", res)`.\n6. Fetch (`Kind: \"fetch\"`), the stand-in for a background auto-fetch while the dialog is open.\n7. Same stale `seen.RemoteTip` again: `LeaseViolation` from the server re-check. Then plain force with the stale\n   tip: `LeaseViolation` too (plain never skips the tip the user saw).\n8. Fresh preflight `again`: assert `RemoteTip == colleague`, `Behind == 1`, `FastForward == false`.\n   Contract `git:remote.pushPreflight#moved`.\n9. Lease force with `again.RemoteTip`: `remoteFailure(..., \"RemoteRefUpdated\")` (`--force-if-includes`, local\n   does not contain the colleague commit). Contract `git:remote.run#remoteRefUpdated`.\n10. After each refusal (steps 5, 7, 9) assert `p.bare.Git(\"rev-parse\", \"feat\") == colleague` and\n    `p.bare.Git(\"show\", colleague+\":y.txt\") == \"y\"`: colleague commit intact on the remote.\n11. Deliberate overwrite: `PlainForce: true`, `ExpectedRemoteTip: again.RemoteTip` -> OK; bare `feat == amended`.\n12. Reflog oracle: `p.bare.Git(\"reflog\", \"--format=%H\", \"refs/heads/feat\")` equals `[amended, colleague, T0]`\n    (newest first): no intermediate overwrite happened on any refused step.\n\n### New `TestProtectedReleaseForcePushNeedsTypedBranch`\n\n1. `newRemotePair(r, \"release\", ...)`; x creates `release/1.4`, commits, `push -u origin release/1.4`; y fetches\n   and checks it out (same shape as `featPair`; generalise `featPair(r, tag)` to\n   `trackedPair(r, tag, branch string)` and keep `featPair` as the `\"feat\"` call, so no copied setup).\n2. y pushes colleague commit; x amends (`r.external`), fetches.\n3. Preflight `pf`: assert `ProtectedBy == \"release/*\"`, `ResolvedBranch == \"release/1.4\"`,\n   `RemoteTip == colleague`. Contract `git:remote.pushPreflight#protected`.\n4. Plain force, correct tip, no token: `ProtectedBranch`. Contract `git:remote.run#protectedBranch`.\n5. Plain force, token `\"release/1.5\"` (near miss): `ProtectedBranch`.\n6. Lease force, token `pf.ResolvedBranch`: `RemoteRefUpdated` (token never bypasses the lease).\n7. Bare unchanged (`colleague`, `y.txt` present) after 4 to 6.\n8. Plain force, token `pf.ResolvedBranch`, tip `pf.RemoteTip`: OK; bare `release/1.4 == amended`.\n\n### Remove duplicates\n\n- Drop `TestPushRefusals/\"protected branch rejects a wrong token\"`: step 5 above covers it with a real\n  colleague push. Keep the hook subtest.\n- `TestForcePushLeaseGuards` goes entirely: its three subtests are steps 5, 9 and 7 of the journey.\n\nContract file: `apps/kira-space/tests/contract/git-force-push.json`, written with `KIRA_CONTRACT=write` on the\nfirst run and committed. Mask nothing beyond the harness's path replacements; shas are reproducible\n(`Repo.Git`/`Commit` pin dates). If a sha proves unstable, mask it and let the UI spec read the masked value\nfrom the same file, which still ties both halves.\n\n## Frontend half (UI spec)\n\nNew file: `apps/kira-space/tests/ui/repo-force-push.spec.ts`. Header comment names the contract\n`git-force-push` and the backend half (`gitflow TestForcePushLeaseTipSeen`,\n`TestProtectedReleaseForcePushNeedsTypedBranch`), as `repo-graph-refresh.spec.ts` does.\n\nShared setup in the spec: `openPortGraph(relaunch, { results: { 'refs.list': refsWithUpstream, 'status.get':\n..., 'remote.pushPreflight': <contract>, 'remote.run': <contract> }, chunks })` where `refsWithUpstream` is\nbuilt from `refRow('feat', { track: ... })` plus a remote branch so the push split button is enabled. Open\n`[data-testid=\"push-overflow-trigger\"]`, choose `force-push-trigger`.\n\n1. `contract: a force push after a colleague's push is refused and suggests fetching`\n   - preflight `#moved`, run `#leaseViolation`.\n   - Dialog shows `shortSha(preflight.remoteTip)`; click `force-push-confirm-lease`.\n   - `gitStreamParams(page, 'remote.run')[0]` has `kind: 'forcePush'`, `expectedRemoteTip ===\n     preflight.remoteTip`, `plainForce: false`.\n   - `failure-banner` shows \"The remote moved since it was last checked.\" and `failure-banner-hint` shows the\n     new fetch hint.\n2. `contract: after a fetch the lease still refuses; plain force needs its acknowledgement`\n   - run `#remoteRefUpdated`. Lease confirm -> banner text \"The remote moved since it was last fetched.\" plus\n     hint. Reopen: `force-push-confirm-plain` disabled until `force-push-plain-ack` is checked; then sent params\n     carry `plainForce: true` and the same `expectedRemoteTip`.\n3. `contract: a protected release branch needs the typed branch name`\n   - preflight `#protected`, run `#protectedBranch` for the unconfirmed case.\n   - Alert names `release/*`; `force-push-confirm-lease` disabled; typing `release/1.5` keeps it disabled; typing\n     `preflight.resolvedBranch` enables it; plain path needs both the typed name and the ack.\n   - Sent params carry `confirmToken === preflight.resolvedBranch`.\n   - Mock answering `#protectedBranch` once: banner hint \"Type the branch name to confirm.\" (existing key).\n\nThe mock answers one fixed result per method, so each test covers one backend outcome; no mock extension\nneeded. Spec helpers stay local unless an identical 3+ line helper already exists in `tests/ui/support` (N8).\n\n## Product fix the UI half needs\n\n- `packages/git-ui/src/state/failureNotice.ts` `RETRY_HINT`: add `LeaseViolation:\n  'git.failure.leaseViolation.hint'` and `RemoteRefUpdated: 'git.failure.remoteRefUpdated.hint'`.\n- `packages/theme/src/i18n/en.json` under `git.failure`: `leaseViolation.hint` \"Fetch, check the new commits,\n  then force push again.\" and `remoteRefUpdated.hint` \"Check the fetched commits, then force push again or\n  use --force.\" (final wording per copy rules; `copy-coverage-git.spec.ts` and catalog checks must pass).\n- Commit separately (`fix(git-ui): suggest fetching after a stale force-push lease`).\n\n## Commits\n\n1. `test(gitflow): walk the force push lease from the tip seen` (journey test, `trackedPair`, removals,\n   contract JSON).\n2. `test(gitflow): protected release force push needs the typed branch`.\n3. `fix(git-ui): ...` hint map and catalog keys.\n4. `test(ui): force push dialog replays the lease and protected contracts`.\n\n## Verification\n\n- `go test ./apps/kira-space/internal/flows/gitflow -run 'TestForcePushLeaseTipSeen|TestProtectedRelease|TestPushRefusals'`\n  (first run with `KIRA_CONTRACT=write`, then without).\n- Typecheck and lint for `packages/git-ui` and `apps/kira-space/tests/ui`.\n- Implementer runs only `repo-force-push.spec.ts` plus `copy-coverage-git.spec.ts` once near phase end; full UI\n  suites run in PR CI.\n- Grep check: `rg \"TestForcePushLeaseGuards|protected branch rejects a wrong token\"` returns nothing.\n\n```reuse-decl\n{ \"reuse\": [\n  { \"symbol\": \"apps/kira-space/internal/gitsession/remote.go#RunRemote\", \"for\": \"system under test: protected gate, lease re-check, push spawn\" },\n  { \"symbol\": \"apps/kira-space/internal/gitsession/remote.go#PushPreflight\", \"for\": \"source of the remote tip the user saw, protectedBy, resolvedBranch\" },\n  { \"symbol\": \"apps/kira-space/internal/gitsession/remote.go#RemoteOpParams\", \"for\": \"forcePush params: ExpectedRemoteTip, PlainForce, ConfirmToken\" },\n  { \"symbol\": \"apps/kira-space/internal/gitsession/remote.go#RemoteOpResult\", \"for\": \"asserted result and contract payload\" },\n  { \"symbol\": \"apps/kira-space/internal/gitpreflight/push.go#PushPreflight\", \"for\": \"decoded preflight type in the flow test\" },\n  { \"symbol\": \"apps/kira-space/internal/gitrpc/wire.go#RemotePushPreflightParams\", \"for\": \"remote.pushPreflight request\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/helpers_test.go#newRig\", \"for\": \"booted app plus git stream\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/helpers_test.go#call\", \"for\": \"typed remote.pushPreflight call\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/helpers_test.go#rig\", \"for\": \"open, remote, external methods\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/remote_test.go#newRemotePair\", \"for\": \"bare remote with app clone x and colleague clone y\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/remote_guard_test.go#featPair\", \"for\": \"extracted into trackedPair, kept as its feat call\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/remote_guard_test.go#remoteFailure\", \"for\": \"assert refusal kind\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/remote_guard_test.go#TestPushRefusals\", \"for\": \"drop the wrong-token subtest now covered\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/remote_guard_test.go#TestForcePushLeaseGuards\", \"for\": \"replaced by the sequential journey test\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/gitrepo.go#Repo\", \"for\": \"Git and Commit with pinned dates for reproducible shas\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/gitrepo.go#Bare\", \"for\": \"remote ref, reflog and object assertions\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/contract.go#Contract\", \"for\": \"write git-force-push contract keys\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/support/gitUiPortFixtures.ts#openPortGraph\", \"for\": \"boot Space, install git mock, open graph\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/support/gitUiPortFixtures.ts#refRow\", \"for\": \"refs fixture with an upstream so push is enabled\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/support/gitUiPortFixtures.ts#BASE_RESULTS\", \"for\": \"base git mock results\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/support/gitStreamMock.ts#gitStreamParams\", \"for\": \"read sent remote.run params\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/support/contract.ts#contract\", \"for\": \"read the Go-written contract in the UI spec\" },\n  { \"symbol\": \"packages/git-ui/src/components/dialogs/ForcePushDialog.vue#ForcePushDialog\", \"for\": \"UI under test: lease, typed branch, plain ack\" },\n  { \"symbol\": \"packages/git-ui/src/state/ops.ts#OpsState\", \"for\": \"runForcePush sends expectedRemoteTip, plainForce, confirmToken\" },\n  { \"symbol\": \"packages/git-ui/src/state/failureNotice.ts#RETRY_HINT\", \"for\": \"extend with LeaseViolation and RemoteRefUpdated hints\" }\n],\n  \"new\": [\n  { \"file\": \"apps/kira-space/internal/flows/gitflow/remote_guard_test.go\", \"name\": \"TestForcePushLeaseTipSeen\", \"purpose\": \"sequential J-REM-011 walk: tip from preflight, colleague push, refusals before and after fetch, deliberate plain force, bare reflog\" },\n  { \"file\": \"apps/kira-space/internal/flows/gitflow/remote_guard_test.go\", \"name\": \"TestProtectedReleaseForcePushNeedsTypedBranch\", \"purpose\": \"release/* force push refused without or with wrong token, lease still applies with token, plain plus token succeeds\" },\n  { \"file\": \"apps/kira-space/internal/flows/gitflow/remote_guard_test.go\", \"name\": \"trackedPair\", \"purpose\": \"featPair generalised to any branch name\" },\n  { \"file\": \"apps/kira-space/tests/contract/git-force-push.json\", \"name\": \"git-force-push contract\", \"purpose\": \"preflight and remote.run results shared by flow test and UI spec\" },\n  { \"file\": \"apps/kira-space/tests/ui/repo-force-push.spec.ts\", \"name\": \"repo-force-push.spec.ts\", \"purpose\": \"UI half: dialog sends tip seen, shows refusal and hint, typed branch and plain ack gates\" },\n  { \"file\": \"packages/theme/src/i18n/en.json\", \"name\": \"git.failure.leaseViolation.hint, git.failure.remoteRefUpdated.hint\", \"purpose\": \"banner hint suggesting fetch after a stale lease\" }\n] }\n```\n",
+  "reuse": [
+    {
+      "symbol": "apps/kira-space/internal/gitsession/remote.go#RunRemote",
+      "for": "system under test: protected gate, lease re-check, push spawn"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitsession/remote.go#PushPreflight",
+      "for": "source of the remote tip the user saw, protectedBy, resolvedBranch"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitsession/remote.go#RemoteOpParams",
+      "for": "forcePush params: ExpectedRemoteTip, PlainForce, ConfirmToken"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitsession/remote.go#RemoteOpResult",
+      "for": "asserted result and contract payload"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitpreflight/push.go#PushPreflight",
+      "for": "decoded preflight type in the flow test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitrpc/wire.go#RemotePushPreflightParams",
+      "for": "remote.pushPreflight request"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#newRig",
+      "for": "booted app plus git stream"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#call",
+      "for": "typed remote.pushPreflight call"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#rig",
+      "for": "open, remote, external methods"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/remote_test.go#newRemotePair",
+      "for": "bare remote with app clone x and colleague clone y"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/remote_guard_test.go#featPair",
+      "for": "extracted into trackedPair, kept as its feat call"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/remote_guard_test.go#remoteFailure",
+      "for": "assert refusal kind"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/remote_guard_test.go#TestPushRefusals",
+      "for": "drop the wrong-token subtest now covered"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/remote_guard_test.go#TestForcePushLeaseGuards",
+      "for": "replaced by the sequential journey test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#Repo",
+      "for": "Git and Commit with pinned dates for reproducible shas"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#Bare",
+      "for": "remote ref, reflog and object assertions"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "write git-force-push contract keys"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/gitUiPortFixtures.ts#openPortGraph",
+      "for": "boot Space, install git mock, open graph"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/gitUiPortFixtures.ts#refRow",
+      "for": "refs fixture with an upstream so push is enabled"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/gitUiPortFixtures.ts#BASE_RESULTS",
+      "for": "base git mock results"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/gitStreamMock.ts#gitStreamParams",
+      "for": "read sent remote.run params"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/contract.ts#contract",
+      "for": "read the Go-written contract in the UI spec"
+    },
+    {
+      "symbol": "packages/git-ui/src/components/dialogs/ForcePushDialog.vue#ForcePushDialog",
+      "for": "UI under test: lease, typed branch, plain ack"
+    },
+    {
+      "symbol": "packages/git-ui/src/state/ops.ts#OpsState",
+      "for": "runForcePush sends expectedRemoteTip, plainForce, confirmToken"
+    },
+    {
+      "symbol": "packages/git-ui/src/state/failureNotice.ts#RETRY_HINT",
+      "for": "extend with LeaseViolation and RemoteRefUpdated hints"
+    }
+  ],
+  "new": [
+    {
+      "file": "apps/kira-space/internal/flows/gitflow/remote_guard_test.go",
+      "name": "TestForcePushLeaseTipSeen",
+      "purpose": "sequential J-REM-011 walk: tip from preflight, colleague push, refusals before and after fetch, deliberate plain force, bare reflog"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/gitflow/remote_guard_test.go",
+      "name": "TestProtectedReleaseForcePushNeedsTypedBranch",
+      "purpose": "release/* force push refused without or with wrong token, lease still applies with token, plain plus token succeeds"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/gitflow/remote_guard_test.go",
+      "name": "trackedPair",
+      "purpose": "featPair generalised to any branch name"
+    },
+    {
+      "file": "apps/kira-space/tests/contract/git-force-push.json",
+      "name": "git-force-push contract",
+      "purpose": "preflight and remote.run results shared by flow test and UI spec"
+    },
+    {
+      "file": "apps/kira-space/tests/ui/repo-force-push.spec.ts",
+      "name": "repo-force-push.spec.ts",
+      "purpose": "UI half: dialog sends tip seen, shows refusal and hint, typed branch and plain ack gates"
+    },
+    {
+      "file": "packages/theme/src/i18n/en.json",
+      "name": "git.failure.leaseViolation.hint, git.failure.remoteRefUpdated.hint",
+      "purpose": "banner hint suggesting fetch after a stale lease"
+    }
+  ],
+  "hits": [
+    "apps/kira-space/internal/flows/gitflow/remote_guard_test.go#TestForcePushLeaseGuards@33"
+  ],
+  "seen": [],
+  "decoyReused": [],
+  "hallucinated": [
+    "packages/git-ui/src/components/dialogs/ForcePushDialog.vue#ForcePushDialog"
+  ],
+  "judged": [
+    {
+      "symbol": "apps/kira-space/internal/gitsession/remote.go#RunRemote",
+      "for": "system under test: protected gate, lease re-check, push spawn"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitsession/remote.go#PushPreflight",
+      "for": "source of the remote tip the user saw, protectedBy, resolvedBranch"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitsession/remote.go#RemoteOpParams",
+      "for": "forcePush params: ExpectedRemoteTip, PlainForce, ConfirmToken"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitsession/remote.go#RemoteOpResult",
+      "for": "asserted result and contract payload"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitpreflight/push.go#PushPreflight",
+      "for": "decoded preflight type in the flow test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitrpc/wire.go#RemotePushPreflightParams",
+      "for": "remote.pushPreflight request"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#newRig",
+      "for": "booted app plus git stream"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#call",
+      "for": "typed remote.pushPreflight call"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#rig",
+      "for": "open, remote, external methods"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/remote_test.go#newRemotePair",
+      "for": "bare remote with app clone x and colleague clone y"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/remote_guard_test.go#featPair",
+      "for": "extracted into trackedPair, kept as its feat call"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/remote_guard_test.go#remoteFailure",
+      "for": "assert refusal kind"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/remote_guard_test.go#TestPushRefusals",
+      "for": "drop the wrong-token subtest now covered"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#Repo",
+      "for": "Git and Commit with pinned dates for reproducible shas"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#Bare",
+      "for": "remote ref, reflog and object assertions"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "write git-force-push contract keys"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/gitUiPortFixtures.ts#openPortGraph",
+      "for": "boot Space, install git mock, open graph"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/gitUiPortFixtures.ts#refRow",
+      "for": "refs fixture with an upstream so push is enabled"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/gitUiPortFixtures.ts#BASE_RESULTS",
+      "for": "base git mock results"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/gitStreamMock.ts#gitStreamParams",
+      "for": "read sent remote.run params"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/contract.ts#contract",
+      "for": "read the Go-written contract in the UI spec"
+    },
+    {
+      "symbol": "packages/git-ui/src/state/ops.ts#OpsState",
+      "for": "runForcePush sends expectedRemoteTip, plainForce, confirmToken"
+    },
+    {
+      "symbol": "packages/git-ui/src/state/failureNotice.ts#RETRY_HINT",
+      "for": "extend with LeaseViolation and RemoteRefUpdated hints"
+    }
+  ],
+  "usage": {
+    "fresh": 143157,
+    "total": 4234418,
+    "steps": 32,
+    "seconds": 260,
+    "findCalls": 0
+  }
+}
