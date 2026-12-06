@@ -1,0 +1,9 @@
+# P810 run log
+
+Setup: 4 ref units (R-S056, R-S013, R-T010, R-S058), 56 map units prefiltered (18,897 cards).
+Staged picks: M-go-prod M012, M-frontend M001, M-test-helpers M025, M-shared-lib M041.
+Order: R-S056, M012, R-S013, M001, R-T010, M025, R-S058, M041.
+
+Note (Implementer A): prefilter keep share on S056 0.829, T010 0.833 (gate 0.85, G1 reads it).
+
+## Units

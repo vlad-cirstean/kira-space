@@ -1,0 +1,14 @@
+{
+  "scope": "prefiltered",
+  "maxCards": null,
+  "eligible": 18897,
+  "chosen": 18897,
+  "dropped": {
+    "short": 3940,
+    "fileKind": 76,
+    "testFunc": 2869,
+    "domain": 2276,
+    "unresolved": 0,
+    "cut": 0
+  }
+}
