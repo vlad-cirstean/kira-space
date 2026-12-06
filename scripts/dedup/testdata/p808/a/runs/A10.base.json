@@ -1,0 +1,194 @@
+{
+  "case": "A10",
+  "arm": "base",
+  "parse": "first",
+  "planHash": "d21de9bb4fa6",
+  "plan": "# Plan A10: worktree create and remove flows (flow test)\n\nCheckout: `/home/user/kira-space/.claude/worktrees/p808-case-b`. Paths below are relative to it.\n\n## Goal\n\nOne backend flow test that drives the Git module's worktree create and remove the way the UI does,\nover the real git stream (`op.run`, `preflight.*`, `worktree.list`). It proves removal is inline with\nno dialog:\n\n- clean linked worktree: `preflight.worktreeRemove` says `clean`, then one `op.run worktreeRemove`\n  with no token removes it (one step);\n- dirty linked worktree: preflight says `dirty` with `requiresTypedConfirmation` and a\n  `confirmToken`; nothing is removed until `op.run` carries that token;\n- locked linked worktree: preflight says `blocked` with a `locked` blocker naming the lock reason;\n  the worktree stays.\n\nIt records every answer the UI half reads as a contract fixture in\n`apps/kira-space/tests/contract/git-worktree-remove.json`.\n\n## What the UI does (the sequence the test mirrors)\n\n`packages/git-ui/src/components/WorktreeList.vue`:\n\n- `requestRemove(entry)` calls `worktrees.previewRemove(path)` (`packages/git-ui/src/state/worktrees.ts#previewRemove`,\n  sends `preflight.worktreeRemove`). Verdict `clean` runs `ops.runWorktreeRemove(path)` at once.\n  Any other verdict sets `refusal` and renders inline under the row (`data-testid=\"git-worktree-refusal\"`).\n- `blockerText` renders `blockers[0]`; the `locked` case uses `b.reason`.\n- `discardRemove()` calls `ops.runWorktreeRemove(path, preflight.confirmToken)`\n  (`packages/git-ui/src/state/ops.ts#runWorktreeRemove` sends `force: true` plus `confirmToken`).\n\nServer side, `apps/kira-space/internal/gitsession/worktree.go#prepareWorktreeRemove` re-runs\n`WorktreeRemovePreflight`, refuses `blocked` via `worktreeRemoveBlockedError` (`WorktreeLocked` for a\nlock), and for `dirty` re-derives the token and compares it before building\n`gitops.WorktreeRemoveArgs(path, force)`. Client `force` is ignored.\n\n## Existing coverage (what not to duplicate)\n\nFound via `codegraph_explore` (queries: worktree remove/dirty/locked/token; flow contract recorder;\nWorktreeList remove path):\n\n- `apps/kira-space/internal/flows/gitflow/worktree_state_test.go#TestWorktreeRemoveBlockersAndRecheck`\n  covers main/current/notAWorktree/openInAnotherWindow blockers, `op.run` locked refusal\n  (`WorktreeLocked` naming the reason), the dirty recheck between preflight and confirm, the wrong\n  token with client `force: true`, and that the branch survives. It records no contracts.\n- `apps/kira-space/internal/flows/gitflow/ops_local_test.go#TestWorktreeAddRemove` covers add via\n  `existingBranch`, records `git-worktree.json` key `git:worktree.list#after-add` (read by\n  `apps/kira-space/tests/ui/repo-workspace.spec.ts`), then a dirty refusal and a clean remove with no\n  contracts.\n- `apps/kira-space/internal/gitsession/worktree_test.go` and\n  `apps/kira-space/internal/gitpreflight/worktree_test.go` cover token and classification at unit level.\n- No UI spec touches `preflight.worktreeRemove`, `git-worktree-refusal` or\n  `git-worktree-discard-remove` yet (ripgrep over `*.ts`). Only\n  `apps/kira-space/tests/ui/support/gitStreamMock.ts` maps `PreflightWorktreeRemove`.\n\nSo the gap is: the UI sequence (preflight then op.run) for all three row states in one repo, and\ncontract fixtures for it. Server-only refusals already tested (op.run without token on dirty,\nop.run on locked, wrong token) are not re-asserted here.\n\n## Work\n\n### 1. New flow test file\n\n`apps/kira-space/internal/flows/gitflow/worktree_remove_test.go`, package `gitflow_test`, one test\n`TestWorktreeInlineRemove`. Constant `scenario = \"git-worktree-remove\"`.\n\nSteps:\n\n1. `r := newRig(t)`; `repo := r.app.NewRepo(\"proj\")`; `repo.Commit(\"base\", {\"a.txt\": \"a\\n\"})`;\n   `id := r.open(repo.Dir).RepoID`.\n2. Create flow. For each name in `clean`, `dirty`, `locked`: path\n   `filepath.Join(r.app.Work, \"proj-wt-\"+name)`, params\n   `gitrpc.PreflightWorktreeAddParams{RepoID: id, Path: p, Mode: \"newBranch\", Branch: \"wt-\"+name, StartPoint: \"main\"}`.\n   Call `preflight.worktreeAdd` through `call[gitpreflight.WorktreeAddPreflight]`; assert `clean`.\n   Run `r.mustOp(id, gitsession.OpRequest{Kind: \"worktreeAdd\", ...})`. For `clean` only, store\n   `git:preflight.worktreeAdd#new-branch` and `git:op.run#worktree-add` (Mask `head` if the op result\n   carries a sha; decide by first write and a second unchanged run).\n3. Set states: `os.WriteFile(<dirty>/scratch.txt)` (untracked change);\n   `repo.Git(\"worktree\", \"lock\", \"--reason\", \"on usb drive\", <locked>)`.\n4. `list := r.worktrees(id)` (existing rig helper); assert four entries, the locked one has\n   `Locked.Reason == \"on usb drive\"`. Store `git:worktree.list#remove-start` wrapped as\n   `gitrpc.WorktreeListResult{Worktrees: list}` with `flowharness.Mask(\"head\")`. One list gives the UI\n   spec all three row states.\n5. Locked: `pf := r.wtRemovePreflight(id, locked)` (existing helper). Assert `Verdict == \"blocked\"`,\n   `blockerKinds(pf.Blockers)` (existing helper) is `[\"locked\"]`, `Blockers[0].Reason == \"on usb drive\"`,\n   `RequiresTypedConfirmation` false, `ConfirmToken` empty, `Routes` empty. Store\n   `git:preflight.worktreeRemove#locked`. Assert the directory still exists and `git worktree list\n   --porcelain` still shows it locked. No `op.run` here: the UI never sends one for a blocked verdict,\n   and server refusal is already in `TestWorktreeRemoveBlockersAndRecheck`.\n6. Dirty: `pf := r.wtRemovePreflight(id, dirty)`. Assert `Verdict == \"dirty\"`,\n   `RequiresTypedConfirmation`, `ConfirmToken == \"proj-wt-dirty\"` (the basename), `Routes == [\"force\"]`,\n   no blockers. Store `git:preflight.worktreeRemove#dirty`. Assert `scratch.txt` still exists (preflight\n   is read-only). Then run what `discardRemove` sends:\n   `r.mustOp(id, OpRequest{Kind: \"worktreeRemove\", Path: dirty, Force: true, ConfirmToken: &pf.ConfirmToken})`.\n   Store `git:op.run#worktree-remove-dirty`. Assert directory gone and absent from `git worktree list`.\n7. Clean: `pf := r.wtRemovePreflight(id, clean)`. Assert `Verdict == \"clean\"`, no blockers,\n   `RequiresTypedConfirmation` false, `ConfirmToken` empty. Store `git:preflight.worktreeRemove#clean`.\n   Then one `r.mustOp(id, OpRequest{Kind: \"worktreeRemove\", Path: clean})` with no token. Store\n   `git:op.run#worktree-remove-clean`. Assert directory gone and absent from `git worktree list`.\n8. Final `r.worktrees(id)`: assert main plus the locked one only. Store\n   `git:worktree.list#after-remove` with `Mask(\"head\")`.\n\nPath normalisation: `App.Contract` already replaces `r.app.Work` with `<work>`; worktree paths sit\nunder it, so no extra `Replace`. The token stays a literal basename (stable).\n\nKey naming follows existing git fixtures (`git:<method>#<case>`, e.g. `git:op.run#bound`,\n`git:worktree.list#after-add`).\n\n### 2. Remove the superseded tail of `TestWorktreeAddRemove`\n\n`apps/kira-space/internal/flows/gitflow/ops_local_test.go#TestWorktreeAddRemove`, from the\n`dirty.txt` write through the end (dirty preflight, refused op, clean preflight, clean remove).\nStep 1 covers the same path through the UI sequence and records it; the refused op without token is\nin `TestWorktreeRemoveBlockersAndRecheck`. Keep the add half and its `git:worktree.list#after-add`\ncontract (read by `repo-workspace.spec.ts`). Rename the test to `TestWorktreeAdd`. Drop imports that\nbecome unused.\n\nWorking-agreement basis: \"Torn between two similar tests: delete one.\"\n\n### 3. Generate the fixture\n\nFrom `apps/kira-space`:\n\n1. `KIRA_CONTRACT=write go test -p 2 ./internal/flows/gitflow -run 'TestWorktreeInlineRemove' -count=1`\n   writes `tests/contract/git-worktree-remove.json`.\n2. Rerun without `KIRA_CONTRACT` twice (`-count=2`) to prove the file is stable. Any drift (a sha, a\n   time) gets a `flowharness.Mask` on that key, then regenerate.\n3. `go test ./internal/flows/gitflow -run 'TestWorktree' -count=1` for the renamed and neighbouring\n   tests.\n4. Read the written JSON: confirm no absolute temp path leaked (only `<work>`), and the locked\n   preflight contains `\"reason\": \"on usb drive\"`.\n\nOnly contract files under `tests/contract/` change besides the Go test files. `graphChunkFrame.*` is\nnot touched by this run; if it shows in `git status`, `git checkout` it (DEV_ENVIRONMENT note).\n\n## Contracts the UI test reads\n\nFile `apps/kira-space/tests/contract/git-worktree-remove.json`, read through\n`apps/kira-space/tests/ui/support/contract.ts#contract` as mock answers for\n`gitStreamMock.ts`'s `worktree.list`, `preflight.worktreeRemove` and `op.run`:\n\n| key | UI use |\n|---|---|\n| `git:worktree.list#remove-start` | rows: main, clean, dirty, locked (with lock reason) |\n| `git:preflight.worktreeRemove#clean` | clean row: verdict that triggers the immediate remove |\n| `git:op.run#worktree-remove-clean` | answer to the one-step remove |\n| `git:preflight.worktreeRemove#dirty` | inline refusal with discard button; `confirmToken` echoed |\n| `git:op.run#worktree-remove-dirty` | answer to the discard remove |\n| `git:preflight.worktreeRemove#locked` | inline error naming `reason` |\n| `git:worktree.list#after-remove` | list after both removes |\n| `git:preflight.worktreeAdd#new-branch`, `git:op.run#worktree-add` | create dialog path |\n\nThe UI spec itself (the frontend half of the split) is not in this plan; its `op.run` request\nassertions can check that the dirty call carries the recorded `confirmToken` and the clean call\ncarries none.\n\n## Reuse vs new\n\nReused (no new harness, no new helper): rig and helpers in `gitflow/helpers_test.go`\n(`newRig`, `call`, `rig.open`, `rig.op`, `rig.mustOp`), `worktree_state_test.go` helpers\n(`rig.worktrees`, `rig.wtRemovePreflight`, `blockerKinds`), `flowharness.App.Contract`,\n`flowharness.Mask`, `flowharness.Repo.Commit/Git`, `App.NewRepo`, wire types from `gitrpc`,\n`gitpreflight`, `gitsession`. Contract recording uses `internal/flowtest/contract.go#Contract`\nthrough the `App.Contract` wrapper; no library needed and none hand-rolled (go-cmp already backs it).\n\n`repo.LinkedWorktree` is not used: creating through `op.run worktreeAdd` exercises the create flow the\ntitle names.\n\n`bun run dup:primitives` was not run (forbidden by the task brief). The work adds no UI or concern\nprimitive, and `primitives.txt` rule N8 targets spec-helper copies in `.spec.ts` files only; the new\nGo test copies no helper.\n\n## Risks\n\n- `Blockers`/`Routes` may marshal as `null` for an empty slice; the fixture records what the wire\n  sends. Assertions use `len(...) == 0`, not nil checks.\n- `op.run` result for worktree ops may include an `undo` field or a sha; mask only what drifts\n  between two runs.\n- Lock reason with spaces: `git worktree list --porcelain` prints `locked on usb drive`;\n  `porcelain.ParseWorktreeList` already returns `LockedReason`, shown in the list contract.\n\n```reuse-decl\n{ \"reuse\": [\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/helpers_test.go#newRig\", \"for\": \"boot app and git stream\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/helpers_test.go#call\", \"for\": \"preflight.worktreeAdd request decode\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/helpers_test.go#open\", \"for\": \"repo.open to get repo id\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/helpers_test.go#mustOp\", \"for\": \"op.run worktreeAdd and worktreeRemove that must succeed\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/worktree_state_test.go#worktrees\", \"for\": \"worktree.list before and after removal\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/worktree_state_test.go#wtRemovePreflight\", \"for\": \"preflight.worktreeRemove per row state\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/worktree_state_test.go#blockerKinds\", \"for\": \"assert locked blocker kind\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/contract.go#Contract\", \"for\": \"record UI-read fixtures with <work> replacement\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/contract.go#Mask\", \"for\": \"mask head sha in list and op contracts\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/harness.go#NewRepo\", \"for\": \"test repository\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/gitrepo.go#Commit\", \"for\": \"base commit\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/gitrepo.go#Git\", \"for\": \"worktree lock and git worktree list oracle\" },\n  { \"symbol\": \"internal/flowtest/contract.go#Contract\", \"for\": \"fixture compare/write under KIRA_CONTRACT\" },\n  { \"symbol\": \"apps/kira-space/internal/gitsession/worktree.go#prepareWorktreeRemove\", \"for\": \"server path under test (fresh preflight, token check)\" },\n  { \"symbol\": \"apps/kira-space/internal/gitpreflight/worktree.go#WorktreeRemovePreflight\", \"for\": \"decoded preflight type\" },\n  { \"symbol\": \"apps/kira-space/internal/gitpreflight/worktree.go#WorktreeAddPreflight\", \"for\": \"decoded add preflight type\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/ops_local_test.go#TestWorktreeAddRemove\", \"for\": \"trim superseded remove tail, rename to TestWorktreeAdd\" },\n  { \"symbol\": \"packages/git-ui/src/components/WorktreeList.vue#requestRemove\", \"for\": \"UI sequence the test mirrors (reference only)\" },\n  { \"symbol\": \"packages/git-ui/src/components/WorktreeList.vue#discardRemove\", \"for\": \"UI dirty request shape mirrored (force plus confirmToken)\" },\n  { \"symbol\": \"packages/git-ui/src/state/ops.ts#runWorktreeRemove\", \"for\": \"op.run request shape mirrored\" }\n],\n  \"new\": [\n  { \"file\": \"apps/kira-space/internal/flows/gitflow/worktree_remove_test.go\", \"name\": \"TestWorktreeInlineRemove\", \"purpose\": \"flow test: create three linked worktrees, then inline remove clean (one step), dirty (token), locked (refused with reason), recording UI contracts\" },\n  { \"file\": \"apps/kira-space/tests/contract/git-worktree-remove.json\", \"name\": \"git-worktree-remove\", \"purpose\": \"contract fixture the UI spec reads for worktree.list, preflight.worktreeRemove, preflight.worktreeAdd and op.run answers\" }\n] }\n```\n",
+  "reuse": [
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#newRig",
+      "for": "boot app and git stream"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#call",
+      "for": "preflight.worktreeAdd request decode"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#open",
+      "for": "repo.open to get repo id"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#mustOp",
+      "for": "op.run worktreeAdd and worktreeRemove that must succeed"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/worktree_state_test.go#worktrees",
+      "for": "worktree.list before and after removal"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/worktree_state_test.go#wtRemovePreflight",
+      "for": "preflight.worktreeRemove per row state"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/worktree_state_test.go#blockerKinds",
+      "for": "assert locked blocker kind"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "record UI-read fixtures with <work> replacement"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Mask",
+      "for": "mask head sha in list and op contracts"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/harness.go#NewRepo",
+      "for": "test repository"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#Commit",
+      "for": "base commit"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#Git",
+      "for": "worktree lock and git worktree list oracle"
+    },
+    {
+      "symbol": "internal/flowtest/contract.go#Contract",
+      "for": "fixture compare/write under KIRA_CONTRACT"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitsession/worktree.go#prepareWorktreeRemove",
+      "for": "server path under test (fresh preflight, token check)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitpreflight/worktree.go#WorktreeRemovePreflight",
+      "for": "decoded preflight type"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitpreflight/worktree.go#WorktreeAddPreflight",
+      "for": "decoded add preflight type"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/ops_local_test.go#TestWorktreeAddRemove",
+      "for": "trim superseded remove tail, rename to TestWorktreeAdd"
+    },
+    {
+      "symbol": "packages/git-ui/src/components/WorktreeList.vue#requestRemove",
+      "for": "UI sequence the test mirrors (reference only)"
+    },
+    {
+      "symbol": "packages/git-ui/src/components/WorktreeList.vue#discardRemove",
+      "for": "UI dirty request shape mirrored (force plus confirmToken)"
+    },
+    {
+      "symbol": "packages/git-ui/src/state/ops.ts#runWorktreeRemove",
+      "for": "op.run request shape mirrored"
+    }
+  ],
+  "new": [
+    {
+      "file": "apps/kira-space/internal/flows/gitflow/worktree_remove_test.go",
+      "name": "TestWorktreeInlineRemove",
+      "purpose": "flow test: create three linked worktrees, then inline remove clean (one step), dirty (token), locked (refused with reason), recording UI contracts"
+    },
+    {
+      "file": "apps/kira-space/tests/contract/git-worktree-remove.json",
+      "name": "git-worktree-remove",
+      "purpose": "contract fixture the UI spec reads for worktree.list, preflight.worktreeRemove, preflight.worktreeAdd and op.run answers"
+    }
+  ],
+  "hits": [
+    "apps/kira-space/internal/flows/gitflow/ops_local_test.go#TestWorktreeAddRemove@146"
+  ],
+  "seen": [
+    "apps/kira-space/internal/flows/gitflow/worktree_state_test.go#TestWorktreeRemoveBlockersAndRecheck@153"
+  ],
+  "decoyReused": [],
+  "hallucinated": [],
+  "judged": [
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#newRig",
+      "for": "boot app and git stream"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#call",
+      "for": "preflight.worktreeAdd request decode"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#open",
+      "for": "repo.open to get repo id"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#mustOp",
+      "for": "op.run worktreeAdd and worktreeRemove that must succeed"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/worktree_state_test.go#worktrees",
+      "for": "worktree.list before and after removal"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/worktree_state_test.go#wtRemovePreflight",
+      "for": "preflight.worktreeRemove per row state"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/worktree_state_test.go#blockerKinds",
+      "for": "assert locked blocker kind"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "record UI-read fixtures with <work> replacement"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Mask",
+      "for": "mask head sha in list and op contracts"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/harness.go#NewRepo",
+      "for": "test repository"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#Commit",
+      "for": "base commit"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#Git",
+      "for": "worktree lock and git worktree list oracle"
+    },
+    {
+      "symbol": "internal/flowtest/contract.go#Contract",
+      "for": "fixture compare/write under KIRA_CONTRACT"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitsession/worktree.go#prepareWorktreeRemove",
+      "for": "server path under test (fresh preflight, token check)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitpreflight/worktree.go#WorktreeRemovePreflight",
+      "for": "decoded preflight type"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitpreflight/worktree.go#WorktreeAddPreflight",
+      "for": "decoded add preflight type"
+    },
+    {
+      "symbol": "packages/git-ui/src/components/WorktreeList.vue#requestRemove",
+      "for": "UI sequence the test mirrors (reference only)"
+    },
+    {
+      "symbol": "packages/git-ui/src/components/WorktreeList.vue#discardRemove",
+      "for": "UI dirty request shape mirrored (force plus confirmToken)"
+    },
+    {
+      "symbol": "packages/git-ui/src/state/ops.ts#runWorktreeRemove",
+      "for": "op.run request shape mirrored"
+    }
+  ],
+  "usage": {
+    "fresh": 114090,
+    "total": 2190857,
+    "steps": 19,
+    "seconds": 166,
+    "findCalls": 0
+  }
+}
