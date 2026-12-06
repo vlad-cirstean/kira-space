@@ -6,6 +6,8 @@
  * One token without spaces (an identifier) runs FTS only; plain words run both arms, FTS top 30 and
  * embedding top 30 fused with k = 60. Prints per hit the label, symbol, location and description,
  * then sibling rows, guards that touch the words, and a stale-index note.
+ * The pool holds symbol rows and flow rows (an entry plus the helpers it drives); a flow hit means
+ * behavior spread over several helpers. `--kind symbol|flow` narrows the pool.
  * Harness modes (kept for retrieval.ts and replay.ts):
  *   bun scripts/dedup/find.ts --build <tree> --out <dir> [--layer map|stub]
  *   bun scripts/dedup/find.ts --index <dir> <words...>
@@ -14,6 +16,7 @@
  * behavior, edge text), taken from the inventory records. Index lives in <dir>/index.sqlite.
  */
 import { Database } from 'bun:sqlite';
+import { createHash } from 'node:crypto';
 import {
   existsSync,
   mkdirSync,
@@ -28,17 +31,18 @@ import { parseArgs } from 'node:util';
 import {
   compareBlobs,
   defaultDir,
-  embedText,
   type Index,
   type Row as IndexRow,
   indexSha,
   pairRecords,
   readIndex,
+  rowKeys,
   SKIP_PATH,
   scanTree,
 } from './capindex';
 import { git, ROOT } from './config';
 import { FAMILIES } from './families';
+import { composeFlowText, indexTexts } from './flows';
 import { conventionRules, uiRules } from './primitives';
 import { finalLabel, loadRecords } from './reduce';
 import { type InventoryRecord, loadVocabulary } from './schema';
@@ -216,11 +220,95 @@ export type Mode = 'auto' | 'fts' | 'semantic';
 /** One token without spaces is an identifier: FTS only. */
 export const isIdentifier = (text: string): boolean => !/\s/.test(text.trim());
 
-/** FTS5 database of the index rows in the shared cache, rebuilt when the index files change. */
-function openFts(dir: string, rows: readonly IndexRow[]): Database {
+export type Kind = 'symbol' | 'flow';
+
+/** One searchable row: an index symbol row or a flow. */
+export interface PoolRow {
+  kind: Kind;
+  /** Row key `file#symbol~n`; a flow's key is its entry's. */
+  key: string;
+  file: string;
+  symbol: string;
+  line: number;
+  label: string;
+  desc: string;
+  /** Flow: member symbol names. */
+  members: string[];
+  /** Flow: row keys of the entry and its members. */
+  covers: string[];
+  /** Symbol: entry names of up to three flows it is a member of. */
+  flows: string[];
+}
+
+interface FtsText {
+  label: string;
+  words: string;
+  desc: string;
+  path: string;
+}
+
+const FLOWS_SHOWN = 3;
+
+/** Pool rows (symbols first, flows after) with their FTS columns. */
+export function poolOf(index: Index): { rows: PoolRow[]; fts: FtsText[] } {
+  const keys = rowKeys(index.rows);
+  const at = new Map(keys.map((k, i) => [k, index.rows[i]]));
+  const heldBy = new Map<string, string[]>();
+  const rows: PoolRow[] = index.rows.map((r, i) => ({
+    kind: 'symbol',
+    key: keys[i],
+    file: r.file,
+    symbol: r.symbol,
+    line: r.line,
+    label: r.label,
+    desc: r.desc,
+    members: [],
+    covers: [],
+    flows: [],
+  }));
+  const fts: FtsText[] = index.rows.map((r) => ({
+    label: r.label === '-' ? '' : splitWords(r.label).join(' '),
+    words: splitWords(r.symbol).join(' '),
+    desc: r.desc,
+    path: splitWords(r.file).join(' '),
+  }));
+  for (const f of index.flows) {
+    const t = composeFlowText(f, (k) => at.get(k));
+    const entry = at.get(f.entry);
+    if (!t || !entry) continue;
+    const members = f.members.flatMap((m) => at.get(m)?.symbol ?? []);
+    for (const m of f.members) heldBy.set(m, [...(heldBy.get(m) ?? []), entry.symbol]);
+    rows.push({
+      kind: 'flow',
+      key: f.entry,
+      file: entry.file,
+      symbol: entry.symbol,
+      line: entry.line,
+      label: t.label,
+      desc: t.desc,
+      members,
+      covers: [f.entry, ...f.members],
+      flows: [],
+    });
+    fts.push({
+      label: t.label === '-' ? '' : splitWords(t.label).join(' '),
+      words: t.words,
+      desc: t.fullDesc,
+      path: splitWords(entry.file.slice(0, Math.max(0, entry.file.lastIndexOf('/')))).join(' '),
+    });
+  }
+  keys.forEach((k, i) => {
+    rows[i].flows = (heldBy.get(k) ?? []).slice(0, FLOWS_SHOWN);
+  });
+  return { rows, fts };
+}
+
+/** FTS5 database of the pool in the shared cache, rebuilt when its texts change. */
+function openFts(sha: string, fts: readonly FtsText[]): Database {
   const root = storeRoot();
   mkdirSync(root, { recursive: true });
-  const path = join(root, `find-${indexSha(dir).slice(0, 12)}.sqlite`);
+  const name = `find-${sha.slice(0, 12)}.sqlite`;
+  const path = join(root, name);
   if (!existsSync(path)) {
     const tmp = `${path}.${process.pid}.tmp`;
     rmSync(tmp, { force: true });
@@ -230,23 +318,14 @@ function openFts(dir: string, rows: readonly IndexRow[]): Database {
     );
     const ins = db.prepare('insert into i values (?, ?, ?, ?, ?)');
     db.transaction(() => {
-      rows.forEach((r, k) => {
-        ins.run(
-          r.label === '-' ? '' : splitWords(r.label).join(' '),
-          splitWords(r.symbol).join(' '),
-          r.desc,
-          splitWords(r.file).join(' '),
-          k,
-        );
+      fts.forEach((t, k) => {
+        ins.run(t.label, t.words, t.desc, t.path, k);
       });
     })();
     db.close();
     renameSync(tmp, path);
     const old = readdirSync(root)
-      .filter(
-        (n) =>
-          /^find-[0-9a-f]+\.sqlite$/.test(n) && n !== `find-${indexSha(dir).slice(0, 12)}.sqlite`,
-      )
+      .filter((n) => /^find-[0-9a-f]+\.sqlite$/.test(n) && n !== name)
       .map((n) => ({ n, t: statSync(join(root, n)).mtimeMs }))
       .sort((a, b) => b.t - a.t)
       .slice(KEEP_CACHES - 1);
@@ -269,20 +348,39 @@ const dot = (a: Float32Array, b: Float32Array) => {
 };
 
 export interface Finder {
-  rows: readonly IndexRow[];
-  /** Ranked row indexes for a query; `note` says why the semantic arm did not run. */
-  rank: (text: string, mode?: Mode, limit?: number) => { ids: number[]; note: string };
+  rows: readonly PoolRow[];
+  /** Ranked pool indexes for a query; `note` says why the semantic arm did not run. */
+  rank: (text: string, mode?: Mode, limit?: number, kind?: Kind) => { ids: number[]; note: string };
   /** Embeds all given queries in one process, so `rank` never spawns one per query. */
   prepare: (queries: readonly string[]) => void;
 }
 
-/** Search over an index directory. `maxInline` caps the vectors embedded on the fly. */
-export function createFinder(dir: string, index: Index, maxInline = MAX_INLINE): Finder {
-  const db = openFts(dir, index.rows);
+interface FinderOptions {
+  /** Index directory: its files key the FTS cache; without it the pool texts do. */
+  dir?: string;
+  /** Cap on vectors embedded on the fly. */
+  maxInline?: number;
+}
+
+/** Search over an index. */
+export function createFinder(index: Index, o: FinderOptions = {}): Finder {
+  const maxInline = o.maxInline ?? MAX_INLINE;
+  const pool = poolOf(index);
+  const symbols = index.rows.length;
+  const sha = o.dir
+    ? indexSha(o.dir)
+    : createHash('sha1').update(JSON.stringify(pool.fts)).digest('hex');
+  const db = openFts(sha, pool.fts);
   const match = db.prepare(
-    'select rid from i where i match ? order by bm25(i, 3, 2, 1, 0.5) limit ?',
+    'select rid from i where i match ? and rid >= ? and rid < ? order by bm25(i, 3, 2, 1, 0.5) limit ?',
   );
-  const texts = index.rows.map(embedText);
+  const span = (kind?: Kind): [number, number] =>
+    kind === 'symbol'
+      ? [0, symbols]
+      : kind === 'flow'
+        ? [symbols, pool.rows.length]
+        : [0, pool.rows.length];
+  const texts = indexTexts(index);
   const hashes = texts.map(textHash);
   const queryVecs = new Map<string, Float32Array>();
   let rowVecs: Float32Array[] | null = null;
@@ -303,13 +401,14 @@ export function createFinder(dir: string, index: Index, maxInline = MAX_INLINE):
     rowVecs = hashes.map((h) => have.get(h) as Float32Array);
     return rowVecs;
   };
-  const fts = (text: string, limit: number): number[] => {
+  const fts = (text: string, limit: number, kind?: Kind): number[] => {
     const words = expandWords(text);
     if (words.length === 0) return [];
     const q = words.map((w) => `"${w}"`).join(' OR ');
-    return (match.all(q, limit) as { rid: number }[]).map((r) => r.rid);
+    const [lo, hi] = span(kind);
+    return (match.all(q, lo, hi, limit) as { rid: number }[]).map((r) => r.rid);
   };
-  const semantic = (text: string, limit: number): number[] | null => {
+  const semantic = (text: string, limit: number, kind?: Kind): number[] | null => {
     const vecs = prepareRows();
     if (!vecs) return null;
     let q = queryVecs.get(text);
@@ -318,14 +417,15 @@ export function createFinder(dir: string, index: Index, maxInline = MAX_INLINE):
       queryVecs.set(text, q);
     }
     const qv = q;
+    const [lo, hi] = span(kind);
     return vecs
-      .map((v, i) => ({ i, s: dot(v, qv) }))
+      .map((v, i) => ({ i, s: i >= lo && i < hi ? dot(v, qv) : Number.NEGATIVE_INFINITY }))
       .sort((a, b) => b.s - a.s)
-      .slice(0, limit)
+      .slice(0, Math.min(limit, hi - lo))
       .map((x) => x.i);
   };
   return {
-    rows: index.rows,
+    rows: pool.rows,
     prepare(queries) {
       if (!prepareRows()) return;
       const todo = [...new Set(queries)].filter((t) => !queryVecs.has(t));
@@ -334,16 +434,29 @@ export function createFinder(dir: string, index: Index, maxInline = MAX_INLINE):
         queryVecs.set(t, new Float32Array(vecs[k]));
       });
     },
-    rank(text, mode = 'auto', limit = ARM) {
+    rank(text, mode = 'auto', limit = ARM, kind) {
       const useBoth = mode === 'semantic' || (mode === 'auto' && !isIdentifier(text));
-      if (!useBoth) return { ids: fts(text, limit), note: '' };
-      const sem = semantic(text, limit);
-      if (!sem) return { ids: fts(text, limit), note: off };
+      if (!useBoth) return { ids: fts(text, limit, kind), note: '' };
+      const sem = semantic(text, limit, kind);
+      if (!sem) return { ids: fts(text, limit, kind), note: off };
       if (mode === 'semantic') return { ids: sem, note: '' };
-      const f = fts(text, ARM).map(String);
+      const f = fts(text, ARM, kind).map(String);
       return { ids: fuse([f, sem.slice(0, ARM).map(String)]).map(Number), note: '' };
     },
   };
+}
+
+/** Hits in rank order without the symbols a flow printed before them already holds. */
+export function foldHits(ids: readonly number[], pool: readonly PoolRow[]): number[] {
+  const covered = new Set<string>();
+  const out: number[] = [];
+  for (const id of ids) {
+    const r = pool[id];
+    if (r.kind === 'symbol' && covered.has(r.key)) continue;
+    for (const k of r.covers) covered.add(k);
+    out.push(id);
+  }
+  return out;
 }
 
 interface Guard {
@@ -410,10 +523,18 @@ export function siblingsOf(
   return out;
 }
 
+const KINDS: readonly string[] = ['symbol', 'flow'];
+
 function findMain(positionals: string[], o: Record<string, string | boolean | undefined>): number {
   const text = positionals.join(' ').trim();
   if (text === '') {
-    console.error('usage: dup:find <words...> [--limit 10] [--json] [--fts|--semantic]');
+    console.error(
+      'usage: dup:find <words...> [--limit 10] [--json] [--fts|--semantic] [--kind symbol|flow]',
+    );
+    return 2;
+  }
+  if (o.kind !== undefined && !KINDS.includes(String(o.kind))) {
+    console.error('find: --kind is symbol or flow');
     return 2;
   }
   const dir = resolve(String(o.dir ?? defaultDir()));
@@ -424,17 +545,17 @@ function findMain(positionals: string[], o: Record<string, string | boolean | un
   }
   const limit = Number(o.limit ?? 10);
   const mode: Mode = o.fts ? 'fts' : o.semantic ? 'semantic' : 'auto';
-  const finder = createFinder(dir, index);
-  const { ids, note } = finder.rank(text, mode);
-  const top = ids.slice(0, limit);
+  const finder = createFinder(index, { dir });
+  const { ids, note } = finder.rank(text, mode, undefined, o.kind as Kind | undefined);
+  const top = foldHits(ids, finder.rows).slice(0, limit);
   const shown = new Set(top);
   const caps = capabilityOf(dir);
   const guards = guardsFor(expandWords(text));
   const d = compareBlobs(index, scanTree(ROOT));
   const stale = d.changed.length + d.added.length + d.removed.length;
   const hits = top.map((id) => ({
-    row: index.rows[id],
-    siblings: siblingsOf(index.rows, index.rows[id], shown, caps),
+    row: finder.rows[id],
+    siblings: id < index.rows.length ? siblingsOf(index.rows, index.rows[id], shown, caps) : [],
   }));
   if (o.json) {
     console.log(
@@ -442,7 +563,14 @@ function findMain(positionals: string[], o: Record<string, string | boolean | un
         query: text,
         note,
         hits: hits.map((h) => ({
-          ...h.row,
+          kind: h.row.kind,
+          label: h.row.label,
+          symbol: h.row.symbol,
+          file: h.row.file,
+          line: h.row.line,
+          desc: h.row.desc,
+          members: h.row.members,
+          flows: h.row.flows,
           siblings: h.siblings.map((s) => `${s.file}:${s.line} ${s.symbol}`),
         })),
         guards,
@@ -454,7 +582,15 @@ function findMain(positionals: string[], o: Record<string, string | boolean | un
   if (note) console.log(note);
   if (hits.length === 0) console.log('no hits');
   for (const h of hits) {
-    console.log(`${h.row.label}  ${h.row.symbol}  ${h.row.file}:${h.row.line}  ${h.row.desc}`);
+    const r = h.row;
+    const place = `${r.file}:${r.line}  ${r.desc}`;
+    if (r.kind === 'flow') {
+      console.log(`flow  ${r.label}  ${r.symbol}  ${place}`);
+      console.log(`  members: ${r.members.join(', ')}`);
+      continue;
+    }
+    console.log(`${r.label}  ${r.symbol}  ${place}`);
+    if (r.flows.length > 0) console.log(`  in flows: ${r.flows.join(', ')}`);
     if (h.siblings.length > 0)
       console.log(
         `  siblings: ${h.siblings.map((s) => `${s.symbol} ${s.file}:${s.line}`).join('; ')}`,
@@ -480,6 +616,7 @@ function main(): number {
       json: { type: 'boolean', default: false },
       fts: { type: 'boolean', default: false },
       semantic: { type: 'boolean', default: false },
+      kind: { type: 'string' },
     },
     allowPositionals: true,
   });

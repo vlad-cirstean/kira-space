@@ -1,0 +1,124 @@
+{
+  "pairs": [
+    {
+      "id": "FP01",
+      "query": "read an xml file from disk and unmarshal it into a struct",
+      "a": {
+        "file": "apps/kira-space/internal/datagrip/configdir.go",
+        "symbol": "ReadSecurityXML"
+      },
+      "b": {
+        "file": "apps/kira-space/internal/datagrip/datasources.go",
+        "symbol": "ParseProject"
+      }
+    },
+    {
+      "id": "FP02",
+      "query": "decrypt saved secrets once and resolve secret references by name",
+      "a": {
+        "file": "apps/kira-space/internal/connfiles/secrets.go",
+        "symbol": "Snapshot"
+      },
+      "b": {
+        "file": "apps/kira-space/internal/apifiles/secrets.go",
+        "symbol": "Snapshot"
+      }
+    },
+    {
+      "id": "FP03",
+      "query": "compare two saved requests field by field to tell if a tab is dirty",
+      "a": {
+        "file": "packages/api-core/src/grpc/saved.ts",
+        "symbol": "sameGrpcRequest"
+      },
+      "b": {
+        "file": "packages/api-core/src/http/saved.ts",
+        "symbol": "sameRequest"
+      }
+    },
+    {
+      "id": "FP04",
+      "query": "delete the pending proof revision and clear the session pending pointer",
+      "a": {
+        "file": "apps/kira-space/internal/storage/repos/proofcache.go",
+        "symbol": "DropPending"
+      },
+      "b": {
+        "file": "apps/kira-space/internal/storage/repos/proof.go",
+        "symbol": "RejectEdit"
+      }
+    },
+    {
+      "id": "FP05",
+      "query": "close every terminal session that belongs to a closed window",
+      "a": {
+        "file": "internal/docker/exec.go",
+        "symbol": "closeWindow"
+      },
+      "b": {
+        "file": "internal/terminal/session.go",
+        "symbol": "CloseWindow"
+      }
+    },
+    {
+      "id": "FP06",
+      "query": "inline cell input that commits on enter or blur and cancels on escape",
+      "a": {
+        "file": "apps/kira-space/frontend/src/studio/api/InlineValueInput.vue",
+        "symbol": "InlineValueInput"
+      },
+      "b": {
+        "file": "apps/kira-space/frontend/src/studio/api/SecretCellInput.vue",
+        "symbol": "SecretCellInput"
+      }
+    },
+    {
+      "id": "FP07",
+      "query": "start an agent hook server on a private unix socket and write its config file",
+      "a": {
+        "file": "internal/harness/opencode/hooks/server.go",
+        "symbol": "New"
+      },
+      "b": {
+        "file": "internal/harness/claude/hooks/agenthooks.go",
+        "symbol": "New"
+      }
+    },
+    {
+      "id": "FP08",
+      "query": "mock docker ipc handlers with seeded containers for a ui test",
+      "a": {
+        "file": "apps/kira-space/tests/ui/studio/consistency-docker-automations.spec.ts",
+        "symbol": "setupDocker"
+      },
+      "b": {
+        "file": "apps/kira-space/tests/ui/studio/support/dockerFixture.ts",
+        "symbol": "setupDocker"
+      }
+    },
+    {
+      "id": "FP09",
+      "query": "gate an agent command run with approval then spawn the cli process",
+      "a": {
+        "file": "apps/kira-space/internal/dbmcp/exec_cli.go",
+        "symbol": "cli"
+      },
+      "b": {
+        "file": "apps/kira-space/internal/dbmcp/exec_tools.go",
+        "symbol": "kubectl"
+      }
+    },
+    {
+      "id": "FP10",
+      "query": "load a config folder, write its AGENTS.md and watch it for changes",
+      "a": {
+        "file": "internal/scripts/loader.go",
+        "symbol": "Start"
+      },
+      "b": {
+        "file": "apps/kira-space/internal/connfiles/loader.go",
+        "symbol": "Start"
+      }
+    }
+  ]
+}

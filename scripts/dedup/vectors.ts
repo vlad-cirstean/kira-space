@@ -21,8 +21,9 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { defaultDir, embedText, readIndex } from './capindex';
+import { defaultDir, readIndex } from './capindex';
 import { TOOL_DIR } from './config';
+import { indexTexts } from './flows';
 
 export const MODEL = 'BAAI/bge-small-en-v1.5';
 export const DIM = 384;
@@ -161,7 +162,7 @@ function main(): number {
     return 1;
   }
   syncInstall();
-  const texts = index.rows.map(embedText);
+  const texts = indexTexts(index);
   const have = loadVectors();
   const added = embedMissing(texts, have);
   const keep = new Set(texts.map(textHash));

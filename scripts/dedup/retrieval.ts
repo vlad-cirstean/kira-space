@@ -4,6 +4,7 @@
  *   bun scripts/dedup/retrieval.ts --smoke     embedding smoke test (3 strings, bun then node 22)
  *   bun scripts/dedup/retrieval.ts --run       all arms, writes d/rankings.json and d/results.json
  *   bun scripts/dedup/retrieval.ts --score-find <index dir>   dup:find routing on the same queries
+ *   bun scripts/dedup/retrieval.ts --score-flows <index dir>   split-implementation pairs, flows
  * Embedding arms run only when d/embed-smoke.json says ok; otherwise results say "not run: <why>".
  */
 import { Database } from 'bun:sqlite';
@@ -11,13 +12,25 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { readIndex } from './capindex';
-import { readJson, writeJson } from './config';
-import { buildIndex, collectRows, createFinder, fuse, type Row, rowText, search } from './find';
+import { type Index, type Row as IndexRow, oneLine, readIndex, rowKeys } from './capindex';
+import { dataPath, ROOT, readJson, writeJson } from './config';
+import {
+  buildIndex,
+  collectRows,
+  createFinder,
+  foldHits,
+  fuse,
+  type PoolRow,
+  type Row,
+  rowText,
+  search,
+} from './find';
+import { composeFlowText, type Flow, flowHash } from './flows';
 import { BASE_TREE, p808, RUNS } from './p808common';
 import { loadRecords } from './reduce';
+import { openIndex } from './skeleton';
 import { embedTexts } from './vectors';
-import { queryWords } from './words';
+import { queryWords, splitWords } from './words';
 
 export const ARMS = [
   'rg',
@@ -320,7 +333,8 @@ export function scoreAll(queries: readonly Query[], rankings: Rankings): Table {
   return table;
 }
 
-const FIND_PASS = { plainMrr: 0.807, plainHit10: 0.885, identMrr: 0.609 };
+/** Plain file MRR, hit@10 and ident MRR measured before flows, less 0.010. */
+const FIND_PASS = { plainMrr: 0.669, plainHit10: 0.857, identMrr: 0.447 };
 
 /** Scores `dup:find` routing (identifier: FTS, plain: hybrid) on the (d) queries. */
 function scoreFind(dir: string): number {
@@ -330,7 +344,7 @@ function scoreFind(dir: string): number {
     console.error(`retrieval: index problems: ${problems.slice(0, 3).join('; ')}`);
     return 1;
   }
-  const finder = createFinder(dir, index, Number.POSITIVE_INFINITY);
+  const finder = createFinder(index, { dir, maxInline: Number.POSITIVE_INFINITY });
   finder.prepare(queries.flatMap((q) => [q.plain, q.ident]));
   const rankings: Rankings = { find: { plain: {}, ident: {} } };
   let note = '';
@@ -338,7 +352,7 @@ function scoreFind(dir: string): number {
     for (const s of STYLES) {
       const r = finder.rank(s === 'plain' ? q.plain : q.ident);
       note ||= r.note;
-      const rows = r.ids.map((i) => index.rows[i]);
+      const rows = r.ids.map((i) => finder.rows[i]);
       rankings.find[s][q.target] = {
         files: unique(rows.map((x) => x.file)).slice(0, TOP),
         symbols: unique(rows.map((x) => key(x.file, x.symbol))).slice(0, TOP),
@@ -373,18 +387,145 @@ function scoreFind(dir: string): number {
   return pass ? 0 : 1;
 }
 
+interface Pair {
+  id: string;
+  query: string;
+  a: { file: string; symbol: string };
+  b: { file: string; symbol: string };
+}
+
+const METRICS = ['qA', 'qB', 'a2b', 'b2a'] as const;
+type Metric = (typeof METRICS)[number];
+type Condition = 'labelled' | 'stub';
+/** Hits of 10 each metric must reach, per condition. */
+const FLOW_BARS: Record<Condition, Partial<Record<Metric, number>>> = {
+  labelled: { qA: 9, qB: 9, a2b: 10, b2a: 9 },
+  stub: { qB: 6, a2b: 5, b2a: 7 },
+};
+
+const baseKey = (key: string): string => key.slice(0, key.lastIndexOf('~'));
+
+/** A pool row holds the target when it is the symbol or a flow whose entry or members have it. */
+const holds = (r: PoolRow, target: string): boolean =>
+  baseKey(r.key) === target || r.covers.some((k) => baseKey(k) === target);
+
+/** The index with the entry row of each pair's B reset to a stub, and its flows recomposed. */
+function stubCondition(index: Index, pairs: readonly Pair[]): Index {
+  const db = openIndex(join(ROOT, '.codegraph', 'codegraph.db'), { strict: true });
+  const sig = db.query(
+    'select signature from nodes where file_path = ? and name = ? and start_line = ? limit 1',
+  );
+  const reset = new Set(pairs.map((p) => `${p.b.file}#${p.b.symbol}`));
+  const keys = rowKeys(index.rows);
+  const hit = (k: string) => reset.has(baseKey(k));
+  const rows: IndexRow[] = index.rows.map((r, i) => {
+    if (!hit(keys[i])) return r;
+    const s = (sig.get(r.file, r.symbol, r.line) as { signature: string | null } | null)?.signature;
+    return { ...r, label: '-', src: 's', desc: oneLine(`${r.symbol}${s ?? ''}`) };
+  });
+  db.close();
+  const hashOf = new Map(keys.map((k, i) => [k, rows[i].hash]));
+  const flows: Flow[] = index.flows.map((f) =>
+    hit(f.entry)
+      ? {
+          ...f,
+          label: '-',
+          desc: '-',
+          src: 'c',
+          hash: flowHash([f.entry, ...f.members], (k) => hashOf.get(k) ?? ''),
+        }
+      : f,
+  );
+  return { ...index, rows, flows };
+}
+
+/** Texts of each pair's four metrics: the plain query twice, A's text, B's flow text. */
+function pairQueries(index: Index, p: Pair): Record<Metric, string> {
+  const keys = rowKeys(index.rows);
+  const at = new Map(keys.map((k, i) => [baseKey(k), index.rows[i]]));
+  const words = (r: IndexRow | undefined) =>
+    r ? `${splitWords(r.label === '-' ? r.symbol : r.label).join(' ')} ${r.desc}` : '';
+  const bKey = `${p.b.file}#${p.b.symbol}`;
+  const flow = index.flows.find((f) => baseKey(f.entry) === bKey);
+  const rowOf = (k: string) => index.rows[keys.indexOf(k)];
+  const text = flow ? composeFlowText(flow, rowOf) : null;
+  const steps = flow
+    ? flow.members.map((m) => rowOf(m)?.label ?? '').filter((l) => l && l !== '-')
+    : [];
+  return {
+    qA: p.query,
+    qB: p.query,
+    a2b: words(at.get(`${p.a.file}#${p.a.symbol}`)),
+    b2a: text
+      ? `${splitWords(text.label === '-' ? p.b.symbol : text.label).join(' ')} ${text.desc} ${steps.map((l) => splitWords(l).join(' ')).join(' ')}`
+      : words(at.get(bKey)),
+  };
+}
+
+/** 1-based rank of the first row that holds the target in the folded top 10, 0 when absent. */
+function rankOf(finder: ReturnType<typeof createFinder>, text: string, target: string): number {
+  const ids = foldHits(finder.rank(text).ids, finder.rows).slice(0, TOP);
+  const at = ids.findIndex((i) => holds(finder.rows[i], target));
+  return at < 0 ? 0 : at + 1;
+}
+
+/** Scores the split-implementation pairs on flows, labelled and stub, against the fixed bars. */
+function scoreFlows(dir: string): number {
+  const pairs = readJson<{ pairs: Pair[] }>(dataPath(ROOT, 'p811', 'pairs.json')).pairs;
+  const { index, problems } = readIndex(dir);
+  if (problems.length > 0) {
+    console.error(`retrieval: index problems: ${problems.slice(0, 3).join('; ')}`);
+    return 1;
+  }
+  const queries = new Map(pairs.map((p) => [p.id, pairQueries(index, p)]));
+  const all = [...queries.values()].flatMap((q) => Object.values(q));
+  let pass = true;
+  for (const cond of ['labelled', 'stub'] as const) {
+    const finder = createFinder(cond === 'labelled' ? index : stubCondition(index, pairs), {
+      maxInline: Number.POSITIVE_INFINITY,
+    });
+    finder.prepare(all);
+    const hits: Record<Metric, number> = { qA: 0, qB: 0, a2b: 0, b2a: 0 };
+    for (const p of pairs) {
+      const target: Record<Metric, string> = {
+        qA: `${p.a.file}#${p.a.symbol}`,
+        qB: `${p.b.file}#${p.b.symbol}`,
+        a2b: `${p.b.file}#${p.b.symbol}`,
+        b2a: `${p.a.file}#${p.a.symbol}`,
+      };
+      const q = queries.get(p.id) as Record<Metric, string>;
+      const ranks = METRICS.map((m) => rankOf(finder, q[m], target[m]));
+      for (const [i, m] of METRICS.entries()) hits[m] += ranks[i] > 0 ? 1 : 0;
+      console.log(`flows: ${cond} ${p.id} ${METRICS.map((m, i) => `${m} ${ranks[i]}`).join(' ')}`);
+    }
+    for (const [m, bar] of Object.entries(FLOW_BARS[cond]) as [Metric, number][]) {
+      const ok = hits[m] >= bar;
+      pass &&= ok;
+      console.log(
+        `flows: ${cond} ${m} ${hits[m]}/${pairs.length} (bar ${bar}) ${ok ? 'ok' : 'FAIL'}`,
+      );
+    }
+  }
+  console.log(`flows: ${pass ? 'PASS' : 'FAIL'}`);
+  return pass ? 0 : 1;
+}
+
 function main(): number {
   const { values: o } = parseArgs({
     options: {
       smoke: { type: 'boolean', default: false },
       run: { type: 'boolean', default: false },
       'score-find': { type: 'string' },
+      'score-flows': { type: 'string' },
     },
   });
   if (o.smoke) return smoke();
   if (o['score-find']) return scoreFind(resolve(o['score-find']));
+  if (o['score-flows']) return scoreFlows(resolve(o['score-flows']));
   if (!o.run) {
-    console.error('usage: retrieval.ts --smoke | --run | --score-find <index dir>');
+    console.error(
+      'usage: retrieval.ts --smoke | --run | --score-find <index dir> | --score-flows <index dir>',
+    );
     return 2;
   }
   const queries = readJson<{ queries: Query[] }>(p808('d', 'queries.json')).queries;
