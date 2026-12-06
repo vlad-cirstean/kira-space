@@ -11,5 +11,5 @@
 -	TestParserLogLines	stream_test.go:27	c	dc4cdb0b419a	-	feedFile joinLines
 -	UserMCPPresence	usermcp.go:115	c	3d79f14653fb	-	hasAll userServers runMCPList locate.go#Locate headless.go#ScrubEnv parseMCPList
 -	UserMCPServers	usermcp.go:103	c	5037686c6834	-	userServers runMCPList locate.go#Locate headless.go#ScrubEnv parseMCPList
--	runMCPList	usermcp.go:194	c	c7d0776313d7	-	locate.go#Locate headless.go#ScrubEnv parseMCPList locate.go#Require env.go#ScrubSessionEnv statusOf locate.go#spec
+list.server.claude-user-mcp	runMCPList	usermcp.go:194	F	c7d0776313d7	Locates claude, runs its mcp list with timeout and scrubbed env, parses servers and classifies their status	locate.go#Locate headless.go#ScrubEnv parseMCPList locate.go#Require env.go#ScrubSessionEnv statusOf locate.go#spec
 -	userServers	usermcp.go:154	c	55b8b39174f1	-	runMCPList locate.go#Locate headless.go#ScrubEnv parseMCPList locate.go#Require env.go#ScrubSessionEnv statusOf

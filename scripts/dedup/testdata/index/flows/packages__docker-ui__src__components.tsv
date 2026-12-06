@@ -4,13 +4,13 @@
 -	applyNow	ContainerEditView.vue:116	c	a4d2c77be97a	-	fail toFailure
 -	confirmRecreate	ContainerEditView.vue:137	c	eb50ec887df2	-	fail toFailure
 -	ContainerGroupRow	ContainerGroupRow.vue:1	c	ec5d6220bb6b	-	OriginIcon.vue#OriginIcon OriginGlyph.vue#OriginGlyph
--	ContainerList	ContainerList.vue:1	c	ad0084a4f013	-	ContainerGroupRow.vue#ContainerGroupRow act groupAction openContainer selectContainer ContainerRow.vue#ContainerRow byName isSelected
--	menuFor	ContainerList.vue:180	c	eeba6056821e	-	menuItems act
--	onKeyMenu	ContainerList.vue:196	c	463209503bd1	-	menuItems act
--	ContainerOverview	ContainerOverview.vue:1	c	64e22d654545	-	rows splitEnv toggle join dateOrDash
+render.list.docker-containers	ContainerList	ContainerList.vue:1	F	ad0084a4f013	Shows containers grouped by compose project with search, selection, actions and context menus	ContainerGroupRow.vue#ContainerGroupRow act groupAction openContainer selectContainer ContainerRow.vue#ContainerRow byName isSelected
+build.menu.container-row	menuFor	ContainerList.vue:180	F	eeba6056821e	Returns container action menu items for a container row, none for group rows	menuItems act
+open.menu.container-row-keyboard	onKeyMenu	ContainerList.vue:196	F	463209503bd1	Opens a container row's action menu below the row's rect from the keyboard	menuItems act
+render.panel.container-overview	ContainerOverview	ContainerOverview.vue:1	F	64e22d654545	Shows a container's command, user, policies, dates and env pairs with masked value reveal	rows splitEnv toggle join dateOrDash
 -	ContainerRow	ContainerRow.vue:1	c	442dd827db04	-	OriginIcon.vue#OriginIcon OriginGlyph.vue#OriginGlyph
 -	ContainerSizeSection	ContainerSizeSection.vue:1	c	4f6350c52e52	-	MeasuredSection.vue#MeasuredSection MeasuredSection.vue#measure
--	ContainerTable	ContainerTable.vue:1	c	1d9db9d3b63f	-	UsageBar.vue#UsageBar updateMargin open act
+render.table.docker-containers	ContainerTable	ContainerTable.vue:1	F	1d9db9d3b63f	Table of containers with status, CPU and memory usage bars, open-tab and start, stop, restart actions	UsageBar.vue#UsageBar updateMargin open act
 -	DockerPanel	DockerPanel.vue:1	c	f1bb13311699	-	ConnectionState.vue#ConnectionState ContainerList.vue#ContainerList EndpointChip.vue#EndpointChip ImageList.vue#ImageList NetworkList.vue#NetworkList RestoreBanner.vue#RestoreBanner VolumeList.vue#VolumeList ContainerGroupRow.vue#ContainerGroupRow
 -	DockerView	DockerView.vue:1	c	adf574c04fea	-	ContainerDetail.vue#ContainerDetail EngineOverview.vue#EngineOverview ResourceDetail.vue#ResourceDetail UnavailableState.vue#UnavailableState ContainerEditView.vue#ContainerEditView ContainerOverview.vue#ContainerOverview ExecView.vue#ExecView InspectView.vue#InspectView
 -	EditInPlaceSection	EditInPlaceSection.vue:1	c	bc16e63cfe23	-	EditField.vue#EditField addNetwork EditSize.vue#EditSize changed mode err netChanged noAliases

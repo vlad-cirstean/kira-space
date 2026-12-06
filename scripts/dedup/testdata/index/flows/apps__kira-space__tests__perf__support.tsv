@@ -1,2 +1,2 @@
 # dir apps/kira-space/tests/perf/support
--	pssAfter	ramWorlds.ts:306	c	6df5adde4246	-	engineOf browserPss mine
+measure.process.browser-pss-log	pssAfter	ramWorlds.ts:306	F	6df5adde4246	Returns a memory step hook that logs the browser engine's PSS per process kind for a world	engineOf browserPss mine

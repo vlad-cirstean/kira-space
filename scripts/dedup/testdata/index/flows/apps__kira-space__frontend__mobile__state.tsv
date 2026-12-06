@@ -1,5 +1,5 @@
 # dir apps/kira-space/frontend/mobile/state
--	requestAccess	auth.ts:72	c	b9e9dabf7aff	-	fourDigitCode refreshMe applyMe
+authenticate.http-request.mobile-pairing	requestAccess	auth.ts:72	F	b9e9dabf7aff	Aborts prior pairing, shows a random four-digit code, requests device access and loads granted permissions	fourDigitCode refreshMe applyMe
 -	onError	useAdeWrites.ts:25	c	3c88f1a10eaa	-	auth.ts#refreshMe auth.ts#applyMe
 -	useAdeWrites	useAdeWrites.ts:16	c	64557945151a	-	retry onError invalidate auth.ts#refreshMe auth.ts#applyMe
--	useTaskActions	useTaskActions.ts:12	c	41868e841aaa	-	startText ask cancel confirm currentStepId
+confirm.dialog.task-action	useTaskActions	useTaskActions.ts:12	F	41868e841aaa	Composable asking and confirming a task intent: move step back or next, or start a run or session	startText ask cancel confirm currentStepId

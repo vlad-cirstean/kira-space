@@ -3,16 +3,16 @@
 -	UpdateArtifact	adeartifact.go:104	c	6f45dcff150b	-	readArtifact GetArtifact selectArtifacts scanArtifact
 -	UpsertArtifact	adeartifact.go:68	c	6bab1d16262f	-	readArtifact GetArtifact selectArtifacts scanArtifact
 -	AddNote	adehandover.go:143	c	b39e6377de87	-	insertNote GetHandover
--	HandoverPage	adehandover.go:94	c	dbdfea5770b0	-	selectHandoversTitled handoverKey queryHandoversTitled ade_sqlb.go#adeQual scanHandoverInto
+paginate.row.task-handovers	HandoverPage	adehandover.go:94	F	dbdfea5770b0	Lists a task's handover rows older than a cursor key, up to a limit, reporting whether more remain	selectHandoversTitled handoverKey queryHandoversTitled ade_sqlb.go#adeQual scanHandoverInto
 -	Handovers	adehandover.go:82	c	12fd2801dbf8	-	selectHandoversTitled handoverKey queryHandoversTitled ade_sqlb.go#adeQual scanHandoverInto
 -	MirrorFinish	adehandover.go:524	c	6be24e838c38	-	mirrorFinish capMirrorBody
 -	RecordRunHandover	adehandover.go:362	c	7fcfb9272b77	-	applyHandoff mirrorFinish deleteHandoverByID capMirrorBody
 -	Append	adelogs.go:78	c	33942ec9e8bc	-	clipChunk trimLogTail scanPrefix
--	ByBranch	adereview.go:52	c	1b8ab2f974a2	-	selectWindow scanReviewWindow
--	IsReviewKey	adereview.go:85	c	fc41d67097de	-	ByKey selectWindow scanReviewWindow
+read.row.branch-review-window	ByBranch	adereview.go:52	F	1b8ab2f974a2	Selects a branch's open review window row, nil when none	selectWindow scanReviewWindow
+match.id.review-window-key	IsReviewKey	adereview.go:85	F	fc41d67097de	Reports whether a key names a stored review window by reading it	ByKey selectWindow scanReviewWindow
 -	Save	adestatus.go:133	c	325ea3d5e57b	-	setErr listStatuses normalizeSet moveRemovedDefaults reassignRemoved writeDefaults statusSlug
 -	normalizeSet	adestatus.go:213	c	a593071711fc	-	setErr statusSlug
--	BranchesArchived	adetask.go:793	c	b586c14fad08	-	queryBranches ade_sqlb.go#adeQual scanAdeTaskBranch
+list.row.archived-task-branches	BranchesArchived	adetask.go:793	F	b586c14fad08	Queries branches belonging to archived tasks	queryBranches ade_sqlb.go#adeQual scanAdeTaskBranch
 -	BranchesLive	adetask.go:786	c	226fd69d12e1	-	queryBranches ade_sqlb.go#adeQual scanAdeTaskBranch
 -	BranchesOfTask	adetask.go:800	c	8e26c025e06c	-	queryBranches ade_sqlb.go#adeQual scanAdeTaskBranch
 -	CaptureTask	adetask.go:474	c	270b59495824	-	insertTask pickColorSlot adestatus.go#statusForNew insertTaskBranch adehandover.go#insertNote adehandover.go#insertBrief adestatus.go#defaultsOf adehandover.go#nilIfEmpty
@@ -28,15 +28,15 @@
 -	SetEntryStep	adetask.go:1395	c	fb4c2bf31e33	-	adehandover.go#applyHandoff adehandover.go#finishMirrored adehandover.go#mirrorFinish adehandover.go#deleteHandoverByID adehandover.go#capMirrorBody
 -	SetupByBranch	adetask.go:1156	c	2dcb556dd007	-	selectSetup nullIntPtr
 -	UpdateTask	adetask.go:492	c	d40b9bdeb15a	-	checkStatusExists moveTaskKind adestatus.go#statusForNew patchLeaves moveBranchKinds adestatus.go#defaultsOf
--	GetGrpcRequest	collections.go:126	c	8def57d86ed0	-	decodeSavedGrpcRequest getRequestBody
--	GetRequest	collections.go:121	c	35be71b75910	-	decodeSavedRequest getRequestBody
+read.record.saved-grpc-request	GetGrpcRequest	collections.go:126	F	8def57d86ed0	Loads one saved collection item's body, checks it is gRPC and decodes it	decodeSavedGrpcRequest getRequestBody
+read.record.saved-http-request	GetRequest	collections.go:121	F	35be71b75910	Loads one saved collection item's body on demand, checks it is HTTP and decodes it	decodeSavedRequest getRequestBody
 -	List	collections.go:40	c	5cea284d5c62	-	listCollections listItems scanItem
 -	LoadTree	collections.go:187	c	ea49deb55f2f	-	decodeOrigin decodeSavedRequest
 -	Record	filter_history.go:74	c	be569a9fab40	-	capFilterText capOrderByJSON capNewest truncateUTF8ToBoundary
 -	ChangeRequestsForBranch	githostchangerequests.go:150	c	b306b47c5542	-	byHeadQuery scanGitHostCR
 -	OpenChangeRequests	githostchangerequests.go:167	c	726fc820e0df	-	openQuery scanGitHostCR
 -	Record	grpc_history.go:43	c	511958aab3e8	-	history.go#Record filter_history.go#capUTF8 filter_history.go#truncateUTF8ToBoundary
--	GetAll	layout.go:72	c	923ba0a096c5	-	decodeLayout modeWidthKey modeWidthUserSetKey modeHeightKey
+load.setting.layout	GetAll	layout.go:72	F	923ba0a096c5	Reads stored layout leaves and overlays valid per-mode values on defaults	decodeLayout modeWidthKey modeWidthUserSetKey modeHeightKey
 -	Set	layout.go:82	c	b234e17691ec	-	decodeLayout applyModesPatch modeWidthKey modeWidthUserSetKey modeHeightKey
 -	Get	metadata_cache.go:57	c	535785719509	-	readPayload fetchedAtFor
 -	PruneCategory	oplog.go:129	c	1178b23b22eb	-	pruneAge pruneCount pruneCountQuery
@@ -51,11 +51,11 @@
 -	Propose	proofcache.go:145	c	af73a96b2dca	-	DropPending insertSteps originOf
 -	Record	response_history.go:37	c	b4756ff90b32	-	history.go#Record capBody filter_history.go#capUTF8 filter_history.go#truncateUTF8ToBoundary
 -	capBody	response_history.go:106	c	e5d5fce78af1	-	filter_history.go#capUTF8 filter_history.go#truncateUTF8ToBoundary
--	ListConsole	saved_queries.go:134	c	e919aa6b3ad7	-	listByKind listByKindQuery queryRows savedQueryList scanSavedQueryRow
--	ListFilters	saved_queries.go:130	c	efb1360ed171	-	listByKind listByKindQuery queryRows savedQueryList scanSavedQueryRow
+list.query.saved-console	ListConsole	saved_queries.go:134	F	e919aa6b3ad7	Lists saved console queries for a connection and path	listByKind listByKindQuery queryRows savedQueryList scanSavedQueryRow
+list.query.saved-filters	ListFilters	saved_queries.go:130	F	efb1360ed171	Lists saved filters for a connection and path	listByKind listByKindQuery queryRows savedQueryList scanSavedQueryRow
 -	SaveConsole	saved_queries.go:198	c	5c0f81460ebb	-	save insert setPinned connections.go#boolToInt
 -	SaveFilter	saved_queries.go:194	c	7e433591fb88	-	save insert setPinned connections.go#boolToInt
 -	Update	saved_queries.go:225	c	105b2be0e1ac	-	connections.go#boolToInt missOrChanged
 -	GetAll	settings.go:36	c	72bb02af7194	-	readAppearance readGit readAde readMobile readCapture readAgent readTracking readExecRules
 -	Set	settings.go:357	c	eeec29cae53f	-	upsertAppearance upsertAdvancedSection upsertGit upsertAde upsertMobile upsertCapture upsertTracking upsertDataSection
--	File	taskfiles.go:53	c	28cd92858980	-	selectFiles taskFileOne
+read.row.task-file	File	taskfiles.go:53	F	28cd92858980	Selects one task file row by task and relative path, nil when absent	selectFiles taskFileOne

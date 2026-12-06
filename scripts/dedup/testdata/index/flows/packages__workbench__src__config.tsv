@@ -3,5 +3,5 @@
 -	ConfigSecretsSection	ConfigSecretsSection.vue:1	c	4256bb6936b6	-	submit tid open remove close
 -	diffLeaves	configForm.ts:64	c	197d415c308d	-	getLeaf isEmptyValue sameValue
 -	applyModel	useConfigFormDraft.ts:76	c	2b8bd2111d64	-	queue configForm.ts#diffLeaves configForm.ts#getLeaf configForm.ts#isEmptyValue configForm.ts#sameValue
--	showTab	useConfigFormDraft.ts:126	c	f5aa66482f8a	-	decode queue adopt
+toggle.tab-strip.config-form-yaml	showTab	useConfigFormDraft.ts:126	F	f5aa66482f8a	Switches the config editor between form and YAML, re-decoding the draft into the form model	decode queue adopt
 -	useConfigFormDraft	useConfigFormDraft.ts:34	c	1dc825abfe92	-	applyModel decode showTab onYamlInput saveNow errorFor unmatched queue

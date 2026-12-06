@@ -10,7 +10,7 @@
 -	background	service.go:416	c	3483e97e268a	-	summary active lockFor check MarkStale checkWith newScope run
 -	checkWith	service.go:489	c	65992d49cb2b	-	newScope run evaluateInto store findContainers fetchColumns diff.go#Evaluate diff.go#ReviewedKeys
 -	check	service.go:484	c	09944eb37a44	-	checkWith newScope run evaluateInto store findContainers fetchColumns diff.go#Evaluate
--	containerKeyOfSegs	service.go:705	c	17f30a2aa123	-	containerKeyOf nameKey
+build.id.table-container-key	containerKeyOfSegs	service.go:705	F	17f30a2aa123	Derives a mask-review container key from node path segments via a probe table reference	containerKeyOf nameKey
 -	evaluateInto	service.go:466	c	bb29963e5c81	-	diff.go#Evaluate diff.go#ReviewedKeys diff.go#Covered
 -	fetchColumns	service.go:650	c	aa66c3625743	-	containerKeyOfSegs addRelation containerKeyOf nameKey
 -	findContainers	service.go:608	c	e5034ce72479	-	visit wantsDatabase wantsContainer add

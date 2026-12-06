@@ -1,11 +1,11 @@
 # dir internal/docker
 -	CloseWindowBound	bound.go:39	c	cdbf005ef2f4	-	manager.go#closeWindow events.go#unwatch stats.go#unsubscribe logs.go#closeWindow exec.go#closeWindow stats.go#dropWindowLocked stats.go#reconcileLocked
 -	ContainerEditSpec	bound.go:213	c	3e6bd9e5ce50	-	edit.go#editSpec edit.go#dependentsOf
--	ContainerSize	bound.go:207	c	2489f635e983	-	disk.go#containerSize disk.go#measureContainer
+measure.container.disk-size	ContainerSize	bound.go:207	F	2489f635e983	Measures one container's disk usage through the Docker engine for the bound IPC call	disk.go#containerSize disk.go#measureContainer
 -	Containers	bound.go:134	c	887e8683f26e	-	resources.go#containers resources.go#containerFromSummary
 -	Contexts	bound.go:116	c	80a447905643	-	endpoint.go#listContexts manager.go#selectedContext endpoint.go#currentContextName endpoint.go#name
 -	DiskUsage	bound.go:205	c	f57c7c0d807d	-	disk.go#diskUsage disk.go#measureDisk
--	ExecClose	bound.go:201	c	d79f7a4f64bc	-	exec.go#execClose exec.go#take exec.go#close
+close.pty.container-exec	ExecClose	bound.go:201	F	d79f7a4f64bc	Requires a terminal id, then takes and closes its live container exec session	exec.go#execClose exec.go#take exec.go#close
 -	ExecOpen	bound.go:191	c	4887069c45c9	-	exec.go#execOpen exec.go#reserve exec.go#release exec.go#register exec.go#close exec.go#pumpExec exec.go#take
 -	InspectContainer	bound.go:144	c	983c9f3bf414	-	resources.go#inspectContainer resources.go#detailFromInspect resources.go#indentJSON resources.go#nonNil
 -	Inspect	bound.go:148	c	b2459d79fb33	-	resources.go#inspect resources.go#indentJSON
@@ -17,7 +17,7 @@
 -	ServiceShutdown	bound.go:56	c	72b402d45fd3	-	manager.go#shutdown restore_tracker.go#stop events.go#shutdown manager.go#stopStreams stats.go#reset logs.go#closeAll exec.go#closeAll
 -	StartRestoreBound	bound.go:45	c	e20402a76b0a	-	restore_tracker.go#start restore_tracker.go#run restore.go#PruneRestore restore_tracker.go#tickGated restore.go#down events.go#sleepCtx
 -	StatsUnsubscribe	bound.go:179	c	9bf5730eb1ce	-	stats.go#unsubscribe stats.go#dropWindowLocked stats.go#reconcileLocked stats.go#run
--	UpdateContainer	bound.go:219	c	3df7b7efa6ee	-	edit_apply.go#updateContainer edit_apply.go#lockEdit edit_apply.go#loadForEdit edit.go#validateInPlace edit_apply.go#limits edit_apply.go#networks edit_apply.go#rename edit.go#readOnlyErr
+patch.container.in-place-edit	UpdateContainer	bound.go:219	F	3df7b7efa6ee	Locks the container, rejects stale or read-only edits, then renames, sets limits and restart policy, syncs networks	edit_apply.go#updateContainer edit_apply.go#lockEdit edit_apply.go#loadForEdit edit.go#validateInPlace edit_apply.go#limits edit_apply.go#networks edit_apply.go#rename edit.go#readOnlyErr
 -	UseContext	bound.go:125	c	eeaa6b1cfcdf	-	manager.go#useContext manager.go#stopStreams events.go#restart restore_tracker.go#contextChanged stats.go#reset logs.go#closeAll exec.go#closeAll
 -	Watch	bound.go:158	c	e78c7418b0d2	-	events.go#watch events.go#run events.go#sleepCtx events.go#stream
 -	editRows	edit.go:205	c	dab43feb5566	-	parseBind bindType
@@ -32,7 +32,7 @@
 -	network	edit_apply.go:169	c	76d52ce2508f	-	reattach netIndex
 -	prepareRecreate	edit_apply.go:539	c	f0ea4424e889	-	loadForEdit edit.go#validateRecreate buildRecreate edit.go#readOnlyErr edit.go#validateNetworks subtractDefaults portOf normalizeLinks
 -	recreateContainer	edit_apply.go:567	c	284acd23287f	-	lockEdit prepareRecreate stepErr swap rollback loadForEdit edit.go#validateRecreate buildRecreate
--	rename	edit_apply.go:112	c	a462dd168dee	-	fail stepErr edit.go#mustJSON
+patch.container.rename	rename	edit_apply.go:112	F	a462dd168dee	Renames the container when the wanted name differs, mapping engine failure to a step-tagged IPC error	fail stepErr edit.go#mustJSON
 -	rollback	edit_apply.go:477	c	bb4437c1a1be	-	stepErr edit.go#mustJSON
 -	updateContainer	edit_apply.go:84	c	81669bb12d0b	-	lockEdit loadForEdit edit.go#validateInPlace limits networks rename edit.go#readOnlyErr edit.go#validateResources
 -	currentContextName	endpoint.go:119	c	5ae277dddba2	-	name clicontext.go#name clicontext.go#query
@@ -50,7 +50,7 @@
 -	write	logs.go:65	c	e776ebc33e29	-	state line
 -	NewManager	manager.go:84	c	66022ba28280	-	endpoint.go#osResolveEnv newManager events.go#newEventsWatcher logs.go#newLogRegistry exec.go#newExecRegistry stats.go#newStatsHub
 -	closeWindow	manager.go:119	c	a1d4f69168d3	-	events.go#unwatch stats.go#unsubscribe logs.go#closeWindow exec.go#closeWindow stats.go#dropWindowLocked stats.go#reconcileLocked stats.go#run
--	newManager	manager.go:88	c	29542c722a4b	-	events.go#newEventsWatcher logs.go#newLogRegistry exec.go#newExecRegistry stats.go#newStatsHub
+build.service.docker-manager	newManager	manager.go:88	F	29542c722a4b	Builds the Docker manager with events watcher, log and exec registries and a stats hub emitting per window	events.go#newEventsWatcher logs.go#newLogRegistry exec.go#newExecRegistry stats.go#newStatsHub
 -	shutdown	manager.go:126	c	25dbe544244e	-	restore_tracker.go#stop events.go#shutdown stopStreams stats.go#reset logs.go#closeAll exec.go#closeAll stats.go#dropWindowLocked stats.go#reconcileLocked
 -	status	manager.go:196	c	37c77705efbf	-	unavailable classify notInstalled
 -	stopStreams	manager.go:113	c	f6244efafe92	-	stats.go#reset logs.go#closeAll exec.go#closeAll stats.go#dropWindowLocked stats.go#reconcileLocked stats.go#run

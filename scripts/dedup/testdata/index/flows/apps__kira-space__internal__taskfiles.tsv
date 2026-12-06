@@ -38,4 +38,4 @@
 -	Recover	write.go:163	c	ae8d0442b45e	-	index.go#Intents recoverOne index.go#Intents~2 Adopt proofunit.go#isProofKind proofunit.go#adoptProof
 -	Restore	write.go:23	c	5d68926fb9ad	-	proofunit.go#isProofKind proofunit.go#RestoreProof index.go#FilesUnder proofunit.go#proofChanged proofunit.go#ProofChanged
 -	recoverOne	write.go:179	c	c282a524e096	-	Adopt proofunit.go#isProofKind proofunit.go#adoptProof proofunit.go#unit submit.go#sizeProblems
--	restoreResult	write.go:14	c	745f3895cdf9	-	Restore proofunit.go#isProofKind proofunit.go#RestoreProof index.go#FilesUnder proofunit.go#proofChanged
+write.file.restore-read-only	restoreResult	write.go:14	F	745f3895cdf9	Answers a read-only violation by restoring the accepted copy and reporting restored or invalid status	Restore proofunit.go#isProofKind proofunit.go#RestoreProof index.go#FilesUnder proofunit.go#proofChanged

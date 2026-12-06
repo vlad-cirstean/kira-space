@@ -9,8 +9,8 @@
 -	registerRestoreScenarios	automationsRestore.ts:28	c	4896fe27189e	-	base state dialog banner named row calls started
 -	registerResumeScenarios	automationsResume.ts:19	c	e3fc64550747	-	run base openInterrupted
 -	registerRunsScenarios	automationsRuns.ts:22	c	306de3b3b526	-	startRun run installClipboardSpy
--	registerSecretScenarios	automationsSecrets.ts:20	c	10440a5b054e	-	base script openEditor row setDialog dialog preview
+register.test-harness.secret-scenarios	registerSecretScenarios	automationsSecrets.ts:20	F	10440a5b054e	Registers UI scenarios: secret params write-only in the run file dialog, optional in the run dialog	base script openEditor row setDialog dialog preview
 -	registerSmartScenarios	automationsSmart.ts:24	c	d49e42ab1e21	-	openPanel~2 smartRun modeTab
--	registerTabScenarios	automationsTabs.ts:26	c	eef9be9e1c4f	-	openPanel row tabs opens starts play plainRun exit
+register.test-harness.script-tab-scenarios	registerTabScenarios	automationsTabs.ts:26	F	eef9be9e1c4f	Registers UI scenarios checking one tab per script across play, rerun and exit	openPanel row tabs opens starts play plainRun exit
 -	registerScrollbarScenarios	scrollbars.ts:71	c	39415f7ae9e3	-	addProbe hidden size centre shown thumbPixels
 -	registerTerminalLinkScenarios	terminalLinks.ts:15	c	f06e7941d9f2	-	printLine hint opened stubClipboard

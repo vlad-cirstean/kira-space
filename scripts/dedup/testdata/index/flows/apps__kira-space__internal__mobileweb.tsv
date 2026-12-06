@@ -25,5 +25,5 @@
 -	staticHandler	static.go:16	c	46a159cb458b	-	serveAsset isDirErr
 -	newTestServer	support_test.go:200	c	49d087cf82bf	-	newFakeStore testAssets loopbackNet loopbackOK
 -	audited	writes.go:129	c	8354c3b5898a	-	idempotency.go#newRecorder logWrite
--	handleTerminal	writes.go:275	c	7e6b255ac230	-	logWrite writer.go#Serve reader.go#ByID agentInputGlobal markSeen writer.go#MarkSessionSeen
+route.http-request.mobile-terminal	handleTerminal	writes.go:275	F	7e6b255ac230	Mobile web endpoint that checks terminal availability and input permission, serves the session, marks it seen	logWrite writer.go#Serve reader.go#ByID agentInputGlobal markSeen writer.go#MarkSessionSeen
 -	writeLimit	writes.go:82	c	6cbaee1449b8	-	ratelimit.go#allow respond.go#writeRateLimited ratelimit.go#entryLocked ratelimit.go#sweepLocked

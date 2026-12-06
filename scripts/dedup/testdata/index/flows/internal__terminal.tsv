@@ -1,14 +1,14 @@
 # dir internal/terminal
--	Adopt	bound.go:310	c	4fd5d80304c6	-	move.go#Adopt move.go#out service.go#adopt service.go#joinChunks service.go#clearHoldLocked
+patch.subscription.adopt-terminal-output	Adopt	bound.go:310	F	4fd5d80304c6	Makes a window the terminal's output target and returns buffered base64 output held during a move	move.go#Adopt move.go#out service.go#adopt service.go#joinChunks service.go#clearHoldLocked
 -	Close	bound.go:269	c	a4f5b31eacbc	-	service.go#Close session.go#Close~2 session.go#closeFor~2
--	Hold	bound.go:297	c	9a51eda02eaf	-	move.go#Hold move.go#out service.go#hold
+toggle.stream-chunk.hold-terminal-output	Hold	bound.go:297	F	9a51eda02eaf	Stops a terminal's output reaching its window and buffers it before a move; a second hold errors	move.go#Hold move.go#out service.go#hold
 -	Open	bound.go:117	c	0b08c10f0dae	-	validate.go#ValidateOpen requireAgent Begin Failed beginAgent releaseAgentLaunch abortAgent outputTaps
--	Release	bound.go:326	c	5ba88587eb99	-	move.go#Release move.go#out service.go#release service.go#joinChunks service.go#clearHoldLocked service.go#emitLocked
+publish.stream-chunk.replay-held-output	Release	bound.go:326	F	5ba88587eb99	Ends a terminal output hold, replaying buffered output and any exit to the current window	move.go#Release move.go#out service.go#release service.go#joinChunks service.go#clearHoldLocked service.go#emitLocked
 -	Resize	bound.go:262	c	b13176402b39	-	AllowResize service.go#Resize session.go#Resize~2 session.go#Resize
 -	ShutdownBound	bound.go:73	c	fad26c89b642	-	session.go#CloseAll session.go#closeFor~2 session.go#closeFor
 -	TestCoalescerHold	coalescer_hold_test.go:47	c	3f6d5a11cdc0	-	events decode
 -	Reown	move.go:38	c	16c512b472aa	-	service.go#reownEnded service.go#reown
--	Close	service.go:86	c	f70de9a76d9f	-	session.go#Close~2 session.go#closeFor~2 session.go#closeFor
+close.pty.terminal-session	Close	service.go:86	F	f70de9a76d9f	Requires a terminal id, then SIGHUPs, waits, SIGKILLs its process group and closes the pty master	session.go#Close~2 session.go#closeFor~2 session.go#closeFor
 -	OpenWithCoalescedOutput	service.go:96	c	6d9b74624682	-	newOutputCoalescer move.go#untrackOutput push finish flush holdLocked emitLocked
 -	Resize	service.go:73	c	a4256a0d53d7	-	session.go#Resize~2 session.go#Resize ptmx_nonblocking.go#setWinsize
 -	adopt	service.go:282	c	885a22b13cd0	-	joinChunks clearHoldLocked

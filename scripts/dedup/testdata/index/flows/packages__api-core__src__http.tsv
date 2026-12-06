@@ -1,5 +1,5 @@
 # dir packages/api-core/src/http
--	headerValueCompletions	headers.ts:137	c	6ff4c0c088e9	-	value prefix
+list.string.http-header-values	headerValueCompletions	headers.ts:137	F	6ff4c0c088e9	Returns completion values or prefixes by case-folded HTTP header name	value prefix
 -	isDirty	saved.ts:60	c	13c8d1419a9d	-	sameRequest toBuilderMethod sameNameValue sameRows sameFormField sameBinaryFile sameStringMap
 -	sameRequest	saved.ts:67	c	9fb036f84d12	-	sameNameValue sameRows sameFormField sameBinaryFile sameStringMap
 -	splitTemplateSpans	substitute.ts:206	c	622119f7fbb8	-	parseReference transforms.ts#isTransformName

@@ -1,3 +1,3 @@
 # dir packages/theme/src/components/ui/dialog
 -	DialogContent	DialogContent.vue:1	c	b1be92335df2	-	onEscapeKeyDown onOpenAutoFocus onPointerDownOutside onPromptKeydown DialogOverlay.vue#DialogOverlay DialogResizeHandles.vue#DialogResizeHandles DialogResizeHandles.vue#set DialogResizeHandles.vue#commit
--	DialogResizeHandles	DialogResizeHandles.vue:1	c	ac042255c952	-	set commit cancel
+resize.dialog.edge-handles	DialogResizeHandles	DialogResizeHandles.vue:1	G	ac042255c952	Width and height drag handles for a dialog, clamped to the window, with live set, commit and cancel	set commit cancel

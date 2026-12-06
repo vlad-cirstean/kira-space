@@ -3,7 +3,7 @@
 -	readSlice	graphColumn.ts:19	c	75311b6c2719	-	layoutStore.ts#LayoutStore layoutStore.ts#segmentsInRow layoutStore.ts#laneOf layoutStore.ts#colorOf palette.ts#nodeKindFor rowSvg.ts#isStashRow rowSvg.ts#isHeadDecoration layoutStore.ts##collectShortSegments
 -	createLayoutClient	layoutClient.ts:75	c	e8e59069d2d5	-	attach postMessage settleAllPending terminate onMessage onError createMainThreadWorker
 -	createWorker	layoutClient.ts:53	c	26d9ab6fca20	-	createRealWorker createMainThreadWorker
--	onError	layoutClient.ts:112	c	a5f3839c2325	-	terminate createMainThreadWorker attach postMessage settleAllPending onMessage
+retry.worker.main-thread-layout	onError	layoutClient.ts:112	F	a5f3839c2325	When the layout worker fails to load, switches to a main-thread fallback and replays pending requests	terminate createMainThreadWorker attach postMessage settleAllPending onMessage
 -	#applyPatches	layoutStore.ts:204	c	34ab0a0bb9cc	-	#findChunkForGlobalEdgeIndex #resolveLong #registerLong
 -	#collectLongSegments	layoutStore.ts:342	c	0e324c34b762	-	readSegment sortByFromRow
 -	#collectShortSegments	layoutStore.ts:318	c	5521b5d20228	-	#chunkSlices readSegment coversRow #chunkIndexAt
@@ -11,6 +11,6 @@
 -	colorOf	layoutStore.ts:185	c	484059526e4e	-	#locateRow #chunkIndexAt
 -	laneOf	layoutStore.ts:180	c	c123d16c87e1	-	#locateRow #chunkIndexAt
 -	segmentsInRow	layoutStore.ts:192	c	be9fdc8228e5	-	#collectShortSegments #collectLongSegments #chunkSlices readSegment coversRow sortByFromRow #chunkIndexAt
--	buildNodeElement	rowSvg.ts:207	c	325a762856dd	-	fmt palette.ts#laneClass palette.ts#laneStrokeClass
+render.html.commit-node-circle	buildNodeElement	rowSvg.ts:207	F	325a762856dd	Builds the SVG circle for a commit graph node with rounded coordinates and lane color classes	fmt palette.ts#laneClass palette.ts#laneStrokeClass
 -	buildRowSvg	rowSvg.ts:240	c	15b7cd197164	-	planNode buildNodeElement planEdgePaths buildPathElement laneX fmt palette.ts#laneClass palette.ts#laneStrokeClass
 -	planEdgePaths	rowSvg.ts:94	c	cbb3c9574380	-	edgeCommand bendCommand laneX fmt

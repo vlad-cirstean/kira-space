@@ -9,7 +9,7 @@
 -	commitCacheGet	changerequests.go:250	c	66bc69c6d23d	-	classify classifyAge
 -	eagerResolveClosedBranches	changerequests.go:646	c	98f1e286c09a	-	eagerPurgeAllowed resolveBranchChangeRequest disabledResult crsync.go#indexedBranch maybePurgeClosed ensureSnapshot fetchSnapshot branchCacheGet
 -	ensureSnapshot	changerequests.go:385	c	65f0dd272bab	-	crsync.go#indexedOpen snapshotGet refreshInBackground fetchSnapshot crsync.go#SyncState crsync.go#OpenChangeRequests crsync.go#crFromRow classify
--	fetchBranchChangeRequest	changerequests.go:574	c	58b902cd2c86	-	unavailableResult branchCachePut crsync.go#reconcileBranch maybePurgeClosed branchResult crsync.go#ChangeRequestsForBranch crsync.go#DeleteChangeRequest crsync.go#noteChangeRequests
+fetch.pull-request.branch	fetchBranchChangeRequest	changerequests.go:574	F	58b902cd2c86	Looks up a branch's change request behind the breaker, caches it, reconciles the index, purges closed reviews, notifies	unavailableResult branchCachePut crsync.go#reconcileBranch maybePurgeClosed branchResult crsync.go#ChangeRequestsForBranch crsync.go#DeleteChangeRequest crsync.go#noteChangeRequests
 -	fetchCommitChangeRequests	changerequests.go:471	c	c26887558d10	-	unavailableResult commitCachePut
 -	fetchSnapshot	changerequests.go:421	c	c131d653e3a5	-	claimSnapshotFetch snapshotPut finishSnapshotFetch
 -	hostRepoGen	changerequests.go:340	c	a7b1b2479a36	-	hostSetting resetCaches
@@ -30,7 +30,7 @@
 -	Open	conn.go:138	c	c7fa79440969	-	registry.go#AcquireQuiet alreadyHeld markWalksStale registry.go#acquire walk.go#MarkStale registry.go#pruneChangeRequests registry.go#releaseFunc entry.go#newRepoEntry
 -	RecordFailure	conn.go:212	c	e53f519e3984	-	alreadyHeld Origin oplog.go#recordFailure
 -	Walk	conn.go:281	c	0fa3ea68198f	-	walk.go#matchesSpec walk.go#newWalk walk.go#dispose walk.go#resetLocked walk.go#walkDir
--	ChangeRequestReviewState	crreview.go:74	c	f6c84a6bc102	-	reviewHost hostHeadName reviewUnavailable
+fetch.pull-request.review-state	ChangeRequestReviewState	crreview.go:74	F	f6c84a6bc102	Reads a change request's review facts fresh from the host by number or branch head name	reviewHost hostHeadName reviewUnavailable
 -	CommentOnChangeRequestLines	crreview.go:174	c	30b668e73731	-	reviewHost postResult endColumn crsync.go#SyncChangeRequests crsync.go#sync
 -	CommentOnChangeRequest	crreview.go:135	c	413250bc71c2	-	post reviewHost postResult crsync.go#SyncChangeRequests
 -	SubmitChangeRequestReview	crreview.go:128	c	6e5daf0d4f7c	-	post reviewHost postResult crsync.go#SyncChangeRequests
@@ -55,7 +55,7 @@
 -	invalidateAfterWrite	entry.go:286	c	be8a1bf002f9	-	cache.go#dropAll cache.go#drop cache.go#dropAll~2 review.go#drop meta.go#drop
 -	newRepoEntry	entry.go:115	c	c60a9aff8797	-	cache.go#newDetailCache cache.go#newRefsCache cache.go#newMergeBaseCache meta.go#newEntryMeta changerequests.go#newHostState autofetch.go#startAutoFetch crsync.go#newCRSyncer crsync.go#start
 -	note	entry.go:180	c	2abc572184ff	-	cache.go#dropAll cache.go#drop cache.go#dropAll~2 review.go#drop changerequests.go#markStale changerequests.go#eagerResolveClosedBranches crsync.go#onRefsChanged changerequests.go#eagerPurgeAllowed
--	pump	entry.go:173	c	7b98562413e3	-	Signals note cache.go#dropAll cache.go#drop cache.go#dropAll~2 review.go#drop changerequests.go#markStale changerequests.go#eagerResolveClosedBranches
+dispatch.signal.repo-watcher	pump	entry.go:173	F	7b98562413e3	Drains repo watcher signals, drops affected caches, marks host state stale and fans each out to subscribers	Signals note cache.go#dropAll cache.go#drop cache.go#dropAll~2 review.go#drop changerequests.go#markStale changerequests.go#eagerResolveClosedBranches
 -	teardown	entry.go:350	c	9c89a960d0a6	-	autofetch.go#stopAutoFetch crsync.go#stop opslot.go#forceCancel Close closeCatFile cache.go#dropAll cache.go#clear cache.go#drop
 -	FileDelta	incremental.go:313	c	f130622bc98f	-	sumHunkDelta measureCurrentLineCount countLines
 -	MarkFiles	incremental.go:656	c	1f24976c2b1d	-	markChunk prepareMark removed.go#captureCommitted normalizeState
@@ -81,7 +81,7 @@
 -	RemoteFor	queuefacts.go:296	c	872130fe789f	-	changerequests.go#hostSetting remoteURLList Remotes
 -	Refs	refs.go:22	c	1d8863087d9e	-	cache.go#get~2 cache.go#set~2
 -	refsSnapshot	refs.go:41	c	2f8812cc6989	-	subtractOwnWorktree entry.go#setHead
--	AcquireQuiet	registry.go:95	c	4a565eccfb50	-	acquire pruneChangeRequests releaseFunc entry.go#newRepoEntry IsOpen crShared crsync.go#withDefaults crsync.go#PruneIdle
+open.connection.repo-entry-quiet	AcquireQuiet	registry.go:95	F	4a565eccfb50	Joins or builds the shared repo entry without arming auto-fetch, pruning idle change-request rows once	acquire pruneChangeRequests releaseFunc entry.go#newRepoEntry IsOpen crShared crsync.go#withDefaults crsync.go#PruneIdle
 -	Acquire	registry.go:90	c	1925c67dc119	-	acquire pruneChangeRequests releaseFunc entry.go#newRepoEntry IsOpen crShared crsync.go#withDefaults crsync.go#PruneIdle
 -	acquire	registry.go:99	c	42ccc05b431e	-	pruneChangeRequests releaseFunc entry.go#newRepoEntry IsOpen crShared crsync.go#withDefaults crsync.go#PruneIdle release
 -	releaseFunc	registry.go:160	c	eeb3979e4112	-	release expire

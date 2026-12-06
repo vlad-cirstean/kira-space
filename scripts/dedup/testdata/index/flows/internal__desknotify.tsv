@@ -1,3 +1,3 @@
 # dir internal/desknotify
--	Remove	desknotify.go:14	c	ed68bcc019b8	-	wails.go#Remove wails.go#authorized wails.go#RemoveDeliveredNotification wails.go#RemovePendingNotification wails.go#CheckNotificationAuthorization wails.go#RequestNotificationAuthorization
--	Send	desknotify.go:12	c	2fd6659d8351	-	wails.go#Send wails.go#authorized wails.go#SendNotification wails.go#CheckNotificationAuthorization wails.go#RequestNotificationAuthorization
+delete.toast.os-notification	Remove	desknotify.go:14	G	ed68bcc019b8	Checks OS notification permission once, then removes the delivered and pending desktop notification by id	wails.go#Remove wails.go#authorized wails.go#RemoveDeliveredNotification wails.go#RemovePendingNotification wails.go#CheckNotificationAuthorization wails.go#RequestNotificationAuthorization
+write.toast.os-notification	Send	desknotify.go:12	G	2fd6659d8351	Asks OS notification permission once, remembering denial, then sends a desktop notification via Wails	wails.go#Send wails.go#authorized wails.go#SendNotification wails.go#CheckNotificationAuthorization wails.go#RequestNotificationAuthorization

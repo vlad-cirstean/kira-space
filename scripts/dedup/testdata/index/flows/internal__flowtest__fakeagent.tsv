@@ -1,11 +1,11 @@
 # dir internal/flowtest/fakeagent
 -	Run	fakeagent.go:171	c	adc8a95b15ec	-	runClaude runGh runKubectl runDocker opencode.go#runOpenCode runFakeMCP runPersona runMCPList
--	callToolOnce	fakeagent.go:927	c	d0f3feb9f8e1	-	loadsUserSettings userServers allowedServers toolText userConfigPath
+mock.ipc-call.mcp-tool-once	callToolOnce	fakeagent.go:927	F	d0f3feb9f8e1	Fake agent finds a server in MCP config or user settings, connects and calls one tool	loadsUserSettings userServers allowedServers toolText userConfigPath
 -	callTool	fakeagent.go:906	c	de225161e3e3	-	callToolOnce finishStatus refusalText writeDraftAsked loadsUserSettings userServers allowedServers toolText
 -	pickAction	fakeagent.go:329	c	7ebdcbb97aac	-	recordEnv argsAfter settingsBytes recordAppEnv recordContext
 -	runClaude	fakeagent.go:297	c	e0555bddf859	-	runMCPList runMCPEdit pickAction startHeadless recordTUIInput runSideEffects finishAction userServers
--	runMCPCalls	fakeagent.go:405	c	e43ed528ce4b	-	argsAfter writeTaskFiles recordMCPResult toolText
--	runMCPList	fakeagent.go:855	c	301e7f77ce08	-	userServers listStatus userConfigPath
+mock.ipc-call.mcp-call-sequence	runMCPCalls	fakeagent.go:405	F	e43ed528ce4b	Fake agent plays scripted MCP tool calls in order or in parallel, writing task files and recording results	argsAfter writeTaskFiles recordMCPResult toolText
+mock.process.claude-mcp-list	runMCPList	fakeagent.go:855	F	301e7f77ce08	Fake claude mcp list that records its args and prints user-configured servers with status	userServers listStatus userConfigPath
 -	runPersona	fakeagent.go:608	c	ae9c2cb13e25	-	recordContext recordAppEnv recordLeanSession
 -	runSideEffects	fakeagent.go:360	c	2824c7e30553	-	changeTaskFiles runMCPCalls argsAfter writeTaskFiles recordMCPResult toolText
 -	startHeadless	fakeagent.go:589	c	0db9bccb62e7	-	promptDoc answerPrompt

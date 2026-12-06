@@ -9,7 +9,7 @@
 -	analyse	heapSnapshot.ts:103	c	ab0b42839fca	-	constructorRows namedRootSizes kb
 -	captureSnapshot	heapSnapshot.ts:121	c	9ab9b3804f96	-	takeSnapshotToFile analyse parseSnapshot onChunk constructorRows namedRootSizes kb
 -	diffSnapshotFiles	heapSnapshot.ts:169	c	af3da119d037	-	parseSnapshot kb retainerPath
--	BYTES_FN	memProbe.ts:224	c	bedeec07e22b	-	size bump
+measure.byte-size.query-store-json	BYTES_FN	memProbe.ts:224	G	bedeec07e22b	Sums JSON length of each query family's cached data and each store's state in the mounted Vue app	size bump
 -	rss	memProbe.ts:302	c	efb29cffd1f9	-	rssOnce perfProbe.ts#webkitRssMb psMatchRss psRss
 -	runMemSteps	memProbe.ts:560	c	ab8715d0d393	-	waitForQuietHost attach sample snapshot cpuTimes heapProbe.ts#attach SUSPECTS_FN INTROSPECT_FN
 -	runMemWorld	memProbe.ts:485	c	3b0e29481f32	-	waitForQuietHost attach sample snapshot activateTabs mb cpuTimes heapProbe.ts#attach

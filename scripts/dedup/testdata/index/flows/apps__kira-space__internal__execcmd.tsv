@@ -10,7 +10,7 @@
 -	renderDockerRun	docker.go:271	c	15e6b8e22c1e	-	checkDockerMount table.go#worktreePath parse.go#InsideWorktree
 -	renderDockerVerb	docker.go:185	c	d6fb234109f5	-	checkDockerNames checkDockerResource checkDockerBuild renderDockerRun renderDockerExec table.go#worktreePath checkDockerMount parse.go#InsideWorktree
 -	renderDocker	docker.go:115	c	96e3cfaf93bf	-	table.go#noTemplates table.go#split table.go#credential renderDockerCall table.go#withForm table.go#withFlags table.go#hasSubs table.go#lookup
--	cmpFields	fields.go:310	c	4e8175c65b9b	-	band table.go#index valued
+compare.record.field-rank	cmpFields	fields.go:310	F	4e8175c65b9b	Orders exec review fields by rank band, valued before valueless, then by table order	band table.go#index valued
 -	fields	fields.go:329	c	63cb3c936920	-	fieldLabel band cmpFields table.go#index valued
 -	gitFlag	fields.go:258	c	a07a9ad6069f	-	view.go#noteFor notes.go#gitOrder notes.go#gitRank
 -	positional	fields.go:228	c	8d21a81600fc	-	view.go#shapeParts view.go#portParts view.go#kindParts
@@ -20,7 +20,7 @@
 -	renderGhVerb	gh.go:197	c	2c3ce71cd43e	-	ghCheckArg table.go#worktreePath parse.go#InsideWorktree parse.go#resolveExisting
 -	renderGh	gh.go:137	c	8163890ca617	-	table.go#noTemplates table.go#split table.go#credential renderGhCall table.go#withForm table.go#withFlags table.go#hasSubs table.go#lookup
 -	ParseGit	git.go:354	c	1a3e0d750b93	-	table.go#noTemplates gitDispatch table.go#credential gitReadGeneric gitAdd gitRm gitMv gitRestore
--	gitBranch	git.go:657	c	0e87d1dc98f1	-	gitBranchDelete gitBranchMove gitBranchUpstream hasAny gitBranchList gitBranchNew gitNames
+validate.command-line.git-branch	gitBranch	git.go:657	F	0e87d1dc98f1	Refuses history-rewriting branch flags, then checks names and routes to delete, move, upstream, list or new	gitBranchDelete gitBranchMove gitBranchUpstream hasAny gitBranchList gitBranchNew gitNames
 -	gitDispatch	git.go:388	c	e75cd699bcab	-	table.go#credential gitReadGeneric gitAdd gitRm gitMv gitRestore gitCommit gitSwitch
 -	gitPush	git.go:1079	c	14b896de3d34	-	branchShort cmpStr
 -	gitRemoteOp	git.go:981	c	9659b9a6a6e9	-	gitRemoteGuard gitFetch gitPull gitPush branchShort cmpStr

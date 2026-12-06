@@ -1,6 +1,6 @@
 # dir internal/keepawake
 -	Acquire	caffeinate.go:48	c	dee309a004a8	-	caffeinateArgv reap
--	Close	keepawake.go:86	c	c124e1eafee4	-	releaseLocked driver.go#Release caffeinate.go#Release driver.go#Release~2
+close.process.keep-awake	Close	keepawake.go:86	G	c124e1eafee4	Releases the held sleep assertion on teardown by killing the caffeinate child; idempotent when none held	releaseLocked driver.go#Release caffeinate.go#Release driver.go#Release~2
 -	New	keepawake.go:33	c	e7eb3c1abe17	-	OnLost reportLost caffeinate.go#OnLost
 -	Rearm	keepawake.go:56	c	175a7efd8885	-	releaseLocked acquireLocked driver.go#Release driver.go#Acquire caffeinate.go#Release driver.go#Release~2 caffeinate.go#Acquire driver.go#Acquire~2
 -	Set	keepawake.go:43	c	0efeb97eadc0	-	syncLocked acquireLocked releaseLocked driver.go#Acquire driver.go#Release

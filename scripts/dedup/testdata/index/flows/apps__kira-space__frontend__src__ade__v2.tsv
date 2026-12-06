@@ -1,5 +1,5 @@
 # dir apps/kira-space/frontend/src/ade/v2
--	AdeAbortRebaseDialog	AdeAbortRebaseDialog.vue:1	c	8f089c10cbf5	-	useConfirmRun.ts#useConfirmRun useConfirmRun.ts#confirm
+confirm.dialog.abort-rebase	AdeAbortRebaseDialog	AdeAbortRebaseDialog.vue:1	F	8f089c10cbf5	Confirm dialog aborting a task branch rebase, staying open on error	useConfirmRun.ts#useConfirmRun useConfirmRun.ts#confirm
 -	AdeAddPopover	AdeAddPopover.vue:1	c	591d7baea3b3	-	addNew pickLink AdeLinkTarget.vue#AdeLinkTarget queries.ts#useCreateTask queries.ts#useCandidates queries.ts#useAddExistingBranch repoLabel branchOptions.ts#candidateOptions
 -	AdeForcePushDialog	AdeForcePushDialog.vue:1	c	0c8fbf1f1355	-	confirm queries.ts#useForcePush
 -	useHostLabels	hostLabels.ts:7	c	1a14ff9f1da2	-	readQueries.ts#useGitHostProviders joined chipOf factOf infoOf shortOf reader.ts#hostProviders

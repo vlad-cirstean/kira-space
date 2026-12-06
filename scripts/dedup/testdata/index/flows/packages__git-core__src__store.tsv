@@ -7,7 +7,7 @@
 -	authorAt	commitStore.ts:239	c	78e5037e15a0	-	get intern.ts#get
 -	commitAt	commitStore.ts:332	c	44e27ffb47d7	-	authorAt committerAt subjectAt decorationAt get intern.ts#get intern.ts#at
 -	committerAt	commitStore.ts:247	c	d60fe357d984	-	get intern.ts#get
--	packSlice	commitStore.ts:372	c	facf9498fc53	-	shaTable.ts#rangeView get shaTable.ts#hexToBytes shaTable.ts#bytesAt intern.ts#rangeBytes intern.ts#valuesFrom shaTable.ts##rowBytes
+encode.bytes.commit-chunk	packSlice	commitStore.ts:372	F	facf9498fc53	Packs a range of commit rows into a transfer chunk of sha bytes, subject bytes and new dictionary strings	shaTable.ts#rangeView get shaTable.ts#hexToBytes shaTable.ts#bytesAt intern.ts#rangeBytes intern.ts#valuesFrom shaTable.ts##rowBytes
 -	replaceWith	commitStore.ts:553	c	c77cc99ec621	-	clear~2 shaTable.ts#clear clear intern.ts#clear intern.ts#clear~2 shaTable.ts##allocateSlots shaTable.ts#nextPowerOfTwo
 -	rowOfSha	commitStore.ts:223	c	89b632fb48b2	-	shaTable.ts#rowOfHex shaTable.ts#hexToBytes shaTable.ts#rowOfBytes shaTable.ts##findSlot
 -	shaAt	commitStore.ts:227	c	6c53291d77f5	-	shaTable.ts#hexAt shaTable.ts##rowBytes shaTable.ts#bytesToHex
@@ -15,7 +15,7 @@
 -	#insertIntoIndex	shaTable.ts:233	c	bdd8cd7c1561	-	#rehash #findSlot #allocateSlots hashFirstFourBytes shaEqualsRow
 -	appendBytes	shaTable.ts:134	c	9348681dfd97	-	#growRows #insertIntoIndex #rehash #findSlot #allocateSlots hashFirstFourBytes shaEqualsRow
 -	append	shaTable.ts:118	c	6e5c997d97c8	-	appendBytes hexToBytes #growRows #insertIntoIndex #rehash #findSlot
--	clear	shaTable.ts:111	c	54356f76d565	-	#allocateSlots nextPowerOfTwo
--	constructor	shaTable.ts:91	c	1f3104fa0cfd	-	#allocateSlots nextPowerOfTwo
+delete.map.reset-slots	clear	shaTable.ts:111	G	54356f76d565	Resets the sha table to empty bytes and reallocates power-of-two slots for its initial capacity	#allocateSlots nextPowerOfTwo
+build.map.sha-table	constructor	shaTable.ts:91	G	1f3104fa0cfd	Creates a sha hash table with requested width and power-of-two slots sized from initial capacity	#allocateSlots nextPowerOfTwo
 -	rowOfBytes	shaTable.ts:187	c	4023a7512b3f	-	#findSlot hashFirstFourBytes shaEqualsRow
 -	rowOfHex	shaTable.ts:181	c	78ab643b3c30	-	hexToBytes rowOfBytes #findSlot hashFirstFourBytes shaEqualsRow

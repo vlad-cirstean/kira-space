@@ -12,8 +12,8 @@
 -	onMoveKey	listNavigation.ts:243	c	f8880f23ca43	-	navigate activate firstEnabled move treeRight treeLeft
 -	useListNavigation	listNavigation.ts:156	c	672bdb0084bd	-	createTypeahead createPendingFocus rowElement onKeydown tabindexFor rowProps contextMenu rows
 -	useLiveRegion	liveRegion.ts:25	c	4f4cd1887387	-	createRegion announce
--	onPanelKeydown	panelSearch.ts:87	c	b2304c897a96	-	revealSearch focusField
--	openSearch	panelSearch.ts:101	c	1068b0d1cb20	-	revealSearch focusField
+focus.field.type-to-search	onPanelKeydown	panelSearch.ts:87	G	b2304c897a96	Redirects a printable keystroke outside a field into the panel search box, revealing it first	revealSearch focusField
+focus.field.panel-search	openSearch	panelSearch.ts:101	G	1068b0d1cb20	Reveals the panel search box and focuses it with its text selected	revealSearch focusField
 -	usePanelHeaderSearch	panelSearch.ts:58	c	7f9607efa468	-	onPanelKeydown openSearch inSidePanel toggleSearch revealSearch focusField
 -	usePersistedState	persisted.ts:81	c	d2f9806a2838	-	serializerFor readStored writeStored listenForRemoteChanges safeParse read
 -	useTreePointerDrag	treePointerDrag.ts:22	c	76b0a7f51bc3	-	finish reset

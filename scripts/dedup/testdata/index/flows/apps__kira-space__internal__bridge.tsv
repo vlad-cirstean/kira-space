@@ -2,11 +2,11 @@
 -	CreateTask	adetask.go:446	c	db5b22e2fbb9	-	validateCreateTask validateHostLink validateAdeTaskJira adetask_validate.go#validateAdeURL adetask_validate.go#validateAdeNotes validateAdeTaskRepoIDs adetask_validate.go#validateAdeJira
 -	UpdateTask	adetask.go:458	c	b9fa16a450a2	-	validateUpdateTask validateHostLink validateAdeTaskJira adetask_validate.go#validateAdeURL adetask_validate.go#validateAdeEst adetask_validate.go#validateAdeJira
 -	validateAdeTaskJira	adetask.go:182	c	2f55d353e5e2	-	adetask_validate.go#validateAdeJira adetask_validate.go#validateAdeURL
--	validateCreateTask	adetask.go:201	c	27c7f6975036	-	validateAdeTaskJira adetask_validate.go#validateAdeURL adetask_validate.go#validateAdeNotes validateAdeTaskRepoIDs adetask_validate.go#validateAdeJira
+validate.record.create-task	validateCreateTask	adetask.go:201	F	27c7f6975036	Rejects bad kind, title, notes, URL, Jira key and repo ids before a task is created	validateAdeTaskJira adetask_validate.go#validateAdeURL adetask_validate.go#validateAdeNotes validateAdeTaskRepoIDs adetask_validate.go#validateAdeJira
 -	validateUpdateTask	adetask.go:270	c	9d7295094a54	-	validateAdeTaskJira adetask_validate.go#validateAdeURL adetask_validate.go#validateAdeEst adetask_validate.go#validateAdeJira
--	TaskFilesSearch	adetask_files.go:106	c	81d9df971bec	-	codeworkspace.go#runSearch codeworkspace.go#newSearchCoalescer codeworkspace.go#push codeworkspace.go#finish codeworkspace.go#flush
--	EditVariables	apiconfig.go:86	c	4d865d108995	-	checkVariableEdits tooBig
--	UnlockVariables	apiconfig.go:149	c	4440d51e080f	-	checkVariableEdits tooBig
+search.file.task-workspace	TaskFilesSearch	adetask_files.go:106	F	81d9df971bec	Validates branch and window, then starts a background workspace search streaming coalesced file matches as events	codeworkspace.go#runSearch codeworkspace.go#newSearchCoalescer codeworkspace.go#push codeworkspace.go#finish codeworkspace.go#flush
+patch.file.api-variables	EditVariables	apiconfig.go:86	F	4d865d108995	Caps and checks edits, then edits collection and environment files in place and seals secret values	checkVariableEdits tooBig
+write.secret.plaintext-unlock	UnlockVariables	apiconfig.go:149	F	4440d51e080f	Caps and checks edits, then behind the reveal prompt writes secret values back to files as plain text	checkVariableEdits tooBig
 -	EmitApiChanges	apidata.go:39	c	7a49863d83a8	-	treeChange environmentsChange configChange savedRequestChange variablesChange
 -	CaptureApply	capture.go:239	c	c6b67693fe19	-	captureTrigger classify List Create cutUTF8 firstLine singleLink
 -	Confirm	capture.go:137	c	5f7c09edc817	-	add closePopup errText singleLink CaptureForget
@@ -18,8 +18,8 @@
 -	SetSecret	connectionconfig.go:130	c	c1359f7fd981	-	validSecret View
 -	Explain	console.go:39	c	d417ed4605bf	-	kindOf wrapAdapterErr unreadablePlan
 -	InstallAgent	dbmcp.go:400	c	91f5d00be11d	-	helperTokenValid toWireDbMcpInstallResult
--	NewDbMcpService	dbmcp.go:63	c	0f7fee1a22f3	-	serverConfig helperTokenValid explainThreshold previewResponses execConfig execDockerContexts execReview execTool
--	NewDbMcpSessions	dbmcp.go:144	c	95373b1d2d4f	-	serverConfig explainThreshold previewResponses execConfig execDockerContexts execReview execTool execUnknown
+build.service.db-mcp	NewDbMcpService	dbmcp.go:63	F	0f7fee1a22f3	Wires the database MCP service with a start function building server config from live settings and exec tooling	serverConfig helperTokenValid explainThreshold previewResponses execConfig execDockerContexts execReview execTool
+build.config.db-mcp-session	NewDbMcpSessions	dbmcp.go:144	F	95373b1d2d4f	Returns a session pool that builds per-session MCP server config on an ephemeral port with session audit	serverConfig explainThreshold previewResponses execConfig execDockerContexts execReview execTool execUnknown
 -	execConfig	dbmcp.go:300	c	9169dbc0fc7d	-	execDockerContexts execReview execTool execUnknown dbmcp_api.go#ExecRuleSet
 -	serverConfig	dbmcp.go:117	c	06871360e7b8	-	explainThreshold previewResponses execConfig execDockerContexts execReview execTool execUnknown dbmcp_api.go#ExecRuleSet
 -	Replace	filters.go:41	c	4185f3b6b39a	-	uniqueNonBlank List
@@ -29,7 +29,7 @@
 -	ResetWindow	gitservice_graph.go:60	c	44d1c10d6865	-	gitwindows.go#Reset gitwindows.go#drop
 -	Call	grpc.go:193	c	bfa261454fe2	-	validDescriptorMode resolveGrpcCallSource runServerStream recordGrpcHistory mapGrpcError grpcHasAnyReference resolveMetaPairs newGrpcCoalescer
 -	Describe	grpc.go:127	c	3f5bf746f0a4	-	validDescriptorMode resolveGrpcSource mapGrpcError grpcHasAnyReference resolveMetaPairs
--	newGrpcCoalescer	grpc.go:362	c	bc4b4d58b028	-	flush grpcMessageWeight
+build.message.grpc-coalescer	newGrpcCoalescer	grpc.go:362	F	bc4b4d58b028	Creates a coalescer that batches gRPC call messages by interval and weight and flushes them as window events	flush grpcMessageWeight
 -	resolveGrpcCallSource	grpc.go:98	c	c42fb0e328c8	-	grpcHasAnyReference resolveMetaPairs
 -	resolveGrpcSource	grpc.go:49	c	2f9be612d352	-	grpcHasAnyReference resolveMetaPairs
 -	runServerStream	grpc.go:387	c	a6d81eb8293c	-	newGrpcCoalescer push recordGrpcHistory finish flush grpcMessageWeight metaPairsToSavedRows

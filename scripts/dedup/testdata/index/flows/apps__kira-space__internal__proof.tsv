@@ -6,7 +6,7 @@
 -	checkMarkdown	markdown.go:34	c	566fe8b3a2bf	-	lineAt isMermaid isHTML fenceBody mermaid.go#checkMermaid mermaid.go#contains
 -	Answer	service.go:68	c	e7e69da62f7a	-	AcceptEdit RejectEdit
 -	RaisePendingReviews	service.go:143	c	0ee4de6ff3ab	-	putReview Session reviewID notFound revision version
--	RaiseReview	service.go:443	c	2abc4f756818	-	putReview Session reviewID notFound revision version
+queue.record.proof-review	RaiseReview	service.go:443	F	2abc4f756818	Puts a pending proof edit's review into the approvals queue, replacing an earlier one, then emits a change	putReview Session reviewID notFound revision version
 -	Session	service.go:235	c	a3b705ab4651	-	notFound revision version
 -	SetViewState	service.go:356	c	70f819b041c9	-	viewstate.go#Check viewstate.go#okIdx viewstate.go#check viewstate.go#okIdxPtr
 -	CheckSVG	svg.go:51	c	e6021e41b7ce	-	token size start checkCSS svgSize xmlnsOf checkSVGAttrs checkHref

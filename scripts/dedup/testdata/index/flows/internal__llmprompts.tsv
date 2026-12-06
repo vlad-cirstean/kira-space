@@ -3,14 +3,14 @@
 -	Preview	bound.go:163	c	4b9083cd0090	-	entry.go#hasApp store.go#texts decodeVars store.go#Validate parts.go#renderPartsWith validate.go#templateProblem store.go#effective parts.go#literalParts
 -	Save	bound.go:131	c	c8f97ba475e4	-	entry.go#hasApp problemsError store.go#Revision store.go#Save list store.go#effective store.go#snapshot store.go#write
 -	init	check.go:11	c	87358b81efa2	-	bad checkKeys checkParent validate.go#directIncludes render.go#includes render.go#walk
--	Text	entry.go:71	c	ef5a9805a342	-	render.go#Render render.go#checkVars Resolve render.go#sourceText Resolve~2
+render.template.llm-prompt	Text	entry.go:71	F	ef5a9805a342	Renders the valid user override of a prompt for typed vars, falling back to the default text	render.go#Render render.go#checkVars Resolve render.go#sourceText Resolve~2
 -	RenderParts	parts.go:28	c	60b2993cb51d	-	render.go#checkVars renderPartsWith render.go#sourceText literalParts wrapVars splitMarked plainOf entry.go#Resolve
 -	renderPartsWith	parts.go:34	c	aa6b8f9893d3	-	literalParts wrapVars splitMarked plainOf
 -	parseSet	render.go:67	c	124c5bc1c3e6	-	includes walk walkBranch
 -	renderWith	render.go:55	c	f97cbd9840a2	-	parseSet includes walk
 -	InputSchema	schema.go:13	c	a0a8dab163c6	-	renderArgument describeNested itemSchema render.go#Render render.go#checkVars entry.go#Resolve render.go#sourceText
 -	describeNested	schema.go:91	c	97751ae5ee0d	-	renderArgument render.go#Render render.go#checkVars entry.go#Resolve render.go#sourceText
--	renderArgument	schema.go:105	c	8cf53db80341	-	render.go#Render render.go#checkVars entry.go#Resolve render.go#sourceText entry.go#Resolve~2
+render.template.prompt-zero-vars	renderArgument	schema.go:105	F	8cf53db80341	Renders a prompt entry as a schema argument, using the vars type's zero value when none given	render.go#Render render.go#checkVars entry.go#Resolve render.go#sourceText entry.go#Resolve~2
 -	Save	store.go:289	c	96cbe377e9b6	-	effective snapshot write statOf rebuild
 -	pruneUnknown	store.go:168	c	fb17b2f94a4f	-	write statOf rebuild
 -	refresh	store.go:143	c	68f0e21d878c	-	statOf read pruneUnknown rebuild write

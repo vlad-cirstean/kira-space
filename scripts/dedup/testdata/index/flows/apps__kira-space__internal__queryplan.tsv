@@ -1,5 +1,5 @@
 # dir apps/kira-space/internal/queryplan
--	chBuildNode	clickhouse.go:85	c	bf57ba9f0bb8	-	chIndexMetrics chMergeTreeIssues intOrPlaceholder
+parse.tree.clickhouse-plan	chBuildNode	clickhouse.go:85	F	bf57ba9f0bb8	Builds a query-plan node from raw ClickHouse explain JSON with index metrics and merge-tree issues	chIndexMetrics chMergeTreeIssues intOrPlaceholder
 -	parseClickhousePlan	clickhouse.go:158	c	ca8c53610a1b	-	chBuildNode issues.go#pushWideScanIssueTo finalizeChNode mustMarshalEstimateRows chIndexMetrics chMergeTreeIssues issues.go#commaFormat issues.go#rowNoun
 -	pushWideScanIssue	issues.go:45	c	f1c20c684804	-	pushWideScanIssueTo commaFormat rowNoun
 -	mariadbEntriesToNodes	mariadb.go:130	c	d28806e7ea79	-	mariadbEntryNode mariadbTableNode mysql.go#mysqlWrap issues.go#tableLabel mariadbTableMetrics issues.go#pushIndexIssues
@@ -19,4 +19,4 @@
 -	TestFixtures	parse_test.go:132	c	293feae55e75	-	fixtureCases loadInput buildTruncatedPage loadExpectedRaw buildPages normalizePlan normalizeNode
 -	parsePostgresPlan	postgres.go:136	c	4618c4ed83ee	-	pgBuildNode metrics.go#collectMetrics issues.go#commaFormat issues.go#rowNoun metrics.go#formatMetricValue issues.go#sortMetricsByLabel
 -	pgBuildNode	postgres.go:37	c	3c1c7c1bff73	-	metrics.go#collectMetrics issues.go#commaFormat issues.go#rowNoun metrics.go#formatMetricValue issues.go#sortMetricsByLabel metrics.go#formatMetricScalar
--	parseSqlitePlan	sqlite.go:61	c	ec9dff8783a3	-	sqliteNodeForRow finalizeSqliteNode
+parse.tree.sqlite-explain	parseSqlitePlan	sqlite.go:61	F	ec9dff8783a3	Turns SQLite explain rows into a plan tree by linking nodes to parents and finalizing each	sqliteNodeForRow finalizeSqliteNode

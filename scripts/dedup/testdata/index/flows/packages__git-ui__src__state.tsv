@@ -3,11 +3,11 @@
 -	#loadIndex	changeRequests.ts:161	c	880f8ce36b98	-	#applyIndex sameRecords
 -	#revalidateBranches	changeRequests.ts:259	c	2c9ed45dd29f	-	worker #fetchBranch #markDisabled
 -	#revalidate	changeRequests.ts:248	c	c66af9fb64e7	-	#cancelInFlight #loadHost #requestCommit #loadIndex #revalidateBranches stillCurrent #applyCommitResult #applyIndex
--	#selectTimer	changeRequests.ts:70	c	8ee881d56659	-	#requestCommit stillCurrent #applyCommitResult #markDisabled
+debounce.timer.commit-pr-lookup	#selectTimer	changeRequests.ts:70	F	8ee881d56659	After the preview delay, requests the selected commit's change request and stores or disables the result	#requestCommit stillCurrent #applyCommitResult #markDisabled
 -	constructor	changeRequests.ts:96	c	9cf5cc7ca39f	-	#loadIndex #revalidate #clear #applyIndex #cancelInFlight #loadHost #requestCommit #revalidateBranches
 -	ensureSnapshot	changeRequests.ts:340	c	99e97fdbb295	-	worker~2 resolveBranch #fetchBranch
 -	setRepoId	changeRequests.ts:126	c	771636349ab1	-	#stashFacts #clear #loadHost #loadIndex #revalidateBranches #cancelInFlight #applyIndex worker
--	worker~2	changeRequests.ts:353	c	2e2799605ded	-	resolveBranch #fetchBranch #markDisabled
+fetch.pull-request.branch-pool-worker	worker~2	changeRequests.ts:353	F	2e2799605ded	Pool worker resolving branches' change requests one by one until done or the repo or generation changes	resolveBranch #fetchBranch #markDisabled
 -	loaded	graphOrder.spec.ts:46	c	07b0622dc65f	-	commit sha
 -	#applyChunk	graphView.ts:437	c	1f0950b33483	-	packedStream.ts#applyChunk #resetLayout openStream #failCorrupted #queueLayoutRebuild packedStream.ts##clear #publish packedStream.ts#finishStaging
 -	#autoRefreshTimer	graphView.ts:71	c	8416f0805b36	-	#runAutoRefresh refresh
@@ -28,14 +28,14 @@
 -	#runSimple	ops.ts:989	c	f6a16aa8e0ce	-	#failedResult liveAnnouncements.ts#opFailedTitle
 -	#runStashPopLike	ops.ts:443	c	8ec08860504e	-	liveAnnouncements.ts#composeStashAnnouncement #noteFailure liveAnnouncements.ts#composeOpFailureAnnouncement failureNotice.ts#composeFailureNotice liveAnnouncements.ts#composeOpFailureParts
 -	#stashAndCarry	ops.ts:539	c	5b0dc43f11ac	-	refs.ts#applyHead popWith
--	constructor	ops.ts:149	c	1ab6fbb046c6	-	refs.ts#RefsState repoSettings.ts#RepoSettingsState refreshStatus #setAutoFetch liveAnnouncements.ts#composeAutoFetchStoppedAnnouncement
+subscribe.ipc-event.repo-status	constructor	ops.ts:149	F	1ab6fbb046c6	Wires git ops state to refresh repo status on ref or worktree changes and announce auto-fetch stops	refs.ts#RefsState repoSettings.ts#RepoSettingsState refreshStatus #setAutoFetch liveAnnouncements.ts#composeAutoFetchStoppedAnnouncement
 -	dispose	ops.ts:1036	c	0f9195440e83	-	#abandonPending resolvePullDialog resolvePostCheckoutPullDialog
 -	refreshStatus	ops.ts:199	c	3993289a38f7	-	#setAutoFetch liveAnnouncements.ts#composeAutoFetchStoppedAnnouncement
 -	runCheckout	ops.ts:254	c	928b5d135353	-	#resolveAutoCheckoutRoute liveAnnouncements.ts#composeAutoStashAnnouncement #blockedPathCount liveAnnouncements.ts#composeAutoDetachAnnouncement liveAnnouncements.ts#composeCheckoutAnnouncement #stashAndCarry #maybePromptPostCheckoutPull liveAnnouncements.ts#shortTarget
 -	runPull	ops.ts:718	c	eb692729adc7	-	#runPull #confirmPull #stashAndCarry refs.ts#applyHead popWith
 -	runStashApply	ops.ts:433	c	f24b25cc8749	-	#runStashPopLike liveAnnouncements.ts#composeStashAnnouncement #noteFailure liveAnnouncements.ts#composeOpFailureAnnouncement failureNotice.ts#composeFailureNotice
 -	runStashPop	ops.ts:439	c	2c4786575ed9	-	#runStashPopLike liveAnnouncements.ts#composeStashAnnouncement #noteFailure liveAnnouncements.ts#composeOpFailureAnnouncement failureNotice.ts#composeFailureNotice
--	runStashPush	ops.ts:395	c	aab2e22cfdb8	-	#failedResult liveAnnouncements.ts#opFailedTitle liveAnnouncements.ts#composeStashPushAnnouncement
+write.git-commit.stash-push	runStashPush	ops.ts:395	F	aab2e22cfdb8	Pushes a stash with options and compares stash counts to tell stashed from nothing to save, announcing result	#failedResult liveAnnouncements.ts#opFailedTitle liveAnnouncements.ts#composeStashPushAnnouncement
 -	setRepoId	ops.ts:170	c	7129a539a074	-	#abandonPending refreshStatus resolvePullDialog resolvePostCheckoutPullDialog #setAutoFetch liveAnnouncements.ts#composeAutoFetchStoppedAnnouncement
 -	constructor	refs.ts:29	c	726a71334615	-	add reload repoScopedReload.ts#isCurrent
 -	setRepoId	refs.ts:62	c	a3f6799ea5e8	-	#clear reload repoScopedReload.ts#isCurrent
@@ -64,7 +64,7 @@
 -	setDiffMode	reviewFiles.ts:176	c	b28ef4c37a39	-	#openInEditor rangeDiffStatus
 -	setTarget	reviewFiles.ts:100	c	b8f69752e711	-	#abortAll #clearDiff #loadFiles sameChanges
 -	#tailTimer	search.ts:172	c	22f6ec5d9cfe	-	#runTail stillCurrent
--	constructor	search.ts:180	c	f044ad6223bf	-	refs.ts#RefsState graphView.ts#GraphViewState changeRequests.ts#ChangeRequestState collect buildCommitHits changeRequests.ts#ensureSnapshot #runLoadedScanNow #scheduleLoadedScan
+search.git-commit.graph-search-state	constructor	search.ts:180	F	f044ad6223bf	Wires graph search over refs, loaded commits and change requests, coalescing scans and merging hits	refs.ts#RefsState graphView.ts#GraphViewState changeRequests.ts#ChangeRequestState collect buildCommitHits changeRequests.ts#ensureSnapshot #runLoadedScanNow #scheduleLoadedScan
 -	runBodySearch	search.ts:318	c	0ae071c0a336	-	#runTail stillCurrent
 -	constructor	stash.ts:36	c	3fb2a3b0fe20	-	reload repoScopedReload.ts#isCurrent
 -	setRepoId	stash.ts:51	c	aad24cfd083b	-	#clear reload repoScopedReload.ts#isCurrent

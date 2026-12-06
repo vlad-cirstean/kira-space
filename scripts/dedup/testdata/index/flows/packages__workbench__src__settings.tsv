@@ -1,3 +1,3 @@
 # dir packages/workbench/src/settings
--	fontStackAvailable	fonts.ts:41	c	5b55e821472d	-	getMeasureCtx primaryFamily measuredWidth
+measure.string.font-availability	fontStackAvailable	fonts.ts:41	G	5b55e821472d	Compares canvas text width of a font stack's primary family against a bogus family to detect a real face	getMeasureCtx primaryFamily measuredWidth
 -	resolveFontFallback	fonts.ts:29	c	0abd2ac56fa6	-	getMeasureCtx measuredWidth

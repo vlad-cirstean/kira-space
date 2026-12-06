@@ -4,10 +4,10 @@
 -	MenuItems	MenuItems.vue:1	c	34279c66e2d6	-	MenuHint.vue#MenuHint MenuRowLabel.vue#MenuRowLabel keyOf tidOf radioKey onOptionSelect swatchClass hintParts
 -	OpLogDetail	OpLogDetail.vue:1	c	5531700ff29b	-	OpLogCodeBlock.vue#OpLogCodeBlock stepDuration actionItems
 -	OpLogPanel	OpLogPanel.vue:1	c	1abf57fd5b09	-	OpLogDetail.vue#OpLogDetail OpLogToolbar.vue#OpLogToolbar detailEstimate toggleExpanded openMenuAt setExpanded alignClass isSelected
--	onRowContextMenu	OpLogPanel.vue:262	c	fc67d5de8713	-	openMenuAt menuForRecord canCancelRecord
+open.menu.op-log-row	onRowContextMenu	OpLogPanel.vue:262	F	fc67d5de8713	Focuses an op log row and opens its context menu with cancel when allowed	openMenuAt menuForRecord canCancelRecord
 -	SecretInput	SecretInput.vue:1	c	506e387f742a	-	onEye drop
 -	SettingsShell	SettingsShell.vue:1	c	0f59c9be31ba	-	cloneSections diffSection onDismiss valuesEqual
 -	TabStrip	TabStrip.vue:1	c	a38977e9f7ab	-	onWheel isPinned menuItemsFor groupFor titleFor onClick onContextMenu hueFor
--	onContextMenu	TabStrip.vue:247	c	1a4856f79952	-	menuItemsFor isPinned groupFor multiMenuItems titleFor closeItems moveItems
+open.menu.tab-strip	onContextMenu	TabStrip.vue:247	F	1a4856f79952	Opens a tab's context menu: close variants, pin and move to window, or a multi-selection menu	menuItemsFor isPinned groupFor multiMenuItems titleFor closeItems moveItems
 -	WorkbenchShell	WorkbenchShell.vue:1	c	340e7f288d59	-	commitOps commitProject clamp
 -	WorkbenchTitleBar	WorkbenchTitleBar.vue:1	c	2f55243dec96	-	ModeSwitcher.vue#ModeSwitcher TitleBarWindowActions.vue#TitleBarWindowActions onSelect

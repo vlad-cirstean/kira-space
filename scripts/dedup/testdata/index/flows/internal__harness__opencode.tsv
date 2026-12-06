@@ -1,6 +1,6 @@
 # dir internal/harness/opencode
 -	RunHeadless	headless.go:251	c	c275ab80c260	-	refuse runEnv removeAll script stdout finishRun usermcp.go#UserMCPServers tools.go#permissionDoc
--	Script	headless.go:47	c	e3fb74f35005	-	script hermetic.go#empty hermetic.go#quoted scopeOf
+build.command-line.opencode-headless	Script	headless.go:47	F	e3fb74f35005	Renders the headless OpenCode launch script with scope and quoted env unset and assignment words	script hermetic.go#empty hermetic.go#quoted scopeOf
 -	finishRun	headless.go:346	c	7c5e18790b92	-	session.go#FindSession session.go#parseSessionList session.go#sameDir session.go#createdMillis
 -	runEnv	headless.go:123	c	5cab054d09ae	-	usermcp.go#UserMCPServers tools.go#permissionDoc settings.go#withAppConfig removeAll scopeOf settings.go#appMCPFile env.go#dropEnv hermetic.go#redirectConfigHome
 -	stdout	headless.go:219	c	1f4d7c8f8b45	-	stream.go#parseEvent stream.go#errorText

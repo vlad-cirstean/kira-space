@@ -1,13 +1,13 @@
 # dir apps/kira-space/internal/gitclient
 -	NewHostLocator	discovery.go:108	c	5112593b27b3	-	NewDarwinLocator commandLineToolsInstalled
--	NewPlatformLocator	discovery.go:99	c	ca8e3f7124a2	-	NewDarwinLocator commandLineToolsInstalled
+resolve.path.git-binary	NewPlatformLocator	discovery.go:99	F	ca8e3f7124a2	Picks the per-OS git locator: macOS probes config, PATH, Homebrew and CLT shim; other OSes report unsupported	NewDarwinLocator commandLineToolsInstalled
 -	Identify	repo.go:170	c	266d230fca5f	-	revParseBool WorktreeIdentity
--	Close	runner.go:165	c	db787cd01143	-	Close~2 Close~3 Wait~2 killAndWait Wait~3 reap reap~2
+close.process.term-then-kill	Close	runner.go:165	G	db787cd01143	Closes pipes once, sends the process group SIGTERM then delayed SIGKILL, and waits for exit	Close~2 Close~3 Wait~2 killAndWait Wait~3 reap reap~2
 -	Close~2	runner.go:423	c	b9fdd8e93527	-	Wait~2 killAndWait reap
 -	Close~3	runner.go:477	c	26e4fc297e35	-	Wait~3 killAndWait reap~2 bytes
 -	Start	runner.go:170	c	01a740718bdd	-	Start~2 startBuffered startStreaming drainStderr
 -	Start~2	runner.go:207	c	96e1bade9de3	-	startBuffered startStreaming drainStderr Write~3
--	Wait	runner.go:162	c	13fcceaf5f1c	-	Wait~2 Wait~3 reap reap~2 bytes
+wait.process.reap	Wait	runner.go:162	G	13fcceaf5f1c	Waits for the child to exit, reaps it once and returns the result with tail-truncated output	Wait~2 Wait~3 reap reap~2 bytes
 -	Wait~3	runner.go:472	c	5102b69de8d5	-	reap~2 bytes
 -	startStreaming	runner.go:234	c	c890f6a4ea71	-	drainStderr Write~3
 -	NewRepoWatcher	watcher.go:101	c	4732cae72ad4	-	newRepoWatcherWith run emit Events classify

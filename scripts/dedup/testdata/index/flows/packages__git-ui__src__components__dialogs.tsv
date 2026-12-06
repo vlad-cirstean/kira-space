@@ -1,12 +1,12 @@
 # dir packages/git-ui/src/components/dialogs
 -	BranchDialog	BranchDialog.vue:1	c	8b8495fa60e6	-	submit cancel
--	CheckoutDialog	CheckoutDialog.vue:1	c	19ba8c018016	-	discard stashAndCarry cancel
--	ForcePushDialog	ForcePushDialog.vue:1	c	46951a7b20f8	-	confirmLease confirmPlain cancel
--	PostCheckoutPullDialog	PostCheckoutPullDialog.vue:1	c	5fd319b7b990	-	pullNow notNow
--	PullDialog	PullDialog.vue:1	c	76f6a5f6e18b	-	stashAndCarry cancel
--	RenameRefDialog	RenameRefDialog.vue:1	c	0ccfd276dced	-	submit cancel
+confirm.dialog.checkout-blocked	CheckoutDialog	CheckoutDialog.vue:1	F	19ba8c018016	Asks how to resolve a blocked checkout: discard changes, stash and carry, or cancel	discard stashAndCarry cancel
+confirm.dialog.force-push	ForcePushDialog	ForcePushDialog.vue:1	F	46951a7b20f8	Confirms a force push with lease by default, typed name for protected branches, plain force behind disclosure	confirmLease confirmPlain cancel
+confirm.dialog.post-checkout-pull	PostCheckoutPullDialog	PostCheckoutPullDialog.vue:1	F	5fd319b7b990	Offers to pull now or not after checking out a branch that is behind	pullNow notNow
+confirm.dialog.pull-stash-carry	PullDialog	PullDialog.vue:1	F	76f6a5f6e18b	Asks whether to stash and carry local changes through a blocked pull, or cancel	stashAndCarry cancel
+render.dialog.rename-git-ref	RenameRefDialog	RenameRefDialog.vue:1	F	0ccfd276dced	Modal that validates a new ref name and submits the rename, or cancels	submit cancel
 -	RepoSettingsDialog	RepoSettingsDialog.vue:1	c	9d8ae7a8984b	-	save close
--	StashDialog	StashDialog.vue:1	c	418191b37d39	-	submitBranch submitCreate onClose stashRef cancelCreate cancelBranch
--	onClose	StashDialog.vue:165	c	42aa06c30976	-	cancelCreate cancelBranch
+render.dialog.stash	StashDialog	StashDialog.vue:1	F	418191b37d39	Stash dialog that pushes a stash with options or names a branch from a stash with per-keystroke preflight	submitBranch submitCreate onClose stashRef cancelCreate cancelBranch
+close.dialog.stash-mode	onClose	StashDialog.vue:165	F	42aa06c30976	Cancels the stash dialog's active create or branch mode	cancelCreate cancelBranch
 -	TagDialog	TagDialog.vue:1	c	01251b6e525a	-	submit cancel
--	WorktreeDialog	WorktreeDialog.vue:1	c	4c01a788393c	-	submitCreateDetached submitCreate onClose detachHereBranch cancelCreate
+render.dialog.worktree-add	WorktreeDialog	WorktreeDialog.vue:1	F	4c01a788393c	Worktree add dialog for existing, new or detached branch modes with per-keystroke preflight	submitCreateDetached submitCreate onClose detachHereBranch cancelCreate
