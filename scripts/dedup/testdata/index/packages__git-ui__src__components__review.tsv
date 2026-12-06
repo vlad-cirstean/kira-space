@@ -11,21 +11,21 @@
 -	lineLabel	ReviewCommentsPane.vue:51	s	33668b87683d	lineLabel(range: LineRange): string
 -	kindLabel	ReviewCommentsPane.vue:57	s	d5937c927aab	kindLabel(c: ReviewComment): string
 -	stateLabel	ReviewCommentsPane.vue:63	s	542d7bd9db33	stateLabel(c: ReviewComment): string
--	anchorTitle	ReviewCommentsPane.vue:69	s	13499dc06c5a	anchorTitle(c: ReviewComment): string | undefined
+format.tooltip.review-anchor	anchorTitle	ReviewCommentsPane.vue:69	F	13499dc06c5a	Hint text for a review comment by anchor state: removed, stale or exact
 -	ReviewCommitList	ReviewCommitList.vue:1	s	dda80aa8e896	component ReviewCommitList
 -	measureRow	ReviewCommitList.vue:64	s	e35b73a86e32	measureRow(el: unknown): void
 -	toggleRow	ReviewCommitList.vue:68	s	d81ad1a21929	toggleRow(sha: string): void
--	loadMoreLabel	ReviewCommitList.vue:109	s	c3f6bd666770	loadMoreLabel(): string
+format.i18n-text.load-more	loadMoreLabel	ReviewCommitList.vue:109	F	c3f6bd666770	Load-more label: loading, last remaining count or page size
 -	loadMore	ReviewCommitList.vue:121	s	4debff261af6	loadMore(): void
 -	ReviewCommitRow	ReviewCommitRow.vue:1	s	2f50e692c4cb	component ReviewCommitRow
 -	onRowClick	ReviewCommitRow.vue:53	d	1079c1402019	onRowClick(event: MouseEvent): void; A click on the row-action cluster must not expand the row; guarded here rather than
 -	onContextMenu	ReviewCommitRow.vue:66	s	77fe19083dca	onContextMenu(event: MouseEvent): void
 -	onMenuSelect	ReviewCommitRow.vue:73	d	6ed61227952a	onMenuSelect(id: string): void; Build from `props.actions`, not `expansion?.actions` (undefined until first expansion),
 -	openAllChanges	ReviewCommitRow.vue:83	d	1a0563093864	openAllChanges(): Promise<void>; One awaited `openAllChanges`, not N unawaited `openInEditor`: 13 silent rejections look
--	revealInGraph	ReviewCommitRow.vue:91	d	29cb8c7fbbfa	revealInGraph(): Promise<void>; A `command:` anchor is inert in a Wails WebView.
--	onOpenFile	ReviewCommitRow.vue:105	s	676b0b531c83	onOpenFile(index: number, pinned: boolean): void
+open.git-commit.reveal-in-graph	revealInGraph	ReviewCommitRow.vue:91	F	29cb8c7fbbfa	Asks host to reveal the commit in the graph; announces missing graph or error
+open.file.review-commit	onOpenFile	ReviewCommitRow.vue:105	F	676b0b531c83	Opens an expanded review commit's changed file in the editor, announcing rejection
 -	ReviewFailure	ReviewFailure.vue:1	s	afb974321066	component ReviewFailure
--	ReviewFilesPane	ReviewFilesPane.vue:1	s	c2446249e88c	component ReviewFilesPane
+render.panel.review-files	ReviewFilesPane	ReviewFilesPane.vue:1	F	c2446249e88c	Review files pane with since-review/full-range toggle, delta line and file tree
 -	onOpenWorkingIndex	ReviewFilesPane.vue:121	s	54f3dcc59d0d	onOpenWorkingIndex(index: number, pinned: boolean): void
 -	onOpenFileIndex	ReviewFilesPane.vue:152	d	dab3b8b5536b	onOpenFileIndex(index: number, pinned: boolean): void; Pinned comes from FileTree's openFile emit: click or arrow-key is
 -	onToggleReviewed	ReviewFilesPane.vue:157	s	627e7b30417c	onToggleReviewed(path: string): void
@@ -36,10 +36,10 @@
 -	pickBase	ReviewToolbars.vue:59	s	57def59222cb	pickBase(option: PickerOption): void
 -	ReviewView	ReviewView.vue:1	s	914087c56722	component ReviewView
 -	reportAsyncError	ReviewView.vue:82	s	73d842f26fb3	reportAsyncError(err: unknown, key: MessageKey): void
--	applyTarget	ReviewView.vue:87	s	c9749510ec37	applyTarget( nextRepoId: string, branch: string, open?: { readonly base?: string; readonly pane?: ReviewPane }, ): Promi
--	recompare	ReviewView.vue:100	d	71a4c82218df	recompare(): Promise<void>; Re-runs `setTarget` on the same branch: re-resolves base, re-streams range.
+load.git-ref.review-target	applyTarget	ReviewView.vue:87	F	c9749510ec37	Sets repo id and review target branch, returning a sequence token for stale checks
+load.git-diff.review-recompare	recompare	ReviewView.vue:100	F	71a4c82218df	Re-targets the same branch keeping an override base, and reseeds refs state
 -	retryCompare	ReviewView.vue:117	s	8d019ef4d510	retryCompare(): void
--	bootstrap	ReviewView.vue:121	s	80ec954d0e5e	bootstrap(): Promise<void>
+load.config.review-bootstrap	bootstrap	ReviewView.vue:121	F	80ec954d0e5e	Disposes prior states, inits bridge, subscribes target and UI events, applies or resumes a target
 -	resumeSession	ReviewView.vue:165	d	e476facc39fa	resumeSession(id: string): Promise<void>; Read half of persistence once `bootstrap()` has a `repoId`.
 -	scheduleSessionSave	ReviewView.vue:190	s	2efea51150a4	scheduleSessionSave(): void
 -	persistSession	ReviewView.vue:201	s	dfdfefe94104	persistSession(): Promise<void>

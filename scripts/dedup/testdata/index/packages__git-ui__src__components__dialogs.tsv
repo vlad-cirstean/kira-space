@@ -11,7 +11,7 @@
 #f WorktreeDialog.vue bed12619e3ea
 -	BranchDialog	BranchDialog.vue:1	s	068bb6899c38	component BranchDialog
 -	cancel	BranchDialog.vue:54	s	10be5b3725e8	cancel(): void
--	submit	BranchDialog.vue:58	s	ecd35ae37338	submit(): Promise<void>
+write.git-ref.branch-create	submit	BranchDialog.vue:58	F	ecd35ae37338	Creates a branch at the start point, optionally checking it out, then emits the result
 -	CheckoutDialog	CheckoutDialog.vue:1	s	2edb2035dddc	component CheckoutDialog
 -	cancel	CheckoutDialog.vue:45	s	29ff659b4167	cancel(): void
 -	discard	CheckoutDialog.vue:49	s	18586ea47ecd	discard(): void
@@ -34,20 +34,20 @@
 -	onPullStrategyChange	RepoSettingsDialog.vue:106	s	a29b91ea657a	onPullStrategyChange(value: string): void
 -	onPageSizeChange	RepoSettingsDialog.vue:110	s	86c75e936107	onPageSizeChange(value: string | number): void
 -	close	RepoSettingsDialog.vue:160	s	10be5b3725e8	close(): void
--	save	RepoSettingsDialog.vue:164	s	d86945d191df	save(): Promise<void>
+save.setting.repo-settings	save	RepoSettingsDialog.vue:164	F	d86945d191df	Sends only changed repo settings fields as a patch then closes the dialog
 -	StashDialog	StashDialog.vue:1	s	86b43c53359f	component StashDialog
 -	cancelCreate	StashDialog.vue:71	s	10be5b3725e8	cancelCreate(): void
--	submitCreate	StashDialog.vue:75	s	9529982f1865	submitCreate(): Promise<void>
+write.git-commit.stash-push	submitCreate	StashDialog.vue:75	F	9529982f1865	Pushes a stash with optional message, untracked and keep-index flags and pathspec
 -	cancelBranch	StashDialog.vue:140	s	10be5b3725e8	cancelBranch(): void
 -	submitBranch	StashDialog.vue:144	s	76102656476c	submitBranch(): Promise<void>
 -	stashRef	StashDialog.vue:161	d	8a697b6daace	stashRef(index: number | string): string; Template literal braces would read as a Vue mustache delimiter; build it here.
 -	onClose	StashDialog.vue:165	s	2309a560aa4a	onClose(): void
 -	TagDialog	TagDialog.vue:1	s	b4150e74807d	component TagDialog
 -	cancel	TagDialog.vue:70	s	10be5b3725e8	cancel(): void
--	submit	TagDialog.vue:74	s	13325b1d3d47	submit(): Promise<void>
+write.git-ref.tag-create	submit	TagDialog.vue:74	F	13325b1d3d47	Creates a lightweight or annotated tag at the target, optionally forced
 -	WorktreeDialog	WorktreeDialog.vue:1	s	b5894301d40c	component WorktreeDialog
 -	cancelCreate	WorktreeDialog.vue:145	s	10be5b3725e8	cancelCreate(): void
--	submitCreate	WorktreeDialog.vue:149	s	5f3d71fd5c61	submitCreate(): Promise<void>
+write.directory.worktree-add	submitCreate	WorktreeDialog.vue:149	F	5f3d71fd5c61	Adds a worktree at the trimmed path with chosen mode, branch and start point
 -	detachHereBranch	WorktreeDialog.vue:164	d	60a34a223633	detachHereBranch(): string | undefined; The hand-forward is offered, never automatic.
--	submitCreateDetached	WorktreeDialog.vue:173	s	9dff09be2869	submitCreateDetached(): Promise<void>
+write.directory.worktree-add-detached	submitCreateDetached	WorktreeDialog.vue:173	F	9dff09be2869	Adds a detached worktree using the derived detach-here branch name
 -	onClose	WorktreeDialog.vue:187	s	946deb1a5edc	onClose(): void

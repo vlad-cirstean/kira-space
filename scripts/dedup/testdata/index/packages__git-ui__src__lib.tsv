@@ -44,13 +44,13 @@
 #f useReviewStepping.ts 7dc7ac12edc0
 #f useReviewWorkingOnly.ts 27e5bc596bd4
 #f useSectionMenu.ts 9d002336972d
--	refBadgeClass	badgeClass.ts:8	d	b784b371e3a0	refBadgeClass(variant: RefBadgeVariant = 'default', ...extra: string[]): string; Studio Badge tones; only height and fon
--	changeRequestBadgeClass	badgeClass.ts:13	d	a7ccf53089ff	changeRequestBadgeClass(state: string): string; `refBadges.ts` marks the graph PR badge with `data-testid`.
--	changeRequestStateLabel	changeRequestStateLabel.ts:10	s	2e8d85cbdd31	changeRequestStateLabel(state: string): string
+format.theme-token.ref-badge-class	refBadgeClass	badgeClass.ts:8	F	b784b371e3a0	Badge classes for a tone variant plus graph font sizing and extra classes
+format.theme-token.pr-badge-class	changeRequestBadgeClass	badgeClass.ts:13	F	a7ccf53089ff	Badge classes for a PR state tone with link cursor
+format.i18n-text.pr-state	changeRequestStateLabel	changeRequestStateLabel.ts:10	F	2e8d85cbdd31	Localized PR state label, raw state when unknown
 -	with_	columnFit.spec.ts:14	s	da2853016d28	with_(over: Partial<ColumnFitInput>): ColumnFitInput
--	effectiveGraphWidth	columnFit.ts:24	s	9af2acdd492e	effectiveGraphWidth(stored: number, floor: number, auto: boolean): number
--	fitColumns	columnFit.ts:29	d	f7cf4af121c7	fitColumns(input: ColumnFitInput): ColumnFit; `graph` never shrinks; `author`, then `date`, give way so the message keep
--	maxDragWidth	columnFit.ts:49	s	7cf357ff40f7	maxDragWidth( column: keyof ColumnWidths, fit: ColumnFit, input: ColumnFitInput, ): number
+measure.column.effective-graph-width	effectiveGraphWidth	columnFit.ts:24	F	9af2acdd492e	Graph width: floor when auto, else stored width clamped to the floor
+resize.column.fit	fitColumns	columnFit.ts:29	F	f7cf4af121c7	Fits graph, author, date and message widths; author then date shrink to keep message minimum
+measure.column.max-drag-width	maxDragWidth	columnFit.ts:49	F	7cf357ff40f7	Maximum width a column may be dragged to given other columns and message minimum
 -	isStashDecoration	columns.ts:18	s	2e2e7660d9ea	isStashDecoration(ref: DecorationRef): boolean
 -	textCell	columns.ts:37	s	770fa9baa01f	textCell(text: string, className: string): HTMLSpanElement
 -	pattern	columns.ts:50	s	69ebc39b78a5	pattern()
@@ -62,144 +62,144 @@
 -	groupKeyAt	columns.ts:78	s	663e0187b1e8	groupKeyAt()
 -	plan	columns.ts:82	s	a12430e392cb	plan()
 -	labelFor	columns.ts:83	s	f27f8493f2d3	labelFor()
--	collapsedMessageText	columns.ts:86	s	0f4309725887	collapsedMessageText(hiddenCount: number, label: string | undefined): string
--	messageFormatter	columns.ts:94	d	40dc0b138c24	messageFormatter( ctx: MessageSearchContext, changeRequestCtx: ChangeRequestContext = NO_PR_CONTEXT, collapsedCtx: Colla
--	authorFormatter	columns.ts:165	d	e2b5a7bb385d	authorFormatter( collapsedCtx: CollapsedRowContext = NO_COLLAPSED_ROW_CONTEXT, ): Formatter<CommitRecord>; Empty for a p
--	dateFormatter	columns.ts:181	s	e4baa3e83180	dateFormatter( ctx: DateFormatterContext, collapsedCtx: CollapsedRowContext = NO_COLLAPSED_ROW_CONTEXT, ): Formatter<Com
--	buildColumns	columns.ts:208	d	e686d3b70ca4	buildColumns( widths: ColumnWidthInputs, dateCtx: DateFormatterContext, graphFormatter: Formatter<CommitRecord>, searchC
--	rowHasBadges	columns.ts:284	s	c43f739b6ea0	rowHasBadges( ctx: RowMetadataContext, row: number, decoration: readonly DecorationRef[], ): boolean
--	rowMetadata	columns.ts:295	s	6aa0ddaabc87	rowMetadata(ctx: RowMetadataContext, displayRow: number): ItemMetadata | null
--	lazyCommit	columns.ts:317	d	9e5b23b641c7	lazyCommit(store: CommitStore, row: number): CommitRecord; SlickGrid's height-index rebuild calls `getItem` for every ro
+format.string.collapsed-row	collapsedMessageText	columns.ts:86	F	0f4309725887	N more commits text, optionally naming the branch, for a collapsed placeholder
+render.html.message-cell	messageFormatter	columns.ts:94	F	40dc0b138c24	Message cell formatter with search highlights, ref and PR badges and collapsed text
+render.html.author-cell	authorFormatter	columns.ts:165	F	e2b5a7bb385d	Author cell formatter, empty for a collapsed placeholder
+render.html.date-cell	dateFormatter	columns.ts:181	F	e4baa3e83180	Date cell formatter using relative or absolute UTC text, empty for a placeholder
+build.column.grid-columns	buildColumns	columns.ts:208	F	e686d3b70ca4	Builds graph, message, author and date column definitions, omitting author and date when compact
+match.row.has-badges	rowHasBadges	columns.ts:284	F	c43f739b6ea0	Whether a row has ref decorations or a known PR
+build.record.row-metadata	rowMetadata	columns.ts:295	F	6aa0ddaabc87	Row CSS classes for collapsed, selected and badged rows
+build.record.lazy-commit	lazyCommit	columns.ts:317	F	9e5b23b641c7	Commit record whose fields load from the store on first access
 -	load	columns.ts:319	s	2e1e00eea1c9	load(): CommitRecord
 -	createCommitDataView	columns.ts:348	s	c668ae8847ed	createCommitDataView(deps: CommitDataViewDeps): CustomDataView<CommitRecord>
--	measureAbsoluteDateWidth	dateFormat.ts:12	d	495a7fe261bd	measureAbsoluteDateWidth(font: string): number; Pixel width of the widest `formatAbsoluteUtc` string in `font` (the type
+measure.number.date-text-width	measureAbsoluteDateWidth	dateFormat.ts:12	F	495a7fe261bd	Pixel width of widest absolute date string in a font via canvas, 0 without a DOM
 -	fileNode	fileTreeModel.spec.ts:5	s	c3bb9f4ebe25	fileNode(path: string, fileIndex: number): FileTreeFileNode
 -	dirNode	fileTreeModel.spec.ts:22	s	e554b489eb13	dirNode( path: string, children: readonly (FileTreeFileNode | FileTreeDirNode)[], ): FileTreeDirNode
--	filterFiles	fileTreeModel.ts:61	d	55acf53d3a0b	filterFiles(files: readonly FileChange[], filter: string): IndexedFileChange[]; Case-insensitive substring over the full
--	buildFlatList	fileTreeModel.ts:69	d	28e5eed504c3	buildFlatList(files: readonly IndexedFileChange[]): FileTreeFileNode[]; Alphabetical by full path, the order a fully exp
+filter.file.path-substring	filterFiles	fileTreeModel.ts:61	F	55acf53d3a0b	Keeps changed files whose path contains the filter case-insensitively, with original index
+build.list.flat-files	buildFlatList	fileTreeModel.ts:69	F	28e5eed504c3	Flat file nodes sorted naturally by full path
 -	baseName	fileTreeModel.ts:81	s	e49fbbc79a25	baseName(path: string): string
 -	newDir	fileTreeModel.ts:92	s	4dc4ba2d3dcf	newDir(name: string): DirBuilder
--	insertFile	fileTreeModel.ts:96	s	08f382dddf74	insertFile(root: DirBuilder, file: FileTreeFileNode): void
+build.tree.insert-file	insertFile	fileTreeModel.ts:96	F	08f382dddf74	Inserts a file node under its directory chain, creating missing directories
 -	finalize	fileTreeModel.ts:113	d	599672dd0c3b	finalize(builder: DirBuilder, pathPrefix: string): FileTreeNode[]; Children first; a directory with one directory child
 -	joinPath	fileTreeModel.ts:121	s	ff73cfb9cdc4	joinPath(prefix: string, name: string): string
--	finalizeOne	fileTreeModel.ts:125	s	f953cef9bc88	finalizeOne(builder: DirBuilder, path: string): FileTreeDirNode
--	buildFileTree	fileTreeModel.ts:151	s	0b1148c6b4aa	buildFileTree(files: readonly IndexedFileChange[]): FileTreeNode[]
--	flattenTreeRows	fileTreeModel.ts:176	d	f157d0552759	flattenTreeRows( nodes: readonly FileTreeNode[], isExpanded: (path: string) => boolean, depth = 0, rows: FileTreeRow[] =
--	orderedFilePaths	fileTreeModel.ts:195	d	bafd042840f9	orderedFilePaths( files: readonly FileChange[], filter: string, listMode: 'tree' | 'flat', ): string[]; Filtered tree fu
+build.tree.fold-single-dir	finalizeOne	fileTreeModel.ts:125	F	f953cef9bc88	Finalizes a directory node, folding a lone child directory into its row
+build.tree.file-tree	buildFileTree	fileTreeModel.ts:151	F	0b1148c6b4aa	Builds a compacted directory tree from indexed file changes
+convert.tree.flatten-rows	flattenTreeRows	fileTreeModel.ts:176	F	f157d0552759	Flattens tree nodes to depth-tagged rows, descending expanded dirs into a shared accumulator
+sort.path.file-order	orderedFilePaths	fileTreeModel.ts:195	F	bafd042840f9	Filtered file paths in fully expanded tree order or flat sort order
 -	adjacentInOrder	fileTreeModel.ts:207	s	2893bc0c208d	adjacentInOrder( order: readonly string[], path: string, dir: 'next' | 'previous', ): string | null
--	renameDisplay	fileTreeModel.ts:221	d	14ef9e4a4af8	renameDisplay(change: FileChange): { from: string; to: string } | undefined; Common leading directory truncated, compari
+format.path.rename	renameDisplay	fileTreeModel.ts:221	F	14ef9e4a4af8	Rename from/to display with shared leading directories truncated
 -	buildFolderReview	folderReview.ts:14	d	31e536cefa1c	buildFolderReview( tree: readonly FileTreeNode[], states: ReadonlyMap<string, ReviewFileStatus> | undefined, ): Map<stri
--	walk	folderReview.ts:20	s	ef06cb6fcf9c	walk(node: FileTreeNode): Omit<FolderReview, 'state'>
+group.tree.folder-review	walk	folderReview.ts:20	F	ef06cb6fcf9c	Aggregates file paths and reviewed or partial sets per folder recursively
 -	folderToggle	folderReview.ts:49	s	92bcd0ef78f5	folderToggle(folder: FolderReview): { paths: string[]; reviewed: boolean }
 -	detectPlatform	gitBlockedCopy.ts:8	s	809c1aa3e9e0	detectPlatform(userAgent: string): Platform
--	upgradeCommandFor	gitBlockedCopy.ts:15	s	0689095cb2e4	upgradeCommandFor(platform: Platform): string
--	gitBlockedCopy	gitBlockedCopy.ts:35	s	d49a02443f7e	gitBlockedCopy(status: BlockedGitStatus, platform: Platform): GitBlockedCopy
--	handleNavKey	gridKeyboard.ts:27	d	8f0bc998ce3d	handleNavKey( event: KeyboardEvent, deps: GridKeyboardDeps, length: number, currentDisplayRow: number, ): boolean | unde
--	handleActionKey	gridKeyboard.ts:61	d	006c29bd36c7	handleActionKey( event: KeyboardEvent, deps: GridKeyboardDeps, currentDisplayRow: number, currentStoreRow: number, ): bo
+format.command-line.git-upgrade	upgradeCommandFor	gitBlockedCopy.ts:15	F	0689095cb2e4	Platform-specific git upgrade command text
+format.i18n-text.git-blocked	gitBlockedCopy	gitBlockedCopy.ts:35	F	d49a02443f7e	Title, detail and fix text for git not found, too old or broken
+dispatch.shortcut.grid-nav	handleNavKey	gridKeyboard.ts:27	F	8f0bc998ce3d	Handles six navigation keys moving grid selection; undefined for other keys
+dispatch.shortcut.grid-action	handleActionKey	gridKeyboard.ts:61	F	006c29bd36c7	Handles Enter/Space group toggle, Escape/F5 detail and refresh, F10/ContextMenu row menu
 -	handleGridKeyDown	gridKeyboard.ts:108	s	5def07d21897	handleGridKeyDown(event: KeyboardEvent, deps: GridKeyboardDeps): boolean
--	trimTrailingPunctuation	linkify.ts:9	s	218ef27e36a0	trimTrailingPunctuation(url: string): string
--	linkifySegments	linkify.ts:26	s	e769c3e18f9e	linkifySegments(text: string): LinkifiedSegment[]
--	appendLinkifiedText	linkify.ts:51	s	7ebc2bdd3ea4	appendLinkifiedText( parent: HTMLElement, text: string, onOpenExternal: ((url: string) => void) | undefined, ): void
+truncate.url.trailing-punctuation	trimTrailingPunctuation	linkify.ts:9	G	218ef27e36a0	Strips trailing sentence punctuation from a matched URL
+parse.url.linkify-segments	linkifySegments	linkify.ts:26	G	e769c3e18f9e	Splits text into plain and URL segments
+render.html.linkified-text	appendLinkifiedText	linkify.ts:51	G	7ebc2bdd3ea4	Appends text nodes and external-link anchors for URLs to a parent element
 -	item	menuModel.spec.ts:4	s	8ec5ede76616	item(id: string, disabled = false)
 -	flatten	menuModel.spec.ts:13	s	0ead5a6ae05d	flatten(list: readonly MenuSection[])
--	enabledNeighbour	menuModel.ts:23	d	028e2e187202	enabledNeighbour( items: readonly MenuItem[], fromId: string | undefined, direction: 1 | -1, ): string | undefined; `und
+search.menu.enabled-neighbour	enabledNeighbour	menuModel.ts:23	G	028e2e187202	Next or previous enabled menu item id from a start item, wrapping
 -	firstEnabled	menuModel.ts:38	s	6433df662a1f	firstEnabled(items: readonly MenuItem[]): string | undefined
--	sectionsToMenuItems	menuModel.ts:44	d	f22afc12e04a	sectionsToMenuItems( sections: readonly MenuSection[], onSelect: (id: string) => void | Promise<void>, ): StoreMenuItem[
--	openAllChangesAnnounced	openAllChangesAnnounced.ts:7	d	462d562a23ce	openAllChangesAnnounced( actions: Pick<DetailActions, 'openAllChanges' | 'announce'>, target: { sha: string; parentIndex
--	openFileAnnounced	openFileAnnounced.ts:8	d	8578799ac9f6	openFileAnnounced( actions: Pick<DetailActions, 'announce'>, path: string, open: () => Promise<void>, ): void; A rejecti
+convert.menu.section-items	sectionsToMenuItems	menuModel.ts:44	G	f22afc12e04a	Flattens sections into context menu items with separators and disabled-reason hints
+open.git-diff.all-changes	openAllChangesAnnounced	openAllChangesAnnounced.ts:7	F	462d562a23ce	Opens all commit changes and announces opened count, failures or error
+open.file.announced	openFileAnnounced	openFileAnnounced.ts:8	F	8578799ac9f6	Runs an open and announces rejection, ignoring transport-closed
 -	buildPickerModel	pickerModel.spec.ts:12	s	73b5c84dca1a	buildPickerModel(input: PickerInput, filter: string, tab: PickerTab)
--	ref	pickerModel.spec.ts:18	s	a78aade5e0f0	ref(overrides: Partial<RefRow> & { shortName: string }): RefRow
--	stash	pickerModel.spec.ts:34	s	4e89fcd6755b	stash(overrides: Partial<StashEntry> & { sha: string }): StashEntry
--	worktree	pickerModel.spec.ts:50	s	54f59dae3710	worktree(overrides: Partial<WorktreeEntry> & { path: string }): WorktreeEntry
--	emptyInput	pickerModel.spec.ts:65	s	05c177830e83	emptyInput(overrides: Partial<PickerInput> = {}): PickerInput
+build.fixture.ref-row	ref	pickerModel.spec.ts:18	F	a78aade5e0f0	Branch ref row with defaults and overrides
+build.fixture.stash-entry	stash	pickerModel.spec.ts:34	F	4e89fcd6755b	Stash entry with defaults and overrides
+build.fixture.worktree-entry	worktree	pickerModel.spec.ts:50	F	54f59dae3710	Worktree entry with defaults and overrides
+build.fixture.picker-input	emptyInput	pickerModel.spec.ts:65	F	05c177830e83	Empty picker input with overrides
 -	matchesText	pickerModel.ts:27	d	103a39da3c75	matchesText(haystack: string, needle: string): boolean; `needle` is pre-trimmed and lowered once by the caller.
 -	filterStashes	pickerModel.ts:31	s	efa816123d06	filterStashes(entries: readonly StashEntry[], needle: string): StashEntry[]
 -	filterWorktrees	pickerModel.ts:39	s	62119e13a299	filterWorktrees(entries: readonly WorktreeEntry[], needle: string): WorktreeEntry[]
 -	byRecencyThenName	pickerModel.ts:46	s	ac9ae118d09e	byRecencyThenName(a: RefRow, b: RefRow): number
--	orderLocalBranches	pickerModel.ts:50	s	1e121a1cd564	orderLocalBranches(rows: readonly RefRow[]): RefRow[]
+sort.git-ref.local-branches	orderLocalBranches	pickerModel.ts:50	F	1e121a1cd564	Pins HEAD and checked-out branches first, rest by recency then name
 -	isPinned	pickerModel.ts:51	s	941efe33f78b	isPinned(r: RefRow)
 -	orderRemoteBranches	pickerModel.ts:61	s	aa671942d871	orderRemoteBranches(rows: readonly RefRow[]): RefRow[]
 -	orderStashStack	pickerModel.ts:67	d	c2c917084abc	orderStashStack(entries: readonly StashEntry[]): StashEntry[]; Explicit so a filtered or reordered array cannot drift fr
--	filterPickerInput	pickerModel.ts:81	s	991a91341452	filterPickerInput(input: PickerInput, filter: string): FilteredPicker
--	orderTab	pickerModel.ts:111	s	ed229a4ed631	orderTab(filtered: FilteredPicker, tab: PickerTab): OrderedPicker
--	pickerRowIds	pickerModel.ts:136	d	86a2f6888722	pickerRowIds( tab: PickerTab, visible: OrderedPicker, ): { id: string; disabled: boolean }[]; Takes the capped lists, si
+filter.git-ref.picker-tabs	filterPickerInput	pickerModel.ts:81	F	991a91341452	Filters branches, remotes, tags, stashes and worktrees so every tab has a match count
+sort.git-ref.picker-tab	orderTab	pickerModel.ts:111	F	ed229a4ed631	Orders only the active tab's filtered lists
+build.list.picker-row-ids	pickerRowIds	pickerModel.ts:136	F	86a2f6888722	Focusable row ids for a tab's visible capped lists
 -	row	pickerModel.ts:140	s	b72c3be1aad8	row(id: string)
--	describePullStrategySource	pullStrategyModel.ts:6	d	33179b344b78	describePullStrategySource(source: PullStrategySource): string; The one place provenance text is composed, so the toolba
+format.i18n-text.pull-strategy-source	describePullStrategySource	pullStrategyModel.ts:6	F	33179b344b78	Provenance text for a pull strategy source
 -	pullStrategyLabel	pullStrategyModel.ts:27	s	dc1d4537eff9	pullStrategyLabel(strategy: PullStrategy): string
--	pr	refBadges.spec.ts:7	d	e116806a522d	pr( partial: Partial<ChangeRequestRecord> & { readonly number: number }, ): ChangeRequestRecord; `pickBestChangeRequest`
--	badgeSpecFor	refBadges.ts:30	d	b663cc41f159	badgeSpecFor(ref: DecorationRef): BadgeSpec; One function so badge text and the `+N` overflow title agree.
+build.fixture.change-request	pr	refBadges.spec.ts:7	F	e116806a522d	PR record with defaults and overrides
+build.record.ref-badge-spec	badgeSpecFor	refBadges.ts:30	F	b663cc41f159	Badge icon, tone, text and current-branch flag per decoration kind
 -	planBadges	refBadges.ts:95	d	b11aaaffbd22	planBadges(decorations: readonly DecorationRef[]): BadgePlan; What to render: which badges show and what the overflow ba
--	buildBadgeElement	refBadges.ts:108	s	820e07bc4825	buildBadgeElement(spec: BadgeSpec): HTMLSpanElement
+render.badge.ref	buildBadgeElement	refBadges.ts:108	F	820e07bc4825	Builds a badge span with icon, text, title and current-branch outline
 -	buildOverflowBadge	refBadges.ts:152	s	6a2437a92383	buildOverflowBadge(overflow: OverflowSpec): HTMLSpanElement
--	pickBestChangeRequest	refBadges.ts:171	d	28be27654b3e	pickBestChangeRequest( prs: readonly ChangeRequestRecord[], ): ChangeRequestRecord | undefined; Precedence `open > draft
+select.record.best-change-request	pickBestChangeRequest	refBadges.ts:171	F	28be27654b3e	Picks PR by open, draft, merged, closed precedence, then newest update
 -	buildChangeRequestBadge	refBadges.ts:183	d	e9d5061f1470	buildChangeRequestBadge(prs: readonly ChangeRequestRecord[]): HTMLElement | null; Graph indicator for a commit's PRs, `n
--	buildRefBadges	refBadges.ts:215	d	2d866c187790	buildRefBadges(decorations: readonly DecorationRef[]): HTMLSpanElement | null; `null` lets `columns.ts` skip an empty `<
+render.badge.ref-badges	buildRefBadges	refBadges.ts:215	F	2d866c187790	Badge container for decorations with visible badges and an overflow badge; null when none
 -	filterRefs	refListModel.ts:7	d	a2199c0c8968	filterRefs(rows: readonly RefRow[], filter: string): RefRow[]; Case-insensitive substring over the display name; blank m
 -	sortByName	refListModel.ts:11	s	05a1d69820fc	sortByName(rows: readonly RefRow[]): RefRow[]
 -	sortTags	refListModel.ts:16	d	6753e199a08f	sortTags(rows: readonly RefRow[]): RefRow[]; Tags sort `v10` after `v9` (`compareNatural` is numeric).
 -	capItems	refListModel.ts:29	d	d59a041f79e3	capItems( items: readonly T[], cap: number = REF_LIST_SECTION_CAP, ): { readonly visible: readonly T[]; readonly hiddenC
 -	formatTrack	refListModel.ts:39	d	6343a3adae31	formatTrack(track: RefTrack | 'gone' | undefined): string | undefined; Ahead/behind badge text; `undefined` with no upst
--	localNameForRemoteBranch	refListModel.ts:49	d	7ff661c0e5a6	localNameForRemoteBranch(remoteShortName: string): string; `origin/feature` becomes `feature`: the local name a tracking
+convert.git-ref.remote-to-local	localNameForRemoteBranch	refListModel.ts:49	F	7ff661c0e5a6	Strips the remote prefix from a remote branch short name
 -	remoteCheckoutLabel	refListModel.ts:55	d	b81943363520	remoteCheckoutLabel(remoteRow: RefRow, branches: readonly RefRow[]): string; Label says whether checkout switches to a l
--	remoteCheckoutTarget	refListModel.ts:65	d	246f3ce1d04e	remoteCheckoutTarget(remoteRow: RefRow, branches: readonly RefRow[]): string; Checkout `target`.
--	reasonLabel	refOptions.ts:6	s	10d3185859ec	reasonLabel(reason: BaseResolutionReason): string | undefined
--	byName	refOptions.ts:25	s	3932ccbd1e7d	byName( rows: readonly RefRow[], group: string | undefined, exclude?: string, ): PickerOption[]
--	branchOptions	refOptions.ts:36	s	97987367b661	branchOptions( refs: RefLists, opts: { remote: boolean; exclude?: string }, ): PickerOption[]
--	branchGroups	refOptions.ts:46	s	770a66e222ea	branchGroups(): PickerGroup[]
--	baseCandidateOptions	refOptions.ts:55	d	0f997db07a5e	baseCandidateOptions(resolution: BaseResolution | undefined): PickerOption[]; `s:` keeps the value apart from the same r
--	reviewAttention	reviewAttention.ts:6	s	4e6c874309d8	reviewAttention(s: ReviewFileStatus | undefined): ReviewAttention
+resolve.git-ref.remote-checkout-target	remoteCheckoutTarget	refListModel.ts:65	F	246f3ce1d04e	Local name when such a branch exists, else the remote branch name
+format.i18n-text.base-reason	reasonLabel	refOptions.ts:6	F	10d3185859ec	Label for a base resolution reason
+build.list.ref-options	byName	refOptions.ts:25	F	3932ccbd1e7d	Picker options from ref rows, excluding one, naturally sorted
+build.list.branch-options	branchOptions	refOptions.ts:36	F	97987367b661	Local branch picker options, plus grouped remote ones when requested
+build.list.branch-groups	branchGroups	refOptions.ts:46	F	770a66e222ea	Suggested, local and remote picker group labels
+build.list.base-candidates	baseCandidateOptions	refOptions.ts:55	F	0f997db07a5e	Prefixed picker options for base candidates other than the current base
+classify.record.review-attention	reviewAttention	reviewAttention.ts:6	F	4e6c874309d8	Maps review file status to unreviewed, changed, reviewed or partial
 -	markOnToggle	reviewAttention.ts:12	s	07252dc6747e	markOnToggle(a: ReviewAttention): boolean
 -	checkboxState	reviewAttention.ts:16	s	ae7053658b62	checkboxState(a: ReviewAttention): boolean | 'indeterminate'
 -	toggleTitleKey	reviewAttention.ts:21	s	6598a3075d48	toggleTitleKey(a: ReviewAttention): MessageKey
 -	nameTone	reviewAttention.ts:26	s	f3e26175cdd4	nameTone(a: ReviewAttention): string
--	stepUnreviewed	reviewAttention.ts:39	d	c9ed6c4472a3	stepUnreviewed( order: readonly ReviewSlot[], cursor: { readonly section: ReviewSlot['section']; readonly path: string }
+search.list.next-unreviewed	stepUnreviewed	reviewAttention.ts:39	F	c9ed6c4472a3	Next or previous slot needing attention after the cursor, wrapping
 -	needs	reviewAttention.ts:44	s	899cc6d71edf	needs(s: ReviewSlot): boolean
 -	createReviewFilesActions	reviewFilesActions.ts:7	d	2cabe200fc84	createReviewFilesActions( bridge: BridgeClient, repoId: () => string | undefined, announce: (text: string) => void, ): D
--	keptScrollIf	reviewKeep.ts:18	s	c5041df669a9	keptScrollIf( key: MaybeRefOrGetter<string | null>, el: Readonly<Ref<HTMLElement | null | undefined>>, opts?: { ready?:
+sync.scroll-position.kept-scroll	keptScrollIf	reviewKeep.ts:18	F	c5041df669a9	Keeps scroll position only when a kept-view-state provider is injected
 -	useReviewKeep	reviewKeep.ts:27	d	c0b60fe80093	useReviewKeep(args: { review: ShallowRef<ReviewSessionState | undefined>; reviewFiles: ShallowRef<ReviewFilesState | und
 -	listing	reviewKeep.ts:54	s	f999904b59c5	listing()
 -	forgetBranch	reviewKeep.ts:117	d	4cf07a5dbd6e	forgetBranch(): void; Explicit leave: re-picking the branch starts clean.
 -	describeDecoration	rowAccessibility.ts:8	d	4bc43c40815d	describeDecoration(ref: DecorationRef): string; Prefixed by kind: a bare "main" is ambiguous between branch and tag.
 -	composeRowLabel	rowAccessibility.ts:27	d	8082906b8c7e	composeRowLabel(commit: CommitRecord, dateText: string): string; `dateText` is passed in to match the date column.
--	stashFixture	rowMenuModel.spec.ts:25	s	e3b64d016df1	stashFixture(overrides: Partial<StashEntry> = {}): StashEntry
+build.fixture.stash-entry	stashFixture	rowMenuModel.spec.ts:25	F	e3b64d016df1	Stash entry with defaults and overrides
 -	branchCtx	rowMenuModel.spec.ts:67	d	07a2e17f5d6f	branchCtx(overrides: Partial<RefMenuContext> = {}): RefMenuContext; tagPush/tagDeleteRemote are OpRequest kinds the serv
--	gatedItem	rowMenuModel.ts:19	s	e2739650d3b6	gatedItem( id: string, label: string, opKind: OpRequest['kind'], inProgress: InProgressOperation | null, icon?: string,
+build.menu.gated-item	gatedItem	rowMenuModel.ts:19	F	e2739650d3b6	Menu item disabled with reason while a conflicting operation is in progress
 -	plainItem	rowMenuModel.ts:39	s	eea54e9e7088	plainItem(id: string, label: string, icon?: string): MenuItem
--	buildRowMenu	rowMenuModel.ts:51	d	97e328451e0f	buildRowMenu(ctx: CommitMenuContext): MenuSection[]; Checkout (detached, gated per op kind), create branch/tag here (nev
--	buildReadOnlyRowMenu	rowMenuModel.ts:78	d	ee020dd98f68	buildReadOnlyRowMenu(): MenuSection[]; Read-only: copy sha and message, never gated; mutating items hidden, not disabled
+build.menu.commit-row	buildRowMenu	rowMenuModel.ts:51	F	97e328451e0f	Commit row menu: gated detached checkout, create branch or tag, copy actions
+build.menu.read-only-row	buildReadOnlyRowMenu	rowMenuModel.ts:78	F	ee020dd98f68	Read-only commit menu with copy sha and copy message
 -	buildFileRowMenu	rowMenuModel.ts:90	d	8cee8c8ab2a1	buildFileRowMenu(goToFileEnabled: boolean): MenuSection[]; `goToFileEnabled` adds "Go to file", absent with no commit sh
--	buildRefMenu	rowMenuModel.ts:109	d	39175a175409	buildRefMenu(ctx: RefMenuContext): MenuSection[]; Per ref, not its commit.
--	buildStashMenu	rowMenuModel.ts:207	d	d7030a64a24a	buildStashMenu( inProgress: InProgressOperation | null, entry: StashEntry, currentBranch: string | null | undefined, ):;
--	remoteNamesFrom	rowMenuModel.ts:249	d	922d517c4cba	remoteNamesFrom(remoteBranchNames: readonly string[]): string[]; From an already-loaded `remoteBranches` list (`origin/m
+build.menu.ref-row	buildRefMenu	rowMenuModel.ts:109	F	39175a175409	Per-ref menu for tags, local and remote branches with gated mutations
+build.menu.stash-row	buildStashMenu	rowMenuModel.ts:207	F	d7030a64a24a	Stash menu with gated apply, pop and drop, apply label noting cross-branch origin
+list.remote.from-branch-names	remoteNamesFrom	rowMenuModel.ts:249	F	922d517c4cba	Unique remote names from remote branch names, naturally sorted
 -	defaultRemoteFor	rowMenuModel.ts:260	d	22901d018b7a	defaultRemoteFor( knownRemotes: readonly string[], upstream: string | undefined, ): string | undefined; The current bran
--	splitHighlights	searchHighlight.ts:8	s	99287c683d7e	splitHighlights(text: string, pattern: RegExp): readonly HighlightRun[]
+parse.string.highlight-runs	splitHighlights	searchHighlight.ts:8	G	99287c683d7e	Splits text into matched and unmatched runs for a regex
 -	refOptionId	searchResultsModel.ts:13	s	bb87866b8621	refOptionId(ref: RefRow): string
 -	commitOptionId	searchResultsModel.ts:17	s	fa3e3458e976	commitOptionId(hit: CommitHit): string
--	fieldLabel	searchResultsModel.ts:57	s	f913d9968ebd	fieldLabel( fields: readonly SearchField[], host?: HostWordsSource | null, ): string | undefined
--	buildRefSection	searchResultsModel.ts:69	s	149ae94e51a7	buildRefSection(title: string, hits: readonly RefHit[]): SearchResultsSection | undefined
--	buildCommitSection	searchResultsModel.ts:79	s	91a3378ebe16	buildCommitSection(hits: readonly CommitHit[]): SearchResultsSection | undefined
--	buildSearchResultsModel	searchResultsModel.ts:100	s	7806714fcbb3	buildSearchResultsModel(input: SearchResultsInput): SearchResultsModel
--	fixture	stashListModel.spec.ts:5	s	e3b64d016df1	fixture(overrides: Partial<StashEntry> = {}): StashEntry
--	stashLabel	stashListModel.ts:9	d	51515347293e	stashLabel(entry: StashEntry): string; Git's reflog framing: `"WIP on <b>: "` (default push) or `"On <b>: "` (`-m`, auto
--	isAutoStash	stashListModel.ts:24	d	45a9b2e70759	isAutoStash(entry: StashEntry): boolean; Auto-stash marker, checked on the stripped label (a branch name could match the
--	originLabel	stashListModel.ts:30	d	f58b186dd419	originLabel( entry: StashEntry, currentBranch: string | null | undefined, ): string | undefined; `undefined` when the or
--	applyMenuLabel	stashListModel.ts:40	d	42e691470a3e	applyMenuLabel( entry: StashEntry, currentBranch: string | null | undefined, ): string; `"Apply"` for same-branch or ori
--	classifyTagName	tagDialogModel.ts:19	s	0579b0871e58	classifyTagName( name: string, existingTags: readonly RefRow[], force: boolean, ): TagCreateState
--	canSubmitTagCreate	tagDialogModel.ts:54	s	706f4bf98faf	canSubmitTagCreate( state: TagCreateState, annotated: boolean, message: string, ): boolean
--	renderText	text.ts:4	s	6f826db0ead3	renderText(ref: TextRef): string
--	shaLabel	text.ts:9	d	fa22480f3cfb	shaLabel(sha: string): string; Shown values use `Identifier :short`.
--	useFieldFocus	useFieldFocus.ts:4	s	97af6efe7744	useFieldFocus(field: Ref<{ $el?: Element } | null | undefined>): () => void
+format.i18n-text.search-field-label	fieldLabel	searchResultsModel.ts:57	F	f913d9968ebd	Joined labels of matched search fields other than subject and ref name
+build.list.ref-search-section	buildRefSection	searchResultsModel.ts:69	F	149ae94e51a7	Capped ref hit section with hidden count, undefined when empty
+build.list.commit-search-section	buildCommitSection	searchResultsModel.ts:79	F	91a3378ebe16	Capped commit hit section with hidden count, undefined when empty
+build.list.search-results-model	buildSearchResultsModel	searchResultsModel.ts:100	F	7806714fcbb3	Sections of branch, remote, tag and commit hits by scope with option order
+build.fixture.stash-entry	fixture	stashListModel.spec.ts:5	F	e3b64d016df1	Stash entry with defaults and overrides
+parse.string.stash-label	stashLabel	stashListModel.ts:9	F	51515347293e	Strips git's WIP on or On branch prefix from a stash message
+match.string.auto-stash	isAutoStash	stashListModel.ts:24	F	45a9b2e70759	Whether the stripped stash label starts with the auto-stash prefix
+resolve.git-ref.stash-origin	originLabel	stashListModel.ts:30	F	f58b186dd419	Stash origin branch, undefined when absent or the current branch
+format.i18n-text.stash-apply-label	applyMenuLabel	stashListModel.ts:40	F	42e691470a3e	Apply label, or apply-here with origin branch for cross-branch stashes
+validate.git-ref.tag-name	classifyTagName	tagDialogModel.ts:19	F	0579b0871e58	Classifies a tag name as invalid, new, blocked by existing or forced overwrite
+validate.form.tag-create	canSubmitTagCreate	tagDialogModel.ts:54	F	706f4bf98faf	Whether tag create may submit: valid name, not blocked, message for annotated
+format.i18n-text.text-ref	renderText	text.ts:4	G	6f826db0ead3	Translates a key-and-params text reference
+format.git-commit.short-sha	shaLabel	text.ts:9	F	fa22480f3cfb	Short display form of a commit sha
+focus.field.input	useFieldFocus	useFieldFocus.ts:4	G	97af6efe7744	Returns a function focusing the input element inside a component ref
 -	useFileTreeRowList	useFileTreeRows.ts:32	s	a44a2a7b32a0	useFileTreeRowList(input: RowListInput)
 -	useFileTreeWindow	useFileTreeRows.ts:60	s	30f70fea049f	useFileTreeWindow(input: WindowInput)
 -	revealRow	useFileTreeRows.ts:105	d	6ce82b7f32ba	revealRow(key: string): Promise<void>; Virtual mode scrolls the window to the row; capped mode raises the cap past it, t
--	useRevealSelectedFile	useRevealSelectedFile.ts:11	d	a595e29cdc64	useRevealSelectedFile( path: Readonly<Ref<string | null>>, input: RevealInput, ): void; Keyed on path, so a refresh that
+watch.tree-view.reveal-selected-file	useRevealSelectedFile	useRevealSelectedFile.ts:11	F	a595e29cdc64	Expands collapsed ancestor dirs when the selected path changes, never moving focus
 -	useReviewAnnouncements	useReviewAnnouncements.ts:7	d	13caf1ac78e7	useReviewAnnouncements( review: Readonly<Ref<ReviewSessionState | undefined>>, announce: (text: string) => void, ): void
 -	useReviewStepping	useReviewStepping.ts:21	d	44fb4e219fff	useReviewStepping(input: SteppingInput); The review file list's cursor and its next/previous-unreviewed step: committed
--	step	useReviewStepping.ts:51	s	c5bf6e751cf4	step(dir: 'next' | 'previous'): void
+select.file.step-unreviewed	step	useReviewStepping.ts:51	F	c5bf6e751cf4	Moves to next or previous file needing review, announcing when all are reviewed
 -	reveal	useReviewStepping.ts:65	s	c65cc338e583	reveal(section: ReviewSlot['section'], path: string): void
 -	useReviewWorkingOnly	useReviewWorkingOnly.ts:7	d	125cb59977c0	useReviewWorkingOnly( review: Ref<ReviewSessionState | undefined>, working: () => ReviewWorkingSection | null | undefine
--	useSectionMenu	useSectionMenu.ts:12	s	7138f37c442e	useSectionMenu()
+open.menu.section-menu	useSectionMenu	useSectionMenu.ts:12	G	7138f37c442e	Composable opening the shared context menu from sections at a point, event or button
 -	itemsFor	useSectionMenu.ts:15	s	b4ebd8b273e7	itemsFor( sections: readonly MenuSection[], onSelect: (id: string) => void | Promise<void>, title?: string, ): MenuItem[
--	openAtPoint	useSectionMenu.ts:24	s	a6636c49aa4d	openAtPoint( x: number, y: number, sections: readonly MenuSection[], onSelect: (id: string) => void | Promise<void>, opt
+open.menu.at-point	openAtPoint	useSectionMenu.ts:24	G	a6636c49aa4d	Opens the context menu at coordinates with section items and optional title
 -	openAt	useSectionMenu.ts:34	s	853cb5fb4390	openAt( event: MouseEvent, sections: readonly MenuSection[], onSelect: (id: string) => void | Promise<void>, options: Se
 -	openFromButton	useSectionMenu.ts:44	s	637facff64d9	openFromButton( event: MouseEvent, sections: readonly MenuSection[], onSelect: (id: string) => void | Promise<void>, opt

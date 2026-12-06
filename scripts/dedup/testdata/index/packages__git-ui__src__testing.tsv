@@ -3,7 +3,7 @@
 -	FakeTransport	fakeTransport.ts:15	d	9ee0a5be50d0	`request()` is scripted via `onRequest` (may return a `deferred().promise`); `calls` logs requests; `on`/`emit` are in-m
 -	onRequest	fakeTransport.ts:16	s	20c11ba3982a	method onRequest
 -	request	fakeTransport.ts:22	s	efa52731041f	request(method: K, params: ParamsOf<K>): Promise<ResultOf<K>>
--	on	fakeTransport.ts:27	s	b483fe23bf2b	on(method: K, handler: (payload: EventPayload<K>) => void): () => void
--	emit	fakeTransport.ts:38	s	124101e62cae	emit(method: K, payload: EventPayload<K>): void
+mock.event-bus.subscribe	on	fakeTransport.ts:27	G	b483fe23bf2b	Registers an event handler in a per-method set and returns an unsubscribe
+mock.event-bus.emit	emit	fakeTransport.ts:38	G	124101e62cae	Calls every handler registered for the method with the payload
 -	stream	fakeTransport.ts:42	s	a3c09bcb25a7	stream( _method: K, _params: StreamParamsOf<K>, _onChunk: (chunk: StreamChunkOf<K>) => void, ): Promise<void>
 -	dispose	fakeTransport.ts:50	s	bbd9ab5a9db0	dispose(): void

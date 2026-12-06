@@ -9,9 +9,9 @@
 #f palette.ts 7201fa8f4cd9
 #f rowSvg.spec.ts 96f567cfe742
 #f rowSvg.ts 8108a10d43e9
--	graphColumnWidth	geometry.ts:28	d	e94db48dc841	graphColumnWidth(laneCount: number): number; Shared so `CommitGrid.vue`'s `setColumns` and the row-drawing gutter math c
--	readSlice	graphColumn.ts:19	d	cc9f01e7f0a2	readSlice( layout: LayoutStore, store: CommitStore, plan: RowPlan, row: number, reusable: EdgeSegment[], layoutCurrent:;
--	createGraphFormatter	graphColumn.ts:74	d	59bb1275ab46	createGraphFormatter( layout: LayoutStore, store: CommitStore, plan: () => RowPlan, layoutCurrent: () => boolean, rowHei
+measure.column.graph-width	graphColumnWidth	geometry.ts:28	F	e94db48dc841	Graph column pixel width from padding, clamped lane count and lane width
+read.record.graph-row-slice	readSlice	graphColumn.ts:19	F	cc9f01e7f0a2	Reads a row's lane, color, node kind, decorations and edge segments into a reusable slice
+build.column.graph-formatter	createGraphFormatter	graphColumn.ts:74	F	59bb1275ab46	Cell formatter drawing each row's graph SVG, re-reading plan and size accessors per row
 -	postMessage	layout.worker.ts:9	s	88d61abfdc89	postMessage(message: LayoutResponse, transfer: readonly Transferable[]): void
 -	submit	layoutClient.ts:9	s	95d118dcabb1	submit(input: LayoutInput): Promise<LayoutChunk>
 -	reset	layoutClient.ts:11	d	5488f7ca62f4	reset(): void; Stale: a refresh, repo switch or newer relayout supersedes the request.
@@ -19,55 +19,55 @@
 -	postMessage	layoutClient.ts:17	s	b7dea1301ab8	postMessage(message: unknown): void
 -	terminate	layoutClient.ts:20	s	5488f7ca62f4	terminate(): void
 -	createRealWorker	layoutClient.ts:25	d	b5bce51baca5	createRealWorker(): WorkerLike; Vite's module-worker form: a literal `new URL(..., import.meta.url)` for static analysis
--	createMainThreadWorker	layoutClient.ts:33	d	127b54d506f8	createMainThreadWorker(): WorkerLike; `setTimeout`, not a microtask, matches a real worker's async response and lets the
+mock.worker.main-thread-layout	createMainThreadWorker	layoutClient.ts:33	F	127b54d506f8	Worker-like object computing graph layout on the main thread via setTimeout
 -	postMessage	layoutClient.ts:37	s	004c2cd53506	postMessage(message)
 -	terminate	layoutClient.ts:45	s	ce4b6f38a384	terminate()
 -	createWorker	layoutClient.ts:53	d	7734e811d919	createWorker(): WorkerLike; Real worker when the webview allows one, else the main-thread fallback.
 -	LayoutClientStaleError	layoutClient.ts:68	d	f82555eaa630	A consumer that raced a repo switch against an in-flight request must see it fail, not hang.
 -	constructor	layoutClient.ts:69	s	3243118b59bf	constructor(sequence: number)
--	createLayoutClient	layoutClient.ts:75	s	acb3e7e6df30	createLayoutClient(workerFactory: () => WorkerLike = createWorker): LayoutClient
+build.worker.layout-client	createLayoutClient	layoutClient.ts:75	F	acb3e7e6df30	Layout worker client with sequenced requests, stale-after-reset guard and pending settlement
 -	settleAllPending	layoutClient.ts:87	s	31c89975f0df	settleAllPending(error: Error): void
 -	attach	layoutClient.ts:94	s	9ac8d8172e94	attach(target: WorkerLike): void
 -	onMessage	layoutClient.ts:99	s	dcd790b4be20	onMessage(event: MessageEvent<LayoutResponse>): void
 -	onError	layoutClient.ts:112	s	40665b8a6863	onError(event: ErrorEvent): void
--	buildChunk	layoutStore.spec.ts:13	d	9989e2c99f11	buildChunk( from: number, to: number, edges: ReadonlyArray<readonly [number, number, number, number, number]>, laneCount
--	buildPatchChunk	layoutStore.spec.ts:40	s	d81d200be30d	buildPatchChunk( from: number, to: number, patches: ReadonlyArray<readonly [number, number, number]>, ): LayoutChunk
--	sortByFromRow	layoutStore.ts:53	d	1afc572c4dc2	sortByFromRow(out: EdgeSegment[], from: number, to: number): void; Orders `out[from, to)` by `fromRow`, stably, by inser
+build.fixture.layout-chunk	buildChunk	layoutStore.spec.ts:13	F	9989e2c99f11	Hand-built layout chunk with given edges, lanes and colors
+build.fixture.layout-patch-chunk	buildPatchChunk	layoutStore.spec.ts:40	F	d81d200be30d	Hand-built layout chunk carrying edge patch records
+sort.list.edge-from-row	sortByFromRow	layoutStore.ts:53	F	1afc572c4dc2	Stable insertion sort of an edge segment slice by fromRow
 -	edgeCount	layoutStore.ts:65	s	e1f3281769b6	edgeCount(chunk: LayoutChunk): number
--	readSegment	layoutStore.ts:69	s	0e20d1650158	readSegment(chunk: LayoutChunk, localIndex: number): EdgeSegment
+read.record.edge-segment	readSegment	layoutStore.ts:69	F	0e20d1650158	Decodes one edge segment from the chunk's packed Uint32Array
 -	coversRow	layoutStore.ts:83	d	669dab23b9f9	coversRow(segment: EdgeSegment, row: number): boolean; Whether `segment` paints in `row`'s band: the lane's vertical run
 -	isLongAtAppendTime	layoutStore.ts:90	d	2ee37b8c2937	isLongAtAppendTime(segment: EdgeSegment): boolean; Decides `#longEdges` membership at first append (unresolved is long);
 -	LayoutStore	layoutStore.ts:103	d	40a128105be6	Accumulates `LayoutChunk`s unflattened.
 -	rowCount	layoutStore.ts:122	s	09ae354906b6	rowCount(): number
 -	laneCount	layoutStore.ts:126	s	efd80ef546f9	laneCount(): number
 -	longEdgeCount	layoutStore.ts:131	d	862137d5412f	longEdgeCount(): number; Count of indexed long edges, exposed so tests can prove `#resolveLong`'s bound.
--	clear	layoutStore.ts:135	s	863248124079	clear(): void
--	append	layoutStore.ts:147	s	e52f377cf60f	append(chunk: LayoutChunk): void
+delete.cache.layout-store	clear	layoutStore.ts:135	F	863248124079	Clears all chunks, edge indexes and long-edge buckets
+write.cache.layout-chunk	append	layoutStore.ts:147	F	e52f377cf60f	Appends a contiguous layout chunk, applying patches and registering long edges
 -	laneOf	layoutStore.ts:180	s	debffd43b5ba	laneOf(row: number): number
--	colorOf	layoutStore.ts:185	s	cd788cf27844	colorOf(row: number): number
--	segmentsInRow	layoutStore.ts:192	d	0f0ba493f51f	segmentsInRow(row: number, out: EdgeSegment[]): number; Every segment painting in this row's band; writes `out` by index
--	#applyPatches	layoutStore.ts:204	d	925343c07d4e	#applyPatches(chunk: LayoutChunk): void; Patches resolve a `toRow` or converge a `toLane` of an earlier chunk's dangling
--	#resolveLong	layoutStore.ts:222	d	3bcffe122474	#resolveLong(chunkIndex: number, localIndex: number, toRow: number): void; Most `UNRESOLVED_ROW` edges resolve next chun
+read.color.lane-color	colorOf	layoutStore.ts:185	F	cd788cf27844	Color index of a row from its owning chunk
+search.list.row-segments	segmentsInRow	layoutStore.ts:192	F	0f0ba493f51f	Collects short and long edge segments covering a row into a reused array, returning the count
+patch.record.edge-patches	#applyPatches	layoutStore.ts:204	F	925343c07d4e	Resolves dangling edges' toRow or toLane in earlier chunks from patch records
+patch.record.long-edge-resolve	#resolveLong	layoutStore.ts:222	F	3bcffe122474	Moves a resolved long edge from the open list into its row buckets
 -	#registerLong	layoutStore.ts:240	d	af998177781a	#registerLong(ref: LongEdgeRef, toRow: number): void; Files a resolved long edge into the bucket of every block its `[fr
--	#findChunkForGlobalEdgeIndex	layoutStore.ts:250	d	0546b640ff38	#findChunkForGlobalEdgeIndex(globalEdgeIndex: number): { chunkIndex: number; localIndex: number; }; Binary search over `
+search.list.edge-index-chunk	#findChunkForGlobalEdgeIndex	layoutStore.ts:250	F	0546b640ff38	Binary search for the chunk owning a global edge index and its local index
 -	#locateRow	layoutStore.ts:279	d	d4a1e1de5270	#locateRow(row: number): { chunk: LayoutChunk; localRow: number }; Binary search over `#chunks` by row range.
--	#chunkSlices	layoutStore.ts:290	d	bd459bcd0b81	#chunkSlices(fromRow: number, toRowInclusive: number): Generator<ChunkSlice>; Every chunk slice overlapping `[fromRow, t
--	#chunkIndexAt	layoutStore.ts:303	s	9d806ef67408	#chunkIndexAt(row: number): number
--	#collectShortSegments	layoutStore.ts:318	d	fb38f3c3b39c	#collectShortSegments(row: number, out: EdgeSegment[], countIn: number): number; The CSR window scan: every short edge s
--	#collectLongSegments	layoutStore.ts:342	d	ee5dcfe70ba4	#collectLongSegments(row: number, out: EdgeSegment[], countIn: number): number; Long-edge scan: the row's `#longBlocks`
+list.row.chunk-slices	#chunkSlices	layoutStore.ts:290	F	bd459bcd0b81	Yields chunk slices overlapping a row range, clipped to each chunk
+search.list.chunk-at-row	#chunkIndexAt	layoutStore.ts:303	F	9d806ef67408	Binary search for the chunk containing a row
+search.list.short-segments	#collectShortSegments	layoutStore.ts:318	F	fb38f3c3b39c	Window scan of short edges starting within the lookback that cover the row
+search.list.long-segments	#collectLongSegments	layoutStore.ts:342	F	ee5dcfe70ba4	Collects long edges from the row's bucket plus unresolved ones, sorted by fromRow
 -	laneClass	palette.ts:30	d	df4cb6372021	laneClass(colorIndex: number, paletteSize: number = DEFAULT_PALETTE_SIZE): string; Wraps modulo the palette size: a colo
--	laneStrokeClass	palette.ts:35	d	45161c577cd1	laneStrokeClass( colorIndex: number, paletteSize: number = DEFAULT_PALETTE_SIZE, ): string; Same wrap as `laneClass`, st
+format.theme-token.lane-stroke	laneStrokeClass	palette.ts:35	F	45161c577cd1	Stroke color class for a lane color index, wrapping by palette size
 -	nodeKindFor	palette.ts:48	d	3f044ac288f3	nodeKindFor(parentCount: number, isStash: boolean): NodeKind; Stash wins over merge: a stash commit has two parents, and
--	baseSlice	rowSvg.spec.ts:6	s	0e525e398966	baseSlice(overrides: Partial<RowSlice> = {}): RowSlice
--	mergeInSegment	rowSvg.spec.ts:136	s	02f4cd47f7e1	mergeInSegment(overrides: Partial<EdgeSegment> = {}): EdgeSegment
+build.fixture.row-slice	baseSlice	rowSvg.spec.ts:6	F	0e525e398966	Default graph row slice with overrides
+build.fixture.merge-segment	mergeInSegment	rowSvg.spec.ts:136	F	02f4cd47f7e1	Default merge-in edge segment with overrides
 -	isStashRow	rowSvg.ts:27	d	515954409861	isStashRow(decorations: readonly DecorationRef[]): boolean; `dataContext.decoration.some(...)`: the single source for "i
 -	isHeadDecoration	rowSvg.ts:32	d	4faccd94c17d	isHeadDecoration(ref: DecorationRef): boolean; Shared so `graphColumn.ts` and `columns.ts` import one function.
 -	fmt	rowSvg.ts:38	d	f43748508fec	fmt(value: number): string; Rounds to 2 decimals, drops a trailing `.00`: keeps `d` attributes short and test strings st
--	laneX	rowSvg.ts:44	d	6f55619f6aaf	laneX(lane: number): number; Lane centre-x, clamped to `GEOMETRY.maxLanes`: a fifty-lane repo is real, but the graph mus
--	edgeCommand	rowSvg.ts:51	d	d25cd8b36131	edgeCommand( segment: EdgeSegment, row: number, rowHeight: number, nodeCenterY: number, ): string; One segment's SVG pat
+measure.number.lane-x	laneX	rowSvg.ts:44	F	6f55619f6aaf	Lane centre x coordinate, clamped to max lanes
+render.string.svg-edge-path	edgeCommand	rowSvg.ts:51	F	d25cd8b36131	SVG path command for one edge segment across from, run and to lanes in row coordinates
 -	bendCommand	rowSvg.ts:78	d	fa97d55e9a29	bendCommand(xFrom: number, xTo: number, yStart: number, yEnd: number): string; A vertical run at `xFrom` when the lane d
 -	planEdgePaths	rowSvg.ts:94	d	6d2886e78f60	planEdgePaths( slice: RowSlice, rowHeight: number, nodeCenterY: number, ): readonly EdgePathPlan[]; One `<path>` per lan
--	planNode	rowSvg.ts:128	d	cdce2ea1d041	planNode(slice: RowSlice, nodeCenterY: number): readonly NodeShapePlan[]; Node shapes: filled circle, circle plus ring (
+build.record.node-shapes	planNode	rowSvg.ts:128	F	cdce2ea1d041	Plans node shapes: dot, merge ring, stash dashed ring, collapsed dots, HEAD marker
 -	buildPathElement	rowSvg.ts:198	s	dc8a72d20bf4	buildPathElement(plan: EdgePathPlan): SVGPathElement
 -	buildNodeElement	rowSvg.ts:207	s	9e03e036f499	buildNodeElement(plan: NodeShapePlan): SVGCircleElement
--	buildRowSvg	rowSvg.ts:240	d	fcbcf00c2742	buildRowSvg( slice: RowSlice, rowHeight: number, nodeCenterY: number, width: number, ): SVGSVGElement; One row's `<svg>`
+render.html.row-svg	buildRowSvg	rowSvg.ts:240	F	fcbcf00c2742	Builds a row's SVG element with edge paths and node shapes, sized to column width
