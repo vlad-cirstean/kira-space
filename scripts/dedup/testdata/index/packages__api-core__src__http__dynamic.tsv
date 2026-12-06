@@ -2,10 +2,10 @@
 #f catalog.ts 5d114b8ec103
 #f fakerEntry.ts accbc12cc7e7
 #f generators.ts 3b7718dc2c6d
--	isDynamicName	catalog.ts:69	s	766745245b52	isDynamicName(name: string): name is DynamicName
--	isFakeName	catalog.ts:139	s	7fe3d83a38c1	isFakeName(name: string): name is FakeName
+match.template.dynamic-name	isDynamicName	catalog.ts:69	F	766745245b52	Type guard: name is in the Postman-style dynamic variable catalog
+match.template.fake-name	isFakeName	catalog.ts:139	F	7fe3d83a38c1	Type guard: name is in the fake. generator catalog
 -	loadGenerators	catalog.ts:208	s	7231f624338c	loadGenerators(): Promise<(name: string) => string | null>
--	loadDynamicGenerator	catalog.ts:216	d	5b07f231a1c4	loadDynamicGenerator(): Promise<(name: string) => string | null>; the callback, resolved once per session and reused the
+load.template.dynamic-generator-once	loadDynamicGenerator	catalog.ts:216	F	5b07f231a1c4	Lazily imports the value generators once per session, clearing the memo on failure
 -	fake.string.uuid	generators.ts:16	s	840504107690	fake.string.uuid(f)
 -	fake.date.timestamp	generators.ts:19	s	d2e5bacf08a3	fake.date.timestamp()
 -	fake.date.iso	generators.ts:20	s	d776e4dc06ff	fake.date.iso()
@@ -63,4 +63,4 @@
 -	fake.system.fileName	generators.ts:74	s	9c203ee1b2c3	fake.system.fileName(f)
 -	fake.system.fileExt	generators.ts:75	s	bc6a586077bf	fake.system.fileExt(f)
 -	fake.system.mimeType	generators.ts:76	s	9f9821b824b0	fake.system.mimeType(f)
--	generate	generators.ts:83	d	b4e5235250f0	generate(name: string): string | null; Accepts a Postman `$name` or `fake.` name, returning `null` for an uncatalogued o
+generate.string.fake-value	generate	generators.ts:83	G	b4e5235250f0	Maps an alias or fake name to its faker generator and returns a value, null when uncatalogued

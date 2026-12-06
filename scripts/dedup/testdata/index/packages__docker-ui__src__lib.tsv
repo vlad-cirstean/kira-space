@@ -2,38 +2,38 @@
 #f editDiff.ts ce499542235d
 #f editSection.ts e9eb97667dad
 #f format.ts 8c930ab018a0
--	deepEqual	editDiff.ts:33	s	57d4d1c76da6	deepEqual(a: unknown, b: unknown): boolean
--	cloneValues	editDiff.ts:44	s	a5a7c562d763	cloneValues(v: T): T
--	merge3	editDiff.ts:50	d	e9f8261a261f	merge3(oldBase: T, draft: T, newBase: T): T; Three-way merge of plain JSON: a field the draft left alone takes the new b
+compare.json.deep-equal	deepEqual	editDiff.ts:33	G	57d4d1c76da6	Recursive structural equality over plain objects and arrays
+clone.json.round-trip	cloneValues	editDiff.ts:44	G	a5a7c562d763	Deep-copies a plain value through JSON stringify and parse
+merge.json.three-way	merge3	editDiff.ts:50	G	e9f8261a261f	Three-way merge: untouched fields take the new base, edited fields keep the draft, arrays atomic
 -	isObj	editDiff.ts:51	s	6823347d6e14	isObj(v: unknown): v is Record<string, unknown>
 -	hasCpuQuota	editDiff.ts:70	s	ddccf418d4c9	hasCpuQuota(r: DockerResources): boolean
--	resourceMode	editDiff.ts:73	d	17abf094f7ae	resourceMode( base: DockerResources, draft: DockerResources, key: keyof DockerResources, ): EditMode; True when the engi
--	showResource	editDiff.ts:107	s	4b5befd928d1	showResource(key: keyof DockerResources, v: number | string): string
+classify.container.resource-edit-mode	resourceMode	editDiff.ts:73	F	17abf094f7ae	Decides whether a resource field change applies in place or needs a recreate
+format.container.resource-value	showResource	editDiff.ts:107	F	4b5befd928d1	Formats a resource limit as localized none, unlimited, bytes or raw text
 -	restartText	editDiff.ts:119	s	7af14cae3cfe	restartText(r: DockerInPlaceSpec['restart']): string
--	networkChanges	editDiff.ts:122	s	3085b2906dab	networkChanges(base: DockerEditNetwork[], draft: DockerEditNetwork[]): Unsectioned[]
+diff.container.network-changes	networkChanges	editDiff.ts:122	F	3085b2906dab	Lists attached, detached and alias changes between base and draft networks
 -	text	editDiff.ts:126	s	dfaf145de7b9	text(n?: DockerEditNetwork): string
--	mapChanges	editDiff.ts:144	s	ab2acad98546	mapChanges( prefix: string, label: (key: string) => string, base: Record<string, string>, draft: Record<string, string>,
+diff.map.labeled-changes	mapChanges	editDiff.ts:144	F	ab2acad98546	Lists added, removed and changed keys between two string maps as recreate changes
 -	envMap	editDiff.ts:165	s	43d485b25aee	envMap(env: string[]): Record<string, string>
 -	portText	editDiff.ts:174	s	e2c85d9bc86e	portText(p: DockerRecreateSpec['ports'][number]): string
 -	mountText	editDiff.ts:182	s	3b536faa8778	mountText(m: DockerRecreateSpec['mounts'][number]): string
--	setChanges	editDiff.ts:190	s	123e3f757314	setChanges(field: string, label: string, base: string[], draft: string[]): Unsectioned[]
--	mountChanges	editDiff.ts:203	s	20a91ddd5f29	mountChanges( base: DockerRecreateSpec['mounts'], draft: DockerRecreateSpec['mounts'], ): Unsectioned[]
--	inPlaceChanges	editDiff.ts:242	s	e231eaa56dc2	inPlaceChanges(base: DockerInPlaceSpec, draft: DockerInPlaceSpec): Unsectioned[]
--	recreateChanges	editDiff.ts:276	s	9782349355f2	recreateChanges(base: DockerRecreateSpec, draft: DockerRecreateSpec): Unsectioned[]
--	scalar	editDiff.ts:278	s	0db4f1baa83e	scalar(field: string, label: string, from: string, to: string): void
--	changes	editDiff.ts:328	s	b97e4a124863	changes(base: EditValues, draft: EditValues): PendingChange[]
+diff.set.added-removed	setChanges	editDiff.ts:190	F	123e3f757314	Lists items removed from and added to a string list as recreate changes
+diff.container.mount-changes	mountChanges	editDiff.ts:203	F	20a91ddd5f29	Lists removed, added and modified mounts between base and draft
+diff.container.in-place-spec	inPlaceChanges	editDiff.ts:242	F	e231eaa56dc2	Lists name, restart, resource and network changes with their edit mode
+diff.container.recreate-spec	recreateChanges	editDiff.ts:276	F	9782349355f2	Lists image, command, env, port, mount and label changes needing recreate
+diff.string.scalar-change	scalar	editDiff.ts:278	F	0db4f1baa83e	Pushes a recreate change when two scalar texts differ, showing none for empties
+diff.container.pending-edit-changes	changes	editDiff.ts:328	F	b97e4a124863	Combines in-place and recreate changes tagged with their section
 -	tag	editDiff.ts:330	s	a54072b90ab9	tag(section: PendingChange['section'])
--	inPlaceForApply	editDiff.ts:339	d	4c256b54d22d	inPlaceForApply( base: DockerInPlaceSpec, draft: DockerInPlaceSpec, ): DockerInPlaceSpec; The in-place section as the en
+patch.container.applicable-in-place	inPlaceForApply	editDiff.ts:339	F	4c256b54d22d	Copies the in-place draft, reverting resource edits that would need a recreate
 -	hasNowChanges	editDiff.ts:353	s	bbea01dc262a	hasNowChanges(base: EditValues, draft: EditValues): boolean
--	resourceErrors	editDiff.ts:359	s	a17eb403bdbe	resourceErrors(r: DockerResources, e: Errors): void
--	cpuErrors	editDiff.ts:378	s	8f83a71625e7	cpuErrors(r: DockerResources, e: Errors): void
--	portErrors	editDiff.ts:393	s	3ac167d03f97	portErrors(ports: DockerRecreateSpec['ports'], e: Errors): void
--	mountErrors	editDiff.ts:407	s	cc7cc34e18ee	mountErrors(mounts: DockerRecreateSpec['mounts'], e: Errors): void
--	fieldErrors	editDiff.ts:420	d	537c7f3503cc	fieldErrors(draft: EditValues): Record<string, string>; Client-side mirror of Go's validation, keyed by Go's field paths
--	toNumber	editDiff.ts:440	s	820f86d3f476	toNumber(v: string | number): number
+validate.container.memory-limits	resourceErrors	editDiff.ts:359	F	a17eb403bdbe	Records localized errors for memory minimum, reservation and swap rules
+validate.container.cpu-limits	cpuErrors	editDiff.ts:378	F	8f83a71625e7	Records localized errors for CPU count, quota and period rules
+validate.container.port-mappings	portErrors	editDiff.ts:393	F	3ac167d03f97	Records errors for out-of-range container ports, bad host ports and duplicates
+validate.container.mount-targets	mountErrors	editDiff.ts:407	F	cc7cc34e18ee	Records errors for relative or duplicate mount targets and missing sources
+validate.form.container-edit	fieldErrors	editDiff.ts:420	F	537c7f3503cc	Client-side mirror of Go validation returning field-path keyed errors for the edit draft
+convert.number.finite-or-zero	toNumber	editDiff.ts:440	G	820f86d3f476	Converts a string or number to a finite number, falling back to 0
 -	shortId	format.ts:4	s	1d3984649954	shortId(id: string): string
 -	nameOrShortId	format.ts:9	d	8b141022153b	nameOrShortId(name: string | undefined, id: string): string; A resource's name, or its short id while the name is unknow
 -	isActiveState	format.ts:11	s	f96e56c97ff5	isActiveState(state: ContainerState): boolean
--	containerStateTone	format.ts:16	d	7eb1c1d30a56	containerStateTone(state: ContainerState): StatusTone; RS.1 tone for a container state.
+classify.container.state-tone	containerStateTone	format.ts:16	F	7eb1c1d30a56	Maps a container state to an ok, warn, error or neutral status tone
 -	usageToneClass	format.ts:24	d	6f17e18704ad	usageToneClass(percent: number): string; Tailwind background for a usage bar: calm until it nears the limit.
--	publishedPorts	format.ts:31	d	b7ad6ac974cc	publishedPorts(ports: readonly DockerPort[]): string[]; Published host ports, deduplicated (IPv4 and IPv6 bindings repea
+format.list.published-ports	publishedPorts	format.ts:31	F	b7ad6ac974cc	Returns unique published host ports sorted ascending as strings

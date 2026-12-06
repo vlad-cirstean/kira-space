@@ -44,8 +44,8 @@
 -	ContainerEditView	ContainerEditView.vue:1	s	00a745c20fcd	component ContainerEditView
 -	toFailure	ContainerEditView.vue:101	s	4d8abe544405	toFailure(e: unknown): EditFailure
 -	fail	ContainerEditView.vue:110	s	d08f99e395ca	fail(e: unknown): void
--	applyNow	ContainerEditView.vue:116	s	c939dcaf8b06	applyNow(): Promise<void>
--	confirmRecreate	ContainerEditView.vue:137	s	d3a514236e64	confirmRecreate(): Promise<void>
+patch.container.in-place-edit	applyNow	ContainerEditView.vue:116	F	c939dcaf8b06	Applies the in-place draft section, recording outcome and handling base conflicts
+patch.container.recreate	confirmRecreate	ContainerEditView.vue:137	F	d3a514236e64	Recreates the container from the draft, discarding the draft and selecting the new id
 -	reload	ContainerEditView.vue:161	s	0cd5bfead026	reload(): Promise<void>
 -	ContainerGroupRow	ContainerGroupRow.vue:1	s	ceab2ec5b127	component ContainerGroupRow
 -	ContainerList	ContainerList.vue:1	s	884c27b898b2	component ContainerList
@@ -71,7 +71,7 @@
 -	toggle	ContainerOverview.vue:25	s	f366c45eee3b	toggle(i: number): void
 -	dateOrDash	ContainerOverview.vue:30	s	1fdad109b3b7	dateOrDash(s: string): string
 -	join	ContainerOverview.vue:32	s	f1f802bc9b1e	join(parts: string[]): string
--	rows	ContainerOverview.vue:34	s	128ac201259c	rows(): Array<[string, string]>
+format.table-data.container-overview	rows	ContainerOverview.vue:34	F	128ac201259c	Builds localized label/value pairs describing a container's command, user, policy and dates
 -	ContainerRow	ContainerRow.vue:1	s	7fadcb194ce0	component ContainerRow
 -	ContainerSizeSection	ContainerSizeSection.vue:1	s	dc787482ab55	component ContainerSizeSection
 -	ContainerTable	ContainerTable.vue:1	s	50c434aea1d9	component ContainerTable
@@ -81,8 +81,8 @@
 -	measure	ContainerTable.vue:89	s	85348cfc5101	measure(el: unknown): void
 -	DockerPanel	DockerPanel.vue:1	s	ca5e75eebad8	component DockerPanel
 -	DockerView	DockerView.vue:1	s	8c909504d792	component DockerView
--	EditField	EditField.vue:1	s	8c89f73cce14	component EditField
--	EditInPlaceSection	EditInPlaceSection.vue:1	s	90ef35aa57a2	component EditInPlaceSection
+render.field.edit-mode-status	EditField	EditField.vue:1	F	8c89f73cce14	Form field wrapper showing label, error and in-place or recreate mode indicator
+render.form.container-in-place	EditInPlaceSection	EditInPlaceSection.vue:1	F	90ef35aa57a2	Form section for name, restart policy, resources and networks editable without recreate
 -	mode	EditInPlaceSection.vue:34	s	970567f2be05	mode(k: keyof DockerResources)
 -	changed	EditInPlaceSection.vue:35	s	558f46382315	changed(k: keyof DockerResources): boolean
 -	err	EditInPlaceSection.vue:36	s	334658cd2a23	err(k: keyof DockerResources): string | undefined
@@ -93,8 +93,8 @@
 -	setAliases	EditInPlaceSection.vue:94	s	6c4f9036ceab	setAliases(name: string, text: string): void
 -	noAliases	EditInPlaceSection.vue:103	s	d600c9757a8c	noAliases(name: string): boolean
 -	netChanged	EditInPlaceSection.vue:105	s	c18c1e48ca07	netChanged(name: string): boolean
--	EditPendingSummary	EditPendingSummary.vue:1	s	0f77cef4660d	component EditPendingSummary
--	EditRecreateSection	EditRecreateSection.vue:1	s	2bed53cffe8a	component EditRecreateSection
+render.list.pending-edit-changes	EditPendingSummary	EditPendingSummary.vue:1	F	0f77cef4660d	Lists pending container edit changes with from/to values
+render.form.container-recreate-edit	EditRecreateSection	EditRecreateSection.vue:1	F	2bed53cffe8a	Form section for image, command, env, ports, mounts and labels that need a recreate
 -	toItems	EditRecreateSection.vue:25	s	059606f073fc	toItems(values: readonly string[], testid: string)
 -	changed	EditRecreateSection.vue:37	s	9ba0ed1a78e6	changed(k: keyof DockerRecreateSpec): boolean
 -	lines	EditRecreateSection.vue:39	s	14bfc4e153b0	lines(key: 'cmd' | 'entrypoint')
@@ -105,48 +105,48 @@
 -	addLabel	EditRecreateSection.vue:72	s	798bbacb927d	addLabel(): void
 -	addPort	EditRecreateSection.vue:76	s	a723c46fe95f	addPort(): void
 -	addMount	EditRecreateSection.vue:80	s	aaa75ab18cfb	addMount(): void
--	EditRows	EditRows.vue:1	s	5a9b8a7a1bcf	component EditRows
--	EditSize	EditSize.vue:1	s	4de146d25482	component EditSize
+render.list.editable-rows	EditRows	EditRows.vue:1	G	5a9b8a7a1bcf	Generic slot-rendered row list with per-row remove and an add button
+render.field.byte-size-edit	EditSize	EditSize.vue:1	F	4de146d25482	Size input with unit tabs and an unset checkbox, emitting byte counts
 -	setAmount	EditSize.vue:39	s	cc76ab91e4a0	setAmount(v: string | number): void
--	EndpointChip	EndpointChip.vue:1	s	bf9a544d2e5a	component EndpointChip
+render.menu.docker-endpoint-picker	EndpointChip	EndpointChip.vue:1	F	bf9a544d2e5a	Chip showing the engine endpoint with a dropdown to switch docker context
 -	useContext	EndpointChip.vue:37	s	59f8fc18d403	useContext(name: string): Promise<void>
--	EngineDiskSection	EngineDiskSection.vue:1	s	7a1cfc9750bb	component EngineDiskSection
+render.table.engine-disk-usage	EngineDiskSection	EngineDiskSection.vue:1	F	7a1cfc9750bb	Table of engine disk usage by category with reclaimable sizes
 -	sizeText	EngineDiskSection.vue:40	s	4db85452bfc4	sizeText(n: number): string
--	EngineOverview	EngineOverview.vue:1	s	f81e992cd499	component EngineOverview
--	series	EngineOverview.vue:61	d	d4bf3cb9bc2d	series(pick: (s: DockerStatsSample) => number): number[]; Per-container rings share one cadence, so aligning them on the
+render.panel.docker-engine-overview	EngineOverview	EngineOverview.vue:1	F	f81e992cd499	Engine overview with status, stats sparklines, usage bars and container table
+merge.metric.aligned-stat-rings	series	EngineOverview.vue:61	F	d4bf3cb9bc2d	Sums per-container stat history rings aligned on the newest sample for running containers
 -	runAll	EngineOverview.vue:152	s	1d5c746d0bee	runAll(ids: Iterable<string>, action: 'start' | 'stop'): void
 -	openSection	EngineOverview.vue:161	s	4e7c7fdf3725	openSection(section: DockerSection): void
 -	refresh	EngineOverview.vue:165	s	be455a182061	refresh(): Promise<void>
--	ExecView	ExecView.vue:1	s	2698e4491bc5	component ExecView
+render.terminal.docker-exec-tabs	ExecView	ExecView.vue:1	F	2698e4491bc5	Tab strip of exec sessions for a container hosting terminal views, with new and close
 -	openSession	ExecView.vue:26	s	2868714d82d7	openSession(): void
 -	closeSession	ExecView.vue:30	s	8756d960afcb	closeSession(id: string): void
 -	hostTab	ExecView.vue:35	d	235633c7b4f0	hostTab(id: string); TerminalHostView needs a tab-shaped state; exec sessions have no cwd.
--	ImageList	ImageList.vue:1	s	31193e848ab0	component ImageList
+render.list.docker-images	ImageList	ImageList.vue:1	F	31193e848ab0	Filtered, naturally sorted virtual list of images with size metadata
 -	open	ImageList.vue:27	s	72a5e8e50e6f	open(row: { image: { id: string } }): void
--	InspectView	InspectView.vue:1	s	32c06928fccd	component InspectView
--	LogsView	LogsView.vue:1	s	b36482af59e9	component LogsView
+render.panel.raw-text-copy	InspectView	InspectView.vue:1	G	32c06928fccd	Shows raw text in a pre block with a copy button
+render.panel.docker-logs-stream	LogsView	LogsView.vue:1	F	b36482af59e9	Streams container logs with search, follow and timestamp toggles and copy
 -	append	LogsView.vue:52	s	67d508857cec	append(batch: DockerLogLine[]): void
--	close	LogsView.vue:59	s	73c3cc07448b	close(): Promise<void>
--	open	LogsView.vue:79	s	f79b18779e05	open(): Promise<void>
+close.stream-chunk.docker-logs	close	LogsView.vue:59	F	73c3cc07448b	Unsubscribes and closes the active log stream, waiting for an in-flight open first
+open.stream-chunk.docker-logs	open	LogsView.vue:79	F	f79b18779e05	Resets state and opens a new log stream id, appending lines as chunks arrive
 -	jumpFollow	LogsView.vue:114	s	f9e156f1820d	jumpFollow(): void
 -	clear	LogsView.vue:119	s	b692452eab1f	clear(): void
 -	loadCopy	LogsView.vue:124	d	ab0b5b85d1c3	loadCopy(); A copy takes what the filter leaves, the same lines the pane shows.
--	MeasuredSection	MeasuredSection.vue:1	s	1e27b327d60f	component MeasuredSection
+render.panel.measured-query-section	MeasuredSection	MeasuredSection.vue:1	G	1e27b327d60f	Section showing a manually measured query's result, age, refresh button and error
 -	measure	MeasuredSection.vue:30	s	8ec7e4abfef4	measure(): void
--	NetworkList	NetworkList.vue:1	s	3974ee00edd9	component NetworkList
+render.list.docker-networks	NetworkList	NetworkList.vue:1	F	3974ee00edd9	Filtered, naturally sorted virtual list of networks
 -	open	NetworkList.vue:24	s	6d4041f5bac0	open(row: { network: { id: string } }): void
--	OriginGlyph	OriginGlyph.vue:1	s	3c318e750b0a	component OriginGlyph
--	OriginIcon	OriginIcon.vue:1	s	cc516d6a3d6e	component OriginIcon
+render.icon.container-origin	OriginGlyph	OriginGlyph.vue:1	F	3c318e750b0a	Draws the glyph for a container's origin such as Compose or Kubernetes
+render.icon.container-origin-tooltip	OriginIcon	OriginIcon.vue:1	F	cc516d6a3d6e	Origin glyph wrapped in a localized tooltip naming the origin
 -	RecreateConfirmDialog	RecreateConfirmDialog.vue:1	s	17db2a10462e	component RecreateConfirmDialog
--	ResourceDetail	ResourceDetail.vue:1	s	3a1fc98258f0	component ResourceDetail
--	RestoreBanner	RestoreBanner.vue:1	s	8995054a14f6	component RestoreBanner
--	RestoreDialog	RestoreDialog.vue:1	s	9feeadc5b02d	component RestoreDialog
--	submit	RestoreDialog.vue:28	s	6455f7c00cb7	submit({ ids }: RestoreConfirm): Promise<void>
--	dismissAll	RestoreDialog.vue:41	s	f4cda5f3a512	dismissAll(): Promise<void>
--	StatsSparkline	StatsSparkline.vue:1	s	b93e3fd3d593	component StatsSparkline
+render.panel.docker-resource-detail	ResourceDetail	ResourceDetail.vue:1	F	3a1fc98258f0	Detail view for an image, volume or network with key values, usage and inspect
+render.panel.container-restore-banner	RestoreBanner	RestoreBanner.vue:1	F	8995054a14f6	Alert offering to restore containers a restart stopped, opening the restore dialog
+render.dialog.container-restore	RestoreDialog	RestoreDialog.vue:1	F	9feeadc5b02d	Binds the shared restore dialog to Docker restore rows, restore and dismiss mutations
+write.container.restore-chosen	submit	RestoreDialog.vue:28	F	6455f7c00cb7	Restores containers behind chosen rows and closes when every item succeeded
+close.dialog.dismiss-restore	dismissAll	RestoreDialog.vue:41	F	f4cda5f3a512	Dismisses the engine's restore offer and closes the dialog; errors surface via state
+render.metric.sparkline	StatsSparkline	StatsSparkline.vue:1	G	b93e3fd3d593	SVG polyline sparkline of numeric values scaled to a max
 -	round1	StatsSparkline.vue:15	s	0936b10a4610	round1(n: number): number
--	StatsView	StatsView.vue:1	s	1445b181bd68	component StatsView
--	UnavailableState	UnavailableState.vue:1	s	585c6cfab3a4	component UnavailableState
--	UsageBar	UsageBar.vue:1	s	e358b1196078	component UsageBar
--	VolumeList	VolumeList.vue:1	s	d001c18243a4	component VolumeList
+render.panel.container-stats	StatsView	StatsView.vue:1	F	1445b181bd68	Shows a container's CPU, memory, network and IO stats with sparklines and size
+render.empty-state.docker-unavailable	UnavailableState	UnavailableState.vue:1	F	585c6cfab3a4	Empty state explaining why the engine is unreachable, with retry and endpoint picker
+render.progress.usage-percent	UsageBar	UsageBar.vue:1	G	e358b1196078	Horizontal bar filled to a clamped percent with a tone class
+render.list.docker-volumes	VolumeList	VolumeList.vue:1	F	d001c18243a4	Filtered, naturally sorted virtual list of volumes
 -	open	VolumeList.vue:24	s	9cd9177b2dcc	open(row: { volume: { name: string } }): void

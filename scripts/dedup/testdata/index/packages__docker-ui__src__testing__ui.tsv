@@ -2,4 +2,4 @@
 #f dockerMock.ts 459716066261
 -	calls	dockerMock.ts:19	d	59c6ded87ace	calls(method?: string): Array<{ method: string; args: unknown }>; Every `DockerService` call answered, in order.
 -	isMockError	dockerMock.ts:34	s	6d1a07fd637e	isMockError(v: unknown): v is DockerMockError
--	installDockerMocks	dockerMock.ts:39	d	33610b9fe3ad	installDockerMocks( page: Page, options: InstallDockerMocksOptions, ): Promise<DockerMockHandle>; Registers a `page.rout
+mock.ipc-call.docker-service	installDockerMocks	dockerMock.ts:39	F	33610b9fe3ad	Routes Docker service bridge calls in Playwright to canned results or errors, logging calls

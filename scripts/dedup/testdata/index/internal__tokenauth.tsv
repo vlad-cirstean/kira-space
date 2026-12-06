@@ -1,5 +1,5 @@
 # dir internal/tokenauth
 #f tokenauth.go a4f7ccb313f6
--	Mint	tokenauth.go:18	d	b24e78ee1e78	Mint() (plain string, hash, salt []byte, err error); A short read or crypto/rand error is a hard failure — never a weake
+generate.credential.salted-token	Mint	tokenauth.go:18	G	b24e78ee1e78	Generates random token and salt bytes, returning the base64 plain token and its salted hash
 -	Hash	tokenauth.go:30	s	37ad9bebd3e9	Hash(tok, salt []byte) []byte
--	Verify	tokenauth.go:37	d	138ceba2dcd6	Verify(presented string, hash, salt []byte) bool; An undecodable presented token fails like any other mismatch, after st
+authenticate.credential.constant-time	Verify	tokenauth.go:37	G	138ceba2dcd6	Decodes the presented token and compares its salted hash in constant time

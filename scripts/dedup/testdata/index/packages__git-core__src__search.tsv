@@ -5,14 +5,14 @@
 #f query.ts 2ec49efd30f9
 -	query	matcher.spec.ts:12	d	e1bede928306	query(partial: Partial<SearchQuery>): SearchQuery; Table numbers below (row 1, row 2, ...) are the table's own, so a fai
 -	compileOk	matcher.spec.ts:24	d	2bea35ce6999	compileOk(partial: Partial<SearchQuery>): Extract<CompiledQuery, { kind: 'ok' }>; Compiles and asserts `kind === "ok"` i
--	fields	matcher.spec.ts:30	s	ca436d3cc899	fields(partial: Partial<CommitFields> & { readonly sha: string }): CommitFields
+build.fixture.commit-search-fields	fields	matcher.spec.ts:30	G	ca436d3cc899	Builds commit search fields with fixture author and committer
 -	ref	matcher.spec.ts:168	s	1533e37f45cc	ref(partial: Partial<MatchableRef> & { readonly shortName: string }): MatchableRef
--	matchCommitFields	matcher.ts:53	d	4d68f3553fe4	matchCommitFields( fields: CommitFields, query: Extract<CompiledQuery, { kind: 'ok' }>, ): readonly SearchField[]; A str
--	compilePrefixMatcher	matcher.ts:95	s	e5d5f760994f	compilePrefixMatcher(shaPrefix: string | null): PrefixMatcher | null
--	matchesPrefix	matcher.ts:109	s	3741d9cc060e	matchesPrefix(matcher: PrefixMatcher, shas: Uint8Array, rowStart: number): boolean
--	matchLoadedRow	matcher.ts:122	d	bff332241f00	matchLoadedRow( row: number, matchedIds: ReadonlySet<number>, authorNameIds: Uint32Array, authorEmailIds: Uint32Array, c
--	searchLoadedCommits	matcher.ts:154	d	5b7ae56e82fb	searchLoadedCommits( store: CommitStore, query: Extract<CompiledQuery, { kind: 'ok' }>, opts: LoadedScanOptions, ): Load
--	matchRef	matcher.ts:210	d	ea416fe368be	matchRef( ref: MatchableRef, query: Extract<CompiledQuery, { kind: 'ok' }>, pr?: { readonly number: number; readonly tit
+match.git-commit.search-fields	matchCommitFields	matcher.ts:53	G	4d68f3553fe4	Tests a compiled pattern against subject, body, author, committer fields, returning hits
+build.git-commit.sha-prefix-matcher	compilePrefixMatcher	matcher.ts:95	G	e5d5f760994f	Packs a hex sha prefix into bytes plus an optional odd nibble
+match.bytes.sha-prefix	matchesPrefix	matcher.ts:109	G	3741d9cc060e	Compares packed prefix bytes and odd nibble against a sha row in a byte table
+match.git-commit.loaded-row	matchLoadedRow	matcher.ts:122	G	bff332241f00	Reports which fields of a loaded row match via interned identity ids and sha prefix
+search.git-commit.loaded-store	searchLoadedCommits	matcher.ts:154	G	5b7ae56e82fb	Scans loaded commit columns for query matches without awaiting, returning hit rows
+match.git-ref.search-fields	matchRef	matcher.ts:210	G	ea416fe368be	Tests a pattern against a ref's short name, annotated tag message and PR title
 -	query	query.spec.ts:5	s	e1bede928306	query(partial: Partial<SearchQuery>): SearchQuery
--	escapeRegExp	query.ts:39	s	4bf9bcbb84e4	escapeRegExp(text: string): string
--	compileQuery	query.ts:51	d	2b22a9820cfb	compileQuery(query: SearchQuery): CompiledQuery; Never throws: the only fallible call, `new RegExp`, sits in a `try`; th
+escape.regex.metacharacters	escapeRegExp	query.ts:39	G	4bf9bcbb84e4	Backslash-escapes regex metacharacters in text
+build.regex.search-query	compileQuery	query.ts:51	G	2b22a9820cfb	Compiles search text into a regex with case and whole-word options, never throwing

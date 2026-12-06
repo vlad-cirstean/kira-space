@@ -16,32 +16,32 @@
 #f status.ts d3bb3ec4651b
 #f tag.spec.ts 0ba1e0f25fef
 #f tag.ts 2ba6ff6be268
--	line	diff.spec.ts:10	s	bc87b6c88495	line(partial: Partial<DiffLine> & { kind: DiffLine['kind'] }): DiffLine
--	hunk	diff.spec.ts:20	s	9917a0cb561f	hunk(partial: Partial<DiffHunk> & Pick<DiffHunk, 'lines'>): DiffHunk
+build.fixture.diff-line	line	diff.spec.ts:10	G	bc87b6c88495	Builds a diff line with empty defaults and given kind
+build.fixture.diff-hunk	hunk	diff.spec.ts:20	G	9917a0cb561f	Builds a diff hunk with line counts derived from its lines
 -	rowIndexOf	diff.spec.ts:51	s	ee994128d32d	rowIndexOf(lineIndex: number)
 -	otherSide	diff.ts:51	s	4a99fb0bf791	otherSide(side: DiffSide): DiffSide
 -	clamp1	diff.ts:55	s	209a671ecfcc	clamp1(n: number): number
--	flattenDiffRows	diff.ts:63	s	5d227220bf16	flattenDiffRows(hunks: readonly DiffHunk[]): DiffRow[]
--	mapDiffLineToRevision	diff.ts:91	d	b16be4102625	mapDiffLineToRevision( hunks: readonly DiffHunk[], rowIndex: number, side: DiffSide, ): number; Maps a diff row to a lin
--	mapLineAcrossDiff	diff.ts:124	d	b6e15f8c365a	mapLineAcrossDiff( hunks: readonly DiffHunk[], line: number, from: DiffSide, ): number; Drift re-map: maps `line`, known
--	op	operation.spec.ts:39	s	2185817d988c	op( partial: Partial<InProgressOperation> & Pick<InProgressOperation, 'kind'>, ): InProgressOperation
--	canRunOp	operation.ts:226	d	667d582d7ba5	canRunOp( inProgress: InProgressOperation | null, opKind: OpRequest['kind'], ): boolean; Pure predicate over `(inProgres
--	describeInProgress	operation.ts:238	d	ce8a37ea56b5	describeInProgress(op: InProgressOperation): TextRef; The one sentence naming an in-progress operation, shared by the ba
+convert.diff-hunk.flat-rows	flattenDiffRows	diff.ts:63	G	5d227220bf16	Flattens hunks into header and line rows indexed by hunk and line
+resolve.diff-hunk.row-to-revision	mapDiffLineToRevision	diff.ts:91	G	b16be4102625	Maps a flattened diff row to a line number on one side's revision, clamped
+resolve.diff-hunk.line-across-sides	mapLineAcrossDiff	diff.ts:124	G	b6e15f8c365a	Maps a line known on one side of a diff to the matching line on the other side
+build.fixture.in-progress-operation	op	operation.spec.ts:39	G	2185817d988c	Builds an in-progress git operation with defaults and given kind
+guard.enum.gated-op-kinds	canRunOp	operation.ts:226	G	667d582d7ba5	Allows an operation unless another is in progress and its kind is gated
+format.i18n-text.in-progress-op	describeInProgress	operation.ts:238	F	ce8a37ea56b5	Returns the localized sentence naming an in-progress rebase, merge, cherry-pick or revert
 -	line	reviewRanges.spec.ts:13	s	c2bc517d610a	line( kind: DiffLine['kind'], oldLine: number | undefined, newLine: number | undefined, ): DiffLine
--	hunk	reviewRanges.spec.ts:21	s	7e374662a0ad	hunk( oldStart: number, oldLines: number, newStart: number, newLines: number, lines: readonly DiffLine[], ): DiffHunk
--	normalizeRanges	reviewRanges.ts:19	d	20ad41db04f2	normalizeRanges(ranges: readonly LineRange[]): readonly LineRange[]; Drops invalid ranges (non-integer, `start < 1`, `en
--	clampRanges	reviewRanges.ts:41	d	9a96f609b7e1	clampRanges(ranges: readonly LineRange[], lineCount: number): readonly LineRange[]; Clamps every range into `1..lineCoun
--	coverage	reviewRanges.ts:55	d	0d4ca33b3588	coverage( target: LineRange, ranges: readonly LineRange[], ): 'none' | 'partial' | 'full'; Presentation-only coverage of
--	selectionToRange	reviewRanges.ts:75	d	e28c14b9affb	selectionToRange(sel: SelectionShape): LineRange; The modified pane's own line numbers map straight to a `LineRange`: th
--	hunkChangeBlock	reviewRanges.ts:84	s	aeb7347d312b	hunkChangeBlock(hunk: DiffHunk): LineRange | undefined
--	result	status.spec.ts:6	s	2609270d6f0b	result( entries: StatusEntry[], branch: Partial<StatusResult['branch']> = {}, ): StatusResult
--	ordinary	status.spec.ts:23	s	a39774bcd1e7	ordinary(path: string, staged: 'M' | '.' = 'M', unstaged: 'M' | '.' = '.'): StatusEntry
+build.fixture.diff-hunk	hunk	reviewRanges.spec.ts:21	G	7e374662a0ad	Builds a diff hunk from explicit start/count values and lines
+normalize.line.merge-ranges	normalizeRanges	reviewRanges.ts:19	G	20ad41db04f2	Drops invalid line ranges, sorts by start and merges overlapping or adjacent ones
+truncate.line.clamp-ranges	clampRanges	reviewRanges.ts:41	G	9a96f609b7e1	Clamps normalized ranges into 1..lineCount, dropping ones wholly outside
+measure.line.range-coverage	coverage	reviewRanges.ts:55	G	0d4ca33b3588	Reports none, partial or full coverage of a target range by normalized ranges
+convert.selection.line-range	selectionToRange	reviewRanges.ts:75	G	e28c14b9affb	Converts an editor selection to a 1-based line range, excluding a column-0 end line
+resolve.diff-hunk.change-block-range	hunkChangeBlock	reviewRanges.ts:84	G	aeb7347d312b	Returns the new-side line range spanned by a hunk's non-context lines
+build.fixture.git-status-result	result	status.spec.ts:6	G	2609270d6f0b	Builds a status result on a main branch head with given entries
+build.fixture.status-entry-ordinary	ordinary	status.spec.ts:23	G	a39774bcd1e7	Builds an ordinary status entry for a path with staged and unstaged codes
 -	untracked	status.spec.ts:38	s	6f689aa29fca	untracked(path: string): StatusEntry
 -	ignored	status.spec.ts:42	s	d85867326c3b	ignored(path: string): StatusEntry
--	unmerged	status.spec.ts:46	s	2d0d713864bc	unmerged(path: string): StatusEntry
+build.fixture.status-entry-unmerged	unmerged	status.spec.ts:46	G	2d0d713864bc	Builds an unmerged status entry for a path
 -	headStateFromBranch	status.ts:98	d	71648b56d540	headStateFromBranch(branch: StatusBranchInfo): HeadState; `status --branch`'s header carries HEAD's identity, saving a s
--	summarizeStatus	status.ts:104	s	c3daddfde384	summarizeStatus( status: StatusResult, inProgress: InProgressOperation | null, ): StatusSummary
--	dirtyPathsFrom	status.ts:156	d	0473c4dd4f27	dirtyPathsFrom(status: StatusResult): { path: string; tracked: boolean }[]; Fold for the Go preflight's `dirty` input: n
--	ref	tag.spec.ts:5	s	2dc7b4b4c995	ref(partial: Partial<RefRecord>): RefRecord
--	isAnnotated	tag.ts:7	d	2ff01a75fca7	isAnnotated(ref: RefRecord): boolean; Tests `objectType === "tag"`, never "has `annotation`", so it holds before a calle
+measure.file.git-status-summary	summarizeStatus	status.ts:104	G	c3daddfde384	Counts staged, unstaged, untracked and unmerged entries and derives head state
+select.path.dirty-tracked	dirtyPathsFrom	status.ts:156	G	0473c4dd4f27	Lists non-clean status paths flagged tracked or untracked for the preflight
+build.fixture.git-ref-record	ref	tag.spec.ts:5	G	2dc7b4b4c995	Builds a tag ref record with defaults and overrides
+match.git-ref.annotated-tag	isAnnotated	tag.ts:7	G	2ff01a75fca7	Reports a ref points at a tag object, i.e. an annotated tag
 -	tagTargetCommit	tag.ts:15	d	e1a773a99a91	tagTargetCommit(ref: RefRecord): string; The commit a tag ultimately points at: peeled for an annotated tag, the ref's o

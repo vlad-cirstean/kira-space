@@ -6,20 +6,20 @@
 #f mariadb.ts 0bbdd10746bd
 #f postgres.ts 03dbfaba6e32
 #f sqlite.ts ae014fb8e992
--	baseConnectionConfig	common.ts:7	d	8a536e19cfd6	baseConnectionConfig( overrides: Pick< ResolvedConnectionConfig, 'id' | 'name' | 'kind' | 'host' | 'port' | 'database' |
--	resolveDockerHost	docker.ts:11	s	06feebc6f017	resolveDockerHost(): void
--	isDockerAvailable	docker.ts:34	s	a265fbc97f61	isDockerAvailable(): Promise<boolean>
+build.fixture.connection-config	baseConnectionConfig	common.ts:7	F	8a536e19cfd6	Fills the shared fields of a resolved connection config around given overrides
+resolve.env.docker-host	resolveDockerHost	docker.ts:11	G	06feebc6f017	Sets DOCKER_HOST from the active docker context endpoint when unset; ignores probe failures
+match.container.docker-available	isDockerAvailable	docker.ts:34	G	a265fbc97f61	Runs docker info with a timeout and reports whether the engine answered
 -	stop	kafka.ts:21	s	61e3403fb125	stop(): Promise<void>
 -	startKafka	kafka.ts:27	s	f8df50edf492	startKafka(): Promise<KafkaFixture>
--	start	kafka.ts:32	s	dfe2e53dc702	start(): Promise<KafkaFixture>
+spawn.container.kafka-fixture	start	kafka.ts:32	F	dfe2e53dc702	Starts a KRaft Kafka container, seeds it and returns connection fixture
 -	stop	mariadb.ts:25	s	61e3403fb125	stop(): Promise<void>
 -	startMariadb	mariadb.ts:31	s	df3d0c8b036a	startMariadb(opts?: { seedBigTable?: boolean }): Promise<MariaFixture>
--	start	mariadb.ts:36	s	d9f77dfc41d8	start(opts?: { seedBigTable?: boolean }): Promise<MariaFixture>
+spawn.container.mariadb-fixture	start	mariadb.ts:36	F	d9f77dfc41d8	Starts a MariaDB container with users and seed data, returning connection fixture
 -	stop	postgres.ts:22	s	61e3403fb125	stop(): Promise<void>
 -	startPostgres	postgres.ts:29	s	ef55c9cfd923	startPostgres(opts?: { seedBigTable?: boolean }): Promise<PgFixture>
--	start	postgres.ts:34	s	f959d2cb0181	start(opts?: { seedBigTable?: boolean }): Promise<PgFixture>
+spawn.container.postgres-fixture	start	postgres.ts:34	F	f959d2cb0181	Starts a Postgres container with seed data, returning connection fixture
 -	seedScrollFixture	postgres.ts:90	d	82490db72dcf	seedScrollFixture(uri: string): Promise<void>; Creates the wide-and-tall scroll-render shape on the `startPostgres()` co
 -	stop	sqlite.ts:15	s	61e3403fb125	stop(): Promise<void>
--	sqliteAvailable	sqlite.ts:19	d	498877ddfc0b	sqliteAvailable(): Promise<boolean>; A legible skip naming the runtime requirement, not a bare module-resolution error.
--	startSqlite	sqlite.ts:34	s	b0429db7715a	startSqlite(opts?: { seedBigTable?: boolean }): Promise<SqliteFixture>
--	start	sqlite.ts:39	s	3b5b5ae9faf7	start(opts?: { seedBigTable?: boolean }): Promise<SqliteFixture>
+match.env.node-sqlite-available	sqliteAvailable	sqlite.ts:19	G	498877ddfc0b	Reports whether the node:sqlite module can be imported
+cache.fixture.sqlite-memoized	startSqlite	sqlite.ts:34	F	b0429db7715a	Memoizes the SQLite fixture start promise across callers
+build.fixture.sqlite-temp-db	start	sqlite.ts:39	F	3b5b5ae9faf7	Creates a temp SQLite file from seed SQL, optionally a big table, returning connection fixture

@@ -3,7 +3,7 @@
 -	BridgeClient	client.ts:18	d	d5a5d61d7e17	Typed client over `Transport`: forwards `request`/`on`/`stream` plus the `app.init` handshake carrying the git snapshot;
 -	constructor	client.ts:24	s	6653dc9c3e1f	constructor(transport: Transport)
 -	init	client.ts:30	d	074f93ccaeb9	init(): Promise<ResultOf<'app.init'>>; Runs `app.init` once per success; a rejection clears the memo so a later call ret
--	request	client.ts:47	s	49462f93591c	request( method: K, params: ParamsOf<K>, signal?: AbortSignal, ): Promise<ResultOf<K>>
--	on	client.ts:55	s	abdef1425a2f	on(method: K, handler: (payload: EventPayload<K>) => void): () => void
--	stream	client.ts:59	s	f3bd339d5ca6	stream( method: K, params: StreamParamsOf<K>, onChunk: (chunk: StreamChunkOf<K>) => void, signal?: AbortSignal, ): Promi
+write.ipc-call.delegate-transport	request	client.ts:47	G	49462f93591c	Forwards a typed request to the underlying transport
+subscribe.ipc-event.delegate-transport	on	client.ts:55	G	abdef1425a2f	Forwards an event subscription to the transport, returning its unsubscribe
+stream.ipc-call.delegate-transport	stream	client.ts:59	G	f3bd339d5ca6	Forwards a typed stream call to the underlying transport
 -	dispose	client.ts:68	s	d93b9c9553c8	dispose(): void

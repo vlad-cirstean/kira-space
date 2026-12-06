@@ -3,10 +3,10 @@
 #f textloss_test.go a2db970911ff
 -	Lost	textloss.go:26	d	44cdceb69746	Lost(old, cur string, fields []string) []string; Lost lists the protected tokens of old that cur dropped, for prompt tex
 -	LostText	textloss.go:30	d	8f2c5996695b	LostText(old, cur string) []string; LostText is Lost for prose: also file paths (tokens holding "/") and names (capitali
--	lost	textloss.go:32	s	fc059110512b	lost(old, cur string, fields []string, prose bool) []string
--	lostSet	textloss.go:69	s	ecd0b8ec2f37	lostSet(old, cur []string) []string
--	paths	textloss.go:80	d	9448a6bcc898	paths(s string) []string; paths are the unique tokens holding "/", trimmed of surrounding punctuation.
--	names	textloss.go:92	d	c5e73fea2c09	names(s string) []string; names are capitalized words after the first word, plus all-caps words anywhere, unique.
+diff.string.lost-tokens	lost	textloss.go:32	G	fc059110512b	Lists actions, names, paths and counts present in old text but missing from the new text
+diff.list.missing-members	lostSet	textloss.go:69	G	ecd0b8ec2f37	Returns items of the old slice absent from the new slice
+parse.path.slash-tokens	paths	textloss.go:80	G	9448a6bcc898	Extracts unique whitespace tokens containing a slash, trimmed of surrounding punctuation
+parse.word.capitalized-names	names	textloss.go:92	G	c5e73fea2c09	Collects unique capitalized words after the first and all-caps words anywhere
 -	lowerAll	textloss.go:112	s	f6fef8c48bb6	lowerAll(in []string) []string
 -	counts	textloss.go:119	s	42e4f7c8f31b	counts(in []string) map[string]int
 -	TestLost	textloss_test.go:8	s	c86e614389b5	TestLost(t *testing.T)

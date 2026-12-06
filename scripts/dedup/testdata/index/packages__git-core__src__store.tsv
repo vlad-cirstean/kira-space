@@ -19,12 +19,12 @@
 -	constructor	commitStore.ts:153	s	d7edf77e6f9a	constructor()
 -	rowCount	commitStore.ts:157	s	09ae354906b6	rowCount(): number
 -	append	commitStore.ts:161	s	a21a68daef85	append(record: CommitRecord): number
--	appendPage	commitStore.ts:165	s	f4ac31bbacba	appendPage(records: Iterable<CommitRecord>): AppendResult
--	#appendOne	commitStore.ts:173	s	0e85a74403f7	#appendOne(record: CommitRecord): void
+write.git-commit.store-page	appendPage	commitStore.ts:165	G	f4ac31bbacba	Appends a page of commit records and resolves parents that became loaded
+write.git-commit.store-row	#appendOne	commitStore.ts:173	G	0e85a74403f7	Appends one commit's sha, interned identities, subject and parents into column storage
 -	#pushClamped	commitStore.ts:203	s	9c0d210957f0	#pushClamped(timestamp: number): number
--	#resolvePendingParents	commitStore.ts:209	s	6ee18750a8e3	#resolvePendingParents(): number[]
--	rowOfSha	commitStore.ts:223	s	a1c4bd9c1a3f	rowOfSha(hex: string): number
--	shaAt	commitStore.ts:227	s	730624da54c7	shaAt(row: number): string
+resolve.git-commit.pending-parents	#resolvePendingParents	commitStore.ts:209	G	6ee18750a8e3	Resolves parent slots whose sha is now loaded, returning the resolved slots
+resolve.git-commit.row-of-sha	rowOfSha	commitStore.ts:223	G	a1c4bd9c1a3f	Returns the store row of a hex sha, -1 when absent
+read.git-commit.sha-at-row	shaAt	commitStore.ts:227	G	730624da54c7	Returns the hex sha stored at a row
 -	shortShaAt	commitStore.ts:231	s	095689efe1aa	shortShaAt(row: number, chars = 7): string
 -	subjectAt	commitStore.ts:235	s	89ca8ff63290	subjectAt(row: number): string
 -	authorAt	commitStore.ts:239	s	17eaddce7b5d	authorAt(row: number): CommitIdentity
@@ -35,20 +35,20 @@
 -	shaWidthBytes	commitStore.ts:287	s	16b4eee20c3f	shaWidthBytes(): number
 -	subjectBytes	commitStore.ts:295	d	b72cc987070e	subjectBytes(): Uint8Array; Concatenated subject buffer: decode `subarray(start, end)` per row, since a per-row `TextDec
 -	subjectOffsets	commitStore.ts:300	d	2d0089d3bb30	subjectOffsets(): Uint32Array; `offsets[i] ..
--	parentsOf	commitStore.ts:305	d	ceac7036387e	parentsOf(row: number): Int32Array; A view of the parent column: row indices, -1 for a parent not loaded.
--	decorationAt	commitStore.ts:313	s	c5f04eda017c	decorationAt(row: number): readonly DecorationRef[]
+read.git-commit.parent-rows	parentsOf	commitStore.ts:305	G	ceac7036387e	Returns a view of a row's parent row indices, -1 for unloaded parents
+read.git-ref.row-decorations	decorationAt	commitStore.ts:313	G	c5f04eda017c	Returns the ref decorations at a row, empty when none
 -	rowOfBranchTip	commitStore.ts:321	d	9d8ab226f282	rowOfBranchTip(refName: string): number; The row decorated as branch `refName`, so `rebuildAncestry` finds a PR's base w
--	commitAt	commitStore.ts:332	d	c03214ac8966	commitAt(row: number): CommitRecord; The on-screen path: allocates one object, retains nothing.
--	layoutInput	commitStore.ts:356	d	d4f4d96b04b7	layoutInput(from: number, to: number): LayoutInput; Range `[from, to)` plus the whole-store parent CSR, unsliced since a
+build.git-commit.record-at-row	commitAt	commitStore.ts:332	G	c03214ac8966	Materializes one commit record from column storage, resolving pending parent shas
+build.git-commit.layout-input-range	layoutInput	commitStore.ts:356	G	d4f4d96b04b7	Returns a row range plus whole-store parent CSR and parents resolved since the last call
 -	packSlice	commitStore.ts:372	s	c20458557ac1	packSlice(from: number, to: number, dictionaryBase: number): PackedCommitChunk
 -	appendPacked	commitStore.ts:451	d	4677fce7d0a1	appendPacked(chunk: PackedCommitChunk): AppendResult; Applies a wire chunk, the receiving side of `packSlice`.
 -	stats	commitStore.ts:523	s	4521a8fdb604	stats(): CommitStoreStats
--	replaceWith	commitStore.ts:553	d	5eebb1c26a4f	replaceWith(other: CommitStore): void; Takes over every row of `other` and empties it; this instance keeps its identity
--	clear	commitStore.ts:579	s	1e8a58aaba92	clear(): void
+copy.git-commit.swap-store-columns	replaceWith	commitStore.ts:553	G	5eebb1c26a4f	Swaps every column with another store, then empties the other, keeping this identity
+delete.git-commit.clear-store	clear	commitStore.ts:579	G	1e8a58aaba92	Empties every column, index and counter of the commit store
 -	estimateStringBytes	intern.ts:7	s	d81d3d83879d	estimateStringBytes(value: string): number
 -	StringInterner	intern.ts:12	d	5b27274d6213	`intern` is idempotent: the same value returns the same id, in first-seen order.
--	intern	intern.ts:17	s	6e706f9110f9	intern(value: string): number
--	get	intern.ts:27	s	48d8364ef433	get(id: number): string
+cache.string.intern	intern	intern.ts:17	G	6e706f9110f9	Returns an existing id for a string or assigns the next id, tracking byte size
+read.string.interned-by-id	get	intern.ts:27	G	48d8364ef433	Returns the interned string for an id, asserting it exists
 -	values	intern.ts:34	d	4310cb348319	values(): readonly string[]; The backing array (index is id), valid until the next `intern()`; never held across await.
 -	size	intern.ts:38	s	8f8c0078dbe8	size(): number
 -	byteLength	intern.ts:43	d	6f25f767f721	byteLength(): number; Estimated retained bytes across every distinct interned string.
@@ -56,17 +56,17 @@
 -	clear	intern.ts:56	s	bd07aca4161f	clear(): void
 -	growBuffer	intern.ts:66	s	09b0be7ada3e	growBuffer(current: Uint8Array<ArrayBuffer>, minLength: number): Uint8Array<ArrayBuffer>
 -	SubjectBuffer	intern.ts:75	d	977a97e11ded	UTF-8 subject bytes plus start offsets: subject `i` is `bytes[offsets[i] ..
--	append	intern.ts:82	s	9db2d569c0ba	append(subject: string): number
--	at	intern.ts:100	s	b5c3d954ff77	at(index: number): string
+write.string.utf8-subject-buffer	append	intern.ts:82	G	9db2d569c0ba	UTF-8 encodes a string into a growable byte buffer and records its offset
+read.string.subject-at-index	at	intern.ts:100	G	b5c3d954ff77	Decodes the string at an index from the byte buffer by offsets
 -	count	intern.ts:111	s	9f429de1682f	count(): number
 -	byteLength	intern.ts:116	d	77ca957057fe	byteLength(): number; Actual allocated bytes: the encoded-subject buffer plus the offset index.
--	rangeBytes	intern.ts:121	d	72444b41373f	rangeBytes( from: number, to: number, ): { readonly bytes: Uint8Array; readonly offsets: Uint32Array }; Bytes and rebase
+read.bytes.subject-range-slice	rangeBytes	intern.ts:121	G	72444b41373f	Returns a live byte slice and rebased offsets for an index range
 -	clear	intern.ts:145	s	029a90a52963	clear(): void
 -	hexOfLength	shaTable.spec.ts:9	d	7a03ca21c725	hexOfLength(seed: number, chars: number): string; A unique-per-seed hex string (sha1, or sha256 truncated to 64 hex) so
--	hexToBytes	shaTable.ts:13	d	bdf619c03e83	hexToBytes(hex: string, widthBytes: number): Uint8Array; Exported for `commitStore.ts`'s wire packing: pending parents a
--	bytesToHex	shaTable.ts:29	s	902408251d48	bytesToHex(bytes: Uint8Array): string
+decode.bytes.hex-sha	hexToBytes	shaTable.ts:13	G	bdf619c03e83	Converts a fixed-width hex sha into bytes, asserting length and hex digits
+encode.bytes.hex	bytesToHex	shaTable.ts:29	G	902408251d48	Converts bytes to a lowercase hex string
 -	hashFirstFourBytes	shaTable.ts:43	d	5b7149e4b91c	hashFirstFourBytes(bytes: Uint8Array): number; git object ids are uniformly distributed, so their leading 4 bytes read l
--	shaEqualsRow	shaTable.ts:53	d	009411456081	shaEqualsRow( sha: Uint8Array, rows: Uint8Array, rowStart: number, widthBytes: number, ): boolean; Compares `sha` (a ful
+compare.bytes.sha-at-row	shaEqualsRow	shaTable.ts:53	G	009411456081	Compares a sha's bytes to a fixed-width slot in a row byte table
 -	nextPowerOfTwo	shaTable.ts:65	s	7dd765feaf55	nextPowerOfTwo(n: number): number
 -	ShaTable	shaTable.ts:82	s	22d3fe729803	class ShaTable
 -	constructor	shaTable.ts:91	s	a1b6fd5f269f	constructor(opts: ShaTableOptions = {})
@@ -74,17 +74,17 @@
 -	widthBytes	shaTable.ts:102	s	a1a8bb32f0f8	widthBytes(): number
 -	byteLength	shaTable.ts:107	s	272690895589	byteLength(): number
 -	clear	shaTable.ts:111	s	0ac8140d57bc	clear(): void
--	append	shaTable.ts:118	s	d33087eae0f1	append(hex: string): number
--	appendBytes	shaTable.ts:134	d	927ff972a4a1	appendBytes(bytes: Uint8Array): number; As `append`, from raw bytes: the wire path, where packed shas arrive binary and
--	hexAt	shaTable.ts:158	s	2af369e1b19d	hexAt(row: number): string
--	shortHexAt	shaTable.ts:162	s	833989f39c66	shortHexAt(row: number, chars: number): string
--	bytesAt	shaTable.ts:166	s	1db9508cc26f	bytesAt(row: number): Uint8Array
+write.id.sha-table-hex	append	shaTable.ts:118	G	d33087eae0f1	Appends a hex sha, detecting width on first use, and returns its row
+write.id.sha-table-bytes	appendBytes	shaTable.ts:134	G	927ff972a4a1	Appends raw sha bytes, growing rows and inserting into the hash index
+read.id.sha-hex-row	hexAt	shaTable.ts:158	G	2af369e1b19d	Returns the hex string of the sha at a row
+truncate.id.short-sha-row	shortHexAt	shaTable.ts:162	G	833989f39c66	Returns the first n hex characters of the sha at a row
+read.id.sha-bytes-row	bytesAt	shaTable.ts:166	G	1db9508cc26f	Returns the bytes of the sha at a row
 -	rangeView	shaTable.ts:172	d	31b7a30470c1	rangeView(from: number, to: number): Uint8Array; A subarray view over rows `[from, to)` — never a copy; the wire-packing
--	rowOfHex	shaTable.ts:181	s	a629fd7d78dd	rowOfHex(hex: string): number
--	rowOfBytes	shaTable.ts:187	s	b79ae24bf029	rowOfBytes(sha: Uint8Array): number
+search.id.sha-hex-row	rowOfHex	shaTable.ts:181	G	a629fd7d78dd	Looks up the row of a hex sha, empty-slot value when absent
+search.id.sha-bytes-row	rowOfBytes	shaTable.ts:187	G	b79ae24bf029	Looks up the row of raw sha bytes through the hash index
 -	#rowBytes	shaTable.ts:192	s	1fb01040be35	#rowBytes(row: number): Uint8Array
--	#growRows	shaTable.ts:201	s	8b18f124fccb	#growRows(width: number): void
+resize.bytes.grow-sha-rows	#growRows	shaTable.ts:201	G	8b18f124fccb	Doubles the row byte buffer capacity from an initial floor, copying contents
 -	#allocateSlots	shaTable.ts:212	s	c8a77a8f836d	#allocateSlots(capacity: number): void
--	#findSlot	shaTable.ts:221	d	a201bdd8a939	#findSlot(sha: Uint8Array): { readonly slotIndex: number; readonly row: number }; Linear probing from the hash of `sha`;
+search.id.linear-probe-slot	#findSlot	shaTable.ts:221	G	a201bdd8a939	Linear-probes the open-addressing index for a sha's slot or the first empty slot
 -	#insertIntoIndex	shaTable.ts:233	s	57001c84f7f7	#insertIntoIndex(row: number, sha: Uint8Array): void
--	#rehash	shaTable.ts:239	s	aca47db025f3	#rehash(): void
+resize.map.rehash-double	#rehash	shaTable.ts:239	G	aca47db025f3	Doubles the hash slot capacity and reinserts every occupied row

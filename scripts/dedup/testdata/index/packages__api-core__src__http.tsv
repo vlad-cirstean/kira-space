@@ -9,35 +9,35 @@
 #f url.ts cc8c01f25879
 -	editorLanguageForCode	body.ts:43	s	c898302d5e35	editorLanguageForCode(codeLanguage: HttpCodeLanguage): EditorLanguageId
 -	userContentTypeHeader	body.ts:49	d	2ed09a20dc6f	userContentTypeHeader(headers: readonly HttpHeaderState[]): string | undefined; The user's own Content-Type header value
--	defaultContentTypeFor	body.ts:61	d	e18aa944eb94	defaultContentTypeFor(mode: HttpBodyMode, codeLanguage: HttpCodeLanguage): string; The Content-Type Go's default applies
--	contentTypeCaption	body.ts:84	d	b99270355a53	contentTypeCaption( mode: HttpBodyMode, codeLanguage: HttpCodeLanguage, userContentType: string | undefined, ): string;
+resolve.http-request.default-content-type	defaultContentTypeFor	body.ts:61	F	e18aa944eb94	Returns the Content-Type the Go sender applies per body mode and code language, empty for none
+format.i18n-text.content-type-caption	contentTypeCaption	body.ts:84	F	b99270355a53	Builds the localized caption naming the Content-Type a send will carry, user header first
 -	hasRequestBody	body.ts:106	d	3096cbaeaee7	hasRequestBody(state: HttpRequestTabState): boolean; What counts as "this request has a body", per mode — the tab-strip
--	goQueryEscapeLiteral	escape.ts:3	s	0903620ab5aa	goQueryEscapeLiteral(s: string): string
--	goQueryEscape	escape.ts:10	d	31e334e712da	goQueryEscape(s: string): string; A reference span is left untouched; only the literal spans around it are escaped.
--	explicitContentType	headers.ts:7	d	0ba5698eb379	explicitContentType(headers: readonly HttpHeaderState[]): string | undefined; The last `Content-Type` header's value (th
+encode.query-string.go-query-escape	goQueryEscapeLiteral	escape.ts:3	G	0903620ab5aa	Percent-encodes like Go url.QueryEscape: escapes !*'() and turns %20 into +
+encode.query-string.skip-template-refs	goQueryEscape	escape.ts:10	F	31e334e712da	Query-escapes literal spans while leaving double-brace variable references untouched
+search.http-request.last-content-type	explicitContentType	headers.ts:7	F	0ba5698eb379	Returns the value of the last Content-Type header row, undefined when none
 -	header	headers.ts:26	s	ecee82dfd25b	header(label: string, detail: string): HeaderCompletion
 -	value	headers.ts:111	s	8309451f0d43	value(label: string): HeaderCompletion
 -	prefix	headers.ts:115	s	6e800956b412	prefix(label: string): HeaderCompletion
 -	headerValueCompletions	headers.ts:137	d	fde4dce2a48b	headerValueCompletions(name: string): readonly HeaderCompletion[]; Value vocabulary by canonical header name (case-folde
--	toSavedRequest	saved.ts:11	d	ccf9e5f34c6f	toSavedRequest(state: HttpRequestTabState): HttpSavedRequest; Saved and autosaved state stay unmerged, or trying a varia
+convert.record.http-saved-request	toSavedRequest	saved.ts:11	F	ccf9e5f34c6f	Projects HTTP tab state onto its saved request document with copied rows
 -	fromSavedRequest	saved.ts:31	d	364b7d19a650	fromSavedRequest(saved: HttpSavedRequest): Partial<HttpRequestTabState>; The fields as a tab-state patch; rows are copie
 -	toBuilderMethod	saved.ts:51	s	67bb3209c5d5	toBuilderMethod(method: string): HttpMethod
--	isDirty	saved.ts:60	d	c08b7d20b5d3	isDirty(state: HttpRequestTabState, saved: HttpSavedRequest | null): boolean; Structural comparison; a `null` saved side
--	sameRequest	saved.ts:67	s	2bb4bd4f23a3	sameRequest(a: HttpSavedRequest, b: HttpSavedRequest): boolean
+compare.record.http-dirty	isDirty	saved.ts:60	F	c08b7d20b5d3	Reports tab state differs from its saved HTTP request after method coercion; null saved is clean
+compare.record.http-saved-equal	sameRequest	saved.ts:67	F	2bb4bd4f23a3	Field-by-field equality of two saved HTTP requests including maps, rows and binary file
 -	sameRows	saved.ts:85	s	34aa88dd71b1	sameRows(a: readonly T[], b: readonly T[], eq: (x: T, y: T) => boolean): boolean
 -	sameStringMap	saved.ts:90	d	99c89ba03497	sameStringMap(a: Record<string, string>, b: Record<string, string>): boolean; Key order is the "not guaranteed across co
 -	sameNameValue	saved.ts:96	s	892caba8f015	sameNameValue( a: { name: string; value: string; enabled: boolean; description: string }, b: { name: string; value: stri
 -	sameFormField	saved.ts:108	s	35412cc175fd	sameFormField( a: HttpSavedRequest['formData'][number], b: HttpSavedRequest['formData'][number], ): boolean
 -	sameBinaryFile	saved.ts:125	d	dbc6450a40dc	sameBinaryFile( a: HttpSavedRequest['binaryFile'], b: HttpSavedRequest['binaryFile'], ): boolean; fileName and fileSize
--	parseReference	substitute.ts:30	d	f02c8ca4bcf6	parseReference(inner: string): ParsedReference; Splits `inner` into a name and a pipeline, all-or-nothing: unless every
--	isDynamicReference	substitute.ts:69	d	ae3032d58905	isDynamicReference(name: string): boolean; Resolves every `{{name}}` reference in `text` against `values`.
--	classifyReference	substitute.ts:75	d	ba82eb276402	classifyReference( name: string, values: Readonly<Record<string, string>>, secretNames: readonly string[], ): ReferenceK
--	resolveOne	substitute.ts:88	d	9bac528544bf	resolveOne( kind: ReferenceKind, name: string, pipeline: readonly TransformName[], values: Readonly<Record<string, strin
--	resolve	substitute.ts:111	s	57ff343ed392	resolve( text: string, values: Readonly<Record<string, string>>, secretNames: readonly string[], dynamic?: (name: string
+parse.template.reference-pipeline	parseReference	substitute.ts:30	F	f02c8ca4bcf6	Splits a reference body into name and transform pipeline, all-or-nothing on unknown transforms
+match.template.dynamic-reference	isDynamicReference	substitute.ts:69	F	ae3032d58905	Reports a reference name is dynamic: $-prefixed or fake.-prefixed
+classify.template.reference-kind	classifyReference	substitute.ts:75	F	ba82eb276402	Classifies a reference as dynamic, deferred secret, resolved or unresolved
+resolve.template.single-reference	resolveOne	substitute.ts:88	F	9bac528544bf	Produces one reference's text by kind, applying its transform pipeline when resolvable
+resolve.template.substitute-references	resolve	substitute.ts:111	F	57ff343ed392	Replaces every double-brace reference in text, recording each reference and its outcome
 -	pushRef	substitute.ts:144	d	a5bc29e3c917	pushRef(kind: ReferenceKind): void; Omitted, not an empty array, so every existing corpus case stays deep-equal.
 -	sanitizeUrlSpan	substitute.ts:189	d	d52c0748eab4	sanitizeUrlSpan(span: string): string; `resolve`'s `sanitizeUnresolved` for a URL: percent-encodes only characters that
--	splitTemplateSpans	substitute.ts:206	d	2f63bc666295	splitTemplateSpans(text: string): TemplateSpan[]; Splits `text` into alternating literal and `{{...}}` reference spans,
--	substituteBody	substituteRequest.ts:10	d	868801ddfcc4	substituteBody(body: HttpBodyWire, sub: (text: string) => string): HttpBodyWire; Behaviour is byte-identical: state.ts's
+parse.template.split-spans	splitTemplateSpans	substitute.ts:206	G	2f63bc666295	Splits text into alternating literal and double-brace reference spans with offsets
+patch.http-request.substitute-body	substituteBody	substituteRequest.ts:10	F	868801ddfcc4	Applies a substitution function to every text field of a body by mode
 -	applySecretValues	substituteRequest.ts:49	d	b480c4979d7d	applySecretValues( resolved: ResolvedRequest, secretValues: Readonly<Record<string, string>>, ): ResolvedRequest; The re
 -	sub	substituteRequest.ts:53	s	9282690aedc2	sub(text: string): string
 -	isTransformName	transforms.ts:18	s	9fd644670b70	isTransformName(name: string): name is TransformName
@@ -47,12 +47,12 @@
 -	upper	transforms.ts:57	s	fd39835af60c	upper(s)
 -	lower	transforms.ts:58	s	88a5f35698c5	lower(s)
 -	urlencode	transforms.ts:59	s	fb7cdeb5692d	urlencode(s)
--	applyPipeline	transforms.ts:67	d	a1929987b58f	applyPipeline(pipeline: readonly TransformName[], value: string): string | null; Applies `pipeline` to `value` left to r
--	splitUrl	url.ts:16	d	727a2e3d2e51	splitUrl(text: string): SplitUrl; Two indexOfs, not new URL() — a half-typed URL ('api.exa') must still split cleanly.
+convert.string.transform-pipeline	applyPipeline	transforms.ts:67	G	a1929987b58f	Applies named string transforms left to right, null when any step fails
+parse.url.base-query-hash	splitUrl	url.ts:16	G	727a2e3d2e51	Splits a possibly partial URL into base, query and hash by index search
 -	decodeComponent	url.ts:37	d	66a655d1388e	decodeComponent(s: string): string; Adopting `+`-means-space is rejected for the same reason the header rejects it for `
--	parseQuery	url.ts:47	d	ca1a01be4c2d	parseQuery(query: string): QueryPair[]; Split on '&', then the first '=' of each pair — `parseQuery('a=1&b') → [{a,1},{b
+parse.query-string.pairs	parseQuery	url.ts:47	G	ca1a01be4c2d	Splits a query on & and first = into decoded name/value pairs, marking bare names
 -	encodeQueryComponent	url.ts:64	d	3a904a05ed81	encodeQueryComponent(s: string): string; encodeURIComponent each half, never URLSearchParams (it writes '+' for space).
--	buildQuery	url.ts:72	s	aac75184956f	buildQuery(pairs: readonly QueryPair[]): string
--	reconcileParamDescriptions	url.ts:86	d	aa045b8e7392	reconcileParamDescriptions( rows: readonly { name: string; description?: string }[], ): Record<string, string>; Rebuilds
+encode.query-string.pairs	buildQuery	url.ts:72	G	aac75184956f	Joins name/value pairs into an encoded query string, emitting bare names without =
+build.map.param-descriptions	reconcileParamDescriptions	url.ts:86	F	aa045b8e7392	Rebuilds the name-to-description side map from current param rows
 -	withScheme	url.ts:96	s	840d3045fbe8	withScheme(base: string): string
--	httpRequestTitle	url.ts:104	d	e98b2e572d92	httpRequestTitle(state: { url: string; name?: string }): string; The URL's path, else host, else raw text, else 'New req
+format.http-request.tab-title	httpRequestTitle	url.ts:104	F	e98b2e572d92	Picks saved name, else URL path, host or raw text, else localized New request

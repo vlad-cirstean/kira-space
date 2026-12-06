@@ -3,6 +3,6 @@
 -	EnsureExists	windowsvc.go:10	s	4bf0b794afa6	EnsureExists(key string) error
 -	GetMode	windowsvc.go:11	s	c91392ea1cef	GetMode(key string) (string, error)
 -	SetMode	windowsvc.go:12	s	11211e2fe42c	SetMode(key, mode string) error
--	Ensure	windowsvc.go:35	d	d3d92ef4574e	Ensure(args EnsureArgs) (EnsureResult, error); Ensure creates this window's `windows` row if missing: a no-op on the nat
--	SetMode	windowsvc.go:56	d	ae0e412b619a	SetMode(args SetModeArgs) error; SetMode persists this window's mode from a debounced writer, never synchronously from a
--	OpenNew	windowsvc.go:64	d	aa45471d7a49	OpenNew() error; OpenNew is the title bar's "New window" button, the same action as the menu command.
+save.window.ensure-row	Ensure	windowsvc.go:35	F	d3d92ef4574e	Creates the window's row if missing and returns its stored mode
+save.window.mode	SetMode	windowsvc.go:56	F	ae0e412b619a	Persists a window's mode after requiring its key
+open.window.new	OpenNew	windowsvc.go:64	F	aa45471d7a49	Invokes the injected new-window opener, erroring when the build cannot open windows

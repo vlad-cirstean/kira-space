@@ -7,8 +7,8 @@
 #f 0010_clickhouse_seed.sql b1993ef236e1
 -	0001_seed.sql	0001_seed.sql:1	s	5b039bfbbb54	sql-file 0001_seed.sql
 -	0002_mariadb_seed.sql	0002_mariadb_seed.sql:1	s	f2d6063cba91	sql-file 0002_mariadb_seed.sql
--	exec	0005_kafka_seed.ts:21	s	54fcb75cea5d	exec( container: StartedTestContainer, command: string[], retries = 0, ): Promise<void>
--	seedKafka	0005_kafka_seed.ts:36	s	9764ac7b6a88	seedKafka(container: StartedTestContainer): Promise<void>
+retry.container.exec-command	exec	0005_kafka_seed.ts:21	G	54fcb75cea5d	Runs a command in a test container, retrying non-zero exits up to a budget before throwing
+build.fixture.kafka-seed	seedKafka	0005_kafka_seed.ts:36	F	9764ac7b6a88	Creates topics and produces seed messages in the Kafka test container
 -	0008_mysql_seed.sql	0008_mysql_seed.sql:1	s	b4ca9b4718bf	sql-file 0008_mysql_seed.sql
 -	0009_sqlite_seed.sql	0009_sqlite_seed.sql:1	s	3b16131d47de	sql-file 0009_sqlite_seed.sql
 -	0010_clickhouse_seed.sql	0010_clickhouse_seed.sql:1	s	320310f174c1	sql-file 0010_clickhouse_seed.sql

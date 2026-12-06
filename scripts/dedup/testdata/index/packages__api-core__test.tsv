@@ -9,12 +9,12 @@
 #f http-substitution.spec.ts 7dce5d1e724f
 #f http-url.spec.ts ee92ca99ff4f
 -	stripGoLineComments	go-ts-api-parity.spec.ts:16	d	952be926bd99	stripGoLineComments(source: string): string; Strips Go `//` comments first, so a `}` or `name = N` in a comment cannot e
--	findMapBodyEnd	go-ts-api-parity.spec.ts:27	d	df6e6bfb0cd2	findMapBodyEnd(source: string, bodyStart: number): number; Finds the map literal's closing `}`, counting depth and skipp
--	extractGoStringSet	go-ts-api-parity.spec.ts:57	d	debba88166bc	extractGoStringSet(source: string, varName: string): Set<string>; Pulls every `"key": true` entry from a Go `map[string]
--	extractGoStringMap	go-ts-api-parity.spec.ts:75	d	1976c3208ec4	extractGoStringMap(source: string, varName: string): Record<string, string>; The map[string]string sibling of extractGoS
--	req	http-curl.spec.ts:92	s	cd15c92cf745	req(overrides: Partial<CurlRequest>): CurlRequest
+parse.string.map-literal-end	findMapBodyEnd	go-ts-api-parity.spec.ts:27	G	df6e6bfb0cd2	Finds a map literal's closing brace by depth counting while skipping quoted strings
+parse.set.go-bool-map	extractGoStringSet	go-ts-api-parity.spec.ts:57	G	debba88166bc	Extracts keys of a Go map[string]bool var literal from source text, throwing when absent
+parse.map.go-string-map	extractGoStringMap	go-ts-api-parity.spec.ts:75	G	1976c3208ec4	Extracts key/value entries of a Go map[string]string var literal from source text
+build.fixture.curl-request	req	http-curl.spec.ts:92	F	cd15c92cf745	Builds a default GET curl request with overrides for specs
 -	roundTrip	http-curl.spec.ts:318	s	3223b3ba460d	roundTrip(request: CurlRequest): ReturnType<typeof parseCurl>
--	body	http-raw-generate-stored.spec.ts:5	s	9a84601cb640	body(overrides: Partial<HttpBodyWire>): HttpBodyWire
+build.fixture.http-body-wire	body	http-raw-generate-stored.spec.ts:5	F	9a84601cb640	Builds an empty wire body with overrides for specs
 -	h	http-raw-merge-headers.spec.ts:8	s	8c2597ef00d9	h(name: string, value: string, enabled = true, description = ''): HttpHeaderState
 -	parse	http-raw-merge-headers.spec.ts:14	s	64fc393187c7	parse(rows: HttpHeaderState[])
 -	names	http-raw-merge-headers.spec.ts:16	s	043b08558d67	names(rows: HttpHeaderState[])

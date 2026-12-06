@@ -7,9 +7,9 @@
 #f wire.ts ac158ccfcb50
 -	appearance	context.ts:17	s	f71e23e56bb6	appearance(): { fontFamily: string; fontSize: number }
 -	openExternal	context.ts:18	s	cc8a8f852c0b	openExternal(url: string): Promise<void>
--	createDockerContext	context.ts:24	d	eb7cf4ae123a	createDockerContext( bindings: DockerBindings, options: DockerContextOptions, ): DockerContext; Builds the module contex
--	provideDocker	context.ts:56	s	c16bc0b2a912	provideDocker(ctx: DockerContext): void
--	useDocker	context.ts:60	s	6600b308c237	useDocker(): DockerContext
+build.context.docker-module	createDockerContext	context.ts:24	F	eb7cf4ae123a	Builds the Docker module context: control, exec terminal store and options
+register.context.docker-provide	provideDocker	context.ts:56	F	c16bc0b2a912	Provides the Docker context to descendant components
+resolve.context.docker-inject	useDocker	context.ts:60	F	6600b308c237	Injects the Docker context, throwing when none was provided
 -	Status	control.ts:31	s	f1aaac3ce31b	Status(a: { refresh: boolean }): Promise<unknown>
 -	Contexts	control.ts:32	s	b2f17b52b789	Contexts(): Promise<unknown>
 -	UseContext	control.ts:33	s	3a1a7e935043	UseContext(a: { name: string }): Promise<unknown>
@@ -71,7 +71,7 @@
 -	onStats	control.ts:105	s	5599d1863ec4	onStats(cb: (e: DockerStatsEvent) => void): () => void
 -	onLogs	control.ts:106	s	73d49390d292	onLogs(cb: (e: DockerLogsEvent) => void): () => void
 -	onRestore	control.ts:107	s	49ea1f9941f2	onRestore(cb: (s: DockerRestoreState) => void): () => void
--	createDockerControl	control.ts:113	s	d295b7b47cb0	createDockerControl( b: DockerBindings, execContainers: Map<string, string>, ): DockerControl
+wrap.ipc-call.docker-control	createDockerControl	control.ts:113	F	d295b7b47cb0	Wraps Docker bridge bindings into a typed control with list unwrapping and exec terminals
 -	list	control.ts:117	s	8ce31e7f5262	list(p: Promise<unknown>): Promise<T[]>
 -	terminalDefaultCwd	control.ts:121	s	ebc7d5667aa4	terminalDefaultCwd()
 -	onTerminal	control.ts:122	s	06360fbe3cdc	onTerminal(cb)
@@ -79,31 +79,31 @@
 -	terminalWrite	control.ts:130	s	defdf0c334c1	terminalWrite(terminalId, data)
 -	terminalResize	control.ts:131	s	41a78a5a2f56	terminalResize(terminalId, cols, rows)
 -	terminalClose	control.ts:132	s	ced29f69ce82	terminalClose(terminalId)
--	useDockerStatus	queries.ts:29	s	4da32e461a39	useDockerStatus()
--	useRetryStatus	queries.ts:39	s	6e70e46a5d5b	useRetryStatus()
--	useScope	queries.ts:49	d	619053edc8a4	useScope(); Scope for resource queries: a context switch must not serve the old engine's cache.
--	useContainers	queries.ts:59	s	8fd92e74b39f	useContainers()
--	useImages	queries.ts:70	s	0acd0b347e53	useImages()
--	useVolumes	queries.ts:81	s	d19c6d9c8c70	useVolumes()
--	useNetworks	queries.ts:92	s	4a4c03af846d	useNetworks()
+fetch.container.engine-status	useDockerStatus	queries.ts:29	F	4da32e461a39	Queries engine status, polling fast until it reports ok
+retry.container.engine-status	useRetryStatus	queries.ts:39	F	6e70e46a5d5b	Forces a fresh status check and writes it into the query cache, exposing pending state
+build.cache.engine-scope-key	useScope	queries.ts:49	F	619053edc8a4	Derives a query scope from the engine endpoint plus a ready flag from status
+fetch.container.list	useContainers	queries.ts:59	F	8fd92e74b39f	Queries containers under the engine scope, enabled once the engine is ready
+fetch.image.list	useImages	queries.ts:70	F	0acd0b347e53	Queries images under the engine scope, enabled once the engine is ready
+fetch.list.docker-volumes	useVolumes	queries.ts:81	F	d19c6d9c8c70	Queries volumes under the engine scope, enabled once the engine is ready
+fetch.list.docker-networks	useNetworks	queries.ts:92	F	4a4c03af846d	Queries networks under the engine scope, enabled once the engine is ready
 -	useContainerDetail	queries.ts:103	s	2ba1ddbbc80f	useContainerDetail(id: Ref<string>)
 -	useContainerEditSpec	queries.ts:114	s	a8f30928b089	useContainerEditSpec(id: Ref<string>)
 -	useUpdateContainer	queries.ts:126	d	4df9f2b22376	useUpdateContainer(); In-place apply; a partial failure still refetches so the spec shows what landed.
 -	useRecreateContainer	queries.ts:135	s	ad69de0a9afc	useRecreateContainer()
--	useInspect	queries.ts:144	s	c2b287b1959e	useInspect(kind: Ref<InspectKind>, id: Ref<string>)
--	pruneDiskCache	queries.ts:158	d	2855af899635	pruneDiskCache( map: Record<string, DockerDiskUsage>, scope: string, usage: DockerDiskUsage, ): Record<string, DockerDis
+fetch.record.docker-inspect	useInspect	queries.ts:144	F	c2b287b1959e	Queries raw inspect output for a resource kind and id, enabled when ready and id set
+truncate.cache.newest-scopes	pruneDiskCache	queries.ts:158	F	2855af899635	Adds a scope's disk usage and keeps only the newest entries by measurement time
 -	at	queries.ts:163	s	ca7e076381aa	at(u: DockerDiskUsage)
--	useEngineDiskUsage	queries.ts:174	d	f59fafb27043	useEngineDiskUsage(); Engine-wide disk usage, measured only on `refresh()`; keys outside `['docker']` so no invalidation
+fetch.container.engine-disk-usage	useEngineDiskUsage	queries.ts:174	F	f59fafb27043	Manual-refresh query for engine disk usage, cached per scope outside invalidation keys
 -	useContainerSize	queries.ts:197	d	dcf85d07ff90	useContainerSize(id: MaybeRefOrGetter<string>); One container's size, measured only on `refresh()` and kept for the sess
--	useContainerAction	queries.ts:211	s	9a61a9b594d9	useContainerAction()
--	useRestoreState	queries.ts:234	s	c7317cc66eb5	useRestoreState()
+write.container.lifecycle-action	useContainerAction	queries.ts:211	F	9a61a9b594d9	Mutation running a container action, tracking busy ids and invalidating affected queries
+fetch.container.restore-state	useRestoreState	queries.ts:234	F	c7317cc66eb5	Queries which containers a restart stopped, refetching on every mount
 -	useSettleRestore	queries.ts:244	s	d429a7aff132	useSettleRestore()
--	useRestoreContainers	queries.ts:253	s	b9135d740648	useRestoreContainers()
+write.container.restore-mutation	useRestoreContainers	queries.ts:253	F	b9135d740648	Mutation restoring chosen containers on an engine, settling restore state afterwards
 -	useDismissRestore	queries.ts:263	s	181515c1f07e	useDismissRestore()
--	invalidateKinds	queries.ts:272	s	89bdd479f13f	invalidateKinds(qc: ReturnType<typeof useQueryClient>, kinds: readonly ResourceKind[])
+invalidate.cache.docker-resource-kinds	invalidateKinds	queries.ts:272	F	89bdd479f13f	Invalidates scoped Docker queries for changed resource kinds, widening container changes
 -	liveSyncBestEffort	queries.ts:290	s	b1c2400519cf	liveSyncBestEffort(): void
--	useDockerLiveSync	queries.ts:296	d	ab504d10dcf5	useDockerLiveSync(); While mounted and visible, engine events invalidate lists and status pushes fill the cache; else th
--	start	queries.ts:303	s	52554ee65549	start(): void
+sync.cache.docker-live-events	useDockerLiveSync	queries.ts:296	F	ab504d10dcf5	While visible, wires engine events into query cache updates; releases the watcher when hidden
+subscribe.event-bus.docker-changes	start	queries.ts:303	F	52554ee65549	Registers change, status and restore listeners into the query cache and starts the watch
 -	stop	queries.ts:313	s	b4a03013037e	stop(): void
--	dockerRestoreRows	restoreRows.ts:7	d	74451044c176	dockerRestoreRows( state: DockerRestoreState, errors: ReadonlyMap<string, string>, group?: string, ): RestoreRow[]; Dial
--	dockerRestoreIds	restoreRows.ts:68	d	426e73bf6c98	dockerRestoreIds(rows: readonly RestoreRow[], chosen: readonly string[]): string[]; Container ids behind the chosen rows
+build.list.restore-dialog-rows	dockerRestoreRows	restoreRows.ts:7	F	74451044c176	Builds restore dialog rows from stopped containers, one row per Compose project
+resolve.id.restore-row-members	dockerRestoreIds	restoreRows.ts:68	F	426e73bf6c98	Expands chosen restore rows into container ids, project rows into their members

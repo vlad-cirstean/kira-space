@@ -27,15 +27,15 @@
 -	ShutdownBound	bound.go:73	d	5126148675b7	ShutdownBound(b *BoundService); A package function, not a method: Wails binds every exported method, promoted ones inclu
 -	DefaultCwd	bound.go:83	s	35b48fe119de	DefaultCwd() DefaultCwdResult
 -	beginAgent	bound.go:107	s	3e9f2b0acd52	beginAgent(args OpenArgs) ([]string, error)
--	Open	bound.go:117	d	21b3da6b8505	Open(args OpenArgs) (OpenResult, error); Open validates args, spawns a session and returns its shell path; terminalId is
+spawn.pty.validated-terminal-open	Open	bound.go:117	F	21b3da6b8505	Validates open args, checks agent access, spawns a pty session with output taps, returns its shell path
 -	opened	bound.go:203	s	2d4c1b6a7c27	opened(args OpenArgs, sess *Session, agent, composedAgent bool)
 -	exitHook	bound.go:213	d	00e017acbd0c	exitHook(args OpenArgs, scriptRun string) func(int, CloseCause); exitHook reports a script or Continue in terminal sessi
 -	releaseAgentLaunch	bound.go:222	d	1d11dbaa06be	releaseAgentLaunch(args OpenArgs, scriptRun string); releaseAgentLaunch removes the per-run files of a launch whose sess
--	outputTaps	bound.go:230	d	afd7d9dadae6	outputTaps(agent, script bool, id string) (tap func([]byte), onExit func()); outputTaps builds the reader tap and exit h
+build.subscription.output-taps	outputTaps	bound.go:230	F	afd7d9dadae6	Builds the per-chunk tap and exit hook feeding the agent arbiter and the script run tail
 -	abortAgent	bound.go:247	s	3fb809050e42	abortAgent(terminalID string)
--	Write	bound.go:254	d	ebea824b4ee3	Write(args WriteArgs) error; Write decodes args.Data for the pty; a no-op for an id with no live session.
+write.pty.arbiter-gated	Write	bound.go:254	F	ebea824b4ee3	Forwards keystroke data to the pty unless the agent arbiter blocks writes for that terminal
 -	Resize	bound.go:262	d	1905eb3b3d9c	Resize(args ResizeArgs) error; Resize applies cols/rows to the pty; a no-op for an id with no live session.
--	Close	bound.go:269	s	64b70e389213	Close(args CloseArgs) error
+close.pty.by-terminal-id	Close	bound.go:269	F	64b70e389213	Closes the terminal session named in the IPC args via the underlying service
 -	requireAgent	bound.go:273	s	9f33b57002d4	requireAgent(agent bool) error
 -	Hold	bound.go:297	d	5e841b0a89f3	Hold(args HoldArgs) (HoldResult, error); Hold stops terminalId's output going to its window and buffers it before a move
 -	Adopt	bound.go:310	d	207a443cf7eb	Adopt(args AdoptArgs) (AdoptResult, error); Adopt makes the window the terminal's output target and returns what was hel
@@ -46,86 +46,86 @@
 -	events	coalescer_hold_test.go:30	s	2cfa74a43a74	events() []emitted
 -	decode	coalescer_hold_test.go:36	s	76e1252456d1	decode(t *testing.T, s string) []byte
 -	TestCoalescerHold	coalescer_hold_test.go:47	d	384cea6307b2	TestCoalescerHold(t *testing.T); A producer pushes numbered chunks while the test holds and adopts: emitted-before, held
--	liveCwd	cwd.go:17	d	14fdbe31efeb	liveCwd() string; liveCwd is the pty foreground group's working directory, else the shell's, else the start cwd: a runni
--	foregroundPgid	cwd.go:34	d	4f2782746255	foregroundPgid() int32; foregroundPgid reads TIOCGPGRP through SyscallConn; ptmx.Fd() would force blocking mode.
--	processCwd	cwd.go:49	s	de5a6599d4e5	processCwd(ctx context.Context, pid int32) string
+resolve.directory.pty-live-cwd	liveCwd	cwd.go:17	G	14fdbe31efeb	Returns foreground process group cwd, else shell cwd, else start cwd, under a timeout
+read.process.pty-foreground-group	foregroundPgid	cwd.go:34	G	4f2782746255	Reads the pty foreground process group via TIOCGPGRP through SyscallConn; 0 on failure
+read.directory.process-cwd	processCwd	cwd.go:49	G	de5a6599d4e5	Looks up a pid's working directory via gopsutil; empty string on any error
 -	TestMain	main_test.go:11	d	fc39c98cadb5	TestMain(m *testing.M); Interactive bash in a pty writes $HOME/.bash_history; keep it off the real home.
--	untrackOutput	move.go:22	d	e50804fe355b	untrackOutput(id string, c *outputCoalescer); untrackOutput drops id's pump if it is still c.
+delete.map.entry-if-same	untrackOutput	move.go:22	G	e50804fe355b	Removes the id's coalescer entry under lock only when it is still the given instance
 -	out	move.go:30	s	234bcc5137e6	out(id string) *outputCoalescer
--	Reown	move.go:38	d	055e16b0a3e0	Reown(id, from, to string) bool; Reown moves id's session from window from to window to: byWindow, the session's own key
+patch.pty.window-owner	Reown	move.go:38	F	055e16b0a3e0	Moves a session from one window key to another, including byWindow index and output pump target
 -	Hold	move.go:69	d	d1540c253f90	Hold(id string) (end int64, live bool, err error); Hold buffers id's output instead of sending it to its window; end is
 -	Adopt	move.go:78	s	c1b5b05d2780	Adopt(id, key string) (AdoptResult, error)
 -	Release	move.go:87	d	5306a578ac26	Release(id string); Release ends id's hold in its current window, replaying the buffer there; a no-op when not held.
 -	ForgetMoves	move.go:95	d	dbe83ac1f724	ForgetMoves(key string); ForgetMoves drops every hold targeting window key (closed before adopting); CloseWindow ends th
--	procInfo	proc_linux_test.go:13	d	6b6606c49523	procInfo(pid int) (comm, state, line string); procInfo returns pid's command name, /proc state letter and raw stat line;
--	procStatus	proc_linux_test.go:29	d	287d4a681f6f	procStatus(pid int) string; procStatus returns pid's State/PPid/signal-mask lines from /proc, "" when pid is gone — fail
+read.process.proc-stat	procInfo	proc_linux_test.go:13	G	6b6606c49523	Reads /proc/<pid>/stat and splits out command name, state letter and raw line; empty when gone
+read.process.proc-status-lines	procStatus	proc_linux_test.go:29	G	287d4a681f6f	Returns State, PPid and signal-mask lines from /proc/<pid>/status for diagnostics
 -	procInfo	proc_other_test.go:14	d	6cf55e4b9ae2	procInfo(pid int) (comm, state, line string); procInfo returns pid's command name, ps state letter and raw ps output; al
 -	procStatus	proc_other_test.go:25	d	8f04faa4347a	procStatus(int) string; procStatus has no /proc to read here.
--	pollablePtmx	ptmx_nonblocking.go:15	d	0e545d030cbb	pollablePtmx(ptmx *os.File) (*os.File, error); pollablePtmx re-wraps the master as a non-blocking, poller-registered fil
--	setWinsize	ptmx_nonblocking.go:31	d	5787f376a0ae	setWinsize(ptmx *os.File, ws *pty.Winsize) error; setWinsize issues TIOCSWINSZ through SyscallConn so the file stays non
+wrap.pty.non-blocking-fd	pollablePtmx	ptmx_nonblocking.go:15	G	0e545d030cbb	Dups the pty master fd, sets non-blocking and close-on-exec, and rewraps it as a poller file
+resize.pty.ioctl-winsize	setWinsize	ptmx_nonblocking.go:31	G	5787f376a0ae	Issues TIOCSWINSZ via SyscallConn so the file stays non-blocking
 -	ValidLaunchKind	service.go:21	s	20ea6a0a90bc	ValidLaunchKind(v string) bool
 -	ValidDim	service.go:37	s	d222c133b1ba	ValidDim(n int) bool
 -	DefaultCwd	service.go:41	d	a0a3acc0c3fd	DefaultCwd() string; DefaultCwd is the user's home for an unscoped launch, "" when unresolvable so a missing home never
--	Write	service.go:58	d	0b3f39488a89	Write(terminalID, dataB64 string) error; Write decodes dataB64 into the pty; a no-op for an id with no live session (a k
--	Resize	service.go:73	d	c8dffdf433a0	Resize(terminalID string, cols, rows int) error; Resize sets the pty winsize; a no-op for an id with no live session.
+write.pty.base64-keystrokes	Write	service.go:58	F	0b3f39488a89	Requires a terminal id, decodes base64 data and writes it to the session; IPC errors on bad input
+resize.pty.validated-dims	Resize	service.go:73	F	c8dffdf433a0	Requires a terminal id and in-range cols/rows, then resizes the live session
 -	Close	service.go:86	s	1ef71f000119	Close(terminalID string) error
--	OpenWithCoalescedOutput	service.go:96	d	0927f25abf5c	OpenWithCoalescedOutput(p OpenParams, windowKey, terminalID string, tap func([]byte), onExit func()) (*Session, error);
--	newOutputCoalescer	service.go:164	s	082871bbecd4	newOutputCoalescer(emit appevent.Emitter, windowKey, terminalID string) *outputCoalescer
+spawn.pty.coalesced-output	OpenWithCoalescedOutput	service.go:96	F	0927f25abf5c	Opens a session whose output goes through a coalescer emitting terminal events, with tap and exit hooks
+build.stream-chunk.terminal-coalescer	newOutputCoalescer	service.go:164	F	082871bbecd4	Constructs a terminal output coalescer on a generic interval and byte-cap batching coalescer
 -	push	service.go:171	d	b71fda000d1a	push(b []byte); push is the session's reader goroutine calling in, one call at a time.
--	finish	service.go:173	s	849baf0689b0	finish(exitCode int, errMsg string)
+close.stream-chunk.coalescer-final	finish	service.go:173	F	849baf0689b0	Finishes the batching coalescer with the session exit code and error message
 -	flush	service.go:177	s	54847b396f14	flush(batch [][]byte, done bool, final outputCoalescerFinal)
--	emitLocked	service.go:204	d	add0f435f498	emitLocked(raw []byte, done bool, final *outputCoalescerFinal); emitLocked sends raw (and the exit, when done) to window
--	holdLocked	service.go:219	d	ac03d4fc5def	holdLocked(raw []byte); holdLocked buffers raw, dropping oldest chunks past maxHeldBytes; caller holds mu.
+publish.ipc-event.terminal-output	emitLocked	service.go:204	F	add0f435f498	Emits base64 output plus optional exit info to the owning window and advances the byte offset
+queue.stream-chunk.drop-oldest	holdLocked	service.go:219	G	ac03d4fc5def	Appends a chunk to the hold buffer, dropping or trimming oldest bytes past the cap and marking truncation
 -	clearHoldLocked	service.go:239	s	a8f4f221b808	clearHoldLocked()
--	hold	service.go:245	d	63977c935d3f	hold() (end int64, err error); hold stops emission; end is what the current owner already received.
--	reown	service.go:256	d	297dfa4b6126	reown(to string); reown retargets the coalescer at to: a hold ends there at adopt, otherwise events go there now.
--	reownEnded	service.go:267	d	cd3ac83c8782	reownEnded(from, to string) bool; reownEnded retargets a held pump whose session ended and whose owner is from.
--	adopt	service.go:282	d	4583ef869ab8	adopt(key string) (AdoptResult, error); adopt ends the hold in window key, handing over the buffer and any recorded exit
--	release	service.go:312	d	ebf1d625680a	release(); release ends the hold in the current window: the buffer event, then the exit if any.
+toggle.stream-chunk.hold-emission	hold	service.go:245	F	63977c935d3f	Pauses event emission for a window move and returns the delivered offset; errors if already held
+patch.subscription.retarget-window	reown	service.go:256	F	297dfa4b6126	Points output at a new window now, or records it as the pending target while held
+patch.subscription.retarget-ended	reownEnded	service.go:267	F	cd3ac83c8782	Retargets a held pump whose session already exited, only when the current owner matches
+patch.subscription.adopt-held-output	adopt	service.go:282	F	4583ef869ab8	Ends a hold in the pending window, returning buffered base64 output, offset and recorded exit
+publish.stream-chunk.release-held	release	service.go:312	F	ebf1d625680a	Ends a hold in the current window, emitting buffered output then the exit if recorded
 -	forget	service.go:338	d	7e2d5fdaa972	forget(key string) (dropped, exited bool); forget drops a hold whose target window closed; reports whether an exit was r
 -	joinChunks	service.go:356	s	200cdb2cc28c	joinChunks(chunks [][]byte, n int) []byte
 -	ID	session.go:64	s	89d7fdad5420	ID() string
 -	PID	session.go:66	s	ea5a52bf160b	PID() int
 -	Shell	session.go:68	s	9c6f4da2ebb7	Shell() string
--	newSession	session.go:72	d	0f3ce46949a1	newSession(p OpenParams) (*Session, error); newSession spawns the login shell at p.Cwd; Registry.Open starts the reader
+spawn.pty.login-shell	newSession	session.go:72	G	0f3ce46949a1	Starts the login shell in a new session under a pty at the given cwd and size, then makes the master pollable
 -	handleIgnoredSighup	session.go:114	s	dc033aabfa87	handleIgnoredSighup()
--	readLoop	session.go:124	d	0e5becba41dc	readLoop(); readLoop is the one reader goroutine: it feeds onData per chunk and ends on a read error or when a closer cl
--	waitExitCode	session.go:180	s	585843cb0722	waitExitCode(cmd *exec.Cmd) (int, error)
--	Write	session.go:193	d	354efd4a14e7	Write(b []byte) error; Write sends b to the pty master; a no-op once closed, since a keystroke can race a shell exit.
--	Resize	session.go:205	d	ec7b421af424	Resize(cols, rows uint16) error; Resize applies cols/rows via TIOCSWINSZ; a no-op once closed, like Write.
+stream.pty.read-loop	readLoop	session.go:124	G	0e5becba41dc	Single reader goroutine feeding output chunks until EIO or close, draining after exit, then firing exit hooks
+wait.process.exit-code	waitExitCode	session.go:180	G	585843cb0722	Waits on the command and maps an ExitError to its exit code; other errors pass through
+write.pty.unless-closed	Write	session.go:193	G	354efd4a14e7	Writes bytes to the pty master; silently no-op once the session is closed
+resize.pty.unless-closed	Resize	session.go:205	G	ec7b421af424	Applies a new winsize to the pty master; no-op once closed
 -	Close	session.go:218	d	140f055182a1	Close(); Close is idempotent: SIGHUP the process group (jobs outside it are not signalled), wait closeGracePeriod, SIGKI
--	closeFor	session.go:221	d	72b5f51ce604	closeFor(cause CloseCause); closeFor is Close recording why; the first closer's cause stands.
--	notifyChange	session.go:323	d	339b2d1ea139	notifyChange(); notifyChange raises OnChange off the caller's goroutine; a call during a run sets changeAgain.
--	NewRegistry	session.go:354	s	7e7c54b757cf	NewRegistry() *Registry
--	Open	session.go:367	d	01fce6390da8	Open(p OpenParams) (*Session, error); Open spawns a session at p.Cwd under p.ID, which must not be live; the id is reser
--	get	session.go:438	d	fff7b1a02107	get(id string) *Session; get returns id's live session or nil, including while a same-id Open is still spawning.
+close.process.group-escalate	closeFor	session.go:221	G	72b5f51ce604	Idempotent close: SIGHUP the group, wait, SIGKILL, wait, close the master, log a leak if still alive
+dispatch.event-bus.coalesced-change	notifyChange	session.go:323	G	339b2d1ea139	Runs the change callback on its own goroutine, never concurrently, rerunning once for calls during a run
+build.map.pty-registry	NewRegistry	session.go:354	F	7e7c54b757cf	Constructs an empty session registry with window, pump and pending maps and the default spawner
+spawn.pty.registered-session	Open	session.go:367	F	01fce6390da8	Reserves the id, spawns, registers under its window and agent or script tracking, starts the reader
+load.pty.by-id	get	session.go:438	F	fff7b1a02107	Returns the live session for an id under the registry lock, nil when absent or still spawning
 -	Cwd	session.go:444	s	f5732ac08a11	Cwd(id string) (string, bool)
--	Write	session.go:452	s	cf42bf87dcc2	Write(id string, b []byte) error
--	Resize	session.go:459	s	afc0833378a7	Resize(id string, cols, rows uint16) error
+write.pty.by-id	Write	session.go:452	F	cf42bf87dcc2	Writes bytes to the id's live session; no-op when none
+resize.pty.by-id	Resize	session.go:459	F	afc0833378a7	Resizes the id's live session; no-op when none
 -	Close	session.go:467	d	61e3f5397b14	Close(id string); Close kills id's session; a no-op when none is live.
 -	closeFor	session.go:469	s	cd624a11572a	closeFor(id string, cause CloseCause)
--	remove	session.go:475	s	7a2cf96540d2	remove(id string)
--	AgentSessions	session.go:494	s	3e17423e3ca4	AgentSessions() []AgentSession
--	WindowOf	session.go:508	d	972697f89d0b	WindowOf(id string) (string, bool); WindowOf returns the window key of id's live session; false for an unknown id.
--	CloseWindow	session.go:519	s	1b76e17ed5b6	CloseWindow(key string)
--	CloseAll	session.go:545	d	95fdfb3af233	CloseAll(); CloseAll closes every live session concurrently: each Close can cost closeGracePeriod+2*closeKillWait, so a
+delete.pty.registry-entry	remove	session.go:475	F	7a2cf96540d2	Drops a session from the registry and its window index, notifying on agent session removal
+list.pty.agent-sessions	AgentSessions	session.go:494	F	3e17423e3ca4	Lists id and cwd of every live agent-launched session
+search.map.window-of-session	WindowOf	session.go:508	F	972697f89d0b	Scans the per-window index for the window key that owns a session id
+close.pty.window-sessions	CloseWindow	session.go:519	F	1b76e17ed5b6	Dooms pending spawns for a window and closes its live sessions concurrently
+close.pty.all-concurrent	CloseAll	session.go:545	F	95fdfb3af233	Marks the registry closed, closes every live session in parallel and waits for change callbacks
 -	killJobOnCleanup	session_linux_test.go:12	d	a731be6d5a9b	killJobOnCleanup(t *testing.T, pid int); killJobOnCleanup reaps a job the test deliberately leaves alive.
 -	widenCloseGrace	session_linux_test.go:19	d	5f9ae7246fa9	widenCloseGrace(t *testing.T) time.Duration; widenCloseGrace makes a stalled Close take the whole widened grace, so a bo
 -	TestSessionCloseLeavesUnhungJobs	session_linux_test.go:29	d	2925e1d2f703	TestSessionCloseLeavesUnhungJobs(t *testing.T); Jobs the shell does not hang up (dash, disown, nohup) outlive the tab by
 -	TestSessionExitsWhenShellExitsLeavingJob	session_linux_test.go:62	s	6e838f53c64c	TestSessionExitsWhenShellExitsLeavingJob(t *testing.T)
--	onData	session_test.go:24	s	534b3c9f5eb9	onData(b []byte)
+write.bytes.locked-collector	onData	session_test.go:24	G	534b3c9f5eb9	Appends received chunk bytes to a mutex-guarded test buffer
 -	onExit	session_test.go:30	s	df6a29b49322	onExit(code int, err error)
 -	text	session_test.go:38	s	d33c25103ba8	text() string
 -	exitCount	session_test.go:44	s	1678d344d397	exitCount() int
--	waitFor	session_test.go:52	d	184c050c8b1b	waitFor(t *testing.T, timeout time.Duration, cond func() bool); waitFor polls cond every 10ms until true or timeout; a s
+wait.result.poll-until-true	waitFor	session_test.go:52	G	184c050c8b1b	Polls a condition every 10ms until true, failing the test on timeout
 -	openTestSession	session_test.go:66	s	97d598087955	openTestSession(t *testing.T, id, cwd string, cols, rows uint16) (*Registry, *Session, *collector)
--	openShellSession	session_test.go:83	d	91f65785d27f	openShellSession(t *testing.T, shell, id string) (*Session, *collector); openShellSession opens a session whose shell is
--	startJob	session_test.go:95	d	18a9bcb02415	startJob(t *testing.T, sess *Session, col *collector, line string) int; startJob types line, then echoes $!, waits for t
+build.fixture.shell-session	openShellSession	session_test.go:83	F	91f65785d27f	Opens a test terminal session running the named shell from PATH, skipping when it is absent
+spawn.process.shell-background-job	startJob	session_test.go:95	F	18a9bcb02415	Types a job line into the session, echoes $! and waits until that pid is a live sleep
 -	TestSessionSpawnsAtCwd	session_test.go:127	s	e7f5ce76fbea	TestSessionSpawnsAtCwd(t *testing.T)
 -	TestSessionRunsInitialCommand	session_test.go:139	d	5b242d51016f	TestSessionRunsInitialCommand(t *testing.T); TestSessionRunsInitialCommand guards that the command's exit status, not th
 -	TestSessionResizeAppliesWinsize	session_test.go:165	s	b490b443b4f5	TestSessionResizeAppliesWinsize(t *testing.T)
 -	TestSessionCloseKillsProcessGroup	session_test.go:181	d	f5b487a165a1	TestSessionCloseKillsProcessGroup(t *testing.T); TestSessionCloseKillsProcessGroup pins forwarding shells: bash and zsh
--	processAlive	session_test.go:221	s	8237c7175ab4	processAlive(pid int) bool
+match.process.alive-proc-state	processAlive	session_test.go:221	G	8237c7175ab4	Reports a pid alive when its /proc state exists and is not zombie or dead
 -	TestSessionCloseIsIdempotent	session_test.go:226	s	c56aa758b1ae	TestSessionCloseIsIdempotent(t *testing.T)
 -	TestSessionWriteAfterCloseIsNoop	session_test.go:238	s	d7d8fda9ed1c	TestSessionWriteAfterCloseIsNoop(t *testing.T)
 -	TestSessionExitEmitsOnce	session_test.go:254	s	9b434f07fa79	TestSessionExitEmitsOnce(t *testing.T)
@@ -133,7 +133,7 @@
 -	TestRegistryRejectsDuplicateID	session_test.go:305	s	a3ee8d581459	TestRegistryRejectsDuplicateID(t *testing.T)
 -	TestRegistryOpenRacingCloseWindowRegistersNothing	session_test.go:333	s	3f6fb069d560	TestRegistryOpenRacingCloseWindowRegistersNothing(t *testing.T)
 -	TestRegistryOnChangeCoalesces	session_test.go:363	s	0d03d063124b	TestRegistryOnChangeCoalesces(t *testing.T)
--	loginShell	shell.go:16	d	9e94f43d3304	loginShell() string; No dscl/getent subprocess — a fallback shell is not worth a spawn.
--	passwdShell	shell.go:30	s	ba799b79b7d7	passwdShell(username string) string
+resolve.path.login-shell	loginShell	shell.go:16	G	9e94f43d3304	Picks an executable $SHELL, else the user's /etc/passwd shell, else a default
+read.file.passwd-shell	passwdShell	shell.go:30	G	ba799b79b7d7	Scans /etc/passwd for the user's entry and returns its shell field
 -	sessionEnv	shell.go:47	s	7fcf51482864	sessionEnv() []string
--	ValidateOpen	validate.go:36	d	11b9b405d72d	ValidateOpen(args OpenArgs) error; The cwd check is no trust boundary (the shell can `cd` anywhere); it turns a stale pa
+validate.ipc-call.terminal-open	ValidateOpen	validate.go:36	F	11b9b405d72d	Checks terminal id format, window key, launch kind, dims and cwd directory, returning IPC errors

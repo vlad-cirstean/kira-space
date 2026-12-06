@@ -10,47 +10,47 @@
 #f rowPlan.ts 6dadb057f4ac
 #f types.ts b1a936e20e54
 -	initialColorState	colors.ts:6	s	a29bbe3d1071	initialColorState(paletteSize: number = DEFAULT_PALETTE_SIZE): ColorState
--	allocateColor	colors.ts:14	d	20d39d17d8c7	allocateColor(state: ColorState, neighbours: readonly number[]): number; Bounded by `paletteSize` iterations, so size 1
+select.color.neighbour-free	allocateColor	colors.ts:14	G	20d39d17d8c7	Picks the next palette color not used by neighbours, bounded, falling back when all taken
 -	advanceColorState	colors.ts:30	d	808766a57e04	advanceColorState(state: ColorState, color: number): ColorState; The state to carry forward after `allocateColor` return
--	inputOf	displayOrder.spec.ts:11	d	4cdad24bac7b	inputOf(parents: readonly (readonly number[])[]): LayoutInput; Chain, stack and readiness rules interact, and the paging
+build.fixture.graph-layout-input	inputOf	displayOrder.spec.ts:11	G	4cdad24bac7b	Builds a CSR layout input from per-row parent row lists
 -	unresolvedSha	displayOrder.spec.ts:28	s	946db9dc078c	unresolvedSha(row: number)
 -	order	displayOrder.spec.ts:29	s	9347f415f7bd	order(parents: readonly (readonly number[])[])
 -	sha	displayOrder.spec.ts:63	s	e9cc5975f949	sha(row: number)
 -	planOf	displayOrder.spec.ts:72	s	5140e9522016	planOf(store: CommitStore)
 -	rand	displayOrder.spec.ts:94	s	a693d892bcc5	rand()
 -	firstParentRowOf	displayOrder.ts:17	s	1490aea4f7e0	firstParentRowOf(input: LayoutInput, row: number): number
--	buildChains	displayOrder.ts:22	s	8115890266c6	buildChains(input: LayoutInput, childCount: Int32Array): Chains
--	forkKeys	displayOrder.ts:49	d	5b377977e70e	forkKeys( input: LayoutInput, chains: Chains, firstParentSha: (row: number) => string | undefined, ): { chainKey: Int32A
--	localTopoOrder	displayOrder.ts:78	d	5e721ff13d55	localTopoOrder( input: LayoutInput, firstParentSha: (row: number) => string | undefined, ): Int32Array; `firstParentSha(
+group.git-commit.first-parent-chains	buildChains	displayOrder.ts:22	G	8115890266c6	Groups rows into first-parent chains recording each chain's top and bottom rows
+build.git-commit.chain-fork-keys	forkKeys	displayOrder.ts:49	G	5b377977e70e	Assigns each chain a fork key from its fork row, an unloaded fork sha, or root
+sort.git-commit.local-topo-order	localTopoOrder	displayOrder.ts:78	G	5e721ff13d55	Computes a display order keeping chains contiguous and children above parents
 -	EdgeBuffer	edges.ts:32	d	25bc7c6eaa5e	One chunk's edges.
 -	constructor	edges.ts:41	s	82414daaceb9	constructor(startGlobalIndex: number)
--	append	edges.ts:49	d	13a3bcbbf98a	append(fromRow: number, toRow: number, fromLane: number, toLane: number, color: number): number; Appends one edge; `from
--	patchTarget	edges.ts:80	d	87d2a0b1e759	patchTarget(globalEdgeIndex: number, toRow: number): void; Resolves an `UNRESOLVED_ROW` target in place or via a `#patch
--	patchConvergence	edges.ts:101	d	775922655efb	patchConvergence(globalEdgeIndex: number, toLane: number): void; Counterpart of `patchTarget`: converges a lane into `to
+write.list.graph-edge	append	edges.ts:49	G	13a3bcbbf98a	Appends one edge to growable typed arrays, asserting non-decreasing source row
+patch.list.graph-edge-target	patchTarget	edges.ts:80	G	87d2a0b1e759	Resolves an unresolved edge target row in place or via a cross-chunk patch record
+patch.list.graph-edge-convergence	patchConvergence	edges.ts:101	G	775922655efb	Sets an edge's converging lane in place or via a cross-chunk patch record
 -	count	edges.ts:115	s	9f429de1682f	count(): number
 -	nextGlobalIndex	edges.ts:119	s	272fc9e5a7ef	nextGlobalIndex(): number
 -	maxEdgeSpan	edges.ts:123	s	45520e77e1c4	maxEdgeSpan(): number
--	build	edges.ts:131	d	a50f15710cfd	build(from: number, to: number): BuiltEdges; Builds the CSR index and trims every buffer to its appended length; `edgeIn
--	edgeAt	lanes.spec.ts:32	d	9e06e911fef1	edgeAt(edges: Uint32Array, localIndex: number); The canonical `feature` off `main`: feature's oldest commit (row 3) and
--	freshFrontier	lanes.ts:31	s	c3ffa9d27003	freshFrontier(): LayoutFrontier
--	toMutable	lanes.ts:57	s	83397daab451	toMutable(frontier: LayoutFrontier | undefined): MutableState
--	neighbourColorsOf	lanes.ts:69	s	45c67187a073	neighbourColorsOf(state: MutableState, lane: number): number[]
+build.list.graph-edge-csr	build	edges.ts:131	G	a50f15710cfd	Builds the per-row CSR edge index in one sweep and trims buffers to appended length
+decode.record.graph-edge-stride	edgeAt	lanes.spec.ts:32	G	9e06e911fef1	Reads one strided edge's row and lane fields from a flat typed array
+build.record.empty-lane-frontier	freshFrontier	lanes.ts:31	G	c3ffa9d27003	Returns an empty lane layout frontier with initial color state
+clone.record.lane-frontier	toMutable	lanes.ts:57	G	83397daab451	Copies a frontier, or a fresh one, into mutable lane layout state
+search.color.neighbour-lanes	neighbourColorsOf	lanes.ts:69	G	45c67187a073	Collects colors of occupied lanes directly left and right of a lane
 -	findExpectingLane	lanes.ts:80	s	346f76cfb76c	findExpectingLane(state: MutableState, row: number, skip: number | undefined): number
--	allocateLane	lanes.ts:92	d	25465f0e867e	allocateLane(state: MutableState): number; Allocates a lane for a new claim: the leftmost `LANE_EMPTY` slot, else a fres
+select.list.free-lane	allocateLane	lanes.ts:92	G	25465f0e867e	Returns the leftmost empty lane, else appends a new lane at the right edge
 -	assignColor	lanes.ts:104	s	4e3dcab4dd89	assignColor(state: MutableState, lane: number): number
--	assignLanes	lanes.ts:112	d	613280224106	assignLanes( input: LayoutInput, frontier: LayoutFrontier | undefined, ): LaneAssignment; The forward pass over `input.f
--	layoutAppend	layout.ts:13	s	53e155bb5240	layoutAppend(input: LayoutInput, frontier?: LayoutFrontier): LayoutAppendResult
--	layoutTransferList	layout.ts:52	d	7c79071b7d3f	layoutTransferList(chunk: LayoutChunk): ArrayBuffer[]; Each `ArrayBuffer` behind `chunk`'s arrays, once, for `postMessag
+build.git-commit.lane-assignment	assignLanes	lanes.ts:112	G	613280224106	Forward pass assigning lanes, colors and edges per row, carrying a frontier across chunks
+build.git-commit.layout-chunk	layoutAppend	layout.ts:13	G	53e155bb5240	Runs lane assignment and edge index build, returning a layout chunk and next frontier
+build.list.transfer-buffers	layoutTransferList	layout.ts:52	G	7c79071b7d3f	Collects each distinct ArrayBuffer behind a layout chunk for postMessage transfer
 -	sha	rowPlan.spec.ts:5	s	43a020006224	sha(n: number): string
--	commit	rowPlan.spec.ts:9	s	85de7abcbbb5	commit(n: number, parents: number[])
+build.fixture.git-commit-record	commit	rowPlan.spec.ts:9	G	85de7abcbbb5	Builds a commit record with numbered sha, parents and fixed author
 -	tip	rowPlan.spec.ts:20	s	ff312a0bf5c5	tip(n: number, key: string, label = key): TipRef
 -	records	rowPlan.spec.ts:28	d	248942972ae8	records(); `main` (checked out, tip row 0) chains 0, 1, 3 (row 3 the shared root).
 -	tips	rowPlan.spec.ts:31	s	d300e7858a0c	tips(): TipRef[]
--	records	rowPlan.spec.ts:110	d	d19832c2165d	records(); `main` chains 0, 1, 7; `feature` chains 2 to 7.
+build.fixture.branch-commit-chain	records	rowPlan.spec.ts:110	F	d19832c2165d	Builds commit records for main and feature chains sharing a root
 -	tips	rowPlan.spec.ts:122	s	d300e7858a0c	tips(): TipRef[]
--	interleaved	rowPlan.spec.ts:237	d	6e05ac4c3fac	interleaved(r1: number, r2: number); Branch B's rows form two runs (`r1`, `r2`) split by 3-row runs of C, which forks el
+build.fixture.interleaved-branch-runs	interleaved	rowPlan.spec.ts:237	F	6e05ac4c3fac	Builds commits where one branch forms two runs split by another branch's rows
 -	kindsOf	rowPlan.spec.ts:260	s	f6c7f49cb1fd	kindsOf(plan: ReturnType<typeof buildRowPlan>)
--	records	rowPlan.spec.ts:316	d	d19832c2165d	records(); `main` (tip row 0): 0, 1, 7 (shared root).
+build.fixture.branch-commit-chain	records	rowPlan.spec.ts:316	F	d19832c2165d	Builds commit records for main and feature chains sharing a root
 -	tips	rowPlan.spec.ts:328	s	d300e7858a0c	tips(): TipRef[]
 -	records	rowPlan.spec.ts:367	s	15a9b99cb986	records()
 -	tips	rowPlan.spec.ts:370	s	021af123bde0	tips(): TipRef[]
@@ -66,7 +66,7 @@
 -	displayRowOf	rowPlan.ts:124	s	f18365decca6	displayRowOf(storeRow: number): number
 -	containingDisplayRow	rowPlan.ts:129	s	d7dbb285b868	containingDisplayRow(storeRow: number): number
 -	groupKeyAt	rowPlan.ts:137	s	eaed4c694a08	groupKeyAt(displayRow: number): string
--	identityRowPlan	rowPlan.ts:146	d	89ca3a29ddc4	identityRowPlan(rowCount: number, revision = 0): RowPlan; The plan with no tips yet and for collapse off: one entry per
+build.git-commit.identity-row-plan	identityRowPlan	rowPlan.ts:146	G	89ca3a29ddc4	Returns a row plan mapping every store row to itself
 -	IdentityRowPlan	rowPlan.ts:150	s	d3b128cc3c2c	class IdentityRowPlan
 -	constructor	rowPlan.ts:155	s	121c2f0d4cc9	constructor(rowCount: number, revision: number)
 -	entryAt	rowPlan.ts:161	s	7ef6352707ad	entryAt(displayRow: number): RowPlanEntry
@@ -75,8 +75,8 @@
 -	containingDisplayRow	rowPlan.ts:182	s	dd9bf4c1f8f9	containingDisplayRow(storeRow: number): number
 -	groupKeyAt	rowPlan.ts:190	s	f848be175acb	groupKeyAt(displayRow: number): string
 -	rankTips	rowPlan.ts:200	d	865fdf481797	rankTips(tips: readonly TipRef[]): Map<string, number>; First tip wins a shared sha (a branch and a tag on one commit);
--	assignRowRanks	rowPlan.ts:210	d	ac34af3090c7	assignRowRanks( store: CommitStore, tipRankBySha: ReadonlyMap<string, number>, otherRank: number, rowCount: number, ): I
--	collapseRuns	rowPlan.ts:259	d	aa9f536597a8	collapseRuns( order: Int32Array, rank: Int32Array, groupKeyByIndex: readonly string[], options: RowPlanOptions, rowCount
+build.git-commit.tip-priority-ranks	assignRowRanks	rowPlan.ts:210	G	ac34af3090c7	One forward pass giving each row the best rank of its tip or any child
+group.git-commit.collapse-runs	collapseRuns	rowPlan.ts:259	G	aa9f536597a8	Collapses runs of same-group rows into a tip plus placeholder entry in display order
 -	pushCommit	rowPlan.ts:270	s	011684d1f25d	pushCommit(row: number, groupIndex: number)
--	buildRowPlan	rowPlan.ts:317	d	78d6a9c2705d	buildRowPlan( store: CommitStore, tips: readonly TipRef[], options: RowPlanOptions, ): RowPlan; Builds the `RowPlan` aga
--	projectLayoutInput	rowPlan.ts:359	d	6afbc4b8aa82	projectLayoutInput(plan: RowPlan, base: LayoutInput): LayoutInput; Re-expresses `base` as a `LayoutInput` in display-row
+build.git-commit.row-plan	buildRowPlan	rowPlan.ts:317	G	78d6a9c2705d	Ranks rows by tips, orders them topologically and collapses runs into a row plan
+convert.git-commit.display-row-layout	projectLayoutInput	rowPlan.ts:359	G	6afbc4b8aa82	Re-expresses a layout input in display-row coordinates for lane assignment
