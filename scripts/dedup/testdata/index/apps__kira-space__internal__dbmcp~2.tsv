@@ -1,4 +1,6 @@
 # dir apps/kira-space/internal/dbmcp
+#f exemptions.go 49824489273e
+#f exemptions_test.go 77f44854dde7
 #f expensive.go d5f9b453b4fe
 #f explain.go f6a2c2e4c87d
 #f explain_approval_test.go 2331c41fd7f2
@@ -22,6 +24,8 @@
 #f render_test.go ba289506e63d
 #f review_gate.go f2af411cc6c7
 #f run_query_approval_test.go 1ef3ee59bb04
+load.cache.exemption-claim	claim	exemptions.go:62	F	fd0b3170bde7	Removes and returns the record for an id; unknown or expired ids fail
+-	TestExemptionStore	exemptions_test.go:8	s	392f3efe22fa	TestExemptionStore(t *testing.T)
 load.string.limit-name	Name	expensive.go:13	F	8974d01b9254	Returns the expensive-query limit name
 validate.query.expensive-plan	Check	expensive.go:17	F	d7acea7d9b50	Fails on plan error; hits when estimated rows reach the threshold, else passes
 resolve.setting.explain-threshold	thresholdFor	expensive.go:34	F	b511bfe4fbb6	Returns the connection row threshold when set, else the app default
@@ -250,5 +254,3 @@ mock.connection.always-connected	StateOf	run_query_approval_test.go:33	F	8d71b86
 -	setWriteMode	run_query_approval_test.go:41	s	1bc988c67f9a	setWriteMode(mode string)
 -	setReadMode	run_query_approval_test.go:47	s	be31246badb8	setReadMode(mode string)
 -	ClassifyStatement	run_query_approval_test.go:63	s	870a5f79cd4a	ClassifyStatement(context.Context, string, string) (adapters.OpClass, error)
--	Execute	run_query_approval_test.go:67	s	23540295fc3a	Execute(context.Context, adapterhost.ExecuteRequestWire) (adapterhost.ExecuteResponse, error)
--	Browse	run_query_approval_test.go:73	s	1960a3407cb0	Browse(context.Context, adapterhost.BrowseRequest) (page.Page, error)

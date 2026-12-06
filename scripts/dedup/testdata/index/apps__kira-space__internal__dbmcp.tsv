@@ -11,18 +11,17 @@
 #f browse_test.go 5f278c6cc96d
 #f confirm.go 3e6d9386aef4
 #f exec_approval.go 692c2c666567
-#f exec_cli.go 028f91cae5f3
-#f exec_git.go a7cfc67d249d
+#f exec_cli.go 73382281b17c
+#f exec_git.go 227c22b549e6
 #f exec_http.go f98e615016a3
 #f exec_keep.go 92880023a9f4
 #f exec_redirect.go cf2a3f04a76b
 #f exec_result.go 9291df5416fd
 #f exec_review.go bb1f86bad8de
 #f exec_stop.go 6142f4ef0c29
-#f exec_tools.go 49dac2547902
+#f exec_tools.go 5c48e2dff83d
 #f exec_tools_test.go 2a98a98f79e1
 #f exemptions.go 49824489273e
-#f exemptions_test.go 77f44854dde7
 resolve.connection.mcp-enabled	resolveEnabled	access.go:12	F	ec2974f59a6d	Returns the listed connection only when exposed to MCP, else an unknown-id error
 connect.connection.on-demand	connectForQuery	access.go:31	F	d94bb440e224	Returns the live state when connected, else connects the connection
 format.error.connect-state	connectStateError	access.go:40	F	8be8ba04a330	Words a non-connected connection state as connect failed with status and optional error
@@ -165,10 +164,10 @@ format.command-line.card-view	commandView	exec_approval.go:50	F	b4eaf52c3330	Bui
 build.record.exec-response-item	execResponseParts	exec_approval.go:104	F	fcaca1885fee	Builds an exec.response item's target, operation and payload with exit, review reason and HTTP facts
 build.record.exec-run-item	execItemParts	exec_approval.go:133	F	00cb2f19fe1d	Builds an exec.run item's payload and target by binary: curl request, docker, git, gh or kubernetes
 classify.enum.exec-effect-tone	execTone	exec_approval.go:177	F	f6a90d6254ea	Maps an exec effect to a tone: read neutral, write caution, else danger
-resolve.env.exec-path	execPath	exec_cli.go:15	F	618a9901828f	Returns the PATH from the exec env provider, else the process PATH
-resolve.container.docker-context	dockerContext	exec_cli.go:25	F	61e41db22fe7	Checks a docker --context against known contexts and returns its host, or a refusal listing names
-resolve.url.card-server	cardServer	exec_cli.go:50	F	757c266cfd2e	Returns the docker endpoint, else the host part of the repo
-spawn.process.registered-cli	cli	exec_cli.go:59	F	7c307a9c55b5	Runs a registered no-cluster CLI: context check, rule decision, PATH lookup, approval, re-check, spawn
+resolve.env.exec-path	execPath	exec_cli.go:14	F	618a9901828f	Returns the PATH from the exec env provider, else the process PATH
+resolve.container.docker-context	dockerContext	exec_cli.go:24	F	61e41db22fe7	Checks a docker --context against known contexts and returns its host, or a refusal listing names
+resolve.url.card-server	cardServer	exec_cli.go:49	F	757c266cfd2e	Returns the docker endpoint, else the host part of the repo
+spawn.process.registered-cli	cli	exec_cli.go:58	F	76445aa39118	Runs a registered no-cluster CLI: context check, rule decision, PATH lookup, approval, re-check, spawn
 resolve.git-ref.plan-git	PlanGit	exec_git.go:32	F	ce2a486e586c	Seam that resolves and refuses a git call before it runs
 spawn.process.run-git	RunGit	exec_git.go:34	F	a4cac432c906	Seam that runs git under the repo lock and reconciles the task
 list.file.protected-files	ProtectedFiles	exec_git.go:37	F	a604eeb25291	Seam listing the task's Kira-owned paths
@@ -177,7 +176,7 @@ load.lock.late-bound	get	exec_git.go:55	G	e2aed2f90687	Returns the bound impleme
 resolve.git-ref.plan-git	PlanGit	exec_git.go:65	F	7396cc127c6d	Forwards PlanGit to the bound implementation, erroring when unbound
 spawn.process.run-git	RunGit	exec_git.go:74	F	8b527d13e6ee	Forwards RunGit to the bound implementation, erroring when unbound
 list.file.protected-files	ProtectedFiles	exec_git.go:83	F	fe99a1e2bead	Forwards ProtectedFiles to the bound implementation, nil when unbound
-spawn.process.task-git	git	exec_git.go:93	F	4f851544d31e	Plans a git call for the task, applies rules and approval, runs it recorded with redirect, caps output
+spawn.process.task-git	git	exec_git.go:93	F	c9f90a99003f	Plans a git call for the task, applies rules and approval, runs it recorded with redirect, caps output
 classify.http-request.needs-approval	curlNeedsApproval	exec_http.go:17	F	3619d832b3dd	Decides whether a curl plan needs approval: ask rule yes, allow rule no, else unless auto-approved read
 build.record.exec-kept-source	execKeptSource	exec_http.go:28	F	346c684cdca2	Builds the kept-variable source of a curl request with capped method and URL and call origin
 save.secret.exec-inputs	settleExecInputs	exec_http.go:38	F	cdd9859bd362	Stores typed inputs, re-plans to bind entry ids and fills reused expiry; returns a refusal on error
@@ -222,20 +221,20 @@ build.duration.exec-cap	execCap	exec_tools.go:339	F	b630303056f3	Looks up the co
 build.record.exec-approval	request	exec_tools.go:349	F	0a80272b04b2	Fills an approval request with exec subject, unknown class, intent and origin
 confirm.record.exec-approval	ask	exec_tools.go:364	F	f4aee94e42a3	Raises the exec approval card while watching kept vars, mapping a non-approval to a refusal
 resolve.directory.working-dir	dir	exec_tools.go:384	G	430ae1789c7a	Returns the origin working directory, else the OS temp directory
-spawn.process.kubectl	kubectl	exec_tools.go:391	F	be0ed17d6451	Decides kubectl against rules, asks approval when needed, rechecks switches and rules, then runs
-format.list.exec-binaries	execList	exec_tools.go:434	F	1ebdef14568e	Joins the binary names of every exec list entry with commas
-load.config.exec-rules	ruleSet	exec_tools.go:443	F	7133814f52a3	Reads the current exec rule set, mapping a read failure to user-facing refusal text
-classify.command-line.exec-rule	decide	exec_tools.go:455	F	8a53deeb5700	Judges one classified command against the current exec rules
-format.string.exec-deny	execDenyText	exec_tools.go:463	F	f0a602969ad2	Builds the denial text naming default deny or the matching rule and target label
-guard.command-line.outside-rules	outsideGate	exec_tools.go:476	F	0aa9655e88be	Applies deny rules and the docker context check to a raw command, returning refusal text
-spawn.process.outside-command	outside	exec_tools.go:507	F	ddeed2b83dfe	Gates an unclassified command, always asks approval, rechecks rules, then runs with minimal env
-spawn.process.exec-run	spawn	exec_tools.go:538	F	f5aee4e1fd46	Runs the command under an op row, redacts secrets, applies keep and select, delivers with review
-build.result.stopped-output	stoppedOutput	exec_tools.go:622	F	3f8c84b08357	Returns the capped stdout tail of a stopped run, nothing for secret-bearing runs
-load.list.keep-names	keepNames	exec_tools.go:630	F	7bd7bf8a2229	Returns the kept variable names of the run, nil without keep
-encode.json.masked-select	selectResult	exec_tools.go:649	F	5d330606f55b	Marshals a filter result, masks the JSON text and refuses if masking broke the JSON
-format.command-line.quoted-argv	argvText	exec_tools.go:662	G	0a008fa96c95	Joins argv with spaces, Go-quoting empty tokens and ones outside a safe character set
+spawn.process.kubectl	kubectl	exec_tools.go:391	F	4d2a9b7efc3b	Decides kubectl against rules, asks approval when needed, rechecks switches and rules, then runs
+guard.command-line.gated-cli	runGated	exec_tools.go:425	F	417adbbc391c	Runs a rule-gated CLI exec: decide, lookup, ask, recheck, spawn
+format.list.exec-binaries	execList	exec_tools.go:465	F	1ebdef14568e	Joins the binary names of every exec list entry with commas
+load.config.exec-rules	ruleSet	exec_tools.go:474	F	7133814f52a3	Reads the current exec rule set, mapping a read failure to user-facing refusal text
+classify.command-line.exec-rule	decide	exec_tools.go:486	F	8a53deeb5700	Judges one classified command against the current exec rules
+guard.command-line.exec-rule-decision	decideOrDeny	exec_tools.go:495	F	3177c2dff5f2	Decides an exec stage by rules, returning the deny or error text to refuse with
+format.string.exec-deny	execDenyText	exec_tools.go:506	F	f0a602969ad2	Builds the denial text naming default deny or the matching rule and target label
+guard.command-line.outside-rules	outsideGate	exec_tools.go:519	F	0aa9655e88be	Applies deny rules and the docker context check to a raw command, returning refusal text
+spawn.process.outside-command	outside	exec_tools.go:550	F	ddeed2b83dfe	Gates an unclassified command, always asks approval, rechecks rules, then runs with minimal env
+spawn.process.exec-run	spawn	exec_tools.go:581	F	f5aee4e1fd46	Runs the command under an op row, redacts secrets, applies keep and select, delivers with review
+build.result.stopped-output	stoppedOutput	exec_tools.go:665	F	3f8c84b08357	Returns the capped stdout tail of a stopped run, nothing for secret-bearing runs
+load.list.keep-names	keepNames	exec_tools.go:673	F	7bd7bf8a2229	Returns the kept variable names of the run, nil without keep
+encode.json.masked-select	selectResult	exec_tools.go:692	F	5d330606f55b	Marshals a filter result, masks the JSON text and refuses if masking broke the JSON
+format.command-line.quoted-argv	argvText	exec_tools.go:705	G	0a008fa96c95	Joins argv with spaces, Go-quoting empty tokens and ones outside a safe character set
 -	TestExecToolHiddenWhileOff	exec_tools_test.go:5	s	54332cea6d51	TestExecToolHiddenWhileOff(t *testing.T)
 build.cache.exemption-store	newExemptionStore	exemptions.go:31	F	b2ac87de2117	Builds an empty exemption store with the given clock
 save.cache.exemption	mint	exemptions.go:37	F	b16e0173031f	Purges expired records, evicts oldest past the cap, stores under a fresh id with approval TTL
-load.cache.exemption-claim	claim	exemptions.go:62	F	fd0b3170bde7	Removes and returns the record for an id; unknown or expired ids fail
--	TestExemptionStore	exemptions_test.go:8	s	392f3efe22fa	TestExemptionStore(t *testing.T)
