@@ -4,10 +4,10 @@
 -	documentFromValue	ejson.ts:330	c	ab9b63796c34	-	buildNode summaryFor detectWrapper renderScalar render
 -	parseDocument	ejson.ts:316	c	b0b1311c71e0	-	documentFromValue buildNode summaryFor detectWrapper renderScalar
 -	parseIdLabel	ejson.ts:341	c	3437ff5bcf9b	-	detectWrapper renderScalar render
--	parseShellArray	ejson.ts:612	c	dd69928097d9	-	rawTree.ts#parseContainer parseShellValue rawTree.ts#parseObjectContainer rawTree.ts#parseArrayContainer parseShellObject parseShellString parseShellNumber parseShellIdentWord
+parse.json.mongo-shell-array	parseShellArray	ejson.ts:612	G	dd69928097d9	Parses a Mongo shell array literal through the shared container grammar	rawTree.ts#parseContainer parseShellValue rawTree.ts#parseObjectContainer rawTree.ts#parseArrayContainer parseShellObject parseShellString parseShellNumber parseShellIdentWord
 -	parseShellKey	ejson.ts:595	c	0048ccf936fd	-	parseShellString parseShellIdentWord
 -	parseShellObject	ejson.ts:603	c	a9e0ed797962	-	rawTree.ts#parseContainer parseShellKey parseShellValue rawTree.ts#parseObjectContainer rawTree.ts#parseArrayContainer parseShellString parseShellIdentWord parseShellArray
--	parseShellValue	ejson.ts:575	c	04c217e7b0e4	-	parseShellObject parseShellArray parseShellString parseShellNumber parseShellIdentWord parseShellCall rawTree.ts#parseContainer parseShellKey
+parse.json.mongo-shell-value	parseShellValue	ejson.ts:575	G	04c217e7b0e4	Parses one Mongo shell value: object, array, quoted string, number, identifier or constructor call	parseShellObject parseShellArray parseShellString parseShellNumber parseShellIdentWord parseShellCall rawTree.ts#parseContainer parseShellKey
 -	toPlainJson	ejson.ts:494	c	50257f88bade	-	ejsonToPlain dateMillis inDateRange
 -	toRelaxedText	ejson.ts:420	c	fa4d882635b8	-	canonicalToRelaxed dateMillis inDateRange
 -	toShellText	ejson.ts:380	c	d56754684f8f	-	parseDocument shellNodeText documentFromValue buildNode
@@ -15,7 +15,7 @@
 -	documentPageStats	pageStats.ts:17	c	308ff3f005a4	-	ejson.ts#documentFromValue ejson.ts#buildNode ejson.ts#summaryFor ejson.ts#detectWrapper ejson.ts#renderScalar
 -	request	pageStatsStore.ts:49	c	0308750c0d34	-	compute rows.ts#generationOf rows.ts#primeLineCounts rows.ts#recordLineCount
 -	beautifyWith	rawTree.ts:206	c	426e65eb08a4	-	renderCompact renderIndented build~2 build
--	parseContainer	rawTree.ts:98	c	30f76547bd1d	-	parseObjectContainer parseArrayContainer consumeSeparator
+parse.json.raw-container	parseContainer	rawTree.ts:98	G	30f76547bd1d	Parses an object or array container from a cursor at its opening bracket into a raw node	parseObjectContainer parseArrayContainer consumeSeparator
 -	fillLineCounts	rows.ts:335	c	c74f0024a065	-	recordLineCount visibleLines walk isPathExpanded
 -	parseRow	rows.ts:151	c	d755769b31bc	-	documentRow ejson.ts#parseIdLabel ejson.ts#parseDocument ejson.ts#detectWrapper ejson.ts#renderScalar ejson.ts#documentFromValue ejson.ts#render ejson.ts#buildNode
 -	rowHeight	rows.ts:293	c	8454155ebd25	-	visibleLines recordLineCount walk isPathExpanded

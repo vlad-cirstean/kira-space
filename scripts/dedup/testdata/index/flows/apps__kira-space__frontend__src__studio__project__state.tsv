@@ -2,8 +2,8 @@
 -	buildGroupRow	tree.ts:478	c	61168f159ab6	-	groupPath buildNodeRow buildRows
 -	buildNodeRow	tree.ts:417	c	61168f159ab6	-	buildRows buildGroupRow groupPath
 -	connectionRow	tree.ts:557	c	fb616b81a8e8	-	buildRows buildNodeRow buildGroupRow groupPath
--	initTreeSync	tree.ts:384	c	3e56e29f4712	-	refreshExpanded visibilityGenerationFor knownConnectionIds dropConnectionState loadChildren addFromKey nextLoadToken isLatestLoadToken
+subscribe.ipc-event.tree-sync	initTreeSync	tree.ts:384	F	3e56e29f4712	Subscribes to metadata invalidation and connection changes, refreshing expanded paths and purging dropped state	refreshExpanded visibilityGenerationFor knownConnectionIds dropConnectionState loadChildren addFromKey nextLoadToken isLatestLoadToken
 -	refreshAllConnections	tree.ts:331	c	967a523228fd	-	refreshConnection refreshExpanded loadChildren
 -	refreshConnection	tree.ts:267	c	4c914f8cb61a	-	refreshExpanded loadChildren nextLoadToken isLatestLoadToken
--	refresh	tree.ts:256	c	0ceef5ae7b1c	-	loadChildren nextLoadToken isLatestLoadToken
--	revealPath	tree.ts:303	c	e733a227abe6	-	expand collapseSignalFor loadVisibility reportError loadChildren visibilityGenerationFor nextLoadToken isLatestLoadToken
+invalidate.tree.node	refresh	tree.ts:256	F	0ceef5ae7b1c	Drops a tree row's cached entry backend and locally, then reloads its children if epoch unchanged	loadChildren nextLoadToken isLatestLoadToken
+scroll.tree-view.reveal-path	revealPath	tree.ts:303	F	e733a227abe6	Expands each ancestor of a path in turn, then selects and scrolls to its tree row	expand collapseSignalFor loadVisibility reportError loadChildren visibilityGenerationFor nextLoadToken isLatestLoadToken

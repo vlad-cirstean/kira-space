@@ -8,3 +8,4 @@
 - `--score-flows` stub: qB 8/10 (bar 6) ok, a2b 4/10 (bar 5) FAIL, b2a 9/10 (bar 7) ok. Overall FAIL.
 - Stub a2b miss cause: B's behaviour sits in its unlabelled entry body, not in member labels (P811-fix.md). Bar not lowered.
 - `--score-find`: all-47 plain MRR 0.676 hit@10 0.872, ident MRR 0.479; 45-query subset plain MRR 0.695 hit@10 0.889, ident MRR 0.478: PASS.
+- F001 agent a45a35d4ca90b6a99, 240934 fresh, ingest clean, codegraph 17

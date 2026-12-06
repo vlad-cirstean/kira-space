@@ -6,4 +6,4 @@
 -	openItem	AdeLinkStrip.vue:58	c	887506d7389b	-	openCard setOpen
 -	hostSlot	linkGroups.ts:131	c	3576b8241797	-	fromArtifact artifactLabel storedEditText
 -	linkGroups	linkGroups.ts:166	c	a2b6c7ee14f7	-	norm hostSlot fromArtifact tierOf artifactLabel storedEditText
--	useTaskLinks	useTaskLinks.ts:19	c	c8965bad0f05	-	linkGroups.ts#linkGroups add commit remove recategorise promote dismiss openLink
+save.record.task-links	useTaskLinks	useTaskLinks.ts:19	F	c8965bad0f05	Groups task links into sections and saves add, edit, remove, recategorise, promote and dismiss actions	linkGroups.ts#linkGroups add commit remove recategorise promote dismiss openLink

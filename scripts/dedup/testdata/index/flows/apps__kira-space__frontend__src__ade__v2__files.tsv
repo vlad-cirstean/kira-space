@@ -1,12 +1,12 @@
 # dir apps/kira-space/frontend/src/ade/v2/files
 -	AdeFileSearch	AdeFileSearch.vue:1	c	9e1e3c14fa27	-	onOpen onSelect onToggleCollapse runSearch AdeFileSearchRow.vue#AdeFileSearchRow useTaskFiles.ts#useTaskFileLaunch onQueryKeydown onToggleOption
--	onRowOpen	AdeFileSearch.vue:108	c	acbd9599e66a	-	onSelect onToggleCollapse onOpen
--	onRowSelect	AdeFileSearch.vue:123	c	5d429f1d532a	-	onSelect onToggleCollapse onOpen
+open.file.search-row	onRowOpen	AdeFileSearch.vue:108	F	acbd9599e66a	Selects a search row, then collapses a file header or opens a match in the viewer at its position	onSelect onToggleCollapse onOpen
+open.file.search-row	onRowSelect	AdeFileSearch.vue:123	F	5d429f1d532a	Selects a search row, then collapses a file header or opens a match in the viewer at its position	onSelect onToggleCollapse onOpen
 -	AdeFileSearchRow	AdeFileSearchRow.vue:1	c	156ed32254dc	-	onClick onDblClick
 -	AdeFileTree	AdeFileTree.vue:1	c	d590f631c75d	-	onContextMenu onOpen onSelect onToggle AdeFileTreeRow.vue#AdeFileTreeRow useTaskFiles.ts#useTaskFilesListing useTaskFiles.ts#useTaskFileLaunch fileTreeModel.ts#buildTree
--	onContextMenu	AdeFileTree.vue:103	c	3b746b813c2d	-	menuFor menu.ts#menuForFilePath onToggle
+open.menu.file-tree-row	onContextMenu	AdeFileTree.vue:103	F	3b746b813c2d	Selects a file tree row, then opens its read-only file context menu, restoring focus on close	menuFor menu.ts#menuForFilePath onToggle
 -	AdeFileTreeRow	AdeFileTreeRow.vue:1	c	5f58d71888c1	-	onClick onContextMenu onDblClick
 -	AdeFileViewer	AdeFileViewer.vue:1	c	6b21e92f2bfe	-	useTaskFiles.ts#taskFileTabId useTaskFiles.ts#useTaskFileRead mountEditor useTaskFiles.ts#filesKey liveEditor
--	AdeTaskFiles	AdeTaskFiles.vue:1	c	00ecf6748265	-	AdeFileSearch.vue#AdeFileSearch AdeFileTree.vue#AdeFileTree AdeFileViewer.vue#AdeFileViewer onOpen onSearchOpen refresh useTaskFileTargets.ts#useTaskFileTargets useTaskFiles.ts#useTaskFilesListing
--	AdeTaskFilesWindow	AdeTaskFilesWindow.vue:1	c	da117151a26e	-	AdeTaskFiles.vue#AdeTaskFiles AdeFileSearch.vue#AdeFileSearch AdeFileTree.vue#AdeFileTree AdeFileViewer.vue#AdeFileViewer AdeTaskFiles.vue#onOpen AdeTaskFiles.vue#onSearchOpen AdeTaskFiles.vue#refresh useTaskFileTargets.ts#useTaskFileTargets
+render.panel.task-files	AdeTaskFiles	AdeTaskFiles.vue:1	F	00ecf6748265	Task files panel: worktree file tree, content search and viewer tabs with refresh and open-at-match	AdeFileSearch.vue#AdeFileSearch AdeFileTree.vue#AdeFileTree AdeFileViewer.vue#AdeFileViewer onOpen onSearchOpen refresh useTaskFileTargets.ts#useTaskFileTargets useTaskFiles.ts#useTaskFilesListing
+render.window.task-files	AdeTaskFilesWindow	AdeTaskFilesWindow.vue:1	F	da117151a26e	Task files window frame with colour band hosting the file tree, search and viewer panel	AdeTaskFiles.vue#AdeTaskFiles AdeFileSearch.vue#AdeFileSearch AdeFileTree.vue#AdeFileTree AdeFileViewer.vue#AdeFileViewer AdeTaskFiles.vue#onOpen AdeTaskFiles.vue#onSearchOpen AdeTaskFiles.vue#refresh useTaskFileTargets.ts#useTaskFileTargets
 -	useTaskFileLaunch	useTaskFiles.ts:66	c	e8ba054c5a5e	-	onMutate onError revealTooltip editorTooltip menuItems revealLabel targetOf

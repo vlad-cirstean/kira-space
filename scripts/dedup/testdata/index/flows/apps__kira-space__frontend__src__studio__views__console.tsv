@@ -2,42 +2,42 @@
 -	ConsoleResultGrid	ConsoleResultGrid.vue:1	c	05389cd51ba0	-	onCopyError onDocScroll onKeyValueRowContextMenuFromEvent onKeyValueScroll selectKeyValueRowFromEvent selectKeyValueRowFromKeydown ConsoleSlickGrid.vue#ConsoleSlickGrid useDocumentResultHeights.ts#useDocumentResultHeights
 -	collapseAll	ConsoleResultGrid.vue:207	c	0d3af7bf4a46	-	state.ts#setAllResultDocsExpanded state.ts#pruneExpandedDocIds
 -	expandAll	ConsoleResultGrid.vue:203	c	5da8b4423bcd	-	openAllDocs state.ts#setAllResultDocsExpanded resultPages.ts#documentId state.ts#pruneExpandedDocIds
--	keyValueRowMenu	ConsoleResultGrid.vue:372	c	a5d5e668a5f9	-	allJson onCopyError menu.ts#rowAsJsonMenu copyAll.ts#jsonArrayOf copyAll.ts#indented
--	onDocumentRowContextMenu	ConsoleResultGrid.vue:365	c	420ae37ff421	-	documentRowMenu allText onCopyError menu.ts#mongoDocumentRowMenu allBodies
--	onKeyValueRowContextMenuFromEvent	ConsoleResultGrid.vue:390	c	46ee7ff0a04f	-	onKeyValueRowContextMenu keyValueRowMenu allJson onCopyError menu.ts#rowAsJsonMenu
--	onKeyValueRowContextMenu	ConsoleResultGrid.vue:383	c	024f8c1a4291	-	keyValueRowMenu allJson onCopyError menu.ts#rowAsJsonMenu copyAll.ts#jsonArrayOf
+build.menu.key-value-row	keyValueRowMenu	ConsoleResultGrid.vue:372	F	a5d5e668a5f9	Builds key-value row menu copying one row or all rows as JSON	allJson onCopyError menu.ts#rowAsJsonMenu copyAll.ts#jsonArrayOf copyAll.ts#indented
+open.menu.document-row	onDocumentRowContextMenu	ConsoleResultGrid.vue:365	F	420ae37ff421	Opens a document row menu with copy and copy-all formats, restoring focus on close	documentRowMenu allText onCopyError menu.ts#mongoDocumentRowMenu allBodies
+open.menu.key-value-row	onKeyValueRowContextMenuFromEvent	ConsoleResultGrid.vue:390	F	46ee7ff0a04f	Opens the key-value row menu for the event's row, copying row or all rows as JSON	onKeyValueRowContextMenu keyValueRowMenu allJson onCopyError menu.ts#rowAsJsonMenu
+open.menu.key-value-row	onKeyValueRowContextMenu	ConsoleResultGrid.vue:383	F	024f8c1a4291	Opens the key-value row menu copying row or all rows as JSON, restoring focus on close	keyValueRowMenu allJson onCopyError menu.ts#rowAsJsonMenu copyAll.ts#jsonArrayOf
 -	selectKeyValueRowFromEvent	ConsoleResultGrid.vue:327	c	1415f6e3d0fd	-	selectKeyValueRow publish
 -	selectKeyValueRowFromKeydown	ConsoleResultGrid.vue:333	c	77a279ddeef9	-	selectKeyValueRow publish
--	ConsoleResultStrip	ConsoleResultStrip.vue:1	c	bf5db393efdc	-	onWheel state.ts#setActiveResult state.ts#closeResult onResultContextMenu iconForResult state.ts#closeOtherResults state.ts#closeResultsToTheRight
+render.tab-strip.console-result	ConsoleResultStrip	ConsoleResultStrip.vue:1	F	bf5db393efdc	Console result tab strip: select, close, close others or to the right via context menu, wheel scroll	onWheel state.ts#setActiveResult state.ts#closeResult onResultContextMenu iconForResult state.ts#closeOtherResults state.ts#closeResultsToTheRight
 -	onResultContextMenu	ConsoleResultStrip.vue:37	c	e177ede3075a	-	state.ts#closeResult state.ts#closeOtherResults state.ts#closeResultsToTheRight
--	ConsoleSavedMenu	ConsoleSavedMenu.vue:1	c	fdec33a84a98	-	apply remove saveCurrent togglePin tab invalidate rename state.ts#setText
--	ConsoleSlickGrid	ConsoleSlickGrid.vue:1	c	e7f84b1fa243	-	goToMatch dataSourceState state.ts#setConsoleColumnWidths buildColumns tagRenderedRows onGridRendered onGridClick onGridHeaderClick
+render.menu.console-saved	ConsoleSavedMenu	ConsoleSavedMenu.vue:1	F	fdec33a84a98	Saved console queries menu: apply, pin, rename, remove and save current text	apply remove saveCurrent togglePin tab invalidate rename state.ts#setText
+render.grid.console-slick	ConsoleSlickGrid	ConsoleSlickGrid.vue:1	F	e7f84b1fa243	Console result SlickGrid: built columns, sticky widths, find matches, cell publish and row tagging	goToMatch dataSourceState state.ts#setConsoleColumnWidths buildColumns tagRenderedRows onGridRendered onGridClick onGridHeaderClick
 -	buildColumns	ConsoleSlickGrid.vue:159	c	475b65d5df49	-	gutterFormatter state.ts#consoleColumnWidths colField cellFormatter state.ts#setConsoleColumnWidths
 -	copySource	ConsoleSlickGrid.vue:390	c	1cc64043ea3f	-	cellAt visibleRowsInSpan rowsForColumnOps resultPages.ts#cell
--	onCellRangeSelecting	ConsoleSlickGrid.vue:279	c	7afdab40d7ea	-	toPageRowSelection colField toPageRow
--	onColumnsResized	ConsoleSlickGrid.vue:332	c	cbc1e8eb0330	-	state.ts#consoleColumnWidths state.ts#setConsoleColumnWidths emitViewState
--	onCopy	ConsoleSlickGrid.vue:426	c	35efce6b8434	-	copySource onCopyError cellAt visibleRowsInSpan rowsForColumnOps resultPages.ts#cell
--	onGridClick	ConsoleSlickGrid.vue:358	c	420ae3e73f20	-	fieldAtCol resultPages.ts#cell
--	onGridContextMenu	ConsoleSlickGrid.vue:455	c	de1d96d1b888	-	fieldAtCol menuTarget copySource onCopyError menu.ts#tabularRowMenu menu.ts#tabularRangeMenu menu.ts#tabularColumnMenu menu.ts#tabularCellMenu
--	onGridHeaderContextMenu	ConsoleSlickGrid.vue:489	c	18beeea6b211	-	copySource menu.ts#tabularColumnMenu onCopyError cellAt visibleRowsInSpan rowsForColumnOps resultPages.ts#cell
--	onKeydown	ConsoleSlickGrid.vue:511	c	e736ce91b8ce	-	onCopy copySource onCopyError cellAt visibleRowsInSpan rowsForColumnOps
+render.selection.drag-feedback	onCellRangeSelecting	ConsoleSlickGrid.vue:279	F	7afdab40d7ea	Paints live cell-range drag feedback on the selected-cell layer in page row terms	toPageRowSelection colField toPageRow
+persist.column.sticky-widths	onColumnsResized	ConsoleSlickGrid.vue:332	F	cbc1e8eb0330	Reads manual column resizes off the grid into the sticky-width store and emits view state	state.ts#consoleColumnWidths state.ts#setConsoleColumnWidths emitViewState
+write.clipboard.grid-selection	onCopy	ConsoleSlickGrid.vue:426	F	35efce6b8434	Copies the current grid selection as TSV, reporting errors and announcing success	copySource onCopyError cellAt visibleRowsInSpan rowsForColumnOps resultPages.ts#cell
+select.grid.cell-editor-dock	onGridClick	ConsoleSlickGrid.vue:358	F	420ae3e73f20	Publishes the clicked grid cell's value into the read-only cell editor dock, skipping the gutter	fieldAtCol resultPages.ts#cell
+open.menu.grid-cell	onGridContextMenu	ConsoleSlickGrid.vue:455	F	de1d96d1b888	Opens a cell, range, row or column copy menu for the right-clicked console grid cell	fieldAtCol menuTarget copySource onCopyError menu.ts#tabularRowMenu menu.ts#tabularRangeMenu menu.ts#tabularColumnMenu menu.ts#tabularCellMenu
+open.menu.grid-column	onGridHeaderContextMenu	ConsoleSlickGrid.vue:489	F	18beeea6b211	Opens the column copy menu for a right-clicked header without changing the selection	copySource menu.ts#tabularColumnMenu onCopyError cellAt visibleRowsInSpan rowsForColumnOps resultPages.ts#cell
+dispatch.shortcut.grid-copy	onKeydown	ConsoleSlickGrid.vue:511	F	e736ce91b8ce	On the grid copy shortcut stops the event and copies the selection as TSV	onCopy copySource onCopyError cellAt visibleRowsInSpan rowsForColumnOps
 -	onSelectedRangesChanged	ConsoleSlickGrid.vue:321	c	8467d2f0879d	-	toPageRowSelection emitViewState toPageRow state.ts#consoleColumnWidths
 -	onViewportScroll	ConsoleSlickGrid.vue:223	c	7fa07a5127dd	-	emitViewState state.ts#consoleColumnWidths
--	ConsoleTabView	ConsoleTabView.vue:1	c	bb32f28098e3	-	ConsoleView.vue#ConsoleView ConsoleResultGrid.vue#ConsoleResultGrid ConsoleResultStrip.vue#ConsoleResultStrip ConsoleSavedMenu.vue#ConsoleSavedMenu ConsoleView.vue#onSavedMenuClose ConsoleView.vue#onStop ExplainResultView.vue#ExplainResultView useConsoleFormat.ts#onFormat
+render.panel.console-tab	ConsoleTabView	ConsoleTabView.vue:1	F	bb32f28098e3	Console tab hosting editor, result strip, result grids, explain views, saved menu and format action	ConsoleView.vue#ConsoleView ConsoleResultGrid.vue#ConsoleResultGrid ConsoleResultStrip.vue#ConsoleResultStrip ConsoleSavedMenu.vue#ConsoleSavedMenu ConsoleView.vue#onSavedMenuClose ConsoleView.vue#onStop ExplainResultView.vue#ExplainResultView useConsoleFormat.ts#onFormat
 -	ConsoleView	ConsoleView.vue:1	c	0a1c728df900	-	ConsoleResultGrid.vue#ConsoleResultGrid ConsoleResultStrip.vue#ConsoleResultStrip ConsoleSavedMenu.vue#ConsoleSavedMenu onSavedMenuClose onStop ExplainResultView.vue#ExplainResultView useConsoleFormat.ts#onFormat useConsoleRun.ts#onExplain
--	onDocChange	ConsoleView.vue:173	c	533f983ab90e	-	state.ts#setText resetStalePreviewState state.ts#clearAutoExplain
--	onShowAutoExplainPlan	ConsoleView.vue:153	c	b53c7f86fda8	-	state.ts#showAutoExplainPlan state.ts#pushPlanResult state.ts#thresholdRowsFor state.ts#dropResults state.ts#resultPageKey explainResults.ts#setPlan state.ts#evictOldestResults
+patch.editor.console-text	onDocChange	ConsoleView.vue:173	F	533f983ab90e	Writes changed console text to tab state and clears stale preview and auto-explain state	state.ts#setText resetStalePreviewState state.ts#clearAutoExplain
+open.panel.auto-explain-plan	onShowAutoExplainPlan	ConsoleView.vue:153	F	b53c7f86fda8	Pushes the auto-explain plan as a console result with the connection's row threshold	state.ts#showAutoExplainPlan state.ts#pushPlanResult state.ts#thresholdRowsFor state.ts#dropResults state.ts#resultPageKey explainResults.ts#setPlan state.ts#evictOldestResults
 -	ExplainResultView	ExplainResultView.vue:1	c	776389139f04	-	explainResults.ts#getPlan walk toggleNode metricsLine
 -	consoleCompletionSources	completion.ts:212	c	7c5933eeba2f	-	mongoCompletionSource redisCompletionSource consoleRelationNames sqlLanguageService.ts#sqlCompletionSources mongoCollectionNames enclosingCollectionPath toSnippetTemplate rootRelationNames
 -	mongoCompletionSource	completion.ts:102	c	2b244c974058	-	mongoCollectionNames enclosingCollectionPath toSnippetTemplate databaseSegment
 -	copyAllDocuments	copyAll.ts:33	c	ce789f49bab3	-	jsonArrayOf compactShellText indented
 -	handleAlterTable	ddl.ts:295	c	89719f005823	-	lookup sqlNodes.ts#done parseColumnDef tableKey isTypeStop applyConstraintWord sqlNodes.ts#keywordText
--	handleCommentOnColumn	ddl.ts:313	c	75ba3cb5401f	-	lookup tableKey
+parse.sql-statement.comment-on-column	handleCommentOnColumn	ddl.ts:313	G	75ba3cb5401f	Parses COMMENT ON COLUMN and sets the comment on the matching indexed table column	lookup tableKey
 -	handleCreateIndex	ddl.ts:277	c	acb2bb555279	-	lookup tableKey
 -	handleCreateTable	ddl.ts:249	c	b2f9b058d278	-	parseColumnDefs register parseColumnDef tableKey isTypeStop applyConstraintWord
 -	handleCreateView	ddl.ts:265	c	b22483f035fd	-	register tableKey
 -	handleStatement	ddl.ts:336	c	6732d500aa21	-	handleCreateTable handleCreateView handleCreateIndex handleAlterTable handleCommentOnColumn parseColumnDefs register lookup
--	parseColumnDefs	ddl.ts:222	c	5e381b2c6b55	-	parseColumnDef isTypeStop applyConstraintWord sqlNodes.ts#keywordText
+parse.sql-statement.column-defs	parseColumnDefs	ddl.ts:222	G	5e381b2c6b55	Splits a CREATE TABLE paren list at commas into column definitions with types and constraints	parseColumnDef isTypeStop applyConstraintWord sqlNodes.ts#keywordText
 -	parseDdl	ddl.ts:362	c	a084d3830cac	-	sqlNodes.ts#parseSql handleStatement sqlNodes.ts#tokenOptionsFor handleCreateTable handleCreateView handleCreateIndex handleAlterTable handleCommentOnColumn
 -	formatConsoleText	format.ts:200	c	ac7b55ba0e59	-	formatMongoStatement loadSqlFormatter formatterDialectFor firstLine rebuildWithDirectives joinFormattedStatements mongoStatement.ts#findMatchingParen mongoStatement.ts#splitTopLevelArgs
 -	formatMongoStatement	format.ts:72	c	da72c1082fb8	-	mongoStatement.ts#findMatchingParen mongoStatement.ts#splitTopLevelArgs
@@ -61,7 +61,7 @@
 -	aliasColumns	sqlSchemaCompletion.ts:39	c	fd3ed0376823	-	sqlRefs.ts#statementsWithRefs schemaAt columnsAt sqlNodes.ts#parseSql sqlRefs.ts#refsInStatement sqlRefs.ts#collectCteNames sqlNodes.ts#tokenOptionsFor sqlRefs.ts#classifyKeyword
 -	sqlSchemaCompletionSource	sqlSchemaCompletion.ts:66	c	99d038dd0f54	-	sqlKeywordCompletion.ts#sqlKeywordCompletionSource sqlNodes.ts#unquoteIdent aliasColumns toOption schemaAt sqlKeywordCompletion.ts#optionsFor sqlRefs.ts#statementsWithRefs columnsAt
 -	endTabTransaction	state.ts:250	c	0cf7c502520a	-	transaction.ts#takeOpenTransaction transaction.ts#sharedWithAnotherTab transaction.ts#endStatements
--	pushPlanResult	state.ts:401	c	2660421a7166	-	dropResults resultPageKey explainResults.ts#setPlan evictOldestResults
+build.result.console-plan	pushPlanResult	state.ts:401	F	2660421a7166	Appends or replaces a query plan result in a console tab, evicting the oldest results	dropResults resultPageKey explainResults.ts#setPlan evictOldestResults
 -	recordRun	state.ts:420	c	cf97641bf278	-	transaction.ts#trackTransaction endTabTransaction transaction.ts#sessionKey transaction.ts#liveSession transaction.ts#applyStatement transaction.ts#commitsImplicitly transaction.ts#stripLeadingComments transaction.ts#takeOpenTransaction
 -	releaseResult	state.ts:111	c	06fe62344b94	-	explainResults.ts#dropPlan pruneExpandedDocIds
 -	runAutoExplainGate	state.ts:215	c	4665222e582d	-	autoExplainCheck explain.ts#isExplainable thresholdRowsFor worstFlaggedIndex isFlaggedPlan

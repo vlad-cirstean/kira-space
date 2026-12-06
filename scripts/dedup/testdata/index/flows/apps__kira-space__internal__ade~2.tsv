@@ -1,4 +1,12 @@
 # dir apps/kira-space/internal/ade
+-	decideRebaseOutcome	rebaseverify.go:102	c	b93c5f4fca8e	-	runs.go#finishState runs.go#reportOf
+-	verifyRebase	rebaseverify.go:23	c	834fa2e517dc	-	opName unmergedOnly
+-	adoptWorktree	reconcile.go:269	c	aaea948a69c8	-	startBase adoptRow awaitRowSetup baseRowID callwait.go#callWait agenttools.go#setupDone
+-	awaitRowSetup	reconcile.go:365	c	a8662ca9cb1f	-	callwait.go#callWait agenttools.go#setupDone
+-	reconcileAfterGit	reconcile.go:104	c	769e0970ee77	-	reconcileRepo lockedInventory adoptWorktree reconcileRow startBase adoptRow awaitRowSetup reconcileBusy
+-	reconcileAllSoon	reconcile.go:71	c	7ff96cdcb6f3	-	reconcileSoon schedule reconcileRepoID reconcileRepo
+-	reconcileGone	reconcile.go:230	c	b1b27cbb5701	-	hasOtherRow taskbranches.go#ownKind
+-	reconcileRepoID	reconcile.go:82	c	d6904268ab74	-	reconcileRepo lockedInventory adoptWorktree reconcileRow startBase adoptRow awaitRowSetup reconcileBusy
 -	reconcileRepo	reconcile.go:110	c	c7968515caf9	-	lockedInventory adoptWorktree reconcileRow startBase adoptRow awaitRowSetup reconcileBusy reconcileGone
 -	reconcileRow	reconcile.go:159	c	fcaf82aa03e9	-	reconcileBusy lockedInventory reconcileGone holders.go#followTaskLink setupRunning hasOtherRow taskbranches.go#ownKind
 -	reconcileSoon	reconcile.go:65	c	a1b51b90302b	-	schedule reconcileRepoID reconcileRepo lockedInventory adoptWorktree reconcileRow
@@ -7,7 +15,7 @@
 -	syncLiveStatuses	recover.go:64	c	c96bff356c95	-	status.go#loadStatusConfig status.go#syncStatusWith status.go#statusKey status.go#resolveStepStatus status.go#notStarted
 -	AddFolder	repoconfig.go:173	c	17141e0b0b19	-	importFolder folderwatch.go#startFolderWatch folderwatch.go#stopFolderWatch folderByPath folderwatch.go#scanFolder folderwatch.go#skipFolderDir folderwatch.go#rescan folderwatch.go#loop
 -	RepoConfigChanged	repoconfig.go:88	c	49d92903b5d0	-	dropRepoConfigs pruneRemoved deploy.go#refreshEnvScripts board_deadline.go#allReposMoved deploy.go#RunEnvScripts repoConfig deploy.go#runEnvScript
--	ReposChanged	repoconfig.go:61	c	1eaf2c004283	-	dropRepoConfigs board_deadline.go#allReposMoved
+invalidate.cache.repo-configs	ReposChanged	repoconfig.go:61	F	1eaf2c004283	Drops kept repo configs and invalidates the board after an outside repo change	dropRepoConfigs board_deadline.go#allReposMoved
 -	SetFolderHidden	repoconfig.go:226	c	3b5c02f6935c	-	folderByPath wireFolder
 -	SetFolderWatch	repoconfig.go:202	c	626e0b2ef88a	-	folderwatch.go#startFolderWatch folderwatch.go#stopFolderWatch folderByPath folderwatch.go#skipFolderDir folderwatch.go#rescan folderwatch.go#loop wireFolder folderwatch.go#stopsFolderWalk
 -	importFolder	repoconfig.go:259	c	903ec18c0f95	-	folderwatch.go#scanFolder folderwatch.go#stopsFolderWalk folderwatch.go#skipFolderName folderwatch.go#isBareRepo
@@ -15,7 +23,7 @@
 -	AgentRestoreState	restore.go:136	c	36eb6a1be192	-	list restoreItem drop isLatestAttempt
 -	RestoreAgent	restore.go:234	c	ab8d6c5b58cb	-	find runs.go#ResumeRun resumeRunInTUI reopenSession drop runs.go#resumeRun reviewstep.go#resumeReviewRound runs.go#queueResumeLocked
 -	OpenReviewWindow	review.go:151	c	74116442d1b5	-	review_working.go#promoteBranchReview review_working.go#warnPromote
--	closeTaskWindows	review.go:333	c	bf24076b5478	-	fileswindow.go#filesWindowKey fileswindow.go#ForgetFilesWindow fileswindow.go#keyOf fileswindow.go#remove taskfiles.go#TaskFilesClose
+close.window.task	closeTaskWindows	review.go:333	F	bf24076b5478	Closes a task's review and Files windows and drops their records and file sessions	fileswindow.go#filesWindowKey fileswindow.go#ForgetFilesWindow fileswindow.go#keyOf fileswindow.go#remove taskfiles.go#TaskFilesClose
 -	ForwardReviewComments	review_agent.go:159	c	5ea14ceabc6b	-	forwardMessage review_working.go#promoteBranchReview reviewstep.go#commentVars
 -	LaunchReviewAgent	review_agent.go:78	c	187adf407ee3	-	launchReviewAgent stagesettings.go#stepAgentOf launches.go#launchDirs review.go#changeRequestURL vars.go#composeReviewMessage vars.go#repoVars review.go#linkedChangeRequest vars.go#repoLineVars
 -	ReviewForwardText	review_agent.go:141	c	bde76747a5cd	-	forwardMessage review_working.go#promoteBranchReview reviewstep.go#commentVars
@@ -91,7 +99,7 @@
 -	prepareSandbox	sandbox.go:145	c	27f3aab8d7f0	-	storeSandbox sandboxInput sandboxGrantFor rebase.go#rebaseWorktrees requestedWorktreeDirs
 -	sandboxInput	sandbox.go:54	c	91f70a140234	-	rebase.go#rebaseWorktrees requestedWorktreeDirs
 -	watchSandbox	sandbox.go:293	c	d4fc7037b420	-	watchDenials countDenials
--	OnTUIAgentStarted	sandbox_tui.go:221	c	762db91a792f	-	storeSessionSandbox sandbox.go#watchDenials countSessionDenials
+watch.process.sandbox-denials	OnTUIAgentStarted	sandbox_tui.go:221	F	762db91a792f	Marks a TUI agent sandbox started, stores the session sandbox row and watches its pid for denials	storeSessionSandbox sandbox.go#watchDenials countSessionDenials
 -	SessionSandbox	sandbox_tui.go:296	c	3d6329e3e239	-	sandbox.go#sandboxDetail board_facts.go#nonNil
 -	resumeSandboxPlan	sandbox_tui.go:87	c	1dc71f9a6e77	-	launches.go#launchDirs manualSandboxPlan
 -	sandboxTUI	sandbox_tui.go:326	c	acf3eb754bfd	-	prepareTUISandbox applyTUISandbox
@@ -138,7 +146,7 @@
 -	editableRow	taskbranches.go:21	c	8c0d50d0dae4	-	agenttools.go#worktreePath launches.go#checkNoBackgroundRun
 -	setTaskBranch	taskbranches.go:213	c	24ebf36e86fb	-	ownKind board_writes.go#resolveExisting checkFreshName createNamed wireRow gitfacts.go#resolveKind board_facts.go#repoFacts board.go#applyChecks
 -	wireRow	taskbranches.go:278	c	3c216557bf59	-	board_facts.go#repoFacts board.go#applyChecks board_facts.go#repoFactsWith board.go#cachesFor board_facts.go#toWireSetup board.go#lastFetchAt board_facts.go#collectRepo gitfacts.go#newRepoCaches
--	SpawnTask	taskcreate.go:190	c	443b1de7950f	-	planChildTask taskRequestWait openTaskRequest runnote.go#holdRunNote finishWait agentops.go#finishApprovalOp runnote.go#releaseRunNote createChild
+build.record.child-task	SpawnTask	taskcreate.go:190	F	443b1de7950f	Validates and awaits approval for a child task, holding the run note while waiting, then creates it	planChildTask taskRequestWait openTaskRequest runnote.go#holdRunNote finishWait agentops.go#finishApprovalOp runnote.go#releaseRunNote createChild
 -	createChild	taskcreate.go:311	c	e56fd3aa97ff	-	board_writes.go#buildNewTask board_writes.go#jiraFields board_writes.go#firstStepID base.go#repoNickOf base.go#storedBase base.go#resolveChoice
 -	planChildTask	taskcreate.go:235	c	81e07827b09c	-	resolveWorkflowRef holders.go#callSource base.go#repoNickOf base.go#storedBase board_writes.go#firstStepID base.go#resolveChoice base.go#plannerChoice gitfacts.go#resolveBaseRow
 -	TaskFileBlame	taskfiles.go:138	c	07a945d88bc9	-	taskWorktree mainWorktree badPath
@@ -150,7 +158,7 @@
 -	newTaskWatch	taskwatch.go:103	c	45d90969c3f2	-	skipDir fire loop slashRel take run handle walkFiles
 -	registerSpaceGrant	taskwatch.go:61	c	b87a0a061133	-	spaceCallOf watchTask unwatchTask newTaskWatch callerKey detailssubmit.go#clearFileErrors skipDir fire
 -	relOf	taskwatch.go:239	c	bc8615ba6e41	-	keepTaskFile slashRel
--	watchTask	taskwatch.go:74	c	5b502f7a332b	-	newTaskWatch callerKey skipDir fire loop slashRel take run
+watch.directory.task-folder	watchTask	taskwatch.go:74	F	5b502f7a332b	Starts or joins a debounced watch of a task folder per caller, applying changes as caller edits	newTaskWatch callerKey skipDir fire loop slashRel take run
 -	decorateTask	taskwf.go:117	c	6cfb1a64f0fd	-	decodedSnapshot workflow workflowHash
 -	SetTaskWorkflow	taskworkflow.go:20	c	12181a913460	-	board_writes.go#firstStepID clearStepMessages
 -	Abort	tracker.go:650	c	7f51cf7ef261	-	clearTurnLocked opsrecord.go#recordSessionEnd

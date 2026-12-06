@@ -1,5 +1,5 @@
 # dir apps/kira-space/frontend/src/ade/v2/run
--	AdeRepoGateDialog	AdeRepoGateDialog.vue:1	c	41b3f228cd8a	-	openRepos pick labelOf drop
+render.dialog.repo-gate	AdeRepoGateDialog	AdeRepoGateDialog.vue:1	F	41b3f228cd8a	Dialog asking which repos a task needs, with pick, drop and open-repos actions	openRepos pick labelOf drop
 -	AdeRunDialog	AdeRunDialog.vue:1	c	e778adc6075e	-	send runPreview.ts#runPreviewVars close
 -	AdeTaskActionButton	AdeTaskActionButton.vue:1	c	33a3de806b92	-	warm useTaskAction.ts#useTaskAction runPreview.ts#usePrefetchRunPreview useTaskAction.ts#run useTaskAction.ts#startNew runPreview.ts#runPreviewVars useTaskAction.ts#runStep
 -	run	useTaskAction.ts:85	c	699938c94f7e	-	runStep runOp

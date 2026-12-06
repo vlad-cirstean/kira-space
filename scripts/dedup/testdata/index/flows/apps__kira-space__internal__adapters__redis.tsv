@@ -1,7 +1,7 @@
 # dir apps/kira-space/internal/adapters/redis
 -	Connect	adapter.go:54	c	c1654754593e	-	client.go#connectRedis client.go#closeAll setConnected client.go#newDbConnectionSet client.go#dial client.go#retire
 -	Count	adapter.go:217	c	2dd5b88f8458	-	resolveKeyTarget read.go#countKey
--	Disconnect	adapter.go:84	c	9db27e080252	-	client.go#closeAll clearConnected
+close.connection.redis	Disconnect	adapter.go:84	G	9db27e080252	Closes every Redis client in the set and clears connected state	client.go#closeAll clearConnected
 -	Execute	adapter.go:264	c	d9bda3c4a603	-	console.go#execute console.go#rejectConnectionStateCommand client.go#isReadOnlyCommand console.go#consoleReadTimeoutFor consolebound.go#runBoundedCommand client.go#subcommandReadOnly console.go#blockingTimeout console.go#runConsoleCommand
 -	KeyTypes	adapter.go:289	c	c0103ea5d737	-	resolveKeyTarget catalog.go#groupByDB
 -	Mutate	adapter.go:243	c	d23590933a5a	-	mutate.go#mutateDB mutate.go#resolveDatabaseSegment mutate.go#preview mutate.go#applyUpdate mutate.go#applyDelete mutate.go#applyInsert mutate.go#renderOpText mutate.go#assertEditableType

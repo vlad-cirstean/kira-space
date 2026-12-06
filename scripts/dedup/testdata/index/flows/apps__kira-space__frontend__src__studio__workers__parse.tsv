@@ -1,7 +1,7 @@
 # dir apps/kira-space/frontend/src/studio/workers/parse
 -	abort	client.ts:120	c	f76e0691802b	-	abortError pump killWorker spawn postMessage runInline terminate onWorkerFailure
 -	createParseClient	client.ts:43	c	5c06a4bc421c	-	abortError onAbort pump abort killWorker spawn postMessage runInline
--	onWorkerFailure	client.ts:71	c	8b4c07af0c66	-	killWorker runInline terminate settle
+retry.worker.inline-fallback	onWorkerFailure	client.ts:71	G	8b4c07af0c66	Kills a failed worker and reruns its running and queued jobs inline unless aborted	killWorker runInline terminate settle
 -	pump	client.ts:99	c	7f0518323ac3	-	killWorker spawn postMessage runInline terminate onWorkerFailure settle
 -	spawn	client.ts:79	c	7f0518323ac3	-	pump onWorkerFailure killWorker postMessage runInline terminate settle
 -	useParseWorker	useParseWorker.ts:10	c	d944b4c885af	-	runLatest run

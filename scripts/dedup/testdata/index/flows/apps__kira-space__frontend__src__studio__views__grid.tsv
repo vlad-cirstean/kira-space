@@ -1,9 +1,9 @@
 # dir apps/kira-space/frontend/src/studio/views/grid
--	ColumnsMenu	ColumnsMenu.vue:1	c	3bc34332906e	-	selectAll selectNone currentProjection initialOrder menu.ts#filterColumnNames focusSearch menu.ts#nextProjectionFromSelectedColumns sameProjection
+render.menu.grid-columns	ColumnsMenu	ColumnsMenu.vue:1	F	3bc34332906e	Grid columns menu: search, select all or none, stored order and projection from picked columns	selectAll selectNone currentProjection initialOrder menu.ts#filterColumnNames focusSearch menu.ts#nextProjectionFromSelectedColumns sameProjection
 -	DataToolbar	DataToolbar.vue:1	c	b7a824f3038b	-	ColumnsMenu.vue#ColumnsMenu onAddRow onCount onDeleteRow onFirst onJump onLast onNext
 -	onAddRow	DataToolbar.vue:181	c	3c578e73d2bd	-	pendingChanges.ts#addInsertRow pendingChanges.ts#ensure
 -	onDeleteRow	DataToolbar.vue:194	c	ff3c9bd26c3a	-	pendingChanges.ts#stageDelete pendingChanges.ts#discardInsertRow pendingChanges.ts#ensure pendingChanges.ts#guardedRow
--	DataView	DataView.vue:1	c	298c34b1aeff	-	DataToolbar.vue#DataToolbar onCloseSearch onCommit onDiscard onGoToMatch onRefresh onRevealColumn onStop
+render.panel.data-view	DataView	DataView.vue:1	F	298c34b1aeff	Table data view: toolbar, grid, find, commit or discard staged edits, refresh and stop	DataToolbar.vue#DataToolbar onCloseSearch onCommit onDiscard onGoToMatch onRefresh onRevealColumn onStop
 -	onCommit	DataView.vue:124	c	56d58e45a984	-	openEdit.ts#flushOpenEdit pendingChanges.ts#commitPending state.ts#reloadAfterMutation confirmKeepUnmatched pendingChanges.ts#reconcileAfterUnknownCommit pendingChanges.ts#buildPlan pendingChanges.ts#send pendingChanges.ts#clearPending
 -	onDiscard	DataView.vue:148	c	032b5a983f49	-	pendingChanges.ts#discardPending pendingChanges.ts#clearPending
 -	onRefresh	DataView.vue:155	c	bf04d7f1e490	-	state.ts#reload state.ts#load state.ts#loadPage
@@ -21,14 +21,14 @@
 -	clearSelectedCells	SlickGridHost.vue:1365	c	670d4d645070	-	pendingChanges.ts#stageNull pendingChanges.ts#stageChange pendingChanges.ts#ensure pendingChanges.ts#discardCellEdit
 -	computeStagedHash	SlickGridHost.vue:640	c	a50826ab287b	-	pendingChanges.ts#pendingOnPage pendingChanges.ts#rowsByKey pendingChanges.ts#keysFor
 -	onBeforeEditCell	SlickGridHost.vue:1121	c	c380617cafed	-	isDeleted pendingChanges.ts#isPendingDelete
--	onCellContextMenu	SlickGridHost.vue:1204	c	20b2c77e3a8c	-	menu.ts#rowMenu canDeleteRows menu.ts#cellMenu copySource isDeleted startEditCell onPaste menu.ts#snapshotsThunk
--	onCellRangeSelecting	SlickGridHost.vue:622	c	0509b81306a2	-	toPageRowSelection fieldAtDisplayCol toPageRow
+open.menu.grid-cell	onCellContextMenu	SlickGridHost.vue:1204	F	20b2c77e3a8c	Selects the clicked cell unless covered, then opens cell and row menu with edit, paste and copy	menu.ts#rowMenu canDeleteRows menu.ts#cellMenu copySource isDeleted startEditCell onPaste menu.ts#snapshotsThunk
+render.selection.drag-feedback	onCellRangeSelecting	SlickGridHost.vue:622	F	0509b81306a2	Paints live cell-range drag feedback on the selected-cell layer in page row terms	toPageRowSelection fieldAtDisplayCol toPageRow
 -	onCopy	SlickGridHost.vue:1316	c	919891b6a3e5	-	copySource rowsForColumnOps
--	onGridClick	SlickGridHost.vue:772	c	753f711a7d06	-	navEntryAt fkEdgesFor fkEdgeForItem openPreview
--	onGridContextMenu	SlickGridHost.vue:1284	c	29cfb37316e0	-	onGutterContextMenu onCellContextMenu menu.ts#rowMenu canDeleteRows menu.ts#cellMenu copySource isDeleted startEditCell
--	onGridHeaderContextMenu	SlickGridHost.vue:1295	c	6f321b9ba7d4	-	onHeaderContextMenuHandler menu.ts#headerMenu columnValuesFor menu.ts#existingMaskRule menu.ts#nextProjectionAfterHidingColumn menu.ts#markColumnMaskKind menu.ts#clearColumnMask
+open.panel.fk-preview	onGridClick	SlickGridHost.vue:772	F	753f711a7d06	On a cell nav button click resolves FK or PK links and opens a preview or a link menu	navEntryAt fkEdgesFor fkEdgeForItem openPreview
+open.menu.grid-cell	onGridContextMenu	SlickGridHost.vue:1284	F	29cfb37316e0	Routes a grid right-click to the gutter row menu or the cell menu	onGutterContextMenu onCellContextMenu menu.ts#rowMenu canDeleteRows menu.ts#cellMenu copySource isDeleted startEditCell
+open.menu.grid-column	onGridHeaderContextMenu	SlickGridHost.vue:1295	F	6f321b9ba7d4	Opens a column header menu: hide via projection, mask kinds, copy column values	onHeaderContextMenuHandler menu.ts#headerMenu columnValuesFor menu.ts#existingMaskRule menu.ts#nextProjectionAfterHidingColumn menu.ts#markColumnMaskKind menu.ts#clearColumnMask
 -	onGridRendered	SlickGridHost.vue:696	c	4d70d4f92730	-	refreshStagedLayer placeNavButtonsForRenderedCells computeStagedHash pendingChanges.ts#pendingOnPage
--	onGutterContextMenu	SlickGridHost.vue:1176	c	86d58e4ae882	-	menu.ts#rowMenu canDeleteRows menu.ts#snapshotsThunk menu.ts#copiedMessage pendingChanges.ts#duplicateAsInsert menu.ts#hasPendingChange pendingChanges.ts#discardRowChange caps
+open.menu.grid-row	onGutterContextMenu	SlickGridHost.vue:1176	F	86d58e4ae882	Right-click on gutter selects the row unless in selection, opens row menu: copy, duplicate, discard, delete	menu.ts#rowMenu canDeleteRows menu.ts#snapshotsThunk menu.ts#copiedMessage pendingChanges.ts#duplicateAsInsert menu.ts#hasPendingChange pendingChanges.ts#discardRowChange caps
 -	onHeaderCellRendered	SlickGridHost.vue:845	c	1cb6b50d1bb6	-	foreignKeyNamesFor keyLabelFor onHeaderSelectClick cycleSortFor
 -	onHeaderClick	SlickGridHost.vue:955	c	b71168232490	-	onSelectAll toPageRowSelection toPageRow
 -	onInsertGridInput	SlickGridHost.vue:1163	c	ec9032a6ff7e	-	insertInputTarget isGeneratedColumn pendingChanges.ts#stageInsertValue
@@ -45,7 +45,7 @@
 -	cellMenu	menu.ts:264	c	5053dd5c19c1	-	foreignKeyNavItems foreignKeyEditItems referencedByMenuItems fkNavItem fkEditItem referencedByItems qualifiedNameForPath navigateForeignKey
 -	foreignKeyEditItems	menu.ts:189	c	905c45e9c75d	-	fkEditItem qualifiedNameForPath editReferencedRow focusRequest.ts#requestCellFocus
 -	foreignKeyNavItems	menu.ts:158	c	3a172e45904f	-	fkNavItem qualifiedNameForPath navigateForeignKey
--	headerMenu	menu.ts:542	c	38fbe5e8c2d3	-	existingMaskRule nextProjectionAfterHidingColumn markColumnMaskKind clearColumnMask
+build.menu.grid-header	headerMenu	menu.ts:542	F	38fbe5e8c2d3	Builds column header menu: hide via projection, set or clear mask kind, copy values	existingMaskRule nextProjectionAfterHidingColumn markColumnMaskKind clearColumnMask
 -	referencedByMenuItems	menu.ts:212	c	a5778c8377f8	-	referencedByItems fkNavItem qualifiedNameForPath navigateForeignKey
 -	rowMenu	menu.ts:408	c	2de488e12eab	-	snapshotsThunk copiedMessage pendingChanges.ts#duplicateAsInsert hasPendingChange pendingChanges.ts#discardRowChange pendingChanges.ts#addInsertRow pendingChanges.ts#stagedValue pendingChanges.ts#stageInsertValue
 -	applyPastedCells	paste.ts:96	c	3febd2a89747	-	columnIsGenerated pendingChanges.ts#addInsertRow stagePastedRow pendingChanges.ts#ensure pendingChanges.ts#stageInsertValue pastedValue pendingChanges.ts#stageNull pendingChanges.ts#stageEdit

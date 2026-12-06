@@ -12,4 +12,4 @@
 -	typeDescription	typeGlossary.ts:250	c	e207939d358d	-	unwrapClickHouseWrappers normalize
 -	useConnectionGate	useConnectionGate.ts:22	c	e4aa3a5d52e1	-	tabNeedsReconnect onReconnectAndLoad
 -	useEditBuffer	useEditBuffer.ts:36	c	c6a2fab7bf03	-	applyBeautify~2 reset~2 reseed~2 writeDoc~2
--	createRuntimeStore	viewOp.ts:37	c	b81ce1c0284f	-	setActionError setSearchOpen toggleSearchOpen
+build.map.tab-runtime	createRuntimeStore	viewOp.ts:37	G	b81ce1c0284f	Creates a per-tab runtime map with lazy defaults, close hook, action error and search open state	setActionError setSearchOpen toggleSearchOpen

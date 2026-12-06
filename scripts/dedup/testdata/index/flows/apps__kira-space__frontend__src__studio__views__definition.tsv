@@ -1,6 +1,6 @@
 # dir apps/kira-space/frontend/src/studio/views/definition
 -	ColumnsSection	ColumnsSection.vue:1	c	6b52bba8486b	-	onContextMenu keyLabel menu.ts#columnsSectionMenu menu.ts#targetTabForTable menu.ts#nextProjectionAfterAddingColumn
--	onContextMenu	ColumnsSection.vue:40	c	e517943a9905	-	menu.ts#columnsSectionMenu menu.ts#targetTabForTable menu.ts#nextProjectionAfterAddingColumn
+open.menu.definition-column	onContextMenu	ColumnsSection.vue:40	F	e517943a9905	Selects a definition column and opens its menu: add to projection of the table tab, copy	menu.ts#columnsSectionMenu menu.ts#targetTabForTable menu.ts#nextProjectionAfterAddingColumn
 -	ConstraintsSection	ConstraintsSection.vue:1	c	f9f1b10040ab	-	referencedTableName onNavigate
 -	DefinitionView	DefinitionView.vue:1	c	87fd8fd30aa7	-	ColumnsSection.vue#ColumnsSection ConstraintsSection.vue#ConstraintsSection closeSearch onCopy onOpenConsole onRefresh IndexesSection.vue#IndexesSection PropertiesSection.vue#PropertiesSection
 -	onRefresh	DefinitionView.vue:62	c	03e701366295	-	state.ts#load state.ts#findTab

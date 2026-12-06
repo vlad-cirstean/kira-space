@@ -1,4 +1,4 @@
 # dir apps/kira-space/frontend/src/studio/workbench/exec
--	ExecRuleDialog	ExecRuleDialog.vue:1	c	fd6ba87d9b6a	-	onSave execRules.ts#isTargetPattern targetText toggle execRules.ts#isHostPattern execRules.ts#isNamePattern
--	ExecToolSection	ExecToolSection.vue:1	c	a0920239cb16	-	ExecRuleDialog.vue#ExecRuleDialog onSave openDocs execRules.ts#effectiveLevels execRules.ts#runningOS defaultItems setDefault execRules.ts#actionLabelKey
--	isTargetPattern	execRules.ts:29	c	d0e6fd999966	-	isHostPattern isNamePattern
+render.dialog.exec-rule	ExecRuleDialog	ExecRuleDialog.vue:1	F	fd6ba87d9b6a	Exec rule dialog: action, verbs, targets and effects with pattern checks, saving a validated rule	onSave execRules.ts#isTargetPattern targetText toggle execRules.ts#isHostPattern execRules.ts#isNamePattern
+render.panel.exec-tool	ExecToolSection	ExecToolSection.vue:1	F	a0920239cb16	Exec tool section: install steps per OS, rules list with edit dialog, default levels per effect	ExecRuleDialog.vue#ExecRuleDialog onSave openDocs execRules.ts#effectiveLevels execRules.ts#runningOS defaultItems setDefault execRules.ts#actionLabelKey
+match.string.exec-target-pattern	isTargetPattern	execRules.ts:29	F	d0e6fd999966	True when an exec rule target entry is a valid host or name pattern for its tool	isHostPattern isNamePattern

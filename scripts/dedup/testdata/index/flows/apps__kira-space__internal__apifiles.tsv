@@ -2,9 +2,9 @@
 -	DocModel	docs.go:18	c	4701157fc242	-	rules.go#newDecoders rules.go#collectionElement rules.go#collectionStandIn rules.go#collectionVars rules.go#itemKindRule rules.go#itemUniqueRule rules.go#varKindRule rules.go#varUniqueRule
 -	FileText	form.go:39	c	1aea9e82164e	-	detailLocked store.go#problemView
 -	SaveFile	form.go:79	c	61e4af729cc0	-	saveLocked store.go#noteProblems1 detailLocked store.go#problemView
--	ImportCollection	import.go:103	c	57904265f510	-	importCollectionLocked freeStem freeCollectionName importVariables itemsOf store.go#setOrigin dropOrigins store.go#fileExists
+write.file.postman-import	ImportCollection	import.go:103	F	57904265f510	Writes a parsed Postman collection as a collection file with variables and origins, emitting changes	importCollectionLocked freeStem freeCollectionName importVariables itemsOf store.go#setOrigin dropOrigins store.go#fileExists
 -	ImportEnvironment	import.go:161	c	074436b291da	-	importEnvironmentLocked freeStem importVariables secrets.go#Status store.go#fileExists
--	importCollectionLocked	import.go:113	c	bb367a928bbc	-	freeStem freeCollectionName importVariables itemsOf store.go#setOrigin dropOrigins store.go#fileExists format.go#HTTPOf
+convert.file.postman-collection	importCollectionLocked	import.go:113	F	bb367a928bbc	Converts a Postman tree into a collection file under a free stem with variables, items and origins	freeStem freeCollectionName importVariables itemsOf store.go#setOrigin dropOrigins store.go#fileExists format.go#HTTPOf
 -	itemsOf	import.go:49	c	05d03407829b	-	format.go#HTTPOf store.go#setOrigin format.go#enabledPtr store.go#originKey
 -	DeleteEnvironment	lifecycle.go:544	c	0194dd8aec74	-	environmentFile deleteFiles store.go#syncLocked store.go#noteProblems store.go#pruneOrphans
 -	DeleteItems	lifecycle.go:210	c	60682a5bca0a	-	deleteFiles store.go#syncLocked store.go#noteProblems store.go#pruneOrphans
@@ -27,7 +27,7 @@
 -	newDecoders	rules.go:203	c	5245c2cf9880	-	collectionElement collectionStandIn collectionVars itemKindRule itemUniqueRule varKindRule varUniqueRule pruneSkipped
 -	pruneSkipped	rules.go:262	c	7aa2e247d03d	-	itemAt subtreeIDs pointerAfter removeAt
 -	Reveal	secrets.go:57	c	6c75c44b4084	-	Snapshot OpenAll Source
--	CreateCollection	store.go:574	c	309556ec6c64	-	createFile collectionIDByStem import.go#freeStem rowID fileExists
+write.file.new-collection	CreateCollection	store.go:574	F	309556ec6c64	Writes a new empty collection file under a free stem and returns its row id	createFile collectionIDByStem import.go#freeStem rowID fileExists
 -	CreateEnvironment	store.go:584	c	c9a286881108	-	createFile environmentIDByStem import.go#freeStem rowID fileExists
 -	CreateItem	store.go:670	c	ab3ae092e1c6	-	edit.go#appendItem itemIDByKey rowID
 -	New	store.go:48	c	faac91c1e067	-	rules.go#newDecoders project.go#forgetCollection project.go#recordCollection project.go#forgetEnvironment project.go#recordEnvironment rules.go#collectionElement rules.go#collectionStandIn rules.go#collectionVars

@@ -1,5 +1,5 @@
 # dir apps/kira-space/frontend/src/studio/state
--	pickAndScan	datagripImport.ts:67	c	811b81eb3d88	-	initialSelection openOnFailure looksAlreadyImported
+read.config.datagrip-import	pickAndScan	datagripImport.ts:67	F	811b81eb3d88	Picks a folder, scans DataGrip config and preselects connections not already imported	initialSelection openOnFailure looksAlreadyImported
 -	guardedSavedWrite	guardedSavedWrite.ts:6	c	2956c6992ece	-	confirmOverwrite.ts#isChangedConflict confirmOverwrite.ts#confirmOverwrite confirmOverwrite.ts#isConflictWith
 -	initMaskRulesSync	maskRules.ts:121	c	9389e8308839	-	applyRemote invalidateCorrelationKey
 -	effectiveSchema	schemaColumns.ts:147	c	21c121d46626	-	cachedRelationsFor ddlSchemaFromCached toDdlColumn

@@ -1,2 +1,2 @@
 # dir apps/kira-space/frontend/src/studio/workbench/panels
--	StudioStart	StudioStart.vue:1	c	90d7e0c08047	-	connectionFor hueFor openRecent iconColorClass iconFor
+render.list.studio-recent	StudioStart	StudioStart.vue:1	F	90d7e0c08047	Studio start page listing recent tables with kind icons and connection colour, opening them	connectionFor hueFor openRecent iconColorClass iconFor

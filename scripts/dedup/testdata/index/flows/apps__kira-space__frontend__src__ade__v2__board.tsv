@@ -1,7 +1,7 @@
 # dir apps/kira-space/frontend/src/ade/v2/board
--	behindMain	actions.ts:658	c	47a455a6da54	-	rootIsMain baseLabel
+build.badge.behind-main	behindMain	actions.ts:658	F	47a455a6da54	Tags a main-rooted branch that trails its base with a behind count label naming the base	rootIsMain baseLabel
 -	manualAction	actions.ts:88	c	9470196bbd4d	-	resumableSession advanceAction
--	rebaseConflicts	actions.ts:628	c	fbb1038976d3	-	rebaseConflict baseLabel
+build.badge.rebase-conflicts	rebaseConflicts	actions.ts:628	F	fbb1038976d3	Tags a branch whose rebase onto its base hit conflicts, listing the conflicting paths	rebaseConflict baseLabel
 -	rebasePending	actions.ts:547	c	180e0e89b955	-	lastRebase plain seeLog takeOverOf
 -	rebaseRunFailed	actions.ts:575	c	8ba4be882e3c	-	lastRebase seeLog takeOverOf
 -	rebasing	actions.ts:534	c	ec0b5e004869	-	lastRebase seeLog
@@ -32,7 +32,7 @@
 -	runMessageVars	runMessage.ts:65	c	376e9c3c8144	-	finishVars isImplicit
 -	buildStepBlocks	stepBlocks.ts:182	c	2e9e0833f028	-	stepStatusText workflowForm.ts#runsOnLabel routeText showRuns backLimit runLine modeText nameOf
 -	runLine	stepBlocks.ts:142	c	2738d04b1e15	-	runStatus fixRound returnsChip
--	pathsValid	stepSandbox.ts:66	c	57ef5b720d50	-	isProtectedPath cleanPath isProtectedAbsoluteHome
+validate.path.sandbox-paths	pathsValid	stepSandbox.ts:66	F	57ef5b720d50	True when every path is absolute or home-relative and outside protected system and home locations	isProtectedPath cleanPath isProtectedAbsoluteHome
 -	buildMineEntries	taskOrder.ts:46	c	f307148fe82b	-	calendar.ts#isoToOffset calendar.ts#parseEst calendar.ts#spanDays isDoneTask
 -	placeReviews	taskOrder.ts:89	c	22634d63cf67	-	buildsOnOrConflicts reviewEntry branchGraph.ts#ancestors
 -	planSequence	taskOrder.ts:122	c	658509d7f3e0	-	branchGraph.ts#buildBranchGraph calendar.ts#buildCalendar buildMineEntries onPlan placeReviews branchGraph.ts#pairKey branchGraph.ts#buildConflicts branchGraph.ts#ancestors~2

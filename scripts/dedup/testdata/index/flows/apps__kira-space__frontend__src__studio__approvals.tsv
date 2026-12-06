@@ -11,12 +11,12 @@
 -	ExecResponseBody	ExecResponseBody.vue:1	c	3431cddf5772	-	ApiRequestView.vue#ApiRequestView ExecFields.vue#ExecFields ExecRawCommand.vue#ExecRawCommand ResultReview.vue#ResultReview StagedKeepList.vue#StagedKeepList pendingResponse.ts#usePendingResponse RequestLine.vue#RequestLine ExecNote.vue#ExecNote
 -	ExecValue	ExecValue.vue:1	c	020500e2d17d	-	ExecTokenText.vue#ExecTokenText text execGlyphs.ts#kindIcon execTokens.ts#tokenClass
 -	PendingResponse	PendingResponse.vue:1	c	a6704e074704	-	ReviewTable.vue#ReviewTable TabbedContent.vue#TabbedContent pendingResponse.ts#usePendingResponse plain ReviewTable.vue#focusPopover ReviewTable.vue#measure ReviewTable.vue#widthFor ReviewTable.vue#heightOf
--	ProofReviewBody	ProofReviewBody.vue:1	c	2b5444f161d5	-	diffLines lineClass
+render.git-diff.proof-review	ProofReviewBody	ProofReviewBody.vue:1	F	2b5444f161d5	Renders a proof review approval's diff lines with add and remove colouring	diffLines lineClass
 -	ResultReview	ResultReview.vue:1	c	b61985ba4ba3	-	ReviewRequest.vue#ReviewRequest TabbedContent.vue#TabbedContent codeLine.ts#useCodeLineHeight
--	ReviewTable	ReviewTable.vue:1	c	a29428c9db3c	-	focusPopover measure widthFor heightOf rowEl commitWidth resetWidth isOpenRow
+render.table.approval-review	ReviewTable	ReviewTable.vue:1	F	a29428c9db3c	Virtual approval review table with measured, resizable columns, row heights and cell popovers	focusPopover measure widthFor heightOf rowEl commitWidth resetWidth isOpenRow
 -	trackCell	ReviewTable.vue:156	c	56b20f3f4f1f	-	cellAt firstFilledCol
 -	exemptionRisks	kinds.ts:254	c	65fc7874af51	-	planRisks keptRisks
 -	exemptionVerdict	kinds.ts:129	c	c906112fcea7	-	dbVerdict keptFacts readOnlyWording
 -	queryRisks	kinds.ts:240	c	33fabecf2c11	-	keptRisks planRisks
--	studioApprovalKinds	kinds.ts:411	c	50c473799bae	-	dbVerdict DbTargetIcon dbOperation connectionWhere queryRisks exemptionVerdict exemptionRisks resultVerdict
+register.map.approval-kinds	studioApprovalKinds	kinds.ts:411	F	50c473799bae	Maps each studio approval kind to body, details, verdict, where and risk renderers	dbVerdict DbTargetIcon dbOperation connectionWhere queryRisks exemptionVerdict exemptionRisks resultVerdict
 -	tokenizeRequestUrl	requestLine.ts:55	c	611205282bc8	-	portAt withVars

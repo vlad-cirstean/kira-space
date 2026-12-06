@@ -7,7 +7,7 @@
 -	Disconnect	adapter.go:92	c	681a98dc1b75	-	Cancel clearConnected client.go#CloseAll
 -	Execute	adapter.go:380	c	86e50434d524	-	console.go#reportTransaction console.go#execute console.go#timeoutError console.go#boundArgs console.go#checkExecutable console.go#beginBatch console.go#runBound console.go#verifyReadOnlyWrap
 -	Mutate	adapter.go:367	c	72a08970a84a	-	mutate.go#mutate mutate.go#resolveTablePath catalog.go#getReadTarget query.go#runCommand mutate.go#expectColumn mutate.go#literalRenderer catalog.go#getRelationInfo catalog.go#listColumns
--	Preview	adapter.go:362	c	a5840e14cd33	-	mutate.go#preview mutate.go#resolveTablePath mutate.go#literalRenderer
+format.sql-statement.mutation-preview	Preview	adapter.go:362	F	a5840e14cd33	Renders a mutation plan's ops as Postgres SQL against the quoted schema.table without executing	mutate.go#preview mutate.go#resolveTablePath mutate.go#literalRenderer
 -	Read	adapter.go:283	c	b4f2b16c0fb6	-	read.go#assertReadOnlyFilterSortSafe catalog.go#getReadTarget console.go#setSessionTimeout read.go#readPage console.go#timeoutError catalog.go#getRelationInfo catalog.go#listColumns catalog.go#listIndexes
 -	TestPostgres_AuthMatrix	authmatrix_test.go:17	c	4acddab05902	-	mustExec hostPort postgres_test.go#pgBoundParams postgres_test.go#pgLaneRefusesWrite postgres_test.go#pgLaneStatementTimeout postgres_test.go#pgReadTimeoutCase postgres_test.go#pgExplainPlan
 -	getReadTarget	catalog.go:379	c	760f91795092	-	getRelationInfo listColumns listIndexes

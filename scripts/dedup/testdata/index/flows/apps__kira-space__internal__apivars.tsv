@@ -10,5 +10,5 @@
 -	resolveWithSanitizer	resolve.go:102	c	0c31fc0accba	-	ParseReference resolveOneSpan transforms.go#IsTransformName IsDynamicReference resolvePlainOrUnknown transforms.go#ApplyPipeline nestedDeferredSecretRefs
 -	text	resolve.go:387	c	78068c81736e	-	load resolveWithSanitizer ParseReference resolveOneSpan transforms.go#IsTransformName IsDynamicReference resolvePlainOrUnknown
 -	TestResolveRequestReturnsExactlyTheSecretsItSubstituted	resolve_test.go:114	c	29cf20c92606	-	newResolveService findUsed
--	Reveal	reveal.go:31	c	c15fcf3206fa	-	revealVariable reveal vars.go#Reveal
+decrypt.secret.variable-reveal	Reveal	reveal.go:31	F	c15fcf3206fa	Reveals an API variable's secret behind local authorization, returning an outcome instead of an error	revealVariable reveal vars.go#Reveal
 -	ApplyPipeline	transforms.go:96	c	dc1ed74fe738	-	applyTransform forgivingBase64Decode

@@ -1,3 +1,3 @@
 # dir apps/kira-space/frontend/src/ade/v2/updates
 -	AdeUpdatesPopover	AdeUpdatesPopover.vue:1	c	ae2c233c657a	-	AdeTaskUpdates.vue#AdeTaskUpdates queries.ts#useMarkTrackedSeen AdeTaskUpdates.vue#seen queries.ts#withoutSeen
--	build	useTaskUpdates.ts:20	c	29364dc211fd	-	queries.ts#useTrackedUpdates meaningful.ts#meaningfulUpdates group describe pending
+group.list.tracked-updates	build	useTaskUpdates.ts:20	F	29364dc211fd	Filters tracked updates by settings, groups them by task with descriptions and pending state	queries.ts#useTrackedUpdates meaningful.ts#meaningfulUpdates group describe pending

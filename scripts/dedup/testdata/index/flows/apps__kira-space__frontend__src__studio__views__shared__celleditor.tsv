@@ -1,8 +1,8 @@
 # dir apps/kira-space/frontend/src/studio/views/shared/celleditor
 -	CellEditorDock	CellEditorDock.vue:1	c	e5dc41fe8e80	-	CellEditorView.vue#CellEditorView CellEditorView.vue#applyGenerator CellEditorView.vue#closeFind CellEditorView.vue#closePanel CellEditorView.vue#onToggleDiff CellEditorView.vue#openFormatMenu CellEditorView.vue#toggleFind CellGenerateMenu.vue#CellGenerateMenu
 -	CellEditorView	CellEditorView.vue:1	c	cf7288a86768	-	applyGenerator closeFind closePanel onToggleDiff openFormatMenu toggleFind CellGenerateMenu.vue#CellGenerateMenu TimestampPane.vue#TimestampPane
--	openFormatMenu	CellEditorView.vue:307	c	6bcb9d4cf529	-	formats.ts#formatAutoLabel setFormat formats.ts#formatHelp state.ts#setOverride state.ts#overrideKey
--	setFormat	CellEditorView.vue:303	c	48d2b1e790ad	-	state.ts#setOverride state.ts#overrideKey
+open.menu.cell-format	openFormatMenu	CellEditorView.vue:307	F	6bcb9d4cf529	Opens a radio menu of cell display formats with help text, setting a per-cell override	formats.ts#formatAutoLabel setFormat formats.ts#formatHelp state.ts#setOverride state.ts#overrideKey
+patch.setting.cell-format	setFormat	CellEditorView.vue:303	F	48d2b1e790ad	Sets or clears the selected cell's display format override	state.ts#setOverride state.ts#overrideKey
 -	syncDecodedFromDoc	CellEditorView.vue:186	c	1963f6ec0ee7	-	binary.ts#decodeToText binary.ts#base64ToBytes binary.ts#hexToBytes
 -	TimestampPane	TimestampPane.vue:1	c	ef8b838c4729	-	TimestampReading.vue#TimestampReading timestamp.ts#parseTimestamp timestamp.ts#describeTimestamp syncFieldFromDoc setZone onFieldInput timestamp.ts#defaultShapeFor timestamp.ts#parseIso8601Shaped
 -	onFieldInput	TimestampPane.vue:67	c	257d215a0e55	-	timestamp.ts#fromEditableText shapeOrDefault timestamp.ts#encodeTimestamp timestamp.ts#defaultShapeFor timestamp.ts#pad

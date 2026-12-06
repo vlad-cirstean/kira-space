@@ -1,12 +1,12 @@
 # dir apps/kira-space/frontend/src/workbench
--	GitCredentialDialog	GitCredentialDialog.vue:1	c	d61c837f9f6c	-	onCancel onSubmit
--	MobilePairingDialog	MobilePairingDialog.vue:1	c	ca8835b079ed	-	onApprove onDeny PairingRequestDialog.vue#PairingRequestDialog
+render.dialog.git-credential	GitCredentialDialog	GitCredentialDialog.vue:1	F	d61c837f9f6c	Dialog answering a routed git credential prompt with submit or cancel	onCancel onSubmit
+render.dialog.mobile-pairing	MobilePairingDialog	MobilePairingDialog.vue:1	F	ca8835b079ed	Dialog approving or denying a mobile device pairing request	onApprove onDeny PairingRequestDialog.vue#PairingRequestDialog
 -	OperationsPanel	OperationsPanel.vue:1	c	0c9f03376483	-	onCancel moduleName connectionNameFor connectionFor sourceText parentTool
 -	detailsText	OperationsPanel.vue:279	c	cbbb374ef830	-	connectionNameFor tabTitleFor stepText tabFor
--	fieldsFor	OperationsPanel.vue:226	c	396ac6814be8	-	connectionNameFor tabTitleFor sourceText isExec moduleName tabFor
--	menuFor	OperationsPanel.vue:297	c	2f431bb3ce8e	-	canCancel detailsText cancelLabel tabFor revealTab onRerun connectionNameFor tabTitleFor
+build.list.op-log-fields	fieldsFor	OperationsPanel.vue:226	F	396ac6814be8	Builds operation detail fields for automation runs or ops: script, trigger, cwd, connection, tab	connectionNameFor tabTitleFor sourceText isExec moduleName tabFor
+build.menu.op-log	menuFor	OperationsPanel.vue:297	F	2f431bb3ce8e	Builds an operation row menu: cancel, copy details, reveal tab, rerun in console; automation delegates	canCancel detailsText cancelLabel tabFor revealTab onRerun connectionNameFor tabTitleFor
 -	StatusBar	StatusBar.vue:1	c	42dc251a5acb	-	AgentUsageItem.vue#AgentUsageItem onRevealBlameCommit AgentUsageItem.vue#toneOf
 -	WorkbenchShell	WorkbenchShell.vue:1	c	075ab95ce4c5	-	OperationsPanel.vue#OperationsPanel StatusBar.vue#StatusBar OperationsPanel.vue#onCancel OperationsPanel.vue#moduleName OperationsPanel.vue#connectionNameFor OperationsPanel.vue#connectionFor OperationsPanel.vue#sourceText OperationsPanel.vue#parentTool
 -	createWorkbenchHost	host.ts:15	c	26e763f26c9f	-	tabWindowMove.ts#createTabWindowMove tabWindowMove.ts#movable tabWindowMove.ts#move tabWindowMove.ts#moveList
--	createTabWindowMove	tabWindowMove.ts:32	c	9e02702688a9	-	movable move moveList snapshotBudget releaseHeld
--	installTabInbox	tabWindowMove.ts:128	c	5629123eac28	-	pull pullOnce
+patch.window.move-tabs	createTabWindowMove	tabWindowMove.ts:32	F	9e02702688a9	Moves movable tabs with their state and terminals to another window, releasing held tabs first	movable move moveList snapshotBudget releaseHeld
+subscribe.ipc-event.tab-inbox	installTabInbox	tabWindowMove.ts:128	F	5629123eac28	Subscribes to tab inbox nudges, pulling moved-in tabs one pull at a time	pull pullOnce

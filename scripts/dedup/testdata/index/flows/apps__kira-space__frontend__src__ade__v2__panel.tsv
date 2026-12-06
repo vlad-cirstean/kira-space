@@ -8,9 +8,9 @@
 -	AdeStepBlock	AdeStepBlock.vue:1	c	a89bae3b139e	-	AdeRowDetail.vue#AdeRowDetail AdeRunOutcome.vue#AdeRunOutcome AdeRunSandboxBadge.vue#AdeRunSandboxBadge onMenu at target glyphClass stateLabel
 -	AdeStepMover	AdeStepMover.vue:1	c	97279eac6b2c	-	useStepMoves.ts#move useStepMoves.ts#useStepMoves
 -	AdeTaskActions	AdeTaskActions.vue:1	c	a2425f6f5a8b	-	openFilesWindow openMore
--	AdeTaskBranchForm	AdeTaskBranchForm.vue:1	c	cdceb72794d9	-	submitBranch submitRepo
+render.form.task-branch	AdeTaskBranchForm	AdeTaskBranchForm.vue:1	F	cdceb72794d9	Form adding a branch or repo to a task, submitting new or existing branch with discard option	submitBranch submitRepo
 -	AdeTaskBranchMenu	AdeTaskBranchMenu.vue:1	c	80a551db8ff8	-	AdeTaskBranchForm.vue#AdeTaskBranchForm openForm remove AdeTaskBranchForm.vue#submitBranch AdeTaskBranchForm.vue#submitRepo
 -	AdeTaskHeader	AdeTaskHeader.vue:1	c	4c52030e850e	-	AdePanelForwardBar.vue#AdePanelForwardBar AdePanelForwardBar.vue#dismiss AdePanelForwardBar.vue#forward AdePanelForwardBar.vue#badgeOf
--	AdeTaskPanel	AdeTaskPanel.vue:1	c	d8d118fe34ef	-	AdeMainTab.vue#AdeMainTab AdePanelFrame.vue#AdePanelFrame AdeTaskActions.vue#AdeTaskActions AdeTaskHeader.vue#AdeTaskHeader onRestore showSession AdeEstimateField.vue#AdeEstimateField AdeMainBranches.vue#AdeMainBranches
+render.panel.task-detail	AdeTaskPanel	AdeTaskPanel.vue:1	F	d8d118fe34ef	Task panel: header, actions, main tab with branches and estimate, session reveal and restore	AdeMainTab.vue#AdeMainTab AdePanelFrame.vue#AdePanelFrame AdeTaskActions.vue#AdeTaskActions AdeTaskHeader.vue#AdeTaskHeader onRestore showSession AdeEstimateField.vue#AdeEstimateField AdeMainBranches.vue#AdeMainBranches
 -	AdeWorkflowBlock	AdeWorkflowBlock.vue:1	c	2c6bb2851c7d	-	AdeRowDetail.vue#AdeRowDetail AdeStepBlock.vue#AdeStepBlock AdeStepMover.vue#AdeStepMover edit useSwitchWorkflow.ts#useSwitchWorkflow useSwitchWorkflow.ts#switchTo AdeRunOutcome.vue#AdeRunOutcome AdeRunSandboxBadge.vue#AdeRunSandboxBadge
 -	useSwitchWorkflow	useSwitchWorkflow.ts:13	c	1b64620f5192	-	switchTo lossCounts

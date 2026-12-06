@@ -1,14 +1,14 @@
 # dir apps/kira-space/frontend/src/studio/views/httprequest
 -	BinaryBodyPicker	BinaryBodyPicker.vue:1	c	6b609f573fc8	-	onChooseFile onClearFile files.ts#chooseBodyFile
 -	FormDataTable	FormDataTable.vue:1	c	65ea4fa9c810	-	onKindChange onChooseFile onClearFile files.ts#chooseBodyFile
--	HttpRequestView	HttpRequestView.vue:1	c	bca33f8c0399	-	onCopyAsCurl onSend onStop onUrlPaste QueryParamsTable.vue#QueryParamsTable RequestBodyPane.vue#RequestBodyPane RequestHeadersTable.vue#RequestHeadersTable RequestSettingsPane.vue#RequestSettingsPane
+render.panel.http-request	HttpRequestView	HttpRequestView.vue:1	F	bca33f8c0399	HTTP request view: URL, params, headers, body, settings, send, stop and copy as curl	onCopyAsCurl onSend onStop onUrlPaste QueryParamsTable.vue#QueryParamsTable RequestBodyPane.vue#RequestBodyPane RequestHeadersTable.vue#RequestHeadersTable RequestSettingsPane.vue#RequestSettingsPane
 -	onCopyAsCurl	HttpRequestView.vue:133	c	c6ee24266783	-	state.ts#resolveForExport state.ts#resolveTabState state.ts#buildBodyWire
 -	onSend	HttpRequestView.vue:129	c	d9959fed13f0	-	state.ts#send state.ts#resolveTabState state.ts#buildSettingsWire state.ts#buildBodyWire
 -	RawExchangePane	RawExchangePane.vue:1	c	5e0b5174a4e8	-	buildResponseHead setHostRef
 -	RequestBodyPane	RequestBodyPane.vue:1	c	4377a0424add	-	BinaryBodyPicker.vue#BinaryBodyPicker FormDataTable.vue#FormDataTable onBeautifyBody UrlEncodedTable.vue#UrlEncodedTable setSelection BinaryBodyPicker.vue#onChooseFile BinaryBodyPicker.vue#onClearFile FormDataTable.vue#onKindChange
--	RequestSettingsPane	RequestSettingsPane.vue:1	c	90492d7ebe71	-	onClearJar onEditGlobalDefaults onMaxRedirectsInput onMaxResponseMbInput onRequestTimeoutMsInput onHttpVersionInherit onRequestTimeoutMsInherit onMaxResponseMbInherit
+render.form.http-request-settings	RequestSettingsPane	RequestSettingsPane.vue:1	F	90492d7ebe71	HTTP request settings: timeout, max response size, redirects, version with inherit, cookie jar clear	onClearJar onEditGlobalDefaults onMaxRedirectsInput onMaxResponseMbInput onRequestTimeoutMsInput onHttpVersionInherit onRequestTimeoutMsInherit onMaxResponseMbInherit
 -	ResponseDiffDialog	ResponseDiffDialog.vue:1	c	49dbe0034f4d	-	ordered detectAndBeautify buildMergeView disposeMergeView headerStatusClass headerStatusText
 -	ResponseHistoryList	ResponseHistoryList.vue:1	c	f13c1c490dad	-	onClear onCompare history.ts#setFilterQuery onRowClick onRowKeydown onToggle onDelete showUrl
--	ResponsePane	ResponsePane.vue:1	c	b66d3c90130a	-	RawExchangePane.vue#RawExchangePane ResponseDiffDialog.vue#ResponseDiffDialog ResponseHistoryList.vue#ResponseHistoryList closeCompare closeFind onBackToLatest onCompare toggleFind
--	useRequestFind	useRequestFind.ts:18	c	480a9c49f949	-	toggleRequestFind closeRequestFind
+render.panel.http-response	ResponsePane	ResponsePane.vue:1	F	b66d3c90130a	HTTP response pane: body, raw exchange, history list, compare dialog and find	RawExchangePane.vue#RawExchangePane ResponseDiffDialog.vue#ResponseDiffDialog ResponseHistoryList.vue#ResponseHistoryList closeCompare closeFind onBackToLatest onCompare toggleFind
+toggle.panel.request-find	useRequestFind	useRequestFind.ts:18	F	480a9c49f949	Tracks request body find bar open state, toggling and closing it with focus handoff	toggleRequestFind closeRequestFind
 -	useResponseBody	useResponseBody.ts:16	c	ac8b47425f72	-	request apply

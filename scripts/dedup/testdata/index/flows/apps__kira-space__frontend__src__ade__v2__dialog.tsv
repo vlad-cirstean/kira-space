@@ -3,8 +3,8 @@
 -	archiveMessage	compose.ts:263	c	35e61d00f484	-	wtOf baseDir lastSegment repoSegment
 -	composeDialog	compose.ts:447	c	2f73fa03e15d	-	templateFor busyFor headlessFor resolvedChoice riskText sendLabel mergeMessage archiveMessage
 -	mergeMessage	compose.ts:248	c	cc651e0c97fd	-	mergeWorktree baseDir repoSegment
--	repoLine	compose.ts:289	c	fbd8002687bc	-	wtOf baseDir lastSegment repoSegment
--	sessionMessage	compose.ts:305	c	5f5fc0be9b5a	-	taskOf jiraLine repoLine substitute wtOf handoverLines baseDir lastSegment
+format.line.dialog-repo	repoLine	compose.ts:289	F	fbd8002687bc	Formats a dialog repo line: branch and worktree for own branches, else read-only repo root	wtOf baseDir lastSegment repoSegment
+build.message.session-start	sessionMessage	compose.ts:305	F	5f5fc0be9b5a	Builds session first message: substitutes task, Jira, step, repo and branch lines, worktree and handover into template	taskOf jiraLine repoLine substitute wtOf handoverLines baseDir lastSegment
 -	startMessage	compose.ts:335	c	46d02677eca6	-	taskOf jiraLine repoLine handoverLines wtOf baseDir lastSegment repoSegment
 -	templateFor	compose.ts:348	c	f31fe3cc6e9e	-	mergeMessage archiveMessage sessionMessage startMessage mergeWorktree wtOf taskOf jiraLine
 -	deliverToBranch	flow.ts:90	c	4fc14e8c56d7	-	compose.ts#resolvedChoice deliver.ts#deliver targetFor deliver.ts#openLaunch

@@ -7,17 +7,17 @@
 -	mount	RepoFileView.vue:113	c	9b8e0ca58e48	-	monaco.ts#repoFileUri monaco.ts#repoRevisionFileUri monaco.ts#peekModel resolveText editors.ts#rememberRead reveal.ts#applyMountReveal reveal.ts#consumeReveal monaco.ts#repoFileUriObject
 -	resolveText	RepoFileView.vue:86	c	2d71e79e4f1d	-	editors.ts#knownRead fileContent.ts#loadFileContent
 -	teardownEditor	RepoFileView.vue:51	c	05c556211f5c	-	editors.ts#unmountEditor editors.ts#releaseWidget
--	RepoMultiDiffView	RepoMultiDiffView.vue:1	c	75085a9c72ac	-	disposeSection toggle basename goToFile setContainer containerRef mountSection useDiffEditor.ts#useDiffEditor
+render.git-diff.multi-file	RepoMultiDiffView	RepoMultiDiffView.vue:1	F	75085a9c72ac	Multi-file diff view with collapsible per-file sections mounting Monaco diff editors lazily	disposeSection toggle basename goToFile setContainer containerRef mountSection useDiffEditor.ts#useDiffEditor
 -	mountSection	RepoMultiDiffView.vue:56	c	777db5e7213b	-	containerRef useDiffEditor.ts#useDiffEditor useInlineBlame.ts#useInlineBlame useDiffEditor.ts#mount~2 useDiffEditor.ts#dispose~2 useDiffEditor.ts#goToFile~2 useInlineBlame.ts#attach~2 useInlineBlame.ts#dispose~2
--	setContainer	RepoMultiDiffView.vue:49	c	083f95fe53a6	-	containerRef mountSection useDiffEditor.ts#useDiffEditor useInlineBlame.ts#useInlineBlame useDiffEditor.ts#mount~2 useDiffEditor.ts#dispose~2 useDiffEditor.ts#goToFile~2
+open.git-diff.multi-section	setContainer	RepoMultiDiffView.vue:49	F	083f95fe53a6	Records a section's container element and mounts its diff editor when expanded and not mounted	containerRef mountSection useDiffEditor.ts#useDiffEditor useInlineBlame.ts#useInlineBlame useDiffEditor.ts#mount~2 useDiffEditor.ts#dispose~2 useDiffEditor.ts#goToFile~2
 -	toggle	RepoMultiDiffView.vue:85	c	e805b60ef70d	-	containerRef mountSection disposeSection useDiffEditor.ts#useDiffEditor useInlineBlame.ts#useInlineBlame useDiffEditor.ts#mount~2 useDiffEditor.ts#dispose~2 useDiffEditor.ts#goToFile~2
 -	ReviewThread	ReviewThread.vue:1	c	4295589baca8	-	startEdit submit reviewAnchor.ts#anchorParts cancelEdit act wireKind
 -	annotationText	blameAnnotation.ts:24	c	e08ab0a31272	-	blameLine.ts#blameLineText blameLine.ts#clampSubject
 -	attachBlameAnnotation	blameAnnotation.ts:42	c	51c175549001	-	paint annotationText hoverMessage blameLine.ts#blameLineText blameLine.ts#blameLineTooltip
 -	hoverMessage	blameAnnotation.ts:30	c	f1bfc3a71ac6	-	blameLine.ts#blameLineTooltip blameLine.ts#clampSubject
--	paint	blameAnnotation.ts:50	c	4a49c04fa5af	-	annotationText hoverMessage blameLine.ts#blameLineText blameLine.ts#blameLineTooltip blameLine.ts#clampSubject
+render.blame.inline-annotation	paint	blameAnnotation.ts:50	G	4a49c04fa5af	Paints or clears the inline blame decoration and hover text on the editor's current line	annotationText hoverMessage blameLine.ts#blameLineText blameLine.ts#blameLineTooltip blameLine.ts#clampSubject
 -	createBlameLineController	blameLine.ts:94	c	1db81681ae91	-	resolveLine refresh invalidate~2 blameSource.ts#onStale cancelPending blameSource.ts#dispose paint blameSource.ts#line
--	invalidate~2	blameLine.ts:176	c	5c66c875ed2b	-	refresh cancelPending touchCache paint toState
+invalidate.cache.blame-line	invalidate~2	blameLine.ts:176	G	5c66c875ed2b	Clears cached blame and the last line, then repaints blame for the cursor line	refresh cancelPending touchCache paint toState
 -	resolveLine	blameLine.ts:128	c	750398955c47	-	paint blameSource.ts#line touchCache toState
 -	attachDiffNavigation	diffNavigation.ts:26	c	c9276e6e37a8	-	refresh applyPending reveal
 -	dropRepoFileTab	editors.ts:140	c	4df7d39edc2b	-	releaseWidget releaseRefs monaco.ts#disposeModel
