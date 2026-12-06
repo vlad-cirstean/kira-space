@@ -12,7 +12,6 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -55,22 +54,7 @@ func (e engine) wantRows(t *testing.T, sess *mcp.ClientSession, connID, scratch 
 
 func (f *fixture) exposure(t *testing.T, on bool) {
 	t.Helper()
-	cfg := f.app.W.ConnectionConfig
-	file := f.summary(t).File
-	detail, err := cfg.File(bridge.ConnectionFileArgs{File: file})
-	if err != nil {
-		t.Fatal(err)
-	}
-	from, to := "enabled: true", "enabled: false"
-	if on {
-		from, to = to, from
-	}
-	if !strings.Contains(detail.Text, from) {
-		t.Fatalf("connection file lacks %q:\n%s", from, detail.Text)
-	}
-	if saved, err := cfg.SaveFile(bridge.ConnectionSaveFileArgs{File: file, Text: strings.Replace(detail.Text, from, to, 1), BaseHash: detail.Hash}); err != nil || saved.Problem != nil {
-		t.Fatalf("SaveFile = %+v (%v)", saved, err)
-	}
+	f.patchConn(t, f.connID, configfs.NodeSet{Path: []string{"mcp", "enabled"}, Value: on})
 }
 
 // rootExec runs one statement as the engine's root user.

@@ -20,6 +20,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/configfs"
 )
 
 // A read SELECT planned at advanced.expensiveQueryRows rows or more is refused. Contract
@@ -78,32 +79,8 @@ func (f *fixture) mcpCommands() (get func() []string, stop func()) {
 
 func (f *fixture) setAutoExplain(t *testing.T, connID string, on bool) {
 	t.Helper()
-	list, err := f.app.W.Connections.List()
-	if err != nil {
-		t.Fatal(err)
-	}
-	var file string
-	for _, c := range list {
-		if c.ID == connID {
-			file = c.File
-		}
-	}
-	cfg := f.app.W.ConnectionConfig
-	detail, err := cfg.File(bridge.ConnectionFileArgs{File: file})
-	if err != nil {
-		t.Fatal(err)
-	}
 	// The default (on) is omitted from the file.
-	if !strings.Contains(detail.Text, "\nmcp:\n") {
-		t.Fatalf("connection file has no mcp block:\n%s", detail.Text)
-	}
-	text := strings.Replace(detail.Text, "\nmcp:\n", "\nmcp:\n  auto_explain: false\n", 1)
-	if on {
-		text = strings.Replace(detail.Text, "  auto_explain: false\n", "", 1)
-	}
-	if saved, err := cfg.SaveFile(bridge.ConnectionSaveFileArgs{File: file, Text: text, BaseHash: detail.Hash}); err != nil || saved.Problem != nil {
-		t.Fatalf("SaveFile = %+v (%v)", saved, err)
-	}
+	f.patchConn(t, connID, configfs.NodeSet{Path: []string{"mcp", "auto_explain"}, Value: false, Unset: on})
 }
 
 // setExplainThreshold sets or removes explain_threshold_rows in the connection file.

@@ -148,9 +148,7 @@ type apiResult struct {
 
 func (f *fixture) patchRules(t *testing.T, rules []execrules.Rule) {
 	t.Helper()
-	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecRules: &rules}}}); err != nil {
-		t.Fatal(err)
-	}
+	f.setSettings(t, model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecRules: &rules}})
 }
 
 func noSecret(t *testing.T, what string, parts ...string) {

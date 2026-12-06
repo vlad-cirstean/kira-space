@@ -75,11 +75,7 @@ func newCLIFixture(t *testing.T) *cliFixture {
 
 func (c *cliFixture) cliArgs(t *testing.T, tool string, n int) string {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join(c.app.FakeDir, tool+"-"+string(rune('0'+n))+".args"))
-	if err != nil {
-		t.Fatalf("%s call %d not recorded: %v", tool, n, err)
-	}
-	return string(b)
+	return c.fakeArgs(t, tool, n)
 }
 
 // ran counts the recorded runs of tool, version probes included.
@@ -100,21 +96,10 @@ func (c *cliFixture) contract(t *testing.T, key string, got any, extra ...flowha
 
 func (c *cliFixture) setRules(t *testing.T, key string, rules ...execrules.Rule) {
 	t.Helper()
-	args := bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecRules: &rules}}}
-	if _, err := c.app.W.Settings.Set(args); err != nil {
-		t.Fatal(err)
-	}
+	args := c.setExecRules(t, rules...)
 	if key != "" {
 		c.contract(t, "args:SettingsService.Set#"+key, args)
 	}
-	t.Cleanup(func() {
-		empty := []execrules.Rule{}
-		_, _ = c.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecRules: &empty}}})
-	})
-}
-
-func execRule(action, tool string, verbs, targets, effects []string) execrules.Rule {
-	return execrules.Rule{Action: execcmd.Action(action), Tool: tool, Verbs: verbs, Targets: targets, Effects: effects}
 }
 
 // refused runs a call that must error containing want and raise no approval.

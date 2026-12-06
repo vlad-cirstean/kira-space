@@ -1,11 +1,12 @@
 # dir apps/kira-space/internal/flows/dbmcpflow
+#f exec_restored_test.go f8db310ef80b
 #f exec_review_cli_test.go cf9dd6782b89
 #f exec_review_test.go 06d770806715
 #f exec_stop_test.go f1ac172c3ac8
-#f exec_test.go cf36f251b6fb
+#f exec_test.go c24853b3f545
 #f exec_view_test.go b6463076c8db
 #f exemption_test.go e3eb266df7ee
-#f expensive_test.go 0eb1a15783c7
+#f expensive_test.go 63959b5fc884
 #f explain_threshold_test.go 355dbf6e4331
 #f focus_test.go b08d73c33029
 #f ids_test.go 3f054083d09b
@@ -14,7 +15,7 @@
 #f llmprompts_test.go 63b9ebf9be81
 #f main_test.go 10321a4cbbb1
 #f mask_journey_test.go da7d86fe57de
-#f maskreview_test.go cdbc52ebd824
+#f maskreview_test.go 7bc6ac2b4a32
 #f mcp_test.go 86ccf8cf2169
 #f mode_test.go a2f4d78005ce
 #f norace_test.go 061166fb1797
@@ -23,13 +24,16 @@
 #f prompts_test.go db1dff99ec0c
 #f query_select_test.go 0ecace6e320c
 #f race_test.go cc7ae018a547
-#f review_test.go 2117180ac405
+#f review_test.go 7a0eaea663cc
 #f scripts_test.go bf92ffeb22fd
 #f tables_test.go e64920cea662
 #f throttle_test.go d04922fd2d62
 #f timeout_test.go 4b696cea5eaa
 #f unreachable_test.go c05babb59ae1
 #f userinput_test.go cf1fbab8512c
+load.record.kept-variable	keptValue	exec_restored_test.go:189	F	a9e8ed5e3947	Reads a kept variable from the external scope
+list.string.kept-names	keptNames	exec_restored_test.go:194	F	576d6f1a065e	Lists kept variable names in a scope
+build.fixture.api-environment	apiEnv	exec_restored_test.go:212	F	84865a7158c5	Writes the Dev environment, stores its secrets and returns its id
 assert.result.exec-review-cli	TestExecReviewCLI	exec_review_cli_test.go:13	F	c8dcb999477c	docker results are held by the docker review setting and withheld by a deny rule added meanwhile
 save.snapshot.exec-review	recordExecReview	exec_review_test.go:21	F	e7b9ee867f42	Records the held item, stabilized held response and approve answer as contract snapshots
 assert.result.exec-review	TestExecReview	exec_review_test.go:32	F	fbd719a2d9d7	Held exec output raises a response item; send returns what the user saw; settings and requests decide
@@ -42,9 +46,9 @@ load.log.op-row	rowByID	exec_stop_test.go:135	F	948ba85619c3	Returns the op row 
 wait.process.pid-file	readPids	exec_stop_test.go:145	G	ef8e76f8fa8d	Polls a pid file until it holds two pids and returns them
 wait.process.group-gone	assertGone	exec_stop_test.go:163	G	f62669d2e957	Polls until the process, its child and its group all report ESRCH
 build.map.exec-args	execCall	exec_test.go:25	F	6f4d819d1df5	Builds exec tool arguments with command, intent and effect, optionally outside the subset
-read.command-line.fake-cli-args	kubectlArgs	exec_test.go:33	G	7ac17a0baa2c	Reads the recorded argv file of the fake kubectl nth call
-assert.command-line.exec-tool	TestExecTool	exec_test.go:42	F	a253541f86ac	kubectl and curl through exec: effects, cards, rules, select, keep, outside commands, CLI list
-save.snapshot.contract-masked	contractExec	exec_test.go:757	F	051084a40e9d	Records an exec contract snapshot with kubeconfig replaced and ids and times masked
+read.command-line.fake-cli-args	kubectlArgs	exec_test.go:33	G	a2694e88e0d9	Reads the recorded argv file of the fake kubectl nth call
+assert.command-line.exec-tool	TestExecTool	exec_test.go:38	F	b88f68f18601	kubectl and curl through exec: effects, cards, rules, select, keep, outside commands, CLI list
+save.snapshot.contract-masked	contractExec	exec_test.go:746	F	051084a40e9d	Records an exec contract snapshot with kubeconfig replaced and ids and times masked
 decode.json.exec-stage	firstStage	exec_view_test.go:25	F	d0bf8e103440	Decodes the stage of an exec card payload, failing when missing or argv still present
 match.bytes.contains-key	bytesHasKey	exec_view_test.go:37	G	6da5d9067415	Reports whether bytes contain a key substring
 decode.json.exec-notes	cardNotes	exec_view_test.go:39	F	0b49dc964f59	Decodes the outside notes of an exec card payload
@@ -77,15 +81,15 @@ assert.query.exemption-denied	TestDbMcpExemptionDenied	exemption_test.go:167	F	b
 assert.query.exemption-mismatch	TestDbMcpExemptionMismatch	exemption_test.go:186	F	0cc3aaa4eeda	An exemption for another call is spent; bad ids and reasons are refused without items
 assert.query.exemption-keeps-gates	TestDbMcpExemptionNeverSkipsGates	exemption_test.go:218	F	13ead7f3462d	An exemption lifts limits only; mode gates refuse first, prompt mode raises one item
 assert.query.exemption-union	TestDbMcpExemptionUnion	exemption_test.go:252	F	e5d5945e1b52	A second limit tripping after the first refuses with an id covering both
-patch.setting.expensive-threshold	setExpensiveThreshold	expensive_test.go:34	F	669f89831291	Sets the app-wide expensive query row threshold
-watch.event-bus.mcp-op-commands	mcpCommands	expensive_test.go:39	F	e056e0f3c16d	Collects commands of MCP execute ops from host events; returns a getter and a stop
-patch.config.auto-explain	setAutoExplain	expensive_test.go:79	F	72a66b93fcc5	Adds or removes auto_explain false in the connection YAML mcp block and saves it
-patch.config.explain-threshold	setExplainThreshold	expensive_test.go:110	F	75364282f4b4	Rewrites explain_threshold_rows in the connection YAML and returns any save problem
-decode.json.plan-rows	resultPlan	expensive_test.go:141	F	386d11b71d2a	Reads plan.estimatedRowsRead from a result, reporting false when absent
-assert.query.expensive-postgres	TestDbMcpExpensiveQueryPostgres	expensive_test.go:157	F	e8448695c56a	Postgres reads planned over the threshold are refused; exemption, explain and per-connection threshold
-assert.query.expensive-no-estimate	TestDbMcpExpensiveQueryNoEstimate	expensive_test.go:310	F	5a217e24c583	SQLite has no estimate, so nothing is refused as expensive
-list.connection.mcp-list-tool	listViews	expensive_test.go:350	F	d1d10a9fe74d	Calls list for connections and decodes their expensiveRows
-assert.connection.list-expensive-rows	TestDbMcpListConnectionsExpensiveQuery	expensive_test.go:365	F	6c22669ba961	list shows expensiveRows only while the expensive check plans
+patch.setting.expensive-threshold	setExpensiveThreshold	expensive_test.go:35	F	669f89831291	Sets the app-wide expensive query row threshold
+watch.event-bus.mcp-op-commands	mcpCommands	expensive_test.go:40	F	e056e0f3c16d	Collects commands of MCP execute ops from host events; returns a getter and a stop
+patch.config.auto-explain	setAutoExplain	expensive_test.go:80	F	cc27ee863ea5	Adds or removes auto_explain false in the connection YAML mcp block and saves it
+patch.config.explain-threshold	setExplainThreshold	expensive_test.go:87	F	75364282f4b4	Rewrites explain_threshold_rows in the connection YAML and returns any save problem
+decode.json.plan-rows	resultPlan	expensive_test.go:118	F	386d11b71d2a	Reads plan.estimatedRowsRead from a result, reporting false when absent
+assert.query.expensive-postgres	TestDbMcpExpensiveQueryPostgres	expensive_test.go:134	F	e8448695c56a	Postgres reads planned over the threshold are refused; exemption, explain and per-connection threshold
+assert.query.expensive-no-estimate	TestDbMcpExpensiveQueryNoEstimate	expensive_test.go:287	F	5a217e24c583	SQLite has no estimate, so nothing is refused as expensive
+list.connection.mcp-list-tool	listViews	expensive_test.go:327	F	d1d10a9fe74d	Calls list for connections and decodes their expensiveRows
+assert.connection.list-expensive-rows	TestDbMcpListConnectionsExpensiveQuery	expensive_test.go:342	F	6c22669ba961	list shows expensiveRows only while the expensive check plans
 assert.config.explain-threshold	TestDbMcpConnectionExplainThreshold	explain_threshold_test.go:17	F	2ac4149c6c50	A connection explain_threshold_rows replaces the default live; out of range is a problem
 assert.window.approval-focus	TestDbMcpApprovalFocus	focus_test.go:18	F	439b5204eda7	An approval raises the window once per burst for both stages until focus is off
 assert.id.op-ids	TestOpIDs	ids_test.go:15	F	90c825153027	Go mints an op id when the wire has none; the history key is a UUID
@@ -108,16 +112,16 @@ build.test-harness.test-main	TestMain	main_test.go:10	F	5ac19d8353df	Runs the fl
 assert.column.mask-rule-journey	TestMaskRuleHoldsAcrossGridCopyAndAgentRead	mask_journey_test.go:19	F	89b01b98af85	A mask rule holds across grid copy, browse_table, aliases, expressions and restart
 search.record.masking-prompt	maskingPrompt	maskreview_test.go:22	F	ecf8392fb681	Reports whether a masking prompt is open for the fixture connection
 write.sql-statement.sqlite-exec	execSQL	maskreview_test.go:36	G	80da34241fe0	Runs statements on the fixture SQLite file with a 5 s busy timeout
-patch.config.mask-review	setReviewed	maskreview_test.go:51	F	148a9b8985f4	Patches mask_review columns in the connection file and waits for column review
-invalidate.cache.tree-columns	refreshColumns	maskreview_test.go:60	F	fd1775551b43	Invalidates the connection tree cache and waits for the background column review
-decode.json.result-columns	resultColumns	maskreview_test.go:68	F	f64829dd30cb	Decodes column names and withheld columns from a run_query result
-list.connection.withheld-columns	columnReview	maskreview_test.go:84	F	9f7484241bf2	Calls list and returns the fixture connection withheld columns
-assert.column.column-review	TestDbMcpColumnReview	maskreview_test.go:108	F	078ef35874ac	Review off shows all; a new column is withheld until masked or confirmed
-assert.column.column-review-fresh	TestDbMcpColumnReviewNewColumnWithinFreshness	maskreview_test.go:197	F	489a58be40e0	A column added outside MCP is withheld on the first result carrying it
-assert.column.column-review-outside	TestDbMcpColumnReviewOutsideTableList	maskreview_test.go:220	F	2e827c53f088	Column review ignores tables outside the mcp table list
-assert.column.column-review-validation	TestDbMcpColumnReviewValidation	maskreview_test.go:236	F	f606900cebc8	Invalid mask_review values are refused
-assert.column.rule-every-table	TestDbMcpMaskRuleMatchesEveryTable	maskreview_test.go:246	F	865f0337a531	A mask rule masks its column name in every table, so review counts it covered
-search.list.contains-string	contains	maskreview_test.go:287	G	b784e710e1b6	Reports whether a string list holds a value
+patch.config.mask-review	setReviewed	maskreview_test.go:51	F	417c1936aa5a	Patches mask_review columns in the connection file and waits for column review
+invalidate.cache.tree-columns	refreshColumns	maskreview_test.go:58	F	fd1775551b43	Invalidates the connection tree cache and waits for the background column review
+decode.json.result-columns	resultColumns	maskreview_test.go:66	F	f64829dd30cb	Decodes column names and withheld columns from a run_query result
+list.connection.withheld-columns	columnReview	maskreview_test.go:82	F	9f7484241bf2	Calls list and returns the fixture connection withheld columns
+assert.column.column-review	TestDbMcpColumnReview	maskreview_test.go:106	F	078ef35874ac	Review off shows all; a new column is withheld until masked or confirmed
+assert.column.column-review-fresh	TestDbMcpColumnReviewNewColumnWithinFreshness	maskreview_test.go:195	F	489a58be40e0	A column added outside MCP is withheld on the first result carrying it
+assert.column.column-review-outside	TestDbMcpColumnReviewOutsideTableList	maskreview_test.go:218	F	2e827c53f088	Column review ignores tables outside the mcp table list
+assert.column.column-review-validation	TestDbMcpColumnReviewValidation	maskreview_test.go:234	F	f606900cebc8	Invalid mask_review values are refused
+assert.column.rule-every-table	TestDbMcpMaskRuleMatchesEveryTable	maskreview_test.go:244	F	865f0337a531	A mask rule masks its column name in every table, so review counts it covered
+search.list.contains-string	contains	maskreview_test.go:285	G	b784e710e1b6	Reports whether a string list holds a value
 build.pointer	ptr	mcp_test.go:34	G	6cffd4c6d5e6	Returns a pointer to a copy of a value
 patch.http-request.header-transport	RoundTrip	mcp_test.go:40	G	62f4fc44fdb9	Clones each request, sets a bearer token and a Claude Code user agent, then sends it
 build.test-harness.dbmcp-fixture	newFixture	mcp_test.go:57	F	dba76e68652d	Boots the app, seeds a SQLite notes DB, adds an MCP connection, enables the MCP server, keeps its url
@@ -180,21 +184,22 @@ assert.result.query-select-errors	TestDbMcpQuerySelectErrors	query_select_test.g
 assert.result.query-select-gone	TestDbMcpQuerySelectGoneWhileWaiting	query_select_test.go:390	F	6c34d0fef74a	A select call whose kept variable goes while waiting is refused
 assert.result.query-select-exemption	TestDbMcpQuerySelectExemption	query_select_test.go:408	F	2ce370dcbc7a	An exemption carries the select and keep of the refused call
 assert.result.query-select-schema	TestDbMcpQuerySelectSchema	query_select_test.go:443	F	73f64a1e4489	run_query lists select and keep, no script, and instructions name tonumber
-patch.config.mcp-settings	mcpSet	review_test.go:30	F	05241456f5d7	Writes dotted mcp.* keys into the fixture connection file as config node sets
-load.connection.fixture-summary	summary	review_test.go:41	F	ed95766cb0e3	Lists connections and returns the fixture's summary; fails when missing
-build.fixture.marker-row	seedMarker	review_test.go:56	F	cd7066cfc0dc	Opens the fixture SQLite file and inserts the marker note row
-fetch.ipc-call.query-mode-async	callModeAsync	review_test.go:68	F	c6070884fc22	Calls run_query with a declared mode in a goroutine; outcome on a one-slot channel
-decode.json.review-payload	payloadOf	review_test.go:84	F	f497bfd48109	Unmarshals an approval item's payload into the review payload shape; fails on bad JSON
-list.setting.review-modes	listReviewResults	review_test.go:93	F	1b0578b5c10d	Calls the list tool and returns the set of modes whose results the fixture connection reviews
-assert.setting.review-per-mode	TestDbMcpReviewPerMode	review_test.go:122	F	f15a65bf5238	Read held for review, write sent unheld; inherit follows the app preview switch; records contracts
-assert.setting.review-declared-mode	TestDbMcpReviewDeclaredModeDodge	review_test.go:161	F	5953a8f98d4a	A SELECT declared as write is still held for review as a read
-assert.result.review-withhold	TestDbMcpReviewWithhold	review_test.go:178	F	76b42026b0fe	Withheld read and write return app text only; no cell value reaches queue, prompt or op log
-assert.result.review-on-request	TestDbMcpReviewOnRequest	review_test.go:220	F	42af789825a0	Approver ticks reviewResult on a query item; unknown options refused; result item then held
-assert.result.review-on-exemption	TestDbMcpReviewOnRequestExemption	review_test.go:277	F	8e19be48aa9a	An exemption item offers review; ticking it holds the result before sending rows
-assert.result.review-already-on	TestDbMcpReviewOnRequestAlreadyOn	review_test.go:304	F	c5fc9c28a9a8	Prompt-mode read whose setting already reviews shows the review option on and locked
-assert.result.review-caps	TestDbMcpReviewCaps	review_test.go:324	F	229e33e31e69	Over the per-result cap is withheld unseen; past the held total a third result is refused
-assert.result.review-abandon	TestDbMcpReviewAbandon	review_test.go:356	F	37ee8db0b44d	Client cancel while a result is held drops the queue item and its held bytes
-assert.result.review-outside-timeout	TestDbMcpReviewTimeoutAndThrottle	review_test.go:378	F	5cb1f079352b	Review wait sits outside statement timeout and throttle; held result frees the connection
+patch.config.mcp-settings	mcpSet	review_test.go:30	F	2fce948f0b2b	Writes dotted mcp.* keys into the fixture connection file as config node sets
+patch.yaml.connection-file	patchConn	review_test.go:40	G	4975d2a6aef1	Applies leaf edits to a connection file by id, keeping comments
+load.connection.fixture-summary	summary	review_test.go:47	F	ed95766cb0e3	Lists connections and returns the fixture's summary; fails when missing
+build.fixture.marker-row	seedMarker	review_test.go:62	F	cd7066cfc0dc	Opens the fixture SQLite file and inserts the marker note row
+fetch.ipc-call.query-mode-async	callModeAsync	review_test.go:74	F	c6070884fc22	Calls run_query with a declared mode in a goroutine; outcome on a one-slot channel
+decode.json.review-payload	payloadOf	review_test.go:90	F	f497bfd48109	Unmarshals an approval item's payload into the review payload shape; fails on bad JSON
+list.setting.review-modes	listReviewResults	review_test.go:99	F	1b0578b5c10d	Calls the list tool and returns the set of modes whose results the fixture connection reviews
+assert.setting.review-per-mode	TestDbMcpReviewPerMode	review_test.go:128	F	f15a65bf5238	Read held for review, write sent unheld; inherit follows the app preview switch; records contracts
+assert.setting.review-declared-mode	TestDbMcpReviewDeclaredModeDodge	review_test.go:167	F	5953a8f98d4a	A SELECT declared as write is still held for review as a read
+assert.result.review-withhold	TestDbMcpReviewWithhold	review_test.go:184	F	76b42026b0fe	Withheld read and write return app text only; no cell value reaches queue, prompt or op log
+assert.result.review-on-request	TestDbMcpReviewOnRequest	review_test.go:226	F	42af789825a0	Approver ticks reviewResult on a query item; unknown options refused; result item then held
+assert.result.review-on-exemption	TestDbMcpReviewOnRequestExemption	review_test.go:283	F	8e19be48aa9a	An exemption item offers review; ticking it holds the result before sending rows
+assert.result.review-already-on	TestDbMcpReviewOnRequestAlreadyOn	review_test.go:310	F	c5fc9c28a9a8	Prompt-mode read whose setting already reviews shows the review option on and locked
+assert.result.review-caps	TestDbMcpReviewCaps	review_test.go:330	F	229e33e31e69	Over the per-result cap is withheld unseen; past the held total a third result is refused
+assert.result.review-abandon	TestDbMcpReviewAbandon	review_test.go:362	F	37ee8db0b44d	Client cancel while a result is held drops the queue item and its held bytes
+assert.result.review-outside-timeout	TestDbMcpReviewTimeoutAndThrottle	review_test.go:384	F	5cb1f079352b	Review wait sits outside statement timeout and throttle; held result frees the connection
 build.fixture.custom-script	createScript	scripts_test.go:42	F	0c5e05ee4beb	Creates a custom script with secret values through the app service; fails on error
 build.config.mcp-access-allow	allowMCP	scripts_test.go:51	F	0ebd490c3468	Returns script MCP access enabled with run allow and the given description
 fetch.ipc-call.mcp-tool	callTool	scripts_test.go:55	G	56889ccef95d	Calls a named MCP tool with args on a client session and returns the result
@@ -232,4 +237,3 @@ assert.connection.unreachable	wantUnreachable	unreachable_test.go:54	F	e195cc388
 assert.connection.unreachable-no-approval	TestDbMcpUnreachableRaisesNoApproval	unreachable_test.go:73	F	a54ee5852ef3	Prompting write, read, explain, masked browse and exempted calls on a dead connection raise no approval
 build.ipc-call.approval-input-answer	inputAnswer	userinput_test.go:18	F	fc4664b57a49	Builds approve answer args carrying the typed apikey input as the item's option
 assert.secret.kept-var-reveal	TestKeptVarsUserReveal	userinput_test.go:34	F	a82ee6123415	User kept entry lists origin without value; reveal needs confirmation then shows it once
-assert.log.op-log-redacted	noValueAnywhere	userinput_test.go:79	F	20e42e7f42a0	Fails when the recent op log JSON contains the given value

@@ -234,7 +234,7 @@ func TestExecKept(t *testing.T) {
 // setExecAsk makes every curl request ask again after allowCurl.
 func (f *fixture) setExecAsk(t *testing.T) {
 	t.Helper()
-	f.patchRules(t, []execrules.Rule{})
+	f.setExecRules(t, []execrules.Rule{}...)
 }
 
 func (f *fixture) execKeptOpts(srvURL, id string) []flowharness.ContractOption {

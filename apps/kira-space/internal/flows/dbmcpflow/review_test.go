@@ -33,7 +33,13 @@ func (f *fixture) mcpSet(t *testing.T, kv map[string]string) {
 	for k, v := range kv {
 		sets = append(sets, configfs.NodeSet{Path: append([]string{"mcp"}, strings.Split(k, ".")...), Value: v})
 	}
-	if err := f.app.W.ConnectionFiles.Patch(f.connID, sets...); err != nil {
+	f.patchConn(t, f.connID, sets...)
+}
+
+// patchConn applies leaf edits to a connection's file, keeping its comments.
+func (f *fixture) patchConn(t *testing.T, connID string, sets ...configfs.NodeSet) {
+	t.Helper()
+	if err := f.app.W.ConnectionFiles.Patch(connID, sets...); err != nil {
 		t.Fatal(err)
 	}
 }

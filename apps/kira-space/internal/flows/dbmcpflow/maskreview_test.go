@@ -50,9 +50,7 @@ func (f *fixture) execSQL(t *testing.T, stmts ...string) {
 
 func (f *fixture) setReviewed(t *testing.T, cols ...string) {
 	t.Helper()
-	if err := f.app.W.ConnectionFiles.Patch(f.connID, configfs.NodeSet{Path: []string{"mask_review"}, Value: map[string]any{"columns": cols}}); err != nil {
-		t.Fatalf("Patch mask_review: %v", err)
-	}
+	f.patchConn(t, f.connID, configfs.NodeSet{Path: []string{"mask_review"}, Value: map[string]any{"columns": cols}})
 	f.app.W.Deps.MaskReview.Wait()
 }
 
