@@ -1,0 +1,320 @@
+{
+  "case": "N01",
+  "arm": "map",
+  "parse": "first",
+  "planHash": "871280f372bb",
+  "plan": "# Plan N01: name an unknown commit outcome after a lost acknowledgement\n\nCheckout: `/home/user/kira-space/.claude/worktrees/p808-case-c`. Discovery used `codegraph_explore`\n(projectPath set to the checkout) for the mutate path, error registries, flow harness and grid\ncommit flow; ripgrep only for line-level detail codegraph trimmed.\n\n## Current behaviour (what discovery found)\n\n- Data path: renderer `data.mutate` (`frontend/src/studio/bridge/data.ts`) -> `Router.handleDataOp`\n  (`internal/adapterhost/dataframe.go:171`) -> `Dispatcher.Mutate` (`internal/adapterhost/data.go:154`).\n  `Dispatcher.Mutate` defers `Cache.InvalidateAfterMutation` (`internal/enginecache/cache.go:193`), so\n  pages drop even when the plan fails. The cache is process-wide, so every window (each window is its\n  own data-plane `Session`) sees the drop.\n- Relational adapters (postgres, mysqlfamily, sqlite) all go through `RunRelationalMutate` ->\n  `RunSQLMutation` (`internal/adapters/sqlmutate.go:277-354`): BEGIN, each op, then\n  `AssertAffectedExactlyOne` (`sqlmutate.go:47`, E_QUERY \"expected update to affect exactly one row,\n  affected 0\"), then `COMMIT`. A deferred ROLLBACK runs unless `committed`.\n- Gap: a `COMMIT` error returns as-is. When the server never answered (connection dropped after\n  COMMIT was sent), the outcome is unknown: the transaction may have committed. Today this surfaces\n  as E_QUERY (postgres `mapError`, `postgres/errors.go:22-46`, maps EOF/closed-conn to E_QUERY) or\n  E_CONNECT (sqlite `mapError` for `driver.ErrBadConn`). The UI then keeps the staged set and offers\n  Commit again (`DataView.vue:126-143`, `pendingChanges.ts:458-484`), so a re-apply can duplicate\n  inserts. Mutate failures are not retried anywhere; the danger is the user re-committing blind.\n- Error code is the wrong signal for \"did the server answer\": postgres reports a lost connection as\n  E_QUERY, same as a real constraint failure. Only the driver error type tells:\n  `*pgconn.PgError` (postgres), `*mysql.MySQLError` (mysqlfamily), `*sqlitedriver.Error` (sqlite;\n  local file, so a COMMIT error from it is always a definite answer, e.g. SQLITE_BUSY).\n- Existing tests: `flows/dbflow/grid_mutate_test.go` (`TestGridMutateChangeSet`, single\n  `DataStream`, contract `studio-grid-mutate`), `flows/dbflow/second_client_test.go` (second-client\n  helpers `sqliteExec`, `sqliteRows`), UI `tests/ui/studio/grid-commit-in-flight.spec.ts` (mock\n  stream mutate/invalidate/read snapshots), `tests/ui/support/contract.ts` (`contract()` reads the\n  Go-written `tests/contract/<scenario>.json`). No test covers staged update/delete on rows another\n  client removed, nor the cross-window cache drop after a failed mutate.\n\n## Change\n\n### 1. Name the code (registries, N6)\n\n- `internal/ipcerr/codes.go`: add domain code `CodeCommitUnknown Code = \"E_COMMIT_UNKNOWN\"` (a UI\n  branches on it, so it qualifies as a domain code).\n- `packages/shared/domain/errorCodes.ts`: add `'E_COMMIT_UNKNOWN'` to `ERROR_CODES` in the same\n  position, and to `NOT_RETRYABLE` (a blind retry is exactly the hazard).\n- `internal/adapters/errors.go`: add `CodeCommitUnknown = ErrorCode(ipcerr.CodeCommitUnknown)` to the\n  const block (its comment demands a matching renderer change; step 4 is that change).\n- `packages/theme/src/i18n/en.json`: add `backend.studio.adapter.commitOutcomeUnknown.body`, e.g.\n  \"The connection dropped after COMMIT was sent. The changes may or may not have been saved. The grid\n  reloaded; check the rows before committing again.\" Built with existing `adapters.T`.\n\n### 2. Classify the COMMIT failure (`internal/adapters/sqlmutate.go`)\n\n- `RelationalMutateDeps` gains `ServerAnswered func(error) bool`, adapter-owned like `Exec` and\n  `Rollback` (same reason: the driver types differ per package).\n- `RunSQLMutation` takes it as a parameter. On `exec(\"COMMIT\")` error:\n  - `serverAnswered(err)` true: return err unchanged (definite failure; deferred ROLLBACK stays).\n  - false: return `T(CodeCommitUnknown, \"backend.studio.adapter.commitOutcomeUnknown.body\", nil, err)`\n    with the driver error kept as `Cause`. Deferred ROLLBACK still runs (harmless on a dead conn,\n    needed if the conn somehow survived).\n  - Errors before COMMIT are unchanged: nothing was committed, so the outcome is known.\n- Keep the classification inline in `RunSQLMutation` (one `if`); no new helper type.\n\n### 3. Wire each adapter\n\n- `adapters/postgres/mutate.go`: `ServerAnswered: func(err error) bool { var pe *pgconn.PgError; return errors.As(err, &pe) }`.\n- `adapters/mysqlfamily/mutate.go`: same with `*mysql.MySQLError`.\n- `adapters/sqlite/mutate.go`: same with `*sqlitedriver.Error` (already imported in\n  `sqlite/errors.go`). `mapError` keeps the cause chain (`adapters.New(..., err)`), so `errors.As`\n  reaches the driver type through the mapped `*adapters.Error`.\n\n### 4. Renderer reaction (`frontend/src/studio/views/grid/DataView.vue`, `onCommit`)\n\n- In the existing `catch`: when `(err as {code?: string}).code === 'E_COMMIT_UNKNOWN'`, also call\n  `gridViewStore.reloadAfterMutation(props.tab.id)` so the grid shows the server's truth; keep the\n  staged set (dropping it could lose work that did not land). Show `errorText(err)` as today.\n- Any other failure (including the affected-count E_QUERY): unchanged, staged set kept, no reload.\n- Reuse `errorText`, `gridViewStore.setActionError`, `reloadAfterMutation`; no new store, no new\n  primitive. Error text renders in the existing `data-action-error` strip.\n\n### 5. Tests (feature split at the IPC boundary)\n\nBackend flow test, new file `internal/flows/dbflow/grid_conflict_test.go`,\n`TestGridMutateRowsGoneUnderneath` (J-GRID id next free), SQLite fixture, scenario\n`studio-grid-conflict`:\n\n1. Seed `items(id integer primary key, name text)` with rows 1..3. Connect once; open two\n   `app.DataStream(t)` (window A, window B).\n2. Both windows read the table (`ds.Read`): first read `source` \"server\", B's repeat read \"cache\".\n3. Second client (`sqliteExec`) deletes row 2 and updates nothing else.\n4. Window B reads again: still \"cache\" with row 2 present (proves the stale state exists).\n5. Window A mutates `[upd(id=1, name=x), upd(id=2, name=y)]`: wire error E_QUERY whose message\n   names the affected count (`affected 0`). `sqliteRows` shows row 1 unchanged (nothing applied).\n   Same for `[del(id=2), upd(id=3, ...)]`. Record `mutate:error:update` and `mutate:error:delete`\n   with `app.Contract` (mask opId/connectionId/path, keep code and message).\n6. Window B reads: `source` \"server\", rows equal the second client's view (row 2 gone). This is the\n   cross-window cache drop from `Dispatcher.Mutate`'s deferred `InvalidateAfterMutation`.\n7. Window A retries without row 2: lands; `sqliteRows` confirms.\n\nReuse: `flowharness.New`, `App.DataStream`, `DataStream.Read/Mutate`, `DataError`, `App.Contract`,\n`createConn`, `connect`, `sqliteInput`, `tableNodePath`, `sqliteExec`, `sqliteRows`, `upd`, `del`,\n`vals`, `wantRows`, `readRows` (extend locally to also return source; `DataStream.Read` already\nreturns it).\n\nUnknown-outcome seam, `internal/adapters/sqlmutate_test.go`, `TestRunSQLMutation_CommitOutcome`:\na lost COMMIT acknowledgement cannot be staged deterministically through a real driver (it needs\nthe connection to die between server commit and reply), so this is the only seam. Table cases with\na fake `exec`: COMMIT fails with an answered error -> error passes through unchanged; COMMIT fails\nunanswered -> `CodeOf` is `CodeCommitUnknown` and `errors.Is` reaches the cause; op fails before\nCOMMIT -> passes through; rollback called in every failure case. Kept small; it guards the\ndecision this phase adds.\n\nUI spec, new `tests/ui/studio/grid-rows-gone.spec.ts`, same scenario on the renderer:\n\n- Mock stream (pattern of `grid-commit-in-flight.spec.ts`, `compositePkConnectAndOpen`): stage an\n  update and a delete, click `toolbar-commit-changes`; mutate snapshot answers with\n  `error: contract('studio-grid-conflict', 'mutate:error:update')`. Assert `data-action-error`\n  shows the affected-count text, cells keep `pending-edit`, commit button still present (nothing\n  applied, staging kept).\n- Second tab on the same table (stands in for window B; the mock stream has no cache, and the\n  cache drop is proved in Go): Refresh -> one new `data:read` (`stream.ops()`), grid shows the\n  fresh rows from the read snapshot.\n- Unknown outcome: mutate answers `{ code: 'E_COMMIT_UNKNOWN', message }`; assert the\n  `data:invalidate` (scope `pages`) and reload `data:read` happen, error strip shows, staging kept.\n\n## Not changed\n\n- `AssertAffectedExactlyOne` stays E_QUERY with its current text; the tests assert it.\n- Non-relational adapters (redis, mongo, s3, sqs, kafka) have no transaction COMMIT; out of scope.\n- No retry/backoff anywhere: nothing here retries, so no library (cenkalti/backoff) applies.\n\n## Checks\n\n`go test ./apps/kira-space/internal/adapters/ ./apps/kira-space/internal/flows/dbflow/ -run 'CommitOutcome|RowsGone'`,\n`bun scripts/check-conventions.ts` (N6), typecheck, the new UI spec only.\n\n```reuse-decl\n{ \"reuse\": [\n  { \"symbol\": \"apps/kira-space/internal/adapters/sqlmutate.go#RunSQLMutation\", \"for\": \"classify COMMIT failure as answered or unknown\" },\n  { \"symbol\": \"apps/kira-space/internal/adapters/sqlmutate.go#RelationalMutateDeps\", \"for\": \"extend with adapter-owned ServerAnswered\" },\n  { \"symbol\": \"apps/kira-space/internal/adapters/sqlmutate.go#RunRelationalMutate\", \"for\": \"pass ServerAnswered into RunSQLMutation\" },\n  { \"symbol\": \"apps/kira-space/internal/adapters/sqlmutate.go#AssertAffectedExactlyOne\", \"for\": \"existing affected-count error the tests assert\" },\n  { \"symbol\": \"apps/kira-space/internal/adapters/errors.go#T\", \"for\": \"build the catalog-text unknown-outcome error\" },\n  { \"symbol\": \"apps/kira-space/internal/adapters/errors.go#CodeOf\", \"for\": \"unit test asserts the code\" },\n  { \"symbol\": \"apps/kira-space/internal/adapters/postgres/mutate.go#mutate\", \"for\": \"wire ServerAnswered via pgconn.PgError\" },\n  { \"symbol\": \"apps/kira-space/internal/adapters/mysqlfamily/mutate.go#mutate\", \"for\": \"wire ServerAnswered via mysql.MySQLError\" },\n  { \"symbol\": \"apps/kira-space/internal/adapters/sqlite/mutate.go#mutate\", \"for\": \"wire ServerAnswered via sqlitedriver.Error\" },\n  { \"symbol\": \"internal/ipcerr/codes.go#Code\", \"for\": \"add E_COMMIT_UNKNOWN domain code\" },\n  { \"symbol\": \"packages/shared/domain/errorCodes.ts#ERROR_CODES\", \"for\": \"TS twin of the new code\" },\n  { \"symbol\": \"packages/shared/domain/errorCodes.ts#NOT_RETRYABLE\", \"for\": \"mark unknown outcome not retryable\" },\n  { \"symbol\": \"apps/kira-space/internal/adapterhost/data.go#Mutate\", \"for\": \"deferred cache drop the cross-window assertion relies on\" },\n  { \"symbol\": \"apps/kira-space/internal/enginecache/cache.go#InvalidateAfterMutation\", \"for\": \"process-wide page drop seen by window B\" },\n  { \"symbol\": \"apps/kira-space/frontend/src/studio/views/grid/DataView.vue#onCommit\", \"for\": \"reload on unknown outcome, keep staging\" },\n  { \"symbol\": \"apps/kira-space/frontend/src/studio/views/grid/state.ts#reloadAfterMutation\", \"for\": \"invalidate pages and reload after unknown outcome\" },\n  { \"symbol\": \"apps/kira-space/frontend/src/studio/views/grid/pendingChanges.ts#commitPending\", \"for\": \"unchanged; staged set survives failure\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/datastream.go#DataStream\", \"for\": \"two data-plane sessions as two windows\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/datastream.go#Read\", \"for\": \"read rows and source (server/cache)\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/datastream.go#Mutate\", \"for\": \"send staged plans\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/datastream.go#DataError\", \"for\": \"assert wire error code and message\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/contract.go#Contract\", \"for\": \"record errors for the UI spec\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/second_client_test.go#sqliteExec\", \"for\": \"other client deletes rows underneath\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/second_client_test.go#sqliteRows\", \"for\": \"prove nothing applied\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/second_client_test.go#tableNodePath\", \"for\": \"resolve table path\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/second_client_test.go#vals\", \"for\": \"build row values\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#upd\", \"for\": \"update ops\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#del\", \"for\": \"delete ops\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#wantRows\", \"for\": \"row assertions\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/support/contract.ts#contract\", \"for\": \"UI spec reads Go-recorded errors\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/studio/support/postgresFixture.ts#compositePkConnectAndOpen\", \"for\": \"UI grid fixture\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/studio/support/grid.ts#gridCell\", \"for\": \"UI cell locator\" }\n],\n  \"new\": [\n  { \"file\": \"internal/ipcerr/codes.go\", \"name\": \"CodeCommitUnknown\", \"purpose\": \"E_COMMIT_UNKNOWN wire code\" },\n  { \"file\": \"apps/kira-space/internal/adapters/errors.go\", \"name\": \"CodeCommitUnknown\", \"purpose\": \"adapter-side alias of the code\" },\n  { \"file\": \"apps/kira-space/internal/adapters/sqlmutate.go\", \"name\": \"RelationalMutateDeps.ServerAnswered\", \"purpose\": \"adapter-owned did-the-server-answer check\" },\n  { \"file\": \"packages/theme/src/i18n/en.json\", \"name\": \"backend.studio.adapter.commitOutcomeUnknown.body\", \"purpose\": \"user text for unknown commit outcome\" },\n  { \"file\": \"apps/kira-space/internal/flows/dbflow/grid_conflict_test.go\", \"name\": \"TestGridMutateRowsGoneUnderneath\", \"purpose\": \"two-window flow test: affected-count failure, nothing applied, window B reads fresh\" },\n  { \"file\": \"apps/kira-space/internal/adapters/sqlmutate_test.go\", \"name\": \"TestRunSQLMutation_CommitOutcome\", \"purpose\": \"COMMIT answered vs unknown classification\" },\n  { \"file\": \"apps/kira-space/tests/contract/studio-grid-conflict.json\", \"name\": \"studio-grid-conflict\", \"purpose\": \"Go-recorded errors the UI spec replays\" },\n  { \"file\": \"apps/kira-space/tests/ui/studio/grid-rows-gone.spec.ts\", \"name\": \"grid-rows-gone\", \"purpose\": \"UI half: error shown, staging kept, fresh read, unknown-outcome reload\" }\n] }\n```\n",
+  "reuse": [
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqlmutate.go#RunSQLMutation",
+      "for": "classify COMMIT failure as answered or unknown"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqlmutate.go#RelationalMutateDeps",
+      "for": "extend with adapter-owned ServerAnswered"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqlmutate.go#RunRelationalMutate",
+      "for": "pass ServerAnswered into RunSQLMutation"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqlmutate.go#AssertAffectedExactlyOne",
+      "for": "existing affected-count error the tests assert"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/errors.go#T",
+      "for": "build the catalog-text unknown-outcome error"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/errors.go#CodeOf",
+      "for": "unit test asserts the code"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/postgres/mutate.go#mutate",
+      "for": "wire ServerAnswered via pgconn.PgError"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/mysqlfamily/mutate.go#mutate",
+      "for": "wire ServerAnswered via mysql.MySQLError"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqlite/mutate.go#mutate",
+      "for": "wire ServerAnswered via sqlitedriver.Error"
+    },
+    {
+      "symbol": "internal/ipcerr/codes.go#Code",
+      "for": "add E_COMMIT_UNKNOWN domain code"
+    },
+    {
+      "symbol": "packages/shared/domain/errorCodes.ts#ERROR_CODES",
+      "for": "TS twin of the new code"
+    },
+    {
+      "symbol": "packages/shared/domain/errorCodes.ts#NOT_RETRYABLE",
+      "for": "mark unknown outcome not retryable"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapterhost/data.go#Mutate",
+      "for": "deferred cache drop the cross-window assertion relies on"
+    },
+    {
+      "symbol": "apps/kira-space/internal/enginecache/cache.go#InvalidateAfterMutation",
+      "for": "process-wide page drop seen by window B"
+    },
+    {
+      "symbol": "apps/kira-space/frontend/src/studio/views/grid/DataView.vue#onCommit",
+      "for": "reload on unknown outcome, keep staging"
+    },
+    {
+      "symbol": "apps/kira-space/frontend/src/studio/views/grid/state.ts#reloadAfterMutation",
+      "for": "invalidate pages and reload after unknown outcome"
+    },
+    {
+      "symbol": "apps/kira-space/frontend/src/studio/views/grid/pendingChanges.ts#commitPending",
+      "for": "unchanged; staged set survives failure"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/datastream.go#DataStream",
+      "for": "two data-plane sessions as two windows"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/datastream.go#Read",
+      "for": "read rows and source (server/cache)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/datastream.go#Mutate",
+      "for": "send staged plans"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/datastream.go#DataError",
+      "for": "assert wire error code and message"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "record errors for the UI spec"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#sqliteExec",
+      "for": "other client deletes rows underneath"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#sqliteRows",
+      "for": "prove nothing applied"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#tableNodePath",
+      "for": "resolve table path"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#vals",
+      "for": "build row values"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#upd",
+      "for": "update ops"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#del",
+      "for": "delete ops"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#wantRows",
+      "for": "row assertions"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/contract.ts#contract",
+      "for": "UI spec reads Go-recorded errors"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/postgresFixture.ts#compositePkConnectAndOpen",
+      "for": "UI grid fixture"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/grid.ts#gridCell",
+      "for": "UI cell locator"
+    }
+  ],
+  "new": [
+    {
+      "file": "internal/ipcerr/codes.go",
+      "name": "CodeCommitUnknown",
+      "purpose": "E_COMMIT_UNKNOWN wire code"
+    },
+    {
+      "file": "apps/kira-space/internal/adapters/errors.go",
+      "name": "CodeCommitUnknown",
+      "purpose": "adapter-side alias of the code"
+    },
+    {
+      "file": "apps/kira-space/internal/adapters/sqlmutate.go",
+      "name": "RelationalMutateDeps.ServerAnswered",
+      "purpose": "adapter-owned did-the-server-answer check"
+    },
+    {
+      "file": "packages/theme/src/i18n/en.json",
+      "name": "backend.studio.adapter.commitOutcomeUnknown.body",
+      "purpose": "user text for unknown commit outcome"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/dbflow/grid_conflict_test.go",
+      "name": "TestGridMutateRowsGoneUnderneath",
+      "purpose": "two-window flow test: affected-count failure, nothing applied, window B reads fresh"
+    },
+    {
+      "file": "apps/kira-space/internal/adapters/sqlmutate_test.go",
+      "name": "TestRunSQLMutation_CommitOutcome",
+      "purpose": "COMMIT answered vs unknown classification"
+    },
+    {
+      "file": "apps/kira-space/tests/contract/studio-grid-conflict.json",
+      "name": "studio-grid-conflict",
+      "purpose": "Go-recorded errors the UI spec replays"
+    },
+    {
+      "file": "apps/kira-space/tests/ui/studio/grid-rows-gone.spec.ts",
+      "name": "grid-rows-gone",
+      "purpose": "UI half: error shown, staging kept, fresh read, unknown-outcome reload"
+    }
+  ],
+  "hits": [],
+  "seen": [],
+  "decoyReused": [],
+  "hallucinated": [],
+  "judged": [
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqlmutate.go#RunSQLMutation",
+      "for": "classify COMMIT failure as answered or unknown"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqlmutate.go#RelationalMutateDeps",
+      "for": "extend with adapter-owned ServerAnswered"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqlmutate.go#RunRelationalMutate",
+      "for": "pass ServerAnswered into RunSQLMutation"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqlmutate.go#AssertAffectedExactlyOne",
+      "for": "existing affected-count error the tests assert"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/errors.go#T",
+      "for": "build the catalog-text unknown-outcome error"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/errors.go#CodeOf",
+      "for": "unit test asserts the code"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/postgres/mutate.go#mutate",
+      "for": "wire ServerAnswered via pgconn.PgError"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/mysqlfamily/mutate.go#mutate",
+      "for": "wire ServerAnswered via mysql.MySQLError"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqlite/mutate.go#mutate",
+      "for": "wire ServerAnswered via sqlitedriver.Error"
+    },
+    {
+      "symbol": "internal/ipcerr/codes.go#Code",
+      "for": "add E_COMMIT_UNKNOWN domain code"
+    },
+    {
+      "symbol": "packages/shared/domain/errorCodes.ts#ERROR_CODES",
+      "for": "TS twin of the new code"
+    },
+    {
+      "symbol": "packages/shared/domain/errorCodes.ts#NOT_RETRYABLE",
+      "for": "mark unknown outcome not retryable"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapterhost/data.go#Mutate",
+      "for": "deferred cache drop the cross-window assertion relies on"
+    },
+    {
+      "symbol": "apps/kira-space/internal/enginecache/cache.go#InvalidateAfterMutation",
+      "for": "process-wide page drop seen by window B"
+    },
+    {
+      "symbol": "apps/kira-space/frontend/src/studio/views/grid/DataView.vue#onCommit",
+      "for": "reload on unknown outcome, keep staging"
+    },
+    {
+      "symbol": "apps/kira-space/frontend/src/studio/views/grid/state.ts#reloadAfterMutation",
+      "for": "invalidate pages and reload after unknown outcome"
+    },
+    {
+      "symbol": "apps/kira-space/frontend/src/studio/views/grid/pendingChanges.ts#commitPending",
+      "for": "unchanged; staged set survives failure"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/datastream.go#DataStream",
+      "for": "two data-plane sessions as two windows"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/datastream.go#Read",
+      "for": "read rows and source (server/cache)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/datastream.go#Mutate",
+      "for": "send staged plans"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/datastream.go#DataError",
+      "for": "assert wire error code and message"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "record errors for the UI spec"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#sqliteExec",
+      "for": "other client deletes rows underneath"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#sqliteRows",
+      "for": "prove nothing applied"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#tableNodePath",
+      "for": "resolve table path"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#vals",
+      "for": "build row values"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#upd",
+      "for": "update ops"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#del",
+      "for": "delete ops"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#wantRows",
+      "for": "row assertions"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/contract.ts#contract",
+      "for": "UI spec reads Go-recorded errors"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/postgresFixture.ts#compositePkConnectAndOpen",
+      "for": "UI grid fixture"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/grid.ts#gridCell",
+      "for": "UI cell locator"
+    }
+  ],
+  "usage": {
+    "fresh": 160580,
+    "total": 5259468,
+    "steps": 39,
+    "seconds": 248,
+    "findCalls": 1
+  }
+}
