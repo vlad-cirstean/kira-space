@@ -18,6 +18,18 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { byCodepoint, dataPath, git, ROOT, readBlobs } from './config';
 import { classify } from './files';
+import {
+  buildFlows,
+  diffFlows,
+  type Flow,
+  flowFileNames,
+  flowProblems,
+  loadGraph,
+  readFlows,
+  serializeFlows,
+  type TrimStep,
+  trimFlows,
+} from './flows';
 import { finalLabel, readRecordsDir } from './reduce';
 import {
   type InventoryRecord,
@@ -53,6 +65,7 @@ export interface Index {
   /** Path to 12-hex blob id of every in-scope file. */
   blobs: Map<string, string>;
   rows: Row[];
+  flows: Flow[];
 }
 
 export const defaultDir = (tree: string = ROOT): string => dataPath(tree, 'index');
@@ -72,10 +85,11 @@ export function oneLine(text: string): string {
   return t.length <= MAX_DESC ? t : t.slice(0, MAX_DESC).trimEnd();
 }
 
-const dirOf = (file: string) => (file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '.');
-const baseOf = (file: string) => file.slice(file.lastIndexOf('/') + 1);
-const joinPath = (dir: string, base: string) => (dir === '.' ? base : `${dir}/${base}`);
-const slugOf = (dir: string) => (dir === '.' ? '_root' : dir.replaceAll('/', '__'));
+export const dirOf = (file: string) =>
+  file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '.';
+export const baseOf = (file: string) => file.slice(file.lastIndexOf('/') + 1);
+export const joinPath = (dir: string, base: string) => (dir === '.' ? base : `${dir}/${base}`);
+export const slugOf = (dir: string) => (dir === '.' ? '_root' : dir.replaceAll('/', '__'));
 
 /** Row keys `file#symbol~n`: n counts same-named rows of a file in order. */
 export function rowKeys(rows: readonly Row[]): string[] {
@@ -88,7 +102,7 @@ export function rowKeys(rows: readonly Row[]): string[] {
   });
 }
 
-/** Dir files and their text: `<slug>.tsv`, split at 32 KB (`<slug>~2.tsv`). */
+/** Dir files and their text: `<slug>.tsv`, split at 32 KB (`<slug>~2.tsv`); flows in `flows/`. */
 export function serialize(index: Index): Map<string, string> {
   const byDir = new Map<string, Map<string, Row[]>>();
   for (const f of index.blobs.keys()) {
@@ -132,6 +146,7 @@ export function serialize(index: Index): Map<string, string> {
       out.set(`${slugOf(dir)}${i === 0 ? '' : `~${i + 1}`}.tsv`, `${header}${c.f}${c.r}`);
     });
   }
+  for (const [name, text] of serializeFlows(index.flows)) out.set(`flows/${name}`, text);
   return out;
 }
 
@@ -144,6 +159,9 @@ export function writeIndex(dir: string, index: Index): Map<string, string> {
   for (const name of readdirSync(dir))
     if (name.endsWith('.tsv') && name !== 'capabilities.tsv' && !files.has(name))
       rmSync(join(dir, name));
+  for (const name of flowFileNames(dir))
+    if (!files.has(`flows/${name}`)) rmSync(join(dir, 'flows', name));
+  if (index.flows.length > 0) mkdirSync(join(dir, 'flows'), { recursive: true });
   for (const [name, text] of files) writeFileSync(join(dir, name), text);
   writeFileSync(
     join(dir, 'meta.json'),
@@ -242,7 +260,7 @@ function parsePart(name: string, text: string, index: Index, problems: string[])
 
 /** Reads the index directory; syntax and sort problems are collected, never thrown. */
 export function readIndex(dir: string): Parsed {
-  const index: Index = { vocab: 0, blobs: new Map(), rows: [] };
+  const index: Index = { vocab: 0, blobs: new Map(), rows: [], flows: [] };
   const problems: string[] = [];
   let bytes = 0;
   const metaPath = join(dir, 'meta.json');
@@ -255,11 +273,17 @@ export function readIndex(dir: string): Parsed {
     bytes += Buffer.byteLength(text);
     parsePart(name, text, index, problems);
   }
-  return { index, problems, bytes };
+  const fl = readFlows(dir);
+  index.flows = fl.flows;
+  problems.push(...fl.problems);
+  return { index, problems, bytes: bytes + fl.bytes };
 }
 
 /** Label problems of rows against the vocabulary; `-` is valid. */
-export function labelProblems(rows: readonly Row[], v: Vocabulary): string[] {
+export function labelProblems(
+  rows: readonly Pick<Row, 'file' | 'symbol' | 'label'>[],
+  v: Vocabulary,
+): string[] {
   const sets = termSets(v, v.version);
   const out: string[] = [];
   for (const r of rows) {
@@ -470,6 +494,8 @@ export interface InitReport {
   lowered: number;
   invalid: number;
   trimmed: number;
+  flows: number;
+  flowTrim: TrimStep[];
 }
 
 /** Builds a full index of a tree: stub rows, plus carried labels from inventory records. */
@@ -491,6 +517,7 @@ export function buildIndex(opts: InitOptions): { index: Index; report: InitRepor
     vocab: vocab.version,
     blobs: new Map([...scan].map(([f, b]) => [f, b.slice(0, 12)])),
     rows: [],
+    flows: [],
   };
   const short = new Set<Row>();
   const report: InitReport = {
@@ -500,6 +527,8 @@ export function buildIndex(opts: InitOptions): { index: Index; report: InitRepor
     lowered: 0,
     invalid: 0,
     trimmed: 0,
+    flows: 0,
+    flowTrim: [],
   };
   for (const file of scan.keys()) {
     const lines = readLines(opts.tree, file);
@@ -526,7 +555,29 @@ export function buildIndex(opts: InitOptions): { index: Index; report: InitRepor
     }
   }
   report.trimmed = trimToCap(index, short);
+  index.flows = buildFlows(index.rows, loadGraph(index.rows, db));
+  report.flowTrim = trimFlows(index);
+  report.flows = index.flows.length;
   return { index, report };
+}
+
+/** Flow problems of a fresh-by-blob index: rows, hashes and the flows the graph builds now. */
+function flowStale(index: Index, tree: string): string[] {
+  const dbPath = join(tree, '.codegraph', 'codegraph.db');
+  if (!existsSync(dbPath)) return ['flows unchecked: run codegraph sync'];
+  const db = openIndex(dbPath, { strict: true });
+  try {
+    const d = diffFlows(index.flows, buildFlows(index.rows, loadGraph(index.rows, db)));
+    const n = d.missing.length + d.extra.length + d.changed.length;
+    return n === 0
+      ? []
+      : [
+          `index stale: flows ${d.missing.length} missing, ${d.extra.length} extra, ${d.changed.length} changed; run bun run dup:map:refresh`,
+          ...[...d.missing, ...d.extra, ...d.changed].slice(0, 10).map((k) => `  ${k}`),
+        ];
+  } finally {
+    db.close();
+  }
 }
 
 function check(dir: string, tree: string, warn: boolean): number {
@@ -537,6 +588,15 @@ function check(dir: string, tree: string, warn: boolean): number {
   }
   const { index, problems, bytes } = readIndex(dir);
   problems.push(...labelProblems(index.rows, loadVocabulary()));
+  problems.push(
+    ...flowProblems(index),
+    ...labelProblems(
+      index.flows
+        .filter((f) => f.label !== '-')
+        .map((f) => ({ file: f.entry, symbol: '', label: f.label })),
+      loadVocabulary(),
+    ),
+  );
   if (bytes > CAP_BYTES) problems.push(`over cap ${bytes}`);
   if (problems.length > 0) {
     for (const p of problems.slice(0, 20)) console.error(`index: ${p}`);
@@ -546,8 +606,13 @@ function check(dir: string, tree: string, warn: boolean): number {
   const d = compareBlobs(index, scanTree(tree));
   const n = d.changed.length + d.added.length + d.removed.length;
   if (n === 0) {
+    const stale = flowStale(index, tree);
+    if (stale.length > 0) {
+      for (const l of stale) console.log(l);
+      return warn ? 0 : 1;
+    }
     console.log(
-      `index fresh: ${index.blobs.size} files (${Math.round(performance.now() - t0)} ms)`,
+      `index fresh (${index.rows.length} rows, ${index.flows.length} flows): ${index.blobs.size} files (${Math.round(performance.now() - t0)} ms)`,
     );
     return 0;
   }
@@ -564,8 +629,12 @@ function stats(dir: string): number {
   const bySrc = new Map<string, number>();
   for (const r of index.rows) bySrc.set(r.src, (bySrc.get(r.src) ?? 0) + 1);
   const largest = Math.max(0, ...[...files.values()].map((t) => Buffer.byteLength(t)));
+  const flowFiles = [...files.keys()].filter((n) => n.startsWith('flows/')).length;
   console.log(
-    `index: ${index.rows.length} rows, ${index.blobs.size} files, ${files.size} dir files`,
+    `index: ${index.rows.length} rows, ${index.blobs.size} files, ${files.size - flowFiles} dir files`,
+  );
+  console.log(
+    `index: ${index.flows.length} flows in ${flowFiles} flow files, ${index.flows.filter((f) => f.src === 'c').length} composed`,
   );
   console.log(
     `index: ${bytes} bytes (cap ${CAP_BYTES}), largest file ${largest} (cap ${MAX_FILE_BYTES})`,
@@ -657,11 +726,12 @@ function capabilities(dir: string): number {
 /** SHA-1 of the index files, for caches keyed by index content. */
 export function indexSha(dir: string): string {
   const h = createHash('sha1');
-  for (const n of dirFileNames(dir).concat(
-    existsSync(join(dir, 'capabilities.tsv')) ? ['capabilities.tsv'] : [],
-  )) {
-    h.update(n).update(readFileSync(join(dir, n)));
-  }
+  const names = [
+    ...dirFileNames(dir),
+    ...flowFileNames(dir).map((n) => `flows/${n}`),
+    ...(existsSync(join(dir, 'capabilities.tsv')) ? ['capabilities.tsv'] : []),
+  ];
+  for (const n of names) h.update(n).update(readFileSync(join(dir, n)));
   return h.digest('hex');
 }
 
@@ -701,9 +771,12 @@ function main(): number {
       `index: ${index.rows.length} rows of ${report.units} units, ${report.files} files, ${files.size} dir files, ${totalBytes(files)} bytes, largest ${largest}`,
     );
     console.log(
-      `index: carried ${report.carried} (${report.lowered} lowered), invalid labels ${report.invalid}, trimmed ${report.trimmed} to fit cap`,
+      `index: carried ${report.carried} (${report.lowered} lowered), invalid labels ${report.invalid}, trimmed ${report.trimmed} to fit cap, ${report.flows} flows`,
     );
-    return totalBytes(files) > CAP_BYTES ? 1 : 0;
+    for (const t of report.flowTrim) console.error(`index: flow trim ${t.dir} ${t.bytes} bytes`);
+    const over = totalBytes(files) > CAP_BYTES;
+    if (over) console.error('index: over cap after flow trim');
+    return over || report.flowTrim.length > 0 ? 1 : 0;
   }
   console.error(
     'usage: dup:index --check [--warn] | --init | --stats | --apply-proposals | --capabilities',

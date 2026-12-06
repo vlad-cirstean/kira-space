@@ -26,6 +26,7 @@ const index = (blobs: Record<string, string>, rows: Row[]): Index => ({
   vocab: 2,
   blobs: new Map(Object.entries(blobs)),
   rows,
+  flows: [],
 });
 const now = (files: Record<string, FileNow>) => new Map(Object.entries(files));
 const find = (i: Index, file: string, symbol: string) =>

@@ -3,10 +3,12 @@
  * Deterministic refresh of the capability index, no AI.
  *   bun run dup:map:refresh [--tree <tree>] [--dir <index dir>]
  *   bun run dup:map:refresh --set '<path>#<name>[~n]' --label <l> --desc '<text>'
- *     (--generic|--feature)
+ *     (--generic|--feature) [--flow]
  * Moved files keep their rows; changed files match old rows to the new units by name and body hash;
- * a unit with no old row gets a stub row. Prints the queue of rows an author or agent should label.
+ * a unit with no old row gets a stub row. Flows are rebuilt from the CodeGraph edges and keep the
+ * labels of their entry. Prints the queue of rows an author or agent should label.
  */
+import type { Database } from 'bun:sqlite';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
@@ -24,6 +26,7 @@ import {
   readLines,
   rowKeys,
   scanTree,
+  serialize,
   stubRow,
   totalBytes,
   type UnitInfo,
@@ -32,6 +35,7 @@ import {
   writeIndex,
 } from './capindex';
 import { INDEXED_LANGS, langOf, ROOT } from './config';
+import { buildFlows, carryFlows, flowHash, loadGraph, trimFlows } from './flows';
 import { loadVocabulary, parseLabel, termSets } from './schema';
 import { openIndex } from './skeleton';
 import { pairMoves, runCg } from './stale';
@@ -115,12 +119,19 @@ function carried(old: Row, file: string, u: UnitInfo): Row {
 export function refreshIndex(
   old: Index,
   now: ReadonlyMap<string, FileNow>,
-): { index: Index; report: Report; queue: QueueItem[] } {
+): {
+  index: Index;
+  report: Report;
+  queue: QueueItem[];
+  /** Key of every carried old row to its key in the new index. */
+  keyMap: Map<string, string>;
+} {
   const report: Report = { movedFiles: 0, kept: 0, lowered: 0, stubsAdded: 0, dropped: 0 };
   const oldBlobs = new Map(old.blobs);
   const nowBlobs = new Map([...now].map(([f, n]) => [f, n.blob.slice(0, 12)]));
   const moves = pairMoves(oldBlobs, nowBlobs);
   report.movedFiles = moves.size;
+  const into = new Map<Row, Row>();
   const oldRows = new Map<string, Row[]>();
   for (const r of old.rows) oldRows.set(r.file, [...(oldRows.get(r.file) ?? []), r]);
   const out = new Map<string, Row[]>();
@@ -133,7 +144,11 @@ export function refreshIndex(
     if (from !== undefined || oldBlobs.get(file) === nowBlobs.get(file)) {
       out.set(
         file,
-        prev.map((r) => ({ ...r, file })),
+        prev.map((r) => {
+          const row = { ...r, file };
+          into.set(r, row);
+          return row;
+        }),
       );
       report.kept += prev.length;
     } else work.push(file);
@@ -157,6 +172,7 @@ export function refreshIndex(
         return;
       }
       const row = carried(r, file, units[u]);
+      into.set(r, row);
       rows[u] = row;
       matchedUnits.add(u);
       report.kept += 1;
@@ -184,7 +200,9 @@ export function refreshIndex(
     }
     taken.add(i);
     const f = fresh[i];
-    (unmatched.get(f.file) as Row[])[f.at] = carried(r, f.file, f.u);
+    const row = carried(r, f.file, f.u);
+    into.set(r, row);
+    (unmatched.get(f.file) as Row[])[f.at] = row;
     report.kept += 1;
   }
   fresh.forEach((f, i) => {
@@ -200,10 +218,16 @@ export function refreshIndex(
     vocab: old.vocab,
     blobs: nowBlobs,
     rows: all,
+    flows: [],
   };
   const keyOf = new Map(rowKeys(all).map((k, i) => [all[i], k]));
   const queue = queued.map((q) => ({ ...q, key: keyOf.get(q.row) as string }));
-  return { index: next, report, queue };
+  const keyMap = new Map<string, string>();
+  rowKeys(old.rows).forEach((k, i) => {
+    const row = into.get(old.rows[i]);
+    if (row) keyMap.set(k, keyOf.get(row) as string);
+  });
+  return { index: next, report, queue, keyMap };
 }
 
 function setCommand(q: QueueItem): string {
@@ -212,9 +236,7 @@ function setCommand(q: QueueItem): string {
   return `bun run dup:map:refresh --set '${q.key.replace(/~1$/, '')}' --label ${label} --desc '<desc>' ${generic}`;
 }
 
-function unitsOf(tree: string, files: readonly string[]): Map<string, UnitInfo[]> {
-  runCg(tree, ['sync']);
-  const db = openIndex(join(tree, '.codegraph', 'codegraph.db'), { strict: true });
+function unitsOf(db: Database, tree: string, files: readonly string[]): Map<string, UnitInfo[]> {
   const indexed = indexedFiles(db);
   const missing = files.filter(
     (f) => INDEXED_LANGS.has(langOf(f)) && !indexed.has(f) && !/(^|\/)build\//.test(f),
@@ -225,8 +247,13 @@ function unitsOf(tree: string, files: readonly string[]): Map<string, UnitInfo[]
     );
   const out = new Map<string, UnitInfo[]>();
   for (const f of files) out.set(f, unitInfos(f, readLines(tree, f), db, indexed));
-  db.close();
   return out;
+}
+
+/** CodeGraph db of the tree after a sync. */
+function syncedDb(tree: string): Database {
+  runCg(tree, ['sync']);
+  return openIndex(join(tree, '.codegraph', 'codegraph.db'), { strict: true });
 }
 
 function refresh(tree: string, dir: string): number {
@@ -241,23 +268,38 @@ function refresh(tree: string, dir: string): number {
   }
   const scan = scanTree(tree);
   const d = compareBlobs(parsed.index, scan);
-  if (d.changed.length + d.added.length + d.removed.length === 0) {
-    console.log(`index fresh: ${parsed.index.blobs.size} files`);
-    return 0;
-  }
+  const db = syncedDb(tree);
   const movedTo = new Set(
     pairMoves(parsed.index.blobs, new Map([...scan].map(([f, b]) => [f, b.slice(0, 12)]))).values(),
   );
   const need = [...d.changed, ...d.added.filter((f) => !movedTo.has(f))];
-  const units = need.length > 0 ? unitsOf(tree, need) : new Map<string, UnitInfo[]>();
+  const units = unitsOf(db, tree, need);
   const now = new Map<string, FileNow>(
     [...scan].map(([f, blob]) => [f, { blob, units: units.get(f) ?? null }]),
   );
-  const { index, report, queue } = refreshIndex(parsed.index, now);
+  const { index, report, queue, keyMap } = refreshIndex(parsed.index, now);
+  const carry = carryFlows(
+    parsed.index.flows,
+    buildFlows(index.rows, loadGraph(index.rows, db)),
+    keyMap,
+  );
+  db.close();
+  index.flows = carry.flows;
+  const before = serialize(parsed.index);
+  const trims = trimFlows(index);
+  const after = serialize(index);
+  if ([...after].every(([n, t]) => before.get(n) === t) && before.size === after.size) {
+    console.log(`index fresh: ${parsed.index.blobs.size} files, ${index.flows.length} flows`);
+    return 0;
+  }
   const files = writeIndex(dir, index);
   console.log(
     `refresh: ${report.movedFiles} moved files, ${report.kept} rows kept, ${report.lowered} lowered, ${report.stubsAdded} stubs added, ${report.dropped} dropped`,
   );
+  console.log(
+    `refresh: ${index.flows.length} flows, ${carry.report.added} new, ${carry.report.lowered} lowered, ${carry.report.dropped} dropped`,
+  );
+  for (const t of trims) console.error(`refresh: flow trim ${t.dir} ${t.bytes} bytes`);
   if (totalBytes(files) > CAP_BYTES)
     console.error(`refresh: index is ${totalBytes(files)} bytes, over the ${CAP_BYTES} cap`);
   if (queue.length > 0) {
@@ -266,7 +308,7 @@ function refresh(tree: string, dir: string): number {
     );
     for (const q of queue) console.log(`  ${q.why} ${q.row.file}:${q.row.line} ${setCommand(q)}`);
   }
-  return 0;
+  return trims.length > 0 || totalBytes(files) > CAP_BYTES ? 1 : 0;
 }
 
 interface SetOptions {
@@ -276,7 +318,8 @@ interface SetOptions {
   generic: boolean;
 }
 
-function setLabel(tree: string, dir: string, o: SetOptions): number {
+/** Exit code of an invalid label or description, else 0. */
+function setProblem(o: SetOptions): number {
   const vocab = loadVocabulary();
   const sets = termSets(vocab, vocab.version);
   const p = parseLabel(o.label, false);
@@ -288,6 +331,34 @@ function setLabel(tree: string, dir: string, o: SetOptions): number {
     console.error(`set: description must be one line of 1-${MAX_DESC} chars`);
     return 2;
   }
+  return 0;
+}
+
+function setFlow(dir: string, o: SetOptions): number {
+  const bad = setProblem(o);
+  if (bad) return bad;
+  const parsed = readIndex(dir);
+  const key = /~\d+$/.test(o.key) ? o.key : `${o.key}~1`;
+  const flow = parsed.index.flows.find((f) => f.entry === key);
+  if (!flow) {
+    console.error(`set: no flow ${key}; run bun run dup:map:refresh first`);
+    return 1;
+  }
+  const hashes = new Map(rowKeys(parsed.index.rows).map((k, i) => [k, parsed.index.rows[i].hash]));
+  Object.assign(flow, {
+    label: o.label,
+    desc: o.desc,
+    src: o.generic ? 'G' : 'F',
+    hash: flowHash([flow.entry, ...flow.members], (k) => hashes.get(k) ?? ''),
+  });
+  writeIndex(dir, parsed.index);
+  console.log(`set: flow ${key} ${o.label} (${flow.src})`);
+  return 0;
+}
+
+function setLabel(tree: string, dir: string, o: SetOptions): number {
+  const bad = setProblem(o);
+  if (bad) return bad;
   const parsed = readIndex(dir);
   const key = /~\d+$/.test(o.key) ? o.key : `${o.key}~1`;
   const i = rowKeys(parsed.index.rows).indexOf(key);
@@ -296,7 +367,9 @@ function setLabel(tree: string, dir: string, o: SetOptions): number {
     return 1;
   }
   const row = parsed.index.rows[i];
-  const units = unitsOf(tree, [row.file]).get(row.file) ?? [];
+  const db = syncedDb(tree);
+  const units = unitsOf(db, tree, [row.file]).get(row.file) ?? [];
+  db.close();
   const n = Number(key.slice(key.lastIndexOf('~') + 1));
   const u = units.filter((x) => x.name === row.symbol)[n - 1];
   if (!u) {
@@ -325,6 +398,7 @@ function main(): number {
       desc: { type: 'string' },
       generic: { type: 'boolean', default: false },
       feature: { type: 'boolean', default: false },
+      flow: { type: 'boolean', default: false },
     },
   });
   const tree = resolve(o.tree ?? ROOT);
@@ -335,12 +409,8 @@ function main(): number {
         console.error('set: needs --label, --desc and exactly one of --generic, --feature');
         return 2;
       }
-      return setLabel(tree, dir, {
-        key: o.set,
-        label: o.label,
-        desc: o.desc,
-        generic: o.generic ?? false,
-      });
+      const set = { key: o.set, label: o.label, desc: o.desc, generic: o.generic ?? false };
+      return o.flow ? setFlow(dir, set) : setLabel(tree, dir, set);
     }
     return refresh(tree, dir);
   } catch (e) {
