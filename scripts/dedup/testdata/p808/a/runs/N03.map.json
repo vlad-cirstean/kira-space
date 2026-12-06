@@ -1,0 +1,292 @@
+{
+  "case": "N03",
+  "arm": "map",
+  "parse": "first",
+  "planHash": "05679c4ee053",
+  "plan": "# Plan N03: read-only connection journey, flow half and UI half (A9, J-CONN-006)\n\nBase: checkout `/home/user/kira-space/.claude/worktrees/p808-case-a`. Source of the ask:\n`docs/v0.3.13/plans/stream-a.md` §A9 (J-CONN-006, contract `studio-readonly`, new flow\n`dbflow/readonly_test.go`, new UI `tests/ui/studio/readonly-connection.spec.ts`) and\n`docs/v0.3.13/plans/journeys-studio-connections.md` J-CONN-006. This plan covers the read-only\njourney only. Paste-credentials (J-CONN-001), secrets (J-CONN-002), connection files (J-CONN-008)\nand masks (J-MASK-001) are other A9 slices and stay out.\n\n## What the backend does today (read from code)\n\n- SQLite opens a read-only connection with `mode=ro` and `_query_only=1`\n  (`apps/kira-space/internal/adapters/sqlite/client.go#buildDSN`, called from\n  `sqlite/adapter.go#Connect` with `cfg.ReadOnly`).\n- Grid commits go `data:mutate` -> `adapterhost` -> `sqlite/adapter.go#Mutate` -> `sqlite/mutate.go#mutate`\n  -> `adapters/sqlmutate.go#RunRelationalMutate`, whose first step is\n  `adapters/errors.go#AssertWritable(readOnly)`. Refusal: `E_UNSUPPORTED`, catalog text\n  `backend.studio.adapter.readOnly.body`, cause `RefusedWrite(nil)`. Refused before any SQL runs.\n- Console goes `data:execute` -> `sqlite/adapter.go#Execute`, which has no Kira guard: the engine\n  refuses. `sqlite/errors.go#mapError` maps `SQLITE_READONLY` (8) to `E_UNSUPPORTED` with the engine\n  message, wrapped in `RefusedWrite`.\n- So both halves are enforced server side. The test pins that; if either path lets a write land, the\n  test fails and the fix goes into the same phase (journey doc's expected defect: \"read-only check\n  only in UI\").\n- Existing coverage is adapter-level only (`adapters/testsupport/scenarios.go#ReadOnlyRequestRefusesWrite`,\n  `testsupport/readlane.go#ReadLaneRefusesWrite`). No flow test at the IPC boundary for a relational\n  read-only connection; the only flow precedent is Kafka\n  (`flows/dbflow/kafka_produce_test.go#TestKafkaProduceRefusedOnReadOnlyConnection`), which this plan\n  copies in shape.\n\n## Flow half (new): `apps/kira-space/internal/flows/dbflow/readonly_test.go`\n\nOne test, `TestReadOnlyConnectionRefusesWrites`, comment tag `// J-CONN-006 (+ J-GRID-037) (contract studio-readonly)`.\nConstant `readOnlyScenario = \"studio-readonly\"`.\n\nSteps, all through `flowharness` (real bridge plus the binary data stream, same as the grid and\nKafka flows):\n\n1. Fixture: temp file DB; `sqliteExec` (second client) runs\n   `create table people (id integer primary key, name text not null)` and inserts two rows\n   `(1,'ada')`, `(2,'bob')`.\n2. `in := sqliteInput(\"readonly\", path)`; `in.ReadOnly = true`; `createConn`; `connect`, fail if\n   `st.Error != nil`.\n3. `tp := tableNodePath(t, app, conn.ID, \"people\")`; `ds := app.DataStream(t)`.\n4. Plain read succeeds: `readRows(t, ds, conn.ID, tp)` equals the two rows (`wantRows`).\n   Console read succeeds: `ds.Execute(conn.ID, tp, \"select id, name from people order by id\")`;\n   contract key `execute:read` stores `summaries(pages)`.\n5. Grid edits, each its own `ds.Mutate` so each refusal is recorded separately:\n   - update: `guarded(upd(vals(\"id\",\"1\"), vals(\"name\",\"x\")), vals(\"id\",\"1\",\"name\",\"ada\"))`\n   - insert: `ins(vals(\"id\",\"3\",\"name\",\"cy\"))`\n   - delete: `guarded(del(vals(\"id\",\"2\")), vals(\"id\",\"2\",\"name\",\"bob\"))`\n   Each: `derr := asDataError(t, err, \"<op> on read-only\")`; assert `derr.Code == \"E_UNSUPPORTED\"`;\n   `app.Contract(t, readOnlyScenario, \"mutate:<op>\", derr, contractMask)`; then the second client\n   `sqliteRows(t, path, \"select id, name from people order by id\")` still equals the two rows.\n6. Console writes, each its own `ds.Execute`:\n   - `insert into people (id, name) values (3, 'cy')`\n   - `drop table people`\n   Same assertions; contract keys `execute:insert`, `execute:drop`. Second client unchanged after\n   each, and `drop` additionally proven by the table still answering the select.\n7. After all refusals, `readRows` still returns the two rows (the connection stays usable; a\n   refusal does not poison the adapter's single conn).\n\nContract handling: messages stay unmasked, because the UI half shows them verbatim. Engine text\n(\"attempt to write a readonly database\") is deterministic for the pinned modernc driver, and the\nmutate text comes from the catalog. `contractMask` masks `opId`, `tabId`, `connectionId`, `path`.\nGenerate with `KIRA_CONTRACT=write`; commit `apps/kira-space/tests/contract/studio-readonly.json`.\n\nNo new Go helper is needed: every building block exists in the `dbflow` package\n(`createConn`, `connect`, `sqliteInput`, `tableNodePath`, `readRows`, `wantRows`, `upd`, `ins`,\n`del`, `guarded`, `vals`, `sqliteExec`, `sqliteRows`, `asDataError`, `summaries`, `contractMask`).\n`asDataError` sits in `sqs_test.go`; same package, callable as is. If the implementer prefers it in\n`helpers_test.go`, move it there (pure move, no copy), since two files then share it.\n\n## UI half (new): `apps/kira-space/tests/ui/studio/readonly-connection.spec.ts`\n\nMock-runtime spec (`studioTest`, `relaunch` with control and stream snapshots), same scenario and\nsame contract file. UI half proves: the read-only UI sends no mutate at all, shows the backend's\nrefusal text for console writes, and still renders a read.\n\n- Contract reads via `tests/ui/support/contract.ts#contract`:\n  `execute:read`, `execute:insert`, `execute:drop` (`{ Code, Message }`). The `mutate:*` keys have\n  no UI reader: the read-only grid never sends a mutate, which step 4 asserts.\n- Connection: `postgresConnectionSummary(ID, 'RO DB', 'red')` spread with `readOnly: true`, the same\n  pattern `document-view-readonly.spec.ts` uses for Mongo; control from `orderItemsFixture(ID)`\n  (`postgresFixture.ts`), create args from `connectionCreateArgs` plus `readOnly: true`.\n  The mock engine kind differs from the flow's SQLite on purpose: the wire shape of `data:execute`\n  and its error frame do not depend on kind, and no SQLite UI fixture exists. Contract gives the\n  same error and page values.\n- Steps:\n  1. `connectAndExpand`, open `ORDER_ITEMS_PATH` (`findRow(...).dblclick()`). Assert grid shows the\n     read-only status and that `toolbar-add-row` and `toolbar-commit-changes` have count 0 (gates in\n     `DataToolbar.vue` and `DataView.vue#isWritable`).\n  2. `openConsoleFromMenu`; `typeInto` the select; `console-run-all`; assert grid result from\n     `textPage(columns, rows)` built off `execute:read` (`consolePages.ts#textPage`).\n  3. Same for the insert, then the drop: stream snapshot answers each with\n     `error: { code: X.Code, message: X.Message }`; assert `[data-testid=\"console-error\"]` contains\n     `X.Message` (pattern from `op-id-guard.spec.ts`).\n  4. `(await stream.ops()).filter(o => o.op === DATA_OP.mutate)` has length 0.\n- The error-variant execute snapshot is written inline (as `op-id-guard.spec.ts` does). If a second\n  spec ends up needing the same 3+ line block, add `executeErrorSnap` next to `executeSnap` in\n  `tests/ui/studio/support/consolePages.ts` instead of copying (convention N8).\n\n## Libraries\n\nNo new dependency. Go side uses existing `flowharness`/`flowtest.Contract` and `modernc.org/sqlite`\n(already the second client). UI side uses Playwright plus the repo's mock runtime. Nothing is\nhand-rolled.\n\n## Checks\n\n- `go test ./apps/kira-space/internal/flows/dbflow -run TestReadOnlyConnectionRefusesWrites` (twice:\n  once with `KIRA_CONTRACT=write`, once compare).\n- Targeted Playwright `readonly-connection.spec.ts` only; UI suites otherwise run in PR CI.\n- Lint/typecheck; `scripts/check-conventions.ts` (N8).\n\n## Reuse search evidence\n\n`codegraph_explore` calls (projectPath set to the case checkout) surfaced `ReadLaneRefusesWrite`,\n`sqlite/errors.go#mapError`, `flowharness/contract.go#Contract`, `flowtest.Contract`,\n`kafka_produce_test.go`, `helpers_test.go` builders and the sqlite adapter's `Connect`/`Mutate`/`Execute`.\n`find.ts` index hits: `TestKafkaProduceRefusedOnReadOnlyConnection`, `ReadOnlyRequestRefusesWrite`,\n`dbmcp/tools.go#isReadOnlyRefusal`, `TestSQLiteJourney`, `sqliteInput`. No existing\n`studio-readonly` contract or read-only relational flow test.\n\n```reuse-decl\n{ \"reuse\": [\n  { \"symbol\": \"apps/kira-space/internal/flowharness/contract.go#Contract\", \"for\": \"record each refusal and the read page under studio-readonly\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/datastream.go#DataStream\", \"for\": \"Read, Mutate and Execute over the real data stream\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/datastream.go#DataError\", \"for\": \"wire error type of each refusal\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/helpers_test.go#sqliteInput\", \"for\": \"SQLite connection input, flipped to ReadOnly\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/helpers_test.go#createConn\", \"for\": \"create the connection through the bridge\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/helpers_test.go#connect\", \"for\": \"connect through the bridge\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/second_client_test.go#tableNodePath\", \"for\": \"encoded path of the people table\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/second_client_test.go#sqliteExec\", \"for\": \"create the two-row fixture from a second client\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/second_client_test.go#sqliteRows\", \"for\": \"second client proves data unchanged\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/second_client_test.go#vals\", \"for\": \"row values for mutate ops\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#upd\", \"for\": \"update op\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#ins\", \"for\": \"insert op\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#del\", \"for\": \"delete op\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#guarded\", \"for\": \"loaded values the grid sends with update and delete\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#readRows\", \"for\": \"plain read through the data stream\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#wantRows\", \"for\": \"row comparison\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#contractMask\", \"for\": \"mask volatile wire ids in the contract\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/sqs_test.go#asDataError\", \"for\": \"assert each call fails with a wire error\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/console_script_test.go#summaries\", \"for\": \"page summary of the console read for the contract\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbflow/kafka_produce_test.go#TestKafkaProduceRefusedOnReadOnlyConnection\", \"for\": \"shape precedent for a read-only refusal flow test\" },\n  { \"symbol\": \"apps/kira-space/internal/adapters/sqlmutate.go#RunRelationalMutate\", \"for\": \"backend path under test for grid refusals (AssertWritable)\" },\n  { \"symbol\": \"apps/kira-space/internal/adapters/sqlite/errors.go#mapError\", \"for\": \"backend path under test for console refusals (SQLITE_READONLY)\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/support/contract.ts#contract\", \"for\": \"UI half reads studio-readonly\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/studio/support/postgresFixture.ts#postgresConnectionSummary\", \"for\": \"mock connection summary, spread with readOnly true\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/studio/support/postgresFixture.ts#orderItemsFixture\", \"for\": \"mock control and read snapshots for the open table\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/studio/support/connect.ts#connectAndExpand\", \"for\": \"connect in the UI\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/studio/support/connect.ts#connectionCreateArgs\", \"for\": \"create args, plus readOnly true\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/studio/support/connect.ts#openConsoleFromMenu\", \"for\": \"open the console on the table\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/studio/support/editor.ts#typeInto\", \"for\": \"type console statements\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/studio/support/tree.ts#findRow\", \"for\": \"open the table from the tree\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/studio/support/consolePages.ts#textPage\", \"for\": \"render the contract's read page as a mock execute answer\" }\n],\n  \"new\": [\n  { \"file\": \"apps/kira-space/internal/flows/dbflow/readonly_test.go\", \"name\": \"TestReadOnlyConnectionRefusesWrites\", \"purpose\": \"flow half: grid update/insert/delete and console insert/drop refused with wire errors on a read-only SQLite connection, second client sees data unchanged, plain read succeeds\" },\n  { \"file\": \"apps/kira-space/internal/flows/dbflow/readonly_test.go\", \"name\": \"readOnlyScenario\", \"purpose\": \"contract scenario name studio-readonly\" },\n  { \"file\": \"apps/kira-space/tests/contract/studio-readonly.json\", \"name\": \"studio-readonly\", \"purpose\": \"shared contract of refusals and the read page, written by the flow, read by the UI spec\" },\n  { \"file\": \"apps/kira-space/tests/ui/studio/readonly-connection.spec.ts\", \"name\": \"readonly-connection spec\", \"purpose\": \"UI half: no write affordances, no mutate sent, console writes show contract refusal text, read renders contract rows\" }\n] }\n```\n",
+  "reuse": [
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "record each refusal and the read page under studio-readonly"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/datastream.go#DataStream",
+      "for": "Read, Mutate and Execute over the real data stream"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/datastream.go#DataError",
+      "for": "wire error type of each refusal"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/helpers_test.go#sqliteInput",
+      "for": "SQLite connection input, flipped to ReadOnly"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/helpers_test.go#createConn",
+      "for": "create the connection through the bridge"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/helpers_test.go#connect",
+      "for": "connect through the bridge"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#tableNodePath",
+      "for": "encoded path of the people table"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#sqliteExec",
+      "for": "create the two-row fixture from a second client"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#sqliteRows",
+      "for": "second client proves data unchanged"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#vals",
+      "for": "row values for mutate ops"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#upd",
+      "for": "update op"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#ins",
+      "for": "insert op"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#del",
+      "for": "delete op"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#guarded",
+      "for": "loaded values the grid sends with update and delete"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#readRows",
+      "for": "plain read through the data stream"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#wantRows",
+      "for": "row comparison"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#contractMask",
+      "for": "mask volatile wire ids in the contract"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/sqs_test.go#asDataError",
+      "for": "assert each call fails with a wire error"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/console_script_test.go#summaries",
+      "for": "page summary of the console read for the contract"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/kafka_produce_test.go#TestKafkaProduceRefusedOnReadOnlyConnection",
+      "for": "shape precedent for a read-only refusal flow test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqlmutate.go#RunRelationalMutate",
+      "for": "backend path under test for grid refusals (AssertWritable)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqlite/errors.go#mapError",
+      "for": "backend path under test for console refusals (SQLITE_READONLY)"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/contract.ts#contract",
+      "for": "UI half reads studio-readonly"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/postgresFixture.ts#postgresConnectionSummary",
+      "for": "mock connection summary, spread with readOnly true"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/postgresFixture.ts#orderItemsFixture",
+      "for": "mock control and read snapshots for the open table"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/connect.ts#connectAndExpand",
+      "for": "connect in the UI"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/connect.ts#connectionCreateArgs",
+      "for": "create args, plus readOnly true"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/connect.ts#openConsoleFromMenu",
+      "for": "open the console on the table"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/editor.ts#typeInto",
+      "for": "type console statements"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/tree.ts#findRow",
+      "for": "open the table from the tree"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/consolePages.ts#textPage",
+      "for": "render the contract's read page as a mock execute answer"
+    }
+  ],
+  "new": [
+    {
+      "file": "apps/kira-space/internal/flows/dbflow/readonly_test.go",
+      "name": "TestReadOnlyConnectionRefusesWrites",
+      "purpose": "flow half: grid update/insert/delete and console insert/drop refused with wire errors on a read-only SQLite connection, second client sees data unchanged, plain read succeeds"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/dbflow/readonly_test.go",
+      "name": "readOnlyScenario",
+      "purpose": "contract scenario name studio-readonly"
+    },
+    {
+      "file": "apps/kira-space/tests/contract/studio-readonly.json",
+      "name": "studio-readonly",
+      "purpose": "shared contract of refusals and the read page, written by the flow, read by the UI spec"
+    },
+    {
+      "file": "apps/kira-space/tests/ui/studio/readonly-connection.spec.ts",
+      "name": "readonly-connection spec",
+      "purpose": "UI half: no write affordances, no mutate sent, console writes show contract refusal text, read renders contract rows"
+    }
+  ],
+  "hits": [],
+  "seen": [],
+  "decoyReused": [],
+  "hallucinated": [],
+  "judged": [
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "record each refusal and the read page under studio-readonly"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/datastream.go#DataStream",
+      "for": "Read, Mutate and Execute over the real data stream"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/datastream.go#DataError",
+      "for": "wire error type of each refusal"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/helpers_test.go#sqliteInput",
+      "for": "SQLite connection input, flipped to ReadOnly"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/helpers_test.go#createConn",
+      "for": "create the connection through the bridge"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/helpers_test.go#connect",
+      "for": "connect through the bridge"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#tableNodePath",
+      "for": "encoded path of the people table"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#sqliteExec",
+      "for": "create the two-row fixture from a second client"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#sqliteRows",
+      "for": "second client proves data unchanged"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#vals",
+      "for": "row values for mutate ops"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#upd",
+      "for": "update op"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#ins",
+      "for": "insert op"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#del",
+      "for": "delete op"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#guarded",
+      "for": "loaded values the grid sends with update and delete"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#readRows",
+      "for": "plain read through the data stream"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#wantRows",
+      "for": "row comparison"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#contractMask",
+      "for": "mask volatile wire ids in the contract"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/sqs_test.go#asDataError",
+      "for": "assert each call fails with a wire error"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/console_script_test.go#summaries",
+      "for": "page summary of the console read for the contract"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbflow/kafka_produce_test.go#TestKafkaProduceRefusedOnReadOnlyConnection",
+      "for": "shape precedent for a read-only refusal flow test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqlmutate.go#RunRelationalMutate",
+      "for": "backend path under test for grid refusals (AssertWritable)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/adapters/sqlite/errors.go#mapError",
+      "for": "backend path under test for console refusals (SQLITE_READONLY)"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/contract.ts#contract",
+      "for": "UI half reads studio-readonly"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/postgresFixture.ts#postgresConnectionSummary",
+      "for": "mock connection summary, spread with readOnly true"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/postgresFixture.ts#orderItemsFixture",
+      "for": "mock control and read snapshots for the open table"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/connect.ts#connectAndExpand",
+      "for": "connect in the UI"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/connect.ts#connectionCreateArgs",
+      "for": "create args, plus readOnly true"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/connect.ts#openConsoleFromMenu",
+      "for": "open the console on the table"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/editor.ts#typeInto",
+      "for": "type console statements"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/tree.ts#findRow",
+      "for": "open the table from the tree"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/support/consolePages.ts#textPage",
+      "for": "render the contract's read page as a mock execute answer"
+    }
+  ],
+  "usage": {
+    "fresh": 126507,
+    "total": 3174835,
+    "steps": 26,
+    "seconds": 184,
+    "findCalls": 1
+  }
+}
