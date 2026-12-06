@@ -1,0 +1,911 @@
+{
+  "batch": "J5",
+  "entries": [
+    {
+      "entry": "J5-01",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_script_failures_db_test.go#tableExists"
+    },
+    {
+      "entry": "J5-02",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/dbmcp/exec_tools.go#compileFilters"
+    },
+    {
+      "entry": "J5-03",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/dbmcp/query_select.go#deliverQuery"
+    },
+    {
+      "entry": "J5-04",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "internal/prompts/bound.go#List"
+    },
+    {
+      "entry": "J5-05",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "internal/flowtest/events.go#WaitAfter"
+    },
+    {
+      "entry": "J5-06",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/keptvars/entry.go#SourceUser"
+    },
+    {
+      "entry": "J5-07",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "internal/shell/registry.go#RemoveAndCount"
+    },
+    {
+      "entry": "J5-08",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/kept_run.go#keptRun"
+    },
+    {
+      "entry": "J5-09",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_test.go#keep"
+    },
+    {
+      "entry": "J5-10",
+      "case": "A19",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_api_util_test.go#heldCall"
+    },
+    {
+      "entry": "J5-11",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Close"
+    },
+    {
+      "entry": "J5-12",
+      "case": "A19",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#decodeItem"
+    },
+    {
+      "entry": "J5-13",
+      "case": "A17",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#helperToken"
+    },
+    {
+      "entry": "J5-14",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/keptvars/entry.go#ErrName"
+    },
+    {
+      "entry": "J5-15",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "internal/shell/registry.go#Add"
+    },
+    {
+      "entry": "J5-16",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/execcmd/selectq.go#CompileSelect"
+    },
+    {
+      "entry": "J5-17",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#maskColumn"
+    },
+    {
+      "entry": "J5-18",
+      "case": "A17",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#fixture"
+    },
+    {
+      "entry": "J5-19",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Fire"
+    },
+    {
+      "entry": "J5-20",
+      "case": "A19",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_api_util_test.go#finish"
+    },
+    {
+      "entry": "J5-21",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Request"
+    },
+    {
+      "entry": "J5-22",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "internal/shell/registry.go#Add"
+    },
+    {
+      "entry": "J5-23",
+      "case": "A17",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/dbmcp/http.go#tokenVerifier"
+    },
+    {
+      "entry": "J5-24",
+      "case": "A19",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/api_review_test.go#pendingResponse"
+    },
+    {
+      "entry": "J5-25",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/keptvars/entry.go#ErrNameTaken"
+    },
+    {
+      "entry": "J5-26",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#keptValue"
+    },
+    {
+      "entry": "J5-27",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#pendingResponse"
+    },
+    {
+      "entry": "J5-28",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_script_failures_db_test.go#tableExists"
+    },
+    {
+      "entry": "J5-29",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#OpenGitStreamFor"
+    },
+    {
+      "entry": "J5-30",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/harness.go#New"
+    },
+    {
+      "entry": "J5-31",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "internal/prompts/bound.go#MainWindow"
+    },
+    {
+      "entry": "J5-32",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "internal/prompts/prompts.go#KindGitCredential"
+    },
+    {
+      "entry": "J5-33",
+      "case": "A17",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#bearer"
+    },
+    {
+      "entry": "J5-34",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/dbmcp/tools.go#runQuery"
+    },
+    {
+      "entry": "J5-35",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "internal/flowtest/events.go#WaitAfter"
+    },
+    {
+      "entry": "J5-36",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_params_test.go#notesBodies"
+    },
+    {
+      "entry": "J5-37",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callToolAsync"
+    },
+    {
+      "entry": "J5-38",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "apps/kira-space/tests/ui/support/ipcChannels.ts#IPC"
+    },
+    {
+      "entry": "J5-39",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/dbmcp/held.go#suffix"
+    },
+    {
+      "entry": "J5-40",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "internal/testx/testx.go#WaitUntil"
+    },
+    {
+      "entry": "J5-41",
+      "case": "A19",
+      "arm": "map",
+      "symbol": "internal/approvals/queue.go#KindExecRun"
+    },
+    {
+      "entry": "J5-42",
+      "case": "A19",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/dbmcp/held.go#holdResult"
+    },
+    {
+      "entry": "J5-43",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "internal/prompts/bound.go#List"
+    },
+    {
+      "entry": "J5-44",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/exec_keep.go#stageKeeps"
+    },
+    {
+      "entry": "J5-45",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/gitflow/matrix_test.go#fetchOp"
+    },
+    {
+      "entry": "J5-46",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/bridge/codeworkspace.go#ImportRepo"
+    },
+    {
+      "entry": "J5-47",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exemption_test.go#newExemptionFixture"
+    },
+    {
+      "entry": "J5-48",
+      "case": "A19",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pendingReq"
+    },
+    {
+      "entry": "J5-49",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/gitflow/matrix_test.go#asyncFetch"
+    },
+    {
+      "entry": "J5-50",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pending"
+    },
+    {
+      "entry": "J5-51",
+      "case": "A19",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#answerItems"
+    },
+    {
+      "entry": "J5-52",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "apps/kira-space/tests/ui/support/mockRuntime.ts#emitWailsEvent"
+    },
+    {
+      "entry": "J5-53",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_params_test.go#paramsArgs"
+    },
+    {
+      "entry": "J5-54",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "internal/shell/registry.go#RemoveAndCount"
+    },
+    {
+      "entry": "J5-55",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/review_test.go#mcpSet"
+    },
+    {
+      "entry": "J5-56",
+      "case": "A17",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#helperToken"
+    },
+    {
+      "entry": "J5-57",
+      "case": "A17",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/mcpauth/token.go#LoadHelperToken"
+    },
+    {
+      "entry": "J5-58",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/tools.go#ranSuffix"
+    },
+    {
+      "entry": "J5-59",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_db_script_chain_test.go#scriptChainOpts"
+    },
+    {
+      "entry": "J5-60",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#maskColumn"
+    },
+    {
+      "entry": "J5-61",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/appwire/wire.go#RunArgvShim"
+    },
+    {
+      "entry": "J5-62",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/bridge/adetask.go#CreateTask"
+    },
+    {
+      "entry": "J5-63",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/query_select.go#openQueryFilters"
+    },
+    {
+      "entry": "J5-64",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/bridge/gitcredential.go#Provide"
+    },
+    {
+      "entry": "J5-65",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract"
+    },
+    {
+      "entry": "J5-66",
+      "case": "A17",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#newFixture"
+    },
+    {
+      "entry": "J5-67",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#keptValue"
+    },
+    {
+      "entry": "J5-68",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#openOn"
+    },
+    {
+      "entry": "J5-69",
+      "case": "A19",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/dbmcp/approval.go#newApprovalBrokerCaps"
+    },
+    {
+      "entry": "J5-70",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callToolAsync"
+    },
+    {
+      "entry": "J5-71",
+      "case": "A19",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_api_util_test.go#startHeldFromQueue"
+    },
+    {
+      "entry": "J5-72",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Fire"
+    },
+    {
+      "entry": "J5-73",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/execcmd/selectq.go#checkMul"
+    },
+    {
+      "entry": "J5-74",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/bridge/gitcredential.go#Pending"
+    },
+    {
+      "entry": "J5-75",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "internal/testx/testx.go#WaitUntil"
+    },
+    {
+      "entry": "J5-76",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/bridge/prompts.go#ChannelPromptsChanged"
+    },
+    {
+      "entry": "J5-77",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_restored_test.go#pendingResponse"
+    },
+    {
+      "entry": "J5-78",
+      "case": "A17",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/mcpauth/token.go#LoadHelperToken"
+    },
+    {
+      "entry": "J5-79",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/bridge/gitcredential.go#Provide"
+    },
+    {
+      "entry": "J5-80",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/tools.go#runQuery"
+    },
+    {
+      "entry": "J5-81",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#answer"
+    },
+    {
+      "entry": "J5-82",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/execcmd/selectq.go#RunKeep"
+    },
+    {
+      "entry": "J5-83",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "internal/prompts/prompts.go#ID"
+    },
+    {
+      "entry": "J5-84",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "internal/prompts/prompts.go#Routed"
+    },
+    {
+      "entry": "J5-85",
+      "case": "A19",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#list"
+    },
+    {
+      "entry": "J5-86",
+      "case": "A17",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#connect"
+    },
+    {
+      "entry": "J5-87",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/gitflow/credential_test.go#TestHTTPRemoteCredentialPrompt"
+    },
+    {
+      "entry": "J5-88",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/bridge/gitcredential.go#Pending"
+    },
+    {
+      "entry": "J5-89",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract"
+    },
+    {
+      "entry": "J5-90",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_script_failures_db_test.go#TestE2EScriptFailuresDB"
+    },
+    {
+      "entry": "J5-91",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/tests/ui/studio/e2e-script-failures-db.spec.ts#item"
+    },
+    {
+      "entry": "J5-92",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/dbmcp/query_select.go#selectQuery"
+    },
+    {
+      "entry": "J5-93",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_db_script_chain_test.go#scriptChainOpts"
+    },
+    {
+      "entry": "J5-94",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/dbmcp/exec_keep.go#compileKeep"
+    },
+    {
+      "entry": "J5-95",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#wait"
+    },
+    {
+      "entry": "J5-96",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#withMode"
+    },
+    {
+      "entry": "J5-97",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/harness.go#New"
+    },
+    {
+      "entry": "J5-98",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pending"
+    },
+    {
+      "entry": "J5-99",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#wait"
+    },
+    {
+      "entry": "J5-100",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "internal/flowtest/events.go#Decode"
+    },
+    {
+      "entry": "J5-101",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#newFixture"
+    },
+    {
+      "entry": "J5-102",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/execcmd/selectq.go#SelectExprMax"
+    },
+    {
+      "entry": "J5-103",
+      "case": "A19",
+      "arm": "base",
+      "symbol": "internal/testx/testx.go#WaitUntil"
+    },
+    {
+      "entry": "J5-104",
+      "case": "A19",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/api_review_test.go#pendingResponse"
+    },
+    {
+      "entry": "J5-105",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/exec_tools.go#compileFilters"
+    },
+    {
+      "entry": "J5-106",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#queueLen"
+    },
+    {
+      "entry": "J5-107",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/query_script_test.go#TestDbMcpQueryScriptErrors"
+    },
+    {
+      "entry": "J5-108",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/dbmcp/query_select.go#openQueryFilters"
+    },
+    {
+      "entry": "J5-109",
+      "case": "A19",
+      "arm": "map",
+      "symbol": "internal/testx/testx.go#WaitUntil"
+    },
+    {
+      "entry": "J5-110",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_params_test.go#notesBodies"
+    },
+    {
+      "entry": "J5-111",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_test.go#keep"
+    },
+    {
+      "entry": "J5-112",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/gitflow/credential_test.go#smartHTTP"
+    },
+    {
+      "entry": "J5-113",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#withMode"
+    },
+    {
+      "entry": "J5-114",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/bridge/prompts.go#ChannelPromptsChanged"
+    },
+    {
+      "entry": "J5-115",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "internal/prompts/prompts.go#Routed"
+    },
+    {
+      "entry": "J5-116",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "internal/prompts/prompts.go#ID"
+    },
+    {
+      "entry": "J5-117",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/exec_keep.go#compileKeep"
+    },
+    {
+      "entry": "J5-118",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#openOn"
+    },
+    {
+      "entry": "J5-119",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/gitflow/credential_test.go#answer"
+    },
+    {
+      "entry": "J5-120",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/keptvars/entry.go#ErrName"
+    },
+    {
+      "entry": "J5-121",
+      "case": "A17",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/dbmcp/http.go#clientFromUserAgent"
+    },
+    {
+      "entry": "J5-122",
+      "case": "A19",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kube_test.go#kubeFixture"
+    },
+    {
+      "entry": "J5-123",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#session"
+    },
+    {
+      "entry": "J5-124",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "internal/flowtest/events.go#Decode"
+    },
+    {
+      "entry": "J5-125",
+      "case": "A17",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/dbmcp/kept_tools.go#keptScope"
+    },
+    {
+      "entry": "J5-126",
+      "case": "A17",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#bearer"
+    },
+    {
+      "entry": "J5-127",
+      "case": "A19",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#decodeItem"
+    },
+    {
+      "entry": "J5-128",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/execcmd/selectq.go#SelectOutputMax"
+    },
+    {
+      "entry": "J5-129",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#answer"
+    },
+    {
+      "entry": "J5-130",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "internal/flowtest/events.go#Mark"
+    },
+    {
+      "entry": "J5-131",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "internal/flowtest/events.go#Mark"
+    },
+    {
+      "entry": "J5-132",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#OpenGitStreamFor"
+    },
+    {
+      "entry": "J5-133",
+      "case": "A17",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/mcpauth/token.go#HelperTokenPathNamed"
+    },
+    {
+      "entry": "J5-134",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callTool"
+    },
+    {
+      "entry": "J5-135",
+      "case": "A17",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/http.go#clientFromUserAgent"
+    },
+    {
+      "entry": "J5-136",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/query_select.go#selectQuery"
+    },
+    {
+      "entry": "J5-137",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/keptvars/store.go#Put"
+    },
+    {
+      "entry": "J5-138",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Close"
+    },
+    {
+      "entry": "J5-139",
+      "case": "A17",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#connect"
+    },
+    {
+      "entry": "J5-140",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/gitflow/credential_test.go#refreshOnce"
+    },
+    {
+      "entry": "J5-141",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/gitflow/credential_test.go#refreshOnce"
+    },
+    {
+      "entry": "J5-142",
+      "case": "A18",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#queueLen"
+    },
+    {
+      "entry": "J5-143",
+      "case": "A19",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#stageNow"
+    },
+    {
+      "entry": "J5-144",
+      "case": "A20",
+      "arm": "base",
+      "symbol": "internal/prompts/prompts.go#KindGitCredential"
+    },
+    {
+      "entry": "J5-145",
+      "case": "A17",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/mcpauth/token.go#HelperTokenPathNamed"
+    },
+    {
+      "entry": "J5-146",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/keptvars/entry.go#ErrNameTaken"
+    },
+    {
+      "entry": "J5-147",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/gitflow/credential_test.go#smartHTTP"
+    },
+    {
+      "entry": "J5-148",
+      "case": "A17",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract"
+    },
+    {
+      "entry": "J5-149",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callTool"
+    },
+    {
+      "entry": "J5-150",
+      "case": "A18",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/query_select.go#deliverQuery"
+    },
+    {
+      "entry": "J5-151",
+      "case": "A20",
+      "arm": "map",
+      "symbol": "internal/prompts/bound.go#MainWindow"
+    }
+  ]
+}

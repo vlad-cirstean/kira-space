@@ -1,0 +1,503 @@
+{
+  "batch": "J7",
+  "entries": [
+    {
+      "entry": "J7-01",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/tests/ui/studio/support/connect.ts#openConsoleFromMenu"
+    },
+    {
+      "entry": "J7-02",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_curl_test.go#TestExecCurl"
+    },
+    {
+      "entry": "J7-03",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbflow/kafka_produce_test.go#TestKafkaProduceRefusedOnReadOnlyConnection"
+    },
+    {
+      "entry": "J7-04",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#execSetup"
+    },
+    {
+      "entry": "J7-05",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#guarded"
+    },
+    {
+      "entry": "J7-06",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_test.go#keep"
+    },
+    {
+      "entry": "J7-07",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/exec_keep.go#compileKeep"
+    },
+    {
+      "entry": "J7-08",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#readRows"
+    },
+    {
+      "entry": "J7-09",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#sqliteExec"
+    },
+    {
+      "entry": "J7-10",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/exec_http.go#curlNeedsApproval"
+    },
+    {
+      "entry": "J7-11",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/tests/ui/studio/support/engineFixture.ts#connectionSummary"
+    },
+    {
+      "entry": "J7-12",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/tests/ui/studio/support/consolePages.ts#executeSnap"
+    },
+    {
+      "entry": "J7-13",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_test.go#TestKeptVarsRefusals"
+    },
+    {
+      "entry": "J7-14",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#curlCmd"
+    },
+    {
+      "entry": "J7-15",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/datastream.go#DataError"
+    },
+    {
+      "entry": "J7-16",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/exec_keep.go#keep"
+    },
+    {
+      "entry": "J7-17",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#tableNodePath"
+    },
+    {
+      "entry": "J7-18",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#sqliteExec"
+    },
+    {
+      "entry": "J7-19",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract"
+    },
+    {
+      "entry": "J7-20",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#del"
+    },
+    {
+      "entry": "J7-21",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract"
+    },
+    {
+      "entry": "J7-22",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/tests/ui/studio/approvals-api-kept.spec.ts#withTimes"
+    },
+    {
+      "entry": "J7-23",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#readRows"
+    },
+    {
+      "entry": "J7-24",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/tests/ui/studio/support/connect.ts#connectionCreateArgs"
+    },
+    {
+      "entry": "J7-25",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/agentapi/kept.go#checkUndeclared"
+    },
+    {
+      "entry": "J7-26",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/tests/ui/support/contract.ts#contract"
+    },
+    {
+      "entry": "J7-27",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#vals"
+    },
+    {
+      "entry": "J7-28",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#upd"
+    },
+    {
+      "entry": "J7-29",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/tests/ui/studio/support/consolePages.ts#textPage"
+    },
+    {
+      "entry": "J7-30",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/tests/ui/studio/support/grid.ts#gridCell"
+    },
+    {
+      "entry": "J7-31",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#sq"
+    },
+    {
+      "entry": "J7-32",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/exec_keep.go#remask"
+    },
+    {
+      "entry": "J7-33",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#del"
+    },
+    {
+      "entry": "J7-34",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#sqliteRows"
+    },
+    {
+      "entry": "J7-35",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbflow/helpers_test.go#sqliteInput"
+    },
+    {
+      "entry": "J7-36",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/datastream.go#DataStream"
+    },
+    {
+      "entry": "J7-37",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#allowCurl"
+    },
+    {
+      "entry": "J7-38",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/agentapi/kept.go#checkBody"
+    },
+    {
+      "entry": "J7-39",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract"
+    },
+    {
+      "entry": "J7-40",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbflow/helpers_test.go#createConn"
+    },
+    {
+      "entry": "J7-41",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/tests/ui/studio/support/editor.ts#typeInto"
+    },
+    {
+      "entry": "J7-42",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_test.go#externalScope"
+    },
+    {
+      "entry": "J7-43",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/tests/ui/studio/support/connect.ts#connectAndExpand"
+    },
+    {
+      "entry": "J7-44",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#hdr"
+    },
+    {
+      "entry": "J7-45",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/tests/ui/studio/support/connect.ts#openConsoleFromMenu"
+    },
+    {
+      "entry": "J7-46",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/tests/ui/studio/support/consolePages.ts#textPage"
+    },
+    {
+      "entry": "J7-47",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbflow/helpers_test.go#connect"
+    },
+    {
+      "entry": "J7-48",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbflow/console_script_test.go#summaries"
+    },
+    {
+      "entry": "J7-49",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/tests/ui/studio/support/postgresFixture.ts#orderItemsFixture"
+    },
+    {
+      "entry": "J7-50",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/tests/ui/studio/support/tree.ts#findRow"
+    },
+    {
+      "entry": "J7-51",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#wantRows"
+    },
+    {
+      "entry": "J7-52",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbflow/helpers_test.go#createConn"
+    },
+    {
+      "entry": "J7-53",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/tests/ui/support/contract.ts#contract"
+    },
+    {
+      "entry": "J7-54",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#ins"
+    },
+    {
+      "entry": "J7-55",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/tests/ui/studio/support/tree.ts#findRow"
+    },
+    {
+      "entry": "J7-56",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbflow/helpers_test.go#connect"
+    },
+    {
+      "entry": "J7-57",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#execCurlArgs"
+    },
+    {
+      "entry": "J7-58",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#ins"
+    },
+    {
+      "entry": "J7-59",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/datastream.go#Mutate"
+    },
+    {
+      "entry": "J7-60",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbflow/helpers_test.go#sqliteInput"
+    },
+    {
+      "entry": "J7-61",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/datastream.go#DataStream"
+    },
+    {
+      "entry": "J7-62",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/tests/ui/studio/support/editor.ts#typeInto"
+    },
+    {
+      "entry": "J7-63",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#wantRows"
+    },
+    {
+      "entry": "J7-64",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/agentapi/kept_use.go#NewKeptUse"
+    },
+    {
+      "entry": "J7-65",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/tests/ui/studio/support/postgresFixture.ts#postgresConnectionSummary"
+    },
+    {
+      "entry": "J7-66",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/tests/ui/studio/support/engineFixture.ts#orderItemsPage"
+    },
+    {
+      "entry": "J7-67",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/exec_http.go#curl"
+    },
+    {
+      "entry": "J7-68",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/tests/ui/studio/support/engineFixture.ts#connectAndExpandControl"
+    },
+    {
+      "entry": "J7-69",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/adapters/sqlite/errors.go#mapError"
+    },
+    {
+      "entry": "J7-70",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#sqliteRows"
+    },
+    {
+      "entry": "J7-71",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/exec_tools.go#ask"
+    },
+    {
+      "entry": "J7-72",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#contractMask"
+    },
+    {
+      "entry": "J7-73",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbflow/sqs_test.go#asDataError"
+    },
+    {
+      "entry": "J7-74",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/kept_tools.go#watchKept"
+    },
+    {
+      "entry": "J7-75",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/datastream.go#DataError"
+    },
+    {
+      "entry": "J7-76",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#tableNodePath"
+    },
+    {
+      "entry": "J7-77",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbflow/second_client_test.go#vals"
+    },
+    {
+      "entry": "J7-78",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "internal/ipcerr/codes.go#CodeUnsupported"
+    },
+    {
+      "entry": "J7-79",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbflow/grid_mutate_test.go#upd"
+    },
+    {
+      "entry": "J7-80",
+      "case": "N03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/adapters/sqlmutate.go#RunRelationalMutate"
+    },
+    {
+      "entry": "J7-81",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/kept_tools.go#keptListEntry"
+    },
+    {
+      "entry": "J7-82",
+      "case": "N04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/agentapi/kept.go#checkKept"
+    },
+    {
+      "entry": "J7-83",
+      "case": "N03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/datastream.go#Execute"
+    }
+  ]
+}

@@ -1,0 +1,1289 @@
+{
+  "batch": "J1",
+  "entries": [
+    {
+      "entry": "J1-01",
+      "case": "A02",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#text"
+    },
+    {
+      "entry": "J1-02",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/postgres.go#StartPostgres"
+    },
+    {
+      "entry": "J1-03",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/ipcfixture/mariadb_test.go#fieldsOf"
+    },
+    {
+      "entry": "J1-04",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Mask"
+    },
+    {
+      "entry": "J1-05",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/execrules/rules.go#Rule"
+    },
+    {
+      "entry": "J1-06",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#opsRecent"
+    },
+    {
+      "entry": "J1-07",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#fixture"
+    },
+    {
+      "entry": "J1-08",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#session"
+    },
+    {
+      "entry": "J1-09",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/docker.go#RequireDocker"
+    },
+    {
+      "entry": "J1-10",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kube_test.go#newKubeFixture"
+    },
+    {
+      "entry": "J1-11",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#recordGraphFailure"
+    },
+    {
+      "entry": "J1-12",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/gitrpc/wire.go#RepoSettingsPatchWire"
+    },
+    {
+      "entry": "J1-13",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/storage/model/connection.go#ConnectionKinds"
+    },
+    {
+      "entry": "J1-14",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#text"
+    },
+    {
+      "entry": "J1-15",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#graphAll"
+    },
+    {
+      "entry": "J1-16",
+      "case": "A02",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/bridge/connectionconfig.go#ConnectionFileArgs"
+    },
+    {
+      "entry": "J1-17",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#handleGraphReportFailure"
+    },
+    {
+      "entry": "J1-18",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Graph"
+    },
+    {
+      "entry": "J1-19",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#queueLen"
+    },
+    {
+      "entry": "J1-20",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "internal/flowtest/fakeagent/fakeagent.go#Scenario"
+    },
+    {
+      "entry": "J1-21",
+      "case": "A02",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/bridge/connectionconfig.go#ConnectionSaveFileArgs"
+    },
+    {
+      "entry": "J1-22",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#handleGraphLoadMore"
+    },
+    {
+      "entry": "J1-23",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#decodeResult"
+    },
+    {
+      "entry": "J1-24",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kube_test.go#on"
+    },
+    {
+      "entry": "J1-25",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_test.go#execCall"
+    },
+    {
+      "entry": "J1-26",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#ChunkRows"
+    },
+    {
+      "entry": "J1-27",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#call"
+    },
+    {
+      "entry": "J1-28",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/kubefake.go#WriteKubeconfig"
+    },
+    {
+      "entry": "J1-29",
+      "case": "A02",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#fixture"
+    },
+    {
+      "entry": "J1-30",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/dbmcp/tools.go#listConnections"
+    },
+    {
+      "entry": "J1-31",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/bridge/ops.go#Recent"
+    },
+    {
+      "entry": "J1-32",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_test.go#kubectlArgs"
+    },
+    {
+      "entry": "J1-33",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/tests/ui/studio/approvals-exec.spec.ts#setRules"
+    },
+    {
+      "entry": "J1-34",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#GraphMeta"
+    },
+    {
+      "entry": "J1-35",
+      "case": "A02",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#TestDbMcpExposureOffClosesLane"
+    },
+    {
+      "entry": "J1-36",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Stream"
+    },
+    {
+      "entry": "J1-37",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#ran"
+    },
+    {
+      "entry": "J1-38",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/mysql.go#StartMysql"
+    },
+    {
+      "entry": "J1-39",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#session"
+    },
+    {
+      "entry": "J1-40",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#text"
+    },
+    {
+      "entry": "J1-41",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#answerItems"
+    },
+    {
+      "entry": "J1-42",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_test.go#contractExec"
+    },
+    {
+      "entry": "J1-43",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/timeout.go#timeoutEnforcementOf"
+    },
+    {
+      "entry": "J1-44",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#recordGraphFailure"
+    },
+    {
+      "entry": "J1-45",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/gitrpc/wire.go#GraphReportFailureParams"
+    },
+    {
+      "entry": "J1-46",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/appflow/ops_test.go#TestOpsLogAndCancel"
+    },
+    {
+      "entry": "J1-47",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/expensive_test.go#expensiveListView"
+    },
+    {
+      "entry": "J1-48",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract"
+    },
+    {
+      "entry": "J1-49",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/main_test.go#TestMain"
+    },
+    {
+      "entry": "J1-50",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Mask"
+    },
+    {
+      "entry": "J1-51",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/s3.go#StartS3"
+    },
+    {
+      "entry": "J1-52",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#WireError"
+    },
+    {
+      "entry": "J1-53",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#newRig"
+    },
+    {
+      "entry": "J1-54",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/shared.go#Complete"
+    },
+    {
+      "entry": "J1-55",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/storage/model/resolvedconnection.go#ResolvedConnectionConfig"
+    },
+    {
+      "entry": "J1-56",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#noLeak"
+    },
+    {
+      "entry": "J1-57",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "internal/flowtest/fakeagent/fakeagent.go#KubectlRule"
+    },
+    {
+      "entry": "J1-58",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/harness.go#Scenario"
+    },
+    {
+      "entry": "J1-59",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/kafka.go#StartKafka"
+    },
+    {
+      "entry": "J1-60",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Graph"
+    },
+    {
+      "entry": "J1-61",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/tests/ui/studio/support/execPane.ts#settingsWith"
+    },
+    {
+      "entry": "J1-62",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/connections/input.go#Input"
+    },
+    {
+      "entry": "J1-63",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/bridge/gitstream.go#ServeGitStream"
+    },
+    {
+      "entry": "J1-64",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#externalSession"
+    },
+    {
+      "entry": "J1-65",
+      "case": "A02",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/bridge/connectionconfig.go#SaveFile"
+    },
+    {
+      "entry": "J1-66",
+      "case": "A02",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#withMode"
+    },
+    {
+      "entry": "J1-67",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/mariadb.go#StartMariadb"
+    },
+    {
+      "entry": "J1-68",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#handleGraphReportFailure"
+    },
+    {
+      "entry": "J1-69",
+      "case": "A02",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/adapterhost/readlane.go#ReadLaneOpen"
+    },
+    {
+      "entry": "J1-70",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Replace"
+    },
+    {
+      "entry": "J1-71",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Stream"
+    },
+    {
+      "entry": "J1-72",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "packages/git-core/src/testing/packedChunk.ts#buildPackedChunk"
+    },
+    {
+      "entry": "J1-73",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/prewarm.go#StopConcurrently"
+    },
+    {
+      "entry": "J1-74",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/bridge/connections.go#ConnectionsIDArgs"
+    },
+    {
+      "entry": "J1-75",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/shared.go#Complete"
+    },
+    {
+      "entry": "J1-76",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#ChunkRows"
+    },
+    {
+      "entry": "J1-77",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#ErrorCode"
+    },
+    {
+      "entry": "J1-78",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#Commit"
+    },
+    {
+      "entry": "J1-79",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/expensive_test.go#listViews"
+    },
+    {
+      "entry": "J1-80",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/shared.go#Complete"
+    },
+    {
+      "entry": "J1-81",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/gitrpc/wire.go#GraphRefreshResult"
+    },
+    {
+      "entry": "J1-82",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/tests/ui/studio/approvals-exec.spec.ts#addRule"
+    },
+    {
+      "entry": "J1-83",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/gitrpc/handlers.go#mapGitError"
+    },
+    {
+      "entry": "J1-84",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/tests/ui/support/contract.ts#contract"
+    },
+    {
+      "entry": "J1-85",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#handleGraphLoadMore"
+    },
+    {
+      "entry": "J1-86",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#StreamCall"
+    },
+    {
+      "entry": "J1-87",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/mongo.go#StartMongo"
+    },
+    {
+      "entry": "J1-88",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/gitsession/walk.go#Stream"
+    },
+    {
+      "entry": "J1-89",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/gitrpc/wire.go#GraphLoadMoreResult"
+    },
+    {
+      "entry": "J1-90",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Events"
+    },
+    {
+      "entry": "J1-91",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/prewarm.go#StopConcurrently"
+    },
+    {
+      "entry": "J1-92",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#queueLen"
+    },
+    {
+      "entry": "J1-93",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/harness.go#NewHistory"
+    },
+    {
+      "entry": "J1-94",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kube_test.go#on"
+    },
+    {
+      "entry": "J1-95",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/gitsession/walk.go#Stream"
+    },
+    {
+      "entry": "J1-96",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#setExecTool"
+    },
+    {
+      "entry": "J1-97",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/oplog/record.go#Record"
+    },
+    {
+      "entry": "J1-98",
+      "case": "A02",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/connfiles/loader.go#FileDetail"
+    },
+    {
+      "entry": "J1-99",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_test.go#kubectlArgs"
+    },
+    {
+      "entry": "J1-100",
+      "case": "A02",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#session"
+    },
+    {
+      "entry": "J1-101",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract"
+    },
+    {
+      "entry": "J1-102",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/s3.go#StartS3"
+    },
+    {
+      "entry": "J1-103",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/gitflow/graphstream_test.go#chunkMetas"
+    },
+    {
+      "entry": "J1-104",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "internal/flowtest/fakeagent/fakeagent.go#KubectlRule"
+    },
+    {
+      "entry": "J1-105",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Next"
+    },
+    {
+      "entry": "J1-106",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/prewarm.go#Prewarm"
+    },
+    {
+      "entry": "J1-107",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/tests/ui/support/graphStreamFixture.ts#buildGraphStreamChunk"
+    },
+    {
+      "entry": "J1-108",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#OpenGitStream"
+    },
+    {
+      "entry": "J1-109",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#decodeResult"
+    },
+    {
+      "entry": "J1-110",
+      "case": "A02",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#fixture"
+    },
+    {
+      "entry": "J1-111",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/postgres.go#StartPostgres"
+    },
+    {
+      "entry": "J1-112",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#setSettings"
+    },
+    {
+      "entry": "J1-113",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#handleGraphRefresh"
+    },
+    {
+      "entry": "J1-114",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/kubefake.go#KubeconfigOpts"
+    },
+    {
+      "entry": "J1-115",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/mariadb.go#StartMariadb"
+    },
+    {
+      "entry": "J1-116",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#shas"
+    },
+    {
+      "entry": "J1-117",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/dbmcp/timeout.go#timeoutViewOf"
+    },
+    {
+      "entry": "J1-118",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/clickhouse.go#StartClickHouse"
+    },
+    {
+      "entry": "J1-119",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kube_test.go#wantToolError"
+    },
+    {
+      "entry": "J1-120",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/expensive_test.go#listViews"
+    },
+    {
+      "entry": "J1-121",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/prewarm.go#prewarmers"
+    },
+    {
+      "entry": "J1-122",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#wait"
+    },
+    {
+      "entry": "J1-123",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/main.go#Main"
+    },
+    {
+      "entry": "J1-124",
+      "case": "A02",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/bridge/connectionconfig.go#ConnectionSaveFileArgs"
+    },
+    {
+      "entry": "J1-125",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/postgres.go#StopPostgres"
+    },
+    {
+      "entry": "J1-126",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "internal/testx/testx.go#WaitUntil"
+    },
+    {
+      "entry": "J1-127",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#handleGraphStatus"
+    },
+    {
+      "entry": "J1-128",
+      "case": "A02",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/storage/model/connection.go#ConnectionSummary"
+    },
+    {
+      "entry": "J1-129",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/kibana.go#StartKibana"
+    },
+    {
+      "entry": "J1-130",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#text"
+    },
+    {
+      "entry": "J1-131",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#Commit"
+    },
+    {
+      "entry": "J1-132",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/mysql.go#StartMysql"
+    },
+    {
+      "entry": "J1-133",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#wireErr"
+    },
+    {
+      "entry": "J1-134",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "internal/flowtest/fakeagent/fakeagent.go#Scenario"
+    },
+    {
+      "entry": "J1-135",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#HistorySpec"
+    },
+    {
+      "entry": "J1-136",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/redis.go#StartRedis"
+    },
+    {
+      "entry": "J1-137",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/prewarm.go#Prewarm"
+    },
+    {
+      "entry": "J1-138",
+      "case": "A02",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/bridge/connectionconfig.go#File"
+    },
+    {
+      "entry": "J1-139",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#RevList"
+    },
+    {
+      "entry": "J1-140",
+      "case": "A02",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/bridge/connectionconfig.go#ConnectionFileArgs"
+    },
+    {
+      "entry": "J1-141",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/sqs.go#StartSqs"
+    },
+    {
+      "entry": "J1-142",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kube_test.go#setMcp"
+    },
+    {
+      "entry": "J1-143",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/mongo.go#StartMongo"
+    },
+    {
+      "entry": "J1-144",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/kibana.go#StartKibana"
+    },
+    {
+      "entry": "J1-145",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/sqs.go#StartSqs"
+    },
+    {
+      "entry": "J1-146",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Drain"
+    },
+    {
+      "entry": "J1-147",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/execcmd/redact.go#Redacted"
+    },
+    {
+      "entry": "J1-148",
+      "case": "A02",
+      "arm": "base",
+      "symbol": "internal/testx/testx.go#WaitUntil"
+    },
+    {
+      "entry": "J1-149",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#GitStream"
+    },
+    {
+      "entry": "J1-150",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "internal/flowtest/contract.go#Mask"
+    },
+    {
+      "entry": "J1-151",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/execrules/rules.go#Rule"
+    },
+    {
+      "entry": "J1-152",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#wait"
+    },
+    {
+      "entry": "J1-153",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#newFixture"
+    },
+    {
+      "entry": "J1-154",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kube_test.go#kubeFixture"
+    },
+    {
+      "entry": "J1-155",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_test.go#contractExec"
+    },
+    {
+      "entry": "J1-156",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/tools.go#listConnections"
+    },
+    {
+      "entry": "J1-157",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#answerItems"
+    },
+    {
+      "entry": "J1-158",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/clickhouse.go#StartClickHouse"
+    },
+    {
+      "entry": "J1-159",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/bridge/gitstream.go#ServeGitStream"
+    },
+    {
+      "entry": "J1-160",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/kubefake.go#B64"
+    },
+    {
+      "entry": "J1-161",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callToolAsync"
+    },
+    {
+      "entry": "J1-162",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#HistorySpec"
+    },
+    {
+      "entry": "J1-163",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract"
+    },
+    {
+      "entry": "J1-164",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#graphAll"
+    },
+    {
+      "entry": "J1-165",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#WireError"
+    },
+    {
+      "entry": "J1-166",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/docker.go#RequireDocker"
+    },
+    {
+      "entry": "J1-167",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/connections/input.go#Input"
+    },
+    {
+      "entry": "J1-168",
+      "case": "A02",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/connfiles/loader.go#FileDetail"
+    },
+    {
+      "entry": "J1-169",
+      "case": "A02",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#newFixture"
+    },
+    {
+      "entry": "J1-170",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/execcmd/redact.go#Redacted"
+    },
+    {
+      "entry": "J1-171",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pending"
+    },
+    {
+      "entry": "J1-172",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#handleGraphRefresh"
+    },
+    {
+      "entry": "J1-173",
+      "case": "A02",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/bridge/connections.go#List"
+    },
+    {
+      "entry": "J1-174",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#externalSession"
+    },
+    {
+      "entry": "J1-175",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Credit"
+    },
+    {
+      "entry": "J1-176",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#OpenGitStream"
+    },
+    {
+      "entry": "J1-177",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/sqlite.go#StartSqlite"
+    },
+    {
+      "entry": "J1-178",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/tests/ui/support/contract.ts#contract"
+    },
+    {
+      "entry": "J1-179",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#cliArgs"
+    },
+    {
+      "entry": "J1-180",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/gitrpc/wire.go#GraphStatusResult"
+    },
+    {
+      "entry": "J1-181",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/storage/model/connection.go#ConnectionFields"
+    },
+    {
+      "entry": "J1-182",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callToolAsync"
+    },
+    {
+      "entry": "J1-183",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callTool"
+    },
+    {
+      "entry": "J1-184",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#RevList"
+    },
+    {
+      "entry": "J1-185",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/redis.go#StartRedis"
+    },
+    {
+      "entry": "J1-186",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#newFixture"
+    },
+    {
+      "entry": "J1-187",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/scripts_test.go#callTool"
+    },
+    {
+      "entry": "J1-188",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#newRig"
+    },
+    {
+      "entry": "J1-189",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/bridge/settings.go#SettingsSetArgs"
+    },
+    {
+      "entry": "J1-190",
+      "case": "A02",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#TestDbMcpExposureOffClosesLane"
+    },
+    {
+      "entry": "J1-191",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flowharness/harness.go#NewHistory"
+    },
+    {
+      "entry": "J1-192",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_test.go#execCall"
+    },
+    {
+      "entry": "J1-193",
+      "case": "A01",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/dbmcp/timeout.go#timeoutViewOf"
+    },
+    {
+      "entry": "J1-194",
+      "case": "A02",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#call"
+    },
+    {
+      "entry": "J1-195",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#setSettings"
+    },
+    {
+      "entry": "J1-196",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#openOn"
+    },
+    {
+      "entry": "J1-197",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kube_test.go#kubeFixture"
+    },
+    {
+      "entry": "J1-198",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/approvals_helpers_test.go#pending"
+    },
+    {
+      "entry": "J1-199",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kube_test.go#setMcp"
+    },
+    {
+      "entry": "J1-200",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "internal/rpcstream/credit.go#creditGate"
+    },
+    {
+      "entry": "J1-201",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "internal/flowtest/contract.go#Contract"
+    },
+    {
+      "entry": "J1-202",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#handleGraphStatus"
+    },
+    {
+      "entry": "J1-203",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/kafka.go#StartKafka"
+    },
+    {
+      "entry": "J1-204",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#handleGraphStream"
+    },
+    {
+      "entry": "J1-205",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/adapters/testsupport/sqlite.go#StartSqlite"
+    },
+    {
+      "entry": "J1-206",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_cli_test.go#execRule"
+    },
+    {
+      "entry": "J1-207",
+      "case": "A01",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/ipcfixture/mariadb_test.go#fieldsOf"
+    },
+    {
+      "entry": "J1-208",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kube_test.go#newKubeFixture"
+    },
+    {
+      "entry": "J1-209",
+      "case": "A04",
+      "arm": "map",
+      "symbol": "apps/kira-space/internal/flowharness/kubefake.go#B64"
+    },
+    {
+      "entry": "J1-210",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#call"
+    },
+    {
+      "entry": "J1-211",
+      "case": "A03",
+      "arm": "map",
+      "symbol": "internal/flowtest/contract.go#Replace"
+    },
+    {
+      "entry": "J1-212",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_helpers_test.go#opsRecent"
+    },
+    {
+      "entry": "J1-213",
+      "case": "A04",
+      "arm": "base",
+      "symbol": "apps/kira-space/tests/ui/studio/support/execPane.ts#openExecPane"
+    },
+    {
+      "entry": "J1-214",
+      "case": "A03",
+      "arm": "base",
+      "symbol": "apps/kira-space/internal/gitrpc/graph.go#handleGraphStream"
+    }
+  ]
+}

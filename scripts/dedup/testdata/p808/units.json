@@ -1046,5 +1046,89 @@
     "steps": [
       "arun"
     ]
+  },
+  {
+    "unit": "a:judge1",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/judge/J1.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "C",
+    "steps": [
+      "judge"
+    ]
+  },
+  {
+    "unit": "a:judge2",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/judge/J2.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "D",
+    "steps": [
+      "judge"
+    ]
+  },
+  {
+    "unit": "a:judge3",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/judge/J3.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "A",
+    "steps": [
+      "judge"
+    ]
+  },
+  {
+    "unit": "a:judge4",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/judge/J4.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "B",
+    "steps": [
+      "judge"
+    ]
+  },
+  {
+    "unit": "a:judge5",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/judge/J5.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "C",
+    "steps": [
+      "judge"
+    ]
+  },
+  {
+    "unit": "a:judge6",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/judge/J6.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "D",
+    "steps": [
+      "judge"
+    ]
+  },
+  {
+    "unit": "a:judge7",
+    "paths": [
+      "scripts/dedup/testdata/p808/a/judge/J7.json"
+    ],
+    "model": "opus",
+    "exp": "a",
+    "stream": "A",
+    "steps": [
+      "judge"
+    ]
   }
 ]
