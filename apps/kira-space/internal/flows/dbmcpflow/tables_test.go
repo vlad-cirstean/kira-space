@@ -16,20 +16,11 @@ import (
 func TestDbMcpTableAllowList(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
-	db, err := sql.Open("sqlite", f.dbPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, stmt := range []string{
+	f.execSQL(t,
 		"create table secret (id integer primary key, token text)",
 		"insert into secret (token) values ('hush')",
 		"create view secret_view as select * from secret",
-	} {
-		if _, err := db.Exec(stmt); err != nil {
-			t.Fatal(err)
-		}
-	}
-	db.Close()
+	)
 
 	// Everything is open while the file has no mcp.tables key.
 	if r := runQuery(t, sess, f.connID, "select token from secret"); r.IsError || !strings.Contains(text(r), "hush") {

@@ -10,7 +10,7 @@
 #f explain_threshold_test.go 310e586fc851
 #f focus_test.go b08d73c33029
 #f ids_test.go 3f054083d09b
-#f kept_params_test.go 39f4988c6a4b
+#f kept_params_test.go 9609aa6311e3
 #f kept_test.go 2a30b7ba0cca
 #f llmprompts_test.go 63b9ebf9be81
 #f main_test.go 10321a4cbbb1
@@ -21,13 +21,13 @@
 #f norace_test.go 061166fb1797
 #f opguard_test.go f2ea6a80e638
 #f ops_helpers_test.go 59dc5491e8dc
-#f ops_test.go 90cdb48a8ace
+#f ops_test.go 53d74d514f01
 #f prompts_test.go db1dff99ec0c
-#f query_select_test.go e1a70a743834
+#f query_select_test.go af3fb276c23c
 #f race_test.go cc7ae018a547
 #f review_test.go a363064e7bc7
 #f scripts_test.go 56b6750296ff
-#f tables_test.go e64920cea662
+#f tables_test.go 2452da6ec236
 #f throttle_test.go 0dd6a400676c
 #f timeout_test.go dd12fee86b68
 #f unreachable_test.go c05babb59ae1
@@ -91,15 +91,16 @@ assert.connection.list-expensive-rows	TestDbMcpListConnectionsExpensiveQuery	exp
 assert.config.explain-threshold	TestDbMcpConnectionExplainThreshold	explain_threshold_test.go:17	F	89ace2e773e6	A connection explain_threshold_rows replaces the default live; out of range is a problem
 assert.window.approval-focus	TestDbMcpApprovalFocus	focus_test.go:18	F	439b5204eda7	An approval raises the window once per burst for both stages until focus is off
 assert.id.op-ids	TestOpIDs	ids_test.go:15	F	90c825153027	Go mints an op id when the wire has none; the history key is a UUID
-build.map.run-query-args	paramsArgs	kept_params_test.go:18	F	b23aee89bc90	Builds run_query arguments binding kept variable params
-read.row.sqlite-notes	notesBodies	kept_params_test.go:40	G	ae9ec757a729	Opens the fixture SQLite file and returns the notes bodies in id order
-list.log.op-commands	opCommands	kept_params_test.go:64	F	1b59ad4a9dde	Returns the commands of the last 100 op rows that have one
-assert.sql-statement.kept-params	TestDbMcpKeptParams	kept_params_test.go:80	F	72dd56875870	A read binds a kept list without a card; the op log names the variable, never the value
-assert.sql-statement.kept-params-gone	TestDbMcpKeptParamsGoneWhileWaiting	kept_params_test.go:148	F	58a56993cf53	Clearing or replacing a variable while its write waits withdraws the card
-assert.sql-statement.kept-params-refusals	TestDbMcpKeptParamsRefusals	kept_params_test.go:179	F	cd5235eadee1	Unbindable params are refused before any card or run
-assert.sql-statement.kept-params-exemption	TestDbMcpKeptParamsExemption	kept_params_test.go:223	F	b5a425a5dca6	An exemption is bound to its params
-assert.sql-statement.kept-params-allow	TestDbMcpKeptParamsAllowVerdict	kept_params_test.go:256	F	05090ce9a482	An allowed read runs without a card; a variable kept in another scope is not found
-assert.sql-statement.kept-params-surface	TestDbMcpKeptParamsToolSurface	kept_params_test.go:279	F	4c9c1ee45218	run_query takes params and list offers saved with API tools off
+build.map.run-query-args	paramsArgs	kept_params_test.go:20	F	b23aee89bc90	Builds run_query arguments binding kept variable params
+read.row.sqlite-notes	notesBodies	kept_params_test.go:42	G	ae9ec757a729	Opens the fixture SQLite file and returns the notes bodies in id order
+list.log.op-commands	opCommands	kept_params_test.go:66	F	1b59ad4a9dde	Returns the commands of the last 100 op rows that have one
+assert.sql-statement.kept-params	TestDbMcpKeptParams	kept_params_test.go:82	F	72dd56875870	A read binds a kept list without a card; the op log names the variable, never the value
+assert.sql-statement.kept-params-gone	TestDbMcpKeptParamsGoneWhileWaiting	kept_params_test.go:150	F	58a56993cf53	Clearing or replacing a variable while its write waits withdraws the card
+assert.result.refused-calls	assertRefused	kept_params_test.go:189	G	c82fecc65800	Runs run_query cases that must refuse with given text, never leaking a secret, queueing or writing
+assert.sql-statement.kept-params-refusals	TestDbMcpKeptParamsRefusals	kept_params_test.go:209	F	b95a70606631	Unbindable params are refused before any card or run
+assert.sql-statement.kept-params-exemption	TestDbMcpKeptParamsExemption	kept_params_test.go:236	F	b5a425a5dca6	An exemption is bound to its params
+assert.sql-statement.kept-params-allow	TestDbMcpKeptParamsAllowVerdict	kept_params_test.go:269	F	05090ce9a482	An allowed read runs without a card; a variable kept in another scope is not found
+assert.sql-statement.kept-params-surface	TestDbMcpKeptParamsToolSurface	kept_params_test.go:292	F	4c9c1ee45218	run_query takes params and list offers saved with API tools off
 save.fixture.kept-variable	keep	kept_test.go:23	F	c113cdb4cadb	Stores a kept value in a scope as an earlier request would
 assert.record.kept-vars-service	TestKeptVarsService	kept_test.go:34	F	158ac6a2b8f8	Kept variables service stores, lists and clears values; echoed bodies stay visible
 assert.setting.kept-retention	TestKeptVarsRetentionSetting	kept_test.go:103	F	47814ce16f72	The retention leaf is read per Put and validated
@@ -163,8 +164,8 @@ write.message.operation-cancel	cancelOp	ops_test.go:54	F	b2fcff7d7465	Calls the 
 wait.record.listed-operation	waitListed	ops_test.go:63	F	daeb698ea7e7	Polls the operations tool until an op matches
 search.log.op-row	opRow	ops_test.go:78	F	eb263202f8c5	Finds an op row by id among the last 50
 wait.log.op-status	waitStatus	ops_test.go:92	F	e66bb04dbd03	Polls until an op row reaches a status
-assert.query.cancel-operation	TestDbMcpCancelOperation	ops_test.go:103	F	27c2ecf96022	An agent cancels a running query through operations; another session sees it
-assert.process.cancel-script-run	TestDbMcpCancelScriptRun	ops_test.go:180	F	0b8b87bb95bd	operations lists and cancels a running custom script run
+assert.query.cancel-operation	TestDbMcpCancelOperation	ops_test.go:103	F	24f09c143070	An agent cancels a running query through operations; another session sees it
+assert.process.cancel-script-run	TestDbMcpCancelScriptRun	ops_test.go:172	F	0b8b87bb95bd	operations lists and cancels a running custom script run
 wait.record.approval-prompts	dbmcpEntries	prompts_test.go:17	F	f9697fc1f8c9	Polls the prompt list until n approval prompts are routed
 assert.record.approval-routes	TestDbMcpApprovalRoutes	prompts_test.go:36	F	a7be417fe401	Approval requests route as prompts; an abandoned request withdraws its popup
 build.map.run-query-args	querySelectArgs	query_select_test.go:26	F	bbce817235ba	Builds run_query arguments with optional select, keep and params
@@ -175,11 +176,11 @@ assert.result.query-select-caps	TestDbMcpQuerySelectReviewCaps	query_select_test
 assert.result.query-select-keep	TestDbMcpQuerySelectKeep	query_select_test.go:203	F	efb83e185e1d	keep stores ids, the agent learns the name, the next query binds them
 assert.result.query-keep-only	TestDbMcpQuerySelectKeepOnly	query_select_test.go:247	F	7bef883e1fd3	keep without select returns the rendered result plus the keep summary
 assert.result.query-keep-review	TestDbMcpQuerySelectKeepOnlyReview	query_select_test.go:262	F	ea6011d726ef	A held keep-only result carries rendered rows as raw
-assert.result.query-select-masked	TestDbMcpQuerySelectMasked	query_select_test.go:285	F	4d126f69d714	select reads masked rows, and the held raw view is that render
-assert.result.query-select-errors	TestDbMcpQuerySelectErrors	query_select_test.go:308	F	d696199c9373	Refusals before the connection is touched, failures after the statement ran
-assert.result.query-select-gone	TestDbMcpQuerySelectGoneWhileWaiting	query_select_test.go:381	F	6c34d0fef74a	A select call whose kept variable goes while waiting is refused
-assert.result.query-select-exemption	TestDbMcpQuerySelectExemption	query_select_test.go:399	F	3ca28f74a095	An exemption carries the select and keep of the refused call
-assert.result.query-select-schema	TestDbMcpQuerySelectSchema	query_select_test.go:434	F	73f64a1e4489	run_query lists select and keep, no script, and instructions name tonumber
+assert.result.query-select-masked	TestDbMcpQuerySelectMasked	query_select_test.go:285	F	6a72b253418e	select reads masked rows, and the held raw view is that render
+assert.result.query-select-errors	TestDbMcpQuerySelectErrors	query_select_test.go:298	F	8c98c79dd514	Refusals before the connection is touched, failures after the statement ran
+assert.result.query-select-gone	TestDbMcpQuerySelectGoneWhileWaiting	query_select_test.go:354	F	6c34d0fef74a	A select call whose kept variable goes while waiting is refused
+assert.result.query-select-exemption	TestDbMcpQuerySelectExemption	query_select_test.go:372	F	3ca28f74a095	An exemption carries the select and keep of the refused call
+assert.result.query-select-schema	TestDbMcpQuerySelectSchema	query_select_test.go:407	F	73f64a1e4489	run_query lists select and keep, no script, and instructions name tonumber
 patch.config.mcp-settings	mcpSet	review_test.go:30	F	2fce948f0b2b	Writes dotted mcp.* keys into the fixture connection file as config node sets
 patch.yaml.connection-file	patchConn	review_test.go:40	G	4975d2a6aef1	Applies leaf edits to a connection file by id, keeping comments
 load.connection.fixture-summary	summary	review_test.go:47	F	ed95766cb0e3	Lists connections and returns the fixture's summary; fails when missing
@@ -207,8 +208,8 @@ assert.process.script-run-logs	TestDbMcpScriptRunAndLogs	scripts_test.go:122	F	e
 assert.process.script-run-approval	TestDbMcpScriptApproval	scripts_test.go:261	F	2eca904ff826	Prompt-mode script waits for approval, masks secret param, refuses after an edit since preview
 assert.process.script-run-long	TestDbMcpScriptLongRunning	scripts_test.go:355	F	ac8e61df037c	Long-mode script returns a run id at once; output polls while running; records contracts
 assert.log.script-run-paging	TestDbMcpScriptLogPaging	scripts_test.go:443	F	209a0c2a11ec	Head and tail reads of 500 lines drop and repeat no line at the page edge
-assert.sql-statement.table-allow-list	TestDbMcpTableAllowList	tables_test.go:16	F	8debff038fa2	mcp.tables gates queries and describe/list to listed tables; [] means none; removed key means all
-assert.sql-statement.allow-list-bypass	TestDbMcpTableAllowListBypassAttempts	tables_test.go:170	F	8564b121e168	Quoted, joined, nested, unioned and DML spellings of an unlisted table are refused without data
+assert.sql-statement.table-allow-list	TestDbMcpTableAllowList	tables_test.go:16	F	c7570c54b776	mcp.tables gates queries and describe/list to listed tables; [] means none; removed key means all
+assert.sql-statement.allow-list-bypass	TestDbMcpTableAllowListBypassAttempts	tables_test.go:161	F	8564b121e168	Quoted, joined, nested, unioned and DML spellings of an unlisted table are refused without data
 subscribe.event-bus.op-marks	recordOps	throttle_test.go:29	F	d4278abe3818	Subscribes to host events and records each DB op start/end mark; returns snapshot getter and stop
 search.list.op-mark	indexOf	throttle_test.go:38	F	07385306666e	Index of the first op mark with the topic, by MCP execute source or op id; -1 when absent
 build.fixture.throttled-connection	connectThrottled	throttle_test.go:49	F	92ad263ed9fd	Creates and connects a twin SQLite connection carrying the throttle; swaps the fixture to it

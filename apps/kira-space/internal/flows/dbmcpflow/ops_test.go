@@ -102,16 +102,8 @@ func (f *fixture) waitStatus(t *testing.T, id, status string) oplog.Record {
 
 func TestDbMcpCancelOperation(t *testing.T) {
 	f := newFixture(t)
-	a, err := f.connect(t, f.token(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer a.Close()
-	b, err := f.connect(t, f.token(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer b.Close()
+	a := f.session(t)
+	b := f.session(t)
 
 	pending := callAsync(a, f.connID, longQuery)
 	op := waitListed(t, b, func(o listedOp) bool { return o.Type == "op" && o.Kind == "execute" })
